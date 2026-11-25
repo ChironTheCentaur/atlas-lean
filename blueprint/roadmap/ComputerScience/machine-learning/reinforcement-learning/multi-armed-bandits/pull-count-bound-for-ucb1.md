@@ -1,11 +1,20 @@
 # Pull-count bound for UCB1
 
-Let UCB1 run on $K \ge 2$ arms with independent rewards supported in $[0,1]$, playing each arm once and
-then an arm maximizing $\bar x_j + \sqrt{2 \ln t / n_j}$, where $t$ is the number of plays made so far and
-$n_j$ the number of plays of arm $j$. For every arm $i$ with gap
-$\Delta_i > 0$ and every $n \ge K$,
+Consider $K$ arms whose rewards are independent, identically distributed for each arm and supported in $[0,1]$:
+the $m$-th play of arm $j$ yields the reward $X_{j,m}$, the rewards $X_{j,m}$ are independent, and those of arm
+$j$ have a law $\nu_j$ supported in $[0,1]$, with mean $\mu_j$. Let $\mu^* = \max_j \mu_j$ and
+$\Delta_i = \mu^* - \mu_i$. UCB1 plays each arm once, in any order, and then, after $t$ plays, an arm maximizing
+$\bar x_j + \sqrt{2 \ln t / n_j}$, where $n_j$ is the number of plays of arm $j$ so far and $\bar x_j$ the mean of
+their rewards; ties may be broken in any way, which may also depend on further randomness. Let $T_i(n)$ be the
+number of plays of arm $i$ among the first $n$ plays. For every arm $i$ with gap $\Delta_i > 0$, which needs
+$K \ge 2$, and every $n \ge 1$,
 
-$$\mathbb{E}[T_i(n)] \le \frac{8 \ln n}{\Delta_i^2} + 1 + \frac{\pi^2}{3}.$$
+$$\underline{\int} T_i(n) \, d\mathbb{P} \le \frac{8 \ln n}{\Delta_i^2} + 1 + \frac{\pi^2}{3},$$
+
+where $\underline{\int}$ is the lower Lebesgue integral: the supremum of $\int g \, d\mathbb{P}$ over the measurable simple
+functions $g \le T_i(n)$. It needs no measurability of the run, and it is $\mathbb{E}[T_i(n)]$ whenever $T_i(n)$ is
+measurable, which is the case when every play is a measurable function of the outcome, for instance for UCB1 with
+ties broken toward the least index. The bound also holds for $n = 0$, where $T_i(0) = 0$, with $\ln 0$ read as $0$.
 
 ## Related topics
 

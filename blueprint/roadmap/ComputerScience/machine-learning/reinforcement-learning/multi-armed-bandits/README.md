@@ -19,3 +19,4 @@
 - [Minimax regret lower bound for Gaussian bandits](minimax-regret-lower-bound-for-gaussian-bandits.md)
 - [Stochastic linear bandits and LinUCB regret](stochastic-linear-bandits-and-linucb-regret.md)
 - [Elliptical potential lemma](elliptical-potential-lemma.md)
+- [UCB1](ucb1/README.md)
