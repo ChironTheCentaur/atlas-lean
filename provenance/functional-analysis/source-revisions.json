@@ -1,0 +1,11 @@
+{
+  "groups": [
+    {
+      "directory": "provenance/functional-analysis/kernel-spectral-tensor-apis",
+      "source_revision": "632b19d0721122e67fcdd66ab75bd37a9f89de86",
+      "documentation_revision": "bd599a2704f61645eea9650a5caa8da7f27b9c44",
+      "file_count": 2,
+      "source_content_binding": "Two whole readable GNS .lean.txt originals and exact source/export/Git-blob hashes. NullKernel records an observed ten-character proof cleanup and the preceding byte-exact export history; NullSubmodule preserves its original body. Only these two modules are installed in this component."
+    }
+  ]
+}

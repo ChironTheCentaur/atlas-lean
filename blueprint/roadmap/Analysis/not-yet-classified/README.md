@@ -564,3 +564,5 @@ Topics added since this subject's fields were last revised.
 - [Semifinite square domain is ultraweakly dense](weight-finite-square-ultraweak-dense.md)
 - [Arch Datum RDerivative](exists-w-eq-fderiv-within-mul.md)
 - [Arch Datum RLinear Combination](exists-lincomb.md)
+- [GNS coefficient null kernels](null-kernel/README.md)
+- [Closed GNS null submodules](null-submodule/README.md)
