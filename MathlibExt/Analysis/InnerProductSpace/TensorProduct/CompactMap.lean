@@ -63,12 +63,14 @@ def compactMapLCompletionLinear :
       change IsCompactOperator (mapLCompletion (f : E₁ →L[𝕜] E₂) (g : F₁ →L[𝕜] F₂))
       exact f.property.mapLCompletion g.property
     | add z w hz hw =>
-      rw [map_add L]
-      let addGroupCompletion : AddCommGroup (Completion (E₁ ⊗[𝕜] F₁)) := inferInstance
-      change @IsCompactOperator
-        (Completion (E₁ ⊗[𝕜] F₁)) (Completion (E₂ ⊗[𝕜] F₂))
-        addGroupCompletion.toAddCommMonoid.toAddZeroClass.toAddZero.toZero
-        _ _ (fun x => L z x + L w x)
+      have hAdd : (L (z + w) :
+          Completion (E₁ ⊗[𝕜] F₁) →L[𝕜] Completion (E₂ ⊗[𝕜] F₂)) = L z + L w :=
+        map_add L z w
+      have hCoe : ((L z + L w :
+          Completion (E₁ ⊗[𝕜] F₁) →L[𝕜] Completion (E₂ ⊗[𝕜] F₂)) :
+          Completion (E₁ ⊗[𝕜] F₁) → Completion (E₂ ⊗[𝕜] F₂)) =
+          fun x => L z x + L w x := rfl
+      rw [hAdd, hCoe]
       exact hz.add hw
   exact
     { toFun := fun z => ⟨L z, hL z⟩

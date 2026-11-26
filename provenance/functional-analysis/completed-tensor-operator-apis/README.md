@@ -6,7 +6,7 @@ an algebraic nonunital star action on the Hilbert tensor completion. Scalars
 and factor universes are independent. Zero and incomplete factors are allowed
 where stated; compactness and adjoint results retain their completeness hypotheses.
 The separately recorded Basis module makes six new production modules in this split,
-with one existing OperatorFaithfulness caller and three existing consumers.
+with one existing OperatorFaithfulness caller. The initial split included three consumers.
 
 Six readable original snapshots preserve the exact source bytes of the five
 new modules and the existing OperatorFaithfulness refactor. Five new current
@@ -19,12 +19,18 @@ composed export 66266b0c. The current caller retains the BilinearMap import and 
 lift implementation together with the parent's mathematical docs; the two hashes
 identify successive forms of that source.
 
-Exports add the Atlas copyright header and use mathematical module introductions.
-OperatorAlgebra explicitly binds H then K with their original CompleteSpace hypotheses
-in mapLCompletionLinear_mul. Its declaration-header text differs from the preceding
-export, while constructor values, proof bodies, docs, imports and all other source
-bytes are unchanged. Its row retains the earlier noncomment-byte preservation claim
-as historical and records the current header adaptation. The other four tensor API
-rows retain their byte-preservation claims. Original author notices and whole source
-snapshots remain exact. The existing OperatorAlgebraSmoke consumer records a separate
-observed simpa-to-simp proof cleanup; this changes test proof text only.
+Exports add the Atlas copyright header and mathematical module introductions.
+The current OperatorAlgebra multiplication theorem uses the section H/K variables
+and applies to incomplete factors, because its proof does not use completeness.
+Its star and nonunital star-homomorphism declarations retain complete-factor
+hypotheses. The multiplication proof and all operator constructor values are
+unchanged. CompactMap replaces a brittle instance-projection path in its tensor
+induction add proof by a typed continuous-linear-map equality and coe_add.
+Its public types and compact-operator values are unchanged. Basis removes an
+unsupported scalar-specialization sentence from its introduction; its public
+basis construction and declaration documentation are unchanged.
+
+The current rows record these adaptations and preserve the original source hashes
+and snapshot references. Their preceding exported hashes and records describe
+historical source forms. Original author notices and whole source snapshots remain
+exact. Consumer changes are documented by the pull request.

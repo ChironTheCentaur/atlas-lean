@@ -22,9 +22,6 @@ tensors form a Hilbert basis of the actual tensor completion. Its lp-two
 representation sends a pure tensor to the products of the original basis
 coordinates. Scalar, factor and index universes are independent; no finite,
 countable, nonempty or complete-factor assumption is required.
-
-The scalar lp-two specialization supplies the coordinate unitary used in
-Blackadar, K-Theory for Operator Algebras, Section 25.4.1.
 -/
 
 @[expose] public section
