@@ -1,0 +1,11 @@
+{
+  "groups": [
+    {
+      "directory": "provenance/functional-analysis/kernel-spectral-tensor-apis",
+      "source_revision": "632b19d0721122e67fcdd66ab75bd37a9f89de86",
+      "documentation_revision": "bd599a2704f61645eea9650a5caa8da7f27b9c44",
+      "file_count": 1,
+      "source_content_binding": "One byte-exact original MathlibExt Basis snapshot and its source/export binding are installed. Original source/documentation revisions, hashes and snapshot path are retained."
+    }
+  ]
+}
