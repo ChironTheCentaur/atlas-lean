@@ -38,12 +38,18 @@ coefficient `= O(ε²)` times `A / (A² - 1)^{3/2}`.
 The sharp coefficient `8π` comes only from the `1 / √` term. Numerically the remainder converges
 to about `-29.78`; only its boundedness is proved here.
 
+The same `ons_logJ` bound controls the first derivative: its single integral is
+`4π² / (1 + ε) + 2π ε (2 + ε) / (1 + ε)² · ons_logJ (1 + ε)`, which is `4π² + O(ε log (1 / ε))`,
+so `Φ'` stays bounded (and tends to `4π²`) as `s → 1⁺`.
+
 ## ii. Key results
 
 - `ons_integral_inv_sqrt_sq_add` : `∫_{-π}^{π} dk / √(k² + b) = 2 arsinh (π / √b)`
 - `ons_integral_inv_sqrt_sq_add_cube_le` : `∫_{-π}^{π} dk / ((k² + b) √(k² + b)) ≤ 2 / b`
 - `ons_abs_inv_sqrt_innerA_sub_le` : the pointwise comparison with `1 / √(k² + 2δ)`
 - `ons_integral_innerF2_log_asymptotic` : the logarithmic asymptotic with bounded remainder
+- `ons_integral_innerF1_sub_le` : the first-derivative single integral is `4π² + O(ε log (1/ε))`
+- `ons_integral_innerF1_bounded` : the first-derivative single integral is bounded near `s = 1⁺`
 
 ## iii. Table of contents
 
@@ -51,6 +57,7 @@ to about `-29.78`; only its boundedness is proved here.
 - B. Pointwise comparisons
 - C. The logarithm of `arsinh`
 - D. The asymptotic
+- E. The first derivative is bounded
 
 ## iv. References
 
@@ -581,5 +588,110 @@ theorem ons_integral_innerF2_log_asymptotic :
   ⟨_, fun _ h0 h1 => ons_integral_innerF2_log_bound h0 h1⟩
 
 end Asymptotic
+
+/-! ## E. The first derivative is bounded -/
+
+section FirstDerivative
+
+/-- The single integral of the first derivative, in terms of `ons_logJ`. -/
+theorem ons_integral_innerF1_eq {s : ℝ} (hs : 1 < s) :
+    ∫ k in (-π)..π, ons_innerF1 s k =
+      2 * π / s * (2 * π) + 2 * π * (s ^ 2 - 1) / s ^ 2 * ons_logJ s := by
+  have hs0 : 0 < s := by linarith
+  have hfun : (fun k => ons_innerF1 s k) = fun k =>
+      2 * π / s + 2 * π * (s ^ 2 - 1) / s ^ 2 * (1 / √(ons_innerA s k ^ 2 - 1)) := by
+    funext k
+    have hq := Real.sqrt_pos.mpr (ons_innerA_sq_sub_one_pos hs k)
+    unfold ons_innerF1
+    field_simp
+  have hJ := ons_continuous_logJ_integrand hs
+  rw [hfun, intervalIntegral.integral_add, intervalIntegral.integral_const,
+    intervalIntegral.integral_const_mul, ons_logJ]
+  · simp only [smul_eq_mul]
+    ring
+  · exact intervalIntegrable_const
+  · exact (hJ.const_mul _).intervalIntegrable _ _
+
+lemma ons_logJ_nonneg {s : ℝ} : 0 ≤ ons_logJ s := by
+  unfold ons_logJ
+  exact intervalIntegral.integral_nonneg (by linarith [pi_pos]) fun k _ => by positivity
+
+variable {ε : ℝ}
+
+/-- The coefficient `2π((1 + ε)² - 1)/(1 + ε)²` of `ons_logJ` lies in `[0, 6πε]`. -/
+lemma ons_coeffF1_bounds (hε0 : 0 < ε) :
+    0 ≤ 2 * π * ((1 + ε) ^ 2 - 1) / (1 + ε) ^ 2 ∧
+      2 * π * ((1 + ε) ^ 2 - 1) / (1 + ε) ^ 2 ≤ 6 * π * ε := by
+  have hpi := pi_pos
+  have hs : 0 < (1 + ε) ^ 2 := by positivity
+  have hn : 0 ≤ (1 + ε) ^ 2 - 1 := by nlinarith
+  constructor
+  · positivity
+  · rw [div_le_iff₀ hs]
+    have h3 : (1 + ε) ^ 2 - 1 ≤ 3 * ε * (1 + ε) ^ 2 := by nlinarith
+    have h4 := mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ 2 * π)
+    linarith
+
+/-- **`Φ'` tends to `4π²` at `s = 1⁺`.** For `0 < ε ≤ 1`,
+`|∫_{-π}^{π} ons_innerF1 (1 + ε) k dk - 4π²| ≤ 4π² ε + 6π ε (2 log (1 / ε) + 8π + 2)`. -/
+theorem ons_integral_innerF1_sub_le (hε0 : 0 < ε) (hε1 : ε ≤ 1) :
+    |(∫ k in (-π)..π, ons_innerF1 (1 + ε) k) - 4 * π ^ 2| ≤
+      4 * π ^ 2 * ε + 6 * π * ε * (2 * Real.log (1 / ε) + 8 * π + 2) := by
+  rw [ons_integral_innerF1_eq (by linarith)]
+  have hpi := pi_pos
+  have hs : 0 < 1 + ε := by linarith
+  obtain ⟨hJlo, hJhi⟩ := ons_logJ_bounds hε0 hε1
+  obtain ⟨hL0, -⟩ := ons_log_inv_bounds hε0 hε1
+  obtain ⟨hc0, hc1⟩ := ons_coeffF1_bounds hε0
+  have hJ0 : 0 ≤ ons_logJ (1 + ε) := ons_logJ_nonneg
+  have he1 : 2 * π / (1 + ε) * (2 * π) - 4 * π ^ 2 = -(4 * π ^ 2 * ε / (1 + ε)) := by
+    field_simp
+    ring
+  have hsplit : 2 * π / (1 + ε) * (2 * π) +
+        2 * π * ((1 + ε) ^ 2 - 1) / (1 + ε) ^ 2 * ons_logJ (1 + ε) - 4 * π ^ 2 =
+      -(4 * π ^ 2 * ε / (1 + ε)) +
+        2 * π * ((1 + ε) ^ 2 - 1) / (1 + ε) ^ 2 * ons_logJ (1 + ε) := by
+    rw [← he1]
+    ring
+  have hA : |-(4 * π ^ 2 * ε / (1 + ε))| ≤ 4 * π ^ 2 * ε := by
+    rw [abs_neg, abs_of_nonneg (by positivity), div_le_iff₀ hs]
+    have : 0 ≤ 4 * π ^ 2 * ε * ε := by positivity
+    nlinarith
+  have hB0 := mul_nonneg hc0 hJ0
+  have hB : 2 * π * ((1 + ε) ^ 2 - 1) / (1 + ε) ^ 2 * ons_logJ (1 + ε) ≤
+      6 * π * ε * (2 * Real.log (1 / ε) + 8 * π + 2) :=
+    mul_le_mul hc1 (by linarith) hJ0 (by positivity)
+  rw [hsplit]
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_of_nonneg hB0]
+  linarith
+
+/-- **`Φ'` is bounded near `s = 1⁺`**, explicit form: for `0 < ε ≤ 1`,
+`|∫_{-π}^{π} ons_innerF1 (1 + ε) k dk - 4π²| ≤ 4π² + 6π (8π + 4)`. -/
+theorem ons_integral_innerF1_bound (hε0 : 0 < ε) (hε1 : ε ≤ 1) :
+    |(∫ k in (-π)..π, ons_innerF1 (1 + ε) k) - 4 * π ^ 2| ≤
+      4 * π ^ 2 + 6 * π * (8 * π + 4) := by
+  have h := ons_integral_innerF1_sub_le hε0 hε1
+  obtain ⟨hL0, hεL⟩ := ons_log_inv_bounds hε0 hε1
+  have hpi := pi_pos
+  have h1 : 4 * π ^ 2 * ε ≤ 4 * π ^ 2 :=
+    mul_le_of_le_one_right (by positivity) hε1
+  have h2 : ε * (2 * Real.log (1 / ε) + 8 * π + 2) ≤ 8 * π + 4 := by nlinarith
+  have h3 := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ 6 * π)
+  have h4 : 6 * π * ε * (2 * Real.log (1 / ε) + 8 * π + 2) =
+      6 * π * (ε * (2 * Real.log (1 / ε) + 8 * π + 2)) := by ring
+  linarith
+
+/-- **`Φ'` is bounded near `s = 1⁺`**, existential form: there is `C` with
+`|∫_{-π}^{π} ons_innerF1 (1 + ε) k dk| ≤ C` for all `0 < ε ≤ 1`. -/
+theorem ons_integral_innerF1_bounded :
+    ∃ C : ℝ, ∀ ε : ℝ, 0 < ε → ε ≤ 1 → |∫ k in (-π)..π, ons_innerF1 (1 + ε) k| ≤ C := by
+  refine ⟨8 * π ^ 2 + 6 * π * (8 * π + 4), fun ε h0 h1 => ?_⟩
+  have h := ons_integral_innerF1_bound h0 h1
+  have h2 := abs_sub_abs_le_abs_sub (∫ k in (-π)..π, ons_innerF1 (1 + ε) k) (4 * π ^ 2)
+  rw [abs_of_pos (by positivity : (0 : ℝ) < 4 * π ^ 2)] at h2
+  linarith
+
+end FirstDerivative
 
 end StatMech.Onsager

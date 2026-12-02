@@ -36,11 +36,15 @@ no endpoint limits are needed. The second follows from
 
 - `ons_integral_inv_sub_cos` : `∫_{-π}^{π} dk / (A - cos k) = 2π / √(A² - 1)`
 - `ons_integral_inv_sub_cos_sq` : `∫_{-π}^{π} dk / (A - cos k)² = 2π A / ((A² - 1) √(A² - 1))`
+- `ons_integral_innerF2` : the inner integral of the second `s`-derivative in closed form
+- `ons_integral_innerF1` : the inner integral of the first `s`-derivative in closed form
+  (`0 < s`, `s ≠ 1`, so on both sides of the critical point)
 
 ## iii. Table of contents
 
 - A. The smooth antiderivative
 - B. The two integrals
+- C. The inner momentum integrals of Onsager's derivatives
 
 ## iv. References
 
@@ -180,7 +184,7 @@ theorem ons_integral_inv_sub_cos_sq (hA : 1 < A) :
 
 end Kernel
 
-/-! ## C. The inner momentum integral of Onsager's second derivative -/
+/-! ## C. The inner momentum integrals of Onsager's derivatives -/
 
 section Inner
 
@@ -251,6 +255,57 @@ theorem ons_integral_innerF2 {s : ℝ} (hs : 1 < s) (k₁ : ℝ) :
     | exact (hc1.const_mul _).intervalIntegrable _ _
     | exact (hc2.const_mul _).intervalIntegrable _ _
     | exact (continuous_const.add (hc1.const_mul _)).intervalIntegrable _ _
+
+/-- `A > 1` on both sides of the critical point: for `0 < s` and `s ≠ 1`. -/
+lemma ons_innerA_gt_one_of_ne {s : ℝ} (hs0 : 0 < s) (hs1 : s ≠ 1) (k₁ : ℝ) :
+    1 < ons_innerA s k₁ := by
+  unfold ons_innerA
+  have hsq : 0 < (s - 1) ^ 2 :=
+    lt_of_le_of_ne (sq_nonneg _) (Ne.symm (pow_ne_zero 2 (sub_ne_zero.mpr hs1)))
+  have h1 : 0 < (s - 1) ^ 2 / s := div_pos hsq hs0
+  linarith [Real.cos_le_one k₁]
+
+/-- The closed form `2π / s + 2π (s² - 1) / (s² √(A² - 1))` of the inner `k₂`-integral of the first
+`s`-derivative of `log ((s - 1)² + s u)`, `u = 2 - cos k₁ - cos k₂`. -/
+noncomputable def ons_innerF1 (s k₁ : ℝ) : ℝ :=
+  2 * Real.pi / s + 2 * Real.pi * (s ^ 2 - 1) / (s ^ 2 * √(ons_innerA s k₁ ^ 2 - 1))
+
+/-- **The inner momentum integral of the first derivative in closed form.** For `0 < s`, `s ≠ 1`,
+with `u = 2 - cos k₁ - cos k₂`,
+`∫_{-π}^{π} (2(s - 1) + u) / ((s - 1)² + s u) dk₂ = ons_innerF1 s k₁`. -/
+theorem ons_integral_innerF1 {s : ℝ} (hs0 : 0 < s) (hs1 : s ≠ 1) (k₁ : ℝ) :
+    ∫ k₂ in (-Real.pi)..Real.pi,
+        (2 * (s - 1) + (2 - Real.cos k₁ - Real.cos k₂)) /
+          ((s - 1) ^ 2 + s * (2 - Real.cos k₁ - Real.cos k₂)) =
+      ons_innerF1 s k₁ := by
+  set A := ons_innerA s k₁ with hAdef
+  have hA : 1 < A := ons_innerA_gt_one_of_ne hs0 hs1 k₁
+  have hpt : ∀ k₂ : ℝ,
+      (2 * (s - 1) + (2 - Real.cos k₁ - Real.cos k₂)) /
+          ((s - 1) ^ 2 + s * (2 - Real.cos k₁ - Real.cos k₂)) =
+        1 / s + (s ^ 2 - 1) / s ^ 2 * (1 / (A - Real.cos k₂)) := by
+    intro k₂
+    have hAc : 0 < A - Real.cos k₂ := ons_sub_cos_pos hA k₂
+    have hD : (s - 1) ^ 2 + s * (2 - Real.cos k₁ - Real.cos k₂) = s * (A - Real.cos k₂) := by
+      rw [hAdef, ons_innerA]; field_simp; ring
+    have hN : 2 * (s - 1) + (2 - Real.cos k₁ - Real.cos k₂) =
+        (A - Real.cos k₂) + (s ^ 2 - 1) / s := by
+      rw [hAdef, ons_innerA]; field_simp; ring
+    rw [hD, hN]
+    field_simp
+  simp_rw [hpt]
+  have hc1 : Continuous fun k₂ : ℝ => 1 / (A - Real.cos k₂) :=
+    continuous_const.div (continuous_const.sub Real.continuous_cos)
+      fun k => (ons_sub_cos_pos hA k).ne'
+  rw [intervalIntegral.integral_add, intervalIntegral.integral_const,
+    intervalIntegral.integral_const_mul, ons_integral_inv_sub_cos hA]
+  · unfold ons_innerF1
+    rw [← hAdef]
+    simp only [smul_eq_mul]
+    field_simp
+    ring
+  · exact intervalIntegrable_const
+  · exact (hc1.const_mul _).intervalIntegrable _ _
 
 end Inner
 

@@ -16,6 +16,7 @@ public import Mathlib
 
 * The kernel `∫_{-π}^{π} dk / √(k² + 1) = 2 arsinh π`.
 * At `ε = 1/2` the single integral is within the explicit constant of `8π log 2`.
+* At `ε = 1/2` the first-derivative single integral is within `4π² + 6π(8π + 4)` of `4π²`.
 -/
 
 @[expose] public section
@@ -32,5 +33,10 @@ example :
       4 * π ^ 2 + 4 * π * (8 * π + 2) + 28 * π * (8 * π + 4) + 1152 * π := by
   have h := ons_integral_innerF2_log_bound (ε := 1 / 2) (by norm_num) (by norm_num)
   rwa [one_div_one_div] at h
+
+example :
+    |(∫ k in (-π)..π, ons_innerF1 (1 + 1 / 2) k) - 4 * π ^ 2| ≤
+      4 * π ^ 2 + 6 * π * (8 * π + 4) :=
+  ons_integral_innerF1_bound (by norm_num) (by norm_num)
 
 end PhyslibExtTest.CondensedMatter.IsingModel.Onsager.LogAsymptotic
