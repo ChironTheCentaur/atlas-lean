@@ -47,13 +47,22 @@ Write `δ = Δ_ε - Δ_σ` and `Σ = (Δ_σ + Δ_ε) / 2`.
    system with an identity term, an isolated term, a family of `ℤ₂`-even operators entering
    through `2 × 2` quadratic forms, and a family of `ℤ₂`-odd operators with nonnegative
    weights; plus the `2 × 2` positive-semidefinite quadratic-form lemma.
+6. **Section F (`MixedBlocks`):** block data for `ℤ₂`-odd operators (`MixedOddBlockData`, all
+   spins, reflection-positive radial coefficients) and `ℤ₂`-even operators
+   (`MixedEvenBlockData`), their termwise radial crossing series, and the two positivity
+   criteria: odd blocks pair `k = 0, 2` (even `ℓ`) or `k = 1, 3` (odd `ℓ`) and are otherwise
+   termwise; even blocks pair `k = 0, 1` through `b₂(Δ, ℓ)`.
+7. **Section G (`MixedSolution`):** `MixedCorrelator3DSolution` (isolated `σ`, `ε` with canonical
+   normalizations, gaps `Δ_{σ'}, Δ_{ε'} ≥ 3`, both continua, fifteen crossing equations) and the
+   general exclusion theorem `MixedCorrelator3DSolution.exclusion`.
 
 ## Scope note
 
 The Casimir relations here are derived from the diagonal Casimir equations stated as
 hypotheses. Nothing here derives conformal invariance or the scaling limit of the lattice
-`ℤ³` Ising model. The certificate positivity proofs on the continuum of operators are not in
-this module yet.
+`ℤ³` Ising model. The odd-block pairing inequalities `c₀ ≤ c₂`, `c₁ ≤ c₃` are hypotheses
+(checked numerically, see `MixedOddBlockData`). The positivity of the two packet functionals on
+the continuum and on the isolated operators is not in this module yet.
 -/
 
 @[expose] public section
@@ -564,6 +573,318 @@ theorem mixed_bootstrap_exclusion {ι κ : Type*}
   linarith
 
 end MixedExclusion
+
+/-! ## F. Block Data, Radial-Series Reductions, and the Mixed Crossing Solution -/
+
+section MixedBlocks
+
+/-- Radial term of a `ℤ₂`-odd operator `O ∈ σ × ε`: the crossing vector of `ρ(1/2 + x)^p` in the
+five equations, where `s = (-1)^{ℓ + k}` combines the `(-1)^ℓ` of `⟨σεσε⟩` with the alternating
+sign of the `k`-th radial coefficient of `g^{pm}`. Equations 1, 2 get nothing, equation 3 gets
+`s · F_-[g^{pm}]`, equation 4 gets `F_-[G^{RP}]` and equation 5 gets `-F_+[G^{RP}]`. -/
+def oddTermVec (ds de C s p : ℝ) : MixedVec
+  | ⟨0, _⟩ => fun _ => 0
+  | ⟨1, _⟩ => fun _ => 0
+  | ⟨2, _⟩ => fun j => s * pmOddBasis ((ds + de) / 2) C (de - ds) p j
+  | ⟨3, _⟩ => rpOddBasis ((ds + de) / 2) C (de - ds) p
+  | ⟨4, _⟩ => fun j => -rpEvenBasis ((ds + de) / 2) C (de - ds) p j
+
+/-- Radial term of a `ℤ₂`-even operator `O ∈ σ × σ, ε × ε` with OPE coefficients
+`x = λ_{σσO}`, `y = λ_{εεO}`: `x² F_-^{Δ_σ}`, `y² F_-^{Δ_ε}`, nothing in `⟨σεσε⟩`, and
+`x y F_∓^{Σ}` in the two `⟨σσεε⟩` equations. -/
+def evenTermVec (ds de C p x y : ℝ) : MixedVec
+  | ⟨0, _⟩ => fun j => x ^ 2 * radialBasisVec3D ds C p j
+  | ⟨1, _⟩ => fun j => y ^ 2 * radialBasisVec3D de C p j
+  | ⟨2, _⟩ => fun _ => 0
+  | ⟨3, _⟩ => fun j => x * y * radialBasisVec3D ((ds + de) / 2) C p j
+  | ⟨4, _⟩ => fun j => x * y * eqEvenBasis ((ds + de) / 2) C p j
+
+/-- Unitary `ℤ₂`-odd block of an operator `O ∈ σ × ε` of dimension `Δ` and spin `ℓ` (any parity),
+through its reflection-positive radial expansion `G^{RP}(x, 0) = ∑ c_k ρ(1/2 + x)^{Δ + k}`
+(so `g^{pm}(x, 0) = ∑ (-1)^k c_k ρ^{Δ + k}`).
+
+The fields `hc02 : c 0 ≤ c 2` and `hc13 : c 1 ≤ c 3` are not consequences of the Casimir
+recursion proved here: they were checked numerically on blocks for `ℓ ≤ 24` (minimum ratios
+`1.27` and `1.30`). For `ℓ = 0`, `hc02` follows from `hc2_scalar` and `one_le_rpB2Scalar`. -/
+structure MixedOddBlockData (ds de Δ : ℝ) (ℓ : ℕ) where
+  /-- Radial coefficients `c_k` of `G^{RP}`. -/
+  c : ℕ → ℝ
+  /-- Unitarity: `Δ > 1/2` for scalars, `Δ > ℓ + 1` for spinning operators (`Δ_σ ≠ Δ_ε`). -/
+  hunit : (ℓ = 0 ∧ 1 / 2 < Δ) ∨ (1 ≤ ℓ ∧ (ℓ : ℝ) + 1 < Δ)
+  /-- Positive leading coefficient. -/
+  hc0_pos : 0 < c 0
+  /-- Reflection positivity of every radial coefficient. -/
+  hc_nonneg : ∀ k, 0 ≤ c k
+  /-- Pairing inequality for the even-`k` coefficients. -/
+  hc02 : c 0 ≤ c 2
+  /-- Pairing inequality for the odd-`k` coefficients. -/
+  hc13 : c 1 ≤ c 3
+  /-- Exact scalar first coefficient `c₁ = (2 δ² / Δ) c₀`. -/
+  hc1_scalar : ℓ = 0 → c 1 = rpB1 Δ 0 (de - ds) * c 0
+  /-- Exact scalar second coefficient `c₂ = b₂^{RP}(Δ, 0; δ) c₀`. -/
+  hc2_scalar : ℓ = 0 → c 2 = rpB2Scalar Δ (de - ds) * c 0
+  /-- Summability of the termwise crossing series. -/
+  hsumm : ∀ e j, Summable (fun k : ℕ => c k * radialPow (Δ + k) 0 *
+    oddTermVec ds de (casimir3d Δ ℓ) ((-1) ^ (ℓ + k)) (Δ + k) e j)
+
+/-- The fifteen-component crossing vector of a `ℤ₂`-odd block (without its `λ²` weight). -/
+def MixedOddBlockData.vec {ds de Δ : ℝ} {ℓ : ℕ} (B : MixedOddBlockData ds de Δ ℓ) : MixedVec :=
+  fun e j => ∑' k : ℕ, B.c k * radialPow (Δ + k) 0 *
+    oddTermVec ds de (casimir3d Δ ℓ) ((-1) ^ (ℓ + k)) (Δ + k) e j
+
+/-- Unitary `ℤ₂`-even block (`σ × σ` and `ε × ε`), radial expansion
+`g(x, 0) = ∑ c_k ρ(1/2 + x)^{Δ + 2k}` with the exact Casimir ratio `c₁ = b₂(Δ, ℓ) c₀`. -/
+structure MixedEvenBlockData (ds de Δ : ℝ) (ℓ : ℕ) where
+  /-- Radial coefficients. -/
+  c : ℕ → ℝ
+  /-- Unitarity: scalars `Δ > 1/2`, even spins `ℓ ≥ 2` with `Δ ≥ ℓ + 1`. -/
+  hunit : (ℓ = 0 ∧ 1 / 2 < Δ) ∨ (2 ≤ ℓ ∧ Even ℓ ∧ (ℓ : ℝ) + 1 ≤ Δ)
+  /-- Positive leading coefficient. -/
+  hc0_pos : 0 < c 0
+  /-- Exact Casimir recursion `c₁ = b₂(Δ, ℓ) c₀`. -/
+  hc1_eq : c 1 = casimir3d_b2 Δ ℓ * c 0
+  /-- Positivity of the higher coefficients. -/
+  hck_nonneg : ∀ k, 2 ≤ k → 0 ≤ c k
+  /-- Summability of the termwise crossing series, for all OPE coefficients. -/
+  hsumm : ∀ x y : ℝ, ∀ e j, Summable (fun k : ℕ => c k * radialPow (Δ + 2 * k) 0 *
+    evenTermVec ds de (casimir3d Δ ℓ) (Δ + 2 * k) x y e j)
+
+/-- Crossing vector of a `ℤ₂`-even block with OPE coefficients `(x, y) = (λ_{σσO}, λ_{εεO})`. -/
+def MixedEvenBlockData.vec {ds de Δ : ℝ} {ℓ : ℕ} (B : MixedEvenBlockData ds de Δ ℓ)
+    (x y : ℝ) : MixedVec :=
+  fun e j => ∑' k : ℕ, B.c k * radialPow (Δ + 2 * k) 0 *
+    evenTermVec ds de (casimir3d Δ ℓ) (Δ + 2 * k) x y e j
+
+/-- Pairing with a functional commutes with a summable radial series of mixed vectors. -/
+theorem mixedPair_tsum (α : MixedVec) (w : ℕ → ℝ) (T : ℕ → MixedVec)
+    (h : ∀ e j, Summable (fun k => w k * T k e j)) :
+    Summable (fun k => w k * mixedPair α (T k)) ∧
+    mixedPair α (fun e j => ∑' k, w k * T k e j) = ∑' k, w k * mixedPair α (T k) := by
+  have hs : ∀ e j, Summable (fun k => α e j * (w k * T k e j)) := fun e j => (h e j).mul_left _
+  have heq : ∀ k, w k * mixedPair α (T k) = ∑ e : Fin 5, ∑ j : Fin 3, α e j * (w k * T k e j) := by
+    intro k; simp only [mixedPair, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun e _ => Finset.sum_congr rfl fun j _ => ?_; ring
+  refine ⟨?_, ?_⟩
+  · simp_rw [heq]
+    exact summable_sum fun e _ => summable_sum fun j _ => hs e j
+  · simp_rw [heq]
+    rw [tsum_mixed_swap (fun e j k => α e j * (w k * T k e j)) hs]
+    simp only [mixedPair, tsum_mul_left]
+
+/-- `ρ(1/2)^{q + 2} = ρ(1/2)^q · ρ(1/2)²` in the shifted radial power. -/
+theorem radialPow_add_two_zero (q : ℝ) :
+    radialPow (q + 2) 0 = radialPow q 0 * rhoCoord (1 / 2) ^ 2 := by
+  have hrho_pos : 0 < rhoCoord (1 / 2) := rhoCoord_pos (by norm_num)
+  unfold radialPow
+  rw [add_zero, Real.rpow_add hrho_pos, show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num,
+    Real.rpow_natCast]
+
+theorem radialPow_zero_pos (q : ℝ) : 0 < radialPow q 0 := by
+  unfold radialPow; rw [add_zero]; exact Real.rpow_pos_of_pos (rhoCoord_pos (by norm_num)) q
+
+/-- Radial-term functional `Ψ_s(p) = α · oddTermVec`. -/
+def oddPsi (α : MixedVec) (ds de C s p : ℝ) : ℝ := mixedPair α (oddTermVec ds de C s p)
+
+/-- Radial-term quadratic form `E(p; x, y) = α · evenTermVec`. -/
+def evenQuad (α : MixedVec) (ds de C p x y : ℝ) : ℝ := mixedPair α (evenTermVec ds de C p x y)
+
+/-- **Odd-block positivity criterion.** If `Ψ_-(Δ + t) ≥ 0` and `Ψ_+(Δ + 2 + t) ≥ 0` for all
+`t ≥ 0`, and the lowest `Ψ_+` term pairs nonnegatively with the next one of the same parity
+(`k = 0, 2` for even `ℓ`, `k = 1, 3` for odd `ℓ`), then `α · B.vec ≥ 0`. For odd `ℓ` the factor
+`c₁ ≥ 0` is taken out whole, so no pole of `c₁ / c₀` at `Δ = ℓ + 1` enters. -/
+theorem MixedOddBlockData.pair_nonneg {ds de Δ : ℝ} {ℓ : ℕ} (B : MixedOddBlockData ds de Δ ℓ)
+    (α : MixedVec)
+    (hminus : ∀ t : ℝ, 0 ≤ t → 0 ≤ oddPsi α ds de (casimir3d Δ ℓ) (-1) (Δ + t))
+    (hplus : ∀ t : ℝ, 0 ≤ t → 0 ≤ oddPsi α ds de (casimir3d Δ ℓ) 1 (Δ + 2 + t))
+    (hpairE : Even ℓ → 0 ≤ oddPsi α ds de (casimir3d Δ ℓ) 1 Δ +
+      rhoCoord (1 / 2) ^ 2 * oddPsi α ds de (casimir3d Δ ℓ) 1 (Δ + 2))
+    (hpairO : ¬ Even ℓ → 0 ≤ oddPsi α ds de (casimir3d Δ ℓ) 1 (Δ + 1) +
+      rhoCoord (1 / 2) ^ 2 * oddPsi α ds de (casimir3d Δ ℓ) 1 (Δ + 3)) :
+    0 ≤ mixedPair α B.vec := by
+  set C := casimir3d Δ ℓ
+  set f : ℕ → ℝ := fun k => B.c k * radialPow (Δ + k) 0 *
+    oddPsi α ds de C ((-1) ^ (ℓ + k)) (Δ + k) with hf
+  obtain ⟨hsf, heq⟩ := mixedPair_tsum α (fun k => B.c k * radialPow (Δ + k) 0)
+    (fun k => oddTermVec ds de C ((-1) ^ (ℓ + k)) (Δ + k)) B.hsumm
+  have hvec : mixedPair α B.vec = ∑' k, f k := heq
+  rw [hvec]
+  have hsplit := (show Summable f from hsf).sum_add_tsum_nat_add 4
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add] at hsplit
+  -- every term with the `-1` sign, and every `+1` term at `k ≥ 2`, is nonnegative
+  have hterm : ∀ k : ℕ, ((-1 : ℝ) ^ (ℓ + k) = -1 ∨ 2 ≤ k) → 0 ≤ f k := by
+    intro k hk
+    have hr := radialPow_zero_pos (Δ + k)
+    have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+    rcases neg_one_pow_eq_or ℝ (ℓ + k) with hs | hs
+    · rcases hk with hk | hk
+      · rw [hs] at hk; norm_num at hk
+      · have hk2 : (2 : ℝ) ≤ k := by exact_mod_cast hk
+        have := hplus (k - 2) (by linarith)
+        rw [show Δ + 2 + ((k : ℝ) - 2) = Δ + k by ring] at this
+        simp only [hf, hs]
+        exact mul_nonneg (mul_nonneg (B.hc_nonneg k) hr.le) this
+    · simp only [hf, hs]
+      exact mul_nonneg (mul_nonneg (B.hc_nonneg k) hr.le) (hminus k hk0)
+  have htail : 0 ≤ ∑' k, f (k + 4) :=
+    tsum_nonneg fun k => hterm (k + 4) (Or.inr (by omega))
+  have hr2 : ∀ q : ℝ, radialPow (q + 2) 0 = radialPow q 0 * rhoCoord (1 / 2) ^ 2 :=
+    radialPow_add_two_zero
+  rcases Nat.even_or_odd ℓ with hℓ | hℓ
+  · have hs0 : (-1 : ℝ) ^ ℓ = 1 := hℓ.neg_one_pow
+    have hs2 : (-1 : ℝ) ^ (ℓ + 2) = 1 := (hℓ.add (by decide : Even 2)).neg_one_pow
+    have hs1 : (-1 : ℝ) ^ (ℓ + 1) = -1 := (hℓ.add_odd odd_one).neg_one_pow
+    have hs3 : (-1 : ℝ) ^ (ℓ + 3) = -1 := (hℓ.add_odd (by decide : Odd 3)).neg_one_pow
+    have h1 := hterm 1 (Or.inl hs1)
+    have h3 := hterm 3 (Or.inl hs3)
+    have hpair := hpairE hℓ
+    have h02 : 0 ≤ f 0 + f 2 := by
+      simp only [hf, add_zero, hs0, hs2, Nat.cast_zero, Nat.cast_ofNat]
+      rw [hr2 Δ]
+      have hr := radialPow_zero_pos Δ
+      have hp2 : 0 ≤ oddPsi α ds de C 1 (Δ + 2) := by simpa using hplus 0 le_rfl
+      have e1 : 0 ≤ B.c 0 * radialPow Δ 0 * (oddPsi α ds de C 1 Δ +
+          rhoCoord (1 / 2) ^ 2 * oddPsi α ds de C 1 (Δ + 2)) :=
+        mul_nonneg (mul_nonneg B.hc0_pos.le hr.le) hpair
+      have e2 : 0 ≤ (B.c 2 - B.c 0) * (radialPow Δ 0 * rhoCoord (1 / 2) ^ 2) *
+          oddPsi α ds de C 1 (Δ + 2) :=
+        mul_nonneg (mul_nonneg (by linarith [B.hc02]) (mul_nonneg hr.le (sq_nonneg _))) hp2
+      nlinarith [e1, e2]
+    linarith
+  · have hne : ¬ Even ℓ := Nat.not_even_iff_odd.mpr hℓ
+    have hs0 : (-1 : ℝ) ^ ℓ = -1 := hℓ.neg_one_pow
+    have hs2 : (-1 : ℝ) ^ (ℓ + 2) = -1 := (hℓ.add_even (by decide : Even 2)).neg_one_pow
+    have hs1 : (-1 : ℝ) ^ (ℓ + 1) = 1 := (hℓ.add_odd odd_one).neg_one_pow
+    have hs3 : (-1 : ℝ) ^ (ℓ + 3) = 1 := (hℓ.add_odd (by decide : Odd 3)).neg_one_pow
+    have h0 := hterm 0 (Or.inl (by simpa using hs0))
+    have h2 := hterm 2 (Or.inl hs2)
+    have hpair := hpairO hne
+    have h13 : 0 ≤ f 1 + f 3 := by
+      simp only [hf, hs1, hs3, Nat.cast_one, Nat.cast_ofNat]
+      rw [show Δ + 3 = (Δ + 1) + 2 by ring, hr2 (Δ + 1)]
+      have hr := radialPow_zero_pos (Δ + 1)
+      have hp3 : 0 ≤ oddPsi α ds de C 1 (Δ + 1 + 2) := by
+        have := hplus 1 zero_le_one
+        rwa [show Δ + 2 + 1 = Δ + 1 + 2 by ring] at this
+      rw [show Δ + 1 + 2 = Δ + 3 by ring] at hp3 ⊢
+      have e1 : 0 ≤ B.c 1 * radialPow (Δ + 1) 0 * (oddPsi α ds de C 1 (Δ + 1) +
+          rhoCoord (1 / 2) ^ 2 * oddPsi α ds de C 1 (Δ + 3)) :=
+        mul_nonneg (mul_nonneg (B.hc_nonneg 1) hr.le) hpair
+      have e2 : 0 ≤ (B.c 3 - B.c 1) * (radialPow (Δ + 1) 0 * rhoCoord (1 / 2) ^ 2) *
+          oddPsi α ds de C 1 (Δ + 3) :=
+        mul_nonneg (mul_nonneg (by linarith [B.hc13]) (mul_nonneg hr.le (sq_nonneg _))) hp3
+      nlinarith [e1, e2]
+    linarith
+
+/-- **Even-block positivity criterion.** If `b_lo ≤ b₂(Δ, ℓ)`, the paired form
+`E(Δ) + b_lo ρ(1/2)² E(Δ + 2)` and every `E(Δ + 2 + t)` are nonnegative quadratic forms, then
+`α · B.vec x y ≥ 0` for all OPE coefficients `x, y`. -/
+theorem MixedEvenBlockData.pair_nonneg {ds de Δ : ℝ} {ℓ : ℕ} (B : MixedEvenBlockData ds de Δ ℓ)
+    (α : MixedVec) {b_lo : ℝ} (hb : b_lo ≤ casimir3d_b2 Δ ℓ)
+    (hpair : ∀ x y : ℝ, 0 ≤ evenQuad α ds de (casimir3d Δ ℓ) Δ x y +
+      b_lo * rhoCoord (1 / 2) ^ 2 * evenQuad α ds de (casimir3d Δ ℓ) (Δ + 2) x y)
+    (htail : ∀ t : ℝ, 0 ≤ t → ∀ x y : ℝ, 0 ≤ evenQuad α ds de (casimir3d Δ ℓ) (Δ + 2 + t) x y)
+    (x y : ℝ) : 0 ≤ mixedPair α (B.vec x y) := by
+  set C := casimir3d Δ ℓ
+  set f : ℕ → ℝ := fun k => B.c k * radialPow (Δ + 2 * k) 0 *
+    evenQuad α ds de C (Δ + 2 * k) x y with hf
+  obtain ⟨hsf, heq⟩ := mixedPair_tsum α (fun k => B.c k * radialPow (Δ + 2 * k) 0)
+    (fun k => evenTermVec ds de C (Δ + 2 * k) x y) (B.hsumm x y)
+  have hvec : mixedPair α (B.vec x y) = ∑' k, f k := heq
+  rw [hvec]
+  have hsplit := (show Summable f from hsf).sum_add_tsum_nat_add 2
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add] at hsplit
+  have htail_nn : 0 ≤ ∑' k, f (k + 2) := by
+    refine tsum_nonneg fun k => ?_
+    have hr := radialPow_zero_pos (Δ + 2 * ((k + 2 : ℕ) : ℝ))
+    have := htail (2 * (k : ℝ) + 2) (by positivity) x y
+    rw [show Δ + 2 + (2 * (k : ℝ) + 2) = Δ + 2 * ((k + 2 : ℕ) : ℝ) by push_cast; ring] at this
+    exact mul_nonneg (mul_nonneg (B.hck_nonneg (k + 2) (by omega)) hr.le) this
+  have h01 : 0 ≤ f 0 + f 1 := by
+    simp only [hf, Nat.cast_zero, mul_zero, add_zero, Nat.cast_one, mul_one, B.hc1_eq]
+    rw [radialPow_add_two_zero Δ]
+    have hr := radialPow_zero_pos Δ
+    have hp2 : 0 ≤ evenQuad α ds de C (Δ + 2) x y := by simpa using htail 0 le_rfl x y
+    have e1 : 0 ≤ B.c 0 * radialPow Δ 0 * (evenQuad α ds de C Δ x y +
+        b_lo * rhoCoord (1 / 2) ^ 2 * evenQuad α ds de C (Δ + 2) x y) :=
+      mul_nonneg (mul_nonneg B.hc0_pos.le hr.le) (hpair x y)
+    have e2 : 0 ≤ (casimir3d_b2 Δ ℓ - b_lo) * B.c 0 * (radialPow Δ 0 * rhoCoord (1 / 2) ^ 2) *
+        evenQuad α ds de C (Δ + 2) x y :=
+      mul_nonneg (mul_nonneg (mul_nonneg (by linarith) B.hc0_pos.le)
+        (mul_nonneg hr.le (sq_nonneg _))) hp2
+    nlinarith [e1, e2]
+  linarith
+
+end MixedBlocks
+
+/-! ## G. Mixed Crossing Solutions and the General Exclusion Theorem -/
+
+section MixedSolution
+
+/-- A unitary 3D `σ`/`ε` mixed-correlator crossing solution at `(Δ_σ, Δ_ε) = (ds, de)` with gaps
+`Δ_{σ'} ≥ 3`, `Δ_{ε'} ≥ 3`: isolated `ε` (in `σ × σ`, `ε × ε`) and `σ` (in `σ × ε`) with the
+canonical normalizations `c₀ = 4^{Δ}`, a continuum of `ℤ₂`-even operators with real OPE
+coefficients `(λ_{σσO}, λ_{εεO})`, a continuum of `ℤ₂`-odd operators with weights
+`λ_{σεO}² ≥ 0`, and the fifteen crossing equations. -/
+structure MixedCorrelator3DSolution (ds de : ℝ) where
+  /-- Index type of the `ℤ₂`-even continuum. -/
+  ιE : Type*
+  /-- Index type of the `ℤ₂`-odd continuum. -/
+  ιO : Type*
+  /-- `ℤ₂`-even dimensions, spins, blocks and OPE coefficients. -/
+  ΔE : ιE → ℝ
+  ℓE : ιE → ℕ
+  blockE : ∀ i, MixedEvenBlockData ds de (ΔE i) (ℓE i)
+  lamSS : ιE → ℝ
+  lamEE : ιE → ℝ
+  /-- `ℤ₂`-even scalar gap `Δ_{ε'} ≥ 3`. -/
+  gapE : ∀ i, ℓE i = 0 → 3 ≤ ΔE i
+  /-- `ℤ₂`-odd dimensions, spins, blocks and squared OPE coefficients. -/
+  ΔO : ιO → ℝ
+  ℓO : ιO → ℕ
+  blockO : ∀ k, MixedOddBlockData ds de (ΔO k) (ℓO k)
+  pO : ιO → ℝ
+  hpO : ∀ k, 0 ≤ pO k
+  /-- `ℤ₂`-odd scalar gap `Δ_{σ'} ≥ 3`. -/
+  gapO : ∀ k, ℓO k = 0 → 3 ≤ ΔO k
+  /-- Isolated `ε` (scalar of dimension `Δ_ε`) and its OPE coefficients. -/
+  epsBlock : MixedEvenBlockData ds de de 0
+  heps_norm : epsBlock.c 0 = (4 : ℝ) ^ de
+  lamSSE : ℝ
+  lamEEE : ℝ
+  /-- Isolated `σ` in `σ × ε` (scalar of dimension `Δ_σ`), with `λ_{σεσ} = λ_{σσε}`. -/
+  sigBlock : MixedOddBlockData ds de ds 0
+  hsig_norm : sigBlock.c 0 = (4 : ℝ) ^ ds
+  /-- Summability of the operator sums. -/
+  hsummE : ∀ e j, Summable (fun i => (blockE i).vec (lamSS i) (lamEE i) e j)
+  hsummO : ∀ e j, Summable (fun k => pO k * (blockO k).vec e j)
+  /-- The fifteen crossing equations. -/
+  hcross : ∀ e j, mixedIdentityVec ds de e j +
+      (epsBlock.vec lamSSE lamEEE e j + lamSSE ^ 2 * sigBlock.vec e j) +
+      ∑' i, (blockE i).vec (lamSS i) (lamEE i) e j + ∑' k, pO k * (blockO k).vec e j = 0
+
+/-- **General mixed exclusion.** A functional that is positive on the identity, nonnegative on
+the isolated `σ`, `ε` contribution for every value of their OPE coefficients, and nonnegative on
+every continuum block, rules the solution out. -/
+theorem MixedCorrelator3DSolution.exclusion {ds de : ℝ} (S : MixedCorrelator3DSolution ds de)
+    (α : MixedVec) (hid : 0 < mixedPair α (mixedIdentityVec ds de))
+    (hiso : ∀ x y : ℝ, 0 ≤ mixedPair α (S.epsBlock.vec x y) + x ^ 2 * mixedPair α S.sigBlock.vec)
+    (hE : ∀ i, ∀ x y : ℝ, 0 ≤ mixedPair α ((S.blockE i).vec x y))
+    (hO : ∀ k, 0 ≤ mixedPair α (S.blockO k).vec) : False := by
+  refine mixed_bootstrap_exclusion (mixedIdentityVec ds de)
+    (fun e j => S.epsBlock.vec S.lamSSE S.lamEEE e j + S.lamSSE ^ 2 * S.sigBlock.vec e j)
+    (fun i => (S.blockE i).vec (S.lamSS i) (S.lamEE i)) S.pO (fun k => (S.blockO k).vec) α
+    S.hpO S.hsummE S.hsummO S.hcross hid ?_ (fun i => hE i _ _) hO
+  have hlin : mixedPair α (fun e j => S.epsBlock.vec S.lamSSE S.lamEEE e j +
+      S.lamSSE ^ 2 * S.sigBlock.vec e j) =
+      mixedPair α (S.epsBlock.vec S.lamSSE S.lamEEE) +
+        S.lamSSE ^ 2 * mixedPair α S.sigBlock.vec := by
+    simp only [mixedPair, mul_add, Finset.sum_add_distrib, Finset.mul_sum]
+    congr 1
+    refine Finset.sum_congr rfl fun e _ => Finset.sum_congr rfl fun j _ => ?_; ring
+  rw [hlin]
+  exact hiso _ _
+
+end MixedSolution
 
 end
 
