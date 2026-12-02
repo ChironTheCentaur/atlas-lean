@@ -1,0 +1,433 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+
+public import MathlibExt.Probability.Percolation.Susceptibility
+public import MathlibExt.Probability.Percolation.PcNontrivial
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import Mathlib.Analysis.Calculus.Deriv.Inv
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+
+/-!
+# The triangle diagram and the susceptibility exponent `γ` of bond percolation
+
+The susceptibility `χ(p) = ∑_x ℙ_p(0 ↔ x)` of Bernoulli bond percolation on `ℤ^d`, the triangle
+diagram `∇(p) = ∑_{x,y} ℙ_p(0 ↔ x) ℙ_p(x ↔ y) ℙ_p(y ↔ 0)`, and the two differential inequalities
+that pin the exponent `γ` in `χ(p) ≈ (p_c - p)^{-γ}`.
+
+## i. Overview
+
+Two differential inequalities control `χ` below `p_c`:
+
+* **Russo + BK (unconditional).** `χ'(p) ≤ 2d χ(p)²` on `[0, p_c)` (Aizenman–Newman 1984,
+  Lemma 3.1; Grimmett 1999, (6.5)). Then `(1/χ)' ≥ -2d`, and since `χ(p) → ∞` as `p ↑ p_c`,
+  `χ(p) ≥ (2d (p_c - p))⁻¹`: the exponent bound `γ ≥ 1`.
+* **Aizenman–Newman (conditional).** If the triangle condition `∇(p_c) < ∞` holds, then
+  `χ'(p) ≥ c χ(p)²` on some `[p₀, p_c)` with `c > 0` (Aizenman–Newman 1984, Proposition 6.1). Then
+  `(1/χ)' ≤ -c` and `χ(p) ≤ (c (p_c - p))⁻¹`; together with the first bound, `γ = 1`.
+
+This file proves the analysis that turns those inequalities into exponents, in full and without
+hypotheses (section A), defines `χ` and `∇` for percolation on `ℤ^d` and proves `χ ≥ 1` below `p_c`
+(section B), and states the three probabilistic inputs as named propositions (section C):
+
+* `tri_RussoBKBound d`: the integrated form `1/χ(p) - 1/χ(q) ≤ 2d (q - p)` for `0 ≤ p ≤ q < p_c`;
+* `tri_ChiBlowsUp d`: `χ(p) → ∞` as `p ↑ p_c`;
+* `tri_AizenmanNewmanTheorem d`: `∇(p_c) < ∞ ⇒` the integrated form of `χ' ≥ c χ²` near `p_c`.
+
+All three are theorems in the literature; **none is proved here**. The unconditional bound
+`γ ≥ 1` (`tri_gamma_ge_one`) is stated under the first two, and `γ = 1`
+(`tri_gamma_eq_one_of_triangle`) under all three plus the triangle condition. The conditional and
+unconditional statements are kept separate: only `tri_gamma_eq_one_of_triangle` and
+`tri_chi_le_of_triangle` use `∇(p_c) < ∞`.
+
+The integrated forms are used because they are what the exponent arguments need and they follow from
+the derivative forms by `tri_inv_sub_inv_le_of_deriv_le` and `tri_le_inv_sub_inv_of_le_deriv`.
+
+### Note on the form of the Aizenman–Newman inequality
+
+The lower inequality is `χ' ≥ c χ²` with a constant `c > 0` that depends on how small a truncated
+triangle `∇_{p_c}(r)` is for large `r`; it is not literally `χ' ≥ c χ² / ∇(p)`. Any version with
+`c > 0` uniform on `[p₀, p_c)` gives the same exponent, which is all this file uses.
+
+### Conventions
+
+`p` is real; the measure is taken at `p.toNNReal`, and the connection probability is `0` when
+`p > 1`. `χ(p)` is a real `tsum`, so it is `0` where the family is not summable, in particular at
+and above `p_c`. Every statement here is about `p < p_c`, where `χ` is the honest sum
+(`tri_summable_conn`).
+
+## ii. Key results
+
+- `tri_inv_sub_inv_le_of_deriv_le` : `f' ≤ C f²` gives `1/f(p) - 1/f(q) ≤ C (q - p)`
+- `tri_le_inv_sub_inv_of_le_deriv` : `f' ≥ c f²` gives `1/f(p) - 1/f(q) ≥ c (q - p)`
+- `tri_ge_of_inv_sub_inv_le` : the integrated upper inequality and blow-up give `f ≥ (C(b - p))⁻¹`
+- `tri_le_of_le_inv_sub_inv` : the integrated lower inequality gives `f ≤ (c(b - p))⁻¹`
+- `tri_log_ratio_tendsto_one` : two-sided `1/(b - p)` bounds give exponent `1`
+- `tri_one_le_chi` : `χ(p) ≥ 1` for `0 ≤ p < p_c`
+- `tri_chi_ge` : `χ(p) ≥ (2d (p_c - p))⁻¹` under `tri_RussoBKBound` and `tri_ChiBlowsUp`
+- `tri_gamma_ge_one` : `log χ(p) / log (1/(p_c - p)) ≥ 1 - ε` near `p_c`, same hypotheses
+- `tri_chi_le_of_triangle` : `χ(p) ≤ (c (p_c - p))⁻¹` under the triangle condition and A–N
+- `tri_gamma_eq_one_of_triangle` : `log χ(p) / log (1/(p_c - p)) → 1` as `p ↑ p_c`
+
+## iii. Table of contents
+
+- A. From differential inequalities to exponents
+- B. Susceptibility and triangle diagram of bond percolation
+- C. The exponent `γ`
+
+## iv. References
+
+- M. Aizenman, C. M. Newman, *Tree graph inequalities and critical behavior in percolation models*,
+  J. Stat. Phys. 36 (1984) 107–143
+- G. Grimmett, *Percolation*, 2nd ed., Springer (1999), Sections 6.3 and 10.3
+- M. Heydenreich, R. van der Hofstad, *Progress in High-Dimensional Percolation and Random Graphs*,
+  CRM Short Courses, Springer (2017), Chapter 4
+-/
+
+@[expose] public section
+
+open MeasureTheory Set Filter
+open scoped NNReal ENNReal Topology
+
+namespace StatMech
+
+namespace Percolation
+
+open StatMech.Lattice
+
+/-! ## A. From differential inequalities to exponents -/
+
+/-- **Integrating `f' ≤ C f²`.** If `f > 0` has derivative `f'` on `[a, b)` with `f' ≤ C f²`,
+then `1/f(p) - 1/f(q) ≤ C (q - p)` for `a ≤ p ≤ q < b`. -/
+theorem tri_inv_sub_inv_le_of_deriv_le {f f' : ℝ → ℝ} {a b C : ℝ}
+    (hf : ∀ t ∈ Ico a b, HasDerivAt f (f' t) t) (hpos : ∀ t ∈ Ico a b, 0 < f t)
+    (hle : ∀ t ∈ Ico a b, f' t ≤ C * f t ^ 2) {p q : ℝ} (hap : a ≤ p) (hpq : p ≤ q)
+    (hqb : q < b) : (f p)⁻¹ - (f q)⁻¹ ≤ C * (q - p) := by
+  have hderiv : ∀ t ∈ Ico a b,
+      HasDerivAt (fun s => (f s)⁻¹ + C * s) (-f' t / f t ^ 2 + C) t := by
+    intro t ht
+    have h1 := (hf t ht).inv (hpos t ht).ne'
+    have h2 := (hasDerivAt_id t).const_mul C
+    simp only [id, mul_one] at h2
+    exact h1.add h2
+  have hmono : MonotoneOn (fun s => (f s)⁻¹ + C * s) (Ico a b) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ico a b)
+      (fun t ht => (hderiv t ht).continuousAt.continuousWithinAt)
+      (fun t ht => (hderiv t (interior_subset ht)).hasDerivWithinAt) ?_
+    intro t ht
+    have ht' := interior_subset ht
+    have hf2 : 0 < f t ^ 2 := by have := hpos t ht'; positivity
+    have : f' t / f t ^ 2 ≤ C := by rw [div_le_iff₀ hf2]; exact hle t ht'
+    rw [neg_div]; linarith
+  have := hmono ⟨hap, hpq.trans_lt hqb⟩ ⟨hap.trans hpq, hqb⟩ hpq
+  simp only at this
+  linarith
+
+/-- **Integrating `f' ≥ c f²`.** If `f > 0` has derivative `f'` on `[a, b)` with `c f² ≤ f'`,
+then `c (q - p) ≤ 1/f(p) - 1/f(q)` for `a ≤ p ≤ q < b`. -/
+theorem tri_le_inv_sub_inv_of_le_deriv {f f' : ℝ → ℝ} {a b c : ℝ}
+    (hf : ∀ t ∈ Ico a b, HasDerivAt f (f' t) t) (hpos : ∀ t ∈ Ico a b, 0 < f t)
+    (hle : ∀ t ∈ Ico a b, c * f t ^ 2 ≤ f' t) {p q : ℝ} (hap : a ≤ p) (hpq : p ≤ q)
+    (hqb : q < b) : c * (q - p) ≤ (f p)⁻¹ - (f q)⁻¹ := by
+  have hderiv : ∀ t ∈ Ico a b,
+      HasDerivAt (fun s => (f s)⁻¹ + c * s) (-f' t / f t ^ 2 + c) t := by
+    intro t ht
+    have h1 := (hf t ht).inv (hpos t ht).ne'
+    have h2 := (hasDerivAt_id t).const_mul c
+    simp only [id, mul_one] at h2
+    exact h1.add h2
+  have hanti : AntitoneOn (fun s => (f s)⁻¹ + c * s) (Ico a b) := by
+    refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ico a b)
+      (fun t ht => (hderiv t ht).continuousAt.continuousWithinAt)
+      (fun t ht => (hderiv t (interior_subset ht)).hasDerivWithinAt) ?_
+    intro t ht
+    have ht' := interior_subset ht
+    have hf2 : 0 < f t ^ 2 := by have := hpos t ht'; positivity
+    have : c ≤ f' t / f t ^ 2 := by rw [le_div_iff₀ hf2]; exact hle t ht'
+    rw [neg_div]; linarith
+  have := hanti ⟨hap, hpq.trans_lt hqb⟩ ⟨hap.trans hpq, hqb⟩ hpq
+  simp only at this
+  linarith
+
+/-- **Lower bound from the upper inequality and blow-up.** If `f > 0` on `[a, b)`,
+`1/f(p) - 1/f(q) ≤ C (q - p)` for `a ≤ p ≤ q < b` and `f → ∞` as `p ↑ b`, then
+`f(p) ≥ (C (b - p))⁻¹` on `[a, b)`. -/
+theorem tri_ge_of_inv_sub_inv_le {f : ℝ → ℝ} {a b C : ℝ} (hC : 0 < C)
+    (hpos : ∀ t ∈ Ico a b, 0 < f t)
+    (hint : ∀ p q, a ≤ p → p ≤ q → q < b → (f p)⁻¹ - (f q)⁻¹ ≤ C * (q - p))
+    (hblow : Tendsto f (𝓝[<] b) atTop) {p : ℝ} (hap : a ≤ p) (hpb : p < b) :
+    (C * (b - p))⁻¹ ≤ f p := by
+  have hlim : Tendsto (fun q => C * (q - p) + (f q)⁻¹) (𝓝[<] b) (𝓝 (C * (b - p) + 0)) := by
+    refine Tendsto.add ?_ hblow.inv_tendsto_atTop
+    exact ((continuous_const.mul (continuous_id.sub continuous_const)).tendsto b).mono_left
+      nhdsWithin_le_nhds
+  have hev : ∀ᶠ q in 𝓝[<] b, (f p)⁻¹ ≤ C * (q - p) + (f q)⁻¹ := by
+    filter_upwards [Ioo_mem_nhdsLT hpb] with q hq
+    have := hint p q hap hq.1.le hq.2
+    linarith
+  have hle : (f p)⁻¹ ≤ C * (b - p) := by
+    simpa using ge_of_tendsto hlim hev
+  have hfp := hpos p ⟨hap, hpb⟩
+  have hb : 0 < C * (b - p) := mul_pos hC (sub_pos.mpr hpb)
+  exact (inv_le_comm₀ hfp hb).mp hle
+
+/-- **Upper bound from the lower inequality.** If `f > 0` on `[a, b)` and
+`c (q - p) ≤ 1/f(p) - 1/f(q)` for `a ≤ p ≤ q < b` with `c > 0`, then `f(p) ≤ (c (b - p))⁻¹` on
+`[a, b)`. No blow-up hypothesis is needed. -/
+theorem tri_le_of_le_inv_sub_inv {f : ℝ → ℝ} {a b c : ℝ} (hc : 0 < c)
+    (hpos : ∀ t ∈ Ico a b, 0 < f t)
+    (hint : ∀ p q, a ≤ p → p ≤ q → q < b → c * (q - p) ≤ (f p)⁻¹ - (f q)⁻¹)
+    {p : ℝ} (hap : a ≤ p) (hpb : p < b) :
+    f p ≤ (c * (b - p))⁻¹ := by
+  have hlim : Tendsto (fun q => c * (q - p)) (𝓝[<] b) (𝓝 (c * (b - p))) :=
+    ((continuous_const.mul (continuous_id.sub continuous_const)).tendsto b).mono_left
+      nhdsWithin_le_nhds
+  have hev : ∀ᶠ q in 𝓝[<] b, c * (q - p) ≤ (f p)⁻¹ := by
+    filter_upwards [Ioo_mem_nhdsLT hpb] with q hq
+    have h1 := hint p q hap hq.1.le hq.2
+    have h2 : 0 < (f q)⁻¹ := inv_pos.mpr (hpos q ⟨hap.trans hq.1.le, hq.2⟩)
+    linarith
+  have hle : c * (b - p) ≤ (f p)⁻¹ := le_of_tendsto hlim hev
+  have hfp := hpos p ⟨hap, hpb⟩
+  have hb : 0 < c * (b - p) := mul_pos hc (sub_pos.mpr hpb)
+  exact (le_inv_comm₀ hb hfp).mp hle
+
+/-- `log (1 / (b - p)) → ∞` as `p ↑ b`. -/
+theorem tri_tendsto_log_inv_sub (b : ℝ) :
+    Tendsto (fun p : ℝ => Real.log (1 / (b - p))) (𝓝[<] b) atTop := by
+  have h0 : Tendsto (fun p : ℝ => b - p) (𝓝[<] b) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+    · have : Tendsto (fun p : ℝ => b - p) (𝓝 b) (𝓝 (b - b)) :=
+        (continuous_const.sub continuous_id).tendsto b
+      rw [sub_self] at this
+      exact this.mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with p hp
+      exact sub_pos.mpr hp
+  have h1 : Tendsto (fun p : ℝ => 1 / (b - p)) (𝓝[<] b) atTop := by
+    have := tendsto_inv_nhdsGT_zero.comp h0
+    simpa [Function.comp_def, one_div] using this
+  exact Real.tendsto_log_atTop.comp h1
+
+/-- For `0 < k` and `p < b`: `log (k / (b - p)) = log k + log (1 / (b - p))`. -/
+theorem tri_log_div_sub {k b p : ℝ} (hk : 0 < k) (hpb : p < b) :
+    Real.log (k / (b - p)) = Real.log k + Real.log (1 / (b - p)) := by
+  have hbp : 0 < b - p := sub_pos.mpr hpb
+  rw [div_eq_mul_one_div k (b - p), Real.log_mul hk.ne' (by positivity)]
+
+/-- **Exponent at least one.** If `f(p) ≥ k / (b - p)` near `b⁻` with `k > 0`, then for every
+`ε > 0`, eventually `log f(p) / log (1/(b - p)) ≥ 1 - ε`. -/
+theorem tri_log_ratio_ge {f : ℝ → ℝ} {b k : ℝ} (hk : 0 < k)
+    (hlo : ∀ᶠ p in 𝓝[<] b, k / (b - p) ≤ f p) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ p in 𝓝[<] b, 1 - ε ≤ Real.log (f p) / Real.log (1 / (b - p)) := by
+  have hL := tri_tendsto_log_inv_sub b
+  have hsmall : Tendsto (fun p => Real.log k / Real.log (1 / (b - p))) (𝓝[<] b) (𝓝 0) :=
+    tendsto_const_nhds.div_atTop hL
+  have hev1 : ∀ᶠ p in 𝓝[<] b, -ε < Real.log k / Real.log (1 / (b - p)) :=
+    hsmall.eventually (lt_mem_nhds (by linarith))
+  filter_upwards [hlo, hev1, hL.eventually_gt_atTop 0, self_mem_nhdsWithin]
+    with p hp h1 hLpos hpb
+  have hbp : 0 < b - p := sub_pos.mpr hpb
+  have hlog : Real.log k + Real.log (1 / (b - p)) ≤ Real.log (f p) := by
+    rw [← tri_log_div_sub hk hpb]
+    exact Real.log_le_log (by positivity) hp
+  rw [le_div_iff₀ hLpos]
+  have : Real.log k = Real.log k / Real.log (1 / (b - p)) * Real.log (1 / (b - p)) := by
+    field_simp
+  nlinarith
+
+/-- **Exponent exactly one.** If `k₁ / (b - p) ≤ f(p) ≤ k₂ / (b - p)` near `b⁻` with
+`k₁, k₂ > 0`, then `log f(p) / log (1/(b - p)) → 1` as `p ↑ b`. -/
+theorem tri_log_ratio_tendsto_one {f : ℝ → ℝ} {b k₁ k₂ : ℝ} (hk₁ : 0 < k₁) (hk₂ : 0 < k₂)
+    (hlo : ∀ᶠ p in 𝓝[<] b, k₁ / (b - p) ≤ f p) (hhi : ∀ᶠ p in 𝓝[<] b, f p ≤ k₂ / (b - p)) :
+    Tendsto (fun p => Real.log (f p) / Real.log (1 / (b - p))) (𝓝[<] b) (𝓝 1) := by
+  have hL := tri_tendsto_log_inv_sub b
+  have hside : ∀ k : ℝ, Tendsto (fun p => 1 + Real.log k / Real.log (1 / (b - p)))
+      (𝓝[<] b) (𝓝 1) := by
+    intro k
+    simpa using tendsto_const_nhds.add (tendsto_const_nhds.div_atTop hL)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (hside k₁) (hside k₂) ?_ ?_
+  · filter_upwards [hlo, hL.eventually_gt_atTop 0, self_mem_nhdsWithin] with p hp hLpos hpb
+    have hbp : 0 < b - p := sub_pos.mpr hpb
+    have hlog : Real.log k₁ + Real.log (1 / (b - p)) ≤ Real.log (f p) := by
+      rw [← tri_log_div_sub hk₁ hpb]
+      exact Real.log_le_log (by positivity) hp
+    rw [one_add_div hLpos.ne']
+    gcongr
+    linarith
+  · filter_upwards [hlo, hhi, hL.eventually_gt_atTop 0, self_mem_nhdsWithin]
+      with p hp hq hLpos hpb
+    have hbp : 0 < b - p := sub_pos.mpr hpb
+    have hlog : Real.log (f p) ≤ Real.log k₂ + Real.log (1 / (b - p)) := by
+      rw [← tri_log_div_sub hk₂ hpb]
+      exact Real.log_le_log (lt_of_lt_of_le (by positivity) hp) hq
+    rw [one_add_div hLpos.ne']
+    gcongr
+    linarith
+
+/-! ## B. Susceptibility and triangle diagram of bond percolation -/
+
+variable {d : ℕ}
+
+/-- **Connection probability** `τ_p(x, y) = ℙ_p(x ↔ y)` for Bernoulli bond percolation on `ℤ^d`
+with real density `p`, read at `p.toNNReal`; it is `0` when `p > 1`. -/
+noncomputable def tri_conn (d : ℕ) (p : ℝ) (x y : Site d) : ℝ :=
+  if hp : p.toNNReal ≤ 1 then
+    (bernoulliProductMeasure (E := Sym2 (Site d)) p.toNNReal hp).real {ω | Connected d ω x y}
+  else 0
+
+/-- **Susceptibility** `χ(p) = ∑_x ℙ_p(0 ↔ x)`, the expected size of the open cluster of the
+origin, as a real `tsum` (so `0` where the family is not summable). -/
+noncomputable def tri_chi (d : ℕ) (p : ℝ) : ℝ :=
+  ∑' x : Site d, tri_conn d p (origin d) x
+
+/-- **Triangle diagram** `∇(p) = ∑_{x,y} ℙ_p(0 ↔ x) ℙ_p(x ↔ y) ℙ_p(y ↔ 0)`, as an extended
+nonnegative real. -/
+noncomputable def tri_triangle (d : ℕ) (p : ℝ) : ℝ≥0∞ :=
+  ∑' x : Site d, ∑' y : Site d, ENNReal.ofReal (tri_conn d p (origin d) x) *
+    ENNReal.ofReal (tri_conn d p x y) * ENNReal.ofReal (tri_conn d p y (origin d))
+
+/-- **The triangle condition** `∇(p_c) < ∞` (Aizenman–Newman 1984). -/
+def tri_TriangleCondition (d : ℕ) : Prop :=
+  tri_triangle d (pc d) < ⊤
+
+theorem tri_conn_nonneg (d : ℕ) (p : ℝ) (x y : Site d) : 0 ≤ tri_conn d p x y := by
+  unfold tri_conn
+  split_ifs
+  · exact measureReal_nonneg
+  · exact le_rfl
+
+theorem tri_conn_of_le_one {p : ℝ} (hp1 : p ≤ 1) (x y : Site d) :
+    tri_conn d p x y = (bernoulliProductMeasure (E := Sym2 (Site d)) p.toNNReal
+      (by rwa [Real.toNNReal_le_one])).real {ω | Connected d ω x y} := by
+  have h : p.toNNReal ≤ 1 := by rwa [Real.toNNReal_le_one]
+  simp [tri_conn, h]
+
+/-- `ℙ_p(x ↔ x) = 1` for `0 ≤ p ≤ 1`. -/
+theorem tri_conn_self {p : ℝ} (hp1 : p ≤ 1) (x : Site d) :
+    tri_conn d p x x = 1 := by
+  rw [tri_conn_of_le_one hp1]
+  have : {ω : ConfigSpace (Sym2 (Site d)) | Connected d ω x x} = univ :=
+    eq_univ_of_forall fun ω => connected_refl ω x
+  rw [this, probReal_univ]
+
+theorem tri_pc_le_one (d : ℕ) : (pc d : ℝ) ≤ 1 := by
+  exact_mod_cast pc_le_one
+
+/-- **Summability below `p_c`.** For `d ≥ 1` and `0 ≤ p < p_c`, `x ↦ ℙ_p(0 ↔ x)` is summable, so
+`tri_chi d p` is the honest sum. -/
+theorem tri_summable_conn (hd : 0 < d) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < pc d) :
+    Summable fun x : Site d => tri_conn d p (origin d) x := by
+  have hp1 : p ≤ 1 := hp.le.trans (tri_pc_le_one d)
+  have hlt : p.toNNReal < pc d := by
+    rw [Real.toNNReal_lt_iff_lt_coe hp0]; exact hp
+  have hs := summable_connProb_of_lt_pc hd (by rwa [Real.toNNReal_le_one]) hlt
+  refine hs.congr fun x => ?_
+  rw [tri_conn_of_le_one hp1]
+
+/-- **`χ ≥ 1` below `p_c`**: the origin is connected to itself. -/
+theorem tri_one_le_chi (hd : 0 < d) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < pc d) :
+    1 ≤ tri_chi d p := by
+  have hp1 : p ≤ 1 := hp.le.trans (tri_pc_le_one d)
+  have h := (tri_summable_conn hd hp0 hp).le_tsum (origin d)
+    (fun x _ => tri_conn_nonneg d p _ x)
+  rw [tri_conn_self hp1] at h
+  exact h
+
+theorem tri_chi_pos (hd : 0 < d) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < pc d) : 0 < tri_chi d p :=
+  lt_of_lt_of_le one_pos (tri_one_le_chi hd hp0 hp)
+
+/-! ## C. The exponent `γ` -/
+
+/-- **Russo–BK upper inequality, integrated form.** `1/χ(p) - 1/χ(q) ≤ 2d (q - p)` for
+`0 ≤ p ≤ q < p_c`. This is the integral of `χ' ≤ 2d χ²` (Aizenman–Newman 1984, Lemma 3.1;
+Grimmett 1999, (6.5)), which follows from Russo's formula and the BK inequality. It is a theorem in
+the literature, **not proved here**; this file uses it as a hypothesis. -/
+def tri_RussoBKBound (d : ℕ) : Prop :=
+  ∀ p q : ℝ, 0 ≤ p → p ≤ q → q < pc d → (tri_chi d p)⁻¹ - (tri_chi d q)⁻¹ ≤ 2 * d * (q - p)
+
+/-- **Divergence of `χ` at `p_c`.** `χ(p) → ∞` as `p ↑ p_c` (Aizenman–Newman 1984; it follows from
+`p_c = p̃_c`, Duminil-Copin–Tassion 2016). A theorem in the literature, **not proved here**. -/
+def tri_ChiBlowsUp (d : ℕ) : Prop :=
+  Tendsto (tri_chi d) (𝓝[<] (pc d : ℝ)) atTop
+
+/-- **Aizenman–Newman lower inequality, integrated form**, with constant `c` on `[p₀, p_c)`:
+`c (q - p) ≤ 1/χ(p) - 1/χ(q)` for `p₀ ≤ p ≤ q < p_c`, the integral of `χ' ≥ c χ²`. -/
+def tri_AizenmanNewmanBound (d : ℕ) (c p₀ : ℝ) : Prop :=
+  ∀ p q : ℝ, p₀ ≤ p → p ≤ q → q < pc d → c * (q - p) ≤ (tri_chi d p)⁻¹ - (tri_chi d q)⁻¹
+
+/-- **The Aizenman–Newman theorem** (J. Stat. Phys. 36 (1984), Proposition 6.1): the triangle
+condition gives the lower inequality with some `c > 0` on some `[p₀, p_c)`, `0 ≤ p₀`. A theorem
+in the literature, **not proved here**. -/
+def tri_AizenmanNewmanTheorem (d : ℕ) : Prop :=
+  tri_TriangleCondition d →
+    ∃ c > 0, ∃ p₀ : ℝ, 0 ≤ p₀ ∧ p₀ < pc d ∧ tri_AizenmanNewmanBound d c p₀
+
+/-- **Mean-field lower bound** `χ(p) ≥ (2d (p_c - p))⁻¹` for `0 ≤ p < p_c`, from the Russo–BK
+inequality and the divergence of `χ` at `p_c`. No triangle condition is used. -/
+theorem tri_chi_ge (hd : 0 < d) (hR : tri_RussoBKBound d) (hB : tri_ChiBlowsUp d) {p : ℝ}
+    (hp0 : 0 ≤ p) (hp : p < pc d) :
+    (2 * d * ((pc d : ℝ) - p))⁻¹ ≤ tri_chi d p := by
+  have hC : (0 : ℝ) < 2 * d := mul_pos two_pos (Nat.cast_pos.mpr hd)
+  exact tri_ge_of_inv_sub_inv_le hC (fun t ht => tri_chi_pos hd ht.1 ht.2)
+    (fun p q hp hpq hq => hR p q hp hpq hq) hB hp0 hp
+
+/-- **`γ ≥ 1`.** Under the Russo–BK inequality and the divergence of `χ` at `p_c` (no triangle
+condition): for every `ε > 0`, eventually as `p ↑ p_c`,
+`log χ(p) / log (1/(p_c - p)) ≥ 1 - ε`. -/
+theorem tri_gamma_ge_one (hd : 0 < d) (hR : tri_RussoBKBound d) (hB : tri_ChiBlowsUp d)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ p in 𝓝[<] (pc d : ℝ),
+      1 - ε ≤ Real.log (tri_chi d p) / Real.log (1 / ((pc d : ℝ) - p)) := by
+  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
+  refine tri_log_ratio_ge (k := (2 * d)⁻¹) (by positivity) ?_ hε
+  have hpos : (0 : ℝ) < pc d := by exact_mod_cast pc_pos hd
+  filter_upwards [Ioo_mem_nhdsLT hpos] with p hp
+  have h := tri_chi_ge hd hR hB hp.1.le hp.2
+  have hbp : 0 < (pc d : ℝ) - p := sub_pos.mpr hp.2
+  calc (2 * (d : ℝ))⁻¹ / ((pc d : ℝ) - p) = (2 * d * ((pc d : ℝ) - p))⁻¹ := by
+        rw [div_eq_mul_inv, ← mul_inv]
+    _ ≤ tri_chi d p := h
+
+/-- **Mean-field upper bound under the triangle condition.** If `∇(p_c) < ∞`, then (by the
+Aizenman–Newman theorem, taken as a hypothesis) there are `c > 0` and `p₀ ∈ [0, p_c)` with
+`χ(p) ≤ (c (p_c - p))⁻¹` for all `p ∈ [p₀, p_c)`. -/
+theorem tri_chi_le_of_triangle (hd : 0 < d) (hAN : tri_AizenmanNewmanTheorem d)
+    (hT : tri_TriangleCondition d) :
+    ∃ c > 0, ∃ p₀ : ℝ, 0 ≤ p₀ ∧ p₀ < pc d ∧
+      ∀ p, p₀ ≤ p → p < pc d → tri_chi d p ≤ (c * ((pc d : ℝ) - p))⁻¹ := by
+  obtain ⟨c, hc, p₀, hp₀, hp₀pc, hbound⟩ := hAN hT
+  refine ⟨c, hc, p₀, hp₀, hp₀pc, fun p hp hpc => ?_⟩
+  exact tri_le_of_le_inv_sub_inv hc (fun t ht => tri_chi_pos hd (hp₀.trans ht.1) ht.2)
+    hbound hp hpc
+
+/-- **`γ = 1` under the triangle condition.** Under the Russo–BK inequality, the divergence of `χ`
+at `p_c`, the Aizenman–Newman theorem and the triangle condition `∇(p_c) < ∞`:
+`log χ(p) / log (1/(p_c - p)) → 1` as `p ↑ p_c`. -/
+theorem tri_gamma_eq_one_of_triangle (hd : 0 < d) (hR : tri_RussoBKBound d)
+    (hB : tri_ChiBlowsUp d) (hAN : tri_AizenmanNewmanTheorem d) (hT : tri_TriangleCondition d) :
+    Tendsto (fun p => Real.log (tri_chi d p) / Real.log (1 / ((pc d : ℝ) - p)))
+      (𝓝[<] (pc d : ℝ)) (𝓝 1) := by
+  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
+  have hpos : (0 : ℝ) < pc d := by exact_mod_cast pc_pos hd
+  obtain ⟨c, hc, p₀, hp₀, hp₀pc, hup⟩ := tri_chi_le_of_triangle hd hAN hT
+  refine tri_log_ratio_tendsto_one (k₁ := (2 * d)⁻¹) (k₂ := c⁻¹) (by positivity)
+    (by positivity) ?_ ?_
+  · filter_upwards [Ioo_mem_nhdsLT hpos] with p hp
+    have h := tri_chi_ge hd hR hB hp.1.le hp.2
+    calc (2 * (d : ℝ))⁻¹ / ((pc d : ℝ) - p) = (2 * d * ((pc d : ℝ) - p))⁻¹ := by
+          rw [div_eq_mul_inv, ← mul_inv]
+      _ ≤ tri_chi d p := h
+  · filter_upwards [Ioo_mem_nhdsLT hp₀pc] with p hp
+    have h := hup p hp.1.le hp.2
+    calc tri_chi d p ≤ (c * ((pc d : ℝ) - p))⁻¹ := h
+      _ = c⁻¹ / ((pc d : ℝ) - p) := by rw [mul_inv, div_eq_mul_inv]
+
+end Percolation
+
+end StatMech
