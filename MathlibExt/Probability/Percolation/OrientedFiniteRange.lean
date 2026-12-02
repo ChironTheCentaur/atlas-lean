@@ -456,13 +456,17 @@ if `ds.length = L`, `L ≥ 4`, and `L ≤ 4 * (wordClosedSites ds).card`. -/
 def IsValidContourWord (L : ℕ) (ds : List (Fin 4)) : Prop :=
   ds.length = L ∧ 4 ≤ L ∧ L ≤ 4 * (wordClosedSites ds).card
 
-/-- **Zero-topology oriented contour extraction:** if `(0, 0)` is open and its oriented open
-cluster is finite, there exists a valid closed contour direction word `ds` of some length `L ≥ 4`
-whose `wordClosedSites ds` are ALL closed (`¬ OpenSite s`). -/
-theorem exists_closed_oriented_contour {OpenSite : ℤ × ℤ → Prop}
+/-- **Zero-topology oriented contour extraction with reachable parents:** if `(0, 0)` is open and
+its oriented open cluster is finite, there exists a valid closed contour direction word `ds` of
+some length `L ≥ 4` such that every `s ∈ wordClosedSites ds` is closed (`¬ OpenSite s`) and is an
+oriented child `(u.1 + 1, u.2 ± 1)` of some reachable site `u ∈ orientedCluster OpenSite`. -/
+theorem exists_closed_oriented_contour_with_parent {OpenSite : ℤ × ℤ → Prop}
     (h0 : OpenSite (0, 0)) (hfin : (orientedCluster OpenSite).Finite) :
     ∃ (L : ℕ) (ds : List (Fin 4)),
-      IsValidContourWord L ds ∧ ∀ s ∈ wordClosedSites ds, ¬ OpenSite s := by
+      IsValidContourWord L ds ∧
+      ∀ s ∈ wordClosedSites ds,
+        ¬ OpenSite s ∧
+        ∃ u ∈ orientedCluster OpenSite, s = (u.1 + 1, u.2 + 1) ∨ s = (u.1 + 1, u.2 - 1) := by
   classical
   let C : Finset (ℤ × ℤ) := hfin.toFinset
   have hmemC : ∀ s, s ∈ C ↔ OrientedReachable OpenSite s :=
@@ -537,26 +541,48 @@ theorem exists_closed_oriented_contour {OpenSite : ℤ × ℤ → Prop}
   have hL : dartLeftFace e.1 e.2 ∈ C := (mem_boundaryDarts_iff.mp heB).1
   have hR : dartRightFace e.1 e.2 ∉ C := (mem_boundaryDarts_iff.mp heB).2
   have hLreach : OrientedReachable OpenSite (dartLeftFace e.1 e.2) := (hmemC _).mp hL
-  intro hopen
-  apply hR
-  rw [hmemC]
-  rcases he_dir with h1 | h2
-  · rcases e with ⟨⟨a, b⟩, d⟩
-    dsimp only at h1 hLreach hopen ⊢
-    subst h1
-    simp only [dartLeftFace, dartRightFace] at hLreach hopen ⊢
-    have hstep := OrientedReachable.stepUp hLreach (by simpa using hopen)
-    simpa using hstep
-  · rcases e with ⟨⟨a, b⟩, d⟩
-    dsimp only at h2 hLreach hopen ⊢
-    subst h2
-    simp only [dartLeftFace, dartRightFace] at hLreach hopen ⊢
-    have hstep := OrientedReachable.stepDown hLreach (by simpa using hopen)
-    simpa using hstep
+  refine ⟨?_, dartLeftFace e.1 e.2, hLreach, ?_⟩
+  · intro hopen
+    apply hR
+    rw [hmemC]
+    rcases he_dir with h1 | h2
+    · rcases e with ⟨⟨a, b⟩, d⟩
+      dsimp only at h1 hLreach hopen ⊢
+      subst h1
+      simp only [dartLeftFace, dartRightFace] at hLreach hopen ⊢
+      have hstep := OrientedReachable.stepUp hLreach (by simpa using hopen)
+      simpa using hstep
+    · rcases e with ⟨⟨a, b⟩, d⟩
+      dsimp only at h2 hLreach hopen ⊢
+      subst h2
+      simp only [dartLeftFace, dartRightFace] at hLreach hopen ⊢
+      have hstep := OrientedReachable.stepDown hLreach (by simpa using hopen)
+      simpa using hstep
+  · rcases he_dir with h1 | h2
+    · rcases e with ⟨⟨a, b⟩, d⟩
+      dsimp only at h1 ⊢
+      subst h1
+      left
+      simp [dartLeftFace, dartRightFace]
+    · rcases e with ⟨⟨a, b⟩, d⟩
+      dsimp only at h2 ⊢
+      subst h2
+      right
+      simp [dartLeftFace, dartRightFace]
+
+/-- **Zero-topology oriented contour extraction:** if `(0, 0)` is open and its oriented open
+cluster is finite, there exists a valid closed contour direction word `ds` of some length `L ≥ 4`
+whose `wordClosedSites ds` are ALL closed (`¬ OpenSite s`). -/
+theorem exists_closed_oriented_contour {OpenSite : ℤ × ℤ → Prop}
+    (h0 : OpenSite (0, 0)) (hfin : (orientedCluster OpenSite).Finite) :
+    ∃ (L : ℕ) (ds : List (Fin 4)),
+      IsValidContourWord L ds ∧ ∀ s ∈ wordClosedSites ds, ¬ OpenSite s := by
+  obtain ⟨L, ds, hvalid, hclosed⟩ := exists_closed_oriented_contour_with_parent h0 hfin
+  exact ⟨L, ds, hvalid, fun s hs => (hclosed s hs).1⟩
 
 /-! ## C. Unconditional 2D finite-range (`R`-dependent) oriented percolation survival -/
 
-private lemma tsum_half_pow_ge_four :
+lemma tsum_half_pow_ge_four :
     (∑' L : ℕ, if 4 ≤ L then ((1 : ℝ) / 2) ^ L else 0) = 1 / 8 := by
   have hgeom : HasSum (fun k : ℕ => ((1 : ℝ) / 2) ^ (k + 4)) (1 / 8) := by
     have h0 := hasSum_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
