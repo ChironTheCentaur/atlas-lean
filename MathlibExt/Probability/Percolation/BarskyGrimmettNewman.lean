@@ -178,7 +178,7 @@ lemma linfNorm_le_add_one_of_adj {d : ℕ} {x y : Site d}
   omega
 
 /-- Finite set of all unordered vertex pairs with both endpoints in `[-m, m]^d`. -/
-noncomputable def boxEdgeFinset (d m : ℕ) : Finset (Sym2 (Site d)) :=
+noncomputable def bgnBoxEdgeFinset (d m : ℕ) : Finset (Sym2 (Site d)) :=
   ((boxFinset d m) ×ˢ (boxFinset d m)).image fun p => s(p.1, p.2)
 
 /-- The event that the origin is connected inside `A ∩ [-n-1, n+1]^d` to a vertex of `A` outside
@@ -304,11 +304,11 @@ lemma isIncreasing_exitInSet (d : ℕ) (A : Set (Site d)) (n : ℕ) :
 
 lemma dependsOn_exitInSet (d : ℕ) (A : Set (Site d)) (n : ℕ) :
     DependsOn ((exitInSet d A n).indicator (fun _ => (1 : ℝ)))
-      (boxEdgeFinset d (n + 1) : Set (Sym2 (Site d))) := by
+      (bgnBoxEdgeFinset d (n + 1) : Set (Sym2 (Site d))) := by
   intro ω ω' heq
   have hiff : ω ∈ exitInSet d A n ↔ ω' ∈ exitInSet d A n := by
     have himp : ∀ (ω₁ ω₂ : ConfigSpace (Sym2 (Site d))),
-        (∀ e ∈ boxEdgeFinset d (n + 1), ω₁ e = ω₂ e) →
+        (∀ e ∈ bgnBoxEdgeFinset d (n + 1), ω₁ e = ω₂ e) →
           ω₁ ∈ exitInSet d A n → ω₂ ∈ exitInSet d A n := by
       intro ω₁ ω₂ h12 h1
       rcases h1 with ⟨h0, v, hvA, hvBox, hvNot, hconn⟩
@@ -320,7 +320,7 @@ lemma dependsOn_exitInSet (d : ℕ) (A : Set (Site d)) (n : ℕ) :
             refine ⟨hab.1, ?_⟩
             have ha : a.1 ∈ boxFinset d (n + 1) := mem_boxFinset.mpr a.2.2
             have hb : b.1 ∈ boxFinset d (n + 1) := mem_boxFinset.mpr b.2.2
-            have he : s(a.1, b.1) ∈ boxEdgeFinset d (n + 1) :=
+            have he : s(a.1, b.1) ∈ bgnBoxEdgeFinset d (n + 1) :=
               Finset.mem_image.mpr ⟨(a.1, b.1), Finset.mem_product.mpr ⟨ha, hb⟩, rfl⟩
             change ω₂ s(a.1, b.1) = true
             rw [← h12 _ he]
@@ -333,7 +333,7 @@ lemma dependsOn_exitInSet (d : ℕ) (A : Set (Site d)) (n : ℕ) :
 
 lemma measurableSet_exitInSet (d : ℕ) (A : Set (Site d)) (n : ℕ) :
     MeasurableSet (exitInSet d A n) := by
-  rw [eq_cylinder_restrict_image (exitInSet d A n) (boxEdgeFinset d (n + 1))
+  rw [eq_cylinder_restrict_image (exitInSet d A n) (bgnBoxEdgeFinset d (n + 1))
     (dependsOn_exitInSet d A n)]
   exact (measurable_pi_iff.mpr fun e => measurable_pi_apply e.1) MeasurableSet.of_discrete
 
@@ -358,7 +358,7 @@ theorem thetaInSet_mono_p (d : ℕ) (A : Set (Site d)) {p q : ℝ≥0}
     (tendsto_exitInSet_thetaInSet d A p hp) (tendsto_exitInSet_thetaInSet d A q hq) ?_
   exact Eventually.of_forall fun n =>
     realProb_mono_of_increasing_cylinder (exitInSet d A n) (isIncreasing_exitInSet d A n)
-      (boxEdgeFinset d (n + 1)) (dependsOn_exitInSet d A n) hp hq hpq
+      (bgnBoxEdgeFinset d (n + 1)) (dependsOn_exitInSet d A n) hp hq hpq
 
 /-- **Right-continuity of `θ_A` at every `p ∈ [0, 1]`** (in particular for half-spaces `ℍ_d` and
 slabs `S(d, k)`). -/
@@ -369,7 +369,7 @@ theorem thetaInSet_continuousWithinAt_right (d : ℕ) (A : Set (Site d))
   let f : ℕ → {q : ℝ≥0 // q ≤ 1} → ℝ := fun n p =>
     (bernoulliProductMeasure (E := Sym2 (Site d)) p.1 p.2).real (exitInSet d A n)
   have hf_cont : ∀ n, Continuous (f n) := fun n =>
-    continuous_cylinder_prob (exitInSet d A n) (boxEdgeFinset d (n + 1))
+    continuous_cylinder_prob (exitInSet d A n) (bgnBoxEdgeFinset d (n + 1))
       (dependsOn_exitInSet d A n)
   have hf_bdd : ∀ p, BddBelow (Set.range fun n => f n p) :=
     fun _ => ⟨0, by rintro _ ⟨n, rfl⟩; exact ENNReal.toReal_nonneg⟩
