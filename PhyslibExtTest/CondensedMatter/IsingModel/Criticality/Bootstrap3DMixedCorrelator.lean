@@ -77,4 +77,16 @@ example {Δ : ℝ} {ℓ : ℕ} (B : MixedEvenBlockData (51815 / 100000) (101815 
     (h : 3 ≤ Δ) (x y : ℝ) : 0 ≤ mixedPair mixedCert2Alpha (B.vec x y) :=
   mixedCert2_even_nonneg B (fun _ => h) x y
 
+example (S : MixedCorrelator3DSolution (51815 / 100000) 1) : False := mixedCert1_excludes S
+
+example (S : MixedCorrelator3DSolution (51815 / 100000) (101815 / 100000)) : False :=
+  mixedCert2_excludes S
+
+example {de : ℝ} (S : MixedCorrelator3DSolution (51815 / 100000) de) :
+    de < 42 / 25 ∧ de ≠ 1 :=
+  ⟨S.ising_combined.1, S.ising_combined.2.2.1⟩
+
+example : mixedSigmaLead mixedCert2Alpha (51815 / 100000) (101815 / 100000) ≥ 0 :=
+  mixedCert2_sigmaLead_nonneg
+
 end PhyslibExtTest.CondensedMatter.IsingModel.Criticality.Bootstrap3DMixedCorrelator

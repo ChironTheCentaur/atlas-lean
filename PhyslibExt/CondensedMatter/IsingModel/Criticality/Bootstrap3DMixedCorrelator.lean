@@ -63,14 +63,21 @@ Write `δ = Δ_ε - Δ_σ` and `Σ = (Δ_σ + Δ_ε) / 2`.
    functional, and `mixedCert1_odd_nonneg`, `mixedCert1_even_nonneg`.
 10. **Section J (`MixedCert2Continuum`):** the same for the second packet functional,
    `mixedCert2_odd_nonneg`, `mixedCert2_even_nonneg`.
+11. **Section K (`MixedIsolated`):** the isolated-operator criterion `mixed_isolated_nonneg`
+   (exact `c₁` for `ε`, exact `c₁`, `c₂` for `σ`, normalization ratio `(4 ρ(1/2))^{Δ_σ - Δ_ε}`).
+12. **Section L:** the exclusions `mixedCert1_excludes` (`(0.51815, 1)`, with the one-sided ratio
+   `≥ 25/21`) and `mixedCert2_excludes` (`(0.51815, 1.01815)`, with the exact ratio
+   `(1 + √2) / 2`).
+13. **Section M (`MixedCombined`):** `MixedCorrelator3DSolution.ising_combined`: `Δ_ε < 42/25`,
+   `ν < 25/33` (from the `⟨σσσσ⟩` equation alone), `Δ_ε ≠ 1`, `Δ_ε ≠ 1.01815`.
 
 ## Scope note
 
 The Casimir relations here are derived from the diagonal Casimir equations stated as
 hypotheses. Nothing here derives conformal invariance or the scaling limit of the lattice
 `ℤ³` Ising model. The odd-block pairing inequalities `c₀ ≤ c₂`, `c₁ ≤ c₃` are hypotheses
-(checked numerically, see `MixedOddBlockData`). Continuum positivity is proved for both packet
-functionals; the isolated-operator step is not in this module yet.
+(checked numerically, see `MixedOddBlockData`). Both exclusions and the combined corollary are
+conditional on these block-data hypotheses.
 -/
 
 @[expose] public section
@@ -3558,6 +3565,769 @@ theorem mixedCert2_even_nonneg {Δ : ℝ} {ℓ : ℕ} (B : MixedEvenBlockData (5
     B hgap x y
 
 end MixedCert2Continuum
+
+/-! ## K. The Isolated `σ`, `ε` Step and the Two Exclusions -/
+
+section MixedIsolated
+
+/-- `ρ(1/2)^{q + 1} = ρ(1/2)^q · ρ(1/2)` in the shifted radial power. -/
+theorem radialPow_add_one_zero (q : ℝ) :
+    radialPow (q + 1) 0 = radialPow q 0 * rhoCoord (1 / 2) := by
+  have hrho_pos : 0 < rhoCoord (1 / 2) := rhoCoord_pos (by norm_num)
+  unfold radialPow
+  rw [add_zero, Real.rpow_add hrho_pos, Real.rpow_one]
+
+/-- Leading part `Ψ₊(Δ_σ) + b₁^{RP} ρ Ψ₋(Δ_σ + 1) + b₂^{RP} ρ² Ψ₊(Δ_σ + 2)` of the isolated `σ`
+block in `σ × ε`, in units of `c₀ ρ(1/2)^{Δ_σ}`. -/
+def mixedSigmaLead (α : MixedVec) (ds de : ℝ) : ℝ :=
+  oddPsi α ds de (casimir3d ds 0) 1 ds +
+    rpB1 ds 0 (de - ds) * rhoCoord (1 / 2) * oddPsi α ds de (casimir3d ds 0) (-1) (ds + 1) +
+    rpB2Scalar ds (de - ds) * rhoCoord (1 / 2) ^ 2 * oddPsi α ds de (casimir3d ds 0) 1 (ds + 2)
+
+/-- **Isolated-operator criterion.** With the canonical normalizations `c₀ = 4^{Δ}`, the isolated
+`ε` (exact `c₁ = b₂ c₀`) and `σ` (exact `c₁`, `c₂`) contributions are nonnegative for all OPE
+coefficients if the leading `2 × 2` form, with the `σ` part weighted by any
+`κ ≤ (4 ρ(1/2))^{Δ_σ - Δ_ε}`, is nonnegative and the radial tails are termwise nonnegative. -/
+theorem mixed_isolated_nonneg (α : MixedVec) {ds de κ : ℝ}
+    (E : MixedEvenBlockData ds de de 0) (hE0 : E.c 0 = (4 : ℝ) ^ de)
+    (Sg : MixedOddBlockData ds de ds 0) (hS0 : Sg.c 0 = (4 : ℝ) ^ ds)
+    (hκ : κ ≤ (4 * rhoCoord (1 / 2)) ^ (ds - de)) (hlead : 0 ≤ mixedSigmaLead α ds de)
+    (hcore : ∀ x y : ℝ, 0 ≤ evenQuad α ds de (casimir3d de 0) de x y +
+      casimir3d_b2 de 0 * rhoCoord (1 / 2) ^ 2 * evenQuad α ds de (casimir3d de 0) (de + 2) x y +
+      x ^ 2 * (κ * mixedSigmaLead α ds de))
+    (hEtail : ∀ t : ℝ, 0 ≤ t → ∀ x y : ℝ,
+      0 ≤ evenQuad α ds de (casimir3d de 0) (de + 4 + t) x y)
+    (hSm : ∀ t : ℝ, 0 ≤ t → 0 ≤ oddPsi α ds de (casimir3d ds 0) (-1) (ds + 3 + t))
+    (hSp : ∀ t : ℝ, 0 ≤ t → 0 ≤ oddPsi α ds de (casimir3d ds 0) 1 (ds + 4 + t))
+    (x y : ℝ) : 0 ≤ mixedPair α (E.vec x y) + x ^ 2 * mixedPair α Sg.vec := by
+  have hrho : 0 < rhoCoord (1 / 2) := rhoCoord_pos (by norm_num)
+  have h4rho : 0 < 4 * rhoCoord (1 / 2) := by linarith
+  have hrp : ∀ q : ℝ, radialPow q 0 = rhoCoord (1 / 2) ^ q := fun q => by
+    unfold radialPow; rw [add_zero]
+  -- the `ε` series
+  set Ce := casimir3d de 0
+  set f : ℕ → ℝ := fun k => E.c k * radialPow (de + 2 * k) 0 *
+    evenQuad α ds de Ce (de + 2 * k) x y with hf
+  obtain ⟨hsf, heqf⟩ := mixedPair_tsum α (fun k => E.c k * radialPow (de + 2 * k) 0)
+    (fun k => evenTermVec ds de Ce (de + 2 * k) x y) (E.hsumm x y)
+  have hEv : mixedPair α (E.vec x y) = ∑' k, f k := heqf
+  have hsplitE := (show Summable f from hsf).sum_add_tsum_nat_add 2
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add] at hsplitE
+  have htailE : 0 ≤ ∑' k, f (k + 2) := by
+    refine tsum_nonneg fun k => ?_
+    have hr := radialPow_zero_pos (de + 2 * ((k + 2 : ℕ) : ℝ))
+    have := hEtail (2 * (k : ℝ)) (by positivity) x y
+    rw [show de + 4 + 2 * (k : ℝ) = de + 2 * ((k + 2 : ℕ) : ℝ) by push_cast; ring] at this
+    exact mul_nonneg (mul_nonneg (E.hck_nonneg (k + 2) (by omega)) hr.le) this
+  have hf01 : f 0 + f 1 = E.c 0 * radialPow de 0 * (evenQuad α ds de Ce de x y +
+      casimir3d_b2 de 0 * rhoCoord (1 / 2) ^ 2 * evenQuad α ds de Ce (de + 2) x y) := by
+    simp only [hf, Nat.cast_zero, mul_zero, add_zero, Nat.cast_one, mul_one, E.hc1_eq]
+    rw [radialPow_add_two_zero de]
+    ring
+  -- the `σ` series
+  set Cs := casimir3d ds 0
+  set g : ℕ → ℝ := fun k => Sg.c k * radialPow (ds + k) 0 *
+    oddPsi α ds de Cs ((-1) ^ (0 + k)) (ds + k) with hg
+  obtain ⟨hsg, heqg⟩ := mixedPair_tsum α (fun k => Sg.c k * radialPow (ds + k) 0)
+    (fun k => oddTermVec ds de Cs ((-1) ^ (0 + k)) (ds + k)) Sg.hsumm
+  have hSv : mixedPair α Sg.vec = ∑' k, g k := heqg
+  have hsplitS := (show Summable g from hsg).sum_add_tsum_nat_add 3
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add] at hsplitS
+  have htailS : 0 ≤ ∑' k, g (k + 3) := by
+    refine tsum_nonneg fun k => ?_
+    have hr := radialPow_zero_pos (ds + ((k + 3 : ℕ) : ℝ))
+    have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+    rcases neg_one_pow_eq_or ℝ (0 + (k + 3)) with hs | hs
+    · rcases Nat.eq_zero_or_pos k with h0 | hpos
+      · subst h0; norm_num at hs
+      · have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hpos
+        have := hSp ((k : ℝ) - 1) (by linarith)
+        rw [show ds + 4 + ((k : ℝ) - 1) = ds + ((k + 3 : ℕ) : ℝ) by push_cast; ring] at this
+        simp only [hg, hs]
+        exact mul_nonneg (mul_nonneg (Sg.hc_nonneg _) hr.le) this
+    · have := hSm (k : ℝ) hk0
+      rw [show ds + 3 + (k : ℝ) = ds + ((k + 3 : ℕ) : ℝ) by push_cast; ring] at this
+      simp only [hg, hs]
+      exact mul_nonneg (mul_nonneg (Sg.hc_nonneg _) hr.le) this
+  have hg012 : g 0 + g 1 + g 2 = Sg.c 0 * radialPow ds 0 * mixedSigmaLead α ds de := by
+    have h1 := Sg.hc1_scalar rfl
+    have h2 := Sg.hc2_scalar rfl
+    simp only [hg, mixedSigmaLead, Nat.cast_zero, add_zero, Nat.cast_one, Nat.cast_ofNat,
+      h1, h2]
+    rw [radialPow_add_one_zero ds, radialPow_add_two_zero ds]
+    norm_num
+    ring
+  -- assemble with `c₀ ρ^Δ = (4 ρ)^Δ`
+  have hAe : E.c 0 * radialPow de 0 = (4 * rhoCoord (1 / 2)) ^ de := by
+    rw [hE0, hrp, Real.mul_rpow (by norm_num) hrho.le]
+  have hAs : Sg.c 0 * radialPow ds 0 =
+      (4 * rhoCoord (1 / 2)) ^ de * (4 * rhoCoord (1 / 2)) ^ (ds - de) := by
+    rw [hS0, hrp, ← Real.mul_rpow (by norm_num) hrho.le, ← Real.rpow_add h4rho]
+    ring_nf
+  have hA : 0 < (4 * rhoCoord (1 / 2)) ^ de := Real.rpow_pos_of_pos h4rho de
+  have hcx := hcore x y
+  have hk2 : 0 ≤ x ^ 2 * (((4 * rhoCoord (1 / 2)) ^ (ds - de) - κ) * mixedSigmaLead α ds de) :=
+    mul_nonneg (sq_nonneg x) (mul_nonneg (by linarith) hlead)
+  rw [hEv, hSv, ← hsplitE, ← hsplitS, hf01, hg012, hAe, hAs]
+  have hmain : 0 ≤ (4 * rhoCoord (1 / 2)) ^ de * (evenQuad α ds de Ce de x y +
+      casimir3d_b2 de 0 * rhoCoord (1 / 2) ^ 2 * evenQuad α ds de Ce (de + 2) x y +
+      x ^ 2 * (κ * mixedSigmaLead α ds de) +
+      x ^ 2 * (((4 * rhoCoord (1 / 2)) ^ (ds - de) - κ) * mixedSigmaLead α ds de)) :=
+    mul_nonneg hA.le (by linarith)
+  have hx2 : 0 ≤ x ^ 2 * ∑' k, g (k + 3) := mul_nonneg (sq_nonneg x) htailS
+  nlinarith [hmain, hx2, htailE]
+
+end MixedIsolated
+
+/-! ## L. The Two Exclusions
+
+For each certificate: the isolated-operator conditions (exact `ℚ(√2)` identities with rational
+lower bounds, as in Section I), the numerical values of `C₂`, `b₂`, `b₁^{RP}`, `b₂^{RP}` and of
+the normalization ratio, and the exclusion theorem. -/
+
+section MixedCert1Exclusion
+
+theorem mixedCert1_iso_sig :
+    0 ≤ oddPsi mixedCert1Alpha (51815 / 100000) 1 (-514388231 / 400000000 : ℝ) 1 (51815 / 100000) +
+      (92871769 / 103630000 : ℝ) * (3 - 2 * √2) * oddPsi mixedCert1Alpha (51815 / 100000) 1
+          (-514388231 / 400000000 : ℝ) (-1) ((51815 / 100000) + 1) +
+      (2035437484049 / 2024200000000 : ℝ) * (17 - 12 * √2) * oddPsi mixedCert1Alpha (51815 /
+          100000) 1 (-514388231 / 400000000 : ℝ) 1 ((51815 / 100000) + 2) := by
+  have hs2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have key : oddPsi mixedCert1Alpha (51815 / 100000) 1 (-514388231 / 400000000 : ℝ) 1 (51815 /
+      100000) +
+      (92871769 / 103630000 : ℝ) * (3 - 2 * √2) * oddPsi mixedCert1Alpha (51815 / 100000) 1
+          (-514388231 / 400000000 : ℝ) (-1) ((51815 / 100000) + 1) +
+      (2035437484049 / 2024200000000 : ℝ) * (17 - 12 * √2) * oddPsi mixedCert1Alpha (51815 /
+          100000) 1 (-514388231 / 400000000 : ℝ) 1 ((51815 / 100000) + 2) =
+      ((-109969728780921431559161215752191047 / 4195356920000000000000000000000 : ℝ)) +
+      √2 * (((77805196884656753371890033827003447 / 4195356920000000000000000000000 : ℝ)) -
+        (0 : ℝ)) := by
+    simp only [oddPsi, mixedPair, oddTermVec, Fin.sum_univ_five, Fin.sum_univ_three,
+      mixedCert1Alpha, pmOddBasis, rpOddBasis, rpEvenBasis, mixedOddVec, mixedEvenVec,
+          pmTransverse02,
+      pmTransverse12, rpTransverse02, rpTransverse12, radialD1, radialD2, radialD3,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+      Matrix.tail_cons]
+    linear_combination (((-1306691163379773942912526865133621 / 209767846000000000000000000000 :
+        ℝ))) * hs2
+  rw [key]
+  exact sqrt2_lower_bound (by positivity) (by positivity)
+    (L := ((6343587622822162157789840619530208413948939 /
+        419535692000000000000000000000000000000000 : ℝ)))
+    (by ring) (by positivity)
+
+theorem mixedCert1_iso_sm {t : ℝ} (ht : 0 ≤ t) :
+    0 ≤ oddPsi mixedCert1Alpha (51815 / 100000) 1 (-514388231 / 400000000 : ℝ) (-1) ((51815 /
+        100000) + 3 + t) := by
+  have hs2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have key : oddPsi mixedCert1Alpha (51815 / 100000) 1 (-514388231 / 400000000 : ℝ) (-1) ((51815
+      / 100000) + 3 + t) =
+      ((-300952621215323 / 40000000000000 : ℝ) + (-1765337307 / 500000000 : ℝ) * t +
+      (-25089 / 50000 : ℝ) * t ^ 2) +
+      √2 * (((2528356379320851 / 200000000000000 : ℝ) + (19068891921 / 2000000000 : ℝ) * t +
+        (633267 / 250000 : ℝ) * t ^ 2 + (6 / 25 : ℝ) * t ^ 3) -
+        (0 : ℝ)) := by
+    simp only [oddPsi, mixedPair, oddTermVec, Fin.sum_univ_five, Fin.sum_univ_three,
+      mixedCert1Alpha, pmOddBasis, rpOddBasis, rpEvenBasis, mixedOddVec, mixedEvenVec,
+          pmTransverse02,
+      pmTransverse12, rpTransverse02, rpTransverse12, radialD1, radialD2, radialD3,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+      Matrix.tail_cons]
+    ring
+  rw [key]
+  exact sqrt2_lower_bound (by positivity) (by positivity)
+    (L := ((207087277606364069392997687 / 20000000000000000000000000 : ℝ) +
+      (1990613634604592261277 / 200000000000000000000 : ℝ) * t +
+      (77012978000136279 / 25000000000000000 : ℝ) * t ^ 2 +
+      (424264068711 / 1250000000000 : ℝ) * t ^ 3))
+    (by ring) (by positivity)
+
+theorem mixedCert1_iso_sp {t : ℝ} (ht : 0 ≤ t) :
+    0 ≤ oddPsi mixedCert1Alpha (51815 / 100000) 1 (-514388231 / 400000000 : ℝ) 1 ((51815 /
+        100000) + 4 + t) := by
+  have hs2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have key : oddPsi mixedCert1Alpha (51815 / 100000) 1 (-514388231 / 400000000 : ℝ) 1 ((51815 /
+      100000) + 4 + t) =
+      ((-513479697835088333 / 200000000000000 : ℝ) + (-566846285733 / 500000000 : ℝ) * t +
+      (-6272991 / 50000 : ℝ) * t ^ 2) +
+      √2 * (((90134691487046661 / 40000000000000 : ℝ) + (13512119673071 / 10000000000 : ℝ) * t +
+        (70754229 / 250000 : ℝ) * t ^ 2 + (522 / 25 : ℝ) * t ^ 3) -
+        (0 : ℝ)) := by
+    simp only [oddPsi, mixedPair, oddTermVec, Fin.sum_univ_five, Fin.sum_univ_three,
+      mixedCert1Alpha, pmOddBasis, rpOddBasis, rpEvenBasis, mixedOddVec, mixedEvenVec,
+          pmTransverse02,
+      pmTransverse12, rpTransverse02, rpTransverse12, radialD1, radialD2, radialD3,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+      Matrix.tail_cons]
+    ring
+  rw [key]
+  exact sqrt2_lower_bound (by positivity) (by positivity)
+    (L := ((2477376357399950456322374657 / 4000000000000000000000000 : ℝ) +
+      (777209718336349866793827 / 1000000000000000000000 : ℝ) * t +
+      (6869663524683276273 / 25000000000000000 : ℝ) * t ^ 2 +
+      (36910973977857 / 1250000000000 : ℝ) * t ^ 3))
+    (by ring) (by positivity)
+
+theorem mixedCert1_iso_etail {t : ℝ} (ht : 0 ≤ t) (X Y : ℝ) :
+    0 ≤ evenQuad mixedCert1Alpha (51815 / 100000) 1 (-2 : ℝ) (1 + 4 + t) X Y := by
+  have hs2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  set M11 : ℝ := ((-16560763591746731 / 12500000000000 : ℝ) + (-3364497 / 6250 : ℝ) * t +
+        (-3364497 / 62500 : ℝ) * t ^ 2) +
+        √2 * (((364946312411 / 250000000 : ℝ) + (1094946312411 / 1250000000 : ℝ) * t +
+          (876 / 5 : ℝ) * t ^ 2 + (292 / 25 : ℝ) * t ^ 3) -
+          (0 : ℝ)) with hM11
+  set M22 : ℝ := ((-13506 / 25 : ℝ) + (-1054 / 5 : ℝ) * t + (-527 / 25 : ℝ) * t ^ 2) +
+        √2 * (((9173 / 20 : ℝ) + (23173 / 100 : ℝ) * t + (42 : ℝ) * t ^ 2 + (14 / 5 : ℝ) * t ^ 3) -
+          (0 : ℝ)) with hM22
+  set M12 : ℝ := ((-162839574901963849 / 200000000000000 : ℝ) + (-40563 / 125 : ℝ) * t +
+        (-40563 / 1250 : ℝ) * t ^ 2) +
+        √2 * (((1519021825569 / 2000000000 : ℝ) + (4159021825569 / 10000000000 : ℝ) * t +
+          (396 / 5 : ℝ) * t ^ 2 + (132 / 25 : ℝ) * t ^ 3)) with hM12
+  have h11 : 0 ≤ M11 := by
+    rw [hM11]
+    exact sqrt2_lower_bound (by positivity) (by positivity)
+      (L := ((18489675271362063357407 / 25000000000000000000 : ℝ) +
+        (87558852507865525357407 / 125000000000000000000 : ℝ) * t +
+        (24242283015903 / 125000000000 : ℝ) * t ^ 2 +
+        (10323759005301 / 625000000000 : ℝ) * t ^ 3))
+      (by ring) (by positivity)
+  have h22 : 0 ≤ M22 := by
+    rw [hM22]
+    exact sqrt2_lower_bound (by positivity) (by positivity)
+      (L := ((216778100762001 / 2000000000000 : ℝ) + (1169157088080001 / 10000000000000 : ℝ) * t +
+        (1915848480977 / 50000000000 : ℝ) * t ^ 2 + (989949493659 / 250000000000 : ℝ) * t ^ 3))
+      (by ring) (by positivity)
+  have hdet : M12 ^ 2 ≤ M11 * M22 := by
+    have hD : M11 * M22 - M12 ^ 2 =
+        ((9526885247562616731273343097105199 / 40000000000000000000000000000 : ℝ) +
+      (1291100045222085452951439 / 5000000000000000000 : ℝ) * t +
+      (5754236405219845452951439 / 50000000000000000000 : ℝ) * t ^ 2 +
+      (21487301124993 / 781250000 : ℝ) * t ^ 3 + (59187301124993 / 15625000000 : ℝ) * t ^ 4 +
+      (36192 / 125 : ℝ) * t ^ 5 + (6032 / 625 : ℝ) * t ^ 6) +
+      √2 * ((0 : ℝ) -
+        ((31899515852748082659178144919 / 200000000000000000000000 : ℝ) +
+        (164678070327639332499178144919 / 1000000000000000000000000 : ℝ) * t +
+        (8370923392808421869 / 125000000000000 : ℝ) * t ^ 2 +
+        (8443187130936140623 / 625000000000000 : ℝ) * t ^ 3 + (8479319 / 6250 : ℝ) * t ^ 4 +
+        (8479319 / 156250 : ℝ) * t ^ 5)) := by
+      rw [hM11, hM22, hM12]
+      linear_combination (((370694712441904937826239 / 4000000000000000000 : ℝ) +
+      (1082692442441344937826239 / 10000000000000000000 : ℝ) * t +
+      (5137083362439104937826239 / 100000000000000000000 : ℝ) * t ^ 2 +
+      (20209971624993 / 1562500000 : ℝ) * t ^ 3 + (57909971624993 / 31250000000 : ℝ) * t ^ 4 +
+      (18096 / 125 : ℝ) * t ^ 5 + (3016 / 625 : ℝ) * t ^ 6)) * hs2
+    have : 0 ≤ M11 * M22 - M12 ^ 2 := by
+      rw [hD]
+      exact sqrt2_lower_bound (by positivity) (by positivity)
+        (L := ((126084914275046708310784387829355422639 / 10000000000000000000000000000000000 : ℝ) +
+          (1266502428025104820040988362593055672639 / 50000000000000000000000000000000000 : ℝ) * t +
+          (127365881064796963407710490589 / 6250000000000000000000000 : ℝ) * t ^ 2 +
+          (262468557485611453262926871863 / 31250000000000000000000000 : ℝ) * t ^ 3 +
+          (584167626022539039 / 312500000000000 : ℝ) * t ^ 4 +
+          (1662421603522679039 / 7812500000000000 : ℝ) * t ^ 5 + (6032 / 625 : ℝ) * t ^ 6))
+        (by ring) (by positivity)
+    linarith
+  have key : evenQuad mixedCert1Alpha (51815 / 100000) 1 (-2 : ℝ) (1 + 4 + t) X Y = X ^ 2 * M11 +
+      2 * X * Y * M12 + Y ^ 2 * M22 := by
+    rw [hM11, hM22, hM12]
+    simp only [evenQuad, mixedPair, evenTermVec, Fin.sum_univ_five, Fin.sum_univ_three,
+      mixedCert1Alpha, eqEvenBasis, radialBasisVec3D, crossing3dVec, mixedEvenVec, eqTransverse02,
+      radialD1, radialD2, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons]
+    ring
+  rw [key]
+  exact quadForm_nonneg_of_psd h11 h22 hdet X Y
+
+theorem mixedCert1_iso_core (X Y : ℝ) :
+    0 ≤ evenQuad mixedCert1Alpha (51815 / 100000) 1 (-2 : ℝ) 1 X Y +
+      (1 : ℝ) * (17 - 12 * √2) * evenQuad mixedCert1Alpha (51815 / 100000) 1 (-2 : ℝ) (1 + 2) X Y +
+      X ^ 2 * ((25 / 21 : ℝ) * (oddPsi mixedCert1Alpha (51815 / 100000) 1 (-514388231 / 400000000
+          : ℝ) 1 (51815 / 100000) +
+      (92871769 / 103630000 : ℝ) * (3 - 2 * √2) * oddPsi mixedCert1Alpha (51815 / 100000) 1
+          (-514388231 / 400000000 : ℝ) (-1) ((51815 / 100000) + 1) +
+      (2035437484049 / 2024200000000 : ℝ) * (17 - 12 * √2) * oddPsi mixedCert1Alpha (51815 /
+          100000) 1 (-514388231 / 400000000 : ℝ) 1 ((51815 / 100000) + 2))) := by
+  have hs2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  set M11 : ℝ := ((-164518527519690417113864513544191047 / 3524099812800000000000000000000 : ℝ)) +
+        √2 * (((116334761122413932198206792355003447 / 3524099812800000000000000000000 : ℝ)) -
+          (0 : ℝ)) with hM11
+  set M22 : ℝ := ((-34318 / 5 : ℝ)) +
+        √2 * (((121337 / 25 : ℝ)) -
+          (0 : ℝ)) with hM22
+  set M12 : ℝ := ((-990464048527354641 / 100000000000000 : ℝ)) +
+        √2 * (((350180559353831547 / 50000000000000 : ℝ))) with hM12
+  have h11 : 0 ≤ M11 := by
+    rw [hM11]
+    exact sqrt2_lower_bound (by positivity) (by positivity)
+      (L := ((366943470156959388115919810925947549948939 /
+          352409981280000000000000000000000000000000 : ℝ)))
+      (by ring) (by positivity)
+  have h22 : 0 ≤ M22 := by
+    rw [hM22]
+    exact sqrt2_lower_bound (by positivity) (by positivity)
+      (L := ((643101728869 / 2500000000000 : ℝ)))
+      (by ring) (by positivity)
+  have hdet : M12 ^ 2 ≤ M11 * M22 := by
+    have hD : M11 * M22 - M12 ^ 2 =
+        ((9793794581861347386599836943986563344099650201 / 22025623830000000000000000000000000000
+            : ℝ)) +
+      √2 * ((0 : ℝ) -
+        ((577104879852814194298765213464038858960850453 / 1835468652500000000000000000000000000 :
+            ℝ))) := by
+      rw [hM11, hM22, hM12]
+      linear_combination (((612139582901207944452927548091895688724220453 /
+          5506405957500000000000000000000000000 : ℝ))) * hs2
+    have : 0 ≤ M11 * M22 - M12 ^ 2 := by
+      rw [hD]
+      exact sqrt2_lower_bound (by positivity) (by positivity)
+        (L := ((72737304564375026014602111588179421898764986279 /
+            275320297875000000000000000000000000000000000000 : ℝ)))
+        (by ring) (by positivity)
+    linarith
+  have key : evenQuad mixedCert1Alpha (51815 / 100000) 1 (-2 : ℝ) 1 X Y +
+      (1 : ℝ) * (17 - 12 * √2) * evenQuad mixedCert1Alpha (51815 / 100000) 1 (-2 : ℝ) (1 + 2) X Y +
+      X ^ 2 * ((25 / 21 : ℝ) * (oddPsi mixedCert1Alpha (51815 / 100000) 1 (-514388231 / 400000000
+          : ℝ) 1 (51815 / 100000) +
+      (92871769 / 103630000 : ℝ) * (3 - 2 * √2) * oddPsi mixedCert1Alpha (51815 / 100000) 1
+          (-514388231 / 400000000 : ℝ) (-1) ((51815 / 100000) + 1) +
+      (2035437484049 / 2024200000000 : ℝ) * (17 - 12 * √2) * oddPsi mixedCert1Alpha (51815 /
+          100000) 1 (-514388231 / 400000000 : ℝ) 1 ((51815 / 100000) + 2))) = X ^ 2 * M11 + 2 * X
+          * Y * M12 + Y ^ 2 * M22 := by
+    rw [hM11, hM22, hM12]
+    simp only [oddPsi, mixedPair, oddTermVec, Fin.sum_univ_five, Fin.sum_univ_three,
+      mixedCert1Alpha, pmOddBasis, rpOddBasis, rpEvenBasis, mixedOddVec, mixedEvenVec,
+          pmTransverse02,
+      pmTransverse12, rpTransverse02, rpTransverse12, radialD1, radialD2, radialD3,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+      Matrix.tail_cons, evenQuad, evenTermVec, eqEvenBasis,
+      radialBasisVec3D, crossing3dVec, eqTransverse02]
+    linear_combination (((-657744928316787514301359621711207 / 58734996880000000000000000000 : ℝ)
+        * X ^ 2 +
+      (-6067996430121 / 1250000000 : ℝ) * X * Y + (-42237 / 25 : ℝ) * Y ^ 2)) * hs2
+  rw [key]
+  exact quadForm_nonneg_of_psd h11 h22 hdet X Y
+
+theorem mixedCert1_casimir_sigma : casimir3d (51815 / 100000) 0 = (-514388231 / 400000000 : ℝ) :=
+    by unfold casimir3d; norm_num
+
+theorem mixedCert1_casimir_eps : casimir3d 1 0 = (-2 : ℝ) := by unfold casimir3d; norm_num
+
+theorem mixedCert1_b2_eps : casimir3d_b2 1 0 = (1 : ℝ) := by
+  rw [casimir3d_b2_scalar_exact (by norm_num)]; norm_num
+
+theorem mixedCert1_b1_sigma : rpB1 (51815 / 100000) 0 (1 - (51815 / 100000)) = (92871769 /
+    103630000 : ℝ) := by rw [rpB1_scalar]; norm_num
+
+theorem mixedCert1_b2_sigma : rpB2Scalar (51815 / 100000) (1 - (51815 / 100000)) = (2035437484049
+    / 2024200000000 : ℝ) := by unfold rpB2Scalar; norm_num
+
+theorem mixedCert1_sigmaLead_nonneg : 0 ≤ mixedSigmaLead mixedCert1Alpha (51815 / 100000) 1 := by
+  unfold mixedSigmaLead
+  rw [mixedCert1_casimir_sigma, mixedCert1_b1_sigma, mixedCert1_b2_sigma, rhoCoord_half_sq_eq,
+      rhoCoord_half_eq]
+  exact mixedCert1_iso_sig
+
+theorem mixedCert1_kappa_le : (25 / 21 : ℝ) ≤ (4 * rhoCoord (1 / 2)) ^ (((51815 / 100000) : ℝ) -
+    1) := by
+  rw [show ((51815 / 100000) : ℝ) - 1 = -(48185 / 100000 : ℝ) by norm_num]
+  exact four_rhoCoord_half_rpow_ge
+
+/-- The isolated `σ`, `ε` contribution is nonnegative against `mixedCert1Alpha`. -/
+theorem mixedCert1_isolated_nonneg (S : MixedCorrelator3DSolution (51815 / 100000) 1) (x y : ℝ) :
+    0 ≤ mixedPair mixedCert1Alpha (S.epsBlock.vec x y) + x ^ 2 * mixedPair mixedCert1Alpha
+        S.sigBlock.vec := by
+  refine mixed_isolated_nonneg mixedCert1Alpha S.epsBlock S.heps_norm S.sigBlock S.hsig_norm
+    mixedCert1_kappa_le mixedCert1_sigmaLead_nonneg (fun X Y => ?_) (fun t ht X Y => ?_) (fun t
+        ht => ?_)
+    (fun t ht => ?_) x y
+  · unfold mixedSigmaLead
+    rw [mixedCert1_casimir_sigma, mixedCert1_casimir_eps, mixedCert1_b2_eps, mixedCert1_b1_sigma,
+        mixedCert1_b2_sigma,
+      rhoCoord_half_sq_eq, rhoCoord_half_eq]
+    exact mixedCert1_iso_core X Y
+  · rw [mixedCert1_casimir_eps]; exact mixedCert1_iso_etail ht X Y
+  · rw [mixedCert1_casimir_sigma]; exact mixedCert1_iso_sm ht
+  · rw [mixedCert1_casimir_sigma]; exact mixedCert1_iso_sp ht
+
+/-- **Packet P9 exclusion.** No unitary 3D mixed-correlator crossing solution with gaps
+`Δ_{σ'}, Δ_{ε'} ≥ 3` exists at `(Δ_σ, Δ_ε) = ((51815 / 100000), 1)`. -/
+theorem mixedCert1_excludes (S : MixedCorrelator3DSolution (51815 / 100000) 1) : False :=
+  S.exclusion mixedCert1Alpha mixedCert1Alpha_identity_pos (mixedCert1_isolated_nonneg S)
+    (fun i x y => mixedCert1_even_nonneg _ (S.gapE i) x y) (fun k => mixedCert1_odd_nonneg _
+        (S.gapO k))
+
+end MixedCert1Exclusion
+
+section MixedCert2Exclusion
+
+theorem mixedCert2_iso_sig :
+    0 ≤ oddPsi mixedCert2Alpha (51815 / 100000) (101815 / 100000) (-514388231 / 400000000 : ℝ) 1
+        (51815 / 100000) +
+      (10000 / 10363 : ℝ) * (3 - 2 * √2) * oddPsi mixedCert2Alpha (51815 / 100000) (101815 /
+          100000) (-514388231 / 400000000 : ℝ) (-1) ((51815 / 100000) + 1) +
+      (20363 / 20242 : ℝ) * (17 - 12 * √2) * oddPsi mixedCert2Alpha (51815 / 100000) (101815 /
+          100000) (-514388231 / 400000000 : ℝ) 1 ((51815 / 100000) + 2) := by
+  have hs2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have key : oddPsi mixedCert2Alpha (51815 / 100000) (101815 / 100000) (-514388231 / 400000000 :
+      ℝ) 1 (51815 / 100000) +
+      (10000 / 10363 : ℝ) * (3 - 2 * √2) * oddPsi mixedCert2Alpha (51815 / 100000) (101815 /
+          100000) (-514388231 / 400000000 : ℝ) (-1) ((51815 / 100000) + 1) +
+      (20363 / 20242 : ℝ) * (17 - 12 * √2) * oddPsi mixedCert2Alpha (51815 / 100000) (101815 /
+          100000) (-514388231 / 400000000 : ℝ) 1 ((51815 / 100000) + 2) =
+      ((-268035195807111298671271789 / 10488392300000000000000 : ℝ)) +
+      √2 * (((13078660992985206816422463 / 723337400000000000000 : ℝ)) -
+        (0 : ℝ)) := by
+    simp only [oddPsi, mixedPair, oddTermVec, Fin.sum_univ_five, Fin.sum_univ_three,
+      mixedCert2Alpha, pmOddBasis, rpOddBasis, rpEvenBasis, mixedOddVec, mixedEvenVec,
+          pmTransverse02,
+      pmTransverse12, rpTransverse02, rpTransverse12, radialD1, radialD2, radialD3,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+      Matrix.tail_cons]
+    linear_combination (((-31849207122603799299238071 / 5244196150000000000000 : ℝ))) * hs2
+  rw [key]
+  exact sqrt2_lower_bound (by positivity) (by positivity)
+    (L := ((31418124943335912181294452546600199 / 2097678460000000000000000000000000 : ℝ)))
+    (by ring) (by positivity)
+
+theorem mixedCert2_iso_sm {t : ℝ} (ht : 0 ≤ t) :
+    0 ≤ oddPsi mixedCert2Alpha (51815 / 100000) (101815 / 100000) (-514388231 / 400000000 : ℝ)
+        (-1) ((51815 / 100000) + 3 + t) := by
+  have hs2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have key : oddPsi mixedCert2Alpha (51815 / 100000) (101815 / 100000) (-514388231 / 400000000 :
+      ℝ) (-1) ((51815 / 100000) + 3 + t) =
+      ((190859385851853 / 10000000000000 : ℝ) + (15227327193 / 1250000000 : ℝ) * t +
+      (216411 / 125000 : ℝ) * t ^ 2) +
+      √2 * (((151085712165029 / 100000000000000 : ℝ) + (12049135921 / 5000000000 : ℝ) * t +
+        (211089 / 250000 : ℝ) * t ^ 2 + (2 / 25 : ℝ) * t ^ 3) -
+        (0 : ℝ)) := by
+    simp only [oddPsi, mixedPair, oddTermVec, Fin.sum_univ_five, Fin.sum_univ_three,
+      mixedCert2Alpha, pmOddBasis, rpOddBasis, rpEvenBasis, mixedOddVec, mixedEvenVec,
+          pmTransverse02,
+      pmTransverse12, rpTransverse02, rpTransverse12, radialD1, radialD2, radialD3,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+      Matrix.tail_cons]
+    ring
+  rw [key]
+  exact sqrt2_lower_bound (by positivity) (by positivity)
+    (L := ((212226132174264410742435873 / 10000000000000000000000000 : ℝ) +
+      (7794936020631774089277 / 500000000000000000000 : ℝ) * t +
+      (73134692666712093 / 25000000000000000 : ℝ) * t ^ 2 +
+      (141421356237 / 1250000000000 : ℝ) * t ^ 3))
+    (by ring) (by positivity)
+
+theorem mixedCert2_iso_sp {t : ℝ} (ht : 0 ≤ t) :
+    0 ≤ oddPsi mixedCert2Alpha (51815 / 100000) (101815 / 100000) (-514388231 / 400000000 : ℝ) 1
+        ((51815 / 100000) + 4 + t) := by
+  have hs2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have key : oddPsi mixedCert2Alpha (51815 / 100000) (101815 / 100000) (-514388231 / 400000000 :
+      ℝ) 1 ((51815 / 100000) + 4 + t) =
+      ((-25047612573755779 / 10000000000000 : ℝ) + (-1382702727861 / 1250000000 : ℝ) * t +
+      (-15301647 / 125000 : ℝ) * t ^ 2) +
+      √2 * (((219990941227692453 / 100000000000000 : ℝ) + (6598915144621 / 5000000000 : ℝ) * t +
+        (13825539 / 50000 : ℝ) * t ^ 2 + (102 / 5 : ℝ) * t ^ 3) -
+        (0 : ℝ)) := by
+    simp only [oddPsi, mixedPair, oddTermVec, Fin.sum_univ_five, Fin.sum_univ_three,
+      mixedCert2Alpha, pmOddBasis, rpOddBasis, rpEvenBasis, mixedOddVec, mixedEvenVec,
+          pmTransverse02,
+      pmTransverse12, rpTransverse02, rpTransverse12, radialD1, radialD2, radialD3,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+      Matrix.tail_cons]
+    ring
+  rw [key]
+  exact sqrt2_lower_bound (by positivity) (by positivity)
+    (L := ((6063804694518645525189379361 / 10000000000000000000000000 : ℝ) +
+      (380146438300780815351177 / 500000000000000000000 : ℝ) * t +
+      (1343160596087536743 / 5000000000000000 : ℝ) * t ^ 2 +
+      (7212489168087 / 250000000000 : ℝ) * t ^ 3))
+    (by ring) (by positivity)
+
+theorem mixedCert2_iso_etail {t : ℝ} (ht : 0 ≤ t) (X Y : ℝ) :
+    0 ≤ evenQuad mixedCert2Alpha (51815 / 100000) (101815 / 100000) (-807128231 / 400000000 : ℝ)
+        ((101815 / 100000) + 4 + t) X Y := by
+  have hs2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  set M11 : ℝ := ((-3440050010411939 / 2500000000000 : ℝ) + (-347853039487 / 625000000 : ℝ) * t +
+        (-3465949 / 62500 : ℝ) * t ^ 2) +
+        √2 * (((38038983403881073 / 25000000000000 : ℝ) + (567234447923 / 625000000 : ℝ) * t +
+          (903267 / 5000 : ℝ) * t ^ 2 + (12 : ℝ) * t ^ 3) -
+          (0 : ℝ)) with hM11
+  set M22 : ℝ := ((-4429652684008263 / 10000000000000 : ℝ) + (-107449531067 / 625000000 : ℝ) * t +
+        (-1070609 / 62500 : ℝ) * t ^ 2) +
+        √2 * (((37437710270265841 / 100000000000000 : ℝ) + (937096008171 / 5000000000 : ℝ) * t +
+          (2107623 / 62500 : ℝ) * t ^ 2 + (56 / 25 : ℝ) * t ^ 3) -
+          (0 : ℝ)) with hM22
+  set M12 : ℝ := ((-16404778951835963 / 20000000000000 : ℝ) + (-406350617667 / 1250000000 : ℝ) * t +
+        (-4048809 / 125000 : ℝ) * t ^ 2) +
+        √2 * (((150865421472188741 / 200000000000000 : ℝ) + (4081816940271 / 10000000000 : ℝ) * t +
+          (1204356 / 15625 : ℝ) * t ^ 2 + (128 / 25 : ℝ) * t ^ 3)) with hM12
+  have h11 : 0 ≤ M11 := by
+    rw [hM11]
+    exact sqrt2_lower_bound (by positivity) (by positivity)
+      (L := ((1939474612441657073114802301 / 2500000000000000000000000 : ℝ) +
+        (45433760980916607745751 / 62500000000000000000 : ℝ) * t +
+        (100013652184126279 / 500000000000000 : ℝ) * t ^ 2 +
+        (424264068711 / 25000000000 : ℝ) * t ^ 3))
+      (by ring) (by positivity)
+  have h22 : 0 ≤ M22 := by
+    rw [hM22]
+    exact sqrt2_lower_bound (by positivity) (by positivity)
+      (L := ((864839076820596048753400317 / 10000000000000000000000000 : ℝ) +
+        (46565763546221653812527 / 500000000000000000000 : ℝ) * t +
+        (191002003096294651 / 6250000000000000 : ℝ) * t ^ 2 +
+        (989949493659 / 312500000000 : ℝ) * t ^ 3))
+      (by ring) (by positivity)
+  have hdet : M12 ^ 2 ≤ M11 * M22 := by
+    have hD : M11 * M22 - M12 ^ 2 =
+        ((-1240153575116835319969650519229643 / 20000000000000000000000000000 : ℝ) +
+      (-15952321419928565771049931259 / 500000000000000000000000 : ℝ) * t +
+      (-135474038140227729645009 / 50000000000000000000 : ℝ) * t ^ 2 +
+      (14055651133886889 / 9765625000000 : ℝ) * t ^ 3 + (198693925397 / 488281250 : ℝ) * t ^ 4 +
+      (15656628 / 390625 : ℝ) * t ^ 5 + (832 / 625 : ℝ) * t ^ 6) +
+      √2 * (((96617246431025367651364794837399 / 2000000000000000000000000000 : ℝ) +
+        (120719190811021392353147769 / 4000000000000000000000 : ℝ) * t +
+        (88811802532122653976319 / 12500000000000000000 : ℝ) * t ^ 2 +
+        (494523389600200751 / 625000000000000 : ℝ) * t ^ 3 +
+        (74562382501 / 1562500000 : ℝ) * t ^ 4 + (742927 / 390625 : ℝ) * t ^ 5) -
+        (0 : ℝ)) := by
+      rw [hM11, hM22, hM12]
+      linear_combination (((25103638418057586552524606073207 / 40000000000000000000000000000 : ℝ) +
+      (9139745621462242980211062941 / 1000000000000000000000000 : ℝ) * t +
+      (614194783387348225554327 / 100000000000000000000 : ℝ) * t ^ 2 +
+      (268022868028253383 / 156250000000000 : ℝ) * t ^ 3 +
+      (7908355159421 / 31250000000 : ℝ) * t ^ 4 + (7828314 / 390625 : ℝ) * t ^ 5 +
+      (416 / 625 : ℝ) * t ^ 6)) * hs2
+    have : 0 ≤ M11 * M22 - M12 ^ 2 := by
+      rw [hD]
+      exact sqrt2_lower_bound (by positivity) (by positivity)
+        (L := ((1262206274991702168111051477643792469507563 /
+            200000000000000000000000000000000000000 : ℝ) +
+          (4310414552384980656962313340850785253 / 400000000000000000000000000000000 : ℝ) * t +
+          (9173034610439723242637668860951603 / 1250000000000000000000000000000 : ℝ) * t ^ 2 +
+          (159892335705054821013885933987 / 62500000000000000000000000 : ℝ) * t ^ 3 +
+          (74126769384593376008737 / 156250000000000000000 : ℝ) * t ^ 4 +
+          (1670728543925085699 / 39062500000000000 : ℝ) * t ^ 5 + (832 / 625 : ℝ) * t ^ 6))
+        (by ring) (by positivity)
+    linarith
+  have key : evenQuad mixedCert2Alpha (51815 / 100000) (101815 / 100000) (-807128231 / 400000000
+      : ℝ) ((101815 / 100000) + 4 + t) X Y = X ^ 2 * M11 + 2 * X * Y * M12 + Y ^ 2 * M22 := by
+    rw [hM11, hM22, hM12]
+    simp only [evenQuad, mixedPair, evenTermVec, Fin.sum_univ_five, Fin.sum_univ_three,
+      mixedCert2Alpha, eqEvenBasis, radialBasisVec3D, crossing3dVec, mixedEvenVec, eqTransverse02,
+      radialD1, radialD2, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons]
+    ring
+  rw [key]
+  exact quadForm_nonneg_of_psd h11 h22 hdet X Y
+
+theorem mixedCert2_iso_core (X Y : ℝ) :
+    0 ≤ evenQuad mixedCert2Alpha (51815 / 100000) (101815 / 100000) (-807128231 / 400000000 : ℝ)
+        (101815 / 100000) X Y +
+      (836695307 / 836563538 : ℝ) * (17 - 12 * √2) * evenQuad mixedCert2Alpha (51815 / 100000)
+          (101815 / 100000) (-807128231 / 400000000 : ℝ) ((101815 / 100000) + 2) X Y +
+      X ^ 2 * (((1 + √2) / 2) * (oddPsi mixedCert2Alpha (51815 / 100000) (101815 / 100000)
+          (-514388231 / 400000000 : ℝ) 1 (51815 / 100000) +
+      (10000 / 10363 : ℝ) * (3 - 2 * √2) * oddPsi mixedCert2Alpha (51815 / 100000) (101815 /
+          100000) (-514388231 / 400000000 : ℝ) (-1) ((51815 / 100000) + 1) +
+      (20363 / 20242 : ℝ) * (17 - 12 * √2) * oddPsi mixedCert2Alpha (51815 / 100000) (101815 /
+          100000) (-514388231 / 400000000 : ℝ) 1 ((51815 / 100000) + 2))) := by
+  have hs2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  set M11 : ℝ := ((-4643624740740076292004928326451 / 423342978404900000000000000 : ℝ)) +
+        √2 * (((2626836778623050494296477208303 / 338674382723920000000000000 : ℝ)) -
+          (0 : ℝ)) with hM11
+  set M22 : ℝ := ((-237432998569500560099258699 / 41828176900000000000000 : ℝ)) +
+        √2 * (((335786672811383545864193557 / 83656353800000000000000 : ℝ)) -
+          (0 : ℝ)) with hM22
+  set M12 : ℝ := ((-841689411139901987766566799 / 83656353800000000000000 : ℝ)) +
+        √2 * (((1190328812636290899354996857 / 167312707600000000000000 : ℝ))) with hM12
+  have h11 : 0 ≤ M11 := by
+    rw [hM11]
+    exact sqrt2_lower_bound (by positivity) (by positivity)
+      (L := ((28985755097480453337029430683352959 / 1167842699048000000000000000000000000 : ℝ)))
+      (by ring) (by positivity)
+  have h22 : 0 ≤ M22 := by
+    rw [hM22]
+    exact sqrt2_lower_bound (by positivity) (by positivity)
+      (L := ((806961395522728648605247217165009 / 8365635380000000000000000000000000 : ℝ)))
+      (by ring) (by positivity)
+  have hdet : M12 ^ 2 ≤ M11 * M22 := by
+    have hD : M11 * M22 - M12 ^ 2 =
+        ((-11039567870127268150353775886508445884039845089206438135669 /
+            141661319920744296214480000000000000000000000000000 : ℝ)) +
+      √2 * (((487884581410972512172159219593073734336310871890108303563 /
+          8853832495046518513405000000000000000000000000000 : ℝ)) -
+        (0 : ℝ)) := by
+      rw [hM11, hM22, hM12]
+      linear_combination (((-5519701807342397949356781357726622928772255521512854744619 /
+          283322639841488592428960000000000000000000000000000 : ℝ))) * hs2
+    have : 0 ≤ M11 * M22 - M12 ^ 2 := by
+      rw [hD]
+      exact sqrt2_lower_bound (by positivity) (by positivity)
+        (L := ((1965345804802648376878203986134286770406837566763509372431 /
+            885383249504651851340500000000000000000000000000000000000000 : ℝ)))
+        (by ring) (by positivity)
+    linarith
+  have key : evenQuad mixedCert2Alpha (51815 / 100000) (101815 / 100000) (-807128231 / 400000000
+      : ℝ) (101815 / 100000) X Y +
+      (836695307 / 836563538 : ℝ) * (17 - 12 * √2) * evenQuad mixedCert2Alpha (51815 / 100000)
+          (101815 / 100000) (-807128231 / 400000000 : ℝ) ((101815 / 100000) + 2) X Y +
+      X ^ 2 * (((1 + √2) / 2) * (oddPsi mixedCert2Alpha (51815 / 100000) (101815 / 100000)
+          (-514388231 / 400000000 : ℝ) 1 (51815 / 100000) +
+      (10000 / 10363 : ℝ) * (3 - 2 * √2) * oddPsi mixedCert2Alpha (51815 / 100000) (101815 /
+          100000) (-514388231 / 400000000 : ℝ) (-1) ((51815 / 100000) + 1) +
+      (20363 / 20242 : ℝ) * (17 - 12 * √2) * oddPsi mixedCert2Alpha (51815 / 100000) (101815 /
+          100000) (-514388231 / 400000000 : ℝ) 1 ((51815 / 100000) + 2))) = X ^ 2 * M11 + 2 * X *
+          Y * M12 + Y ^ 2 * M22 := by
+    rw [hM11, hM22, hM12]
+    simp only [oddPsi, mixedPair, oddTermVec, Fin.sum_univ_five, Fin.sum_univ_three,
+      mixedCert2Alpha, pmOddBasis, rpOddBasis, rpEvenBasis, mixedOddVec, mixedEvenVec,
+          pmTransverse02,
+      pmTransverse12, rpTransverse02, rpTransverse12, radialD1, radialD2, radialD3,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+      Matrix.tail_cons, evenQuad, evenTermVec, eqEvenBasis,
+      radialBasisVec3D, crossing3dVec, eqTransverse02]
+    linear_combination (((3398566216516182734216500070733 / 1693371913619600000000000000 : ℝ) * X
+        ^ 2 +
+      (-103073593604258702055175461 / 20914088450000000000000 : ℝ) * X * Y +
+      (-29244150466111281201684561 / 20914088450000000000000 : ℝ) * Y ^ 2 +
+      (-31849207122603799299238071 / 10488392300000000000000 : ℝ) * X ^ 2 * √2)) * hs2
+  rw [key]
+  exact quadForm_nonneg_of_psd h11 h22 hdet X Y
+
+theorem mixedCert2_casimir_sigma : casimir3d (51815 / 100000) 0 = (-514388231 / 400000000 : ℝ) :=
+    by unfold casimir3d; norm_num
+
+theorem mixedCert2_casimir_eps : casimir3d (101815 / 100000) 0 = (-807128231 / 400000000 : ℝ) :=
+    by unfold casimir3d; norm_num
+
+theorem mixedCert2_b2_eps : casimir3d_b2 (101815 / 100000) 0 = (836695307 / 836563538 : ℝ) := by
+  rw [casimir3d_b2_scalar_exact (by norm_num)]; norm_num
+
+theorem mixedCert2_b1_sigma : rpB1 (51815 / 100000) 0 ((101815 / 100000) - (51815 / 100000)) =
+    (10000 / 10363 : ℝ) := by rw [rpB1_scalar]; norm_num
+
+theorem mixedCert2_b2_sigma : rpB2Scalar (51815 / 100000) ((101815 / 100000) - (51815 / 100000))
+    = (20363 / 20242 : ℝ) := by unfold rpB2Scalar; norm_num
+
+theorem mixedCert2_sigmaLead_nonneg : 0 ≤ mixedSigmaLead mixedCert2Alpha (51815 / 100000) (101815
+    / 100000) := by
+  unfold mixedSigmaLead
+  rw [mixedCert2_casimir_sigma, mixedCert2_b1_sigma, mixedCert2_b2_sigma, rhoCoord_half_sq_eq,
+      rhoCoord_half_eq]
+  exact mixedCert2_iso_sig
+
+theorem mixedCert2_kappa_le : ((1 + √2) / 2) ≤ (4 * rhoCoord (1 / 2)) ^ (((51815 / 100000) : ℝ) -
+    (101815 / 100000)) := by
+  rw [show ((51815 / 100000) : ℝ) - (101815 / 100000) = -(1 / 2 : ℝ) by norm_num,
+      four_rhoCoord_half_rpow_neg_half]
+
+/-- The isolated `σ`, `ε` contribution is nonnegative against `mixedCert2Alpha`. -/
+theorem mixedCert2_isolated_nonneg (S : MixedCorrelator3DSolution (51815 / 100000) (101815 /
+    100000)) (x y : ℝ) :
+    0 ≤ mixedPair mixedCert2Alpha (S.epsBlock.vec x y) + x ^ 2 * mixedPair mixedCert2Alpha
+        S.sigBlock.vec := by
+  refine mixed_isolated_nonneg mixedCert2Alpha S.epsBlock S.heps_norm S.sigBlock S.hsig_norm
+    mixedCert2_kappa_le mixedCert2_sigmaLead_nonneg (fun X Y => ?_) (fun t ht X Y => ?_) (fun t
+        ht => ?_)
+    (fun t ht => ?_) x y
+  · unfold mixedSigmaLead
+    rw [mixedCert2_casimir_sigma, mixedCert2_casimir_eps, mixedCert2_b2_eps, mixedCert2_b1_sigma,
+        mixedCert2_b2_sigma,
+      rhoCoord_half_sq_eq, rhoCoord_half_eq]
+    exact mixedCert2_iso_core X Y
+  · rw [mixedCert2_casimir_eps]; exact mixedCert2_iso_etail ht X Y
+  · rw [mixedCert2_casimir_sigma]; exact mixedCert2_iso_sm ht
+  · rw [mixedCert2_casimir_sigma]; exact mixedCert2_iso_sp ht
+
+/-- **Packet P9 exclusion.** No unitary 3D mixed-correlator crossing solution with gaps
+`Δ_{σ'}, Δ_{ε'} ≥ 3` exists at `(Δ_σ, Δ_ε) = ((51815 / 100000), (101815 / 100000))`. -/
+theorem mixedCert2_excludes (S : MixedCorrelator3DSolution (51815 / 100000) (101815 / 100000)) :
+    False :=
+  S.exclusion mixedCert2Alpha mixedCert2Alpha_identity_pos (mixedCert2_isolated_nonneg S)
+    (fun i x y => mixedCert2_even_nonneg _ (S.gapE i) x y) (fun k => mixedCert2_odd_nonneg _
+        (S.gapO k))
+
+end MixedCert2Exclusion
+
+/-! ## M. Combined Corollary (Packet P9)
+
+The `⟨σσσσ⟩` equation alone, with the `Λ = 3` single-correlator functional `ising3dDualAlpha`,
+gives `Δ_ε < 42/25` for every mixed solution at `Δ_σ = 0.51815`. The two mixed certificates then
+remove `Δ_ε = 1` and `Δ_ε = 1.01815`. -/
+
+section MixedCombined
+
+/-- The single-correlator functional `ising3dDualAlpha` placed on the `⟨σσσσ⟩` equation. -/
+def mixedEq1Alpha : MixedVec := fun e j => if e = 0 then ising3dDualAlpha j else 0
+
+theorem mixedPair_eq1Alpha (V : MixedVec) :
+    mixedPair mixedEq1Alpha V = ∑ j : Fin 3, ising3dDualAlpha j * V 0 j := by
+  simp [mixedPair, mixedEq1Alpha]
+
+theorem oddPsi_eq1Alpha (ds de C s p : ℝ) : oddPsi mixedEq1Alpha ds de C s p = 0 := by
+  rw [oddPsi, mixedPair_eq1Alpha]
+  have h : oddTermVec ds de C s p 0 = fun _ => 0 := rfl
+  simp [h]
+
+theorem evenQuad_eq1Alpha (ds de C p x y : ℝ) :
+    evenQuad mixedEq1Alpha ds de C p x y =
+      x ^ 2 * ∑ j : Fin 3, ising3dDualAlpha j * radialBasisVec3D ds C p j := by
+  rw [evenQuad, mixedPair_eq1Alpha, Finset.mul_sum]
+  have h : evenTermVec ds de C p x y 0 = fun j => x ^ 2 * radialBasisVec3D ds C p j := rfl
+  rw [h]
+  exact Finset.sum_congr rfl fun j _ => by ring
+
+theorem MixedOddBlockData.eq1Alpha_nonneg {ds de Δ : ℝ} {ℓ : ℕ}
+    (B : MixedOddBlockData ds de Δ ℓ) : 0 ≤ mixedPair mixedEq1Alpha B.vec :=
+  B.pair_nonneg _ (fun _ _ => by rw [oddPsi_eq1Alpha]) (fun _ _ => by rw [oddPsi_eq1Alpha])
+    (fun _ => by simp [oddPsi_eq1Alpha]) (fun _ => by simp [oddPsi_eq1Alpha])
+
+theorem MixedEvenBlockData.eq1Alpha_nonneg {de Δ : ℝ} {ℓ : ℕ}
+    (B : MixedEvenBlockData (51815 / 100000) de Δ ℓ) (hsc : ℓ = 0 → (42 : ℝ) / 25 ≤ Δ)
+    (x y : ℝ) : 0 ≤ mixedPair mixedEq1Alpha (B.vec x y) := by
+  rcases B.hunit with ⟨hl0, -⟩ | ⟨hl2, -, hΔ⟩
+  · subst hl0
+    have hΔ := hsc rfl
+    refine B.pair_nonneg _ (casimir3d_b2_scalar_ge_107_div_100 hΔ) (fun x y => ?_)
+      (fun t ht x y => ?_) x y
+    · rw [evenQuad_eq1Alpha, evenQuad_eq1Alpha]
+      nlinarith [mul_nonneg (sq_nonneg x) (ising3dDualAlpha_scalar_pair_nonneg hΔ)]
+    · rw [evenQuad_eq1Alpha]
+      exact mul_nonneg (sq_nonneg x) (ising3dDualAlpha_scalar_tail_nonneg hΔ ht)
+  · refine B.pair_nonneg _ (casimir3d_b2_ge_one (Or.inr ⟨by omega, hΔ⟩)) (fun x y => ?_)
+      (fun t ht x y => ?_) x y
+    · rw [evenQuad_eq1Alpha, evenQuad_eq1Alpha]
+      nlinarith [mul_nonneg (sq_nonneg x) (ising3dDualAlpha_spin_pair_nonneg hl2 hΔ)]
+    · rw [evenQuad_eq1Alpha]
+      exact mul_nonneg (sq_nonneg x) (ising3dDualAlpha_spin_tail_nonneg hl2 hΔ ht)
+
+/-- `⟨σσσσ⟩` projection: every mixed solution at `Δ_σ = 0.51815` has `Δ_ε < 42/25`. -/
+theorem MixedCorrelator3DSolution.eps_lt {de : ℝ}
+    (S : MixedCorrelator3DSolution (51815 / 100000) de) : de < 42 / 25 := by
+  by_contra h
+  push Not at h
+  refine S.exclusion mixedEq1Alpha ?_ (fun x y => add_nonneg
+      (S.epsBlock.eq1Alpha_nonneg (fun _ => h) x y)
+      (mul_nonneg (sq_nonneg x) S.sigBlock.eq1Alpha_nonneg))
+    (fun i x y => (S.blockE i).eq1Alpha_nonneg
+      (fun h0 => le_trans (by norm_num) (S.gapE i h0)) x y)
+    (fun k => (S.blockO k).eq1Alpha_nonneg)
+  rw [mixedPair_eq1Alpha]
+  exact ising3dDualAlpha_identity_pos
+
+/-- **Packet P9 combined corollary.** Every unitary 3D mixed-correlator crossing solution at
+`Δ_σ = 51815/100000` with gaps `Δ_{σ'}, Δ_{ε'} ≥ 3` has `Δ_ε < 42/25`, `ν = 1/(3 - Δ_ε) < 25/33`,
+`Δ_ε ≠ 1` and `Δ_ε ≠ 101815/100000`. Conditional on the block data hypotheses (in particular the
+numerically checked pairing inequalities `c₀ ≤ c₂`, `c₁ ≤ c₃` of `MixedOddBlockData`). -/
+theorem MixedCorrelator3DSolution.ising_combined {de : ℝ}
+    (S : MixedCorrelator3DSolution (51815 / 100000) de) :
+    de < 42 / 25 ∧ 1 / (3 - de) < 25 / 33 ∧ de ≠ 1 ∧ de ≠ 101815 / 100000 := by
+  have h := S.eps_lt
+  refine ⟨h, ?_, ?_, ?_⟩
+  · rw [div_lt_div_iff₀ (by linarith) (by norm_num)]; linarith
+  · rintro rfl; exact mixedCert1_excludes S
+  · rintro rfl; exact mixedCert2_excludes S
+
+end MixedCombined
 
 end
 
