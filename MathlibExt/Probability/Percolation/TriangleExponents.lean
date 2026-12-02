@@ -57,7 +57,8 @@ the triangle condition.
 
 Section E reduces `tri_RussoBKBound` to the one-step increment bound
 `tri_ChiIncrementBound d`: `χ(q) - χ(p) ≤ 2d (q - p) χ(q)²` for `0 ≤ p ≤ q < p_c`, which is what
-Russo's formula and BK give on each finite box (not proved here). The reduction uses that `χ` is
+Russo's formula and BK give on each finite box (proved in `TriangleBoxRusso`,
+`tri_chiIncrementBound`). The reduction uses that `χ` is
 nondecreasing (`tri_chi_monotoneOn`, proved by the monotone coupling) and a Dini-derivative
 comparison (`tri_inv_sub_inv_le_of_increment`). The conditional and
 unconditional statements are kept separate: only `tri_gamma_eq_one_of_triangle` and
@@ -371,8 +372,8 @@ theorem tri_chi_pos (hd : 0 < d) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < pc d) : 0 <
 
 /-- **Russo–BK upper inequality, integrated form.** `1/χ(p) - 1/χ(q) ≤ 2d (q - p)` for
 `0 ≤ p ≤ q < p_c`. This is the integral of `χ' ≤ 2d χ²` (Aizenman–Newman 1984, Lemma 3.1;
-Grimmett 1999, (6.5)), which follows from Russo's formula and the BK inequality. It is a theorem in
-the literature, **not proved here**; this file uses it as a hypothesis. -/
+Grimmett 1999, (6.5)), which follows from Russo's formula and the BK inequality. This file uses it
+as a hypothesis; it is proved for `d ≥ 1` in `TriangleBoxRusso` (`tri_russoBKBound`). -/
 def tri_RussoBKBound (d : ℕ) : Prop :=
   ∀ p q : ℝ, 0 ≤ p → p ≤ q → q < pc d → (tri_chi d p)⁻¹ - (tri_chi d q)⁻¹ ≤ 2 * d * (q - p)
 
@@ -814,7 +815,8 @@ theorem tri_chi_monotoneOn (hd : 0 < d) : MonotoneOn (tri_chi d) (Ico 0 (pc d : 
 
 /-- **One-step Russo–BK increment bound.** `χ(q) - χ(p) ≤ 2d (q - p) χ(q)²` for
 `0 ≤ p ≤ q < p_c`: what Russo's formula and the BK inequality give on each finite box, uniformly in
-the box. A theorem in the literature (Aizenman–Newman 1984, Lemma 3.1), **not proved here**. -/
+the box (Aizenman–Newman 1984, Lemma 3.1). Proved for `d ≥ 1` in `TriangleBoxRusso`
+(`tri_chiIncrementBound`). -/
 def tri_ChiIncrementBound (d : ℕ) : Prop :=
   ∀ p q : ℝ, 0 ≤ p → p ≤ q → q < pc d →
     tri_chi d q - tri_chi d p ≤ 2 * d * (q - p) * tri_chi d q ^ 2
