@@ -12,8 +12,12 @@ public import MathlibExt.Probability.Percolation.PcNontrivial
 public import MathlibExt.Probability.Percolation.PcUpperOriented
 public import MathlibExt.Probability.Percolation.BarskyGrimmettNewman
 public import MathlibExt.Probability.Percolation.SharpnessTheorem
+public import MathlibExt.Probability.Percolation.VanDenBergKeane
+public import MathlibExt.Probability.Percolation.InfiniteClusterCount
+public import MathlibExt.Probability.Percolation.Universality.Defs
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Inv
+public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
@@ -49,7 +53,13 @@ All three are theorems in the literature. `tri_ChiBlowsUp` **is proved here** fo
 (Duminil-Copin–Tassion) and continuity of `φ_p(Λ_n)` in `p`. The other two are **not proved
 here**. So `γ ≥ 1` (`tri_gamma_ge_one_of_russoBK`, `d ≥ 2`) rests on `tri_RussoBKBound` alone,
 and `γ = 1` (`tri_gamma_eq_one_of_triangle_of_russoBK`) on that, the Aizenman–Newman theorem and
-the triangle condition. The conditional and
+the triangle condition.
+
+Section E reduces `tri_RussoBKBound` to the one-step increment bound
+`tri_ChiIncrementBound d`: `χ(q) - χ(p) ≤ 2d (q - p) χ(q)²` for `0 ≤ p ≤ q < p_c`, which is what
+Russo's formula and BK give on each finite box (not proved here). The reduction uses that `χ` is
+nondecreasing (`tri_chi_monotoneOn`, proved by the monotone coupling) and a Dini-derivative
+comparison (`tri_inv_sub_inv_le_of_increment`). The conditional and
 unconditional statements are kept separate: only `tri_gamma_eq_one_of_triangle` and
 `tri_chi_le_of_triangle` use `∇(p_c) < ∞`.
 
@@ -84,6 +94,9 @@ and above `p_c`. Every statement here is about `p < p_c`, where `χ` is the hone
 - `tri_sum_phi_box_le` : `∑_{n ≤ N} φ_p(Λ_n) ≤ 2d χ(p)` for `0 ≤ p < p_c`
 - `tri_chiBlowsUp_of_pc_lt_one`, `tri_chiBlowsUp` : `χ(p) → ∞` as `p ↑ p_c` (`p_c < 1`; `d ≥ 2`)
 - `tri_gamma_ge_one_of_russoBK` : `γ ≥ 1` for `d ≥ 2` from `tri_RussoBKBound` alone
+- `tri_chi_monotoneOn` : `χ` is nondecreasing on `[0, p_c)`
+- `tri_inv_sub_inv_le_of_increment` : increment form `⇒` integrated `1/f` form
+- `tri_russoBKBound_of_increment` : `tri_ChiIncrementBound d ⇒ tri_RussoBKBound d`
 
 ## iii. Table of contents
 
@@ -91,6 +104,7 @@ and above `p_c`. Every statement here is about `p < p_c`, where `χ` is the hone
 - B. Susceptibility and triangle diagram of bond percolation
 - C. The exponent `γ`
 - D. Divergence of `χ` at `p_c`
+- E. Reducing the Russo–BK bound to a one-step increment bound
 
 ## iv. References
 
@@ -692,6 +706,133 @@ theorem tri_gamma_eq_one_of_triangle_of_russoBK (hd : 2 ≤ d) (hR : tri_RussoBK
     Tendsto (fun p => Real.log (tri_chi d p) / Real.log (1 / ((pc d : ℝ) - p)))
       (𝓝[<] (pc d : ℝ)) (𝓝 1) :=
   tri_gamma_eq_one_of_triangle (by omega) hR (tri_chiBlowsUp hd) hAN hT
+
+/-! ## E. Reducing the Russo–BK bound to a one-step increment bound -/
+
+/-- **The increment form is Lipschitz.** If `f` is monotone on `[a, b)` and
+`f(q) - f(p) ≤ C (q - p) f(q)²` there, then on `[p₀, q₀] ⊆ [a, b)`,
+`|f(s) - f(t)| ≤ C f(q₀)² |s - t|`. -/
+theorem tri_dist_le_of_increment {f : ℝ → ℝ} {a b C : ℝ} (hC : 0 ≤ C)
+    (hpos : ∀ t ∈ Ico a b, 0 < f t) (hmono : MonotoneOn f (Ico a b))
+    (hinc : ∀ p q, a ≤ p → p ≤ q → q < b → f q - f p ≤ C * (q - p) * f q ^ 2)
+    {p₀ q₀ : ℝ} (hap : a ≤ p₀) (hqb : q₀ < b) :
+    ∀ s ∈ Icc p₀ q₀, ∀ t ∈ Icc p₀ q₀, dist (f s) (f t) ≤ C * f q₀ ^ 2 * dist s t := by
+  have hmem : ∀ u ∈ Icc p₀ q₀, u ∈ Ico a b := fun u hu => ⟨hap.trans hu.1, hu.2.trans_lt hqb⟩
+  have hsq : ∀ u ∈ Icc p₀ q₀, f u ^ 2 ≤ f q₀ ^ 2 := fun u hu =>
+    pow_le_pow_left₀ (hpos u (hmem u hu)).le
+      (hmono (hmem u hu) (hmem q₀ ⟨hu.1.trans hu.2, le_rfl⟩) hu.2) 2
+  have key : ∀ s ∈ Icc p₀ q₀, ∀ t ∈ Icc p₀ q₀, s ≤ t →
+      dist (f s) (f t) ≤ C * f q₀ ^ 2 * dist s t := by
+    intro s hs t ht hst
+    have h1 := hinc s t (hap.trans hs.1) hst (ht.2.trans_lt hqb)
+    have h2 : f s ≤ f t := hmono (hmem s hs) (hmem t ht) hst
+    rw [Real.dist_eq, Real.dist_eq, abs_sub_comm, abs_of_nonneg (by linarith),
+      abs_sub_comm, abs_of_nonneg (by linarith)]
+    calc f t - f s ≤ C * (t - s) * f t ^ 2 := h1
+      _ ≤ C * (t - s) * f q₀ ^ 2 :=
+        mul_le_mul_of_nonneg_left (hsq t ht) (mul_nonneg hC (by linarith))
+      _ = C * f q₀ ^ 2 * (t - s) := by ring
+  intro s hs t ht
+  rcases le_total s t with hst | hts
+  · exact key s hs t ht hst
+  · rw [dist_comm, dist_comm s]; exact key t ht s hs hts
+
+/-- **From the increment form to the integrated `1/f` form.** If `f > 0` is monotone on `[a, b)`
+with `f(q) - f(p) ≤ C (q - p) f(q)²`, then `1/f(p) - 1/f(q) ≤ C (q - p)` for `a ≤ p ≤ q < b`.
+(The one-step bound loses a factor `f(q)/f(p)`; the Lipschitz continuity it implies lets a
+Dini-derivative comparison remove it.) -/
+theorem tri_inv_sub_inv_le_of_increment {f : ℝ → ℝ} {a b C : ℝ} (hC : 0 ≤ C)
+    (hpos : ∀ t ∈ Ico a b, 0 < f t) (hmono : MonotoneOn f (Ico a b))
+    (hinc : ∀ p q, a ≤ p → p ≤ q → q < b → f q - f p ≤ C * (q - p) * f q ^ 2)
+    {p q : ℝ} (hap : a ≤ p) (hpq : p ≤ q) (hqb : q < b) :
+    (f p)⁻¹ - (f q)⁻¹ ≤ C * (q - p) := by
+  have hmem : ∀ u ∈ Icc p q, u ∈ Ico a b := fun u hu => ⟨hap.trans hu.1, hu.2.trans_lt hqb⟩
+  have hlip : LipschitzOnWith (Real.toNNReal (C * f q ^ 2)) f (Icc p q) :=
+    LipschitzOnWith.of_dist_le' (tri_dist_le_of_increment hC hpos hmono hinc hap hqb)
+  have hfc : ContinuousOn f (Icc p q) := hlip.continuousOn
+  set G : ℝ → ℝ := fun t => -(f t)⁻¹ with hG
+  have hGc : ContinuousOn G (Icc p q) :=
+    (hfc.inv₀ fun t ht => (hpos t (hmem t ht)).ne').neg
+  have hbound := image_le_of_liminf_slope_right_le_deriv_boundary (f := G) (a := p) (b := q)
+    hGc (B := fun t => G p + C * (t - p)) (B' := fun _ => C) (by simp)
+    ((continuousOn_const.add (continuousOn_const.mul
+      (continuousOn_id.sub continuousOn_const))))
+    (fun x _ => by
+      have := ((hasDerivAt_id x).sub_const p).const_mul C
+      simpa using (this.const_add (G p)).hasDerivWithinAt)
+    (by
+      intro x hx r hr
+      have hxq := hx.2
+      have hfx := hpos x (hmem x (Ico_subset_Icc_self hx))
+      have hcw : ContinuousWithinAt f (Ioi x) x :=
+        (hfc x (Ico_subset_Icc_self hx)).mono_of_mem_nhdsWithin
+          (mem_of_superset (Ioo_mem_nhdsGT hxq) fun z hz => ⟨hx.1.trans hz.1.le, hz.2.le⟩)
+      have hlim : Tendsto (fun z => C * f z / f x) (𝓝[>] x) (𝓝 (C * f x / f x)) :=
+        (tendsto_const_nhds.mul hcw).div_const _
+      rw [mul_div_assoc, div_self hfx.ne', mul_one] at hlim
+      have hev1 : ∀ᶠ z in 𝓝[>] x, C * f z / f x < r := hlim.eventually (gt_mem_nhds hr)
+      have hev2 : ∀ᶠ z in 𝓝[>] x, slope G x z ≤ C * f z / f x := by
+        filter_upwards [Ioo_mem_nhdsGT hxq] with z hz
+        have hzm : z ∈ Ico a b := hmem z ⟨hx.1.trans hz.1.le, hz.2.le⟩
+        have hfz := hpos z hzm
+        have hxz : 0 < z - x := sub_pos.mpr hz.1
+        have hinc' := hinc x z (hap.trans hx.1) hz.1.le (hz.2.trans hqb)
+        rw [slope_def_field, hG]
+        simp only
+        rw [div_le_div_iff₀ hxz hfx]
+        have e : (-(f z)⁻¹ - -(f x)⁻¹) = (f z - f x) / (f x * f z) := by
+          field_simp
+          ring
+        rw [e, div_mul_eq_mul_div, div_le_iff₀ (mul_pos hfx hfz)]
+        nlinarith [mul_pos hfx hfz]
+      exact ((hev1.and hev2).mono fun z h => lt_of_le_of_lt h.2 h.1).frequently)
+    (right_mem_Icc.mpr hpq)
+  simp only [hG] at hbound
+  linarith
+
+/-- `ℙ_p(x ↔ y)` is nondecreasing in `p ∈ [0, 1]`, by the monotone coupling of
+`VanDenBergKeane` (`threshConfig`). -/
+theorem tri_conn_mono {p q : ℝ} (hpq : p ≤ q) (hq1 : q ≤ 1) (x y : Site d) :
+    tri_conn d p x y ≤ tri_conn d q x y := by
+  have hp1 : p ≤ 1 := hpq.trans hq1
+  rw [tri_conn_of_le_one hp1, tri_conn_of_le_one hq1]
+  have hp' : p.toNNReal ≤ 1 := by rwa [Real.toNNReal_le_one]
+  have hq' : q.toNNReal ≤ 1 := by rwa [Real.toNNReal_le_one]
+  have hle : p.toNNReal ≤ q.toNNReal := Real.toNNReal_le_toNNReal hpq
+  have hA := measurableSet_connected (d := d) x y
+  rw [← map_uniformProduct_threshConfig hp', ← map_uniformProduct_threshConfig hq',
+    map_measureReal_apply (measurable_threshConfig _) hA,
+    map_measureReal_apply (measurable_threshConfig _) hA]
+  exact measureReal_mono fun u hu => Universality.connected_mono_dim (threshConfig_mono hle u) hu
+
+/-- **`χ` is nondecreasing on `[0, p_c)`.** -/
+theorem tri_chi_monotoneOn (hd : 0 < d) : MonotoneOn (tri_chi d) (Ico 0 (pc d : ℝ)) := by
+  intro p hp q hq hpq
+  have hq1 : q ≤ 1 := hq.2.le.trans (tri_pc_le_one d)
+  exact Summable.tsum_le_tsum (fun x => tri_conn_mono hpq hq1 _ _)
+    (tri_summable_conn hd hp.1 hp.2) (tri_summable_conn hd hq.1 hq.2)
+
+/-- **One-step Russo–BK increment bound.** `χ(q) - χ(p) ≤ 2d (q - p) χ(q)²` for
+`0 ≤ p ≤ q < p_c`: what Russo's formula and the BK inequality give on each finite box, uniformly in
+the box. A theorem in the literature (Aizenman–Newman 1984, Lemma 3.1), **not proved here**. -/
+def tri_ChiIncrementBound (d : ℕ) : Prop :=
+  ∀ p q : ℝ, 0 ≤ p → p ≤ q → q < pc d →
+    tri_chi d q - tri_chi d p ≤ 2 * d * (q - p) * tri_chi d q ^ 2
+
+/-- **The Russo–BK bound from the one-step increment bound.** -/
+theorem tri_russoBKBound_of_increment (hd : 0 < d) (hI : tri_ChiIncrementBound d) :
+    tri_RussoBKBound d := by
+  intro p q hp hpq hq
+  have hC : (0 : ℝ) ≤ 2 * d := by positivity
+  exact tri_inv_sub_inv_le_of_increment hC (fun t ht => tri_chi_pos hd ht.1 ht.2)
+    (tri_chi_monotoneOn hd) (fun p q hp hpq hq => hI p q hp hpq hq) hp hpq hq
+
+/-- **`γ ≥ 1` for `d ≥ 2` from the one-step increment bound.** -/
+theorem tri_gamma_ge_one_of_increment (hd : 2 ≤ d) (hI : tri_ChiIncrementBound d) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∀ᶠ p in 𝓝[<] (pc d : ℝ),
+      1 - ε ≤ Real.log (tri_chi d p) / Real.log (1 / ((pc d : ℝ) - p)) :=
+  tri_gamma_ge_one_of_russoBK hd (tri_russoBKBound_of_increment (by omega) hI) hε
 
 end Percolation
 

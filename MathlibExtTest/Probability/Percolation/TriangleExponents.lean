@@ -19,6 +19,8 @@ public import MathlibExt.Probability.Percolation.TriangleExponents
   the exponent theorems are consistent and the constants are sharp.
 * The exponent theorems instantiate on `ℤ³`.
 * `χ → ∞` at `p_c` on `ℤ²` and `ℤ³` with no hypothesis; `γ ≥ 1` on `ℤ³` from Russo–BK alone.
+* The mean-field profile satisfies the one-step increment bound, so the reduction applies to it;
+  `χ` is monotone; `γ ≥ 1` on `ℤ³` from the increment bound.
 -/
 
 @[expose] public section
@@ -95,5 +97,32 @@ example (hp' : ((pc 2 : ℝ) / 2).toNNReal ≤ 1) :
       2 * (2 : ℕ) * tri_chi 2 ((pc 2 : ℝ) / 2) := by
   have hpc : (0 : ℝ) < pc 2 := by exact_mod_cast pc_pos (d := 2) (by norm_num)
   exact tri_sum_phi_box_le (by norm_num) (by positivity) (by linarith) hp' 5
+
+/-- The mean-field profile satisfies the one-step increment bound with constant `1`. -/
+lemma mf_increment {p q : ℝ} (hpq : p ≤ q) (hq : q < 1) :
+    mf q - mf p ≤ 1 * (q - p) * mf q ^ 2 := by
+  have h1 : 0 < 1 - q := by linarith
+  have h2 : 0 < 1 - p := by linarith
+  have e : mf q - mf p = (q - p) / ((1 - p) * (1 - q)) := by
+    unfold mf; field_simp; ring
+  rw [e, one_mul, mf, inv_pow, ← div_eq_mul_inv, div_le_div_iff₀ (by positivity) (by positivity)]
+  have : 0 ≤ q - p := by linarith
+  nlinarith [mul_nonneg this h1.le]
+
+/-- So the increment-to-integrated reduction applies to it. -/
+example {p q : ℝ} (hp : 0 ≤ p) (hpq : p ≤ q) (hq : q < 1) :
+    (mf p)⁻¹ - (mf q)⁻¹ ≤ 1 * (q - p) :=
+  tri_inv_sub_inv_le_of_increment (a := 0) (b := 1) zero_le_one (fun t ht => mf_pos ht.2)
+    (fun s hs t ht hst => inv_anti₀ (by linarith [ht.2]) (by linarith))
+    (fun p q _ hpq hq => mf_increment hpq hq) hp hpq hq
+
+/-- `χ` is nondecreasing below `p_c` on `ℤ²`. -/
+example : MonotoneOn (tri_chi 2) (Ico 0 (pc 2 : ℝ)) := tri_chi_monotoneOn (by norm_num)
+
+/-- `γ ≥ 1` on `ℤ³` from the one-step increment bound. -/
+example (hI : tri_ChiIncrementBound 3) :
+    ∀ᶠ p in 𝓝[<] (pc 3 : ℝ),
+      1 - 1 / 10 ≤ Real.log (tri_chi 3 p) / Real.log (1 / ((pc 3 : ℝ) - p)) :=
+  tri_gamma_ge_one_of_increment (by norm_num) hI (by norm_num)
 
 end MathlibExtTest.Probability.Percolation.TriangleExponents
