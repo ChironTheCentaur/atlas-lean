@@ -319,31 +319,38 @@ end UniformRadial
 
 section UniformBasis
 
-private def uBasisA_0 (a _C2 _p : ℝ) : ℝ :=
+/-- `A`-part of component `0` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisA_0 (a _C2 _p : ℝ) : ℝ :=
   (-4 : ℝ) * a
 
-private def uBasisB_0 (_a _C2 p : ℝ) : ℝ :=
+/-- `B`-part of component `0` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisB_0 (_a _C2 p : ℝ) : ℝ :=
   (2 : ℝ) * p
 
-private def uBasisA_1 (a _C2 p : ℝ) : ℝ :=
+/-- `A`-part of component `1` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisA_1 (a _C2 p : ℝ) : ℝ :=
   (-4 : ℝ) * p ^ 2 - (16 : ℝ) / 3 * a - (16 : ℝ) * a * p ^ 2 + (16 : ℝ) * a ^ 2
     - (32 : ℝ) / 3 * a ^ 3
 
-private def uBasisB_1 (a _C2 p : ℝ) : ℝ :=
+/-- `B`-part of component `1` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisB_1 (a _C2 p : ℝ) : ℝ :=
   (7 : ℝ) / 3 * p + (8 : ℝ) / 3 * p ^ 3 - (4 : ℝ) * a * p + (16 : ℝ) * a ^ 2 * p
 
-private def uBasisA_2 (a _C2 p : ℝ) : ℝ :=
+/-- `A`-part of component `2` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisA_2 (a _C2 p : ℝ) : ℝ :=
   (-41 : ℝ) / 3 * p ^ 2 - (16 : ℝ) / 3 * p ^ 4 - (64 : ℝ) / 5 * a - (140 : ℝ) / 3 * a * p ^ 2
     - (32 : ℝ) / 3 * a * p ^ 4 + (160 : ℝ) / 3 * a ^ 2 + (32 : ℝ) * a ^ 2 * p ^ 2
     - (224 : ℝ) / 3 * a ^ 3 - (128 : ℝ) / 3 * a ^ 3 * p ^ 2 + (128 : ℝ) / 3 * a ^ 4
     - (128 : ℝ) / 15 * a ^ 5
 
-private def uBasisB_2 (a _C2 p : ℝ) : ℝ :=
+/-- `B`-part of component `2` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisB_2 (a _C2 p : ℝ) : ℝ :=
   (107 : ℝ) / 20 * p + (34 : ℝ) / 3 * p ^ 3 + (16 : ℝ) / 15 * p ^ 5 - (11 : ℝ) * a * p
     + (16 : ℝ) / 3 * a * p ^ 3 + (184 : ℝ) / 3 * a ^ 2 * p + (64 : ℝ) / 3 * a ^ 2 * p ^ 3
     - (160 : ℝ) / 3 * a ^ 3 * p + (64 : ℝ) / 3 * a ^ 4 * p
 
-private def uBasisA_3 (a _C2 p : ℝ) : ℝ :=
+/-- `A`-part of component `3` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisA_3 (a _C2 p : ℝ) : ℝ :=
   (-1391 : ℝ) / 30 * p ^ 2 - (32 : ℝ) * p ^ 4 - (32 : ℝ) / 15 * p ^ 6 - (256 : ℝ) / 7 * a
     - (6526 : ℝ) / 45 * a * p ^ 2 - (176 : ℝ) / 3 * a * p ^ 4 - (128 : ℝ) / 45 * a * p ^ 6
     + (896 : ℝ) / 5 * a ^ 2 + (152 : ℝ) * a ^ 2 * p ^ 2 - (14848 : ℝ) / 45 * a ^ 3
@@ -351,34 +358,40 @@ private def uBasisA_3 (a _C2 p : ℝ) : ℝ :=
     + (128 : ℝ) * a ^ 4 * p ^ 2 - (1280 : ℝ) / 9 * a ^ 5 - (512 : ℝ) / 15 * a ^ 5 * p ^ 2
     + (512 : ℝ) / 15 * a ^ 6 - (1024 : ℝ) / 315 * a ^ 7
 
-private def uBasisB_3 (a _C2 p : ℝ) : ℝ :=
+/-- `B`-part of component `3` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisB_3 (a _C2 p : ℝ) : ℝ :=
   (835 : ℝ) / 56 * p + (1963 : ℝ) / 45 * p ^ 3 + (80 : ℝ) / 9 * p ^ 5 + (64 : ℝ) / 315 * p ^ 7
     - (983 : ℝ) / 30 * a * p + (88 : ℝ) / 3 * a * p ^ 3 + (32 : ℝ) / 5 * a * p ^ 5
     + (9754 : ℝ) / 45 * a ^ 2 * p + (944 : ℝ) / 9 * a ^ 2 * p ^ 3 + (128 : ℝ) / 15 * a ^ 2 * p ^ 5
     - (296 : ℝ) * a ^ 3 * p - (128 : ℝ) / 3 * a ^ 3 * p ^ 3 + (224 : ℝ) * a ^ 4 * p
     + (256 : ℝ) / 9 * a ^ 4 * p ^ 3 - (384 : ℝ) / 5 * a ^ 5 * p + (512 : ℝ) / 45 * a ^ 6 * p
 
-private def uBasisA_4 (a C2 p : ℝ) : ℝ :=
+/-- `A`-part of component `4` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisA_4 (a C2 p : ℝ) : ℝ :=
   (18 : ℝ) * p ^ 2 - (4 : ℝ) * C2 - (16 : ℝ) * a + (8 : ℝ) * a * p ^ 2 - (8 : ℝ) * a * C2
     + (16 : ℝ) * a ^ 2
 
-private def uBasisB_4 (a C2 p : ℝ) : ℝ :=
+/-- `B`-part of component `4` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisB_4 (a C2 p : ℝ) : ℝ :=
   (-1 : ℝ) / 2 * p - (4 : ℝ) * p ^ 3 + (4 : ℝ) * C2 * p - (22 : ℝ) * a * p
 
-private def uBasisA_5 (a C2 p : ℝ) : ℝ :=
+/-- `A`-part of component `5` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisA_5 (a C2 p : ℝ) : ℝ :=
   (427 : ℝ) / 3 * p ^ 2 + (128 : ℝ) / 3 * p ^ 4 - (32 : ℝ) * C2 - (24 : ℝ) * C2 * p ^ 2
     - (128 : ℝ) * a - (28 : ℝ) / 3 * a * p ^ 2 + (32 : ℝ) * a * p ^ 4 - (176 : ℝ) / 3 * a * C2
     - (32 : ℝ) * a * C2 * p ^ 2 + (832 : ℝ) / 3 * a ^ 2 + (176 : ℝ) * a ^ 2 * p ^ 2
     - (192 : ℝ) * a ^ 3 + (64 : ℝ) / 3 * a ^ 3 * p ^ 2 - (64 : ℝ) / 3 * a ^ 3 * C2
     + (128 : ℝ) / 3 * a ^ 4
 
-private def uBasisB_5 (a C2 p : ℝ) : ℝ :=
+/-- `B`-part of component `5` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisB_5 (a C2 p : ℝ) : ℝ :=
   (-29 : ℝ) / 4 * p - (170 : ℝ) / 3 * p ^ 3 - (16 : ℝ) / 3 * p ^ 5 + (122 : ℝ) / 3 * C2 * p
     + (16 : ℝ) / 3 * C2 * p ^ 3 - (199 : ℝ) * a * p - (272 : ℝ) / 3 * a * p ^ 3
     + (24 : ℝ) * a * C2 * p + (196 : ℝ) * a ^ 2 * p - (32 : ℝ) * a ^ 2 * p ^ 3
     + (32 : ℝ) * a ^ 2 * C2 * p - (304 : ℝ) / 3 * a ^ 3 * p
 
-private def uBasisA_6 (a C2 p : ℝ) : ℝ :=
+/-- `A`-part of component `6` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisA_6 (a C2 p : ℝ) : ℝ :=
   (17199 : ℝ) / 20 * p ^ 2 + (468 : ℝ) * p ^ 4 + (144 : ℝ) / 5 * p ^ 6 - (192 : ℝ) * C2
     - (782 : ℝ) / 3 * C2 * p ^ 2 - (64 : ℝ) / 3 * C2 * p ^ 4 - (768 : ℝ) * a
     - (3401 : ℝ) / 15 * a * p ^ 2 + (376 : ℝ) * a * p ^ 4 + (64 : ℝ) / 3 * a * p ^ 6
@@ -390,7 +403,8 @@ private def uBasisA_6 (a C2 p : ℝ) : ℝ :=
     + (128 : ℝ) / 3 * a ^ 4 * C2 - (1024 : ℝ) / 3 * a ^ 5 + (256 : ℝ) / 15 * a ^ 5 * p ^ 2
     - (256 : ℝ) / 15 * a ^ 5 * C2 + (512 : ℝ) / 15 * a ^ 6
 
-private def uBasisB_6 (a C2 p : ℝ) : ℝ :=
+/-- `B`-part of component `6` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisB_6 (a C2 p : ℝ) : ℝ :=
   (-879 : ℝ) / 16 * p - (13681 : ℝ) / 30 * p ^ 3 - (304 : ℝ) / 3 * p ^ 5 - (32 : ℝ) / 15 * p ^ 7
     + (8431 : ℝ) / 30 * C2 * p + (244 : ℝ) / 3 * C2 * p ^ 3 + (32 : ℝ) / 15 * C2 * p ^ 5
     - (25009 : ℝ) / 20 * a * p - (2636 : ℝ) / 3 * a * p ^ 3 - (1424 : ℝ) / 15 * a * p ^ 5
@@ -400,18 +414,21 @@ private def uBasisB_6 (a C2 p : ℝ) : ℝ :=
     - (640 : ℝ) / 3 * a ^ 3 * p ^ 3 - (64 : ℝ) / 3 * a ^ 3 * C2 * p + (2096 : ℝ) / 3 * a ^ 4 * p
     - (128 : ℝ) / 3 * a ^ 4 * p ^ 3 + (128 : ℝ) / 3 * a ^ 4 * C2 * p - (576 : ℝ) / 5 * a ^ 5 * p
 
-private def uBasisA_7 (a C2 p : ℝ) : ℝ :=
+/-- `A`-part of component `7` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisA_7 (a C2 p : ℝ) : ℝ :=
   (643 : ℝ) / 8 * p ^ 2 - (14 : ℝ) * p ^ 4 - (19 : ℝ) * C2 + (18 : ℝ) * C2 * p ^ 2
     - (4 : ℝ) * C2 ^ 2 - (64 : ℝ) * a - (55 : ℝ) / 2 * a * p ^ 2 - (4 : ℝ) * a * p ^ 4
     - (34 : ℝ) * a * C2 + (8 : ℝ) * a * C2 * p ^ 2 - (4 : ℝ) * a * C2 ^ 2 + (96 : ℝ) * a ^ 2
     - (32 : ℝ) * a ^ 2 * p ^ 2 + (32 : ℝ) * a ^ 2 * C2 - (32 : ℝ) * a ^ 3
 
-private def uBasisB_7 (a C2 p : ℝ) : ℝ :=
+/-- `B`-part of component `7` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisB_7 (a C2 p : ℝ) : ℝ :=
   (-255 : ℝ) / 32 * p - (31 : ℝ) / 4 * p ^ 3 + (2 : ℝ) * p ^ 5 + (21 : ℝ) / 2 * C2 * p
     - (4 : ℝ) * C2 * p ^ 3 + (2 : ℝ) * C2 ^ 2 * p - (821 : ℝ) / 8 * a * p + (26 : ℝ) * a * p ^ 3
     - (26 : ℝ) * a * C2 * p + (72 : ℝ) * a ^ 2 * p
 
-private def uBasisA_8 (a C2 p : ℝ) : ℝ :=
+/-- `A`-part of component `8` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisA_8 (a C2 p : ℝ) : ℝ :=
   (28279 : ℝ) / 16 * p ^ 2 + (322 : ℝ) / 3 * p ^ 4 - (100 : ℝ) / 3 * p ^ 6 - (388 : ℝ) * C2
     + (329 : ℝ) / 3 * C2 * p ^ 2 + (160 : ℝ) / 3 * C2 * p ^ 4 - (64 : ℝ) * C2 ^ 2
     - (20 : ℝ) * C2 ^ 2 * p ^ 2 - (1280 : ℝ) * a - (5033 : ℝ) / 12 * a * p ^ 2
@@ -424,7 +441,8 @@ private def uBasisA_8 (a C2 p : ℝ) : ℝ :=
     - (32 : ℝ) / 3 * a ^ 3 * C2 ^ 2 + (2176 : ℝ) / 3 * a ^ 4 - (256 : ℝ) / 3 * a ^ 4 * p ^ 2
     + (256 : ℝ) / 3 * a ^ 4 * C2 - (256 : ℝ) / 3 * a ^ 5
 
-private def uBasisB_8 (a C2 p : ℝ) : ℝ :=
+/-- `B`-part of component `8` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisB_8 (a C2 p : ℝ) : ℝ :=
   (-12819 : ℝ) / 64 * p - (12127 : ℝ) / 24 * p ^ 3 + (42 : ℝ) * p ^ 5 + (8 : ℝ) / 3 * p ^ 7
     + (1345 : ℝ) / 4 * C2 * p - (254 : ℝ) / 3 * C2 * p ^ 3 - (16 : ℝ) / 3 * C2 * p ^ 5
     + (139 : ℝ) / 3 * C2 ^ 2 * p + (8 : ℝ) / 3 * C2 ^ 2 * p ^ 3 - (107603 : ℝ) / 48 * a * p
@@ -434,7 +452,8 @@ private def uBasisB_8 (a C2 p : ℝ) : ℝ :=
     - (32 : ℝ) * a ^ 2 * C2 * p ^ 3 + (16 : ℝ) * a ^ 2 * C2 ^ 2 * p - (1415 : ℝ) * a ^ 3 * p
     + (464 : ℝ) / 3 * a ^ 3 * p ^ 3 - (464 : ℝ) / 3 * a ^ 3 * C2 * p + (832 : ℝ) / 3 * a ^ 4 * p
 
-private def uBasisA_9 (a C2 p : ℝ) : ℝ :=
+/-- `A`-part of component `9` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisA_9 (a C2 p : ℝ) : ℝ :=
   (30863 : ℝ) / 96 * p ^ 2 - (637 : ℝ) / 6 * p ^ 4 + (10 : ℝ) / 3 * p ^ 6 - (81 : ℝ) * C2
     + (1589 : ℝ) / 12 * C2 * p ^ 2 - (8 : ℝ) * C2 * p ^ 4 - (88 : ℝ) / 3 * C2 ^ 2
     + (6 : ℝ) * C2 ^ 2 * p ^ 2 - (4 : ℝ) / 3 * C2 ^ 3 - (256 : ℝ) * a - (6259 : ℝ) / 24 * a * p ^ 2
@@ -445,7 +464,8 @@ private def uBasisA_9 (a C2 p : ℝ) : ℝ :=
     - (32 : ℝ) * a ^ 2 * C2 * p ^ 2 + (16 : ℝ) * a ^ 2 * C2 ^ 2 - (256 : ℝ) * a ^ 3
     + (64 : ℝ) * a ^ 3 * p ^ 2 - (64 : ℝ) * a ^ 3 * C2 + (128 : ℝ) / 3 * a ^ 4
 
-private def uBasisB_9 (a C2 p : ℝ) : ℝ :=
+/-- `B`-part of component `9` of `radialBasisVec3D7 a C2 p` (`= A + B √2`). -/
+def uBasisB_9 (a C2 p : ℝ) : ℝ :=
   (-16075 : ℝ) / 384 * p + (107 : ℝ) / 16 * p ^ 3 + (118 : ℝ) / 9 * p ^ 5 - (4 : ℝ) / 9 * p ^ 7
     + (2549 : ℝ) / 144 * C2 * p - (445 : ℝ) / 18 * C2 * p ^ 3 + (4 : ℝ) / 3 * C2 * p ^ 5
     + (209 : ℝ) / 18 * C2 ^ 2 * p - (4 : ℝ) / 3 * C2 ^ 2 * p ^ 3 + (4 : ℝ) / 9 * C2 ^ 3 * p
@@ -454,7 +474,7 @@ private def uBasisB_9 (a C2 p : ℝ) : ℝ :=
     + (1053 : ℝ) / 2 * a ^ 2 * p - (72 : ℝ) * a ^ 2 * p ^ 3 + (72 : ℝ) * a ^ 2 * C2 * p
     - (400 : ℝ) / 3 * a ^ 3 * p
 
-private lemma uRadialBasisVec3D7_eq_0 (a C2 p : ℝ) :
+theorem uRadialBasisVec3D7_eq_0 (a C2 p : ℝ) :
     radialBasisVec3D7 a C2 p 0 =
       uBasisA_0 a C2 p + uBasisB_0 a C2 p * Real.sqrt 2 := by
   simp only [radialBasisVec3D7, crossing3dVec7, crossingSliceTerm, crossingW,
@@ -466,7 +486,7 @@ private lemma uRadialBasisVec3D7_eq_0 (a C2 p : ℝ) :
     uBasisB_0]
   ring
 
-private lemma uRadialBasisVec3D7_eq_1 (a C2 p : ℝ) :
+theorem uRadialBasisVec3D7_eq_1 (a C2 p : ℝ) :
     radialBasisVec3D7 a C2 p 1 =
       uBasisA_1 a C2 p + uBasisB_1 a C2 p * Real.sqrt 2 := by
   simp only [radialBasisVec3D7, crossing3dVec7, crossingSliceTerm, crossingW,
@@ -478,7 +498,7 @@ private lemma uRadialBasisVec3D7_eq_1 (a C2 p : ℝ) :
     uBasisB_1]
   ring
 
-private lemma uRadialBasisVec3D7_eq_2 (a C2 p : ℝ) :
+theorem uRadialBasisVec3D7_eq_2 (a C2 p : ℝ) :
     radialBasisVec3D7 a C2 p 2 =
       uBasisA_2 a C2 p + uBasisB_2 a C2 p * Real.sqrt 2 := by
   simp only [radialBasisVec3D7, crossing3dVec7, crossingSliceTerm, crossingW,
@@ -490,7 +510,7 @@ private lemma uRadialBasisVec3D7_eq_2 (a C2 p : ℝ) :
     uBasisB_2]
   ring
 
-private lemma uRadialBasisVec3D7_eq_3 (a C2 p : ℝ) :
+theorem uRadialBasisVec3D7_eq_3 (a C2 p : ℝ) :
     radialBasisVec3D7 a C2 p 3 =
       uBasisA_3 a C2 p + uBasisB_3 a C2 p * Real.sqrt 2 := by
   simp only [radialBasisVec3D7, crossing3dVec7, crossingSliceTerm, crossingW,
@@ -502,7 +522,7 @@ private lemma uRadialBasisVec3D7_eq_3 (a C2 p : ℝ) :
     uBasisB_3]
   ring
 
-private lemma uRadialBasisVec3D7_eq_4 (a C2 p : ℝ) :
+theorem uRadialBasisVec3D7_eq_4 (a C2 p : ℝ) :
     radialBasisVec3D7 a C2 p 4 =
       uBasisA_4 a C2 p + uBasisB_4 a C2 p * Real.sqrt 2 := by
   obtain ⟨g20, g21, _, _, _, _⟩ := uCas3d_G2_radial C2 p
@@ -514,7 +534,7 @@ private lemma uRadialBasisVec3D7_eq_4 (a C2 p : ℝ) :
   unfold radialPowDerivCoeff uBasisA_4 uBasisB_4 g2Ru_0 g2Ru_1
   ring
 
-private lemma uRadialBasisVec3D7_eq_5 (a C2 p : ℝ) :
+theorem uRadialBasisVec3D7_eq_5 (a C2 p : ℝ) :
     radialBasisVec3D7 a C2 p 5 =
       uBasisA_5 a C2 p + uBasisB_5 a C2 p * Real.sqrt 2 := by
   obtain ⟨g20, g21, g22, g23, _, _⟩ := uCas3d_G2_radial C2 p
@@ -526,7 +546,7 @@ private lemma uRadialBasisVec3D7_eq_5 (a C2 p : ℝ) :
   unfold radialPowDerivCoeff uBasisA_5 uBasisB_5 g2Ru_0 g2Ru_1 g2Ru_2 g2Ru_3
   ring
 
-private lemma uRadialBasisVec3D7_eq_6 (a C2 p : ℝ) :
+theorem uRadialBasisVec3D7_eq_6 (a C2 p : ℝ) :
     radialBasisVec3D7 a C2 p 6 =
       uBasisA_6 a C2 p + uBasisB_6 a C2 p * Real.sqrt 2 := by
   obtain ⟨g20, g21, g22, g23, g24, g25⟩ := uCas3d_G2_radial C2 p
@@ -538,7 +558,7 @@ private lemma uRadialBasisVec3D7_eq_6 (a C2 p : ℝ) :
   unfold radialPowDerivCoeff uBasisA_6 uBasisB_6 g2Ru_0 g2Ru_1 g2Ru_2 g2Ru_3 g2Ru_4 g2Ru_5
   ring
 
-private lemma uRadialBasisVec3D7_eq_7 (a C2 p : ℝ) :
+theorem uRadialBasisVec3D7_eq_7 (a C2 p : ℝ) :
     radialBasisVec3D7 a C2 p 7 =
       uBasisA_7 a C2 p + uBasisB_7 a C2 p * Real.sqrt 2 := by
   obtain ⟨g20, g21, _, _, _, _⟩ := uCas3d_G2_radial C2 p
@@ -551,7 +571,7 @@ private lemma uRadialBasisVec3D7_eq_7 (a C2 p : ℝ) :
   unfold radialPowDerivCoeff uBasisA_7 uBasisB_7 g2Ru_0 g2Ru_1 g4Ru_0 g4Ru_1
   ring
 
-private lemma uRadialBasisVec3D7_eq_8 (a C2 p : ℝ) :
+theorem uRadialBasisVec3D7_eq_8 (a C2 p : ℝ) :
     radialBasisVec3D7 a C2 p 8 =
       uBasisA_8 a C2 p + uBasisB_8 a C2 p * Real.sqrt 2 := by
   obtain ⟨g20, g21, g22, g23, _, _⟩ := uCas3d_G2_radial C2 p
@@ -565,7 +585,7 @@ private lemma uRadialBasisVec3D7_eq_8 (a C2 p : ℝ) :
     g4Ru_0 g4Ru_1 g4Ru_2 g4Ru_3
   ring
 
-private lemma uRadialBasisVec3D7_eq_9 (a C2 p : ℝ) :
+theorem uRadialBasisVec3D7_eq_9 (a C2 p : ℝ) :
     radialBasisVec3D7 a C2 p 9 =
       uBasisA_9 a C2 p + uBasisB_9 a C2 p * Real.sqrt 2 := by
   obtain ⟨g20, g21, _, _, _, _⟩ := uCas3d_G2_radial C2 p
