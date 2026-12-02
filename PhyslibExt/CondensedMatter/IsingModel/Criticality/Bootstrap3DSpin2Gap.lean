@@ -35,12 +35,33 @@ Its only spin-2 primary is `T`. Each block has radial terms `k = 0, 1, 2, 3` onl
 All ten crossing components are verified as exact identities in `ℚ(√2)`, and every weight is
 certified positive against twelve-digit rational bounds on `√2`.
 
-## Scope note
+## What the no-go is about: a *second* spin-2 primary
 
-This is a statement about the `Λ = 7` hypotheses packaged in `Unitary3DCrossingSolution7`, not
-about the 3D Ising CFT. A spin-2 gap bound needs more input than these ten derivative
-constraints of the single `⟨σσσσ⟩` correlator, for example a mixed-correlator system or the
-stress-tensor Ward identity fixing the `T` coefficient through `C_T`.
+The statement concerns a spin-2 primary `T'` **above** the stress tensor, `3 < Δ_{T'}`. It says
+nothing against bounds on the **first** spin-2 primary: the same hypotheses may well force some
+spin-2 primary with `Δ` close to `3` (an independent numerical LP audit, outside this repository,
+reports an optimum near `3.13` with no scalar-gap assumption; that is not checked here). In the
+witness that first spin-2 primary is `T` itself.
+
+## Scope note: the witness is not a physical spectrum
+
+`spin2NoGoSolution` is a counterexample to the **hypotheses** packaged in
+`Unitary3DCrossingSolution7`, not a candidate CFT spectrum. `Unitary3DBlockData7` fixes only
+`c_1 = b_2 c_0` and requires `c_k ≥ 0` for `k ≥ 2`; it does not tie `c_2, c_3` to the true
+`SO(4, 1)` blocks. The witness uses that freedom heavily:
+
+| block | `c_k / c_0` used here | compared with a true block |
+|-------|-----------------------|----------------------------|
+| `s₂` (`Δ = 23 / 10`) | `c_2 / c_0 ≈ 3.2 · 10⁵` | far above |
+| `s₁` (`Δ = 739 / 100`) | `c_3 / c_0 ≈ 81` | far above |
+
+This freedom is also what lets its lowest scalar sit at `Δ = 149 / 100`, above the exact-block
+`Λ = 7` scalar bound (about `1.43`) reported by the same audit. So the theorem shows exactly that
+**these hypotheses** cannot bound a second spin-2 primary. The audit also reports, numerically
+and not checked here, that
+`T'`-free solutions also exist with exact `Λ = 7` blocks for scalar gaps up to about `1.428`,
+and that fixing the `T` coefficient to the 3D Ising `C_T` value does not restore a `Δ_{T'}`
+bound at `Λ = 7` either. Neither statement is used or proved in this file.
 -/
 
 @[expose] public section
@@ -1332,9 +1353,10 @@ theorem spin2NoGoSolution_scalar_ge (i : spin2NoGoSolution.ι) (h : spin2NoGoSol
     (149 : ℝ) / 100 ≤ spin2NoGoSolution.dim i :=
   nogoDim_of_scalar i h
 
-/-- **No-go for a spin-2 gap at `Λ = 7`:** there is a unitary `Λ = 7` crossing solution at
-`Δ_σ = 51815 / 100000` whose only spin-2 primary is the stress tensor `T` at `Δ = 3` and whose
-scalar gap is at least `149 / 100`. -/
+/-- **No-go for a second spin-2 primary at `Λ = 7`:** there is a unitary `Λ = 7` crossing
+solution at `Δ_σ = 51815 / 100000` whose only spin-2 primary is the stress tensor `T` at `Δ = 3`
+and whose scalar gap is at least `149 / 100`. The witness is not physical: see the scope note in
+the module docstring. -/
 theorem bootstrap3d_lambda7_spin2_nogo :
     ∃ S : Unitary3DCrossingSolution7.{0} ising3dDeltaSigma,
       (∀ i, S.spin i = 2 → S.dim i = 3) ∧
