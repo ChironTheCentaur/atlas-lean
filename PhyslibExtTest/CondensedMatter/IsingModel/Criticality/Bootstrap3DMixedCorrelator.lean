@@ -53,4 +53,20 @@ example : 0 < mixedPair mixedCert2Alpha (mixedIdentityVec (51815 / 100000) (1018
 example (x y : ℝ) : 0 ≤ x ^ 2 * 2 + 2 * x * y * 1 + y ^ 2 * 1 :=
   quadForm_nonneg_of_psd (by norm_num) (by norm_num) (by norm_num) x y
 
+example : (141421356237 : ℝ) / 100000000000 < Real.sqrt 2 := sqrt_two_gt_141421356237
+
+example : 6 / 5 ≤ casimir3d_b2 3 0 := casimir3d_b2_scalar_ge_six_fifths le_rfl
+
+example {f : ℝ → ℝ} (hf : ∀ C, f C = f 0 + C * (f 1 - f 0)) (h0 : 0 ≤ f 0) (h2 : 0 ≤ f 2) :
+    0 ≤ f 1 :=
+  nonneg_of_affine hf zero_le_one one_le_two h0 h2
+
+example {Δ : ℝ} {ℓ : ℕ} (B : MixedOddBlockData (51815 / 100000) 1 Δ ℓ) (h : 3 ≤ Δ) :
+    0 ≤ mixedPair mixedCert1Alpha B.vec :=
+  mixedCert1_odd_nonneg B fun _ => h
+
+example {Δ : ℝ} {ℓ : ℕ} (B : MixedEvenBlockData (51815 / 100000) 1 Δ ℓ) (h : 3 ≤ Δ) (x y : ℝ) :
+    0 ≤ mixedPair mixedCert1Alpha (B.vec x y) :=
+  mixedCert1_even_nonneg B (fun _ => h) x y
+
 end PhyslibExtTest.CondensedMatter.IsingModel.Criticality.Bootstrap3DMixedCorrelator
