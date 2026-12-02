@@ -9,6 +9,9 @@ module
 
 public import MathlibExt.Probability.Percolation.Susceptibility
 public import MathlibExt.Probability.Percolation.PcNontrivial
+public import MathlibExt.Probability.Percolation.PcUpperOriented
+public import MathlibExt.Probability.Percolation.BarskyGrimmettNewman
+public import MathlibExt.Probability.Percolation.SharpnessTheorem
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -34,15 +37,19 @@ Two differential inequalities control `χ` below `p_c`:
 
 This file proves the analysis that turns those inequalities into exponents, in full and without
 hypotheses (section A), defines `χ` and `∇` for percolation on `ℤ^d` and proves `χ ≥ 1` below `p_c`
-(section B), and states the three probabilistic inputs as named propositions (section C):
+(section B), states the three probabilistic inputs as named propositions (section C), and proves
+the second of them for `d ≥ 2` (section D):
 
 * `tri_RussoBKBound d`: the integrated form `1/χ(p) - 1/χ(q) ≤ 2d (q - p)` for `0 ≤ p ≤ q < p_c`;
 * `tri_ChiBlowsUp d`: `χ(p) → ∞` as `p ↑ p_c`;
 * `tri_AizenmanNewmanTheorem d`: `∇(p_c) < ∞ ⇒` the integrated form of `χ' ≥ c χ²` near `p_c`.
 
-All three are theorems in the literature; **none is proved here**. The unconditional bound
-`γ ≥ 1` (`tri_gamma_ge_one`) is stated under the first two, and `γ = 1`
-(`tri_gamma_eq_one_of_triangle`) under all three plus the triangle condition. The conditional and
+All three are theorems in the literature. `tri_ChiBlowsUp` **is proved here** for every `d` with
+`p_c(d) < 1`, so for every `d ≥ 2` (`tri_chiBlowsUp`), from `p̃_c = p_c`
+(Duminil-Copin–Tassion) and continuity of `φ_p(Λ_n)` in `p`. The other two are **not proved
+here**. So `γ ≥ 1` (`tri_gamma_ge_one_of_russoBK`, `d ≥ 2`) rests on `tri_RussoBKBound` alone,
+and `γ = 1` (`tri_gamma_eq_one_of_triangle_of_russoBK`) on that, the Aizenman–Newman theorem and
+the triangle condition. The conditional and
 unconditional statements are kept separate: only `tri_gamma_eq_one_of_triangle` and
 `tri_chi_le_of_triangle` use `∇(p_c) < ∞`.
 
@@ -74,12 +81,16 @@ and above `p_c`. Every statement here is about `p < p_c`, where `χ` is the hone
 - `tri_gamma_ge_one` : `log χ(p) / log (1/(p_c - p)) ≥ 1 - ε` near `p_c`, same hypotheses
 - `tri_chi_le_of_triangle` : `χ(p) ≤ (c (p_c - p))⁻¹` under the triangle condition and A–N
 - `tri_gamma_eq_one_of_triangle` : `log χ(p) / log (1/(p_c - p)) → 1` as `p ↑ p_c`
+- `tri_sum_phi_box_le` : `∑_{n ≤ N} φ_p(Λ_n) ≤ 2d χ(p)` for `0 ≤ p < p_c`
+- `tri_chiBlowsUp_of_pc_lt_one`, `tri_chiBlowsUp` : `χ(p) → ∞` as `p ↑ p_c` (`p_c < 1`; `d ≥ 2`)
+- `tri_gamma_ge_one_of_russoBK` : `γ ≥ 1` for `d ≥ 2` from `tri_RussoBKBound` alone
 
 ## iii. Table of contents
 
 - A. From differential inequalities to exponents
 - B. Susceptibility and triangle diagram of bond percolation
 - C. The exponent `γ`
+- D. Divergence of `χ` at `p_c`
 
 ## iv. References
 
@@ -352,7 +363,8 @@ def tri_RussoBKBound (d : ℕ) : Prop :=
   ∀ p q : ℝ, 0 ≤ p → p ≤ q → q < pc d → (tri_chi d p)⁻¹ - (tri_chi d q)⁻¹ ≤ 2 * d * (q - p)
 
 /-- **Divergence of `χ` at `p_c`.** `χ(p) → ∞` as `p ↑ p_c` (Aizenman–Newman 1984; it follows from
-`p_c = p̃_c`, Duminil-Copin–Tassion 2016). A theorem in the literature, **not proved here**. -/
+`p_c = p̃_c`, Duminil-Copin–Tassion 2016). Proved below for `p_c(d) < 1`, in particular for
+`d ≥ 2` (`tri_chiBlowsUp`). -/
 def tri_ChiBlowsUp (d : ℕ) : Prop :=
   Tendsto (tri_chi d) (𝓝[<] (pc d : ℝ)) atTop
 
@@ -427,6 +439,259 @@ theorem tri_gamma_eq_one_of_triangle (hd : 0 < d) (hR : tri_RussoBKBound d)
     have h := hup p hp.1.le hp.2
     calc tri_chi d p ≤ (c * ((pc d : ℝ) - p))⁻¹ := h
       _ = c⁻¹ / ((pc d : ℝ) - p) := by rw [mul_inv, div_eq_mul_inv]
+
+/-! ## D. Divergence of `χ` at `p_c` -/
+
+/-- A site `x ∈ Λ_n` with a lattice neighbour outside `Λ_n` has `‖x‖_∞ = n`. -/
+theorem tri_supNorm_eq_of_shift_not_mem {n : ℕ} {x : Site d} (hx : x ∈ boxFinset d n)
+    {i : Fin d} {b : Bool} (hout : coordShift x i (stepSign b) ∉ boxFinset d n) :
+    supNorm x = n := by
+  have hle : supNorm x ≤ n := (supNorm_le_iff).mpr ((mem_boxFinset).mp hx)
+  refine le_antisymm hle ?_
+  by_contra hlt
+  rw [not_le] at hlt
+  apply hout
+  rw [mem_boxFinset, mem_box]
+  intro j
+  have hj : (x j).natAbs ≤ supNorm x :=
+    Finset.le_sup (f := fun i => (x i).natAbs) (Finset.mem_univ j)
+  unfold coordShift
+  by_cases hji : j = i
+  · subst hji
+    rw [Function.update_self]
+    have hs : (stepSign b).natAbs = 1 := by cases b <;> rfl
+    have := Int.natAbs_add_le (x j) (stepSign b)
+    omega
+  · rw [Function.update_of_ne hji]
+    omega
+
+/-- **Boundary sums are shell sums.** For `g ≥ 0`,
+`∑_{(x,y) ∈ ∂Λ_n} g(x) ≤ 2d ∑_{x ∈ Λ_n, ‖x‖_∞ = n} g(x)`. -/
+theorem tri_sum_boundaryEdges_le (n : ℕ) (g : Site d → ℝ) (hg : ∀ x, 0 ≤ g x) :
+    ∑ e ∈ boundaryEdges d (boxFinset d n), g e.1 ≤
+      2 * d * ∑ x ∈ (boxFinset d n).filter (fun x => supNorm x = n), g x := by
+  classical
+  set T := ((boxFinset d n ×ˢ (Finset.univ : Finset (Fin d)) ×ˢ (Finset.univ : Finset Bool)).filter
+    (fun t => coordShift t.1 t.2.1 (stepSign t.2.2) ∉ boxFinset d n)) with hT
+  have hB : boundaryEdges d (boxFinset d n) =
+      T.image (fun t => (t.1, coordShift t.1 t.2.1 (stepSign t.2.2))) := by
+    unfold boundaryEdges; rw [hT]
+  have hsub : T ⊆ (boxFinset d n).filter (fun x => supNorm x = n) ×ˢ
+      (Finset.univ : Finset (Fin d)) ×ˢ (Finset.univ : Finset Bool) := by
+    intro t ht
+    rw [hT, Finset.mem_filter, Finset.mem_product] at ht
+    simp only [Finset.mem_product, Finset.mem_filter, Finset.mem_univ, and_true]
+    exact ⟨ht.1.1, tri_supNorm_eq_of_shift_not_mem ht.1.1 ht.2⟩
+  calc ∑ e ∈ boundaryEdges d (boxFinset d n), g e.1
+      ≤ ∑ t ∈ T, g t.1 := by
+        rw [hB]
+        exact Finset.sum_image_le_of_nonneg (fun _ _ => hg _)
+    _ ≤ ∑ t ∈ (boxFinset d n).filter (fun x => supNorm x = n) ×ˢ
+          (Finset.univ : Finset (Fin d)) ×ˢ (Finset.univ : Finset Bool), g t.1 :=
+        Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => hg _)
+    _ = 2 * d * ∑ x ∈ (boxFinset d n).filter (fun x => supNorm x = n), g x := by
+        rw [Finset.sum_product]
+        simp only [Finset.sum_const, Finset.card_product, Finset.card_univ, Fintype.card_fin,
+          Fintype.card_bool, nsmul_eq_mul, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun x _ => ?_
+        push_cast; ring
+
+/-- **Shells partition the box.** `∑_{n ≤ N} ∑_{‖x‖_∞ = n} g(x) ≤ ∑_{x ∈ Λ_N} g(x)` for `g ≥ 0`. -/
+theorem tri_sum_shells_le (N : ℕ) (g : Site d → ℝ) (hg : ∀ x, 0 ≤ g x) :
+    ∑ n ∈ Finset.range (N + 1), ∑ x ∈ (boxFinset d n).filter (fun x => supNorm x = n), g x ≤
+      ∑ x ∈ boxFinset d N, g x := by
+  classical
+  rw [← Finset.sum_fiberwise_of_maps_to (s := boxFinset d N) (t := Finset.range (N + 1))
+    (g := supNorm) (fun x hx => Finset.mem_range.mpr
+      (Nat.lt_succ_of_le ((supNorm_le_iff).mpr ((mem_boxFinset).mp hx))))]
+  refine Finset.sum_le_sum fun n hn => Finset.sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => hg _
+  intro x hx
+  rw [Finset.mem_filter] at hx ⊢
+  refine ⟨?_, hx.2⟩
+  rw [mem_boxFinset, ← supNorm_le_iff, hx.2]
+  exact Nat.lt_succ_iff.mp (Finset.mem_range.mp hn)
+
+/-- `ℙ_p(0 ↔ x inside S) ≤ ℙ_p(0 ↔ x)`. -/
+theorem tri_connWithinProb_le_conn {p : ℝ} (hp1 : p ≤ 1) (hp' : p.toNNReal ≤ 1)
+    (S : Finset (Site d)) (x : Site d) :
+    connWithinProb d p.toNNReal hp' S x ≤ tri_conn d p (origin d) x := by
+  classical
+  rw [tri_conn_of_le_one hp1]
+  unfold connWithinProb
+  split_ifs with h0 hx
+  · exact measureReal_mono fun ω hω => ConnectedWithin.connected hω
+  · exact measureReal_nonneg
+  · exact measureReal_nonneg
+
+/-- **`φ` on boxes is controlled by `χ`.** For `d ≥ 1`, `0 ≤ p < p_c` and every `N`,
+`∑_{n ≤ N} φ_p(Λ_n) ≤ 2d χ(p)`. -/
+theorem tri_sum_phi_box_le (hd : 0 < d) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < pc d)
+    (hp' : p.toNNReal ≤ 1) (N : ℕ) :
+    ∑ n ∈ Finset.range (N + 1), phi d p.toNNReal hp' (boxFinset d n) ≤ 2 * d * tri_chi d p := by
+  have hp1 : p ≤ 1 := hp.le.trans (tri_pc_le_one d)
+  set τ : Site d → ℝ := fun x => tri_conn d p (origin d) x
+  have hτ : ∀ x, 0 ≤ τ x := fun x => tri_conn_nonneg d p _ x
+  have hpc : ((p.toNNReal : ℝ≥0) : ℝ) = p := Real.coe_toNNReal p hp0
+  have hd2 : (0 : ℝ) ≤ 2 * d := by positivity
+  have hstep : ∀ n, phi d p.toNNReal hp' (boxFinset d n) ≤
+      2 * d * ∑ x ∈ (boxFinset d n).filter (fun x => supNorm x = n), τ x := by
+    intro n
+    unfold phi
+    rw [hpc]
+    have h1 : ∑ e ∈ boundaryEdges d (boxFinset d n), connWithinProb d p.toNNReal hp'
+        (boxFinset d n) e.1 ≤ ∑ e ∈ boundaryEdges d (boxFinset d n), τ e.1 :=
+      Finset.sum_le_sum fun e _ => tri_connWithinProb_le_conn hp1 hp' _ _
+    have h2 := tri_sum_boundaryEdges_le n τ hτ
+    have h3 : 0 ≤ ∑ e ∈ boundaryEdges d (boxFinset d n), connWithinProb d p.toNNReal hp'
+        (boxFinset d n) e.1 := Finset.sum_nonneg fun e _ => connWithinProb_nonneg _ _ _ _ _
+    calc p * _ ≤ 1 * ∑ e ∈ boundaryEdges d (boxFinset d n), connWithinProb d p.toNNReal hp'
+          (boxFinset d n) e.1 := mul_le_mul_of_nonneg_right hp1 h3
+      _ ≤ _ := by rw [one_mul]; exact h1.trans h2
+  calc ∑ n ∈ Finset.range (N + 1), phi d p.toNNReal hp' (boxFinset d n)
+      ≤ ∑ n ∈ Finset.range (N + 1),
+          2 * d * ∑ x ∈ (boxFinset d n).filter (fun x => supNorm x = n), τ x :=
+        Finset.sum_le_sum fun n _ => hstep n
+    _ = 2 * d * ∑ n ∈ Finset.range (N + 1),
+          ∑ x ∈ (boxFinset d n).filter (fun x => supNorm x = n), τ x := by
+        rw [Finset.mul_sum]
+    _ ≤ 2 * d * ∑ x ∈ boxFinset d N, τ x :=
+        mul_le_mul_of_nonneg_left (tri_sum_shells_le N τ hτ) hd2
+    _ ≤ 2 * d * tri_chi d p :=
+        mul_le_mul_of_nonneg_left ((tri_summable_conn hd hp0 hp).sum_le_tsum _
+          fun x _ => hτ x) hd2
+
+/-- The path `t ↦ min(t⁺, 1)` into `[0, 1]`. -/
+noncomputable def tri_clamp (t : ℝ) : {q : ℝ≥0 // q ≤ 1} :=
+  ⟨min t.toNNReal 1, min_le_right _ _⟩
+
+theorem tri_continuous_clamp : Continuous tri_clamp :=
+  (continuous_real_toNNReal.min continuous_const).subtype_mk _
+
+theorem tri_clamp_of_le_one {t : ℝ} (h : t.toNNReal ≤ 1) :
+    tri_clamp t = ⟨t.toNNReal, h⟩ :=
+  Subtype.ext (min_eq_left h)
+
+/-- **`φ_p(S)` is continuous in `p ∈ [0, 1]`** for every finite `S`. -/
+theorem tri_continuous_phi (S : Finset (Site d)) :
+    Continuous (fun q : {q : ℝ≥0 // q ≤ 1} => phi d q.1 q.2 S) := by
+  classical
+  unfold phi
+  refine (NNReal.continuous_coe.comp continuous_subtype_val).mul
+    (continuous_finsetSum _ fun e _ => ?_)
+  by_cases h0 : origin d ∈ S
+  · by_cases hx : e.1 ∈ S
+    · have heq : (fun q : {q : ℝ≥0 // q ≤ 1} => connWithinProb d q.1 q.2 S e.1) =
+          fun q => (bernoulliProductMeasure (E := Sym2 (Site d)) q.1 q.2).real
+            (withinConnEvent d (S : Set (Site d)) (origin d) e.1) := by
+        funext q
+        exact connWithinProb_eq q.1 q.2 S e.1 (by simpa using h0) (by simpa using hx)
+      rw [heq]
+      refine continuous_cylinder_prob _ (edgesWithinFinset S) ?_
+      intro ω ω' h
+      have hiff := withinConn_congr (d := d) S (origin d) e.1 (ω := ω) (ω' := ω')
+        (fun e' he' => h e' he')
+      by_cases hω : ω ∈ withinConnEvent d (S : Set (Site d)) (origin d) e.1
+      · rw [Set.indicator_of_mem hω, Set.indicator_of_mem (hiff.mp hω)]
+      · rw [Set.indicator_of_notMem hω, Set.indicator_of_notMem (fun h' => hω (hiff.mpr h'))]
+    · have : (fun q : {q : ℝ≥0 // q ≤ 1} => connWithinProb d q.1 q.2 S e.1) = fun _ => 0 := by
+        funext q; simp [connWithinProb, hx]
+      rw [this]; exact continuous_const
+  · have : (fun q : {q : ℝ≥0 // q ≤ 1} => connWithinProb d q.1 q.2 S e.1) = fun _ => 0 := by
+      funext q; simp [connWithinProb, h0]
+    rw [this]; exact continuous_const
+
+/-- **`χ` diverges at `p_c` when `p_c < 1`.** For `d ≥ 1` with `p_c(d) < 1`, `χ(p) → ∞` as
+`p ↑ p_c`. If not, `χ ≤ M` frequently near `p_c⁻`; then `∑_{n ≤ N} φ_p(Λ_n) ≤ 2dM` there, and by
+continuity at `p_c`, so some `φ_{p_c}(Λ_n) < 1`. By continuity again `φ_q(Λ_n) < 1` for some
+`q ∈ (p_c, 1)`, so `p̃_c ≥ q > p_c`, contradicting `p̃_c = p_c` (Duminil-Copin–Tassion,
+`sharp_phase_transition`). -/
+theorem tri_chiBlowsUp_of_pc_lt_one (hd : 0 < d) (hpc1 : (pc d : ℝ) < 1) :
+    tri_ChiBlowsUp d := by
+  classical
+  have hpos : (0 : ℝ) < pc d := by exact_mod_cast pc_pos hd
+  unfold tri_ChiBlowsUp
+  rw [tendsto_atTop]
+  by_contra hcon
+  simp only [not_forall] at hcon
+  obtain ⟨M, hM⟩ := hcon
+  rw [Filter.not_eventually] at hM
+  -- frequently `χ < M` on `(0, p_c)`
+  have hfreq : ∃ᶠ t in 𝓝[<] (pc d : ℝ), tri_chi d t < M ∧ t ∈ Ioo 0 (pc d : ℝ) :=
+    (hM.mono fun t ht => lt_of_not_ge ht).and_eventually (Ioo_mem_nhdsLT hpos)
+  set Φ : ℕ → {q : ℝ≥0 // q ≤ 1} → ℝ := fun n q => phi d q.1 q.2 (boxFinset d n)
+  have hΦc : ∀ n, Continuous (Φ n) := fun n => tri_continuous_phi _
+  have hpcI : tri_clamp (pc d) = ⟨pc d, pc_le_one⟩ :=
+    Subtype.ext (by simp [tri_clamp, Real.toNNReal_coe, pc_le_one])
+  -- sums of `φ_{p_c}` over boxes are at most `2dM`
+  have hsum : ∀ N, ∑ n ∈ Finset.range (N + 1), Φ n ⟨pc d, pc_le_one⟩ ≤ 2 * d * M := by
+    intro N
+    have hcont : Continuous fun t => ∑ n ∈ Finset.range (N + 1), Φ n (tri_clamp t) :=
+      continuous_finsetSum _ fun n _ => (hΦc n).comp tri_continuous_clamp
+    have hlim : Tendsto (fun t => ∑ n ∈ Finset.range (N + 1), Φ n (tri_clamp t))
+        (𝓝[<] (pc d : ℝ)) (𝓝 (∑ n ∈ Finset.range (N + 1), Φ n ⟨pc d, pc_le_one⟩)) := by
+      rw [← hpcI]; exact (hcont.tendsto _).mono_left nhdsWithin_le_nhds
+    refine le_of_tendsto_of_frequently hlim (hfreq.mono fun t ⟨hχ, ht⟩ => ?_)
+    have ht1 : t ≤ 1 := ht.2.le.trans (tri_pc_le_one d)
+    have ht' : t.toNNReal ≤ 1 := by rwa [Real.toNNReal_le_one]
+    rw [tri_clamp_of_le_one ht']
+    have hb := tri_sum_phi_box_le hd ht.1.le ht.2 ht' N
+    have hd2 : (0 : ℝ) ≤ 2 * d := by positivity
+    exact hb.trans (mul_le_mul_of_nonneg_left hχ.le hd2)
+  -- pigeonhole: some `φ_{p_c}(Λ_n) < 1`
+  obtain ⟨n, hn⟩ : ∃ n, Φ n ⟨pc d, pc_le_one⟩ < 1 := by
+    by_contra hall
+    simp only [not_exists, not_lt] at hall
+    obtain ⟨N, hN⟩ := exists_nat_gt (2 * d * M)
+    have h1 : ((N + 1 : ℕ) : ℝ) ≤ ∑ n ∈ Finset.range (N + 1), Φ n ⟨pc d, pc_le_one⟩ := by
+      have := Finset.sum_le_sum (s := Finset.range (N + 1)) fun n _ => hall n
+      simpa using this
+    have := hsum N
+    push_cast at h1
+    linarith
+  -- push it to some `q ∈ (p_c, 1)`
+  have hG : Continuous fun t => Φ n (tri_clamp t) := (hΦc n).comp tri_continuous_clamp
+  have hev : ∀ᶠ t in 𝓝 (pc d : ℝ), Φ n (tri_clamp t) < 1 := by
+    have hn' : Φ n (tri_clamp (pc d : ℝ)) < 1 := by rw [hpcI]; exact hn
+    exact (hG.continuousAt (x := (pc d : ℝ))).eventually (gt_mem_nhds hn')
+  obtain ⟨t, ht1, ht2⟩ := ((hev.filter_mono (nhdsWithin_le_nhds (s := Ioi (pc d : ℝ)))).and
+    (Ioo_mem_nhdsGT hpc1)).exists
+  have ht' : t.toNNReal ≤ 1 := by rw [Real.toNNReal_le_one]; exact ht2.2.le
+  rw [tri_clamp_of_le_one ht'] at ht1
+  have hmem : t.toNNReal ∈ tildePcSet d :=
+    ⟨ht', boxFinset d n, (mem_boxFinset).mpr fun i => by simp [origin], ht1⟩
+  have hbdd : BddAbove (tildePcSet d) := ⟨1, fun q hq => hq.1⟩
+  have hle : t.toNNReal ≤ tildePc d := le_csSup hbdd hmem
+  rw [(sharp_phase_transition hd).1] at hle
+  have : t ≤ pc d := by
+    have h0 : 0 ≤ t := hpos.le.trans ht2.1.le
+    rw [← Real.coe_toNNReal t h0]; exact_mod_cast hle
+  linarith [ht2.1]
+
+/-- **`χ(p) → ∞` as `p ↑ p_c` in every dimension `d ≥ 2`.** -/
+theorem tri_chiBlowsUp (hd : 2 ≤ d) : tri_ChiBlowsUp d :=
+  tri_chiBlowsUp_of_pc_lt_one (by omega)
+    (by exact_mod_cast (pc_nontrivial_elementary hd).2)
+
+/-- **Mean-field lower bound for `d ≥ 2`** from the Russo–BK inequality alone:
+`χ(p) ≥ (2d (p_c - p))⁻¹` for `0 ≤ p < p_c`. -/
+theorem tri_chi_ge_of_russoBK (hd : 2 ≤ d) (hR : tri_RussoBKBound d) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < pc d) : (2 * d * ((pc d : ℝ) - p))⁻¹ ≤ tri_chi d p :=
+  tri_chi_ge (by omega) hR (tri_chiBlowsUp hd) hp0 hp
+
+/-- **`γ ≥ 1` for `d ≥ 2`** from the Russo–BK inequality alone (no triangle condition). -/
+theorem tri_gamma_ge_one_of_russoBK (hd : 2 ≤ d) (hR : tri_RussoBKBound d) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∀ᶠ p in 𝓝[<] (pc d : ℝ),
+      1 - ε ≤ Real.log (tri_chi d p) / Real.log (1 / ((pc d : ℝ) - p)) :=
+  tri_gamma_ge_one (by omega) hR (tri_chiBlowsUp hd) hε
+
+/-- **`γ = 1` for `d ≥ 2` under the triangle condition**, from the Russo–BK inequality and the
+Aizenman–Newman theorem. -/
+theorem tri_gamma_eq_one_of_triangle_of_russoBK (hd : 2 ≤ d) (hR : tri_RussoBKBound d)
+    (hAN : tri_AizenmanNewmanTheorem d) (hT : tri_TriangleCondition d) :
+    Tendsto (fun p => Real.log (tri_chi d p) / Real.log (1 / ((pc d : ℝ) - p)))
+      (𝓝[<] (pc d : ℝ)) (𝓝 1) :=
+  tri_gamma_eq_one_of_triangle (by omega) hR (tri_chiBlowsUp hd) hAN hT
 
 end Percolation
 

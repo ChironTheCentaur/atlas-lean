@@ -18,6 +18,7 @@ public import MathlibExt.Probability.Percolation.TriangleExponents
   inequalities hold with constant `1` and both bounds of section A are attained: the hypotheses of
   the exponent theorems are consistent and the constants are sharp.
 * The exponent theorems instantiate on `ℤ³`.
+* `χ → ∞` at `p_c` on `ℤ²` and `ℤ³` with no hypothesis; `γ ≥ 1` on `ℤ³` from Russo–BK alone.
 -/
 
 @[expose] public section
@@ -77,5 +78,22 @@ example (hR : tri_RussoBKBound 3) (hB : tri_ChiBlowsUp 3)
     Tendsto (fun p => Real.log (tri_chi 3 p) / Real.log (1 / ((pc 3 : ℝ) - p)))
       (𝓝[<] (pc 3 : ℝ)) (𝓝 1) :=
   tri_gamma_eq_one_of_triangle (by norm_num) hR hB hAN hT
+
+/-- `χ(p) → ∞` as `p ↑ p_c` on `ℤ²` and `ℤ³`, with no hypothesis. -/
+example : tri_ChiBlowsUp 2 := tri_chiBlowsUp le_rfl
+example : tri_ChiBlowsUp 3 := tri_chiBlowsUp (by norm_num)
+
+/-- `γ ≥ 1` on `ℤ³` from the Russo–BK inequality alone. -/
+example (hR : tri_RussoBKBound 3) :
+    ∀ᶠ p in 𝓝[<] (pc 3 : ℝ),
+      1 - 1 / 10 ≤ Real.log (tri_chi 3 p) / Real.log (1 / ((pc 3 : ℝ) - p)) :=
+  tri_gamma_ge_one_of_russoBK (by norm_num) hR (by norm_num)
+
+/-- On `ℤ²`, `∑_{n ≤ 5} φ_p(Λ_n) ≤ 4 χ(p)` at `p = p_c(2)/2`. -/
+example (hp' : ((pc 2 : ℝ) / 2).toNNReal ≤ 1) :
+    ∑ n ∈ Finset.range 6, phi 2 ((pc 2 : ℝ) / 2).toNNReal hp' (boxFinset 2 n) ≤
+      2 * (2 : ℕ) * tri_chi 2 ((pc 2 : ℝ) / 2) := by
+  have hpc : (0 : ℝ) < pc 2 := by exact_mod_cast pc_pos (d := 2) (by norm_num)
+  exact tri_sum_phi_box_le (by norm_num) (by positivity) (by linarith) hp' 5
 
 end MathlibExtTest.Probability.Percolation.TriangleExponents
