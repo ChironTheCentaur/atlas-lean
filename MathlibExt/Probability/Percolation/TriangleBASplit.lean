@@ -15,7 +15,9 @@ public import MathlibExt.Probability.Percolation.TriangleBAGhost
 
 The lower bound of Barsky–Aizenman (1991), Proposition 3.1, starts from the point-split event
 `𝓔_s(x, y, z)` (BA91 (3.5)): `0 ↔ x`, the cluster of `0` holds no green site, and `y`, `z` are
-joined by edge-disjoint open paths to two distinct green sites. Lemma 3.4 bounds
+joined by edge-disjoint open paths to two distinct green sites. Here `𝓔_s` (`tbs_Es`) is the
+slightly smaller event in which the two green sites lie in different open clusters; it is what the
+cluster split produces and it lies in the event of (3.5) (`tbs_Es_subset_EsBA`). Lemma 3.4 bounds
 `∑_x ℙ(𝓔_s(x, T₁x, T₂x))` below by `M² ∂_h M` minus open-triangle corrections. This file proves
 the finite-volume, per-site form of that bound, with no hypotheses, inside any finite `S ∋ 0`.
 
@@ -492,11 +494,21 @@ theorem tbs_treeGraph_greenFree (p : ℝ≥0) (hp : p ≤ 1) {S G : Finset (Site
 
 /-! ## E. The point-split event and its cluster lower bound (BA91 (3.5), (3.15)) -/
 
-/-- The **point-split event** `𝓔_s(x, y, z)` of Barsky–Aizenman (1991), (3.5), inside `S` for a
-fixed green set `G`: `0 ↔ x`, `0 ↛ G`, and `y`, `z` are joined by edge-disjoint open paths to
-two
-distinct green sites. -/
+/-- The **point-split event** `𝓔_s(x, y, z)` inside `S` for a fixed green set `G`: `0 ↔ x`,
+`0 ↛ G`, and `y`, `z` are joined to two green sites `g₁`, `g₂` that lie in **different** open
+clusters inside `S`. This is a sub-event of the event of Barsky–Aizenman (1991), (3.5)
+(`tbs_EsBA`, edge-disjoint connections to two distinct green sites; `tbs_Es_subset_EsBA`); it is
+the event the cluster split (3.15) actually produces (`tbs_mem_Es`), and the separation of the two
+green clusters is what the local surgery of Lemma 3.2 needs. -/
 def tbs_Es (S : Set (Site d)) (G : Finset (Site d)) (x y z : Site d) :
+    Set (ConfigSpace (Sym2 (Site d))) :=
+  withinConnEvent d S (origin d) x ∩ (tbs_toG S (origin d) G)ᶜ ∩
+    ⋃ g₁ ∈ G, ⋃ g₂ ∈ G,
+      (withinConnEvent d S y g₁ ∩ withinConnEvent d S z g₂) ∩ (withinConnEvent d S g₁ g₂)ᶜ
+
+/-- The point-split event exactly as in Barsky–Aizenman (1991), (3.5): `0 ↔ x`, `0 ↛ G`, and `y`,
+`z` are joined by edge-disjoint open paths to two distinct green sites. -/
+def tbs_EsBA (S : Set (Site d)) (G : Finset (Site d)) (x y z : Site d) :
     Set (ConfigSpace (Sym2 (Site d))) :=
   withinConnEvent d S (origin d) x ∩ (tbs_toG S (origin d) G)ᶜ ∩
     ⋃ g₁ ∈ G, ⋃ g₂ ∈ G, ⋃ (_ : g₁ ≠ g₂),
@@ -547,6 +559,45 @@ theorem tbs_mem_walkEdges {T : Set (Site d)} {ω : ConfigSpace (Sym2 (Site d))} 
   | _ c c' =>
     exact ⟨c, w.fst_mem_support_of_mem_edges hf, c', w.snd_mem_support_of_mem_edges hf, rfl⟩
 
+/-- **`𝓔_s` lies in the event of BA91 (3.5).** Open paths `y → g₁` and `z → g₂` inside `S` with
+`g₁`, `g₂` in different clusters use disjoint edge sets. -/
+theorem tbs_Es_subset_EsBA (S : Set (Site d)) (G : Finset (Site d)) (x y z : Site d) :
+    tbs_Es S G x y z ⊆ tbs_EsBA S G x y z := by
+  rintro ω ⟨h0, hU⟩
+  refine ⟨h0, ?_⟩
+  simp only [Set.mem_iUnion] at hU ⊢
+  obtain ⟨g₁, hg₁, g₂, hg₂, ⟨hyg, hzg⟩, hsep⟩ := hU
+  refine ⟨g₁, hg₁, g₂, hg₂, fun h => hsep ?_, ?_⟩
+  · subst h
+    exact ⟨hyg.2.1, hyg.2.1, connectedWithin_refl _ S ⟨g₁, hyg.2.1⟩⟩
+  obtain ⟨hy, hg₁S, ⟨w₁⟩⟩ := hyg
+  obtain ⟨hz, hg₂S, ⟨w₂⟩⟩ := hzg
+  refine ⟨anT_walkEdges w₁, anT_walkEdges w₂, ?_, anT_occursOn_walk w₁, anT_occursOn_walk w₂⟩
+  rw [Set.disjoint_left]
+  intro e he₁ he₂
+  obtain ⟨c, hc, c', hc', rfl⟩ := tbs_mem_walkEdges w₁ he₁
+  obtain ⟨a, ha, a', ha', hea⟩ := tbs_mem_walkEdges w₂ he₂
+  have hcy : ω ∈ withinConnEvent d S y c :=
+    anT_mem_within_iff_cluster.mpr (tbs_mem_cluster_of_mem_support w₁ hc)
+  have hcz : ω ∈ withinConnEvent d S z c := by
+    rcases Sym2.eq_iff.mp hea with ⟨h, _⟩ | ⟨h, _⟩
+    · rw [h]; exact anT_mem_within_iff_cluster.mpr (tbs_mem_cluster_of_mem_support w₂ ha)
+    · rw [h]; exact anT_mem_within_iff_cluster.mpr (tbs_mem_cluster_of_mem_support w₂ ha')
+  have hg₁y : ω ∈ withinConnEvent d S g₁ y := ⟨hg₁S, hy, (w₁.reachable).symm⟩
+  have hzg₂ : ω ∈ withinConnEvent d S z g₂ := ⟨hz, hg₂S, w₂.reachable⟩
+  exact hsep (tbs_withinConn_trans (tbs_withinConn_trans hg₁y hcy)
+    (tbs_withinConn_trans (tbs_withinConn_comm.mp hcz) hzg₂))
+
+/-- A cluster `B` of `S \ A`, where `A` is a cluster of `S`, is closed under the open edges of
+`S`. -/
+theorem tbs_cluster_sdiff_closed {S : Set (Site d)} {o y : Site d} {ω : ConfigSpace (Sym2 (Site d))}
+    {u v : Site d} (hu : u ∈ clusterWithin d ω (S \ clusterWithin d ω S o) y) (hv : v ∈ S)
+    (huv : IsOpenEdge d ω u v) : v ∈ clusterWithin d ω (S \ clusterWithin d ω S o) y := by
+  have huA : u ∉ clusterWithin d ω S o := hu.1.2
+  have hvA : v ∉ clusterWithin d ω S o := fun hvA =>
+    huA (clusterWithin_closed hvA hu.1.1 (isOpenEdge_symm huv))
+  exact clusterWithin_closed hu ⟨hv, hvA⟩ huv
+
 /-- **The split configurations lie in `𝓔_s`.** If `C_S(0) = A ∋ x` misses `G`, the cluster
 `B = C_{S \ A}(y)` meets `G`, and `z → G` inside `(S \ A) \ B`, then `𝓔_s(x, y, z)` holds. -/
 theorem tbs_mem_Es {S A B G : Finset (Site d)} {x y z : Site d} (hxA : x ∈ A)
@@ -565,6 +616,7 @@ theorem tbs_mem_Es {S A B G : Finset (Site d)} {x y z : Site d} (hxA : x ∈ A)
     obtain ⟨g, hg, h⟩ := hG
     exact Finset.disjoint_left.mp hAG ((anT_within_iff_of_cluster h1).mp h) hg
   obtain ⟨g₁, hg₁B, hg₁G⟩ := Finset.not_disjoint_iff.mp hBG
+  have hA : clusterWithin d ω (S : Set (Site d)) (origin d) = A := h1
   have hB : clusterWithin d ω ((S \ A : Finset (Site d)) : Set (Site d)) y = B := h2
   have hyg : ω ∈ withinConnEvent d ((S \ A : Finset (Site d)) : Set (Site d)) y g₁ := by
     rw [anT_mem_within_iff_cluster, hB]; exact hg₁B
@@ -574,23 +626,23 @@ theorem tbs_mem_Es {S A B G : Finset (Site d)} {x y z : Site d} (hxA : x ∈ A)
     obtain ⟨_, hg₂, _⟩ := hzg
     exact (Finset.mem_sdiff.mp (Finset.mem_coe.mp hg₂)).2
   simp only [Set.mem_iUnion]
-  refine ⟨g₁, hg₁G, g₂, hg₂G, fun h => hg₂B (h ▸ hg₁B), ?_⟩
-  obtain ⟨hy, hg₁, ⟨w₁⟩⟩ := hyg
-  obtain ⟨hz, hg₂, ⟨w₂⟩⟩ := hzg
-  refine ⟨anT_walkEdges w₁, anT_walkEdges w₂, ?_, ?_, ?_⟩
-  · rw [Set.disjoint_left]
-    intro e he₁ he₂
-    obtain ⟨c, hc, c', hc', rfl⟩ := tbs_mem_walkEdges w₁ he₁
-    obtain ⟨a, _, a', _, hea⟩ := tbs_mem_walkEdges w₂ he₂
-    have hcB : (c : Site d) ∈ B := by
-      rw [← Finset.mem_coe, ← hB]; exact tbs_mem_cluster_of_mem_support w₁ hc
-    have haB : (a : Site d) ∉ B := (Finset.mem_sdiff.mp (Finset.mem_coe.mp a.2)).2
-    have ha'B : (a' : Site d) ∉ B := (Finset.mem_sdiff.mp (Finset.mem_coe.mp a'.2)).2
-    rcases Sym2.eq_iff.mp hea with ⟨h, _⟩ | ⟨h, _⟩
-    · exact haB (h ▸ hcB)
-    · exact ha'B (h ▸ hcB)
-  · exact (anT_occursOn_walk w₁).mono_event (tbr_withinConnEvent_mono hSA _ _)
-  · exact (anT_occursOn_walk w₂).mono_event (tbr_withinConnEvent_mono hSAB _ _)
+  refine ⟨g₁, hg₁G, g₂, hg₂G, ⟨tbr_withinConnEvent_mono hSA _ _ hyg,
+    tbr_withinConnEvent_mono hSAB _ _ hzg⟩, fun hsep => hg₂B ?_⟩
+  -- `B` is closed under the open edges of `S`, so `C_S(g₁) ⊆ B`
+  have hBc : ∀ u ∈ (B : Set (Site d)), ∀ v ∈ (S : Set (Site d)), IsOpenEdge d ω u v →
+      v ∈ (B : Set (Site d)) := by
+    intro u hu v hv huv
+    have hSA' : ((S \ A : Finset (Site d)) : Set (Site d)) =
+        (S : Set (Site d)) \ clusterWithin d ω (S : Set (Site d)) (origin d) := by
+      rw [hA, Finset.coe_sdiff]
+    have hu' : u ∈ clusterWithin d ω ((S : Set (Site d)) \
+        clusterWithin d ω (S : Set (Site d)) (origin d)) y := by
+      rw [← hSA', hB]; exact hu
+    have := tbs_cluster_sdiff_closed hu' hv huv
+    rwa [← hSA', hB] at this
+  have hsub := tmb_clusterWithin_subset_of_closed (S := (S : Set (Site d)))
+    (Finset.mem_coe.mpr hg₁B) hBc
+  exact Finset.mem_coe.mp (hsub (anT_mem_within_iff_cluster.mp hsep))
 
 /-- **Cluster lower bound for `𝓔_s`** (Barsky–Aizenman (1991), (3.15), for a fixed green set):
 `ℙ(𝓔_s(x, y, z)) ≥ ∑_{A ∋ x, A ∌ y, A ∩ G = ∅} ℙ(C(0) = A)
