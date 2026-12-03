@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
 -/
 module
 
-public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DMixedCorrelator
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DMixedRadialRecursionLambda5
 
 /-!
 # 3D Mixed-Correlator Bootstrap at `Λ = 5`: `⟨σσσσ⟩`, `⟨σεσε⟩`, `⟨εεεε⟩` with Thirty Components
@@ -32,9 +32,10 @@ exclusion at `(Δ_σ, Δ_ε) = (0.51815, 1.045)`, beyond the `Λ = 3` reach. Wri
    three components are the `Λ = 3` vectors (`basis5_low`).
 3. **Section C (`MixedVec5Sec`):** `MixedVec5`, `mixedPair5`, the identity vector (extending the
    `Λ = 3` one), and the dual-functional exclusion principle.
-4. **Section D (`MixedBlocks5`):** block data `MixedOddBlockData5`, `MixedEvenBlockData5` and their
-   positivity criteria. Odd blocks use both radial pairings (`k = 0, 2` and `k = 1, 3`), and even
-   blocks pair `k = 0, 1` through `b₂(Δ, ℓ)`.
+4. **Section D (`MixedBlocks5`):** block data `MixedOddBlockData5` (exact `c₁, c₂, c₃`, with
+   `c₀ ≤ c₂`, `c₁ ≤ c₃` proved) and `MixedEvenBlockData5`, and their positivity criteria. Odd
+   blocks use both radial pairings (`k = 0, 2` and `k = 1, 3`), and even blocks pair `k = 0, 1`
+   through `b₂(Δ, ℓ)`.
 5. **Section E (`MixedSolution5`):** `MixedCorrelator3DSolution5` and its general exclusion
    theorem.
 6. **Section F (`MixedContinuum5`):** `QuadC`, the degree-2 Bernstein criterion in `C`, and the
@@ -73,8 +74,11 @@ All of these lie well below the 3D Ising value `Δ_ε ≈ 1.41263`. At
 The order-`y⁴` relations in `pmTr5`, `rpTr5` with `δ ≠ 0` are definitions. They were solved
 from the unequal-external Casimir equation by computer algebra (sympy) and are not derived
 here from the PDE. Their `δ = 0` restriction is checked against the equal-external relations
-proved in `Bootstrap3DHighOrder`. As in `Bootstrap3DMixedCorrelator`, the odd-block pairing
-inequalities `c₀ ≤ c₂` and `c₁ ≤ c₃` are block-data hypotheses that were checked numerically.
+proved in `Bootstrap3DHighOrder`. The odd blocks carry the exact radial ratios `c₁, c₂, c₃` of
+`Bootstrap3DMixedRadialRecursion` (the same fields as `MixedOddBlockDataExact`), so the pairing
+inequalities `c₀ ≤ c₂`, `c₁ ≤ c₃` are theorems, not hypotheses. The ratio fields themselves are
+hypotheses with exact closed-form values; deriving them from the Casimir PDE inside Lean is
+separate work (packet P40). Reflection positivity `c_k ≥ 0` and summability remain hypotheses.
 Nothing here derives conformal invariance or the scaling limit of the lattice Ising model.
 -/
 
@@ -403,9 +407,11 @@ def evenTermVec5 (ds de C p x y : ℝ) : MixedVec5
 through its reflection-positive radial expansion `G^{RP}(x, 0) = ∑ c_k ρ(1/2 + x)^{Δ + k}`
 (so `g^{pm}(x, 0) = ∑ (-1)^k c_k ρ^{Δ + k}`).
 
-The fields `hc02 : c 0 ≤ c 2` and `hc13 : c 1 ≤ c 3` are not consequences of the Casimir
-recursion proved here: they were checked numerically on blocks for `ℓ ≤ 24` (minimum ratios
-`1.27` and `1.30`). For `ℓ = 0`, `hc02` follows from `hc2_scalar` and `one_le_rpB2Scalar`. -/
+The first three radial ratios are the exact unequal-external ratios of
+`Bootstrap3DMixedRadialRecursion` (`rpB1` at every spin; `rpB2Scalar`, `rpB3Scalar` at spin `0`;
+`rpB2`, `rpB3` at spin `ℓ ≥ 1`), exactly as in `MixedOddBlockDataExact`. The pairing
+inequalities `c₀ ≤ c₂`, `c₁ ≤ c₃` are theorems (`MixedOddBlockData5.c0_le_c2`,
+`MixedOddBlockData5.c1_le_c3`). -/
 structure MixedOddBlockData5 (ds de Δ : ℝ) (ℓ : ℕ) where
   /-- Radial coefficients `c_k` of `G^{RP}`. -/
   c : ℕ → ℝ
@@ -415,17 +421,39 @@ structure MixedOddBlockData5 (ds de Δ : ℝ) (ℓ : ℕ) where
   hc0_pos : 0 < c 0
   /-- Reflection positivity of every radial coefficient. -/
   hc_nonneg : ∀ k, 0 ≤ c k
-  /-- Pairing inequality for the even-`k` coefficients. -/
-  hc02 : c 0 ≤ c 2
-  /-- Pairing inequality for the odd-`k` coefficients. -/
-  hc13 : c 1 ≤ c 3
-  /-- Exact scalar first coefficient `c₁ = (2 δ² / Δ) c₀`. -/
-  hc1_scalar : ℓ = 0 → c 1 = rpB1 Δ 0 (de - ds) * c 0
+  /-- Exact first coefficient `c₁ = b₁^{RP} c₀`. -/
+  hc1_eq : c 1 = rpB1 Δ ℓ (de - ds) * c 0
   /-- Exact scalar second coefficient `c₂ = b₂^{RP}(Δ, 0; δ) c₀`. -/
   hc2_scalar : ℓ = 0 → c 2 = rpB2Scalar Δ (de - ds) * c 0
+  /-- Exact spinning second coefficient. -/
+  hc2_spin : 1 ≤ ℓ → c 2 = rpB2 Δ ℓ (de - ds) * c 0
+  /-- Exact scalar third coefficient. -/
+  hc3_scalar : ℓ = 0 → c 3 = rpB3Scalar Δ (de - ds) * c 0
+  /-- Exact spinning third coefficient. -/
+  hc3_spin : 1 ≤ ℓ → c 3 = rpB3 Δ ℓ (de - ds) * c 0
   /-- Summability of the termwise crossing series. -/
   hsumm : ∀ e j, Summable (fun k : ℕ => c k * radialPow (Δ + k) 0 *
     oddTermVec5 ds de (casimir3d Δ ℓ) ((-1) ^ (ℓ + k)) (Δ + k) e j)
+
+/-- **`c₀ ≤ c₂`**, from the exact second ratio. -/
+theorem MixedOddBlockData5.c0_le_c2 {ds de Δ : ℝ} {ℓ : ℕ} (B : MixedOddBlockData5 ds de Δ ℓ) :
+    B.c 0 ≤ B.c 2 := by
+  rcases B.hunit with ⟨h0, hΔ⟩ | ⟨hl, hΔ⟩
+  · rw [B.hc2_scalar h0]
+    nlinarith [one_le_rpB2Scalar hΔ (de - ds), B.hc0_pos]
+  · rw [B.hc2_spin hl]
+    nlinarith [one_le_rpB2 hl hΔ (de - ds), B.hc0_pos]
+
+/-- **`c₁ ≤ c₃`**, from the exact first and third ratios. -/
+theorem MixedOddBlockData5.c1_le_c3 {ds de Δ : ℝ} {ℓ : ℕ} (B : MixedOddBlockData5 ds de Δ ℓ) :
+    B.c 1 ≤ B.c 3 := by
+  rw [B.hc1_eq]
+  rcases B.hunit with ⟨h0, hΔ⟩ | ⟨hl, hΔ⟩
+  · subst h0
+    rw [B.hc3_scalar rfl]
+    nlinarith [rpB1_le_rpB3Scalar hΔ (de - ds), B.hc0_pos]
+  · rw [B.hc3_spin hl]
+    nlinarith [rpB1_le_rpB3 hl hΔ (de - ds), B.hc0_pos]
 
 /-- The thirty-component crossing vector of a `ℤ₂`-odd block (without its `λ²` weight). -/
 def MixedOddBlockData5.vec {ds de Δ : ℝ} {ℓ : ℕ} (B : MixedOddBlockData5 ds de Δ ℓ) : MixedVec5 :=
@@ -538,24 +566,26 @@ theorem MixedOddBlockData5.pair_nonneg {ds de Δ : ℝ} {ℓ : ℕ} (B : MixedOd
       mul_nonneg (mul_nonneg B.hc0_pos.le hr.le) hpair0
     have e2 : 0 ≤ (B.c 2 - B.c 0) * (radialPow Δ 0 * rhoCoord (1 / 2) ^ 2) *
         oddPsi5 α ds de C s0 (Δ + 2) :=
-      mul_nonneg (mul_nonneg (by linarith [B.hc02]) (mul_nonneg hr.le (sq_nonneg _))) hp2
+      mul_nonneg (mul_nonneg (sub_nonneg.mpr B.c0_le_c2) (mul_nonneg hr.le (sq_nonneg _))) hp2
     nlinarith [e1, e2]
   have h13 : 0 ≤ f 1 + f 3 := by
     simp only [hf, Nat.cast_one, Nat.cast_ofNat, hod 1 odd_one, hod 3 (by decide)]
     rw [show Δ + 3 = (Δ + 1) + 2 by ring, hr2 (Δ + 1)]
     have hr := radialPow_zero_pos (Δ + 1)
     have hp3 : 0 ≤ oddPsi5 α ds de C (-s0) (Δ + 1 + 2) := by
-      have := htail1 0 le_rfl
-      rwa [show Δ + 3 + 0 = Δ + 1 + 2 by ring] at this
+      have h := htail1 0 le_rfl
+      rw [show Δ + 3 + 0 = Δ + 1 + 2 by ring] at h
+      exact h
     have hpair1' : 0 ≤ oddPsi5 α ds de C (-s0) (Δ + 1) +
         rhoCoord (1 / 2) ^ 2 * oddPsi5 α ds de C (-s0) (Δ + 1 + 2) := by
-      rwa [show Δ + 1 + 2 = Δ + 3 by ring]
+      rw [show Δ + 1 + 2 = Δ + 3 by ring]
+      exact hpair1
     have e1 : 0 ≤ B.c 1 * radialPow (Δ + 1) 0 * (oddPsi5 α ds de C (-s0) (Δ + 1) +
         rhoCoord (1 / 2) ^ 2 * oddPsi5 α ds de C (-s0) (Δ + 1 + 2)) :=
       mul_nonneg (mul_nonneg (B.hc_nonneg 1) hr.le) hpair1'
     have e2 : 0 ≤ (B.c 3 - B.c 1) * (radialPow (Δ + 1) 0 * rhoCoord (1 / 2) ^ 2) *
         oddPsi5 α ds de C (-s0) (Δ + 1 + 2) :=
-      mul_nonneg (mul_nonneg (by linarith [B.hc13]) (mul_nonneg hr.le (sq_nonneg _))) hp3
+      mul_nonneg (mul_nonneg (sub_nonneg.mpr B.c1_le_c3) (mul_nonneg hr.le (sq_nonneg _))) hp3
     nlinarith [e1, e2]
   linarith
 
@@ -1035,7 +1065,7 @@ theorem mixed5_isolated_nonneg (α : MixedVec5) {ds de κ : ℝ}
       simp only [hg, hs]
       exact mul_nonneg (mul_nonneg (Sg.hc_nonneg _) hr.le) this
   have hg012 : g 0 + g 1 + g 2 = Sg.c 0 * radialPow ds 0 * mixedSigmaLead5 α ds de := by
-    have h1 := Sg.hc1_scalar rfl
+    have h1 := Sg.hc1_eq
     have h2 := Sg.hc2_scalar rfl
     simp only [hg, mixedSigmaLead5, Nat.cast_zero, add_zero, Nat.cast_one, Nat.cast_ofNat,
       h1, h2]
