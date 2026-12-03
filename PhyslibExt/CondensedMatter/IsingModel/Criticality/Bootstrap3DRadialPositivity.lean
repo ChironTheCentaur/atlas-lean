@@ -340,11 +340,11 @@ def Unitary3DCrossingSolution7RP.toPDE {a : ℝ} (S : Unitary3DCrossingSolution7
 
 /-- **Headline (`Δ_ε < 1.46`, `ν < 0.6494`) without `hck_nonneg`:** every unitary `Λ = 7`
 formal-series crossing solution at `Δ_σ = 51815 / 100000` has a scalar with `Δ_ε < 73 / 50` and
-`1 / (3 - Δ_ε) < 50 / 77`, given the named Props `CasimirFormalB2Exact ℓ` (`ℓ ≥ 6`) and
+`1 / (3 - Δ_ε) < 50 / 77`, given the named Props `CasimirFormalB2Exact ℓ` (even `ℓ ≥ 6`) and
 `RadialGegenbauerPositivity ℓ`. Compared with `bootstrap3d_ising_lambda7_pde_gap_and_nu_bound`,
 the blocks have no `c_k ≥ 0` field; it is derived off resonances and assumed only at them. -/
 theorem bootstrap3d_ising_lambda7_rp_gap_and_nu_bound
-    (hP : ∀ ℓ : ℕ, 6 ≤ ℓ → CasimirFormalB2Exact ℓ)
+    (hP : ∀ ℓ : ℕ, 6 ≤ ℓ → Even ℓ → CasimirFormalB2Exact ℓ)
     (hRP : ∀ ℓ : ℕ, RadialGegenbauerPositivity ℓ)
     (S : Unitary3DCrossingSolution7RP ising3dDeltaSigma) :
     ∃ i : S.ι, S.spin i = 0 ∧ S.dim i < (73 : ℝ) / 50 ∧
