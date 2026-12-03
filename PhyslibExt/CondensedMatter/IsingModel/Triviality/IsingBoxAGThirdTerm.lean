@@ -34,6 +34,8 @@ the Aizenman–Graham 1983 argument). With the first-order identity of
 * `boxAizenmanGrahamT_of_firstOrder`: `BoxAizenmanGrahamT d β₀ (2d β_c)`, given C2a's
   derivative identity `χ_Λ' = R_Λ` and first-order bound
   `Gauss_Λ - T_Λ - III_Λ ≤ R_Λ` as hypotheses.
+* `boxAizenmanGrahamT_proved`: the same with those two discharged, so the box hypothesis
+  holds unconditionally.
 
 ## Contents
 
@@ -752,6 +754,13 @@ theorem boxAizenmanGrahamT_of_firstOrder {d : ℕ} (hd : 2 ≤ d) {β₀ : ℝ} 
   nlinarith [hIII, hkey, this]
 
 end ThirdTermBox
+
+/-- **The box Aizenman–Graham hypothesis, unconditionally**: `BoxAizenmanGrahamT d β₀ (2d β_c)`
+for every `β₀ ≥ 0`, from C2a's `agf_hasDerivAt` and `agf_firstOrder`. -/
+theorem boxAizenmanGrahamT_proved {d : ℕ} (hd : 2 ≤ d) {β₀ : ℝ} (hβ₀ : 0 ≤ β₀) :
+    BoxAizenmanGrahamT d β₀ (2 * d * Ising.betaC d) :=
+  boxAizenmanGrahamT_of_firstOrder hd hβ₀ (fun n β _ => agf_hasDerivAt d n β)
+    (fun n _ hb => agf_firstOrder d n (hβ₀.trans hb.1))
 
 end Triviality
 end Ising

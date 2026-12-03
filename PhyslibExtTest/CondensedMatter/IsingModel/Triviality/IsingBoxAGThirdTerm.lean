@@ -15,7 +15,7 @@ public import PhyslibExt.CondensedMatter.IsingModel.Triviality.IsingBoxAGThirdTe
 
 * The key bound `Q ≤ ⟨σ_u σ_k⟩ · R` on a finite graph.
 * `III_Λ ≤ 2β · 2d · B · R_Λ` in `d = 4`.
-* The box hypothesis from C2a's derivative identity and first-order bound.
+* The box hypothesis from C2a's derivative identity and first-order bound, and unconditionally.
 -/
 
 @[expose] public section
@@ -44,5 +44,10 @@ example {β₀ : ℝ} (hβ₀ : 0 ≤ β₀)
       agcBoxGauss 4 n β - bagBoxT 4 n β - agfBoxIII 4 n β ≤ agfBoxR 4 n β) :
     BoxAizenmanGrahamT 4 β₀ (2 * (4 : ℕ) * _root_.StatMech.Ising.betaC 4) :=
   boxAizenmanGrahamT_of_firstOrder (by norm_num) hβ₀ hD hF
+
+/-- The box hypothesis, unconditionally, in `d = 4`. -/
+example {β₀ : ℝ} (hβ₀ : 0 ≤ β₀) :
+    BoxAizenmanGrahamT 4 β₀ (2 * (4 : ℕ) * _root_.StatMech.Ising.betaC 4) :=
+  boxAizenmanGrahamT_proved (by norm_num) hβ₀
 
 end PhyslibExtTest.CondensedMatter.IsingModel.Triviality.IsingBoxAGThirdTerm
