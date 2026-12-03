@@ -39,7 +39,7 @@ example : casimir3d (11 / 2 + 2) 0 = casimir3d (11 / 2) 4 := by
   norm_num
 
 /-- The headline bound for formal-series crossing solutions. -/
-example (hP : ∀ ℓ : ℕ, 6 ≤ ℓ → CasimirFormalB2Exact ℓ)
+example (hP : ∀ ℓ : ℕ, 6 ≤ ℓ → Even ℓ → CasimirFormalB2Exact ℓ)
     (S : Unitary3DCrossingSolution7PDE ising3dDeltaSigma) :
     ∃ i : S.ι, S.spin i = 0 ∧ S.dim i < 73 / 50 :=
   let ⟨i, h0, h1, _⟩ := bootstrap3d_ising_lambda7_pde_gap_and_nu_bound hP S

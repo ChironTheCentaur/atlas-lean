@@ -56,7 +56,7 @@ other certificates.)
 |---|---|---|
 | `Bootstrap3DHighOrder` | `hc1_eq` (all blocks) | `Δ_ε < 38/25` |
 | `Bootstrap3DHighOrderB4` | `hc1_eq`, `hc2_eq` (all blocks) | `Δ_ε < 73/50` |
-| this module | `hc1_resonant`; `CasimirFormalB2Exact ℓ` for `ℓ ≥ 6` | `Δ_ε < 73/50` |
+| this module | `hc1_resonant`; `CasimirFormalB2Exact ℓ` for even `ℓ ≥ 6` | `Δ_ε < 73/50` |
 
 Both give `Δ_ε < 73/50`. Here `hc2_eq` is gone entirely (it is only used for scalars, where it is
 proved) and `hc1_eq` is proved for spins `0, 2, 4` off resonances. `CasimirFormalB2Exact ℓ` is
@@ -1308,9 +1308,12 @@ theorem casimirB2Resonant_casimir_eq {Δ : ℝ} {ℓ j : ℕ}
 theorem casimirB2Resonant_spin4 : casimirB2Resonant (11 / 2) 4 :=
   ⟨0, by norm_num, ⟨0, rfl⟩, by norm_num⟩
 
-/-- **Named gap (spins `ℓ ≥ 6`).** Off the level-2 resonances, every formal spin-`ℓ` solution of
-the Casimir equation has `levelSum 2 = b_2(Δ, ℓ) · levelSum 0`. Proved below for `ℓ = 2, 4`
-(and `ℓ = 0` in `levelSum_two_eq_spin0`); open for general `ℓ`. -/
+/-- **Named gap (even spins `ℓ ≥ 6`).** Off the level-2 resonances, every formal spin-`ℓ`
+solution of the Casimir equation has `levelSum 2 = b_2(Δ, ℓ) · levelSum 0`. Proved below for
+`ℓ = 2, 4` (and `ℓ = 0` in `levelSum_two_eq_spin0`). The theorems below use it only for even
+`ℓ ≥ 6`: unitary blocks have even spin, and for odd `ℓ` the predicate `casimirB2Resonant` misses
+the resonance `j = ℓ - 3`, so the odd-spin statement is likely false. The even case is proved in
+`Bootstrap3DCasimirPDEAllSpins`. -/
 def CasimirFormalB2Exact (ℓ : ℕ) : Prop :=
   ∀ Δ : ℝ, (ℓ : ℝ) + 1 ≤ Δ → ¬ casimirB2Resonant Δ ℓ →
     ∀ F : CasimirFormalBlock Δ ℓ, F.levelSum 2 = casimir3d_b2 Δ ℓ * F.levelSum 0
@@ -1396,10 +1399,11 @@ def Unitary3DBlockData7PDE.toB4 {a Δ : ℝ} (B : Unitary3DBlockData7PDE a Δ 0)
     Unitary3DBlockData7B4 a Δ 0 :=
   { B.toBlockData7 B.c1_eq_scalar with hc2_eq := B.c2_eq_scalar }
 
-/-- `c_1 = b_2 c_0` for every spin off the level-2 resonances, given the named gap for `ℓ ≥ 6`;
+/-- `c_1 = b_2 c_0` for every spin off the level-2 resonances, given the named gap for even `ℓ ≥ 6`;
 spins `0, 2, 4` are proved. -/
 theorem Unitary3DBlockData7PDE.c1_eq {a Δ : ℝ} {ℓ : ℕ} (B : Unitary3DBlockData7PDE a Δ ℓ)
-    (hP : ∀ ℓ' : ℕ, 6 ≤ ℓ' → CasimirFormalB2Exact ℓ') (hres : ¬ casimirB2Resonant Δ ℓ) :
+    (hP : ∀ ℓ' : ℕ, 6 ≤ ℓ' → Even ℓ' → CasimirFormalB2Exact ℓ')
+    (hres : ¬ casimirB2Resonant Δ ℓ) :
     B.c 1 = casimir3d_b2 Δ ℓ * B.c 0 := by
   rw [B.hc_diag 1, B.hc_diag 0]
   rcases B.hunit with ⟨rfl, hΔ⟩ | ⟨hl2, ⟨k, hk⟩, hΔ⟩
@@ -1409,7 +1413,7 @@ theorem Unitary3DBlockData7PDE.c1_eq {a Δ : ℝ} {ℓ : ℕ} (B : Unitary3DBloc
       exact casimirFormalB2Exact_two Δ hΔ hres B.formal
     · subst h4
       exact casimirFormalB2Exact_four Δ hΔ hres B.formal
-    · exact hP ℓ h6 Δ hΔ hres B.formal
+    · exact hP ℓ h6 ⟨k, hk⟩ Δ hΔ hres B.formal
 
 /-- A unitary `Λ = 7` 3D crossing solution whose blocks carry formal Casimir series. The only
 radial-ratio hypothesis left is `hc1_resonant`, at the level-2 resonances, where the quadratic
@@ -1438,7 +1442,7 @@ structure Unitary3DCrossingSolution7PDE (a : ℝ) where
 
 /-- `c_1 = b_2 c_0` for every block of a formal-series solution, given the named gap. -/
 theorem Unitary3DCrossingSolution7PDE.c1_eq {a : ℝ} (S : Unitary3DCrossingSolution7PDE a)
-    (hP : ∀ ℓ : ℕ, 6 ≤ ℓ → CasimirFormalB2Exact ℓ) (i : S.ι) :
+    (hP : ∀ ℓ : ℕ, 6 ≤ ℓ → Even ℓ → CasimirFormalB2Exact ℓ) (i : S.ι) :
     (S.block i).c 1 = casimir3d_b2 (S.dim i) (S.spin i) * (S.block i).c 0 := by
   by_cases hres : casimirB2Resonant (S.dim i) (S.spin i)
   · exact S.hc1_resonant i hres
@@ -1447,7 +1451,8 @@ theorem Unitary3DCrossingSolution7PDE.c1_eq {a : ℝ} (S : Unitary3DCrossingSolu
 /-- **Exclusion principle for formal-series solutions:** the hypotheses on the functional are
 those of `Unitary3DCrossingSolution7B4.exists_scalar_lt`. -/
 theorem Unitary3DCrossingSolution7PDE.exists_scalar_lt {a Δ_gap : ℝ}
-    (S : Unitary3DCrossingSolution7PDE a) (hP : ∀ ℓ : ℕ, 6 ≤ ℓ → CasimirFormalB2Exact ℓ)
+    (S : Unitary3DCrossingSolution7PDE a)
+    (hP : ∀ ℓ : ℕ, 6 ≤ ℓ → Even ℓ → CasimirFormalB2Exact ℓ)
     (α : Fin 10 → ℝ) (hid : 0 < ∑ j : Fin 10, α j * identity3dCrossingVec7 a j)
     (hscalar : ∀ (Δ : ℝ) (B : Unitary3DBlockData7B4 a Δ 0), Δ_gap ≤ Δ →
       0 ≤ ∑ j : Fin 10, α j * B.crossingVec j)
@@ -1493,11 +1498,11 @@ theorem Unitary3DCrossingSolution7PDE.exists_scalar_lt {a Δ_gap : ℝ}
 /-- **Headline (`Δ_ε < 1.46`, `ν < 0.6494`) with `b_2`, `b_4` derived from the Casimir equation:**
 every unitary `Λ = 7` formal-series crossing solution at `Δ_σ = 51815 / 100000` has a scalar with
 `Δ_ε < 73 / 50` and `1 / (3 - Δ_ε) < 50 / 77`, given only the named gap `CasimirFormalB2Exact ℓ`
-for spins `ℓ ≥ 6` (and `hc1_resonant` at level-2 resonances). The `b_4` hypothesis `hc2_eq` of
+for even spins `ℓ ≥ 6` (and `hc1_resonant` at level-2 resonances). The `b_4` hypothesis `hc2_eq` of
 `bootstrap3d_ising_lambda7_b4_gap_and_nu_bound` is gone, and `b_2` is derived for spins
 `0, 2, 4`. -/
 theorem bootstrap3d_ising_lambda7_pde_gap_and_nu_bound
-    (hP : ∀ ℓ : ℕ, 6 ≤ ℓ → CasimirFormalB2Exact ℓ)
+    (hP : ∀ ℓ : ℕ, 6 ≤ ℓ → Even ℓ → CasimirFormalB2Exact ℓ)
     (S : Unitary3DCrossingSolution7PDE ising3dDeltaSigma) :
     ∃ i : S.ι, S.spin i = 0 ∧ S.dim i < (73 : ℝ) / 50 ∧
       1 / (3 - S.dim i) < (50 : ℝ) / 77 := by

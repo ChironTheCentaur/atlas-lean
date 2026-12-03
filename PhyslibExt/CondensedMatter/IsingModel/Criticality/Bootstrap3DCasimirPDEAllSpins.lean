@@ -43,9 +43,10 @@ solutions of spins `0, 2, 4` and leaves the general statement as the named gap
 `j + 4 ≤ ℓ`. For odd `ℓ` the level-`0` sum vanishes and the even `j = ℓ - 3` (e.g. `ℓ = 7`,
 `Δ = 19/2`) is also a level-`2` resonance with `Δ ≥ ℓ + 1` that the predicate does not exclude: an
 exact rank test of the truncated system (levels `0` to `8`) finds a solution with
-`levelSum 0 = 0 ≠ levelSum 2`. So the `∀ ℓ ≥ 6` hypothesis of
-`bootstrap3d_ising_lambda7_pde_gap_and_nu_bound` is very likely unsatisfiable as stated; it is only
-ever used at even spins (unitarity), which is what this module proves. The odd-spin counterexample
+`levelSum 0 = 0 ≠ levelSum 2`. So a `∀ ℓ ≥ 6` hypothesis would very likely be unsatisfiable;
+the hypothesis `hP` of `bootstrap3d_ising_lambda7_pde_gap_and_nu_bound` is therefore stated for even
+`ℓ ≥ 6` only, the only spins it is used at (unitarity), and this module proves it
+(`casimirFormalB2Exact_even_ge_six`). The odd-spin counterexample
 is evidence from exact linear algebra outside Lean, not a Lean certificate.
 -/
 

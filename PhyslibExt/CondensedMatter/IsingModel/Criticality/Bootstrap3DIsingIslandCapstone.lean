@@ -487,7 +487,7 @@ theorem half_lt_de (D : IsingIslandDataPDE ds de) : 1 / 2 < de := by
 (`CasimirFormalB2Exact ℓ` for `ℓ ≥ 6`, `RadialGegenbauerPositivity`, `MixedCasimirRatiosExact ℓ`
 for `ℓ ≥ 4`): `1/2 < Δ_ε < 73/50`, `2/5 < ν < 50/77`, and `Δ_ε` is none of the six mixed
 exclusions on the `Δ_σ = 0.51815` column. -/
-theorem ising_point (hP : ∀ ℓ : ℕ, 6 ≤ ℓ → CasimirFormalB2Exact ℓ)
+theorem ising_point (hP : ∀ ℓ : ℕ, 6 ≤ ℓ → Even ℓ → CasimirFormalB2Exact ℓ)
     (hRP : ∀ ℓ : ℕ, RadialGegenbauerPositivity ℓ)
     (hR : ∀ ℓ : ℕ, 4 ≤ ℓ → MixedCasimirRatiosExact ℓ)
     (D : IsingIslandDataPDE ising3dDeltaSigma de) :

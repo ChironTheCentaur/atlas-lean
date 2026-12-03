@@ -50,7 +50,7 @@ example (F : CasimirFormalBlock 2 0) (h0 : 0 ≤ F.levelSum 0) : F.levelSum 0 �
   F.levelSum_zero_le_levelSum_four (Or.inl ⟨rfl, by norm_num⟩) (by norm_num) (by norm_num) h0
 
 /-- The headline bound for solutions without `c_k` positivity fields. -/
-example (hP : ∀ ℓ : ℕ, 6 ≤ ℓ → CasimirFormalB2Exact ℓ)
+example (hP : ∀ ℓ : ℕ, 6 ≤ ℓ → Even ℓ → CasimirFormalB2Exact ℓ)
     (hRP : ∀ ℓ : ℕ, RadialGegenbauerPositivity ℓ)
     (S : Unitary3DCrossingSolution7RP ising3dDeltaSigma) :
     ∃ i : S.ι, S.spin i = 0 ∧ S.dim i < 73 / 50 :=
