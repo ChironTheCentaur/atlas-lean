@@ -901,4 +901,287 @@ theorem cornerDet_szegoK_eq {c : ℤ → ℂ} (hc : GeomLog c) {C ρ : ℝ}
     det_corner_Tu_Tl H.fpairU H.fpairV H.u0 H.v0] at h1
   exact (mul_left_cancel₀ (Complex.exp_ne_zero _) h1).symm
 
+/-! ### Coefficient bounds from Cauchy's estimate -/
+
+section Cauchy
+
+open Complex Real
+
+/-- **Cauchy's estimate on a circle of radius `R > 1`**: if `‖F‖ ≤ K` on `|z| = R`, then the
+circle coefficients of `F` satisfy `‖F̂_n‖ ≤ K R^{-n}` and vanish for `n < 0`. -/
+theorem geomSeq_circleCoeff {F : ℂ → ℂ} {R₀ R K : ℝ} (hR1 : 1 < R) (hRR : R < R₀)
+    (hF : DifferentiableOn ℂ F (Metric.ball 0 R₀)) (hK : ∀ z : ℂ, ‖z‖ = R → ‖F z‖ ≤ K) :
+    GeomSeq (circleCoeff F) K R⁻¹ := by
+  have hR0 : 0 < R := by linarith
+  set Rn : NNReal := ⟨R, hR0.le⟩ with hRn
+  have hd : DifferentiableOn ℂ F (Metric.closedBall 0 (Rn : ℝ)) :=
+    hF.mono (Metric.closedBall_subset_ball hRR)
+  have hP := DifferentiableOn.hasFPowerSeriesOnBall hd (by rw [hRn]; exact_mod_cast hR0)
+  set P := cauchyPowerSeries F 0 (Rn : ℝ)
+  set a : ℤ → ℂ := fun n => if 0 ≤ n then P.coeff n.toNat else 0 with ha
+  have hcont : ContinuousOn (fun θ : ℝ => ‖F (circleMap 0 R θ)‖) (Set.uIcc 0 (2 * π)) := by
+    refine (continuous_norm.comp_continuousOn ?_)
+    refine hd.continuousOn.comp (continuous_circleMap 0 R).continuousOn fun θ _ => ?_
+    rw [Metric.mem_closedBall, dist_zero_right, norm_circleMap_zero, abs_of_pos hR0]
+    exact le_rfl
+  have hM : (2 * π)⁻¹ * ∫ θ in (0 : ℝ)..2 * π, ‖F (circleMap 0 R θ)‖ ≤ K := by
+    have h1 : ∫ θ in (0 : ℝ)..2 * π, ‖F (circleMap 0 R θ)‖ ≤ ∫ θ in (0 : ℝ)..2 * π, K :=
+      intervalIntegral.integral_mono_on (by positivity) (hcont.intervalIntegrable)
+        intervalIntegrable_const fun θ _ => hK _ (by simp [abs_of_pos hR0])
+    rw [intervalIntegral.integral_const, smul_eq_mul, sub_zero] at h1
+    calc (2 * π)⁻¹ * ∫ θ in (0 : ℝ)..2 * π, ‖F (circleMap 0 R θ)‖
+        ≤ (2 * π)⁻¹ * (2 * π * K) := by gcongr
+      _ = K := by field_simp
+  have hbound : GeomSeq a K R⁻¹ := by
+    refine ⟨fun n hn => by simp [ha, not_le.mpr hn], fun n => ?_⟩
+    simp only [ha]
+    split_ifs with hn
+    · obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hn
+      simp only [Int.toNat_natCast, zpow_natCast]
+      have h1 := norm_cauchyPowerSeries_le F 0 (Rn : ℝ) k
+      have hRabs : |((Rn : NNReal) : ℝ)| = R := abs_of_pos hR0
+      rw [hRabs] at h1
+      rw [← FormalMultilinearSeries.norm_apply_eq_norm_coef, inv_pow]
+      refine h1.trans ?_
+      rw [inv_pow]
+      gcongr
+      exact hM
+    · simp only [norm_zero]
+      exact mul_nonneg ((norm_nonneg _).trans (hK R (by simp [abs_of_pos hR0])))
+        (zpow_nonneg (by positivity) _)
+  have hsum : ∀ θ : ℝ, HasSum (fun n : ℤ => a n * Complex.exp ((n : ℂ) * ((θ : ℂ) * I)))
+      (F (Complex.exp ((θ : ℂ) * I))) := by
+    intro θ
+    set z := Complex.exp ((θ : ℂ) * I) with hz
+    have hz1 : ‖z‖ = 1 := by rw [hz]; exact Complex.norm_exp_ofReal_mul_I θ
+    have hmem : z ∈ Metric.eball (0 : ℂ) (Rn : ENNReal) := by
+      rw [Metric.mem_eball, eDist_eq_eNorm_sub, sub_zero, ← ofReal_norm, hz1]
+      have : (1 : NNReal) < Rn := by
+        rw [← NNReal.coe_lt_coe]; exact hR1
+      simpa using this
+    have hs := hP.hasSum hmem
+    simp only [zero_add, FormalMultilinearSeries.apply_eq_pow_smul_coeff, smul_eq_mul] at hs
+    have := HasSum.of_nat_of_neg_add_one (f := fun n : ℤ =>
+      (if 0 ≤ n then P.coeff n.toNat else 0) * Complex.exp ((n : ℂ) * ((θ : ℂ) * I)))
+      (hs.congr_fun ?_) (hasSum_zero.congr_fun ?_)
+    · simpa [ha] using this
+    · intro n
+      simp only [Int.natCast_nonneg, ↓reduceIte, Int.toNat_natCast, hz, ← Complex.exp_nat_mul]
+      push_cast; ring_nf
+    · intro n
+      simp only [show ¬ ((0 : ℤ) ≤ -((n : ℤ) + 1)) by omega, ↓reduceIte, zero_mul]
+  have heq : circleCoeff F = a := by
+    funext d
+    have hfun : (fun θ : ℝ => F (Complex.exp ((θ : ℂ) * I))) =
+        fun θ : ℝ => ∑' n : ℤ, a n * Complex.exp (((id n : ℤ) : ℂ) * ((θ : ℂ) * I)) :=
+      funext fun θ => (hsum θ).tsum_eq.symm
+    rw [circleCoeff, hfun, circleFourierCoeff_tsum a id
+      (hbound.summable_norm (by positivity) (inv_lt_one_of_one_lt₀ hR1)) d]
+    simp only [id]
+    exact tsum_ite_eq d a
+  rw [heq]; exact hbound
+
+lemma continuous_circle_comp {F : ℂ → ℂ} {R₀ : ℝ} (hR₀ : 1 < R₀)
+    (hF : DifferentiableOn ℂ F (Metric.ball 0 R₀)) :
+    Continuous fun θ : ℝ => F (Complex.exp ((θ : ℂ) * I)) := by
+  refine hF.continuousOn.comp_continuous (by fun_prop) fun θ => ?_
+  rw [Metric.mem_ball, dist_zero_right, Complex.norm_exp_ofReal_mul_I]; exact hR₀
+
+lemma circleCoeff_sub {F G : ℂ → ℂ} {R₀ : ℝ} (hR₀ : 1 < R₀)
+    (hF : DifferentiableOn ℂ F (Metric.ball 0 R₀)) (hG : DifferentiableOn ℂ G (Metric.ball 0 R₀))
+    (n : ℤ) : circleCoeff (fun z => F z - G z) n = circleCoeff F n - circleCoeff G n := by
+  simp only [circleCoeff, circleFourierCoeff, sub_mul]
+  rw [intervalIntegral.integral_sub, mul_sub]
+  · exact ((continuous_circle_comp hR₀ hF).mul (by fun_prop)).intervalIntegrable _ _
+  · exact ((continuous_circle_comp hR₀ hG).mul (by fun_prop)).intervalIntegrable _ _
+
+lemma circleCoeff_const_mul (s : ℂ) (F : ℂ → ℂ) (n : ℤ) :
+    circleCoeff (fun z => s * F z) n = s * circleCoeff F n :=
+  circleFourierCoeff_const_mul s _ n
+
+lemma circleCoeff_one (n : ℤ) : circleCoeff (fun _ => (1 : ℂ)) n = deltaZ n :=
+  circleFourierCoeff_one n
+
+end Cauchy
+
+/-! ### Geometric bounds -/
+
+lemma eNorm_le_of_geomSeq {f : ℤ → ℂ} {C ρ : ℝ} (hf : GeomSeq f C ρ) (hρ0 : 0 ≤ ρ) (n : ℕ) :
+    ‖f n‖ₑ ≤ ENNReal.ofReal C * ENNReal.ofReal ρ ^ n := by
+  rw [← ofReal_norm, ← ENNReal.ofReal_pow hρ0, ← ENNReal.ofReal_mul hf.C_nonneg]
+  refine ENNReal.ofReal_le_ofReal ?_
+  simpa using hf.bound n
+
+lemma geom_ofReal_tsum {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) :
+    ∑' n : ℕ, ENNReal.ofReal ρ ^ n = ENNReal.ofReal (1 - ρ)⁻¹ := by
+  rw [ENNReal.tsum_geometric, ENNReal.ofReal_inv_of_pos (by linarith),
+    ENNReal.ofReal_sub _ hρ0, ENNReal.ofReal_one]
+
+lemma l1Z_le_of_geomSeq {f : ℤ → ℂ} {C ρ : ℝ} (hf : GeomSeq f C ρ) (hρ0 : 0 < ρ)
+    (hρ1 : ρ < 1) : l1Z f ≤ ENNReal.ofReal (C / (1 - ρ)) := by
+  rw [l1Z, tsum_of_nat_of_neg_add_one (f := fun n : ℤ => ‖f n‖ₑ) CompleteLattice.summable
+    CompleteLattice.summable]
+  have h0 : ∀ k : ℕ, ‖f (-((k : ℤ) + 1))‖ₑ = 0 := fun k => by
+    rw [hf.zero_of_neg _ (by omega)]; simp
+  simp only [h0, tsum_zero, add_zero]
+  calc ∑' k : ℕ, ‖f k‖ₑ ≤ ∑' k : ℕ, ENNReal.ofReal C * ENNReal.ofReal ρ ^ k :=
+        tsum_le_tsum fun k => eNorm_le_of_geomSeq hf hρ0.le k
+    _ = ENNReal.ofReal (C / (1 - ρ)) := by
+        rw [ENNReal.tsum_mul_left, geom_ofReal_tsum hρ0.le hρ1, ← ENNReal.ofReal_mul hf.C_nonneg,
+          div_eq_mul_inv]
+
+lemma l1M_Hk_le_of_geomSeq {f : ℤ → ℂ} {C ρ : ℝ} (hf : GeomSeq f C ρ) (hρ0 : 0 < ρ)
+    (hρ1 : ρ < 1) : l1M (Hk f) ≤ ENNReal.ofReal (C / (1 - ρ) ^ 2) := by
+  rw [l1M_eq]
+  have hterm : ∀ i j : ℕ, ‖Hk f i j‖ₑ ≤
+      ENNReal.ofReal C * (ENNReal.ofReal ρ ^ i * ENNReal.ofReal ρ ^ j) := by
+    intro i j
+    have h := eNorm_le_of_geomSeq hf hρ0.le (i + j + 1)
+    simp only [Hk]
+    push_cast at h
+    refine h.trans ?_
+    gcongr
+    rw [← pow_add]
+    exact pow_le_pow_of_le_one (zero_le)
+      (ENNReal.ofReal_le_one.2 hρ1.le) (by omega)
+  calc ∑' i, ∑' j, ‖Hk f i j‖ₑ ≤ ∑' i : ℕ, ∑' j : ℕ,
+        ENNReal.ofReal C * (ENNReal.ofReal ρ ^ i * ENNReal.ofReal ρ ^ j) :=
+        tsum_le_tsum fun i => tsum_le_tsum fun j => hterm i j
+    _ = ENNReal.ofReal (C / (1 - ρ) ^ 2) := by
+        simp_rw [ENNReal.tsum_mul_left, ENNReal.tsum_mul_right, geom_ofReal_tsum hρ0.le hρ1]
+        rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul hf.C_nonneg]
+        congr 1
+        field_simp
+
+/-! ### The Wiener–Hopf factors `e^{s g}` -/
+
+/-- Coefficients of `e^{s g(z)}` on the unit circle. -/
+noncomputable def fac (g : ℂ → ℂ) (s : ℂ) : ℤ → ℂ := circleCoeff fun z => Complex.exp (s * g z)
+
+section factors
+
+variable {g : ℂ → ℂ} {R₀ : ℝ} (hR₀ : 1 < R₀) (hg : DifferentiableOn ℂ g (Metric.ball 0 R₀))
+include hR₀ hg
+
+lemma fac_spec (s : ℂ) :
+    ∃ C ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧ GeomSeq (fac g s) C ρ ∧
+      fac g s 0 = Complex.exp (s * g 0) ∧
+      ∀ θ : ℝ, HasSum (fun n : ℤ => fac g s n * Complex.exp ((n : ℂ) * ((θ : ℂ) * Complex.I)))
+        (Complex.exp (s * g (Complex.exp ((θ : ℂ) * Complex.I)))) :=
+  factor_spec hR₀ (hg.const_mul s)
+
+lemma l1Z_fac_ne_top (s : ℂ) : l1Z (fac g s) ≠ ∞ := by
+  obtain ⟨C, ρ, h0, h1, hG, -, -⟩ := fac_spec hR₀ hg s
+  exact l1Z_ne_top_of_geomSeq hG h0 h1
+
+lemma l1M_Hk_fac_ne_top (s : ℂ) : l1M (Hk (fac g s)) ≠ ∞ := by
+  obtain ⟨C, ρ, h0, h1, hG, -, -⟩ := fac_spec hR₀ hg s
+  exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top (l1M_Hk_le_of_geomSeq hG h0 h1)
+
+lemma fac_mul_eq_conv (s s' : ℂ) : fac g (s + s') = conv (fac g s) (fac g s') := by
+  obtain ⟨C, ρ, h0, h1, hG, -, hF⟩ := fac_spec hR₀ hg s
+  obtain ⟨C', ρ', h0', h1', hG', -, hF'⟩ := fac_spec hR₀ hg s'
+  funext d
+  have := circleFourierCoeff_mul (hG.summable_norm h0 h1) (hG'.summable_norm h0' h1') (s := 1)
+    (by norm_num) hF (fun θ => by simpa using hF' θ) d
+  simp only [one_mul] at this
+  rw [fac, circleCoeff, conv, ← this]
+  congr 1
+  funext θ
+  rw [← Complex.exp_add, add_mul]
+
+lemma fpair_fac (s : ℂ) : FPair (fac g s) (fac g (-s)) := by
+  obtain ⟨C, ρ, h0, h1, hG, -, hF⟩ := fac_spec hR₀ hg s
+  obtain ⟨C', ρ', h0', h1', hG', -, hF'⟩ := fac_spec hR₀ hg (-s)
+  refine ⟨hG.zero_of_neg, hG'.zero_of_neg, l1Z_ne_top_of_geomSeq hG h0 h1,
+    l1Z_ne_top_of_geomSeq hG' h0' h1', ?_⟩
+  have := fac_mul_eq_conv hR₀ hg s (-s)
+  rw [← this, add_neg_cancel]
+  funext n
+  simp only [fac, zero_mul, Complex.exp_zero]
+  exact circleCoeff_one n
+
+lemma fac_zero_index (hg0 : g 0 = 0) (s : ℂ) : fac g s 0 = 1 := by
+  obtain ⟨C, ρ, h0, h1, hG, h00, hF⟩ := fac_spec hR₀ hg s
+  rw [h00, hg0, mul_zero, Complex.exp_zero]
+
+end factors
+
+lemma fac_zero (g : ℂ → ℂ) : fac g 0 = deltaZ := by
+  funext n; simp only [fac, zero_mul, Complex.exp_zero]; exact circleCoeff_one n
+
+/-! ### The bimultiplicative function `ψ(s, t)` -/
+
+/-- `det (I + A)` for coefficient data, `A = T(ū) H(u) H(v) T(ṽ̄)`. -/
+noncomputable def phiF (u ub v vb : ℤ → ℂ) : ℂ :=
+  fdet (imul (imul (Tl ub) (imul (Hk u) (Hk v))) (Tu vb))
+
+lemma phiWH_eq {u ub v vb : ℤ → ℂ} (hu : FPair u ub) (hv : FPair v vb) :
+    phiWH hu hv = phiF u ub v vb := rfl
+
+/-- `ψ(s, t) = det T(a₊^{-s}) T(a₋^{t}) T(a₊^{s}) T(a₋^{-t})` with `a± = e^{g±}`. -/
+noncomputable def psiS (gp gm : ℂ → ℂ) (s t : ℂ) : ℂ :=
+  phiF (fac gp s) (fac gp (-s)) (fac gm t) (fac gm (-t))
+
+lemma fdet_zero : fdet 0 = 1 := by
+  have : cornerDet 0 = fun _ => 1 := by
+    funext N
+    have : corner 0 N = 0 := by ext i j; simp [corner]
+    rw [cornerDet, this, add_zero, Matrix.det_one]
+  rw [fdet, this]
+  exact tendsto_const_nhds.limUnder_eq
+
+lemma Hk_deltaZ : Hk deltaZ = 0 := by
+  funext i j; simp only [Hk, deltaZ, Pi.zero_apply]; split_ifs with h <;> [omega; rfl]
+
+lemma imul_zero_left (B : ℕ → ℕ → ℂ) : imul 0 B = 0 := by funext i j; simp [imul]
+lemma imul_zero_right (B : ℕ → ℕ → ℂ) : imul B 0 = 0 := by funext i j; simp [imul]
+
+section psi
+
+variable {gp gm : ℂ → ℂ} {R₀ : ℝ} (hR₀ : 1 < R₀) (hp : DifferentiableOn ℂ gp (Metric.ball 0 R₀))
+  (hm : DifferentiableOn ℂ gm (Metric.ball 0 R₀))
+include hR₀ hp hm
+
+lemma psiS_add_left (s s' t : ℂ) : psiS gp gm (s + s') t = psiS gp gm s t * psiS gp gm s' t :=
+  phiWH_conv_u (fpair_fac hR₀ hm t) (fpair_fac hR₀ hp s) (fpair_fac hR₀ hp s')
+    (fpair_fac hR₀ hp (s + s')) (fac_mul_eq_conv hR₀ hp s s')
+    (by rw [neg_add]; exact fac_mul_eq_conv hR₀ hp (-s) (-s')) (l1M_Hk_fac_ne_top hR₀ hm t)
+
+lemma psiS_add_right (s t t' : ℂ) : psiS gp gm s (t + t') = psiS gp gm s t * psiS gp gm s t' :=
+  phiWH_conv_v (fpair_fac hR₀ hp s) (fpair_fac hR₀ hm t) (fpair_fac hR₀ hm t')
+    (fpair_fac hR₀ hm (t + t')) (fac_mul_eq_conv hR₀ hm t t')
+    (by rw [neg_add]; exact fac_mul_eq_conv hR₀ hm (-t) (-t')) (l1M_Hk_fac_ne_top hR₀ hp s)
+
+omit hR₀ hp hm in
+lemma psiS_zero_left (t : ℂ) : psiS gp gm 0 t = 1 := by
+  simp [psiS, phiF, fac_zero, Hk_deltaZ, imul_zero_left, imul_zero_right, fdet_zero]
+
+omit hR₀ hp hm in
+lemma psiS_zero_right (s : ℂ) : psiS gp gm s 0 = 1 := by
+  simp [psiS, phiF, fac_zero, Hk_deltaZ, imul_zero_left, imul_zero_right, fdet_zero]
+
+lemma psiS_nat_mul_left (k : ℕ) (a t : ℂ) : psiS gp gm (k * a) t = psiS gp gm a t ^ k := by
+  induction k with
+  | zero => simp [psiS_zero_left]
+  | succ k ih => rw [Nat.cast_succ, add_mul, one_mul, psiS_add_left hR₀ hp hm, ih, pow_succ]
+
+lemma psiS_nat_mul_right (k : ℕ) (s a : ℂ) : psiS gp gm s (k * a) = psiS gp gm s a ^ k := by
+  induction k with
+  | zero => simp [psiS_zero_right]
+  | succ k ih => rw [Nat.cast_succ, add_mul, one_mul, psiS_add_right hR₀ hp hm, ih, pow_succ]
+
+/-- **`ψ(1, 1) = ψ(1/n, 1/n)^{n²}`**. -/
+lemma psiS_one_one (n : ℕ) (hn : n ≠ 0) :
+    psiS gp gm 1 1 = psiS gp gm (1 / n) (1 / n) ^ (n * n) := by
+  have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn
+  have e : (1 : ℂ) = n * (1 / n) := by field_simp
+  calc psiS gp gm 1 1 = psiS gp gm (n * (1 / n)) 1 := by rw [← e]
+    _ = psiS gp gm (1 / n) 1 ^ n := psiS_nat_mul_left hR₀ hp hm n _ _
+    _ = psiS gp gm (1 / n) (n * (1 / n)) ^ n := by rw [← e]
+    _ = (psiS gp gm (1 / n) (1 / n) ^ n) ^ n := by rw [psiS_nat_mul_right hR₀ hp hm]
+    _ = psiS gp gm (1 / n) (1 / n) ^ (n * n) := by rw [← pow_mul]
+
+end psi
+
 end StatMech.Onsager.Szego
