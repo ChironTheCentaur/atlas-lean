@@ -22,6 +22,9 @@ public import MathlibExt.Probability.Percolation.AizenmanNewmanTriangle
 * The per-edge pivotal and tree-graph bounds give the box inequality; `τ` is symmetric.
 * Both inputs are proved, so on `ℤ⁷` the Aizenman–Newman theorem and `γ = 1` follow from
   `W(p_c) < 14` alone; the tree-graph bound instantiates on `ℤ³`.
+* Truncation: on `ℤ³` a far open triangle `∇_{p_c}(L e_i) < 1` alone gives the Aizenman–Newman
+  theorem and `γ = 1`; with the open triangle condition, the triangle condition gives both; finite
+  energy and the truncated box inequality instantiate.
 -/
 
 @[expose] public section
@@ -121,5 +124,44 @@ example (ht' : (1 / 2 : ℝ).toNNReal ≤ 1) (u y : Site 3) :
 
 /-- The one-step lower bound holds on `ℤ²`. -/
 example : anT_IncrementLowerBound 2 := anT_incrementLowerBound (by norm_num)
+
+/-- Finite energy: forcing three edges open on `ℤ²` costs at most `(1/2)³`. -/
+example (ht : (1 / 2 : ℝ≥0) ≤ 1) (G T : Finset (Sym2 (Site 2)))
+    (A : Set (ConfigSpace (Sym2 (Site 2))))
+    (hA : _root_.DependsOn (A.indicator (fun _ => (1 : ℝ))) (T : Set (Sym2 (Site 2)))) :
+    ((1 / 2 : ℝ≥0) : ℝ) ^ G.card *
+        (bernoulliProductMeasure (E := Sym2 (Site 2)) (1 / 2) ht).real
+          {ω | anT_forceOpen G ω ∈ A} ≤
+      (bernoulliProductMeasure (E := Sym2 (Site 2)) (1 / 2) ht).real A :=
+  anT_forceOpen_finiteEnergy _ ht G T A hA
+
+/-- The truncated box inequality on `ℤ³` with a bridge of length `5` along `e_0`. -/
+example {t w : ℝ} (ht0 : 0 ≤ t) (htc : t < pc 3) (hw0 : 0 ≤ w)
+    (hW : anT_openTriangle 3 t (coordShift (origin 3) 0 5) ≤ ENNReal.ofReal w) :
+    t ^ 5 * (tbr_chiBox 3 2 t * tbr_chiBox 3 (10 - 2 - 5) t - w * tri_chi 3 t ^ 2) ≤
+      5 * anT_chiBoxDeriv 3 10 t := by
+  exact_mod_cast anT_truncBoxDeriv (d := 3) (by norm_num) ht0 htc hw0 0 (L := 5) (by norm_num) hW
+    (n := 10) (k := 2) (by norm_num)
+
+/-- On `ℤ³`, one far open triangle below `1` gives the Aizenman–Newman theorem. -/
+example (hF : anT_FarOpenTriangleSmall 3) : tri_AizenmanNewmanTheorem 3 :=
+  anT_aizenmanNewmanTheorem_of_far (by norm_num) hF
+
+/-- On `ℤ³`, one far open triangle below `1` alone gives `γ = 1`. -/
+example (hF : anT_FarOpenTriangleSmall 3) :
+    Tendsto (fun p => Real.log (tri_chi 3 p) / Real.log (1 / ((pc 3 : ℝ) - p)))
+      (𝓝[<] (pc 3 : ℝ)) (𝓝 1) :=
+  anT_gamma_eq_one_of_far (by norm_num) hF
+
+/-- On `ℤ³`, the triangle condition and the open triangle condition give `γ = 1`. -/
+example (hF : anT_FarOpenTriangle 3) (hT : tri_TriangleCondition 3) :
+    Tendsto (fun p => Real.log (tri_chi 3 p) / Real.log (1 / ((pc 3 : ℝ) - p)))
+      (𝓝[<] (pc 3 : ℝ)) (𝓝 1) :=
+  anT_gamma_eq_one_of_triangle (by norm_num) hF hT
+
+/-- On `ℤ⁷`, the open triangle condition turns the triangle condition into the Aizenman–Newman
+theorem. -/
+example (hF : anT_FarOpenTriangle 7) : tri_AizenmanNewmanTheorem 7 :=
+  anT_aizenmanNewmanTheorem_of_farOpenTriangle (by norm_num) hF
 
 end MathlibExtTest.Probability.Percolation.AizenmanNewmanTriangle

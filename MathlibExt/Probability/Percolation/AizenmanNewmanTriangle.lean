@@ -64,13 +64,24 @@ Along the way:
   with `c = 2d - W(p_c) > 0`, on all of `[0, p_c)`;
 * `anT_gamma_eq_one_of_small`: `γ = 1` for `d ≥ 2` from the increment bound and `W(p_c) < 2d`.
 
-### Scope: perturbative versus the full theorem
+### Scope: the truncation (section K)
 
 `W(p_c) < 2d` says the average over the `2d` neighbours `e` of the displaced triangle
 `∇_{p_c}(e)` is `< 1`. In high dimension the lace expansion gives `∇_{p_c}(e) = O(1/d)` for
-`e ≠ 0` (Hara–Slade 1990), so `W(p_c) = O(1)`, far below `2d`. The full Aizenman–Newman theorem
-derives `c > 0` from `∇(p_c) < ∞` alone, by a truncation of the triangle; that step is **not done
-here**, and `tri_AizenmanNewmanTheorem` keeps the triangle condition as its premise.
+`e ≠ 0` (Hara–Slade 1990), so `W(p_c) = O(1)`, far below `2d`. Section K removes the
+neighbour: replacing the pivotal edge `(u, u ± e_i)` by a straight bridge from `u` to the far
+site `u + L e_i`, and paying for the bridge by finite energy (`t^L / L`, which multiplies the
+main and the error term alike), gives
+
+* `anT_aizenmanNewmanTheorem_of_far`: `tri_AizenmanNewmanTheorem d` from `∇_{p_c}(L e_i) < 1`
+  for **one** `L ≥ 1` (`anT_FarOpenTriangleSmall`), with `p₀ = p_c / 2` and
+  `c = (p₀^L / L)(1 - ∇_{p_c}(L e_i))`;
+* `anT_gamma_eq_one_of_far`: `γ = 1` for `d ≥ 2` from the same hypothesis alone.
+
+The remaining step from the bare triangle condition `∇(p_c) < ∞` is the open triangle condition
+`∇_{p_c}(x) → 0` as `|x| → ∞`, kept as the named proposition `anT_FarOpenTriangle` (only one
+far site with `∇ < 1` is needed); `anT_aizenmanNewmanTheorem_of_farOpenTriangle` and
+`anT_gamma_eq_one_of_triangle` take it as their only input besides the triangle condition.
 
 ## ii. Key results
 
@@ -91,10 +102,21 @@ here**, and `tri_AizenmanNewmanTheorem` keeps the triangle condition as its prem
 - `anT_chi_le_of_small` : `χ(p) ≤ ((2d - w)(p_c - p))⁻¹`
 - `anT_gamma_eq_one_of_small`, `anT_gamma_eq_one_of_box` : `γ = 1` when `W(p_c) < 2d`
 
+- `anT_forceOpen_finiteEnergy` : `t^|G| ℙ(force_G ω ∈ A) ≤ ℙ(A)`
+- `anT_offCluster_exists_pivotal`, `anT_bridge_sum_le` : a far bridge carries a pivotal edge
+- `anT_openTriangle`, `anT_truncBoxDeriv` : the open triangle and the truncated box inequality
+- `anT_truncIncrement` : the truncated one-step lower bound
+- `anT_aizenmanNewmanTheorem_of_far`, `anT_gamma_eq_one_of_far` : from `∇_{p_c}(L e_i) < 1`
+- `anT_FarOpenTriangle` : the open triangle condition, as a proposition
+- `anT_aizenmanNewmanTheorem_of_farOpenTriangle`, `anT_gamma_eq_one_of_triangle` : the end
+  results from the triangle condition and `anT_FarOpenTriangle`
+
 ## iii. References
 
 - M. Aizenman, C. M. Newman, *Tree graph inequalities and critical behavior in percolation models*,
   J. Stat. Phys. 36 (1984) 107–143
+- D. J. Barsky, M. Aizenman, *Percolation critical exponents under the triangle condition*,
+  Ann. Probab. 19 (1991) 1520–1536
 - T. Hara, G. Slade, *Mean-field critical behaviour for percolation in high dimensions*,
   Comm. Math. Phys. 128 (1990) 333–391
 - M. Heydenreich, R. van der Hofstad, *Progress in high-dimensional percolation and random
@@ -1549,6 +1571,683 @@ theorem anT_gamma_eq_one (hd : 2 ≤ d) (hW : anT_nbrTriangle d (pc d) < 2 * d) 
     Tendsto (fun p => Real.log (tri_chi d p) / Real.log (1 / ((pc d : ℝ) - p)))
       (𝓝[<] (pc d : ℝ)) (𝓝 1) :=
   anT_gamma_eq_one_of_small hd (anT_incrementLowerBound (by omega)) hW
+
+/-! ## K. Truncation: the Aizenman–Newman bound from a far open triangle
+
+`W(p_c) < 2d` is needed in section J because the error term of the box inequality carries the
+open triangle `∇(e)` at a *neighbour* `e`, which contains short loops. Here the neighbour `v` of
+`u` is replaced by the far site `w = u + L e_i`: the main term is `χ²` and the error term is
+`∇(L e_i) χ²`, and the straight bridge `u → w` is turned into one pivotal edge by forcing a
+prefix of it open, which costs `t^L` per configuration and `L` in multiplicity
+(`anT_forceOpen_finiteEnergy`, `anT_offCluster_exists_pivotal`, `anT_bridge_sum_le`). The cost
+multiplies the main and the error term alike, so only `∇_{p_c}(L e_i) < 1` is needed. -/
+
+open scoped Classical in
+/-- The configuration `ω` with every edge of `G` forced open. -/
+noncomputable def anT_forceOpen (G : Finset (Sym2 (Site d))) (ω : ConfigSpace (Sym2 (Site d))) :
+    ConfigSpace (Sym2 (Site d)) := fun e => if e ∈ G then true else ω e
+
+theorem anT_le_forceOpen (G : Finset (Sym2 (Site d))) (ω : ConfigSpace (Sym2 (Site d))) :
+    ω ≤ anT_forceOpen G ω := by
+  intro e
+  unfold anT_forceOpen
+  split_ifs <;> simp
+
+theorem anT_forceOpen_insert (G : Finset (Sym2 (Site d))) (f : Sym2 (Site d))
+    (ω : ConfigSpace (Sym2 (Site d))) :
+    anT_forceOpen (insert f G) ω = setOpen f (anT_forceOpen G ω) := by
+  funext e
+  by_cases hef : e = f
+  · subst hef; simp [anT_forceOpen, setOpen]
+  · simp [anT_forceOpen, setOpen, hef]
+
+/-- **Finite energy.** Forcing the edges of `G` open costs at most a factor `t^|G|`:
+`t^|G| ℙ(force_G ω ∈ A) ≤ ℙ(A)` for an event `A` depending on finitely many edges. -/
+theorem anT_forceOpen_finiteEnergy (t : ℝ≥0) (ht : t ≤ 1) (G T : Finset (Sym2 (Site d)))
+    (A : Set (ConfigSpace (Sym2 (Site d))))
+    (hA : _root_.DependsOn (A.indicator (fun _ => (1 : ℝ))) (T : Set (Sym2 (Site d)))) :
+    (t : ℝ) ^ G.card *
+        (bernoulliProductMeasure (E := Sym2 (Site d)) t ht).real {ω | anT_forceOpen G ω ∈ A} ≤
+      (bernoulliProductMeasure (E := Sym2 (Site d)) t ht).real A := by
+  classical
+  set μ := bernoulliProductMeasure (E := Sym2 (Site d)) t ht
+  set O : Set (ConfigSpace (Sym2 (Site d))) :=
+    (G : Set (Sym2 (Site d))).pi (fun _ => ({true} : Set Bool))
+  set B : Set (ConfigSpace (Sym2 (Site d))) := {ω | anT_forceOpen G ω ∈ A}
+  have hO : _root_.DependsOn (O.indicator (fun _ => (1 : ℝ))) (G : Set (Sym2 (Site d))) := by
+    intro ω ω' h
+    have hiff : ω ∈ O ↔ ω' ∈ O := by
+      simp only [O, Set.mem_pi, Finset.mem_coe, Set.mem_singleton_iff]
+      exact ⟨fun h' e he => (h e he) ▸ h' e he, fun h' e he => (h e he).symm ▸ h' e he⟩
+    by_cases hω : ω ∈ O
+    · rw [Set.indicator_of_mem hω, Set.indicator_of_mem (hiff.mp hω)]
+    · rw [Set.indicator_of_notMem hω, Set.indicator_of_notMem (fun h' => hω (hiff.mpr h'))]
+  have hB : _root_.DependsOn (B.indicator (fun _ => (1 : ℝ)))
+      ((T \ G : Finset _) : Set (Sym2 (Site d))) := by
+    intro ω ω' h
+    have hag : ∀ e ∈ (T : Set (Sym2 (Site d))), anT_forceOpen G ω e = anT_forceOpen G ω' e := by
+      intro e he
+      unfold anT_forceOpen
+      by_cases heG : e ∈ G
+      · simp [heG]
+      · simp only [heG, ite_false]
+        exact h e (by simp [heG, Finset.mem_coe.mp he])
+    have := hA hag
+    have hiff : ω ∈ B ↔ ω' ∈ B := by
+      by_cases h1 : anT_forceOpen G ω ∈ A <;> by_cases h2 : anT_forceOpen G ω' ∈ A <;>
+        simp_all [Set.indicator_of_mem, Set.indicator_of_notMem, B]
+    by_cases hω : ω ∈ B
+    · rw [Set.indicator_of_mem hω, Set.indicator_of_mem (hiff.mp hω)]
+    · rw [Set.indicator_of_notMem hω, Set.indicator_of_notMem (fun h' => hω (hiff.mpr h'))]
+  have hind := indep_cylinder_inf t ht O B G (T \ G) Finset.disjoint_sdiff hO hB
+  have hOμ : μ.real O = (t : ℝ) ^ G.card := by
+    rw [measureReal_def, cylinder_all_open t ht G]
+    simp
+  have hsub : O ∩ B ⊆ A := by
+    rintro ω ⟨hωO, hωB⟩
+    have heq : anT_forceOpen G ω = ω := by
+      funext e
+      unfold anT_forceOpen
+      split_ifs with he
+      · exact (hωO e (Finset.mem_coe.mpr he)).symm
+      · rfl
+    simpa [B, heq] using hωB
+  rw [← hOμ, ← hind]
+  exact measureReal_mono hsub
+
+/-- `u + j e_i + e_i = u + (j + 1) e_i`. -/
+theorem anT_coordShift_succ (u : Site d) (i : Fin d) (j : ℕ) :
+    coordShift (coordShift u i j) i (stepSign true) = coordShift u i ((j + 1 : ℕ) : ℤ) := by
+  funext k
+  by_cases hk : k = i
+  · subst hk; simp [coordShift, stepSign]; ring
+  · simp [coordShift, Function.update_of_ne hk]
+
+/-- `u + j e_i ∈ Λ_{m + j}` for `u ∈ Λ_m`. -/
+theorem anT_coordShift_nat_mem_box {m : ℕ} {u : Site d} (hu : u ∈ box d m) (i : Fin d) (j : ℕ) :
+    coordShift u i j ∈ box d (m + j) := by
+  intro k
+  by_cases hk : k = i
+  · subst hk
+    have := hu k
+    simp only [coordShift, Function.update_self]
+    omega
+  · simp only [coordShift, Function.update_of_ne hk]
+    exact (hu k).trans (Nat.le_add_right m j)
+
+/-- The `j`-th edge `{u + j e_i, u + (j + 1) e_i}` of the straight path from `u` along `e_i`. -/
+def anT_lineEdge (u : Site d) (i : Fin d) (j : ℕ) : Sym2 (Site d) :=
+  s(coordShift u i j, coordShift u i ((j + 1 : ℕ) : ℤ))
+
+theorem anT_lineEdge_injective (i : Fin d) (j : ℕ) :
+    Function.Injective fun u : Site d => anT_lineEdge u i j := by
+  intro u u' h
+  simp only [anT_lineEdge, Sym2.eq_iff] at h
+  rcases h with ⟨h1, _⟩ | ⟨h1, h2⟩
+  · funext k
+    have := congrFun h1 k
+    by_cases hk : k = i
+    · subst hk; simpa [coordShift] using this
+    · simpa [coordShift, Function.update_of_ne hk] using this
+  · have a := congrFun h1 i
+    have b := congrFun h2 i
+    simp [coordShift] at a b
+    omega
+
+
+theorem anT_withinConn_trans {S : Set (Site d)} {ω : ConfigSpace (Sym2 (Site d))} {a b c : Site d}
+    (h1 : ω ∈ withinConnEvent d S a b) (h2 : ω ∈ withinConnEvent d S b c) :
+    ω ∈ withinConnEvent d S a c := by
+  obtain ⟨ha, _, r1⟩ := h1
+  obtain ⟨_, hc, r2⟩ := h2
+  exact ⟨ha, hc, r1.trans r2⟩
+
+theorem anT_withinConn_of_open {S : Set (Site d)} {ω : ConfigSpace (Sym2 (Site d))} {a b : Site d}
+    (ha : a ∈ S) (hb : b ∈ S) (hab : (hypercubicLattice d).Adj a b) (hω : ω s(a, b) = true) :
+    ω ∈ withinConnEvent d S a b := by
+  refine ⟨ha, hb, SimpleGraph.Adj.reachable ?_⟩
+  rw [openSubgraphInduce_adj, openSubgraph_adj]
+  exact ⟨hab, hω⟩
+
+/-- The edges `f_0, …, f_{j-1}` of the straight path from `u` along `e_i`. -/
+noncomputable def anT_lineEdges (u : Site d) (i : Fin d) (j : ℕ) : Finset (Sym2 (Site d)) :=
+  (Finset.range j).image (anT_lineEdge u i)
+
+theorem anT_lineEdges_succ (u : Site d) (i : Fin d) (j : ℕ) :
+    anT_lineEdges u i (j + 1) = insert (anT_lineEdge u i j) (anT_lineEdges u i j) := by
+  classical
+  simp [anT_lineEdges, Finset.range_add_one, Finset.image_insert]
+
+theorem anT_card_lineEdges_le (u : Site d) (i : Fin d) (j : ℕ) : (anT_lineEdges u i j).card ≤ j :=
+  Finset.card_image_le.trans (Finset.card_range j).le
+
+/-- **A pivotal edge on the bridge.** If `u ∈ C_S(0)` and `w = u + L e_i ↔ x` inside `S \ C_S(0)`,
+and the straight path from `u` to `w` lies in `S`, then for some `j < L`, after forcing
+`f_0, …, f_{j-1}` open, the edge `f_j` is pivotal for `{0 ↔ x inside S}`. -/
+theorem anT_offCluster_exists_pivotal {S : Finset (Site d)} {u x : Site d} {i : Fin d} {L : ℕ}
+    (hL : 1 ≤ L) (hline : ∀ j ≤ L, coordShift u i j ∈ (S : Set (Site d)))
+    {ω : ConfigSpace (Sym2 (Site d))} (hω : ω ∈ anT_offClusterEvent S u (coordShift u i L) x) :
+    ∃ j < L, IsPivotal (anT_lineEdge u i j)
+      (withinConnEvent d (S : Set (Site d)) (origin d) x)
+      (anT_forceOpen (anT_lineEdges u i j) ω) := by
+  classical
+  obtain ⟨huC, hv', hx', hvx⟩ := hω
+  set Wx := withinConnEvent d (S : Set (Site d)) (origin d) x
+  set g : ℕ → ConfigSpace (Sym2 (Site d)) := fun j => anT_forceOpen (anT_lineEdges u i j) ω
+  have hinc := isIncreasing_withinConnEvent (d := d) (S : Set (Site d))
+  have hg0 : g 0 = ω := by
+    funext e; simp [g, anT_forceOpen, anT_lineEdges]
+  have hgs : ∀ j, g (j + 1) = setOpen (anT_lineEdge u i j) (g j) := fun j => by
+    simp only [g]; rw [anT_lineEdges_succ, anT_forceOpen_insert]
+  have hnot : ω ∉ Wx := fun h => hx'.2 (anT_mem_within_iff_cluster.mp h)
+  -- after opening all `L` edges, `0 ↔ x`
+  have hlineConn : ∀ j ≤ L, g L ∈ withinConnEvent d (S : Set (Site d)) u (coordShift u i j) := by
+    intro j hj
+    induction j with
+    | zero =>
+      have hu0 : coordShift u i ((0 : ℕ) : ℤ) = u := by funext k; simp [coordShift]
+      rw [hu0]
+      exact ⟨huC.1, huC.1, SimpleGraph.Reachable.refl _⟩
+    | succ j ih =>
+      refine anT_withinConn_trans (ih (by omega)) ?_
+      have hadj := adj_coordShift (coordShift u i j) i true
+      rw [anT_coordShift_succ] at hadj
+      refine anT_withinConn_of_open (hline j (by omega)) (hline (j + 1) hj) hadj ?_
+      have hmem : anT_lineEdge u i j ∈ anT_lineEdges u i L :=
+        Finset.mem_image.mpr ⟨j, Finset.mem_range.mpr (by omega), rfl⟩
+      change anT_forceOpen (anT_lineEdges u i L) ω (anT_lineEdge u i j) = true
+      unfold anT_forceOpen
+      simp only [hmem, ↓reduceIte]
+  have hgL : g L ∈ Wx := by
+    have h0u : g L ∈ withinConnEvent d (S : Set (Site d)) (origin d) u :=
+      hinc (origin d) u (anT_le_forceOpen _ ω) (anT_mem_within_iff_cluster.mpr huC)
+    have hwx : g L ∈ withinConnEvent d (S : Set (Site d)) (coordShift u i L) x :=
+      hinc _ x (anT_le_forceOpen _ ω)
+        (tbr_withinConnEvent_mono Set.sdiff_subset _ x ⟨hv', hx', hvx⟩)
+    exact anT_withinConn_trans (anT_withinConn_trans h0u (hlineConn L le_rfl)) hwx
+  have hex : ∃ j, g (j + 1) ∈ Wx := ⟨L - 1, by rwa [show L - 1 + 1 = L by omega]⟩
+  set j₀ := Nat.find hex with hj₀
+  have hj₀s : g (j₀ + 1) ∈ Wx := Nat.find_spec hex
+  have hj₀n : g j₀ ∉ Wx := by
+    rcases Nat.eq_zero_or_pos j₀ with h | h
+    · rw [h, hg0]; exact hnot
+    · have := Nat.find_min hex (show j₀ - 1 < j₀ by omega)
+      rwa [show j₀ - 1 + 1 = j₀ by omega] at this
+  have hj₀L : j₀ < L := by
+    have := Nat.find_min' hex (show g (L - 1 + 1) ∈ Wx by rwa [show L - 1 + 1 = L by omega])
+    omega
+  refine ⟨j₀, hj₀L, ?_⟩
+  rw [isPivotal_iff_of_isIncreasing (hinc (origin d) x)]
+  refine ⟨fun hc => hj₀n (hinc (origin d) x ?_ hc), ?_⟩
+  · intro e
+    unfold setClosed
+    by_cases he : e = anT_lineEdge u i j₀
+    · subst he; simp
+    · simp [Function.update_of_ne he, g]
+  · rw [← hgs]; exact hj₀s
+
+
+/-- Membership in an event whose indicator depends on `T` is decided on `T`. -/
+theorem anT_mem_iff_of_dependsOn {A : Set (ConfigSpace (Sym2 (Site d)))} {T : Set (Sym2 (Site d))}
+    (hA : _root_.DependsOn (A.indicator (fun _ => (1 : ℝ))) T) {ω ω' : ConfigSpace (Sym2 (Site d))}
+    (h : ∀ e ∈ T, ω e = ω' e) : ω ∈ A ↔ ω' ∈ A := by
+  have := hA h
+  by_cases h1 : ω ∈ A <;> by_cases h2 : ω' ∈ A <;> simp_all
+
+/-- Pivotality for `{0 ↔ x inside S}` depends only on the edges of `S`. -/
+theorem anT_dependsOn_pivotal (S : Finset (Site d)) (e : Sym2 (Site d)) (x : Site d) :
+    _root_.DependsOn
+      ({ω | IsPivotal e (withinConnEvent d (S : Set (Site d)) (origin d) x) ω}.indicator
+        (fun _ => (1 : ℝ))) (edgesWithinFinset S : Set (Sym2 (Site d))) := by
+  intro ω ω' h
+  have hW := withinConn_dependsOn S (origin d) x
+  have hO : setOpen e ω ∈ withinConnEvent d (S : Set (Site d)) (origin d) x ↔
+      setOpen e ω' ∈ withinConnEvent d (S : Set (Site d)) (origin d) x :=
+    anT_mem_iff_of_dependsOn hW fun f hf => by
+      by_cases hfe : f = e
+      · subst hfe; simp
+      · simp [setOpen_of_ne hfe, h f hf]
+  have hC : setClosed e ω ∈ withinConnEvent d (S : Set (Site d)) (origin d) x ↔
+      setClosed e ω' ∈ withinConnEvent d (S : Set (Site d)) (origin d) x :=
+    anT_mem_iff_of_dependsOn hW fun f hf => by
+      by_cases hfe : f = e
+      · subst hfe; simp
+      · simp [setClosed_of_ne hfe, h f hf]
+  have hP : IsPivotal e (withinConnEvent d (S : Set (Site d)) (origin d) x) ω ↔
+      IsPivotal e (withinConnEvent d (S : Set (Site d)) (origin d) x) ω' := by
+    unfold IsPivotal; rw [hO, hC]
+  set P := {ω : ConfigSpace (Sym2 (Site d)) |
+    IsPivotal e (withinConnEvent d (S : Set (Site d)) (origin d) x) ω} with hPdef
+  have hP' : ω ∈ P ↔ ω' ∈ P := hP
+  by_cases h1 : ω ∈ P
+  · rw [Set.indicator_of_mem h1, Set.indicator_of_mem (hP'.mp h1)]
+  · rw [Set.indicator_of_notMem h1, Set.indicator_of_notMem (fun h2 => h1 (hP'.mpr h2))]
+
+/-- **Bridge counting.** For `t ∈ [0, 1]`, a finite set `U` of starts whose straight paths of
+length `L ≥ 1` along `e_i` lie in `S`, and a target `x`:
+`t^L ∑_{u ∈ U} ℙ(F_{u, u + L e_i}^x) ≤ L ∑_{e ∈ E(S)} ℙ(e pivotal for 0 ↔ x inside S)`. -/
+theorem anT_bridge_sum_le {t : ℝ} (ht0 : 0 ≤ t) (ht' : t.toNNReal ≤ 1) {S : Finset (Site d)}
+    (U : Finset (Site d)) {i : Fin d} {L : ℕ} (hL : 1 ≤ L)
+    (hline : ∀ u ∈ U, ∀ j ≤ L, coordShift u i j ∈ (S : Set (Site d))) (x : Site d) :
+    t ^ L * ∑ u ∈ U, (bernoulliProductMeasure (E := Sym2 (Site d)) t.toNNReal ht').real
+        (anT_offClusterEvent S u (coordShift u i L) x) ≤
+      L * ∑ e ∈ edgesWithinFinset S,
+        (bernoulliProductMeasure (E := Sym2 (Site d)) t.toNNReal ht').real
+        {ω | IsPivotal e (withinConnEvent d (S : Set (Site d)) (origin d) x) ω} := by
+  classical
+  set μ := bernoulliProductMeasure (E := Sym2 (Site d)) t.toNNReal ht'
+  set Piv : Sym2 (Site d) → Set (ConfigSpace (Sym2 (Site d))) := fun e =>
+    {ω | IsPivotal e (withinConnEvent d (S : Set (Site d)) (origin d) x) ω}
+  have ht1 : t ≤ 1 := by rwa [Real.toNNReal_le_one] at ht'
+  have htt : ((t.toNNReal : ℝ≥0) : ℝ) = t := Real.coe_toNNReal _ ht0
+  -- one start
+  have hone : ∀ u ∈ U, t ^ L * μ.real (anT_offClusterEvent S u (coordShift u i L) x) ≤
+      ∑ j ∈ Finset.range L, μ.real (Piv (anT_lineEdge u i j)) := by
+    intro u hu
+    have hsub : anT_offClusterEvent S u (coordShift u i L) x ⊆
+        ⋃ j ∈ Finset.range L,
+          {ω | anT_forceOpen (anT_lineEdges u i j) ω ∈ Piv (anT_lineEdge u i j)} := by
+      intro ω hω
+      obtain ⟨j, hj, hp⟩ := anT_offCluster_exists_pivotal hL (hline u hu) hω
+      exact Set.mem_biUnion (Finset.mem_range.mpr hj) hp
+    calc t ^ L * μ.real (anT_offClusterEvent S u (coordShift u i L) x)
+        ≤ t ^ L * ∑ j ∈ Finset.range L,
+            μ.real {ω | anT_forceOpen (anT_lineEdges u i j) ω ∈ Piv (anT_lineEdge u i j)} :=
+          mul_le_mul_of_nonneg_left ((measureReal_mono hsub (measure_ne_top μ _)).trans
+            (measureReal_biUnion_finset_le _ _)) (pow_nonneg ht0 L)
+      _ = ∑ j ∈ Finset.range L, t ^ L *
+            μ.real {ω | anT_forceOpen (anT_lineEdges u i j) ω ∈ Piv (anT_lineEdge u i j)} :=
+          Finset.mul_sum _ _ _
+      _ ≤ _ := Finset.sum_le_sum fun j hj => by
+          have hc : (anT_lineEdges u i j).card ≤ L :=
+            (anT_card_lineEdges_le u i j).trans (Finset.mem_range.mp hj).le
+          have hfe := anT_forceOpen_finiteEnergy t.toNNReal ht' (anT_lineEdges u i j)
+            (edgesWithinFinset S) (Piv (anT_lineEdge u i j)) (anT_dependsOn_pivotal S _ x)
+          rw [htt] at hfe
+          refine le_trans (mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one ht0 ht1 hc)
+            measureReal_nonneg) hfe
+  -- the `j`-th edges of different starts are different edges of `S`
+  have hcol : ∀ j ∈ Finset.range L, ∑ u ∈ U, μ.real (Piv (anT_lineEdge u i j)) ≤
+      ∑ e ∈ edgesWithinFinset S, μ.real (Piv e) := by
+    intro j hj
+    have hjL := Finset.mem_range.mp hj
+    rw [← Finset.sum_image (f := fun e => μ.real (Piv e))
+      fun a _ b _ h => anT_lineEdge_injective i j h]
+    refine Finset.sum_le_sum_of_subset_of_nonneg (fun e he => ?_) fun _ _ _ => measureReal_nonneg
+    obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp he
+    exact mem_edgesWithinFinset.mpr ⟨_, Finset.mem_coe.mp (hline u hu j hjL.le), _,
+      Finset.mem_coe.mp (hline u hu (j + 1) hjL), rfl⟩
+  calc t ^ L * ∑ u ∈ U, μ.real (anT_offClusterEvent S u (coordShift u i L) x)
+      = ∑ u ∈ U, t ^ L * μ.real (anT_offClusterEvent S u (coordShift u i L) x) :=
+        Finset.mul_sum _ _ _
+    _ ≤ ∑ u ∈ U, ∑ j ∈ Finset.range L, μ.real (Piv (anT_lineEdge u i j)) := Finset.sum_le_sum hone
+    _ = ∑ j ∈ Finset.range L, ∑ u ∈ U, μ.real (Piv (anT_lineEdge u i j)) := Finset.sum_comm
+    _ ≤ ∑ j ∈ Finset.range L, ∑ e ∈ edgesWithinFinset S, μ.real (Piv e) := Finset.sum_le_sum hcol
+    _ = _ := by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+
+
+/-- **Open triangle** `∇_p(c) = ∑_{a, b} τ_p(0, a) τ_p(a, b) τ_p(b, c)`, the triangle diagram with
+one vertex displaced to `c`. -/
+noncomputable def anT_openTriangle (d : ℕ) (p : ℝ) (c : Site d) : ℝ≥0∞ :=
+  ∑' a : Site d, ∑' b : Site d, ENNReal.ofReal (tri_conn d p (origin d) a) *
+    ENNReal.ofReal (tri_conn d p a b) * ENNReal.ofReal (tri_conn d p b c)
+
+/-- `∇_p(c)` is nondecreasing in `p ∈ [0, 1]`. -/
+theorem anT_openTriangle_mono {p q : ℝ} (hpq : p ≤ q) (hq1 : q ≤ 1) (c : Site d) :
+    anT_openTriangle d p c ≤ anT_openTriangle d q c := by
+  unfold anT_openTriangle
+  refine tsum_le_tsum fun a => tsum_le_tsum fun b => ?_
+  have h := fun x y => ENNReal.ofReal_le_ofReal (tri_conn_mono (d := d) hpq hq1 x y)
+  exact mul_le_mul' (mul_le_mul' (h _ _) (h _ _)) (h _ _)
+
+open scoped Classical in
+/-- **The truncated box inequality.** For `0 ≤ t < p_c`, `L ≥ 1`, `k + L ≤ n` and
+`∇_t(L e_i) ≤ w`: `t^L (χ_k χ_{n-k-L} - w χ²) ≤ L χ_n'(t)`. Main term and error term as in the
+box inequality, with the neighbour `v = u ± e_i` replaced by the far site `u + L e_i`; the
+bridge between them costs `t^L / L` (`anT_bridge_sum_le`). -/
+theorem anT_truncBoxDeriv (hd : 0 < d) {t w : ℝ} (ht0 : 0 ≤ t) (htc : t < pc d) (hw0 : 0 ≤ w)
+    (i : Fin d) {L : ℕ} (hL : 1 ≤ L)
+    (hW : anT_openTriangle d t (coordShift (origin d) i L) ≤ ENNReal.ofReal w) {n k : ℕ}
+    (hkn : k + L ≤ n) :
+    t ^ L * (tbr_chiBox d k t * tbr_chiBox d (n - k - L) t - w * tri_chi d t ^ 2) ≤
+      L * anT_chiBoxDeriv d n t := by
+  have ht1 : t ≤ 1 := htc.le.trans (tri_pc_le_one d)
+  have ht' : t.toNNReal ≤ 1 := by rwa [Real.toNNReal_le_one]
+  set μ := bernoulliProductMeasure (E := Sym2 (Site d)) t.toNNReal ht'
+  set S := boxFinset d n
+  set T := boxFinset d (n - k - L)
+  set e := coordShift (origin d) i L
+  set τS : Site d → Site d → ℝ := fun a b => μ.real (withinConnEvent d (S : Set (Site d)) a b)
+  set m : Site d → Site d → ℝ := fun a b => μ.real
+    (withinConnEvent d (S : Set (Site d)) (origin d) a ∩
+      withinConnEvent d (S : Set (Site d)) (origin d) b)
+  set Tc : Site d → Site d → ℝ≥0∞ := fun a b => ENNReal.ofReal (tri_conn d t a b)
+  set G : Site d → Site d → ℝ≥0∞ := fun u y => ∑' z, Tc (origin d) z * Tc z u * Tc z y
+  have hoS : origin d ∈ (S : Set (Site d)) :=
+    Finset.mem_coe.mpr (mem_boxFinset.mpr fun j => by simp [origin])
+  have hτ0 : ∀ a b, 0 ≤ tri_conn d t a b := fun a b => tri_conn_nonneg d t a b
+  have hm0 : ∀ a b, 0 ≤ m a b := fun _ _ => measureReal_nonneg
+  have hχ0 : 0 ≤ tri_chi d t := (tri_chi_pos hd ht0 htc).le
+  have hw : ∀ u : Site d, coordShift u i L = u + e := fun u => anT_coordShift_eq_add u i L
+  have hline : ∀ u ∈ T, ∀ j ≤ L, coordShift u i j ∈ (S : Set (Site d)) := by
+    intro u hu j hj
+    have := anT_coordShift_nat_mem_box (mem_boxFinset.mp hu) i j
+    exact Finset.mem_coe.mpr (mem_boxFinset.mpr fun l => (this l).trans (by omega))
+  have hTS : (T : Set (Site d)) ⊆ (S : Set (Site d)) := fun u hu =>
+    Finset.mem_coe.mpr (mem_boxFinset.mpr fun j =>
+      ((mem_boxFinset.mp (Finset.mem_coe.mp hu)) j).trans (by omega))
+  -- A. bridges are pivotal edges
+  have hpiv : ∀ x, ∑ f : ↥(edgesWithinFinset S), pivotalProb t
+      ((edgesWithinFinset S).restrict '' withinConnEvent d (S : Set (Site d)) (origin d) x) f =
+      ∑ f ∈ edgesWithinFinset S,
+        μ.real {ω | IsPivotal f (withinConnEvent d (S : Set (Site d)) (origin d) x) ω} := by
+    intro x
+    rw [← Finset.sum_coe_sort (edgesWithinFinset S)]
+    refine Finset.sum_congr rfl fun f _ => ?_
+    have := tbr_pivotalProb_eq t.toNNReal ht' (withinConnEvent d (S : Set (Site d)) (origin d) x)
+      (edgesWithinFinset S) (withinConn_dependsOn S (origin d) x) f.2
+    rwa [Real.coe_toNNReal _ ht0] at this
+  have hA : t ^ L * ∑ x ∈ S, ∑ u ∈ T, μ.real (anT_offClusterEvent S u (coordShift u i L) x) ≤
+      L * anT_chiBoxDeriv d n t := by
+    unfold anT_chiBoxDeriv
+    rw [Finset.mul_sum, Finset.mul_sum]
+    refine Finset.sum_le_sum fun x _ => ?_
+    rw [hpiv x]
+    exact anT_bridge_sum_le ht0 ht' T hL hline x
+  -- B. main term minus error term
+  have hoff : ∀ u x, τS (origin d) u * τS (coordShift u i L) x -
+      ∑ y ∈ S, m u y * tri_conn d t (coordShift u i L) y * tri_conn d t y x ≤
+      μ.real (anT_offClusterEvent S u (coordShift u i L) x) :=
+    fun u x => anT_offCluster_ge ht' hoS u _ x
+  have hmain : tbr_chiBox d k t * tbr_chiBox d (n - k - L) t ≤
+      ∑ u ∈ T, τS (origin d) u * ∑ x ∈ S, τS (coordShift u i L) x := by
+    have hk0 : 0 ≤ tbr_chiBox d k t := anT_chiBox_nonneg k ht0 ht1
+    have hχT : tbr_chiBox d (n - k - L) t ≤ ∑ u ∈ T, τS (origin d) u := by
+      rw [tbr_chiBox_eq ht0 ht' (n - k - L)]
+      exact Finset.sum_le_sum fun u _ => measureReal_mono (tbr_withinConnEvent_mono hTS _ _)
+    calc tbr_chiBox d k t * tbr_chiBox d (n - k - L) t
+        ≤ tbr_chiBox d k t * ∑ u ∈ T, τS (origin d) u := mul_le_mul_of_nonneg_left hχT hk0
+      _ = ∑ u ∈ T, τS (origin d) u * tbr_chiBox d k t := by rw [Finset.mul_sum]; simp [mul_comm]
+      _ ≤ _ := Finset.sum_le_sum fun u hu => by
+          refine mul_le_mul_of_nonneg_left (anT_chiBox_le_shift ht0 ht' (by omega) ?_)
+            measureReal_nonneg
+          have := anT_coordShift_nat_mem_box (mem_boxFinset.mp hu) i L
+          rwa [show n - k - L + L = n - k by omega] at this
+  have hmG : ∀ u y, ENNReal.ofReal (m u y) ≤ G u y := by
+    intro u y
+    refine le_trans (ENNReal.ofReal_le_ofReal (measureReal_mono ?_)) (anT_treeGraphBound t ht' u y)
+    rintro ω ⟨⟨_, _, h1⟩, ⟨_, _, h2⟩⟩
+    exact ⟨h1.connected, h2.connected⟩
+  have herr : ∑ u ∈ T, ∑ y ∈ S,
+      m u y * tri_conn d t (coordShift u i L) y * ∑ x ∈ S, tri_conn d t y x ≤
+      w * tri_chi d t ^ 2 := by
+    have key : ENNReal.ofReal (∑ u ∈ T, ∑ y ∈ S, m u y * tri_conn d t (coordShift u i L) y) ≤
+        ENNReal.ofReal (w * tri_chi d t) := by
+      rw [ENNReal.ofReal_sum_of_nonneg fun u _ => Finset.sum_nonneg fun y _ =>
+        mul_nonneg (hm0 _ _) (hτ0 _ _)]
+      calc ∑ u ∈ T, ENNReal.ofReal (∑ y ∈ S, m u y * tri_conn d t (coordShift u i L) y)
+          = ∑ u ∈ T, ∑ y ∈ S, ENNReal.ofReal (m u y) * Tc (u + e) y := by
+            refine Finset.sum_congr rfl fun u _ => ?_
+            rw [ENNReal.ofReal_sum_of_nonneg fun y _ => mul_nonneg (hm0 _ _) (hτ0 _ _)]
+            exact Finset.sum_congr rfl fun y _ => by rw [ENNReal.ofReal_mul (hm0 _ _), hw]
+        _ ≤ ∑ u ∈ S, ∑ y ∈ S, ENNReal.ofReal (m u y) * Tc (u + e) y :=
+            Finset.sum_le_sum_of_subset
+              (fun u hu => Finset.mem_coe.mp (hTS (Finset.mem_coe.mpr hu)))
+        _ ≤ ∑ u ∈ S, ∑ y ∈ S, G u y * Tc (u + e) y :=
+            Finset.sum_le_sum fun u _ => Finset.sum_le_sum fun y _ => mul_le_mul' (hmG _ _) le_rfl
+        _ ≤ ENNReal.ofReal (tri_chi d t) * anT_openTriangle d t e := anT_errorDir_le hd ht0 htc e S
+        _ ≤ ENNReal.ofReal (tri_chi d t) * ENNReal.ofReal w := mul_le_mul' le_rfl hW
+        _ = ENNReal.ofReal (w * tri_chi d t) := by rw [← ENNReal.ofReal_mul hχ0, mul_comm]
+    have hE := (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp key
+    calc ∑ u ∈ T, ∑ y ∈ S, m u y * tri_conn d t (coordShift u i L) y * ∑ x ∈ S, tri_conn d t y x
+        ≤ ∑ u ∈ T, ∑ y ∈ S, m u y * tri_conn d t (coordShift u i L) y * tri_chi d t :=
+          Finset.sum_le_sum fun u _ => Finset.sum_le_sum fun y _ =>
+            mul_le_mul_of_nonneg_left (tbr_sum_conn_le_chi hd ht0 htc S y)
+              (mul_nonneg (hm0 _ _) (hτ0 _ _))
+      _ = (∑ u ∈ T, ∑ y ∈ S, m u y * tri_conn d t (coordShift u i L) y) * tri_chi d t := by
+          simp only [Finset.sum_mul]
+      _ ≤ (w * tri_chi d t) * tri_chi d t := mul_le_mul_of_nonneg_right hE hχ0
+      _ = w * tri_chi d t ^ 2 := by ring
+  have hB : tbr_chiBox d k t * tbr_chiBox d (n - k - L) t - w * tri_chi d t ^ 2 ≤
+      ∑ x ∈ S, ∑ u ∈ T, μ.real (anT_offClusterEvent S u (coordShift u i L) x) := by
+    have hsplit : ∑ x ∈ S, ∑ u ∈ T, (τS (origin d) u * τS (coordShift u i L) x -
+        ∑ y ∈ S, m u y * tri_conn d t (coordShift u i L) y * tri_conn d t y x) =
+        ∑ u ∈ T, τS (origin d) u * ∑ x ∈ S, τS (coordShift u i L) x -
+        ∑ u ∈ T, ∑ y ∈ S, m u y * tri_conn d t (coordShift u i L) y *
+          ∑ x ∈ S, tri_conn d t y x := by
+      rw [Finset.sum_comm, ← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun u _ => ?_
+      rw [Finset.sum_sub_distrib, Finset.mul_sum]
+      congr 1
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun y _ => by rw [Finset.mul_sum]
+    calc _ ≤ ∑ x ∈ S, ∑ u ∈ T, (τS (origin d) u * τS (coordShift u i L) x -
+          ∑ y ∈ S, m u y * tri_conn d t (coordShift u i L) y * tri_conn d t y x) := by
+          rw [hsplit]; linarith
+      _ ≤ _ := Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun u _ => hoff u x
+  calc t ^ L * (tbr_chiBox d k t * tbr_chiBox d (n - k - L) t - w * tri_chi d t ^ 2)
+      ≤ t ^ L * ∑ x ∈ S, ∑ u ∈ T, μ.real (anT_offClusterEvent S u (coordShift u i L) x) :=
+        mul_le_mul_of_nonneg_left hB (pow_nonneg ht0 L)
+    _ ≤ _ := hA
+
+
+/-- **Integrated truncated box bound.** For `0 ≤ p₀ ≤ p ≤ q < p_c`, `L ≥ 1`, `∇_q(L e_i) ≤ w` and
+`k + L ≤ n`, with `κ = p₀^L / L`:
+`χ_n(q) - χ_n(p) ≥ (q - p)(κ χ_k(p) χ_{n-k-L}(p) - κ w χ(q)²)`. On `[p, q]` the bracket of the
+truncated box inequality is at least its value at the corners; `t^L ≥ p₀^L` is used only when
+that value is nonnegative, and `χ_n' ≥ 0` otherwise. -/
+theorem anT_truncChiBox_increment_ge (hd : 0 < d) {p₀ p q w : ℝ} (hp₀ : 0 ≤ p₀) (hp₀p : p₀ ≤ p)
+    (hpq : p ≤ q) (hq : q < pc d) (hw0 : 0 ≤ w) (i : Fin d) {L : ℕ} (hL : 1 ≤ L)
+    (hW : anT_openTriangle d q (coordShift (origin d) i L) ≤ ENNReal.ofReal w) {n k : ℕ}
+    (hkn : k + L ≤ n) :
+    (q - p) * (p₀ ^ L / L * tbr_chiBox d k p * tbr_chiBox d (n - k - L) p -
+        p₀ ^ L / L * w * tri_chi d q ^ 2) ≤ tbr_chiBox d n q - tbr_chiBox d n p := by
+  have hp : 0 ≤ p := hp₀.trans hp₀p
+  have hq1 : q ≤ 1 := hq.le.trans (tri_pc_le_one d)
+  have hL0 : (0 : ℝ) < L := by exact_mod_cast hL
+  have hdiff : Differentiable ℝ (tbr_chiBox d n) := fun t =>
+    (tbr_hasDerivAt_chiBox n t).differentiableAt
+  set B₀ := tbr_chiBox d k p * tbr_chiBox d (n - k - L) p - w * tri_chi d q ^ 2 with hB₀
+  have hbound : ∀ t ∈ interior (Icc p q),
+      p₀ ^ L / L * tbr_chiBox d k p * tbr_chiBox d (n - k - L) p -
+          p₀ ^ L / L * w * tri_chi d q ^ 2 ≤
+        deriv (tbr_chiBox d n) t := by
+    intro t ht
+    rw [interior_Icc] at ht
+    have ht0 : 0 ≤ t := hp.trans ht.1.le
+    have htc : t < pc d := ht.2.trans hq
+    have ht1 : t ≤ 1 := ht.2.le.trans hq1
+    rw [(anT_hasDerivAt_chiBox n t).deriv]
+    have hD := anT_truncBoxDeriv hd ht0 htc hw0 i hL
+      ((anT_openTriangle_mono ht.2.le hq1 _).trans hW) hkn
+    have hD0 := anT_chiBoxDeriv_nonneg (d := d) n ht0 ht1
+    have hpt : p ∈ Icc (0 : ℝ) 1 := ⟨hp, hpq.trans hq1⟩
+    have htI : t ∈ Icc (0 : ℝ) 1 := ⟨ht0, ht1⟩
+    have h1 := anT_chiBox_monotoneOn (d := d) k hpt htI ht.1.le
+    have h2 := anT_chiBox_monotoneOn (d := d) (n - k - L) hpt htI ht.1.le
+    have h3 : tri_chi d t ≤ tri_chi d q :=
+      tri_chi_monotoneOn hd ⟨ht0, htc⟩ ⟨ht0.trans ht.2.le, hq⟩ ht.2.le
+    have hk0 := anT_chiBox_nonneg (d := d) k hp (hpq.trans hq1)
+    have hn0 := anT_chiBox_nonneg (d := d) (n - k - L) hp (hpq.trans hq1)
+    have hct := (tri_chi_pos hd ht0 htc).le
+    have e1 : tbr_chiBox d k p * tbr_chiBox d (n - k - L) p ≤
+        tbr_chiBox d k t * tbr_chiBox d (n - k - L) t := mul_le_mul h1 h2 hn0 (hk0.trans h1)
+    have e2 : tri_chi d t ^ 2 ≤ tri_chi d q ^ 2 := pow_le_pow_left₀ hct h3 2
+    have hBt : B₀ ≤ tbr_chiBox d k t * tbr_chiBox d (n - k - L) t - w * tri_chi d t ^ 2 := by
+      rw [hB₀]; nlinarith [mul_le_mul_of_nonneg_left e2 hw0]
+    have eq : p₀ ^ L / L * tbr_chiBox d k p * tbr_chiBox d (n - k - L) p -
+        p₀ ^ L / L * w * tri_chi d q ^ 2 = (p₀ ^ L * B₀) / L := by rw [hB₀]; ring
+    rw [eq, div_le_iff₀ hL0]
+    rcases le_or_gt 0 B₀ with hB | hB
+    · have hpow : p₀ ^ L ≤ t ^ L := pow_le_pow_left₀ hp₀ (hp₀p.trans ht.1.le) L
+      calc p₀ ^ L * B₀ ≤ t ^ L * B₀ := mul_le_mul_of_nonneg_right hpow hB
+        _ ≤ t ^ L * (tbr_chiBox d k t * tbr_chiBox d (n - k - L) t - w * tri_chi d t ^ 2) :=
+          mul_le_mul_of_nonneg_left hBt (pow_nonneg ht0 L)
+        _ ≤ L * anT_chiBoxDeriv d n t := hD
+        _ = anT_chiBoxDeriv d n t * L := mul_comm _ _
+    · have : p₀ ^ L * B₀ ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (pow_nonneg hp₀ L) hB.le
+      exact this.trans (mul_nonneg hD0 hL0.le)
+  have := (convex_Icc p q).mul_sub_le_image_sub_of_le_deriv hdiff.continuous.continuousOn
+    hdiff.differentiableOn hbound p ⟨le_rfl, hpq⟩ q ⟨hpq, le_rfl⟩ hpq
+  linarith
+
+/-- **The truncated one-step lower bound.** For `0 ≤ p₀ ≤ p ≤ q < p_c`, `L ≥ 1` and
+`∇_q(L e_i) ≤ w`, with `κ = p₀^L / L`: `χ(q) - χ(p) ≥ (q - p)(κ χ(p)² - κ w χ(q)²)`. Let `n → ∞`,
+then `k → ∞`, as in `anT_incrementLowerBound_of_box`. -/
+theorem anT_truncIncrement (hd : 0 < d) {p₀ p q w : ℝ} (hp₀ : 0 ≤ p₀) (hp₀p : p₀ ≤ p)
+    (hpq : p ≤ q) (hq : q < pc d) (hw0 : 0 ≤ w) (i : Fin d) {L : ℕ} (hL : 1 ≤ L)
+    (hW : anT_openTriangle d q (coordShift (origin d) i L) ≤ ENNReal.ofReal w) :
+    (q - p) * (p₀ ^ L / L * tri_chi d p ^ 2 - p₀ ^ L / L * w * tri_chi d q ^ 2) ≤
+      tri_chi d q - tri_chi d p := by
+  have hp : 0 ≤ p := hp₀.trans hp₀p
+  have hpc : p < pc d := hpq.trans_lt hq
+  have hq1 : q ≤ 1 := hq.le.trans (tri_pc_le_one d)
+  have hp1 : p ≤ 1 := hpq.trans hq1
+  have hχp := (tri_chi_pos hd hp hpc).le
+  set κ : ℝ := p₀ ^ L / L with hκ
+  have hκ0 : 0 ≤ κ := by positivity
+  have hqp : 0 ≤ q - p := sub_nonneg.mpr hpq
+  -- fixed `k`, let `n → ∞`
+  have hk : ∀ k : ℕ, (q - p) * (κ * tbr_chiBox d k p * tri_chi d p - κ * w * tri_chi d q ^ 2) ≤
+      tri_chi d q - tri_chi d p := by
+    intro k
+    have hk0 := anT_chiBox_nonneg (d := d) k hp hp1
+    set a := (q - p) * κ * tbr_chiBox d k p with ha
+    have ha0 : 0 ≤ a := by positivity
+    refine le_of_forall_pos_le_add fun ε hε => ?_
+    obtain ⟨N, hN⟩ := tbr_exists_chiBox_ge hd hp hpc
+      (show 0 < ε / (1 + a) from div_pos hε (by linarith))
+    set n := N + k + L
+    have hmono : ∀ m, N ≤ m → tri_chi d p - ε / (1 + a) ≤ tbr_chiBox d m p := fun m hm =>
+      hN.trans (anT_chiBox_mono hm hp hp1)
+    have h1 := anT_truncChiBox_increment_ge hd hp₀ hp₀p hpq hq hw0 i hL hW (n := n) (k := k)
+      (by omega)
+    have h2 := tbr_chiBox_le hd (hp.trans hpq) hq n
+    have h3 := hmono n (by omega)
+    have h4 := hmono (n - k - L) (by omega)
+    have h5 : a * (tri_chi d p - ε / (1 + a)) ≤ a * tbr_chiBox d (n - k - L) p :=
+      mul_le_mul_of_nonneg_left h4 ha0
+    have h6 : ε / (1 + a) * (1 + a) = ε := div_mul_cancel₀ _ (by linarith)
+    have e : (q - p) * (κ * tbr_chiBox d k p * tbr_chiBox d (n - k - L) p -
+        κ * w * tri_chi d q ^ 2) =
+        a * tbr_chiBox d (n - k - L) p - (q - p) * (κ * w * tri_chi d q ^ 2) := by
+      rw [ha]; ring
+    rw [e] at h1
+    nlinarith
+  -- let `k → ∞`
+  refine le_of_forall_pos_le_add fun ε hε => ?_
+  set b := (q - p) * κ * tri_chi d p with hb
+  have hb0 : 0 ≤ b := by positivity
+  obtain ⟨k, hK⟩ := tbr_exists_chiBox_ge hd hp hpc
+    (show 0 < ε / (1 + b) from div_pos hε (by linarith))
+  have h1 := hk k
+  have h5 : b * (tri_chi d p - ε / (1 + b)) ≤ b * tbr_chiBox d k p :=
+    mul_le_mul_of_nonneg_left hK hb0
+  have h6 : ε / (1 + b) * (1 + b) = ε := div_mul_cancel₀ _ (by linarith)
+  have e : (q - p) * (κ * tbr_chiBox d k p * tri_chi d p - κ * w * tri_chi d q ^ 2) =
+      b * tbr_chiBox d k p - (q - p) * (κ * w * tri_chi d q ^ 2) := by rw [hb]; ring
+  have e2 : (q - p) * (κ * tri_chi d p ^ 2 - κ * w * tri_chi d q ^ 2) =
+      b * tri_chi d p - (q - p) * (κ * w * tri_chi d q ^ 2) := by rw [hb]; ring
+  rw [e] at h1
+  rw [e2]
+  nlinarith
+
+
+/-- **Far open triangle hypothesis**: some open triangle `∇_{p_c}(L e_i)`, `L ≥ 1`, is `< 1`. -/
+def anT_FarOpenTriangleSmall (d : ℕ) : Prop :=
+  ∃ (i : Fin d) (L : ℕ), 1 ≤ L ∧ anT_openTriangle d (pc d) (coordShift (origin d) i L) < 1
+
+/-- **Aizenman–Newman bound from a far open triangle.** If `∇_{p_c}(L e_i) ≤ w` with `L ≥ 1`, then
+for every `0 ≤ p₀`, `κ (1 - w)(q - p) ≤ 1/χ(p) - 1/χ(q)` for `p₀ ≤ p ≤ q < p_c`, `κ = p₀^L / L`. -/
+theorem anT_aizenmanNewmanBound_of_far (hd : 0 < d) {p₀ w : ℝ} (hp₀ : 0 ≤ p₀) (hw0 : 0 ≤ w)
+    (i : Fin d) {L : ℕ} (hL : 1 ≤ L)
+    (hW : anT_openTriangle d (pc d) (coordShift (origin d) i L) ≤ ENNReal.ofReal w) :
+    tri_AizenmanNewmanBound d (p₀ ^ L / L * (1 - w)) p₀ := by
+  intro p q hp hpq hq
+  have h := anT_le_inv_sub_inv_of_increment (f := tri_chi d) (a := p₀) (b := pc d)
+    (κ := p₀ ^ L / L) (w := p₀ ^ L / L * w)
+    (fun t ht => tri_chi_pos hd (hp₀.trans ht.1) ht.2)
+    (fun p q hp hq => anT_continuousOn_chi hd (hp₀.trans hp) hq)
+    (fun p q hp hpq hq => anT_truncIncrement hd hp₀ hp hpq hq hw0 i hL
+      ((anT_openTriangle_mono hq.le (tri_pc_le_one d) _).trans hW)) hp hpq hq
+  calc p₀ ^ L / L * (1 - w) * (q - p) = (p₀ ^ L / L - p₀ ^ L / L * w) * (q - p) := by ring
+    _ ≤ _ := h
+
+/-- **The Aizenman–Newman theorem from a far open triangle.** If `∇_{p_c}(L e_i) < 1` for some
+`L ≥ 1`, the conclusion of `tri_AizenmanNewmanTheorem` holds (`p₀ = p_c / 2`,
+`c = (p₀^L / L)(1 - ∇_{p_c}(L e_i))`), whether or not the triangle condition is assumed. -/
+theorem anT_aizenmanNewmanTheorem_of_far (hd : 0 < d) (hF : anT_FarOpenTriangleSmall d) :
+    tri_AizenmanNewmanTheorem d := by
+  intro _
+  obtain ⟨i, L, hL, hlt⟩ := hF
+  have hfin : anT_openTriangle d (pc d) (coordShift (origin d) i L) ≠ ⊤ := ne_top_of_lt hlt
+  set w := (anT_openTriangle d (pc d) (coordShift (origin d) i L)).toReal with hwdef
+  have hw : anT_openTriangle d (pc d) (coordShift (origin d) i L) ≤ ENNReal.ofReal w :=
+    (ENNReal.ofReal_toReal hfin).ge
+  have hw1 : w < 1 := by
+    have := (ENNReal.toReal_lt_toReal hfin ENNReal.one_ne_top).mpr hlt
+    simpa using this
+  have hpos : (0 : ℝ) < pc d := by exact_mod_cast pc_pos hd
+  have hL0 : (0 : ℝ) < L := by exact_mod_cast hL
+  refine ⟨(pc d / 2 : ℝ) ^ L / L * (1 - w), ?_, pc d / 2, by positivity, by linarith,
+    anT_aizenmanNewmanBound_of_far hd (by positivity) ENNReal.toReal_nonneg i hL hw⟩
+  have : (0 : ℝ) < 1 - w := by linarith
+  positivity
+
+/-- **`γ = 1` from a far open triangle.** For `d ≥ 2`, `∇_{p_c}(L e_i) < 1` for some `L ≥ 1`
+gives `log χ(p) / log (1 / (p_c - p)) → 1` as `p ↑ p_c`, with no other hypothesis. -/
+theorem anT_gamma_eq_one_of_far (hd : 2 ≤ d) (hF : anT_FarOpenTriangleSmall d) :
+    Tendsto (fun p => Real.log (tri_chi d p) / Real.log (1 / ((pc d : ℝ) - p)))
+      (𝓝[<] (pc d : ℝ)) (𝓝 1) := by
+  have hd0 : 0 < d := by omega
+  have hpos : (0 : ℝ) < pc d := by exact_mod_cast pc_pos hd0
+  obtain ⟨i, L, hL, hlt⟩ := hF
+  have hfin : anT_openTriangle d (pc d) (coordShift (origin d) i L) ≠ ⊤ := ne_top_of_lt hlt
+  set w := (anT_openTriangle d (pc d) (coordShift (origin d) i L)).toReal with hwdef
+  have hw : anT_openTriangle d (pc d) (coordShift (origin d) i L) ≤ ENNReal.ofReal w :=
+    (ENNReal.ofReal_toReal hfin).ge
+  have hw1 : w < 1 := by
+    have := (ENNReal.toReal_lt_toReal hfin ENNReal.one_ne_top).mpr hlt
+    simpa using this
+  have hL0 : (0 : ℝ) < L := by exact_mod_cast hL
+  set p₀ : ℝ := pc d / 2 with hp₀
+  have hp₀0 : 0 < p₀ := by positivity
+  have hp₀c : p₀ < pc d := by linarith
+  set c : ℝ := p₀ ^ L / L * (1 - w) with hc
+  have hc0 : 0 < c := by
+    have : (0 : ℝ) < 1 - w := by linarith
+    positivity
+  have hAN := anT_aizenmanNewmanBound_of_far hd0 hp₀0.le ENNReal.toReal_nonneg i hL hw
+  refine tri_log_ratio_tendsto_one (k₁ := (2 * d)⁻¹) (k₂ := c⁻¹) (by positivity)
+    (by positivity) ?_ ?_
+  · filter_upwards [Ioo_mem_nhdsLT hpos] with p hp
+    have h := tri_chi_ge_of_russoBK hd (tri_russoBKBound hd0) hp.1.le hp.2
+    calc (2 * (d : ℝ))⁻¹ / ((pc d : ℝ) - p) = (2 * d * ((pc d : ℝ) - p))⁻¹ := by
+          rw [div_eq_mul_inv, ← mul_inv]
+      _ ≤ tri_chi d p := h
+  · filter_upwards [Ioo_mem_nhdsLT hp₀c] with p hp
+    calc tri_chi d p ≤ (c * ((pc d : ℝ) - p))⁻¹ :=
+          tri_le_of_le_inv_sub_inv hc0 (fun _ ht => tri_chi_pos hd0 (hp₀0.le.trans ht.1) ht.2)
+            hAN hp.1.le hp.2
+      _ = c⁻¹ / ((pc d : ℝ) - p) := by rw [mul_inv, div_eq_mul_inv]
+
+/-- **The open triangle condition, weak form** (Aizenman–Newman 1984; Barsky–Aizenman 1991, for
+`ℤ^d`): the triangle condition `∇(p_c) < ∞` gives an open triangle `∇_{p_c}(L e_i) < 1` at some
+`L ≥ 1`; it follows from `∇_{p_c}(x) → 0` as `|x| → ∞`. A theorem in the literature, **not proved
+here**; it holds in the Hara–Slade regime. -/
+def anT_FarOpenTriangle (d : ℕ) : Prop :=
+  tri_TriangleCondition d → anT_FarOpenTriangleSmall d
+
+/-- **The Aizenman–Newman theorem from the open triangle condition.** -/
+theorem anT_aizenmanNewmanTheorem_of_farOpenTriangle (hd : 0 < d) (hF : anT_FarOpenTriangle d) :
+    tri_AizenmanNewmanTheorem d := fun hT => anT_aizenmanNewmanTheorem_of_far hd (hF hT) hT
+
+/-- **`γ = 1` from the triangle condition and the open triangle condition** (`d ≥ 2`). -/
+theorem anT_gamma_eq_one_of_triangle (hd : 2 ≤ d) (hF : anT_FarOpenTriangle d)
+    (hT : tri_TriangleCondition d) :
+    Tendsto (fun p => Real.log (tri_chi d p) / Real.log (1 / ((pc d : ℝ) - p)))
+      (𝓝[<] (pc d : ℝ)) (𝓝 1) :=
+  anT_gamma_eq_one_of_far hd (hF hT)
 
 end Percolation
 
