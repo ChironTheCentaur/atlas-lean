@@ -19,6 +19,7 @@ public import MathlibExt.Probability.Percolation.AizenmanNewmanTriangle
 * The integrated lower bound instantiates on a toy function.
 * Box susceptibilities are monotone in `t` and `n`; the box inequality gives the one-step bound
   and, with `W(p_c) < 2d`, `γ = 1`.
+* The per-edge pivotal and tree-graph bounds give the box inequality; `τ` is symmetric.
 -/
 
 @[expose] public section
@@ -75,5 +76,27 @@ example (hB : anT_BoxDerivLowerBound 7) (hW : anT_nbrTriangle 7 (pc 7) < 2 * 7) 
     Tendsto (fun p => Real.log (tri_chi 7 p) / Real.log (1 / ((pc 7 : ℝ) - p)))
       (𝓝[<] (pc 7 : ℝ)) (𝓝 1) :=
   anT_gamma_eq_one_of_box (by norm_num) hB (by exact_mod_cast hW)
+
+/-- The per-edge pivotal and tree-graph bounds give the box inequality on `ℤ⁴`. -/
+example (hP : anT_PivotalLowerBound 4) (hT : anT_TreeGraphBound 4) : anT_BoxDerivLowerBound 4 :=
+  anT_boxDerivLowerBound_of (by norm_num) hP hT
+
+/-- `γ = 1` on `ℤ⁷` from the two named inputs and a small neighbour triangle. -/
+example (hP : anT_PivotalLowerBound 7) (hT : anT_TreeGraphBound 7)
+    (hW : anT_nbrTriangle 7 (pc 7) < 2 * 7) :
+    Tendsto (fun p => Real.log (tri_chi 7 p) / Real.log (1 / ((pc 7 : ℝ) - p)))
+      (𝓝[<] (pc 7 : ℝ)) (𝓝 1) :=
+  anT_gamma_eq_one_of_pivotal_treeGraph (by norm_num) hP hT (by exact_mod_cast hW)
+
+/-- Connection probabilities on `ℤ²` are symmetric. -/
+example (x y : Site 2) : tri_conn 2 (1 / 3) x y = tri_conn 2 (1 / 3) y x :=
+  anT_conn_comm _ x y
+
+/-- `χ_1 ≤ χ` of a shifted site inside `Λ_3`, at `t = 1/4` on `ℤ²`. -/
+example (v : Site 2) (hv : v ∈ box 2 2) (ht' : (1 / 4 : ℝ).toNNReal ≤ 1) :
+    tbr_chiBox 2 1 (1 / 4) ≤ ∑ x ∈ boxFinset 2 3,
+      (bernoulliProductMeasure (E := Sym2 (Site 2)) (1 / 4 : ℝ).toNNReal ht').real
+        (withinConnEvent 2 (boxFinset 2 3 : Set (Site 2)) v x) :=
+  anT_chiBox_le_shift (by norm_num) ht' (by norm_num) hv
 
 end MathlibExtTest.Probability.Percolation.AizenmanNewmanTriangle
