@@ -20,6 +20,8 @@ public import MathlibExt.Probability.Percolation.AizenmanNewmanTriangle
 * Box susceptibilities are monotone in `t` and `n`; the box inequality gives the one-step bound
   and, with `W(p_c) < 2d`, `γ = 1`.
 * The per-edge pivotal and tree-graph bounds give the box inequality; `τ` is symmetric.
+* Both inputs are proved, so on `ℤ⁷` the Aizenman–Newman theorem and `γ = 1` follow from
+  `W(p_c) < 14` alone; the tree-graph bound instantiates on `ℤ³`.
 -/
 
 @[expose] public section
@@ -98,5 +100,26 @@ example (v : Site 2) (hv : v ∈ box 2 2) (ht' : (1 / 4 : ℝ).toNNReal ≤ 1) :
       (bernoulliProductMeasure (E := Sym2 (Site 2)) (1 / 4 : ℝ).toNNReal ht').real
         (withinConnEvent 2 (boxFinset 2 3 : Set (Site 2)) v x) :=
   anT_chiBox_le_shift (by norm_num) ht' (by norm_num) hv
+
+/-- On `ℤ⁷`, `W(p_c) < 14` alone gives the Aizenman–Newman theorem. -/
+example (hW : anT_nbrTriangle 7 (pc 7) < 2 * 7) : tri_AizenmanNewmanTheorem 7 :=
+  anT_aizenmanNewmanTheorem (by norm_num) (by exact_mod_cast hW)
+
+/-- On `ℤ⁷`, `W(p_c) < 14` alone gives `γ = 1`. -/
+example (hW : anT_nbrTriangle 7 (pc 7) < 2 * 7) :
+    Tendsto (fun p => Real.log (tri_chi 7 p) / Real.log (1 / ((pc 7 : ℝ) - p)))
+      (𝓝[<] (pc 7 : ℝ)) (𝓝 1) :=
+  anT_gamma_eq_one (by norm_num) (by exact_mod_cast hW)
+
+/-- The tree-graph bound on `ℤ³` at `t = 1/2`. -/
+example (ht' : (1 / 2 : ℝ).toNNReal ≤ 1) (u y : Site 3) :
+    ENNReal.ofReal ((bernoulliProductMeasure (E := Sym2 (Site 3)) (1 / 2 : ℝ).toNNReal ht').real
+        ({ω | Connected 3 ω (origin 3) u} ∩ {ω | Connected 3 ω (origin 3) y})) ≤
+      ∑' z : Site 3, ENNReal.ofReal (tri_conn 3 (1 / 2) (origin 3) z) *
+        ENNReal.ofReal (tri_conn 3 (1 / 2) z u) * ENNReal.ofReal (tri_conn 3 (1 / 2) z y) :=
+  anT_treeGraphBound _ ht' u y
+
+/-- The one-step lower bound holds on `ℤ²`. -/
+example : anT_IncrementLowerBound 2 := anT_incrementLowerBound (by norm_num)
 
 end MathlibExtTest.Probability.Percolation.AizenmanNewmanTriangle

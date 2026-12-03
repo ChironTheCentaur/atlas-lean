@@ -33,31 +33,36 @@ This file **proves** it (`anT_incrementLowerBound_of_box`) from the box inequali
 `anT_BoxDerivLowerBound`, `χ_n'(t) ≥ 2d χ_k(t) χ_{n-k-1}(t) - W(t) χ(t)²` for `k + 1 ≤ n`, by
 monotonicity of `χ_k` in `t`, the mean value theorem and the box limits `n → ∞`, then `k → ∞`.
 The box inequality is in turn **proved** (`anT_boxDerivLowerBound_of`, section G) from two
-named propositions, the probabilistic core of the Aizenman–Newman argument (Aizenman–Newman
-1984, Section 6), which are **not proved here**:
+inputs, the probabilistic core of the Aizenman–Newman argument (Aizenman–Newman 1984, Section 6),
+and both inputs are **proved here** too:
 
-* `anT_PivotalLowerBound`: in `Λ_n`, the edge `{u, v}` is pivotal for `{0 ↔ x}` with
+* `anT_pivotalLowerBound` (section I): in `Λ_n`, the edge `{u, v}` is pivotal for `{0 ↔ x}` with
   probability at least the BK-reversal weights `anT_edgeWeight` of its two orientations,
-  `ℙ(0 ↔ u) ℙ(v ↔ x) - ∑_{y ∈ Λ_n} ℙ(0 ↔ u, 0 ↔ y) τ(v, y) τ(y, x)` (cluster conditioning,
-  off-cluster independence and BK);
-* `anT_TreeGraphBound`: `ℙ(0 ↔ u, 0 ↔ y) ≤ ∑_z τ(0, z) τ(z, u) τ(z, y)`.
+  `ℙ(0 ↔ u) ℙ(v ↔ x) - ∑_{y ∈ Λ_n} ℙ(0 ↔ u, 0 ↔ y) τ(v, y) τ(y, x)`, by summing over the
+  cluster `C(0) = K`, independence of `{C(0) = K}` and connections in `Λ_n \ K`, and BK;
+* `anT_treeGraphBound` (section H): `ℙ(0 ↔ u, 0 ↔ y) ≤ ∑_z τ(0, z) τ(z, u) τ(z, y)`, from a
+  branch point of two open paths and the three-event BK inequality.
 
 From them, the main term `2d χ_k χ_{n-k-1}` comes from translating `Λ_k` inside `Λ_n`, and the
-error term `W χ²` from translation invariance and the symmetry of `τ`. This file proves everything
-downstream of the two named inputs:
+error term `W χ²` from translation invariance and the symmetry of `τ`. The end results
+(section J) need only `W(p_c) < 2d`:
+
+* `anT_aizenmanNewmanTheorem`: `tri_AizenmanNewmanTheorem d` from `W(p_c) < 2d`;
+* `anT_gamma_eq_one`: `γ = 1` for `d ≥ 2` from `W(p_c) < 2d`, with no other hypothesis.
+
+Along the way:
 
 * `anT_le_inv_sub_inv_of_increment`: a Dini-derivative comparison turning the one-step lower
   bound into the integrated form `(κ - w)(q - p) ≤ 1/f(p) - 1/f(q)` (the one-step bound loses a
   factor `f(p)/f(q)` that continuity removes);
 * `anT_incrementLowerBound_of_box`: the one-step lower bound from the box inequality;
-* `anT_boxDerivLowerBound_of`: the box inequality from the two named inputs;
+* `anT_boxDerivLowerBound_of`: the box inequality from the two inputs;
 * `anT_continuousOn_chi`: `χ` is continuous on `[p, q] ⊆ [0, p_c)`, from the proved Russo–BK
   increment bound;
 * `anT_nbrTriangle_mono`: `W` is nondecreasing in `p`;
 * `anT_aizenmanNewmanBound_of_small`: if `W(p_c) < 2d` then `tri_AizenmanNewmanBound d c 0`
   with `c = 2d - W(p_c) > 0`, on all of `[0, p_c)`;
-* `anT_gamma_eq_one_of_small`: `γ = 1` for `d ≥ 2` from the increment bound and `W(p_c) < 2d`,
-  with no other hypothesis.
+* `anT_gamma_eq_one_of_small`: `γ = 1` for `d ≥ 2` from the increment bound and `W(p_c) < 2d`.
 
 ### Scope: perturbative versus the full theorem
 
@@ -76,10 +81,12 @@ here**, and `tri_AizenmanNewmanTheorem` keeps the triangle condition as its prem
 - `anT_chiBox_monotoneOn`, `anT_chiBox_mono` : `χ_n` is monotone in `t` and in `n`
 - `anT_BoxDerivLowerBound` : the box inequality
 - `anT_incrementLowerBound_of_box` : the one-step lower bound from the box inequality
-- `anT_PivotalLowerBound`, `anT_TreeGraphBound` : the two named inputs (not proved here)
+- `anT_PivotalLowerBound`, `anT_TreeGraphBound` : the two inputs, as propositions
+- `anT_treeGraphBound`, `anT_pivotalLowerBound` : the two inputs, proved
 - `anT_mainTerm_ge`, `anT_errorTerm_le` : main and error terms of the box inequality
-- `anT_boxDerivLowerBound_of` : the box inequality from the two named inputs
+- `anT_boxDerivLowerBound_of` : the box inequality from the two inputs
 - `anT_gamma_eq_one_of_pivotal_treeGraph` : `γ = 1` from the two inputs and `W(p_c) < 2d`
+- `anT_aizenmanNewmanTheorem`, `anT_gamma_eq_one` : the end results, from `W(p_c) < 2d` alone
 - `anT_aizenmanNewmanBound_of_small` : the Aizenman–Newman bound with `c = 2d - w`
 - `anT_chi_le_of_small` : `χ(p) ≤ ((2d - w)(p_c - p))⁻¹`
 - `anT_gamma_eq_one_of_small`, `anT_gamma_eq_one_of_box` : `γ = 1` when `W(p_c) < 2d`
@@ -201,7 +208,7 @@ theorem anT_nbrTriangle_mono {p q : ℝ} (hpq : p ≤ q) (hq1 : q ≤ 1) :
 
 /-! ## D. The one-step lower increment bound -/
 
-/-- **One-step Aizenman–Newman lower bound** (proved from the box inequality in section E): for
+/-- **One-step Aizenman–Newman lower bound** (proved as `anT_incrementLowerBound`): for
 `0 ≤ p ≤ q < p_c` and every real `w ≥ 0` with `W(q) ≤ w`,
 `χ(q) - χ(p) ≥ (q - p) (2d χ(p)² - w χ(q)²)`. It is the integral over `[p, q]` of the box
 inequality `χ_n' ≥ 2d χ_k χ_{n-k-1} - W χ²` from Russo's formula, the conditional independence
@@ -268,8 +275,7 @@ theorem anT_chiBox_mono {n m : ℕ} (hnm : n ≤ m) {t : ℝ} (ht0 : 0 ≤ t) (h
           simp only [tbr_coe_boxFinset]; exact tbr_withinConnEvent_mono hbox _ _)
     _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => measureReal_nonneg
 
-/-- **The Aizenman–Newman box inequality** (proved in section G from the per-edge pivotal and
-tree-graph bounds): for `0 ≤ t < p_c`,
+/-- **The Aizenman–Newman box inequality** (proved as `anT_boxDerivLowerBound`): for `0 ≤ t < p_c`,
 `w ≥ 0` with `W(t) ≤ w` and `k + 1 ≤ n`, `χ_n'(t) ≥ 2d χ_k(t) χ_{n-k-1}(t) - w χ(t)²`. Main term:
 an oriented edge `(u, v)` with `u ∈ Λ_{n-k-1}` is closed pivotal for `0 ↔ x` with weight at least
 `τ_n(0, u) τ_n(v, x)` minus the BK reversal error, and `χ_n(v) ≥ χ_k` because `v + Λ_k ⊆ Λ_n`.
@@ -699,13 +705,13 @@ noncomputable def anT_edgeWeight (d n : ℕ) (t : ℝ) (ht' : t.toNNReal ≤ 1) 
         withinConnEvent d (boxFinset d n : Set (Site d)) (origin d) y) *
     tri_conn d t v y * tri_conn d t y x
 
-/-- **Per-edge pivotal lower bound** (named, **not proved here**): in `Λ_n`, the edge `{u, v}` is
-pivotal for `{0 ↔ x}` with probability at least `anT_edgeWeight` of `(u, v)` plus that of
-`(v, u)`. Proof sketch (Aizenman–Newman 1984, Section 6): the oriented edge `(u, v)` is closed and
-pivotal when `C(0) = A ∋ u`, `v ∉ A` and `v ↔ x` in `Λ_n \ A`; the two orientations are
-disjoint. Conditioning on `C(0) = A` (the off-`A` connection is independent of it) and the BK
-reversal `ℙ(v ↔ x off A) ≥ ℙ(v ↔ x) - ∑_{y ∈ A} τ(v, y) τ(y, x)` give the weight; the bracket is
-`≤ 0` when `v ∈ A`, so summing over `A ∋ u` gives the stated form. -/
+/-- **Per-edge pivotal lower bound** (proved as `anT_pivotalLowerBound`): in `Λ_n`, the edge
+`{u, v}` is pivotal for `{0 ↔ x}` with probability at least `anT_edgeWeight` of `(u, v)` plus
+that of `(v, u)`. Proof (Aizenman–Newman 1984, Section 6): `{u, v}` is pivotal when
+`C(0) = A ∋ u` and `v ↔ x` in `Λ_n \ A`, and the two orientations are disjoint. Given
+`C(0) = A`, the connection in `Λ_n \ A` is independent of it, and the BK reversal
+`ℙ(v ↔ x in Λ_n \ A) ≥ ℙ(v ↔ x) - ∑_{y ∈ A} τ(v, y) τ(y, x)` gives the weight after summing
+over `A ∋ u`. -/
 def anT_PivotalLowerBound (d : ℕ) : Prop :=
   ∀ (t : ℝ) (ht' : t.toNNReal ≤ 1) (n : ℕ) (u v x : Site d),
     (hypercubicLattice d).Adj u v → u ∈ boxFinset d n → v ∈ boxFinset d n →
@@ -807,7 +813,7 @@ theorem anT_tsum_shift_triangle (p : ℝ) (z e : Site d) :
   rw [e2, hneg, e3, hneg, e4]
   ring
 
-/-- **Tree-graph bound** (named, **not proved here**):
+/-- **Tree-graph bound** (proved as `anT_treeGraphBound`):
 `ℙ(0 ↔ u, 0 ↔ y) ≤ ∑_z τ(0, z) τ(z, u) τ(z, y)` (Aizenman–Newman 1984, by BK applied to three
 disjoint open paths from a branch point `z`). -/
 def anT_TreeGraphBound (d : ℕ) : Prop :=
@@ -973,13 +979,576 @@ theorem anT_boxDerivLowerBound_of (hd : 0 < d) (hP : anT_PivotalLowerBound d)
         Finset.sum_le_sum hstep
     _ = _ := (Finset.sum_congr rfl fun x _ => hpiv x).symm
 
-/-- **`γ = 1` from the per-edge pivotal and tree-graph bounds.** For `d ≥ 2`, these two named
+/-- **`γ = 1` from the per-edge pivotal and tree-graph bounds.** For `d ≥ 2`, these two
 inputs and `W(p_c) < 2d` give `log χ(p) / log (1 / (p_c - p)) → 1` as `p ↑ p_c`. -/
 theorem anT_gamma_eq_one_of_pivotal_treeGraph (hd : 2 ≤ d) (hP : anT_PivotalLowerBound d)
     (hT : anT_TreeGraphBound d) (hW : anT_nbrTriangle d (pc d) < 2 * d) :
     Tendsto (fun p => Real.log (tri_chi d p) / Real.log (1 / ((pc d : ℝ) - p)))
       (𝓝[<] (pc d : ℝ)) (𝓝 1) :=
   anT_gamma_eq_one_of_box hd (anT_boxDerivLowerBound_of (by omega) hP hT) hW
+
+/-! ## H. The tree-graph bound -/
+
+open scoped Classical in
+/-- **Branch point.** A walk from `y` to a vertex of `p` reaches some `z ∈ p.support` along a walk
+using no edge of `p`. -/
+theorem anT_exists_branch {V : Type*} {G : SimpleGraph V} {a u : V}
+    (p : G.Walk a u) : ∀ {y w : V} (_q : G.Walk y w), w ∈ p.support →
+      ∃ z ∈ p.support, ∃ r : G.Walk y z, ∀ e ∈ r.edges, e ∉ p.edges
+  | _, _, .nil, hw => ⟨_, hw, .nil, by simp⟩
+  | y, w, .cons (v := y') hadj q, hw => by
+      by_cases hy : y ∈ p.support
+      · exact ⟨y, hy, .nil, by simp⟩
+      · obtain ⟨z, hz, r, hr⟩ := anT_exists_branch p q hw
+        refine ⟨z, hz, .cons hadj r, ?_⟩
+        intro e he
+        rw [SimpleGraph.Walk.edges_cons, List.mem_cons] at he
+        rcases he with rfl | he
+        · intro hmem
+          exact hy (p.fst_mem_support_of_mem_edges hmem)
+        · exact hr e he
+
+/-- The lattice edges used by a walk of the open subgraph induced on `S`. -/
+def anT_walkEdges {S : Set (Site d)} {ω : ConfigSpace (Sym2 (Site d))} {a b : S}
+    (w : (openSubgraphInduce d ω S).Walk a b) : Set (Sym2 (Site d)) :=
+  {e | ∃ f ∈ w.edges, Sym2.map Subtype.val f = e}
+
+/-- An open walk inside `S` witnesses `{a ↔ b inside S}` on its own edges. -/
+theorem anT_reachable_of_agreeOn_walk {S : Set (Site d)} {ω ω' : ConfigSpace (Sym2 (Site d))} :
+    ∀ {a b : S} (w : (openSubgraphInduce d ω S).Walk a b), agreeOn (anT_walkEdges w) ω ω' →
+      (openSubgraphInduce d ω' S).Reachable a b
+  | _, _, .nil, _ => SimpleGraph.Reachable.refl _
+  | a, _, .cons (v := c) hadj w, hag => by
+      have hag' : agreeOn (anT_walkEdges w) ω ω' := fun e ⟨f, hf, hfe⟩ =>
+        hag e ⟨f, by rw [SimpleGraph.Walk.edges_cons]; exact List.mem_cons_of_mem _ hf, hfe⟩
+      have hmem : s((a : Site d), (c : Site d)) ∈ anT_walkEdges (.cons hadj w) :=
+        ⟨s(a, c), by simp, by simp⟩
+      have h1 : (openSubgraphInduce d ω' S).Adj a c := by
+        rw [openSubgraphInduce_adj, openSubgraph_adj] at hadj ⊢
+        exact ⟨hadj.1, by rw [hag _ hmem]; exact hadj.2⟩
+      exact h1.reachable.trans (anT_reachable_of_agreeOn_walk w hag')
+
+/-- An open walk inside `S` makes `{a ↔ b inside S}` occur on its edges. -/
+theorem anT_occursOn_walk {S : Set (Site d)} {ω : ConfigSpace (Sym2 (Site d))} {a b : S}
+    (w : (openSubgraphInduce d ω S).Walk a b) :
+    OccursOn (withinConnEvent d S a b) (anT_walkEdges w) ω := fun _ hag =>
+  ⟨a.2, b.2, anT_reachable_of_agreeOn_walk w hag⟩
+
+/-- Walks with no common edge have disjoint lattice edge sets. -/
+theorem anT_walkEdges_disjoint {S : Set (Site d)} {ω : ConfigSpace (Sym2 (Site d))}
+    {a b a' b' : S} (w : (openSubgraphInduce d ω S).Walk a b)
+    (w' : (openSubgraphInduce d ω S).Walk a' b') (h : ∀ e ∈ w.edges, e ∉ w'.edges) :
+    Disjoint (anT_walkEdges w) (anT_walkEdges w') := by
+  rw [Set.disjoint_left]
+  rintro e ⟨f, hf, rfl⟩ ⟨f', hf', hff⟩
+  have : f' = f := Sym2.map.injective Subtype.val_injective hff
+  subst this
+  exact h f' hf hf'
+
+/-- **Tree-graph inclusion.** If `o ↔ u` and `o ↔ y` inside `S`, some `z ∈ S` has
+`{o ↔ z} □ ({z ↔ u} □ {z ↔ y})`, all inside `S`. -/
+theorem anT_treeGraph_subset (S : Set (Site d)) (o u y : Site d) :
+    withinConnEvent d S o u ∩ withinConnEvent d S o y ⊆
+      ⋃ z ∈ S, disjointOccurrence (withinConnEvent d S o z)
+        (disjointOccurrence (withinConnEvent d S z u) (withinConnEvent d S z y)) := by
+  classical
+  rintro ω ⟨⟨ho, hu, ⟨w1⟩⟩, ⟨ho', hy, ⟨w2⟩⟩⟩
+  set p := w1.toPath
+  obtain ⟨z, hz, r, hr⟩ := anT_exists_branch p.1 w2.reverse p.1.start_mem_support
+  set p1 := p.1.takeUntil z hz
+  set p2 := p.1.dropUntil z hz
+  have hsplit : p.1.edges = p1.edges ++ p2.edges := by
+    rw [← SimpleGraph.Walk.edges_append, SimpleGraph.Walk.take_spec]
+  have hnd := p.2.edges_nodup
+  rw [hsplit, List.nodup_append] at hnd
+  have h12 : ∀ e ∈ p1.edges, e ∉ p2.edges := fun e he he' => hnd.2.2 e he e he' rfl
+  have hr1 : ∀ e ∈ r.reverse.edges, e ∉ p1.edges := fun e he he' => by
+    rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse] at he
+    exact hr e he (by rw [hsplit]; exact List.mem_append_left _ he')
+  have hr2 : ∀ e ∈ r.reverse.edges, e ∉ p2.edges := fun e he he' => by
+    rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse] at he
+    exact hr e he (by rw [hsplit]; exact List.mem_append_right _ he')
+  refine Set.mem_biUnion z.2 ⟨anT_walkEdges p1, anT_walkEdges p2 ∪ anT_walkEdges r.reverse,
+    ?_, anT_occursOn_walk p1, ?_⟩
+  · exact Set.disjoint_union_right.mpr ⟨anT_walkEdges_disjoint p1 p2 h12,
+      (anT_walkEdges_disjoint r.reverse p1 hr1).symm⟩
+  · intro ω' hag
+    refine ⟨anT_walkEdges p2, anT_walkEdges r.reverse,
+      anT_walkEdges_disjoint p2 r.reverse fun e he he' => hr2 e he' he, ?_, ?_⟩
+    · exact fun ω'' h'' => anT_occursOn_walk p2 ω''
+        (agreeOn_trans (agreeOn_mono Set.subset_union_left hag) h'')
+    · exact fun ω'' h'' => anT_occursOn_walk r.reverse ω''
+        (agreeOn_trans (agreeOn_mono Set.subset_union_right hag) h'')
+
+/-- **Tree-graph bound in a finite set**, by the three-event BK inequality. -/
+theorem anT_treeGraph_finset (p : ℝ≥0) (hp : p ≤ 1) (S : Finset (Site d)) (o u y : Site d) :
+    (bernoulliProductMeasure (E := Sym2 (Site d)) p hp).real
+        (withinConnEvent d (S : Set (Site d)) o u ∩ withinConnEvent d (S : Set (Site d)) o y) ≤
+      ∑ z ∈ S, (bernoulliProductMeasure (E := Sym2 (Site d)) p hp).real
+          (withinConnEvent d (S : Set (Site d)) o z) *
+        (bernoulliProductMeasure (E := Sym2 (Site d)) p hp).real
+          (withinConnEvent d (S : Set (Site d)) z u) *
+        (bernoulliProductMeasure (E := Sym2 (Site d)) p hp).real
+          (withinConnEvent d (S : Set (Site d)) z y) := by
+  classical
+  refine ibk_criterion_of_finite_dependsOn hp S (fun z => withinConnEvent d (S : Set (Site d)) o z)
+    (fun z => withinConnEvent d (S : Set (Site d)) z u)
+    (fun z => withinConnEvent d (S : Set (Site d)) z y) (edgesWithinFinset S)
+    (fun z _ => withinConnEvent_dependsOn S o z) (fun z _ => withinConnEvent_dependsOn S z u)
+    (fun z _ => withinConnEvent_dependsOn S z y) (fun z _ => isIncreasing_withinConnEvent _ o z)
+    (fun z _ => isIncreasing_withinConnEvent _ z u) (fun z _ => isIncreasing_withinConnEvent _ z y)
+    ?_
+  refine (anT_treeGraph_subset (S : Set (Site d)) o u y).trans ?_
+  intro ω hω
+  simp only [Set.mem_iUnion] at hω ⊢
+  obtain ⟨z, hz, h⟩ := hω
+  exact ⟨z, Finset.mem_coe.mp hz, h⟩
+
+/-- **The tree-graph bound** `ℙ(0 ↔ u, 0 ↔ y) ≤ ∑_z τ(0, z) τ(z, u) τ(z, y)`. -/
+theorem anT_treeGraphBound : anT_TreeGraphBound d := by
+  intro t ht' u y
+  have ht1 : t ≤ 1 := by rwa [Real.toNNReal_le_one] at ht'
+  set μ := bernoulliProductMeasure (E := Sym2 (Site d)) t.toNNReal ht'
+  set A : ℕ → Set (ConfigSpace (Sym2 (Site d))) := fun n =>
+    withinConnEvent d (boxFinset d n : Set (Site d)) (origin d) u ∩
+      withinConnEvent d (boxFinset d n : Set (Site d)) (origin d) y
+  have hmono : Monotone A := fun m n hmn => by
+    have hbox : (boxFinset d m : Set (Site d)) ⊆ (boxFinset d n : Set (Site d)) := by
+      simp only [tbr_coe_boxFinset]; exact fun z hz i => (hz i).trans hmn
+    exact Set.inter_subset_inter (tbr_withinConnEvent_mono hbox _ _)
+      (tbr_withinConnEvent_mono hbox _ _)
+  have hU : (⋃ n, A n) = {ω | Connected d ω (origin d) u} ∩ {ω | Connected d ω (origin d) y} := by
+    ext ω
+    simp only [Set.mem_iUnion, Set.mem_inter_iff, Set.mem_ofPred_eq, A]
+    constructor
+    · rintro ⟨n, ⟨_, _, h1⟩, ⟨_, _, h2⟩⟩
+      exact ⟨h1.connected, h2.connected⟩
+    · rintro ⟨h1, h2⟩
+      obtain ⟨n1, hn1⟩ := tbr_exists_box h1
+      obtain ⟨n2, hn2⟩ := tbr_exists_box h2
+      refine ⟨max n1 n2, ?_, ?_⟩
+      · have hsub : withinConnEvent d (boxFinset d n1 : Set (Site d)) (origin d) u ⊆
+            withinConnEvent d (boxFinset d (max n1 n2) : Set (Site d)) (origin d) u := by
+          refine tbr_withinConnEvent_mono ?_ _ _
+          simp only [tbr_coe_boxFinset]; exact fun z hz i => (hz i).trans (le_max_left _ _)
+        exact hsub (by rwa [tbr_coe_boxFinset])
+      · have hsub : withinConnEvent d (boxFinset d n2 : Set (Site d)) (origin d) y ⊆
+            withinConnEvent d (boxFinset d (max n1 n2) : Set (Site d)) (origin d) y := by
+          refine tbr_withinConnEvent_mono ?_ _ _
+          simp only [tbr_coe_boxFinset]; exact fun z hz i => (hz i).trans (le_max_right _ _)
+        exact hsub (by rwa [tbr_coe_boxFinset])
+  rw [ofReal_measureReal (measure_ne_top _ _), ← hU, hmono.measure_iUnion]
+  refine iSup_le fun n => ?_
+  rw [← ofReal_measureReal (measure_ne_top _ _)]
+  have hτ : ∀ a b, μ.real (withinConnEvent d (boxFinset d n : Set (Site d)) a b) ≤
+      tri_conn d t a b := fun a b => tbr_within_le_conn ht1 ht' _ a b
+  calc ENNReal.ofReal (μ.real (A n))
+      ≤ ENNReal.ofReal (∑ z ∈ boxFinset d n, tri_conn d t (origin d) z * tri_conn d t z u *
+          tri_conn d t z y) := by
+        refine ENNReal.ofReal_le_ofReal ((anT_treeGraph_finset _ ht' _ _ u y).trans ?_)
+        refine Finset.sum_le_sum fun z _ => ?_
+        have h0 : ∀ a b, 0 ≤ μ.real (withinConnEvent d (boxFinset d n : Set (Site d)) a b) :=
+          fun _ _ => measureReal_nonneg
+        exact mul_le_mul (mul_le_mul (hτ _ _) (hτ _ _) (h0 _ _) (tri_conn_nonneg d t _ _))
+          (hτ _ _) (h0 _ _) (mul_nonneg (tri_conn_nonneg d t _ _) (tri_conn_nonneg d t _ _))
+    _ = ∑ z ∈ boxFinset d n, ENNReal.ofReal (tri_conn d t (origin d) z) *
+          ENNReal.ofReal (tri_conn d t z u) * ENNReal.ofReal (tri_conn d t z y) := by
+        rw [ENNReal.ofReal_sum_of_nonneg fun z _ => mul_nonneg (mul_nonneg
+          (tri_conn_nonneg d t _ _) (tri_conn_nonneg d t _ _)) (tri_conn_nonneg d t _ _)]
+        refine Finset.sum_congr rfl fun z _ => ?_
+        rw [ENNReal.ofReal_mul (mul_nonneg (tri_conn_nonneg d t _ _) (tri_conn_nonneg d t _ _)),
+          ENNReal.ofReal_mul (tri_conn_nonneg d t _ _)]
+    _ ≤ _ := sum_le_tsum _
+
+/-! ## I. The per-edge pivotal bound -/
+
+/-- An open walk inside `S` whose sites lie in `T` connects its endpoints inside `T`. -/
+theorem anT_reachable_restrict {S T : Set (Site d)} {ω : ConfigSpace (Sym2 (Site d))} :
+    ∀ {a b : S} (w : (openSubgraphInduce d ω S).Walk a b) (hs : ∀ z ∈ w.support, (z : Site d) ∈ T),
+      (openSubgraphInduce d ω T).Reachable ⟨a, hs a w.start_mem_support⟩
+        ⟨b, hs b w.end_mem_support⟩
+  | _, _, .nil, _ => SimpleGraph.Reachable.refl _
+  | _, _, .cons hadj w', hs => by
+      have hs' : ∀ z ∈ w'.support, (z : Site d) ∈ T := fun z hz =>
+        hs z (by rw [SimpleGraph.Walk.support_cons]; exact List.mem_cons_of_mem _ hz)
+      have h1 : (openSubgraphInduce d ω T).Adj ⟨_, hs _ (SimpleGraph.Walk.start_mem_support _)⟩
+          ⟨_, hs' _ w'.start_mem_support⟩ := by
+        rw [openSubgraphInduce_adj] at hadj ⊢; exact hadj
+      exact h1.reachable.trans (anT_reachable_restrict w' hs')
+
+/-- **Avoiding a set or passing through it.** A connection inside `S` either avoids `K` or
+passes through some `y ∈ K`, splitting into two edge-disjoint connections. -/
+theorem anT_within_subset_avoid (S K : Finset (Site d)) (v x : Site d) :
+    withinConnEvent d (S : Set (Site d)) v x ⊆
+      withinConnEvent d ((S \ K : Finset (Site d)) : Set (Site d)) v x ∪
+        ⋃ y ∈ K, disjointOccurrence (withinConnEvent d (S : Set (Site d)) v y)
+          (withinConnEvent d (S : Set (Site d)) y x) := by
+  classical
+  rintro ω ⟨hv, hx, ⟨w⟩⟩
+  set p := w.toPath
+  by_cases h : ∃ y ∈ p.1.support, (y : Site d) ∈ K
+  · obtain ⟨y, hy, hyK⟩ := h
+    set p1 := p.1.takeUntil y hy
+    set p2 := p.1.dropUntil y hy
+    have hsplit : p.1.edges = p1.edges ++ p2.edges := by
+      rw [← SimpleGraph.Walk.edges_append, SimpleGraph.Walk.take_spec]
+    have hnd := p.2.edges_nodup
+    rw [hsplit, List.nodup_append] at hnd
+    refine Or.inr (Set.mem_biUnion hyK ⟨anT_walkEdges p1, anT_walkEdges p2,
+      anT_walkEdges_disjoint p1 p2 fun e he he' => hnd.2.2 e he e he' rfl,
+      anT_occursOn_walk p1, anT_occursOn_walk p2⟩)
+  · push Not at h
+    left
+    have hv' : v ∈ ((S \ K : Finset (Site d)) : Set (Site d)) := by
+      have := h _ p.1.start_mem_support
+      simp only [Finset.coe_sdiff, Set.mem_sdiff, Finset.mem_coe]
+      exact ⟨Finset.mem_coe.mp hv, this⟩
+    have hx' : x ∈ ((S \ K : Finset (Site d)) : Set (Site d)) := by
+      have := h _ p.1.end_mem_support
+      simp only [Finset.coe_sdiff, Set.mem_sdiff, Finset.mem_coe]
+      exact ⟨Finset.mem_coe.mp hx, this⟩
+    refine ⟨hv', hx', ?_⟩
+    have hs : ∀ z ∈ p.1.support, (z : Site d) ∈ ((S \ K : Finset (Site d)) : Set (Site d)) := by
+      intro z hz
+      simp only [Finset.coe_sdiff, Set.mem_sdiff, Finset.mem_coe]
+      exact ⟨Finset.mem_coe.mp z.2, h z hz⟩
+    exact anT_reachable_restrict p.1 hs
+
+/-- Opening an edge gives a larger configuration. -/
+theorem anT_le_setOpen (e : Sym2 (Site d)) (ω : ConfigSpace (Sym2 (Site d))) : ω ≤ setOpen e ω := by
+  intro e'
+  by_cases h : e' = e
+  · subst h; simp
+  · rw [setOpen_of_ne h]
+
+/-- Closing an edge gives a smaller configuration. -/
+theorem anT_setClosed_le (e : Sym2 (Site d)) (ω : ConfigSpace (Sym2 (Site d))) :
+    setClosed e ω ≤ ω := by
+  intro e'
+  by_cases h : e' = e
+  · subst h; simp
+  · rw [setClosed_of_ne h]
+
+/-- **BK reversal.** `ℙ(v ↔ x in S) ≤ ℙ(v ↔ x in S \ K) + ∑_{y ∈ K} ℙ(v ↔ y in S) ℙ(y ↔ x in S)`. -/
+theorem anT_bk_reversal (p : ℝ≥0) (hp : p ≤ 1) (S K : Finset (Site d)) (v x : Site d) :
+    (bernoulliProductMeasure (E := Sym2 (Site d)) p hp).real
+        (withinConnEvent d (S : Set (Site d)) v x) ≤
+      (bernoulliProductMeasure (E := Sym2 (Site d)) p hp).real
+          (withinConnEvent d ((S \ K : Finset (Site d)) : Set (Site d)) v x) +
+        ∑ y ∈ K, (bernoulliProductMeasure (E := Sym2 (Site d)) p hp).real
+            (withinConnEvent d (S : Set (Site d)) v y) *
+          (bernoulliProductMeasure (E := Sym2 (Site d)) p hp).real
+            (withinConnEvent d (S : Set (Site d)) y x) := by
+  set μ := bernoulliProductMeasure (E := Sym2 (Site d)) p hp
+  set W : Site d → Site d → Set (ConfigSpace (Sym2 (Site d))) :=
+    fun a b => withinConnEvent d (S : Set (Site d)) a b
+  calc μ.real (W v x)
+      ≤ μ.real (withinConnEvent d ((S \ K : Finset (Site d)) : Set (Site d)) v x ∪
+          ⋃ y ∈ K, disjointOccurrence (W v y) (W y x)) :=
+        measureReal_mono (anT_within_subset_avoid S K v x)
+    _ ≤ μ.real (withinConnEvent d ((S \ K : Finset (Site d)) : Set (Site d)) v x) +
+          μ.real (⋃ y ∈ K, disjointOccurrence (W v y) (W y x)) := measureReal_union_le _ _
+    _ ≤ _ := by
+        gcongr
+        refine (measureReal_biUnion_finset_le K _).trans (Finset.sum_le_sum fun y _ => ?_)
+        exact ibk_inequality_of_finite_dependsOn hp (edgesWithinFinset S)
+          (withinConnEvent_dependsOn S v y) (withinConnEvent_dependsOn S y x)
+          (isIncreasing_withinConnEvent _ v y) (isIncreasing_withinConnEvent _ y x)
+
+/-- `0 ↔ u inside S` means `u` is in the cluster of `0` inside `S`. -/
+theorem anT_mem_within_iff_cluster {S : Set (Site d)} {o u : Site d}
+    {ω : ConfigSpace (Sym2 (Site d))} :
+    ω ∈ withinConnEvent d S o u ↔ u ∈ clusterWithin d ω S o :=
+  ⟨fun ⟨ho, hu, h⟩ => ⟨hu, ho, h⟩, fun ⟨hu, ho, h⟩ => ⟨ho, hu, h⟩⟩
+
+/-- `{C_S(0) = K}` is measurable (a cylinder event). -/
+theorem anT_measurableSet_clusterEvent {S : Finset (Site d)} (hoS : origin d ∈ (S : Set (Site d)))
+    (K : Finset (Site d)) :
+    MeasurableSet (clusterEvent d (S : Set (Site d)) (origin d) (K : Set (Site d))) := by
+  rw [eq_cylinder_restrict_image _ _ (clusterEvent_dependsOn (K := K) hoS)]
+  exact MeasurableSet.cylinder _ (Set.toFinite _).measurableSet
+
+/-- **Cluster decomposition.** Summing over the possible clusters `K ⊆ S` of the origin. -/
+theorem anT_sum_clusterEvent (p : ℝ≥0) (hp : p ≤ 1) (S : Finset (Site d))
+    (B : Set (ConfigSpace (Sym2 (Site d))))
+    (hB : ∀ K ∈ S.powerset,
+      MeasurableSet (clusterEvent d (S : Set (Site d)) (origin d) (K : Set (Site d)) ∩ B)) :
+    (bernoulliProductMeasure (E := Sym2 (Site d)) p hp).real B =
+      ∑ K ∈ S.powerset, (bernoulliProductMeasure (E := Sym2 (Site d)) p hp).real
+        (clusterEvent d (S : Set (Site d)) (origin d) (K : Set (Site d)) ∩ B) := by
+  classical
+  have hcover : B = ⋃ K ∈ S.powerset,
+      clusterEvent d (S : Set (Site d)) (origin d) (K : Set (Site d)) ∩ B := by
+    ext ω
+    simp only [Set.mem_iUnion, Set.mem_inter_iff, exists_and_right, exists_prop]
+    refine ⟨fun hω => ⟨⟨S.filter (· ∈ clusterWithin d ω (S : Set (Site d)) (origin d)),
+      Finset.mem_powerset.mpr (Finset.filter_subset _ _), ?_⟩, hω⟩, fun h => h.2⟩
+    change clusterWithin d ω (S : Set (Site d)) (origin d) = _
+    ext y
+    simp only [Finset.coe_filter, Set.mem_ofPred_eq]
+    exact ⟨fun hy => ⟨Finset.mem_coe.mp hy.1, hy⟩, fun hy => hy.2⟩
+  have hdisj : (S.powerset : Set (Finset (Site d))).PairwiseDisjoint
+      (fun K => clusterEvent d (S : Set (Site d)) (origin d) (K : Set (Site d)) ∩ B) := by
+    intro K _ K' _ hne
+    rw [Function.onFun, Set.disjoint_left]
+    rintro ω ⟨hK, _⟩ ⟨hK', _⟩
+    exact hne (Finset.coe_inj.mp ((hK : clusterWithin d ω _ _ = _).symm.trans hK'))
+  conv_lhs => rw [hcover]
+  exact measureReal_biUnion_finset hdisj hB
+
+/-- On `{C_S(0) = K}`, `0 ↔ u inside S` iff `u ∈ K`. -/
+theorem anT_within_iff_of_cluster {S : Set (Site d)} {K : Finset (Site d)} {u : Site d}
+    {ω : ConfigSpace (Sym2 (Site d))} (hω : ω ∈ clusterEvent d S (origin d) (K : Set (Site d))) :
+    ω ∈ withinConnEvent d S (origin d) u ↔ u ∈ K := by
+  rw [anT_mem_within_iff_cluster, (hω : clusterWithin d ω S (origin d) = K), Finset.mem_coe]
+
+/-- `∑_{K ∋ u, y} ℙ(C(0) = K) = ℙ(0 ↔ u, 0 ↔ y)`, all inside `S`. -/
+theorem anT_sum_cluster_pair (p : ℝ≥0) (hp : p ≤ 1) {S : Finset (Site d)}
+    (hoS : origin d ∈ (S : Set (Site d))) (u y : Site d) :
+    ∑ K ∈ S.powerset.filter (fun K => u ∈ K ∧ y ∈ K),
+        (bernoulliProductMeasure (E := Sym2 (Site d)) p hp).real
+          (clusterEvent d (S : Set (Site d)) (origin d) (K : Set (Site d))) =
+      (bernoulliProductMeasure (E := Sym2 (Site d)) p hp).real
+        (withinConnEvent d (S : Set (Site d)) (origin d) u ∩
+          withinConnEvent d (S : Set (Site d)) (origin d) y) := by
+  classical
+  have hpiece : ∀ K : Finset (Site d),
+      clusterEvent d (S : Set (Site d)) (origin d) (K : Set (Site d)) ∩
+        (withinConnEvent d (S : Set (Site d)) (origin d) u ∩
+          withinConnEvent d (S : Set (Site d)) (origin d) y) =
+      if u ∈ K ∧ y ∈ K then clusterEvent d (S : Set (Site d)) (origin d) (K : Set (Site d))
+      else ∅ := by
+    intro K
+    ext ω
+    split_ifs with h
+    · exact ⟨fun h' => h'.1, fun h' => ⟨h', (anT_within_iff_of_cluster h').mpr h.1,
+        (anT_within_iff_of_cluster h').mpr h.2⟩⟩
+    · simp only [Set.mem_inter_iff, Set.mem_empty_iff_false, iff_false, not_and]
+      intro h' hu hy
+      exact h ⟨(anT_within_iff_of_cluster h').mp hu, (anT_within_iff_of_cluster h').mp hy⟩
+  rw [anT_sum_clusterEvent p hp S _ fun K _ => by
+    rw [hpiece K]; split_ifs
+    · exact anT_measurableSet_clusterEvent hoS K
+    · exact MeasurableSet.empty]
+  rw [Finset.sum_filter]
+  refine Finset.sum_congr rfl fun K _ => ?_
+  rw [hpiece K]
+  split_ifs <;> simp
+
+/-- The event that `u` is in the cluster `C` of the origin inside `S` and `v ↔ x` inside
+`S \ C`. -/
+def anT_offClusterEvent (S : Finset (Site d)) (u v x : Site d) :
+    Set (ConfigSpace (Sym2 (Site d))) :=
+  {ω | u ∈ clusterWithin d ω (S : Set (Site d)) (origin d) ∧
+    ω ∈ withinConnEvent d ((S : Set (Site d)) \ clusterWithin d ω (S : Set (Site d)) (origin d))
+      v x}
+
+/-- On `{C_S(0) = K}`, `F_{u,v}` is `{u ∈ K}` and `v ↔ x inside S \ K`. -/
+theorem anT_clusterEvent_inter_offCluster (S K : Finset (Site d)) (u v x : Site d) :
+    clusterEvent d (S : Set (Site d)) (origin d) (K : Set (Site d)) ∩
+        anT_offClusterEvent S u v x =
+      if u ∈ K then clusterEvent d (S : Set (Site d)) (origin d) (K : Set (Site d)) ∩
+        withinConnEvent d ((S \ K : Finset (Site d)) : Set (Site d)) v x else ∅ := by
+  ext ω
+  simp only [Set.mem_inter_iff, anT_offClusterEvent, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨hK, hu, hc⟩
+    have hK' : clusterWithin d ω (S : Set (Site d)) (origin d) = K := hK
+    rw [hK'] at hu hc
+    simp only [Finset.mem_coe.mp hu, ↓reduceIte]
+    exact ⟨hK, by rwa [Finset.coe_sdiff]⟩
+  · intro h
+    split_ifs at h with hu
+    · obtain ⟨hK, hc⟩ := h
+      have hK' : clusterWithin d ω (S : Set (Site d)) (origin d) = K := hK
+      refine ⟨hK, by rw [hK']; exact Finset.mem_coe.mpr hu, ?_⟩
+      rw [hK', ← Finset.coe_sdiff]; exact hc
+    · exact absurd h (Set.notMem_empty ω)
+
+/-- Edges touching `K` are not edges of `S \ K`. -/
+theorem anT_disjoint_incident_sdiff (S K : Finset (Site d)) :
+    Disjoint (incidentWithinFinset K S) (edgesWithinFinset (S \ K)) := by
+  rw [Finset.disjoint_left]
+  intro e he he'
+  obtain ⟨a, haK, b, _, rfl⟩ := mem_incidentWithinFinset.mp he
+  obtain ⟨c, hc, c', hc', hcc⟩ := mem_edgesWithinFinset.mp he'
+  rcases Sym2.eq_iff.mp hcc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · exact (Finset.mem_sdiff.mp hc).2 haK
+  · exact (Finset.mem_sdiff.mp hc').2 haK
+
+/-- **Off-cluster lower bound.** For `t ∈ [0, 1]` and `0 ∈ S`,
+`ℙ(0 ↔ u) ℙ(v ↔ x) - ∑_{y ∈ S} ℙ(0 ↔ u, 0 ↔ y) τ(v, y) τ(y, x) ≤ ℙ(F_{u,v})`, all connections
+inside `S` except `τ`. -/
+theorem anT_offCluster_ge {t : ℝ} (ht' : t.toNNReal ≤ 1) {S : Finset (Site d)}
+    (hoS : origin d ∈ (S : Set (Site d))) (u v x : Site d) :
+    (bernoulliProductMeasure (E := Sym2 (Site d)) t.toNNReal ht').real
+          (withinConnEvent d (S : Set (Site d)) (origin d) u) *
+        (bernoulliProductMeasure (E := Sym2 (Site d)) t.toNNReal ht').real
+          (withinConnEvent d (S : Set (Site d)) v x) -
+      ∑ y ∈ S, (bernoulliProductMeasure (E := Sym2 (Site d)) t.toNNReal ht').real
+          (withinConnEvent d (S : Set (Site d)) (origin d) u ∩
+            withinConnEvent d (S : Set (Site d)) (origin d) y) *
+        tri_conn d t v y * tri_conn d t y x ≤
+      (bernoulliProductMeasure (E := Sym2 (Site d)) t.toNNReal ht').real
+        (anT_offClusterEvent S u v x) := by
+  classical
+  have ht1 : t ≤ 1 := by rwa [Real.toNNReal_le_one] at ht'
+  set μ := bernoulliProductMeasure (E := Sym2 (Site d)) t.toNNReal ht'
+  set E : Finset (Site d) → Set (ConfigSpace (Sym2 (Site d))) := fun K =>
+    clusterEvent d (S : Set (Site d)) (origin d) (K : Set (Site d))
+  set f : Site d → ℝ := fun y => tri_conn d t v y * tri_conn d t y x
+  set P := S.powerset
+  have hf0 : ∀ y, 0 ≤ f y := fun y => mul_nonneg (tri_conn_nonneg d t _ _) (tri_conn_nonneg d t _ _)
+  have hindep : ∀ K : Finset (Site d), μ.real (E K ∩
+      withinConnEvent d ((S \ K : Finset (Site d)) : Set (Site d)) v x) =
+      μ.real (E K) * μ.real (withinConnEvent d ((S \ K : Finset (Site d)) : Set (Site d)) v x) :=
+    fun K => indep_cylinder_inf _ ht' _ _ (incidentWithinFinset K S) (edgesWithinFinset (S \ K))
+      (anT_disjoint_incident_sdiff S K) (clusterEvent_dependsOn hoS)
+      (withinConn_dependsOn (S \ K) v x)
+  have hrev : ∀ K ∈ P, μ.real (withinConnEvent d (S : Set (Site d)) v x) -
+      ∑ y ∈ S, (if y ∈ K then f y else 0) ≤
+      μ.real (withinConnEvent d ((S \ K : Finset (Site d)) : Set (Site d)) v x) := by
+    intro K hK
+    have hKS := Finset.mem_powerset.mp hK
+    have h1 := anT_bk_reversal t.toNNReal ht' S K v x
+    have h2 : ∑ y ∈ K, μ.real (withinConnEvent d (S : Set (Site d)) v y) *
+        μ.real (withinConnEvent d (S : Set (Site d)) y x) ≤
+          ∑ y ∈ S, (if y ∈ K then f y else 0) := by
+      rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.inter_eq_right.mpr hKS]
+      exact Finset.sum_le_sum fun y _ => mul_le_mul (tbr_within_le_conn ht1 ht' _ _ _)
+        (tbr_within_le_conn ht1 ht' _ _ _) measureReal_nonneg (tri_conn_nonneg d t _ _)
+    linarith
+  have hpair := fun y => anT_sum_cluster_pair t.toNNReal ht' hoS u y
+  have hsingle : ∑ K ∈ P.filter (fun K => u ∈ K), μ.real (E K) =
+      μ.real (withinConnEvent d (S : Set (Site d)) (origin d) u) := by
+    have := hpair u
+    simp only [and_self, Set.inter_self] at this
+    exact this
+  calc _ = ∑ K ∈ P.filter (fun K => u ∈ K), μ.real (E K) *
+          (μ.real (withinConnEvent d (S : Set (Site d)) v x) -
+            ∑ y ∈ S, (if y ∈ K then f y else 0)) := by
+        simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hsingle, Finset.mul_sum]
+        congr 1
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun y _ => ?_
+        rw [← hpair y, Finset.sum_mul, Finset.sum_mul, Finset.sum_filter, Finset.sum_filter]
+        refine Finset.sum_congr rfl fun K _ => ?_
+        by_cases hu : u ∈ K <;> by_cases hy : y ∈ K <;> simp [hu, hy, f, E, μ, mul_assoc]
+    _ ≤ ∑ K ∈ P.filter (fun K => u ∈ K), μ.real (E K) *
+          μ.real (withinConnEvent d ((S \ K : Finset (Site d)) : Set (Site d)) v x) :=
+        Finset.sum_le_sum fun K hK => mul_le_mul_of_nonneg_left
+          (hrev K (Finset.mem_filter.mp hK).1) measureReal_nonneg
+    _ = ∑ K ∈ P, μ.real (E K ∩ anT_offClusterEvent S u v x) := by
+        rw [Finset.sum_filter]
+        refine Finset.sum_congr rfl fun K _ => ?_
+        rw [anT_clusterEvent_inter_offCluster]
+        split_ifs
+        · exact (hindep K).symm
+        · simp
+    _ = μ.real (anT_offClusterEvent S u v x) := by
+        refine (anT_sum_clusterEvent _ ht' S _ fun K _ => ?_).symm
+        rw [anT_clusterEvent_inter_offCluster]
+        split_ifs
+        · exact (anT_measurableSet_clusterEvent hoS K).inter (anT_measurableSet_withinConn _ v x)
+        · exact MeasurableSet.empty
+
+/-- `F_{u,v}` is measurable: on each `{C(0) = K}` it is a box connection event. -/
+theorem anT_measurableSet_offCluster {S : Finset (Site d)} (hoS : origin d ∈ (S : Set (Site d)))
+    (u v x : Site d) : MeasurableSet (anT_offClusterEvent S u v x) := by
+  classical
+  have hcover : anT_offClusterEvent S u v x = ⋃ K ∈ S.powerset,
+      clusterEvent d (S : Set (Site d)) (origin d) (K : Set (Site d)) ∩
+        anT_offClusterEvent S u v x := by
+    ext ω
+    simp only [Set.mem_iUnion, Set.mem_inter_iff, exists_and_right, exists_prop]
+    refine ⟨fun hω => ⟨⟨S.filter (· ∈ clusterWithin d ω (S : Set (Site d)) (origin d)),
+      Finset.mem_powerset.mpr (Finset.filter_subset _ _), ?_⟩, hω⟩, fun h => h.2⟩
+    change clusterWithin d ω (S : Set (Site d)) (origin d) = _
+    ext y
+    simp only [Finset.coe_filter, Set.mem_ofPred_eq]
+    exact ⟨fun hy => ⟨Finset.mem_coe.mp hy.1, hy⟩, fun hy => hy.2⟩
+  rw [hcover]
+  refine Finset.measurableSet_biUnion _ fun K _ => ?_
+  rw [anT_clusterEvent_inter_offCluster]
+  split_ifs
+  · exact (anT_measurableSet_clusterEvent hoS K).inter (anT_measurableSet_withinConn _ v x)
+  · exact MeasurableSet.empty
+
+/-- On `F_{u,v}` the edge `{u, v}` is pivotal for `{0 ↔ x inside S}`: opening it joins the
+cluster of `0` to `x` through `v`, while with it closed `x` stays outside the cluster. -/
+theorem anT_offCluster_subset_pivotal {S : Finset (Site d)} {u v x : Site d}
+    (huv : (hypercubicLattice d).Adj u v) :
+    anT_offClusterEvent S u v x ⊆
+      {ω | IsPivotal s(u, v) (withinConnEvent d (S : Set (Site d)) (origin d) x) ω} := by
+  rintro ω ⟨⟨huS, hoS, h0u⟩, hv', hx', hvx⟩
+  have hvS : v ∈ (S : Set (Site d)) := hv'.1
+  have hxS : x ∈ (S : Set (Site d)) := hx'.1
+  have hinc := isIncreasing_withinConnEvent (d := d) (S : Set (Site d))
+  have hopen : setOpen s(u, v) ω ∈ withinConnEvent d (S : Set (Site d)) (origin d) x := by
+    obtain ⟨_, _, h1⟩ := hinc (origin d) u (anT_le_setOpen s(u, v) ω) ⟨hoS, huS, h0u⟩
+    have hvx' : ω ∈ withinConnEvent d (S : Set (Site d)) v x :=
+      tbr_withinConnEvent_mono Set.sdiff_subset v x ⟨hv', hx', hvx⟩
+    obtain ⟨_, _, h2⟩ := hinc v x (anT_le_setOpen s(u, v) ω) hvx'
+    have hadj : (openSubgraphInduce d (setOpen s(u, v) ω) (S : Set (Site d))).Adj
+        ⟨u, huS⟩ ⟨v, hvS⟩ := by
+      rw [openSubgraphInduce_adj, openSubgraph_adj]
+      exact ⟨huv, setOpen_self _ _⟩
+    exact ⟨hoS, hxS, (h1.trans hadj.reachable).trans h2⟩
+  have hclosed : setClosed s(u, v) ω ∉ withinConnEvent d (S : Set (Site d)) (origin d) x := by
+    intro hc
+    have hω := hinc (origin d) x (anT_setClosed_le s(u, v) ω) hc
+    exact hx'.2 (anT_mem_within_iff_cluster.mp hω)
+  intro heq
+  exact hclosed (heq ▸ hopen)
+
+/-- **The per-edge pivotal lower bound**, proved. -/
+theorem anT_pivotalLowerBound : anT_PivotalLowerBound d := by
+  intro t ht' n u v x huv hu hv hx
+  set S := boxFinset d n
+  set μ := bernoulliProductMeasure (E := Sym2 (Site d)) t.toNNReal ht'
+  have hoS : origin d ∈ (S : Set (Site d)) :=
+    Finset.mem_coe.mpr (mem_boxFinset.mpr fun i => by simp [origin])
+  have h1 := anT_offCluster_ge ht' hoS u v x
+  have h2 := anT_offCluster_ge ht' hoS v u x
+  have hdisj : Disjoint (anT_offClusterEvent S u v x) (anT_offClusterEvent S v u x) := by
+    rw [Set.disjoint_left]
+    rintro ω ⟨_, hv', _, _⟩ ⟨hvC, _⟩
+    exact hv'.2 hvC
+  have hsub : anT_offClusterEvent S u v x ∪ anT_offClusterEvent S v u x ⊆
+      {ω | IsPivotal s(u, v) (withinConnEvent d (S : Set (Site d)) (origin d) x) ω} := by
+    refine Set.union_subset (anT_offCluster_subset_pivotal huv) ?_
+    rw [Sym2.eq_swap]
+    exact anT_offCluster_subset_pivotal huv.symm
+  have hU := measureReal_union (μ := μ) hdisj (anT_measurableSet_offCluster hoS v u x)
+  unfold anT_edgeWeight
+  calc _ ≤ μ.real (anT_offClusterEvent S u v x) + μ.real (anT_offClusterEvent S v u x) :=
+        add_le_add h1 h2
+    _ = μ.real (anT_offClusterEvent S u v x ∪ anT_offClusterEvent S v u x) := hU.symm
+    _ ≤ _ := measureReal_mono hsub
+
+/-! ## J. The Aizenman–Newman bound from a small neighbour triangle -/
+
+/-- **The Aizenman–Newman box inequality**, unconditional for `d ≥ 1`. -/
+theorem anT_boxDerivLowerBound (hd : 0 < d) : anT_BoxDerivLowerBound d :=
+  anT_boxDerivLowerBound_of hd anT_pivotalLowerBound anT_treeGraphBound
+
+/-- **The one-step Aizenman–Newman lower bound**, unconditional for `d ≥ 1`:
+`χ(q) - χ(p) ≥ (q - p)(2d χ(p)² - w χ(q)²)` for `0 ≤ p ≤ q < p_c` and `0 ≤ W(q) ≤ w`. -/
+theorem anT_incrementLowerBound (hd : 0 < d) : anT_IncrementLowerBound d :=
+  anT_incrementLowerBound_of_box hd (anT_boxDerivLowerBound hd)
+
+/-- **The Aizenman–Newman theorem from a small neighbour triangle.** If `W(p_c) < 2d`, the
+conclusion of `tri_AizenmanNewmanTheorem` holds, with `c = 2d - W(p_c)` and `p₀ = 0`. -/
+theorem anT_aizenmanNewmanTheorem (hd : 0 < d) (hW : anT_nbrTriangle d (pc d) < 2 * d) :
+    tri_AizenmanNewmanTheorem d :=
+  anT_aizenmanNewmanTheorem_of_small hd (anT_incrementLowerBound hd) hW
+
+/-- **`γ = 1` from a small neighbour triangle.** For `d ≥ 2`, `W(p_c) < 2d` alone gives
+`log χ(p) / log (1 / (p_c - p)) → 1` as `p ↑ p_c`. -/
+theorem anT_gamma_eq_one (hd : 2 ≤ d) (hW : anT_nbrTriangle d (pc d) < 2 * d) :
+    Tendsto (fun p => Real.log (tri_chi d p) / Real.log (1 / ((pc d : ℝ) - p)))
+      (𝓝[<] (pc d : ℝ)) (𝓝 1) :=
+  anT_gamma_eq_one_of_small hd (anT_incrementLowerBound (by omega)) hW
 
 end Percolation
 
