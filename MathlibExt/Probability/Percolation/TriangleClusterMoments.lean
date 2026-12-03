@@ -941,6 +941,177 @@ theorem tcm_moment_le_of_triangle (hd : 0 < d) (hT : tri_TriangleCondition d) :
 
 end MomentBounds
 
+/-! ## H. Lower bounds and the gap exponent -/
+
+section Gap
+
+variable {d : ℕ}
+
+theorem tcm_measurable_clusterSize : Measurable (tcm_clusterSize d) :=
+  Measurable.tsum fun y => measurable_const.indicator (measurableSet_connected _ y)
+
+/-- **Log-convexity of the moments** (Cauchy–Schwarz), with no hypothesis:
+`E[|C|^{k+1}]² ≤ E[|C|^k] E[|C|^{k+2}]`. -/
+theorem tcm_moment_sq_le (p : ℝ) (k : ℕ) :
+    tcm_moment d p (k + 1) ^ 2 ≤ tcm_moment d p k * tcm_moment d p (k + 2) := by
+  simp_rw [tcm_moment_eq_lintegral]
+  set S := tcm_clusterSize d
+  have hS : Measurable S := tcm_measurable_clusterSize
+  have hfg : ∀ ω, S ω ^ ((k : ℝ) / 2) * S ω ^ (((k + 2 : ℕ) : ℝ) / 2) = S ω ^ (k + 1) := by
+    intro ω
+    rw [← ENNReal.rpow_add_of_nonneg _ _ (by positivity) (by positivity), ← ENNReal.rpow_natCast]
+    congr 1; push_cast; ring
+  have hsq : ∀ (ω) (m : ℕ), (S ω ^ ((m : ℝ) / 2)) ^ (2 : ℝ) = S ω ^ m := by
+    intro ω m
+    rw [← ENNReal.rpow_mul, ← ENNReal.rpow_natCast]
+    congr 1; ring
+  have hH := ENNReal.lintegral_mul_le_Lp_mul_Lq (tcm_mu d p) Real.HolderConjugate.two_two
+    ((hS.pow_const ((k : ℝ) / 2)).aemeasurable)
+    ((hS.pow_const (((k + 2 : ℕ) : ℝ) / 2)).aemeasurable)
+  simp only [Pi.mul_apply, hfg, hsq] at hH
+  have hhalf : ∀ x : ℝ≥0∞, (x ^ (1 / 2 : ℝ)) ^ 2 = x := by
+    intro x; rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+  calc (∫⁻ ω, S ω ^ (k + 1) ∂tcm_mu d p) ^ 2
+      ≤ ((∫⁻ ω, S ω ^ k ∂tcm_mu d p) ^ (1 / 2 : ℝ) *
+          (∫⁻ ω, S ω ^ (k + 2) ∂tcm_mu d p) ^ (1 / 2 : ℝ)) ^ 2 := pow_le_pow_left₀ bot_le hH 2
+    _ = _ := by rw [mul_pow, hhalf, hhalf]
+
+theorem tcm_one_le_moment {p : ℝ} (hp : p.toNNReal ≤ 1) (k : ℕ) : 1 ≤ tcm_moment d p k := by
+  have h : tcm_groupConn d (origin d) (fun _ : Fin k => origin d) Finset.univ = Set.univ := by
+    ext ω; simp [tcm_groupConn, connected_refl]
+  calc (1 : ℝ≥0∞) = tcm_mu d p (tcm_groupConn d (origin d) (fun _ : Fin k => origin d)
+        Finset.univ) := by rw [h]; simp [tcm_mu, hp]
+    _ ≤ tcm_moment d p k := le_tsum (fun x : Fin k → Site d =>
+        tcm_mu d p (tcm_groupConn d (origin d) x Finset.univ)) _
+
+/-- **From the second moment to all moments.** If all moments are finite and
+`a E[|C|] ≤ E[|C|²]`, then `a E[|C|^{k+1}] ≤ E[|C|^{k+2}]` for every `k`, by log-convexity. -/
+theorem tcm_moment_ratio_ge {p : ℝ} (hp : p.toNNReal ≤ 1) (hfin : ∀ k, tcm_moment d p k < ⊤)
+    {a : ℝ≥0∞} (h2 : a * tcm_moment d p 1 ≤ tcm_moment d p 2) :
+    ∀ k, a * tcm_moment d p (k + 1) ≤ tcm_moment d p (k + 2) := by
+  intro k
+  induction k with
+  | zero => simpa using h2
+  | succ k ih =>
+    have h0 : tcm_moment d p (k + 1) ≠ 0 :=
+      (lt_of_lt_of_le one_pos (tcm_one_le_moment hp _)).ne'
+    have hsq := tcm_moment_sq_le (d := d) p (k + 1)
+    rw [← ENNReal.mul_le_mul_iff_right h0 (hfin _).ne]
+    calc tcm_moment d p (k + 1) * (a * tcm_moment d p (k + 1 + 1))
+        = (a * tcm_moment d p (k + 1)) * tcm_moment d p (k + 2) := by ring
+      _ ≤ tcm_moment d p (k + 2) * tcm_moment d p (k + 2) := mul_le_mul_left ih _
+      _ = tcm_moment d p (k + 1 + 1) ^ 2 := by ring
+      _ ≤ tcm_moment d p (k + 1) * tcm_moment d p (k + 1 + 2) := hsq
+
+theorem tcm_moment_ge_pow {p : ℝ} (hp : p.toNNReal ≤ 1) (hfin : ∀ k, tcm_moment d p k < ⊤)
+    {a : ℝ≥0∞} (h2 : a * tcm_moment d p 1 ≤ tcm_moment d p 2) :
+    ∀ k, a ^ k * tcm_moment d p 1 ≤ tcm_moment d p (k + 1) := by
+  intro k
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    calc a ^ (k + 1) * tcm_moment d p 1 = a * (a ^ k * tcm_moment d p 1) := by ring
+      _ ≤ a * tcm_moment d p (k + 1) := mul_le_mul_right ih _
+      _ ≤ tcm_moment d p (k + 2) := tcm_moment_ratio_ge hp hfin h2 k
+
+/-- **The second-moment lower bound** `E_p[|C|²] ≥ c χ(p)³` near `p_c` under the triangle
+condition: the lower half of the gap exponent `Δ = 2` (Aizenman–Newman 1984; B. G. Nguyen,
+*Gap exponents for percolation processes with triangle condition*, J. Stat. Phys. 49 (1987)
+235–243). A theorem in the literature, **not proved here**. -/
+def tcm_SecondMomentLowerBound (d : ℕ) : Prop :=
+  tri_TriangleCondition d → ∃ c > 0, ∃ p₀ : ℝ, 0 ≤ p₀ ∧ p₀ < pc d ∧ ∀ p : ℝ, p₀ ≤ p → p < pc d →
+    ENNReal.ofReal (c * tri_chi d p ^ 3) ≤ tcm_moment d p 2
+
+/-- **Rung 3, lower side.** From the second-moment lower bound: `E_p[|C|^{k+1}] ≥ c^k χ^{2k+1}` for
+every `k`, near `p_c` (`d ≥ 1`). -/
+theorem tcm_moment_ge_of_secondMoment (hd : 0 < d) (hS : tcm_SecondMomentLowerBound d)
+    (hT : tri_TriangleCondition d) :
+    ∃ c > 0, ∃ p₀ : ℝ, 0 ≤ p₀ ∧ p₀ < pc d ∧ ∀ (k : ℕ) (p : ℝ), p₀ ≤ p → p < pc d →
+      ENNReal.ofReal (c ^ k * tri_chi d p ^ (2 * k + 1)) ≤ tcm_moment d p (k + 1) := by
+  obtain ⟨c, hc, p₀, hp₀, hp₀c, h2⟩ := hS hT
+  refine ⟨c, hc, p₀, hp₀, hp₀c, fun k p hp hpc => ?_⟩
+  have hp0 : 0 ≤ p := hp₀.trans hp
+  have hp1 : p.toNNReal ≤ 1 := by
+    rw [Real.toNNReal_le_one]; exact hpc.le.trans (tri_pc_le_one d)
+  have hχ0 : 0 ≤ tri_chi d p := (tri_chi_pos hd hp0 hpc).le
+  have hm1 : tcm_moment d p 1 = ENNReal.ofReal (tri_chi d p) := by
+    rw [tcm_moment_one, tcm_chiE_eq hd hp0 hpc]
+  have ha : ENNReal.ofReal (c * tri_chi d p ^ 2) * tcm_moment d p 1 ≤ tcm_moment d p 2 := by
+    rw [hm1, ← ENNReal.ofReal_mul (by positivity)]
+    convert h2 p hp hpc using 2; ring
+  have := tcm_moment_ge_pow hp1 (tcm_moment_lt_top hd hp0 hpc) ha k
+  rw [hm1, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)] at this
+  convert this using 2; ring
+
+/-- **Rung 3: `Δ = 2`.** Under the triangle condition and the second-moment lower bound
+(`d ≥ 2`), there is `p₀ < p_c` such that for every `k` there are `0 < c₁ ≤ c₂` with
+`c₁ (p_c - p)^{-2} E[|C|^{k+1}] ≤ E[|C|^{k+2}] ≤ c₂ (p_c - p)^{-2} E[|C|^{k+1}]` on `[p₀, p_c)`:
+each moment ratio grows like `(p_c - p)^{-Δ}` with `Δ = 2`. The upper side uses only the
+triangle condition (rung 2) and the lower one; the lower side also uses `χ ≥ (2d (p_c - p))⁻¹`. -/
+theorem tcm_gap_eq_two (hd : 2 ≤ d) (hT : tri_TriangleCondition d)
+    (hS : tcm_SecondMomentLowerBound d) :
+    ∃ p₀ : ℝ, 0 ≤ p₀ ∧ p₀ < pc d ∧ ∀ k : ℕ, ∃ c₁ > 0, ∃ c₂ > 0, ∀ p : ℝ, p₀ ≤ p → p < pc d →
+      ENNReal.ofReal (c₁ / ((pc d : ℝ) - p) ^ 2) * tcm_moment d p (k + 1) ≤
+          tcm_moment d p (k + 2) ∧
+        tcm_moment d p (k + 2) ≤
+          ENNReal.ofReal (c₂ / ((pc d : ℝ) - p) ^ 2) * tcm_moment d p (k + 1) := by
+  have hd0 : 0 < d := by omega
+  obtain ⟨c, hc, p₁, hp₁, hp₁c, hlow⟩ := hS hT
+  obtain ⟨b, hb, p₂, hp₂, hp₂c, hup⟩ :=
+    tri_chi_le_of_triangle hd0 (anT_aizenmanNewmanTheorem_uncond hd0) hT
+  refine ⟨max p₁ p₂, le_max_of_le_left hp₁, max_lt hp₁c hp₂c, fun k => ?_⟩
+  have hdpos : (0 : ℝ) < 2 * d := by positivity
+  refine ⟨c / (2 * d) ^ 2, by positivity, (2 * k + 1)‼ / (c ^ k * b ^ 2), by positivity,
+    fun p hp hpc => ⟨?_, ?_⟩⟩
+  all_goals
+    have hp0 : 0 ≤ p := hp₁.trans ((le_max_left _ _).trans hp)
+    have hp1 : p.toNNReal ≤ 1 := by
+      rw [Real.toNNReal_le_one]; exact hpc.le.trans (tri_pc_le_one d)
+    have hδ : 0 < (pc d : ℝ) - p := sub_pos.mpr hpc
+    have hχpos := tri_chi_pos hd0 hp0 hpc
+    have hm1 : tcm_moment d p 1 = ENNReal.ofReal (tri_chi d p) := by
+      rw [tcm_moment_one, tcm_chiE_eq hd0 hp0 hpc]
+    have ha : ENNReal.ofReal (c * tri_chi d p ^ 2) * tcm_moment d p 1 ≤ tcm_moment d p 2 := by
+      rw [hm1, ← ENNReal.ofReal_mul (by positivity)]
+      convert hlow p ((le_max_left _ _).trans hp) hpc using 2; ring
+  · -- lower side: `a E[|C|^{k+1}] ≤ E[|C|^{k+2}]` with `a = c χ² ≥ c (2d (p_c - p))^{-2}`
+    refine le_trans (mul_le_mul_left (ENNReal.ofReal_le_ofReal ?_) _)
+      (tcm_moment_ratio_ge hp1 (tcm_moment_lt_top hd0 hp0 hpc) ha k)
+    have hχ := tri_chi_ge_of_russoBK hd (tri_russoBKBound hd0) hp0 hpc
+    have h1 : (2 * (d : ℝ) * ((pc d : ℝ) - p))⁻¹ ^ 2 ≤ tri_chi d p ^ 2 :=
+      pow_le_pow_left₀ (by positivity) hχ 2
+    calc c / (2 * d) ^ 2 / ((pc d : ℝ) - p) ^ 2
+        = c * (2 * (d : ℝ) * ((pc d : ℝ) - p))⁻¹ ^ 2 := by field_simp
+      _ ≤ c * tri_chi d p ^ 2 := mul_le_mul_of_nonneg_left h1 hc.le
+  · -- upper side: `E[|C|^{k+2}] ≤ (2k+1)‼ χ^{2k+3}` and `E[|C|^{k+1}] ≥ c^k χ^{2k+1}`
+    have hlowk := tcm_moment_ge_pow hp1 (tcm_moment_lt_top hd0 hp0 hpc) ha k
+    rw [hm1, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)] at hlowk
+    have hupk := tcm_moment_le_chi hd0 hp0 hpc (k + 2)
+    have hχ : tri_chi d p ≤ (b * ((pc d : ℝ) - p))⁻¹ := hup p ((le_max_right _ _).trans hp) hpc
+    have hexp : 2 * (k + 2) - 3 = 2 * k + 1 := by omega
+    have hexp' : 2 * (k + 2) - 1 = 2 * k + 3 := by omega
+    rw [hexp, hexp', ← ENNReal.ofReal_pow hχpos.le, ← ENNReal.ofReal_natCast,
+      ← ENNReal.ofReal_mul (by positivity)] at hupk
+    refine hupk.trans ?_
+    refine le_trans ?_ (mul_le_mul_right hlowk _)
+    rw [← ENNReal.ofReal_mul (by positivity)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have hχ2 : tri_chi d p ^ 2 ≤ ((b * ((pc d : ℝ) - p))⁻¹) ^ 2 :=
+      pow_le_pow_left₀ hχpos.le hχ 2
+    have hck : 0 < c ^ k := pow_pos hc k
+    calc ((2 * k + 1)‼ : ℝ) * tri_chi d p ^ (2 * k + 3)
+        = ((2 * k + 1)‼ / c ^ k) * tri_chi d p ^ 2 *
+            ((c * tri_chi d p ^ 2) ^ k * tri_chi d p) := by
+          field_simp
+          ring
+      _ ≤ ((2 * k + 1)‼ / c ^ k) * ((b * ((pc d : ℝ) - p))⁻¹) ^ 2 *
+            ((c * tri_chi d p ^ 2) ^ k * tri_chi d p) := by gcongr
+      _ = (2 * k + 1)‼ / (c ^ k * b ^ 2) / ((pc d : ℝ) - p) ^ 2 *
+            ((c * tri_chi d p ^ 2) ^ k * tri_chi d p) := by
+          field_simp
+
+end Gap
+
 end Percolation
 
 end StatMech
