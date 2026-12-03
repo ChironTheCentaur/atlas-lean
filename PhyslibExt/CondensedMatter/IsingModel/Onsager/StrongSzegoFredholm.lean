@@ -1506,6 +1506,7 @@ lemma geomSeq_fac {s : ℂ} (hs : ‖s‖ * M ≤ 1) : GeomSeq (fac g s) 3 R⁻�
         Real.exp_le_exp.2 ((Complex.re_le_norm _).trans ((norm_mul_le_of_bound (hM z hz)).trans hs))
     _ ≤ 3 := (Real.exp_one_lt_d9.trans (by norm_num)).le
 
+omit hM in
 lemma fac_sub_delta_eq (s : ℂ) :
     fac g s - deltaZ = circleCoeff fun z => Complex.exp (s * g z) - 1 := by
   have hR₀ : 1 < R₀ := by linarith
@@ -1514,11 +1515,12 @@ lemma fac_sub_delta_eq (s : ℂ) :
     ((hg.const_mul s).cexp) (differentiableOn_const 1) n
   rw [Pi.sub_apply, ← circleCoeff_one n, fac]; exact this.symm
 
+omit hM in
 lemma fac_sub_lin_eq (s : ℂ) :
     fac g s - deltaZ - s • circleCoeff g =
       circleCoeff fun z => Complex.exp (s * g z) - 1 - s * g z := by
   have hR₀ : 1 < R₀ := by linarith
-  rw [fac_sub_delta_eq hR1 hRR hg hM s]
+  rw [fac_sub_delta_eq hR1 hRR hg s]
   funext n
   have := circleCoeff_sub hR₀ (F := fun z => Complex.exp (s * g z) - 1) (G := fun z => s * g z)
     (((hg.const_mul s).cexp).sub_const 1) (hg.const_mul s) n
@@ -1526,14 +1528,14 @@ lemma fac_sub_lin_eq (s : ℂ) :
 
 lemma geomSeq_fac_sub_delta {s : ℂ} (hs : ‖s‖ * M ≤ 1) :
     GeomSeq (fac g s - deltaZ) (2 * (‖s‖ * M)) R⁻¹ := by
-  rw [fac_sub_delta_eq hR1 hRR hg hM s]
+  rw [fac_sub_delta_eq hR1 hRR hg s]
   refine geomSeq_circleCoeff hR1 hRR (((hg.const_mul s).cexp).sub_const 1) fun z hz => ?_
   have hw := norm_mul_le_of_bound (s := s) (hM z hz)
   exact (Complex.norm_exp_sub_one_le (hw.trans hs)).trans (by linarith)
 
 lemma geomSeq_fac_sub_lin {s : ℂ} (hs : ‖s‖ * M ≤ 1) :
     GeomSeq (fac g s - deltaZ - s • circleCoeff g) ((‖s‖ * M) ^ 2) R⁻¹ := by
-  rw [fac_sub_lin_eq hR1 hRR hg hM s]
+  rw [fac_sub_lin_eq hR1 hRR hg s]
   refine geomSeq_circleCoeff hR1 hRR ((((hg.const_mul s).cexp).sub_const 1).sub
     (hg.const_mul s)) fun z hz => ?_
   have hw := norm_mul_le_of_bound (s := s) (hM z hz)
@@ -1551,45 +1553,48 @@ variable {g : ℂ → ℂ} {R₀ R M : ℝ} (hR1 : 1 < R) (hRR : R < R₀)
   {s : ℂ} (hs : ‖s‖ * M ≤ 1)
 include hR1 hRR hg hM hs
 
+omit hRR hg hM hs in
 private lemma q_facts : 0 < R⁻¹ ∧ R⁻¹ < 1 :=
   ⟨inv_pos.2 (by linarith), inv_lt_one_of_one_lt₀ hR1⟩
 
 lemma l1Z_fac_le : l1Z (fac g s) ≤ ENNReal.ofReal (3 / (1 - R⁻¹)) :=
-  l1Z_le_of_geomSeq (geomSeq_fac hR1 hRR hg hM hs) (q_facts hR1 hRR hg hM hs).1
-    (q_facts hR1 hRR hg hM hs).2
+  l1Z_le_of_geomSeq (geomSeq_fac hR1 hRR hg hM hs) (q_facts hR1).1
+    (q_facts hR1).2
 
 lemma l1Z_fac_sub_delta_le :
     l1Z (fac g s - deltaZ) ≤ ENNReal.ofReal (2 * (‖s‖ * M) / (1 - R⁻¹)) :=
-  l1Z_le_of_geomSeq (geomSeq_fac_sub_delta hR1 hRR hg hM hs) (q_facts hR1 hRR hg hM hs).1
-    (q_facts hR1 hRR hg hM hs).2
+  l1Z_le_of_geomSeq (geomSeq_fac_sub_delta hR1 hRR hg hM hs) (q_facts hR1).1
+    (q_facts hR1).2
 
 lemma l1M_Hk_fac_le :
     l1M (Hk (fac g s)) ≤ ENNReal.ofReal (2 * (‖s‖ * M) / (1 - R⁻¹) ^ 2) := by
   rw [← Hk_sub_deltaZ]
   exact l1M_Hk_le_of_geomSeq (geomSeq_fac_sub_delta hR1 hRR hg hM hs)
-    (q_facts hR1 hRR hg hM hs).1 (q_facts hR1 hRR hg hM hs).2
+    (q_facts hR1).1 (q_facts hR1).2
 
+omit hs in
 lemma l1M_Hk_lin_le :
     l1M (Hk (s • circleCoeff g)) ≤ ENNReal.ofReal (‖s‖ * M / (1 - R⁻¹) ^ 2) :=
   l1M_Hk_le_of_geomSeq ((geomSeq_coeff_g hR1 hRR hg hM).smul s)
-    (q_facts hR1 hRR hg hM hs).1 (q_facts hR1 hRR hg hM hs).2
+    (q_facts hR1).1 (q_facts hR1).2
 
 lemma l1M_Hk_fac_sub_lin_le :
     l1M (Hk (fac g s - s • circleCoeff g)) ≤ ENNReal.ofReal ((‖s‖ * M) ^ 2 / (1 - R⁻¹) ^ 2) := by
   rw [← Hk_sub_deltaZ, sub_right_comm]
   exact l1M_Hk_le_of_geomSeq (geomSeq_fac_sub_lin hR1 hRR hg hM hs)
-    (q_facts hR1 hRR hg hM hs).1 (q_facts hR1 hRR hg hM hs).2
+    (q_facts hR1).1 (q_facts hR1).2
 
 lemma l1Z_fac_sub_lin_le :
     l1Z (fac g s - s • circleCoeff g - deltaZ) ≤
       ENNReal.ofReal ((‖s‖ * M) ^ 2 / (1 - R⁻¹)) := by
   rw [sub_right_comm]
   exact l1Z_le_of_geomSeq (geomSeq_fac_sub_lin hR1 hRR hg hM hs)
-    (q_facts hR1 hRR hg hM hs).1 (q_facts hR1 hRR hg hM hs).2
+    (q_facts hR1).1 (q_facts hR1).2
 
+omit hs in
 lemma l1Z_lin_ne_top : l1Z (s • circleCoeff g) ≠ ∞ :=
   l1Z_ne_top_of_geomSeq ((geomSeq_coeff_g hR1 hRR hg hM).smul s)
-    (q_facts hR1 hRR hg hM hs).1 (q_facts hR1 hRR hg hM hs).2
+    (q_facts hR1).1 (q_facts hR1).2
 
 end l1bounds
 
@@ -1660,8 +1665,8 @@ theorem norm_psiS_sub_le {gp gm : ℂ → ℂ} {R₀ R M : ℝ} (hR1 : 1 < R) (h
   have hub := l1Z_fac_ne_top hR₀ hp (-ε)
   have hv := l1Z_fac_ne_top hR₀ hm ε
   have hvb := l1Z_fac_ne_top hR₀ hm (-ε)
-  have ha' := l1Z_lin_ne_top hR1 hRR hp hMp hs
-  have hb' := l1Z_lin_ne_top hR1 hRR hm hMm hs
+  have ha' := l1Z_lin_ne_top hR1 hRR hp hMp (s := ε)
+  have hb' := l1Z_lin_ne_top hR1 hRR hm hMm (s := ε)
   have hMa : ‖-ε‖ * M = a * M := by rw [norm_neg]
   have est := l1M_amat_estimate hu hub hv hvb ha' hb' hx hK1
     ((l1Z_fac_le hR1 hRR hp hMp hs').trans (ENNReal.ofReal_le_ofReal h3))
@@ -1672,7 +1677,7 @@ theorem norm_psiS_sub_le {gp gm : ℂ → ℂ} {R₀ R M : ℝ} (hR1 : 1 < R) (h
       (ENNReal.ofReal_le_ofReal (by rw [hMa]; linarith)))
     ((l1M_Hk_fac_le hR1 hRR hp hMp hs).trans (ENNReal.ofReal_le_ofReal (by linarith)))
     ((l1Z_fac_sub_delta_le hR1 hRR hm hMm hs).trans (ENNReal.ofReal_le_ofReal (by linarith)))
-    ((l1M_Hk_lin_le hR1 hRR hp hMp hs).trans (ENNReal.ofReal_le_ofReal (by linarith)))
+    ((l1M_Hk_lin_le hR1 hRR hp hMp (s := ε)).trans (ENNReal.ofReal_le_ofReal (by linarith)))
     ((l1M_Hk_fac_sub_lin_le hR1 hRR hp hMp hs).trans
       (ENNReal.ofReal_le_ofReal (by linarith)))
     ((l1Z_fac_sub_lin_le hR1 hRR hm hMm hs).trans
@@ -1785,7 +1790,7 @@ theorem psiS_one_one_eq_exp {gp gm : ℂ → ℂ} {R₀ : ℝ} (hR₀ : 1 < R₀
     simp only [hedef]
     rw [Nat.cast_mul, Real.sqrt_mul_self (Nat.cast_nonneg n)]
     push_cast; rw [one_div]
-  simp only [Function.comp_apply, id, add_sub_cancel, hen]
+  simp only [Function.comp_apply, add_sub_cancel, hen]
   exact psiS_one_one hR₀ hp hm n hn0
 
 /-! ### `σ' = ∑_{k ≥ 1} k c_k c_{-k}` for the Szegő log-symbol -/
@@ -1807,7 +1812,7 @@ lemma circleCoeff_tsum_pow {b : ℕ → ℂ} (hb : Summable fun k => ‖b k‖) 
     rw [← Complex.exp_nat_mul]; push_cast; ring_nf
   rw [e, circleFourierCoeff_tsum b (fun k : ℕ => (k : ℤ) + 1) hb, tsum_eq_single n]
   · simp
-  · intro k hk; rw [if_neg (by omega)]
+  · intro k hk; rw [ite_eq_right_iff]; intro h; exact absurd (by omega) hk
 
 omit hr0 hr1 hcb in
 lemma summable_shift (hc : Summable fun k => ‖c k‖) (φ : ℕ → ℤ) (hφ : Function.Injective φ) :
