@@ -31,6 +31,18 @@ Packet P37-G3b, rung 2. Rung 1 (`LaceZdDiagramSumsProof.lean`) reduced the open 
   `ℙ(e ↔ x with b closed) ≤ τ_p(e, x)`).
 * `lz2_zdDiagramSums_abs`, `lz2_highDimPercolation`: rung 1's reduction and capstone with the
   `lzs_FirstBond` hypothesis removed.
+* **Re-spec of the weighted halves** (Sky, 2026-12-03): new named `Prop`s
+  `lz2_WeightedBubbleMu` and `lz2_DiagramSumsNMu` carry `1 - μ_p D̂(k)`, the prefactor of `f₃`'s
+  weight `U_{μ_p}`, in place of `1 - D̂(k)`. They are weaker (`lz2_weightedBubbleMu_of`,
+  `lz2_diagramSumsNMu_of`, via `1 - D̂ ≤ 2(1 - μ D̂)`). Proving them, and adapting the `f₂`/`f₃`
+  improvements downstream to consume them, is the next rung.
+
+## Why the re-spec
+
+`f₃` bounds `|Δ_k τ̂_p(l)|` by `f₃ U_{μ_p}(k, l)` with `U_μ ∝ 1 - μ D̂(k)`, and
+`1 - μ_p D̂(k) → 1/χ(p)`
+as `k → 0`. No bootstrap function controls a `(1 - cos k·x)`-weighted sum by `1 - D̂(k)`
+uniformly at small `k`, while every route through `f₃` yields `1 - μ_p D̂(k)`.
 -/
 
 @[expose] public section
@@ -237,5 +249,91 @@ theorem lz2_highDimPercolation {K A : ℝ} (hK : 1000 ≤ K) (hA : 256 ≤ A) {d
   lzs_highDimPercolation hK hA (d₀ := d₀) fun d hd => by
     obtain ⟨hC, hX, hT, hW, hN⟩ := h d hd
     exact ⟨hC, hX, hT, lz2_firstBond, hW, hN⟩
+
+/-! ## E. Re-spec of the weighted halves: the prefactor `1 - μ_p D̂(k)`
+
+`f₃` controls `Δ_k τ̂_p(l)` only up to `U_{μ_p}(k, l)`, whose prefactor `1 - μ_p D̂(k)` tends to
+`1/χ(p) > 0` as `k → 0`. A weighted diagram bounded through `f₃` therefore carries
+`1 - μ_p D̂(k)`, not `1 - D̂(k)`. The re-spec (Sky, 2026-12-03) replaces `1 - D̂(k)` by
+`1 - μ_p D̂(k)` in the weighted halves. Since `1 - D̂ ≤ 2 (1 - μ D̂)` for `0 ≤ μ ≤ 1`, the new
+`Prop`s are implied by the old ones (with `A` doubled), so nothing provable is lost. -/
+
+/-- `1 - D ≤ 2 (1 - μ D)` for `0 ≤ μ ≤ 1`, `-1 ≤ D ≤ 1`. -/
+theorem lz2_one_sub_le_two_mul {μ D : ℝ} (hμ0 : 0 ≤ μ) (hμ1 : μ ≤ 1) (hD1 : D ≤ 1)
+    (hD2 : -1 ≤ D) : 1 - D ≤ 2 * (1 - μ * D) := by
+  rcases le_total 0 D with hD | hD
+  · nlinarith [mul_le_mul_of_nonneg_right hμ1 hD]
+  · nlinarith [mul_nonneg hμ0 (neg_nonneg.mpr hD)]
+
+/-- **Re-spec'd named `Prop`: the `μ`-weighted open bubble.** As `lzs_WeightedBubble`, with
+`1 - D̂(k)` replaced by `1 - μ_p D̂(k)`. -/
+def lz2_WeightedBubbleMu (d : ℕ) (K A : ℝ) : Prop :=
+  ∀ p : ℝ, 0 ≤ p → p < pc d → lsb_f1 d p ≤ 2 → lsb_f2_abs d p ≤ 8 → lsb_f3 d p ≤ K →
+    ∀ (n : ℕ) (k : Fin d → ℝ), ∑ x : lbc_Box d n, (1 - Real.cos (htc_dot k x.1)) *
+        ((1 - lei_delta (lzd_o d n) x) * lzd_t d p n (lzd_o d n) x ^ 2) ≤
+      A * lbc_beta d * (1 - lsb_mu d p * htc_Dhat k)
+
+/-- **Re-spec'd named `Prop`: the `N`-th diagrams**, weighted half with `1 - μ_p D̂(k)`. -/
+def lz2_DiagramSumsNMu (d : ℕ) (K A : ℝ) : Prop :=
+  ∀ p : ℝ, 0 ≤ p → p < pc d → lsb_f1 d p ≤ 2 → lsb_f2_abs d p ≤ 8 → lsb_f3 d p ≤ K →
+    ∀ n N : ℕ,
+      (∑ x : lbc_Box d n,
+          lzd_top (lbc_boxQ d n p) (lzd_t d p n)
+            (lzd_H (lbc_boxQ d n p) (lzd_t d p n) x N) (lzd_o d n) ≤
+        (A * lbc_beta d) ^ (N + 1)) ∧
+      ∀ k : Fin d → ℝ, ∑ x : lbc_Box d n, (1 - Real.cos (htc_dot k x.1)) *
+          lzd_top (lbc_boxQ d n p) (lzd_t d p n)
+            (lzd_H (lbc_boxQ d n p) (lzd_t d p n) x N) (lzd_o d n) ≤
+        (A * lbc_beta d) ^ max N 1 * (1 - lsb_mu d p * htc_Dhat k)
+
+/-- The old weighted bubble implies the re-spec'd one, with `A` doubled. -/
+theorem lz2_weightedBubbleMu_of (hd : 0 < d) {K A : ℝ} (hA : 0 ≤ A)
+    (h : lzs_WeightedBubble d K A) : lz2_WeightedBubbleMu d K (2 * A) := by
+  intro p hp0 hp h1 h2 h3 n k
+  obtain ⟨hμ0, hμ⟩ := lsb_mu_facts hd hp0 hp
+  have hμ1 : lsb_mu d p ≤ 1 := by
+    have : 0 ≤ 1 / tri_chi d p := by
+      have := tri_one_le_chi hd hp0 hp; positivity
+    linarith
+  have hkey := lz2_one_sub_le_two_mul hμ0 hμ1 (htc_Dhat_le_one hd k) (htc_neg_one_le_Dhat hd k)
+  have hAb : 0 ≤ A * lbc_beta d := mul_nonneg hA (lbc_beta_nonneg hd)
+  refine (h p hp0 hp h1 h2 h3 n k).trans ?_
+  calc A * lbc_beta d * (1 - htc_Dhat k) ≤ A * lbc_beta d * (2 * (1 - lsb_mu d p * htc_Dhat k)) :=
+        mul_le_mul_of_nonneg_left hkey hAb
+    _ = 2 * A * lbc_beta d * (1 - lsb_mu d p * htc_Dhat k) := by ring
+
+/-- The old `N`-th diagram `Prop` implies the re-spec'd one, with `A` doubled. -/
+theorem lz2_diagramSumsNMu_of (hd : 0 < d) {K A : ℝ} (hA : 0 ≤ A)
+    (h : lzs_DiagramSumsN d K A) : lz2_DiagramSumsNMu d K (2 * A) := by
+  intro p hp0 hp h1 h2 h3 n N
+  obtain ⟨hμ0, hμ⟩ := lsb_mu_facts hd hp0 hp
+  have hμ1 : lsb_mu d p ≤ 1 := by
+    have : 0 ≤ 1 / tri_chi d p := by
+      have := tri_one_le_chi hd hp0 hp; positivity
+    linarith
+  have hb := lbc_beta_nonneg hd
+  have hAb : 0 ≤ A * lbc_beta d := mul_nonneg hA hb
+  have hpow : ∀ m : ℕ, (A * lbc_beta d) ^ m ≤ (2 * A * lbc_beta d) ^ m := fun m =>
+    pow_le_pow_left₀ hAb (by nlinarith) m
+  obtain ⟨hU, hW⟩ := h p hp0 hp h1 h2 h3 n N
+  refine ⟨hU.trans (hpow _), fun k => (hW k).trans ?_⟩
+  have hkey := lz2_one_sub_le_two_mul hμ0 hμ1 (htc_Dhat_le_one hd k) (htc_neg_one_le_Dhat hd k)
+  have hm : 1 ≤ max N 1 := le_max_right _ _
+  have h2m : (2 * A * lbc_beta d) ^ max N 1 = 2 ^ max N 1 * (A * lbc_beta d) ^ max N 1 := by
+    rw [← mul_pow]; ring
+  have h22 : (2 : ℝ) ≤ 2 ^ max N 1 := by
+    calc (2 : ℝ) = 2 ^ 1 := (pow_one 2).symm
+      _ ≤ 2 ^ max N 1 := pow_le_pow_right₀ (by norm_num) hm
+  have hP : 0 ≤ (A * lbc_beta d) ^ max N 1 := pow_nonneg hAb _
+  have hq : 0 ≤ 1 - lsb_mu d p * htc_Dhat k := by
+    nlinarith [htc_Dhat_le_one hd k, htc_neg_one_le_Dhat hd k]
+  rw [h2m]
+  calc (A * lbc_beta d) ^ max N 1 * (1 - htc_Dhat k)
+      ≤ (A * lbc_beta d) ^ max N 1 * (2 * (1 - lsb_mu d p * htc_Dhat k)) :=
+        mul_le_mul_of_nonneg_left hkey hP
+    _ = 2 * ((A * lbc_beta d) ^ max N 1 * (1 - lsb_mu d p * htc_Dhat k)) := by ring
+    _ ≤ 2 ^ max N 1 * ((A * lbc_beta d) ^ max N 1 * (1 - lsb_mu d p * htc_Dhat k)) :=
+        mul_le_mul_of_nonneg_right h22 (mul_nonneg hP hq)
+    _ = _ := by ring
 
 end StatMech.Percolation
