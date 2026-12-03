@@ -17,6 +17,8 @@ public import MathlibExt.Probability.Percolation.AizenmanNewmanTriangle
 * On `ℤ⁷`, the one-step lower bound and `W(p_c) < 14` give the Aizenman–Newman theorem and
   `γ = 1`.
 * The integrated lower bound instantiates on a toy function.
+* Box susceptibilities are monotone in `t` and `n`; the box inequality gives the one-step bound
+  and, with `W(p_c) < 2d`, `γ = 1`.
 -/
 
 @[expose] public section
@@ -55,5 +57,23 @@ example {p q : ℝ} (hp : 0 ≤ p) (hpq : p ≤ q) (hq : q < 1)
     (fun _ _ _ hq => (continuousOn_const.sub continuousOn_id).inv₀ fun _ ht =>
       (sub_pos.mpr (ht.2.trans_lt hq)).ne')
     hinc hp hpq hq
+
+/-- `χ_n` on `ℤ²` grows with the box. -/
+example : tbr_chiBox 2 3 (1 / 4) ≤ tbr_chiBox 2 5 (1 / 4) :=
+  anT_chiBox_mono (by norm_num) (by norm_num) (by norm_num)
+
+/-- `χ_n` on `ℤ²` grows with `t`. -/
+example : tbr_chiBox 2 3 (1 / 4) ≤ tbr_chiBox 2 3 (1 / 2) :=
+  anT_chiBox_monotoneOn 3 ⟨by norm_num, by norm_num⟩ ⟨by norm_num, by norm_num⟩ (by norm_num)
+
+/-- The box inequality gives the one-step lower bound on `ℤ³`. -/
+example (hB : anT_BoxDerivLowerBound 3) : anT_IncrementLowerBound 3 :=
+  anT_incrementLowerBound_of_box (by norm_num) hB
+
+/-- `γ = 1` on `ℤ⁷` from the box inequality and a small neighbour triangle. -/
+example (hB : anT_BoxDerivLowerBound 7) (hW : anT_nbrTriangle 7 (pc 7) < 2 * 7) :
+    Tendsto (fun p => Real.log (tri_chi 7 p) / Real.log (1 / ((pc 7 : ℝ) - p)))
+      (𝓝[<] (pc 7 : ℝ)) (𝓝 1) :=
+  anT_gamma_eq_one_of_box (by norm_num) hB (by exact_mod_cast hW)
 
 end MathlibExtTest.Probability.Percolation.AizenmanNewmanTriangle
