@@ -839,6 +839,108 @@ theorem tcm_tsum_groupConn_le (p : ℝ) : ∀ (n : ℕ) (ι : Type) [Fintype ι]
 
 end TreeGraph
 
+/-! ## G. Moments: the expectation form and the bounds -/
+
+section MomentBounds
+
+variable {d : ℕ}
+
+/-- **The cluster size** `|C(0)| = ∑_y 1{0 ↔ y}` of the origin, in `[0, ∞]`. -/
+noncomputable def tcm_clusterSize (d : ℕ) (ω : ConfigSpace (Sym2 (Site d))) : ℝ≥0∞ :=
+  ∑' y : Site d, ({ω' | Connected d ω' (origin d) y}).indicator (fun _ => (1 : ℝ≥0∞)) ω
+
+theorem tcm_tsum_pow {V : Type*} (f : V → ℝ≥0∞) :
+    ∀ k : ℕ, (∑' y, f y) ^ k = ∑' x : Fin k → V, ∏ i, f (x i)
+  | 0 => by
+    rw [pow_zero, tsum_eq_single (fun i => Fin.elim0 i) fun x hx =>
+      absurd (Subsingleton.elim x _) hx]
+    simp
+  | k + 1 => by
+    rw [pow_succ, tcm_tsum_pow f k, ← (Fin.consEquiv fun _ => V).tsum_eq, tsum_prod',
+      mul_comm, ← ENNReal.tsum_mul_right]
+    refine tsum_congr fun a => ?_
+    rw [← ENNReal.tsum_mul_left]
+    refine tsum_congr fun x => ?_
+    simp [Fin.consEquiv, Fin.prod_univ_succ]
+
+theorem tcm_measurableSet_groupConn {ι : Type*} [Countable ι] (z : Site d) (x : ι → Site d)
+    (A : Finset ι) : MeasurableSet (tcm_groupConn d z x A) := by
+  have : tcm_groupConn d z x A = ⋂ i ∈ A, {ω | Connected d ω z (x i)} := by
+    ext ω; simp [tcm_groupConn]
+  rw [this]
+  exact MeasurableSet.biInter (Set.to_countable _) fun i _ => measurableSet_connected z (x i)
+
+/-- **`tcm_moment` is the moment** `E_p[|C(0)|^k]`. -/
+theorem tcm_moment_eq_lintegral (p : ℝ) (k : ℕ) :
+    tcm_moment d p k = ∫⁻ ω, tcm_clusterSize d ω ^ k ∂(tcm_mu d p) := by
+  classical
+  simp_rw [tcm_clusterSize, tcm_tsum_pow]
+  rw [lintegral_tsum fun x => ?_]
+  · refine tsum_congr fun x => ?_
+    have hprod : ∀ ω, ∏ i, ({ω' | Connected d ω' (origin d) (x i)}).indicator
+        (fun _ => (1 : ℝ≥0∞)) ω =
+        (tcm_groupConn d (origin d) x Finset.univ).indicator (fun _ => (1 : ℝ≥0∞)) ω := by
+      intro ω
+      by_cases h : ω ∈ tcm_groupConn d (origin d) x Finset.univ
+      · rw [Set.indicator_of_mem h]
+        exact Finset.prod_eq_one fun i _ => Set.indicator_of_mem
+          (show ω ∈ {ω' : ConfigSpace (Sym2 (Site d)) | Connected d ω' (origin d) (x i)} from
+            h i (Finset.mem_univ i)) _
+      · rw [Set.indicator_of_notMem h]
+        simp only [tcm_groupConn, Set.mem_ofPred_eq, Finset.mem_univ, forall_const,
+          not_forall] at h
+        obtain ⟨i, hi⟩ := h
+        exact Finset.prod_eq_zero (Finset.mem_univ i) (Set.indicator_of_notMem
+          (show ω ∉ {ω' : ConfigSpace (Sym2 (Site d)) | Connected d ω' (origin d) (x i)} from hi) _)
+    simp_rw [hprod]
+    exact (lintegral_indicator_one (tcm_measurableSet_groupConn _ _ _)).symm
+  · exact (Finset.measurable_prod _ fun i _ =>
+      (measurable_const.indicator (measurableSet_connected _ _))).aemeasurable
+
+theorem tcm_moment_one (p : ℝ) : tcm_moment d p 1 = tcm_chiE d p := by
+  rw [tcm_moment, ← (Equiv.funUnique (Fin 1) (Site d)).symm.tsum_eq, ← tcm_tsum_conn p (origin d)]
+  refine tsum_congr fun y => ?_
+  congr 1
+  ext ω
+  simp [tcm_groupConn]
+
+/-- **The tree-graph moment bound** (Aizenman–Newman 1984), with no hypothesis at all:
+`E_p[|C|^k] ≤ (2k - 3)‼ χ(p)^{2k - 1}` for every `k`, every `d` and every `p`, in `[0, ∞]`. -/
+theorem tcm_moment_le (p : ℝ) (k : ℕ) :
+    tcm_moment d p k ≤ ((2 * k - 3)‼ : ℝ≥0∞) * tcm_chiE d p ^ (2 * k - 1) :=
+  tcm_tsum_groupConn_le p k (Fin k) (Fintype.card_fin k) (origin d)
+
+/-- Below `p_c`, `tcm_chiE` is the real susceptibility `tri_chi`. -/
+theorem tcm_chiE_eq (hd : 0 < d) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < pc d) :
+    tcm_chiE d p = ENNReal.ofReal (tri_chi d p) :=
+  (ENNReal.ofReal_tsum_of_nonneg (fun x => tri_conn_nonneg d p _ x)
+    (tri_summable_conn hd hp0 hp)).symm
+
+/-- **Rung 1.** For `d ≥ 1` and `0 ≤ p < p_c`, `E_p[|C|^k] ≤ (2k - 3)‼ χ(p)^{2k - 1}`; in
+particular every moment is finite. -/
+theorem tcm_moment_le_chi (hd : 0 < d) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < pc d) (k : ℕ) :
+    tcm_moment d p k ≤ ((2 * k - 3)‼ : ℝ≥0∞) * ENNReal.ofReal (tri_chi d p) ^ (2 * k - 1) := by
+  rw [← tcm_chiE_eq hd hp0 hp]; exact tcm_moment_le p k
+
+theorem tcm_moment_lt_top (hd : 0 < d) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < pc d) (k : ℕ) :
+    tcm_moment d p k < ⊤ :=
+  (tcm_moment_le_chi hd hp0 hp k).trans_lt (ENNReal.mul_lt_top (ENNReal.natCast_lt_top _)
+    (ENNReal.pow_lt_top ENNReal.ofReal_lt_top))
+
+/-- **Rung 2: critical upper bounds.** Under the triangle condition `∇(p_c) < ∞` (`d ≥ 1`), there
+are `c > 0` and `p₀ ∈ [0, p_c)` with `E_p[|C|^k] ≤ (2k - 3)‼ (c (p_c - p))^{-(2k - 1)}` for every
+`k` and `p ∈ [p₀, p_c)`. Uses the Aizenman–Newman theorem proved in `AizenmanNewmanTriangle`. -/
+theorem tcm_moment_le_of_triangle (hd : 0 < d) (hT : tri_TriangleCondition d) :
+    ∃ c > 0, ∃ p₀ : ℝ, 0 ≤ p₀ ∧ p₀ < pc d ∧ ∀ (k : ℕ) (p : ℝ), p₀ ≤ p → p < pc d →
+      tcm_moment d p k ≤
+        ((2 * k - 3)‼ : ℝ≥0∞) * ENNReal.ofReal ((c * ((pc d : ℝ) - p))⁻¹) ^ (2 * k - 1) := by
+  obtain ⟨c, hc, p₀, hp₀, hp₀c, hχ⟩ :=
+    tri_chi_le_of_triangle hd (anT_aizenmanNewmanTheorem_uncond hd) hT
+  refine ⟨c, hc, p₀, hp₀, hp₀c, fun k p hp hpc => (tcm_moment_le_chi hd (hp₀.trans hp) hpc k).trans
+    (mul_le_mul_right (pow_le_pow_left₀ bot_le (ENNReal.ofReal_le_ofReal (hχ p hp hpc)) _) _)⟩
+
+end MomentBounds
+
 end Percolation
 
 end StatMech
