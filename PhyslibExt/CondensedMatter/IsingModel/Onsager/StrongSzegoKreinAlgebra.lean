@@ -13,23 +13,68 @@ public import Mathlib.Analysis.Complex.LocallyUniformLimit
 
 /-!
 
-# The strong Szegő theorem via Wiener–Hopf factorization (PARTIAL)
+# The strong Szegő theorem via Wiener–Hopf factorization
 
-STATUS: PARTIAL. Not yet done: Wiener algebra layer (C), finite identity (E), limit (F).
+PR #36 (`YangLatticeMagnetizationBridge`) assumes `StrongSzegoTheorem`, the strong Szegő limit
+theorem on the Krein algebra. This file proves its Wiener–Hopf half for log-symbols with
+geometric decay `‖c_k‖ ≤ B r^{|k|}`, `0 < r < 1` (`GeomLog`), a class that contains McCoy–Wu's
+row symbol for every `β > β_c` (`geomLog_yangLogCoeff`), and reduces the rest to one identity
+about a fixed infinite matrix.
 
-## i. Plan
+Write `a = exp (∑ c_k e^{ikθ}) = G a₋ a₊` with `G = e^{c₀}`, `a₊ = e^{g₊(e^{iθ})}`,
+`a₋ = e^{g₋(e^{-iθ})}`, `g₊(z) = ∑_{k ≥ 1} c_k z^k`, `g₋(z) = ∑_{k ≥ 1} c_{-k} z^k`. Then
+`T_N(a) = G (U L + X)` with `U = T_N(a₋)` upper and `L = T_N(a₊)` lower unitriangular and `X` the
+tail of the matrix product, so `D_N(a) = G^N det (I + U⁻¹ X L⁻¹)`; after reversing the indices
+`U⁻¹ X L⁻¹` is the `N × N` corner of one fixed matrix `K = α β`,
+`α_{ir} = ∑_{p ≤ i} v̄_{i-p} v_{r+1+p}`, `β_{rj} = ∑_{q ≤ j} u_{r+1+q} ū_{j-q}`, where `u, ū, v, v̄`
+are the coefficients of `a₊, a₊⁻¹, a₋, a₋⁻¹`.
 
-For a symbol `a = exp (∑ c_k e^{ikθ})` write `a = G · a₋ · a₊` with `G = e^{c₀}`,
-`a₊ = exp (∑_{k ≥ 1} c_k e^{ikθ})` and `a₋ = exp (∑_{k ≥ 1} c_{-k} e^{-ikθ})`.
-The finite Toeplitz matrix splits as `T_N(a) = G (U L + X)` with `U = T_N(a₋)` upper and
-`L = T_N(a₊)` lower unitriangular, so `D_N(a) = G^N det (I + U⁻¹ X L⁻¹)`, and after reversing
-the indices `U⁻¹ X L⁻¹` is the `N × N` corner of one fixed infinite matrix `K` built from Hankel
-matrices of `a₊`, `a₋` and their inverses. The finite determinants `det (I + K_N)` converge
-because `K` is absolutely summable.
+## i. What is proved, and what is assumed
+
+Proved here, with no hypothesis:
+
+* `‖det (I + A) - det (I + B)‖ ≤ ‖A - B‖₁ e^{‖A‖₁ + ‖B‖₁}` for entrywise `ℓ¹` norms
+  (`norm_det_one_add_sub_le`), so the truncated Fredholm determinants `det (I + K_N)` of any
+  absolutely summable infinite matrix converge (`exists_tendsto_cornerDet`);
+* the finite Wiener–Hopf identity `det T_N(a₋ a₊) = det (I + K_N)` (`det_toeplitz_eq_cornerDet`),
+  for any coefficient data with geometric bounds and `u * ū = δ`, `v̄ * v = δ`;
+* the Wiener–Hopf factors of a geometric log-symbol, from Cauchy's integral formula on a disc of
+  radius `> 1` (`whData_of_geomLog`), and the Fourier coefficients of a product of absolutely
+  convergent trigonometric series (`circleFourierCoeff_mul`);
+* hence the **exact identity** `D_N(e^{∑ c_k e^{ikθ}}) = e^{N c₀} det (I + K_N)` with
+  `K = szegoK c` and `∑ |K_{ij}| < ∞` (`toeplitzDet_expSymbol_eq`, `summable_norm_szegoK`), and
+  `D_N / e^{N c₀}` **converges** (`exists_tendsto_toeplitzDet_div`).
+
+Assumed, as one named `Prop` (a literature theorem, not proved here):
+
+* `FredholmSzegoIdentity`: for geometric `c`, `det (I + K_N) → E(c) = exp (∑_{k ≥ 1} k c_k c_{-k})`.
+  This is Widom's identity `det T(a) T(a⁻¹) = E(a)` in Hankel form. PR #36's
+  `StrongSzegoTheorem` implies it (`fredholmSzegoIdentity_of_strongSzego`), so it is the weaker
+  assumption: it concerns geometric symbols only, and the existence of the limit is proved.
+
+Under it the strong Szegő limit holds for geometric symbols (`strongSzego_of_geomLog`) and PR #36's
+bridge holds with `StrongSzegoTheorem` replaced by `FredholmSzegoIdentity`
+(`ising2D_magnetization_eq_yang_of_fredholm`, `ising2D_magnetization_div_rpow_tendsto_of_fredholm`,
+`ising2D_magnetization_log_div_log_tendsto_of_fredholm`).
+
+So `StrongSzegoTheorem` is **not** discharged here: it is reduced to `FredholmSzegoIdentity`.
 
 ## ii. Table of contents
 
-- D. Determinants of `I + A`: a Lipschitz bound and convergence of truncations
+- A. Determinants of `I + A`: Lipschitz bound and convergence of truncations
+- B. The finite Wiener–Hopf identity
+- C. Fourier coefficients of absolutely convergent series and of products
+- D. Coefficients of functions holomorphic past the unit circle
+- E. The Wiener–Hopf factors of `exp (∑ c_k e^{ikθ})`
+- F. The limit, the remaining identity, and the bridge
+
+## iii. References
+
+- H. Widom, *Asymptotic behavior of block Toeplitz matrices and determinants II*,
+  Adv. Math. 21 (1976) 1-29
+- A. Böttcher and B. Silbermann, *Analysis of Toeplitz Operators*, 2nd ed., Springer (2006),
+  Ch. 2 and 10
+- A. Böttcher and H. Widom, *Szegő via Jacobi*, arXiv:math/0604009 (2006)
 
 -/
 
@@ -255,7 +300,8 @@ theorem cauchySeq_cornerDet (K : ℕ → ℕ → ℂ)
       rw [this, hfin M (fun i j => g N (i, j))]
       exact (hgs N).sum_le_tsum _ (fun p _ => hg0 N p)
     have hB : ∑ i : Fin M, ∑ j : Fin M, (‖corner K M i j‖ + ‖padCorner K N M i j‖) ≤ 2 * S := by
-      have : ∀ i j : Fin M, ‖corner K M i j‖ + ‖padCorner K N M i j‖ ≤ 2 * f ((i : ℕ), (j : ℕ)) := by
+      have : ∀ i j : Fin M,
+          ‖corner K M i j‖ + ‖padCorner K N M i j‖ ≤ 2 * f ((i : ℕ), (j : ℕ)) := by
         intro i j
         simp only [corner, padCorner, Matrix.of_apply, hf]
         split_ifs <;> simp [two_mul]
@@ -263,7 +309,8 @@ theorem cauchySeq_cornerDet (K : ℕ → ℕ → ℂ)
       rw [hfin M (fun i j => 2 * f (i, j)), ← Finset.mul_sum]
       exact mul_le_mul_of_nonneg_left (hK.sum_le_tsum _ (fun p _ => hf0 p)) (by norm_num)
     exact mul_le_mul hA (Real.exp_le_exp.mpr hB) (Real.exp_pos _).le (hT0 N)
-  refine cauchySeq_of_le_tendsto_0 (fun N => 2 * (T N * Real.exp (2 * S))) (fun n m N hn hm => ?_) ?_
+  refine cauchySeq_of_le_tendsto_0 (fun N => 2 * (T N * Real.exp (2 * S)))
+    (fun n m N hn hm => ?_) ?_
   · calc dist (cornerDet K n) (cornerDet K m)
         ≤ dist (cornerDet K n) (cornerDet K N) + dist (cornerDet K N) (cornerDet K m) :=
           dist_triangle _ _ _
@@ -451,7 +498,8 @@ lemma sum_alpha_rev (hvb : ∀ n < 0, vb n = 0) {N : ℕ} (i : Fin N) (r : ℕ) 
   rw [Fin.sum_univ_eq_sum_range (fun p => vb (((Fin.rev i : ℕ) : ℤ) - p) * v ((r : ℤ) + 1 + p)),
     whAlpha]
   symm
-  refine Finset.sum_subset (Finset.range_subset_range.mpr (by have := i.2; simp [Fin.val_rev]; omega))
+  refine Finset.sum_subset
+    (Finset.range_subset_range.mpr (by have := i.2; simp [Fin.val_rev]; omega))
     (fun p hp hp' => ?_)
   simp only [Finset.mem_range] at hp hp'
   rw [hvb _ (by omega), zero_mul]
@@ -467,7 +515,8 @@ lemma sum_beta_rev (hub : ∀ n < 0, ub n = 0) {N : ℕ} (j : Fin N) (r : ℕ) :
   rw [Fin.sum_univ_eq_sum_range (fun q => u ((r : ℤ) + 1 + q) * ub (((Fin.rev j : ℕ) : ℤ) - q)),
     whBeta]
   symm
-  refine Finset.sum_subset (Finset.range_subset_range.mpr (by have := j.2; simp [Fin.val_rev]; omega))
+  refine Finset.sum_subset
+    (Finset.range_subset_range.mpr (by have := j.2; simp [Fin.val_rev]; omega))
     (fun q hq hq' => ?_)
   simp only [Finset.mem_range] at hq hq'
   rw [hub _ (by omega), mul_zero]
@@ -706,9 +755,10 @@ theorem circleFourierCoeff_mul {a b : ℤ → ℂ} (ha : Summable fun n => ‖a 
   rw [hFG, circleFourierCoeff_tsum _ _ hab d]
   have hsl : Summable fun p : ℤ × ℤ => if p.1 + s * p.2 = d then a p.1 * b p.2 else 0 :=
     Summable.of_norm (hab.of_nonneg_of_le (fun _ => norm_nonneg _) (fun p => by
-      split_ifs <;> simp; positivity))
+      split_ifs <;> simp only [norm_zero, le_refl, norm_nonneg]))
   rw [hsl.tsum_prod' (fun n => (Summable.of_norm (((hab.prod_factor n)).of_nonneg_of_le
-    (fun _ => norm_nonneg _) (fun m => by split_ifs <;> simp; positivity))))]
+    (fun _ => norm_nonneg _)
+      (fun m => by split_ifs <;> simp only [norm_zero, le_refl, norm_nonneg]))))]
   refine tsum_congr fun n => ?_
   have hiff : ∀ m : ℤ, (n + s * m = d) ↔ m = s * (d - n) := by
     intro m; constructor
@@ -991,16 +1041,18 @@ theorem whData_of_geomLog {c : ℤ → ℂ} (hc : GeomLog c) :
   refine ⟨C, ρ, ⟨h1p.trans_le hρ1, max_lt (max_lt h1l h2l) (max_lt h3l h4l),
     g1.mono h1p hC1 hρ1, g2.mono h2p hC2 hρ2, g3.mono h3p hC3 hρ3, g4.mono h4p hC4 hρ4,
     ?_, ?_, ?_, ?_⟩, s1, s3⟩
-  · show circleCoeff (fun z => Complex.exp (gPlus c z)) 0 = 1
+  · change circleCoeff (fun z => Complex.exp (gPlus c z)) 0 = 1
     rw [z1, gPlus_zero, Complex.exp_zero]
-  · show circleCoeff (fun z => Complex.exp (gMinus c z)) 0 = 1
+  · change circleCoeff (fun z => Complex.exp (gMinus c z)) 0 = 1
     rw [z3, gMinus_zero, Complex.exp_zero]
   · exact convInv_of_mul_eq_one (F := fun z => Complex.exp (gPlus c z))
       (G := fun z => Complex.exp (-gPlus c z))
-      (g1.summable_norm h1p h1l) (g2.summable_norm h2p h2l) s1 s2 fun z => by rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
+      (g1.summable_norm h1p h1l) (g2.summable_norm h2p h2l) s1 s2 fun z => by
+        rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
   · exact convInv_of_mul_eq_one (F := fun z => Complex.exp (-gMinus c z))
       (G := fun z => Complex.exp (gMinus c z))
-      (g4.summable_norm h4p h4l) (g3.summable_norm h3p h3l) s4 s3 fun z => by rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
+      (g4.summable_norm h4p h4l) (g3.summable_norm h3p h3l) s4 s3 fun z => by
+        rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
 
 lemma circleFourierCoeff_const_mul (K : ℂ) (f : ℝ → ℂ) (d : ℤ) :
     circleFourierCoeff (fun θ => K * f θ) d = K * circleFourierCoeff f d := by
