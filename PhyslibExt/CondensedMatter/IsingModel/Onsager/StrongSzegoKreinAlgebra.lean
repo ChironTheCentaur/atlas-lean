@@ -8,6 +8,8 @@ LICENSE file in the root directory of this source tree.
 module
 
 public import PhyslibExt.CondensedMatter.IsingModel.Onsager.YangLatticeMagnetizationBridge
+public import Mathlib.Analysis.Complex.CauchyIntegral
+public import Mathlib.Analysis.Complex.LocallyUniformLimit
 
 /-!
 
@@ -715,5 +717,489 @@ theorem circleFourierCoeff_mul {a b : ℤ → ℂ} (ha : Summable fun n => ‖a 
   simp_rw [hiff]
   exact tsum_ite_eq _ _
 
+
+
+/-! ## D. Coefficients of functions holomorphic past the unit circle -/
+
+lemma GeomSeq.summable_norm {f : ℤ → ℂ} {C ρ : ℝ} (hf : GeomSeq f C ρ) (hρ0 : 0 < ρ)
+    (hρ1 : ρ < 1) : Summable fun n : ℤ => ‖f n‖ := by
+  refine Summable.of_nat_of_neg_add_one ?_ ?_
+  · exact ((summable_geometric_of_lt_one hρ0.le hρ1).mul_left C).of_nonneg_of_le
+      (fun _ => norm_nonneg _) (fun n => hf.bound_nat n)
+  · exact summable_zero.congr fun n => by rw [hf.zero_of_neg _ (by omega), norm_zero]
+
+/-- **Coefficients of a function holomorphic on a disc of radius `> 1`**: geometrically
+decaying, and their series converges to the function on the unit circle. -/
+theorem exists_geomSeq_of_differentiableOn {F : ℂ → ℂ} {R₀ : ℝ} (hR₀ : 1 < R₀)
+    (hF : DifferentiableOn ℂ F (Metric.ball 0 R₀)) :
+    ∃ (a : ℤ → ℂ) (C ρ : ℝ), 0 < ρ ∧ ρ < 1 ∧ GeomSeq a C ρ ∧ a 0 = F 0 ∧
+      ∀ θ : ℝ, HasSum (fun n : ℤ => a n * Complex.exp ((n : ℂ) * ((θ : ℂ) * I)))
+        (F (Complex.exp ((θ : ℂ) * I))) := by
+  set R : ℝ := (1 + R₀) / 2 with hRdef
+  have hR1 : 1 < R := by rw [hRdef]; linarith
+  have hRR : R < R₀ := by rw [hRdef]; linarith
+  have hR0 : 0 < R := by linarith
+  set Rn : NNReal := ⟨R, hR0.le⟩ with hRn
+  have hd : DifferentiableOn ℂ F (Metric.closedBall 0 (Rn : ℝ)) :=
+    hF.mono (Metric.closedBall_subset_ball hRR)
+  have hP := DifferentiableOn.hasFPowerSeriesOnBall hd (by rw [hRn]; exact_mod_cast hR0)
+  set P := cauchyPowerSeries F 0 (Rn : ℝ)
+  set M : ℝ := (2 * π)⁻¹ * ∫ θ in (0 : ℝ)..2 * π, ‖F (circleMap 0 (Rn : ℝ) θ)‖ with hM
+  have hM0 : 0 ≤ M := mul_nonneg (by positivity)
+    (intervalIntegral.integral_nonneg (by positivity) fun _ _ => norm_nonneg _)
+  refine ⟨fun n => if 0 ≤ n then P.coeff n.toNat else 0, M, R⁻¹, by positivity,
+    inv_lt_one_of_one_lt₀ hR1, ⟨fun n hn => by simp [not_le.mpr hn], fun n => ?_⟩, ?_, ?_⟩
+  · split_ifs with hn
+    · obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hn
+      simp only [Int.toNat_natCast, zpow_natCast]
+      have h1 := norm_cauchyPowerSeries_le F 0 (Rn : ℝ) k
+      have hRabs : |((Rn : NNReal) : ℝ)| = R := abs_of_pos hR0
+      rw [← hM, hRabs] at h1
+      rw [← FormalMultilinearSeries.norm_apply_eq_norm_coef]
+      simpa [inv_pow] using h1
+    · simp only [norm_zero]; positivity
+  · simp only [le_refl, ↓reduceIte, Int.toNat_zero]
+    exact hP.hasFPowerSeriesAt.coeff_zero _
+  · intro θ
+    set z := Complex.exp ((θ : ℂ) * I) with hz
+    have hz1 : ‖z‖ = 1 := by rw [hz]; exact Complex.norm_exp_ofReal_mul_I θ
+    have hmem : z ∈ Metric.eball (0 : ℂ) (Rn : ENNReal) := by
+      rw [Metric.mem_eball, eDist_eq_eNorm_sub, sub_zero, ← ofReal_norm, hz1]
+      have : (1 : NNReal) < Rn := by
+        rw [← NNReal.coe_lt_coe]; exact hR1
+      simpa using this
+    have hs := hP.hasSum hmem
+    simp only [zero_add, FormalMultilinearSeries.apply_eq_pow_smul_coeff, smul_eq_mul] at hs
+    have := HasSum.of_nat_of_neg_add_one (f := fun n : ℤ =>
+      (if 0 ≤ n then P.coeff n.toNat else 0) * Complex.exp ((n : ℂ) * ((θ : ℂ) * I)))
+      (hs.congr_fun ?_) (hasSum_zero.congr_fun ?_)
+    · simpa using this
+    · intro n
+      simp only [Int.natCast_nonneg, ↓reduceIte, Int.toNat_natCast, hz, ← Complex.exp_nat_mul]
+      push_cast; ring_nf
+    · intro n
+      simp only [show ¬ ((0 : ℤ) ≤ -((n : ℤ) + 1)) by omega, ↓reduceIte, zero_mul]
+
+
+lemma GeomSeq.mono {f : ℤ → ℂ} {C ρ C' ρ' : ℝ} (hf : GeomSeq f C ρ) (hρ : 0 < ρ) (hCC : C ≤ C')
+    (hρρ : ρ ≤ ρ') : GeomSeq f C' ρ' := by
+  refine ⟨hf.zero_of_neg, fun n => ?_⟩
+  rcases lt_or_ge n 0 with hn | hn
+  · rw [hf.zero_of_neg n hn, norm_zero]
+    exact mul_nonneg (hf.C_nonneg.trans hCC) (zpow_nonneg (hρ.le.trans hρρ) _)
+  · obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hn
+    refine (hf.bound_nat k).trans ?_
+    simp only [zpow_natCast]
+    exact mul_le_mul hCC (pow_le_pow_left₀ hρ.le hρρ k) (by positivity)
+      (hf.C_nonneg.trans hCC)
+
+/-- The Fourier coefficients of `θ ↦ F(e^{iθ})`. -/
+noncomputable def circleCoeff (F : ℂ → ℂ) (n : ℤ) : ℂ :=
+  circleFourierCoeff (fun θ => F (Complex.exp ((θ : ℂ) * I))) n
+
+/-- For `F` holomorphic on a disc of radius `> 1`, the circle coefficients decay geometrically,
+vanish at negative indices, start at `F 0`, and sum to `F` on the circle. -/
+theorem circleCoeff_spec {F : ℂ → ℂ} {R₀ : ℝ} (hR₀ : 1 < R₀)
+    (hF : DifferentiableOn ℂ F (Metric.ball 0 R₀)) :
+    ∃ C ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧ GeomSeq (circleCoeff F) C ρ ∧ circleCoeff F 0 = F 0 ∧
+      ∀ θ : ℝ, HasSum (fun n : ℤ => circleCoeff F n * Complex.exp ((n : ℂ) * ((θ : ℂ) * I)))
+        (F (Complex.exp ((θ : ℂ) * I))) := by
+  obtain ⟨a, C, ρ, hρ0, hρ1, ha, ha0, hs⟩ := exists_geomSeq_of_differentiableOn hR₀ hF
+  have heq : circleCoeff F = a := by
+    funext d
+    have hfun : (fun θ : ℝ => F (Complex.exp ((θ : ℂ) * I))) =
+        fun θ : ℝ => ∑' n : ℤ, a n * Complex.exp (((id n : ℤ) : ℂ) * ((θ : ℂ) * I)) :=
+      funext fun θ => (hs θ).tsum_eq.symm
+    rw [circleCoeff, hfun, circleFourierCoeff_tsum a id (ha.summable_norm hρ0 hρ1) d]
+    simp only [id]
+    exact tsum_ite_eq d a
+  rw [heq]
+  exact ⟨C, ρ, hρ0, hρ1, ha, ha0, hs⟩
+
+/-! ## E. The Wiener–Hopf factors of `exp (∑ c_k e^{ikθ})` -/
+
+/-- Geometric decay of the log-coefficients: `‖c k‖ ≤ B r^{|k|}` with `0 < r < 1`. -/
+def GeomLog (c : ℤ → ℂ) : Prop :=
+  ∃ B r : ℝ, 0 < r ∧ r < 1 ∧ ∀ k : ℤ, ‖c k‖ ≤ B * r ^ k.natAbs
+
+/-- `g₊(z) = ∑_{k ≥ 1} c_k z^k`. -/
+noncomputable def gPlus (c : ℤ → ℂ) (z : ℂ) : ℂ := ∑' k : ℕ, c ((k : ℤ) + 1) * z ^ (k + 1)
+
+/-- `g₋(z) = ∑_{k ≥ 1} c_{-k} z^k`. -/
+noncomputable def gMinus (c : ℤ → ℂ) (z : ℂ) : ℂ := ∑' k : ℕ, c (-((k : ℤ) + 1)) * z ^ (k + 1)
+
+lemma differentiableOn_tsum_pow {b : ℕ → ℂ} {B r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
+    (hb : ∀ k, ‖b k‖ ≤ B * r ^ (k + 1)) :
+    DifferentiableOn ℂ (fun z => ∑' k : ℕ, b k * z ^ (k + 1))
+      (Metric.ball 0 ((1 + r⁻¹) / 2)) := by
+  have hB : 0 ≤ B := by
+    have := (norm_nonneg _).trans (hb 0)
+    exact (mul_nonneg_iff_of_pos_right (pow_pos hr0 _)).mp this
+  have hq : r * ((1 + r⁻¹) / 2) = (1 + r) / 2 := by field_simp; ring
+  refine differentiableOn_tsum_of_summable_norm (u := fun k => B * ((1 + r) / 2) ^ (k + 1))
+    ?_ (fun k => by fun_prop) Metric.isOpen_ball (fun k z hz => ?_)
+  · exact ((summable_geometric_of_lt_one (r := (1 + r) / 2) (by positivity) (by linarith)).mul_left
+      ((1 + r) / 2)).mul_left B |>.congr fun k => by ring
+  · rw [norm_mul, norm_pow]
+    have hz' : ‖z‖ ≤ (1 + r⁻¹) / 2 := by
+      have := Metric.mem_ball.mp hz; rw [dist_zero_right] at this; exact this.le
+    calc ‖b k‖ * ‖z‖ ^ (k + 1) ≤ (B * r ^ (k + 1)) * ((1 + r⁻¹) / 2) ^ (k + 1) :=
+          mul_le_mul (hb k) (pow_le_pow_left₀ (norm_nonneg _) hz' _) (by positivity)
+            (by positivity)
+      _ = B * ((1 + r) / 2) ^ (k + 1) := by rw [mul_assoc, ← mul_pow, hq]
+
+lemma one_lt_radius {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) : 1 < (1 + r⁻¹) / 2 := by
+  have : 1 < r⁻¹ := (one_lt_inv₀ hr0).mpr hr1
+  linarith
+
+lemma differentiableOn_gPlus {c : ℤ → ℂ} {B r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
+    (hc : ∀ k : ℤ, ‖c k‖ ≤ B * r ^ k.natAbs) :
+    DifferentiableOn ℂ (gPlus c) (Metric.ball 0 ((1 + r⁻¹) / 2)) :=
+  differentiableOn_tsum_pow hr0 hr1 fun k => by
+    have := hc ((k : ℤ) + 1); rwa [show ((k : ℤ) + 1).natAbs = k + 1 by omega] at this
+
+lemma differentiableOn_gMinus {c : ℤ → ℂ} {B r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
+    (hc : ∀ k : ℤ, ‖c k‖ ≤ B * r ^ k.natAbs) :
+    DifferentiableOn ℂ (gMinus c) (Metric.ball 0 ((1 + r⁻¹) / 2)) :=
+  differentiableOn_tsum_pow hr0 hr1 fun k => by
+    have := hc (-((k : ℤ) + 1)); rwa [show (-((k : ℤ) + 1)).natAbs = k + 1 by omega] at this
+
+lemma gPlus_zero (c : ℤ → ℂ) : gPlus c 0 = 0 := by simp [gPlus]
+lemma gMinus_zero (c : ℤ → ℂ) : gMinus c 0 = 0 := by simp [gMinus]
+
+/-- `a₊ = e^{g₊}`, `a₊⁻¹ = e^{-g₊}`, `a₋ = e^{g₋}`, `a₋⁻¹ = e^{-g₋}` (as functions of `z`). -/
+noncomputable def whU (c : ℤ → ℂ) : ℤ → ℂ := circleCoeff fun z => Complex.exp (gPlus c z)
+noncomputable def whUb (c : ℤ → ℂ) : ℤ → ℂ := circleCoeff fun z => Complex.exp (-gPlus c z)
+noncomputable def whV (c : ℤ → ℂ) : ℤ → ℂ := circleCoeff fun z => Complex.exp (gMinus c z)
+noncomputable def whVb (c : ℤ → ℂ) : ℤ → ℂ := circleCoeff fun z => Complex.exp (-gMinus c z)
+
+/-- The fixed infinite matrix of the strong Szegő theorem for the log-symbol `c`. -/
+noncomputable def szegoK (c : ℤ → ℂ) : ℕ → ℕ → ℂ := whK (whU c) (whUb c) (whV c) (whVb c)
+
+
+/-- The Fourier coefficients of the constant `1`. -/
+lemma circleFourierCoeff_one (d : ℤ) :
+    circleFourierCoeff (fun _ => (1 : ℂ)) d = if d = 0 then 1 else 0 := by
+  have h := circleFourierCoeff_tsum (ι := Unit) (fun _ => (1 : ℂ)) (fun _ => 0)
+    Summable.of_finite d
+  have hf : (fun θ : ℝ => ∑' _x : Unit, (1 : ℂ) * Complex.exp ((((fun _ => (0 : ℤ)) _x : ℤ) : ℂ) *
+      ((θ : ℂ) * I))) = fun _ => (1 : ℂ) := by funext θ; simp
+  rw [hf] at h
+  rw [h]
+  by_cases hd : d = 0
+  · subst hd; simp
+  · simp [hd, Ne.symm hd]
+
+/-- Specification of one Wiener–Hopf factor `e^{s}` with `s` holomorphic past the circle. -/
+lemma factor_spec {s : ℂ → ℂ} {R₀ : ℝ} (hR₀ : 1 < R₀)
+    (hs : DifferentiableOn ℂ s (Metric.ball 0 R₀)) :
+    ∃ C ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧ GeomSeq (circleCoeff fun z => Complex.exp (s z)) C ρ ∧
+      circleCoeff (fun z => Complex.exp (s z)) 0 = Complex.exp (s 0) ∧
+      ∀ θ : ℝ, HasSum (fun n : ℤ => circleCoeff (fun z => Complex.exp (s z)) n *
+        Complex.exp ((n : ℂ) * ((θ : ℂ) * I))) (Complex.exp (s (Complex.exp ((θ : ℂ) * I)))) :=
+  circleCoeff_spec hR₀ hs.cexp
+
+/-- If `F G = 1` on the circle, the coefficient sequences are convolution inverses. -/
+lemma convInv_of_mul_eq_one {a b : ℤ → ℂ} {F G : ℂ → ℂ} (ha : Summable fun n => ‖a n‖)
+    (hb : Summable fun n => ‖b n‖)
+    (hF : ∀ θ : ℝ, HasSum (fun n : ℤ => a n * Complex.exp ((n : ℂ) * ((θ : ℂ) * I)))
+      (F (Complex.exp ((θ : ℂ) * I))))
+    (hG : ∀ θ : ℝ, HasSum (fun n : ℤ => b n * Complex.exp ((n : ℂ) * ((θ : ℂ) * I)))
+      (G (Complex.exp ((θ : ℂ) * I))))
+    (h1 : ∀ z, F z * G z = 1) : ConvInv a b := by
+  intro d
+  have := circleFourierCoeff_mul ha hb (s := 1) (by norm_num) hF (fun θ => by simpa using hG θ) d
+  simp only [h1, one_mul] at this
+  rw [circleFourierCoeff_one] at this
+  rw [← this]
+
+lemma GeomLog.summable {c : ℤ → ℂ} {B r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
+    (hc : ∀ k : ℤ, ‖c k‖ ≤ B * r ^ k.natAbs) : Summable fun k => ‖c k‖ :=
+  Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hc
+    ((summable_geom_natAbs hr0.le hr1).mul_left B)
+
+lemma norm_exp_int_mul (k : ℤ) (θ : ℝ) : ‖Complex.exp ((k : ℂ) * ((θ : ℂ) * I))‖ = 1 := by
+  rw [show (k : ℂ) * ((θ : ℂ) * I) = (((k : ℝ) * θ : ℝ) : ℂ) * I by push_cast; ring]
+  exact Complex.norm_exp_ofReal_mul_I _
+
+/-- `∑_k c_k e^{ikθ} = c₀ + g₊(e^{iθ}) + g₋(e^{-iθ})`. -/
+lemma tsum_logSymbol_split {c : ℤ → ℂ} {B r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
+    (hc : ∀ k : ℤ, ‖c k‖ ≤ B * r ^ k.natAbs) (θ : ℝ) :
+    ∑' k : ℤ, c k * Complex.exp ((k : ℂ) * ((θ : ℂ) * I)) =
+      c 0 + gPlus c (Complex.exp ((θ : ℂ) * I)) +
+        gMinus c (Complex.exp (((-θ : ℝ) : ℂ) * I)) := by
+  have hs : Summable fun k : ℤ => c k * Complex.exp ((k : ℂ) * ((θ : ℂ) * I)) :=
+    Summable.of_norm_bounded (GeomLog.summable hr0 hr1 hc) fun k => by
+      rw [norm_mul, norm_exp_int_mul, mul_one]
+  have hinj : Function.Injective fun n : ℕ => -((n : ℤ) + 1) := by
+    intro a b h
+    simpa only [neg_inj, add_left_inj, Nat.cast_inj] using h
+  have hs1 : Summable fun n : ℕ => c n * Complex.exp (((n : ℤ) : ℂ) * ((θ : ℂ) * I)) :=
+    hs.comp_injective Nat.cast_injective
+  have hs2 : Summable fun n : ℕ =>
+      c (-((n : ℤ) + 1)) * Complex.exp (((-((n : ℤ) + 1) : ℤ) : ℂ) * ((θ : ℂ) * I)) :=
+    hs.comp_injective hinj
+  have hsplit := tsum_of_nat_of_neg_add_one
+    (f := fun k : ℤ => c k * Complex.exp ((k : ℂ) * ((θ : ℂ) * I))) hs1 hs2
+  have hzero := hs1.tsum_eq_zero_add
+  rw [hsplit, hzero]
+  have e0 : c ((0 : ℕ) : ℤ) * Complex.exp ((((0 : ℕ) : ℤ) : ℂ) * ((θ : ℂ) * I)) = c 0 := by
+    simp
+  have e1 : ∑' b : ℕ, c ((b + 1 : ℕ) : ℤ) *
+      Complex.exp ((((b + 1 : ℕ) : ℤ) : ℂ) * ((θ : ℂ) * I)) =
+      gPlus c (Complex.exp ((θ : ℂ) * I)) := by
+    unfold gPlus
+    refine tsum_congr fun k => ?_
+    rw [← Complex.exp_nat_mul]
+    congr 2
+  have e2 : ∑' n : ℕ, c (-((n : ℤ) + 1)) *
+      Complex.exp (((-((n : ℤ) + 1) : ℤ) : ℂ) * ((θ : ℂ) * I)) =
+      gMinus c (Complex.exp (((-θ : ℝ) : ℂ) * I)) := by
+    unfold gMinus
+    refine tsum_congr fun k => ?_
+    rw [← Complex.exp_nat_mul]
+    congr 2
+    push_cast; ring
+  rw [e0, e1, e2]
+
+
+/-- **Wiener–Hopf data of a geometric log-symbol.** -/
+theorem whData_of_geomLog {c : ℤ → ℂ} (hc : GeomLog c) :
+    ∃ C ρ : ℝ, WHData (whU c) (whUb c) (whV c) (whVb c) C ρ ∧
+      (∀ θ : ℝ, HasSum (fun n : ℤ => whU c n * Complex.exp ((n : ℂ) * ((θ : ℂ) * I)))
+        (Complex.exp (gPlus c (Complex.exp ((θ : ℂ) * I))))) ∧
+      (∀ θ : ℝ, HasSum (fun n : ℤ => whV c n * Complex.exp ((n : ℂ) * ((θ : ℂ) * I)))
+        (Complex.exp (gMinus c (Complex.exp ((θ : ℂ) * I))))) := by
+  obtain ⟨B, r, hr0, hr1, hcb⟩ := hc
+  have hR := one_lt_radius hr0 hr1
+  have hgP := differentiableOn_gPlus hr0 hr1 hcb
+  have hgM := differentiableOn_gMinus hr0 hr1 hcb
+  obtain ⟨C1, ρ1, h1p, h1l, g1, z1, s1⟩ := factor_spec hR hgP
+  obtain ⟨C2, ρ2, h2p, h2l, g2, z2, s2⟩ := factor_spec hR hgP.neg
+  obtain ⟨C3, ρ3, h3p, h3l, g3, z3, s3⟩ := factor_spec hR hgM
+  obtain ⟨C4, ρ4, h4p, h4l, g4, z4, s4⟩ := factor_spec hR hgM.neg
+  set C := max (max C1 C2) (max C3 C4)
+  set ρ := max (max ρ1 ρ2) (max ρ3 ρ4)
+  have hρ1 : ρ1 ≤ ρ := le_max_of_le_left (le_max_left _ _)
+  have hρ2 : ρ2 ≤ ρ := le_max_of_le_left (le_max_right _ _)
+  have hρ3 : ρ3 ≤ ρ := le_max_of_le_right (le_max_left _ _)
+  have hρ4 : ρ4 ≤ ρ := le_max_of_le_right (le_max_right _ _)
+  have hC1 : C1 ≤ C := le_max_of_le_left (le_max_left _ _)
+  have hC2 : C2 ≤ C := le_max_of_le_left (le_max_right _ _)
+  have hC3 : C3 ≤ C := le_max_of_le_right (le_max_left _ _)
+  have hC4 : C4 ≤ C := le_max_of_le_right (le_max_right _ _)
+  refine ⟨C, ρ, ⟨h1p.trans_le hρ1, max_lt (max_lt h1l h2l) (max_lt h3l h4l),
+    g1.mono h1p hC1 hρ1, g2.mono h2p hC2 hρ2, g3.mono h3p hC3 hρ3, g4.mono h4p hC4 hρ4,
+    ?_, ?_, ?_, ?_⟩, s1, s3⟩
+  · show circleCoeff (fun z => Complex.exp (gPlus c z)) 0 = 1
+    rw [z1, gPlus_zero, Complex.exp_zero]
+  · show circleCoeff (fun z => Complex.exp (gMinus c z)) 0 = 1
+    rw [z3, gMinus_zero, Complex.exp_zero]
+  · exact convInv_of_mul_eq_one (F := fun z => Complex.exp (gPlus c z))
+      (G := fun z => Complex.exp (-gPlus c z))
+      (g1.summable_norm h1p h1l) (g2.summable_norm h2p h2l) s1 s2 fun z => by rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
+  · exact convInv_of_mul_eq_one (F := fun z => Complex.exp (-gMinus c z))
+      (G := fun z => Complex.exp (gMinus c z))
+      (g4.summable_norm h4p h4l) (g3.summable_norm h3p h3l) s4 s3 fun z => by rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
+
+lemma circleFourierCoeff_const_mul (K : ℂ) (f : ℝ → ℂ) (d : ℤ) :
+    circleFourierCoeff (fun θ => K * f θ) d = K * circleFourierCoeff f d := by
+  unfold circleFourierCoeff
+  simp_rw [mul_assoc]
+  rw [intervalIntegral.integral_const_mul]
+  ring
+
+/-- `expSymbol c θ = e^{c₀} a₊(e^{iθ}) a₋(e^{-iθ})`. -/
+lemma expSymbol_eq_factor {c : ℤ → ℂ} {B r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
+    (hc : ∀ k : ℤ, ‖c k‖ ≤ B * r ^ k.natAbs) :
+    expSymbol c = fun θ : ℝ => Complex.exp (c 0) *
+      (Complex.exp (gPlus c (Complex.exp ((θ : ℂ) * I))) *
+        Complex.exp (gMinus c (Complex.exp (((-θ : ℝ) : ℂ) * I)))) := by
+  funext θ
+  rw [expSymbol, tsum_logSymbol_split hr0 hr1 hc, Complex.exp_add, Complex.exp_add, mul_assoc]
+
+/-- **Toeplitz entries of the symbol** in Wiener–Hopf form. -/
+theorem circleFourierCoeff_expSymbol {c : ℤ → ℂ} (hc : GeomLog c) {C ρ : ℝ}
+    (H : WHData (whU c) (whUb c) (whV c) (whVb c) C ρ)
+    (hu : ∀ θ : ℝ, HasSum (fun n : ℤ => whU c n * Complex.exp ((n : ℂ) * ((θ : ℂ) * I)))
+        (Complex.exp (gPlus c (Complex.exp ((θ : ℂ) * I)))))
+    (hv : ∀ θ : ℝ, HasSum (fun n : ℤ => whV c n * Complex.exp ((n : ℂ) * ((θ : ℂ) * I)))
+        (Complex.exp (gMinus c (Complex.exp ((θ : ℂ) * I))))) (i j : ℕ) :
+    circleFourierCoeff (expSymbol c) ((i : ℤ) - j) =
+      Complex.exp (c 0) * ∑' m : ℕ, whV c ((m : ℤ) - i) * whU c ((m : ℤ) - j) := by
+  obtain ⟨B, r, hr0, hr1, hcb⟩ := hc
+  rw [expSymbol_eq_factor hr0 hr1 hcb, circleFourierCoeff_const_mul]
+  congr 1
+  have hG : ∀ θ : ℝ, HasSum (fun m : ℤ => whV c m *
+      Complex.exp ((((-1) * m : ℤ) : ℂ) * ((θ : ℂ) * I)))
+      (Complex.exp (gMinus c (Complex.exp (((-θ : ℝ) : ℂ) * I)))) := fun θ =>
+    (hv (-θ)).congr_fun fun m => by congr 2; push_cast; ring
+  rw [circleFourierCoeff_mul (H.gu.summable_norm H.ρ_pos H.ρ_lt)
+    (H.gv.summable_norm H.ρ_pos H.ρ_lt) (s := -1) (by norm_num) hu hG]
+  -- reindex `n = m - j`
+  rw [← (Equiv.subRight (j : ℤ)).tsum_eq]
+  simp only [Equiv.subRight_apply]
+  have e : ∀ m : ℤ, whU c (m - j) * whV c (-1 * ((i : ℤ) - j - (m - j))) =
+      whV c (m - i) * whU c (m - j) := fun m => by
+    rw [mul_comm]; congr 2; ring
+  simp_rw [e]
+  have hs1 : Summable fun m : ℕ => whV c ((m : ℤ) - i) * whU c ((m : ℤ) - j) := by
+    simpa [sub_eq_add_neg] using summable_shift_mul H.ρ_pos H.ρ_lt H.gv H.gu (-(i : ℤ)) (-(j : ℤ))
+  have hz : ∀ n : ℕ, whV c (-((n : ℤ) + 1) - i) * whU c (-((n : ℤ) + 1) - j) = 0 := fun n => by
+    rw [H.gu.zero_of_neg _ (by omega), mul_zero]
+  have hs2 : Summable fun n : ℕ => whV c (-((n : ℤ) + 1) - i) * whU c (-((n : ℤ) + 1) - j) := by
+    simp_rw [hz]; exact summable_zero
+  rw [tsum_of_nat_of_neg_add_one (f := fun m : ℤ => whV c (m - i) * whU c (m - j)) hs1 hs2]
+  simp_rw [hz, tsum_zero, add_zero]
+
+/-- **Exact finite form of the strong Szegő theorem**:
+`D_N(e^{∑ c_k e^{ikθ}}) = e^{N c₀} det (I + K_N)` with `K = szegoK c` fixed. -/
+theorem toeplitzDet_expSymbol_eq {c : ℤ → ℂ} (hc : GeomLog c) (N : ℕ) :
+    toeplitzDet (expSymbol c) N = Complex.exp (N * c 0) * cornerDet (szegoK c) N := by
+  obtain ⟨C, ρ, H, hu, hv⟩ := whData_of_geomLog hc
+  have hentry : (Matrix.of fun i j : Fin N => circleFourierCoeff (expSymbol c)
+      ((i : ℤ) - (j : ℤ))) = Complex.exp (c 0) • Matrix.of fun i j : Fin N =>
+        ∑' m : ℕ, whV c ((m : ℤ) - i) * whU c ((m : ℤ) - j) := by
+    ext i j
+    simp only [Matrix.of_apply, Matrix.smul_apply, smul_eq_mul]
+    exact circleFourierCoeff_expSymbol hc H hu hv i j
+  rw [toeplitzDet, hentry, Matrix.det_smul, Fintype.card_fin, det_toeplitz_eq_cornerDet H N,
+    ← Complex.exp_nat_mul]
+  rfl
+
+/-- `∑ |K_{ij}| < ∞` for `K = szegoK c`. -/
+theorem summable_norm_szegoK {c : ℤ → ℂ} (hc : GeomLog c) :
+    Summable fun p : ℕ × ℕ => ‖szegoK c p.1 p.2‖ := by
+  obtain ⟨C, ρ, H, -, -⟩ := whData_of_geomLog hc
+  exact summable_norm_whK H
+
+
+/-! ## F. The limit, the remaining identity, and the bridge -/
+
+/-- **The normalized Toeplitz determinants converge** for every geometric log-symbol:
+`D_N(e^{∑ c_k e^{ikθ}}) / e^{N c₀} → det (I + K)`. No hypothesis. -/
+theorem exists_tendsto_toeplitzDet_div {c : ℤ → ℂ} (hc : GeomLog c) :
+    ∃ L, Tendsto (fun N : ℕ => toeplitzDet (expSymbol c) N / Complex.exp (N * c 0)) atTop
+      (𝓝 L) := by
+  obtain ⟨L, hL⟩ := exists_tendsto_cornerDet (szegoK c) (summable_norm_szegoK hc)
+  refine ⟨L, hL.congr fun N => ?_⟩
+  rw [toeplitzDet_expSymbol_eq hc, mul_div_cancel_left₀ _ (Complex.exp_ne_zero _)]
+
+/-- The Szegő constant `E(c) = exp (∑_{k ≥ 1} k c_k c_{-k})`. -/
+noncomputable def szegoConstant (c : ℤ → ℂ) : ℂ :=
+  Complex.exp (∑' k : ℕ, ((k : ℂ) + 1) * c (k + 1) * c (-((k : ℤ) + 1)))
+
+/-- **Fredholm form of the Szegő constant** (named `Prop`, not proved here): for a geometric
+log-symbol, `det (I + K_N) → E(c)` for the fixed matrix `K = szegoK c`. This is Widom's identity
+`det T(a) T(a⁻¹) = E(a)` in Hankel form (Widom 1976; Böttcher–Silbermann 2006, §10.4). It is
+implied by `StrongSzegoTheorem` (`fredholmSzegoIdentity_of_strongSzego`). -/
+def FredholmSzegoIdentity : Prop :=
+  ∀ c : ℤ → ℂ, GeomLog c → Tendsto (cornerDet (szegoK c)) atTop (𝓝 (szegoConstant c))
+
+/-- **Strong Szegő theorem for geometric symbols**, from `FredholmSzegoIdentity`. -/
+theorem strongSzego_of_geomLog (hF : FredholmSzegoIdentity) {c : ℤ → ℂ} (hc : GeomLog c) :
+    Tendsto (fun N : ℕ => toeplitzDet (expSymbol c) N / Complex.exp (N * c 0)) atTop
+      (𝓝 (szegoConstant c)) := by
+  refine (hF c hc).congr fun N => ?_
+  rw [toeplitzDet_expSymbol_eq hc, mul_div_cancel_left₀ _ (Complex.exp_ne_zero _)]
+
+/-- Geometric log-symbols lie in the Krein algebra. -/
+lemma krein_of_geomLog {c : ℤ → ℂ} (hc : GeomLog c) :
+    Summable (fun k => ‖c k‖) ∧ Summable (fun k : ℤ => |(k : ℝ)| * ‖c k‖ ^ 2) := by
+  obtain ⟨B, r, hr0, hr1, hcb⟩ := hc
+  refine ⟨GeomLog.summable hr0 hr1 hcb, ?_⟩
+  have hB : 0 ≤ B := by
+    have := (norm_nonneg _).trans (hcb 0); simpa using this
+  have hn : Summable fun n : ℕ => (n : ℝ) * (r ^ 2) ^ n := by
+    simpa using summable_pow_mul_geometric_of_norm_lt_one (R := ℝ) 1 (r := r ^ 2)
+      (by rw [Real.norm_eq_abs, abs_of_pos (by positivity)]; nlinarith)
+  have hz : Summable fun k : ℤ => (k.natAbs : ℝ) * (r ^ 2) ^ k.natAbs :=
+    Summable.of_nat_of_neg (by simpa using hn) (by simpa using hn)
+  refine (hz.mul_left (B ^ 2)).of_nonneg_of_le (fun _ => by positivity) fun k => ?_
+  have h1 : |(k : ℝ)| = (k.natAbs : ℝ) := by rw [Nat.cast_natAbs, Int.cast_abs]
+  rw [h1]
+  calc (k.natAbs : ℝ) * ‖c k‖ ^ 2 ≤ (k.natAbs : ℝ) * (B * r ^ k.natAbs) ^ 2 :=
+        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) (hcb k) 2) (by positivity)
+    _ = B ^ 2 * ((k.natAbs : ℝ) * (r ^ 2) ^ k.natAbs) := by ring
+
+/-- `StrongSzegoTheorem` (PR #36's named `Prop`) implies `FredholmSzegoIdentity`, so the latter
+is the weaker assumption. -/
+theorem fredholmSzegoIdentity_of_strongSzego (hS : StrongSzegoTheorem) :
+    FredholmSzegoIdentity := by
+  intro c hc
+  have h := hS c (krein_of_geomLog hc).1 (krein_of_geomLog hc).2
+  refine h.congr fun N => ?_
+  rw [toeplitzDet_expSymbol_eq hc, mul_div_cancel_left₀ _ (Complex.exp_ne_zero _)]
+
+/-- McCoy–Wu's log-coefficients are geometric above `β_c`. -/
+lemma geomLog_yangLogCoeff {β : ℝ} (hβ : ons_betaC < β) : GeomLog (yangLogCoeff β) := by
+  have P := yangParams_of_lt hβ
+  refine ⟨2, max (yangA1 β) (yangA2 β), lt_max_of_lt_left P.a1_pos,
+    max_lt P.a1_lt P.a2_lt, fun k => (norm_yangLogCoeff_le hβ k).trans ?_⟩
+  have h1 := pow_le_pow_left₀ P.a1_pos.le (le_max_left (yangA1 β) (yangA2 β)) k.natAbs
+  have h2 := pow_le_pow_left₀ P.a2_pos.le (le_max_right (yangA1 β) (yangA2 β)) k.natAbs
+  linarith
+
+/-- Under `FredholmSzegoIdentity`, `D_N(φ_β) → yangMagnetization β ^ 2` (replaces PR #36's
+`StrongSzegoTheorem` hypothesis by the weaker named `Prop`). -/
+theorem tendsto_toeplitzDet_yangSymbol_of_fredholm {β : ℝ} (hβ : ons_betaC < β)
+    (hF : FredholmSzegoIdentity) :
+    Tendsto (fun N : ℕ => toeplitzDet (yangSymbol β) N) atTop
+      (𝓝 ((yangMagnetization β ^ 2 : ℝ) : ℂ)) := by
+  have h := strongSzego_of_geomLog hF (geomLog_yangLogCoeff hβ)
+  rw [szegoConstant, yangSzegoConstant_eq hβ] at h
+  simpa [yangLogCoeff_zero, yangSymbol_eq_expSymbol hβ] using h
+
+/-- **The bridge** with `FredholmSzegoIdentity` in place of `StrongSzegoTheorem`. -/
+theorem ising2D_magnetization_eq_yang_of_fredholm {β : ℝ} (hβ : ons_betaC < β)
+    (hF : FredholmSzegoIdentity) (hT : McCoyWuToeplitzIdentity β)
+    (hC : PlusStateRowClustering β) :
+    Ising.magnetization 2 β = yangMagnetization β := by
+  have hD := tendsto_toeplitzDet_yangSymbol_of_fredholm hβ hF
+  have hG : Tendsto (fun N : ℕ => ((plusRowTwoPoint β N : ℝ) : ℂ)) atTop
+      (𝓝 ((yangMagnetization β ^ 2 : ℝ) : ℂ)) := hD.congr fun N => (hT N).symm
+  have hG' : Tendsto (fun N : ℕ => plusRowTwoPoint β N) atTop
+      (𝓝 (yangMagnetization β ^ 2)) := by
+    have := (Complex.continuous_re.tendsto _).comp hG
+    simpa only [Function.comp_def, Complex.ofReal_re] using this
+  have hsq : Ising.magnetization 2 β ^ 2 = yangMagnetization β ^ 2 :=
+    tendsto_nhds_unique hC hG'
+  have hc : 0 < ons_betaC := by
+    unfold ons_betaC
+    have : 1 < 1 + Real.sqrt 2 := by
+      have := Real.sqrt_pos.mpr (by norm_num : (0:ℝ) < 2); linarith
+    have := Real.log_pos this
+    linarith
+  have hm := IsingFK.magnetization_nonneg 2 (by linarith : (0 : ℝ) ≤ β)
+  exact (pow_left_inj₀ hm (yangMagnetization_nonneg β) two_ne_zero).mp hsq
+
+/-- PR #36's hypotheses with `StrongSzegoTheorem` weakened to `FredholmSzegoIdentity`. -/
+def YangLatticeHypothesesF : Prop :=
+  FredholmSzegoIdentity ∧
+    ∀ β, ons_betaC < β → McCoyWuToeplitzIdentity β ∧ PlusStateRowClustering β
+
+lemma yangLatticeHypothesesF_of (H : YangLatticeHypotheses) : YangLatticeHypothesesF :=
+  ⟨fredholmSzegoIdentity_of_strongSzego H.1, H.2⟩
+
+lemma ising2D_magnetization_eventuallyEq_yang_of_fredholm (H : YangLatticeHypothesesF) :
+    Ising.magnetization 2 =ᶠ[𝓝[>] ons_betaC] yangMagnetization :=
+  eventuallyEq_nhdsWithin_of_eqOn fun _ hβ =>
+    ising2D_magnetization_eq_yang_of_fredholm hβ H.1 (H.2 _ hβ).1 (H.2 _ hβ).2
+
+/-- Lattice `β = 1/8` with amplitude `2^{7/16}`, under `YangLatticeHypothesesF`. -/
+theorem ising2D_magnetization_div_rpow_tendsto_of_fredholm (H : YangLatticeHypothesesF) :
+    Tendsto (fun β => Ising.magnetization 2 β / (β - ons_betaC) ^ (1 / 8 : ℝ))
+      (𝓝[>] ons_betaC) (𝓝 yangAmplitude) := by
+  refine yangMagnetization_div_rpow_tendsto.congr' ?_
+  filter_upwards [ising2D_magnetization_eventuallyEq_yang_of_fredholm H] with β hβ
+  rw [hβ]
+
+/-- Lattice `β = 1/8`, log form, under `YangLatticeHypothesesF`. -/
+theorem ising2D_magnetization_log_div_log_tendsto_of_fredholm (H : YangLatticeHypothesesF) :
+    Tendsto (fun β => Real.log (Ising.magnetization 2 β) / Real.log (β - ons_betaC))
+      (𝓝[>] ons_betaC) (𝓝 (1 / 8)) := by
+  refine yangMagnetization_log_div_log_tendsto.congr' ?_
+  filter_upwards [ising2D_magnetization_eventuallyEq_yang_of_fredholm H] with β hβ
+  rw [hβ]
 
 end StatMech.Onsager.Szego
