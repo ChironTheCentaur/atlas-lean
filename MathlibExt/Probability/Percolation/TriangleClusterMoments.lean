@@ -14,7 +14,60 @@ public import Mathlib.RingTheory.Binomial
 /-!
 # Cluster moments under the triangle condition
 
-DOCSTRING_PLACEHOLDER
+This file proves the Aizenman–Newman tree-graph bound on all cluster moments, the matching
+critical upper bounds under the triangle condition, and the gap exponent `Δ = 2` from one named
+second-moment lower bound.
+
+## i. Overview
+
+The `k`-th moment of the cluster of the origin is
+`E_p[|C|^k] = ∑_{x ∈ (ℤ^d)^k} ℙ_p(0 ↔ x_1, …, 0 ↔ x_k)` (`tcm_moment`, and
+`tcm_moment_eq_lintegral` for the expectation form with `|C| = tcm_clusterSize`).
+
+**Root split** (sections A, C). If `o` is joined to the points `x_i`, `i ∈ {i₀} ∪ J`, `J ≠ ∅`, then
+some `z` and `T ⊊ J` have `{o ↔ z} □ ({z ↔ x_i, i ∈ {i₀} ∪ T} □ {z ↔ x_i, i ∈ J \ T})`. The
+witness is built one point at a time (`tcm_split_insert`): an open path from the new point to the
+current witness first hits it either on the path `o → z` (the hit becomes the new branch point,
+`tcm_graft`) or in one of the two groups (the point joins that group).
+
+**BK and the box limit** (sections C, D). The three-event BK inequality in a finite box and the
+exhaustion of `ℤ^d` by boxes give `tcm_rootSplit_bound`:
+`ℙ(o ↔ x_i ∀ i) ≤ ∑_z ∑_{T ⊊ J} τ(o, z) ℙ(z ↔ x_i, i ∈ {i₀} ∪ T) ℙ(z ↔ x_i, i ∈ J \ T)`.
+
+**Induction** (sections B, E, F). Summing over the `x_i` factorises along the split
+(`tcm_tsum_factor`), and `∑_z τ(o, z) = χ` by translation invariance, so the coefficients obey the
+recursion of rooted binary trees; `tcm_doubleFactorial_split` (Chu–Vandermonde at `±1/2`) closes it:
+`∑_{t < m} C(m, t) (2t - 1)‼ (2(m - t) - 3)‼ = (2m - 1)‼`.
+
+## ii. Key results
+
+- `tcm_moment_le` : **rung 1**, `E_p[|C|^k] ≤ (2k - 3)‼ χ(p)^{2k - 1}` for every `d`, `p` and
+  `k`, with no hypothesis (values in `[0, ∞]`)
+- `tcm_moment_le_chi`, `tcm_moment_lt_top` : the same with the real `χ` below `p_c`; all moments
+  are finite there
+- `tcm_moment_le_of_triangle` : **rung 2**, under `∇(p_c) < ∞` alone,
+  `E_p[|C|^k] ≤ (2k - 3)‼ (c (p_c - p))^{-(2k - 1)}` near `p_c`
+- `tcm_moment_sq_le` : log-convexity `E[|C|^{k+1}]² ≤ E[|C|^k] E[|C|^{k+2}]`, no hypothesis
+- `tcm_moment_ratio_ge`, `tcm_moment_ge_pow` : a lower bound on `E[|C|²] / E[|C|]` propagates to
+  every ratio `E[|C|^{k+2}] / E[|C|^{k+1}]`
+- `tcm_SecondMomentLowerBound` : **named Prop**, `E_p[|C|²] ≥ c χ(p)³` near `p_c` under the
+  triangle condition (Aizenman–Newman 1984, Nguyen 1987); **not proved here**
+- `tcm_moment_ge_of_secondMoment` : from it, `E_p[|C|^{k+1}] ≥ c^k χ^{2k+1}`
+- `tcm_gap_eq_two` : **rung 3**, `Δ = 2` for `d ≥ 2` from the triangle condition and
+  `tcm_SecondMomentLowerBound`:
+  `c₁ (p_c - p)^{-2} E[|C|^{k+1}] ≤ E[|C|^{k+2}] ≤ c₂ (p_c - p)^{-2} E[|C|^{k+1}]`
+
+Supporting results: `tcm_split_exists` (root split in any graph), `tcm_rootSplit_subset`,
+`tcm_rootSplit_finset` (BK in a box), `tcm_tsum_groupConn_le` (the bound for any finite index type).
+
+## iii. References
+
+- M. Aizenman, C. M. Newman, *Tree graph inequalities and critical behavior in percolation models*,
+  J. Stat. Phys. 36 (1984) 107–143
+- B. G. Nguyen, *Gap exponents for percolation processes with triangle condition*, J. Stat. Phys.
+  49 (1987) 235–243
+- M. Heydenreich, R. van der Hofstad, *Progress in high-dimensional percolation and random
+  graphs*, Springer (2017), Chapter 4
 -/
 
 @[expose] public section
@@ -110,7 +163,8 @@ variable {ι : Type*} [DecidableEq ι]
 /-- **Root split.** For `(o; x_i, i ∈ {i₀} ∪ J)` in `G`: a branch point `z`, a path `o → z`, and
 two edge sets disjoint from the path and from each other, at `z`, the first reaching the points
 of `{i₀} ∪ T` and the second those of `J \ T`, with `T ⊊ J`. -/
-def tcm_Split [DecidableEq V] (G : SimpleGraph V) (o : V) (x : ι → V) (i₀ : ι) (J : Finset ι) : Prop :=
+def tcm_Split [DecidableEq V] (G : SimpleGraph V) (o : V) (x : ι → V) (i₀ : ι) (J : Finset ι) :
+    Prop :=
   ∃ z : V, ∃ T ⊆ J, T ≠ J ∧ ∃ p : G.Walk o z, p.IsPath ∧ ∃ K₁ K₂ : Set (Sym2 V),
     K₁ ⊆ G.edgeSet ∧ K₂ ⊆ G.edgeSet ∧
     Disjoint {e | e ∈ p.edges} K₁ ∧ Disjoint {e | e ∈ p.edges} K₂ ∧ Disjoint K₁ K₂ ∧
@@ -344,7 +398,8 @@ theorem tcm_desc_neg_half (t : ℕ) :
       ring
 
 theorem tcm_desc_half (s : ℕ) :
-    (descPochhammer ℤ (s + 1)).smeval (1 / 2 : ℚ) = (-1) ^ s * ((2 * s - 1)‼ : ℕ) / 2 ^ (s + 1) := by
+    (descPochhammer ℤ (s + 1)).smeval (1 / 2 : ℚ) =
+      (-1) ^ s * ((2 * s - 1)‼ : ℕ) / 2 ^ (s + 1) := by
   induction s with
   | zero => simp [descPochhammer_one, smeval_X]
   | succ s ih =>
@@ -565,7 +620,8 @@ theorem tcm_exists_box_group {ω : ConfigSpace (Sym2 (Site d))} {z : Site d} {x 
 variable [DecidableEq ι]
 
 /-- **The root-split bound.** For `J ≠ ∅` and `i₀ ∉ J`,
-`ℙ(o ↔ x_i ∀ i ∈ {i₀} ∪ J) ≤ ∑_z ∑_{T ⊊ J} τ(o, z) ℙ(z ↔ x_i ∀ i ∈ {i₀} ∪ T) ℙ(z ↔ x_i ∀ i ∈ J \ T)`. -/
+`ℙ(o ↔ x_i ∀ i ∈ {i₀} ∪ J) ≤ ∑_z ∑_{T ⊊ J} τ(o, z) ℙ(z ↔ x_i ∀ i ∈ {i₀} ∪ T)
+  ℙ(z ↔ x_i ∀ i ∈ J \ T)`. -/
 theorem tcm_rootSplit_bound (t : ℝ≥0) (ht : t ≤ 1) (o : Site d) (x : ι → Site d) (i₀ : ι)
     {J : Finset ι} (hJ : J.Nonempty) (hi₀ : i₀ ∉ J) :
     bernoulliProductMeasure (E := Sym2 (Site d)) t ht (tcm_groupConn d o x (insert i₀ J)) ≤
@@ -661,7 +717,8 @@ theorem tcm_tsum_conn (p : ℝ) (z : Site d) :
   exact (Equiv.subRight z).tsum_eq fun y => ENNReal.ofReal (tri_conn d p (origin d) y)
 
 /-- **Factorisation over a split of the indices.** -/
-theorem tcm_tsum_factor {ι : Type*} [DecidableEq ι] [Fintype ι] (μ : Measure (ConfigSpace (Sym2 (Site d))))
+theorem tcm_tsum_factor {ι : Type*} [DecidableEq ι] [Fintype ι]
+    (μ : Measure (ConfigSpace (Sym2 (Site d))))
     (w : Site d) (A : Finset ι) :
     ∑' x : ι → Site d, μ (tcm_groupConn d w x A) * μ (tcm_groupConn d w x (Finset.univ \ A)) =
       (∑' a : {i // i ∈ A} → Site d, μ (tcm_groupConn d w a Finset.univ)) *
@@ -722,21 +779,22 @@ theorem tcm_sum_split_card {ι : Type*} [DecidableEq ι] (J : Finset ι) (hJ : J
   refine Finset.sum_congr rfl fun t ht => ?_
   have ht' : t < m := Finset.mem_range.mp ht
   rw [smul_eq_mul]
-  show m.choose t * ((2 * (t + 1) - 3)‼ * (2 * (m + 1 - (t + 1)) - 3)‼) = _
+  change m.choose t * ((2 * (t + 1) - 3)‼ * (2 * (m + 1 - (t + 1)) - 3)‼) = _
   rw [show 2 * (t + 1) - 3 = 2 * t - 1 by omega,
     show 2 * (m + 1 - (t + 1)) - 3 = 2 * (m - t) - 3 by omega]
 
 /-- **The tree-graph moment bound**, for every finite index type: for every `z`,
 `∑_{x : ι → ℤ^d} ℙ(z ↔ x_i ∀ i) ≤ (2n - 3)‼ χ^{2n - 1}`, `n = |ι|`, by strong induction on `n`
 through the root-split bound. -/
-theorem tcm_tsum_groupConn_le (p : ℝ) : ∀ (n : ℕ) (ι : Type) [Fintype ι] [DecidableEq ι],
+theorem tcm_tsum_groupConn_le (p : ℝ) : ∀ (n : ℕ) (ι : Type) [Fintype ι],
     Fintype.card ι = n → ∀ z : Site d,
       ∑' x : ι → Site d, tcm_mu d p (tcm_groupConn d z x Finset.univ) ≤
         ((2 * n - 3)‼ : ℝ≥0∞) * tcm_chiE d p ^ (2 * n - 1) := by
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
-  intro ι _ _ hcard z
+  intro ι _ hcard z
+  classical
   rcases Nat.lt_or_ge n 2 with hn | hn
   · interval_cases n
     · have : IsEmpty ι := Fintype.card_eq_zero_iff.mp hcard
@@ -781,7 +839,8 @@ theorem tcm_tsum_groupConn_le (p : ℝ) : ∀ (n : ℕ) (ι : Type) [Fintype ι]
       intro T hT w
       have hTJ : T ⊆ J := Finset.mem_powerset.mp (Finset.mem_filter.mp hT).1
       have hTne : T ≠ J := (Finset.mem_filter.mp hT).2
-      have hTlt : T.card < J.card := Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hTJ, hTne⟩)
+      have hTlt : T.card < J.card :=
+        Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hTJ, hTne⟩)
       have hi₀T : i₀ ∉ T := fun h => hi₀ (hTJ h)
       have hA : (insert i₀ T).card = T.card + 1 := Finset.card_insert_of_notMem hi₀T
       rw [hcomp T hT, tcm_tsum_factor]
