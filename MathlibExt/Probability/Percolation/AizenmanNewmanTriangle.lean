@@ -79,9 +79,14 @@ main and the error term alike), gives
 * `anT_gamma_eq_one_of_far`: `γ = 1` for `d ≥ 2` from the same hypothesis alone.
 
 The remaining step from the bare triangle condition `∇(p_c) < ∞` is the open triangle condition
-`∇_{p_c}(x) → 0` as `|x| → ∞`, kept as the named proposition `anT_FarOpenTriangle` (only one
-far site with `∇ < 1` is needed); `anT_aizenmanNewmanTheorem_of_farOpenTriangle` and
-`anT_gamma_eq_one_of_triangle` take it as their only input besides the triangle condition.
+(only one far site with `∇ < 1` is needed), stated as `anT_FarOpenTriangle` and **proved** in
+section L for `d ≥ 1` (`anT_farOpenTriangle`) by a real-space argument: `τ` is a positive definite
+kernel (`anT_conn_posDef`: a sum over open clusters of squares), so Cauchy–Schwarz holds for
+`⟨f, τ g⟩`; the parts of `∇(c)` with a vertex outside a large finite set are at most
+`√(tail of ∇(0) · ∇(0))`, and the rest is a finite sum of `τ(a, b)` with `b - c` in that set,
+which tends to `0` since `∑ τ(0, x)² ≤ ∇(0) < ∞`. Hence `anT_aizenmanNewmanTheorem_uncond` and
+`anT_gamma_eq_one_of_triangleCondition`: the Aizenman–Newman theorem and `γ = 1` (`d ≥ 2`) from
+the triangle condition alone.
 
 ## ii. Key results
 
@@ -110,6 +115,10 @@ far site with `∇ < 1` is needed); `anT_aizenmanNewmanTheorem_of_farOpenTriangl
 - `anT_FarOpenTriangle` : the open triangle condition, as a proposition
 - `anT_aizenmanNewmanTheorem_of_farOpenTriangle`, `anT_gamma_eq_one_of_triangle` : the end
   results from the triangle condition and `anT_FarOpenTriangle`
+- `anT_conn_posDef`, `anT_tsum_cauchySchwarz` : `τ` is positive definite; Cauchy–Schwarz
+- `anT_openTriangle_far_lt_one`, `anT_farOpenTriangle` : the open triangle condition, proved
+- `anT_aizenmanNewmanTheorem_uncond`, `anT_gamma_eq_one_of_triangleCondition` : the end results
+  from the triangle condition alone
 
 ## iii. References
 
@@ -2233,8 +2242,8 @@ theorem anT_gamma_eq_one_of_far (hd : 2 ≤ d) (hF : anT_FarOpenTriangleSmall d)
 
 /-- **The open triangle condition, weak form** (Aizenman–Newman 1984; Barsky–Aizenman 1991, for
 `ℤ^d`): the triangle condition `∇(p_c) < ∞` gives an open triangle `∇_{p_c}(L e_i) < 1` at some
-`L ≥ 1`; it follows from `∇_{p_c}(x) → 0` as `|x| → ∞`. A theorem in the literature, **not proved
-here**; it holds in the Hara–Slade regime. -/
+`L ≥ 1`; it follows from `∇_{p_c}(x) → 0` as `|x| → ∞`. Proved for `d ≥ 1` below
+(`anT_farOpenTriangle`). -/
 def anT_FarOpenTriangle (d : ℕ) : Prop :=
   tri_TriangleCondition d → anT_FarOpenTriangleSmall d
 
@@ -2248,6 +2257,363 @@ theorem anT_gamma_eq_one_of_triangle (hd : 2 ≤ d) (hF : anT_FarOpenTriangle d)
     Tendsto (fun p => Real.log (tri_chi d p) / Real.log (1 / ((pc d : ℝ) - p)))
       (𝓝[<] (pc d : ℝ)) (𝓝 1) :=
   anT_gamma_eq_one_of_far hd (hF hT)
+
+/-! ## L. The open triangle condition from the triangle condition
+
+Real-space proof (no Fourier analysis), following the operator idea of Kozma: `τ` is a positive
+definite kernel, so Cauchy–Schwarz holds for the form `⟨f, τ g⟩`; split the triangle `∇(c)` by
+whether the first vertex `a` or the last vertex `b` lies outside a large finite set `S` (each
+piece is at most `√(tail · ∇(0))` by Cauchy–Schwarz) or both lie inside `S` (a finite sum of
+connection probabilities `τ(a, b)` with `b - c ∈ S`, which tends to `0` as `c → ∞` since
+`∑ τ(0, x)² ≤ ∇(0) < ∞`). -/
+
+/-- **Sum of an equivalence kernel is a sum of squares.** For an equivalence relation `r` and real
+weights `φ`, `∑_{x, y ∈ U} φ x φ y [r x y] ≥ 0` (it equals `∑_{classes} (∑ φ)²`). -/
+theorem anT_sum_equiv_nonneg {α : Type*} {r : α → α → Prop} [DecidableRel r]
+    (hr : Equivalence r) (U : Finset α) (φ : α → ℝ) :
+    0 ≤ ∑ x ∈ U, ∑ y ∈ U, φ x * φ y * (if r x y then 1 else 0) := by
+  classical
+  set g : α → Finset α := fun x => U.filter (r x) with hgdef
+  have hg : ∀ x, ∀ y ∈ U, (r x y ↔ g y = g x) := by
+    intro x y hy
+    constructor
+    · intro hxy
+      ext z
+      simp only [hgdef, Finset.mem_filter]
+      exact and_congr_right fun _ => ⟨fun h => hr.trans hxy h, fun h => hr.trans (hr.symm hxy) h⟩
+    · intro h
+      have hmem : y ∈ g y := Finset.mem_filter.2 ⟨hy, hr.refl y⟩
+      rw [h] at hmem
+      exact (Finset.mem_filter.1 hmem).2
+  set G : Finset α → ℝ := fun c => ∑ y ∈ U.filter (fun y => g y = c), φ y with hG
+  have h1 : ∀ x ∈ U, ∑ y ∈ U, φ x * φ y * (if r x y then 1 else 0) = φ x * G (g x) := by
+    intro x _
+    simp only [hG, Finset.sum_filter, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun y hy => ?_
+    by_cases h : r x y
+    · simp only [h, (hg x y hy).1 h, ite_true]; ring
+    · have h' : ¬ g y = g x := fun h' => h ((hg x y hy).2 h')
+      simp only [h, h', ite_false]; ring
+  rw [Finset.sum_congr rfl h1, ← Finset.sum_fiberwise_of_maps_to (s := U) (t := U.image g) (g := g)
+    (fun x hx => Finset.mem_image_of_mem g hx)]
+  refine Finset.sum_nonneg fun c _ => ?_
+  have : ∑ x ∈ U with g x = c, φ x * G (g x) = G c * G c := by
+    rw [hG, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun x hx => by rw [(Finset.mem_filter.1 hx).2]
+  rw [this]
+  exact mul_self_nonneg _
+
+/-- **`τ` is positive definite**: `∑_{x, y ∈ U} φ(x) φ(y) τ(x, y) = 𝔼 ∑_K (∑_{x ∈ K ∩ U} φ x)² ≥ 0`,
+the sum running over the open clusters `K`. -/
+theorem anT_conn_posDef (p : ℝ) (U : Finset (Site d)) (φ : Site d → ℝ) :
+    0 ≤ ∑ x ∈ U, ∑ y ∈ U, φ x * φ y * tri_conn d p x y := by
+  classical
+  unfold tri_conn
+  split_ifs with hp
+  · set μ := bernoulliProductMeasure (E := Sym2 (Site d)) p.toNNReal hp
+    set I : Site d → Site d → ConfigSpace (Sym2 (Site d)) → ℝ := fun x y =>
+      {ω | Connected d ω x y}.indicator 1 with hI
+    have hint : ∀ x y, Integrable (I x y) μ := fun x y =>
+      (integrable_const (1 : ℝ)).indicator (measurableSet_connected x y)
+    have hreal : ∀ x y, μ.real {ω | Connected d ω x y} = ∫ ω, I x y ω ∂μ := fun x y =>
+      (integral_indicator_one (measurableSet_connected x y)).symm
+    have hsum : ∑ x ∈ U, ∑ y ∈ U, φ x * φ y * μ.real {ω | Connected d ω x y} =
+        ∫ ω, ∑ x ∈ U, ∑ y ∈ U, φ x * φ y * I x y ω ∂μ := by
+      rw [integral_finsetSum _ fun x _ => integrable_finsetSum _ fun y _ =>
+        (hint x y).const_mul _]
+      refine Finset.sum_congr rfl fun x _ => ?_
+      rw [integral_finsetSum _ fun y _ => (hint x y).const_mul _]
+      refine Finset.sum_congr rfl fun y _ => ?_
+      rw [integral_const_mul, hreal]
+    rw [hsum]
+    refine integral_nonneg fun ω => ?_
+    have h := anT_sum_equiv_nonneg (connected_equivalence ω) U φ
+    convert h using 4 with x _ y _
+    simp only [hI, Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
+  · simp
+
+/-- **Cauchy–Schwarz for the form `⟨f, τ g⟩`** on a finite set, from `anT_conn_posDef`. -/
+theorem anT_conn_cauchySchwarz (p : ℝ) (U : Finset (Site d)) (f g : Site d → ℝ) :
+    (∑ x ∈ U, ∑ y ∈ U, f x * g y * tri_conn d p x y) ^ 2 ≤
+      (∑ x ∈ U, ∑ y ∈ U, f x * f y * tri_conn d p x y) *
+        (∑ x ∈ U, ∑ y ∈ U, g x * g y * tri_conn d p x y) := by
+  set B := ∑ x ∈ U, ∑ y ∈ U, f x * g y * tri_conn d p x y
+  set Qf := ∑ x ∈ U, ∑ y ∈ U, f x * f y * tri_conn d p x y
+  set Qg := ∑ x ∈ U, ∑ y ∈ U, g x * g y * tri_conn d p x y
+  have hsym : ∑ x ∈ U, ∑ y ∈ U, g x * f y * tri_conn d p x y = B := by
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
+    rw [anT_conn_comm]; ring
+  have key : ∀ t : ℝ, 0 ≤ Qf * (t * t) + (2 * B) * t + Qg := by
+    intro t
+    have h := anT_conn_posDef p U (fun x => t * f x + g x)
+    have e : ∑ x ∈ U, ∑ y ∈ U, (t * f x + g x) * (t * f y + g y) * tri_conn d p x y =
+        ∑ x ∈ U, ∑ y ∈ U, ((t * t) * (f x * f y * tri_conn d p x y) +
+          t * (f x * g y * tri_conn d p x y) + t * (g x * f y * tri_conn d p x y) +
+          g x * g y * tri_conn d p x y) :=
+      Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
+    rw [e] at h
+    simp only [Finset.sum_add_distrib, ← Finset.mul_sum] at h
+    rw [hsym] at h
+    linarith
+  have hd := discrim_le_zero key
+  unfold discrim at hd
+  nlinarith
+
+/-- `τ` is translation invariant: `τ(u + c, v + c) = τ(u, v)`. -/
+theorem anT_conn_add_add (p : ℝ) (u v c : Site d) :
+    tri_conn d p (u + c) (v + c) = tri_conn d p u v := by
+  rw [tbr_conn_sub p (v + c) (u + c), tbr_conn_sub p v u, add_sub_add_right_eq_sub]
+
+/-- `τ ≤ 1`. -/
+theorem anT_conn_le_one (p : ℝ) (x y : Site d) : tri_conn d p x y ≤ 1 := by
+  unfold tri_conn
+  split_ifs
+  · exact measureReal_le_one
+  · exact zero_le_one
+
+/-- **Cauchy–Schwarz for `⟨f, τ g⟩` with infinite sums**: for finite-valued `f, g ≥ 0`,
+`(∑_{a,b} f(a) τ(a,b) g(b))² ≤ (∑_{a,b} f(a) τ(a,b) f(b)) (∑_{a,b} g(a) τ(a,b) g(b))`. -/
+theorem anT_tsum_cauchySchwarz (p : ℝ) (f g : Site d → ℝ≥0∞) (hf : ∀ a, f a ≠ ⊤)
+    (hg : ∀ a, g a ≠ ⊤) :
+    (∑' a : Site d, ∑' b : Site d, f a * ENNReal.ofReal (tri_conn d p a b) * g b) ^ 2 ≤
+      (∑' a : Site d, ∑' b : Site d, f a * ENNReal.ofReal (tri_conn d p a b) * f b) *
+        (∑' a : Site d, ∑' b : Site d, g a * ENNReal.ofReal (tri_conn d p a b) * g b) := by
+  set τ' : Site d → Site d → ℝ≥0∞ := fun a b => ENNReal.ofReal (tri_conn d p a b) with hτ'
+  -- finite sums are `ofReal` of real sums
+  have hfin : ∀ (U : Finset (Site d)) (u v : Site d → ℝ≥0∞), (∀ a, u a ≠ ⊤) → (∀ a, v a ≠ ⊤) →
+      ∑ a ∈ U, ∑ b ∈ U, u a * τ' a b * v b =
+        ENNReal.ofReal (∑ a ∈ U, ∑ b ∈ U, (u a).toReal * (v b).toReal * tri_conn d p a b) := by
+    intro U u v hu hv
+    rw [ENNReal.ofReal_sum_of_nonneg fun a _ => Finset.sum_nonneg fun b _ => by
+      have := tri_conn_nonneg d p a b; positivity]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [ENNReal.ofReal_sum_of_nonneg fun b _ => by have := tri_conn_nonneg d p a b; positivity]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul ENNReal.toReal_nonneg,
+      ENNReal.ofReal_toReal (hu a), ENNReal.ofReal_toReal (hv b)]
+    simp only [hτ']; ring
+  have hle : ∀ (U : Finset (Site d)) (u : Site d → ℝ≥0∞),
+      ∑ a ∈ U, ∑ b ∈ U, u a * τ' a b * u b ≤ ∑' a, ∑' b, u a * τ' a b * u b :=
+    fun U u => (Finset.sum_le_sum fun a _ => sum_le_tsum U).trans (sum_le_tsum U)
+  have hU : ∀ U : Finset (Site d), (∑ a ∈ U, ∑ b ∈ U, f a * τ' a b * g b) ^ 2 ≤
+      (∑' a, ∑' b, f a * τ' a b * f b) * (∑' a, ∑' b, g a * τ' a b * g b) := by
+    intro U
+    refine le_trans ?_ (mul_le_mul' (hle U f) (hle U g))
+    rw [hfin U f g hf hg, hfin U f f hf hf, hfin U g g hg hg, ← ENNReal.ofReal_pow
+      (Finset.sum_nonneg fun a _ => Finset.sum_nonneg fun b _ => by
+        have := tri_conn_nonneg d p a b; positivity),
+      ← ENNReal.ofReal_mul (anT_conn_posDef p U _)]
+    exact ENNReal.ofReal_le_ofReal (anT_conn_cauchySchwarz p U _ _)
+  set F : Site d × Site d → ℝ≥0∞ := fun q => f q.1 * τ' q.1 q.2 * g q.2 with hF
+  have hT : ∑' a, ∑' b, f a * τ' a b * g b = ⨆ s : Finset (Site d × Site d), ∑ q ∈ s, F q := by
+    rw [← tsum_eq_iSup_sum]
+    exact tsum_prod.symm
+  change (∑' a, ∑' b, f a * τ' a b * g b) ^ 2 ≤ _
+  rw [hT, sq, ENNReal.iSup_mul]
+  refine iSup_le fun s => ?_
+  rw [ENNReal.mul_iSup]
+  refine iSup_le fun s' => ?_
+  classical
+  set U := (s ∪ s').image Prod.fst ∪ (s ∪ s').image Prod.snd
+  have hsub : ∀ t ⊆ s ∪ s', t ⊆ U ×ˢ U := fun t ht q hq =>
+    Finset.mem_product.2 ⟨Finset.mem_union_left _ (Finset.mem_image_of_mem _ (ht hq)),
+      Finset.mem_union_right _ (Finset.mem_image_of_mem _ (ht hq))⟩
+  calc (∑ q ∈ s, F q) * (∑ q ∈ s', F q) ≤ (∑ q ∈ U ×ˢ U, F q) * (∑ q ∈ U ×ˢ U, F q) :=
+        mul_le_mul' (Finset.sum_le_sum_of_subset (hsub s Finset.subset_union_left))
+          (Finset.sum_le_sum_of_subset (hsub s' Finset.subset_union_right))
+    _ = (∑ a ∈ U, ∑ b ∈ U, f a * τ' a b * g b) ^ 2 := by rw [← sq, Finset.sum_product]
+    _ ≤ _ := hU U
+
+theorem anT_ennreal_le_of_sq_le {a b : ℝ≥0∞} (h : a ^ 2 ≤ b ^ 2) : a ≤ b := by
+  by_contra hc
+  push Not at hc
+  exact absurd h (not_le.2 (by rw [sq, sq]; exact ENNReal.mul_lt_mul hc hc))
+
+theorem anT_ennreal_lt_of_sq_lt {a b : ℝ≥0∞} (h : a ^ 2 < b ^ 2) : a < b := by
+  by_contra hc
+  push Not at hc
+  exact absurd h (not_lt.2 (pow_le_pow_left' hc 2))
+
+/-- The weighted triangle `Q_h = ∑_{u, u'} (h u τ(0,u)) τ(u,u') (h u' τ(0,u'))`. -/
+noncomputable def anT_weightTriangle (d : ℕ) (p : ℝ) (h : Site d → ℝ≥0∞) : ℝ≥0∞ :=
+  ∑' u : Site d, ∑' u' : Site d, (h u * ENNReal.ofReal (tri_conn d p (origin d) u)) *
+    ENNReal.ofReal (tri_conn d p u u') * (h u' * ENNReal.ofReal (tri_conn d p (origin d) u'))
+
+/-- Translating the weighted form by `c`. -/
+theorem anT_weightTriangle_shift (p : ℝ) (h : Site d → ℝ≥0∞) (c : Site d) :
+    ∑' b : Site d, ∑' b' : Site d, (h (b - c) * ENNReal.ofReal (tri_conn d p b c)) *
+      ENNReal.ofReal (tri_conn d p b b') * (h (b' - c) * ENNReal.ofReal (tri_conn d p b' c)) =
+      anT_weightTriangle d p h := by
+  have hc : ∀ u : Site d, tri_conn d p (u + c) c = tri_conn d p (origin d) u := fun u => by
+    have e : origin d + c = c := by funext i; simp [origin]
+    have h := anT_conn_add_add p u (origin d) c
+    rw [e] at h
+    rw [h, anT_conn_comm]
+  unfold anT_weightTriangle
+  rw [← (Equiv.addRight c).tsum_eq]
+  refine tsum_congr fun u => ?_
+  rw [← (Equiv.addRight c).tsum_eq]
+  refine tsum_congr fun u' => ?_
+  simp only [Equiv.coe_addRight, add_sub_cancel_right, hc, anT_conn_add_add]
+
+/-- The tail `∑_{u ∉ S} m(u)` dominates the weighted form with weight `1_{u ∉ S}`. -/
+theorem anT_weightTriangle_le_tail (p : ℝ) (S : Finset (Site d)) :
+    anT_weightTriangle d p (fun u => if u ∈ S then 0 else 1) ≤
+      ∑' u : Site d, (if u ∈ S then 0 else 1) * ∑' u' : Site d,
+        ENNReal.ofReal (tri_conn d p (origin d) u) * ENNReal.ofReal (tri_conn d p u u') *
+          ENNReal.ofReal (tri_conn d p (origin d) u') := by
+  unfold anT_weightTriangle
+  refine tsum_le_tsum fun u => ?_
+  rw [← ENNReal.tsum_mul_left]
+  refine tsum_le_tsum fun u' => ?_
+  have h1 : (if u' ∈ S then (0 : ℝ≥0∞) else 1) ≤ 1 := by split_ifs <;> simp
+  calc (if u ∈ S then (0 : ℝ≥0∞) else 1) * ENNReal.ofReal (tri_conn d p (origin d) u) *
+        ENNReal.ofReal (tri_conn d p u u') *
+        ((if u' ∈ S then 0 else 1) * ENNReal.ofReal (tri_conn d p (origin d) u'))
+      ≤ (if u ∈ S then (0 : ℝ≥0∞) else 1) * ENNReal.ofReal (tri_conn d p (origin d) u) *
+        ENNReal.ofReal (tri_conn d p u u') * (1 * ENNReal.ofReal (tri_conn d p (origin d) u')) := by
+        gcongr
+    _ = _ := by ring
+
+/-- **The open triangle tends to `0`**: if `∇_p(0) < ∞` (`p ≤ 1`), then for every `ε > 0` there is a
+finite set `S` and a bound: `∇_p(c)` is below `ε`-dependent pieces. Concretely: for `p ≤ 1` with
+`∇_p(0) < ∞`, every coordinate direction `i` has some `L ≥ 1` with `∇_p(L e_i) < 1`. -/
+theorem anT_openTriangle_far_lt_one {p : ℝ} (hp1 : p ≤ 1) (hT : tri_triangle d p < ⊤)
+    (i : Fin d) : ∃ L : ℕ, 1 ≤ L ∧ anT_openTriangle d p (coordShift (origin d) i L) < 1 := by
+  classical
+  set τ' : Site d → Site d → ℝ≥0∞ := fun a b => ENNReal.ofReal (tri_conn d p a b) with hτ'
+  have hτ1 : ∀ a b, τ' a b ≤ 1 := fun a b => ENNReal.ofReal_le_one.2 (anT_conn_le_one p a b)
+  have hτtop : ∀ a b, τ' a b ≠ ⊤ := fun a b => ENNReal.ofReal_ne_top
+  set one : Site d → ℝ≥0∞ := fun _ => 1 with hone
+  set Q0 := anT_weightTriangle d p one with hQ0
+  have hQ0eq : Q0 = tri_triangle d p := by
+    simp only [hQ0, anT_weightTriangle, tri_triangle, hone, one_mul]
+    exact tsum_congr fun a => tsum_congr fun b => by rw [anT_conn_comm p (origin d) b]
+  have hQ0top : Q0 ≠ ⊤ := by rw [hQ0eq]; exact hT.ne
+  -- the bubble is finite, so `τ(0, x) → 0`
+  have hbub : ∑' a : Site d, τ' (origin d) a ^ 2 ≠ ⊤ := by
+    refine ne_top_of_le_ne_top hQ0top (tsum_le_tsum fun a => ?_)
+    refine le_trans ?_ (le_tsum _ a)
+    simp only [hone, one_mul, hτ', tri_conn_self hp1, ENNReal.ofReal_one, mul_one, sq, le_refl]
+  have hdecay : Tendsto (fun x => τ' (origin d) x) cofinite (𝓝 0) := by
+    have h2 := ENNReal.tendsto_cofinite_zero_of_tsum_ne_top hbub
+    rw [ENNReal.tendsto_nhds_zero] at h2 ⊢
+    intro ε hε
+    rcases eq_or_ne ε ⊤ with rfl | hεt
+    · exact Eventually.of_forall fun x => le_top
+    filter_upwards [h2 (ε ^ 2) (by positivity)] with x hx
+    exact anT_ennreal_le_of_sq_le hx
+  -- the tail of `∇(0)` tends to `0`
+  set m : Site d → ℝ≥0∞ := fun u => ∑' u', τ' (origin d) u * τ' u u' * τ' (origin d) u' with hm
+  have hmQ : ∑' u, m u = Q0 := by
+    simp only [hm, hQ0, anT_weightTriangle, hone, one_mul, hτ']
+  set hS : Finset (Site d) → Site d → ℝ≥0∞ := fun S u => if u ∈ S then 0 else 1 with hhS
+  have hStop : ∀ S u, hS S u ≠ ⊤ := fun S u => by simp only [hhS]; split_ifs <;> simp
+  have htail : Tendsto (fun S : Finset (Site d) => anT_weightTriangle d p (hS S) * Q0) atTop
+      (𝓝 0) := by
+    have h0 := ENNReal.tendsto_tsum_compl_atTop_zero (f := m) (by rw [hmQ]; exact hQ0top)
+    have hle : ∀ S : Finset (Site d), anT_weightTriangle d p (hS S) ≤ ∑' b : {x // x ∉ S}, m b := by
+      intro S
+      refine (anT_weightTriangle_le_tail p S).trans (le_of_eq ?_)
+      rw [show (∑' b : {x // x ∉ S}, m b) = ∑' u, {x | x ∉ S}.indicator m u from
+        tsum_subtype {x | x ∉ S} m]
+      refine tsum_congr fun u => ?_
+      by_cases hu : u ∈ S <;> simp [hu, hm, hτ']
+    have h1 := tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h0
+      (fun _ => zero_le) hle
+    simpa using ENNReal.Tendsto.mul_const h1 (Or.inr hQ0top)
+  obtain ⟨S, hSsmall⟩ := (htail.eventually (gt_mem_nhds
+    (ENNReal.pow_pos (show (0 : ℝ≥0∞) < 1 / 3 by simp) 2))).exists
+  have hP1 : ∀ c, (∑' a, ∑' b, (hS S a * τ' (origin d) a) * τ' a b * (one (b - c) * τ' b c))
+      < 1 / 3 := by
+    intro c
+    refine anT_ennreal_lt_of_sq_lt (lt_of_le_of_lt ?_ hSsmall)
+    refine (anT_tsum_cauchySchwarz p _ _ (fun a => ENNReal.mul_ne_top (hStop S a) (hτtop _ _))
+      (fun b => ENNReal.mul_ne_top ENNReal.one_ne_top (hτtop _ _))).trans (le_of_eq ?_)
+    rw [anT_weightTriangle_shift p one c]
+    rfl
+  have hP2 : ∀ c, (∑' a, ∑' b, (one a * τ' (origin d) a) * τ' a b * (hS S (b - c) * τ' b c))
+      < 1 / 3 := by
+    intro c
+    refine anT_ennreal_lt_of_sq_lt (lt_of_le_of_lt ?_ hSsmall)
+    refine (anT_tsum_cauchySchwarz p _ _ (fun a => ENNReal.mul_ne_top ENNReal.one_ne_top
+      (hτtop _ _)) (fun b => ENNReal.mul_ne_top (hStop S _) (hτtop _ _))).trans (le_of_eq ?_)
+    rw [anT_weightTriangle_shift p (hS S) c, mul_comm]
+    rfl
+  have hP3 : ∀ c, ∑' a, ∑' b, (if a ∈ S ∧ b - c ∈ S then τ' a b else 0) =
+      ∑ a ∈ S, ∑ v ∈ S, τ' a (v + c) := by
+    intro c
+    rw [tsum_eq_sum (s := S) (fun a ha => by simp [ha])]
+    refine Finset.sum_congr rfl fun a ha => ?_
+    rw [← (Equiv.addRight c).tsum_eq, tsum_eq_sum (s := S) (fun v hv => by simp [hv])]
+    exact Finset.sum_congr rfl fun v hv => by simp [ha, hv]
+  have hlim : Tendsto (fun L : ℕ => ∑ a ∈ S, ∑ v ∈ S, τ' a (v + coordShift (origin d) i L))
+      atTop (𝓝 0) := by
+    have hinj : Function.Injective (fun L : ℕ => coordShift (origin d) i (L : ℤ)) := by
+      intro L L' h
+      have := congrFun h i
+      simpa [coordShift, origin] using this
+    have hcs : Tendsto (fun L : ℕ => coordShift (origin d) i (L : ℤ)) atTop cofinite := by
+      rw [← Nat.cofinite_eq_atTop]; exact hinj.tendsto_cofinite
+    rw [show (0 : ℝ≥0∞) = ∑ a ∈ S, ∑ v ∈ S, 0 by simp]
+    refine tendsto_finsetSum _ fun a _ => tendsto_finsetSum _ fun v _ => ?_
+    have hsh : Tendsto (fun x : Site d => v - a + x) cofinite cofinite :=
+      (add_right_injective (v - a)).tendsto_cofinite
+    refine (hdecay.comp (hsh.comp hcs)).congr fun L => ?_
+    simp only [Function.comp_apply, hτ']
+    rw [tbr_conn_sub p (v + _) a]
+    congr 2
+    abel
+  obtain ⟨L, hL1, hLsmall⟩ := ((eventually_ge_atTop 1).and (hlim.eventually (gt_mem_nhds
+    (show (0 : ℝ≥0∞) < 1 / 3 by simp)))).exists
+  refine ⟨L, hL1, ?_⟩
+  set c := coordShift (origin d) i (L : ℤ) with hc
+  have hdec : anT_openTriangle d p c ≤
+      (∑' a, ∑' b, (hS S a * τ' (origin d) a) * τ' a b * (one (b - c) * τ' b c)) +
+      (∑' a, ∑' b, (one a * τ' (origin d) a) * τ' a b * (hS S (b - c) * τ' b c)) +
+      ∑' a, ∑' b, (if a ∈ S ∧ b - c ∈ S then τ' a b else 0) := by
+    unfold anT_openTriangle
+    rw [← tsum_add, ← tsum_add]
+    refine tsum_le_tsum fun a => ?_
+    rw [← tsum_add, ← tsum_add]
+    refine tsum_le_tsum fun b => ?_
+    have hT : τ' (origin d) a * τ' a b * τ' b c ≤ τ' a b := by
+      calc τ' (origin d) a * τ' a b * τ' b c ≤ 1 * τ' a b * 1 := by
+            gcongr
+            · exact hτ1 _ _
+            · exact hτ1 _ _
+        _ = τ' a b := by ring
+    by_cases ha : a ∈ S
+    · by_cases hb : b - c ∈ S
+      · simp only [hhS, hone, ha, hb, ite_true, and_self, zero_mul, mul_zero, zero_add]
+        exact hT
+      · simp only [hhS, hone, ha, hb, ite_true, ite_false, and_false, zero_mul, one_mul, zero_add,
+          add_zero]
+        exact le_rfl
+    · simp only [hhS, hone, ha, ite_false, false_and, one_mul, add_zero]
+      exact le_add_right le_rfl
+  calc anT_openTriangle d p c ≤ _ := hdec
+    _ < 1 / 3 + 1 / 3 + 1 / 3 :=
+        ENNReal.add_lt_add (ENNReal.add_lt_add (hP1 c) (hP2 c)) (by rw [hP3 c]; exact hLsmall)
+    _ = 1 := ENNReal.add_thirds 1
+
+/-- **The open triangle condition holds** (`d ≥ 1`): the triangle condition `∇(p_c) < ∞` gives
+`∇_{p_c}(L e_i) < 1` for some `L ≥ 1`. -/
+theorem anT_farOpenTriangle (hd : 0 < d) : anT_FarOpenTriangle d := fun hT => by
+  obtain ⟨L, hL, h⟩ := anT_openTriangle_far_lt_one (tri_pc_le_one d) hT ⟨0, hd⟩
+  exact ⟨⟨0, hd⟩, L, hL, h⟩
+
+/-- **The Aizenman–Newman theorem, unconditionally** (`d ≥ 1`): the triangle condition gives
+`χ'(p) ≥ c χ(p)²` in the integrated form of `tri_AizenmanNewmanTheorem`. -/
+theorem anT_aizenmanNewmanTheorem_uncond (hd : 0 < d) : tri_AizenmanNewmanTheorem d :=
+  anT_aizenmanNewmanTheorem_of_farOpenTriangle hd (anT_farOpenTriangle hd)
+
+/-- **`γ = 1` from the triangle condition alone** (`d ≥ 2`). -/
+theorem anT_gamma_eq_one_of_triangleCondition (hd : 2 ≤ d) (hT : tri_TriangleCondition d) :
+    Tendsto (fun p => Real.log (tri_chi d p) / Real.log (1 / ((pc d : ℝ) - p)))
+      (𝓝[<] (pc d : ℝ)) (𝓝 1) :=
+  anT_gamma_eq_one_of_triangle hd (anT_farOpenTriangle (by omega)) hT
 
 end Percolation
 

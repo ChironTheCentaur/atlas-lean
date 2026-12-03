@@ -164,4 +164,16 @@ theorem. -/
 example (hF : anT_FarOpenTriangle 7) : tri_AizenmanNewmanTheorem 7 :=
   anT_aizenmanNewmanTheorem_of_farOpenTriangle (by norm_num) hF
 
+/-- On `ℤ³`, the open triangle condition holds. -/
+example : anT_FarOpenTriangle 3 := anT_farOpenTriangle (by norm_num)
+
+/-- On `ℤ⁷`, the triangle condition alone gives the Aizenman–Newman theorem. -/
+example : tri_AizenmanNewmanTheorem 7 := anT_aizenmanNewmanTheorem_uncond (by norm_num)
+
+/-- On `ℤ³`, the triangle condition alone gives `γ = 1`. -/
+example (hT : tri_TriangleCondition 3) :
+    Tendsto (fun p => Real.log (tri_chi 3 p) / Real.log (1 / ((pc 3 : ℝ) - p)))
+      (𝓝[<] (pc 3 : ℝ)) (𝓝 1) :=
+  anT_gamma_eq_one_of_triangleCondition (by norm_num) hT
+
 end MathlibExtTest.Probability.Percolation.AizenmanNewmanTriangle
