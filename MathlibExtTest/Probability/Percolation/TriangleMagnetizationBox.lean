@@ -14,7 +14,7 @@ public import MathlibExt.Probability.Percolation.TriangleMagnetizationBox
 # Tests for `MathlibExt.Probability.Percolation.TriangleMagnetizationBox`
 
 * The first Aizenman–Barsky inequality on the box `Λ_5` of `ℤ³` at `t = 1/2`, `h = 1`.
-* `∂M_n/∂h = H_n` and `M_n ≤ M` on `ℤ²`.
+* `∂M_n/∂h = H_n` and `M_n ≤ M` on `ℤ²`, and `M_n → M` on `ℤ⁴`.
 -/
 
 @[expose] public section
@@ -37,5 +37,9 @@ example (h : ℝ) : deriv (fun h => tmb_magBox 2 4 (1 / 3) h) h = tmb_magBoxH 2 
 example (t h : ℝ) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hh : 0 < h) :
     tmb_magBox 2 7 t h ≤ tmg_mag 2 t h :=
   tmb_magBox_le_mag ht0 ht1 hh 7
+
+/-- `M_n(1/2, 1) → M(1/2, 1)` on `ℤ⁴`. -/
+example : Tendsto (fun n => tmb_magBox 4 n (1 / 2) 1) atTop (𝓝 (tmg_mag 4 (1 / 2) 1)) :=
+  tmb_tendsto_magBox (by norm_num) (by norm_num) one_pos
 
 end MathlibExtTest.Probability.Percolation.TriangleMagnetizationBox

@@ -12,6 +12,7 @@ public import MathlibExt.Probability.Percolation.OffClusterIndep
 public import MathlibExt.Probability.Percolation.DifferentialInequality
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.Calculus.Deriv.Pow
+public import Mathlib.Analysis.Normed.Group.Tannery
 
 /-!
 # Finite-box magnetization and the first Aizenman–Barsky inequality
@@ -45,7 +46,7 @@ bounds the off-cluster tail by `ℙ_t(|C(0)| ≥ m)`. Summing the ghost weights 
 - `tmb_deriv_magBox_le` : **`(1 - t) ∂M_n/∂t ≤ 2d M H_n`**, no hypotheses
 - `tmb_magBox_eq_cluster`, `tmb_hasDerivAt_magBox_field` : `M_n = 𝔼[1 - e^{-h|C|}]` and
   `∂M_n/∂h = H_n`
-- `tmb_magBox_le_mag` : `M_n ≤ M`
+- `tmb_magBox_le_mag`, `tmb_tendsto_magBox` : `M_n ≤ M` and `M_n → M` as `n → ∞`
 
 ## iii. Table of contents
 
@@ -56,6 +57,7 @@ bounds the off-cluster tail by `ℙ_t(|C(0)| ≥ m)`. Summing the ghost weights 
 - E. Summing the conditioning bound
 - F. The box magnetization and the first Aizenman–Barsky inequality
 - G. The box magnetization as an expectation, its field derivative and `M_n ≤ M`
+- H. The box limit `M_n → M`
 
 ## iv. References
 
@@ -841,6 +843,102 @@ theorem tmb_hasDerivAt_magBox_field {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (n
   · rw [show Real.exp (-h) ^ K.card = Real.exp (-h) ^ (K.card - 1) * Real.exp (-h) by
       rw [← pow_succ, Nat.sub_add_cancel hpos]]
     ring
+
+/-! ## H. The box limit `M_n → M` -/
+
+/-- Box cluster-size events grow with the box. -/
+theorem tmb_tailEvent_box_mono (j : ℕ) {m n : ℕ} (hmn : m ≤ n) :
+    tmb_tailEvent d (boxFinset d m : Set (Site d)) j ⊆
+      tmb_tailEvent d (boxFinset d n : Set (Site d)) j := by
+  intro ω hω
+  simp only [tmb_tailEvent, Set.mem_ofPred_eq] at hω ⊢
+  refine hω.trans (Set.ncard_le_ncard ?_ (tmb_clusterWithin_finite ω _ _))
+  rintro y ⟨hy, ho, hc⟩
+  obtain ⟨ho', hy', hc'⟩ := tbr_withinConnEvent_mono (S := (boxFinset d m : Set (Site d)))
+    (S' := (boxFinset d n : Set (Site d)))
+    (by simp only [tbr_coe_boxFinset]; exact fun z hz i => (hz i).trans hmn)
+    (origin d) y ⟨ho, hy, hc⟩
+  exact ⟨hy', ho', hc'⟩
+
+/-- **Box events exhaust the lattice event.** `⋃_n {|C_{Λ_n}(0)| ≥ j} = {|C(0)| ≥ j}`. -/
+theorem tmb_iUnion_tailEvent (j : ℕ) :
+    (⋃ n, tmb_tailEvent d (boxFinset d n : Set (Site d)) j) =
+      {ω | (j : ℕ∞) ≤ (cluster d ω (origin d)).encard} := by
+  classical
+  ext ω
+  simp only [Set.mem_iUnion, Set.mem_ofPred_eq, tmb_tailEvent]
+  constructor
+  · rintro ⟨n, hn⟩
+    have hsub : clusterWithin d ω (boxFinset d n : Set (Site d)) (origin d) ⊆
+        cluster d ω (origin d) := fun z ⟨_, _, hc⟩ => hc.connected
+    calc (j : ℕ∞) ≤ ((clusterWithin d ω (boxFinset d n : Set (Site d)) (origin d)).ncard : ℕ∞) := by
+          exact_mod_cast hn
+      _ = (clusterWithin d ω (boxFinset d n : Set (Site d)) (origin d)).encard :=
+          (tmb_clusterWithin_finite ω _ _).cast_ncard_eq
+      _ ≤ _ := Set.encard_le_encard hsub
+  · intro hj
+    obtain ⟨A, hA, hAj⟩ := Set.exists_subset_encard_eq hj
+    have hAfin : A.Finite := Set.finite_of_encard_eq_coe hAj
+    have hbox : ∀ a ∈ A, ∃ n, ω ∈ withinConnEvent d (box d n) (origin d) a :=
+      fun a ha => tbr_exists_box (hA ha)
+    choose! N hN using hbox
+    refine ⟨hAfin.toFinset.sup N, ?_⟩
+    have hsub : A ⊆ clusterWithin d ω (boxFinset d (hAfin.toFinset.sup N) : Set (Site d))
+        (origin d) := by
+      intro a ha
+      have hle : N a ≤ hAfin.toFinset.sup N := Finset.le_sup (hAfin.mem_toFinset.mpr ha)
+      obtain ⟨ho, hy, hc⟩ := tbr_withinConnEvent_mono
+        (S' := (boxFinset d (hAfin.toFinset.sup N) : Set (Site d)))
+        (by rw [tbr_coe_boxFinset]; exact fun z hz i => (hz i).trans hle) (origin d) a (hN a ha)
+      exact ⟨hy, ho, hc⟩
+    have hcard := Set.ncard_le_ncard hsub (tmb_clusterWithin_finite ω _ _)
+    rw [Set.ncard_def, hAj] at hcard
+    simpa using hcard
+
+/-- **Box tails converge.** `ℙ_t(|C_{Λ_n}(0)| ≥ j) → ℙ_t(|C(0)| ≥ j)` as `n → ∞`. -/
+theorem tmb_tendsto_tailEvent {t : ℝ} (ht' : t.toNNReal ≤ 1) (j : ℕ) :
+    Tendsto (fun n => (bernoulliProductMeasure (E := Sym2 (Site d)) t.toNNReal ht').real
+        (tmb_tailEvent d (boxFinset d n : Set (Site d)) j)) atTop (𝓝 (tbd_tail d t j)) := by
+  set μ := bernoulliProductMeasure (E := Sym2 (Site d)) t.toNNReal ht'
+  have hmono : Monotone fun n => tmb_tailEvent d (boxFinset d n : Set (Site d)) j :=
+    fun m n hmn => tmb_tailEvent_box_mono j hmn
+  have h := tendsto_measure_iUnion_atTop (μ := μ) hmono
+  rw [tmb_iUnion_tailEvent j] at h
+  have htail : tbd_tail d t j = μ.real {ω | (j : ℕ∞) ≤ (cluster d ω (origin d)).encard} := by
+    unfold tbd_tail; simp only [ht', ↓reduceDIte]; rfl
+  rw [htail]
+  exact (ENNReal.tendsto_toReal (measure_ne_top μ _)).comp h
+
+/-- Box events beyond the box volume are empty. -/
+theorem tmb_tailEvent_eq_empty (S : Finset (Site d)) {j : ℕ} (hj : S.card < j) :
+    tmb_tailEvent d (S : Set (Site d)) j = ∅ := by
+  refine Set.eq_empty_of_forall_notMem fun ω hω => ?_
+  simp only [tmb_tailEvent, Set.mem_ofPred_eq] at hω
+  have h1 := Set.ncard_le_ncard (tmb_clusterWithin_subset ω (S : Set (Site d)) (origin d))
+    S.finite_toSet
+  rw [Set.ncard_coe_finset] at h1
+  omega
+
+/-- **The box limit.** For `t ∈ [0, 1]` and `h > 0`, `M_n(t, h) → M(t, h)` as `n → ∞`. -/
+theorem tmb_tendsto_magBox {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) {h : ℝ} (hh : 0 < h) :
+    Tendsto (fun n => tmb_magBox d n t h) atTop (𝓝 (tmg_mag d t h)) := by
+  have ht' : t.toNNReal ≤ 1 := by rwa [Real.toNNReal_le_one]
+  set μ := bernoulliProductMeasure (E := Sym2 (Site d)) t.toNNReal ht'
+  set f : ℕ → ℕ → ℝ := fun n k => (1 - Real.exp (-h)) * Real.exp (-h) ^ k *
+    μ.real (tmb_tailEvent d (boxFinset d n : Set (Site d)) (k + 1))
+  have hfeq : ∀ n, tmb_magBox d n t h = ∑' k, f n k := by
+    intro n
+    rw [tmb_magBox_eq ht0 ht' n h, tsum_eq_sum (s := Finset.range (boxFinset d n).card)]
+    intro k hk
+    rw [Finset.mem_range, not_lt] at hk
+    have hk' : (boxFinset d n).card < k + 1 := by omega
+    simp only [f, tmb_tailEvent_eq_empty (boxFinset d n) hk', measureReal_empty, mul_zero]
+  simp only [hfeq]
+  refine tendsto_tsum_of_dominated_convergence (tmg_summable_weight hh) (fun k => ?_)
+    (Eventually.of_forall fun n k => ?_)
+  · exact (tmb_tendsto_tailEvent ht' (k + 1)).const_mul _
+  · rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (tmg_weight_nonneg hh k) measureReal_nonneg)]
+    exact mul_le_of_le_one_right (tmg_weight_nonneg hh k) measureReal_le_one
 
 end Percolation
 
