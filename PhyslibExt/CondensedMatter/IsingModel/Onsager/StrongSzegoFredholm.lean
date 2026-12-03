@@ -9,10 +9,61 @@ module
 
 public import PhyslibExt.CondensedMatter.IsingModel.Onsager.StrongSzegoKreinAlgebra
 public import Mathlib.Analysis.Complex.AbsMax
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+public import Mathlib.Analysis.Complex.ExponentialBounds
+public import Mathlib.Analysis.Calculus.Deriv.Polynomial
+public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 
 /-!
 
-# The Fredholm–Szegő identity (work in progress)
+# The Fredholm–Szegő identity
+
+`StrongSzegoKreinAlgebra` (PR #54) proves `D_N(a) = e^{N c₀} det (I + K_N)` for a geometric
+log-symbol `c` and reduces the strong Szegő limit to one named `Prop`, `FredholmSzegoIdentity`:
+`det (I + K_N) → E(c) = exp (∑_{k ≥ 1} k c_k c_{-k})`. This file **proves** it.
+
+## i. What is proved, and what is assumed
+
+Proved here, with no hypothesis (standard axioms only):
+
+* `fredholmSzegoIdentity : FredholmSzegoIdentity`;
+* hence the **strong Szegő theorem for geometric log-symbols** (`strongSzego_geomLog`),
+  `D_N(φ_β) → M(β)²` for McCoy–Wu's row symbol above `β_c` (`tendsto_toeplitzDet_yangSymbol`), and
+  PR #36's bridge with `StrongSzegoTheorem` removed: `Ising.magnetization 2 β = yangMagnetization β`
+  from `McCoyWuToeplitzIdentity β` and `PlusStateRowClustering β` alone
+  (`ising2D_magnetization_eq_yang`, `yangLatticeHypothesesF_iff`).
+
+Assumed: nothing new. PR #36's general `StrongSzegoTheorem` (all Krein-algebra symbols) is not
+proved; only its geometric case, which is all the bridge uses.
+
+## ii. The route (bimultiplicativity and the `1/n` trick)
+
+Infinite matrices on `ℕ × ℕ` with bounded row and column `ℓ¹` sums form a ring (`RCMat`); lower
+and upper Toeplitz matrices `Tl f`, `Tu f` and the Hankel matrix `Hk f` live in it.
+
+1. `T(w) T(u) = T(u) T(w) + H(u) H(w)` for `u` analytic (`imul_Tu_Tl`), so with `a₊ = e^{g₊}`
+   (coefficients `u`, inverse `ū`) and `a₋ = e^{g₋}` (`v`, `v̄`),
+   `T(ū) T(v) T(u) T(v̄) = I + A`, `A = T(ū) H(u) H(v) T(v̄)`, an `ℓ¹` matrix (`bmat_eq`).
+2. `D_N(a) / G^N = det (I + A_N)` (`cornerDet_szegoK_eq`), so the limit is `fdet A`, the limit of
+   the truncated determinants (`tendsto_fdet`).
+3. `fdet` is multiplicative on `I + ℓ¹` (`fdet_add_add_imul`) and invariant under conjugation by
+   unit-triangular Toeplitz matrices (`fdet_conj`) and transposition (`fdet_transpose`), so
+   `ψ(s, t) = fdet A` for the factors `e^{s g₊}`, `e^{t g₋}` is multiplicative in each variable
+   (`phiWH_conv_v`, `phiWH_conv_u`, `psiS_add_left`, `psiS_add_right`), and
+   `ψ(1, 1) = ψ(1/n, 1/n)^{n²}` (`psiS_one_one`).
+4. Second order: `‖det (I + X) - 1 - tr X‖ ≤ 4 ‖X‖₁²` (`norm_fdet_sub_itrace_le`), Cauchy bounds on
+   the factor coefficients, and a matrix estimate (`l1M_amat_estimate`) give
+   `‖ψ(ε, ε) - 1 - ε² σ‖ ≤ 8 K⁴ |ε|³` with `σ = tr H(γ₊) H(γ₋)` (`norm_psiS_sub_le`).
+5. `(1 + σ/m + O(m^{-3/2}))^m → e^σ` along `ε = m^{-1/2}`, so `ψ(1, 1) = e^σ`
+   (`psiS_one_one_eq_exp`), and `σ = ∑_{k ≥ 1} k c_k c_{-k}` (`sigmaHk_gPlus_gMinus`).
+
+## iii. References
+
+- H. Widom, *Asymptotic behavior of block Toeplitz matrices and determinants II*,
+  Adv. Math. 21 (1976) 1-29
+- A. Böttcher and B. Silbermann, *Analysis of Toeplitz Operators*, 2nd ed., Springer (2006),
+  Ch. 10
+- A. Böttcher and H. Widom, *Szegő via Jacobi*, arXiv:math/0604009 (2006)
 
 -/
 
@@ -1183,5 +1234,708 @@ lemma psiS_one_one (n : ℕ) (hn : n ≠ 0) :
     _ = psiS gp gm (1 / n) (1 / n) ^ (n * n) := by rw [← pow_mul]
 
 end psi
+
+/-! ### Second-order expansion of the determinant -/
+
+lemma norm_trace_le_fnorm {N : ℕ} (X : Matrix (Fin N) (Fin N) ℂ) : ‖X.trace‖ ≤ fnorm X := by
+  rw [Matrix.trace, fnorm]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  exact Finset.single_le_sum (f := fun j => ‖X i j‖) (fun j _ => norm_nonneg _)
+    (Finset.mem_univ i)
+
+lemma fnorm_smul {N : ℕ} (r : ℂ) (X : Matrix (Fin N) (Fin N) ℂ) :
+    fnorm (r • X) = ‖r‖ * fnorm X := by
+  simp [fnorm, Finset.mul_sum]
+
+lemma eq_zero_of_fnorm_eq_zero {N : ℕ} {X : Matrix (Fin N) (Fin N) ℂ} (h : fnorm X = 0) :
+    X = 0 := by
+  ext i j
+  have h1 : ‖X i j‖ ≤ fnorm X := (Finset.single_le_sum (f := fun j => ‖X i j‖)
+    (fun j _ => norm_nonneg _) (Finset.mem_univ j)).trans (Finset.single_le_sum
+      (f := fun i => ∑ j, ‖X i j‖) (fun i _ => by positivity) (Finset.mem_univ i))
+  rw [h] at h1
+  simpa using h1
+
+/-- **Second-order bound**: `‖det (I + X) - 1 - tr X‖ ≤ 4 ‖X‖₁²` for `‖X‖₁ ≤ 1`
+(maximum modulus for `z ↦ (det (I + zX) - 1 - z tr X) / z²` on `|z| = 1/‖X‖₁`). -/
+theorem norm_det_one_add_sub_trace_le {N : ℕ} (X : Matrix (Fin N) (Fin N) ℂ)
+    (hX : fnorm X ≤ 1) : ‖(1 + X).det - 1 - X.trace‖ ≤ 4 * fnorm X ^ 2 := by
+  rcases (fnorm_nonneg X).eq_or_lt with h0 | hpos
+  · rw [eq_zero_of_fnorm_eq_zero h0.symm]; simp [fnorm]
+  set S := fnorm X with hS
+  set q : Polynomial ℂ := (Matrix.det (1 + (Polynomial.X : Polynomial ℂ) •
+    X.map Polynomial.C)).divX.divX
+  have hq : ∀ r : ℂ, (1 + r • X).det = 1 + X.trace * r + q.eval r * r ^ 2 :=
+    fun r => Matrix.det_one_add_smul r X
+  have h1 : (1 + X).det - 1 - X.trace = q.eval 1 := by
+    have := hq 1; rw [one_smul] at this; rw [this]; ring
+  rw [h1]
+  set R := S⁻¹ with hR
+  have hR0 : 0 < R := inv_pos.2 hpos
+  have hR1 : 1 ≤ R := by rw [hR]; exact one_le_inv₀ hpos |>.2 hX
+  have hRS : R * S = 1 := inv_mul_cancel₀ hpos.ne'
+  have hsph : ∀ z ∈ frontier (Metric.ball (0 : ℂ) R), ‖q.eval z‖ ≤ 4 * S ^ 2 := by
+    intro z hz
+    rw [frontier_ball _ hR0.ne', mem_sphere_zero_iff_norm] at hz
+    have hz2 : q.eval z * z ^ 2 = (1 + z • X).det - 1 - X.trace * z := by rw [hq]; ring
+    have hdet : ‖(1 + z • X).det - 1‖ ≤ Real.exp 1 := by
+      have := norm_det_one_add_sub_le (z • X) 0
+      simp only [add_zero, Matrix.det_one, Matrix.zero_apply, sub_zero, norm_zero] at this
+      have e : ∑ i, ∑ j, ‖(z • X) i j‖ = 1 := by
+        show fnorm (z • X) = 1
+        rw [fnorm_smul, hz, ← hS, hRS]
+      rw [e, one_mul] at this
+      exact this
+    have htr : ‖X.trace * z‖ ≤ 1 := by
+      rw [norm_mul, hz, mul_comm, ← hRS]
+      exact mul_le_mul_of_nonneg_left (norm_trace_le_fnorm X) hR0.le
+    have hbound : ‖q.eval z‖ * R ^ 2 ≤ 4 := by
+      rw [← hz, ← norm_pow, ← norm_mul, hz2]
+      calc ‖(1 + z • X).det - 1 - X.trace * z‖ ≤ ‖(1 + z • X).det - 1‖ + ‖X.trace * z‖ :=
+            norm_sub_le _ _
+        _ ≤ Real.exp 1 + 1 := add_le_add hdet htr
+        _ ≤ 4 := by linarith [Real.exp_one_lt_d9]
+    have hR2 : S ^ 2 * R ^ 2 = 1 := by rw [← mul_pow, mul_comm, hRS, one_pow]
+    calc ‖q.eval z‖ = ‖q.eval z‖ * R ^ 2 * S ^ 2 := by
+          rw [mul_assoc, mul_comm (R ^ 2), hR2, mul_one]
+      _ ≤ 4 * S ^ 2 := by gcongr
+  refine Complex.norm_le_of_forall_mem_frontier_norm_le Metric.isBounded_ball
+    (Polynomial.differentiable q).diffContOnCl hsph ?_
+  rw [closure_ball _ hR0.ne', Metric.mem_closedBall, dist_zero_right, norm_one]
+  exact hR1
+
+/-! ### Trace and the infinite second-order bound -/
+
+/-- The trace `∑ A_{ii}`. -/
+noncomputable def itrace (A : ℕ → ℕ → ℂ) : ℂ := ∑' i, A i i
+
+lemma summable_diag {A : ℕ → ℕ → ℂ} (hA : l1M A ≠ ∞) : Summable fun i => A i i :=
+  Summable.of_norm ((summable_of_l1M hA).comp_injective (i := fun i : ℕ => (i, i))
+    fun a b h => by simpa using h)
+
+lemma norm_itrace_le {A : ℕ → ℕ → ℂ} (hA : l1M A ≠ ∞) : ‖itrace A‖ ≤ (l1M A).toReal := by
+  rw [← toReal_eNorm]
+  refine ENNReal.toReal_mono hA (eNorm_tsum_le_tsum_eNorm.trans ?_)
+  exact tsum_comp_le_tsum_of_injective (f := fun i : ℕ => (i, i)) (fun a b h => by simpa using h)
+    (fun p : ℕ × ℕ => ‖A p.1 p.2‖ₑ)
+
+lemma itrace_sub {A B : ℕ → ℕ → ℂ} (hA : l1M A ≠ ∞) (hB : l1M B ≠ ∞) :
+    itrace (A - B) = itrace A - itrace B :=
+  (summable_diag hA).tsum_sub (summable_diag hB)
+
+lemma tendsto_trace_corner {A : ℕ → ℕ → ℂ} (hA : l1M A ≠ ∞) :
+    Tendsto (fun N => (corner A N).trace) atTop (𝓝 (itrace A)) := by
+  have h := (summable_diag hA).hasSum.tendsto_sum_nat
+  refine h.congr fun N => ?_
+  rw [Matrix.trace, ← Fin.sum_univ_eq_sum_range (f := fun i => A i i)]
+  rfl
+
+/-- `‖det (I + A) - 1 - tr A‖ ≤ 4 ‖A‖₁²` for `‖A‖₁ ≤ 1`. -/
+theorem norm_fdet_sub_itrace_le {A : ℕ → ℕ → ℂ} (hA : l1M A ≠ ∞) (h1 : (l1M A).toReal ≤ 1) :
+    ‖fdet A - 1 - itrace A‖ ≤ 4 * (l1M A).toReal ^ 2 := by
+  have ht : Tendsto (fun N => cornerDet A N - 1 - (corner A N).trace) atTop
+      (𝓝 (fdet A - 1 - itrace A)) :=
+    ((tendsto_fdet hA).sub_const 1).sub (tendsto_trace_corner hA)
+  refine le_of_tendsto' ht.norm fun N => ?_
+  refine (norm_det_one_add_sub_trace_le (corner A N) ((fnorm_corner_le hA N).trans h1)).trans ?_
+  gcongr
+  · exact fnorm_nonneg _
+  · exact fnorm_corner_le hA N
+
+/-! ### The matrix estimate -/
+
+lemma Hk_sub_deltaZ (f : ℤ → ℂ) : Hk (f - deltaZ) = Hk f := by
+  funext i j; simp only [Hk, Pi.sub_apply, deltaZ]; rw [ite_eq_right_iff.2 (fun h => by omega), sub_zero]
+
+lemma rc_Hk' (f : ℤ → ℂ) : RCBdd (Hk f) (l1Z (f - deltaZ)) := by
+  simpa [Hk_sub_deltaZ] using rc_Hk (f - deltaZ)
+
+lemma l1Z_sub_ne_top {f g : ℤ → ℂ} (hf : l1Z f ≠ ∞) (hg : l1Z g ≠ ∞) : l1Z (f - g) ≠ ∞ := by
+  refine ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hf, hg⟩) ?_
+  rw [l1Z, l1Z, l1Z, ← tsum_add]
+  refine tsum_le_tsum fun n => ?_
+  rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_add (norm_nonneg _)
+    (norm_nonneg _)]
+  exact ENNReal.ofReal_le_ofReal (norm_sub_le (f n) (g n))
+
+lemma l1Z_deltaZ : l1Z deltaZ = 1 := by
+  rw [l1Z]
+  have : (fun n => ‖deltaZ n‖ₑ) = fun n => if n = 0 then 1 else 0 := by
+    funext n; by_cases h : n = 0 <;> simp [deltaZ, h]
+  rw [this, tsum_ite_eq]
+
+namespace RCMat
+
+lemma tl_sub_delta {f : ℤ → ℂ} (hf : l1Z f ≠ ∞) (hd : l1Z (f - deltaZ) ≠ ∞) :
+    tl f hf = 1 + tl (f - deltaZ) hd :=
+  ext (by
+    funext i j; rw [add_val, one_val]
+    show Tl f i j = idMat i j + Tl (f - deltaZ) i j
+    by_cases h : i = j
+    · subst h; simp [Tl, idMat, deltaZ]
+    · have : (i : ℤ) - j ≠ 0 := by omega
+      simp [Tl, idMat, deltaZ, h, this])
+
+lemma tu_sub_delta {f : ℤ → ℂ} (hf : l1Z f ≠ ∞) (hd : l1Z (f - deltaZ) ≠ ∞) :
+    tu f hf = 1 + tu (f - deltaZ) hd :=
+  ext (by
+    funext i j; rw [add_val, one_val]
+    show Tu f i j = idMat i j + Tu (f - deltaZ) i j
+    by_cases h : i = j
+    · subst h; simp [Tu, idMat, deltaZ]
+    · have : (j : ℤ) - i ≠ 0 := by omega
+      simp [Tu, idMat, deltaZ, h, this])
+
+lemma hk_sub {f g : ℤ → ℂ} (hf : l1Z f ≠ ∞) (hg : l1Z g ≠ ∞) :
+    hk (f - g) (l1Z_sub_ne_top hf hg) = hk f hf - hk g hg := ext (by funext i j; rw [sub_val]; rfl)
+
+end RCMat
+
+open RCMat in
+/-- **The matrix estimate**: with first-order quantities `≤ x`, second-order `≤ x²` and the
+factors `≤ y`, `‖T(ū) H(u) H(v) T(ṽ̄) - H(a) H(b)‖₁ ≤ 4 y x³` and `‖T(ū) H(u) H(v) T(ṽ̄)‖₁ ≤ y² x²`. -/
+theorem l1M_amat_estimate {u ub v vb a b : ℤ → ℂ} (hu : l1Z u ≠ ∞) (hub : l1Z ub ≠ ∞)
+    (hv : l1Z v ≠ ∞) (hvb : l1Z vb ≠ ∞) (ha : l1Z a ≠ ∞) (hb : l1Z b ≠ ∞) {x y : ℝ}
+    (hx : 0 ≤ x) (hy : 1 ≤ y)
+    (h_ub : l1Z ub ≤ ENNReal.ofReal y) (h_vb : l1Z vb ≤ ENNReal.ofReal y)
+    (h_dub : l1Z (ub - deltaZ) ≤ ENNReal.ofReal x) (h_dvb : l1Z (vb - deltaZ) ≤ ENNReal.ofReal x)
+    (h_Hu : l1M (Hk u) ≤ ENNReal.ofReal x) (h_dv : l1Z (v - deltaZ) ≤ ENNReal.ofReal x)
+    (h_Ha : l1M (Hk a) ≤ ENNReal.ofReal x) (h_ru : l1M (Hk (u - a)) ≤ ENNReal.ofReal (x ^ 2))
+    (h_rv : l1Z (v - b - deltaZ) ≤ ENNReal.ofReal (x ^ 2)) :
+    l1M (imul (imul (Tl ub) (imul (Hk u) (Hk v))) (Tu vb) - imul (Hk a) (Hk b)) ≤
+        ENNReal.ofReal (4 * y * x ^ 3) ∧
+      l1M (imul (imul (Tl ub) (imul (Hk u) (Hk v))) (Tu vb)) ≤ ENNReal.ofReal (y ^ 2 * x ^ 2) := by
+  have hdub := l1Z_sub_ne_top hub (l1Z_deltaZ ▸ ENNReal.one_ne_top)
+  have hdvb := l1Z_sub_ne_top hvb (l1Z_deltaZ ▸ ENNReal.one_ne_top)
+  set L := tl ub hub
+  set l := tl (ub - deltaZ) hdub
+  set U := tu vb hvb
+  set w := tu (vb - deltaZ) hdvb
+  set P := hk u hu
+  set Q := hk v hv
+  set α := hk a ha
+  set β := hk b hb
+  have hL : L = 1 + l := tl_sub_delta hub hdub
+  have hU : U = 1 + w := tu_sub_delta hvb hdvb
+  have hid : L * (P * Q) * U - α * β =
+      l * (P * Q) * U + P * Q * w + (P - α) * Q + α * (Q - β) := by
+    rw [hL, hU]; noncomm_ring
+  have hA : (L * (P * Q) * U).1 = imul (imul (Tl ub) (imul (Hk u) (Hk v))) (Tu vb) := rfl
+  have hAB : (L * (P * Q) * U - α * β).1 =
+      imul (imul (Tl ub) (imul (Hk u) (Hk v))) (Tu vb) - imul (Hk a) (Hk b) := rfl
+  -- bounds on the pieces
+  have rQ : RCBdd Q.1 (ENNReal.ofReal x) := (rc_Hk' v).mono h_dv
+  have rl : RCBdd l.1 (ENNReal.ofReal x) := (rc_Tl _).mono h_dub
+  have rw' : RCBdd w.1 (ENNReal.ofReal x) := (rc_Tu _).mono h_dvb
+  have rU : RCBdd U.1 (ENNReal.ofReal y) := (rc_Tu _).mono h_vb
+  have rL : RCBdd L.1 (ENNReal.ofReal y) := (rc_Tl _).mono h_ub
+  have hPQ : l1M (P * Q).1 ≤ ENNReal.ofReal x * ENNReal.ofReal x :=
+    (l1M_imul_right rQ).trans (by gcongr; exact h_Hu)
+  have hQb : Q - β = hk (v - b) (l1Z_sub_ne_top hv hb) := (hk_sub hv hb).symm
+  have hPa : P - α = hk (u - a) (l1Z_sub_ne_top hu ha) := (hk_sub hu ha).symm
+  have rQb : RCBdd (Q - β).1 (ENNReal.ofReal (x ^ 2)) := by
+    rw [hQb]; exact (rc_Hk' _).mono h_rv
+  have t1 : l1M (l * (P * Q) * U).1 ≤ ENNReal.ofReal x * (ENNReal.ofReal x * ENNReal.ofReal x) *
+      ENNReal.ofReal y :=
+    (l1M_imul_right rU).trans (by gcongr; exact (l1M_imul_left rl).trans (by gcongr))
+  have t2 : l1M (P * Q * w).1 ≤ ENNReal.ofReal x * ENNReal.ofReal x * ENNReal.ofReal x :=
+    (l1M_imul_right rw').trans (by gcongr)
+  have t3 : l1M ((P - α) * Q).1 ≤ ENNReal.ofReal (x ^ 2) * ENNReal.ofReal x :=
+    (l1M_imul_right rQ).trans (by gcongr; rw [hPa]; exact h_ru)
+  have t4 : l1M (α * (Q - β)).1 ≤ ENNReal.ofReal x * ENNReal.ofReal (x ^ 2) :=
+    (l1M_imul_right rQb).trans (by gcongr; exact h_Ha)
+  constructor
+  · rw [← hAB, hid]
+    simp only [add_val]
+    refine (l1M_add_le _ _).trans ?_
+    refine (add_le_add (l1M_add_le _ _) t4).trans ?_
+    refine (add_le_add (add_le_add (l1M_add_le _ _) t3) le_rfl).trans ?_
+    refine (add_le_add (add_le_add (add_le_add t1 t2) le_rfl) le_rfl).trans ?_
+    have hx2 : 0 ≤ x ^ 2 := by positivity
+    have hy0 : 0 ≤ y := by linarith
+    have e1 : ENNReal.ofReal x * (ENNReal.ofReal x * ENNReal.ofReal x) * ENNReal.ofReal y =
+        ENNReal.ofReal (x * (x * x) * y) := by
+      rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hx, ENNReal.ofReal_mul hx]
+    have e2 : ENNReal.ofReal x * ENNReal.ofReal x * ENNReal.ofReal x = ENNReal.ofReal (x * x * x) := by
+      rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hx]
+    have e3 : ENNReal.ofReal (x ^ 2) * ENNReal.ofReal x = ENNReal.ofReal (x ^ 2 * x) := by
+      rw [ENNReal.ofReal_mul hx2]
+    have e4 : ENNReal.ofReal x * ENNReal.ofReal (x ^ 2) = ENNReal.ofReal (x * x ^ 2) := by
+      rw [ENNReal.ofReal_mul hx]
+    rw [e1, e2, e3, e4, ← ENNReal.ofReal_add (by positivity) (by positivity),
+      ← ENNReal.ofReal_add (by positivity) (by positivity),
+      ← ENNReal.ofReal_add (by positivity) (by positivity)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have hx3 : 0 ≤ x ^ 3 := by positivity
+    nlinarith [mul_le_mul_of_nonneg_right hy hx3]
+  · rw [← hA]
+    refine (l1M_imul_right rU).trans ?_
+    have h1 : l1M (L * (P * Q)).1 ≤ ENNReal.ofReal y * (ENNReal.ofReal x * ENNReal.ofReal x) :=
+      (l1M_imul_left rL).trans (by gcongr)
+    refine (mul_le_mul_of_nonneg_right h1 zero_le).trans (le_of_eq ?_)
+    rw [← ENNReal.ofReal_mul hx, ← ENNReal.ofReal_mul (by linarith),
+      ← ENNReal.ofReal_mul (by positivity)]
+    congr 1; ring
+
+/-! ### Quantitative factor bounds -/
+
+lemma GeomSeq.smul {f : ℤ → ℂ} {C ρ : ℝ} (hf : GeomSeq f C ρ) (s : ℂ) :
+    GeomSeq (s • f) (‖s‖ * C) ρ :=
+  ⟨fun n hn => by simp [hf.zero_of_neg n hn], fun n => by
+    rw [Pi.smul_apply, smul_eq_mul, norm_mul, mul_assoc]
+    exact mul_le_mul_of_nonneg_left (hf.bound n) (norm_nonneg _)⟩
+
+section facbounds
+
+open Complex
+
+variable {g : ℂ → ℂ} {R₀ R M : ℝ} (hR1 : 1 < R) (hRR : R < R₀)
+  (hg : DifferentiableOn ℂ g (Metric.ball 0 R₀)) (hM : ∀ z : ℂ, ‖z‖ = R → ‖g z‖ ≤ M)
+include hR1 hRR hg hM
+
+omit hR1 hRR hg hM in
+lemma norm_mul_le_of_bound {s w : ℂ} (hw : ‖w‖ ≤ M) : ‖s * w‖ ≤ ‖s‖ * M := by
+  rw [norm_mul]; exact mul_le_mul_of_nonneg_left hw (norm_nonneg _)
+
+lemma geomSeq_coeff_g : GeomSeq (circleCoeff g) M R⁻¹ := geomSeq_circleCoeff hR1 hRR hg hM
+
+lemma geomSeq_fac {s : ℂ} (hs : ‖s‖ * M ≤ 1) : GeomSeq (fac g s) 3 R⁻¹ := by
+  refine geomSeq_circleCoeff hR1 hRR ((hg.const_mul s).cexp) fun z hz => ?_
+  rw [Complex.norm_exp]
+  calc Real.exp (s * g z).re ≤ Real.exp 1 :=
+        Real.exp_le_exp.2 ((Complex.re_le_norm _).trans ((norm_mul_le_of_bound (hM z hz)).trans hs))
+    _ ≤ 3 := (Real.exp_one_lt_d9.trans (by norm_num)).le
+
+lemma fac_sub_delta_eq (s : ℂ) :
+    fac g s - deltaZ = circleCoeff fun z => Complex.exp (s * g z) - 1 := by
+  have hR₀ : 1 < R₀ := by linarith
+  funext n
+  have := circleCoeff_sub hR₀ (F := fun z => Complex.exp (s * g z)) (G := fun _ => (1 : ℂ))
+    ((hg.const_mul s).cexp) (differentiableOn_const 1) n
+  rw [Pi.sub_apply, ← circleCoeff_one n, fac]; exact this.symm
+
+lemma fac_sub_lin_eq (s : ℂ) :
+    fac g s - deltaZ - s • circleCoeff g =
+      circleCoeff fun z => Complex.exp (s * g z) - 1 - s * g z := by
+  have hR₀ : 1 < R₀ := by linarith
+  rw [fac_sub_delta_eq hR1 hRR hg hM s]
+  funext n
+  have := circleCoeff_sub hR₀ (F := fun z => Complex.exp (s * g z) - 1) (G := fun z => s * g z)
+    (((hg.const_mul s).cexp).sub_const 1) (hg.const_mul s) n
+  rw [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, ← circleCoeff_const_mul]; exact this.symm
+
+lemma geomSeq_fac_sub_delta {s : ℂ} (hs : ‖s‖ * M ≤ 1) :
+    GeomSeq (fac g s - deltaZ) (2 * (‖s‖ * M)) R⁻¹ := by
+  rw [fac_sub_delta_eq hR1 hRR hg hM s]
+  refine geomSeq_circleCoeff hR1 hRR (((hg.const_mul s).cexp).sub_const 1) fun z hz => ?_
+  have hw := norm_mul_le_of_bound (s := s) (hM z hz)
+  exact (Complex.norm_exp_sub_one_le (hw.trans hs)).trans (by linarith)
+
+lemma geomSeq_fac_sub_lin {s : ℂ} (hs : ‖s‖ * M ≤ 1) :
+    GeomSeq (fac g s - deltaZ - s • circleCoeff g) ((‖s‖ * M) ^ 2) R⁻¹ := by
+  rw [fac_sub_lin_eq hR1 hRR hg hM s]
+  refine geomSeq_circleCoeff hR1 hRR ((((hg.const_mul s).cexp).sub_const 1).sub
+    (hg.const_mul s)) fun z hz => ?_
+  have hw := norm_mul_le_of_bound (s := s) (hM z hz)
+  exact (Complex.norm_exp_sub_one_sub_id_le (hw.trans hs)).trans
+    (pow_le_pow_left₀ (norm_nonneg _) hw 2)
+
+end facbounds
+
+/-! ### The second-order estimate for `ψ(ε, ε)` -/
+
+section l1bounds
+
+variable {g : ℂ → ℂ} {R₀ R M : ℝ} (hR1 : 1 < R) (hRR : R < R₀)
+  (hg : DifferentiableOn ℂ g (Metric.ball 0 R₀)) (hM : ∀ z : ℂ, ‖z‖ = R → ‖g z‖ ≤ M)
+  {s : ℂ} (hs : ‖s‖ * M ≤ 1)
+include hR1 hRR hg hM hs
+
+private lemma q_facts : 0 < R⁻¹ ∧ R⁻¹ < 1 :=
+  ⟨inv_pos.2 (by linarith), inv_lt_one_of_one_lt₀ hR1⟩
+
+lemma l1Z_fac_le : l1Z (fac g s) ≤ ENNReal.ofReal (3 / (1 - R⁻¹)) :=
+  l1Z_le_of_geomSeq (geomSeq_fac hR1 hRR hg hM hs) (q_facts hR1 hRR hg hM hs).1
+    (q_facts hR1 hRR hg hM hs).2
+
+lemma l1Z_fac_sub_delta_le :
+    l1Z (fac g s - deltaZ) ≤ ENNReal.ofReal (2 * (‖s‖ * M) / (1 - R⁻¹)) :=
+  l1Z_le_of_geomSeq (geomSeq_fac_sub_delta hR1 hRR hg hM hs) (q_facts hR1 hRR hg hM hs).1
+    (q_facts hR1 hRR hg hM hs).2
+
+lemma l1M_Hk_fac_le :
+    l1M (Hk (fac g s)) ≤ ENNReal.ofReal (2 * (‖s‖ * M) / (1 - R⁻¹) ^ 2) := by
+  rw [← Hk_sub_deltaZ]
+  exact l1M_Hk_le_of_geomSeq (geomSeq_fac_sub_delta hR1 hRR hg hM hs)
+    (q_facts hR1 hRR hg hM hs).1 (q_facts hR1 hRR hg hM hs).2
+
+lemma l1M_Hk_lin_le :
+    l1M (Hk (s • circleCoeff g)) ≤ ENNReal.ofReal (‖s‖ * M / (1 - R⁻¹) ^ 2) :=
+  l1M_Hk_le_of_geomSeq ((geomSeq_coeff_g hR1 hRR hg hM).smul s)
+    (q_facts hR1 hRR hg hM hs).1 (q_facts hR1 hRR hg hM hs).2
+
+lemma l1M_Hk_fac_sub_lin_le :
+    l1M (Hk (fac g s - s • circleCoeff g)) ≤ ENNReal.ofReal ((‖s‖ * M) ^ 2 / (1 - R⁻¹) ^ 2) := by
+  rw [← Hk_sub_deltaZ, sub_right_comm]
+  exact l1M_Hk_le_of_geomSeq (geomSeq_fac_sub_lin hR1 hRR hg hM hs)
+    (q_facts hR1 hRR hg hM hs).1 (q_facts hR1 hRR hg hM hs).2
+
+lemma l1Z_fac_sub_lin_le :
+    l1Z (fac g s - s • circleCoeff g - deltaZ) ≤
+      ENNReal.ofReal ((‖s‖ * M) ^ 2 / (1 - R⁻¹)) := by
+  rw [sub_right_comm]
+  exact l1Z_le_of_geomSeq (geomSeq_fac_sub_lin hR1 hRR hg hM hs)
+    (q_facts hR1 hRR hg hM hs).1 (q_facts hR1 hRR hg hM hs).2
+
+lemma l1Z_lin_ne_top : l1Z (s • circleCoeff g) ≠ ∞ :=
+  l1Z_ne_top_of_geomSeq ((geomSeq_coeff_g hR1 hRR hg hM).smul s)
+    (q_facts hR1 hRR hg hM hs).1 (q_facts hR1 hRR hg hM hs).2
+
+end l1bounds
+
+lemma itrace_Hk_smul (s : ℂ) (f h : ℤ → ℂ) :
+    itrace (imul (Hk (s • f)) (Hk (s • h))) = s ^ 2 * itrace (imul (Hk f) (Hk h)) := by
+  simp only [itrace, imul, Hk, Pi.smul_apply, smul_eq_mul]
+  rw [← tsum_mul_left]; congr 1; funext i; rw [← tsum_mul_left]; congr 1; funext k; ring
+
+/-- The constant of the second-order estimate. -/
+noncomputable def kC (M R : ℝ) : ℝ := 3 * (M + 1) / (1 - R⁻¹) ^ 2
+
+/-- Real inequalities behind the choice of `kC`. -/
+lemma kC_facts {M R a : ℝ} (hR1 : 1 < R) (hM0 : 0 ≤ M) (ha : 0 ≤ a) :
+    1 ≤ kC M R ∧ M ≤ kC M R ∧ 3 / (1 - R⁻¹) ≤ kC M R ∧
+      2 * (a * M) / (1 - R⁻¹) ≤ kC M R * a ∧ 2 * (a * M) / (1 - R⁻¹) ^ 2 ≤ kC M R * a ∧
+      a * M / (1 - R⁻¹) ^ 2 ≤ kC M R * a ∧ (a * M) ^ 2 / (1 - R⁻¹) ^ 2 ≤ (kC M R * a) ^ 2 ∧
+      (a * M) ^ 2 / (1 - R⁻¹) ≤ (kC M R * a) ^ 2 := by
+  have hq0 : 0 < R⁻¹ := inv_pos.2 (by linarith)
+  have hq1 : R⁻¹ < 1 := inv_lt_one_of_one_lt₀ hR1
+  set D := 1 - R⁻¹ with hD
+  have hD0 : 0 < D := by linarith
+  have hD1 : D ≤ 1 := by linarith
+  set J := (D ^ 2)⁻¹ with hJ
+  have hJ1 : 1 ≤ J := one_le_inv₀ (by positivity) |>.2 (pow_le_one₀ hD0.le hD1)
+  have hDJ : D⁻¹ ≤ J := by
+    rw [hJ]; exact inv_anti₀ (by positivity) (by nlinarith)
+  have hD0' : 0 ≤ D⁻¹ := inv_nonneg.2 hD0.le
+  have hK : kC M R = 3 * (M + 1) * J := by rw [kC, div_eq_mul_inv]
+  simp only [div_eq_mul_inv, ← hJ, hK]
+  have hMa : 0 ≤ a * M := mul_nonneg ha hM0
+  refine ⟨by nlinarith, by nlinarith, by nlinarith, ?_, by nlinarith, by nlinarith, ?_, ?_⟩
+  · nlinarith [mul_le_mul_of_nonneg_left hDJ hMa]
+  · have : (a * M) ^ 2 * J ≤ (a * M) ^ 2 * J ^ 2 :=
+      mul_le_mul_of_nonneg_left (by nlinarith) (by positivity)
+    nlinarith [sq_nonneg (a * J), mul_nonneg (mul_nonneg ha ha) (mul_nonneg hM0 hM0)]
+  · have h1 : (a * M) ^ 2 * D⁻¹ ≤ (a * M) ^ 2 * J :=
+      mul_le_mul_of_nonneg_left hDJ (by positivity)
+    have h2 : (a * M) ^ 2 * J ≤ (a * M) ^ 2 * J ^ 2 :=
+      mul_le_mul_of_nonneg_left (by nlinarith) (by positivity)
+    nlinarith [sq_nonneg (a * J), mul_nonneg (mul_nonneg ha ha) (mul_nonneg hM0 hM0)]
+
+/-- `σ' = tr (H(γ₊) H(γ₋))`, the second-order coefficient of `ψ(ε, ε)`. -/
+noncomputable def sigmaHk (gp gm : ℂ → ℂ) : ℂ :=
+  itrace (imul (Hk (circleCoeff gp)) (Hk (circleCoeff gm)))
+
+/-- **Second-order estimate**: `‖ψ(ε, ε) - 1 - ε² σ'‖ ≤ 8 K⁴ ‖ε‖³` for `K⁴ ‖ε‖ ≤ 1`. -/
+theorem norm_psiS_sub_le {gp gm : ℂ → ℂ} {R₀ R M : ℝ} (hR1 : 1 < R) (hRR : R < R₀)
+    (hp : DifferentiableOn ℂ gp (Metric.ball 0 R₀)) (hm : DifferentiableOn ℂ gm (Metric.ball 0 R₀))
+    (hMp : ∀ z : ℂ, ‖z‖ = R → ‖gp z‖ ≤ M) (hMm : ∀ z : ℂ, ‖z‖ = R → ‖gm z‖ ≤ M) (hM0 : 0 ≤ M)
+    {ε : ℂ} (hε : kC M R ^ 4 * ‖ε‖ ≤ 1) :
+    ‖psiS gp gm ε ε - 1 - ε ^ 2 * sigmaHk gp gm‖ ≤ 8 * kC M R ^ 4 * ‖ε‖ ^ 3 := by
+  have hR₀ : 1 < R₀ := by linarith
+  set K := kC M R with hKdef
+  set a := ‖ε‖ with hadef
+  have ha : 0 ≤ a := norm_nonneg _
+  obtain ⟨hK1, hMK, h3, h2D, h2D2, h1D2, hsq2, hsq1⟩ := kC_facts (a := a) hR1 hM0 ha
+  have hK4 : 1 ≤ K ^ 4 := one_le_pow₀ hK1
+  have ha1 : a ≤ 1 := by nlinarith
+  have hs : ‖ε‖ * M ≤ 1 := by
+    have : K ≤ K ^ 4 := by
+      calc K = K ^ 1 := (pow_one K).symm
+        _ ≤ K ^ 4 := pow_le_pow_right₀ hK1 (by norm_num)
+    nlinarith
+  have hs' : ‖-ε‖ * M ≤ 1 := by rwa [norm_neg]
+  have hx : 0 ≤ K * a := by positivity
+  -- the four factors and the two linear terms
+  have hu := l1Z_fac_ne_top hR₀ hp ε
+  have hub := l1Z_fac_ne_top hR₀ hp (-ε)
+  have hv := l1Z_fac_ne_top hR₀ hm ε
+  have hvb := l1Z_fac_ne_top hR₀ hm (-ε)
+  have ha' := l1Z_lin_ne_top hR1 hRR hp hMp hs
+  have hb' := l1Z_lin_ne_top hR1 hRR hm hMm hs
+  have hMa : ‖-ε‖ * M = a * M := by rw [norm_neg]
+  have est := l1M_amat_estimate hu hub hv hvb ha' hb' hx hK1
+    ((l1Z_fac_le hR1 hRR hp hMp hs').trans (ENNReal.ofReal_le_ofReal h3))
+    ((l1Z_fac_le hR1 hRR hm hMm hs').trans (ENNReal.ofReal_le_ofReal h3))
+    ((l1Z_fac_sub_delta_le hR1 hRR hp hMp hs').trans
+      (ENNReal.ofReal_le_ofReal (by rw [hMa]; linarith)))
+    ((l1Z_fac_sub_delta_le hR1 hRR hm hMm hs').trans
+      (ENNReal.ofReal_le_ofReal (by rw [hMa]; linarith)))
+    ((l1M_Hk_fac_le hR1 hRR hp hMp hs).trans (ENNReal.ofReal_le_ofReal (by linarith)))
+    ((l1Z_fac_sub_delta_le hR1 hRR hm hMm hs).trans (ENNReal.ofReal_le_ofReal (by linarith)))
+    ((l1M_Hk_lin_le hR1 hRR hp hMp hs).trans (ENNReal.ofReal_le_ofReal (by linarith)))
+    ((l1M_Hk_fac_sub_lin_le hR1 hRR hp hMp hs).trans
+      (ENNReal.ofReal_le_ofReal (by linarith)))
+    ((l1Z_fac_sub_lin_le hR1 hRR hm hMm hs).trans
+      (ENNReal.ofReal_le_ofReal (by linarith)))
+  obtain ⟨hE1, hE2⟩ := est
+  set A := imul (imul (Tl (fac gp (-ε))) (imul (Hk (fac gp ε)) (Hk (fac gm ε))))
+    (Tu (fac gm (-ε))) with hAdef
+  set B := imul (Hk (ε • circleCoeff gp)) (Hk (ε • circleCoeff gm)) with hBdef
+  have hpsi : psiS gp gm ε ε = fdet A := rfl
+  have hA : l1M A ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hE2
+  have hAB : l1M (A - B) ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hE1
+  have hB : l1M B ≠ ∞ := by
+    have : B = A - (A - B) := (sub_sub_cancel A B).symm
+    rw [this]
+    exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hA, hAB⟩) (l1M_sub_le _ _)
+  have hAr : (l1M A).toReal ≤ K ^ 2 * (K * a) ^ 2 :=
+    ENNReal.toReal_le_of_le_ofReal (by positivity) hE2
+  have hABr : (l1M (A - B)).toReal ≤ 4 * K * (K * a) ^ 3 :=
+    ENNReal.toReal_le_of_le_ofReal (by positivity) hE1
+  have hA1 : (l1M A).toReal ≤ 1 := by
+    refine hAr.trans ?_
+    have : K ^ 2 * (K * a) ^ 2 = (K ^ 4 * a) * a := by ring
+    rw [this]; nlinarith
+  have hfd := norm_fdet_sub_itrace_le hA hA1
+  have htr := norm_itrace_le hAB
+  have hBtr : itrace B = ε ^ 2 * sigmaHk gp gm := itrace_Hk_smul ε _ _
+  have heq : psiS gp gm ε ε - 1 - ε ^ 2 * sigmaHk gp gm =
+      (fdet A - 1 - itrace A) + itrace (A - B) := by
+    rw [hpsi, itrace_sub hA hB, hBtr]; ring
+  rw [heq]
+  refine (norm_add_le _ _).trans ?_
+  have hsq : (l1M A).toReal ^ 2 ≤ (K ^ 2 * (K * a) ^ 2) ^ 2 :=
+    pow_le_pow_left₀ ENNReal.toReal_nonneg hAr 2
+  have key : (K ^ 2 * (K * a) ^ 2) ^ 2 = (K ^ 4 * a) * (K ^ 4 * a ^ 3) := by ring
+  have hK4a : 0 ≤ K ^ 4 * a ^ 3 := by positivity
+  have : (K ^ 4 * a) * (K ^ 4 * a ^ 3) ≤ K ^ 4 * a ^ 3 :=
+    mul_le_of_le_one_left hK4a hε
+  nlinarith
+
+/-! ### The limit: `ψ(1, 1) = exp σ'` -/
+
+lemma exists_sphere_bound {g : ℂ → ℂ} {R₀ R : ℝ} (hRR : R < R₀)
+    (hg : DifferentiableOn ℂ g (Metric.ball 0 R₀)) : ∃ M, ∀ z : ℂ, ‖z‖ = R → ‖g z‖ ≤ M := by
+  obtain ⟨C, hC⟩ := (isCompact_sphere (0 : ℂ) R).exists_bound_of_continuousOn
+    (hg.continuousOn.mono fun z hz => by
+      rw [mem_sphere_zero_iff_norm] at hz; rw [Metric.mem_ball, dist_zero_right]; linarith)
+  exact ⟨C, fun z hz => hC z (by rwa [mem_sphere_zero_iff_norm])⟩
+
+/-- **`ψ(1, 1) = exp σ'`**: the bimultiplicative functional at `(1, 1)` is the exponential of
+its second-order coefficient. -/
+theorem psiS_one_one_eq_exp {gp gm : ℂ → ℂ} {R₀ : ℝ} (hR₀ : 1 < R₀)
+    (hp : DifferentiableOn ℂ gp (Metric.ball 0 R₀)) (hm : DifferentiableOn ℂ gm (Metric.ball 0 R₀)) :
+    psiS gp gm 1 1 = Complex.exp (sigmaHk gp gm) := by
+  set R := (1 + R₀) / 2 with hRdef
+  have hR1 : 1 < R := by linarith
+  have hRR : R < R₀ := by linarith
+  obtain ⟨Mp, hMp⟩ := exists_sphere_bound hRR hp (R := R)
+  obtain ⟨Mm, hMm⟩ := exists_sphere_bound hRR hm (R := R)
+  set M := max (max Mp Mm) 0 with hMdef
+  have hM0 : 0 ≤ M := le_max_right _ _
+  have hMp' : ∀ z : ℂ, ‖z‖ = R → ‖gp z‖ ≤ M := fun z hz =>
+    (hMp z hz).trans ((le_max_left _ _).trans (le_max_left _ _))
+  have hMm' : ∀ z : ℂ, ‖z‖ = R → ‖gm z‖ ≤ M := fun z hz =>
+    (hMm z hz).trans ((le_max_right _ _).trans (le_max_left _ _))
+  set K := kC M R
+  set σ := sigmaHk gp gm
+  have hK1 : 1 ≤ K := (kC_facts (a := 0) hR1 hM0 le_rfl).1
+  have hK4 : 0 < K ^ 4 := by positivity
+  -- `ε_m = 1 / √m`
+  set e : ℕ → ℂ := fun m => (((Real.sqrt m)⁻¹ : ℝ) : ℂ) with hedef
+  have he0 : Tendsto (fun m : ℕ => (Real.sqrt m)⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
+  have hnorm : ∀ m : ℕ, ‖e m‖ = (Real.sqrt m)⁻¹ := fun m => by
+    simp only [hedef, Complex.norm_real, Real.norm_eq_abs]
+    exact abs_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _))
+  have hsmall : ∀ᶠ m : ℕ in atTop, K ^ 4 * ‖e m‖ ≤ 1 := by
+    filter_upwards [(tendsto_order.1 he0).2 (1 / K ^ 4) (by positivity)] with m hm
+    rw [hnorm]; rw [lt_div_iff₀ hK4] at hm; linarith
+  have hlim : Tendsto (fun m : ℕ => (m : ℂ) * (psiS gp gm (e m) (e m) - 1)) atTop (𝓝 σ) := by
+    rw [tendsto_iff_norm_sub_tendsto_zero]
+    refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_
+      ((he0.const_mul (8 * K ^ 4)).trans_eq (by ring) :
+        Tendsto (fun m : ℕ => 8 * K ^ 4 * (Real.sqrt m)⁻¹) atTop (𝓝 0))
+    filter_upwards [hsmall, eventually_ge_atTop 1] with m hsm hm1
+    have hm0 : (0 : ℝ) < m := by exact_mod_cast hm1
+    have hsq : Real.sqrt m ^ 2 = m := Real.sq_sqrt hm0.le
+    have hsq0 : 0 < Real.sqrt m := Real.sqrt_pos.2 hm0
+    have hme : (m : ℂ) * e m ^ 2 = 1 := by
+      simp only [hedef]
+      rw [← Complex.ofReal_natCast, ← Complex.ofReal_pow, ← Complex.ofReal_mul, inv_pow, hsq,
+        mul_inv_cancel₀ hm0.ne', Complex.ofReal_one]
+    have hrw : (m : ℂ) * (psiS gp gm (e m) (e m) - 1) - σ =
+        (m : ℂ) * (psiS gp gm (e m) (e m) - 1 - e m ^ 2 * σ) := by
+      rw [mul_sub (m : ℂ) _ (e m ^ 2 * σ), ← mul_assoc, hme, one_mul]
+    rw [hrw, norm_mul, Complex.norm_natCast]
+    have hb := norm_psiS_sub_le hR1 hRR hp hm hMp' hMm' hM0 hsm
+    rw [hnorm] at hb
+    calc (m : ℝ) * ‖psiS gp gm (e m) (e m) - 1 - e m ^ 2 * σ‖
+        ≤ m * (8 * K ^ 4 * (Real.sqrt m)⁻¹ ^ 3) := mul_le_mul_of_nonneg_left hb hm0.le
+      _ = 8 * K ^ 4 * (Real.sqrt m)⁻¹ := by
+        have h : ∀ t : ℝ, 0 < t → t ^ 2 * (8 * K ^ 4 * t⁻¹ ^ 3) = 8 * K ^ 4 * t⁻¹ := by
+          intro t ht; field_simp
+        have := h _ hsq0; rwa [hsq] at this
+  have hpow := (Complex.tendsto_one_add_pow_exp_of_tendsto hlim).comp
+    (tendsto_atTop_mono (fun n : ℕ => Nat.le_mul_self n) tendsto_id)
+  refine tendsto_nhds_unique (tendsto_const_nhds.congr' ?_) hpow
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  have hn0 : n ≠ 0 := by omega
+  have hen : e (n * n) = 1 / (n : ℂ) := by
+    simp only [hedef]
+    rw [Nat.cast_mul, Real.sqrt_mul_self (Nat.cast_nonneg n)]
+    push_cast; rw [one_div]
+  simp only [Function.comp_apply, id, add_sub_cancel, hen]
+  exact psiS_one_one hR₀ hp hm n hn0
+
+/-! ### `σ' = ∑_{k ≥ 1} k c_k c_{-k}` for the Szegő log-symbol -/
+
+section sigma
+
+variable {c : ℤ → ℂ} {B r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
+  (hcb : ∀ k : ℤ, ‖c k‖ ≤ B * r ^ k.natAbs)
+include hr0 hr1 hcb
+
+omit hr0 hr1 hcb in
+lemma circleCoeff_tsum_pow {b : ℕ → ℂ} (hb : Summable fun k => ‖b k‖) (n : ℕ) :
+    circleCoeff (fun z => ∑' k : ℕ, b k * z ^ (k + 1)) ((n : ℤ) + 1) = b n := by
+  unfold circleCoeff
+  have e : (fun θ : ℝ => ∑' k : ℕ, b k * Complex.exp ((θ : ℂ) * Complex.I) ^ (k + 1)) =
+      fun θ : ℝ => ∑' k : ℕ, b k *
+        Complex.exp ((((k : ℤ) + 1 : ℤ) : ℂ) * ((θ : ℂ) * Complex.I)) := by
+    funext θ; congr 1; funext k
+    rw [← Complex.exp_nat_mul]; push_cast; ring_nf
+  rw [e, circleFourierCoeff_tsum b (fun k : ℕ => (k : ℤ) + 1) hb, tsum_eq_single n]
+  · simp
+  · intro k hk; rw [if_neg (by omega)]
+
+omit hr0 hr1 hcb in
+lemma summable_shift (hc : Summable fun k => ‖c k‖) (φ : ℕ → ℤ) (hφ : Function.Injective φ) :
+    Summable fun k => ‖c (φ k)‖ := hc.comp_injective hφ
+
+lemma circleCoeff_gPlus (n : ℕ) : circleCoeff (gPlus c) ((n : ℤ) + 1) = c ((n : ℤ) + 1) :=
+  circleCoeff_tsum_pow (b := fun k : ℕ => c ((k : ℤ) + 1))
+    (summable_shift (GeomLog.summable hr0 hr1 hcb) (fun k : ℕ => (k : ℤ) + 1)
+      fun a b h => by simpa using h) n
+
+lemma circleCoeff_gMinus (n : ℕ) : circleCoeff (gMinus c) ((n : ℤ) + 1) = c (-((n : ℤ) + 1)) :=
+  circleCoeff_tsum_pow (b := fun k : ℕ => c (-((k : ℤ) + 1)))
+    (summable_shift (GeomLog.summable hr0 hr1 hcb) (fun k : ℕ => -((k : ℤ) + 1))
+      fun a b h => by simpa using h) n
+
+/-- The summand `h n = c_{n+1} c_{-(n+1)}`. -/
+private lemma norm_h_le (n : ℕ) :
+    ‖c ((n : ℤ) + 1) * c (-((n : ℤ) + 1))‖ ≤ B ^ 2 * (r ^ 2) ^ n := by
+  have h1 := hcb ((n : ℤ) + 1)
+  have h2 := hcb (-((n : ℤ) + 1))
+  rw [show ((n : ℤ) + 1).natAbs = n + 1 by omega] at h1
+  rw [show (-((n : ℤ) + 1)).natAbs = n + 1 by omega] at h2
+  rw [norm_mul]
+  have hr1' : r ^ (n + 1) ≤ r ^ n := pow_le_pow_of_le_one hr0.le hr1.le (by omega)
+  have hB : 0 ≤ B := by
+    have := (norm_nonneg _).trans (hcb 0); simpa using this
+  calc ‖c ((n : ℤ) + 1)‖ * ‖c (-((n : ℤ) + 1))‖ ≤ (B * r ^ (n + 1)) * (B * r ^ (n + 1)) :=
+        mul_le_mul h1 h2 (norm_nonneg _) (by positivity)
+    _ ≤ (B * r ^ n) * (B * r ^ n) := by gcongr
+    _ = B ^ 2 * (r ^ 2) ^ n := by ring
+
+theorem sigmaHk_gPlus_gMinus :
+    sigmaHk (gPlus c) (gMinus c) = ∑' k : ℕ, ((k : ℂ) + 1) * c (k + 1) * c (-((k : ℤ) + 1)) := by
+  set h : ℕ → ℂ := fun n => c ((n : ℤ) + 1) * c (-((n : ℤ) + 1)) with hh
+  have hentry : ∀ i k : ℕ, Hk (circleCoeff (gPlus c)) i k * Hk (circleCoeff (gMinus c)) k i =
+      h (i + k) := by
+    intro i k
+    simp only [Hk, hh]
+    rw [show (i : ℤ) + (k : ℤ) + 1 = ((i + k : ℕ) : ℤ) + 1 by push_cast; ring,
+      show (k : ℤ) + (i : ℤ) + 1 = ((i + k : ℕ) : ℤ) + 1 by push_cast; ring,
+      circleCoeff_gPlus hr0 hr1 hcb, circleCoeff_gMinus hr0 hr1 hcb]
+  have hr2 : 0 ≤ r ^ 2 := by positivity
+  have hr2' : r ^ 2 < 1 := by nlinarith
+  have hs : Summable fun p : ℕ × ℕ => h (p.1 + p.2) := by
+    refine Summable.of_norm_bounded
+      ((((summable_geometric_of_lt_one hr2 hr2').mul_of_nonneg
+        (summable_geometric_of_lt_one hr2 hr2') (fun _ => by positivity)
+        (fun _ => by positivity))).mul_left (B ^ 2)) fun p => ?_
+    refine (norm_h_le hr0 hr1 hcb _).trans (le_of_eq ?_)
+    rw [pow_add]
+  have lhs : sigmaHk (gPlus c) (gMinus c) = ∑' p : ℕ × ℕ, h (p.1 + p.2) := by
+    rw [hs.tsum_prod]
+    simp only [sigmaHk, itrace, imul, hentry]
+  rw [lhs, ← (Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd (A := ℕ)).tsum_eq]
+  have hs' : Summable fun x : (Σ n : ℕ, Finset.antidiagonal n) =>
+      h ((Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd x).1 +
+        (Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd x).2) :=
+    (Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd (A := ℕ)).summable_iff.2 hs
+  rw [hs'.tsum_sigma' (fun n => (hasSum_fintype _).summable)]
+  congr 1; funext n
+  rw [tsum_fintype]
+  simp only [Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd_apply]
+  rw [Finset.sum_coe_sort (Finset.antidiagonal n) (fun x : ℕ × ℕ => h (x.1 + x.2))]
+  rw [Finset.sum_congr rfl (g := fun _ => h n) fun x hx => by
+    rw [Finset.mem_antidiagonal.1 hx], Finset.sum_const, Finset.Nat.card_antidiagonal, nsmul_eq_mul,
+    hh]
+  push_cast; ring
+
+end sigma
+
+/-! ### The Fredholm–Szegő identity -/
+
+lemma whU_eq_fac (c : ℤ → ℂ) : whU c = fac (gPlus c) 1 := by
+  unfold whU fac; simp only [one_mul]
+
+lemma whUb_eq_fac (c : ℤ → ℂ) : whUb c = fac (gPlus c) (-1) := by
+  unfold whUb fac; simp only [neg_one_mul]
+
+lemma whV_eq_fac (c : ℤ → ℂ) : whV c = fac (gMinus c) 1 := by
+  unfold whV fac; simp only [one_mul]
+
+lemma whVb_eq_fac (c : ℤ → ℂ) : whVb c = fac (gMinus c) (-1) := by
+  unfold whVb fac; simp only [neg_one_mul]
+
+open RCMat in
+/-- **`FredholmSzegoIdentity` holds**: for every geometric log-symbol `c`,
+`det (I + K_N) → exp (∑_{k ≥ 1} k c_k c_{-k})` with `K = szegoK c`. No hypothesis. -/
+theorem fredholmSzegoIdentity : FredholmSzegoIdentity := by
+  intro c hc
+  obtain ⟨C, ρ, H, hu, hv⟩ := whData_of_geomLog hc
+  have hW : l1M (Hk (whU c)) ≠ ∞ :=
+    ne_top_of_le_ne_top ENNReal.ofReal_ne_top (l1M_Hk_le_of_geomSeq H.gu H.ρ_pos H.ρ_lt)
+  have hlim := (tendsto_fdet (l1M_amat_ne_top H.fpairU H.fpairV hW)).congr fun N =>
+    (cornerDet_szegoK_eq hc H hu hv N).symm
+  obtain ⟨B, r, hr0, hr1, hcb⟩ := hc
+  have hR := one_lt_radius hr0 hr1
+  have hp := differentiableOn_gPlus hr0 hr1 hcb
+  have hm := differentiableOn_gMinus hr0 hr1 hcb
+  have e : fdet (amat H.fpairU H.fpairV).1 = szegoConstant c := by
+    change phiF (whU c) (whUb c) (whV c) (whVb c) = _
+    rw [whU_eq_fac, whUb_eq_fac, whV_eq_fac, whVb_eq_fac]
+    change psiS (gPlus c) (gMinus c) 1 1 = _
+    rw [psiS_one_one_eq_exp hR hp hm, sigmaHk_gPlus_gMinus hr0 hr1 hcb, szegoConstant]
+  rwa [e] at hlim
+
+/-- **Strong Szegő theorem for geometric log-symbols**, unconditional:
+`D_N(e^{∑ c_k e^{ikθ}}) / e^{N c₀} → exp (∑_{k ≥ 1} k c_k c_{-k})`. -/
+theorem strongSzego_geomLog {c : ℤ → ℂ} (hc : GeomLog c) :
+    Tendsto (fun N : ℕ => toeplitzDet (expSymbol c) N / Complex.exp (N * c 0)) atTop
+      (𝓝 (szegoConstant c)) :=
+  strongSzego_of_geomLog fredholmSzegoIdentity hc
+
+/-- Above `β_c`, `D_N(φ_β) → yangMagnetization β ^ 2`, with no hypothesis. -/
+theorem tendsto_toeplitzDet_yangSymbol {β : ℝ} (hβ : ons_betaC < β) :
+    Tendsto (fun N : ℕ => toeplitzDet (yangSymbol β) N) atTop
+      (𝓝 ((yangMagnetization β ^ 2 : ℝ) : ℂ)) :=
+  tendsto_toeplitzDet_yangSymbol_of_fredholm hβ fredholmSzegoIdentity
+
+/-- **The bridge**, now resting only on `McCoyWuToeplitzIdentity` and `PlusStateRowClustering`. -/
+theorem ising2D_magnetization_eq_yang {β : ℝ} (hβ : ons_betaC < β)
+    (hT : McCoyWuToeplitzIdentity β) (hC : PlusStateRowClustering β) :
+    Ising.magnetization 2 β = yangMagnetization β :=
+  ising2D_magnetization_eq_yang_of_fredholm hβ fredholmSzegoIdentity hT hC
+
+/-- `YangLatticeHypothesesF` reduces to the McCoy–Wu identity and row clustering above `β_c`. -/
+lemma yangLatticeHypothesesF_iff :
+    YangLatticeHypothesesF ↔
+      ∀ β, ons_betaC < β → McCoyWuToeplitzIdentity β ∧ PlusStateRowClustering β :=
+  ⟨fun H => H.2, fun H => ⟨fredholmSzegoIdentity, H⟩⟩
 
 end StatMech.Onsager.Szego
