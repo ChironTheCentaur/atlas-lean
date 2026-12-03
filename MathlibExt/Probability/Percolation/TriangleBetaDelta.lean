@@ -329,9 +329,11 @@ theorem tbd_theta_pc_eq_zero (hd : 2 ≤ d) (hBA : tbd_BarskyAizenmanTheorem d)
 
 /-! ## E. `δ = 2` under the triangle condition -/
 
-/-- **Aizenman–Barsky tail lower bound** (named hypothesis): `ℙ_{p_c}(|C(0)| ≥ n) ≥ c / √n`.
-Unconditional in the literature (M. Aizenman, D. J. Barsky, *Sharpness of the phase transition
-in percolation models*, Comm. Math. Phys. 108 (1987) 489–526), **not proved here**. -/
+/-- **Pointwise tail lower bound** (named hypothesis): `ℙ_{p_c}(|C(0)| ≥ n) ≥ c / √n`.
+Aizenman–Barsky (Comm. Math. Phys. 108 (1987) 489–526, Theorem 1.2) prove only the generating
+function form `M(p_c, h) ≥ c √h` (`tdm_mag_pc_ge_sqrt`); the pointwise form is derived from the
+triangle-condition upper bound (Heydenreich–van der Hofstad, Theorem 9.2;
+`tbu_aizenmanBarskyTail_of_mag`). **Not proved in this file.** -/
 def tbd_AizenmanBarskyTail (d : ℕ) : Prop :=
   ∃ c > 0, ∀ n : ℕ, 1 ≤ n → c / Real.sqrt n ≤ tbd_tail d (pc d) n
 
