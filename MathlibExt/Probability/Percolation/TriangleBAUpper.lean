@@ -8,6 +8,7 @@ LICENSE file in the root directory of this source tree.
 module
 
 public import MathlibExt.Probability.Percolation.TriangleThetaPc
+public import MathlibExt.Probability.Percolation.TriangleDeltaMag
 public import Mathlib.Analysis.Calculus.SmoothSeries
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 
@@ -33,7 +34,18 @@ The named hypothesis `tbu_GhostSecondMoment` asks, under the triangle condition,
 `Q(p_c, h) ≥ c H(p_c, h)³` on `(0, 1]`. Then `d/dh (1 / H²) = 2Q / H³ ≥ 2c`, so
 `H(p_c, h) ≤ 1 / √(2ch)` (`tbu_ode_sq`). Since `θ(p_c) = 0` under the triangle condition
 (`ttp_theta_pc_eq_zero`), `M(p_c, h) → 0` as `h ↓ 0` (`tbu_tendsto_mag`), and integrating
-`∂_h M = H ≤ 1 / √(2ch)` gives `M(p_c, h) ≤ √(2h / c)` (`tbu_ode_mag`).
+`∂_h M = H ≤ 1 / √(2ch)` gives `M(p_c, h) ≤ √(2h / c)` (`tbu_ode_mag`). That second-moment form is
+not stated in any source we could read.
+
+The literature's input (section G) is Heydenreich–van der Hofstad Lemma 9.1 (= Borgs et al.
+Lemma 5.5), a variant of the Barsky–Aizenman inequality, named `tbu_HvdHLemma91`: at `p_c`,
+`κ M² H ≤ M` with an explicit `κ(p_c)` built from `∇_{p_c}^max = sup_x (∇_{p_c}(x) - δ_{0,x})`
+(`tbu_triMax`, `tbu_kappa`). When `∇_{p_c}^max < ∞` and `κ(p_c) > 0` (a smallness condition on the
+triangle), `∂_h M² = 2MH ≤ 2/κ`, so `M(p_c, h) ≤ √(2h/κ)` (`tbu_ode_magSq`,
+`tbu_barskyAizenmanMag_of_HvdH`). Section H turns any bound `M(p_c, h) ≤ C √h` into the pointwise
+lower tail `ℙ_{p_c}(|C| ≥ n) ≥ c / √n` for every `n ≥ 1` (Heydenreich–van der Hofstad (9.2.7),
+`tbu_mag_le_tail_add`, `tbu_aizenmanBarskyTail_of_mag`), so `δ = 2` needs no lower-tail
+hypothesis (`tbu_delta_eq_two_of_mag`).
 
 ## ii. Key results
 
@@ -43,6 +55,11 @@ The named hypothesis `tbu_GhostSecondMoment` asks, under the triangle condition,
 - `tbu_ode_sq`, `tbu_ode_mag` : the two differential inequalities, as real analysis
 - `tbu_barskyAizenmanMag` : **`tbu_GhostSecondMoment d → tmg_BarskyAizenmanMag d`**, `d ≥ 1`
 - `tbu_barskyAizenmanTail`, `tbu_delta_eq_two` : the tail bound and `δ = 2` from it
+- `tbu_barskyAizenmanMag_of_HvdH` : **Lemma 9.1 + `∇_{p_c}^max < ∞` + `κ(p_c) > 0` →
+  `tmg_BarskyAizenmanMag d`**, `d ≥ 1`
+- `tbu_aizenmanBarskyTail_of_mag` : `M(p_c, h) ≤ C √h` → pointwise `ℙ_{p_c}(|C| ≥ n) ≥ c / √n`,
+  `d ≥ 2`, no other hypothesis
+- `tbu_delta_eq_two_of_mag`, `tbu_delta_eq_two_of_HvdH`, `tbu_delta_eq_two_of_ghost` : `δ = 2`
 
 ## iii. Table of contents
 
@@ -52,11 +69,17 @@ The named hypothesis `tbu_GhostSecondMoment` asks, under the triangle condition,
 - D. Small fields
 - E. The differential inequalities
 - F. The magnetization bound
+- G. The Heydenreich–van der Hofstad form of the Barsky–Aizenman inequality
+- H. The pointwise lower tail from the magnetization bound
 
 ## iv. References
 
 - D. J. Barsky, M. Aizenman, *Percolation critical exponents under the triangle condition*,
   Ann. Probab. 19 (1991) 1520–1536
+- M. Heydenreich, R. van der Hofstad, *Progress in high-dimensional percolation and random
+  graphs*, CRM Short Courses, Springer (2017), Lemma 9.1, Theorem 9.2, §9.4
+- C. Borgs, J. T. Chayes, R. van der Hofstad, G. Slade, J. Spencer, *Random subgraphs of finite
+  graphs I*, Random Structures Algorithms 27 (2005) 137–184, Lemma 5.5
 - M. Aizenman, C. M. Newman, *Tree graph inequalities and critical behavior in percolation
   models*, J. Stat. Phys. 36 (1984) 107–143
 -/
@@ -473,6 +496,306 @@ theorem tbu_delta_eq_two (hd : 1 ≤ d) (hAB : tbd_AizenmanBarskyTail d)
     (hG : tbu_GhostSecondMoment d) (hT : tri_TriangleCondition d) :
     Tendsto (fun n : ℕ => Real.log (tbd_tail d (pc d) n) / Real.log n) atTop (𝓝 (-1 / 2)) :=
   tmg_delta_eq_two hAB (tbu_barskyAizenmanMag hd hG) hT
+
+/-! ## G. The Heydenreich–van der Hofstad form of the Barsky–Aizenman inequality
+
+Heydenreich–van der Hofstad (2017), Lemma 9.1 (= Borgs–Chayes–van der Hofstad–Slade–Spencer,
+Lemma 5.5), a variant of the Barsky–Aizenman inequality: for `p ∈ [0, p_c]` and ghost probability
+`γ ∈ (0, 1)`, `M ≥ κ(p) (1 - γ) M² ∂M/∂γ`. With `γ = 1 - e^{-h}`, `(1 - γ) ∂_γ M = ∂_h M = H`, so
+at `p_c` it reads `κ M² H ≤ M`. When `κ(p_c) > 0` this gives `κ M H ≤ 1`, hence
+`∂_h M² = 2 M H ≤ 2 / κ` and `M(p_c, h) ≤ √(2h / κ)`. -/
+
+/-- The open triangle `∇_p(x) = ∑_{u, v} τ_p(0, u) τ_p(u, v) τ_p(v, x)` (Heydenreich–van der
+Hofstad (4.2.1)); `tbu_triAt d p 0 = tri_triangle d p`. -/
+noncomputable def tbu_triAt (d : ℕ) (p : ℝ) (x : Site d) : ℝ≥0∞ :=
+  ∑' u : Site d, ∑' v : Site d, ENNReal.ofReal (tri_conn d p (origin d) u) *
+    ENNReal.ofReal (tri_conn d p u v) * ENNReal.ofReal (tri_conn d p v x)
+
+/-- `∇_p^max = sup_x (∇_p(x) - δ_{0,x})` (Heydenreich–van der Hofstad (9.1.2)). -/
+noncomputable def tbu_triMax (d : ℕ) (p : ℝ) : ℝ≥0∞ :=
+  ⨆ x : Site d, (tbu_triAt d p x - if x = origin d then 1 else 0)
+
+/-- `κ(p)` of Heydenreich–van der Hofstad (9.1.6), as a function of `p` and of the value `T` of
+`∇_p^max`: `κ = [C(2d, 2) p² (1 - p)^{2d - 2} ((1 - T)² - T) - p - T] 2dp`. -/
+noncomputable def tbu_kappa (d : ℕ) (p T : ℝ) : ℝ :=
+  (((2 * d).choose 2 : ℝ) * p ^ 2 * (1 - p) ^ (2 * d - 2) * ((1 - T) ^ 2 - T) - p - T) *
+    (2 * d * p)
+
+/-- **Heydenreich–van der Hofstad Lemma 9.1 at `p = p_c`** (named hypothesis), in the field
+variable `h`: if `∇_{p_c}^max < ∞` then `κ(p_c) M(p_c, h)² H(p_c, h) ≤ M(p_c, h)` for `h > 0`.
+Stated there (p. 109) for `p ∈ [0, p_c]` and proved in its §9.4 following Borgs et al.
+(arXiv math/0401069, Lemma 5.5, whose `κ` has `(1 - ∇^max)³` in place of
+`(1 - ∇^max)² - ∇^max`). The Barsky–Aizenman 1991 original was not read. **Not proved here.** -/
+def tbu_HvdHLemma91 (d : ℕ) : Prop :=
+  tbu_triMax d (pc d) < ⊤ → ∀ h : ℝ, 0 < h →
+    tbu_kappa d (pc d) (tbu_triMax d (pc d)).toReal * tmg_mag d (pc d) h ^ 2 *
+      tbu_H d (pc d) h ≤ tmg_mag d (pc d) h
+
+theorem tbu_triAt_origin (p : ℝ) : tbu_triAt d p (origin d) = tri_triangle d p := rfl
+
+/-- `∇_p^max < ∞` implies the triangle condition at `p`. -/
+theorem tbu_triangle_lt_top_of_triMax {p : ℝ} (h : tbu_triMax d p < ⊤) :
+    tri_triangle d p < ⊤ := by
+  have h1 : tbu_triAt d p (origin d) - 1 ≤ tbu_triMax d p := by
+    unfold tbu_triMax
+    exact le_iSup_of_le (origin d) (by simp)
+  rw [← tbu_triAt_origin]
+  have h2 : tbu_triAt d p (origin d) ≤ tbu_triMax d p + 1 := tsub_le_iff_right.mp h1
+  exact lt_of_le_of_lt h2 (ENNReal.add_lt_top.mpr ⟨h, ENNReal.one_lt_top⟩)
+
+/-- **The squared-magnetization ODE.** If `M' = H` on `(0, ∞)`, `κ M H ≤ 1` on `(0, h]` with
+`κ > 0`, and `M → 0` at `0⁺`, then `M(h)² ≤ 2h / κ`. -/
+theorem tbu_ode_magSq {M H : ℝ → ℝ} {κ h : ℝ} (hκ : 0 < κ) (hh : 0 < h)
+    (hder : ∀ s, 0 < s → HasDerivAt M (H s) s)
+    (hMH : ∀ s, 0 < s → s ≤ h → κ * (M s * H s) ≤ 1)
+    (hlim : Tendsto M (𝓝[>] 0) (𝓝 0)) :
+    M h ^ 2 ≤ 2 * h / κ := by
+  set g : ℝ → ℝ := fun s => M s ^ 2 - 2 / κ * s
+  have hgd : ∀ s, 0 < s → HasDerivAt g (2 * M s * H s - 2 / κ) s := by
+    intro s hs
+    have key : HasDerivAt (fun t => M t * M t - 2 / κ * t) (H s * M s + M s * H s - 2 / κ * 1) s :=
+      ((hder s hs).mul (hder s hs)).sub ((hasDerivAt_id' s).const_mul (2 / κ))
+    convert key using 1
+    · funext t; simp only [g, sq]
+    · ring
+  have hanti : AntitoneOn g (Set.Ioc 0 h) := by
+    have hcont : ContinuousOn g (Set.Ioc 0 h) := fun s hs =>
+      (hgd s hs.1).continuousAt.continuousWithinAt
+    refine antitoneOn_of_deriv_nonpos (convex_Ioc 0 h) hcont ?_ ?_
+    · intro s hs
+      rw [interior_Ioc] at hs
+      exact (hgd s hs.1).differentiableAt.differentiableWithinAt
+    · intro s hs
+      rw [interior_Ioc] at hs
+      rw [(hgd s hs.1).deriv]
+      have := hMH s hs.1 hs.2.le
+      have h3 : M s * H s ≤ 1 / κ := by rw [le_div_iff₀ hκ]; linarith
+      have h4 : 2 * M s * H s ≤ 2 / κ := by
+        calc 2 * M s * H s = 2 * (M s * H s) := by ring
+          _ ≤ 2 * (1 / κ) := by linarith
+          _ = 2 / κ := by ring
+      linarith
+  have hgl : Tendsto g (𝓝[>] 0) (𝓝 0) := by
+    have h1 : Tendsto (fun s => M s ^ 2) (𝓝[>] 0) (𝓝 0) := by
+      simpa using hlim.pow 2
+    have h2 : Tendsto (fun s : ℝ => 2 / κ * s) (𝓝[>] 0) (𝓝 0) := by
+      have : Tendsto (fun s : ℝ => 2 / κ * s) (𝓝 0) (𝓝 (2 / κ * 0)) :=
+        (continuous_const.mul continuous_id).tendsto 0
+      simpa using this.mono_left nhdsWithin_le_nhds
+    simpa using h1.sub h2
+  have hle : g h ≤ 0 := by
+    refine ge_of_tendsto hgl ?_
+    filter_upwards [Ioo_mem_nhdsGT hh] with ε hε
+    exact hanti ⟨hε.1, hε.2.le⟩ ⟨hh, le_rfl⟩ hε.2.le
+  have : M h ^ 2 - 2 / κ * h ≤ 0 := hle
+  have h5 : 2 / κ * h = 2 * h / κ := by ring
+  linarith
+
+/-- From Lemma 9.1: `κ(p_c) M(p_c, h) H(p_c, h) ≤ 1` for `h > 0` (trivial when `κ ≤ 0`). -/
+theorem tbu_magSusc_le_of_HvdH (hL : tbu_HvdHLemma91 d) (hfin : tbu_triMax d (pc d) < ⊤)
+    {h : ℝ} (hh : 0 < h) :
+    tbu_kappa d (pc d) (tbu_triMax d (pc d)).toReal *
+      (tmg_mag d (pc d) h * tbu_H d (pc d) h) ≤ 1 := by
+  set κ := tbu_kappa d (pc d) (tbu_triMax d (pc d)).toReal
+  have hL' := hL hfin h hh
+  rcases (tmg_mag_nonneg d (pc d) hh).lt_or_eq with hM | hM
+  · have : κ * (tmg_mag d (pc d) h * tbu_H d (pc d) h) * tmg_mag d (pc d) h ≤
+        1 * tmg_mag d (pc d) h := by nlinarith
+    exact le_of_mul_le_mul_right this hM
+  · rw [← hM, zero_mul, mul_zero]; exact zero_le_one
+
+/-- **`M(p_c, h)² ≤ 2h / κ(p_c)`** for `d ≥ 1` and `h > 0`, from Lemma 9.1, `∇_{p_c}^max < ∞` and
+`κ(p_c) > 0`. -/
+theorem tbu_mag_sq_le_of_HvdH (hd : 1 ≤ d) (hL : tbu_HvdHLemma91 d)
+    (hfin : tbu_triMax d (pc d) < ⊤)
+    (hκ : 0 < tbu_kappa d (pc d) (tbu_triMax d (pc d)).toReal) {h : ℝ} (hh : 0 < h) :
+    tmg_mag d (pc d) h ^ 2 ≤ 2 * h / tbu_kappa d (pc d) (tbu_triMax d (pc d)).toReal := by
+  have hT : tri_TriangleCondition d := tbu_triangle_lt_top_of_triMax hfin
+  have hlim : Tendsto (tmg_mag d (pc d)) (𝓝[>] 0) (𝓝 0) := by
+    have := tbu_tendsto_mag (d := d) (tri_pc_le_one d)
+    rwa [ttp_theta_pc_eq_zero hd hT] at this
+  exact tbu_ode_magSq hκ hh (fun s hs => tbu_hasDerivAt_mag (pc d) hs)
+    (fun s hs _ => tbu_magSusc_le_of_HvdH hL hfin hs) hlim
+
+/-- **The Barsky–Aizenman magnetization bound from Lemma 9.1** when `∇_{p_c}^max < ∞` and
+`κ(p_c) > 0`, `d ≥ 1`. -/
+theorem tbu_barskyAizenmanMag_of_HvdH (hd : 1 ≤ d) (hL : tbu_HvdHLemma91 d)
+    (hfin : tbu_triMax d (pc d) < ⊤)
+    (hκ : 0 < tbu_kappa d (pc d) (tbu_triMax d (pc d)).toReal) :
+    tmg_BarskyAizenmanMag d := by
+  intro _
+  set κ := tbu_kappa d (pc d) (tbu_triMax d (pc d)).toReal
+  refine ⟨Real.sqrt (2 / κ), Real.sqrt_pos.mpr (by positivity), fun h hh _ => ?_⟩
+  have hsq := tbu_mag_sq_le_of_HvdH hd hL hfin hκ hh
+  rw [← Real.sqrt_mul (by positivity)]
+  rw [← Real.sqrt_sq (tmg_mag_nonneg d (pc d) hh)]
+  refine Real.sqrt_le_sqrt ?_
+  calc tmg_mag d (pc d) h ^ 2 ≤ 2 * h / κ := hsq
+    _ = 2 / κ * h := by ring
+
+/-! ## H. The pointwise lower tail from the magnetization bound
+
+Heydenreich–van der Hofstad (9.2.7): `ℙ(|C| ≥ n) ≥ M(h) - h e^{h̃ n} M(h̃) / (1 - e^{-h̃})`
+(here in the field variable `h`), and with `h̃ = 1/n`, the upper bound `M(p_c, 1/n) ≤ C/√n` and the
+unconditional lower bound `M(p_c, h) ≥ c √h` (`tdm_mag_pc_ge_sqrt`) it gives
+`ℙ_{p_c}(|C| ≥ n) ≥ c' / √n` for every `n ≥ 1`. -/
+
+/-- `M(p, h) ≤ ℙ_p(|C| ≥ n) + h e^{h̃ n} M(p, h̃) / (1 - e^{-h̃})` for `h, h̃ > 0`. -/
+theorem tbu_mag_le_tail_add (p : ℝ) {h h' : ℝ} (hh : 0 < h) (hh' : 0 < h') (n : ℕ) :
+    tmg_mag d p h ≤ tbd_tail d p n +
+      h * Real.exp (h' * n) * tmg_mag d p h' / (1 - Real.exp (-h')) := by
+  set T := fun k : ℕ => tbd_tail d p (k + 1)
+  set S := ∑ k ∈ Finset.range n, T k
+  have hT0 : ∀ k, 0 ≤ T k := fun k => tbd_tail_nonneg d p _
+  have hw' : 0 < 1 - Real.exp (-h') := sub_pos.mpr (tmg_exp_neg_lt_one hh')
+  -- the head of `M(h)` is at most `h S`
+  have hsplit := (tmg_summable d p hh).sum_add_tsum_nat_add n
+  have hhead : ∑ k ∈ Finset.range n, (1 - Real.exp (-h)) * Real.exp (-h) ^ k * T k ≤ h * S := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun k _ => ?_
+    have h1 : 1 - Real.exp (-h) ≤ h := by linarith [Real.add_one_le_exp (-h)]
+    have h2 : Real.exp (-h) ^ k ≤ 1 := pow_le_one₀ (Real.exp_pos _).le (tmg_exp_neg_lt_one hh).le
+    have h3 : (1 - Real.exp (-h)) * Real.exp (-h) ^ k ≤ h :=
+      (mul_le_of_le_one_right (sub_nonneg.mpr (tmg_exp_neg_lt_one hh).le) h2).trans h1
+    exact mul_le_mul_of_nonneg_right h3 (hT0 k)
+  have htail : ∑' k : ℕ, (1 - Real.exp (-h)) * Real.exp (-h) ^ (k + n) * T (k + n) ≤
+      tbd_tail d p n := by
+    calc ∑' k : ℕ, (1 - Real.exp (-h)) * Real.exp (-h) ^ (k + n) * T (k + n)
+        ≤ ∑' k : ℕ, (1 - Real.exp (-h)) * Real.exp (-h) ^ k * tbd_tail d p n := by
+          refine Summable.tsum_le_tsum (fun k => ?_) ?_ ((tmg_summable_weight hh).mul_right _)
+          · refine mul_le_mul ?_ (tmg_tail_anti p (by omega)) (hT0 _) (tmg_weight_nonneg hh k)
+            refine mul_le_mul_of_nonneg_left ?_ (sub_nonneg.mpr (tmg_exp_neg_lt_one hh).le)
+            exact pow_le_pow_of_le_one (Real.exp_pos _).le (tmg_exp_neg_lt_one hh).le (by omega)
+          · exact (summable_nat_add_iff n).mpr (tmg_summable d p hh)
+      _ = tbd_tail d p n := by rw [tsum_mul_right, tmg_tsum_weight hh, one_mul]
+  -- `M(h̃) ≥ (1 - e^{-h̃}) e^{-h̃ n} S`
+  have hM' : (1 - Real.exp (-h')) * Real.exp (-(h' * n)) * S ≤ tmg_mag d p h' := by
+    calc (1 - Real.exp (-h')) * Real.exp (-(h' * n)) * S
+        ≤ ∑ k ∈ Finset.range n, (1 - Real.exp (-h')) * Real.exp (-h') ^ k * T k := by
+          rw [Finset.mul_sum]
+          refine Finset.sum_le_sum fun k hk => ?_
+          refine mul_le_mul_of_nonneg_right ?_ (hT0 k)
+          refine mul_le_mul_of_nonneg_left ?_ hw'.le
+          rw [← Real.exp_nat_mul, Real.exp_le_exp]
+          have : (k : ℝ) ≤ n := by exact_mod_cast (Finset.mem_range.mp hk).le
+          nlinarith
+      _ ≤ tmg_mag d p h' :=
+          (tmg_summable d p hh').sum_le_tsum _ fun k _ =>
+            mul_nonneg (tmg_weight_nonneg hh' k) (hT0 k)
+  have hS : S ≤ Real.exp (h' * n) * tmg_mag d p h' / (1 - Real.exp (-h')) := by
+    rw [le_div_iff₀ hw']
+    have he : Real.exp (h' * n) * Real.exp (-(h' * n)) = 1 := by
+      rw [← Real.exp_add]; simp
+    have hpos : 0 ≤ Real.exp (h' * n) := (Real.exp_pos _).le
+    calc S * (1 - Real.exp (-h')) = Real.exp (h' * n) *
+          ((1 - Real.exp (-h')) * Real.exp (-(h' * n)) * S) := by
+          rw [show Real.exp (h' * n) * ((1 - Real.exp (-h')) * Real.exp (-(h' * n)) * S) =
+            (Real.exp (h' * n) * Real.exp (-(h' * n))) * ((1 - Real.exp (-h')) * S) by ring, he]
+          ring
+      _ ≤ Real.exp (h' * n) * tmg_mag d p h' := mul_le_mul_of_nonneg_left hM' hpos
+  have hmag : tmg_mag d p h = ∑ k ∈ Finset.range n, (1 - Real.exp (-h)) * Real.exp (-h) ^ k * T k +
+      ∑' k : ℕ, (1 - Real.exp (-h)) * Real.exp (-h) ^ (k + n) * T (k + n) := hsplit.symm
+  have hhS : h * S ≤ h * (Real.exp (h' * n) * tmg_mag d p h' / (1 - Real.exp (-h'))) :=
+    mul_le_mul_of_nonneg_left hS hh.le
+  rw [hmag]
+  calc _ ≤ h * S + tbd_tail d p n := add_le_add hhead htail
+    _ ≤ h * (Real.exp (h' * n) * tmg_mag d p h' / (1 - Real.exp (-h'))) + tbd_tail d p n := by
+        linarith
+    _ = _ := by ring
+
+/-- `1 - e^{-x} ≥ (1 - e^{-1}) x` for `x ∈ [0, 1]` (concavity). -/
+theorem tbu_one_sub_exp_ge {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
+    (1 - Real.exp (-1)) * x ≤ 1 - Real.exp (-x) := by
+  have h := convexOn_exp.2 (Set.mem_univ (0 : ℝ)) (Set.mem_univ (-1 : ℝ)) (sub_nonneg.mpr hx1)
+    hx0 (by ring)
+  simp only [smul_eq_mul, mul_zero, zero_add, Real.exp_zero, mul_one, mul_neg] at h
+  linarith
+
+/-- **The pointwise Aizenman–Barsky lower tail from the magnetization bound.** For `d ≥ 2`, under
+the triangle condition, `M(p_c, h) ≤ C √h` gives `ℙ_{p_c}(|C| ≥ n) ≥ c' / √n` for every `n ≥ 1`
+(Heydenreich–van der Hofstad, proof of Theorem 9.2, (9.2.7)–(9.2.11)). -/
+theorem tbu_aizenmanBarskyTail_of_mag (hd : 2 ≤ d) (hM : tmg_BarskyAizenmanMag d)
+    (hT : tri_TriangleCondition d) : tbd_AizenmanBarskyTail d := by
+  obtain ⟨c, hc, hlo⟩ := tdm_mag_pc_ge_sqrt hd
+  obtain ⟨C, hC, hhi⟩ := hM hT
+  set e1 := 1 - Real.exp (-1) with he1
+  have he1p : 0 < e1 := tmg_one_sub_exp_pos
+  set K := Real.exp 1 * C / e1 with hK
+  have hKp : 0 < K := by positivity
+  set s := min 1 (c / (2 * K)) with hs
+  have hs0 : 0 < s := lt_min one_pos (by positivity)
+  have hs1 : s ≤ 1 := min_le_left _ _
+  have hKs : K * s ≤ c / 2 := by
+    have : s ≤ c / (2 * K) := min_le_right _ _
+    rw [le_div_iff₀ (by positivity)] at this
+    linarith
+  refine ⟨c * s / 2, by positivity, fun n hn => ?_⟩
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hsn : 0 < Real.sqrt n := Real.sqrt_pos.mpr hn0
+  set h := s ^ 2 / n with hhdef
+  have hh : 0 < h := by positivity
+  have hh1 : h ≤ 1 := by
+    rw [div_le_one hn0]; nlinarith
+  set h' := 1 / (n : ℝ) with hh'def
+  have hh' : 0 < h' := by positivity
+  have hh'1 : h' ≤ 1 := by rw [div_le_one hn0]; exact hn1
+  have key := tbu_mag_le_tail_add (d := d) (pc d) hh hh' n
+  have he : Real.exp (h' * n) = Real.exp 1 := by
+    congr 1; rw [hh'def]; field_simp
+  have hden : e1 * h' ≤ 1 - Real.exp (-h') := tbu_one_sub_exp_ge hh'.le hh'1
+  have hsq' : Real.sqrt h' = 1 / Real.sqrt n := by
+    rw [hh'def, Real.sqrt_div zero_le_one, Real.sqrt_one]
+  have hsq : Real.sqrt h = s / Real.sqrt n := by
+    rw [hhdef, Real.sqrt_div (sq_nonneg s), Real.sqrt_sq hs0.le]
+  have hMh' : tmg_mag d (pc d) h' ≤ C / Real.sqrt n := by
+    have := hhi h' hh' hh'1
+    rwa [hsq', mul_one_div] at this
+  have hMh : c * s / Real.sqrt n ≤ tmg_mag d (pc d) h := by
+    have := hlo h hh hh1
+    rwa [hsq, ← mul_div_assoc] at this
+  have hB : h * Real.exp (h' * n) * tmg_mag d (pc d) h' / (1 - Real.exp (-h')) ≤
+      K * s ^ 2 / Real.sqrt n := by
+    rw [he]
+    have hnum : 0 ≤ h * Real.exp 1 * tmg_mag d (pc d) h' :=
+      mul_nonneg (by positivity) (tmg_mag_nonneg d (pc d) hh')
+    calc h * Real.exp 1 * tmg_mag d (pc d) h' / (1 - Real.exp (-h'))
+        ≤ h * Real.exp 1 * tmg_mag d (pc d) h' / (e1 * h') :=
+          div_le_div_of_nonneg_left hnum (by positivity) hden
+      _ ≤ h * Real.exp 1 * (C / Real.sqrt n) / (e1 * h') := by
+          gcongr
+      _ = K * s ^ 2 / Real.sqrt n := by
+          rw [hhdef, hh'def, hK]; field_simp
+  have hfin : c * s / Real.sqrt n - K * s ^ 2 / Real.sqrt n ≤ tbd_tail d (pc d) n := by
+    linarith
+  have hgoal : c * s / 2 / Real.sqrt n ≤ c * s / Real.sqrt n - K * s ^ 2 / Real.sqrt n := by
+    rw [← sub_div]
+    apply div_le_div_of_nonneg_right _ hsn.le
+    nlinarith
+  exact hgoal.trans hfin
+
+/-- **`δ = 2` from the magnetization bound alone** (`d ≥ 2`, triangle condition): the lower tail is
+no longer a hypothesis (`tbu_aizenmanBarskyTail_of_mag`). -/
+theorem tbu_delta_eq_two_of_mag (hd : 2 ≤ d) (hM : tmg_BarskyAizenmanMag d)
+    (hT : tri_TriangleCondition d) :
+    Tendsto (fun n : ℕ => Real.log (tbd_tail d (pc d) n) / Real.log n) atTop (𝓝 (-1 / 2)) :=
+  tmg_delta_eq_two (tbu_aizenmanBarskyTail_of_mag hd hM hT) hM hT
+
+/-- **`δ = 2` from Heydenreich–van der Hofstad Lemma 9.1** (`d ≥ 2`), when `∇_{p_c}^max < ∞` and
+`κ(p_c) > 0`: `log ℙ_{p_c}(|C| ≥ n) / log n → -1/2`. -/
+theorem tbu_delta_eq_two_of_HvdH (hd : 2 ≤ d) (hL : tbu_HvdHLemma91 d)
+    (hfin : tbu_triMax d (pc d) < ⊤)
+    (hκ : 0 < tbu_kappa d (pc d) (tbu_triMax d (pc d)).toReal) :
+    Tendsto (fun n : ℕ => Real.log (tbd_tail d (pc d) n) / Real.log n) atTop (𝓝 (-1 / 2)) :=
+  tbu_delta_eq_two_of_mag hd (tbu_barskyAizenmanMag_of_HvdH (by omega) hL hfin hκ)
+    (tbu_triangle_lt_top_of_triMax hfin)
+
+/-- **`δ = 2` from the ghost second-moment bound** (`d ≥ 2`), without the lower-tail hypothesis
+of `tbu_delta_eq_two`. -/
+theorem tbu_delta_eq_two_of_ghost (hd : 2 ≤ d) (hG : tbu_GhostSecondMoment d)
+    (hT : tri_TriangleCondition d) :
+    Tendsto (fun n : ℕ => Real.log (tbd_tail d (pc d) n) / Real.log n) atTop (𝓝 (-1 / 2)) :=
+  tbu_delta_eq_two_of_mag hd (tbu_barskyAizenmanMag (by omega) hG) hT
 
 end Percolation
 
