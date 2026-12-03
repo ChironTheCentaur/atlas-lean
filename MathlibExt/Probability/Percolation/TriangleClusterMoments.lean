@@ -691,6 +691,154 @@ theorem tcm_tsum_factor {ι : Type*} [DecidableEq ι] [Fintype ι] (μ : Measure
 
 end Moments
 
+/-! ## F. The tree-graph moment bound -/
+
+section TreeGraph
+
+variable {d : ℕ}
+
+/-- The root-split recursion of the coefficients `(2n - 3)‼`: splitting `J ∪ {i₀}`, `|J| = m ≥ 1`,
+into `{i₀} ∪ T` and `J \ T`, `T ⊊ J`. -/
+theorem tcm_sum_split_card {ι : Type*} [DecidableEq ι] (J : Finset ι) (hJ : J.Nonempty) :
+    ∑ T ∈ J.powerset.filter (· ≠ J),
+        (2 * (T.card + 1) - 3)‼ * (2 * (J.card + 1 - (T.card + 1)) - 3)‼ =
+      (2 * (J.card + 1) - 3)‼ := by
+  classical
+  set m := J.card with hm
+  have hm1 : 1 ≤ m := Finset.card_pos.mpr hJ
+  set f : ℕ → ℕ := fun t => (2 * (t + 1) - 3)‼ * (2 * (m + 1 - (t + 1)) - 3)‼ with hf
+  have hall := Finset.sum_powerset_apply_card f (x := J)
+  rw [← Finset.sum_filter_add_sum_filter_not J.powerset (· ≠ J)] at hall
+  have hJJ : J.powerset.filter (fun T => ¬ T ≠ J) = {J} := by
+    ext T
+    simp only [Finset.mem_filter, Finset.mem_powerset, not_not, Finset.mem_singleton]
+    exact ⟨fun h => h.2, fun h => ⟨h ▸ subset_rfl, h⟩⟩
+  rw [hJJ, Finset.sum_singleton, ← hm, Finset.sum_range_succ, Nat.choose_self, one_smul] at hall
+  have hlt := add_right_cancel hall
+  change ∑ T ∈ J.powerset.filter (· ≠ J), f T.card = _
+  rw [hlt]
+  have h2 : (2 * (m + 1) - 3) = 2 * m - 1 := by omega
+  rw [h2, ← tcm_doubleFactorial_split m hm1]
+  refine Finset.sum_congr rfl fun t ht => ?_
+  have ht' : t < m := Finset.mem_range.mp ht
+  rw [smul_eq_mul]
+  show m.choose t * ((2 * (t + 1) - 3)‼ * (2 * (m + 1 - (t + 1)) - 3)‼) = _
+  rw [show 2 * (t + 1) - 3 = 2 * t - 1 by omega,
+    show 2 * (m + 1 - (t + 1)) - 3 = 2 * (m - t) - 3 by omega]
+
+/-- **The tree-graph moment bound**, for every finite index type: for every `z`,
+`∑_{x : ι → ℤ^d} ℙ(z ↔ x_i ∀ i) ≤ (2n - 3)‼ χ^{2n - 1}`, `n = |ι|`, by strong induction on `n`
+through the root-split bound. -/
+theorem tcm_tsum_groupConn_le (p : ℝ) : ∀ (n : ℕ) (ι : Type) [Fintype ι] [DecidableEq ι],
+    Fintype.card ι = n → ∀ z : Site d,
+      ∑' x : ι → Site d, tcm_mu d p (tcm_groupConn d z x Finset.univ) ≤
+        ((2 * n - 3)‼ : ℝ≥0∞) * tcm_chiE d p ^ (2 * n - 1) := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro ι _ _ hcard z
+  rcases Nat.lt_or_ge n 2 with hn | hn
+  · interval_cases n
+    · have : IsEmpty ι := Fintype.card_eq_zero_iff.mp hcard
+      rw [tsum_eq_single (fun i => isEmptyElim i) fun x hx =>
+        absurd (Subsingleton.elim x _) hx]
+      simpa using tcm_mu_le_one p _
+    · obtain ⟨u⟩ := Fintype.card_eq_one_iff_nonempty_unique.mp hcard
+      let e := Equiv.funUnique ι (Site d)
+      rw [← e.symm.tsum_eq]
+      have : ∀ y, tcm_groupConn d z (e.symm y) Finset.univ = {ω | Connected d ω z y} := by
+        intro y; ext ω
+        simp [tcm_groupConn, e]
+      simp_rw [this, tcm_tsum_conn]
+      simp
+  · -- the root split
+    have hne : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
+    obtain ⟨i₀⟩ := hne
+    set J := Finset.univ.erase i₀ with hJdef
+    have hi₀ : i₀ ∉ J := Finset.notMem_erase _ _
+    have hJcard : J.card = n - 1 := by
+      rw [hJdef, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, hcard]
+    have hJ : J.Nonempty := Finset.card_pos.mp (by omega)
+    have hunivJ : insert i₀ J = Finset.univ := Finset.insert_erase (Finset.mem_univ _)
+    by_cases hp : p.toNNReal ≤ 1
+    swap
+    · simp [tcm_mu, hp]
+    have hμ : tcm_mu d p = bernoulliProductMeasure (E := Sym2 (Site d)) p.toNNReal hp := by
+      simp [tcm_mu, hp]
+    -- complement of a part
+    have hcomp : ∀ T ∈ J.powerset.filter (· ≠ J), J \ T = Finset.univ \ insert i₀ T := by
+      intro T _
+      ext i
+      simp only [hJdef, Finset.mem_sdiff, Finset.mem_erase, Finset.mem_univ, and_true,
+        Finset.mem_insert, not_or, true_and]
+    set χ := tcm_chiE d p
+    set c : ℕ → ℝ≥0∞ := fun k => ((2 * k - 3)‼ : ℝ≥0∞) * χ ^ (2 * k - 1) with hc
+    -- each part is smaller
+    have hpart : ∀ T ∈ J.powerset.filter (· ≠ J), ∀ w : Site d,
+        ∑' x : ι → Site d, tcm_mu d p (tcm_groupConn d w x (insert i₀ T)) *
+            tcm_mu d p (tcm_groupConn d w x (J \ T)) ≤
+          c (T.card + 1) * c (n - (T.card + 1)) := by
+      intro T hT w
+      have hTJ : T ⊆ J := Finset.mem_powerset.mp (Finset.mem_filter.mp hT).1
+      have hTne : T ≠ J := (Finset.mem_filter.mp hT).2
+      have hTlt : T.card < J.card := Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hTJ, hTne⟩)
+      have hi₀T : i₀ ∉ T := fun h => hi₀ (hTJ h)
+      have hA : (insert i₀ T).card = T.card + 1 := Finset.card_insert_of_notMem hi₀T
+      rw [hcomp T hT, tcm_tsum_factor]
+      refine mul_le_mul' ?_ ?_
+      · refine ih (T.card + 1) (by omega) _ ?_ w
+        rw [Fintype.card_coe, hA]
+      · refine ih (n - (T.card + 1)) (by omega) _ ?_ w
+        rw [Fintype.card_subtype_compl, Fintype.card_coe, hA, hcard]
+    calc ∑' x : ι → Site d, tcm_mu d p (tcm_groupConn d z x Finset.univ)
+        ≤ ∑' x : ι → Site d, ∑' w : Site d, ∑ T ∈ J.powerset.filter (· ≠ J),
+            tcm_mu d p {ω | Connected d ω z w} *
+              (tcm_mu d p (tcm_groupConn d w x (insert i₀ T)) *
+                tcm_mu d p (tcm_groupConn d w x (J \ T))) := by
+          refine tsum_le_tsum fun x => ?_
+          rw [← hunivJ]
+          have := tcm_rootSplit_bound (d := d) p.toNNReal hp z x i₀ hJ hi₀
+          rw [← hμ] at this
+          simpa only [mul_assoc] using this
+      _ = ∑' w : Site d, ∑ T ∈ J.powerset.filter (· ≠ J),
+            tcm_mu d p {ω | Connected d ω z w} *
+              ∑' x : ι → Site d, tcm_mu d p (tcm_groupConn d w x (insert i₀ T)) *
+                tcm_mu d p (tcm_groupConn d w x (J \ T)) := by
+          rw [tsum_comm]
+          refine tsum_congr fun w => ?_
+          rw [Summable.tsum_finsetSum fun _ _ => CompleteLattice.summable]
+          refine Finset.sum_congr rfl fun T _ => ?_
+          rw [ENNReal.tsum_mul_left]
+      _ ≤ ∑' w : Site d, ∑ T ∈ J.powerset.filter (· ≠ J),
+            tcm_mu d p {ω | Connected d ω z w} * (c (T.card + 1) * c (n - (T.card + 1))) :=
+          tsum_le_tsum fun w => Finset.sum_le_sum fun T hT =>
+            mul_le_mul_right (hpart T hT w) _
+      _ = χ * ∑ T ∈ J.powerset.filter (· ≠ J), c (T.card + 1) * c (n - (T.card + 1)) := by
+          simp_rw [← Finset.mul_sum]
+          rw [ENNReal.tsum_mul_right, tcm_tsum_conn]
+      _ = ((2 * n - 3)‼ : ℝ≥0∞) * χ ^ (2 * n - 1) := by
+          have hterm : ∀ T ∈ J.powerset.filter (· ≠ J),
+              χ * (c (T.card + 1) * c (n - (T.card + 1))) =
+                (((2 * (T.card + 1) - 3)‼ * (2 * (J.card + 1 - (T.card + 1)) - 3)‼ : ℕ) :
+                  ℝ≥0∞) * χ ^ (2 * n - 1) := by
+            intro T hT
+            have hTJ : T ⊆ J := Finset.mem_powerset.mp (Finset.mem_filter.mp hT).1
+            have hTne : T ≠ J := (Finset.mem_filter.mp hT).2
+            have hTlt : T.card < J.card :=
+              Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hTJ, hTne⟩)
+            have hJn : J.card + 1 = n := by omega
+            rw [hJn]
+            simp only [hc]
+            push_cast
+            have hexp : 2 * n - 1 = 1 + (2 * (T.card + 1) - 1) + (2 * (n - (T.card + 1)) - 1) := by
+              omega
+            rw [hexp, pow_add, pow_add, pow_one]
+            ring
+          rw [Finset.mul_sum, Finset.sum_congr rfl hterm, ← Finset.sum_mul, ← Nat.cast_sum,
+            tcm_sum_split_card J hJ, hJcard, show n - 1 + 1 = n by omega]
+
+end TreeGraph
+
 end Percolation
 
 end StatMech
