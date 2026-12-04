@@ -84,7 +84,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 variable (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- Restricting to fewer edges lowers the current pointwise. -/
-lemma ofEdgeFun_restrictCur_le {Q Q' : Sym2 V → Prop} [DecidablePred Q] [DecidablePred Q']
+lemma ofEdgeFun_restrictCur_mono {Q Q' : Sym2 V → Prop} [DecidablePred Q] [DecidablePred Q']
     (hQ : ∀ e, Q' e → Q e) (m : ↥G.edgeFinset → ℕ) (e : Sym2 V) :
     ofEdgeFun G (restrictCur G Q' m) e ≤ ofEdgeFun G (restrictCur G Q m) e := by
   unfold ofEdgeFun restrictCur
@@ -109,7 +109,7 @@ lemma currentConnected_restrict_mono {Q Q' : Sym2 V → Prop} [DecidablePred Q] 
     CurrentConnected G (ofEdgeFun G (restrictCur G Q m)) x y :=
   SimpleGraph.Reachable.mono (show currentSubgraph G (ofEdgeFun G (restrictCur G Q' m)) ≤
       currentSubgraph G (ofEdgeFun G (restrictCur G Q m)) from fun _ _ ha =>
-    ⟨ha.1, ha.2.trans (ofEdgeFun_restrictCur_le G hQ m _)⟩) h
+    ⟨ha.1, ha.2.trans (ofEdgeFun_restrictCur_mono G hQ m _)⟩) h
 
 omit [Fintype V] [DecidableEq V] in
 /-- A sub-buffer is contained in the buffer when `Pin ≤ Pin'` and `Pext ≤ Pext'`. -/
