@@ -398,7 +398,7 @@ theorem radialGegenbauerPositivity_of_hrRadialGram {ℓ : ℕ} (h : HRRadialGram
 per point) in place of `RadialGegenbauerPositivity ℓ` (a statement about every formal
 solution). -/
 theorem bootstrap3d_ising_lambda7_hr_gap_and_nu_bound
-    (hP : ∀ ℓ : ℕ, 6 ≤ ℓ → CasimirFormalB2Exact ℓ) (hG : ∀ ℓ : ℕ, HRRadialGram ℓ)
+    (hP : ∀ ℓ : ℕ, 6 ≤ ℓ → Even ℓ → CasimirFormalB2Exact ℓ) (hG : ∀ ℓ : ℕ, HRRadialGram ℓ)
     (S : Unitary3DCrossingSolution7RP ising3dDeltaSigma) :
     ∃ i : S.ι, S.spin i = 0 ∧ S.dim i < (73 : ℝ) / 50 ∧
       1 / (3 - S.dim i) < (50 : ℝ) / 77 :=
