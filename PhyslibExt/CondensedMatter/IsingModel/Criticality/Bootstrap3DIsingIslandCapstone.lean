@@ -120,7 +120,8 @@ noncomputable section
 section MixedPDESolutions
 
 /-- The general-spin gap at every spin, given it for `ℓ ≥ 4` (spins `≤ 3` are P40). -/
-theorem mixedCasimirRatiosExact_all (hR : ∀ ℓ : ℕ, 4 ≤ ℓ → MixedCasimirRatiosExact ℓ) (ℓ : ℕ) :
+theorem mixedCasimirRatiosExact_all_of_ge_four (hR : ∀ ℓ : ℕ, 4 ≤ ℓ → MixedCasimirRatiosExact ℓ)
+    (ℓ : ℕ) :
     MixedCasimirRatiosExact ℓ := by
   rcases le_or_gt ℓ 3 with h | h
   · exact mixedCasimirRatiosExact_of_le_three h
@@ -194,7 +195,7 @@ def MixedCorrelator3DSolutionPDE.toExact {ds de : ℝ} (S : MixedCorrelator3DSol
   ℓO := S.ℓO
   blockO := fun k =>
     ((S.blockO k).toMixedOddBlockDataExact5
-      (mixedCasimirRatiosExact_all hR _)).toMixedOddBlockDataExact
+      (mixedCasimirRatiosExact_all_of_ge_four hR _)).toMixedOddBlockDataExact
   pO := S.pO
   hpO := S.hpO
   gapO := S.gapO
@@ -323,7 +324,8 @@ def MixedCorrelator3DSolution5PDE.toSolution5 {ds de : ℝ} (S : MixedCorrelator
   gapE := S.gapE
   ΔO := S.ΔO
   ℓO := S.ℓO
-  blockO := fun k => (S.blockO k).toMixedOddBlockData5 (mixedCasimirRatiosExact_all hR _)
+  blockO := fun k =>
+    (S.blockO k).toMixedOddBlockData5 (mixedCasimirRatiosExact_all_of_ge_four hR _)
   pO := S.pO
   hpO := S.hpO
   gapO := S.gapO

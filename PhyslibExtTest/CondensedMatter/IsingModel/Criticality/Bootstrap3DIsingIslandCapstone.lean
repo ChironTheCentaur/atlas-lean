@@ -27,7 +27,7 @@ namespace PhyslibExtTest.Criticality.Bootstrap3DIsingIslandCapstone
 open StatMech.Ising.Criticality.Bootstrap3D
 
 example (hR : ∀ ℓ : ℕ, 4 ≤ ℓ → MixedCasimirRatiosExact ℓ) : MixedCasimirRatiosExact 7 :=
-  mixedCasimirRatiosExact_all hR 7
+  mixedCasimirRatiosExact_all_of_ge_four hR 7
 
 example (hR : ∀ ℓ : ℕ, 4 ≤ ℓ → MixedCasimirRatiosExact ℓ) {ds de : ℝ}
     (S : MixedCorrelator3DSolutionPDE ds de) : MixedCorrelator3DSolutionExact ds de :=
