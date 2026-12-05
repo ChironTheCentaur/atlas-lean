@@ -2277,6 +2277,66 @@ theorem defect_fixed {n N : ℕ} (hN : 0 < N) {u x : {v // v ∈ boxFinset 4 n}}
 
 end FixedBox
 
+/-! ## L. Tower 2: the headline -/
+
+section Headline
+
+local notation "Gc" => freePhysTwoPoint 4 (Ising.betaC 4)
+
+/-- **Finite-volume transfer on a fixed box (0 Props):** for `s > 0`, eventually in `n`,
+`(1 - s) G(b - a) ≤ G_n(a, b)` for all `a, b ∈ B_M`. -/
+lemma eventually_box4G_ge {s : ℝ} (hs : 0 < s) (M : ℕ) :
+    ∀ᶠ n in atTop, ∀ a b : {v // v ∈ boxFinset 4 n}, a.1 ∈ boxFinset 4 M →
+      b.1 ∈ boxFinset 4 M → (1 - s) * Gc (b.1 - a.1) ≤ box4G n a b := by
+  have h : ∀ p ∈ boxFinset 4 M ×ˢ boxFinset 4 M, ∀ᶠ n in atTop,
+      ∀ (ha' : p.1 ∈ boxFinset 4 n) (hb' : p.2 ∈ boxFinset 4 n),
+        (1 - s) * freePhysTwoPoint 4 (Ising.betaC 4) (p.2 - p.1) ≤
+          freeCorr 4 (Ising.betaC 4) (boxFinset 4 n) ⟨p.1, ha'⟩ ⟨p.2, hb'⟩ := fun p hp =>
+    freeCorr_box_ge_of_mem betaC_four_pos.le (by linarith) M (Finset.mem_product.1 hp).1
+      (Finset.mem_product.1 hp).2
+  filter_upwards [(Filter.eventually_all_finset _).2 h] with n hn a b ha hb
+  have := hn (a.1, b.1) (Finset.mem_product.2 ⟨ha, hb⟩) a.2 b.2
+  change _ ≤ twoPt (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+    (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) a b
+  rw [twoPt_graphS_unitEdge_eq_freeCorr]
+  exact this
+
+lemma t2Rhi_ge {R j : ℕ} (hj : j ∈ t2T R) : 4 ^ (t2J R / 2) ≤ t2Rhi j ∧ 16 ≤ t2Rhi j := by
+  have h1 : j + 2 ≤ t2H (t2A j) j := t2ME_ge j 0
+  have h2 := t2T_ge hj
+  unfold t2Rhi
+  constructor
+  · exact Nat.pow_le_pow_right (by norm_num) (by omega)
+  · calc 16 = 4 ^ 2 := by norm_num
+      _ ≤ _ := Nat.pow_le_pow_right (by norm_num) (by omega)
+
+lemma four_mul_le_pow8 {a : ℕ} (ha : 2 ≤ a) : 4 * a ≤ a ^ 8 := by
+  have h3 : a ^ 3 ≤ a ^ 8 := Nat.pow_le_pow_right (by omega) (by norm_num)
+  have : 4 * a ≤ a ^ 3 := by
+    have : a ^ 3 = a * a * a := by ring
+    rw [this]; nlinarith
+  omega
+
+lemma real_cube_div_le {c ρ Y : ℝ} (hc : 0 ≤ c) (hρ : 1 ≤ ρ) (hY : ρ ^ 4 ≤ Y) :
+    c * ρ ^ 3 / Y ≤ c / ρ := by
+  have hρ0 : 0 < ρ := by linarith
+  have hY0 : 0 < Y := lt_of_lt_of_le (by positivity) hY
+  rw [div_le_div_iff₀ hY0 hρ0]
+  have : c * ρ ^ 3 * ρ = c * ρ ^ 4 := by ring
+  rw [this]
+  exact mul_le_mul_of_nonneg_left hY hc
+
+lemma real_quart_div_le {c X Y : ℝ} (hc : 0 ≤ c) (hX : 1 ≤ X) (hY : X ^ 5 ≤ Y) :
+    c * X ^ 4 / Y ≤ c / X := by
+  have hX0 : 0 < X := by linarith
+  have hY0 : 0 < Y := lt_of_lt_of_le (by positivity) hY
+  rw [div_le_div_iff₀ hY0 hX0]
+  have : c * X ^ 4 * X = c * X ^ 5 := by ring
+  rw [this]
+  exact mul_le_mul_of_nonneg_left hY hc
+
+end Headline
+
 end Triviality
 end Ising
 end StatMech
