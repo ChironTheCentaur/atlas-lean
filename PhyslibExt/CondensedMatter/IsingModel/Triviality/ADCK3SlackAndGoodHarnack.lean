@@ -38,6 +38,19 @@ the scaling limits of critical 4D Ising and φ⁴₄ models* (Ann. Math. 2021), 
   (`box4_adaptive_secondMoment_le`), from #149's `box4_reRooted_secondMoment_le_of_clusterSlack`
   and #148's `B(2 whi_j) ≤ (2 + 625 C²) B(W_j)`. It takes #149's named Prop `K3ClusterSlack` on
   `W_j` as input (not a new Prop): the packet's part (a), a proof of `K3ClusterSlack`, is not done.
+  `N_{W_j}` here is `pairConnCount` on the window; #148's `hup` uses `ivWideShellCount`, which is
+  not bounded by it, so this does not yet discharge `hup`.
+* **Part D (bad weight, near part).** With `L = L(R) = R^{1/4}`, the tree weight of quadruples in
+  `B_{2R}` that fail `GoodHarnack4` at `u ∈ B_{4R}` is `≤ K L^{-3} m2(R)² = K R^{-3/4} m2(R)²`
+  (`goodHarnack4_badWeight_near_le`). The far part `u ∉ B_{4R}` is not bounded here: it needs a
+  lower bound on `χ(R)` that the tree does not have.
+
+## Not done
+
+* Part (a): `K3ClusterSlack`. Inclusion-exclusion gives the left side as
+  `Z0² E[f(V) - f(S_v) - f(S_w) + f(S_v ∩ S_w)]`, which is not pointwise `≤ D`; a proof needs
+  monotonicity of the slack under vertex deletion, a new random-current inequality.
+* The far part of the bad weight, and box Harnack uniform over all `u ∈ B_n` (only fixed `B_M`).
 -/
 
 @[expose] public section
@@ -503,6 +516,307 @@ theorem box4_adaptive_secondMoment_le :
     _ = _ := by ring
 
 end SecondMoment
+
+/-! ## Part D. Block-summed bad Harnack weight, near part -/
+
+section BadWeight
+
+/-- `supDist` is symmetric. -/
+lemma gh_supDist_comm (x u : Site 4) : supDist x u = supDist u x := by
+  unfold supDist
+  congr 1
+  funext i
+  rw [← Int.natAbs_neg, neg_sub]
+
+/-- Sphere count in `Site 4` form: `#{x ∈ B_n : ‖x - u‖_∞ = r} ≤ 8 (2r+1)³` (#128). -/
+lemma gh_card_sphere_le (n : ℕ) (u : Site 4) (r : ℕ) :
+    ((boxFinset 4 n).filter fun x => supDist x u = r).card ≤ 8 * (2 * r + 1) ^ 3 := by
+  classical
+  have h := card_supDist_sphere_le n u r
+  have e : ((boxFinset 4 n).filter fun x => supDist x u = r) =
+      ((Finset.univ : Finset {v // v ∈ boxFinset 4 n}).filter fun a => supDist u a.1 = r).map
+        (Function.Embedding.subtype _) := by
+    ext x
+    simp only [Finset.mem_filter, Finset.mem_map, Finset.mem_univ, true_and,
+      Function.Embedding.coe_subtype]
+    constructor
+    · rintro ⟨hx, hr⟩
+      exact ⟨⟨x, hx⟩, by rw [← gh_supDist_comm]; exact hr, rfl⟩
+    · rintro ⟨a, ha, rfl⟩
+      exact ⟨a.2, by rw [gh_supDist_comm]; exact ha⟩
+  rw [e, Finset.card_map]
+  exact h
+
+/-- **Inverse-cube shell sum:** for `u ∈ B_{4R}`,
+`Σ_{x ∈ B_{2R}, x ≠ u} ‖x - u‖_∞⁻³ ≤ 216 (6R + 1)`. -/
+lemma gh_sum_inv_cube_le {R : ℕ} (u : Site 4) (hu : u ∈ boxFinset 4 (4 * R)) :
+    ∑ x ∈ boxFinset 4 (2 * R),
+        (if 1 ≤ supDist x u then 1 / (supDist x u : ℝ) ^ 3 else 0) ≤ (216 : ℝ) * (6 * R + 1) := by
+  classical
+  set B := boxFinset 4 (2 * R)
+  have hmaps : ∀ x ∈ B, supDist x u ∈ Finset.range (6 * R + 1) := fun x hx => by
+    rw [Finset.mem_range]
+    have : supDist x u ≤ 6 * R := Finset.sup_le fun i _ => by
+      simp only [B, mem_boxFinset, mem_box] at hx hu
+      have h1 := hx i
+      have h2 := hu i
+      have := Int.natAbs_sub_le (u i) (x i)
+      omega
+    omega
+  rw [← Finset.sum_fiberwise_of_maps_to hmaps]
+  have hfib : ∀ r ∈ Finset.range (6 * R + 1),
+      ∑ x ∈ B with supDist x u = r,
+          (if 1 ≤ supDist x u then 1 / (supDist x u : ℝ) ^ 3 else 0) ≤ 216 := by
+    intro r _
+    rw [Finset.sum_congr rfl fun x hx => by rw [(Finset.mem_filter.mp hx).2],
+      Finset.sum_const, nsmul_eq_mul]
+    have hc : (((B.filter fun x => supDist x u = r).card : ℕ) : ℝ) ≤ 8 * (2 * r + 1) ^ 3 := by
+      exact_mod_cast gh_card_sphere_le (2 * R) u r
+    split_ifs with hr
+    · have hr' : (1 : ℝ) ≤ r := by exact_mod_cast hr
+      have hr0 : (0 : ℝ) < (r : ℝ) ^ 3 := by positivity
+      rw [mul_one_div, div_le_iff₀ hr0]
+      have h3 : (2 * (r : ℝ) + 1) ^ 3 ≤ (3 * r) ^ 3 :=
+        pow_le_pow_left₀ (by positivity) (by linarith) 3
+      nlinarith
+    · simp
+  calc _ ≤ ∑ _r ∈ Finset.range (6 * R + 1), (216 : ℝ) := Finset.sum_le_sum hfib
+    _ = 216 * (6 * R + 1) := by
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; push_cast; ring
+
+open Classical in
+/-- The bad row `Σ_{x ∈ B_{2R}, ¬ GoodHarnackPt L x u} G(u - x)`. -/
+noncomputable def ghBadRow (L R : ℕ) (u : Site 4) : ℝ :=
+  ∑ x ∈ boxFinset 4 (2 * R), if GoodHarnackPt L x u then 0 else Gc (u - x)
+
+open Classical in
+lemma ghBadRow_nonneg (L R : ℕ) (u : Site 4) : 0 ≤ ghBadRow L R u :=
+  Finset.sum_nonneg fun x _ => by split_ifs <;> simp [Gc_nonneg]
+
+open Classical in
+/-- **The bad row is `O(L R)` near the block:** for `1 ≤ L ≤ R` and `u ∈ B_{4R}`,
+`Σ_{x ∈ B_{2R}, ¬ good} G(u - x) ≤ K L R`. Close sources (`‖x - u‖_∞ < 2L`) carry
+`≤ K_b (4L+1)²` (ball bound); far bad sources have `G(u - x) < 64 C_g L / D³`, and the
+inverse-cube shell sum is `≤ 216 (6R + 1)`. -/
+theorem ghBadRow_le : ∃ K : ℝ, 0 < K ∧ ∀ L R : ℕ, 1 ≤ L → L ≤ R →
+    ∀ u ∈ boxFinset 4 (4 * R), ghBadRow L R u ≤ K * L * R := by
+  classical
+  obtain ⟨Kb, hKb, hball⟩ := Gc_ball_le
+  have hC := ghC_pos
+  refine ⟨25 * Kb + 64 * ghC * 216 * 7, by positivity, fun L R hL hLR u hu => ?_⟩
+  set B := boxFinset 4 (2 * R)
+  set f : Site 4 → ℝ := fun x =>
+    if 1 ≤ supDist x u then 1 / (supDist x u : ℝ) ^ 3 else 0
+  have hf0 : ∀ x, 0 ≤ f x := fun x => by simp only [f]; split_ifs <;> positivity
+  have hpt : ∀ x ∈ B, (if GoodHarnackPt L x u then 0 else Gc (u - x)) ≤
+      (if supDist x u < 2 * L then Gc (u - x) else 0) + 64 * ghC * L * f x := by
+    intro x _
+    have hG0 := Gc_nonneg (u - x)
+    have hfx := hf0 x
+    by_cases hg : GoodHarnackPt L x u
+    · rw [ite_eq_left hg]
+      have : 0 ≤ (if supDist x u < 2 * L then Gc (u - x) else 0) := by split_ifs <;> simp [hG0]
+      positivity
+    · rw [ite_eq_right hg]
+      by_cases hD : supDist x u < 2 * L
+      · rw [ite_eq_left hD]
+        have : 0 ≤ 64 * ghC * L * f x := by positivity
+        linarith
+      · rw [ite_eq_right hD, zero_add]
+        have h2L : 2 * L ≤ supDist x u := by omega
+        have h1 : 1 ≤ supDist x u := by omega
+        have hlt : Gc (u - x) < 64 * ghC * L / (supDist x u : ℝ) ^ 3 := by
+          by_contra hc
+          exact hg ⟨h2L, not_lt.mp hc⟩
+        simp only [f, ite_eq_left h1]
+        rw [mul_one_div]
+        exact hlt.le
+  have hfar := gh_sum_inv_cube_le u hu
+  -- the close part: the ball bound
+  have hclose : ∑ x ∈ B, (if supDist x u < 2 * L then Gc (u - x) else 0) ≤
+      Kb * (2 * (2 * L) + 1 : ℝ) ^ 2 := by
+    rw [← Finset.sum_filter]
+    have hinj : Set.InjOn (fun x : Site 4 => u - x) (B.filter fun x => supDist x u < 2 * L) :=
+      fun a _ b _ h => sub_right_injective h
+    rw [← Finset.sum_image (f := Gc) hinj]
+    have hb := hball (2 * L) ((B.filter fun x => supDist x u < 2 * L).image fun x => u - x)
+      (Percolation.origin 4) fun w hw => by
+        obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hw
+        have hx' := (Finset.mem_filter.mp hx).2
+        refine Finset.sup_le fun i _ => ?_
+        have := bf_natAbs_sub_le_supDist x u i
+        simp only [Percolation.origin, Pi.sub_apply, sub_zero]
+        omega
+    push_cast at hb
+    exact hb
+  have hsum : ghBadRow L R u ≤ Kb * (2 * (2 * L) + 1 : ℝ) ^ 2 +
+      64 * ghC * L * (216 * (6 * R + 1)) := by
+    unfold ghBadRow
+    calc _ ≤ ∑ x ∈ B, ((if supDist x u < 2 * L then Gc (u - x) else 0) + 64 * ghC * L * f x) :=
+          Finset.sum_le_sum hpt
+      _ = ∑ x ∈ B, (if supDist x u < 2 * L then Gc (u - x) else 0) +
+            64 * ghC * L * ∑ x ∈ B, f x := by rw [Finset.sum_add_distrib, Finset.mul_sum]
+      _ ≤ _ := add_le_add hclose (mul_le_mul_of_nonneg_left hfar (by positivity))
+  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast hL
+  have hLR' : (L : ℝ) ≤ R := by exact_mod_cast hLR
+  have hR1 : (1 : ℝ) ≤ R := hL1.trans hLR'
+  refine hsum.trans ?_
+  have e1 : (2 * (2 * (L : ℝ)) + 1) ^ 2 ≤ 25 * (L * R) := by nlinarith
+  have e2 : (6 * (R : ℝ) + 1) ≤ 7 * R := by linarith
+  have e3 : 64 * ghC * L * (216 * (6 * R + 1)) ≤ 64 * ghC * 216 * 7 * (L * R) := by
+    have : 0 ≤ 64 * ghC * L * 216 := by positivity
+    nlinarith
+  nlinarith [mul_le_mul_of_nonneg_left e1 hKb.le]
+
+/-- `(Σ f₁)(Σ f₂)(Σ f₃)(Σ f₄)` as a four-fold sum. -/
+lemma gh_sum4 (s : Finset (Site 4)) (f₁ f₂ f₃ f₄ : Site 4 → ℝ) :
+    ∑ a ∈ s, ∑ b ∈ s, ∑ c ∈ s, ∑ d ∈ s, f₁ a * f₂ b * f₃ c * f₄ d =
+      (∑ a ∈ s, f₁ a) * (∑ b ∈ s, f₂ b) * (∑ c ∈ s, f₃ c) * (∑ d ∈ s, f₄ d) := by
+  simp only [← Finset.mul_sum, ← Finset.sum_mul]
+
+open Classical in
+/-- **Pointwise in `u`:** the bad part of the four-source tree sum is at most
+`4 · badRow(u) · row(u)³`. -/
+theorem gh_four_fold_le (L R : ℕ) (u : Site 4) :
+    ∑ x₁ ∈ boxFinset 4 (2 * R), ∑ x₂ ∈ boxFinset 4 (2 * R), ∑ x₃ ∈ boxFinset 4 (2 * R),
+      ∑ x₄ ∈ boxFinset 4 (2 * R),
+        (if GoodHarnack4 L x₁ x₂ x₃ x₄ u then 0 else ivTreeTerm x₁ x₂ x₃ x₄ u) ≤
+      4 * ghBadRow L R u * ivRow R u ^ 3 := by
+  classical
+  set B := boxFinset 4 (2 * R)
+  set g : Site 4 → ℝ := fun x => Gc (u - x)
+  set b : Site 4 → ℝ := fun x => if GoodHarnackPt L x u then 0 else g x
+  have hg0 : ∀ x, 0 ≤ g x := fun x => Gc_nonneg _
+  have hb0 : ∀ x, 0 ≤ b x := fun x => by simp only [b]; split_ifs <;> simp [hg0]
+  have hpt : ∀ x₁ x₂ x₃ x₄, (if GoodHarnack4 L x₁ x₂ x₃ x₄ u then 0 else
+      ivTreeTerm x₁ x₂ x₃ x₄ u) ≤
+      b x₁ * g x₂ * g x₃ * g x₄ + g x₁ * b x₂ * g x₃ * g x₄ + g x₁ * g x₂ * b x₃ * g x₄ +
+        g x₁ * g x₂ * g x₃ * b x₄ := by
+    intro x₁ x₂ x₃ x₄
+    have t1 : 0 ≤ b x₁ * g x₂ * g x₃ * g x₄ := by
+      have := hb0 x₁; have := hg0 x₂; have := hg0 x₃; have := hg0 x₄; positivity
+    have t2 : 0 ≤ g x₁ * b x₂ * g x₃ * g x₄ := by
+      have := hg0 x₁; have := hb0 x₂; have := hg0 x₃; have := hg0 x₄; positivity
+    have t3 : 0 ≤ g x₁ * g x₂ * b x₃ * g x₄ := by
+      have := hg0 x₁; have := hg0 x₂; have := hb0 x₃; have := hg0 x₄; positivity
+    have t4 : 0 ≤ g x₁ * g x₂ * g x₃ * b x₄ := by
+      have := hg0 x₁; have := hg0 x₂; have := hg0 x₃; have := hb0 x₄; positivity
+    by_cases h : GoodHarnack4 L x₁ x₂ x₃ x₄ u
+    · rw [ite_eq_left h]; linarith
+    rw [ite_eq_right h]
+    have hT : ivTreeTerm x₁ x₂ x₃ x₄ u = g x₁ * g x₂ * g x₃ * g x₄ := rfl
+    rw [hT]
+    by_cases h1 : GoodHarnackPt L x₁ u
+    · by_cases h2 : GoodHarnackPt L x₂ u
+      · by_cases h3 : GoodHarnackPt L x₃ u
+        · have h4 : ¬ GoodHarnackPt L x₄ u := fun h4 => h ⟨h1, h2, h3, h4⟩
+          have e : b x₄ = g x₄ := ite_eq_right h4
+          have : g x₁ * g x₂ * g x₃ * g x₄ = g x₁ * g x₂ * g x₃ * b x₄ := by rw [e]
+          linarith
+        · have e : b x₃ = g x₃ := ite_eq_right h3
+          have : g x₁ * g x₂ * g x₃ * g x₄ = g x₁ * g x₂ * b x₃ * g x₄ := by rw [e]
+          linarith
+      · have e : b x₂ = g x₂ := ite_eq_right h2
+        have : g x₁ * g x₂ * g x₃ * g x₄ = g x₁ * b x₂ * g x₃ * g x₄ := by rw [e]
+        linarith
+    · have e : b x₁ = g x₁ := ite_eq_right h1
+      have : g x₁ * g x₂ * g x₃ * g x₄ = b x₁ * g x₂ * g x₃ * g x₄ := by rw [e]
+      linarith
+  have hrow : ivRow R u = ∑ x ∈ B, g x := rfl
+  have hbad : ghBadRow L R u = ∑ x ∈ B, b x := rfl
+  calc _ ≤ ∑ x₁ ∈ B, ∑ x₂ ∈ B, ∑ x₃ ∈ B, ∑ x₄ ∈ B,
+        (b x₁ * g x₂ * g x₃ * g x₄ + g x₁ * b x₂ * g x₃ * g x₄ + g x₁ * g x₂ * b x₃ * g x₄ +
+          g x₁ * g x₂ * g x₃ * b x₄) :=
+        Finset.sum_le_sum fun x₁ _ => Finset.sum_le_sum fun x₂ _ =>
+          Finset.sum_le_sum fun x₃ _ => Finset.sum_le_sum fun x₄ _ => hpt x₁ x₂ x₃ x₄
+    _ = _ := by
+        simp only [Finset.sum_add_distrib]
+        rw [gh_sum4, gh_sum4, gh_sum4, gh_sum4, hrow, hbad]
+        ring
+
+open Classical in
+/-- **Block-summed bad Harnack weight, near part (P35-C17a (b)(ii), 0 Props).** There is `K` such
+that for `R ≥ 1`, with `L = L(R) = ⌊R^{1/4}⌋`, summing the tree weight
+`G(u - x₁) ⋯ G(u - x₄)` over `x₁, …, x₄ ∈ B_{2R}` and the re-rooting points `u ∈ B_{4R}` at which
+`GoodHarnack4` fails gives at most `K L⁻³ m₂(R)²` (`L⁻³ ≤ R^{-3/4}` up to rounding). No lower bound
+on `χ` is used. The points `u ∉ B_{4R}` are not covered: see the module docstring. -/
+theorem goodHarnack4_badWeight_near_le :
+    ∃ K : ℝ, 0 < K ∧ ∀ R : ℕ, 1 ≤ R →
+      ∑ u ∈ boxFinset 4 (4 * R), ∑ x₁ ∈ boxFinset 4 (2 * R), ∑ x₂ ∈ boxFinset 4 (2 * R),
+        ∑ x₃ ∈ boxFinset 4 (2 * R), ∑ x₄ ∈ boxFinset 4 (2 * R),
+          (if GoodHarnack4 (adL R) x₁ x₂ x₃ x₄ u then 0 else ivTreeTerm x₁ x₂ x₃ x₄ u) ≤
+        K / (adL R : ℝ) ^ 3 * ivBlockM2 R ^ 2 := by
+  obtain ⟨K1, hK1, hbad⟩ := ghBadRow_le
+  obtain ⟨Kc, hKc, hχ⟩ := ivChi_le
+  refine ⟨4194304 * K1 * Kc, by positivity, fun R hR => ?_⟩
+  set L := adL R
+  have hL1 : 1 ≤ L := Nat.sqrt_pos.mpr (Nat.sqrt_pos.mpr hR)
+  have hLR : L ≤ R := adL_le R
+  have hL4 : L ^ 4 ≤ R := by
+    have h1 := Nat.sqrt_le' (Nat.sqrt R)
+    have h2 := Nat.sqrt_le' R
+    calc L ^ 4 = (Nat.sqrt (Nat.sqrt R) ^ 2) ^ 2 := by ring
+      _ ≤ (Nat.sqrt R) ^ 2 := Nat.pow_le_pow_left h1 2
+      _ ≤ R := h2
+  set c := ivBallChi R
+  set T : ℝ := 2 * R + 1
+  have hc1 : 1 ≤ c := one_le_ivBallChi R
+  have hT0 : 0 < T := by positivity
+  have hcT : c ≤ Kc * T ^ 2 := hχ R
+  have hm2 : T ^ 4 * c ≤ ivBlockM2 R := ivBlockM2_ge R
+  have hrow : ∀ u, ivRow R u ^ 3 ≤ (16 * c) ^ 3 := fun u =>
+    pow_le_pow_left₀ (Finset.sum_nonneg fun _ _ => Gc_nonneg _)
+      ((ivRow_le_ivBallChi R u).trans (ivBallChi_two_mul_le R)) 3
+  have hstep : ∀ u ∈ boxFinset 4 (4 * R), 4 * ghBadRow L R u * ivRow R u ^ 3 ≤
+      4 * (K1 * L * R) * (16 * c) ^ 3 := fun u hu =>
+    mul_le_mul (mul_le_mul_of_nonneg_left (hbad L R hL1 hLR u hu) (by norm_num)) (hrow u)
+      (pow_nonneg (Finset.sum_nonneg fun _ _ => Gc_nonneg _) 3)
+      (mul_nonneg (by norm_num) (by positivity))
+  have hcard : ((boxFinset 4 (4 * R)).card : ℝ) ≤ 256 * T ^ 4 := by
+    rw [boxFinset_card]; push_cast
+    have h : (2 * (4 * (R : ℝ)) + 1) ≤ 4 * T := by simp only [T]; linarith
+    calc (2 * (4 * (R : ℝ)) + 1) ^ 4 ≤ (4 * T) ^ 4 := by gcongr
+      _ = 256 * T ^ 4 := by ring
+  have hsum : ∑ u ∈ boxFinset 4 (4 * R), ∑ x₁ ∈ boxFinset 4 (2 * R),
+      ∑ x₂ ∈ boxFinset 4 (2 * R), ∑ x₃ ∈ boxFinset 4 (2 * R), ∑ x₄ ∈ boxFinset 4 (2 * R),
+        (if GoodHarnack4 L x₁ x₂ x₃ x₄ u then 0 else ivTreeTerm x₁ x₂ x₃ x₄ u) ≤
+      4194304 * K1 * (L * R) * T ^ 4 * c ^ 3 := by
+    calc _ ≤ ∑ u ∈ boxFinset 4 (4 * R), 4 * (K1 * L * R) * (16 * c) ^ 3 :=
+          Finset.sum_le_sum fun u hu => (gh_four_fold_le L R u).trans (hstep u hu)
+      _ = ((boxFinset 4 (4 * R)).card : ℝ) * (4 * (K1 * L * R) * (16 * c) ^ 3) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ 256 * T ^ 4 * (4 * (K1 * L * R) * (16 * c) ^ 3) :=
+          mul_le_mul_of_nonneg_right hcard (by positivity)
+      _ = 4194304 * K1 * (L * R) * T ^ 4 * c ^ 3 := by ring
+  refine hsum.trans ?_
+  have hL0 : (0 : ℝ) < (L : ℝ) ^ 3 := by have : (0 : ℝ) < L := by exact_mod_cast hL1
+                                         positivity
+  have hkey : (L : ℝ) ^ 4 * R * c ≤ Kc * T ^ 4 := by
+    have h1 : ((L : ℝ)) ^ 4 ≤ R := by exact_mod_cast hL4
+    have hRT : (R : ℝ) ≤ T := by simp only [T]; linarith
+    have hR0 : (0 : ℝ) ≤ R := Nat.cast_nonneg _
+    calc (L : ℝ) ^ 4 * R * c ≤ R * R * (Kc * T ^ 2) := by
+          have := mul_le_mul h1 hcT (by linarith) hR0
+          nlinarith
+      _ ≤ T * T * (Kc * T ^ 2) := by gcongr
+      _ = Kc * T ^ 4 := by ring
+  have hM : 0 ≤ 4194304 * K1 * T ^ 4 * c ^ 2 := by positivity
+  have hm2sq : (T ^ 4 * c) ^ 2 ≤ ivBlockM2 R ^ 2 := pow_le_pow_left₀ (by positivity) hm2 2
+  rw [div_mul_eq_mul_div, le_div_iff₀ hL0]
+  calc 4194304 * K1 * (L * R) * T ^ 4 * c ^ 3 * (L : ℝ) ^ 3 =
+        (4194304 * K1 * T ^ 4 * c ^ 2) * ((L : ℝ) ^ 4 * R * c) := by ring
+    _ ≤ (4194304 * K1 * T ^ 4 * c ^ 2) * (Kc * T ^ 4) := mul_le_mul_of_nonneg_left hkey hM
+    _ = 4194304 * K1 * Kc * (T ^ 4 * c) ^ 2 := by ring
+    _ ≤ 4194304 * K1 * Kc * ivBlockM2 R ^ 2 := by gcongr
+
+/-- The rate `K / L(R)³` of `goodHarnack4_badWeight_near_le` tends to `0`. -/
+theorem tendsto_const_div_adL_cube (K : ℝ) :
+    Tendsto (fun R => K / (adL R : ℝ) ^ 3) atTop (𝓝 0) :=
+  tendsto_const_nhds.div_atTop
+    ((tendsto_pow_atTop (by norm_num : (3 : ℕ) ≠ 0)).comp
+      (tendsto_natCast_atTop_atTop.comp tendsto_adL))
+
+end BadWeight
 
 end Triviality
 end Ising
