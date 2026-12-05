@@ -1,0 +1,1101 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+
+public import PhyslibExt.CondensedMatter.IsingModel.Triviality.ADCT2ShellOneSidedProof
+
+/-!
+# Tower-2 one-sided shell bound: the backbone bounds (P35-C24c2)
+
+DOCSTRING-PLACEHOLDER
+-/
+
+@[expose] public section
+
+open Finset
+open scoped symmDiff
+
+namespace StatMech
+namespace Ising
+namespace Triviality
+
+open Filter Topology
+open StatMech.Lattice StatMech.Percolation StatMech.Sharpness
+open StatMech.Sharpness.FluxEdgeCopy
+open StatMech.Ising StatMech.Ising.Infrared StatMech.Ising.Criticality
+
+/-! ## A. Finite-graph backbone bounds -/
+
+section Backbone
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+variable (G : SimpleGraph V) [DecidableRel G.Adj]
+
+/-- The trail states as a product type. -/
+def t2ocStateEquiv : T2osTrailState G ≃ V × Finset ↥G.edgeFinset × Finset ↥G.edgeFinset where
+  toFun s := (s.cur, s.used, s.expl)
+  invFun p := ⟨p.1, p.2.1, p.2.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+noncomputable instance : Fintype (T2osTrailState G) :=
+  Fintype.ofEquiv _ (t2ocStateEquiv G).symm
+
+open Classical in
+/-- The rest of `n` off the explored edges of the trail state `t`. -/
+noncomputable def t2ocRest (t : T2osTrailState G) (n : ↥G.edgeFinset → ℕ) :
+    ↥G.edgeFinset → ℕ :=
+  t2osRes G (fun z => ¬ z ∈ t2osExplSym G t) n
+
+open Classical in
+/-- The coupling `J` off the explored edges of `t` (the coupling of `G \ E(t)`). -/
+noncomputable def t2ocCoup (J : Sym2 V → ℝ) (t : T2osTrailState G) : Sym2 V → ℝ :=
+  t2osCoupOn (fun z => ¬ z ∈ t2osExplSym G t) J
+
+open Classical in
+omit [DecidableEq V] in
+private lemma t2oc_res_eq_of_split {H : Sym2 V → Prop} {a b : ↥G.edgeFinset → ℕ}
+    (ha : t2osRes G H a = a) (hb : t2osRes G (fun e => ¬ H e) b = b) :
+    t2osRes G H (fun e => a e + b e) = a ∧
+      t2osRes G (fun e => ¬ H e) (fun e => a e + b e) = b := by
+  constructor
+  · funext e
+    have ha' := congrFun ha e
+    have hb' := congrFun hb e
+    unfold t2osRes at ha' hb' ⊢
+    by_cases h : H e.1 <;> simp [h] at ha' hb' ⊢ <;> omega
+  · funext e
+    have ha' := congrFun ha e
+    have hb' := congrFun hb e
+    unfold t2osRes at ha' hb' ⊢
+    by_cases h : H e.1 <;> simp [h] at ha' hb' ⊢ <;> omega
+
+open Classical in
+private lemma t2oc_factor_pt (β : ℝ) (J : Sym2 V → ℝ) (Y : Finset V) (u : V) (A : Finset V)
+    (n₀ p r : ↥G.edgeFinset → ℕ) :
+    weight G β (t2osCoupOn (fun z => z ∈ t2osExplSym G (t2osTrail G Y u n₀)) J)
+        (ofEdgeFun G p) *
+      weight G β (t2osCoupOn (fun z => ¬ z ∈ t2osExplSym G (t2osTrail G Y u n₀)) J)
+        (ofEdgeFun G r) *
+      (if Sharpness.sources G (ofEdgeFun G fun e => p e + r e) = A then 1 else 0) *
+      (if t2osTrail G Y u (fun e => p e + r e) = t2osTrail G Y u n₀ then 1 else 0) =
+    (weight G β (t2osCoupOn (fun z => z ∈ t2osExplSym G (t2osTrail G Y u n₀)) J)
+        (ofEdgeFun G p) *
+      (if ∀ e ∈ (t2osTrail G Y u n₀).expl, (Odd (p e) ↔ e ∈ (t2osTrail G Y u n₀).used)
+        then 1 else 0)) *
+    (if Sharpness.sources G (ofEdgeFun G r) = pairSrc u (t2osTrail G Y u n₀).cur ∆ A then
+      weight G β (t2osCoupOn (fun z => ¬ z ∈ t2osExplSym G (t2osTrail G Y u n₀)) J)
+        (ofEdgeFun G r) else 0) := by
+  set t := t2osTrail G Y u n₀
+  by_cases hw : weight G β (t2osCoupOn (fun z => z ∈ t2osExplSym G t) J) (ofEdgeFun G p) *
+      weight G β (t2osCoupOn (fun z => ¬ z ∈ t2osExplSym G t) J) (ofEdgeFun G r) = 0
+  · rcases mul_eq_zero.1 hw with h | h
+    · simp only [h, zero_mul]
+    · simp only [h, zero_mul, mul_zero, ite_self]
+  · have hp := congrFun (t2osRes_eq_of_weight_ne_zero G β J _ (left_ne_zero_of_mul hw))
+    have hr := congrFun (t2osRes_eq_of_weight_ne_zero G β J _ (right_ne_zero_of_mul hw))
+    simp only [t2osRes, t2os_mem_explSym] at hp hr
+    have hr0 : ∀ e ∈ t.expl, r e = 0 := fun e he => by
+      have := hr e; simp only [he, not_true_eq_false, ↓reduceIte] at this; exact this.symm
+    have hp0 : ∀ e ∉ t.expl, p e = 0 := fun e he => by
+      have := hp e; simp only [he, ↓reduceIte] at this; exact this.symm
+    have htr : t2osTrail G Y u (fun e => p e + r e) = t ↔
+        ∀ e ∈ t.expl, (Odd (p e) ↔ e ∈ t.used) := by
+      rw [t2osTrail_eq_iff]
+      refine forall₂_congr fun e he => ?_
+      rw [hr0 e he, add_zero]
+    by_cases hpat : ∀ e ∈ t.expl, (Odd (p e) ↔ e ∈ t.used)
+    · have hsrc : Sharpness.sources G (ofEdgeFun G p) = pairSrc u t.cur := by
+        have hpar : Sharpness.sources G (ofEdgeFun G p) =
+            Sharpness.sources G (ofEdgeFun G (t2osUsedInd G t)) := by
+          refine t2os_sources_congr_parity G fun e => ?_
+          have hsub := (t2osRun_pattern G Y u n₀ (Fintype.card ↥G.edgeFinset)).1
+          unfold t2osUsedInd
+          by_cases he : e ∈ t.expl
+          · rw [hpat e he]
+            by_cases hu : e ∈ t.used <;> simp [hu]
+          · have hu : e ∉ t.used := fun h => he (hsub h)
+            simp [hp0 e he, hu]
+        rw [hpar]
+        exact t2osRun_src G Y u n₀ (Fintype.card ↥G.edgeFinset)
+      rw [sources_ofEdgeFun_add_symmDiff, hsrc]
+      have hiff : ∀ P R : Finset V, P ∆ R = A ↔ R = P ∆ A := fun P R => by
+        rw [symmDiff_comm, t2os_symmDiff_eq_iff, symmDiff_comm]
+      simp only [hiff, htr.2 hpat, ↓reduceIte]
+      split_ifs <;> ring
+    · have hne : ¬ t2osTrail G Y u (fun e => p e + r e) = t := fun h => hpat (htr.1 h)
+      simp only [hne, hpat, ↓reduceIte, mul_zero, zero_mul]
+
+open Classical in
+/-- **Event-weighted trail factorization (Lemma 1.2 with a residual event).** For any trail
+`t = T_Y(n₀)`, source set `A` and event `Ψ` of the rest `n|E(t)ᶜ`, the `A`-currents with trail
+`t` and `Ψ` weigh `w(t) · Z^{A ∆ {u, cur t}}_{G \ E(t)}[Ψ]`. -/
+theorem t2oc_trail_factor_ev (β : ℝ) (J : Sym2 V → ℝ) (Y : Finset V) (u : V) (A : Finset V)
+    (n₀ : ↥G.edgeFinset → ℕ) (Ψ : (↥G.edgeFinset → ℕ) → Prop) :
+    ∑' n : ↥G.edgeFinset → ℕ, singleW G β J A n *
+        (if t2osTrail G Y u n = t2osTrail G Y u n₀ ∧
+            Ψ (t2ocRest G (t2osTrail G Y u n₀) n) then 1 else 0) =
+      t2osTrailWeight G β J (t2osTrail G Y u n₀) *
+        ∑' r : ↥G.edgeFinset → ℕ, singleW G β (t2ocCoup G J (t2osTrail G Y u n₀))
+          (pairSrc u (t2osTrail G Y u n₀).cur ∆ A) r * (if Ψ r then 1 else 0) := by
+  set t := t2osTrail G Y u n₀
+  set H : Sym2 V → Prop := fun z => z ∈ t2osExplSym G t
+  set f : (↥G.edgeFinset → ℕ) → ℝ := fun p => weight G β (t2osCoupOn H J) (ofEdgeFun G p) *
+    (if ∀ e ∈ t.expl, (Odd (p e) ↔ e ∈ t.used) then 1 else 0)
+  set g : (↥G.edgeFinset → ℕ) → ℝ := fun r =>
+    singleW G β (t2osCoupOn (fun z => ¬ H z) J) (pairSrc u t.cur ∆ A) r *
+      (if Ψ r then 1 else 0)
+  set F : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → ℝ := fun q => f q.1 * g q.2
+  set ι : (↥G.edgeFinset → ℕ) → (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) :=
+    fun m => (t2osRes G H m, t2osRes G (fun z => ¬ H z) m)
+  have hinj : Function.Injective ι := by
+    intro a b h
+    simp only [ι, Prod.mk.injEq] at h
+    have ea := t2osRes_add_compl G H a
+    rw [h.1, h.2, t2osRes_add_compl] at ea
+    exact ea.symm
+  have hcomp : (fun n => singleW G β J A n *
+      (if t2osTrail G Y u n = t ∧ Ψ (t2ocRest G t n) then (1 : ℝ) else 0)) = F ∘ ι := by
+    funext n
+    have hpt := t2oc_factor_pt G β J Y u A n₀ (t2osRes G H n) (t2osRes G (fun z => ¬ H z) n)
+    rw [t2osRes_add_compl] at hpt
+    have hand : (if t2osTrail G Y u n = t ∧ Ψ (t2ocRest G t n) then (1 : ℝ) else 0) =
+        (if t2osTrail G Y u n = t then 1 else 0) * (if Ψ (t2ocRest G t n) then 1 else 0) := by
+      split_ifs <;> simp_all
+    rw [hand]
+    simp only [Function.comp_apply, F, f, g, ι, singleW]
+    have hR : t2ocRest G t n = t2osRes G (fun z => ¬ H z) n := rfl
+    rw [hR]
+    have key : (if Sharpness.sources G (ofEdgeFun G n) = A then
+        weight G β J (ofEdgeFun G n) else 0) * (if t2osTrail G Y u n = t then (1 : ℝ) else 0) =
+        weight G β (t2osCoupOn H J) (ofEdgeFun G (t2osRes G H n)) *
+          weight G β (t2osCoupOn (fun z => ¬ H z) J)
+            (ofEdgeFun G (t2osRes G (fun z => ¬ H z) n)) *
+          (if Sharpness.sources G (ofEdgeFun G n) = A then 1 else 0) *
+          (if t2osTrail G Y u n = t then 1 else 0) := by
+      rw [← t2os_weight_split G β J H n]
+      split_ifs <;> ring
+    rw [← mul_assoc, key, hpt]
+    exact mul_assoc _ _ _
+  have hsupp : Function.support F ⊆ Set.range ι := by
+    intro q hq
+    rw [Function.mem_support] at hq
+    simp only [F, f, g, singleW] at hq
+    have h1 : weight G β (t2osCoupOn H J) (ofEdgeFun G q.1) ≠ 0 := by
+      intro h0; apply hq; simp [h0]
+    have h2 : weight G β (t2osCoupOn (fun z => ¬ H z) J) (ofEdgeFun G q.2) ≠ 0 := by
+      intro h0; apply hq; simp [h0]
+    obtain ⟨r1, r2⟩ := t2oc_res_eq_of_split G (t2osRes_eq_of_weight_ne_zero G β J H h1)
+      (t2osRes_eq_of_weight_ne_zero G β J (fun z => ¬ H z) h2)
+    exact ⟨fun e => q.1 e + q.2 e, by simp only [ι, r1, r2]⟩
+  have hf : Summable fun p => ‖f p‖ := by
+    refine (summable_norm_weight_ofEdgeFun G β (t2osCoupOn H J)).of_nonneg_of_le
+      (fun _ => norm_nonneg _) fun p => ?_
+    simp only [f, norm_mul]
+    have : ‖(if ∀ e ∈ t.expl, (Odd (p e) ↔ e ∈ t.used) then (1 : ℝ) else 0)‖ ≤ 1 := by
+      split_ifs <;> simp
+    exact (mul_le_mul_of_nonneg_left this (norm_nonneg _)).trans (le_of_eq (mul_one _))
+  have hg : Summable fun r => ‖g r‖ := by
+    refine (summable_norm_currentSum_summand G β (t2osCoupOn (fun z => ¬ H z) J)
+      (pairSrc u t.cur ∆ A)).of_nonneg_of_le (fun _ => norm_nonneg _) fun r => ?_
+    simp only [g, norm_mul]
+    have : ‖(if Ψ r then (1 : ℝ) else 0)‖ ≤ 1 := by split_ifs <;> simp
+    exact (mul_le_mul_of_nonneg_left this (norm_nonneg _)).trans (le_of_eq (mul_one _))
+  rw [hcomp]
+  change ∑' n, F (ι n) = _
+  rw [hinj.tsum_eq hsupp, t2osTrailWeight]
+  exact (tsum_mul_tsum_of_summable_norm hf hg).symm
+
+/-- **Decomposition over a finite set of values.** A norm-summable sum splits over the values of
+any map `T` into a finite type. -/
+lemma t2oc_tsum_split {α ι : Type*} [Fintype ι] [DecidableEq ι] {f : α → ℝ}
+    (hf : Summable fun n => ‖f n‖) (T : α → ι) :
+    ∑' n, f n = ∑ s : ι, ∑' n, f n * (if T n = s then 1 else 0) := by
+  have hpt : ∀ n, f n = ∑ s : ι, f n * (if T n = s then 1 else 0) := fun n => by
+    rw [Finset.sum_eq_single (T n)]
+    · simp
+    · intro b _ hb; simp [Ne.symm hb]
+    · intro h; exact absurd (Finset.mem_univ _) h
+  rw [tsum_congr hpt]
+  refine Summable.tsum_finsetSum fun s _ => ?_
+  refine Summable.of_norm_bounded hf fun n => ?_
+  rw [norm_mul]
+  have : ‖(if T n = s then (1 : ℝ) else 0)‖ ≤ 1 := by split_ifs <;> simp
+  exact (mul_le_mul_of_nonneg_left this (norm_nonneg _)).trans (le_of_eq (mul_one _))
+
+/-- The trail weight is nonnegative for ferromagnetic couplings. -/
+lemma t2oc_trailWeight_nonneg {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ} (hJ : ∀ e, 0 ≤ J e)
+    (t : T2osTrailState G) : 0 ≤ t2osTrailWeight G β J t := by
+  unfold t2osTrailWeight
+  refine tsum_nonneg fun p => mul_nonneg (weight_nonneg G β _ hβ (fun e => ?_) _) ?_
+  · unfold t2osCoupOn; split_ifs
+    · exact hJ e
+    · exact le_rfl
+  · split_ifs <;> norm_num
+
+omit [Fintype V] [DecidableEq V] in
+lemma t2osCoupOn_nonneg {J : Sym2 V → ℝ} (hJ : ∀ e, 0 ≤ J e) (H : Sym2 V → Prop) (e : Sym2 V) :
+    0 ≤ t2osCoupOn H J e := by
+  classical
+  unfold t2osCoupOn; split_ifs
+  · exact hJ e
+  · exact le_rfl
+
+open Classical in
+/-- **Griffiths II for an edge restriction:** `⟨σ_A⟩_{J|H} ≤ ⟨σ_A⟩_J`. -/
+lemma t2oc_expectationJ_coupOn_le {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (H : Sym2 V → Prop) (A : Finset V) :
+    expectationJ G β (t2osCoupOn H J) A ≤ expectationJ G β J A := by
+  have hbridge : ∀ p : Sym2 V → Prop, ∀ [DecidablePred p], ∀ K : Sym2 V → ℝ,
+      (∀ f ∈ G.edgeFinset, K f = if p f then J f else 0) →
+      expectationJ G β K A = expJ (G.edgeFinset.filter p) (fun f => β * J f) 0 (spinProd A) := by
+    intro p _ K hK
+    have hboltz : ∀ s : ConfigSpace V,
+        boltzmannJ G β K s = wJ (G.edgeFinset.filter p) (fun f => β * J f) 0 s := by
+      intro s
+      unfold boltzmannJ wJ
+      congr 1
+      simp only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero, Finset.mul_sum]
+      rw [Finset.sum_filter]
+      refine Finset.sum_congr rfl fun f hf => ?_
+      rw [hK f hf]
+      by_cases hi : p f
+      · simp only [ite_eq_left hi]; ring
+      · simp only [ite_eq_right hi, zero_mul, mul_zero]
+    unfold expectationJ partitionJ expJ ZJ
+    simp_rw [hboltz]
+  rw [hbridge H (t2osCoupOn H J) (fun f _ => rfl), hbridge (fun _ => True) J (fun f _ => by simp)]
+  refine griffiths_mono (G.edgeFinset.filter H)
+    (G.edgeFinset.filter fun _ => True) (fun f => β * J f) 0 ?_ ?_ (fun _ => le_rfl) ?_ A
+  · intro f hf
+    rw [Finset.mem_filter] at hf ⊢
+    exact ⟨hf.1, trivial⟩
+  · intro f hf
+    rw [Finset.mem_filter] at hf
+    exact mul_nonneg hβ (hJ f hf.1)
+  · intro f hf _
+    rw [Finset.mem_filter] at hf
+    exact G.not_isDiag_of_mem_edgeFinset hf.1
+
+/-- `Z(A) = Z(∅) ⟨σ_A⟩`. -/
+lemma t2oc_currentSum_eq (β : ℝ) (J : Sym2 V → ℝ) (A : Finset V) :
+    currentSum G β J A = currentSum G β J ∅ * expectationJ G β J A := by
+  rw [current_representation]
+  field_simp [(currentSum_empty_pos G β J).ne']
+
+open Classical in
+/-- Dropping the event: a two-coupling event sum is at most the product of the partition
+functions. -/
+lemma t2oc_twoCoup_le {β : ℝ} (hβ : 0 ≤ β) {J₁ J₂ : Sym2 V → ℝ}
+    (hJ₁ : ∀ e, 0 ≤ J₁ e) (hJ₂ : ∀ e, 0 ≤ J₂ e) (A B : Finset V)
+    (Q : (↥G.edgeFinset → ℕ) → (↥G.edgeFinset → ℕ) → Prop) :
+    t2osTwoCoupSum G β J₁ J₂ A B Q ≤ currentSum G β J₁ A * currentSum G β J₂ B := by
+  have h1 : Summable fun m => ‖singleW G β J₁ A m‖ := summable_norm_currentSum_summand G β J₁ A
+  have h2 : Summable fun m => ‖singleW G β J₂ B m‖ := summable_norm_currentSum_summand G β J₂ B
+  have hprod : Summable fun p : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) =>
+      singleW G β J₁ A p.1 * singleW G β J₂ B p.2 :=
+    Summable.mul_of_nonneg h1.of_norm h2.of_norm (t2os_singleW_nonneg G hβ hJ₁ _)
+      (t2os_singleW_nonneg G hβ hJ₂ _)
+  change _ ≤ (∑' m, singleW G β J₁ A m) * ∑' m, singleW G β J₂ B m
+  rw [Summable.tsum_mul_tsum h1.of_norm h2.of_norm hprod]
+  unfold t2osTwoCoupSum
+  refine Summable.tsum_le_tsum (fun p => ?_) ?_ hprod
+  · have h0 := mul_nonneg (t2os_singleW_nonneg G hβ hJ₁ A p.1)
+      (t2os_singleW_nonneg G hβ hJ₂ B p.2)
+    split_ifs
+    · rw [mul_one]
+    · rw [mul_zero]; exact h0
+  · refine hprod.of_nonneg_of_le (fun p => ?_) fun p => ?_
+    · exact mul_nonneg (mul_nonneg (t2os_singleW_nonneg G hβ hJ₁ A p.1)
+        (t2os_singleW_nonneg G hβ hJ₂ B p.2)) (by split_ifs <;> norm_num)
+    · have h0 := mul_nonneg (t2os_singleW_nonneg G hβ hJ₁ A p.1)
+        (t2os_singleW_nonneg G hβ hJ₂ B p.2)
+      split_ifs
+      · rw [mul_one]
+      · rw [mul_zero]; exact h0
+
+open Classical in
+/-- **One-current connection bound (the core of Lemma 1.3).** For a current with sources
+`{a, y}`, `Z^{ay}[a ↔ b] ≤ Z(∅) ⟨σ_a σ_b⟩ ⟨σ_b σ_y⟩`: add a sourceless current, switch on
+`a ↔ b` and drop the event. -/
+theorem t2oc_single_conn_le {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ} (hJ : ∀ e, 0 ≤ J e)
+    (a y b : V) :
+    ∑' r, singleW G β J (pairSrc a y) r *
+        (if CurrentConnected G (ofEdgeFun G r) a b then 1 else 0) ≤
+      currentSum G β J ∅ * (twoPt G β J a b * twoPt G β J b y) := by
+  set Z0 := currentSum G β J ∅
+  have hZ0 : 0 < Z0 := currentSum_empty_pos G β J
+  set L := ∑' r, singleW G β J (pairSrc a y) r *
+    (if CurrentConnected G (ofEdgeFun G r) a b then (1 : ℝ) else 0)
+  have hLs : Summable fun r => ‖singleW G β J (pairSrc a y) r *
+      (if CurrentConnected G (ofEdgeFun G r) a b then (1 : ℝ) else 0)‖ := by
+    refine (summable_norm_currentSum_summand G β J (pairSrc a y)).of_nonneg_of_le
+      (fun _ => norm_nonneg _) fun r => ?_
+    rw [norm_mul]
+    have : ‖(if CurrentConnected G (ofEdgeFun G r) a b then (1 : ℝ) else 0)‖ ≤ 1 := by
+      split_ifs <;> simp
+    exact (mul_le_mul_of_nonneg_left this (norm_nonneg _)).trans (le_of_eq (mul_one _))
+  have h0s : Summable fun r => ‖singleW G β J ∅ r‖ := summable_norm_currentSum_summand G β J ∅
+  -- `L · Z0` is the double sum with the connection in the first current
+  have hLZ : L * Z0 = ∑' p : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ),
+      singleW G β J (pairSrc a y) p.1 * singleW G β J ∅ p.2 *
+        (if CurrentConnected G (ofEdgeFun G p.1) a b then 1 else 0) := by
+    change L * ∑' r, singleW G β J ∅ r = _
+    rw [tsum_mul_tsum_of_summable_norm hLs h0s]
+    exact tsum_congr fun p => by ring
+  have hT : (fun _ : Sym2 V => True) = fun _ => True := rfl
+  have hres : ∀ m : ↥G.edgeFinset → ℕ, t2osRes G (fun _ => True) m = m := fun m => by
+    funext e; simp [t2osRes]
+  have hle : L * Z0 ≤ t2osTwoCoupSum G β J J (pairSrc a y) ∅
+      (t2osHEvent G (fun _ => True) (fun _ _ _ => True) a b) := by
+    rw [hLZ]
+    unfold t2osTwoCoupSum
+    refine Summable.tsum_le_tsum (fun p => ?_) ?_ ?_
+    · have h0 := mul_nonneg (t2os_singleW_nonneg G hβ hJ (pairSrc a y) p.1)
+        (t2os_singleW_nonneg G hβ hJ ∅ p.2)
+      refine mul_le_mul_of_nonneg_left ?_ h0
+      split_ifs with h1 h2
+      · exact le_rfl
+      · exfalso; apply h2
+        refine ⟨trivial, ?_⟩
+        simp only [hres]
+        exact currentConnected_mono G (fun e => by unfold t2osSum; omega) h1
+      · norm_num
+      · exact le_rfl
+    · exact (summable_mul_of_summable_norm hLs h0s).congr fun p => by ring
+    · have hb := Summable.mul_of_nonneg (summable_norm_currentSum_summand G β J (pairSrc a y))
+        h0s (fun _ => norm_nonneg _) (fun _ => norm_nonneg _)
+      refine Summable.of_norm_bounded hb fun p => ?_
+      rw [norm_mul, norm_mul]
+      have hi : ‖(if t2osHEvent G (fun _ => True) (fun _ _ _ => True) a b p.1 p.2 then (1 : ℝ)
+          else 0)‖ ≤ 1 := by split_ifs <;> simp
+      calc _ ≤ ‖singleW G β J (pairSrc a y) p.1‖ * ‖singleW G β J ∅ p.2‖ * 1 :=
+            mul_le_mul_of_nonneg_left hi (mul_nonneg (norm_nonneg _) (norm_nonneg _))
+        _ = _ := by rw [mul_one]; rfl
+  rw [t2os_twoCoup_switch G β J J (fun _ => True) (fun _ _ => rfl)] at hle
+  have hsrc1 : pairSrc a y ∆ pairSrc a b = pairSrc y b := pairSrc_symmDiff_pairSrc a y b
+  have hsrc2 : (∅ : Finset V) ∆ pairSrc a b = pairSrc a b := by simp
+  rw [hsrc1, hsrc2] at hle
+  have hdrop := t2oc_twoCoup_le G hβ hJ hJ (pairSrc y b) (pairSrc a b)
+    (t2osHEvent G (fun _ => True) (fun _ _ _ => True) a b)
+  rw [t2oc_currentSum_eq G β J (pairSrc y b), t2oc_currentSum_eq G β J (pairSrc a b)] at hdrop
+  have hfin : L * Z0 ≤ Z0 * (twoPt G β J a b * twoPt G β J b y) * Z0 := by
+    have hyb : expectationJ G β J (pairSrc y b) = twoPt G β J b y := by
+      unfold twoPt; rw [pairSrc_comm]
+    have hab : expectationJ G β J (pairSrc a b) = twoPt G β J a b := rfl
+    rw [hyb, hab] at hdrop
+    nlinarith [hle, hdrop]
+  exact le_of_mul_le_mul_right hfin hZ0
+
+lemma t2oc_summable_ind (β : ℝ) (J : Sym2 V → ℝ) (A : Finset V)
+    (P : (↥G.edgeFinset → ℕ) → Prop) [DecidablePred P] :
+    Summable fun n => ‖singleW G β J A n * (if P n then (1 : ℝ) else 0)‖ := by
+  refine (summable_norm_currentSum_summand G β J A).of_nonneg_of_le
+    (fun _ => norm_nonneg _) fun r => ?_
+  rw [norm_mul]
+  have : ‖(if P r then (1 : ℝ) else 0)‖ ≤ 1 := by split_ifs <;> simp
+  exact (mul_le_mul_of_nonneg_left this (norm_nonneg _)).trans (le_of_eq (mul_one _))
+
+lemma t2oc_summable_nn (β : ℝ) (J : Sym2 V → ℝ) (A : Finset V) :
+    Summable fun m => ‖‖singleW G β J A m‖‖ :=
+  (summable_norm_currentSum_summand G β J A).congr fun m => by rw [norm_norm]; rfl
+
+lemma t2oc_currentSum_eq_tsum (β : ℝ) (J : Sym2 V → ℝ) (A : Finset V) :
+    currentSum G β J A = ∑' n, singleW G β J A n := rfl
+
+open Classical in
+/-- **Lemma 1.3 (return bound, first-hit form).** Stop the exploration of a `{u, y}`-current
+at a target set `Y`. The weight of "the stopped trail ends at `a` and `a ↔ b` in the rest" is at
+most `Z(∅) G(u, a) G(a, b) G(b, y)`. -/
+theorem t2oc_return_le {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ} (hJ : ∀ e, 0 ≤ J e)
+    (Y : Finset V) (u y a b : V) :
+    ∑' n, singleW G β J (pairSrc u y) n *
+        (if (t2osTrail G Y u n).cur = a ∧
+          CurrentConnected G (ofEdgeFun G (t2ocRest G (t2osTrail G Y u n) n)) a b then 1 else 0) ≤
+      currentSum G β J ∅ * (twoPt G β J u a * (twoPt G β J a b * twoPt G β J b y)) := by
+  set T := t2osTrail G Y u
+  have hJE : ∀ e ∈ G.edgeFinset, 0 ≤ J e := fun e _ => hJ e
+  set GG := twoPt G β J a b * twoPt G β J b y
+  have hGG : 0 ≤ GG := mul_nonneg (twoPt_nonneg_of_ferro G hβ hJE a b)
+    (twoPt_nonneg_of_ferro G hβ hJE b y)
+  set M : T2osTrailState G → ℝ := fun s =>
+    ∑' n, singleW G β J (pairSrc u a) n * (if T n = s then 1 else 0)
+  have key : ∀ s : T2osTrailState G,
+      ∑' n, singleW G β J (pairSrc u y) n *
+          (if (T n).cur = a ∧ CurrentConnected G (ofEdgeFun G (t2ocRest G (T n) n)) a b
+            then (1 : ℝ) else 0) * (if T n = s then 1 else 0) ≤ GG * M s := by
+    intro s
+    by_cases hs : ∃ n₀, T n₀ = s ∧ s.cur = a
+    · obtain ⟨n₀, rfl, hcur⟩ := hs
+      have hcongr : ∀ n, singleW G β J (pairSrc u y) n *
+          (if (T n).cur = a ∧ CurrentConnected G (ofEdgeFun G (t2ocRest G (T n) n)) a b
+            then (1 : ℝ) else 0) * (if T n = T n₀ then 1 else 0) =
+          singleW G β J (pairSrc u y) n * (if T n = T n₀ ∧
+            CurrentConnected G (ofEdgeFun G (t2ocRest G (T n₀) n)) a b then 1 else 0) := by
+        intro n
+        by_cases h : T n = T n₀
+        · rw [h]; simp [hcur]
+        · simp [h]
+      rw [tsum_congr hcongr, t2oc_trail_factor_ev G β J Y u (pairSrc u y) n₀
+        (fun r => CurrentConnected G (ofEdgeFun G r) a b), hcur,
+        pairSrc_symmDiff_pairSrc]
+      have hM : M (T n₀) = t2osTrailWeight G β J (T n₀) *
+          currentSum G β (t2ocCoup G J (T n₀)) ∅ := by
+        simp only [M]
+        rw [t2os_trail_factor_gen G β J Y u (pairSrc u a) n₀, hcur, symmDiff_self]
+        rfl
+      rw [hM]
+      have hJ' : ∀ e, 0 ≤ t2ocCoup G J (T n₀) e := t2osCoupOn_nonneg hJ _
+      have hJ'E : ∀ e ∈ G.edgeFinset, 0 ≤ t2ocCoup G J (T n₀) e := fun e _ => hJ' e
+      have hc := t2oc_single_conn_le G hβ hJ' a y b
+      have hg1 : twoPt G β (t2ocCoup G J (T n₀)) a b ≤ twoPt G β J a b :=
+        t2oc_expectationJ_coupOn_le G hβ hJE _ _
+      have hg2 : twoPt G β (t2ocCoup G J (T n₀)) b y ≤ twoPt G β J b y :=
+        t2oc_expectationJ_coupOn_le G hβ hJE _ _
+      have hZ' := (currentSum_empty_pos G β (t2ocCoup G J (T n₀))).le
+      have hw := t2oc_trailWeight_nonneg G hβ hJ (T n₀)
+      have hprod : twoPt G β (t2ocCoup G J (T n₀)) a b * twoPt G β (t2ocCoup G J (T n₀)) b y ≤
+          GG := mul_le_mul hg1 hg2 (twoPt_nonneg_of_ferro G hβ hJ'E b y)
+            (twoPt_nonneg_of_ferro G hβ hJE a b)
+      calc _ ≤ t2osTrailWeight G β J (T n₀) * (currentSum G β (t2ocCoup G J (T n₀)) ∅ *
+            (twoPt G β (t2ocCoup G J (T n₀)) a b * twoPt G β (t2ocCoup G J (T n₀)) b y)) :=
+            mul_le_mul_of_nonneg_left hc hw
+        _ ≤ t2osTrailWeight G β J (T n₀) * (currentSum G β (t2ocCoup G J (T n₀)) ∅ * GG) :=
+            mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hprod hZ') hw
+        _ = _ := by ring
+    · have hzero : ∀ n, singleW G β J (pairSrc u y) n *
+          (if (T n).cur = a ∧ CurrentConnected G (ofEdgeFun G (t2ocRest G (T n) n)) a b
+            then (1 : ℝ) else 0) * (if T n = s then 1 else 0) = 0 := by
+        intro n
+        by_cases h : T n = s
+        · have : ¬ ((T n).cur = a ∧
+              CurrentConnected G (ofEdgeFun G (t2ocRest G (T n) n)) a b) :=
+            fun h' => hs ⟨n, h, h ▸ h'.1⟩
+          simp [this]
+        · simp [h]
+      rw [tsum_congr hzero, tsum_zero]
+      exact mul_nonneg hGG (tsum_nonneg fun n => mul_nonneg
+        (t2os_singleW_nonneg G hβ hJ _ n) (by split_ifs <;> norm_num))
+  rw [t2oc_tsum_split (t2oc_summable_ind G β J (pairSrc u y) _) T]
+  have hsum : ∑ s : T2osTrailState G, M s = currentSum G β J (pairSrc u a) := by
+    rw [t2oc_currentSum_eq_tsum,
+      t2oc_tsum_split (f := singleW G β J (pairSrc u a)) (summable_norm_currentSum_summand G β J _) T]
+  calc _ ≤ ∑ s : T2osTrailState G, GG * M s := Finset.sum_le_sum fun s _ => key s
+    _ = GG * currentSum G β J (pairSrc u a) := by rw [← Finset.mul_sum, hsum]
+    _ = _ := by rw [t2oc_currentSum_eq]; unfold GG twoPt; ring
+
+open Classical in
+/-- **Pointwise trail split.** `w_A(n) 1[T(n) = t] = f_t(n|E(t)) · w^{G \ E(t)}_{A'}(n|E(t)ᶜ)`. -/
+lemma t2oc_single_split (β : ℝ) (J : Sym2 V → ℝ) (Y : Finset V) (u : V) (A : Finset V)
+    (n₀ n : ↥G.edgeFinset → ℕ) :
+    singleW G β J A n * (if t2osTrail G Y u n = t2osTrail G Y u n₀ then 1 else 0) =
+      (weight G β (t2osCoupOn (fun z => z ∈ t2osExplSym G (t2osTrail G Y u n₀)) J)
+          (ofEdgeFun G (t2osRes G (fun z => z ∈ t2osExplSym G (t2osTrail G Y u n₀)) n)) *
+        (if ∀ e ∈ (t2osTrail G Y u n₀).expl,
+            (Odd (t2osRes G (fun z => z ∈ t2osExplSym G (t2osTrail G Y u n₀)) n e) ↔
+              e ∈ (t2osTrail G Y u n₀).used) then 1 else 0)) *
+      singleW G β (t2ocCoup G J (t2osTrail G Y u n₀))
+        (pairSrc u (t2osTrail G Y u n₀).cur ∆ A) (t2ocRest G (t2osTrail G Y u n₀) n) := by
+  set t := t2osTrail G Y u n₀
+  set H : Sym2 V → Prop := fun z => z ∈ t2osExplSym G t
+  have hpt := t2oc_factor_pt G β J Y u A n₀ (t2osRes G H n) (t2osRes G (fun z => ¬ H z) n)
+  rw [t2osRes_add_compl] at hpt
+  have key : (if Sharpness.sources G (ofEdgeFun G n) = A then
+      weight G β J (ofEdgeFun G n) else 0) * (if t2osTrail G Y u n = t then (1 : ℝ) else 0) =
+      weight G β (t2osCoupOn H J) (ofEdgeFun G (t2osRes G H n)) *
+        weight G β (t2osCoupOn (fun z => ¬ H z) J)
+          (ofEdgeFun G (t2osRes G (fun z => ¬ H z) n)) *
+        (if Sharpness.sources G (ofEdgeFun G n) = A then 1 else 0) *
+        (if t2osTrail G Y u n = t then 1 else 0) := by
+    rw [← t2os_weight_split G β J H n]
+    split_ifs <;> ring
+  unfold singleW
+  rw [key, hpt]
+  rfl
+
+omit [DecidableEq V] in
+/-- `n|H` does not see the rest restriction when `H` avoids the explored edges. -/
+lemma t2oc_res_rest {H : Sym2 V → Prop} {t : T2osTrailState G}
+    (hH : ∀ z, H z → ¬ z ∈ t2osExplSym G t) (m : ↥G.edgeFinset → ℕ) :
+    t2osRes G H (t2ocRest G t m) = t2osRes G H m := by
+  classical
+  funext e
+  unfold t2ocRest t2osRes
+  by_cases h : H e.1
+  · simp [h, hH _ h]
+  · simp [h]
+
+/-- Reorder `((p₁, r₁), (p₂, r₂))` as `((p₁, p₂), (r₁, r₂))`. -/
+def t2ocReorder (E : Type*) : ((E × E) × (E × E)) ≃ ((E × E) × (E × E)) where
+  toFun x := ((x.1.1, x.2.1), (x.1.2, x.2.2))
+  invFun y := ((y.1.1, y.2.1), (y.1.2, y.2.2))
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+open Classical in
+/-- **Two-trail factorization.** For trails `t₁ = T_{Y₁}(n₁)` and `t₂ = T_{Y₂}(n₂)` and an event
+`Ψ` of the two rests, `Z^{A,B}[T(n) = t₁, T(n') = t₂, Ψ] = w(t₁) w(t₂) Z^{A₁', B₂'}_{J₁, J₂}[Ψ]`
+with `Jᵢ` the coupling off `E(tᵢ)`. -/
+theorem t2oc_pair_factor (β : ℝ) (J : Sym2 V → ℝ) (Y₁ Y₂ : Finset V) (u : V) (A B : Finset V)
+    (n₁ n₂ : ↥G.edgeFinset → ℕ)
+    (Ψ : (↥G.edgeFinset → ℕ) → (↥G.edgeFinset → ℕ) → Prop) :
+    ∑' p : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ),
+        singleW G β J A p.1 * singleW G β J B p.2 *
+        (if t2osTrail G Y₁ u p.1 = t2osTrail G Y₁ u n₁ ∧
+            t2osTrail G Y₂ u p.2 = t2osTrail G Y₂ u n₂ ∧
+            Ψ (t2ocRest G (t2osTrail G Y₁ u n₁) p.1) (t2ocRest G (t2osTrail G Y₂ u n₂) p.2)
+          then 1 else 0) =
+      t2osTrailWeight G β J (t2osTrail G Y₁ u n₁) * t2osTrailWeight G β J (t2osTrail G Y₂ u n₂) *
+        t2osTwoCoupSum G β (t2ocCoup G J (t2osTrail G Y₁ u n₁))
+          (t2ocCoup G J (t2osTrail G Y₂ u n₂))
+          (pairSrc u (t2osTrail G Y₁ u n₁).cur ∆ A) (pairSrc u (t2osTrail G Y₂ u n₂).cur ∆ B)
+          Ψ := by
+  set t₁ := t2osTrail G Y₁ u n₁
+  set t₂ := t2osTrail G Y₂ u n₂
+  set H₁ : Sym2 V → Prop := fun z => z ∈ t2osExplSym G t₁
+  set H₂ : Sym2 V → Prop := fun z => z ∈ t2osExplSym G t₂
+  set f₁ : (↥G.edgeFinset → ℕ) → ℝ := fun p => weight G β (t2osCoupOn H₁ J) (ofEdgeFun G p) *
+    (if ∀ e ∈ t₁.expl, (Odd (p e) ↔ e ∈ t₁.used) then 1 else 0)
+  set f₂ : (↥G.edgeFinset → ℕ) → ℝ := fun p => weight G β (t2osCoupOn H₂ J) (ofEdgeFun G p) *
+    (if ∀ e ∈ t₂.expl, (Odd (p e) ↔ e ∈ t₂.used) then 1 else 0)
+  set g : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → ℝ := fun r =>
+    singleW G β (t2ocCoup G J t₁) (pairSrc u t₁.cur ∆ A) r.1 *
+      singleW G β (t2ocCoup G J t₂) (pairSrc u t₂.cur ∆ B) r.2 * (if Ψ r.1 r.2 then 1 else 0)
+  set F₁ : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → ℝ := fun p => f₁ p.1 * f₂ p.2
+  set F : ((↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ)) ×
+      ((↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ)) → ℝ := fun x => F₁ x.1 * g x.2
+  set ι : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) →
+      ((↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ)) ×
+        ((↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ)) :=
+    fun p => ((t2osRes G H₁ p.1, t2osRes G H₂ p.2), (t2ocRest G t₁ p.1, t2ocRest G t₂ p.2))
+  have hinj : Function.Injective ι := by
+    intro a b h
+    simp only [ι, Prod.mk.injEq] at h
+    have e1 := t2osRes_add_compl G H₁ a.1
+    have e2 := t2osRes_add_compl G H₂ a.2
+    have h3 : t2osRes G (fun z => ¬ H₁ z) a.1 = t2osRes G (fun z => ¬ H₁ z) b.1 := h.2.1
+    have h4 : t2osRes G (fun z => ¬ H₂ z) a.2 = t2osRes G (fun z => ¬ H₂ z) b.2 := h.2.2
+    rw [h.1.1, h3, t2osRes_add_compl] at e1
+    rw [h.1.2, h4, t2osRes_add_compl] at e2
+    exact Prod.ext e1.symm e2.symm
+  have hcomp : (fun p : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) =>
+      singleW G β J A p.1 * singleW G β J B p.2 *
+        (if t2osTrail G Y₁ u p.1 = t₁ ∧ t2osTrail G Y₂ u p.2 = t₂ ∧
+            Ψ (t2ocRest G t₁ p.1) (t2ocRest G t₂ p.2) then (1 : ℝ) else 0)) = F ∘ ι := by
+    funext p
+    have s1 := t2oc_single_split G β J Y₁ u A n₁ p.1
+    have s2 := t2oc_single_split G β J Y₂ u B n₂ p.2
+    have hand : (if t2osTrail G Y₁ u p.1 = t₁ ∧ t2osTrail G Y₂ u p.2 = t₂ ∧
+        Ψ (t2ocRest G t₁ p.1) (t2ocRest G t₂ p.2) then (1 : ℝ) else 0) =
+        (if t2osTrail G Y₁ u p.1 = t₁ then 1 else 0) *
+          (if t2osTrail G Y₂ u p.2 = t₂ then 1 else 0) *
+          (if Ψ (t2ocRest G t₁ p.1) (t2ocRest G t₂ p.2) then 1 else 0) := by
+      split_ifs <;> simp_all
+    rw [hand]
+    calc _ = (singleW G β J A p.1 * (if t2osTrail G Y₁ u p.1 = t₁ then 1 else 0)) *
+          (singleW G β J B p.2 * (if t2osTrail G Y₂ u p.2 = t₂ then 1 else 0)) *
+          (if Ψ (t2ocRest G t₁ p.1) (t2ocRest G t₂ p.2) then 1 else 0) := by ring
+      _ = _ := by
+        rw [s1, s2]
+        simp only [Function.comp_apply, F, F₁, f₁, f₂, g, ι]
+        ring
+  have hsupp : Function.support F ⊆ Set.range ι := by
+    intro x hx
+    rw [Function.mem_support] at hx
+    have h1 : F₁ x.1 ≠ 0 := left_ne_zero_of_mul hx
+    have h2 : g x.2 ≠ 0 := right_ne_zero_of_mul hx
+    have a1 : weight G β (t2osCoupOn H₁ J) (ofEdgeFun G x.1.1) ≠ 0 :=
+      left_ne_zero_of_mul (left_ne_zero_of_mul h1)
+    have a2 : weight G β (t2osCoupOn H₂ J) (ofEdgeFun G x.1.2) ≠ 0 :=
+      left_ne_zero_of_mul (right_ne_zero_of_mul h1)
+    have c1 := left_ne_zero_of_mul (left_ne_zero_of_mul h2)
+    have c2 := right_ne_zero_of_mul (left_ne_zero_of_mul h2)
+    have b1 : weight G β (t2osCoupOn (fun z => ¬ H₁ z) J) (ofEdgeFun G x.2.1) ≠ 0 := by
+      intro h0; apply c1; unfold singleW; split_ifs
+      · exact h0
+      · rfl
+    have b2 : weight G β (t2osCoupOn (fun z => ¬ H₂ z) J) (ofEdgeFun G x.2.2) ≠ 0 := by
+      intro h0; apply c2; unfold singleW; split_ifs
+      · exact h0
+      · rfl
+    obtain ⟨r1, r2⟩ := t2oc_res_eq_of_split G (t2osRes_eq_of_weight_ne_zero G β J H₁ a1)
+      (t2osRes_eq_of_weight_ne_zero G β J (fun z => ¬ H₁ z) b1)
+    obtain ⟨r3, r4⟩ := t2oc_res_eq_of_split G (t2osRes_eq_of_weight_ne_zero G β J H₂ a2)
+      (t2osRes_eq_of_weight_ne_zero G β J (fun z => ¬ H₂ z) b2)
+    refine ⟨(fun e => x.1.1 e + x.2.1 e, fun e => x.1.2 e + x.2.2 e), ?_⟩
+    simp only [ι, t2ocRest]
+    rw [r1, r2, r3, r4]
+  have hf₁ : Summable fun p => ‖f₁ p‖ := by
+    refine (summable_norm_weight_ofEdgeFun G β (t2osCoupOn H₁ J)).of_nonneg_of_le
+      (fun _ => norm_nonneg _) fun p => ?_
+    simp only [f₁, norm_mul]
+    have : ‖(if ∀ e ∈ t₁.expl, (Odd (p e) ↔ e ∈ t₁.used) then (1 : ℝ) else 0)‖ ≤ 1 := by
+      split_ifs <;> simp
+    exact (mul_le_mul_of_nonneg_left this (norm_nonneg _)).trans (le_of_eq (mul_one _))
+  have hf₂ : Summable fun p => ‖f₂ p‖ := by
+    refine (summable_norm_weight_ofEdgeFun G β (t2osCoupOn H₂ J)).of_nonneg_of_le
+      (fun _ => norm_nonneg _) fun p => ?_
+    simp only [f₂, norm_mul]
+    have : ‖(if ∀ e ∈ t₂.expl, (Odd (p e) ↔ e ∈ t₂.used) then (1 : ℝ) else 0)‖ ≤ 1 := by
+      split_ifs <;> simp
+    exact (mul_le_mul_of_nonneg_left this (norm_nonneg _)).trans (le_of_eq (mul_one _))
+  have hF₁ : Summable fun p => ‖F₁ p‖ := by
+    have := summable_mul_of_summable_norm (f := fun p => ‖f₁ p‖) (g := fun p => ‖f₂ p‖)
+      (by simpa using hf₁) (by simpa using hf₂)
+    exact this.congr fun p => by simp [F₁, norm_mul]
+  have hg : Summable fun r => ‖g r‖ := by
+    have hb := summable_mul_of_summable_norm
+      (f := fun m => ‖singleW G β (t2ocCoup G J t₁) (pairSrc u t₁.cur ∆ A) m‖)
+      (g := fun m => ‖singleW G β (t2ocCoup G J t₂) (pairSrc u t₂.cur ∆ B) m‖)
+      (t2oc_summable_nn G β (t2ocCoup G J t₁) _)
+      (t2oc_summable_nn G β (t2ocCoup G J t₂) _)
+    refine hb.of_nonneg_of_le (fun _ => norm_nonneg _) fun r => ?_
+    simp only [g, norm_mul]
+    have : ‖(if Ψ r.1 r.2 then (1 : ℝ) else 0)‖ ≤ 1 := by split_ifs <;> simp
+    exact (mul_le_mul_of_nonneg_left this (by positivity)).trans (le_of_eq (mul_one _))
+  rw [hcomp]
+  change ∑' p, F (ι p) = _
+  rw [hinj.tsum_eq hsupp, ← tsum_mul_tsum_of_summable_norm hF₁ hg]
+  have hw : ∑' p, F₁ p = t2osTrailWeight G β J t₁ * t2osTrailWeight G β J t₂ := by
+    rw [t2osTrailWeight, t2osTrailWeight, tsum_mul_tsum_of_summable_norm hf₁ hf₂]
+  rw [hw]
+  rfl
+
+open Classical in
+/-- The common rest edges of two trails: explored by neither. -/
+def t2ocH (t₁ t₂ : T2osTrailState G) (z : Sym2 V) : Prop :=
+  ¬ z ∈ t2osExplSym G t₁ ∧ ¬ z ∈ t2osExplSym G t₂
+
+open Classical in
+/-- The trail-sum `M(s) = Σ_{T(n) = s} w_A(n)` equals `w(s) Z(∅)_{G \ E(s)}` when the trail ends at
+the second source. -/
+lemma t2oc_M_eq (β : ℝ) (J : Sym2 V → ℝ) (Y : Finset V) (u z : V) (n₀ : ↥G.edgeFinset → ℕ)
+    (hcur : (t2osTrail G Y u n₀).cur = z) :
+    ∑' n, singleW G β J (pairSrc u z) n *
+        (if t2osTrail G Y u n = t2osTrail G Y u n₀ then 1 else 0) =
+      t2osTrailWeight G β J (t2osTrail G Y u n₀) *
+        currentSum G β (t2ocCoup G J (t2osTrail G Y u n₀)) ∅ := by
+  rw [t2os_trail_factor_gen G β J Y u (pairSrc u z) n₀, hcur, symmDiff_self]
+  rfl
+
+open Classical in
+/-- **The rest crossing bound (Lemmas 1.2 and 1.4 with Griffiths).** Let `t₁, t₂` be the trails of
+`n` toward `y` and of `n'` toward `x`. The weight of `c ↔ q` in `(n + n')` restricted to the edges
+explored by neither trail is at most `Z^{uy} Z^{ux} G(c, q)²`. -/
+theorem t2oc_rest_conn_le {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ} (hJ : ∀ e, 0 ≤ J e)
+    (u y x c q : V) :
+    ∑' p : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ),
+        singleW G β J (pairSrc u y) p.1 * singleW G β J (pairSrc u x) p.2 *
+        (if CurrentConnected G (t2osSum G
+            (t2osRes G (t2ocH G (t2osTrail G {y} u p.1) (t2osTrail G {x} u p.2)) p.1)
+            (t2osRes G (t2ocH G (t2osTrail G {y} u p.1) (t2osTrail G {x} u p.2)) p.2)) c q
+          then 1 else 0) ≤
+      currentSum G β J (pairSrc u y) * currentSum G β J (pairSrc u x) * twoPt G β J c q ^ 2 := by
+  set T₁ := t2osTrail G {y} u
+  set T₂ := t2osTrail G {x} u
+  have hJE : ∀ e ∈ G.edgeFinset, 0 ≤ J e := fun e _ => hJ e
+  set G2 := twoPt G β J c q ^ 2
+  have hG2 : 0 ≤ G2 := sq_nonneg _
+  set M₁ : T2osTrailState G → ℝ := fun s =>
+    ∑' n, singleW G β J (pairSrc u y) n * (if T₁ n = s then 1 else 0)
+  set M₂ : T2osTrailState G → ℝ := fun s =>
+    ∑' n, singleW G β J (pairSrc u x) n * (if T₂ n = s then 1 else 0)
+  have hM₁ : ∀ s, 0 ≤ M₁ s := fun s => tsum_nonneg fun n => mul_nonneg
+    (t2os_singleW_nonneg G hβ hJ _ n) (by split_ifs <;> norm_num)
+  have hM₂ : ∀ s, 0 ≤ M₂ s := fun s => tsum_nonneg fun n => mul_nonneg
+    (t2os_singleW_nonneg G hβ hJ _ n) (by split_ifs <;> norm_num)
+  set f : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → ℝ := fun p =>
+    singleW G β J (pairSrc u y) p.1 * singleW G β J (pairSrc u x) p.2 *
+      (if CurrentConnected G (t2osSum G (t2osRes G (t2ocH G (T₁ p.1) (T₂ p.2)) p.1)
+          (t2osRes G (t2ocH G (T₁ p.1) (T₂ p.2)) p.2)) c q then 1 else 0)
+  have hfs : Summable fun p => ‖f p‖ := by
+    have hb := summable_mul_of_summable_norm
+      (f := fun m => ‖singleW G β J (pairSrc u y) m‖)
+      (g := fun m => ‖singleW G β J (pairSrc u x) m‖)
+      (t2oc_summable_nn G β J _)
+      (t2oc_summable_nn G β J _)
+    refine hb.of_nonneg_of_le (fun _ => norm_nonneg _) fun r => ?_
+    simp only [f, norm_mul]
+    have : ‖(if CurrentConnected G (t2osSum G (t2osRes G (t2ocH G (T₁ r.1) (T₂ r.2)) r.1)
+          (t2osRes G (t2ocH G (T₁ r.1) (T₂ r.2)) r.2)) c q then (1 : ℝ) else 0)‖ ≤ 1 := by
+      split_ifs <;> simp
+    exact (mul_le_mul_of_nonneg_left this (by positivity)).trans (le_of_eq (mul_one _))
+  have key : ∀ s : T2osTrailState G × T2osTrailState G,
+      ∑' p, f p * (if (T₁ p.1, T₂ p.2) = s then 1 else 0) ≤ M₁ s.1 * M₂ s.2 * G2 := by
+    rintro ⟨s₁, s₂⟩
+    by_cases hs : (∃ n₁, T₁ n₁ = s₁ ∧ Sharpness.sources G (ofEdgeFun G n₁) = pairSrc u y) ∧
+        ∃ n₂, T₂ n₂ = s₂ ∧ Sharpness.sources G (ofEdgeFun G n₂) = pairSrc u x
+    · obtain ⟨⟨n₁, rfl, hn₁⟩, ⟨n₂, rfl, hn₂⟩⟩ := hs
+      have hc₁ : (T₁ n₁).cur = y :=
+        Finset.mem_singleton.1 (t2osTrail_cur G (Finset.mem_singleton_self y) hn₁)
+      have hc₂ : (T₂ n₂).cur = x :=
+        Finset.mem_singleton.1 (t2osTrail_cur G (Finset.mem_singleton_self x) hn₂)
+      set H := t2ocH G (T₁ n₁) (T₂ n₂)
+      have hH₁ : ∀ z, H z → ¬ z ∈ t2osExplSym G (T₁ n₁) := fun z h => h.1
+      have hH₂ : ∀ z, H z → ¬ z ∈ t2osExplSym G (T₂ n₂) := fun z h => h.2
+      have hcongr : ∀ p : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ),
+          f p * (if (T₁ p.1, T₂ p.2) = (T₁ n₁, T₂ n₂) then 1 else 0) =
+          singleW G β J (pairSrc u y) p.1 * singleW G β J (pairSrc u x) p.2 *
+            (if T₁ p.1 = T₁ n₁ ∧ T₂ p.2 = T₂ n₂ ∧
+              t2osHEvent G H (fun _ _ _ => True) c q (t2ocRest G (T₁ n₁) p.1)
+                (t2ocRest G (T₂ n₂) p.2) then 1 else 0) := by
+        intro p
+        simp only [f, Prod.mk.injEq]
+        by_cases h : T₁ p.1 = T₁ n₁ ∧ T₂ p.2 = T₂ n₂
+        · rw [h.1, h.2]
+          have e1 := t2oc_res_rest G hH₁ p.1
+          have e2 := t2oc_res_rest G hH₂ p.2
+          simp only [t2osHEvent, e1, e2, true_and, and_self, ite_true, mul_one]
+          rfl
+        · have : ¬ (T₁ p.1 = T₁ n₁ ∧ T₂ p.2 = T₂ n₂ ∧
+              t2osHEvent G H (fun _ _ _ => True) c q (t2ocRest G (T₁ n₁) p.1)
+                (t2ocRest G (T₂ n₂) p.2)) := fun h' => h ⟨h'.1, h'.2.1⟩
+          rw [ite_eq_right h, ite_eq_right this]; ring
+      rw [tsum_congr hcongr, t2oc_pair_factor G β J {y} {x} u (pairSrc u y) (pairSrc u x) n₁ n₂,
+        hc₁, hc₂, symmDiff_self, symmDiff_self]
+      have hJ₁ : ∀ e, 0 ≤ t2ocCoup G J (T₁ n₁) e := t2osCoupOn_nonneg hJ _
+      have hJ₂ : ∀ e, 0 ≤ t2ocCoup G J (T₂ n₂) e := t2osCoupOn_nonneg hJ _
+      have hagree : ∀ e, H e → t2ocCoup G J (T₁ n₁) e = t2ocCoup G J (T₂ n₂) e := by
+        intro e he
+        unfold t2ocCoup t2osCoupOn
+        rw [ite_eq_left he.1, ite_eq_left he.2]
+      have hconn := t2os_twoCoup_conn_le G hβ hJ₁ hJ₂ H hagree c q
+      have hZ₁ := t2oc_currentSum_eq G β (t2ocCoup G J (T₁ n₁)) (pairSrc c q)
+      have hZ₂ := t2oc_currentSum_eq G β (t2ocCoup G J (T₂ n₂)) (pairSrc c q)
+      rw [← t2oc_currentSum_eq_tsum, ← t2oc_currentSum_eq_tsum, hZ₁, hZ₂] at hconn
+      have g1 : expectationJ G β (t2ocCoup G J (T₁ n₁)) (pairSrc c q) ≤ twoPt G β J c q :=
+        t2oc_expectationJ_coupOn_le G hβ hJE _ _
+      have g2 : expectationJ G β (t2ocCoup G J (T₂ n₂)) (pairSrc c q) ≤ twoPt G β J c q :=
+        t2oc_expectationJ_coupOn_le G hβ hJE _ _
+      have g1' : 0 ≤ expectationJ G β (t2ocCoup G J (T₁ n₁)) (pairSrc c q) :=
+        twoPt_nonneg_of_ferro G hβ (fun e _ => hJ₁ e) c q
+      have g2' : 0 ≤ expectationJ G β (t2ocCoup G J (T₂ n₂)) (pairSrc c q) :=
+        twoPt_nonneg_of_ferro G hβ (fun e _ => hJ₂ e) c q
+      have z1 := (currentSum_empty_pos G β (t2ocCoup G J (T₁ n₁))).le
+      have z2 := (currentSum_empty_pos G β (t2ocCoup G J (T₂ n₂))).le
+      have w1 := t2oc_trailWeight_nonneg G hβ hJ (T₁ n₁)
+      have w2 := t2oc_trailWeight_nonneg G hβ hJ (T₂ n₂)
+      have eM₁ : M₁ (T₁ n₁) = t2osTrailWeight G β J (T₁ n₁) *
+          currentSum G β (t2ocCoup G J (T₁ n₁)) ∅ := t2oc_M_eq G β J {y} u y n₁ hc₁
+      have eM₂ : M₂ (T₂ n₂) = t2osTrailWeight G β J (T₂ n₂) *
+          currentSum G β (t2ocCoup G J (T₂ n₂)) ∅ := t2oc_M_eq G β J {x} u x n₂ hc₂
+      have hgg : expectationJ G β (t2ocCoup G J (T₁ n₁)) (pairSrc c q) *
+          expectationJ G β (t2ocCoup G J (T₂ n₂)) (pairSrc c q) ≤ G2 := by
+        simp only [G2, sq]; exact mul_le_mul g1 g2 g2' (twoPt_nonneg_of_ferro G hβ hJE c q)
+      have hconn' : t2osTwoCoupSum G β (t2ocCoup G J (T₁ n₁)) (t2ocCoup G J (T₂ n₂)) ∅ ∅
+          (t2osHEvent G H (fun _ _ _ => True) c q) ≤
+          currentSum G β (t2ocCoup G J (T₁ n₁)) ∅ * currentSum G β (t2ocCoup G J (T₂ n₂)) ∅ *
+            G2 := by
+        refine hconn.trans ?_
+        have := mul_le_mul_of_nonneg_left hgg (mul_nonneg z1 z2)
+        nlinarith [this]
+      have := mul_le_mul_of_nonneg_left hconn' (mul_nonneg w1 w2)
+      calc _ ≤ _ := this
+        _ = M₁ (T₁ n₁) * M₂ (T₂ n₂) * G2 := by rw [eM₁, eM₂]; ring
+    · have hzero : ∀ p, f p * (if (T₁ p.1, T₂ p.2) = (s₁, s₂) then 1 else 0) = 0 := by
+        intro p
+        by_cases h : (T₁ p.1, T₂ p.2) = (s₁, s₂)
+        · simp only [Prod.mk.injEq] at h
+          have hsrc : ¬ (Sharpness.sources G (ofEdgeFun G p.1) = pairSrc u y ∧
+              Sharpness.sources G (ofEdgeFun G p.2) = pairSrc u x) :=
+            fun h' => hs ⟨⟨p.1, h.1, h'.1⟩, ⟨p.2, h.2, h'.2⟩⟩
+          rcases not_and_or.1 hsrc with h1 | h1
+          · simp [f, singleW, h1]
+          · simp [f, singleW, h1]
+        · simp [h]
+      rw [tsum_congr hzero, tsum_zero]
+      exact mul_nonneg (mul_nonneg (hM₁ _) (hM₂ _)) hG2
+  rw [t2oc_tsum_split hfs (fun p => (T₁ p.1, T₂ p.2))]
+  have hs₁ : ∑ s, M₁ s = currentSum G β J (pairSrc u y) := by
+    rw [t2oc_currentSum_eq_tsum,
+      t2oc_tsum_split (f := singleW G β J (pairSrc u y)) (summable_norm_currentSum_summand G β J _) T₁]
+  have hs₂ : ∑ s, M₂ s = currentSum G β J (pairSrc u x) := by
+    rw [t2oc_currentSum_eq_tsum,
+      t2oc_tsum_split (f := singleW G β J (pairSrc u x)) (summable_norm_currentSum_summand G β J _) T₂]
+  calc _ ≤ ∑ s : T2osTrailState G × T2osTrailState G, M₁ s.1 * M₂ s.2 * G2 :=
+        Finset.sum_le_sum fun s _ => key s
+    _ = (∑ s, M₁ s) * (∑ s, M₂ s) * G2 := by
+        rw [Fintype.sum_prod_type, Finset.sum_mul_sum, Finset.sum_mul]
+        refine Finset.sum_congr rfl fun a _ => ?_
+        rw [Finset.sum_mul]
+    _ = _ := by rw [hs₁, hs₂]
+
+/-! ### The exploration as a walk -/
+
+lemma t2ocRun_expl_mono_le (Y : Finset V) (u : V) (n : ↥G.edgeFinset → ℕ) {i k : ℕ}
+    (h : i ≤ k) : (t2osRun G Y u n i).expl ⊆ (t2osRun G Y u n k).expl := by
+  induction h with
+  | refl => exact le_rfl
+  | step _ ih => exact ih.trans (t2osRun_expl_mono G Y u n _)
+
+open Classical in
+/-- **One step of the walk:** the exploration stays, or moves along an unexplored edge carrying
+odd current. -/
+lemma t2ocRun_step (Y : Finset V) (u : V) (n : ↥G.edgeFinset → ℕ) (k : ℕ) :
+    (t2osRun G Y u n (k + 1)).cur = (t2osRun G Y u n k).cur ∨
+      ∃ e : ↥G.edgeFinset, e ∉ (t2osRun G Y u n k).expl ∧ Odd (n e) ∧
+        e.1 = s((t2osRun G Y u n k).cur, (t2osRun G Y u n (k + 1)).cur) := by
+  rw [t2osRun_succ]
+  rcases t2osStep_cases G Y n (t2osRun G Y u n k) with h | ⟨e, -, hc, he, ⟨ho, h⟩ | ⟨-, h⟩⟩
+  · left; rw [h]
+  · right; rw [h]; exact ⟨e, he, ho, t2osOther_spec hc⟩
+  · left; rw [h]
+
+open Classical in
+/-- **Explored edges are seen from the walk (Lemma 1.1):** every explored edge contains an earlier
+position of the walk. -/
+lemma t2ocRun_expl_vis (Y : Finset V) (u : V) (n : ↥G.edgeFinset → ℕ) (k : ℕ) :
+    ∀ e ∈ (t2osRun G Y u n k).expl, ∃ i < k, (t2osRun G Y u n i).cur ∈ e.1 := by
+  induction k with
+  | zero => intro e he; simp [t2osRun] at he
+  | succ k ih =>
+    intro f hf
+    rw [t2osRun_succ] at hf
+    rcases t2osStep_cases G Y n (t2osRun G Y u n k) with h | ⟨e, -, hc, -, ⟨-, h⟩ | ⟨-, h⟩⟩ <;>
+      rw [h] at hf
+    · obtain ⟨i, hi, hc⟩ := ih f hf; exact ⟨i, by omega, hc⟩
+    · rcases Finset.mem_insert.1 hf with rfl | hf
+      · exact ⟨k, by omega, hc⟩
+      · obtain ⟨i, hi, hc⟩ := ih f hf; exact ⟨i, by omega, hc⟩
+    · rcases Finset.mem_insert.1 hf with rfl | hf
+      · exact ⟨k, by omega, hc⟩
+      · obtain ⟨i, hi, hc⟩ := ih f hf; exact ⟨i, by omega, hc⟩
+
+/-- Runs toward `Y ⊆ Y'` agree until the walk meets `Y'`. -/
+lemma t2ocRun_agree {Y Y' : Finset V} (hYY : Y ⊆ Y') (u : V) (n : ↥G.edgeFinset → ℕ) (k : ℕ)
+    (h : ∀ i < k, (t2osRun G Y u n i).cur ∉ Y') : t2osRun G Y' u n k = t2osRun G Y u n k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [t2osRun_succ, t2osRun_succ, ih fun i hi => h i (by omega)]
+    have h1 : (t2osRun G Y u n k).cur ∉ Y' := h k (by omega)
+    have h2 : (t2osRun G Y u n k).cur ∉ Y := fun hy => h1 (hYY hy)
+    unfold t2osStep
+    simp only [h1, h2, ↓reduceIte]
+
+/-- After meeting its target the exploration is frozen. -/
+lemma t2ocRun_frozen {Y : Finset V} (u : V) (n : ↥G.edgeFinset → ℕ) {k : ℕ}
+    (h : (t2osRun G Y u n k).cur ∈ Y) (j : ℕ) : t2osRun G Y u n (k + j) = t2osRun G Y u n k := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    rw [← add_assoc, t2osRun_succ, ih, t2osStep_of_cur_eq G n h]
+
+/-- **The first-hit trail.** For a `{u, y}`-current with `y ∈ Y ⊆ Y'`, if the walk toward `Y`
+meets `Y'`, the trail toward `Y'` is the walk at its first meeting time. -/
+lemma t2ocTrail_firstHit {Y Y' : Finset V} (hYY : Y ⊆ Y') {u y : V} (hy : y ∈ Y)
+    {n : ↥G.edgeFinset → ℕ} (hn : Sharpness.sources G (ofEdgeFun G n) = pairSrc u y)
+    (hhit : ∃ k, (t2osRun G Y u n k).cur ∈ Y') :
+    ∃ k₁, t2osTrail G Y' u n = t2osRun G Y u n k₁ ∧
+      (∀ i < k₁, (t2osRun G Y u n i).cur ∉ Y') ∧ (t2osRun G Y u n k₁).cur ∈ Y' := by
+  classical
+  set k₁ := Nat.find hhit
+  have hk₁ : (t2osRun G Y u n k₁).cur ∈ Y' := Nat.find_spec hhit
+  have hmin : ∀ i < k₁, (t2osRun G Y u n i).cur ∉ Y' := fun i hi => Nat.find_min hhit hi
+  refine ⟨k₁, ?_, hmin, hk₁⟩
+  have hag := t2ocRun_agree G hYY u n k₁ hmin
+  by_cases hle : k₁ ≤ Fintype.card ↥G.edgeFinset
+  · unfold t2osTrail
+    obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le hle
+    rw [hj, t2ocRun_frozen G u n (hag ▸ hk₁), hag]
+  · exfalso
+    have hN := t2ocRun_agree G hYY u n (Fintype.card ↥G.edgeFinset)
+      fun i hi => hmin i (by omega)
+    have hc := t2osTrail_cur G (hYY hy) hn
+    unfold t2osTrail at hc
+    rw [hN] at hc
+    exact hmin _ (by omega) hc
+
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
+/-- A positive edge connects its endpoints. -/
+lemma t2oc_conn_of_edge {m : Current V} {a b : V} (hadj : G.Adj a b) (hm : 1 ≤ m s(a, b)) :
+    CurrentConnected G m a b :=
+  SimpleGraph.Adj.reachable (G := currentSubgraph G m) ⟨hadj, hm⟩
+
+omit [DecidableEq V] in
+lemma t2oc_adj_of_edge (e : ↥G.edgeFinset) {a b : V} (he : e.1 = s(a, b)) : G.Adj a b := by
+  have := e.2
+  rw [he, SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet] at this
+  exact this
+
+lemma t2oc_ofEdgeFun_apply (m : ↥G.edgeFinset → ℕ) (e : ↥G.edgeFinset) :
+    ofEdgeFun G m e.1 = m e := by
+  unfold ofEdgeFun; rw [dite_eq_left e.2]
+
+open Classical in
+/-- **After the first hit, the walk stays in the rest cluster of the hitting point:** every later
+position is joined to it by the current off the explored edges at the hitting time. -/
+lemma t2ocRun_conn_rest (Y : Finset V) (u : V) (n : ↥G.edgeFinset → ℕ) (k₁ : ℕ) :
+    ∀ k, k₁ ≤ k → CurrentConnected G (ofEdgeFun G (t2ocRest G (t2osRun G Y u n k₁) n))
+      (t2osRun G Y u n k₁).cur (t2osRun G Y u n k).cur := by
+  intro k hk
+  induction k, hk using Nat.le_induction with
+  | base => exact CurrentConnected.refl G _ _
+  | succ k hk ih =>
+    rcases t2ocRun_step G Y u n k with h | ⟨e, he, ho, hes⟩
+    · rw [h]; exact ih
+    · refine SimpleGraph.Reachable.trans ih (t2oc_conn_of_edge G (t2oc_adj_of_edge G e hes) ?_)
+      rw [← hes, t2oc_ofEdgeFun_apply]
+      have hne : e ∉ (t2osRun G Y u n k₁).expl := fun h => he (t2ocRun_expl_mono_le G Y u n hk h)
+      unfold t2ocRest t2osRes
+      rw [ite_eq_left (show ¬ (e.1 ∈ t2osExplSym G (t2osRun G Y u n k₁)) by
+        rw [t2os_mem_explSym]; exact hne)]
+      exact ho.pos
+
+/-! ### The shell cluster along the walk -/
+
+/-- **Inner-only cluster, forward (R-C3 §4).** Let `f` change by at most one along edges and let
+`m ≥ n` on edges. If the walk of `n` is, at time `k`, in the shell `[lo, hi)` and on the shell
+cluster `K` of `v` (current `m` restricted to the shell), `K` does not touch the outer sphere
+`hi - 1`, and the walk later reaches height `≥ hi`, then it first goes below `lo`. -/
+lemma t2oc_walk_exits_inward (f : V → ℕ) (hf : ∀ a b, G.Adj a b → f b ≤ f a + 1 ∧ f a ≤ f b + 1)
+    {lo hi : ℕ} (m : Current V) (Y : Finset V) (u : V) (n : ↥G.edgeFinset → ℕ)
+    (hmn : ∀ e : ↥G.edgeFinset, n e ≤ m e.1) (v : V) (k : ℕ)
+    (hK : CurrentConnected G (restrictCurrent (fun e => ∀ x ∈ e, lo ≤ f x ∧ f x < hi) m) v
+      (t2osRun G Y u n k).cur)
+    (hlo : lo ≤ f (t2osRun G Y u n k).cur) (hhi : f (t2osRun G Y u n k).cur < hi)
+    (hnot : ¬ ∃ b, f b + 1 = hi ∧
+      CurrentConnected G (restrictCurrent (fun e => ∀ x ∈ e, lo ≤ f x ∧ f x < hi) m) v b)
+    (hfin : ∃ K, k ≤ K ∧ hi ≤ f (t2osRun G Y u n K).cur) :
+    ∃ k', k < k' ∧ f (t2osRun G Y u n k').cur < lo := by
+  by_contra hcon
+  push Not at hcon
+  have hall : ∀ j, CurrentConnected G (restrictCurrent (fun e => ∀ x ∈ e, lo ≤ f x ∧ f x < hi) m)
+      v (t2osRun G Y u n (k + j)).cur ∧ f (t2osRun G Y u n (k + j)).cur < hi := by
+    intro j
+    induction j with
+    | zero => exact ⟨hK, hhi⟩
+    | succ j ih =>
+      obtain ⟨ihK, ihh⟩ := ih
+      have hlo' : lo ≤ f (t2osRun G Y u n (k + j)).cur := by
+        rcases Nat.eq_zero_or_pos j with rfl | hj
+        · exact hlo
+        · exact hcon _ (by omega)
+      have hlo'' := hcon (k + (j + 1)) (by omega)
+      rw [← add_assoc] at hlo'' ⊢
+      rcases t2ocRun_step G Y u n (k + j) with h | ⟨e, -, ho, hes⟩
+      · rw [h]; exact ⟨ihK, ihh⟩
+      · have hadj := t2oc_adj_of_edge G e hes
+        have hb := hf _ _ hadj
+        by_cases hw : f (t2osRun G Y u n (k + j + 1)).cur < hi
+        · refine ⟨SimpleGraph.Reachable.trans ihK (t2oc_conn_of_edge G hadj ?_), hw⟩
+          unfold restrictCurrent
+          rw [ite_eq_left (by
+            intro x hx
+            rcases Sym2.mem_iff.1 hx with rfl | rfl
+            · exact ⟨hlo', ihh⟩
+            · exact ⟨hlo'', hw⟩), ← hes]
+          exact (ho.pos).trans_le (hmn e)
+        · exact absurd ⟨_, by omega, ihK⟩ hnot
+  obtain ⟨K, hkK, hK'⟩ := hfin
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hkK
+  have := (hall j).2
+  omega
+
+/-- **Outer-only cluster, backward (R-C3 §4).** If the walk starts below `lo`, is at time `k` in
+the shell and on the shell cluster `K` of `v`, and `K` does not touch the inner sphere `lo`, then
+the walk was at height `≥ hi` before time `k`. -/
+lemma t2oc_walk_entered_outward (f : V → ℕ)
+    (hf : ∀ a b, G.Adj a b → f b ≤ f a + 1 ∧ f a ≤ f b + 1)
+    {lo hi : ℕ} (m : Current V) (Y : Finset V) (u : V) (n : ↥G.edgeFinset → ℕ)
+    (hmn : ∀ e : ↥G.edgeFinset, n e ≤ m e.1) (v : V) (k : ℕ)
+    (hK : CurrentConnected G (restrictCurrent (fun e => ∀ x ∈ e, lo ≤ f x ∧ f x < hi) m) v
+      (t2osRun G Y u n k).cur)
+    (hlo : lo ≤ f (t2osRun G Y u n k).cur) (hhi : f (t2osRun G Y u n k).cur < hi)
+    (hnot : ¬ ∃ a, f a = lo ∧
+      CurrentConnected G (restrictCurrent (fun e => ∀ x ∈ e, lo ≤ f x ∧ f x < hi) m) v a)
+    (h0 : f u < lo) :
+    ∃ k₁, k₁ < k ∧ hi ≤ f (t2osRun G Y u n k₁).cur := by
+  by_contra hcon
+  push Not at hcon
+  have hall : ∀ i, i ≤ k → ¬ (CurrentConnected G
+      (restrictCurrent (fun e => ∀ x ∈ e, lo ≤ f x ∧ f x < hi) m) v (t2osRun G Y u n i).cur ∧
+      lo ≤ f (t2osRun G Y u n i).cur) := by
+    intro i
+    induction i with
+    | zero => intro _ h; exact absurd h.2 (by change ¬ lo ≤ f u; omega)
+    | succ i ih =>
+      intro hi' ⟨hKi, hloi⟩
+      have hhi_i : f (t2osRun G Y u n i).cur < hi := hcon i (by omega)
+      have hhi_i1 : f (t2osRun G Y u n (i + 1)).cur < hi := by
+        rcases Nat.lt_or_ge (i + 1) k with h | h
+        · exact hcon _ h
+        · have : i + 1 = k := by omega
+          rw [this]; exact hhi
+      rcases t2ocRun_step G Y u n i with h | ⟨e, -, ho, hes⟩
+      · rw [h] at hKi hloi; exact ih (by omega) ⟨hKi, hloi⟩
+      · have hadj := t2oc_adj_of_edge G e hes
+        have hb := hf _ _ hadj
+        by_cases hla : lo ≤ f (t2osRun G Y u n i).cur
+        · have hpos : 1 ≤ restrictCurrent (fun e => ∀ x ∈ e, lo ≤ f x ∧ f x < hi) m
+              s((t2osRun G Y u n i).cur, (t2osRun G Y u n (i + 1)).cur) := by
+            unfold restrictCurrent
+            rw [ite_eq_left (by
+              intro x hx
+              rcases Sym2.mem_iff.1 hx with rfl | rfl
+              · exact ⟨hla, hhi_i⟩
+              · exact ⟨hloi, hhi_i1⟩), ← hes]
+            exact (ho.pos).trans_le (hmn e)
+          exact ih (by omega) ⟨SimpleGraph.Reachable.trans hKi
+            (SimpleGraph.Reachable.symm (t2oc_conn_of_edge G hadj hpos)), hla⟩
+        · exact hnot ⟨_, by omega, hKi⟩
+  exact hall k le_rfl ⟨hK, hlo⟩
+
+/-! ### Paths: the first trail vertex and level crossings -/
+
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
+/-- **First hit along a path.** For a path from `v` to `w` in `Γ` and a vertex set `P`, either the
+path avoids `P` (and lives in `Γ''`, which contains the `Γ`-edges off `P`), or there is a first
+vertex `p ∈ P`: `p = v`, or `p` is entered from a vertex `q` that `v` reaches in `Γ''`. -/
+lemma t2oc_path_firstHit {Γ Γ'' : SimpleGraph V} (P : V → Prop)
+    (hΓ : ∀ a b, Γ.Adj a b → ¬ P a → ¬ P b → Γ''.Adj a b) {v w : V} (h : Γ.Reachable v w) :
+    (Γ''.Reachable v w ∧ ¬ P v) ∨
+      ∃ p, P p ∧ Γ.Reachable v p ∧ (p = v ∨ ∃ q, Γ''.Reachable v q ∧ Γ.Adj q p) := by
+  obtain ⟨W⟩ := h
+  induction W with
+  | nil =>
+    rename_i a
+    by_cases ha : P a
+    · exact Or.inr ⟨a, ha, SimpleGraph.Reachable.refl a, Or.inl rfl⟩
+    · exact Or.inl ⟨SimpleGraph.Reachable.refl a, ha⟩
+  | cons hadj W ih =>
+    rename_i a b c
+    by_cases ha : P a
+    · exact Or.inr ⟨a, ha, SimpleGraph.Reachable.refl a, Or.inl rfl⟩
+    by_cases hb : P b
+    · exact Or.inr ⟨b, hb, hadj.reachable, Or.inr ⟨a, SimpleGraph.Reachable.refl a, hadj⟩⟩
+    have e'' : Γ''.Adj a b := hΓ a b hadj ha hb
+    rcases ih with ⟨hr, -⟩ | ⟨p, hp, hr, hq⟩
+    · exact Or.inl ⟨e''.reachable.trans hr, ha⟩
+    · refine Or.inr ⟨p, hp, hadj.reachable.trans hr, Or.inr ?_⟩
+      rcases hq with rfl | ⟨q, hq1, hq2⟩
+      · exact absurd hp hb
+      · exact ⟨q, e''.reachable.trans hq1, hq2⟩
+
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
+/-- **Level crossing.** If `f` grows by at most one along the edges of `Γ`, `a ↔ b` in `Γ` and
+`f b ≤ L ≤ f a`, then `a` reaches a vertex at level exactly `L`. -/
+lemma t2oc_level {Γ : SimpleGraph V} (f : V → ℕ) (hf : ∀ a b, Γ.Adj a b → f b ≤ f a + 1)
+    {a b : V} (h : Γ.Reachable a b) {L : ℕ} (hb : f b ≤ L) (ha : L ≤ f a) :
+    ∃ c, f c = L ∧ Γ.Reachable a c := by
+  obtain ⟨W⟩ := h
+  induction W with
+  | nil => exact ⟨_, le_antisymm hb ha, SimpleGraph.Reachable.refl _⟩
+  | cons hadj W ih =>
+    rename_i x y z
+    by_cases hy : L ≤ f y
+    · obtain ⟨c, hc, hr⟩ := ih hb hy
+      exact ⟨c, hc, hadj.reachable.trans hr⟩
+    · have := hf _ _ hadj.symm
+      exact ⟨x, by omega, SimpleGraph.Reachable.refl x⟩
+
+end Backbone
+
+end Triviality
+end Ising
+end StatMech
