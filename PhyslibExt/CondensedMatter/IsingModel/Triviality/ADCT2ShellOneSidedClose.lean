@@ -1570,7 +1570,318 @@ theorem t2oc_pair_oneSided_le {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ} (
   rw [hsplit] at hstep
   nlinarith [hstep, h1, h2, h3, h4, h2', h4']
 
+open Classical in
+/-- Entrywise bound of a rest-crossing sum: `S(C, Q) ≤ |C| |Q| g²`. -/
+lemma t2oc_restSum_le {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ} (hJ : ∀ e, 0 ≤ J e)
+    (C Q : Finset V) {g : ℝ} (hg : ∀ c ∈ C, ∀ q ∈ Q, twoPt G β J c q ≤ g) :
+    t2ocRestSum G β J C Q ≤ C.card * Q.card * g ^ 2 := by
+  have h0 : ∀ a b, 0 ≤ twoPt G β J a b := twoPt_nonneg_of_ferro G hβ fun e _ => hJ e
+  unfold t2ocRestSum
+  calc _ ≤ ∑ c ∈ C, ∑ q ∈ Q, g ^ 2 := Finset.sum_le_sum fun c hc => Finset.sum_le_sum
+        fun q hq => pow_le_pow_left₀ (h0 c q) (hg c hc q hq) 2
+    _ = _ := by simp only [Finset.sum_const, nsmul_eq_mul]; ring
+
+open Classical in
+/-- Entrywise bound of a return sum: `R(A, B) ≤ |A| |B| g₁ g₂ g₃`. -/
+lemma t2oc_retSum_le {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ} (hJ : ∀ e, 0 ≤ J e)
+    (u y : V) (A B : Finset V) {g₁ g₂ g₃ : ℝ} (h₁ : ∀ a ∈ A, twoPt G β J u a ≤ g₁)
+    (h₂ : ∀ a ∈ A, ∀ b ∈ B, twoPt G β J a b ≤ g₂) (h₃ : ∀ b ∈ B, twoPt G β J b y ≤ g₃) :
+    t2ocRetSum G β J u y A B ≤ A.card * B.card * (g₁ * (g₂ * g₃)) := by
+  have h0 : ∀ a b, 0 ≤ twoPt G β J a b := twoPt_nonneg_of_ferro G hβ fun e _ => hJ e
+  unfold t2ocRetSum
+  calc _ ≤ ∑ a ∈ A, ∑ b ∈ B, g₁ * (g₂ * g₃) := Finset.sum_le_sum fun a ha =>
+        Finset.sum_le_sum fun b hb => mul_le_mul (h₁ a ha)
+          (mul_le_mul (h₂ a ha b hb) (h₃ b hb) (h0 _ _) ((h0 _ _).trans (h₂ a ha b hb)))
+          (mul_nonneg (h0 _ _) (h0 _ _)) ((h0 _ _).trans (h₁ a ha))
+    _ = _ := by simp only [Finset.sum_const, nsmul_eq_mul]; ring
+
 end Backbone
+
+/-! ## D. The 4D box -/
+
+section Box
+
+/-- The sup-distance from `u` on the box, `f_u(z) = ‖z - u‖_∞`. -/
+noncomputable abbrev t2ocDist (n : ℕ) (u : {v // v ∈ boxFinset 4 n}) :
+    {v // v ∈ boxFinset 4 n} → ℕ := fun z => supDist u.1 z.1
+
+lemma t2oc_sep {u c q : Site 4} {r s : ℕ} (hc : r ≤ supDist u c) (hq : supDist u q ≤ s) :
+    r ≤ s + supDist c q := by
+  have := supDist_le_add u q c
+  rw [supDist_comm_k2 q c] at this
+  omega
+
+lemma t2oc_box4G_le_of {C : ℝ} (hC : Box4IR C) (hC0 : 0 ≤ C) {n : ℕ}
+    (x u : {v // v ∈ boxFinset 4 n}) {d : ℝ} (hd : 0 < d) (hdu : d ≤ supDist x.1 u.1) :
+    box4G n x u ≤ C / d ^ 2 := by
+  have hne : u ≠ x := by
+    rintro rfl
+    have : supDist u.1 u.1 = 0 := supDist_eq_zero_iff.2 rfl
+    rw [this] at hdu; push_cast at hdu; linarith
+  exact (hC n x u hne).trans
+    (div_le_div_of_nonneg_left hC0 (by positivity) (pow_le_pow_left₀ hd.le hdu 2))
+
+open Classical in
+lemma t2oc_card_sph (n : ℕ) (u : {v // v ∈ boxFinset 4 n}) (r : ℕ) :
+    (t2ocSph (t2ocDist n u) r).card ≤ 8 * (2 * r + 1) ^ 3 := by
+  have h := card_supDist_sphere_le n u.1 r
+  convert h using 2
+  unfold t2ocSph
+  exact Finset.filter_congr_decidable _ _ _
+
+open Classical in
+lemma t2oc_card_ball (n : ℕ) (u : {v // v ∈ boxFinset 4 n}) (r : ℕ) :
+    (t2ocBall (t2ocDist n u) r).card ≤ (r + 1) * (8 * (2 * r + 1) ^ 3) := by
+  have hsub : t2ocBall (t2ocDist n u) r ⊆
+      (Finset.range (r + 1)).biUnion fun s => t2ocSph (t2ocDist n u) s := by
+    intro z hz
+    simp only [t2ocBall, t2ocSph, Finset.mem_filter, Finset.mem_univ, true_and,
+      Finset.mem_biUnion, Finset.mem_range] at hz ⊢
+    exact ⟨_, Nat.lt_succ_of_le hz, rfl⟩
+  refine (Finset.card_le_card hsub).trans (Finset.card_biUnion_le.trans ?_)
+  calc ∑ s ∈ Finset.range (r + 1), (t2ocSph (t2ocDist n u) s).card ≤
+        ∑ s ∈ Finset.range (r + 1), 8 * (2 * r + 1) ^ 3 :=
+        Finset.sum_le_sum fun s hs => (t2oc_card_sph n u s).trans
+          (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by simp at hs; omega) 3))
+    _ = _ := by simp
+
+open Classical in
+lemma t2oc_card_sph_real (n : ℕ) (u : {v // v ∈ boxFinset 4 n}) {r : ℕ} (hr : 1 ≤ r) :
+    ((t2ocSph (t2ocDist n u) r).card : ℝ) ≤ 216 * (r : ℝ) ^ 3 := by
+  have h2 : 8 * (2 * r + 1) ^ 3 ≤ 216 * r ^ 3 := by
+    calc 8 * (2 * r + 1) ^ 3 ≤ 8 * (3 * r) ^ 3 :=
+          Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by omega) 3)
+      _ = 216 * r ^ 3 := by ring
+  exact_mod_cast (t2oc_card_sph n u r).trans h2
+
+open Classical in
+lemma t2oc_card_ball_real (n : ℕ) (u : {v // v ∈ boxFinset 4 n}) {r : ℕ} (hr : 1 ≤ r) :
+    ((t2ocBall (t2ocDist n u) r).card : ℝ) ≤ 432 * (r : ℝ) ^ 4 := by
+  have h2 : (r + 1) * (8 * (2 * r + 1) ^ 3) ≤ 432 * r ^ 4 := by
+    calc (r + 1) * (8 * (2 * r + 1) ^ 3) ≤ (2 * r) * (8 * (3 * r) ^ 3) :=
+          Nat.mul_le_mul (by omega) (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by omega) 3))
+      _ = 432 * r ^ 4 := by ring
+  exact_mod_cast (t2oc_card_ball n u r).trans h2
+
+/-- The constant `K = 71663616 C²` (`= 3 · 216 · 432 · 256 · C²`). -/
+noncomputable def t2ocK (C : ℝ) : ℝ := 71663616 * C ^ 2
+
+/-- The per-pair one-sided bound
+`θ = 2K (D⁴/wlo + whi³/D' + rlo⁴/D + D'⁴/rhi)`. -/
+noncomputable def t2ocTheta (C : ℝ) (rlo D wlo whi D' rhi : ℕ) : ℝ :=
+  2 * t2ocK C * ((D : ℝ) ^ 4 / wlo + (whi : ℝ) ^ 3 / D' + (rlo : ℝ) ^ 4 / D +
+    (D' : ℝ) ^ 4 / rhi)
+
+lemma t2oc_mul3_le {A B a b g : ℝ} (hA0 : 0 ≤ A) (hB0 : 0 ≤ B) (hA : A ≤ a) (hB : B ≤ b)
+    (hg : 0 ≤ g) : A * B * g ≤ a * b * g :=
+  mul_le_mul_of_nonneg_right (mul_le_mul hA hB hB0 (hA0.trans hA)) hg
+
+open Classical in
+/-- **The 4D box pair bound (0 Props).** With `Box4IR C`, sources `y, x` at distance `≥ rhi`
+from `u` whose two-point functions are Harnack-comparable on `B_{rhi}(u)`, and the scale
+gaps `2 rlo ≤ D`, `2(D+1) ≤ wlo ≤ whi`, `2 whi ≤ D'`, `2 D' ≤ rhi`, the one-sided pair event has
+weight `≤ t2ocTheta · Z^{yu} Z^{xu}`. -/
+theorem t2oc_box_pair_le {C : ℝ} (hC : Box4IR C) (hC0 : 0 ≤ C) (n : ℕ)
+    (y x u : {v // v ∈ boxFinset 4 n}) {rlo D wlo whi D' rhi : ℕ} (hrlo : 1 ≤ rlo)
+    (h2D : 2 * rlo ≤ D) (hDw : 2 * (D + 1) ≤ wlo) (hww : wlo ≤ whi) (hwD : 2 * whi ≤ D')
+    (hDr : 2 * D' ≤ rhi) (hy : rhi ≤ supDist u.1 y.1) (hx : rhi ≤ supDist u.1 x.1)
+    (hhy : ∀ b : {v // v ∈ boxFinset 4 n}, supDist u.1 b.1 < rhi →
+      box4G n b y ≤ 3 * box4G n u y)
+    (hhx : ∀ b : {v // v ∈ boxFinset 4 n}, supDist u.1 b.1 < rhi →
+      box4G n b x ≤ 3 * box4G n u x) :
+    wInt (ivPairW2 n y x u) (fun p =>
+        if ivOneSidedIn n u (ivWindowSet n u wlo whi) rlo rhi
+            (pairSum (graphS 4 (boxFinset 4 n)) p) ∧
+          CurrentConnected (graphS 4 (boxFinset 4 n))
+            (pairSum (graphS 4 (boxFinset 4 n)) p) x u then 1 else 0) ≤
+      t2ocTheta C rlo D wlo whi D' rhi * (wInt (ivSingleW n y u) (fun _ => 1) *
+        wInt (ivSingleW n x u) (fun _ => 1)) := by
+  set Gb := graphS 4 (boxFinset 4 n)
+  set β := Ising.betaC 4
+  set J := unitEdgeCoupling Gb
+  have hβ : 0 ≤ β := betaC_four_pos.le
+  have hJ : ∀ e, 0 ≤ J e := fun e => unitEdgeCoupling_nonneg Gb e
+  have h0 : ∀ a b, 0 ≤ twoPt Gb β J a b := twoPt_nonneg_of_ferro Gb hβ fun e _ => hJ e
+  set f := t2ocDist n u
+  have hf : ∀ a b, Gb.Adj a b → f b ≤ f a + 1 := fun a b h => supDist_le_of_adj h u.1
+  have hfu : f u = 0 := supDist_eq_zero_iff.2 rfl
+  set OS : (↥Gb.edgeFinset → ℕ) × (↥Gb.edgeFinset → ℕ) → Prop := fun p =>
+    ivOneSidedIn n u (ivWindowSet n u wlo whi) rlo rhi (pairSum Gb p) ∧
+      CurrentConnected Gb (pairSum Gb p) x u
+  have key := t2oc_pair_oneSided_le Gb hβ hJ f hf (u := u) (y := y) (x := x) hfu hrlo
+    (by omega : rlo ≤ D) (by omega : D < wlo) (by omega : whi ≤ D') (by omega : D' < rhi)
+    hy hx OS (fun p _ _ hp => by
+      obtain ⟨⟨v, hvW, -, hsh⟩, -⟩ := hp
+      simp only [ivWindowSet, Finset.mem_filter, Finset.mem_univ, true_and] at hvW
+      exact ⟨v, hvW.1, hvW.2, hsh⟩)
+  have eL : wInt (ivPairW2 n y x u) (fun p => if OS p then 1 else 0) =
+      ∑' p : (↥Gb.edgeFinset → ℕ) × (↥Gb.edgeFinset → ℕ),
+        singleW Gb β J (pairSrc u y) p.1 * singleW Gb β J (pairSrc u x) p.2 *
+          (if OS p then 1 else 0) := by
+    unfold wInt ivPairW2; rw [pairSrc_comm y u, pairSrc_comm x u]; rfl
+  have eY : wInt (ivSingleW n y u) (fun _ => 1) = currentSum Gb β J (pairSrc u y) := by
+    unfold wInt ivSingleW; rw [pairSrc_comm y u]; simp only [mul_one]; rfl
+  have eX : wInt (ivSingleW n x u) (fun _ => 1) = currentSum Gb β J (pairSrc u x) := by
+    unfold wInt ivSingleW; rw [pairSrc_comm x u]; simp only [mul_one]; rfl
+  change wInt (ivPairW2 n y x u) (fun p => if OS p then 1 else 0) ≤ _
+  rw [eL, eY, eX]
+  set Z0 := currentSum Gb β J ∅
+  set Zy := currentSum Gb β J (pairSrc u y)
+  set Zx := currentSum Gb β J (pairSrc u x)
+  have hZ0 : 0 ≤ Z0 := currentSum_nonneg_of_ferro Gb hβ (fun e _ => hJ e) _
+  have hZy : 0 ≤ Zy := currentSum_nonneg_of_ferro Gb hβ (fun e _ => hJ e) _
+  have hZx : 0 ≤ Zx := currentSum_nonneg_of_ferro Gb hβ (fun e _ => hJ e) _
+  have eZy : Zy = Z0 * twoPt Gb β J u y := t2oc_currentSum_eq Gb β J (pairSrc u y)
+  have eZx : Zx = Z0 * twoPt Gb β J u x := t2oc_currentSum_eq Gb β J (pairSrc u x)
+  have mS : ∀ {r : ℕ} {a : {v // v ∈ boxFinset 4 n}}, a ∈ t2ocSph f r → supDist u.1 a.1 = r :=
+    fun h => (Finset.mem_filter.1 h).2
+  have mB : ∀ {r : ℕ} {a : {v // v ∈ boxFinset 4 n}}, a ∈ t2ocBall f r → supDist u.1 a.1 ≤ r :=
+    fun h => (Finset.mem_filter.1 h).2
+  have hK0 : 0 ≤ C ^ 2 := sq_nonneg C
+  -- inner rest crossing `wlo → D + 1`
+  have hS1 : t2ocRestSum Gb β J (t2ocSph f wlo) (t2ocBall f (D + 1)) ≤
+      t2ocK C * ((D : ℝ) ^ 4 / wlo) := by
+    have hw : (0 : ℝ) < wlo := by exact_mod_cast (by omega : 0 < wlo)
+    have hg : ∀ c ∈ t2ocSph f wlo, ∀ q ∈ t2ocBall f (D + 1),
+        twoPt Gb β J c q ≤ C / ((wlo : ℝ) / 2) ^ 2 := by
+      intro c hc q hq
+      have := t2oc_sep (mS hc).ge (mB hq)
+      refine t2oc_box4G_le_of hC hC0 c q (by positivity) ?_
+      have : (wlo : ℝ) ≤ 2 * supDist c.1 q.1 := by
+        exact_mod_cast (by omega : wlo ≤ 2 * supDist c.1 q.1)
+      linarith
+    refine (t2oc_restSum_le Gb hβ hJ _ _ hg).trans ?_
+    refine (t2oc_mul3_le (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+      (t2oc_card_sph_real n u (r := wlo) (by omega))
+      (t2oc_card_ball_real n u (r := D + 1) (by omega)) (sq_nonneg _)).trans ?_
+    have hD1 : ((D + 1 : ℕ) : ℝ) ^ 4 ≤ 16 * (D : ℝ) ^ 4 := by
+      have : ((D + 1 : ℕ) : ℝ) ≤ 2 * D := by exact_mod_cast (by omega : D + 1 ≤ 2 * D)
+      calc _ ≤ (2 * (D : ℝ)) ^ 4 := pow_le_pow_left₀ (by positivity) this 4
+        _ = _ := by ring
+    have e : 216 * (wlo : ℝ) ^ 3 * (432 * ((D + 1 : ℕ) : ℝ) ^ 4) * (C / ((wlo : ℝ) / 2) ^ 2) ^ 2
+        = 1492992 * (C ^ 2 * ((D + 1 : ℕ) : ℝ) ^ 4 / wlo) := by
+      field_simp; ring
+    rw [e, t2ocK]
+    have : C ^ 2 * ((D + 1 : ℕ) : ℝ) ^ 4 / wlo ≤ 16 * (C ^ 2 * (D : ℝ) ^ 4 / wlo) := by
+      rw [← mul_div_assoc]
+      exact div_le_div_of_nonneg_right (by nlinarith [mul_le_mul_of_nonneg_left hD1 hK0])
+        hw.le
+    have hX : 0 ≤ C ^ 2 * (D : ℝ) ^ 4 / wlo := by positivity
+    calc _ ≤ 1492992 * (16 * (C ^ 2 * (D : ℝ) ^ 4 / wlo)) := by linarith
+      _ ≤ 71663616 * (C ^ 2 * (D : ℝ) ^ 4 / wlo) := by linarith
+      _ = _ := by ring
+  -- outer rest crossing `whi → D'`
+  have hS3 : t2ocRestSum Gb β J (t2ocSph f whi) (t2ocSph f D') ≤
+      t2ocK C * ((whi : ℝ) ^ 3 / D') := by
+    have hw : (0 : ℝ) < D' := by exact_mod_cast (by omega : 0 < D')
+    have hg : ∀ c ∈ t2ocSph f whi, ∀ q ∈ t2ocSph f D',
+        twoPt Gb β J c q ≤ C / ((D' : ℝ) / 2) ^ 2 := by
+      intro c hc q hq
+      have := t2oc_sep (mS hq).ge (mS hc).le
+      rw [supDist_comm_k2] at this
+      refine t2oc_box4G_le_of hC hC0 c q (by positivity) ?_
+      have : (D' : ℝ) ≤ 2 * supDist c.1 q.1 := by
+        exact_mod_cast (by omega : D' ≤ 2 * supDist c.1 q.1)
+      linarith
+    refine (t2oc_restSum_le Gb hβ hJ _ _ hg).trans ?_
+    refine (t2oc_mul3_le (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+      (t2oc_card_sph_real n u (r := whi) (by omega))
+      (t2oc_card_sph_real n u (r := D') (by omega)) (sq_nonneg _)).trans ?_
+    have e : 216 * (whi : ℝ) ^ 3 * (216 * (D' : ℝ) ^ 3) * (C / ((D' : ℝ) / 2) ^ 2) ^ 2
+        = 746496 * (C ^ 2 * (whi : ℝ) ^ 3 / D') := by
+      field_simp; ring
+    rw [e, t2ocK]
+    have hX : 0 ≤ C ^ 2 * (whi : ℝ) ^ 3 / D' := by positivity
+    calc _ ≤ 71663616 * (C ^ 2 * (whi : ℝ) ^ 3 / D') := by linarith
+      _ = _ := by ring
+  -- inner return `D → rlo`
+  have hR1 : ∀ z : {v // v ∈ boxFinset 4 n}, (∀ b : {v // v ∈ boxFinset 4 n},
+      supDist u.1 b.1 < rhi → twoPt Gb β J b z ≤ 3 * twoPt Gb β J u z) →
+      t2ocRetSum Gb β J u z (t2ocSph f D) (t2ocBall f rlo) ≤
+        t2ocK C * ((rlo : ℝ) ^ 4 / D) * twoPt Gb β J u z := by
+    intro z hz
+    have hDp : (0 : ℝ) < D := by exact_mod_cast (by omega : 0 < D)
+    refine (t2oc_retSum_le Gb hβ hJ u z _ _ (g₁ := C / (D : ℝ) ^ 2)
+      (g₂ := C / ((D : ℝ) / 2) ^ 2) (g₃ := 3 * twoPt Gb β J u z) ?_ ?_ ?_).trans ?_
+    · intro a ha
+      exact t2oc_box4G_le_of hC hC0 u a hDp (by rw [mS ha])
+    · intro a ha b hb
+      have := t2oc_sep (mS ha).ge (mB hb)
+      refine t2oc_box4G_le_of hC hC0 a b (by positivity) ?_
+      have : (D : ℝ) ≤ 2 * supDist a.1 b.1 := by
+        exact_mod_cast (by omega : D ≤ 2 * supDist a.1 b.1)
+      linarith
+    · intro b hb
+      exact hz b (by have := mB hb; omega)
+    have hG := h0 u z
+    refine (t2oc_mul3_le (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+      (t2oc_card_sph_real n u (r := D) (by omega))
+      (t2oc_card_ball_real n u (r := rlo) (by omega)) (by positivity)).trans ?_
+    have e : 216 * (D : ℝ) ^ 3 * (432 * (rlo : ℝ) ^ 4) *
+        (C / (D : ℝ) ^ 2 * (C / ((D : ℝ) / 2) ^ 2 * (3 * twoPt Gb β J u z)))
+        = 1119744 * (C ^ 2 * (rlo : ℝ) ^ 4 / D * twoPt Gb β J u z) := by
+      field_simp; ring
+    rw [e, t2ocK]
+    have hX : 0 ≤ C ^ 2 * (rlo : ℝ) ^ 4 / D * twoPt Gb β J u z := by positivity
+    calc _ ≤ 71663616 * (C ^ 2 * (rlo : ℝ) ^ 4 / D * twoPt Gb β J u z) := by linarith
+      _ = _ := by ring
+  -- outer return `rhi → D'`
+  have hR2 : ∀ z : {v // v ∈ boxFinset 4 n}, (∀ b : {v // v ∈ boxFinset 4 n},
+      supDist u.1 b.1 < rhi → twoPt Gb β J b z ≤ 3 * twoPt Gb β J u z) →
+      t2ocRetSum Gb β J u z (t2ocSph f rhi) (t2ocBall f D') ≤
+        t2ocK C * ((D' : ℝ) ^ 4 / rhi) * twoPt Gb β J u z := by
+    intro z hz
+    have hDp : (0 : ℝ) < rhi := by exact_mod_cast (by omega : 0 < rhi)
+    refine (t2oc_retSum_le Gb hβ hJ u z _ _ (g₁ := C / (rhi : ℝ) ^ 2)
+      (g₂ := C / ((rhi : ℝ) / 2) ^ 2) (g₃ := 3 * twoPt Gb β J u z) ?_ ?_ ?_).trans ?_
+    · intro a ha
+      exact t2oc_box4G_le_of hC hC0 u a hDp (by rw [mS ha])
+    · intro a ha b hb
+      have := t2oc_sep (mS ha).ge (mB hb)
+      refine t2oc_box4G_le_of hC hC0 a b (by positivity) ?_
+      have : (rhi : ℝ) ≤ 2 * supDist a.1 b.1 := by
+        exact_mod_cast (by omega : rhi ≤ 2 * supDist a.1 b.1)
+      linarith
+    · intro b hb
+      exact hz b (by have := mB hb; omega)
+    have hG := h0 u z
+    refine (t2oc_mul3_le (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+      (t2oc_card_sph_real n u (r := rhi) (by omega))
+      (t2oc_card_ball_real n u (r := D') (by omega)) (by positivity)).trans ?_
+    have e : 216 * (rhi : ℝ) ^ 3 * (432 * (D' : ℝ) ^ 4) *
+        (C / (rhi : ℝ) ^ 2 * (C / ((rhi : ℝ) / 2) ^ 2 * (3 * twoPt Gb β J u z)))
+        = 1119744 * (C ^ 2 * (D' : ℝ) ^ 4 / rhi * twoPt Gb β J u z) := by
+      field_simp; ring
+    rw [e, t2ocK]
+    have hX : 0 ≤ C ^ 2 * (D' : ℝ) ^ 4 / rhi * twoPt Gb β J u z := by positivity
+    calc _ ≤ 71663616 * (C ^ 2 * (D' : ℝ) ^ 4 / rhi * twoPt Gb β J u z) := by linarith
+      _ = _ := by ring
+  have hy' := hR1 y hhy
+  have hy'' := hR2 y hhy
+  have hx' := hR1 x hhx
+  have hx'' := hR2 x hhx
+  refine (Eq.trans_le (tsum_congr fun p => by congr) key).trans ?_
+  set t1 := (D : ℝ) ^ 4 / wlo
+  set t2 := (whi : ℝ) ^ 3 / D'
+  set t3 := (rlo : ℝ) ^ 4 / D
+  set t4 := (D' : ℝ) ^ 4 / rhi
+  have hK : 0 ≤ t2ocK C := by unfold t2ocK; positivity
+  have ht : 0 ≤ t1 ∧ 0 ≤ t2 ∧ 0 ≤ t3 ∧ 0 ≤ t4 := ⟨by positivity, by positivity, by positivity,
+    by positivity⟩
+  have hGy := h0 u y
+  have hGx := h0 u x
+  have hZZ : 0 ≤ Zy * Zx := mul_nonneg hZy hZx
+  calc _ ≤ Zy * Zx * (t2ocK C * t1 + t2ocK C * t2) +
+        Z0 * Zx * (t2ocK C * t3 * twoPt Gb β J u y + t2ocK C * t4 * twoPt Gb β J u y) +
+        Z0 * Zy * (t2ocK C * t3 * twoPt Gb β J u x + t2ocK C * t4 * twoPt Gb β J u x) := by
+        gcongr
+    _ = t2ocK C * (t1 + t2 + 2 * t3 + 2 * t4) * (Zy * Zx) := by rw [eZy, eZx]; ring
+    _ ≤ t2ocTheta C rlo D wlo whi D' rhi * (Zy * Zx) := by
+        refine mul_le_mul_of_nonneg_right ?_ hZZ
+        unfold t2ocTheta
+        nlinarith [ht.1, ht.2.1, ht.2.2.1, ht.2.2.2, hK]
+
+end Box
 
 end Triviality
 end Ising
