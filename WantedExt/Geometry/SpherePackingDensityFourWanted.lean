@@ -10,6 +10,7 @@ module
 
 public import Batteries.Util.ProofWanted
 public import MathlibExt.Geometry.SpherePackingDensityFour
+public import MathlibExt.Geometry.SpherePackingD4Cert
 
 @[expose] public section
 
@@ -36,9 +37,11 @@ optimized value finite. No optimum-attainment assertion is made.
 
 The three displayed upper decimals and the displayed lower decimal are
 approximations to the exact converted expressions, not extra exact bounds.
-The primary tables call their center-density numbers bounds. Their numerical
-certificates have not been replayed here. The four deep bound statements and
-periodic approximation are `theorem_wanted` goals, not proofs or axioms.
+The periodic approximation theorem, the `D₄` lattice lower bound `π²/16`, and
+the Cohn–Elkies (2003) Table 3 upper bounds (`0.13126` and Rogers `0.13127`)
+are proved in `MathlibExt.Geometry.SpherePackingPeriodicApprox` and
+`MathlibExt.Geometry.SpherePackingD4Cert`. The sharper three-point SDP bound
+`upperBound_dLOV2014_wanted` remains a `theorem_wanted` goal.
 The catalogue states no open exact-value conjecture, so this is a WantedExt
 entry, not an OpenConjectures entry.
 -/
@@ -105,15 +108,17 @@ def lowerBound_dLOV2014 : Prop :=
 $\Delta_4$ of $\mathbb{R}^4$, the supremum of the upper densities of all packings of congruent
 balls in $\mathbb{R}^4$, satisfies $\Delta_4 \le \frac{\pi^2}{2} \cdot \frac{13127}{100000}$.
 
-Source: CE2003 Table 3. Known literature bound; no Lean proof supplied. -/
-theorem_wanted upperBound_CE2003_Rogers_wanted : upperBound_CE2003_Rogers
+Source: CE2003 Table 3. Proved via `MathlibExt.Geometry.SpherePackingD4Cert`. -/
+theorem upperBound_CE2003_Rogers_wanted : upperBound_CE2003_Rogers :=
+  MathlibExt.Geometry.SpherePackingD4Cert.upperBound_CE2003_Rogers_proved
 
 /-- **Cohn–Elkies upper bound for sphere packing in dimension four.** The sphere packing density
 $\Delta_4$ of $\mathbb{R}^4$, the supremum of the upper densities of all packings of congruent
 balls in $\mathbb{R}^4$, satisfies $\Delta_4 \le \frac{\pi^2}{2} \cdot \frac{13126}{100000}$.
 
-Source: CE2003 Table 3. Known literature bound; no Lean proof supplied. -/
-theorem_wanted upperBound_CE2003_new_wanted : upperBound_CE2003_new
+Source: CE2003 Table 3. Proved via `MathlibExt.Geometry.SpherePackingD4Cert`. -/
+theorem upperBound_CE2003_new_wanted : upperBound_CE2003_new :=
+  MathlibExt.Geometry.SpherePackingD4Cert.upperBound_CE2003_new_proved
 
 /-- **de Laat–Oliveira–Vallentin upper bound for sphere packing in dimension four.** The sphere
 packing density $\Delta_4$ of $\mathbb{R}^4$, the supremum of the upper densities of all packings
@@ -127,8 +132,9 @@ theorem_wanted upperBound_dLOV2014_wanted : upperBound_dLOV2014
 of $\mathbb{R}^4$, the supremum of the upper densities of all packings of congruent balls in
 $\mathbb{R}^4$, satisfies $\frac{\pi^2}{16} \le \Delta_4$.
 
-Source: dLOV2014 Table 1. Known literature bound; no Lean proof supplied. -/
-theorem_wanted lowerBound_dLOV2014_wanted : lowerBound_dLOV2014
+Source: dLOV2014 Table 1. Proved via `MathlibExt.Geometry.SpherePackingPeriodicApprox`. -/
+theorem lowerBound_dLOV2014_wanted : lowerBound_dLOV2014 :=
+  MathlibExt.Geometry.SpherePackingPeriodicApprox.lowerBound_dLOV2014_proved
 
 /-- **Periodic packings approach the optimal density in dimension four.** For a packing $Q$ of
 congruent balls in $\mathbb{R}^4$, let its upper density $\overline{\delta}(Q)$ be the limit
@@ -140,9 +146,10 @@ $\mathbb{R}^4$, meaning that its set of centers is a finite union of translates 
 $\mathbb{Z}b_1 + \mathbb{Z}b_2 + \mathbb{Z}b_3 + \mathbb{Z}b_4$ for some basis $b_1, \dots, b_4$ of
 $\mathbb{R}^4$, such that $\Delta_4 \le \overline{\delta}(P) + \varepsilon$.
 
-Source: CE2003 introduction and Appendix A. Known periodic approximation;
-no Lean proof supplied and no exact optimum-attainment claim. -/
-theorem_wanted periodicApproximation_wanted : periodicApproximation
+Source: CE2003 introduction and Appendix A. Proved via
+`MathlibExt.Geometry.SpherePackingPeriodicApprox`. -/
+theorem periodicApproximation_wanted : periodicApproximation :=
+  MathlibExt.Geometry.SpherePackingPeriodicApprox.periodicApproximation_proved
 
 end
 end MathlibExt.Geometry.SpherePackingDensityFourWanted
