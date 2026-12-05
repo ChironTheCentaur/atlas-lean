@@ -646,7 +646,8 @@ theorem wInt_ivRW_left_le (n : ℕ) (x₁ x₂ x₃ x₄ u : {v // v ∈ boxFins
       | (congr 1; funext q; split_ifs with ha hb hb <;>
           first | rfl | exact absurd ha hb | exact absurd hb ha)
   refine Eq.trans_le (?_ : _ = wInt (pairW G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc x₂ u)
-      (pairSrc x₁ u)) (fun p => if P (pairSum G p) ∧ CurrentConnected G (pairSum G p) x₁ u then 1 else 0) *
+      (pairSrc x₁ u)) (fun p => if P (pairSum G p) ∧ CurrentConnected G (pairSum G p) x₁ u
+        then 1 else 0) *
     wInt (pairW G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc x₄ u) (pairSrc x₃ u))
       (fun _ => 1)) ?_
   · rw [← hM]
@@ -655,9 +656,6 @@ theorem wInt_ivRW_left_le (n : ℕ) (x₁ x₂ x₃ x₄ u : {v // v ∈ boxFins
       | (congr 1; funext q; split_ifs with ha hb hb <;>
           first | rfl | exact absurd ha hb | exact absurd hb ha)
   rw [h1]
-  change _ * _ ≤ ε * ((Sharpness.currentSum G (Ising.betaC 4) (unitEdgeCoupling G)
-    (pairSrc x₂ u) * Sharpness.currentSum G (Ising.betaC 4) (unitEdgeCoupling G)
-    (pairSrc x₁ u)) * _)
   rw [← h2]
   calc _ ≤ ε * (Sharpness.currentSum G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc x₂ u) *
           Sharpness.currentSum G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc x₁ u)) *
@@ -712,15 +710,164 @@ theorem wInt_ivRW_right_le (n : ℕ) (x₁ x₂ x₃ x₄ u : {v // v ∈ boxFin
       | (congr 1; funext q; split_ifs with ha hb hb <;>
           first | rfl | exact absurd ha hb | exact absurd hb ha)
   rw [h1]
-  change _ * _ ≤ ε * (_ * (Sharpness.currentSum G (Ising.betaC 4) (unitEdgeCoupling G)
-    (pairSrc x₄ u) * Sharpness.currentSum G (Ising.betaC 4) (unitEdgeCoupling G)
-    (pairSrc x₃ u)))
   rw [← h2]
   calc _ ≤ wInt (pairW G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc x₂ u) (pairSrc x₁ u))
           (fun _ => 1) * (ε * (Sharpness.currentSum G (Ising.betaC 4) (unitEdgeCoupling G)
             (pairSrc x₄ u) * Sharpness.currentSum G (Ising.betaC 4) (unitEdgeCoupling G)
             (pairSrc x₃ u))) := mul_le_mul_of_nonneg_left h hnn
     _ = _ := by ring
+
+/-- Summability of `w · (1_A + 1_B)`. -/
+lemma summable_mul_ind_add {Ω : Type*} {w : Ω → ℝ} (hw : Summable w) (hw0 : ∀ ω, 0 ≤ w ω)
+    (A B : Ω → Prop) [DecidablePred A] [DecidablePred B] :
+    Summable fun ω => w ω * ((if A ω then (1 : ℝ) else 0) + (if B ω then 1 else 0)) :=
+  summable_mul_of_abs_le hw hw0 (C := 2) fun ω => by split_ifs <;> norm_num
+
+open Classical in
+/-- **Pointwise: one-sided window event ⇒ two disjoint crossings (0 Props).** For a pair `p` of
+currents in `B_n`, `1[OS_W(n₁ + n₂) ∧ x ↔ u] ≤ 1[2Cross_{[r₁+2, w)}] + 1[2Cross_{[wh+1, r₂-1)}]`
+when the window `W` lies in `[w, wh)` and `x` at height `≥ r₂`. -/
+lemma oneSided_ind_le_twoCross (n : ℕ) (u x : {v // v ∈ boxFinset 4 n})
+    (W : Finset {v // v ∈ boxFinset 4 n}) {r₁ w wh r₂ : ℕ}
+    (hW : ∀ v ∈ W, w ≤ supDist u.1 v.1 ∧ supDist u.1 v.1 < wh)
+    (hw : r₁ + 2 ≤ w) (hwh : w ≤ wh) (hr : wh + 2 ≤ r₂) (hx : r₂ ≤ supDist u.1 x.1)
+    (p : (↥(graphS 4 (boxFinset 4 n)).edgeFinset → ℕ) ×
+      (↥(graphS 4 (boxFinset 4 n)).edgeFinset → ℕ)) :
+    (if ivOneSidedIn n u W r₁ r₂ (pairSum (graphS 4 (boxFinset 4 n)) p) ∧
+        CurrentConnected (graphS 4 (boxFinset 4 n)) (pairSum (graphS 4 (boxFinset 4 n)) p) x u
+      then (1 : ℝ) else 0) ≤
+      (if TwoDisjointBufferCrossings (graphS 4 (boxFinset 4 n)) (ivInnerEdge n u (r₁ + 2))
+          (fun e => ¬ ivInnerEdge n u w e) (pairSumE (graphS 4 (boxFinset 4 n)) p)
+        then 1 else 0) +
+      (if TwoDisjointBufferCrossings (graphS 4 (boxFinset 4 n)) (ivInnerEdge n u (wh + 1))
+          (fun e => ¬ ivInnerEdge n u (r₂ - 1) e) (pairSumE (graphS 4 (boxFinset 4 n)) p)
+        then 1 else 0) := by
+  set G := graphS 4 (boxFinset 4 n)
+  have hk : pairSum G p = ofEdgeFun G (pairSumE G p) := by
+    rw [ofEdgeFun_pairSumE]
+    rfl
+  by_cases hos : ivOneSidedIn n u W r₁ r₂ (pairSum G p) ∧ CurrentConnected G (pairSum G p) x u
+  · rw [ite_eq_left hos]
+    obtain ⟨⟨v, hvW, huv, hsh⟩, hxu⟩ := hos
+    rw [hk] at huv hsh hxu
+    obtain ⟨hv, hv'⟩ := hW v hvW
+    rcases twoCross_of_oneSided u hw hwh hr (pairSumE G p) hv hv' huv hx
+        (SimpleGraph.Reachable.symm hxu) hsh with h | h
+    · exact le_add_of_le_of_nonneg (ite_eq_left h).ge (by split_ifs <;> norm_num)
+    · exact le_add_of_nonneg_of_le (by split_ifs <;> norm_num) (ite_eq_left h).ge
+  · rw [ite_eq_right hos]
+    exact add_nonneg (by split_ifs <;> norm_num) (by split_ifs <;> norm_num)
+
+open Classical in
+/-- **Two-source pair bound for the one-sided event (0 Props).** If the inner and outer
+two-crossing weights of `Z^{yu, xu}` are `≤ εI Z^{yu}[1] Z^{xu}[1]` and `≤ εO Z^{yu}[1] Z^{xu}[1]`,
+then `Z^{yu, xu}[OS_W ∧ x ↔ u] ≤ (εI + εO) Z^{yu}[1] Z^{xu}[1]`. -/
+theorem wInt_ivPairW2_oneSided_le (n : ℕ) (y x u : {v // v ∈ boxFinset 4 n})
+    (W : Finset {v // v ∈ boxFinset 4 n}) {r₁ w wh r₂ : ℕ}
+    (hW : ∀ v ∈ W, w ≤ supDist u.1 v.1 ∧ supDist u.1 v.1 < wh)
+    (hw : r₁ + 2 ≤ w) (hwh : w ≤ wh) (hr : wh + 2 ≤ r₂) (hx : r₂ ≤ supDist u.1 x.1)
+    {εI εO : ℝ}
+    (hI : wInt (ivPairW2 n y x u) (fun p => if TwoDisjointBufferCrossings
+        (graphS 4 (boxFinset 4 n)) (ivInnerEdge n u (r₁ + 2)) (fun e => ¬ ivInnerEdge n u w e)
+        (pairSumE (graphS 4 (boxFinset 4 n)) p) then 1 else 0) ≤
+      εI * (wInt (ivSingleW n y u) (fun _ => 1) * wInt (ivSingleW n x u) (fun _ => 1)))
+    (hO : wInt (ivPairW2 n y x u) (fun p => if TwoDisjointBufferCrossings
+        (graphS 4 (boxFinset 4 n)) (ivInnerEdge n u (wh + 1))
+        (fun e => ¬ ivInnerEdge n u (r₂ - 1) e)
+        (pairSumE (graphS 4 (boxFinset 4 n)) p) then 1 else 0) ≤
+      εO * (wInt (ivSingleW n y u) (fun _ => 1) * wInt (ivSingleW n x u) (fun _ => 1))) :
+    wInt (ivPairW2 n y x u) (fun p => if ivOneSidedIn n u W r₁ r₂
+        (pairSum (graphS 4 (boxFinset 4 n)) p) ∧ CurrentConnected (graphS 4 (boxFinset 4 n))
+          (pairSum (graphS 4 (boxFinset 4 n)) p) x u then 1 else 0) ≤
+      (εI + εO) * (wInt (ivSingleW n y u) (fun _ => 1) * wInt (ivSingleW n x u) (fun _ => 1)) := by
+  set G := graphS 4 (boxFinset 4 n)
+  have hJ : ∀ e ∈ G.edgeFinset, 0 ≤ unitEdgeCoupling G e := fun e _ =>
+    unitEdgeCoupling_nonneg G e
+  have hw' := summable_pairW G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc y u) (pairSrc x u)
+  have hw0 := pairW_nonneg G betaC_four_pos.le hJ (pairSrc y u) (pairSrc x u)
+  have hs : ∀ (Q : _ → Prop) [DecidablePred Q], Summable fun p =>
+      ivPairW2 n y x u p * (if Q p then (1 : ℝ) else 0) := fun Q _ =>
+    summable_mul_of_abs_le hw' hw0 fun p => abs_ite_one_zero_le _
+  refine (wInt_mono hw0 (hs _) (summable_mul_ind_add hw' hw0 _ _)
+    (oneSided_ind_le_twoCross n u x W hW hw hwh hr hx)).trans ?_
+  rw [wInt_add_eq (hs _) (hs _)]
+  linarith
+
+open Classical in
+/-- **The one-sided window event under the re-rooted weight (0 Props, per `u`).** With the window
+`W ⊆ [w, wh)`, `r₁ + 2 ≤ w ≤ wh`, `wh + 2 ≤ r₂` and `x₁, x₃` at height `≥ r₂`: if the inner and
+outer two-crossing weights of `Z^{x₂u, x₁u}` and of `Z^{x₄u, x₃u}` are bounded by `εI` and `εO`
+(times the product of the two one-source weights), then
+`Z_u[OS_W(n₁ + n₁') ∨ OS_W(n₂ + n₂')] ≤ 2 (εI + εO) Z_u[1]`. -/
+theorem wInt_ivRW_oneSided_le (n : ℕ) (x₁ x₂ x₃ x₄ u : {v // v ∈ boxFinset 4 n})
+    (W : Finset {v // v ∈ boxFinset 4 n}) {r₁ w wh r₂ : ℕ}
+    (hW : ∀ v ∈ W, w ≤ supDist u.1 v.1 ∧ supDist u.1 v.1 < wh)
+    (hw : r₁ + 2 ≤ w) (hwh : w ≤ wh) (hr : wh + 2 ≤ r₂)
+    (hx₁ : r₂ ≤ supDist u.1 x₁.1) (hx₃ : r₂ ≤ supDist u.1 x₃.1) {εI εO : ℝ}
+    (hI₁ : wInt (ivPairW2 n x₂ x₁ u) (fun p => if TwoDisjointBufferCrossings
+        (graphS 4 (boxFinset 4 n)) (ivInnerEdge n u (r₁ + 2)) (fun e => ¬ ivInnerEdge n u w e)
+        (pairSumE (graphS 4 (boxFinset 4 n)) p) then 1 else 0) ≤
+      εI * (wInt (ivSingleW n x₂ u) (fun _ => 1) * wInt (ivSingleW n x₁ u) (fun _ => 1)))
+    (hO₁ : wInt (ivPairW2 n x₂ x₁ u) (fun p => if TwoDisjointBufferCrossings
+        (graphS 4 (boxFinset 4 n)) (ivInnerEdge n u (wh + 1))
+        (fun e => ¬ ivInnerEdge n u (r₂ - 1) e)
+        (pairSumE (graphS 4 (boxFinset 4 n)) p) then 1 else 0) ≤
+      εO * (wInt (ivSingleW n x₂ u) (fun _ => 1) * wInt (ivSingleW n x₁ u) (fun _ => 1)))
+    (hI₂ : wInt (ivPairW2 n x₄ x₃ u) (fun p => if TwoDisjointBufferCrossings
+        (graphS 4 (boxFinset 4 n)) (ivInnerEdge n u (r₁ + 2)) (fun e => ¬ ivInnerEdge n u w e)
+        (pairSumE (graphS 4 (boxFinset 4 n)) p) then 1 else 0) ≤
+      εI * (wInt (ivSingleW n x₄ u) (fun _ => 1) * wInt (ivSingleW n x₃ u) (fun _ => 1)))
+    (hO₂ : wInt (ivPairW2 n x₄ x₃ u) (fun p => if TwoDisjointBufferCrossings
+        (graphS 4 (boxFinset 4 n)) (ivInnerEdge n u (wh + 1))
+        (fun e => ¬ ivInnerEdge n u (r₂ - 1) e)
+        (pairSumE (graphS 4 (boxFinset 4 n)) p) then 1 else 0) ≤
+      εO * (wInt (ivSingleW n x₄ u) (fun _ => 1) * wInt (ivSingleW n x₃ u) (fun _ => 1))) :
+    wInt (ivRW n x₁ x₂ x₃ x₄ u) (fun q =>
+        if ivOneSidedIn n u W r₁ r₂ (pairSum (graphS 4 (boxFinset 4 n)) q.1) ∨
+          ivOneSidedIn n u W r₁ r₂ (pairSum (graphS 4 (boxFinset 4 n)) q.2) then 1 else 0) ≤
+      2 * (εI + εO) * wInt (ivRW n x₁ x₂ x₃ x₄ u) (fun _ => 1) := by
+  set G := graphS 4 (boxFinset 4 n)
+  have hβ := betaC_four_pos.le
+  have hJ : ∀ e ∈ G.edgeFinset, 0 ≤ unitEdgeCoupling G e := fun e _ =>
+    unitEdgeCoupling_nonneg G e
+  have hwS := summable_reRootedWeight G (Ising.betaC 4) (unitEdgeCoupling G)
+    (pairSrc x₁ x₂) ∅ (pairSrc x₃ x₄) ∅ x₁ x₃ u
+  have hw0 := reRootedWeight_nonneg G hβ hJ (pairSrc x₁ x₂) ∅ (pairSrc x₃ x₄) ∅ x₁ x₃ u
+  have hs : ∀ (Q : FourCurrentConfig G → Prop) [DecidablePred Q], Summable fun q =>
+      ivRW n x₁ x₂ x₃ x₄ u q * (if Q q then (1 : ℝ) else 0) := fun Q _ =>
+    summable_mul_of_abs_le hwS hw0 fun q => abs_ite_one_zero_le _
+  have hpt : ∀ q, ivRW n x₁ x₂ x₃ x₄ u q ≠ 0 →
+      (if ivOneSidedIn n u W r₁ r₂ (pairSum G q.1) ∨ ivOneSidedIn n u W r₁ r₂ (pairSum G q.2)
+        then (1 : ℝ) else 0) ≤
+      (if ivOneSidedIn n u W r₁ r₂ (pairSum G q.1) ∧ CurrentConnected G (pairSum G q.1) x₁ u
+        then 1 else 0) +
+      (if ivOneSidedIn n u W r₁ r₂ (pairSum G q.2) ∧ CurrentConnected G (pairSum G q.2) x₃ u
+        then 1 else 0) := by
+    intro q hq
+    have hc : CurrentConnected G (pairSum G q.1) x₁ u ∧
+        CurrentConnected G (pairSum G q.2) x₃ u := by
+      by_contra hc
+      apply hq
+      exact mul_eq_zero_of_right _ (ite_eq_right hc)
+    by_cases h1 : ivOneSidedIn n u W r₁ r₂ (pairSum G q.1) ∨
+        ivOneSidedIn n u W r₁ r₂ (pairSum G q.2)
+    · rw [ite_eq_left h1]
+      rcases h1 with h | h
+      · exact le_add_of_le_of_nonneg (ite_eq_left (⟨h, hc.1⟩ : ivOneSidedIn n u W r₁ r₂
+          (pairSum G q.1) ∧ CurrentConnected G (pairSum G q.1) x₁ u)).ge
+          (by split_ifs <;> norm_num)
+      · exact le_add_of_nonneg_of_le (by split_ifs <;> norm_num)
+          (ite_eq_left (⟨h, hc.2⟩ : ivOneSidedIn n u W r₁ r₂
+          (pairSum G q.2) ∧ CurrentConnected G (pairSum G q.2) x₃ u)).ge
+    · rw [ite_eq_right h1]
+      exact add_nonneg (by split_ifs <;> norm_num) (by split_ifs <;> norm_num)
+  refine (wInt_mono_of_ne_zero hw0 (hs _) (summable_mul_ind_add hwS hw0 _ _) hpt).trans ?_
+  rw [wInt_add_eq (hs _) (hs _)]
+  have hL := wInt_ivRW_left_le n x₁ x₂ x₃ x₄ u (ivOneSidedIn n u W r₁ r₂)
+    (wInt_ivPairW2_oneSided_le n x₂ x₁ u W hW hw hwh hr hx₁ hI₁ hO₁)
+  have hR := wInt_ivRW_right_le n x₁ x₂ x₃ x₄ u (ivOneSidedIn n u W r₁ r₂)
+    (wInt_ivPairW2_oneSided_le n x₄ x₃ u W hW hw hwh hr hx₃ hI₂ hO₂)
+  linarith
 
 end ShellOneSided
 
