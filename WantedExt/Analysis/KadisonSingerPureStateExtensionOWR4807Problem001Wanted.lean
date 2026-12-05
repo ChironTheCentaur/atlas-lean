@@ -20,6 +20,7 @@ public import Batteries.Util.ProofWanted
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import MathlibExt.Analysis.CStarAlgebra.KadisonSinger.PureStateExtension
 
 @[expose] public section
 
@@ -34,8 +35,8 @@ UnsolvedMath record UM-30001746 (`OWR-4807-001`), dataset ulamai/UnsolvedMath v1
 functionals on a C*-algebra are automatically bounded). States and pure states on the diagonal
 operators (the atomic masa `ℓ^∞`) are given by their values on diagonal operators; a pure state is
 an extreme point of the diagonal states. A unique state extension is automatically pure. MathlibExt
-proves the equivalent Anderson paving form (`kadison_singer_paving`); the reduction to pure states
-is not in the repository.
+proves the equivalent Anderson paving form (`kadison_singer_paving`), and
+`MathlibExt.Analysis.CStarAlgebra.KadisonSinger.PureStateExtension` derives the pure-state form.
 -/
 
 open scoped ComplexOrder
@@ -88,6 +89,7 @@ Kadison-Singer problem, Ann. of Math. (2) 182 (2015), 327-350, proof of Weaver's
 of Anderson's paving conjecture, each known to imply that every pure state on the diagonal masa of
 B(ℓ²) has a unique state extension, https://doi.org/10.4007/annals.2015.182.1.8.
 -/
-public theorem_wanted pureStateUniqueExtension_holds : pureStateUniqueExtension
+public theorem pureStateUniqueExtension_holds : pureStateUniqueExtension :=
+  MathlibExt.Analysis.CStarAlgebra.KadisonSinger.PureState.pureStateUniqueExtension_holds
 
 end MathlibExt.Analysis.KadisonSingerPureStateExtensionOWR4807Problem001Wanted
