@@ -28,10 +28,10 @@ variables `(Δ_σ, Δ_ε)`.
 2. **Section B (`IslandRect`): rectangles.** `IslandRect` is a closed rectangle in the
    `(Δ_σ, Δ_ε)` plane. `IslandRect.ge_of_bern2` is the rectangle version of #32's strip
    certificate: if `f` pulled back to `[0, 1]²` is a Bernstein form with all coefficients `≥ δ`,
-   then `f ≥ δ` on the rectangle; `IslandRect.family_ge_of_bern2` is the same with coefficients
-   depending on a further parameter (a Casimir or dimension variable), which is how #32 handles
-   the operator families. `RectExcludes Sys R` says no point of `R` solves `Sys`, and
-   `mixedRectExcludes` produces it for the `Λ = 3` mixed system from one functional with the
+   then `f ≥ δ` on the rectangle; `IslandRect.family_nonneg_of_bern2` is the same with `δ = 0`
+   and coefficients depending on a further parameter (a Casimir or dimension variable), which is
+   how #32 handles the operator families. `RectExcludes Sys R` says no point of `R` solves `Sys`,
+   and `mixedRectExcludes` produces it for the `Λ = 3` mixed system from one functional with the
    hypotheses of `MixedCorrelator3DSolution.exclusion` holding on the whole rectangle.
 3. **Section C (`IslandCover`): cover to enclosure.** `SlabGrid a b c d` is a grid of rectangles
    over the slab `[a, b] × [c, d]`; it covers the slab (`SlabGrid.cover`, no monotonicity of the

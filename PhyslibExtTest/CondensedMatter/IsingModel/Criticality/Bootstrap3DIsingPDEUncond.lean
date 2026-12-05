@@ -14,7 +14,8 @@ public import Mathlib
 /-!
 # Tests for `Criticality.Bootstrap3DIsingPDEUncond`
 
-* `RadialGegenbauerPositivity` holds at every spin, with no hypothesis.
+* `RadialGegenbauerPositivity` holds at every spin, with no hypothesis (even spins `2`, `6`; the
+  odd spin `7` is vacuous).
 * The `Λ = 7` headline and the PDE-route capstone with no named Prop.
 * The island statement under the island enclosure only.
 -/
@@ -27,6 +28,11 @@ open StatMech.Ising.Criticality.Bootstrap3D
 
 example : RadialGegenbauerPositivity 0 := radialGegenbauerPositivity_uncond 0
 
+example : RadialGegenbauerPositivity 2 := radialGegenbauerPositivity_uncond 2
+
+example : RadialGegenbauerPositivity 6 := radialGegenbauerPositivity_uncond 6
+
+-- odd spin: the unitarity premise needs `Even ℓ`, so this instance is vacuous; kept as a control.
 example : RadialGegenbauerPositivity 7 := radialGegenbauerPositivity_uncond 7
 
 example (S : Unitary3DCrossingSolution7RP ising3dDeltaSigma) :
