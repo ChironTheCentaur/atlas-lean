@@ -244,7 +244,7 @@ end RelHarnack
 section DoubleRegular
 
 /-- The drop ratio `4⁹⁶` of a double-regular run. -/
-def drRatio : ℝ := 4 ^ 96
+@[irreducible] def drRatio : ℝ := 4 ^ 96
 
 lemma drRatio_nonneg : (0 : ℝ) ≤ drRatio := by
   norm_num [drRatio]
@@ -421,7 +421,7 @@ theorem box_sum_le_drS (K : ℕ) : ∑ y ∈ boxFinset 4 (4 ^ (K + 1)), Gc y ≤
   linarith
 
 /-- The uniform diagonal constant `C_diag = 20736 · 256 · 4¹⁹²`. -/
-def drCdiag : ℝ := 20736 * 256 * 4 ^ 192
+@[irreducible] def drCdiag : ℝ := 20736 * 256 * 4 ^ 192
 
 /-- **Uniform diagonal ratio at a double-regular scale:** for `‖z‖_∞ ≤ 2·4^K`,
 `∑_{‖y‖_∞ ≤ 4^{K+1}} G(y) ≤ C_diag · 4^{4K} · G(z)`. -/
