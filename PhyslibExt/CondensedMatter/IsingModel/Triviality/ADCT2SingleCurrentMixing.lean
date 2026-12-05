@@ -1109,6 +1109,139 @@ lemma mixR4_le_ratio {u t a b : {v // v ∈ boxFinset 4 n}} {s : ℝ} (hs1 : s <
         mul_le_mul_of_nonneg_right h1 (by positivity)
     _ = box4G n a b * (box4G n a t * box4G n u b) := by ring
 
+lemma four_mul_le_of_gap {K K' : ℕ} (hK1 : 1 ≤ K) (hgap : (4 ^ K) ^ 8 ≤ 4 ^ K') :
+    4 * 4 ^ K ≤ 4 ^ K' ∧ 4 ^ K * 4 ^ K ≤ 4 ^ K' := by
+  have hX : 4 ≤ 4 ^ K := by
+    calc 4 = 4 ^ 1 := (pow_one 4).symm
+      _ ≤ 4 ^ K := Nat.pow_le_pow_right (by norm_num) hK1
+  have h2 : (4 ^ K) ^ 2 ≤ (4 ^ K) ^ 8 := Nat.pow_le_pow_right (by omega) (by norm_num)
+  rw [sq] at h2
+  constructor
+  · nlinarith
+  · omega
+
+/-- **Near point seen from a far point:** `G_n(w, w') ≤ (1 + s)/(1 - s) · G_n(u, w')` for `w` at
+scale `K` and `w'` at a double-regular scale `K' ≫ K`. -/
+lemma box4G_near_far_le {u w w' : {v // v ∈ boxFinset 4 n}} {K K' : ℕ} {s CH : ℝ}
+    (hs0 : 0 ≤ s) (hs1 : s < 1) (hCH : 0 ≤ CH) (hK1 : 1 ≤ K) (hH : DRHarn CH K')
+    (hw : w.1 ∈ slabPts u.1 K) (hw' : w'.1 ∈ slabPts u.1 K') (hgap : (4 ^ K) ^ 8 ≤ 4 ^ K')
+    (hbig : 2 * CH ≤ s * (4 : ℝ) ^ K)
+    (hLB : (1 - s) * Gc (w'.1 - u.1) ≤ box4G n u w') :
+    box4G n w w' ≤ (1 + s) / (1 - s) * box4G n u w' := by
+  obtain ⟨h4, hXX⟩ := four_mul_le_of_gap hK1 hgap
+  have hd := slabPts_supDist hw'
+  have hsym : supDist w'.1 u.1 = supDist u.1 w'.1 := supDist_comm_k2 _ _
+  have hHar := hH w'.1 u.1 w.1 (2 * 4 ^ K) (by rw [hsym]; exact hd.1) (by rw [hsym]; exact hd.2)
+    (slabPts_supDist hw).2 (by rw [hsym]; omega)
+  have hs0' : 0 < 1 - s := by linarith
+  set X : ℝ := (4 : ℝ) ^ K with hXdef
+  set Y : ℝ := (4 : ℝ) ^ K' with hYdef
+  have hX0 : 0 < X := by positivity
+  have hXY : X * X ≤ Y := by
+    have : ((4 ^ K * 4 ^ K : ℕ) : ℝ) ≤ ((4 ^ K' : ℕ) : ℝ) := by exact_mod_cast hXX
+    push_cast at this; exact this
+  have hY0 : 0 < Y := lt_of_lt_of_le (by positivity) hXY
+  have hcast : (((2 * 4 ^ K : ℕ) : ℝ)) = 2 * X := by push_cast; rfl
+  rw [hcast] at hHar
+  have hrat : CH * (2 * X / Y) ≤ s := by
+    have e1 : CH * (2 * X / Y) ≤ CH * (2 * X / (X * X)) :=
+      mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_left (by positivity) (by positivity) hXY)
+        hCH
+    have e2 : CH * (2 * X / (X * X)) = 2 * CH / X := by field_simp
+    have e3 : 2 * CH / X ≤ s := by rw [div_le_iff₀ hX0]; linarith
+    linarith
+  have hG0 := Gc_nonneg (u.1 - w'.1)
+  have hG1 : Gc (w.1 - w'.1) ≤ (1 + s) * Gc (u.1 - w'.1) := by
+    have := (abs_le.1 hHar).2
+    have : CH * (2 * X / Y) * Gc (u.1 - w'.1) ≤ s * Gc (u.1 - w'.1) :=
+      mul_le_mul_of_nonneg_right hrat hG0
+    linarith
+  have hb := box4G_le_Gc n w w'
+  rw [Gc_sub_comm] at hb
+  rw [Gc_sub_comm u.1] at hG1
+  have hGb : Gc (w'.1 - u.1) ≤ box4G n u w' / (1 - s) := by
+    rw [le_div_iff₀ hs0']; linarith
+  calc box4G n w w' ≤ (1 + s) * Gc (w'.1 - u.1) := hb.trans hG1
+    _ ≤ (1 + s) * (box4G n u w' / (1 - s)) :=
+        mul_le_mul_of_nonneg_left hGb (by linarith)
+    _ = (1 + s) / (1 - s) * box4G n u w' := by ring
+
+/-- **Far point seen from a near point:** `G_n(w', w) ≤ s/(1 - s) · G_n(u, w)`. -/
+lemma box4G_far_near_le {u w w' : {v // v ∈ boxFinset 4 n}} {K K' : ℕ} {s C Cdg : ℝ}
+    (hs0 : 0 ≤ s) (hs1 : s < 1) (hC : 0 ≤ C) (hIR : Box4IR C) (hK1 : 1 ≤ K) (hB : DRBox Cdg K)
+    (hw : w.1 ∈ slabPts u.1 K) (hw' : w'.1 ∈ slabPts u.1 K') (hgap : (4 ^ K) ^ 8 ≤ 4 ^ K')
+    (hbig : 4 * C * Cdg ≤ s * (4 : ℝ) ^ K)
+    (hLB : (1 - s) * Gc (w.1 - u.1) ≤ box4G n u w) :
+    box4G n w' w ≤ s / (1 - s) * box4G n u w := by
+  obtain ⟨h4, hXX⟩ := four_mul_le_of_gap hK1 hgap
+  have hd := (slabPts_supDist hw).2
+  have hd' := (slabPts_supDist hw').1
+  have htri := supDist_le_add u.1 w.1 w'.1
+  have hsym : supDist w'.1 w.1 = supDist w.1 w'.1 := supDist_comm_k2 _ _
+  have hdd : 4 ^ K' ≤ 2 * supDist w'.1 w.1 := by rw [hsym]; omega
+  have hpos : 0 < 4 ^ K := by positivity
+  have hne : w ≠ w' := by
+    rintro rfl; omega
+  have hIRw := hIR n w' w hne
+  have hs0' : 0 < 1 - s := by linarith
+  set X : ℝ := (4 : ℝ) ^ K with hXdef
+  set Y : ℝ := (4 : ℝ) ^ K' with hYdef
+  set d : ℝ := (supDist w'.1 w.1 : ℝ)
+  have hX1 : 1 ≤ X := one_le_pow₀ (by norm_num)
+  have hXY8 : X ^ 8 ≤ Y := by
+    have : (((4 ^ K) ^ 8 : ℕ) : ℝ) ≤ ((4 ^ K' : ℕ) : ℝ) := by exact_mod_cast hgap
+    push_cast at this; exact this
+  have hY0 : 0 < Y := by positivity
+  have hdY : Y ≤ 2 * d := by
+    have : ((4 ^ K' : ℕ) : ℝ) ≤ ((2 * supDist w'.1 w.1 : ℕ) : ℝ) := by exact_mod_cast hdd
+    push_cast at this; exact this
+  have hd0 : 0 < d := by linarith
+  have h1 : box4G n w' w ≤ 4 * C / Y ^ 2 := by
+    refine hIRw.trans ?_
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    have : Y ^ 2 ≤ 4 * d ^ 2 := by nlinarith
+    nlinarith
+  have hone := one_le_slab_Gc hB hw
+  have hG0 := Gc_nonneg (w.1 - u.1)
+  set g := Gc (w.1 - u.1)
+  have hX4 : (4 : ℝ) ^ (4 * K) = X ^ 4 := by rw [pow_mul']
+  rw [hX4] at hone
+  have h2 : 4 * C / Y ^ 2 ≤ s * g := by
+    rw [div_le_iff₀ (by positivity)]
+    have hX5 : X ^ 4 * X ≤ Y ^ 2 := by
+      have : X ^ 4 * X ≤ X ^ 16 := by
+        rw [← pow_succ]; exact pow_le_pow_right₀ hX1 (by norm_num)
+      have h16 : X ^ 16 = (X ^ 8) ^ 2 := by ring
+      rw [h16] at this
+      exact this.trans (pow_le_pow_left₀ (by positivity) hXY8 2)
+    calc 4 * C ≤ 4 * C * (Cdg * X ^ 4 * g) := le_mul_of_one_le_right (by positivity) hone
+      _ = (4 * C * Cdg) * (X ^ 4 * g) := by ring
+      _ ≤ (s * X) * (X ^ 4 * g) := mul_le_mul_of_nonneg_right hbig (by positivity)
+      _ = s * g * (X ^ 4 * X) := by ring
+      _ ≤ s * g * Y ^ 2 := mul_le_mul_of_nonneg_left hX5 (by positivity)
+  have h3 : s * g ≤ s / (1 - s) * box4G n u w := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ hs0']
+    nlinarith
+  linarith
+
+/-- `Σ_{w ∈ S_K} G_n(w, w') ≤ C_dg 4^{4K} G(w' - u)` for `w'` in the slab. -/
+lemma sum_box4G_slab_le {u w' : {v // v ∈ boxFinset 4 n}} {K : ℕ} {Cdg : ℝ} (hB : DRBox Cdg K)
+    (hw' : w'.1 ∈ slabPts u.1 K) :
+    ∑ w ∈ slabSub n u.1 K, box4G n w w' ≤ Cdg * (4 : ℝ) ^ (4 * K) * Gc (w'.1 - u.1) := by
+  have hinj : Set.InjOn (fun w : {v // v ∈ boxFinset 4 n} => w'.1 - w.1) (slabSub n u.1 K) := by
+    intro a _ b _ h
+    exact Subtype.ext (by simpa using h)
+  calc ∑ w ∈ slabSub n u.1 K, box4G n w w' ≤ ∑ w ∈ slabSub n u.1 K, Gc (w'.1 - w.1) :=
+        Finset.sum_le_sum fun w _ => box4G_le_Gc n w w'
+    _ = ∑ y ∈ (slabSub n u.1 K).image (fun w => w'.1 - w.1), Gc y :=
+        (Finset.sum_image hinj).symm
+    _ ≤ ∑ y ∈ boxFinset 4 (4 ^ (K + 1)), Gc y := by
+        refine Finset.sum_le_sum_of_subset_of_nonneg ?_ fun y _ _ => Gc_nonneg y
+        intro y hy
+        obtain ⟨w, hw, rfl⟩ := Finset.mem_image.1 hy
+        exact slabPts_sub_mem (mem_slabSub.1 hw) hw'
+    _ ≤ _ := hB _ (slabPts_abs_le hw')
+
 end Slab4
 
 end Triviality
