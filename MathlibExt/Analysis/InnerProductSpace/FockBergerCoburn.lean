@@ -22,7 +22,37 @@ public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 /-!
 # Preliminaries for the Berger–Coburn heat-flow problem on the Fock space
 
-PARTIAL — skeleton; sections are filled in below.
+The objects of `WantedExt/Analysis/BergerCoburnHeatFlowWanted.lean` are restated here verbatim
+(`fockMeasure`, `coherent`, `combo`, `l2Norm`, `ToeplitzBounded`, `heatTransform`; each body is the
+Wanted body token for token, so the two agree by `rfl`), in the Berger–Coburn normalization
+`dμ = (2π)^{-1} e^{-|z|²/2} dA`, `k_a(z) = e^{z ā/2 - |a|²/4}`,
+`H_{1/4} g(z) = π^{-1} ∫ g(w) e^{-|z-w|²} dA(w)`, and the basic facts about them are proved.
+
+## Main results
+
+* `integral_fockMeasure` : `∫ f dμ = ∫ (2π)^{-1} e^{-|z|²/2} f(z) dA(z)`.
+* `l2Norm_coherent`, `memLp_combo` : coherent states are unit vectors of `L²(dμ)`, and their
+  finite combinations lie in `L²(dμ)`.
+* `integral_coherent_mul_conj` : the coherent-state inner product
+  `∫ k_a k̄_b dμ = e^{ā b/2 - |a|²/4 - |b|²/4}`, and `norm_integral_coherent_mul_conj` :
+  its modulus is `e^{-|a-b|²/4}`.
+* `norm_heatTransform_le` (Looi, eq. (12)) : for measurable `g` with `g k_a ∈ L²(dμ)`,
+  `|H_{1/4} g(a)| ≤ 2 ‖g k_a‖_{L²(dμ)}`; the sharper constant `2/√3` is
+  `norm_heatTransform_le_two_div_sqrt_three`.
+* `heatTransform_planeWave` : `H_{1/4} e^{i⟨ξ,·⟩} = e^{-|ξ|²/4} e^{i⟨ξ,·⟩}`.
+* `weyl_coherent`, `weyl_combo`, `l2Norm_weyl`, `integral_comp_sub_eq_weyl` : the Fock Weyl
+  operator `W_a f(w) = k_{-a}(w) f(w + a)` is an `L²(dμ)` isometry, maps `k_b` to a unimodular
+  multiple of `k_{b-a}`, and intertwines translation of the symbol with the Toeplitz form, all
+  directly on `L²(dμ)` (no Bargmann transform).
+* `toeplitzBounded_comp_sub_iff`, `heatTransform_comp_sub`, `heatTransform_bounded_comp_sub_iff` :
+  both sides of the Berger–Coburn equivalence are translation invariant.
+* `bounded_symbol_baseline` : a bounded symbol satisfies both sides
+  (`toeplitzBounded_of_norm_le`, `norm_heatTransform_le_of_norm_le`), and
+  `integrable_norm_mul_coherent_sq_of_norm_le` : a bounded measurable symbol is admissible.
+
+Reference: Sam Looi, *A counterexample to the Berger–Coburn conjecture*, arXiv:2601.20859 (2026);
+C. A. Berger and L. A. Coburn, *Heat flow and Berezin–Toeplitz estimates*, Amer. J. Math. 116
+(1994).
 -/
 
 @[expose] public section
@@ -46,13 +76,15 @@ noncomputable def combo {m : ℕ} (a c : Fin m → ℂ) (z : ℂ) : ℂ := ∑ i
 /-- The `L²(dμ)` norm. -/
 noncomputable def l2Norm (f : ℂ → ℂ) : ℝ := (∫ z, ‖f z‖ ^ 2 ∂fockMeasure) ^ (1 / 2 : ℝ)
 
-/-- `T_g` is bounded on the span of the coherent states. -/
+/-- `T_g` is bounded on the span of the coherent states: `|∫ g f φ̄ dμ| ≤ C ‖f‖ ‖φ‖` for all finite
+combinations of coherent states (the Bochner integral reads as `0` when not integrable). -/
 def ToeplitzBounded (g : ℂ → ℂ) : Prop :=
   ∃ C : ℝ, ∀ (m m' : ℕ) (a c : Fin m → ℂ) (b d : Fin m' → ℂ),
     ‖∫ z, g z * combo a c z * (starRingEnd ℂ) (combo b d z) ∂fockMeasure‖ ≤
       C * l2Norm (combo a c) * l2Norm (combo b d)
 
-/-- The heat transform `H_{1/4} g(z) = π^{-1} ∫ g(w) e^{-|z-w|²} dA(w)`. -/
+/-- The heat transform `H_{1/4} g(z) = π^{-1} ∫ g(w) e^{-|z-w|²} dA(w)` (the Bochner integral reads
+as `0` when not integrable). -/
 noncomputable def heatTransform (g : ℂ → ℂ) (z : ℂ) : ℂ :=
   (Real.pi⁻¹ : ℂ) * ∫ w, g w * (Real.exp (-‖z - w‖ ^ 2) : ℂ)
 
@@ -474,5 +506,66 @@ theorem integrable_norm_mul_coherent_sq_of_norm_le (g : ℂ → ℂ) (hg : Measu
       (Filter.Eventually.of_forall fun z => by
         rw [norm_mul]; exact mul_le_mul_of_nonneg_right (hM z) (norm_nonneg _))
   exact (memLp_two_iff_integrable_sq_norm hgk.aestronglyMeasurable).1 hgk
+
+/-! ### The coherent-state inner product -/
+
+/-- **Coherent-state inner product** in `L²(dμ)`:
+`∫ k_a k̄_b dμ = e^{ā b/2 - |a|²/4 - |b|²/4}`. -/
+theorem integral_coherent_mul_conj (a b : ℂ) :
+    ∫ z, coherent a z * (starRingEnd ℂ) (coherent b z) ∂fockMeasure =
+      exp ((starRingEnd ℂ) a * b / 2 - ‖a‖ ^ 2 / 4 - ‖b‖ ^ 2 / 4) := by
+  set c : Fin 2 → ℂ := ![((starRingEnd ℂ) a + b) / 2, I * ((starRingEnd ℂ) a - b) / 2] with hc
+  set K : ℂ := ((2 * Real.pi)⁻¹ : ℝ) * exp (-‖a‖ ^ 2 / 4 - ‖b‖ ^ 2 / 4) with hK
+  rw [integral_fockMeasure,
+    ← (Complex.volume_preserving_equiv_pi.symm _).integral_comp'
+      (fun z => fockDensity z • (coherent a z * (starRingEnd ℂ) (coherent b z)))]
+  have hpt : ∀ v : Fin 2 → ℝ,
+      fockDensity (Complex.measurableEquivPi.symm v) •
+          (coherent a (Complex.measurableEquivPi.symm v) *
+            (starRingEnd ℂ) (coherent b (Complex.measurableEquivPi.symm v))) =
+        K * exp (-(1 / 2 : ℂ) * ∑ i, ((v i : ℝ) : ℂ) ^ 2 + ∑ i, c i * (v i : ℝ)) := by
+    intro v
+    rw [Complex.measurableEquivPi_symm_apply]
+    have hn : ‖((v 0 : ℝ) : ℂ) + (v 1 : ℝ) * I‖ ^ 2 = v 0 ^ 2 + v 1 ^ 2 := by
+      rw [← Complex.normSq_eq_norm_sq, Complex.normSq_add_mul_I]
+    simp only [fockDensity, coherent, Complex.real_smul, ← Complex.exp_conj, hn, hK, hc,
+      Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
+    simp only [map_sub, map_mul, map_add, map_div₀, Complex.conj_ofReal, Complex.conj_I,
+      Complex.conj_conj, map_pow, map_ofNat]
+    push_cast
+    rw [mul_assoc, ← Complex.exp_add, mul_assoc, ← Complex.exp_add, ← Complex.exp_add]
+    congr 2
+    ring
+  simp only [hpt]
+  rw [integral_const_mul,
+    GaussianFourier.integral_cexp_neg_mul_sum_add (by norm_num : (0 : ℝ) < (1 / 2 : ℂ).re) c]
+  have hsum : (∑ i, c i ^ 2) / (4 * (1 / 2 : ℂ)) = (starRingEnd ℂ) a * b / 2 := by
+    simp only [hc, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
+    ring_nf
+    rw [Complex.I_sq]
+    ring
+  have hcard : ((Fintype.card (Fin 2) : ℂ) / 2) = 1 := by simp
+  rw [hsum, hcard, Complex.cpow_one, hK]
+  have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
+  rw [show (-‖a‖ ^ 2 / 4 - ‖b‖ ^ 2 / 4 : ℂ) = -(‖a‖ : ℂ) ^ 2 / 4 - (‖b‖ : ℂ) ^ 2 / 4 by ring]
+  rw [show (starRingEnd ℂ) a * b / 2 - (‖a‖ : ℂ) ^ 2 / 4 - (‖b‖ : ℂ) ^ 2 / 4 =
+      (-(‖a‖ : ℂ) ^ 2 / 4 - (‖b‖ : ℂ) ^ 2 / 4) + (starRingEnd ℂ) a * b / 2 by ring,
+    Complex.exp_add]
+  push_cast
+  field_simp
+
+/-- The overlap of two coherent states has modulus `e^{-|a-b|²/4}`. -/
+theorem norm_integral_coherent_mul_conj (a b : ℂ) :
+    ‖∫ z, coherent a z * (starRingEnd ℂ) (coherent b z) ∂fockMeasure‖ =
+      Real.exp (-‖a - b‖ ^ 2 / 4) := by
+  rw [integral_coherent_mul_conj, norm_exp]
+  congr 1
+  have h2 : ‖a - b‖ ^ 2 = ‖a‖ ^ 2 + ‖b‖ ^ 2 - 2 * (a * (starRingEnd ℂ) b).re := by
+    rw [← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq,
+      Complex.normSq_sub]
+  have h3 : ((starRingEnd ℂ) a * b).re = (a * (starRingEnd ℂ) b).re := by
+    simp [Complex.mul_re]
+  simp [Complex.sub_re, ← Complex.ofReal_pow, h2, h3]
+  ring
 
 end MathlibExt.Analysis.InnerProductSpace.FockBergerCoburn
