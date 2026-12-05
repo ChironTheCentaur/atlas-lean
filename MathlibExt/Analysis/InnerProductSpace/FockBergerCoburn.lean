@@ -169,4 +169,104 @@ theorem memLp_combo {m : ℕ} (a c : Fin m → ℂ) : MemLp (combo a c) 2 fockMe
   rw [this]
   exact memLp_finsetSum' _ fun i _ => (memLp_coherent (a i)).const_mul (c i)
 
+/-! ### Admissibility bounds the heat transform (Looi, eq. (12)) -/
+
+/-- The weight `2π · fockDensity` is `e^{-|z|²/2}`. -/
+theorem two_pi_mul_fockDensity (z : ℂ) :
+    2 * Real.pi * fockDensity z = Real.exp (-‖z‖ ^ 2 / 2) := by
+  unfold fockDensity
+  field_simp
+
+/-- **Admissibility controls the heat transform.** If `g k_a ∈ L²(dμ)`, then
+`|H_{1/4} g(a)| ≤ (2/√3) ‖g k_a‖_{L²(dμ)}`: Cauchy–Schwarz against the Gaussian
+`e^{-3|w-a|²/4}`, using `|k_a(w)| e^{-|w|²/4} = e^{-|w-a|²/4}`. -/
+theorem norm_heatTransform_le_two_div_sqrt_three (g : ℂ → ℂ) (hg : Measurable g) (a : ℂ)
+    (hint : Integrable (fun z => ‖g z * coherent a z‖ ^ 2) fockMeasure) :
+    ‖heatTransform g a‖ ≤ 2 / Real.sqrt 3 * l2Norm (fun z => g z * coherent a z) := by
+  set I := ∫ z, ‖g z * coherent a z‖ ^ 2 ∂fockMeasure with hI
+  have hI0 : 0 ≤ I := integral_nonneg fun _ => by positivity
+  set u : ℂ → ℝ := fun w => ‖g w * coherent a w‖ * Real.exp (-‖w‖ ^ 2 / 4) with hu
+  set v : ℂ → ℝ := fun w => Real.exp (-(3 / 4) * ‖w - a‖ ^ 2) with hv
+  have hcoh : Continuous (coherent a) := by unfold coherent; fun_prop
+  have hum : AEStronglyMeasurable u := by
+    refine Measurable.aestronglyMeasurable ?_
+    simp only [hu]
+    exact ((hg.mul hcoh.measurable).norm).mul (by fun_prop)
+  have hvm : AEStronglyMeasurable v := by
+    refine Measurable.aestronglyMeasurable ?_
+    simp only [hv]; fun_prop
+  -- pointwise factorisation of the heat kernel against `g`
+  have hpt : ∀ w, ‖g w * ((Real.exp (-‖a - w‖ ^ 2) : ℝ) : ℂ)‖ = u w * v w := by
+    intro w
+    simp only [hu, hv, norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+    rw [mul_assoc (‖g w‖), mul_assoc (‖g w‖), norm_coherent_mul_exp, ← Real.exp_add,
+      norm_sub_rev a w]
+    congr 2; ring
+  -- `u² = ‖g k_a‖² e^{-|w|²/2}`
+  have hu2 : ∀ w, u w ^ 2 = 2 * Real.pi * (fockDensity w * ‖g w * coherent a w‖ ^ 2) := by
+    intro w
+    rw [← mul_assoc, two_pi_mul_fockDensity]
+    simp only [hu, mul_pow, ← Real.exp_nat_mul]
+    rw [mul_comm]; congr 2; push_cast; ring
+  have hv2 : ∀ w, v w ^ 2 = Real.exp (-(3 / 2) * ‖w - a‖ ^ 2) := by
+    intro w; simp only [hv, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+  have hint' : Integrable (fun w => fockDensity w * ‖g w * coherent a w‖ ^ 2) := by
+    simpa [smul_eq_mul] using integrable_fockMeasure_iff.1 hint
+  have huL : MemLp u (ENNReal.ofReal 2) := by
+    rw [ENNReal.ofReal_ofNat, memLp_two_iff_integrable_sq_norm hum]
+    refine (hint'.const_mul (2 * Real.pi)).congr (Filter.Eventually.of_forall fun w => ?_)
+    simp only [Real.norm_of_nonneg (by positivity : 0 ≤ u w), hu2]
+  have hvL : MemLp v (ENNReal.ofReal 2) := by
+    rw [ENNReal.ofReal_ofNat, memLp_two_iff_integrable_sq_norm hvm]
+    refine (integrable_exp_neg_mul_sq_norm_sub (c := 3 / 2) (by norm_num) a).congr
+      (Filter.Eventually.of_forall fun w => ?_)
+    simp only [Real.norm_of_nonneg (by positivity : 0 ≤ v w), hv2]
+  have hCS := integral_mul_le_Lp_mul_Lq_of_nonneg Real.HolderConjugate.two_two
+    (Filter.Eventually.of_forall fun w => (by positivity : 0 ≤ u w))
+    (Filter.Eventually.of_forall fun w => (by positivity : 0 ≤ v w)) huL hvL
+  simp only [Real.rpow_two, hu2, hv2] at hCS
+  have hdens : ∫ w, fockDensity w * ‖g w * coherent a w‖ ^ 2 = I := by
+    rw [hI, integral_fockMeasure]; simp only [smul_eq_mul]
+  rw [integral_const_mul, integral_exp_neg_mul_sq_norm_sub (by norm_num : (0 : ℝ) < 3 / 2),
+    hdens] at hCS
+  -- assemble
+  have hstep : ‖heatTransform g a‖ ≤ Real.pi⁻¹ * ∫ w, u w * v w := by
+    rw [heatTransform, norm_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+    gcongr
+    refine (norm_integral_le_integral_norm _).trans (le_of_eq ?_)
+    congr 1 with w
+    exact hpt w
+  refine hstep.trans ?_
+  rw [l2Norm, ← hI]
+  have h3 : (0 : ℝ) < Real.sqrt 3 := by positivity
+  calc Real.pi⁻¹ * ∫ w, u w * v w
+      ≤ Real.pi⁻¹ * ((2 * Real.pi * I) ^ (1 / 2 : ℝ) * (Real.pi / (3 / 2)) ^ (1 / 2 : ℝ)) := by
+        gcongr
+    _ = 2 / Real.sqrt 3 * I ^ (1 / 2 : ℝ) := by
+        rw [← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow,
+          Real.sqrt_mul (by positivity), Real.sqrt_div' _ (by norm_num : (0 : ℝ) ≤ 3 / 2)]
+        have h2pi : Real.sqrt (2 * Real.pi) ^ 2 = 2 * Real.pi := Real.sq_sqrt (by positivity)
+        have hpi : Real.sqrt Real.pi ^ 2 = Real.pi := Real.sq_sqrt (by positivity)
+        have h32 : Real.sqrt (3 / 2) = Real.sqrt 3 / Real.sqrt 2 := Real.sqrt_div' _ (by norm_num)
+        have hs2 : Real.sqrt (2 * Real.pi) = Real.sqrt 2 * Real.sqrt Real.pi :=
+          Real.sqrt_mul (by norm_num) _
+        have h22 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+        rw [h32, hs2]
+        have : 0 < Real.sqrt Real.pi := by positivity
+        have : 0 < Real.sqrt 2 := by positivity
+        field_simp
+        rw [hpi, h22]; ring
+
+/-- **Looi, eq. (12).** `|H_{1/4} g(a)| ≤ 2 ‖g k_a‖_{L²(dμ)}` for admissible `g`. -/
+theorem norm_heatTransform_le (g : ℂ → ℂ) (hg : Measurable g) (a : ℂ)
+    (hint : Integrable (fun z => ‖g z * coherent a z‖ ^ 2) fockMeasure) :
+    ‖heatTransform g a‖ ≤ 2 * l2Norm (fun z => g z * coherent a z) := by
+  refine (norm_heatTransform_le_two_div_sqrt_three g hg a hint).trans ?_
+  have hl : 0 ≤ l2Norm (fun z => g z * coherent a z) := by
+    unfold l2Norm; exact Real.rpow_nonneg (integral_nonneg fun _ => by positivity) _
+  have h1 : 1 ≤ Real.sqrt 3 := by
+    rw [show (1 : ℝ) = Real.sqrt 1 by simp]; exact Real.sqrt_le_sqrt (by norm_num)
+  gcongr
+  exact div_le_self (by norm_num) h1
+
 end MathlibExt.Analysis.InnerProductSpace.FockBergerCoburn
