@@ -871,6 +871,146 @@ theorem wInt_ivRW_oneSided_le (n : ℕ) (x₁ x₂ x₃ x₄ u : {v // v ∈ box
 
 end ShellOneSided
 
+/-! ## E. The summed one-sided Prop on any radii -/
+
+section ShellSummed
+
+open Classical in
+/-- **Shrinking the annulus of a two-crossing event (0 Props).** Two disjoint crossings of
+`[a, b)` give two of `[a', b')` for `a ≤ a'`, `b' ≤ b`. -/
+lemma wInt_ivPairW2_twoCross_mono (n : ℕ) (y x u : {v // v ∈ boxFinset 4 n}) {a b a' b' : ℕ}
+    (ha : a ≤ a') (hb : b' ≤ b) :
+    wInt (ivPairW2 n y x u) (fun p => if TwoDisjointBufferCrossings (graphS 4 (boxFinset 4 n))
+        (ivInnerEdge n u a) (fun e => ¬ ivInnerEdge n u b e)
+        (pairSumE (graphS 4 (boxFinset 4 n)) p) then 1 else 0) ≤
+      wInt (ivPairW2 n y x u) (fun p => if TwoDisjointBufferCrossings (graphS 4 (boxFinset 4 n))
+        (ivInnerEdge n u a') (fun e => ¬ ivInnerEdge n u b' e)
+        (pairSumE (graphS 4 (boxFinset 4 n)) p) then 1 else 0) := by
+  set G := graphS 4 (boxFinset 4 n)
+  have hJ : ∀ e ∈ G.edgeFinset, 0 ≤ unitEdgeCoupling G e := fun e _ =>
+    unitEdgeCoupling_nonneg G e
+  have hw := summable_pairW G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc y u) (pairSrc x u)
+  have hw0 := pairW_nonneg G betaC_four_pos.le hJ (pairSrc y u) (pairSrc x u)
+  refine wInt_mono hw0 (summable_mul_of_abs_le hw hw0 fun p => abs_ite_one_zero_le _)
+    (summable_mul_of_abs_le hw hw0 fun p => abs_ite_one_zero_le _) fun p => ?_
+  by_cases h : TwoDisjointBufferCrossings G (ivInnerEdge n u a) (fun e => ¬ ivInnerEdge n u b e)
+    (pairSumE G p)
+  · rw [ite_eq_left h]
+    exact (ite_eq_left (twoDisjointBufferCrossings_mono G (Pin' := ivInnerEdge n u a')
+      (Pext' := fun e => ¬ ivInnerEdge n u b' e)
+      (fun e he v hv => (he v hv).trans_le ha)
+      (fun e he hin => he fun v hv => (hin v hv).trans_le hb) h)).ge
+  · rw [ite_eq_right h]
+    split_ifs <;> norm_num
+
+/-- The window set `{v : wlo ≤ ‖v - u‖_∞ < whi}`. -/
+noncomputable def ivWindowSet (n : ℕ) (u : {v // v ∈ boxFinset 4 n}) (wlo whi : ℕ) :
+    Finset {v // v ∈ boxFinset 4 n} :=
+  Finset.univ.filter fun v => wlo ≤ supDist u.1 v.1 ∧ supDist u.1 v.1 < whi
+
+lemma adWindowSet_eq (n : ℕ) (u : {v // v ∈ boxFinset 4 n}) (j : ℕ) :
+    adWindowSet n u j = ivWindowSet n u (adWlo j) (adWhi j) := rfl
+
+open Classical in
+/-- **The one-sided window Prop on any radii.** `InfVol4AdShellOneSided5` with the separation
+scale `L`, the index sets `T` and the radii `rlo ≤ wlo ≤ whi ≤ rhi` as parameters. -/
+def InfVol4ShellOneSidedOn (L : ℕ → ℕ) (T : ℕ → Finset ℕ) (rlo wlo whi rhi : ℕ → ℕ)
+    (Good : IvGoodPoint5) (θ : ℕ → ℝ) : Prop :=
+  ∀ᶠ R in atTop, ∀ x₁ x₂ x₃ x₄ : {v // v ∈ boxFinset 4 (2 * R)},
+    IvSeparated4 (L R) x₁.1 x₂.1 x₃.1 x₄.1 →
+    ∀ᶠ n : ℕ in atTop, ∀ (h₁ : x₁.1 ∈ boxFinset 4 n) (h₂ : x₂.1 ∈ boxFinset 4 n)
+      (h₃ : x₃.1 ∈ boxFinset 4 n) (h₄ : x₄.1 ∈ boxFinset 4 n), ∀ j ∈ T R,
+      ∑ u : {v // v ∈ boxFinset 4 n},
+          (if Good R n x₁.1 x₂.1 x₃.1 x₄.1 u.1 then
+            wInt (ivRW n ⟨x₁.1, h₁⟩ ⟨x₂.1, h₂⟩ ⟨x₃.1, h₃⟩ ⟨x₄.1, h₄⟩ u) (fun q =>
+              if ivOneSidedIn n u (ivWindowSet n u (wlo j) (whi j)) (rlo j) (rhi j)
+                  (pairSum (graphS 4 (boxFinset 4 n)) q.1) ∨
+                ivOneSidedIn n u (ivWindowSet n u (wlo j) (whi j)) (rlo j) (rhi j)
+                  (pairSum (graphS 4 (boxFinset 4 n)) q.2) then 1 else 0) else 0) ≤
+        θ R * ivCard n ⟨x₁.1, h₁⟩ ⟨x₂.1, h₂⟩ ⟨x₃.1, h₃⟩ ⟨x₄.1, h₄⟩
+
+/-- **#157's Prop is the instance on the adaptive tower.** -/
+theorem infVol4AdShellOneSided5_iff (Good : IvGoodPoint5) (θ : ℕ → ℝ) :
+    InfVol4AdShellOneSided5 Good θ ↔
+      InfVol4ShellOneSidedOn adL adT adRlo adWlo adWhi adRhi Good θ := Iff.rfl
+
+/-- The one-sided error of a merge chain: `(1 - c₁)^M + Σ_{i < M} (c₁ δ_i + ε₁_i + ε₂_i)`. -/
+noncomputable def mergeErr (c₁ : ℝ) (M : ℕ) (δ ε₁ ε₂ : ℕ → ℝ) : ℝ :=
+  (1 - c₁) ^ M + ∑ i ∈ range M, (c₁ * δ i + (ε₁ i + ε₂ i))
+
+lemma mergeErr_nonneg {c₁ : ℝ} (hc0 : 0 ≤ c₁) (hc1 : c₁ ≤ 1) (M : ℕ) {δ ε₁ ε₂ : ℕ → ℝ}
+    (hδ : ∀ i, 0 ≤ δ i) (hε₁ : ∀ i, 0 ≤ ε₁ i) (hε₂ : ∀ i, 0 ≤ ε₂ i) :
+    0 ≤ mergeErr c₁ M δ ε₁ ε₂ :=
+  add_nonneg (pow_nonneg (by linarith) _) (Finset.sum_nonneg fun i _ =>
+    add_nonneg (mul_nonneg hc0 (hδ i)) (add_nonneg (hε₁ i) (hε₂ i)))
+
+open Classical in
+/-- **Discharge of the one-sided window Prop from two-source merge pieces (0 new Props).** On any
+radii with `rlo + 2 ≤ wlo ≤ whi`, `whi + 2 ≤ rhi`, if good points have all four sources at
+distance `≥ ρfar ≥ rhi`, and #158's two-source pieces `InfVol4BallMergePieces2` hold on monotone
+inner sub-radii `rI` inside `[rlo + 2, wlo]` and outer sub-radii `rO` inside `[whi + 1, rhi - 1]`
+(sources at distance `≥ ρfar`), then the one-sided window Prop holds with
+`θ = 2 (mergeErr_I + mergeErr_O)`. -/
+theorem shellOneSidedOn_of_pieces2 {L : ℕ → ℕ} {T : ℕ → Finset ℕ} {rlo wlo whi rhi : ℕ → ℕ}
+    {Good : IvGoodPoint5} {ρfar : ℕ → ℕ → ℕ}
+    (hfar : ∀ R n (x₁ x₂ x₃ x₄ : Site 4) (u : {v // v ∈ boxFinset 4 n}),
+      Good R n x₁ x₂ x₃ x₄ u.1 → ∀ j ∈ T R,
+        ρfar R j ≤ supDist u.1 x₁ ∧ ρfar R j ≤ supDist u.1 x₂ ∧
+          ρfar R j ≤ supDist u.1 x₃ ∧ ρfar R j ≤ supDist u.1 x₄)
+    (hgeo : ∀ R, ∀ j ∈ T R, rlo j + 2 ≤ wlo j ∧ wlo j ≤ whi j ∧ whi j + 2 ≤ rhi j ∧
+      rhi j ≤ ρfar R j)
+    {MI MO : ℕ → ℕ} {rI rO : ℕ → ℕ → ℕ → ℕ}
+    (hrI : ∀ R j, Monotone (rI R j)) (hrO : ∀ R j, Monotone (rO R j))
+    (hI0 : ∀ R, ∀ j ∈ T R, rlo j + 2 ≤ rI R j 0 ∧ rI R j (MI R) ≤ wlo j)
+    (hO0 : ∀ R, ∀ j ∈ T R, whi j + 1 ≤ rO R j 0 ∧ rO R j (MO R) ≤ rhi j - 1)
+    {c₁ : ℝ} (hc0 : 0 ≤ c₁) (hc1 : c₁ ≤ 1) {δI ε₁I ε₂I δO ε₁O ε₂O : ℕ → ℕ → ℝ}
+    (hδI : ∀ R i, 0 ≤ δI R i) (hε₁I : ∀ R i, 0 ≤ ε₁I R i) (hε₂I : ∀ R i, 0 ≤ ε₂I R i)
+    (hδO : ∀ R i, 0 ≤ δO R i) (hε₁O : ∀ R i, 0 ≤ ε₁O R i) (hε₂O : ∀ R i, 0 ≤ ε₂O R i)
+    (hPI : InfVol4BallMergePieces2 T ρfar MI rI c₁ δI ε₁I ε₂I)
+    (hPO : InfVol4BallMergePieces2 T ρfar MO rO c₁ δO ε₁O ε₂O) :
+    InfVol4ShellOneSidedOn L T rlo wlo whi rhi Good fun R =>
+      2 * (mergeErr c₁ (MI R) (δI R) (ε₁I R) (ε₂I R) +
+        mergeErr c₁ (MO R) (δO R) (ε₁O R) (ε₂O R)) := by
+  filter_upwards [ivPairW2_twoCross_le_of_pieces2 hc0 hc1 hrI hε₁I hε₂I hPI,
+    ivPairW2_twoCross_le_of_pieces2 hc0 hc1 hrO hε₁O hε₂O hPO] with R hIR hOR
+  intro x₁ x₂ x₃ x₄ _
+  filter_upwards [hIR, hOR] with n hIn hOn
+  intro h₁ h₂ h₃ h₄ j hj
+  set G := graphS 4 (boxFinset 4 n)
+  have hβ := betaC_four_pos.le
+  have hJ : ∀ e ∈ G.edgeFinset, 0 ≤ unitEdgeCoupling G e := fun e _ =>
+    unitEdgeCoupling_nonneg G e
+  set X₁ : {v // v ∈ boxFinset 4 n} := ⟨x₁.1, h₁⟩
+  set X₂ : {v // v ∈ boxFinset 4 n} := ⟨x₂.1, h₂⟩
+  set X₃ : {v // v ∈ boxFinset 4 n} := ⟨x₃.1, h₃⟩
+  set X₄ : {v // v ∈ boxFinset 4 n} := ⟨x₄.1, h₄⟩
+  set θ := 2 * (mergeErr c₁ (MI R) (δI R) (ε₁I R) (ε₂I R) +
+    mergeErr c₁ (MO R) (δO R) (ε₁O R) (ε₂O R))
+  have hθ : 0 ≤ θ := mul_nonneg zero_le_two (add_nonneg
+    (mergeErr_nonneg hc0 hc1 _ (hδI R) (hε₁I R) (hε₂I R))
+    (mergeErr_nonneg hc0 hc1 _ (hδO R) (hε₁O R) (hε₂O R)))
+  obtain ⟨hg1, hg2, hg3, hg4⟩ := hgeo R j hj
+  obtain ⟨hi0, hiM⟩ := hI0 R j hj
+  obtain ⟨ho0, hoM⟩ := hO0 R j hj
+  refine le_trans (Finset.sum_le_sum fun u _ => ?_)
+    (le_trans (le_of_eq (Finset.mul_sum _ _ _).symm) (mul_le_mul_of_nonneg_left
+      (sum_wInt_reRootedWeight_le G hβ hJ (pairSrc X₁ X₂) ∅ (pairSrc X₃ X₄) ∅ X₁ X₃) hθ))
+  have hw0 := reRootedWeight_nonneg G hβ hJ (pairSrc X₁ X₂) ∅ (pairSrc X₃ X₄) ∅ X₁ X₃ u
+  split_ifs with hG
+  · obtain ⟨d₁, d₂, d₃, d₄⟩ := hfar R n x₁.1 x₂.1 x₃.1 x₄.1 u hG j hj
+    have hI := fun (y x : {v // v ∈ boxFinset 4 n}) (hy : ρfar R j ≤ supDist u.1 y.1)
+        (hx : ρfar R j ≤ supDist u.1 x.1) =>
+      (wInt_ivPairW2_twoCross_mono n y x u hi0 hiM).trans (hIn j hj u y x hy hx)
+    have hO := fun (y x : {v // v ∈ boxFinset 4 n}) (hy : ρfar R j ≤ supDist u.1 y.1)
+        (hx : ρfar R j ≤ supDist u.1 x.1) =>
+      (wInt_ivPairW2_twoCross_mono n y x u ho0 hoM).trans (hOn j hj u y x hy hx)
+    exact wInt_ivRW_oneSided_le n X₁ X₂ X₃ X₄ u (ivWindowSet n u (wlo j) (whi j))
+      (fun v hv => (Finset.mem_filter.1 hv).2) hg1 hg2 hg3 (hg4.trans d₁) (hg4.trans d₃)
+      (hI X₂ X₁ d₂ d₁) (hO X₂ X₁ d₂ d₁) (hI X₄ X₃ d₄ d₃) (hO X₄ X₃ d₄ d₃)
+  · exact mul_nonneg hθ (wInt_nonneg hw0 fun _ => zero_le_one)
+
+end ShellSummed
+
 end Triviality
 end Ising
 end StatMech
