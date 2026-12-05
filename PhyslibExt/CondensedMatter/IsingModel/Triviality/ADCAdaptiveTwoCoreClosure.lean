@@ -15,7 +15,50 @@ public import PhyslibExt.CondensedMatter.IsingModel.Triviality.ADCSingleTwoCross
 
 Wave 32 packet, base #157 + #158 merged. `G = freePhysTwoPoint 4 β_c(4)`.
 
-DOCSTRING-PLACEHOLDER
+## What is proved (0 new Props)
+
+**(c) The one-sided window Prop of #157 from two-source merge pieces.** #157's
+`InfVol4AdShellOneSided5` (`θ → 0`) asks that, under the re-rooted weight, some window vertex `v`
+joined to `u` has a one-sided cluster in the shell `[rlo, rhi)`.
+
+* `twoCross_of_oneSided` (deterministic, any `k`): for `r₁ + 2 ≤ w ≤ wh`, `wh + 2 ≤ r₂`,
+  `v` at height in `[w, wh)` joined to `u`, `x` at height `≥ r₂` joined to `u`, a one-sided
+  shell cluster of `v` gives two disjoint buffer crossings of `[r₁ + 2, w)` (inner-only case: the
+  exterior clusters of `v` and of `x` are disjoint) or of `[wh + 1, r₂ - 1)` (outer-only case:
+  the ball clusters of `v` and of `u` are disjoint). Both crossing lemmas are needed, one per
+  case.
+* `ivPairW2_twoCross_le_of_pieces2`: #158's two-source pieces `InfVol4BallMergePieces2` on monotone
+  sub-radii `r_0 ≤ … ≤ r_M` give `Z^{x₁u, x₂u}[2 crossings of [r_0, r_M)] ≤ mergeErr · Z₁ Z₂`,
+  `mergeErr = (1 - c₁)^M + Σ_i (c₁ δ_i + ε₁_i + ε₂_i)`. It is #142/#145/#152's one-source chain
+  with the pair weight `pairW A B` (`condHitDeficit_crossing_le2`,
+  `ivSubMergeD_condHitDeficit_le2`, `ivBallMerge_of_pieces2`).
+* `wInt_ivRW_left_le`, `wInt_ivRW_right_le`: switching. Under `ivRW` the event `OS(n₁ + n₁') ∧
+  x₁ ↔ u` is a sum event; after switching its sources are `(x₂u, x₁u)` and it factors off the
+  second pair.
+* `wInt_ivRW_oneSided_le`: `Z_u[OS₁ ∨ OS₂] ≤ 2 (εI + εO) Z_u[1]` per `u`.
+* `shellOneSidedOn_of_pieces2`: the summed Prop on any radii (`InfVol4ShellOneSidedOn`).
+* `infVol4AdShellOneSided5_of_pieces2`: #157's Prop itself, on #157's tower and
+  `GoodHarnack4Box` points, from `InfVol4BallMergePieces2` on inner sub-radii in
+  `[rlo + 2, wlo]` and outer sub-radii in `[whi + 1, rhi - 1]`.
+
+## Planner claim checked
+
+"#158 supplies #157's missing inputs" is **not** true as stated. `ivOffClusterCrossing_le` is a
+single-current (`Z^{xu}`) bound, while #157's off-cluster count `D_l` lives on the double current
+`n_l + n_l'`; and #158's two-source pieces are buffer pieces, which have to be instantiated on
+shell sub-annuli (done here, part (c)). On #157's tower `wlo = rlo²` and `rhi = whi⁴`: the inner
+window has no room for a fourth-power sub-annulus and the outer window for exactly one, while
+#158's off-cluster bound (`offClusterK_pow4_le`) needs fourth-power steps. So `θ → 0` needs the
+new tower (a), which is not built here.
+
+## Not done (PARTIAL)
+
+* (a) the 3-buffer tower `adTower2` and its scale facts: NOT ATTACKED.
+* (b) discharge of `InfVol4AdOffClusterUpper5` by pair cluster conditioning: NOT ATTACKED.
+* (d) the master theorem on Core 2 + Core 3 only: NOT ATTACKED.
+
+Also in this PR: one-line merge fix in #158's file (`supDist_le_of_adj` was renamed
+`supDist_le_of_adj_nb` on #157's base).
 -/
 
 @[expose] public section
