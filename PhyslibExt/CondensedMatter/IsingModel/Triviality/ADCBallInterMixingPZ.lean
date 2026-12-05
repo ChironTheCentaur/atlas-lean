@@ -495,9 +495,9 @@ theorem ballInterMixing2_of_pzMoments {T : ℕ → Finset ℕ} {ρout : ℕ → 
   exact ivBallInter2_lower_of_moments n x₁ x₂ u _ _ _ _ a (hm R i) hK (hG a ha).1 (hG a ha).2
 
 open Classical in
-/-- **One source from two sources (0 Props):** at `x₁ = x₂` the two-source mixing Prop is #153's
-one-source `InfVol4BallInterMixing`. -/
-theorem ballInterMixing_of_two {T : ℕ → Finset ℕ} {ρout : ℕ → ℕ → ℕ} {M : ℕ → ℕ}
+/-- **One source from two sources (0 Props):** at `x₁ = x₂` the two-source mixing Prop specializes
+to the one-source `InfVol4BallInterMixing`. -/
+private theorem ballInterMixing_of_two {T : ℕ → Finset ℕ} {ρout : ℕ → ℕ → ℕ} {M : ℕ → ℕ}
     {r : ℕ → ℕ → ℕ → ℕ} {c₁ : ℝ} {ε₁ δm : ℕ → ℕ → ℝ}
     (h : InfVol4BallInterMixing2 T ρout M r c₁ ε₁ δm) :
     InfVol4BallInterMixing T ρout M r c₁ ε₁ δm := by

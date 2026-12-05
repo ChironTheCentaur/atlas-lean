@@ -12,13 +12,13 @@ public import PhyslibExt.CondensedMatter.IsingModel.Triviality.ADCK3Connectivity
 public import PhyslibExt.CondensedMatter.IsingModel.Triviality.ADCPaleyZygmundAnnulus
 
 /-!
-# Core 2 with constant `3`, and 4D triviality with no hypotheses (P35-C25)
+# Core 2 with constant `3`, and unconditional 4D critical Ising triviality
 
 On every finite ferromagnetic graph,
 `Z^{xu,uy}[u ↔ v ∧ u ↔ w] ≤ 3 Z(∅)² Σ_{π ∈ S₃(u,v,w)} G(x,π₁) G(π₁,π₂) G(π₂,π₃) G(π₃,y)`
-(#155's `K3Perm6Bound 3`). Plugged into #177's `adc_4d_master_of_k3Perm6`, this gives
-`(3 m₂² - m₄)/m₂² → 0` and `m₂ → ∞` for the 4D critical block spins with no named Props.
-Reference: Aizenman-Duminil-Copin, *Marginal triviality of the scaling limits of critical 4D Ising
+(`K3Perm6Bound 3`). Combined with `adc_4d_master_of_k3Perm6`, this gives
+`(3 m₂² - m₄)/m₂² → 0` and `m₂ → ∞` for the 4D critical block spins with no hypotheses.
+Reference: Aizenman–Duminil-Copin, *Marginal triviality of the scaling limits of critical 4D Ising
 and φ⁴₄ models* (Ann. Math. 2021).
 
 ## The proof (all vertices, no case split)
@@ -35,20 +35,18 @@ With `p = vw`, `S₁ = xu ∆ vw`, `S₂ = uy ∆ vw` (`Z` = `currentSum`, `G` =
    = Σ_S G_S(x,a) G_S(a,y) ν(S)` with `ν(S) = Z^{∅,∅}[b₁ ↔ b₂, V ∖ C(b₁) = S]`,
    `Σ_S ν = Z(∅)² G(b₁,b₂)²`. The one-pair sums `Σ_S G_S(x,a) ν(S)` are
    `Z^{xa,∅}[b₁ ↔ b₂] - Z^{xa,∅}[b₁ ↔ b₂ ∧ b₁ ↔ x]`; Griffiths II bounds the first from below
-   and #156's `dce_k3_single_le` bounds the second by two trees.
+   and `dce_k3_single_le` bounds the second by two trees.
 5. The six cross terms of the Lebowitz product are `mpPerm6`; the three diagonal terms cancel
    against step 4, whose 12 trees are `2 · mpPerm6`. Total `1 + 2 = 3`.
 
-## Planner claims checked (spec of 2026-12-05 09:16 PST, review R-C2 skipped)
+## Structural notes
 
-* The math holds. Two simplifications: the exact 4-way parity partition is not needed (pairwise
-  disjointness gives the needed inequality), and the coinciding-vertex cases need no separate
-  treatment (every step holds for all `x y u v w`, including `x = y`).
-* The split-left factorization generalizing `doubleCurrentEventSum_factor_rightB` is not needed:
-  switching `b₁b₂` back to `(xa, ay)` puts every source inside `S`, where #155's
-  `dce_cluster_factor_ws` applies.
-* Two-sided switching is new here (`k3b_card_switch`, `k3b_dce_switch2`): the
-  `S ↦ S ∆ P` copy bijection of `RandomCurrent.switching_card` for any source set.
+* Pairwise disjointness suffices (no 4-way parity partition is required), and coinciding-vertex
+  cases require no separate treatment: every step holds for all `x y u v w`, including `x = y`.
+* Switching `b₁b₂` back to `(xa, ay)` places every source inside `S`, where
+  `dce_cluster_factor_ws` applies directly.
+* Two-sided switching (`k3b_card_switch`, `k3b_dce_switch2`) uses the `S ↦ S ∆ P` copy bijection
+  of `RandomCurrent.switching_card` for arbitrary source sets.
 -/
 
 @[expose] public section
@@ -269,7 +267,7 @@ open Classical in
 /-- **One-pair cluster sum (lower bound):**
 `Σ_S G_S(x,a) ν(S) ≥ Z(∅)² (G(x,a) G(b₁,b₂)² - T_x)`, with
 `T_x = G_{ab₁} G_{b₁b₂} G_{b₂x} + G_{ab₂} G_{b₂b₁} G_{b₁x}`.
-It equals `Z^{xa,∅}[b₁ ↔ b₂] - Z^{xa,∅}[b₁ ↔ b₂ ∧ b₁ ↔ x]`; Griffiths II and #156's
+It equals `Z^{xa,∅}[b₁ ↔ b₂] - Z^{xa,∅}[b₁ ↔ b₂ ∧ b₁ ↔ x]`; Griffiths II and
 `dce_k3_single_le` bound the two terms. -/
 theorem k3b_sum_one_ge {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
     (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (b₁ b₂ a x : V) :
@@ -512,14 +510,14 @@ end K3Bound3
 /-! ### E. The headlines -/
 
 open Classical in
-/-- **Core 2 with constant `3` (P35-C25, 0 Props):** #155's `K3Perm6Bound 3`. -/
+/-- **Core 2 with constant `3` (0 Props):** `K3Perm6Bound 3`. -/
 theorem k3Perm6Bound_three : K3Perm6Bound 3 := by
   intro W _ _ H _ β J hβ hJ x y u v w
   exact k3b_k3_le_three_perm6 H hβ hJ x y u v w
 
-/-- **4D critical Ising triviality with no hypotheses (P35-C25):** for the 4D critical block
-spins, `(3 m₂² - m₄)/m₂² → 0` and `m₂ → ∞` (ADC 2021), from #177's master and
-`k3Perm6Bound_three`. -/
+/-- **Unconditional 4D critical Ising triviality:** for the 4D critical block spins,
+`(3 m₂² - m₄)/m₂² → 0` and `m₂ → ∞` (Aizenman–Duminil-Copin 2021), combining
+`adc_4d_master_of_k3Perm6` with `k3Perm6Bound_three`. -/
 theorem adc_4d_ising_triviality_uncond :
     Tendsto (fun R => (3 * ivBlockM2 R ^ 2 - ivBlockM4 R) / ivBlockM2 R ^ 2) atTop (𝓝 0) ∧
       Tendsto ivBlockM2 atTop atTop :=
