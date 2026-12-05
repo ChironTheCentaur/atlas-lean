@@ -18,8 +18,8 @@ does not state.
 
 module
 
-public import Batteries.Util.ProofWanted
 public import Mathlib.NumberTheory.Real.Irrational
+import MathlibExt.NumberTheory.KestenBoundedRemainder
 
 @[expose] public section
 
@@ -70,6 +70,9 @@ result, conjectured by Erdős and Szüsz in [5], was confirmed by Kesten, who pr
 discrepancy D_n(I, x) is bounded only if the length of I is in Zα + Z',
 https://arxiv.org/abs/1404.0165.
 -/
-public theorem_wanted boundedRemainderIntervalLength_holds : boundedRemainderIntervalLength
+public theorem boundedRemainderIntervalLength_holds : boundedRemainderIntervalLength :=
+  fun _ _ _ hα hu huv hv hC =>
+    MathlibExt.NumberTheory.KestenBoundedRemainder.kesten_bounded_remainder_interval_length
+      hα hu huv hv hC
 
 end MathlibExt.NumberTheory.KestenBoundedRemainderIntervalWanted
