@@ -1326,6 +1326,250 @@ theorem t2oc_oneSided_cases (f : V → ℕ) (hf : ∀ a b, G.Adj a b → f b ≤
           obtain ⟨z, hz, hqz⟩ := t2oc_level f hf'' hr' (L := D') (by omega) (by omega)
           exact Or.inr (Or.inr (Or.inl ⟨c, z, hc, hz, hqc.symm.trans hqz⟩))
 
+/-! ### The per-pair bound on a finite graph -/
+
+open Classical in
+/-- The level set `{z : f z = r}`. -/
+noncomputable def t2ocSph (f : V → ℕ) (r : ℕ) : Finset V := univ.filter fun z => f z = r
+
+open Classical in
+/-- The sublevel set `{z : f z ≤ r}`. -/
+noncomputable def t2ocBall (f : V → ℕ) (r : ℕ) : Finset V := univ.filter fun z => f z ≤ r
+
+open Classical in
+/-- The rest-crossing sum `Σ_{f c = r₁, f q ≤ r₂} G(c, q)²` (with `≤`) or with `f q = r₂`. -/
+noncomputable def t2ocRestSum (β : ℝ) (J : Sym2 V → ℝ) (C Q : Finset V) : ℝ :=
+  ∑ c ∈ C, ∑ q ∈ Q, twoPt G β J c q ^ 2
+
+open Classical in
+/-- The return sum `Σ_{a ∈ A, b ∈ B} G(u, a) G(a, b) G(b, y)`. -/
+noncomputable def t2ocRetSum (β : ℝ) (J : Sym2 V → ℝ) (u y : V) (A B : Finset V) : ℝ :=
+  ∑ a ∈ A, ∑ b ∈ B, twoPt G β J u a * (twoPt G β J a b * twoPt G β J b y)
+
+open Classical in
+lemma t2oc_ind_le_sum {α ι : Type*} (s : Finset ι) (E : ι → α → Prop) (p : α) (i : ι)
+    (hi : i ∈ s) (h : E i p) :
+    (1 : ℝ) ≤ ∑ j ∈ s, (if E j p then 1 else 0) := by
+  calc (1 : ℝ) = if E i p then 1 else 0 := by rw [ite_eq_left h]
+    _ ≤ _ := Finset.single_le_sum (f := fun j => if E j p then (1 : ℝ) else 0)
+        (fun j _ => by split_ifs <;> norm_num) hi
+
+open Classical in
+/-- `Σ' p, w p · Σ_{i ∈ s} 1[E i p] = Σ_{i ∈ s} Σ' p, w p 1[E i p]`. -/
+lemma t2oc_tsum_mul_sum {α ι : Type*} {w : α → ℝ} (hw : Summable fun p => ‖w p‖)
+    (s : Finset ι) (E : ι → α → Prop) :
+    ∑' p, w p * ∑ i ∈ s, (if E i p then (1 : ℝ) else 0) =
+      ∑ i ∈ s, ∑' p, w p * (if E i p then 1 else 0) := by
+  simp_rw [Finset.mul_sum]
+  refine Summable.tsum_finsetSum fun i _ => ?_
+  refine Summable.of_norm_bounded hw fun p => ?_
+  rw [norm_mul]
+  have : ‖(if E i p then (1 : ℝ) else 0)‖ ≤ 1 := by split_ifs <;> simp
+  exact (mul_le_mul_of_nonneg_left this (norm_nonneg _)).trans (le_of_eq (mul_one _))
+
+open Classical in
+/-- **The per-pair one-sided bound on a finite graph (0 Props).** Under the pair weight
+`Z^{uy, ux}`, an event `OS` that forces a one-sided window cluster (in the sense of
+`t2oc_oneSided_cases`) has weight at most
+`Z^{uy} Z^{ux} (S_in + S_out) + Z(∅) Z^{ux} (R^y_in + R^y_out) + Z(∅) Z^{uy} (R^x_in + R^x_out)`,
+with the rest-crossing sums `S` and the return sums `R`. -/
+theorem t2oc_pair_oneSided_le {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ} (hJ : ∀ e, 0 ≤ J e)
+    (f : V → ℕ) (hf : ∀ a b, G.Adj a b → f b ≤ f a + 1) {u y x : V}
+    {rlo D wlo whi D' rhi : ℕ} (hfu : f u = 0) (hrlo : 1 ≤ rlo) (hD : rlo ≤ D) (hDw : D < wlo)
+    (hwD : whi ≤ D') (hDr : D' < rhi) (hy : rhi ≤ f y) (hx : rhi ≤ f x)
+    (OS : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → Prop)
+    (hOS : ∀ p, Sharpness.sources G (ofEdgeFun G p.1) = pairSrc u y →
+      Sharpness.sources G (ofEdgeFun G p.2) = pairSrc u x → OS p →
+      ∃ v, wlo ≤ f v ∧ f v < whi ∧
+        (((∃ a, f a = rlo ∧ CurrentConnected G
+            (restrictCurrent (fun e => ∀ z ∈ e, rlo ≤ f z ∧ f z < rhi) (t2ocPairCur G p.1 p.2))
+              v a) ∧
+          ¬ ∃ b, f b + 1 = rhi ∧ CurrentConnected G
+            (restrictCurrent (fun e => ∀ z ∈ e, rlo ≤ f z ∧ f z < rhi) (t2ocPairCur G p.1 p.2))
+              v b) ∨
+        ((∃ b, f b + 1 = rhi ∧ CurrentConnected G
+            (restrictCurrent (fun e => ∀ z ∈ e, rlo ≤ f z ∧ f z < rhi) (t2ocPairCur G p.1 p.2))
+              v b) ∧
+          ¬ ∃ a, f a = rlo ∧ CurrentConnected G
+            (restrictCurrent (fun e => ∀ z ∈ e, rlo ≤ f z ∧ f z < rhi) (t2ocPairCur G p.1 p.2))
+              v a))) :
+    ∑' p : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ),
+        singleW G β J (pairSrc u y) p.1 * singleW G β J (pairSrc u x) p.2 *
+          (if OS p then 1 else 0) ≤
+      currentSum G β J (pairSrc u y) * currentSum G β J (pairSrc u x) *
+          (t2ocRestSum G β J (t2ocSph f wlo) (t2ocBall f (D + 1)) +
+            t2ocRestSum G β J (t2ocSph f whi) (t2ocSph f D')) +
+        currentSum G β J ∅ * currentSum G β J (pairSrc u x) *
+          (t2ocRetSum G β J u y (t2ocSph f D) (t2ocBall f rlo) +
+            t2ocRetSum G β J u y (t2ocSph f rhi) (t2ocBall f D')) +
+        currentSum G β J ∅ * currentSum G β J (pairSrc u y) *
+          (t2ocRetSum G β J u x (t2ocSph f D) (t2ocBall f rlo) +
+            t2ocRetSum G β J u x (t2ocSph f rhi) (t2ocBall f D')) := by
+  set W : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → ℝ := fun p =>
+    singleW G β J (pairSrc u y) p.1 * singleW G β J (pairSrc u x) p.2
+  have hW0 : ∀ p, 0 ≤ W p := fun p => mul_nonneg (t2os_singleW_nonneg G hβ hJ _ _)
+    (t2os_singleW_nonneg G hβ hJ _ _)
+  have hWs : Summable fun p => ‖W p‖ := by
+    have := summable_mul_of_summable_norm (t2oc_summable_nn G β J (pairSrc u y))
+      (t2oc_summable_nn G β J (pairSrc u x))
+    exact this.congr fun p => by simp [W, norm_mul]
+  -- the six index sets and events
+  set I₁ := t2ocSph f wlo ×ˢ t2ocBall f (D + 1)
+  set I₂ := t2ocSph f D ×ˢ t2ocBall f rlo
+  set I₃ := t2ocSph f whi ×ˢ t2ocSph f D'
+  set I₄ := t2ocSph f rhi ×ˢ t2ocBall f D'
+  set E₁ : V × V → (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → Prop :=
+    fun i p => t2ocRestEv G u y x i.1 i.2 p.1 p.2
+  set E₂ : V × V → (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → Prop :=
+    fun i p => t2ocRetEv G (t2ocLevelSet f D) u i.1 i.2 p.1
+  set E₂' : V × V → (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → Prop :=
+    fun i p => t2ocRetEv G (t2ocLevelSet f D) u i.1 i.2 p.2
+  set E₄ : V × V → (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → Prop :=
+    fun i p => t2ocRetEv G (t2ocLevelSet f rhi) u i.1 i.2 p.1
+  set E₄' : V × V → (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → Prop :=
+    fun i p => t2ocRetEv G (t2ocLevelSet f rhi) u i.1 i.2 p.2
+  set Ssum : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → ℝ := fun p =>
+    ∑ i ∈ I₁, (if E₁ i p then 1 else 0) + ∑ i ∈ I₃, (if E₁ i p then 1 else 0) +
+      (∑ i ∈ I₂, (if E₂ i p then 1 else 0) + ∑ i ∈ I₄, (if E₄ i p then 1 else 0)) +
+      (∑ i ∈ I₂, (if E₂' i p then 1 else 0) + ∑ i ∈ I₄, (if E₄' i p then 1 else 0))
+  have hS0 : ∀ p, 0 ≤ Ssum p := fun p => by
+    simp only [Ssum]
+    have : ∀ (I : Finset (V × V)) (E : V × V → (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → Prop),
+        0 ≤ ∑ i ∈ I, (if E i p then (1 : ℝ) else 0) := fun I E =>
+      Finset.sum_nonneg fun _ _ => by split_ifs <;> norm_num
+    linarith [this I₁ E₁, this I₃ E₁, this I₂ E₂, this I₄ E₄, this I₂ E₂', this I₄ E₄']
+  -- pointwise
+  have hpt : ∀ p, W p * (if OS p then 1 else 0) ≤ W p * Ssum p := by
+    intro p
+    by_cases hw : W p = 0
+    · rw [hw, zero_mul, zero_mul]
+    refine mul_le_mul_of_nonneg_left ?_ (hW0 p)
+    split_ifs with hos
+    · have h1 : Sharpness.sources G (ofEdgeFun G p.1) = pairSrc u y := by
+        by_contra h; apply hw; simp [W, singleW, h]
+      have h2 : Sharpness.sources G (ofEdgeFun G p.2) = pairSrc u x := by
+        by_contra h; apply hw; simp [W, singleW, h]
+      obtain ⟨v, hv₁, hv₂, hv⟩ := hOS p h1 h2 hos
+      have hle : ∀ (I : Finset (V × V)) (E : V × V → (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) →
+          Prop), 0 ≤ ∑ i ∈ I, (if E i p then (1 : ℝ) else 0) := fun I E =>
+        Finset.sum_nonneg fun _ _ => by split_ifs <;> norm_num
+      have hl := hle I₁ E₁; have hl3 := hle I₃ E₁; have hl2 := hle I₂ E₂
+      have hl4 := hle I₄ E₄; have hl2' := hle I₂ E₂'; have hl4' := hle I₄ E₄'
+      simp only [Ssum]
+      have mem : ∀ {A B : Finset V} {a b : V}, a ∈ A → b ∈ B → (a, b) ∈ A ×ˢ B :=
+        fun ha hb => Finset.mem_product.2 ⟨ha, hb⟩
+      have sph : ∀ {r : ℕ} {a : V}, f a = r → a ∈ t2ocSph f r := fun h => by
+        simp [t2ocSph, h]
+      have bl : ∀ {r : ℕ} {a : V}, f a ≤ r → a ∈ t2ocBall f r := fun h => by
+        simp [t2ocBall, h]
+      rcases t2oc_oneSided_cases G f hf h1 h2 hfu hrlo hD hDw hwD hDr hy hx hv₁ hv₂ hv with
+        ⟨c, q, hc, hq, hE⟩ | ⟨a, b, ha, hb, hE | hE⟩ | ⟨c, z, hc, hz, hE⟩ |
+          ⟨a, b, ha, hb, hE | hE⟩
+      · have := t2oc_ind_le_sum I₁ E₁ p (c, q) (mem (sph hc) (bl hq)) hE; linarith
+      · have := t2oc_ind_le_sum I₂ E₂ p (a, b) (mem (sph ha) (bl hb.le)) hE; linarith
+      · have := t2oc_ind_le_sum I₂ E₂' p (a, b) (mem (sph ha) (bl hb.le)) hE; linarith
+      · have := t2oc_ind_le_sum I₃ E₁ p (c, z) (mem (sph hc) (sph hz)) hE; linarith
+      · have := t2oc_ind_le_sum I₄ E₄ p (a, b) (mem (sph ha) (bl hb)) hE; linarith
+      · have := t2oc_ind_le_sum I₄ E₄' p (a, b) (mem (sph ha) (bl hb)) hE; linarith
+    · exact hS0 p
+  -- summation
+  have hpiece : ∀ (I : Finset (V × V))
+      (E : V × V → (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → Prop),
+      Summable fun p => W p * ∑ i ∈ I, (if E i p then (1 : ℝ) else 0) := fun I E => by
+    simp_rw [Finset.mul_sum]
+    refine summable_sum fun i _ => Summable.of_norm_bounded hWs fun p => ?_
+    rw [norm_mul]
+    have : ‖(if E i p then (1 : ℝ) else 0)‖ ≤ 1 := by split_ifs <;> simp
+    exact (mul_le_mul_of_nonneg_left this (norm_nonneg _)).trans (le_of_eq (mul_one _))
+  have hSs : Summable fun p => W p * Ssum p := by
+    have := ((((hpiece I₁ E₁).add (hpiece I₃ E₁)).add ((hpiece I₂ E₂).add (hpiece I₄ E₄))).add
+      ((hpiece I₂ E₂').add (hpiece I₄ E₄')))
+    exact this.congr fun p => by simp only [Ssum]; ring
+  have hOSs : Summable fun p => W p * (if OS p then (1 : ℝ) else 0) :=
+    Summable.of_norm_bounded hWs fun p => by
+      rw [norm_mul]
+      have : ‖(if OS p then (1 : ℝ) else 0)‖ ≤ 1 := by split_ifs <;> simp
+      exact (mul_le_mul_of_nonneg_left this (norm_nonneg _)).trans (le_of_eq (mul_one _))
+  have hstep : ∑' p, W p * (if OS p then 1 else 0) ≤ ∑' p, W p * Ssum p :=
+    Summable.tsum_le_tsum hpt hOSs hSs
+  have hsplit : ∑' p, W p * Ssum p =
+      ∑ i ∈ I₁, ∑' p, W p * (if E₁ i p then 1 else 0) +
+        ∑ i ∈ I₃, ∑' p, W p * (if E₁ i p then 1 else 0) +
+        (∑ i ∈ I₂, ∑' p, W p * (if E₂ i p then 1 else 0) +
+          ∑ i ∈ I₄, ∑' p, W p * (if E₄ i p then 1 else 0)) +
+        (∑ i ∈ I₂, ∑' p, W p * (if E₂' i p then 1 else 0) +
+          ∑ i ∈ I₄, ∑' p, W p * (if E₄' i p then 1 else 0)) := by
+    rw [← t2oc_tsum_mul_sum hWs, ← t2oc_tsum_mul_sum hWs, ← t2oc_tsum_mul_sum hWs,
+      ← t2oc_tsum_mul_sum hWs, ← t2oc_tsum_mul_sum hWs, ← t2oc_tsum_mul_sum hWs,
+      ← (hpiece I₁ E₁).tsum_add (hpiece I₃ E₁), ← (hpiece I₂ E₂).tsum_add (hpiece I₄ E₄),
+      ← (hpiece I₂ E₂').tsum_add (hpiece I₄ E₄'),
+      ← ((hpiece I₁ E₁).add (hpiece I₃ E₁)).tsum_add ((hpiece I₂ E₂).add (hpiece I₄ E₄)),
+      ← (((hpiece I₁ E₁).add (hpiece I₃ E₁)).add ((hpiece I₂ E₂).add (hpiece I₄ E₄))).tsum_add
+        ((hpiece I₂ E₂').add (hpiece I₄ E₄'))]
+    exact tsum_congr fun p => by simp only [Ssum]; ring
+  set Zy := currentSum G β J (pairSrc u y)
+  set Zx := currentSum G β J (pairSrc u x)
+  set Z0 := currentSum G β J ∅
+  -- rest pieces
+  have hrest : ∀ C Q : Finset V,
+      ∑ i ∈ C ×ˢ Q, ∑' p, W p * (if E₁ i p then 1 else 0) ≤
+        Zy * Zx * t2ocRestSum G β J C Q := by
+    intro C Q
+    rw [t2ocRestSum, Finset.mul_sum, Finset.sum_product]
+    refine Finset.sum_le_sum fun c _ => ?_
+    rw [Finset.mul_sum]
+    exact Finset.sum_le_sum fun q _ => t2oc_rest_conn_le G hβ hJ u y x c q
+  -- return pieces, first and second coordinate
+  have hfst : ∀ (Y : Finset V) (w : V) (A B : Finset V),
+      ∑ i ∈ A ×ˢ B, ∑' p, W p * (if t2ocRetEv G Y u i.1 i.2 p.1 then 1 else 0) ≤
+        Z0 * Zx * t2ocRetSum G β J u y A B := by
+    intro Y _ A B
+    rw [t2ocRetSum, Finset.mul_sum, Finset.sum_product]
+    refine Finset.sum_le_sum fun a _ => ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun b _ => ?_
+    have hfac : ∑' p, W p * (if t2ocRetEv G Y u a b p.1 then (1 : ℝ) else 0) =
+        (∑' n, singleW G β J (pairSrc u y) n * (if t2ocRetEv G Y u a b n then 1 else 0)) * Zx := by
+      rw [show Zx = ∑' m, singleW G β J (pairSrc u x) m from rfl,
+        tsum_mul_tsum_of_summable_norm (t2oc_summable_ind G β J _ _)
+          (t2oc_summable_nn G β J (pairSrc u x)).of_norm]
+      exact tsum_congr fun p => by simp only [W]; ring
+    rw [hfac]
+    have hZx : 0 ≤ Zx := currentSum_nonneg_of_ferro G hβ (fun e _ => hJ e) _
+    have := t2oc_return_le G hβ hJ Y u y a b
+    calc _ ≤ Z0 * (twoPt G β J u a * (twoPt G β J a b * twoPt G β J b y)) * Zx :=
+          by convert mul_le_mul_of_nonneg_right this hZx using 7; exact Iff.rfl
+      _ = _ := by ring
+  have hsnd : ∀ (Y : Finset V) (A B : Finset V),
+      ∑ i ∈ A ×ˢ B, ∑' p, W p * (if t2ocRetEv G Y u i.1 i.2 p.2 then 1 else 0) ≤
+        Z0 * Zy * t2ocRetSum G β J u x A B := by
+    intro Y A B
+    rw [t2ocRetSum, Finset.mul_sum, Finset.sum_product]
+    refine Finset.sum_le_sum fun a _ => ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun b _ => ?_
+    have hfac : ∑' p, W p * (if t2ocRetEv G Y u a b p.2 then (1 : ℝ) else 0) =
+        Zy * (∑' n, singleW G β J (pairSrc u x) n * (if t2ocRetEv G Y u a b n then 1 else 0)) := by
+      rw [show Zy = ∑' m, singleW G β J (pairSrc u y) m from rfl,
+        tsum_mul_tsum_of_summable_norm (t2oc_summable_nn G β J (pairSrc u y)).of_norm
+          (t2oc_summable_ind G β J _ _)]
+      exact tsum_congr fun p => by simp only [W]; ring
+    rw [hfac]
+    have hZy : 0 ≤ Zy := currentSum_nonneg_of_ferro G hβ (fun e _ => hJ e) _
+    have := t2oc_return_le G hβ hJ Y u x a b
+    calc _ ≤ Zy * (Z0 * (twoPt G β J u a * (twoPt G β J a b * twoPt G β J b x))) :=
+          by convert mul_le_mul_of_nonneg_left this hZy using 7; exact Iff.rfl
+      _ = _ := by ring
+  have h1 := hrest (t2ocSph f wlo) (t2ocBall f (D + 1))
+  have h3 := hrest (t2ocSph f whi) (t2ocSph f D')
+  have h2 := hfst (t2ocLevelSet f D) u (t2ocSph f D) (t2ocBall f rlo)
+  have h4 := hfst (t2ocLevelSet f rhi) u (t2ocSph f rhi) (t2ocBall f D')
+  have h2' := hsnd (t2ocLevelSet f D) (t2ocSph f D) (t2ocBall f rlo)
+  have h4' := hsnd (t2ocLevelSet f rhi) (t2ocSph f rhi) (t2ocBall f D')
+  change ∑' p, W p * (if OS p then 1 else 0) ≤ _
+  rw [hsplit] at hstep
+  nlinarith [hstep, h1, h2, h3, h4, h2', h4']
+
 end Backbone
 
 end Triviality
