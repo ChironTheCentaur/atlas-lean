@@ -1,0 +1,596 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+
+public import PhyslibExt.CondensedMatter.IsingModel.Triviality.ADCAnnulusSwapMixing
+public import PhyslibExt.CondensedMatter.IsingModel.Triviality.ADCDoubleRegular4D
+
+/-!
+# Single-current box mixing on tower 2 (P35-C24d)
+
+PARTIAL (work in progress).
+
+## References
+
+- M. Aizenman and H. Duminil-Copin, *Marginal triviality of the scaling limits of critical 4D
+  Ising and φ⁴_4 models*, Ann. of Math. (2) 194 (2021), 163–235 (arXiv:1912.07973), §6.
+-/
+
+@[expose] public section
+
+open Filter Finset
+open scoped symmDiff
+
+namespace StatMech
+namespace Ising
+namespace Triviality
+
+open StatMech.Lattice StatMech.Percolation StatMech.Sharpness
+open StatMech.Sharpness.FluxEdgeCopy
+open StatMech.Ising StatMech.Ising.Infrared StatMech.Ising.Criticality
+
+section FiniteMixing
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+variable (G : SimpleGraph V) [DecidableRel G.Adj]
+
+/-! ## A. Pair event sums: swap, product, monotonicity -/
+
+open Classical in
+/-- Swapping the two currents of a pair event sum. -/
+lemma pairEventSum_swap (β : ℝ) (J : Sym2 V → ℝ) (A₁ A₂ : Finset V)
+    (F : (↥G.edgeFinset → ℕ) → (↥G.edgeFinset → ℕ) → Prop) :
+    pairEventSum G β J A₁ A₂ F = pairEventSum G β J A₂ A₁ (fun p q => F q p) := by
+  unfold pairEventSum wInt
+  rw [← (Equiv.prodComm _ _).tsum_eq]
+  refine tsum_congr fun pq => ?_
+  have hw : pairW G β J A₁ A₂ ((Equiv.prodComm _ _) pq) = pairW G β J A₂ A₁ pq := by
+    unfold pairW
+    simp only [Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap]
+    exact mul_comm _ _
+  rw [hw]
+  rfl
+
+open Classical in
+/-- A pair event sum of a product event is the product of the single event sums. -/
+lemma pairEventSum_prod {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (A₁ A₂ : Finset V) (E₁ E₂ : (↥G.edgeFinset → ℕ) → Prop) :
+    pairEventSum G β J A₁ A₂ (fun p q => E₁ p ∧ E₂ q) =
+      wInt (singleW G β J A₁) (fun m => if E₁ m then 1 else 0) *
+        wInt (singleW G β J A₂) (fun m => if E₂ m then 1 else 0) := by
+  unfold pairEventSum
+  rw [pairW_eq_prodW, ← wInt_prodW_mul (summable_singleW G β J A₁) (summable_singleW G β J A₂)
+    (singleW_nonneg G hβ hJ _) (singleW_nonneg G hβ hJ _) (C := 1) (D := 1)
+    (fun _ => abs_ite_one_zero_le _) (fun _ => abs_ite_one_zero_le _)]
+  congr 1
+  funext p
+  by_cases h1 : E₁ p.1 <;> by_cases h2 : E₂ p.2 <;> simp [h1, h2]
+
+open Classical in
+lemma summable_pairEventSum_ind (β : ℝ) (J : Sym2 V → ℝ) {hβ : 0 ≤ β}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (A₁ A₂ : Finset V)
+    (F : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → Prop) :
+    Summable fun p => pairW G β J A₁ A₂ p * (if F p then 1 else 0) :=
+  summable_mul_of_abs_le (summable_pairW G β J A₁ A₂) (pairW_nonneg G hβ hJ A₁ A₂)
+    fun _ => abs_ite_one_zero_le _
+
+open Classical in
+/-- Monotonicity of pair event sums. -/
+lemma pairEventSum_mono {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (A₁ A₂ : Finset V)
+    {F F' : (↥G.edgeFinset → ℕ) → (↥G.edgeFinset → ℕ) → Prop}
+    (h : ∀ p q, F p q → F' p q) :
+    pairEventSum G β J A₁ A₂ F ≤ pairEventSum G β J A₁ A₂ F' := by
+  unfold pairEventSum
+  refine wInt_mono (pairW_nonneg G hβ hJ A₁ A₂)
+    (summable_pairEventSum_ind G β J (hβ := hβ) hJ A₁ A₂ _)
+    (summable_pairEventSum_ind G β J (hβ := hβ) hJ A₁ A₂ _) fun p => ?_
+  by_cases hF : F p.1 p.2
+  · simp [hF, h _ _ hF]
+  · simp only [hF, ↓reduceIte]
+    split_ifs <;> norm_num
+
+lemma pairEventSum_nonneg {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (A₁ A₂ : Finset V)
+    (F : (↥G.edgeFinset → ℕ) → (↥G.edgeFinset → ℕ) → Prop) :
+    0 ≤ pairEventSum G β J A₁ A₂ F := by
+  classical
+  unfold pairEventSum
+  exact wInt_nonneg (pairW_nonneg G hβ hJ A₁ A₂) fun _ => by split_ifs <;> norm_num
+
+open Classical in
+/-- Splitting a pair event sum along an event `Q`. -/
+lemma pairEventSum_split {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (A₁ A₂ : Finset V)
+    (F Q : (↥G.edgeFinset → ℕ) → (↥G.edgeFinset → ℕ) → Prop) :
+    pairEventSum G β J A₁ A₂ F =
+      pairEventSum G β J A₁ A₂ (fun p q => F p q ∧ Q p q) +
+        pairEventSum G β J A₁ A₂ (fun p q => F p q ∧ ¬ Q p q) := by
+  unfold pairEventSum
+  rw [← wInt_add_eq (summable_pairEventSum_ind G β J (hβ := hβ) hJ A₁ A₂ _)
+    (summable_pairEventSum_ind G β J (hβ := hβ) hJ A₁ A₂ _)]
+  congr 1
+  funext p
+  by_cases hF : F p.1 p.2 <;> by_cases hQ : Q p.1 p.2 <;> simp [hF, hQ]
+
+open Classical in
+/-- Union bound for pair event sums. -/
+lemma pairEventSum_le_add {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (A₁ A₂ : Finset V)
+    {F F₁ F₂ : (↥G.edgeFinset → ℕ) → (↥G.edgeFinset → ℕ) → Prop}
+    (h : ∀ p q, F p q → F₁ p q ∨ F₂ p q) :
+    pairEventSum G β J A₁ A₂ F ≤ pairEventSum G β J A₁ A₂ F₁ + pairEventSum G β J A₁ A₂ F₂ := by
+  unfold pairEventSum
+  rw [← wInt_add_eq (summable_pairEventSum_ind G β J (hβ := hβ) hJ A₁ A₂ _)
+    (summable_pairEventSum_ind G β J (hβ := hβ) hJ A₁ A₂ _)]
+  refine wInt_mono (pairW_nonneg G hβ hJ A₁ A₂)
+    (summable_pairEventSum_ind G β J (hβ := hβ) hJ A₁ A₂ _)
+    (summable_mul_of_abs_le (summable_pairW G β J A₁ A₂) (pairW_nonneg G hβ hJ A₁ A₂) (C := 2)
+      fun p => abs_le.2 ⟨by split_ifs <;> norm_num, by split_ifs <;> norm_num⟩) fun p => ?_
+  by_cases hF : F p.1 p.2
+  · rcases h _ _ hF with h1 | h1
+    · simp only [hF, h1, ↓reduceIte]; split_ifs <;> norm_num
+    · simp only [hF, h1, ↓reduceIte]; split_ifs <;> norm_num
+  · simp only [hF, ↓reduceIte]; split_ifs <;> norm_num
+
+/-- `Z^{A₁,A₂}[F] ≤ Z^{A₁} Z^{A₂}`. -/
+lemma pairEventSum_le_one {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (A₁ A₂ : Finset V)
+    (F : (↥G.edgeFinset → ℕ) → (↥G.edgeFinset → ℕ) → Prop) :
+    pairEventSum G β J A₁ A₂ F ≤ currentSum G β J A₁ * currentSum G β J A₂ := by
+  classical
+  have h := pairEventSum_mono G hβ hJ A₁ A₂ (F := F) (F' := fun _ _ => True ∧ True)
+    fun _ _ _ => ⟨trivial, trivial⟩
+  rw [pairEventSum_prod G hβ hJ] at h
+  simpa [wInt_singleW_one] using h
+
+
+lemma mix_currentSum_empty_pos (β : ℝ) (J : Sym2 V → ℝ) : 0 < currentSum G β J ∅ := by
+  have h := Sharpness.partitionJ_eq_currentSum G β J
+  have hpos := Sharpness.partitionJ_pos G β J
+  rw [h] at hpos
+  have h2 : (0 : ℝ) < (2 : ℝ) ^ (Fintype.card V) := by positivity
+  nlinarith [hpos, h2]
+
+lemma pairW_sources_of_ne_zero {β : ℝ} {J : Sym2 V → ℝ} {A₁ A₂ : Finset V}
+    {p : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ)} (h : pairW G β J A₁ A₂ p ≠ 0) :
+    Sharpness.sources G (ofEdgeFun G p.1) = A₁ ∧ Sharpness.sources G (ofEdgeFun G p.2) = A₂ := by
+  unfold pairW at h
+  by_contra hc
+  apply h
+  by_cases h1 : Sharpness.sources G (ofEdgeFun G p.1) = A₁
+  · have h2 : ¬ Sharpness.sources G (ofEdgeFun G p.2) = A₂ := fun h2 => hc ⟨h1, h2⟩
+    simp [h2]
+  · simp [h1]
+
+open Classical in
+/-- Union bound for pair event sums, needed only on the support. -/
+lemma pairEventSum_le_add_on {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (A₁ A₂ : Finset V)
+    {F F₁ F₂ : (↥G.edgeFinset → ℕ) → (↥G.edgeFinset → ℕ) → Prop}
+    (h : ∀ p q, Sharpness.sources G (ofEdgeFun G p) = A₁ →
+      Sharpness.sources G (ofEdgeFun G q) = A₂ → F p q → F₁ p q ∨ F₂ p q) :
+    pairEventSum G β J A₁ A₂ F ≤ pairEventSum G β J A₁ A₂ F₁ + pairEventSum G β J A₁ A₂ F₂ := by
+  unfold pairEventSum
+  rw [← wInt_add_eq (summable_pairEventSum_ind G β J (hβ := hβ) hJ A₁ A₂ _)
+    (summable_pairEventSum_ind G β J (hβ := hβ) hJ A₁ A₂ _)]
+  refine wInt_mono_of_ne_zero (pairW_nonneg G hβ hJ A₁ A₂)
+    (summable_pairEventSum_ind G β J (hβ := hβ) hJ A₁ A₂ _)
+    (summable_mul_of_abs_le (summable_pairW G β J A₁ A₂) (pairW_nonneg G hβ hJ A₁ A₂) (C := 2)
+      fun p => abs_le.2 ⟨by split_ifs <;> norm_num, by split_ifs <;> norm_num⟩) fun p hp => ?_
+  obtain ⟨hs1, hs2⟩ := pairW_sources_of_ne_zero G hp
+  by_cases hF : F p.1 p.2
+  · rcases h _ _ hs1 hs2 hF with h1 | h1
+    · simp only [hF, h1, ↓reduceIte]; split_ifs <;> norm_num
+    · simp only [hF, h1, ↓reduceIte]; split_ifs <;> norm_num
+  · simp only [hF, ↓reduceIte]; split_ifs <;> norm_num
+
+/-! ## B. One point: the annulus swap with crossing errors -/
+
+/-- The `D`-cluster of `m` reaches `Far`. -/
+def MixCross (D Far : Finset V) (m : ↥G.edgeFinset → ℕ) : Prop :=
+  ∃ a ∈ Far, ∃ b ∈ D, CurrentConnected G (ofEdgeFun G m) b a
+
+open Classical in
+/-- **Off a swap witness the currents cross** (orientation `(x₀w, wt)`):
+`Z^{x₀w,wt}[no witness] ≤ Z^{x₀w}[D ↔ Far] Z^{wt} + Z^{x₀w} Z^{wt}[Far ↔ D]`. -/
+lemma pairEventSum_not_witness_le {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (Pin Pout : Sym2 V → Prop) (D Far : Finset V)
+    (hPin : ∀ e, Pin e → ∃ v ∈ e, v ∈ D) (hPout : ∀ e, Pout e → ∃ v ∈ e, v ∈ Far)
+    {x₀ w t : V} (hx₀ : x₀ ∈ D) (ht : t ∈ Far) :
+    pairEventSum G β J (pairSrc x₀ w) (pairSrc w t)
+        (fun p q => ¬ SwapWitness G Pin Pout (pairSrc w t) (fun e => p e + q e)) ≤
+      wInt (singleW G β J (pairSrc x₀ w)) (fun m => if MixCross G D Far m then 1 else 0) *
+          currentSum G β J (pairSrc w t) +
+        currentSum G β J (pairSrc x₀ w) *
+          wInt (singleW G β J (pairSrc w t)) (fun m => if MixCross G Far D m then 1 else 0) := by
+  have h := pairEventSum_le_add_on G hβ hJ (pairSrc x₀ w) (pairSrc w t)
+    (F := fun p q => ¬ SwapWitness G Pin Pout (pairSrc w t) (fun e => p e + q e))
+    (F₁ := fun p _ => MixCross G D Far p ∧ True) (F₂ := fun _ q => True ∧ MixCross G Far D q)
+    (fun p q hp hq hn => by
+      by_contra hc
+      simp only [true_and, and_true, not_or] at hc
+      apply hn
+      have hw := swapWitness_of_not_crossing G Pin Pout D Far hPin hPout hx₀ ht (m₁ := q)
+        (m₂ := p) hq hp (fun a ha b hb hab => hc.2 ⟨a, ha, b, hb, hab⟩)
+        (fun a ha b hb hab => hc.1 ⟨a, ha, b, hb, hab⟩)
+      have hfun : (fun e => q e + p e) = fun e => p e + q e := funext fun e => add_comm _ _
+      rw [hfun] at hw
+      exact hw)
+  rw [pairEventSum_prod G hβ hJ, pairEventSum_prod G hβ hJ] at h
+  simpa [wInt_singleW_one] using h
+
+open Classical in
+/-- **One point of the annulus swap (Lemmas A + B).** For `A` read on `Pin` and `B` on `Pout`
+of the first current, `|Z^{x₀t,∅}[A, B, x₀ ↔ w] - Z^{x₀w}[A] Z^{wt}[B]|` is at most the crossing
+error of `pairEventSum_not_witness_le`. -/
+theorem pairEventSum_conn_AB_approx {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (Pin Pout : Sym2 V → Prop) (D Far : Finset V)
+    (hPin : ∀ e, Pin e → ∃ v ∈ e, v ∈ D) (hPout : ∀ e, Pout e → ∃ v ∈ e, v ∈ Far)
+    {x₀ w t : V} (hx₀ : x₀ ∈ D) (ht : t ∈ Far) (EA EB : (↥G.edgeFinset → ℕ) → Prop) :
+    |pairEventSum G β J (pairSrc x₀ t) ∅ (fun p q => EA (restrictCur G Pin p) ∧
+          EB (restrictCur G Pout p) ∧
+            CurrentConnected G (ofEdgeFun G (fun e => p e + q e)) x₀ w) -
+        wInt (singleW G β J (pairSrc x₀ w)) (fun m => if EA (restrictCur G Pin m) then 1 else 0) *
+          wInt (singleW G β J (pairSrc w t)) (fun m => if EB (restrictCur G Pout m) then 1 else 0)|
+      ≤ wInt (singleW G β J (pairSrc x₀ w)) (fun m => if MixCross G D Far m then 1 else 0) *
+          currentSum G β J (pairSrc w t) +
+        currentSum G β J (pairSrc x₀ w) *
+          wInt (singleW G β J (pairSrc w t)) (fun m => if MixCross G Far D m then 1 else 0) := by
+  set err := wInt (singleW G β J (pairSrc x₀ w)) (fun m => if MixCross G D Far m then 1 else 0) *
+          currentSum G β J (pairSrc w t) +
+        currentSum G β J (pairSrc x₀ w) *
+          wInt (singleW G β J (pairSrc w t)) (fun m => if MixCross G Far D m then 1 else 0)
+  set Q : (↥G.edgeFinset → ℕ) → Prop := fun M => SwapWitness G Pin Pout (pairSrc w t) M
+  have hbad := pairEventSum_not_witness_le G hβ hJ Pin Pout D Far hPin hPout (w := w) hx₀ ht
+  -- the swap of the sources
+  have hC1 : pairSrc x₀ w ∆ pairSrc w t = pairSrc x₀ t := by
+    rw [pairSrc_comm x₀ w, pairSrc_symmDiff_pairSrc]
+  have hC2 : pairSrc w t ∆ pairSrc w t = ∅ := symmDiff_self _
+  have hC3 : pairSrc x₀ t ∆ pairSrc w t = pairSrc x₀ w := by
+    rw [pairSrc_comm x₀ t, pairSrc_comm w t, pairSrc_symmDiff_pairSrc]
+  -- X = X_Q + X_¬Q
+  have hX := pairEventSum_split G hβ hJ (pairSrc x₀ t) ∅ (fun p q => EA (restrictCur G Pin p) ∧
+      EB (restrictCur G Pout p) ∧ CurrentConnected G (ofEdgeFun G (fun e => p e + q e)) x₀ w)
+    (fun p q => Q (fun e => p e + q e))
+  have hXQ : pairEventSum G β J (pairSrc x₀ t) ∅ (fun p q => (EA (restrictCur G Pin p) ∧
+      EB (restrictCur G Pout p) ∧ CurrentConnected G (ofEdgeFun G (fun e => p e + q e)) x₀ w) ∧
+        Q (fun e => p e + q e)) =
+      pairEventSum G β J (pairSrc x₀ t) ∅ (fun p q => EA (restrictCur G Pin p) ∧
+        EB (restrictCur G Pout p) ∧ Q (fun e => p e + q e)) := by
+    refine pairEventSum_congr_on G β J _ _ _ _ fun p q hp hq => ?_
+    have hsrc : Sharpness.sources G (ofEdgeFun G (fun e => p e + q e)) ∆ pairSrc w t =
+        pairSrc x₀ w := by
+      rw [sources_ofEdgeFun_add_symmDiff, hp, hq,
+        show pairSrc x₀ t ∆ (∅ : Finset V) = pairSrc x₀ t from symmDiff_bot _, hC3]
+    constructor
+    · rintro ⟨⟨ha, hb, -⟩, hQ⟩
+      exact ⟨ha, hb, hQ⟩
+    · rintro ⟨ha, hb, hQ⟩
+      exact ⟨⟨ha, hb, connected_of_swapWitness G hQ hsrc⟩, hQ⟩
+  -- Lemma A: X_Q = Y_Q
+  have hA := pairEventSum_annulusSwap G hβ hJ Pin Pout (pairSrc x₀ w) (pairSrc w t) (pairSrc w t)
+    EA EB Q (fun M hM => hM)
+  rw [hC1, hC2] at hA
+  -- Y = Y_Q + Y_¬Q
+  have hY := pairEventSum_split G hβ hJ (pairSrc x₀ w) (pairSrc w t)
+    (fun p q => EA (restrictCur G Pin p) ∧ EB (restrictCur G Pout q))
+    (fun p q => Q (fun e => p e + q e))
+  rw [pairEventSum_prod G hβ hJ] at hY
+  have hYQ : pairEventSum G β J (pairSrc x₀ w) (pairSrc w t)
+      (fun p q => (EA (restrictCur G Pin p) ∧ EB (restrictCur G Pout q)) ∧
+        Q (fun e => p e + q e)) =
+      pairEventSum G β J (pairSrc x₀ w) (pairSrc w t)
+        (fun p q => EA (restrictCur G Pin p) ∧ EB (restrictCur G Pout q) ∧
+          Q (fun e => p e + q e)) :=
+    pairEventSum_congr_on G β J _ _ _ _ fun p q _ _ => and_assoc
+  -- the two bad parts lie in [0, err]
+  have hYbad : pairEventSum G β J (pairSrc x₀ w) (pairSrc w t)
+      (fun p q => (EA (restrictCur G Pin p) ∧ EB (restrictCur G Pout q)) ∧
+        ¬ Q (fun e => p e + q e)) ≤ err :=
+    (pairEventSum_mono G hβ hJ _ _ fun p q h => h.2).trans hbad
+  have hXbad : pairEventSum G β J (pairSrc x₀ t) ∅ (fun p q => (EA (restrictCur G Pin p) ∧
+      EB (restrictCur G Pout p) ∧ CurrentConnected G (ofEdgeFun G (fun e => p e + q e)) x₀ w) ∧
+        ¬ Q (fun e => p e + q e)) ≤ err := by
+    have h1 := pairEventSum_mono G hβ hJ (pairSrc x₀ t) ∅
+      (F := fun p q => (EA (restrictCur G Pin p) ∧
+        EB (restrictCur G Pout p) ∧ CurrentConnected G (ofEdgeFun G (fun e => p e + q e)) x₀ w) ∧
+          ¬ Q (fun e => p e + q e))
+      (F' := fun p q => (fun _ => True) (restrictCur G (fun _ => False) p) ∧
+        (fun M => CurrentConnected G (ofEdgeFun G M) x₀ w ∧ ¬ Q M) (fun e => p e + q e))
+      fun p q h => ⟨trivial, h.1.2.2, h.2⟩
+    have h2 := pairEventSum_innerSwap G hβ hJ (fun _ => False) (pairSrc x₀ t) ∅ (pairSrc x₀ w)
+      (fun _ => True) (fun M => CurrentConnected G (ofEdgeFun G M) x₀ w ∧ ¬ Q M)
+      (fun M hM => swapWitness_of_connected G M hM.1)
+    have hC4 : pairSrc x₀ t ∆ pairSrc x₀ w = pairSrc w t := by
+      rw [pairSrc_symmDiff_pairSrc, pairSrc_comm]
+    rw [hC4, show (∅ : Finset V) ∆ pairSrc x₀ w = pairSrc x₀ w from bot_symmDiff _] at h2
+    rw [h2] at h1
+    refine h1.trans ?_
+    rw [pairEventSum_swap G β J (pairSrc w t) (pairSrc x₀ w)]
+    refine (pairEventSum_mono G hβ hJ _ _ fun p q h => ?_).trans hbad
+    have hfun : (fun e => q e + p e) = fun e => p e + q e := funext fun e => add_comm _ _
+    have h' := h.2.2
+    rw [hfun] at h'
+    exact h'
+  have hXn := pairEventSum_nonneg G hβ hJ (pairSrc x₀ t) ∅ (fun p q => (EA (restrictCur G Pin p) ∧
+      EB (restrictCur G Pout p) ∧ CurrentConnected G (ofEdgeFun G (fun e => p e + q e)) x₀ w) ∧
+        ¬ Q (fun e => p e + q e))
+  have hYn := pairEventSum_nonneg G hβ hJ (pairSrc x₀ w) (pairSrc w t)
+      (fun p q => (EA (restrictCur G Pin p) ∧ EB (restrictCur G Pout q)) ∧
+        ¬ Q (fun e => p e + q e))
+  rw [hX, hXQ, ← hA, ← hYQ, hY]
+  rw [abs_le]
+  constructor <;> linarith
+
+
+/-! ## C. The `L²` step -/
+
+open Classical in
+/-- `Z^{x₀t,∅}[x₀ ↔ w] = Z^{x₀w} Z^{wt}` (one switch). -/
+lemma pairEventSum_conn_eq (β : ℝ) (J : Sym2 V → ℝ) (x₀ t w : V) :
+    pairEventSum G β J (pairSrc x₀ t) ∅
+        (fun p q => CurrentConnected G (ofEdgeFun G (fun e => p e + q e)) x₀ w) =
+      currentSum G β J (pairSrc x₀ w) * currentSum G β J (pairSrc w t) := by
+  have h := sourcePairConnSum_pairSrc_eq_mul_currentSum G β J (pairSrc x₀ t) x₀ w
+  rw [pairSrc_symmDiff_pairSrc, pairSrc_comm t w, mul_comm] at h
+  rw [← h]
+  rfl
+
+open Classical in
+/-- `Z^{x₀t,∅}[x₀ ↔ a, x₀ ↔ b] ≤ Z(∅)² (G(x₀,a)G(a,b)G(b,t) + G(x₀,b)G(b,a)G(a,t))`. -/
+lemma pairEventSum_conn_conn_le {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (x₀ t a b : V) :
+    pairEventSum G β J (pairSrc x₀ t) ∅
+        (fun p q => CurrentConnected G (ofEdgeFun G (fun e => p e + q e)) x₀ a ∧
+          CurrentConnected G (ofEdgeFun G (fun e => p e + q e)) x₀ b) ≤
+      currentSum G β J ∅ ^ 2 * (twoPt G β J x₀ a * twoPt G β J a b * twoPt G β J b t +
+        twoPt G β J x₀ b * twoPt G β J b a * twoPt G β J a t) := by
+  rw [pairEventSum_swap]
+  refine le_trans (pairEventSum_mono G hβ hJ _ _ fun p q h => ?_)
+    (pairEventSum_conn_two_le G hβ hJ x₀ a t b)
+  have hfun : (fun e => q e + p e) = fun e => p e + q e := funext fun e => add_comm _ _
+  obtain ⟨h1, h2⟩ := h
+  rw [hfun] at h1 h2
+  exact ⟨h1, aswap_conn_trans G (aswap_conn_symm G h1) h2⟩
+
+/-- The switching weight `α_a = l G(x₀,t) / (G(x₀,a) G(a,t))`. -/
+noncomputable def mixAlpha (β : ℝ) (J : Sym2 V → ℝ) (x₀ t a : V) (l : ℝ) : ℝ :=
+  l * twoPt G β J x₀ t / (twoPt G β J x₀ a * twoPt G β J a t)
+
+/-- The second-moment ratio `r(a,b) = G(x₀,t) G(a,b) / (G(a,t) G(x₀,b))`. -/
+noncomputable def mixR (β : ℝ) (J : Sym2 V → ℝ) (x₀ t a b : V) : ℝ :=
+  twoPt G β J x₀ t * twoPt G β J a b / (twoPt G β J a t * twoPt G β J x₀ b)
+
+/-- The variance budget `η = Σ_{i,j} l_i l_j (r(i,j) + r(j,i)) - 1`. -/
+noncomputable def mixEta {ι : Type*} (β : ℝ) (J : Sym2 V → ℝ) (x₀ t : V) (I : Finset ι)
+    (v : ι → V) (l : ι → ℝ) : ℝ :=
+  ∑ i ∈ I, ∑ j ∈ I, l i * l j * (mixR G β J x₀ t (v i) (v j) + mixR G β J x₀ t (v j) (v i)) - 1
+
+open Classical in
+/-- **The `L²` step.** With `Z = Σ_i α_i 1[x₀ ↔ v_i]` (`Σ l_i = 1`), `Z^{x₀t,∅}[Z] = Z^{x₀t} Z^∅`
+exactly and `Z^{x₀t,∅}[(Z - 1)²] ≤ Z^{x₀t} Z^∅ η`, so for every event `E`,
+`|Z^{x₀t,∅}[E] - Σ_i α_i Z^{x₀t,∅}[E, x₀ ↔ v_i]| ≤ Z^{x₀t} Z^∅ √η`. -/
+theorem pairEventSum_L2 {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) {ι : Type*} (I : Finset ι) (v : ι → V) (l : ι → ℝ)
+    (hl0 : ∀ i ∈ I, 0 ≤ l i) (hl1 : ∑ i ∈ I, l i = 1) (x₀ t : V)
+    (hxt : 0 < twoPt G β J x₀ t)
+    (hpos : ∀ i ∈ I, 0 < twoPt G β J x₀ (v i) ∧ 0 < twoPt G β J (v i) t)
+    (E : (↥G.edgeFinset → ℕ) → (↥G.edgeFinset → ℕ) → Prop) :
+    |pairEventSum G β J (pairSrc x₀ t) ∅ E -
+        ∑ i ∈ I, mixAlpha G β J x₀ t (v i) (l i) *
+          pairEventSum G β J (pairSrc x₀ t) ∅ (fun p q => E p q ∧
+            CurrentConnected G (ofEdgeFun G (fun e => p e + q e)) x₀ (v i))| ≤
+      currentSum G β J (pairSrc x₀ t) * currentSum G β J ∅ *
+        Real.sqrt (mixEta G β J x₀ t I v l) := by
+  set w := pairW G β J (pairSrc x₀ t) ∅ with hwdef
+  have hw0 : ∀ p, 0 ≤ w p := pairW_nonneg G hβ hJ _ _
+  have hws : Summable w := summable_pairW G β J _ _
+  set α : ι → ℝ := fun i => mixAlpha G β J x₀ t (v i) (l i) with hαdef
+  have hα0 : ∀ i ∈ I, 0 ≤ α i := fun i hi => by
+    have := hpos i hi
+    exact div_nonneg (mul_nonneg (hl0 i hi) hxt.le) (mul_pos this.1 this.2).le
+  set c : ι → (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → ℝ := fun i pq =>
+    if CurrentConnected G (ofEdgeFun G (fun e => pq.1 e + pq.2 e)) x₀ (v i) then 1 else 0
+  have hc01 : ∀ i pq, 0 ≤ c i pq ∧ c i pq ≤ 1 := fun i pq => by
+    simp only [c]; split_ifs <;> norm_num
+  set Zf : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → ℝ := fun pq => ∑ i ∈ I, α i * c i pq
+  set Y : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → ℝ := fun pq =>
+    if E pq.1 pq.2 then 1 else 0
+  have hY01 : ∀ pq, 0 ≤ Y pq ∧ Y pq ≤ 1 := fun pq => by simp only [Y]; split_ifs <;> norm_num
+  set B := ∑ i ∈ I, α i
+  have hZ0 : ∀ pq, 0 ≤ Zf pq := fun pq =>
+    Finset.sum_nonneg fun i hi => mul_nonneg (hα0 i hi) (hc01 i pq).1
+  have hZB : ∀ pq, Zf pq ≤ B := fun pq =>
+    Finset.sum_le_sum fun i hi => mul_le_of_le_one_right (hα0 i hi) (hc01 i pq).2
+  have hB0 : 0 ≤ B := Finset.sum_nonneg hα0
+  have sm : ∀ (f : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → ℝ) (C : ℝ),
+      (∀ pq, |f pq| ≤ C) → Summable fun pq => w pq * f pq :=
+    fun f C hf => summable_mul_of_abs_le hws hw0 hf
+  have absZ : ∀ pq, |Zf pq| ≤ B := fun pq => by rw [abs_of_nonneg (hZ0 pq)]; exact hZB pq
+  have absY : ∀ pq, |Y pq| ≤ 1 := fun pq => by rw [abs_of_nonneg (hY01 pq).1]; exact (hY01 pq).2
+  have key := abs_wInt_mul_sub_le_sqrt hw0 (Z := Zf) (Y := Y)
+    (sm _ ((B + 1) ^ 2) fun pq => by
+      rw [abs_of_nonneg (sq_nonneg _)]
+      have := hZ0 pq; have := hZB pq
+      nlinarith)
+    (sm _ 1 fun pq => by
+      rw [abs_of_nonneg (sq_nonneg _)]
+      have := hY01 pq
+      nlinarith)
+    (sm _ B fun pq => by
+      rw [abs_mul]
+      exact (mul_le_mul (absZ pq) (absY pq) (abs_nonneg _) hB0).trans (by rw [mul_one]))
+    (sm _ 1 absY)
+  -- the event sums
+  set Zt := currentSum G β J (pairSrc x₀ t) * currentSum G β J ∅ with hZt
+  have hz0 := mix_currentSum_empty_pos G β J
+  set z0 := currentSum G β J ∅
+  have hcs : ∀ a b : V, currentSum G β J (pairSrc a b) = twoPt G β J a b * z0 :=
+    fun a b => currentSum_pairSrc_eq G β J a b
+  have hci : ∀ i, wInt w (c i) = currentSum G β J (pairSrc x₀ (v i)) *
+      currentSum G β J (pairSrc (v i) t) := fun i => pairEventSum_conn_eq G β J x₀ t (v i)
+  have hcij : ∀ i j, wInt w (fun pq => c i pq * c j pq) ≤ z0 ^ 2 *
+      (twoPt G β J x₀ (v i) * twoPt G β J (v i) (v j) * twoPt G β J (v j) t +
+        twoPt G β J x₀ (v j) * twoPt G β J (v j) (v i) * twoPt G β J (v i) t) := by
+    intro i j
+    refine le_trans (le_of_eq ?_) (pairEventSum_conn_conn_le G hβ hJ x₀ t (v i) (v j))
+    unfold pairEventSum
+    congr 1
+    funext pq
+    simp only [c]
+    split_ifs <;> simp_all
+  have hciY : ∀ i, wInt w (fun pq => c i pq * Y pq) =
+      pairEventSum G β J (pairSrc x₀ t) ∅ (fun p q => E p q ∧
+        CurrentConnected G (ofEdgeFun G (fun e => p e + q e)) x₀ (v i)) := by
+    intro i
+    unfold pairEventSum
+    congr 1
+    funext pq
+    simp only [c, Y]
+    split_ifs <;> simp_all
+  have hsc : ∀ i, Summable fun pq => w pq * c i pq := fun i =>
+    sm _ 1 fun pq => by rw [abs_of_nonneg (hc01 i pq).1]; exact (hc01 i pq).2
+  have hscc : ∀ i j, Summable fun pq => w pq * (c i pq * c j pq) := fun i j =>
+    sm _ 1 fun pq => by
+      rw [abs_of_nonneg (mul_nonneg (hc01 i pq).1 (hc01 j pq).1)]
+      have := hc01 i pq; have := hc01 j pq
+      nlinarith
+  -- Z·Y
+  have hZY : wInt w (fun pq => Zf pq * Y pq) = ∑ i ∈ I, α i *
+      pairEventSum G β J (pairSrc x₀ t) ∅ (fun p q => E p q ∧
+        CurrentConnected G (ofEdgeFun G (fun e => p e + q e)) x₀ (v i)) := by
+    have : (fun pq => Zf pq * Y pq) = fun pq => ∑ i ∈ I, α i * (c i pq * Y pq) := by
+      funext pq; simp only [Zf, Finset.sum_mul]; exact Finset.sum_congr rfl fun i _ => by ring
+    rw [this, wInt_finset_sum]
+    · exact Finset.sum_congr rfl fun i _ => by rw [wInt_const_mul_eq, hciY]
+    · intro i _
+      exact sm _ (|α i|) fun pq => by
+        rw [abs_mul, abs_mul]
+        have h1 : |c i pq| ≤ 1 := by rw [abs_of_nonneg (hc01 i pq).1]; exact (hc01 i pq).2
+        have h2 := absY pq
+        calc |α i| * (|c i pq| * |Y pq|) ≤ |α i| * (1 * 1) := by gcongr
+          _ = |α i| := by ring
+  have hYw : wInt w Y = pairEventSum G β J (pairSrc x₀ t) ∅ E := rfl
+  have hYY : wInt w (fun pq => Y pq ^ 2) ≤ Zt := by
+    have : (fun pq => Y pq ^ 2) = Y := by funext pq; simp only [Y]; split_ifs <;> norm_num
+    rw [this, hYw]
+    exact pairEventSum_le_one G hβ hJ _ _ _
+  -- (Z - 1)²
+  have hexp : (fun pq => (Zf pq - 1) ^ 2) = fun pq =>
+      (∑ i ∈ I, ∑ j ∈ I, α i * α j * (c i pq * c j pq)) -
+        (2 * ∑ i ∈ I, α i * c i pq - 1) := by
+    funext pq
+    have : ∀ i j, α i * c i pq * (α j * c j pq) = α i * α j * (c i pq * c j pq) :=
+      fun i j => by ring
+    have hsq : Zf pq ^ 2 = ∑ i ∈ I, ∑ j ∈ I, α i * α j * (c i pq * c j pq) := by
+      simp only [Zf]
+      rw [sq, Finset.sum_mul_sum]
+      simp_rw [this]
+    rw [show (Zf pq - 1) ^ 2 = Zf pq ^ 2 - (2 * Zf pq - 1) by ring, hsq]
+  have hZZ : wInt w (fun pq => (Zf pq - 1) ^ 2) ≤ Zt * mixEta G β J x₀ t I v l := by
+    rw [hexp]
+    have hcc : ∀ pq, |∑ i ∈ I, ∑ j ∈ I, α i * α j * (c i pq * c j pq)| ≤ B * B := by
+      intro pq
+      have h0 : ∀ i ∈ I, ∀ j ∈ I, 0 ≤ α i * α j * (c i pq * c j pq) := fun i hi j hj =>
+        mul_nonneg (mul_nonneg (hα0 i hi) (hα0 j hj)) (mul_nonneg (hc01 i pq).1 (hc01 j pq).1)
+      rw [abs_of_nonneg (Finset.sum_nonneg fun i hi => Finset.sum_nonneg fun j hj => h0 i hi j hj),
+        Finset.sum_mul_sum]
+      refine Finset.sum_le_sum fun i hi => Finset.sum_le_sum fun j hj => ?_
+      have := hc01 i pq; have := hc01 j pq
+      have := mul_nonneg (hα0 i hi) (hα0 j hj)
+      calc α i * α j * (c i pq * c j pq) ≤ α i * α j * (1 * 1) := by gcongr <;> linarith
+        _ = α i * α j := by ring
+    have s1 : Summable fun pq => w pq * (∑ i ∈ I, ∑ j ∈ I, α i * α j * (c i pq * c j pq)) :=
+      sm _ _ hcc
+    have hs2 : ∀ pq, |2 * ∑ i ∈ I, α i * c i pq| ≤ 2 * B := fun pq => by
+      rw [abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
+      have := absZ pq
+      linarith
+    have s2a : Summable fun pq => w pq * (2 * ∑ i ∈ I, α i * c i pq) := sm _ _ hs2
+    have s1' : Summable fun pq => w pq * (1 : ℝ) := sm _ 1 fun _ => by norm_num
+    have s2 : Summable fun pq => w pq * (2 * ∑ i ∈ I, α i * c i pq - 1) :=
+      sm _ (2 * B + 1) fun pq => by
+        have := hs2 pq
+        exact (abs_sub _ _).trans (by rw [abs_one]; linarith)
+    rw [wInt_sub_eq s1 s2]
+    have e1 : wInt w (fun pq => ∑ i ∈ I, ∑ j ∈ I, α i * α j * (c i pq * c j pq)) =
+        ∑ i ∈ I, ∑ j ∈ I, α i * α j * wInt w (fun pq => c i pq * c j pq) := by
+      have hsij : ∀ i j, Summable fun pq => w pq * (α i * α j * (c i pq * c j pq)) :=
+        fun i j => ((hscc i j).mul_left (α i * α j)).congr fun pq => by ring
+      rw [wInt_finset_sum]
+      · refine Finset.sum_congr rfl fun i _ => ?_
+        rw [wInt_finset_sum]
+        · exact Finset.sum_congr rfl fun j _ => wInt_const_mul_eq _ _ _
+        · exact fun j _ => hsij i j
+      · intro i _
+        simp_rw [Finset.mul_sum]
+        exact summable_sum fun j _ => hsij i j
+    have e2 : wInt w (fun pq => 2 * ∑ i ∈ I, α i * c i pq - 1) =
+        2 * ∑ i ∈ I, α i * wInt w (c i) - Zt := by
+      rw [wInt_sub_eq s2a s1', wInt_const_mul_eq, wInt_finset_sum _ _
+          (fun i _ => ((hsc i).mul_left (α i)).congr fun pq => by ring)]
+      have h1 : wInt w (fun _ => (1 : ℝ)) = Zt := wInt_pairW_one G hβ hJ _ _
+      rw [h1]
+      congr 2
+      exact Finset.sum_congr rfl fun i _ => wInt_const_mul_eq _ _ _
+    rw [e1, e2]
+    -- evaluate the one-point sums
+    have e3 : ∑ i ∈ I, α i * wInt w (c i) = Zt := by
+      rw [hZt, ← mul_one (currentSum G β J (pairSrc x₀ t) * z0), ← hl1, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i hi => ?_
+      rw [hci, hcs, hcs, hcs]
+      have h1 := (hpos i hi).1.ne'
+      have h2 := (hpos i hi).2.ne'
+      simp only [α, mixAlpha]
+      field_simp
+    rw [e3]
+    -- bound the two-point sums
+    have e4 : ∑ i ∈ I, ∑ j ∈ I, α i * α j * wInt w (fun pq => c i pq * c j pq) ≤
+        ∑ i ∈ I, ∑ j ∈ I, Zt * (l i * l j *
+          (mixR G β J x₀ t (v i) (v j) + mixR G β J x₀ t (v j) (v i))) := by
+      refine Finset.sum_le_sum fun i hi => Finset.sum_le_sum fun j hj => ?_
+      refine (mul_le_mul_of_nonneg_left (hcij i j)
+        (mul_nonneg (hα0 i hi) (hα0 j hj))).trans (le_of_eq ?_)
+      have h1 := (hpos i hi).1.ne'
+      have h2 := (hpos i hi).2.ne'
+      have h3 := (hpos j hj).1.ne'
+      have h4 := (hpos j hj).2.ne'
+      have h5 := hxt.ne'
+      simp only [α, mixAlpha, mixR, hZt, hcs]
+      rw [twoPt_comm G β J (v j) (v i)]
+      field_simp
+    have e5 : ∑ i ∈ I, ∑ j ∈ I, Zt * (l i * l j *
+        (mixR G β J x₀ t (v i) (v j) + mixR G β J x₀ t (v j) (v i))) =
+        Zt * (mixEta G β J x₀ t I v l + 1) := by
+      simp only [mixEta, sub_add_cancel, Finset.mul_sum]
+    rw [e5] at e4
+    linarith
+  -- conclude
+  have hZt0 : 0 ≤ Zt := by
+    rw [hZt, hcs]; exact mul_nonneg (mul_nonneg hxt.le hz0.le) hz0.le
+  have hA0 : 0 ≤ wInt w (fun pq => (Zf pq - 1) ^ 2) := wInt_nonneg hw0 fun _ => sq_nonneg _
+  have hB0' : 0 ≤ wInt w (fun pq => Y pq ^ 2) := wInt_nonneg hw0 fun _ => sq_nonneg _
+  have hη : 0 ≤ Zt * mixEta G β J x₀ t I v l := hA0.trans hZZ
+  have hsq : Real.sqrt (wInt w (fun pq => (Zf pq - 1) ^ 2) * wInt w (fun pq => Y pq ^ 2)) ≤
+      Zt * Real.sqrt (mixEta G β J x₀ t I v l) := by
+    calc Real.sqrt (wInt w (fun pq => (Zf pq - 1) ^ 2) * wInt w (fun pq => Y pq ^ 2))
+        ≤ Real.sqrt (Zt * mixEta G β J x₀ t I v l * Zt) :=
+          Real.sqrt_le_sqrt (mul_le_mul hZZ hYY hB0' hη)
+      _ = Zt * Real.sqrt (mixEta G β J x₀ t I v l) := by
+          rw [show Zt * mixEta G β J x₀ t I v l * Zt = Zt ^ 2 * mixEta G β J x₀ t I v l by ring,
+            Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hZt0]
+  rw [hZY, hYw] at key
+  rw [abs_sub_comm]
+  exact key.trans hsq
+
+end FiniteMixing
+
+end Triviality
+end Ising
+end StatMech
