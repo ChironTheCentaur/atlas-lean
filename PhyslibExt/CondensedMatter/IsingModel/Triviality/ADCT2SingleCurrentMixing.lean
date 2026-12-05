@@ -589,6 +589,168 @@ theorem pairEventSum_L2 {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
   rw [abs_sub_comm]
   exact key.trans hsq
 
+
+/-! ## D. The finite mixing theorem -/
+
+open Classical in
+/-- `P^A[E] = Z^A[E] / Z^A`. -/
+noncomputable def sprob (β : ℝ) (J : Sym2 V → ℝ) (A : Finset V)
+    (E : (↥G.edgeFinset → ℕ) → Prop) : ℝ :=
+  wInt (singleW G β J A) (fun m => if E m then 1 else 0) / currentSum G β J A
+
+open Classical in
+lemma pairEventSum_left {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (A : Finset V) (E : (↥G.edgeFinset → ℕ) → Prop) :
+    pairEventSum G β J A ∅ (fun p _ => E p) =
+      wInt (singleW G β J A) (fun m => if E m then 1 else 0) * currentSum G β J ∅ := by
+  have h := pairEventSum_prod G hβ hJ A ∅ E (fun _ => True)
+  simp only [and_true, ↓reduceIte, wInt_singleW_one] at h
+  exact h
+
+lemma sprob_nonneg {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (A : Finset V) (E : (↥G.edgeFinset → ℕ) → Prop) :
+    0 ≤ sprob G β J A E := by
+  classical
+  unfold sprob
+  rw [← wInt_singleW_one]
+  exact div_nonneg (wInt_nonneg (singleW_nonneg G hβ hJ A) fun _ => by split_ifs <;> norm_num)
+    (wInt_nonneg (singleW_nonneg G hβ hJ A) fun _ => zero_le_one)
+
+lemma sprob_le_one {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (A : Finset V) (E : (↥G.edgeFinset → ℕ) → Prop) :
+    sprob G β J A E ≤ 1 := by
+  classical
+  unfold sprob
+  rw [← wInt_singleW_one]
+  refine div_le_one_of_le₀ (wInt_mono (singleW_nonneg G hβ hJ A)
+    (summable_mul_of_abs_le (summable_singleW G β J A) (singleW_nonneg G hβ hJ A)
+      fun _ => abs_ite_one_zero_le _)
+    (summable_mul_of_abs_le (summable_singleW G β J A) (singleW_nonneg G hβ hJ A) (C := 1)
+      fun _ => by norm_num) fun _ => by split_ifs <;> norm_num)
+    (wInt_nonneg (singleW_nonneg G hβ hJ A) fun _ => zero_le_one)
+
+open Classical in
+/-- **The finite mixing theorem.** For a weight family `l` on points `v_i` (`Σ l_i = 1`):
+`|P^{x₀t}[A, B] - Σ_i l_i P^{x₀v_i}[A] P^{v_i t}[B]| ≤ √η + Σ_i l_i ε_i`, with `A` read on
+`Pin`, `B` on `Pout`, and `ε_i` the two crossing probabilities `P^{x₀v_i}[D ↔ Far]`,
+`P^{v_i t}[Far ↔ D]`. -/
+theorem finite_mix {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (Pin Pout : Sym2 V → Prop) (D Far : Finset V)
+    (hPin : ∀ e, Pin e → ∃ v ∈ e, v ∈ D) (hPout : ∀ e, Pout e → ∃ v ∈ e, v ∈ Far)
+    {x₀ t : V} (hx₀ : x₀ ∈ D) (ht : t ∈ Far) {ι : Type*} (I : Finset ι) (v : ι → V)
+    (l : ι → ℝ) (hl0 : ∀ i ∈ I, 0 ≤ l i) (hl1 : ∑ i ∈ I, l i = 1)
+    (hxt : 0 < twoPt G β J x₀ t)
+    (hpos : ∀ i ∈ I, 0 < twoPt G β J x₀ (v i) ∧ 0 < twoPt G β J (v i) t)
+    (EA EB : (↥G.edgeFinset → ℕ) → Prop) :
+    |sprob G β J (pairSrc x₀ t) (fun m => EA (restrictCur G Pin m) ∧ EB (restrictCur G Pout m)) -
+        ∑ i ∈ I, l i * (sprob G β J (pairSrc x₀ (v i)) (fun m => EA (restrictCur G Pin m)) *
+          sprob G β J (pairSrc (v i) t) (fun m => EB (restrictCur G Pout m)))| ≤
+      Real.sqrt (mixEta G β J x₀ t I v l) + ∑ i ∈ I, l i *
+        (sprob G β J (pairSrc x₀ (v i)) (MixCross G D Far) +
+          sprob G β J (pairSrc (v i) t) (MixCross G Far D)) := by
+  have hz0 := mix_currentSum_empty_pos G β J
+  set z0 := currentSum G β J ∅
+  have hcs : ∀ a b : V, currentSum G β J (pairSrc a b) = twoPt G β J a b * z0 :=
+    fun a b => currentSum_pairSrc_eq G β J a b
+  set Zt := currentSum G β J (pairSrc x₀ t) * z0 with hZt
+  have hZt0 : 0 < Zt := by rw [hZt, hcs]; positivity
+  set E0 : (↥G.edgeFinset → ℕ) → (↥G.edgeFinset → ℕ) → Prop :=
+    fun p _ => EA (restrictCur G Pin p) ∧ EB (restrictCur G Pout p)
+  have hL2 := pairEventSum_L2 G hβ hJ I v l hl0 hl1 x₀ t hxt hpos E0
+  have hE0 : pairEventSum G β J (pairSrc x₀ t) ∅ E0 = Zt *
+      sprob G β J (pairSrc x₀ t) (fun m => EA (restrictCur G Pin m) ∧ EB (restrictCur G Pout m)) := by
+    rw [pairEventSum_left G hβ hJ (pairSrc x₀ t)
+      (fun m => EA (restrictCur G Pin m) ∧ EB (restrictCur G Pout m)), sprob, hZt]
+    have : currentSum G β J (pairSrc x₀ t) ≠ 0 := by rw [hcs]; positivity
+    field_simp
+    rfl
+  -- each point
+  have hpt : ∀ i ∈ I, |mixAlpha G β J x₀ t (v i) (l i) *
+      pairEventSum G β J (pairSrc x₀ t) ∅ (fun p q => E0 p q ∧
+        CurrentConnected G (ofEdgeFun G (fun e => p e + q e)) x₀ (v i)) -
+      Zt * (l i * (sprob G β J (pairSrc x₀ (v i)) (fun m => EA (restrictCur G Pin m)) *
+          sprob G β J (pairSrc (v i) t) (fun m => EB (restrictCur G Pout m))))| ≤
+      Zt * (l i * (sprob G β J (pairSrc x₀ (v i)) (MixCross G D Far) +
+          sprob G β J (pairSrc (v i) t) (MixCross G Far D))) := by
+    intro i hi
+    have h1 := (hpos i hi).1
+    have h2 := (hpos i hi).2
+    have hS1 : currentSum G β J (pairSrc x₀ (v i)) ≠ 0 := by rw [hcs]; positivity
+    have hS2 : currentSum G β J (pairSrc (v i) t) ≠ 0 := by rw [hcs]; positivity
+    have hp := pairEventSum_conn_AB_approx G hβ hJ Pin Pout D Far hPin hPout (w := v i) hx₀ ht
+      EA EB
+    have hshape : pairEventSum G β J (pairSrc x₀ t) ∅ (fun p q => E0 p q ∧
+        CurrentConnected G (ofEdgeFun G (fun e => p e + q e)) x₀ (v i)) =
+        pairEventSum G β J (pairSrc x₀ t) ∅ (fun p q => EA (restrictCur G Pin p) ∧
+          EB (restrictCur G Pout p) ∧
+            CurrentConnected G (ofEdgeFun G (fun e => p e + q e)) x₀ (v i)) :=
+      pairEventSum_congr_on G β J _ _ _ _ fun p q _ _ => and_assoc
+    rw [hshape]
+    have hα0 : 0 ≤ mixAlpha G β J x₀ t (v i) (l i) :=
+      div_nonneg (mul_nonneg (hl0 i hi) hxt.le) (mul_pos h1 h2).le
+    have hαS : mixAlpha G β J x₀ t (v i) (l i) *
+        (currentSum G β J (pairSrc x₀ (v i)) * currentSum G β J (pairSrc (v i) t)) =
+        Zt * l i := by
+      simp only [mixAlpha, hZt, hcs]
+      field_simp
+    set X := pairEventSum G β J (pairSrc x₀ t) ∅ (fun p q => EA (restrictCur G Pin p) ∧
+          EB (restrictCur G Pout p) ∧
+            CurrentConnected G (ofEdgeFun G (fun e => p e + q e)) x₀ (v i))
+    set S1 := currentSum G β J (pairSrc x₀ (v i))
+    set S2 := currentSum G β J (pairSrc (v i) t)
+    have eA : wInt (singleW G β J (pairSrc x₀ (v i))) (fun m => if EA (restrictCur G Pin m)
+        then 1 else 0) = sprob G β J (pairSrc x₀ (v i)) (fun m => EA (restrictCur G Pin m)) * S1 :=
+      by rw [sprob, div_mul_cancel₀ _ hS1]
+    have eB : wInt (singleW G β J (pairSrc (v i) t)) (fun m => if EB (restrictCur G Pout m)
+        then 1 else 0) = sprob G β J (pairSrc (v i) t) (fun m => EB (restrictCur G Pout m)) * S2 :=
+      by rw [sprob, div_mul_cancel₀ _ hS2]
+    have eF : wInt (singleW G β J (pairSrc x₀ (v i))) (fun m => if MixCross G D Far m
+        then 1 else 0) = sprob G β J (pairSrc x₀ (v i)) (MixCross G D Far) * S1 :=
+      by rw [sprob, div_mul_cancel₀ _ hS1]
+    have eH : wInt (singleW G β J (pairSrc (v i) t)) (fun m => if MixCross G Far D m
+        then 1 else 0) = sprob G β J (pairSrc (v i) t) (MixCross G Far D) * S2 :=
+      by rw [sprob, div_mul_cancel₀ _ hS2]
+    rw [eA, eB, eF, eH] at hp
+    set a := sprob G β J (pairSrc x₀ (v i)) (fun m => EA (restrictCur G Pin m))
+    set b := sprob G β J (pairSrc (v i) t) (fun m => EB (restrictCur G Pout m))
+    set f := sprob G β J (pairSrc x₀ (v i)) (MixCross G D Far)
+    set h := sprob G β J (pairSrc (v i) t) (MixCross G Far D)
+    set α := mixAlpha G β J x₀ t (v i) (l i)
+    have e1 : α * X - Zt * (l i * (a * b)) = α * (X - a * S1 * (b * S2)) := by
+      have : Zt * (l i * (a * b)) = α * (S1 * S2) * (a * b) := by rw [hαS]; ring
+      rw [this]; ring
+    have e2 : Zt * (l i * (f + h)) = α * (f * S1 * S2 + S1 * (h * S2)) := by
+      have : Zt * (l i * (f + h)) = α * (S1 * S2) * (f + h) := by rw [hαS]; ring
+      rw [this]; ring
+    rw [e1, e2, abs_mul, abs_of_nonneg hα0]
+    exact mul_le_mul_of_nonneg_left hp hα0
+  -- sum
+  have hsum : |∑ i ∈ I, mixAlpha G β J x₀ t (v i) (l i) *
+      pairEventSum G β J (pairSrc x₀ t) ∅ (fun p q => E0 p q ∧
+        CurrentConnected G (ofEdgeFun G (fun e => p e + q e)) x₀ (v i)) -
+      Zt * ∑ i ∈ I, l i * (sprob G β J (pairSrc x₀ (v i)) (fun m => EA (restrictCur G Pin m)) *
+          sprob G β J (pairSrc (v i) t) (fun m => EB (restrictCur G Pout m)))| ≤
+      Zt * ∑ i ∈ I, l i * (sprob G β J (pairSrc x₀ (v i)) (MixCross G D Far) +
+          sprob G β J (pairSrc (v i) t) (MixCross G Far D)) := by
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum hpt)
+  rw [hE0] at hL2
+  set P := sprob G β J (pairSrc x₀ t) (fun m => EA (restrictCur G Pin m) ∧
+    EB (restrictCur G Pout m))
+  set M := ∑ i ∈ I, mixAlpha G β J x₀ t (v i) (l i) *
+      pairEventSum G β J (pairSrc x₀ t) ∅ (fun p q => E0 p q ∧
+        CurrentConnected G (ofEdgeFun G (fun e => p e + q e)) x₀ (v i))
+  set S := ∑ i ∈ I, l i * (sprob G β J (pairSrc x₀ (v i)) (fun m => EA (restrictCur G Pin m)) *
+          sprob G β J (pairSrc (v i) t) (fun m => EB (restrictCur G Pout m)))
+  set Er := ∑ i ∈ I, l i * (sprob G β J (pairSrc x₀ (v i)) (MixCross G D Far) +
+          sprob G β J (pairSrc (v i) t) (MixCross G Far D))
+  have htot : |Zt * (P - S)| ≤ Zt * (Real.sqrt (mixEta G β J x₀ t I v l) + Er) := by
+    have : Zt * (P - S) = (Zt * P - M) + (M - Zt * S) := by ring
+    rw [this, mul_add]
+    exact (abs_add_le _ _).trans (add_le_add hL2 hsum)
+  rw [abs_mul, abs_of_pos hZt0] at htot
+  exact le_of_mul_le_mul_left htot hZt0
+
 end FiniteMixing
 
 end Triviality
