@@ -1766,6 +1766,77 @@ lemma sum_sq_sphere_pt_le {u t : {v // v ∈ boxFinset 4 n}} {ρ : ℕ} {C : ℝ
 
 end CrossSize
 
+/-! ## K. The fixed-box defect bound -/
+
+section FixedBox
+
+local notation "Gc" => freePhysTwoPoint 4 (Ising.betaC 4)
+
+/-- `t` sees `B(u, W)` as flat to relative precision `s`. -/
+def HarnFlat (s : ℝ) (u t : Site 4) (W : ℕ) : Prop :=
+  ∀ y : Site 4, supDist u y ≤ W → |Gc (y - t) - Gc (u - t)| ≤ s * Gc (u - t)
+
+lemma HarnFlat.lower {s : ℝ} {u t : Site 4} {W : ℕ} (h : HarnFlat s u t W) {y : Site 4}
+    (hy : supDist u y ≤ W) : (1 - s) * Gc (t - u) ≤ Gc (t - y) := by
+  have := (abs_le.1 (h y hy)).1
+  rw [Gc_sub_comm t u, Gc_sub_comm t y]
+  linarith
+
+/-- **Relative Harnack at a good-Harnack source:** `HarnFlat s u x W` when `W ≤ L`,
+`W ≤ 2 L s`. -/
+lemma harnFlat_of_goodHarnackPt {L W : ℕ} {s : ℝ} (hL : 2 ≤ L) (hWL : W ≤ L)
+    (hs : (W : ℝ) ≤ 2 * L * s) {x u : Site 4} (h : GoodHarnackPt L x u) : HarnFlat s u x W := by
+  intro y hy
+  obtain ⟨hD, hG⟩ := h
+  set D := supDist x u with hDdef
+  obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_sup (Finset.univ : Finset (Fin 4))
+    Finset.univ_nonempty fun k => (u k - x k).natAbs
+  have hzi : |(u - x) i| = (D : ℤ) := by
+    rw [Pi.sub_apply, Int.abs_eq_natAbs, hDdef, supDist, hi]
+  have hz : ∀ k, |(u - x) k| ≤ (D : ℤ) := fun k => by
+    rw [Pi.sub_apply, Int.abs_eq_natAbs]
+    exact_mod_cast bf_natAbs_sub_le_supDist x u k
+  have hzz : ∀ k, |(y - x) k - (u - x) k| ≤ (W : ℤ) := fun k => by
+    rw [Pi.sub_apply, Pi.sub_apply, sub_sub_sub_cancel_right, Int.abs_eq_natAbs]
+    exact_mod_cast (bf_natAbs_sub_le_supDist u y k).trans hy
+  have hH := gc_harnack (u - x) (y - x) i hzi hz hzz (by omega) (by omega)
+  have hD0 : (0 : ℝ) < (D : ℝ) ^ 3 := by
+    have : 0 < D := by omega
+    positivity
+  have hL0 : (0 : ℝ) < L := by exact_mod_cast (by omega : 0 < L)
+  have hg := ghC_pos
+  have e : 32 * (W : ℝ) * ghC / (D : ℝ) ^ 3 = (W / (2 * L)) * (64 * ghC * L / (D : ℝ) ^ 3) := by
+    field_simp; ring
+  rw [e] at hH
+  refine hH.trans ?_
+  have hW0 : (0 : ℝ) ≤ W / (2 * L) := by positivity
+  have hWs : (W : ℝ) / (2 * L) ≤ s := by rw [div_le_iff₀ (by positivity)]; linarith
+  calc (W : ℝ) / (2 * L) * (64 * ghC * L / (D : ℝ) ^ 3) ≤ (W : ℝ) / (2 * L) * Gc (u - x) :=
+        mul_le_mul_of_nonneg_left hG hW0
+    _ ≤ s * Gc (u - x) := mul_le_mul_of_nonneg_right hWs (Gc_nonneg _)
+
+/-- **Relative Harnack at a double-regular slab point.** -/
+lemma harnFlat_of_DRHarn {CH s : ℝ} {K W : ℕ} (hH : DRHarn CH K) {u v : Site 4}
+    (hv : v ∈ slabPts u K) (hW : 2 * W ≤ 4 ^ K) (hs : CH * W ≤ s * (4 : ℝ) ^ K) :
+    HarnFlat s u v W := by
+  intro y hy
+  have hd := slabPts_supDist hv
+  have hsym : supDist v u = supDist u v := supDist_comm_k2 _ _
+  have h := hH v u y W (by rw [hsym]; exact hd.1) (by rw [hsym]; exact hd.2) hy
+    (by rw [hsym]; omega)
+  refine h.trans (mul_le_mul_of_nonneg_right ?_ (Gc_nonneg _))
+  rw [← mul_div_assoc, div_le_iff₀ (by positivity)]
+  exact hs
+
+variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] in
+lemma sprob_true {β : ℝ} (J : Sym2 V → ℝ) (A : Finset V) (hA : 0 < currentSum G β J A) :
+    sprob G β J A (fun _ => True) = 1 := by
+  unfold sprob
+  simp only [↓reduceIte, wInt_singleW_one]
+  exact div_self hA.ne'
+
+end FixedBox
+
 end Triviality
 end Ising
 end StatMech
