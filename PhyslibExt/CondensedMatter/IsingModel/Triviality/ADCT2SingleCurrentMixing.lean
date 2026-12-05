@@ -2541,6 +2541,90 @@ theorem defect_t2 {R j n : ℕ} {s C CH Cdg Cb : ℝ} (hj : j ∈ t2T R) (hN : 0
     (fun m hm => hBall _ (hP m hm).1) hgap hbig hbox hFu hFx hFS hLB (by omega) hρo hρK hKo
     hWK hWρ hW1K hW1ρ hW1W hxo hHx hGx hHv herr1 herr2 A B
 
+/-- The explicit rate: `s(R) = C_b / 4^{J(R)/2}`. -/
+noncomputable def t2MixS (Cb : ℝ) (R : ℕ) : ℝ := Cb / (4 : ℝ) ^ (t2J R / 2)
+
+/-- The explicit error: `ε(R) = 4 √(20 s(R) + 4 C_dg / N(R)) + 14 s(R)`. -/
+noncomputable def t2MixEps (Cb Cdg : ℝ) (R : ℕ) : ℝ :=
+  4 * Real.sqrt (20 * t2MixS Cb R + 4 * Cdg / (t2DRN R : ℝ)) + 14 * t2MixS Cb R
+
+lemma t2MixS_nonneg {Cb : ℝ} (hCb : 0 ≤ Cb) (R : ℕ) : 0 ≤ t2MixS Cb R := by
+  unfold t2MixS; positivity
+
+lemma tendsto_t2MixS (Cb : ℝ) : Tendsto (t2MixS Cb) atTop (nhds 0) := by
+  have h : Tendsto (fun R => (4 : ℝ) ^ (t2J R / 2)) atTop atTop :=
+    (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℝ) < 4)).comp tendsto_t2J_half
+  exact tendsto_const_nhds.div_atTop h
+
+lemma t2MixEps_nonneg {Cb Cdg : ℝ} (hCb : 0 ≤ Cb) (R : ℕ) : 0 ≤ t2MixEps Cb Cdg R := by
+  unfold t2MixEps
+  have := t2MixS_nonneg hCb R
+  positivity
+
+lemma tendsto_t2MixEps (Cb Cdg : ℝ) : Tendsto (t2MixEps Cb Cdg) atTop (nhds 0) := by
+  have hs := tendsto_t2MixS Cb
+  have hN : Tendsto (fun R => 4 * Cdg / (t2DRN R : ℝ)) atTop (nhds 0) :=
+    tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.comp tendsto_t2DRN)
+  have h1 : Tendsto (fun R => 20 * t2MixS Cb R + 4 * Cdg / (t2DRN R : ℝ)) atTop (nhds 0) := by
+    simpa using (hs.const_mul 20).add hN
+  have h2 := (Real.continuous_sqrt.tendsto 0).comp h1
+  rw [Real.sqrt_zero] at h2
+  have h3 := (h2.const_mul 4).add (hs.const_mul 14)
+  simp only [mul_zero, add_zero] at h3
+  exact h3
+
+open Classical in
+/-- **`InfVol4SingleCurrentBoxMixingGood` on tower 2 (P35-C24d, 0 Props).** There is an explicit
+`ε(R) ≥ 0`, `ε → 0`, with single-current box mixing at good sources on the tower-2 windows
+`ρin = t2Rhi j`, `ρout = t2Out j`. -/
+theorem exists_infVol4SingleCurrentBoxMixingGood_t2 :
+    ∃ ε : ℕ → ℝ, (∀ R, 0 ≤ ε R) ∧ Tendsto ε atTop (nhds 0) ∧
+      InfVol4SingleCurrentBoxMixingGood t2T (fun _ j => t2Rhi j) (fun _ j => t2Out j) t2Good1
+        ε := by
+  obtain ⟨C, hC, hIR⟩ := box4IR_exists
+  obtain ⟨CH, hCH⟩ : ∃ CH : ℝ, CH = 16 * (4 : ℝ) ^ 288 := ⟨_, rfl⟩
+  obtain ⟨Cdg, hCdg⟩ : ∃ Cdg : ℝ, Cdg = 20736 * 256 * (4 : ℝ) ^ 192 := ⟨_, rfl⟩
+  have hCH0 : 0 ≤ CH := by rw [hCH]; positivity
+  have hCdg0 : 0 ≤ Cdg := by rw [hCdg]; positivity
+  have hHall : ∀ K, DoubleRegular4 K → DRHarn CH K := fun K hK => hCH ▸ doubleRegular4_DRHarn hK
+  have hBall : ∀ K, DoubleRegular4 K → DRBox Cdg K := fun K hK => hCdg ▸ doubleRegular4_DRBox hK
+  clear hCH hCdg
+  set Cb : ℝ := 1 + 2 * CH + 4 * C * Cdg + 6912 * C ^ 2 * Cdg + 2 * (746496 * C ^ 2) +
+    1728 * C + 32 * C ^ 2 * Cdg + 3456 * C ^ 2 with hCbdef
+  have hC0 := hC.le
+  have t1 : 0 ≤ 2 * CH := by positivity
+  have t2 : 0 ≤ 4 * C * Cdg := by positivity
+  have t3 : 0 ≤ 6912 * C ^ 2 * Cdg := by positivity
+  have t4 : 0 ≤ 2 * (746496 * C ^ 2) := by positivity
+  have t5 : 0 ≤ 1728 * C := by positivity
+  have t6 : 0 ≤ 32 * C ^ 2 * Cdg := by positivity
+  have t7 : 0 ≤ 3456 * C ^ 2 := by positivity
+  have hCb : 1 ≤ Cb ∧ 2 * CH ≤ Cb ∧ 4 * C * Cdg ≤ Cb ∧ 6912 * C ^ 2 * Cdg ≤ Cb ∧
+      2 * (746496 * C ^ 2) ≤ Cb ∧ 1728 * C ≤ Cb ∧ 32 * C ^ 2 * Cdg ≤ Cb ∧ 3456 * C ^ 2 ≤ Cb := by
+    rw [hCbdef]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> linarith
+  have hCb0 : 0 ≤ Cb := by linarith [hCb.1]
+  refine ⟨t2MixEps Cb Cdg, t2MixEps_nonneg hCb0, tendsto_t2MixEps Cb Cdg, ?_⟩
+  have hs8ev : ∀ᶠ R in atTop, t2MixS Cb R ≤ 1 / 8 :=
+    ((tendsto_order.1 (tendsto_t2MixS Cb)).2 (1 / 8) (by norm_num)).mono fun _ h => h.le
+  unfold InfVol4SingleCurrentBoxMixingGood
+  filter_upwards [t2DR_packing, t2DR_gap, tendsto_t2DRN.eventually_ge_atTop 1, hs8ev]
+    with R hpack hgap hN hs8
+  have hspos : 0 < t2MixS Cb R := by unfold t2MixS; have := hCb.1; positivity
+  filter_upwards [eventually_box4G_ge hspos (R ^ 3 + 2 * R), eventually_ge_atTop (R ^ 3 + 2 * R)]
+    with n hLB hn
+  intro j hj u x hx hgood A B
+  have hsρ : Cb ≤ t2MixS Cb R * (t2Rhi j : ℝ) := by
+    have h := (t2Rhi_ge hj).1
+    have h' : (4 : ℝ) ^ (t2J R / 2) ≤ (t2Rhi j : ℝ) := by exact_mod_cast h
+    unfold t2MixS
+    rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+    exact mul_le_mul_of_nonneg_left h' hCb0
+  exact defect_t2 hj (by omega)
+    (fun i h1 h2 => let p := hpack j hj i h1 h2; ⟨p.1, p.2.2.2.1, p.2.2.2.2.1, p.2.2.2.2.2⟩)
+    (fun i i' h1 h2 h3 => (hgap j hj i i' h1 h2 h3).2) (t2MixS_nonneg hCb0 R) hs8 hC0 hIR hCH0
+    hCdg0 hHall hBall hCb hsρ hn hLB u x hx hgood A B
+
 end Headline
 
 end Triviality
