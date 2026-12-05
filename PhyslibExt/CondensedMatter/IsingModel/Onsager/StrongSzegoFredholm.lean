@@ -397,17 +397,21 @@ noncomputable def tu (f : ℤ → ℂ) (hf : l1Z f ≠ ∞) : RCMat := ⟨Tu f, 
 /-- `H(f)` as an element of the ring. -/
 noncomputable def hk (f : ℤ → ℂ) (hf : l1Z f ≠ ∞) : RCMat := ⟨Hk f, _, hf, rc_Hk f⟩
 
-lemma _root_.StatMech.Onsager.Szego.FPair.tl_mul {f fb : ℤ → ℂ} (h : FPair f fb) : tl f h.l1 * tl fb h.l1b = 1 :=
+lemma _root_.StatMech.Onsager.Szego.FPair.tl_mul {f fb : ℤ → ℂ} (h : FPair f fb) :
+    tl f h.l1 * tl fb h.l1b = 1 :=
   ext (by rw [mul_val]; exact (imul_Tl_Tl h.os h.osb).trans (by rw [h.inv, Tl_deltaZ]; rfl))
 
-lemma _root_.StatMech.Onsager.Szego.FPair.tl_mul' {f fb : ℤ → ℂ} (h : FPair f fb) : tl fb h.l1b * tl f h.l1 = 1 :=
+lemma _root_.StatMech.Onsager.Szego.FPair.tl_mul' {f fb : ℤ → ℂ} (h : FPair f fb) :
+    tl fb h.l1b * tl f h.l1 = 1 :=
   ext (by
     rw [mul_val]; exact (imul_Tl_Tl h.osb h.os).trans (by rw [conv_comm, h.inv, Tl_deltaZ]; rfl))
 
-lemma _root_.StatMech.Onsager.Szego.FPair.tu_mul {f fb : ℤ → ℂ} (h : FPair f fb) : tu f h.l1 * tu fb h.l1b = 1 :=
+lemma _root_.StatMech.Onsager.Szego.FPair.tu_mul {f fb : ℤ → ℂ} (h : FPair f fb) :
+    tu f h.l1 * tu fb h.l1b = 1 :=
   ext (by rw [mul_val]; exact (imul_Tu_Tu h.os).trans (by rw [h.inv, Tu_deltaZ]; rfl))
 
-lemma _root_.StatMech.Onsager.Szego.FPair.tu_mul' {f fb : ℤ → ℂ} (h : FPair f fb) : tu fb h.l1b * tu f h.l1 = 1 :=
+lemma _root_.StatMech.Onsager.Szego.FPair.tu_mul' {f fb : ℤ → ℂ} (h : FPair f fb) :
+    tu fb h.l1b * tu f h.l1 = 1 :=
   ext (by
     rw [mul_val]; exact (imul_Tu_Tu h.osb).trans (by rw [conv_comm, h.inv, Tu_deltaZ]; rfl))
 
@@ -591,7 +595,8 @@ lemma tendsto_det_of_perturb {X Y : ∀ N : ℕ, Matrix (Fin N) (Fin N) ℂ} {L 
     · exact hYK N
   simpa using h0.add hY
 
-lemma fnorm_sub_le {N : ℕ} (P Q : Matrix (Fin N) (Fin N) ℂ) : fnorm (P - Q) ≤ fnorm P + fnorm Q := by
+lemma fnorm_sub_le {N : ℕ} (P Q : Matrix (Fin N) (Fin N) ℂ) :
+    fnorm (P - Q) ≤ fnorm P + fnorm Q := by
   unfold fnorm
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun i _ => ?_
@@ -931,7 +936,8 @@ lemma WHData.fpairU {u ub v vb : ℤ → ℂ} {C ρ : ℝ} (H : WHData u ub v vb
 
 lemma WHData.fpairV {u ub v vb : ℤ → ℂ} {C ρ : ℝ} (H : WHData u ub v vb C ρ) : FPair v vb :=
   ⟨H.gv.zero_of_neg, H.gvb.zero_of_neg, l1Z_ne_top_of_geomSeq H.gv H.ρ_pos H.ρ_lt,
-    l1Z_ne_top_of_geomSeq H.gvb H.ρ_pos H.ρ_lt, by rw [conv_comm]; exact conv_eq_of_convInv H.conv_v⟩
+    l1Z_ne_top_of_geomSeq H.gvb H.ρ_pos H.ρ_lt,
+    by rw [conv_comm]; exact conv_eq_of_convInv H.conv_v⟩
 
 open RCMat in
 /-- The truncated determinants of `szegoK c` are those of the commutator matrix `A`. -/
@@ -1345,7 +1351,8 @@ theorem norm_fdet_sub_itrace_le {A : ℕ → ℕ → ℂ} (hA : l1M A ≠ ∞) (
 /-! ### The matrix estimate -/
 
 lemma Hk_sub_deltaZ (f : ℤ → ℂ) : Hk (f - deltaZ) = Hk f := by
-  funext i j; simp only [Hk, Pi.sub_apply, deltaZ]; rw [ite_eq_right_iff.2 (fun h => by omega), sub_zero]
+  funext i j; simp only [Hk, Pi.sub_apply, deltaZ]
+  rw [ite_eq_right_iff.2 (fun h => by omega), sub_zero]
 
 lemma rc_Hk' (f : ℤ → ℂ) : RCBdd (Hk f) (l1Z (f - deltaZ)) := by
   simpa [Hk_sub_deltaZ] using rc_Hk (f - deltaZ)
@@ -1393,7 +1400,8 @@ end RCMat
 
 open RCMat in
 /-- **The matrix estimate**: with first-order quantities `≤ x`, second-order `≤ x²` and the
-factors `≤ y`, `‖T(ū) H(u) H(v) T(ṽ̄) - H(a) H(b)‖₁ ≤ 4 y x³` and `‖T(ū) H(u) H(v) T(ṽ̄)‖₁ ≤ y² x²`. -/
+factors `≤ y`, `‖T(ū) H(u) H(v) T(ṽ̄) - H(a) H(b)‖₁ ≤ 4 y x³` and
+`‖T(ū) H(u) H(v) T(ṽ̄)‖₁ ≤ y² x²`. -/
 theorem l1M_amat_estimate {u ub v vb a b : ℤ → ℂ} (hu : l1Z u ≠ ∞) (hub : l1Z ub ≠ ∞)
     (hv : l1Z v ≠ ∞) (hvb : l1Z vb ≠ ∞) (ha : l1Z a ≠ ∞) (hb : l1Z b ≠ ∞) {x y : ℝ}
     (hx : 0 ≤ x) (hy : 1 ≤ y)
@@ -1456,7 +1464,8 @@ theorem l1M_amat_estimate {u ub v vb a b : ℤ → ℂ} (hu : l1Z u ≠ ∞) (hu
     have e1 : ENNReal.ofReal x * (ENNReal.ofReal x * ENNReal.ofReal x) * ENNReal.ofReal y =
         ENNReal.ofReal (x * (x * x) * y) := by
       rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hx, ENNReal.ofReal_mul hx]
-    have e2 : ENNReal.ofReal x * ENNReal.ofReal x * ENNReal.ofReal x = ENNReal.ofReal (x * x * x) := by
+    have e2 : ENNReal.ofReal x * ENNReal.ofReal x * ENNReal.ofReal x =
+        ENNReal.ofReal (x * x * x) := by
       rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hx]
     have e3 : ENNReal.ofReal (x ^ 2) * ENNReal.ofReal x = ENNReal.ofReal (x ^ 2 * x) := by
       rw [ENNReal.ofReal_mul hx2]
@@ -1729,7 +1738,8 @@ lemma exists_sphere_bound {g : ℂ → ℂ} {R₀ R : ℝ} (hRR : R < R₀)
 /-- **`ψ(1, 1) = exp σ'`**: the bimultiplicative functional at `(1, 1)` is the exponential of
 its second-order coefficient. -/
 theorem psiS_one_one_eq_exp {gp gm : ℂ → ℂ} {R₀ : ℝ} (hR₀ : 1 < R₀)
-    (hp : DifferentiableOn ℂ gp (Metric.ball 0 R₀)) (hm : DifferentiableOn ℂ gm (Metric.ball 0 R₀)) :
+    (hp : DifferentiableOn ℂ gp (Metric.ball 0 R₀))
+    (hm : DifferentiableOn ℂ gm (Metric.ball 0 R₀)) :
     psiS gp gm 1 1 = Complex.exp (sigmaHk gp gm) := by
   set R := (1 + R₀) / 2 with hRdef
   have hR1 : 1 < R := by linarith
