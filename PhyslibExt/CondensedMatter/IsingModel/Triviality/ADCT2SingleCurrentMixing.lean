@@ -1033,6 +1033,84 @@ lemma card_slabSub {n : ℕ} {u : Site 4} {K : ℕ} (h : ∀ w ∈ slabPts u K, 
 
 end Slabs
 
+/-! ## H. The variance budget on 4D slabs -/
+
+section Slab4
+
+local notation "Gc" => freePhysTwoPoint 4 (Ising.betaC 4)
+
+/-- The Harnack output of a double-regular scale (`doubleRegular4_harnack_supDist`), with
+constant `CH`. -/
+def DRHarn (CH : ℝ) (K : ℕ) : Prop :=
+  ∀ (x v v' : Site 4) (wd : ℕ), 4 ^ K ≤ supDist x v → supDist x v ≤ 2 * 4 ^ K →
+    supDist v v' ≤ wd → 2 * wd ≤ supDist x v →
+      |Gc (v' - x) - Gc (v - x)| ≤ CH * ((wd : ℝ) / (4 : ℝ) ^ K) * Gc (v - x)
+
+/-- The diagonal box-sum output of a double-regular scale (`doubleRegular4_box_sum_le`). -/
+def DRBox (Cdg : ℝ) (K : ℕ) : Prop :=
+  ∀ z : Site 4, (∀ k, |z k| ≤ ((2 * 4 ^ K : ℕ) : ℤ)) →
+    ∑ y ∈ boxFinset 4 (4 ^ (K + 1)), Gc y ≤ Cdg * (4 : ℝ) ^ (4 * K) * Gc z
+
+lemma doubleRegular4_DRHarn {K : ℕ} (hK : DoubleRegular4 K) :
+    DRHarn (16 * (4 : ℝ) ^ 288) K :=
+  fun _ _ _ _ h1 h2 hv hw => doubleRegular4_harnack_supDist hK h1 h2 hv hw
+
+lemma doubleRegular4_DRBox {K : ℕ} (hK : DoubleRegular4 K) :
+    DRBox (20736 * 256 * (4 : ℝ) ^ 192) K :=
+  fun z hz => doubleRegular4_box_sum_le hK z hz
+
+lemma one_le_box_sum_Gc (r : ℕ) : 1 ≤ ∑ y ∈ boxFinset 4 r, Gc y := by
+  rw [← Gc_origin]
+  exact Finset.single_le_sum (f := Gc) (fun y _ => Gc_nonneg y) (origin_mem_boxFinset 4 r)
+
+/-- A slab point has `1 ≤ C_dg 4^{4K} G(w - u)`. -/
+lemma one_le_slab_Gc {Cdg : ℝ} {K : ℕ} (hB : DRBox Cdg K) {u w : Site 4}
+    (hw : w ∈ slabPts u K) : 1 ≤ Cdg * (4 : ℝ) ^ (4 * K) * Gc (w - u) :=
+  (one_le_box_sum_Gc _).trans (hB _ (slabPts_abs_le hw))
+
+lemma Gc_slab_pos {Cdg : ℝ} {K : ℕ} (hB : DRBox Cdg K) {u w : Site 4}
+    (hw : w ∈ slabPts u K) : 0 < Gc (w - u) := by
+  rcases (Gc_nonneg (w - u)).lt_or_eq with h | h
+  · exact h
+  · have := one_le_slab_Gc hB hw; rw [← h, mul_zero] at this; norm_num at this
+
+variable {n : ℕ}
+
+/-- The `r` ratio on the box graph. -/
+noncomputable abbrev mixR4 (n : ℕ) (u t a b : {v // v ∈ boxFinset 4 n}) : ℝ :=
+  mixR (graphS 4 (boxFinset 4 n)) (Ising.betaC 4) (unitEdgeCoupling (graphS 4 (boxFinset 4 n)))
+    u t a b
+
+lemma mixR4_eq (u t a b : {v // v ∈ boxFinset 4 n}) :
+    mixR4 n u t a b = box4G n u t * box4G n a b / (box4G n a t * box4G n u b) := rfl
+
+/-- `r(a, b) ≤ G_n(a, b) / ((1 - s)² G_n(u, b))` when `a` is Harnack-close to `u` seen from
+`t`. -/
+lemma mixR4_le_ratio {u t a b : {v // v ∈ boxFinset 4 n}} {s : ℝ} (hs1 : s < 1)
+    (hGt : 0 < Gc (t.1 - u.1)) (hHt : (1 - s) * Gc (t.1 - u.1) ≤ Gc (t.1 - a.1))
+    (hat : (1 - s) * Gc (t.1 - a.1) ≤ box4G n a t) (hub : 0 < box4G n u b) :
+    mixR4 n u t a b ≤ box4G n a b / ((1 - s) ^ 2 * box4G n u b) := by
+  have hut := box4G_le_Gc n u t
+  have hab0 := box4G_nonneg n a b
+  have hs0 : 0 < 1 - s := by linarith
+  have hat0 : 0 < box4G n a t :=
+    lt_of_lt_of_le (by positivity : (0 : ℝ) < (1 - s) * ((1 - s) * Gc (t.1 - u.1)))
+      ((mul_le_mul_of_nonneg_left hHt hs0.le).trans hat)
+  rw [mixR4_eq, div_le_div_iff₀ (by positivity) (by positivity)]
+  have h1 : box4G n u t * (1 - s) ^ 2 ≤ box4G n a t := by
+    calc box4G n u t * (1 - s) ^ 2 ≤ Gc (t.1 - u.1) * (1 - s) ^ 2 :=
+          mul_le_mul_of_nonneg_right hut (by positivity)
+      _ = (1 - s) * ((1 - s) * Gc (t.1 - u.1)) := by ring
+      _ ≤ (1 - s) * Gc (t.1 - a.1) := mul_le_mul_of_nonneg_left hHt hs0.le
+      _ ≤ _ := hat
+  calc box4G n u t * box4G n a b * ((1 - s) ^ 2 * box4G n u b)
+      = (box4G n u t * (1 - s) ^ 2) * (box4G n a b * box4G n u b) := by ring
+    _ ≤ box4G n a t * (box4G n a b * box4G n u b) :=
+        mul_le_mul_of_nonneg_right h1 (by positivity)
+    _ = box4G n a b * (box4G n a t * box4G n u b) := by ring
+
+end Slab4
+
 end Triviality
 end Ising
 end StatMech
