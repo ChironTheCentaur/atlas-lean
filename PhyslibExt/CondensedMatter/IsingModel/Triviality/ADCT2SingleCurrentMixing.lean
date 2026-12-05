@@ -1374,6 +1374,182 @@ theorem mixEta_slabs_le {N : ℕ} (hN : 0 < N) {u t : {v // v ∈ boxFinset 4 n}
 
 end Slab4
 
+/-! ## I. The four crossing events on the box graph -/
+
+section Cross4
+
+variable {n : ℕ}
+
+/-- The inner ball `{a : ‖a - u‖_∞ < ρ}` of `B_n`. -/
+noncomputable def ballIn (n : ℕ) (u : {v // v ∈ boxFinset 4 n}) (ρ : ℕ) :
+    Finset {v // v ∈ boxFinset 4 n} :=
+  Finset.univ.filter fun a => supDist u.1 a.1 < ρ
+
+/-- The outer region `{a : ρo ≤ ‖a - u‖_∞}` of `B_n`. -/
+noncomputable def ballOut (n : ℕ) (u : {v // v ∈ boxFinset 4 n}) (ρo : ℕ) :
+    Finset {v // v ∈ boxFinset 4 n} :=
+  Finset.univ.filter fun a => ρo ≤ supDist u.1 a.1
+
+lemma mem_ballIn {u a : {v // v ∈ boxFinset 4 n}} {ρ : ℕ} :
+    a ∈ ballIn n u ρ ↔ supDist u.1 a.1 < ρ := by simp [ballIn]
+
+lemma mem_ballOut {u a : {v // v ∈ boxFinset 4 n}} {ρo : ℕ} :
+    a ∈ ballOut n u ρo ↔ ρo ≤ supDist u.1 a.1 := by simp [ballOut]
+
+local notation "GB" n => graphS 4 (boxFinset 4 n)
+
+lemma cross_hβ : (0 : ℝ) ≤ Ising.betaC 4 := betaC_four_pos.le
+
+lemma cross_hJ : ∀ e ∈ (graphS 4 (boxFinset 4 n)).edgeFinset,
+    0 ≤ unitEdgeCoupling (graphS 4 (boxFinset 4 n)) e :=
+  fun e _ => unitEdgeCoupling_nonneg _ e
+
+lemma currentSum_pairSrc_pos4 {a b : {v // v ∈ boxFinset 4 n}} (h : 0 < box4G n a b) :
+    0 < currentSum (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+      (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) (pairSrc a b) := by
+  rw [currentSum_pairSrc_eq]
+  exact mul_pos h (mix_currentSum_empty_pos _ _ _)
+
+/-- The off-cluster pair: a crossing `b ↔ a` from `B(u, ρ)` to `‖a - u‖ ≥ ρo` that misses the
+cluster of `c` meets `S(u, ρ - 1) × S(u, ρo)` off that cluster. -/
+lemma offCluster_pair_spheres {m : Current {v // v ∈ boxFinset 4 n}} {u c a b :
+    {v // v ∈ boxFinset 4 n}} {ρ ρo : ℕ} (h1 : 1 ≤ ρ) (h12 : ρ ≤ ρo)
+    (hb : supDist u.1 b.1 < ρ) (ha : ρo ≤ supDist u.1 a.1)
+    (hba : CurrentConnected (graphS 4 (boxFinset 4 n)) m b a)
+    (hcb : ¬ CurrentConnected (graphS 4 (boxFinset 4 n)) m c b) :
+    ∃ p ∈ box4Sphere n u (ρ - 1) ×ˢ box4Sphere n u ρo,
+      ¬ CurrentConnected (graphS 4 (boxFinset 4 n)) m c p.1 ∧
+        CurrentConnected (graphS 4 (boxFinset 4 n)) m p.1 p.2 := by
+  obtain ⟨v1, hbv1, hv1⟩ := exists_supDist_eq_of_connected m u.1 hba (r := ρ - 1)
+    (by omega) (by omega)
+  have hv1a : CurrentConnected (graphS 4 (boxFinset 4 n)) m v1 a :=
+    SimpleGraph.Reachable.trans (SimpleGraph.Reachable.symm hbv1) hba
+  obtain ⟨v2, hv12, hv2⟩ := exists_supDist_eq_of_connected m u.1 hv1a (r := ρo)
+    (by omega) ha
+  refine ⟨(v1, v2), Finset.mem_product.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, hv1⟩,
+    Finset.mem_filter.2 ⟨Finset.mem_univ _, hv2⟩⟩, fun hc => hcb ?_, hv12⟩
+  exact SimpleGraph.Reachable.trans hc (SimpleGraph.Reachable.symm hbv1)
+
+/-- **Step 2, near current.** `P^{uv}[B(u, ρ) ↔ {‖·‖ ≥ ρo}] ≤
+Σ_{z ∈ S(ρo)} G(u,z)G(z,v)/G(u,v) + Σ_{S(ρ-1) × S(ρo)} G²`. -/
+theorem sprob_cross_near_le (u v : {v // v ∈ boxFinset 4 n}) {ρ ρo : ℕ} (h1 : 1 ≤ ρ)
+    (h12 : ρ ≤ ρo) (huv : 0 < box4G n u v) :
+    sprob (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+        (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) (pairSrc u v)
+        (MixCross (graphS 4 (boxFinset 4 n)) (ballIn n u ρ) (ballOut n u ρo)) ≤
+      ∑ z ∈ box4Sphere n u ρo, box4G n u z * box4G n z v / box4G n u v +
+        ∑ p ∈ box4Sphere n u (ρ - 1) ×ˢ box4Sphere n u ρo, box4G n p.1 p.2 ^ 2 := by
+  refine (sprob_or_le _ cross_hβ cross_hJ _ (E₁ := fun m => ∃ z ∈ box4Sphere n u ρo,
+      CurrentConnected (graphS 4 (boxFinset 4 n)) (ofEdgeFun _ m) u z)
+    (E₂ := fun m => ∃ p ∈ box4Sphere n u (ρ - 1) ×ˢ box4Sphere n u ρo,
+      ¬ CurrentConnected (graphS 4 (boxFinset 4 n)) (ofEdgeFun _ m) u p.1 ∧
+        CurrentConnected (graphS 4 (boxFinset 4 n)) (ofEdgeFun _ m) p.1 p.2) ?_).trans
+    (add_le_add (sprob_conn_le _ cross_hβ cross_hJ u v _ huv)
+      (sprob_offCluster_le _ cross_hβ cross_hJ _ u ?_ _ _ (fun _ h => h)
+        (currentSum_pairSrc_pos4 huv)))
+  · intro m ⟨a, ha, b, hb, hba⟩
+    rw [mem_ballOut] at ha
+    rw [mem_ballIn] at hb
+    by_cases hub : CurrentConnected (graphS 4 (boxFinset 4 n)) (ofEdgeFun _ m) u b
+    · left
+      obtain ⟨z, huz, hz⟩ := exists_supDist_eq_of_connected _ u.1
+        (SimpleGraph.Reachable.trans hub hba) (r := ρo) (by simp [supDist_self_zero]) ha
+      exact ⟨z, Finset.mem_filter.2 ⟨Finset.mem_univ _, hz⟩, huz⟩
+    · right
+      exact offCluster_pair_spheres h1 h12 hb ha hba hub
+  · intro m hm
+    rw [pairSrc_comm] at hm ⊢
+    exact pairSrc_subset_curCluster _ hm
+
+/-- **Step 2, far current.** `P^{vx}[{‖·‖ ≥ ρo} ↔ B(u, ρ)] ≤
+Σ_{z ∈ S(ρ-1)} G(x,z)G(z,v)/G(x,v) + Σ_{S(ρ-1) × S(ρo)} G²` for `‖x - u‖ ≥ ρ - 1`. -/
+theorem sprob_cross_far_le (u v x : {v // v ∈ boxFinset 4 n}) {ρ ρo : ℕ} (h1 : 1 ≤ ρ)
+    (h12 : ρ ≤ ρo) (hx : ρ - 1 ≤ supDist u.1 x.1) (hvx : 0 < box4G n x v) :
+    sprob (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+        (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) (pairSrc v x)
+        (MixCross (graphS 4 (boxFinset 4 n)) (ballOut n u ρo) (ballIn n u ρ)) ≤
+      ∑ z ∈ box4Sphere n u (ρ - 1), box4G n x z * box4G n z v / box4G n x v +
+        ∑ p ∈ box4Sphere n u (ρ - 1) ×ˢ box4Sphere n u ρo, box4G n p.1 p.2 ^ 2 := by
+  rw [pairSrc_comm v x]
+  refine (sprob_or_le _ cross_hβ cross_hJ _ (E₁ := fun m => ∃ z ∈ box4Sphere n u (ρ - 1),
+      CurrentConnected (graphS 4 (boxFinset 4 n)) (ofEdgeFun _ m) x z)
+    (E₂ := fun m => ∃ p ∈ box4Sphere n u (ρ - 1) ×ˢ box4Sphere n u ρo,
+      ¬ CurrentConnected (graphS 4 (boxFinset 4 n)) (ofEdgeFun _ m) x p.1 ∧
+        CurrentConnected (graphS 4 (boxFinset 4 n)) (ofEdgeFun _ m) p.1 p.2) ?_).trans
+    (add_le_add (sprob_conn_le _ cross_hβ cross_hJ x v _ hvx)
+      (sprob_offCluster_le _ cross_hβ cross_hJ _ x ?_ _ _ (fun _ h => h)
+        (currentSum_pairSrc_pos4 hvx)))
+  · intro m ⟨a, ha, b, hb, hba⟩
+    rw [mem_ballIn] at ha
+    rw [mem_ballOut] at hb
+    have hab := SimpleGraph.Reachable.symm hba
+    by_cases hxa : CurrentConnected (graphS 4 (boxFinset 4 n)) (ofEdgeFun _ m) x a
+    · left
+      obtain ⟨z, haz, hz⟩ := exists_supDist_eq_of_connected _ u.1
+        (SimpleGraph.Reachable.symm hxa) (r := ρ - 1) (by omega) hx
+      exact ⟨z, Finset.mem_filter.2 ⟨Finset.mem_univ _, hz⟩,
+        SimpleGraph.Reachable.trans hxa haz⟩
+    · right
+      exact offCluster_pair_spheres h1 h12 ha hb hab hxa
+  · intro m hm
+    rw [pairSrc_comm] at hm ⊢
+    exact pairSrc_subset_curCluster _ hm
+
+/-- **Step 1, near current** (`Far = {t}`): `P^{uw}[B(u, ρ) ↔ t] ≤
+G(u,t)G(t,w)/G(u,w) + Σ_{S(ρ-1) × {t}} G²` for `‖t - u‖ ≥ ρ`. -/
+theorem sprob_cross_pt_near_le (u w t : {v // v ∈ boxFinset 4 n}) {ρ : ℕ} (h1 : 1 ≤ ρ)
+    (ht : ρ ≤ supDist u.1 t.1) (huw : 0 < box4G n u w) :
+    sprob (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+        (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) (pairSrc u w)
+        (MixCross (graphS 4 (boxFinset 4 n)) (ballIn n u ρ) {t}) ≤
+      ∑ z ∈ ({t} : Finset _), box4G n u z * box4G n z w / box4G n u w +
+        ∑ p ∈ box4Sphere n u (ρ - 1) ×ˢ ({t} : Finset _), box4G n p.1 p.2 ^ 2 := by
+  refine (sprob_or_le _ cross_hβ cross_hJ _ (E₁ := fun m => ∃ z ∈ ({t} : Finset _),
+      CurrentConnected (graphS 4 (boxFinset 4 n)) (ofEdgeFun _ m) u z)
+    (E₂ := fun m => ∃ p ∈ box4Sphere n u (ρ - 1) ×ˢ ({t} : Finset _),
+      ¬ CurrentConnected (graphS 4 (boxFinset 4 n)) (ofEdgeFun _ m) u p.1 ∧
+        CurrentConnected (graphS 4 (boxFinset 4 n)) (ofEdgeFun _ m) p.1 p.2) ?_).trans
+    (add_le_add (sprob_conn_le _ cross_hβ cross_hJ u w _ huw)
+      (sprob_offCluster_le _ cross_hβ cross_hJ _ u ?_ _ _ (fun _ h => h)
+        (currentSum_pairSrc_pos4 huw)))
+  · intro m ⟨a, ha, b, hb, hba⟩
+    rw [Finset.mem_singleton] at ha
+    subst ha
+    rw [mem_ballIn] at hb
+    by_cases hub : CurrentConnected (graphS 4 (boxFinset 4 n)) (ofEdgeFun _ m) u b
+    · left
+      exact ⟨a, Finset.mem_singleton_self _, SimpleGraph.Reachable.trans hub hba⟩
+    · right
+      obtain ⟨v1, hbv1, hv1⟩ := exists_supDist_eq_of_connected _ u.1 hba (r := ρ - 1)
+        (by omega) (by omega)
+      refine ⟨(v1, a), Finset.mem_product.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, hv1⟩,
+        Finset.mem_singleton_self _⟩, fun hc => hub ?_,
+        SimpleGraph.Reachable.trans (SimpleGraph.Reachable.symm hbv1) hba⟩
+      exact SimpleGraph.Reachable.trans hc (SimpleGraph.Reachable.symm hbv1)
+  · intro m hm
+    rw [pairSrc_comm] at hm ⊢
+    exact pairSrc_subset_curCluster _ hm
+
+/-- **Step 1, far current** (`Far = {t}`): `P^{wt}[t ↔ B(u, ρ)] ≤
+Σ_{z ∈ S(ρ-1)} G(t,z)G(z,w)/G(t,w)` for `‖t - u‖ ≥ ρ - 1`. -/
+theorem sprob_cross_pt_far_le (u w t : {v // v ∈ boxFinset 4 n}) {ρ : ℕ}
+    (ht : ρ - 1 ≤ supDist u.1 t.1) (htw : 0 < box4G n t w) :
+    sprob (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+        (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) (pairSrc w t)
+        (MixCross (graphS 4 (boxFinset 4 n)) {t} (ballIn n u ρ)) ≤
+      ∑ z ∈ box4Sphere n u (ρ - 1), box4G n t z * box4G n z w / box4G n t w := by
+  rw [pairSrc_comm w t]
+  refine (sprob_mono _ cross_hβ cross_hJ _ ?_).trans (sprob_conn_le _ cross_hβ cross_hJ t w _ htw)
+  intro m ⟨a, ha, b, hb, hba⟩
+  rw [mem_ballIn] at ha
+  rw [Finset.mem_singleton] at hb
+  subst hb
+  obtain ⟨z, haz, hz⟩ := exists_supDist_eq_of_connected _ u.1
+    (SimpleGraph.Reachable.symm hba) (r := ρ - 1) (by omega) ht
+  exact ⟨z, Finset.mem_filter.2 ⟨Finset.mem_univ _, hz⟩, SimpleGraph.Reachable.trans hba haz⟩
+
+end Cross4
+
 end Triviality
 end Ising
 end StatMech
