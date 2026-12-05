@@ -93,7 +93,8 @@ lemma zeroOn_insert (J : Sym2 V → ℝ) (F : Finset (Sym2 V)) (e : Sym2 V) :
   · simp [hf]
 
 lemma update_zero_nonneg {J : Sym2 V → ℝ} (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (e : Sym2 V) :
-    ∀ f ∈ G.edgeFinset, 0 ≤ Function.update J e 0 f := fun f hf => by
+    ∀ f ∈ G.edgeFinset, 0 ≤ Function.update J e 0 f := by
+  intro f hf
   by_cases h : f = e
   · subst h; simp
   · rw [Function.update_of_ne h]; exact hJ f hf
