@@ -32,7 +32,7 @@ needed:
 
 ## 2. A crossing passes through both spheres (proved)
 
-A nearest-neighbour step changes `‖· - u‖_∞` by at most one (`supDist_le_of_adj`), so a
+A nearest-neighbour step changes `‖· - u‖_∞` by at most one (`supDist_le_of_adj_nb`), so a
 connection from radius `≤ r` to radius `≥ r` meets the sphere of radius `r`
 (`exists_supDist_eq_of_connected`). The first crossing `a₁ ↔ b₁` (`‖a₁ - u‖ < ρin`,
 `‖b₁ - u‖ ≥ ρout`) then gives `a` on the sphere `ρin` and `b` on the sphere `ρout - 1` with
@@ -199,7 +199,7 @@ end FiniteGraph
 section Geometry
 
 /-- A nearest-neighbour step moves `‖· - u‖_∞` by at most one. -/
-lemma supDist_le_of_adj {n : ℕ} (u : Site 4) {a b : {v // v ∈ boxFinset 4 n}}
+lemma supDist_le_of_adj_nb {n : ℕ} (u : Site 4) {a b : {v // v ∈ boxFinset 4 n}}
     (h : (graphS 4 (boxFinset 4 n)).Adj a b) : supDist u b.1 ≤ supDist u a.1 + 1 := by
   refine (supDist_le_add u a.1 b.1).trans (Nat.add_le_add_left ?_ _)
   have hs : (∑ i, (a.1 i - b.1 i).natAbs) = 1 := h
@@ -226,7 +226,7 @@ theorem exists_supDist_eq_of_connected {n : ℕ} (m : Current {v // v ∈ boxFin
     intro hc
     by_cases hcr : supDist u c.1 = r
     · exact ⟨c, CurrentConnected.refl _ m c, hcr⟩
-    · have hc' : supDist u c'.1 ≤ r := (supDist_le_of_adj u h.1).trans (by omega)
+    · have hc' : supDist u c'.1 ≤ r := (supDist_le_of_adj_nb u h.1).trans (by omega)
       obtain ⟨v, hv, hvr⟩ := ih hd hc'
       exact ⟨v, (SimpleGraph.Adj.reachable h).trans hv, hvr⟩
 
