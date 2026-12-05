@@ -9,6 +9,7 @@ module
 
 public import PhyslibExt.CondensedMatter.IsingModel.Triviality.ADCAnnulusSwapMixing
 public import PhyslibExt.CondensedMatter.IsingModel.Triviality.ADCDoubleRegular4D
+public import PhyslibExt.CondensedMatter.IsingModel.Triviality.ADCOneCoreMasterGlue
 
 /-!
 # Single-current box mixing on tower 2 (P35-C24d)
@@ -2334,6 +2335,211 @@ lemma real_quart_div_le {c X Y : ℝ} (hc : 0 ≤ c) (hX : 1 ≤ X) (hY : X ^ 5 
   have : c * X ^ 4 * X = c * X ^ 5 := by ring
   rw [this]
   exact mul_le_mul_of_nonneg_left hY hc
+
+lemma small_div {c s X : ℝ} (hX : 0 < X) (h : c ≤ s * X) : c / X ≤ s := by
+  rw [div_le_iff₀ hX]; exact h
+
+open Classical in
+/-- **The defect at one tower-2 scale (0 Props).** Given the tower-2 packing at `R`, the box
+infrared bound, the double-regular outputs, a constant `C_b` dominating the error constants with
+`C_b ≤ s ρ_j`, and the finite-volume transfer on `B_{R³+2R}`, the single-current defect is at
+most `(4 √(20 s + 4 C_dg / N(R)) + 14 s) Z`. -/
+theorem defect_t2 {R j n : ℕ} {s C CH Cdg Cb : ℝ} (hj : j ∈ t2T R) (hN : 0 < t2DRN R)
+    (hpack : ∀ i, 1 ≤ i → i ≤ j → DoubleRegular4 (t2DR j i) ∧ t2Rhi j ^ 8 ≤ 4 ^ t2DR j i ∧
+      (4 ^ t2DR j i) ^ 8 ≤ t2Out j ∧ (4 ^ t2DR j i) ^ 8 ≤ adL R)
+    (hgap' : ∀ i i', 1 ≤ i → i + 2 ≤ i' → i' ≤ j → (4 ^ t2DR j i) ^ 8 ≤ 4 ^ t2DR j i')
+    (hs0 : 0 ≤ s) (hs8 : s ≤ 1 / 8) (hC : 0 ≤ C) (hIR : Box4IR C) (hCH : 0 ≤ CH)
+    (hCdg : 0 ≤ Cdg) (hHall : ∀ K, DoubleRegular4 K → DRHarn CH K)
+    (hBall : ∀ K, DoubleRegular4 K → DRBox Cdg K)
+    (hCb : 1 ≤ Cb ∧ 2 * CH ≤ Cb ∧ 4 * C * Cdg ≤ Cb ∧ 6912 * C ^ 2 * Cdg ≤ Cb ∧
+      2 * (746496 * C ^ 2) ≤ Cb ∧ 1728 * C ≤ Cb ∧ 32 * C ^ 2 * Cdg ≤ Cb ∧ 3456 * C ^ 2 ≤ Cb)
+    (hsρ : Cb ≤ s * (t2Rhi j : ℝ)) (hn : R ^ 3 + 2 * R ≤ n)
+    (hLB : ∀ a b : {v // v ∈ boxFinset 4 n}, a.1 ∈ boxFinset 4 (R ^ 3 + 2 * R) →
+      b.1 ∈ boxFinset 4 (R ^ 3 + 2 * R) → (1 - s) * Gc (b.1 - a.1) ≤ box4G n a b)
+    (u x : {v // v ∈ boxFinset 4 n}) (hx : x.1 ∈ boxFinset 4 (2 * R))
+    (hgood : t2Good1 R x.1 u.1) (A B : Set (↥(graphS 4 (boxFinset 4 n)).edgeFinset → ℕ)) :
+    |innerOuterDefect (ivSingleW n x u) (restrictCur _ (ivInnerEdge n u (t2Rhi j)))
+        (restrictCur _ (ivOuterEdge n u (t2Out j))) A B| ≤
+      (4 * Real.sqrt (20 * s + 4 * Cdg / (t2DRN R : ℝ)) + 14 * s) *
+        wInt (ivSingleW n x u) (fun _ => 1) := by
+  obtain ⟨hCb1, hCb2, hCb3, hCb4, hCb5, hCb6, hCb7, hCb8⟩ := hCb
+  set N := t2DRN R with hNdef
+  set Ks : ℕ → ℕ := fun m => t2DR j (2 * m + 1) with hKsdef
+  set ρ := t2Rhi j
+  set ρo := t2Out j
+  set L := adL R
+  obtain ⟨hgL, hu⟩ := hgood
+  have hP : ∀ m < 2 * N, DoubleRegular4 (Ks m) ∧ ρ ^ 8 ≤ 4 ^ Ks m ∧ (4 ^ Ks m) ^ 8 ≤ ρo ∧
+      (4 ^ Ks m) ^ 8 ≤ L := fun m hm =>
+    hpack _ (t2DR_index_le hj hm).1 (t2DR_index_le hj hm).2
+  have hgap : ∀ m < 2 * N, ∀ m' < 2 * N, m < m' → (4 ^ Ks m) ^ 8 ≤ 4 ^ Ks m' :=
+    fun m hm m' hm' h => hgap' _ _ (by omega) (by omega) (t2DR_index_le hj hm').2
+  have hK1 : ∀ m < 2 * N, 1 ≤ Ks m := fun m hm => by have := (hP m hm).1.1; omega
+  have hρ16 := (t2Rhi_ge hj).2
+  have hX4 : ∀ m < 2 * N, 4 ≤ 4 ^ Ks m := fun m hm =>
+    (pow_one 4).symm.le.trans (Nat.pow_le_pow_right (by norm_num) (hK1 m hm))
+  have hρρ8 : 4 * ρ ≤ ρ ^ 8 := four_mul_le_pow8 (by omega)
+  have hρK : ∀ m < 2 * N, 2 * ρ ≤ 4 ^ Ks m := fun m hm => by
+    have := (hP m hm).2.1; omega
+  have hρleX : ∀ m < 2 * N, ρ ≤ 4 ^ Ks m := fun m hm => by have := hρK m hm; omega
+  have hX8 : ∀ m < 2 * N, 4 * 4 ^ Ks m ≤ (4 ^ Ks m) ^ 8 := fun m hm =>
+    four_mul_le_pow8 (by have := hX4 m hm; omega)
+  have hKo : ∀ m < 2 * N, 4 * 4 ^ Ks m ≤ ρo := fun m hm => (hX8 m hm).trans (hP m hm).2.2.1
+  have hKL : ∀ m < 2 * N, 4 * 4 ^ Ks m ≤ L := fun m hm => (hX8 m hm).trans (hP m hm).2.2.2
+  have hρo : 2 * ρ ≤ ρo := by
+    have := hρK 0 (by omega); have := hKo 0 (by omega); omega
+  have hLR : L ≤ R := adL_le R
+  have hR3 : ∀ m < 2 * N, R ^ 3 + 2 * 4 ^ Ks m ≤ R ^ 3 + 2 * R := fun m hm => by
+    have := hKL m hm; omega
+  have hbox : ∀ m < 2 * N, ∀ w ∈ slabPts u.1 (Ks m), w ∈ boxFinset 4 n := fun m hm w hw =>
+    slabPts_mem_box hu ((hR3 m hm).trans hn) hw
+  have hFS : ∀ m < 2 * N, slabPts u.1 (Ks m) ⊆ boxFinset 4 (R ^ 3 + 2 * R) := fun m hm w hw =>
+    slabPts_mem_box hu (hR3 m hm) hw
+  have hFu : u.1 ∈ boxFinset 4 (R ^ 3 + 2 * R) :=
+    tc2_mem_box_of_supDist hu (by rw [supDist_eq_zero_iff.2 rfl]; omega)
+  have hFx : x.1 ∈ boxFinset 4 (R ^ 3 + 2 * R) := by
+    have := tc2_mem_box_of_supDist hx (b := R ^ 3) (by rw [supDist_eq_zero_iff.2 rfl]; omega)
+    rwa [add_comm] at this
+  -- real facts
+  have hρR : (16 : ℝ) ≤ ρ := by exact_mod_cast hρ16
+  have hsX : ∀ m < 2 * N, Cb ≤ s * (4 : ℝ) ^ Ks m := fun m hm => by
+    have : (ρ : ℝ) ≤ (4 : ℝ) ^ Ks m := by exact_mod_cast hρleX m hm
+    nlinarith
+  have hbig : ∀ m < 2 * N, 2 * CH ≤ s * (4 : ℝ) ^ Ks m ∧ 4 * C * Cdg ≤ s * (4 : ℝ) ^ Ks m :=
+    fun m hm => ⟨hCb2.trans (hsX m hm), hCb3.trans (hsX m hm)⟩
+  -- the windows of flatness
+  set W := 2 * 4 ^ Ks (2 * N - 1)
+  set W1 := 2 * 4 ^ Ks (N - 1)
+  have hWK : ∀ m < 2 * N, 2 * 4 ^ Ks m ≤ W := fun m hm => by
+    have := four_pow_mono_of_gap hgap (show m ≤ 2 * N - 1 by omega) (by omega); omega
+  have hW1K : ∀ m < N, 2 * 4 ^ Ks m ≤ W1 := fun m hm => by
+    have := four_pow_mono_of_gap hgap (show m ≤ N - 1 by omega) (by omega); omega
+  have hW1W : W1 ≤ W := by
+    have := four_pow_mono_of_gap hgap (show N - 1 ≤ 2 * N - 1 by omega) (by omega); omega
+  have hWρ : ρ ≤ W := by have := hρK (2 * N - 1) (by omega); omega
+  have hW1ρ : ρ ≤ W1 := by have := hρK (N - 1) (by omega); omega
+  have hL2 : 2 ≤ L := by have := hKL 0 (by omega); have := hX4 0 (by omega); omega
+  have hxo : ρo ≤ supDist u.1 x.1 := by
+    have h1 := hgL.1
+    have h2 := t2Out_le_adL hj
+    rw [supDist_comm_k2]; omega
+  have hHx : HarnFlat s u.1 x.1 W := by
+    refine harnFlat_of_goodHarnackPt hL2 ?_ ?_ hgL
+    · have := hKL (2 * N - 1) (by omega); omega
+    · set X : ℝ := (4 : ℝ) ^ Ks (2 * N - 1)
+      have hXX : X * X ≤ (L : ℝ) := by
+        have h8 : (4 ^ Ks (2 * N - 1)) ^ 2 ≤ (4 ^ Ks (2 * N - 1)) ^ 8 :=
+          Nat.pow_le_pow_right (by have := hX4 (2 * N - 1) (by omega); omega) (by norm_num)
+        have := h8.trans (hP (2 * N - 1) (by omega)).2.2.2
+        have : ((4 ^ Ks (2 * N - 1) * 4 ^ Ks (2 * N - 1) : ℕ) : ℝ) ≤ (L : ℝ) := by
+          exact_mod_cast (by rw [← sq]; exact this)
+        push_cast at this; exact this
+      have hsx : 1 ≤ s * X := hCb1.trans (hsX (2 * N - 1) (by omega))
+      have hX0 : 0 ≤ X := by positivity
+      have : ((W : ℕ) : ℝ) = 2 * X := by
+        show ((2 * 4 ^ Ks (2 * N - 1) : ℕ) : ℝ) = 2 * X
+        push_cast; rfl
+      rw [this]
+      nlinarith
+  have hGx : 0 < Gc (u.1 - x.1) := by
+    refine lt_of_lt_of_le ?_ hgL.2
+    have hD : 0 < supDist x.1 u.1 := by have := hgL.1; omega
+    have hg := ghC_pos
+    have hL0 : (0 : ℝ) < L := by exact_mod_cast (by omega : 0 < L)
+    positivity
+  have hHv : ∀ m, N ≤ m → m < 2 * N → ∀ v ∈ slabPts u.1 (Ks m), HarnFlat s u.1 v W1 := by
+    intro m hm1 hm2 v hv
+    have hg := four_mul_le_of_gap (hK1 (N - 1) (by omega))
+      (hgap (N - 1) (by omega) N (by omega) (by omega))
+    have hmono := four_pow_mono_of_gap hgap hm1 hm2
+    refine harnFlat_of_DRHarn (hHall _ (hP m hm2).1) hv (by omega) ?_
+    set X : ℝ := (4 : ℝ) ^ Ks (N - 1)
+    have hXX : X * X ≤ (4 : ℝ) ^ Ks m := by
+      have : ((4 ^ Ks (N - 1) * 4 ^ Ks (N - 1) : ℕ) : ℝ) ≤ ((4 ^ Ks m : ℕ) : ℝ) := by
+        exact_mod_cast hg.2.trans hmono
+      push_cast at this; exact this
+    have hb := (hbig (N - 1) (by omega)).1
+    have : ((W1 : ℕ) : ℝ) = 2 * X := by
+      show ((2 * 4 ^ Ks (N - 1) : ℕ) : ℝ) = 2 * X
+      push_cast; rfl
+    rw [this]
+    have hX0 : 0 ≤ X := by positivity
+    nlinarith
+  -- the error budgets
+  have hpow4 : ∀ K : ℕ, (4 : ℝ) ^ (4 * K) = ((4 : ℝ) ^ K) ^ 4 := fun K => by
+    rw [← pow_mul, mul_comm]
+  have herr1 : ∀ m < N, ∀ d : ℕ, 4 ^ Ks N ≤ d →
+      32 * C ^ 2 * Cdg * (4 : ℝ) ^ (4 * Ks m) / (d : ℝ) ^ 4 +
+      3456 * C ^ 2 * (ρ : ℝ) ^ 3 / (d : ℝ) ^ 4 +
+      1728 * C * (ρ : ℝ) ^ 3 / ((4 : ℝ) ^ Ks m) ^ 2 ≤ 3 * s := by
+    intro m hm d hd
+    set X : ℝ := (4 : ℝ) ^ Ks m
+    have hX1 : 1 ≤ X := one_le_pow₀ (by norm_num)
+    have hgN := hgap m (by omega) N (by omega) hm
+    have hXd8 : X ^ 8 ≤ (d : ℝ) := by
+      have : (((4 ^ Ks m) ^ 8 : ℕ) : ℝ) ≤ (d : ℝ) := by exact_mod_cast hgN.trans hd
+      push_cast at this; exact this
+    have hρX : (ρ : ℝ) ^ 8 ≤ X := by
+      have : ((ρ ^ 8 : ℕ) : ℝ) ≤ ((4 ^ Ks m : ℕ) : ℝ) := by exact_mod_cast (hP m (by omega)).2.1
+      push_cast at this; exact this
+    have hρ1 : (1 : ℝ) ≤ ρ := by linarith
+    have hρd : (ρ : ℝ) ≤ d := by
+      have : (ρ : ℝ) ≤ X := le_trans (le_self_pow₀ hρ1 (by norm_num)) hρX
+      exact this.trans (le_trans (le_self_pow₀ hX1 (by norm_num)) hXd8)
+    have t1 : 32 * C ^ 2 * Cdg * (4 : ℝ) ^ (4 * Ks m) / (d : ℝ) ^ 4 ≤ s := by
+      rw [hpow4]
+      refine (real_quart_div_le (by positivity) hX1 ?_).trans
+        (small_div (by positivity) (hCb7.trans (hsX m (by omega))))
+      calc X ^ 5 ≤ X ^ 32 := pow_le_pow_right₀ hX1 (by norm_num)
+        _ = (X ^ 8) ^ 4 := by ring
+        _ ≤ (d : ℝ) ^ 4 := pow_le_pow_left₀ (by positivity) hXd8 4
+    have t2 : 3456 * C ^ 2 * (ρ : ℝ) ^ 3 / (d : ℝ) ^ 4 ≤ s :=
+      (real_cube_div_le (by positivity) hρ1 (pow_le_pow_left₀ (by positivity) hρd 4)).trans
+        (small_div (by positivity) (hCb8.trans hsρ))
+    have t3 : 1728 * C * (ρ : ℝ) ^ 3 / X ^ 2 ≤ s := by
+      refine (real_cube_div_le (by positivity) hρ1 ?_).trans
+        (small_div (by positivity) (hCb6.trans hsρ))
+      calc (ρ : ℝ) ^ 4 ≤ (ρ : ℝ) ^ 16 := pow_le_pow_right₀ hρ1 (by norm_num)
+        _ = ((ρ : ℝ) ^ 8) ^ 2 := by ring
+        _ ≤ X ^ 2 := pow_le_pow_left₀ (by positivity) hρX 2
+    linarith
+  have herr2 : ∀ m < N, 6912 * C ^ 2 * Cdg * (4 : ℝ) ^ (4 * Ks (N + m)) / ρo +
+      2 * (746496 * C ^ 2 * (ρ : ℝ) ^ 3 / ρo) +
+      1728 * C * (ρ : ℝ) ^ 3 / ((4 : ℝ) ^ Ks (N + m)) ^ 2 ≤ 4 * s := by
+    intro m hm
+    have hm2 : N + m < 2 * N := by omega
+    set X : ℝ := (4 : ℝ) ^ Ks (N + m)
+    have hX1 : 1 ≤ X := one_le_pow₀ (by norm_num)
+    have hXo : X ^ 8 ≤ (ρo : ℝ) := by
+      have : (((4 ^ Ks (N + m)) ^ 8 : ℕ) : ℝ) ≤ (ρo : ℝ) := by exact_mod_cast (hP _ hm2).2.2.1
+      push_cast at this; exact this
+    have hρX : (ρ : ℝ) ^ 8 ≤ X := by
+      have : ((ρ ^ 8 : ℕ) : ℝ) ≤ ((4 ^ Ks (N + m) : ℕ) : ℝ) := by exact_mod_cast (hP _ hm2).2.1
+      push_cast at this; exact this
+    have hρ1 : (1 : ℝ) ≤ ρ := by linarith
+    have t1 : 6912 * C ^ 2 * Cdg * (4 : ℝ) ^ (4 * Ks (N + m)) / ρo ≤ s := by
+      rw [hpow4]
+      exact (real_quart_div_le (by positivity) hX1 ((pow_le_pow_right₀ hX1 (by norm_num)).trans
+        hXo)).trans (small_div (by positivity) (hCb4.trans (hsX _ hm2)))
+    have hρ4o : (ρ : ℝ) ^ 4 ≤ ρo :=
+      ((pow_le_pow_right₀ hρ1 (by norm_num)).trans hρX).trans
+        ((le_self_pow₀ hX1 (by norm_num)).trans hXo)
+    have t2 : 2 * (746496 * C ^ 2 * (ρ : ℝ) ^ 3 / ρo) ≤ s := by
+      have := real_cube_div_le (c := 2 * (746496 * C ^ 2)) (by positivity) hρ1 hρ4o
+      have e : 2 * (746496 * C ^ 2 * (ρ : ℝ) ^ 3 / ρo) = 2 * (746496 * C ^ 2) * (ρ : ℝ) ^ 3 / ρo :=
+        by ring
+      rw [e]
+      exact this.trans (small_div (by positivity) (hCb5.trans hsρ))
+    have t3 : 1728 * C * (ρ : ℝ) ^ 3 / X ^ 2 ≤ s := by
+      refine (real_cube_div_le (by positivity) hρ1 ?_).trans
+        (small_div (by positivity) (hCb6.trans hsρ))
+      calc (ρ : ℝ) ^ 4 ≤ (ρ : ℝ) ^ 16 := pow_le_pow_right₀ hρ1 (by norm_num)
+        _ = ((ρ : ℝ) ^ 8) ^ 2 := by ring
+        _ ≤ X ^ 2 := pow_le_pow_left₀ (by positivity) hρX 2
+    linarith
+  exact defect_fixed hN hs0 hs8 hC hIR hCH hCdg hK1 (fun m hm => hHall _ (hP m hm).1)
+    (fun m hm => hBall _ (hP m hm).1) hgap hbig hbox hFu hFx hFS hLB (by omega) hρo hρK hKo
+    hWK hWρ hW1K hW1ρ hW1W hxo hHx hGx hHv herr1 herr2 A B
 
 end Headline
 
