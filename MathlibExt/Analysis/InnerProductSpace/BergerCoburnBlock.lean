@@ -190,4 +190,152 @@ theorem integral_moyal_term (a b c d : ℂ) :
     field_simp
     linear_combination ((4 : ℂ) * ((starRingEnd ℂ) a - (starRingEnd ℂ) d) * (b - c)) * hI
 
+/-! ### The Moyal identity on the span of the coherent states -/
+
+/-- The plane-wave form `⟨e_ξ f, φ⟩ = ∫ e_ξ f φ̄ dμ`. -/
+noncomputable def formCoeff (f φ : ℂ → ℂ) (ξ : ℂ) : ℂ :=
+  ∫ z, planeWave ξ z * f z * (starRingEnd ℂ) (φ z) ∂fockMeasure
+
+theorem matrixCoeff_zero (a b : ℂ) :
+    matrixCoeff 0 a b = ∫ z, coherent a z * (starRingEnd ℂ) (coherent b z) ∂fockMeasure := by
+  simp [matrixCoeff, planeWave_zero_left]
+
+theorem formCoeff_zero (f : ℂ → ℂ) :
+    formCoeff f f 0 = ((∫ z, ‖f z‖ ^ 2 ∂fockMeasure : ℝ) : ℂ) := by
+  simp only [formCoeff, planeWave_zero_left, one_mul, Complex.mul_conj', ← Complex.ofReal_pow]
+  exact integral_ofReal
+
+theorem formCoeff_combo {m m' : ℕ} (a c : Fin m → ℂ) (b d : Fin m' → ℂ) (ξ : ℂ) :
+    formCoeff (combo a c) (combo b d) ξ =
+      ∑ i, ∑ j, c i * (starRingEnd ℂ) (d j) * matrixCoeff ξ (a i) (b j) := by
+  have hpt : ∀ z, planeWave ξ z * combo a c z * (starRingEnd ℂ) (combo b d z) =
+      ∑ i, ∑ j, c i * (starRingEnd ℂ) (d j) *
+        (planeWave ξ z * coherent (a i) z * (starRingEnd ℂ) (coherent (b j) z)) := by
+    intro z
+    simp only [combo, map_sum, map_mul, Finset.mul_sum, Finset.sum_mul]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+  rw [formCoeff]
+  simp_rw [hpt]
+  rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ =>
+    (integrable_planeWave_coherent _ _ _).const_mul _]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [integral_finsetSum _ fun j _ => (integrable_planeWave_coherent _ _ _).const_mul _]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [integral_const_mul, matrixCoeff]
+
+theorem continuous_formCoeff_combo {m m' : ℕ} (a c : Fin m → ℂ) (b d : Fin m' → ℂ) :
+    Continuous (formCoeff (combo a c) (combo b d)) := by
+  have : formCoeff (combo a c) (combo b d) =
+      fun ξ => ∑ i, ∑ j, c i * (starRingEnd ℂ) (d j) * matrixCoeff ξ (a i) (b j) :=
+    funext (formCoeff_combo a c b d)
+  rw [this]
+  exact continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ =>
+    continuous_const.mul (continuous_matrixCoeff _ _)
+
+theorem moyal_combo_pointwise {m m' : ℕ} (a c : Fin m → ℂ) (b d : Fin m' → ℂ) (ξ : ℂ) :
+    moyalWeight ξ * formCoeff (combo a c) (combo b d) ξ *
+        (starRingEnd ℂ) (formCoeff (combo a c) (combo b d) ξ) =
+      ∑ i', ∑ j', ∑ i, ∑ j, (c i * (starRingEnd ℂ) (d j) * ((starRingEnd ℂ) (c i') * d j')) *
+        (moyalWeight ξ * matrixCoeff ξ (a i) (b j) *
+          (starRingEnd ℂ) (matrixCoeff ξ (a i') (b j'))) := by
+  simp only [formCoeff_combo, map_sum, map_mul, Complex.conj_conj, Finset.mul_sum,
+    Finset.sum_mul]
+  exact Finset.sum_congr rfl fun i' _ => Finset.sum_congr rfl fun j' _ =>
+    Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+
+theorem integrable_moyal_combo {m m' : ℕ} (a c : Fin m → ℂ) (b d : Fin m' → ℂ) :
+    Integrable fun ξ => moyalWeight ξ * formCoeff (combo a c) (combo b d) ξ *
+      (starRingEnd ℂ) (formCoeff (combo a c) (combo b d) ξ) := by
+  simp_rw [moyal_combo_pointwise]
+  exact integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun i' _ =>
+    integrable_finsetSum _ fun j _ => integrable_finsetSum _ fun j' _ =>
+      (integrable_moyal_term _ _ _ _).const_mul _
+
+theorem sum_four_perm {ι κ : Type*} [Fintype ι] [Fintype κ] (F : ι → κ → ι → κ → ℂ) :
+    ∑ i', ∑ j', ∑ i, ∑ j, F i j i' j' = ∑ j, ∑ j', ∑ i, ∑ i', F i j i' j' := by
+  calc _ = ∑ j', ∑ i', ∑ i, ∑ j, F i j i' j' := Finset.sum_comm
+    _ = ∑ j', ∑ i, ∑ i', ∑ j, F i j i' j' :=
+        Finset.sum_congr rfl fun _ _ => Finset.sum_comm
+    _ = ∑ j', ∑ i, ∑ j, ∑ i', F i j i' j' :=
+        Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => Finset.sum_comm
+    _ = ∑ j', ∑ j, ∑ i, ∑ i', F i j i' j' :=
+        Finset.sum_congr rfl fun _ _ => Finset.sum_comm
+    _ = _ := Finset.sum_comm
+
+/-- **Moyal identity on the span of the coherent states:**
+`∫ e^{|ξ|²/2} |⟨e_ξ f, φ⟩|² dξ = 2π ‖f‖² ‖φ‖²` (complex form). -/
+theorem integral_moyal_combo {m m' : ℕ} (a c : Fin m → ℂ) (b d : Fin m' → ℂ) :
+    ∫ ξ, moyalWeight ξ * formCoeff (combo a c) (combo b d) ξ *
+        (starRingEnd ℂ) (formCoeff (combo a c) (combo b d) ξ) =
+      2 * Real.pi * formCoeff (combo a c) (combo a c) 0 *
+        (starRingEnd ℂ) (formCoeff (combo b d) (combo b d) 0) := by
+  set Ia : Fin m → Fin m → ℂ := fun i i' =>
+    ∫ z, coherent (a i) z * (starRingEnd ℂ) (coherent (a i') z) ∂fockMeasure with hIa
+  set Ib : Fin m' → Fin m' → ℂ := fun j j' =>
+    ∫ z, coherent (b j) z * (starRingEnd ℂ) (coherent (b j') z) ∂fockMeasure with hIb
+  have hL : ∀ i' j', ∫ ξ, ∑ i, ∑ j,
+      (c i * (starRingEnd ℂ) (d j) * ((starRingEnd ℂ) (c i') * d j')) *
+        (moyalWeight ξ * matrixCoeff ξ (a i) (b j) *
+          (starRingEnd ℂ) (matrixCoeff ξ (a i') (b j'))) =
+      ∑ i, ∑ j, (c i * (starRingEnd ℂ) (d j) * ((starRingEnd ℂ) (c i') * d j')) *
+        (2 * Real.pi * Ia i i' * (starRingEnd ℂ) (Ib j j')) := by
+    intro i' j'
+    rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ =>
+      (integrable_moyal_term _ _ _ _).const_mul _]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [integral_finsetSum _ fun j _ => (integrable_moyal_term _ _ _ _).const_mul _]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [integral_const_mul, integral_moyal_term]
+  simp_rw [moyal_combo_pointwise]
+  rw [integral_finsetSum _ fun i' _ => integrable_finsetSum _ fun j' _ =>
+    integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ =>
+      (integrable_moyal_term _ _ _ _).const_mul _]
+  rw [Finset.sum_congr rfl fun i' _ => (integral_finsetSum _ fun j' _ =>
+    integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ =>
+      (integrable_moyal_term _ _ _ _).const_mul _)]
+  simp only [hL]
+  rw [sum_four_perm]
+  simp only [formCoeff_combo, matrixCoeff_zero, map_sum, map_mul, Complex.conj_conj,
+    Finset.mul_sum, Finset.sum_mul]
+  exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun j' _ =>
+    Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun i' _ => by ring
+
+/-- The weighted plane-wave energy `h(ξ) = e^{|ξ|²/2} |⟨e_ξ f, φ⟩|²`. -/
+noncomputable def moyalDensity (f φ : ℂ → ℂ) (ξ : ℂ) : ℝ :=
+  Real.exp (‖ξ‖ ^ 2 / 2) * ‖formCoeff f φ ξ‖ ^ 2
+
+theorem moyalDensity_nonneg (f φ : ℂ → ℂ) (ξ : ℂ) : 0 ≤ moyalDensity f φ ξ := by
+  unfold moyalDensity; positivity
+
+theorem ofReal_moyalDensity (f φ : ℂ → ℂ) (ξ : ℂ) :
+    ((moyalDensity f φ ξ : ℝ) : ℂ) =
+      moyalWeight ξ * formCoeff f φ ξ * (starRingEnd ℂ) (formCoeff f φ ξ) := by
+  rw [moyalDensity, mul_assoc, Complex.mul_conj', moyalWeight]
+  push_cast; ring
+
+theorem integrable_moyalDensity {m m' : ℕ} (a c : Fin m → ℂ) (b d : Fin m' → ℂ) :
+    Integrable (moyalDensity (combo a c) (combo b d)) := by
+  have h := (integrable_moyal_combo a c b d).re
+  refine h.congr (Filter.Eventually.of_forall fun ξ => ?_)
+  simp only [← ofReal_moyalDensity]
+  exact Complex.ofReal_re _
+
+theorem continuous_moyalDensity {m m' : ℕ} (a c : Fin m → ℂ) (b d : Fin m' → ℂ) :
+    Continuous (moyalDensity (combo a c) (combo b d)) := by
+  have := continuous_formCoeff_combo a c b d
+  unfold moyalDensity; fun_prop
+
+/-- **Moyal identity**, real form:
+`∫ e^{|ξ|²/2} |⟨e_ξ f, φ⟩|² dξ = 2π ‖f‖²_{L²(μ)} ‖φ‖²_{L²(μ)}` for `f, φ` in the span. -/
+theorem integral_moyalDensity {m m' : ℕ} (a c : Fin m → ℂ) (b d : Fin m' → ℂ) :
+    ∫ ξ, moyalDensity (combo a c) (combo b d) ξ =
+      2 * Real.pi * (∫ z, ‖combo a c z‖ ^ 2 ∂fockMeasure) *
+        ∫ z, ‖combo b d z‖ ^ 2 ∂fockMeasure := by
+  apply Complex.ofReal_injective
+  rw [← integral_complex_ofReal]
+  simp only [ofReal_moyalDensity]
+  rw [integral_moyal_combo, formCoeff_zero, formCoeff_zero, Complex.conj_ofReal]
+  push_cast; ring
+
 end MathlibExt.Analysis.InnerProductSpace.BergerCoburnBlock
