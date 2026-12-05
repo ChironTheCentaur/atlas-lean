@@ -154,7 +154,7 @@ theorem casTerm_pivotR (Δ : ℝ) (ℓ : ℕ) (a : ℤ → ℤ → ℝ) (n m : �
   ring
 
 /-- `casEqn` is linear. -/
-theorem casEqn_sub_mul (Δ : ℝ) (ℓ : ℕ) (a T : ℤ → ℤ → ℝ) (c : ℝ) (N m : ℤ) :
+theorem eqCasEqn_sub_mul (Δ : ℝ) (ℓ : ℕ) (a T : ℤ → ℤ → ℝ) (c : ℝ) (N m : ℤ) :
     casEqn Δ ℓ (fun n m => a n m - c * T n m) N m =
       casEqn Δ ℓ a N m - c * casEqn Δ ℓ T N m := by
   simp only [casEqn, casTerm]
@@ -305,7 +305,7 @@ theorem eqInv_valL {F : CasimirFormalBlock Δ ℓ} {T : ℤ → ℤ → ℝ} {n 
   have htop := casEqn_topL Δ ℓ (fun a b => F.a a b - c * T a b) n m
     (eqInv_low hI 2 (by norm_num) (by norm_num)) (eqInv_low hI 4 (by norm_num) (by norm_num))
     (eqInv_low hI 6 (by norm_num) (by norm_num)) (by simp only [hprev, sub_self])
-  rw [casEqn_sub_mul, F.eqn, hTm, mul_zero, sub_zero] at htop
+  rw [eqCasEqn_sub_mul, F.eqn, hTm, mul_zero, sub_zero] at htop
   field_simp
   linarith
 
@@ -318,7 +318,7 @@ theorem eqInv_valR {F : CasimirFormalBlock Δ ℓ} {T : ℤ → ℤ → ℝ} {n 
   have htop := casEqn_topR Δ ℓ (fun a b => F.a a b - c * T a b) n m
     (eqInv_low hI 2 (by norm_num) (by norm_num)) (eqInv_low hI 4 (by norm_num) (by norm_num))
     (eqInv_low hI 6 (by norm_num) (by norm_num)) (by simp only [hprev, sub_self])
-  rw [casEqn_sub_mul, F.eqn, hTm, mul_zero, sub_zero] at htop
+  rw [eqCasEqn_sub_mul, F.eqn, hTm, mul_zero, sub_zero] at htop
   field_simp
   linarith
 

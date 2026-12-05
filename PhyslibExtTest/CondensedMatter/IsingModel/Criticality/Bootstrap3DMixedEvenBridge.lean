@@ -18,6 +18,7 @@ public import Mathlib
   one-entry table, so it is specific to `δ = 0`.
 * The even-level recursion at the stress tensor `(3, 2)` and the scalar unitarity bound
   `(1, 0)`, every even order; the large-`Δ` instance.
+* `#print axioms` for all 54 declarations of the module.
 * Controls: the resonances at `ℓ = 32` (level `12`) and `ℓ = 34` (level `10`) make
   `EqPivotsSymNe` false there, and the odd level-`1` pivot vanishes at the stress tensor.
 -/
@@ -86,5 +87,62 @@ example : eqPivotL 3 2 1 (-1) = 0 := by
   have h := eqPivotL_conserved 2
   norm_num at h
   exact h
+
+/-! Axiom audit of every declaration of the module (std axioms expected). -/
+
+#print axioms mixCasEqn_zero_eq_casEqn
+#print axioms rpPref_zero_succ
+#print axioms CasimirFormalBlock.toMixedZero
+#print axioms CasimirFormalBlock.toMixedZero_a
+#print axioms CasimirFormalBlock.toMixedZero_levelSum
+#print axioms CasimirFormalBlock.toMixedZero_rpCoeff
+#print axioms eqPivotL
+#print axioms eqPivotR
+#print axioms casTerm_pivotL
+#print axioms casTerm_pivotR
+#print axioms eqCasEqn_sub_mul
+#print axioms casEqn_topL
+#print axioms casEqn_topR
+#print axioms eqSlot
+#print axioms eqSlotR
+#print axioms eqSet
+#print axioms eqStepL
+#print axioms eqStepR
+#print axioms eqFillL
+#print axioms eqFillR
+#print axioms eqLevel
+#print axioms eqTable
+#print axioms eqRec
+#print axioms eqLevelSum
+#print axioms eqRes
+#print axioms EqPivotsSymNe
+#print axioms eqResonantK
+#print axioms eqSupp
+#print axioms EqInv
+#print axioms eqInv_congr
+#print axioms eqInv_set
+#print axioms eqInv_low
+#print axioms eqInv_valL
+#print axioms eqInv_valR
+#print axioms eqInv_zero
+#print axioms eqInv_fillL
+#print axioms eqInv_fillR
+#print axioms eqInv_next
+#print axioms eqInv_level0
+#print axioms eqPivotL_ne_of
+#print axioms eqPivotR_ne_of
+#print axioms eqInv_level
+#print axioms eqInv_table
+#print axioms CasimirFormalBlock.a_eq_eqRec
+#print axioms CasimirFormalBlock.levelSum_eq_eqLevelSum
+#print axioms CasimirFormalBlock.toMixedZero_rpCoeff_eq
+#print axioms eqPivotsSymNe_iff
+#print axioms eqPivotsSymNe_of_large
+#print axioms unitarity_res_core
+#print axioms eqPivotsSymNe_unitarity
+#print axioms eqPivotsSymNe_stress
+#print axioms eqResonantK_unitarity_32
+#print axioms eqResonantK_unitarity_34
+#print axioms eqPivotL_conserved
 
 end PhyslibExtTest.Criticality.Bootstrap3DMixedEvenBridge
