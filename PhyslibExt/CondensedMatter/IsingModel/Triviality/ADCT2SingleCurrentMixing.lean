@@ -1242,6 +1242,136 @@ lemma sum_box4G_slab_le {u w' : {v // v ∈ boxFinset 4 n}} {K : ℕ} {Cdg : ℝ
         exact slabPts_sub_mem (mem_slabSub.1 hw) hw'
     _ ≤ _ := hB _ (slabPts_abs_le hw')
 
+lemma one_add_two_div_cube_le {s : ℝ} (hs0 : 0 ≤ s) (hs8 : s ≤ 1 / 8) :
+    (1 + s) / (1 - s) ^ 3 + s / (1 - s) ^ 3 ≤ 1 + 2 * (10 * s) := by
+  have hc : 1 - 3 * s ≤ (1 - s) ^ 3 := by nlinarith [sq_nonneg s, mul_nonneg hs0 (sq_nonneg s)]
+  have hpos : 0 < (1 - s) ^ 3 := by have : 0 < 1 - s := by linarith
+                                    positivity
+  rw [← add_div, div_le_iff₀ hpos]
+  nlinarith [mul_le_mul_of_nonneg_left hc (by linarith : (0 : ℝ) ≤ 1 + 20 * s)]
+
+/-- **Off-diagonal pair:** `r(a, b) + r(b, a) ≤ 1 + 20 s` for `a` at scale `K` and `b` at a
+double-regular scale `K' ≫ K`. -/
+lemma mixR4_pair_le {u t a b : {v // v ∈ boxFinset 4 n}} {K K' : ℕ} {s C CH Cdg : ℝ}
+    (hs0 : 0 ≤ s) (hs8 : s ≤ 1 / 8) (hC : 0 ≤ C) (hIR : Box4IR C) (hCH : 0 ≤ CH) (hK1 : 1 ≤ K)
+    (hH' : DRHarn CH K') (hB : DRBox Cdg K) (hB' : DRBox Cdg K')
+    (ha : a.1 ∈ slabPts u.1 K) (hb : b.1 ∈ slabPts u.1 K') (hgap : (4 ^ K) ^ 8 ≤ 4 ^ K')
+    (hbig1 : 2 * CH ≤ s * (4 : ℝ) ^ K) (hbig2 : 4 * C * Cdg ≤ s * (4 : ℝ) ^ K)
+    (hGt : 0 < Gc (t.1 - u.1))
+    (hHa : (1 - s) * Gc (t.1 - u.1) ≤ Gc (t.1 - a.1))
+    (hHb : (1 - s) * Gc (t.1 - u.1) ≤ Gc (t.1 - b.1))
+    (hLat : (1 - s) * Gc (t.1 - a.1) ≤ box4G n a t) (hLbt : (1 - s) * Gc (t.1 - b.1) ≤ box4G n b t)
+    (hLua : (1 - s) * Gc (a.1 - u.1) ≤ box4G n u a) (hLub : (1 - s) * Gc (b.1 - u.1) ≤ box4G n u b) :
+    mixR4 n u t a b + mixR4 n u t b a ≤ 1 + 2 * (10 * s) := by
+  have hs1 : s < 1 := by linarith
+  have hs' : 0 < 1 - s := by linarith
+  have hua0 : 0 < box4G n u a := lt_of_lt_of_le (mul_pos hs' (Gc_slab_pos hB ha)) hLua
+  have hub0 : 0 < box4G n u b := lt_of_lt_of_le (mul_pos hs' (Gc_slab_pos hB' hb)) hLub
+  have r1 := mixR4_le_ratio hs1 hGt hHa hLat hub0
+  have r2 := mixR4_le_ratio hs1 hGt hHb hLbt hua0
+  have g1 := box4G_near_far_le hs0 hs1 hCH hK1 hH' ha hb hgap hbig1 hLub
+  have g2 := box4G_far_near_le hs0 hs1 hC hIR hK1 hB ha hb hgap hbig2 hLua
+  have q1 : box4G n a b / ((1 - s) ^ 2 * box4G n u b) ≤ (1 + s) / (1 - s) ^ 3 := by
+    calc box4G n a b / ((1 - s) ^ 2 * box4G n u b)
+        ≤ ((1 + s) / (1 - s) * box4G n u b) / ((1 - s) ^ 2 * box4G n u b) :=
+          div_le_div_of_nonneg_right g1 (by positivity)
+      _ = (1 + s) / (1 - s) ^ 3 := by field_simp
+  have q2 : box4G n b a / ((1 - s) ^ 2 * box4G n u a) ≤ s / (1 - s) ^ 3 := by
+    calc box4G n b a / ((1 - s) ^ 2 * box4G n u a)
+        ≤ (s / (1 - s) * box4G n u a) / ((1 - s) ^ 2 * box4G n u a) :=
+          div_le_div_of_nonneg_right g2 (by positivity)
+      _ = s / (1 - s) ^ 3 := by field_simp
+  linarith [one_add_two_div_cube_le hs0 hs8]
+
+/-- **Variance budget on 4D slabs (0 Props):** with weights uniform on `N` slabs at double-regular
+scales with gaps, `η ≤ 20 s + 4 C_dg / N`. -/
+theorem mixEta_slabs_le {N : ℕ} (hN : 0 < N) {u t : {v // v ∈ boxFinset 4 n}} {Ks : ℕ → ℕ}
+    {F : Finset (Site 4)} {s C CH Cdg : ℝ} (hs0 : 0 ≤ s) (hs8 : s ≤ 1 / 8) (hC : 0 ≤ C)
+    (hIR : Box4IR C) (hCH : 0 ≤ CH) (hCdg : 0 ≤ Cdg)
+    (hK1 : ∀ m < N, 1 ≤ Ks m) (hH : ∀ m < N, DRHarn CH (Ks m)) (hB : ∀ m < N, DRBox Cdg (Ks m))
+    (hgap : ∀ m < N, ∀ m' < N, m < m' → (4 ^ Ks m) ^ 8 ≤ 4 ^ Ks m')
+    (hbig : ∀ m < N, 2 * CH ≤ s * (4 : ℝ) ^ Ks m ∧ 4 * C * Cdg ≤ s * (4 : ℝ) ^ Ks m)
+    (hbox : ∀ m < N, ∀ w ∈ slabPts u.1 (Ks m), w ∈ boxFinset 4 n)
+    (hFu : u.1 ∈ F) (hFt : t.1 ∈ F) (hFS : ∀ m < N, slabPts u.1 (Ks m) ⊆ F)
+    (hLB : ∀ a b : {v // v ∈ boxFinset 4 n}, a.1 ∈ F → b.1 ∈ F →
+      (1 - s) * Gc (b.1 - a.1) ≤ box4G n a b)
+    (hGt : 0 < Gc (t.1 - u.1))
+    (hHt : ∀ m < N, ∀ w ∈ slabPts u.1 (Ks m), (1 - s) * Gc (t.1 - u.1) ≤ Gc (t.1 - w)) :
+    mixEta (graphS 4 (boxFinset 4 n)) (Ising.betaC 4) (unitEdgeCoupling (graphS 4 (boxFinset 4 n)))
+      u t ((Finset.range N).sigma fun m => slabSub n u.1 (Ks m)) (fun i => i.2)
+      (blockW N fun m => slabSub n u.1 (Ks m)) ≤ 20 * s + 4 * Cdg / N := by
+  have hs1 : s < 1 := by linarith
+  have hs' : 0 < 1 - s := by linarith
+  have hcard : ∀ m < N, (slabSub n u.1 (Ks m)).card = 4 ^ (4 * Ks m) :=
+    fun m hm => card_slabSub (hbox m hm)
+  have hS : ∀ m < N, (slabSub n u.1 (Ks m)).Nonempty := fun m hm =>
+    Finset.card_pos.1 (by rw [hcard m hm]; positivity)
+  have hoff : ∀ m < N, ∀ m' < N, m ≠ m' → ∀ w ∈ slabSub n u.1 (Ks m),
+      ∀ w' ∈ slabSub n u.1 (Ks m'), mixR4 n u t w w' + mixR4 n u t w' w ≤ 1 + 2 * (10 * s) := by
+    intro m hm m' hm' hne w hw w' hw'
+    have hw1 := mem_slabSub.1 hw
+    have hw1' := mem_slabSub.1 hw'
+    have hFw := hFS m hm hw1
+    have hFw' := hFS m' hm' hw1'
+    rcases lt_or_gt_of_ne hne with h | h
+    · exact mixR4_pair_le hs0 hs8 hC hIR hCH (hK1 m hm) (hH m' hm') (hB m hm) (hB m' hm')
+        hw1 hw1' (hgap m hm m' hm' h) (hbig m hm).1 (hbig m hm).2 hGt (hHt m hm _ hw1)
+        (hHt m' hm' _ hw1') (hLB w t hFw hFt) (hLB w' t hFw' hFt) (hLB u w hFu hFw)
+        (hLB u w' hFu hFw')
+    · rw [add_comm]
+      exact mixR4_pair_le hs0 hs8 hC hIR hCH (hK1 m' hm') (hH m hm) (hB m' hm') (hB m hm)
+        hw1' hw1 (hgap m' hm' m hm h) (hbig m' hm').1 (hbig m' hm').2 hGt (hHt m' hm' _ hw1')
+        (hHt m hm _ hw1) (hLB w' t hFw' hFt) (hLB w t hFw hFt) (hLB u w' hFu hFw')
+        (hLB u w hFu hFw)
+  have hdiag : ∀ m < N, ∑ w ∈ slabSub n u.1 (Ks m), ∑ w' ∈ slabSub n u.1 (Ks m),
+      (mixR4 n u t w w' + mixR4 n u t w' w) ≤
+        2 * (2 * Cdg) * ((slabSub n u.1 (Ks m)).card : ℝ) ^ 2 := by
+    intro m hm
+    set S := slabSub n u.1 (Ks m)
+    set X4 : ℝ := (4 : ℝ) ^ (4 * Ks m)
+    have hcS : (S.card : ℝ) = X4 := by rw [hcard m hm]; push_cast; rfl
+    have hT : ∑ w ∈ S, ∑ w' ∈ S, mixR4 n u t w w' ≤ 2 * Cdg * (S.card : ℝ) ^ 2 := by
+      rw [Finset.sum_comm]
+      have hrow : ∀ w' ∈ S, ∑ w ∈ S, mixR4 n u t w w' ≤ 2 * Cdg * X4 := by
+        intro w' hw'
+        have hw1' := mem_slabSub.1 hw'
+        have hFw' := hFS m hm hw1'
+        have hLw' := hLB u w' hFu hFw'
+        have hGw' := Gc_slab_pos (hB m hm) hw1'
+        have hub0 : 0 < box4G n u w' := lt_of_lt_of_le (mul_pos hs' hGw') hLw'
+        have hr : ∀ w ∈ S, mixR4 n u t w w' ≤ box4G n w w' / ((1 - s) ^ 2 * box4G n u w') :=
+          fun w hw => mixR4_le_ratio hs1 hGt (hHt m hm _ (mem_slabSub.1 hw))
+            (hLB w t (hFS m hm (mem_slabSub.1 hw)) hFt) hub0
+        have hsum := sum_box4G_slab_le (hB m hm) hw1'
+        have hGb : Gc (w'.1 - u.1) ≤ box4G n u w' / (1 - s) := by
+          rw [le_div_iff₀ hs']; linarith
+        have hc3 : (1 : ℝ) ≤ 2 * (1 - s) ^ 3 := by
+          nlinarith [sq_nonneg s, mul_nonneg hs0 (sq_nonneg s)]
+        calc ∑ w ∈ S, mixR4 n u t w w'
+            ≤ ∑ w ∈ S, box4G n w w' / ((1 - s) ^ 2 * box4G n u w') := Finset.sum_le_sum hr
+          _ = (∑ w ∈ S, box4G n w w') / ((1 - s) ^ 2 * box4G n u w') := by
+              rw [Finset.sum_div]
+          _ ≤ (Cdg * X4 * (box4G n u w' / (1 - s))) / ((1 - s) ^ 2 * box4G n u w') :=
+              div_le_div_of_nonneg_right (hsum.trans (mul_le_mul_of_nonneg_left hGb
+                (by positivity))) (by positivity)
+          _ = Cdg * X4 / (1 - s) ^ 3 := by field_simp
+          _ ≤ 2 * Cdg * X4 := by
+              rw [div_le_iff₀ (by positivity)]
+              nlinarith [mul_nonneg hCdg (by positivity : (0 : ℝ) ≤ X4)]
+      calc ∑ w' ∈ S, ∑ w ∈ S, mixR4 n u t w w' ≤ ∑ _w' ∈ S, 2 * Cdg * X4 :=
+            Finset.sum_le_sum hrow
+        _ = 2 * Cdg * (S.card : ℝ) ^ 2 := by
+            rw [Finset.sum_const, nsmul_eq_mul, hcS]; ring
+    have hT' : ∑ w ∈ S, ∑ w' ∈ S, mixR4 n u t w' w ≤ 2 * Cdg * (S.card : ℝ) ^ 2 := by
+      rw [Finset.sum_comm]; exact hT
+    simp only [Finset.sum_add_distrib]
+    linarith
+  have h := mixEta_block_le (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+    (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) u t hN hS (δ := 10 * s) (Cd := 2 * Cdg)
+    (by positivity) hoff hdiag
+  have e : 2 * (10 * s) + 2 * (2 * Cdg) / (N : ℝ) = 20 * s + 4 * Cdg / N := by ring
+  linarith
+
 end Slab4
 
 end Triviality
