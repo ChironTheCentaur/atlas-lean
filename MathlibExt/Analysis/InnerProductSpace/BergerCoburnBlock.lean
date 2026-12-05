@@ -14,7 +14,39 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 /-!
 # A Berger–Coburn block: nonnegative heat transform, small Toeplitz form
 
-PARTIAL — sections being filled in.
+In the normalization of `FockBergerCoburn` (`dμ = (2π)^{-1} e^{-|z|²/2} dA`,
+`H_{1/4} g(z) = π^{-1} ∫ g(w) e^{-|z-w|²} dA(w)`), we build for every `R > 0` a bounded measurable
+symbol `g_R` whose heat transform is a nonnegative kernel with `H_{1/4} g_R(0) = 1`, while its
+Toeplitz form is at most `√2 / R` on the span of the coherent states. The heat transform of a plane
+wave is `H_{1/4} e_ξ = e^{-|ξ|²/4} e_ξ`, so
+`g_R = (πR²)^{-2} ∫_{B_R × B_R} e^{|ξ-η|²/4} e_{ξ-η} dξ dη`
+has `H_{1/4} g_R = |∫_{B_R} e_ξ dξ|² / (πR²)²` (on the Fourier side, the tent `1_{B_R} ⋆ 1_{-B_R}`
+normalized to mass one). For the Toeplitz form, Fubini gives
+`∫ g_R f φ̄ dμ = (πR²)^{-2} ∫_{B_R × B_R} e^{|ξ-η|²/4} ⟨e_{ξ-η} f, φ⟩ dξ dη`, and Cauchy–Schwarz on
+`B_R × B_R` together with the **Moyal identity**
+`∫ e^{|ζ|²/2} |⟨e_ζ f, φ⟩|² dζ = 2π ‖f‖² ‖φ‖²` (proved on the span of the coherent states by
+Gaussian integrals, with no Bargmann transform) gives the bound `√2 / R`.
+
+## Main results
+
+* `integral_gaussC` : `∫ e^{-b|z|² + αz + βz̄} dA = (π/b) e^{αβ/b}`.
+* `matrixCoeff_eq` : `⟨e_ξ k_a, k_b⟩ = e^{(ā + iξ̄)(b + iξ)/2 - |a|²/4 - |b|²/4}`.
+* `integral_moyal_term`, `integral_moyalDensity` : the Moyal identity, for coherent states and
+  for finite combinations of them.
+* `heatTransform_blockSymbol`, `heatTransform_blockSymbol_nonneg`,
+  `heatTransform_blockSymbol_zero` : `H_{1/4} g_R = |∫_{B_R} e_ξ|² / (πR²)² ≥ 0`, equal to `1` at
+  the origin.
+* `norm_integral_blockSymbol_combo_le`, `toeplitzBounded_blockSymbol` : the Toeplitz form of
+  `g_R` is bounded by `√2 / R`.
+* `norm_blockSymbol_le`, `integrable_blockSymbol_mul_coherent_sq` : `|g_R| ≤ e^{R²}`, so `g_R` is
+  admissible.
+* `bergerCoburn_block` : the package of the above; `exists_block_heat_gt` : no constant bounds
+  `H_{1/4} g` by a multiple of the Toeplitz norm.
+
+These blocks are the input of the summation step (Looi, arXiv:2601.20859): translated far apart and
+weighted so that the Toeplitz norms are summable while the heat transforms, being nonnegative, add
+up to an unbounded function. That step (convergence and admissibility of the sum, closing
+`BergerCoburnHeatFlowWanted.conjecture_refuted`) is not done here.
 -/
 
 @[expose] public section
@@ -113,7 +145,8 @@ noncomputable def matrixCoeff (ξ a b : ℂ) : ℂ :=
 theorem fockDensity_smul_planeWave_coherent (ξ a b z : ℂ) :
     fockDensity z • (planeWave ξ z * coherent a z * (starRingEnd ℂ) (coherent b z)) =
       ((2 * Real.pi)⁻¹ : ℂ) * cexp (-(‖a‖ : ℂ) ^ 2 / 4 - (‖b‖ : ℂ) ^ 2 / 4) *
-        cexp (-((1 / 2 : ℝ) : ℂ) * (‖z‖ : ℂ) ^ 2 + ((starRingEnd ℂ) a + I * (starRingEnd ℂ) ξ) / 2 * z +
+        cexp (-((1 / 2 : ℝ) : ℂ) * (‖z‖ : ℂ) ^ 2 +
+          ((starRingEnd ℂ) a + I * (starRingEnd ℂ) ξ) / 2 * z +
           (b + I * ξ) / 2 * (starRingEnd ℂ) z) := by
   simp only [fockDensity, planeWave, coherent, Complex.real_smul, ← Complex.exp_conj, ofReal_inner]
   simp only [map_sub, map_mul, map_div₀, Complex.conj_conj, map_pow, Complex.conj_ofReal,
@@ -174,7 +207,8 @@ theorem moyal_term_pointwise (ξ a b c d : ℂ) :
   linear_combination (ξ * (starRingEnd ℂ) ξ) * hI - hξ
 
 theorem integrable_moyal_term (a b c d : ℂ) :
-    Integrable fun ξ => moyalWeight ξ * matrixCoeff ξ a b * (starRingEnd ℂ) (matrixCoeff ξ c d) := by
+    Integrable fun ξ =>
+      moyalWeight ξ * matrixCoeff ξ a b * (starRingEnd ℂ) (matrixCoeff ξ c d) := by
   simp only [moyal_term_pointwise]
   exact (integrable_gaussC (by norm_num) _ _).const_mul _
 
@@ -448,7 +482,7 @@ theorem integrable_block_heat (R : ℝ) (z : ℂ) :
   refine hb.mono' ?_ (Filter.Eventually.of_forall fun q => ?_)
   · refine Continuous.aestronglyMeasurable ?_
     have := continuous_blockAmp
-    show Continuous fun q : ℂ × (ℂ × ℂ) =>
+    change Continuous fun q : ℂ × (ℂ × ℂ) =>
       blockAmp q.2 * planeWave (q.2.1 - q.2.2) q.1 * (Real.exp (-‖z - q.1‖ ^ 2) : ℂ)
     fun_prop
   · obtain ⟨w, p⟩ := q
@@ -498,5 +532,228 @@ theorem heatTransform_blockSymbol_zero {R : ℝ} (hR : 0 < R) :
   push_cast
   rw [Complex.norm_real, Real.norm_of_nonneg (blockArea_pos hR).le]
   field_simp
+
+/-! ### Its Toeplitz form is `O(1/R)` -/
+
+theorem continuous_combo {m : ℕ} (a c : Fin m → ℂ) : Continuous (combo a c) := by
+  unfold combo coherent; fun_prop
+
+theorem integrable_norm_combo_mul {m m' : ℕ} (a c : Fin m → ℂ) (b d : Fin m' → ℂ) :
+    Integrable (fun z => ‖combo a c z‖ * ‖combo b d z‖) fockMeasure := by
+  have := (memLp_combo a c).norm.integrable_mul (memLp_combo b d).norm
+  simpa [Pi.mul_def] using this
+
+theorem integrable_block_toeplitz (R : ℝ) {m m' : ℕ} (a c : Fin m → ℂ) (b d : Fin m' → ℂ) :
+    Integrable (Function.uncurry fun (z : ℂ) (p : ℂ × ℂ) =>
+      blockAmp p * planeWave (p.1 - p.2) z * combo a c z * (starRingEnd ℂ) (combo b d z))
+      (fockMeasure.prod (blockMeasure R)) := by
+  have hb := (integrable_norm_combo_mul a c b d).mul_prod (integrable_blockAmp R).norm
+  refine hb.mono' ?_ (Filter.Eventually.of_forall fun q => ?_)
+  · refine Continuous.aestronglyMeasurable ?_
+    have := continuous_blockAmp
+    have := continuous_combo a c
+    have := continuous_combo b d
+    change Continuous fun q : ℂ × (ℂ × ℂ) =>
+      blockAmp q.2 * planeWave (q.2.1 - q.2.2) q.1 * combo a c q.1 *
+        (starRingEnd ℂ) (combo b d q.1)
+    fun_prop
+  · obtain ⟨z, p⟩ := q
+    simp only [Function.uncurry_apply_pair, norm_mul, norm_planeWave, Complex.norm_conj,
+      mul_one]
+    exact le_of_eq (by ring)
+
+/-- The Toeplitz form of the block, written through the plane-wave form `⟨e_ζ f, φ⟩`. -/
+theorem integral_blockSymbol_combo (R : ℝ) {m m' : ℕ} (a c : Fin m → ℂ) (b d : Fin m' → ℂ) :
+    ∫ z, blockSymbol R z * combo a c z * (starRingEnd ℂ) (combo b d z) ∂fockMeasure =
+      ((blockArea R ^ 2)⁻¹ : ℝ) *
+        ∫ p, blockAmp p * formCoeff (combo a c) (combo b d) (p.1 - p.2) ∂blockMeasure R := by
+  have h1 : ∀ z, blockSymbol R z * combo a c z * (starRingEnd ℂ) (combo b d z) =
+      ((blockArea R ^ 2)⁻¹ : ℝ) * ∫ p, blockAmp p * planeWave (p.1 - p.2) z * combo a c z *
+        (starRingEnd ℂ) (combo b d z) ∂blockMeasure R := by
+    intro z
+    rw [blockSymbol, mul_assoc, mul_assoc, ← integral_mul_const]
+    congr 2 with p
+    ring
+  simp_rw [h1]
+  rw [integral_const_mul, integral_integral_swap (integrable_block_toeplitz R a c b d)]
+  congr 2 with p
+  rw [formCoeff, ← integral_const_mul]
+  congr 1 with z
+  ring
+
+theorem continuous_moyalDensity_comp_sub {m m' : ℕ} (a c : Fin m → ℂ) (b d : Fin m' → ℂ) :
+    Continuous fun p : ℂ × ℂ => moyalDensity (combo a c) (combo b d) (p.1 - p.2) :=
+  (continuous_moyalDensity a c b d).comp (continuous_fst.sub continuous_snd)
+
+theorem integrable_moyalDensity_comp_sub (R : ℝ) {m m' : ℕ} (a c : Fin m → ℂ)
+    (b d : Fin m' → ℂ) :
+    Integrable (fun p : ℂ × ℂ => moyalDensity (combo a c) (combo b d) (p.1 - p.2))
+      (blockMeasure R) := by
+  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) (2 * R)).exists_bound_of_continuousOn
+    (continuous_moyalDensity a c b d).continuousOn
+  refine Integrable.of_bound (continuous_moyalDensity_comp_sub a c b d).aestronglyMeasurable M
+    ((ae_blockMeasure_mem R).mono fun p hp => hM _ ?_)
+  rw [Metric.mem_closedBall, dist_zero_right]
+  exact (norm_sub_lt_of_mem_disk hp.1 hp.2).le
+
+/-- `∫_{B_R × B_R} h(ξ - η) ≤ πR² ∫ h`, for the Moyal density `h`. -/
+theorem integral_moyalDensity_comp_sub_le {R : ℝ} (hR : 0 < R) {m m' : ℕ} (a c : Fin m → ℂ)
+    (b d : Fin m' → ℂ) :
+    ∫ p, moyalDensity (combo a c) (combo b d) (p.1 - p.2) ∂blockMeasure R ≤
+      blockArea R * ∫ ξ, moyalDensity (combo a c) (combo b d) ξ := by
+  have hint := integrable_moyalDensity_comp_sub R a c b d
+  rw [blockMeasure_eq_prod] at hint ⊢
+  rw [integral_prod _ hint]
+  have hinner : ∀ ξ, ∫ η in disk R, moyalDensity (combo a c) (combo b d) (ξ - η) ≤
+      ∫ ζ, moyalDensity (combo a c) (combo b d) ζ := by
+    intro ξ
+    refine (setIntegral_le_integral ((integrable_moyalDensity a c b d).comp_sub_left ξ)
+      (Filter.Eventually.of_forall fun η => moyalDensity_nonneg _ _ _)).trans (le_of_eq ?_)
+    exact integral_sub_left_eq_self (moyalDensity (combo a c) (combo b d)) volume ξ
+  calc ∫ ξ in disk R, ∫ η in disk R, moyalDensity (combo a c) (combo b d) (ξ - η)
+      ≤ ∫ ξ in disk R, ∫ ζ, moyalDensity (combo a c) (combo b d) ζ :=
+        integral_mono_of_nonneg
+          (Filter.Eventually.of_forall fun ξ => integral_nonneg fun η => moyalDensity_nonneg _ _ _)
+          (integrable_const _) (Filter.Eventually.of_forall hinner)
+    _ = blockArea R * ∫ ξ, moyalDensity (combo a c) (combo b d) ξ := by
+        rw [integral_const, smul_eq_mul, real_disk_univ hR]
+
+/-- `√(πR² · 2π X Y) / (πR²) = (√2 / R) √X √Y`. -/
+theorem block_constant_identity {R X Y : ℝ} (hR : 0 < R) (hX : 0 ≤ X) :
+    (blockArea R ^ 2)⁻¹ * blockArea R * Real.sqrt (blockArea R * (2 * Real.pi * X * Y)) =
+      Real.sqrt 2 / R * Real.sqrt X * Real.sqrt Y := by
+  have hpi := Real.pi_pos
+  have hm := blockArea_pos hR
+  have h1 : blockArea R * (2 * Real.pi * X * Y) = (Real.pi * R) ^ 2 * (2 * (X * Y)) := by
+    unfold blockArea; ring
+  rw [h1, Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity), Real.sqrt_mul (by norm_num),
+    Real.sqrt_mul hX]
+  unfold blockArea
+  field_simp
+
+/-- **Toeplitz bound for the block:** for `f, φ` in the span of the coherent states,
+`|∫ g_R f φ̄ dμ| ≤ (√2 / R) ‖f‖ ‖φ‖`. -/
+theorem norm_integral_blockSymbol_combo_le {R : ℝ} (hR : 0 < R) {m m' : ℕ} (a c : Fin m → ℂ)
+    (b d : Fin m' → ℂ) :
+    ‖∫ z, blockSymbol R z * combo a c z * (starRingEnd ℂ) (combo b d z) ∂fockMeasure‖ ≤
+      Real.sqrt 2 / R * l2Norm (combo a c) * l2Norm (combo b d) := by
+  set h := moyalDensity (combo a c) (combo b d) with hh
+  set X := ∫ z, ‖combo a c z‖ ^ 2 ∂fockMeasure
+  set Y := ∫ z, ‖combo b d z‖ ^ 2 ∂fockMeasure
+  have hX0 : 0 ≤ X := integral_nonneg fun _ => by positivity
+  set H : ℂ × ℂ → ℝ := fun p =>
+    Real.exp (‖p.1 - p.2‖ ^ 2 / 4) * ‖formCoeff (combo a c) (combo b d) (p.1 - p.2)‖ with hHdef
+  have hH0 : ∀ p, 0 ≤ H p := fun p => by positivity
+  have hH2 : ∀ p, ‖H p‖ ^ 2 = h (p.1 - p.2) := by
+    intro p
+    rw [Real.norm_of_nonneg (hH0 p), hHdef, hh, moyalDensity, mul_pow, ← Real.exp_nat_mul]
+    congr 2
+    push_cast; ring
+  have hHm : AEStronglyMeasurable H (blockMeasure R) := by
+    refine Continuous.aestronglyMeasurable ?_
+    have := continuous_formCoeff_combo a c b d
+    rw [hHdef]; fun_prop
+  have hHL : MemLp H (ENNReal.ofReal 2) (blockMeasure R) := by
+    rw [ENNReal.ofReal_ofNat, memLp_two_iff_integrable_sq_norm hHm]
+    simp only [hH2]
+    exact integrable_moyalDensity_comp_sub R a c b d
+  have h1L : MemLp (fun _ : ℂ × ℂ => (1 : ℝ)) (ENNReal.ofReal 2) (blockMeasure R) :=
+    memLp_const 1
+  have hCS := integral_mul_le_Lp_mul_Lq_of_nonneg Real.HolderConjugate.two_two
+    (Filter.Eventually.of_forall fun _ => zero_le_one) (Filter.Eventually.of_forall hH0) h1L hHL
+  simp only [one_mul, integral_const, smul_eq_mul, real_blockMeasure_univ hR] at hCS
+  have hsq : ∀ p, H p ^ 2 = h (p.1 - p.2) := fun p => by
+    rw [← hH2, Real.norm_of_nonneg (hH0 p)]
+  simp only [Real.rpow_two, hsq, one_pow, mul_one] at hCS
+  have hmK := integral_moyalDensity_comp_sub_le hR a c b d
+  rw [integral_moyalDensity] at hmK
+  have hm := blockArea_pos hR
+  have hnorm : ‖∫ p, blockAmp p * formCoeff (combo a c) (combo b d) (p.1 - p.2)
+      ∂blockMeasure R‖ ≤ ∫ p, H p ∂blockMeasure R := by
+    refine (norm_integral_le_integral_norm _).trans (le_of_eq ?_)
+    congr 1 with p
+    rw [norm_mul, blockAmp, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+  rw [integral_blockSymbol_combo, norm_mul, Complex.norm_real,
+    Real.norm_of_nonneg (by positivity)]
+  calc (blockArea R ^ 2)⁻¹ * ‖∫ p, blockAmp p * formCoeff (combo a c) (combo b d) (p.1 - p.2)
+        ∂blockMeasure R‖
+      ≤ (blockArea R ^ 2)⁻¹ * ((blockArea R ^ 2) ^ (1 / 2 : ℝ) *
+          (∫ p, h (p.1 - p.2) ∂blockMeasure R) ^ (1 / 2 : ℝ)) := by
+        gcongr
+        exact hnorm.trans hCS
+    _ ≤ (blockArea R ^ 2)⁻¹ * ((blockArea R ^ 2) ^ (1 / 2 : ℝ) *
+          (blockArea R * (2 * Real.pi * X * Y)) ^ (1 / 2 : ℝ)) := by
+        gcongr
+        exact integral_nonneg fun p => moyalDensity_nonneg _ _ _
+    _ = Real.sqrt 2 / R * Real.sqrt X * Real.sqrt Y := by
+        rw [← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow, Real.sqrt_sq hm.le, ← mul_assoc]
+        exact block_constant_identity hR hX0
+    _ = Real.sqrt 2 / R * l2Norm (combo a c) * l2Norm (combo b d) := by
+        rw [l2Norm, l2Norm, ← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow]
+
+/-- **The block's Toeplitz form is bounded**, with constant `√2 / R`. -/
+theorem toeplitzBounded_blockSymbol {R : ℝ} (hR : 0 < R) : ToeplitzBounded (blockSymbol R) :=
+  ⟨Real.sqrt 2 / R, fun _ _ a c b d => norm_integral_blockSymbol_combo_le hR a c b d⟩
+
+/-! ### The block is a bounded measurable (hence admissible) symbol -/
+
+theorem stronglyMeasurable_blockSymbol (R : ℝ) : StronglyMeasurable (blockSymbol R) := by
+  have hc : Continuous fun q : ℂ × (ℂ × ℂ) => blockAmp q.2 * planeWave (q.2.1 - q.2.2) q.1 := by
+    have := continuous_blockAmp; fun_prop
+  exact (hc.stronglyMeasurable.integral_prod_right' (ν := blockMeasure R)).const_mul _
+
+theorem measurable_blockSymbol (R : ℝ) : Measurable (blockSymbol R) :=
+  (stronglyMeasurable_blockSymbol R).measurable
+
+/-- `|g_R| ≤ e^{R²}`. -/
+theorem norm_blockSymbol_le {R : ℝ} (hR : 0 < R) (z : ℂ) :
+    ‖blockSymbol R z‖ ≤ Real.exp (R ^ 2) := by
+  have hm := blockArea_pos hR
+  rw [blockSymbol, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  have h := norm_integral_le_of_norm_le_const (μ := blockMeasure R)
+    (f := fun p => blockAmp p * planeWave (p.1 - p.2) z) (C := Real.exp (R ^ 2))
+    ((ae_blockMeasure_mem R).mono fun p hp => by
+      rw [norm_mul, norm_planeWave, mul_one]; exact norm_blockAmp_le hp)
+  rw [real_blockMeasure_univ hR] at h
+  calc (blockArea R ^ 2)⁻¹ * ‖∫ p, blockAmp p * planeWave (p.1 - p.2) z ∂blockMeasure R‖
+      ≤ (blockArea R ^ 2)⁻¹ * (Real.exp (R ^ 2) * blockArea R ^ 2) := by gcongr
+    _ = Real.exp (R ^ 2) := by field_simp
+
+/-- The block is admissible: `g_R k_a ∈ L²(dμ)` for every `a`. -/
+theorem integrable_blockSymbol_mul_coherent_sq {R : ℝ} (hR : 0 < R) (a : ℂ) :
+    Integrable (fun z => ‖blockSymbol R z * coherent a z‖ ^ 2) fockMeasure :=
+  integrable_norm_mul_coherent_sq_of_norm_le _ (measurable_blockSymbol R) _
+    (norm_blockSymbol_le hR) a
+
+/-! ### Summary -/
+
+/-- **The Berger–Coburn block.** For every `R > 0` the symbol `g_R` is measurable and admissible,
+its heat transform `H_{1/4} g_R` is nonnegative with `H_{1/4} g_R(0) = 1`, and its Toeplitz form
+is bounded by `√2 / R` on the span of the coherent states. So `sup |H_{1/4} g|` is not bounded by
+any constant multiple of the Toeplitz norm: with `R → ∞` the ratio is at least `R / √2`. -/
+theorem bergerCoburn_block {R : ℝ} (hR : 0 < R) :
+    Measurable (blockSymbol R) ∧
+      (∀ a, Integrable (fun z => ‖blockSymbol R z * coherent a z‖ ^ 2) fockMeasure) ∧
+      (∀ z, 0 ≤ heatTransform (blockSymbol R) z) ∧
+      heatTransform (blockSymbol R) 0 = 1 ∧
+      ∀ (m m' : ℕ) (a c : Fin m → ℂ) (b d : Fin m' → ℂ),
+        ‖∫ z, blockSymbol R z * combo a c z * (starRingEnd ℂ) (combo b d z) ∂fockMeasure‖ ≤
+          Real.sqrt 2 / R * l2Norm (combo a c) * l2Norm (combo b d) :=
+  ⟨measurable_blockSymbol R, integrable_blockSymbol_mul_coherent_sq hR,
+    heatTransform_blockSymbol_nonneg R, heatTransform_blockSymbol_zero hR,
+    fun _ _ a c b d => norm_integral_blockSymbol_combo_le hR a c b d⟩
+
+/-- **No uniform comparison from the Toeplitz side:** for every `C` some block has
+`H_{1/4} g_R(0) = 1 > C · (√2 / R)`, while `√2 / R` bounds its Toeplitz form. -/
+theorem exists_block_heat_gt (C : ℝ) :
+    ∃ R > 0, C * (Real.sqrt 2 / R) < ‖heatTransform (blockSymbol R) 0‖ := by
+  have h2 : 0 < Real.sqrt 2 := by positivity
+  have hC : 0 < |C| + 1 := by positivity
+  refine ⟨Real.sqrt 2 * (|C| + 1), by positivity, ?_⟩
+  rw [heatTransform_blockSymbol_zero (by positivity), norm_one]
+  rw [show C * (Real.sqrt 2 / (Real.sqrt 2 * (|C| + 1))) = C / (|C| + 1) by
+    field_simp]
+  rw [div_lt_one hC]
+  linarith [le_abs_self C]
 
 end MathlibExt.Analysis.InnerProductSpace.BergerCoburnBlock
