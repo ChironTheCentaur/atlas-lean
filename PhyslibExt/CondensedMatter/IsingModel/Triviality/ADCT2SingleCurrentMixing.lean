@@ -848,6 +848,113 @@ theorem mixEta_block_le (β : ℝ) (J : Sym2 V → ℝ) (x₀ t : V) {N : ℕ} (
   have := Finset.sum_le_sum fun m hm => Finset.sum_le_sum fun m' hm' => hblock m hm m' hm'
   linarith
 
+/-! ## F. Crossing probabilities in `sprob` form -/
+
+section SprobBounds
+
+variable {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ} (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e)
+include hβ hJ
+
+open Classical in
+lemma sprob_summable (A : Finset V) (E : (↥G.edgeFinset → ℕ) → Prop) :
+    Summable fun m => singleW G β J A m * (if E m then (1 : ℝ) else 0) :=
+  summable_mul_of_abs_le (summable_singleW G β J A) (singleW_nonneg G hβ hJ A)
+    fun _ => abs_ite_one_zero_le _
+
+lemma sprob_den_nonneg (A : Finset V) : 0 ≤ currentSum G β J A := by
+  rw [← wInt_singleW_one]
+  exact wInt_nonneg (singleW_nonneg G hβ hJ A) fun _ => zero_le_one
+
+open Classical in
+lemma sprob_mono (A : Finset V) {E E' : (↥G.edgeFinset → ℕ) → Prop}
+    (h : ∀ m, E m → E' m) : sprob G β J A E ≤ sprob G β J A E' := by
+  unfold sprob
+  refine div_le_div_of_nonneg_right ?_ (sprob_den_nonneg G hβ hJ A)
+  refine wInt_mono (singleW_nonneg G hβ hJ A) (sprob_summable G hβ hJ A E)
+    (sprob_summable G hβ hJ A E') fun m => ?_
+  by_cases hE : E m
+  · simp [hE, h m hE]
+  · simp only [hE, ↓reduceIte]; split_ifs <;> norm_num
+
+open Classical in
+lemma sprob_or_le (A : Finset V) {E E₁ E₂ : (↥G.edgeFinset → ℕ) → Prop}
+    (h : ∀ m, E m → E₁ m ∨ E₂ m) :
+    sprob G β J A E ≤ sprob G β J A E₁ + sprob G β J A E₂ := by
+  unfold sprob
+  rw [← add_div]
+  refine div_le_div_of_nonneg_right ?_ (sprob_den_nonneg G hβ hJ A)
+  exact wInt_ind_or_le (summable_singleW G β J A) (singleW_nonneg G hβ hJ A) E E₁ E₂ h
+
+open Classical in
+/-- **In-cluster crossing:** `P^{ab}[a ↔ Z] ≤ Σ_{z ∈ Z} G(a, z) G(z, b) / G(a, b)`. -/
+theorem sprob_conn_le (a b : V) (Z : Finset V) (hab : 0 < twoPt G β J a b) :
+    sprob G β J (pairSrc a b) (fun m => ∃ z ∈ Z, CurrentConnected G (ofEdgeFun G m) a z) ≤
+      ∑ z ∈ Z, twoPt G β J a z * twoPt G β J z b / twoPt G β J a b := by
+  have hz0 := mix_currentSum_empty_pos G β J
+  have hcs : ∀ a b : V, currentSum G β J (pairSrc a b) = twoPt G β J a b *
+      currentSum G β J ∅ := fun a b => currentSum_pairSrc_eq G β J a b
+  have hw0 := singleW_nonneg G hβ hJ (pairSrc a b)
+  have hsum : wInt (singleW G β J (pairSrc a b)) (fun m => ∑ z ∈ Z,
+        (if CurrentConnected G (ofEdgeFun G m) a z then (1 : ℝ) else 0)) =
+      ∑ z ∈ Z, wInt (singleW G β J (pairSrc a b))
+        (fun m => if CurrentConnected G (ofEdgeFun G m) a z then (1 : ℝ) else 0) :=
+    wInt_finset_sum Z (fun z m => if CurrentConnected G (ofEdgeFun G m) a z then (1 : ℝ) else 0)
+      (fun z _ => sprob_summable G hβ hJ (pairSrc a b) _)
+  have hS2 : Summable fun m => singleW G β J (pairSrc a b) m * ∑ z ∈ Z,
+      (if CurrentConnected G (ofEdgeFun G m) a z then (1 : ℝ) else 0) := by
+    refine summable_mul_of_abs_le (summable_singleW G β J _) hw0 (C := Z.card) fun m => ?_
+    rw [abs_of_nonneg (Finset.sum_nonneg fun _ _ => by split_ifs <;> norm_num)]
+    calc ∑ z ∈ Z, (if CurrentConnected G (ofEdgeFun G m) a z then (1 : ℝ) else 0)
+        ≤ ∑ _z ∈ Z, (1 : ℝ) := Finset.sum_le_sum fun _ _ => by split_ifs <;> norm_num
+      _ = Z.card := by simp
+  have key : ∀ E : (↥G.edgeFinset → ℕ) → Prop,
+      (∀ m, E m → ∃ z ∈ Z, CurrentConnected G (ofEdgeFun G m) a z) →
+      wInt (singleW G β J (pairSrc a b)) (fun m => if E m then 1 else 0) ≤
+        ∑ z ∈ Z, wInt (singleW G β J (pairSrc a b))
+          (fun m => if CurrentConnected G (ofEdgeFun G m) a z then 1 else 0) := by
+    intro E hE
+    have hpt : ∀ m, (if E m then (1 : ℝ) else 0) ≤
+        ∑ z ∈ Z, (if CurrentConnected G (ofEdgeFun G m) a z then (1 : ℝ) else 0) := by
+      intro m
+      split_ifs with hEm
+      · obtain ⟨z, hz, hc⟩ := hE m hEm
+        calc (1 : ℝ) = if CurrentConnected G (ofEdgeFun G m) a z then 1 else 0 := by simp [hc]
+          _ ≤ _ := Finset.single_le_sum (f := fun z =>
+              if CurrentConnected G (ofEdgeFun G m) a z then (1 : ℝ) else 0)
+              (fun _ _ => by split_ifs <;> norm_num) hz
+      · exact Finset.sum_nonneg fun _ _ => by split_ifs <;> norm_num
+    exact (wInt_mono hw0 (sprob_summable G hβ hJ _ _) hS2 hpt).trans hsum.le
+  have h1 := key (fun m => ∃ z ∈ Z, CurrentConnected G (ofEdgeFun G m) a z) fun m h => h
+  have h2 : ∀ z ∈ Z, wInt (singleW G β J (pairSrc a b)) (fun m => if CurrentConnected G (ofEdgeFun G m) a z then 1 else 0)
+      ≤ twoPt G β J a z * twoPt G β J z b * currentSum G β J ∅ := by
+    intro z _
+    have h := wInt_singleW_conn_mul_le G hβ hJ a b z
+    rw [hcs, hcs] at h
+    have e : twoPt G β J z b * currentSum G β J ∅ * (twoPt G β J a z * currentSum G β J ∅) =
+        (twoPt G β J a z * twoPt G β J z b * currentSum G β J ∅) * currentSum G β J ∅ := by ring
+    rw [e] at h
+    exact le_of_mul_le_mul_right h hz0
+  unfold sprob
+  rw [hcs, div_le_iff₀ (by positivity), Finset.sum_mul]
+  refine h1.trans ((Finset.sum_le_sum h2).trans (le_of_eq (Finset.sum_congr rfl fun z _ => ?_)))
+  field_simp
+
+open Classical in
+/-- **Off-cluster crossing** (#172's cluster bound in `sprob` form). -/
+theorem sprob_offCluster_le (A : Finset V) (u : V)
+    (hA : ∀ m, Sharpness.sources G (ofEdgeFun G m) = A → A ⊆ curCluster G m u)
+    (S : Finset (V × V)) (E : (↥G.edgeFinset → ℕ) → Prop)
+    (hE : ∀ m, E m → ∃ p ∈ S, ¬ CurrentConnected G (ofEdgeFun G m) u p.1 ∧
+      CurrentConnected G (ofEdgeFun G m) p.1 p.2) (hA0 : 0 < currentSum G β J A) :
+    sprob G β J A E ≤ ∑ p ∈ S, twoPt G β J p.1 p.2 ^ 2 := by
+  have h := wInt_singleW_offCluster_le G hβ hJ A u hA S E hE
+  rw [wInt_singleW_one] at h
+  unfold sprob
+  rw [div_le_iff₀ hA0]
+  convert h using 2
+
+end SprobBounds
+
 end FiniteMixing
 
 end Triviality
