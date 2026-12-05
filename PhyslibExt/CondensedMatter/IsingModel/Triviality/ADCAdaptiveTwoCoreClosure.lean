@@ -602,6 +602,128 @@ theorem ivPairW2_twoCross_le_of_pieces2 {T : ℕ → Finset ℕ} {ρout : ℕ �
 
 end TwoSourceBoxChain
 
+/-! ## D. The one-sided shell event under the re-rooted weight -/
+
+section ShellOneSided
+
+open Classical in
+/-- **Switching a left event (0 Props).** If, under the two-source pair weight `Z^{x₂u, x₁u}`,
+the event `P(n₁ + n₁') ∧ x₁ ↔ u` has weight `≤ ε Z^{x₂u}[1] Z^{x₁u}[1]`, then under the re-rooted
+weight it has weight `≤ ε Z_u[1]`. -/
+theorem wInt_ivRW_left_le (n : ℕ) (x₁ x₂ x₃ x₄ u : {v // v ∈ boxFinset 4 n})
+    (P : (Sym2 {v // v ∈ boxFinset 4 n} → ℕ) → Prop) {ε : ℝ}
+    (h : wInt (ivPairW2 n x₂ x₁ u) (fun p => if P (pairSum (graphS 4 (boxFinset 4 n)) p) ∧
+        CurrentConnected (graphS 4 (boxFinset 4 n)) (pairSum (graphS 4 (boxFinset 4 n)) p) x₁ u
+        then 1 else 0) ≤
+      ε * (wInt (ivSingleW n x₂ u) (fun _ => 1) * wInt (ivSingleW n x₁ u) (fun _ => 1))) :
+    wInt (ivRW n x₁ x₂ x₃ x₄ u) (fun q => if P (pairSum (graphS 4 (boxFinset 4 n)) q.1) ∧
+        CurrentConnected (graphS 4 (boxFinset 4 n)) (pairSum (graphS 4 (boxFinset 4 n)) q.1) x₁ u
+        then 1 else 0) ≤
+      ε * wInt (ivRW n x₁ x₂ x₃ x₄ u) (fun _ => 1) := by
+  set G := graphS 4 (boxFinset 4 n)
+  have hβ := betaC_four_pos.le
+  have hJ : ∀ e ∈ G.edgeFinset, 0 ≤ unitEdgeCoupling G e := fun e _ =>
+    unitEdgeCoupling_nonneg G e
+  have hZ := wInt_reRootedWeight_sumEvent G hβ hJ (pairSrc x₁ x₂) (pairSrc x₃ x₄) x₁ x₃ u
+    (fun s => P s.1 ∧ CurrentConnected G s.1 x₁ u)
+  rw [pairSrc_symmDiff_pairSrc, pairSrc_symmDiff_pairSrc, fourCurrentWeight_eq_prodW] at hZ
+  have hM := wInt_prodW_mul (summable_pairW G (Ising.betaC 4) (unitEdgeCoupling G)
+      (pairSrc x₂ u) (pairSrc x₁ u)) (summable_pairW G (Ising.betaC 4) (unitEdgeCoupling G)
+      (pairSrc x₄ u) (pairSrc x₃ u)) (pairW_nonneg G hβ hJ _ _) (pairW_nonneg G hβ hJ _ _)
+    (f := fun p => if P (pairSum G p) ∧ CurrentConnected G (pairSum G p) x₁ u then 1 else 0)
+    (g := fun _ => (1 : ℝ)) (C := 1) (D := 1) (fun _ => abs_ite_one_zero_le _)
+    (fun _ => by norm_num)
+  simp only [mul_one] at hM
+  have h1 := wInt_reRootedWeight_one_eq G hβ hJ x₁ x₂ x₃ x₄ u
+  have h2 := wInt_ivPairW2_one n x₄ x₃ u
+  have h3 := wInt_ivPairW2_one n x₂ x₁ u
+  simp only [ivSingleW, wInt_singleW_one] at h2 h3 h
+  have hnn : 0 ≤ wInt (pairW G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc x₄ u)
+      (pairSrc x₃ u)) (fun _ => 1) := wInt_nonneg (pairW_nonneg G hβ hJ _ _) fun _ => zero_le_one
+  refine Eq.trans_le ?_ (hZ.trans_le ?_)
+  · first
+      | (congr 1; done)
+      | (congr 1; funext q; split_ifs with ha hb hb <;>
+          first | rfl | exact absurd ha hb | exact absurd hb ha)
+  refine Eq.trans_le (?_ : _ = wInt (pairW G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc x₂ u)
+      (pairSrc x₁ u)) (fun p => if P (pairSum G p) ∧ CurrentConnected G (pairSum G p) x₁ u then 1 else 0) *
+    wInt (pairW G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc x₄ u) (pairSrc x₃ u))
+      (fun _ => 1)) ?_
+  · rw [← hM]
+    first
+      | (congr 1; done)
+      | (congr 1; funext q; split_ifs with ha hb hb <;>
+          first | rfl | exact absurd ha hb | exact absurd hb ha)
+  rw [h1]
+  change _ * _ ≤ ε * ((Sharpness.currentSum G (Ising.betaC 4) (unitEdgeCoupling G)
+    (pairSrc x₂ u) * Sharpness.currentSum G (Ising.betaC 4) (unitEdgeCoupling G)
+    (pairSrc x₁ u)) * _)
+  rw [← h2]
+  calc _ ≤ ε * (Sharpness.currentSum G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc x₂ u) *
+          Sharpness.currentSum G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc x₁ u)) *
+          wInt (pairW G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc x₄ u) (pairSrc x₃ u))
+            (fun _ => 1) := mul_le_mul_of_nonneg_right h hnn
+    _ = _ := by ring
+
+open Classical in
+/-- **Switching a right event (0 Props).** The mirror of `wInt_ivRW_left_le` for
+`P(n₂ + n₂') ∧ x₃ ↔ u` under `Z^{x₄u, x₃u}`. -/
+theorem wInt_ivRW_right_le (n : ℕ) (x₁ x₂ x₃ x₄ u : {v // v ∈ boxFinset 4 n})
+    (P : (Sym2 {v // v ∈ boxFinset 4 n} → ℕ) → Prop) {ε : ℝ}
+    (h : wInt (ivPairW2 n x₄ x₃ u) (fun p => if P (pairSum (graphS 4 (boxFinset 4 n)) p) ∧
+        CurrentConnected (graphS 4 (boxFinset 4 n)) (pairSum (graphS 4 (boxFinset 4 n)) p) x₃ u
+        then 1 else 0) ≤
+      ε * (wInt (ivSingleW n x₄ u) (fun _ => 1) * wInt (ivSingleW n x₃ u) (fun _ => 1))) :
+    wInt (ivRW n x₁ x₂ x₃ x₄ u) (fun q => if P (pairSum (graphS 4 (boxFinset 4 n)) q.2) ∧
+        CurrentConnected (graphS 4 (boxFinset 4 n)) (pairSum (graphS 4 (boxFinset 4 n)) q.2) x₃ u
+        then 1 else 0) ≤
+      ε * wInt (ivRW n x₁ x₂ x₃ x₄ u) (fun _ => 1) := by
+  set G := graphS 4 (boxFinset 4 n)
+  have hβ := betaC_four_pos.le
+  have hJ : ∀ e ∈ G.edgeFinset, 0 ≤ unitEdgeCoupling G e := fun e _ =>
+    unitEdgeCoupling_nonneg G e
+  have hZ := wInt_reRootedWeight_sumEvent G hβ hJ (pairSrc x₁ x₂) (pairSrc x₃ x₄) x₁ x₃ u
+    (fun s => P s.2 ∧ CurrentConnected G s.2 x₃ u)
+  rw [pairSrc_symmDiff_pairSrc, pairSrc_symmDiff_pairSrc, fourCurrentWeight_eq_prodW] at hZ
+  have hM := wInt_prodW_mul (summable_pairW G (Ising.betaC 4) (unitEdgeCoupling G)
+      (pairSrc x₂ u) (pairSrc x₁ u)) (summable_pairW G (Ising.betaC 4) (unitEdgeCoupling G)
+      (pairSrc x₄ u) (pairSrc x₃ u)) (pairW_nonneg G hβ hJ _ _) (pairW_nonneg G hβ hJ _ _)
+    (f := fun _ => (1 : ℝ))
+    (g := fun p => if P (pairSum G p) ∧ CurrentConnected G (pairSum G p) x₃ u then 1 else 0)
+    (C := 1) (D := 1) (fun _ => by norm_num) (fun _ => abs_ite_one_zero_le _)
+  simp only [one_mul] at hM
+  have h1 := wInt_reRootedWeight_one_eq G hβ hJ x₁ x₂ x₃ x₄ u
+  have h2 := wInt_ivPairW2_one n x₂ x₁ u
+  simp only [ivSingleW, wInt_singleW_one] at h2 h
+  have hnn : 0 ≤ wInt (pairW G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc x₂ u)
+      (pairSrc x₁ u)) (fun _ => 1) := wInt_nonneg (pairW_nonneg G hβ hJ _ _) fun _ => zero_le_one
+  refine Eq.trans_le ?_ (hZ.trans_le ?_)
+  · first
+      | (congr 1; done)
+      | (congr 1; funext q; split_ifs with ha hb hb <;>
+          first | rfl | exact absurd ha hb | exact absurd hb ha)
+  refine Eq.trans_le (?_ : _ = wInt (pairW G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc x₂ u)
+      (pairSrc x₁ u)) (fun _ => 1) *
+    wInt (pairW G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc x₄ u) (pairSrc x₃ u))
+      (fun p => if P (pairSum G p) ∧ CurrentConnected G (pairSum G p) x₃ u then 1 else 0)) ?_
+  · rw [← hM]
+    first
+      | (congr 1; done)
+      | (congr 1; funext q; split_ifs with ha hb hb <;>
+          first | rfl | exact absurd ha hb | exact absurd hb ha)
+  rw [h1]
+  change _ * _ ≤ ε * (_ * (Sharpness.currentSum G (Ising.betaC 4) (unitEdgeCoupling G)
+    (pairSrc x₄ u) * Sharpness.currentSum G (Ising.betaC 4) (unitEdgeCoupling G)
+    (pairSrc x₃ u)))
+  rw [← h2]
+  calc _ ≤ wInt (pairW G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc x₂ u) (pairSrc x₁ u))
+          (fun _ => 1) * (ε * (Sharpness.currentSum G (Ising.betaC 4) (unitEdgeCoupling G)
+            (pairSrc x₄ u) * Sharpness.currentSum G (Ising.betaC 4) (unitEdgeCoupling G)
+            (pairSrc x₃ u))) := mul_le_mul_of_nonneg_left h hnn
+    _ = _ := by ring
+
+end ShellOneSided
+
 end Triviality
 end Ising
 end StatMech
