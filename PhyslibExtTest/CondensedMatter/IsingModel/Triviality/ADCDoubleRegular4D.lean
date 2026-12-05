@@ -32,7 +32,8 @@ open StatMech.Lattice StatMech.Ising StatMech.Ising.Triviality
 example {K : ℕ} (hK : DoubleRegular4 K) (z z' : Site 4) (i : Fin 4) {D : ℕ} (hzi : |z i| = D)
     (hz : ∀ k, |z k| ≤ D) (hD1 : 4 ^ K ≤ D) (hD2 : D ≤ 2 * 4 ^ K)
     (hzz : ∀ k, |z' k - z k| ≤ (0 : ℕ)) :
-    freePhysTwoPoint 4 (StatMech.Ising.betaC 4) z' = freePhysTwoPoint 4 (StatMech.Ising.betaC 4) z := by
+    freePhysTwoPoint 4 (StatMech.Ising.betaC 4) z' =
+      freePhysTwoPoint 4 (StatMech.Ising.betaC 4) z := by
   have h := doubleRegular4_harnack hK z z' i hzi hz hD1 hD2 hzz (by omega)
   simp only [Nat.cast_zero, zero_div, mul_zero, zero_mul] at h
   exact sub_eq_zero.mp (abs_nonpos_iff.mp h)
