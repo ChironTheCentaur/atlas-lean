@@ -14,11 +14,42 @@ public import PhyslibExt.CondensedMatter.IsingModel.Triviality.ADCShellFirstMome
 /-!
 # The three-core 4D headline (P35-C18a)
 
-Wave 30 packet. PARTIAL, see below.
+Wave 30 packet, base #150 + #151 + #152. Here `G = freePhysTwoPoint 4 β_c(4)` and `G_n` is the
+critical two-point function of the box `B_n`. Reference: Aizenman-Duminil-Copin, *Marginal
+triviality of the scaling limits of critical 4D Ising and φ⁴₄ models* (Ann. Math. 2021), §5-§6.
+#151's `DoubleCurrentSourceMono` is false (Wave 30 planner audit) and is not used here.
 
-## Part A. The block-summed bad weight (0 Props)
+## What is proved
 
-`GoodHarnack4Box R x₁ x₂ x₃ x₄ u := GoodHarnack4 (L R) x₁ x₂ x₃ x₄ u ∧ u ∈ B_{R³}`.
+* **Part A, `hbad` (0 Props).** With `GoodHarnack4Box R x₁ x₂ x₃ x₄ u := GoodHarnack4 (L R) … ∧
+  u ∈ B_{R³}` (`L(R) = ⌊R^{1/4}⌋`), `InfVol4BlockBadWeight5` holds with `η'(R) = K / L(R)³`
+  (`blockBadWeight5_goodHarnack4Box`). Three regions: `u ∈ B_{4R}` is #150's near bound;
+  `‖u‖_∞ > 4R` uses one bad source (`G < 64 C_g L / D³`), one infrared source (`G ≤ C / D²`) and
+  two rows `≤ χ(2R) ≤ 16 χ_R`, so `χ_R²` cancels against `m₂ ≥ (2R+1)⁴ χ_R` and the shell sum
+  `Σ ‖u‖⁻⁵ ≤ 216 / (4R)` leaves `L / R ≤ L⁻³`; `‖u‖_∞ > R³` uses four infrared factors only.
+* **Core 1 (`ShellLowerCoreHyp`).** The statement of #151's `dce_shell_lower` as a Prop; #151's
+  per-vertex and box first-moment bounds are re-proved from it alone
+  (`dce_ivShellPair_ge_coreHyp`, `box_shellFirstMoment_ge_coreHyp`).
+* **Core 2 (`K3Perm6BoundHyp C₃`).** The six-permutation `k = 3` bound up to a constant `C₃`;
+  #149's `K3ClusterSlack` gives `C₃ = 1`. #149/#150's second moments are re-proved for any `C₃`
+  (`mp_reRooted_secondMoment_le_C3`, `box4_reRooted_secondMoment_le_C3`,
+  `box4_adaptive_secondMoment_le_coreHyp`: `Z_u[N_{W_j}²] ≤ 36·3⁴·C₃²·C'·B(W_j)²·Z_u[1]` for
+  `pairConnCount` on the window).
+* **Headline (`adc_4d_three_core_headline_of_moments`).** #152's two-branch block-summed theorem
+  with `GoodHarnack4Box` and `hbad` discharged: `(3 m₂² - m₄)/m₂² → 0` and `m₂ → ∞` from the
+  5-point moment Props `hlo`, `hup` (on `GoodHarnack4Box` points) and Core 3
+  (`InfVol4BallMergePieces`), each on the infinite-bubble branch only.
+
+## Not done (PARTIAL)
+
+* **`hlo` (packet (c)).** `adBlock` keeps only the *regular* scales of the window `W_j`, and
+  `ivWideShellCount` counts only `v` in those annuli. So `hlo` with `β = B(W_j)` needs the regular
+  annuli to carry a fixed fraction of the window bubble, `Σ_{k ∈ adBlock} Σ_{A_k} G² ≥ c' B(W_j)`.
+  Regular scales are only at least half of all scales (#135), and no bound on the bubble of the
+  irregular ones is known here; this is a missing input, not wiring.
+* **`hup` (packet (b)).** Done for `pairConnCount` on Core 2. The bridge to `ivWideShellCount`
+  (`adRhi12` family, sourceless crossing bound for the part outside the cluster of `u`) is not
+  done.
 -/
 
 @[expose] public section
@@ -132,7 +163,8 @@ lemma tc_shell_sum_inv_five (S : Finset (Site 4)) {M : ℕ} (hM : 1 ≤ M) :
         : ℝ) ≤ 8 * (2 * r + 1) ^ 3 := by
       exact_mod_cast (Finset.card_le_card hsub).trans (gh_card_sphere_le K _ r)
     have hr' : (1 : ℝ) ≤ r := by exact_mod_cast hr1
-    have h3 : (2 * (r : ℝ) + 1) ^ 3 ≤ (3 * r) ^ 3 := pow_le_pow_left₀ (by positivity) (by linarith) 3
+    have h3 : (2 * (r : ℝ) + 1) ^ 3 ≤ (3 * r) ^ 3 :=
+      pow_le_pow_left₀ (by positivity) (by linarith) 3
     have hr5 : (0 : ℝ) < (r : ℝ) ^ 5 := by positivity
     calc _ ≤ 8 * (2 * (r : ℝ) + 1) ^ 3 * (1 / (r : ℝ) ^ 5) :=
           mul_le_mul_of_nonneg_right hc (by positivity)
@@ -558,18 +590,19 @@ theorem tendsto_tc_badRate (K : ℝ) : Tendsto (fun R => K / (adL R : ℝ) ^ 3) 
 
 end BadWeight
 
-/-! ## Part C. Core 1: `ShellLowerCore` and the box shell first moment -/
+/-! ## Part C. Core 1: `ShellLowerCoreHyp` and the box shell first moment -/
 
 section ShellCore
 
 open Classical in
-/-- **Core 1 (`ShellLowerCore`).** The statement of #151's `dce_shell_lower`, as a Prop over every
-finite ferromagnetic graph: for vertex sets `S, T` and vertices `x₁, u, v, x₂`,
+/-- **Core 1 (`ShellLowerCoreHyp`).** The statement of #151's `dce_shell_lower`, as a Prop over
+every finite ferromagnetic graph: for vertex sets `S, T` and vertices `x₁, u, v, x₂`,
 `Z^{x₁u, ux₂}[u ↔_S v ∧ v ↔_T x₁]
   ≥ Z₀² G(u,x₂) (G(x₁,v)G(u,v) - G(x₁,v)(G - G_S)(u,v) - (G - G_T)(x₁,v) G(u,v))`.
 #151 derives it from `DoubleCurrentSourceMono`, which is false (Wave 30 planner audit); this core
-needs only connectivity source monotonicity, `(M1)` and `(M2)`. -/
-def ShellLowerCore : Prop :=
+needs only connectivity source monotonicity, `(M1)` and `(M2)`. The `Hyp` suffix keeps it apart
+from the same statement as named in P35-C18b's file. -/
+def ShellLowerCoreHyp : Prop :=
   ∀ (W : Type) [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj]
     (β : ℝ) (J : Sym2 W → ℝ), 0 ≤ β → (∀ e ∈ H.edgeFinset, 0 ≤ J e) →
     ∀ (S T : Finset W) (x₁ u v x₂ : W),
@@ -580,17 +613,17 @@ def ShellLowerCore : Prop :=
         doubleCurrentEventSum H β J (pairSrc x₁ u) (pairSrc u x₂)
           (fun m => ConnIn H S m u v ∧ ConnIn H T m v x₁)
 
-/-- `ShellLowerCore` is the conclusion of #151's `dce_shell_lower`; this records only that it is
+/-- `ShellLowerCoreHyp` is the conclusion of #151's `dce_shell_lower`; this records only that it is
 no stronger than #151's (false) hypothesis. Nothing below uses this direction. -/
-theorem shellLowerCore_of_sourceMono (hSM : DoubleCurrentSourceMono) : ShellLowerCore :=
+theorem shellLowerCoreHyp_of_sourceMono (hSM : DoubleCurrentSourceMono) : ShellLowerCoreHyp :=
   fun _ _ _ H _ _ _ hβ hJ S T x₁ u v x₂ => dce_shell_lower H hSM hβ hJ S T x₁ u v x₂
 
 open Classical in
-/-- **Per-vertex box lower bound:** under `ShellLowerCore`, if
+/-- **Per-vertex box lower bound:** under `ShellLowerCoreHyp`, if
 `G(u,v) - G_{B(u,r₂)}(u,v) ≤ ε_S`, `G(v,x) - G_{B_n ∖ B(u,r₁)}(v,x) ≤ ε_T G(u,x)` and
 `c_H G(u,x) ≤ G(v,x) ≤ M_H G(u,x)`, then
 `Z^{xu,uy}[E(x,v)] ≥ Z₀² G(u,y) G(u,x) ((c_H - ε_T) G(u,v) - M_H ε_S)_+`. -/
-theorem dce_ivShellPair_ge_core (hcore : ShellLowerCore) {n : ℕ}
+theorem dce_ivShellPair_ge_coreHyp (hcore : ShellLowerCoreHyp) {n : ℕ}
     (u x y v : {v // v ∈ boxFinset 4 n}) (r₁ r₂ : ℕ) {εS εT cH MH : ℝ} (hεS : 0 ≤ εS)
     (hS : ivG n u v - twoPt (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
       (couplingIn (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) (ivBallSet n u r₂)) u v ≤ εS)
@@ -646,7 +679,7 @@ Harnack comparison `c_H G(u,x) ≤ G(v,x) ≤ M_H G(u,x)` holds on `W` (for `x =
 `a = c_H - C₂ M / r₁ ≥ 0` and `δ = M_H C₁ / r₂`,
 
   `(a² Σ_W G(u,v)² - 2 a δ Σ_W G(u,v)) Z_u[1] ≤ Z_u[N^{sh}_W]`. -/
-theorem box_shellFirstMoment_ge_core (hcore : ShellLowerCore) :
+theorem box_shellFirstMoment_ge_coreHyp (hcore : ShellLowerCoreHyp) :
     ∃ C₁ C₂ : ℝ, 0 ≤ C₁ ∧ 0 ≤ C₂ ∧ ∀ (n : ℕ) (x₁ x₂ x₃ x₄ u : {v // v ∈ boxFinset 4 n})
       (W : Finset {v // v ∈ boxFinset 4 n}) (B : Finset ℕ) (r₁ r₂ : ℕ) (M cH MH : ℝ),
       2 ≤ r₁ → 2 ≤ r₂ → W ⊆ (B.biUnion fun k => ivAnnulus n u.1 k) →
@@ -688,7 +721,7 @@ theorem box_shellFirstMoment_ge_core (hcore : ShellLowerCore) :
     have hT := (hout n u v x r₁ M hr₁ h1 hx1 hM fun y hy => by
       simpa only [twoPt_eq_twoPointJ] using hHb x hxx y hy).2
     simp only [← twoPt_eq_twoPointJ] at hS hT
-    have := dce_ivShellPair_ge_core hcore u x y v r₁ r₂ hεS hS (εT := C₂ * M / r₁)
+    have := dce_ivShellPair_ge_coreHyp hcore u x y v r₁ r₂ hεS hS (εT := C₂ * M / r₁)
       hT (hH x hxx v hv)
     rw [ha_def]
     simpa only [mul_div_assoc] using this
@@ -727,15 +760,15 @@ theorem box_shellFirstMoment_ge_core (hcore : ShellLowerCore) :
 
 end ShellCore
 
-/-! ## Part D. Core 2: `K3Perm6Bound` -/
+/-! ## Part D. Core 2: `K3Perm6BoundHyp` -/
 
 section K3Core
 
 open Classical in
-/-- **Core 2 (`K3Perm6Bound C₃`).** On every finite ferromagnetic graph,
+/-- **Core 2 (`K3Perm6BoundHyp C₃`).** On every finite ferromagnetic graph,
 `Z^{xu,uy}[u ↔ v ∧ u ↔ w] ≤ C₃ Z(∅)² Σ_{π ∈ S₃(u,v,w)} G(x,π₁) G(π₁,π₂) G(π₂,π₃) G(π₃,y)`.
 Any constant `C₃` serves the second moment; #149's `K3ClusterSlack` gives `C₃ = 1`. -/
-def K3Perm6Bound (C₃ : ℝ) : Prop :=
+def K3Perm6BoundHyp (C₃ : ℝ) : Prop :=
   ∀ (W : Type) [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj]
     (β : ℝ) (J : Sym2 W → ℝ), 0 ≤ β → (∀ e ∈ H.edgeFinset, 0 ≤ J e) →
     ∀ x y u v w : W,
@@ -743,17 +776,18 @@ def K3Perm6Bound (C₃ : ℝ) : Prop :=
           (fun m => CurrentConnected H m u v ∧ CurrentConnected H m u w) ≤
         C₃ * (currentSum H β J ∅ ^ 2 * mpPerm6 H β J x y u v w)
 
-/-- **`K3ClusterSlack` everywhere gives `K3Perm6Bound 1`** (#149's six-permutation reduction). -/
-theorem k3Perm6Bound_one_of_clusterSlack
+/-- **`K3ClusterSlack` everywhere gives `K3Perm6BoundHyp 1`** (#149's six-permutation reduction). -/
+theorem k3Perm6BoundHyp_one_of_clusterSlack
     (h : ∀ (W : Type) [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj]
       (β : ℝ) (J : Sym2 W → ℝ), 0 ≤ β → (∀ e ∈ H.edgeFinset, 0 ≤ J e) →
       ∀ x y u v w : W, K3ClusterSlack H β J x y u v w) :
-    K3Perm6Bound 1 := fun W _ _ H _ β J hβ hJ x y u v w => by
+    K3Perm6BoundHyp 1 := fun W _ _ H _ β J hβ hJ x y u v w => by
   rw [one_mul]
   exact mp_k3_le_perm6_of_clusterSlack H hβ hJ x y u v w (h W H β J hβ hJ x y u v w)
 
-/-- `K3Perm6Bound` is monotone in the constant. -/
-theorem K3Perm6Bound.mono {C₃ C₃' : ℝ} (h : K3Perm6Bound C₃) (hC : C₃ ≤ C₃') : K3Perm6Bound C₃' :=
+/-- `K3Perm6BoundHyp` is monotone in the constant. -/
+theorem K3Perm6BoundHyp.mono {C₃ C₃' : ℝ} (h : K3Perm6BoundHyp C₃) (hC : C₃ ≤ C₃') :
+    K3Perm6BoundHyp C₃' :=
   fun W _ _ H _ β J hβ hJ x y u v w => by
     refine (h W H β J hβ hJ x y u v w).trans (mul_le_mul_of_nonneg_right hC ?_)
     exact mul_nonneg (sq_nonneg _) (by
@@ -764,6 +798,275 @@ theorem K3Perm6Bound.mono {C₃ C₃' : ℝ} (h : K3Perm6Bound C₃) (hC : C₃ 
       positivity)
 
 end K3Core
+
+/-! ## Part F. The second moment on Core 2 -/
+
+section SecondMomentCore
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+variable (G : SimpleGraph V) [DecidableRel G.Adj]
+
+open Classical in
+/-- **Re-rooted wide second moment with a `k = 3` constant `C₃`** (#149's
+`mp_reRooted_secondMoment_le` with the six-permutation bound up to `C₃`).
+Under #111's re-rooted weight (sources `x₁x₂, ∅, x₃x₄, ∅`, weighted by `u ∈ C₁ ∩ C₂`), if the
+six-permutation bound holds for `(x₁,x₂)` and `(x₃,x₄)` at all `v, v' ∈ W` and Harnack holds on `W`,
+`Z_u[N_W²] ≤ 12 C₃² M₁M₂M₃M₄ · Z_u[1] · (2 Σ_{v,v'∈W} G(u,v)² G(v,v')² + (Σ_{v∈W} G(u,v)²)²)`. -/
+theorem mp_reRooted_secondMoment_le_C3 {C₃ : ℝ} (hC₃ : 0 ≤ C₃) {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (x₁ x₂ x₃ x₄ u : V) (W : Finset V)
+    {M₁ M₂ M₃ M₄ : ℝ} (hM₁ : 1 ≤ M₁) (hM₂ : 1 ≤ M₂) (hM₃ : 1 ≤ M₃) (hM₄ : 1 ≤ M₄)
+    (hH₁ : ∀ z ∈ W, twoPt G β J x₁ z ≤ M₁ * twoPt G β J x₁ u)
+    (hH₂ : ∀ z ∈ W, twoPt G β J z x₂ ≤ M₂ * twoPt G β J u x₂)
+    (hH₃ : ∀ z ∈ W, twoPt G β J x₃ z ≤ M₃ * twoPt G β J x₃ u)
+    (hH₄ : ∀ z ∈ W, twoPt G β J z x₄ ≤ M₄ * twoPt G β J u x₄)
+    (hk₁ : ∀ v ∈ W, ∀ v' ∈ W, doubleCurrentEventSum G β J (pairSrc x₁ u) (pairSrc u x₂)
+        (fun m => CurrentConnected G m u v ∧ CurrentConnected G m u v') ≤
+      C₃ * (currentSum G β J ∅ ^ 2 * mpPerm6 G β J x₁ x₂ u v v'))
+    (hk₂ : ∀ v ∈ W, ∀ v' ∈ W, doubleCurrentEventSum G β J (pairSrc x₃ u) (pairSrc u x₄)
+        (fun m => CurrentConnected G m u v ∧ CurrentConnected G m u v') ≤
+      C₃ * (currentSum G β J ∅ ^ 2 * mpPerm6 G β J x₃ x₄ u v v')) :
+    wInt (reRootedWeight G β J (pairSrc x₁ x₂) ∅ (pairSrc x₃ x₄) ∅ x₁ x₃ u)
+        (fun q => pairConnCount G W u (pairSum G q.1) (pairSum G q.2) ^ 2) ≤
+      12 * (C₃ ^ 2 * (M₁ * M₂ * M₃ * M₄)) *
+        wInt (reRootedWeight G β J (pairSrc x₁ x₂) ∅ (pairSrc x₃ x₄) ∅ x₁ x₃ u) (fun _ => 1) *
+        (2 * ∑ v ∈ W, ∑ v' ∈ W, twoPt G β J u v ^ 2 * twoPt G β J v v' ^ 2 +
+          (∑ v ∈ W, twoPt G β J u v ^ 2) ^ 2) := by
+  have t0 := mp_twoPt_nonneg G hβ hJ
+  rw [wInt_reRooted_pairConnCount_sq_eq G hβ hJ, wInt_reRootedWeight_one G hβ hJ,
+    mp_dce_conn_source, mp_dce_conn_source]
+  set Z := currentSum G β J ∅
+  set P₁ := twoPt G β J x₁ u * twoPt G β J u x₂
+  set P₂ := twoPt G β J x₃ u * twoPt G β J u x₄
+  set X : V → V → ℝ := fun v v' => twoPt G β J u v * twoPt G β J v v' +
+    twoPt G β J u v' * twoPt G β J v' v + twoPt G β J u v * twoPt G β J u v'
+  have hP₁ : 0 ≤ P₁ := mul_nonneg (t0 _ _) (t0 _ _)
+  have hP₂ : 0 ≤ P₂ := mul_nonneg (t0 _ _) (t0 _ _)
+  have hX : ∀ v v', 0 ≤ X v v' := fun v v' => by
+    simp only [X]
+    exact add_nonneg (add_nonneg (mul_nonneg (t0 _ _) (t0 _ _)) (mul_nonneg (t0 _ _) (t0 _ _)))
+      (mul_nonneg (t0 _ _) (t0 _ _))
+  -- each pair factor
+  have hQ : ∀ v ∈ W, ∀ v' ∈ W,
+      doubleCurrentEventSum G β J (pairSrc x₁ u) (pairSrc u x₂)
+          (fun m => CurrentConnected G m u v ∧ CurrentConnected G m u v') *
+        doubleCurrentEventSum G β J (pairSrc x₃ u) (pairSrc u x₄)
+          (fun m => CurrentConnected G m u v ∧ CurrentConnected G m u v') ≤
+      (C₃ * (Z ^ 2 * (2 * M₁ * M₂ * P₁ * X v v'))) *
+        (C₃ * (Z ^ 2 * (2 * M₃ * M₄ * P₂ * X v v'))) := by
+    intro v hv v' hv'
+    have e₁ := (hk₁ v hv v' hv').trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+      (mpPerm6_le_harnack G hβ hJ x₁ x₂ u v v' hM₁ hM₂ (hH₁ v hv) (hH₁ v' hv') (hH₂ v hv)
+        (hH₂ v' hv')) (sq_nonneg Z)) hC₃)
+    have e₂ := (hk₂ v hv v' hv').trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+      (mpPerm6_le_harnack G hβ hJ x₃ x₄ u v v' hM₃ hM₄ (hH₃ v hv) (hH₃ v' hv') (hH₄ v hv)
+        (hH₄ v' hv')) (sq_nonneg Z)) hC₃)
+    exact mul_le_mul e₁ e₂ (doubleCurrentEventSum_nonneg_pz G hβ hJ _ _ _)
+      (mul_nonneg hC₃ (mul_nonneg (sq_nonneg Z) (by have := hX v v'; positivity)))
+  -- `X² ≤ 3 (t₁² + t₂² + t₃²)`
+  have hXsq : ∀ v v', X v v' ^ 2 ≤ 3 * ((twoPt G β J u v ^ 2 * twoPt G β J v v' ^ 2) +
+      (twoPt G β J u v' ^ 2 * twoPt G β J v' v ^ 2) +
+      (twoPt G β J u v ^ 2 * twoPt G β J u v' ^ 2)) := by
+    intro v v'
+    simp only [X]
+    nlinarith [sq_nonneg (twoPt G β J u v * twoPt G β J v v' -
+        twoPt G β J u v' * twoPt G β J v' v),
+      sq_nonneg (twoPt G β J u v * twoPt G β J v v' - twoPt G β J u v * twoPt G β J u v'),
+      sq_nonneg (twoPt G β J u v' * twoPt G β J v' v - twoPt G β J u v * twoPt G β J u v')]
+  have hswap : ∑ v ∈ W, ∑ v' ∈ W, twoPt G β J u v' ^ 2 * twoPt G β J v' v ^ 2 =
+      ∑ v ∈ W, ∑ v' ∈ W, twoPt G β J u v ^ 2 * twoPt G β J v v' ^ 2 := Finset.sum_comm
+  have hprod : ∑ v ∈ W, ∑ v' ∈ W, twoPt G β J u v ^ 2 * twoPt G β J u v' ^ 2 =
+      (∑ v ∈ W, twoPt G β J u v ^ 2) ^ 2 := by
+    rw [sq, Finset.sum_mul_sum]
+  have hM : 0 ≤ M₁ * M₂ * M₃ * M₄ := by positivity
+  calc ∑ v ∈ W, ∑ v' ∈ W, _ ≤ ∑ v ∈ W, ∑ v' ∈ W,
+        (C₃ * (Z ^ 2 * (2 * M₁ * M₂ * P₁ * X v v'))) *
+          (C₃ * (Z ^ 2 * (2 * M₃ * M₄ * P₂ * X v v'))) :=
+        Finset.sum_le_sum fun v hv => Finset.sum_le_sum fun v' hv' => hQ v hv v' hv'
+    _ = 4 * (C₃ ^ 2 * (M₁ * M₂ * M₃ * M₄)) * (Z ^ 2 * P₁ * (Z ^ 2 * P₂)) *
+          ∑ v ∈ W, ∑ v' ∈ W, X v v' ^ 2 := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun v _ => ?_
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun v' _ => ?_
+        ring
+    _ ≤ 4 * (C₃ ^ 2 * (M₁ * M₂ * M₃ * M₄)) * (Z ^ 2 * P₁ * (Z ^ 2 * P₂)) *
+          ∑ v ∈ W, ∑ v' ∈ W, 3 * ((twoPt G β J u v ^ 2 * twoPt G β J v v' ^ 2) +
+            (twoPt G β J u v' ^ 2 * twoPt G β J v' v ^ 2) +
+            (twoPt G β J u v ^ 2 * twoPt G β J u v' ^ 2)) := by
+        refine mul_le_mul_of_nonneg_left
+          (Finset.sum_le_sum fun v _ => Finset.sum_le_sum fun v' _ => hXsq v v') ?_
+        have : 0 ≤ Z ^ 2 * P₁ * (Z ^ 2 * P₂) := by positivity
+        positivity
+    _ = 12 * (C₃ ^ 2 * (M₁ * M₂ * M₃ * M₄)) * (Z ^ 2 * P₁ * (Z ^ 2 * P₂)) *
+          (2 * ∑ v ∈ W, ∑ v' ∈ W, twoPt G β J u v ^ 2 * twoPt G β J v v' ^ 2 +
+            (∑ v ∈ W, twoPt G β J u v ^ 2) ^ 2) := by
+        have e : ∑ v ∈ W, ∑ v' ∈ W, 3 * ((twoPt G β J u v ^ 2 * twoPt G β J v v' ^ 2) +
+            (twoPt G β J u v' ^ 2 * twoPt G β J v' v ^ 2) +
+            (twoPt G β J u v ^ 2 * twoPt G β J u v' ^ 2)) =
+            3 * (∑ v ∈ W, ∑ v' ∈ W, twoPt G β J u v ^ 2 * twoPt G β J v v' ^ 2) +
+              3 * (∑ v ∈ W, ∑ v' ∈ W, twoPt G β J u v' ^ 2 * twoPt G β J v' v ^ 2) +
+              3 * (∑ v ∈ W, ∑ v' ∈ W, twoPt G β J u v ^ 2 * twoPt G β J u v' ^ 2) := by
+          rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib,
+            ← Finset.sum_add_distrib]
+          refine Finset.sum_congr rfl fun v _ => ?_
+          rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib,
+            ← Finset.sum_add_distrib]
+          exact Finset.sum_congr rfl fun _ _ => by ring
+        rw [e, hswap, hprod]
+        ring
+    _ = _ := rfl
+
+end SecondMomentCore
+
+section SecondMomentCoreBox
+
+open Classical in
+/-- **4D wide second moment with a `k = 3` constant `C₃`** (#149's `box4_reRooted_secondMoment_le`).
+In `B_n` at `β_c(4)`, for `W` inside `B(u, r₂)`, Harnack `G_n(x_i, z) ≤ M_i G_n(x_i, u)` on `W`
+(`M_i ≥ 1`) and the six-permutation bound for both source pairs on `W`,
+`Z_u[N_W²] ≤ 36 C₃² M₁M₂M₃M₄ · B_n(u,W) · B(2 r₂) · Z_u[1]`, with `B_n(u,W) = Σ_{v ∈ W} G_n(u,v)²`
+and `B(L) = ivBubble4 L`; uniform in `n`. -/
+theorem box4_reRooted_secondMoment_le_C3 {C₃ : ℝ} (hC₃ : 0 ≤ C₃) (n : ℕ)
+    (x₁ x₂ x₃ x₄ u : {v // v ∈ boxFinset 4 n})
+    (W : Finset {v // v ∈ boxFinset 4 n}) (r₂ : ℕ) (hW : ∀ v ∈ W, supDist u.1 v.1 ≤ r₂)
+    {M₁ M₂ M₃ M₄ : ℝ} (hM₁ : 1 ≤ M₁) (hM₂ : 1 ≤ M₂) (hM₃ : 1 ≤ M₃) (hM₄ : 1 ≤ M₄)
+    (hH₁ : ∀ z ∈ W, box4G n x₁ z ≤ M₁ * box4G n x₁ u)
+    (hH₂ : ∀ z ∈ W, box4G n z x₂ ≤ M₂ * box4G n u x₂)
+    (hH₃ : ∀ z ∈ W, box4G n x₃ z ≤ M₃ * box4G n x₃ u)
+    (hH₄ : ∀ z ∈ W, box4G n z x₄ ≤ M₄ * box4G n u x₄)
+    (hk₁ : ∀ v ∈ W, ∀ v' ∈ W,
+      doubleCurrentEventSum (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+          (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) (pairSrc x₁ u) (pairSrc u x₂)
+          (fun m => CurrentConnected (graphS 4 (boxFinset 4 n)) m u v ∧
+            CurrentConnected (graphS 4 (boxFinset 4 n)) m u v') ≤
+        C₃ * (currentSum (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+            (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) ∅ ^ 2 *
+          mpPerm6 (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+            (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) x₁ x₂ u v v'))
+    (hk₂ : ∀ v ∈ W, ∀ v' ∈ W,
+      doubleCurrentEventSum (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+          (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) (pairSrc x₃ u) (pairSrc u x₄)
+          (fun m => CurrentConnected (graphS 4 (boxFinset 4 n)) m u v ∧
+            CurrentConnected (graphS 4 (boxFinset 4 n)) m u v') ≤
+        C₃ * (currentSum (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+            (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) ∅ ^ 2 *
+          mpPerm6 (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+            (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) x₃ x₄ u v v')) :
+    wInt (ivRW n x₁ x₂ x₃ x₄ u)
+        (fun q => pairConnCount (graphS 4 (boxFinset 4 n)) W u
+          (pairSum _ q.1) (pairSum _ q.2) ^ 2) ≤
+      36 * (C₃ ^ 2 * (M₁ * M₂ * M₃ * M₄)) * (∑ v ∈ W, box4G n u v ^ 2) * ivBubble4 (2 * r₂) *
+        wInt (ivRW n x₁ x₂ x₃ x₄ u) (fun _ => 1) := by
+  set G := graphS 4 (boxFinset 4 n)
+  have hβ : (0 : ℝ) ≤ Ising.betaC 4 := betaC_four_pos.le
+  have hJ : ∀ e ∈ G.edgeFinset, 0 ≤ unitEdgeCoupling G e := fun e _ =>
+    unitEdgeCoupling_nonneg G e
+  have h := mp_reRooted_secondMoment_le_C3 G hC₃ hβ hJ x₁ x₂ x₃ x₄ u W hM₁ hM₂ hM₃ hM₄ hH₁ hH₂ hH₃
+    hH₄ hk₁ hk₂
+  set B := ∑ v ∈ W, box4G n u v ^ 2
+  set I := ivBubble4 (2 * r₂)
+  have hZ1 : 0 ≤ wInt (ivRW n x₁ x₂ x₃ x₄ u) (fun _ => 1) :=
+    wInt_nonneg (reRootedWeight_nonneg G hβ hJ _ _ _ _ _ _ u) fun _ => zero_le_one
+  have hB : 0 ≤ B := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hDB : ∑ v ∈ W, ∑ v' ∈ W, box4G n u v ^ 2 * box4G n v v' ^ 2 ≤ B * I := by
+    rw [Finset.sum_mul]
+    refine Finset.sum_le_sum fun v hv => ?_
+    rw [← Finset.mul_sum]
+    exact mul_le_mul_of_nonneg_left (box4_ballBubble_le n u W r₂ hW v (hW v hv)) (sq_nonneg _)
+  have hBI : B ≤ I := by
+    refine le_trans ?_ (box4Bubble_le_ivBubble4 n u (2 * r₂))
+    unfold box4Bubble
+    refine Finset.sum_le_sum_of_subset_of_nonneg (fun v hv => ?_) (fun _ _ _ => sq_nonneg _)
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hW v hv).trans (by omega)⟩
+  have hsum : 2 * ∑ v ∈ W, ∑ v' ∈ W, box4G n u v ^ 2 * box4G n v v' ^ 2 + B ^ 2 ≤ 3 * (B * I) := by
+    nlinarith [mul_le_mul_of_nonneg_left hBI hB]
+  have hM : 0 ≤ M₁ * M₂ * M₃ * M₄ := by positivity
+  refine h.trans ?_
+  calc 12 * (C₃ ^ 2 * (M₁ * M₂ * M₃ * M₄)) * wInt (ivRW n x₁ x₂ x₃ x₄ u) (fun _ => 1) *
+        (2 * ∑ v ∈ W, ∑ v' ∈ W, box4G n u v ^ 2 * box4G n v v' ^ 2 + B ^ 2)
+      ≤ 12 * (C₃ ^ 2 * (M₁ * M₂ * M₃ * M₄)) * wInt (ivRW n x₁ x₂ x₃ x₄ u) (fun _ => 1) *
+          (3 * (B * I)) :=
+        mul_le_mul_of_nonneg_left hsum (by positivity)
+    _ = _ := by ring
+
+end SecondMomentCoreBox
+
+section SecondMomentCoreAdaptive
+
+open Classical in
+/-- **The uniform wide second moment on Core 2 (P35-C18a (b), `pairConnCount` form).** #150's
+`box4_adaptive_secondMoment_le` with `K3Perm6BoundHyp C₃` in place of per-window
+`K3ClusterSlack`. There is `C' > 0` (`C' = 2 + 625 C²`, #148) such that, for every `C₃ ≥ 0` with
+`K3Perm6BoundHyp C₃`, on the infinite-bubble branch, for every fixed box `B_M`, eventually in `n`:
+for every `R`, `j ∈ T_adapt(R)` and every `GoodHarnack4 (L(R))` quintuple `x₁, …, x₄, u ∈ B_M`,
+`Z_u[N_{W_j}²] ≤ 36 · 3⁴ · C₃² · C' · B(W_j)² · Z_u[1]`. -/
+theorem box4_adaptive_secondMoment_le_coreHyp :
+    ∃ C' : ℝ, 0 < C' ∧ ∀ {C₃ : ℝ}, 0 ≤ C₃ → K3Perm6BoundHyp C₃ →
+      ∀ (_ : ¬ Summable fun z : Site 4 => Gc z ^ 2) (M : ℕ),
+      ∀ᶠ n in atTop, ∀ (R j : ℕ), j ∈ adT R →
+      ∀ x₁ x₂ x₃ x₄ u : {v // v ∈ boxFinset 4 n},
+        x₁.1 ∈ boxFinset 4 M → x₂.1 ∈ boxFinset 4 M → x₃.1 ∈ boxFinset 4 M →
+        x₄.1 ∈ boxFinset 4 M → u.1 ∈ boxFinset 4 M →
+        GoodHarnack4 (adL R) x₁.1 x₂.1 x₃.1 x₄.1 u.1 →
+        wInt (ivRW n x₁ x₂ x₃ x₄ u)
+            (fun q => pairConnCount (graphS 4 (boxFinset 4 n)) (adWindowSet n u j) u
+              (pairSum _ q.1) (pairSum _ q.2) ^ 2) ≤
+          36 * 3 ^ 4 * C₃ ^ 2 * C' * adBub j ^ 2 * wInt (ivRW n x₁ x₂ x₃ x₄ u) (fun _ => 1) := by
+  obtain ⟨C', hC', hdbl⟩ := exists_ivBubble4_two_adWhi_le
+  refine ⟨C', hC', fun {C₃} hC₃ hk3 hS M => ?_⟩
+  filter_upwards [goodHarnackPt_box M] with n hn R j hj x₁ x₂ x₃ x₄ u hx₁ hx₂ hx₃ hx₄ hu hg
+  set W := adWindowSet n u j
+  obtain ⟨hWL, hL4⟩ := adWhi_le_adL hj
+  have hL2 : 2 ≤ adL R := by omega
+  have hWr : ∀ v ∈ W, supDist u.1 v.1 ≤ adWhi j := fun v hv => by
+    simp only [W, adWindowSet, Finset.mem_filter, Finset.mem_univ, true_and] at hv
+    exact hv.2.le
+  have hWL' : ∀ v ∈ W, supDist u.1 v.1 ≤ adL R := fun v hv => (hWr v hv).trans hWL
+  have hcomm : ∀ a b : {v // v ∈ boxFinset 4 n}, box4G n a b = box4G n b a := fun a b =>
+    mp_twoPt_comm _ _ _ a b
+  have hH₁ : ∀ z ∈ W, box4G n x₁ z ≤ 3 * box4G n x₁ u := fun z hz =>
+    (hn (adL R) hL2 x₁ u z hx₁ hu hg.1 (hWL' z hz)).1
+  have hH₂ : ∀ z ∈ W, box4G n z x₂ ≤ 3 * box4G n u x₂ := fun z hz => by
+    rw [hcomm z x₂, hcomm u x₂]
+    exact (hn (adL R) hL2 x₂ u z hx₂ hu hg.2.1 (hWL' z hz)).1
+  have hH₃ : ∀ z ∈ W, box4G n x₃ z ≤ 3 * box4G n x₃ u := fun z hz =>
+    (hn (adL R) hL2 x₃ u z hx₃ hu hg.2.2.1 (hWL' z hz)).1
+  have hH₄ : ∀ z ∈ W, box4G n z x₄ ≤ 3 * box4G n u x₄ := fun z hz => by
+    rw [hcomm z x₄, hcomm u x₄]
+    exact (hn (adL R) hL2 x₄ u z hx₄ hu hg.2.2.2 (hWL' z hz)).1
+  have h3 : (1 : ℝ) ≤ 3 := by norm_num
+  have hβ4 : (0 : ℝ) ≤ Ising.betaC 4 := betaC_four_pos.le
+  have hJ4 : ∀ e ∈ (graphS 4 (boxFinset 4 n)).edgeFinset,
+      0 ≤ unitEdgeCoupling (graphS 4 (boxFinset 4 n)) e := fun e _ =>
+    unitEdgeCoupling_nonneg _ e
+  have h := box4_reRooted_secondMoment_le_C3 hC₃ n x₁ x₂ x₃ x₄ u W (adWhi j) hWr
+    h3 h3 h3 h3 hH₁ hH₂ hH₃ hH₄
+    (fun v _ v' _ => hk3 _ (graphS 4 (boxFinset 4 n)) _ _ hβ4 hJ4 x₁ x₂ u v v')
+    (fun v _ v' _ => hk3 _ (graphS 4 (boxFinset 4 n)) _ _ hβ4 hJ4 x₃ x₄ u v v')
+  have hB := box4_window_bubble_le_adBub n u j
+  have hI := hdbl hS j
+  have hB0 : 0 ≤ ∑ v ∈ W, box4G n u v ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hI0 : 0 ≤ ivBubble4 (2 * adWhi j) := ivBubble4_nonneg _
+  have hZ : 0 ≤ wInt (ivRW n x₁ x₂ x₃ x₄ u) (fun _ => 1) :=
+    wInt_nonneg (reRootedWeight_nonneg _ betaC_four_pos.le
+      (fun e _ => unitEdgeCoupling_nonneg _ e) _ _ _ _ _ _ u) fun _ => zero_le_one
+  have hA0 : 0 ≤ adBub j := hB0.trans hB
+  refine h.trans ?_
+  have key : (∑ v ∈ W, box4G n u v ^ 2) * ivBubble4 (2 * adWhi j) ≤ adBub j * (C' * adBub j) :=
+    mul_le_mul hB hI hI0 hA0
+  have e : 36 * (C₃ ^ 2 * (3 * 3 * 3 * 3)) * (∑ v ∈ W, box4G n u v ^ 2) *
+      ivBubble4 (2 * adWhi j) * wInt (ivRW n x₁ x₂ x₃ x₄ u) (fun _ => 1) = 36 * 3 ^ 4 * C₃ ^ 2 *
+        ((∑ v ∈ W, box4G n u v ^ 2) * ivBubble4 (2 * adWhi j)) *
+        wInt (ivRW n x₁ x₂ x₃ x₄ u) (fun _ => 1) := by ring
+  rw [e]
+  calc 36 * 3 ^ 4 * C₃ ^ 2 * ((∑ v ∈ W, box4G n u v ^ 2) * ivBubble4 (2 * adWhi j)) *
+        wInt (ivRW n x₁ x₂ x₃ x₄ u) (fun _ => 1)
+      ≤ 36 * 3 ^ 4 * C₃ ^ 2 * (adBub j * (C' * adBub j)) *
+          wInt (ivRW n x₁ x₂ x₃ x₄ u) (fun _ => 1) := by
+        gcongr
+    _ = _ := by ring
+
+end SecondMomentCoreAdaptive
 
 /-! ## Part E. The master headline -/
 
