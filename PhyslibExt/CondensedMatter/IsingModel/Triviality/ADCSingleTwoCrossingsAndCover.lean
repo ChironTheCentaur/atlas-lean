@@ -701,7 +701,7 @@ lemma curCluster_split_iff {C : Finset V} {u : V} (a : CurOn G (OutEdge C))
 
 
 /-- A current of `CurOn (OutEdge C)` vanishes on every edge through a vertex of `C`. -/
-lemma ofEdgeFun_out_eq_zero' {C : Finset V} (a : CurOn G (OutEdge C)) {v : V} {e : Sym2 V}
+lemma ofEdgeFun_out_eq_zero_of_mem {C : Finset V} (a : CurOn G (OutEdge C)) {v : V} {e : Sym2 V}
     (hve : v ∈ e) (hv : v ∈ C) : ofEdgeFun G a.1 e = 0 := by
   unfold ofEdgeFun
   split_ifs with h
@@ -715,7 +715,7 @@ lemma not_mem_sources_out {C : Finset V} (a : CurOn G (OutEdge C)) {v : V} (hv :
   have h0 : Sharpness.incidentFlux G (ofEdgeFun G a.1) v = 0 := by
     unfold Sharpness.incidentFlux
     refine Finset.sum_eq_zero fun e he => ?_
-    exact ofEdgeFun_out_eq_zero' G a (Finset.mem_filter.1 he).2 hv
+    exact ofEdgeFun_out_eq_zero_of_mem G a (Finset.mem_filter.1 he).2 hv
   rw [h0]
   exact Nat.not_odd_zero
 
