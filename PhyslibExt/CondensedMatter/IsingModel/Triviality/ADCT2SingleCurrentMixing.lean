@@ -751,6 +751,103 @@ theorem finite_mix {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
   rw [abs_mul, abs_of_pos hZt0] at htot
   exact le_of_mul_le_mul_left htot hZt0
 
+
+/-! ## E. Block weights and the variance budget -/
+
+/-- Uniform weights on `N` blocks `S m`: `l(m, w) = 1 / (N #S_m)`. -/
+noncomputable def blockW (N : ℕ) (S : ℕ → Finset V) (i : Σ _ : ℕ, V) : ℝ :=
+  1 / ((N : ℝ) * (S i.1).card)
+
+omit [Fintype V] [DecidableEq V] in
+lemma blockW_nonneg (N : ℕ) (S : ℕ → Finset V) (i : Σ _ : ℕ, V) : 0 ≤ blockW N S i := by
+  unfold blockW; positivity
+
+omit [Fintype V] [DecidableEq V] in
+lemma sum_blockW {N : ℕ} (hN : 0 < N) {S : ℕ → Finset V} (hS : ∀ m < N, (S m).Nonempty) :
+    ∑ i ∈ (Finset.range N).sigma S, blockW N S i = 1 := by
+  rw [Finset.sum_sigma]
+  have : ∀ m ∈ Finset.range N, ∑ w ∈ S m, blockW N S ⟨m, w⟩ = 1 / N := by
+    intro m hm
+    have hc : (0 : ℝ) < (S m).card := by
+      exact_mod_cast (hS m (Finset.mem_range.1 hm)).card_pos
+    simp only [blockW, Finset.sum_const, nsmul_eq_mul]
+    field_simp
+  rw [Finset.sum_congr rfl this, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  field_simp
+
+/-- **Variance budget on blocks.** If off-diagonal block pairs have `r + r' ≤ 1 + 2δ` and each
+diagonal block has `Σ_{w,w'} (r + r') ≤ 2 C_d (#S_m)²`, then `η ≤ 2δ + 2 C_d / N`. -/
+theorem mixEta_block_le (β : ℝ) (J : Sym2 V → ℝ) (x₀ t : V) {N : ℕ} (hN : 0 < N)
+    {S : ℕ → Finset V} (hS : ∀ m < N, (S m).Nonempty) {δ Cd : ℝ} (hδ : 0 ≤ δ)
+    (hoff : ∀ m < N, ∀ m' < N, m ≠ m' → ∀ w ∈ S m, ∀ w' ∈ S m',
+      mixR G β J x₀ t w w' + mixR G β J x₀ t w' w ≤ 1 + 2 * δ)
+    (hdiag : ∀ m < N, ∑ w ∈ S m, ∑ w' ∈ S m,
+      (mixR G β J x₀ t w w' + mixR G β J x₀ t w' w) ≤ 2 * Cd * ((S m).card : ℝ) ^ 2) :
+    mixEta G β J x₀ t ((Finset.range N).sigma S) (fun i => i.2) (blockW N S) ≤
+      2 * δ + 2 * Cd / N := by
+  have hNr : (0 : ℝ) < N := by exact_mod_cast hN
+  set r := fun w w' => mixR G β J x₀ t w w' + mixR G β J x₀ t w' w with hr
+  have hblock : ∀ m ∈ Finset.range N, ∀ m' ∈ Finset.range N,
+      ∑ w ∈ S m, ∑ w' ∈ S m', blockW N S ⟨m, w⟩ * blockW N S ⟨m', w'⟩ * r w w' ≤
+        (1 + 2 * δ) / (N : ℝ) ^ 2 + (if m = m' then 2 * Cd / (N : ℝ) ^ 2 else 0) := by
+    intro m hm m' hm'
+    have hm1 := Finset.mem_range.1 hm
+    have hm1' := Finset.mem_range.1 hm'
+    have hc : (0 : ℝ) < (S m).card := by exact_mod_cast (hS m hm1).card_pos
+    have hc' : (0 : ℝ) < (S m').card := by exact_mod_cast (hS m' hm1').card_pos
+    have hfac : ∀ w w', blockW N S ⟨m, w⟩ * blockW N S ⟨m', w'⟩ * r w w' =
+        (1 / ((N : ℝ) ^ 2 * (S m).card * (S m').card)) * r w w' := by
+      intro w w'; simp only [blockW]; field_simp
+    simp_rw [hfac, ← Finset.mul_sum]
+    have hk : (0 : ℝ) ≤ 1 / ((N : ℝ) ^ 2 * (S m).card * (S m').card) := by positivity
+    by_cases hmm : m = m'
+    · subst hmm
+      simp only [↓reduceIte]
+      calc 1 / ((N : ℝ) ^ 2 * (S m).card * (S m).card) * ∑ w ∈ S m, ∑ w' ∈ S m, r w w'
+          ≤ 1 / ((N : ℝ) ^ 2 * (S m).card * (S m).card) * (2 * Cd * ((S m).card : ℝ) ^ 2) :=
+            mul_le_mul_of_nonneg_left (hdiag m hm1) hk
+        _ = 2 * Cd / (N : ℝ) ^ 2 := by field_simp
+        _ ≤ (1 + 2 * δ) / (N : ℝ) ^ 2 + 2 * Cd / (N : ℝ) ^ 2 := by
+            have : 0 ≤ (1 + 2 * δ) / (N : ℝ) ^ 2 := by positivity
+            linarith
+    · simp only [hmm, ↓reduceIte, add_zero]
+      have hsum : ∑ w ∈ S m, ∑ w' ∈ S m', r w w' ≤
+          ∑ _w ∈ S m, ∑ _w' ∈ S m', (1 + 2 * δ) :=
+        Finset.sum_le_sum fun w hw => Finset.sum_le_sum fun w' hw' =>
+          hoff m hm1 m' hm1' hmm w hw w' hw'
+      calc 1 / ((N : ℝ) ^ 2 * (S m).card * (S m').card) * ∑ w ∈ S m, ∑ w' ∈ S m', r w w'
+          ≤ 1 / ((N : ℝ) ^ 2 * (S m).card * (S m').card) *
+              ∑ _w ∈ S m, ∑ _w' ∈ S m', (1 + 2 * δ) := mul_le_mul_of_nonneg_left hsum hk
+        _ = (1 + 2 * δ) / (N : ℝ) ^ 2 := by
+            simp only [Finset.sum_const, nsmul_eq_mul]; field_simp
+  have hE : mixEta G β J x₀ t ((Finset.range N).sigma S) (fun i => i.2) (blockW N S) =
+      ∑ m ∈ Finset.range N, ∑ w ∈ S m, ∑ m' ∈ Finset.range N,
+        ∑ w' ∈ S m', blockW N S ⟨m, w⟩ * blockW N S ⟨m', w'⟩ * r w w' - 1 := by
+    unfold mixEta
+    congr 1
+    rw [Finset.sum_sigma]
+    refine Finset.sum_congr rfl fun m _ => ?_
+    refine Finset.sum_congr rfl fun w _ => ?_
+    rw [Finset.sum_sigma]
+  have hE' : ∑ m ∈ Finset.range N, ∑ m' ∈ Finset.range N,
+        ∑ w ∈ S m, ∑ w' ∈ S m', blockW N S ⟨m, w⟩ * blockW N S ⟨m', w'⟩ * r w w' =
+      ∑ m ∈ Finset.range N, ∑ w ∈ S m, ∑ m' ∈ Finset.range N,
+        ∑ w' ∈ S m', blockW N S ⟨m, w⟩ * blockW N S ⟨m', w'⟩ * r w w' := by
+    refine Finset.sum_congr rfl fun m _ => ?_
+    rw [Finset.sum_comm]
+  rw [hE, ← hE']
+  have hT : ∑ m ∈ Finset.range N, ∑ m' ∈ Finset.range N,
+        ((1 + 2 * δ) / (N : ℝ) ^ 2 + (if m = m' then 2 * Cd / (N : ℝ) ^ 2 else 0)) =
+      (1 + 2 * δ) + 2 * Cd / N := by
+    simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
+      Finset.sum_ite_eq, Finset.mem_range]
+    rw [Finset.sum_congr rfl (fun m hm => ite_eq_left_iff.2 (fun h =>
+      absurd (Finset.mem_range.1 hm) h))]
+    simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    field_simp
+  have := Finset.sum_le_sum fun m hm => Finset.sum_le_sum fun m' hm' => hblock m hm m' hm'
+  linarith
+
 end FiniteMixing
 
 end Triviality
