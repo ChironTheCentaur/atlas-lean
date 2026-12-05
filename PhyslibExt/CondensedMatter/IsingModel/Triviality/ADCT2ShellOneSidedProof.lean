@@ -430,7 +430,503 @@ theorem t2os_twoCoup_conn_le {β : ℝ} (hβ : 0 ≤ β) {J₁ J₂ : Sym2 V →
 
 end TwoCoupling
 
-/-! ## B. Reduction to one source pair -/
+/-! ## B. The greedy trail and its factorization (Lemmas 1.1, 1.2) -/
+
+section Trail
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+variable (G : SimpleGraph V) [DecidableRel G.Adj]
+
+/-! ### Parity facts about sources -/
+
+/-- Sources depend only on the parities of the current. -/
+lemma t2os_sources_congr_parity {m m' : ↥G.edgeFinset → ℕ}
+    (h : ∀ e, (Odd (m e) ↔ Odd (m' e))) :
+    Sharpness.sources G (ofEdgeFun G m) = Sharpness.sources G (ofEdgeFun G m') := by
+  have key : ∀ f, ofEdgeFun G m f % 2 = ofEdgeFun G m' f % 2 := by
+    intro f
+    unfold ofEdgeFun
+    by_cases hf : f ∈ G.edgeFinset
+    · simp only [hf, ↓reduceDIte]
+      have h1 := Nat.mod_two_eq_zero_or_one (m ⟨f, hf⟩)
+      have h2 := Nat.mod_two_eq_zero_or_one (m' ⟨f, hf⟩)
+      have h3 := h ⟨f, hf⟩
+      rw [Nat.odd_iff, Nat.odd_iff] at h3
+      omega
+    · simp only [hf, ↓reduceDIte]
+  ext z
+  simp only [Sharpness.mem_sources, Sharpness.incidentFlux, Nat.odd_iff]
+  rw [Finset.sum_nat_mod, Finset.sum_congr rfl (fun f _ => key f), ← Finset.sum_nat_mod]
+
+/-- The current with one unit on the edge `e`. -/
+noncomputable def t2osDelta (e : ↥G.edgeFinset) : ↥G.edgeFinset → ℕ :=
+  fun f => if f = e then 1 else 0
+
+lemma t2os_ofEdgeFun_delta (e : ↥G.edgeFinset) (f : Sym2 V) :
+    ofEdgeFun G (t2osDelta G e) f = if f = e.1 then 1 else 0 := by
+  unfold ofEdgeFun t2osDelta
+  by_cases hf : f ∈ G.edgeFinset
+  · simp only [hf, ↓reduceDIte]
+    by_cases h : f = e.1
+    · subst h; simp
+    · have h' : (⟨f, hf⟩ : ↥G.edgeFinset) ≠ e := fun h' => h (congrArg Subtype.val h')
+      simp only [h, h', ↓reduceIte]
+  · have h : f ≠ e.1 := fun h => hf (h ▸ e.2)
+    simp only [hf, h, ↓reduceDIte, ↓reduceIte]
+
+/-- **One unit on an edge `s(c, w)` has sources `{c, w}`.** -/
+lemma t2os_sources_delta {e : ↥G.edgeFinset} {c w : V} (he : e.1 = s(c, w)) :
+    Sharpness.sources G (ofEdgeFun G (t2osDelta G e)) = pairSrc c w := by
+  have hadj : G.Adj c w := by
+    have h2 := e.2
+    rw [he] at h2
+    simpa using h2
+  rw [pairSrc_of_ne hadj.ne]
+  ext z
+  simp only [Sharpness.mem_sources, Sharpness.incidentFlux, t2os_ofEdgeFun_delta]
+  rw [Finset.sum_ite_eq']
+  have he2 : s(c, w) ∈ G.edgeFinset := he ▸ e.2
+  simp only [Finset.mem_filter, he, Sym2.mem_iff, Finset.mem_insert, Finset.mem_singleton, he2,
+    true_and]
+  split_ifs with h
+  · simp [h]
+  · simp only [Nat.not_odd_zero, false_iff]
+    exact h
+
+/-! ### The greedy exploration (Lemma 1.1) -/
+
+/-- State of the greedy exploration of a current: the current vertex, the traversed (odd)
+edges and all explored edges. -/
+structure T2osTrailState where
+  /-- The current vertex. -/
+  cur : V
+  /-- The traversed edges (odd current). -/
+  used : Finset ↥G.edgeFinset
+  /-- The explored edges (traversed or skipped). -/
+  expl : Finset ↥G.edgeFinset
+
+/-- Unexplored edges at the current vertex. -/
+noncomputable def t2osCand (s : T2osTrailState G) : Finset ↥G.edgeFinset :=
+  univ.filter fun e => s.cur ∈ e.1 ∧ e ∉ s.expl
+
+/-- The other endpoint of `z` seen from `c` (`c` if `c ∉ z`). -/
+noncomputable def t2osOther (c : V) (z : Sym2 V) : V :=
+  if h : c ∈ z then Sym2.Mem.other h else c
+
+omit [Fintype V] in
+lemma t2osOther_spec {c : V} {z : Sym2 V} (h : c ∈ z) : z = s(c, t2osOther c z) := by
+  unfold t2osOther
+  simp only [h, ↓reduceDIte, Sym2.other_spec h]
+
+open Classical in
+/-- **One step of the greedy exploration** toward the target `x`: at `x`, or with no
+unexplored edge at the current vertex, stop; otherwise explore a chosen unexplored edge `e`
+at the current vertex: traverse it if `n_e` is odd, skip it if `n_e` is even. -/
+noncomputable def t2osStep (x : V) (n : ↥G.edgeFinset → ℕ) (s : T2osTrailState G) :
+    T2osTrailState G :=
+  if s.cur = x then s else
+    if h : (t2osCand G s).Nonempty then
+      if Odd (n (Classical.choose h)) then
+        ⟨t2osOther s.cur (Classical.choose h).1, insert (Classical.choose h) s.used,
+          insert (Classical.choose h) s.expl⟩
+      else ⟨s.cur, s.used, insert (Classical.choose h) s.expl⟩
+    else s
+
+/-- The exploration after `k` steps from `u`. -/
+noncomputable def t2osRun (x u : V) (n : ↥G.edgeFinset → ℕ) (k : ℕ) : T2osTrailState G :=
+  (t2osStep G x n)^[k] ⟨u, ∅, ∅⟩
+
+/-- **The greedy stopped trail** of `n` from `u` toward `x`: the exploration after
+`|E(G)|` steps. -/
+noncomputable def t2osTrail (x u : V) (n : ↥G.edgeFinset → ℕ) : T2osTrailState G :=
+  t2osRun G x u n (Fintype.card ↥G.edgeFinset)
+
+lemma t2osRun_succ (x u : V) (n : ↥G.edgeFinset → ℕ) (k : ℕ) :
+    t2osRun G x u n (k + 1) = t2osStep G x n (t2osRun G x u n k) := by
+  unfold t2osRun
+  rw [Function.iterate_succ_apply']
+
+open Classical in
+/-- What one step does: it stays, or explores a new edge at the current vertex. -/
+lemma t2osStep_cases (x : V) (n : ↥G.edgeFinset → ℕ) (s : T2osTrailState G) :
+    t2osStep G x n s = s ∨
+      ∃ e : ↥G.edgeFinset, s.cur ≠ x ∧ s.cur ∈ e.1 ∧ e ∉ s.expl ∧
+        ((Odd (n e) ∧ t2osStep G x n s =
+            ⟨t2osOther s.cur e.1, insert e s.used, insert e s.expl⟩) ∨
+          (¬ Odd (n e) ∧ t2osStep G x n s = ⟨s.cur, s.used, insert e s.expl⟩)) := by
+  unfold t2osStep
+  by_cases hx : s.cur = x
+  · left; simp only [hx, ↓reduceIte]
+  · simp only [hx, ↓reduceIte]
+    by_cases h : (t2osCand G s).Nonempty
+    · right
+      simp only [h, ↓reduceDIte]
+      have hm := Classical.choose_spec h
+      simp only [t2osCand, Finset.mem_filter, Finset.mem_univ, true_and] at hm
+      refine ⟨Classical.choose h, hx, hm.1, hm.2, ?_⟩
+      by_cases ho : Odd (n (Classical.choose h))
+      · left; exact ⟨ho, by simp only [ho, ↓reduceIte]⟩
+      · right; exact ⟨ho, by simp only [ho, ↓reduceIte]⟩
+    · left; simp only [h, ↓reduceDIte]
+
+/-- A stopped step leaves the state unchanged at the target. -/
+lemma t2osStep_of_cur_eq {x : V} (n : ↥G.edgeFinset → ℕ) {s : T2osTrailState G}
+    (h : s.cur = x) : t2osStep G x n s = s := by
+  unfold t2osStep; simp only [h, ↓reduceIte]
+
+open Classical in
+/-- A step explores at most one new edge and never forgets one. -/
+lemma t2osStep_expl_sub (x : V) (n : ↥G.edgeFinset → ℕ) (s : T2osTrailState G) :
+    s.expl ⊆ (t2osStep G x n s).expl := by
+  rcases t2osStep_cases G x n s with h | ⟨e, -, -, -, ⟨-, h⟩ | ⟨-, h⟩⟩ <;> rw [h]
+  · exact Finset.subset_insert _ _
+  · exact Finset.subset_insert _ _
+
+lemma t2osRun_expl_mono (x u : V) (n : ↥G.edgeFinset → ℕ) (k : ℕ) :
+    (t2osRun G x u n k).expl ⊆ (t2osRun G x u n (k + 1)).expl := by
+  rw [t2osRun_succ]
+  exact t2osStep_expl_sub G x n _
+
+open Classical in
+/-- **Parity pattern (Lemma 1.1).** Traversed edges are explored, and an explored edge was
+traversed exactly when its current is odd. -/
+lemma t2osRun_pattern (x u : V) (n : ↥G.edgeFinset → ℕ) (k : ℕ) :
+    (t2osRun G x u n k).used ⊆ (t2osRun G x u n k).expl ∧
+      ∀ e ∈ (t2osRun G x u n k).expl, (Odd (n e) ↔ e ∈ (t2osRun G x u n k).used) := by
+  induction k with
+  | zero => simp [t2osRun]
+  | succ k ih =>
+    obtain ⟨hsub, hpat⟩ := ih
+    rw [t2osRun_succ]
+    rcases t2osStep_cases G x n (t2osRun G x u n k) with h | ⟨e, -, -, he, ⟨ho, h⟩ | ⟨ho, h⟩⟩ <;>
+      rw [h]
+    · exact ⟨hsub, hpat⟩
+    · refine ⟨Finset.insert_subset_insert _ hsub, fun f hf => ?_⟩
+      rcases Finset.mem_insert.1 hf with rfl | hf
+      · simp [ho]
+      · have hfe : f ≠ e := fun h => he (h ▸ hf)
+        rw [hpat f hf, Finset.mem_insert, or_iff_right hfe]
+    · refine ⟨hsub.trans (Finset.subset_insert _ _), fun f hf => ?_⟩
+      rcases Finset.mem_insert.1 hf with rfl | hf
+      · simp only [ho, false_iff]
+        exact fun h => he (hsub h)
+      · exact hpat f hf
+
+open Classical in
+/-- A step only reads the parity of the edge it explores. -/
+lemma t2osStep_congr (x : V) {n n' : ↥G.edgeFinset → ℕ} (s : T2osTrailState G)
+    (h : ∀ e ∈ (t2osStep G x n s).expl, (Odd (n e) ↔ Odd (n' e))) :
+    t2osStep G x n' s = t2osStep G x n s := by
+  unfold t2osStep at h ⊢
+  by_cases hx : s.cur = x
+  · simp only [hx, ↓reduceIte]
+  · by_cases hc : (t2osCand G s).Nonempty
+    · simp only [hx, hc, ↓reduceIte, ↓reduceDIte] at h ⊢
+      have hp := h (Classical.choose hc) (by split_ifs <;> exact Finset.mem_insert_self _ _)
+      by_cases ho : Odd (n (Classical.choose hc))
+      · have ho' := hp.1 ho
+        simp only [ho, ho', ↓reduceIte]
+      · have ho' : ¬ Odd (n' (Classical.choose hc)) := fun h' => ho (hp.2 h')
+        simp only [ho, ho', ↓reduceIte]
+    · simp only [hx, hc, ↓reduceIte, ↓reduceDIte]
+
+/-- **Locality (Lemma 1.1).** The exploration of `n'` agrees with that of `n` as long as the
+two currents have the same parities on the edges `n`'s exploration has seen. -/
+lemma t2osRun_congr (x u : V) {n n' : ↥G.edgeFinset → ℕ} (k : ℕ)
+    (h : ∀ e ∈ (t2osRun G x u n k).expl, (Odd (n e) ↔ Odd (n' e))) :
+    t2osRun G x u n' k = t2osRun G x u n k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    have ih' := ih fun e he => h e (t2osRun_expl_mono G x u n k he)
+    rw [t2osRun_succ, t2osRun_succ, ih']
+    rw [t2osRun_succ] at h
+    exact t2osStep_congr G x _ h
+
+open Classical in
+/-- The indicator current of the traversed edges. -/
+noncomputable def t2osUsedInd (s : T2osTrailState G) : ↥G.edgeFinset → ℕ :=
+  fun e => if e ∈ s.used then 1 else 0
+
+lemma t2os_sources_zero :
+    Sharpness.sources G (ofEdgeFun G fun _ => 0) = ∅ := by
+  ext z
+  simp [Sharpness.mem_sources, Sharpness.incidentFlux, ofEdgeFun]
+
+open Classical in
+/-- **Source invariant (Lemma 1.1).** The traversed edges form a parity path from `u` to the
+current vertex: `∂(used) = {u, cur}`. -/
+lemma t2osRun_src (x u : V) (n : ↥G.edgeFinset → ℕ) (k : ℕ) :
+    Sharpness.sources G (ofEdgeFun G (t2osUsedInd G (t2osRun G x u n k))) =
+      pairSrc u (t2osRun G x u n k).cur := by
+  induction k with
+  | zero =>
+    have : t2osUsedInd G (t2osRun G x u n 0) = fun _ => 0 := by
+      funext e; simp [t2osUsedInd, t2osRun]
+    rw [this, t2os_sources_zero]
+    simp [t2osRun]
+  | succ k ih =>
+    have hsub := (t2osRun_pattern G x u n k).1
+    rw [t2osRun_succ]
+    rcases t2osStep_cases G x n (t2osRun G x u n k) with h | ⟨e, -, hc, he, ⟨-, h⟩ | ⟨-, h⟩⟩ <;>
+      rw [h]
+    · exact ih
+    · have hsplit : t2osUsedInd G ⟨t2osOther (t2osRun G x u n k).cur e.1,
+          insert e (t2osRun G x u n k).used, insert e (t2osRun G x u n k).expl⟩ =
+          fun f => t2osUsedInd G (t2osRun G x u n k) f + t2osDelta G e f := by
+        funext f
+        simp only [t2osUsedInd, t2osDelta, Finset.mem_insert]
+        by_cases hf : f = e
+        · subst hf
+          have : f ∉ (t2osRun G x u n k).used := fun h => he (hsub h)
+          simp [this]
+        · simp [hf]
+      rw [hsplit, sources_ofEdgeFun_add_symmDiff, ih,
+        t2os_sources_delta G (t2osOther_spec hc), pairSrc_comm u, pairSrc_symmDiff_pairSrc]
+    · exact ih
+
+open Classical in
+/-- The traversed-edge indicator has the parities of `n` on the explored edges and is zero
+elsewhere, so `n|explored` has the same sources. -/
+lemma t2os_sources_explored (x u : V) (n : ↥G.edgeFinset → ℕ) (k : ℕ) :
+    Sharpness.sources G (ofEdgeFun G fun e =>
+        if e ∈ (t2osRun G x u n k).expl then n e else 0) = pairSrc u (t2osRun G x u n k).cur := by
+  obtain ⟨hsub, hpat⟩ := t2osRun_pattern G x u n k
+  rw [← t2osRun_src G x u n k]
+  refine t2os_sources_congr_parity G fun e => ?_
+  unfold t2osUsedInd
+  by_cases he : e ∈ (t2osRun G x u n k).expl
+  · simp only [he, ↓reduceIte]
+    rw [hpat e he]
+    by_cases hu : e ∈ (t2osRun G x u n k).used
+    · simp [hu]
+    · simp [hu]
+  · have hu : e ∉ (t2osRun G x u n k).used := fun h => he (hsub h)
+    simp [he, hu]
+
+open Classical in
+/-- **The exploration cannot get stuck (Lemma 1.1).** For `∂n = {u, x}`, away from `x` there is
+always an unexplored edge at the current vertex: `∂(n|unexplored) = {cur, x}`. -/
+lemma t2osRun_cand_nonempty {x u : V} {n : ↥G.edgeFinset → ℕ}
+    (hn : Sharpness.sources G (ofEdgeFun G n) = pairSrc u x) (k : ℕ)
+    (hx : (t2osRun G x u n k).cur ≠ x) : (t2osCand G (t2osRun G x u n k)).Nonempty := by
+  set s := t2osRun G x u n k
+  set p : ↥G.edgeFinset → ℕ := fun e => if e ∈ s.expl then n e else 0
+  set r : ↥G.edgeFinset → ℕ := fun e => if e ∈ s.expl then 0 else n e
+  have hnpr : n = fun e => p e + r e := by
+    funext e; simp only [p, r]; split_ifs <;> simp
+  have hp : Sharpness.sources G (ofEdgeFun G p) = pairSrc u s.cur :=
+    t2os_sources_explored G x u n k
+  have hr : Sharpness.sources G (ofEdgeFun G r) = pairSrc s.cur x := by
+    have h := hn
+    rw [hnpr, sources_ofEdgeFun_add_symmDiff, hp] at h
+    rw [← pairSrc_symmDiff_pairSrc u s.cur x, ← h, symmDiff_symmDiff_cancel_left]
+  have hcur : s.cur ∈ Sharpness.sources G (ofEdgeFun G r) := by
+    rw [hr, pairSrc_of_ne hx]; exact Finset.mem_insert_self _ _
+  rw [Sharpness.mem_sources, Sharpness.incidentFlux] at hcur
+  obtain ⟨f, hf, hf0⟩ := Finset.exists_ne_zero_of_sum_ne_zero
+    (fun h0 => by rw [h0] at hcur; exact Nat.not_odd_zero hcur)
+  rw [Finset.mem_filter] at hf
+  have hfE := hf.1
+  have hr0 : r ⟨f, hfE⟩ ≠ 0 := by
+    simpa [ofEdgeFun, hfE] using hf0
+  have hne : (⟨f, hfE⟩ : ↥G.edgeFinset) ∉ s.expl := by
+    intro h; apply hr0; simp [r, h]
+  exact ⟨⟨f, hfE⟩, by simp [t2osCand, hf.2, hne]⟩
+
+open Classical in
+/-- Away from the target and with an unexplored edge at hand, a step explores a new edge. -/
+lemma t2osStep_expl_of_cand {x : V} (n : ↥G.edgeFinset → ℕ) {s : T2osTrailState G}
+    (hx : s.cur ≠ x) (hc : (t2osCand G s).Nonempty) :
+    ∃ e ∉ s.expl, (t2osStep G x n s).expl = insert e s.expl := by
+  have hm := Classical.choose_spec hc
+  simp only [t2osCand, Finset.mem_filter, Finset.mem_univ, true_and] at hm
+  refine ⟨Classical.choose hc, hm.2, ?_⟩
+  unfold t2osStep
+  simp only [hx, hc, ↓reduceIte, ↓reduceDIte]
+  split_ifs <;> rfl
+
+open Classical in
+/-- Away from the target, each step of the exploration of a `{u, x}`-current explores a new
+edge: after `k` steps `k` edges are explored. -/
+lemma t2osRun_card {x u : V} {n : ↥G.edgeFinset → ℕ}
+    (hn : Sharpness.sources G (ofEdgeFun G n) = pairSrc u x) (k : ℕ)
+    (hx : (t2osRun G x u n k).cur ≠ x) : (t2osRun G x u n k).expl.card = k := by
+  induction k with
+  | zero => simp [t2osRun]
+  | succ k ih =>
+    have hxk : (t2osRun G x u n k).cur ≠ x := by
+      intro h
+      apply hx
+      rw [t2osRun_succ, t2osStep_of_cur_eq G n h, h]
+    obtain ⟨e, he, heq⟩ := t2osStep_expl_of_cand G n hxk (t2osRun_cand_nonempty G hn k hxk)
+    rw [t2osRun_succ, heq, Finset.card_insert_of_notMem he, ih hxk]
+
+/-- **The trail ends at the target (Lemma 1.1).** For `∂n = {u, x}`, the greedy trail stops
+at `x`. -/
+lemma t2osTrail_cur {x u : V} {n : ↥G.edgeFinset → ℕ}
+    (hn : Sharpness.sources G (ofEdgeFun G n) = pairSrc u x) :
+    (t2osTrail G x u n).cur = x := by
+  by_contra hx
+  have hcard := t2osRun_card G hn _ hx
+  have huniv : (t2osTrail G x u n).expl = univ := Finset.eq_univ_of_card _ hcard
+  obtain ⟨e, he⟩ := t2osRun_cand_nonempty G hn _ hx
+  rw [t2osCand, Finset.mem_filter] at he
+  exact he.2.2 (huniv ▸ Finset.mem_univ e)
+
+open Classical in
+/-- **The trail is determined by its parity pattern (Lemma 1.1).** `T(m) = T(n₀)` exactly when
+`m` is odd on the traversed edges of `T(n₀)` and even on its skipped edges. -/
+lemma t2osTrail_eq_iff (x u : V) (n₀ m : ↥G.edgeFinset → ℕ) :
+    t2osTrail G x u m = t2osTrail G x u n₀ ↔
+      ∀ e ∈ (t2osTrail G x u n₀).expl, (Odd (m e) ↔ e ∈ (t2osTrail G x u n₀).used) := by
+  constructor
+  · intro h
+    rw [← h]
+    exact (t2osRun_pattern G x u m _).2
+  · intro h
+    refine t2osRun_congr G x u _ fun e he => ?_
+    rw [(t2osRun_pattern G x u n₀ _).2 e he]
+    exact (h e he).symm
+
+/-! ### Trail factorization (Lemma 1.2) -/
+
+/-- The explored edges of a state, as unordered pairs. -/
+noncomputable def t2osExplSym (t : T2osTrailState G) : Finset (Sym2 V) :=
+  t.expl.map (Function.Embedding.subtype _)
+
+omit [DecidableEq V] in
+lemma t2os_mem_explSym (t : T2osTrailState G) (e : ↥G.edgeFinset) :
+    e.1 ∈ t2osExplSym G t ↔ e ∈ t.expl := by
+  simp [t2osExplSym]
+
+open Classical in
+/-- The traversed-edge weight of a trail: currents on the explored edges, odd exactly on the
+traversed ones (`∏_{traversed} sinh(βJ) ∏_{skipped} cosh(βJ)`). -/
+noncomputable def t2osTrailWeight (β : ℝ) (J : Sym2 V → ℝ) (t : T2osTrailState G) : ℝ :=
+  ∑' p : ↥G.edgeFinset → ℕ, weight G β (t2osCoupOn (fun z => z ∈ t2osExplSym G t) J)
+    (ofEdgeFun G p) * (if ∀ e ∈ t.expl, (Odd (p e) ↔ e ∈ t.used) then 1 else 0)
+
+open Classical in
+private lemma t2os_factor_pt (β : ℝ) (J : Sym2 V → ℝ) {x u : V} {n₀ : ↥G.edgeFinset → ℕ}
+    (h₀ : Sharpness.sources G (ofEdgeFun G n₀) = pairSrc u x) (p r : ↥G.edgeFinset → ℕ) :
+    weight G β (t2osCoupOn (fun z => z ∈ t2osExplSym G (t2osTrail G x u n₀)) J)
+        (ofEdgeFun G p) *
+      weight G β (t2osCoupOn (fun z => ¬ z ∈ t2osExplSym G (t2osTrail G x u n₀)) J)
+        (ofEdgeFun G r) *
+      (if Sharpness.sources G (ofEdgeFun G fun e => p e + r e) = pairSrc u x then 1 else 0) *
+      (if t2osTrail G x u (fun e => p e + r e) = t2osTrail G x u n₀ then 1 else 0) =
+    (weight G β (t2osCoupOn (fun z => z ∈ t2osExplSym G (t2osTrail G x u n₀)) J)
+        (ofEdgeFun G p) *
+      (if ∀ e ∈ (t2osTrail G x u n₀).expl, (Odd (p e) ↔ e ∈ (t2osTrail G x u n₀).used)
+        then 1 else 0)) *
+    (if Sharpness.sources G (ofEdgeFun G r) = ∅ then
+      weight G β (t2osCoupOn (fun z => ¬ z ∈ t2osExplSym G (t2osTrail G x u n₀)) J)
+        (ofEdgeFun G r) else 0) := by
+  set t := t2osTrail G x u n₀
+  by_cases hw : weight G β (t2osCoupOn (fun z => z ∈ t2osExplSym G t) J) (ofEdgeFun G p) *
+      weight G β (t2osCoupOn (fun z => ¬ z ∈ t2osExplSym G t) J) (ofEdgeFun G r) = 0
+  · rcases mul_eq_zero.1 hw with h | h
+    · simp only [h, zero_mul]
+    · simp only [h, zero_mul, mul_zero, ite_self]
+  · have hp := congrFun (t2osRes_eq_of_weight_ne_zero G β J _ (left_ne_zero_of_mul hw))
+    have hr := congrFun (t2osRes_eq_of_weight_ne_zero G β J _ (right_ne_zero_of_mul hw))
+    simp only [t2osRes, t2os_mem_explSym] at hp hr
+    have hr0 : ∀ e ∈ t.expl, r e = 0 := fun e he => by
+      have := hr e; simp only [he, not_true_eq_false, ↓reduceIte] at this; exact this.symm
+    have hp0 : ∀ e ∉ t.expl, p e = 0 := fun e he => by
+      have := hp e; simp only [he, ↓reduceIte] at this; exact this.symm
+    have htr : t2osTrail G x u (fun e => p e + r e) = t ↔
+        ∀ e ∈ t.expl, (Odd (p e) ↔ e ∈ t.used) := by
+      rw [t2osTrail_eq_iff]
+      refine forall₂_congr fun e he => ?_
+      rw [hr0 e he, add_zero]
+    by_cases hpat : ∀ e ∈ t.expl, (Odd (p e) ↔ e ∈ t.used)
+    · have hsrc : Sharpness.sources G (ofEdgeFun G p) = pairSrc u x := by
+        have hpar : Sharpness.sources G (ofEdgeFun G p) =
+            Sharpness.sources G (ofEdgeFun G (t2osUsedInd G t)) := by
+          refine t2os_sources_congr_parity G fun e => ?_
+          have hsub := (t2osRun_pattern G x u n₀ (Fintype.card ↥G.edgeFinset)).1
+          unfold t2osUsedInd
+          by_cases he : e ∈ t.expl
+          · rw [hpat e he]
+            by_cases hu : e ∈ t.used <;> simp [hu]
+          · have hu : e ∉ t.used := fun h => he (hsub h)
+            simp [hp0 e he, hu]
+        rw [hpar]
+        have := t2osRun_src G x u n₀ (Fintype.card ↥G.edgeFinset)
+        rw [show t2osRun G x u n₀ (Fintype.card ↥G.edgeFinset) = t from rfl,
+          t2osTrail_cur G h₀] at this
+        exact this
+      have hiff : pairSrc u x ∆ Sharpness.sources G (ofEdgeFun G r) = pairSrc u x ↔
+          Sharpness.sources G (ofEdgeFun G r) = ∅ := symmDiff_eq_left
+      rw [sources_ofEdgeFun_add_symmDiff, hsrc]
+      simp only [hiff, htr.2 hpat, ↓reduceIte]
+      split_ifs <;> ring
+    · have hne : ¬ t2osTrail G x u (fun e => p e + r e) = t := fun h => hpat (htr.1 h)
+      simp only [hne, hpat, ↓reduceIte, mul_zero, zero_mul]
+
+open Classical in
+/-- **Trail factorization (Lemma 1.2).** For a `{u, x}`-current `n₀` with trail `t`, the
+`{u, x}`-currents with the same trail weigh `w(t) · Z^∅_{G \ E(t)}`: the trail weight times
+the sourceless partition function of the unexplored edges (coupling `J` restricted to them). -/
+theorem t2os_trail_factor (β : ℝ) (J : Sym2 V → ℝ) {x u : V} {n₀ : ↥G.edgeFinset → ℕ}
+    (h₀ : Sharpness.sources G (ofEdgeFun G n₀) = pairSrc u x) :
+    ∑' n : ↥G.edgeFinset → ℕ, singleW G β J (pairSrc u x) n *
+        (if t2osTrail G x u n = t2osTrail G x u n₀ then 1 else 0) =
+      t2osTrailWeight G β J (t2osTrail G x u n₀) *
+        ∑' r : ↥G.edgeFinset → ℕ, singleW G β
+          (t2osCoupOn (fun z => ¬ z ∈ t2osExplSym G (t2osTrail G x u n₀)) J) ∅ r := by
+  set t := t2osTrail G x u n₀
+  set H : Sym2 V → Prop := fun z => z ∈ t2osExplSym G t
+  set f : (↥G.edgeFinset → ℕ) → ℝ := fun p => weight G β (t2osCoupOn H J) (ofEdgeFun G p) *
+    (if ∀ e ∈ t.expl, (Odd (p e) ↔ e ∈ t.used) then 1 else 0)
+  set g : (↥G.edgeFinset → ℕ) → ℝ := fun r => singleW G β (t2osCoupOn (fun z => ¬ H z) J) ∅ r
+  set F : (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → ℝ := fun q => f q.1 * g q.2
+  set ι : (↥G.edgeFinset → ℕ) → (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) :=
+    fun m => (t2osRes G H m, t2osRes G (fun z => ¬ H z) m)
+  have hinj : Function.Injective ι := by
+    intro a b h
+    simp only [ι, Prod.mk.injEq] at h
+    have ea := t2osRes_add_compl G H a
+    rw [h.1, h.2, t2osRes_add_compl] at ea
+    exact ea.symm
+  have hcomp : (fun n => singleW G β J (pairSrc u x) n *
+      (if t2osTrail G x u n = t then (1 : ℝ) else 0)) = F ∘ ι := by
+    funext n
+    have hpt := t2os_factor_pt G β J h₀ (t2osRes G H n) (t2osRes G (fun z => ¬ H z) n)
+    rw [t2osRes_add_compl] at hpt
+    simp only [Function.comp_apply, F, f, g, ι, singleW]
+    rw [← hpt, t2os_weight_split G β J H n]
+    split_ifs <;> ring
+  have hsupp : Function.support F ⊆ Set.range ι := by
+    intro q hq
+    rw [Function.mem_support] at hq
+    simp only [F, f, g, singleW] at hq
+    have h1 : weight G β (t2osCoupOn H J) (ofEdgeFun G q.1) ≠ 0 := by
+      intro h0; apply hq; simp [h0]
+    have h2 : weight G β (t2osCoupOn (fun z => ¬ H z) J) (ofEdgeFun G q.2) ≠ 0 := by
+      intro h0; apply hq; simp [h0]
+    obtain ⟨r1, r2⟩ := t2os_res_eq_of_split G (t2osRes_eq_of_weight_ne_zero G β J H h1)
+      (t2osRes_eq_of_weight_ne_zero G β J (fun z => ¬ H z) h2)
+    exact ⟨fun e => q.1 e + q.2 e, by simp only [ι, r1, r2]⟩
+  have hf : Summable fun p => ‖f p‖ := by
+    refine (summable_norm_weight_ofEdgeFun G β (t2osCoupOn H J)).of_nonneg_of_le
+      (fun _ => norm_nonneg _) fun p => ?_
+    simp only [f, norm_mul]
+    have : ‖(if ∀ e ∈ t.expl, (Odd (p e) ↔ e ∈ t.used) then (1 : ℝ) else 0)‖ ≤ 1 := by
+      split_ifs <;> simp
+    exact (mul_le_mul_of_nonneg_left this (norm_nonneg _)).trans (le_of_eq (mul_one _))
+  have hg : Summable fun r => ‖g r‖ :=
+    summable_norm_currentSum_summand G β (t2osCoupOn (fun z => ¬ H z) J) ∅
+  rw [hcomp]
+  change ∑' n, F (ι n) = _
+  rw [hinj.tsum_eq hsupp, t2osTrailWeight]
+  exact (tsum_mul_tsum_of_summable_norm hf hg).symm
+
+end Trail
+
+/-! ## C. Reduction to one source pair -/
 
 section PairReduction
 
@@ -553,7 +1049,7 @@ theorem infVol4T2ShellOneSided5_of_pair {θ' : ℕ → ℝ} (hθ' : ∀ R, 0 ≤
 
 end PairReduction
 
-/-! ## C. The finite-volume lower bound -/
+/-! ## D. The finite-volume lower bound -/
 
 section FiniteVolume
 
