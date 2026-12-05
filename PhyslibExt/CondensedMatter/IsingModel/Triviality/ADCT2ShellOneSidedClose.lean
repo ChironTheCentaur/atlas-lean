@@ -10,9 +10,48 @@ module
 public import PhyslibExt.CondensedMatter.IsingModel.Triviality.ADCT2ShellOneSidedProof
 
 /-!
-# Tower-2 one-sided shell bound: the backbone bounds (P35-C24c2)
+# Tower-2 one-sided shell bound at 0 Props (P35-C24c2)
 
-DOCSTRING-PLACEHOLDER
+Discharges #173's last named Prop `InfVol4PairOneSidedOn` on tower 2, so that the tower-2
+one-sided shell bound holds at 0 Props (`exists_infVol4T2ShellOneSided5`), and the one-core 4D
+master of #171 no longer takes the one-sided input (`adc_4d_master_of_derivZero_singleMix`).
+
+The argument is the first-backbone-vertex decomposition of the R-C3 audit, with a first-hit walk
+in place of the two-visit ordering.
+
+## A. Finite-graph backbone bounds (any finite graph, ferromagnetic couplings)
+
+* `t2oc_trail_factor_ev`: event-weighted trail factorization (planner (a)). Summing a
+  `{u, x}`-current with a fixed trail `t` against an event `Ψ` of the unexplored rest gives
+  `w(t) · Σ' singleW (J on E(t)ᶜ) (∂ ∆ ...) · 1[Ψ]`. `t2oc_pair_factor` is the two-trail form.
+* `t2oc_single_conn_le`: `Z^{ay}[a ↔ b] ≤ Z(∅) G(a, b) G(b, y)`.
+* `t2oc_return_le` (Lemma 1.3, planner (b)): the trail toward `Y` ends at `a`, and `a ↔ b` in the
+  rest, has weight `≤ Z(∅) G(u, a) G(a, b) G(b, y)`. A Griffiths step compares the rest coupling
+  with `J`.
+* `t2oc_rest_conn_le`: `c ↔ q` in the doubly unexplored part of `n + n'` has weight
+  `≤ Z^{uy} Z^{ux} G(c, q)²` (Lemmas 1.2 and 1.4 with Griffiths).
+
+## B. Event inclusion
+
+`t2oc_oneSided_cases`: for any 1-Lipschitz level function `f` with `f u = 0`, a one-sided shell
+cluster of a window vertex forces one of four events. These are a rest crossing `wlo → ≤ D + 1`,
+a return `D → < rlo` of either current, a rest crossing `whi → D'`, and a return `rhi → ≤ D'`.
+`t2oc_pair_oneSided_le` sums them, which gives the per-pair bound on any finite graph.
+
+## C. The 4D box
+
+`t2oc_box_pair_le` takes `Box4IR C`, sphere and ball counts (`card_supDist_sphere_le`), and a
+Harnack hypothesis on `B_{rhi}(u)`. It gives
+`θ = 2K (D⁴/wlo + whi³/D' + rlo⁴/D + D'⁴/rhi)` with `K = t2ocK C`.
+
+## D. Tower 2
+
+The scales are `D_j = 4^{5 a_j}` and `D'_j = 4^{3 b_j + a_j}` (`t2oc_gaps`). The exponent facts
+`t2_facts` give `θ_j ≤ 8K 4^{-j}` (`t2oc_theta_le`). `t2oc_pairOneSidedOn` assembles
+`InfVol4PairOneSidedOn` from `goodHarnackPt_harnack`, `box4G_le_Gc` and `t2os_box4G_ge_half`,
+with `θ'(R) = 8K (1/4)^{⌊J(R)/2⌋} → 0`.
+
+Base: #173 (`ADCT2ShellOneSidedProof`), unchanged.
 -/
 
 @[expose] public section
@@ -239,7 +278,7 @@ lemma t2oc_trailWeight_nonneg {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ} (
   · split_ifs <;> norm_num
 
 omit [Fintype V] [DecidableEq V] in
-lemma t2osCoupOn_nonneg {J : Sym2 V → ℝ} (hJ : ∀ e, 0 ≤ J e) (H : Sym2 V → Prop) (e : Sym2 V) :
+lemma t2oc_coupOn_nonneg {J : Sym2 V → ℝ} (hJ : ∀ e, 0 ≤ J e) (H : Sym2 V → Prop) (e : Sym2 V) :
     0 ≤ t2osCoupOn H J e := by
   classical
   unfold t2osCoupOn; split_ifs
@@ -450,7 +489,7 @@ theorem t2oc_return_le {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ} (hJ : �
         rw [t2os_trail_factor_gen G β J Y u (pairSrc u a) n₀, hcur, symmDiff_self]
         rfl
       rw [hM]
-      have hJ' : ∀ e, 0 ≤ t2ocCoup G J (T n₀) e := t2osCoupOn_nonneg hJ _
+      have hJ' : ∀ e, 0 ≤ t2ocCoup G J (T n₀) e := t2oc_coupOn_nonneg hJ _
       have hJ'E : ∀ e ∈ G.edgeFinset, 0 ≤ t2ocCoup G J (T n₀) e := fun e _ => hJ' e
       have hc := t2oc_single_conn_le G hβ hJ' a y b
       have hg1 : twoPt G β (t2ocCoup G J (T n₀)) a b ≤ twoPt G β J a b :=
@@ -484,7 +523,8 @@ theorem t2oc_return_le {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ} (hJ : �
   rw [t2oc_tsum_split (t2oc_summable_ind G β J (pairSrc u y) _) T]
   have hsum : ∑ s : T2osTrailState G, M s = currentSum G β J (pairSrc u a) := by
     rw [t2oc_currentSum_eq_tsum,
-      t2oc_tsum_split (f := singleW G β J (pairSrc u a)) (summable_norm_currentSum_summand G β J _) T]
+      t2oc_tsum_split (f := singleW G β J (pairSrc u a))
+        (summable_norm_currentSum_summand G β J _) T]
   calc _ ≤ ∑ s : T2osTrailState G, GG * M s := Finset.sum_le_sum fun s _ => key s
     _ = GG * currentSum G β J (pairSrc u a) := by rw [← Finset.mul_sum, hsum]
     _ = _ := by rw [t2oc_currentSum_eq]; unfold GG twoPt; ring
@@ -758,8 +798,8 @@ theorem t2oc_rest_conn_le {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ} (hJ :
           rw [ite_eq_right h, ite_eq_right this]; ring
       rw [tsum_congr hcongr, t2oc_pair_factor G β J {y} {x} u (pairSrc u y) (pairSrc u x) n₁ n₂,
         hc₁, hc₂, symmDiff_self, symmDiff_self]
-      have hJ₁ : ∀ e, 0 ≤ t2ocCoup G J (T₁ n₁) e := t2osCoupOn_nonneg hJ _
-      have hJ₂ : ∀ e, 0 ≤ t2ocCoup G J (T₂ n₂) e := t2osCoupOn_nonneg hJ _
+      have hJ₁ : ∀ e, 0 ≤ t2ocCoup G J (T₁ n₁) e := t2oc_coupOn_nonneg hJ _
+      have hJ₂ : ∀ e, 0 ≤ t2ocCoup G J (T₂ n₂) e := t2oc_coupOn_nonneg hJ _
       have hagree : ∀ e, H e → t2ocCoup G J (T₁ n₁) e = t2ocCoup G J (T₂ n₂) e := by
         intro e he
         unfold t2ocCoup t2osCoupOn
@@ -813,10 +853,12 @@ theorem t2oc_rest_conn_le {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ} (hJ :
   rw [t2oc_tsum_split hfs (fun p => (T₁ p.1, T₂ p.2))]
   have hs₁ : ∑ s, M₁ s = currentSum G β J (pairSrc u y) := by
     rw [t2oc_currentSum_eq_tsum,
-      t2oc_tsum_split (f := singleW G β J (pairSrc u y)) (summable_norm_currentSum_summand G β J _) T₁]
+      t2oc_tsum_split (f := singleW G β J (pairSrc u y))
+        (summable_norm_currentSum_summand G β J _) T₁]
   have hs₂ : ∑ s, M₂ s = currentSum G β J (pairSrc u x) := by
     rw [t2oc_currentSum_eq_tsum,
-      t2oc_tsum_split (f := singleW G β J (pairSrc u x)) (summable_norm_currentSum_summand G β J _) T₂]
+      t2oc_tsum_split (f := singleW G β J (pairSrc u x))
+        (summable_norm_currentSum_summand G β J _) T₂]
   calc _ ≤ ∑ s : T2osTrailState G × T2osTrailState G, M₁ s.1 * M₂ s.2 * G2 :=
         Finset.sum_le_sum fun s _ => key s
     _ = (∑ s, M₁ s) * (∑ s, M₂ s) * G2 := by
@@ -2000,6 +2042,19 @@ theorem exists_infVol4T2ShellOneSided5 :
     tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
   have := ((hp.comp tendsto_t2J_half).const_mul (8 * t2ocK C)).const_mul 2
   simpa [Function.comp_def, mul_zero] using this
+
+/-- **The master without the one-sided input.** The one-core 4D master of #171 with `hOS`
+discharged by `exists_infVol4T2ShellOneSided5`: it rests only on `K2SlackDerivZeroNonneg` and the
+single-current box mixing `InfVol4SingleCurrentBoxMixingGood`. -/
+theorem adc_4d_master_of_derivZero_singleMix (hD : K2SlackDerivZeroNonneg)
+    {ε : ℕ → ℝ} (hε : ∀ R, 0 ≤ ε R) (hεt : Tendsto ε atTop (𝓝 0))
+    (hSM : ¬ (Summable fun z : Site 4 => Gc z ^ 2) →
+      InfVol4SingleCurrentBoxMixingGood t2T (fun _ j => t2Rhi j) (fun _ j => t2Out j) t2Good1
+        ε) :
+    Tendsto (fun R => (3 * ivBlockM2 R ^ 2 - ivBlockM4 R) / ivBlockM2 R ^ 2) atTop (𝓝 0) ∧
+      Tendsto ivBlockM2 atTop atTop := by
+  obtain ⟨θ, hθ, hθt, hOS⟩ := exists_infVol4T2ShellOneSided5
+  exact adc_4d_master_of_derivZero_oneSided_singleMix_viaK3 hD hθ hθt hε hεt (fun _ => hOS) hSM
 
 end Tower
 
