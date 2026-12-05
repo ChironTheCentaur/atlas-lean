@@ -1550,6 +1550,222 @@ theorem sprob_cross_pt_far_le (u w t : {v // v ∈ boxFinset 4 n}) {ρ : ℕ}
 
 end Cross4
 
+/-! ## J. Size of the crossing sums -/
+
+section CrossSize
+
+local notation "Gc" => freePhysTwoPoint 4 (Ising.betaC 4)
+
+variable {n : ℕ}
+
+/-- `G_n(a, b) ≤ 4C / r²` when `r ≤ 2 ‖b - a‖_∞`, `r > 0`. -/
+lemma box4G_le_of_far {C : ℝ} (hC : 0 ≤ C) (hIR : Box4IR C) {a b : {v // v ∈ boxFinset 4 n}}
+    {r : ℕ} (hr : 0 < r) (h : r ≤ 2 * supDist a.1 b.1) :
+    box4G n a b ≤ 4 * C / (r : ℝ) ^ 2 := by
+  have hne : b ≠ a := by
+    rintro rfl; rw [supDist_self_zero] at h; omega
+  refine (hIR n a b hne).trans ?_
+  have hr' : (0 : ℝ) < r := by exact_mod_cast hr
+  have hd : (r : ℝ) ≤ 2 * (supDist a.1 b.1 : ℝ) := by exact_mod_cast h
+  rw [div_le_div_iff₀ (by nlinarith) (by positivity)]
+  nlinarith [sq_nonneg ((r : ℝ)), mul_le_mul hd hd hr'.le (by positivity)]
+
+/-- `1 / G_n(u, w) ≤ 2 C_dg 4^{4K}` for a slab point (`s ≤ 1/2`). -/
+lemma inv_box4G_slab_le {u w : {v // v ∈ boxFinset 4 n}} {K : ℕ} {s Cdg : ℝ} (hs : s ≤ 1 / 2)
+    (hB : DRBox Cdg K) (hw : w.1 ∈ slabPts u.1 K)
+    (hLB : (1 - s) * Gc (w.1 - u.1) ≤ box4G n u w) :
+    1 / box4G n u w ≤ 2 * Cdg * (4 : ℝ) ^ (4 * K) := by
+  have hone := one_le_slab_Gc hB hw
+  have hG := Gc_slab_pos hB hw
+  have hpos : 0 < box4G n u w := lt_of_lt_of_le (by nlinarith) hLB
+  rw [div_le_iff₀ hpos]
+  nlinarith
+
+/-- **(c1)** `Σ_{z ∈ S(ρo)} G(u,z)G(z,v)/G(u,v) ≤ 6912 C² C_dg 4^{4K} / ρo`. -/
+lemma sum_near_inCluster_le {u v : {v // v ∈ boxFinset 4 n}} {K ρo : ℕ} {s C Cdg : ℝ}
+    (hC : 0 ≤ C) (hIR : Box4IR C) (hs : s ≤ 1 / 2) (hB : DRBox Cdg K)
+    (hv : v.1 ∈ slabPts u.1 K) (hρo : 4 * 4 ^ K ≤ ρo)
+    (hLB : (1 - s) * Gc (v.1 - u.1) ≤ box4G n u v) :
+    ∑ z ∈ box4Sphere n u ρo, box4G n u z * box4G n z v / box4G n u v ≤
+      6912 * C ^ 2 * Cdg * (4 : ℝ) ^ (4 * K) / ρo := by
+  have hX : 0 < 4 ^ K := by positivity
+  have hρ0 : 0 < ρo := by omega
+  have hρ : (0 : ℝ) < ρo := by exact_mod_cast hρ0
+  have hinv := inv_box4G_slab_le hs hB hv hLB
+  have hCdg : 0 ≤ Cdg := by
+    have := one_le_slab_Gc hB hv
+    by_contra h
+    have h' : Cdg * (4 : ℝ) ^ (4 * K) * Gc (v.1 - u.1) ≤ 0 :=
+      mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonpos_of_nonneg (not_le.1 h).le
+        (by positivity)) (Gc_nonneg _)
+    linarith
+  have hc1 : 0 ≤ 4 * C / (ρo : ℝ) ^ 2 := div_nonneg (by linarith) (by positivity)
+  have hc2 : 0 ≤ 2 * Cdg * (4 : ℝ) ^ (4 * K) := by positivity
+  have hterm : ∀ z ∈ box4Sphere n u ρo, box4G n u z * box4G n z v / box4G n u v ≤
+      (4 * C / (ρo : ℝ) ^ 2) * (4 * C / (ρo : ℝ) ^ 2) * (2 * Cdg * (4 : ℝ) ^ (4 * K)) := by
+    intro z hz
+    have hzd : supDist u.1 z.1 = ρo := (Finset.mem_filter.1 hz).2
+    have h1 := box4G_le_of_far (n := n) hC hIR (a := u) (b := z) hρ0 (by omega)
+    have hvd := (slabPts_supDist hv).2
+    have htri := supDist_le_add u.1 v.1 z.1
+    have hsym : supDist z.1 v.1 = supDist v.1 z.1 := supDist_comm_k2 _ _
+    have h2 := box4G_le_of_far (n := n) hC hIR (a := z) (b := v) hρ0 (by rw [hsym]; omega)
+    rw [div_eq_mul_one_div]
+    exact mul_le_mul (mul_le_mul h1 h2 (box4G_nonneg _ _ _) hc1) hinv
+      (div_nonneg zero_le_one (box4G_nonneg _ _ _)) (mul_nonneg hc1 hc1)
+  calc ∑ z ∈ box4Sphere n u ρo, box4G n u z * box4G n z v / box4G n u v
+      ≤ ∑ _z ∈ box4Sphere n u ρo,
+          (4 * C / (ρo : ℝ) ^ 2) * (4 * C / (ρo : ℝ) ^ 2) * (2 * Cdg * (4 : ℝ) ^ (4 * K)) :=
+        Finset.sum_le_sum hterm
+    _ = (box4Sphere n u ρo).card *
+          ((4 * C / (ρo : ℝ) ^ 2) * (4 * C / (ρo : ℝ) ^ 2) * (2 * Cdg * (4 : ℝ) ^ (4 * K))) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ (216 * (ρo : ℝ) ^ 3) *
+          ((4 * C / (ρo : ℝ) ^ 2) * (4 * C / (ρo : ℝ) ^ 2) * (2 * Cdg * (4 : ℝ) ^ (4 * K))) :=
+        mul_le_mul_of_nonneg_right (card_box4Sphere_le n u hρ0)
+          (mul_nonneg (mul_nonneg hc1 hc1) hc2)
+    _ = 6912 * C ^ 2 * Cdg * (4 : ℝ) ^ (4 * K) / ρo := by field_simp; ring
+
+/-- **(c2)** the sphere-pair sum is at most `746496 C² ρ³ / ρo` for `2ρ ≤ ρo`. -/
+lemma sum_sq_spheres_le {u : {v // v ∈ boxFinset 4 n}} {ρ ρo : ℕ} {C : ℝ} (hC : 0 ≤ C)
+    (hIR : Box4IR C) (h2 : 2 ≤ ρ) (hρo : 2 * ρ ≤ ρo) :
+    ∑ p ∈ box4Sphere n u (ρ - 1) ×ˢ box4Sphere n u ρo, box4G n p.1 p.2 ^ 2 ≤
+      746496 * C ^ 2 * (ρ : ℝ) ^ 3 / ρo := by
+  have h := sum_box4G_sq_spheres_le hC hIR n u (r₁ := ρ - 1) (r₂ := ρo) (by omega) (by omega)
+  refine h.trans ?_
+  have hc : ((ρ - 1 : ℕ) : ℝ) = (ρ : ℝ) - 1 := by rw [Nat.cast_sub (by omega)]; simp
+  rw [hc]
+  have hρ : (2 : ℝ) ≤ ρ := by exact_mod_cast h2
+  have hρo : 2 * (ρ : ℝ) ≤ ρo := by exact_mod_cast hρo
+  have hd : (ρo : ℝ) / 2 ≤ (ρo : ℝ) - ((ρ : ℝ) - 1) := by linarith
+  have hd0 : (0 : ℝ) < (ρo : ℝ) / 2 := by linarith
+  have hq : (C / ((ρo : ℝ) - ((ρ : ℝ) - 1)) ^ 2) ^ 2 ≤ (C / ((ρo : ℝ) / 2) ^ 2) ^ 2 := by
+    gcongr
+  have hr1 : ((ρ : ℝ) - 1) ^ 3 ≤ (ρ : ℝ) ^ 3 := pow_le_pow_left₀ (by linarith) (by linarith) 3
+  calc 216 * ((ρ : ℝ) - 1) ^ 3 * (216 * (ρo : ℝ) ^ 3) *
+        (C / ((ρo : ℝ) - ((ρ : ℝ) - 1)) ^ 2) ^ 2
+      ≤ 216 * (ρ : ℝ) ^ 3 * (216 * (ρo : ℝ) ^ 3) * (C / ((ρo : ℝ) / 2) ^ 2) ^ 2 := by
+        gcongr
+    _ = 746496 * C ^ 2 * (ρ : ℝ) ^ 3 / ρo := by field_simp; ring
+
+/-- **(c3)/(c6)** `Σ_{z ∈ S(ρ-1)} G(t,z)G(z,w)/G(t,w) ≤ 1728 C ρ³ / 4^{2K}` when `t` is
+Harnack-flat over `B(u, W)`. -/
+lemma sum_far_inCluster_le {u t w : {v // v ∈ boxFinset 4 n}} {K ρ W : ℕ} {s C : ℝ}
+    (hC : 0 ≤ C) (hIR : Box4IR C) (hs0 : 0 ≤ s) (hs8 : s ≤ 1 / 8) (h2 : 2 ≤ ρ)
+    (hw : w.1 ∈ slabPts u.1 K) (hρX : 2 * ρ ≤ 4 ^ K) (hW : ρ ≤ W) (hWw : 2 * 4 ^ K ≤ W)
+    (hHt : ∀ y : Site 4, supDist u.1 y ≤ W →
+      |Gc (y - t.1) - Gc (u.1 - t.1)| ≤ s * Gc (u.1 - t.1))
+    (hGt : 0 < Gc (u.1 - t.1)) (hLB : (1 - s) * Gc (w.1 - t.1) ≤ box4G n t w) :
+    ∑ z ∈ box4Sphere n u (ρ - 1), box4G n t z * box4G n z w / box4G n t w ≤
+      1728 * C * (ρ : ℝ) ^ 3 / ((4 : ℝ) ^ K) ^ 2 := by
+  set X : ℕ := 4 ^ K with hXdef
+  have hX0 : 0 < X := by positivity
+  have hwd := slabPts_supDist hw
+  have hHw := abs_le.1 (hHt w.1 (by omega))
+  have hGw : (1 - s) * Gc (u.1 - t.1) ≤ Gc (w.1 - t.1) := by linarith
+  have hs' : 0 < 1 - s := by linarith
+  have htw0 : 0 < box4G n t w :=
+    lt_of_lt_of_le (mul_pos hs' (lt_of_lt_of_le (mul_pos hs' hGt) hGw)) hLB
+  have hc1 : 0 ≤ 4 * C / ((X : ℕ) : ℝ) ^ 2 := div_nonneg (by linarith) (by positivity)
+  have hterm : ∀ z ∈ box4Sphere n u (ρ - 1), box4G n t z * box4G n z w / box4G n t w ≤
+      2 * (4 * C / ((X : ℕ) : ℝ) ^ 2) := by
+    intro z hz
+    have hzd : supDist u.1 z.1 = ρ - 1 := (Finset.mem_filter.1 hz).2
+    have hHz := abs_le.1 (hHt z.1 (by omega))
+    have hgz : box4G n t z ≤ 2 * box4G n t w := by
+      have e1 := box4G_le_Gc n t z
+      have e2 : (1 + s) * Gc (u.1 - t.1) ≤ 2 * ((1 - s) * ((1 - s) * Gc (u.1 - t.1))) := by
+        have : (1 + s) ≤ 2 * ((1 - s) * (1 - s)) := by nlinarith
+        nlinarith
+      have e3 : 2 * ((1 - s) * ((1 - s) * Gc (u.1 - t.1))) ≤ 2 * box4G n t w := by
+        have := mul_le_mul_of_nonneg_left hGw hs'.le
+        linarith
+      linarith
+    have htri := supDist_le_add u.1 z.1 w.1
+    have h2' := box4G_le_of_far (n := n) hC hIR (a := z) (b := w) hX0 (by omega)
+    calc box4G n t z * box4G n z w / box4G n t w
+        = box4G n t z / box4G n t w * box4G n z w := by ring
+      _ ≤ 2 * (4 * C / ((X : ℕ) : ℝ) ^ 2) := by
+          refine mul_le_mul ((div_le_iff₀ htw0).2 hgz) h2' (box4G_nonneg _ _ _) (by norm_num)
+  have hρ1 : 1 ≤ ρ - 1 := by omega
+  have hcard := card_box4Sphere_le n u hρ1
+  have hcr : (((ρ - 1 : ℕ) : ℝ)) ^ 3 ≤ (ρ : ℝ) ^ 3 := by
+    have : ((ρ - 1 : ℕ) : ℝ) ≤ ρ := by exact_mod_cast Nat.sub_le ρ 1
+    exact pow_le_pow_left₀ (by positivity) this 3
+  calc ∑ z ∈ box4Sphere n u (ρ - 1), box4G n t z * box4G n z w / box4G n t w
+      ≤ ∑ _z ∈ box4Sphere n u (ρ - 1), 2 * (4 * C / ((X : ℕ) : ℝ) ^ 2) :=
+        Finset.sum_le_sum hterm
+    _ = (box4Sphere n u (ρ - 1)).card * (2 * (4 * C / ((X : ℕ) : ℝ) ^ 2)) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ (216 * (ρ : ℝ) ^ 3) * (2 * (4 * C / ((X : ℕ) : ℝ) ^ 2)) :=
+        mul_le_mul_of_nonneg_right (hcard.trans (by linarith)) (by linarith)
+    _ = 1728 * C * (ρ : ℝ) ^ 3 / ((4 : ℝ) ^ K) ^ 2 := by
+        rw [hXdef]; push_cast; field_simp; ring
+
+/-- **(c4)** `G(u,t)G(t,w)/G(u,w) ≤ 32 C² C_dg 4^{4K} / d⁴` with `d = ‖t - u‖ ≥ 4·4^K`. -/
+lemma near_pt_term_le {u t w : {v // v ∈ boxFinset 4 n}} {K : ℕ} {s C Cdg : ℝ}
+    (hC : 0 ≤ C) (hIR : Box4IR C) (hs : s ≤ 1 / 2) (hB : DRBox Cdg K)
+    (hw : w.1 ∈ slabPts u.1 K) (hd : 4 * 4 ^ K ≤ supDist u.1 t.1)
+    (hLB : (1 - s) * Gc (w.1 - u.1) ≤ box4G n u w) :
+    ∑ z ∈ ({t} : Finset _), box4G n u z * box4G n z w / box4G n u w ≤
+      32 * C ^ 2 * Cdg * (4 : ℝ) ^ (4 * K) / (supDist u.1 t.1 : ℝ) ^ 4 := by
+  rw [Finset.sum_singleton]
+  set d := supDist u.1 t.1 with hddef
+  have hX : 0 < 4 ^ K := by positivity
+  have hd0 : 0 < d := by omega
+  have hwd := (slabPts_supDist hw).2
+  have htri := supDist_le_add u.1 w.1 t.1
+  have hsym : supDist t.1 w.1 = supDist w.1 t.1 := supDist_comm_k2 _ _
+  have h1 := box4G_le_of_far (n := n) hC hIR (a := u) (b := t) hd0 (by omega)
+  have h2 := box4G_le_of_far (n := n) hC hIR (a := t) (b := w) hd0 (by rw [hsym]; omega)
+  have hinv := inv_box4G_slab_le hs hB hw hLB
+  have hc1 : 0 ≤ 4 * C / (d : ℝ) ^ 2 := div_nonneg (by linarith) (by positivity)
+  calc box4G n u t * box4G n t w / box4G n u w
+      = box4G n u t * box4G n t w * (1 / box4G n u w) := by ring
+    _ ≤ (4 * C / (d : ℝ) ^ 2) * (4 * C / (d : ℝ) ^ 2) * (2 * Cdg * (4 : ℝ) ^ (4 * K)) :=
+        mul_le_mul (mul_le_mul h1 h2 (box4G_nonneg _ _ _) hc1) hinv
+          (div_nonneg zero_le_one (box4G_nonneg _ _ _)) (mul_nonneg hc1 hc1)
+    _ = 32 * C ^ 2 * Cdg * (4 : ℝ) ^ (4 * K) / (d : ℝ) ^ 4 := by
+        have : (0 : ℝ) < d := by exact_mod_cast hd0
+        field_simp; ring
+
+/-- **(c5)** `Σ_{S(ρ-1) × {t}} G² ≤ 3456 C² ρ³ / d⁴` with `d = ‖t - u‖ ≥ 2ρ`. -/
+lemma sum_sq_sphere_pt_le {u t : {v // v ∈ boxFinset 4 n}} {ρ : ℕ} {C : ℝ} (hC : 0 ≤ C)
+    (hIR : Box4IR C) (h2 : 2 ≤ ρ) (hd : 2 * ρ ≤ supDist u.1 t.1) :
+    ∑ p ∈ box4Sphere n u (ρ - 1) ×ˢ ({t} : Finset _), box4G n p.1 p.2 ^ 2 ≤
+      3456 * C ^ 2 * (ρ : ℝ) ^ 3 / (supDist u.1 t.1 : ℝ) ^ 4 := by
+  set d := supDist u.1 t.1 with hddef
+  have hd0 : 0 < d := by omega
+  have hc1 : 0 ≤ 4 * C / (d : ℝ) ^ 2 := div_nonneg (by linarith) (by positivity)
+  have hterm : ∀ p ∈ box4Sphere n u (ρ - 1) ×ˢ ({t} : Finset _),
+      box4G n p.1 p.2 ^ 2 ≤ (4 * C / (d : ℝ) ^ 2) ^ 2 := by
+    intro p hp
+    obtain ⟨hz, ht⟩ := Finset.mem_product.1 hp
+    rw [Finset.mem_singleton] at ht
+    have hzd : supDist u.1 p.1.1 = ρ - 1 := (Finset.mem_filter.1 hz).2
+    have htri := supDist_le_add u.1 p.1.1 t.1
+    have h := box4G_le_of_far (n := n) hC hIR (a := p.1) (b := t) hd0 (by omega)
+    rw [ht]
+    exact pow_le_pow_left₀ (box4G_nonneg _ _ _) h 2
+  have hρ1 : 1 ≤ ρ - 1 := by omega
+  have hcard := card_box4Sphere_le n u hρ1
+  have hcr : (((ρ - 1 : ℕ) : ℝ)) ^ 3 ≤ (ρ : ℝ) ^ 3 := by
+    have : ((ρ - 1 : ℕ) : ℝ) ≤ ρ := by exact_mod_cast Nat.sub_le ρ 1
+    exact pow_le_pow_left₀ (by positivity) this 3
+  calc ∑ p ∈ box4Sphere n u (ρ - 1) ×ˢ ({t} : Finset _), box4G n p.1 p.2 ^ 2
+      ≤ ∑ _p ∈ box4Sphere n u (ρ - 1) ×ˢ ({t} : Finset _), (4 * C / (d : ℝ) ^ 2) ^ 2 :=
+        Finset.sum_le_sum hterm
+    _ = (box4Sphere n u (ρ - 1)).card * (4 * C / (d : ℝ) ^ 2) ^ 2 := by
+        rw [Finset.sum_const, nsmul_eq_mul, Finset.card_product, Finset.card_singleton]
+        push_cast; ring
+    _ ≤ (216 * (ρ : ℝ) ^ 3) * (4 * C / (d : ℝ) ^ 2) ^ 2 :=
+        mul_le_mul_of_nonneg_right (hcard.trans (by linarith)) (by positivity)
+    _ = 3456 * C ^ 2 * (ρ : ℝ) ^ 3 / (d : ℝ) ^ 4 := by
+        have : (0 : ℝ) < d := by exact_mod_cast hd0
+        field_simp; ring
+
+end CrossSize
+
 end Triviality
 end Ising
 end StatMech
