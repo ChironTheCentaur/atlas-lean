@@ -404,6 +404,204 @@ theorem twoCross_of_oneSided (u : {v // v ∈ boxFinset 4 n}) {r₁ w wh r₂ : 
 
 end OneSided
 
+/-! ## C. Two-source sub-annulus merge chain -/
+
+section TwoSourceSplit
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+variable (G : SimpleGraph V) [DecidableRel G.Adj]
+
+open Classical in
+/-- **Domain-Markov bound for crossing events, two sources (0 Props).** #142's
+`condHitDeficit_crossing_le` for the pair weight with sources `(A, B)`:
+`condHitDeficit ≤ Σ_{a on Q} w(a₁) w(a₂) max 0 (c₀ Z_{¬Q}^{B₁,B₂}[1] - Z_{¬Q}^{B₁,B₂}[E_k])`,
+`B₁ = ∂a₁ ∆ A`, `B₂ = ∂a₂ ∆ B`. -/
+theorem condHitDeficit_crossing_le2 {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeFinset, 0 ≤ J e) (A B : Finset V) (Q : Sym2 V → Prop)
+    (E : ℕ → (↥G.edgeFinset → ℕ) × (↥G.edgeFinset → ℕ) → Prop)
+    (Pin Pext : ℕ → Sym2 V → Prop) [∀ j, DecidablePred (Pin j)] [∀ j, DecidablePred (Pext j)]
+    (hE : ∀ j p, E j p ↔ ¬ TwoDisjointBufferCrossings G (Pin j) (Pext j) (pairSumE G p))
+    (I : Finset ℕ) {c₀ : ℝ} (hc₀ : 0 ≤ c₀) (k : ℕ)
+    (hin : ∀ e, ¬ Pin k e ∧ ¬ Pext k e → ¬ Q e)
+    (hext : ∀ j ∈ I, k < j → ∀ e, ¬ Pin j e ∧ ¬ Pext j e → Q e) :
+    condHitDeficit (pairW G β J A B) E I c₀ k ≤
+      ∑' a, extW G β J Q a * max 0 (c₀ * wInt (inPairW2 G β J Q A B a) (fun _ => 1) -
+        wInt (inPairW2 G β J Q A B a) (fun b => if E k (b.1.1, b.2.1) then 1 else 0)) := by
+  have hw := summable_pairW G β J A B
+  have hw0 := pairW_nonneg G hβ hJ A B
+  have hH : ∀ a b, hitPattern E (I.filter (k < ·)) ((pairSplit G Q).symm (a, b)) =
+      hitPattern E (I.filter (k < ·)) (a.1.1, a.2.1) := by
+    intro a b
+    have hjE : ∀ j ∈ I.filter (k < ·),
+        (E j ((pairSplit G Q).symm (a, b)) ↔ E j (a.1.1, a.2.1)) := fun j hj => by
+      obtain ⟨hjI, hkj⟩ := Finset.mem_filter.1 hj
+      rw [hE, hE]
+      exact not_congr (twoCross_congr G (hext j hjI hkj) (restrictCur_pairSumE_split_ext G Q a b))
+    ext j
+    unfold hitPattern
+    constructor
+    · intro h
+      obtain ⟨h1, h2⟩ := Finset.mem_filter.1 h
+      exact Finset.mem_filter.2 ⟨h1, (hjE j h1).1 h2⟩
+    · intro h
+      obtain ⟨h1, h2⟩ := Finset.mem_filter.1 h
+      exact Finset.mem_filter.2 ⟨h1, (hjE j h1).2 h2⟩
+  have hEk : ∀ a b, E k ((pairSplit G Q).symm (a, b)) ↔ E k (b.1.1, b.2.1) := by
+    intro a b
+    rw [hE, hE]
+    exact not_congr (twoCross_congr G hin (restrictCur_pairSumE_split_in G Q a b))
+  refine (condHitDeficit_le_of_split hw hw0 (pairSplit G Q) E I hc₀ k _ hH _ hEk).trans
+    (le_of_eq (tsum_congr fun a => ?_))
+  simp_rw [pairW_pairSplit_symm2]
+  unfold wInt
+  simp_rw [mul_one, mul_assoc]
+  rw [tsum_mul_left, tsum_mul_left]
+  have hx := extW_nonneg G hβ hJ Q a
+  rw [show ∀ S SE : ℝ, c₀ * (extW G β J Q a * S) - extW G β J Q a * SE =
+      extW G β J Q a * (c₀ * S - SE) from fun S SE => by ring, mul_max_of_nonneg _ _ hx,
+    mul_zero]
+
+end TwoSourceSplit
+
+section TwoSourceBoxChain
+
+open Classical in
+/-- **Exact domain-Markov reduction on half-open sub-annuli, two sources (0 Props).** -/
+theorem ivSubMergeD_condHitDeficit_le2 (n : ℕ) (x₁ x₂ u : {v // v ∈ boxFinset 4 n})
+    {r : ℕ → ℕ} (hr : Monotone r) (I : Finset ℕ) {c₀ : ℝ} (hc₀ : 0 ≤ c₀) (i : ℕ) :
+    condHitDeficit (ivPairW2 n x₁ x₂ u) (ivSubMergeD n u r) I c₀ i ≤
+      ∑' a, ivExtW n u (r (i + 1)) a *
+        max 0 (c₀ * wInt (ivBallW2 n x₁ x₂ u (r (i + 1)) a) (fun _ => 1) -
+          wInt (ivBallW2 n x₁ x₂ u (r (i + 1)) a)
+            (fun b => if ivSubMergeD n u r i (b.1.1, b.2.1) then 1 else 0)) := by
+  set G := graphS 4 (boxFinset 4 n)
+  have hJ : ∀ e ∈ G.edgeFinset, 0 ≤ unitEdgeCoupling G e := fun e _ =>
+    unitEdgeCoupling_nonneg G e
+  refine condHitDeficit_crossing_le2 G betaC_four_pos.le hJ (pairSrc x₁ u) (pairSrc x₂ u)
+    (fun e => ¬ ivInnerEdge n u (r (i + 1)) e) (ivSubMergeD n u r) (fun j => ivInnerEdge n u (r j))
+    (fun j e => ¬ ivInnerEdge n u (r (j + 1)) e) (fun _ _ => Iff.rfl) I hc₀ i (fun e h => h.2) ?_
+  intro j _ hij e he hin
+  exact he.1 fun v hv => lt_of_lt_of_le (hin v hv) (hr (Nat.succ_le_of_lt hij))
+
+open Classical in
+/-- **Ball merge from its pieces, two sources (0 Props).** #152's `ivBallMerge_of_pieces` for
+the interior pair weight of `Z^{x₁u, x₂u}`. -/
+theorem ivBallMerge_of_pieces2 (n : ℕ) (x₁ x₂ u : {v // v ∈ boxFinset 4 n}) (r : ℕ → ℕ)
+    (i : ℕ) (a : IvExtPair n u (r (i + 1))) {c₁ ε₁ ε₂ : ℝ}
+    (hI : c₁ * wInt (ivBallW2 n x₁ x₂ u (r (i + 1)) a) (fun _ => 1) ≤
+      ivBallInter2 n x₁ x₂ u (r i) (r (i + 1)) a +
+        ε₁ * wInt (ivBallW2 n x₁ x₂ u (r (i + 1)) a) (fun _ => 1))
+    (hP : ivBallFail2 n x₁ x₂ u (r i) (r (i + 1)) a ≤
+      ε₂ * wInt (ivBallW2 n x₁ x₂ u (r (i + 1)) a) (fun _ => 1)) :
+    c₁ * wInt (ivBallW2 n x₁ x₂ u (r (i + 1)) a) (fun _ => 1) ≤
+      wInt (ivBallW2 n x₁ x₂ u (r (i + 1)) a)
+          (fun b => if ivSubMergeD n u r i (b.1.1, b.2.1) then 1 else 0) +
+        (ε₁ + ε₂) * wInt (ivBallW2 n x₁ x₂ u (r (i + 1)) a) (fun _ => 1) := by
+  set G := graphS 4 (boxFinset 4 n)
+  have hJ : ∀ e ∈ G.edgeFinset, 0 ≤ unitEdgeCoupling G e := fun e _ =>
+    unitEdgeCoupling_nonneg G e
+  unfold ivBallInter2 at hI
+  unfold ivBallFail2 at hP
+  have hdec := wInt_ind_le_of_decomp (w := ivBallW2 n x₁ x₂ u (r (i + 1)) a)
+    (summable_inPairW2 G (Ising.betaC 4) (unitEdgeCoupling G)
+      (fun e => ¬ ivInnerEdge n u (r (i + 1)) e) (pairSrc x₁ u) (pairSrc x₂ u) a)
+    (inPairW2_nonneg G betaC_four_pos.le hJ _ _ _ a)
+    (fun b => ¬ TwoDisjointBufferCrossings G (ivInnerEdge n u (r i))
+      (fun e => ¬ ivInnerEdge n u (r (i + 1)) e) b.1.1)
+    (fun b => ¬ TwoDisjointBufferCrossings G (ivInnerEdge n u (r i))
+      (fun e => ¬ ivInnerEdge n u (r (i + 1)) e) b.2.1)
+    (fun b => BufCrossInter G (ivInnerEdge n u (r i))
+      (fun e => ¬ ivInnerEdge n u (r (i + 1)) e) b.1.1 b.2.1)
+    (fun b => BufCrossCover G (ivInnerEdge n u (r i))
+      (fun e => ¬ ivInnerEdge n u (r (i + 1)) e) b.1.1 b.2.1)
+    (fun b => ivSubMergeD n u r i (b.1.1, b.2.1))
+    (fun b h₁ h₂ hI hC => not_twoDisjointBufferCrossings_of_inter_cover G b.1.1 b.2.1 h₁ h₂ hI hC)
+  simp only [not_not] at hdec
+  have hcov : wInt (ivBallW2 n x₁ x₂ u (r (i + 1)) a) (fun b =>
+        if ¬ BufCrossCover G (ivInnerEdge n u (r i))
+          (fun e => ¬ ivInnerEdge n u (r (i + 1)) e) b.1.1 b.2.1 then 1 else 0) =
+      wInt (ivBallW2 n x₁ x₂ u (r (i + 1)) a) (fun b =>
+        if BufCrossCover G (ivInnerEdge n u (r i))
+          (fun e => ¬ ivInnerEdge n u (r (i + 1)) e) b.1.1 b.2.1 then 0 else 1) := by
+    unfold wInt
+    refine tsum_congr fun b => ?_
+    dsimp only
+    split_ifs <;> simp_all
+  rw [hcov] at hdec
+  change c₁ * _ ≤ _
+  linarith
+
+open Classical in
+/-- **Two disjoint crossings of a two-source pair from the two-source pieces (0 Props).** If
+`InfVol4BallMergePieces2` holds on monotone sub-radii `r_0 ≤ … ≤ r_M`, then for `x₁, x₂` at
+distance `≥ ρout` from `u`, the weight under `Z^{x₁u, x₂u}` of "`n₁ + n₂` has two disjoint
+crossings of `[r_0, r_M)`" is at most
+`((1 - c₁)^M + Σ_{i < M} (c₁ δ_i + ε₁_i + ε₂_i)) · Z^{x₁u}[1] Z^{x₂u}[1]`. -/
+theorem ivPairW2_twoCross_le_of_pieces2 {T : ℕ → Finset ℕ} {ρout : ℕ → ℕ → ℕ} {M : ℕ → ℕ}
+    {r : ℕ → ℕ → ℕ → ℕ} {c₁ : ℝ} {δ ε₁ ε₂ : ℕ → ℕ → ℝ} (hc0 : 0 ≤ c₁) (hc1 : c₁ ≤ 1)
+    (hr : ∀ R j, Monotone (r R j)) (hε₁ : ∀ R i, 0 ≤ ε₁ R i) (hε₂ : ∀ R i, 0 ≤ ε₂ R i)
+    (h : InfVol4BallMergePieces2 T ρout M r c₁ δ ε₁ ε₂) :
+    ∀ᶠ R in atTop, ∀ᶠ n : ℕ in atTop, ∀ j ∈ T R, ∀ u x₁ x₂ : {v // v ∈ boxFinset 4 n},
+      ρout R j ≤ supDist u.1 x₁.1 → ρout R j ≤ supDist u.1 x₂.1 →
+        wInt (ivPairW2 n x₁ x₂ u) (fun p => if TwoDisjointBufferCrossings
+            (graphS 4 (boxFinset 4 n)) (ivInnerEdge n u (r R j 0))
+            (fun e => ¬ ivInnerEdge n u (r R j (M R)) e)
+            (pairSumE (graphS 4 (boxFinset 4 n)) p) then 1 else 0) ≤
+          ((1 - c₁) ^ M R + ∑ i ∈ range (M R), (c₁ * δ R i + (ε₁ R i + ε₂ R i))) *
+            (wInt (ivSingleW n x₁ u) (fun _ => 1) * wInt (ivSingleW n x₂ u) (fun _ => 1)) := by
+  filter_upwards [h] with R hR
+  filter_upwards [hR] with n hn j hj u x₁ x₂ h₁ h₂
+  set G := graphS 4 (boxFinset 4 n)
+  have hJ : ∀ e ∈ G.edgeFinset, 0 ≤ unitEdgeCoupling G e := fun e _ =>
+    unitEdgeCoupling_nonneg G e
+  have hw := summable_pairW G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc x₁ u) (pairSrc x₂ u)
+  have hw0 := pairW_nonneg G betaC_four_pos.le hJ (pairSrc x₁ u) (pairSrc x₂ u)
+  set E := ivSubMergeD n u (r R j)
+  set Z := wInt (ivSingleW n x₁ u) (fun _ => 1) * wInt (ivSingleW n x₂ u) (fun _ => 1)
+  have hstep : wInt (ivPairW2 n x₁ x₂ u) (fun p => if TwoDisjointBufferCrossings G
+      (ivInnerEdge n u (r R j 0)) (fun e => ¬ ivInnerEdge n u (r R j (M R)) e)
+        (pairSumE G p) then 1 else 0) ≤
+      wInt (ivPairW2 n x₁ x₂ u) (fun p => if ∀ i ∈ range (M R), ¬ E i p then 1 else 0) := by
+    refine wInt_mono hw0 (summable_mul_of_abs_le hw hw0 fun p => abs_ite_one_zero_le _)
+      (summable_mul_of_abs_le hw hw0 fun p => abs_ite_one_zero_le _) fun p => ?_
+    split_ifs with h1 h2
+    · exact le_rfl
+    · refine absurd (fun i hi => ?_) h2
+      have hi' := Finset.mem_range.1 hi
+      exact not_not.2 (twoDisjointBufferCrossings_mono G
+        (fun e he v hv => (he v hv).trans_le (hr R j (Nat.zero_le i)))
+        (fun e he hin => he fun v hv => (hin v hv).trans_le (hr R j hi')) h1)
+    · exact zero_le_one
+    · exact le_rfl
+  have hdef : ∀ i ∈ range (M R), condHitDeficit (ivPairW2 n x₁ x₂ u) E (range (M R)) c₁ i ≤
+      (c₁ * δ R i + (ε₁ R i + ε₂ R i)) * Z := by
+    intro i hi
+    obtain ⟨GoodExt, hG, hB⟩ := hn j hj u x₁ x₂ h₁ h₂ i (Finset.mem_range.1 hi)
+    obtain ⟨hs, hX, hS, heq⟩ := ivExtBall2_basics n x₁ x₂ u (r R j (i + 1))
+    have hSE : ∀ a, 0 ≤ wInt (ivBallW2 n x₁ x₂ u (r R j (i + 1)) a)
+        (fun b => if ivSubMergeD n u (r R j) i (b.1.1, b.2.1) then 1 else 0) := fun a =>
+      (ivBallW2_unit n x₁ x₂ u _ a (fun b => by split_ifs <;> norm_num)
+        (fun b => by split_ifs <;> norm_num)).1
+    refine (ivSubMergeD_condHitDeficit_le2 n x₁ x₂ u (hr R j) _ hc0 i).trans ?_
+    refine (tsum_deficit_le_goodBad (X := ivExtW n u (r R j (i + 1)))
+      (S := fun a => wInt (ivBallW2 n x₁ x₂ u (r R j (i + 1)) a) (fun _ => 1))
+      (SE := fun a => wInt (ivBallW2 n x₁ x₂ u (r R j (i + 1)) a)
+        (fun b => if ivSubMergeD n u (r R j) i (b.1.1, b.2.1) then 1 else 0))
+      GoodExt hX hS hSE hs hc0 (add_nonneg (hε₁ R i) (hε₂ R i))
+      (fun a ha => ivBallMerge_of_pieces2 n x₁ x₂ u (r R j) i a (hG a ha).1 (hG a ha).2)).trans ?_
+    rw [heq, wInt_ivPairW2_one]
+    calc c₁ * (∑' a, ivExtW n u (r R j (i + 1)) a * (if GoodExt a then 0 else 1) *
+            wInt (ivBallW2 n x₁ x₂ u (r R j (i + 1)) a) (fun _ => 1)) + (ε₁ R i + ε₂ R i) * Z
+        ≤ c₁ * (δ R i * Z) + (ε₁ R i + ε₂ R i) * Z := by gcongr
+      _ = (c₁ * δ R i + (ε₁ R i + ε₂ R i)) * Z := by ring
+  refine hstep.trans ((wInt_noHit_le_deficit_sum hw hw0 E hc0 hc1 _).trans ?_)
+  rw [show wInt (pairW G (Ising.betaC 4) (unitEdgeCoupling G) (pairSrc x₁ u) (pairSrc x₂ u))
+      (fun _ => 1) = Z from wInt_ivPairW2_one n x₁ x₂ u, Finset.card_range, add_mul,
+    Finset.sum_mul]
+  exact (add_le_add_iff_left _).2 (Finset.sum_le_sum hdef)
+
+end TwoSourceBoxChain
+
 end Triviality
 end Ising
 end StatMech
