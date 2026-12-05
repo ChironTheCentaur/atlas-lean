@@ -394,4 +394,85 @@ theorem toeplitzBounded_comp_sub_iff (g : ℂ → ℂ) (a : ℂ) :
   refine ⟨fun h => ?_, fun h => h.comp_sub a⟩
   simpa using h.comp_sub (-a)
 
+/-! ### Bounded symbols -/
+
+/-- Cauchy–Schwarz for `fockMeasure`: `∫ |f| |φ| dμ ≤ ‖f‖ ‖φ‖` for `f, φ ∈ L²(dμ)`. -/
+theorem integral_norm_mul_norm_le {f φ : ℂ → ℂ} (hf : MemLp f 2 fockMeasure)
+    (hφ : MemLp φ 2 fockMeasure) :
+    ∫ z, ‖f z‖ * ‖φ z‖ ∂fockMeasure ≤ l2Norm f * l2Norm φ := by
+  have hf' : MemLp (fun z => ‖f z‖) (ENNReal.ofReal 2) fockMeasure := by
+    rw [ENNReal.ofReal_ofNat]; exact hf.norm
+  have hφ' : MemLp (fun z => ‖φ z‖) (ENNReal.ofReal 2) fockMeasure := by
+    rw [ENNReal.ofReal_ofNat]; exact hφ.norm
+  have h := integral_mul_le_Lp_mul_Lq_of_nonneg Real.HolderConjugate.two_two
+    (Filter.Eventually.of_forall fun z => norm_nonneg (f z))
+    (Filter.Eventually.of_forall fun z => norm_nonneg (φ z)) hf' hφ'
+  simpa only [Real.rpow_two, l2Norm] using h
+
+/-- **Bounded symbols give bounded Toeplitz forms**, with constant `sup |g|`
+(no measurability of `g` is needed: the Bochner integral is `0` otherwise). -/
+theorem toeplitzBounded_of_norm_le (g : ℂ → ℂ) (M : ℝ) (hM : ∀ z, ‖g z‖ ≤ M) :
+    ToeplitzBounded g := by
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
+  refine ⟨M, fun m m' b c b' d => ?_⟩
+  have hf := memLp_combo b c
+  have hφ := memLp_combo b' d
+  have hint : Integrable (fun z => ‖combo b c z‖ * ‖combo b' d z‖) fockMeasure := by
+    have := hf.norm.integrable_mul hφ.norm
+    simpa [Pi.mul_def] using this
+  calc ‖∫ z, g z * combo b c z * (starRingEnd ℂ) (combo b' d z) ∂fockMeasure‖
+      ≤ ∫ z, ‖g z * combo b c z * (starRingEnd ℂ) (combo b' d z)‖ ∂fockMeasure :=
+        norm_integral_le_integral_norm _
+    _ ≤ ∫ z, M * (‖combo b c z‖ * ‖combo b' d z‖) ∂fockMeasure := by
+        refine integral_mono_of_nonneg (Filter.Eventually.of_forall fun z => norm_nonneg _)
+          (hint.const_mul M) (Filter.Eventually.of_forall fun z => ?_)
+        simp only [norm_mul, Complex.norm_conj]
+        rw [mul_assoc]
+        exact mul_le_mul_of_nonneg_right (hM z) (by positivity)
+    _ = M * ∫ z, ‖combo b c z‖ * ‖combo b' d z‖ ∂fockMeasure := integral_const_mul _ _
+    _ ≤ M * (l2Norm (combo b c) * l2Norm (combo b' d)) := by
+        gcongr; exact integral_norm_mul_norm_le hf hφ
+    _ = M * l2Norm (combo b c) * l2Norm (combo b' d) := by ring
+
+/-- **Bounded symbols have bounded heat transforms**, with the same bound. -/
+theorem norm_heatTransform_le_of_norm_le (g : ℂ → ℂ) (M : ℝ) (hM : ∀ z, ‖g z‖ ≤ M) (z : ℂ) :
+    ‖heatTransform g z‖ ≤ M := by
+  have hG : Integrable (fun w : ℂ => Real.exp (-‖z - w‖ ^ 2)) := by
+    refine (integrable_exp_neg_mul_sq_norm_sub (c := 1) one_pos z).congr
+      (Filter.Eventually.of_forall fun w => ?_)
+    simp only [neg_mul, one_mul, norm_sub_rev w z]
+  have hGi : ∫ w : ℂ, Real.exp (-‖z - w‖ ^ 2) = Real.pi := by
+    have h := integral_exp_neg_mul_sq_norm_sub (c := 1) one_pos z
+    simp only [neg_mul, one_mul, div_one, norm_sub_rev _ z] at h
+    exact h
+  rw [heatTransform, norm_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg Real.pi_pos.le]
+  have hle : ‖∫ w, g w * (Real.exp (-‖z - w‖ ^ 2) : ℂ)‖ ≤ M * Real.pi := by
+    refine (norm_integral_le_integral_norm _).trans ?_
+    rw [← hGi, ← integral_const_mul]
+    refine integral_mono_of_nonneg (Filter.Eventually.of_forall fun w => norm_nonneg _)
+      (hG.const_mul M) (Filter.Eventually.of_forall fun w => ?_)
+    simp only [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact mul_le_mul_of_nonneg_right (hM w) (Real.exp_pos _).le
+  calc Real.pi⁻¹ * ‖∫ w, g w * (Real.exp (-‖z - w‖ ^ 2) : ℂ)‖
+      ≤ Real.pi⁻¹ * (M * Real.pi) := by gcongr
+    _ = M := by field_simp
+
+/-- **Bounded-symbol baseline:** a bounded symbol satisfies both sides of the
+Berger–Coburn equivalence. -/
+theorem bounded_symbol_baseline (g : ℂ → ℂ) (M : ℝ) (hM : ∀ z, ‖g z‖ ≤ M) :
+    ToeplitzBounded g ∧ ∃ M' : ℝ, ∀ z, ‖heatTransform g z‖ ≤ M' :=
+  ⟨toeplitzBounded_of_norm_le g M hM, M, norm_heatTransform_le_of_norm_le g M hM⟩
+
+/-- A bounded measurable symbol is admissible: `g k_a ∈ L²(dμ)` for every `a`. -/
+theorem integrable_norm_mul_coherent_sq_of_norm_le (g : ℂ → ℂ) (hg : Measurable g) (M : ℝ)
+    (hM : ∀ z, ‖g z‖ ≤ M) (a : ℂ) :
+    Integrable (fun z => ‖g z * coherent a z‖ ^ 2) fockMeasure := by
+  have hcoh : Continuous (coherent a) := by unfold coherent; fun_prop
+  have hgk : MemLp (fun z => g z * coherent a z) 2 fockMeasure :=
+    (memLp_coherent a).of_le_mul (c := M)
+      (hg.mul hcoh.measurable).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun z => by
+        rw [norm_mul]; exact mul_le_mul_of_nonneg_right (hM z) (norm_nonneg _))
+  exact (memLp_two_iff_integrable_sq_norm hgk.aestronglyMeasurable).1 hgk
+
 end MathlibExt.Analysis.InnerProductSpace.FockBergerCoburn
