@@ -62,7 +62,6 @@ example : Tendsto t2DRN atTop atTop := tendsto_t2DRN
 #print axioms gh_step_rel
 #print axioms gh_run_rel
 #print axioms gc_harnack_rel
-#print axioms drRatio
 #print axioms drRatio_nonneg
 #print axioms DrReg
 #print axioms drS
@@ -76,7 +75,6 @@ example : Tendsto t2DRN atTop atTop := tendsto_t2DRN
 #print axioms card_box_four_pow_succ_le
 #print axioms box_sum_step
 #print axioms box_sum_le_drS
-#print axioms drCdiag
 #print axioms doubleRegular4_box_sum_le
 #print axioms drIrr
 #print axioms drSOk

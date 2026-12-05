@@ -61,6 +61,10 @@ open StatMech.Ising StatMech.Ising.Infrared
 
 local notation "Gc" => freePhysTwoPoint 4 (Ising.betaC 4)
 
+/-- The drop ratio `4⁹⁶` of a double-regular run (a notation, not a constant: a real `def`
+equal to `4⁹⁶` sends `<` elaboration into deep recursion outside module mode). -/
+local notation "R96" => ((4 : ℝ) ^ 96)
+
 /-! ## A. Relative Harnack from the relative axis gradient -/
 
 section RelHarnack
@@ -243,14 +247,11 @@ end RelHarnack
 
 section DoubleRegular
 
-/-- The drop ratio `4⁹⁶` of a double-regular run. -/
-@[irreducible] def drRatio : ℝ := 4 ^ 96
-
-lemma drRatio_nonneg : (0 : ℝ) ≤ drRatio := by
-  norm_num [drRatio]
+lemma drRatio_nonneg : (0 : ℝ) ≤ R96 := by
+  positivity
 
 /-- `a_s ≤ 4⁹⁶ a_{s+1}`. -/
-def DrReg (s : ℕ) : Prop := critAxis4 s ≤ drRatio * critAxis4 (s + 1)
+def DrReg (s : ℕ) : Prop := critAxis4 s ≤ R96 * critAxis4 (s + 1)
 
 noncomputable instance (s : ℕ) : Decidable (DrReg s) := Classical.dec _
 
@@ -275,30 +276,30 @@ lemma DoubleRegular4.axis_le {K : ℕ} (h : DoubleRegular4 K) :
     critAxis4 (K - 1) ≤ (4 : ℝ) ^ 288 * critAxis4 (K + 2) := by
   obtain ⟨hK, h1, h2, h3, -⟩ := h
   have e : K - 1 + 1 = K := by omega
-  have h1' : critAxis4 (K - 1) ≤ drRatio * critAxis4 K := by
+  have h1' : critAxis4 (K - 1) ≤ R96 * critAxis4 K := by
     have := h1; rw [DrReg, e] at this; exact this
-  have h3' : critAxis4 (K + 1) ≤ drRatio * critAxis4 (K + 2) := h3
+  have h3' : critAxis4 (K + 1) ≤ R96 * critAxis4 (K + 2) := h3
   have hr := drRatio_nonneg
-  have e2 : (4 : ℝ) ^ 288 = drRatio * (drRatio * drRatio) := by
-    rw [drRatio, ← pow_add, ← pow_add]
+  have e2 : (4 : ℝ) ^ 288 = R96 * (R96 * R96) := by
+    simp only [← pow_add]
   rw [e2]
-  calc critAxis4 (K - 1) ≤ drRatio * critAxis4 K := h1'
-    _ ≤ drRatio * (drRatio * critAxis4 (K + 1)) := mul_le_mul_of_nonneg_left h2 hr
-    _ ≤ drRatio * (drRatio * (drRatio * critAxis4 (K + 2))) :=
+  calc critAxis4 (K - 1) ≤ R96 * critAxis4 K := h1'
+    _ ≤ R96 * (R96 * critAxis4 (K + 1)) := mul_le_mul_of_nonneg_left h2 hr
+    _ ≤ R96 * (R96 * (R96 * critAxis4 (K + 2))) :=
         mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h3' hr) hr
-    _ = drRatio * (drRatio * drRatio) * critAxis4 (K + 2) := by ring
+    _ = R96 * (R96 * R96) * critAxis4 (K + 2) := by ring
 
 /-- `a_K ≤ 4¹⁹² a_{K+2}` at a double-regular scale. -/
 lemma DoubleRegular4.axis_le_two {K : ℕ} (h : DoubleRegular4 K) :
     critAxis4 K ≤ (4 : ℝ) ^ 192 * critAxis4 (K + 2) := by
   obtain ⟨-, -, h2, h3, -⟩ := h
-  have h3' : critAxis4 (K + 1) ≤ drRatio * critAxis4 (K + 2) := h3
+  have h3' : critAxis4 (K + 1) ≤ R96 * critAxis4 (K + 2) := h3
   have hr := drRatio_nonneg
-  have e2 : (4 : ℝ) ^ 192 = drRatio * drRatio := by rw [drRatio, ← pow_add]
+  have e2 : (4 : ℝ) ^ 192 = R96 * R96 := by simp only [← pow_add]
   rw [e2]
-  calc critAxis4 K ≤ drRatio * critAxis4 (K + 1) := h2
-    _ ≤ drRatio * (drRatio * critAxis4 (K + 2)) := mul_le_mul_of_nonneg_left h3' hr
-    _ = drRatio * drRatio * critAxis4 (K + 2) := by ring
+  calc critAxis4 K ≤ R96 * critAxis4 (K + 1) := h2
+    _ ≤ R96 * (R96 * critAxis4 (K + 2)) := mul_le_mul_of_nonneg_left h3' hr
+    _ = R96 * R96 * critAxis4 (K + 2) := by ring
 
 /-- On `‖z‖_∞ ≤ 2·4^K`: `a_{K+2} ≤ G(z)`. -/
 lemma critAxis4_add_two_le {K : ℕ} (z : Site 4) (hz : ∀ k, |z k| ≤ ((2 * 4 ^ K : ℕ) : ℤ)) :
@@ -420,14 +421,12 @@ theorem box_sum_le_drS (K : ℕ) : ∑ y ∈ boxFinset 4 (4 ^ (K + 1)), Gc y ≤
   unfold drS
   linarith
 
-/-- The uniform diagonal constant `C_diag = 20736 · 256 · 4¹⁹²`. -/
-@[irreducible] def drCdiag : ℝ := 20736 * 256 * 4 ^ 192
-
 /-- **Uniform diagonal ratio at a double-regular scale:** for `‖z‖_∞ ≤ 2·4^K`,
 `∑_{‖y‖_∞ ≤ 4^{K+1}} G(y) ≤ C_diag · 4^{4K} · G(z)`. -/
 theorem doubleRegular4_box_sum_le {K : ℕ} (hK : DoubleRegular4 K) (z : Site 4)
     (hz : ∀ k, |z k| ≤ ((2 * 4 ^ K : ℕ) : ℤ)) :
-    ∑ y ∈ boxFinset 4 (4 ^ (K + 1)), Gc y ≤ drCdiag * (4 : ℝ) ^ (4 * K) * Gc z := by
+    ∑ y ∈ boxFinset 4 (4 ^ (K + 1)), Gc y ≤
+      20736 * 256 * (4 : ℝ) ^ 192 * (4 : ℝ) ^ (4 * K) * Gc z := by
   have h1 := box_sum_le_drS K
   have h2 : drS K ≤ 256 * (4 : ℝ) ^ (4 * K) * critAxis4 K := hK.2.2.2.2
   have h3 := hK.axis_le_two
@@ -438,7 +437,7 @@ theorem doubleRegular4_box_sum_le {K : ℕ} (hK : DoubleRegular4 K) (z : Site 4)
     _ ≤ 20736 * (256 * (4 : ℝ) ^ (4 * K) * ((4 : ℝ) ^ 192 * critAxis4 (K + 2))) := by
         gcongr
     _ ≤ 20736 * (256 * (4 : ℝ) ^ (4 * K) * ((4 : ℝ) ^ 192 * Gc z)) := by gcongr
-    _ = drCdiag * (4 : ℝ) ^ (4 * K) * Gc z := by unfold drCdiag; ring
+    _ = 20736 * 256 * (4 : ℝ) ^ 192 * (4 : ℝ) ^ (4 * K) * Gc z := by ring
 
 end DoubleRegular
 
@@ -465,12 +464,12 @@ lemma Ico_add_succ_eq_insert (A n : ℕ) :
 
 /-- Telescoping: every scale with `a_s > 4⁹⁶ a_{s+1}` costs a factor `4⁹⁶`. -/
 lemma critAxis4_mul_drRatio_pow_le (A n : ℕ) :
-    critAxis4 (A + n) * drRatio ^ (drIrr A (A + n)).card ≤ critAxis4 A := by
+    critAxis4 (A + n) * R96 ^ (drIrr A (A + n)).card ≤ critAxis4 A := by
   induction n with
   | zero => simp [drIrr]
   | succ n ih =>
     have hR := drRatio_nonneg
-    have hpow0 : (0 : ℝ) ≤ drRatio ^ (drIrr A (A + n)).card := pow_nonneg hR _
+    have hpow0 : (0 : ℝ) ≤ R96 ^ (drIrr A (A + n)).card := pow_nonneg hR _
     have hset : drIrr A (A + (n + 1)) =
         if DrReg (A + n) then drIrr A (A + n) else insert (A + n) (drIrr A (A + n)) := by
       rw [show A + (n + 1) = A + n + 1 by ring, drIrr, Ico_add_succ_eq_insert,
@@ -487,12 +486,13 @@ lemma critAxis4_mul_drRatio_pow_le (A n : ℕ) :
       have hnot : A + n ∉ drIrr A (A + n) := by simp [drIrr]
       rw [Finset.card_insert_of_notMem hnot, pow_succ]
       unfold DrReg at h
-      have hlt : drRatio * critAxis4 (A + n + 1) < critAxis4 (A + n) := lt_of_not_ge h
-      calc critAxis4 (A + (n + 1)) * (drRatio ^ (drIrr A (A + n)).card * drRatio)
-          = (drRatio * critAxis4 (A + n + 1)) * drRatio ^ (drIrr A (A + n)).card := by
+      have hlt : R96 * critAxis4 (A + n + 1) ≤ critAxis4 (A + n) :=
+        (le_total _ _).resolve_left h
+      calc critAxis4 (A + (n + 1)) * (R96 ^ (drIrr A (A + n)).card * R96)
+          = (R96 * critAxis4 (A + n + 1)) * R96 ^ (drIrr A (A + n)).card := by
             rw [show A + (n + 1) = A + n + 1 by omega]; ring
-        _ ≤ critAxis4 (A + n) * drRatio ^ (drIrr A (A + n)).card :=
-            mul_le_mul_of_nonneg_right hlt.le hpow0
+        _ ≤ critAxis4 (A + n) * R96 ^ (drIrr A (A + n)).card :=
+            mul_le_mul_of_nonneg_right hlt hpow0
         _ ≤ critAxis4 A := ih
 
 /-- **Few scales with a `4⁹⁶` drop:** `96 · #drIrr[A, B) + 2A ≤ 3B + t`. -/
@@ -508,7 +508,7 @@ theorem drIrr_card_le : ∃ t : ℕ, ∀ A B : ℕ, A ≤ B → 96 * (drIrr A B)
   have hhi := hup A
   have hkey : criticalAxisConst 4 * (4 : ℝ) ^ (96 * N + 2 * A) ≤
       C * (4 : ℝ) ^ (3 * (A + n)) := by
-    have hR : drRatio ^ N = (4 : ℝ) ^ (96 * N) := by rw [drRatio, ← pow_mul]
+    have hR : R96 ^ N = (4 : ℝ) ^ (96 * N) := by rw [← pow_mul]
     have h4B : (0 : ℝ) < ((4 : ℝ) ^ (A + n)) ^ 3 := by positivity
     have h4A : (0 : ℝ) < ((4 : ℝ) ^ A) ^ 2 := by positivity
     have hchain : criticalAxisConst 4 / ((4 : ℝ) ^ (A + n)) ^ 3 * (4 : ℝ) ^ (96 * N) ≤
@@ -567,7 +567,8 @@ lemma drS_succ_le (K : ℕ) : drS (K + 1) ≤ 257 * drS K := by
 /-- At a scale with `S_{K+1} > 256 · 4^{4(K+1)} a_{K+1}`: `255 S_{K+1} ≤ 256 S_K`. -/
 lemma drS_succ_le_of_bad {K : ℕ} (h : ¬ DrSGood (K + 1)) : 255 * drS (K + 1) ≤ 256 * drS K := by
   have h1 := drS_succ K
-  have h2 : 256 * (4 : ℝ) ^ (4 * (K + 1)) * critAxis4 (K + 1) < drS (K + 1) := lt_of_not_ge h
+  unfold DrSGood at h
+  have h2 : 256 * (4 : ℝ) ^ (4 * (K + 1)) * critAxis4 (K + 1) < drS (K + 1) := not_le.mp h
   linarith
 
 /-- `(256/255)^h ≤ 4^{⌊h/255⌋ + 1}`. -/
