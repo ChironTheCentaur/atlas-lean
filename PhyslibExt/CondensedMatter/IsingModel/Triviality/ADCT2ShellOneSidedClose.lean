@@ -1883,6 +1883,126 @@ theorem t2oc_box_pair_le {C : ℝ} (hC : Box4IR C) (hC0 : 0 ≤ C) (n : ℕ)
 
 end Box
 
+/-! ## E. Tower 2 -/
+
+section Tower
+
+local notation "Gc" => freePhysTwoPoint 4 (Ising.betaC 4)
+
+lemma t2oc_four_div_le {x y a : ℕ} (h : x + a ≤ y) : (4 : ℝ) ^ x / 4 ^ y ≤ (1 / 4) ^ a := by
+  rw [div_le_iff₀ (by positivity)]
+  have : (4 : ℝ) ^ x * 4 ^ a ≤ 4 ^ y := by
+    rw [← pow_add]; exact pow_le_pow_right₀ (by norm_num) h
+  calc (4 : ℝ) ^ x = (1 / 4) ^ a * ((4 : ℝ) ^ x * 4 ^ a) := by
+        rw [← mul_assoc, mul_comm ((1 / 4 : ℝ) ^ a), mul_assoc, ← mul_pow]; norm_num
+    _ ≤ (1 / 4) ^ a * 4 ^ y := mul_le_mul_of_nonneg_left this (by positivity)
+
+/-- The inner separation scale `D_j = 4^{5 a_j}`. -/
+noncomputable def t2ocD (j : ℕ) : ℕ := 4 ^ (5 * t2A j)
+
+/-- The outer separation scale `D'_j = 4^{3 b_j + a_j}`, `b_j = adBNext (t2Win j)`. -/
+noncomputable def t2ocD' (j : ℕ) : ℕ := 4 ^ (3 * adBNext (t2Win j) + t2A j)
+
+lemma t2oc_gaps (j : ℕ) :
+    1 ≤ t2Rlo j ∧ 2 * t2Rlo j ≤ t2ocD j ∧ 2 * (t2ocD j + 1) ≤ mwWlo (t2Win j) ∧
+      mwWlo (t2Win j) ≤ mwWhi (t2Win j) ∧ 2 * mwWhi (t2Win j) ≤ t2ocD' j ∧
+      2 * t2ocD' j ≤ t2Rhi j := by
+  obtain ⟨h1, h2, h3, h4, -, -⟩ := t2_facts j
+  have p4 : ∀ {x y : ℕ}, x + 1 ≤ y → 2 * 4 ^ x ≤ 4 ^ y := fun {x y} h =>
+    calc 2 * 4 ^ x ≤ 4 * 4 ^ x := by omega
+      _ = 4 ^ (x + 1) := by ring
+      _ ≤ 4 ^ y := Nat.pow_le_pow_right (by norm_num) h
+  unfold t2Rlo t2ocD mwWlo mwWhi t2ocD' t2Rhi
+  refine ⟨Nat.one_le_pow _ _ (by norm_num), p4 (by omega), ?_,
+    Nat.pow_le_pow_right (by norm_num) (by omega), p4 (by omega), p4 (by omega)⟩
+  have h5 : 1 ≤ 4 ^ (5 * t2A j) := Nat.one_le_pow _ _ (by norm_num)
+  calc 2 * (4 ^ (5 * t2A j) + 1) ≤ 4 * 4 ^ (5 * t2A j) := by omega
+    _ = 4 ^ (5 * t2A j + 1) := by ring
+    _ ≤ 4 ^ (2 * t2Win j) := Nat.pow_le_pow_right (by norm_num) (by omega)
+
+lemma t2oc_theta_le (C : ℝ) (j : ℕ) :
+    t2ocTheta C (t2Rlo j) (t2ocD j) (mwWlo (t2Win j)) (mwWhi (t2Win j)) (t2ocD' j) (t2Rhi j) ≤
+      8 * t2ocK C * (1 / 4) ^ j := by
+  obtain ⟨h1, h2, h3, h4, -, -⟩ := t2_facts j
+  have hj := le_t2A j
+  have e1 : ((t2ocD j : ℕ) : ℝ) ^ 4 / (mwWlo (t2Win j) : ℕ) =
+      (4 : ℝ) ^ (20 * t2A j) / 4 ^ (2 * t2Win j) := by
+    unfold t2ocD mwWlo; push_cast; rw [← pow_mul]; ring_nf
+  have e2 : ((mwWhi (t2Win j) : ℕ) : ℝ) ^ 3 / (t2ocD' j : ℕ) =
+      (4 : ℝ) ^ (3 * adBNext (t2Win j)) / 4 ^ (3 * adBNext (t2Win j) + t2A j) := by
+    unfold mwWhi t2ocD'; push_cast; rw [← pow_mul]; ring_nf
+  have e3 : ((t2Rlo j : ℕ) : ℝ) ^ 4 / (t2ocD j : ℕ) = (4 : ℝ) ^ (4 * t2A j) / 4 ^ (5 * t2A j) := by
+    unfold t2Rlo t2ocD; push_cast; rw [← pow_mul]; ring_nf
+  have e4 : ((t2ocD' j : ℕ) : ℝ) ^ 4 / (t2Rhi j : ℕ) =
+      (4 : ℝ) ^ (12 * adBNext (t2Win j) + 4 * t2A j) / 4 ^ t2H (t2A j) j := by
+    unfold t2ocD' t2Rhi; push_cast; rw [← pow_mul]; ring_nf
+  set a := t2A j
+  set w := t2Win j
+  set b := adBNext (t2Win j)
+  set h := t2H a j
+  have hK : 0 ≤ t2ocK C := by unfold t2ocK; positivity
+  have hq : ∀ {x y : ℕ}, x + a ≤ y → (4 : ℝ) ^ x / 4 ^ y ≤ (1 / 4) ^ j := fun hxy =>
+    (t2oc_four_div_le hxy).trans (pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega))
+  unfold t2ocTheta
+  rw [e1, e2, e3, e4]
+  have k1 := hq (x := 20 * a) (y := 2 * w) (by omega)
+  have k2 := hq (x := 3 * b) (y := 3 * b + a) (by omega)
+  have k3 := hq (x := 4 * a) (y := 5 * a) (by omega)
+  have k4 := hq (x := 12 * b + 4 * a) (y := h) (by omega)
+  nlinarith [mul_le_mul_of_nonneg_left (add_le_add (add_le_add (add_le_add k1 k2) k3) k4) hK]
+
+open Classical in
+/-- **`InfVol4PairOneSidedOn` holds on tower 2 (0 Props)**, with
+`θ'(R) = 8 K (1/4)^{⌊J(R)/2⌋}` for the box infrared constant `C` (`K = t2ocK C`). -/
+theorem t2oc_pairOneSidedOn {C : ℝ} (hC0 : 0 < C) (hC : Box4IR C) :
+    InfVol4PairOneSidedOn adL t2T t2Rlo (fun j => mwWlo (t2Win j)) (fun j => mwWhi (t2Win j))
+      t2Rhi (fun R => 8 * t2ocK C * (1 / 4) ^ (t2J R / 2)) := by
+  refine Filter.Eventually.of_forall fun R y x => ?_
+  filter_upwards [t2os_box4G_ge_half R] with n hn hy hx j hj u hGy hGx hu
+  obtain ⟨g1, g2, g3, g4, g5, g6⟩ := t2oc_gaps j
+  have hL : 2 ≤ adL R := by have := (t2_window_le_adL hj).2; omega
+  have hrhi : t2Rhi j ≤ adL R := (t2Rhi_le_t2Out j).trans (t2Out_le_adL hj)
+  have hfar : ∀ z : {v // v ∈ boxFinset 4 (2 * R)}, GoodHarnackPt (adL R) z.1 u.1 →
+      t2Rhi j ≤ supDist u.1 z.1 := fun z hz => by
+    have := hz.1; rw [supDist_comm_k2] at this; omega
+  have hhar : ∀ (z : {v // v ∈ boxFinset 4 (2 * R)}) (hz : z.1 ∈ boxFinset 4 n),
+      GoodHarnackPt (adL R) z.1 u.1 → ∀ b : {v // v ∈ boxFinset 4 n},
+        supDist u.1 b.1 < t2Rhi j → box4G n b ⟨z.1, hz⟩ ≤ 3 * box4G n u ⟨z.1, hz⟩ := by
+    intro z hz hG b hb
+    have h1 := box4G_le_Gc n b ⟨z.1, hz⟩
+    have h2 := (goodHarnackPt_harnack hL hG b.1 (by omega)).2
+    have h3 := hn ⟨z.1, hz⟩ u z.2 hu
+    have e1 : Gc (z.1 - b.1) = Gc (b.1 - z.1) := Gc_sub_comm _ _
+    have e2 : box4G n ⟨z.1, hz⟩ u = box4G n u ⟨z.1, hz⟩ := twoPt_comm _ _ _ _ _
+    simp only at h1 h3
+    rw [e1] at h1; rw [e2] at h3
+    linarith
+  refine (t2oc_box_pair_le hC hC0.le n ⟨y.1, hy⟩ ⟨x.1, hx⟩ u g1 g2 g3 g4 g5 g6
+    (hfar y hGy) (hfar x hGx) (hhar y hy hGy) (hhar x hx hGx)).trans ?_
+  have hW : ∀ z : {v // v ∈ boxFinset 4 n}, 0 ≤ wInt (ivSingleW n z u) (fun _ => 1) := fun z =>
+    tsum_nonneg fun m => mul_nonneg (t2os_singleW_nonneg _ betaC_four_pos.le
+      (fun e => unitEdgeCoupling_nonneg _ e) _ _) zero_le_one
+  refine mul_le_mul_of_nonneg_right ((t2oc_theta_le C j).trans ?_) (mul_nonneg (hW _) (hW _))
+  have hK : 0 ≤ t2ocK C := by unfold t2ocK; positivity
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one (by norm_num) (by norm_num)
+    (t2T_ge hj)) (by positivity)
+
+/-- **Tower-2 one-sided shell bound at 0 Props.** There is `θ ≥ 0`, `θ → 0`, with
+`InfVol4T2ShellOneSided5 θ`. -/
+theorem exists_infVol4T2ShellOneSided5 :
+    ∃ θ : ℕ → ℝ, (∀ R, 0 ≤ θ R) ∧ Tendsto θ atTop (𝓝 0) ∧ InfVol4T2ShellOneSided5 θ := by
+  obtain ⟨C, hC0, hC⟩ := box4IR_exists
+  have hK : 0 ≤ t2ocK C := by unfold t2ocK; positivity
+  have h0 : ∀ R, 0 ≤ 8 * t2ocK C * (1 / 4 : ℝ) ^ (t2J R / 2) := fun R => by positivity
+  refine ⟨fun R => 2 * (8 * t2ocK C * (1 / 4) ^ (t2J R / 2)), fun R => by
+    have := h0 R; positivity, ?_, infVol4T2ShellOneSided5_of_pair h0 (t2oc_pairOneSidedOn hC0 hC)⟩
+  have hp : Tendsto (fun k : ℕ => (1 / 4 : ℝ) ^ k) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+  have := ((hp.comp tendsto_t2J_half).const_mul (8 * t2ocK C)).const_mul 2
+  simpa [Function.comp_def, mul_zero] using this
+
+end Tower
+
 end Triviality
 end Ising
 end StatMech
