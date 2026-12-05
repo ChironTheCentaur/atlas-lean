@@ -1835,6 +1835,129 @@ lemma sprob_true {β : ℝ} (J : Sym2 V → ℝ) (A : Finset V) (hA : 0 < curren
   simp only [↓reduceIte, wInt_singleW_one]
   exact div_self hA.ne'
 
+lemma ivInnerEdge_hPin {n : ℕ} (u : {v // v ∈ boxFinset 4 n}) (ρ : ℕ) :
+    ∀ e, ivInnerEdge n u ρ e → ∃ v ∈ e, v ∈ ballIn n u ρ := by
+  intro e he
+  induction e using Sym2.ind with
+  | h a b => exact ⟨a, Sym2.mem_mk_left a b, mem_ballIn.2 (he a (Sym2.mem_mk_left a b))⟩
+
+lemma ivOuterEdge_hPout {n : ℕ} (u : {v // v ∈ boxFinset 4 n}) (ρo : ℕ) :
+    ∀ e, ivOuterEdge n u ρo e → ∃ v ∈ e, v ∈ ballOut n u ρo := by
+  intro e he
+  induction e using Sym2.ind with
+  | h a b => exact ⟨a, Sym2.mem_mk_left a b, mem_ballOut.2 (he a (Sym2.mem_mk_left a b))⟩
+
+/-- Common positivity facts on the slab family. -/
+lemma slab_pos {n : ℕ} {u t w : {v // v ∈ boxFinset 4 n}} {K W : ℕ} {F : Finset (Site 4)}
+    {s Cdg : ℝ} (hs1 : s < 1) (hB : DRBox Cdg K) (hw : w.1 ∈ slabPts u.1 K)
+    (hWK : 2 * 4 ^ K ≤ W) (hFu : u.1 ∈ F) (hFt : t.1 ∈ F) (hFw : w.1 ∈ F)
+    (hLB : ∀ a b : {v // v ∈ boxFinset 4 n}, a.1 ∈ F → b.1 ∈ F →
+      (1 - s) * Gc (b.1 - a.1) ≤ box4G n a b)
+    (hHt : HarnFlat s u.1 t.1 W) (hGt : 0 < Gc (u.1 - t.1)) :
+    0 < box4G n u w ∧ 0 < box4G n w t ∧ 0 < box4G n t w ∧
+      (1 - s) * Gc (t.1 - u.1) ≤ Gc (t.1 - w.1) := by
+  have hs' : 0 < 1 - s := by linarith
+  have hlow := hHt.lower (y := w.1) ((slabPts_supDist hw).2.trans hWK)
+  have hGt' : 0 < Gc (t.1 - u.1) := by rw [Gc_sub_comm]; exact hGt
+  have hGtw : 0 < Gc (t.1 - w.1) := lt_of_lt_of_le (mul_pos hs' hGt') hlow
+  refine ⟨lt_of_lt_of_le (mul_pos hs' (Gc_slab_pos hB hw)) (hLB u w hFu hFw),
+    lt_of_lt_of_le (mul_pos hs' hGtw) (hLB w t hFw hFt), ?_, hlow⟩
+  refine lt_of_lt_of_le (mul_pos hs' ?_) (hLB t w hFt hFw)
+  rw [Gc_sub_comm]; exact hGtw
+
+open Classical in
+/-- **Step 1 (fixed box, 0 Props).** Seen from any far, Harnack-flat point `t`, the inner event
+law is the block average of the slab laws, up to `√(20 s + 4 C_dg / N) + 3 s`. -/
+theorem step1_le {n N : ℕ} (hN : 0 < N) {u t : {v // v ∈ boxFinset 4 n}} {ρ W : ℕ}
+    {Ks : ℕ → ℕ} {F : Finset (Site 4)} {s C CH Cdg : ℝ} (hs0 : 0 ≤ s) (hs8 : s ≤ 1 / 8)
+    (hC : 0 ≤ C) (hIR : Box4IR C) (hCH : 0 ≤ CH) (hCdg : 0 ≤ Cdg)
+    (hK1 : ∀ m < N, 1 ≤ Ks m) (hH : ∀ m < N, DRHarn CH (Ks m)) (hB : ∀ m < N, DRBox Cdg (Ks m))
+    (hgap : ∀ m < N, ∀ m' < N, m < m' → (4 ^ Ks m) ^ 8 ≤ 4 ^ Ks m')
+    (hbig : ∀ m < N, 2 * CH ≤ s * (4 : ℝ) ^ Ks m ∧ 4 * C * Cdg ≤ s * (4 : ℝ) ^ Ks m)
+    (hbox : ∀ m < N, ∀ w ∈ slabPts u.1 (Ks m), w ∈ boxFinset 4 n)
+    (hFu : u.1 ∈ F) (hFt : t.1 ∈ F) (hFS : ∀ m < N, slabPts u.1 (Ks m) ⊆ F)
+    (hLB : ∀ a b : {v // v ∈ boxFinset 4 n}, a.1 ∈ F → b.1 ∈ F →
+      (1 - s) * Gc (b.1 - a.1) ≤ box4G n a b)
+    (hρ2 : 2 ≤ ρ) (hρK : ∀ m < N, 2 * ρ ≤ 4 ^ Ks m) (hWK : ∀ m < N, 2 * 4 ^ Ks m ≤ W)
+    (hWρ : ρ ≤ W) (hd : ∀ m < N, 4 * 4 ^ Ks m ≤ supDist u.1 t.1)
+    (hdρ : 2 * ρ ≤ supDist u.1 t.1)
+    (hHt : HarnFlat s u.1 t.1 W) (hGt : 0 < Gc (u.1 - t.1))
+    (herr : ∀ m < N, 32 * C ^ 2 * Cdg * (4 : ℝ) ^ (4 * Ks m) / (supDist u.1 t.1 : ℝ) ^ 4 +
+      3456 * C ^ 2 * (ρ : ℝ) ^ 3 / (supDist u.1 t.1 : ℝ) ^ 4 +
+      1728 * C * (ρ : ℝ) ^ 3 / ((4 : ℝ) ^ Ks m) ^ 2 ≤ 3 * s)
+    (EA : (↥(graphS 4 (boxFinset 4 n)).edgeFinset → ℕ) → Prop) :
+    |sprob (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+        (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) (pairSrc u t)
+        (fun m => EA (restrictCur _ (ivInnerEdge n u ρ) m)) -
+      ∑ i ∈ (Finset.range N).sigma (fun m => slabSub n u.1 (Ks m)),
+        blockW N (fun m => slabSub n u.1 (Ks m)) i *
+          sprob (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+            (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) (pairSrc u i.2)
+            (fun m => EA (restrictCur _ (ivInnerEdge n u ρ) m))| ≤
+      Real.sqrt (20 * s + 4 * Cdg / N) + 3 * s := by
+  set GB := graphS 4 (boxFinset 4 n)
+  set S : ℕ → Finset {v // v ∈ boxFinset 4 n} := fun m => slabSub n u.1 (Ks m)
+  set I := (Finset.range N).sigma S
+  set l := blockW N S
+  have hs1 : s < 1 := by linarith
+  have hs' : 0 < 1 - s := by linarith
+  have hmem : ∀ i ∈ I, i.1 < N ∧ i.2.1 ∈ slabPts u.1 (Ks i.1) := by
+    intro i hi
+    obtain ⟨h1, h2⟩ := Finset.mem_sigma.1 hi
+    exact ⟨Finset.mem_range.1 h1, mem_slabSub.1 h2⟩
+  have hpos : ∀ i ∈ I, 0 < box4G n u i.2 ∧ 0 < box4G n i.2 t ∧ 0 < box4G n t i.2 ∧
+      (1 - s) * Gc (t.1 - u.1) ≤ Gc (t.1 - i.2.1) := fun i hi =>
+    slab_pos hs1 (hB _ (hmem i hi).1) (hmem i hi).2 (hWK _ (hmem i hi).1) hFu hFt
+      (hFS _ (hmem i hi).1 (hmem i hi).2) hLB hHt hGt
+  have hGt' : 0 < Gc (t.1 - u.1) := by rw [Gc_sub_comm]; exact hGt
+  have hut : 0 < box4G n u t := lt_of_lt_of_le (mul_pos hs' hGt') (hLB u t hFu hFt)
+  have hcard : ∀ m < N, (S m).card = 4 ^ (4 * Ks m) := fun m hm => card_slabSub (hbox m hm)
+  have hSne : ∀ m < N, (S m).Nonempty := fun m hm =>
+    Finset.card_pos.1 (by rw [hcard m hm]; positivity)
+  have hl1 : ∑ i ∈ I, l i = 1 := sum_blockW hN hSne
+  have hl0 : ∀ i ∈ I, 0 ≤ l i := fun i _ => blockW_nonneg N S i
+  have hfm := finite_mix GB betaC_four_pos.le cross_hJ (ivInnerEdge n u ρ) (fun _ => False)
+    (ballIn n u ρ) {t} (ivInnerEdge_hPin u ρ) (fun _ h => h.elim)
+    (mem_ballIn.2 (by rw [supDist_self_zero]; omega)) (Finset.mem_singleton_self t) I
+    (fun i => i.2) l hl0 hl1 hut (fun i hi => ⟨(hpos i hi).1, (hpos i hi).2.1⟩) EA (fun _ => True)
+  have hT : ∀ i ∈ I, l i * (sprob GB (Ising.betaC 4) (unitEdgeCoupling GB) (pairSrc u i.2)
+      (fun m => EA (restrictCur GB (ivInnerEdge n u ρ) m)) *
+      sprob GB (Ising.betaC 4) (unitEdgeCoupling GB) (pairSrc i.2 t)
+        (fun m => True)) = l i * sprob GB (Ising.betaC 4) (unitEdgeCoupling GB) (pairSrc u i.2)
+      (fun m => EA (restrictCur GB (ivInnerEdge n u ρ) m)) := by
+    intro i hi
+    rw [sprob_true GB _ _ (currentSum_pairSrc_pos4 (hpos i hi).2.1), mul_one]
+  have hA : (fun m => EA (restrictCur GB (ivInnerEdge n u ρ) m) ∧
+      (fun _ => True) (restrictCur GB (fun _ => False) m)) =
+      fun m => EA (restrictCur GB (ivInnerEdge n u ρ) m) := by
+    funext m; simp
+  rw [Finset.sum_congr rfl hT, hA] at hfm
+  refine hfm.trans (add_le_add (Real.sqrt_le_sqrt ?_) ?_)
+  · exact mixEta_slabs_le hN hs0 hs8 hC hIR hCH hCdg hK1 hH hB hgap hbig hbox hFu hFt hFS hLB
+      hGt' (fun m hm w hw => (hHt.lower ((slabPts_supDist hw).2.trans (hWK m hm))))
+  · have herr_i : ∀ i ∈ I, sprob GB (Ising.betaC 4) (unitEdgeCoupling GB) (pairSrc u i.2)
+          (MixCross GB (ballIn n u ρ) {t}) +
+        sprob GB (Ising.betaC 4) (unitEdgeCoupling GB) (pairSrc i.2 t)
+          (MixCross GB {t} (ballIn n u ρ)) ≤ 3 * s := by
+      intro i hi
+      obtain ⟨hm, hw⟩ := hmem i hi
+      obtain ⟨huw, -, htw, -⟩ := hpos i hi
+      have hFw := hFS _ hm hw
+      have c45 := (sprob_cross_pt_near_le u i.2 t (by omega) (by omega) huw).trans
+        (add_le_add (near_pt_term_le hC hIR (by linarith) (hB _ hm) hw (hd _ hm)
+          (hLB u i.2 hFu hFw)) (sum_sq_sphere_pt_le hC hIR hρ2 hdρ))
+      have c6 := (sprob_cross_pt_far_le u i.2 t (by omega) htw).trans
+        (sum_far_inCluster_le hC hIR hs0 hs8 hρ2 hw (hρK _ hm) hWρ (hWK _ hm) hHt hGt
+          (hLB t i.2 hFt hFw))
+      linarith [herr _ hm]
+    calc ∑ i ∈ I, l i * (sprob GB (Ising.betaC 4) (unitEdgeCoupling GB) (pairSrc u i.2)
+          (MixCross GB (ballIn n u ρ) {t}) +
+        sprob GB (Ising.betaC 4) (unitEdgeCoupling GB) (pairSrc i.2 t)
+          (MixCross GB {t} (ballIn n u ρ)))
+        ≤ ∑ i ∈ I, l i * (3 * s) :=
+          Finset.sum_le_sum fun i hi => mul_le_mul_of_nonneg_left (herr_i i hi) (hl0 i hi)
+      _ = 3 * s := by rw [← Finset.sum_mul, hl1, one_mul]
+
 end FixedBox
 
 end Triviality
