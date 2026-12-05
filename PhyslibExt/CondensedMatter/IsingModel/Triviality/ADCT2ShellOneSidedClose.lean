@@ -1094,6 +1094,238 @@ lemma t2oc_level {Γ : SimpleGraph V} (f : V → ℕ) (hf : ∀ a b, Γ.Adj a b 
     · have := hf _ _ hadj.symm
       exact ⟨x, by omega, SimpleGraph.Reachable.refl x⟩
 
+/-! ### The event inclusion (R-C3 §4, first-backbone-vertex walk) -/
+
+open Classical in
+/-- The stopping set `{z : L ≤ f z}`. -/
+noncomputable def t2ocLevelSet (f : V → ℕ) (L : ℕ) : Finset V := univ.filter fun z => L ≤ f z
+
+open Classical in
+/-- **Rest crossing event** of a pair `(n₁, n₂)` (trails toward `y` and `x` from `u`): `c ↔ q` in
+`n₁ + n₂` restricted to the edges explored by neither trail. -/
+def t2ocRestEv (u y x c q : V) (n₁ n₂ : ↥G.edgeFinset → ℕ) : Prop :=
+  CurrentConnected G (t2osSum G
+      (t2osRes G (t2ocH G (t2osTrail G {y} u n₁) (t2osTrail G {x} u n₂)) n₁)
+      (t2osRes G (t2ocH G (t2osTrail G {y} u n₁) (t2osTrail G {x} u n₂)) n₂)) c q
+
+open Classical in
+/-- **Return event** of a current `n`: its trail stopped at `Y` ends at `a`, and `a ↔ b` in the
+rest. -/
+def t2ocRetEv (Y : Finset V) (u a b : V) (n : ↥G.edgeFinset → ℕ) : Prop :=
+  (t2osTrail G Y u n).cur = a ∧
+    CurrentConnected G (ofEdgeFun G (t2ocRest G (t2osTrail G Y u n) n)) a b
+
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
+/-- Vertices of a shell cluster lie in the shell. -/
+lemma t2oc_shell_of_conn (f : V → ℕ) {lo hi : ℕ} (m : Current V) {v z : V}
+    (hv : lo ≤ f v ∧ f v < hi)
+    (h : CurrentConnected G (restrictCurrent (fun e => ∀ x ∈ e, lo ≤ f x ∧ f x < hi) m) v z) :
+    lo ≤ f z ∧ f z < hi := by
+  classical
+  obtain ⟨W⟩ := h
+  induction W with
+  | nil => exact hv
+  | cons hadj W ih =>
+    rename_i a b c
+    refine ih ?_
+    have h1 := hadj.2
+    unfold restrictCurrent at h1
+    split_ifs at h1 with hP
+    · exact hP b (Sym2.mem_mk_right a b)
+    · omega
+
+/-- **The first-hit level.** If the walk starts below `L` and moves by at most one level per
+step, the first-hit trail toward `{L ≤ f}` stops exactly at level `L`. -/
+lemma t2oc_firstHit_level (f : V → ℕ) (hf : ∀ a b, G.Adj a b → f b ≤ f a + 1)
+    (Y : Finset V) (u : V) (n : ↥G.edgeFinset → ℕ) {L k₁ : ℕ} (hu : f u < L)
+    (hmin : ∀ i < k₁, (t2osRun G Y u n i).cur ∉ t2ocLevelSet f L)
+    (hk : (t2osRun G Y u n k₁).cur ∈ t2ocLevelSet f L) :
+    f (t2osRun G Y u n k₁).cur = L := by
+  classical
+  simp only [t2ocLevelSet, Finset.mem_filter, Finset.mem_univ, true_and] at hmin hk
+  rcases Nat.eq_zero_or_pos k₁ with rfl | hpos
+  · exact absurd hk (by change ¬ L ≤ f u; omega)
+  · obtain ⟨i, rfl⟩ : ∃ i, k₁ = i + 1 := ⟨k₁ - 1, by omega⟩
+    have h1 := hmin i (by omega)
+    rcases t2ocRun_step G Y u n i with h | ⟨e, -, -, hes⟩
+    · rw [h] at hk ⊢; omega
+    · have := hf _ _ (t2oc_adj_of_edge G e hes)
+      omega
+
+open Classical in
+/-- **The return event from a deep visit.** Let `n` be a `{u, y}`-current with `f u < L ≤ f y`.
+If the walk toward `y` is at level `≥ L` at time `k` and at `b` at a time `k' ≥ k`, then the trail
+stopped at `{L ≤ f}` ends at a level-`L` vertex `a` with `a ↔ b` in the rest. -/
+lemma t2oc_retEv_of_visit (f : V → ℕ) (hf : ∀ a b, G.Adj a b → f b ≤ f a + 1)
+    {u y : V} {n : ↥G.edgeFinset → ℕ}
+    (hn : Sharpness.sources G (ofEdgeFun G n) = pairSrc u y) {L : ℕ} (hu : f u < L)
+    (hy : L ≤ f y) {k k' : ℕ} (hk : L ≤ f (t2osRun G {y} u n k).cur) (hkk : k ≤ k') :
+    ∃ a, f a = L ∧ t2ocRetEv G (t2ocLevelSet f L) u a (t2osRun G {y} u n k').cur n := by
+  have hYY : ({y} : Finset V) ⊆ t2ocLevelSet f L := by
+    intro z hz
+    rw [Finset.mem_singleton] at hz
+    subst hz
+    simp [t2ocLevelSet, hy]
+  have hhit : ∃ k, (t2osRun G {y} u n k).cur ∈ t2ocLevelSet f L :=
+    ⟨k, by simp [t2ocLevelSet, hk]⟩
+  obtain ⟨k₁, hT, hmin, hk₁⟩ := t2ocTrail_firstHit G hYY (Finset.mem_singleton_self y) hn hhit
+  have hk₁k : k₁ ≤ k := by
+    by_contra h
+    exact hmin k (by omega) (by simp [t2ocLevelSet, hk])
+  refine ⟨(t2osRun G {y} u n k₁).cur, t2oc_firstHit_level G f hf {y} u n hu hmin hk₁, ?_⟩
+  refine ⟨by rw [hT], ?_⟩
+  rw [hT]
+  exact t2ocRun_conn_rest G {y} u n k₁ k' (by omega)
+
+/-- The walk toward `y` of a `{u, y}`-current ends at `y` and stays there. -/
+lemma t2oc_run_end {u y : V} {n : ↥G.edgeFinset → ℕ}
+    (hn : Sharpness.sources G (ofEdgeFun G n) = pairSrc u y) (k : ℕ) :
+    (t2osRun G {y} u n (k + Fintype.card ↥G.edgeFinset)).cur = y := by
+  have hc := Finset.mem_singleton.1 (t2osTrail_cur G (Finset.mem_singleton_self y) hn)
+  unfold t2osTrail at hc
+  have hfr := t2ocRun_frozen G u n (Y := {y}) (k := Fintype.card ↥G.edgeFinset)
+    (by rw [hc]; exact Finset.mem_singleton_self y) k
+  rw [add_comm, hfr, hc]
+
+/-- The summed current `n₁ + n₂`. -/
+noncomputable def t2ocPairCur (n₁ n₂ : ↥G.edgeFinset → ℕ) : Current V :=
+  fun e => ofEdgeFun G n₁ e + ofEdgeFun G n₂ e
+
+open Classical in
+/-- **Event inclusion (R-C3 §4, finite graph).** Let `f` (the distance from `u`, `f u = 0`) move by
+at most one along edges, let `n₁, n₂` be `{u, y}`- and `{u, x}`-currents with `y, x` at level
+`≥ rhi`, and let `1 ≤ rlo ≤ D < wlo`, `whi ≤ D' < rhi`. If some `v` in the window `[wlo, whi)` is
+joined to `u` in `n₁ + n₂` and its shell cluster touches exactly one sphere, then one of four
+events holds: a rest crossing from level `wlo` to level `≤ D + 1`, a return of one of the two
+walks from level `D` to below `rlo`, a rest crossing from level `whi` to level `D'`, or a
+return of one of the walks from level `rhi` to level `≤ D'`. -/
+theorem t2oc_oneSided_cases (f : V → ℕ) (hf : ∀ a b, G.Adj a b → f b ≤ f a + 1)
+    {u y x : V} {n₁ n₂ : ↥G.edgeFinset → ℕ}
+    (h₁ : Sharpness.sources G (ofEdgeFun G n₁) = pairSrc u y)
+    (h₂ : Sharpness.sources G (ofEdgeFun G n₂) = pairSrc u x)
+    {rlo D wlo whi D' rhi : ℕ} (hfu : f u = 0) (hrlo : 1 ≤ rlo) (hD : rlo ≤ D) (hDw : D < wlo)
+    (hwD : whi ≤ D') (hDr : D' < rhi) (hy : rhi ≤ f y) (hx : rhi ≤ f x)
+    {v : V} (hv₁ : wlo ≤ f v) (hv₂ : f v < whi)
+    (hOS : ((∃ a, f a = rlo ∧ CurrentConnected G
+          (restrictCurrent (fun e => ∀ z ∈ e, rlo ≤ f z ∧ f z < rhi) (t2ocPairCur G n₁ n₂)) v a) ∧
+        ¬ ∃ b, f b + 1 = rhi ∧ CurrentConnected G
+          (restrictCurrent (fun e => ∀ z ∈ e, rlo ≤ f z ∧ f z < rhi) (t2ocPairCur G n₁ n₂)) v b) ∨
+      ((∃ b, f b + 1 = rhi ∧ CurrentConnected G
+          (restrictCurrent (fun e => ∀ z ∈ e, rlo ≤ f z ∧ f z < rhi) (t2ocPairCur G n₁ n₂)) v b) ∧
+        ¬ ∃ a, f a = rlo ∧ CurrentConnected G
+          (restrictCurrent (fun e => ∀ z ∈ e, rlo ≤ f z ∧ f z < rhi) (t2ocPairCur G n₁ n₂)) v a)) :
+    (∃ c q, f c = wlo ∧ f q ≤ D + 1 ∧ t2ocRestEv G u y x c q n₁ n₂) ∨
+      (∃ a b, f a = D ∧ f b < rlo ∧
+        (t2ocRetEv G (t2ocLevelSet f D) u a b n₁ ∨ t2ocRetEv G (t2ocLevelSet f D) u a b n₂)) ∨
+      (∃ c z, f c = whi ∧ f z = D' ∧ t2ocRestEv G u y x c z n₁ n₂) ∨
+      (∃ a b, f a = rhi ∧ f b ≤ D' ∧
+        (t2ocRetEv G (t2ocLevelSet f rhi) u a b n₁ ∨
+          t2ocRetEv G (t2ocLevelSet f rhi) u a b n₂)) := by
+  set m := t2ocPairCur G n₁ n₂
+  set Sh : Sym2 V → Prop := fun e => ∀ z ∈ e, rlo ≤ f z ∧ f z < rhi
+  set Γ := currentSubgraph G (restrictCurrent Sh m)
+  set T₁ := t2osTrail G {y} u n₁
+  set T₂ := t2osTrail G {x} u n₂
+  set H := t2ocH G T₁ T₂
+  set Γ'' := currentSubgraph G (t2osSum G (t2osRes G H n₁) (t2osRes G H n₂))
+  set P : V → Prop := fun z => (∃ k, (t2osRun G {y} u n₁ k).cur = z) ∨
+    ∃ k, (t2osRun G {x} u n₂ k).cur = z
+  have hm₁ : ∀ e : ↥G.edgeFinset, n₁ e ≤ m e.1 := fun e => by
+    simp only [m, t2ocPairCur, t2oc_ofEdgeFun_apply]; omega
+  have hm₂ : ∀ e : ↥G.edgeFinset, n₂ e ≤ m e.1 := fun e => by
+    simp only [m, t2ocPairCur, t2oc_ofEdgeFun_apply]; omega
+  have hfs : ∀ a b, G.Adj a b → f b ≤ f a + 1 ∧ f a ≤ f b + 1 := fun a b h =>
+    ⟨hf a b h, hf b a h.symm⟩
+  have hf'' : ∀ a b, Γ''.Adj a b → f b ≤ f a + 1 := fun a b h => hf a b h.1
+  -- edges of the shell cluster off the walks are rest edges
+  have hΓ : ∀ a b, Γ.Adj a b → ¬ P a → ¬ P b → Γ''.Adj a b := by
+    intro a b hab ha hb
+    refine ⟨hab.1, ?_⟩
+    have hpos := hab.2
+    have hE : s(a, b) ∈ G.edgeFinset := by
+      rw [SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet]; exact hab.1
+    have hnot : ∀ (Y : Finset V) (w : V) (n : ↥G.edgeFinset → ℕ),
+        (¬ ∃ k, (t2osRun G Y w n k).cur = a) → (¬ ∃ k, (t2osRun G Y w n k).cur = b) →
+          ¬ s(a, b) ∈ t2osExplSym G (t2osTrail G Y w n) := by
+      intro Y w n hA hB hmem
+      have hmem' : (⟨s(a, b), hE⟩ : ↥G.edgeFinset) ∈ (t2osTrail G Y w n).expl := by
+        rwa [← t2os_mem_explSym]
+      obtain ⟨i, -, hi⟩ := t2ocRun_expl_vis G Y w n _ _ hmem'
+      rcases Sym2.mem_iff.1 hi with h | h
+      · exact hA ⟨i, h⟩
+      · exact hB ⟨i, h⟩
+    have hH : H s(a, b) :=
+      ⟨hnot {y} u n₁ (fun h => ha (Or.inl h)) (fun h => hb (Or.inl h)),
+        hnot {x} u n₂ (fun h => ha (Or.inr h)) (fun h => hb (Or.inr h))⟩
+    have hres : ∀ n : ↥G.edgeFinset → ℕ, ofEdgeFun G (t2osRes G H n) s(a, b) =
+        ofEdgeFun G n s(a, b) := fun n => by
+      unfold ofEdgeFun t2osRes
+      rw [dite_eq_left hE, dite_eq_left hE]
+      exact ite_eq_left hH
+    unfold t2osSum
+    rw [hres, hres]
+    unfold restrictCurrent at hpos
+    split_ifs at hpos
+    · exact hpos
+    · omega
+  have hwin : rlo ≤ f v ∧ f v < rhi := ⟨by omega, by omega⟩
+  have hu_lt : ∀ L, 1 ≤ L → f u < L := fun L hL => by omega
+  -- a visit of a walk at a cluster point `p`
+  rcases hOS with ⟨⟨a₀, ha₀, hva₀⟩, hnot⟩ | ⟨⟨b₀, hb₀, hvb₀⟩, hnot⟩
+  · -- inner-only cluster
+    rcases t2oc_path_firstHit P hΓ hva₀ with ⟨hr, -⟩ | ⟨p, hp, hvp, hpq⟩
+    · obtain ⟨c, hc, hvc⟩ := t2oc_level f hf'' hr (L := wlo) (by omega) hv₁
+      exact Or.inl ⟨c, a₀, hc, by omega, hvc.symm.trans hr⟩
+    · have hpsh := t2oc_shell_of_conn G f m hwin hvp
+      by_cases hpD : D ≤ f p
+      · -- a deep backbone vertex on an inner-only cluster: the walk returns inward
+        right; left
+        rcases hp with ⟨k, hk⟩ | ⟨k, hk⟩
+        · obtain ⟨k', hkk', hk'⟩ := t2oc_walk_exits_inward G f hfs m {y} u n₁ hm₁ v k
+            (hk ▸ hvp) (hk ▸ hpsh.1) (hk ▸ hpsh.2) hnot
+            ⟨k + Fintype.card ↥G.edgeFinset, by omega, by rw [t2oc_run_end G h₁]; exact hy⟩
+          obtain ⟨a, ha, hret⟩ := t2oc_retEv_of_visit G f hf h₁ (hu_lt D (by omega))
+            (by omega) (hk ▸ hpD) hkk'.le
+          exact ⟨a, _, ha, hk', Or.inl hret⟩
+        · obtain ⟨k', hkk', hk'⟩ := t2oc_walk_exits_inward G f hfs m {x} u n₂ hm₂ v k
+            (hk ▸ hvp) (hk ▸ hpsh.1) (hk ▸ hpsh.2) hnot
+            ⟨k + Fintype.card ↥G.edgeFinset, by omega, by rw [t2oc_run_end G h₂]; exact hx⟩
+          obtain ⟨a, ha, hret⟩ := t2oc_retEv_of_visit G f hf h₂ (hu_lt D (by omega))
+            (by omega) (hk ▸ hpD) hkk'.le
+          exact ⟨a, _, ha, hk', Or.inr hret⟩
+      · rcases hpq with rfl | ⟨q, hvq, hqp⟩
+        · omega
+        · have hq := hf _ _ hqp.1.symm
+          obtain ⟨c, hc, hvc⟩ := t2oc_level f hf'' hvq (L := wlo) (by omega) hv₁
+          exact Or.inl ⟨c, q, hc, by omega, hvc.symm.trans hvq⟩
+  · -- outer-only cluster
+    rcases t2oc_path_firstHit P hΓ hvb₀ with ⟨hr, -⟩ | ⟨p, hp, hvp, hpq⟩
+    · have hr' := hr.symm
+      obtain ⟨c, hc, hbc⟩ := t2oc_level f hf'' hr' (L := whi) hv₂.le (by omega)
+      obtain ⟨z, hz, hbz⟩ := t2oc_level f hf'' hr' (L := D') (by omega) (by omega)
+      exact Or.inr (Or.inr (Or.inl ⟨c, z, hc, hz, hbc.symm.trans hbz⟩))
+    · have hpsh := t2oc_shell_of_conn G f m hwin hvp
+      by_cases hpD : f p ≤ D'
+      · right; right; right
+        rcases hp with ⟨k, hk⟩ | ⟨k, hk⟩
+        · obtain ⟨k₁, hk₁k, hk₁⟩ := t2oc_walk_entered_outward G f hfs m {y} u n₁ hm₁ v k
+            (hk ▸ hvp) (hk ▸ hpsh.1) (hk ▸ hpsh.2) hnot (by omega)
+          obtain ⟨a, ha, hret⟩ := t2oc_retEv_of_visit G f hf h₁ (hu_lt rhi (by omega))
+            hy hk₁ hk₁k.le
+          exact ⟨a, _, ha, hk ▸ hpD, Or.inl hret⟩
+        · obtain ⟨k₁, hk₁k, hk₁⟩ := t2oc_walk_entered_outward G f hfs m {x} u n₂ hm₂ v k
+            (hk ▸ hvp) (hk ▸ hpsh.1) (hk ▸ hpsh.2) hnot (by omega)
+          obtain ⟨a, ha, hret⟩ := t2oc_retEv_of_visit G f hf h₂ (hu_lt rhi (by omega))
+            hx hk₁ hk₁k.le
+          exact ⟨a, _, ha, hk ▸ hpD, Or.inr hret⟩
+      · rcases hpq with rfl | ⟨q, hvq, hqp⟩
+        · omega
+        · have hq := hf _ _ hqp.1
+          have hr' := hvq.symm
+          obtain ⟨c, hc, hqc⟩ := t2oc_level f hf'' hr' (L := whi) hv₂.le (by omega)
+          obtain ⟨z, hz, hqz⟩ := t2oc_level f hf'' hr' (L := D') (by omega) (by omega)
+          exact Or.inr (Or.inr (Or.inl ⟨c, z, hc, hz, hqc.symm.trans hqz⟩))
+
 end Backbone
 
 end Triviality
