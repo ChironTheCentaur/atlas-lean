@@ -269,4 +269,129 @@ theorem norm_heatTransform_le (g : ℂ → ℂ) (hg : Measurable g) (a : ℂ)
   gcongr
   exact div_le_self (by norm_num) h1
 
+/-! ### Plane waves -/
+
+/-- **Heat transform of a plane wave.** For `e_ξ(w) = e^{i⟨ξ, w⟩}` (real inner product on `ℂ ≅ ℝ²`),
+`H_{1/4} e_ξ = e^{-|ξ|²/4} e_ξ`. -/
+theorem heatTransform_planeWave (ξ z : ℂ) :
+    heatTransform (fun w => exp (I * (inner ℝ ξ w : ℝ))) z =
+      (Real.exp (-‖ξ‖ ^ 2 / 4) : ℂ) * exp (I * (inner ℝ ξ z : ℝ)) := by
+  rw [heatTransform,
+    ← integral_add_right_eq_self
+      (fun w => exp (I * (inner ℝ ξ w : ℝ)) * (Real.exp (-‖z - w‖ ^ 2) : ℂ)) z]
+  have hpt : ∀ v : ℂ, exp (I * (inner ℝ ξ (v + z) : ℝ)) * (Real.exp (-‖z - (v + z)‖ ^ 2) : ℂ) =
+      exp (I * (inner ℝ ξ z : ℝ)) * exp (-1 * (‖v‖ : ℂ) ^ 2 + I * (inner ℝ ξ v : ℝ)) := by
+    intro v
+    have hn : ‖z - (v + z)‖ = ‖v‖ := by rw [show z - (v + z) = -v by ring, norm_neg]
+    rw [hn, inner_add_right, Complex.ofReal_exp, ← Complex.exp_add, ← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  simp only [hpt]
+  rw [integral_const_mul,
+    GaussianFourier.integral_cexp_neg_mul_sq_norm_add (by norm_num : (0 : ℝ) < (1 : ℂ).re) I ξ,
+    Complex.finrank_real_complex]
+  have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
+  have h1 : ((((2 : ℕ) : ℂ)) / 2) = 1 := by norm_num
+  rw [h1, Complex.cpow_one, div_one, Complex.ofReal_exp]
+  have h2 : I ^ 2 * (‖ξ‖ : ℂ) ^ 2 / (4 * 1) = ((-‖ξ‖ ^ 2 / 4 : ℝ) : ℂ) := by
+    push_cast; rw [Complex.I_sq]; ring
+  rw [h2]
+  field_simp
+
+/-! ### Translation invariance -/
+
+/-- The heat transform commutes with translations. -/
+theorem heatTransform_comp_sub (g : ℂ → ℂ) (a z : ℂ) :
+    heatTransform (fun w => g (w - a)) z = heatTransform g (z - a) := by
+  unfold heatTransform
+  congr 1
+  rw [← integral_add_right_eq_self (fun w => g (w - a) * (Real.exp (-‖z - w‖ ^ 2) : ℂ)) a]
+  congr 1 with v
+  simp only [add_sub_cancel_right]
+  rw [show z - (v + a) = z - a - v by ring]
+
+/-- Boundedness of the heat transform is translation invariant. -/
+theorem heatTransform_bounded_comp_sub_iff (g : ℂ → ℂ) (a : ℂ) :
+    (∃ M : ℝ, ∀ z, ‖heatTransform (fun w => g (w - a)) z‖ ≤ M) ↔
+      ∃ M : ℝ, ∀ z, ‖heatTransform g z‖ ≤ M := by
+  simp only [heatTransform_comp_sub]
+  constructor
+  · rintro ⟨M, hM⟩; exact ⟨M, fun z => by simpa using hM (z + a)⟩
+  · rintro ⟨M, hM⟩; exact ⟨M, fun z => hM (z - a)⟩
+
+/-- The unimodular phase in the Weyl action on coherent states. -/
+noncomputable def weylPhase (a b : ℂ) : ℂ :=
+  exp (a * (starRingEnd ℂ) b / 2 - ‖b‖ ^ 2 / 4 - ‖a‖ ^ 2 / 4 + ‖b - a‖ ^ 2 / 4)
+
+/-- The Fock **Weyl operator** `(W_a f)(w) = k_{-a}(w) f(w + a)`. -/
+noncomputable def weyl (a : ℂ) (f : ℂ → ℂ) (w : ℂ) : ℂ := coherent (-a) w * f (w + a)
+
+/-- **Weyl displacement of a coherent state:** `W_a k_b = θ(a, b) k_{b - a}`. -/
+theorem weyl_coherent (a b : ℂ) :
+    weyl a (coherent b) = fun w => weylPhase a b * coherent (b - a) w := by
+  funext w
+  unfold weyl coherent weylPhase
+  rw [← Complex.exp_add, ← Complex.exp_add]
+  congr 1
+  simp only [map_neg, map_sub, norm_neg]
+  ring
+
+/-- `W_a` maps finite combinations of coherent states to finite combinations. -/
+theorem weyl_combo {m : ℕ} (a : ℂ) (b c : Fin m → ℂ) :
+    weyl a (combo b c) = combo (fun i => b i - a) (fun i => c i * weylPhase a (b i)) := by
+  funext w
+  have h := fun i => congrFun (weyl_coherent a (b i)) w
+  unfold weyl at h
+  simp only [weyl, combo, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [mul_left_comm, h i, mul_assoc]
+
+theorem fockDensity_add (a w : ℂ) :
+    fockDensity (w + a) = fockDensity w * ‖coherent (-a) w‖ ^ 2 := by
+  rw [fockDensity_mul_norm_coherent_sq, sub_neg_eq_add]
+
+/-- `W_a` is an isometry of `L²(dμ)` (for every function, as an identity of integrals). -/
+theorem integral_norm_weyl_sq (a : ℂ) (f : ℂ → ℂ) :
+    ∫ w, ‖weyl a f w‖ ^ 2 ∂fockMeasure = ∫ z, ‖f z‖ ^ 2 ∂fockMeasure := by
+  rw [integral_fockMeasure, integral_fockMeasure,
+    ← integral_add_right_eq_self (fun z => fockDensity z • ‖f z‖ ^ 2) a]
+  congr 1 with w
+  simp only [weyl, smul_eq_mul, norm_mul, mul_pow, fockDensity_add]
+  ring
+
+theorem l2Norm_weyl (a : ℂ) (f : ℂ → ℂ) : l2Norm (weyl a f) = l2Norm f := by
+  unfold l2Norm; rw [integral_norm_weyl_sq]
+
+/-- **Weyl covariance of the Toeplitz form:**
+`∫ g(z - a) f φ̄ dμ = ∫ g (W_a f) (W_a φ)‾ dμ`, for all `g`, `f`, `φ`. -/
+theorem integral_comp_sub_eq_weyl (g f φ : ℂ → ℂ) (a : ℂ) :
+    ∫ z, g (z - a) * f z * (starRingEnd ℂ) (φ z) ∂fockMeasure =
+      ∫ w, g w * weyl a f w * (starRingEnd ℂ) (weyl a φ w) ∂fockMeasure := by
+  rw [integral_fockMeasure, integral_fockMeasure,
+    ← integral_add_right_eq_self
+      (fun z => fockDensity z • (g (z - a) * f z * (starRingEnd ℂ) (φ z))) a]
+  congr 1 with w
+  simp only [add_sub_cancel_right, Complex.real_smul, weyl, map_mul, fockDensity_add]
+  have hE := Complex.mul_conj' (coherent (-a) w)
+  push_cast
+  linear_combination (-(fockDensity w : ℂ) * g w * f (w + a) * (starRingEnd ℂ) (φ (w + a))) * hE
+
+/-- Toeplitz boundedness is preserved by translating the symbol. -/
+theorem ToeplitzBounded.comp_sub {g : ℂ → ℂ} (hg : ToeplitzBounded g) (a : ℂ) :
+    ToeplitzBounded fun z => g (z - a) := by
+  obtain ⟨C, hC⟩ := hg
+  refine ⟨C, fun m m' b c b' d => ?_⟩
+  have h := hC m m' (fun i => b i - a) (fun i => c i * weylPhase a (b i))
+    (fun i => b' i - a) (fun i => d i * weylPhase a (b' i))
+  rw [← weyl_combo, ← weyl_combo, l2Norm_weyl, l2Norm_weyl] at h
+  rw [integral_comp_sub_eq_weyl]
+  exact h
+
+/-- **Translation invariance of Toeplitz boundedness.** -/
+theorem toeplitzBounded_comp_sub_iff (g : ℂ → ℂ) (a : ℂ) :
+    ToeplitzBounded (fun z => g (z - a)) ↔ ToeplitzBounded g := by
+  refine ⟨fun h => ?_, fun h => h.comp_sub a⟩
+  simpa using h.comp_sub (-a)
+
 end MathlibExt.Analysis.InnerProductSpace.FockBergerCoburn
