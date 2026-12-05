@@ -9,6 +9,7 @@ LICENSE file in the root directory of this source tree.
 module
 
 public import MathlibExt.Analysis.InnerProductSpace.FockBergerCoburn
+public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # A Berger–Coburn block: nonnegative heat transform, small Toeplitz form
@@ -21,6 +22,7 @@ PARTIAL — sections being filled in.
 namespace MathlibExt.Analysis.InnerProductSpace.BergerCoburnBlock
 
 open MeasureTheory Complex MathlibExt.Analysis.InnerProductSpace.FockBergerCoburn
+open scoped ComplexOrder
 
 instance : SFinite fockMeasure := by rw [fockMeasure]; infer_instance
 
@@ -72,8 +74,13 @@ theorem integral_gaussC {b : ℝ} (hb : 0 < b) (α β : ℂ) :
 /-- The plane wave `e_ξ(z) = e^{i⟨ξ, z⟩}` (real inner product on `ℂ ≅ ℝ²`). -/
 noncomputable def planeWave (ξ z : ℂ) : ℂ := cexp (I * (inner ℝ ξ z : ℝ))
 
+@[fun_prop]
+theorem Continuous.planeWave {X : Type*} [TopologicalSpace X] {f g : X → ℂ} (hf : Continuous f)
+    (hg : Continuous g) : Continuous fun x => planeWave (f x) (g x) := by
+  unfold BergerCoburnBlock.planeWave; fun_prop
+
 theorem continuous_planeWave : Continuous fun p : ℂ × ℂ => planeWave p.1 p.2 := by
-  unfold planeWave; fun_prop
+  fun_prop
 
 theorem norm_planeWave (ξ z : ℂ) : ‖planeWave ξ z‖ = 1 := by
   rw [planeWave, mul_comm, Complex.norm_exp_ofReal_mul_I]
@@ -337,5 +344,159 @@ theorem integral_moyalDensity {m m' : ℕ} (a c : Fin m → ℂ) (b d : Fin m' �
   simp only [ofReal_moyalDensity]
   rw [integral_moyal_combo, formCoeff_zero, formCoeff_zero, Complex.conj_ofReal]
   push_cast; ring
+
+/-! ### The block -/
+
+/-- The disk `B_R = {|ξ| < R}`. -/
+noncomputable def disk (R : ℝ) : Set ℂ := Metric.ball 0 R
+
+/-- Lebesgue measure on `B_R × B_R`. -/
+noncomputable def blockMeasure (R : ℝ) : Measure (ℂ × ℂ) :=
+  (volume : Measure (ℂ × ℂ)).restrict (disk R ×ˢ disk R)
+
+/-- The area `πR²` of `B_R`. -/
+noncomputable def blockArea (R : ℝ) : ℝ := Real.pi * R ^ 2
+
+/-- The amplitude `e^{|ξ - η|²/4}`, which undoes the heat damping of `e_{ξ-η}`. -/
+noncomputable def blockAmp (p : ℂ × ℂ) : ℂ := (Real.exp (‖p.1 - p.2‖ ^ 2 / 4) : ℂ)
+
+/-- **The Berger–Coburn block**
+`g_R(z) = (πR²)^{-2} ∫_{B_R × B_R} e^{|ξ-η|²/4} e^{i⟨ξ-η, z⟩} dξ dη`.
+Its heat transform is the Fejér-type kernel `|∫_{B_R} e_ξ(z) dξ|² / (πR²)²` (the tent
+`1_{B_R} ⋆ 1_{-B_R}` on the Fourier side), while its Toeplitz form is `O(1/R)`. -/
+noncomputable def blockSymbol (R : ℝ) (z : ℂ) : ℂ :=
+  ((blockArea R ^ 2)⁻¹ : ℝ) * ∫ p, blockAmp p * planeWave (p.1 - p.2) z ∂blockMeasure R
+
+theorem measurableSet_disk (R : ℝ) : MeasurableSet (disk R) := measurableSet_ball
+
+theorem blockMeasure_eq_prod (R : ℝ) :
+    blockMeasure R = (volume.restrict (disk R)).prod (volume.restrict (disk R)) := by
+  rw [blockMeasure, Measure.prod_restrict, Measure.volume_eq_prod]
+
+instance (R : ℝ) : IsFiniteMeasure (volume.restrict (disk R)) :=
+  isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+
+instance (R : ℝ) : IsFiniteMeasure (blockMeasure R) := by
+  rw [blockMeasure_eq_prod]; infer_instance
+
+theorem real_disk_univ {R : ℝ} (hR : 0 < R) :
+    (volume.restrict (disk R)).real Set.univ = blockArea R := by
+  rw [measureReal_def, Measure.restrict_apply_univ, disk, Complex.volume_ball, blockArea,
+    ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal hR.le]
+  simp [mul_comm]
+
+theorem real_blockMeasure_univ {R : ℝ} (hR : 0 < R) :
+    (blockMeasure R).real Set.univ = blockArea R ^ 2 := by
+  rw [blockMeasure_eq_prod, measureReal_def, ← Set.univ_prod_univ, Measure.prod_prod,
+    ENNReal.toReal_mul, ← measureReal_def, real_disk_univ hR, sq]
+
+theorem blockArea_pos {R : ℝ} (hR : 0 < R) : 0 < blockArea R := by
+  unfold blockArea; positivity
+
+theorem ae_blockMeasure_mem (R : ℝ) :
+    ∀ᵐ p ∂blockMeasure R, p.1 ∈ disk R ∧ p.2 ∈ disk R :=
+  ae_restrict_mem ((measurableSet_disk R).prod (measurableSet_disk R))
+
+theorem norm_sub_lt_of_mem_disk {R : ℝ} {ξ η : ℂ} (hξ : ξ ∈ disk R) (hη : η ∈ disk R) :
+    ‖ξ - η‖ < 2 * R := by
+  simp only [disk, Metric.mem_ball, dist_zero_right] at hξ hη
+  linarith [norm_sub_le ξ η]
+
+theorem norm_blockAmp_le {R : ℝ} {p : ℂ × ℂ} (hp : p.1 ∈ disk R ∧ p.2 ∈ disk R) :
+    ‖blockAmp p‖ ≤ Real.exp (R ^ 2) := by
+  rw [blockAmp, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+  gcongr
+  have h := norm_sub_lt_of_mem_disk hp.1 hp.2
+  have h0 := norm_nonneg (p.1 - p.2)
+  nlinarith
+
+theorem continuous_blockAmp : Continuous blockAmp := by unfold blockAmp; fun_prop
+
+theorem integrable_blockAmp (R : ℝ) : Integrable blockAmp (blockMeasure R) :=
+  Integrable.of_bound continuous_blockAmp.aestronglyMeasurable (Real.exp (R ^ 2))
+    ((ae_blockMeasure_mem R).mono fun _ hp => norm_blockAmp_le hp)
+
+theorem blockAmp_mul_exp (p : ℂ × ℂ) :
+    blockAmp p * (Real.exp (-‖p.1 - p.2‖ ^ 2 / 4) : ℂ) = 1 := by
+  rw [blockAmp, ← Complex.ofReal_mul, ← Real.exp_add]
+  simp [neg_div]
+
+/-! ### Its heat transform is a nonnegative kernel with value `1` at the origin -/
+
+theorem integral_planeWave_mul_heat (ξ z : ℂ) :
+    ∫ w, planeWave ξ w * (Real.exp (-‖z - w‖ ^ 2) : ℂ) =
+      Real.pi * ((Real.exp (-‖ξ‖ ^ 2 / 4) : ℂ) * planeWave ξ z) := by
+  have h := heatTransform_planeWave ξ z
+  rw [heatTransform] at h
+  have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
+  unfold planeWave
+  rw [← h]
+  push_cast
+  field_simp
+
+theorem integrable_heatKernel (z : ℂ) :
+    Integrable fun w : ℂ => Real.exp (-‖z - w‖ ^ 2) := by
+  refine (integrable_exp_neg_mul_sq_norm_sub (c := 1) one_pos z).congr
+    (Filter.Eventually.of_forall fun w => ?_)
+  simp only [neg_mul, one_mul, norm_sub_rev w z]
+
+theorem integrable_block_heat (R : ℝ) (z : ℂ) :
+    Integrable (Function.uncurry fun (w : ℂ) (p : ℂ × ℂ) =>
+      blockAmp p * planeWave (p.1 - p.2) w * (Real.exp (-‖z - w‖ ^ 2) : ℂ))
+      ((volume : Measure ℂ).prod (blockMeasure R)) := by
+  have hb := (integrable_heatKernel z).mul_prod (integrable_blockAmp R).norm
+  refine hb.mono' ?_ (Filter.Eventually.of_forall fun q => ?_)
+  · refine Continuous.aestronglyMeasurable ?_
+    have := continuous_blockAmp
+    show Continuous fun q : ℂ × (ℂ × ℂ) =>
+      blockAmp q.2 * planeWave (q.2.1 - q.2.2) q.1 * (Real.exp (-‖z - q.1‖ ^ 2) : ℂ)
+    fun_prop
+  · obtain ⟨w, p⟩ := q
+    simp only [Function.uncurry_apply_pair, norm_mul, norm_planeWave, Complex.norm_real,
+      Real.norm_eq_abs, Real.abs_exp, mul_one]
+    exact (mul_comm _ _).le
+
+/-- **Heat transform of the block:** `H_{1/4} g_R(z) = |∫_{B_R} e_ξ(z) dξ|² / (πR²)²`. -/
+theorem heatTransform_blockSymbol (R : ℝ) (z : ℂ) :
+    heatTransform (blockSymbol R) z =
+      ((‖∫ ξ in disk R, planeWave ξ z‖ ^ 2 / blockArea R ^ 2 : ℝ) : ℂ) := by
+  have h1 : ∀ w, blockSymbol R w * (Real.exp (-‖z - w‖ ^ 2) : ℂ) =
+      ((blockArea R ^ 2)⁻¹ : ℝ) * ∫ p, blockAmp p * planeWave (p.1 - p.2) w *
+        (Real.exp (-‖z - w‖ ^ 2) : ℂ) ∂blockMeasure R := by
+    intro w
+    rw [blockSymbol, mul_assoc, ← integral_mul_const]
+  have h2 : ∀ p : ℂ × ℂ, ∫ w, blockAmp p * planeWave (p.1 - p.2) w *
+      (Real.exp (-‖z - w‖ ^ 2) : ℂ) = Real.pi * planeWave (p.1 - p.2) z := by
+    intro p
+    simp_rw [mul_assoc]
+    rw [integral_const_mul, integral_planeWave_mul_heat, ← mul_assoc (Real.pi : ℂ),
+      mul_comm (Real.pi : ℂ), ← mul_assoc, ← mul_assoc, blockAmp_mul_exp, one_mul]
+  rw [heatTransform]
+  simp_rw [h1]
+  rw [integral_const_mul, integral_integral_swap (integrable_block_heat R z)]
+  simp_rw [h2]
+  rw [integral_const_mul]
+  simp_rw [planeWave_sub]
+  rw [blockMeasure_eq_prod, integral_prod_mul (fun ξ => planeWave ξ z)
+    (fun η => (starRingEnd ℂ) (planeWave η z)), integral_conj, Complex.mul_conj']
+  have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
+  rw [disk]
+  push_cast
+  field_simp
+
+/-- The heat transform of the block is nonnegative. -/
+theorem heatTransform_blockSymbol_nonneg (R : ℝ) (z : ℂ) : 0 ≤ heatTransform (blockSymbol R) z := by
+  rw [heatTransform_blockSymbol]
+  exact Complex.zero_le_real.2 (by positivity)
+
+theorem heatTransform_blockSymbol_zero {R : ℝ} (hR : 0 < R) :
+    heatTransform (blockSymbol R) 0 = 1 := by
+  rw [heatTransform_blockSymbol]
+  simp only [planeWave_zero_right, integral_const, Complex.real_smul, mul_one]
+  rw [real_disk_univ hR]
+  have h := (blockArea_pos hR).ne'
+  push_cast
+  rw [Complex.norm_real, Real.norm_of_nonneg (blockArea_pos hR).le]
+  field_simp
 
 end MathlibExt.Analysis.InnerProductSpace.BergerCoburnBlock
