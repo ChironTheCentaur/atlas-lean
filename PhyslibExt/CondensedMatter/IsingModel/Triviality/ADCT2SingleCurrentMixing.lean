@@ -14,7 +14,24 @@ public import PhyslibExt.CondensedMatter.IsingModel.Triviality.ADCOneCoreMasterG
 /-!
 # Single-current box mixing on tower 2 (P35-C24d)
 
-PARTIAL (work in progress).
+`InfVol4SingleCurrentBoxMixingGood t2T t2Rhi t2Out t2Good1 ε` with an explicit `ε → 0`, at
+0 named Props (`exists_infVol4SingleCurrentBoxMixingGood_t2`). The proof is ADC §6's two-step
+`L²` argument on the box graph `B_n`, with #172's annulus swap and #174's double-regular scales.
+
+## Main results
+
+* `finite_mix` (any finite graph): with weights `l_i` on points `v_i`,
+  `|P^{x₀t}[A, B] - Σ l_i P^{x₀v_i}[A] P^{v_i t}[B]| ≤ √η + Σ l_i (crossing probabilities)`.
+  The swap is #172's general `pairEventSum_annulusSwap` with `(A₁, A₂, C) = (x₀w, wt, wt)`;
+  the `_pair` wrapper reads the event on the sourceless current and is not used.
+* `mixEta_slabs_le`: on `N` slabs at double-regular scales with gaps, `η ≤ 20 s + 4 C_dg / N`.
+* `sprob_cross_*_le`, `sum_*_le`: the four crossing events, bounded through #172's cluster
+  bounds and the box infrared bound.
+* `step1_le`, `step2_le`, `defect_fixed`: the fixed-box defect is at most
+  `(4 √(20 s + 4 C_dg / N) + 14 s) Z`.
+* `eventually_box4G_ge`: `(1 - s) G ≤ G_n` on a fixed box, eventually in `n`.
+* `defect_t2`, `exists_infVol4SingleCurrentBoxMixingGood_t2`: tower-2 wiring with
+  `s(R) = C_b / 4^{J(R)/2}` and `N(R) = t2DRN R`.
 
 ## References
 
@@ -659,7 +676,8 @@ theorem finite_mix {β : ℝ} (hβ : 0 ≤ β) {J : Sym2 V → ℝ}
     fun p _ => EA (restrictCur G Pin p) ∧ EB (restrictCur G Pout p)
   have hL2 := pairEventSum_L2 G hβ hJ I v l hl0 hl1 x₀ t hxt hpos E0
   have hE0 : pairEventSum G β J (pairSrc x₀ t) ∅ E0 = Zt *
-      sprob G β J (pairSrc x₀ t) (fun m => EA (restrictCur G Pin m) ∧ EB (restrictCur G Pout m)) := by
+      sprob G β J (pairSrc x₀ t)
+        (fun m => EA (restrictCur G Pin m) ∧ EB (restrictCur G Pout m)) := by
     rw [pairEventSum_left G hβ hJ (pairSrc x₀ t)
       (fun m => EA (restrictCur G Pin m) ∧ EB (restrictCur G Pout m)), sprob, hZt]
     have : currentSum G β J (pairSrc x₀ t) ≠ 0 := by rw [hcs]; positivity
@@ -926,7 +944,8 @@ theorem sprob_conn_le (a b : V) (Z : Finset V) (hab : 0 < twoPt G β J a b) :
       · exact Finset.sum_nonneg fun _ _ => by split_ifs <;> norm_num
     exact (wInt_mono hw0 (sprob_summable G hβ hJ _ _) hS2 hpt).trans hsum.le
   have h1 := key (fun m => ∃ z ∈ Z, CurrentConnected G (ofEdgeFun G m) a z) fun m h => h
-  have h2 : ∀ z ∈ Z, wInt (singleW G β J (pairSrc a b)) (fun m => if CurrentConnected G (ofEdgeFun G m) a z then 1 else 0)
+  have h2 : ∀ z ∈ Z, wInt (singleW G β J (pairSrc a b))
+      (fun m => if CurrentConnected G (ofEdgeFun G m) a z then 1 else 0)
       ≤ twoPt G β J a z * twoPt G β J z b * currentSum G β J ∅ := by
     intro z _
     have h := wInt_singleW_conn_mul_le G hβ hJ a b z
@@ -1262,7 +1281,8 @@ lemma mixR4_pair_le {u t a b : {v // v ∈ boxFinset 4 n}} {K K' : ℕ} {s C CH 
     (hHa : (1 - s) * Gc (t.1 - u.1) ≤ Gc (t.1 - a.1))
     (hHb : (1 - s) * Gc (t.1 - u.1) ≤ Gc (t.1 - b.1))
     (hLat : (1 - s) * Gc (t.1 - a.1) ≤ box4G n a t) (hLbt : (1 - s) * Gc (t.1 - b.1) ≤ box4G n b t)
-    (hLua : (1 - s) * Gc (a.1 - u.1) ≤ box4G n u a) (hLub : (1 - s) * Gc (b.1 - u.1) ≤ box4G n u b) :
+    (hLua : (1 - s) * Gc (a.1 - u.1) ≤ box4G n u a)
+    (hLub : (1 - s) * Gc (b.1 - u.1) ≤ box4G n u b) :
     mixR4 n u t a b + mixR4 n u t b a ≤ 1 + 2 * (10 * s) := by
   have hs1 : s < 1 := by linarith
   have hs' : 0 < 1 - s := by linarith
@@ -2437,7 +2457,7 @@ theorem defect_t2 {R j n : ℕ} {s C CH Cdg Cb : ℝ} (hj : j ∈ t2T R) (hN : 0
       have hsx : 1 ≤ s * X := hCb1.trans (hsX (2 * N - 1) (by omega))
       have hX0 : 0 ≤ X := by positivity
       have : ((W : ℕ) : ℝ) = 2 * X := by
-        show ((2 * 4 ^ Ks (2 * N - 1) : ℕ) : ℝ) = 2 * X
+        change ((2 * 4 ^ Ks (2 * N - 1) : ℕ) : ℝ) = 2 * X
         push_cast; rfl
       rw [this]
       nlinarith
@@ -2460,7 +2480,7 @@ theorem defect_t2 {R j n : ℕ} {s C CH Cdg Cb : ℝ} (hj : j ∈ t2T R) (hN : 0
       push_cast at this; exact this
     have hb := (hbig (N - 1) (by omega)).1
     have : ((W1 : ℕ) : ℝ) = 2 * X := by
-      show ((2 * 4 ^ Ks (N - 1) : ℕ) : ℝ) = 2 * X
+      change ((2 * 4 ^ Ks (N - 1) : ℕ) : ℝ) = 2 * X
       push_cast; rfl
     rw [this]
     have hX0 : 0 ≤ X := by positivity
