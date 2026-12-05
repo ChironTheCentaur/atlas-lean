@@ -486,6 +486,7 @@ lemma critAxis4_mul_drRatio_pow_le (A n : ℕ) :
     · rw [ite_eq_right h]
       have hnot : A + n ∉ drIrr A (A + n) := by simp [drIrr]
       rw [Finset.card_insert_of_notMem hnot, pow_succ]
+      unfold DrReg at h
       have hlt : drRatio * critAxis4 (A + n + 1) < critAxis4 (A + n) := lt_of_not_ge h
       calc critAxis4 (A + (n + 1)) * (drRatio ^ (drIrr A (A + n)).card * drRatio)
           = (drRatio * critAxis4 (A + n + 1)) * drRatio ^ (drIrr A (A + n)).card := by
