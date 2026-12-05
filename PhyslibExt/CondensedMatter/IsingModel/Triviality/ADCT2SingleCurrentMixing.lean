@@ -1782,6 +1782,9 @@ lemma HarnFlat.lower {s : ℝ} {u t : Site 4} {W : ℕ} (h : HarnFlat s u t W) {
   rw [Gc_sub_comm t u, Gc_sub_comm t y]
   linarith
 
+lemma HarnFlat.mono {s : ℝ} {u t : Site 4} {W W' : ℕ} (h : HarnFlat s u t W) (hW : W' ≤ W) :
+    HarnFlat s u t W' := fun y hy => h y (hy.trans hW)
+
 /-- **Relative Harnack at a good-Harnack source:** `HarnFlat s u x W` when `W ≤ L`,
 `W ≤ 2 L s`. -/
 lemma harnFlat_of_goodHarnackPt {L W : ℕ} {s : ℝ} (hL : 2 ≤ L) (hWL : W ≤ L)
@@ -2109,6 +2112,168 @@ lemma innerOuterDefect_eq_sprob {n : ℕ} (x u : {v // v ∈ boxFinset 4 n}) {α
   congr 2
   funext m
   congr
+
+lemma four_pow_mono_of_gap {N : ℕ} {Ks : ℕ → ℕ}
+    (hgap : ∀ m < 2 * N, ∀ m' < 2 * N, m < m' → (4 ^ Ks m) ^ 8 ≤ 4 ^ Ks m') {m m' : ℕ}
+    (hm : m ≤ m') (hm' : m' < 2 * N) : 4 ^ Ks m ≤ 4 ^ Ks m' := by
+  rcases hm.lt_or_eq with h | rfl
+  · exact (Nat.le_self_pow (by norm_num) _).trans (hgap m (by omega) m' hm' h)
+  · exact le_rfl
+
+open Classical in
+/-- **Fixed-box mixing defect (0 Props).** With `2N` double-regular slab scales (inner block
+`m < N`, outer block `N ≤ m < 2N`), the single-current defect is at most
+`(4 √(20 s + 4 C_dg / N) + 14 s) Z`. -/
+theorem defect_fixed {n N : ℕ} (hN : 0 < N) {u x : {v // v ∈ boxFinset 4 n}} {ρ ρo W W1 : ℕ}
+    {Ks : ℕ → ℕ} {F : Finset (Site 4)} {s C CH Cdg : ℝ} (hs0 : 0 ≤ s) (hs8 : s ≤ 1 / 8)
+    (hC : 0 ≤ C) (hIR : Box4IR C) (hCH : 0 ≤ CH) (hCdg : 0 ≤ Cdg)
+    (hK1 : ∀ m < 2 * N, 1 ≤ Ks m) (hH : ∀ m < 2 * N, DRHarn CH (Ks m))
+    (hB : ∀ m < 2 * N, DRBox Cdg (Ks m))
+    (hgap : ∀ m < 2 * N, ∀ m' < 2 * N, m < m' → (4 ^ Ks m) ^ 8 ≤ 4 ^ Ks m')
+    (hbig : ∀ m < 2 * N, 2 * CH ≤ s * (4 : ℝ) ^ Ks m ∧ 4 * C * Cdg ≤ s * (4 : ℝ) ^ Ks m)
+    (hbox : ∀ m < 2 * N, ∀ w ∈ slabPts u.1 (Ks m), w ∈ boxFinset 4 n)
+    (hFu : u.1 ∈ F) (hFx : x.1 ∈ F) (hFS : ∀ m < 2 * N, slabPts u.1 (Ks m) ⊆ F)
+    (hLB : ∀ a b : {v // v ∈ boxFinset 4 n}, a.1 ∈ F → b.1 ∈ F →
+      (1 - s) * Gc (b.1 - a.1) ≤ box4G n a b)
+    (hρ2 : 2 ≤ ρ) (hρo : 2 * ρ ≤ ρo) (hρK : ∀ m < 2 * N, 2 * ρ ≤ 4 ^ Ks m)
+    (hKo : ∀ m < 2 * N, 4 * 4 ^ Ks m ≤ ρo) (hWK : ∀ m < 2 * N, 2 * 4 ^ Ks m ≤ W)
+    (hWρ : ρ ≤ W) (hW1K : ∀ m < N, 2 * 4 ^ Ks m ≤ W1) (hW1ρ : ρ ≤ W1) (hW1W : W1 ≤ W)
+    (hxo : ρo ≤ supDist u.1 x.1)
+    (hHx : HarnFlat s u.1 x.1 W) (hGx : 0 < Gc (u.1 - x.1))
+    (hHv : ∀ m, N ≤ m → m < 2 * N → ∀ v ∈ slabPts u.1 (Ks m), HarnFlat s u.1 v W1)
+    (herr1 : ∀ m < N, ∀ d : ℕ, 4 ^ Ks N ≤ d →
+      32 * C ^ 2 * Cdg * (4 : ℝ) ^ (4 * Ks m) / (d : ℝ) ^ 4 +
+      3456 * C ^ 2 * (ρ : ℝ) ^ 3 / (d : ℝ) ^ 4 +
+      1728 * C * (ρ : ℝ) ^ 3 / ((4 : ℝ) ^ Ks m) ^ 2 ≤ 3 * s)
+    (herr2 : ∀ m < N, 6912 * C ^ 2 * Cdg * (4 : ℝ) ^ (4 * Ks (N + m)) / ρo +
+      2 * (746496 * C ^ 2 * (ρ : ℝ) ^ 3 / ρo) +
+      1728 * C * (ρ : ℝ) ^ 3 / ((4 : ℝ) ^ Ks (N + m)) ^ 2 ≤ 4 * s)
+    (A B : Set (↥(graphS 4 (boxFinset 4 n)).edgeFinset → ℕ)) :
+    |innerOuterDefect (ivSingleW n x u) (restrictCur _ (ivInnerEdge n u ρ))
+        (restrictCur _ (ivOuterEdge n u ρo)) A B| ≤
+      (4 * Real.sqrt (20 * s + 4 * Cdg / N) + 14 * s) * wInt (ivSingleW n x u) (fun _ => 1) := by
+  set GB := graphS 4 (boxFinset 4 n)
+  have hs' : 0 < 1 - s := by linarith
+  have hGx' : 0 < Gc (x.1 - u.1) := by rw [Gc_sub_comm]; exact hGx
+  have hux : 0 < box4G n u x := lt_of_lt_of_le (mul_pos hs' hGx') (hLB u x hFu hFx)
+  have hZ := currentSum_pairSrc_pos4 hux
+  rw [innerOuterDefect_eq_sprob x u _ _ A B hZ, abs_mul,
+    abs_of_nonneg (wInt_nonneg (singleW_nonneg GB betaC_four_pos.le cross_hJ _)
+      fun _ => zero_le_one), mul_comm]
+  refine mul_le_mul_of_nonneg_right ?_ (wInt_nonneg (singleW_nonneg GB betaC_four_pos.le
+    cross_hJ _) fun _ => zero_le_one)
+  -- the outer block
+  set Ko : ℕ → ℕ := fun m => Ks (N + m)
+  have hoK1 : ∀ m < N, 1 ≤ Ko m := fun m hm => hK1 _ (by omega)
+  have hoH : ∀ m < N, DRHarn CH (Ko m) := fun m hm => hH _ (by omega)
+  have hoB : ∀ m < N, DRBox Cdg (Ko m) := fun m hm => hB _ (by omega)
+  have hogap : ∀ m < N, ∀ m' < N, m < m' → (4 ^ Ko m) ^ 8 ≤ 4 ^ Ko m' :=
+    fun m hm m' hm' h => hgap _ (by omega) _ (by omega) (by omega)
+  have hobig : ∀ m < N, 2 * CH ≤ s * (4 : ℝ) ^ Ko m ∧ 4 * C * Cdg ≤ s * (4 : ℝ) ^ Ko m :=
+    fun m hm => hbig _ (by omega)
+  have hobox : ∀ m < N, ∀ w ∈ slabPts u.1 (Ko m), w ∈ boxFinset 4 n :=
+    fun m hm => hbox _ (by omega)
+  have hoFS : ∀ m < N, slabPts u.1 (Ko m) ⊆ F := fun m hm => hFS _ (by omega)
+  have hoρK : ∀ m < N, 2 * ρ ≤ 4 ^ Ko m := fun m hm => hρK _ (by omega)
+  have hoKo : ∀ m < N, 4 * 4 ^ Ko m ≤ ρo := fun m hm => hKo _ (by omega)
+  have hoWK : ∀ m < N, 2 * 4 ^ Ko m ≤ W := fun m hm => hWK _ (by omega)
+  -- the inner block
+  have hiK1 : ∀ m < N, 1 ≤ Ks m := fun m hm => hK1 _ (by omega)
+  have hiH : ∀ m < N, DRHarn CH (Ks m) := fun m hm => hH _ (by omega)
+  have hiB : ∀ m < N, DRBox Cdg (Ks m) := fun m hm => hB _ (by omega)
+  have higap : ∀ m < N, ∀ m' < N, m < m' → (4 ^ Ks m) ^ 8 ≤ 4 ^ Ks m' :=
+    fun m hm m' hm' h => hgap _ (by omega) _ (by omega) h
+  have hibig : ∀ m < N, 2 * CH ≤ s * (4 : ℝ) ^ Ks m ∧ 4 * C * Cdg ≤ s * (4 : ℝ) ^ Ks m :=
+    fun m hm => hbig _ (by omega)
+  have hibox : ∀ m < N, ∀ w ∈ slabPts u.1 (Ks m), w ∈ boxFinset 4 n :=
+    fun m hm => hbox _ (by omega)
+  have hiFS : ∀ m < N, slabPts u.1 (Ks m) ⊆ F := fun m hm => hFS _ (by omega)
+  have hiρK : ∀ m < N, 2 * ρ ≤ 4 ^ Ks m := fun m hm => hρK _ (by omega)
+  have hXN : ∀ m < N, 4 * 4 ^ Ks m ≤ 4 ^ Ks N := fun m hm =>
+    (four_mul_le_of_gap (hK1 m (by omega)) (hgap m (by omega) N (by omega) hm)).1
+  -- step 2 (A ∧ B) and (True ∧ B)
+  set e2 := Real.sqrt (20 * s + 4 * Cdg / N) + 4 * s
+  set e1 := Real.sqrt (20 * s + 4 * Cdg / N) + 3 * s
+  have S2 := step2_le hN (Ks := Ko) (t := x) hs0 hs8 hC hIR hCH hCdg hoK1 hoH hoB hogap hobig
+    hobox hFu hFx hoFS hLB hρ2 hρo hoρK hoKo hoWK hWρ hxo hHx hGx herr2
+    (fun c => c ∈ A) (fun c => c ∈ B)
+  have S2B := step2_le hN (Ks := Ko) (t := x) hs0 hs8 hC hIR hCH hCdg hoK1 hoH hoB hogap hobig
+    hobox hFu hFx hoFS hLB hρ2 hρo hoρK hoKo hoWK hWρ hxo hHx hGx herr2
+    (fun _ => True) (fun c => c ∈ B)
+  set Io := (Finset.range N).sigma (fun m => slabSub n u.1 (Ko m))
+  set lo := blockW N (fun m => slabSub n u.1 (Ko m))
+  have hmemo : ∀ i ∈ Io, N + i.1 < 2 * N ∧ i.2.1 ∈ slabPts u.1 (Ks (N + i.1)) := by
+    intro i hi
+    obtain ⟨h1, h2⟩ := Finset.mem_sigma.1 hi
+    exact ⟨by have := Finset.mem_range.1 h1; omega, mem_slabSub.1 h2⟩
+  have hTo : ∀ i ∈ Io, sprob GB (Ising.betaC 4) (unitEdgeCoupling GB) (pairSrc u i.2)
+      (fun m => (fun _ => True) (restrictCur GB (ivInnerEdge n u ρ) m)) = 1 := by
+    intro i hi
+    obtain ⟨hm, hw⟩ := hmemo i hi
+    have := (slab_pos (t := x) (by linarith) (hB _ hm) hw (hWK _ hm) hFu hFx (hFS _ hm hw)
+      hLB hHx hGx).1
+    exact sprob_true GB _ _ (currentSum_pairSrc_pos4 this)
+  have hBtrue : (fun m => (fun _ => True) (restrictCur GB (ivInnerEdge n u ρ) m) ∧
+      (fun c => c ∈ B) (restrictCur GB (ivOuterEdge n u ρo) m)) =
+      fun m => restrictCur GB (ivOuterEdge n u ρo) m ∈ B := by
+    funext m; simp
+  rw [hBtrue, Finset.sum_congr rfl fun i hi => by rw [hTo i hi, one_mul]] at S2B
+  -- step 1 at `x` and at every outer slab point
+  have hFS1 : ∀ m < N, slabPts u.1 (Ks m) ⊆ F := hiFS
+  have S1 : ∀ t : {v // v ∈ boxFinset 4 n}, t.1 ∈ F → 4 ^ Ks N ≤ supDist u.1 t.1 →
+      HarnFlat s u.1 t.1 W1 → 0 < Gc (u.1 - t.1) →
+      |sprob GB (Ising.betaC 4) (unitEdgeCoupling GB) (pairSrc u t)
+          (fun m => restrictCur GB (ivInnerEdge n u ρ) m ∈ A) -
+        ∑ i ∈ (Finset.range N).sigma (fun m => slabSub n u.1 (Ks m)),
+          blockW N (fun m => slabSub n u.1 (Ks m)) i *
+            sprob GB (Ising.betaC 4) (unitEdgeCoupling GB) (pairSrc u i.2)
+              (fun m => restrictCur GB (ivInnerEdge n u ρ) m ∈ A)| ≤ e1 := by
+    intro t hFt hdt hHt hGt
+    have hρN : 2 * ρ ≤ 4 ^ Ks N := hρK N (by omega)
+    exact step1_le hN (Ks := Ks) hs0 hs8 hC hIR hCH hCdg hiK1 hiH hiB higap hibig hibox hFu hFt
+      hFS1 hLB hρ2 hiρK hW1K hW1ρ (fun m hm => (hXN m hm).trans hdt) (hρN.trans hdt) hHt hGt
+      (fun m hm => herr1 m hm _ hdt) (fun c => c ∈ A)
+  have hxN : 4 ^ Ks N ≤ supDist u.1 x.1 := by
+    have := hKo N (by omega); omega
+  have S1x := S1 x hFx hxN (hHx.mono hW1W) hGx
+  have h1 : ∀ i ∈ Io, |sprob GB (Ising.betaC 4) (unitEdgeCoupling GB) (pairSrc u i.2)
+        (fun m => restrictCur GB (ivInnerEdge n u ρ) m ∈ A) -
+      sprob GB (Ising.betaC 4) (unitEdgeCoupling GB) (pairSrc u x)
+        (fun m => restrictCur GB (ivInnerEdge n u ρ) m ∈ A)| ≤ 2 * e1 := by
+    intro i hi
+    obtain ⟨hm, hw⟩ := hmemo i hi
+    have hdv : 4 ^ Ks N ≤ supDist u.1 i.2.1 :=
+      (four_pow_mono_of_gap hgap (by omega) hm).trans (slabPts_supDist hw).1
+    have hGv : 0 < Gc (u.1 - i.2.1) := by rw [Gc_sub_comm]; exact Gc_slab_pos (hB _ hm) hw
+    have S1v := S1 i.2 (hFS _ hm hw) hdv (hHv _ (by omega) hm _ hw) hGv
+    have := abs_sub_le (sprob GB (Ising.betaC 4) (unitEdgeCoupling GB) (pairSrc u i.2)
+        (fun m => restrictCur GB (ivInnerEdge n u ρ) m ∈ A))
+      (∑ i ∈ (Finset.range N).sigma (fun m => slabSub n u.1 (Ks m)),
+          blockW N (fun m => slabSub n u.1 (Ks m)) i *
+            sprob GB (Ising.betaC 4) (unitEdgeCoupling GB) (pairSrc u i.2)
+              (fun m => restrictCur GB (ivInnerEdge n u ρ) m ∈ A))
+      (sprob GB (Ising.betaC 4) (unitEdgeCoupling GB) (pairSrc u x)
+        (fun m => restrictCur GB (ivInnerEdge n u ρ) m ∈ A))
+    have S1x' := S1x
+    rw [abs_sub_comm] at S1x'
+    linarith
+  have hcardo : ∀ m < N, (slabSub n u.1 (Ko m)).card = 4 ^ (4 * Ko m) :=
+    fun m hm => card_slabSub (hobox m hm)
+  have hSne : ∀ m < N, (slabSub n u.1 (Ko m)).Nonempty := fun m hm =>
+    Finset.card_pos.1 (by rw [hcardo m hm]; positivity)
+  have hfin := mix_algebra Io lo
+    (fun i => sprob GB (Ising.betaC 4) (unitEdgeCoupling GB) (pairSrc u i.2)
+      (fun m => restrictCur GB (ivInnerEdge n u ρ) m ∈ A))
+    (fun i => sprob GB (Ising.betaC 4) (unitEdgeCoupling GB) (pairSrc i.2 x)
+      (fun m => restrictCur GB (ivOuterEdge n u ρo) m ∈ B))
+    (fun i _ => blockW_nonneg N _ i) (sum_blockW hN hSne)
+    (fun i _ => sprob_nonneg GB betaC_four_pos.le cross_hJ _ _)
+    (fun i _ => sprob_le_one GB betaC_four_pos.le cross_hJ _ _)
+    (sprob_nonneg GB betaC_four_pos.le cross_hJ _ _)
+    (sprob_le_one GB betaC_four_pos.le cross_hJ _ _) S2 S2B h1
+  have e : 2 * e2 + 2 * e1 = 4 * Real.sqrt (20 * s + 4 * Cdg / N) + 14 * s := by ring
+  rw [← e]
+  exact hfin
 
 end FixedBox
 
