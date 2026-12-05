@@ -103,8 +103,7 @@ lemma weight_update_split (β s : ℝ) (J : Sym2 V → ℝ) (e₀ : ↥G.edgeFin
   have h2 : ofEdgeFun G p e₀.1 = 0 := by
     unfold ofEdgeFun; rw [dite_eq_left e₀.2]; exact hp
   rw [h1, h2, Function.update_self, pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, one_mul]
-  congr 1
-  refine Finset.prod_congr rfl fun f hf => ?_
+  refine congrArg ((β * s) ^ k / (k ! : ℝ) * ·) (Finset.prod_congr rfl fun f hf => ?_)
   have hne := Finset.ne_of_mem_erase hf
   rw [Function.update_of_ne hne, ofEdgeFun_update, ite_eq_right hne]
 
