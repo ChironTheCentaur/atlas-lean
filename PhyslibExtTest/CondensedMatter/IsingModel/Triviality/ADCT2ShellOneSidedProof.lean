@@ -42,4 +42,56 @@ example {θ' : ℕ → ℝ} (hθ' : ∀ R, 0 ≤ θ' R)
     InfVol4T2ShellOneSided5 (fun R => 2 * θ' R) :=
   infVol4T2ShellOneSided5_of_pair hθ' hP
 
+#print axioms t2osCoupOn
+#print axioms t2osRes
+#print axioms t2osRes_add_compl
+#print axioms t2os_weight_split
+#print axioms t2osRes_eq_of_weight_ne_zero
+#print axioms t2os_symmDiff_eq_iff
+#print axioms t2osTwoCoupSum
+#print axioms t2osSum
+#print axioms t2osHEvent
+#print axioms t2os_twoCoup_rep
+#print axioms t2os_twoCoup_switch
+#print axioms t2os_singleW_nonneg
+#print axioms t2os_twoCoup_conn_le
+#print axioms t2os_sources_congr_parity
+#print axioms t2osDelta
+#print axioms t2os_ofEdgeFun_delta
+#print axioms t2os_sources_delta
+#print axioms T2osTrailState
+#print axioms t2osCand
+#print axioms t2osOther
+#print axioms t2osOther_spec
+#print axioms t2osStep
+#print axioms t2osRun
+#print axioms t2osTrail
+#print axioms t2osRun_succ
+#print axioms t2osStep_cases
+#print axioms t2osStep_of_cur_eq
+#print axioms t2osStep_expl_sub
+#print axioms t2osRun_expl_mono
+#print axioms t2osRun_pattern
+#print axioms t2osStep_congr
+#print axioms t2osRun_congr
+#print axioms t2osUsedInd
+#print axioms t2os_sources_zero
+#print axioms t2osRun_src
+#print axioms t2os_sources_explored
+#print axioms t2osRun_cand_nonempty
+#print axioms t2osStep_expl_of_cand
+#print axioms t2osRun_card
+#print axioms t2osTrail_cur
+#print axioms t2osTrail_eq_iff
+#print axioms t2osExplSym
+#print axioms t2os_mem_explSym
+#print axioms t2osTrailWeight
+#print axioms t2os_trail_factor_gen
+#print axioms t2os_trail_factor
+#print axioms InfVol4PairOneSidedOn
+#print axioms wInt_ivRW_oneSided_le_of_pair
+#print axioms shellOneSidedOn_of_pairOneSided
+#print axioms infVol4T2ShellOneSided5_of_pair
+#print axioms t2os_box4G_ge_half
+
 end PhyslibExtTest.CondensedMatter.IsingModel.Triviality.ADCT2ShellOneSidedProof
