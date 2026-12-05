@@ -1011,6 +1011,64 @@ theorem shellOneSidedOn_of_pieces2 {L : ℕ → ℕ} {T : ℕ → Finset ℕ} {r
 
 end ShellSummed
 
+/-! ## F. Instance on #157's adaptive tower -/
+
+section AdaptiveInstance
+
+lemma adRlo_add_two_le_adWlo (j : ℕ) : adRlo j + 2 ≤ adWlo j := by
+  have h4 := four_le_adRlo j
+  have hsq : adWlo j = adRlo j * adRlo j := by
+    unfold adWlo adRlo
+    rw [← pow_add, two_mul]
+  rw [hsq]
+  nlinarith
+
+lemma adWhi_add_two_le_adRhi (j : ℕ) : adWhi j + 2 ≤ adRhi j := by
+  have h4 : 4 ≤ adWhi j := (four_le_adRlo j).trans ((adRlo_le_adWlo j).trans (adWlo_le_adWhi j))
+  have hle : adWhi j * adWhi j ≤ adRhi j := by
+    unfold adWhi adRhi
+    rw [← pow_add]
+    exact Nat.pow_le_pow_right (by norm_num) (by omega)
+  nlinarith
+
+open Classical in
+/-- **#157's one-sided Prop from two-source merge pieces on its own tower (0 new Props).** On
+`T_adapt` with `GoodHarnack4Box` points (sources at distance `≥ 2 L(R) ≥ ρout_j`), for any
+monotone inner sub-radii inside `[rlo_j + 2, wlo_j]` and outer sub-radii inside
+`[whi_j + 1, rhi_j - 1]` on which #158's `InfVol4BallMergePieces2` holds with source distance
+`2 L(R)`, `InfVol4AdShellOneSided5` holds with `θ = 2 (mergeErr_I + mergeErr_O)`.
+
+Caveat (why the packet asks for a new tower): on this tower `wlo_j = rlo_j²` and
+`rhi_j = whi_j⁴`, so the inner window has no room for even one fourth-power sub-annulus and the
+outer one for exactly one; #158's off-cluster crossing bound (`offClusterK_pow4_le`) needs
+fourth-power sub-annuli. `θ → 0` needs `M_I, M_O → ∞`, so Pieces2 would be asked on narrow
+sub-annuli where no bound is known. -/
+theorem infVol4AdShellOneSided5_of_pieces2 {MI MO : ℕ → ℕ} {rI rO : ℕ → ℕ → ℕ → ℕ}
+    (hrI : ∀ R j, Monotone (rI R j)) (hrO : ∀ R j, Monotone (rO R j))
+    (hI0 : ∀ R, ∀ j ∈ adT R, adRlo j + 2 ≤ rI R j 0 ∧ rI R j (MI R) ≤ adWlo j)
+    (hO0 : ∀ R, ∀ j ∈ adT R, adWhi j + 1 ≤ rO R j 0 ∧ rO R j (MO R) ≤ adRhi j - 1)
+    {c₁ : ℝ} (hc0 : 0 ≤ c₁) (hc1 : c₁ ≤ 1) {δI ε₁I ε₂I δO ε₁O ε₂O : ℕ → ℕ → ℝ}
+    (hδI : ∀ R i, 0 ≤ δI R i) (hε₁I : ∀ R i, 0 ≤ ε₁I R i) (hε₂I : ∀ R i, 0 ≤ ε₂I R i)
+    (hδO : ∀ R i, 0 ≤ δO R i) (hε₁O : ∀ R i, 0 ≤ ε₁O R i) (hε₂O : ∀ R i, 0 ≤ ε₂O R i)
+    (hPI : InfVol4BallMergePieces2 adT (fun R _ => 2 * adL R) MI rI c₁ δI ε₁I ε₂I)
+    (hPO : InfVol4BallMergePieces2 adT (fun R _ => 2 * adL R) MO rO c₁ δO ε₁O ε₂O) :
+    InfVol4AdShellOneSided5 (fun R _ => GoodHarnack4Box R) fun R =>
+      2 * (mergeErr c₁ (MI R) (δI R) (ε₁I R) (ε₂I R) +
+        mergeErr c₁ (MO R) (δO R) (ε₁O R) (ε₂O R)) := by
+  rw [infVol4AdShellOneSided5_iff]
+  refine shellOneSidedOn_of_pieces2 (ρfar := fun R _ => 2 * adL R) ?_ ?_ hrI hrO hI0 hO0
+    hc0 hc1 hδI hε₁I hε₂I hδO hε₁O hε₂O hPI hPO
+  · intro R n x₁ x₂ x₃ x₄ u hG j _
+    obtain ⟨⟨⟨h1, -⟩, ⟨h2, -⟩, ⟨h3, -⟩, ⟨h4, -⟩⟩, -⟩ := hG
+    simp only [supDist_comm_k2 u.1]
+    exact ⟨h1, h2, h3, h4⟩
+  · intro R j hj
+    refine ⟨adRlo_add_two_le_adWlo j, adWlo_le_adWhi j, adWhi_add_two_le_adRhi j, ?_⟩
+    have := (adRhi_le_adOut j).trans (adOut_le_adL hj)
+    omega
+
+end AdaptiveInstance
+
 end Triviality
 end Ising
 end StatMech
