@@ -2044,6 +2044,72 @@ theorem step2_le {n N : ℕ} (hN : 0 < N) {u t : {v // v ∈ boxFinset 4 n}} {ρ
           Finset.sum_le_sum fun i hi => mul_le_mul_of_nonneg_left (herr_i i hi) (hl0 i hi)
       _ = 4 * s := by rw [← Finset.sum_mul, hl1, one_mul]
 
+/-- **The final algebra.** From step 2 (for `A ∧ B` and for `B`), and `|a_i - P(A)| ≤ 2 e₁`:
+`|P(A ∧ B) - P(A) P(B)| ≤ 2 e₂ + 2 e₁`. -/
+lemma mix_algebra {ι : Type*} (I : Finset ι) (l a b : ι → ℝ) {PAB PA PB e1 e2 : ℝ}
+    (hl0 : ∀ i ∈ I, 0 ≤ l i) (hl1 : ∑ i ∈ I, l i = 1) (hb0 : ∀ i ∈ I, 0 ≤ b i)
+    (hb1 : ∀ i ∈ I, b i ≤ 1) (hPA0 : 0 ≤ PA) (hPA1 : PA ≤ 1)
+    (h2 : |PAB - ∑ i ∈ I, l i * (a i * b i)| ≤ e2) (h2' : |PB - ∑ i ∈ I, l i * b i| ≤ e2)
+    (h1 : ∀ i ∈ I, |a i - PA| ≤ 2 * e1) :
+    |PAB - PA * PB| ≤ 2 * e2 + 2 * e1 := by
+  have e : PAB - PA * PB = (PAB - ∑ i ∈ I, l i * (a i * b i)) +
+      ∑ i ∈ I, l i * ((a i - PA) * b i) + PA * (∑ i ∈ I, l i * b i - PB) := by
+    have : ∑ i ∈ I, l i * ((a i - PA) * b i) =
+        ∑ i ∈ I, l i * (a i * b i) - PA * ∑ i ∈ I, l i * b i := by
+      rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    rw [this]; ring
+  have hmid : |∑ i ∈ I, l i * ((a i - PA) * b i)| ≤ 2 * e1 := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    calc ∑ i ∈ I, |l i * ((a i - PA) * b i)| ≤ ∑ i ∈ I, l i * (2 * e1) := by
+          refine Finset.sum_le_sum fun i hi => ?_
+          rw [abs_mul, abs_mul, abs_of_nonneg (hl0 i hi), abs_of_nonneg (hb0 i hi)]
+          refine mul_le_mul_of_nonneg_left ?_ (hl0 i hi)
+          calc |a i - PA| * b i ≤ |a i - PA| * 1 :=
+                mul_le_mul_of_nonneg_left (hb1 i hi) (abs_nonneg _)
+            _ ≤ 2 * e1 := by rw [mul_one]; exact h1 i hi
+      _ = 2 * e1 := by rw [← Finset.sum_mul, hl1, one_mul]
+  have hlast : |PA * (∑ i ∈ I, l i * b i - PB)| ≤ e2 := by
+    rw [abs_mul, abs_of_nonneg hPA0, abs_sub_comm]
+    calc PA * |PB - ∑ i ∈ I, l i * b i| ≤ 1 * e2 :=
+          mul_le_mul hPA1 h2' (abs_nonneg _) zero_le_one
+      _ = e2 := one_mul _
+  rw [e]
+  have h2pos : 0 ≤ e2 := (abs_nonneg _).trans h2
+  calc |(PAB - ∑ i ∈ I, l i * (a i * b i)) + ∑ i ∈ I, l i * ((a i - PA) * b i) +
+        PA * (∑ i ∈ I, l i * b i - PB)|
+      ≤ |PAB - ∑ i ∈ I, l i * (a i * b i)| + |∑ i ∈ I, l i * ((a i - PA) * b i)| +
+          |PA * (∑ i ∈ I, l i * b i - PB)| := abs_add_three _ _ _
+    _ ≤ e2 + 2 * e1 + e2 := add_le_add (add_le_add h2 hmid) hlast
+    _ = 2 * e2 + 2 * e1 := by ring
+
+open Classical in
+/-- The defect in `sprob` form: `defect = Z (P(A ∧ B) - P(A) P(B))`. -/
+lemma innerOuterDefect_eq_sprob {n : ℕ} (x u : {v // v ∈ boxFinset 4 n}) {α β' : Type*}
+    (ι : (↥(graphS 4 (boxFinset 4 n)).edgeFinset → ℕ) → α)
+    (o : (↥(graphS 4 (boxFinset 4 n)).edgeFinset → ℕ) → β') (A : Set α) (B : Set β')
+    (hZ : 0 < currentSum (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+      (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) (pairSrc u x)) :
+    innerOuterDefect (ivSingleW n x u) ι o A B =
+      wInt (ivSingleW n x u) (fun _ => 1) *
+        (sprob (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+          (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) (pairSrc u x)
+          (fun m => ι m ∈ A ∧ o m ∈ B) -
+        sprob (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+          (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) (pairSrc u x) (fun m => ι m ∈ A) *
+        sprob (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+          (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) (pairSrc u x) (fun m => o m ∈ B)) := by
+  have hw : ivSingleW n x u = singleW (graphS 4 (boxFinset 4 n)) (Ising.betaC 4)
+      (unitEdgeCoupling (graphS 4 (boxFinset 4 n))) (pairSrc u x) := by
+    rw [pairSrc_comm]
+  unfold innerOuterDefect sprob
+  rw [hw, wInt_singleW_one]
+  field_simp
+  rw [sub_left_inj, mul_comm]
+  congr 2
+  funext m
+  congr
+
 end FixedBox
 
 end Triviality
