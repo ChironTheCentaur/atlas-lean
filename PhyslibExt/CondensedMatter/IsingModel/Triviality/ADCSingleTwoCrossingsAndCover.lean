@@ -1196,7 +1196,7 @@ lemma le_supDist_of_onEdges_outer {n : ℕ} {u b : {v // v ∈ boxFinset 4 n}} {
   have hadj : (graphS 4 (boxFinset 4 n)).Adj b w := SimpleGraph.mem_edgeFinset.1 he
   rcases Sym2.mem_iff.1 hv with rfl | rfl
   · omega
-  · have := supDist_le_of_adj u.1 hadj
+  · have := supDist_le_of_adj_nb u.1 hadj
     omega
 
 open Classical in
