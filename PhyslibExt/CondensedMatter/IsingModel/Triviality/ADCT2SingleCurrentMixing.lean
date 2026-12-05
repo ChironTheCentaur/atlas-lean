@@ -957,6 +957,82 @@ end SprobBounds
 
 end FiniteMixing
 
+/-! ## G. Slabs at a scale -/
+
+section Slabs
+
+/-- The slab map `a ↦ u + (4^K + a₀, a₁, a₂, a₃)`. -/
+def slabMap (u : Site 4) (K : ℕ) (a : Fin 4 → ℕ) : Site 4 :=
+  fun k => u k + ((if k = 0 then (4 ^ K : ℤ) else 0) + (a k : ℤ))
+
+lemma slabMap_injective (u : Site 4) (K : ℕ) : Function.Injective (slabMap u K) := by
+  intro a b h
+  funext k
+  have := congrFun h k
+  simp only [slabMap, add_right_inj] at this
+  exact_mod_cast this
+
+/-- The slab `S_K(u) = u + ([4^K, 2·4^K) × [0, 4^K)³)`, `4^{4K}` points. -/
+noncomputable def slabPts (u : Site 4) (K : ℕ) : Finset (Site 4) :=
+  (Fintype.piFinset fun _ : Fin 4 => Finset.range (4 ^ K)).image (slabMap u K)
+
+lemma card_slabPts (u : Site 4) (K : ℕ) : (slabPts u K).card = 4 ^ (4 * K) := by
+  rw [slabPts, Finset.card_image_of_injective _ (slabMap_injective u K), Fintype.card_piFinset]
+  simp only [Finset.card_range, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  rw [← pow_mul, mul_comm]
+
+lemma slabPts_supDist {u w : Site 4} {K : ℕ} (hw : w ∈ slabPts u K) :
+    4 ^ K ≤ supDist u w ∧ supDist u w ≤ 2 * 4 ^ K := by
+  obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hw
+  have ha' : ∀ k, a k < 4 ^ K := fun k => Finset.mem_range.1 (Fintype.mem_piFinset.1 ha k)
+  have hk : ∀ k, (slabMap u K a k - u k).natAbs =
+      (if k = 0 then 4 ^ K else 0) + a k := by
+    intro k
+    simp only [slabMap, add_sub_cancel_left]
+    split_ifs
+    · rw [show (4 : ℤ) ^ K + (a k : ℤ) = ((4 ^ K + a k : ℕ) : ℤ) by push_cast; ring]
+      exact Int.natAbs_natCast _
+    · simp
+  constructor
+  · have := bf_natAbs_sub_le_supDist u (slabMap u K a) 0
+    rw [hk] at this
+    simp only [↓reduceIte] at this
+    omega
+  · refine Finset.sup_le fun k _ => ?_
+    change (slabMap u K a k - u k).natAbs ≤ _
+    rw [hk]
+    have := ha' k
+    split_ifs <;> omega
+
+lemma slabPts_sub_mem {u w w' : Site 4} {K : ℕ} (hw : w ∈ slabPts u K)
+    (hw' : w' ∈ slabPts u K) : w' - w ∈ boxFinset 4 (4 ^ (K + 1)) := by
+  have h := bf_sub_mem_box_of_supDist (slabPts_supDist hw).2 (slabPts_supDist hw').2
+  have e : 2 * (2 * 4 ^ K) = 4 ^ (K + 1) := by rw [pow_succ]; ring
+  rwa [e] at h
+
+lemma slabPts_abs_le {u w : Site 4} {K : ℕ} (hw : w ∈ slabPts u K) (k : Fin 4) :
+    |(w - u) k| ≤ ((2 * 4 ^ K : ℕ) : ℤ) := by
+  rw [Pi.sub_apply, Int.abs_eq_natAbs]
+  exact_mod_cast (bf_natAbs_sub_le_supDist u w k).trans (slabPts_supDist hw).2
+
+lemma slabPts_mem_box {u : Site 4} {a n K : ℕ} (hu : u ∈ boxFinset 4 a) (h : a + 2 * 4 ^ K ≤ n)
+    {w : Site 4} (hw : w ∈ slabPts u K) : w ∈ boxFinset 4 n := by
+  have := tc2_mem_box_of_supDist hu ((slabPts_supDist hw).2.trans (Nat.le_sub_of_add_le' h))
+  rwa [Nat.add_sub_cancel' (le_of_add_le_left h)] at this
+
+/-- The slab inside the box graph `B_n`. -/
+noncomputable def slabSub (n : ℕ) (u : Site 4) (K : ℕ) : Finset {v // v ∈ boxFinset 4 n} :=
+  (slabPts u K).subtype (· ∈ boxFinset 4 n)
+
+lemma mem_slabSub {n : ℕ} {u : Site 4} {K : ℕ} {w : {v // v ∈ boxFinset 4 n}} :
+    w ∈ slabSub n u K ↔ w.1 ∈ slabPts u K := Finset.mem_subtype
+
+lemma card_slabSub {n : ℕ} {u : Site 4} {K : ℕ} (h : ∀ w ∈ slabPts u K, w ∈ boxFinset 4 n) :
+    (slabSub n u K).card = 4 ^ (4 * K) := by
+  rw [slabSub, Finset.card_subtype, Finset.filter_true_of_mem h, card_slabPts]
+
+end Slabs
+
 end Triviality
 end Ising
 end StatMech
