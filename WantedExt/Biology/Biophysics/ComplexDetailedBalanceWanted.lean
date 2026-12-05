@@ -43,11 +43,11 @@ systems of arbitrary complexity", Chem. Eng. Sci. 44 (1989) 1819–1827.
 -/
 module
 
-public import Batteries.Util.ProofWanted
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.Fin
+import Domains.Biology.Biophysics.ComplexDetailedBalance
 
 @[expose] public section
 
@@ -93,8 +93,10 @@ and only if the system is detailed balanced (some positive `c` has
 `κ_{ij} c^{y_i} = κ_{ji} c^{y_j}` for all `i`, `j`).
 
 Source: A. Dickenstein, M. Pérez Millán, Bull. Math. Biol. 73 (2011) 811–828, Theorem 1.1. -/
-theorem_wanted isFormallyBalanced_and_isComplexBalanced_iff_isDetailedBalanced
+theorem isFormallyBalanced_and_isComplexBalanced_iff_isDetailedBalanced
     (y : V → S → ℕ) {κ : V → V → ℝ} (hκ : IsReversibleRates κ) :
-    IsFormallyBalanced κ ∧ IsComplexBalanced y κ ↔ IsDetailedBalanced y κ
+    IsFormallyBalanced κ ∧ IsComplexBalanced y κ ↔ IsDetailedBalanced y κ :=
+  open Domains.Biology.Biophysics in
+  ComplexDetailedBalance.isFormallyBalanced_and_isComplexBalanced_iff_isDetailedBalanced y hκ
 
 end WantedExt.Biology.Biophysics.ComplexDetailedBalanceWanted
