@@ -8,15 +8,15 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-public import Batteries.Util.ProofWanted
 public import MathlibExt.Analysis.Control.RecursiveLeastSquares
+public import MathlibExt.Analysis.Control.RecursiveLeastSquaresConvergence
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
-# Wanted: strong consistency of recursive least squares in stochastic regression
+# Strong consistency and logarithmic regret of recursive least squares
 
 The convergence theorem of least squares for stochastic regression models with feedback,
 attributed by the source below to Lai and Wei (Ann. Statist. 10 (1982)) and to Chen and Guo
@@ -26,7 +26,9 @@ estimate satisfies
 `|θ_{t+1} - θ|² = O(log r_t / λ_min(t))` almost surely, without any excitation assumption. It is
 stated here in the single-sensor form of Xie, Zhang and Guo (*Convergence of a distributed least
 squares*, IEEE Trans. Automat. Control, accepted version 2020, DOI 10.1109/TAC.2020.3047989,
-Theorem 3.3 with `n = 1` sensor and graph diameter `D_G = 1`, as in their Remark 3.3).
+Theorem 3.3 with `n = 1` sensor and graph diameter `D_G = 1`, as in their Remark 3.3), together
+with the logarithmic regret bound (Theorem 3.2). Both theorems are proved in
+`MathlibExt.Analysis.Control.RecursiveLeastSquaresConvergence` and re-exported here.
 -/
 
 open MeasureTheory Filter Matrix
@@ -55,7 +57,7 @@ with the source, this statement also assumes `E|w_{k+1}|^β < ∞` (Mathlib's co
 expectation of a non-integrable function is zero), and it is restricted to the event
 `∑ |φ_k|² → ∞`, on which `log(1 + ∑ |φ_k|²)` and the source's
 `log r_t = log(λ_max(P_0⁻¹) + ∑ |φ_k|²)` differ by a factor tending to one. -/
-theorem_wanted rls_error_sq_le_log_div_lambdaMin {Ω : Type*} {m₀ : MeasurableSpace Ω}
+theorem rls_error_sq_le_log_div_lambdaMin {Ω : Type*} {m₀ : MeasurableSpace Ω}
     (μ : Measure Ω) [IsProbabilityMeasure μ] (ℱ : Filtration ℕ m₀) {d : ℕ}
     (θ : Fin d → ℝ) (φ : ℕ → Ω → Fin d → ℝ) (w y : ℕ → Ω → ℝ)
     (hφ : Adapted ℱ φ) (hw : Adapted ℱ w) {β : ℝ} (hβ : 2 < β)
@@ -71,7 +73,9 @@ theorem_wanted rls_error_sq_le_log_div_lambdaMin {Ω : Type*} {m₀ : Measurable
           lam * (x ⬝ᵥ x) ≤ x ⬝ᵥ (rlsInformation P₀ (fun k => φ k ω) (t + 1) *ᵥ x)) →
         lam * (((rls (fun k => φ k ω) (fun k => y k ω) θ₀ P₀ (t + 1)).1 - θ) ⬝ᵥ
             ((rls (fun k => φ k ω) (fun k => y k ω) θ₀ P₀ (t + 1)).1 - θ)) ≤
-          C * Real.log (1 + ∑ k ∈ Finset.range (t + 1), φ k ω ⬝ᵥ φ k ω)
+          C * Real.log (1 + ∑ k ∈ Finset.range (t + 1), φ k ω ⬝ᵥ φ k ω) :=
+  RecursiveLeastSquares.rls_error_sq_le_log_div_lambdaMin
+    μ ℱ θ φ w y hφ hw hβ hint hmart hmom hy θ₀ hP₀
 
 /-- **Logarithmic regret of the least-squares adaptive predictor** (Xie, Zhang and Guo, IEEE Trans.
 Automat. Control, DOI 10.1109/TAC.2020.3047989, Theorem 3.2 with one sensor). In the setting of
@@ -83,7 +87,7 @@ on the event `∑_{k ≤ t} |φ_k|² → ∞`, there is `C` with
 assumed. As for `rls_error_sq_le_log_div_lambdaMin`, this assumes `E|w_{k+1}|^β < ∞` and is
 restricted to the event `∑ |φ_k|² → ∞`, on which `log(1 + ∑ |φ_k|²)` and the source's `log r_t`
 differ by a factor tending to one. -/
-theorem_wanted rls_regret_sum_le_log {Ω : Type*} {m₀ : MeasurableSpace Ω}
+theorem rls_regret_sum_le_log {Ω : Type*} {m₀ : MeasurableSpace Ω}
     (μ : Measure Ω) [IsProbabilityMeasure μ] (ℱ : Filtration ℕ m₀) {d : ℕ}
     (θ : Fin d → ℝ) (φ : ℕ → Ω → Fin d → ℝ) (w y : ℕ → Ω → ℝ)
     (hφ : Adapted ℱ φ) (hw : Adapted ℱ w) {β : ℝ} (hβ : 2 < β)
@@ -99,6 +103,8 @@ theorem_wanted rls_regret_sum_le_log {Ω : Type*} {m₀ : MeasurableSpace Ω}
       ∃ C : ℝ, ∀ᶠ t in atTop,
         ∑ k ∈ Finset.range (t + 1),
             (φ k ω ⬝ᵥ ((rls (fun k => φ k ω) (fun k => y k ω) θ₀ P₀ k).1 - θ)) ^ 2 ≤
-          C * Real.log (1 + ∑ k ∈ Finset.range (t + 1), φ k ω ⬝ᵥ φ k ω)
+          C * Real.log (1 + ∑ k ∈ Finset.range (t + 1), φ k ω ⬝ᵥ φ k ω) :=
+  RecursiveLeastSquares.rls_regret_sum_le_log
+    μ ℱ θ φ w y hφ hw hβ hint hmart hmom hy θ₀ hP₀ hbdd
 
 end MathlibExt.Analysis.Control.RecursiveLeastSquaresWanted
