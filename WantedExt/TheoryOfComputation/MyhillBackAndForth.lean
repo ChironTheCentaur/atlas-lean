@@ -8,8 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-public import Batteries.Util.ProofWanted
-public import CSLibExt.Computability.Decidability.Myhill
+public import CSLibExt.Computability.Decidability.MyhillBackAndForth
 
 @[expose] public section
 
@@ -23,8 +22,9 @@ back-and-forth construction needs only the two 1-reductions) are recursively
 isomorphic. Source: Soare, *Recursively Enumerable Sets and Degrees*,
 Ch. I, Theorem 7.1; Rogers, *Theory of Recursive Functions and Effective
 Computability*, §7.6. -/
-theorem_wanted myhill_back_and_forth :
+theorem myhill_back_and_forth :
   ∀ {P Q : ℕ → Prop}, OneOneEquiv P Q →
-    Cslib.Decidability.RecursiveIsomorphic P Q
+    Cslib.Decidability.RecursiveIsomorphic P Q :=
+  fun h ↦ Cslib.Decidability.oneOneEquiv_to_recursiveIsomorphic h
 
 end Cslib.MyhillBackAndForthWanted
