@@ -1,0 +1,36 @@
+[
+  {
+    "tag": "edge_bot_mid",
+    "delta_sigma": "0.5180",
+    "delta_eps": "1.4000",
+    "lambda": 15,
+    "precision": 512,
+    "cert_mode": true,
+    "expected": "EXCLUDED",
+    "terminate_reason": "found primal-dual optimal solution",
+    "verdict": "EXCLUDED",
+    "solve_seconds": 0.0,
+    "dual_error": 3.4346942886628903e-47,
+    "min_R": 27.206305493618096,
+    "exact_check_220bit": {
+      "id_val": 1.0,
+      "cancel_ratio": 423.69405412193896,
+      "max_abs_alpha": 26.592556031464635,
+      "id_ds_pm_1e4": [
+        0.9953929724760135,
+        1.0046052067456683
+      ],
+      "iso_min_eig": 9.812297766748526e-06,
+      "min_even_spot_eig": 0.00020137670039230965,
+      "min_even_at": [
+        0,
+        0.00137
+      ],
+      "min_odd_spot_val": 0.026474544861491898,
+      "min_odd_at": [
+        3,
+        0.50137
+      ]
+    }
+  }
+]
