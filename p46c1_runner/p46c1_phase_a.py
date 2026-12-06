@@ -663,11 +663,14 @@ def _worker_odd_spin(args):
     two_neg_del = D(2) ** (-delta)
     s_ell = D(-1) ** ell
 
-    # Collect vector Y_ell(x_i) of length 5*n_comp for each node x_i
-    scale_ell = D(max(1, ell)) ** L
+    # Collect vector Y_ell(x_i) of length 5*n_comp for each node x_i.
+    # Put pprod = prod(1 + |p|) into DampedRational.constant AND divide P(x) by pprod * max(6, ell)^L:
+    # then both P(x) and chi(x)*P(x) stay O(10^5..10^6) across ALL spins ell = 0..5001!
+    pprod = D(1)
     for p_val in neg_poles:
-        scale_ell *= D(1) + abs(p_val)
-    inv_scale = D(1) / scale_ell
+        pprod *= D(1) + abs(p_val)
+    scale_ell = D(max(6, ell)) ** L
+    inv_scale = D(1) / (pprod * scale_ell)
 
     N = 5 * n_comp
     vals_by_k = [[] for _ in range(N)]
@@ -705,7 +708,7 @@ def _worker_odd_spin(args):
             cs = poly_from_newton(nodes, vals_by_k[k])
             polys_1x1.append([_fmt(c) for c in cs])
 
-    return ell, neg_poles_str, [[polys_1x1]]
+    return ell, neg_poles_str, _fmt(pprod), [[polys_1x1]]
 
 
 def get_or_build_eq_cache(even_spins, L, K, pole_order, cache_path: Path, workers: int):
@@ -881,10 +884,11 @@ def build_pmp_json(
         neg_poles_str = entry["neg_poles"]
         g_tables = entry["g_tables"]
 
-        scale_ell = D(max(1, ell)) ** L
+        pprod = D(1)
         for ps in neg_poles_str:
-            scale_ell *= D(1) + abs(D(ps))
-        inv_scale = D(1) / scale_ell
+            pprod *= D(1) + abs(D(ps))
+        scale_ell = D(max(6, ell)) ** L
+        inv_scale = D(1) / (pprod * scale_ell)
 
         v00 = [[] for _ in range(N)]
         v11 = [[] for _ in range(N)]
@@ -913,7 +917,7 @@ def build_pmp_json(
             {
                 "DampedRational": {
                     "base": base_str,
-                    "constant": "1",
+                    "constant": _fmt(pprod),
                     "poles": [_fmt(D(p)) for p in neg_poles_str],
                 },
                 "polynomials": [[p00, p01], [p01, p11]],
@@ -944,18 +948,18 @@ def build_pmp_json(
 
     odd_results = {}
     with mp.Pool(processes=workers, initializer=_init_worker, initargs=(PREC_DIGITS,)) as pool:
-        for ell, neg_poles_str, poly_mat in pool.imap_unordered(_worker_odd_spin, odd_tasks):
-            odd_results[ell] = (neg_poles_str, poly_mat)
+        for ell, neg_poles_str, pprod_str, poly_mat in pool.imap_unordered(_worker_odd_spin, odd_tasks):
+            odd_results[ell] = (neg_poles_str, pprod_str, poly_mat)
 
     for ell in odd_spins:
-        neg_poles_str, poly_mat = odd_results[ell]
+        neg_poles_str, pprod_str, poly_mat = odd_results[ell]
         if cert_mode:
             poly_mat = [[poly_mat[0][0] + [["0"]]]]
         pmp_blocks.append(
             {
                 "DampedRational": {
                     "base": base_str,
-                    "constant": "1",
+                    "constant": pprod_str,
                     "poles": [_fmt(D(p)) for p in neg_poles_str],
                 },
                 "polynomials": poly_mat,
@@ -1409,8 +1413,8 @@ def main():
     )
     ap.add_argument(
         "--duality-gap",
-        default="0.15",
-        help="SDPB dualityGapThreshold in --cert-mode (default 0.15 for fat interior margin + small norm)",
+        default="0.25",
+        help="SDPB dualityGapThreshold in --cert-mode (default 0.25 for fat interior margin + small norm)",
     )
     ap.add_argument("--force", action="store_true", help="Re-run points even if result JSON exists")
     ap.add_argument("--build-only", action="store_true", help="Build pmp.json only (no docker calls)")
