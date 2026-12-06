@@ -11,7 +11,7 @@ import Domains.Biology.Biophysics.GouyChapman
 import Mathlib.Tactic.NormNum.RealSqrt
 
 /-!
-# Checks for the negative-charge Gouy–Chapman branch
+# Checks for the Gouy–Chapman planar Poisson–Boltzmann solution
 
 With `e = ε = k_B = T = 1`, `C₀ = 1/2`, and `σ = -3/2`, the reduced charge is `-3/2` and the
 charge ratio is `-4/3`. The two radicals in the branch formulas are rational in this example,
@@ -46,3 +46,59 @@ example : 1 < -a₀ + Real.sqrt (1 + a₀ ^ 2) ∧
 example : -a₀ - Real.sqrt (1 + a₀ ^ 2) ∈ Ioo (-1) 0 :=
   (g_eq_corrected_of_neg 1 1 1 1 (1 / 2) (-3 / 2)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)).2.2
+
+/--
+info: 'WantedExt.Biology.Biophysics.GouyChapmanWanted.existsUnique_potential' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms existsUnique_potential
+
+/--
+info: 'WantedExt.Biology.Biophysics.GouyChapmanWanted.existsUnique_charge' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms existsUnique_charge
+
+/--
+info: 'WantedExt.Biology.Biophysics.GouyChapmanWanted.potential_g_charge_bridge' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms potential_g_charge_bridge
+
+/--
+info: 'WantedExt.Biology.Biophysics.GouyChapmanWanted.surface_potential_identities' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms surface_potential_identities
+
+/--
+info: 'WantedExt.Biology.Biophysics.GouyChapmanWanted.reduced_equation_iff_debye' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms reduced_equation_iff_debye
+
+/--
+info: 'WantedExt.Biology.Biophysics.GouyChapmanWanted.g_eq_printed_of_pos' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms g_eq_printed_of_pos
+
+/--
+info: 'WantedExt.Biology.Biophysics.GouyChapmanWanted.profile_eq_zero_of_uncharged' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms profile_eq_zero_of_uncharged
