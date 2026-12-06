@@ -42,4 +42,21 @@ example :
     (by intro a; split_ifs <;> norm_num) (by norm_num) 2 using 1
   norm_num
 
+example :
+    expect 2 (fun _ : Fin 2 => (1 / 2 : ℝ))
+        (fun ω => massSeen (fun _ => (1 / 2 : ℝ)) ω 1) =
+      2 * expect 3 (fun _ : Fin 2 => (1 / 2 : ℝ))
+        (fun ω => (freqOfFreq ω 2 : ℝ)) / 3 := by
+  convert expect_massSeen (fun _ : Fin 2 => (1 / 2 : ℝ))
+    (by intro a; norm_num) (by norm_num) 2 1 using 1
+  norm_num
+
+/--
+info: 'WantedExt.Biology.StatisticalGenetics.GoodTuringWanted.expect_massSeen' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms WantedExt.Biology.StatisticalGenetics.GoodTuringWanted.expect_massSeen
+
 end DomainsTest.Biology.StatisticalGenetics.GoodTuring
