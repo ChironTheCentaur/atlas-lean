@@ -45,3 +45,34 @@ example :
       e 0 ≠ e 1 ∧ r₀ 0 ≠ r₀ 1 ∧
       levin (exposurePrevalence pz e) (totalStandardizedRR pz r₀ r₁) ≠ causalPAF pz e r₀ r₁ :=
   exists_levin_totalRR_ne_causalPAF
+
+-- Algebraic identity between Levin and Miettinen for a concrete prevalence and risk ratio.
+example : levin (1 / 2) 3 = miettinen ((1 / 2) * 3 / ((1 / 2) * 3 + 1 - 1 / 2)) 3 :=
+  (levin_eq_miettinen (𝒵 := Fin 1)).1 (1 / 2) 3 (by norm_num) (by norm_num) (by norm_num)
+
+/--
+info: 'WantedExt.Biology.StatisticalGenetics.PopulationAttributableFractionWanted.levin_crudeRR_eq_causalPAF' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms
+  WantedExt.Biology.StatisticalGenetics.PopulationAttributableFractionWanted.levin_crudeRR_eq_causalPAF
+
+/--
+info: 'WantedExt.Biology.StatisticalGenetics.PopulationAttributableFractionWanted.levin_eq_miettinen' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms
+  WantedExt.Biology.StatisticalGenetics.PopulationAttributableFractionWanted.levin_eq_miettinen
+
+/--
+info: 'WantedExt.Biology.StatisticalGenetics.PopulationAttributableFractionWanted.miettinen_exposedRR_eq_causalPAF' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms
+  WantedExt.Biology.StatisticalGenetics.PopulationAttributableFractionWanted.miettinen_exposedRR_eq_causalPAF
