@@ -159,3 +159,9 @@ example : ¬ ((Nat.gcd 1 1 : ℤ) =
   have h := (gcd_arithmetic_terms_small_bases 4 (Or.inr (Or.inr rfl)) 1 1 le_rfl le_rfl).2
   intro hEq
   exact h.mp hEq rfl
+
+/--
+info: 'MetaMathlibExt.gcd_add_one_eq_floor_div_mod_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms MetaMathlibExt.gcd_add_one_eq_floor_div_mod_five
