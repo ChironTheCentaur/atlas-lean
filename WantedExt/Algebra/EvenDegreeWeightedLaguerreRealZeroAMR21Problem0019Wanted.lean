@@ -15,10 +15,10 @@ degree `k`, `#_r[(k - 1)(p′(x))² - k p(x) p″(x)] + #_r p(x) > 0` (`#_r`: nu
 
 module
 
-public import Batteries.Util.ProofWanted
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Basic.Real.Basic
+public import MathlibExt.Algebra.ShapiroConjecture12Refutation
 
 @[expose] public section
 
@@ -59,7 +59,12 @@ H_{(2n-1)/(2n)}[p](x) = x^{2n}(2n² - 5n + 3) + 2n(2n - 1)x^{2n-2} - (n - 1)x² 
 zeros, so Z_R((2n - 1)(p′)² - 2n p p″) + Z_R(p) = 0 for every even degree 2n ≥ 4,
 https://doi.org/10.1007/s11785-025-01664-z.
 -/
-public theorem_wanted evenDegreeWeightedLaguerreRealZero_refuted :
-    ¬ evenDegreeWeightedLaguerreRealZero
+public theorem evenDegreeWeightedLaguerreRealZero_refuted :
+    ¬ evenDegreeWeightedLaguerreRealZero := by
+  intro h
+  obtain ⟨p, h4, hev, hG0, hp0⟩ :=
+    MathlibExt.Algebra.ShapiroConjecture12Refutation.exists_evenDegree_no_real_roots
+  have hpos := h p h4 hev
+  omega
 
 end MathlibExt.Algebra.EvenDegreeWeightedLaguerreRealZeroAMR21Problem0019Wanted
