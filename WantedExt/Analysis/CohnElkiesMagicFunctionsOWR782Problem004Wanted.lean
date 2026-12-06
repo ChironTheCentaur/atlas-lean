@@ -20,6 +20,7 @@ module
 public import Batteries.Util.ProofWanted
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.Analysis.Fourier.FourierTransform
+import MathlibExt.Analysis.Fourier.ViazovskaDimEightEigenfuncs
 
 @[expose] public section
 
@@ -65,7 +66,8 @@ problem in dimension 8, Ann. of Math. (2) 185 (2017), arXiv:1603.04246, Theorem 
 Schwartz function g : ℝ⁸ → ℝ with g(x) ≤ 0 for |x| ≥ √2, ĝ(x) ≥ 0 for all x and g(0) = ĝ(0) = 1,
 https://arxiv.org/abs/1603.04246.
 -/
-public theorem_wanted cohnElkiesFunctionDimEight_holds : cohnElkiesFunctionDimEight
+public theorem cohnElkiesFunctionDimEight_holds : cohnElkiesFunctionDimEight :=
+  MathlibExt.Analysis.Fourier.ViazovskaDimEight.exists_cohnElkiesFunction_dimEight
 
 /--
 Resolved true: Cohn, Kumar, Miller, Radchenko and Viazovska constructed the analogous radial
