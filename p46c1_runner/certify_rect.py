@@ -583,7 +583,7 @@ def grow_certified_rect(
 ) -> Dict:
     """Adaptively expand a certified rectangle around (ds0, de0) inside `bounds`."""
     b_slo, b_shi, b_elo, b_ehi = bounds
-    fast_k = min(K_check, 24)
+    fast_k = min(K_check, 50)
     fast_even = _build_even_block_cache(L, fast_k, [0, 2, 4, 8, 16], phase_a_mod)
     fast_odd = [0, 1, 2, 3, 5, 10]
     full_even = _build_even_block_cache(L, K_check, [0, 2, 4, 6, 10, 16, 24, 40], phase_a_mod)

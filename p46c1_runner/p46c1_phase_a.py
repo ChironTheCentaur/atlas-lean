@@ -17,6 +17,7 @@ import decimal
 from decimal import Decimal
 from fractions import Fraction
 import json
+import math
 import multiprocessing as mp
 import os
 from pathlib import Path
@@ -770,62 +771,17 @@ def get_or_build_eq_cache(even_spins, L, K, pole_order, cache_path: Path, worker
     return data
 
 
-def build_pmp_json(
-    ds_str: str,
-    de_str: str,
-    L: int,
-    K: int,
-    pole_order: int,
-    even_spins,
-    odd_spins,
-    eq_cache,
-    workers: int,
-    out_pmp_path: Path,
-    cert_mode: bool = False,
-):
-    """Build complete SDPB 3.1.0 pmp.json for 3D Ising mixed correlator at (ds, de).
-
-    When cert_mode=True, introduces an auxiliary norm bound variable R (N+1 variables total)
-    and minimizes R subject to alpha . V_id = 1, |w_k * alpha_k| <= R, and all bootstrap PSD
-    blocks, eliminating 10^21 dual-jump cancellation so the functional certifies wide 2D rectangles.
-    """
-    t0 = time.time()
-    ds, de = D(ds_str), D(de_str)
+def _build_iso_vecs(ds: Decimal, de: Decimal, L: int, K: int, rho0, dlog, rho_ratio, base, odd_keys, even_keys, fact):
+    """Build linear coefficient vectors (iso_00, iso_11, iso_01) of M_iso(ds, de)."""
+    n_comp = len(odd_keys)
     Sig = (ds + de) / D(2)
     delta = de - ds
-    rho0, dlog, rho_ratio = precompute_rho_taylor(L)
-    base = D(4) * rho0
-    base_str = _fmt(base)
-    alpha_lag = -base.ln()
-
-    odd_keys, even_keys = deriv_basis_keys(L)
-    n_comp = len(odd_keys)
-    assert len(even_keys) == n_comp
-    N = 5 * n_comp
-
-    fact = [D(1)] * (L + 1)
-    for i in range(1, L + 1):
-        fact[i] = fact[i - 1] * D(i)
-
     va_ds = v_pow_taylor(ds, L)
     va_de = v_pow_taylor(de, L)
     va_Sig = v_pow_taylor(Sig, L)
     v_half_delta = v_pow_taylor(delta / D(2), L)
     two_neg_del = D(2) ** (-delta)
 
-    # 1. Identity vector (normalization)
-    g_id = [[D(0)] * (L - 2 * n + 1) for n in range(L // 2 + 1)]
-    g_id[0][0] = D(1)
-    id_0, _ = crossing_vec_from_g(g_id, va_ds, odd_keys, even_keys, fact, L)
-    id_1, _ = crossing_vec_from_g(g_id, va_de, odd_keys, even_keys, fact, L)
-    id_3, id_4 = crossing_vec_from_g(g_id, va_Sig, odd_keys, even_keys, fact, L)
-    v_id = id_0 + id_1 + [D(0)] * n_comp + id_3 + id_4
-
-    pmp_blocks = []
-
-    # 2. Isolated (sigma, eps) 2x2 constant matrix (degree 0):
-    #    M_iso = Z_0(de) + diag((4*rho0)^(ds - de) * Y_0(ds), 0)
-    #    (Divided overall by (4*rho0)^de > 0 so entries are O(1).)
     ls_e = solve_eq_radial(de, 0, K)
     g_e = fill_transverse_casimir(
         eval_diagonal_taylor(ls_e, de, rho0, dlog, rho_ratio, L),
@@ -863,19 +819,378 @@ def build_pmp_json(
     iso_00 = e00 + [D(0)] * n_comp + [rel_scale * v for v in s2] + [rel_scale * v for v in s3] + [-rel_scale * v for v in s4]
     iso_11 = [D(0)] * n_comp + e11 + [D(0)] * (3 * n_comp)
     iso_01 = [D(0)] * (3 * n_comp) + [D("0.5") * v for v in e3] + [D("0.5") * v for v in e4]
+    return iso_00, iso_11, iso_01
 
-    iso_00_p = [[_fmt(v)] for v in iso_00] + ([["0"]] if cert_mode else [])
-    iso_11_p = [[_fmt(v)] for v in iso_11] + ([["0"]] if cert_mode else [])
-    iso_01_p = [[_fmt(v)] for v in iso_01] + ([["0"]] if cert_mode else [])
 
-    pmp_blocks.append(
-        {
-            "polynomials": [
-                [iso_00_p, iso_01_p],
-                [iso_01_p, iso_11_p],
-            ],
-        }
+def build_cone_wpoly_basis(ds: Decimal, de: Decimal, L: int):
+    """Exact bivariate weighted-degree-L polynomial basis matching Bootstrap3DMixedHighLambdaCore.
+
+    Returns (m11_wp, m12_wp, m22_wp, op_wp, om_wp), each a list of N=5*n_comp dicts
+    mapping (i, j) -> Decimal coefficient of C^i * p^j (2*i + j <= L).
+    """
+    odd_keys, even_keys = deriv_basis_keys(L)
+    n_comp = len(odd_keys)
+    N = 5 * n_comp
+    Sig = (ds + de) / D(2)
+    delta = de - ds
+
+    sq2 = D(2).sqrt()
+    rad_log = [D(2) * sq2, -D(2) * sq2]
+    for n in range(L - 1):
+        rad_log.append(-rad_log[n + 1] + D(4 * (n + 1) ** 2 + 2 * (n + 1)) * rad_log[n])
+
+    derivs = [{(0, 0): D(1)}]
+    for n in range(L):
+        cur = {}
+        for j in range(n + 1):
+            c = D(math.comb(n, j)) * rad_log[j]
+            for (ci, pj), v in derivs[n - j].items():
+                cur[(ci, pj + 1)] = cur.get((ci, pj + 1), D(0)) + c * v
+        derivs.append(cur)
+    rad = [{k: v / D(math.factorial(n)) for k, v in derivs[n].items()} for n in range(L + 1)]
+
+    def p_add(a, b, s=D(1)):
+        if s == 0 or not b:
+            return dict(a)
+        r = dict(a)
+        for k, v in b.items():
+            nv = r.get(k, D(0)) + s * v
+            if nv:
+                r[k] = nv
+            elif k in r:
+                del r[k]
+        return r
+
+    def p_scale(a, s):
+        if s == 0 or not a:
+            return {}
+        return {k: v * s for k, v in a.items()}
+
+    def p_shiftC(a):
+        return {(i + 1, j): v for (i, j), v in a.items()}
+
+    def sh_lk(row, m, d, k):
+        return row[m - d + k] if (d <= m and m - d + k < len(row)) else {}
+
+    def sh_d1(row, m, d):
+        return p_scale(row[m - d + 1], D(m - d + 1)) if (d <= m and m - d + 1 < len(row)) else {}
+
+    def sh_d2(row, m, d):
+        return p_scale(row[m - d + 2], D((m - d + 2) * (m - d + 1))) if (d <= m and m - d + 2 < len(row)) else {}
+
+    def cas_rhs(s_val, p_val, q1, row1, row2, m):
+        sp1 = s_val + D(1)
+        yy1 = D(2 * q1 * (2 * q1 - 1))
+        twoq1 = D(2 * q1)
+        twoq2 = D(2 * (q1 - 1))
+        res = {}
+        res = p_add(res, sh_d2(row1, m, 0), D("0.25"))
+        res = p_add(res, sh_d2(row1, m, 1), D("0.5"))
+        res = p_add(res, sh_d2(row1, m, 2), D(-1))
+        res = p_add(res, sh_d2(row1, m, 3), D(-2))
+        res = p_add(res, sh_d2(row2, m, 0), D(-1))
+        res = p_add(res, sh_d2(row2, m, 1), D(-6))
+        res = p_add(res, sh_lk(row1, m, 0, 0), -yy1)
+        res = p_add(res, sh_lk(row1, m, 1, 0), -D(6) * yy1)
+        res = p_add(res, sh_d1(row1, m, 0), twoq1)
+        res = p_add(res, sh_d1(row1, m, 1), -D(4) * twoq1)
+        res = p_add(res, sh_d1(row1, m, 2), -D(12) * twoq1)
+        res = p_add(res, sh_lk(row1, m, 0, 0), -D(4) * twoq1 * sp1 - twoq1)
+        res = p_add(res, sh_lk(row1, m, 1, 0), -D(8) * twoq1 * sp1 + D(2) * twoq1)
+        if m + 1 < len(row2):
+            res = p_add(res, row2[m + 1], (-D(4) * twoq2 - D(4) * sp1 + D(2)) * D(m + 1))
+        u2c = -D(4) * sp1 - D(2)
+        res = p_add(res, sh_d1(row1, m, 0), u2c * D("0.25"))
+        res = p_add(res, sh_d1(row1, m, 1), u2c)
+        res = p_add(res, sh_d1(row1, m, 2), u2c)
+        r10 = sh_lk(row1, m, 0, 0)
+        res = p_add(res, r10, -D(4) * p_val)
+        res = p_add(res, p_shiftC(r10), D(-2))
+        res = p_add(res, sh_lk(row1, m, 1, 0), -D(8) * p_val)
+        return res
+
+    def cas_table(s_val, p_val, diag):
+        rows = [diag]
+        for q1 in range(L // 2):
+            M = L - 2 * (q1 + 1)
+            row1 = rows[q1]
+            row2 = rows[q1 - 1] if q1 > 0 else []
+            inv_piv = -D(1) / D((q1 + 1) ** 2)
+            c_row = []
+            for m in range(M + 1):
+                v = p_scale(cas_rhs(s_val, p_val, q1, row1, row2, m), inv_piv)
+                if m >= 1:
+                    v = p_add(v, c_row[m - 1], D(-2))
+                if m >= 2:
+                    v = p_add(v, c_row[m - 2], D(4))
+                if m >= 3:
+                    v = p_add(v, c_row[m - 3], D(8))
+                c_row.append(v)
+            rows.append(c_row)
+        return rows
+
+    va_ds = v_pow_taylor(ds, L)
+    va_de = v_pow_taylor(de, L)
+    va_Sig = v_pow_taylor(Sig, L)
+    v_half = v_pow_taylor(delta / D(2), L)
+    v_neg = v_pow_taylor(-delta / D(2), L)[0]
+
+    eq_t = cas_table(D(0), D(0), rad)
+    pm_t = cas_table(D(0), -(delta * delta) / D(4), rad)
+    stripped = []
+    for m in range(L + 1):
+        cur = {}
+        for j in range(m + 1):
+            cur = p_add(cur, rad[m - j], v_neg[j])
+        stripped.append(cur)
+    dd_t = cas_table(delta, (delta * delta) / D(4), stripped)
+    rp_t = []
+    for n in range(L // 2 + 1):
+        row = []
+        for m in range(L - 2 * n + 1):
+            cur = {}
+            for n1 in range(n + 1):
+                for m1 in range(m + 1):
+                    cur = p_add(cur, dd_t[n - n1][m - m1], v_half[n1][m1])
+            row.append(cur)
+        rp_t.append(row)
+
+    fact = [D(math.factorial(k)) for k in range(L + 1)]
+
+    def cross_wp(va, G, n, m):
+        cur = {}
+        for n1 in range(n + 1):
+            for m1 in range(m + 1):
+                cur = p_add(cur, G[n - n1][m - m1], va[n1][m1])
+        return p_scale(cur, fact[m] * fact[2 * n])
+
+    m11_wp = [{} for _ in range(N)]
+    m22_wp = [{} for _ in range(N)]
+    m12_wp = [{} for _ in range(N)]
+    op_wp = [{} for _ in range(N)]
+    om_wp = [{} for _ in range(N)]
+
+    for j, (m, y) in enumerate(odd_keys):
+        n = y // 2
+        m11_wp[0 * n_comp + j] = cross_wp(va_ds, eq_t, n, m)
+        m22_wp[1 * n_comp + j] = cross_wp(va_de, eq_t, n, m)
+        c3_eq = cross_wp(va_Sig, eq_t, n, m)
+        m12_wp[3 * n_comp + j] = p_scale(c3_eq, D("0.5"))
+        c2_pm = cross_wp(va_Sig, pm_t, n, m)
+        c3_rp = cross_wp(va_Sig, rp_t, n, m)
+        op_wp[2 * n_comp + j] = c2_pm
+        om_wp[2 * n_comp + j] = p_scale(c2_pm, D(-1))
+        op_wp[3 * n_comp + j] = c3_rp
+        om_wp[3 * n_comp + j] = c3_rp
+
+    for j, (m, y) in enumerate(even_keys):
+        n = y // 2
+        c4_eq = cross_wp(va_Sig, eq_t, n, m)
+        m12_wp[4 * n_comp + j] = p_scale(c4_eq, D("0.5"))
+        c4_rp = p_scale(cross_wp(va_Sig, rp_t, n, m), D(-1))
+        op_wp[4 * n_comp + j] = c4_rp
+        om_wp[4 * n_comp + j] = c4_rp
+
+    return m11_wp, m12_wp, m22_wp, op_wp, om_wp
+
+
+def _poly_mul_1d(a, b):
+    out = [D(0)] * (len(a) + len(b) - 1)
+    for i, x in enumerate(a):
+        if x == 0:
+            continue
+        for j, y in enumerate(b):
+            out[i + j] += x * y
+    return out
+
+
+def build_physical_cone_pmp_blocks(
+    ds: Decimal,
+    de: Decimal,
+    L: int,
+    base_str: str,
+    cone_p0: int,
+    cone_wmin: Decimal,
+    cert_mode: bool,
+):
+    """Build exact physical-cone PMP blocks enforcing positivity on w = C/(2p^2) in [wmin, 1].
+
+    1. Top-degree p^L blocks (degree dC = L//2, Möbius w(u) = (wmin + u)/(1 + u), u in [0, inf)):
+       - 2x2 even matrix top_even(w) >= 0 on [wmin, 1]
+       - 1x1 odd+ and odd- polynomials top_odd+/-(w) >= 0 on [wmin, 1]
+    2. Finite-p ray blocks (degree L, p = p0*(1 + t), t in [0, inf), 5 rays w in [wmin, 1]):
+       - 5 even 2x2 blocks + 10 odd+/- 1x1 blocks when cone_p0 > 0.
+    """
+    m11_wp, m12_wp, m22_wp, op_wp, om_wp = build_cone_wpoly_basis(ds, de, L)
+    N = len(m11_wp)
+    dC = L // 2
+    scale_top = D(math.factorial(L))
+    inv_top = D(1) / scale_top
+    prefactor = {"base": base_str, "constant": "1", "poles": []}
+
+    # Precompute Möbius basis B_i(u) = 2^i * (wmin + u)^i * (1 + u)^(dC - i) for i = 0..dC
+    mob_basis = []
+    for i in range(dC + 1):
+        poly = [D(2) ** i]
+        for _ in range(i):
+            poly = _poly_mul_1d(poly, [cone_wmin, D(1)])
+        for _ in range(dC - i):
+            poly = _poly_mul_1d(poly, [D(1), D(1)])
+        mob_basis.append(poly)
+
+    def wp_to_top_polys(wp_list):
+        out = []
+        for k in range(N):
+            d_k = wp_list[k]
+            if not d_k:
+                out.append(["0"])
+                continue
+            cs = [D(0)] * (dC + 1)
+            has_nz = False
+            for i in range(dC + 1):
+                c = d_k.get((i, L - 2 * i))
+                if c:
+                    has_nz = True
+                    c_sc = c * inv_top
+                    for r, b_r in enumerate(mob_basis[i]):
+                        cs[r] += c_sc * b_r
+            out.append([_fmt(c) for c in cs] if has_nz else ["0"])
+        if cert_mode:
+            out.append(["0"])
+        return out
+
+    blocks = []
+    # Top-degree 2x2 even + 1x1 odd+ and odd-
+    t11 = wp_to_top_polys(m11_wp)
+    t12 = wp_to_top_polys(m12_wp)
+    t22 = wp_to_top_polys(m22_wp)
+    blocks.append({"DampedRational": prefactor, "polynomials": [[t11, t12], [t12, t22]]})
+    blocks.append({"DampedRational": prefactor, "polynomials": [[wp_to_top_polys(op_wp)]]})
+    blocks.append({"DampedRational": prefactor, "polynomials": [[wp_to_top_polys(om_wp)]]})
+
+    if cone_p0 > 0:
+        p0 = D(cone_p0)
+        inv_ray = D(1) / ((p0 ** L) * scale_top)
+        p0_pows = [D(1)] * (L + 1)
+        for deg in range(1, L + 1):
+            p0_pows[deg] = p0_pows[deg - 1] * p0
+        binom = [[D(math.comb(deg, r)) for r in range(deg + 1)] for deg in range(L + 1)]
+        w_rays = [cone_wmin, D("0.25"), D("0.5"), D("0.75"), D(1)]
+
+        def wp_to_ray_polys(wp_list, w_val):
+            two_w = D(2) * w_val
+            tw_pows = [D(1)] * (dC + 1)
+            for i in range(1, dC + 1):
+                tw_pows[i] = tw_pows[i - 1] * two_w
+            out = []
+            for k in range(N):
+                d_k = wp_list[k]
+                if not d_k:
+                    out.append(["0"])
+                    continue
+                cs = [D(0)] * (L + 1)
+                for (i, j), v in d_k.items():
+                    deg = 2 * i + j
+                    mult = v * tw_pows[i] * p0_pows[deg] * inv_ray
+                    for r in range(deg + 1):
+                        cs[r] += mult * binom[deg][r]
+                out.append([_fmt(c) for c in cs])
+            if cert_mode:
+                out.append(["0"])
+            return out
+
+        for w_val in w_rays:
+            r11 = wp_to_ray_polys(m11_wp, w_val)
+            r12 = wp_to_ray_polys(m12_wp, w_val)
+            r22 = wp_to_ray_polys(m22_wp, w_val)
+            blocks.append({"DampedRational": prefactor, "polynomials": [[r11, r12], [r12, r22]]})
+            blocks.append({"DampedRational": prefactor, "polynomials": [[wp_to_ray_polys(op_wp, w_val)]]})
+            blocks.append({"DampedRational": prefactor, "polynomials": [[wp_to_ray_polys(om_wp, w_val)]]})
+
+    return blocks
+
+
+def build_pmp_json(
+    ds_str: str,
+    de_str: str,
+    L: int,
+    K: int,
+    pole_order: int,
+    even_spins,
+    odd_spins,
+    eq_cache,
+    workers: int,
+    out_pmp_path: Path,
+    cert_mode: bool = False,
+    cone_p0: int = None,
+    iso_box=None,
+):
+    """Build complete SDPB 3.1.0 pmp.json for 3D Ising mixed correlator at (ds, de).
+
+    When cert_mode=True, introduces an auxiliary norm bound variable R (N+1 variables total),
+    minimizes R subject to alpha . V_id = 1, |w_k * alpha_k| <= R, adds multi-corner isolated
+    M_iso matrices (for macroscopic 2D rectangle margins), and adds exact physical-cone
+    polynomial blocks (w in [-1/64, 1], p >= cone_p0) so every returned functional certifies
+    directly inside Lean 4 (`Bootstrap3DBlockPolyReflect`).
+    """
+    t0 = time.time()
+    ds, de = D(ds_str), D(de_str)
+    Sig = (ds + de) / D(2)
+    rho0, dlog, rho_ratio = precompute_rho_taylor(L)
+    base = D(4) * rho0
+    base_str = _fmt(base)
+    alpha_lag = -base.ln()
+
+    if cone_p0 is None:
+        cone_p0 = 60 if cert_mode else 0
+    if iso_box is None:
+        iso_box = (D("0.00005"), D("0.0005")) if cert_mode else (D(0), D(0))
+    iso_hs, iso_he = D(iso_box[0]), D(iso_box[1])
+
+    odd_keys, even_keys = deriv_basis_keys(L)
+    n_comp = len(odd_keys)
+    assert len(even_keys) == n_comp
+    N = 5 * n_comp
+
+    fact = [D(1)] * (L + 1)
+    for i in range(1, L + 1):
+        fact[i] = fact[i - 1] * D(i)
+
+    va_ds = v_pow_taylor(ds, L)
+    va_de = v_pow_taylor(de, L)
+    va_Sig = v_pow_taylor(Sig, L)
+
+    # 1. Identity vector (normalization)
+    g_id = [[D(0)] * (L - 2 * n + 1) for n in range(L // 2 + 1)]
+    g_id[0][0] = D(1)
+    id_0, _ = crossing_vec_from_g(g_id, va_ds, odd_keys, even_keys, fact, L)
+    id_1, _ = crossing_vec_from_g(g_id, va_de, odd_keys, even_keys, fact, L)
+    id_3, id_4 = crossing_vec_from_g(g_id, va_Sig, odd_keys, even_keys, fact, L)
+    v_id = id_0 + id_1 + [D(0)] * n_comp + id_3 + id_4
+
+    pmp_blocks = []
+
+    # 2. Isolated (sigma, eps) 2x2 constant matrix (center + optional 4 rectangle corners)
+    iso_00, iso_11, iso_01 = _build_iso_vecs(
+        ds, de, L, K, rho0, dlog, rho_ratio, base, odd_keys, even_keys, fact
     )
+    iso_pts = [(iso_00, iso_11, iso_01)]
+    if cert_mode and (iso_hs > 0 or iso_he > 0):
+        corner_coords = []
+        for s_sgn in (-1, 1):
+            for e_sgn in (-1, 1):
+                c_pt = (ds + D(s_sgn) * iso_hs, de + D(e_sgn) * iso_he)
+                if c_pt not in corner_coords:
+                    corner_coords.append(c_pt)
+        for ds_c, de_c in corner_coords:
+            iso_pts.append(
+                _build_iso_vecs(ds_c, de_c, L, K, rho0, dlog, rho_ratio, base, odd_keys, even_keys, fact)
+            )
+    for c00, c11, c01 in iso_pts:
+        p00_c = [[_fmt(v)] for v in c00] + ([["0"]] if cert_mode else [])
+        p11_c = [[_fmt(v)] for v in c11] + ([["0"]] if cert_mode else [])
+        p01_c = [[_fmt(v)] for v in c01] + ([["0"]] if cert_mode else [])
+        pmp_blocks.append({"polynomials": [[p00_c, p01_c], [p01_c, p11_c]]})
 
     # 3. Z2-even continuum 2x2 blocks from cached delta=0 tables
     for ell in even_spins:
@@ -966,6 +1281,13 @@ def build_pmp_json(
             }
         )
 
+    # 4b. In cert_mode, append exact physical-cone PMP blocks (w in [-1/64, 1], p >= cone_p0)
+    if cert_mode:
+        cone_blocks = build_physical_cone_pmp_blocks(
+            ds, de, L, base_str, cone_p0, D(-1) / D(64), cert_mode=True
+        )
+        pmp_blocks.extend(cone_blocks)
+
     # 5. In cert_mode, add 2*N degree-0 norm-box blocks R +/- w_k * alpha_k >= 0
     if cert_mode:
         for k in range(N):
@@ -996,7 +1318,7 @@ def build_pmp_json(
         json.dump(pmp, f)
     print(
         f"[pmp] Wrote {out_pmp_path} (N={len(objective)}, blocks={len(pmp_blocks)}, "
-        f"cert_mode={cert_mode}) in {time.time() - t0:.1f}s"
+        f"cert_mode={cert_mode}, cone_p0={cone_p0}, iso_box=({iso_hs},{iso_he})) in {time.time() - t0:.1f}s"
     )
     return pmp
 
@@ -1154,6 +1476,66 @@ def verify_functional_exact(alpha_vals, ds_str: str, de_str: str, L: int, K_chec
                 min_odd = y
                 min_odd_at = [ell, float(dx)]
 
+    # Physical-cone verification on w = C/(2 p^2) in [-1/64, 1]: top-degree p^L and finite p = cone_p0
+    cone_check = {}
+    try:
+        m11_wp, m12_wp, m22_wp, op_wp, om_wp = build_cone_wpoly_basis(ds, de, L)
+
+        def _lin_wp(wp_list):
+            acc = {}
+            for k in range(5 * n_comp):
+                ak = alpha_vals[k]
+                if ak == 0:
+                    continue
+                for ij, c in wp_list[k].items():
+                    acc[ij] = acc.get(ij, D(0)) + ak * c
+            return acc
+
+        p11 = _lin_wp(m11_wp)
+        p12 = _lin_wp(m12_wp)
+        p22 = _lin_wp(m22_wp)
+        pop = _lin_wp(op_wp)
+        pom = _lin_wp(om_wp)
+
+        def _dpow(x, e):
+            return D(1) if e == 0 else x ** e
+
+        def _ev_top(P, w):
+            return sum(v * _dpow(D(2) * w, i) for (i, j), v in P.items() if 2 * i + j == L)
+
+        def _ev_cone(P, w, p_val):
+            C_val = D(2) * w * p_val * p_val
+            return sum(v * _dpow(C_val, i) * _dpow(p_val, j) for (i, j), v in P.items())
+
+        wmin = D(-1) / D(64)
+        ws = [wmin + (D(1) - wmin) * D(k) / D(20) for k in range(21)]
+        top_det_min = min(float(_ev_top(p11, w) * _ev_top(p22, w) - _ev_top(p12, w) ** 2) for w in ws)
+        top_op_min = min(float(_ev_top(pop, w)) for w in ws)
+        top_om_min = min(float(_ev_top(pom, w)) for w in ws)
+        cone_check["top_det_min"] = top_det_min
+        cone_check["top_odd_pos_min"] = top_op_min
+        cone_check["top_odd_neg_min"] = top_om_min
+        for p_test in (60, 120):
+            pv = D(p_test)
+            ev_min = None
+            op_min = None
+            om_min = None
+            for w in ws:
+                a11 = float(_ev_cone(p11, w, pv))
+                a12 = float(_ev_cone(p12, w, pv))
+                a22 = float(_ev_cone(p22, w, pv))
+                eig = 0.5 * ((a11 + a22) - math.sqrt(max(0.0, (a11 - a22) ** 2 + 4.0 * a12 * a12)))
+                opv = float(_ev_cone(pop, w, pv))
+                omv = float(_ev_cone(pom, w, pv))
+                ev_min = eig if ev_min is None else min(ev_min, eig)
+                op_min = opv if op_min is None else min(op_min, opv)
+                om_min = omv if om_min is None else min(om_min, omv)
+            cone_check[f"p{p_test}_even_min"] = ev_min
+            cone_check[f"p{p_test}_odd_pos_min"] = op_min
+            cone_check[f"p{p_test}_odd_neg_min"] = om_min
+    except Exception as exc:
+        cone_check["error"] = str(exc)
+
     return {
         "id_val": float(id_val),
         "cancel_ratio": float(cancel_ratio),
@@ -1164,6 +1546,7 @@ def verify_functional_exact(alpha_vals, ds_str: str, de_str: str, L: int, K_chec
         "min_even_at": min_even_at,
         "min_odd_spot_val": float(min_odd),
         "min_odd_at": min_odd_at,
+        "cone_check": cone_check,
     }
 
 
@@ -1345,10 +1728,11 @@ def verify_p9_self_test(work_dir: Path, workers: int):
                 det = mat[0][0] * mat[1][1] - mat[0][1] * mat[1][0]
                 assert mat[0][0] > 0 and mat[1][1] > 0 and det > 0, f"Block {bi} failed at x={x}: {mat}"
 
-    # Also test cert_mode PMP generation (N+1 = 16 variables with norm-box blocks)
+    # Also test cert_mode PMP generation (N+1 = 16 variables with multi-corner M_iso, physical-cone, & norm-box blocks)
     pmp_cert_path = work_dir / "self_test_L3_cert" / "pmp.json"
     pmp_cert = build_pmp_json(
-        "0.51815", "1", L, K, pole_order, even_spins, odd_spins, eq_cache, workers, pmp_cert_path, cert_mode=True
+        "0.51815", "1", L, K, pole_order, even_spins, odd_spins, eq_cache, workers, pmp_cert_path,
+        cert_mode=True, cone_p0=10, iso_box=(D("0.00005"), D("0.0005")),
     )
     assert len(pmp_cert["objective"]) == 16 and pmp_cert["objective"][-1] == "-1"
     assert len(pmp_cert["normalization"]) == 16 and pmp_cert["normalization"][-1] == "0"
@@ -1367,7 +1751,8 @@ def verify_p9_self_test(work_dir: Path, workers: int):
                 assert mat[0][0] > 0 and mat[1][1] > 0 and det > 0, f"cert_mode block {bi} failed at x={x}: {mat}"
     print(
         f"[self-test] PASS! Lean mixedCert1Alpha verified on ALL {len(pmp['PositiveMatrixWithPrefactorArray'])} "
-        f"standard + {len(pmp_cert['PositiveMatrixWithPrefactorArray'])} cert_mode PMP blocks (incl. ell=100,101)!"
+        f"standard + {len(pmp_cert['PositiveMatrixWithPrefactorArray'])} cert_mode PMP blocks "
+        f"(incl. ell=100,101, 4 M_iso corners, and 18 physical-cone blocks)!"
     )
 
 
@@ -1404,7 +1789,7 @@ def main():
     ap.add_argument(
         "--cert-mode",
         action="store_true",
-        help="Bounded min-R max-margin mode + gapless/asymptotic spins for wide-rectangle Lean certificates",
+        help="Bounded min-R max-margin mode + gapless/asymptotic spins + physical-cone blocks for Lean certificates",
     )
     ap.add_argument(
         "--dense-spins",
@@ -1415,6 +1800,19 @@ def main():
         "--duality-gap",
         default="0.25",
         help="SDPB dualityGapThreshold in --cert-mode (default 0.25 for fat interior margin + small norm)",
+    )
+    ap.add_argument(
+        "--cone-p0",
+        type=int,
+        default=60,
+        help="Finite-p physical-cone cutoff p0 in --cert-mode (default 60; 0 for top-degree cone only)",
+    )
+    ap.add_argument(
+        "--iso-box",
+        nargs=2,
+        metavar=("HS", "HE"),
+        default=["0.00005", "0.0005"],
+        help="Half-widths (hs, he) of 4-corner M_iso box in --cert-mode (default 0.00005 0.0005; 0 0 to disable)",
     )
     ap.add_argument("--force", action="store_true", help="Re-run points even if result JSON exists")
     ap.add_argument("--build-only", action="store_true", help="Build pmp.json only (no docker calls)")
@@ -1475,6 +1873,7 @@ def main():
 
     cache_path = args.work_dir / f"cache_eq_L{L}_K{args.radial_order}_P{args.pole_order}.pkl"
     eq_cache = get_or_build_eq_cache(even_spins, L, args.radial_order, args.pole_order, cache_path, args.cores)
+    iso_box = (D(args.iso_box[0]), D(args.iso_box[1])) if args.cert_mode else (D(0), D(0))
 
     summary = []
     for tag, ds_str, de_str, expected in selected:
@@ -1494,7 +1893,7 @@ def main():
         build_pmp_json(
             ds_str, de_str, L, args.radial_order, args.pole_order,
             even_spins, odd_spins, eq_cache, args.cores, pmp_path,
-            cert_mode=args.cert_mode,
+            cert_mode=args.cert_mode, cone_p0=args.cone_p0, iso_box=iso_box,
         )
         if args.build_only:
             continue

@@ -11,6 +11,9 @@ WORK_DIR="${WORK_DIR:-$HOME/p46c1_work}"
 
 CERT_MODE="${CERT_MODE:-0}"
 DUALITY_GAP="${DUALITY_GAP:-0.25}"
+CONE_P0="${CONE_P0:-60}"
+ISO_HS="${ISO_HS:-0.00005}"
+ISO_HE="${ISO_HE:-0.0005}"
 DENSE_SPINS="${DENSE_SPINS:-0}"
 POINTS_LIST="${POINTS_LIST:-}"
 CUSTOM_POINT="${CUSTOM_POINT:-}"
@@ -18,7 +21,7 @@ SKIP_SELF_TEST="${SKIP_SELF_TEST:-0}"
 
 EXTRA_PY_FLAGS=""
 if [ "$CERT_MODE" = "1" ]; then
-  EXTRA_PY_FLAGS="--cert-mode --duality-gap ${DUALITY_GAP}"
+  EXTRA_PY_FLAGS="--cert-mode --duality-gap ${DUALITY_GAP} --cone-p0 ${CONE_P0} --iso-box ${ISO_HS} ${ISO_HE}"
 elif [ "$DENSE_SPINS" = "1" ]; then
   EXTRA_PY_FLAGS="--dense-spins"
 fi
