@@ -39,3 +39,39 @@ example (hvar : 0 < nullVariance (fun _ : Fin 2 => 1 / 2) ![-1, 1]) :
   rw [likelihood_zero] at h
   norm_num [Fin.sum_univ_two] at h
   exact h
+
+/--
+info: 'WantedExt.Biology.StatisticalGenetics.KongCoxAlleleSharingWanted.sum_linearModel' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms
+  WantedExt.Biology.StatisticalGenetics.KongCoxAlleleSharingWanted.sum_linearModel
+
+/--
+info: 'WantedExt.Biology.StatisticalGenetics.KongCoxAlleleSharingWanted.linearModel_nonneg' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms
+  WantedExt.Biology.StatisticalGenetics.KongCoxAlleleSharingWanted.linearModel_nonneg
+
+/--
+info: 'WantedExt.Biology.StatisticalGenetics.KongCoxAlleleSharingWanted.linearModel_neg_of_gt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms
+  WantedExt.Biology.StatisticalGenetics.KongCoxAlleleSharingWanted.linearModel_neg_of_gt
+
+/--
+info: 'WantedExt.Biology.StatisticalGenetics.KongCoxAlleleSharingWanted.concaveOn_sum_log' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms
+  WantedExt.Biology.StatisticalGenetics.KongCoxAlleleSharingWanted.concaveOn_sum_log
