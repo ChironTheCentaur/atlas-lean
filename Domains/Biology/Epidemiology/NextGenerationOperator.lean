@@ -9,7 +9,11 @@ LICENSE file in the root directory of this source tree.
 module
 
 public import Mathlib.Analysis.Normed.Algebra.GelfandRadius
+public import Mathlib.MeasureTheory.Function.LpOrder
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
+import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Tactic.Linarith
 
 /-!
 # Next-generation operator with a separable kernel
@@ -115,5 +119,56 @@ theorem generationGrowth_eq_integral_of_separable (a b S : Ω → ℝ)
   rw [hc_radius] at hlower
   exact mul_right_cancel₀ ((lt_of_le_of_ne hc (Ne.symm hc0)).trans_le hlower).ne' (by
     simpa only [pow_two] using hr)
+
+/-- `K` maps nonnegative functions to nonnegative functions. -/
+def IsPositive (K : Lp ℝ 1 μ →L[ℝ] Lp ℝ 1 μ) : Prop :=
+  ∀ φ : Lp ℝ 1 μ, 0 ≤ φ → 0 ≤ K φ
+
+/-- `K` is ideal-irreducible: for no measurable set `E` with `μ E > 0` and `μ Eᶜ > 0` does `K`
+map the functions vanishing off `E` to functions vanishing off `E`. -/
+def IsIdealIrreducible (K : Lp ℝ 1 μ →L[ℝ] Lp ℝ 1 μ) : Prop :=
+  ∀ E : Set Ω, MeasurableSet E → 0 < μ E → 0 < μ Eᶜ →
+    ∃ φ : Lp ℝ 1 μ, (φ : Ω → ℝ) =ᵐ[μ.restrict Eᶜ] 0 ∧
+      ¬ ((K φ : Lp ℝ 1 μ) : Ω → ℝ) =ᵐ[μ.restrict Eᶜ] 0
+
+/-- **Subcritical decay** (Diekmann, Heesterbeek and Metz 1990, p. 367): if `R₀ < 1`, then every
+infective distribution dies out over generations, `‖K^m φ‖ → 0`. -/
+public theorem tendsto_norm_pow_apply_zero (K : Lp ℝ 1 μ →L[ℝ] Lp ℝ 1 μ)
+    (hK : generationGrowth K < 1) (φ : Lp ℝ 1 μ) :
+    Filter.Tendsto (fun m : ℕ => ‖(K ^ m) φ‖) Filter.atTop (nhds 0) := by
+  let r : ℝ := (gelfandRadius K + 1) / 2
+  have hKr : gelfandRadius K < r := by dsimp only [r]; linarith [hK]
+  have hr0 : 0 ≤ r := by dsimp only [r]; linarith [gelfandRadius_nonneg K]
+  have hr1 : r < 1 := by dsimp only [r]; linarith [hK]
+  obtain ⟨C, _, hC⟩ := norm_pow_le_mul_pow_of_gelfandRadius_lt K hKr
+  refine squeeze_zero (g := fun m => C * r ^ m * ‖φ‖) (fun m => norm_nonneg _) (fun m => ?_) ?_
+  · calc ‖(K ^ m) φ‖ ≤ ‖K ^ m‖ * ‖φ‖ := (K ^ m).le_opNorm φ
+      _ ≤ (C * r ^ m) * ‖φ‖ := mul_le_mul_of_nonneg_right (hC m) (norm_nonneg _)
+  · simpa only [zero_mul, mul_zero] using
+      ((tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1).const_mul C).mul_const ‖φ‖
+
+/-- **Supercritical growth** (Diekmann, Heesterbeek and Metz 1990, p. 367): for a positive
+next-generation operator with `R₀ > 1`, some nonnegative infective distribution `φ` has
+unbounded generation sizes `‖K^m φ‖`. -/
+public theorem exists_nonneg_unbounded_of_one_lt (K : Lp ℝ 1 μ →L[ℝ] Lp ℝ 1 μ)
+    (hpos : IsPositive K) (hK : 1 < generationGrowth K) :
+    ∃ φ : Lp ℝ 1 μ, 0 ≤ φ ∧ ¬ BddAbove (Set.range fun m : ℕ => ‖(K ^ m) φ‖) := by
+  have _ := hpos
+  by_contra h
+  push Not at h
+  have hbdd : ∀ ψ : Lp ℝ 1 μ, ∃ C, ∀ m : ℕ, ‖(K ^ m) ψ‖ ≤ C := by
+    intro ψ
+    obtain ⟨C₁, hC₁⟩ := h (posPart ψ) (posPart_nonneg ψ)
+    obtain ⟨C₂, hC₂⟩ := h (negPart ψ) (negPart_nonneg ψ)
+    refine ⟨C₁ + C₂, fun m => ?_⟩
+    have hKm : (K ^ m) ψ = (K ^ m) (posPart ψ) - (K ^ m) (negPart ψ) := by
+      rw [← map_sub, posPart_sub_negPart]
+    calc ‖(K ^ m) ψ‖ = ‖(K ^ m) (posPart ψ) - (K ^ m) (negPart ψ)‖ := by rw [hKm]
+      _ ≤ ‖(K ^ m) (posPart ψ)‖ + ‖(K ^ m) (negPart ψ)‖ := norm_sub_le _ _
+      _ ≤ C₁ + C₂ := add_le_add (hC₁ ⟨m, rfl⟩) (hC₂ ⟨m, rfl⟩)
+  obtain ⟨C', hC'⟩ := banach_steinhaus (g := fun m : ℕ => K ^ m) hbdd
+  have hle : gelfandRadius K ≤ 1 :=
+    gelfandRadius_le_of_bound zero_le_one fun m => by simpa only [one_pow, mul_one] using hC' m
+  exact not_lt_of_ge hle hK
 
 end WantedExt.Biology.Epidemiology.NextGenerationOperatorWanted
