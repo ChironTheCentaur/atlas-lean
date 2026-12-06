@@ -17,9 +17,9 @@ sign pattern `σ`.
 
 module
 
-public import Batteries.Util.ProofWanted
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Basic.Real.Basic
+import MathlibExt.Algebra.DescartesSignPatternRefutation
 
 @[expose] public section
 
@@ -79,6 +79,14 @@ meaning exactly pos simple positive and neg simple negative roots (Introduction)
 this a counterexample to the conjecture that all non-realizable cases have pos = 0 or neg = 0,
 https://arxiv.org/abs/1911.12255.
 -/
-public theorem_wanted mixedAdmissiblePairsRealizable_refuted : ¬ mixedAdmissiblePairsRealizable
+public theorem mixedAdmissiblePairsRealizable_refuted : ¬ mixedAdmissiblePairsRealizable := by
+  intro h
+  have hadm : IsAdmissible MathlibExt.Algebra.DescartesSignPatternRefutation.sigma11 1 8 := by
+    have hsc : signChanges MathlibExt.Algebra.DescartesSignPatternRefutation.sigma11 = 3 := by
+      decide
+    simp [IsAdmissible, hsc]
+  exact MathlibExt.Algebra.DescartesSignPatternRefutation.not_realizable_sigma11
+    (h 11 MathlibExt.Algebra.DescartesSignPatternRefutation.sigma11 1 8
+      (by decide) (by decide) hadm)
 
 end MathlibExt.Algebra.DescartesSignPatternRealizabilityAMR21Problem0012Wanted
