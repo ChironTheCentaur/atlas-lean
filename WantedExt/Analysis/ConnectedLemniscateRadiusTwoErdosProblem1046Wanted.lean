@@ -15,10 +15,10 @@ If `E` is connected, is `E` contained in a disc of radius `2`?
 
 module
 
-public import Batteries.Util.ProofWanted
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.CStarAlgebra.Classes
+import MathlibExt.Analysis.ConnectedLemniscateRadiusTwo
 
 @[expose] public section
 
@@ -58,6 +58,9 @@ problems by Erdős, Herzog and Piranian, Michigan Math. J. 6 (1959), 221-225, th
 the centre at the centroid of the zeros of f (erdosproblems.com/1046),
 https://doi.org/10.1307/mmj/1028998227.
 -/
-public theorem_wanted connectedLemniscateInDiscRadiusTwo_holds : connectedLemniscateInDiscRadiusTwo
+public theorem connectedLemniscateInDiscRadiusTwo_holds : connectedLemniscateInDiscRadiusTwo :=
+  fun f hmonic hconn =>
+    MathlibExt.Analysis.ConnectedLemniscateRadiusTwo.connected_lemniscate_subset_ball_two
+      f hmonic hconn
 
 end MathlibExt.Analysis.ConnectedLemniscateRadiusTwoErdosProblem1046Wanted
