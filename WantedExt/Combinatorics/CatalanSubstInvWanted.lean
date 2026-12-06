@@ -34,7 +34,7 @@ statements are unchanged. Source: E. Catalan, Note sur une équation aux différ
 -/
 module
 
-public import Batteries.Util.ProofWanted
+public import MathlibExt.Combinatorics.CatalanSubstInv
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.Data.Nat.Choose.Central
 
@@ -60,11 +60,12 @@ This identity connects formal power series inversion (`substInv`) to the enumera
 Dyck paths, binary trees, triangulations of polygons, and many other combinatorial structures.
 -/
 
-public theorem_wanted substInv_X_sub_X_sq_eq_catalan (n : ℕ) :
+public theorem substInv_X_sub_X_sq_eq_catalan (n : ℕ) :
     haveI : Invertible (coeff 1 ((X : ℚ⟦X⟧) - X ^ 2)) := by
       simp [coeff_X, coeff_X_pow]; exact invertibleOne
     coeff (n + 1) (substInv ((X : ℚ⟦X⟧) - X ^ 2)) =
-      (Nat.choose (2 * n) n : ℚ) / (↑n + 1)
+      (Nat.choose (2 * n) n : ℚ) / (↑n + 1) :=
+  MathlibExt.Combinatorics.CatalanSubstInv.substInv_X_sub_X_sq_eq_catalan n
 
 end Combinatorics
 
