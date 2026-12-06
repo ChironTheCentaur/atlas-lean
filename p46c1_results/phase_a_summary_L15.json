@@ -10,27 +10,51 @@
     "terminate_reason": "found primal-dual optimal solution",
     "verdict": "EXCLUDED",
     "solve_seconds": 0.0,
-    "dual_error": 3.4346942886628903e-47,
-    "min_R": 27.206305493618096,
+    "dual_error": 4.0677187926599003e-47,
+    "min_R": 31.855937346110657,
     "exact_check_220bit": {
       "id_val": 1.0,
-      "cancel_ratio": 423.69405412193896,
-      "max_abs_alpha": 26.592556031464635,
+      "cancel_ratio": 465.755922060446,
+      "max_abs_alpha": 31.13814857511688,
       "id_ds_pm_1e4": [
-        0.9953929724760135,
-        1.0046052067456683
+        0.9945595808878215,
+        1.0054383559116302
       ],
-      "iso_min_eig": 9.812297766748526e-06,
-      "min_even_spot_eig": 0.00020137670039230965,
+      "iso_min_eig": 0.00014148670194786943,
+      "min_even_spot_eig": 0.0002084472371679614,
       "min_even_at": [
         0,
         0.00137
       ],
-      "min_odd_spot_val": 0.026474544861491898,
+      "min_odd_spot_val": 0.027693910903726273,
       "min_odd_at": [
         3,
         0.50137
-      ]
+      ],
+      "cone_check": {
+        "top_det_min": 4.028895947164881e-18,
+        "top_odd_pos_min": 1.0227141900819971e-08,
+        "top_odd_neg_min": 4.296577291701514e-09,
+        "p60_even_min": 6501620135221248.0,
+        "p60_odd_pos_min": 7.265766083642493e+17,
+        "p60_odd_neg_min": 8.539164536862476e+17,
+        "p120_even_min": 3.743728274147702e+20,
+        "p120_odd_pos_min": 9.629139618028554e+22,
+        "p120_odd_neg_min": 4.118157345629069e+22
+      }
     }
+  },
+  {
+    "tag": "edge_bot_left",
+    "delta_sigma": "0.5170",
+    "delta_eps": "1.4000",
+    "lambda": 15,
+    "precision": 512,
+    "cert_mode": true,
+    "expected": "EXCLUDED",
+    "terminate_reason": "maxIterations exceeded",
+    "verdict": "INCONCLUSIVE",
+    "solve_seconds": 0.0,
+    "dual_error": 3.1202935547423093e+19
   }
 ]
