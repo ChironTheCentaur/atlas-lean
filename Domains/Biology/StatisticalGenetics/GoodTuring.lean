@@ -194,4 +194,108 @@ public theorem expect_missingMass {α : Type*} [Fintype α] [DecidableEq α] (p 
   have hN : (N + 1 : ℝ) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero N
   exact (mul_div_cancel_left₀ _ hN).symm
 
+private theorem countWeight_zero_sample_succ {α : Type*} [Fintype α] [DecidableEq α]
+    (p : α → ℝ) (a : α) (r : ℕ) :
+    countWeight 0 p a (r + 1) = 0 := by
+  simp [countWeight, count]
+
+private theorem countWeight_mul_succ {α : Type*} [Fintype α] [DecidableEq α]
+    (N : ℕ) (p : α → ℝ) (a : α) :
+    ∀ r : ℕ, ((r : ℝ) + 1) * countWeight (N + 1) p a (r + 1) =
+      ((N : ℝ) + 1) * p a * countWeight N p a r := by
+  induction N with
+  | zero =>
+    intro r
+    cases r with
+    | zero =>
+      rw [countWeight_succ 0 p a 0]
+      simp [countWeight, count, sampleProb]
+    | succ r =>
+      rw [countWeight_succ 0 p a (r + 1), countWeight_zero_sample_succ,
+        countWeight_zero_sample_succ]
+      ring
+  | succ N ih =>
+    intro r
+    cases r with
+    | zero =>
+      have h0 : countWeight (N + 1) p a 1 = ((N : ℝ) + 1) * p a * countWeight N p a 0 := by
+        simpa using ih 0
+      rw [countWeight_succ (N + 1) p a 0, countWeight_zero_succ N p a, h0]
+      push_cast
+      ring
+    | succ r =>
+      calc ((↑(r + 1) : ℝ) + 1) * countWeight (N + 2) p a (r + 2)
+          = p a * countWeight (N + 1) p a (r + 1) +
+              p a * (((r : ℝ) + 1) * countWeight (N + 1) p a (r + 1)) +
+              (∑ b with b ≠ a, p b) *
+                (((↑(r + 1) : ℝ) + 1) * countWeight (N + 1) p a (r + 2)) := by
+            rw [countWeight_succ (N + 1) p a (r + 1)]
+            push_cast
+            ring
+        _ = p a * countWeight (N + 1) p a (r + 1) +
+              p a * (((N : ℝ) + 1) * p a * countWeight N p a r) +
+              (∑ b with b ≠ a, p b) *
+                (((N : ℝ) + 1) * p a * countWeight N p a (r + 1)) := by
+            rw [ih r, ih (r + 1)]
+        _ = ((↑(N + 1) : ℝ) + 1) * p a * countWeight (N + 1) p a (r + 1) := by
+            rw [countWeight_succ N p a r]
+            push_cast
+            ring
+
+private theorem expect_massSeen_eq {α : Type*} [Fintype α] [DecidableEq α]
+    (N : ℕ) (p : α → ℝ) (r : ℕ) :
+    expect N p (fun ω => massSeen p ω r) = ∑ a, p a * countWeight N p a r := by
+  have hm (ω : Fin N → α) :
+      massSeen p ω r = ∑ a, if count ω a = r then p a else 0 := by
+    simp [massSeen, sum_filter]
+  unfold expect
+  simp_rw [hm, mul_sum]
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro a _
+  unfold countWeight
+  rw [mul_sum]
+  apply sum_congr rfl
+  intro ω _
+  by_cases h : count ω a = r <;> simp [h, mul_comm]
+
+private theorem expect_freqOfFreq_eq {α : Type*} [Fintype α] [DecidableEq α]
+    (N : ℕ) (p : α → ℝ) (r : ℕ) :
+    expect N p (fun ω => (freqOfFreq ω r : ℝ)) = ∑ a, countWeight N p a r := by
+  have hf (ω : Fin N → α) :
+      (freqOfFreq ω r : ℝ) = ∑ a, if count ω a = r then (1 : ℝ) else 0 := by
+    simp [freqOfFreq]
+  unfold expect
+  simp_rw [hf, mul_sum]
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro a _
+  unfold countWeight
+  apply sum_congr rfl
+  intro ω _
+  by_cases h : count ω a = r <;> simp [h]
+
+/-- **The Good–Turing identity for species seen `r` times** (Good 1953, eq. 15 multiplied by
+eq. 11, in total-mass form; its approximation is eq. 6): let `p` be a probability distribution
+on a finite set of species (every `p(a) ≥ 0`, `∑ p(a) = 1`), `N` a sample size and `r` a natural
+number. Then the expected total probability of the species seen exactly `r` times in a sample of
+size `N` equals `(r + 1) E[n_{r+1}(N + 1)] / (N + 1)`.
+
+Source: Good (1953), eqs. 15, 11 and 6. -/
+public theorem expect_massSeen {α : Type*} [Fintype α] [DecidableEq α] (p : α → ℝ)
+    (hp : ∀ a, 0 ≤ p a) (hp₁ : ∑ a, p a = 1) (N r : ℕ) :
+    expect N p (fun ω => massSeen p ω r) =
+      (r + 1) * expect (N + 1) p (fun ω => (freqOfFreq ω (r + 1) : ℝ)) / (N + 1) := by
+  have _ := hp
+  have _ := hp₁
+  rw [expect_massSeen_eq, expect_freqOfFreq_eq, mul_sum]
+  have hsum : ∑ a, ((r : ℝ) + 1) * countWeight (N + 1) p a (r + 1) =
+      ((N : ℝ) + 1) * ∑ a, p a * countWeight N p a r := by
+    rw [mul_sum]
+    refine sum_congr rfl fun a _ => ?_
+    rw [countWeight_mul_succ N p a r, mul_assoc]
+  rw [hsum]
+  have hN : (N + 1 : ℝ) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero N
+  exact (mul_div_cancel_left₀ _ hN).symm
+
 end WantedExt.Biology.StatisticalGenetics.GoodTuringWanted
