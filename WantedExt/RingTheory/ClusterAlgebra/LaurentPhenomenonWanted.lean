@@ -8,8 +8,8 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-public import Batteries.Util.ProofWanted
 public import MathlibExt.RingTheory.ClusterAlgebra.LaurentPhenomenon
+public import MathlibExt.RingTheory.ClusterAlgebra.LaurentPhenomenonGeneral
 public import MathlibExt.RingTheory.ClusterAlgebra.Mutation
 public import MathlibExt.RingTheory.ClusterAlgebra.SomosFourIntegrality
 
@@ -40,8 +40,9 @@ Zelevinsky, *Cluster algebras I*, J. Amer. Math. Soc. 15 (2002), Theorem 3.1). T
 theorem also allows frozen variables and expands in every extended cluster; this statement is
 the coefficient-free case, relative to the initial cluster, which by relabelling the initial seed
 covers expansions in any cluster of the pattern. -/
-theorem_wanted laurent_phenomenon {n : Type*} [Fintype n] [DecidableEq n]
+theorem laurent_phenomenon {n : Type*} [Fintype n] [DecidableEq n]
     (B : Matrix n n ℤ) (hB : IsSkewSymmetrizable B) (w : List n) (i : n) :
-    (mutateSeq w (initialCluster n, B)).1 i ∈ laurentSubalgebra n
+    (mutateSeq w (initialCluster n, B)).1 i ∈ laurentSubalgebra n :=
+  LaurentPhenomenonGeneral.laurent_phenomenon B hB w i
 
 end MathlibExt.RingTheory.ClusterAlgebra.LaurentPhenomenonWanted
