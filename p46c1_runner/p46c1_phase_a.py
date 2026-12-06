@@ -924,16 +924,21 @@ def verify_functional_exact(alpha_vals, ds_str: str, de_str: str, L: int, K_chec
     disc = ((m00 - m11) ** 2 + D(4) * m01 * m01).sqrt()
     iso_min_eig = (tr - disc) / D(2)
 
-    # Spot-check continuum spins up to ell=61
+    # Spot-check continuum spins up to ell=61 (use non-resonant shifts to avoid
+    # removable Casimir degeneracy zeros piv == 0 at half-integer/integer Delta)
     min_even = None
     min_odd = None
-    test_shifts = [D("0.001"), D("0.05"), D("0.5"), D("2.0"), D("10.0"), D("40.0")]
+    test_shifts = [D("0.00137"), D("0.05137"), D("0.50137"), D("2.0137"), D("10.0137"), D("40.0137")]
     for ell in [0, 2, 4, 6, 10, 16, 24, 40, 60]:
         dmin = D(3) if ell == 0 else D(ell + 1)
         for dx in test_shifts:
             Delta = dmin + dx
+            try:
+                ls = solve_eq_radial(Delta, ell, K_check)
+            except decimal.DivisionByZero:
+                Delta = Delta + D("1e-40")
+                ls = solve_eq_radial(Delta, ell, K_check)
             C2 = Delta * (Delta - D(3)) + D(ell * (ell + 1))
-            ls = solve_eq_radial(Delta, ell, K_check)
             g = fill_transverse_casimir(eval_diagonal_taylor(ls, Delta, rho0, dlog, rho_ratio, L), C2, D(0), D(0), L)
             c0, _ = crossing_vec_from_g(g, va_ds, odd_keys, even_keys, fact, L)
             c1, _ = crossing_vec_from_g(g, va_de, odd_keys, even_keys, fact, L)
@@ -950,8 +955,12 @@ def verify_functional_exact(alpha_vals, ds_str: str, de_str: str, L: int, K_chec
         s_ell = D(-1) ** ell
         for dx in test_shifts:
             Delta = dmin + dx
+            try:
+                ls, rp_c = solve_mix_radial(Delta, ell, delta, K_check)
+            except decimal.DivisionByZero:
+                Delta = Delta + D("1e-40")
+                ls, rp_c = solve_mix_radial(Delta, ell, delta, K_check)
             C2 = Delta * (Delta - D(3)) + D(ell * (ell + 1))
-            ls, rp_c = solve_mix_radial(Delta, ell, delta, K_check)
             pm_c = [(D(-1) ** k) * rp_c[k] for k in range(len(rp_c))]
             g_pm = fill_transverse_casimir(
                 eval_diagonal_taylor(pm_c, Delta, rho0, dlog, rho_ratio, L), C2, D(0), -delta * delta / D(4), L

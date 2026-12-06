@@ -49,34 +49,38 @@ for TAG in $POINTS; do
   PDIR="$WORK_DIR/${TAG}_L${LAMBDA}"
   mkdir -p "$PDIR"
 
-  echo ""
-  echo ">>> [${TAG}] Building pmp.json (Lambda=${LAMBDA}, ${CORES} workers)..."
-  run_py --lambda "$LAMBDA" --precision "$PRECISION" --cores "$CORES" --build-only --points "$TAG"
+  if [ -f "$PDIR/out/out.txt" ] && [ "${FORCE:-0}" != "1" ]; then
+    echo "[resume] ${TAG} SDPB output already exists (${PDIR}/out/out.txt); skipping build/pmp2sdp/sdpb..."
+  else
+    echo ""
+    echo ">>> [${TAG}] Building pmp.json (Lambda=${LAMBDA}, ${CORES} workers)..."
+    run_py --lambda "$LAMBDA" --precision "$PRECISION" --cores "$CORES" --build-only --points "$TAG"
 
-  echo ">>> [${TAG}] Running pmp2sdp (${CORES} MPI ranks, precision=${PRECISION})..."
-  docker run --rm --shm-size=2g \
-    -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
-    -v "$PDIR:/work" "$SDPB_IMAGE" \
-    mpirun --allow-run-as-root --oversubscribe -n "$CORES" \
-    pmp2sdp --precision="$PRECISION" --input=/work/pmp.json --output=/work/sdp
+    echo ">>> [${TAG}] Running pmp2sdp (${CORES} MPI ranks, precision=${PRECISION})..."
+    docker run --rm --shm-size=2g \
+      -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
+      -v "$PDIR:/work" "$SDPB_IMAGE" \
+      mpirun --allow-run-as-root --oversubscribe -n "$CORES" \
+      pmp2sdp --precision="$PRECISION" --input=/work/pmp.json --output=/work/sdp
 
-  echo ">>> [${TAG}] Running sdpb (${CORES} MPI ranks, precision=${PRECISION})..."
-  docker run --rm --shm-size=2g \
-    -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
-    -v "$PDIR:/work" "$SDPB_IMAGE" \
-    mpirun --allow-run-as-root --oversubscribe -n "$CORES" \
-    sdpb --precision="$PRECISION" \
-      --sdpDir=/work/sdp \
-      --outDir=/work/out \
-      --findPrimalFeasible \
-      --findDualFeasible \
-      --detectPrimalFeasibleJump \
-      --detectDualFeasibleJump \
-      --writeSolution=x,y,z \
-      --noFinalCheckpoint \
-      --maxIterations=500 \
-      --primalErrorThreshold=1e-30 \
-      --dualErrorThreshold=1e-30
+    echo ">>> [${TAG}] Running sdpb (${CORES} MPI ranks, precision=${PRECISION})..."
+    docker run --rm --shm-size=2g \
+      -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
+      -v "$PDIR:/work" "$SDPB_IMAGE" \
+      mpirun --allow-run-as-root --oversubscribe -n "$CORES" \
+      sdpb --precision="$PRECISION" \
+        --sdpDir=/work/sdp \
+        --outDir=/work/out \
+        --findPrimalFeasible \
+        --findDualFeasible \
+        --detectPrimalFeasibleJump \
+        --detectDualFeasibleJump \
+        --writeSolution=x,y,z \
+        --noFinalCheckpoint \
+        --maxIterations=500 \
+        --primalErrorThreshold=1e-30 \
+        --dualErrorThreshold=1e-30
+  fi
 
   echo ">>> [${TAG}] Verifying output & rounding 220-bit rational certificate..."
   run_py --lambda "$LAMBDA" --precision "$PRECISION" --verify-only --points "$TAG"
