@@ -67,3 +67,11 @@ example : ((((Finset.univ : Finset (Fin 4)).powersetCard 2).filter
     fun S => (S ∩ {0, 1}).card = 1).card : ℝ) / (Nat.choose 4 2 : ℝ) =
     hypergeometricReal 4 2 2 1 :=
   card_filter_inter_eq {0, 1} (by decide) (by decide) 1
+
+/--
+info: 'WantedExt.Biology.Ecology.CaptureRecaptureWanted.hypergeometricReal_zero_pos_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms WantedExt.Biology.Ecology.CaptureRecaptureWanted.hypergeometricReal_zero_pos_iff
