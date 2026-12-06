@@ -632,6 +632,41 @@ public theorem gcd_arithmetic_terms_small_bases (c : ℤ) (hc : c = 2 ∨ c = 3 
           exact (emod_symm c a b).mpr hEq'
         · exact emod_of_bound c a b ha hb h
 
+open gcd_arithmetic_terms_small_bases in
+/-- **Arithmetic term for the gcd in base $5$.** For all natural numbers $a, b \ge 1$,
+$$
+\gcd(a, b) + 1 = \left\lfloor \frac{5^{ab(ab+a+b)}}{(5^{a^2 b} - 1)(5^{a b^2} - 1)} \right\rfloor
+\bmod 5^{ab},
+$$
+that is, $\gcd(a, b)$ is one less than the remainder of this floor modulo $5^{ab}$.
+
+Source: Mihai Prunescu and Joseph M. Shunia, *Arithmetic-Term Representations for the Greatest
+Common Divisor*, INTEGERS 26 (2026), Article A96, Theorem 1. -/
+public theorem gcd_add_one_eq_floor_div_mod_five (a b : ℕ) (ha : 1 ≤ a) (hb : 1 ≤ b) :
+    Nat.gcd a b + 1 =
+      5 ^ (a * b * (a * b + a + b)) / ((5 ^ (a ^ 2 * b) - 1) * (5 ^ (a * b ^ 2) - 1)) %
+        5 ^ (a * b) := by
+  have hq : 2 * ((b : ℤ) + 1) < (5 : ℤ) ^ (a * b) := by
+    have h := one_add_mul_le_pow (by norm_num : (-2 : ℤ) ≤ 4) (a * b)
+    have hab := Nat.le_mul_of_pos_left b ha
+    change _ < (1 + 4 : ℤ) ^ (a * b)
+    omega
+  have hZ := floor_of_bound 5 a b ha hb hq
+  have h1 : 1 ≤ 5 ^ (a ^ 2 * b) := Nat.one_le_pow _ _ (by decide)
+  have h2 : 1 ≤ 5 ^ (a * b ^ 2) := Nat.one_le_pow _ _ (by decide)
+  have hcast :
+      ((5 ^ (a * b * (a * b + a + b)) /
+          ((5 ^ (a ^ 2 * b) - 1) * (5 ^ (a * b ^ 2) - 1)) % 5 ^ (a * b) : ℕ) : ℤ) =
+        (5 : ℤ) ^ (a * b * (a * b + a + b)) /
+            (((5 : ℤ) ^ (a ^ 2 * b) - 1) * ((5 : ℤ) ^ (a * b ^ 2) - 1)) %
+          (5 : ℤ) ^ (a * b) := by
+    rw [Int.natCast_emod, Int.natCast_ediv, Nat.cast_mul, Nat.cast_sub h1, Nat.cast_sub h2]
+    push_cast
+    rfl
+  apply Nat.cast_injective (R := ℤ)
+  rw [Nat.cast_add, Nat.cast_one, hcast]
+  omega
+
 end
 
 end MetaMathlibExt
