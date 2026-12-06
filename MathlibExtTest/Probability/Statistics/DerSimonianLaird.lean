@@ -146,4 +146,12 @@ example : 0 < weightScale (![1, 4] : Fin 2 → ℝ) ∧
 
 end CochranExpectation
 
+/--
+info: 'WantedExt.Probability.Statistics.DerSimonianLairdWanted.momentEstimator_unbiased_dlEstimator_bias' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms momentEstimator_unbiased_dlEstimator_bias
+
 end MathlibExtTest.Probability.Statistics.DerSimonianLaird
