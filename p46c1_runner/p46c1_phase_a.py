@@ -1,0 +1,1207 @@
+#!/usr/bin/env python3
+"""
+P46-C1 Phase A Runner — 3D Ising Mixed-Correlator Bootstrap at Lambda >= 15 (SDPB 3.1.0).
+
+Zero external Python dependencies (uses Python 3 stdlib C-accelerated `decimal` / libmpdec).
+Exact conventions match `PhyslibExt/CondensedMatter/IsingModel/Criticality/Bootstrap3DMixed*.lean`:
+  - Five crossing equations: <ssss>-, <eeee>-, <sese>-, <ssee>-, <ssee>+
+  - Normalized derivatives F_pm / (2 * 4^{-a}) in (x, y) around z = zbar = 1/2
+  - Exact 8-term `casEqn` (delta = 0) and 32-term `mixCasEqn` (delta != 0) radial solvers
+  - Exact 2D Casimir PDE transverse derivative recurrence to arbitrary Lambda
+  - Laguerre-node exact-pole rational interpolation for SDPB 3.1.0 `pmp.json`
+  - Independent exact-block verification + 220-bit rational rounding of every excluding functional
+"""
+
+import argparse
+import decimal
+from decimal import Decimal
+from fractions import Fraction
+import json
+import multiprocessing as mp
+import os
+from pathlib import Path
+import pickle
+import re
+import subprocess
+import sys
+import time
+
+D = Decimal
+
+# Working decimal precision: 180 digits (~598 bits > 512-bit SDPB)
+PREC_DIGITS = 180
+decimal.getcontext().prec = PREC_DIGITS
+
+# Exact 8-term equal-external stencil (`casEqn` in Bootstrap3DCasimirPDE.lean)
+EQ_STENCIL = [
+    (1, -1, 2, 4, 2),
+    (1, 1, -2, 2, 4),
+    (3, -3, -2, 4, -2),
+    (3, 3, 2, -2, 4),
+    (5, -3, 2, 2, -4),
+    (5, 3, -2, -4, 2),
+    (7, -1, -2, -2, -4),
+    (7, 1, 2, -4, -2),
+]
+
+# Exact 32-term mixed stencil (`mixCasEqn` in Bootstrap3DMixedCasimirPDE/Operator.lean)
+MIX_STENCIL = [
+    (1, -1, 2, 0, 0, 0, 8, 4),
+    (2, -2, 2, 4, 0, 16, 8, 4),
+    (3, -3, -2, -4, 0, 16, -8, 4),
+    (4, -4, -2, 0, 0, 0, -8, 4),
+    (1, 1, -2, 0, 0, 0, -4, -8),
+    (2, 0, 0, 0, 16, -16, 4, -4),
+    (3, -1, 2, 12, 16, 0, 8, 4),
+    (4, -2, -2, -12, -16, 0, -8, 4),
+    (5, -3, 0, 0, -16, -16, -4, -4),
+    (6, -4, 2, 0, 0, 0, 4, -8),
+    (2, 2, -2, -4, -16, 0, -4, -8),
+    (3, 1, -2, -12, 0, -16, -4, -8),
+    (4, 0, 0, 0, 16, -16, 0, 0),
+    (5, -1, 0, 0, -16, -16, 0, 0),
+    (6, -2, 2, 12, 0, -16, 4, -8),
+    (7, -3, 2, 4, 16, 0, 4, -8),
+    (3, 3, 2, 4, -16, 0, -4, 8),
+    (4, 2, 2, 12, 0, 16, -4, 8),
+    (5, 1, 0, 0, 16, 16, 0, 0),
+    (6, 0, 0, 0, -16, 16, 0, 0),
+    (7, -1, -2, -12, 0, 16, 4, 8),
+    (8, -2, -2, -4, 16, 0, 4, 8),
+    (4, 4, 2, 0, 0, 0, -4, 8),
+    (5, 3, 0, 0, 16, 16, 4, 4),
+    (6, 2, -2, -12, 16, 0, 8, -4),
+    (7, 1, 2, 12, -16, 0, -8, -4),
+    (8, 0, 0, 0, -16, 16, -4, 4),
+    (9, -1, -2, 0, 0, 0, 4, 8),
+    (6, 4, -2, 0, 0, 0, 8, -4),
+    (7, 3, -2, -4, 0, -16, 8, -4),
+    (8, 2, 2, 4, 0, -16, -8, -4),
+    (9, 1, 2, 0, 0, 0, -8, -4),
+]
+
+# Phase A target points for #105 box [517/1000, 5195/10000] x [7/5, 57/40]
+# inside proved strip [1/2, 5184/10000] x [1/2, 73/50]
+PHASE_A_POINTS = [
+    ("interior_ising_ctrl", "0.5181489", "1.412625", "ALLOWED"),  # sanity control
+    ("edge_bot_mid",        "0.5180",    "1.4000",   "EXCLUDED"), # known EXCLUDED at L=15
+    ("edge_bot_left",       "0.5170",    "1.4000",   "EXCLUDED"),
+    ("edge_bot_right",      "0.5184",    "1.4000",   "EXCLUDED"),
+    ("edge_left_mid",       "0.5170",    "1.4126",   "EXCLUDED"),
+    ("edge_top_left",       "0.5170",    "1.4250",   "EXCLUDED"),
+    ("edge_top_mid",        "0.5180",    "1.4250",   "EXCLUDED"),
+    ("edge_top_right",      "0.5184",    "1.4250",   "EXCLUDED"),
+]
+
+
+def _init_worker(prec: int):
+    decimal.getcontext().prec = prec
+
+
+def deriv_basis_keys(L: int):
+    """Canonical derivative index ordering for odd (F_-) and even (F_+) crossing equations."""
+    odd_keys = []
+    even_keys = []
+    for n in range(L // 2 + 1):
+        for m in range(L - 2 * n + 1):
+            if m % 2 == 1:
+                odd_keys.append((m, 2 * n))
+            else:
+                even_keys.append((m, 2 * n))
+    return odd_keys, even_keys
+
+
+def solve_eq_radial(Delta: Decimal, ell: int, K: int):
+    """Fast 8-term equal-external (`delta = 0`) radial solver. Returns level_sums[0..K]."""
+    C = Delta * (Delta - D(3)) + D(ell * (ell + 1))
+    half = D("0.5")
+    two = D(2)
+    a = [{} for _ in range(K + 1)]
+
+    def eval_eq(N, M):
+        s = D(0)
+        for dn, dm, sc, p, q in EQ_STENCIL:
+            sn = N - dn
+            if sn < 0:
+                continue
+            val = a[sn].get(M - dm)
+            if val is not None:
+                sm = M - dm
+                mu = (Delta + D(sn + sm)) * half
+                nu = (Delta + D(sn - sm)) * half
+                s += D(sc) * (C - two * (mu * mu + nu * nu) + D(p) * mu + D(q) * nu) * val
+        return s
+
+    a[0][-ell] = D(1)
+    for m in range(-ell + 2, ell + 1, 2):
+        mu = (Delta + D(m)) * half
+        nu = (Delta - D(m)) * half
+        piv = two * (C - two * (mu * mu + nu * nu) + D(4) * mu + two * nu)
+        a[0][m] = -eval_eq(1, m - 1) / piv
+
+    s0 = sum(a[0].values(), D(0))
+    for m in a[0]:
+        a[0][m] /= s0
+
+    for n in range(2, K + 1, 2):
+        m_min = -(ell + n)
+        m_max = ell + n
+        m = m_min
+        while m <= 0:
+            mu = (Delta + D(n + m)) * half
+            nu = (Delta + D(n - m)) * half
+            piv = two * (C - two * (mu * mu + nu * nu) + D(4) * mu + two * nu)
+            a[n][m] = -eval_eq(n + 1, m - 1) / piv
+            m += 2
+        m = m_max
+        while m > 0:
+            mu = (Delta + D(n + m)) * half
+            nu = (Delta + D(n - m)) * half
+            piv = D(-2) * (C - two * (mu * mu + nu * nu) + two * mu + D(4) * nu)
+            a[n][m] = -eval_eq(n + 1, m + 1) / piv
+            m -= 2
+
+    return [sum(a[n].values(), D(0)) for n in range(K + 1)]
+
+
+def solve_mix_radial(Delta: Decimal, ell: int, delta: Decimal, K: int):
+    """Exact 32-term unequal-external radial solver. Returns (level_sums, rp_coeffs)."""
+    if delta == 0:
+        ls = solve_eq_radial(Delta, ell, K)
+        return ls, list(ls)
+
+    C = Delta * (Delta - D(3)) + D(ell * (ell + 1))
+    d2 = delta * delta
+    half = D("0.5")
+    two = D(2)
+    a = [{} for _ in range(K + 1)]
+
+    def coef(mu, nu, e, al, be, ga, p, q):
+        return (
+            D(e) * (C - two * (mu * mu + nu * nu))
+            + D(al) * d2
+            + delta * (D(be) * mu + D(ga) * nu)
+            + D(p) * mu
+            + D(q) * nu
+        )
+
+    def eval_mix(N, M):
+        s = D(0)
+        for dn, dm, e, al, be, ga, p, q in MIX_STENCIL:
+            sn = N - dn
+            if sn < 0:
+                continue
+            val = a[sn].get(M - dm)
+            if val is not None:
+                sm = M - dm
+                mu = (Delta + D(sn + sm)) * half
+                nu = (Delta + D(sn - sm)) * half
+                s += coef(mu, nu, e, al, be, ga, p, q) * val
+        return s
+
+    a[0][-ell] = D(1)
+    for m in range(-ell + 2, ell + 1, 2):
+        mu = (Delta + D(m)) * half
+        nu = (Delta - D(m)) * half
+        piv = coef(mu, nu, 2, 0, 0, 0, 8, 4)
+        a[0][m] = -eval_mix(1, m - 1) / piv
+
+    s0 = sum(a[0].values(), D(0))
+    for m in a[0]:
+        a[0][m] /= s0
+
+    for n in range(1, K + 1):
+        m_min = -(ell + n)
+        m_max = ell + n
+        m = m_min
+        while m <= 0:
+            mu = (Delta + D(n + m)) * half
+            nu = (Delta + D(n - m)) * half
+            piv = coef(mu, nu, 2, 0, 0, 0, 8, 4)
+            a[n][m] = -eval_mix(n + 1, m - 1) / piv
+            m += 2
+        m = m_max
+        while m > 0:
+            mu = (Delta + D(n + m)) * half
+            nu = (Delta + D(n - m)) * half
+            piv = coef(mu, nu, -2, 0, 0, 0, -4, -8)
+            a[n][m] = -eval_mix(n + 1, m + 1) / piv
+            m -= 2
+
+    level_sums = [sum(a[n].values(), D(0)) for n in range(K + 1)]
+
+    # Prefactor ((1 - rho)/(1 + rho))^{2*delta}
+    pref = [D(0)] * (K + 1)
+    pref[0] = D(1)
+    for k in range(K):
+        prev = pref[k - 1] * D(k - 1) if k >= 1 else D(0)
+        pref[k + 1] = (prev - D(4) * delta * pref[k]) / D(k + 1)
+
+    rp_coeffs = [D(0)] * (K + 1)
+    for k in range(K + 1):
+        s = D(0)
+        for i in range(k + 1):
+            s += pref[k - i] * level_sums[i]
+        rp_coeffs[k] = s
+    return level_sums, rp_coeffs
+
+
+def precompute_rho_taylor(L: int):
+    """Taylor series of rho(1/2 + x)/rho_0 and d/dx log(rho(1/2 + x))."""
+    sqrt2 = D(2).sqrt()
+    rho0 = D(3) - D(2) * sqrt2
+    inv_z = [D(2) * (D(-2) ** k) for k in range(L + 1)]
+    inv_sqrt_1mz = [D(0)] * (L + 1)
+    inv_sqrt_1mz[0] = sqrt2
+    for k in range(L):
+        inv_sqrt_1mz[k + 1] = inv_sqrt_1mz[k] * D(2 * k + 1) / D(k + 1)
+    dlog = [D(0)] * L
+    for k in range(L):
+        s = D(0)
+        for i in range(k + 1):
+            s += inv_z[i] * inv_sqrt_1mz[k - i]
+        dlog[k] = s
+    rho_ratio = [D(0)] * (L + 1)
+    rho_ratio[0] = D(1)
+    for k in range(L):
+        s = D(0)
+        for i in range(k + 1):
+            s += rho_ratio[i] * dlog[k - i]
+        rho_ratio[k + 1] = s / D(k + 1)
+    return rho0, dlog, rho_ratio
+
+
+def poly_pow_series(dlog, p: Decimal, L: int):
+    c = [D(0)] * (L + 1)
+    c[0] = D(1)
+    for k in range(L):
+        s = D(0)
+        for i in range(k + 1):
+            s += c[i] * dlog[k - i]
+        c[k + 1] = p * s / D(k + 1)
+    return c
+
+
+def eval_diagonal_taylor(coeffs_k, Delta: Decimal, rho0: Decimal, dlog, rho_ratio, L: int):
+    """Taylor series of G(x, 0) / (4*rho0)^Delta around x = 0 up to x^L."""
+    K = len(coeffs_k) - 1
+    rho0_pows = [D(1)] * (K + 1)
+    for k in range(1, K + 1):
+        rho0_pows[k] = rho0_pows[k - 1] * rho0
+
+    Q = [D(0)] * (L + 1)
+    Q[0] = coeffs_k[K] * rho0_pows[K]
+    for k in range(K - 1, -1, -1):
+        newQ = [D(0)] * (L + 1)
+        for i in range(L + 1):
+            qi = Q[i]
+            if qi:
+                for j in range(L + 1 - i):
+                    newQ[i + j] += qi * rho_ratio[j]
+        newQ[0] += coeffs_k[k] * rho0_pows[k]
+        Q = newQ
+
+    R_Delta = poly_pow_series(dlog, Delta, L)
+    res = [D(0)] * (L + 1)
+    for i in range(L + 1):
+        ri = R_Delta[i]
+        for j in range(L + 1 - i):
+            res[i + j] += ri * Q[j]
+    return res
+
+
+def fill_transverse_casimir(diag_taylor, C2: Decimal, S: Decimal, P: Decimal, L: int):
+    """Exact 2D Casimir PDE transverse derivative recurrence for g^{(a,b)}(x, y)."""
+    max_n = L // 2
+    c = [[D(0)] * (L - 2 * n + 1) for n in range(max_n + 1)]
+    for m in range(L + 1):
+        c[0][m] = diag_taylor[m]
+
+    A0 = [D("0.125"), D("0.25"), D("-0.5"), D(-1)]
+    A1 = [D("-0.5"), D(-3)]
+    B0 = [D("0.25"), D(-1), D(-3)]
+    U2 = [D("0.25"), D(1), D(1)]
+    U1 = [D("0.5"), D(1)]
+    OMU = [D("0.5"), D(-1)]
+    CP = [D(2) * P + C2, D(4) * P]
+    two, four, Sp1 = D(2), D(4), S + D(1)
+
+    def get_c(n_idx, m_idx):
+        if n_idx < 0 or n_idx > max_n or m_idx < 0 or m_idx > L - 2 * n_idx:
+            return D(0)
+        return c[n_idx][m_idx]
+
+    for n_target in range(1, max_n + 1):
+        piv = D(n_target * n_target)
+        yy_fac = D(2 * n_target * (2 * n_target - 1))
+        y_fac = D(2 * n_target)
+        q1 = n_target - 1
+        q2 = n_target - 2
+        yy_fac1 = D(2 * q1 * (2 * q1 - 1)) if q1 >= 1 else D(0)
+        for m_target in range(0, L - 2 * n_target + 1):
+            s = D(0)
+            for d, ad in enumerate(A0):
+                j = m_target - d
+                if j >= 0:
+                    s += two * ad * D((j + 2) * (j + 1)) * get_c(q1, j + 2)
+                    if d > 0:
+                        s += two * ad * (yy_fac + y_fac) * get_c(n_target, j)
+            if q2 >= 0:
+                for d, ad in enumerate(A1):
+                    j = m_target - d
+                    if j >= 0:
+                        s += two * ad * D((j + 2) * (j + 1)) * get_c(q2, j + 2)
+            if yy_fac1:
+                for d, ad in enumerate(A1):
+                    j = m_target - d
+                    if j >= 0:
+                        s += two * ad * yy_fac1 * get_c(q1, j)
+            if q1 >= 1:
+                for d, bd in enumerate(B0):
+                    j = m_target - d
+                    if j >= 0:
+                        s += four * bd * D((j + 1) * (2 * q1)) * get_c(q1, j + 1)
+                for d, ud in enumerate(U1):
+                    j = m_target - d
+                    if j >= 0:
+                        s += D(-8) * Sp1 * ud * D(2 * q1) * get_c(q1, j)
+                for d, od in enumerate(OMU):
+                    j = m_target - d
+                    if j >= 0:
+                        s += D(-2) * od * D(2 * q1) * get_c(q1, j)
+            if q2 >= 1:
+                s += D(-4) * D((m_target + 1) * (2 * q2)) * get_c(q2, m_target + 1)
+            for d, ud in enumerate(U2):
+                j = m_target - d
+                if j >= 0:
+                    s += (D(-4) * Sp1 - two) * ud * D(j + 1) * get_c(q1, j + 1)
+            if q2 >= 0:
+                s += (D(-4) * Sp1 + two) * D(m_target + 1) * get_c(q2, m_target + 1)
+            for d, cd in enumerate(CP):
+                j = m_target - d
+                if j >= 0:
+                    s += D(-2) * cd * get_c(q1, j)
+            c[n_target][m_target] = -s / piv
+    return c
+
+
+def mul_2d_taylor(A, B, L: int):
+    max_n = L // 2
+    out = [[D(0)] * (L - 2 * n + 1) for n in range(max_n + 1)]
+    for n1 in range(len(A)):
+        for m1 in range(len(A[n1])):
+            v1 = A[n1][m1]
+            if not v1:
+                continue
+            for n2 in range(max_n - n1 + 1):
+                if n2 >= len(B):
+                    break
+                n = n1 + n2
+                max_m2 = L - 2 * n - m1
+                for m2 in range(min(len(B[n2]), max_m2 + 1)):
+                    out[n][m1 + m2] += v1 * B[n2][m2]
+    return out
+
+
+def v_pow_taylor(a: Decimal, L: int):
+    """2D Taylor series of (4v)^a = ((1 - 2x)^2 - 4y^2)^a."""
+    max_n = L // 2
+    out = [[D(0)] * (L - 2 * n + 1) for n in range(max_n + 1)]
+    binom_a_n = D(1)
+    neg4_pow = D(1)
+    for n in range(max_n + 1):
+        exp_x = D(2) * a - D(2 * n)
+        coeff_x = D(1)
+        pref = binom_a_n * neg4_pow
+        for m in range(L - 2 * n + 1):
+            out[n][m] = pref * coeff_x
+            coeff_x = coeff_x * (exp_x - D(m)) * D(-2) / D(m + 1)
+        binom_a_n = binom_a_n * (a - D(n)) / D(n + 1)
+        neg4_pow *= D(-4)
+    return out
+
+
+def crossing_vec_from_g(g_taylor, va_taylor, odd_keys, even_keys, fact, L: int):
+    """Compute (F_- derivs at odd_keys, F_+ derivs at even_keys) for given (4v)^a * g."""
+    H = mul_2d_taylor(va_taylor, g_taylor, L)
+    f_minus = [H[y // 2][m] * fact[m] * fact[y] for (m, y) in odd_keys]
+    f_plus = [H[y // 2][m] * fact[m] * fact[y] for (m, y) in even_keys]
+    return f_minus, f_plus
+
+
+def laguerre_nodes(n: int, alpha: Decimal):
+    """Exact roots of Laguerre polynomial L_n(alpha * x) polished to 180 digits."""
+    def eval_L_float(deg, t):
+        p0, p1 = 1.0, 1.0 - t
+        for k in range(1, deg):
+            p2 = ((2 * k + 1 - t) * p1 - k * p0) / (k + 1)
+            p0, p1 = p1, p2
+        return p1
+
+    def eval_L_dec(deg, t):
+        p0, p1 = D(1), D(1) - t
+        for k in range(1, deg):
+            p2 = ((D(2 * k + 1) - t) * p1 - D(k) * p0) / D(k + 1)
+            p0, p1 = p1, p2
+        return p1, D(deg) * (p1 - p0) / t
+
+    t_roots = [1.0]
+    for m in range(2, n + 1):
+        brackets = [0.0] + t_roots + [4.0 * m + 50.0]
+        new_roots = []
+        for i in range(m):
+            lo, hi = brackets[i], brackets[i + 1]
+            flo = eval_L_float(m, lo)
+            for _ in range(70):
+                mid = 0.5 * (lo + hi)
+                fmid = eval_L_float(m, mid)
+                if (flo > 0 and fmid > 0) or (flo < 0 and fmid < 0):
+                    lo, flo = mid, fmid
+                else:
+                    hi = mid
+            new_roots.append(0.5 * (lo + hi))
+        t_roots = new_roots
+
+    roots = []
+    for r in t_roots:
+        t = D(repr(r))
+        for _ in range(8):
+            val, dval = eval_L_dec(n, t)
+            step = val / dval
+            t -= step
+            if abs(step) < D("1e-170"):
+                break
+        roots.append(t / alpha)
+    return roots
+
+
+def poly_from_newton(xs, ys):
+    """Newton divided-difference interpolation to monomial coefficients c[0..d]."""
+    n = len(xs)
+    dd = list(ys)
+    for j in range(1, n):
+        for i in range(n - 1, j - 1, -1):
+            dd[i] = (dd[i] - dd[i - 1]) / (xs[i] - xs[i - j])
+    coeffs = [D(0)] * n
+    coeffs[0] = dd[n - 1]
+    for k in range(n - 2, -1, -1):
+        xk = xs[k]
+        for i in range(n - 1, 0, -1):
+            coeffs[i] = coeffs[i - 1] - xk * coeffs[i]
+        coeffs[0] = dd[k] - xk * coeffs[0]
+    return coeffs
+
+
+def poles_3d(ell: int, Delta_min: Decimal, is_odd_sector: bool, pole_order: int):
+    raw = []
+    step = 1 if is_odd_sector else 2
+    for k in range(step, pole_order + 1, step):
+        raw.append(D(1 - ell - k))
+    for k in range(step, min(ell, pole_order) + 1, step):
+        raw.append(D(ell + 2 - k))
+    for k in range(1, pole_order // 2 + 1):
+        raw.append(D("1.5") - D(k))
+    shifted = sorted(set(p - Delta_min for p in raw), reverse=True)
+    has_zero = D(0) in shifted
+    neg_poles = [p for p in shifted if p < D(0)]
+    return has_zero, neg_poles
+
+
+def _fmt(val: Decimal, sig: int = 165) -> str:
+    if val == 0:
+        return "0"
+    return format(val.normalize(), f".{sig}g")
+
+
+# --- Parallel worker functions ---
+
+def _worker_eq_spin(args):
+    ell, Delta_min_str, L, K, pole_order, nodes_str, neg_poles_str = args
+    Delta_min = D(Delta_min_str)
+    nodes = [D(s) for s in nodes_str]
+    neg_poles = [D(s) for s in neg_poles_str]
+    rho0, dlog, rho_ratio = precompute_rho_taylor(L)
+
+    # Return 2D Taylor tables g_eq(x_i) scaled by prod(x_i - p) at each node!
+    # Independent of (ds, de)! So we can cache across all Phase A / Phase B points!
+    g_tables = []
+    for x in nodes:
+        Delta = Delta_min + x
+        C2 = Delta * (Delta - D(3)) + D(ell * (ell + 1))
+        ls = solve_eq_radial(Delta, ell, K)
+        t_eq = eval_diagonal_taylor(ls, Delta, rho0, dlog, rho_ratio, L)
+        g_eq = fill_transverse_casimir(t_eq, C2, D(0), D(0), L)
+        denom = D(1)
+        for p in neg_poles:
+            denom *= (x - p)
+        g_scaled = [[v * denom for v in row] for row in g_eq]
+        g_tables.append(g_scaled)
+    return ell, g_tables
+
+
+def _worker_odd_spin(args):
+    ell, Delta_min_str, ds_str, de_str, L, K, pole_order, nodes_str, neg_poles_str, has_zero = args
+    Delta_min = D(Delta_min_str)
+    ds, de = D(ds_str), D(de_str)
+    Sig = (ds + de) / D(2)
+    delta = de - ds
+    nodes = [D(s) for s in nodes_str]
+    neg_poles = [D(s) for s in neg_poles_str]
+    rho0, dlog, rho_ratio = precompute_rho_taylor(L)
+    odd_keys, even_keys = deriv_basis_keys(L)
+    n_comp = len(odd_keys)
+    fact = [D(1)] * (L + 1)
+    for i in range(1, L + 1):
+        fact[i] = fact[i - 1] * D(i)
+
+    va_Sig = v_pow_taylor(Sig, L)
+    v_half_delta = v_pow_taylor(delta / D(2), L)
+    two_neg_del = D(2) ** (-delta)
+    s_ell = D(-1) ** ell
+
+    # Collect vector Y_ell(x_i) of length 5*n_comp for each node x_i
+    N = 5 * n_comp
+    vals_by_k = [[] for _ in range(N)]
+    for x in nodes:
+        Delta = Delta_min + x
+        C2 = Delta * (Delta - D(3)) + D(ell * (ell + 1))
+        ls, rp_c = solve_mix_radial(Delta, ell, delta, K)
+        pm_c = [(D(-1) ** k) * rp_c[k] for k in range(len(rp_c))]
+        t_pm = eval_diagonal_taylor(pm_c, Delta, rho0, dlog, rho_ratio, L)
+        t_dd = eval_diagonal_taylor(ls, Delta, rho0, dlog, rho_ratio, L)
+        g_pm = fill_transverse_casimir(t_pm, C2, D(0), -delta * delta / D(4), L)
+        g_dd = fill_transverse_casimir(t_dd, C2, delta, delta * delta / D(4), L)
+        g_rp = [[v * two_neg_del for v in row] for row in mul_2d_taylor(v_half_delta, g_dd, L)]
+
+        pm_m, _ = crossing_vec_from_g(g_pm, va_Sig, odd_keys, even_keys, fact, L)
+        rp_m, rp_p = crossing_vec_from_g(g_rp, va_Sig, odd_keys, even_keys, fact, L)
+
+        denom = x if has_zero else D(1)
+        for p in neg_poles:
+            denom *= (x - p)
+
+        # Eq 0: 0, Eq 1: 0, Eq 2: (-1)^ell * F_-(pm), Eq 3: F_-(rp), Eq 4: -F_+(rp)
+        for j in range(n_comp):
+            vals_by_k[0 * n_comp + j].append(D(0))
+            vals_by_k[1 * n_comp + j].append(D(0))
+            vals_by_k[2 * n_comp + j].append(s_ell * pm_m[j] * denom)
+            vals_by_k[3 * n_comp + j].append(rp_m[j] * denom)
+            vals_by_k[4 * n_comp + j].append(-rp_p[j] * denom)
+
+    polys_1x1 = []
+    for k in range(N):
+        if k < 2 * n_comp:
+            polys_1x1.append(["0"])
+        else:
+            cs = poly_from_newton(nodes, vals_by_k[k])
+            polys_1x1.append([_fmt(c) for c in cs])
+
+    return ell, neg_poles_str, [[polys_1x1]]
+
+
+def get_or_build_eq_cache(even_spins, L, K, pole_order, cache_path: Path, workers: int):
+    """Build or load delta=0 equal-external 2D Taylor tables for all even spins."""
+    if cache_path.exists():
+        with open(cache_path, "rb") as f:
+            cached = pickle.load(f)
+        if (
+            cached.get("L") == L
+            and cached.get("K") == K
+            and cached.get("pole_order") == pole_order
+            and cached.get("spins") == list(even_spins)
+        ):
+            print(f"[cache] Loaded delta=0 even-spin tables from {cache_path}")
+            return cached["data"]
+
+    print(f"[build] Computing delta=0 even-spin tables (L={L}, K={K}, poles={pole_order}, spins={len(even_spins)}, workers={workers})...")
+    t0 = time.time()
+    rho0, _, _ = precompute_rho_taylor(L)
+    base = D(4) * rho0
+    alpha_lag = -base.ln()
+
+    tasks = []
+    meta = {}
+    for ell in even_spins:
+        Delta_min = D(3) if ell == 0 else D(ell + 1)
+        has_zero, neg_poles = poles_3d(ell, Delta_min, is_odd_sector=False, pole_order=pole_order)
+        assert not has_zero, f"unexpected zero pole in even sector ell={ell}"
+        deg = len(neg_poles) + L
+        nodes = laguerre_nodes(deg + 1, D(2) * alpha_lag)
+        nodes_str = [str(x) for x in nodes]
+        neg_poles_str = [str(p) for p in neg_poles]
+        meta[ell] = (str(Delta_min), nodes_str, neg_poles_str)
+        tasks.append((ell, str(Delta_min), L, K, pole_order, nodes_str, neg_poles_str))
+
+    data = {}
+    with mp.Pool(processes=workers, initializer=_init_worker, initargs=(PREC_DIGITS,)) as pool:
+        for ell, g_tables in pool.imap_unordered(_worker_eq_spin, tasks):
+            Delta_min_str, nodes_str, neg_poles_str = meta[ell]
+            data[ell] = {
+                "Delta_min": Delta_min_str,
+                "nodes": nodes_str,
+                "neg_poles": neg_poles_str,
+                "g_tables": g_tables,
+            }
+
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(cache_path, "wb") as f:
+        pickle.dump(
+            {"L": L, "K": K, "pole_order": pole_order, "spins": list(even_spins), "data": data},
+            f,
+        )
+    print(f"[build] Built & cached delta=0 even-spin tables in {time.time() - t0:.1f}s")
+    return data
+
+
+def build_pmp_json(
+    ds_str: str,
+    de_str: str,
+    L: int,
+    K: int,
+    pole_order: int,
+    even_spins,
+    odd_spins,
+    eq_cache,
+    workers: int,
+    out_pmp_path: Path,
+):
+    """Build complete SDPB 3.1.0 pmp.json for 3D Ising mixed correlator at (ds, de)."""
+    t0 = time.time()
+    ds, de = D(ds_str), D(de_str)
+    Sig = (ds + de) / D(2)
+    delta = de - ds
+    rho0, dlog, rho_ratio = precompute_rho_taylor(L)
+    base = D(4) * rho0
+    base_str = _fmt(base)
+    alpha_lag = -base.ln()
+
+    odd_keys, even_keys = deriv_basis_keys(L)
+    n_comp = len(odd_keys)
+    assert len(even_keys) == n_comp
+    N = 5 * n_comp
+
+    fact = [D(1)] * (L + 1)
+    for i in range(1, L + 1):
+        fact[i] = fact[i - 1] * D(i)
+
+    va_ds = v_pow_taylor(ds, L)
+    va_de = v_pow_taylor(de, L)
+    va_Sig = v_pow_taylor(Sig, L)
+    v_half_delta = v_pow_taylor(delta / D(2), L)
+    two_neg_del = D(2) ** (-delta)
+
+    # 1. Identity vector (normalization)
+    g_id = [[D(0)] * (L - 2 * n + 1) for n in range(L // 2 + 1)]
+    g_id[0][0] = D(1)
+    id_0, _ = crossing_vec_from_g(g_id, va_ds, odd_keys, even_keys, fact, L)
+    id_1, _ = crossing_vec_from_g(g_id, va_de, odd_keys, even_keys, fact, L)
+    id_3, id_4 = crossing_vec_from_g(g_id, va_Sig, odd_keys, even_keys, fact, L)
+    v_id = id_0 + id_1 + [D(0)] * n_comp + id_3 + id_4
+
+    pmp_blocks = []
+
+    # 2. Isolated (sigma, eps) 2x2 constant matrix (degree 0):
+    #    M_iso = Z_0(de) + diag((4*rho0)^(ds - de) * Y_0(ds), 0)
+    #    (Divided overall by (4*rho0)^de > 0 so entries are O(1).)
+    ls_e = solve_eq_radial(de, 0, K)
+    g_e = fill_transverse_casimir(
+        eval_diagonal_taylor(ls_e, de, rho0, dlog, rho_ratio, L),
+        de * (de - D(3)),
+        D(0),
+        D(0),
+        L,
+    )
+    e00, _ = crossing_vec_from_g(g_e, va_ds, odd_keys, even_keys, fact, L)
+    e11, _ = crossing_vec_from_g(g_e, va_de, odd_keys, even_keys, fact, L)
+    e3, e4 = crossing_vec_from_g(g_e, va_Sig, odd_keys, even_keys, fact, L)
+
+    ls_s, rp_s = solve_mix_radial(ds, 0, delta, K)
+    pm_s = [(D(-1) ** k) * rp_s[k] for k in range(len(rp_s))]
+    C_s = ds * (ds - D(3))
+    g_s_pm = fill_transverse_casimir(
+        eval_diagonal_taylor(pm_s, ds, rho0, dlog, rho_ratio, L),
+        C_s,
+        D(0),
+        -delta * delta / D(4),
+        L,
+    )
+    g_s_dd = fill_transverse_casimir(
+        eval_diagonal_taylor(ls_s, ds, rho0, dlog, rho_ratio, L),
+        C_s,
+        delta,
+        delta * delta / D(4),
+        L,
+    )
+    g_s_rp = [[v * two_neg_del for v in row] for row in mul_2d_taylor(v_half_delta, g_s_dd, L)]
+    s2, _ = crossing_vec_from_g(g_s_pm, va_Sig, odd_keys, even_keys, fact, L)
+    s3, s4 = crossing_vec_from_g(g_s_rp, va_Sig, odd_keys, even_keys, fact, L)
+    rel_scale = base ** (ds - de)
+
+    iso_00 = e00 + [D(0)] * n_comp + [rel_scale * v for v in s2] + [rel_scale * v for v in s3] + [-rel_scale * v for v in s4]
+    iso_11 = [D(0)] * n_comp + e11 + [D(0)] * (3 * n_comp)
+    iso_01 = [D(0)] * (3 * n_comp) + [D("0.5") * v for v in e3] + [D("0.5") * v for v in e4]
+
+    pmp_blocks.append(
+        {
+            "polynomials": [
+                [[[_fmt(v)] for v in iso_00], [[_fmt(v)] for v in iso_01]],
+                [[[_fmt(v)] for v in iso_01], [[_fmt(v)] for v in iso_11]],
+            ],
+        }
+    )
+
+    # 3. Z2-even continuum 2x2 blocks from cached delta=0 tables
+    for ell in even_spins:
+        entry = eq_cache[ell]
+        nodes = [D(s) for s in entry["nodes"]]
+        neg_poles_str = entry["neg_poles"]
+        g_tables = entry["g_tables"]
+
+        v00 = [[] for _ in range(N)]
+        v11 = [[] for _ in range(N)]
+        v01 = [[] for _ in range(N)]
+        for g_scaled in g_tables:
+            c0, _ = crossing_vec_from_g(g_scaled, va_ds, odd_keys, even_keys, fact, L)
+            c1, _ = crossing_vec_from_g(g_scaled, va_de, odd_keys, even_keys, fact, L)
+            c3, c4 = crossing_vec_from_g(g_scaled, va_Sig, odd_keys, even_keys, fact, L)
+            for j in range(n_comp):
+                v00[0 * n_comp + j].append(c0[j])
+                v11[1 * n_comp + j].append(c1[j])
+                v01[3 * n_comp + j].append(D("0.5") * c3[j])
+                v01[4 * n_comp + j].append(D("0.5") * c4[j])
+
+        p00, p11, p01 = [], [], []
+        for k in range(N):
+            p00.append([_fmt(c) for c in poly_from_newton(nodes, v00[k])] if v00[k] else ["0"])
+            p11.append([_fmt(c) for c in poly_from_newton(nodes, v11[k])] if v11[k] else ["0"])
+            p01.append([_fmt(c) for c in poly_from_newton(nodes, v01[k])] if v01[k] else ["0"])
+
+        pmp_blocks.append(
+            {
+                "DampedRational": {
+                    "base": base_str,
+                    "constant": "1",
+                    "poles": [_fmt(D(p)) for p in neg_poles_str],
+                },
+                "polynomials": [[p00, p01], [p01, p11]],
+            }
+        )
+
+    # 4. Z2-odd continuum 1x1 blocks in parallel across workers
+    odd_tasks = []
+    for ell in odd_spins:
+        Delta_min = D(3) if ell == 0 else D(ell + 1)
+        has_zero, neg_poles = poles_3d(ell, Delta_min, is_odd_sector=True, pole_order=pole_order)
+        deg = len(neg_poles) + (1 if has_zero else 0) + L
+        nodes = laguerre_nodes(deg + 1, D(2) * alpha_lag)
+        odd_tasks.append(
+            (
+                ell,
+                str(Delta_min),
+                ds_str,
+                de_str,
+                L,
+                K,
+                pole_order,
+                [str(x) for x in nodes],
+                [str(p) for p in neg_poles],
+                has_zero,
+            )
+        )
+
+    odd_results = {}
+    with mp.Pool(processes=workers, initializer=_init_worker, initargs=(PREC_DIGITS,)) as pool:
+        for ell, neg_poles_str, poly_mat in pool.imap_unordered(_worker_odd_spin, odd_tasks):
+            odd_results[ell] = (neg_poles_str, poly_mat)
+
+    for ell in odd_spins:
+        neg_poles_str, poly_mat = odd_results[ell]
+        pmp_blocks.append(
+            {
+                "DampedRational": {
+                    "base": base_str,
+                    "constant": "1",
+                    "poles": [_fmt(D(p)) for p in neg_poles_str],
+                },
+                "polynomials": poly_mat,
+            }
+        )
+
+    pmp = {
+        "objective": ["0"] * N,
+        "normalization": [_fmt(v) for v in v_id],
+        "PositiveMatrixWithPrefactorArray": pmp_blocks,
+    }
+    out_pmp_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(out_pmp_path, "w") as f:
+        json.dump(pmp, f)
+    print(f"[pmp] Wrote {out_pmp_path} (N={N}, blocks={len(pmp_blocks)}) in {time.time() - t0:.1f}s")
+    return pmp
+
+
+def read_sdpb_z(z_path: Path):
+    lines = [ln.strip() for ln in z_path.read_text().splitlines() if ln.strip()]
+    header = lines[0].split()
+    n = int(header[0])
+    vals = [D(ln) for ln in lines[1 : 1 + n]]
+    assert len(vals) == n, f"Expected {n} entries in {z_path}, got {len(vals)}"
+    return vals
+
+
+def round_alpha_rational(z_vals, max_bits: int = 220):
+    max_den = 1 << max_bits
+    rats = []
+    for v in z_vals:
+        f = Fraction(str(v)).limit_denominator(max_den)
+        rats.append((str(f.numerator), str(f.denominator)))
+    return rats
+
+
+def verify_functional_exact(alpha_vals, ds_str: str, de_str: str, L: int, K_check: int = 75):
+    """Independently check a functional alpha on exact blocks (id, iso, and dense continuum)."""
+    ds, de = D(ds_str), D(de_str)
+    Sig = (ds + de) / D(2)
+    delta = de - ds
+    rho0, dlog, rho_ratio = precompute_rho_taylor(L)
+    base = D(4) * rho0
+    odd_keys, even_keys = deriv_basis_keys(L)
+    n_comp = len(odd_keys)
+    fact = [D(1)] * (L + 1)
+    for i in range(1, L + 1):
+        fact[i] = fact[i - 1] * D(i)
+
+    va_ds = v_pow_taylor(ds, L)
+    va_de = v_pow_taylor(de, L)
+    va_Sig = v_pow_taylor(Sig, L)
+    v_half_delta = v_pow_taylor(delta / D(2), L)
+    two_neg_del = D(2) ** (-delta)
+
+    def dot(vec5):
+        return sum(alpha_vals[k] * vec5[k] for k in range(5 * n_comp))
+
+    # Identity
+    g_id = [[D(0)] * (L - 2 * n + 1) for n in range(L // 2 + 1)]
+    g_id[0][0] = D(1)
+    id0, _ = crossing_vec_from_g(g_id, va_ds, odd_keys, even_keys, fact, L)
+    id1, _ = crossing_vec_from_g(g_id, va_de, odd_keys, even_keys, fact, L)
+    id3, id4 = crossing_vec_from_g(g_id, va_Sig, odd_keys, even_keys, fact, L)
+    id_val = dot(id0 + id1 + [D(0)] * n_comp + id3 + id4)
+
+    # Isolated 2x2
+    ls_e = solve_eq_radial(de, 0, K_check)
+    g_e = fill_transverse_casimir(
+        eval_diagonal_taylor(ls_e, de, rho0, dlog, rho_ratio, L), de * (de - D(3)), D(0), D(0), L
+    )
+    e00, _ = crossing_vec_from_g(g_e, va_ds, odd_keys, even_keys, fact, L)
+    e11, _ = crossing_vec_from_g(g_e, va_de, odd_keys, even_keys, fact, L)
+    e3, e4 = crossing_vec_from_g(g_e, va_Sig, odd_keys, even_keys, fact, L)
+
+    ls_s, rp_s = solve_mix_radial(ds, 0, delta, K_check)
+    pm_s = [(D(-1) ** k) * rp_s[k] for k in range(len(rp_s))]
+    g_s_pm = fill_transverse_casimir(
+        eval_diagonal_taylor(pm_s, ds, rho0, dlog, rho_ratio, L),
+        ds * (ds - D(3)),
+        D(0),
+        -delta * delta / D(4),
+        L,
+    )
+    g_s_dd = fill_transverse_casimir(
+        eval_diagonal_taylor(ls_s, ds, rho0, dlog, rho_ratio, L),
+        ds * (ds - D(3)),
+        delta,
+        delta * delta / D(4),
+        L,
+    )
+    g_s_rp = [[v * two_neg_del for v in row] for row in mul_2d_taylor(v_half_delta, g_s_dd, L)]
+    s2, _ = crossing_vec_from_g(g_s_pm, va_Sig, odd_keys, even_keys, fact, L)
+    s3, s4 = crossing_vec_from_g(g_s_rp, va_Sig, odd_keys, even_keys, fact, L)
+    rel_scale = base ** (ds - de)
+
+    m00 = dot(e00 + [D(0)] * n_comp + [rel_scale * v for v in s2] + [rel_scale * v for v in s3] + [-rel_scale * v for v in s4])
+    m11 = dot([D(0)] * n_comp + e11 + [D(0)] * (3 * n_comp))
+    m01 = dot([D(0)] * (3 * n_comp) + [D("0.5") * v for v in e3] + [D("0.5") * v for v in e4])
+    tr = m00 + m11
+    disc = ((m00 - m11) ** 2 + D(4) * m01 * m01).sqrt()
+    iso_min_eig = (tr - disc) / D(2)
+
+    # Spot-check continuum spins up to ell=61
+    min_even = None
+    min_odd = None
+    test_shifts = [D("0.001"), D("0.05"), D("0.5"), D("2.0"), D("10.0"), D("40.0")]
+    for ell in [0, 2, 4, 6, 10, 16, 24, 40, 60]:
+        dmin = D(3) if ell == 0 else D(ell + 1)
+        for dx in test_shifts:
+            Delta = dmin + dx
+            C2 = Delta * (Delta - D(3)) + D(ell * (ell + 1))
+            ls = solve_eq_radial(Delta, ell, K_check)
+            g = fill_transverse_casimir(eval_diagonal_taylor(ls, Delta, rho0, dlog, rho_ratio, L), C2, D(0), D(0), L)
+            c0, _ = crossing_vec_from_g(g, va_ds, odd_keys, even_keys, fact, L)
+            c1, _ = crossing_vec_from_g(g, va_de, odd_keys, even_keys, fact, L)
+            c3, c4 = crossing_vec_from_g(g, va_Sig, odd_keys, even_keys, fact, L)
+            a00 = dot(c0 + [D(0)] * (4 * n_comp))
+            a11 = dot([D(0)] * n_comp + c1 + [D(0)] * (3 * n_comp))
+            a01 = dot([D(0)] * (3 * n_comp) + [D("0.5") * v for v in c3] + [D("0.5") * v for v in c4])
+            eig = (a00 + a11 - ((a00 - a11) ** 2 + D(4) * a01 * a01).sqrt()) / D(2)
+            if min_even is None or eig < min_even:
+                min_even = eig
+
+    for ell in [0, 1, 2, 3, 5, 10, 17, 25, 41, 61]:
+        dmin = D(3) if ell == 0 else D(ell + 1)
+        s_ell = D(-1) ** ell
+        for dx in test_shifts:
+            Delta = dmin + dx
+            C2 = Delta * (Delta - D(3)) + D(ell * (ell + 1))
+            ls, rp_c = solve_mix_radial(Delta, ell, delta, K_check)
+            pm_c = [(D(-1) ** k) * rp_c[k] for k in range(len(rp_c))]
+            g_pm = fill_transverse_casimir(
+                eval_diagonal_taylor(pm_c, Delta, rho0, dlog, rho_ratio, L), C2, D(0), -delta * delta / D(4), L
+            )
+            g_dd = fill_transverse_casimir(
+                eval_diagonal_taylor(ls, Delta, rho0, dlog, rho_ratio, L), C2, delta, delta * delta / D(4), L
+            )
+            g_rp = [[v * two_neg_del for v in row] for row in mul_2d_taylor(v_half_delta, g_dd, L)]
+            pm_m, _ = crossing_vec_from_g(g_pm, va_Sig, odd_keys, even_keys, fact, L)
+            rp_m, rp_p = crossing_vec_from_g(g_rp, va_Sig, odd_keys, even_keys, fact, L)
+            y = dot([D(0)] * (2 * n_comp) + [s_ell * v for v in pm_m] + rp_m + [-v for v in rp_p])
+            if min_odd is None or y < min_odd:
+                min_odd = y
+
+    return {
+        "id_val": float(id_val),
+        "iso_min_eig": float(iso_min_eig),
+        "min_even_spot_eig": float(min_even),
+        "min_odd_spot_val": float(min_odd),
+    }
+
+
+def record_sdpb_output(point_dir: Path, results_dir: Path, tag: str, ds_str: str, de_str: str, expected: str, L: int, precision: int, solve_sec: float = 0.0):
+    out_txt = (point_dir / "out" / "out.txt").read_text()
+    m = re.search(r'terminateReason\s*=\s*"([^"]+)"', out_txt)
+    reason = m.group(1) if m else "UNKNOWN"
+    if "dual feasible" in reason.lower():
+        verdict = "EXCLUDED"
+    elif "primal feasible" in reason.lower():
+        verdict = "ALLOWED"
+    else:
+        verdict = "INCONCLUSIVE"
+
+    rec = {
+        "tag": tag,
+        "delta_sigma": ds_str,
+        "delta_eps": de_str,
+        "lambda": L,
+        "precision": precision,
+        "expected": expected,
+        "terminate_reason": reason,
+        "verdict": verdict,
+        "solve_seconds": round(solve_sec, 2),
+    }
+
+    z_path = point_dir / "out" / "z.txt"
+    if verdict == "EXCLUDED" and z_path.exists():
+        z_vals = read_sdpb_z(z_path)
+        rats = round_alpha_rational(z_vals, max_bits=220)
+        rat_dec = [D(int(n)) / D(int(d)) for n, d in rats]
+        checks = verify_functional_exact(rat_dec, ds_str, de_str, L)
+        rec["exact_check_220bit"] = checks
+        rec["alpha_rational_220bit"] = rats
+        print(f"[check 220-bit] {tag}: {checks}")
+
+    cert_path = results_dir / f"{tag}_L{L}.json"
+    cert_path.write_text(json.dumps(rec, indent=2))
+    print(f"[result] {tag:20s} ({ds_str}, {de_str}): {verdict:10s} [{reason}]")
+    return rec
+
+
+def run_sdpb_docker(
+    point_dir: Path,
+    precision: int,
+    cores: int,
+    docker_image: str,
+    max_iterations: int,
+):
+    """Run pmp2sdp + sdpb inside bootstrapcollaboration/sdpb Docker container."""
+    host_dir = str(point_dir.resolve())
+    sdp_rel = "/work/sdp"
+    out_rel = "/work/out"
+    pmp_rel = "/work/pmp.json"
+
+    cmd_pmp2sdp = [
+        "docker", "run", "--rm",
+        "--shm-size=2g",
+        "-e", "OMP_NUM_THREADS=1",
+        "-e", "OPENBLAS_NUM_THREADS=1",
+        "-v", f"{host_dir}:/work",
+        docker_image,
+        "mpirun", "--allow-run-as-root", "--oversubscribe", "-n", str(cores),
+        "pmp2sdp",
+        f"--precision={precision}",
+        f"--input={pmp_rel}",
+        f"--output={sdp_rel}",
+    ]
+    print(f"[pmp2sdp] Running on {cores} MPI ranks (precision={precision})...")
+    t0 = time.time()
+    subprocess.run(cmd_pmp2sdp, check=True)
+    print(f"[pmp2sdp] Done in {time.time() - t0:.1f}s")
+
+    cmd_sdpb = [
+        "docker", "run", "--rm",
+        "--shm-size=2g",
+        "-e", "OMP_NUM_THREADS=1",
+        "-e", "OPENBLAS_NUM_THREADS=1",
+        "-v", f"{host_dir}:/work",
+        docker_image,
+        "mpirun", "--allow-run-as-root", "--oversubscribe", "-n", str(cores),
+        "sdpb",
+        f"--precision={precision}",
+        f"--sdpDir={sdp_rel}",
+        f"--outDir={out_rel}",
+        "--findPrimalFeasible",
+        "--findDualFeasible",
+        "--detectPrimalFeasibleJump",
+        "--detectDualFeasibleJump",
+        "--writeSolution=x,y,z",
+        "--noFinalCheckpoint",
+        f"--maxIterations={max_iterations}",
+        "--primalErrorThreshold=1e-30",
+        "--dualErrorThreshold=1e-30",
+    ]
+    print(f"[sdpb] Solving on {cores} MPI ranks (precision={precision})...")
+    t1 = time.time()
+    subprocess.run(cmd_sdpb, check=True)
+    return time.time() - t1
+
+
+def verify_p9_self_test(work_dir: Path, workers: int):
+    """Built-in self-test: generate Lambda=3 pmp.json at (0.51815, 1) and verify Lean's mixedCert1Alpha."""
+    print("[self-test] Verifying Lambda=3 pmp.json against Lean mixedCert1Alpha...")
+    L, K, pole_order = 3, 45, 8
+    even_spins = [0, 2, 4, 6]
+    odd_spins = [0, 1, 2, 3, 4, 5]
+    eq_cache = get_or_build_eq_cache(even_spins, L, K, pole_order, work_dir / "cache_test_L3.pkl", workers)
+    pmp_path = work_dir / "self_test_L3" / "pmp.json"
+    pmp = build_pmp_json("0.51815", "1", L, K, pole_order, even_spins, odd_spins, eq_cache, workers, pmp_path)
+
+    alpha = [
+        D(-10), D("0.73"), D(0),
+        D("3.43"), D("0.18"), D("0.01"),
+        D("1.39"), D("0.64"), D("-0.01"),
+        D("2.44"), D("0.67"), D("0.02"),
+        D("-0.81"), D("-0.12"), D(0),
+    ]
+    norm = [D(s) for s in pmp["normalization"]]
+    id_val = sum(alpha[i] * norm[i] for i in range(15))
+    exact_id = D(53615564062303) / D(10**14)
+    assert abs(id_val - exact_id) < D("1e-160"), f"id mismatch: {id_val}"
+
+    def eval_p(cs, x):
+        acc = D(0)
+        for c in reversed(cs):
+            acc = acc * x + D(c)
+        return acc
+
+    for bi, blk in enumerate(pmp["PositiveMatrixWithPrefactorArray"]):
+        polys = blk["polynomials"]
+        m = len(polys)
+        xs = [D(0)] if len(polys[0][0][0]) == 1 else [D("0.01"), D("0.5"), D("5.0"), D("20.0")]
+        for x in xs:
+            mat = [[sum(alpha[k] * eval_p(polys[r][c][k], x) for k in range(15)) for c in range(m)] for r in range(m)]
+            if m == 1:
+                assert mat[0][0] > 0, f"Block {bi} failed at x={x}: {mat[0][0]}"
+            else:
+                det = mat[0][0] * mat[1][1] - mat[0][1] * mat[1][0]
+                assert mat[0][0] > 0 and mat[1][1] > 0 and det > 0, f"Block {bi} failed at x={x}: {mat}"
+    print(f"[self-test] PASS! Lean mixedCert1Alpha verified on ALL {len(pmp['PositiveMatrixWithPrefactorArray'])} PMP blocks!")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="P46-C1 Phase A 3D Ising Mixed-Correlator SDPB Runner")
+    ap.add_argument("--lambda", dest="lam", type=int, default=15, help="Derivative order Lambda (odd, default 15)")
+    ap.add_argument("--precision", type=int, default=512, help="SDPB bit precision (default 512)")
+    ap.add_argument("--cores", type=int, default=min(12, os.cpu_count() or 4), help="MPI/worker cores (default 12)")
+    ap.add_argument("--radial-order", type=int, default=68, help="Radial truncation K (default 68)")
+    ap.add_argument("--pole-order", type=int, default=18, help="Pole truncation order (default 18)")
+    ap.add_argument("--work-dir", type=Path, default=Path("./p46c1_work"), help="Working & output directory")
+    ap.add_argument("--docker-image", default="bootstrapcollaboration/sdpb:3.1.0", help="SDPB Docker image")
+    ap.add_argument("--max-iterations", type=int, default=500, help="SDPB max iterations")
+    ap.add_argument("--points", nargs="*", help="Optional subset of point tags to run")
+    ap.add_argument("--force", action="store_true", help="Re-run points even if result JSON exists")
+    ap.add_argument("--build-only", action="store_true", help="Build pmp.json only (no docker calls)")
+    ap.add_argument("--verify-only", action="store_true", help="Parse SDPB outputs & verify 220-bit rationals only")
+    ap.add_argument("--list-points", action="store_true", help="Print point tags and exit")
+    ap.add_argument("--verify-p9", action="store_true", help="Run built-in Lambda=3 Lean mixedCert1Alpha self-test")
+    args = ap.parse_args()
+
+    if args.list_points:
+        for tag, ds_str, de_str, expected in PHASE_A_POINTS:
+            print(tag)
+        return
+
+    args.work_dir.mkdir(parents=True, exist_ok=True)
+    if args.verify_p9:
+        verify_p9_self_test(args.work_dir, args.cores)
+        return
+
+    L = args.lam
+    assert L % 2 == 1 and L >= 3, "Lambda must be odd >= 3"
+    even_spins = list(range(0, 27, 2)) + [30, 36, 44]
+    odd_spins = list(range(0, 26)) + [30, 31, 36, 37, 44, 45]
+
+    selected = [p for p in PHASE_A_POINTS if not args.points or p[0] in args.points]
+    results_dir = args.work_dir / "results"
+    results_dir.mkdir(parents=True, exist_ok=True)
+
+    if args.verify_only:
+        for tag, ds_str, de_str, expected in selected:
+            point_dir = args.work_dir / f"{tag}_L{L}"
+            cert_path = results_dir / f"{tag}_L{L}.json"
+            if (point_dir / "out" / "out.txt").exists() and (args.force or not cert_path.exists()):
+                record_sdpb_output(point_dir, results_dir, tag, ds_str, de_str, expected, L, args.precision)
+        summary = []
+        for tag, _, _, _ in PHASE_A_POINTS:
+            cert_path = results_dir / f"{tag}_L{L}.json"
+            if cert_path.exists():
+                rec = json.loads(cert_path.read_text())
+                summary.append({k: v for k, v in rec.items() if k != "alpha_rational_220bit"})
+        (results_dir / f"phase_a_summary_L{L}.json").write_text(json.dumps(summary, indent=2))
+        return
+
+    cache_path = args.work_dir / f"cache_eq_L{L}_K{args.radial_order}_P{args.pole_order}.pkl"
+    eq_cache = get_or_build_eq_cache(even_spins, L, args.radial_order, args.pole_order, cache_path, args.cores)
+
+    summary = []
+    for tag, ds_str, de_str, expected in selected:
+        cert_path = results_dir / f"{tag}_L{L}.json"
+        if cert_path.exists() and not args.force:
+            prev = json.loads(cert_path.read_text())
+            print(f"[skip] {tag} ({ds_str}, {de_str}) already done: {prev['verdict']} ({prev['terminate_reason']})")
+            summary.append(prev)
+            continue
+
+        print(f"\n=== [{tag}] (Delta_sigma={ds_str}, Delta_eps={de_str}) Lambda={L} expected={expected} ===")
+        point_dir = args.work_dir / f"{tag}_L{L}"
+        pmp_path = point_dir / "pmp.json"
+        build_pmp_json(
+            ds_str, de_str, L, args.radial_order, args.pole_order,
+            even_spins, odd_spins, eq_cache, args.cores, pmp_path,
+        )
+        if args.build_only:
+            continue
+
+        solve_sec = run_sdpb_docker(
+            point_dir, args.precision, args.cores, args.docker_image, args.max_iterations
+        )
+        rec = record_sdpb_output(point_dir, results_dir, tag, ds_str, de_str, expected, L, args.precision, solve_sec)
+        summary.append(rec)
+        (results_dir / f"phase_a_summary_L{L}.json").write_text(
+            json.dumps([{k: v for k, v in r.items() if k != "alpha_rational_220bit"} for r in summary], indent=2)
+        )
+
+    if summary:
+        print("\n=== PHASE A SUMMARY ===")
+        for r in summary:
+            print(f"  {r['tag']:20s} ({r['delta_sigma']}, {r['delta_eps']}): {r['verdict']:10s} [{r['terminate_reason']}] ({r.get('solve_seconds', 0)}s)")
+
+
+if __name__ == "__main__":
+    main()
