@@ -23,6 +23,7 @@ kappa is `κ = (p_o - p_e) / (1 - p_e)`.
 
 ## Main statements
 
+* `kappa_eq_one_iff`: when `p_e < 1`, `κ = 1` if and only if observed agreement is `p_o = 1`.
 * `kappa_eq_zero_of_independent`: when the table is the product of its margins (independent
   raters), `p_o = p_e`, so `κ = 0` when `p_e < 1`.
 * `kappa_le_kappaMax`: when `p_e < 1`, every joint probability table with the margins of `P`
@@ -70,6 +71,16 @@ probability tables with the margins of `P` when `P` is a joint probability table
 by the convention `x / 0 = 0`. -/
 noncomputable def kappaMax {k : ℕ} (P : Fin k → Fin k → ℝ) : ℝ :=
   (∑ i, min (rowMargin P i) (colMargin P i) - chance P) / (1 - chance P)
+
+/-- **Perfect agreement** (Cohen 1960; derived): let `P` be a joint probability table with chance
+agreement `p_e < 1`. Then `κ = 1` if and only if the observed agreement is `p_o = 1`.
+
+Source: Cohen (1960). -/
+public theorem kappa_eq_one_iff {k : ℕ} (P : Fin k → Fin k → ℝ) (hP : IsTable P)
+    (he : chance P < 1) :
+    kappa P = 1 ↔ observed P = 1 := by
+  have _ := hP
+  rw [kappa, div_eq_one_iff_eq (sub_pos.mpr he).ne', sub_left_inj]
 
 set_option linter.unusedVariables false in
 /-- **Independent raters** (Cohen 1960; derived): let `P` be a joint probability table that is the
