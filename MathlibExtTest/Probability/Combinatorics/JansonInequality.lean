@@ -40,4 +40,12 @@ example (p : Bool → I) (hp : (p true : ℝ) = 1 / 2) :
   norm_num only at h
   exact h
 
+/--
+info: 'MathlibExt.Probability.JansonInequalityWanted.janson_inequality' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms janson_inequality
+
 end MathlibExtTest.Probability.Combinatorics.JansonInequality
