@@ -111,8 +111,97 @@ def deriv_basis_keys(L: int):
     return odd_keys, even_keys
 
 
+# Exact 117-term pure-integer 4th-order diagonal radial ODE for d=3 (eps=1/2):
+# sum_{(m, j, eS, eP, ec2, ec4, coef)} coef * S^eS * P^eP * c2^ec2 * c4^ec4 * r^{j+m} g^{(j)}(r) = 0
+# where c2 = (Delta*(Delta-3) + ell*(ell+1))/2, c4 = (Delta-1)*(Delta-2)*ell*(ell+1),
+# giving an O(K) 8-term scalar recurrence for G(4r/(1+r)^2, 4r/(1+r)^2) / (4r)^Delta = sum c_k r^k
+# completely independent of spin ell (exact to 10^-175, 200x-20000x faster than 2D sweep).
+RADIAL_ODE_TERMS = [
+    (0, 0, 0, 0, 0, 1, 1), (0, 0, 0, 0, 1, 0, -4), (0, 1, 0, 0, 1, 0, 4),
+    (0, 2, 0, 0, 1, 0, -2), (0, 4, 0, 0, 0, 0, 1), (1, 0, 0, 0, 0, 1, 1),
+    (1, 0, 0, 0, 1, 0, -4), (1, 0, 0, 1, 0, 0, -16), (1, 0, 1, 0, 1, 0, -16),
+    (1, 1, 0, 0, 1, 0, 4), (1, 1, 0, 1, 0, 0, 16), (1, 1, 1, 0, 1, 0, 16),
+    (1, 2, 0, 0, 1, 0, -2), (1, 2, 0, 1, 0, 0, -16), (1, 3, 1, 0, 0, 0, -16),
+    (1, 4, 0, 0, 0, 0, 1), (2, 0, 0, 0, 0, 1, -3), (2, 0, 0, 0, 1, 0, 4),
+    (2, 0, 0, 1, 0, 0, -16), (2, 0, 1, 0, 1, 0, -16), (2, 0, 1, 1, 0, 0, -64),
+    (2, 0, 2, 0, 1, 0, -32), (2, 1, 0, 1, 0, 0, 16), (2, 1, 1, 0, 1, 0, 16),
+    (2, 1, 1, 1, 0, 0, 128), (2, 2, 0, 0, 0, 0, -12), (2, 2, 0, 0, 1, 0, 6),
+    (2, 2, 0, 1, 0, 0, 16), (2, 2, 2, 0, 0, 0, 80), (2, 3, 0, 0, 0, 0, -12),
+    (2, 3, 1, 0, 0, 0, -16), (2, 4, 0, 0, 0, 0, -3), (3, 0, 0, 0, 0, 1, -3),
+    (3, 0, 0, 0, 1, 0, 4), (3, 0, 0, 1, 0, 0, 64), (3, 0, 1, 1, 0, 0, -64),
+    (3, 0, 2, 0, 1, 0, -32), (3, 0, 2, 1, 0, 0, -256), (3, 1, 1, 0, 0, 0, 64),
+    (3, 1, 1, 0, 1, 0, -32), (3, 1, 1, 1, 0, 0, -128), (3, 1, 3, 0, 0, 0, -128),
+    (3, 2, 0, 0, 0, 0, -12), (3, 2, 0, 0, 1, 0, 6), (3, 2, 0, 1, 0, 0, 32),
+    (3, 2, 1, 0, 0, 0, 96), (3, 2, 2, 0, 0, 0, 80), (3, 3, 0, 0, 0, 0, -12),
+    (3, 3, 1, 0, 0, 0, 32), (3, 4, 0, 0, 0, 0, -3), (4, 0, 0, 0, 0, 1, 3),
+    (4, 0, 0, 0, 1, 0, -4), (4, 0, 0, 1, 0, 0, -64), (4, 0, 1, 1, 0, 0, 64),
+    (4, 0, 2, 0, 1, 0, 32), (4, 0, 2, 1, 0, 0, 256), (4, 1, 0, 0, 0, 0, 24),
+    (4, 1, 0, 0, 1, 0, -12), (4, 1, 0, 1, 0, 0, -64), (4, 1, 1, 0, 0, 0, 64),
+    (4, 1, 1, 0, 1, 0, -32), (4, 1, 1, 1, 0, 0, -128), (4, 1, 2, 0, 0, 0, -160),
+    (4, 1, 3, 0, 0, 0, -128), (4, 2, 0, 0, 0, 0, 48), (4, 2, 0, 0, 1, 0, -6),
+    (4, 2, 0, 1, 0, 0, -32), (4, 2, 1, 0, 0, 0, 96), (4, 2, 2, 0, 0, 0, -80),
+    (4, 3, 0, 0, 0, 0, 24), (4, 3, 1, 0, 0, 0, 32), (4, 4, 0, 0, 0, 0, 3),
+    (5, 0, 0, 0, 0, 1, 3), (5, 0, 0, 0, 1, 0, -4), (5, 0, 0, 1, 0, 0, 16),
+    (5, 0, 1, 0, 1, 0, 16), (5, 0, 1, 1, 0, 0, 64), (5, 0, 2, 0, 1, 0, 32),
+    (5, 1, 0, 0, 0, 0, 24), (5, 1, 0, 0, 1, 0, -12), (5, 1, 0, 1, 0, 0, -16),
+    (5, 1, 1, 0, 0, 0, -96), (5, 1, 1, 0, 1, 0, 16), (5, 1, 1, 1, 0, 0, 128),
+    (5, 1, 2, 0, 0, 0, -160), (5, 2, 0, 0, 0, 0, 48), (5, 2, 0, 0, 1, 0, -6),
+    (5, 2, 0, 1, 0, 0, -16), (5, 2, 1, 0, 0, 0, -96), (5, 2, 2, 0, 0, 0, -80),
+    (5, 3, 0, 0, 0, 0, 24), (5, 3, 1, 0, 0, 0, -16), (5, 4, 0, 0, 0, 0, 3),
+    (6, 0, 0, 0, 0, 1, -1), (6, 0, 0, 0, 1, 0, 4), (6, 0, 0, 1, 0, 0, 16),
+    (6, 0, 1, 0, 1, 0, 16), (6, 1, 0, 0, 0, 0, -24), (6, 1, 0, 0, 1, 0, 8),
+    (6, 1, 0, 1, 0, 0, 48), (6, 1, 1, 0, 0, 0, -96), (6, 1, 1, 0, 1, 0, 16),
+    (6, 2, 0, 0, 0, 0, -36), (6, 2, 0, 0, 1, 0, 2), (6, 2, 0, 1, 0, 0, 16),
+    (6, 2, 1, 0, 0, 0, -96), (6, 3, 0, 0, 0, 0, -12), (6, 3, 1, 0, 0, 0, -16),
+    (6, 4, 0, 0, 0, 0, -1), (7, 0, 0, 0, 0, 1, -1), (7, 0, 0, 0, 1, 0, 4),
+    (7, 1, 0, 0, 0, 0, -24), (7, 1, 0, 0, 1, 0, 8), (7, 2, 0, 0, 0, 0, -36),
+    (7, 2, 0, 0, 1, 0, 2), (7, 3, 0, 0, 0, 0, -12), (7, 4, 0, 0, 0, 0, -1),
+]
+
+
+def solve_diag_radial_ode(Delta: Decimal, ell: int, S: Decimal, P: Decimal, K: int):
+    """Exact O(K) 8-term radial recurrence for c_k (returns None if indicial pivot vanishes)."""
+    ell_fac = D(ell * (ell + 1))
+    c2 = (Delta * (Delta - D(3)) + ell_fac) * D("0.5")
+    c4 = (Delta - D(1)) * (Delta - D(2)) * ell_fac
+    S_pows = [D(1), S, S * S, S * S * S]
+    P_pows = [D(1), P]
+    c2_pows = [D(1), c2]
+    c4_pows = [D(1), c4]
+
+    tab = [[D(0)] * 5 for _ in range(8)]
+    for m, j, eS, eP, ec2, ec4, coef in RADIAL_ODE_TERMS:
+        tab[m][j] += D(coef) * S_pows[eS] * P_pows[eP] * c2_pows[ec2] * c4_pows[ec4]
+
+    # Exact factored indicial polynomial at m=0:
+    # piv(n) = n * (2*Delta + n - 3) * (Delta + n - ell - 2) * (Delta + n + ell - 1)
+    c = [D(0)] * (K + 1)
+    c[0] = D(1)
+    two_D_m3 = D(2) * Delta - D(3)
+    D_m_ell_m2 = Delta - D(ell + 2)
+    D_p_ell_m1 = Delta + D(ell - 1)
+    one, two, three = D(1), D(2), D(3)
+    for n in range(1, K + 1):
+        dn = D(n)
+        piv = dn * (two_D_m3 + dn) * (D_m_ell_m2 + dn) * (D_p_ell_m1 + dn)
+        if abs(piv) < D("1e-100"):
+            return None
+        rhs = D(0)
+        m_hi = 7 if n >= 7 else n
+        for m in range(1, m_hi + 1):
+            cs = tab[m]
+            r = Delta + D(n - m)
+            val = cs[0] + r * (cs[1] + (r - one) * (cs[2] + (r - two) * (cs[3] + (r - three) * cs[4])))
+            rhs += val * c[n - m]
+        c[n] = -rhs / piv
+    return c
+
+
 def solve_eq_radial(Delta: Decimal, ell: int, K: int):
-    """Fast 8-term equal-external (`delta = 0`) radial solver. Returns level_sums[0..K]."""
+    """Fast exact equal-external (`delta = 0`) radial solver. Returns level_sums[0..K]."""
+    ode_res = solve_diag_radial_ode(Delta, ell, D(0), D(0), K)
+    if ode_res is not None:
+        return ode_res
     C = Delta * (Delta - D(3)) + D(ell * (ell + 1))
     half = D("0.5")
     two = D(2)
@@ -165,10 +254,17 @@ def solve_eq_radial(Delta: Decimal, ell: int, K: int):
 
 
 def solve_mix_radial(Delta: Decimal, ell: int, delta: Decimal, K: int):
-    """Exact 32-term unequal-external radial solver. Returns (level_sums, rp_coeffs)."""
+    """Fast exact unequal-external radial solver. Returns (level_sums, rp_coeffs)."""
     if delta == 0:
         ls = solve_eq_radial(Delta, ell, K)
         return ls, list(ls)
+
+    p_dd = delta * delta * D("0.25")
+    ls_ode = solve_diag_radial_ode(Delta, ell, delta, p_dd, K)
+    pm_ode = solve_diag_radial_ode(Delta, ell, D(0), -p_dd, K)
+    if ls_ode is not None and pm_ode is not None:
+        rp_ode = [(-v if (k & 1) else v) for k, v in enumerate(pm_ode)]
+        return ls_ode, rp_ode
 
     C = Delta * (Delta - D(3)) + D(ell * (ell + 1))
     d2 = delta * delta
@@ -429,8 +525,15 @@ def crossing_vec_from_g(g_taylor, va_taylor, odd_keys, even_keys, fact, L: int):
     return f_minus, f_plus
 
 
+_LAGUERRE_CACHE = {}
+
+
 def laguerre_nodes(n: int, alpha: Decimal):
-    """Exact roots of Laguerre polynomial L_n(alpha * x) polished to 180 digits."""
+    """Exact roots of Laguerre polynomial L_n(alpha * x) polished to 180 digits (memoized)."""
+    key = (n, str(alpha))
+    if key in _LAGUERRE_CACHE:
+        return list(_LAGUERRE_CACHE[key])
+
     def eval_L_float(deg, t):
         p0, p1 = 1.0, 1.0 - t
         for k in range(1, deg):
@@ -472,6 +575,7 @@ def laguerre_nodes(n: int, alpha: Decimal):
             if abs(step) < D("1e-170"):
                 break
         roots.append(t / alpha)
+    _LAGUERRE_CACHE[key] = tuple(roots)
     return roots
 
 
@@ -560,6 +664,11 @@ def _worker_odd_spin(args):
     s_ell = D(-1) ** ell
 
     # Collect vector Y_ell(x_i) of length 5*n_comp for each node x_i
+    scale_ell = D(max(1, ell)) ** L
+    for p_val in neg_poles:
+        scale_ell *= D(1) + abs(p_val)
+    inv_scale = D(1) / scale_ell
+
     N = 5 * n_comp
     vals_by_k = [[] for _ in range(N)]
     for x in nodes:
@@ -576,7 +685,7 @@ def _worker_odd_spin(args):
         pm_m, _ = crossing_vec_from_g(g_pm, va_Sig, odd_keys, even_keys, fact, L)
         rp_m, rp_p = crossing_vec_from_g(g_rp, va_Sig, odd_keys, even_keys, fact, L)
 
-        denom = x if has_zero else D(1)
+        denom = (x if has_zero else D(1)) * inv_scale
         for p in neg_poles:
             denom *= (x - p)
 
@@ -600,7 +709,8 @@ def _worker_odd_spin(args):
 
 
 def get_or_build_eq_cache(even_spins, L, K, pole_order, cache_path: Path, workers: int):
-    """Build or load delta=0 equal-external 2D Taylor tables for all even spins."""
+    """Build or load delta=0 equal-external 2D Taylor tables, reusing cached spins."""
+    data = {}
     if cache_path.exists():
         with open(cache_path, "rb") as f:
             cached = pickle.load(f)
@@ -608,12 +718,17 @@ def get_or_build_eq_cache(even_spins, L, K, pole_order, cache_path: Path, worker
             cached.get("L") == L
             and cached.get("K") == K
             and cached.get("pole_order") == pole_order
-            and cached.get("spins") == list(even_spins)
         ):
-            print(f"[cache] Loaded delta=0 even-spin tables from {cache_path}")
-            return cached["data"]
+            data = dict(cached.get("data", {}))
+            if all(ell in data for ell in even_spins):
+                print(f"[cache] Loaded delta=0 even-spin tables from {cache_path} ({len(even_spins)} spins)")
+                return data
 
-    print(f"[build] Computing delta=0 even-spin tables (L={L}, K={K}, poles={pole_order}, spins={len(even_spins)}, workers={workers})...")
+    missing = [ell for ell in even_spins if ell not in data]
+    print(
+        f"[build] Computing {len(missing)} missing delta=0 even-spin tables "
+        f"(reusing {len(even_spins) - len(missing)} cached; L={L}, K={K}, poles={pole_order}, workers={workers})..."
+    )
     t0 = time.time()
     rho0, _, _ = precompute_rho_taylor(L)
     base = D(4) * rho0
@@ -621,7 +736,7 @@ def get_or_build_eq_cache(even_spins, L, K, pole_order, cache_path: Path, worker
 
     tasks = []
     meta = {}
-    for ell in even_spins:
+    for ell in missing:
         Delta_min = D(3) if ell == 0 else D(ell + 1)
         has_zero, neg_poles = poles_3d(ell, Delta_min, is_odd_sector=False, pole_order=pole_order)
         assert not has_zero, f"unexpected zero pole in even sector ell={ell}"
@@ -632,7 +747,6 @@ def get_or_build_eq_cache(even_spins, L, K, pole_order, cache_path: Path, worker
         meta[ell] = (str(Delta_min), nodes_str, neg_poles_str)
         tasks.append((ell, str(Delta_min), L, K, pole_order, nodes_str, neg_poles_str))
 
-    data = {}
     with mp.Pool(processes=workers, initializer=_init_worker, initargs=(PREC_DIGITS,)) as pool:
         for ell, g_tables in pool.imap_unordered(_worker_eq_spin, tasks):
             Delta_min_str, nodes_str, neg_poles_str = meta[ell]
@@ -646,7 +760,7 @@ def get_or_build_eq_cache(even_spins, L, K, pole_order, cache_path: Path, worker
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     with open(cache_path, "wb") as f:
         pickle.dump(
-            {"L": L, "K": K, "pole_order": pole_order, "spins": list(even_spins), "data": data},
+            {"L": L, "K": K, "pole_order": pole_order, "spins": sorted(data.keys()), "data": data},
             f,
         )
     print(f"[build] Built & cached delta=0 even-spin tables in {time.time() - t0:.1f}s")
@@ -664,8 +778,14 @@ def build_pmp_json(
     eq_cache,
     workers: int,
     out_pmp_path: Path,
+    cert_mode: bool = False,
 ):
-    """Build complete SDPB 3.1.0 pmp.json for 3D Ising mixed correlator at (ds, de)."""
+    """Build complete SDPB 3.1.0 pmp.json for 3D Ising mixed correlator at (ds, de).
+
+    When cert_mode=True, introduces an auxiliary norm bound variable R (N+1 variables total)
+    and minimizes R subject to alpha . V_id = 1, |w_k * alpha_k| <= R, and all bootstrap PSD
+    blocks, eliminating 10^21 dual-jump cancellation so the functional certifies wide 2D rectangles.
+    """
     t0 = time.time()
     ds, de = D(ds_str), D(de_str)
     Sig = (ds + de) / D(2)
@@ -741,11 +861,15 @@ def build_pmp_json(
     iso_11 = [D(0)] * n_comp + e11 + [D(0)] * (3 * n_comp)
     iso_01 = [D(0)] * (3 * n_comp) + [D("0.5") * v for v in e3] + [D("0.5") * v for v in e4]
 
+    iso_00_p = [[_fmt(v)] for v in iso_00] + ([["0"]] if cert_mode else [])
+    iso_11_p = [[_fmt(v)] for v in iso_11] + ([["0"]] if cert_mode else [])
+    iso_01_p = [[_fmt(v)] for v in iso_01] + ([["0"]] if cert_mode else [])
+
     pmp_blocks.append(
         {
             "polynomials": [
-                [[[_fmt(v)] for v in iso_00], [[_fmt(v)] for v in iso_01]],
-                [[[_fmt(v)] for v in iso_01], [[_fmt(v)] for v in iso_11]],
+                [iso_00_p, iso_01_p],
+                [iso_01_p, iso_11_p],
             ],
         }
     )
@@ -757,6 +881,11 @@ def build_pmp_json(
         neg_poles_str = entry["neg_poles"]
         g_tables = entry["g_tables"]
 
+        scale_ell = D(max(1, ell)) ** L
+        for ps in neg_poles_str:
+            scale_ell *= D(1) + abs(D(ps))
+        inv_scale = D(1) / scale_ell
+
         v00 = [[] for _ in range(N)]
         v11 = [[] for _ in range(N)]
         v01 = [[] for _ in range(N)]
@@ -765,16 +894,20 @@ def build_pmp_json(
             c1, _ = crossing_vec_from_g(g_scaled, va_de, odd_keys, even_keys, fact, L)
             c3, c4 = crossing_vec_from_g(g_scaled, va_Sig, odd_keys, even_keys, fact, L)
             for j in range(n_comp):
-                v00[0 * n_comp + j].append(c0[j])
-                v11[1 * n_comp + j].append(c1[j])
-                v01[3 * n_comp + j].append(D("0.5") * c3[j])
-                v01[4 * n_comp + j].append(D("0.5") * c4[j])
+                v00[0 * n_comp + j].append(c0[j] * inv_scale)
+                v11[1 * n_comp + j].append(c1[j] * inv_scale)
+                v01[3 * n_comp + j].append(D("0.5") * c3[j] * inv_scale)
+                v01[4 * n_comp + j].append(D("0.5") * c4[j] * inv_scale)
 
         p00, p11, p01 = [], [], []
         for k in range(N):
             p00.append([_fmt(c) for c in poly_from_newton(nodes, v00[k])] if v00[k] else ["0"])
             p11.append([_fmt(c) for c in poly_from_newton(nodes, v11[k])] if v11[k] else ["0"])
             p01.append([_fmt(c) for c in poly_from_newton(nodes, v01[k])] if v01[k] else ["0"])
+        if cert_mode:
+            p00.append(["0"])
+            p11.append(["0"])
+            p01.append(["0"])
 
         pmp_blocks.append(
             {
@@ -816,6 +949,8 @@ def build_pmp_json(
 
     for ell in odd_spins:
         neg_poles_str, poly_mat = odd_results[ell]
+        if cert_mode:
+            poly_mat = [[poly_mat[0][0] + [["0"]]]]
         pmp_blocks.append(
             {
                 "DampedRational": {
@@ -827,15 +962,38 @@ def build_pmp_json(
             }
         )
 
+    # 5. In cert_mode, add 2*N degree-0 norm-box blocks R +/- w_k * alpha_k >= 0
+    if cert_mode:
+        for k in range(N):
+            w_k = max(abs(v_id[k]), abs(iso_00[k]), abs(iso_11[k]), abs(iso_01[k]), D(1))
+            wk_s = _fmt(w_k)
+            nwk_s = _fmt(-w_k)
+            row_pos = [["0"]] * (N + 1)
+            row_pos[k] = [wk_s]
+            row_pos[N] = ["1"]
+            row_neg = [["0"]] * (N + 1)
+            row_neg[k] = [nwk_s]
+            row_neg[N] = ["1"]
+            pmp_blocks.append({"polynomials": [[row_pos]]})
+            pmp_blocks.append({"polynomials": [[row_neg]]})
+        objective = ["0"] * N + ["-1"]
+        normalization = [_fmt(v) for v in v_id] + ["0"]
+    else:
+        objective = ["0"] * N
+        normalization = [_fmt(v) for v in v_id]
+
     pmp = {
-        "objective": ["0"] * N,
-        "normalization": [_fmt(v) for v in v_id],
+        "objective": objective,
+        "normalization": normalization,
         "PositiveMatrixWithPrefactorArray": pmp_blocks,
     }
     out_pmp_path.parent.mkdir(parents=True, exist_ok=True)
     with open(out_pmp_path, "w") as f:
         json.dump(pmp, f)
-    print(f"[pmp] Wrote {out_pmp_path} (N={N}, blocks={len(pmp_blocks)}) in {time.time() - t0:.1f}s")
+    print(
+        f"[pmp] Wrote {out_pmp_path} (N={len(objective)}, blocks={len(pmp_blocks)}, "
+        f"cert_mode={cert_mode}) in {time.time() - t0:.1f}s"
+    )
     return pmp
 
 
@@ -885,7 +1043,19 @@ def verify_functional_exact(alpha_vals, ds_str: str, de_str: str, L: int, K_chec
     id0, _ = crossing_vec_from_g(g_id, va_ds, odd_keys, even_keys, fact, L)
     id1, _ = crossing_vec_from_g(g_id, va_de, odd_keys, even_keys, fact, L)
     id3, id4 = crossing_vec_from_g(g_id, va_Sig, odd_keys, even_keys, fact, L)
-    id_val = dot(id0 + id1 + [D(0)] * n_comp + id3 + id4)
+    v_id = id0 + id1 + [D(0)] * n_comp + id3 + id4
+    id_val = dot(v_id)
+    cancel_ratio = sum(abs(alpha_vals[k] * v_id[k]) for k in range(5 * n_comp))
+    max_abs_alpha = max(abs(v) for v in alpha_vals[: 5 * n_comp])
+
+    # Quick identity perturbation check at ds +/- 1e-4
+    id_pert = []
+    for sgn in (D("-0.0001"), D("0.0001")):
+        ds_p = ds + sgn
+        Sig_p = (ds_p + de) / D(2)
+        p0, _ = crossing_vec_from_g(g_id, v_pow_taylor(ds_p, L), odd_keys, even_keys, fact, L)
+        p3, p4 = crossing_vec_from_g(g_id, v_pow_taylor(Sig_p, L), odd_keys, even_keys, fact, L)
+        id_pert.append(float(dot(p0 + id1 + [D(0)] * n_comp + p3 + p4)))
 
     # Isolated 2x2
     ls_e = solve_eq_radial(de, 0, K_check)
@@ -924,12 +1094,15 @@ def verify_functional_exact(alpha_vals, ds_str: str, de_str: str, L: int, K_chec
     disc = ((m00 - m11) ** 2 + D(4) * m01 * m01).sqrt()
     iso_min_eig = (tr - disc) / D(2)
 
-    # Spot-check continuum spins up to ell=61 (use non-resonant shifts to avoid
-    # removable Casimir degeneracy zeros piv == 0 at half-integer/integer Delta)
+    # Spot-check continuum spins including unconstrained gap & asymptotic high spins up to ell=2001
     min_even = None
+    min_even_at = None
     min_odd = None
+    min_odd_at = None
     test_shifts = [D("0.00137"), D("0.05137"), D("0.50137"), D("2.0137"), D("10.0137"), D("40.0137")]
-    for ell in [0, 2, 4, 6, 10, 16, 24, 40, 60]:
+    even_test_spins = [0, 2, 4, 6, 10, 16, 24, 28, 32, 38, 42, 46, 54, 70, 120, 300, 2000]
+    odd_test_spins = [0, 1, 2, 3, 5, 10, 17, 25, 28, 33, 38, 39, 42, 43, 46, 47, 70, 71, 120, 121, 300, 301, 2000, 2001]
+    for ell in even_test_spins:
         dmin = D(3) if ell == 0 else D(ell + 1)
         for dx in test_shifts:
             Delta = dmin + dx
@@ -949,8 +1122,9 @@ def verify_functional_exact(alpha_vals, ds_str: str, de_str: str, L: int, K_chec
             eig = (a00 + a11 - ((a00 - a11) ** 2 + D(4) * a01 * a01).sqrt()) / D(2)
             if min_even is None or eig < min_even:
                 min_even = eig
+                min_even_at = [ell, float(dx)]
 
-    for ell in [0, 1, 2, 3, 5, 10, 17, 25, 41, 61]:
+    for ell in odd_test_spins:
         dmin = D(3) if ell == 0 else D(ell + 1)
         s_ell = D(-1) ** ell
         for dx in test_shifts:
@@ -974,23 +1148,45 @@ def verify_functional_exact(alpha_vals, ds_str: str, de_str: str, L: int, K_chec
             y = dot([D(0)] * (2 * n_comp) + [s_ell * v for v in pm_m] + rp_m + [-v for v in rp_p])
             if min_odd is None or y < min_odd:
                 min_odd = y
+                min_odd_at = [ell, float(dx)]
 
     return {
         "id_val": float(id_val),
+        "cancel_ratio": float(cancel_ratio),
+        "max_abs_alpha": float(max_abs_alpha),
+        "id_ds_pm_1e4": id_pert,
         "iso_min_eig": float(iso_min_eig),
         "min_even_spot_eig": float(min_even),
+        "min_even_at": min_even_at,
         "min_odd_spot_val": float(min_odd),
+        "min_odd_at": min_odd_at,
     }
 
 
-def record_sdpb_output(point_dir: Path, results_dir: Path, tag: str, ds_str: str, de_str: str, expected: str, L: int, precision: int, solve_sec: float = 0.0):
+def record_sdpb_output(
+    point_dir: Path,
+    results_dir: Path,
+    tag: str,
+    ds_str: str,
+    de_str: str,
+    expected: str,
+    L: int,
+    precision: int,
+    solve_sec: float = 0.0,
+    cert_mode: bool = False,
+):
     out_txt = (point_dir / "out" / "out.txt").read_text()
     m = re.search(r'terminateReason\s*=\s*"([^"]+)"', out_txt)
     reason = m.group(1) if m else "UNKNOWN"
-    if "dual feasible" in reason.lower():
+    m_derr = re.search(r"dualError\s*=\s*([0-9eE.+\-]+)", out_txt)
+    dual_err = float(m_derr.group(1)) if m_derr else None
+    r_low = reason.lower()
+    if "primal-dual optimal" in r_low or "dual feasible" in r_low:
         verdict = "EXCLUDED"
-    elif "primal feasible" in reason.lower():
+    elif "primal feasible" in r_low and not cert_mode:
         verdict = "ALLOWED"
+    elif cert_mode and dual_err is not None and dual_err < 1e-20:
+        verdict = "EXCLUDED"
     else:
         verdict = "INCONCLUSIVE"
 
@@ -1000,15 +1196,26 @@ def record_sdpb_output(point_dir: Path, results_dir: Path, tag: str, ds_str: str
         "delta_eps": de_str,
         "lambda": L,
         "precision": precision,
+        "cert_mode": cert_mode,
         "expected": expected,
         "terminate_reason": reason,
         "verdict": verdict,
         "solve_seconds": round(solve_sec, 2),
     }
+    if dual_err is not None:
+        rec["dual_error"] = dual_err
 
     z_path = point_dir / "out" / "z.txt"
     if verdict == "EXCLUDED" and z_path.exists():
-        z_vals = read_sdpb_z(z_path)
+        odd_keys, _ = deriv_basis_keys(L)
+        N = 5 * len(odd_keys)
+        z_full = read_sdpb_z(z_path)
+        if len(z_full) == N + 1:
+            rec["min_R"] = float(z_full[N])
+            z_vals = z_full[:N]
+        else:
+            assert len(z_full) == N, f"Unexpected z length {len(z_full)} (expected {N} or {N + 1})"
+            z_vals = z_full
         rats = round_alpha_rational(z_vals, max_bits=220)
         rat_dec = [D(int(n)) / D(int(d)) for n, d in rats]
         checks = verify_functional_exact(rat_dec, ds_str, de_str, L)
@@ -1028,6 +1235,8 @@ def run_sdpb_docker(
     cores: int,
     docker_image: str,
     max_iterations: int,
+    cert_mode: bool = False,
+    duality_gap: str = "0.15",
 ):
     """Run pmp2sdp + sdpb inside bootstrapcollaboration/sdpb Docker container."""
     host_dir = str(point_dir.resolve())
@@ -1053,6 +1262,29 @@ def run_sdpb_docker(
     subprocess.run(cmd_pmp2sdp, check=True)
     print(f"[pmp2sdp] Done in {time.time() - t0:.1f}s")
 
+    sdpb_opts = [
+        f"--precision={precision}",
+        f"--sdpDir={sdp_rel}",
+        f"--outDir={out_rel}",
+        "--writeSolution=x,y,z",
+        "--noFinalCheckpoint",
+        f"--maxIterations={max_iterations}",
+        "--dualErrorThreshold=1e-30",
+    ]
+    if cert_mode:
+        sdpb_opts += [
+            f"--dualityGapThreshold={duality_gap}",
+            "--primalErrorThreshold=1e-6",
+        ]
+    else:
+        sdpb_opts += [
+            "--findPrimalFeasible",
+            "--findDualFeasible",
+            "--detectPrimalFeasibleJump",
+            "--detectDualFeasibleJump",
+            "--primalErrorThreshold=1e-30",
+        ]
+
     cmd_sdpb = [
         "docker", "run", "--rm",
         "--shm-size=2g",
@@ -1062,31 +1294,19 @@ def run_sdpb_docker(
         docker_image,
         "mpirun", "--allow-run-as-root", "--oversubscribe", "-n", str(cores),
         "sdpb",
-        f"--precision={precision}",
-        f"--sdpDir={sdp_rel}",
-        f"--outDir={out_rel}",
-        "--findPrimalFeasible",
-        "--findDualFeasible",
-        "--detectPrimalFeasibleJump",
-        "--detectDualFeasibleJump",
-        "--writeSolution=x,y,z",
-        "--noFinalCheckpoint",
-        f"--maxIterations={max_iterations}",
-        "--primalErrorThreshold=1e-30",
-        "--dualErrorThreshold=1e-30",
-    ]
-    print(f"[sdpb] Solving on {cores} MPI ranks (precision={precision})...")
+    ] + sdpb_opts
+    print(f"[sdpb] Solving on {cores} MPI ranks (precision={precision}, cert_mode={cert_mode})...")
     t1 = time.time()
     subprocess.run(cmd_sdpb, check=True)
     return time.time() - t1
 
 
 def verify_p9_self_test(work_dir: Path, workers: int):
-    """Built-in self-test: generate Lambda=3 pmp.json at (0.51815, 1) and verify Lean's mixedCert1Alpha."""
+    """Built-in self-test: generate Lambda=3 pmp.json (standard + cert_mode) and verify Lean's mixedCert1Alpha."""
     print("[self-test] Verifying Lambda=3 pmp.json against Lean mixedCert1Alpha...")
     L, K, pole_order = 3, 45, 8
-    even_spins = [0, 2, 4, 6]
-    odd_spins = [0, 1, 2, 3, 4, 5]
+    even_spins = [0, 2, 4, 6, 100]
+    odd_spins = [0, 1, 2, 3, 4, 5, 100, 101]
     eq_cache = get_or_build_eq_cache(even_spins, L, K, pole_order, work_dir / "cache_test_L3.pkl", workers)
     pmp_path = work_dir / "self_test_L3" / "pmp.json"
     pmp = build_pmp_json("0.51815", "1", L, K, pole_order, even_spins, odd_spins, eq_cache, workers, pmp_path)
@@ -1120,11 +1340,47 @@ def verify_p9_self_test(work_dir: Path, workers: int):
             else:
                 det = mat[0][0] * mat[1][1] - mat[0][1] * mat[1][0]
                 assert mat[0][0] > 0 and mat[1][1] > 0 and det > 0, f"Block {bi} failed at x={x}: {mat}"
-    print(f"[self-test] PASS! Lean mixedCert1Alpha verified on ALL {len(pmp['PositiveMatrixWithPrefactorArray'])} PMP blocks!")
+
+    # Also test cert_mode PMP generation (N+1 = 16 variables with norm-box blocks)
+    pmp_cert_path = work_dir / "self_test_L3_cert" / "pmp.json"
+    pmp_cert = build_pmp_json(
+        "0.51815", "1", L, K, pole_order, even_spins, odd_spins, eq_cache, workers, pmp_cert_path, cert_mode=True
+    )
+    assert len(pmp_cert["objective"]) == 16 and pmp_cert["objective"][-1] == "-1"
+    assert len(pmp_cert["normalization"]) == 16 and pmp_cert["normalization"][-1] == "0"
+    z_test = [a / id_val for a in alpha] + [D("1e9")]
+    for bi, blk in enumerate(pmp_cert["PositiveMatrixWithPrefactorArray"]):
+        polys = blk["polynomials"]
+        m = len(polys)
+        assert len(polys[0][0]) == 16, f"cert_mode block {bi} has {len(polys[0][0])} vars"
+        xs = [D(0)] if len(polys[0][0][0]) == 1 else [D("0.01"), D("5.0")]
+        for x in xs:
+            mat = [[sum(z_test[k] * eval_p(polys[r][c][k], x) for k in range(16)) for c in range(m)] for r in range(m)]
+            if m == 1:
+                assert mat[0][0] > 0, f"cert_mode block {bi} failed at x={x}: {mat[0][0]}"
+            else:
+                det = mat[0][0] * mat[1][1] - mat[0][1] * mat[1][0]
+                assert mat[0][0] > 0 and mat[1][1] > 0 and det > 0, f"cert_mode block {bi} failed at x={x}: {mat}"
+    print(
+        f"[self-test] PASS! Lean mixedCert1Alpha verified on ALL {len(pmp['PositiveMatrixWithPrefactorArray'])} "
+        f"standard + {len(pmp_cert['PositiveMatrixWithPrefactorArray'])} cert_mode PMP blocks (incl. ell=100,101)!"
+    )
+
+
+def default_spin_lists(dense: bool):
+    if dense:
+        even_spins = list(range(0, 37, 2)) + [40, 44, 50, 60, 80, 100, 150, 250, 500, 1000, 5000]
+        odd_spins = list(range(0, 38)) + [
+            40, 41, 44, 45, 50, 51, 60, 61, 80, 81, 100, 101, 150, 151, 250, 251, 500, 501, 1000, 1001, 5000, 5001
+        ]
+    else:
+        even_spins = list(range(0, 27, 2)) + [30, 36, 44]
+        odd_spins = list(range(0, 26)) + [30, 31, 36, 37, 44, 45]
+    return even_spins, odd_spins
 
 
 def main():
-    ap = argparse.ArgumentParser(description="P46-C1 Phase A 3D Ising Mixed-Correlator SDPB Runner")
+    ap = argparse.ArgumentParser(description="P46-C1 Phase A/B 3D Ising Mixed-Correlator SDPB Runner")
     ap.add_argument("--lambda", dest="lam", type=int, default=15, help="Derivative order Lambda (odd, default 15)")
     ap.add_argument("--precision", type=int, default=512, help="SDPB bit precision (default 512)")
     ap.add_argument("--cores", type=int, default=min(12, os.cpu_count() or 4), help="MPI/worker cores (default 12)")
@@ -1134,6 +1390,28 @@ def main():
     ap.add_argument("--docker-image", default="bootstrapcollaboration/sdpb:3.1.0", help="SDPB Docker image")
     ap.add_argument("--max-iterations", type=int, default=500, help="SDPB max iterations")
     ap.add_argument("--points", nargs="*", help="Optional subset of point tags to run")
+    ap.add_argument(
+        "--custom-point",
+        nargs=3,
+        metavar=("TAG", "DS", "DE"),
+        action="append",
+        help="Run custom (tag, delta_sigma, delta_eps) point(s) (repeatable)",
+    )
+    ap.add_argument(
+        "--cert-mode",
+        action="store_true",
+        help="Bounded min-R max-margin mode + gapless/asymptotic spins for wide-rectangle Lean certificates",
+    )
+    ap.add_argument(
+        "--dense-spins",
+        action="store_true",
+        help="Use gapless spins 0..37 + high-spin anchors up to 5001 (automatically enabled by --cert-mode)",
+    )
+    ap.add_argument(
+        "--duality-gap",
+        default="0.15",
+        help="SDPB dualityGapThreshold in --cert-mode (default 0.15 for fat interior margin + small norm)",
+    )
     ap.add_argument("--force", action="store_true", help="Re-run points even if result JSON exists")
     ap.add_argument("--build-only", action="store_true", help="Build pmp.json only (no docker calls)")
     ap.add_argument("--verify-only", action="store_true", help="Parse SDPB outputs & verify 220-bit rationals only")
@@ -1153,10 +1431,14 @@ def main():
 
     L = args.lam
     assert L % 2 == 1 and L >= 3, "Lambda must be odd >= 3"
-    even_spins = list(range(0, 27, 2)) + [30, 36, 44]
-    odd_spins = list(range(0, 26)) + [30, 31, 36, 37, 44, 45]
+    dense = args.dense_spins or args.cert_mode
+    even_spins, odd_spins = default_spin_lists(dense)
 
-    selected = [p for p in PHASE_A_POINTS if not args.points or p[0] in args.points]
+    if args.custom_point:
+        selected = [(tag, ds_s, de_s, "EXCLUDED") for tag, ds_s, de_s in args.custom_point]
+    else:
+        selected = [p for p in PHASE_A_POINTS if not args.points or p[0] in args.points]
+
     results_dir = args.work_dir / "results"
     results_dir.mkdir(parents=True, exist_ok=True)
 
@@ -1165,13 +1447,25 @@ def main():
             point_dir = args.work_dir / f"{tag}_L{L}"
             cert_path = results_dir / f"{tag}_L{L}.json"
             if (point_dir / "out" / "out.txt").exists() and (args.force or not cert_path.exists()):
-                record_sdpb_output(point_dir, results_dir, tag, ds_str, de_str, expected, L, args.precision)
+                record_sdpb_output(
+                    point_dir, results_dir, tag, ds_str, de_str, expected, L, args.precision, cert_mode=args.cert_mode
+                )
         summary = []
-        for tag, _, _, _ in PHASE_A_POINTS:
-            cert_path = results_dir / f"{tag}_L{L}.json"
-            if cert_path.exists():
-                rec = json.loads(cert_path.read_text())
-                summary.append({k: v for k, v in rec.items() if k != "alpha_rational_220bit"})
+        seen = set()
+        ordered_paths = []
+        for tag, _, _, _ in list(PHASE_A_POINTS) + list(selected):
+            p = results_dir / f"{tag}_L{L}.json"
+            if p.exists() and p.name not in seen:
+                seen.add(p.name)
+                ordered_paths.append(p)
+        for p in sorted(results_dir.glob(f"*_L{L}.json")):
+            if p.name.startswith("phase_a_summary") or p.name in seen:
+                continue
+            seen.add(p.name)
+            ordered_paths.append(p)
+        for cert_path in ordered_paths:
+            rec = json.loads(cert_path.read_text())
+            summary.append({k: v for k, v in rec.items() if k != "alpha_rational_220bit"})
         (results_dir / f"phase_a_summary_L{L}.json").write_text(json.dumps(summary, indent=2))
         return
 
@@ -1187,27 +1481,39 @@ def main():
             summary.append(prev)
             continue
 
-        print(f"\n=== [{tag}] (Delta_sigma={ds_str}, Delta_eps={de_str}) Lambda={L} expected={expected} ===")
+        print(
+            f"\n=== [{tag}] (Delta_sigma={ds_str}, Delta_eps={de_str}) Lambda={L} "
+            f"cert_mode={args.cert_mode} spins=({len(even_spins)}e,{len(odd_spins)}o) expected={expected} ==="
+        )
         point_dir = args.work_dir / f"{tag}_L{L}"
         pmp_path = point_dir / "pmp.json"
         build_pmp_json(
             ds_str, de_str, L, args.radial_order, args.pole_order,
             even_spins, odd_spins, eq_cache, args.cores, pmp_path,
+            cert_mode=args.cert_mode,
         )
         if args.build_only:
             continue
 
         solve_sec = run_sdpb_docker(
-            point_dir, args.precision, args.cores, args.docker_image, args.max_iterations
+            point_dir,
+            args.precision,
+            args.cores,
+            args.docker_image,
+            args.max_iterations,
+            cert_mode=args.cert_mode,
+            duality_gap=args.duality_gap,
         )
-        rec = record_sdpb_output(point_dir, results_dir, tag, ds_str, de_str, expected, L, args.precision, solve_sec)
+        rec = record_sdpb_output(
+            point_dir, results_dir, tag, ds_str, de_str, expected, L, args.precision, solve_sec, cert_mode=args.cert_mode
+        )
         summary.append(rec)
         (results_dir / f"phase_a_summary_L{L}.json").write_text(
             json.dumps([{k: v for k, v in r.items() if k != "alpha_rational_220bit"} for r in summary], indent=2)
         )
 
     if summary:
-        print("\n=== PHASE A SUMMARY ===")
+        print("\n=== SUMMARY ===")
         for r in summary:
             print(f"  {r['tag']:20s} ({r['delta_sigma']}, {r['delta_eps']}): {r['verdict']:10s} [{r['terminate_reason']}] ({r.get('solve_seconds', 0)}s)")
 

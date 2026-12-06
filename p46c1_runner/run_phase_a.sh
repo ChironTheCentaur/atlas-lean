@@ -9,6 +9,20 @@ PY_IMAGE="${PY_IMAGE:-python:3.12-slim}"
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 WORK_DIR="${WORK_DIR:-$HOME/p46c1_work}"
 
+CERT_MODE="${CERT_MODE:-0}"
+DUALITY_GAP="${DUALITY_GAP:-0.15}"
+DENSE_SPINS="${DENSE_SPINS:-0}"
+POINTS_LIST="${POINTS_LIST:-}"
+CUSTOM_POINT="${CUSTOM_POINT:-}"
+SKIP_SELF_TEST="${SKIP_SELF_TEST:-0}"
+
+EXTRA_PY_FLAGS=""
+if [ "$CERT_MODE" = "1" ]; then
+  EXTRA_PY_FLAGS="--cert-mode --duality-gap ${DUALITY_GAP}"
+elif [ "$DENSE_SPINS" = "1" ]; then
+  EXTRA_PY_FLAGS="--dense-spins"
+fi
+
 mkdir -p "$WORK_DIR/results"
 
 run_py() {
@@ -24,7 +38,7 @@ run_py() {
   fi
 }
 
-echo "=== P46-C1 Phase A (Lambda=${LAMBDA}, Precision=${PRECISION}, Cores=${CORES}) ==="
+echo "=== P46-C1 Runner (Lambda=${LAMBDA}, Precision=${PRECISION}, Cores=${CORES}, CertMode=${CERT_MODE}) ==="
 echo "Work dir: ${WORK_DIR}"
 if ! command -v python3 >/dev/null 2>&1; then
   echo "[0/4] Host python3 not found in WSL; pulling ${PY_IMAGE}..."
@@ -34,16 +48,21 @@ fi
 echo "[1/4] Pulling ${SDPB_IMAGE}..."
 docker pull "$SDPB_IMAGE"
 
-echo "[2/4] Built-in Lambda=3 Lean mixedCert1Alpha self-test..."
-run_py --verify-p9 --cores "$CORES"
+if [ "$SKIP_SELF_TEST" != "1" ]; then
+  echo "[2/4] Built-in Lambda=3 Lean mixedCert1Alpha self-test (standard + cert_mode)..."
+  run_py --verify-p9 --cores "$CORES"
+else
+  echo "[2/4] Skipping self-test (SKIP_SELF_TEST=1)."
+fi
 
-POINTS="$(run_py --list-points)"
-echo "[3/4] Running Phase A points: $(echo "$POINTS" | tr '\n' ' ')"
-for TAG in $POINTS; do
+run_one_point() {
+  TAG="$1"
+  CUSTOM_DS="${2:-}"
+  CUSTOM_DE="${3:-}"
   CERT="$WORK_DIR/results/${TAG}_L${LAMBDA}.json"
   if [ -f "$CERT" ] && [ "${FORCE:-0}" != "1" ]; then
     echo "[skip] ${TAG} already complete (${CERT})"
-    continue
+    return 0
   fi
 
   PDIR="$WORK_DIR/${TAG}_L${LAMBDA}"
@@ -53,8 +72,14 @@ for TAG in $POINTS; do
     echo "[resume] ${TAG} SDPB output already exists (${PDIR}/out/out.txt); skipping build/pmp2sdp/sdpb..."
   else
     echo ""
-    echo ">>> [${TAG}] Building pmp.json (Lambda=${LAMBDA}, ${CORES} workers)..."
-    run_py --lambda "$LAMBDA" --precision "$PRECISION" --cores "$CORES" --build-only --points "$TAG"
+    echo ">>> [${TAG}] Building pmp.json (Lambda=${LAMBDA}, CertMode=${CERT_MODE}, ${CORES} workers)..."
+    if [ -n "$CUSTOM_DS" ]; then
+      # shellcheck disable=SC2086
+      run_py --lambda "$LAMBDA" --precision "$PRECISION" --cores "$CORES" $EXTRA_PY_FLAGS --build-only --custom-point "$TAG" "$CUSTOM_DS" "$CUSTOM_DE"
+    else
+      # shellcheck disable=SC2086
+      run_py --lambda "$LAMBDA" --precision "$PRECISION" --cores "$CORES" $EXTRA_PY_FLAGS --build-only --points "$TAG"
+    fi
 
     echo ">>> [${TAG}] Running pmp2sdp (${CORES} MPI ranks, precision=${PRECISION})..."
     docker run --rm --shm-size=2g \
@@ -63,31 +88,71 @@ for TAG in $POINTS; do
       mpirun --allow-run-as-root --oversubscribe -n "$CORES" \
       pmp2sdp --precision="$PRECISION" --input=/work/pmp.json --output=/work/sdp
 
-    echo ">>> [${TAG}] Running sdpb (${CORES} MPI ranks, precision=${PRECISION})..."
-    docker run --rm --shm-size=2g \
-      -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
-      -v "$PDIR:/work" "$SDPB_IMAGE" \
-      mpirun --allow-run-as-root --oversubscribe -n "$CORES" \
-      sdpb --precision="$PRECISION" \
-        --sdpDir=/work/sdp \
-        --outDir=/work/out \
-        --findPrimalFeasible \
-        --findDualFeasible \
-        --detectPrimalFeasibleJump \
-        --detectDualFeasibleJump \
-        --writeSolution=x,y,z \
-        --noFinalCheckpoint \
-        --maxIterations=500 \
-        --primalErrorThreshold=1e-30 \
-        --dualErrorThreshold=1e-30
+    echo ">>> [${TAG}] Running sdpb (${CORES} MPI ranks, precision=${PRECISION}, CertMode=${CERT_MODE})..."
+    if [ "$CERT_MODE" = "1" ]; then
+      docker run --rm --shm-size=2g \
+        -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
+        -v "$PDIR:/work" "$SDPB_IMAGE" \
+        mpirun --allow-run-as-root --oversubscribe -n "$CORES" \
+        sdpb --precision="$PRECISION" \
+          --sdpDir=/work/sdp \
+          --outDir=/work/out \
+          --writeSolution=x,y,z \
+          --noFinalCheckpoint \
+          --maxIterations=500 \
+          --dualityGapThreshold="$DUALITY_GAP" \
+          --primalErrorThreshold=1e-6 \
+          --dualErrorThreshold=1e-30
+    else
+      docker run --rm --shm-size=2g \
+        -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
+        -v "$PDIR:/work" "$SDPB_IMAGE" \
+        mpirun --allow-run-as-root --oversubscribe -n "$CORES" \
+        sdpb --precision="$PRECISION" \
+          --sdpDir=/work/sdp \
+          --outDir=/work/out \
+          --findPrimalFeasible \
+          --findDualFeasible \
+          --detectPrimalFeasibleJump \
+          --detectDualFeasibleJump \
+          --writeSolution=x,y,z \
+          --noFinalCheckpoint \
+          --maxIterations=500 \
+          --primalErrorThreshold=1e-30 \
+          --dualErrorThreshold=1e-30
+    fi
   fi
 
   echo ">>> [${TAG}] Verifying output & rounding 220-bit rational certificate..."
-  run_py --lambda "$LAMBDA" --precision "$PRECISION" --verify-only --points "$TAG"
-done
+  if [ -n "$CUSTOM_DS" ]; then
+    # shellcheck disable=SC2086
+    run_py --lambda "$LAMBDA" --precision "$PRECISION" $EXTRA_PY_FLAGS --verify-only --force --custom-point "$TAG" "$CUSTOM_DS" "$CUSTOM_DE"
+  else
+    # shellcheck disable=SC2086
+    run_py --lambda "$LAMBDA" --precision "$PRECISION" $EXTRA_PY_FLAGS --verify-only --force --points "$TAG"
+  fi
+}
+
+if [ -n "$CUSTOM_POINT" ]; then
+  # shellcheck disable=SC2086
+  set -- $CUSTOM_POINT
+  echo "[3/4] Running custom point: $1 ($2, $3)"
+  run_one_point "$1" "$2" "$3"
+else
+  if [ -n "$POINTS_LIST" ]; then
+    POINTS="$POINTS_LIST"
+  else
+    POINTS="$(run_py --list-points)"
+  fi
+  echo "[3/4] Running points: $(echo "$POINTS" | tr '\n' ' ')"
+  for TAG in $POINTS; do
+    run_one_point "$TAG"
+  done
+fi
 
 echo ""
-echo "[4/4] Rebuilding Phase A summary..."
-run_py --lambda "$LAMBDA" --precision "$PRECISION" --verify-only
+echo "[4/4] Rebuilding summary..."
+# shellcheck disable=SC2086
+run_py --lambda "$LAMBDA" --precision "$PRECISION" $EXTRA_PY_FLAGS --verify-only
 echo "=== DONE! Summary saved at: ${WORK_DIR}/results/phase_a_summary_L${LAMBDA}.json ==="
 cat "${WORK_DIR}/results/phase_a_summary_L${LAMBDA}.json"
