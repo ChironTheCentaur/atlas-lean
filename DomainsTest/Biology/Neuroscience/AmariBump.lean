@@ -92,3 +92,19 @@ example : HasDerivAt (fun t ↦ radius t - -radius t) 1 0 := by
     (fun t ↦ (hd t).neg) hd (fun t ↦ neg_lt_self (radius_pos t)) excited
     left_positive right_negative 0
   simpa only [interface_rhs_at_zero] using h
+
+/--
+info: 'WantedExt.Biology.Neuroscience.AmariBumpWanted.bump_condition_and_profile' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms WantedExt.Biology.Neuroscience.AmariBumpWanted.bump_condition_and_profile
+
+/--
+info: 'WantedExt.Biology.Neuroscience.AmariBumpWanted.width_stability' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms WantedExt.Biology.Neuroscience.AmariBumpWanted.width_stability
