@@ -66,3 +66,19 @@ example : generationGrowth (K₁) = ∫ _ : Point, (1 / 2 : ℝ) * 2 * 3 ∂μ�
     one_apply_eq_self, Pi.smul_apply, smul_eq_mul, integral_dirac] at h ⊢
   rw [h, ← mul_assoc]
   norm_num
+
+/--
+info: 'WantedExt.Biology.Epidemiology.NextGenerationOperatorWanted.tendsto_norm_pow_apply_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms WantedExt.Biology.Epidemiology.NextGenerationOperatorWanted.tendsto_norm_pow_apply_zero
+
+/--
+info: 'WantedExt.Biology.Epidemiology.NextGenerationOperatorWanted.exists_nonneg_unbounded_of_one_lt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms WantedExt.Biology.Epidemiology.NextGenerationOperatorWanted.exists_nonneg_unbounded_of_one_lt
