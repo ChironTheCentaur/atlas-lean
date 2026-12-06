@@ -56,7 +56,7 @@ equivalence, linear conjugacy, and the Deficiency One Theorem", J. Math. Chem. 5
 -/
 module
 
-public import Batteries.Util.ProofWanted
+public import Domains.Biology.Dynamics.DeficiencyOneTheorem
 public import MathlibExt.Dynamics.PolynomialNetworks.LinkageClass
 public import Mathlib.Logic.Relation
 
@@ -95,14 +95,15 @@ Source: M. Feinberg, Chem. Eng. Sci. 42 (1987) 2229–2268, Theorem 6.2.1.
 
 Source: M. D. Johnston, J. Math. Chem. 54 (2016) 1612–1631, Theorem 2.2 (arXiv:1602.08396v2), the
 case of natural-number coefficients. -/
-theorem_wanted eq_of_pos_steadyState [Fintype S] [Fintype ρ]
+theorem eq_of_pos_steadyState [Fintype S] [Fintype ρ]
     (hT : OneTerminalClassPerLinkageClass N)
     [Fintype N.linkageGraph.ConnectedComponent] (hδ : ∀ θ, N.linkageClassDeficiency θ ≤ 1)
     (hsum : ∑ θ, N.linkageClassDeficiency θ = N.deficiency)
     {k : ρ → ℝ} (hk : ∀ r, 0 < k r) {x y : S → ℝ} (hx : ∀ s, 0 < x s) (hy : ∀ s, 0 < y s)
     (hxy : x - y ∈ N.stoichiometricSubspace) (hxe : N.massActionField k x = 0)
     (hye : N.massActionField k y = 0) :
-    x = y
+    x = y :=
+  ReactionNetwork.eq_of_pos_steadyState hT hδ hsum hk hx hy hxy hxe hye
 
 /-- **Deficiency-one theorem, weakly reversible case** (Feinberg 1987, Theorem 6.2.1). Let the
 network have finitely many species (`[Fintype S]`), reactions (`[Fintype ρ]`) and linkage
@@ -116,13 +117,14 @@ Source: M. Feinberg, Chem. Eng. Sci. 42 (1987) 2229–2268, Theorem 6.2.1.
 
 Source: M. D. Johnston, J. Math. Chem. 54 (2016) 1612–1631, Theorem 2.2 (arXiv:1602.08396v2), the
 case of natural-number coefficients. -/
-theorem_wanted existsUnique_pos_steadyState_of_isWeaklyReversible [Fintype S] [Fintype ρ]
+theorem existsUnique_pos_steadyState_of_isWeaklyReversible [Fintype S] [Fintype ρ]
     (hT : OneTerminalClassPerLinkageClass N)
     [Fintype N.linkageGraph.ConnectedComponent] (hδ : ∀ θ, N.linkageClassDeficiency θ ≤ 1)
     (hsum : ∑ θ, N.linkageClassDeficiency θ = N.deficiency)
     (hwr : N.IsWeaklyReversible) {k : ρ → ℝ} (hk : ∀ r, 0 < k r) {x₀ : S → ℝ}
     (hx₀ : ∀ s, 0 < x₀ s) :
     ∃! x : S → ℝ, (∀ s, 0 < x s) ∧ x - x₀ ∈ N.stoichiometricSubspace ∧
-      N.massActionField k x = 0
+      N.massActionField k x = 0 :=
+  ReactionNetwork.existsUnique_pos_steadyState_of_isWeaklyReversible hT hδ hsum hwr hk hx₀
 
 end WantedExt.Biology.Biophysics.DeficiencyOneTheoremWanted
