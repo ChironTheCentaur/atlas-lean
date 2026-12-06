@@ -279,6 +279,22 @@ end Subfamilies
 
 variable [Fintype α] [DecidableEq α] [Fintype ι] [DecidableEq ι]
 
+/-- **First Janson inequality.** Let `R` be a random subset of a finite set containing each
+element `a` independently with probability `p a`, and let `Aᵢ` be the event `Sᵢ ⊆ R`. Then
+`P(no Aᵢ occurs) ≤ exp(-μ + Δ/2)`, where `μ = ∑ᵢ P(Aᵢ)` and `Δ` sums `P(Aᵢ ∩ Aⱼ)` over ordered
+pairs `i ≠ j` with `Sᵢ ∩ Sⱼ ≠ ∅` (Y. Zhao, *The Probabilistic Method in Combinatorics*, MIT
+18.218 notes, 2019, Theorem 7.11; Setup 7.10 there chooses each element independently, and its
+proof, by the Harris inequality for independent boolean variables (Proposition 7.2), covers
+element-dependent probabilities `p a` as here). -/
+theorem janson_inequality (p : α → I) (S : ι → Finset α) :
+    (randomSubsetLaw p).real {ω | ∀ i, ω ∉ containsEvent (S i)} ≤
+      Real.exp (-jansonMu p S + jansonDelta p S / 2) := by
+  have hmiss : miss S Finset.univ = {ω | ∀ i, ω ∉ containsEvent (S i)} := by
+    ext ω
+    simp [miss]
+  rw [← hmiss]
+  exact subfamily_bound p S Finset.univ
+
 /-- **Second Janson inequality.** In the setting of the first Janson inequality, if `Δ ≥ μ`
 then `P(no Aᵢ occurs) ≤ exp(-μ² / (2Δ))` (Y. Zhao, *The Probabilistic Method in
 Combinatorics*, MIT 18.218 notes, 2019, Theorem 7.14). -/
