@@ -1,0 +1,80 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+
+module
+
+import MathlibExt.Analysis.BeurlingAhlforsMartingaleBound
+
+/-! Tests for `MathlibExt.Analysis.BeurlingAhlforsMartingaleBound`. -/
+
+set_option autoImplicit false
+
+namespace MathlibExtTest.BeurlingAhlforsMartingaleBound
+
+open MathlibExt.Analysis.BeurlingAhlfors
+open MathlibExt.Analysis.BeurlingAhlforsMartingaleBound
+
+/-- Concrete instantiation at `p = 2` (`4 (p* - 1) = 4`). -/
+example : IsBound 2 4 := by
+  have h := isBound_four_mul_pstar_sub_one (p := 2) (by norm_num)
+  have hp : 4 * (pstar 2 - 1) = 4 := by rw [pstar_two]; norm_num
+  rwa [hp] at h
+
+/-- Concrete norm bound at `p = 2`: `‖B‖₂ ≤ 4`. -/
+example : beurlingNorm 2 ≤ 4 := by
+  have h := beurlingNorm_le_four_mul_pstar_sub_one (p := 2) (by norm_num)
+  have hp : 4 * (pstar 2 - 1) = 4 := by rw [pstar_two]; norm_num
+  rwa [hp] at h
+
+/-- Concrete instantiation at `p = 3` (`p* = 3`, `4 (p* - 1) = 8`). -/
+example : IsBound 3 8 := by
+  have h := isBound_four_mul_pstar_sub_one (p := 3) (by norm_num)
+  have hp : 4 * (pstar 3 - 1) = 8 := by unfold pstar; norm_num
+  rwa [hp] at h
+
+/-- Concrete norm bound at `p = 3`: `‖B‖₃ ≤ 8`. -/
+example : beurlingNorm 3 ≤ 8 := by
+  have h := beurlingNorm_le_four_mul_pstar_sub_one (p := 3) (by norm_num)
+  have hp : 4 * (pstar 3 - 1) = 8 := by unfold pstar; norm_num
+  rwa [hp] at h
+
+/-- Concrete instantiation at `p = 4` (`p* = 4`, `4 (p* - 1) = 12`). -/
+example : IsBound 4 12 := by
+  have h := isBound_four_mul_pstar_sub_one (p := 4) (by norm_num)
+  have hp : 4 * (pstar 4 - 1) = 12 := by unfold pstar; norm_num
+  rwa [hp] at h
+
+/-- Concrete norm bound at `p = 4`: `‖B‖₄ ≤ 12`. -/
+example : beurlingNorm 4 ≤ 12 := by
+  have h := beurlingNorm_le_four_mul_pstar_sub_one (p := 4) (by norm_num)
+  have hp : 4 * (pstar 4 - 1) = 12 := by unfold pstar; norm_num
+  rwa [hp] at h
+
+/-- Concrete dual-exponent instantiation at `p = 3 / 2` (`p* = 3`, `4 (p* - 1) = 8`). -/
+example : beurlingNorm (3 / 2) ≤ 8 := by
+  have h := beurlingNorm_le_four_mul_pstar_sub_one (p := 3 / 2) (by norm_num)
+  have hp : 4 * (pstar (3 / 2) - 1) = 8 := by unfold pstar; norm_num
+  rwa [hp] at h
+
+/--
+info: 'MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.isBound_four_mul_pstar_sub_one' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.isBound_four_mul_pstar_sub_one
+
+/--
+info: 'MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.beurlingNorm_le_four_mul_pstar_sub_one' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.beurlingNorm_le_four_mul_pstar_sub_one
+
+end MathlibExtTest.BeurlingAhlforsMartingaleBound
