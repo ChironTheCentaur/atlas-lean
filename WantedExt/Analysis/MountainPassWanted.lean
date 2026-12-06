@@ -34,7 +34,7 @@ statements are unchanged. Source: A. Ambrosetti and P.H. Rabinowitz, 'Dual varia
 -/
 module
 
-public import Batteries.Util.ProofWanted
+public import MathlibExt.Analysis.MountainPass
 public import Mathlib
 
 @[expose] public section
@@ -118,10 +118,12 @@ applications', J. Funct. Anal. 14 (1973) 349–381. Listed as §119 in O. Knill,
 Theorems in Mathematics*
 (https://people.math.harvard.edu/~knill/graphgeometry/papers/fundamental.pdf). Via
 leanprover/lean-eval@38361be, problem `mountain_pass`. -/
-public theorem_wanted mountain_pass [CompleteSpace E] (f : E → ℝ) (_hf : ContDiff ℝ 1 f)
-    (_hps : PalaisSmale f) {a b : E} {ε r : ℝ} (_hmr : MountainRange f a b ε r) :
+public theorem mountain_pass [CompleteSpace E] (f : E → ℝ) (hf : ContDiff ℝ 1 f)
+    (hps : PalaisSmale f) {a b : E} {ε r : ℝ} (hmr : MountainRange f a b ε r) :
     ∃ x : E, IsCriticalPoint f x ∧
-      f x = mountainPassLevel f a b ∧ ε ≤ mountainPassLevel f a b
+      f x = mountainPassLevel f a b ∧ ε ≤ mountainPassLevel f a b :=
+  MathlibExt.Analysis.MountainPass.mountain_pass f hf hps
+    hmr.1 hmr.2.1 hmr.2.2.1 hmr.2.2.2.1 hmr.2.2.2.2.1 hmr.2.2.2.2.2
 
 end MountainPassProblem
 end Analysis
