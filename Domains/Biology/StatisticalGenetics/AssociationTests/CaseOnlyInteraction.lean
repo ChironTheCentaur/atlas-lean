@@ -8,8 +8,12 @@ LICENSE file in the root directory of this source tree.
 module
 
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Order.Filter.Basic
+public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 /-!
 # Case-only odds ratios and multiplicative interaction
@@ -91,5 +95,92 @@ theorem exists_caseOnly_ne_one :
   -- In each stratum the case and non-case masses are equal, so its risk is `1/2` and odds are `1`.
   refine ⟨1 / 6, 1 / 6, 1 / 12, 1 / 12, 1 / 12, 1 / 12, 1 / 6, 1 / 6, ?_⟩
   norm_num [riskRatioInteraction, oddsRatioInteraction, caseOnlyOddsRatio]
+
+open Filter Topology in
+/-- **Case-only odds ratio under population independence** (VanderWeele et al. 2010,
+Background). Let the eight cell masses `a, b, c, d, e, f, g, h` be positive. If `G` and `E` are
+independent in the population, `(g + h)(a + b) = (c + d)(e + f)`, then `SRR = a g / (c e)`.
+
+Source: VanderWeele et al. (2010), Background, crediting Yang et al. (1999) and Schmidt and
+Schaid (1999). -/
+public theorem riskRatioInteraction_eq_caseOnly {a b c d e f g h : ℝ} (ha : 0 < a)
+    (hb : 0 < b) (hc : 0 < c) (hd : 0 < d) (he : 0 < e) (hf : 0 < f) (hg : 0 < g) (hh : 0 < h)
+    (hind : (g + h) * (a + b) = (c + d) * (e + f)) :
+    riskRatioInteraction a b c d e f g h = caseOnlyOddsRatio a c e g := by
+  have hab : 0 < a + b := add_pos ha hb
+  have hcd : 0 < c + d := add_pos hc hd
+  have hef : 0 < e + f := add_pos he hf
+  have hgh : 0 < g + h := add_pos hg hh
+  unfold riskRatioInteraction caseOnlyOddsRatio
+  calc
+    _ = a * g / (c * e) * ((c + d) * (e + f) / ((g + h) * (a + b))) := by
+        field_simp [ha.ne', hc.ne', he.ne', hg.ne', hab.ne', hcd.ne', hef.ne', hgh.ne']
+    _ = _ := by rw [← hind, div_self (mul_ne_zero hgh.ne' hab.ne'), mul_one]
+
+open Filter Topology in
+/-- **Rare-disease limit** (VanderWeele et al. 2010). Let `G` and `E` be independent in the
+population with `P(G = 1) = π_G ∈ (0, 1)` and `P(E = 1) = π_E ∈ (0, 1)`, and let the disease risk
+in cell `(G, E) = (i, j)` be `ε ρ_{ij}` with `ρ_{00} = 1` and positive relative risks
+`ρ_{10}, ρ_{01}, ρ_{11}`. Write the cell masses as risk times population frequency for cases and
+`(1 - risk)` times frequency for non-cases. Then the odds-ratio interaction tends to
+`ρ_{11} / (ρ_{10} ρ_{01})`, the risk-ratio interaction, as `ε → 0⁺`.
+
+Source: VanderWeele et al. (2010), Background and Appendix A (the rare-disease approximation),
+derived as a limit. -/
+public theorem tendsto_oddsRatioInteraction_rare {πG πE ρ10 ρ01 ρ11 : ℝ}
+    (hG0 : 0 < πG) (hG1 : πG < 1) (hE0 : 0 < πE) (hE1 : πE < 1) (h10 : 0 < ρ10) (h01 : 0 < ρ01)
+    (h11 : 0 < ρ11) :
+    Tendsto (fun ε : ℝ => oddsRatioInteraction
+        (ε * ((1 - πG) * (1 - πE))) ((1 - ε) * ((1 - πG) * (1 - πE)))
+        (ε * ρ10 * (πG * (1 - πE))) ((1 - ε * ρ10) * (πG * (1 - πE)))
+        (ε * ρ01 * ((1 - πG) * πE)) ((1 - ε * ρ01) * ((1 - πG) * πE))
+        (ε * ρ11 * (πG * πE)) ((1 - ε * ρ11) * (πG * πE)))
+      (𝓝[>] 0) (𝓝 (ρ11 / (ρ10 * ρ01))) := by
+  have h1G : 0 < 1 - πG := sub_pos.mpr hG1
+  have h1E : 0 < 1 - πE := sub_pos.mpr hE1
+  let f : ℝ → ℝ := fun ε =>
+    (ρ11 / (ρ10 * ρ01)) * ((1 - ε * ρ10) * (1 - ε * ρ01) / ((1 - ε) * (1 - ε * ρ11)))
+  have hcont : ContinuousAt f 0 := by
+    refine ContinuousAt.mul continuousAt_const (ContinuousAt.div ?_ ?_ (by norm_num))
+    · exact ((continuousAt_const.sub (continuousAt_id.mul continuousAt_const)).mul
+        (continuousAt_const.sub (continuousAt_id.mul continuousAt_const)))
+    · exact ((continuousAt_const.sub continuousAt_id).mul
+        (continuousAt_const.sub (continuousAt_id.mul continuousAt_const)))
+  have hlim : Tendsto f (𝓝[>] 0) (𝓝 (ρ11 / (ρ10 * ρ01))) := by
+    have h0 : f 0 = ρ11 / (ρ10 * ρ01) := by simp [f]
+    rw [← h0]
+    exact hcont.tendsto.mono_left nhdsWithin_le_nhds
+  let δ : ℝ := min 1 (min (1 / ρ10) (min (1 / ρ01) (1 / ρ11)))
+  have hδ : 0 < δ := lt_min zero_lt_one (lt_min (one_div_pos.mpr h10)
+    (lt_min (one_div_pos.mpr h01) (one_div_pos.mpr h11)))
+  have hev : f =ᶠ[𝓝[>] 0] fun ε : ℝ => oddsRatioInteraction
+      (ε * ((1 - πG) * (1 - πE))) ((1 - ε) * ((1 - πG) * (1 - πE)))
+      (ε * ρ10 * (πG * (1 - πE))) ((1 - ε * ρ10) * (πG * (1 - πE)))
+      (ε * ρ01 * ((1 - πG) * πE)) ((1 - ε * ρ01) * ((1 - πG) * πE))
+      (ε * ρ11 * (πG * πE)) ((1 - ε * ρ11) * (πG * πE)) := by
+    refine eventually_of_mem (Ioo_mem_nhdsGT hδ) fun ε hε => ?_
+    have hε0 : 0 < ε := hε.1
+    have hε1 : ε < 1 := lt_of_lt_of_le hε.2 (min_le_left _ _)
+    have hε10 : ε * ρ10 < 1 := by
+      have hlt : ε < 1 / ρ10 :=
+        lt_of_lt_of_le hε.2 (le_trans (min_le_right _ _) (min_le_left _ _))
+      exact (lt_div_iff₀ h10).mp hlt
+    have hε01 : ε * ρ01 < 1 := by
+      have hlt : ε < 1 / ρ01 := lt_of_lt_of_le hε.2
+        (le_trans (min_le_right _ _) (le_trans (min_le_right _ _) (min_le_left _ _)))
+      exact (lt_div_iff₀ h01).mp hlt
+    have hε11 : ε * ρ11 < 1 := by
+      have hlt : ε < 1 / ρ11 := lt_of_lt_of_le hε.2
+        (le_trans (min_le_right _ _) (le_trans (min_le_right _ _) (min_le_right _ _)))
+      exact (lt_div_iff₀ h11).mp hlt
+    have h1e : 0 < 1 - ε := sub_pos.mpr hε1
+    have h1e10 : 0 < 1 - ε * ρ10 := sub_pos.mpr hε10
+    have h1e01 : 0 < 1 - ε * ρ01 := sub_pos.mpr hε01
+    have h1e11 : 0 < 1 - ε * ρ11 := sub_pos.mpr hε11
+    dsimp only [f]
+    unfold oddsRatioInteraction
+    field_simp [hG0.ne', h1G.ne', hE0.ne', h1E.ne', h10.ne', h01.ne', h11.ne',
+      hε0.ne', h1e.ne', h1e10.ne', h1e01.ne', h1e11.ne']
+  exact hlim.congr' hev
 
 end WantedExt.Biology.StatisticalGenetics.CaseOnlyInteractionWanted
