@@ -10,6 +10,8 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
@@ -25,12 +27,14 @@ the observed-data equality illustrated in Table 1; it does not assert causal exc
 
 For a weight $q \in [0,1]$ and real stratum risks $r(x,z)$, a common-weight mixture of the two
 strata preserves an additive or multiplicative relation between the treatment and control risks
-when that relation holds in both strata.
+when that relation holds in both strata. By contrast, a constant odds ratio $\psi \neq 1$ is
+noncollapsible: under covariate–outcome association the marginal odds ratio lies strictly between
+$1$ and $\psi$, while under no association it equals $\psi$.
 
 ## References
 
 * Sander Greenland, James M. Robins and Judea Pearl, *Confounding and Collapsibility in Causal
-  Inference*, Statistical Science **14** (1), 1999, pp. 29–46, §4.1, pp. 37–38 and Table 1.
+  Inference*, Statistical Science **14** (1), 1999, pp. 29–46, §4.1, pp. 37–39 and Tables 1–2.
 -/
 
 public section
@@ -60,6 +64,11 @@ noncomputable def crudeRisk (p : Bool → Bool → Bool → ℝ) (x : Bool) : �
 mass is `0`, Lean's convention `x / 0 = 0` makes the value `0`. -/
 noncomputable def stratumRisk (p : Bool → Bool → Bool → ℝ) (x z : Bool) : ℝ :=
   p x true z / massXZ p x z
+
+/-- The odds `t / (1 - t)` of a probability `t`. It is meaningful for `t ≠ 1` (a probability in
+`[0, 1)`); at `t = 1`, Lean's convention `x / 0 = 0` makes the value `0`. -/
+noncomputable def odds (t : ℝ) : ℝ :=
+  t / (1 - t)
 
 end
 
@@ -119,5 +128,135 @@ public theorem riskDifference_riskRatio_collapse (q : ℝ) (hq₀ : 0 ≤ q) (hq
   · intro h
     rw [h true, h false]
     ring
+
+/-- **Noncollapsibility of the odds ratio** (Greenland, Robins and Pearl 1999, p. 39; Gail 1986).
+Let `q ∈ (0, 1)` be `P(Z = 1)`, let every stratum risk `r x z` lie in `(0, 1)`, and let
+`m x = q r(x, 1) + (1 - q) r(x, 0)` be the marginal risk (the mixture that holds when `X` is
+independent of `Z`). Suppose the stratum odds ratio is constant,
+`odds (r 1 z) = ψ · odds (r 0 z)` for both `z`, with `ψ ≠ 1`, and that `Z` is associated with the
+response given treatment, `r(0, 1) ≠ r(0, 0)`. Then the marginal odds ratio
+`ω = odds (m 1) / odds (m 0)` lies strictly between `1` and `ψ`: `1 < ω < ψ` if `ψ > 1`, and
+`ψ < ω < 1` if `ψ < 1`.
+
+Source: Greenland, Robins and Pearl (1999), p. 39 and Table 2, crediting Gail (1986). -/
+public theorem marginalOddsRatio_strictly_between (q : ℝ) (hq0 : 0 < q) (hq1 : q < 1)
+    (r : Bool → Bool → ℝ) (hr0 : ∀ x z, 0 < r x z) (hr1 : ∀ x z, r x z < 1) (ψ : ℝ)
+    (hψ : ∀ z, odds (r true z) = ψ * odds (r false z)) (hψ1 : ψ ≠ 1)
+    (hassoc : r false true ≠ r false false) :
+    let ω := odds (q * r true true + (1 - q) * r true false) /
+      odds (q * r false true + (1 - q) * r false false)
+    (1 < ψ → 1 < ω ∧ ω < ψ) ∧ (ψ < 1 → ψ < ω ∧ ω < 1) := by
+  have _ := hψ1
+  dsimp only
+  set p₁ := r false true
+  set p₀ := r false false
+  set r₁ := r true true
+  set r₀ := r true false
+  set m₁ := q * r₁ + (1 - q) * r₀
+  set m₀ := q * p₁ + (1 - q) * p₀
+  have hp₁0 : 0 < p₁ := hr0 false true
+  have hp₁1 : 0 < 1 - p₁ := sub_pos.mpr (hr1 false true)
+  have hp₀0 : 0 < p₀ := hr0 false false
+  have hp₀1 : 0 < 1 - p₀ := sub_pos.mpr (hr1 false false)
+  have hr₁0 : 0 < r₁ := hr0 true true
+  have hr₁1 : 0 < 1 - r₁ := sub_pos.mpr (hr1 true true)
+  have hr₀0 : 0 < r₀ := hr0 true false
+  have hr₀1 : 0 < 1 - r₀ := sub_pos.mpr (hr1 true false)
+  have hq1' : 0 < 1 - q := sub_pos.mpr hq1
+  have hψ0 : 0 < ψ := by
+    have h : r₀ / (1 - r₀) = ψ * (p₀ / (1 - p₀)) := hψ false
+    exact (mul_pos_iff_of_pos_right (div_pos hp₀0 hp₀1)).mp (h ▸ div_pos hr₀0 hr₀1)
+  set D₁ := 1 - p₁ + ψ * p₁
+  set D₀ := 1 - p₀ + ψ * p₀
+  have hD₁ : 0 < D₁ := add_pos hp₁1 (mul_pos hψ0 hp₁0)
+  have hD₀ : 0 < D₀ := add_pos hp₀1 (mul_pos hψ0 hp₀0)
+  have hr₁_eq : r₁ = ψ * p₁ / D₁ := by
+    have h : r₁ / (1 - r₁) = ψ * (p₁ / (1 - p₁)) := hψ true
+    rw [← mul_div_assoc, div_eq_div_iff hr₁1.ne' hp₁1.ne'] at h
+    refine (eq_div_iff hD₁.ne').mpr ?_
+    calc
+      r₁ * D₁ = r₁ * (1 - p₁) + ψ * p₁ * r₁ := by dsimp only [D₁]; ring
+      _ = ψ * p₁ * (1 - r₁) + ψ * p₁ * r₁ := by rw [h]
+      _ = ψ * p₁ := by ring
+  have hr₀_eq : r₀ = ψ * p₀ / D₀ := by
+    have h : r₀ / (1 - r₀) = ψ * (p₀ / (1 - p₀)) := hψ false
+    rw [← mul_div_assoc, div_eq_div_iff hr₀1.ne' hp₀1.ne'] at h
+    refine (eq_div_iff hD₀.ne').mpr ?_
+    calc
+      r₀ * D₀ = r₀ * (1 - p₀) + ψ * p₀ * r₀ := by dsimp only [D₀]; ring
+      _ = ψ * p₀ * (1 - r₀) + ψ * p₀ * r₀ := by rw [h]
+      _ = ψ * p₀ := by ring
+  have hm₀0 : 0 < m₀ := add_pos (mul_pos hq0 hp₁0) (mul_pos hq1' hp₀0)
+  have hm₀1 : 0 < 1 - m₀ := by
+    have : 1 - m₀ = q * (1 - p₁) + (1 - q) * (1 - p₀) := by dsimp only [m₀]; ring
+    rw [this]
+    exact add_pos (mul_pos hq0 hp₁1) (mul_pos hq1' hp₀1)
+  have hm₁1 : 0 < 1 - m₁ := by
+    have : 1 - m₁ = q * (1 - r₁) + (1 - q) * (1 - r₀) := by dsimp only [m₁]; ring
+    rw [this]
+    exact add_pos (mul_pos hq0 hr₁1) (mul_pos hq1' hr₀1)
+  have hω : odds m₁ / odds m₀ = m₁ * (1 - m₀) / (m₀ * (1 - m₁)) := by
+    unfold odds
+    field_simp [hm₀0.ne', hm₀1.ne', hm₁1.ne']
+  have hdiff1 : m₁ * (1 - m₀) - m₀ * (1 - m₁) =
+      (ψ - 1) * (q * p₁ * (1 - p₁) / D₁ + (1 - q) * p₀ * (1 - p₀) / D₀) := by
+    dsimp only [m₁, m₀]
+    rw [hr₁_eq, hr₀_eq]
+    field_simp [hD₁.ne', hD₀.ne']
+    dsimp only [D₁, D₀]
+    ring
+  have hdiffψ : ψ * (m₀ * (1 - m₁)) - m₁ * (1 - m₀) =
+      (ψ - 1) * (q * (1 - q) * ψ * (p₁ - p₀) ^ 2 / (D₁ * D₀)) := by
+    dsimp only [m₁, m₀]
+    rw [hr₁_eq, hr₀_eq]
+    field_simp [hD₁.ne', hD₀.ne']
+    dsimp only [D₁, D₀]
+    ring
+  have hden : 0 < m₀ * (1 - m₁) := mul_pos hm₀0 hm₁1
+  have hA : 0 < q * p₁ * (1 - p₁) / D₁ + (1 - q) * p₀ * (1 - p₀) / D₀ :=
+    add_pos (div_pos (mul_pos (mul_pos hq0 hp₁0) hp₁1) hD₁)
+      (div_pos (mul_pos (mul_pos hq1' hp₀0) hp₀1) hD₀)
+  have hB : 0 < q * (1 - q) * ψ * (p₁ - p₀) ^ 2 / (D₁ * D₀) :=
+    div_pos (mul_pos (mul_pos (mul_pos hq0 hq1') hψ0)
+      (sq_pos_of_ne_zero (sub_ne_zero.mpr hassoc))) (mul_pos hD₁ hD₀)
+  refine ⟨fun hgt => ?_, fun hlt => ?_⟩
+  · have h1 : 0 < ψ - 1 := sub_pos.mpr hgt
+    refine ⟨?_, ?_⟩
+    · rw [hω, one_lt_div hden]
+      have := mul_pos h1 hA
+      linarith
+    · rw [hω, div_lt_iff₀ hden]
+      have := mul_pos h1 hB
+      linarith
+  · have h1 : ψ - 1 < 0 := sub_neg.mpr hlt
+    refine ⟨?_, ?_⟩
+    · rw [hω, lt_div_iff₀ hden]
+      have := mul_neg_of_neg_of_pos h1 hB
+      linarith
+    · rw [hω, div_lt_one hden]
+      have := mul_neg_of_neg_of_pos h1 hA
+      linarith
+
+/-- **No association, no change** (Greenland, Robins and Pearl 1999, p. 39). Let `q ∈ [0, 1]` be
+`P(Z = 1)`, let every stratum risk `r x z` lie in `(0, 1)`, and let
+`m x = q r(x, 1) + (1 - q) r(x, 0)` be the marginal risk. If `Z` is not associated with the
+response given treatment, `r(x, 1) = r(x, 0)` for both `x`, and the stratum odds ratio is `ψ` in
+each stratum, then the marginal odds ratio `odds (m 1) / odds (m 0)` equals `ψ`.
+
+Source: Greenland, Robins and Pearl (1999), p. 39. -/
+public theorem marginalOddsRatio_eq_of_no_assoc (q : ℝ) (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
+    (r : Bool → Bool → ℝ) (hr0 : ∀ x z, 0 < r x z) (hr1 : ∀ x z, r x z < 1) (ψ : ℝ)
+    (hψ : ∀ z, odds (r true z) = ψ * odds (r false z)) (hno : ∀ x, r x true = r x false) :
+    odds (q * r true true + (1 - q) * r true false) /
+      odds (q * r false true + (1 - q) * r false false) = ψ := by
+  have _ := hq0
+  have _ := hq1
+  have hm (x : Bool) : q * r x true + (1 - q) * r x false = r x false := by
+    rw [hno x]
+    ring
+  rw [hm true, hm false, hψ false]
+  have hodd : 0 < odds (r false false) :=
+    div_pos (hr0 false false) (sub_pos.mpr (hr1 false false))
+  exact mul_div_cancel_right₀ ψ hodd.ne'
 
 end WantedExt.Biology.StatisticalGenetics.OddsRatioCollapsibilityWanted
