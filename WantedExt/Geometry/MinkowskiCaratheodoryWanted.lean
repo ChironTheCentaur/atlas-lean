@@ -34,7 +34,7 @@ statements are unchanged. Source: Classical theorem in convex geometry.
 -/
 module
 
-public import Batteries.Util.ProofWanted
+public import MathlibExt.Geometry.MinkowskiCaratheodory
 public import Mathlib.Analysis.Convex.Caratheodory
 public import Mathlib.Analysis.Convex.KreinMilman
 
@@ -52,7 +52,7 @@ This formulation packages the theorem as a finite extreme-point representation f
 compact convex set, with the expected `finrank + 1` bound on the number of points used.
 -/
 
-public theorem_wanted mem_convexHull_finset_extremePoints_of_mem_compact_convex
+public theorem mem_convexHull_finset_extremePoints_of_mem_compact_convex
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {s : Set E} {x : E}
     (hscomp : IsCompact s)
@@ -61,7 +61,10 @@ public theorem_wanted mem_convexHull_finset_extremePoints_of_mem_compact_convex
     ∃ t : Finset E,
       (↑t : Set E) ⊆ s.extremePoints ℝ ∧
       t.card ≤ Module.finrank ℝ E + 1 ∧
-      x ∈ convexHull ℝ (↑t : Set E)
+      x ∈ convexHull ℝ (↑t : Set E) := by
+  exact
+    MinkowskiCaratheodory.mem_convexHull_finset_extremePoints_of_mem_compact_convex
+      hscomp hsconv hx
 
 end ConvexGeometry
 
