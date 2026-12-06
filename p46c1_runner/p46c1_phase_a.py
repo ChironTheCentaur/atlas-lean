@@ -1479,7 +1479,7 @@ def main():
     summary = []
     for tag, ds_str, de_str, expected in selected:
         cert_path = results_dir / f"{tag}_L{L}.json"
-        if cert_path.exists() and not args.force:
+        if cert_path.exists() and not args.force and not args.build_only:
             prev = json.loads(cert_path.read_text())
             print(f"[skip] {tag} ({ds_str}, {de_str}) already done: {prev['verdict']} ({prev['terminate_reason']})")
             summary.append(prev)

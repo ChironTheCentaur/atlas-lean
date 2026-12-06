@@ -71,14 +71,15 @@ run_one_point() {
   if [ -f "$PDIR/out/out.txt" ] && [ "${FORCE:-0}" != "1" ]; then
     echo "[resume] ${TAG} SDPB output already exists (${PDIR}/out/out.txt); skipping build/pmp2sdp/sdpb..."
   else
+    rm -rf "$PDIR/pmp.json" "$PDIR/sdp" "$PDIR/out" "$PDIR/ck"
     echo ""
     echo ">>> [${TAG}] Building pmp.json (Lambda=${LAMBDA}, CertMode=${CERT_MODE}, ${CORES} workers)..."
     if [ -n "$CUSTOM_DS" ]; then
       # shellcheck disable=SC2086
-      run_py --lambda "$LAMBDA" --precision "$PRECISION" --cores "$CORES" $EXTRA_PY_FLAGS --build-only --custom-point "$TAG" "$CUSTOM_DS" "$CUSTOM_DE"
+      run_py --lambda "$LAMBDA" --precision "$PRECISION" --cores "$CORES" $EXTRA_PY_FLAGS --build-only --force --custom-point "$TAG" "$CUSTOM_DS" "$CUSTOM_DE"
     else
       # shellcheck disable=SC2086
-      run_py --lambda "$LAMBDA" --precision "$PRECISION" --cores "$CORES" $EXTRA_PY_FLAGS --build-only --points "$TAG"
+      run_py --lambda "$LAMBDA" --precision "$PRECISION" --cores "$CORES" $EXTRA_PY_FLAGS --build-only --force --points "$TAG"
     fi
 
     echo ">>> [${TAG}] Running pmp2sdp (${CORES} MPI ranks, precision=${PRECISION})..."
@@ -87,6 +88,19 @@ run_one_point() {
       -v "$PDIR:/work" "$SDPB_IMAGE" \
       mpirun --allow-run-as-root --oversubscribe -n "$CORES" \
       pmp2sdp --precision="$PRECISION" --input=/work/pmp.json --output=/work/sdp
+
+    if command -v python3 >/dev/null 2>&1 && [ -f "$PDIR/sdp/pmp_info.json" ]; then
+      python3 - "$PDIR/sdp/pmp_info.json" <<'PYEOF'
+import json, sys
+info = json.load(open(sys.argv[1]))
+sc0s = [float(b["sampleScalings"][0]) for b in info if len(b.get("sampleScalings", [])) > 1]
+if sc0s:
+    mn, mx = min(sc0s), max(sc0s)
+    print(f"[pmp2sdp check] {len(sc0s)} polynomial blocks: sampleScalings[0] in [{mn:.3e}, {mx:.3e}]")
+    if mn < 1e-10:
+        raise SystemExit(f"ERROR: sampleScalings[0] collapsed to {mn:.3e} (< 1e-10); aborting before sdpb!")
+PYEOF
+    fi
 
     echo ">>> [${TAG}] Running sdpb (${CORES} MPI ranks, precision=${PRECISION}, CertMode=${CERT_MODE})..."
     if [ "$CERT_MODE" = "1" ]; then
