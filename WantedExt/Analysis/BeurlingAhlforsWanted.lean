@@ -10,6 +10,7 @@ module
 
 public import Batteries.Util.ProofWanted
 public import MathlibExt.Analysis.BeurlingAhlfors
+import MathlibExt.Analysis.BeurlingAhlforsL2Lehto
 
 @[expose] public section
 
@@ -45,10 +46,11 @@ $p^* - 1 \le \|B\|_p$ for every real $p > 1$.
 Because $\|B\|_p$ is $0$ when no such $C$ exists, this also asserts that $B$ has an admissible
 $L^p$ bound for every $p > 1$.
 
-Source: Lehto (1965): `‖B‖ₚ ≥ p* - 1` for all `1 < p`. Known
-literature result; its proof is not supplied here. -/
-theorem_wanted lehtoLowerBound_wanted :
-    ∀ p : ℝ, 1 < p → pstar p - 1 ≤ beurlingNorm p
+Source: Lehto (1965): `‖B‖ₚ ≥ p* - 1` for all `1 < p`. Proved via
+`MathlibExt.Analysis.BeurlingAhlforsL2Lehto.lehtoLowerBound`. -/
+theorem lehtoLowerBound_wanted :
+    ∀ p : ℝ, 1 < p → pstar p - 1 ≤ beurlingNorm p :=
+  MathlibExt.Analysis.BeurlingAhlforsL2Lehto.lehtoLowerBound
 
 /-- **Bañuelos–Janakiraman upper bound for the Beurling–Ahlfors transform.** For a function
 $f : \mathbb{C} \to \mathbb{C}$ let $Bf(z)$ be the limit as $\varepsilon \to 0^+$ of
@@ -78,9 +80,10 @@ everywhere strongly measurable $f : \mathbb{C} \to \mathbb{C}$ (taken to be $0$ 
 such $C$) equals $1$.
 
 Source: the `L²` isometry recorded in Bañuelos--Janakiraman (2008),
-introduction: `‖B‖₂ = 1`. Known literature result; the Fourier-side
-proof is not supplied here. -/
-theorem_wanted l2Norm_wanted :
-    beurlingNorm 2 = 1
+introduction: `‖B‖₂ = 1`. Proved via
+`MathlibExt.Analysis.BeurlingAhlforsL2Lehto.l2Norm`. -/
+theorem l2Norm_wanted :
+    beurlingNorm 2 = 1 :=
+  MathlibExt.Analysis.BeurlingAhlforsL2Lehto.l2Norm
 
 end MathlibExt.Analysis.BeurlingAhlforsWanted
