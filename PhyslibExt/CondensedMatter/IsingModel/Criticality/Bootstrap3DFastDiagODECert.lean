@@ -1036,55 +1036,138 @@ theorem div_le_ceilDivF {S : ℕ} (hS : 0 < S) (z : ℤ) :
 
 /-- General mixed-sign fallback for outward-rounded interval multiplication at scale `S`. -/
 def SInterval.mulF_fallback (S : ℕ) (I J : SInterval) : SInterval :=
-  let p1 := I.lo * J.lo
-  let p2 := I.lo * J.hi
-  let p3 := I.hi * J.lo
-  let p4 := I.hi * J.hi
-  ⟨floorDivF S (intMinF (intMinF p1 p2) (intMinF p3 p4)),
-   ceilDivF S (intMaxF (intMaxF p1 p2) (intMaxF p3 p4))⟩
+  forceInt (I.lo * J.lo) fun p1 =>
+  forceInt (I.lo * J.hi) fun p2 =>
+  forceInt (I.hi * J.lo) fun p3 =>
+  forceInt (I.hi * J.hi) fun p4 =>
+    ⟨floorDivF S (intMinF (intMinF p1 p2) (intMinF p3 p4)),
+     ceilDivF S (intMaxF (intMaxF p1 p2) (intMaxF p3 p4))⟩
 
-/-- Pure-`Nat` sign-split outward-rounded interval multiplication at scale `S`.
-Handles all four definite-sign quadrants with ONLY 2 `Nat.mul` + 2 `Nat.div` calls and zero
-`min`/`max` comparisons, using nested 2-way matches for fast elaboration. -/
-def SInterval.mulF (S : ℕ) (I J : SInterval) : SInterval :=
-  match I.lo, I.hi with
-  | Int.ofNat al, Int.ofNat ah =>
-    match J.lo, J.hi with
-    | Int.ofNat cl, Int.ofNat ch =>
-      let lo := Int.ofNat (Nat.div (Nat.mul al cl) S)
-      let hi := match Nat.mul ah ch with
-        | 0 => 0
-        | n + 1 => Int.ofNat (Nat.add (Nat.div n S) 1)
-      ⟨lo, hi⟩
-    | Int.negSucc cl, Int.negSucc ch =>
+/-- Helper for `SInterval.mulF` when `I = [al, ah]` with `al, ah ≥ 0` and `(al, ah) ≠ (0, 0)`. -/
+def SInterval.mulF_pos (S : ℕ) (I J : SInterval) (al ah : ℕ) : SInterval :=
+  match J.lo with
+  | Int.ofNat cl =>
+    match J.hi with
+    | Int.ofNat ch =>
+      if cl == 0 && ch == 0 then SInterval.zero
+      else
+        let lo := Int.ofNat (Nat.div (Nat.mul al cl) S)
+        let hi := match Nat.mul ah ch with
+          | 0 => 0
+          | n + 1 => Int.ofNat (Nat.add (Nat.div n S) 1)
+        ⟨lo, hi⟩
+    | Int.negSucc _ => SInterval.mulF_fallback S I J
+  | Int.negSucc cl =>
+    match J.hi with
+    | Int.negSucc ch =>
       let lo := match Nat.mul ah (Nat.add cl 1) with
         | 0 => 0
         | n + 1 => Int.negSucc (Nat.div n S)
       let hi := Int.negOfNat (Nat.div (Nat.mul al (Nat.add ch 1)) S)
       ⟨lo, hi⟩
-    | _, _ => SInterval.mulF_fallback S I J
-  | Int.negSucc al, Int.negSucc ah =>
-    match J.lo, J.hi with
-    | Int.ofNat cl, Int.ofNat ch =>
-      let lo := match Nat.mul (Nat.add al 1) ch with
+    | Int.ofNat ch =>
+      let lo := match Nat.mul ah (Nat.add cl 1) with
         | 0 => 0
         | n + 1 => Int.negSucc (Nat.div n S)
-      let hi := Int.negOfNat (Nat.div (Nat.mul (Nat.add ah 1) cl) S)
+      let hi := match Nat.mul ah ch with
+        | 0 => 0
+        | n + 1 => Int.ofNat (Nat.add (Nat.div n S) 1)
       ⟨lo, hi⟩
-    | Int.negSucc cl, Int.negSucc ch =>
+
+/-- Helper for `SInterval.mulF` when `I = [-(al+1), -(ah+1)]` (strictly negative). -/
+def SInterval.mulF_neg (S : ℕ) (I J : SInterval) (al ah : ℕ) : SInterval :=
+  match J.lo with
+  | Int.ofNat cl =>
+    match J.hi with
+    | Int.ofNat ch =>
+      if cl == 0 && ch == 0 then SInterval.zero
+      else
+        let lo := match Nat.mul (Nat.add al 1) ch with
+          | 0 => 0
+          | n + 1 => Int.negSucc (Nat.div n S)
+        let hi := Int.negOfNat (Nat.div (Nat.mul (Nat.add ah 1) cl) S)
+        ⟨lo, hi⟩
+    | Int.negSucc _ => SInterval.mulF_fallback S I J
+  | Int.negSucc cl =>
+    match J.hi with
+    | Int.negSucc ch =>
       let lo := Int.ofNat (Nat.div (Nat.mul (Nat.add ah 1) (Nat.add ch 1)) S)
       let hi := match Nat.mul (Nat.add al 1) (Nat.add cl 1) with
         | 0 => 0
         | n + 1 => Int.ofNat (Nat.add (Nat.div n S) 1)
       ⟨lo, hi⟩
-    | _, _ => SInterval.mulF_fallback S I J
-  | _, _ => SInterval.mulF_fallback S I J
+    | Int.ofNat ch =>
+      let lo := match Nat.mul (Nat.add al 1) ch with
+        | 0 => 0
+        | n + 1 => Int.negSucc (Nat.div n S)
+      let hi := match Nat.mul (Nat.add al 1) (Nat.add cl 1) with
+        | 0 => 0
+        | n + 1 => Int.ofNat (Nat.add (Nat.div n S) 1)
+      ⟨lo, hi⟩
+
+/-- Helper for `SInterval.mulF` when `I = [-(al+1), ah]` (straddles zero, e.g. `.rem`). -/
+def SInterval.mulF_mix (S : ℕ) (I J : SInterval) (al ah : ℕ) : SInterval :=
+  match J.lo with
+  | Int.ofNat cl =>
+    match J.hi with
+    | Int.ofNat ch =>
+      if cl == 0 && ch == 0 then SInterval.zero
+      else
+        let lo := match Nat.mul (Nat.add al 1) ch with
+          | 0 => 0
+          | n + 1 => Int.negSucc (Nat.div n S)
+        let hi := match Nat.mul ah ch with
+          | 0 => 0
+          | n + 1 => Int.ofNat (Nat.add (Nat.div n S) 1)
+        ⟨lo, hi⟩
+    | Int.negSucc _ => SInterval.mulF_fallback S I J
+  | Int.negSucc cl =>
+    match J.hi with
+    | Int.negSucc _ =>
+      let lo := match Nat.mul ah (Nat.add cl 1) with
+        | 0 => 0
+        | n + 1 => Int.negSucc (Nat.div n S)
+      let hi := match Nat.mul (Nat.add al 1) (Nat.add cl 1) with
+        | 0 => 0
+        | n + 1 => Int.ofNat (Nat.add (Nat.div n S) 1)
+      ⟨lo, hi⟩
+    | Int.ofNat ch =>
+      forceNat (Nat.mul (Nat.add al 1) ch) fun m1 =>
+      forceNat (Nat.mul ah (Nat.add cl 1)) fun m2 =>
+      forceNat (Nat.mul (Nat.add al 1) (Nat.add cl 1)) fun p1 =>
+      forceNat (Nat.mul ah ch) fun p2 =>
+        let m := if Nat.ble m1 m2 then m2 else m1
+        let p := if Nat.ble p1 p2 then p2 else p1
+        let lo := match m with
+          | 0 => 0
+          | n + 1 => Int.negSucc (Nat.div n S)
+        let hi := match p with
+          | 0 => 0
+          | n + 1 => Int.ofNat (Nat.add (Nat.div n S) 1)
+        ⟨lo, hi⟩
+
+/-- Pure-`Nat` sign-split outward-rounded interval multiplication at scale `S`.
+Handles all 9 valid sign quadrants (including straddling-zero `.rem` intervals) in pure `Nat`
+arithmetic with strict input forcing and zero-interval short-circuiting. -/
+def SInterval.mulF (S : ℕ) (I J : SInterval) : SInterval :=
+  I.strict fun I =>
+  match I.lo with
+  | Int.ofNat al =>
+    match I.hi with
+    | Int.ofNat ah =>
+      if al == 0 && ah == 0 then SInterval.zero
+      else J.strict fun J => SInterval.mulF_pos S I J al ah
+    | Int.negSucc _ => SInterval.mulF_fallback S I J
+  | Int.negSucc al =>
+    match I.hi with
+    | Int.negSucc ah => J.strict fun J => SInterval.mulF_neg S I J al ah
+    | Int.ofNat ah => J.strict fun J => SInterval.mulF_mix S I J al ah
 
 private theorem SInterval.mem_mulF_fallback {S : ℕ} (hS : 0 < S) {I J : SInterval} {x y : ℝ}
     (hx : I.Mem S x) (hy : J.Mem S y) :
     (SInterval.mulF_fallback S I J).Mem S (x * y) := by
   unfold SInterval.mulF_fallback
-  dsimp only
+  simp only [forceInt_eq]
   have hSR : (0 : ℝ) < (S : ℝ) := by exact_mod_cast hS
   set p1 := I.lo * J.lo
   set p2 := I.lo * J.hi
@@ -1183,6 +1266,20 @@ private theorem SInterval.mem_mulF_of_bounds {S : ℕ} (hS : 0 < S) {lo hi : ℤ
     have hdiv : x * y * (S : ℝ) ≤ (hi : ℝ) / (S : ℝ) := by rw [le_div_iff₀ hSR]; linarith
     rw [le_div_iff₀ hSR]; linarith
 
+private theorem SInterval.mem_mulF_zero_left {S : ℕ} {x y : ℝ}
+    (hx : (SInterval.mk (Int.ofNat 0) (Int.ofNat 0)).Mem S x) :
+    SInterval.zero.Mem S (x * y) := by
+  have h1 := hx.1; have h2 := hx.2
+  simp only [Int.ofNat_eq_natCast, Nat.cast_zero, Int.cast_zero, zero_div] at h1 h2
+  have hx0 : x = 0 := le_antisymm h2 h1
+  rw [hx0, zero_mul]
+  exact SInterval.mem_zero S
+
+private theorem SInterval.mem_mulF_zero_right {S : ℕ} {x y : ℝ}
+    (hy : (SInterval.mk (Int.ofNat 0) (Int.ofNat 0)).Mem S y) :
+    SInterval.zero.Mem S (x * y) := by
+  rw [mul_comm]; exact SInterval.mem_mulF_zero_left hy
+
 private theorem SInterval.mem_mulF_pp {S : ℕ} (hS : 0 < S) {al ah cl ch : ℕ} {x y : ℝ}
     (hx : (SInterval.mk (Int.ofNat al) (Int.ofNat ah)).Mem S x)
     (hy : (SInterval.mk (Int.ofNat cl) (Int.ofNat ch)).Mem S y) :
@@ -1233,6 +1330,36 @@ private theorem SInterval.mem_mulF_pn {S : ℕ} (hS : 0 < S) {al ah cl ch : ℕ}
   · simp only [Int.ofNat_eq_natCast, Nat.mul_eq, Nat.add_eq]; push_cast
     nlinarith [hx1, hx2, hy1, hy2, Nat.cast_nonneg (α := ℝ) al, Nat.cast_nonneg (α := ℝ) ah,
       Nat.cast_nonneg (α := ℝ) cl, Nat.cast_nonneg (α := ℝ) ch]
+
+private theorem SInterval.mem_mulF_pm {S : ℕ} (hS : 0 < S) {al ah cl ch : ℕ} {x y : ℝ}
+    (hx : (SInterval.mk (Int.ofNat al) (Int.ofNat ah)).Mem S x)
+    (hy : (SInterval.mk (Int.negSucc cl) (Int.ofNat ch)).Mem S y) :
+    (SInterval.mk
+      (match Nat.mul ah (Nat.add cl 1) with
+        | 0 => 0
+        | n + 1 => Int.negSucc (Nat.div n S))
+      (match Nat.mul ah ch with
+        | 0 => 0
+        | n + 1 => Int.ofNat (Nat.add (Nat.div n S) 1))).Mem S (x * y) := by
+  have hSR : (0 : ℝ) < (S : ℝ) := by exact_mod_cast hS
+  have hx1 : (al : ℝ) ≤ x * (S : ℝ) := by
+    have := (div_le_iff₀ hSR).mp hx.1; simpa using this
+  have hx2 : x * (S : ℝ) ≤ (ah : ℝ) := by
+    have := (le_div_iff₀ hSR).mp hx.2; simpa using this
+  have hy1 : -((cl : ℝ) + 1) ≤ y * (S : ℝ) := by
+    have := (div_le_iff₀ hSR).mp hy.1; simpa [Int.cast_negSucc] using this
+  have hy2 : y * (S : ℝ) ≤ (ch : ℝ) := by
+    have := (le_div_iff₀ hSR).mp hy.2; simpa using this
+  rw [negNat_floorDiv_eq, posNat_ceilDiv_eq]
+  refine SInterval.mem_mulF_of_bounds hS ?_ ?_
+  · simp only [Int.ofNat_eq_natCast, Nat.mul_eq, Nat.add_eq]; push_cast
+    by_cases hy0 : 0 ≤ y * (S : ℝ) <;>
+      nlinarith [hx1, hx2, hy1, hy2, Nat.cast_nonneg (α := ℝ) al, Nat.cast_nonneg (α := ℝ) ah,
+        Nat.cast_nonneg (α := ℝ) cl, Nat.cast_nonneg (α := ℝ) ch]
+  · simp only [Int.ofNat_eq_natCast, Nat.mul_eq]; push_cast
+    by_cases hy0 : 0 ≤ y * (S : ℝ) <;>
+      nlinarith [hx1, hx2, hy1, hy2, Nat.cast_nonneg (α := ℝ) al, Nat.cast_nonneg (α := ℝ) ah,
+        Nat.cast_nonneg (α := ℝ) cl, Nat.cast_nonneg (α := ℝ) ch]
 
 private theorem SInterval.mem_mulF_np {S : ℕ} (hS : 0 < S) {al ah cl ch : ℕ} {x y : ℝ}
     (hx : (SInterval.mk (Int.negSucc al) (Int.negSucc ah)).Mem S x)
@@ -1287,38 +1414,227 @@ private theorem SInterval.mem_mulF_nn {S : ℕ} (hS : 0 < S) {al ah cl ch : ℕ}
     nlinarith [hx1, hx2, hy1, hy2, Nat.cast_nonneg (α := ℝ) al, Nat.cast_nonneg (α := ℝ) ah,
       Nat.cast_nonneg (α := ℝ) cl, Nat.cast_nonneg (α := ℝ) ch]
 
+private theorem SInterval.mem_mulF_nm {S : ℕ} (hS : 0 < S) {al ah cl ch : ℕ} {x y : ℝ}
+    (hx : (SInterval.mk (Int.negSucc al) (Int.negSucc ah)).Mem S x)
+    (hy : (SInterval.mk (Int.negSucc cl) (Int.ofNat ch)).Mem S y) :
+    (SInterval.mk
+      (match Nat.mul (Nat.add al 1) ch with
+        | 0 => 0
+        | n + 1 => Int.negSucc (Nat.div n S))
+      (match Nat.mul (Nat.add al 1) (Nat.add cl 1) with
+        | 0 => 0
+        | n + 1 => Int.ofNat (Nat.add (Nat.div n S) 1))).Mem S (x * y) := by
+  have hSR : (0 : ℝ) < (S : ℝ) := by exact_mod_cast hS
+  have hx1 : -((al : ℝ) + 1) ≤ x * (S : ℝ) := by
+    have := (div_le_iff₀ hSR).mp hx.1; simpa [Int.cast_negSucc] using this
+  have hx2 : x * (S : ℝ) ≤ -((ah : ℝ) + 1) := by
+    have := (le_div_iff₀ hSR).mp hx.2; simpa [Int.cast_negSucc] using this
+  have hy1 : -((cl : ℝ) + 1) ≤ y * (S : ℝ) := by
+    have := (div_le_iff₀ hSR).mp hy.1; simpa [Int.cast_negSucc] using this
+  have hy2 : y * (S : ℝ) ≤ (ch : ℝ) := by
+    have := (le_div_iff₀ hSR).mp hy.2; simpa using this
+  rw [negNat_floorDiv_eq, posNat_ceilDiv_eq]
+  refine SInterval.mem_mulF_of_bounds hS ?_ ?_
+  · simp only [Int.ofNat_eq_natCast, Nat.mul_eq, Nat.add_eq]; push_cast
+    by_cases hy0 : 0 ≤ y * (S : ℝ) <;>
+      nlinarith [hx1, hx2, hy1, hy2, Nat.cast_nonneg (α := ℝ) al, Nat.cast_nonneg (α := ℝ) ah,
+        Nat.cast_nonneg (α := ℝ) cl, Nat.cast_nonneg (α := ℝ) ch]
+  · simp only [Int.ofNat_eq_natCast, Nat.mul_eq, Nat.add_eq]; push_cast
+    by_cases hy0 : 0 ≤ y * (S : ℝ) <;>
+      nlinarith [hx1, hx2, hy1, hy2, Nat.cast_nonneg (α := ℝ) al, Nat.cast_nonneg (α := ℝ) ah,
+        Nat.cast_nonneg (α := ℝ) cl, Nat.cast_nonneg (α := ℝ) ch]
+
+private theorem SInterval.mem_mulF_mp {S : ℕ} (hS : 0 < S) {al ah cl ch : ℕ} {x y : ℝ}
+    (hx : (SInterval.mk (Int.negSucc al) (Int.ofNat ah)).Mem S x)
+    (hy : (SInterval.mk (Int.ofNat cl) (Int.ofNat ch)).Mem S y) :
+    (SInterval.mk
+      (match Nat.mul (Nat.add al 1) ch with
+        | 0 => 0
+        | n + 1 => Int.negSucc (Nat.div n S))
+      (match Nat.mul ah ch with
+        | 0 => 0
+        | n + 1 => Int.ofNat (Nat.add (Nat.div n S) 1))).Mem S (x * y) := by
+  have h := SInterval.mem_mulF_pm hS hy hx
+  rw [mul_comm] at h
+  simp only [Nat.mul_eq] at h ⊢
+  rw [Nat.mul_comm ch (Nat.add al 1), Nat.mul_comm ch ah] at h
+  exact h
+
+private theorem SInterval.mem_mulF_mn {S : ℕ} (hS : 0 < S) {al ah cl ch : ℕ} {x y : ℝ}
+    (hx : (SInterval.mk (Int.negSucc al) (Int.ofNat ah)).Mem S x)
+    (hy : (SInterval.mk (Int.negSucc cl) (Int.negSucc ch)).Mem S y) :
+    (SInterval.mk
+      (match Nat.mul ah (Nat.add cl 1) with
+        | 0 => 0
+        | n + 1 => Int.negSucc (Nat.div n S))
+      (match Nat.mul (Nat.add al 1) (Nat.add cl 1) with
+        | 0 => 0
+        | n + 1 => Int.ofNat (Nat.add (Nat.div n S) 1))).Mem S (x * y) := by
+  have h := SInterval.mem_mulF_nm hS hy hx
+  rw [mul_comm] at h
+  simp only [Nat.mul_eq] at h ⊢
+  rw [Nat.mul_comm (Nat.add cl 1) ah, Nat.mul_comm (Nat.add cl 1) (Nat.add al 1)] at h
+  exact h
+
+private theorem SInterval.mem_mulF_mm {S : ℕ} (hS : 0 < S) {al ah cl ch : ℕ} {x y : ℝ}
+    (hx : (SInterval.mk (Int.negSucc al) (Int.ofNat ah)).Mem S x)
+    (hy : (SInterval.mk (Int.negSucc cl) (Int.ofNat ch)).Mem S y) :
+    (forceNat (Nat.mul (Nat.add al 1) ch) fun m1 =>
+     forceNat (Nat.mul ah (Nat.add cl 1)) fun m2 =>
+     forceNat (Nat.mul (Nat.add al 1) (Nat.add cl 1)) fun p1 =>
+     forceNat (Nat.mul ah ch) fun p2 =>
+      let m := if Nat.ble m1 m2 then m2 else m1
+      let p := if Nat.ble p1 p2 then p2 else p1
+      SInterval.mk
+        (match m with
+          | 0 => 0
+          | n + 1 => Int.negSucc (Nat.div n S))
+        (match p with
+          | 0 => 0
+          | n + 1 => Int.ofNat (Nat.add (Nat.div n S) 1))).Mem S (x * y) := by
+  simp only [forceNat_eq]
+  have hSR : (0 : ℝ) < (S : ℝ) := by exact_mod_cast hS
+  have hx1 : -((al : ℝ) + 1) ≤ x * (S : ℝ) := by
+    have := (div_le_iff₀ hSR).mp hx.1; simpa [Int.cast_negSucc] using this
+  have hx2 : x * (S : ℝ) ≤ (ah : ℝ) := by
+    have := (le_div_iff₀ hSR).mp hx.2; simpa using this
+  have hy1 : -((cl : ℝ) + 1) ≤ y * (S : ℝ) := by
+    have := (div_le_iff₀ hSR).mp hy.1; simpa [Int.cast_negSucc] using this
+  have hy2 : y * (S : ℝ) ≤ (ch : ℝ) := by
+    have := (le_div_iff₀ hSR).mp hy.2; simpa using this
+  set m1 := Nat.mul (Nat.add al 1) ch
+  set m2 := Nat.mul ah (Nat.add cl 1)
+  set p1 := Nat.mul (Nat.add al 1) (Nat.add cl 1)
+  set p2 := Nat.mul ah ch
+  set m := if Nat.ble m1 m2 then m2 else m1
+  set p := if Nat.ble p1 p2 then p2 else p1
+  rw [negNat_floorDiv_eq, posNat_ceilDiv_eq]
+  have hm1 : (m1 : ℝ) ≤ (m : ℝ) := by
+    dsimp only [m]
+    cases h : Nat.ble m1 m2
+    · simp
+    · simp only [↓reduceIte]; exact_mod_cast Nat.le_of_ble_eq_true h
+  have hm2 : (m2 : ℝ) ≤ (m : ℝ) := by
+    dsimp only [m]
+    cases h : Nat.ble m1 m2
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      exact_mod_cast (nat_gt_of_ble_false h).le
+    · simp
+  have hp1 : (p1 : ℝ) ≤ (p : ℝ) := by
+    dsimp only [p]
+    cases h : Nat.ble p1 p2
+    · simp
+    · simp only [↓reduceIte]; exact_mod_cast Nat.le_of_ble_eq_true h
+  have hp2 : (p2 : ℝ) ≤ (p : ℝ) := by
+    dsimp only [p]
+    cases h : Nat.ble p1 p2
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      exact_mod_cast (nat_gt_of_ble_false h).le
+    · simp
+  have hm1' : ((al : ℝ) + 1) * (ch : ℝ) ≤ (m : ℝ) := by
+    simpa [m1, Nat.mul_eq, Nat.add_eq] using hm1
+  have hm2' : (ah : ℝ) * ((cl : ℝ) + 1) ≤ (m : ℝ) := by
+    simpa [m2, Nat.mul_eq, Nat.add_eq] using hm2
+  have hp1' : ((al : ℝ) + 1) * ((cl : ℝ) + 1) ≤ (p : ℝ) := by
+    simpa [p1, Nat.mul_eq, Nat.add_eq] using hp1
+  have hp2' : (ah : ℝ) * (ch : ℝ) ≤ (p : ℝ) := by
+    simpa [p2, Nat.mul_eq, Nat.add_eq] using hp2
+  refine SInterval.mem_mulF_of_bounds hS ?_ ?_
+  · simp only [Int.cast_neg, Int.ofNat_eq_natCast, Int.cast_natCast]
+    by_cases hx0 : 0 ≤ x * (S : ℝ) <;> by_cases hy0 : 0 ≤ y * (S : ℝ) <;>
+      nlinarith [hx1, hx2, hy1, hy2, hm1', hm2',
+        Nat.cast_nonneg (α := ℝ) al, Nat.cast_nonneg (α := ℝ) ah,
+        Nat.cast_nonneg (α := ℝ) cl, Nat.cast_nonneg (α := ℝ) ch]
+  · simp only [Int.ofNat_eq_natCast, Int.cast_natCast]
+    by_cases hx0 : 0 ≤ x * (S : ℝ) <;> by_cases hy0 : 0 ≤ y * (S : ℝ) <;>
+      nlinarith [hx1, hx2, hy1, hy2, hp1', hp2',
+        Nat.cast_nonneg (α := ℝ) al, Nat.cast_nonneg (α := ℝ) ah,
+        Nat.cast_nonneg (α := ℝ) cl, Nat.cast_nonneg (α := ℝ) ch]
+
+private theorem SInterval.mem_mulF_pos {S : ℕ} (hS : 0 < S) {al ah : ℕ} {J : SInterval}
+    {x y : ℝ} (hx : (SInterval.mk (Int.ofNat al) (Int.ofNat ah)).Mem S x) (hy : J.Mem S y) :
+    (SInterval.mulF_pos S ⟨Int.ofNat al, Int.ofNat ah⟩ J al ah).Mem S (x * y) := by
+  rcases J with ⟨jlo, jhi⟩
+  unfold SInterval.mulF_pos
+  cases jlo with
+  | ofNat cl =>
+    cases jhi with
+    | ofNat ch =>
+      dsimp only
+      split_ifs with h0
+      · simp only [Bool.and_eq_true, beq_iff_eq] at h0
+        rcases h0 with ⟨rfl, rfl⟩
+        exact SInterval.mem_mulF_zero_right hy
+      · exact SInterval.mem_mulF_pp hS hx hy
+    | negSucc ch => exact SInterval.mem_mulF_fallback hS hx hy
+  | negSucc cl =>
+    cases jhi with
+    | negSucc ch => exact SInterval.mem_mulF_pn hS hx hy
+    | ofNat ch => exact SInterval.mem_mulF_pm hS hx hy
+
+private theorem SInterval.mem_mulF_neg {S : ℕ} (hS : 0 < S) {al ah : ℕ} {J : SInterval}
+    {x y : ℝ} (hx : (SInterval.mk (Int.negSucc al) (Int.negSucc ah)).Mem S x) (hy : J.Mem S y) :
+    (SInterval.mulF_neg S ⟨Int.negSucc al, Int.negSucc ah⟩ J al ah).Mem S (x * y) := by
+  rcases J with ⟨jlo, jhi⟩
+  unfold SInterval.mulF_neg
+  cases jlo with
+  | ofNat cl =>
+    cases jhi with
+    | ofNat ch =>
+      dsimp only
+      split_ifs with h0
+      · simp only [Bool.and_eq_true, beq_iff_eq] at h0
+        rcases h0 with ⟨rfl, rfl⟩
+        exact SInterval.mem_mulF_zero_right hy
+      · exact SInterval.mem_mulF_np hS hx hy
+    | negSucc ch => exact SInterval.mem_mulF_fallback hS hx hy
+  | negSucc cl =>
+    cases jhi with
+    | negSucc ch => exact SInterval.mem_mulF_nn hS hx hy
+    | ofNat ch => exact SInterval.mem_mulF_nm hS hx hy
+
+private theorem SInterval.mem_mulF_mix {S : ℕ} (hS : 0 < S) {al ah : ℕ} {J : SInterval}
+    {x y : ℝ} (hx : (SInterval.mk (Int.negSucc al) (Int.ofNat ah)).Mem S x) (hy : J.Mem S y) :
+    (SInterval.mulF_mix S ⟨Int.negSucc al, Int.ofNat ah⟩ J al ah).Mem S (x * y) := by
+  rcases J with ⟨jlo, jhi⟩
+  unfold SInterval.mulF_mix
+  cases jlo with
+  | ofNat cl =>
+    cases jhi with
+    | ofNat ch =>
+      dsimp only
+      split_ifs with h0
+      · simp only [Bool.and_eq_true, beq_iff_eq] at h0
+        rcases h0 with ⟨rfl, rfl⟩
+        exact SInterval.mem_mulF_zero_right hy
+      · exact SInterval.mem_mulF_mp hS hx hy
+    | negSucc ch => exact SInterval.mem_mulF_fallback hS hx hy
+  | negSucc cl =>
+    cases jhi with
+    | negSucc ch => exact SInterval.mem_mulF_mn hS hx hy
+    | ofNat ch => exact SInterval.mem_mulF_mm hS hx hy
+
 /-- Soundness of pure-`Nat` sign-split `SInterval.mulF`. -/
 theorem SInterval.mem_mulF {S : ℕ} (hS : 0 < S) {I J : SInterval} {x y : ℝ}
     (hx : I.Mem S x) (hy : J.Mem S y) : (I.mulF S J).Mem S (x * y) := by
-  rcases I with ⟨ilo, ihi⟩; rcases J with ⟨jlo, jhi⟩
+  rcases I with ⟨ilo, ihi⟩
   unfold SInterval.mulF
+  simp only [SInterval.strict_eq]
   cases ilo with
   | ofNat al =>
     cases ihi with
     | ofNat ah =>
-      cases jlo with
-      | ofNat cl =>
-        cases jhi with
-        | ofNat ch => exact SInterval.mem_mulF_pp hS hx hy
-        | negSucc ch => exact SInterval.mem_mulF_fallback hS hx hy
-      | negSucc cl =>
-        cases jhi with
-        | ofNat ch => exact SInterval.mem_mulF_fallback hS hx hy
-        | negSucc ch => exact SInterval.mem_mulF_pn hS hx hy
+      dsimp only
+      split_ifs with h0
+      · simp only [Bool.and_eq_true, beq_iff_eq] at h0
+        rcases h0 with ⟨rfl, rfl⟩
+        exact SInterval.mem_mulF_zero_left hx
+      · exact SInterval.mem_mulF_pos hS hx hy
     | negSucc ah => exact SInterval.mem_mulF_fallback hS hx hy
   | negSucc al =>
     cases ihi with
-    | ofNat ah => exact SInterval.mem_mulF_fallback hS hx hy
-    | negSucc ah =>
-      cases jlo with
-      | ofNat cl =>
-        cases jhi with
-        | ofNat ch => exact SInterval.mem_mulF_np hS hx hy
-        | negSucc ch => exact SInterval.mem_mulF_fallback hS hx hy
-      | negSucc cl =>
-        cases jhi with
-        | ofNat ch => exact SInterval.mem_mulF_fallback hS hx hy
-        | negSucc ch => exact SInterval.mem_mulF_nn hS hx hy
+    | negSucc ah => exact SInterval.mem_mulF_neg hS hx hy
+    | ofNat ah => exact SInterval.mem_mulF_mix hS hx hy
 
 /-- Fast pure-`Nat` positive-denominator division `I / J` for `0 < J.lo`. -/
 def SInterval.divPosF (S : ℕ) (I J : SInterval) : SInterval :=
@@ -1593,20 +1909,16 @@ theorem TM2.mem_polyRangeF {S : ℕ} (hS : 0 < S) {h : ℝ} {hI : SInterval}
 /-- Fast `TM2` multiplication using `SInterval.mulF`. -/
 def TM2.mulF (S : ℕ) (hI : SInterval) (M N : TM2) : TM2 :=
   hI.strict fun hI => M.strict fun M => N.strict fun N =>
-    let h2 := hI.mulF S hI
-    let h3 := h2.mulF S hI
-    let h4 := h2.mulF S h2
-    let z3 : SInterval := ⟨0, h3.hi⟩
-    let z4 : SInterval := ⟨0, h4.hi⟩
     let c0 := M.c0.mulF S N.c0
     let c1 := (M.c0.mulF S N.c1).add (M.c1.mulF S N.c0)
     let c2 := ((M.c0.mulF S N.c2).add (M.c1.mulF S N.c1)).add (M.c2.mulF S N.c0)
     let d3 := (M.c1.mulF S N.c2).add (M.c2.mulF S N.c1)
     let d4 := M.c2.mulF S N.c2
-    let rM := M.polyRangeF S hI
-    let rN := N.polyRangeF S hI
-    let rem := (((d3.mulF S z3).add (d4.mulF S z4)).add
-      ((rM.mulF S N.rem).add (M.rem.mulF S rN))).add (M.rem.mulF S N.rem)
+    let rem :=
+      (hI.mulF S hI).strict fun h2 =>
+        (((d3.mulF S ⟨0, (h2.mulF S hI).hi⟩).add (d4.mulF S ⟨0, (h2.mulF S h2).hi⟩)).add
+          ((N.rem.mulF S (M.polyRangeF S hI)).add (M.rem.mulF S (N.polyRangeF S hI)))).add
+          (M.rem.mulF S N.rem)
     ⟨c0, c1, c2, rem⟩
 
 theorem TM2.mem_mulF {S : ℕ} (hS : 0 < S) {h : ℝ} {hI : SInterval} (hh : hI.Mem S h)
@@ -1646,13 +1958,13 @@ theorem TM2.mem_mulF {S : ℕ} (hS : 0 < S) {h : ℝ} {hI : SInterval} (hh : hI.
     have hd4 := SInterval.mem_mulF hS (SInterval.mem_mulF hS ha2 hb2) ht4
     have hrM := TM2.mem_polyRangeF hS hh ha0 ha1 ha2 ht0 ht1
     have hrN := TM2.mem_polyRangeF hS hh hb0 hb1 hb2 ht0 ht1
-    have h1 := SInterval.mem_mulF hS hrM (hrn t ht0 ht1)
+    have h1 := SInterval.mem_mulF hS (hrn t ht0 ht1) hrM
     have h2' := SInterval.mem_mulF hS (hrm t ht0 ht1) hrN
     have h3' := SInterval.mem_mulF hS (hrm t ht0 ht1) (hrn t ht0 ht1)
     have hall := SInterval.mem_add
       (SInterval.mem_add (SInterval.mem_add hd3 hd4) (SInterval.mem_add h1 h2')) h3'
     have heq : ((a1 * b2 + a2 * b1) * t ^ 3 + a2 * b2 * t ^ 4) +
-        ((a0 + a1 * t + a2 * t ^ 2) * (g t - (b0 + b1 * t + b2 * t ^ 2)) +
+        ((g t - (b0 + b1 * t + b2 * t ^ 2)) * (a0 + a1 * t + a2 * t ^ 2) +
           (f t - (a0 + a1 * t + a2 * t ^ 2)) * (b0 + b1 * t + b2 * t ^ 2)) +
         (f t - (a0 + a1 * t + a2 * t ^ 2)) * (g t - (b0 + b1 * t + b2 * t ^ 2)) =
         f t * g t - (a0 * b0 + (a0 * b1 + a1 * b0) * t +

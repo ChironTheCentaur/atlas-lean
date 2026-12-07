@@ -2136,6 +2136,309 @@ theorem oddRpDiagODECoeffsTM2Lin_pole_mem {S : ℕ} (hS : 0 < S) {δ0 hδ hD : �
             hΔ hc2 hc4 K' (by omega) (by omega) _ (by simp) h0 hok
           intro k hk; exact hres.2 k (by omega)
 
+/-- Homogeneous `U`-branch of the pole-cancelled odd radial ODE (`u_0 = 1, u_1 = 0`). -/
+noncomputable def oddRpDiagODECoeffPoleU (Δ : ℝ) (ℓ : ℕ) (δ : ℝ) : ℕ → ℝ
+  | 0 => 1
+  | 1 => 0
+  | n + 2 =>
+    let rhs := oddRpDiagODERHSFrom Δ ℓ (-(δ ^ 2 / 4)) (n + 2)
+      (oddRpDiagODECoeffPoleU Δ ℓ δ (n + 1))
+      (oddRpDiagODECoeffPoleU Δ ℓ δ n)
+      (oddRpDiagODECoeffPoleU Δ ℓ δ (n - 1))
+      (oddRpDiagODECoeffPoleU Δ ℓ δ (n - 2))
+      (oddRpDiagODECoeffPoleU Δ ℓ δ (n - 3))
+      (oddRpDiagODECoeffPoleU Δ ℓ δ (n - 4))
+      (oddRpDiagODECoeffPoleU Δ ℓ δ (n - 5))
+    (-rhs) / diagODER0 (Δ + ((n + 2 : ℕ) : ℝ)) (diagODEC2 Δ ℓ) (diagODEC4 Δ ℓ)
+
+/-- Homogeneous `V`-branch of the pole-cancelled odd radial ODE
+(`v_0 = 0, v_1 = 8(Δ - 1)/(Δ + ℓ)`). -/
+noncomputable def oddRpDiagODECoeffPoleV (Δ : ℝ) (ℓ : ℕ) (δ : ℝ) : ℕ → ℝ
+  | 0 => 0
+  | 1 => 8 * (Δ - 1) / (Δ + (ℓ : ℝ))
+  | n + 2 =>
+    let rhs := oddRpDiagODERHSFrom Δ ℓ (-(δ ^ 2 / 4)) (n + 2)
+      (oddRpDiagODECoeffPoleV Δ ℓ δ (n + 1))
+      (oddRpDiagODECoeffPoleV Δ ℓ δ n)
+      (oddRpDiagODECoeffPoleV Δ ℓ δ (n - 1))
+      (oddRpDiagODECoeffPoleV Δ ℓ δ (n - 2))
+      (oddRpDiagODECoeffPoleV Δ ℓ δ (n - 3))
+      (oddRpDiagODECoeffPoleV Δ ℓ δ (n - 4))
+      (oddRpDiagODECoeffPoleV Δ ℓ δ (n - 5))
+    (-rhs) / diagODER0 (Δ + ((n + 2 : ℕ) : ℝ)) (diagODEC2 Δ ℓ) (diagODEC4 Δ ℓ)
+
+private theorem oddRpDiagODECoeffPoleU_add_two (Δ : ℝ) (ℓ : ℕ) (δ : ℝ) (n : ℕ) :
+    oddRpDiagODECoeffPoleU Δ ℓ δ (n + 2) =
+      -oddRpDiagODERHS Δ ℓ (-(δ ^ 2 / 4)) (oddRpDiagODECoeffPoleU Δ ℓ δ) (n + 2) /
+        diagODER0 (Δ + ((n + 2 : ℕ) : ℝ)) (diagODEC2 Δ ℓ) (diagODEC4 Δ ℓ) := by
+  unfold oddRpDiagODECoeffPoleU oddRpDiagODERHS
+  have h1 : n + 2 - 1 = n + 1 := by omega
+  have h2 : n + 2 - 2 = n := by omega
+  have h3 : n + 2 - 3 = n - 1 := by omega
+  have h4 : n + 2 - 4 = n - 2 := by omega
+  have h5 : n + 2 - 5 = n - 3 := by omega
+  have h6 : n + 2 - 6 = n - 4 := by omega
+  have h7 : n + 2 - 7 = n - 5 := by omega
+  rw [h1, h2, h3, h4, h5, h6, h7]
+
+private theorem oddRpDiagODECoeffPoleV_add_two (Δ : ℝ) (ℓ : ℕ) (δ : ℝ) (n : ℕ) :
+    oddRpDiagODECoeffPoleV Δ ℓ δ (n + 2) =
+      -oddRpDiagODERHS Δ ℓ (-(δ ^ 2 / 4)) (oddRpDiagODECoeffPoleV Δ ℓ δ) (n + 2) /
+        diagODER0 (Δ + ((n + 2 : ℕ) : ℝ)) (diagODEC2 Δ ℓ) (diagODEC4 Δ ℓ) := by
+  unfold oddRpDiagODECoeffPoleV oddRpDiagODERHS
+  have h1 : n + 2 - 1 = n + 1 := by omega
+  have h2 : n + 2 - 2 = n := by omega
+  have h3 : n + 2 - 3 = n - 1 := by omega
+  have h4 : n + 2 - 4 = n - 2 := by omega
+  have h5 : n + 2 - 5 = n - 3 := by omega
+  have h6 : n + 2 - 6 = n - 4 := by omega
+  have h7 : n + 2 - 7 = n - 5 := by omega
+  rw [h1, h2, h3, h4, h5, h6, h7]
+
+private theorem oddRpDiagODERHSFrom_linear (Δ : ℝ) (ℓ : ℕ) (P a b : ℝ) (n : ℕ)
+    (u1 u2 u3 u4 u5 u6 u7 v1 v2 v3 v4 v5 v6 v7 : ℝ) :
+    oddRpDiagODERHSFrom Δ ℓ P n (a * u1 + b * v1) (a * u2 + b * v2) (a * u3 + b * v3)
+      (a * u4 + b * v4) (a * u5 + b * v5) (a * u6 + b * v6) (a * u7 + b * v7) =
+    a * oddRpDiagODERHSFrom Δ ℓ P n u1 u2 u3 u4 u5 u6 u7 +
+    b * oddRpDiagODERHSFrom Δ ℓ P n v1 v2 v3 v4 v5 v6 v7 := by
+  unfold oddRpDiagODERHSFrom
+  dsimp only
+  have hlin : ∀ (p : Prop) [Decidable p] (c u v : ℝ),
+      (if p then c * (a * u + b * v) else 0) =
+        a * (if p then c * u else 0) + b * (if p then c * v else 0) := by
+    intro p _ c u v; split_ifs <;> ring
+  rw [hlin (2 ≤ n), hlin (3 ≤ n), hlin (4 ≤ n), hlin (5 ≤ n), hlin (6 ≤ n), hlin (7 ≤ n)]
+  ring
+
+/-- Exact `(U, V)` linear decomposition of the pole-cancelled odd radial ODE coefficients:
+`c_j^{pole} = (Δ - (ℓ + 1)) · U_j + (δ² / 4) · V_j` for all `j : ℕ`. -/
+theorem oddRpDiagODECoeffPole_eq_UV (Δ : ℝ) (ℓ : ℕ) (δ : ℝ) (j : ℕ) :
+    oddRpDiagODECoeffPole Δ ℓ δ j =
+      (Δ - ((ℓ : ℝ) + 1)) * oddRpDiagODECoeffPoleU Δ ℓ δ j +
+      (δ ^ 2 / 4) * oddRpDiagODECoeffPoleV Δ ℓ δ j := by
+  induction j using Nat.strong_induction_on with
+  | ind j ih =>
+    match j with
+    | 0 =>
+      unfold oddRpDiagODECoeffPole oddRpDiagODECoeffPoleU oddRpDiagODECoeffPoleV; ring
+    | 1 =>
+      unfold oddRpDiagODECoeffPole oddRpDiagODECoeffPoleU oddRpDiagODECoeffPoleV; ring
+    | n + 2 =>
+      rw [oddRpDiagODECoeffPole_add_two, oddRpDiagODECoeffPoleU_add_two,
+        oddRpDiagODECoeffPoleV_add_two]
+      unfold oddRpDiagODERHS
+      have h1 : n + 2 - 1 = n + 1 := by omega
+      have h2 : n + 2 - 2 = n := by omega
+      have h3 : n + 2 - 3 = n - 1 := by omega
+      have h4 : n + 2 - 4 = n - 2 := by omega
+      have h5 : n + 2 - 5 = n - 3 := by omega
+      have h6 : n + 2 - 6 = n - 4 := by omega
+      have h7 : n + 2 - 7 = n - 5 := by omega
+      rw [h1, h2, h3, h4, h5, h6, h7]
+      rw [ih (n + 1) (by omega), ih n (by omega), ih (n - 1) (by omega), ih (n - 2) (by omega),
+        ih (n - 3) (by omega), ih (n - 4) (by omega), ih (n - 5) (by omega)]
+      rw [oddRpDiagODERHSFrom_linear]
+      ring
+
+/-- Computes `K` coefficients of `oddRpDiagODECoeffPoleU` in `TM2Lin`. -/
+def oddRpDiagODECoeffsTM2LinU (S : ℕ) (hDI p0I p1I premI p1hδ2 pFullI hδSym : SInterval)
+    (ΔTM twoC2 c4 : TM2) (ℓ K : ℕ) : List TM2Lin × Bool :=
+  match K with
+  | 0 => ([], true)
+  | 1 => ([TM2Lin.const (TM2.ofInt S 1)], true)
+  | K' + 2 =>
+    oddRpDiagODECoeffsTM2Lin_go S hDI p0I p1I premI p1hδ2 pFullI hδSym ΔTM twoC2 c4 ℓ
+      (K' + 1) K' [TM2Lin.zero, TM2Lin.const (TM2.ofInt S 1)]
+
+/-- Computes `K` coefficients of `oddRpDiagODECoeffPoleV` in `TM2Lin`. -/
+def oddRpDiagODECoeffsTM2LinV (S : ℕ) (hDI p0I p1I premI p1hδ2 pFullI hδSym : SInterval)
+    (ΔTM twoC2 c4 : TM2) (ℓ K : ℕ) : List TM2Lin × Bool :=
+  match K with
+  | 0 => ([], true)
+  | 1 => ([TM2Lin.zero], true)
+  | K' + 2 =>
+    let num1 := (ΔTM.sub (TM2.ofInt S 1)).smulInt 8
+    let den1 := ΔTM.add (TM2.ofInt S (ℓ : ℤ))
+    match num1.divF S hDI den1 with
+    | (f1, ok1) =>
+      if !ok1 then ([], false)
+      else
+        (TM2Lin.const f1).strict fun v1 =>
+          oddRpDiagODECoeffsTM2Lin_go S hDI p0I p1I premI p1hδ2 pFullI hδSym ΔTM twoC2 c4 ℓ
+            (K' + 1) K' [v1, TM2Lin.zero]
+
+private theorem oddRpDiagODECoeffsTM2LinU_mem {S : ℕ} (hS : 0 < S) {δ0 hδ hD : ℝ}
+    {hDI p0I p1I premI p1hδ2 pFullI hδSym : SInterval} (hhD : hDI.Mem S hD)
+    (hp0 : p0I.Mem S (-(δ0 ^ 2 / 4))) (hp1 : p1I.Mem S (-(δ0 / 2)))
+    (hprem : ∀ tδ, -hδ ≤ tδ → tδ ≤ hδ → premI.Mem S (-(tδ ^ 2 / 4)))
+    (hp12 : ∀ tδ, -hδ ≤ tδ → tδ ≤ hδ → p1hδ2.Mem S (-(δ0 / 2) * tδ ^ 2))
+    (hpFull : ∀ tδ, -hδ ≤ tδ → tδ ≤ hδ → pFullI.Mem S (-((δ0 + tδ) ^ 2 / 4)))
+    (hSym : ∀ tδ, -hδ ≤ tδ → tδ ≤ hδ → hδSym.Mem S tδ)
+    {ΔTM twoC2 c4 : TM2} {ΔFun : ℝ → ℝ} (ℓ K : ℕ)
+    (hΔ : ΔTM.Mem S hD ΔFun)
+    (hc2 : twoC2.Mem S hD (fun t => 2 * diagODEC2 (ΔFun t) ℓ))
+    (hc4 : c4.Mem S hD (fun t => diagODEC4 (ΔFun t) ℓ))
+    (hok : (oddRpDiagODECoeffsTM2LinU S hDI p0I p1I premI p1hδ2 pFullI hδSym ΔTM twoC2 c4 ℓ K).2 =
+      true) :
+    ∀ k < K,
+      ((oddRpDiagODECoeffsTM2LinU S hDI p0I p1I premI p1hδ2 pFullI hδSym ΔTM twoC2 c4 ℓ K).1.getD
+        k TM2Lin.zero).Mem S hδ hD
+      (fun tδ t => oddRpDiagODECoeffPoleU (ΔFun t) ℓ (δ0 + tδ) k) := by
+  unfold oddRpDiagODECoeffsTM2LinU at hok ⊢
+  cases K with
+  | zero => intro k hk; omega
+  | succ K1 =>
+    cases K1 with
+    | zero =>
+      intro k hk
+      have hk0 : k = 0 := by omega
+      subst hk0
+      simp only [List.getD_cons_zero]
+      simpa [oddRpDiagODECoeffPoleU] using TM2Lin.mem_const (hδ := hδ) (TM2.mem_ofInt hS hD 1)
+    | succ K' =>
+      have hstep : ∀ tδ t n, 2 ≤ n →
+          oddRpDiagODECoeffPoleU (ΔFun t) ℓ (δ0 + tδ) n =
+          -oddRpDiagODERHS (ΔFun t) ℓ (-((δ0 + tδ) ^ 2 / 4))
+            (oddRpDiagODECoeffPoleU (ΔFun t) ℓ (δ0 + tδ)) n /
+            diagODER0 (ΔFun t + (n : ℝ)) (diagODEC2 (ΔFun t) ℓ) (diagODEC4 (ΔFun t) ℓ) := by
+        intro tδ t n hn
+        obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
+        exact oddRpDiagODECoeffPoleU_add_two (ΔFun t) ℓ (δ0 + tδ) m
+      have h0 : ∀ i < ([TM2Lin.zero, TM2Lin.const (TM2.ofInt S 1)] : List TM2Lin).length,
+          (([TM2Lin.zero, TM2Lin.const (TM2.ofInt S 1)] : List TM2Lin).getD i
+            TM2Lin.zero).Mem S hδ hD
+            (fun tδ t => oddRpDiagODECoeffPoleU (ΔFun t) ℓ (δ0 + tδ) (K' + 1 - K' - i)) := by
+        intro i hi
+        have hi2 : i = 0 ∨ i = 1 := by simp at hi; omega
+        rcases hi2 with rfl | rfl
+        · have : K' + 1 - K' - 0 = 1 := by omega
+          rw [this]; simpa [oddRpDiagODECoeffPoleU] using TM2Lin.mem_zero S hδ hD
+        · have : K' + 1 - K' - 1 = 0 := by omega
+          rw [this]
+          simpa [oddRpDiagODECoeffPoleU] using
+            TM2Lin.mem_const (hδ := hδ) (TM2.mem_ofInt hS hD 1)
+      have hres := oddRpDiagODECoeffsTM2Lin_go_mem hS hhD hp0 hp1 hprem hp12 hpFull hSym ℓ
+        (K' + 1) 2 (by omega) (fun tδ t => oddRpDiagODECoeffPoleU (ΔFun t) ℓ (δ0 + tδ)) hstep
+        hΔ hc2 hc4 K' (by omega) (by omega) _ (by simp) h0 hok
+      intro k hk; exact hres.2 k (by omega)
+
+private theorem oddRpDiagODECoeffsTM2LinV_mem {S : ℕ} (hS : 0 < S) {δ0 hδ hD : ℝ}
+    {hDI p0I p1I premI p1hδ2 pFullI hδSym : SInterval} (hhD : hDI.Mem S hD)
+    (hp0 : p0I.Mem S (-(δ0 ^ 2 / 4))) (hp1 : p1I.Mem S (-(δ0 / 2)))
+    (hprem : ∀ tδ, -hδ ≤ tδ → tδ ≤ hδ → premI.Mem S (-(tδ ^ 2 / 4)))
+    (hp12 : ∀ tδ, -hδ ≤ tδ → tδ ≤ hδ → p1hδ2.Mem S (-(δ0 / 2) * tδ ^ 2))
+    (hpFull : ∀ tδ, -hδ ≤ tδ → tδ ≤ hδ → pFullI.Mem S (-((δ0 + tδ) ^ 2 / 4)))
+    (hSym : ∀ tδ, -hδ ≤ tδ → tδ ≤ hδ → hδSym.Mem S tδ)
+    {ΔTM twoC2 c4 : TM2} {ΔFun : ℝ → ℝ} (ℓ K : ℕ)
+    (hΔ : ΔTM.Mem S hD ΔFun)
+    (hc2 : twoC2.Mem S hD (fun t => 2 * diagODEC2 (ΔFun t) ℓ))
+    (hc4 : c4.Mem S hD (fun t => diagODEC4 (ΔFun t) ℓ))
+    (hok : (oddRpDiagODECoeffsTM2LinV S hDI p0I p1I premI p1hδ2 pFullI hδSym ΔTM twoC2 c4 ℓ K).2 =
+      true) :
+    ∀ k < K,
+      ((oddRpDiagODECoeffsTM2LinV S hDI p0I p1I premI p1hδ2 pFullI hδSym ΔTM twoC2 c4 ℓ K).1.getD
+        k TM2Lin.zero).Mem S hδ hD
+      (fun tδ t => oddRpDiagODECoeffPoleV (ΔFun t) ℓ (δ0 + tδ) k) := by
+  unfold oddRpDiagODECoeffsTM2LinV at hok ⊢
+  cases K with
+  | zero => intro k hk; omega
+  | succ K1 =>
+    cases K1 with
+    | zero =>
+      intro k hk
+      have hk0 : k = 0 := by omega
+      subst hk0
+      simp only [List.getD_cons_zero]
+      simpa [oddRpDiagODECoeffPoleV] using TM2Lin.mem_zero S hδ hD
+    | succ K' =>
+      dsimp only at hok ⊢
+      cases hd : ((ΔTM.sub (TM2.ofInt S 1)).smulInt 8).divF S hDI
+          (ΔTM.add (TM2.ofInt S (ℓ : ℤ))) with
+      | mk f1 ok1 =>
+        rw [hd] at hok
+        dsimp only at hok ⊢
+        cases ok1
+        · simp at hok
+        · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, TM2Lin.strict_eq] at hok ⊢
+          have hf1 : f1.Mem S hD (fun t => (8 * (ΔFun t - 1)) / (ΔFun t + (ℓ : ℝ))) := by
+            have hnum := TM2.mem_smulInt 8 (TM2.mem_sub hΔ (TM2.mem_ofInt hS hD 1))
+            have hden := TM2.mem_add hΔ (TM2.mem_ofInt hS hD (ℓ : ℤ))
+            have hm := TM2.mem_divF hS hhD hnum hden (by rw [hd])
+            rw [hd] at hm
+            have heq : (fun t => (8 * (ΔFun t - 1)) / (ΔFun t + (ℓ : ℝ))) =
+                (fun t => ((8 : ℤ) : ℝ) * (ΔFun t - ((1 : ℤ) : ℝ)) /
+                  (ΔFun t + ((ℓ : ℤ) : ℝ))) := by
+              ext t; push_cast; ring
+            rw [heq]; exact hm
+          have hstep : ∀ tδ t n, 2 ≤ n →
+              oddRpDiagODECoeffPoleV (ΔFun t) ℓ (δ0 + tδ) n =
+              -oddRpDiagODERHS (ΔFun t) ℓ (-((δ0 + tδ) ^ 2 / 4))
+                (oddRpDiagODECoeffPoleV (ΔFun t) ℓ (δ0 + tδ)) n /
+                diagODER0 (ΔFun t + (n : ℝ)) (diagODEC2 (ΔFun t) ℓ) (diagODEC4 (ΔFun t) ℓ) := by
+            intro tδ t n hn
+            obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
+            exact oddRpDiagODECoeffPoleV_add_two (ΔFun t) ℓ (δ0 + tδ) m
+          have h0 : ∀ i < ([TM2Lin.const f1, TM2Lin.zero] : List TM2Lin).length,
+              (([TM2Lin.const f1, TM2Lin.zero] : List TM2Lin).getD i TM2Lin.zero).Mem S hδ hD
+                (fun tδ t => oddRpDiagODECoeffPoleV (ΔFun t) ℓ (δ0 + tδ) (K' + 1 - K' - i)) := by
+            intro i hi
+            have hi2 : i = 0 ∨ i = 1 := by simp at hi; omega
+            rcases hi2 with rfl | rfl
+            · have : K' + 1 - K' - 0 = 1 := by omega
+              rw [this]; simpa [oddRpDiagODECoeffPoleV] using TM2Lin.mem_const (hδ := hδ) hf1
+            · have : K' + 1 - K' - 1 = 0 := by omega
+              rw [this]; simpa [oddRpDiagODECoeffPoleV] using TM2Lin.mem_zero S hδ hD
+          have hres := oddRpDiagODECoeffsTM2Lin_go_mem hS hhD hp0 hp1 hprem hp12 hpFull hSym ℓ
+            (K' + 1) 2 (by omega) (fun tδ t => oddRpDiagODECoeffPoleV (ΔFun t) ℓ (δ0 + tδ)) hstep
+            hΔ hc2 hc4 K' (by omega) (by omega) _ (by simp) h0 hok
+          intro k hk; exact hres.2 k (by omega)
+
+/-- Multiplies every `(ts, te)` component of a `TM2Quad2` by a `TM2` scalar `M` in `t`. -/
+def TM2Quad2.smulTM2 (S : ℕ) (hDI : SInterval) (M : TM2) (A : TM2Quad2) : TM2Quad2 :=
+  M.strict fun M => A.strict fun A =>
+    ⟨M.mulF S hDI A.c0, M.mulF S hDI A.cs, M.mulF S hDI A.ce,
+     M.mulF S hDI A.css, M.mulF S hDI A.cse, M.mulF S hDI A.cee, M.mulF S hDI A.rem⟩
+
+private theorem TM2Quad2.mem_smulTM2 {S : ℕ} (hS : 0 < S) {hs he hD : ℝ} {hDI : SInterval}
+    (hhD : hDI.Mem S hD) {M : TM2} {mF : ℝ → ℝ} (hM : M.Mem S hD mF)
+    {A : TM2Quad2} {f : ℝ → ℝ → ℝ → ℝ} (hA : A.Mem S hs he hD f) :
+    (A.smulTM2 S hDI M).Mem S hs he hD (fun ts te t => mF t * f ts te t) := by
+  unfold TM2Quad2.smulTM2; simp only [TM2.strict_eq, TM2Quad2.strict_eq]
+  rcases hA with ⟨a0, as, ae, ass, ase, aee, h0, hs', he', hss, hse, hee, hr⟩
+  refine ⟨fun t => mF t * a0 t, fun t => mF t * as t, fun t => mF t * ae t,
+    fun t => mF t * ass t, fun t => mF t * ase t, fun t => mF t * aee t,
+    TM2.mem_mulF hS hhD hM h0, TM2.mem_mulF hS hhD hM hs', TM2.mem_mulF hS hhD hM he',
+    TM2.mem_mulF hS hhD hM hss, TM2.mem_mulF hS hhD hM hse, TM2.mem_mulF hS hhD hM hee,
+    fun ts te hts0 hts1 hte0 hte1 => ?_⟩
+  have hm := TM2.mem_mulF hS hhD hM (hr ts te hts0 hts1 hte0 hte1)
+  convert hm using 1; ext t; ring
+
+/-- Exact zero-remainder `TM2Quad2` enclosing `(δ0 + te - ts)² / 4`. -/
+def qDel2TM2Quad2 (S : ℕ) (p0I p1I : SInterval) : TM2Quad2 :=
+  ⟨TM2.const p0I.neg, TM2.const p1I, TM2.const p1I.neg,
+   TM2.const (SInterval.ofRat S 1 4), TM2.const (SInterval.ofRat S (-1) 2),
+   TM2.const (SInterval.ofRat S 1 4), TM2.zero⟩
+
+private theorem qDel2TM2Quad2_mem {S : ℕ} (hS : 0 < S) {hs he hD δ0 : ℝ}
+    {p0I p1I : SInterval} (hp0 : p0I.Mem S (-(δ0 ^ 2 / 4))) (hp1 : p1I.Mem S (-(δ0 / 2))) :
+    (qDel2TM2Quad2 S p0I p1I).Mem S hs he hD (fun ts te _ => (δ0 + (te - ts)) ^ 2 / 4) := by
+  unfold qDel2TM2Quad2
+  have hc0 : p0I.neg.Mem S (δ0 ^ 2 / 4) := by
+    simpa using SInterval.mem_neg hp0
+  have hce : p1I.neg.Mem S (δ0 / 2) := by
+    simpa using SInterval.mem_neg hp1
+  have hq : (SInterval.ofRat S 1 4).Mem S ((1 : ℝ) / 4) := by
+    simpa using SInterval.mem_ofRat hS 1 (by decide : 0 < 4)
+  have hh : (SInterval.ofRat S (-1) 2).Mem S (-(1 : ℝ) / 2) := by
+    simpa using SInterval.mem_ofRat hS (-1) (by decide : 0 < 2)
+  refine ⟨fun _ => δ0 ^ 2 / 4, fun _ => -(δ0 / 2), fun _ => δ0 / 2,
+    fun _ => 1 / 4, fun _ => -1 / 2, fun _ => 1 / 4,
+    TM2.mem_const hD hc0, TM2.mem_const hD hp1, TM2.mem_const hD hce,
+    TM2.mem_const hD hq, TM2.mem_const hD hh, TM2.mem_const hD hq,
+    fun ts te _ _ _ _ => ?_⟩
+  have hz := TM2.mem_zero S hD
+  convert hz using 1; ext t; ring
+
 /-- Multiplies a `TM2Lin` (in `tδ = te - ts`) by a `TM2Quad2` (in `(ts, te)`), yielding a
 `TM2Quad2`. -/
 def tm2LinMulQuad2 (S : ℕ) (hDI hsSym heSym hs2I hseSym he2I hδSym : SInterval)
@@ -2359,11 +2662,10 @@ private theorem oddHeadQ2TM2_go_mem {S L : ℕ} (hS : 0 < S) {hs he hD : ℝ}
 def checkOddBoxBiQ2 (S L : ℕ) (sqrt2I : SInterval) (pPosQ2 pNegQ2 : WPolyQ2)
     (sLoN sHiN eLoN eHiN : ℤ) (Dr : ℕ) (ℓ : ℕ) (p0N : ℤ) (Dp : ℕ) (box : OddHeadBox) : Bool :=
   decide (0 < box.DΔ) && decide (box.loN ≤ box.hiN) &&
-  decide (!box.isPole || (1 ≤ ℓ && box.loN = ((ℓ + 1 : ℕ) : ℤ) * (box.DΔ : ℤ))) &&
+  decide (!box.isPole || (1 ≤ ℓ && ((ℓ + 1 : ℕ) : ℤ) * (box.DΔ : ℤ) ≤ box.loN)) &&
   decide (p0N * (box.DΔ : ℤ) ≤ (box.loN + (box.K : ℤ) * (box.DΔ : ℤ)) * (Dp : ℤ)) &&
   (SInterval.ofRat S (box.hiN - box.loN) box.DΔ).strict fun hI =>
-  (if box.isPole then TM2.var S (SInterval.ofInt S ((ℓ + 1 : ℕ) : ℤ))
-    else TM2.var S (SInterval.ofRat S box.loN box.DΔ)).strict fun ΔTM =>
+  (TM2.var S (SInterval.ofRat S box.loN box.DΔ)).strict fun ΔTM =>
   (casimir3dTM2F S hI ΔTM ℓ).strict fun cTM =>
   (((ΔTM.sub (TM2.ofInt S 1)).mulF S hI (ΔTM.sub (TM2.ofInt S 2))).smulInt
     ((ℓ * (ℓ + 1) : ℕ) : ℤ)).strict fun c4TM =>
@@ -2410,7 +2712,28 @@ def checkOddBoxBiQ2 (S L : ℕ) (sqrt2I : SInterval) (pPosQ2 pNegQ2 : WPolyQ2)
         let accQ := oddHeadQ2TM2_go S hI hsSym heSym hs2I hseSym he2I hδSym ΔTM ℓ
           qP0 qPs qPe qPss qPse qPee qPr qN0 qNs qNe qNss qNse qNee qNr rhoPows cs box.K
           TM2Quad2.zero
-        accQ.isNonnegBern S hI hsI heI
+        if accQ.isNonnegBern S hI hsI heI then true
+        else if !box.isPole then false
+        else
+          match oddRpDiagODECoeffsTM2LinU S hI p0I p1I premI p1hδ2 pFullI hδSym ΔTM cTM c4TM ℓ
+              box.K,
+            oddRpDiagODECoeffsTM2LinV S hI p0I p1I premI p1hδ2 pFullI hδSym ΔTM cTM c4TM ℓ
+              box.K with
+          | (us, okU), (vs, okV) =>
+            if !(okU && okV) then false
+            else
+              TM2Lin.strictList us fun us =>
+              TM2Lin.strictList vs fun vs =>
+                (oddHeadQ2TM2_go S hI hsSym heSym hs2I hseSym he2I hδSym ΔTM ℓ
+                  qP0 qPs qPe qPss qPse qPee qPr qN0 qNs qNe qNss qNse qNee qNr rhoPows us box.K
+                  TM2Quad2.zero).strict fun accU =>
+                (oddHeadQ2TM2_go S hI hsSym heSym hs2I hseSym he2I hδSym ΔTM ℓ
+                  qP0 qPs qPe qPss qPse qPee qPr qN0 qNs qNe qNss qNse qNee qNr rhoPows vs box.K
+                  TM2Quad2.zero).strict fun accV =>
+                  (accU.isNonnegBern S hI hsI heI && accV.isNonnegBern S hI hsI heI) ||
+                    ((accU.smulTM2 S hI (ΔTM.sub (TM2.ofInt S ((ℓ + 1 : ℕ) : ℤ)))).add
+                      ((qDel2TM2Quad2 S p0I p1I).mulF S hI hsI heI accV)).isNonnegBern
+                        S hI hsI heI
 
 /-- Box-chain checker for a single odd spin `ℓ` using `checkOddBoxBiQ2`. -/
 def checkOddSpinBoxesBiQ2 (S L : ℕ) (sqrt2I : SInterval) (pPosQ2 pNegQ2 : WPolyQ2)
@@ -2464,7 +2787,7 @@ private theorem oddBoxBiQ2_nonneg {S L : ℕ} (hL : Odd L) (hS : 0 < S)
   let α := mixedVecOfIntList L Dα αList
   unfold checkOddBoxBiQ2 at hbox
   simp only [SInterval.strict_eq, SInterval.strictList_eq, TM2.strict_eq, TM2.strictList_eq,
-    TM2Lin.strictList_eq, Bool.and_eq_true, decide_eq_true_eq] at hbox
+    TM2Lin.strictList_eq, TM2Quad2.strict_eq, Bool.and_eq_true, decide_eq_true_eq] at hbox
   rcases hbox with ⟨⟨⟨⟨hDΔ, hleN⟩, hpole_ok⟩, hcut⟩, hrest⟩
   have hDr2 : 0 < 2 * Dr := by omega
   have hDrR : (0 : ℝ) < (Dr : ℝ) := by exact_mod_cast hDr
@@ -2508,23 +2831,10 @@ private theorem oddBoxBiQ2_nonneg {S L : ℕ} (hL : Odd L) (hS : 0 < S)
   have hΔ_eq : Δ0 + t0 = Δ := by dsimp only [t0]; ring
   have hhΔ : (SInterval.ofRat S (box.hiN - box.loN) box.DΔ).Mem S hΔ :=
     SInterval.mem_ofRat hS _ hDΔ
-  have hΔTM : (if box.isPole then TM2.var S (SInterval.ofInt S ((ℓ + 1 : ℕ) : ℤ))
-      else TM2.var S (SInterval.ofRat S box.loN box.DΔ)).Mem S hΔ (fun t => Δ0 + t) := by
-    cases hpl : box.isPole
-    · simp only [Bool.false_eq_true, ↓reduceIte]
-      exact TM2.mem_var hS hΔ (SInterval.mem_ofRat hS _ hDΔ)
-    · simp only [↓reduceIte]
-      rw [hpl] at hpole_ok
-      simp only [Bool.not_true, Bool.false_or, Bool.and_eq_true, decide_eq_true_eq] at hpole_ok
-      have hΔ0_eq : Δ0 = ((ℓ + 1 : ℕ) : ℝ) := by
-        dsimp only [Δ0]
-        rw [hpole_ok.2]; push_cast; field_simp [hDΔR.ne']
-      rw [hΔ0_eq]
-      have := TM2.mem_var hS hΔ (SInterval.mem_ofInt hS ((ℓ + 1 : ℕ) : ℤ))
-      simpa using this
+  have hΔTM : (TM2.var S (SInterval.ofRat S box.loN box.DΔ)).Mem S hΔ (fun t => Δ0 + t) :=
+    TM2.mem_var hS hΔ (SInterval.mem_ofRat hS _ hDΔ)
   set hI := SInterval.ofRat S (box.hiN - box.loN) box.DΔ
-  set ΔTM := if box.isPole then TM2.var S (SInterval.ofInt S ((ℓ + 1 : ℕ) : ℤ))
-    else TM2.var S (SInterval.ofRat S box.loN box.DΔ)
+  set ΔTM := TM2.var S (SInterval.ofRat S box.loN box.DΔ)
   set cTM := casimir3dTM2F S hI ΔTM ℓ
   set c4TM := ((ΔTM.sub (TM2.ofInt S 1)).mulF S hI (ΔTM.sub (TM2.ofInt S 2))).smulInt
     ((ℓ * (ℓ + 1) : ℕ) : ℤ)
@@ -2633,8 +2943,96 @@ private theorem oddBoxBiQ2_nonneg {S L : ℕ} (hL : Odd L) (hS : 0 < S)
           exact hm j hj
       have hheadM := oddHeadQ2TM2_go_mem hS hhΔ hhsSym hheSym hhs2M hhseM hhe2M hhδSym hΔTM hcTM
         hPos hNeg ℓ box.K hcs hrhoP TM2Quad2.zero (fun _ _ _ => 0) (TM2Quad2.mem_zero S hs he hΔ)
-      have hhead_nn := TM2Quad2.nonneg_of_isNonnegBern hS hhΔ hhsI hheI hhs_nn hhe_nn hheadM hrest
-        hts0 hts1 hte0 hte1 ht0_lo ht0_hi
+      have hhead_nn : 0 ≤ 0 + ∑ j ∈ Finset.range box.K,
+          cCoeff ((de - e0) - (ds - s0)) t0 j * rhoCoord (1 / 2) ^ j *
+            (if (ℓ + j) % 2 = 0 then
+              (Dα : ℝ) * oddPsiL hL α (s0 + (ds - s0)) (e0 + (de - e0))
+                (casimir3d (Δ0 + t0) ℓ) 1 (Δ0 + t0 + (j : ℝ))
+             else
+              (Dα : ℝ) * oddPsiL hL α (s0 + (ds - s0)) (e0 + (de - e0))
+                (casimir3d (Δ0 + t0) ℓ) (-1) (Δ0 + t0 + (j : ℝ))) := by
+        split_ifs at hrest with hdir hnotp hokUV
+        · exact TM2Quad2.nonneg_of_isNonnegBern hS hhΔ hhsI hheI hhs_nn hhe_nn hheadM hdir
+            hts0 hts1 hte0 hte1 ht0_lo ht0_hi
+        · have hpl : box.isPole = true := by revert hnotp; cases box.isPole <;> simp
+          have hokU : (oddRpDiagODECoeffsTM2LinU S hI p0I p1I premI p1hδ2 pFullI hδSym ΔTM cTM
+              c4TM ℓ box.K).2 = true := by
+            revert hokUV
+            cases (oddRpDiagODECoeffsTM2LinU S hI p0I p1I premI p1hδ2 pFullI hδSym ΔTM cTM
+              c4TM ℓ box.K).2 <;> simp
+          have hokV : (oddRpDiagODECoeffsTM2LinV S hI p0I p1I premI p1hδ2 pFullI hδSym ΔTM cTM
+              c4TM ℓ box.K).2 = true := by
+            revert hokUV
+            cases (oddRpDiagODECoeffsTM2LinV S hI p0I p1I premI p1hδ2 pFullI hδSym ΔTM cTM
+              c4TM ℓ box.K).2 <;> simp
+          have hus := oddRpDiagODECoeffsTM2LinU_mem hS hhΔ hp0I hp1I hpremM hp12M hpFullM
+            hhδSym ℓ box.K hΔTM hc2 hc4 hokU
+          have hvs := oddRpDiagODECoeffsTM2LinV_mem hS hhΔ hp0I hp1I hpremM hp12M hpFullM
+            hhδSym ℓ box.K hΔTM hc2 hc4 hokV
+          have hUM := oddHeadQ2TM2_go_mem hS hhΔ hhsSym hheSym hhs2M hhseM hhe2M hhδSym hΔTM
+            hcTM hPos hNeg ℓ box.K hus hrhoP TM2Quad2.zero (fun _ _ _ => 0)
+            (TM2Quad2.mem_zero S hs he hΔ)
+          have hVM := oddHeadQ2TM2_go_mem hS hhΔ hhsSym hheSym hhs2M hhseM hhe2M hhδSym hΔTM
+            hcTM hPos hNeg ℓ box.K hvs hrhoP TM2Quad2.zero (fun _ _ _ => 0)
+            (TM2Quad2.mem_zero S hs he hΔ)
+          have hUV_eq : ∀ ts te t,
+              (0 + ∑ j ∈ Finset.range box.K,
+                cCoeff (te - ts) t j * rhoCoord (1 / 2) ^ j *
+                  (if (ℓ + j) % 2 = 0 then
+                    (Dα : ℝ) * oddPsiL hL α (s0 + ts) (e0 + te)
+                      (casimir3d (Δ0 + t) ℓ) 1 (Δ0 + t + (j : ℝ))
+                   else
+                    (Dα : ℝ) * oddPsiL hL α (s0 + ts) (e0 + te)
+                      (casimir3d (Δ0 + t) ℓ) (-1) (Δ0 + t + (j : ℝ)))) =
+              (Δ0 + t - ((ℓ : ℝ) + 1)) * (0 + ∑ j ∈ Finset.range box.K,
+                oddRpDiagODECoeffPoleU (Δ0 + t) ℓ (δ0 + (te - ts)) j * rhoCoord (1 / 2) ^ j *
+                  (if (ℓ + j) % 2 = 0 then
+                    (Dα : ℝ) * oddPsiL hL α (s0 + ts) (e0 + te)
+                      (casimir3d (Δ0 + t) ℓ) 1 (Δ0 + t + (j : ℝ))
+                   else
+                    (Dα : ℝ) * oddPsiL hL α (s0 + ts) (e0 + te)
+                      (casimir3d (Δ0 + t) ℓ) (-1) (Δ0 + t + (j : ℝ)))) +
+              ((δ0 + (te - ts)) ^ 2 / 4) * (0 + ∑ j ∈ Finset.range box.K,
+                oddRpDiagODECoeffPoleV (Δ0 + t) ℓ (δ0 + (te - ts)) j * rhoCoord (1 / 2) ^ j *
+                  (if (ℓ + j) % 2 = 0 then
+                    (Dα : ℝ) * oddPsiL hL α (s0 + ts) (e0 + te)
+                      (casimir3d (Δ0 + t) ℓ) 1 (Δ0 + t + (j : ℝ))
+                   else
+                    (Dα : ℝ) * oddPsiL hL α (s0 + ts) (e0 + te)
+                      (casimir3d (Δ0 + t) ℓ) (-1) (Δ0 + t + (j : ℝ)))) := by
+            intro ts te t
+            simp only [cCoeff, hpl, ↓reduceIte, zero_add, Finset.mul_sum,
+              ← Finset.sum_add_distrib]
+            refine Finset.sum_congr rfl fun j _ => ?_
+            rw [oddRpDiagODECoeffPole_eq_UV]; ring
+          rw [hUV_eq]
+          simp only [Bool.or_eq_true, Bool.and_eq_true] at hrest
+          rcases hrest with ⟨hUok, hVok⟩ | hcombok
+          · have hU_nn := TM2Quad2.nonneg_of_isNonnegBern hS hhΔ hhsI hheI hhs_nn hhe_nn hUM
+              hUok hts0 hts1 hte0 hte1 ht0_lo ht0_hi
+            have hV_nn := TM2Quad2.nonneg_of_isNonnegBern hS hhΔ hhsI hheI hhs_nn hhe_nn hVM
+              hVok hts0 hts1 hte0 hte1 ht0_lo ht0_hi
+            rw [hpl] at hpole_ok
+            simp only [Bool.not_true, Bool.false_or, Bool.and_eq_true,
+              decide_eq_true_eq] at hpole_ok
+            have hΔ_ge : 0 ≤ Δ0 + t0 - ((ℓ : ℝ) + 1) := by
+              have hloR : (((ℓ + 1 : ℕ) : ℝ)) * (box.DΔ : ℝ) ≤ (box.loN : ℝ) := by
+                exact_mod_cast hpole_ok.2
+              have hΔ0_ge : (ℓ : ℝ) + 1 ≤ Δ0 := by
+                dsimp only [Δ0]; rw [le_div_iff₀ hDΔR]; push_cast at hloR; linarith
+              linarith
+            have hδ2_nn : 0 ≤ (δ0 + ((de - e0) - (ds - s0))) ^ 2 / 4 := by positivity
+            exact add_nonneg (mul_nonneg hΔ_ge hU_nn) (mul_nonneg hδ2_nn hV_nn)
+          · have hdtM : (ΔTM.sub (TM2.ofInt S ((ℓ + 1 : ℕ) : ℤ))).Mem S hΔ
+                (fun t => Δ0 + t - ((ℓ : ℝ) + 1)) := by
+              have hm := TM2.mem_sub hΔTM (TM2.mem_ofInt hS hΔ ((ℓ + 1 : ℕ) : ℤ))
+              convert hm using 1; ext t; push_cast; ring
+            have htUM := TM2Quad2.mem_smulTM2 hS hhΔ hdtM hUM
+            have hqM := qDel2TM2Quad2_mem hS (hs := hs) (he := he) (hD := hΔ) hp0I hp1I
+            have hd2VM := TM2Quad2.mem_mulF hS hhΔ hhsI hheI hqM hVM
+            have hcombM := TM2Quad2.mem_add htUM hd2VM
+            exact TM2Quad2.nonneg_of_isNonnegBern hS hhΔ hhsI hheI hhs_nn hhe_nn hcombM hcombok
+              hts0 hts1 hte0 hte1 ht0_lo ht0_hi
       have hδ_eq : δ0 + ((de - e0) - (ds - s0)) = de - ds := by dsimp only [δ0]; ring
       have hs_eq : s0 + (ds - s0) = ds := by ring
       have he_eq : e0 + (de - e0) = de := by ring

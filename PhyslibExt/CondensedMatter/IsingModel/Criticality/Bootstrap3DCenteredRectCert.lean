@@ -483,8 +483,8 @@ theorem SInterval.mulF_zero_right (S : ℕ) (I : SInterval) :
   rcases I with ⟨lo, hi⟩
   have hdiv : Nat.div 0 S = 0 := Nat.zero_div S
   cases lo <;> cases hi <;>
-    simp [SInterval.mulF, SInterval.mulF_fallback, SInterval.zero,
-      floorDivF, ceilDivF, intMinF, intMaxF, hdiv]; rfl
+    simp [SInterval.mulF, SInterval.mulF_pos, SInterval.mulF_neg, SInterval.mulF_mix,
+      SInterval.mulF_fallback, SInterval.zero, floorDivF, ceilDivF, intMinF, intMaxF, hdiv]
 
 /-- Pure-`Nat` coefficientwise division of `WPolyI` by `d`. -/
 def WPolyI.divNatF (L : ℕ) (P : WPolyI) (d : ℕ) : WPolyI :=
