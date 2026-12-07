@@ -1,0 +1,735 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DTopSlab0Core
+
+/-!
+# Single-Correlator Spinning Continuum Chunk 3 for `[0.5170, 0.5177] × [1.4250, ∞)` (`P46-C2b-7`)
+
+Even spins `ℓ ∈ [8..8]` for `top_0` (`Λ = 15`).
+-/
+
+@[expose] public section
+
+namespace StatMech
+namespace Ising
+namespace Criticality
+namespace Bootstrap3D
+
+open Bootstrap
+
+private theorem top_0_sp8_0 :
+    top_0_boxOk 8 ⟨2304, 2305, 256, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_1 :
+    top_0_boxOk 8 ⟨2305, 2306, 256, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_2 :
+    top_0_boxOk 8 ⟨1153, 1154, 128, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_3 :
+    top_0_boxOk 8 ⟨1154, 1155, 128, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_4 :
+    top_0_boxOk 8 ⟨1155, 1156, 128, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_5 :
+    top_0_boxOk 8 ⟨1156, 1157, 128, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_6 :
+    top_0_boxOk 8 ⟨1157, 1158, 128, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_7 :
+    top_0_boxOk 8 ⟨579, 580, 64, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_8 :
+    top_0_boxOk 8 ⟨580, 581, 64, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_9 :
+    top_0_boxOk 8 ⟨581, 582, 64, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_10 :
+    top_0_boxOk 8 ⟨582, 583, 64, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_11 :
+    top_0_boxOk 8 ⟨583, 584, 64, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_12 :
+    top_0_boxOk 8 ⟨584, 585, 64, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_13 :
+    top_0_boxOk 8 ⟨585, 586, 64, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_14 :
+    top_0_boxOk 8 ⟨586, 587, 64, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_15 :
+    top_0_boxOk 8 ⟨587, 588, 64, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_16 :
+    top_0_boxOk 8 ⟨588, 589, 64, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_17 :
+    top_0_boxOk 8 ⟨589, 590, 64, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_18 :
+    top_0_boxOk 8 ⟨295, 296, 32, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_19 :
+    top_0_boxOk 8 ⟨296, 297, 32, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_20 :
+    top_0_boxOk 8 ⟨297, 298, 32, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_21 :
+    top_0_boxOk 8 ⟨298, 299, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_22 :
+    top_0_boxOk 8 ⟨299, 300, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_23 :
+    top_0_boxOk 8 ⟨300, 301, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_24 :
+    top_0_boxOk 8 ⟨301, 302, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_25 :
+    top_0_boxOk 8 ⟨302, 303, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_26 :
+    top_0_boxOk 8 ⟨303, 304, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_27 :
+    top_0_boxOk 8 ⟨304, 305, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_28 :
+    top_0_boxOk 8 ⟨305, 306, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_29 :
+    top_0_boxOk 8 ⟨306, 307, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_30 :
+    top_0_boxOk 8 ⟨307, 308, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_31 :
+    top_0_boxOk 8 ⟨308, 309, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_32 :
+    top_0_boxOk 8 ⟨309, 310, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_33 :
+    top_0_boxOk 8 ⟨310, 311, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_34 :
+    top_0_boxOk 8 ⟨311, 312, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_35 :
+    top_0_boxOk 8 ⟨312, 313, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_36 :
+    top_0_boxOk 8 ⟨313, 314, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_37 :
+    top_0_boxOk 8 ⟨314, 315, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_38 :
+    top_0_boxOk 8 ⟨315, 316, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_39 :
+    top_0_boxOk 8 ⟨316, 317, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_40 :
+    top_0_boxOk 8 ⟨317, 318, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_41 :
+    top_0_boxOk 8 ⟨318, 319, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_42 :
+    top_0_boxOk 8 ⟨319, 320, 32, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_43 :
+    top_0_boxOk 8 ⟨320, 321, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_44 :
+    top_0_boxOk 8 ⟨321, 322, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_45 :
+    top_0_boxOk 8 ⟨322, 323, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_46 :
+    top_0_boxOk 8 ⟨323, 324, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_47 :
+    top_0_boxOk 8 ⟨324, 325, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_48 :
+    top_0_boxOk 8 ⟨325, 326, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_49 :
+    top_0_boxOk 8 ⟨326, 327, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_50 :
+    top_0_boxOk 8 ⟨327, 328, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_51 :
+    top_0_boxOk 8 ⟨328, 329, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_52 :
+    top_0_boxOk 8 ⟨329, 330, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_53 :
+    top_0_boxOk 8 ⟨330, 331, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_54 :
+    top_0_boxOk 8 ⟨331, 332, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_55 :
+    top_0_boxOk 8 ⟨332, 333, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_56 :
+    top_0_boxOk 8 ⟨333, 334, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_57 :
+    top_0_boxOk 8 ⟨334, 335, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_58 :
+    top_0_boxOk 8 ⟨335, 336, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_59 :
+    top_0_boxOk 8 ⟨336, 337, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_60 :
+    top_0_boxOk 8 ⟨337, 338, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_61 :
+    top_0_boxOk 8 ⟨338, 339, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_62 :
+    top_0_boxOk 8 ⟨339, 340, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_63 :
+    top_0_boxOk 8 ⟨340, 341, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_64 :
+    top_0_boxOk 8 ⟨341, 342, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_65 :
+    top_0_boxOk 8 ⟨342, 343, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_66 :
+    top_0_boxOk 8 ⟨343, 344, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_67 :
+    top_0_boxOk 8 ⟨344, 345, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_68 :
+    top_0_boxOk 8 ⟨345, 346, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_69 :
+    top_0_boxOk 8 ⟨346, 347, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_70 :
+    top_0_boxOk 8 ⟨347, 348, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_71 :
+    top_0_boxOk 8 ⟨348, 349, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_72 :
+    top_0_boxOk 8 ⟨349, 350, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_73 :
+    top_0_boxOk 8 ⟨350, 351, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_74 :
+    top_0_boxOk 8 ⟨351, 352, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_75 :
+    top_0_boxOk 8 ⟨352, 353, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_76 :
+    top_0_boxOk 8 ⟨353, 354, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_77 :
+    top_0_boxOk 8 ⟨354, 355, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_78 :
+    top_0_boxOk 8 ⟨355, 356, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_79 :
+    top_0_boxOk 8 ⟨356, 357, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_80 :
+    top_0_boxOk 8 ⟨357, 358, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_81 :
+    top_0_boxOk 8 ⟨358, 359, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_82 :
+    top_0_boxOk 8 ⟨359, 360, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_83 :
+    top_0_boxOk 8 ⟨360, 361, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_84 :
+    top_0_boxOk 8 ⟨361, 362, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_85 :
+    top_0_boxOk 8 ⟨362, 363, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_86 :
+    top_0_boxOk 8 ⟨363, 364, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_87 :
+    top_0_boxOk 8 ⟨364, 365, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_88 :
+    top_0_boxOk 8 ⟨365, 366, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_89 :
+    top_0_boxOk 8 ⟨366, 367, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_90 :
+    top_0_boxOk 8 ⟨367, 368, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_91 :
+    top_0_boxOk 8 ⟨368, 369, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_92 :
+    top_0_boxOk 8 ⟨369, 370, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_93 :
+    top_0_boxOk 8 ⟨370, 371, 32, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_94 :
+    top_0_boxOk 8 ⟨371, 372, 32, 25, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_95 :
+    top_0_boxOk 8 ⟨186, 187, 16, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_96 :
+    top_0_boxOk 8 ⟨187, 188, 16, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_97 :
+    top_0_boxOk 8 ⟨188, 189, 16, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_98 :
+    top_0_boxOk 8 ⟨189, 190, 16, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_99 :
+    top_0_boxOk 8 ⟨190, 191, 16, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_100 :
+    top_0_boxOk 8 ⟨191, 192, 16, 25, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_101 :
+    top_0_boxOk 8 ⟨192, 193, 16, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_102 :
+    top_0_boxOk 8 ⟨193, 194, 16, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_103 :
+    top_0_boxOk 8 ⟨194, 195, 16, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_104 :
+    top_0_boxOk 8 ⟨195, 196, 16, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_105 :
+    top_0_boxOk 8 ⟨196, 197, 16, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_106 :
+    top_0_boxOk 8 ⟨197, 198, 16, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_107 :
+    top_0_boxOk 8 ⟨198, 199, 16, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_108 :
+    top_0_boxOk 8 ⟨199, 200, 16, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_109 :
+    top_0_boxOk 8 ⟨200, 201, 16, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_110 :
+    top_0_boxOk 8 ⟨201, 203, 16, 24, 6, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_111 :
+    top_0_boxOk 8 ⟨203, 205, 16, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_112 :
+    top_0_boxOk 8 ⟨205, 207, 16, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_113 :
+    top_0_boxOk 8 ⟨207, 209, 16, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_114 :
+    top_0_boxOk 8 ⟨209, 211, 16, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_115 :
+    top_0_boxOk 8 ⟨211, 213, 16, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_116 :
+    top_0_boxOk 8 ⟨213, 215, 16, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_117 :
+    top_0_boxOk 8 ⟨215, 217, 16, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_118 :
+    top_0_boxOk 8 ⟨217, 219, 16, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_119 :
+    top_0_boxOk 8 ⟨219, 221, 16, 24, 3, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_120 :
+    top_0_boxOk 8 ⟨221, 223, 16, 24, 3, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_121 :
+    top_0_boxOk 8 ⟨223, 225, 16, 24, 3, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_122 :
+    top_0_boxOk 8 ⟨225, 227, 16, 23, 3, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_123 :
+    top_0_boxOk 8 ⟨227, 229, 16, 23, 3, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_124 :
+    top_0_boxOk 8 ⟨229, 231, 16, 23, 3, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_125 :
+    top_0_boxOk 8 ⟨231, 235, 16, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_126 :
+    top_0_boxOk 8 ⟨235, 239, 16, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_127 :
+    top_0_boxOk 8 ⟨239, 243, 16, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_128 :
+    top_0_boxOk 8 ⟨243, 247, 16, 23, 3, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_129 :
+    top_0_boxOk 8 ⟨247, 251, 16, 23, 3, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_130 :
+    top_0_boxOk 8 ⟨251, 255, 16, 23, 3, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_131 :
+    top_0_boxOk 8 ⟨255, 259, 16, 23, 3, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_132 :
+    top_0_boxOk 8 ⟨259, 263, 16, 22, 3, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_133 :
+    top_0_boxOk 8 ⟨263, 267, 16, 22, 4, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_134 :
+    top_0_boxOk 8 ⟨267, 271, 16, 22, 3, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_135 :
+    top_0_boxOk 8 ⟨271, 275, 16, 22, 3, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_136 :
+    top_0_boxOk 8 ⟨275, 279, 16, 22, 3, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_137 :
+    top_0_boxOk 8 ⟨279, 283, 16, 22, 3, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_138 :
+    top_0_boxOk 8 ⟨283, 291, 16, 22, 5, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_139 :
+    top_0_boxOk 8 ⟨291, 299, 16, 21, 3, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_140 :
+    top_0_boxOk 8 ⟨299, 307, 16, 21, 4, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_141 :
+    top_0_boxOk 8 ⟨307, 315, 16, 21, 3, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_142 :
+    top_0_boxOk 8 ⟨315, 323, 16, 21, 3, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_143 :
+    top_0_boxOk 8 ⟨323, 331, 16, 20, 3, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_144 :
+    top_0_boxOk 8 ⟨331, 339, 16, 20, 3, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_145 :
+    top_0_boxOk 8 ⟨339, 347, 16, 20, 3, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_146 :
+    top_0_boxOk 8 ⟨347, 355, 16, 20, 3, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_147 :
+    top_0_boxOk 8 ⟨355, 363, 16, 19, 3, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_148 :
+    top_0_boxOk 8 ⟨363, 371, 16, 19, 2, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_149 :
+    top_0_boxOk 8 ⟨371, 379, 16, 19, 2, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_150 :
+    top_0_boxOk 8 ⟨379, 387, 16, 19, 2, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_151 :
+    top_0_boxOk 8 ⟨387, 403, 16, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_152 :
+    top_0_boxOk 8 ⟨403, 419, 16, 18, 3, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_153 :
+    top_0_boxOk 8 ⟨419, 435, 16, 17, 3, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_154 :
+    top_0_boxOk 8 ⟨435, 451, 16, 17, 3, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_155 :
+    top_0_boxOk 8 ⟨451, 467, 16, 16, 3, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_156 :
+    top_0_boxOk 8 ⟨467, 483, 16, 16, 2, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_157 :
+    top_0_boxOk 8 ⟨483, 499, 16, 15, 2, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_158 :
+    top_0_boxOk 8 ⟨499, 515, 16, 15, 2, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_159 :
+    top_0_boxOk 8 ⟨515, 531, 16, 14, 2, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_160 :
+    top_0_boxOk 8 ⟨531, 547, 16, 14, 2, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_161 :
+    top_0_boxOk 8 ⟨547, 563, 16, 13, 2, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_162 :
+    top_0_boxOk 8 ⟨563, 579, 16, 13, 2, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_163 :
+    top_0_boxOk 8 ⟨579, 611, 16, 12, 4, 1⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_164 :
+    top_0_boxOk 8 ⟨611, 643, 16, 11, 3, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_165 :
+    top_0_boxOk 8 ⟨643, 675, 16, 10, 3, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_166 :
+    top_0_boxOk 8 ⟨675, 707, 16, 9, 3, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_167 :
+    top_0_boxOk 8 ⟨707, 739, 16, 8, 2, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_168 :
+    top_0_boxOk 8 ⟨739, 771, 16, 7, 2, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_169 :
+    top_0_boxOk 8 ⟨771, 803, 16, 6, 2, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_170 :
+    top_0_boxOk 8 ⟨803, 835, 16, 5, 2, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_171 :
+    top_0_boxOk 8 ⟨835, 867, 16, 4, 2, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_172 :
+    top_0_boxOk 8 ⟨867, 899, 16, 3, 2, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_173 :
+    top_0_boxOk 8 ⟨1798, 1859, 32, 2, 2, 0⟩ = true := by
+  decide +kernel
+private theorem top_0_sp8_174 :
+    top_0_boxOk 8 ⟨1859, 1920, 32, 1, 1, 0⟩ = true := by
+  decide +kernel
+theorem top_0_sp8_ok :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I top_0_m11 top_0_m11Col top_0_hsI
+      8 60 1 9 1 top_0_sp8_boxes = true :=
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_0 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_1 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_2 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_3 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_4 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_5 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_6 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_7 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_8 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_9 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_10 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_11 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_12 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_13 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_14 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_15 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_16 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_17 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_18 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_19 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_20 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_21 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_22 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_23 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_24 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_25 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_26 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_27 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_28 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_29 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_30 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_31 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_32 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_33 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_34 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_35 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_36 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_37 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_38 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_39 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_40 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_41 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_42 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_43 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_44 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_45 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_46 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_47 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_48 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_49 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_50 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_51 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_52 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_53 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_54 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_55 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_56 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_57 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_58 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_59 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_60 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_61 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_62 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_63 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_64 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_65 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_66 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_67 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_68 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_69 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_70 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_71 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_72 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_73 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_74 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_75 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_76 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_77 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_78 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_79 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_80 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_81 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_82 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_83 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_84 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_85 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_86 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_87 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_88 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_89 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_90 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_91 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_92 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_93 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_94 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_95 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_96 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_97 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_98 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_99 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_100 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_101 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_102 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_103 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_104 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_105 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_106 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_107 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_108 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_109 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_110 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_111 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_112 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_113 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_114 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_115 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_116 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_117 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_118 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_119 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_120 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_121 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_122 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_123 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_124 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_125 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_126 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_127 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_128 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_129 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_130 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_131 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_132 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_133 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_134 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_135 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_136 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_137 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_138 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_139 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_140 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_141 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_142 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_143 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_144 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_145 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_146 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_147 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_148 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_149 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_150 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_151 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_152 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_153 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_154 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_155 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_156 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_157 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_158 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_159 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_160 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_161 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_162 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_163 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_164 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_165 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_166 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_167 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_168 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_169 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_170 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_171 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_172 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_173 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp8_174 <|
+  checkSingleSpinBoxesFast_nil (by decide)
+
+
+end Bootstrap3D
+end Criticality
+end Ising
+end StatMech
