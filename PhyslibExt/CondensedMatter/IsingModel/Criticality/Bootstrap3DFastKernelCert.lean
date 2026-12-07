@@ -1039,14 +1039,13 @@ section SplitEvenODE
 
 /-- Fast `TM2` evaluators for `R₀`, `R₂`, and factored pivot using `TM2.mulFast`. -/
 def diagODER0TM2Fast (S : ℕ) (hI h3I h4I : SInterval) (rTM twoC2 c4 : TM2) : TM2 :=
-  let r1 := rTM.subF (TM2.ofInt S 1)
-  let r2 := rTM.subF (TM2.ofInt S 2)
-  let r3 := rTM.subF (TM2.ofInt S 3)
-  let r12 := r1.mulFast S hI h3I h4I r2
-  let r03 := rTM.mulFast S hI h3I h4I r3
-  let t1 := r03.mulFast S hI h3I h4I r12
-  let t2 := twoC2.mulFast S hI h3I h4I r12
-  ((t1.subF t2).addF c4).strict fun r => r
+  rTM.strict fun rTM =>
+    let r1 := rTM.subF (TM2.ofInt S 1)
+    let r2 := rTM.subF (TM2.ofInt S 2)
+    let r3 := rTM.subF (TM2.ofInt S 3)
+    (r1.mulFast S hI h3I h4I r2).strict fun r12 =>
+      ((rTM.mulFast S hI h3I h4I r3).subF twoC2).strict fun r03c =>
+        ((r03c.mulFast S hI h3I h4I r12).addF c4).strict fun r => r
 
 private theorem diagODER0TM2Fast_mem {S : ℕ} (hS : 0 < S) {h : ℝ} {hI h3I h4I : SInterval}
     (hh : hI.Mem S h) (hh3 : ∀ t, 0 ≤ t → t ≤ h → h3I.Mem S (t ^ 3))
@@ -1058,17 +1057,18 @@ private theorem diagODER0TM2Fast_mem {S : ℕ} (hS : 0 < S) {h : ℝ} {hI h3I h4
   unfold diagODER0TM2Fast; simp only [TM2.strict_eq, TM2.addF_eq, TM2.subF_eq]
   have hr12 := TM2.mem_mulFast hS hh hh3 hh4 (TM2.mem_sub hr (TM2.mem_ofInt hS h 1))
     (TM2.mem_sub hr (TM2.mem_ofInt hS h 2))
-  have hr03 := TM2.mem_mulFast hS hh hh3 hh4 hr (TM2.mem_sub hr (TM2.mem_ofInt hS h 3))
-  have hm := TM2.mem_add (TM2.mem_sub (TM2.mem_mulFast hS hh hh3 hh4 hr03 hr12)
-    (TM2.mem_mulFast hS hh hh3 hh4 hc2 hr12)) hc4
+  have hr03 := TM2.mem_sub
+    (TM2.mem_mulFast hS hh hh3 hh4 hr (TM2.mem_sub hr (TM2.mem_ofInt hS h 3))) hc2
+  have hm := TM2.mem_add (TM2.mem_mulFast hS hh hh3 hh4 hr03 hr12) hc4
   convert hm using 1; ext t; unfold diagODER0; ring
 
 def diagODER2TM2Fast (S : ℕ) (hI h3I h4I : SInterval) (rTM twoC2 c4 : TM2) : TM2 :=
-  let r1 := rTM.subF (TM2.ofInt S 1)
-  let u := rTM.mulFast S hI h3I h4I r1
-  let t1 := (u.mulFast S hI h3I h4I (u.addF (TM2.ofInt S 2))).smulInt (-3)
-  let t2 := twoC2.mulFast S hI h3I h4I ((u.smulInt 3).addF (TM2.ofInt S 2))
-  ((t1.addF t2).subF (c4.smulInt 3)).strict fun r => r
+  rTM.strict fun rTM =>
+    let r1 := rTM.subF (TM2.ofInt S 1)
+    (rTM.mulFast S hI h3I h4I r1).strict fun u =>
+      let t1 := (u.mulFast S hI h3I h4I (u.addF (TM2.ofInt S 2))).smulInt (-3)
+      let t2 := twoC2.mulFast S hI h3I h4I ((u.smulInt 3).addF (TM2.ofInt S 2))
+      ((t1.addF t2).subF (c4.smulInt 3)).strict fun r => r
 
 private theorem diagODER2TM2Fast_mem {S : ℕ} (hS : 0 < S) {h : ℝ} {hI h3I h4I : SInterval}
     (hh : hI.Mem S h) (hh3 : ∀ t, 0 ≤ t → t ≤ h → h3I.Mem S (t ^ 3))
@@ -1907,43 +1907,43 @@ private theorem oddRpDiagODECoeffsI_go_mem {S : ℕ} (hS : 0 < S) {Δ P : ℝ}
 /-- Fast `TM2` 7-term odd RHS evaluator using `TM2.mulFast`/`addF`/`subF`/`negF`. -/
 def oddRpDiagODERHSTM2Fast (S : ℕ) (hI h3I h4I : SInterval) (ΔTM twoC2 c4 : TM2)
     (PI : SInterval) (n : ℕ) (acc : List TM2) : TM2 :=
-  let p16 := PI.smulInt 16
-  let p32 := PI.smulInt 32
-  let r1 := ΔTM.addF (TM2.ofInt S ((n : ℤ) - 1))
-  let r1m1 := r1.subF (TM2.ofInt S 1)
-  let c1 := (diagODER0TM2Fast S hI h3I h4I r1 twoC2 c4).negF.addF
-    ((r1m1.mulFast S hI h3I h4I r1m1).smulIFast S p16)
-  let t1 := c1.mulFast S hI h3I h4I (acc.getD 0 TM2.zero)
+  (PI.smulInt 16).strict fun p16 =>
+  (PI.smulInt 32).strict fun p32 =>
+  let t1 := (ΔTM.addF (TM2.ofInt S ((n : ℤ) - 1))).strict fun r1 =>
+    let r1m1 := r1.subF (TM2.ofInt S 1)
+    let c1 := (diagODER0TM2Fast S hI h3I h4I r1 twoC2 c4).negF.addF
+      ((r1m1.mulFast S hI h3I h4I r1m1).smulIFast S p16)
+    c1.mulFast S hI h3I h4I (acc.getD 0 TM2.zero)
   let t2 := if 2 ≤ n then
-    let r2 := ΔTM.addF (TM2.ofInt S ((n : ℤ) - 2))
-    let c2 := (diagODER2TM2Fast S hI h3I h4I r2 twoC2 c4).addF
-      (((r2.mulFast S hI h3I h4I r2).subF (TM2.ofInt S 1)).smulIFast S p16)
-    c2.mulFast S hI h3I h4I (acc.getD 1 TM2.zero)
+    (ΔTM.addF (TM2.ofInt S ((n : ℤ) - 2))).strict fun r2 =>
+      let c2 := (diagODER2TM2Fast S hI h3I h4I r2 twoC2 c4).addF
+        (((r2.mulFast S hI h3I h4I r2).subF (TM2.ofInt S 1)).smulIFast S p16)
+      c2.mulFast S hI h3I h4I (acc.getD 1 TM2.zero)
   else TM2.zero
   let t3 := if 3 ≤ n then
-    let r3 := ΔTM.addF (TM2.ofInt S ((n : ℤ) - 3))
-    let q3 := ((r3.mulFast S hI h3I h4I r3).subF r3).addF (TM2.ofInt S 2)
-    let c3 := (diagODER2TM2Fast S hI h3I h4I r3 twoC2 c4).negF.subF (q3.smulIFast S p32)
-    c3.mulFast S hI h3I h4I (acc.getD 2 TM2.zero)
+    (ΔTM.addF (TM2.ofInt S ((n : ℤ) - 3))).strict fun r3 =>
+      let q3 := ((r3.mulFast S hI h3I h4I r3).subF r3).addF (TM2.ofInt S 2)
+      let c3 := (diagODER2TM2Fast S hI h3I h4I r3 twoC2 c4).negF.subF (q3.smulIFast S p32)
+      c3.mulFast S hI h3I h4I (acc.getD 2 TM2.zero)
   else TM2.zero
   let t4 := if 4 ≤ n then
-    let r4 := ΔTM.addF (TM2.ofInt S ((n : ℤ) - 4))
-    let q4 := ((r4.mulFast S hI h3I h4I r4).addF r4).addF (TM2.ofInt S 2)
-    let c4' := (diagODER2TM2Fast S hI h3I h4I r4.negF twoC2 c4).negF.subF (q4.smulIFast S p32)
-    c4'.mulFast S hI h3I h4I (acc.getD 3 TM2.zero)
+    (ΔTM.addF (TM2.ofInt S ((n : ℤ) - 4))).strict fun r4 =>
+      let q4 := ((r4.mulFast S hI h3I h4I r4).addF r4).addF (TM2.ofInt S 2)
+      let c4' := (diagODER2TM2Fast S hI h3I h4I r4.negF twoC2 c4).negF.subF (q4.smulIFast S p32)
+      c4'.mulFast S hI h3I h4I (acc.getD 3 TM2.zero)
   else TM2.zero
   let t5 := if 5 ≤ n then
-    let r5 := ΔTM.addF (TM2.ofInt S ((n : ℤ) - 5))
-    let c5 := (diagODER2TM2Fast S hI h3I h4I r5.negF twoC2 c4).addF
-      (((r5.mulFast S hI h3I h4I r5).subF (TM2.ofInt S 1)).smulIFast S p16)
-    c5.mulFast S hI h3I h4I (acc.getD 4 TM2.zero)
+    (ΔTM.addF (TM2.ofInt S ((n : ℤ) - 5))).strict fun r5 =>
+      let c5 := (diagODER2TM2Fast S hI h3I h4I r5.negF twoC2 c4).addF
+        (((r5.mulFast S hI h3I h4I r5).subF (TM2.ofInt S 1)).smulIFast S p16)
+      c5.mulFast S hI h3I h4I (acc.getD 4 TM2.zero)
   else TM2.zero
   let t6 := if 6 ≤ n then
-    let r6 := ΔTM.addF (TM2.ofInt S ((n : ℤ) - 6))
-    let r6p1 := r6.addF (TM2.ofInt S 1)
-    let c6 := (diagODER0TM2Fast S hI h3I h4I r6.negF twoC2 c4).negF.addF
-      ((r6p1.mulFast S hI h3I h4I r6p1).smulIFast S p16)
-    c6.mulFast S hI h3I h4I (acc.getD 5 TM2.zero)
+    (ΔTM.addF (TM2.ofInt S ((n : ℤ) - 6))).strict fun r6 =>
+      let r6p1 := r6.addF (TM2.ofInt S 1)
+      let c6 := (diagODER0TM2Fast S hI h3I h4I r6.negF twoC2 c4).negF.addF
+        ((r6p1.mulFast S hI h3I h4I r6p1).smulIFast S p16)
+      c6.mulFast S hI h3I h4I (acc.getD 5 TM2.zero)
   else TM2.zero
   let t7 := if 7 ≤ n then
     let r7 := ΔTM.addF (TM2.ofInt S ((n : ℤ) - 7))
@@ -1963,7 +1963,8 @@ private theorem oddRpDiagODERHSTM2Fast_mem {S : ℕ} (hS : 0 < S) {h P : ℝ}
     (oddRpDiagODERHSTM2Fast S hI h3I h4I ΔTM twoC2 c4 PI n acc).Mem S h
       (fun t => oddRpDiagODERHS (ΔFun t) ℓ P (cFun t) n) := by
   unfold oddRpDiagODERHSTM2Fast
-  simp only [TM2.strict_eq, TM2.addF_eq, TM2.subF_eq, TM2.negF_eq, TM2.smulIFast_eq]
+  simp only [SInterval.strict_eq, TM2.strict_eq, TM2.addF_eq, TM2.subF_eq, TM2.negF_eq,
+    TM2.smulIFast_eq]
   have hsh : ∀ d : ℕ, (ΔTM.add (TM2.ofInt S ((n : ℤ) - (d : ℤ)))).Mem S h
       (fun t => ΔFun t + (n : ℝ) - (d : ℝ)) := fun d => by
     have := TM2.mem_add hΔ (TM2.mem_ofInt hS h ((n : ℤ) - (d : ℤ)))
@@ -2660,47 +2661,47 @@ private theorem TM2Lin.mem_smulTM2Fast {S : ℕ} (hS : 0 < S) {hδ hD : ℝ}
 def oddRpDiagODERHSTM2LinFast (S : ℕ) (hI h3I h4I p0I p1I premI p1hδ2 pFullI hδSym : SInterval)
     (ΔTM twoC2 c4 : TM2) (n : ℕ) (acc : List TM2Lin) : TM2Lin :=
   let mulP (X : TM2Lin) : TM2Lin := X.mulPLinFast S p0I p1I premI p1hδ2 pFullI hδSym
-  let r1 := ΔTM.addF (TM2.ofInt S ((n : ℤ) - 1))
-  let r1m1 := r1.subF (TM2.ofInt S 1)
-  let c1_0 := (diagODER0TM2Fast S hI h3I h4I r1 twoC2 c4).negF
-  let c1_P := (r1m1.mulFast S hI h3I h4I r1m1).smulInt 16
-  let x1 := acc.getD 0 TM2Lin.zero
-  let t1 := (x1.smulTM2Fast S hI h3I h4I c1_0).addF ((mulP x1).smulTM2Fast S hI h3I h4I c1_P)
+  let t1 := (ΔTM.addF (TM2.ofInt S ((n : ℤ) - 1))).strict fun r1 =>
+    let r1m1 := r1.subF (TM2.ofInt S 1)
+    let c1_0 := (diagODER0TM2Fast S hI h3I h4I r1 twoC2 c4).negF
+    let c1_P := (r1m1.mulFast S hI h3I h4I r1m1).smulInt 16
+    let x1 := acc.getD 0 TM2Lin.zero
+    (x1.smulTM2Fast S hI h3I h4I c1_0).addF ((mulP x1).smulTM2Fast S hI h3I h4I c1_P)
   let t2 := if 2 ≤ n then
-    let r2 := ΔTM.addF (TM2.ofInt S ((n : ℤ) - 2))
-    let c2_0 := diagODER2TM2Fast S hI h3I h4I r2 twoC2 c4
-    let c2_P := ((r2.mulFast S hI h3I h4I r2).subF (TM2.ofInt S 1)).smulInt 16
-    let x2 := acc.getD 1 TM2Lin.zero
-    (x2.smulTM2Fast S hI h3I h4I c2_0).addF ((mulP x2).smulTM2Fast S hI h3I h4I c2_P)
+    (ΔTM.addF (TM2.ofInt S ((n : ℤ) - 2))).strict fun r2 =>
+      let c2_0 := diagODER2TM2Fast S hI h3I h4I r2 twoC2 c4
+      let c2_P := ((r2.mulFast S hI h3I h4I r2).subF (TM2.ofInt S 1)).smulInt 16
+      let x2 := acc.getD 1 TM2Lin.zero
+      (x2.smulTM2Fast S hI h3I h4I c2_0).addF ((mulP x2).smulTM2Fast S hI h3I h4I c2_P)
   else TM2Lin.zero
   let t3 := if 3 ≤ n then
-    let r3 := ΔTM.addF (TM2.ofInt S ((n : ℤ) - 3))
-    let c3_0 := (diagODER2TM2Fast S hI h3I h4I r3 twoC2 c4).negF
-    let c3_P := (((r3.mulFast S hI h3I h4I r3).subF r3).addF (TM2.ofInt S 2)).smulInt (-32)
-    let x3 := acc.getD 2 TM2Lin.zero
-    (x3.smulTM2Fast S hI h3I h4I c3_0).addF ((mulP x3).smulTM2Fast S hI h3I h4I c3_P)
+    (ΔTM.addF (TM2.ofInt S ((n : ℤ) - 3))).strict fun r3 =>
+      let c3_0 := (diagODER2TM2Fast S hI h3I h4I r3 twoC2 c4).negF
+      let c3_P := (((r3.mulFast S hI h3I h4I r3).subF r3).addF (TM2.ofInt S 2)).smulInt (-32)
+      let x3 := acc.getD 2 TM2Lin.zero
+      (x3.smulTM2Fast S hI h3I h4I c3_0).addF ((mulP x3).smulTM2Fast S hI h3I h4I c3_P)
   else TM2Lin.zero
   let t4 := if 4 ≤ n then
-    let r4 := ΔTM.addF (TM2.ofInt S ((n : ℤ) - 4))
-    let c4_0 := (diagODER2TM2Fast S hI h3I h4I r4.negF twoC2 c4).negF
-    let c4_P := (((r4.mulFast S hI h3I h4I r4).addF r4).addF (TM2.ofInt S 2)).smulInt (-32)
-    let x4 := acc.getD 3 TM2Lin.zero
-    (x4.smulTM2Fast S hI h3I h4I c4_0).addF ((mulP x4).smulTM2Fast S hI h3I h4I c4_P)
+    (ΔTM.addF (TM2.ofInt S ((n : ℤ) - 4))).strict fun r4 =>
+      let c4_0 := (diagODER2TM2Fast S hI h3I h4I r4.negF twoC2 c4).negF
+      let c4_P := (((r4.mulFast S hI h3I h4I r4).addF r4).addF (TM2.ofInt S 2)).smulInt (-32)
+      let x4 := acc.getD 3 TM2Lin.zero
+      (x4.smulTM2Fast S hI h3I h4I c4_0).addF ((mulP x4).smulTM2Fast S hI h3I h4I c4_P)
   else TM2Lin.zero
   let t5 := if 5 ≤ n then
-    let r5 := ΔTM.addF (TM2.ofInt S ((n : ℤ) - 5))
-    let c5_0 := diagODER2TM2Fast S hI h3I h4I r5.negF twoC2 c4
-    let c5_P := ((r5.mulFast S hI h3I h4I r5).subF (TM2.ofInt S 1)).smulInt 16
-    let x5 := acc.getD 4 TM2Lin.zero
-    (x5.smulTM2Fast S hI h3I h4I c5_0).addF ((mulP x5).smulTM2Fast S hI h3I h4I c5_P)
+    (ΔTM.addF (TM2.ofInt S ((n : ℤ) - 5))).strict fun r5 =>
+      let c5_0 := diagODER2TM2Fast S hI h3I h4I r5.negF twoC2 c4
+      let c5_P := ((r5.mulFast S hI h3I h4I r5).subF (TM2.ofInt S 1)).smulInt 16
+      let x5 := acc.getD 4 TM2Lin.zero
+      (x5.smulTM2Fast S hI h3I h4I c5_0).addF ((mulP x5).smulTM2Fast S hI h3I h4I c5_P)
   else TM2Lin.zero
   let t6 := if 6 ≤ n then
-    let r6 := ΔTM.addF (TM2.ofInt S ((n : ℤ) - 6))
-    let r6p1 := r6.addF (TM2.ofInt S 1)
-    let c6_0 := (diagODER0TM2Fast S hI h3I h4I r6.negF twoC2 c4).negF
-    let c6_P := (r6p1.mulFast S hI h3I h4I r6p1).smulInt 16
-    let x6 := acc.getD 5 TM2Lin.zero
-    (x6.smulTM2Fast S hI h3I h4I c6_0).addF ((mulP x6).smulTM2Fast S hI h3I h4I c6_P)
+    (ΔTM.addF (TM2.ofInt S ((n : ℤ) - 6))).strict fun r6 =>
+      let r6p1 := r6.addF (TM2.ofInt S 1)
+      let c6_0 := (diagODER0TM2Fast S hI h3I h4I r6.negF twoC2 c4).negF
+      let c6_P := (r6p1.mulFast S hI h3I h4I r6p1).smulInt 16
+      let x6 := acc.getD 5 TM2Lin.zero
+      (x6.smulTM2Fast S hI h3I h4I c6_0).addF ((mulP x6).smulTM2Fast S hI h3I h4I c6_P)
   else TM2Lin.zero
   let t7 := if 7 ≤ n then
     let r7 := ΔTM.addF (TM2.ofInt S ((n : ℤ) - 7))
@@ -2728,8 +2729,8 @@ private theorem oddRpDiagODERHSTM2LinFast_mem {S : ℕ} (hS : 0 < S) {δ0 hδ hD
       acc).Mem S hδ hD
       (fun tδ t => oddRpDiagODERHS (ΔFun t) ℓ (-((δ0 + tδ) ^ 2 / 4)) (cFun tδ t) n) := by
   unfold oddRpDiagODERHSTM2LinFast
-  simp only [TM2Lin.strict_eq, TM2Lin.addF_eq, TM2Lin.mulPLinFast_eq, TM2.addF_eq, TM2.subF_eq,
-    TM2.negF_eq]
+  simp only [TM2Lin.strict_eq, TM2.strict_eq, TM2Lin.addF_eq, TM2Lin.mulPLinFast_eq, TM2.addF_eq,
+    TM2.subF_eq, TM2.negF_eq]
   have hsh : ∀ d : ℕ, (ΔTM.add (TM2.ofInt S ((n : ℤ) - (d : ℤ)))).Mem S hD
       (fun t => ΔFun t + (n : ℝ) - (d : ℝ)) := fun d => by
     have := TM2.mem_add hΔ (TM2.mem_ofInt hS hD ((n : ℤ) - (d : ℤ)))
@@ -3480,8 +3481,8 @@ def evenHeadTM2Fast_go (S : ℕ) (hI h3I h4I Δ0I : SInterval) (qRev : List TM2)
   | 0, acc => acc
   | k' + 1, acc =>
     let w := (csTM.getD k' TM2.zero).smulIFast S (rho2Pows.getD k' SInterval.zero)
-    let p0I := Δ0I.addF (SInterval.ofInt S ((2 * k' : ℕ) : ℤ))
-    let pRng := p0I.addF ⟨0, hI.hi⟩
+    (Δ0I.addF (SInterval.ofInt S ((2 * k' : ℕ) : ℤ))).strict fun p0I =>
+    (p0I.addF ⟨0, hI.hi⟩).strict fun pRng =>
     let v := TM2.hornerLinFast_go S h3I p0I pRng qRev TM2.zero
     (acc.addF (w.mulFast S hI h3I h4I v)).strict fun acc' =>
       evenHeadTM2Fast_go S hI h3I h4I Δ0I qRev rho2Pows csTM k' acc'
@@ -3509,7 +3510,7 @@ private theorem evenHeadTM2Fast_go_mem {S L : ℕ} (hS : 0 < S) {Δ0 h : ℝ}
   | succ k' ih =>
     intro hcs hrho acc g hacc
     unfold evenHeadTM2Fast_go
-    rw [TM2.strict_eq, TM2.addF_eq, TM2.smulIFast_eq]
+    simp only [SInterval.strict_eq, TM2.strict_eq, TM2.addF_eq, TM2.smulIFast_eq]
     have hw := TM2.mem_smulIF hS (hrho k' (Nat.lt_succ_self k')) (hcs k' (Nat.lt_succ_self k'))
     have hp0 : (Δ0I.addF (SInterval.ofInt S ((2 * k' : ℕ) : ℤ))).Mem S (Δ0 + 2 * (k' : ℝ)) := by
       rw [SInterval.addF_eq]
@@ -4933,8 +4934,8 @@ def oddHeadColTM2Fast_go (S : ℕ) (hI h3I h4I Δ0I : SInterval) (ℓ : ℕ)
   | 0, acc => acc
   | k' + 1, acc =>
     let w := (csTM.getD k' TM2.zero).smulIFast S (rhoPows.getD k' SInterval.zero)
-    let p0I := Δ0I.addF (SInterval.ofInt S (k' : ℤ))
-    let pRng := p0I.addF ⟨0, hI.hi⟩
+    (Δ0I.addF (SInterval.ofInt S (k' : ℤ))).strict fun p0I =>
+    (p0I.addF ⟨0, hI.hi⟩).strict fun pRng =>
     let v := if (ℓ + k') % 2 = 0 then
         TM2.hornerLinFast_go S h3I p0I pRng qPRev TM2.zero
       else
@@ -4969,7 +4970,7 @@ private theorem oddHeadColTM2Fast_go_mem {S L : ℕ} (hS : 0 < S) {Δ0 h : ℝ}
   | succ k' ih =>
     intro hcs hrho acc g hacc
     unfold oddHeadColTM2Fast_go
-    rw [TM2.strict_eq, TM2.addF_eq, TM2.smulIFast_eq]
+    simp only [SInterval.strict_eq, TM2.strict_eq, TM2.addF_eq, TM2.smulIFast_eq]
     have hw := TM2.mem_smulIF hS (hrho k' (Nat.lt_succ_self k')) (hcs k' (Nat.lt_succ_self k'))
     have hp0 : (Δ0I.addF (SInterval.ofInt S (k' : ℤ))).Mem S (Δ0 + (k' : ℝ)) := by
       rw [SInterval.addF_eq]; simpa using SInterval.mem_add hΔ0 (SInterval.mem_ofInt hS (k' : ℤ))
@@ -5137,9 +5138,9 @@ def oddHeadLinFast_go (S : ℕ) (hI h3I h4I Δ0I ΔI hsSym heSym hs2I hseSym he2
   | 0, acc => acc
   | k' + 1, acc =>
     let w := (cs.getD k' TM2Lin.zero).smulIFast S (rhoPows.getD k' SInterval.zero)
-    let p0I := Δ0I.addF (SInterval.ofInt S (k' : ℤ))
-    let pRng := p0I.addF ⟨0, hI.hi⟩
-    let pI := ΔI.addF (SInterval.ofInt S (k' : ℤ))
+    (Δ0I.addF (SInterval.ofInt S (k' : ℤ))).strict fun p0I =>
+    (p0I.addF ⟨0, hI.hi⟩).strict fun pRng =>
+    (ΔI.addF (SInterval.ofInt S (k' : ℤ))).strict fun pI =>
     let term := if (ℓ + k') % 2 = 0 then
       let v0 := TM2.hornerLinFast_go S h3I p0I pRng qP0 TM2.zero
       let vs := TM2.hornerLinFast_go S h3I p0I pRng qPs TM2.zero
@@ -5205,7 +5206,7 @@ private theorem oddHeadLinFast_go_mem {S L : ℕ} (hS : 0 < S) {Δ0 hs he hD : �
   | succ k' ih =>
     intro hcs hrho acc g hacc
     unfold oddHeadLinFast_go
-    rw [TM2Quad2.strict_eq, TM2Quad2.addF_eq, TM2Lin.smulIFast_eq]
+    simp only [SInterval.strict_eq, TM2Quad2.strict_eq, TM2Quad2.addF_eq, TM2Lin.smulIFast_eq]
     have hw := TM2Lin.mem_smulIF hS (hrho k' (Nat.lt_succ_self k')) (hcs k' (Nat.lt_succ_self k'))
     have hp0 : (Δ0I.addF (SInterval.ofInt S (k' : ℤ))).Mem S (Δ0 + (k' : ℝ)) := by
       rw [SInterval.addF_eq]; simpa using SInterval.mem_add hΔ0 (SInterval.mem_ofInt hS (k' : ℤ))
@@ -5361,8 +5362,8 @@ def oddHeadQ2Fast_go (S : ℕ) (hI h3I h4I Δ0I hsSym heSym hs2I hseSym he2I hδ
   | 0, acc => acc
   | k' + 1, acc =>
     let w := (cs.getD k' TM2Lin.zero).smulIFast S (rhoPows.getD k' SInterval.zero)
-    let p0I := Δ0I.addF (SInterval.ofInt S (k' : ℤ))
-    let pRng := p0I.addF ⟨0, hI.hi⟩
+    (Δ0I.addF (SInterval.ofInt S (k' : ℤ))).strict fun p0I =>
+    (p0I.addF ⟨0, hI.hi⟩).strict fun pRng =>
     let ev (q : List TM2) : TM2 := TM2.hornerLinFast_go S h3I p0I pRng q TM2.zero
     let v : TM2Quad2 := if (ℓ + k') % 2 = 0 then
         ⟨ev qP0, ev qPs, ev qPe, ev qPss, ev qPse, ev qPee, ev qPr⟩
@@ -5414,7 +5415,7 @@ private theorem oddHeadQ2Fast_go_mem {S L : ℕ} (hS : 0 < S) {Δ0 hs he hD : �
   | succ k' ih =>
     intro hcs hrho acc g hacc
     unfold oddHeadQ2Fast_go
-    rw [TM2Quad2.strict_eq, TM2Quad2.addF_eq, TM2Lin.smulIFast_eq]
+    simp only [SInterval.strict_eq, TM2Quad2.strict_eq, TM2Quad2.addF_eq, TM2Lin.smulIFast_eq]
     have hw := TM2Lin.mem_smulIF hS (hrho k' (Nat.lt_succ_self k')) (hcs k' (Nat.lt_succ_self k'))
     have hp0 : (Δ0I.addF (SInterval.ofInt S (k' : ℤ))).Mem S (Δ0 + (k' : ℝ)) := by
       rw [SInterval.addF_eq]; simpa using SInterval.mem_add hΔ0 (SInterval.mem_ofInt hS (k' : ℤ))
@@ -6614,7 +6615,8 @@ private theorem oddBoxFast_finish_fk {L : ℕ} (hL : Odd L) {Dα : ℕ} (hDα : 
           simp only [hbp, Bool.false_eq_true, ↓reduceIte, hsign]; ring
       rw [heq]; exact hhead_nonneg
     · have hp1 : 1 ≤ ℓ ∧ ((ℓ + 1 : ℕ) : ℤ) * (box.DΔ : ℤ) ≤ box.loN := by
-        simp [hbp] at hpole_ok; exact hpole_ok
+        simpa only [hbp, Bool.not_true, Bool.false_or, Bool.and_eq_true, decide_eq_true_eq] using
+          hpole_ok
       have hΔ_gt : (ℓ : ℝ) + 1 < Δ := by
         rcases B.hunit with ⟨h0, _⟩ | ⟨_, hΔu⟩
         · omega
@@ -6785,7 +6787,8 @@ private theorem oddBoxFast_nonneg {S L : ℕ} (hL : Odd L) (hS : 0 < S)
       exact hsp.2 j (by rw [hsp.1]; omega)
   have hpole_ge : box.isPole = true → (ℓ : ℝ) + 1 ≤ Δ := fun hp => by
     have hp1 : 1 ≤ ℓ ∧ ((ℓ + 1 : ℕ) : ℤ) * (box.DΔ : ℤ) ≤ box.loN := by
-      simp [hp] at hpole_ok; exact hpole_ok
+      simpa only [hp, Bool.not_true, Bool.false_or, Bool.and_eq_true, decide_eq_true_eq] using
+        hpole_ok
     have h1 : (ℓ : ℝ) + 1 ≤ (box.loN : ℝ) / (box.DΔ : ℝ) := by
       rw [le_div_iff₀ hDΔR]; exact_mod_cast hp1.2
     linarith
