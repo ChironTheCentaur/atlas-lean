@@ -8,14 +8,15 @@ LICENSE file in the root directory of this source tree.
 
 /-
 # Walker's theorem on consecutive powerful pairs — wishlist
-This file records Walker's theorem as a `theorem_wanted` declaration.
+This file restates Walker's theorem, which is proved in
+`MathlibExt.NumberTheory.WalkerPowerfulPairs`.
 -/
 module
 
-import Batteries.Util.ProofWanted
 public import Mathlib.Algebra.Group.Even
 public import Mathlib.Data.Set.Finite.Basic
 public import MathlibExt.NumberTheory.KFull
+public import MathlibExt.NumberTheory.WalkerPowerfulPairs
 
 @[expose] public section
 
@@ -32,8 +33,9 @@ equation; the Pell-equation families give infinitely many. This answers the
 first question of Erdős Problem 365 in the negative: it is not the case that
 one of two consecutive powerful numbers must be a square.
 -/
-public theorem_wanted infinite_consecutive_powerful_pairs_neither_square :
+public theorem infinite_consecutive_powerful_pairs_neither_square :
     Set.Infinite {n : ℕ | Nat.IsKFull 2 n ∧ Nat.IsKFull 2 (n + 1) ∧
-      ¬ IsSquare n ∧ ¬ IsSquare (n + 1)}
+      ¬ IsSquare n ∧ ¬ IsSquare (n + 1)} :=
+  MathlibExt.NumberTheory.WalkerPowerfulPairs.infinite_consecutive_powerful_pairs_neither_square
 
 end MathlibExt.NumberTheory.WalkerPowerfulPairsWanted
