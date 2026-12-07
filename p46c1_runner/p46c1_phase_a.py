@@ -712,6 +712,25 @@ def _worker_odd_spin(args):
     return ell, neg_poles_str, _fmt(pprod), [[polys_1x1]]
 
 
+def _worker_odd_spin_tagged(args):
+    tag_idx, inner = args
+    ell, neg_poles_str, pprod_str, poly_mat = _worker_odd_spin(inner)
+    return tag_idx, ell, neg_poles_str, pprod_str, poly_mat
+
+
+def _worker_iso_point(args):
+    idx, ds_str, de_str, L, K = args
+    ds, de = D(ds_str), D(de_str)
+    rho0, dlog, rho_ratio = precompute_rho_taylor(L)
+    base = D(4) * rho0
+    odd_keys, even_keys = deriv_basis_keys(L)
+    fact = [D(1)] * (L + 1)
+    for i in range(1, L + 1):
+        fact[i] = fact[i - 1] * D(i)
+    vecs = _build_iso_vecs(ds, de, L, K, rho0, dlog, rho_ratio, base, odd_keys, even_keys, fact)
+    return idx, vecs
+
+
 def get_or_build_eq_cache(even_spins, L, K, pole_order, cache_path: Path, workers: int):
     """Build or load delta=0 equal-external 2D Taylor tables, reusing cached spins."""
     data = {}
@@ -1323,6 +1342,457 @@ def build_pmp_json(
     return pmp
 
 
+def build_single_cone_pmp_blocks(
+    ds: Decimal,
+    L: int,
+    base_str: str,
+    cone_p0: int,
+    cone_wmin: Decimal,
+    cert_mode: bool,
+):
+    """Build exact single-correlator (m11 only) physical-cone PMP blocks on w in [wmin, 1]."""
+    m11_wp_full, _, _, _, _ = build_cone_wpoly_basis(ds, D("1.4"), L)
+    odd_keys, _ = deriv_basis_keys(L)
+    n_comp = len(odd_keys)
+    m11_wp = m11_wp_full[:n_comp]
+    dC = L // 2
+    scale_top = D(math.factorial(L))
+    inv_top = D(1) / scale_top
+    prefactor = {"base": base_str, "constant": "1", "poles": []}
+
+    mob_basis = []
+    for i in range(dC + 1):
+        poly = [D(2) ** i]
+        for _ in range(i):
+            poly = _poly_mul_1d(poly, [cone_wmin, D(1)])
+        for _ in range(dC - i):
+            poly = _poly_mul_1d(poly, [D(1), D(1)])
+        mob_basis.append(poly)
+
+    def wp_to_top_polys(wp_list):
+        out = []
+        for k in range(n_comp):
+            d_k = wp_list[k]
+            if not d_k:
+                out.append(["0"])
+                continue
+            cs = [D(0)] * (dC + 1)
+            has_nz = False
+            for i in range(dC + 1):
+                c = d_k.get((i, L - 2 * i))
+                if c:
+                    has_nz = True
+                    c_sc = c * inv_top
+                    for r, b_r in enumerate(mob_basis[i]):
+                        cs[r] += c_sc * b_r
+            out.append([_fmt(c) for c in cs] if has_nz else ["0"])
+        if cert_mode:
+            out.append(["0"])
+        return out
+
+    blocks = [{"DampedRational": prefactor, "polynomials": [[wp_to_top_polys(m11_wp)]]}]
+
+    if cone_p0 > 0:
+        p0 = D(cone_p0)
+        inv_ray = D(1) / ((p0 ** L) * scale_top)
+        p0_pows = [D(1)] * (L + 1)
+        for deg in range(1, L + 1):
+            p0_pows[deg] = p0_pows[deg - 1] * p0
+        binom = [[D(math.comb(deg, r)) for r in range(deg + 1)] for deg in range(L + 1)]
+        w_rays = [cone_wmin, D("0.25"), D("0.5"), D("0.75"), D(1)]
+
+        for w_val in w_rays:
+            two_w = D(2) * w_val
+            tw_pows = [D(1)] * (dC + 1)
+            for i in range(1, dC + 1):
+                tw_pows[i] = tw_pows[i - 1] * two_w
+            out = []
+            for k in range(n_comp):
+                d_k = m11_wp[k]
+                if not d_k:
+                    out.append(["0"])
+                    continue
+                cs = [D(0)] * (L + 1)
+                for (i, j), v in d_k.items():
+                    deg = 2 * i + j
+                    mult = v * tw_pows[i] * p0_pows[deg] * inv_ray
+                    for r in range(deg + 1):
+                        cs[r] += mult * binom[deg][r]
+                out.append([_fmt(c) for c in cs])
+            if cert_mode:
+                out.append(["0"])
+            blocks.append({"DampedRational": prefactor, "polynomials": [[out]]})
+
+    return blocks
+
+
+def build_single_strip_pmp_json(
+    s_lo_str: str,
+    s_hi_str: str,
+    e_cut_str: str,
+    L: int,
+    K: int,
+    pole_order: int,
+    even_spins,
+    eq_cache,
+    out_pmp_path: Path,
+    cert_mode: bool = True,
+    cone_p0: int = None,
+):
+    """Build 1-correlator (<ssss> only) SDPB pmp.json excluding vertical strip [s_lo, s_hi] x [e_cut, inf)."""
+    t0 = time.time()
+    s_lo, s_hi, e_cut = D(s_lo_str), D(s_hi_str), D(e_cut_str)
+    assert s_lo <= s_hi and e_cut > D("0.5"), "Need s_lo <= s_hi and e_cut > 0.5"
+    s_mid = (s_lo + s_hi) / D(2)
+    rho0, dlog, rho_ratio = precompute_rho_taylor(L)
+    base = D(4) * rho0
+    base_str = _fmt(base)
+    alpha_lag = -base.ln()
+    if cone_p0 is None:
+        cone_p0 = 60 if cert_mode else 0
+
+    odd_keys, even_keys = deriv_basis_keys(L)
+    n_comp = len(odd_keys)
+    fact = [D(1)] * (L + 1)
+    for i in range(1, L + 1):
+        fact[i] = fact[i - 1] * D(i)
+
+    g_id = [[D(0)] * (L - 2 * n + 1) for n in range(L // 2 + 1)]
+    g_id[0][0] = D(1)
+
+    def v_id_single(ds_val):
+        c0, _ = crossing_vec_from_g(g_id, v_pow_taylor(ds_val, L), odd_keys, even_keys, fact, L)
+        return c0
+
+    v_id_mid = v_id_single(s_mid)
+    pmp_blocks = []
+
+    if s_lo == s_hi:
+        s_pts = [s_lo]
+    elif s_hi - s_lo > D("0.002"):
+        s_pts = [s_lo, s_mid, s_hi]
+    else:
+        s_pts = [s_lo, s_hi]
+
+    # Identity lower bounds alpha . (V_id(s_pt) - 0.25 * V_id(s_mid)) >= 0
+    for s_pt in s_pts:
+        if s_pt == s_mid:
+            continue
+        vid_pt = v_id_single(s_pt)
+        diff_vec = [vid_pt[k] - D("0.25") * v_id_mid[k] for k in range(n_comp)]
+        row = [[_fmt(v)] for v in diff_vec] + ([["0"]] if cert_mode else [])
+        pmp_blocks.append({"polynomials": [[row]]})
+
+    va_by_s = [v_pow_taylor(s_pt, L) for s_pt in s_pts]
+
+    # Scalar ell=0 starting at Delta_min = e_cut (covers both isolated eps >= e_cut and scalar continuum >= 3!)
+    has_zero, neg_poles_0 = poles_3d(0, e_cut, is_odd_sector=False, pole_order=pole_order)
+    assert not has_zero, f"Unexpected zero pole at ell=0, e_cut={e_cut}"
+    deg0 = len(neg_poles_0) + L
+    nodes0 = laguerre_nodes(deg0 + 1, D(2) * alpha_lag)
+    _, g_tables_0 = _worker_eq_spin(
+        (0, str(e_cut), L, K, pole_order, [str(x) for x in nodes0], [str(p) for p in neg_poles_0])
+    )
+    neg_poles_0_str = [str(p) for p in neg_poles_0]
+
+    def _append_even_1x1(ell, nodes, neg_poles_str, g_tables):
+        pprod = D(1)
+        for ps in neg_poles_str:
+            pprod *= D(1) + abs(D(ps))
+        scale_ell = D(max(6, ell)) ** L
+        inv_scale = D(1) / (pprod * scale_ell)
+        pref = {
+            "base": base_str,
+            "constant": _fmt(pprod),
+            "poles": [_fmt(D(p)) for p in neg_poles_str],
+        }
+        for va_ds in va_by_s:
+            v00 = [[] for _ in range(n_comp)]
+            for g_scaled in g_tables:
+                c0, _ = crossing_vec_from_g(g_scaled, va_ds, odd_keys, even_keys, fact, L)
+                for j in range(n_comp):
+                    v00[j].append(c0[j] * inv_scale)
+            p00 = [[_fmt(c) for c in poly_from_newton(nodes, v00[k])] for k in range(n_comp)]
+            if cert_mode:
+                p00.append(["0"])
+            pmp_blocks.append({"DampedRational": pref, "polynomials": [[p00]]})
+
+    _append_even_1x1(0, nodes0, neg_poles_0_str, g_tables_0)
+
+    # Spinning even blocks ell >= 2 from eq_cache
+    for ell in even_spins:
+        if ell == 0:
+            continue
+        entry = eq_cache[ell]
+        nodes = [D(s) for s in entry["nodes"]]
+        _append_even_1x1(ell, nodes, entry["neg_poles"], entry["g_tables"])
+
+    # Physical cone (m11 only) at endpoints
+    if cert_mode:
+        cone_s_pts = [s_lo] if s_lo == s_hi else [s_lo, s_hi]
+        for s_pt in cone_s_pts:
+            pmp_blocks.extend(
+                build_single_cone_pmp_blocks(s_pt, L, base_str, cone_p0, D(-1) / D(64), cert_mode=True)
+            )
+        for k in range(n_comp):
+            w_k = max(abs(v_id_mid[k]), D(1))
+            wk_s = _fmt(w_k)
+            nwk_s = _fmt(-w_k)
+            row_pos = [["0"]] * (n_comp + 1)
+            row_pos[k] = [wk_s]
+            row_pos[n_comp] = ["1"]
+            row_neg = [["0"]] * (n_comp + 1)
+            row_neg[k] = [nwk_s]
+            row_neg[n_comp] = ["1"]
+            pmp_blocks.append({"polynomials": [[row_pos]]})
+            pmp_blocks.append({"polynomials": [[row_neg]]})
+        objective = ["0"] * n_comp + ["-1"]
+        normalization = [_fmt(v) for v in v_id_mid] + ["0"]
+    else:
+        objective = ["0"] * n_comp
+        normalization = [_fmt(v) for v in v_id_mid]
+
+    pmp = {
+        "objective": objective,
+        "normalization": normalization,
+        "PositiveMatrixWithPrefactorArray": pmp_blocks,
+    }
+    out_pmp_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(out_pmp_path, "w") as f:
+        json.dump(pmp, f)
+    print(
+        f"[pmp-single] Wrote {out_pmp_path} (N={len(objective)}, blocks={len(pmp_blocks)}, "
+        f"strip=[{s_lo_str},{s_hi_str}]x[{e_cut_str},inf), cone_p0={cone_p0}) in {time.time() - t0:.1f}s"
+    )
+    return pmp
+
+
+def build_box_rect_pmp_json(
+    s_lo_str: str,
+    s_hi_str: str,
+    e_lo_str: str,
+    e_hi_str: str,
+    L: int,
+    K: int,
+    pole_order: int,
+    even_spins,
+    odd_spins,
+    eq_cache,
+    workers: int,
+    out_pmp_path: Path,
+    cert_mode: bool = True,
+    cone_p0: int = None,
+    iso_grid: int = 3,
+):
+    """Build 5-correlator SDPB pmp.json directly certifying macroscopic box [s_lo, s_hi] x [e_lo, e_hi].
+
+    Enforces V_id >= 0.25 at all 4 corners (with V_id(center) = 1), M_iso >= 0 on an iso_grid x iso_grid
+    uniform grid across the box, and even + odd continuum + physical-cone positivity at all 4 corners.
+    """
+    t0 = time.time()
+    s_lo, s_hi = D(s_lo_str), D(s_hi_str)
+    e_lo, e_hi = D(e_lo_str), D(e_hi_str)
+    assert s_lo <= s_hi and e_lo <= e_hi, "Need s_lo <= s_hi and e_lo <= e_hi"
+    ds_c = (s_lo + s_hi) / D(2)
+    de_c = (e_lo + e_hi) / D(2)
+
+    rho0, dlog, rho_ratio = precompute_rho_taylor(L)
+    base = D(4) * rho0
+    base_str = _fmt(base)
+    alpha_lag = -base.ln()
+    if cone_p0 is None:
+        cone_p0 = 60 if cert_mode else 0
+
+    odd_keys, even_keys = deriv_basis_keys(L)
+    n_comp = len(odd_keys)
+    N = 5 * n_comp
+    fact = [D(1)] * (L + 1)
+    for i in range(1, L + 1):
+        fact[i] = fact[i - 1] * D(i)
+
+    g_id = [[D(0)] * (L - 2 * n + 1) for n in range(L // 2 + 1)]
+    g_id[0][0] = D(1)
+
+    def v_id_5(ds_val, de_val):
+        Sig_v = (ds_val + de_val) / D(2)
+        id0, _ = crossing_vec_from_g(g_id, v_pow_taylor(ds_val, L), odd_keys, even_keys, fact, L)
+        id1, _ = crossing_vec_from_g(g_id, v_pow_taylor(de_val, L), odd_keys, even_keys, fact, L)
+        id3, id4 = crossing_vec_from_g(g_id, v_pow_taylor(Sig_v, L), odd_keys, even_keys, fact, L)
+        return id0 + id1 + [D(0)] * n_comp + id3 + id4
+
+    v_id_center = v_id_5(ds_c, de_c)
+
+    corners = []
+    for sc in (s_lo, s_hi):
+        for ec in (e_lo, e_hi):
+            if (sc, ec) not in corners:
+                corners.append((sc, ec))
+
+    pmp_blocks = []
+
+    # 1. Identity lower bounds at all 4 corners: alpha . (V_id(corner) - 0.25 * V_id(center)) >= 0
+    for sc, ec in corners:
+        vid_c = v_id_5(sc, ec)
+        diff_v = [vid_c[k] - D("0.25") * v_id_center[k] for k in range(N)]
+        row = [[_fmt(v)] for v in diff_v] + ([["0"]] if cert_mode else [])
+        pmp_blocks.append({"polynomials": [[row]]})
+
+    # 2. Isolated M_iso 2x2 blocks on iso_grid x iso_grid across the rectangle
+    # (clamp strictly above free-scalar pole Delta = 1/2 where b_2 = 1/(2*Delta - 1) diverges)
+    pole_floor = D("0.5005")
+    s_grid = [s_lo] if (s_lo == s_hi or iso_grid <= 1) else [
+        s_lo + (s_hi - s_lo) * D(i) / D(iso_grid - 1) for i in range(iso_grid)
+    ]
+    e_grid = [e_lo] if (e_lo == e_hi or iso_grid <= 1) else [
+        e_lo + (e_hi - e_lo) * D(j) / D(iso_grid - 1) for j in range(iso_grid)
+    ]
+    s_grid = [max(v, pole_floor) for v in s_grid]
+    e_grid = [max(v, pole_floor) for v in e_grid]
+    iso_coords = [(max(ds_c, pole_floor), max(de_c, pole_floor))]
+    for sg in s_grid:
+        for eg in e_grid:
+            if (sg, eg) not in iso_coords:
+                iso_coords.append((sg, eg))
+
+    iso_tasks = [(idx, str(sg), str(eg), L, K) for idx, (sg, eg) in enumerate(iso_coords)]
+    iso_results = {}
+    with mp.Pool(processes=workers, initializer=_init_worker, initargs=(PREC_DIGITS,)) as pool:
+        for idx, vecs in pool.imap_unordered(_worker_iso_point, iso_tasks):
+            iso_results[idx] = vecs
+
+    iso_center_vecs = iso_results[0]
+    for idx in range(len(iso_coords)):
+        c00, c11, c01 = iso_results[idx]
+        p00_c = [[_fmt(v)] for v in c00] + ([["0"]] if cert_mode else [])
+        p11_c = [[_fmt(v)] for v in c11] + ([["0"]] if cert_mode else [])
+        p01_c = [[_fmt(v)] for v in c01] + ([["0"]] if cert_mode else [])
+        pmp_blocks.append({"polynomials": [[p00_c, p01_c], [p01_c, p11_c]]})
+
+    # 3. Z2-even continuum 2x2 blocks at ALL corners from cached delta=0 tables
+    corner_vas = [
+        (v_pow_taylor(sc, L), v_pow_taylor(ec, L), v_pow_taylor((sc + ec) / D(2), L))
+        for sc, ec in corners
+    ]
+    for ell in even_spins:
+        entry = eq_cache[ell]
+        nodes = [D(s) for s in entry["nodes"]]
+        neg_poles_str = entry["neg_poles"]
+        g_tables = entry["g_tables"]
+
+        pprod = D(1)
+        for ps in neg_poles_str:
+            pprod *= D(1) + abs(D(ps))
+        scale_ell = D(max(6, ell)) ** L
+        inv_scale = D(1) / (pprod * scale_ell)
+        pref = {
+            "base": base_str,
+            "constant": _fmt(pprod),
+            "poles": [_fmt(D(p)) for p in neg_poles_str],
+        }
+        for va_ds, va_de, va_Sig in corner_vas:
+            v00 = [[] for _ in range(N)]
+            v11 = [[] for _ in range(N)]
+            v01 = [[] for _ in range(N)]
+            for g_scaled in g_tables:
+                c0, _ = crossing_vec_from_g(g_scaled, va_ds, odd_keys, even_keys, fact, L)
+                c1, _ = crossing_vec_from_g(g_scaled, va_de, odd_keys, even_keys, fact, L)
+                c3, c4 = crossing_vec_from_g(g_scaled, va_Sig, odd_keys, even_keys, fact, L)
+                for j in range(n_comp):
+                    v00[0 * n_comp + j].append(c0[j] * inv_scale)
+                    v11[1 * n_comp + j].append(c1[j] * inv_scale)
+                    v01[3 * n_comp + j].append(D("0.5") * c3[j] * inv_scale)
+                    v01[4 * n_comp + j].append(D("0.5") * c4[j] * inv_scale)
+            p00, p11, p01 = [], [], []
+            for k in range(N):
+                p00.append([_fmt(c) for c in poly_from_newton(nodes, v00[k])] if v00[k] else ["0"])
+                p11.append([_fmt(c) for c in poly_from_newton(nodes, v11[k])] if v11[k] else ["0"])
+                p01.append([_fmt(c) for c in poly_from_newton(nodes, v01[k])] if v01[k] else ["0"])
+            if cert_mode:
+                p00.append(["0"])
+                p11.append(["0"])
+                p01.append(["0"])
+            pmp_blocks.append({"DampedRational": pref, "polynomials": [[p00, p01], [p01, p11]]})
+
+    # 4. Z2-odd continuum 1x1 blocks at ALL corners in one parallel worker pool
+    odd_meta = []
+    for ell in odd_spins:
+        Delta_min = D(3) if ell == 0 else D(ell + 1)
+        has_zero, neg_poles = poles_3d(ell, Delta_min, is_odd_sector=True, pole_order=pole_order)
+        deg = len(neg_poles) + (1 if has_zero else 0) + L
+        nodes = laguerre_nodes(deg + 1, D(2) * alpha_lag)
+        odd_meta.append((ell, str(Delta_min), [str(x) for x in nodes], [str(p) for p in neg_poles], has_zero))
+
+    odd_tasks = []
+    for ci, (sc, ec) in enumerate(corners):
+        sc_s, ec_s = str(sc), str(ec)
+        for ell, dmin_s, nodes_s, npoles_s, has_zero in odd_meta:
+            odd_tasks.append((ci, (ell, dmin_s, sc_s, ec_s, L, K, pole_order, nodes_s, npoles_s, has_zero)))
+
+    odd_results = {}
+    with mp.Pool(processes=workers, initializer=_init_worker, initargs=(PREC_DIGITS,)) as pool:
+        for ci, ell, neg_poles_str, pprod_str, poly_mat in pool.imap_unordered(_worker_odd_spin_tagged, odd_tasks):
+            odd_results[(ci, ell)] = (neg_poles_str, pprod_str, poly_mat)
+
+    for ci in range(len(corners)):
+        for ell in odd_spins:
+            neg_poles_str, pprod_str, poly_mat = odd_results[(ci, ell)]
+            if cert_mode:
+                poly_mat = [[poly_mat[0][0] + [["0"]]]]
+            pmp_blocks.append(
+                {
+                    "DampedRational": {
+                        "base": base_str,
+                        "constant": pprod_str,
+                        "poles": [_fmt(D(p)) for p in neg_poles_str],
+                    },
+                    "polynomials": poly_mat,
+                }
+            )
+
+    # 4b. Physical cone at ALL corners
+    if cert_mode:
+        for sc, ec in corners:
+            pmp_blocks.extend(
+                build_physical_cone_pmp_blocks(sc, ec, L, base_str, cone_p0, D(-1) / D(64), cert_mode=True)
+            )
+
+    # 5. Norm-box blocks
+    if cert_mode:
+        iso_00, iso_11, iso_01 = iso_center_vecs
+        for k in range(N):
+            w_k = max(abs(v_id_center[k]), abs(iso_00[k]), abs(iso_11[k]), abs(iso_01[k]), D(1))
+            wk_s = _fmt(w_k)
+            nwk_s = _fmt(-w_k)
+            row_pos = [["0"]] * (N + 1)
+            row_pos[k] = [wk_s]
+            row_pos[N] = ["1"]
+            row_neg = [["0"]] * (N + 1)
+            row_neg[k] = [nwk_s]
+            row_neg[N] = ["1"]
+            pmp_blocks.append({"polynomials": [[row_pos]]})
+            pmp_blocks.append({"polynomials": [[row_neg]]})
+        objective = ["0"] * N + ["-1"]
+        normalization = [_fmt(v) for v in v_id_center] + ["0"]
+    else:
+        objective = ["0"] * N
+        normalization = [_fmt(v) for v in v_id_center]
+
+    pmp = {
+        "objective": objective,
+        "normalization": normalization,
+        "PositiveMatrixWithPrefactorArray": pmp_blocks,
+    }
+    out_pmp_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(out_pmp_path, "w") as f:
+        json.dump(pmp, f)
+    print(
+        f"[pmp-box] Wrote {out_pmp_path} (N={len(objective)}, blocks={len(pmp_blocks)}, "
+        f"box=[{s_lo_str},{s_hi_str}]x[{e_lo_str},{e_hi_str}], corners={len(corners)}, "
+        f"iso={len(iso_coords)}, cone_p0={cone_p0}) in {time.time() - t0:.1f}s"
+    )
+    return pmp
+
+
 def read_sdpb_z(z_path: Path):
     lines = [ln.strip() for ln in z_path.read_text().splitlines() if ln.strip()]
     header = lines[0].split()
@@ -1550,19 +2020,217 @@ def verify_functional_exact(alpha_vals, ds_str: str, de_str: str, L: int, K_chec
     }
 
 
-def record_sdpb_output(
-    point_dir: Path,
-    results_dir: Path,
-    tag: str,
-    ds_str: str,
-    de_str: str,
-    expected: str,
+def verify_single_strip_exact(
+    alpha_single,
+    s_lo_str: str,
+    s_hi_str: str,
+    e_cut_str: str,
     L: int,
-    precision: int,
-    solve_sec: float = 0.0,
-    cert_mode: bool = False,
+    cone_p0: int = 60,
+    K_check: int = 75,
 ):
-    out_txt = (point_dir / "out" / "out.txt").read_text()
+    """Independently check 1-correlator strip functional on [s_lo, s_hi] x [e_cut, inf)."""
+    s_lo, s_hi, e_cut = D(s_lo_str), D(s_hi_str), D(e_cut_str)
+    s_mid = (s_lo + s_hi) / D(2)
+    rho0, dlog, rho_ratio = precompute_rho_taylor(L)
+    odd_keys, even_keys = deriv_basis_keys(L)
+    n_comp = len(odd_keys)
+    fact = [D(1)] * (L + 1)
+    for i in range(1, L + 1):
+        fact[i] = fact[i - 1] * D(i)
+
+    def dot(vec):
+        return sum(alpha_single[k] * vec[k] for k in range(n_comp))
+
+    g_id = [[D(0)] * (L - 2 * n + 1) for n in range(L // 2 + 1)]
+    g_id[0][0] = D(1)
+
+    s_id_pts = [s_lo] if s_lo == s_hi else [s_lo + (s_hi - s_lo) * D(i) / D(4) for i in range(5)]
+    id_vals = []
+    for sp in s_id_pts:
+        c0, _ = crossing_vec_from_g(g_id, v_pow_taylor(sp, L), odd_keys, even_keys, fact, L)
+        id_vals.append(dot(c0))
+
+    c0_mid, _ = crossing_vec_from_g(g_id, v_pow_taylor(s_mid, L), odd_keys, even_keys, fact, L)
+    cancel_ratio = sum(abs(alpha_single[k] * c0_mid[k]) for k in range(n_comp))
+    max_abs_alpha = max(abs(v) for v in alpha_single[:n_comp])
+
+    s_check = [s_lo] if s_lo == s_hi else [s_lo, s_mid, s_hi]
+    va_check = [(sp, v_pow_taylor(sp, L)) for sp in s_check]
+
+    min_scalar = None
+    min_scalar_at = None
+    for dx in [D(0), D("0.00137"), D("0.05137"), D("0.50137"), D("2.0137"), D("10.0137"), D("40.0137")]:
+        Delta = e_cut + dx
+        ls = solve_eq_radial(Delta, 0, K_check)
+        g = fill_transverse_casimir(
+            eval_diagonal_taylor(ls, Delta, rho0, dlog, rho_ratio, L), Delta * (Delta - D(3)), D(0), D(0), L
+        )
+        for sp, va_s in va_check:
+            c0, _ = crossing_vec_from_g(g, va_s, odd_keys, even_keys, fact, L)
+            val = dot(c0)
+            if min_scalar is None or val < min_scalar:
+                min_scalar = val
+                min_scalar_at = [float(sp), float(Delta)]
+
+    min_spin = None
+    min_spin_at = None
+    spin_shifts = [D("0.00137"), D("0.05137"), D("0.50137"), D("2.0137"), D("10.0137"), D("40.0137")]
+    for ell in [2, 4, 6, 10, 16, 24, 32, 46, 70, 200, 2000]:
+        for dx in spin_shifts:
+            Delta = D(ell + 1) + dx
+            ls = solve_eq_radial(Delta, ell, K_check)
+            C2 = Delta * (Delta - D(3)) + D(ell * (ell + 1))
+            g = fill_transverse_casimir(eval_diagonal_taylor(ls, Delta, rho0, dlog, rho_ratio, L), C2, D(0), D(0), L)
+            for sp, va_s in va_check:
+                c0, _ = crossing_vec_from_g(g, va_s, odd_keys, even_keys, fact, L)
+                val = dot(c0)
+                if min_spin is None or val < min_spin:
+                    min_spin = val
+                    min_spin_at = [float(sp), ell, float(dx)]
+
+    cone_check = {}
+    try:
+        wmin = D(-1) / D(64)
+        ws = [wmin + (D(1) - wmin) * D(k) / D(20) for k in range(21)]
+        p_tests = sorted(set([cone_p0, 2 * cone_p0])) if cone_p0 > 0 else [60]
+        top_min = None
+        p_mins = {pt: None for pt in p_tests}
+        for sp in ([s_lo] if s_lo == s_hi else [s_lo, s_hi]):
+            m11_wp, _, _, _, _ = build_cone_wpoly_basis(sp, D("1.4"), L)
+            p11 = {}
+            for k in range(n_comp):
+                ak = alpha_single[k]
+                if ak == 0:
+                    continue
+                for ij, c in m11_wp[k].items():
+                    p11[ij] = p11.get(ij, D(0)) + ak * c
+
+            def _dpow(x, e):
+                return D(1) if e == 0 else x ** e
+
+            for w in ws:
+                tv = float(sum(v * _dpow(D(2) * w, i) for (i, j), v in p11.items() if 2 * i + j == L))
+                top_min = tv if top_min is None else min(top_min, tv)
+                for pt in p_tests:
+                    pv = D(pt)
+                    cv = D(2) * w * pv * pv
+                    fv = float(sum(v * _dpow(cv, i) * _dpow(pv, j) for (i, j), v in p11.items()))
+                    p_mins[pt] = fv if p_mins[pt] is None else min(p_mins[pt], fv)
+        cone_check["top_m11_min"] = top_min
+        for pt in p_tests:
+            cone_check[f"p{pt}_m11_min"] = p_mins[pt]
+    except Exception as exc:
+        cone_check["error"] = str(exc)
+
+    return {
+        "min_id_val": float(min(id_vals)),
+        "id_vals_grid": [float(v) for v in id_vals],
+        "cancel_ratio": float(cancel_ratio),
+        "max_abs_alpha": float(max_abs_alpha),
+        "min_scalar_val": float(min_scalar),
+        "min_scalar_at": min_scalar_at,
+        "min_spin_val": float(min_spin),
+        "min_spin_at": min_spin_at,
+        "cone_check": cone_check,
+    }
+
+
+def verify_box_rect_exact(
+    alpha_vals,
+    s_lo_str: str,
+    s_hi_str: str,
+    e_lo_str: str,
+    e_hi_str: str,
+    L: int,
+    cone_p0: int = 60,
+    K_check: int = 75,
+):
+    """Independently check 5-correlator box functional across [s_lo, s_hi] x [e_lo, e_hi]."""
+    s_lo, s_hi = D(s_lo_str), D(s_hi_str)
+    e_lo, e_hi = D(e_lo_str), D(e_hi_str)
+    ds_c = (s_lo + s_hi) / D(2)
+    de_c = (e_lo + e_hi) / D(2)
+
+    corners = []
+    for sc in (s_lo, s_hi):
+        for ec in (e_lo, e_hi):
+            if (sc, ec) not in corners:
+                corners.append((sc, ec))
+
+    center_chk = verify_functional_exact(alpha_vals, str(ds_c), str(de_c), L, K_check=K_check)
+
+    # Check M_iso and V_id across 5x5 grid
+    rho0, dlog, rho_ratio = precompute_rho_taylor(L)
+    base = D(4) * rho0
+    odd_keys, even_keys = deriv_basis_keys(L)
+    n_comp = len(odd_keys)
+    N = 5 * n_comp
+    fact = [D(1)] * (L + 1)
+    for i in range(1, L + 1):
+        fact[i] = fact[i - 1] * D(i)
+    g_id = [[D(0)] * (L - 2 * n + 1) for n in range(L // 2 + 1)]
+    g_id[0][0] = D(1)
+
+    def dot(vec5):
+        return sum(alpha_vals[k] * vec5[k] for k in range(N))
+
+    pole_floor = D("0.5005")
+    s_g = [s_lo] if s_lo == s_hi else [s_lo + (s_hi - s_lo) * D(i) / D(4) for i in range(5)]
+    e_g = [e_lo] if e_lo == e_hi else [e_lo + (e_hi - e_lo) * D(j) / D(4) for j in range(5)]
+    min_id = None
+    min_iso = None
+    min_iso_at = None
+    for sg in s_g:
+        for eg in e_g:
+            Sig_g = (sg + eg) / D(2)
+            id0, _ = crossing_vec_from_g(g_id, v_pow_taylor(sg, L), odd_keys, even_keys, fact, L)
+            id1, _ = crossing_vec_from_g(g_id, v_pow_taylor(eg, L), odd_keys, even_keys, fact, L)
+            id3, id4 = crossing_vec_from_g(g_id, v_pow_taylor(Sig_g, L), odd_keys, even_keys, fact, L)
+            iv = dot(id0 + id1 + [D(0)] * n_comp + id3 + id4)
+            min_id = iv if min_id is None else min(min_id, iv)
+            sg_iso = max(sg, pole_floor)
+            eg_iso = max(eg, pole_floor)
+            c00, c11, c01 = _build_iso_vecs(sg_iso, eg_iso, L, K_check, rho0, dlog, rho_ratio, base, odd_keys, even_keys, fact)
+            m00, m11, m01 = dot(c00), dot(c11), dot(c01)
+            eig = (m00 + m11 - ((m00 - m11) ** 2 + D(4) * m01 * m01).sqrt()) / D(2)
+            if min_iso is None or eig < min_iso:
+                min_iso = eig
+                min_iso_at = [float(sg_iso), float(eg_iso)]
+
+    # Corner checks (continuum + cone)
+    min_even_c = center_chk["min_even_spot_eig"]
+    min_odd_c = center_chk["min_odd_spot_val"]
+    corner_summaries = []
+    for sc, ec in corners:
+        cc = verify_functional_exact(alpha_vals, str(max(sc, pole_floor)), str(max(ec, pole_floor)), L, K_check=K_check)
+        min_even_c = min(min_even_c, cc["min_even_spot_eig"])
+        min_odd_c = min(min_odd_c, cc["min_odd_spot_val"])
+        corner_summaries.append(
+            {
+                "ds": str(sc),
+                "de": str(ec),
+                "id_val": cc["id_val"],
+                "iso_min_eig": cc["iso_min_eig"],
+                "min_even_spot_eig": cc["min_even_spot_eig"],
+                "min_odd_spot_val": cc["min_odd_spot_val"],
+                "cone_check": cc["cone_check"],
+            }
+        )
+
+    return {
+        "min_id_val_5x5": float(min_id),
+        "min_iso_eig_5x5": float(min_iso),
+        "min_iso_at": min_iso_at,
+        "cancel_ratio_center": center_chk["cancel_ratio"],
+        "max_abs_alpha": center_chk["max_abs_alpha"],
+        "min_even_corner_eig": float(min_even_c),
+        "min_odd_corner_val": float(min_odd_c),
+        "corners": corner_summaries,
+    }
+
+
+def _parse_sdpb_verdict(out_txt: str, cert_mode: bool):
     m = re.search(r'terminateReason\s*=\s*"([^"]+)"', out_txt)
     reason = m.group(1) if m else "UNKNOWN"
     m_derr = re.search(r"dualError\s*=\s*([0-9eE.+\-]+)", out_txt)
@@ -1576,9 +2244,27 @@ def record_sdpb_output(
         verdict = "EXCLUDED"
     else:
         verdict = "INCONCLUSIVE"
+    return reason, dual_err, verdict
+
+
+def record_sdpb_output(
+    point_dir: Path,
+    results_dir: Path,
+    tag: str,
+    ds_str: str,
+    de_str: str,
+    expected: str,
+    L: int,
+    precision: int,
+    solve_sec: float = 0.0,
+    cert_mode: bool = False,
+):
+    out_txt = (point_dir / "out" / "out.txt").read_text()
+    reason, dual_err, verdict = _parse_sdpb_verdict(out_txt, cert_mode)
 
     rec = {
         "tag": tag,
+        "mode": "point",
         "delta_sigma": ds_str,
         "delta_eps": de_str,
         "lambda": L,
@@ -1613,6 +2299,129 @@ def record_sdpb_output(
     cert_path = results_dir / f"{tag}_L{L}.json"
     cert_path.write_text(json.dumps(rec, indent=2))
     print(f"[result] {tag:20s} ({ds_str}, {de_str}): {verdict:10s} [{reason}]")
+    return rec
+
+
+def record_single_strip_output(
+    point_dir: Path,
+    results_dir: Path,
+    tag: str,
+    s_lo_str: str,
+    s_hi_str: str,
+    e_cut_str: str,
+    L: int,
+    precision: int,
+    solve_sec: float = 0.0,
+    cert_mode: bool = True,
+    cone_p0: int = 60,
+):
+    out_txt = (point_dir / "out" / "out.txt").read_text()
+    reason, dual_err, verdict = _parse_sdpb_verdict(out_txt, cert_mode)
+
+    rec = {
+        "tag": tag,
+        "mode": "single_strip",
+        "s_lo": s_lo_str,
+        "s_hi": s_hi_str,
+        "e_cut": e_cut_str,
+        "delta_sigma": f"[{s_lo_str},{s_hi_str}]",
+        "delta_eps": f"[{e_cut_str},inf)",
+        "lambda": L,
+        "precision": precision,
+        "cert_mode": cert_mode,
+        "cone_p0": cone_p0,
+        "terminate_reason": reason,
+        "verdict": verdict,
+        "solve_seconds": round(solve_sec, 2),
+    }
+    if dual_err is not None:
+        rec["dual_error"] = dual_err
+
+    z_path = point_dir / "out" / "z.txt"
+    if verdict == "EXCLUDED" and z_path.exists():
+        odd_keys, _ = deriv_basis_keys(L)
+        n_comp = len(odd_keys)
+        z_full = read_sdpb_z(z_path)
+        if len(z_full) == n_comp + 1:
+            rec["min_R"] = float(z_full[n_comp])
+            z_vals = z_full[:n_comp]
+        else:
+            assert len(z_full) == n_comp, f"Unexpected z length {len(z_full)} (expected {n_comp} or {n_comp + 1})"
+            z_vals = z_full
+        rats_single = round_alpha_rational(z_vals, max_bits=220)
+        rat_dec = [D(int(n)) / D(int(d)) for n, d in rats_single]
+        checks = verify_single_strip_exact(rat_dec, s_lo_str, s_hi_str, e_cut_str, L, cone_p0=cone_p0)
+        rec["exact_check_220bit"] = checks
+        rec["alpha_single_rational_220bit"] = rats_single
+        rec["alpha_rational_220bit"] = rats_single + [("0", "1")] * (4 * n_comp)
+        print(f"[check-single 220-bit] {tag}: {checks}")
+
+    cert_path = results_dir / f"{tag}_L{L}.json"
+    cert_path.write_text(json.dumps(rec, indent=2))
+    print(f"[result-single] {tag:20s} ([{s_lo_str},{s_hi_str}] x [{e_cut_str},inf)): {verdict:10s} [{reason}]")
+    return rec
+
+
+def record_box_rect_output(
+    point_dir: Path,
+    results_dir: Path,
+    tag: str,
+    s_lo_str: str,
+    s_hi_str: str,
+    e_lo_str: str,
+    e_hi_str: str,
+    L: int,
+    precision: int,
+    solve_sec: float = 0.0,
+    cert_mode: bool = True,
+    cone_p0: int = 60,
+):
+    out_txt = (point_dir / "out" / "out.txt").read_text()
+    reason, dual_err, verdict = _parse_sdpb_verdict(out_txt, cert_mode)
+
+    rec = {
+        "tag": tag,
+        "mode": "box_rect",
+        "s_lo": s_lo_str,
+        "s_hi": s_hi_str,
+        "e_lo": e_lo_str,
+        "e_hi": e_hi_str,
+        "delta_sigma": f"[{s_lo_str},{s_hi_str}]",
+        "delta_eps": f"[{e_lo_str},{e_hi_str}]",
+        "lambda": L,
+        "precision": precision,
+        "cert_mode": cert_mode,
+        "cone_p0": cone_p0,
+        "terminate_reason": reason,
+        "verdict": verdict,
+        "solve_seconds": round(solve_sec, 2),
+    }
+    if dual_err is not None:
+        rec["dual_error"] = dual_err
+
+    z_path = point_dir / "out" / "z.txt"
+    if verdict == "EXCLUDED" and z_path.exists():
+        odd_keys, _ = deriv_basis_keys(L)
+        N = 5 * len(odd_keys)
+        z_full = read_sdpb_z(z_path)
+        if len(z_full) == N + 1:
+            rec["min_R"] = float(z_full[N])
+            z_vals = z_full[:N]
+        else:
+            assert len(z_full) == N, f"Unexpected z length {len(z_full)} (expected {N} or {N + 1})"
+            z_vals = z_full
+        rats = round_alpha_rational(z_vals, max_bits=220)
+        rat_dec = [D(int(n)) / D(int(d)) for n, d in rats]
+        checks = verify_box_rect_exact(rat_dec, s_lo_str, s_hi_str, e_lo_str, e_hi_str, L, cone_p0=cone_p0)
+        rec["exact_check_220bit"] = checks
+        rec["alpha_rational_220bit"] = rats
+        print(f"[check-box 220-bit] {tag}: min_id={checks['min_id_val_5x5']:.4g}, "
+              f"min_iso={checks['min_iso_eig_5x5']:.4g}, min_even={checks['min_even_corner_eig']:.4g}, "
+              f"min_odd={checks['min_odd_corner_val']:.4g}")
+
+    cert_path = results_dir / f"{tag}_L{L}.json"
+    cert_path.write_text(json.dumps(rec, indent=2))
+    print(f"[result-box] {tag:20s} ([{s_lo_str},{s_hi_str}] x [{e_lo_str},{e_hi_str}]): {verdict:10s} [{reason}]")
     return rec
 
 
@@ -1689,7 +2498,7 @@ def run_sdpb_docker(
 
 
 def verify_p9_self_test(work_dir: Path, workers: int):
-    """Built-in self-test: generate Lambda=3 pmp.json (standard + cert_mode) and verify Lean's mixedCert1Alpha."""
+    """Built-in self-test: generate Lambda=3 pmp.json (standard + cert_mode + single_strip + box_rect)."""
     print("[self-test] Verifying Lambda=3 pmp.json against Lean mixedCert1Alpha...")
     L, K, pole_order = 3, 45, 8
     even_spins = [0, 2, 4, 6, 100]
@@ -1749,19 +2558,54 @@ def verify_p9_self_test(work_dir: Path, workers: int):
             else:
                 det = mat[0][0] * mat[1][1] - mat[0][1] * mat[1][0]
                 assert mat[0][0] > 0 and mat[1][1] > 0 and det > 0, f"cert_mode block {bi} failed at x={x}: {mat}"
+
+    # Smoke-test single_strip and box_rect PMP builders at L=3
+    pmp_single = build_single_strip_pmp_json(
+        "0.5170", "0.5184", "1.4250", L, K, pole_order, even_spins, eq_cache,
+        work_dir / "self_test_L3_single" / "pmp.json", cert_mode=True, cone_p0=10,
+    )
+    assert len(pmp_single["objective"]) == 4 and len(pmp_single["normalization"]) == 4
+    pmp_box = build_box_rect_pmp_json(
+        "0.51810", "0.51820", "0.999", "1.001", L, K, pole_order, even_spins, odd_spins, eq_cache, workers,
+        work_dir / "self_test_L3_box" / "pmp.json", cert_mode=True, cone_p0=10, iso_grid=3,
+    )
+    assert len(pmp_box["objective"]) == 16 and len(pmp_box["normalization"]) == 16
+    for bi, blk in enumerate(pmp_box["PositiveMatrixWithPrefactorArray"]):
+        polys = blk["polynomials"]
+        m = len(polys)
+        xs = [D(0)] if len(polys[0][0][0]) == 1 else [D("0.01"), D("5.0")]
+        for x in xs:
+            mat = [[sum(z_test[k] * eval_p(polys[r][c][k], x) for k in range(16)) for c in range(m)] for r in range(m)]
+            if m == 1:
+                assert mat[0][0] > 0, f"box_rect block {bi} failed at x={x}: {mat[0][0]}"
+            else:
+                det = mat[0][0] * mat[1][1] - mat[0][1] * mat[1][0]
+                assert mat[0][0] > 0 and mat[1][1] > 0 and det > 0, f"box_rect block {bi} failed at x={x}: {mat}"
+
     print(
         f"[self-test] PASS! Lean mixedCert1Alpha verified on ALL {len(pmp['PositiveMatrixWithPrefactorArray'])} "
-        f"standard + {len(pmp_cert['PositiveMatrixWithPrefactorArray'])} cert_mode PMP blocks "
-        f"(incl. ell=100,101, 4 M_iso corners, and 18 physical-cone blocks)!"
+        f"standard + {len(pmp_cert['PositiveMatrixWithPrefactorArray'])} cert_mode + "
+        f"{len(pmp_box['PositiveMatrixWithPrefactorArray'])} box_rect PMP blocks "
+        f"(plus {len(pmp_single['PositiveMatrixWithPrefactorArray'])} single_strip blocks)!"
     )
 
 
-def default_spin_lists(dense: bool):
+def default_spin_lists(dense: bool, L: int = 15):
     if dense:
-        even_spins = list(range(0, 37, 2)) + [40, 44, 50, 60, 80, 100, 150, 250, 500, 1000, 5000]
-        odd_spins = list(range(0, 38)) + [
-            40, 41, 44, 45, 50, 51, 60, 61, 80, 81, 100, 101, 150, 151, 250, 251, 500, 501, 1000, 1001, 5000, 5001
-        ]
+        if L >= 15:
+            even_spins = list(range(0, 37, 2)) + [40, 44, 50, 60, 80, 100, 150, 250, 500, 1000, 5000]
+            odd_spins = list(range(0, 38)) + [
+                40, 41, 44, 45, 50, 51, 60, 61, 80, 81, 100, 101, 150, 151, 250, 251, 500, 501, 1000, 1001, 5000, 5001
+            ]
+        else:
+            max_gap = max(18, 2 * L + 6)
+            even_spins = list(range(0, max_gap + 1, 2)) + [
+                s for s in [24, 30, 36, 44, 60, 100, 250, 1000, 5000] if s > max_gap
+            ]
+            odd_spins = list(range(0, max_gap + 2)) + [
+                s for s in [24, 25, 30, 31, 36, 37, 44, 45, 60, 61, 100, 101, 250, 251, 1000, 1001, 5000, 5001]
+                if s > max_gap + 1
+            ]
     else:
         even_spins = list(range(0, 27, 2)) + [30, 36, 44]
         odd_spins = list(range(0, 26)) + [30, 31, 36, 37, 44, 45]
@@ -1787,6 +2631,26 @@ def main():
         help="Run custom (tag, delta_sigma, delta_eps) point(s) (repeatable)",
     )
     ap.add_argument(
+        "--single-strip",
+        nargs=4,
+        metavar=("TAG", "S_LO", "S_HI", "E_CUT"),
+        action="append",
+        help="Run 1-correlator (<ssss>) strip [s_lo, s_hi] x [e_cut, inf) (repeatable)",
+    )
+    ap.add_argument(
+        "--box-rect",
+        nargs=5,
+        metavar=("TAG", "S_LO", "S_HI", "E_LO", "E_HI"),
+        action="append",
+        help="Run 5-correlator macroscopic box [s_lo, s_hi] x [e_lo, e_hi] (repeatable)",
+    )
+    ap.add_argument(
+        "--box-iso-grid",
+        type=int,
+        default=3,
+        help="Grid size G (GxG) for M_iso sampling inside --box-rect (default 3)",
+    )
+    ap.add_argument(
         "--cert-mode",
         action="store_true",
         help="Bounded min-R max-margin mode + gapless/asymptotic spins + physical-cone blocks for Lean certificates",
@@ -1794,7 +2658,7 @@ def main():
     ap.add_argument(
         "--dense-spins",
         action="store_true",
-        help="Use gapless spins 0..37 + high-spin anchors up to 5001 (automatically enabled by --cert-mode)",
+        help="Use gapless spins + high-spin anchors up to 5001 (automatically enabled by --cert-mode)",
     )
     ap.add_argument(
         "--duality-gap",
@@ -1834,15 +2698,107 @@ def main():
     L = args.lam
     assert L % 2 == 1 and L >= 3, "Lambda must be odd >= 3"
     dense = args.dense_spins or args.cert_mode
-    even_spins, odd_spins = default_spin_lists(dense)
+    even_spins, odd_spins = default_spin_lists(dense, L=L)
+    results_dir = args.work_dir / "results"
+    results_dir.mkdir(parents=True, exist_ok=True)
 
+    # Mode A: --single-strip
+    if args.single_strip:
+        if args.verify_only:
+            for tag, s_lo_s, s_hi_s, e_cut_s in args.single_strip:
+                point_dir = args.work_dir / f"{tag}_L{L}"
+                cert_path = results_dir / f"{tag}_L{L}.json"
+                if (point_dir / "out" / "out.txt").exists() and (args.force or not cert_path.exists()):
+                    record_single_strip_output(
+                        point_dir, results_dir, tag, s_lo_s, s_hi_s, e_cut_s, L, args.precision,
+                        cert_mode=args.cert_mode, cone_p0=args.cone_p0,
+                    )
+            return
+
+        cache_path = args.work_dir / f"cache_eq_L{L}_K{args.radial_order}_P{args.pole_order}.pkl"
+        eq_cache = get_or_build_eq_cache(even_spins, L, args.radial_order, args.pole_order, cache_path, args.cores)
+        summary = []
+        for tag, s_lo_s, s_hi_s, e_cut_s in args.single_strip:
+            cert_path = results_dir / f"{tag}_L{L}.json"
+            if cert_path.exists() and not args.force and not args.build_only:
+                prev = json.loads(cert_path.read_text())
+                print(f"[skip] {tag} already done: {prev['verdict']} ({prev['terminate_reason']})")
+                summary.append(prev)
+                continue
+            print(
+                f"\n=== [SINGLE {tag}] [{s_lo_s}, {s_hi_s}] x [{e_cut_s}, inf) Lambda={L} "
+                f"cert_mode={args.cert_mode} cone_p0={args.cone_p0} ==="
+            )
+            point_dir = args.work_dir / f"{tag}_L{L}"
+            build_single_strip_pmp_json(
+                s_lo_s, s_hi_s, e_cut_s, L, args.radial_order, args.pole_order,
+                even_spins, eq_cache, point_dir / "pmp.json",
+                cert_mode=args.cert_mode, cone_p0=args.cone_p0,
+            )
+            if args.build_only:
+                continue
+            solve_sec = run_sdpb_docker(
+                point_dir, args.precision, args.cores, args.docker_image, args.max_iterations,
+                cert_mode=args.cert_mode, duality_gap=args.duality_gap,
+            )
+            rec = record_single_strip_output(
+                point_dir, results_dir, tag, s_lo_s, s_hi_s, e_cut_s, L, args.precision,
+                solve_sec, cert_mode=args.cert_mode, cone_p0=args.cone_p0,
+            )
+            summary.append(rec)
+        return
+
+    # Mode B: --box-rect
+    if args.box_rect:
+        if args.verify_only:
+            for tag, s_lo_s, s_hi_s, e_lo_s, e_hi_s in args.box_rect:
+                point_dir = args.work_dir / f"{tag}_L{L}"
+                cert_path = results_dir / f"{tag}_L{L}.json"
+                if (point_dir / "out" / "out.txt").exists() and (args.force or not cert_path.exists()):
+                    record_box_rect_output(
+                        point_dir, results_dir, tag, s_lo_s, s_hi_s, e_lo_s, e_hi_s, L, args.precision,
+                        cert_mode=args.cert_mode, cone_p0=args.cone_p0,
+                    )
+            return
+
+        cache_path = args.work_dir / f"cache_eq_L{L}_K{args.radial_order}_P{args.pole_order}.pkl"
+        eq_cache = get_or_build_eq_cache(even_spins, L, args.radial_order, args.pole_order, cache_path, args.cores)
+        summary = []
+        for tag, s_lo_s, s_hi_s, e_lo_s, e_hi_s in args.box_rect:
+            cert_path = results_dir / f"{tag}_L{L}.json"
+            if cert_path.exists() and not args.force and not args.build_only:
+                prev = json.loads(cert_path.read_text())
+                print(f"[skip] {tag} already done: {prev['verdict']} ({prev['terminate_reason']})")
+                summary.append(prev)
+                continue
+            print(
+                f"\n=== [BOX {tag}] [{s_lo_s}, {s_hi_s}] x [{e_lo_s}, {e_hi_s}] Lambda={L} "
+                f"cert_mode={args.cert_mode} iso_grid={args.box_iso_grid} cone_p0={args.cone_p0} ==="
+            )
+            point_dir = args.work_dir / f"{tag}_L{L}"
+            build_box_rect_pmp_json(
+                s_lo_s, s_hi_s, e_lo_s, e_hi_s, L, args.radial_order, args.pole_order,
+                even_spins, odd_spins, eq_cache, args.cores, point_dir / "pmp.json",
+                cert_mode=args.cert_mode, cone_p0=args.cone_p0, iso_grid=args.box_iso_grid,
+            )
+            if args.build_only:
+                continue
+            solve_sec = run_sdpb_docker(
+                point_dir, args.precision, args.cores, args.docker_image, args.max_iterations,
+                cert_mode=args.cert_mode, duality_gap=args.duality_gap,
+            )
+            rec = record_box_rect_output(
+                point_dir, results_dir, tag, s_lo_s, s_hi_s, e_lo_s, e_hi_s, L, args.precision,
+                solve_sec, cert_mode=args.cert_mode, cone_p0=args.cone_p0,
+            )
+            summary.append(rec)
+        return
+
+    # Mode C: standard point / --custom-point
     if args.custom_point:
         selected = [(tag, ds_s, de_s, "EXCLUDED") for tag, ds_s, de_s in args.custom_point]
     else:
         selected = [p for p in PHASE_A_POINTS if not args.points or p[0] in args.points]
-
-    results_dir = args.work_dir / "results"
-    results_dir.mkdir(parents=True, exist_ok=True)
 
     if args.verify_only:
         for tag, ds_str, de_str, expected in selected:
@@ -1867,7 +2823,9 @@ def main():
             ordered_paths.append(p)
         for cert_path in ordered_paths:
             rec = json.loads(cert_path.read_text())
-            summary.append({k: v for k, v in rec.items() if k != "alpha_rational_220bit"})
+            summary.append(
+                {k: v for k, v in rec.items() if k not in ("alpha_rational_220bit", "alpha_single_rational_220bit")}
+            )
         (results_dir / f"phase_a_summary_L{L}.json").write_text(json.dumps(summary, indent=2))
         return
 
