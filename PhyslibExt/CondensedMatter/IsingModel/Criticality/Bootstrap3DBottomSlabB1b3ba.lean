@@ -1,0 +1,728 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBottomSlabB1b3baCore
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBottomSlabB1b3baEven
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBottomSlabB1b3baOdd0
+
+/-!
+# Mixed Odd Continuum (Final) for `[0.5170, 0.5184] x [0.8750, 0.8875]` (`P46-C2b-7`)
+
+Odd spins `ℓ ∈ [3..18]` for `botB1b3ba` (`Λ = 7`).
+-/
+
+@[expose] public section
+
+namespace StatMech
+namespace Ising
+namespace Criticality
+namespace Bootstrap3D
+
+open Bootstrap
+
+private theorem botB1b3ba_od3_0 :
+    botB1b3ba_odBoxOk 3 ⟨32, 33, 8, 16, 9, 4, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_1 :
+    botB1b3ba_odBoxOk 3 ⟨66, 67, 16, 16, 9, 1, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_2 :
+    botB1b3ba_odBoxOk 3 ⟨67, 68, 16, 16, 9, 1, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_3 :
+    botB1b3ba_odBoxOk 3 ⟨34, 35, 8, 16, 10, 4, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_4 :
+    botB1b3ba_odBoxOk 3 ⟨35, 36, 8, 16, 9, 1, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_5 :
+    botB1b3ba_odBoxOk 3 ⟨36, 37, 8, 16, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_6 :
+    botB1b3ba_odBoxOk 3 ⟨37, 38, 8, 16, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_7 :
+    botB1b3ba_odBoxOk 3 ⟨19, 20, 4, 16, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_8 :
+    botB1b3ba_odBoxOk 3 ⟨20, 21, 4, 15, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_9 :
+    botB1b3ba_odBoxOk 3 ⟨21, 22, 4, 15, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_10 :
+    botB1b3ba_odBoxOk 3 ⟨22, 23, 4, 15, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_11 :
+    botB1b3ba_odBoxOk 3 ⟨23, 25, 4, 15, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_12 :
+    botB1b3ba_odBoxOk 3 ⟨25, 27, 4, 14, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_13 :
+    botB1b3ba_odBoxOk 3 ⟨27, 29, 4, 14, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_14 :
+    botB1b3ba_odBoxOk 3 ⟨29, 31, 4, 13, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_15 :
+    botB1b3ba_odBoxOk 3 ⟨31, 35, 4, 13, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_16 :
+    botB1b3ba_odBoxOk 3 ⟨35, 39, 4, 12, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_17 :
+    botB1b3ba_odBoxOk 3 ⟨39, 43, 4, 11, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_18 :
+    botB1b3ba_odBoxOk 3 ⟨43, 47, 4, 10, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_19 :
+    botB1b3ba_odBoxOk 3 ⟨47, 55, 4, 9, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_20 :
+    botB1b3ba_odBoxOk 3 ⟨55, 63, 4, 7, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_21 :
+    botB1b3ba_odBoxOk 3 ⟨63, 71, 4, 5, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_22 :
+    botB1b3ba_odBoxOk 3 ⟨71, 80, 4, 3, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od3_ok :
+    checkOddSpinBoxesFast s20_scale 7 s20_sqrt2I botB1b3ba_pPos botB1b3ba_pNeg
+      botB1b3ba_pPosCol botB1b3ba_pNegCol 5170 5184 8750 8875 10000 3
+      20 1 4 1 botB1b3ba_od3_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_6 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_7 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_8 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_9 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_10 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_11 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_12 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_13 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_14 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_15 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_16 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_17 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_18 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_19 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_20 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_21 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od3_22 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem botB1b3ba_od4_0 :
+    botB1b3ba_odBoxOk 4 ⟨40, 41, 8, 15, 7, 1, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od4_1 :
+    botB1b3ba_odBoxOk 4 ⟨41, 42, 8, 15, 7, 1, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od4_2 :
+    botB1b3ba_odBoxOk 4 ⟨42, 43, 8, 15, 6, 1, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od4_3 :
+    botB1b3ba_odBoxOk 4 ⟨43, 45, 8, 15, 8, 1, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od4_4 :
+    botB1b3ba_odBoxOk 4 ⟨45, 47, 8, 15, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od4_5 :
+    botB1b3ba_odBoxOk 4 ⟨47, 49, 8, 15, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od4_6 :
+    botB1b3ba_odBoxOk 4 ⟨49, 53, 8, 14, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od4_7 :
+    botB1b3ba_odBoxOk 4 ⟨53, 57, 8, 14, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od4_8 :
+    botB1b3ba_odBoxOk 4 ⟨57, 61, 8, 13, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od4_9 :
+    botB1b3ba_odBoxOk 4 ⟨61, 65, 8, 13, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od4_10 :
+    botB1b3ba_odBoxOk 4 ⟨65, 73, 8, 12, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od4_11 :
+    botB1b3ba_odBoxOk 4 ⟨73, 81, 8, 11, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od4_12 :
+    botB1b3ba_odBoxOk 4 ⟨81, 89, 8, 10, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od4_13 :
+    botB1b3ba_odBoxOk 4 ⟨89, 97, 8, 9, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od4_14 :
+    botB1b3ba_odBoxOk 4 ⟨97, 113, 8, 8, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od4_15 :
+    botB1b3ba_odBoxOk 4 ⟨113, 129, 8, 6, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od4_16 :
+    botB1b3ba_odBoxOk 4 ⟨258, 289, 16, 4, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od4_17 :
+    botB1b3ba_odBoxOk 4 ⟨289, 320, 16, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od4_ok :
+    checkOddSpinBoxesFast s20_scale 7 s20_sqrt2I botB1b3ba_pPos botB1b3ba_pNeg
+      botB1b3ba_pPosCol botB1b3ba_pNegCol 5170 5184 8750 8875 10000 4
+      20 1 5 1 botB1b3ba_od4_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od4_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od4_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od4_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od4_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od4_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od4_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od4_6 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od4_7 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od4_8 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od4_9 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od4_10 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od4_11 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od4_12 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od4_13 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od4_14 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od4_15 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od4_16 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od4_17 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem botB1b3ba_od5_0 :
+    botB1b3ba_odBoxOk 5 ⟨24, 25, 4, 14, 7, 1, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od5_1 :
+    botB1b3ba_odBoxOk 5 ⟨25, 26, 4, 14, 6, 1, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od5_2 :
+    botB1b3ba_odBoxOk 5 ⟨26, 27, 4, 14, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od5_3 :
+    botB1b3ba_odBoxOk 5 ⟨27, 28, 4, 14, 4, 1, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od5_4 :
+    botB1b3ba_odBoxOk 5 ⟨14, 15, 2, 13, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od5_5 :
+    botB1b3ba_odBoxOk 5 ⟨15, 16, 2, 13, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od5_6 :
+    botB1b3ba_odBoxOk 5 ⟨16, 17, 2, 12, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od5_7 :
+    botB1b3ba_odBoxOk 5 ⟨17, 19, 2, 12, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od5_8 :
+    botB1b3ba_odBoxOk 5 ⟨19, 21, 2, 11, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od5_9 :
+    botB1b3ba_odBoxOk 5 ⟨21, 23, 2, 10, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od5_10 :
+    botB1b3ba_odBoxOk 5 ⟨23, 25, 2, 9, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od5_11 :
+    botB1b3ba_odBoxOk 5 ⟨25, 29, 2, 8, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od5_12 :
+    botB1b3ba_odBoxOk 5 ⟨29, 33, 2, 6, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od5_13 :
+    botB1b3ba_odBoxOk 5 ⟨66, 73, 4, 4, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od5_14 :
+    botB1b3ba_odBoxOk 5 ⟨73, 80, 4, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od5_ok :
+    checkOddSpinBoxesFast s20_scale 7 s20_sqrt2I botB1b3ba_pPos botB1b3ba_pNeg
+      botB1b3ba_pPosCol botB1b3ba_pNegCol 5170 5184 8750 8875 10000 5
+      20 1 6 1 botB1b3ba_od5_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od5_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od5_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od5_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od5_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od5_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od5_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od5_6 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od5_7 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od5_8 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od5_9 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od5_10 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od5_11 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od5_12 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od5_13 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od5_14 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem botB1b3ba_od6_0 :
+    botB1b3ba_odBoxOk 6 ⟨28, 29, 4, 13, 6, 1, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od6_1 :
+    botB1b3ba_odBoxOk 6 ⟨29, 30, 4, 13, 5, 1, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od6_2 :
+    botB1b3ba_odBoxOk 6 ⟨30, 31, 4, 13, 4, 1, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od6_3 :
+    botB1b3ba_odBoxOk 6 ⟨31, 33, 4, 13, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od6_4 :
+    botB1b3ba_odBoxOk 6 ⟨33, 35, 4, 12, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od6_5 :
+    botB1b3ba_odBoxOk 6 ⟨35, 39, 4, 12, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od6_6 :
+    botB1b3ba_odBoxOk 6 ⟨39, 43, 4, 11, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od6_7 :
+    botB1b3ba_odBoxOk 6 ⟨43, 47, 4, 10, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od6_8 :
+    botB1b3ba_odBoxOk 6 ⟨47, 51, 4, 9, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od6_9 :
+    botB1b3ba_odBoxOk 6 ⟨51, 59, 4, 8, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od6_10 :
+    botB1b3ba_odBoxOk 6 ⟨59, 67, 4, 6, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od6_11 :
+    botB1b3ba_odBoxOk 6 ⟨134, 147, 8, 4, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od6_12 :
+    botB1b3ba_odBoxOk 6 ⟨147, 160, 8, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od6_ok :
+    checkOddSpinBoxesFast s20_scale 7 s20_sqrt2I botB1b3ba_pPos botB1b3ba_pNeg
+      botB1b3ba_pPosCol botB1b3ba_pNegCol 5170 5184 8750 8875 10000 6
+      20 1 7 1 botB1b3ba_od6_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od6_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od6_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od6_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od6_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od6_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od6_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od6_6 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od6_7 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od6_8 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od6_9 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od6_10 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od6_11 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od6_12 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem botB1b3ba_od7_0 :
+    botB1b3ba_odBoxOk 7 ⟨16, 17, 2, 12, 6, 3, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od7_1 :
+    botB1b3ba_odBoxOk 7 ⟨34, 35, 4, 12, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od7_2 :
+    botB1b3ba_odBoxOk 7 ⟨35, 37, 4, 12, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od7_3 :
+    botB1b3ba_odBoxOk 7 ⟨37, 39, 4, 11, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od7_4 :
+    botB1b3ba_odBoxOk 7 ⟨39, 43, 4, 11, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od7_5 :
+    botB1b3ba_odBoxOk 7 ⟨43, 47, 4, 10, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od7_6 :
+    botB1b3ba_odBoxOk 7 ⟨47, 51, 4, 9, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od7_7 :
+    botB1b3ba_odBoxOk 7 ⟨51, 55, 4, 8, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od7_8 :
+    botB1b3ba_odBoxOk 7 ⟨55, 63, 4, 7, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od7_9 :
+    botB1b3ba_odBoxOk 7 ⟨63, 71, 4, 5, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od7_10 :
+    botB1b3ba_odBoxOk 7 ⟨71, 80, 4, 3, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od7_ok :
+    checkOddSpinBoxesFast s20_scale 7 s20_sqrt2I botB1b3ba_pPos botB1b3ba_pNeg
+      botB1b3ba_pPosCol botB1b3ba_pNegCol 5170 5184 8750 8875 10000 7
+      20 1 8 1 botB1b3ba_od7_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od7_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od7_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od7_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od7_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od7_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od7_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od7_6 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od7_7 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od7_8 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od7_9 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od7_10 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem botB1b3ba_od8_0 :
+    botB1b3ba_odBoxOk 8 ⟨18, 19, 2, 11, 7, 3, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od8_1 :
+    botB1b3ba_odBoxOk 8 ⟨19, 20, 2, 11, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od8_2 :
+    botB1b3ba_odBoxOk 8 ⟨20, 21, 2, 10, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od8_3 :
+    botB1b3ba_odBoxOk 8 ⟨21, 23, 2, 10, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od8_4 :
+    botB1b3ba_odBoxOk 8 ⟨23, 25, 2, 9, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od8_5 :
+    botB1b3ba_odBoxOk 8 ⟨25, 27, 2, 8, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od8_6 :
+    botB1b3ba_odBoxOk 8 ⟨27, 31, 2, 7, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od8_7 :
+    botB1b3ba_odBoxOk 8 ⟨31, 35, 2, 5, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od8_8 :
+    botB1b3ba_odBoxOk 8 ⟨35, 40, 2, 3, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od8_ok :
+    checkOddSpinBoxesFast s20_scale 7 s20_sqrt2I botB1b3ba_pPos botB1b3ba_pNeg
+      botB1b3ba_pPosCol botB1b3ba_pNegCol 5170 5184 8750 8875 10000 8
+      20 1 9 1 botB1b3ba_od8_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od8_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od8_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od8_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od8_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od8_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od8_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od8_6 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od8_7 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od8_8 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem botB1b3ba_od9_0 :
+    botB1b3ba_odBoxOk 9 ⟨20, 21, 2, 10, 4, 3, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od9_1 :
+    botB1b3ba_odBoxOk 9 ⟨21, 22, 2, 10, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od9_2 :
+    botB1b3ba_odBoxOk 9 ⟨22, 23, 2, 9, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od9_3 :
+    botB1b3ba_odBoxOk 9 ⟨23, 25, 2, 9, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od9_4 :
+    botB1b3ba_odBoxOk 9 ⟨25, 27, 2, 8, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od9_5 :
+    botB1b3ba_odBoxOk 9 ⟨27, 29, 2, 7, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od9_6 :
+    botB1b3ba_odBoxOk 9 ⟨29, 33, 2, 6, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od9_7 :
+    botB1b3ba_odBoxOk 9 ⟨66, 73, 4, 4, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od9_8 :
+    botB1b3ba_odBoxOk 9 ⟨73, 80, 4, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od9_ok :
+    checkOddSpinBoxesFast s20_scale 7 s20_sqrt2I botB1b3ba_pPos botB1b3ba_pNeg
+      botB1b3ba_pPosCol botB1b3ba_pNegCol 5170 5184 8750 8875 10000 9
+      20 1 10 1 botB1b3ba_od9_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od9_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od9_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od9_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od9_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od9_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od9_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od9_6 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od9_7 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od9_8 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem botB1b3ba_od10_0 :
+    botB1b3ba_odBoxOk 10 ⟨22, 23, 2, 9, 4, 3, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od10_1 :
+    botB1b3ba_odBoxOk 10 ⟨23, 24, 2, 9, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od10_2 :
+    botB1b3ba_odBoxOk 10 ⟨12, 13, 1, 8, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od10_3 :
+    botB1b3ba_odBoxOk 10 ⟨13, 14, 1, 7, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od10_4 :
+    botB1b3ba_odBoxOk 10 ⟨14, 15, 1, 6, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od10_5 :
+    botB1b3ba_odBoxOk 10 ⟨15, 17, 1, 5, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od10_6 :
+    botB1b3ba_odBoxOk 10 ⟨17, 20, 1, 3, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od10_ok :
+    checkOddSpinBoxesFast s20_scale 7 s20_sqrt2I botB1b3ba_pPos botB1b3ba_pNeg
+      botB1b3ba_pPosCol botB1b3ba_pNegCol 5170 5184 8750 8875 10000 10
+      20 1 11 1 botB1b3ba_od10_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od10_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od10_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od10_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od10_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od10_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od10_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od10_6 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem botB1b3ba_od11_0 :
+    botB1b3ba_odBoxOk 11 ⟨24, 25, 2, 8, 7, 0, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od11_1 :
+    botB1b3ba_odBoxOk 11 ⟨25, 26, 2, 8, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od11_2 :
+    botB1b3ba_odBoxOk 11 ⟨13, 14, 1, 7, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od11_3 :
+    botB1b3ba_odBoxOk 11 ⟨14, 15, 1, 6, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od11_4 :
+    botB1b3ba_odBoxOk 11 ⟨15, 16, 1, 5, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od11_5 :
+    botB1b3ba_odBoxOk 11 ⟨16, 18, 1, 4, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od11_6 :
+    botB1b3ba_odBoxOk 11 ⟨18, 20, 1, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od11_ok :
+    checkOddSpinBoxesFast s20_scale 7 s20_sqrt2I botB1b3ba_pPos botB1b3ba_pNeg
+      botB1b3ba_pPosCol botB1b3ba_pNegCol 5170 5184 8750 8875 10000 11
+      20 1 12 1 botB1b3ba_od11_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od11_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od11_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od11_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od11_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od11_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od11_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od11_6 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem botB1b3ba_od12_0 :
+    botB1b3ba_odBoxOk 12 ⟨26, 27, 2, 7, 4, 3, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od12_1 :
+    botB1b3ba_odBoxOk 12 ⟨27, 28, 2, 7, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od12_2 :
+    botB1b3ba_odBoxOk 12 ⟨14, 15, 1, 6, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od12_3 :
+    botB1b3ba_odBoxOk 12 ⟨15, 16, 1, 5, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od12_4 :
+    botB1b3ba_odBoxOk 12 ⟨16, 18, 1, 4, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od12_5 :
+    botB1b3ba_odBoxOk 12 ⟨18, 20, 1, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od12_ok :
+    checkOddSpinBoxesFast s20_scale 7 s20_sqrt2I botB1b3ba_pPos botB1b3ba_pNeg
+      botB1b3ba_pPosCol botB1b3ba_pNegCol 5170 5184 8750 8875 10000 12
+      20 1 13 1 botB1b3ba_od12_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od12_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od12_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od12_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od12_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od12_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od12_5 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem botB1b3ba_od13_0 :
+    botB1b3ba_odBoxOk 13 ⟨28, 29, 2, 6, 5, 0, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od13_1 :
+    botB1b3ba_odBoxOk 13 ⟨29, 30, 2, 6, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od13_2 :
+    botB1b3ba_odBoxOk 13 ⟨15, 16, 1, 5, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od13_3 :
+    botB1b3ba_odBoxOk 13 ⟨16, 17, 1, 4, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od13_4 :
+    botB1b3ba_odBoxOk 13 ⟨17, 19, 1, 3, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od13_5 :
+    botB1b3ba_odBoxOk 13 ⟨19, 20, 1, 1, 1, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od13_ok :
+    checkOddSpinBoxesFast s20_scale 7 s20_sqrt2I botB1b3ba_pPos botB1b3ba_pNeg
+      botB1b3ba_pPosCol botB1b3ba_pNegCol 5170 5184 8750 8875 10000 13
+      20 1 14 1 botB1b3ba_od13_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od13_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od13_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od13_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od13_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od13_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od13_5 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem botB1b3ba_od14_0 :
+    botB1b3ba_odBoxOk 14 ⟨30, 31, 2, 5, 5, 0, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od14_1 :
+    botB1b3ba_odBoxOk 14 ⟨31, 32, 2, 5, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od14_2 :
+    botB1b3ba_odBoxOk 14 ⟨16, 17, 1, 4, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od14_3 :
+    botB1b3ba_odBoxOk 14 ⟨17, 19, 1, 3, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od14_4 :
+    botB1b3ba_odBoxOk 14 ⟨19, 20, 1, 1, 1, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od14_ok :
+    checkOddSpinBoxesFast s20_scale 7 s20_sqrt2I botB1b3ba_pPos botB1b3ba_pNeg
+      botB1b3ba_pPosCol botB1b3ba_pNegCol 5170 5184 8750 8875 10000 14
+      20 1 15 1 botB1b3ba_od14_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od14_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od14_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od14_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od14_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od14_4 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem botB1b3ba_od15_0 :
+    botB1b3ba_odBoxOk 15 ⟨32, 33, 2, 4, 4, 0, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od15_1 :
+    botB1b3ba_odBoxOk 15 ⟨33, 34, 2, 4, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od15_2 :
+    botB1b3ba_odBoxOk 15 ⟨17, 18, 1, 3, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od15_3 :
+    botB1b3ba_odBoxOk 15 ⟨18, 20, 1, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od15_ok :
+    checkOddSpinBoxesFast s20_scale 7 s20_sqrt2I botB1b3ba_pPos botB1b3ba_pNeg
+      botB1b3ba_pPosCol botB1b3ba_pNegCol 5170 5184 8750 8875 10000 15
+      20 1 16 1 botB1b3ba_od15_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od15_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od15_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od15_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od15_3 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem botB1b3ba_od16_0 :
+    botB1b3ba_odBoxOk 16 ⟨34, 35, 2, 3, 3, 0, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od16_1 :
+    botB1b3ba_odBoxOk 16 ⟨35, 36, 2, 3, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od16_2 :
+    botB1b3ba_odBoxOk 16 ⟨18, 19, 1, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od16_3 :
+    botB1b3ba_odBoxOk 16 ⟨19, 20, 1, 1, 1, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od16_ok :
+    checkOddSpinBoxesFast s20_scale 7 s20_sqrt2I botB1b3ba_pPos botB1b3ba_pNeg
+      botB1b3ba_pPosCol botB1b3ba_pNegCol 5170 5184 8750 8875 10000 16
+      20 1 17 1 botB1b3ba_od16_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od16_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od16_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od16_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od16_3 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem botB1b3ba_od17_0 :
+    botB1b3ba_odBoxOk 17 ⟨36, 37, 2, 2, 2, 0, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od17_1 :
+    botB1b3ba_odBoxOk 17 ⟨37, 38, 2, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od17_2 :
+    botB1b3ba_odBoxOk 17 ⟨19, 20, 1, 1, 1, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od17_ok :
+    checkOddSpinBoxesFast s20_scale 7 s20_sqrt2I botB1b3ba_pPos botB1b3ba_pNeg
+      botB1b3ba_pPosCol botB1b3ba_pNegCol 5170 5184 8750 8875 10000 17
+      20 1 18 1 botB1b3ba_od17_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od17_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od17_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od17_2 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem botB1b3ba_od18_0 :
+    botB1b3ba_odBoxOk 18 ⟨38, 39, 2, 2, 2, 0, true⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od18_1 :
+    botB1b3ba_odBoxOk 18 ⟨39, 40, 2, 1, 1, 0, false⟩ = true := by
+  decide +kernel
+private theorem botB1b3ba_od18_ok :
+    checkOddSpinBoxesFast s20_scale 7 s20_sqrt2I botB1b3ba_pPos botB1b3ba_pNeg
+      botB1b3ba_pPosCol botB1b3ba_pNegCol 5170 5184 8750 8875 10000 18
+      20 1 19 1 botB1b3ba_od18_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od18_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) botB1b3ba_od18_1 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem botB1b3ba_odd_ok :
+    checkOddContinuumFast s20_scale 7 s20_sqrt2I botB1b3ba_pPos botB1b3ba_pNeg
+      botB1b3ba_pPosCol botB1b3ba_pNegCol 5170 5184 8750 8875 10000
+      20 1 botB1b3ba_oddSpins = true := by
+  refine checkOddContinuumFast_of_spins (by decide) fun ℓ hℓ => ?_
+  match ℓ with
+  | 0 => exact botB1b3ba_od0_ok
+  | 1 => exact botB1b3ba_od1_ok
+  | 2 => exact botB1b3ba_od2_ok
+  | 3 => exact botB1b3ba_od3_ok
+  | 4 => exact botB1b3ba_od4_ok
+  | 5 => exact botB1b3ba_od5_ok
+  | 6 => exact botB1b3ba_od6_ok
+  | 7 => exact botB1b3ba_od7_ok
+  | 8 => exact botB1b3ba_od8_ok
+  | 9 => exact botB1b3ba_od9_ok
+  | 10 => exact botB1b3ba_od10_ok
+  | 11 => exact botB1b3ba_od11_ok
+  | 12 => exact botB1b3ba_od12_ok
+  | 13 => exact botB1b3ba_od13_ok
+  | 14 => exact botB1b3ba_od14_ok
+  | 15 => exact botB1b3ba_od15_ok
+  | 16 => exact botB1b3ba_od16_ok
+  | 17 => exact botB1b3ba_od17_ok
+  | 18 => exact botB1b3ba_od18_ok
+  | _ + 19 => simp [botB1b3ba_oddSpins] at hℓ
+
+theorem botB1b3ba_excluded.{u, v} {ds de : ℝ}
+    (hs0 : (5170 : ℝ) / 10000 ≤ ds) (hs1 : ds ≤ (5184 : ℝ) / 10000)
+    (he0 : (8750 : ℝ) / 10000 ≤ de) (he1 : de ≤ (8875 : ℝ) / 10000) :
+    ¬ isingMixedODE.{u, v} 7 (by decide) ds de :=
+  botB1b3ba_excluded_of_cont botB1b3ba_even_ok botB1b3ba_odd_ok hs0 hs1 he0 he1
+
+end Bootstrap3D
+end Criticality
+end Ising
+end StatMech
