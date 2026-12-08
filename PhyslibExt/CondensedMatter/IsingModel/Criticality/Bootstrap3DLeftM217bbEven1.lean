@@ -728,12 +728,20 @@ private theorem lm217bb_ev2_233 :
 private theorem lm217bb_ev2_234 :
     lm217bb_evBoxOk 2 ⟨4903, 5120, 128, 1, 1, 0⟩ = true := by
   decide +kernel
-theorem lm217bb_ev2_ok :
+private theorem lm217bb_ev2_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm217bb_m11 lm217bb_m12 lm217bb_m22
+      lm217bb_m11Col lm217bb_m12Col lm217bb_m22Col
+      lm217bb_hsI lm217bb_hσI lm217bb_heI
+      2 40 1
+      623 128 rest = true) :
     checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
       lm217bb_m11 lm217bb_m12 lm217bb_m22
       lm217bb_m11Col lm217bb_m12Col lm217bb_m22Col
       lm217bb_hsI lm217bb_hσI lm217bb_heI
-      2 40 1 3 1 lm217bb_ev2_boxes = true :=
+      2 40 1
+      3 1 (lm217bb_ev2_boxes_c0 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_0 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_1 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_2 <|
@@ -794,6 +802,21 @@ theorem lm217bb_ev2_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_57 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_58 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_59 <|
+  hr
+private theorem lm217bb_ev2_ok_s1 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm217bb_m11 lm217bb_m12 lm217bb_m22
+      lm217bb_m11Col lm217bb_m12Col lm217bb_m22Col
+      lm217bb_hsI lm217bb_hσI lm217bb_heI
+      2 40 1
+      863 128 rest = true) :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm217bb_m11 lm217bb_m12 lm217bb_m22
+      lm217bb_m11Col lm217bb_m12Col lm217bb_m22Col
+      lm217bb_hsI lm217bb_hσI lm217bb_heI
+      2 40 1
+      623 128 (lm217bb_ev2_boxes_c1 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_60 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_61 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_62 <|
@@ -854,6 +877,21 @@ theorem lm217bb_ev2_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_117 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_118 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_119 <|
+  hr
+private theorem lm217bb_ev2_ok_s2 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm217bb_m11 lm217bb_m12 lm217bb_m22
+      lm217bb_m11Col lm217bb_m12Col lm217bb_m22Col
+      lm217bb_hsI lm217bb_hσI lm217bb_heI
+      2 40 1
+      1287 128 rest = true) :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm217bb_m11 lm217bb_m12 lm217bb_m22
+      lm217bb_m11Col lm217bb_m12Col lm217bb_m22Col
+      lm217bb_hsI lm217bb_hσI lm217bb_heI
+      2 40 1
+      863 128 (lm217bb_ev2_boxes_c2 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_120 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_121 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_122 <|
@@ -914,6 +952,14 @@ theorem lm217bb_ev2_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_177 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_178 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_179 <|
+  hr
+private theorem lm217bb_ev2_ok_last :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm217bb_m11 lm217bb_m12 lm217bb_m22
+      lm217bb_m11Col lm217bb_m12Col lm217bb_m22Col
+      lm217bb_hsI lm217bb_hσI lm217bb_heI
+      2 40 1
+      1287 128 lm217bb_ev2_boxes_c3 = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_180 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_181 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_182 <|
@@ -970,6 +1016,17 @@ theorem lm217bb_ev2_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_233 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217bb_ev2_234 <|
   checkEvenSpinBoxesFast_nil (by decide)
+theorem lm217bb_ev2_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm217bb_m11 lm217bb_m12 lm217bb_m22
+      lm217bb_m11Col lm217bb_m12Col lm217bb_m22Col
+      lm217bb_hsI lm217bb_hσI lm217bb_heI
+      2 40 1
+      3 1 lm217bb_ev2_boxes = true :=
+  lm217bb_ev2_ok_s0 <|
+  lm217bb_ev2_ok_s1 <|
+  lm217bb_ev2_ok_s2 <|
+  lm217bb_ev2_ok_last
 
 
 end Bootstrap3D

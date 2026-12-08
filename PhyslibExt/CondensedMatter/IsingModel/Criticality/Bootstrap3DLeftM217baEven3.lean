@@ -335,12 +335,20 @@ private theorem lm217ba_ev6_102 :
 private theorem lm217ba_ev6_103 :
     lm217ba_evBoxOk 6 ⟨1231, 1280, 32, 1, 1, 0⟩ = true := by
   decide +kernel
-theorem lm217ba_ev6_ok :
+private theorem lm217ba_ev6_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm217ba_m11 lm217ba_m12 lm217ba_m22
+      lm217ba_m11Col lm217ba_m12Col lm217ba_m22Col
+      lm217ba_hsI lm217ba_hσI lm217ba_heI
+      6 40 1
+      391 32 rest = true) :
     checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
       lm217ba_m11 lm217ba_m12 lm217ba_m22
       lm217ba_m11Col lm217ba_m12Col lm217ba_m22Col
       lm217ba_hsI lm217ba_hσI lm217ba_heI
-      6 40 1 7 1 lm217ba_ev6_boxes = true :=
+      6 40 1
+      7 1 (lm217ba_ev6_boxes_c0 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217ba_ev6_0 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217ba_ev6_1 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217ba_ev6_2 <|
@@ -401,6 +409,14 @@ theorem lm217ba_ev6_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217ba_ev6_57 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217ba_ev6_58 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217ba_ev6_59 <|
+  hr
+private theorem lm217ba_ev6_ok_last :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm217ba_m11 lm217ba_m12 lm217ba_m22
+      lm217ba_m11Col lm217ba_m12Col lm217ba_m22Col
+      lm217ba_hsI lm217ba_hσI lm217ba_heI
+      6 40 1
+      391 32 lm217ba_ev6_boxes_c1 = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217ba_ev6_60 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217ba_ev6_61 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217ba_ev6_62 <|
@@ -446,6 +462,15 @@ theorem lm217ba_ev6_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217ba_ev6_102 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217ba_ev6_103 <|
   checkEvenSpinBoxesFast_nil (by decide)
+theorem lm217ba_ev6_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm217ba_m11 lm217ba_m12 lm217ba_m22
+      lm217ba_m11Col lm217ba_m12Col lm217ba_m22Col
+      lm217ba_hsI lm217ba_hσI lm217ba_heI
+      6 40 1
+      7 1 lm217ba_ev6_boxes = true :=
+  lm217ba_ev6_ok_s0 <|
+  lm217ba_ev6_ok_last
 
 
 end Bootstrap3D

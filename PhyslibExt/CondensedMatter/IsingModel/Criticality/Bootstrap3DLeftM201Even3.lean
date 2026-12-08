@@ -287,12 +287,20 @@ private theorem lm201_ev6_86 :
 private theorem lm201_ev6_87 :
     lm201_evBoxOk 6 ⟨1223, 1280, 32, 1, 1, 1⟩ = true := by
   decide +kernel
-theorem lm201_ev6_ok :
+private theorem lm201_ev6_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm201_m11 lm201_m12 lm201_m22
+      lm201_m11Col lm201_m12Col lm201_m22Col
+      lm201_hsI lm201_hσI lm201_heI
+      6 40 1
+      551 32 rest = true) :
     checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
       lm201_m11 lm201_m12 lm201_m22
       lm201_m11Col lm201_m12Col lm201_m22Col
       lm201_hsI lm201_hσI lm201_heI
-      6 40 1 7 1 lm201_ev6_boxes = true :=
+      6 40 1
+      7 1 (lm201_ev6_boxes_c0 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev6_0 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev6_1 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev6_2 <|
@@ -353,6 +361,14 @@ theorem lm201_ev6_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev6_57 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev6_58 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev6_59 <|
+  hr
+private theorem lm201_ev6_ok_last :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm201_m11 lm201_m12 lm201_m22
+      lm201_m11Col lm201_m12Col lm201_m22Col
+      lm201_hsI lm201_hσI lm201_heI
+      6 40 1
+      551 32 lm201_ev6_boxes_c1 = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev6_60 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev6_61 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev6_62 <|
@@ -382,6 +398,15 @@ theorem lm201_ev6_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev6_86 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev6_87 <|
   checkEvenSpinBoxesFast_nil (by decide)
+theorem lm201_ev6_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm201_m11 lm201_m12 lm201_m22
+      lm201_m11Col lm201_m12Col lm201_m22Col
+      lm201_hsI lm201_hσI lm201_heI
+      6 40 1
+      7 1 lm201_ev6_boxes = true :=
+  lm201_ev6_ok_s0 <|
+  lm201_ev6_ok_last
 
 
 end Bootstrap3D

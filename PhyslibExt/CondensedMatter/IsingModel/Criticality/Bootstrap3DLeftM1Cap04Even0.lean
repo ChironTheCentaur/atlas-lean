@@ -308,12 +308,20 @@ private theorem lm1Cap04_ev0_93 :
 private theorem lm1Cap04_ev0_94 :
     lm1Cap04_evBoxOk 0 ⟨615, 640, 16, 1, 1, 0⟩ = true := by
   decide +kernel
-theorem lm1Cap04_ev0_ok :
+private theorem lm1Cap04_ev0_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap04_m11 lm1Cap04_m12 lm1Cap04_m22
+      lm1Cap04_m11Col lm1Cap04_m12Col lm1Cap04_m22Col
+      lm1Cap04_hsI lm1Cap04_hσI lm1Cap04_heI
+      0 40 1
+      97 8 rest = true) :
     checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
       lm1Cap04_m11 lm1Cap04_m12 lm1Cap04_m22
       lm1Cap04_m11Col lm1Cap04_m12Col lm1Cap04_m22Col
       lm1Cap04_hsI lm1Cap04_hσI lm1Cap04_heI
-      0 40 1 3 1 lm1Cap04_ev0_boxes = true :=
+      0 40 1
+      3 1 (lm1Cap04_ev0_boxes_c0 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1Cap04_ev0_0 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1Cap04_ev0_1 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1Cap04_ev0_2 <|
@@ -374,6 +382,14 @@ theorem lm1Cap04_ev0_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1Cap04_ev0_57 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1Cap04_ev0_58 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1Cap04_ev0_59 <|
+  hr
+private theorem lm1Cap04_ev0_ok_last :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap04_m11 lm1Cap04_m12 lm1Cap04_m22
+      lm1Cap04_m11Col lm1Cap04_m12Col lm1Cap04_m22Col
+      lm1Cap04_hsI lm1Cap04_hσI lm1Cap04_heI
+      0 40 1
+      97 8 lm1Cap04_ev0_boxes_c1 = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1Cap04_ev0_60 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1Cap04_ev0_61 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1Cap04_ev0_62 <|
@@ -410,6 +426,15 @@ theorem lm1Cap04_ev0_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1Cap04_ev0_93 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1Cap04_ev0_94 <|
   checkEvenSpinBoxesFast_nil (by decide)
+theorem lm1Cap04_ev0_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap04_m11 lm1Cap04_m12 lm1Cap04_m22
+      lm1Cap04_m11Col lm1Cap04_m12Col lm1Cap04_m22Col
+      lm1Cap04_hsI lm1Cap04_hσI lm1Cap04_heI
+      0 40 1
+      3 1 lm1Cap04_ev0_boxes = true :=
+  lm1Cap04_ev0_ok_s0 <|
+  lm1Cap04_ev0_ok_last
 
 
 end Bootstrap3D

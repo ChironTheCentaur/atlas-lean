@@ -284,12 +284,20 @@ private theorem lm210b_ev6_85 :
 private theorem lm210b_ev6_86 :
     lm210b_evBoxOk 6 ⟨1239, 1280, 32, 1, 1, 0⟩ = true := by
   decide +kernel
-theorem lm210b_ev6_ok :
+private theorem lm210b_ev6_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm210b_m11 lm210b_m12 lm210b_m22
+      lm210b_m11Col lm210b_m12Col lm210b_m22Col
+      lm210b_hsI lm210b_hσI lm210b_heI
+      6 40 1
+      567 32 rest = true) :
     checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
       lm210b_m11 lm210b_m12 lm210b_m22
       lm210b_m11Col lm210b_m12Col lm210b_m22Col
       lm210b_hsI lm210b_hσI lm210b_heI
-      6 40 1 7 1 lm210b_ev6_boxes = true :=
+      6 40 1
+      7 1 (lm210b_ev6_boxes_c0 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev6_0 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev6_1 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev6_2 <|
@@ -350,6 +358,14 @@ theorem lm210b_ev6_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev6_57 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev6_58 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev6_59 <|
+  hr
+private theorem lm210b_ev6_ok_last :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm210b_m11 lm210b_m12 lm210b_m22
+      lm210b_m11Col lm210b_m12Col lm210b_m22Col
+      lm210b_hsI lm210b_hσI lm210b_heI
+      6 40 1
+      567 32 lm210b_ev6_boxes_c1 = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev6_60 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev6_61 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev6_62 <|
@@ -378,6 +394,15 @@ theorem lm210b_ev6_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev6_85 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev6_86 <|
   checkEvenSpinBoxesFast_nil (by decide)
+theorem lm210b_ev6_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm210b_m11 lm210b_m12 lm210b_m22
+      lm210b_m11Col lm210b_m12Col lm210b_m22Col
+      lm210b_hsI lm210b_hσI lm210b_heI
+      6 40 1
+      7 1 lm210b_ev6_boxes = true :=
+  lm210b_ev6_ok_s0 <|
+  lm210b_ev6_ok_last
 
 
 end Bootstrap3D

@@ -338,12 +338,20 @@ private theorem lm210b_ev0_103 :
 private theorem lm210b_ev0_104 :
     lm210b_evBoxOk 0 ⟨1221, 1280, 32, 1, 1, 1⟩ = true := by
   decide +kernel
-theorem lm210b_ev0_ok :
+private theorem lm210b_ev0_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm210b_m11 lm210b_m12 lm210b_m22
+      lm210b_m11Col lm210b_m12Col lm210b_m22Col
+      lm210b_hsI lm210b_hσI lm210b_heI
+      0 40 1
+      365 32 rest = true) :
     checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
       lm210b_m11 lm210b_m12 lm210b_m22
       lm210b_m11Col lm210b_m12Col lm210b_m22Col
       lm210b_hsI lm210b_hσI lm210b_heI
-      0 40 1 3 1 lm210b_ev0_boxes = true :=
+      0 40 1
+      3 1 (lm210b_ev0_boxes_c0 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev0_0 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev0_1 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev0_2 <|
@@ -404,6 +412,14 @@ theorem lm210b_ev0_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev0_57 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev0_58 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev0_59 <|
+  hr
+private theorem lm210b_ev0_ok_last :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm210b_m11 lm210b_m12 lm210b_m22
+      lm210b_m11Col lm210b_m12Col lm210b_m22Col
+      lm210b_hsI lm210b_hσI lm210b_heI
+      0 40 1
+      365 32 lm210b_ev0_boxes_c1 = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev0_60 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev0_61 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev0_62 <|
@@ -450,6 +466,15 @@ theorem lm210b_ev0_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev0_103 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm210b_ev0_104 <|
   checkEvenSpinBoxesFast_nil (by decide)
+theorem lm210b_ev0_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm210b_m11 lm210b_m12 lm210b_m22
+      lm210b_m11Col lm210b_m12Col lm210b_m22Col
+      lm210b_hsI lm210b_hσI lm210b_heI
+      0 40 1
+      3 1 lm210b_ev0_boxes = true :=
+  lm210b_ev0_ok_s0 <|
+  lm210b_ev0_ok_last
 
 
 end Bootstrap3D

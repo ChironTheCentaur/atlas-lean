@@ -476,12 +476,20 @@ private theorem lm201_ev2_149 :
 private theorem lm201_ev2_150 :
     lm201_evBoxOk 2 ⟨2499, 2560, 64, 1, 1, 0⟩ = true := by
   decide +kernel
-theorem lm201_ev2_ok :
+private theorem lm201_ev2_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm201_m11 lm201_m12 lm201_m22
+      lm201_m11Col lm201_m12Col lm201_m22Col
+      lm201_hsI lm201_hσI lm201_heI
+      2 40 1
+      215 32 rest = true) :
     checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
       lm201_m11 lm201_m12 lm201_m22
       lm201_m11Col lm201_m12Col lm201_m22Col
       lm201_hsI lm201_hσI lm201_heI
-      2 40 1 3 1 lm201_ev2_boxes = true :=
+      2 40 1
+      3 1 (lm201_ev2_boxes_c0 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev2_0 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev2_1 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev2_2 <|
@@ -542,6 +550,21 @@ theorem lm201_ev2_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev2_57 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev2_58 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev2_59 <|
+  hr
+private theorem lm201_ev2_ok_s1 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm201_m11 lm201_m12 lm201_m22
+      lm201_m11Col lm201_m12Col lm201_m22Col
+      lm201_hsI lm201_hσI lm201_heI
+      2 40 1
+      515 32 rest = true) :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm201_m11 lm201_m12 lm201_m22
+      lm201_m11Col lm201_m12Col lm201_m22Col
+      lm201_hsI lm201_hσI lm201_heI
+      2 40 1
+      215 32 (lm201_ev2_boxes_c1 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev2_60 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev2_61 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev2_62 <|
@@ -602,6 +625,14 @@ theorem lm201_ev2_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev2_117 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev2_118 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev2_119 <|
+  hr
+private theorem lm201_ev2_ok_last :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm201_m11 lm201_m12 lm201_m22
+      lm201_m11Col lm201_m12Col lm201_m22Col
+      lm201_hsI lm201_hσI lm201_heI
+      2 40 1
+      515 32 lm201_ev2_boxes_c2 = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev2_120 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev2_121 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev2_122 <|
@@ -634,6 +665,16 @@ theorem lm201_ev2_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev2_149 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm201_ev2_150 <|
   checkEvenSpinBoxesFast_nil (by decide)
+theorem lm201_ev2_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm201_m11 lm201_m12 lm201_m22
+      lm201_m11Col lm201_m12Col lm201_m22Col
+      lm201_hsI lm201_hσI lm201_heI
+      2 40 1
+      3 1 lm201_ev2_boxes = true :=
+  lm201_ev2_ok_s0 <|
+  lm201_ev2_ok_s1 <|
+  lm201_ev2_ok_last
 
 
 end Bootstrap3D

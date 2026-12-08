@@ -302,12 +302,20 @@ private theorem lm216b_ev6_91 :
 private theorem lm216b_ev6_92 :
     lm216b_evBoxOk 6 ⟨2497, 2560, 64, 1, 1, 0⟩ = true := by
   decide +kernel
-theorem lm216b_ev6_ok :
+private theorem lm216b_ev6_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm216b_m11 lm216b_m12 lm216b_m22
+      lm216b_m11Col lm216b_m12Col lm216b_m22Col
+      lm216b_hsI lm216b_hσI lm216b_heI
+      6 40 1
+      481 32 rest = true) :
     checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
       lm216b_m11 lm216b_m12 lm216b_m22
       lm216b_m11Col lm216b_m12Col lm216b_m22Col
       lm216b_hsI lm216b_hσI lm216b_heI
-      6 40 1 7 1 lm216b_ev6_boxes = true :=
+      6 40 1
+      7 1 (lm216b_ev6_boxes_c0 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm216b_ev6_0 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm216b_ev6_1 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm216b_ev6_2 <|
@@ -368,6 +376,14 @@ theorem lm216b_ev6_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm216b_ev6_57 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm216b_ev6_58 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm216b_ev6_59 <|
+  hr
+private theorem lm216b_ev6_ok_last :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm216b_m11 lm216b_m12 lm216b_m22
+      lm216b_m11Col lm216b_m12Col lm216b_m22Col
+      lm216b_hsI lm216b_hσI lm216b_heI
+      6 40 1
+      481 32 lm216b_ev6_boxes_c1 = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm216b_ev6_60 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm216b_ev6_61 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm216b_ev6_62 <|
@@ -402,6 +418,15 @@ theorem lm216b_ev6_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm216b_ev6_91 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm216b_ev6_92 <|
   checkEvenSpinBoxesFast_nil (by decide)
+theorem lm216b_ev6_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm216b_m11 lm216b_m12 lm216b_m22
+      lm216b_m11Col lm216b_m12Col lm216b_m22Col
+      lm216b_hsI lm216b_hσI lm216b_heI
+      6 40 1
+      7 1 lm216b_ev6_boxes = true :=
+  lm216b_ev6_ok_s0 <|
+  lm216b_ev6_ok_last
 
 
 end Bootstrap3D

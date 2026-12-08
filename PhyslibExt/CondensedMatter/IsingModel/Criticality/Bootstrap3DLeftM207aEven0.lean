@@ -365,12 +365,20 @@ private theorem lm207a_ev0_112 :
 private theorem lm207a_ev0_113 :
     lm207a_evBoxOk 0 ⟨2499, 2560, 64, 1, 1, 0⟩ = true := by
   decide +kernel
-theorem lm207a_ev0_ok :
+private theorem lm207a_ev0_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm207a_m11 lm207a_m12 lm207a_m22
+      lm207a_m11Col lm207a_m12Col lm207a_m22Col
+      lm207a_hsI lm207a_hσI lm207a_heI
+      0 40 1
+      307 32 rest = true) :
     checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
       lm207a_m11 lm207a_m12 lm207a_m22
       lm207a_m11Col lm207a_m12Col lm207a_m22Col
       lm207a_hsI lm207a_hσI lm207a_heI
-      0 40 1 3 1 lm207a_ev0_boxes = true :=
+      0 40 1
+      3 1 (lm207a_ev0_boxes_c0 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev0_0 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev0_1 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev0_2 <|
@@ -431,6 +439,14 @@ theorem lm207a_ev0_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev0_57 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev0_58 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev0_59 <|
+  hr
+private theorem lm207a_ev0_ok_last :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm207a_m11 lm207a_m12 lm207a_m22
+      lm207a_m11Col lm207a_m12Col lm207a_m22Col
+      lm207a_hsI lm207a_hσI lm207a_heI
+      0 40 1
+      307 32 lm207a_ev0_boxes_c1 = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev0_60 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev0_61 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev0_62 <|
@@ -486,6 +502,15 @@ theorem lm207a_ev0_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev0_112 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev0_113 <|
   checkEvenSpinBoxesFast_nil (by decide)
+theorem lm207a_ev0_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm207a_m11 lm207a_m12 lm207a_m22
+      lm207a_m11Col lm207a_m12Col lm207a_m22Col
+      lm207a_hsI lm207a_hσI lm207a_heI
+      0 40 1
+      3 1 lm207a_ev0_boxes = true :=
+  lm207a_ev0_ok_s0 <|
+  lm207a_ev0_ok_last
 
 
 end Bootstrap3D

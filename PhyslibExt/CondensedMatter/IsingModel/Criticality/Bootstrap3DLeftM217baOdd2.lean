@@ -281,11 +281,18 @@ private theorem lm217ba_od2_84 :
 private theorem lm217ba_od2_85 :
     lm217ba_odBoxOk 2 ⟨4883, 5120, 128, 2, 2, 0, false⟩ = true := by
   decide +kernel
-theorem lm217ba_od2_ok :
+private theorem lm217ba_od2_ok_s0 {rest : List OddFastBox}
+    (hr :
+      checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm217ba_pPos lm217ba_pNeg
+      lm217ba_pPosCol lm217ba_pNegCol 4036 4048 9470 9495 8000 2
+      40 1
+      563 64 rest = true) :
     checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
       lm217ba_pPos lm217ba_pNeg
       lm217ba_pPosCol lm217ba_pNegCol 4036 4048 9470 9495 8000 2
-      40 1 3 1 lm217ba_od2_boxes = true :=
+      40 1
+      3 1 (lm217ba_od2_boxes_c0 ++ rest) = true :=
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm217ba_od2_0 <|
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm217ba_od2_1 <|
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm217ba_od2_2 <|
@@ -346,6 +353,13 @@ theorem lm217ba_od2_ok :
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm217ba_od2_57 <|
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm217ba_od2_58 <|
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm217ba_od2_59 <|
+  hr
+private theorem lm217ba_od2_ok_last :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm217ba_pPos lm217ba_pNeg
+      lm217ba_pPosCol lm217ba_pNegCol 4036 4048 9470 9495 8000 2
+      40 1
+      563 64 lm217ba_od2_boxes_c1 = true :=
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm217ba_od2_60 <|
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm217ba_od2_61 <|
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm217ba_od2_62 <|
@@ -373,6 +387,14 @@ theorem lm217ba_od2_ok :
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm217ba_od2_84 <|
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm217ba_od2_85 <|
   checkOddSpinBoxesFast_nil (by decide)
+theorem lm217ba_od2_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm217ba_pPos lm217ba_pNeg
+      lm217ba_pPosCol lm217ba_pNegCol 4036 4048 9470 9495 8000 2
+      40 1
+      3 1 lm217ba_od2_boxes = true :=
+  lm217ba_od2_ok_s0 <|
+  lm217ba_od2_ok_last
 
 
 end Bootstrap3D

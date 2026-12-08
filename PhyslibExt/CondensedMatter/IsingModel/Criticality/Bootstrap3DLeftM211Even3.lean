@@ -287,12 +287,20 @@ private theorem lm211_ev6_86 :
 private theorem lm211_ev6_87 :
     lm211_evBoxOk 6 ⟨1223, 1280, 32, 1, 1, 1⟩ = true := by
   decide +kernel
-theorem lm211_ev6_ok :
+private theorem lm211_ev6_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm211_m11 lm211_m12 lm211_m22
+      lm211_m11Col lm211_m12Col lm211_m22Col
+      lm211_hsI lm211_hσI lm211_heI
+      6 40 1
+      551 32 rest = true) :
     checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
       lm211_m11 lm211_m12 lm211_m22
       lm211_m11Col lm211_m12Col lm211_m22Col
       lm211_hsI lm211_hσI lm211_heI
-      6 40 1 7 1 lm211_ev6_boxes = true :=
+      6 40 1
+      7 1 (lm211_ev6_boxes_c0 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm211_ev6_0 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm211_ev6_1 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm211_ev6_2 <|
@@ -353,6 +361,14 @@ theorem lm211_ev6_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm211_ev6_57 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm211_ev6_58 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm211_ev6_59 <|
+  hr
+private theorem lm211_ev6_ok_last :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm211_m11 lm211_m12 lm211_m22
+      lm211_m11Col lm211_m12Col lm211_m22Col
+      lm211_hsI lm211_hσI lm211_heI
+      6 40 1
+      551 32 lm211_ev6_boxes_c1 = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm211_ev6_60 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm211_ev6_61 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm211_ev6_62 <|
@@ -382,6 +398,15 @@ theorem lm211_ev6_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm211_ev6_86 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm211_ev6_87 <|
   checkEvenSpinBoxesFast_nil (by decide)
+theorem lm211_ev6_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm211_m11 lm211_m12 lm211_m22
+      lm211_m11Col lm211_m12Col lm211_m22Col
+      lm211_hsI lm211_hσI lm211_heI
+      6 40 1
+      7 1 lm211_ev6_boxes = true :=
+  lm211_ev6_ok_s0 <|
+  lm211_ev6_ok_last
 
 
 end Bootstrap3D

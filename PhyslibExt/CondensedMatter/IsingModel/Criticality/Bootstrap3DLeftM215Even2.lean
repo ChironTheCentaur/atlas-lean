@@ -467,12 +467,20 @@ private theorem lm215_ev4_146 :
 private theorem lm215_ev4_147 :
     lm215_evBoxOk 4 ⟨1247, 1280, 32, 1, 1, 0⟩ = true := by
   decide +kernel
-theorem lm215_ev4_ok :
+private theorem lm215_ev4_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm215_m11 lm215_m12 lm215_m22
+      lm215_m11Col lm215_m12Col lm215_m22Col
+      lm215_hsI lm215_hσI lm215_heI
+      4 40 1
+      243 32 rest = true) :
     checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
       lm215_m11 lm215_m12 lm215_m22
       lm215_m11Col lm215_m12Col lm215_m22Col
       lm215_hsI lm215_hσI lm215_heI
-      4 40 1 5 1 lm215_ev4_boxes = true :=
+      4 40 1
+      5 1 (lm215_ev4_boxes_c0 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm215_ev4_0 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm215_ev4_1 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm215_ev4_2 <|
@@ -533,6 +541,21 @@ theorem lm215_ev4_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm215_ev4_57 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm215_ev4_58 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm215_ev4_59 <|
+  hr
+private theorem lm215_ev4_ok_s1 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm215_m11 lm215_m12 lm215_m22
+      lm215_m11Col lm215_m12Col lm215_m22Col
+      lm215_hsI lm215_hσI lm215_heI
+      4 40 1
+      559 32 rest = true) :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm215_m11 lm215_m12 lm215_m22
+      lm215_m11Col lm215_m12Col lm215_m22Col
+      lm215_hsI lm215_hσI lm215_heI
+      4 40 1
+      243 32 (lm215_ev4_boxes_c1 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm215_ev4_60 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm215_ev4_61 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm215_ev4_62 <|
@@ -593,6 +616,14 @@ theorem lm215_ev4_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm215_ev4_117 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm215_ev4_118 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm215_ev4_119 <|
+  hr
+private theorem lm215_ev4_ok_last :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm215_m11 lm215_m12 lm215_m22
+      lm215_m11Col lm215_m12Col lm215_m22Col
+      lm215_hsI lm215_hσI lm215_heI
+      4 40 1
+      559 32 lm215_ev4_boxes_c2 = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm215_ev4_120 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm215_ev4_121 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm215_ev4_122 <|
@@ -622,6 +653,16 @@ theorem lm215_ev4_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm215_ev4_146 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm215_ev4_147 <|
   checkEvenSpinBoxesFast_nil (by decide)
+theorem lm215_ev4_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm215_m11 lm215_m12 lm215_m22
+      lm215_m11Col lm215_m12Col lm215_m22Col
+      lm215_hsI lm215_hσI lm215_heI
+      4 40 1
+      5 1 lm215_ev4_boxes = true :=
+  lm215_ev4_ok_s0 <|
+  lm215_ev4_ok_s1 <|
+  lm215_ev4_ok_last
 
 
 end Bootstrap3D

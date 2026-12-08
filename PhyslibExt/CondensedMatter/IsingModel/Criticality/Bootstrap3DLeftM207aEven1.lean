@@ -692,12 +692,20 @@ private theorem lm207a_ev2_221 :
 private theorem lm207a_ev2_222 :
     lm207a_evBoxOk 2 ⟨1223, 1280, 32, 1, 1, 0⟩ = true := by
   decide +kernel
-theorem lm207a_ev2_ok :
+private theorem lm207a_ev2_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm207a_m11 lm207a_m12 lm207a_m22
+      lm207a_m11Col lm207a_m12Col lm207a_m22Col
+      lm207a_hsI lm207a_hσI lm207a_heI
+      2 40 1
+      164 32 rest = true) :
     checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
       lm207a_m11 lm207a_m12 lm207a_m22
       lm207a_m11Col lm207a_m12Col lm207a_m22Col
       lm207a_hsI lm207a_hσI lm207a_heI
-      2 40 1 3 1 lm207a_ev2_boxes = true :=
+      2 40 1
+      3 1 (lm207a_ev2_boxes_c0 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_0 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_1 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_2 <|
@@ -758,6 +766,21 @@ theorem lm207a_ev2_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_57 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_58 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_59 <|
+  hr
+private theorem lm207a_ev2_ok_s1 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm207a_m11 lm207a_m12 lm207a_m22
+      lm207a_m11Col lm207a_m12Col lm207a_m22Col
+      lm207a_hsI lm207a_hσI lm207a_heI
+      2 40 1
+      224 32 rest = true) :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm207a_m11 lm207a_m12 lm207a_m22
+      lm207a_m11Col lm207a_m12Col lm207a_m22Col
+      lm207a_hsI lm207a_hσI lm207a_heI
+      2 40 1
+      164 32 (lm207a_ev2_boxes_c1 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_60 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_61 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_62 <|
@@ -818,6 +841,21 @@ theorem lm207a_ev2_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_117 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_118 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_119 <|
+  hr
+private theorem lm207a_ev2_ok_s2 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm207a_m11 lm207a_m12 lm207a_m22
+      lm207a_m11Col lm207a_m12Col lm207a_m22Col
+      lm207a_hsI lm207a_hσI lm207a_heI
+      2 40 1
+      391 32 rest = true) :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm207a_m11 lm207a_m12 lm207a_m22
+      lm207a_m11Col lm207a_m12Col lm207a_m22Col
+      lm207a_hsI lm207a_hσI lm207a_heI
+      2 40 1
+      224 32 (lm207a_ev2_boxes_c2 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_120 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_121 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_122 <|
@@ -878,6 +916,14 @@ theorem lm207a_ev2_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_177 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_178 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_179 <|
+  hr
+private theorem lm207a_ev2_ok_last :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm207a_m11 lm207a_m12 lm207a_m22
+      lm207a_m11Col lm207a_m12Col lm207a_m22Col
+      lm207a_hsI lm207a_hσI lm207a_heI
+      2 40 1
+      391 32 lm207a_ev2_boxes_c3 = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_180 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_181 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_182 <|
@@ -922,6 +968,17 @@ theorem lm207a_ev2_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_221 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm207a_ev2_222 <|
   checkEvenSpinBoxesFast_nil (by decide)
+theorem lm207a_ev2_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm207a_m11 lm207a_m12 lm207a_m22
+      lm207a_m11Col lm207a_m12Col lm207a_m22Col
+      lm207a_hsI lm207a_hσI lm207a_heI
+      2 40 1
+      3 1 lm207a_ev2_boxes = true :=
+  lm207a_ev2_ok_s0 <|
+  lm207a_ev2_ok_s1 <|
+  lm207a_ev2_ok_s2 <|
+  lm207a_ev2_ok_last
 
 
 end Bootstrap3D

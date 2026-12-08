@@ -266,11 +266,18 @@ private theorem lm206_od2_79 :
 private theorem lm206_od2_80 :
     lm206_odBoxOk 2 ⟨611, 640, 16, 2, 2, 0, false⟩ = true := by
   decide +kernel
-theorem lm206_od2_ok :
+private theorem lm206_od2_ok_s0 {rest : List OddFastBox}
+    (hr :
+      checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm206_pPos lm206_pNeg
+      lm206_pPosCol lm206_pNegCol 1006 1009 2330 2355 2000 2
+      40 1
+      91 8 rest = true) :
     checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
       lm206_pPos lm206_pNeg
       lm206_pPosCol lm206_pNegCol 1006 1009 2330 2355 2000 2
-      40 1 3 1 lm206_od2_boxes = true :=
+      40 1
+      3 1 (lm206_od2_boxes_c0 ++ rest) = true :=
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm206_od2_0 <|
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm206_od2_1 <|
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm206_od2_2 <|
@@ -331,6 +338,13 @@ theorem lm206_od2_ok :
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm206_od2_57 <|
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm206_od2_58 <|
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm206_od2_59 <|
+  hr
+private theorem lm206_od2_ok_last :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm206_pPos lm206_pNeg
+      lm206_pPosCol lm206_pNegCol 1006 1009 2330 2355 2000 2
+      40 1
+      91 8 lm206_od2_boxes_c1 = true :=
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm206_od2_60 <|
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm206_od2_61 <|
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm206_od2_62 <|
@@ -353,6 +367,14 @@ theorem lm206_od2_ok :
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm206_od2_79 <|
   checkOddSpinBoxesFast_cons (by decide) (by decide) lm206_od2_80 <|
   checkOddSpinBoxesFast_nil (by decide)
+theorem lm206_od2_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm206_pPos lm206_pNeg
+      lm206_pPosCol lm206_pNegCol 1006 1009 2330 2355 2000 2
+      40 1
+      3 1 lm206_od2_boxes = true :=
+  lm206_od2_ok_s0 <|
+  lm206_od2_ok_last
 
 
 end Bootstrap3D
