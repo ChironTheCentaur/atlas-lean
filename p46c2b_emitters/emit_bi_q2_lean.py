@@ -450,13 +450,13 @@ def emit_shared_eq_table(data: dict, scale_prefix: str = "s35", tbl_prefix: str 
         + fmt_list_wrapped([fmt_si(iv) for iv in data["radLogW"]], indent=2) + "\n"
     )
     for k, wp in enumerate(data["radDerivW"]):
-        lines.append(fmt_wpoly_def(f"{tbl_prefix}_rd_{k}", wp, priv=True))
+        lines.append(fmt_wpoly_def(f"{tbl_prefix}_rd_{k}", wp, priv=False))
     lines.append(
         f"def {tbl_prefix}_radDerivW : List WPolyI :=\n"
         + fmt_list_wrapped([f"{tbl_prefix}_rd_{k}" for k in range(L + 1)], indent=2) + "\n"
     )
     for k, wp in enumerate(data["radTaylorW"]):
-        lines.append(fmt_wpoly_def(f"{tbl_prefix}_rt_{k}", wp, priv=True))
+        lines.append(fmt_wpoly_def(f"{tbl_prefix}_rt_{k}", wp, priv=False))
     lines.append(
         f"def {tbl_prefix}_radTaylorW : List WPolyI :=\n"
         + fmt_list_wrapped([f"{tbl_prefix}_rt_{k}" for k in range(L + 1)], indent=2) + "\n"
@@ -468,11 +468,11 @@ def emit_shared_eq_table(data: dict, scale_prefix: str = "s35", tbl_prefix: str 
         entry_names = []
         for m, wp in enumerate(row):
             en = f"{tbl_prefix}_r{n}_{m}"
-            lines.append(fmt_wpoly_def(en, wp, priv=True))
+            lines.append(fmt_wpoly_def(en, wp, priv=False))
             entry_names.append(en)
         rn = f"{tbl_prefix}_row{n}"
         lines.append(
-            f"private def {rn} : List WPolyI :=\n"
+            f"def {rn} : List WPolyI :=\n"
             + fmt_list_wrapped(entry_names, indent=2) + "\n"
         )
         row_names.append(rn)
