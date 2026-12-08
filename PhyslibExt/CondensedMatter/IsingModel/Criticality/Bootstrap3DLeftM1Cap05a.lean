@@ -1,0 +1,697 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM1Cap05aCore
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM1Cap05aEven
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM1Cap05aOdd0
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM1Cap05aOdd1
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM1Cap05aOdd2
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM1Cap05aOdd3
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM1Cap05aOdd4
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM1Cap05aOdd5
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM1Cap05aOdd6
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM1Cap05aOdd7
+
+/-!
+# Mixed Odd Continuum (Final) for `[0.501875, 0.5030] x [1.1395, 1.14475]` (`P46-C2b-7`)
+
+Odd spins `ℓ ∈ [22..38]` for `lm1Cap05a` (`Λ = 9`).
+-/
+
+@[expose] public section
+
+namespace StatMech
+namespace Ising
+namespace Criticality
+namespace Bootstrap3D
+
+open Bootstrap
+
+private theorem lm1Cap05a_od22_0 :
+    lm1Cap05a_odBoxOk 22 ⟨46, 47, 2, 17, 5, 0, true⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od22_1 :
+    lm1Cap05a_odBoxOk 22 ⟨47, 48, 2, 17, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od22_2 :
+    lm1Cap05a_odBoxOk 22 ⟨24, 25, 1, 16, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od22_3 :
+    lm1Cap05a_odBoxOk 22 ⟨25, 26, 1, 15, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od22_4 :
+    lm1Cap05a_odBoxOk 22 ⟨26, 27, 1, 14, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od22_5 :
+    lm1Cap05a_odBoxOk 22 ⟨27, 28, 1, 13, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od22_6 :
+    lm1Cap05a_odBoxOk 22 ⟨28, 29, 1, 12, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od22_7 :
+    lm1Cap05a_odBoxOk 22 ⟨29, 30, 1, 11, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od22_8 :
+    lm1Cap05a_odBoxOk 22 ⟨30, 31, 1, 10, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od22_9 :
+    lm1Cap05a_odBoxOk 22 ⟨31, 33, 1, 9, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od22_10 :
+    lm1Cap05a_odBoxOk 22 ⟨33, 35, 1, 7, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od22_11 :
+    lm1Cap05a_odBoxOk 22 ⟨35, 37, 1, 5, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od22_12 :
+    lm1Cap05a_odBoxOk 22 ⟨37, 40, 1, 3, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od22_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap05a_pPos lm1Cap05a_pNeg
+      lm1Cap05a_pPosCol lm1Cap05a_pNegCol 4015 4024 9116 9158 8000 22
+      40 1 23 1 lm1Cap05a_od22_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od22_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od22_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od22_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od22_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od22_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od22_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od22_6 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od22_7 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od22_8 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od22_9 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od22_10 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od22_11 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od22_12 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem lm1Cap05a_od23_0 :
+    lm1Cap05a_odBoxOk 23 ⟨48, 49, 2, 16, 6, 0, true⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od23_1 :
+    lm1Cap05a_odBoxOk 23 ⟨49, 50, 2, 16, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od23_2 :
+    lm1Cap05a_odBoxOk 23 ⟨25, 26, 1, 15, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od23_3 :
+    lm1Cap05a_odBoxOk 23 ⟨26, 27, 1, 14, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od23_4 :
+    lm1Cap05a_odBoxOk 23 ⟨27, 29, 1, 13, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od23_5 :
+    lm1Cap05a_odBoxOk 23 ⟨29, 31, 1, 11, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od23_6 :
+    lm1Cap05a_odBoxOk 23 ⟨31, 33, 1, 9, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od23_7 :
+    lm1Cap05a_odBoxOk 23 ⟨33, 35, 1, 7, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od23_8 :
+    lm1Cap05a_odBoxOk 23 ⟨35, 37, 1, 5, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od23_9 :
+    lm1Cap05a_odBoxOk 23 ⟨37, 40, 1, 3, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od23_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap05a_pPos lm1Cap05a_pNeg
+      lm1Cap05a_pPosCol lm1Cap05a_pNegCol 4015 4024 9116 9158 8000 23
+      40 1 24 1 lm1Cap05a_od23_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od23_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od23_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od23_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od23_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od23_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od23_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od23_6 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od23_7 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od23_8 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od23_9 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem lm1Cap05a_od24_0 :
+    lm1Cap05a_odBoxOk 24 ⟨50, 51, 2, 15, 5, 0, true⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od24_1 :
+    lm1Cap05a_odBoxOk 24 ⟨51, 52, 2, 15, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od24_2 :
+    lm1Cap05a_odBoxOk 24 ⟨26, 27, 1, 14, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od24_3 :
+    lm1Cap05a_odBoxOk 24 ⟨27, 28, 1, 13, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od24_4 :
+    lm1Cap05a_odBoxOk 24 ⟨28, 29, 1, 12, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od24_5 :
+    lm1Cap05a_odBoxOk 24 ⟨29, 30, 1, 11, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od24_6 :
+    lm1Cap05a_odBoxOk 24 ⟨30, 31, 1, 10, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od24_7 :
+    lm1Cap05a_odBoxOk 24 ⟨31, 32, 1, 9, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od24_8 :
+    lm1Cap05a_odBoxOk 24 ⟨32, 34, 1, 8, 7, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od24_9 :
+    lm1Cap05a_odBoxOk 24 ⟨34, 36, 1, 6, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od24_10 :
+    lm1Cap05a_odBoxOk 24 ⟨36, 38, 1, 4, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od24_11 :
+    lm1Cap05a_odBoxOk 24 ⟨38, 40, 1, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od24_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap05a_pPos lm1Cap05a_pNeg
+      lm1Cap05a_pPosCol lm1Cap05a_pNegCol 4015 4024 9116 9158 8000 24
+      40 1 25 1 lm1Cap05a_od24_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od24_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od24_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od24_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od24_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od24_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od24_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od24_6 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od24_7 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od24_8 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od24_9 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od24_10 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od24_11 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem lm1Cap05a_od25_0 :
+    lm1Cap05a_odBoxOk 25 ⟨52, 53, 2, 14, 6, 0, true⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od25_1 :
+    lm1Cap05a_odBoxOk 25 ⟨53, 54, 2, 14, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od25_2 :
+    lm1Cap05a_odBoxOk 25 ⟨27, 28, 1, 13, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od25_3 :
+    lm1Cap05a_odBoxOk 25 ⟨28, 30, 1, 12, 7, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od25_4 :
+    lm1Cap05a_odBoxOk 25 ⟨30, 32, 1, 10, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od25_5 :
+    lm1Cap05a_odBoxOk 25 ⟨32, 34, 1, 8, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od25_6 :
+    lm1Cap05a_odBoxOk 25 ⟨34, 36, 1, 6, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od25_7 :
+    lm1Cap05a_odBoxOk 25 ⟨36, 38, 1, 4, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od25_8 :
+    lm1Cap05a_odBoxOk 25 ⟨38, 40, 1, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od25_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap05a_pPos lm1Cap05a_pNeg
+      lm1Cap05a_pPosCol lm1Cap05a_pNegCol 4015 4024 9116 9158 8000 25
+      40 1 26 1 lm1Cap05a_od25_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od25_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od25_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od25_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od25_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od25_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od25_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od25_6 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od25_7 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od25_8 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem lm1Cap05a_od26_0 :
+    lm1Cap05a_odBoxOk 26 ⟨54, 55, 2, 13, 5, 0, true⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od26_1 :
+    lm1Cap05a_odBoxOk 26 ⟨55, 56, 2, 13, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od26_2 :
+    lm1Cap05a_odBoxOk 26 ⟨28, 29, 1, 12, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od26_3 :
+    lm1Cap05a_odBoxOk 26 ⟨29, 30, 1, 11, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od26_4 :
+    lm1Cap05a_odBoxOk 26 ⟨30, 31, 1, 10, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od26_5 :
+    lm1Cap05a_odBoxOk 26 ⟨31, 32, 1, 9, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od26_6 :
+    lm1Cap05a_odBoxOk 26 ⟨32, 33, 1, 8, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od26_7 :
+    lm1Cap05a_odBoxOk 26 ⟨33, 35, 1, 7, 7, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od26_8 :
+    lm1Cap05a_odBoxOk 26 ⟨35, 37, 1, 5, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od26_9 :
+    lm1Cap05a_odBoxOk 26 ⟨74, 77, 2, 3, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od26_10 :
+    lm1Cap05a_odBoxOk 26 ⟨77, 80, 2, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od26_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap05a_pPos lm1Cap05a_pNeg
+      lm1Cap05a_pPosCol lm1Cap05a_pNegCol 4015 4024 9116 9158 8000 26
+      40 1 27 1 lm1Cap05a_od26_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od26_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od26_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od26_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od26_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od26_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od26_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od26_6 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od26_7 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od26_8 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od26_9 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od26_10 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem lm1Cap05a_od27_0 :
+    lm1Cap05a_odBoxOk 27 ⟨56, 57, 2, 12, 6, 0, true⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od27_1 :
+    lm1Cap05a_odBoxOk 27 ⟨57, 58, 2, 12, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od27_2 :
+    lm1Cap05a_odBoxOk 27 ⟨29, 30, 1, 11, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od27_3 :
+    lm1Cap05a_odBoxOk 27 ⟨30, 32, 1, 10, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od27_4 :
+    lm1Cap05a_odBoxOk 27 ⟨32, 34, 1, 8, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od27_5 :
+    lm1Cap05a_odBoxOk 27 ⟨34, 36, 1, 6, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od27_6 :
+    lm1Cap05a_odBoxOk 27 ⟨36, 38, 1, 4, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od27_7 :
+    lm1Cap05a_odBoxOk 27 ⟨38, 40, 1, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od27_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap05a_pPos lm1Cap05a_pNeg
+      lm1Cap05a_pPosCol lm1Cap05a_pNegCol 4015 4024 9116 9158 8000 27
+      40 1 28 1 lm1Cap05a_od27_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od27_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od27_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od27_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od27_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od27_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od27_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od27_6 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od27_7 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem lm1Cap05a_od28_0 :
+    lm1Cap05a_odBoxOk 28 ⟨58, 59, 2, 11, 5, 0, true⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od28_1 :
+    lm1Cap05a_odBoxOk 28 ⟨59, 60, 2, 11, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od28_2 :
+    lm1Cap05a_odBoxOk 28 ⟨30, 31, 1, 10, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od28_3 :
+    lm1Cap05a_odBoxOk 28 ⟨31, 32, 1, 9, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od28_4 :
+    lm1Cap05a_odBoxOk 28 ⟨32, 33, 1, 8, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od28_5 :
+    lm1Cap05a_odBoxOk 28 ⟨33, 34, 1, 7, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od28_6 :
+    lm1Cap05a_odBoxOk 28 ⟨34, 36, 1, 6, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od28_7 :
+    lm1Cap05a_odBoxOk 28 ⟨36, 38, 1, 4, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od28_8 :
+    lm1Cap05a_odBoxOk 28 ⟨38, 40, 1, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od28_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap05a_pPos lm1Cap05a_pNeg
+      lm1Cap05a_pPosCol lm1Cap05a_pNegCol 4015 4024 9116 9158 8000 28
+      40 1 29 1 lm1Cap05a_od28_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od28_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od28_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od28_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od28_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od28_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od28_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od28_6 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od28_7 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od28_8 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem lm1Cap05a_od29_0 :
+    lm1Cap05a_odBoxOk 29 ⟨60, 61, 2, 10, 6, 0, true⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od29_1 :
+    lm1Cap05a_odBoxOk 29 ⟨61, 62, 2, 10, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od29_2 :
+    lm1Cap05a_odBoxOk 29 ⟨31, 32, 1, 9, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od29_3 :
+    lm1Cap05a_odBoxOk 29 ⟨32, 34, 1, 8, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od29_4 :
+    lm1Cap05a_odBoxOk 29 ⟨34, 36, 1, 6, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od29_5 :
+    lm1Cap05a_odBoxOk 29 ⟨36, 38, 1, 4, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od29_6 :
+    lm1Cap05a_odBoxOk 29 ⟨38, 40, 1, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od29_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap05a_pPos lm1Cap05a_pNeg
+      lm1Cap05a_pPosCol lm1Cap05a_pNegCol 4015 4024 9116 9158 8000 29
+      40 1 30 1 lm1Cap05a_od29_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od29_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od29_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od29_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od29_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od29_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od29_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od29_6 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem lm1Cap05a_od30_0 :
+    lm1Cap05a_odBoxOk 30 ⟨62, 63, 2, 9, 5, 0, true⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od30_1 :
+    lm1Cap05a_odBoxOk 30 ⟨63, 64, 2, 9, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od30_2 :
+    lm1Cap05a_odBoxOk 30 ⟨32, 33, 1, 8, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od30_3 :
+    lm1Cap05a_odBoxOk 30 ⟨33, 34, 1, 7, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od30_4 :
+    lm1Cap05a_odBoxOk 30 ⟨34, 36, 1, 6, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od30_5 :
+    lm1Cap05a_odBoxOk 30 ⟨36, 38, 1, 4, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od30_6 :
+    lm1Cap05a_odBoxOk 30 ⟨38, 40, 1, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od30_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap05a_pPos lm1Cap05a_pNeg
+      lm1Cap05a_pPosCol lm1Cap05a_pNegCol 4015 4024 9116 9158 8000 30
+      40 1 31 1 lm1Cap05a_od30_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od30_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od30_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od30_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od30_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od30_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od30_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od30_6 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem lm1Cap05a_od31_0 :
+    lm1Cap05a_odBoxOk 31 ⟨64, 65, 2, 8, 6, 0, true⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od31_1 :
+    lm1Cap05a_odBoxOk 31 ⟨65, 66, 2, 8, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od31_2 :
+    lm1Cap05a_odBoxOk 31 ⟨33, 34, 1, 7, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od31_3 :
+    lm1Cap05a_odBoxOk 31 ⟨34, 36, 1, 6, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od31_4 :
+    lm1Cap05a_odBoxOk 31 ⟨36, 38, 1, 4, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od31_5 :
+    lm1Cap05a_odBoxOk 31 ⟨38, 40, 1, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od31_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap05a_pPos lm1Cap05a_pNeg
+      lm1Cap05a_pPosCol lm1Cap05a_pNegCol 4015 4024 9116 9158 8000 31
+      40 1 32 1 lm1Cap05a_od31_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od31_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od31_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od31_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od31_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od31_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od31_5 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem lm1Cap05a_od32_0 :
+    lm1Cap05a_odBoxOk 32 ⟨66, 67, 2, 7, 5, 0, true⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od32_1 :
+    lm1Cap05a_odBoxOk 32 ⟨67, 68, 2, 7, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od32_2 :
+    lm1Cap05a_odBoxOk 32 ⟨34, 35, 1, 6, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od32_3 :
+    lm1Cap05a_odBoxOk 32 ⟨35, 36, 1, 5, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od32_4 :
+    lm1Cap05a_odBoxOk 32 ⟨36, 38, 1, 4, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od32_5 :
+    lm1Cap05a_odBoxOk 32 ⟨38, 40, 1, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od32_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap05a_pPos lm1Cap05a_pNeg
+      lm1Cap05a_pPosCol lm1Cap05a_pNegCol 4015 4024 9116 9158 8000 32
+      40 1 33 1 lm1Cap05a_od32_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od32_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od32_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od32_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od32_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od32_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od32_5 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem lm1Cap05a_od33_0 :
+    lm1Cap05a_odBoxOk 33 ⟨68, 69, 2, 6, 5, 0, true⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od33_1 :
+    lm1Cap05a_odBoxOk 33 ⟨69, 70, 2, 6, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od33_2 :
+    lm1Cap05a_odBoxOk 33 ⟨35, 36, 1, 5, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od33_3 :
+    lm1Cap05a_odBoxOk 33 ⟨36, 38, 1, 4, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od33_4 :
+    lm1Cap05a_odBoxOk 33 ⟨38, 40, 1, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od33_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap05a_pPos lm1Cap05a_pNeg
+      lm1Cap05a_pPosCol lm1Cap05a_pNegCol 4015 4024 9116 9158 8000 33
+      40 1 34 1 lm1Cap05a_od33_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od33_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od33_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od33_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od33_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od33_4 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem lm1Cap05a_od34_0 :
+    lm1Cap05a_odBoxOk 34 ⟨70, 71, 2, 5, 5, 0, true⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od34_1 :
+    lm1Cap05a_odBoxOk 34 ⟨71, 72, 2, 5, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od34_2 :
+    lm1Cap05a_odBoxOk 34 ⟨36, 37, 1, 4, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od34_3 :
+    lm1Cap05a_odBoxOk 34 ⟨37, 39, 1, 3, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od34_4 :
+    lm1Cap05a_odBoxOk 34 ⟨39, 40, 1, 1, 1, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od34_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap05a_pPos lm1Cap05a_pNeg
+      lm1Cap05a_pPosCol lm1Cap05a_pNegCol 4015 4024 9116 9158 8000 34
+      40 1 35 1 lm1Cap05a_od34_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od34_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od34_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od34_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od34_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od34_4 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem lm1Cap05a_od35_0 :
+    lm1Cap05a_odBoxOk 35 ⟨72, 73, 2, 4, 4, 0, true⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od35_1 :
+    lm1Cap05a_odBoxOk 35 ⟨73, 74, 2, 4, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od35_2 :
+    lm1Cap05a_odBoxOk 35 ⟨37, 38, 1, 3, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od35_3 :
+    lm1Cap05a_odBoxOk 35 ⟨38, 40, 1, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od35_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap05a_pPos lm1Cap05a_pNeg
+      lm1Cap05a_pPosCol lm1Cap05a_pNegCol 4015 4024 9116 9158 8000 35
+      40 1 36 1 lm1Cap05a_od35_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od35_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od35_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od35_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od35_3 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem lm1Cap05a_od36_0 :
+    lm1Cap05a_odBoxOk 36 ⟨74, 75, 2, 3, 3, 0, true⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od36_1 :
+    lm1Cap05a_odBoxOk 36 ⟨75, 76, 2, 3, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od36_2 :
+    lm1Cap05a_odBoxOk 36 ⟨38, 39, 1, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od36_3 :
+    lm1Cap05a_odBoxOk 36 ⟨39, 40, 1, 1, 1, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od36_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap05a_pPos lm1Cap05a_pNeg
+      lm1Cap05a_pPosCol lm1Cap05a_pNegCol 4015 4024 9116 9158 8000 36
+      40 1 37 1 lm1Cap05a_od36_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od36_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od36_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od36_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od36_3 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem lm1Cap05a_od37_0 :
+    lm1Cap05a_odBoxOk 37 ⟨76, 77, 2, 2, 2, 0, true⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od37_1 :
+    lm1Cap05a_odBoxOk 37 ⟨77, 78, 2, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od37_2 :
+    lm1Cap05a_odBoxOk 37 ⟨39, 40, 1, 1, 1, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od37_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap05a_pPos lm1Cap05a_pNeg
+      lm1Cap05a_pPosCol lm1Cap05a_pNegCol 4015 4024 9116 9158 8000 37
+      40 1 38 1 lm1Cap05a_od37_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od37_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od37_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od37_2 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem lm1Cap05a_od38_0 :
+    lm1Cap05a_odBoxOk 38 ⟨78, 79, 2, 2, 2, 0, true⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od38_1 :
+    lm1Cap05a_odBoxOk 38 ⟨79, 80, 2, 1, 1, 0, false⟩ = true := by
+  decide +kernel
+private theorem lm1Cap05a_od38_ok :
+    checkOddSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1Cap05a_pPos lm1Cap05a_pNeg
+      lm1Cap05a_pPosCol lm1Cap05a_pNegCol 4015 4024 9116 9158 8000 38
+      40 1 39 1 lm1Cap05a_od38_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od38_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) lm1Cap05a_od38_1 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem lm1Cap05a_odd_ok :
+    checkOddContinuumFast s25_scale 9 s25_sqrt2I
+      lm1Cap05a_pPos lm1Cap05a_pNeg
+      lm1Cap05a_pPosCol lm1Cap05a_pNegCol 4015 4024 9116 9158 8000
+      40 1 lm1Cap05a_oddSpins = true := by
+  refine checkOddContinuumFast_of_spins (by decide) fun ℓ hℓ => ?_
+  match ℓ with
+  | 0 => exact lm1Cap05a_od0_ok
+  | 1 => exact lm1Cap05a_od1_ok
+  | 2 => exact lm1Cap05a_od2_ok
+  | 3 => exact lm1Cap05a_od3_ok
+  | 4 => exact lm1Cap05a_od4_ok
+  | 5 => exact lm1Cap05a_od5_ok
+  | 6 => exact lm1Cap05a_od6_ok
+  | 7 => exact lm1Cap05a_od7_ok
+  | 8 => exact lm1Cap05a_od8_ok
+  | 9 => exact lm1Cap05a_od9_ok
+  | 10 => exact lm1Cap05a_od10_ok
+  | 11 => exact lm1Cap05a_od11_ok
+  | 12 => exact lm1Cap05a_od12_ok
+  | 13 => exact lm1Cap05a_od13_ok
+  | 14 => exact lm1Cap05a_od14_ok
+  | 15 => exact lm1Cap05a_od15_ok
+  | 16 => exact lm1Cap05a_od16_ok
+  | 17 => exact lm1Cap05a_od17_ok
+  | 18 => exact lm1Cap05a_od18_ok
+  | 19 => exact lm1Cap05a_od19_ok
+  | 20 => exact lm1Cap05a_od20_ok
+  | 21 => exact lm1Cap05a_od21_ok
+  | 22 => exact lm1Cap05a_od22_ok
+  | 23 => exact lm1Cap05a_od23_ok
+  | 24 => exact lm1Cap05a_od24_ok
+  | 25 => exact lm1Cap05a_od25_ok
+  | 26 => exact lm1Cap05a_od26_ok
+  | 27 => exact lm1Cap05a_od27_ok
+  | 28 => exact lm1Cap05a_od28_ok
+  | 29 => exact lm1Cap05a_od29_ok
+  | 30 => exact lm1Cap05a_od30_ok
+  | 31 => exact lm1Cap05a_od31_ok
+  | 32 => exact lm1Cap05a_od32_ok
+  | 33 => exact lm1Cap05a_od33_ok
+  | 34 => exact lm1Cap05a_od34_ok
+  | 35 => exact lm1Cap05a_od35_ok
+  | 36 => exact lm1Cap05a_od36_ok
+  | 37 => exact lm1Cap05a_od37_ok
+  | 38 => exact lm1Cap05a_od38_ok
+  | _ + 39 => simp [lm1Cap05a_oddSpins] at hℓ
+
+theorem lm1Cap05a_excluded.{u, v} {ds de : ℝ}
+    (hs0 : (4015 : ℝ) / 8000 ≤ ds) (hs1 : ds ≤ (4024 : ℝ) / 8000)
+    (he0 : (9116 : ℝ) / 8000 ≤ de) (he1 : de ≤ (9158 : ℝ) / 8000) :
+    ¬ isingMixedODE.{u, v} 9 (by decide) ds de :=
+  lm1Cap05a_excluded_of_cont
+    lm1Cap05a_even_ok
+    lm1Cap05a_odd_ok hs0 hs1 he0 he1
+
+end Bootstrap3D
+end Criticality
+end Ising
+end StatMech
