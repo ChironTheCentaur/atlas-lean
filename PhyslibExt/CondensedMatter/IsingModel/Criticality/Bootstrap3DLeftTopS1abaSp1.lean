@@ -482,9 +482,14 @@ private theorem ltS1aba_sp4_151 :
 private theorem ltS1aba_sp4_152 :
     ltS1aba_boxOk 4 ⟨19595, 20480, 512, 1, 1, 0⟩ = true := by
   decide +kernel
-theorem ltS1aba_sp4_ok :
+private theorem ltS1aba_sp4_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I ltS1aba_m11 ltS1aba_m11Col ltS1aba_hsI
+      4 40 1
+      1855 256 rest = true) :
     checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I ltS1aba_m11 ltS1aba_m11Col ltS1aba_hsI
-      4 40 1 5 1 ltS1aba_sp4_boxes = true :=
+      4 40 1
+      5 1 (ltS1aba_sp4_boxes_c0 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aba_sp4_0 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aba_sp4_1 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aba_sp4_2 <|
@@ -545,6 +550,15 @@ theorem ltS1aba_sp4_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aba_sp4_57 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aba_sp4_58 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aba_sp4_59 <|
+  hr
+private theorem ltS1aba_sp4_ok_s1 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I ltS1aba_m11 ltS1aba_m11Col ltS1aba_hsI
+      4 40 1
+      3339 256 rest = true) :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I ltS1aba_m11 ltS1aba_m11Col ltS1aba_hsI
+      4 40 1
+      1855 256 (ltS1aba_sp4_boxes_c1 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aba_sp4_60 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aba_sp4_61 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aba_sp4_62 <|
@@ -605,6 +619,11 @@ theorem ltS1aba_sp4_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aba_sp4_117 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aba_sp4_118 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aba_sp4_119 <|
+  hr
+private theorem ltS1aba_sp4_ok_last :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I ltS1aba_m11 ltS1aba_m11Col ltS1aba_hsI
+      4 40 1
+      3339 256 ltS1aba_sp4_boxes_c2 = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aba_sp4_120 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aba_sp4_121 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aba_sp4_122 <|
@@ -639,6 +658,13 @@ theorem ltS1aba_sp4_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aba_sp4_151 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aba_sp4_152 <|
   checkSingleSpinBoxesFast_nil (by decide)
+theorem ltS1aba_sp4_ok :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I ltS1aba_m11 ltS1aba_m11Col ltS1aba_hsI
+      4 40 1
+      5 1 ltS1aba_sp4_boxes = true :=
+  ltS1aba_sp4_ok_s0 <|
+  ltS1aba_sp4_ok_s1 <|
+  ltS1aba_sp4_ok_last
 
 
 end Bootstrap3D
