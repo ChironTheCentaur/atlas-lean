@@ -107,6 +107,104 @@ def _est_even_weight(boxes) -> int:
     return w
 
 
+BOX_CHUNK = 60
+BOX_CHUNK_THRESH = 80
+
+
+def _emit_box_list_def(kw: str, list_name: str, box_type: str, items: list[str]) -> str:
+    """Emit `def list_name : List box_type := ...`, chunking into `<=60`-element
+    `_c0 ++ _c1 ++ ...` when `len(items) > 80` to stay well below Lean 4 `maxRecDepth`."""
+    if len(items) <= BOX_CHUNK_THRESH:
+        return (
+            f"{kw} {list_name} : List {box_type} :=\n"
+            + E.fmt_list_wrapped(items, indent=2) + "\n"
+        )
+    out = []
+    cnames = []
+    for ci, off in enumerate(range(0, len(items), BOX_CHUNK)):
+        cn = f"{list_name}_c{ci}"
+        cnames.append(cn)
+        out.append(
+            f"{kw} {cn} : List {box_type} :=\n"
+            + E.fmt_list_wrapped(items[off:off + BOX_CHUNK], indent=2) + "\n"
+        )
+    lines = []
+    cur = "  " + cnames[0]
+    for cn in cnames[1:]:
+        if len(cur) + 4 + len(cn) > 96:
+            lines.append(cur + " ++")
+            cur = "  " + cn
+        else:
+            cur += " ++ " + cn
+    lines.append(cur)
+    out.append(f"{kw} {list_name} : List {box_type} :=\n" + "\n".join(lines) + "\n")
+    return "".join(out)
+
+
+def _emit_box_chain_thm(
+    vis: str,
+    thm_name: str,
+    check_prefix: str,
+    start_n: int,
+    start_d: int,
+    list_name: str,
+    box_type: str,
+    boxes: list,
+    b_names: list[str],
+    cons_name: str,
+    nil_name: str,
+) -> str:
+    """Emit `thm_name : <check_prefix> <start_n> <start_d> <list_name> = true := ...`.
+    For `len(b_names) > 80`, emits `<=60`-box polymorphic `step_k` lemmas + `tail_last`
+    so Lean 4 elaboration/kernel recursion depth stays O(60) for arbitrary box counts."""
+    if len(b_names) <= BOX_CHUNK_THRESH:
+        return (
+            f"{vis}theorem {thm_name} :\n"
+            f"    {check_prefix} {start_n} {start_d} {list_name} = true :=\n"
+            + E._emit_box_chain(cons_name, nil_name, b_names, indent=2) + "\n\n"
+        )
+    out = []
+    n_chunks = (len(b_names) + BOX_CHUNK - 1) // BOX_CHUNK
+    cur_n, cur_d = start_n, start_d
+    for ci in range(n_chunks):
+        off = ci * BOX_CHUNK
+        end = min(len(b_names), off + BOX_CHUNK)
+        ch_names = b_names[off:end]
+        cn = f"{list_name}_c{ci}"
+        last_box = boxes[end - 1]
+        hi_n, hi_d = last_box[1], last_box[2]
+        if ci < n_chunks - 1:
+            sn = f"{thm_name}_s{ci}"
+            chain = "\n".join(f"  {cons_name} (by decide) (by decide) {bn} <|" for bn in ch_names)
+            out.append(
+                f"private theorem {sn} {{rest : List {box_type}}}\n"
+                f"    (hr : {check_prefix}\n"
+                f"      {hi_n} {hi_d} rest = true) :\n"
+                f"    {check_prefix}\n"
+                f"      {cur_n} {cur_d} ({cn} ++ rest) = true :=\n"
+                f"{chain}\n"
+                f"  hr\n"
+            )
+        else:
+            tn = f"{thm_name}_last"
+            out.append(
+                f"private theorem {tn} :\n"
+                f"    {check_prefix}\n"
+                f"      {cur_n} {cur_d} {cn} = true :=\n"
+                + E._emit_box_chain(cons_name, nil_name, ch_names, indent=2) + "\n"
+            )
+        cur_n, cur_d = hi_n, hi_d
+    step_calls = [f"{thm_name}_s{ci}" for ci in range(n_chunks - 1)]
+    chain_lines = [f"  {sc} <|" for sc in step_calls] + [f"  {thm_name}_last"]
+    out.append(
+        f"{vis}theorem {thm_name} :\n"
+        f"    {check_prefix}\n"
+        f"      {start_n} {start_d} {list_name} = true :=\n"
+        + "\n".join(chain_lines) + "\n\n"
+    )
+    return "".join(out)
+
+
 def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
                      scale_prefix: str = "s20", tbl_prefix: str = "eqL7",
                      max_odd_weight: int = 2000,
@@ -226,10 +324,10 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
     for idx, boxes in enumerate(plan["even_fast_spins"]):
         ell = 2 * idx
         sn = f"{name}_ev{ell}_boxes"
-        out.append(
-            f"{ev_kw} {sn} : List EvenFastBox :=\n"
-            + E.fmt_list_wrapped([f"⟨{a}, {b}, {d}, {k}, {kt}, {m}⟩" for (a, b, d, k, kt, m) in boxes], indent=2) + "\n"
-        )
+        out.append(_emit_box_list_def(
+            ev_kw, sn, "EvenFastBox",
+            [f"⟨{a}, {b}, {d}, {k}, {kt}, {m}⟩" for (a, b, d, k, kt, m) in boxes],
+        ))
         ev_defs.append(sn)
     out.append(
         f"{ev_kw} {name}_evenSpins : List (List EvenFastBox) :=\n"
@@ -240,14 +338,11 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
     od_defs = []
     for ell, boxes in enumerate(plan["odd_fast_spins"]):
         sn = f"{name}_od{ell}_boxes"
-        out.append(
-            f"def {sn} : List OddFastBox :=\n"
-            + E.fmt_list_wrapped(
-                [f"⟨{a}, {b}, {d}, {k}, {kt}, {m}, {'true' if ip else 'false'}⟩"
-                 for (a, b, d, k, kt, m, ip) in boxes],
-                indent=2
-            ) + "\n"
-        )
+        out.append(_emit_box_list_def(
+            "def", sn, "OddFastBox",
+            [f"⟨{a}, {b}, {d}, {k}, {kt}, {m}, {'true' if ip else 'false'}⟩"
+             for (a, b, d, k, kt, m, ip) in boxes],
+        ))
         od_defs.append(sn)
     out.append(
         f"def {name}_oddSpins : List (List OddFastBox) :=\n"
@@ -468,14 +563,18 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
                 )
                 b_names.append(bn)
             st = f"{name}_ev{ell}_ok"
-            out.append(
-                f"private theorem {st} :\n"
-                f"    checkEvenSpinBoxesFast {S_ref} {L} {sq_ref}\n"
+            ev_prefix = (
+                f"checkEvenSpinBoxesFast {S_ref} {L} {sq_ref}\n"
                 f"      {name}_m11 {name}_m12 {name}_m22\n"
-                f"      {name}_m11Col {name}_m12Col {name}_m22Col\n      {name}_hsI {name}_hσI {name}_heI\n"
-                f"      {ell} {p0N} {Dp} {dmin} 1 {name}_ev{ell}_boxes = true :=\n"
-                + E._emit_box_chain("checkEvenSpinBoxesFast_cons", "checkEvenSpinBoxesFast_nil", b_names, indent=2) + "\n"
+                f"      {name}_m11Col {name}_m12Col {name}_m22Col\n"
+                f"      {name}_hsI {name}_hσI {name}_heI\n"
+                f"      {ell} {p0N} {Dp}"
             )
+            out.append(_emit_box_chain_thm(
+                "private ", st, ev_prefix, dmin, 1, f"{name}_ev{ell}_boxes",
+                "EvenFastBox", boxes, b_names,
+                "checkEvenSpinBoxesFast_cons", "checkEvenSpinBoxesFast_nil",
+            ))
             ev_spin_thms.append(st)
         n_ev = len(ev_spin_thms)
         ev_match = [
@@ -738,15 +837,18 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
                     b_names.append(bn)
                 vis = "private " if is_last_ev else ""
                 st = f"{name}_ev{ell}_ok"
-                eo.append(
-                    f"{vis}theorem {st} :\n"
-                    f"    checkEvenSpinBoxesFast {S_ref} {L} {sq_ref}\n"
+                ev_prefix = (
+                    f"checkEvenSpinBoxesFast {S_ref} {L} {sq_ref}\n"
                     f"      {name}_m11 {name}_m12 {name}_m22\n"
                     f"      {name}_m11Col {name}_m12Col {name}_m22Col\n"
                     f"      {name}_hsI {name}_hσI {name}_heI\n"
-                    f"      {ell} {p0N} {Dp} {dmin} 1 {name}_ev{ell}_boxes = true :=\n"
-                    + E._emit_box_chain("checkEvenSpinBoxesFast_cons", "checkEvenSpinBoxesFast_nil", b_names, indent=2) + "\n\n"
+                    f"      {ell} {p0N} {Dp}"
                 )
+                eo.append(_emit_box_chain_thm(
+                    vis, st, ev_prefix, dmin, 1, f"{name}_ev{ell}_boxes",
+                    "EvenFastBox", boxes, b_names,
+                    "checkEvenSpinBoxesFast_cons", "checkEvenSpinBoxesFast_nil",
+                ))
             if is_last_ev:
                 n_ev = len(plan["even_fast_spins"])
                 ev_match = [
@@ -807,14 +909,17 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
                 b_names.append(bn)
             vis = "private " if is_last else ""
             st = f"{name}_od{ell}_ok"
-            o.append(
-                f"{vis}theorem {st} :\n"
-                f"    checkOddSpinBoxesFast {S_ref} {L} {sq_ref}\n"
+            od_prefix = (
+                f"checkOddSpinBoxesFast {S_ref} {L} {sq_ref}\n"
                 f"      {name}_pPos {name}_pNeg {name}_pPosCol {name}_pNegCol\n"
                 f"      {sLoN} {sHiN} {eLoN} {eHiN} {Dr} {ell}\n"
-                f"      {p0N} {Dp} {dmin} 1 {name}_od{ell}_boxes = true :=\n"
-                + E._emit_box_chain("checkOddSpinBoxesFast_cons", "checkOddSpinBoxesFast_nil", b_names, indent=2) + "\n\n"
+                f"      {p0N} {Dp}"
             )
+            o.append(_emit_box_chain_thm(
+                vis, st, od_prefix, dmin, 1, f"{name}_od{ell}_boxes",
+                "OddFastBox", boxes, b_names,
+                "checkOddSpinBoxesFast_cons", "checkOddSpinBoxesFast_nil",
+            ))
         if is_last:
             n_od = len(plan["odd_fast_spins"])
             od_match = [
@@ -899,18 +1004,18 @@ def emit_single_split(plan: dict, mod_base: str, name: str, strip_desc: str,
         f"private def {name}_ws : List ℤ :=\n"
         + E.fmt_list_wrapped([str(x) for x in ws], indent=2) + "\n"
     )
-    out.append(
-        f"private def {name}_scBoxes : List EvenFastBox :=\n"
-        + E.fmt_list_wrapped([f"⟨{a}, {b}, {d}, {k}, {kt}, {m}⟩" for (a, b, d, k, kt, m) in plan["scalar_fast_boxes"]], indent=2) + "\n"
-    )
+    out.append(_emit_box_list_def(
+        "private def", f"{name}_scBoxes", "EvenFastBox",
+        [f"⟨{a}, {b}, {d}, {k}, {kt}, {m}⟩" for (a, b, d, k, kt, m) in plan["scalar_fast_boxes"]],
+    ))
     sp_defs = []
     for idx, boxes in enumerate(plan["spin_fast_boxes"]):
         ell = 2 * (idx + 1)
         sn = f"{name}_sp{ell}_boxes"
-        out.append(
-            f"def {sn} : List EvenFastBox :=\n"
-            + E.fmt_list_wrapped([f"⟨{a}, {b}, {d}, {k}, {kt}, {m}⟩" for (a, b, d, k, kt, m) in boxes], indent=2) + "\n"
-        )
+        out.append(_emit_box_list_def(
+            "def", sn, "EvenFastBox",
+            [f"⟨{a}, {b}, {d}, {k}, {kt}, {m}⟩" for (a, b, d, k, kt, m) in boxes],
+        ))
         sp_defs.append(sn)
     out.append(
         f"def {name}_spinSpins : List (List EvenFastBox) :=\n"
@@ -941,7 +1046,7 @@ def emit_single_split(plan: dict, mod_base: str, name: str, strip_desc: str,
     )
     c_names = []
     for idx in range(len(ws) - 1):
-        cn = f"{name}_cone_{idx}"
+        cn = f"{name}_c_{idx}"
         out.append(
             f"private theorem {cn} :\n"
             f"    allNonnegConeSliceC3 {S_ref} {L} {name}_hsI {name}_m11\n"
@@ -962,13 +1067,16 @@ def emit_single_split(plan: dict, mod_base: str, name: str, strip_desc: str,
             f"    {name}_boxOk 0 ⟨{a}, {b}, {d}, {k}, {kt}, {m}⟩ = true := by decide +kernel\n"
         )
         sc_names.append(bn)
-    out.append(
-        f"private theorem {name}_sc_ok :\n"
-        f"    checkSingleSpinBoxesFast {S_ref} {L} {sq_ref}\n"
+    sc_prefix = (
+        f"checkSingleSpinBoxesFast {S_ref} {L} {sq_ref}\n"
         f"      {name}_m11 {name}_m11Col {name}_hsI 0\n"
-        f"      {p0N} {Dp} {eCutN} {De} {name}_scBoxes = true :=\n"
-        + E._emit_box_chain("checkSingleSpinBoxesFast_cons", "checkSingleSpinBoxesFast_nil", sc_names, indent=2) + "\n"
+        f"      {p0N} {Dp}"
     )
+    out.append(_emit_box_chain_thm(
+        "private ", f"{name}_sc_ok", sc_prefix, eCutN, De, f"{name}_scBoxes",
+        "EvenFastBox", plan["scalar_fast_boxes"], sc_names,
+        "checkSingleSpinBoxesFast_cons", "checkSingleSpinBoxesFast_nil",
+    ))
     out.append(
         f"theorem {name}_excluded_of_spins.{{u, v}} {{ds de : ℝ}}\n"
         f"    (hsp : (List.range {name}_spinSpins.length).all (fun idx =>\n"
@@ -1027,13 +1135,16 @@ def emit_single_split(plan: dict, mod_base: str, name: str, strip_desc: str,
                 b_names.append(bn)
             vis = "private " if is_last else ""
             st = f"{name}_sp{ell}_ok"
-            o.append(
-                f"{vis}theorem {st} :\n"
-                f"    checkSingleSpinBoxesFast {S_ref} {L} {sq_ref}\n"
+            sp_prefix = (
+                f"checkSingleSpinBoxesFast {S_ref} {L} {sq_ref}\n"
                 f"      {name}_m11 {name}_m11Col {name}_hsI\n"
-                f"      {ell} {p0N} {Dp} {ell + 1} 1 {name}_sp{ell}_boxes = true :=\n"
-                + E._emit_box_chain("checkSingleSpinBoxesFast_cons", "checkSingleSpinBoxesFast_nil", b_names, indent=2) + "\n\n"
+                f"      {ell} {p0N} {Dp}"
             )
+            o.append(_emit_box_chain_thm(
+                vis, st, sp_prefix, ell + 1, 1, f"{name}_sp{ell}_boxes",
+                "EvenFastBox", boxes, b_names,
+                "checkSingleSpinBoxesFast_cons", "checkSingleSpinBoxesFast_nil",
+            ))
         if is_last:
             n_sp = len(plan["spin_fast_boxes"])
             sp_match = [
