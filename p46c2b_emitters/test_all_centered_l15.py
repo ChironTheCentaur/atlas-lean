@@ -489,7 +489,9 @@ def eval_wpoly_c3_quad2_head(S: int, L: int, hs: SI, he: SI, tQ: Quad2, dQ: Quad
     e2 = eval_wpoly_quad2_head(S, hs, he, dQ, collapse_wpoly_quad2(S, L, W[2], cPowsQ), rho2Pows, csQ, 2, K)
     er = eval_wpoly_quad2_head(S, hs, he, dQ, collapse_wpoly_quad2(S, L, W[3], cPowsQ), rho2Pows, csQ, 2, K)
     t2Q = tQ.mul(S, hs, he, tQ)
-    return e0.add(tQ.mul(S, hs, he, e1)).add(t2Q.mul(S, hs, he, e2)).add(er)
+    main = e0.add(tQ.mul(S, hs, he, e1)).add(t2Q.mul(S, hs, he, e2))
+    erRng = er.range(S, hs, he)
+    return Quad2(main.c0, main.cs, main.ce, main.css, main.cse, main.cee, main.rem.add(erRng))
 
 
 def eval_odd_bi_quad2_head(S: int, L: int, hs: SI, he: SI, tSigQ: Quad2, tDelQ: Quad2,

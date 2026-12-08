@@ -147,13 +147,14 @@ def eval_odd_q2_quad2_head(S, L, hs, he, tsGlob, teGlob, dQ, cPowsQ, rhoPows, cs
     tS2 = tsGlob.mul(S, hs, he, tsGlob)
     tSE = tsGlob.mul(S, hs, he, teGlob)
     tE2 = teGlob.mul(S, hs, he, teGlob)
-    return (vals[0]
+    main = (vals[0]
             .add(tsGlob.mul(S, hs, he, vals[1]))
             .add(teGlob.mul(S, hs, he, vals[2]))
             .add(tS2.mul(S, hs, he, vals[3]))
             .add(tSE.mul(S, hs, he, vals[4]))
-            .add(tE2.mul(S, hs, he, vals[5]))
-            .add(vals[6]))
+            .add(tE2.mul(S, hs, he, vals[5])))
+    vrRng = vals[6].range(S, hs, he)
+    return Quad2(main.c0, main.cs, main.ce, main.css, main.cse, main.cee, main.rem.add(vrRng))
 
 
 def run_verify(json_path: str, sLoN: int, sHiN: int, eLoN: int, eHiN: int, Dr: int,
