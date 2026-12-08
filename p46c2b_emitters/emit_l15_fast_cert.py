@@ -16,7 +16,12 @@ import json, math, sys, time
 from fractions import Fraction
 from pathlib import Path
 
-sys.path.insert(0, "/home/antigravity/p46c1-runner-wt/p46c1_runner")
+HERE = str(Path(__file__).resolve().parent)
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+_RUNNER = "/home/antigravity/p46c1-runner-wt/p46c1_runner"
+if Path(_RUNNER).is_dir() and _RUNNER not in sys.path:
+    sys.path.append(_RUNNER)
 import p46c1_phase_a as pa
 
 

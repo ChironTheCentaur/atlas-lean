@@ -12,16 +12,23 @@ Splits every single-correlator strip into small modules (~350-450 boxes per chun
   - `<Mod>Sp0.lean`, ...
   - `<Mod>.lean`: final spin chunk + `theorem {name}_excluded`
 """
+import os
 import sys
 from pathlib import Path
 
-SCRATCH = "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/0eaccc61-c967-4fd1-9487-ae17eda692eb/scratch"
-sys.path.insert(0, SCRATCH)
+HERE = str(Path(__file__).resolve().parent)
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 import emit_bi_q2_lean as E
 import emit_fast_cert as F
 
 PKG = "PhyslibExt.CondensedMatter.IsingModel.Criticality"
-OUT_DIR = Path("/home/antigravity/ci-worktree/PhyslibExt/CondensedMatter/IsingModel/Criticality")
+OUT_DIR = Path(
+    os.environ.get(
+        "ATLAS_OUT_DIR",
+        "/home/antigravity/ci-worktree/PhyslibExt/CondensedMatter/IsingModel/Criticality",
+    )
+)
 
 COPYRIGHT = """/-
 Copyright (c) Meta Platforms, Inc. and affiliates.
@@ -256,8 +263,8 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
     out.append(
         f"def {name}_odBoxOk (ℓ : ℕ) (b : OddFastBox) : Bool :=\n"
         f"  checkOddBoxFast {S_ref} {L} {sq_ref}\n"
-        f"    {name}_pPos {name}_pNeg\n"
-        f"    {name}_pPosCol {name}_pNegCol {sLoN} {sHiN} {eLoN} {eHiN} {Dr} ℓ {p0N} {Dp} b\n"
+        f"    {name}_pPos {name}_pNeg {name}_pPosCol {name}_pNegCol\n"
+        f"    {sLoN} {sHiN} {eLoN} {eHiN} {Dr} ℓ {p0N} {Dp} b\n"
     )
 
     # Table & matrix checks
@@ -313,7 +320,8 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
         )
     out.append(
         f"private theorem {name}_id_ok :\n"
-        f"    checkIdRectC3 {S_ref} {L} {name}_alpha {sLoN} {sHiN} {eLoN} {eHiN} {Dr} = true := by\n"
+        f"    checkIdRectC3 {S_ref} {L} {name}_alpha\n"
+        f"      {sLoN} {sHiN} {eLoN} {eHiN} {Dr} = true := by\n"
         f"  decide +kernel\n"
     )
 
@@ -662,7 +670,7 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
                 for pm in i_chunk_mods:
                     io.append(f"public import {PKG}.{pm}\n")
             io.append(
-                f"\n/-!\n# Mixed Isolated Block {'(Final) ' if is_last_i else f'Chunk {cidx} '}for "
+                f"\n/-!\n# Mixed Iso {'(Final) ' if is_last_i else f'Chunk {cidx} '}for "
                 f"`{rect_desc}` (`P46-C2b-7`)\n\n"
                 f"Iso cells `{clist[0]}..{clist[-1]}` for `{name}` (`Λ = {L}`).\n-/\n"
             )
@@ -710,7 +718,7 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
                     eo.append(f"public import {PKG}.{pm}\n")
             ells = [2 * i for i in idx_list]
             eo.append(
-                f"\n/-!\n# Mixed Even Continuum {'(Final) ' if is_last_ev else f'Chunk {cidx} '}for "
+                f"\n/-!\n# Mixed Even {'(Final) ' if is_last_ev else f'Chunk {cidx} '}for "
                 f"`{rect_desc}` (`P46-C2b-7`)\n\n"
                 f"Even spins `ℓ ∈ [{ells[0]}..{ells[-1]}]` for `{name}` (`Λ = {L}`).\n-/\n"
             )
@@ -778,7 +786,7 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
             for prev_m in odd_chunk_mods:
                 o.append(f"public import {PKG}.{prev_m}\n")
         o.append(
-            f"\n/-!\n# Mixed Odd Continuum {'(Final) ' if is_last else f'Chunk {cidx} '}for "
+            f"\n/-!\n# Mixed Odd {'(Final) ' if is_last else f'Chunk {cidx} '}for "
             f"`{rect_desc}` (`P46-C2b-7`)\n\n"
             f"Odd spins `ℓ ∈ [{ell_list[0]}..{ell_list[-1]}]` for `{name}` (`Λ = {L}`).\n-/\n"
         )
@@ -792,7 +800,8 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
                 ips = "true" if ip else "false"
                 o.append(
                     f"private theorem {bn} :\n"
-                    f"    {name}_odBoxOk {ell} ⟨{a}, {b}, {d}, {k}, {kt}, {m}, {ips}⟩ = true := by\n"
+                    f"    {name}_odBoxOk {ell}\n"
+                    f"      ⟨{a}, {b}, {d}, {k}, {kt}, {m}, {ips}⟩ = true := by\n"
                     f"  decide +kernel\n"
                 )
                 b_names.append(bn)
@@ -801,8 +810,8 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
             o.append(
                 f"{vis}theorem {st} :\n"
                 f"    checkOddSpinBoxesFast {S_ref} {L} {sq_ref}\n"
-                f"      {name}_pPos {name}_pNeg\n"
-                f"      {name}_pPosCol {name}_pNegCol {sLoN} {sHiN} {eLoN} {eHiN} {Dr} {ell}\n"
+                f"      {name}_pPos {name}_pNeg {name}_pPosCol {name}_pNegCol\n"
+                f"      {sLoN} {sHiN} {eLoN} {eHiN} {Dr} {ell}\n"
                 f"      {p0N} {Dp} {dmin} 1 {name}_od{ell}_boxes = true :=\n"
                 + E._emit_box_chain("checkOddSpinBoxesFast_cons", "checkOddSpinBoxesFast_nil", b_names, indent=2) + "\n\n"
             )
@@ -811,8 +820,8 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
             od_match = [
                 f"private theorem {name}_odd_ok :",
                 f"    checkOddContinuumFast {S_ref} {L} {sq_ref}",
-                f"      {name}_pPos {name}_pNeg",
-                f"      {name}_pPosCol {name}_pNegCol {sLoN} {sHiN} {eLoN} {eHiN} {Dr}",
+                f"      {name}_pPos {name}_pNeg {name}_pPosCol {name}_pNegCol",
+                f"      {sLoN} {sHiN} {eLoN} {eHiN} {Dr}",
                 f"      {p0N} {Dp} {name}_oddSpins = true := by",
                 f"  refine checkOddContinuumFast_of_spins (by decide) fun ℓ hℓ => ?_",
                 f"  match ℓ with",
@@ -855,7 +864,8 @@ def _est_single_weight(boxes) -> int:
 
 def emit_single_split(plan: dict, mod_base: str, name: str, strip_desc: str,
                       scale_prefix: str = "s35", tbl_prefix: str = "eqL15",
-                      max_spin_weight: int = 1200) -> list[str]:
+                      max_spin_weight: int = 1200,
+                      eq_mod: str | None = None) -> list[str]:
     """Emit `<mod_base>Core.lean`, `<mod_base>Sp{k}.lean`, and `<mod_base>.lean`."""
     S_ref = f"{scale_prefix}_scale"
     sq_ref = f"{scale_prefix}_sqrt2I"
@@ -863,7 +873,8 @@ def emit_single_split(plan: dict, mod_base: str, name: str, strip_desc: str,
     eq_ref = f"{tbl_prefix}_eqTableW"
     eq_enc = f"{tbl_prefix}_eqTableW_encloses"
     L = plan["L"]
-    eq_mod = f"Bootstrap3DEqTableL{L}"
+    if eq_mod is None:
+        eq_mod = f"Bootstrap3DEqTableL{L}"
     sLoN, sHiN, Dr = plan["sLoN"], plan["sHiN"], plan["Dr"]
     eCutN, De = plan["eCutN"], plan["De"]
     wStart, wEnd, p0N, Dw, Dp = plan["wStart"], plan["wEnd"], plan["p0N"], plan["Dw"], plan["Dp"]
@@ -908,7 +919,8 @@ def emit_single_split(plan: dict, mod_base: str, name: str, strip_desc: str,
     out.append(
         f"def {name}_hsI : SInterval := rectHalfI {S_ref} {sLoN} {sHiN} {Dr}\n"
         f"def {name}_boxOk (ℓ : ℕ) (b : EvenFastBox) : Bool :=\n"
-        f"  checkSingleBoxFast {S_ref} {L} {sq_ref} {name}_m11 {name}_m11Col {name}_hsI ℓ {p0N} {Dp} b\n"
+        f"  checkSingleBoxFast {S_ref} {L} {sq_ref}\n"
+        f"    {name}_m11 {name}_m11Col {name}_hsI ℓ {p0N} {Dp} b\n"
     )
     out.append(
         f"private theorem {name}_mat_ok :\n"
@@ -952,7 +964,8 @@ def emit_single_split(plan: dict, mod_base: str, name: str, strip_desc: str,
         sc_names.append(bn)
     out.append(
         f"private theorem {name}_sc_ok :\n"
-        f"    checkSingleSpinBoxesFast {S_ref} {L} {sq_ref} {name}_m11 {name}_m11Col {name}_hsI 0\n"
+        f"    checkSingleSpinBoxesFast {S_ref} {L} {sq_ref}\n"
+        f"      {name}_m11 {name}_m11Col {name}_hsI 0\n"
         f"      {p0N} {Dp} {eCutN} {De} {name}_scBoxes = true :=\n"
         + E._emit_box_chain("checkSingleSpinBoxesFast_cons", "checkSingleSpinBoxesFast_nil", sc_names, indent=2) + "\n"
     )
@@ -960,7 +973,8 @@ def emit_single_split(plan: dict, mod_base: str, name: str, strip_desc: str,
         f"theorem {name}_excluded_of_spins.{{u, v}} {{ds de : ℝ}}\n"
         f"    (hsp : (List.range {name}_spinSpins.length).all (fun idx =>\n"
         f"      let ℓ := 2 * (idx + 1)\n"
-        f"      checkSingleSpinBoxesFast {S_ref} {L} {sq_ref} {name}_m11 {name}_m11Col {name}_hsI\n"
+        f"      checkSingleSpinBoxesFast {S_ref} {L} {sq_ref}\n"
+        f"        {name}_m11 {name}_m11Col {name}_hsI\n"
         f"        ℓ {p0N} {Dp} ((ℓ + 1 : ℕ) : ℤ) 1 ({name}_spinSpins.getD idx [])) = true)\n"
         f"    (hs0 : ({sLoN} : ℝ) / {Dr} ≤ ds) (hs1 : ds ≤ ({sHiN} : ℝ) / {Dr})\n"
         f"    (he0 : ({eCutN} : ℝ) / {De} ≤ de) :\n"
@@ -974,7 +988,8 @@ def emit_single_split(plan: dict, mod_base: str, name: str, strip_desc: str,
         f"    (by decide) (by decide) (by decide) (by decide) (by norm_num) rfl rfl\n"
         f"    {eCutN} {De} (by decide) (by decide)\n"
         f"    {name}_scBoxes {name}_spinSpins\n"
-        f"    {eq_enc} {name}_mat_ok {name}_m11Col_ok {name}_cone_ok {name}_id_ok\n"
+        f"    {eq_enc} {name}_mat_ok {name}_m11Col_ok\n"
+        f"    {name}_cone_ok {name}_id_ok\n"
         f"    {name}_sc_ok (by decide) hsp\n"
         f"    (by push_cast; exact hs0) (by push_cast; exact hs1) (by push_cast; exact he0)\n"
     )
@@ -1014,7 +1029,8 @@ def emit_single_split(plan: dict, mod_base: str, name: str, strip_desc: str,
             st = f"{name}_sp{ell}_ok"
             o.append(
                 f"{vis}theorem {st} :\n"
-                f"    checkSingleSpinBoxesFast {S_ref} {L} {sq_ref} {name}_m11 {name}_m11Col {name}_hsI\n"
+                f"    checkSingleSpinBoxesFast {S_ref} {L} {sq_ref}\n"
+                f"      {name}_m11 {name}_m11Col {name}_hsI\n"
                 f"      {ell} {p0N} {Dp} {ell + 1} 1 {name}_sp{ell}_boxes = true :=\n"
                 + E._emit_box_chain("checkSingleSpinBoxesFast_cons", "checkSingleSpinBoxesFast_nil", b_names, indent=2) + "\n\n"
             )
@@ -1024,7 +1040,8 @@ def emit_single_split(plan: dict, mod_base: str, name: str, strip_desc: str,
                 f"private theorem {name}_sp_all_ok :",
                 f"    (List.range {name}_spinSpins.length).all (fun idx =>",
                 f"      let ℓ := 2 * (idx + 1)",
-                f"      checkSingleSpinBoxesFast {S_ref} {L} {sq_ref} {name}_m11 {name}_m11Col {name}_hsI",
+                f"      checkSingleSpinBoxesFast {S_ref} {L} {sq_ref}",
+                f"        {name}_m11 {name}_m11Col {name}_hsI",
                 f"        ℓ {p0N} {Dp} ((ℓ + 1 : ℕ) : ℤ) 1 ({name}_spinSpins.getD idx [])) = true := by",
                 f"  simp only [List.all_eq_true, List.mem_range]",
                 f"  intro idx hidx",

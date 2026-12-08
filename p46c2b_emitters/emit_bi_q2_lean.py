@@ -13,9 +13,12 @@ import json, math, sys, time
 from fractions import Fraction
 from pathlib import Path
 
-BASE = "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/0eaccc61-c967-4fd1-9487-ae17eda692eb/scratch"
-sys.path.insert(0, BASE)
-sys.path.insert(0, "/home/antigravity/p46c1-runner-wt/p46c1_runner")
+HERE = str(Path(__file__).resolve().parent)
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+_RUNNER = "/home/antigravity/p46c1-runner-wt/p46c1_runner"
+if Path(_RUNNER).is_dir() and _RUNNER not in sys.path:
+    sys.path.append(_RUNNER)
 
 import emit_l15_fast_cert as ec
 import emit_c3_cert as c3
@@ -654,7 +657,7 @@ def solve_single_strip(rec: dict, eq_data: dict, sLoF: Fraction, sHiF: Fraction,
                 cur_d = hi
                 break
             w /= 2
-            if w < Fraction(1, 2048):
+            if w < Fraction(1, 32768):
                 raise RuntimeError(f"Single strip scalar failed at Delta={float(cur_d):.6f}")
 
     spin_boxes = []
@@ -674,7 +677,7 @@ def solve_single_strip(rec: dict, eq_data: dict, sLoF: Fraction, sHiF: Fraction,
                     cur_d = hi
                     break
                 w /= 2
-                if w < Fraction(1, 2048):
+                if w < Fraction(1, 32768):
                     raise RuntimeError(f"Single strip spin ell={ell} failed at Delta={float(cur_d):.6f}")
         spin_boxes.append(boxes_ell)
 

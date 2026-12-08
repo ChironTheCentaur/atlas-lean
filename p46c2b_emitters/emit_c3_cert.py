@@ -15,8 +15,12 @@ import json, math, sys, time
 from fractions import Fraction
 from pathlib import Path
 
-sys.path.insert(0, "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/0eaccc61-c967-4fd1-9487-ae17eda692eb/scratch")
-sys.path.insert(0, "/home/antigravity/p46c1-runner-wt/p46c1_runner")
+HERE = str(Path(__file__).resolve().parent)
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+_RUNNER = "/home/antigravity/p46c1-runner-wt/p46c1_runner"
+if Path(_RUNNER).is_dir() and _RUNNER not in sys.path:
+    sys.path.append(_RUNNER)
 import emit_l15_fast_cert as ec
 import p46c1_phase_a as pa
 

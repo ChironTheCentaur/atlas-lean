@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
 """Exact rational 2D geometric coverage checker for P46-C2b-7 excluded theorems."""
+import os
 import re
 from fractions import Fraction
 from pathlib import Path
 
-OUT_DIR = Path("/home/antigravity/ci-worktree/PhyslibExt/CondensedMatter/IsingModel/Criticality")
+OUT_DIR = Path(
+    os.environ.get(
+        "ATLAS_OUT_DIR",
+        "/home/antigravity/ci-worktree/PhyslibExt/CondensedMatter/IsingModel/Criticality",
+    )
+)
 
 MIXED_RE = re.compile(
     r"theorem\s+(\w+_excluded)\.\{u,\s*v\}\s*\{ds\s+de\s*:\s*ℝ\}\s*"
