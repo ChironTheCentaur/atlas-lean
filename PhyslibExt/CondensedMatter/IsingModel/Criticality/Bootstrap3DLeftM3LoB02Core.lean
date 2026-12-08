@@ -3347,16 +3347,16 @@ def lm3LoB02_isoCellOk (i j : ℕ) : Bool :=
     lm3LoB02_m11 lm3LoB02_m12 lm3LoB02_m22
       lm3LoB02_pPos lm3LoB02_pNeg
     506 509 800 850 1000
-    ((506 * (4 : ℤ) + (i : ℤ) * (509 - 506)) * (4 : ℤ))
-    ((506 * (4 : ℤ) + ((i + 1 : ℕ) : ℤ) * (509 - 506)) * (4 : ℤ))
-    ((800 * (4 : ℤ) + (j : ℤ) * (850 - 800)) * (4 : ℤ))
-    ((800 * (4 : ℤ) + ((j + 1 : ℕ) : ℤ) * (850 - 800)) * (4 : ℤ))
-    (1000 * 4 * 4) 20 1 10 20
+    ((506 * (4 : ℤ) + (i : ℤ) * (509 - 506)) * (5 : ℤ))
+    ((506 * (4 : ℤ) + ((i + 1 : ℕ) : ℤ) * (509 - 506)) * (5 : ℤ))
+    ((800 * (5 : ℤ) + (j : ℤ) * (850 - 800)) * (4 : ℤ))
+    ((800 * (5 : ℤ) + ((j + 1 : ℕ) : ℤ) * (850 - 800)) * (4 : ℤ))
+    (1000 * 4 * 5) 20 1 10 20
 theorem lm3LoB02_excluded_of_parts.{u, v} {ds de : ℝ}
     (hiso : checkIsoQuad2SubGrid s20_scale 7 30 s20_sqrt2I s20_roots
       lm3LoB02_m11 lm3LoB02_m12 lm3LoB02_m22
       lm3LoB02_pPos lm3LoB02_pNeg
-      506 509 800 850 1000 20 1 10 20 4 4 = true)
+      506 509 800 850 1000 20 1 10 20 4 5 = true)
     (heven : checkEvenContinuumFast s20_scale 7 s20_sqrt2I
       lm3LoB02_m11 lm3LoB02_m12 lm3LoB02_m22
       lm3LoB02_m11Col lm3LoB02_m12Col lm3LoB02_m22Col
@@ -3394,7 +3394,7 @@ theorem lm3LoB02_excluded_of_parts.{u, v} {ds de : ℝ}
     506 509 800 850 1000 (by decide) (by decide) (by decide)
     (-9) 3200 20 3200 1 lm3LoB02_ws
     (by decide) (by decide) (by decide) (by decide) (by norm_num) rfl rfl
-    10 20 4 4 lm3LoB02_evenSpins lm3LoB02_oddSpins
+    10 20 4 5 lm3LoB02_evenSpins lm3LoB02_oddSpins
     eqL7_eqTableW_encloses hpmT hrpT lm3LoB02_mat_ok lm3LoB02_psi_ok
     lm3LoB02_m11Col_ok lm3LoB02_m12Col_ok lm3LoB02_m22Col_ok
     lm3LoB02_pPosCol_ok lm3LoB02_pNegCol_ok

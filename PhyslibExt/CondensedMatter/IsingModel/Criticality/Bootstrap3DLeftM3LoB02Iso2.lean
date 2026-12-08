@@ -11,7 +11,7 @@ public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM
 /-!
 # Mixed Isolated Block Chunk 2 for `[0.5060, 0.5090] x [0.8000, 0.8500]` (`P46-C2b-7`)
 
-Iso cells `(2, 0)..(2, 3)` for `lm3LoB02` (`Λ = 7`).
+Iso cells `(2, 0)..(2, 4)` for `lm3LoB02` (`Λ = 7`).
 -/
 
 @[expose] public section
@@ -31,6 +31,8 @@ theorem lm3LoB02_iso_2_2 :
     lm3LoB02_isoCellOk 2 2 = true := by decide +kernel
 theorem lm3LoB02_iso_2_3 :
     lm3LoB02_isoCellOk 2 3 = true := by decide +kernel
+theorem lm3LoB02_iso_2_4 :
+    lm3LoB02_isoCellOk 2 4 = true := by decide +kernel
 
 end Bootstrap3D
 end Criticality

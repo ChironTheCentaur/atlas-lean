@@ -674,9 +674,14 @@ private theorem top_0_sp10_215 :
 private theorem top_0_sp10_216 :
     top_0_boxOk 10 ⟨7369, 7680, 128, 2, 2, 0⟩ = true := by
   decide +kernel
-theorem top_0_sp10_ok :
+private theorem top_0_sp10_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I top_0_m11 top_0_m11Col top_0_hsI
+      10 60 1
+      1485 128 rest = true) :
     checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I top_0_m11 top_0_m11Col top_0_hsI
-      10 60 1 11 1 top_0_sp10_boxes = true :=
+      10 60 1
+      11 1 (top_0_sp10_boxes_c0 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_0 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_1 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_2 <|
@@ -737,6 +742,15 @@ theorem top_0_sp10_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_57 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_58 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_59 <|
+  hr
+private theorem top_0_sp10_ok_s1 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I top_0_m11 top_0_m11Col top_0_hsI
+      10 60 1
+      1605 128 rest = true) :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I top_0_m11 top_0_m11Col top_0_hsI
+      10 60 1
+      1485 128 (top_0_sp10_boxes_c1 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_60 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_61 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_62 <|
@@ -797,6 +811,15 @@ theorem top_0_sp10_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_117 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_118 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_119 <|
+  hr
+private theorem top_0_sp10_ok_s2 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I top_0_m11 top_0_m11Col top_0_hsI
+      10 60 1
+      2409 128 rest = true) :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I top_0_m11 top_0_m11Col top_0_hsI
+      10 60 1
+      1605 128 (top_0_sp10_boxes_c2 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_120 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_121 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_122 <|
@@ -857,6 +880,11 @@ theorem top_0_sp10_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_177 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_178 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_179 <|
+  hr
+private theorem top_0_sp10_ok_last :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I top_0_m11 top_0_m11Col top_0_hsI
+      10 60 1
+      2409 128 top_0_sp10_boxes_c3 = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_180 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_181 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_182 <|
@@ -895,6 +923,14 @@ theorem top_0_sp10_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_215 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) top_0_sp10_216 <|
   checkSingleSpinBoxesFast_nil (by decide)
+theorem top_0_sp10_ok :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I top_0_m11 top_0_m11Col top_0_hsI
+      10 60 1
+      11 1 top_0_sp10_boxes = true :=
+  top_0_sp10_ok_s0 <|
+  top_0_sp10_ok_s1 <|
+  top_0_sp10_ok_s2 <|
+  top_0_sp10_ok_last
 
 
 end Bootstrap3D
