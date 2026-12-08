@@ -265,6 +265,76 @@ def diag_ode_odd_q2_halfpole(S, hs, he, dQ, twoC2, PQ, K):
     return cs, True
 
 
+def diag_ode_odd_q2_split(S, hs, he, dsQ, deQ, twoC2, PQ, K):
+    """Exact regular+residue split of scalar (ell=0) odd diagonal ODE around ds = 1/2."""
+    one = Quad2.of_int(S, 1)
+    zero = Quad2.zero()
+    if K == 0:
+        return [], [], True
+    if K == 1:
+        return [one], [zero], True
+    invD = dsQ.inv(S, hs, he)
+    if invD is None:
+        return [], [], False
+    c1 = PQ.smul_int(-8).mul(S, hs, he, invD)
+    if K == 2:
+        return [one, c1], [zero, zero], True
+    ssp1 = dsQ.mul(S, hs, he, dsQ.add(one))
+    invSSp1 = ssp1.inv(S, hs, he)
+    if invSSp1 is None:
+        return [], [], False
+    e2 = deQ.mul(S, hs, he, deQ)
+    em1 = deQ.sub(one)
+    s2 = dsQ.mul(S, hs, he, dsQ)
+    s3 = s2.mul(S, hs, he, dsQ)
+    s4 = s2.mul(S, hs, he, s2)
+    r2Q = (e2.mul(S, hs, he, em1.mul(S, hs, he, em1)).smul_int(2)
+           .sub(dsQ.mul(S, hs, he, e2).mul(S, hs, he, em1).smul_int(8))
+           .add(s2.mul(S, hs, he, e2.smul_int(12).sub(deQ.smul_int(8)).add(one)))
+           .add(s3.mul(S, hs, he, Quad2.of_int(S, 3).sub(deQ.smul_int(8))))
+           .add(s4.smul_int(2)))
+    c2_reg = r2Q.mul(S, hs, he, invSSp1)
+    c2_res = one.mul(S, hs, he, invSSp1)
+    cs_reg = [one, c1, c2_reg]
+    cs_res = [zero, zero, c2_res]
+    for n in range(3, K):
+        invP = piv_q2(S, hs, he, dsQ, n).inv(S, hs, he)
+        if invP is None:
+            return [], [], False
+        r1 = dsQ.add(Quad2.of_int(S, n - 1))
+        r1m1 = r1.sub(one)
+        k1 = r0_q2(S, hs, he, r1, twoC2).neg().add(PQ.smul_int(16).mul(S, hs, he, r1m1.mul(S, hs, he, r1m1)))
+        r2 = dsQ.add(Quad2.of_int(S, n - 2))
+        k2 = r2_q2(S, hs, he, r2, twoC2).add(PQ.smul_int(16).mul(S, hs, he, r2.mul(S, hs, he, r2).sub(one)))
+        r3 = dsQ.add(Quad2.of_int(S, n - 3))
+        q3 = r3.mul(S, hs, he, r3).sub(r3).add(Quad2.of_int(S, 2))
+        k3 = r2_q2(S, hs, he, r3, twoC2).neg().sub(PQ.smul_int(32).mul(S, hs, he, q3))
+        ks = [k1, k2, k3]
+        if n >= 4:
+            r4 = dsQ.add(Quad2.of_int(S, n - 4))
+            q4 = r4.mul(S, hs, he, r4).add(r4).add(Quad2.of_int(S, 2))
+            ks.append(r2_q2(S, hs, he, r4.neg(), twoC2).neg().sub(PQ.smul_int(32).mul(S, hs, he, q4)))
+        if n >= 5:
+            r5 = dsQ.add(Quad2.of_int(S, n - 5))
+            q5 = r5.mul(S, hs, he, r5).sub(one)
+            ks.append(r2_q2(S, hs, he, r5.neg(), twoC2).add(PQ.smul_int(16).mul(S, hs, he, q5)))
+        if n >= 6:
+            r6 = dsQ.add(Quad2.of_int(S, n - 6))
+            r6p1 = r6.add(one)
+            q6 = r6p1.mul(S, hs, he, r6p1)
+            ks.append(r0_q2(S, hs, he, r6.neg(), twoC2).neg().add(PQ.smul_int(16).mul(S, hs, he, q6)))
+        if n >= 7:
+            r7 = dsQ.add(Quad2.of_int(S, n - 7))
+            ks.append(r0_q2(S, hs, he, r7.neg(), twoC2))
+        for cs in (cs_reg, cs_res):
+            acc = Quad2.zero()
+            for j, kj in enumerate(ks):
+                acc = acc.add(kj.mul(S, hs, he, cs[-1 - j]))
+            cs.append(acc.neg().mul(S, hs, he, invP))
+    return cs_reg, cs_res, True
+
+
+
 # ---------------------------------------------------------------------------
 # Shared (S, L) table builder & emitter
 # ---------------------------------------------------------------------------
@@ -951,6 +1021,7 @@ def build_pm_strip_dd_rp_c3(S: int, L: int, rtay, delMid: SI, hDel: SI):
 def solve_mixed_rect(rec: dict, eq_data: dict, sLoF: Fraction, sHiF: Fraction,
                      eLoF: Fraction, eHiF: Fraction,
                      poleEps: bool = False, poleSig: bool = False,
+                     free_scalar_split: bool = False,
                      D_exp: int = 25, p0_override: int = None, Dw: int = 3200,
                      iso_candidates=None):
     S, L, M = eq_data["S"], eq_data["L"], eq_data["M"]
@@ -1053,6 +1124,22 @@ def solve_mixed_rect(rec: dict, eq_data: dict, sLoF: Fraction, sHiF: Fraction,
                 cPowsS = [Quad2.of_int(S, 1)]
                 for _ in range(L // 2):
                     cPowsS.append(cPowsS[-1].mul(S, hsC, heC, cSigQ))
+                if free_scalar_split:
+                    csE, okE = t.diag_ode_even_q2(S, hsC, heC, deQ, cEpsQ, Quad2.zero(), 0, Keps)
+                    csReg, csRes, okS = diag_ode_odd_q2_split(S, hsC, heC, dsQ, deQ, cSigQ, PQ, Ksig)
+                    if not (okE and okS):
+                        return False
+                    e11 = t.eval_wpoly_c3_quad2_head(S, L, hsC, heC, tsGlob, deQ, cPowsE, rho2_pows, csE, Keps, m11C3)
+                    e12 = t.eval_wpoly_c3_quad2_head(S, L, hsC, heC, tSigGlob, deQ, cPowsE, rho2_pows, csE, Keps, m12C3)
+                    e22 = t.eval_wpoly_c3_quad2_head(S, L, hsC, heC, teGlob, deQ, cPowsE, rho2_pows, csE, Keps, m22C3)
+                    sReg = vbq.eval_odd_q2_quad2_head(S, L, hsC, heC, tsGlob, teGlob, dsQ, cPowsS, rho_pows, csReg, Ksig, pPosQ2, pNegQ2)
+                    sRes = vbq.eval_odd_q2_quad2_head(S, L, hsC, heC, tsGlob, teGlob, dsQ, cPowsS, rho_pows, csRes, Ksig, pPosQ2, pNegQ2)
+                    kapQ = t.iso_kappa_quad2(S, M, roots, lnB, csLo, csHi, ceLo, ceHi, DrC, hsC, heC)
+                    m11Reg = e11.add(sReg.mul(S, hsC, heC, kapQ))
+                    detReg = m11Reg.mul(S, hsC, heC, e22).sub(e12.mul(S, hsC, heC, e12))
+                    if not (m11Reg.is_nonneg_bern(S, hsC, heC) and e22.is_nonneg_bern(S, hsC, heC) and detReg.is_nonneg_bern(S, hsC, heC) and sRes.is_nonneg_bern(S, hsC, heC)):
+                        return False
+                    continue
                 if poleEps:
                     csE, okE = diag_ode_even_q2_halfpole(S, hsC, heC, deQ, cEpsQ, Keps)
                 else:
@@ -1381,7 +1468,7 @@ def solve_mixed_rect(rec: dict, eq_data: dict, sLoF: Fraction, sHiF: Fraction,
         "sLoN": sLoN, "sHiN": sHiN, "eLoN": eLoN, "eHiN": eHiN, "Dr": Dr,
         "wStart": wStart, "wEnd": Dw, "p0N": p0, "Dw": Dw, "Dp": 1, "ws": ws,
         "Keps": Keps, "Ksig": Ksig, "nS": iso_grid[0], "nE": iso_grid[1],
-        "poleEps": poleEps, "poleSig": poleSig,
+        "poleEps": poleEps, "poleSig": poleSig, "freeScalarSplit": free_scalar_split,
         "even_spins": even_spins, "odd_spins": odd_spins,
     }
 

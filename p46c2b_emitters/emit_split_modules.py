@@ -124,7 +124,8 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
     ws = plan["ws"]
     Keps, Ksig, nS, nE = plan["Keps"], plan["Ksig"], plan["nS"], plan["nE"]
     poleEps, poleSig = plan["poleEps"], plan["poleSig"]
-    use_hp = poleEps or poleSig
+    free_split = bool(plan.get("freeScalarSplit", False))
+    use_hp = (poleEps or poleSig) and not free_split
     pE_s = "true" if poleEps else "false"
     pS_s = "true" if poleSig else "false"
 
@@ -132,7 +133,7 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
     split_even = total_ev_w > min(350, max_even_weight)
     n_ws = len(ws) - 1
     split_cone = (n_ws >= 6) or (n_ws >= 4 and p0N >= 28)
-    split_iso = (nS * nE >= 6) or (nS * nE * p0N >= 64)
+    split_iso = free_split or (nS * nE >= 6) or (nS * nE * p0N >= 64)
     ev_priv = not split_even
     ev_kw = "private def" if ev_priv else "def"
     mat_priv = not (split_even or split_cone or split_iso)
@@ -143,11 +144,12 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
     # ---- PART 1: Core module (defs + tables [+ cone/iso/even if small]) ----
     core_mod = f"{mod_base}Core"
     core_desc = f"Core definitions and table/matrix checks for `{name}` (`Λ = {L}`).\n"
-    cert_import = (
-        f"public import {PKG}.Bootstrap3DHalfPoleSchurCert\n"
-        if poleSig else
-        f"public import {PKG}.Bootstrap3DFastKernelCert\n"
-    )
+    if free_split:
+        cert_import = f"public import {PKG}.Bootstrap3DFreeScalarSplitCert\n"
+    elif poleSig:
+        cert_import = f"public import {PKG}.Bootstrap3DHalfPoleSchurCert\n"
+    else:
+        cert_import = f"public import {PKG}.Bootstrap3DFastKernelCert\n"
     out = [
         COPYRIGHT,
         f"public import {PKG}.{eq_mod}\n",
@@ -363,7 +365,25 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
     # Iso cell def (always in Core) + optional Iso proofs (in Core if small)
     hp_cell = "checkIsoQuad2HalfPoleSchurCell" if poleSig else "checkIsoQuad2HalfPoleCell"
     hp_grid = "checkIsoQuad2HalfPoleSchurSubGrid" if poleSig else "checkIsoQuad2HalfPoleSubGrid"
-    if use_hp:
+    if free_split:
+        out.append(
+            f"{iso_kw} {name}_isoCellOk (i j : ℕ) : Bool :=\n"
+            f"  checkIsoQuad2FreeScalarSplitCell {S_ref} {L} {M} {sq_ref} {rt_ref}\n"
+            f"    {name}_m11 {name}_m12 {name}_m22\n      {name}_pPos {name}_pNeg\n"
+            f"    {sLoN} {sHiN} {eLoN} {eHiN} {Dr}\n"
+            f"    (({sLoN} * ({nS} : ℤ) + (i : ℤ) * ({sHiN} - {sLoN})) * ({nE} : ℤ))\n"
+            f"    (({sLoN} * ({nS} : ℤ) + ((i + 1 : ℕ) : ℤ) * ({sHiN} - {sLoN})) * ({nE} : ℤ))\n"
+            f"    (({eLoN} * ({nE} : ℤ) + (j : ℤ) * ({eHiN} - {eLoN})) * ({nS} : ℤ))\n"
+            f"    (({eLoN} * ({nE} : ℤ) + ((j + 1 : ℕ) : ℤ) * ({eHiN} - {eLoN})) * ({nS} : ℤ))\n"
+            f"    ({Dr} * {nS} * {nE}) {p0N} {Dp} {Keps} {Ksig}\n"
+        )
+        iso_grid_expr = (
+            f"checkIsoQuad2FreeScalarSplitSubGrid {S_ref} {L} {M} {sq_ref} {rt_ref}\n"
+            f"      {name}_m11 {name}_m12 {name}_m22\n      {name}_pPos {name}_pNeg\n"
+            f"      {sLoN} {sHiN} {eLoN} {eHiN} {Dr} {p0N} {Dp} {Keps} {Ksig} {nS} {nE}"
+        )
+        iso_grid_thm = "checkIsoQuad2FreeScalarSplitSubGrid_of_cells"
+    elif use_hp:
         out.append(
             f"{iso_kw} {name}_isoCellOk (i j : ℕ) : Bool :=\n"
             f"  {hp_cell} {S_ref} {L} {M} {sq_ref} {rt_ref}\n"
@@ -464,7 +484,9 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
         out.append("\n".join(ev_match) + "\n")
 
     # Public bridge theorem
-    if poleSig:
+    if free_split:
+        thm_name = "not_isingMixedODE_on_rect_bi_fast_freescalar_split"
+    elif poleSig:
         thm_name = "not_isingMixedODE_on_rect_bi_fast_halfpole_schur"
     elif poleEps:
         thm_name = "not_isingMixedODE_on_rect_bi_fast_halfpole"
@@ -966,7 +988,7 @@ def emit_single_split(plan: dict, mod_base: str, name: str, strip_desc: str,
                 o.append(f"public import {PKG}.{pm}\n")
         ells = [2 * (i + 1) for i in idx_list]
         o.append(
-            f"\n/-!\n# Single-Correlator Spinning Continuum {'(Final) ' if is_last else f'Chunk {cidx} '}"
+            f"\n/-!\n# Single Spin {'Final ' if is_last else f'Chunk {cidx} '}"
             f"for `{strip_desc}` (`P46-C2b-7`)\n\n"
             f"Even spins `ℓ ∈ [{ells[0]}..{ells[-1]}]` for `{name}` (`Λ = {L}`).\n-/\n"
         )
