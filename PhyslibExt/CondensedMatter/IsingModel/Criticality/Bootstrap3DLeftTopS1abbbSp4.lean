@@ -362,9 +362,14 @@ private theorem ltS1abbb_sp10_111 :
 private theorem ltS1abbb_sp10_112 :
     ltS1abbb_boxOk 10 ⟨39667, 40960, 1024, 1, 1, 0⟩ = true := by
   decide +kernel
-theorem ltS1abbb_sp10_ok :
+private theorem ltS1abbb_sp10_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I ltS1abbb_m11 ltS1abbb_m11Col ltS1abbb_hsI
+      10 40 1
+      7027 512 rest = true) :
     checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I ltS1abbb_m11 ltS1abbb_m11Col ltS1abbb_hsI
-      10 40 1 11 1 ltS1abbb_sp10_boxes = true :=
+      10 40 1
+      11 1 (ltS1abbb_sp10_boxes_c0 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abbb_sp10_0 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abbb_sp10_1 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abbb_sp10_2 <|
@@ -425,6 +430,11 @@ theorem ltS1abbb_sp10_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abbb_sp10_57 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abbb_sp10_58 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abbb_sp10_59 <|
+  hr
+private theorem ltS1abbb_sp10_ok_last :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I ltS1abbb_m11 ltS1abbb_m11Col ltS1abbb_hsI
+      10 40 1
+      7027 512 ltS1abbb_sp10_boxes_c1 = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abbb_sp10_60 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abbb_sp10_61 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abbb_sp10_62 <|
@@ -479,6 +489,12 @@ theorem ltS1abbb_sp10_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abbb_sp10_111 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abbb_sp10_112 <|
   checkSingleSpinBoxesFast_nil (by decide)
+theorem ltS1abbb_sp10_ok :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I ltS1abbb_m11 ltS1abbb_m11Col ltS1abbb_hsI
+      10 40 1
+      11 1 ltS1abbb_sp10_boxes = true :=
+  ltS1abbb_sp10_ok_s0 <|
+  ltS1abbb_sp10_ok_last
 
 
 end Bootstrap3D

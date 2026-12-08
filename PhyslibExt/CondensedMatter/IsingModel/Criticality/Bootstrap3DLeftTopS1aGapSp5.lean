@@ -317,9 +317,14 @@ private theorem ltS1aGap_sp12_96 :
 private theorem ltS1aGap_sp12_97 :
     ltS1aGap_boxOk 12 ⟨4853, 5120, 128, 2, 2, 0⟩ = true := by
   decide +kernel
-theorem ltS1aGap_sp12_ok :
+private theorem ltS1aGap_sp12_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I ltS1aGap_m11 ltS1aGap_m11Col ltS1aGap_hsI
+      12 40 1
+      2117 128 rest = true) :
     checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I ltS1aGap_m11 ltS1aGap_m11Col ltS1aGap_hsI
-      12 40 1 13 1 ltS1aGap_sp12_boxes = true :=
+      12 40 1
+      13 1 (ltS1aGap_sp12_boxes_c0 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aGap_sp12_0 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aGap_sp12_1 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aGap_sp12_2 <|
@@ -380,6 +385,11 @@ theorem ltS1aGap_sp12_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aGap_sp12_57 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aGap_sp12_58 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aGap_sp12_59 <|
+  hr
+private theorem ltS1aGap_sp12_ok_last :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I ltS1aGap_m11 ltS1aGap_m11Col ltS1aGap_hsI
+      12 40 1
+      2117 128 ltS1aGap_sp12_boxes_c1 = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aGap_sp12_60 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aGap_sp12_61 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aGap_sp12_62 <|
@@ -419,6 +429,12 @@ theorem ltS1aGap_sp12_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aGap_sp12_96 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1aGap_sp12_97 <|
   checkSingleSpinBoxesFast_nil (by decide)
+theorem ltS1aGap_sp12_ok :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I ltS1aGap_m11 ltS1aGap_m11Col ltS1aGap_hsI
+      12 40 1
+      13 1 ltS1aGap_sp12_boxes = true :=
+  ltS1aGap_sp12_ok_s0 <|
+  ltS1aGap_sp12_ok_last
 
 
 end Bootstrap3D

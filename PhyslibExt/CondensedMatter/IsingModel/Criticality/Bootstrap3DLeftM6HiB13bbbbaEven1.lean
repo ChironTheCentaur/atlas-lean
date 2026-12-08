@@ -284,12 +284,20 @@ private theorem lm6HiB13bbbba_ev2_85 :
 private theorem lm6HiB13bbbba_ev2_86 :
     lm6HiB13bbbba_evBoxOk 2 ⟨2313, 2560, 64, 2, 2, 0⟩ = true := by
   decide +kernel
-theorem lm6HiB13bbbba_ev2_ok :
+private theorem lm6HiB13bbbba_ev2_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s20_scale 7 s20_sqrt2I
+      lm6HiB13bbbba_m11 lm6HiB13bbbba_m12 lm6HiB13bbbba_m22
+      lm6HiB13bbbba_m11Col lm6HiB13bbbba_m12Col lm6HiB13bbbba_m22Col
+      lm6HiB13bbbba_hsI lm6HiB13bbbba_hσI lm6HiB13bbbba_heI
+      2 40 1
+      489 64 rest = true) :
     checkEvenSpinBoxesFast s20_scale 7 s20_sqrt2I
       lm6HiB13bbbba_m11 lm6HiB13bbbba_m12 lm6HiB13bbbba_m22
       lm6HiB13bbbba_m11Col lm6HiB13bbbba_m12Col lm6HiB13bbbba_m22Col
       lm6HiB13bbbba_hsI lm6HiB13bbbba_hσI lm6HiB13bbbba_heI
-      2 40 1 3 1 lm6HiB13bbbba_ev2_boxes = true :=
+      2 40 1
+      3 1 (lm6HiB13bbbba_ev2_boxes_c0 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm6HiB13bbbba_ev2_0 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm6HiB13bbbba_ev2_1 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm6HiB13bbbba_ev2_2 <|
@@ -350,6 +358,14 @@ theorem lm6HiB13bbbba_ev2_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm6HiB13bbbba_ev2_57 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm6HiB13bbbba_ev2_58 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm6HiB13bbbba_ev2_59 <|
+  hr
+private theorem lm6HiB13bbbba_ev2_ok_last :
+    checkEvenSpinBoxesFast s20_scale 7 s20_sqrt2I
+      lm6HiB13bbbba_m11 lm6HiB13bbbba_m12 lm6HiB13bbbba_m22
+      lm6HiB13bbbba_m11Col lm6HiB13bbbba_m12Col lm6HiB13bbbba_m22Col
+      lm6HiB13bbbba_hsI lm6HiB13bbbba_hσI lm6HiB13bbbba_heI
+      2 40 1
+      489 64 lm6HiB13bbbba_ev2_boxes_c1 = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm6HiB13bbbba_ev2_60 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm6HiB13bbbba_ev2_61 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm6HiB13bbbba_ev2_62 <|
@@ -378,6 +394,15 @@ theorem lm6HiB13bbbba_ev2_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm6HiB13bbbba_ev2_85 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm6HiB13bbbba_ev2_86 <|
   checkEvenSpinBoxesFast_nil (by decide)
+theorem lm6HiB13bbbba_ev2_ok :
+    checkEvenSpinBoxesFast s20_scale 7 s20_sqrt2I
+      lm6HiB13bbbba_m11 lm6HiB13bbbba_m12 lm6HiB13bbbba_m22
+      lm6HiB13bbbba_m11Col lm6HiB13bbbba_m12Col lm6HiB13bbbba_m22Col
+      lm6HiB13bbbba_hsI lm6HiB13bbbba_hσI lm6HiB13bbbba_heI
+      2 40 1
+      3 1 lm6HiB13bbbba_ev2_boxes = true :=
+  lm6HiB13bbbba_ev2_ok_s0 <|
+  lm6HiB13bbbba_ev2_ok_last
 
 
 end Bootstrap3D

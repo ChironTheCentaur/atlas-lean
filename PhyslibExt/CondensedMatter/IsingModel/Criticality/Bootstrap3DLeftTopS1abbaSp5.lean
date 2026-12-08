@@ -320,9 +320,14 @@ private theorem ltS1abba_sp12_97 :
 private theorem ltS1abba_sp12_98 :
     ltS1abba_boxOk 12 ⟨9707, 10240, 256, 2, 2, 0⟩ = true := by
   decide +kernel
-theorem ltS1abba_sp12_ok :
+private theorem ltS1abba_sp12_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I ltS1abba_m11 ltS1abba_m11Col ltS1abba_hsI
+      12 40 1
+      4203 256 rest = true) :
     checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I ltS1abba_m11 ltS1abba_m11Col ltS1abba_hsI
-      12 40 1 13 1 ltS1abba_sp12_boxes = true :=
+      12 40 1
+      13 1 (ltS1abba_sp12_boxes_c0 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abba_sp12_0 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abba_sp12_1 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abba_sp12_2 <|
@@ -383,6 +388,11 @@ theorem ltS1abba_sp12_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abba_sp12_57 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abba_sp12_58 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abba_sp12_59 <|
+  hr
+private theorem ltS1abba_sp12_ok_last :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I ltS1abba_m11 ltS1abba_m11Col ltS1abba_hsI
+      12 40 1
+      4203 256 ltS1abba_sp12_boxes_c1 = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abba_sp12_60 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abba_sp12_61 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abba_sp12_62 <|
@@ -423,6 +433,12 @@ theorem ltS1abba_sp12_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abba_sp12_97 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1abba_sp12_98 <|
   checkSingleSpinBoxesFast_nil (by decide)
+theorem ltS1abba_sp12_ok :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I ltS1abba_m11 ltS1abba_m11Col ltS1abba_hsI
+      12 40 1
+      13 1 ltS1abba_sp12_boxes = true :=
+  ltS1abba_sp12_ok_s0 <|
+  ltS1abba_sp12_ok_last
 
 
 end Bootstrap3D
