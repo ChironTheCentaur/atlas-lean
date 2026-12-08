@@ -243,15 +243,19 @@ if [[ "$MODE" == "build" || "$MODE" == "all" ]]; then
   git fetch origin "+refs/heads/staging/p46c2b-*:refs/remotes/origin/staging/p46c2b-*"
   git fetch origin "+refs/heads/verified/p46c2b-*:refs/remotes/origin/verified/p46c2b-*" 2>/dev/null || true
 
-  if [[ -z "$BATCHES" ]]; then
-    BATCHES="batch2b batch3a"
+  if [[ -z "$BATCHES" || "$BATCHES" == "all" ]]; then
+    if [[ "$BATCHES" == "all" ]]; then
+      BATCHES="batch1 batch2a batch2b batch3a"
+    else
+      BATCHES="batch2b batch3a"
+    fi
     for b in batch3b batch3c; do
       if git rev-parse --verify "origin/staging/p46c2b-emitted-${b}" >/dev/null 2>&1; then
         BATCHES="$BATCHES $b"
       fi
     done
-    for g in $GROUPS; do
-      if git rev-parse --verify "origin/staging/p46c2b-gcp-${g}" >/dev/null 2>&1; then
+    for g in $GROUPS wave1c; do
+      if [[ " $BATCHES " != *" gcp-${g} "* ]] && git rev-parse --verify "origin/staging/p46c2b-gcp-${g}" >/dev/null 2>&1; then
         BATCHES="$BATCHES gcp-${g}"
       fi
     done

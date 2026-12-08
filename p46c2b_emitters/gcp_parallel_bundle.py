@@ -273,6 +273,58 @@ MANIFEST: list[BoxSpec] = [
 ]
 
 GROUP_ORDER = ["botb", "m4", "m5", "m7", "m8"]
+ALL_VALID_GROUPS = GROUP_ORDER + ["wave1c"]
+
+# Final 4 uncovered Wave 1C regions (6 clean sub-boxes), resolved dynamically from
+# phase_b_dir depending on whether L=11 or L=15 passed the upfront SDPB margin gate.
+WAVE1C_TEMPLATES: list[tuple[str, str, str, Fraction, Fraction, Fraction, Fraction, int, int]] = [
+    ("Bootstrap3DLeftM7Bb", "m7bb", "left_m7_b_b", Fraction(5120, 10000), Fraction(5150, 10000),
+     Fraction(13350, 10000), Fraction(13800, 10000), 2, 12),
+    ("Bootstrap3DBotB5A", "b5a", "bot_b5_a", Fraction(5170, 10000), Fraction(5184, 10000),
+     Fraction(13750, 10000), Fraction(13840, 10000), 2, 6),
+    ("Bootstrap3DBotB5B", "b5b", "bot_b5_b", Fraction(5170, 10000), Fraction(5184, 10000),
+     Fraction(13840, 10000), Fraction(13920, 10000), 2, 6),
+    ("Bootstrap3DBotB6", "b6", "bot_b6", Fraction(5170, 10000), Fraction(5184, 10000),
+     Fraction(13920, 10000), Fraction(14000, 10000), 2, 8),
+    ("Bootstrap3DLeftM9A", "m9a", "left_m9_a", Fraction(5150, 10000), Fraction(5170, 10000),
+     Fraction(13600, 10000), Fraction(13850, 10000), 2, 10),
+    ("Bootstrap3DLeftM9B", "m9b", "left_m9_b", Fraction(5150, 10000), Fraction(5170, 10000),
+     Fraction(13850, 10000), Fraction(14100, 10000), 2, 10),
+]
+
+
+def resolve_wave1c_specs(phase_b_dir: Path) -> list[BoxSpec]:
+    """Build BoxSpecs for whichever Wave 1C JSONs (L=15 preferred over L=11 if both exist) are present."""
+    specs: list[BoxSpec] = []
+    for mod_prefix, name_prefix, tag, s_lo, s_hi, e_lo, e_hi, n_s, n_e in WAVE1C_TEMPLATES:
+        for L, eq_pkl, eq_mod in [
+            (15, "eq15_s35.pkl", "Bootstrap3DEqTableL15"),
+            (11, "eq11_s35.pkl", "Bootstrap3DEqTableL11S35"),
+        ]:
+            jname = f"{tag}_L{L}.json"
+            if (phase_b_dir / jname).is_file():
+                specs.append(
+                    BoxSpec(
+                        group="wave1c",
+                        mod_prefix=mod_prefix,
+                        name_prefix=name_prefix,
+                        json_name=jname,
+                        s_lo=s_lo,
+                        s_hi=s_hi,
+                        e_lo=e_lo,
+                        e_hi=e_hi,
+                        n_s=n_s,
+                        n_e=n_e,
+                        eq_pkl=eq_pkl,
+                        scale_prefix="s35",
+                        tbl_prefix=f"e{L}s35",
+                        eq_mod=eq_mod,
+                        p0=48,
+                        pole_sig=True,
+                    )
+                )
+                break
+    return specs
 
 # Per-worker caches (populated inside worker processes)
 _EQ_CACHE: dict[str, dict] = {}
@@ -545,9 +597,9 @@ def resolve_groups(group_arg: str) -> list[str]:
     if group_arg == "all":
         return list(GROUP_ORDER)
     groups = [g.strip() for g in group_arg.split(",") if g.strip()]
-    bad = [g for g in groups if g not in GROUP_ORDER]
+    bad = [g for g in groups if g not in ALL_VALID_GROUPS]
     if bad:
-        raise SystemExit(f"Unknown group(s): {bad}. Valid: {GROUP_ORDER + ['all']}")
+        raise SystemExit(f"Unknown group(s): {bad}. Valid: {ALL_VALID_GROUPS + ['all']}")
     return groups
 
 
@@ -577,7 +629,7 @@ def default_out_dir() -> Path:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Multi-core P46-C2b-7 mixed-box Lean emitter for GCP")
-    ap.add_argument("--group", default="all", help="Comma-separated groups from {botb,m5,m7,m8,all}")
+    ap.add_argument("--group", default="all", help="Comma-separated groups from {botb,m4,m5,m7,m8,wave1c,all}")
     ap.add_argument("--workers", type=int, default=max(1, os.cpu_count() or 1), help="Worker processes")
     ap.add_argument("--out-dir", type=Path, default=default_out_dir(), help="Criticality/*.lean output dir")
     ap.add_argument("--plans-dir", type=Path, default=HERE / "plans", help="Directory containing eq*.pkl")
@@ -589,7 +641,13 @@ def main() -> int:
     args = ap.parse_args()
 
     groups = resolve_groups(args.group)
-    specs = [s for s in MANIFEST if s.group in groups]
+    all_specs = list(MANIFEST) + (resolve_wave1c_specs(args.phase_b_dir) if "wave1c" in groups else [])
+    specs = [s for s in all_specs if s.group in groups]
+    if "wave1c" in groups and not any(s.group == "wave1c" for s in specs):
+        raise SystemExit(
+            f"ERROR: --group wave1c requested but no Wave 1C JSONs found in {args.phase_b_dir}. "
+            "Run wave1c_sdpb_dispatch.sh first."
+        )
     jobs = build_tile_jobs(specs)
 
     if args.list_groups:
