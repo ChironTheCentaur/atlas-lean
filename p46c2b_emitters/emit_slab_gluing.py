@@ -225,6 +225,7 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -/
 module
+
 """
 
 
@@ -270,22 +271,21 @@ def _emit_kd_term(
         a1 = _bound_hi("hs1", rb, (node.b.numerator, node.b.denominator))
         a2 = _bound_lo("he0", rc, (node.c.numerator, node.c.denominator))
         a3 = _bound_hi("he1", rd, (node.d.numerator, node.d.denominator))
-        return [
-            f"{sp}exact {node.sub_name}.{{u, v}}",
-            f"{sp}  {a0} {a1} {a2} {a3} hM",
-        ]
+        lines = [f"{sp}exact {node.sub_name}.{{u, v}}"]
+        for arg in (a0, a1, a2, a3, "hM"):
+            lines.extend(_wrap_arg(sp + "  ", arg))
+        return lines
     if isinstance(node, LeafNode):
         t = node.tile
         a0 = _bound_lo("hs0", ra, t.s0_raw)
         a1 = _bound_hi("hs1", rb, t.s1_raw)
         a2 = _bound_lo("he0", rc, t.e0_raw)
         lines = [f"{sp}exact {t.thm}.{{u, v}}"]
-        lines.append(f"{sp}  {a0}")
-        lines.append(f"{sp}  {a1}")
-        lines.append(f"{sp}  {a2}")
+        for arg in (a0, a1, a2):
+            lines.extend(_wrap_arg(sp + "  ", arg))
         if not t.is_single:
             a3 = _bound_hi("he1", rd, t.e1_raw)
-            lines.append(f"{sp}  {a3}")
+            lines.extend(_wrap_arg(sp + "  ", a3))
         if t.L == 15:
             lines.append(f"{sp}  hM")
         else:
@@ -308,6 +308,21 @@ def _emit_kd_term(
         lines.append(f"{sp}·")
         lines.extend(_emit_kd_term(node.hi, indent + 2, depth + 1, (ra, rb, rm, rd)))
     return lines
+
+
+def _wrap_arg(prefix: str, arg: str) -> list[str]:
+    line = f"{prefix}{arg}"
+    if len(line) <= 100:
+        return [line]
+    for sep in (" ≤ ", ").trans ", ".trans ("):
+        idx = arg.find(sep)
+        if idx != -1:
+            cut = idx + len(sep)
+            p1 = f"{prefix}{arg[:cut].rstrip()}"
+            p2 = f"{prefix}  {arg[cut:].lstrip()}"
+            if len(p1) <= 100 and len(p2) <= 100:
+                return [p1, p2]
+    return [line]
 
 
 def decompose_tree(
@@ -344,17 +359,17 @@ def decompose_tree(
 SLAB_LEAN_BOUNDS = {
     "top": (
         "islandBoxSLo", "5184 / 10000", "islandBoxEHi", "73 / 50",
-        ["islandBoxSLo", "islandBoxEHi"],
+        [("islandBoxSLo", "hs0"), ("islandBoxEHi", "he0")],
         ((517, 1000), (5184, 10000), (57, 40), (73, 50)),
     ),
     "bottom": (
         "islandBoxSLo", "5184 / 10000", "1 / 2", "islandBoxELo",
-        ["islandBoxSLo", "islandBoxELo"],
+        [("islandBoxSLo", "hs0"), ("islandBoxELo", "he1")],
         ((517, 1000), (5184, 10000), (1, 2), (7, 5)),
     ),
     "left": (
         "1 / 2", "islandBoxSLo", "1 / 2", "73 / 50",
-        ["islandBoxSLo"],
+        [("islandBoxSLo", "hs1")],
         ((1, 2), (517, 1000), (1, 2), (73, 50)),
     ),
     "base": (
@@ -390,28 +405,32 @@ def emit_slab_lean(
         out.append(f"public import {PKG}.{m}\n")
     out.append(
         f"\n/-!\n# Exact 2D Rational Cover for `{slab_name}` Slab (`P46-C2b-7`)\n\n"
+        f"## 1. Overview\n\n"
         f"Glues `{len(used)}` pure-kernel tile exclusions into `SlabExcluded` on\n"
-        f"`[{a}, {b}] × [{c}, {d}]` (`{len(subs)}` helper sub-boxes).\n-/\n\n"
+        f"`[{a}, {b}] × [{c}, {d}]` (`{len(subs)}` helper sub-boxes) for the unconditional\n"
+        f"3D Ising island enclosure.\n-/\n\n"
         "@[expose] public section\n\n"
         "namespace StatMech\nnamespace Ising\nnamespace Criticality\nnamespace Bootstrap3D\n\n"
     )
 
     for sname, snode in subs:
         out.append(
-            f"private theorem {sname}.{{u, v}} {{ds de : ℝ}}\n"
+            f"private lemma {sname}.{{u, v}} {{ds de : ℝ}}\n"
             f"    (hs0 : {_q_lean(snode.a)} ≤ ds) (hs1 : ds ≤ {_q_lean(snode.b)})\n"
             f"    (he0 : {_q_lean(snode.c)} ≤ de) (he1 : de ≤ {_q_lean(snode.d)})\n"
             f"    (hM : isingMixedODE.{{u, v}} 15 (by decide) ds de) : False := by\n"
         )
         out.append("\n".join(_emit_kd_term(snode, indent=2)) + "\n\n")
 
-    unfold_line = f"  unfold {' '.join(unfolds)} at hs0 hs1 he0 he1\n" if unfolds else ""
+    unfold_lines = "".join(f"  unfold {name} at {hyp}\n" for name, hyp in unfolds)
     out.append(
+        f"/-- Exact 2D rational tile exclusion of the `{slab_name}` slab `[{a}, {b}] × [{c}, {d}]`\n"
+        f"for the `Λ = 15` PDE-route 3D Ising island system. -/\n"
         f"theorem {thm_name}.{{u, v}} :\n"
         f"    SlabExcluded (isingIslandSysPDE (isingMixedODE.{{u, v}} 15 (by decide)))\n"
         f"      ({sa}) ({sb}) ({sc}) ({sd}) := by\n"
         "  intro ds de hs0 hs1 he0 he1 hSys\n"
-        + unfold_line
+        + unfold_lines
         + "  have hM := hSys.2.2.2\n"
     )
     out.append("\n".join(_emit_kd_term(root, indent=2, raw_bounds=raw_root)) + "\n")
