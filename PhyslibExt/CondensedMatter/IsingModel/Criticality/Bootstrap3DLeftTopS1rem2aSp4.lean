@@ -287,10 +287,16 @@ private theorem ltS1rem2a_sp10_86 :
 private theorem ltS1rem2a_sp10_87 :
     ltS1rem2a_boxOk 10 ⟨7269, 7680, 128, 2, 2, 0⟩ = true := by
   decide +kernel
-theorem ltS1rem2a_sp10_ok :
+private theorem ltS1rem2a_sp10_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS1rem2a_m11 ltS1rem2a_m11Col ltS1rem2a_hsI
+      10 60 1
+      1221 64 rest = true) :
     checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
       ltS1rem2a_m11 ltS1rem2a_m11Col ltS1rem2a_hsI
-      10 60 1 11 1 ltS1rem2a_sp10_boxes = true :=
+      10 60 1
+      11 1 (ltS1rem2a_sp10_boxes_c0 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem2a_sp10_0 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem2a_sp10_1 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem2a_sp10_2 <|
@@ -351,6 +357,12 @@ theorem ltS1rem2a_sp10_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem2a_sp10_57 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem2a_sp10_58 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem2a_sp10_59 <|
+  hr
+private theorem ltS1rem2a_sp10_ok_last :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS1rem2a_m11 ltS1rem2a_m11Col ltS1rem2a_hsI
+      10 60 1
+      1221 64 ltS1rem2a_sp10_boxes_c1 = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem2a_sp10_60 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem2a_sp10_61 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem2a_sp10_62 <|
@@ -380,6 +392,13 @@ theorem ltS1rem2a_sp10_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem2a_sp10_86 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem2a_sp10_87 <|
   checkSingleSpinBoxesFast_nil (by decide)
+theorem ltS1rem2a_sp10_ok :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS1rem2a_m11 ltS1rem2a_m11Col ltS1rem2a_hsI
+      10 60 1
+      11 1 ltS1rem2a_sp10_boxes = true :=
+  ltS1rem2a_sp10_ok_s0 <|
+  ltS1rem2a_sp10_ok_last
 
 
 end Bootstrap3D

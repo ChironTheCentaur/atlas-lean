@@ -287,12 +287,20 @@ private theorem lm1HiCapGap_ev4_86 :
 private theorem lm1HiCapGap_ev4_87 :
     lm1HiCapGap_evBoxOk 4 ⟨2401, 2560, 64, 2, 2, 0⟩ = true := by
   decide +kernel
-theorem lm1HiCapGap_ev4_ok :
+private theorem lm1HiCapGap_ev4_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s20_scale 7 s20_sqrt2I
+      lm1HiCapGap_m11 lm1HiCapGap_m12 lm1HiCapGap_m22
+      lm1HiCapGap_m11Col lm1HiCapGap_m12Col lm1HiCapGap_m22Col
+      lm1HiCapGap_hsI lm1HiCapGap_hσI lm1HiCapGap_heI
+      4 40 1
+      609 64 rest = true) :
     checkEvenSpinBoxesFast s20_scale 7 s20_sqrt2I
       lm1HiCapGap_m11 lm1HiCapGap_m12 lm1HiCapGap_m22
       lm1HiCapGap_m11Col lm1HiCapGap_m12Col lm1HiCapGap_m22Col
       lm1HiCapGap_hsI lm1HiCapGap_hσI lm1HiCapGap_heI
-      4 40 1 5 1 lm1HiCapGap_ev4_boxes = true :=
+      4 40 1
+      5 1 (lm1HiCapGap_ev4_boxes_c0 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1HiCapGap_ev4_0 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1HiCapGap_ev4_1 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1HiCapGap_ev4_2 <|
@@ -353,6 +361,14 @@ theorem lm1HiCapGap_ev4_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1HiCapGap_ev4_57 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1HiCapGap_ev4_58 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1HiCapGap_ev4_59 <|
+  hr
+private theorem lm1HiCapGap_ev4_ok_last :
+    checkEvenSpinBoxesFast s20_scale 7 s20_sqrt2I
+      lm1HiCapGap_m11 lm1HiCapGap_m12 lm1HiCapGap_m22
+      lm1HiCapGap_m11Col lm1HiCapGap_m12Col lm1HiCapGap_m22Col
+      lm1HiCapGap_hsI lm1HiCapGap_hσI lm1HiCapGap_heI
+      4 40 1
+      609 64 lm1HiCapGap_ev4_boxes_c1 = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1HiCapGap_ev4_60 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1HiCapGap_ev4_61 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1HiCapGap_ev4_62 <|
@@ -382,6 +398,15 @@ theorem lm1HiCapGap_ev4_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1HiCapGap_ev4_86 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1HiCapGap_ev4_87 <|
   checkEvenSpinBoxesFast_nil (by decide)
+theorem lm1HiCapGap_ev4_ok :
+    checkEvenSpinBoxesFast s20_scale 7 s20_sqrt2I
+      lm1HiCapGap_m11 lm1HiCapGap_m12 lm1HiCapGap_m22
+      lm1HiCapGap_m11Col lm1HiCapGap_m12Col lm1HiCapGap_m22Col
+      lm1HiCapGap_hsI lm1HiCapGap_hσI lm1HiCapGap_heI
+      4 40 1
+      5 1 lm1HiCapGap_ev4_boxes = true :=
+  lm1HiCapGap_ev4_ok_s0 <|
+  lm1HiCapGap_ev4_ok_last
 
 
 end Bootstrap3D

@@ -1349,10 +1349,16 @@ private theorem ltS23_sp6_440 :
 private theorem ltS23_sp6_441 :
     ltS23_boxOk 6 ⟨59685, 61440, 1024, 1, 1, 0⟩ = true := by
   decide +kernel
-theorem ltS23_sp6_ok :
+private theorem ltS23_sp6_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS23_m11 ltS23_m11Col ltS23_hsI
+      6 60 1
+      3875 512 rest = true) :
     checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
       ltS23_m11 ltS23_m11Col ltS23_hsI
-      6 60 1 7 1 ltS23_sp6_boxes = true :=
+      6 60 1
+      7 1 (ltS23_sp6_boxes_c0 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_0 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_1 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_2 <|
@@ -1413,6 +1419,17 @@ theorem ltS23_sp6_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_57 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_58 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_59 <|
+  hr
+private theorem ltS23_sp6_ok_s1 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS23_m11 ltS23_m11Col ltS23_hsI
+      6 60 1
+      4627 512 rest = true) :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS23_m11 ltS23_m11Col ltS23_hsI
+      6 60 1
+      3875 512 (ltS23_sp6_boxes_c1 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_60 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_61 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_62 <|
@@ -1473,6 +1490,17 @@ theorem ltS23_sp6_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_117 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_118 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_119 <|
+  hr
+private theorem ltS23_sp6_ok_s2 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS23_m11 ltS23_m11Col ltS23_hsI
+      6 60 1
+      4975 512 rest = true) :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS23_m11 ltS23_m11Col ltS23_hsI
+      6 60 1
+      4627 512 (ltS23_sp6_boxes_c2 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_120 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_121 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_122 <|
@@ -1533,6 +1561,17 @@ theorem ltS23_sp6_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_177 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_178 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_179 <|
+  hr
+private theorem ltS23_sp6_ok_s3 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS23_m11 ltS23_m11Col ltS23_hsI
+      6 60 1
+      5157 512 rest = true) :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS23_m11 ltS23_m11Col ltS23_hsI
+      6 60 1
+      4975 512 (ltS23_sp6_boxes_c3 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_180 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_181 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_182 <|
@@ -1593,6 +1632,17 @@ theorem ltS23_sp6_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_237 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_238 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_239 <|
+  hr
+private theorem ltS23_sp6_ok_s4 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS23_m11 ltS23_m11Col ltS23_hsI
+      6 60 1
+      5845 512 rest = true) :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS23_m11 ltS23_m11Col ltS23_hsI
+      6 60 1
+      5157 512 (ltS23_sp6_boxes_c4 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_240 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_241 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_242 <|
@@ -1653,6 +1703,17 @@ theorem ltS23_sp6_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_297 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_298 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_299 <|
+  hr
+private theorem ltS23_sp6_ok_s5 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS23_m11 ltS23_m11Col ltS23_hsI
+      6 60 1
+      7973 512 rest = true) :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS23_m11 ltS23_m11Col ltS23_hsI
+      6 60 1
+      5845 512 (ltS23_sp6_boxes_c5 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_300 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_301 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_302 <|
@@ -1713,6 +1774,17 @@ theorem ltS23_sp6_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_357 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_358 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_359 <|
+  hr
+private theorem ltS23_sp6_ok_s6 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS23_m11 ltS23_m11Col ltS23_hsI
+      6 60 1
+      18213 512 rest = true) :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS23_m11 ltS23_m11Col ltS23_hsI
+      6 60 1
+      7973 512 (ltS23_sp6_boxes_c6 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_360 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_361 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_362 <|
@@ -1773,6 +1845,12 @@ theorem ltS23_sp6_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_417 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_418 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_419 <|
+  hr
+private theorem ltS23_sp6_ok_last :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS23_m11 ltS23_m11Col ltS23_hsI
+      6 60 1
+      18213 512 ltS23_sp6_boxes_c7 = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_420 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_421 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_422 <|
@@ -1796,6 +1874,19 @@ theorem ltS23_sp6_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_440 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS23_sp6_441 <|
   checkSingleSpinBoxesFast_nil (by decide)
+theorem ltS23_sp6_ok :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS23_m11 ltS23_m11Col ltS23_hsI
+      6 60 1
+      7 1 ltS23_sp6_boxes = true :=
+  ltS23_sp6_ok_s0 <|
+  ltS23_sp6_ok_s1 <|
+  ltS23_sp6_ok_s2 <|
+  ltS23_sp6_ok_s3 <|
+  ltS23_sp6_ok_s4 <|
+  ltS23_sp6_ok_s5 <|
+  ltS23_sp6_ok_s6 <|
+  ltS23_sp6_ok_last
 
 
 end Bootstrap3D

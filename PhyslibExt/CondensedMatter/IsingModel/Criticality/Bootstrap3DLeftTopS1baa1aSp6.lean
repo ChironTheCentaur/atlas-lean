@@ -314,10 +314,16 @@ private theorem ltS1baa1a_sp14_95 :
 private theorem ltS1baa1a_sp14_96 :
     ltS1baa1a_boxOk 14 ⟨8569, 8960, 128, 2, 2, 0⟩ = true := by
   decide +kernel
-theorem ltS1baa1a_sp14_ok :
+private theorem ltS1baa1a_sp14_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS1baa1a_m11 ltS1baa1a_m11Col ltS1baa1a_hsI
+      14 70 1
+      1353 64 rest = true) :
     checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
       ltS1baa1a_m11 ltS1baa1a_m11Col ltS1baa1a_hsI
-      14 70 1 15 1 ltS1baa1a_sp14_boxes = true :=
+      14 70 1
+      15 1 (ltS1baa1a_sp14_boxes_c0 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1baa1a_sp14_0 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1baa1a_sp14_1 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1baa1a_sp14_2 <|
@@ -378,6 +384,12 @@ theorem ltS1baa1a_sp14_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1baa1a_sp14_57 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1baa1a_sp14_58 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1baa1a_sp14_59 <|
+  hr
+private theorem ltS1baa1a_sp14_ok_last :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS1baa1a_m11 ltS1baa1a_m11Col ltS1baa1a_hsI
+      14 70 1
+      1353 64 ltS1baa1a_sp14_boxes_c1 = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1baa1a_sp14_60 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1baa1a_sp14_61 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1baa1a_sp14_62 <|
@@ -416,6 +428,13 @@ theorem ltS1baa1a_sp14_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1baa1a_sp14_95 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1baa1a_sp14_96 <|
   checkSingleSpinBoxesFast_nil (by decide)
+theorem ltS1baa1a_sp14_ok :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS1baa1a_m11 ltS1baa1a_m11Col ltS1baa1a_hsI
+      14 70 1
+      15 1 ltS1baa1a_sp14_boxes = true :=
+  ltS1baa1a_sp14_ok_s0 <|
+  ltS1baa1a_sp14_ok_last
 
 
 end Bootstrap3D

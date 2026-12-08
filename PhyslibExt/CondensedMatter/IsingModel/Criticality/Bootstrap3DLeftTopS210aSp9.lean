@@ -437,10 +437,16 @@ private theorem ltS210a_sp20_136 :
 private theorem ltS210a_sp20_137 :
     ltS210a_boxOk 20 ⟨3765, 3840, 64, 1, 1, 0⟩ = true := by
   decide +kernel
-theorem ltS210a_sp20_ok :
+private theorem ltS210a_sp20_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      20 60 1
+      1589 64 rest = true) :
     checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
       ltS210a_m11 ltS210a_m11Col ltS210a_hsI
-      20 60 1 21 1 ltS210a_sp20_boxes = true :=
+      20 60 1
+      21 1 (ltS210a_sp20_boxes_c0 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp20_0 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp20_1 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp20_2 <|
@@ -501,6 +507,17 @@ theorem ltS210a_sp20_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp20_57 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp20_58 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp20_59 <|
+  hr
+private theorem ltS210a_sp20_ok_s1 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      20 60 1
+      2709 64 rest = true) :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      20 60 1
+      1589 64 (ltS210a_sp20_boxes_c1 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp20_60 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp20_61 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp20_62 <|
@@ -561,6 +578,12 @@ theorem ltS210a_sp20_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp20_117 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp20_118 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp20_119 <|
+  hr
+private theorem ltS210a_sp20_ok_last :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      20 60 1
+      2709 64 ltS210a_sp20_boxes_c2 = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp20_120 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp20_121 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp20_122 <|
@@ -580,6 +603,14 @@ theorem ltS210a_sp20_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp20_136 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp20_137 <|
   checkSingleSpinBoxesFast_nil (by decide)
+theorem ltS210a_sp20_ok :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      20 60 1
+      21 1 ltS210a_sp20_boxes = true :=
+  ltS210a_sp20_ok_s0 <|
+  ltS210a_sp20_ok_s1 <|
+  ltS210a_sp20_ok_last
 
 
 end Bootstrap3D

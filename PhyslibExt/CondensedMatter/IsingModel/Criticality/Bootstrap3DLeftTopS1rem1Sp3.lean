@@ -377,10 +377,16 @@ private theorem ltS1rem1_sp8_116 :
 private theorem ltS1rem1_sp8_117 :
     ltS1rem1_boxOk 8 ⟨14531, 15360, 256, 2, 2, 0⟩ = true := by
   decide +kernel
-theorem ltS1rem1_sp8_ok :
+private theorem ltS1rem1_sp8_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS1rem1_m11 ltS1rem1_m11Col ltS1rem1_hsI
+      8 60 1
+      1443 128 rest = true) :
     checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
       ltS1rem1_m11 ltS1rem1_m11Col ltS1rem1_hsI
-      8 60 1 9 1 ltS1rem1_sp8_boxes = true :=
+      8 60 1
+      9 1 (ltS1rem1_sp8_boxes_c0 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem1_sp8_0 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem1_sp8_1 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem1_sp8_2 <|
@@ -441,6 +447,12 @@ theorem ltS1rem1_sp8_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem1_sp8_57 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem1_sp8_58 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem1_sp8_59 <|
+  hr
+private theorem ltS1rem1_sp8_ok_last :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS1rem1_m11 ltS1rem1_m11Col ltS1rem1_hsI
+      8 60 1
+      1443 128 ltS1rem1_sp8_boxes_c1 = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem1_sp8_60 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem1_sp8_61 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem1_sp8_62 <|
@@ -500,6 +512,13 @@ theorem ltS1rem1_sp8_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem1_sp8_116 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS1rem1_sp8_117 <|
   checkSingleSpinBoxesFast_nil (by decide)
+theorem ltS1rem1_sp8_ok :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS1rem1_m11 ltS1rem1_m11Col ltS1rem1_hsI
+      8 60 1
+      9 1 ltS1rem1_sp8_boxes = true :=
+  ltS1rem1_sp8_ok_s0 <|
+  ltS1rem1_sp8_ok_last
 
 
 end Bootstrap3D

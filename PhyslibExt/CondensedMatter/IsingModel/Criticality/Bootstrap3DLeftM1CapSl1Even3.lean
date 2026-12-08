@@ -290,12 +290,20 @@ private theorem lm1CapSl1_ev6_87 :
 private theorem lm1CapSl1_ev6_88 :
     lm1CapSl1_evBoxOk 6 ⟨611, 640, 16, 1, 1, 0⟩ = true := by
   decide +kernel
-theorem lm1CapSl1_ev6_ok :
+private theorem lm1CapSl1_ev6_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1CapSl1_m11 lm1CapSl1_m12 lm1CapSl1_m22
+      lm1CapSl1_m11Col lm1CapSl1_m12Col lm1CapSl1_m22Col
+      lm1CapSl1_hsI lm1CapSl1_hσI lm1CapSl1_heI
+      6 40 1
+      115 8 rest = true) :
     checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
       lm1CapSl1_m11 lm1CapSl1_m12 lm1CapSl1_m22
       lm1CapSl1_m11Col lm1CapSl1_m12Col lm1CapSl1_m22Col
       lm1CapSl1_hsI lm1CapSl1_hσI lm1CapSl1_heI
-      6 40 1 7 1 lm1CapSl1_ev6_boxes = true :=
+      6 40 1
+      7 1 (lm1CapSl1_ev6_boxes_c0 ++ rest) = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl1_ev6_0 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl1_ev6_1 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl1_ev6_2 <|
@@ -356,6 +364,14 @@ theorem lm1CapSl1_ev6_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl1_ev6_57 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl1_ev6_58 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl1_ev6_59 <|
+  hr
+private theorem lm1CapSl1_ev6_ok_last :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1CapSl1_m11 lm1CapSl1_m12 lm1CapSl1_m22
+      lm1CapSl1_m11Col lm1CapSl1_m12Col lm1CapSl1_m22Col
+      lm1CapSl1_hsI lm1CapSl1_hσI lm1CapSl1_heI
+      6 40 1
+      115 8 lm1CapSl1_ev6_boxes_c1 = true :=
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl1_ev6_60 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl1_ev6_61 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl1_ev6_62 <|
@@ -386,6 +402,15 @@ theorem lm1CapSl1_ev6_ok :
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl1_ev6_87 <|
   checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl1_ev6_88 <|
   checkEvenSpinBoxesFast_nil (by decide)
+theorem lm1CapSl1_ev6_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1CapSl1_m11 lm1CapSl1_m12 lm1CapSl1_m22
+      lm1CapSl1_m11Col lm1CapSl1_m12Col lm1CapSl1_m22Col
+      lm1CapSl1_hsI lm1CapSl1_hσI lm1CapSl1_heI
+      6 40 1
+      7 1 lm1CapSl1_ev6_boxes = true :=
+  lm1CapSl1_ev6_ok_s0 <|
+  lm1CapSl1_ev6_ok_last
 
 
 end Bootstrap3D

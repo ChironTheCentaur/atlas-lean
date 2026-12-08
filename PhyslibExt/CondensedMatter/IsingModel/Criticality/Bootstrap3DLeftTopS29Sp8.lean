@@ -467,10 +467,16 @@ private theorem ltS29_sp18_146 :
 private theorem ltS29_sp18_147 :
     ltS29_boxOk 18 ⟨7559, 7680, 128, 1, 1, 0⟩ = true := by
   decide +kernel
-theorem ltS29_sp18_ok :
+private theorem ltS29_sp18_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS29_m11 ltS29_m11Col ltS29_hsI
+      18 60 1
+      1415 64 rest = true) :
     checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
       ltS29_m11 ltS29_m11Col ltS29_hsI
-      18 60 1 19 1 ltS29_sp18_boxes = true :=
+      18 60 1
+      19 1 (ltS29_sp18_boxes_c0 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS29_sp18_0 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS29_sp18_1 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS29_sp18_2 <|
@@ -531,6 +537,17 @@ theorem ltS29_sp18_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS29_sp18_57 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS29_sp18_58 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS29_sp18_59 <|
+  hr
+private theorem ltS29_sp18_ok_s1 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS29_m11 ltS29_m11Col ltS29_hsI
+      18 60 1
+      2343 64 rest = true) :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS29_m11 ltS29_m11Col ltS29_hsI
+      18 60 1
+      1415 64 (ltS29_sp18_boxes_c1 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS29_sp18_60 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS29_sp18_61 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS29_sp18_62 <|
@@ -591,6 +608,12 @@ theorem ltS29_sp18_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS29_sp18_117 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS29_sp18_118 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS29_sp18_119 <|
+  hr
+private theorem ltS29_sp18_ok_last :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS29_m11 ltS29_m11Col ltS29_hsI
+      18 60 1
+      2343 64 ltS29_sp18_boxes_c2 = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS29_sp18_120 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS29_sp18_121 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS29_sp18_122 <|
@@ -620,6 +643,14 @@ theorem ltS29_sp18_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS29_sp18_146 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS29_sp18_147 <|
   checkSingleSpinBoxesFast_nil (by decide)
+theorem ltS29_sp18_ok :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS29_m11 ltS29_m11Col ltS29_hsI
+      18 60 1
+      19 1 ltS29_sp18_boxes = true :=
+  ltS29_sp18_ok_s0 <|
+  ltS29_sp18_ok_s1 <|
+  ltS29_sp18_ok_last
 
 
 end Bootstrap3D

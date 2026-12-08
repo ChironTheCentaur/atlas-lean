@@ -287,10 +287,16 @@ private theorem ltS210b_sp38_86 :
 private theorem ltS210b_sp38_87 :
     ltS210b_boxOk 38 ⟨955, 960, 16, 1, 1, 0⟩ = true := by
   decide +kernel
-theorem ltS210b_sp38_ok :
+private theorem ltS210b_sp38_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210b_m11 ltS210b_m11Col ltS210b_hsI
+      38 60 1
+      755 16 rest = true) :
     checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
       ltS210b_m11 ltS210b_m11Col ltS210b_hsI
-      38 60 1 39 1 ltS210b_sp38_boxes = true :=
+      38 60 1
+      39 1 (ltS210b_sp38_boxes_c0 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210b_sp38_0 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210b_sp38_1 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210b_sp38_2 <|
@@ -351,6 +357,12 @@ theorem ltS210b_sp38_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210b_sp38_57 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210b_sp38_58 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210b_sp38_59 <|
+  hr
+private theorem ltS210b_sp38_ok_last :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210b_m11 ltS210b_m11Col ltS210b_hsI
+      38 60 1
+      755 16 ltS210b_sp38_boxes_c1 = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210b_sp38_60 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210b_sp38_61 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210b_sp38_62 <|
@@ -380,6 +392,13 @@ theorem ltS210b_sp38_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210b_sp38_86 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210b_sp38_87 <|
   checkSingleSpinBoxesFast_nil (by decide)
+theorem ltS210b_sp38_ok :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210b_m11 ltS210b_m11Col ltS210b_hsI
+      38 60 1
+      39 1 ltS210b_sp38_boxes = true :=
+  ltS210b_sp38_ok_s0 <|
+  ltS210b_sp38_ok_last
 
 
 end Bootstrap3D

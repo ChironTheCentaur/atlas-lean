@@ -323,10 +323,16 @@ private theorem ltS25_sp32_98 :
 private theorem ltS25_sp32_99 :
     ltS25_boxOk 32 ⟨1889, 1920, 32, 1, 1, 0⟩ = true := by
   decide +kernel
-theorem ltS25_sp32_ok :
+private theorem ltS25_sp32_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS25_m11 ltS25_m11Col ltS25_hsI
+      32 60 1
+      637 16 rest = true) :
     checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
       ltS25_m11 ltS25_m11Col ltS25_hsI
-      32 60 1 33 1 ltS25_sp32_boxes = true :=
+      32 60 1
+      33 1 (ltS25_sp32_boxes_c0 ++ rest) = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS25_sp32_0 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS25_sp32_1 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS25_sp32_2 <|
@@ -387,6 +393,12 @@ theorem ltS25_sp32_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS25_sp32_57 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS25_sp32_58 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS25_sp32_59 <|
+  hr
+private theorem ltS25_sp32_ok_last :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS25_m11 ltS25_m11Col ltS25_hsI
+      32 60 1
+      637 16 ltS25_sp32_boxes_c1 = true :=
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS25_sp32_60 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS25_sp32_61 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS25_sp32_62 <|
@@ -428,6 +440,13 @@ theorem ltS25_sp32_ok :
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS25_sp32_98 <|
   checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS25_sp32_99 <|
   checkSingleSpinBoxesFast_nil (by decide)
+theorem ltS25_sp32_ok :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS25_m11 ltS25_m11Col ltS25_hsI
+      32 60 1
+      33 1 ltS25_sp32_boxes = true :=
+  ltS25_sp32_ok_s0 <|
+  ltS25_sp32_ok_last
 
 
 end Bootstrap3D
