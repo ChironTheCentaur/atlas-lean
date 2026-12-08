@@ -103,7 +103,8 @@ def _est_even_weight(boxes) -> int:
 def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
                      scale_prefix: str = "s20", tbl_prefix: str = "eqL7",
                      max_odd_weight: int = 2000,
-                     max_even_weight: int = 650) -> list[str]:
+                     max_even_weight: int = 650,
+                     eq_mod: str | None = None) -> list[str]:
     """Emit `<mod_base>Core.lean`, optional `<mod_base>Even*.lean`, optional
     `<mod_base>Odd{k}.lean`, and `<mod_base>.lean`.
     Returns list of module names in build order."""
@@ -116,7 +117,7 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
     eq_enc = f"{tbl_prefix}_eqTableW_encloses"
     rtay_ref = f"{tbl_prefix}_radTaylorW"
     rtay_enc = f"{tbl_prefix}_radTaylor_encloses"
-    eq_mod = f"Bootstrap3DEqTableL{plan['L']}"
+    eq_mod = eq_mod or f"Bootstrap3DEqTableL{plan['L']}"
 
     L, M = plan["L"], plan["M"]
     sLoN, sHiN, eLoN, eHiN, Dr = plan["sLoN"], plan["sHiN"], plan["eLoN"], plan["eHiN"], plan["Dr"]
@@ -500,12 +501,15 @@ def emit_mixed_split(plan: dict, mod_base: str, name: str, rect_desc: str,
     bridge_hyps = []
     if split_cone:
         bridge_hyps.append(
-            f"    (hconeE : allPsdConePartitionC3 {S_ref} {L} {name}_hsI {name}_hσI {name}_heI\n"
+            f"    (hconeE : allPsdConePartitionC3 {S_ref} {L}\n"
+            f"      {name}_hsI {name}_hσI {name}_heI\n"
             f"      {name}_m11 {name}_m12 {name}_m22\n"
             f"      {p0N} {Dw} {Dp} {name}_ws = true)\n"
-            f"    (hconeP : allNonnegConePartitionQ2 {S_ref} {L} {name}_hsI {name}_heI\n"
+            f"    (hconeP : allNonnegConePartitionQ2 {S_ref} {L}\n"
+            f"      {name}_hsI {name}_heI\n"
             f"      {name}_pPos {p0N} {Dw} {Dp} {name}_ws = true)\n"
-            f"    (hconeN : allNonnegConePartitionQ2 {S_ref} {L} {name}_hsI {name}_heI\n"
+            f"    (hconeN : allNonnegConePartitionQ2 {S_ref} {L}\n"
+            f"      {name}_hsI {name}_heI\n"
             f"      {name}_pNeg {p0N} {Dw} {Dp} {name}_ws = true)\n"
         )
     if split_iso:
@@ -963,7 +967,8 @@ def emit_single_split(plan: dict, mod_base: str, name: str, strip_desc: str,
         f"    ¬ isingMixedODE.{{u, v}} {L} (by decide) ds de :=\n"
         f"  not_isingMixedODE_on_strip_single_fast {S_ref} {L} (by decide) (by decide)\n"
         f"    {sq_mem}\n"
-        f"    {plan['D_alpha']} (by decide) {name}_alpha0 {eq_ref} {name}_m11 {name}_m11Col\n"
+        f"    {plan['D_alpha']} (by decide) {name}_alpha0 {eq_ref}\n"
+        f"    {name}_m11 {name}_m11Col\n"
         f"    {sLoN} {sHiN} {Dr} (by decide) (by decide)\n"
         f"    ({wStart}) {wEnd} {p0N} {Dw} {Dp} {name}_ws\n"
         f"    (by decide) (by decide) (by decide) (by decide) (by norm_num) rfl rfl\n"

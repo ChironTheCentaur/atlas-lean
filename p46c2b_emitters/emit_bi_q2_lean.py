@@ -540,7 +540,8 @@ def emit_shared_eq_table(data: dict, scale_prefix: str = "s35", tbl_prefix: str 
             f"  have hrow{q1 + 1} := checkCasimirRowStepW_encloses (S := {S_ref}) (L := {L}) (q1 := {q1})\n"
             f"    (by decide) (SInterval.mem_zero {S_ref}) (SInterval.mem_zero {S_ref})\n"
             f"    (row1 := {r1}) (row2 := {r2}) (rowOut := {rout}) hrow{q1}\n"
-            f"    {h2_arg} {tbl_prefix}_step{q1}_ok"
+            f"    {h2_arg}\n"
+            f"    {tbl_prefix}_step{q1}_ok"
         )
     stitch.append("  intro n m hnm")
     stitch.append("  match n with")
