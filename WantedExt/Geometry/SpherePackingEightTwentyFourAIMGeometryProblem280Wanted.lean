@@ -19,6 +19,7 @@ module
 
 public import Batteries.Util.ProofWanted
 public import WantedExt.Geometry.KeplerConjectureWanted
+import MathlibExt.Geometry.SpherePackingEightTwentyFour
 
 @[expose] public section
 
@@ -63,7 +64,8 @@ packing of unit balls in ℝ⁸ has density greater than that of the E₈ lattic
 the Leech lattice achieves the optimal sphere packing density in ℝ²⁴, namely π¹²/12! =
 0.0019295743…, via the linear programming bound, https://doi.org/10.4007/annals.2017.185.3.8.
 -/
-public theorem_wanted spherePackingDensityEightTwentyFour_holds :
-    spherePackingDensityEightTwentyFour
+public theorem spherePackingDensityEightTwentyFour_holds :
+    spherePackingDensityEightTwentyFour :=
+  MathlibExt.Geometry.SpherePackingEightTwentyFour.spherePackingDensity_eight_and_twentyFour
 
 end MathlibExt.Geometry.SpherePackingEightTwentyFourAIMGeometryProblem280Wanted
