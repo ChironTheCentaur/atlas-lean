@@ -232,9 +232,47 @@ MANIFEST: list[BoxSpec] = [
         p0=48,
         pole_sig=True,
     ),
+    # Group `m4`: closes 100% of LeftM4 = [0.5060, 0.5090] x [1.1500, 1.2700] at L=9 s25
+    # (verified 0.001x0.0075 on [1.150,1.255] and 0.0005x0.0075 on [1.255,1.270])
+    BoxSpec(
+        group="m4",
+        mod_prefix="Bootstrap3DLeftM4Lo",
+        name_prefix="m4lo",
+        json_name="left_m4_L9.json",
+        s_lo=Fraction(5060, 10000),
+        s_hi=Fraction(5090, 10000),
+        e_lo=Fraction(11500, 10000),
+        e_hi=Fraction(12550, 10000),
+        n_s=3,
+        n_e=14,
+        eq_pkl="eq9_s25.pkl",
+        scale_prefix="s25",
+        tbl_prefix="e9s25",
+        eq_mod="Bootstrap3DEqTableL9S25",
+        p0=40,
+        pole_sig=False,
+    ),
+    BoxSpec(
+        group="m4",
+        mod_prefix="Bootstrap3DLeftM4Hi",
+        name_prefix="m4hi",
+        json_name="left_m4_L9.json",
+        s_lo=Fraction(5060, 10000),
+        s_hi=Fraction(5090, 10000),
+        e_lo=Fraction(12550, 10000),
+        e_hi=Fraction(12700, 10000),
+        n_s=6,
+        n_e=2,
+        eq_pkl="eq9_s25.pkl",
+        scale_prefix="s25",
+        tbl_prefix="e9s25",
+        eq_mod="Bootstrap3DEqTableL9S25",
+        p0=40,
+        pole_sig=False,
+    ),
 ]
 
-GROUP_ORDER = ["botb", "m5", "m7", "m8"]
+GROUP_ORDER = ["botb", "m4", "m5", "m7", "m8"]
 
 # Per-worker caches (populated inside worker processes)
 _EQ_CACHE: dict[str, dict] = {}

@@ -22,7 +22,7 @@
 set -euo pipefail
 
 MODE="all"
-GROUPS="botb m5 m7 m8"
+GROUPS="botb m4 m5 m7 m8"
 BATCHES=""
 REPO="ChironTheCentaur/atlas-lean"
 BASE_BRANCH="feat/p46c2b-capstone-island"
@@ -245,9 +245,11 @@ if [[ "$MODE" == "build" || "$MODE" == "all" ]]; then
 
   if [[ -z "$BATCHES" ]]; then
     BATCHES="batch2b batch3a"
-    if git rev-parse --verify origin/staging/p46c2b-emitted-batch3b >/dev/null 2>&1; then
-      BATCHES="$BATCHES batch3b"
-    fi
+    for b in batch3b batch3c; do
+      if git rev-parse --verify "origin/staging/p46c2b-emitted-${b}" >/dev/null 2>&1; then
+        BATCHES="$BATCHES $b"
+      fi
+    done
     for g in $GROUPS; do
       if git rev-parse --verify "origin/staging/p46c2b-gcp-${g}" >/dev/null 2>&1; then
         BATCHES="$BATCHES gcp-${g}"
