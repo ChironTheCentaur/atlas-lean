@@ -70,6 +70,12 @@ the jets of `θ₂⁴, θ₃, θ₄`, `λ` and `L_S = log(1 - λ)`. The numerato
 the `w`-factors are `O(e^{π Im w})` and the `τ`-factors are bounded (`A`-row) or `O(e^{-π Im τ})`
 (`B`-row); the logarithm enters only through the bounded `L(τ) - πiτ` and `L_S(τ) = O(e^{-π Im τ})`.
 This gives `kernel_minus_bounds_of_denom_bounds` and the six-kernel `kernel_bounds_of_denom_bounds`.
+
+Section 4 collects inputs for the dimension-24 construction. `exists_plus_AB_tau_decay`: for fixed
+`z`, `A₊(τ, z)` and `B₊(τ, z)` are `O(e^{-4π Im τ})`, i.e. their `q_τ`-expansions start at `q_τ²`
+(the `q_τ⁰`-coefficients of `cuspNumGa`, `cuspNumGb` vanish by the identities `omega_zG_relA`,
+`omega_zG_relB`). `exists_g3Plus_high_bound`, `exists_g3Minus_high_bound`: for fixed `τ`,
+`‖g3± τ w‖ ≤ C (1 + ‖w‖)² e^{2π Im w}` for `Im w` large.
 -/
 
 open Complex Real Filter Topology
@@ -3669,6 +3675,560 @@ theorem exists_bound_hi_on_detour_and_ray {R : ℝ} (hR : 2 ≤ R) :
       h5.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) he),
       h6.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) he)⟩
 
+/-! ### Section 4: inputs for the dimension-24 construction
+
+#### Cusp decay in `τ` to order `q²` (plus sector) -/
+
+lemma CuspJet.bound_q_div_disc {f : ℍ → ℂ} (h : CuspJet f 0 0) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ z : ℍ, 1 / 2 ≤ z.im →
+      ‖f z / ModularForm.discriminant z‖ ≤ M * ‖qn z‖ := by
+  obtain ⟨M, hM, h⟩ := h.bound_q2
+  refine ⟨M * 2 ^ 40, by positivity, fun z hz => ?_⟩
+  have hq : 0 < ‖qn z‖ := by rw [norm_qn]; exact Real.exp_pos _
+  have hd := norm_disc_ge z hz
+  rw [norm_div, div_le_iff₀ (lt_of_lt_of_le (by positivity) hd)]
+  calc ‖f z‖ ≤ M * ‖qn z‖ ^ 2 := h z hz
+    _ = M * 2 ^ 40 * ‖qn z‖ * ((1 / (2 : ℝ) ^ 40) * ‖qn z‖) := by field_simp
+    _ ≤ M * 2 ^ 40 * ‖qn z‖ * ‖ModularForm.discriminant z‖ := by gcongr
+
+/-- A function of `τ` that is `O(q)` on `{Im τ ≥ 1/2}`. -/
+def QSmall (f : ℍ → ℂ) : Prop := ∃ M : ℝ, 0 ≤ M ∧ ∀ τ : ℍ, 1 / 2 ≤ τ.im → ‖f τ‖ ≤ M * ‖qn τ‖
+
+lemma QSmall.of_jet {f : ℍ → ℂ} {b : ℂ} (h : CuspJet f 0 b) : QSmall f := h.bound_q
+
+lemma QSmall.lin4 {f₁ f₂ f₃ f₄ f₅ : ℍ → ℂ} (h₁ : QSmall f₁) (h₂ : QSmall f₂) (h₃ : QSmall f₃)
+    (h₄ : QSmall f₄) (h₅ : QSmall f₅) (c₁ c₂ c₃ c₄ c₅ : ℂ) :
+    QSmall fun τ => f₁ τ * c₁ + f₂ τ * c₂ + f₃ τ * c₃ + f₄ τ * c₄ + f₅ τ * c₅ := by
+  obtain ⟨M₁, hM₁, h₁⟩ := h₁
+  obtain ⟨M₂, hM₂, h₂⟩ := h₂
+  obtain ⟨M₃, hM₃, h₃⟩ := h₃
+  obtain ⟨M₄, hM₄, h₄⟩ := h₄
+  obtain ⟨M₅, hM₅, h₅⟩ := h₅
+  refine ⟨M₁ * ‖c₁‖ + M₂ * ‖c₂‖ + M₃ * ‖c₃‖ + M₄ * ‖c₄‖ + M₅ * ‖c₅‖, by positivity,
+    fun τ hτ => ?_⟩
+  have e₁ : ‖f₁ τ * c₁‖ ≤ M₁ * ‖qn τ‖ * ‖c₁‖ := by rw [norm_mul]; gcongr; exact h₁ τ hτ
+  have e₂ : ‖f₂ τ * c₂‖ ≤ M₂ * ‖qn τ‖ * ‖c₂‖ := by rw [norm_mul]; gcongr; exact h₂ τ hτ
+  have e₃ : ‖f₃ τ * c₃‖ ≤ M₃ * ‖qn τ‖ * ‖c₃‖ := by rw [norm_mul]; gcongr; exact h₃ τ hτ
+  have e₄ : ‖f₄ τ * c₄‖ ≤ M₄ * ‖qn τ‖ * ‖c₄‖ := by rw [norm_mul]; gcongr; exact h₄ τ hτ
+  have e₅ : ‖f₅ τ * c₅‖ ≤ M₅ * ‖qn τ‖ * ‖c₅‖ := by rw [norm_mul]; gcongr; exact h₅ τ hτ
+  calc _ ≤ ‖f₁ τ * c₁‖ + ‖f₂ τ * c₂‖ + ‖f₃ τ * c₃‖ + ‖f₄ τ * c₄‖ + ‖f₅ τ * c₅‖ := by
+        refine (norm_add_le _ _).trans ?_; gcongr
+        refine (norm_add_le _ _).trans ?_; gcongr
+        refine (norm_add_le _ _).trans ?_; gcongr
+        exact norm_add_le _ _
+    _ ≤ _ := by nlinarith
+
+lemma qSmall_tFA_sub : QSmall fun τ => tFA τ - 1008 := by
+  have hj : CuspJet (fun z => E₄ z ^ 4 * (E₄ z ^ 2 - E2 z * E₆ z) -
+      1008 * ModularForm.discriminant z) 0 0 :=
+    (((cuspJet_E₄.pow 4).mul ((cuspJet_E₄.pow 2).sub (cuspJet_E2.mul cuspJet_E₆))).sub
+      (cuspJet_disc.const_mul 1008)).congr_ab (by norm_num) (by norm_num)
+  obtain ⟨M, hM, h⟩ := hj.bound_q_div_disc
+  refine ⟨M, hM, fun τ hτ => ?_⟩
+  have hd := disc_ne_zero τ
+  have : tFA τ - 1008 = (E₄ τ ^ 4 * (E₄ τ ^ 2 - E2 τ * E₆ τ) -
+      1008 * ModularForm.discriminant τ) / ModularForm.discriminant τ := by
+    unfold tFA; field_simp
+  change ‖tFA τ - 1008‖ ≤ _
+  rw [this]; exact h τ hτ
+
+lemma qSmall_tFB_add : QSmall fun τ => tFB τ + 1728 := by
+  have hj : CuspJet (fun z => E₄ z ^ 4 * (E2 z ^ 2 * E₆ z - 2 * E2 z * E₄ z ^ 2 +
+      E₄ z * E₆ z) + 1728 * ModularForm.discriminant z) 0 0 :=
+    (((cuspJet_E₄.pow 4).mul ((((cuspJet_E2.pow 2).mul cuspJet_E₆).sub
+      ((cuspJet_E2.const_mul 2).mul (cuspJet_E₄.pow 2))).add
+        (cuspJet_E₄.mul cuspJet_E₆))).add (cuspJet_disc.const_mul 1728)).congr_ab
+      (by norm_num) (by norm_num)
+  obtain ⟨M, hM, h⟩ := hj.bound_q_div_disc
+  refine ⟨M, hM, fun τ hτ => ?_⟩
+  have hd := disc_ne_zero τ
+  have : tFB τ + 1728 = (E₄ τ ^ 4 * (E2 τ ^ 2 * E₆ τ - 2 * E2 τ * E₄ τ ^ 2 +
+      E₄ τ * E₆ τ) + 1728 * ModularForm.discriminant τ) / ModularForm.discriminant τ := by
+    unfold tFB; field_simp
+  change ‖tFB τ + 1728‖ ≤ _
+  rw [this]; exact h τ hτ
+
+lemma omega_zG_relA (z : ℍ) :
+    1008 * MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.omega z + zG2 z + zG3 z = 0 := by
+  have hz := disc_ne_zero z
+  unfold MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.omega zG2 zG3
+  field_simp; ring
+
+lemma omega_zG_relB (z : ℍ) :
+    -1728 * MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.omega z - zG2 z - 2 * zG3 z +
+      zG5 z = 0 := by
+  have hz := disc_ne_zero z
+  unfold MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.omega zG2 zG3 zG5
+  field_simp; ring
+
+/-- For fixed `z`, the numerator of `Ga` is `O(q_τ)`: its `q_τ⁰`-coefficient vanishes. -/
+lemma qSmall_cuspNumGa (z : ℍ) : QSmall fun τ => cuspNumGa τ z := by
+  have h := QSmall.lin4 qSmall_tFA_sub
+    (QSmall.of_jet ((((cuspJet_E2.mul cuspJet_E₄).mul cuspJet_E₆).sub
+      (CuspJet.const 1)).congr_ab (by norm_num) (by norm_num) : CuspJet _ 0 (-288)))
+    (QSmall.of_jet (((cuspJet_E₄.pow 3).sub (CuspJet.const 1)).congr_ab
+      (by norm_num) (by norm_num) : CuspJet _ 0 720))
+    (QSmall.of_jet cuspJet_disc) (QSmall.of_jet (CuspJet.const 0))
+    (MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.omega z) (zG2 z) (zG3 z) (zG4 z) 0
+  obtain ⟨M, hM, h⟩ := h
+  refine ⟨M, hM, fun τ hτ => ?_⟩
+  convert h τ hτ using 2
+  unfold cuspNumGa
+  linear_combination omega_zG_relA z
+
+/-- For fixed `z`, the numerator of `Gb` is `O(q_τ)`. -/
+lemma qSmall_cuspNumGb (z : ℍ) : QSmall fun τ => cuspNumGb τ z := by
+  have h := QSmall.lin4 qSmall_tFB_add
+    (QSmall.of_jet (((((cuspJet_E2.pow 2).mul cuspJet_E₄).mul cuspJet_E₆).sub
+      (CuspJet.const 1)).congr_ab (by norm_num) (by norm_num) : CuspJet _ 0 (-312)))
+    (QSmall.of_jet ((((cuspJet_E2.const_mul 2).mul (cuspJet_E₄.pow 3)).sub
+      (CuspJet.const 2)).congr_ab (by norm_num) (by norm_num) : CuspJet _ 0 1392))
+    (QSmall.of_jet (((cuspJet_E2.const_mul 2).mul cuspJet_disc).congr_ab
+      (by norm_num) (by norm_num) : CuspJet _ 0 2))
+    (QSmall.of_jet ((((cuspJet_E₄.pow 2).mul cuspJet_E₆).sub (CuspJet.const 1)).congr_ab
+      (by norm_num) (by norm_num) : CuspJet _ 0 (-24)))
+    (MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.omega z) (-zG2 z) (-zG3 z)
+    (-zG4 z) (zG5 z)
+  obtain ⟨M, hM, h⟩ := h
+  refine ⟨M, hM, fun τ hτ => ?_⟩
+  convert h τ hτ using 2
+  unfold cuspNumGb
+  linear_combination omega_zG_relB z
+
+/-- `‖j(τ) - j(z)‖ ≥ e^{2π Im τ} / 4` for `Im τ` large, `z` fixed. -/
+lemma exists_jInv_sub_lower' (z : ℍ) :
+    ∃ Y : ℝ, 1 / 2 ≤ Y ∧ ∀ τ : ℍ, Y ≤ τ.im →
+      (1 / 4 : ℝ) * Real.exp (2 * π * τ.im) ≤ ‖jInv τ - jInv z‖ := by
+  have hev : ∀ {a : ℝ}, 0 < a → ∀ c : ℝ, ∀ᶠ y : ℝ in atTop, c ≤ Real.exp (a * y) :=
+    fun ha c => (Real.tendsto_exp_atTop.comp
+      (tendsto_id.const_mul_atTop ha)).eventually (eventually_ge_atTop c)
+  obtain ⟨Y, hY⟩ := eventually_atTop.mp
+    ((hev Real.pi_pos ((2 : ℝ) ^ 76)).and
+      ((hev (by positivity : (0 : ℝ) < 2 * π) (4 * ‖jInv z‖)).and
+        (eventually_ge_atTop (1 / 2 : ℝ))))
+  refine ⟨max Y (1 / 2), le_max_right _ _, fun τ hτ => ?_⟩
+  obtain ⟨h1, h2, h3⟩ := hY τ.im (le_of_max_le_left hτ)
+  have herr := CKMRVDimEightKernels.norm_jInv_sub_exp_le_of_half_le h3
+  have htri := norm_sub_norm_le (cexp (-2 * π * I * (τ : ℂ))) (jInv τ)
+  have hce : ‖cexp (-2 * π * I * (τ : ℂ))‖ = Real.exp (2 * π * τ.im) := by
+    rw [Complex.norm_exp]; congr 1
+    have : (-2 * π * I * (τ : ℂ)) = ((-2 * π : ℝ) : ℂ) * (I * (τ : ℂ)) := by push_cast; ring
+    rw [this, Complex.re_ofReal_mul, Complex.I_mul_re, UpperHalfPlane.coe_im]; ring
+  rw [norm_sub_rev, hce] at htri
+  have htri2 := norm_sub_norm_le (jInv τ) (jInv z)
+  have he : Real.exp (2 * π * τ.im) = Real.exp (π * τ.im) ^ 2 := by
+    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+  have hpos := Real.exp_pos (π * τ.im)
+  nlinarith
+
+private lemma tau_decay_of_qSmall {N : ℍ → ℂ} (hN : QSmall N) (z : ℍ) :
+    ∃ Y C : ℝ, 1 / 2 ≤ Y ∧ 0 < C ∧ ∀ τ : ℍ, Y ≤ τ.im →
+      ‖N τ / (jInv τ - jInv z)‖ ≤ C * Real.exp (-4 * π * τ.im) := by
+  obtain ⟨M, hM, hN⟩ := hN
+  obtain ⟨Y, hY, hj⟩ := exists_jInv_sub_lower' z
+  refine ⟨Y, 4 * M + 1, hY, by positivity, fun τ hτ => ?_⟩
+  have hτ2 : 1 / 2 ≤ τ.im := hY.trans hτ
+  have hjτ := hj τ hτ
+  have hpos : 0 < (1 / 4 : ℝ) * Real.exp (2 * π * τ.im) := by positivity
+  have he : Real.exp (-2 * π * τ.im) * Real.exp (2 * π * τ.im) = 1 := by
+    rw [← Real.exp_add]; simp
+  have he4 : Real.exp (-4 * π * τ.im) = Real.exp (-2 * π * τ.im) ^ 2 := by
+    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+  rw [norm_div, div_le_iff₀ (hpos.trans_le hjτ)]
+  have h1 := hN τ hτ2
+  rw [norm_qn] at h1
+  have hq := Real.exp_pos (-2 * π * τ.im)
+  calc ‖N τ‖ ≤ M * Real.exp (-2 * π * τ.im) := h1
+    _ = 4 * M * Real.exp (-4 * π * τ.im) * ((1 / 4) * Real.exp (2 * π * τ.im)) := by
+        rw [he4]; linear_combination (-M * Real.exp (-2 * π * τ.im)) * he
+    _ ≤ (4 * M + 1) * Real.exp (-4 * π * τ.im) * ‖jInv τ - jInv z‖ := by
+        gcongr; linarith
+
+/-- **Plus sector at the cusp, to order `q²`:** for fixed `z`, `A₊(τ, z)` and `B₊(τ, z)` are
+`O(e^{-4π Im τ})` as `Im τ → ∞`, uniformly in `Re τ` (their `q_τ`-expansions start at `q_τ²`). -/
+theorem exists_plus_AB_tau_decay (z : ℍ) :
+    ∃ Y C : ℝ, 1 / 2 ≤ Y ∧ 0 < C ∧ ∀ τ : ℍ, Y ≤ τ.im →
+      ‖APlusKer τ z‖ ≤ C * Real.exp (-4 * π * τ.im) ∧
+      ‖BPlusKer τ z‖ ≤ C * Real.exp (-4 * π * τ.im) := by
+  obtain ⟨Ya, Ca, hYa, hCa, ha⟩ := tau_decay_of_qSmall (qSmall_cuspNumGa z) z
+  obtain ⟨Yb, Cb, hYb, hCb, hb⟩ := tau_decay_of_qSmall (qSmall_cuspNumGb z) z
+  obtain ⟨Yj, hYj, hj⟩ := exists_jInv_sub_lower' z
+  refine ⟨max (max Ya Yb) Yj, π / 3 * Ca + π / 18 * Cb, le_max_of_le_right hYj,
+    by positivity, fun τ hτ => ?_⟩
+  have hτa : Ya ≤ τ.im := le_trans (le_max_left _ _) (le_of_max_le_left hτ)
+  have hτb : Yb ≤ τ.im := le_trans (le_max_right _ _) (le_of_max_le_left hτ)
+  have hτj : Yj ≤ τ.im := le_of_max_le_right hτ
+  have hjne : jInv τ ≠ jInv z := fun h => by
+    have := hj τ hτj
+    rw [h, sub_self, norm_zero] at this
+    linarith [Real.exp_pos (2 * π * τ.im)]
+  have hGa := ha τ hτa
+  have hGb := hb τ hτb
+  rw [← Ga_eq_cusp_factor τ z hjne] at hGa
+  rw [← Gb_eq_cusp_factor τ z hjne] at hGb
+  have he := Real.exp_pos (-4 * π * τ.im)
+  have hA : ‖APlusKer τ z‖ = π / 3 * ‖Ga τ z‖ := by
+    unfold APlusKer
+    rw [norm_mul, norm_div, norm_mul, Complex.norm_I, one_mul, Complex.norm_real,
+      Real.norm_of_nonneg Real.pi_pos.le, Complex.norm_ofNat]
+  have hB : ‖BPlusKer τ z‖ = π / 18 * ‖Gb τ z‖ := by
+    unfold BPlusKer
+    rw [norm_mul, norm_div, norm_mul, norm_neg, Complex.norm_I, one_mul, Complex.norm_real,
+      Real.norm_of_nonneg Real.pi_pos.le, Complex.norm_ofNat]
+  have hpa : 0 ≤ π / 3 * Ca := by positivity
+  have hpb : 0 ≤ π / 18 * Cb := by positivity
+  constructor
+  · rw [hA]
+    calc π / 3 * ‖Ga τ z‖ ≤ π / 3 * (Ca * Real.exp (-4 * π * τ.im)) := by gcongr
+      _ ≤ _ := by rw [← mul_assoc]; gcongr; linarith
+  · rw [hB]
+    calc π / 18 * ‖Gb τ z‖ ≤ π / 18 * (Cb * Real.exp (-4 * π * τ.im)) := by gcongr
+      _ ≤ _ := by rw [← mul_assoc]; gcongr; linarith
+
+
+/-! #### Growth of `g3` high up (`τ` fixed) -/
+
+private lemma exp_two_pi_mul_inv (y : ℝ) :
+    Real.exp (-2 * π * y) * Real.exp (2 * π * y) = 1 := by
+  rw [← Real.exp_add]; simp
+
+/-- For fixed `τ`, eventually in `w`: `e^{2π Im w} / 4 ≤ ‖j(τ) - j(w)‖`. -/
+lemma exists_jInv_sub_lower_w (τ : ℍ) :
+    ∃ Y : ℝ, 1 / 2 ≤ Y ∧ ∀ w : ℍ, Y ≤ w.im →
+      (1 / 4 : ℝ) * Real.exp (2 * π * w.im) ≤ ‖jInv τ - jInv w‖ := by
+  obtain ⟨Y, hY, h⟩ := exists_jInv_sub_lower' τ
+  exact ⟨Y, hY, fun w hw => by rw [norm_sub_rev]; exact h w hw⟩
+
+/-- Bound for the `w`-dependent building blocks of `g3PlusP1`, `g3PlusP2` high up. -/
+private lemma norm_blocks_high {τ w : ℍ} (hw : 1 / 2 ≤ w.im)
+    (hJ : (1 / 4 : ℝ) * Real.exp (2 * π * w.im) ≤ ‖jInv τ - jInv w‖) :
+    ‖K12 τ w‖ ≤ ‖ModularForm.discriminant τ‖ * (400 ^ 2 * 800 * (2 ^ 40) ^ 2 * 4) *
+        Real.exp (2 * π * w.im) ∧
+      ‖K14 τ w‖ ≤ ‖E₄ τ ^ 2 * E₆ τ‖ * (2 ^ 40 * 4) ∧
+      ‖(ModularForm.discriminant w)⁻¹‖ ≤ 2 ^ 40 * Real.exp (2 * π * w.im) := by
+  obtain ⟨-, b4, b6⟩ := norm_E2_E₄_E₆_le_of_half_le hw
+  have hD := (norm_discriminant_bounds_of_half_le hw).1
+  set e := Real.exp (2 * π * w.im)
+  set e' := Real.exp (-2 * π * w.im)
+  have hee : e' * e = 1 := exp_two_pi_mul_inv w.im
+  have he : 0 < e := Real.exp_pos _
+  have he' : 0 < e' := Real.exp_pos _
+  have hDpos : 0 < ‖ModularForm.discriminant w‖ := lt_of_lt_of_le (by positivity) hD
+  have hJpos : 0 < ‖jInv τ - jInv w‖ := lt_of_lt_of_le (by positivity) hJ
+  have hDinv : ‖(ModularForm.discriminant w)⁻¹‖ ≤ 2 ^ 40 * e := by
+    rw [norm_inv, inv_le_iff_one_le_mul₀ hDpos]
+    calc (1 : ℝ) = 2 ^ 40 * e * ((1 / 2 ^ 40) * e') := by field_simp; linarith
+      _ ≤ 2 ^ 40 * e * ‖ModularForm.discriminant w‖ := by gcongr
+  have hJinv : ‖jInv τ - jInv w‖⁻¹ ≤ 4 * e' := by
+    rw [inv_le_iff_one_le_mul₀ hJpos]
+    calc (1 : ℝ) = 4 * e' * ((1 / 4) * e) := by linear_combination -hee
+      _ ≤ 4 * e' * ‖jInv τ - jInv w‖ := by gcongr
+  refine ⟨?_, ?_, hDinv⟩
+  · have : K12 τ w = ModularForm.discriminant τ * (E₄ w ^ 2 * E₆ w) *
+        ((ModularForm.discriminant w)⁻¹) ^ 2 * (jInv τ - jInv w)⁻¹ := by
+      unfold K12; field_simp
+    rw [this, norm_mul, norm_mul, norm_mul, norm_pow, norm_inv (jInv τ - jInv w), norm_mul,
+      norm_pow]
+    calc ‖ModularForm.discriminant τ‖ * (‖E₄ w‖ ^ 2 * ‖E₆ w‖) *
+          ‖(ModularForm.discriminant w)⁻¹‖ ^ 2 * ‖jInv τ - jInv w‖⁻¹
+        ≤ ‖ModularForm.discriminant τ‖ * (400 ^ 2 * 800) * (2 ^ 40 * e) ^ 2 * (4 * e') := by
+          gcongr
+      _ = _ := by linear_combination (‖ModularForm.discriminant τ‖ * (400 ^ 2 * 800) *
+            (2 ^ 40) ^ 2 * 4 * e) * hee
+  · have : K14 τ w = (E₄ τ ^ 2 * E₆ τ) * (ModularForm.discriminant w)⁻¹ *
+        (jInv τ - jInv w)⁻¹ := by
+      unfold K14; field_simp
+    rw [this, norm_mul, norm_mul, norm_inv (jInv τ - jInv w)]
+    calc ‖E₄ τ ^ 2 * E₆ τ‖ * ‖(ModularForm.discriminant w)⁻¹‖ * ‖jInv τ - jInv w‖⁻¹
+        ≤ ‖E₄ τ ^ 2 * E₆ τ‖ * (2 ^ 40 * e) * (4 * e') := by gcongr
+      _ = _ := by linear_combination (‖E₄ τ ^ 2 * E₆ τ‖ * 2 ^ 40 * 4) * hee
+
+/-- A combination `a K₁₂ + b E₂(w) K₁₄ + c K₁₄ + d E₂(w)/Δ(w) + e/Δ(w)` is `O(e^{2π Im w})`. -/
+private lemma norm_comb_high {τ w : ℍ} (hw : 1 / 2 ≤ w.im)
+    (hJ : (1 / 4 : ℝ) * Real.exp (2 * π * w.im) ≤ ‖jInv τ - jInv w‖) (a b c d e : ℂ) :
+    ‖a * K12 τ w + b * (E2 w * K14 τ w) + c * K14 τ w +
+        d * (E2 w * (ModularForm.discriminant w)⁻¹) + e * (ModularForm.discriminant w)⁻¹‖ ≤
+      (‖a‖ * (‖ModularForm.discriminant τ‖ * (400 ^ 2 * 800 * (2 ^ 40) ^ 2 * 4)) +
+        ‖b‖ * (40 * (‖E₄ τ ^ 2 * E₆ τ‖ * (2 ^ 40 * 4))) +
+        ‖c‖ * (‖E₄ τ ^ 2 * E₆ τ‖ * (2 ^ 40 * 4)) + ‖d‖ * (40 * 2 ^ 40) + ‖e‖ * 2 ^ 40) *
+        Real.exp (2 * π * w.im) := by
+  obtain ⟨h12, h14, hD⟩ := norm_blocks_high hw hJ
+  obtain ⟨b2, -, -⟩ := norm_E2_E₄_E₆_le_of_half_le hw
+  have he1 : 1 ≤ Real.exp (2 * π * w.im) := Real.one_le_exp (by positivity)
+  set E := Real.exp (2 * π * w.im)
+  set k14 := ‖E₄ τ ^ 2 * E₆ τ‖ * (2 ^ 40 * 4)
+  have hk14 : 0 ≤ k14 := by positivity
+  have t1 : ‖a * K12 τ w‖ ≤ ‖a‖ * (‖ModularForm.discriminant τ‖ *
+      (400 ^ 2 * 800 * (2 ^ 40) ^ 2 * 4)) * E := by
+    rw [norm_mul, mul_assoc]; gcongr
+  have t2 : ‖b * (E2 w * K14 τ w)‖ ≤ ‖b‖ * (40 * k14) * E := by
+    have h : ‖E2 w‖ * ‖K14 τ w‖ ≤ 40 * k14 * E :=
+      (mul_le_mul b2 h14 (norm_nonneg _) (by norm_num)).trans
+        (le_mul_of_one_le_right (by positivity) he1)
+    rw [norm_mul, norm_mul, mul_assoc]
+    exact mul_le_mul_of_nonneg_left h (norm_nonneg _)
+  have t3 : ‖c * K14 τ w‖ ≤ ‖c‖ * k14 * E := by
+    rw [norm_mul, mul_assoc]; gcongr
+    exact h14.trans (le_mul_of_one_le_right hk14 he1)
+  have t4 : ‖d * (E2 w * (ModularForm.discriminant w)⁻¹)‖ ≤ ‖d‖ * (40 * 2 ^ 40) * E := by
+    have h : ‖E2 w‖ * ‖(ModularForm.discriminant w)⁻¹‖ ≤ 40 * 2 ^ 40 * E := by
+      have := mul_le_mul b2 hD (norm_nonneg _) (by norm_num)
+      linarith
+    rw [norm_mul, norm_mul, mul_assoc]
+    exact mul_le_mul_of_nonneg_left h (norm_nonneg _)
+  have t5 : ‖e * (ModularForm.discriminant w)⁻¹‖ ≤ ‖e‖ * 2 ^ 40 * E := by
+    rw [norm_mul, mul_assoc]; gcongr
+  calc _ ≤ ‖a * K12 τ w‖ + ‖b * (E2 w * K14 τ w)‖ + ‖c * K14 τ w‖ +
+        ‖d * (E2 w * (ModularForm.discriminant w)⁻¹)‖ + ‖e * (ModularForm.discriminant w)⁻¹‖ := by
+        refine (norm_add_le _ _).trans ?_; gcongr
+        refine (norm_add_le _ _).trans ?_; gcongr
+        refine (norm_add_le _ _).trans ?_; gcongr
+        exact norm_add_le _ _
+    _ ≤ _ := by linarith
+
+private lemma g3PlusP1_eq_comb (τ w : ℍ) :
+    g3PlusP1 τ w = (2 + (2 * π * I / 3) * (τ : ℂ) * E2 τ) * K12 τ w +
+      (-(2 * π * I / 3) * (τ : ℂ)) * (E2 w * K14 τ w) + 0 * K14 τ w +
+      ((π * I * (τ : ℂ) * Xc τ + 6 * Yc τ) / 432) *
+        (E2 w * (ModularForm.discriminant w)⁻¹) + 0 * (ModularForm.discriminant w)⁻¹ := by
+  have hd := disc_ne_zero w
+  unfold g3PlusP1; field_simp; ring
+
+private lemma g3PlusP2_eq_comb (τ w : ℍ) :
+    g3PlusP2 τ w = 0 * K12 τ w + 0 * (E2 w * K14 τ w) + (-2 * (τ : ℂ)) * K14 τ w +
+      0 * (E2 w * (ModularForm.discriminant w)⁻¹) +
+      ((τ : ℂ) * Xc τ / 144 - I * Yc τ / (24 * π)) * (ModularForm.discriminant w)⁻¹ := by
+  have hd := disc_ne_zero w
+  unfold g3PlusP2; field_simp; ring
+
+/-- **Growth of `g3Plus` high up.** For fixed `τ`, `‖g3Plus τ w‖ ≤ C (1 + ‖w‖)² e^{2π Im w}` for
+`Im w` large (dimension `24`: the `S`-transformed kernel grows like `1/q_w`). -/
+theorem exists_g3Plus_high_bound (τ : ℍ) (hτ : 1 / 2 ≤ τ.im) (hre : |τ.re| ≤ 1) :
+    ∃ C Y₀ : ℝ, 0 ≤ C ∧ 1 / 2 ≤ Y₀ ∧ ∀ w : ℍ, Y₀ ≤ w.im →
+      ‖g3Plus τ w‖ ≤ C * (1 + ‖(w : ℂ)‖) ^ 2 * Real.exp (2 * π * w.im) := by
+  obtain ⟨Y, hY, hJ⟩ := exists_jInv_sub_lower_w τ
+  obtain ⟨Cφ, hCφ, hφ⟩ := kernel_plus_bounds_of_jInv_bound (R := 1) zero_le_one
+    (by norm_num : (0 : ℝ) < 1 / 8)
+  set k1 : ℝ := ‖2 + (2 * π * I / 3) * (τ : ℂ) * E2 τ‖ *
+      (‖ModularForm.discriminant τ‖ * (400 ^ 2 * 800 * (2 ^ 40) ^ 2 * 4)) +
+    ‖-(2 * π * I / 3) * (τ : ℂ)‖ * (40 * (‖E₄ τ ^ 2 * E₆ τ‖ * (2 ^ 40 * 4))) +
+    ‖(0 : ℂ)‖ * (‖E₄ τ ^ 2 * E₆ τ‖ * (2 ^ 40 * 4)) +
+    ‖(π * I * (τ : ℂ) * Xc τ + 6 * Yc τ) / 432‖ * (40 * 2 ^ 40) + ‖(0 : ℂ)‖ * 2 ^ 40
+  set k2 : ℝ := ‖(0 : ℂ)‖ * (‖ModularForm.discriminant τ‖ * (400 ^ 2 * 800 * (2 ^ 40) ^ 2 * 4)) +
+    ‖(0 : ℂ)‖ * (40 * (‖E₄ τ ^ 2 * E₆ τ‖ * (2 ^ 40 * 4))) +
+    ‖-2 * (τ : ℂ)‖ * (‖E₄ τ ^ 2 * E₆ τ‖ * (2 ^ 40 * 4)) +
+    ‖(0 : ℂ)‖ * (40 * 2 ^ 40) +
+    ‖(τ : ℂ) * Xc τ / 144 - I * Yc τ / (24 * π)‖ * 2 ^ 40
+  have hk1 : 0 ≤ k1 := by positivity
+  have hk2 : 0 ≤ k2 := by positivity
+  refine ⟨Cφ + k1 + k2, max Y τ.im, by positivity, le_max_of_le_left hY, fun w hw => ?_⟩
+  have hwY : Y ≤ w.im := le_of_max_le_left hw
+  have hwτ : τ.im ≤ w.im := le_of_max_le_right hw
+  have hw2 : 1 / 2 ≤ w.im := hY.trans hwY
+  have hJw := hJ w hwY
+  set E := Real.exp (2 * π * w.im)
+  have hE1 : 1 ≤ E := Real.one_le_exp (by positivity)
+  have hEτ : Real.exp (2 * π * τ.im) ≤ E := Real.exp_le_exp.mpr (by nlinarith [Real.pi_pos])
+  have hden : (1 / 8 : ℝ) * (Real.exp (2 * π * τ.im) + E) ≤ ‖jInv τ - jInv w‖ := by linarith
+  have hφw := (hφ τ w hτ hw2 hre hden).2.2
+  have hφ' : ‖PhiPlus τ w‖ ≤ Cφ := hφw.trans (mul_le_of_le_one_right hCφ.le
+    (Real.exp_le_one_iff.mpr (by nlinarith [Real.pi_pos, w.im_pos])))
+  have hP1 : ‖g3PlusP1 τ w‖ ≤ k1 * E := by
+    rw [g3PlusP1_eq_comb]; exact norm_comb_high hw2 hJw _ _ _ _ _
+  have hP2 : ‖g3PlusP2 τ w‖ ≤ k2 * E := by
+    rw [g3PlusP2_eq_comb]; exact norm_comb_high hw2 hJw _ _ _ _ _
+  set r := ‖(w : ℂ)‖
+  have hr : 0 ≤ r := norm_nonneg _
+  rw [g3Plus_eq_quad]
+  calc ‖(w : ℂ) ^ 2 * PhiPlus τ w + (w : ℂ) * g3PlusP1 τ w + g3PlusP2 τ w‖
+      ≤ r ^ 2 * Cφ + r * (k1 * E) + k2 * E := by
+        refine (norm_add_le _ _).trans ?_
+        gcongr
+        · refine (norm_add_le _ _).trans ?_
+          rw [norm_mul, norm_mul, norm_pow]
+          gcongr
+    _ ≤ (Cφ + k1 + k2) * (1 + r) ^ 2 * E := by
+        have h1 : r ^ 2 ≤ (1 + r) ^ 2 := by nlinarith
+        have h2 : r ≤ (1 + r) ^ 2 := by nlinarith
+        have h3 : 1 ≤ (1 + r) ^ 2 := by nlinarith
+        have hCφ0 := hCφ.le
+        nlinarith [mul_le_mul h1 hE1 zero_le_one (by positivity : (0:ℝ) ≤ (1 + r) ^ 2),
+          mul_le_mul_of_nonneg_right h2 (by positivity : (0:ℝ) ≤ E),
+          mul_le_mul_of_nonneg_right h3 (by positivity : (0:ℝ) ≤ E)]
+
+
+private lemma norm_invs_high {τ w : ℍ} (hw : 1 / 2 ≤ w.im)
+    (hJ : (1 / 4 : ℝ) * Real.exp (2 * π * w.im) ≤ ‖jInv τ - jInv w‖) :
+    ‖(ModularForm.discriminant w)⁻¹‖ ≤ 2 ^ 40 * Real.exp (2 * π * w.im) ∧
+      ‖(jInv τ - jInv w)⁻¹‖ ≤ 4 * Real.exp (-2 * π * w.im) := by
+  have hD := (norm_discriminant_bounds_of_half_le hw).1
+  have hee := exp_two_pi_mul_inv w.im
+  have he := Real.exp_pos (2 * π * w.im)
+  have he' := Real.exp_pos (-2 * π * w.im)
+  have hDpos : 0 < ‖ModularForm.discriminant w‖ := lt_of_lt_of_le (by positivity) hD
+  have hJpos : 0 < ‖jInv τ - jInv w‖ := lt_of_lt_of_le (by positivity) hJ
+  constructor
+  · rw [norm_inv, inv_le_iff_one_le_mul₀ hDpos]
+    calc (1 : ℝ) = 2 ^ 40 * Real.exp (2 * π * w.im) *
+          ((1 / 2 ^ 40) * Real.exp (-2 * π * w.im)) := by
+          linear_combination -hee
+      _ ≤ _ := by gcongr
+  · rw [norm_inv, inv_le_iff_one_le_mul₀ hJpos]
+    calc (1 : ℝ) = 4 * Real.exp (-2 * π * w.im) * ((1 / 4) * Real.exp (2 * π * w.im)) := by
+          linear_combination -hee
+      _ ≤ _ := by gcongr
+
+private lemma g3Minus_eq_comb (τ w : ℍ) (hne : jInv τ ≠ jInv w) :
+    g3Minus τ w = I / (1728 * π) *
+      ((-2 * 1728 * ModularForm.discriminant τ) *
+          (mc0 w * ((ModularForm.discriminant w)⁻¹ * (jInv τ - jInv w)⁻¹)) +
+        (E₄ τ * E₆ τ * psi2 τ * jInv τ + E₄ τ ^ 2 * psi4 τ * (1728 - jInv τ)) *
+          (mc1 w * ((ModularForm.discriminant w)⁻¹ * (jInv τ - jInv w)⁻¹)) +
+        (-(E₄ τ * E₆ τ * psi2 τ) + E₄ τ ^ 2 * psi4 τ) *
+          (mc2 w * ((ModularForm.discriminant w)⁻¹ * (jInv τ - jInv w)⁻¹)) +
+        (-2 * 1728 * ModularForm.discriminant τ + 2 * (E₄ τ * E₆ τ * psi2 τ) -
+          2 * (E₄ τ ^ 2 * psi4 τ)) * (mc1 w * (ModularForm.discriminant w)⁻¹)) := by
+  have hd := disc_ne_zero w
+  have hJ : jInv τ - jInv w ≠ 0 := sub_ne_zero.mpr hne
+  have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  rw [g3Minus_eq]
+  unfold minusForm
+  field_simp
+  ring
+
+/-- **Growth of `g3Minus` high up.** For fixed `τ`, `‖g3Minus τ w‖ ≤ C (1 + ‖w‖)² e^{2π Im w}`
+for `Im w` large (in fact `(1 + ‖w‖)¹` suffices; the square matches `exists_g3Plus_high_bound`). -/
+theorem exists_g3Minus_high_bound (τ : ℍ) (_hτ : 1 / 2 ≤ τ.im) (_hre : |τ.re| ≤ 1) :
+    ∃ C Y₀ : ℝ, 0 ≤ C ∧ 1 / 2 ≤ Y₀ ∧ ∀ w : ℍ, Y₀ ≤ w.im →
+      ‖g3Minus τ w‖ ≤ C * (1 + ‖(w : ℂ)‖) ^ 2 * Real.exp (2 * π * w.im) := by
+  obtain ⟨Y, hY, hJ⟩ := exists_jInv_sub_lower_w τ
+  obtain ⟨CL, hCL, hL⟩ := exists_bound_L_sub_pi_I_mul_of_half_le
+  set a0 : ℂ := -2 * 1728 * ModularForm.discriminant τ with ha0
+  set a1 : ℂ := E₄ τ * E₆ τ * psi2 τ * jInv τ + E₄ τ ^ 2 * psi4 τ * (1728 - jInv τ) with ha1
+  set a2 : ℂ := -(E₄ τ * E₆ τ * psi2 τ) + E₄ τ ^ 2 * psi4 τ with ha2
+  set a3 : ℂ := -2 * 1728 * ModularForm.discriminant τ + 2 * (E₄ τ * E₆ τ * psi2 τ) -
+    2 * (E₄ τ ^ 2 * psi4 τ) with ha3
+  set k0 : ℝ := 400 ^ 2 * 800 * (CL + π) * (2 ^ 40) ^ 2 * 4
+  set k1 : ℝ := 16 * 2 ^ 40 * 4
+  set k2 : ℝ := 400 * 800 * (16 ^ 2 + 81 ^ 2) * (2 ^ 40) ^ 2 * 4
+  set k3 : ℝ := 16 * 2 ^ 40
+  set C : ℝ := ‖I / (1728 * π)‖ * (‖a0‖ * k0 + ‖a1‖ * k1 + ‖a2‖ * k2 + ‖a3‖ * k3)
+  refine ⟨C, Y, by positivity, hY, fun w hw => ?_⟩
+  have hw2 : 1 / 2 ≤ w.im := hY.trans hw
+  have hJw := hJ w hw
+  obtain ⟨hDi, hJi⟩ := norm_invs_high hw2 hJw
+  obtain ⟨-, b4, b6⟩ := norm_E2_E₄_E₆_le_of_half_le hw2
+  have hee := exp_two_pi_mul_inv w.im
+  set E := Real.exp (2 * π * w.im)
+  set E' := Real.exp (-2 * π * w.im)
+  have hE1 : 1 ≤ E := Real.one_le_exp (by positivity)
+  have hE'0 : 0 ≤ E' := (Real.exp_pos _).le
+  set r := ‖(w : ℂ)‖
+  have hr : 0 ≤ r := norm_nonneg _
+  have hJne : jInv τ ≠ jInv w := fun h => by
+    rw [h, sub_self, norm_zero] at hJw; linarith [Real.exp_pos (2 * π * w.im)]
+  have hθ4 : ‖theta4 w ^ 4‖ ≤ 16 := by
+    rw [norm_pow]
+    have := (norm_theta4_bounds_of_half_le hw2).2
+    calc ‖theta4 w‖ ^ 4 ≤ 2 ^ 4 := by gcongr
+      _ = 16 := by norm_num
+  have hθ3 : ‖theta3 w ^ 4‖ ≤ 16 := by
+    rw [norm_pow]
+    have := (norm_theta3_bounds_of_half_le hw2).2
+    calc ‖theta3 w‖ ^ 4 ≤ 2 ^ 4 := by gcongr
+      _ = 16 := by norm_num
+  have hθ2 : ‖theta2 w ^ 4‖ ≤ 81 := by
+    have := (norm_theta2_pow_four_bounds_of_half_le hw2).2
+    have : Real.exp (-π * w.im) ≤ 1 :=
+      Real.exp_le_one_iff.mpr (by nlinarith [Real.pi_pos, w.im_pos])
+    nlinarith
+  have hLw : ‖L w‖ ≤ (CL + π) * (1 + r) := by
+    have h := hL w hw2
+    have h2 : ‖(π * I * (w : ℂ))‖ = π * r := by
+      rw [norm_mul, norm_mul, Complex.norm_I, Complex.norm_real,
+        Real.norm_of_nonneg Real.pi_pos.le, mul_one]
+    have h3 := norm_le_norm_add_norm_sub' (L w) (π * I * (w : ℂ))
+    rw [h2] at h3
+    nlinarith [Real.pi_pos]
+  have hDJ : ‖(ModularForm.discriminant w)⁻¹ * (jInv τ - jInv w)⁻¹‖ ≤ 2 ^ 40 * 4 := by
+    rw [norm_mul]
+    calc _ ≤ (2 ^ 40 * E) * (4 * E') := by gcongr
+      _ = 2 ^ 40 * 4 := by linear_combination (2 ^ 40 * 4 : ℝ) * hee
+  have t0 : ‖mc0 w * ((ModularForm.discriminant w)⁻¹ * (jInv τ - jInv w)⁻¹)‖ ≤
+      k0 * (1 + r) * E := by
+    have : mc0 w * ((ModularForm.discriminant w)⁻¹ * (jInv τ - jInv w)⁻¹) =
+        E₄ w ^ 2 * E₆ w * L w * (ModularForm.discriminant w)⁻¹ ^ 2 * (jInv τ - jInv w)⁻¹ := by
+      unfold mc0; rw [div_eq_mul_inv]; ring
+    rw [this, norm_mul, norm_mul, norm_mul, norm_mul, norm_pow, norm_pow]
+    calc ‖E₄ w‖ ^ 2 * ‖E₆ w‖ * ‖L w‖ * ‖(ModularForm.discriminant w)⁻¹‖ ^ 2 *
+          ‖(jInv τ - jInv w)⁻¹‖
+        ≤ 400 ^ 2 * 800 * ((CL + π) * (1 + r)) * (2 ^ 40 * E) ^ 2 * (4 * E') := by gcongr
+      _ = k0 * (1 + r) * E := by
+        linear_combination (400 ^ 2 * 800 * (CL + π) * (1 + r) * (2 ^ 40) ^ 2 * 4 * E) * hee
+  have t1 : ‖mc1 w * ((ModularForm.discriminant w)⁻¹ * (jInv τ - jInv w)⁻¹)‖ ≤
+      k1 * (1 + r) * E := by
+    rw [norm_mul]; unfold mc1
+    calc ‖theta4 w ^ 4‖ * ‖(ModularForm.discriminant w)⁻¹ * (jInv τ - jInv w)⁻¹‖
+        ≤ 16 * (2 ^ 40 * 4) := by gcongr
+      _ ≤ k1 * (1 + r) * E := by
+        have : (1 : ℝ) ≤ (1 + r) * E := by nlinarith
+        nlinarith
+  have t2 : ‖mc2 w * ((ModularForm.discriminant w)⁻¹ * (jInv τ - jInv w)⁻¹)‖ ≤
+      k2 * (1 + r) * E := by
+    have : mc2 w * ((ModularForm.discriminant w)⁻¹ * (jInv τ - jInv w)⁻¹) =
+        E₄ w * E₆ w * ((theta3 w ^ 4) ^ 2 - (theta2 w ^ 4) ^ 2) *
+          (ModularForm.discriminant w)⁻¹ ^ 2 * (jInv τ - jInv w)⁻¹ := by
+      unfold mc2; rw [div_eq_mul_inv]; ring
+    have hθ : ‖(theta3 w ^ 4) ^ 2 - (theta2 w ^ 4) ^ 2‖ ≤ 16 ^ 2 + 81 ^ 2 := by
+      refine (norm_sub_le _ _).trans ?_
+      have h1 : ‖(theta3 w ^ 4) ^ 2‖ ≤ 16 ^ 2 := by
+        rw [norm_pow (theta3 w ^ 4)]; exact pow_le_pow_left₀ (norm_nonneg _) hθ3 2
+      have h2 : ‖(theta2 w ^ 4) ^ 2‖ ≤ 81 ^ 2 := by
+        rw [norm_pow (theta2 w ^ 4)]; exact pow_le_pow_left₀ (norm_nonneg _) hθ2 2
+      linarith
+    rw [this, norm_mul, norm_mul, norm_mul, norm_mul, norm_pow]
+    calc ‖E₄ w‖ * ‖E₆ w‖ * ‖(theta3 w ^ 4) ^ 2 - (theta2 w ^ 4) ^ 2‖ *
+          ‖(ModularForm.discriminant w)⁻¹‖ ^ 2 * ‖(jInv τ - jInv w)⁻¹‖
+        ≤ 400 * 800 * (16 ^ 2 + 81 ^ 2) * (2 ^ 40 * E) ^ 2 * (4 * E') := by gcongr
+      _ = k2 * E := by
+        linear_combination (400 * 800 * (16 ^ 2 + 81 ^ 2) * (2 ^ 40) ^ 2 * 4 * E) * hee
+      _ ≤ k2 * (1 + r) * E := by
+        have : 0 ≤ k2 * E := by positivity
+        nlinarith
+  have t3 : ‖mc1 w * (ModularForm.discriminant w)⁻¹‖ ≤ k3 * (1 + r) * E := by
+    rw [norm_mul]; unfold mc1
+    calc ‖theta4 w ^ 4‖ * ‖(ModularForm.discriminant w)⁻¹‖ ≤ 16 * (2 ^ 40 * E) := by gcongr
+      _ ≤ k3 * (1 + r) * E := by
+        have : 0 ≤ 16 * 2 ^ 40 * E := by positivity
+        nlinarith
+  rw [g3Minus_eq_comb τ w hJne, norm_mul, ← ha3, ← ha1, ← ha2, ← ha0]
+  have hCdef : C = ‖I / (1728 * π)‖ * (‖a0‖ * k0 + ‖a1‖ * k1 + ‖a2‖ * k2 + ‖a3‖ * k3) := rfl
+  have hS0 : 0 ≤ ‖a0‖ * k0 + ‖a1‖ * k1 + ‖a2‖ * k2 + ‖a3‖ * k3 := by positivity
+  clear_value a0 a1 a2 a3 k0 k1 k2 k3 C E E' r
+  generalize mc0 w * ((ModularForm.discriminant w)⁻¹ * (jInv τ - jInv w)⁻¹) = X0 at t0 ⊢
+  generalize mc1 w * ((ModularForm.discriminant w)⁻¹ * (jInv τ - jInv w)⁻¹) = X1 at t1 ⊢
+  generalize mc2 w * ((ModularForm.discriminant w)⁻¹ * (jInv τ - jInv w)⁻¹) = X2 at t2 ⊢
+  generalize mc1 w * (ModularForm.discriminant w)⁻¹ = X3 at t3 ⊢
+  have hsum : ‖a0 * X0 + a1 * X1 + a2 * X2 + a3 * X3‖ ≤
+      (‖a0‖ * k0 + ‖a1‖ * k1 + ‖a2‖ * k2 + ‖a3‖ * k3) * ((1 + r) * E) := by
+    have n1 := norm_add_le (a0 * X0 + a1 * X1 + a2 * X2) (a3 * X3)
+    have n2 := norm_add_le (a0 * X0 + a1 * X1) (a2 * X2)
+    have n3 := norm_add_le (a0 * X0) (a1 * X1)
+    simp only [norm_mul] at n1 n2 n3
+    have := mul_le_mul_of_nonneg_left t0 (norm_nonneg a0)
+    have := mul_le_mul_of_nonneg_left t1 (norm_nonneg a1)
+    have := mul_le_mul_of_nonneg_left t2 (norm_nonneg a2)
+    have := mul_le_mul_of_nonneg_left t3 (norm_nonneg a3)
+    linarith
+  have hsq : (1 + r) * E ≤ (1 + r) ^ 2 * E := by
+    have : 0 ≤ r * (1 + r) * E := by positivity
+    nlinarith
+  calc ‖I / (1728 * π)‖ * ‖a0 * X0 + a1 * X1 + a2 * X2 + a3 * X3‖
+      ≤ ‖I / (1728 * π)‖ *
+        ((‖a0‖ * k0 + ‖a1‖ * k1 + ‖a2‖ * k2 + ‖a3‖ * k3) * ((1 + r) ^ 2 * E)) :=
+        mul_le_mul_of_nonneg_left (hsum.trans (mul_le_mul_of_nonneg_left hsq hS0))
+          (norm_nonneg _)
+    _ = C * (1 + r) ^ 2 * E := by rw [hCdef]; ring
 
 end
 
