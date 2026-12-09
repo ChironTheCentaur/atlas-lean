@@ -409,4 +409,87 @@ info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.kernel_bounds_of_de
 #guard_msgs (whitespace := lax) in
 #print axioms kernel_bounds_of_denom_bounds
 
+/-! ### Section 3C: holomorphy off the orbit and exported contour bounds -/
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.continuousOn_kernels'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms continuousOn_kernels
+
+-- Name too long for one line: match the axiom list as a substring.
+/--
+differentiableAt_kernels_z_of_orbit_disjoint' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax, substring := true) in
+#print axioms differentiableAt_kernels_z_of_orbit_disjoint
+
+-- Name too long for one line: match the axiom list as a substring.
+/--
+differentiableAt_kernels_tau_of_orbit_disjoint' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax, substring := true) in
+#print axioms differentiableAt_kernels_tau_of_orbit_disjoint
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_tendsto_AMinusKer_at_self'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_tendsto_AMinusKer_at_self
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_bound_on_line_one'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_bound_on_line_one
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_bound_on_line_three_halves'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_bound_on_line_three_halves
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_bound_on_detour_and_ray'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_bound_on_detour_and_ray
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_bound_hi_on_detour_and_ray'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_bound_hi_on_detour_and_ray
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_bound_hi_on_ray'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_bound_hi_on_ray
+
 end MathlibExtTest.Analysis.Fourier.CKMRVDimTwentyFourKernels
