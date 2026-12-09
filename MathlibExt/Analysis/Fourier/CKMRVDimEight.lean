@@ -15921,4 +15921,29 @@ private theorem ckmrv_dimEight_of_samples (Sp : Sector.plus.Samples)
 
 end ExpansionBuild
 
+/-! ### Section 6C: the sampling inputs and `CKMRV 8 1` -/
+
+section SamplesBuild
+
+open MathlibExt.Analysis.Fourier.CKMRVGeneratingSeries
+
+/-- **`Sector.Samples` for each sector**, from the sample identities of Section 4G
+(height `11/10`). -/
+private noncomputable def Sector.samplesData (s : Sector) : s.Samples where
+  height := 11 / 10
+  eval τ hτ m := by rw [qExp]; exact s.globF_sample_eval hτ m.2
+  deriv τ hτ m := by rw [dExp, qExp]; exact s.globF_sample_deriv hτ m.2
+
+end SamplesBuild
+
+@[expose] public section
+
+/-- **CKMRV in dimension 8** (Cohn–Kumar–Miller–Radchenko–Viazovska): on `ℝ⁸` the map sending a
+radial Schwartz function `f` to the values and radial derivatives of `f` and `𝓕 f` at the radii
+`√(2m)`, `m ≥ 1`, is a bijection onto rapidly decreasing sample data. -/
+theorem ckmrv_dimEight : CKMRV 8 1 :=
+  ckmrv_dimEight_of_samples Sector.plus.samplesData Sector.minus.samplesData
+
+end
+
 end MathlibExt.Analysis.Fourier.CKMRVDimEight

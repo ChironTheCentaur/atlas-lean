@@ -27,4 +27,12 @@ info: 'MathlibExt.Analysis.Fourier.CKMRVDimEight.ckmrv_dimEight_of_generatingDat
 #guard_msgs in
 #print axioms ckmrv_dimEight_of_generatingData
 
+example : CKMRV 8 1 := ckmrv_dimEight
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimEight.ckmrv_dimEight' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ckmrv_dimEight
+
 end MathlibExtTest.Analysis.Fourier.CKMRVDimEight
