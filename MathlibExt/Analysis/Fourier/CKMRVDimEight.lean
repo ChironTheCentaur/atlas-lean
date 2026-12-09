@@ -8147,4 +8147,678 @@ private lemma Sector.g3B_tau_S_smul (s : Sector) (τ z : ℍ) :
 
 end U2Kernel
 
+/-! ### Section 5C: height-`1` operators of strip kernels on `0 < Re τ < 1`
+
+The `U₂` component of the cocycle needs the height-`1` rectangular operator of kernels that are
+neither `1`-periodic in `τ` nor regular at `z = τ` (`H₂` and `P_S`). They are built here on the
+strip `0 < Re τ < 1`, `Im τ > 11/10`, where no orbit point of `τ` meets the contour. -/
+
+section StripFamily
+
+/-- The open strip `0 < Re τ < 1`, `Im τ > 11/10`. -/
+private def hiStrip : Set ℂ := {w | 11 / 10 < w.im ∧ 0 < w.re ∧ w.re < 1}
+
+/-- A kernel `K(τ, z)` for the height-`1` operator on the strip: holomorphic in `z` and in `τ`
+off the `SL(2, ℤ)`-orbit, with ray and line bounds uniform on boxes of the strip. Its
+`S`-transformed partner is `g₃(τ, z) = c z² K(τ, S•z)`. -/
+private structure StripKer where
+  /-- The kernel. -/
+  K : ℍ → ℍ → ℂ
+  /-- The constant of the `S`-transformed partner. -/
+  c : ℂ
+  diff_z : ∀ {τ z : ℍ}, (∀ γ : SL(2, ℤ), z ≠ γ • τ) →
+    DifferentiableAt ℂ (fun w => K τ (ofComplex w)) (z : ℂ)
+  diff_tau : ∀ {τ z : ℍ}, (∀ γ : SL(2, ℤ), z ≠ γ • τ) →
+    DifferentiableAt ℂ (fun w => K (ofComplex w) z) (τ : ℂ)
+  ray_bd : ∀ {a b T : ℝ}, 0 < a → b < 1 → ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b →
+    11 / 10 ≤ τ.im → τ.im ≤ T → ∀ (t : ℝ) (ht : 0 < t), 1 < t →
+      ‖K τ (imPt t ht)‖ ≤ C * Real.exp (-π * t)
+  line_bd : ∀ {a b T : ℝ}, 0 < a → b < 1 → ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b →
+    11 / 10 ≤ τ.im → τ.im ≤ T → ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
+      ‖K τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ C
+
+/-- The `S`-transformed partner `g₃(τ, z) = c z² K(τ, S•z)`. -/
+private def StripKer.g3 (k : StripKer) (τ z : ℍ) : ℂ :=
+  k.c * (z : ℂ) ^ 2 * k.K τ (ModularGroup.S • z)
+
+private lemma strip_re_ne_int {τ : ℍ} (h0 : 0 < τ.re) (h1 : τ.re < 1) : ∀ m : ℤ, τ.re ≠ m := by
+  intro m hm
+  have h0' : (0 : ℤ) < m := by exact_mod_cast hm ▸ h0
+  have h1' : m < 1 := by exact_mod_cast hm ▸ h1
+  omega
+
+private lemma StripKer.differentiableAt_K_S_z (k : StripKer) {τ z : ℍ}
+    (hdisj : ∀ γ : SL(2, ℤ), ModularGroup.S • z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => k.K τ (ModularGroup.S • ofComplex w)) (z : ℂ) := by
+  have hw : (z : ℂ) ∈ upperHalfPlaneSet := z.im_pos
+  have hw_ne : (z : ℂ) ≠ 0 := z.ne_zero
+  have hev : (fun u => k.K τ (ModularGroup.S • ofComplex u)) =ᶠ[𝓝 (z : ℂ)]
+      ((fun u => k.K τ (ofComplex u)) ∘ fun u : ℂ => (-u)⁻¹) := by
+    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hw] with u hu
+    simp only [Function.comp_apply, S_ofComplex_eq' hu]
+  have hSz : (((ModularGroup.S • z : ℍ)) : ℂ) = (-(z : ℂ))⁻¹ := by
+    rw [UpperHalfPlane.modular_S_smul]
+  have h1 : DifferentiableAt ℂ (fun u => k.K τ (ofComplex u)) (-(z : ℂ))⁻¹ :=
+    hSz ▸ k.diff_z hdisj
+  have h2 : DifferentiableAt ℂ (fun u : ℂ => (-u)⁻¹) (z : ℂ) :=
+    (differentiableAt_id.neg).inv (neg_ne_zero.mpr hw_ne)
+  exact (h1.comp (z : ℂ) h2).congr_of_eventuallyEq hev
+
+private lemma StripKer.differentiableAt_g3_z (k : StripKer) {τ z : ℍ}
+    (hdisj : ∀ γ : SL(2, ℤ), ModularGroup.S • z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => k.g3 τ (ofComplex w)) (z : ℂ) := by
+  have hw : (z : ℂ) ∈ upperHalfPlaneSet := z.im_pos
+  have hev : (fun w => k.g3 τ (ofComplex w)) =ᶠ[𝓝 (z : ℂ)]
+      (fun w => k.c * w ^ 2 * k.K τ (ModularGroup.S • ofComplex w)) := by
+    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hw] with u hu
+    rw [StripKer.g3, UpperHalfPlane.ofComplex_apply_of_im_pos hu]
+  exact (((differentiableAt_const _).mul (differentiableAt_id.pow 2)).mul
+    (k.differentiableAt_K_S_z hdisj)).congr_of_eventuallyEq hev
+
+private lemma StripKer.differentiableAt_g3_tau (k : StripKer) {τ z : ℍ}
+    (hdisj : ∀ γ : SL(2, ℤ), ModularGroup.S • z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => k.g3 (ofComplex w) z) (τ : ℂ) :=
+  show DifferentiableAt ℂ (fun w => k.c * (z : ℂ) ^ 2 * k.K (ofComplex w) (ModularGroup.S • z))
+    (τ : ℂ) from (differentiableAt_const _).mul (k.diff_tau hdisj)
+
+private lemma StripKer.aestronglyMeasurable_ray (k : StripKer) {τ : ℍ} (him : 11 / 10 ≤ τ.im)
+    (hre : ∀ m : ℤ, τ.re ≠ m) :
+    AEStronglyMeasurable (fun u : ℝ => k.K τ (ofComplex (I * (u : ℂ))))
+      (volume.restrict (Set.Ioi 1)) := by
+  refine aestronglyMeasurable_Ioi_of_continuousOn_diff (t₀ := 0) fun u hu => ?_
+  have hu1 : 1 < u := hu.1
+  have hd := k.diff_z (imPt_orbit_disjoint_of_re (τ := τ) (by linarith) hre
+    (by linarith : (0 : ℝ) < u) hu1)
+  simp only [CKMRVContourTools.coe_imPt] at hd
+  exact (hd.continuousAt.comp_of_eq
+    (continuous_const.mul Complex.continuous_ofReal).continuousAt rfl).continuousWithinAt
+
+private lemma StripKer.aestronglyMeasurable_g3_line_one (k : StripKer) {τ : ℍ}
+    (him : 11 / 10 ≤ τ.im) :
+    AEStronglyMeasurable (fun x : ℝ => k.g3 τ (ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I)))
+      (volume.restrict (Set.Icc (-1) 1)) := by
+  refine Continuous.aestronglyMeasurable (continuous_iff_continuousAt.mpr fun x => ?_)
+  let z : ℍ := ⟨(x : ℂ) + ((1 : ℝ) : ℂ) * I, by simp⟩
+  have hd := k.differentiableAt_g3_z (τ := τ) (z := z)
+    (S_line_one_orbit_disjoint him (by simp [z]))
+  exact hd.continuousAt.comp_of_eq
+    ((Complex.continuous_ofReal.add continuous_const).continuousAt) rfl
+
+private lemma StripKer.norm_g3_line_le (k : StripKer) {τ : ℍ} {C x : ℝ} (hx1 : -1 ≤ x)
+    (hx2 : x ≤ 1)
+    (hK : ‖k.K τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ C) :
+    ‖k.g3 τ (ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ 2 * ‖k.c‖ * C := by
+  have hz : ‖((ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I) : ℍ) : ℂ)‖ ^ 2 ≤ 2 := by
+    rw [ofComplex_line one_pos]
+    change ‖(x : ℂ) + ((1 : ℝ) : ℂ) * I‖ ^ 2 ≤ 2
+    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+    simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
+      Complex.ofReal_im, Complex.I_im, mul_one, sub_zero, add_zero, Complex.add_im,
+      Complex.mul_im, zero_add]
+    nlinarith
+  rw [StripKer.g3, norm_mul, norm_mul, norm_pow]
+  calc ‖k.c‖ * ‖((ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I) : ℍ) : ℂ)‖ ^ 2 *
+        ‖k.K τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ ‖k.c‖ * 2 * C := by
+        gcongr
+    _ = 2 * ‖k.c‖ * C := by ring
+
+/-- The height-`1` rectangular Schwartz function of a strip kernel, for `τ` in the strip. -/
+private lemma StripKer.exists_schwartz (k : StripKer) (s : Sector) {τ : ℍ}
+    (him : 11 / 10 ≤ τ.im) (h0 : 0 < τ.re) (h1 : τ.re < 1) :
+    ∃ f : 𝓢(E8, ℂ), (∀ x, f x = TrectVal s 1 (k.K τ) (k.g3 τ) (‖x‖ ^ 2)) ∧ Radial f := by
+  obtain ⟨C₁, hC₁, hr⟩ := k.ray_bd (a := τ.re) (b := τ.re) (T := τ.im) h0 h1
+  obtain ⟨C₂, hC₂, hl⟩ := k.line_bd (a := τ.re) (b := τ.re) (T := τ.im) h0 h1
+  have hre := strip_re_ne_int h0 h1
+  have hmin : min (1 : ℝ)⁻¹ 1 = 1 := by norm_num
+  obtain ⟨f, hf, hrad, -⟩ := exists_schwartzMap_Trect s (Y := 1)
+    (C := max C₁ (2 * ‖k.c‖ * C₂)) one_pos (le_max_of_le_left hC₁.le) (φ := k.K τ)
+    (g3 := k.g3 τ)
+    (by rw [hmin]; exact k.aestronglyMeasurable_ray him hre)
+    (by
+      rw [hmin]
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu1
+      have hu0 : (0 : ℝ) < u := lt_trans one_pos hu1
+      rw [ofComplex_I_mul hu0]
+      refine (hr τ le_rfl le_rfl him le_rfl u hu0 hu1).trans ?_
+      gcongr; exact le_max_left _ _)
+    (k.aestronglyMeasurable_g3_line_one him)
+    (fun x hx => (k.norm_g3_line_le hx.1 hx.2
+      (hl τ le_rfl le_rfl him le_rfl x hx.1 hx.2)).trans (le_max_right _ _))
+  exact ⟨f, hf, hrad⟩
+
+/-- The height-`1` Schwartz family of a strip kernel: the rectangular operator for `τ` with
+`Im τ ≥ 11/10`, `0 < Re τ < 1`, and `0` elsewhere. -/
+private def StripKer.hiT (k : StripKer) (s : Sector) (τ : ℂ) : 𝓢(E8, ℂ) :=
+  if h : 11 / 10 ≤ τ.im ∧ 0 < τ.re ∧ τ.re < 1 then
+    (k.exists_schwartz s (τ := ofComplex τ)
+      (by rw [(ofComplex_re_im (by linarith [h.1])).2]; exact h.1)
+      (by rw [(ofComplex_re_im (by linarith [h.1])).1]; exact h.2.1)
+      (by rw [(ofComplex_re_im (by linarith [h.1])).1]; exact h.2.2)).choose
+  else 0
+
+private lemma StripKer.hiT_apply (k : StripKer) (s : Sector) {τ : ℂ}
+    (h : 11 / 10 ≤ τ.im ∧ 0 < τ.re ∧ τ.re < 1) (x : E8) :
+    k.hiT s τ x = TrectVal s 1 (k.K (ofComplex τ)) (k.g3 (ofComplex τ)) (‖x‖ ^ 2) := by
+  unfold StripKer.hiT
+  split_ifs with h'
+  · generalize_proofs hh
+    exact hh.choose_spec.1 x
+  · exact absurd h h'
+
+private lemma StripKer.hiT_radial (k : StripKer) (s : Sector) {τ : ℂ}
+    (h : 11 / 10 ≤ τ.im ∧ 0 < τ.re ∧ τ.re < 1) : Radial (k.hiT s τ) := by
+  unfold StripKer.hiT
+  split_ifs with h'
+  · generalize_proofs hh
+    exact hh.choose_spec.2
+  · exact absurd h h'
+
+/-- Every point of `hiStrip` has a ball inside a box `[a, b] × (11/10, T]` of the strip. -/
+private lemma exists_box_of_mem_hiStrip {w₀ : ℂ} (hw₀ : w₀ ∈ hiStrip) :
+    ∃ r a b T : ℝ, 0 < r ∧ 0 < a ∧ b < 1 ∧ ∀ w ∈ Metric.ball w₀ (2 * r),
+      a ≤ w.re ∧ w.re ≤ b ∧ 11 / 10 < w.im ∧ w.im ≤ T := by
+  obtain ⟨h1, h2, h3⟩ := hw₀
+  set r := min (min (w₀.re / 4) ((1 - w₀.re) / 4)) ((w₀.im - 11 / 10) / 4) with hr
+  have r1 : r ≤ w₀.re / 4 := (min_le_left _ _).trans (min_le_left _ _)
+  have r2 : r ≤ (1 - w₀.re) / 4 := (min_le_left _ _).trans (min_le_right _ _)
+  have r3 : r ≤ (w₀.im - 11 / 10) / 4 := min_le_right _ _
+  have r0 : 0 < r := lt_min (lt_min (by linarith) (by linarith)) (by linarith)
+  refine ⟨r, w₀.re / 2, (1 + w₀.re) / 2, w₀.im + 1, r0, by linarith, by linarith,
+    fun w hw => ?_⟩
+  have hd : ‖w - w₀‖ < 2 * r := by rwa [Metric.mem_ball, Complex.dist_eq] at hw
+  have hre : |w.re - w₀.re| < 2 * r := by
+    have := Complex.abs_re_le_norm (w - w₀); rw [Complex.sub_re] at this; linarith
+  have him : |w.im - w₀.im| < 2 * r := by
+    have := Complex.abs_im_le_norm (w - w₀); rw [Complex.sub_im] at this; linarith
+  obtain ⟨a1, a2⟩ := abs_lt.mp hre
+  obtain ⟨b1, b2⟩ := abs_lt.mp him
+  exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+
+/-- Holomorphy of the strip family on `hiStrip`, at the level of every `iteratedFDeriv`
+evaluation. -/
+private lemma StripKer.differentiableAt_hiT (k : StripKer) (s : Sector) {w₀ : ℂ}
+    (hw₀ : w₀ ∈ hiStrip) (q : ℕ) (x : E8) (v : Fin q → E8) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (k.hiT s w) x v) w₀ := by
+  obtain ⟨r, a, b, T, hr, ha, hb, hbox⟩ := exists_box_of_mem_hiStrip hw₀
+  obtain ⟨C₁, hC₁, h₁⟩ := k.ray_bd (T := T) ha hb
+  obtain ⟨C₂, hC₂, h₂⟩ := k.line_bd (T := T) ha hb
+  have hmin : min (1 : ℝ)⁻¹ 1 = 1 := by norm_num
+  have hof_coe : ∀ w ∈ Metric.ball w₀ (2 * r), ((ofComplex w : ℍ) : ℂ) = w := by
+    intro w hw
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by linarith [(hbox w hw).2.2.1])]
+  have hτ : ∀ w ∈ Metric.ball w₀ (2 * r),
+      a ≤ (ofComplex w).re ∧ (ofComplex w).re ≤ b ∧ 11 / 10 ≤ (ofComplex w).im ∧
+        (ofComplex w).im ≤ T ∧ (∀ m : ℤ, (ofComplex w).re ≠ m) := by
+    intro w hw
+    obtain ⟨e1, e2, e3, e4⟩ := hbox w hw
+    obtain ⟨hre, him⟩ := ofComplex_re_im (τ := w) (by linarith)
+    rw [hre, him]
+    exact ⟨e1, e2, e3.le, e4, strip_re_ne_int (τ := ofComplex w) (by rw [hre]; linarith)
+      (by rw [hre]; linarith) |> fun h m hm => h m (by rw [hre]; exact hm)⟩
+  have hS : ∀ w ∈ Metric.ball w₀ (2 * r), 11 / 10 ≤ w.im ∧ 0 < w.re ∧ w.re < 1 := by
+    intro w hw
+    obtain ⟨e1, e2, e3, e4⟩ := hbox w hw
+    exact ⟨e3.le, by linarith, by linarith⟩
+  refine differentiableAt_Trect_deriv s (Y := 1) (C := max C₁ (2 * ‖k.c‖ * C₂)) (r := r)
+    one_pos (le_max_of_le_left hC₁.le) hr (w₀ := w₀)
+    (φ := fun w => k.K (ofComplex w)) (g3 := fun w => k.g3 (ofComplex w))
+    (F := k.hiT s) ?_ ?_ ?_ ?_ ?_ ?_ ?_ q x v
+  · intro w hw y
+    exact k.hiT_apply s (hS w hw) y
+  · intro w hw
+    rw [hmin]; exact k.aestronglyMeasurable_ray (hτ w hw).2.2.1 (hτ w hw).2.2.2.2
+  · intro u hu w hw
+    rw [hmin] at hu
+    have hu0 : (0 : ℝ) < u := lt_trans one_pos hu
+    have hd := k.diff_tau (τ := ofComplex w) (z := imPt u hu0)
+      (imPt_orbit_disjoint_of_re (by linarith [(hτ w hw).2.2.1]) (hτ w hw).2.2.2.2 hu0 hu)
+    rw [hof_coe w hw, ofComplex_I_mul hu0] at *
+    exact hd.differentiableWithinAt
+  · intro w hw u hu
+    rw [hmin] at hu
+    have hu0 : (0 : ℝ) < u := lt_trans one_pos hu
+    obtain ⟨e1, e2, e3, e4, -⟩ := hτ w hw
+    rw [ofComplex_I_mul hu0]
+    refine (h₁ _ e1 e2 e3 e4 u hu0 hu).trans ?_
+    gcongr; exact le_max_left _ _
+  · intro w hw
+    exact k.aestronglyMeasurable_g3_line_one (hτ w hw).2.2.1
+  · intro y _ w hw
+    let z : ℍ := ⟨(y : ℂ) + ((1 : ℝ) : ℂ) * I, by simp⟩
+    have hd := k.differentiableAt_g3_tau (τ := ofComplex w) (z := z)
+      (S_line_one_orbit_disjoint (hτ w hw).2.2.1 (by simp [z]))
+    rw [hof_coe w hw] at hd
+    rw [ofComplex_line one_pos]
+    exact hd.differentiableWithinAt
+  · intro w hw y hy
+    obtain ⟨e1, e2, e3, e4, -⟩ := hτ w hw
+    exact (k.norm_g3_line_le hy.1 hy.2 (h₂ _ e1 e2 e3 e4 y hy.1 hy.2)).trans
+      (le_max_right _ _)
+
+/-! #### The `H₂` instance -/
+
+private lemma H2_num_le {τ : ℍ} (hτ : 1 / 2 ≤ τ.im) :
+    ‖E₄ τ ^ 2 * E₆ τ / ModularForm.discriminant τ‖ ≤
+      (400 ^ 2 * 800 * 2 ^ 40) * Real.exp (2 * π * τ.im) := by
+  obtain ⟨-, b4, b6⟩ := norm_E2_E₄_E₆_le_of_half_le hτ
+  have hΔ := (norm_discriminant_bounds_of_half_le hτ).1
+  have hΔpos : 0 < (1 / (2 : ℝ) ^ 40) * Real.exp (-2 * π * τ.im) := by positivity
+  rw [norm_div, norm_mul, norm_pow, div_le_iff₀ (hΔpos.trans_le hΔ)]
+  have he : Real.exp (2 * π * τ.im) * Real.exp (-2 * π * τ.im) = 1 := by
+    rw [← Real.exp_add, show 2 * π * τ.im + -2 * π * τ.im = 0 by ring, Real.exp_zero]
+  calc ‖E₄ τ‖ ^ 2 * ‖E₆ τ‖ ≤ 400 ^ 2 * 800 := by gcongr
+    _ = (400 ^ 2 * 800 * 2 ^ 40) * Real.exp (2 * π * τ.im) *
+          ((1 / (2 : ℝ) ^ 40) * Real.exp (-2 * π * τ.im)) := by
+        rw [show (400 ^ 2 * 800 * 2 ^ 40 : ℝ) * Real.exp (2 * π * τ.im) *
+            ((1 / (2 : ℝ) ^ 40) * Real.exp (-2 * π * τ.im)) =
+            (400 ^ 2 * 800) * (Real.exp (2 * π * τ.im) * Real.exp (-2 * π * τ.im)) by ring,
+          he, mul_one]
+    _ ≤ (400 ^ 2 * 800 * 2 ^ 40) * Real.exp (2 * π * τ.im) *
+          ‖ModularForm.discriminant τ‖ := by gcongr
+
+private lemma H2_norm_mul_den {c : ℝ} (hc : 0 < c) {τ z : ℍ} (hτ : 1 / 2 ≤ τ.im)
+    (hD : DenomLowerBound c τ z) :
+    ‖H2 τ z‖ * (c * (Real.exp (2 * π * τ.im) + Real.exp (2 * π * z.im))) ≤
+      (400 ^ 2 * 800 * 2 ^ 40) * Real.exp (2 * π * τ.im) := by
+  have hden := hD.1
+  have hpos : 0 < c * (Real.exp (2 * π * τ.im) + Real.exp (2 * π * z.im)) := by positivity
+  have hne : jInv τ - jInv z ≠ 0 := fun h => by
+    rw [h, norm_zero] at hden; linarith
+  calc ‖H2 τ z‖ * (c * (Real.exp (2 * π * τ.im) + Real.exp (2 * π * z.im)))
+      ≤ ‖H2 τ z‖ * ‖jInv τ - jInv z‖ := by gcongr
+    _ = ‖E₄ τ ^ 2 * E₆ τ / ModularForm.discriminant τ‖ := by
+        rw [H2, norm_div, div_mul_cancel₀ _ (norm_ne_zero_iff.mpr hne)]
+    _ ≤ _ := H2_num_le hτ
+
+private lemma H2_orbit_disjoint_ray {τ z : ℍ} (him : 11 / 10 ≤ τ.im)
+    (hre : ∀ m : ℤ, τ.re ≠ m) (hz0 : z.re = 0) (hz1 : 1 ≤ z.im) (γ : SL(2, ℤ)) :
+    z ≠ γ • τ := by
+  rcases lt_or_ge z.im (11 / 10) with h | h
+  · exact orbit_disjoint_of_im_between_hi him (by linarith) h γ
+  · have hz : z = imPt z.im z.im_pos :=
+      UpperHalfPlane.ext (by
+        apply Complex.ext <;> simp [hz0])
+    rw [hz]
+    exact imPt_orbit_disjoint_of_re (by linarith) hre z.im_pos (by linarith) γ
+
+private lemma H2_ray_bd {a b T : ℝ} (ha : 0 < a) (hb : b < 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b → 11 / 10 ≤ τ.im → τ.im ≤ T →
+      ∀ (t : ℝ) (ht : 0 < t), 1 < t → ‖H2 τ (imPt t ht)‖ ≤ C * Real.exp (-π * t) := by
+  set δ₀ : ℝ := min (min a (1 - b)) (1 / 2)
+  have hδ₀ : 0 < δ₀ := lt_min (lt_min ha (by linarith)) (by norm_num)
+  obtain ⟨c, hc, hD⟩ := exists_denom_bounds_on_strips (a₁ := a) (b₁ := b) (y₁ := 11 / 10)
+    (a₂ := 0) (b₂ := 0) (y₂ := 1) (δ₀ := δ₀) (by norm_num) (by norm_num) hδ₀ (min_le_right _ _)
+    (fun τ z ha1 hb1 hy1 ha2 hb2 hy2 γ =>
+      H2_orbit_disjoint_ray hy1 (strip_re_ne_int (by linarith) (by linarith))
+        (le_antisymm hb2 ha2) hy2 γ)
+    (fun τ z ha1 hb1 hy1 ha2 hb2 hy2 m => by
+      have hz : z.re = 0 := le_antisymm hb2 ha2
+      rw [hz, zero_sub]
+      have e1 : δ₀ ≤ a := (min_le_left _ _).trans (min_le_left _ _)
+      have e2 : δ₀ ≤ 1 - b := (min_le_left _ _).trans (min_le_right _ _)
+      rcases le_or_gt 0 m with hm | hm
+      · have hm' : (0 : ℝ) ≤ m := by exact_mod_cast hm
+        rw [abs_of_neg (by linarith)]; linarith
+      · have hm' : (m : ℝ) ≤ -1 := by exact_mod_cast (show m ≤ -1 by omega)
+        rw [abs_of_pos (by linarith)]; linarith)
+  set M : ℝ := 400 ^ 2 * 800 * 2 ^ 40
+  refine ⟨M * Real.exp (2 * π * T) / c, by positivity, fun τ hre1 hre2 him1 him2 t ht ht1 => ?_⟩
+  have key := H2_norm_mul_den hc (by linarith : (1 : ℝ) / 2 ≤ τ.im)
+    (hD τ (imPt t ht) hre1 hre2 him1 (by simp) (by simp) (by simp; linarith))
+  simp only [imPt_im] at key
+  have hT : Real.exp (2 * π * τ.im) ≤ Real.exp (2 * π * T) :=
+    Real.exp_le_exp.mpr (by nlinarith [Real.pi_pos])
+  have h2t : Real.exp (-π * t) * Real.exp (2 * π * t) ≥ 1 := by
+    rw [← Real.exp_add]; exact Real.one_le_exp (by nlinarith [Real.pi_pos])
+  have hH := norm_nonneg (H2 τ (imPt t ht))
+  have k0 : 0 ≤ ‖H2 τ (imPt t ht)‖ * c * Real.exp (2 * π * τ.im) := by positivity
+  have k1 : ‖H2 τ (imPt t ht)‖ * c * Real.exp (2 * π * t) ≤ M * Real.exp (2 * π * T) := by
+    nlinarith [mul_le_mul_of_nonneg_left hT (by positivity : (0 : ℝ) ≤ M)]
+  rw [div_mul_eq_mul_div, le_div_iff₀ hc]
+  calc ‖H2 τ (imPt t ht)‖ * c
+      ≤ ‖H2 τ (imPt t ht)‖ * c * (Real.exp (-π * t) * Real.exp (2 * π * t)) :=
+        le_mul_of_one_le_right (by positivity) h2t
+    _ = Real.exp (-π * t) * (‖H2 τ (imPt t ht)‖ * c * Real.exp (2 * π * t)) := by ring
+    _ ≤ Real.exp (-π * t) * (M * Real.exp (2 * π * T)) := by gcongr
+    _ = M * Real.exp (2 * π * T) * Real.exp (-π * t) := by ring
+
+private lemma H2_line_bd {a b T : ℝ} (ha : 0 < a) (hb : b < 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b → 11 / 10 ≤ τ.im → τ.im ≤ T →
+      ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
+        ‖H2 τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ C := by
+  obtain ⟨c, hc, hD⟩ := exists_denom_bounds_compact_z (a₁ := a) (b₁ := b) (y₁ := 11 / 10)
+    (K_z := boxSet (-1) 1 1 1) (by norm_num) (isCompact_boxSet one_pos)
+    (fun z hz => by linarith [hz.2.2.1])
+    (fun τ _ _ hy z hz γ =>
+      orbit_disjoint_of_im_between_hi hy (by linarith [hz.2.2.1]) (by linarith [hz.2.2.2]) γ)
+  set M : ℝ := 400 ^ 2 * 800 * 2 ^ 40
+  refine ⟨M / c, by positivity, fun τ hre1 hre2 him1 _ x hx1 hx2 => ?_⟩
+  rw [H2_z_S_smul, ofComplex_line one_pos]
+  set z : ℍ := ⟨(x : ℂ) + ((1 : ℝ) : ℂ) * I, by simp⟩
+  have hzre : z.re = x := by
+    change ((x : ℂ) + ((1 : ℝ) : ℂ) * I).re = x; simp
+  have hzim : z.im = 1 := by
+    change ((x : ℂ) + ((1 : ℝ) : ℂ) * I).im = 1; simp
+  have hz : z ∈ boxSet (-1) 1 1 1 := ⟨hzre ▸ hx1, hzre ▸ hx2, hzim.ge, hzim.le⟩
+  have key := H2_norm_mul_den hc (by linarith : (1 : ℝ) / 2 ≤ τ.im)
+    (hD τ hre1 hre2 him1 z hz)
+  have hexp_pos := Real.exp_pos (2 * π * τ.im)
+  have k0 : 0 ≤ ‖H2 τ z‖ * c * Real.exp (2 * π * z.im) := by positivity
+  have k1 : ‖H2 τ z‖ * c * Real.exp (2 * π * τ.im) ≤ M * Real.exp (2 * π * τ.im) := by
+    nlinarith
+  rw [le_div_iff₀ hc]
+  exact le_of_mul_le_mul_right k1 hexp_pos
+
+private lemma H2_diff_z {τ z : ℍ} (hdisj : ∀ γ : SL(2, ℤ), z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => H2 τ (ofComplex w)) (z : ℂ) := by
+  have hzU : upperHalfPlaneSet ∈ 𝓝 (z : ℂ) := isOpen_upperHalfPlaneSet.mem_nhds z.im_pos
+  have hj_ne : jInv τ - jInv z ≠ 0 := fun h => by
+    obtain ⟨γ, hγ⟩ := (jInv_eq_iff z τ).mp (sub_eq_zero.mp h).symm
+    exact hdisj γ hγ
+  have hj : DifferentiableAt ℂ (jInv ∘ ofComplex) (z : ℂ) :=
+    differentiableOn_jInv.differentiableAt hzU
+  have hd_j : DifferentiableAt ℂ (fun w => jInv τ - jInv (ofComplex w)) (z : ℂ) :=
+    hj.const_sub (jInv τ)
+  have hj_ne' : jInv τ - jInv (ofComplex (z : ℂ)) ≠ 0 := by simpa using hj_ne
+  have hc := (differentiableAt_const (E₄ τ ^ 2 * E₆ τ / ModularForm.discriminant τ) :
+    DifferentiableAt ℂ (fun _ : ℂ => E₄ τ ^ 2 * E₆ τ / ModularForm.discriminant τ) (z : ℂ))
+  exact hc.div hd_j hj_ne'
+
+private lemma H2_diff_tau {τ z : ℍ} (hdisj : ∀ γ : SL(2, ℤ), z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => H2 (ofComplex w) z) (τ : ℂ) := by
+  have hτU : upperHalfPlaneSet ∈ 𝓝 (τ : ℂ) := isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos
+  have hj_ne : jInv τ - jInv z ≠ 0 := fun h => by
+    obtain ⟨γ, hγ⟩ := (jInv_eq_iff z τ).mp (sub_eq_zero.mp h).symm
+    exact hdisj γ hγ
+  have hd_j : DifferentiableAt ℂ (fun w => jInv (ofComplex w) - jInv z) (τ : ℂ) :=
+    (differentiableOn_jInv.differentiableAt hτU).sub (differentiableAt_const _)
+  have hj_ne' : jInv (ofComplex (τ : ℂ)) - jInv z ≠ 0 := by simpa using hj_ne
+  have hd_E4 := differentiableOn_E₄.differentiableAt hτU
+  have hd_E6 := differentiableOn_E₆.differentiableAt hτU
+  have hd_Δ := differentiableOn_discriminant.differentiableAt hτU
+  have hΔ_ne : ModularForm.discriminant (ofComplex (τ : ℂ)) ≠ 0 := by
+    simpa using ModularForm.discriminant_ne_zero τ
+  exact (((hd_E4.pow 2).mul hd_E6).div hd_Δ hΔ_ne).div hd_j hj_ne'
+
+/-- `H₂` as a strip kernel; its `S`-partner is `z² H₂(τ, S•z) = z² H₂(τ, z)`. -/
+private def h2StripKer : StripKer where
+  K := H2
+  c := 1
+  diff_z := H2_diff_z
+  diff_tau := H2_diff_tau
+  ray_bd := H2_ray_bd
+  line_bd := H2_line_bd
+
+/-! #### The `P_S` instance -/
+
+private lemma PS_bound_core {CI c : ℝ} (hc : 0 < c) (hCI : 0 < CI)
+    (hpsiI : ∀ z : ℍ, 1 / 2 ≤ z.im → ‖psiI z‖ ≤ CI * Real.exp (-π * z.im))
+    {τ z : ℍ} (hτ : 1 / 2 ≤ τ.im) (hz : 1 / 2 ≤ z.im) (hD : DenomLowerBound c τ z) :
+    ‖PS τ z‖ * (c * Real.exp (-2 * π * τ.im)) ≤
+      (16 * 81 * (CI * (2 : ℝ) ^ 36 + 2 * (2 : ℝ) ^ 32 * (2 : ℝ) ^ 36)) *
+        Real.exp (-π * τ.im) * Real.exp (-π * z.im) := by
+  obtain ⟨-, -, hD3⟩ := hD
+  have hKS1_ne : K2 (ModularGroup.S • τ) ≠ K2 (ModularGroup.S • z) := fun heq => by
+    rw [heq, sub_self, zero_mul, norm_zero] at hD3
+    linarith [mul_pos hc (add_pos (Real.exp_pos (-2 * π * τ.im)) (Real.exp_pos (-2 * π * z.im)))]
+  have hKS2_ne : K2 (ModularGroup.S • τ) ≠ K2 (ModularGroup.S • ((1 : ℝ) +ᵥ z)) := fun heq => by
+    rw [heq, sub_self, mul_zero, norm_zero] at hD3
+    linarith [mul_pos hc (add_pos (Real.exp_pos (-2 * π * τ.im)) (Real.exp_pos (-2 * π * z.im)))]
+  rw [PS_eq_cusp_factor τ z hKS1_ne hKS2_ne, norm_div, norm_mul]
+  have h3τ : ‖theta3 τ ^ 4‖ ≤ 16 := by
+    have h3 := (norm_theta3_bounds_of_half_le hτ).2
+    rw [norm_pow]; calc ‖theta3 τ‖ ^ 4 ≤ 2 ^ 4 := by gcongr
+      _ = 16 := by norm_num
+  have h2τ := (norm_theta2_pow_four_bounds_of_half_le hτ).2
+  have hKτS := (norm_K2_S_bounds_of_half_le hτ).2.1
+  obtain ⟨hQA, hQB⟩ := norm_thetaQA_thetaQB_le_of_half_le hz
+  obtain ⟨_, hKS1, _, hKS2⟩ := norm_K2_S_bounds_of_half_le hz
+  have hI := hpsiI z hz
+  have heτ1 : Real.exp (-π * τ.im) ≤ 1 :=
+    Real.exp_le_one_iff.mpr (by nlinarith only [Real.pi_pos, τ.im_pos])
+  have hnum : ‖psiI z * K2 (ModularGroup.S • τ) -
+      (thetaQA z * K2 (ModularGroup.S • ((1 : ℝ) +ᵥ z)) -
+        thetaQB z * K2 (ModularGroup.S • z))‖ ≤
+      (CI * (2 : ℝ) ^ 36 + 2 * (2 : ℝ) ^ 32 * (2 : ℝ) ^ 36) * Real.exp (-π * z.im) := by
+    have ht1 := norm_sub_le (psiI z * K2 (ModularGroup.S • τ))
+      (thetaQA z * K2 (ModularGroup.S • ((1 : ℝ) +ᵥ z)) - thetaQB z * K2 (ModularGroup.S • z))
+    have ht2 := norm_sub_le (thetaQA z * K2 (ModularGroup.S • ((1 : ℝ) +ᵥ z)))
+      (thetaQB z * K2 (ModularGroup.S • z))
+    rw [norm_mul] at ht1; rw [norm_mul, norm_mul] at ht2
+    have hm1 : ‖psiI z‖ * ‖K2 (ModularGroup.S • τ)‖ ≤
+        (CI * Real.exp (-π * z.im)) * ((2 : ℝ) ^ 36 * Real.exp (-π * τ.im)) := by gcongr
+    have hm1' : (CI * Real.exp (-π * z.im)) * ((2 : ℝ) ^ 36 * Real.exp (-π * τ.im)) ≤
+        CI * (2 : ℝ) ^ 36 * Real.exp (-π * z.im) := by
+      calc (CI * Real.exp (-π * z.im)) * ((2 : ℝ) ^ 36 * Real.exp (-π * τ.im))
+          = CI * (2 : ℝ) ^ 36 * Real.exp (-π * z.im) * Real.exp (-π * τ.im) := by ring
+        _ ≤ CI * (2 : ℝ) ^ 36 * Real.exp (-π * z.im) * 1 := by gcongr
+        _ = CI * (2 : ℝ) ^ 36 * Real.exp (-π * z.im) := by ring
+    have hm2 : ‖thetaQA z‖ * ‖K2 (ModularGroup.S • ((1 : ℝ) +ᵥ z))‖ ≤
+        (2 : ℝ) ^ 32 * ((2 : ℝ) ^ 36 * Real.exp (-π * z.im)) := by gcongr
+    have hm3 : ‖thetaQB z‖ * ‖K2 (ModularGroup.S • z)‖ ≤
+        (2 : ℝ) ^ 32 * ((2 : ℝ) ^ 36 * Real.exp (-π * z.im)) := by gcongr
+    linarith only [ht1, ht2, hm1, hm1', hm2, hm3]
+  have h32 : ‖theta3 τ ^ 4 * theta2 τ ^ 4‖ ≤ 16 * 81 * Real.exp (-π * τ.im) := by
+    rw [norm_mul]
+    calc ‖theta3 τ ^ 4‖ * ‖theta2 τ ^ 4‖ ≤ 16 * (81 * Real.exp (-π * τ.im)) := by gcongr
+      _ = 16 * 81 * Real.exp (-π * τ.im) := by ring
+  have hd_ge : c * Real.exp (-2 * π * τ.im) ≤
+      ‖(K2 (ModularGroup.S • τ) - K2 (ModularGroup.S • z)) *
+        (K2 (ModularGroup.S • τ) - K2 (ModularGroup.S • ((1 : ℝ) +ᵥ z)))‖ := by
+    have hpos_ez : 0 < c * Real.exp (-2 * π * z.im) := mul_pos hc (Real.exp_pos _)
+    linarith only [hD3, hpos_ez]
+  have hd_pos : 0 < ‖(K2 (ModularGroup.S • τ) - K2 (ModularGroup.S • z)) *
+        (K2 (ModularGroup.S • τ) - K2 (ModularGroup.S • ((1 : ℝ) +ᵥ z)))‖ :=
+    lt_of_lt_of_le (mul_pos hc (Real.exp_pos _)) hd_ge
+  calc ‖theta3 τ ^ 4 * theta2 τ ^ 4‖ *
+        ‖psiI z * K2 (ModularGroup.S • τ) -
+          (thetaQA z * K2 (ModularGroup.S • ((1 : ℝ) +ᵥ z)) -
+            thetaQB z * K2 (ModularGroup.S • z))‖ /
+        ‖(K2 (ModularGroup.S • τ) - K2 (ModularGroup.S • z)) *
+          (K2 (ModularGroup.S • τ) - K2 (ModularGroup.S • ((1 : ℝ) +ᵥ z)))‖ *
+        (c * Real.exp (-2 * π * τ.im))
+      ≤ ‖theta3 τ ^ 4 * theta2 τ ^ 4‖ *
+        ‖psiI z * K2 (ModularGroup.S • τ) -
+          (thetaQA z * K2 (ModularGroup.S • ((1 : ℝ) +ᵥ z)) -
+            thetaQB z * K2 (ModularGroup.S • z))‖ := by
+        rw [div_mul_eq_mul_div, div_le_iff₀ hd_pos]
+        exact mul_le_mul_of_nonneg_left hd_ge (by positivity)
+    _ ≤ (16 * 81 * Real.exp (-π * τ.im)) *
+          ((CI * (2 : ℝ) ^ 36 + 2 * (2 : ℝ) ^ 32 * (2 : ℝ) ^ 36) * Real.exp (-π * z.im)) := by
+        gcongr
+    _ = (16 * 81 * (CI * (2 : ℝ) ^ 36 + 2 * (2 : ℝ) ^ 32 * (2 : ℝ) ^ 36)) *
+          Real.exp (-π * τ.im) * Real.exp (-π * z.im) := by ring
+
+private lemma exists_denom_ray {a b : ℝ} (ha : 0 < a) (hb : b < 1) :
+    ∃ c : ℝ, 0 < c ∧ ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b → 11 / 10 ≤ τ.im →
+      ∀ (t : ℝ) (ht : 0 < t), 1 < t → DenomLowerBound c τ (imPt t ht) := by
+  set δ₀ : ℝ := min (min a (1 - b)) (1 / 2)
+  have hδ₀ : 0 < δ₀ := lt_min (lt_min ha (by linarith)) (by norm_num)
+  obtain ⟨c, hc, hD⟩ := exists_denom_bounds_on_strips (a₁ := a) (b₁ := b) (y₁ := 11 / 10)
+    (a₂ := 0) (b₂ := 0) (y₂ := 1) (δ₀ := δ₀) (by norm_num) (by norm_num) hδ₀ (min_le_right _ _)
+    (fun τ z ha1 hb1 hy1 ha2 hb2 hy2 γ =>
+      H2_orbit_disjoint_ray hy1 (strip_re_ne_int (by linarith) (by linarith))
+        (le_antisymm hb2 ha2) hy2 γ)
+    (fun τ z ha1 hb1 hy1 ha2 hb2 hy2 m => by
+      have hz : z.re = 0 := le_antisymm hb2 ha2
+      rw [hz, zero_sub]
+      have e1 : δ₀ ≤ a := (min_le_left _ _).trans (min_le_left _ _)
+      have e2 : δ₀ ≤ 1 - b := (min_le_left _ _).trans (min_le_right _ _)
+      rcases le_or_gt 0 m with hm | hm
+      · have hm' : (0 : ℝ) ≤ m := by exact_mod_cast hm
+        rw [abs_of_neg (by linarith)]; linarith
+      · have hm' : (m : ℝ) ≤ -1 := by exact_mod_cast (show m ≤ -1 by omega)
+        rw [abs_of_pos (by linarith)]; linarith)
+  exact ⟨c, hc, fun τ h1 h2 h3 t ht ht1 => hD τ _ h1 h2 h3 (by simp) (by simp) (by simp; linarith)⟩
+
+private lemma PS_ray_bd {a b T : ℝ} (ha : 0 < a) (hb : b < 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b → 11 / 10 ≤ τ.im → τ.im ≤ T →
+      ∀ (t : ℝ) (ht : 0 < t), 1 < t → ‖PS τ (imPt t ht)‖ ≤ C * Real.exp (-π * t) := by
+  obtain ⟨CI, hCI, hpsiI⟩ := exists_bound_psiI_of_half_le
+  obtain ⟨c, hc, hD⟩ := exists_denom_ray ha hb
+  set N : ℝ := 16 * 81 * (CI * (2 : ℝ) ^ 36 + 2 * (2 : ℝ) ^ 32 * (2 : ℝ) ^ 36)
+  have hN : 0 < N := by positivity
+  refine ⟨N * Real.exp (π * T) / c, by positivity, fun τ h1 h2 h3 h4 t ht ht1 => ?_⟩
+  have key := PS_bound_core hc hCI hpsiI (by linarith : (1 : ℝ) / 2 ≤ τ.im)
+    (by simp; linarith : (1 : ℝ) / 2 ≤ (imPt t ht).im) (hD τ h1 h2 h3 t ht ht1)
+  simp only [imPt_im] at key
+  have e1 : Real.exp (-2 * π * τ.im) * Real.exp (2 * π * τ.im) = 1 := by
+    rw [← Real.exp_add]; simp
+  have e2 : Real.exp (-π * τ.im) * Real.exp (2 * π * τ.im) = Real.exp (π * τ.im) := by
+    rw [← Real.exp_add]; congr 1; ring
+  have hT : Real.exp (π * τ.im) ≤ Real.exp (π * T) :=
+    Real.exp_le_exp.mpr (by nlinarith [Real.pi_pos])
+  rw [div_mul_eq_mul_div, le_div_iff₀ hc]
+  calc ‖PS τ (imPt t ht)‖ * c
+      = ‖PS τ (imPt t ht)‖ * (c * Real.exp (-2 * π * τ.im)) * Real.exp (2 * π * τ.im) := by
+        rw [mul_assoc, mul_assoc, e1, mul_one]
+    _ ≤ N * Real.exp (-π * τ.im) * Real.exp (-π * t) * Real.exp (2 * π * τ.im) := by gcongr
+    _ = N * (Real.exp (-π * τ.im) * Real.exp (2 * π * τ.im)) * Real.exp (-π * t) := by ring
+    _ ≤ N * Real.exp (π * T) * Real.exp (-π * t) := by rw [e2]; gcongr
+
+private lemma continuous_S_smul' : Continuous (fun z : ℍ => ModularGroup.S • z) :=
+  continuous_const_smul (ModularGroup.S : GL (Fin 2) ℝ)
+
+private lemma PS_line_bd {a b T : ℝ} (ha : 0 < a) (hb : b < 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b → 11 / 10 ≤ τ.im → τ.im ≤ T →
+      ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
+        ‖PS τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ C := by
+  obtain ⟨CI, hCI, hpsiI⟩ := exists_bound_psiI_of_half_le
+  have hSim : ∀ z ∈ boxSet (-1) 1 1 1, 1 / 2 ≤ (ModularGroup.S • z).im := by
+    intro z hz
+    obtain ⟨h1, h2, h3, h4⟩ := hz
+    have hzim : z.im = 1 := le_antisymm h4 h3
+    rw [← UpperHalfPlane.coe_im, coe_S_smul, (neg_inv_re_im _).2, UpperHalfPlane.coe_im,
+      UpperHalfPlane.coe_re, hzim]
+    have : z.re ^ 2 ≤ 1 := by nlinarith
+    rw [le_div_iff₀ (by positivity)]; linarith
+  obtain ⟨c, hc, hD⟩ := exists_denom_bounds_compact_z (a₁ := a) (b₁ := b) (y₁ := 11 / 10)
+    (K_z := (fun z : ℍ => ModularGroup.S • z) '' boxSet (-1) 1 1 1) (by norm_num)
+    ((isCompact_boxSet one_pos).image continuous_S_smul')
+    (fun z ⟨w, hw, hwz⟩ => hwz ▸ hSim w hw)
+    (fun τ _ _ hy z ⟨w, hw, hwz⟩ γ => hwz ▸
+      S_line_one_orbit_disjoint hy (le_antisymm hw.2.2.2 hw.2.2.1) γ)
+  set N : ℝ := 16 * 81 * (CI * (2 : ℝ) ^ 36 + 2 * (2 : ℝ) ^ 32 * (2 : ℝ) ^ 36)
+  have hN : 0 < N := by positivity
+  refine ⟨N * Real.exp (π * T) / c, by positivity, fun τ h1 h2 h3 h4 x hx1 hx2 => ?_⟩
+  rw [ofComplex_line one_pos]
+  set z : ℍ := ⟨(x : ℂ) + ((1 : ℝ) : ℂ) * I, by simp⟩
+  have hzre : z.re = x := by
+    change ((x : ℂ) + ((1 : ℝ) : ℂ) * I).re = x; simp
+  have hzim : z.im = 1 := by
+    change ((x : ℂ) + ((1 : ℝ) : ℂ) * I).im = 1; simp
+  have hz : z ∈ boxSet (-1) 1 1 1 := ⟨hzre ▸ hx1, hzre ▸ hx2, hzim.ge, hzim.le⟩
+  have key := PS_bound_core hc hCI hpsiI (by linarith : (1 : ℝ) / 2 ≤ τ.im) (hSim z hz)
+    (hD τ h1 h2 h3 _ ⟨z, hz, rfl⟩)
+  have e1 : Real.exp (-2 * π * τ.im) * Real.exp (2 * π * τ.im) = 1 := by
+    rw [← Real.exp_add]; simp
+  have e2 : Real.exp (-π * τ.im) * Real.exp (2 * π * τ.im) = Real.exp (π * τ.im) := by
+    rw [← Real.exp_add]; congr 1; ring
+  have hT : Real.exp (π * τ.im) ≤ Real.exp (π * T) :=
+    Real.exp_le_exp.mpr (by nlinarith [Real.pi_pos])
+  have hz1 : Real.exp (-π * (ModularGroup.S • z).im) ≤ 1 :=
+    Real.exp_le_one_iff.mpr (by nlinarith [Real.pi_pos, (ModularGroup.S • z).im_pos])
+  rw [le_div_iff₀ hc]
+  calc ‖PS τ (ModularGroup.S • z)‖ * c
+      = ‖PS τ (ModularGroup.S • z)‖ * (c * Real.exp (-2 * π * τ.im)) *
+          Real.exp (2 * π * τ.im) := by
+        rw [mul_assoc, mul_assoc, e1, mul_one]
+    _ ≤ N * Real.exp (-π * τ.im) * Real.exp (-π * (ModularGroup.S • z).im) *
+          Real.exp (2 * π * τ.im) := by gcongr
+    _ = N * (Real.exp (-π * τ.im) * Real.exp (2 * π * τ.im)) *
+          Real.exp (-π * (ModularGroup.S • z).im) := by ring
+    _ ≤ N * Real.exp (π * T) * 1 := by rw [e2]; gcongr
+    _ = N * Real.exp (π * T) := mul_one _
+
+private lemma PS_eq_BMinus (τ z : ℍ) :
+    PS τ z = ((τ : ℂ) ^ 4)⁻¹ * ((π / (2 * I)) * BMinusKer (ModularGroup.S • τ) z) := by
+  have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  have h : (π / (2 * I)) * ((2 * I / π) * Fb (ModularGroup.S • τ) z) =
+      Fb (ModularGroup.S • τ) z := by field_simp
+  unfold BMinusKer P0
+  rw [h]; rfl
+
+private lemma orbit_disjoint_S {τ z : ℍ} (hdisj : ∀ γ : SL(2, ℤ), z ≠ γ • τ) :
+    ∀ γ : SL(2, ℤ), z ≠ γ • (ModularGroup.S • τ) := fun γ h =>
+  hdisj (γ * ModularGroup.S) (by rw [mul_smul]; exact h)
+
+private lemma PS_diff_z {τ z : ℍ} (hdisj : ∀ γ : SL(2, ℤ), z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => PS τ (ofComplex w)) (z : ℂ) := by
+  have hB := (differentiableAt_kernels_z_of_orbit_disjoint (orbit_disjoint_S hdisj)).2.2.2.2.1
+  have hc := (differentiableAt_const (((τ : ℂ) ^ 4)⁻¹ * (π / (2 * I))) :
+    DifferentiableAt ℂ (fun _ : ℂ => ((τ : ℂ) ^ 4)⁻¹ * (π / (2 * I))) (z : ℂ))
+  have heq : (fun w => PS τ (ofComplex w)) =
+      fun w => ((τ : ℂ) ^ 4)⁻¹ * (π / (2 * I)) * BMinusKer (ModularGroup.S • τ) (ofComplex w) :=
+    funext fun w => by rw [PS_eq_BMinus, mul_assoc]
+  rw [heq]
+  exact hc.mul hB
+
+private lemma PS_diff_tau {τ z : ℍ} (hdisj : ∀ γ : SL(2, ℤ), z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => PS (ofComplex w) z) (τ : ℂ) := by
+  have hB : DifferentiableAt ℂ (fun u => BMinusKer (ofComplex u) z)
+      ((ModularGroup.S • τ : ℍ) : ℂ) :=
+    (differentiableAt_kernels_tau_of_orbit_disjoint (orbit_disjoint_S hdisj)).2.2.2.2.1
+  have hτU : upperHalfPlaneSet ∈ 𝓝 (τ : ℂ) := isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos
+  have hτ0 : (τ : ℂ) ≠ 0 := τ.ne_zero
+  have hSτ : ((ModularGroup.S • τ : ℍ) : ℂ) = (-(τ : ℂ))⁻¹ := by
+    rw [UpperHalfPlane.modular_S_smul]
+  have h2 : DifferentiableAt ℂ (fun u : ℂ => (-u)⁻¹) (τ : ℂ) :=
+    (differentiableAt_id.neg).inv (neg_ne_zero.mpr hτ0)
+  have hB' : DifferentiableAt ℂ (fun u => BMinusKer (ofComplex u) z) (-(τ : ℂ))⁻¹ := hSτ ▸ hB
+  have hcomp : DifferentiableAt ℂ
+      ((fun u => BMinusKer (ofComplex u) z) ∘ fun w : ℂ => (-w)⁻¹) (τ : ℂ) :=
+    hB'.comp (τ : ℂ) h2
+  have hpow : DifferentiableAt ℂ (fun w : ℂ => (w ^ 4)⁻¹) (τ : ℂ) :=
+    (differentiableAt_id.pow 4).inv (pow_ne_zero 4 hτ0)
+  have hc := (differentiableAt_const (π / (2 * I)) :
+    DifferentiableAt ℂ (fun _ : ℂ => π / (2 * I)) (τ : ℂ))
+  have hev : (fun w => PS (ofComplex w) z) =ᶠ[𝓝 (τ : ℂ)]
+      fun w => (w ^ 4)⁻¹ * ((π / (2 * I)) *
+        ((fun u => BMinusKer (ofComplex u) z) ∘ fun w : ℂ => (-w)⁻¹) w) := by
+    filter_upwards [hτU] with w hw
+    rw [Function.comp_apply, PS_eq_BMinus, S_ofComplex_eq' hw]
+    congr 2
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos hw]
+  exact (hpow.mul (hc.mul hcomp)).congr_of_eventuallyEq hev
+
+/-- `P_S` as a strip kernel; its `S`-partner (minus sector) is `-z² P_S(τ, S•z)`. -/
+private def psStripKer : StripKer where
+  K := PS
+  c := -1
+  diff_z := PS_diff_z
+  diff_tau := PS_diff_tau
+  ray_bd := PS_ray_bd
+  line_bd := PS_line_bd
+
+/-! #### The `U₂` operator family on the strip -/
+
+/-- The height-`1` operator of the kernel `τ⁻⁴ B_s(S•τ, ·) = u2Ker_s(τ, ·)` (Section 5B), assembled
+on the strip from the `A`/`B` families and the strip families:
+plus `τ² T₁(B₊) − (2i/π) τ T₁(A₊) + (2i/π) T₁(H₂)`, minus `(2i/π) T₁(P_S)`. -/
+private def Sector.u2T : Sector → ℂ → 𝓢(E8, ℂ)
+  | .plus => fun τ => (τ ^ 2) • Sector.plus.hiP .B τ +
+      (-(2 * I / π) * τ) • Sector.plus.hiP .A τ + (2 * I / π) • h2StripKer.hiT .plus τ
+  | .minus => fun τ => (2 * I / π) • psStripKer.hiT .minus τ
+
+private lemma StripKer.schwartzHoloAt_hiT (k : StripKer) (s : Sector) {w₀ : ℂ}
+    (hw₀ : w₀ ∈ hiStrip) : SchwartzHoloAt (k.hiT s) w₀ := fun q x v =>
+  k.differentiableAt_hiT s hw₀ q x v
+
+/-- `U₂`'s operator family is holomorphic on the strip. -/
+private lemma Sector.schwartzHoloAt_u2T (s : Sector) {w₀ : ℂ} (hw₀ : w₀ ∈ hiStrip) :
+    SchwartzHoloAt s.u2T w₀ := by
+  have him : 11 / 10 < w₀.im := hw₀.1
+  intro q x v
+  cases s
+  · simp only [Sector.u2T, iteratedFDeriv_schwartz_add, iteratedFDeriv_schwartz_smul]
+    exact (((by fun_prop : DifferentiableAt ℂ (fun w : ℂ => w ^ 2) w₀).mul
+      (Sector.plus.differentiableAt_hiP (p := .B) (by decide) him q x v)).add
+      ((by fun_prop : DifferentiableAt ℂ (fun w : ℂ => -(2 * I / π) * w) w₀).mul
+      (Sector.plus.differentiableAt_hiP (p := .A) (by decide) him q x v))).add
+      ((differentiableAt_const _).mul (h2StripKer.differentiableAt_hiT .plus hw₀ q x v))
+  · simp only [Sector.u2T, iteratedFDeriv_schwartz_smul]
+    exact (differentiableAt_const _).mul (psStripKer.differentiableAt_hiT .minus hw₀ q x v)
+
+end StripFamily
+
 end MathlibExt.Analysis.Fourier.CKMRVDimEight
