@@ -4405,6 +4405,61 @@ private lemma Sector.differentiableAt_hiP_offAxis (s : Sector) {p : Part} (hp : 
   · intro w hw y hy
     exact (h₂ _ (hτ w hw).1 y hy.1 hy.2).trans (le_max_right _ _)
 
+/-- `TrectVal` at height `1` only sees `φ` a.e. on the ray and `g3` on the line `Im = 1`. -/
+private lemma TrectVal_one_congr (s : Sector) {φ φ' g3 g3' : ℍ → ℂ} {t₀ : ℝ} (r2 : ℝ)
+    (hφ : ∀ u : ℝ, 1 < u → u ≠ t₀ → φ (ofComplex (I * (u : ℂ))) = φ' (ofComplex (I * (u : ℂ))))
+    (hg : ∀ z : ℂ, z.im = 1 → g3 (ofComplex z) = g3' (ofComplex z)) :
+    TrectVal s 1 φ g3 r2 = TrectVal s 1 φ' g3' r2 := by
+  have hae : ∀ᵐ u ∂(volume : Measure ℝ), u ≠ t₀ := by rw [ae_iff]; simp
+  have h1 : (∫ u in Set.Ioi (1 : ℝ)⁻¹,
+      ((u : ℂ) ^ 4)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ))) =
+      ∫ u in Set.Ioi (1 : ℝ)⁻¹,
+      ((u : ℂ) ^ 4)⁻¹ * φ' (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)) := by
+    refine setIntegral_congr_ae measurableSet_Ioi ?_
+    filter_upwards [hae] with u hu hu1
+    rw [hφ u (by simpa using hu1) hu]
+  have h3 : (∫ t in Set.Ioi (1 : ℝ),
+      φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ))) =
+      ∫ t in Set.Ioi (1 : ℝ), φ' (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)) := by
+    refine setIntegral_congr_ae measurableSet_Ioi ?_
+    filter_upwards [hae] with u hu hu1
+    rw [hφ u hu1 hu]
+  have hL : ThorLVal 1 g3 r2 = ThorLVal 1 g3' r2 := by
+    unfold ThorLVal
+    refine intervalIntegral.integral_congr fun x _ => ?_
+    rw [hg _ (by simp)]
+  have hR : ThorRVal 1 g3 r2 = ThorRVal 1 g3' r2 := by
+    unfold ThorRVal
+    congr 1
+    refine intervalIntegral.integral_congr fun x _ => ?_
+    rw [hg _ (by simp)]
+  unfold TrectVal TraysVal TvertVal TupVal
+  rw [h1, h3, hL, hR]
+
+private lemma ofComplex_add_one {w : ℂ} (hw : 0 < w.im) :
+    ofComplex (w + 1) = (1 : ℝ) +ᵥ ofComplex w := by
+  apply UpperHalfPlane.ext
+  rw [UpperHalfPlane.coe_vadd, UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hw),
+    UpperHalfPlane.ofComplex_apply_of_im_pos hw]
+  simp [add_comm]
+
+/-- The `hi` `A`/`B` family is `1`-periodic. -/
+private lemma Sector.hiP_add_one (s : Sector) {p : Part} (hp : p ≠ .F) {w : ℂ}
+    (him : 11 / 10 ≤ w.im) : s.hiP p (w + 1) = s.hiP p w := by
+  have hw0 : 0 < w.im := by linarith
+  have hτim : 11 / 10 ≤ (ofComplex w).im := by
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos hw0]; exact him
+  ext x
+  rw [s.hiP_apply hp (by simpa using him), s.hiP_apply hp him, ofComplex_add_one hw0]
+  refine TrectVal_one_congr s (t₀ := (ofComplex w).im) _ (fun u hu hne => ?_) (fun z hz => ?_)
+  · rw [ofComplex_I_mul (lt_trans one_pos hu)]
+    exact s.kerP_vadd_one hp (imPt_orbit_disjoint_of_ne (by linarith) _ hu hne)
+  · have hz0 : 0 < z.im := by rw [hz]; exact one_pos
+    let zz : ℍ := ⟨z, hz0⟩
+    have hzz : ofComplex z = zz := UpperHalfPlane.ofComplex_apply_of_im_pos hz0
+    rw [hzz, s.g3P_def, s.g3P_def,
+      s.kerP_vadd_one hp (S_line_one_orbit_disjoint hτim (by simp [zz, hz]))]
+
 end HiFamily
 
 end
