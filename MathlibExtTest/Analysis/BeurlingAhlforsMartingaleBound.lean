@@ -77,4 +77,20 @@ info: 'MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.beurlingNorm_le_four_m
 #guard_msgs in
 #print axioms MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.beurlingNorm_le_four_mul_pstar_sub_one
 
+/-- The generic transfer: a bound on `C_c^∞(ℂ, ℂ)` gives an admissible `L^p` bound. -/
+example {C : ℝ} (hC : 0 < C)
+    (hsm : ∀ f : ℂ → ℂ, HasCompactSupport f → ContDiff ℝ (⊤ : ℕ∞) f →
+      MeasureTheory.eLpNorm (beurlingTransform f) (ENNReal.ofReal 3) MeasureTheory.volume ≤
+        ENNReal.ofReal C * MeasureTheory.eLpNorm f (ENNReal.ofReal 3) MeasureTheory.volume) :
+    IsBound 3 C :=
+  isBound_of_smooth_bound (by norm_num) hC hsm
+
+/--
+info: 'MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.isBound_of_smooth_bound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.isBound_of_smooth_bound
+
 end MathlibExtTest.BeurlingAhlforsMartingaleBound

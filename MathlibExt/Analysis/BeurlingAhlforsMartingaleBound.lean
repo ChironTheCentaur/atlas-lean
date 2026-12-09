@@ -9,6 +9,7 @@ LICENSE file in the root directory of this source tree.
 module
 
 public import MathlibExt.Analysis.BeurlingAhlfors
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.BumpFunction.Basic
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
@@ -5552,5 +5553,89 @@ theorem beurlingNorm_le_four_mul_pstar_sub_one {p : ℝ} (hp : 1 < p) :
     beurlingNorm p ≤ 4 * (pstar p - 1) :=
   beurlingNorm_le_of_isBound (by linarith [one_le_pstar_sub_one hp])
     (isBound_four_mul_pstar_sub_one hp)
+
+/-! ### Generic constant: a `C_c^∞` bound is an admissible `L^p` bound
+
+The `L^p` extension and almost-everywhere convergence above do not depend on the constant
+`4 (p* - 1)`; they only use that some bound exists. The theorem below records this, so a sharper
+bound on smooth compactly supported functions (e.g. the Bañuelos–Janakiraman bound) transfers to
+`IsBound` with the same constant. -/
+
+private lemma norm_beurlingOnSmoothLM_le_of_smooth_bound {p C : ℝ} (hp : 1 < p)
+    [Fact (1 ≤ ENNReal.ofReal p)] (hC : 0 ≤ C)
+    (hsm : ∀ f : ℂ → ℂ, HasCompactSupport f → ContDiff ℝ (⊤ : ℕ∞) f →
+      eLpNorm (beurlingTransform f) (ENNReal.ofReal p) volume ≤
+        ENNReal.ofReal C * eLpNorm f (ENNReal.ofReal p) volume)
+    (x : smoothSubmodule p) :
+    ‖beurlingOnSmoothLM hp x‖ ≤ C * ‖x‖ := by
+  let rx := Classical.choose x.2
+  have hrx_ae : (x.1 : ℂ → ℂ) =ᵐ[volume] rx := (Classical.choose_spec x.2).1
+  have hrx_supp : HasCompactSupport rx := (Classical.choose_spec x.2).2.1
+  have hrx_sm : ContDiff ℝ (⊤ : ℕ∞) rx := (Classical.choose_spec x.2).2.2
+  have hle := hsm rx hrx_supp hrx_sm
+  have hmemB := memLp_beurlingTransform_of_smooth hp hrx_supp hrx_sm
+  have hmemR : MemLp rx (ENNReal.ofReal p) volume :=
+    hrx_sm.continuous.memLp_of_hasCompactSupport hrx_supp
+  rw [Lp.norm_def, show ‖x‖ = (eLpNorm rx (ENNReal.ofReal p) volume).toReal from by
+    change ‖x.1‖ = _
+    rw [Lp.norm_def, eLpNorm_congr_ae hrx_ae]]
+  have htoLp_eq : eLpNorm ((beurlingOnSmoothLM hp x : Lp ℂ (ENNReal.ofReal p) volume) : ℂ → ℂ)
+      (ENNReal.ofReal p) volume = eLpNorm (beurlingTransform rx) (ENNReal.ofReal p) volume :=
+    eLpNorm_congr_ae hmemB.coeFn_toLp
+  rw [htoLp_eq]
+  have htoReal := ENNReal.toReal_mono
+    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hmemR.eLpNorm_ne_top) hle
+  rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal hC] at htoReal
+
+private lemma opNorm_beurlingLp_le_of_smooth_bound {p C : ℝ} (hp : 1 < p)
+    [Fact (1 ≤ ENNReal.ofReal p)] (hC : 0 ≤ C)
+    (hsm : ∀ f : ℂ → ℂ, HasCompactSupport f → ContDiff ℝ (⊤ : ℕ∞) f →
+      eLpNorm (beurlingTransform f) (ENNReal.ofReal p) volume ≤
+        ENNReal.ofReal C * eLpNorm f (ENNReal.ofReal p) volume) :
+    ‖beurlingLp hp‖ ≤ C := by
+  have h1 : ‖beurlingOnSmoothCLM hp‖ ≤ C :=
+    ContinuousLinearMap.opNorm_le_bound (beurlingOnSmoothCLM hp) hC fun x => by
+      simpa only [beurlingOnSmoothCLM, LinearMap.mkContinuous_apply] using
+        norm_beurlingOnSmoothLM_le_of_smooth_bound hp hC hsm x
+  have h2 : ‖beurlingLp hp‖ ≤ ((1 : NNReal) : ℝ) * ‖beurlingOnSmoothCLM hp‖ :=
+    ContinuousLinearMap.opNorm_extend_le (N := (1 : NNReal)) (beurlingOnSmoothCLM hp)
+      (denseRange_smoothSubmodule_subtypeL (p := p)) (fun x => by simp)
+  simpa using h2.trans (by simpa using h1)
+
+/-- **A bound on smooth compactly supported functions is an admissible bound.** Let $p > 1$
+and $C > 0$ be real numbers. Suppose that $\|Bf\|_{L^p} \le C \|f\|_{L^p}$ (norms in
+$[0, \infty]$) for every infinitely differentiable compactly supported $f : \mathbb{C} \to
+\mathbb{C}$, where $B$ is the Beurling–Ahlfors transform. Then $C$ is an admissible $L^p$ bound
+constant for $B$: $\|Bf\|_{L^p} \le C \|f\|_{L^p}$ for every almost everywhere strongly
+measurable $f : \mathbb{C} \to \mathbb{C}$. -/
+theorem isBound_of_smooth_bound {p C : ℝ} (hp : 1 < p) (hC : 0 < C)
+    (hsm : ∀ f : ℂ → ℂ, HasCompactSupport f → ContDiff ℝ (⊤ : ℕ∞) f →
+      eLpNorm (beurlingTransform f) (ENNReal.ofReal p) volume ≤
+        ENNReal.ofReal C * eLpNorm f (ENNReal.ofReal p) volume) :
+    IsBound p C := by
+  have hp1 : (1 : ℝ≥0∞) ≤ ENNReal.ofReal p := by
+    rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hp.le
+  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨hp1⟩
+  intro f _hf_meas
+  by_cases htop : eLpNorm f (ENNReal.ofReal p) volume = ⊤
+  · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr hC).ne']
+    exact le_top
+  · have hf : MemLp f (ENNReal.ofReal p) volume := lt_top_iff_ne_top.mpr htop
+    have hae_eq : beurlingTransform f =ᵐ[volume] (beurlingLp hp (hf.toLp f) : ℂ → ℂ) := by
+      filter_upwards [ae_tendsto_beurlingTrunc hp hf] with z hz
+      exact hz.limUnder_eq
+    rw [eLpNorm_congr_ae hae_eq]
+    have hnorm : ‖beurlingLp hp (hf.toLp f)‖ ≤ C * ‖hf.toLp f‖ :=
+      (ContinuousLinearMap.le_opNorm (beurlingLp hp) _).trans
+        (mul_le_mul_of_nonneg_right (opNorm_beurlingLp_le_of_smooth_bound hp hC.le hsm)
+          (norm_nonneg _))
+    rw [Lp.norm_def, Lp.norm_def] at hnorm
+    have hne1 : eLpNorm (beurlingLp hp (hf.toLp f) : ℂ → ℂ) (ENNReal.ofReal p) volume ≠ ⊤ :=
+      (Lp.memLp _).eLpNorm_ne_top
+    have hne2 : eLpNorm (hf.toLp f : ℂ → ℂ) (ENNReal.ofReal p) volume ≠ ⊤ :=
+      (Lp.memLp _).eLpNorm_ne_top
+    rw [← eLpNorm_congr_ae hf.coeFn_toLp, ← ENNReal.ofReal_toReal hne1,
+      ← ENNReal.ofReal_toReal hne2, ← ENNReal.ofReal_mul hC.le]
+    exact ENNReal.ofReal_le_ofReal hnorm
 
 end MathlibExt.Analysis.BeurlingAhlforsMartingaleBound
