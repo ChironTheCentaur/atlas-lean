@@ -88,6 +88,12 @@ C e^{-2π Im τ} e^{π Im z}` for the four `A`/`B` kernels off the `j`-diagonal.
 separation bound `exists_jInv_sub_lower_sep` and a maximum-modulus argument on a band around `τ`,
 the contour bounds `exists_bound_on_line_one_AB_decay` and `exists_bound_hi_on_ray_AB_decay`
 (the dimension-8 line and ray shapes times `e^{-2π Im τ}`).
+The strip kernels `K_Z` (plus) and `P_S` (minus) of the `U₂` component close Section 4. Both
+have the single denominator `j(τ) - j(z)` with numerators `O(e^{2π Im τ})` and
+`O(e^{π Im τ} e^{π Im z})` (`exists_KZ_norm_mul_jInv_sub`, `exists_PSKer_norm_mul_jInv_sub`),
+so they satisfy `StripDenBound`, and the generic `StripDenBound.ray_bd`, `.line_bd_any`,
+`.detour_bd`, `.unif`, `.detour_unif` give every field of `StripKernelBounds` for both
+(`stripKernelBounds_KZ`, `stripKernelBounds_PSKer`).
 -/
 
 open Complex Real Filter Topology
@@ -5138,6 +5144,649 @@ theorem exists_bound_hi_on_ray_AB_decay :
       (exists_tendsto_AMinusKer_at_self h4 h6) (fun z hz => (hedge z hz).2.2.1),
     hmm (fun z hd => (differentiableAt_kernels_z_of_orbit_disjoint hd).2.2.2.2.1)
       (exists_tendsto_BMinusKer_at_self h4 h6) (fun z hz => (hedge z hz).2.2.2)⟩
+
+
+/-! #### The strip kernels `K_Z` and `P_S` of the `U₂` component (request R1)
+
+`τ⁻¹² B₊(S•τ, z) = τ² B₊ - (2i/π) τ A₊ + (2i/π) K_Z` and `τ⁻¹² B₋(S•τ, w) = P_S(τ, w)`, where
+`P_S` is the `minusForm` with the `L_S`-coefficients of `ψ₂` and `ψ₄`. Both kernels have the single
+denominator `j(τ) - j(z)`: `K_Z (j(τ) - j(z)) = E₄E₆(τ) (ω(z) j(τ) - zG₂(z))` is `O(e^{2π Im τ})`,
+and `P_S (j(τ) - j(w))` is `O(e^{π Im τ} e^{π Im w})`. -/
+
+/-- The minus-sector `U₂` kernel: the `minusForm` with the `L_S`-coefficients of `ψ₂` and `ψ₄`. -/
+def PSKer (τ w : ℍ) : ℂ :=
+  minusForm 0 (-(theta3 τ ^ 4 + theta2 τ ^ 4))
+    ((theta3 τ ^ 4) ^ 2 + (theta2 τ ^ 4) ^ 2 - 2 * (theta4 τ ^ 4) ^ 2)
+    (mb0 w) (mb1 w) (mb2 w) τ w
+
+open GoodKer in
+lemma goodKer_KZ : GoodKer KZ :=
+  ((((left holH_E₄).mul (left holH_E₆)).mul (right holH_E₄_div_disc)).divJ.add
+    (((left holH_E₄).mul (left holH_E₆)).mul (right holH_omega))).congr fun τ z => by
+      unfold KZ K10; ring
+
+lemma goodKer_PSKer : GoodKer PSKer :=
+  goodKer_minusForm 0 ((holH_theta3.pow 4).add (holH_theta2.pow 4)).neg
+    ((((holH_theta3.pow 4).pow 2).add ((holH_theta2.pow 4).pow 2)).sub
+      (((holH_theta4.pow 4).pow 2).const_mul 2)) holH_mb0 holH_mb1 holH_mb2
+
+theorem KZ_diff_z {τ z : ℍ} (hdisj : ∀ γ : SL(2, ℤ), z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => KZ τ (ofComplex w)) (z : ℂ) :=
+  (goodKer_KZ.2 τ z (jInv_ne_of_orbit_disjoint hdisj)).1
+
+theorem KZ_diff_tau {τ z : ℍ} (hdisj : ∀ γ : SL(2, ℤ), z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => KZ (ofComplex w) z) (τ : ℂ) :=
+  (goodKer_KZ.2 τ z (jInv_ne_of_orbit_disjoint hdisj)).2
+
+theorem PSKer_diff_z {τ z : ℍ} (hdisj : ∀ γ : SL(2, ℤ), z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => PSKer τ (ofComplex w)) (z : ℂ) :=
+  (goodKer_PSKer.2 τ z (jInv_ne_of_orbit_disjoint hdisj)).1
+
+theorem PSKer_diff_tau {τ z : ℍ} (hdisj : ∀ γ : SL(2, ℤ), z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => PSKer (ofComplex w) z) (τ : ℂ) :=
+  (goodKer_PSKer.2 τ z (jInv_ne_of_orbit_disjoint hdisj)).2
+
+/-- `K_Z (j(τ) - j(z)) = E₄E₆(τ) (ω(z) j(τ) - zG₂(z))`. -/
+lemma KZ_mul_jInv_sub (τ z : ℍ) :
+    KZ τ z * (jInv τ - jInv z) = E₄ τ * E₆ τ *
+      (MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.omega z * jInv τ - zG2 z) ∨
+    jInv τ = jInv z := by
+  by_cases hne : jInv τ = jInv z
+  · exact Or.inr hne
+  left
+  have hu : jInv τ - jInv z ≠ 0 := sub_ne_zero.mpr hne
+  have hz := disc_ne_zero z
+  have hK : K10 τ z * (jInv τ - jInv z) = E₄ τ * E₆ τ * (E₄ z / ModularForm.discriminant z) := by
+    unfold K10; exact div_mul_cancel₀ _ hu
+  unfold KZ
+  rw [add_mul, hK]
+  unfold MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.omega zG2
+  rw [show jInv z = E₄ z ^ 3 / ModularForm.discriminant z from rfl]
+  field_simp
+  ring
+
+private lemma norm_jInv_le_exp {τ : ℍ} (hτ : 1 / 2 ≤ τ.im) :
+    ‖jInv τ‖ ≤ (1 + 2 ^ 75) * Real.exp (2 * π * τ.im) := by
+  have herr := CKMRVDimEightKernels.norm_jInv_sub_exp_le_of_half_le hτ
+  have hce : ‖cexp (-2 * π * I * (τ : ℂ))‖ = Real.exp (2 * π * τ.im) := by
+    rw [Complex.norm_exp]; congr 1
+    have : (-2 * π * I * (τ : ℂ)) = ((-2 * π : ℝ) : ℂ) * (I * (τ : ℂ)) := by push_cast; ring
+    rw [this, Complex.re_ofReal_mul, Complex.I_mul_re, UpperHalfPlane.coe_im]; ring
+  have hle : Real.exp (π * τ.im) ≤ Real.exp (2 * π * τ.im) :=
+    Real.exp_le_exp.mpr (by nlinarith [Real.pi_pos, τ.im_pos])
+  have htri : ‖jInv τ‖ ≤ ‖jInv τ - cexp (-2 * π * I * (τ : ℂ))‖ +
+      ‖cexp (-2 * π * I * (τ : ℂ))‖ := by
+    have := norm_add_le (jInv τ - cexp (-2 * π * I * (τ : ℂ))) (cexp (-2 * π * I * (τ : ℂ)))
+    rwa [sub_add_cancel] at this
+  rw [hce] at htri
+  nlinarith
+
+/-- **Core bound for `K_Z`:** `‖K_Z(τ, z)‖ ‖j(τ) - j(z)‖ ≤ N e^{2π Im τ}` on `{Im ≥ 1/2}²`. -/
+theorem exists_KZ_norm_mul_jInv_sub :
+    ∃ N : ℝ, 0 ≤ N ∧ ∀ τ z : ℍ, 1 / 2 ≤ τ.im → 1 / 2 ≤ z.im →
+      ‖KZ τ z‖ * ‖jInv τ - jInv z‖ ≤ N * Real.exp (2 * π * τ.im) := by
+  obtain ⟨B4, hB4, h4⟩ := BddH.of_jet cuspJet_E₄
+  obtain ⟨B6, hB6, h6⟩ := BddH.of_jet cuspJet_E₆
+  obtain ⟨Bω, hBω, hω⟩ := bddH_omega
+  obtain ⟨B2, hB2, hG2⟩ := bddH_zG2
+  refine ⟨B4 * B6 * (Bω * (1 + 2 ^ 75) + B2), by positivity, fun τ z hτ hz => ?_⟩
+  have e := Real.exp_pos (2 * π * τ.im)
+  have he1 : 1 ≤ Real.exp (2 * π * τ.im) := Real.one_le_exp (by nlinarith [Real.pi_pos])
+  rcases KZ_mul_jInv_sub τ z with h | h
+  · rw [← norm_mul, h, norm_mul, norm_mul]
+    have hj := norm_jInv_le_exp hτ
+    have hin : ‖MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.omega z * jInv τ -
+        zG2 z‖ ≤ (Bω * (1 + 2 ^ 75) + B2) * Real.exp (2 * π * τ.im) := by
+      refine (norm_sub_le _ _).trans ?_
+      rw [norm_mul]
+      have a1 := mul_le_mul (hω z hz) hj (norm_nonneg _) hBω
+      have a2 := (hG2 z hz).trans (le_mul_of_one_le_right hB2 he1)
+      calc _ ≤ Bω * ((1 + 2 ^ 75) * Real.exp (2 * π * τ.im)) +
+            B2 * Real.exp (2 * π * τ.im) := add_le_add a1 a2
+        _ = _ := by ring
+    have a0 := mul_le_mul (h4 τ hτ) (h6 τ hτ) (norm_nonneg _) hB4
+    calc ‖E₄ τ‖ * ‖E₆ τ‖ * _ ≤ (B4 * B6) * ((Bω * (1 + 2 ^ 75) + B2) *
+          Real.exp (2 * π * τ.im)) := mul_le_mul a0 hin (norm_nonneg _) (by positivity)
+      _ = _ := by ring
+  · rw [h, sub_self, norm_zero, mul_zero]; positivity
+
+/-- `P_S` through the cusp factorization of `minusForm`. -/
+lemma PSKer_eq_cusp {τ w : ℍ} (hne : jInv τ ≠ jInv w) :
+    PSKer τ w = -I / (1728 * π) * ((mGam w * mPls τ + mb1 w / ModularForm.discriminant w *
+      (mZNum τ / ModularForm.discriminant τ)) / (jInv τ - jInv w)) := by
+  unfold PSKer
+  rw [minusForm_eq_cusp _ _ _ hne]
+  have hd := disc_ne_zero τ
+  have e1 : mP (-(theta3 τ ^ 4 + theta2 τ ^ 4))
+      ((theta3 τ ^ 4) ^ 2 + (theta2 τ ^ 4) ^ 2 - 2 * (theta4 τ ^ 4) ^ 2) τ = mPls τ := by
+    unfold mP mPls mQ4; ring
+  have e2 : mX 0 (-(theta3 τ ^ 4 + theta2 τ ^ 4))
+      ((theta3 τ ^ 4) ^ 2 + (theta2 τ ^ 4) ^ 2 - 2 * (theta4 τ ^ 4) ^ 2) τ =
+        mZNum τ / ModularForm.discriminant τ := by
+    unfold mX mP mZNum mPls mQ4 jInv; field_simp; ring
+  rw [e1, e2]; ring
+
+/-- **Core bound for `P_S`:** `‖P_S(τ, w)‖ ‖j(τ) - j(w)‖ ≤ N e^{π Im τ} e^{π Im w}`. -/
+theorem exists_PSKer_norm_mul_jInv_sub :
+    ∃ N : ℝ, 0 ≤ N ∧ ∀ τ w : ℍ, 1 / 2 ≤ τ.im → 1 / 2 ≤ w.im →
+      ‖PSKer τ w‖ * ‖jInv τ - jInv w‖ ≤
+        N * Real.exp (π * τ.im) * Real.exp (π * w.im) := by
+  obtain ⟨K, hK, hpieces⟩ := exists_bound_tau_pieces
+  obtain ⟨Mw, hMw, hw⟩ := exists_bound_minus_w_factors
+  set k := 1 / (1728 * π)
+  have hk : ‖-I / (1728 * π : ℂ)‖ = k := by
+    rw [norm_div, norm_neg, Complex.norm_I, norm_mul, Complex.norm_real, Complex.norm_ofNat,
+      Real.norm_of_nonneg Real.pi_pos.le]
+  have hk0 : 0 ≤ k := by positivity
+  refine ⟨k * (Mw * K * (1 + 2 ^ 40)), by positivity, fun τ w hτ hw2 => ?_⟩
+  by_cases hne : jInv τ = jInv w
+  · rw [hne, sub_self, norm_zero, mul_zero]; positivity
+  obtain ⟨-, e2, -, e4, -⟩ := hpieces τ hτ
+  obtain ⟨wG, -, w1⟩ := hw w hw2
+  have hx0 : 0 < ‖xn τ‖ := by rw [norm_xn]; exact Real.exp_pos _
+  have hxα : ‖xn τ‖ * Real.exp (π * τ.im) = 1 := by rw [norm_xn, ← Real.exp_add]; simp
+  set x := ‖xn τ‖
+  have hα1 : 1 ≤ Real.exp (π * τ.im) := Real.one_le_exp (by nlinarith [Real.pi_pos])
+  have hy0 : 0 < ‖xn w‖ := by rw [norm_xn]; exact Real.exp_pos _
+  have hyβ : ‖xn w‖ * Real.exp (π * w.im) = 1 := by rw [norm_xn, ← Real.exp_add]; simp
+  -- `τ`-factors
+  have hdz : ‖mZNum τ / ModularForm.discriminant τ‖ ≤ K * 2 ^ 40 * Real.exp (π * τ.im) := by
+    have hd := norm_disc_ge τ hτ
+    rw [norm_qn_eq_xn_sq] at hd
+    have hD : 0 < ‖ModularForm.discriminant τ‖ := lt_of_lt_of_le (by positivity) hd
+    rw [norm_div, div_le_iff₀ hD]
+    calc ‖mZNum τ‖ ≤ K * x := e4
+      _ = K * 2 ^ 40 * Real.exp (π * τ.im) * ((1 / 2 ^ 40) * x ^ 2) := by
+          rw [show K * 2 ^ 40 * Real.exp (π * τ.im) * ((1 / 2 ^ 40) * x ^ 2) =
+            K * x * (x * Real.exp (π * τ.im)) by ring, hxα, mul_one]
+      _ ≤ K * 2 ^ 40 * Real.exp (π * τ.im) * ‖ModularForm.discriminant τ‖ := by gcongr
+  have hpl : ‖mPls τ‖ ≤ K * Real.exp (π * τ.im) := by
+    have hx1 : x ≤ 1 := norm_xn_le_one hτ
+    calc ‖mPls τ‖ ≤ K * x := e2
+      _ ≤ K * 1 := by gcongr
+      _ ≤ K * Real.exp (π * τ.im) := by gcongr
+  have hN0 : ‖mGam w * mPls τ + mb1 w / ModularForm.discriminant w *
+      (mZNum τ / ModularForm.discriminant τ)‖ * ‖xn w‖ ≤
+        Mw * K * (1 + 2 ^ 40) * Real.exp (π * τ.im) := by
+    refine (mul_le_mul_of_nonneg_right (norm_add_le _ _) hy0.le).trans ?_
+    simp only [norm_mul]
+    have a1 := mul_le_mul wG hpl (norm_nonneg _) hMw
+    have a2 := mul_le_mul w1 hdz (norm_nonneg _) hMw
+    have e : Mw * K * (1 + 2 ^ 40) * Real.exp (π * τ.im) =
+        Mw * (K * Real.exp (π * τ.im)) + Mw * (K * 2 ^ 40 * Real.exp (π * τ.im)) := by ring
+    linarith
+  have hN : ‖mGam w * mPls τ + mb1 w / ModularForm.discriminant w *
+      (mZNum τ / ModularForm.discriminant τ)‖ ≤
+        Mw * K * (1 + 2 ^ 40) * Real.exp (π * τ.im) * Real.exp (π * w.im) := by
+    have h1 := mul_le_mul_of_nonneg_right hN0 (Real.exp_pos (π * w.im)).le
+    rwa [mul_assoc _ ‖xn w‖, hyβ, mul_one] at h1
+  have hu : jInv τ - jInv w ≠ 0 := sub_ne_zero.mpr hne
+  rw [PSKer_eq_cusp hne, norm_mul, hk, norm_div, mul_assoc,
+    div_mul_cancel₀ _ (norm_ne_zero_iff.mpr hu)]
+  calc k * _ ≤ k * (Mw * K * (1 + 2 ^ 40) * Real.exp (π * τ.im) * Real.exp (π * w.im)) :=
+        mul_le_mul_of_nonneg_left hN hk0
+    _ = _ := by ring
+
+/-- The three `j`-denominator bounds a strip kernel needs, from `c (e^{2π Im τ} + e^{2π Im z}) ≤
+‖j(τ) - j(z)‖`: bounded, `O(e^{2π Im τ} e^{-π Im z})`, and `O(e^{π Im τ} e^{-π Im z})` above `τ`. -/
+def StripDenBound (K : ℍ → ℍ → ℂ) (N : ℝ) : Prop :=
+  0 ≤ N ∧ ∀ c : ℝ, 0 < c → ∀ τ z : ℍ, 1 / 2 ≤ τ.im → 1 / 2 ≤ z.im →
+    c * (Real.exp (2 * π * τ.im) + Real.exp (2 * π * z.im)) ≤ ‖jInv τ - jInv z‖ →
+    ‖K τ z‖ ≤ N / c ∧
+    ‖K τ z‖ ≤ N / c * Real.exp (2 * π * τ.im) * Real.exp (-π * z.im) ∧
+    (τ.im ≤ z.im → ‖K τ z‖ ≤ N / c * Real.exp (π * τ.im) * Real.exp (-π * z.im))
+
+private lemma exp_two_pi_sq (y : ℝ) : Real.exp (2 * π * y) = Real.exp (π * y) ^ 2 := by
+  rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+
+private lemma exp_neg_pi_inv (y : ℝ) : Real.exp (-π * y) = (Real.exp (π * y))⁻¹ := by
+  rw [← Real.exp_neg]; congr 1; ring
+
+theorem exists_stripDenBound_KZ : ∃ N, StripDenBound KZ N := by
+  obtain ⟨N, hN, hK⟩ := exists_KZ_norm_mul_jInv_sub
+  refine ⟨N, hN, fun c hc τ z hτ hz hu => ?_⟩
+  have h := hK τ z hτ hz
+  rw [exp_two_pi_sq, exp_two_pi_sq] at hu
+  rw [exp_two_pi_sq] at h
+  rw [exp_two_pi_sq, exp_neg_pi_inv]
+  set α := Real.exp (π * τ.im)
+  set β := Real.exp (π * z.im)
+  have hα : 1 ≤ α := Real.one_le_exp (by nlinarith [Real.pi_pos])
+  have hβ : 1 ≤ β := Real.one_le_exp (by nlinarith [Real.pi_pos])
+  set v := ‖KZ τ z‖
+  have hv : 0 ≤ v := norm_nonneg _
+  -- `v c (α² + β²) ≤ N α²`
+  have key : v * (c * (α ^ 2 + β ^ 2)) ≤ N * α ^ 2 :=
+    (mul_le_mul_of_nonneg_left hu hv).trans h
+  have hβ0 : 0 < β := by linarith
+  have hvc : 0 ≤ v * c := mul_nonneg hv hc.le
+  have e : v * (c * (α ^ 2 + β ^ 2)) = v * c * α ^ 2 + v * c * β ^ 2 := by ring
+  have p1 : 0 ≤ v * c * α ^ 2 := mul_nonneg hvc (sq_nonneg α)
+  have p2 : 0 ≤ v * c * β ^ 2 := mul_nonneg hvc (sq_nonneg β)
+  have hNb : 0 ≤ N * β ^ 2 := mul_nonneg hN (sq_nonneg β)
+  have h2K : v * c * β ^ 2 ≤ N * α ^ 2 := by linarith
+  have hββ : v * c * β ≤ v * c * β ^ 2 := by
+    rw [sq]; exact mul_le_mul_of_nonneg_left (le_mul_of_one_le_left hβ0.le hβ) hvc
+  refine ⟨?_, ?_, fun hle => ?_⟩
+  · rw [le_div_iff₀ hc]
+    have : v * c * (α ^ 2 + β ^ 2) ≤ N * (α ^ 2 + β ^ 2) := by
+      have e' : v * c * (α ^ 2 + β ^ 2) = v * (c * (α ^ 2 + β ^ 2)) := by ring
+      linarith
+    exact le_of_mul_le_mul_right this (by positivity)
+  · rw [div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hc, ← div_eq_mul_inv,
+      le_div_iff₀ hβ0]
+    linarith
+  · have hαβ : α ≤ β := Real.exp_le_exp.mpr (by nlinarith [Real.pi_pos])
+    rw [div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hc, ← div_eq_mul_inv,
+      le_div_iff₀ hβ0]
+    have hNα : N * α ^ 2 ≤ N * α * β := by
+      rw [sq, mul_assoc]; exact mul_le_mul_of_nonneg_left
+        (mul_le_mul_of_nonneg_left hαβ (by linarith)) hN
+    have : v * c * β * β ≤ N * α * β := by
+      have e2 : v * c * β * β = v * c * β ^ 2 := by ring
+      linarith
+    exact le_of_mul_le_mul_right this hβ0
+
+theorem exists_stripDenBound_PSKer : ∃ N, StripDenBound PSKer N := by
+  obtain ⟨N, hN, hK⟩ := exists_PSKer_norm_mul_jInv_sub
+  refine ⟨N, hN, fun c hc τ z hτ hz hu => ?_⟩
+  have h := hK τ z hτ hz
+  rw [exp_two_pi_sq, exp_two_pi_sq] at hu
+  rw [exp_two_pi_sq, exp_neg_pi_inv]
+  set α := Real.exp (π * τ.im)
+  set β := Real.exp (π * z.im)
+  have hα : 1 ≤ α := Real.one_le_exp (by nlinarith [Real.pi_pos])
+  have hβ : 1 ≤ β := Real.one_le_exp (by nlinarith [Real.pi_pos])
+  set v := ‖PSKer τ z‖
+  have hv : 0 ≤ v := norm_nonneg _
+  have key : v * (c * (α ^ 2 + β ^ 2)) ≤ N * α * β :=
+    (mul_le_mul_of_nonneg_left hu hv).trans h
+  have hβ0 : 0 < β := by linarith
+  have h2 : v * c * β ≤ N * α := by
+    have e : v * (c * (α ^ 2 + β ^ 2)) = v * c * α ^ 2 + v * c * β * β := by ring
+    have p : 0 ≤ v * c * α ^ 2 := by positivity
+    have : v * c * β * β ≤ N * α * β := by linarith
+    exact le_of_mul_le_mul_right this hβ0
+  have h3 : N * α ≤ N * α ^ 2 := mul_le_mul_of_nonneg_left (by nlinarith) hN
+  refine ⟨?_, ?_, fun _ => ?_⟩
+  · rw [le_div_iff₀ hc]
+    have : v * c * (α ^ 2 + β ^ 2) ≤ N * (α ^ 2 + β ^ 2) := by
+      nlinarith [sq_nonneg (α - β)]
+    exact le_of_mul_le_mul_right this (by positivity)
+  · rw [div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hc, ← div_eq_mul_inv,
+      le_div_iff₀ hβ0]
+    linarith
+  · rw [div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hc, ← div_eq_mul_inv,
+      le_div_iff₀ hβ0]
+    linarith
+
+/-- For `Im τ ≥ 1`, every `SL(2, ℤ)`-orbit point of `τ` with imaginary part `> 1` has the same
+imaginary part as `τ`. -/
+private lemma im_smul_eq_of_one_lt {τ : ℍ} (hτ : 1 ≤ τ.im) (γ : SL(2, ℤ))
+    (h : 1 < (γ • τ).im) : (γ • τ).im = τ.im := by
+  obtain ⟨hDpos, -, him⟩ := sl2z_re_im_eq γ τ
+  rw [him] at h ⊢
+  have hdet : γ 0 0 * γ 1 1 - γ 0 1 * γ 1 0 = 1 := by
+    have hd := γ.2; rw [Matrix.det_fin_two] at hd; exact hd
+  have hτpos := τ.im_pos
+  rcases eq_or_ne (γ 1 0) 0 with hc | hc
+  · have hd1 : γ 0 0 * γ 1 1 = 1 := by rw [hc] at hdet; simpa using hdet
+    have hd : γ 1 1 = 1 ∨ γ 1 1 = -1 := Int.eq_one_or_neg_one_of_mul_eq_one' hd1 |>.elim
+      (fun h => Or.inl h.2) (fun h => Or.inr h.2)
+    have hD : ((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)) ^ 2 + ((γ 1 0 : ℤ) * τ.im) ^ 2 = (1 : ℝ) := by
+      rcases hd with hd | hd <;> simp [hc, hd]
+    simp only [hD, div_one]
+  · exfalso
+    have hc1 : (1 : ℝ) ≤ ((γ 1 0 : ℤ) : ℝ) ^ 2 := by
+      have : (1 : ℤ) ≤ (γ 1 0) ^ 2 := by
+        have := Int.one_le_abs hc
+        nlinarith [sq_abs (γ 1 0), abs_nonneg (γ 1 0)]
+      exact_mod_cast this
+    have hDge : τ.im ^ 2 ≤ ((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)) ^ 2 + ((γ 1 0 : ℤ) * τ.im) ^ 2 := by
+      nlinarith [sq_nonneg (((γ 1 0 : ℤ) : ℝ) * τ.re + (γ 1 1 : ℤ)), sq_nonneg τ.im]
+    rw [lt_div_iff₀ hDpos] at h
+    nlinarith
+
+/-- A point `i t` with `t > 1` is orbit-disjoint from `τ` when `Im τ ≥ 1` and `Re τ ∉ ℤ`. -/
+private lemma imPt_orbit_disjoint_of_re {τ : ℍ} (hτ : 1 ≤ τ.im) (hre : ∀ m : ℤ, τ.re ≠ m)
+    {t : ℝ} (ht : 0 < t) (ht1 : 1 < t) (γ : SL(2, ℤ)) : imPt t ht ≠ γ • τ := by
+  intro heq
+  have h1 : (γ • τ).im = t := by rw [← heq]; simp [imPt]
+  have hγ : (γ • τ).im = τ.im := im_smul_eq_of_one_lt hτ γ (h1 ▸ ht1)
+  obtain ⟨hDpos, hre_eq, him⟩ := sl2z_re_im_eq γ τ
+  rw [him] at hγ
+  have hD1 : ((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)) ^ 2 + ((γ 1 0 : ℤ) * τ.im) ^ 2 = (1 : ℝ) := by
+    have h2 := (div_eq_iff hDpos.ne').mp hγ
+    have h3 : τ.im * 1 = τ.im * (((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)) ^ 2 +
+        ((γ 1 0 : ℤ) * τ.im) ^ 2) := by linarith
+    exact (mul_left_cancel₀ τ.im_pos.ne' h3).symm
+  have hc : (γ 1 0 : ℝ) = 0 := by
+    by_contra hc
+    have hc1 : (1 : ℝ) ≤ ((γ 1 0 : ℤ) : ℝ) ^ 2 := by
+      have hc' : γ 1 0 ≠ 0 := fun h => hc (by simp [h])
+      have : (1 : ℤ) ≤ (γ 1 0) ^ 2 := by
+        have := Int.one_le_abs hc'
+        nlinarith [sq_abs (γ 1 0), abs_nonneg (γ 1 0)]
+      exact_mod_cast this
+    nlinarith [sq_nonneg (((γ 1 0 : ℤ) : ℝ) * τ.re + (γ 1 1 : ℤ)), τ.im_pos]
+  have hre0 : (γ • τ).re = 0 := by rw [← heq]; simp [imPt]
+  have hdet : γ 0 0 * γ 1 1 - γ 0 1 * γ 1 0 = 1 := by
+    have hd := γ.2; rw [Matrix.det_fin_two] at hd; exact hd
+  have hcZ : γ 1 0 = 0 := by exact_mod_cast hc
+  have hd1 : γ 0 0 * γ 1 1 = 1 := by rw [hcZ] at hdet; simpa using hdet
+  rcases Int.eq_one_or_neg_one_of_mul_eq_one' hd1 with ⟨ha, hd⟩ | ⟨ha, hd⟩
+  · rw [hre_eq] at hre0
+    simp only [hc, ha, hd, zero_mul, zero_add, Int.cast_one, one_mul, mul_one] at hre0
+    apply hre (-(γ 0 1)); push_cast; nlinarith
+  · rw [hre_eq] at hre0
+    simp only [hc, ha, hd, zero_mul, zero_add, Int.cast_neg, Int.cast_one] at hre0
+    apply hre (γ 0 1); field_simp at hre0; linarith
+
+/-- On the line `Im w = 1`, `S • w` is orbit-disjoint from every `τ` with `Im τ ≥ 11/10`. -/
+private lemma S_line_one_orbit_disjoint {τ w : ℍ} (hτ : 11 / 10 ≤ τ.im) (hw : w.im = 1)
+    (γ : SL(2, ℤ)) : ModularGroup.S • w ≠ γ • τ := by
+  intro heq
+  have hw' : w = (ModularGroup.S⁻¹ * γ) • τ := by rw [mul_smul, ← heq, inv_smul_smul]
+  exact orbit_disjoint_of_im_between_hi hτ (by rw [hw]; norm_num) (by rw [hw]; norm_num) _ hw'
+
+/-- Orbit-disjointness of the `hi` detour contour from `τ` in the centre strip. -/
+private lemma hi_detour_orbit_disjoint {τ : ℍ} (hre : |τ.re| ≤ 2 / 25) (him : 11 / 10 ≤ τ.im)
+    {Ytop : ℝ} (hYtop : τ.im < Ytop) (z : ℍ)
+    (hz : z.im = 1 ∨ (z.re = -1 / 3 ∧ 1 ≤ z.im) ∨ Ytop ≤ z.im) (γ : SL(2, ℤ)) :
+    z ≠ γ • τ := by
+  rcases hz with hz | ⟨hz1, hz2⟩ | hz
+  · exact orbit_disjoint_of_im_between_hi him (by rw [hz]; norm_num) (by rw [hz]; norm_num) γ
+  · intro heq
+    have := orbit_in_center_rect_hi hre him (w := z) (by rw [hz1]; norm_num) (by linarith) heq
+    have h2 := abs_le.mp hre
+    rw [this] at hz1
+    linarith [h2.1]
+  · intro heq
+    have h1 : (γ • τ).im = τ.im := im_smul_eq_of_one_lt (by linarith) γ (by rw [← heq]; linarith)
+    rw [← heq] at h1
+    linarith
+
+private lemma strip_re_ne_int {τ : ℍ} (h0 : 0 < τ.re) (h1 : τ.re < 1) : ∀ m : ℤ, τ.re ≠ m := by
+  intro m hm
+  have h0' : (0 : ℤ) < m := by exact_mod_cast hm ▸ h0
+  have h1' : m < 1 := by exact_mod_cast hm ▸ h1
+  omega
+
+private lemma strip_ray_orbit_disjoint {τ z : ℍ} (him : 11 / 10 ≤ τ.im)
+    (hre : ∀ m : ℤ, τ.re ≠ m) (hz0 : z.re = 0) (hz1 : 1 ≤ z.im) (γ : SL(2, ℤ)) :
+    z ≠ γ • τ := by
+  rcases lt_or_ge z.im (11 / 10) with h | h
+  · exact orbit_disjoint_of_im_between_hi him (by linarith) h γ
+  · have hz : z = imPt z.im z.im_pos :=
+      UpperHalfPlane.ext (by
+        apply Complex.ext <;> simp [hz0])
+    rw [hz]
+    exact imPt_orbit_disjoint_of_re (by linarith) hre z.im_pos (by linarith) γ
+
+private lemma exists_denom_ray {a b : ℝ} (ha : 0 < a) (hb : b < 1) :
+    ∃ c : ℝ, 0 < c ∧ ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b → 11 / 10 ≤ τ.im →
+      ∀ (t : ℝ) (ht : 0 < t), 1 < t → DenomLowerBound c τ (imPt t ht) := by
+  set δ₀ : ℝ := min (min a (1 - b)) (1 / 2)
+  have hδ₀ : 0 < δ₀ := lt_min (lt_min ha (by linarith)) (by norm_num)
+  obtain ⟨c, hc, hD⟩ := exists_denom_bounds_on_strips (a₁ := a) (b₁ := b) (y₁ := 11 / 10)
+    (a₂ := 0) (b₂ := 0) (y₂ := 1) (δ₀ := δ₀) (by norm_num) (by norm_num) hδ₀ (min_le_right _ _)
+    (fun τ z ha1 hb1 hy1 ha2 hb2 hy2 γ =>
+      strip_ray_orbit_disjoint hy1 (strip_re_ne_int (by linarith) (by linarith))
+        (le_antisymm hb2 ha2) hy2 γ)
+    (fun τ z ha1 hb1 hy1 ha2 hb2 hy2 m => by
+      have hz : z.re = 0 := le_antisymm hb2 ha2
+      rw [hz, zero_sub]
+      have e1 : δ₀ ≤ a := (min_le_left _ _).trans (min_le_left _ _)
+      have e2 : δ₀ ≤ 1 - b := (min_le_left _ _).trans (min_le_right _ _)
+      rcases le_or_gt 0 m with hm | hm
+      · have hm' : (0 : ℝ) ≤ m := by exact_mod_cast hm
+        rw [abs_of_neg (by linarith)]; linarith
+      · have hm' : (m : ℝ) ≤ -1 := by exact_mod_cast (show m ≤ -1 by omega)
+        rw [abs_of_pos (by linarith)]; linarith)
+  exact ⟨c, hc, fun τ h1 h2 h3 t ht ht1 => hD τ _ h1 h2 h3 (by simp) (by simp) (by simp; linarith)⟩
+
+/-- Denominator bounds for `τ` near the axis and `z` on the left detour (or above it). -/
+private lemma exists_denom_detour {R : ℝ} (hR : 2 ≤ R) :
+    ∃ c : ℝ, 0 < c ∧ ∀ τ : ℍ, |τ.re| ≤ 2 / 25 → 11 / 10 ≤ τ.im → τ.im ≤ R → ∀ z : ℍ,
+      (z ∈ boxSet (-1 / 3) 0 1 1 ∪ boxSet (-1 / 3) (-1 / 3) 1 (R + 1) ∨
+        (-1 / 3 ≤ z.re ∧ z.re ≤ 0 ∧ R + 1 ≤ z.im)) → DenomLowerBound c τ z := by
+  obtain ⟨c₁, hc₁, h₁⟩ := exists_denom_bounds_compact_z (a₁ := -2 / 25) (b₁ := 2 / 25)
+    (y₁ := 11 / 10) (K_z := boxSet (-1 / 3) 0 1 1 ∪ boxSet (-1 / 3) (-1 / 3) 1 (R + 1))
+    (by norm_num) ((isCompact_boxSet one_pos).union (isCompact_boxSet one_pos))
+    (fun z hz => by rcases hz with hz | hz <;> linarith [hz.2.2.1])
+    (fun τ ha hb hy z hz γ => hi_detour_orbit_disjoint (abs_le.mpr ⟨by linarith, hb⟩) hy
+      (Ytop := τ.im + 1) (by linarith) z (by
+        rcases hz with hz | hz
+        · exact Or.inl (le_antisymm hz.2.2.2 hz.2.2.1)
+        · exact Or.inr (Or.inl ⟨le_antisymm hz.2.1 hz.1, hz.2.2.1⟩)) γ)
+  obtain ⟨c₂, hc₂, h₂⟩ := exists_denom_bounds_compact_tau
+    (K_τ := boxSet (-2 / 25) (2 / 25) (11 / 10) R)
+    (isCompact_boxSet (by norm_num)) (fun τ hτ => by linarith [hτ.2.2.1])
+    (a₂ := -1 / 3) (b₂ := 0) (y₂ := R + 1) (by linarith)
+    (fun τ hτ z _ _ hy γ => hi_detour_orbit_disjoint (abs_le.mpr ⟨by linarith [hτ.1], hτ.2.1⟩)
+      hτ.2.2.1 (Ytop := R + 1) (by linarith [hτ.2.2.2]) z (Or.inr (Or.inr hy)) γ)
+  refine ⟨min c₁ c₂, lt_min hc₁ hc₂, fun τ hre h1 h2 z hz => ?_⟩
+  obtain ⟨ha, hb⟩ := abs_le.mp hre
+  rcases hz with hz | ⟨e1, e2, e3⟩
+  · exact (h₁ τ (by linarith) hb h1 z hz).mono (min_le_left _ _)
+  · exact (h₂ τ ⟨by linarith, hb, h1, h2⟩ z e1 e2 e3).mono (min_le_right _ _)
+
+/-- Height-uniform denominator bounds near the axis, on the left-detoured contour: the base
+segment, the line `Re z = -1/3`, and everything at least `M₀` above `τ`. -/
+private lemma exists_denom_detour_unif :
+    ∃ M₀ c : ℝ, 1 ≤ M₀ ∧ 0 < c ∧ ∀ τ : ℍ, |τ.re| ≤ 2 / 25 → 11 / 10 ≤ τ.im → ∀ z : ℍ,
+      (z ∈ boxSet (-1 / 3) 0 1 1 ∨ (z.re = -1 / 3 ∧ 1 ≤ z.im) ∨ τ.im + M₀ ≤ z.im) →
+        DenomLowerBound c τ z := by
+  obtain ⟨c₁, hc₁, h₁⟩ := exists_denom_bounds_compact_z (a₁ := -2 / 25) (b₁ := 2 / 25)
+    (y₁ := 11 / 10) (K_z := boxSet (-1 / 3) 0 1 1)
+    (by norm_num) (isCompact_boxSet one_pos)
+    (fun z hz => by linarith [hz.2.2.1])
+    (fun τ ha hb hy z hz γ => hi_detour_orbit_disjoint (abs_le.mpr ⟨by linarith, hb⟩) hy
+      (Ytop := τ.im + 1) (by linarith) z (Or.inl (le_antisymm hz.2.2.2 hz.2.2.1)) γ)
+  obtain ⟨c₂, hc₂, h₂⟩ := exists_denom_bounds_on_strips (a₁ := -2 / 25) (b₁ := 2 / 25)
+    (y₁ := 11 / 10) (a₂ := -1 / 3) (b₂ := -1 / 3) (y₂ := 1) (δ₀ := 1 / 4)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (fun τ z ha1 hb1 hy1 ha2 hb2 hy2 γ => hi_detour_orbit_disjoint
+      (abs_le.mpr ⟨by linarith, hb1⟩) hy1 (Ytop := τ.im + 1) (by linarith) z
+      (Or.inr (Or.inl ⟨le_antisymm hb2 ha2, hy2⟩)) γ)
+    (fun τ z ha1 hb1 hy1 ha2 hb2 hy2 m => by
+      have hz : z.re = -1 / 3 := le_antisymm hb2 ha2
+      rw [hz]
+      rcases le_or_gt 0 m with hm | hm
+      · have hm' : (0 : ℝ) ≤ m := by exact_mod_cast hm
+        rw [abs_of_neg (by linarith)]; linarith
+      · have hm' : (m : ℝ) ≤ -1 := by exact_mod_cast (show m ≤ -1 by omega)
+        rw [abs_of_pos (by linarith)]; linarith)
+  obtain ⟨M₀, c₃, hM₀, hc₃, h₃⟩ := exists_denom_bounds_high_z
+  refine ⟨M₀, min c₁ (min c₂ c₃), hM₀, lt_min hc₁ (lt_min hc₂ hc₃),
+    fun τ hre h1 z hz => ?_⟩
+  obtain ⟨ha, hb⟩ := abs_le.mp hre
+  rcases hz with hz | ⟨e1, e2⟩ | hz
+  · exact (h₁ τ (by linarith) hb h1 z hz).mono (min_le_left _ _)
+  · exact (h₂ τ z (by linarith) hb h1 e1.ge e1.le e2).mono
+      ((min_le_right _ _).trans (min_le_left _ _))
+  · exact (h₃ τ z (by linarith) hz).mono ((min_le_right _ _).trans (min_le_right _ _))
+
+private lemma ofComplex_line_one_re_im (x : ℝ) :
+    (ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I)).re = x ∧
+      (ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I)).im = 1 := by
+  have hpos : 0 < ((x : ℂ) + ((1 : ℝ) : ℂ) * I).im := by simp
+  have hw : ((ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I) : ℍ) : ℂ) =
+      (x : ℂ) + ((1 : ℝ) : ℂ) * I := by
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos hpos]
+  constructor
+  · change ((ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I) : ℍ) : ℂ).re = x; rw [hw]; simp
+  · change ((ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I) : ℍ) : ℂ).im = 1; rw [hw]; simp
+
+private lemma im_S_smul_of_line {w : ℍ} (hw : w.im = 1) (hre : |w.re| ≤ 1) :
+    1 / 2 ≤ (ModularGroup.S • w).im := by
+  have hSim : (ModularGroup.S • w).im = w.im / (w.re ^ 2 + w.im ^ 2) := by
+    rw [UpperHalfPlane.modular_S_smul]
+    change ((-(w : ℂ))⁻¹).im = _
+    rw [Complex.inv_im, Complex.neg_im, neg_neg, Complex.normSq_neg, Complex.normSq_apply]
+    simp only [UpperHalfPlane.coe_re, UpperHalfPlane.coe_im, sq]
+  rw [hSim, hw]
+  have : w.re ^ 2 ≤ 1 := by
+    have := abs_le.mp hre; nlinarith
+  rw [le_div_iff₀ (by positivity)]; nlinarith
+
+/-- Uniform bound on the `S`-image of the height-`1` segment, any strip `a ≤ Re τ ≤ b`. -/
+theorem StripDenBound.line_unif {K : ℍ → ℍ → ℂ} {N : ℝ} (hK : StripDenBound K N) (a b : ℝ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b → 11 / 10 ≤ τ.im →
+      ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
+        ‖K τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ C := by
+  have hcont : Continuous (fun z : ℍ => ModularGroup.S • z) :=
+    continuous_const_smul (ModularGroup.S : GL (Fin 2) ℝ)
+  have hSim : ∀ z ∈ boxSet (-1) 1 1 1, 1 / 2 ≤ (ModularGroup.S • z).im := fun z hz =>
+    im_S_smul_of_line (le_antisymm hz.2.2.2 hz.2.2.1) (abs_le.mpr ⟨hz.1, hz.2.1⟩)
+  obtain ⟨c, hc, hD⟩ := exists_denom_bounds_compact_z (a₁ := a) (b₁ := b) (y₁ := 11 / 10)
+    (K_z := (fun z : ℍ => ModularGroup.S • z) '' boxSet (-1) 1 1 1) (by norm_num)
+    ((isCompact_boxSet one_pos).image hcont)
+    (fun z ⟨w, hw, hwz⟩ => hwz ▸ hSim w hw)
+    (fun τ _ _ hy z ⟨w, hw, hwz⟩ γ => hwz ▸
+      S_line_one_orbit_disjoint hy (le_antisymm hw.2.2.2 hw.2.2.1) γ)
+  refine ⟨N / c + 1, by have := hK.1; positivity, fun τ h1 h2 h3 x hx1 hx2 => ?_⟩
+  obtain ⟨hre, him⟩ := ofComplex_line_one_re_im x
+  have hw : ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I) ∈ boxSet (-1) 1 1 1 :=
+    ⟨by rw [hre]; exact hx1, by rw [hre]; exact hx2, him.ge, him.le⟩
+  have hb := (hK.2 c hc τ _ (by linarith) (hSim _ hw) (hD τ h1 h2 h3 _ ⟨_, hw, rfl⟩).1).1
+  linarith
+
+theorem StripDenBound.ray_bd {K : ℍ → ℍ → ℂ} {N : ℝ} (hK : StripDenBound K N) {a b T : ℝ}
+    (ha : 0 < a) (hb : b < 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b → 11 / 10 ≤ τ.im → τ.im ≤ T →
+      ∀ (t : ℝ) (ht : 0 < t), 1 < t → ‖K τ (imPt t ht)‖ ≤ C * Real.exp (-π * t) := by
+  obtain ⟨c, hc, hD⟩ := exists_denom_ray ha hb
+  have hN := hK.1
+  refine ⟨N / c * Real.exp (2 * π * T) + 1, by positivity,
+    fun τ h1 h2 h3 h4 t ht ht1 => ?_⟩
+  have hb := (hK.2 c hc τ (imPt t ht) (by linarith) (by simp; linarith)
+    (hD τ h1 h2 h3 t ht ht1).1).2.1
+  simp only [imPt_im] at hb
+  refine hb.trans ?_
+  have hT : Real.exp (2 * π * τ.im) ≤ Real.exp (2 * π * T) :=
+    Real.exp_le_exp.mpr (by nlinarith [Real.pi_pos])
+  have he := Real.exp_pos (-π * t)
+  have hNc : 0 ≤ N / c := by positivity
+  calc N / c * Real.exp (2 * π * τ.im) * Real.exp (-π * t)
+      ≤ N / c * Real.exp (2 * π * T) * Real.exp (-π * t) := by gcongr
+    _ ≤ (N / c * Real.exp (2 * π * T) + 1) * Real.exp (-π * t) := by gcongr; linarith
+
+theorem StripDenBound.line_bd_any {K : ℍ → ℍ → ℂ} {N : ℝ} (hK : StripDenBound K N)
+    (a b T : ℝ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b → 11 / 10 ≤ τ.im → τ.im ≤ T →
+      ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
+        ‖K τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ C := by
+  obtain ⟨C, hC, h⟩ := hK.line_unif a b
+  exact ⟨C, hC, fun τ h1 h2 h3 _ => h τ h1 h2 h3⟩
+
+theorem StripDenBound.detour_bd {K : ℍ → ℍ → ℂ} {N : ℝ} (hK : StripDenBound K N) (R : ℝ)
+    (hR : 2 ≤ R) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 2 / 25 → 11 / 10 ≤ τ.im → τ.im ≤ R → ∀ z : ℍ,
+      (z ∈ boxSet (-1 / 3) 0 1 1 ∪ boxSet (-1 / 3) (-1 / 3) 1 (R + 1) ∨
+        (-1 / 3 ≤ z.re ∧ z.re ≤ 0 ∧ R + 1 ≤ z.im)) → ‖K τ z‖ ≤ C * Real.exp (-π * z.im) := by
+  obtain ⟨c, hc, hD⟩ := exists_denom_detour hR
+  have hN := hK.1
+  refine ⟨N / c * Real.exp (2 * π * R) + 1, by positivity, fun τ hre h1 h2 z hz => ?_⟩
+  have hzim : 1 / 2 ≤ z.im := by
+    rcases hz with (hz | hz) | hz
+    · linarith [hz.2.2.1]
+    · linarith [hz.2.2.1]
+    · linarith [hz.2.2]
+  have hb := (hK.2 c hc τ z (by linarith) hzim (hD τ hre h1 h2 z hz).1).2.1
+  refine hb.trans ?_
+  have hT : Real.exp (2 * π * τ.im) ≤ Real.exp (2 * π * R) :=
+    Real.exp_le_exp.mpr (by nlinarith [Real.pi_pos])
+  have he := Real.exp_pos (-π * z.im)
+  have hNc : 0 ≤ N / c := by positivity
+  calc N / c * Real.exp (2 * π * τ.im) * Real.exp (-π * z.im)
+      ≤ N / c * Real.exp (2 * π * R) * Real.exp (-π * z.im) := by gcongr
+    _ ≤ (N / c * Real.exp (2 * π * R) + 1) * Real.exp (-π * z.im) := by gcongr; linarith
+
+theorem StripDenBound.unif {K : ℍ → ℍ → ℂ} {N : ℝ} (hK : StripDenBound K N) {a b : ℝ}
+    (ha : 0 < a) (hb : b < 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b → 11 / 10 ≤ τ.im →
+      (∀ (t : ℝ) (ht : 0 < t), 1 < t → ‖K τ (imPt t ht)‖ ≤ C ∧
+        (τ.im ≤ t → ‖K τ (imPt t ht)‖ ≤ C * Real.exp (π * τ.im) * Real.exp (-π * t))) ∧
+      ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
+        ‖K τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ C := by
+  obtain ⟨c, hc, hD⟩ := exists_denom_ray ha hb
+  obtain ⟨CL, hCL, hL⟩ := hK.line_unif a b
+  have hN := hK.1
+  have hNc : 0 ≤ N / c := by positivity
+  refine ⟨N / c + CL, by positivity, fun τ h1 h2 h3 => ⟨fun t ht ht1 => ?_,
+    fun x hx1 hx2 => (hL τ h1 h2 h3 x hx1 hx2).trans (by linarith)⟩⟩
+  have hb := hK.2 c hc τ (imPt t ht) (by linarith) (by simp; linarith)
+    (hD τ h1 h2 h3 t ht ht1).1
+  simp only [imPt_im] at hb
+  refine ⟨hb.1.trans (by linarith), fun hle => (hb.2.2 hle).trans ?_⟩
+  exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (by linarith)
+    (Real.exp_pos _).le) (Real.exp_pos _).le
+
+theorem StripDenBound.detour_unif {K : ℍ → ℍ → ℂ} {N : ℝ} (hK : StripDenBound K N) :
+    ∃ M₀ C : ℝ, 1 ≤ M₀ ∧ 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 2 / 25 → 11 / 10 ≤ τ.im →
+      (∀ z : ℍ, (z ∈ boxSet (-1 / 3) 0 1 1 ∨ (z.re = -1 / 3 ∧ 1 ≤ z.im) ∨ τ.im + M₀ ≤ z.im) →
+        ‖K τ z‖ ≤ C ∧
+          (τ.im ≤ z.im → ‖K τ z‖ ≤ C * Real.exp (π * τ.im) * Real.exp (-π * z.im))) ∧
+      ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
+        ‖K τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ C := by
+  obtain ⟨M₀, c, hM₀, hc, hD⟩ := exists_denom_detour_unif
+  obtain ⟨CL, hCL, hL⟩ := hK.line_unif (-(2 / 25)) (2 / 25)
+  have hN := hK.1
+  have hNc : 0 ≤ N / c := by positivity
+  refine ⟨M₀, N / c + CL, hM₀, by positivity, fun τ hre h1 => ⟨fun z hz => ?_,
+    fun x hx1 hx2 => (hL τ (abs_le.mp hre).1 (abs_le.mp hre).2 h1 x hx1 hx2).trans
+      (by linarith)⟩⟩
+  have hz2 : 1 / 2 ≤ z.im := by
+    rcases hz with hz | ⟨-, hz⟩ | hz
+    · linarith [hz.2.2.1]
+    · linarith
+    · linarith
+  have hb := hK.2 c hc τ z (by linarith) hz2 (hD τ hre h1 z hz).1
+  refine ⟨hb.1.trans (by linarith), fun hle => (hb.2.2 hle).trans ?_⟩
+  exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (by linarith)
+    (Real.exp_pos _).le) (Real.exp_pos _).le
+
+/-- The strip-kernel inputs of the dimension-`24` construction (request R1), field for field:
+holomorphy off the orbit, and the ray, line, detour and height-uniform bounds. -/
+structure StripKernelBounds (K : ℍ → ℍ → ℂ) : Prop where
+  diff_z : ∀ {τ z : ℍ}, (∀ γ : SL(2, ℤ), z ≠ γ • τ) →
+    DifferentiableAt ℂ (fun w => K τ (ofComplex w)) (z : ℂ)
+  diff_tau : ∀ {τ z : ℍ}, (∀ γ : SL(2, ℤ), z ≠ γ • τ) →
+    DifferentiableAt ℂ (fun w => K (ofComplex w) z) (τ : ℂ)
+  ray_bd : ∀ {a b T : ℝ}, 0 < a → b < 1 → ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b →
+    11 / 10 ≤ τ.im → τ.im ≤ T → ∀ (t : ℝ) (ht : 0 < t), 1 < t →
+      ‖K τ (imPt t ht)‖ ≤ C * Real.exp (-π * t)
+  line_bd_any : ∀ a b T : ℝ, ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b →
+    11 / 10 ≤ τ.im → τ.im ≤ T → ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
+      ‖K τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ C
+  detour_bd : ∀ R : ℝ, 2 ≤ R → ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 2 / 25 → 11 / 10 ≤ τ.im →
+    τ.im ≤ R → ∀ z : ℍ, (z ∈ boxSet (-1 / 3) 0 1 1 ∪ boxSet (-1 / 3) (-1 / 3) 1 (R + 1) ∨
+      (-1 / 3 ≤ z.re ∧ z.re ≤ 0 ∧ R + 1 ≤ z.im)) → ‖K τ z‖ ≤ C * Real.exp (-π * z.im)
+  unif : ∀ {a b : ℝ}, 0 < a → b < 1 → ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b →
+    11 / 10 ≤ τ.im →
+    (∀ (t : ℝ) (ht : 0 < t), 1 < t → ‖K τ (imPt t ht)‖ ≤ C ∧
+      (τ.im ≤ t → ‖K τ (imPt t ht)‖ ≤ C * Real.exp (π * τ.im) * Real.exp (-π * t))) ∧
+    ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
+      ‖K τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ C
+  detour_unif : ∃ M₀ C : ℝ, 1 ≤ M₀ ∧ 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 2 / 25 → 11 / 10 ≤ τ.im →
+    (∀ z : ℍ, (z ∈ boxSet (-1 / 3) 0 1 1 ∨ (z.re = -1 / 3 ∧ 1 ≤ z.im) ∨ τ.im + M₀ ≤ z.im) →
+      ‖K τ z‖ ≤ C ∧
+        (τ.im ≤ z.im → ‖K τ z‖ ≤ C * Real.exp (π * τ.im) * Real.exp (-π * z.im))) ∧
+    ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
+      ‖K τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ C
+
+/-- R1, plus sector: all strip-kernel inputs for `K_Z`. -/
+theorem stripKernelBounds_KZ : StripKernelBounds KZ := by
+  obtain ⟨N, h⟩ := exists_stripDenBound_KZ
+  exact ⟨KZ_diff_z, KZ_diff_tau, h.ray_bd, h.line_bd_any, h.detour_bd, h.unif,
+    h.detour_unif⟩
+
+/-- R1, minus sector: all strip-kernel inputs for `P_S`. -/
+theorem stripKernelBounds_PSKer : StripKernelBounds PSKer := by
+  obtain ⟨N, h⟩ := exists_stripDenBound_PSKer
+  exact ⟨PSKer_diff_z, PSKer_diff_tau, h.ray_bd, h.line_bd_any, h.detour_bd, h.unif,
+    h.detour_unif⟩
 
 end
 
