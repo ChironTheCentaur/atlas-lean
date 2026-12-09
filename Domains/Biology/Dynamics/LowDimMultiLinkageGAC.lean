@@ -43,8 +43,9 @@ They are first derived (`no_boundary_clusterPt_of_finrank_le_three`,
 boundary of `ℝ≥0^W` is transversally repulsive (`TransverseRepulsive`, the statement of Pantea's
 Lemma 6.1), which is then proved for every weakly reversible network
 (`edgeRepulsion_of_isWeaklyReversible`, Sections 8 to 11, by gluing finitely many weighted
-transverse masses with a minimum). Codimension-two faces with an interior transverse cone (`InteriorCone`) are proved
-repulsive for every weakly reversible network (`transverseRepulsive_of_cone`, any dimension, from
+transverse masses with a minimum). Codimension-two faces with an interior transverse cone
+(`InteriorCone`) are proved repulsive for every weakly reversible network
+(`transverseRepulsive_of_cone`, any dimension, from
 the cone form `exists_sum_massActionField_nonneg_of_bounds` of the degree lemma). Its weighted form
 `exists_weighted_sum_massActionField_nonneg_of_bounds` (species of `W` scaling like `lam ^ g`) is
 the tool for the wedges of a boundary cone in each rational tropical direction. The general

@@ -33,6 +33,10 @@ lower-endotactic networks, is not recorded.
 Sources: C. Pantea, "On the persistence and global stability of mass-action systems", SIAM Journal
 on Mathematical Analysis 44 (2012) 1636–1673, arXiv:1103.0603,
 Theorems 5.1 and 6.3.
+
+Theorem 6.3 (`tendsto_equilibrium_of_finrank_three`) is proved, by an own route, in
+`Domains.Biology.Dynamics.LowDimMultiLinkageGAC`; Theorem 5.1 (`persistent_of_finrank_two`) is
+still wanted.
 -/
 module
 
@@ -41,6 +45,7 @@ public import Domains.Biology.Dynamics.ComplexBalanced
 public import MathlibExt.Dynamics.PolynomialNetworks.Deficiency
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Order.Filter.AtTopBot.Basic
+import Domains.Biology.Dynamics.LowDimMultiLinkageGAC
 
 @[expose] public section
 
@@ -78,12 +83,14 @@ trajectory `x` starting in the positive orthant, and a positive equilibrium `c`
 (`c - x 0` in the stoichiometric subspace), `x(t) → c` as `t → ∞`.
 
 Source: Pantea (2012), Theorem 6.3. -/
-public theorem_wanted tendsto_equilibrium_of_finrank_three (N : ReactionNetwork S ρ)
+public theorem tendsto_equilibrium_of_finrank_three (N : ReactionNetwork S ρ)
     (hdim : Module.finrank ℝ N.stoichiometricSubspace = 3) (k : ρ → ℝ) (hk : ∀ r, 0 < k r)
     (hcb : ∃ c₀, (∀ s, 0 < c₀ s) ∧ N.IsComplexBalanced k c₀) (x : ℝ → S → ℝ)
     (hx : IsPositiveTrajectory N k x)
     (c : S → ℝ) (hc : ∀ s, 0 < c s) (heq : N.massActionField k c = 0)
     (hclass : c - x 0 ∈ N.stoichiometricSubspace) :
-    Tendsto x atTop (𝓝 c)
+    Tendsto x atTop (𝓝 c) :=
+  Domains.Biology.Dynamics.LowDimMultiLinkageGAC.tendsto_equilibrium_of_finrank_three N hdim k hk
+    hcb x hx c hc heq hclass
 
 end WantedExt.Biology.Biophysics.LowDimensionalPersistenceWanted
