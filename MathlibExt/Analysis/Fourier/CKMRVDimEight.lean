@@ -6689,6 +6689,166 @@ private lemma Sector.schwartzHoloAt_globB (s : Sector) {w₀ : ℂ} (him : 7 / 1
     filter_upwards [hU.mem_nhds hw₀] with w hw
     exact (s.globB_eq_bandB_sub hw.2.1 hw.2.2 m hw.1).symm
 
+private lemma Sector.globB_add_int (s : Sector) (τ : ℂ) (n : ℤ) :
+    s.globB (τ + n) = s.globB τ := by
+  induction n using Int.induction_on with
+  | zero => simp
+  | succ k ih =>
+    have e : τ + (((k : ℤ) + 1 : ℤ) : ℂ) = (τ + ((k : ℤ) : ℂ)) + 1 := by push_cast; ring
+    rw [e, s.globB_add_one, ih]
+  | pred k ih =>
+    have e : τ + ((-(k : ℤ) : ℤ) : ℂ) = (τ + ((-(k : ℤ) - 1 : ℤ) : ℂ)) + 1 := by push_cast; ring
+    rw [← ih, e, s.globB_add_one]
+
+private lemma Sector.hiF_add_one (s : Sector) {τ : ℂ} (him : 11 / 10 ≤ τ.im) :
+    s.hiF (τ + 1) = s.hiF τ + (π * I) • s.hiP .B τ := by
+  ext x
+  simp only [Sector.hiF, add_apply, smul_apply, smul_eq_mul,
+    s.hiP_add_one (p := .A) (by decide) him, s.hiP_add_one (p := .B) (by decide) him]
+  ring
+
+private lemma Sector.hiF_add_int (s : Sector) {τ : ℂ} (him : 11 / 10 ≤ τ.im) (n : ℤ) :
+    s.hiF (τ + n) = s.hiF τ + (π * I * n) • s.hiP .B τ := by
+  ext x
+  simp only [Sector.hiF, add_apply, smul_apply, smul_eq_mul,
+    s.hiP_add_int (p := .A) (by decide) him, s.hiP_add_int (p := .B) (by decide) him]
+  ring
+
+/-- The shift law of the `lo` family `F_lo = T_{3/2}(Φ_s) + e(τ)` on the left half of the strip,
+by the identity theorem from the top, where it is the shift law of `F_hi`. -/
+private lemma Sector.loFG_add_one (s : Sector) {u : ℂ}
+    (hu : u ∈ Set.Ioo (-7 / 8 : ℝ) (-1 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5)) :
+    s.loFG (u + 1) = s.loFG u + (π * I) • s.globB u := by
+  have hholo : ∀ w ∈ Set.Ioo (-7 / 8 : ℝ) (-1 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5),
+      SchwartzHoloAt s.loFG w ∧ SchwartzHoloAt s.loFG (w + 1) := by
+    intro w hw
+    obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    refine ⟨fun q x v => s.differentiableAt_loFG (abs_lt.mpr ⟨by linarith, by linarith⟩) h3 h4
+      q x v, fun q x v => s.differentiableAt_loFG ?_ (by simpa using h3) (by simpa using h4) q x v⟩
+    rw [Complex.add_re, Complex.one_re, abs_lt]; constructor <;> linarith
+  refine schwartz_eqOn_box (a' := -7 / 8) (b' := -1 / 8) (y₁' := 11 / 10) (y₂' := 7 / 5)
+    le_rfl le_rfl (by norm_num) le_rfl (by norm_num) (by norm_num)
+    (F := fun w => s.loFG (w + 1)) (G := fun w => s.loFG w + (π * I) • s.globB w)
+    (fun w hw q x v => ((hholo w hw).2 q x v).comp w (differentiableAt_id.add_const _))
+    (fun w hw => by
+      have hB := s.schwartzHoloAt_globB (by linarith [(mem_box.mp hw).2.2.1] : 7 / 10 < w.im)
+      intro q x v
+      simp only [iteratedFDeriv_schwartz_add, iteratedFDeriv_schwartz_smul]
+      exact ((hholo w hw).1 q x v).add ((hB q x v).const_mul _))
+    (fun w hw => ?_) u hu
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+  have h1' : (w + 1).im = w.im := by simp
+  rw [← s.hiF_eq_loFG (by rw [Complex.add_re, Complex.one_re, abs_lt]; constructor <;> linarith)
+      (by rw [h1']; exact h3) (by rw [h1']; exact h4),
+    ← s.hiF_eq_loFG (abs_lt.mpr ⟨by linarith, by linarith⟩) h3 h4, s.hiF_add_one h3.le,
+    s.globB_eq_hiB h3]
+
+/-- **The global `F` family** on `{Im τ > 7/10}`: `F_hi` above `11/10`, and below
+`F(τ) = F_lo(τ - n) + πi n B(τ)` with `n` the shift of `Re τ` into `[-1/2, 1/2)`. -/
+private def Sector.globF (s : Sector) (τ : ℂ) : 𝓢(E8, ℂ) :=
+  if 11 / 10 < τ.im then s.hiF τ
+  else s.loFG (τ - reShift τ) + (π * I * reShift τ) • s.globB τ
+
+private lemma Sector.globF_eq_hiF (s : Sector) {τ : ℂ} (him : 11 / 10 < τ.im) :
+    s.globF τ = s.hiF τ := by
+  unfold Sector.globF; rw [ite_eq_left him]
+
+/-- On `Im τ < 7/5`, `globF τ = F_lo(τ - m) + πi m B(τ)` for any integer shift into the strip. -/
+private lemma Sector.globF_eq_loFG_sub (s : Sector) {τ : ℂ} (him₁ : 7 / 10 < τ.im)
+    (him₂ : τ.im < 7 / 5) (m : ℤ) (hm : |(τ - m).re| < 3 / 4) :
+    s.globF τ = s.loFG (τ - m) + (π * I * m) • s.globB τ := by
+  have hre := abs_lt.mp hm
+  have hsub_im : (τ - m).im = τ.im := by simp
+  unfold Sector.globF
+  split_ifs with h
+  · have hp := s.hiF_add_int (τ := τ - m) (by rw [hsub_im]; exact h.le) m
+    rw [sub_add_cancel] at hp
+    have hB := s.hiP_add_int (p := .B) (by decide) (w := τ - m) (by rw [hsub_im]; exact h.le) m
+    rw [sub_add_cancel] at hB
+    rw [hp, s.hiF_eq_loFG (abs_lt.mpr ⟨by linarith, by linarith⟩) (by rw [hsub_im]; exact h)
+      (by rw [hsub_im]; exact him₂), ← hB, s.globB_eq_hiB h]
+  · obtain ⟨hb1, hb2⟩ := reShift_bounds τ
+    have hk : ((reShift τ : ℤ) : ℝ) - m < 2 ∧ (-2 : ℝ) < ((reShift τ : ℤ) : ℝ) - m := by
+      simp only [Complex.sub_re, Complex.intCast_re] at hb1 hb2 hre
+      constructor <;> linarith
+    have hk' : reShift τ - m < 2 ∧ -2 < reShift τ - m :=
+      ⟨by exact_mod_cast hk.1, by exact_mod_cast hk.2⟩
+    have hcases : reShift τ = m ∨ reShift τ = m + 1 ∨ reShift τ + 1 = m := by omega
+    have hsub_im' : (τ - reShift τ).im = τ.im := by simp
+    rcases hcases with e | e | e
+    · rw [e]
+    · -- `τ - m = (τ - reShift τ) + 1`, with `τ - reShift τ` on the left half of the strip
+      have e' : τ - (m : ℂ) = (τ - reShift τ) + 1 := by rw [e]; push_cast; ring
+      have hl : τ - reShift τ ∈ Set.Ioo (-7 / 8 : ℝ) (-1 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5) := by
+        refine mem_box.mpr ⟨by linarith, ?_, by rw [hsub_im']; exact him₁,
+          by rw [hsub_im']; exact him₂⟩
+        have : (τ - (m : ℂ)).re = (τ - reShift τ).re + 1 := by rw [e']; simp
+        linarith
+      have hg := s.globB_add_int (τ - reShift τ) (reShift τ)
+      rw [sub_add_cancel] at hg
+      rw [e', s.loFG_add_one hl, hg, e]
+      ext x
+      simp only [add_apply, smul_apply, smul_eq_mul]
+      push_cast; ring
+    · have e' : τ - (reShift τ : ℂ) = (τ - m) + 1 := by rw [← e]; push_cast; ring
+      have hl : τ - (m : ℂ) ∈ Set.Ioo (-7 / 8 : ℝ) (-1 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5) := by
+        refine mem_box.mpr ⟨by linarith, ?_, by rw [hsub_im]; exact him₁,
+          by rw [hsub_im]; exact him₂⟩
+        have : (τ - (reShift τ : ℂ)).re = (τ - m).re + 1 := by rw [e']; simp
+        linarith
+      have hg := s.globB_add_int (τ - m) m
+      rw [sub_add_cancel] at hg
+      rw [e', s.loFG_add_one hl, hg, ← e]
+      ext x
+      simp only [add_apply, smul_apply, smul_eq_mul]
+      push_cast; ring
+
+/-- `globF` is holomorphic on `{Im τ > 7/10}`. -/
+private lemma Sector.schwartzHoloAt_globF (s : Sector) {w₀ : ℂ} (him : 7 / 10 < w₀.im) :
+    SchwartzHoloAt s.globF w₀ := by
+  rcases lt_or_ge (11 / 10) w₀.im with h | h
+  · refine SchwartzHoloAt.congr (F := s.hiF) (fun q x v => s.differentiableAt_hiF h q x v) ?_
+    filter_upwards [(isOpen_lt continuous_const Complex.continuous_im).mem_nhds h] with w hw
+    exact (s.globF_eq_hiF hw).symm
+  · set m := reShift w₀
+    obtain ⟨hb1, hb2⟩ := reShift_bounds w₀
+    have hsub_im : (w₀ - m).im = w₀.im := by simp
+    have hB := s.schwartzHoloAt_globB him
+    have hL : ∀ q x v, DifferentiableAt ℂ
+        (fun w => iteratedFDeriv ℝ q (s.loFG w) x v) (w₀ - m) := fun q x v =>
+      s.differentiableAt_loFG (abs_lt.mpr ⟨by linarith, by linarith⟩)
+        (by rw [hsub_im]; exact him) (by rw [hsub_im]; linarith) q x v
+    have hG : SchwartzHoloAt (fun w => s.loFG (w - m) + (π * I * m) • s.globB w) w₀ := by
+      intro q x v
+      simp only [iteratedFDeriv_schwartz_add, iteratedFDeriv_schwartz_smul]
+      exact ((hL q x v).comp w₀ (differentiableAt_id.sub_const _)).add
+        ((hB q x v).const_mul _)
+    refine hG.congr ?_
+    let U : Set ℂ := {w | |(w - m).re| < 3 / 4 ∧ 7 / 10 < w.im ∧ w.im < 7 / 5}
+    have hU : IsOpen U :=
+      (isOpen_lt (continuous_abs.comp (Complex.continuous_re.comp
+        (continuous_id.sub continuous_const))) continuous_const).inter
+        ((isOpen_lt continuous_const Complex.continuous_im).inter
+          (isOpen_lt Complex.continuous_im continuous_const))
+    have hw₀ : w₀ ∈ U := ⟨abs_lt.mpr ⟨by linarith, by linarith⟩, him, by linarith⟩
+    filter_upwards [hU.mem_nhds hw₀] with w hw
+    exact (s.globF_eq_loFG_sub hw.2.1 hw.2.2 m hw.1).symm
+
+/-- The shift law `F(τ + 1) = F(τ) + πi B(τ)` on `{Im τ > 7/10}`. -/
+private lemma Sector.globF_add_one (s : Sector) (τ : ℂ) :
+    s.globF (τ + 1) = s.globF τ + (π * I) • s.globB τ := by
+  have him1 : (τ + 1).im = τ.im := by simp
+  unfold Sector.globF
+  rw [him1]
+  split_ifs with h
+  · rw [s.hiF_add_one h.le, s.globB_eq_hiB h]
+  · rw [reShift_add_one, s.globB_add_one]
+    have e : τ + 1 - ((reShift τ + 1 : ℤ) : ℂ) = τ - reShift τ := by push_cast; ring
+    rw [e]
+    ext x
+    simp only [add_apply, smul_apply, smul_eq_mul]
+    push_cast; ring
+
 end BandFamily
 
 end
