@@ -4732,7 +4732,7 @@ private lemma Sector.differentiableAt_hiP_nearAxis (s : Sector) {p : Part} (hp :
     refine ((h₁ _ h1 h2 h3).1 _ ?_).trans (le_max_left _ _)
     rw [hbotH]
     left; left
-    exact ⟨by simp; linarith [hy.1], by simp; exact hy.2, by simp, by simp⟩
+    exact ⟨by simp; linarith [hy.1], by simpa using hy.2, by simp, by simp⟩
   · intro w hw
     refine ContinuousOn.aestronglyMeasurable (fun y hy => ?_) measurableSet_Ioc
     have hy1 : 1 < y := hy.1
@@ -4752,7 +4752,7 @@ private lemma Sector.differentiableAt_hiP_nearAxis (s : Sector) {p : Part} (hp :
     refine ((h₁ _ h1 h2 h3).1 _ ?_).trans (le_max_left _ _)
     rw [hleftH y (by linarith)]
     left; right
-    exact ⟨by simp, by simp, by simp; linarith, by simp; exact hy.2⟩
+    exact ⟨by simp, by simp, by simp; linarith, by simpa using hy.2⟩
   · intro w hw
     refine Continuous.aestronglyMeasurable (continuous_iff_continuousAt.mpr fun y => ?_)
     exact s.continuousAt_kerP_comp p (f := fun y : ℝ => (y : ℂ) + ((R + 1 : ℝ) : ℂ) * I)
@@ -4766,7 +4766,7 @@ private lemma Sector.differentiableAt_hiP_nearAxis (s : Sector) {p : Part} (hp :
     refine ((h₁ _ h1 h2 h3).1 _ ?_).trans (le_max_left _ _)
     rw [htopH]
     right
-    exact ⟨by simp; linarith [hy.1], by simp; exact hy.2, by simp, by simp⟩
+    exact ⟨by simp; linarith [hy.1], by simpa using hy.2, by simp, by simp⟩
   · intro w hw
     refine ContinuousOn.aestronglyMeasurable (fun u hu => ?_) measurableSet_Ioi
     have hu1 : R + 1 < u := hu
