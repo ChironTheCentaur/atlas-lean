@@ -6405,6 +6405,100 @@ private lemma Sector.hiB_eq_bandB1_top (s : Sector) {τ : ℂ} (hre1 : -7 / 8 < 
   rw [mul_add, ← mul_assoc, mul_inv_cancel₀ hπ, one_mul]
   linear_combination e1x - e0x + hshx
 
+private lemma mem_box {a b c d : ℝ} {w : ℂ} :
+    w ∈ Set.Ioo a b ×ℂ Set.Ioo c d ↔ a < w.re ∧ w.re < b ∧ c < w.im ∧ w.im < d := by
+  simp only [Complex.mem_reProdIm, Set.mem_Ioo, and_assoc]
+
+/-- `B_hi` equals the left piece on `-7/8 < Re τ < -1/25, 11/10 < Im τ < 7/5`. -/
+private lemma Sector.hiB_eq_bandB1 (s : Sector) {τ : ℂ}
+    (hτ : τ ∈ Set.Ioo (-7 / 8 : ℝ) (-1 / 25) ×ℂ Set.Ioo (11 / 10 : ℝ) (7 / 5)) :
+    s.hiP .B τ = s.bandB1 τ := by
+  refine schwartz_eqOn_box (a' := -7 / 8) (b' := -1 / 8) (y₁' := 11 / 10) (y₂' := 7 / 5)
+    (by norm_num) (by norm_num) le_rfl le_rfl (by norm_num) (by norm_num)
+    (fun w hw => s.schwartzHoloAt_hiB (mem_box.mp hw).2.2.1) (fun w hw => ?_)
+    (fun w hw => ?_) τ hτ
+  · obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    exact s.schwartzHoloAt_bandB1 ⟨by rw [abs_of_neg (by linarith)]; linarith,
+      by rw [abs_of_neg (by linarith)]; linarith, by linarith, h4⟩
+  · obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    exact s.hiB_eq_bandB1_top h1 h2 h3 h4
+
+/-- The left and central pieces agree where both are defined (`Re τ < 0`): no pole crosses. -/
+private lemma Sector.bandB2_eq_bandB1 (s : Sector) {τ : ℂ}
+    (hτ : τ ∈ Set.Ioo (-2 / 25 : ℝ) (-1 / 25) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5)) :
+    s.bandB2 τ = s.bandB1 τ := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hτ
+  simp only [Sector.bandB2, Sector.bandB1]
+  rw [s.loNearP_eq_loOffP .B (by rw [abs_of_neg (by linarith)]; linarith)
+    (by rw [abs_of_neg (by linarith)]; linarith) h3.le h4.le (Or.inr (by linarith))]
+
+/-- `B_hi` equals the central piece on `|Re τ| < 2/25, 11/10 < Im τ < 7/5`. -/
+private lemma Sector.hiB_eq_bandB2 (s : Sector) {τ : ℂ}
+    (hτ : τ ∈ Set.Ioo (-2 / 25 : ℝ) (2 / 25) ×ℂ Set.Ioo (11 / 10 : ℝ) (7 / 5)) :
+    s.hiP .B τ = s.bandB2 τ := by
+  refine schwartz_eqOn_box (a' := -2 / 25) (b' := -1 / 25) (y₁' := 11 / 10) (y₂' := 7 / 5)
+    (by norm_num) (by norm_num) le_rfl le_rfl (by norm_num) (by norm_num)
+    (fun w hw => s.schwartzHoloAt_hiB (mem_box.mp hw).2.2.1) (fun w hw => ?_)
+    (fun w hw => ?_) τ hτ
+  · obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    exact s.schwartzHoloAt_bandB2 (abs_lt.mpr ⟨by linarith, h2⟩) (by linarith) h4
+  · obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    rw [s.hiB_eq_bandB1 (mem_box.mpr ⟨by linarith, h2, h3, h4⟩),
+      s.bandB2_eq_bandB1 (mem_box.mpr ⟨h1, h2, by linarith, h4⟩)]
+
+/-- The right piece is the left piece translated by `1`, on `1/8 < Re τ < 7/8`. -/
+private lemma Sector.bandB3_eq_bandB1_sub_one (s : Sector) {τ : ℂ}
+    (hτ : τ ∈ Set.Ioo (1 / 8 : ℝ) (7 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5)) :
+    s.bandB3 τ = s.bandB1 (τ - 1) := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hτ
+  have hre : (τ - 1).re = τ.re - 1 := by simp
+  have him : (τ - 1).im = τ.im := by simp
+  have hoff : InLoOff (τ - 1) := ⟨by rw [hre, abs_of_neg (by linarith)]; linarith,
+    by rw [hre, abs_of_neg (by linarith)]; linarith, by rw [him]; linarith, by rw [him]; linarith⟩
+  have hoff1 : InLoOff (τ - 1 + 1) := by
+    rw [sub_add_cancel]
+    exact ⟨by rw [abs_of_pos (by linarith)]; linarith, by rw [abs_of_pos (by linarith)]; linarith,
+      h3.le, h4.le⟩
+  have hp := s.loOffP_B_add_one hoff hoff1
+  rw [sub_add_cancel] at hp
+  simp only [Sector.bandB3, Sector.bandB1, hp]
+
+/-- `B_hi` equals the right piece on `1/25 < Re τ < 7/8, 11/10 < Im τ < 7/5`. -/
+private lemma Sector.hiB_eq_bandB3 (s : Sector) {τ : ℂ}
+    (hτ : τ ∈ Set.Ioo (1 / 25 : ℝ) (7 / 8) ×ℂ Set.Ioo (11 / 10 : ℝ) (7 / 5)) :
+    s.hiP .B τ = s.bandB3 τ := by
+  refine schwartz_eqOn_box (a' := 1 / 8) (b' := 7 / 8) (y₁' := 11 / 10) (y₂' := 7 / 5)
+    (by norm_num) (by norm_num) le_rfl le_rfl (by norm_num) (by norm_num)
+    (fun w hw => s.schwartzHoloAt_hiB (mem_box.mp hw).2.2.1) (fun w hw => ?_)
+    (fun w hw => ?_) τ hτ
+  · obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    exact s.schwartzHoloAt_bandB3 ⟨by rw [abs_of_pos (by linarith)]; linarith,
+      by rw [abs_of_pos (by linarith)]; linarith, by linarith, h4⟩
+  · obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    have him : (w - 1).im = w.im := by simp
+    have hA := s.hiP_add_one (p := .B) (by decide) (w := w - 1) (by rw [him]; linarith)
+    rw [sub_add_cancel] at hA
+    rw [hA, s.hiB_eq_bandB1 (mem_box.mpr ⟨by simp; linarith, by simp; linarith,
+      by rw [him]; exact h3, by rw [him]; exact h4⟩),
+      s.bandB3_eq_bandB1_sub_one (mem_box.mpr ⟨h1, h2, by linarith, h4⟩)]
+
+/-- The central and right pieces agree on their overlap `1/25 < Re τ < 2/25` (both equal `B_hi`
+on the top, so the identity theorem applies across the residue of `B_s` at `S • τ`). -/
+private lemma Sector.bandB2_eq_bandB3 (s : Sector) {τ : ℂ}
+    (hτ : τ ∈ Set.Ioo (1 / 25 : ℝ) (2 / 25) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5)) :
+    s.bandB2 τ = s.bandB3 τ := by
+  refine schwartz_eqOn_box (a' := 1 / 25) (b' := 2 / 25) (y₁' := 11 / 10) (y₂' := 7 / 5)
+    le_rfl le_rfl (by norm_num) le_rfl (by norm_num) (by norm_num) (fun w hw => ?_)
+    (fun w hw => ?_) (fun w hw => ?_) τ hτ
+  · obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    exact s.schwartzHoloAt_bandB2 (abs_lt.mpr ⟨by linarith, h2⟩) h3 h4
+  · obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    exact s.schwartzHoloAt_bandB3 ⟨by rw [abs_of_pos (by linarith)]; linarith,
+      by rw [abs_of_pos (by linarith)]; linarith, h3, h4⟩
+  · obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    rw [← s.hiB_eq_bandB2 (mem_box.mpr ⟨by linarith, h2, h3, h4⟩),
+      ← s.hiB_eq_bandB3 (mem_box.mpr ⟨h1, by linarith, h3, h4⟩)]
+
 end BandFamily
 
 end
