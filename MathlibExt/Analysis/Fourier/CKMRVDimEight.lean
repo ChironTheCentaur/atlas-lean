@@ -4612,6 +4612,194 @@ private lemma Sector.TrectDetourBothVal_eq (s : Sector) {p : Part} (hp : p ≠ .
   unfold TrectDetourBothVal TrectVal TraysVal
   rw [h1, h2]
 
+/-- `kerP` version of `exists_bound_hi_on_detour_and_ray`. -/
+private lemma Sector.exists_bound_hi_detour_P (s : Sector) (p : Part) {R : ℝ} (hR : 2 ≤ R) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 2 / 25 → 11 / 10 ≤ τ.im → τ.im ≤ R →
+      (∀ z : ℍ,
+        z ∈ boxSet (-1 / 3) 0 1 1 ∪ boxSet (-1 / 3) (-1 / 3) 1 (R + 1) ∪
+            boxSet (-1 / 3) 0 (R + 1) (R + 1) →
+          ‖s.kerP p τ z‖ ≤ C) ∧
+      (∀ (t : ℝ) (ht : 0 < t), R + 1 ≤ t →
+        ‖s.kerP p τ (imPt t ht)‖ ≤ C * Real.exp (-π * t)) := by
+  obtain ⟨C, hC, h⟩ := exists_bound_hi_on_detour_and_ray hR
+  refine ⟨C, hC, fun τ hre h1 h2 => ?_⟩
+  obtain ⟨hz, ht⟩ := h τ hre h1 h2
+  cases s <;> cases p
+  · exact ⟨fun z hz' => (hz z hz').1, fun t ht' h => (ht t ht' h).1⟩
+  · exact ⟨fun z hz' => (hz z hz').2.1, fun t ht' h => (ht t ht' h).2.1⟩
+  · exact ⟨fun z hz' => (hz z hz').2.2.1, fun t ht' h => (ht t ht' h).2.2.1⟩
+  · exact ⟨fun z hz' => (hz z hz').2.2.2.1, fun t ht' h => (ht t ht' h).2.2.2.1⟩
+  · exact ⟨fun z hz' => (hz z hz').2.2.2.2.1, fun t ht' h => (ht t ht' h).2.2.2.2.1⟩
+  · exact ⟨fun z hz' => (hz z hz').2.2.2.2.2, fun t ht' h => (ht t ht' h).2.2.2.2.2⟩
+
+private lemma Sector.continuousAt_kerP_comp (s : Sector) (p : Part) {τ : ℍ} {f : ℝ → ℂ} {x : ℝ}
+    (hf : ContinuousAt f x) (hz : 0 < (f x).im)
+    (hdisj : ∀ γ : SL(2, ℤ), (⟨f x, hz⟩ : ℍ) ≠ γ • τ) :
+    ContinuousAt (fun y => s.kerP p τ (ofComplex (f y))) x :=
+  (s.differentiableAt_kerP_z p hdisj).continuousAt.comp_of_eq hf rfl
+
+private lemma Sector.differentiableOn_kerP_tau (s : Sector) (p : Part) {z : ℍ} {U : Set ℂ}
+    (hU : ∀ w ∈ U, 0 < w.im ∧ ∀ γ : SL(2, ℤ), z ≠ γ • ofComplex w) :
+    DifferentiableOn ℂ (fun w => s.kerP p (ofComplex w) z) U := fun w hw => by
+  have hd := s.differentiableAt_kerP_tau p (hU w hw).2
+  have hc : ((ofComplex w : ℍ) : ℂ) = w := by
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (hU w hw).1]
+  rw [hc] at hd
+  exact hd.differentiableWithinAt
+
+/-- Orbit-disjointness of the `hi` detour contour from `τ` in the centre strip. -/
+private lemma hi_detour_orbit_disjoint {τ : ℍ} (hre : |τ.re| ≤ 2 / 25) (him : 11 / 10 ≤ τ.im)
+    {Ytop : ℝ} (hYtop : τ.im < Ytop) (z : ℍ)
+    (hz : z.im = 1 ∨ (z.re = -1 / 3 ∧ 1 ≤ z.im) ∨ Ytop ≤ z.im) (γ : SL(2, ℤ)) :
+    z ≠ γ • τ := by
+  rcases hz with hz | ⟨hz1, hz2⟩ | hz
+  · exact orbit_disjoint_of_im_between_hi him (by rw [hz]; norm_num) (by rw [hz]; norm_num) γ
+  · intro heq
+    have := orbit_in_center_rect_hi hre him (w := z) (by rw [hz1]; norm_num) (by linarith) heq
+    have h2 := abs_le.mp hre
+    rw [this] at hz1
+    linarith [h2.1]
+  · intro heq
+    have h1 : (γ • τ).im = τ.im := im_smul_eq_of_one_lt (by linarith) γ (by rw [← heq]; linarith)
+    rw [← heq] at h1
+    linarith
+
+/-- Holomorphy of the `hi` family near the imaginary axis (`|Re τ| < 2/25`), via the left
+detour of both rays. -/
+private lemma Sector.differentiableAt_hiP_nearAxis (s : Sector) {p : Part} (hp : p ≠ .F)
+    {w₀ : ℂ} (hre₀ : |w₀.re| < 2 / 25) (him₀ : 11 / 10 < w₀.im) (q : ℕ) (x : E8)
+    (v : Fin q → E8) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (s.hiP p w) x v) w₀ := by
+  set R : ℝ := w₀.im + 1 with hR_def
+  have hR : 2 ≤ R := by linarith
+  let N : Set ℂ := {w | |w.re| < 2 / 25 ∧ 11 / 10 < w.im ∧ w.im < R}
+  have hN : IsOpen N :=
+    (isOpen_lt (continuous_abs.comp Complex.continuous_re) continuous_const).inter
+      ((isOpen_lt continuous_const Complex.continuous_im).inter
+        (isOpen_lt Complex.continuous_im continuous_const))
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hN w₀ ⟨hre₀, him₀, by linarith⟩
+  obtain ⟨C₁, hC₁, h₁⟩ := s.exists_bound_hi_detour_P p hR
+  obtain ⟨C₂, hC₂, h₂⟩ := s.exists_bound_on_line_one_AB hp
+  have hreg : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)), w ∈ N := fun w hw =>
+    hball (by rwa [show 2 * (ε / 2) = ε by ring] at hw)
+  have hof_coe : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)), ((ofComplex w : ℍ) : ℂ) = w := by
+    intro w hw
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by linarith [(hreg w hw).2.1])]
+  have hτ : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)),
+      0 < w.im ∧ |(ofComplex w).re| ≤ 2 / 25 ∧ 11 / 10 ≤ (ofComplex w).im ∧
+        (ofComplex w).im ≤ R := by
+    intro w hw
+    obtain ⟨h1, h2, h3⟩ := hreg w hw
+    have hre : (ofComplex w).re = w.re := by rw [← UpperHalfPlane.coe_re, hof_coe w hw]
+    have him : (ofComplex w).im = w.im := by rw [← UpperHalfPlane.coe_im, hof_coe w hw]
+    exact ⟨by linarith, by rw [hre]; linarith, by rw [him]; linarith, by rw [him]; linarith⟩
+  have hdisj : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)), ∀ z : ℍ,
+      (z.im = 1 ∨ (z.re = -1 / 3 ∧ 1 ≤ z.im) ∨ R + 1 ≤ z.im) →
+        ∀ γ : SL(2, ℤ), z ≠ γ • ofComplex w := by
+    intro w hw z hz γ
+    obtain ⟨-, h1, h2, h3⟩ := hτ w hw
+    exact hi_detour_orbit_disjoint h1 h2 (by linarith) z hz γ
+  have hpos : ∀ {a b : ℝ}, 0 < b → 0 < ((a : ℂ) + (b : ℂ) * I).im := fun hb => by simpa using hb
+  -- the three detour pieces and the ray, as points of `ℍ`
+  have hbotH : ∀ y : ℝ, ofComplex ((y : ℂ) + I) = ⟨(y : ℂ) + I, by simp⟩ := fun y =>
+    UpperHalfPlane.ext (by rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp)])
+  have hleftH : ∀ (y : ℝ) (hy : 0 < y),
+      ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I) = ⟨(-1 / 3 : ℂ) + (y : ℂ) * I, by simpa using hy⟩ :=
+    fun y hy => UpperHalfPlane.ext (by
+      rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hy)])
+  have htopH : ∀ y : ℝ, ofComplex ((y : ℂ) + ((R + 1 : ℝ) : ℂ) * I) =
+      ⟨(y : ℂ) + ((R + 1 : ℝ) : ℂ) * I, hpos (by linarith)⟩ := fun y =>
+    UpperHalfPlane.ext (by rw [UpperHalfPlane.ofComplex_apply_of_im_pos (hpos (by linarith))])
+  have hline : ∀ y : ℝ, (y : ℂ) + I = (y : ℂ) + ((1 : ℝ) : ℂ) * I := fun y => by simp
+  refine differentiableAt_TrectDetourBoth_one_deriv s (Ytop := R + 1) (C := max C₁ C₂)
+    (r := ε / 2) (by linarith) (le_max_of_le_left hC₁.le) (half_pos hε) (w₀ := w₀)
+    (φ := fun w => s.kerP p (ofComplex w)) (g3 := fun w => s.g3P p (ofComplex w))
+    (F := s.hiP p) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ q x v
+  · intro w hw y
+    obtain ⟨-, h1, h2, h3⟩ := hτ w hw
+    rw [s.hiP_apply hp (hreg w hw).2.1.le y]
+    exact (s.TrectDetourBothVal_eq hp h1 h2 (by linarith) (by positivity)).symm
+  · intro w hw
+    refine Continuous.aestronglyMeasurable (continuous_iff_continuousAt.mpr fun y => ?_)
+    exact s.continuousAt_kerP_comp p (f := fun y : ℝ => (y : ℂ) + I)
+      (by fun_prop : Continuous fun y : ℝ => (y : ℂ) + I).continuousAt (by simp)
+      (hdisj w hw _ (Or.inl (by simp)))
+  · intro y _
+    refine s.differentiableOn_kerP_tau p fun w hw =>
+      ⟨(hτ w hw).1, hdisj w hw _ (Or.inl (by rw [hbotH]; simp))⟩
+  · intro w hw y hy
+    obtain ⟨-, h1, h2, h3⟩ := hτ w hw
+    refine ((h₁ _ h1 h2 h3).1 _ ?_).trans (le_max_left _ _)
+    rw [hbotH]
+    left; left
+    exact ⟨by simp; linarith [hy.1], by simp; exact hy.2, by simp, by simp⟩
+  · intro w hw
+    refine ContinuousOn.aestronglyMeasurable (fun y hy => ?_) measurableSet_Ioc
+    have hy1 : 1 < y := hy.1
+    exact (s.continuousAt_kerP_comp p (f := fun y : ℝ => (-1 / 3 : ℂ) + (y : ℂ) * I)
+      (by fun_prop : Continuous fun y : ℝ => (-1 / 3 : ℂ) + (y : ℂ) * I).continuousAt
+      (by simp; linarith)
+      (hdisj w hw _ (Or.inr (Or.inl ⟨by simp, by simp; linarith⟩)))).continuousWithinAt
+  · intro y hy
+    have hy1 : 1 < y := hy.1
+    refine s.differentiableOn_kerP_tau p fun w hw =>
+      ⟨(hτ w hw).1, hdisj w hw _ (Or.inr (Or.inl ?_))⟩
+    rw [hleftH y (by linarith)]
+    exact ⟨by simp, by simp; linarith⟩
+  · intro w hw y hy
+    have hy1 : 1 < y := hy.1
+    obtain ⟨-, h1, h2, h3⟩ := hτ w hw
+    refine ((h₁ _ h1 h2 h3).1 _ ?_).trans (le_max_left _ _)
+    rw [hleftH y (by linarith)]
+    left; right
+    exact ⟨by simp, by simp, by simp; linarith, by simp; exact hy.2⟩
+  · intro w hw
+    refine Continuous.aestronglyMeasurable (continuous_iff_continuousAt.mpr fun y => ?_)
+    exact s.continuousAt_kerP_comp p (f := fun y : ℝ => (y : ℂ) + ((R + 1 : ℝ) : ℂ) * I)
+      (by fun_prop : Continuous fun y : ℝ => (y : ℂ) + ((R + 1 : ℝ) : ℂ) * I).continuousAt
+      (hpos (by linarith)) (hdisj w hw _ (Or.inr (Or.inr (by simp))))
+  · intro y _
+    refine s.differentiableOn_kerP_tau p fun w hw =>
+      ⟨(hτ w hw).1, hdisj w hw _ (Or.inr (Or.inr (by rw [htopH]; simp)))⟩
+  · intro w hw y hy
+    obtain ⟨-, h1, h2, h3⟩ := hτ w hw
+    refine ((h₁ _ h1 h2 h3).1 _ ?_).trans (le_max_left _ _)
+    rw [htopH]
+    right
+    exact ⟨by simp; linarith [hy.1], by simp; exact hy.2, by simp, by simp⟩
+  · intro w hw
+    refine ContinuousOn.aestronglyMeasurable (fun u hu => ?_) measurableSet_Ioi
+    have hu1 : R + 1 < u := hu
+    exact (s.continuousAt_kerP_comp p (f := fun u : ℝ => I * (u : ℂ))
+      (by fun_prop : Continuous fun u : ℝ => I * (u : ℂ)).continuousAt (by simp; linarith)
+      (hdisj w hw _ (Or.inr (Or.inr (by simp; linarith))))).continuousWithinAt
+  · intro u hu
+    have hu1 : R + 1 < u := hu
+    refine s.differentiableOn_kerP_tau p fun w hw =>
+      ⟨(hτ w hw).1, hdisj w hw _ (Or.inr (Or.inr ?_))⟩
+    rw [ofComplex_I_mul (by linarith)]
+    simp [imPt]; linarith
+  · intro w hw u hu
+    have hu1 : R + 1 < u := hu
+    obtain ⟨-, h1, h2, h3⟩ := hτ w hw
+    rw [ofComplex_I_mul (by linarith)]
+    refine ((h₁ _ h1 h2 h3).2 u _ hu1.le).trans ?_
+    gcongr; exact le_max_left _ _
+  · intro w hw
+    have h := s.aestronglyMeasurable_g3P_line_one p (hτ w hw).2.2.1
+    simp only [Complex.ofReal_one, one_mul] at h
+    exact h
+  · intro y _ w hw
+    have hd := s.differentiableAt_g3P_tau p (τ := ofComplex w) (z := ⟨(y : ℂ) + I, by simp⟩)
+      (S_line_one_orbit_disjoint (hτ w hw).2.2.1 (by simp))
+    rw [hof_coe w hw] at hd
+    rw [hbotH]
+    exact hd.differentiableWithinAt
+  · intro w hw y hy
+    have h := h₂ _ (hτ w hw).2.2.1 y hy.1 hy.2
+    simp only [Complex.ofReal_one, one_mul] at h
+    exact h.trans (le_max_right _ _)
+
 end HiFamily
 
 end
