@@ -32,6 +32,15 @@ example (h : CKMRV 24 2) (f : RadialSchwartz 24) :
     (samplingEquiv h f).1 = coeffs 24 2 f.1 := by
   simp
 
+example : CKMRV 8 1 ∧ CKMRV 24 2 := ckmrv_interpolation
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVInterpolation.ckmrv_interpolation' depends on axioms:
+[propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ckmrv_interpolation
+
 /-- info: 'MathlibExt.Analysis.Fourier.CKMRVInterpolation.ckmrv_interpolation_of' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

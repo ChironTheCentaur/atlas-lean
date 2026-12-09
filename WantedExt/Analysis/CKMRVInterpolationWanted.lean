@@ -36,6 +36,7 @@ module
 
 public import Batteries.Util.ProofWanted
 public import Mathlib
+import MathlibExt.Analysis.Fourier.CKMRVInterpolation
 
 @[expose] public section
 
@@ -152,8 +153,9 @@ Source: H. Cohn, A. Kumar, S. D. Miller, D. Radchenko, and M. Viazovska, 'Univer
 the E8 and Leech lattices and interpolation formulas', Ann. of Math. 196 (2022), 983-1082, Theorem
 1.9, https://doi.org/10.4007/annals.2022.196.3.3. Via leanprover/lean-eval@38361be, problem
 `ckmrv_fourier_interpolation`. -/
-public theorem_wanted ckmrv_fourier_interpolation :
-    CKMRV 8 1 ∧ CKMRV 24 2
+public theorem ckmrv_fourier_interpolation :
+    CKMRV 8 1 ∧ CKMRV 24 2 :=
+  MathlibExt.Analysis.Fourier.CKMRVInterpolation.ckmrv_interpolation
 
 end Analysis.CKMRVInterpolation
 
