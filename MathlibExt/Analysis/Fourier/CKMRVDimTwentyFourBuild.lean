@@ -13581,6 +13581,1465 @@ private lemma Sector.globF_sample_deriv (s : Sector) {τ : ℂ} (him : 11 / 10 <
 
 end SampleGlobal
 
+/-! ### Section 6A: the `q`-coefficients of the `A`/`B` families
+
+`hiCoef s p n` (`p = A, B`) is the `n`-th Fourier coefficient of `τ ↦ hiP s p τ`, extracted on the
+segment `[0, 1] + 4i` as a Schwartz-valued integral (`exists_schwartz_setIntegral`: derivatives
+under the integral via a second-order Taylor bound, continuity in `t` via Cauchy estimates). It is
+radial, a Fourier `s`-eigenfunction, and has polynomial seminorm growth in `n` (Cauchy extraction at
+height `1/n` of the global cocycle vector of Section 5M). -/
+
+section HiCoef
+
+open Metric
+open scoped Matrix
+
+/-- Second-order Taylor remainder of a Schwartz function's `m`-th derivative, evaluated. -/
+private lemma norm_iteratedFDeriv_taylor_le (g : 𝓢(E24, ℂ)) (m : ℕ) (x h : E24) (v : Fin m → E24) :
+    ‖iteratedFDeriv ℝ m g (x + h) v - iteratedFDeriv ℝ m g x v -
+        iteratedFDeriv ℝ (m + 1) g x (Fin.cons h v)‖ ≤
+      SchwartzMap.seminorm ℝ 0 (m + 2) g * (‖h‖ ^ 2 * ∏ i, ‖v i‖) := by
+  set S := SchwartzMap.seminorm ℝ 0 (m + 2) g
+  have hS : ∀ y, ‖iteratedFDeriv ℝ (m + 2) g y‖ ≤ S := fun y => by
+    simpa using g.le_seminorm ℝ 0 (m + 2) y
+  have hdiff : ∀ k y, DifferentiableAt ℝ (iteratedFDeriv ℝ k g) y := fun k y =>
+    (g.smooth ⊤).differentiable_iteratedFDeriv (by exact_mod_cast WithTop.coe_lt_top _) y
+  -- Lipschitz bound for `D^{m+1} g`
+  have hlip : ∀ y, ‖iteratedFDeriv ℝ (m + 1) g y - iteratedFDeriv ℝ (m + 1) g x‖ ≤
+      S * ‖y - x‖ := fun y =>
+    convex_univ.norm_image_sub_le_of_norm_fderiv_le (fun z _ => hdiff (m + 1) z)
+      (fun z _ => by rw [norm_fderiv_iteratedFDeriv]; exact hS z) (Set.mem_univ x)
+      (Set.mem_univ y)
+  -- the scalar function along the segment
+  set φ : ℝ → ℂ := fun s => iteratedFDeriv ℝ m g (x + s • h) v -
+    s * iteratedFDeriv ℝ (m + 1) g x (Fin.cons h v)
+  have hφ : ∀ s : ℝ, HasDerivAt φ (iteratedFDeriv ℝ (m + 1) g (x + s • h) (Fin.cons h v) -
+      iteratedFDeriv ℝ (m + 1) g x (Fin.cons h v)) s := by
+    intro s
+    have h1 := (hdiff m (x + s • h)).hasFDerivAt
+    rw [fderiv_iteratedFDeriv] at h1
+    have h2 : HasDerivAt (fun s : ℝ => x + s • h) h s := by
+      simpa using ((hasDerivAt_id s).smul_const h).const_add x
+    have h3 := h1.comp_hasDerivAt s h2
+    have h4 := (ContinuousMultilinearMap.apply ℝ (fun _ : Fin m => E24) ℂ
+      v).hasFDerivAt.comp_hasDerivAt s h3
+    have h5 := (hasDerivAt_id s).ofReal_comp.mul_const (iteratedFDeriv ℝ (m + 1) g x (Fin.cons h v))
+    convert h4.sub h5 using 1
+    · ext s; simp [φ]
+    · simp [continuousMultilinearCurryLeftEquiv_apply]
+  have key := norm_image_sub_le_of_norm_deriv_le_segment_01' (f := φ)
+    (fun s _ => (hφ s).hasDerivWithinAt) (C := S * (‖h‖ ^ 2 * ∏ i, ‖v i‖)) (fun s hs => by
+      rw [← sub_apply]
+      calc ‖(iteratedFDeriv ℝ (m + 1) g (x + s • h) - iteratedFDeriv ℝ (m + 1) g x)
+            (Fin.cons h v)‖
+          ≤ ‖iteratedFDeriv ℝ (m + 1) g (x + s • h) - iteratedFDeriv ℝ (m + 1) g x‖ *
+              ∏ i, ‖(Fin.cons h v : Fin (m + 1) → E24) i‖ := ContinuousMultilinearMap.le_opNorm _ _
+        _ ≤ (S * ‖h‖) * (‖h‖ * ∏ i, ‖v i‖) := by
+            rw [Fin.prod_univ_succ]
+            simp only [Fin.cons_zero, Fin.cons_succ]
+            gcongr
+            calc _ ≤ S * ‖x + s • h - x‖ := hlip _
+              _ ≤ S * ‖h‖ := by
+                have hS0 : 0 ≤ S := apply_nonneg _ _
+                rw [add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
+                  abs_of_nonneg hs.1]
+                gcongr
+                nlinarith [norm_nonneg h, hs.2.le]
+        _ = S * (‖h‖ ^ 2 * ∏ i, ‖v i‖) := by ring)
+  have e : φ 1 - φ 0 = iteratedFDeriv ℝ m g (x + h) v - iteratedFDeriv ℝ m g x v -
+      iteratedFDeriv ℝ (m + 1) g x (Fin.cons h v) := by
+    simp only [φ, one_smul, zero_smul, add_zero, Complex.ofReal_one, Complex.ofReal_zero, one_mul,
+      zero_mul, sub_zero]
+    ring
+  rwa [e] at key
+
+/-- **Schwartz functions from segment integrals**: integrating a family of Schwartz functions
+`t ↦ f t` against a continuous weight over `(0, 1]` gives a Schwartz function whose derivatives
+are the integrals of the derivatives, provided each `t ↦ D^q (f t) x` is continuous on `[0, 1]`
+and the seminorms are bounded there. -/
+private lemma exists_schwartz_setIntegral (f : ℝ → 𝓢(E24, ℂ)) (c : ℝ → ℂ)
+    (hc : ContinuousOn c (Set.Icc 0 1))
+    (hcont : ∀ (q : ℕ) (x : E24), ContinuousOn (fun t => iteratedFDeriv ℝ q (f t) x) (Set.Icc 0 1))
+    (hbd : ∀ k q : ℕ, ∃ M, ∀ t ∈ Set.Icc (0 : ℝ) 1, SchwartzMap.seminorm ℝ k q (f t) ≤ M) :
+    ∃ g : 𝓢(E24, ℂ), ∀ (q : ℕ) (x : E24),
+      iteratedFDeriv ℝ q g x = ∫ t in Set.Ioc (0 : ℝ) 1, c t • iteratedFDeriv ℝ q (f t) x := by
+  set μ : Measure ℝ := volume.restrict (Set.Ioc (0 : ℝ) 1)
+  have : IsFiniteMeasure μ := by
+    refine ⟨?_⟩; simp [μ]
+  obtain ⟨Bc, hBc⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn hc
+  have hsub : Set.Ioc (0 : ℝ) 1 ⊆ Set.Icc 0 1 := Set.Ioc_subset_Icc_self
+  have hae : ∀ᵐ t ∂μ, t ∈ Set.Icc (0 : ℝ) 1 :=
+    (ae_restrict_mem measurableSet_Ioc).mono fun t ht => hsub ht
+  -- measurability of the integrands
+  have hmeas : ∀ (q : ℕ) (x : E24),
+      AEStronglyMeasurable (fun t => c t • iteratedFDeriv ℝ q (f t) x) μ := fun q x =>
+    ((hc.smul (hcont q x)).mono hsub).aestronglyMeasurable measurableSet_Ioc
+  have hnorm : ∀ (k q : ℕ), ∃ M, ∀ x : E24, ∀ t ∈ Set.Icc (0 : ℝ) 1,
+      ‖x‖ ^ k * ‖c t • iteratedFDeriv ℝ q (f t) x‖ ≤ M := by
+    intro k q
+    obtain ⟨M, hM⟩ := hbd k q
+    refine ⟨Bc * M, fun x t ht => ?_⟩
+    rw [norm_smul]
+    have h1 := (f t).le_seminorm ℝ k q x
+    have h2 := hM t ht
+    have h3 := hBc t ht
+    have h0 : 0 ≤ SchwartzMap.seminorm ℝ k q (f t) := apply_nonneg _ _
+    calc ‖x‖ ^ k * (‖c t‖ * ‖iteratedFDeriv ℝ q (⇑(f t)) x‖)
+        = ‖c t‖ * (‖x‖ ^ k * ‖iteratedFDeriv ℝ q (⇑(f t)) x‖) := by ring
+      _ ≤ Bc * M := mul_le_mul h3 (h1.trans h2) (by positivity) ((norm_nonneg _).trans h3)
+  have hint : ∀ (q : ℕ) (x : E24), Integrable (fun t => c t • iteratedFDeriv ℝ q (f t) x) μ := by
+    intro q x
+    obtain ⟨M, hM⟩ := hnorm 0 q
+    refine Integrable.of_bound (hmeas q x) M (hae.mono fun t ht => ?_)
+    simpa using hM x t ht
+  -- the candidate Taylor series
+  let P : E24 → FormalMultilinearSeries ℝ E24 ℂ := fun x m =>
+    ∫ t, c t • iteratedFDeriv ℝ m (f t) x ∂μ
+  let G : E24 → ℂ := fun x => ∫ t, c t * f t x ∂μ
+  have hP : HasFTaylorSeriesUpTo ∞ G P := by
+    rw [hasFTaylorSeriesUpTo_top_iff' le_rfl]
+    refine ⟨fun x => ?_, fun m x => ?_⟩
+    · simp only [P, G, ContinuousMultilinearMap.curry0_apply]
+      rw [ContinuousMultilinearMap.integral_apply (hint 0 x)]
+      simp
+    · obtain ⟨M2, hM2⟩ := hbd 0 (m + 2)
+      have hM20 : 0 ≤ M2 := (apply_nonneg _ _).trans (hM2 0 ⟨le_rfl, zero_le_one⟩)
+      have hBc0 : 0 ≤ Bc := (norm_nonneg _).trans (hBc 0 ⟨le_rfl, zero_le_one⟩)
+      rw [hasFDerivAt_iff_isLittleO_nhds_zero]
+      refine Asymptotics.IsBigO.trans_isLittleO (g := fun h : E24 => ‖h‖ ^ 2) ?_
+        (Asymptotics.isLittleO_norm_pow_id one_lt_two)
+      refine Asymptotics.IsBigO.of_bound (Bc * M2) (Eventually.of_forall fun h => ?_)
+      rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+      refine ContinuousMultilinearMap.opNorm_le_bound (by positivity) fun v => ?_
+      simp only [P, sub_apply, ContinuousMultilinearMap.curryLeft_apply]
+      rw [ContinuousMultilinearMap.integral_apply (hint m (x + h)),
+        ContinuousMultilinearMap.integral_apply (hint m x),
+        ContinuousMultilinearMap.integral_apply (hint (m + 1) x)]
+      have hi : ∀ q y (w : Fin q → E24),
+          Integrable (fun t => (c t • iteratedFDeriv ℝ q (f t) y) w) μ :=
+        fun q y w => (ContinuousMultilinearMap.apply ℝ (fun _ : Fin q => E24) ℂ w).integrable_comp
+          (hint q y)
+      rw [← integral_sub (hi m (x + h) v) (hi m x v), ← integral_sub
+        (show Integrable (fun t => (c t • iteratedFDeriv ℝ m (f t) (x + h)) v -
+          (c t • iteratedFDeriv ℝ m (f t) x) v) μ from (hi m (x + h) v).sub (hi m x v))
+        (hi (m + 1) x (Fin.cons h v))]
+      have hb : ∀ᵐ t ∂μ, ‖(c t • iteratedFDeriv ℝ m (f t) (x + h)) v -
+          (c t • iteratedFDeriv ℝ m (f t) x) v -
+          (c t • iteratedFDeriv ℝ (m + 1) (f t) x) (Fin.cons h v)‖ ≤
+            Bc * M2 * (‖h‖ ^ 2 * ∏ i, ‖v i‖) := hae.mono fun t ht => by
+        simp only [smul_apply, smul_eq_mul, ← mul_sub, norm_mul]
+        have h1 := norm_iteratedFDeriv_taylor_le (f t) m x h v
+        have h2 := hM2 t ht
+        calc ‖c t‖ * ‖_‖ ≤ Bc * (M2 * (‖h‖ ^ 2 * ∏ i, ‖v i‖)) := by
+              gcongr
+              · exact hBc t ht
+              · exact h1.trans (by gcongr)
+          _ = _ := by ring
+      have := norm_integral_le_of_norm_le_const hb
+      simpa [μ, mul_assoc] using this
+  have hG : ContDiff ℝ ∞ G := hP.contDiff
+  have hD : ∀ (q : ℕ) (x : E24), iteratedFDeriv ℝ q G x = P x q := fun q x =>
+    (hP.eq_iteratedFDeriv (by exact_mod_cast le_top) x).symm
+  refine ⟨⟨G, hG, fun k q => ?_⟩, fun q x => hD q x⟩
+  obtain ⟨M, hM⟩ := hnorm k q
+  refine ⟨M, fun x => ?_⟩
+  change ‖x‖ ^ k * ‖iteratedFDeriv ℝ q G x‖ ≤ M
+  rw [hD q x]
+  have hb : ∀ᵐ t ∂μ, ‖(‖x‖ ^ k) • (c t • iteratedFDeriv ℝ q (f t) x)‖ ≤ M :=
+    hae.mono fun t ht => by
+      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]; exact hM x t ht
+  have := norm_integral_le_of_norm_le_const hb
+  rw [integral_smul, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)] at this
+  simpa [μ] using this
+
+/-- **Cauchy estimate ⇒ operator-norm continuity**: if every scalar evaluation
+`w ↦ D^q (F w) x v` is holomorphic near `closedBall w₀ (2r)` and `‖D^q (F w) x‖ ≤ M` there, then
+`w ↦ D^q (F w) x` is continuous at `w₀` in operator norm. -/
+private lemma continuousAt_iteratedFDeriv_of_holo (F : ℂ → 𝓢(E24, ℂ)) {w₀ : ℂ} {r M : ℝ}
+    (hr : 0 < r) (q : ℕ) (x : E24)
+    (hd : ∀ w ∈ closedBall w₀ (2 * r), ∀ v : Fin q → E24,
+      DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (F w) x v) w)
+    (hM : ∀ w ∈ closedBall w₀ (2 * r), ‖iteratedFDeriv ℝ q (F w) x‖ ≤ M) :
+    ContinuousAt (fun w => iteratedFDeriv ℝ q (F w) x) w₀ := by
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM w₀ (mem_closedBall_self (by positivity)))
+  have hlip : ∀ w ∈ ball w₀ r,
+      ‖iteratedFDeriv ℝ q (F w) x - iteratedFDeriv ℝ q (F w₀) x‖ ≤ M / r * ‖w - w₀‖ := by
+    intro w hw
+    refine ContinuousMultilinearMap.opNorm_le_bound (by positivity) fun v => ?_
+    set h : ℂ → ℂ := fun w => iteratedFDeriv ℝ q (F w) x v
+    have hball : ∀ w' ∈ ball w₀ r, closedBall w' r ⊆ closedBall w₀ (2 * r) := by
+      intro w' hw' z hz
+      rw [mem_closedBall] at hz ⊢; rw [mem_ball] at hw'
+      linarith [dist_triangle z w' w₀]
+    have hderiv : ∀ w' ∈ ball w₀ r, ‖deriv h w'‖ ≤ M * (∏ i, ‖v i‖) / r := by
+      intro w' hw'
+      refine Complex.norm_deriv_le_of_forall_mem_sphere_norm_le hr ?_ fun z hz => ?_
+      · refine DifferentiableOn.diffContOnCl ?_
+        rw [closure_ball _ hr.ne']
+        exact fun z hz => (hd z (hball w' hw' hz) v).differentiableWithinAt
+      · have hz' := hball w' hw' (sphere_subset_closedBall hz)
+        calc ‖h z‖ ≤ ‖iteratedFDeriv ℝ q (F z) x‖ * ∏ i, ‖v i‖ :=
+              ContinuousMultilinearMap.le_opNorm _ v
+          _ ≤ M * ∏ i, ‖v i‖ := by gcongr; exact hM z hz'
+    have := (convex_ball w₀ r).norm_image_sub_le_of_norm_deriv_le
+      (fun z hz => hd z (ball_subset_closedBall.trans (closedBall_subset_closedBall
+        (by linarith)) hz) v) hderiv (mem_ball_self hr) hw
+    simp only [sub_apply]
+    calc ‖h w - h w₀‖ ≤ M * (∏ i, ‖v i‖) / r * ‖w - w₀‖ := this
+      _ = M / r * ‖w - w₀‖ * ∏ i, ‖v i‖ := by ring
+  rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
+  have h0 : Tendsto (fun w => M / r * ‖w - w₀‖) (𝓝 w₀) (𝓝 0) := by
+    have : Tendsto (fun w => ‖w - w₀‖) (𝓝 w₀) (𝓝 0) := by
+      have := ((continuous_id.sub continuous_const).norm.tendsto w₀ :
+        Tendsto (fun w : ℂ => ‖w - w₀‖) (𝓝 w₀) (𝓝 ‖w₀ - w₀‖))
+      simpa using this
+    simpa using this.const_mul (M / r)
+  refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ h0
+  filter_upwards [ball_mem_nhds w₀ hr] with w hw using hlip w hw
+
+/-! #### The coefficient segment `t ↦ t + 4i` -/
+
+private lemma im_ge_of_mem_closedBall {w w₀ : ℂ} {R : ℝ} (hw : w ∈ Metric.closedBall w₀ R) :
+    w₀.im - R ≤ w.im := by
+  have h1 := Complex.abs_im_le_norm (w - w₀)
+  rw [Metric.mem_closedBall, Complex.dist_eq] at hw
+  rw [Complex.sub_im] at h1
+  linarith [neg_abs_le (w.im - w₀.im)]
+
+private lemma Sector.hiP_seg_cont (s : Sector) {p : Part} (hp : p ≠ .F) (q : ℕ) (x : E24) :
+    Continuous (fun t : ℝ => iteratedFDeriv ℝ q (s.hiP p ((t : ℂ) + I * 4)) x) := by
+  obtain ⟨M, -, hM⟩ := s.exists_hiP_seminorm_bound hp 0 q
+  rw [continuous_iff_continuousAt]
+  intro t
+  have him : ∀ w ∈ Metric.closedBall ((t : ℂ) + I * 4) (2 * 1), 2 ≤ w.im := fun w hw => by
+    have := im_ge_of_mem_closedBall hw
+    simp at this; linarith
+  have h := continuousAt_iteratedFDeriv_of_holo (s.hiP p) (w₀ := (t : ℂ) + I * 4) one_pos q x
+    (fun w hw v => s.differentiableAt_hiP hp (by linarith [him w hw]) q x v)
+    (fun w hw => (SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ _ q x).trans
+      (hM w (by linarith [him w hw])))
+  exact h.comp (f := fun t : ℝ => (t : ℂ) + I * 4) (by fun_prop : Continuous fun t : ℝ =>
+    (t : ℂ) + I * 4).continuousAt
+
+/-- The Fourier weight `e^{-2πin(t + 4i)}` on the coefficient segment. -/
+private def coefW (n : ℕ) (t : ℝ) : ℂ := cexp (-2 * π * I * (n : ℂ) * ((t : ℂ) + I * 4))
+
+private lemma continuous_coefW (n : ℕ) : Continuous (coefW n) := by
+  unfold coefW; fun_prop
+
+private lemma Sector.exists_hiCoef (s : Sector) {p : Part} (hp : p ≠ .F) (n : ℕ) :
+    ∃ g : 𝓢(E24, ℂ), ∀ (q : ℕ) (x : E24), iteratedFDeriv ℝ q g x =
+      ∫ t in Set.Ioc (0 : ℝ) 1, coefW n t • iteratedFDeriv ℝ q (s.hiP p ((t : ℂ) + I * 4)) x :=
+  exists_schwartz_setIntegral _ _ (continuous_coefW n).continuousOn
+    (fun q x => (s.hiP_seg_cont hp q x).continuousOn)
+    (fun k q => by
+      obtain ⟨M, -, hM⟩ := s.exists_hiP_seminorm_bound hp k q
+      exact ⟨M, fun t _ => hM _ (by simp; norm_num)⟩)
+
+/-- The `n`-th `q`-coefficient of the `A`/`B` part `p` of sector `s`, extracted on the segment
+`[0, 1] + 4i` (`0` for `p = F`). -/
+private def Sector.hiCoef (s : Sector) (p : Part) (n : ℕ) : 𝓢(E24, ℂ) :=
+  if hp : p ≠ .F then (s.exists_hiCoef hp n).choose else 0
+
+private lemma Sector.iteratedFDeriv_hiCoef (s : Sector) {p : Part} (hp : p ≠ .F) (n q : ℕ)
+    (x : E24) (v : Fin q → E24) :
+    iteratedFDeriv ℝ q (s.hiCoef p n) x v = ∫ t in Set.Ioc (0 : ℝ) 1,
+      coefW n t * iteratedFDeriv ℝ q (s.hiP p ((t : ℂ) + I * 4)) x v := by
+  have hint : IntegrableOn
+      (fun t : ℝ => coefW n t • iteratedFDeriv ℝ q (s.hiP p ((t : ℂ) + I * 4)) x)
+      (Set.Ioc 0 1) :=
+    (((continuous_coefW n).smul (s.hiP_seg_cont hp q x)).integrableOn_Icc).mono_set
+      Set.Ioc_subset_Icc_self
+  unfold Sector.hiCoef
+  rw [dite_eq_left hp, (s.exists_hiCoef hp n).choose_spec q x,
+    ContinuousMultilinearMap.integral_apply hint]
+  rfl
+
+private lemma Sector.hiCoef_apply (s : Sector) {p : Part} (hp : p ≠ .F) (n : ℕ) (x : E24) :
+    s.hiCoef p n x = ∫ t in Set.Ioc (0 : ℝ) 1, coefW n t * s.hiP p ((t : ℂ) + I * 4) x := by
+  have h := s.iteratedFDeriv_hiCoef hp n 0 x Fin.elim0
+  simpa only [iteratedFDeriv_zero_apply] using h
+
+private lemma Sector.hiCoef_radial (s : Sector) {p : Part} (hp : p ≠ .F) (n : ℕ) :
+    Radial (s.hiCoef p n) := by
+  intro e e' he
+  rw [s.hiCoef_apply hp, s.hiCoef_apply hp]
+  refine setIntegral_congr_fun measurableSet_Ioc fun t _ => ?_
+  rw [s.hiP_radial hp (by simp; norm_num) e e' he]
+
+/-! #### The `A`/`B` combinations of the cocycle vector -/
+
+/-- `B = (F(τ+1) − F(τ))/(πi)`, `A = F(τ) − τ (F(τ+1) − F(τ))`, from `a = F(τ)`, `b = F(τ+1)`. -/
+private def abComb (p : Part) (τ a b : ℂ) : ℂ :=
+  if p = .B then (b - a) / (π * I) else a - τ * (b - a)
+
+private lemma abComb_shift (p : Part) (τ a b : ℂ) :
+    abComb p (τ + 1) b (-a + 2 * b) = abComb p τ a b := by
+  unfold abComb; split_ifs <;> ring
+
+private lemma Sector.evD_hiP_eq (s : Sector) {p : Part} (hp : p ≠ .F) (q : ℕ) (x : E24)
+    (v : Fin q → E24) {τ : ℂ} (h : 11 / 10 < τ.im) :
+    evD q x v (s.hiP p τ) =
+      abComb p τ (evD q x v (s.globF τ)) (evD q x v (s.globF (τ + 1))) := by
+  have hB : s.globB τ = s.hiP .B τ := by unfold Sector.globB; rw [ite_eq_left h]
+  have r1 := congrArg (evD q x v) (s.globF_add_one τ)
+  have r0 := congrArg (evD q x v) (s.globF_eq_hiF h)
+  simp only [evD, iteratedFDeriv_schwartz_add, iteratedFDeriv_schwartz_smul, hB,
+    Sector.hiF] at r0 r1 ⊢
+  have hpi : (π : ℂ) * I ≠ 0 := mul_ne_zero (by exact_mod_cast Real.pi_ne_zero) I_ne_zero
+  unfold abComb
+  cases p
+  · rw [ite_eq_right (by decide), r1, r0]; ring
+  · rw [ite_eq_left rfl, r1]; field_simp; ring
+  · exact absurd rfl hp
+
+
+private lemma norm_abComb_le (p : Part) {τ a b : ℂ} {c A : ℝ} (hτ : ‖τ‖ ≤ 7 / 2) (hc : 0 ≤ c)
+    (ha : c * ‖a‖ ≤ A) (hb : c * ‖b‖ ≤ A) : c * ‖abComb p τ a b‖ ≤ 8 * A := by
+  have hA : 0 ≤ A := (mul_nonneg hc (norm_nonneg a)).trans ha
+  have hab : c * ‖b - a‖ ≤ 2 * A := by
+    calc c * ‖b - a‖ ≤ c * (‖b‖ + ‖a‖) := by gcongr; exact norm_sub_le _ _
+      _ ≤ 2 * A := by linarith
+  unfold abComb
+  split_ifs
+  · rw [norm_div, norm_mul, Complex.norm_real, Complex.norm_I, mul_one, Real.norm_eq_abs,
+      abs_of_pos Real.pi_pos, ← mul_div_assoc, div_le_iff₀ Real.pi_pos]
+    nlinarith [Real.two_le_pi]
+  · calc c * ‖a - τ * (b - a)‖ ≤ c * (‖a‖ + ‖τ‖ * ‖b - a‖) := by
+          gcongr; exact (norm_sub_le _ _).trans (by rw [norm_mul])
+      _ = c * ‖a‖ + ‖τ‖ * (c * ‖b - a‖) := by ring
+      _ ≤ A + 7 / 2 * (2 * A) := by gcongr
+      _ ≤ 8 * A := by linarith
+
+private lemma cocycle_shift01 {σ : ℂ} {E : ℍ → ℂ} {U : ℍ → Fin 3 → ℂ} {τ : ℍ}
+    (h : U ((1 : ℝ) +ᵥ τ) = matT σ *ᵥ U τ + cocycleTVec 12 σ E τ) :
+    U ((1 : ℝ) +ᵥ τ) 0 = U τ 1 ∧ U ((1 : ℝ) +ᵥ τ) 1 = -U τ 0 + 2 * U τ 1 := by
+  have h0 := congrFun h 0
+  have h1 := congrFun h 1
+  simp only [Fin.isValue, matT, Matrix.cons_mulVec, dotProduct, Fin.sum_univ_three,
+    Matrix.cons_val_zero, zero_mul, Matrix.cons_val_one, one_mul, zero_add, Matrix.cons_val,
+    add_zero, neg_mul, Matrix.empty_mulVec, cocycleTVec, sl_moeb, Pi.add_apply] at h0 h1
+  exact ⟨h0, h1⟩
+
+/-- **Polynomial seminorm growth of the coefficients** (from the uniform small-height bound of
+the cocycle vector, via Cauchy extraction at height `1/k`). -/
+private theorem Sector.hiCoef_polyGrowth (s : Sector) {p : Part} (hp : p ≠ .F) :
+    PolySeminormGrowth (fun k : Set.Ici 2 => s.hiCoef p k.1) := by
+  intro pw q
+  obtain ⟨C, N, hC, hU⟩ := s.exists_cvec_small_height pw q
+  set B := Real.exp (2 * π) * (8 * C)
+  refine ⟨B, N, by positivity, fun k => ?_⟩
+  have hk : 1 ≤ k.1 := le_trans (by norm_num) (Set.mem_Ici.mp k.2)
+  refine SchwartzMap.seminorm_le_bound ℝ pw q _ (by positivity) fun x => ?_
+  have key : ∀ v : Fin q → E24, ‖x‖ ^ pw * ‖iteratedFDeriv ℝ q (s.hiCoef p k.1) x v‖ ≤
+      B * (k.1 : ℝ) ^ N * ∏ i, ‖v i‖ := by
+    intro v
+    obtain ⟨U, hU7, hUd, hUT, hUb⟩ := hU x v
+    set c : ℝ := ‖x‖ ^ pw
+    have hc : 0 ≤ c := by positivity
+    set g : ℍ → ℂ := fun τ => (c : ℂ) * abComb p τ (U τ 0) (U τ 1)
+    have hper : ∀ τ : ℍ, g ((1 : ℝ) +ᵥ τ) = g τ := by
+      intro τ
+      obtain ⟨e0, e1⟩ := cocycle_shift01 (hUT τ)
+      simp only [g, e0, e1]
+      rw [show (((1 : ℝ) +ᵥ τ : ℍ) : ℂ) = (τ : ℂ) + 1 by
+        rw [UpperHalfPlane.coe_vadd]; push_cast; ring, abComb_shift]
+    have hdiff : DifferentiableOn ℂ (g ∘ ofComplex) upperHalfPlaneSet := by
+      have hid : DifferentiableOn ℂ (fun w : ℂ => ((ofComplex w : ℍ) : ℂ)) upperHalfPlaneSet :=
+        differentiableOn_id.congr fun w hw => coe_ofComplex hw
+      have h0 := hUd 0
+      have h1 := hUd 1
+      simp only [g, Function.comp_def, abComb]
+      split_ifs
+      · exact ((h1.sub h0).div_const _).const_mul _
+      · exact (h0.sub (hid.mul (h1.sub h0))).const_mul _
+    have hbd0 : ∀ τ : ℍ, |τ.re| ≤ 1 / 2 → τ.im ≤ 1 →
+        ‖g τ‖ ≤ (8 * C * ∏ i, ‖v i‖) * τ.im⁻¹ ^ N := by
+      intro τ hre him
+      have hτ : ‖(τ : ℂ)‖ ≤ 7 / 2 := by
+        have := Complex.norm_le_abs_re_add_abs_im (τ : ℂ)
+        rw [UpperHalfPlane.coe_re, UpperHalfPlane.coe_im, abs_of_pos τ.im_pos] at this
+        linarith
+      have h := norm_abComb_le p hτ hc (hUb τ hre (by linarith) 0) (hUb τ hre (by linarith) 1)
+      simp only [g, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hc]
+      linarith
+    have hbd : ∀ τ : ℍ, 0 ≤ τ.re → τ.re ≤ 1 → τ.im ≤ 1 →
+        ‖g τ‖ ≤ (8 * C * ∏ i, ‖v i‖) * τ.im⁻¹ ^ N := by
+      intro τ h0 h1 him
+      by_cases hh : τ.re ≤ 1 / 2
+      · exact hbd0 τ (abs_le.mpr ⟨by linarith, hh⟩) him
+      · set τ' : ℍ := (-1 : ℝ) +ᵥ τ
+        have hτ' : (1 : ℝ) +ᵥ τ' = τ := by
+          apply UpperHalfPlane.ext; simp [τ']
+        have hre : τ'.re = τ.re - 1 := by simp [τ']; ring
+        have him' : τ'.im = τ.im := by simp [τ']
+        rw [← hτ', hper, hτ', ← him']
+        exact hbd0 τ' (abs_le.mpr ⟨by linarith, by linarith⟩) (by linarith)
+    have h1 := norm_fourierCoeffAt_le_of_poly_bound hdiff hper hbd (Y := 4) (by norm_num) hk
+    have h2 : fourierCoeffAt g 4 (by norm_num) k.1 =
+        (c : ℂ) * iteratedFDeriv ℝ q (s.hiCoef p k.1) x v := by
+      rw [s.iteratedFDeriv_hiCoef hp, fourierCoeffAt, intervalIntegral.integral_of_le zero_le_one,
+        ← integral_const_mul]
+      refine setIntegral_congr_fun measurableSet_Ioc fun t _ => ?_
+      have hτ : (7 / 10 : ℝ) < (⟨(t : ℂ) + I * ((4 : ℝ) : ℂ), by simp⟩ : ℍ).im := by
+        change (7 / 10 : ℝ) < ((t : ℂ) + I * ((4 : ℝ) : ℂ)).im
+        simp; norm_num
+      simp only [g, hU7 _ hτ, Sector.cvec, Matrix.cons_val_zero,
+        Matrix.cons_val_one]
+      rw [← s.evD_hiP_eq hp q x v (by simp; norm_num)]
+      unfold coefW evD
+      push_cast
+      ring
+    rw [h2, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hc] at h1
+    calc c * ‖iteratedFDeriv ℝ q (s.hiCoef p k.1) x v‖
+        ≤ Real.exp (2 * π) * (8 * C * ∏ i, ‖v i‖) * (k.1 : ℝ) ^ N := h1
+      _ = B * (k.1 : ℝ) ^ N * ∏ i, ‖v i‖ := by ring
+  rcases (pow_nonneg (norm_nonneg x) pw).eq_or_lt with h0 | h0
+  · rw [← h0, zero_mul]; positivity
+  · have hop : ‖iteratedFDeriv ℝ q (s.hiCoef p k.1) x‖ ≤ B * (k.1 : ℝ) ^ N / ‖x‖ ^ pw := by
+      refine ContinuousMultilinearMap.opNorm_le_bound (by positivity) fun v => ?_
+      rw [div_mul_eq_mul_div, le_div_iff₀ h0, mul_comm]
+      exact key v
+    calc ‖x‖ ^ pw * ‖iteratedFDeriv ℝ q (s.hiCoef p k.1) x‖
+        ≤ ‖x‖ ^ pw * (B * (k.1 : ℝ) ^ N / ‖x‖ ^ pw) := by gcongr
+      _ = B * (k.1 : ℝ) ^ N := by field_simp
+
+end HiCoef
+
+section HiCoefFourier
+
+private lemma one_add_pow_twentyfive_le (a : ℝ) (ha : 0 ≤ a) :
+    (1 + a) ^ 25 ≤ 2 ^ 25 * (1 + a ^ 25) := by
+  rcases le_total a 1 with h | h
+  · have : (1 + a) ^ 25 ≤ 2 ^ 25 := pow_le_pow_left₀ (by linarith) (by linarith) 25
+    nlinarith [pow_nonneg ha 25]
+  · have : (1 + a) ^ 25 ≤ (2 * a) ^ 25 := pow_le_pow_left₀ (by linarith) (by linarith) 25
+    rw [mul_pow] at this
+    nlinarith [pow_nonneg ha 25]
+
+/-- **Fourier transform of a segment integral of Schwartz functions** (Fubini). -/
+private lemma fourier_setIntegral (f : ℝ → 𝓢(E24, ℂ)) (c : ℝ → ℂ) (hc : Continuous c)
+    (hf : ∀ x, Continuous fun t => f t x)
+    (hbd : ∀ k : ℕ, ∃ M, ∀ t ∈ Set.Icc (0 : ℝ) 1, SchwartzMap.seminorm ℝ k 0 (f t) ≤ M)
+    (g : 𝓢(E24, ℂ)) (hg : ∀ x, g x = ∫ t in Set.Ioc (0 : ℝ) 1, c t * f t x) (ξ : E24) :
+    𝓕 (g : E24 → ℂ) ξ = ∫ t in Set.Ioc (0 : ℝ) 1, c t * 𝓕 (f t : E24 → ℂ) ξ := by
+  set μ : Measure ℝ := volume.restrict (Set.Ioc (0 : ℝ) 1)
+  have : IsFiniteMeasure μ := ⟨by simp [μ]⟩
+  obtain ⟨Bc, hBc⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
+    hc.continuousOn
+  obtain ⟨M0, hM0⟩ := hbd 0
+  obtain ⟨M9, hM9⟩ := hbd 25
+  have hae : ∀ᵐ t ∂μ, t ∈ Set.Icc (0 : ℝ) 1 :=
+    (ae_restrict_mem measurableSet_Ioc).mono fun t ht => Set.Ioc_subset_Icc_self ht
+  set H : E24 → ℝ → ℂ := fun x t => 𝐞 (-inner ℝ x ξ) • (c t * f t x)
+  have hpt : ∀ x, ∀ t ∈ Set.Icc (0 : ℝ) 1, ‖H x t‖ ≤
+      Bc * (2 ^ 25 * (M0 + M9)) * (1 + ‖x‖) ^ (-(25 : ℝ)) := by
+    intro x t ht
+    have h0 := (f t).le_seminorm ℝ 0 0 x
+    have h9 := (f t).le_seminorm ℝ 25 0 x
+    simp only [pow_zero, one_mul, norm_iteratedFDeriv_zero] at h0 h9
+    have hx : 0 < 1 + ‖x‖ := by positivity
+    have key : (1 + ‖x‖) ^ 25 * ‖f t x‖ ≤ 2 ^ 25 * (M0 + M9) := by
+      calc (1 + ‖x‖) ^ 25 * ‖f t x‖ ≤ 2 ^ 25 * (1 + ‖x‖ ^ 25) * ‖f t x‖ := by
+            gcongr; exact one_add_pow_twentyfive_le _ (norm_nonneg x)
+        _ = 2 ^ 25 * (‖f t x‖ + ‖x‖ ^ 25 * ‖f t x‖) := by ring
+        _ ≤ 2 ^ 25 * (M0 + M9) := by
+            gcongr
+            · exact h0.trans (hM0 t ht)
+            · exact h9.trans (hM9 t ht)
+    rw [Real.rpow_neg hx.le, show (25 : ℝ) = ((25 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+    simp only [H, Circle.smul_def, smul_eq_mul, norm_mul, Circle.norm_coe, one_mul]
+    have hft : ‖f t x‖ ≤ 2 ^ 25 * (M0 + M9) * ((1 + ‖x‖) ^ 25)⁻¹ := by
+      rw [← div_eq_mul_inv, le_div_iff₀ (by positivity), mul_comm]; exact key
+    calc ‖c t‖ * ‖f t x‖ ≤ Bc * (2 ^ 25 * (M0 + M9) * ((1 + ‖x‖) ^ 25)⁻¹) :=
+          mul_le_mul (hBc t ht) hft (norm_nonneg _) ((norm_nonneg _).trans (hBc t ht))
+      _ = _ := by ring
+  have hmeas : StronglyMeasurable (Function.uncurry H) := by
+    refine stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable (u := H)
+      (fun t => ?_) (fun x => ?_)
+    · change Continuous fun x => 𝐞 (-inner ℝ x ξ) • (c t * f t x)
+      simp only [Circle.smul_def, smul_eq_mul]
+      exact (continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+        (continuous_id.inner continuous_const).neg)).mul (continuous_const.mul (f t).continuous)
+    · exact (continuous_const.smul (hc.mul (hf x))).stronglyMeasurable
+  have hint : Integrable (Function.uncurry H) ((volume : Measure E24).prod μ) := by
+    have hI : Integrable (fun z : E24 × ℝ =>
+        (Bc * (2 ^ 25 * (M0 + M9)) * (1 + ‖z.1‖) ^ (-(25 : ℝ))) * (1 : ℝ))
+        ((volume : Measure E24).prod μ) :=
+      ((integrable_one_add_norm (by simp; norm_num)).const_mul _).mul_prod (integrable_const _)
+    refine hI.mono' hmeas.aestronglyMeasurable ?_
+    rw [show (volume : Measure E24).prod μ = ((volume : Measure E24).prod volume).restrict
+      (Set.univ ×ˢ Set.Ioc 0 1) by rw [← Measure.prod_restrict, Measure.restrict_univ]]
+    filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Ioc)] with z hz
+    rw [mul_one]
+    exact hpt z.1 z.2 (Set.Ioc_subset_Icc_self hz.2)
+  rw [fourier_eq]
+  have e1 : ∀ x, 𝐞 (-inner ℝ x ξ) • g x = ∫ t, H x t ∂μ := fun x => by
+    rw [hg x]; simp only [H, Circle.smul_def, smul_eq_mul]; exact (integral_const_mul _ _).symm
+  simp only [e1]
+  rw [integral_integral_swap hint]
+  refine integral_congr_ae (ae_of_all _ fun t => ?_)
+  simp only [H, fourier_eq]
+  rw [← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun x => ?_)
+  simp only [Circle.smul_def, smul_eq_mul]
+  ring
+
+/-- **The coefficients are Fourier `s`-eigenfunctions.** -/
+private lemma Sector.fourier_hiCoef (s : Sector) {p : Part} (hp : p ≠ .F) (n : ℕ) :
+    FourierTransform.fourierCLM ℂ (𝓢(E24, ℂ)) (s.hiCoef p n) = s.sign • s.hiCoef p n := by
+  ext ξ
+  rw [FourierTransform.fourierCLM_apply, SchwartzMap.fourier_coe,
+    fourier_setIntegral (fun t => s.hiP p ((t : ℂ) + I * 4)) (coefW n) (continuous_coefW n)
+      (fun x => by
+        have := (ContinuousMultilinearMap.apply ℝ (fun _ : Fin 0 => E24) ℂ
+          Fin.elim0).continuous.comp (s.hiP_seg_cont hp 0 x)
+        simpa [Function.comp_def, iteratedFDeriv_zero_apply] using this)
+      (fun k => by
+        obtain ⟨M, -, hM⟩ := s.exists_hiP_seminorm_bound hp k 0
+        exact ⟨M, fun t _ => hM _ (by simp; norm_num)⟩)
+      _ (s.hiCoef_apply hp n) ξ]
+  rw [smul_apply, s.hiCoef_apply hp, smul_eq_mul, ← integral_const_mul]
+  refine setIntegral_congr_fun measurableSet_Ioc fun t _ => ?_
+  have h := congrArg (fun f : 𝓢(E24, ℂ) => f ξ)
+    (s.fourier_hiP hp (τ := (t : ℂ) + I * 4) (by simp; norm_num))
+  simp only [FourierTransform.fourierCLM_apply, SchwartzMap.fourier_coe, smul_apply,
+    smul_eq_mul] at h
+  rw [h]; ring
+
+end HiCoefFourier
+
+
+/-! ### Section 5N: the `A`/`B` parts of `F` are `O(q²)` at `i∞`
+
+In dimension `24` the generating data start at `k₀ = 2`, so besides vanishing at `i∞` the `A`/`B`
+parts must have no `q¹` term. Both come from the weighted limit
+`e^{2π Im τ} · A_hi(τ)(x) → 0` (`Sector.tendsto_hiP_cusp_w`): the contour pieces are dominated by
+the cusp-uniform bounds R3u (`CuspUnifBound`) and tend to `0` pointwise by the `e^{-4π Im τ}`
+decay R3. The weighted limit kills the first Fourier coefficient
+(`fourierCoeffAt_one_eq_zero`). -/
+
+section CuspVanishing
+
+/-- The cusp weight `e^{2π Im τ}`, as a complex number. -/
+private def cuspW (τ : ℂ) : ℂ := ((Real.exp (2 * π * τ.im) : ℝ) : ℂ)
+
+private lemma norm_cuspW (τ : ℂ) : ‖cuspW τ‖ = Real.exp (2 * π * τ.im) := by
+  rw [cuspW, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+
+/-- R3 for the sectors: at fixed `z` (`Im z ≥ 1/2`) the `A`/`B` kernels are `O(e^{-4π Im τ})`. -/
+private lemma Sector.exists_kerP_tau_decay (s : Sector) {p : Part} (hp : p ≠ .F) {z : ℍ}
+    (hz : 1 / 2 ≤ z.im) : ∃ Y C : ℝ, 0 < C ∧ ∀ τ : ℍ, Y ≤ τ.im →
+      ‖s.kerP p τ z‖ ≤ C * Real.exp (-4 * π * τ.im) := by
+  obtain ⟨Y₁, C₁, -, hC₁, h₁⟩ := exists_plus_AB_tau_decay z
+  obtain ⟨Y₂, C₂, -, hC₂, h₂⟩ := KernelInputs.minus_tau_decay hz
+  cases s <;> cases p
+  · exact ⟨Y₁, C₁, hC₁, fun τ h => (h₁ τ h).1⟩
+  · exact ⟨Y₁, C₁, hC₁, fun τ h => (h₁ τ h).2⟩
+  · exact absurd rfl hp
+  · exact ⟨Y₂, C₂, hC₂, fun τ h => (h₂ τ h).1⟩
+  · exact ⟨Y₂, C₂, hC₂, fun τ h => (h₂ τ h).2⟩
+  · exact absurd rfl hp
+
+/-- R3u for the sectors. -/
+private lemma Sector.cuspUnif (s : Sector) {p : Part} (hp : p ≠ .F) :
+    CuspUnifBound (s.kerP p) := by
+  cases s <;> cases p
+  · exact KernelInputs.aPlus_unif
+  · exact KernelInputs.bPlus_unif
+  · exact absurd rfl hp
+  · exact KernelInputs.aMinus_unif
+  · exact KernelInputs.bMinus_unif
+  · exact absurd rfl hp
+
+/-- The weighted cusp dominations of the `A`/`B` kernels on the ray and of their `S`-transforms
+on the height-`1` line. -/
+private lemma Sector.exists_cusp_dom (s : Sector) {p : Part} (hp : p ≠ .F) :
+    ∃ Y C : ℝ, 11 / 10 ≤ Y ∧ 0 < C ∧ ∀ τ : ℍ, Y ≤ τ.im →
+      (∀ (t : ℝ) (ht : 0 < t), 1 < t → (∀ γ : SL(2, ℤ), imPt t ht ≠ γ • τ) →
+        Real.exp (2 * π * τ.im) * ‖s.kerP p τ (imPt t ht)‖ ≤ C * Real.exp (-π * t)) ∧
+      ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
+        Real.exp (2 * π * τ.im) * ‖s.g3P p τ (ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤
+          32 * C := by
+  obtain ⟨Y, C, hY, hC, h⟩ := s.cuspUnif hp
+  refine ⟨Y, C, hY, hC, fun τ hτ => ⟨fun t ht ht1 hd => ?_, fun x hx1 hx2 => ?_⟩⟩
+  · have h1 := (h τ hτ).1 t ht ht1 hd
+    have he : Real.exp (2 * π * τ.im) * Real.exp (-2 * π * τ.im) = 1 := by
+      rw [← Real.exp_add, show 2 * π * τ.im + -2 * π * τ.im = 0 by ring, Real.exp_zero]
+    calc Real.exp (2 * π * τ.im) * ‖s.kerP p τ (imPt t ht)‖
+        ≤ Real.exp (2 * π * τ.im) * (C * Real.exp (-2 * π * τ.im) * Real.exp (-π * t)) :=
+          mul_le_mul_of_nonneg_left h1 (Real.exp_pos _).le
+      _ = C * (Real.exp (2 * π * τ.im) * Real.exp (-2 * π * τ.im)) * Real.exp (-π * t) := by
+          ring
+      _ = C * Real.exp (-π * t) := by rw [he, mul_one]
+  · have h2 := (h τ hτ).2 x hx1 hx2
+    have hz2 : ‖((ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I) : ℍ) : ℂ)‖ ^ 2 ≤ 2 := by
+      rw [ofComplex_line one_pos]
+      change ‖(x : ℂ) + ((1 : ℝ) : ℂ) * I‖ ^ 2 ≤ 2
+      rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+      simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
+        Complex.ofReal_im, Complex.I_im, mul_one, sub_zero, add_zero, Complex.add_im,
+        Complex.mul_im, zero_add]
+      nlinarith
+    have hz : ‖((ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I) : ℍ) : ℂ)‖ ^ 10 ≤ 32 := by
+      rw [show ‖((ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I) : ℍ) : ℂ)‖ ^ 10 =
+        (‖((ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I) : ℍ) : ℂ)‖ ^ 2) ^ 5 by ring]
+      calc _ ≤ (2 : ℝ) ^ 5 := pow_le_pow_left₀ (by positivity) hz2 5
+        _ = 32 := by norm_num
+    have he : Real.exp (2 * π * τ.im) * Real.exp (-2 * π * τ.im) = 1 := by
+      rw [← Real.exp_add, show 2 * π * τ.im + -2 * π * τ.im = 0 by ring, Real.exp_zero]
+    have hs : ‖s.sign‖ = 1 := by cases s <;> simp [Sector.sign]
+    rw [s.g3P_def, norm_mul, norm_mul, norm_pow, hs, one_mul]
+    calc Real.exp (2 * π * τ.im) * (‖((ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I) : ℍ) : ℂ)‖ ^ 10 *
+          ‖s.kerP p τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖)
+        ≤ Real.exp (2 * π * τ.im) * (32 * (C * Real.exp (-2 * π * τ.im))) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul hz h2 (norm_nonneg _) (by norm_num))
+            (Real.exp_pos _).le
+      _ = 32 * C * (Real.exp (2 * π * τ.im) * Real.exp (-2 * π * τ.im)) := by ring
+      _ = 32 * C := by rw [he, mul_one]
+
+/-- The weighted `A`/`B` kernels at a fixed point `z` (`Im z ≥ 1/2`) tend to `0` at the cusp. -/
+private lemma Sector.tendsto_kerP_cusp_w (s : Sector) {p : Part} (hp : p ≠ .F) {z : ℍ}
+    (hz : 1 / 2 ≤ z.im) :
+    Tendsto (fun τ : ℂ => cuspW τ * s.kerP p (ofComplex τ) z) (comap Complex.im atTop)
+      (𝓝 0) := by
+  obtain ⟨Y, C, hC, h⟩ := s.exists_kerP_tau_decay hp hz
+  have hexp : Tendsto (fun τ : ℂ => C * Real.exp (-2 * π * τ.im))
+      (comap Complex.im atTop) (𝓝 0) := by
+    have h0 : Tendsto (fun y : ℝ => Real.exp (-2 * π * y)) atTop (𝓝 0) :=
+      Real.tendsto_exp_atBot.comp
+        (tendsto_id.const_mul_atTop_of_neg (by linarith [Real.pi_pos]))
+    simpa using (h0.comp tendsto_comap).const_mul C
+  refine squeeze_zero_norm' ?_ hexp
+  filter_upwards [tendsto_comap.eventually (eventually_ge_atTop (max Y 1))] with τ hτ
+  have h0 : 0 < τ.im := by linarith [le_max_right Y 1]
+  have him : (ofComplex τ).im = τ.im := (ofComplex_re_im h0).2
+  have h1 := h (ofComplex τ) (him ▸ (le_max_left _ _).trans hτ)
+  rw [him] at h1
+  rw [norm_mul, norm_cuspW]
+  calc Real.exp (2 * π * τ.im) * ‖s.kerP p (ofComplex τ) z‖
+      ≤ Real.exp (2 * π * τ.im) * (C * Real.exp (-4 * π * τ.im)) :=
+        mul_le_mul_of_nonneg_left h1 (Real.exp_pos _).le
+    _ = C * Real.exp (2 * π * τ.im + -4 * π * τ.im) := by rw [Real.exp_add]; ring
+    _ = C * Real.exp (-2 * π * τ.im) := by congr 2; ring
+
+/-- `Im (S • w) ≥ 1/2` on the contour line `Im w = 1`, `|Re w| ≤ 1`. -/
+private lemma half_le_im_S_line_one {x : ℝ} (hx1 : -1 ≤ x) (hx2 : x ≤ 1) :
+    1 / 2 ≤ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I)).im := by
+  rw [ofComplex_line one_pos]
+  rw [UpperHalfPlane.im, coe_S_smul]
+  simp only [Complex.neg_im, Complex.inv_im, Complex.normSq_apply,
+    Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.mul_re,
+    Complex.mul_im, Complex.I_re, Complex.I_im]
+  norm_num
+  rw [neg_div, neg_neg, div_le_div_iff₀ (by norm_num) (by nlinarith)]
+  nlinarith
+
+/-- The weighted `S`-transformed `A`/`B` kernels at a point of the contour line tend to `0`. -/
+private lemma Sector.tendsto_g3P_line_cusp_w (s : Sector) {p : Part} (hp : p ≠ .F) {x : ℝ}
+    (hx1 : -1 ≤ x) (hx2 : x ≤ 1) :
+    Tendsto (fun τ : ℂ => cuspW τ *
+      s.g3P p (ofComplex τ) (ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I)))
+      (comap Complex.im atTop) (𝓝 0) := by
+  have h := (s.tendsto_kerP_cusp_w hp (half_le_im_S_line_one hx1 hx2)).const_mul
+    (s.sign * ((ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I) : ℍ) : ℂ) ^ 10)
+  rw [mul_zero] at h
+  refine h.congr fun τ => ?_
+  rw [s.g3P_def]; ring
+
+/-- Eventually (in the cusp filter) `Im τ ≥ 11/10`, in `ℍ`-coordinates. -/
+private lemma eventually_cusp_hi :
+    ∀ᶠ τ : ℂ in comap Complex.im atTop, 11 / 10 ≤ τ.im ∧ 11 / 10 ≤ (ofComplex τ).im := by
+  filter_upwards [tendsto_comap.eventually (eventually_ge_atTop (11 / 10 : ℝ))] with τ hτ
+  exact ⟨hτ, by rw [(ofComplex_re_im (by linarith : (0 : ℝ) < τ.im)).2]; exact hτ⟩
+
+/-- Eventually (in the cusp filter) `Im τ ≥ max Y (11/10)`, in `ℍ`-coordinates. -/
+private lemma eventually_cusp_ge (Y : ℝ) :
+    ∀ᶠ τ : ℂ in comap Complex.im atTop, 11 / 10 ≤ τ.im ∧ 11 / 10 ≤ (ofComplex τ).im ∧
+      Y ≤ (ofComplex τ).im ∧ (ofComplex τ).im = τ.im := by
+  filter_upwards [tendsto_comap.eventually (eventually_ge_atTop (max Y (11 / 10)))] with τ hτ
+  have h1 := le_max_left Y (11 / 10 : ℝ)
+  have h2 := le_max_right Y (11 / 10 : ℝ)
+  have him : (ofComplex τ).im = τ.im := (ofComplex_re_im (by linarith)).2
+  exact ⟨by linarith, by rw [him]; linarith, by rw [him]; linarith, him⟩
+
+private lemma norm_cexp_neg_mul_le_one {a : ℝ} (ha : 0 ≤ a) : ‖cexp (-(a : ℂ))‖ ≤ 1 := by
+  rw [Complex.norm_exp]; simpa using ha
+
+/-- Weighted `T_up` of the `A`/`B` part vanishes at the cusp. -/
+private lemma Sector.tendsto_Tup_cusp (s : Sector) {p : Part} (hp : p ≠ .F) {r2 : ℝ}
+    (hr : 0 ≤ r2) :
+    Tendsto (fun τ : ℂ => TupVal 1 (fun z => cuspW τ * s.kerP p (ofComplex τ) z) r2)
+      (comap Complex.im atTop) (𝓝 0) := by
+  obtain ⟨Y, C, -, hC, hdom⟩ := s.exists_cusp_dom hp
+  have hint : Tendsto (fun τ : ℂ => ∫ t in Set.Ioi (1 : ℝ),
+      cuspW τ * s.kerP p (ofComplex τ) (ofComplex (I * (t : ℂ))) *
+        cexp (-π * (t : ℂ) * (r2 : ℂ)))
+      (comap Complex.im atTop) (𝓝 (∫ t in Set.Ioi (1 : ℝ), (0 : ℂ))) := by
+    refine tendsto_integral_filter_of_dominated_convergence (fun t => C * Real.exp (-π * t))
+      ?_ ?_ ?_ ?_
+    · filter_upwards [eventually_cusp_hi] with τ hτ
+      exact ((s.aestronglyMeasurable_kerP_ray p hτ.2).const_mul (cuspW τ)).mul
+        (by fun_prop : Continuous fun t : ℝ => cexp (-π * (t : ℂ) * (r2 : ℂ))).aestronglyMeasurable
+    · filter_upwards [eventually_cusp_ge Y] with τ hτ
+      have hne : ∀ᵐ u ∂(volume.restrict (Set.Ioi (1 : ℝ))), u ≠ (ofComplex τ).im :=
+        ae_restrict_of_ae (by rw [ae_iff]; simp)
+      filter_upwards [hne, ae_restrict_mem measurableSet_Ioi] with t ht ht1
+      have ht0 : (0 : ℝ) < t := lt_trans one_pos ht1
+      simp only [norm_mul, norm_cuspW]
+      rw [← hτ.2.2.2, ofComplex_I_mul ht0]
+      have hk := (hdom (ofComplex τ) hτ.2.2.1).1 t ht0 ht1
+        (imPt_orbit_disjoint_of_ne (by linarith [hτ.2.1]) ht0 ht1 ht)
+      have he : ‖cexp (-π * (t : ℂ) * (r2 : ℂ))‖ ≤ 1 := by
+        have : -π * (t : ℂ) * (r2 : ℂ) = -((π * t * r2 : ℝ) : ℂ) := by push_cast; ring
+        rw [this]; exact norm_cexp_neg_mul_le_one (by positivity)
+      calc _ ≤ C * Real.exp (-π * t) * 1 :=
+            mul_le_mul hk he (norm_nonneg _) (by positivity)
+        _ = _ := mul_one _
+    · exact (integrableOn_exp_mul_Ioi (by linarith [Real.pi_pos] : -π < 0) 1).const_mul C
+    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht1
+      have ht0 : (0 : ℝ) < t := lt_trans one_pos ht1
+      have h := (s.tendsto_kerP_cusp_w hp (z := imPt t ht0)
+        (by simp only [imPt, UpperHalfPlane.im]; simp; linarith [ht1.le])).mul_const
+        (cexp (-π * (t : ℂ) * (r2 : ℂ)))
+      rw [zero_mul] at h
+      simpa only [ofComplex_I_mul ht0] using h
+  rw [MeasureTheory.integral_zero] at hint
+  have h2 := hint.const_mul (2 * I)
+  rw [mul_zero] at h2
+  exact h2
+
+/-- Weighted `T_vert` of the `A`/`B` part (height `1`) vanishes at the cusp. -/
+private lemma Sector.tendsto_Tvert_cusp (s : Sector) {p : Part} (hp : p ≠ .F) {r2 : ℝ}
+    (hr : 0 ≤ r2) :
+    Tendsto (fun τ : ℂ => TvertVal s 1 (fun z => cuspW τ * s.kerP p (ofComplex τ) z) r2)
+      (comap Complex.im atTop) (𝓝 0) := by
+  obtain ⟨Y, C, -, hC, hdom⟩ := s.exists_cusp_dom hp
+  have hint : Tendsto (fun τ : ℂ => ∫ u in Set.Ioi (1 : ℝ),
+      ((u : ℂ) ^ 12)⁻¹ * (cuspW τ * s.kerP p (ofComplex τ) (ofComplex (I * (u : ℂ)))) *
+        cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (comap Complex.im atTop) (𝓝 (∫ u in Set.Ioi (1 : ℝ), (0 : ℂ))) := by
+    refine tendsto_integral_filter_of_dominated_convergence (fun t => C * Real.exp (-π * t))
+      ?_ ?_ ?_ ?_
+    · filter_upwards [eventually_cusp_hi] with τ hτ
+      refine (ContinuousOn.aestronglyMeasurable (s := Set.Ioi (1 : ℝ)) ?_ measurableSet_Ioi).mul
+        ((s.aestronglyMeasurable_kerP_ray p hτ.2).const_mul (cuspW τ)) |>.mul
+        (ContinuousOn.aestronglyMeasurable (s := Set.Ioi (1 : ℝ)) ?_ measurableSet_Ioi)
+      · refine ContinuousOn.inv₀ (by fun_prop) fun u hu => ?_
+        have : (u : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by linarith [hu.out])
+        exact pow_ne_zero _ this
+      · refine ContinuousOn.cexp (ContinuousOn.div (by fun_prop) (by fun_prop) fun u hu => ?_)
+        exact Complex.ofReal_ne_zero.mpr (by linarith [hu.out])
+    · filter_upwards [eventually_cusp_ge Y] with τ hτ
+      have hne : ∀ᵐ u ∂(volume.restrict (Set.Ioi (1 : ℝ))), u ≠ (ofComplex τ).im :=
+        ae_restrict_of_ae (by rw [ae_iff]; simp)
+      filter_upwards [hne, ae_restrict_mem measurableSet_Ioi] with t ht ht1
+      have ht0 : (0 : ℝ) < t := lt_trans one_pos ht1
+      simp only [norm_mul, norm_cuspW]
+      rw [← hτ.2.2.2, ofComplex_I_mul ht0]
+      have hk := (hdom (ofComplex τ) hτ.2.2.1).1 t ht0 ht1
+        (imPt_orbit_disjoint_of_ne (by linarith [hτ.2.1]) ht0 ht1 ht)
+      have he : ‖cexp (-π * (r2 : ℂ) / (t : ℂ))‖ ≤ 1 := by
+        have : -π * (r2 : ℂ) / (t : ℂ) = -((π * r2 / t : ℝ) : ℂ) := by push_cast; ring
+        rw [this]; exact norm_cexp_neg_mul_le_one (by positivity)
+      have hu4 : ‖((t : ℂ) ^ 12)⁻¹‖ ≤ 1 := by
+        rw [norm_inv, norm_pow, Complex.norm_real, Real.norm_of_nonneg ht0.le]
+        exact inv_le_one_of_one_le₀ (one_le_pow₀ ht1.le)
+      calc _ ≤ 1 * (C * Real.exp (-π * t)) * 1 :=
+            mul_le_mul (mul_le_mul hu4 hk (by positivity) zero_le_one) he (norm_nonneg _)
+              (by positivity)
+        _ = _ := by ring
+    · exact (integrableOn_exp_mul_Ioi (by linarith [Real.pi_pos] : -π < 0) 1).const_mul C
+    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht1
+      have ht0 : (0 : ℝ) < t := lt_trans one_pos ht1
+      have h := ((s.tendsto_kerP_cusp_w hp (z := imPt t ht0)
+        (by simp only [imPt, UpperHalfPlane.im]; simp; linarith [ht1.le])).const_mul
+        ((t : ℂ) ^ 12)⁻¹).mul_const (cexp (-π * (r2 : ℂ) / (t : ℂ)))
+      rw [mul_zero, zero_mul] at h
+      simpa only [ofComplex_I_mul ht0] using h
+  rw [MeasureTheory.integral_zero] at hint
+  have h2 := hint.const_mul (-s.sign * I)
+  rw [mul_zero] at h2
+  unfold TvertVal
+  simpa only [inv_one] using h2
+
+/-- The norm of the Gaussian phase on the line `Im = 1` is at most `1`. -/
+private lemma norm_cexp_line_one_le {x r2 : ℝ} (hr : 0 ≤ r2) :
+    ‖cexp (π * I * ((x : ℂ) + ((1 : ℝ) : ℂ) * I) * (r2 : ℂ))‖ ≤ 1 := by
+  rw [Complex.norm_exp, Real.exp_le_one_iff]
+  simp only [Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im, Complex.ofReal_re,
+    Complex.ofReal_im, Complex.I_re, Complex.I_im]
+  nlinarith [Real.pi_pos]
+
+/-- Weighted `T_horL` of the `A`/`B` part (height `1`) vanishes at the cusp. -/
+private lemma Sector.tendsto_ThorL_cusp (s : Sector) {p : Part} (hp : p ≠ .F) {r2 : ℝ}
+    (hr : 0 ≤ r2) :
+    Tendsto (fun τ : ℂ => ThorLVal 1 (fun z => cuspW τ * s.g3P p (ofComplex τ) z) r2)
+      (comap Complex.im atTop) (𝓝 0) := by
+  obtain ⟨Y, C, -, hC, hdom⟩ := s.exists_cusp_dom hp
+  have h := intervalIntegral.tendsto_integral_filter_of_dominated_convergence
+    (l := comap Complex.im atTop) (f := fun _ => (0 : ℂ)) (a := -1) (b := 0) (μ := volume)
+    (F := fun τ : ℂ => fun x : ℝ => cuspW τ * s.g3P p (ofComplex τ)
+      (ofComplex (((x + 1 : ℝ) : ℂ) + ((1 : ℝ) : ℂ) * I)) *
+        cexp (π * I * ((x : ℂ) + ((1 : ℝ) : ℂ) * I) * (r2 : ℂ)))
+    (fun _ => 32 * C) ?_ ?_ intervalIntegrable_const ?_
+  · simpa [ThorLVal] using h
+  · filter_upwards [eventually_cusp_hi] with τ hτ
+    exact ((continuous_const.mul (s.continuous_g3P_line_one p hτ.2
+      (continuous_id.add continuous_const))).mul (by fun_prop)).aestronglyMeasurable
+  · filter_upwards [eventually_cusp_ge Y] with τ hτ
+    refine Filter.Eventually.of_forall fun x hx => ?_
+    rw [Set.uIoc_of_le (by norm_num)] at hx
+    simp only [norm_mul, norm_cuspW]
+    rw [← hτ.2.2.2]
+    calc _ ≤ 32 * C * 1 :=
+          mul_le_mul ((hdom _ hτ.2.2.1).2 _ (by linarith [hx.1]) (by linarith [hx.2]))
+            (norm_cexp_line_one_le hr) (norm_nonneg _) (by positivity)
+      _ = 32 * C := mul_one _
+  · refine Filter.Eventually.of_forall fun x hx => ?_
+    rw [Set.uIoc_of_le (by norm_num)] at hx
+    have h := (s.tendsto_g3P_line_cusp_w hp (x := x + 1) (by linarith [hx.1])
+      (by linarith [hx.2])).mul_const (cexp (π * I * ((x : ℂ) + ((1 : ℝ) : ℂ) * I) * (r2 : ℂ)))
+    rw [zero_mul] at h
+    exact h
+
+/-- Weighted `T_horR` of the `A`/`B` part (height `1`) vanishes at the cusp. -/
+private lemma Sector.tendsto_ThorR_cusp (s : Sector) {p : Part} (hp : p ≠ .F) {r2 : ℝ}
+    (hr : 0 ≤ r2) :
+    Tendsto (fun τ : ℂ => ThorRVal 1 (fun z => cuspW τ * s.g3P p (ofComplex τ) z) r2)
+      (comap Complex.im atTop) (𝓝 0) := by
+  obtain ⟨Y, C, -, hC, hdom⟩ := s.exists_cusp_dom hp
+  have h := intervalIntegral.tendsto_integral_filter_of_dominated_convergence
+    (l := comap Complex.im atTop) (f := fun _ => (0 : ℂ)) (a := 0) (b := 1) (μ := volume)
+    (F := fun τ : ℂ => fun x : ℝ => cuspW τ * s.g3P p (ofComplex τ)
+      (ofComplex (((x - 1 : ℝ) : ℂ) + ((1 : ℝ) : ℂ) * I)) *
+        cexp (π * I * ((x : ℂ) + ((1 : ℝ) : ℂ) * I) * (r2 : ℂ)))
+    (fun _ => 32 * C) ?_ ?_ intervalIntegrable_const ?_
+  · have h' := h.neg
+    simpa [ThorRVal] using h'
+  · filter_upwards [eventually_cusp_hi] with τ hτ
+    exact ((continuous_const.mul (s.continuous_g3P_line_one p hτ.2
+      (continuous_id.sub continuous_const))).mul (by fun_prop)).aestronglyMeasurable
+  · filter_upwards [eventually_cusp_ge Y] with τ hτ
+    refine Filter.Eventually.of_forall fun x hx => ?_
+    rw [Set.uIoc_of_le (by norm_num)] at hx
+    simp only [norm_mul, norm_cuspW]
+    rw [← hτ.2.2.2]
+    calc _ ≤ 32 * C * 1 :=
+          mul_le_mul ((hdom _ hτ.2.2.1).2 _ (by linarith [hx.1]) (by linarith [hx.2]))
+            (norm_cexp_line_one_le hr) (norm_nonneg _) (by positivity)
+      _ = 32 * C := mul_one _
+  · refine Filter.Eventually.of_forall fun x hx => ?_
+    rw [Set.uIoc_of_le (by norm_num)] at hx
+    have h := (s.tendsto_g3P_line_cusp_w hp (x := x - 1) (by linarith [hx.1])
+      (by linarith [hx.2])).mul_const (cexp (π * I * ((x : ℂ) + ((1 : ℝ) : ℂ) * I) * (r2 : ℂ)))
+    rw [zero_mul] at h
+    exact h
+
+/-- **The `A`/`B` parts of `F` are `o(e^{-2π Im τ})` at `i∞`:** for every `x : ℝ²⁴`,
+`e^{2π Im τ} A_hi(τ)(x) → 0` and `e^{2π Im τ} B_hi(τ)(x) → 0` (uniformly in `Re τ`). -/
+private lemma Sector.tendsto_hiP_cusp_w (s : Sector) {p : Part} (hp : p ≠ .F) (x : E24) :
+    Tendsto (fun τ : ℂ => cuspW τ * s.hiP p τ x) (comap Complex.im atTop) (𝓝 0) := by
+  have hr : 0 ≤ ‖x‖ ^ 2 := by positivity
+  have h1 := (s.tendsto_Tvert_cusp hp hr).const_mul
+    (cexp (-π * I * ((‖x‖ ^ 2 : ℝ) : ℂ)) + cexp (π * I * ((‖x‖ ^ 2 : ℝ) : ℂ)) - 2)
+  have h := (((h1.add (s.tendsto_ThorL_cusp hp hr)).add (s.tendsto_ThorR_cusp hp hr)).add
+    (s.tendsto_Tup_cusp hp hr)).const_mul (1 / 2 : ℂ)
+  simp only [mul_zero, add_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_cusp_hi] with τ hτ
+  rw [s.hiP_apply hp hτ.1 x, ← TrectVal_const_mul]
+  rfl
+
+/-- **The `A`/`B` parts of `F` vanish at `i∞`.** -/
+private lemma Sector.tendsto_hiP_cusp (s : Sector) {p : Part} (hp : p ≠ .F) (x : E24) :
+    Tendsto (fun τ : ℂ => s.hiP p τ x) (comap Complex.im atTop) (𝓝 0) := by
+  have hw := (s.tendsto_hiP_cusp_w hp x).norm
+  rw [norm_zero] at hw
+  refine squeeze_zero_norm' ?_ hw
+  filter_upwards [tendsto_comap.eventually (eventually_ge_atTop (0 : ℝ))] with τ hτ
+  rw [norm_mul, norm_cuspW]
+  exact le_mul_of_one_le_left (norm_nonneg _)
+    (Real.one_le_exp (mul_nonneg (by positivity) hτ))
+
+/-- A `1`-periodic holomorphic `g` on `ℍ` with `e^{2π Im σ} g(σ) → 0` at `i∞` has vanishing first
+Fourier coefficient. -/
+private lemma fourierCoeffAt_one_eq_zero {g : ℍ → ℂ}
+    (hg_diff : DifferentiableOn ℂ (g ∘ ofComplex) upperHalfPlaneSet)
+    (hg_per : ∀ τ : ℍ, g ((1 : ℝ) +ᵥ τ) = g τ)
+    (hg : ∀ ε > 0, ∃ Y : ℝ, ∀ σ : ℍ, Y ≤ σ.im → Real.exp (2 * π * σ.im) * ‖g σ‖ ≤ ε) :
+    fourierCoeffAt g 2 (by norm_num) 1 = 0 := by
+  refine norm_le_zero_iff.mp (le_of_forall_pos_le_add fun ε hε => ?_)
+  obtain ⟨Y, hY⟩ := hg ε hε
+  set H := max Y 1 with hH
+  have hH0 : 0 < H := lt_of_lt_of_le one_pos (le_max_right _ _)
+  rw [zero_add, fourierCoeffAt_eq_of_periodic hg_diff hg_per (by norm_num) hH0 1, fourierCoeffAt]
+  refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := ε) fun x _ => ?_).trans
+    (by norm_num)
+  rw [norm_mul, Complex.norm_exp, mul_comm]
+  have hre : (-2 * π * I * ((1 : ℕ) : ℂ) * ((x : ℂ) + I * H)).re = 2 * π * H := by
+    simp only [Nat.cast_one, mul_one, Complex.mul_re, Complex.mul_im, Complex.add_re,
+      Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
+      Complex.neg_re, Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat]
+    ring
+  rw [hre]
+  have hσim : UpperHalfPlane.im ⟨(x : ℂ) + I * H, by simpa using hH0⟩ = H := by
+    simp [UpperHalfPlane.im]
+  have h := hY ⟨(x : ℂ) + I * H, by simpa using hH0⟩ (by rw [hσim]; exact le_max_left _ _)
+  rwa [hσim] at h
+
+/-- Dropping a vanishing `n = 1` term from a sum over `n ≥ 1`. -/
+private lemma tsum_Ici_one_eq_Ici_two (f : ℕ → ℂ) (h1 : f 1 = 0) :
+    ∑' n : Set.Ici 1, f n.1 = ∑' n : Set.Ici 2, f n.1 := by
+  rw [tsum_subtype (Set.Ici 1) f, tsum_subtype (Set.Ici 2) f]
+  congr 1; funext n
+  by_cases hn : n = 1
+  · subst hn; simp [Set.indicator, h1]
+  · simp only [Set.indicator, Set.mem_Ici]
+    split_ifs with ha hb hb <;> first | rfl | omega
+
+/-- **`q`-expansion of the `A`/`B` parts from `q²`:** for every `x`, above some height
+`Y₀ ≥ 11/10` the function `τ ↦ A_hi(τ)(x)` (resp. `B_hi`) is `∑_{n ≥ 2} c_n e^{2πinτ}`. -/
+private lemma Sector.exists_hiP_qExpansion (s : Sector) {p : Part} (hp : p ≠ .F) (x : E24) :
+    ∃ Y₀ : ℝ, 11 / 10 ≤ Y₀ ∧ ∀ τ : ℍ,
+      s.hiP p ((τ : ℂ) + (Y₀ : ℂ) * I) x = ∑' n : Set.Ici 2,
+        fourierCoeffAt (fun σ : ℍ => s.hiP p ((σ : ℂ) + (Y₀ : ℂ) * I) x) 2 (by norm_num) n.1 *
+          cexp (2 * π * I * (n.1 : ℂ) * (τ : ℂ)) := by
+  have hlim := s.tendsto_hiP_cusp hp x
+  have hlimw := s.tendsto_hiP_cusp_w hp x
+  obtain ⟨Y, -, hY⟩ := ((atTop_basis.comap Complex.im).eventually_iff).mp
+    ((tendsto_order.1 hlim.norm).2 1 (by simp))
+  set Y₀ := max Y (11 / 10)
+  refine ⟨Y₀, le_max_right _ _, fun τ => ?_⟩
+  have hY₀ : 0 < Y₀ := lt_of_lt_of_le (by norm_num) (le_max_right _ _)
+  set g : ℍ → ℂ := fun σ => s.hiP p ((σ : ℂ) + (Y₀ : ℂ) * I) x
+  have him : ∀ w : ℂ, 0 < w.im → 11 / 10 < (w + (Y₀ : ℂ) * I).im := fun w hw => by
+    simp; linarith [le_max_right Y (11 / 10 : ℝ)]
+  have hdiff : DifferentiableOn ℂ (g ∘ ofComplex) upperHalfPlaneSet := by
+    intro w hw
+    have hw' : 0 < w.im := hw
+    have hd := s.differentiableAt_hiP hp (him w hw') 0 x Fin.elim0
+    simp only [iteratedFDeriv_zero_apply] at hd
+    have hd2 : DifferentiableAt ℂ (fun w' : ℂ => s.hiP p (w' + (Y₀ : ℂ) * I) x) w :=
+      DifferentiableAt.comp (g := fun w' => s.hiP p w' x) w hd
+        (differentiableAt_id.add_const _)
+    refine (hd2.congr_of_eventuallyEq ?_).differentiableWithinAt
+    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hw] with w' hw'
+    simp only [Function.comp_apply, g, UpperHalfPlane.ofComplex_apply_of_im_pos hw',
+      UpperHalfPlane.coe_mk]
+  have hper : ∀ σ : ℍ, g ((1 : ℝ) +ᵥ σ) = g σ := by
+    intro σ
+    simp only [g, UpperHalfPlane.coe_vadd]
+    have h := s.hiP_add_one hp (w := (σ : ℂ) + (Y₀ : ℂ) * I) (him _ σ.im_pos).le
+    rw [show (((1 : ℝ) : ℂ) + (σ : ℂ) + (Y₀ : ℂ) * I) = (σ : ℂ) + (Y₀ : ℂ) * I + 1 by
+      push_cast; ring, h]
+  have hc1 : fourierCoeffAt g 2 (by norm_num) 1 = 0 := by
+    refine fourierCoeffAt_one_eq_zero hdiff hper fun ε hε => ?_
+    obtain ⟨Y', -, hY'⟩ := ((atTop_basis.comap Complex.im).eventually_iff).mp
+      ((tendsto_order.1 hlimw.norm).2 ε (by simpa using hε))
+    refine ⟨Y', fun σ hσ => ?_⟩
+    have h := hY' (x := (σ : ℂ) + (Y₀ : ℂ) * I) (by
+      simp only [Set.mem_preimage, Set.mem_Ici, Complex.add_im, Complex.mul_im,
+        Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+      simp only [UpperHalfPlane.coe_im]; linarith)
+    rw [norm_mul, norm_cuspW] at h
+    have hle : Real.exp (2 * π * σ.im) ≤ Real.exp (2 * π * ((σ : ℂ) + (Y₀ : ℂ) * I).im) := by
+      refine Real.exp_le_exp.mpr ?_
+      simp only [Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
+        Complex.I_re, Complex.I_im, UpperHalfPlane.coe_im]
+      nlinarith [Real.pi_pos]
+    exact (mul_le_mul_of_nonneg_right hle (norm_nonneg _)).trans h.le
+  refine (eq_tsum_fourierCoeffAt_of_periodic_vanishing (g := g) hdiff hper ?_ ?_ τ).trans ?_
+  · refine ⟨1, fun σ _ => (hY ?_).le⟩
+    simp only [Set.mem_preimage, Set.mem_Ici, Complex.add_im, Complex.mul_im,
+      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+    have := σ.im_pos
+    have := le_max_left Y (11 / 10 : ℝ)
+    simp only [UpperHalfPlane.coe_im]; linarith
+  · have hmap : Tendsto (fun y : ℝ => (1 / 4 : ℂ) + ((y + Y₀ : ℝ) : ℂ) * I) atTop
+        (comap Complex.im atTop) := by
+      refine tendsto_comap_iff.mpr ?_
+      refine (tendsto_atTop_add_const_right _ Y₀ tendsto_id).congr fun y => ?_
+      simp
+    refine (hlim.comp hmap).congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with y hy
+    have hpos : 0 < ((1 / 4 : ℂ) + (y : ℂ) * I).im := by simpa using hy
+    simp only [Function.comp_apply, g, UpperHalfPlane.ofComplex_apply_of_im_pos hpos]
+    congr 2; push_cast; ring
+  · exact tsum_Ici_one_eq_Ici_two
+      (fun n => fourierCoeffAt g 2 (by norm_num) n * cexp (2 * π * I * (n : ℂ) * (τ : ℂ)))
+      (by simp only [hc1, zero_mul])
+
+end CuspVanishing
+
+
+/-! ### Section 6: assembly of `GeneratingData 24 2` and `CKMRV 24 2`
+
+The last step, kernel-free apart from the `S`-law of `F_s` (`Sector.sLaw_pt`). Its inputs are
+bundled as `Sector.Expansion` (Schwartz coefficient families `a_k, b_k` with the Fourier eigen
+property, polynomial seminorm growth and the `q`-expansion
+`F_s(τ) = Σ_k e(kτ) a_k + Σ_k 2πiτ√(2k) e(kτ) b_k` above height `7/10`) and `Sector.Samples`
+(the value and radial-derivative sampling identities of `F_s` at `√(2m)`). From these,
+`Sector.generatingData` builds `GeneratingData 24 2 (±1)`; the `functional` field is the `S`-law
+of `F_s` transported to the series and continued from `Ω_S` to all of `ℍ` by the identity theorem
+(`functional_of_sLaw`). PR #372's `ckmrv_of_generatingData` then gives `CKMRV 24 2`. -/
+
+section Assembly
+
+open MathlibExt.Analysis.Fourier.CKMRVGeneratingSeries
+
+/-- Holomorphy on `ℍ` of a `q`-series with polynomially bounded coefficients. -/
+private lemma differentiableOn_tsum_qExp {α : Set.Ici (2 : ℕ) → ℂ} {C : ℝ} {N : ℕ}
+    (hα : ∀ k : Set.Ici (2 : ℕ), ‖α k‖ ≤ C * (k.1 : ℝ) ^ N) :
+    DifferentiableOn ℂ (fun τ => ∑' k : Set.Ici (2 : ℕ), qExp τ k.1 * α k) {w : ℂ | 0 < w.im} := by
+  intro τ₀ hτ₀
+  have hτ₀' : 0 < τ₀.im := hτ₀
+  set c := τ₀.im / 2 with hc_def
+  have hc : 0 < c := by linarith
+  set r := Real.exp (-(2 * π * c)) with hr_def
+  have hr0 : 0 ≤ r := (Real.exp_pos _).le
+  have hr1 : ‖r‖ < 1 := by
+    rw [Real.norm_of_nonneg hr0, hr_def, Real.exp_lt_one_iff]
+    have := Real.pi_pos; nlinarith
+  have hU : IsOpen {w : ℂ | c < w.im} := isOpen_lt continuous_const Complex.continuous_im
+  have hsum : Summable fun k : Set.Ici (2 : ℕ) => C * ((k.1 : ℝ) ^ N * r ^ k.1) :=
+    by
+    have h := (summable_pow_mul_geometric_of_norm_lt_one (R := ℝ) N hr1)
+      |>.comp_injective (Subtype.val_injective (p := fun k : ℕ => k ∈ Set.Ici 2))
+    exact h.mul_left C
+  have hd : DifferentiableOn ℂ (fun τ => ∑' k : Set.Ici (2 : ℕ), qExp τ k.1 * α k)
+      {w : ℂ | c < w.im} := by
+    refine Complex.differentiableOn_tsum_of_summable_norm hsum (fun k => ?_) hU (fun k w hw => ?_)
+    · have : Differentiable ℂ fun τ : ℂ => qExp τ k.1 * α k := by
+        unfold qExp; fun_prop
+      exact this.differentiableOn
+    · have hw' : c < w.im := hw
+      rw [norm_mul, norm_qExp]
+      have hq : Real.exp (-(2 * π * k.1 * w.im)) ≤ r ^ k.1 := by
+        rw [hr_def, ← Real.exp_nat_mul]
+        apply Real.exp_le_exp.mpr
+        have hk0 : (0 : ℝ) ≤ k.1 := Nat.cast_nonneg _
+        have := Real.pi_pos
+        nlinarith [mul_le_mul_of_nonneg_left hw'.le (mul_nonneg hk0 this.le)]
+      calc Real.exp (-(2 * π * k.1 * w.im)) * ‖α k‖ ≤ r ^ k.1 * (C * (k.1 : ℝ) ^ N) :=
+            mul_le_mul hq (hα k) (norm_nonneg _) (pow_nonneg hr0 _)
+        _ = C * ((k.1 : ℝ) ^ N * r ^ k.1) := by ring
+  exact (hd τ₀ (by change c < τ₀.im; linarith)).mono_of_mem_nhdsWithin
+    (mem_nhdsWithin_of_mem_nhds (hU.mem_nhds (by change c < τ₀.im; linarith)))
+
+/-- Pointwise holomorphy on `ℍ` of the generating series `τ ↦ genSeries a b τ x`. -/
+private lemma differentiableOn_genSeries_apply (a b : Set.Ici (2 : ℕ) → 𝓢(E24, ℂ))
+    (ha : PolySeminormGrowth a) (hb : PolySeminormGrowth b) (x : E24) :
+    DifferentiableOn ℂ (fun τ => (∑' k : Set.Ici (2 : ℕ), qExp τ k.1 * a k x) +
+      ∑' k : Set.Ici (2 : ℕ), dExp τ k.1 * b k x) {w : ℂ | 0 < w.im} := by
+  obtain ⟨Ca, Na, -, hCa⟩ := ha 0 0
+  obtain ⟨Cb, Nb, hCb0, hCb⟩ := hb 0 0
+  have hA : ∀ k : Set.Ici (2 : ℕ), ‖a k x‖ ≤ Ca * (k.1 : ℝ) ^ Na :=
+    fun k => ((a k).norm_le_seminorm ℝ _).trans (hCa k)
+  have hβ : ∀ k : Set.Ici (2 : ℕ),
+      ‖2 * π * I * (Real.sqrt (2 * (k.1 : ℝ)) : ℂ) * b k x‖ ≤
+        (4 * π * Cb) * (k.1 : ℝ) ^ (Nb + 1) := by
+    intro k
+    have hb' : ‖b k x‖ ≤ Cb * (k.1 : ℝ) ^ Nb := ((b k).norm_le_seminorm ℝ _).trans (hCb k)
+    have hs : Real.sqrt (2 * (k.1 : ℝ)) ≤ 2 * (k.1 : ℝ) := by
+      have hk : (1 : ℝ) ≤ k.1 := by exact_mod_cast le_trans (by norm_num) (Set.mem_Ici.mp k.2)
+      rw [Real.sqrt_le_left (by positivity)]; nlinarith
+    simp only [norm_mul, Complex.norm_ofNat, Complex.norm_real, Complex.norm_I, mul_one,
+      Real.norm_eq_abs, abs_of_pos Real.pi_pos, abs_of_nonneg (Real.sqrt_nonneg _)]
+    have hk0 : (0 : ℝ) ≤ (k.1 : ℝ) ^ Nb := by positivity
+    calc 2 * π * Real.sqrt (2 * (k.1 : ℝ)) * ‖b k x‖ ≤
+          2 * π * (2 * (k.1 : ℝ)) * (Cb * (k.1 : ℝ) ^ Nb) := by
+          gcongr
+      _ = (4 * π * Cb) * (k.1 : ℝ) ^ (Nb + 1) := by ring
+  have h1 := differentiableOn_tsum_qExp hA
+  have h2 := differentiableOn_tsum_qExp hβ
+  have heq : ∀ τ : ℂ, (∑' k : Set.Ici (2 : ℕ), dExp τ k.1 * b k x) =
+      τ * ∑' k : Set.Ici (2 : ℕ),
+        qExp τ k.1 * (2 * π * I * (Real.sqrt (2 * (k.1 : ℝ)) : ℂ) * b k x) := by
+    intro τ
+    rw [← tsum_mul_left]
+    congr 1; ext k; rw [dExp]; ring
+  simp only [heq]
+  exact h1.add (differentiableOn_id.mul h2)
+
+/-- **The `functional` field from an `S`-law on an open set.** If the pointwise generating series
+`G(τ) = genSeries a b τ x` satisfies the weight-12 `S`-law
+`τ⁻¹² G(-1/τ) = -σ G(τ) + σ e(τ) + τ⁻¹² e(-1/τ)` (with `e(w) = e^{πiw‖x‖²}`, `σ² = 1`) on a nonempty
+open set `Ω ⊆ ℍ`, then on the imaginary axis it satisfies the `functional` identity of
+`GeneratingData 24 2 σ`, for every `t > 0`. -/
+private lemma functional_of_sLaw (a b : Set.Ici (2 : ℕ) → 𝓢(E24, ℂ))
+    (ha : PolySeminormGrowth a) (hb : PolySeminormGrowth b) {σ : ℂ} (hσ : σ ^ 2 = 1)
+    (x : E24) {Ω : Set ℂ} (hΩo : IsOpen Ω) (hΩ : Ω ⊆ {w : ℂ | 0 < w.im}) {w₀ : ℂ}
+    (hw₀ : w₀ ∈ Ω)
+    (hS : ∀ w ∈ Ω, ∀ (hw : 0 < w.im) (hw' : 0 < (-w⁻¹).im),
+      (w ^ 12)⁻¹ * genSeries a b ha hb (-w⁻¹) hw' x = -σ * genSeries a b ha hb w hw x +
+        (σ * cexp (π * I * w * ((‖x‖ ^ 2 : ℝ) : ℂ)) +
+          (w ^ 12)⁻¹ * cexp (π * I * (-w⁻¹) * ((‖x‖ ^ 2 : ℝ) : ℂ))))
+    (t : ℝ) (ht : 0 < t) :
+    genSeries a b ha hb (I * t) ((im_I_mul_ofReal t).symm ▸ ht) x +
+        σ * (t : ℂ) ^ (-((24 : ℕ) : ℂ) / 2) *
+          genSeries a b ha hb (I * (t⁻¹ : ℝ)) ((im_I_mul_ofReal t⁻¹).symm ▸ inv_pos.mpr ht) x =
+      gaussianSchwartz 24 t ht x +
+        σ * (t : ℂ) ^ (-((24 : ℕ) : ℂ) / 2) * gaussianSchwartz 24 t⁻¹ (inv_pos.mpr ht) x := by
+  set G : ℂ → ℂ := fun τ => (∑' k : Set.Ici (2 : ℕ), qExp τ k.1 * a k x) +
+      ∑' k : Set.Ici (2 : ℕ), dExp τ k.1 * b k x with hG
+  have hGe : ∀ (τ : ℂ) (hτ : 0 < τ.im), genSeries a b ha hb τ hτ x = G τ := fun τ hτ => rfl
+  let H : Set ℂ := {w : ℂ | 0 < w.im}
+  have hHo : IsOpen H := isOpen_lt continuous_const Complex.continuous_im
+  have hHc : IsPreconnected H := (convex_halfSpace_im_gt 0).isPreconnected
+  have hne : ∀ w ∈ H, w ≠ 0 := fun w hw h => by
+    have : (0 : ℝ) < w.im := hw; rw [h, Complex.zero_im] at this; exact lt_irrefl _ this
+  have hinvH : ∀ w ∈ H, -w⁻¹ ∈ H := fun w hw => by
+    change 0 < (-w⁻¹).im
+    have hw' : (0 : ℝ) < w.im := hw
+    rw [Complex.neg_im, Complex.inv_im, neg_div, neg_neg]
+    exact div_pos hw' (Complex.normSq_pos.mpr (hne w hw))
+  have hGd := differentiableOn_genSeries_apply a b ha hb x
+  have hf : DifferentiableOn ℂ (fun w => (w ^ 12)⁻¹ * G (-w⁻¹)) H := by
+    intro w hw
+    have hw0 := hne w hw
+    have hw4 : w ^ 12 ≠ 0 := pow_ne_zero 12 hw0
+    have hinv : DifferentiableAt ℂ (fun w : ℂ => -w⁻¹) w := by fun_prop (disch := assumption)
+    have h1 : DifferentiableAt ℂ (fun w => G (-w⁻¹)) w :=
+      DifferentiableAt.comp (g := G) w ((hGd _ (hinvH w hw)).differentiableAt
+        (hHo.mem_nhds (hinvH w hw))) hinv
+    have h2 : DifferentiableAt ℂ (fun w : ℂ => (w ^ 12)⁻¹) w := by fun_prop (disch := assumption)
+    exact (h2.mul h1).differentiableWithinAt
+  have hg : DifferentiableOn ℂ (fun w => -σ * G w +
+      (σ * cexp (π * I * w * ((‖x‖ ^ 2 : ℝ) : ℂ)) +
+        (w ^ 12)⁻¹ * cexp (π * I * (-w⁻¹) * ((‖x‖ ^ 2 : ℝ) : ℂ)))) H := by
+    intro w hw
+    have hw0 := hne w hw
+    have hw4 : w ^ 12 ≠ 0 := pow_ne_zero 12 hw0
+    have h1 : DifferentiableAt ℂ G w := (hGd w hw).differentiableAt (hHo.mem_nhds hw)
+    have h2 : DifferentiableAt ℂ (fun w : ℂ => σ * cexp (π * I * w * ((‖x‖ ^ 2 : ℝ) : ℂ)) +
+        (w ^ 12)⁻¹ * cexp (π * I * (-w⁻¹) * ((‖x‖ ^ 2 : ℝ) : ℂ))) w := by
+      fun_prop (disch := assumption)
+    exact (((differentiableAt_const _).mul h1).add h2).differentiableWithinAt
+  have hev : (fun w => (w ^ 12)⁻¹ * G (-w⁻¹)) =ᶠ[𝓝 w₀] (fun w => -σ * G w +
+      (σ * cexp (π * I * w * ((‖x‖ ^ 2 : ℝ) : ℂ)) +
+        (w ^ 12)⁻¹ * cexp (π * I * (-w⁻¹) * ((‖x‖ ^ 2 : ℝ) : ℂ)))) := by
+    filter_upwards [hΩo.mem_nhds hw₀] with w hw
+    have hwH := hΩ hw
+    rw [← hGe w hwH, ← hGe (-w⁻¹) (hinvH w hwH)]
+    exact hS w hw hwH (hinvH w hwH)
+  have ht' : I * (t : ℂ) ∈ H := by change 0 < (I * (t : ℂ)).im; simpa using ht
+  have key := (hf.analyticOnNhd hHo).eqOn_of_preconnected_of_eventuallyEq (hg.analyticOnNhd hHo)
+    hHc (hΩ hw₀) hev ht'
+  simp only at key
+  have ht0 : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
+  have hinvt : -(I * (t : ℂ))⁻¹ = I * ((t⁻¹ : ℝ) : ℂ) := by
+    push_cast; field_simp; rw [Complex.I_sq]
+  have hpow : (I * (t : ℂ)) ^ 12 = (t : ℂ) ^ 12 := by
+    have hI4 : I ^ 12 = 1 := by
+      rw [show (12 : ℕ) = 2 * 6 from rfl, pow_mul, Complex.I_sq]; norm_num
+    rw [mul_pow, hI4, one_mul]
+  have hcpow : (t : ℂ) ^ (-((24 : ℕ) : ℂ) / 2) = ((t : ℂ) ^ 12)⁻¹ := by
+    rw [show -((24 : ℕ) : ℂ) / 2 = ((-12 : ℤ) : ℂ) by push_cast; norm_num, cpow_intCast,
+      zpow_neg, zpow_ofNat]
+  have hg1 : cexp (π * I * (I * (t : ℂ)) * ((‖x‖ ^ 2 : ℝ) : ℂ)) = gaussianSchwartz 24 t ht x := by
+    rw [gaussianSchwartz_apply]; congr 1; push_cast; ring_nf; rw [Complex.I_sq]; ring
+  have hg2 : cexp (π * I * (I * ((t⁻¹ : ℝ) : ℂ)) * ((‖x‖ ^ 2 : ℝ) : ℂ)) =
+      gaussianSchwartz 24 t⁻¹ (inv_pos.mpr ht) x := by
+    rw [gaussianSchwartz_apply]; congr 1; push_cast; ring_nf; rw [Complex.I_sq]; ring
+  rw [hinvt, hpow, hg1, hg2] at key
+  rw [hGe, hGe, hcpow]
+  linear_combination σ * key - (G (I * t) - gaussianSchwartz 24 t ht x) * hσ
+
+/-- Inputs from the coefficient construction: Schwartz coefficient families of `F_s` with the
+Fourier eigen property, polynomial seminorm growth and the `q`-expansion of `F_s` above height
+`7/10`. -/
+private structure Sector.Expansion (s : Sector) where
+  /-- The value family `a_k`. -/
+  a : Set.Ici (2 : ℕ) → RadialSchwartz 24
+  /-- The derivative family `b_k`. -/
+  b : Set.Ici (2 : ℕ) → RadialSchwartz 24
+  fourier_a : ∀ k, FourierTransform.fourierCLM ℂ (𝓢(E24, ℂ)) (a k).1 = s.sign • (a k).1
+  fourier_b : ∀ k, FourierTransform.fourierCLM ℂ (𝓢(E24, ℂ)) (b k).1 = s.sign • (b k).1
+  poly_a : PolySeminormGrowth (fun k => (a k).1)
+  poly_b : PolySeminormGrowth (fun k => (b k).1)
+  /-- The `q`-expansion of `F_s`. -/
+  expansion : ∀ (τ : ℂ) (hτ : 0 < τ.im), 7 / 10 < τ.im →
+    genSeries (fun k => (a k).1) (fun k => (b k).1) poly_a poly_b τ hτ = s.globF τ
+
+/-- Inputs from the sampling analysis: `F_s(τ)` takes the Gaussian's value `e^{2πimτ}` and radial
+derivative `2πiτ√(2m) e^{2πimτ}` at `√(2m)`, `m ≥ 2`, above some height. -/
+private structure Sector.Samples (s : Sector) where
+  /-- The height above which the sampling identities hold. -/
+  height : ℝ
+  eval : ∀ τ : ℂ, height < τ.im → ∀ m : Set.Ici (2 : ℕ),
+    s.globF τ (realIncl (Real.sqrt (2 * (m.1 : ℝ)))) = qExp τ m.1
+  deriv : ∀ τ : ℂ, height < τ.im → ∀ m : Set.Ici (2 : ℕ),
+    deriv ((s.globF τ) ∘ realIncl) (Real.sqrt (2 * (m.1 : ℝ))) = dExp τ m.1
+
+/-- The `S`-law of `F_s` on `Ω_S`, transported to the generating series by the `q`-expansion. -/
+private lemma Sector.Expansion.sLaw (s : Sector) (X : s.Expansion) (x : E24) :
+    ∀ w ∈ omegaS, ∀ (hw : 0 < w.im) (hw' : 0 < (-w⁻¹).im),
+      (w ^ 12)⁻¹ * genSeries (fun k => (X.a k).1) (fun k => (X.b k).1) X.poly_a X.poly_b
+          (-w⁻¹) hw' x =
+        -s.sign * genSeries (fun k => (X.a k).1) (fun k => (X.b k).1) X.poly_a X.poly_b w hw x +
+          (s.sign * cexp (π * I * w * ((‖x‖ ^ 2 : ℝ) : ℂ)) +
+            (w ^ 12)⁻¹ * cexp (π * I * (-w⁻¹) * ((‖x‖ ^ 2 : ℝ) : ℂ))) := by
+  intro w hw hw0 hw0'
+  obtain ⟨h1, h2⟩ := mem_omegaS.mp hw
+  rw [X.expansion w hw0 h1, X.expansion (-w⁻¹) hw0' h2]
+  exact s.sLaw_pt hw x
+
+/-- **`GeneratingData 24 2 (±1)` from the expansion and sampling inputs.** -/
+private def Sector.generatingData (s : Sector) (X : s.Expansion) (S : s.Samples) :
+    GeneratingData 24 2 s.sign where
+  a := X.a
+  b := X.b
+  fourier_a := X.fourier_a
+  fourier_b := X.fourier_b
+  poly_a := X.poly_a
+  poly_b := X.poly_b
+  height := max S.height (7 / 10)
+  sample_eval τ hτ hh m := by
+    rw [X.expansion τ hτ (lt_of_le_of_lt (le_max_right _ _) hh)]
+    exact S.eval τ (lt_of_le_of_lt (le_max_left _ _) hh) m
+  sample_deriv τ hτ hh m := by
+    rw [X.expansion τ hτ (lt_of_le_of_lt (le_max_right _ _) hh)]
+    exact S.deriv τ (lt_of_le_of_lt (le_max_left _ _) hh) m
+  functional t ht x := by
+    have hI : I ∈ omegaS := mem_omegaS.mpr ⟨by simp; norm_num, by simp; norm_num⟩
+    exact functional_of_sLaw _ _ X.poly_a X.poly_b s.sign_sq x
+      ((isOpen_lt continuous_const Complex.continuous_im).inter Metric.isOpen_ball)
+      (fun w hw => by have := (mem_omegaS.mp hw).1; change (0 : ℝ) < w.im; linarith) hI
+      (X.sLaw s x) t ht
+
+
+/-- **CKMRV in dimension 24 from the per-sector inputs**: the coefficient expansion and the sampling
+identities of `F_+` and `F_-`. What is left for `ckmrv_dimTwentyFour` is to construct these four. -/
+private theorem ckmrv_dimTwentyFour_of_inputs (Xp : Sector.plus.Expansion)
+    (Sp : Sector.plus.Samples)
+    (Xm : Sector.minus.Expansion) (Sm : Sector.minus.Samples) : CKMRV 24 2 :=
+  ckmrv_dimTwentyFour_of_generatingData (Sector.plus.generatingData Xp Sp)
+    (Sector.minus.generatingData Xm Sm)
+
+end Assembly
+
+/-! ### Section 6B: the expansion inputs `Sector.Expansion` from the coefficients `hiCoef`
+
+`a_k = hiCoef A k` and `b_k = (2√(2k))⁻¹ hiCoef B k`. For each `x`, the cusp `q`-expansion of
+Section 5N gives `hiP p τ x = Σ_k q^k hiCoef p k x` high up (Cauchy height invariance moves its
+coefficients to height `4`), so `F_s = A + πiτ B` matches the generating series there, and the
+identity theorem extends this to all of `Im τ > 7/10`. -/
+
+section ExpansionBuild
+
+open MathlibExt.Analysis.Fourier.CKMRVGeneratingSeries
+
+/-- The Fourier coefficient of `τ ↦ hiP p τ x` on `[0, 1] + iH` does not depend on `H > 11/10`;
+at `H = 4` it is `hiCoef p n x`. -/
+private lemma Sector.hiP_coeff_height (s : Sector) {p : Part} (hp : p ≠ .F) (x : E24) (n : ℕ)
+    {H : ℝ} (hH : 11 / 10 < H) :
+    ∫ t in (0 : ℝ)..1, s.hiP p ((t : ℂ) + I * H) x * cexp (-2 * π * I * (n : ℂ) * ((t : ℂ) + I * H))
+      = s.hiCoef p n x := by
+  set c : ℝ := 11 / 10 with hc
+  set g : ℍ → ℂ := fun σ => s.hiP p ((σ : ℂ) + (c : ℂ) * I) x with hg
+  have hdiff : DifferentiableOn ℂ (g ∘ ofComplex) upperHalfPlaneSet := by
+    intro w hw
+    have hw' : 0 < w.im := hw
+    have hd := s.differentiableAt_hiP hp (w₀ := w + (c : ℂ) * I) (by simp [hc]; linarith) 0 x
+      Fin.elim0
+    simp only [iteratedFDeriv_zero_apply] at hd
+    have hd2 : DifferentiableAt ℂ (fun w' : ℂ => s.hiP p (w' + (c : ℂ) * I) x) w :=
+      DifferentiableAt.comp (g := fun w' => s.hiP p w' x) w hd (differentiableAt_id.add_const _)
+    refine (hd2.congr_of_eventuallyEq ?_).differentiableWithinAt
+    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hw] with w' hw'
+    simp only [Function.comp_apply, g, UpperHalfPlane.ofComplex_apply_of_im_pos hw',
+      UpperHalfPlane.coe_mk]
+  have hper : ∀ σ : ℍ, g ((1 : ℝ) +ᵥ σ) = g σ := by
+    intro σ
+    simp only [g, UpperHalfPlane.coe_vadd]
+    have h := s.hiP_add_one hp (w := (σ : ℂ) + (c : ℂ) * I)
+      (by have := σ.im_pos; simp [hc]; linarith)
+    rw [show (((1 : ℝ) : ℂ) + (σ : ℂ) + (c : ℂ) * I) = (σ : ℂ) + (c : ℂ) * I + 1 by
+      push_cast; ring, h]
+  -- `K(H) = e^{-2πin·ic} · fourierCoeffAt g (H - c)`
+  have hK : ∀ {H : ℝ} (hH : c < H),
+      ∫ t in (0 : ℝ)..1, s.hiP p ((t : ℂ) + I * H) x *
+          cexp (-2 * π * I * (n : ℂ) * ((t : ℂ) + I * H)) =
+        fourierCoeffAt g (H - c) (by linarith) n * cexp (-2 * π * I * (n : ℂ) * (I * c)) := by
+    intro H hH
+    unfold fourierCoeffAt
+    rw [← intervalIntegral.integral_mul_const]
+    refine intervalIntegral.integral_congr fun t _ => ?_
+    simp only [g]
+    rw [mul_assoc ((s.hiP p _) x), ← Complex.exp_add]
+    congr 2
+    · push_cast; ring_nf
+    · push_cast; ring
+  rw [hK hH, fourierCoeffAt_eq_of_periodic hdiff hper (by linarith) (Y₂ := 4 - c)
+    (by norm_num [hc]), ← hK (H := 4) (by norm_num [hc]), s.hiCoef_apply hp,
+    intervalIntegral.integral_of_le zero_le_one]
+  refine setIntegral_congr_fun measurableSet_Ioc fun t _ => ?_
+  simp only [coefW]; push_cast; ring
+
+/-- **The `q`-expansion of the `A`/`B` parts with coefficients `hiCoef`**, pointwise in `x`,
+above a height depending on `x`. -/
+private lemma Sector.hiP_eq_tsum_hiCoef (s : Sector) {p : Part} (hp : p ≠ .F) (x : E24) :
+    ∃ Y₀ : ℝ, 11 / 10 ≤ Y₀ ∧ ∀ τ : ℂ, Y₀ < τ.im →
+      s.hiP p τ x = ∑' n : Set.Ici 2, qExp τ n.1 * s.hiCoef p n.1 x := by
+  obtain ⟨Y₀, hY₀, hexp⟩ := s.exists_hiP_qExpansion hp x
+  refine ⟨Y₀, hY₀, fun τ hτ => ?_⟩
+  have hpos : 0 < (τ - (Y₀ : ℂ) * I).im := by simp; linarith
+  have h := hexp ⟨τ - (Y₀ : ℂ) * I, hpos⟩
+  simp only [sub_add_cancel] at h
+  rw [h]
+  refine tsum_congr fun n => ?_
+  have hc : fourierCoeffAt (fun σ : ℍ => s.hiP p ((σ : ℂ) + (Y₀ : ℂ) * I) x) 2 (by norm_num) n.1 =
+      s.hiCoef p n.1 x * cexp (-2 * π * (n.1 : ℂ) * Y₀) := by
+    rw [← s.hiP_coeff_height hp x n.1 (H := 2 + Y₀) (by linarith), fourierCoeffAt,
+      ← intervalIntegral.integral_mul_const]
+    refine intervalIntegral.integral_congr fun t _ => ?_
+    rw [mul_assoc ((s.hiP p _) x), ← Complex.exp_add]
+    congr 2
+    · push_cast; ring_nf
+    · push_cast; ring_nf; rw [Complex.I_sq]; ring
+  rw [hc, qExp, mul_comm (cexp _) (s.hiCoef p n.1 x), mul_assoc, ← Complex.exp_add]
+  congr 2
+  ring_nf; rw [Complex.I_sq]; ring
+
+/-- The derivative coefficients `b_k = (2√(2k))⁻¹ β_k`, with `β_k = hiCoef B k`. -/
+private noncomputable def Sector.coefB (s : Sector) (k : ℕ) : 𝓢(E24, ℂ) :=
+  (2 * Real.sqrt (2 * (k : ℝ)))⁻¹ • s.hiCoef .B k
+
+private lemma Sector.coefB_apply (s : Sector) (k : ℕ) (x : E24) :
+    s.coefB k x = ((2 * Real.sqrt (2 * (k : ℝ)))⁻¹ : ℝ) * s.hiCoef .B k x := by
+  simp only [Sector.coefB, smul_apply, Complex.real_smul]
+
+private lemma Sector.coefB_radial (s : Sector) (k : ℕ) : Radial (s.coefB k) := by
+  intro e e' he
+  rw [s.coefB_apply, s.coefB_apply, s.hiCoef_radial (by decide) k e e' he]
+
+private lemma Sector.fourier_coefB (s : Sector) (k : ℕ) :
+    FourierTransform.fourierCLM ℂ (𝓢(E24, ℂ)) (s.coefB k) = s.sign • s.coefB k := by
+  ext ξ
+  have h := congrArg (fun f : 𝓢(E24, ℂ) => f ξ) (s.fourier_hiCoef (p := .B) (by decide) k)
+  simp only [smul_apply, smul_eq_mul] at h
+  rw [Sector.coefB, ← Complex.coe_smul, map_smul, smul_apply, h, smul_apply, smul_apply]
+  simp only [smul_eq_mul]
+  ring
+
+private lemma Sector.coefB_polyGrowth (s : Sector) :
+    PolySeminormGrowth (fun k : Set.Ici 2 => s.coefB k.1) := by
+  intro pw q
+  obtain ⟨C, N, hC, h⟩ := s.hiCoef_polyGrowth (p := .B) (by decide) pw q
+  refine ⟨C, N, hC, fun k => ?_⟩
+  have hk : (1 : ℝ) ≤ k.1 := by exact_mod_cast le_trans (by norm_num) (Set.mem_Ici.mp k.2)
+  have hs : 1 ≤ Real.sqrt (2 * (k.1 : ℝ)) := Real.one_le_sqrt.mpr (by linarith)
+  have hr0 : 0 ≤ (2 * Real.sqrt (2 * (k.1 : ℝ)))⁻¹ := by positivity
+  have hr1 : (2 * Real.sqrt (2 * (k.1 : ℝ)))⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
+  simp only [Sector.coefB]
+  rw [map_smul_eq_mul, Real.norm_of_nonneg hr0]
+  calc (2 * Real.sqrt (2 * (k.1 : ℝ)))⁻¹ * SchwartzMap.seminorm ℝ pw q (s.hiCoef .B k.1)
+      ≤ 1 * SchwartzMap.seminorm ℝ pw q (s.hiCoef .B k.1) :=
+        mul_le_mul_of_nonneg_right hr1 (apply_nonneg _ _)
+    _ ≤ C * (k.1 : ℝ) ^ N := by rw [one_mul]; exact h k
+
+/-- `F_s = A + πiτ B` as a `q`-series in the coefficients, pointwise and high enough. -/
+private lemma Sector.globF_eq_tsum (s : Sector) (x : E24) :
+    ∃ Y : ℝ, ∀ τ : ℂ, Y < τ.im →
+      s.globF τ x = (∑' n : Set.Ici 2, qExp τ n.1 * s.hiCoef .A n.1 x) +
+        π * I * τ * ∑' n : Set.Ici 2, qExp τ n.1 * s.hiCoef .B n.1 x := by
+  obtain ⟨YA, hYA, hA⟩ := s.hiP_eq_tsum_hiCoef (p := .A) (by decide) x
+  obtain ⟨YB, -, hB⟩ := s.hiP_eq_tsum_hiCoef (p := .B) (by decide) x
+  refine ⟨max YA YB, fun τ hτ => ?_⟩
+  have h1 : YA < τ.im := lt_of_le_of_lt (le_max_left _ _) hτ
+  have h2 : YB < τ.im := lt_of_le_of_lt (le_max_right _ _) hτ
+  rw [s.globF_eq_hiF (by linarith), Sector.hiF, add_apply, smul_apply,
+    smul_eq_mul, hA τ h1, hB τ h2]
+
+/-- **The `q`-expansion field**: the generating series of `(hiCoef A, coefB)` is `F_s` on
+`Im τ > 7/10`. -/
+private lemma Sector.genSeries_eq_globF (s : Sector) (τ : ℂ) (hτ : 0 < τ.im)
+    (him : 7 / 10 < τ.im) :
+    genSeries (fun k : Set.Ici 2 => s.hiCoef .A k.1) (fun k : Set.Ici 2 => s.coefB k.1)
+      (s.hiCoef_polyGrowth (by decide)) s.coefB_polyGrowth τ hτ = s.globF τ := by
+  ext x
+  rw [genSeries_apply]
+  obtain ⟨Y, hY⟩ := s.globF_eq_tsum x
+  set U : Set ℂ := {w : ℂ | 7 / 10 < w.im} with hU
+  have hUo : IsOpen U := isOpen_lt continuous_const Complex.continuous_im
+  have hUc : IsPreconnected U := (convex_halfSpace_im_gt (7 / 10)).isPreconnected
+  have hf : DifferentiableOn ℂ (fun w => (∑' k : Set.Ici 2, qExp w k.1 * s.hiCoef .A k.1 x) +
+      ∑' k : Set.Ici 2, dExp w k.1 * s.coefB k.1 x) U :=
+    (differentiableOn_genSeries_apply _ _ (s.hiCoef_polyGrowth (by decide))
+      s.coefB_polyGrowth x).mono fun w hw => by
+        change (0 : ℝ) < w.im; have : 7 / 10 < w.im := hw; linarith
+  have hg : DifferentiableOn ℂ (fun w => s.globF w x) U := by
+    intro w hw
+    have h := s.schwartzHoloAt_globF hw 0 x Fin.elim0
+    simp only [iteratedFDeriv_zero_apply] at h
+    exact h.differentiableWithinAt
+  set w₀ : ℂ := ((max Y 1 + 1 : ℝ) : ℂ) * I with hw₀
+  have hw₀im : w₀.im = max Y 1 + 1 := by simp [hw₀]
+  have hw₀U : w₀ ∈ U := by
+    change 7 / 10 < w₀.im; rw [hw₀im]; linarith [le_max_right Y 1]
+  have hev : (fun w => (∑' k : Set.Ici 2, qExp w k.1 * s.hiCoef .A k.1 x) +
+      ∑' k : Set.Ici 2, dExp w k.1 * s.coefB k.1 x) =ᶠ[𝓝 w₀] (fun w => s.globF w x) := by
+    have hopen : IsOpen {w : ℂ | Y < w.im} := isOpen_lt continuous_const Complex.continuous_im
+    filter_upwards [hopen.mem_nhds (show Y < w₀.im by rw [hw₀im]; linarith [le_max_left Y 1])]
+      with w hw
+    rw [hY w hw, ← tsum_mul_left]
+    congr 1
+    refine tsum_congr fun k => ?_
+    have hk : (1 : ℝ) ≤ k.1 := by exact_mod_cast le_trans (by norm_num) (Set.mem_Ici.mp k.2)
+    have hs : Real.sqrt (2 * (k.1 : ℝ)) ≠ 0 := (Real.sqrt_pos.mpr (by linarith)).ne'
+    have hs' : ((Real.sqrt (2 * (k.1 : ℝ)) : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hs
+    rw [s.coefB_apply, dExp]
+    push_cast
+    field_simp
+  exact (hf.analyticOnNhd hUo).eqOn_of_preconnected_of_eventuallyEq (hg.analyticOnNhd hUo) hUc
+    hw₀U hev him
+
+/-- **`Sector.Expansion` for each sector**, from the coefficients of Section 6A and the cusp
+`q`-expansion of Section 5N. -/
+private noncomputable def Sector.expansionData (s : Sector) : s.Expansion where
+  a k := ⟨s.hiCoef .A k.1, s.hiCoef_radial (p := .A) (by decide) k.1⟩
+  b k := ⟨s.coefB k.1, s.coefB_radial k.1⟩
+  fourier_a k := s.fourier_hiCoef (p := .A) (by decide) k.1
+  fourier_b k := s.fourier_coefB k.1
+  poly_a := s.hiCoef_polyGrowth (p := .A) (by decide)
+  poly_b := s.coefB_polyGrowth
+  expansion τ hτ him := s.genSeries_eq_globF τ hτ him
+
+/-- **CKMRV in dimension 24 from the sampling identities alone.** The expansion inputs are now
+built; what is left for `ckmrv_dimTwentyFour` is `Sector.Samples` for both sectors. -/
+private theorem ckmrv_dimTwentyFour_of_samples (Sp : Sector.plus.Samples)
+    (Sm : Sector.minus.Samples) : CKMRV 24 2 :=
+  ckmrv_dimTwentyFour_of_inputs Sector.plus.expansionData Sp Sector.minus.expansionData Sm
+
+end ExpansionBuild
+
+/-! ### Section 6C: the sampling inputs and `CKMRV 24 2` -/
+
+section SamplesBuild
+
+open MathlibExt.Analysis.Fourier.CKMRVGeneratingSeries
+
+/-- **`Sector.Samples` for each sector**, from the sample identities of Section 4G
+(height `11/10`). -/
+private noncomputable def Sector.samplesData (s : Sector) : s.Samples where
+  height := 11 / 10
+  eval τ hτ m := by rw [qExp]; exact s.globF_sample_eval hτ m.2
+  deriv τ hτ m := by rw [dExp, qExp]; exact s.globF_sample_deriv hτ m.2
+
+end SamplesBuild
+
+@[expose] public section
+
+/-- **CKMRV in dimension 24 from the kernel inputs** (Cohn–Kumar–Miller–Radchenko–Viazovska): on
+`ℝ²⁴` the map sending a radial Schwartz function `f` to the values and radial derivatives of `f`
+and `𝓕 f` at the radii `√(2m)`, `m ≥ 2`, is a bijection onto rapidly decreasing sample data,
+given the kernel-level inputs `KernelInputs` (R1, R3-minus, R3u). -/
+theorem ckmrv_dimTwentyFour_of_kernelInputs : CKMRV 24 2 :=
+  ckmrv_dimTwentyFour_of_samples Sector.plus.samplesData Sector.minus.samplesData
+
+end
+
 end WithKernelInputs
 
 end MathlibExt.Analysis.Fourier.CKMRVDimTwentyFour
