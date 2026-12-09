@@ -1902,6 +1902,22 @@ private lemma exists_schwartzMap_seg {a b lam Mγ C : ℝ} (hab : a ≤ b) (hlam
     _ = schwartzGaussianConst 8 p q (π * lam) * (b - a) * C * Real.exp (π * lam) *
           (1 + π * Mγ) ^ q := by ring
 
+/-- The seminorm constant of `exists_schwartzMap_vertDetourPiece` (it depends only on `Y`, `Ytop`
+and the shift `c`, not on the kernel). -/
+private def vertDetourK (Y Ytop c : ℝ) : ℕ → ℕ → ℝ := fun p q =>
+  schwartzGaussianConst 8 p q (π * (Y⁻¹ / ((1 / 3 : ℝ) ^ 2 + Ytop ^ 2))) * (2 / 3 + (Ytop - Y⁻¹)) *
+      Y ^ 4 * Real.exp (π * (Y⁻¹ / ((1 / 3 : ℝ) ^ 2 + Ytop ^ 2))) * (1 + π * (|c| + Y)) ^ q +
+    schwartzGaussianConst 8 p q π *
+      (∫ u in Set.Ioi Ytop, Ytop⁻¹ ^ 4 * Real.exp (-(π / 2) * u) * (1 + π * (|c| + Ytop⁻¹)) ^ q)
+
+/-- The seminorm constant of `exists_schwartzMap_TrectDetourVert` (kernel-independent). -/
+private def trectDetourVertK (Y Ytop : ℝ) : ℕ → ℕ → ℝ := fun p q =>
+  (1 / 2 : ℝ) * (vertDetourK Y Ytop (-1) p q + vertDetourK Y Ytop 1 p q +
+    2 * vertDetourK Y Ytop 0 p q +
+    2 * schwartzGaussianConst 8 p q (π * Y) * Real.exp (π * Y) * (1 + π * (1 + Y)) ^ q +
+    2 * schwartzGaussianConst 8 p q (π * Y) *
+      (∫ t in Set.Ioi Y, Real.exp (-(π / 2) * t) * (1 + π * t) ^ q))
+
 /-- Pointwise rectangular contour operator with left-detoured vertical ray `TvertDetourVal`. -/
 private def TrectDetourVertVal (s : Sector) (Y Ytop : ℝ) (φ g3 : ℍ → ℂ) (r2 : ℝ) : ℂ :=
   (1 / 2 : ℂ) *
@@ -1934,7 +1950,7 @@ private lemma exists_schwartzMap_vertDetourPiece (s : Sector) {Y Ytop C : ℝ}
       (volume.restrict (Set.Ioi Ytop)))
     (hray_bd : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi Ytop)),
       ‖φ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u)) :
-    ∃ K : ℕ → ℕ → ℝ, (∀ p q, 0 ≤ K p q) ∧
+    ∃ K : ℕ → ℕ → ℝ, K = vertDetourK Y Ytop c ∧ (∀ p q, 0 ≤ K p q) ∧
       ∃ f : 𝓢(E8, ℂ),
         (∀ x, f x = cexp (π * I * (c : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ)) *
           TvertDetourVal s Y Ytop φ (‖x‖ ^ 2)) ∧
@@ -2042,7 +2058,7 @@ private lemma exists_schwartzMap_vertDetourPiece (s : Sector) {Y Ytop C : ℝ}
       Real.exp (π * lam_v) * (1 + π * M_v) ^ q +
     schwartzGaussianConst 8 p q π *
       (∫ u in Set.Ioi Ytop, Ytop⁻¹ ^ 4 * Real.exp (-(π / 2) * u) * (1 + π * (|c| + Ytop⁻¹)) ^ q)
-  refine ⟨K, fun p q => ?_, f, fun x => ?_, ?_, fun p q => ?_⟩
+  refine ⟨K, rfl, fun p q => ?_, f, fun x => ?_, ?_, fun p q => ?_⟩
   · have hpos1 := schwartzGaussianConst_pos 8 p q (mul_pos Real.pi_pos hlam_v)
     have hpos2 := schwartzGaussianConst_pos 8 p q Real.pi_pos
     have hint_nn : 0 ≤ ∫ u in Set.Ioi Ytop,
@@ -2249,7 +2265,7 @@ private lemma exists_schwartzMap_TrectDetourVert (s : Sector) {Y Ytop C : ℝ}
     (hg3_meas : AEStronglyMeasurable (fun x : ℝ => g3 (ofComplex ((x : ℂ) + (Y : ℂ) * I)))
       (volume.restrict (Set.Icc (-1) 1)))
     (hg3_bd : ∀ x ∈ Set.Icc (-1 : ℝ) 1, ‖g3 (ofComplex ((x : ℂ) + (Y : ℂ) * I))‖ ≤ C) :
-    ∃ K : ℕ → ℕ → ℝ, (∀ p q, 0 ≤ K p q) ∧
+    ∃ K : ℕ → ℕ → ℝ, K = trectDetourVertK Y Ytop ∧ (∀ p q, 0 ≤ K p q) ∧
       ∃ f : 𝓢(E8, ℂ),
         (∀ x, f x = TrectDetourVertVal s Y Ytop φ g3 (‖x‖ ^ 2)) ∧
         Radial f ∧
@@ -2260,13 +2276,13 @@ private lemma exists_schwartzMap_TrectDetourVert (s : Sector) {Y Ytop C : ℝ}
   have hrb_top := ae_restrict_of_ae_restrict_of_subset hsub_top hray_bd
   have hrm_Y := hray_meas.mono_set hsub_Y
   have hrb_Y := ae_restrict_of_ae_restrict_of_subset hsub_Y hray_bd
-  obtain ⟨Km, hKm, fvm, hfvm_eq, hfvm_rad, hfvm_sem⟩ :=
+  obtain ⟨Km, hKmd, hKm, fvm, hfvm_eq, hfvm_rad, hfvm_sem⟩ :=
     exists_schwartzMap_vertDetourPiece s hY hYtop hC (-1)
       hbot_meas hbot_bd hleft_meas hleft_bd htop_meas htop_bd hrm_top hrb_top
-  obtain ⟨Kp, hKp, fvp, hfvp_eq, hfvp_rad, hfvp_sem⟩ :=
+  obtain ⟨Kp, hKpd, hKp, fvp, hfvp_eq, hfvp_rad, hfvp_sem⟩ :=
     exists_schwartzMap_vertDetourPiece s hY hYtop hC 1
       hbot_meas hbot_bd hleft_meas hleft_bd htop_meas htop_bd hrm_top hrb_top
-  obtain ⟨K0, hK0, fv0, hfv0_eq, hfv0_rad, hfv0_sem⟩ :=
+  obtain ⟨K0, hK0d, hK0, fv0, hfv0_eq, hfv0_rad, hfv0_sem⟩ :=
     exists_schwartzMap_vertDetourPiece s hY hYtop hC 0
       hbot_meas hbot_bd hleft_meas hleft_bd htop_meas htop_bd hrm_top hrb_top
   have hg3_meas_L : AEStronglyMeasurable
@@ -2291,7 +2307,8 @@ private lemma exists_schwartzMap_TrectDetourVert (s : Sector) {Y Ytop C : ℝ}
       2 * schwartzGaussianConst 8 p q (π * Y) * Real.exp (π * Y) * (1 + π * (1 + Y)) ^ q +
       2 * schwartzGaussianConst 8 p q (π * Y) *
         (∫ t in Set.Ioi Y, Real.exp (-(π / 2) * t) * (1 + π * t) ^ q))
-  refine ⟨K, fun p q => ?_, f, fun x => ?_, ?_, fun p q => ?_⟩
+  subst hKmd hKpd hK0d
+  refine ⟨K, rfl, fun p q => ?_, f, fun x => ?_, ?_, fun p q => ?_⟩
   · have h1 := hKm p q; have h2 := hKp p q; have h3 := hK0 p q
     have h4 := schwartzGaussianConst_pos 8 p q (mul_pos Real.pi_pos hY)
     have h5 : 0 ≤ ∫ t in Set.Ioi Y, Real.exp (-(π / 2) * t) * (1 + π * t) ^ q :=
@@ -5085,21 +5102,31 @@ private lemma integrableOn_vert_integrand {φ : ℍ → ℂ} {a C r2 : ℝ} (ha 
 
 private lemma mk_im' {w : ℂ} (h : 0 < w.im) : (⟨w, h⟩ : ℍ).im = w.im := rfl
 
-/-- The off-axis `lo` Schwartz function: the plain height-`3/2` operator of `Φ_s`. -/
-private lemma Sector.exists_schwartz_lo_off (s : Sector) (p : Part) {τ : ℂ} (hre1 : 1 / 25 ≤ |τ.re|)
-    (hre2 : |τ.re| ≤ 7 / 8) (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) :
-    ∃ f : 𝓢(E8, ℂ), (∀ x, f x = TrectVal s (3 / 2) (s.kerP p (ofComplex τ))
-      (s.g3P p (ofComplex τ)) (‖x‖ ^ 2)) ∧ Radial f := by
+/-- The seminorm constant of `exists_schwartzMap_Trect` (kernel-independent). -/
+private def trectK (Y : ℝ) : ℕ → ℕ → ℝ := fun p q =>
+  2 * schwartzGaussianConst 8 p q π *
+      (∫ u in Set.Ioi Y⁻¹, (Y⁻¹)⁻¹ ^ 4 * Real.exp (-(π / 2) * u) * (1 + π * (1 + (Y⁻¹)⁻¹)) ^ q) +
+    schwartzGaussianConst 8 p q (π * Y) * Real.exp (π * Y) * (1 + π * (1 + Y)) ^ q +
+    schwartzGaussianConst 8 p q (π * Y) *
+      (∫ t in Set.Ioi Y, Real.exp (-(π / 2) * t) * (1 + π * t) ^ q)
+
+/-- The off-axis `lo` Schwartz functions, with seminorm bounds uniform on the box. -/
+private lemma Sector.lo_off_data (s : Sector) (p : Part) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {τ : ℂ}, 1 / 25 ≤ |τ.re| → |τ.re| ≤ 7 / 8 → 7 / 10 ≤ τ.im → τ.im ≤ 7 / 5 →
+      ∃ f : 𝓢(E8, ℂ), (∀ x, f x = TrectVal s (3 / 2) (s.kerP p (ofComplex τ))
+        (s.g3P p (ofComplex τ)) (‖x‖ ^ 2)) ∧ Radial f ∧
+        ∀ k q, SchwartzMap.seminorm ℝ k q f ≤ trectK (3 / 2) k q * C := by
+  obtain ⟨C₁, hC₁, hb₁⟩ := s.exists_bound_lo_kerP_on_ray p
+  obtain ⟨C₂, hC₂, hb₂⟩ := s.exists_bound_lo_line p
+  refine ⟨max C₁ C₂, le_max_of_le_left hC₁.le, fun {τ} hre1 hre2 him1 him2 => ?_⟩
   obtain ⟨hr, hi⟩ := ofComplex_re_im (τ := τ) (by linarith)
   set τ' : ℍ := ofComplex τ
   have hr1 : 1 / 25 ≤ |τ'.re| := by rw [hr]; exact hre1
   have hr2 : |τ'.re| ≤ 7 / 8 := by rw [hr]; exact hre2
   have h1 : 7 / 10 ≤ τ'.im := by rw [hi]; exact him1
   have h2 : τ'.im ≤ 7 / 5 := by rw [hi]; exact him2
-  obtain ⟨C₁, hC₁, hb₁⟩ := s.exists_bound_lo_kerP_on_ray p
-  obtain ⟨C₂, hC₂, hb₂⟩ := s.exists_bound_lo_line p
   have hmin : min (3 / 2 : ℝ)⁻¹ (3 / 2) = 2 / 3 := by norm_num
-  obtain ⟨f, hf, hrad, -⟩ := exists_schwartzMap_Trect s (Y := 3 / 2) (C := max C₁ C₂)
+  obtain ⟨f, hf, hrad, hsem⟩ := exists_schwartzMap_Trect s (Y := 3 / 2) (C := max C₁ C₂)
     (by norm_num) (le_max_of_le_left hC₁.le) (φ := s.kerP p τ') (g3 := s.g3P p τ')
     (by rw [hmin]; exact s.aestronglyMeasurable_kerP_ray_off p hr1 hr2 h1 (by norm_num))
     (by
@@ -5112,25 +5139,36 @@ private lemma Sector.exists_schwartz_lo_off (s : Sector) (p : Part) {τ : ℂ} (
       gcongr; exact le_max_left _ _)
     (s.aestronglyMeasurable_g3P_line_three_halves p h1 h2)
     (fun x hx => (hb₂ τ' (by linarith) h1 h2 x hx.1 hx.2).trans (le_max_right _ _))
+  exact ⟨f, hf, hrad, hsem⟩
+
+/-- The off-axis `lo` Schwartz function: the plain height-`3/2` operator of `Φ_s`. -/
+private lemma Sector.exists_schwartz_lo_off (s : Sector) (p : Part) {τ : ℂ} (hre1 : 1 / 25 ≤ |τ.re|)
+    (hre2 : |τ.re| ≤ 7 / 8) (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) :
+    ∃ f : 𝓢(E8, ℂ), (∀ x, f x = TrectVal s (3 / 2) (s.kerP p (ofComplex τ))
+      (s.g3P p (ofComplex τ)) (‖x‖ ^ 2)) ∧ Radial f := by
+  obtain ⟨C, -, h⟩ := s.lo_off_data p
+  obtain ⟨f, hf, hrad, -⟩ := h hre1 hre2 him1 him2
   exact ⟨f, hf, hrad⟩
 
 /-- The near-axis `lo` Schwartz function: the height-`3/2` operator of `Φ_s` with the vertical
 ray detoured to `Re w = -1/3` between heights `2/3` and `3/2`. -/
-private lemma Sector.exists_schwartz_lo_near (s : Sector) (p : Part) {τ : ℂ} (hre : |τ.re| ≤ 2 / 25)
-    (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) :
-    ∃ f : 𝓢(E8, ℂ), (∀ x, f x = TrectDetourVertVal s (3 / 2) (3 / 2)
-      (s.kerP p (ofComplex τ)) (s.g3P p (ofComplex τ)) (‖x‖ ^ 2)) ∧ Radial f := by
+private lemma Sector.lo_near_data (s : Sector) (p : Part) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {τ : ℂ}, |τ.re| ≤ 2 / 25 → 7 / 10 ≤ τ.im → τ.im ≤ 7 / 5 →
+      ∃ f : 𝓢(E8, ℂ), (∀ x, f x = TrectDetourVertVal s (3 / 2) (3 / 2)
+        (s.kerP p (ofComplex τ)) (s.g3P p (ofComplex τ)) (‖x‖ ^ 2)) ∧ Radial f ∧
+        ∀ k q, SchwartzMap.seminorm ℝ k q f ≤ trectDetourVertK (3 / 2) (3 / 2) k q * C := by
+  obtain ⟨C₁, hC₁, hb₁⟩ := s.exists_bound_lo_detour p
+  obtain ⟨C₂, hC₂, hb₂⟩ := s.exists_bound_lo_line p
+  refine ⟨max C₁ C₂, le_max_of_le_left hC₁.le, fun {τ} hre him1 him2 => ?_⟩
   obtain ⟨hr, hi⟩ := ofComplex_re_im (τ := τ) (by linarith)
   set τ' : ℍ := ofComplex τ
   have hre' : |τ'.re| ≤ 2 / 25 := by rw [hr]; exact hre
   have h1 : 7 / 10 ≤ τ'.im := by rw [hi]; exact him1
   have h2 : τ'.im ≤ 7 / 5 := by rw [hi]; exact him2
-  obtain ⟨C₁, hC₁, hb₁⟩ := s.exists_bound_lo_detour p
-  obtain ⟨C₂, hC₂, hb₂⟩ := s.exists_bound_lo_line p
   obtain ⟨hdet, hray⟩ := hb₁ τ' hre' h1 h2
   have hdisj := lo_detour_orbit_disjoint hre' h1 h2
   have hC : 0 ≤ max C₁ C₂ := le_max_of_le_left hC₁.le
-  obtain ⟨-, -, f, hf, hrad, -⟩ := exists_schwartzMap_TrectDetourVert s (Y := 3 / 2)
+  obtain ⟨K, hK, -, f, hf, hrad, hsem⟩ := exists_schwartzMap_TrectDetourVert s (Y := 3 / 2)
     (Ytop := 3 / 2) (C := max C₁ C₂) (by norm_num) (by norm_num) hC
     (φ := s.kerP p τ') (g3 := s.g3P p τ')
     (by
@@ -5185,6 +5223,15 @@ private lemma Sector.exists_schwartz_lo_near (s : Sector) (p : Part) {τ : ℂ} 
       gcongr; exact le_max_left _ _)
     (s.aestronglyMeasurable_g3P_line_three_halves p h1 h2)
     (fun x hx => (hb₂ τ' (by linarith) h1 h2 x hx.1 hx.2).trans (le_max_right _ _))
+  subst hK
+  exact ⟨f, hf, hrad, hsem⟩
+
+private lemma Sector.exists_schwartz_lo_near (s : Sector) (p : Part) {τ : ℂ} (hre : |τ.re| ≤ 2 / 25)
+    (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) :
+    ∃ f : 𝓢(E8, ℂ), (∀ x, f x = TrectDetourVertVal s (3 / 2) (3 / 2)
+      (s.kerP p (ofComplex τ)) (s.g3P p (ofComplex τ)) (‖x‖ ^ 2)) ∧ Radial f := by
+  obtain ⟨C, -, h⟩ := s.lo_near_data p
+  obtain ⟨f, hf, hrad, -⟩ := h hre him1 him2
   exact ⟨f, hf, hrad⟩
 
 /-- The open centre rectangle `|Re w| < 2/5, Im w > 25/46` of the `lo` family. -/
@@ -9962,7 +10009,7 @@ private lemma exists_schwartzMap_TrectDetourBoth_one (s : Sector) {Ytop C : ℝ}
     (fun t ht => hnorm_u _ (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
       (by simpa using hYtop0.le) (by simp))
   have hne : ∀ᵐ (t : ℝ) ∂volume, t ≠ Ytop := by rw [ae_iff]; simp
-  obtain ⟨-, -, fV, hV, hVr, -⟩ := exists_schwartzMap_TrectDetourVert s (Y := 1) (Ytop := Ytop)
+  obtain ⟨-, -, -, fV, hV, hVr, -⟩ := exists_schwartzMap_TrectDetourVert s (Y := 1) (Ytop := Ytop)
     (C := C) zero_lt_one (by simpa using hYtop) hC (φ := axisCut Ytop φ) (g3 := g3)
     (by simpa [axisCut_bot] using hbot_meas)
     (fun t ht => by simpa [axisCut_bot] using hbot_bd t ht)
@@ -11202,5 +11249,311 @@ private theorem Sector.exists_small_height_bound (s : Sector) (p q : ℕ) {M₀ 
         field_simp
 
 end SmallHeight
+
+/-! ### Section 5K: the base bound for `F` at large height
+
+The ray and line bounds of the `A`- and `B`-kernels used to build `hiP` are uniform in `τ` on all of
+`{Im τ ≥ 11/10}` (Section 4B), so the Schwartz seminorms of `hiP` are bounded uniformly there. Hence
+`F_s = hiP A + πiτ hiP B` grows at most linearly in `τ`. -/
+
+section HiBaseBound
+
+/-- The Schwartz seminorms of the `hi` operator of the `A`/`B` part are bounded uniformly on
+`{Im τ ≥ 11/10}`. -/
+private lemma Sector.exists_hiP_seminorm_bound (s : Sector) {p : Part} (hp : p ≠ .F) (k q : ℕ) :
+    ∃ M : ℝ, 0 ≤ M ∧
+      ∀ τ : ℂ, 11 / 10 ≤ τ.im → SchwartzMap.seminorm ℝ k q (s.hiP p τ) ≤ M := by
+  obtain ⟨C₁, hC₁, h₁⟩ := s.exists_bound_hi_on_ray_AB hp
+  obtain ⟨C₂, hC₂, h₂⟩ := s.exists_bound_on_line_one_AB hp
+  have key : ∀ τ : ℂ, 11 / 10 ≤ τ.im → SchwartzMap.seminorm ℝ k q (s.hiP p τ) ≤
+      (2 * schwartzGaussianConst 8 k q π *
+          (∫ u in Set.Ioi (1 : ℝ)⁻¹,
+            ((1 : ℝ)⁻¹)⁻¹ ^ 4 * Real.exp (-(π / 2) * u) * (1 + π * (1 + ((1 : ℝ)⁻¹)⁻¹)) ^ q) +
+        schwartzGaussianConst 8 k q (π * 1) *
+          Real.exp (π * 1) * (1 + π * (1 + 1)) ^ q +
+        schwartzGaussianConst 8 k q (π * 1) *
+          (∫ t in Set.Ioi (1 : ℝ), Real.exp (-(π / 2) * t) * (1 + π * t) ^ q)) *
+        max C₁ C₂ := by
+    intro τ him
+    have him' : 11 / 10 ≤ (ofComplex τ).im := by
+      rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by linarith)]; exact him
+    have hmin : min (1 : ℝ)⁻¹ 1 = 1 := by norm_num
+    have hne : ∀ᵐ u ∂(volume.restrict (Set.Ioi (1 : ℝ))), u ≠ (ofComplex τ).im :=
+      ae_restrict_of_ae (by rw [ae_iff]; simp)
+    obtain ⟨f, hf, -, hsem⟩ := exists_schwartzMap_Trect s (Y := 1) (C := max C₁ C₂) one_pos
+      (le_max_of_le_left hC₁.le) (φ := s.kerP p (ofComplex τ)) (g3 := s.g3P p (ofComplex τ))
+      (by rw [hmin]; exact s.aestronglyMeasurable_kerP_ray p him')
+      (by
+        rw [hmin]
+        filter_upwards [hne, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+        have hu0 : (0 : ℝ) < u := lt_trans one_pos hu1
+        rw [ofComplex_I_mul hu0]
+        refine (h₁ _ him' u hu0 hu1
+          (imPt_orbit_disjoint_of_ne (by linarith) hu0 hu1 hu)).trans ?_
+        gcongr; exact le_max_left _ _)
+      (s.aestronglyMeasurable_g3P_line_one p him')
+      (fun x hx => (h₂ _ him' x hx.1 hx.2).trans (le_max_right _ _))
+    have hfeq : s.hiP p τ = f := by
+      ext x; rw [s.hiP_apply hp him, hf]
+    rw [hfeq]; exact hsem k q
+  refine ⟨_, ?_, key⟩
+  exact (apply_nonneg _ _).trans (key (2 * I) (by simp; norm_num))
+
+/-- Linear growth of the seminorms of `hiF = F_s` on `{Im τ ≥ 11/10}`. -/
+private lemma Sector.exists_hiF_seminorm_bound (s : Sector) (k q : ℕ) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ τ : ℂ, 11 / 10 ≤ τ.im →
+      SchwartzMap.seminorm ℝ k q (s.hiF τ) ≤ M * (1 + ‖τ‖) := by
+  obtain ⟨MA, hMA, hA⟩ := s.exists_hiP_seminorm_bound (p := .A) (by decide) k q
+  obtain ⟨MB, hMB, hB⟩ := s.exists_hiP_seminorm_bound (p := .B) (by decide) k q
+  refine ⟨MA + π * MB, by positivity, fun τ him => ?_⟩
+  have hnorm : ‖(π : ℂ) * I * τ‖ = π * ‖τ‖ := by
+    rw [norm_mul, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
+      Real.norm_of_nonneg Real.pi_pos.le]
+  have hτ0 : 0 ≤ ‖τ‖ := norm_nonneg _
+  calc SchwartzMap.seminorm ℝ k q (s.hiF τ)
+      ≤ SchwartzMap.seminorm ℝ k q (s.hiP .A τ) +
+          SchwartzMap.seminorm ℝ k q (((π : ℂ) * I * τ) • s.hiP .B τ) :=
+        map_add_le_add _ _ _
+    _ = SchwartzMap.seminorm ℝ k q (s.hiP .A τ) +
+          π * ‖τ‖ * SchwartzMap.seminorm ℝ k q (s.hiP .B τ) := by
+        rw [seminorm_smul_complex, hnorm]
+    _ ≤ MA + π * ‖τ‖ * MB := by gcongr; exacts [hA τ him, hB τ him]
+    _ ≤ (MA + π * MB) * (1 + ‖τ‖) := by nlinarith [Real.pi_pos, mul_nonneg hτ0 hMA]
+
+/-- Pointwise form of a seminorm bound, scalarized at `D^q(·)(x)(v)`. -/
+private lemma pow_mul_norm_evD_le_seminorm (p q : ℕ) (x : E8) (v : Fin q → E8)
+    (f : 𝓢(E8, ℂ)) :
+    ‖x‖ ^ p * ‖evD q x v f‖ ≤ SchwartzMap.seminorm ℝ p q f * ∏ j, ‖v j‖ := by
+  calc ‖x‖ ^ p * ‖evD q x v f‖
+      ≤ ‖x‖ ^ p * (‖iteratedFDeriv ℝ q f x‖ * ∏ j, ‖v j‖) :=
+        mul_le_mul_of_nonneg_left (norm_evD_le q x v f) (by positivity)
+    _ = (‖x‖ ^ p * ‖iteratedFDeriv ℝ q f x‖) * ∏ j, ‖v j‖ := by ring
+    _ ≤ SchwartzMap.seminorm ℝ p q f * ∏ j, ‖v j‖ :=
+        mul_le_mul_of_nonneg_right (SchwartzMap.le_seminorm ℝ p q f x)
+          (Finset.prod_nonneg fun j _ => norm_nonneg _)
+
+/-- **Base bound for the `F`-components at large height**: on `{|Re τ| ≤ 1/2, Im τ > 11/10}` the
+first two components `F(τ)`, `F(τ + 1)` of the cocycle 3-vector grow at most linearly in `Im τ`,
+uniformly in `x` and `v` (with the Schwartz weight `‖x‖ ^ p`). -/
+private theorem Sector.exists_cvec_F_hi_bound (s : Sector) (p q : ℕ) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ (x : E8) (v : Fin q → E8) (τ : ℍ), |τ.re| ≤ 1 / 2 → 11 / 10 < τ.im →
+      ‖x‖ ^ p * ‖s.cvec q x v τ 0‖ ≤ M * (∏ j, ‖v j‖) * (1 + τ.im) ∧
+      ‖x‖ ^ p * ‖s.cvec q x v τ 1‖ ≤ M * (∏ j, ‖v j‖) * (1 + τ.im) := by
+  obtain ⟨M, hM, hF⟩ := s.exists_hiF_seminorm_bound p q
+  refine ⟨2 * M, by positivity, fun x v τ hre him => ?_⟩
+  set P := ∏ j, ‖v j‖
+  have hP : 0 ≤ P := Finset.prod_nonneg fun j _ => norm_nonneg _
+  have hτn : ‖(τ : ℂ)‖ ≤ 1 / 2 + τ.im := by
+    have h := Complex.norm_le_abs_re_add_abs_im (τ : ℂ)
+    rw [UpperHalfPlane.coe_re, UpperHalfPlane.coe_im, abs_of_pos τ.im_pos] at h
+    linarith
+  have hτn1 : ‖(τ : ℂ) + 1‖ ≤ 3 / 2 + τ.im := (norm_add_le _ _).trans (by simp; linarith)
+  -- the bound at any point `w` with `Im w > 11/10`
+  have hw : ∀ w : ℂ, 11 / 10 < w.im → ‖w‖ ≤ 3 / 2 + τ.im →
+      ‖x‖ ^ p * ‖evD q x v (s.globF w)‖ ≤ 2 * M * P * (1 + τ.im) := by
+    intro w hwim hwn
+    rw [s.globF_eq_hiF hwim]
+    calc ‖x‖ ^ p * ‖evD q x v (s.hiF w)‖
+        ≤ SchwartzMap.seminorm ℝ p q (s.hiF w) * P := pow_mul_norm_evD_le_seminorm p q x v _
+      _ ≤ M * (1 + ‖w‖) * P := by gcongr; exact hF w hwim.le
+      _ ≤ M * (2 * (1 + τ.im)) * P := by gcongr; linarith [τ.im_pos]
+      _ = 2 * M * P * (1 + τ.im) := by ring
+  refine ⟨?_, ?_⟩
+  · simp only [Sector.cvec, Matrix.cons_val_zero]
+    exact hw τ him (by linarith)
+  · simp only [Sector.cvec, Matrix.cons_val_one, Matrix.cons_val_zero]
+    exact hw ((τ : ℂ) + 1) (by simpa using him) hτn1
+
+/-! #### The band `7/10 < Im τ ≤ 11/10` -/
+
+/-- Uniform seminorm bound for the near-axis `lo` family (it is `0` off its box). -/
+private lemma Sector.exists_loNearP_seminorm_bound (s : Sector) (p : Part) (k q : ℕ) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ τ : ℂ, SchwartzMap.seminorm ℝ k q (s.loNearP p τ) ≤ M := by
+  obtain ⟨C, -, h⟩ := s.lo_near_data p
+  have hM : 0 ≤ trectDetourVertK (3 / 2) (3 / 2) k q * C := by
+    obtain ⟨f, -, -, hsem⟩ := h (τ := I) (by norm_num) (by simp; norm_num) (by simp; norm_num)
+    exact (apply_nonneg _ _).trans (hsem k q)
+  refine ⟨_, hM, fun τ => ?_⟩
+  unfold Sector.loNearP
+  split_ifs with hτ
+  · obtain ⟨f, hf, -, hsem⟩ := h hτ.1 hτ.2.1 hτ.2.2
+    have hfeq : (s.exists_schwartz_lo_near p hτ.1 hτ.2.1 hτ.2.2).choose = f := by
+      ext x; rw [(s.exists_schwartz_lo_near p hτ.1 hτ.2.1 hτ.2.2).choose_spec.1 x, hf x]
+    rw [hfeq]; exact hsem k q
+  · simpa using hM
+
+/-- Uniform seminorm bound for the off-axis `lo` family (it is `0` off its box). -/
+private lemma Sector.exists_loOffP_seminorm_bound (s : Sector) (p : Part) (k q : ℕ) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ τ : ℂ, SchwartzMap.seminorm ℝ k q (s.loOffP p τ) ≤ M := by
+  obtain ⟨C, -, h⟩ := s.lo_off_data p
+  have hM : 0 ≤ trectK (3 / 2) k q * C := by
+    obtain ⟨f, -, -, hsem⟩ := h (τ := 1 / 2 + I) (by norm_num) (by norm_num) (by simp; norm_num)
+      (by simp; norm_num)
+    exact (apply_nonneg _ _).trans (hsem k q)
+  refine ⟨_, hM, fun τ => ?_⟩
+  unfold Sector.loOffP
+  split_ifs with hτ
+  · obtain ⟨f, hf, -, hsem⟩ := h hτ.1 hτ.2.1 hτ.2.2.1 hτ.2.2.2
+    have hfeq : (s.exists_schwartz_lo_off p hτ.1 hτ.2.1 hτ.2.2.1 hτ.2.2.2).choose = f := by
+      ext x
+      rw [(s.exists_schwartz_lo_off p hτ.1 hτ.2.1 hτ.2.2.1 hτ.2.2.2).choose_spec.1 x, hf x]
+    rw [hfeq]; exact hsem k q
+  · simpa using hM
+
+/-- Seminorms of the complex Gaussian `e(v)` on a bounded region above `Im v = 7/10`. -/
+private lemma exists_gaussC_seminorm_bound (k q : ℕ) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ v : ℂ, 7 / 10 ≤ v.im → ‖v‖ ≤ 4 →
+      SchwartzMap.seminorm ℝ k q (gaussianComplexSchwartz (ofComplex v)) ≤ M := by
+  obtain ⟨C, d, hC, h⟩ := exists_gaussianComplex_poly_bound k q
+  refine ⟨C * 5 ^ d * 3 ^ d, by positivity, fun v hv hvn => ?_⟩
+  have hv0 : 0 < v.im := by linarith
+  refine SchwartzMap.seminorm_le_bound ℝ k q _ (by positivity) fun x => ?_
+  have hx := h v hv0 x
+  have hfun : (gaussianComplexSchwartz (ofComplex v) : E8 → ℂ) =
+      fun y => cexp (π * I * v * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+    funext y; rw [gaussianComplexSchwartz_apply, coe_ofComplex hv0]
+  rw [hfun]
+  refine hx.trans ?_
+  have h1 : (1 + ‖v‖) ^ d ≤ 5 ^ d := pow_le_pow_left₀ (by positivity) (by linarith) d
+  have h2 : (1 + v.im⁻¹) ^ d ≤ 3 ^ d := by
+    refine pow_le_pow_left₀ (by positivity) ?_ d
+    have : v.im⁻¹ ≤ 10 / 7 := by
+      rw [inv_le_comm₀ hv0 (by norm_num)]; linarith
+    linarith
+  calc C * (1 + ‖v‖) ^ d * (1 + v.im⁻¹) ^ d ≤ C * 5 ^ d * 3 ^ d := by gcongr
+
+/-- Seminorms of the Gaussian correction `corrB`. -/
+private lemma exists_corrB_seminorm_bound (k q : ℕ) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ v : ℂ, 7 / 10 ≤ v.im → ‖v‖ ≤ 3 →
+      SchwartzMap.seminorm ℝ k q (corrB v) ≤ M := by
+  obtain ⟨G, hG, hg⟩ := exists_gaussC_seminorm_bound k q
+  refine ⟨π⁻¹ * (G + G), by positivity, fun v hv hvn => ?_⟩
+  have hv1 : ‖v + 1‖ ≤ 4 := (norm_add_le _ _).trans (by simp; linarith)
+  have hn : ‖((π : ℂ) * I)⁻¹‖ = π⁻¹ := by
+    rw [norm_inv, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
+      Real.norm_of_nonneg Real.pi_pos.le]
+  unfold corrB
+  rw [seminorm_smul_complex, hn]
+  gcongr
+  refine (map_sub_le_add _ _ _).trans (add_le_add (hg _ (by simpa using hv) hv1) (hg v hv ?_))
+  linarith
+
+/-- Seminorms of the global `B` family on the band `7/10 < Im ≤ 11/10` (any `Re`). -/
+private lemma Sector.exists_globB_band_seminorm_bound (s : Sector) (k q : ℕ) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ w : ℂ, 7 / 10 < w.im → w.im ≤ 11 / 10 →
+      SchwartzMap.seminorm ℝ k q (s.globB w) ≤ M := by
+  obtain ⟨M₁, hM₁, h₁⟩ := s.exists_loOffP_seminorm_bound .B k q
+  obtain ⟨M₂, hM₂, h₂⟩ := s.exists_loNearP_seminorm_bound .B k q
+  obtain ⟨M₃, hM₃, h₃⟩ := exists_corrB_seminorm_bound k q
+  refine ⟨M₁ + M₂ + M₃, by positivity, fun w hw1 hw2 => ?_⟩
+  have hn : ¬ (11 / 10 < w.im) := not_lt.mpr hw2
+  unfold Sector.globB; simp only [hn, ↓reduceIte]
+  set u := w - (reShift w : ℂ) with hu
+  obtain ⟨hr1, hr2⟩ := reShift_bounds w
+  rw [← hu] at hr1 hr2
+  have huim : u.im = w.im := by simp [hu]
+  have hun : ‖u‖ ≤ 2 := by
+    refine (Complex.norm_le_abs_re_add_abs_im u).trans ?_
+    have e1 : |u.re| ≤ 1 / 2 := abs_le.mpr ⟨by linarith, by linarith⟩
+    have e2 : |u.im| ≤ 11 / 10 := by rw [huim, abs_of_pos (by linarith)]; exact hw2
+    linarith
+  have hun1 : ‖u - 1‖ ≤ 3 := (norm_sub_le _ _).trans (by simp; linarith)
+  have hc0 := h₃ u (by rw [huim]; linarith) (by linarith)
+  have hc1 := h₃ (u - 1) (by simp; linarith) hun1
+  unfold Sector.bandB
+  split_ifs
+  · unfold Sector.bandB1
+    refine (map_add_le_add _ _ _).trans ?_
+    linarith [h₁ u]
+  · unfold Sector.bandB2
+    refine (map_add_le_add _ _ _).trans ?_
+    linarith [h₂ u]
+  · unfold Sector.bandB3
+    refine (map_add_le_add _ _ _).trans ?_
+    linarith [h₁ u]
+
+/-- Seminorms of `F_s = globF` on the band `7/10 < Im ≤ 11/10`, `|Re| ≤ 3/2`. -/
+private lemma Sector.exists_globF_band_seminorm_bound (s : Sector) (k q : ℕ) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ w : ℂ, 7 / 10 < w.im → w.im ≤ 11 / 10 → |w.re| ≤ 3 / 2 →
+      SchwartzMap.seminorm ℝ k q (s.globF w) ≤ M := by
+  obtain ⟨M₁, hM₁, h₁⟩ := s.exists_loOffP_seminorm_bound .F k q
+  obtain ⟨M₂, hM₂, h₂⟩ := s.exists_loNearP_seminorm_bound .F k q
+  obtain ⟨G, hG, hg⟩ := exists_gaussC_seminorm_bound k q
+  obtain ⟨MB, hMB, hB⟩ := s.exists_globB_band_seminorm_bound k q
+  refine ⟨M₁ + M₂ + G + 2 * π * MB, by positivity, fun w hw1 hw2 hwre => ?_⟩
+  obtain ⟨hr1, hr2⟩ := reShift_bounds w
+  have hre' : |(w - (reShift w : ℂ)).re| < 3 / 4 := abs_lt.mpr ⟨by linarith, by linarith⟩
+  rw [s.globF_eq_loFG_sub hw1 (by linarith) (reShift w) hre']
+  set m := reShift w
+  set u := w - (m : ℂ) with hu
+  have hmre : |(m : ℝ)| ≤ 2 := by
+    have e : u.re = w.re - m := by simp [hu]
+    rw [e] at hr1 hr2
+    obtain ⟨h1, h2⟩ := abs_le.mp hwre
+    exact abs_le.mpr ⟨by linarith, by linarith⟩
+  have huim : u.im = w.im := by simp [hu]
+  have hun : ‖u‖ ≤ 4 := by
+    refine (Complex.norm_le_abs_re_add_abs_im u).trans ?_
+    have e1 : |u.re| ≤ 1 / 2 := abs_le.mpr ⟨by linarith, by linarith⟩
+    have e2 : |u.im| ≤ 11 / 10 := by rw [huim, abs_of_pos (by linarith)]; exact hw2
+    linarith
+  have hloF : SchwartzMap.seminorm ℝ k q (s.loF u) ≤ M₁ + M₂ := by
+    unfold Sector.loF
+    split_ifs
+    · linarith [h₂ u]
+    · linarith [h₁ u]
+  have hnm : ‖(π : ℂ) * I * (m : ℂ)‖ ≤ 2 * π := by
+    rw [norm_mul, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
+      Real.norm_of_nonneg Real.pi_pos.le, Complex.norm_intCast]
+    nlinarith [Real.pi_pos, hmre]
+  calc SchwartzMap.seminorm ℝ k q (s.loFG u + ((π : ℂ) * I * (m : ℂ)) • s.globB w)
+      ≤ SchwartzMap.seminorm ℝ k q (s.loFG u) +
+          ‖(π : ℂ) * I * (m : ℂ)‖ * SchwartzMap.seminorm ℝ k q (s.globB w) := by
+        rw [← seminorm_smul_complex]; exact map_add_le_add _ _ _
+    _ ≤ (M₁ + M₂ + G) + 2 * π * MB := by
+        gcongr
+        · unfold Sector.loFG
+          exact (map_add_le_add _ _ _).trans
+            (add_le_add hloF (hg u (by rw [huim]; linarith) hun))
+        · exact hB w hw1 hw2
+    _ = M₁ + M₂ + G + 2 * π * MB := by ring
+
+/-- **Base bound for the `F`-components** on all of `{|Re τ| ≤ 1/2, Im τ > 7/10}`: the first two
+components `F(τ)`, `F(τ + 1)` of the cocycle 3-vector grow at most linearly in `Im τ`, uniformly in
+`x` and `v`. Only the `U₂` component of `hbase` is left. -/
+private theorem Sector.exists_cvec_F_base_bound (s : Sector) (p q : ℕ) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ (x : E8) (v : Fin q → E8) (τ : ℍ), |τ.re| ≤ 1 / 2 → 7 / 10 < τ.im →
+      ‖x‖ ^ p * ‖s.cvec q x v τ 0‖ ≤ M * (∏ j, ‖v j‖) * (1 + τ.im) ∧
+      ‖x‖ ^ p * ‖s.cvec q x v τ 1‖ ≤ M * (∏ j, ‖v j‖) * (1 + τ.im) := by
+  obtain ⟨M₁, hM₁, h₁⟩ := s.exists_cvec_F_hi_bound p q
+  obtain ⟨M₂, hM₂, h₂⟩ := s.exists_globF_band_seminorm_bound p q
+  refine ⟨M₁ + M₂, by positivity, fun x v τ hre him => ?_⟩
+  set P := ∏ j, ‖v j‖
+  have hP : 0 ≤ P := Finset.prod_nonneg fun j _ => norm_nonneg _
+  have h1 : (1 : ℝ) ≤ 1 + τ.im := by linarith
+  by_cases hhi : 11 / 10 < τ.im
+  · obtain ⟨a, b⟩ := h₁ x v τ hre hhi
+    have hle : M₁ * P * (1 + τ.im) ≤ (M₁ + M₂) * P * (1 + τ.im) := by gcongr; linarith
+    exact ⟨a.trans hle, b.trans hle⟩
+  · push Not at hhi
+    have hband : ∀ w : ℂ, w.im = τ.im → |w.re| ≤ 3 / 2 →
+        ‖x‖ ^ p * ‖evD q x v (s.globF w)‖ ≤ (M₁ + M₂) * P * (1 + τ.im) := by
+      intro w hw hwre
+      calc ‖x‖ ^ p * ‖evD q x v (s.globF w)‖
+          ≤ SchwartzMap.seminorm ℝ p q (s.globF w) * P := pow_mul_norm_evD_le_seminorm p q x v _
+        _ ≤ M₂ * P := by gcongr; exact h₂ w (by rw [hw]; exact him) (by rw [hw]; exact hhi) hwre
+        _ ≤ (M₁ + M₂) * P * (1 + τ.im) := by
+            have : M₂ * P ≤ (M₁ + M₂) * P := by gcongr; linarith
+            have h0 : (0 : ℝ) ≤ (M₁ + M₂) * P := by positivity
+            nlinarith [mul_nonneg h0 (by linarith : (0 : ℝ) ≤ τ.im)]
+    refine ⟨?_, ?_⟩
+    · simp only [Sector.cvec, Matrix.cons_val_zero]
+      exact hband τ rfl (by simpa using hre.trans (by norm_num))
+    · simp only [Sector.cvec, Matrix.cons_val_one, Matrix.cons_val_zero]
+      refine hband ((τ : ℂ) + 1) (by simp) ?_
+      simp only [Complex.add_re, UpperHalfPlane.coe_re, Complex.one_re]
+      exact abs_le.mpr ⟨by linarith [(abs_le.mp hre).1], by linarith [(abs_le.mp hre).2]⟩
+
+end HiBaseBound
 
 end MathlibExt.Analysis.Fourier.CKMRVDimEight
