@@ -6978,6 +6978,1267 @@ private lemma Sector.globF_add_one (s : Sector) (τ : ℂ) :
 
 end BandFamily
 
+/-! ### Section 4G: the sample identities `F(τ)(√(2m)) = e^{2πimτ}`
+
+For `Im τ > 11/10` and `m ≥ 1`, `F_s(τ)` takes the value `e^{2πimτ}` at radius `√(2m)` and has
+radial derivative `2πiτ√(2m) e^{2πimτ}` there (`Sector.globF_sample_eval`,
+`Sector.globF_sample_deriv`). On the junction box `T_1 = T_{3/2} + e^{πiτr²}`; above `τ` there is
+no pole, so `T_{3/2} = T_Y` for every `Y > 3/2`. At `r² = 2m` the ray factor
+`e^{-πir²} + e^{πir²} - 2` vanishes to second order, and the horizontal and upper pieces are
+`O((2+Y)³ e^{-πY})` together with their Lipschitz constants in `r²` (polynomial growth of
+`g3_s(τ, ·)` high up, exponential decay of `Φ_s` on the axis). So `T_{3/2}` and its
+`r²`-derivative vanish at `2m`; the identity theorem extends both identities to `Im τ > 11/10`. -/
+
+/-! #### Polynomial bounds for `g3(τ, ·)` high up -/
+
+section SampleBounds
+
+/-- `‖H₄(τ, w)‖` is bounded once `‖j(τ) - j(w)‖ ≥ c e^{2π Im w}`. -/
+private lemma norm_H4_le_of_denom {τ w : ℍ} {c : ℝ} (hc : 0 < c) (hτ : 1 / 2 ≤ τ.im)
+    (hw : 1 / 2 ≤ w.im) (hD : c * Real.exp (2 * π * w.im) ≤ ‖jInv τ - jInv w‖) :
+    ‖H4 τ w‖ ≤ 400 * 400 * 800 * (2 : ℝ) ^ 40 / c := by
+  obtain ⟨-, b4τ, -⟩ := norm_E2_E₄_E₆_le_of_half_le hτ
+  obtain ⟨-, b4w, b6w⟩ := norm_E2_E₄_E₆_le_of_half_le hw
+  obtain ⟨hΔ, -⟩ := norm_discriminant_bounds_of_half_le hw
+  have he : 0 < Real.exp (2 * π * w.im) := Real.exp_pos _
+  have he' : Real.exp (-2 * π * w.im) = (Real.exp (2 * π * w.im))⁻¹ := by
+    rw [← Real.exp_neg]; ring_nf
+  unfold H4
+  rw [norm_div, norm_div, norm_mul, norm_mul]
+  have hΔpos : 0 < 1 / (2 : ℝ) ^ 40 * Real.exp (-2 * π * w.im) := by positivity
+  calc ‖E₄ τ‖ * ‖E₄ w‖ * ‖E₆ w‖ / ‖ModularForm.discriminant w‖ / ‖jInv τ - jInv w‖
+      ≤ 400 * 400 * 800 / (1 / (2 : ℝ) ^ 40 * Real.exp (-2 * π * w.im)) /
+          (c * Real.exp (2 * π * w.im)) := by gcongr
+    _ = 400 * 400 * 800 * (2 : ℝ) ^ 40 / c := by
+        rw [he']; field_simp
+
+/-- `‖H₆(τ, w)‖` is bounded once `‖j(τ) - j(w)‖ ≥ c e^{2π Im w}`. -/
+private lemma norm_H6_le_of_denom {τ w : ℍ} {c : ℝ} (hc : 0 < c) (hτ : 1 / 2 ≤ τ.im)
+    (hw : 1 / 2 ≤ w.im) (hD : c * Real.exp (2 * π * w.im) ≤ ‖jInv τ - jInv w‖) :
+    ‖H6 τ w‖ ≤ 800 * 400 ^ 2 * (2 : ℝ) ^ 40 / c := by
+  obtain ⟨-, -, b6τ⟩ := norm_E2_E₄_E₆_le_of_half_le hτ
+  obtain ⟨-, b4w, -⟩ := norm_E2_E₄_E₆_le_of_half_le hw
+  obtain ⟨hΔ, -⟩ := norm_discriminant_bounds_of_half_le hw
+  have he : 0 < Real.exp (2 * π * w.im) := Real.exp_pos _
+  have he' : Real.exp (-2 * π * w.im) = (Real.exp (2 * π * w.im))⁻¹ := by
+    rw [← Real.exp_neg]; ring_nf
+  unfold H6
+  rw [norm_div, norm_div, norm_mul, norm_pow]
+  have hΔpos : 0 < 1 / (2 : ℝ) ^ 40 * Real.exp (-2 * π * w.im) := by positivity
+  calc ‖E₆ τ‖ * ‖E₄ w‖ ^ 2 / ‖ModularForm.discriminant w‖ / ‖jInv τ - jInv w‖
+      ≤ 800 * 400 ^ 2 / (1 / (2 : ℝ) ^ 40 * Real.exp (-2 * π * w.im)) /
+          (c * Real.exp (2 * π * w.im)) := by gcongr
+    _ = 800 * 400 ^ 2 * (2 : ℝ) ^ 40 / c := by
+        rw [he']; field_simp
+
+/-- Linear growth of the logarithm-type primitive `L`. -/
+private lemma norm_L_le {w : ℍ} (hw : 1 / 2 ≤ w.im) :
+    ‖L w‖ ≤ Real.log 2 + 16 * π * |w.re| + 16 * π * |w.im - 1| := by
+  have hθ : ∀ z : ℍ, 1 / 2 ≤ z.im → ‖(π : ℂ) * I * theta4 z ^ 4‖ ≤ 16 * π := by
+    intro z hz
+    obtain ⟨-, h2⟩ := norm_theta4_bounds_of_half_le hz
+    rw [norm_mul, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
+      Real.norm_of_nonneg Real.pi_pos.le, norm_pow]
+    have : ‖theta4 z‖ ^ 4 ≤ 2 ^ 4 := by gcongr
+    nlinarith [Real.pi_pos]
+  have h1 : ‖∫ x : ℝ in (0 : ℝ)..w.re, π * I * theta4 (ofComplex (x + I)) ^ 4‖ ≤
+      16 * π * |w.re - 0| := by
+    refine intervalIntegral.norm_integral_le_of_norm_le_const fun x _ => ?_
+    have hx : ofComplex ((x : ℂ) + I) = ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I) := by simp
+    rw [hx, ofComplex_line one_pos]
+    exact hθ _ (by simp; norm_num)
+  have h2 : ‖∫ y : ℝ in (1 : ℝ)..w.im, π * I * theta4 (ofComplex (w.re + y * I)) ^ 4‖ ≤
+      16 * π * |w.im - 1| := by
+    refine intervalIntegral.norm_integral_le_of_norm_le_const fun y hy => ?_
+    have hy' : 1 / 2 ≤ y := by
+      rcases Set.mem_uIoc.mp hy with h | h <;> linarith [h.1]
+    rw [ofComplex_line (by linarith)]
+    exact hθ _ (by simpa using hy')
+  unfold L
+  refine (norm_add_le (-(Real.log 2 : ℂ)) _).trans ?_
+  rw [norm_neg, Complex.norm_real, Real.norm_of_nonneg (Real.log_nonneg (by norm_num))]
+  have h3 := norm_add_le (∫ x : ℝ in (0 : ℝ)..w.re, π * I * theta4 (ofComplex (x + I)) ^ 4)
+    (I * ∫ y : ℝ in (1 : ℝ)..w.im, π * I * theta4 (ofComplex (w.re + y * I)) ^ 4)
+  rw [norm_mul, Complex.norm_I, one_mul] at h3
+  rw [sub_zero] at h1
+  linarith
+
+end SampleBounds
+
+section SampleBounds2
+
+private lemma K2_ne_zero' (t : ℍ) : K2 t ≠ 0 := by
+  unfold K2
+  exact div_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero _ (theta3_ne_zero t)))
+    (pow_ne_zero _ (theta4_ne_zero t))) (pow_ne_zero _ (theta2_ne_zero t))
+
+private lemma exists_exp_ge (A k : ℝ) (hk : 0 < k) :
+    ∃ Y₀ : ℝ, 1 / 2 ≤ Y₀ ∧ ∀ y : ℝ, Y₀ ≤ y → A ≤ Real.exp (k * y) := by
+  refine ⟨max (1 / 2) (Real.log (|A| + 1) / k), le_max_left _ _, fun y hy => ?_⟩
+  have h1 : Real.log (|A| + 1) ≤ k * y := by
+    have := (le_max_right _ _).trans hy
+    rw [div_le_iff₀ hk] at this; linarith
+  calc A ≤ |A| + 1 := by linarith [le_abs_self A]
+    _ = Real.exp (Real.log (|A| + 1)) := (Real.exp_log (by positivity)).symm
+    _ ≤ Real.exp (k * y) := Real.exp_le_exp.mpr h1
+
+private lemma norm_psi0_le {w : ℍ} (hw : 1 / 2 ≤ w.im) :
+    ‖psi0 w‖ ≤ 4096 * Real.exp (2 * π * w.im) := by
+  obtain ⟨-, h3⟩ := norm_theta3_bounds_of_half_le hw
+  obtain ⟨-, h4⟩ := norm_theta4_bounds_of_half_le hw
+  obtain ⟨h2, -⟩ := norm_theta2_bounds_of_half_le hw
+  have he8 : Real.exp (-π * w.im / 4) ^ 8 = (Real.exp (2 * π * w.im))⁻¹ := by
+    rw [← Real.exp_nat_mul, ← Real.exp_neg]; congr 1; push_cast; ring
+  have hnum : ‖theta3 w ^ 4 + theta4 w ^ 4‖ ≤ 32 := by
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_pow, norm_pow]
+    have a : ‖theta3 w‖ ^ 4 ≤ 2 ^ 4 := by gcongr
+    have b : ‖theta4 w‖ ^ 4 ≤ 2 ^ 4 := by gcongr
+    linarith
+  have hden : (Real.exp (2 * π * w.im))⁻¹ ≤ ‖theta2 w‖ ^ 8 := by
+    rw [← he8]; gcongr
+  unfold psi0
+  rw [norm_div, norm_mul, Complex.norm_ofNat, norm_pow]
+  calc 128 * ‖theta3 w ^ 4 + theta4 w ^ 4‖ / ‖theta2 w‖ ^ 8
+      ≤ 128 * 32 / (Real.exp (2 * π * w.im))⁻¹ := by gcongr
+    _ = 4096 * Real.exp (2 * π * w.im) := by rw [div_inv_eq_mul]; norm_num
+
+/-- `M₀(t, w)` stays bounded as `Im w → ∞`. -/
+private lemma exists_M0_high_bound (t : ℍ) :
+    ∃ K Y₀ : ℝ, 0 ≤ K ∧ 1 / 2 ≤ Y₀ ∧ ∀ w : ℍ, Y₀ ≤ w.im → ‖M0 t w‖ ≤ K := by
+  obtain ⟨Y₀, hY₀, hexp⟩ := exists_exp_ge ((2 : ℝ) ^ 25 * ‖K2 t‖) (2 * π) (by positivity)
+  set A : ℝ := ‖theta3 t ^ 4 * theta4 t ^ 4‖
+  refine ⟨A * 4096 * (2 : ℝ) ^ 25, Y₀, by positivity, hY₀, fun w hw => ?_⟩
+  have hw' : 1 / 2 ≤ w.im := hY₀.trans hw
+  have he := hexp w.im hw
+  have hepos : 0 < Real.exp (2 * π * w.im) := Real.exp_pos _
+  obtain ⟨hK2w, -⟩ := norm_K2_bounds_of_half_le hw'
+  have hden : 1 / (2 : ℝ) ^ 25 * Real.exp (2 * π * w.im) ≤ ‖K2 t - K2 w‖ := by
+    rw [norm_sub_rev]
+    have := norm_sub_norm_le (K2 w) (K2 t)
+    have h2 : ‖K2 t‖ ≤ 1 / (2 : ℝ) ^ 25 * Real.exp (2 * π * w.im) := by
+      rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ (by positivity)]; linarith
+    linarith
+  unfold M0
+  rw [norm_div, norm_mul]
+  calc A * ‖psi0 w‖ / ‖K2 t - K2 w‖
+      ≤ A * (4096 * Real.exp (2 * π * w.im)) /
+          (1 / (2 : ℝ) ^ 25 * Real.exp (2 * π * w.im)) := by
+        gcongr
+        exact norm_psi0_le hw'
+    _ = A * 4096 * (2 : ℝ) ^ 25 := by field_simp
+
+/-- `Q₀(t, w)` stays bounded as `Im w → ∞`. -/
+private lemma exists_Q0_high_bound (t : ℍ) :
+    ∃ K Y₀ : ℝ, 0 ≤ K ∧ 1 / 2 ≤ Y₀ ∧ ∀ w : ℍ, Y₀ ≤ w.im → ‖Q0 t w‖ ≤ K := by
+  have hK2 : 0 < ‖K2 t‖ := norm_pos_iff.mpr (K2_ne_zero' t)
+  obtain ⟨Y₀, hY₀, hexp⟩ := exists_exp_ge ((2 : ℝ) ^ 37 / ‖K2 t‖) π Real.pi_pos
+  set A : ℝ := ‖theta3 t ^ 4 * theta4 t ^ 4‖
+  refine ⟨128 * A * (97 * 4 ^ 8) / (‖K2 t‖ / 2), Y₀, by positivity, hY₀, fun w hw => ?_⟩
+  have hw' : 1 / 2 ≤ w.im := hY₀.trans hw
+  have he := hexp w.im hw
+  have hepos : 0 < Real.exp (π * w.im) := Real.exp_pos _
+  obtain ⟨-, hKS, -, -⟩ := norm_K2_S_bounds_of_half_le hw'
+  have hKS' : ‖K2 (ModularGroup.S • w)‖ ≤ ‖K2 t‖ / 2 := by
+    have hneg : Real.exp (-π * w.im) = (Real.exp (π * w.im))⁻¹ := by
+      rw [← Real.exp_neg]; ring_nf
+    rw [hneg] at hKS
+    refine hKS.trans ?_
+    rw [div_le_iff₀ hK2] at he
+    rw [← div_eq_mul_inv, div_le_div_iff₀ hepos (by norm_num)]
+    linarith
+  have hden : ‖K2 t‖ / 2 ≤ ‖K2 t - K2 (ModularGroup.S • w)‖ := by
+    have := norm_sub_norm_le (K2 t) (K2 (ModularGroup.S • w))
+    linarith
+  obtain ⟨-, h3⟩ := norm_theta3_bounds_of_half_le hw'
+  obtain ⟨h4, -⟩ := norm_theta4_bounds_of_half_le hw'
+  obtain ⟨-, h2⟩ := norm_theta2_pow_four_bounds_of_half_le hw'
+  have hnum : ‖theta3 w ^ 4 + theta2 w ^ 4‖ ≤ 97 := by
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_pow]
+    have a : ‖theta3 w‖ ^ 4 ≤ 2 ^ 4 := by gcongr
+    have b : Real.exp (-π * w.im) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith [Real.pi_pos])
+    nlinarith
+  have hfrac : ‖(theta3 w ^ 4 + theta2 w ^ 4) / theta4 w ^ 8‖ ≤ 97 * 4 ^ 8 := by
+    rw [norm_div, norm_pow]
+    calc ‖theta3 w ^ 4 + theta2 w ^ 4‖ / ‖theta4 w‖ ^ 8 ≤ 97 / (1 / 4) ^ 8 := by gcongr
+      _ = 97 * 4 ^ 8 := by norm_num
+  rw [Q0_eq]
+  have hA : ‖-128 * theta3 t ^ 4 * theta4 t ^ 4‖ = 128 * A := by
+    simp only [A, norm_mul, norm_neg, Complex.norm_ofNat, norm_pow]; ring
+  rw [norm_div, norm_mul, hA]
+  gcongr
+
+end SampleBounds2
+
+section SampleBounds3
+
+private lemma exists_g3Plus_high_bound (τ : ℍ) (hτ : 1 / 2 ≤ τ.im) (hre : |τ.re| ≤ 1) :
+    ∃ C Y₀ : ℝ, 0 ≤ C ∧ 1 / 2 ≤ Y₀ ∧ ∀ w : ℍ, Y₀ ≤ w.im →
+      ‖g3Plus τ w‖ ≤ C * (1 + ‖(w : ℂ)‖) ^ 2 := by
+  obtain ⟨M₀, c, hM₀, hc, hD⟩ := exists_denom_bounds_high_z
+  obtain ⟨CK, hCK, hK⟩ := kernel_bounds_of_denom_bounds zero_le_one hc
+  set K4 : ℝ := 400 * 400 * 800 * (2 : ℝ) ^ 40 / c
+  set K6 : ℝ := 800 * 400 ^ 2 * (2 : ℝ) ^ 40 / c
+  set KP : ℝ := 2 * K4 + (2 * π / 3) * ‖(τ : ℂ)‖ * (40 * K4 + 40 * K6)
+  refine ⟨CK + KP + 2 * ‖(τ : ℂ)‖ * K6, τ.im + M₀, by positivity, by linarith, fun w hw => ?_⟩
+  have hw' : 1 / 2 ≤ w.im := by linarith
+  have hDw := hD τ w hτ hw
+  have hj : c * Real.exp (2 * π * w.im) ≤ ‖jInv τ - jInv w‖ := by
+    have := hDw.1; nlinarith [Real.exp_pos (2 * π * τ.im)]
+  have h4 := norm_H4_le_of_denom hc hτ hw' hj
+  have h6 := norm_H6_le_of_denom hc hτ hw' hj
+  have hΦ : ‖PhiPlus τ w‖ ≤ CK := by
+    have := (hK τ w hτ hw' hre hDw).2.2.1
+    refine this.trans ?_
+    have : Real.exp (-π * w.im) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith [Real.pi_pos])
+    nlinarith
+  obtain ⟨b2τ, -, -⟩ := norm_E2_E₄_E₆_le_of_half_le hτ
+  obtain ⟨b2w, -, -⟩ := norm_E2_E₄_E₆_le_of_half_le hw'
+  have hP : ‖2 * H4 τ w + (2 * I * π / 3) * (τ : ℂ) * (E2 τ * H4 τ w - E2 w * H6 τ w)‖ ≤ KP := by
+    refine (norm_add_le _ _).trans ?_
+    have hc1 : ‖(2 * I * π / 3 : ℂ)‖ = 2 * π / 3 := by
+      rw [norm_div, norm_mul, norm_mul, Complex.norm_I, Complex.norm_real,
+        Real.norm_of_nonneg Real.pi_pos.le, Complex.norm_ofNat, Complex.norm_ofNat]; ring
+    rw [norm_mul, norm_mul, norm_mul, hc1, Complex.norm_ofNat]
+    have hs : ‖E2 τ * H4 τ w - E2 w * H6 τ w‖ ≤ 40 * K4 + 40 * K6 := by
+      refine (norm_sub_le _ _).trans ?_
+      rw [norm_mul, norm_mul]
+      gcongr
+    have : 0 ≤ 2 * π / 3 * ‖(τ : ℂ)‖ := by positivity
+    simp only [KP]
+    gcongr
+  set a := ‖(w : ℂ)‖
+  have ha : 0 ≤ a := norm_nonneg _
+  rw [g3Plus_eq_quad]
+  have h1 := norm_sub_le ((w : ℂ) ^ 2 * PhiPlus τ w +
+      (w : ℂ) * (2 * H4 τ w + (2 * I * π / 3) * (τ : ℂ) * (E2 τ * H4 τ w - E2 w * H6 τ w)))
+    (2 * (τ : ℂ) * H6 τ w)
+  have h2 := norm_add_le ((w : ℂ) ^ 2 * PhiPlus τ w)
+      ((w : ℂ) * (2 * H4 τ w + (2 * I * π / 3) * (τ : ℂ) * (E2 τ * H4 τ w - E2 w * H6 τ w)))
+  rw [norm_mul, norm_mul, norm_pow] at h2
+  rw [norm_mul, norm_mul, Complex.norm_ofNat] at h1
+  have e1 : a ^ 2 * ‖PhiPlus τ w‖ ≤ a ^ 2 * CK := by gcongr
+  have e2 : a * ‖2 * H4 τ w + (2 * I * π / 3) * (τ : ℂ) * (E2 τ * H4 τ w - E2 w * H6 τ w)‖ ≤
+      a * KP := by gcongr
+  have e3 : 2 * ‖(τ : ℂ)‖ * ‖H6 τ w‖ ≤ 2 * ‖(τ : ℂ)‖ * K6 := by gcongr
+  have hKP : 0 ≤ KP := by positivity
+  have hK6 : 0 ≤ 2 * ‖(τ : ℂ)‖ * K6 := by positivity
+  nlinarith [sq_nonneg a, mul_nonneg ha hKP, mul_nonneg ha hCK.le, mul_nonneg ha hK6]
+
+end SampleBounds3
+
+section SampleBounds4
+
+private lemma norm_L_le_lin {w : ℍ} (hw : 1 / 2 ≤ w.im) :
+    ‖L w‖ ≤ (Real.log 2 + 32 * π) * (1 + ‖(w : ℂ)‖) := by
+  have h := norm_L_le hw
+  have hre : |w.re| ≤ ‖(w : ℂ)‖ := Complex.abs_re_le_norm _
+  have him : |w.im| ≤ ‖(w : ℂ)‖ := Complex.abs_im_le_norm _
+  have him1 : |w.im - 1| ≤ ‖(w : ℂ)‖ + 1 := by
+    refine (abs_sub _ _).trans ?_; simp; linarith
+  have hl : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
+  have ha := norm_nonneg (w : ℂ)
+  nlinarith [Real.pi_pos]
+
+private lemma exists_g3Minus_high_bound (τ : ℍ) (hτ : 1 / 2 ≤ τ.im) :
+    ∃ C Y₀ : ℝ, 0 ≤ C ∧ 1 / 2 ≤ Y₀ ∧ ∀ w : ℍ, Y₀ ≤ w.im →
+      ‖g3Minus τ w‖ ≤ C * (1 + ‖(w : ℂ)‖) ^ 2 := by
+  obtain ⟨M₀, c, hM₀, hc, hD⟩ := exists_denom_bounds_high_z
+  obtain ⟨KM, YM, hKM, hYM, hM⟩ := exists_M0_high_bound τ
+  obtain ⟨KQ, YQ, hKQ, hYQ, hQ⟩ := exists_Q0_high_bound τ
+  obtain ⟨KM', YM', hKM', hYM', hM'⟩ := exists_M0_high_bound (ModularGroup.S • τ)
+  obtain ⟨KQ', YQ', hKQ', hYQ', hQ'⟩ := exists_Q0_high_bound (ModularGroup.S • τ)
+  set K4 : ℝ := 400 * 400 * 800 * (2 : ℝ) ^ 40 / c
+  set KL : ℝ := Real.log 2 + 32 * π
+  set B : ℝ := KL * K4 + ‖L τ‖ * (KM + KQ) + ‖L_S τ‖ * ‖((τ : ℂ) ^ 4)⁻¹‖ * (KM' + KQ')
+  have hKL : 0 ≤ KL := by have := Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 2); positivity
+  refine ⟨2 / π * B, max (max (τ.im + M₀) (max YM YQ)) (max YM' YQ'), by positivity,
+    le_max_of_le_right (le_max_of_le_left hYM'), fun w hw => ?_⟩
+  have hwD : τ.im + M₀ ≤ w.im := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hw
+  have hwM : YM ≤ w.im :=
+    le_trans (le_trans (le_max_left _ _) (le_trans (le_max_right _ _) (le_max_left _ _))) hw
+  have hwQ : YQ ≤ w.im :=
+    le_trans (le_trans (le_max_right _ _) (le_trans (le_max_right _ _) (le_max_left _ _))) hw
+  have hwM' : YM' ≤ w.im := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hw
+  have hwQ' : YQ' ≤ w.im := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hw
+  have hw' : 1 / 2 ≤ w.im := by linarith
+  have hj : c * Real.exp (2 * π * w.im) ≤ ‖jInv τ - jInv w‖ := by
+    have := (hD τ w hτ hwD).1; nlinarith [Real.exp_pos (2 * π * τ.im)]
+  have h4 := norm_H4_le_of_denom hc hτ hw' hj
+  have hw1 : ((-1 : ℝ) +ᵥ w).im = w.im := by simp
+  have hQw := hQ ((-1 : ℝ) +ᵥ w) (by rw [hw1]; exact hwQ)
+  have hQw' := hQ' ((-1 : ℝ) +ᵥ w) (by rw [hw1]; exact hwQ')
+  have hMw := hM w hwM
+  have hMw' := hM' w hwM'
+  have hLw := norm_L_le_lin hw'
+  set a := ‖(w : ℂ)‖
+  have ha : 0 ≤ a := norm_nonneg _
+  rw [g3Minus_eq, norm_mul]
+  have hc2 : ‖(2 * I / π : ℂ)‖ = 2 / π := by
+    rw [norm_div, norm_mul, Complex.norm_I, Complex.norm_real,
+      Real.norm_of_nonneg Real.pi_pos.le, Complex.norm_ofNat, mul_one]
+  rw [hc2]
+  have hin : ‖-L w * H4 τ w + L τ * (M0 τ w - Q0 τ ((-1 : ℝ) +ᵥ w)) +
+      L_S τ * (((τ : ℂ) ^ 4)⁻¹ * (M0 (ModularGroup.S • τ) w -
+        Q0 (ModularGroup.S • τ) ((-1 : ℝ) +ᵥ w)))‖ ≤ B * (1 + a) ^ 2 := by
+    have n1 := norm_add_le (-L w * H4 τ w + L τ * (M0 τ w - Q0 τ ((-1 : ℝ) +ᵥ w)))
+      (L_S τ * (((τ : ℂ) ^ 4)⁻¹ * (M0 (ModularGroup.S • τ) w -
+        Q0 (ModularGroup.S • τ) ((-1 : ℝ) +ᵥ w))))
+    have n2 := norm_add_le (-L w * H4 τ w) (L τ * (M0 τ w - Q0 τ ((-1 : ℝ) +ᵥ w)))
+    rw [norm_mul, norm_mul] at n1
+    rw [norm_mul, norm_mul, norm_neg] at n2
+    have t1 : ‖L w‖ * ‖H4 τ w‖ ≤ KL * (1 + a) * K4 := by gcongr
+    have t2 : ‖M0 τ w - Q0 τ ((-1 : ℝ) +ᵥ w)‖ ≤ KM + KQ :=
+      (norm_sub_le _ _).trans (add_le_add hMw hQw)
+    have t3 : ‖M0 (ModularGroup.S • τ) w - Q0 (ModularGroup.S • τ) ((-1 : ℝ) +ᵥ w)‖ ≤
+        KM' + KQ' := (norm_sub_le _ _).trans (add_le_add hMw' hQw')
+    have t2' : ‖L τ‖ * ‖M0 τ w - Q0 τ ((-1 : ℝ) +ᵥ w)‖ ≤ ‖L τ‖ * (KM + KQ) := by gcongr
+    have t3' : ‖L_S τ‖ * (‖((τ : ℂ) ^ 4)⁻¹‖ *
+        ‖M0 (ModularGroup.S • τ) w - Q0 (ModularGroup.S • τ) ((-1 : ℝ) +ᵥ w)‖) ≤
+        ‖L_S τ‖ * ‖((τ : ℂ) ^ 4)⁻¹‖ * (KM' + KQ') := by
+      rw [← mul_assoc]; gcongr
+    have hx1 : 1 ≤ 1 + a := by linarith
+    have hx2 : 1 + a ≤ (1 + a) ^ 2 := by nlinarith
+    have hx3 : 1 ≤ (1 + a) ^ 2 := by nlinarith
+    have p1 : 0 ≤ KL * K4 := by positivity
+    have p2 : 0 ≤ ‖L τ‖ * (KM + KQ) := by positivity
+    have p3 : 0 ≤ ‖L_S τ‖ * ‖((τ : ℂ) ^ 4)⁻¹‖ * (KM' + KQ') := by positivity
+    have q1 : KL * (1 + a) * K4 ≤ KL * K4 * (1 + a) ^ 2 := by
+      rw [mul_right_comm]; exact mul_le_mul_of_nonneg_left hx2 p1
+    have q2 : ‖L τ‖ * (KM + KQ) ≤ ‖L τ‖ * (KM + KQ) * (1 + a) ^ 2 := le_mul_of_one_le_right p2 hx3
+    have q3 := le_mul_of_one_le_right p3 hx3
+    have hB : B * (1 + a) ^ 2 = KL * K4 * (1 + a) ^ 2 + ‖L τ‖ * (KM + KQ) * (1 + a) ^ 2 +
+        ‖L_S τ‖ * ‖((τ : ℂ) ^ 4)⁻¹‖ * (KM' + KQ') * (1 + a) ^ 2 := by simp only [B]; ring
+    rw [hB]
+    linarith
+  have h2pi : 0 ≤ 2 / π := by positivity
+  exact (mul_le_mul_of_nonneg_left hin h2pi).trans (le_of_eq (by ring))
+
+/-- **Polynomial bound for `g3_s(τ, ·)` high up.** -/
+private lemma Sector.exists_g3_high_bound (s : Sector) (τ : ℍ) (hτ : 1 / 2 ≤ τ.im)
+    (hre : |τ.re| ≤ 1) :
+    ∃ C Y₀ : ℝ, 0 ≤ C ∧ 1 / 2 ≤ Y₀ ∧ ∀ w : ℍ, Y₀ ≤ w.im →
+      ‖s.g3 τ w‖ ≤ C * (1 + ‖(w : ℂ)‖) ^ 2 := by
+  cases s
+  · exact exists_g3Plus_high_bound τ hτ hre
+  · exact exists_g3Minus_high_bound τ hτ
+
+end SampleBounds4
+
+section SampleShift
+
+/-- A junction-box `τ` has no orbit point with imaginary part `≥ 7/5`. -/
+private lemma junction_high_disjoint {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox) {z : ℍ}
+    (hz : 7 / 5 ≤ z.im)
+    (γ : SL(2, ℤ)) : z ≠ γ • τ := by
+  intro heq
+  obtain ⟨-, -, h3, h4⟩ := hτ
+  have hτim : τ.im = (τ : ℂ).im := rfl
+  obtain ⟨n, hn⟩ := orbit_hi_eq_vadd (τ := τ) (by linarith) γ (by rw [← heq]; linarith)
+  rw [hn] at heq
+  have : z.im = τ.im := by rw [heq]; simp
+  linarith
+
+private lemma junction_high_S_disjoint {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox) {z : ℍ}
+    (hz : 7 / 5 ≤ z.im)
+    (γ : SL(2, ℤ)) : ModularGroup.S • z ≠ γ • τ := by
+  intro heq
+  have heq' : z = (ModularGroup.S⁻¹ * γ) • τ := by rw [mul_smul, ← heq, inv_smul_smul]
+  exact junction_high_disjoint hτ hz _ heq'
+
+private lemma Sector.differentiableAt_g3_high (s : Sector) {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox)
+    {w : ℂ} (hw : 7 / 5 ≤ w.im) :
+    DifferentiableAt ℂ (fun u => s.g3P .F τ (ofComplex u)) w := by
+  have hw0 : 0 < w.im := by linarith
+  exact s.differentiableAt_g3P_z .F (τ := τ) (z := ⟨w, hw0⟩)
+    (junction_high_S_disjoint hτ (z := ⟨w, hw0⟩) hw)
+
+private lemma Sector.continuousOn_g3_high_line (s : Sector) {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox)
+    (m : ℤ) {Y : ℝ} :
+    ContinuousOn (fun y : ℝ => s.g3P .F τ (ofComplex ((m : ℂ) + (y : ℂ) * I)))
+      (Set.Icc (3 / 2) Y) := by
+  intro y hy
+  have hd := s.differentiableAt_g3_high hτ (w := (m : ℂ) + (y : ℂ) * I)
+    (by simp; linarith [hy.1])
+  exact (hd.continuousAt.comp_of_eq
+    (by fun_prop : Continuous fun y : ℝ => (m : ℂ) + (y : ℂ) * I).continuousAt
+      rfl).continuousWithinAt
+
+/-- The left rectangle `[-1, 0] × [3/2, Y]` carries no pole. -/
+private lemma Sector.high_rectL (s : Sector) {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox) {Y : ℝ}
+    (hY : 3 / 2 < Y) (r2 : ℝ) :
+    ThorLVal (3 / 2) (s.g3P .F τ) r2 - ThorLVal Y (s.g3P .F τ) r2 +
+        I * (∫ y in (3 / 2 : ℝ)..Y, s.g3P .F τ (ofComplex ((1 : ℂ) + (y : ℂ) * I)) *
+          cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ))) -
+        I * (∫ y in (3 / 2 : ℝ)..Y, s.g3P .F τ (ofComplex ((y : ℂ) * I)) *
+          cexp (π * I * ((-1 : ℂ) + (y : ℂ) * I) * (r2 : ℂ))) = 0 := by
+  let E : ℂ → ℂ := fun w => cexp (π * I * w * (r2 : ℂ))
+  let f : ℂ → ℂ := fun w => s.g3P .F τ (ofComplex (w + 1)) * E w
+  let V : Set ℂ := {w : ℂ | -21 / 20 < w.re ∧ w.re < 1 / 20 ∧ 7 / 5 < w.im}
+  let p : ℂ := (-1 / 2 : ℂ) + ((3 / 2 + Y) / 2 : ℝ) * I
+  have hV : IsOpen V :=
+    (isOpen_lt continuous_const Complex.continuous_re).inter
+      ((isOpen_lt Complex.continuous_re continuous_const).inter
+        (isOpen_lt continuous_const Complex.continuous_im))
+  have hsub : Set.Icc (-1 : ℝ) 0 ×ℂ Set.Icc (3 / 2 : ℝ) Y ⊆ V := by
+    rintro w ⟨⟨hw1, hw2⟩, ⟨hw3, -⟩⟩
+    exact ⟨by linarith, by linarith, by linarith⟩
+  have hdV : ∀ w ∈ V, DifferentiableAt ℂ f w := by
+    rintro w ⟨hw1, hw2, hw3⟩
+    have hd := s.differentiableAt_g3_high hτ (w := w + 1) (by simp; linarith)
+    have hd' : DifferentiableAt ℂ (fun w => s.g3P .F τ (ofComplex (w + 1))) w :=
+      DifferentiableAt.comp (g := fun u => s.g3P .F τ (ofComplex u)) w hd
+        (differentiableAt_id.add_const 1)
+    exact hd'.mul (by fun_prop : DifferentiableAt ℂ E w)
+  have hpV : p ∈ V := ⟨by simp [p]; norm_num, by simp [p]; norm_num, by simp [p]; linarith⟩
+  have hres : ∃ L : ℂ, Tendsto (fun w => f w - 0 / (w - p)) (𝓝[≠] p) (𝓝 L) :=
+    ⟨f p, by simpa using ((hdV p hpV).continuousAt.tendsto).mono_left nhdsWithin_le_nhds⟩
+  have hrect := integral_boundary_rect_eq_residue_of_simple_pole (a := -1) (b := 0)
+    (y₁ := 3 / 2) (y₂ := Y) (V := V) (f := f) (p := p) (c := 0)
+    (by simp [p]; norm_num) (by simp [p]; norm_num) (by simp [p]; linarith)
+    (by simp [p]; linarith) hV hsub (fun w hw => (hdV w hw.1).differentiableWithinAt) hres
+  rw [mul_zero] at hrect
+  have hhor : ∀ Y : ℝ,
+      ThorLVal Y (s.g3P .F τ) r2 = ∫ x in (-1 : ℝ)..0, f ((x : ℂ) + (Y : ℂ) * I) := by
+    intro Y
+    unfold ThorLVal
+    refine intervalIntegral.integral_congr fun x _ => ?_
+    simp only [f, E]
+    rw [show ((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I = (x : ℂ) + (Y : ℂ) * I + 1 by push_cast; ring]
+  have hv0 : ∫ y in (3 / 2 : ℝ)..Y, f (((0 : ℝ) : ℂ) + (y : ℂ) * I) =
+      ∫ y in (3 / 2 : ℝ)..Y, s.g3P .F τ (ofComplex ((1 : ℂ) + (y : ℂ) * I)) *
+        cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ)) := by
+    refine intervalIntegral.integral_congr fun y _ => ?_
+    simp only [f, E, Complex.ofReal_zero, zero_add]
+    rw [add_comm]
+  have hv1 : ∫ y in (3 / 2 : ℝ)..Y, f (((-1 : ℝ) : ℂ) + (y : ℂ) * I) =
+      ∫ y in (3 / 2 : ℝ)..Y, s.g3P .F τ (ofComplex ((y : ℂ) * I)) *
+        cexp (π * I * ((-1 : ℂ) + (y : ℂ) * I) * (r2 : ℂ)) := by
+    refine intervalIntegral.integral_congr fun y _ => ?_
+    simp only [f, E, Complex.ofReal_neg, Complex.ofReal_one, neg_add_cancel_comm]
+  rw [hhor, hhor, ← hv0, ← hv1]
+  linear_combination hrect
+
+end SampleShift
+
+section SampleShift2
+
+/-- The right rectangle `[0, 1] × [3/2, Y]` carries no pole. -/
+private lemma Sector.high_rectR (s : Sector) {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox) {Y : ℝ}
+    (hY : 3 / 2 < Y) (r2 : ℝ) :
+    -ThorRVal (3 / 2) (s.g3P .F τ) r2 + ThorRVal Y (s.g3P .F τ) r2 +
+        I * (∫ y in (3 / 2 : ℝ)..Y, s.g3P .F τ (ofComplex ((y : ℂ) * I)) *
+          cexp (π * I * ((1 : ℂ) + (y : ℂ) * I) * (r2 : ℂ))) -
+        I * (∫ y in (3 / 2 : ℝ)..Y, s.g3P .F τ (ofComplex ((-1 : ℂ) + (y : ℂ) * I)) *
+          cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ))) = 0 := by
+  let E : ℂ → ℂ := fun w => cexp (π * I * w * (r2 : ℂ))
+  let f : ℂ → ℂ := fun w => s.g3P .F τ (ofComplex (w - 1)) * E w
+  let V : Set ℂ := {w : ℂ | -1 / 20 < w.re ∧ w.re < 21 / 20 ∧ 7 / 5 < w.im}
+  let p : ℂ := (1 / 2 : ℂ) + ((3 / 2 + Y) / 2 : ℝ) * I
+  have hV : IsOpen V :=
+    (isOpen_lt continuous_const Complex.continuous_re).inter
+      ((isOpen_lt Complex.continuous_re continuous_const).inter
+        (isOpen_lt continuous_const Complex.continuous_im))
+  have hsub : Set.Icc (0 : ℝ) 1 ×ℂ Set.Icc (3 / 2 : ℝ) Y ⊆ V := by
+    rintro w ⟨⟨hw1, hw2⟩, ⟨hw3, -⟩⟩
+    exact ⟨by linarith, by linarith, by linarith⟩
+  have hdV : ∀ w ∈ V, DifferentiableAt ℂ f w := by
+    rintro w ⟨hw1, hw2, hw3⟩
+    have hd := s.differentiableAt_g3_high hτ (w := w - 1) (by simp; linarith)
+    have hd' : DifferentiableAt ℂ (fun w => s.g3P .F τ (ofComplex (w - 1))) w :=
+      DifferentiableAt.comp (g := fun u => s.g3P .F τ (ofComplex u)) w hd
+        (differentiableAt_id.sub_const 1)
+    exact hd'.mul (by fun_prop : DifferentiableAt ℂ E w)
+  have hpV : p ∈ V := ⟨by simp [p]; norm_num, by simp [p]; norm_num, by simp [p]; linarith⟩
+  have hres : ∃ L : ℂ, Tendsto (fun w => f w - 0 / (w - p)) (𝓝[≠] p) (𝓝 L) :=
+    ⟨f p, by simpa using ((hdV p hpV).continuousAt.tendsto).mono_left nhdsWithin_le_nhds⟩
+  have hrect := integral_boundary_rect_eq_residue_of_simple_pole (a := 0) (b := 1)
+    (y₁ := 3 / 2) (y₂ := Y) (V := V) (f := f) (p := p) (c := 0)
+    (by simp [p]) (by simp [p]; norm_num) (by simp [p]; linarith)
+    (by simp [p]; linarith) hV hsub (fun w hw => (hdV w hw.1).differentiableWithinAt) hres
+  rw [mul_zero] at hrect
+  have hhor : ∀ Y : ℝ,
+      ThorRVal Y (s.g3P .F τ) r2 = -∫ x in (0 : ℝ)..1, f ((x : ℂ) + (Y : ℂ) * I) := by
+    intro Y
+    unfold ThorRVal
+    congr 1
+    refine intervalIntegral.integral_congr fun x _ => ?_
+    simp only [f, E]
+    rw [show ((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I = (x : ℂ) + (Y : ℂ) * I - 1 by push_cast; ring]
+  have hv1 : ∫ y in (3 / 2 : ℝ)..Y, f (((1 : ℝ) : ℂ) + (y : ℂ) * I) =
+      ∫ y in (3 / 2 : ℝ)..Y, s.g3P .F τ (ofComplex ((y : ℂ) * I)) *
+        cexp (π * I * ((1 : ℂ) + (y : ℂ) * I) * (r2 : ℂ)) := by
+    refine intervalIntegral.integral_congr fun y _ => ?_
+    simp only [f, E, Complex.ofReal_one, add_sub_cancel_left]
+  have hv0 : ∫ y in (3 / 2 : ℝ)..Y, f (((0 : ℝ) : ℂ) + (y : ℂ) * I) =
+      ∫ y in (3 / 2 : ℝ)..Y, s.g3P .F τ (ofComplex ((-1 : ℂ) + (y : ℂ) * I)) *
+        cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ)) := by
+    refine intervalIntegral.integral_congr fun y _ => ?_
+    simp only [f, E, Complex.ofReal_zero, zero_add]
+    rw [sub_eq_neg_add]
+  rw [hhor, hhor, ← hv1, ← hv0]
+  linear_combination hrect
+
+private lemma im_S_smul_I_mul {u : ℝ} (hu : 0 < u) :
+    (ModularGroup.S • (⟨I * (u : ℂ), by simpa using hu⟩ : ℍ)).im = u⁻¹ := by
+  rw [UpperHalfPlane.modular_S_smul]
+  change ((-(I * (u : ℂ)))⁻¹).im = u⁻¹
+  have hu' : (u : ℂ) ≠ 0 := by exact_mod_cast hu.ne'
+  rw [show (-(I * (u : ℂ)))⁻¹ = I * ((u⁻¹ : ℝ) : ℂ) by
+    push_cast; field_simp; rw [Complex.I_sq]]
+  simp
+
+/-- On `[a, 2/3]` (`0 < a`), the kernel `Φ_s(τ, iu)` of a junction-box `τ` is continuous. -/
+private lemma Sector.continuousOn_phi_axis_low (s : Sector) {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox)
+    {a : ℝ} (ha : 0 < a) :
+    ContinuousOn (fun u : ℝ => s.kerP .F τ (ofComplex (I * (u : ℂ)))) (Set.Icc a (2 / 3)) := by
+  intro u hu
+  have hu0 : 0 < u := ha.trans_le hu.1
+  refine (s.continuousAt_kerP_comp .F (f := fun u : ℝ => I * (u : ℂ))
+    (by fun_prop : Continuous fun u : ℝ => I * (u : ℂ)).continuousAt (by simpa using hu0)
+    (fun γ heq => ?_)).continuousWithinAt
+  have hS := junction_high_disjoint hτ (z := ModularGroup.S • ⟨I * (u : ℂ), by simpa using hu0⟩)
+    (by rw [im_S_smul_I_mul hu0]; rw [le_inv_comm₀ (by norm_num) hu0]; linarith [hu.2])
+    (ModularGroup.S * γ)
+  apply hS
+  rw [mul_smul, ← heq]
+
+end SampleShift2
+
+section SampleShift3
+
+private lemma continuousOn_vert_factors {r2 a b : ℝ} (ha : 0 < a) :
+    ContinuousOn (fun u : ℝ => ((u : ℂ) ^ 4)⁻¹) (Set.Icc a b) ∧
+      ContinuousOn (fun u : ℝ => cexp (-π * (r2 : ℂ) / (u : ℂ))) (Set.Icc a b) := by
+  have hne : ∀ u ∈ Set.Icc a b, (u : ℂ) ≠ 0 := fun u hu => by
+    exact_mod_cast (ha.trans_le hu.1).ne'
+  refine ⟨(Complex.continuous_ofReal.pow 4).continuousOn.inv₀ fun u hu => pow_ne_zero _ (hne u hu),
+    ?_⟩
+  exact (continuousOn_const.div Complex.continuous_ofReal.continuousOn hne).cexp
+
+/-- Integrability of the vertical-ray integrand of `Φ_s(τ, ·)` on `(Y⁻¹, ∞)` for a junction-box
+`τ` and `Y > 3/2`. -/
+private lemma Sector.integrableOn_vert_junction (s : Sector) {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox)
+    {Y r2 : ℝ} (hY : 3 / 2 < Y) (hr2 : 0 ≤ r2) :
+    IntegrableOn (fun u : ℝ =>
+      ((u : ℂ) ^ 4)⁻¹ * s.kerP .F τ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (Set.Ioi Y⁻¹) volume := by
+  have hτ' := hτ
+  obtain ⟨h1, h2, h3, h4⟩ := hτ'
+  have hτre : τ.re = (τ : ℂ).re := rfl
+  have hτim : τ.im = (τ : ℂ).im := rfl
+  have hr1 : 1 / 25 ≤ |τ.re| := by rw [abs_of_pos (by linarith)]; linarith
+  have hr2' : |τ.re| ≤ 7 / 8 := by rw [abs_of_pos (by linarith)]; linarith
+  have hi1 : 7 / 10 ≤ τ.im := by linarith
+  have hi2 : τ.im ≤ 7 / 5 := by linarith
+  obtain ⟨C, hC, hbd⟩ := s.exists_bound_lo_phi_on_ray
+  have hbd' : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi (2 / 3 : ℝ))),
+      ‖s.kerP .F τ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u) := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+    have hu' : (2 / 3 : ℝ) < u := hu
+    have hu0 : (0 : ℝ) < u := by linarith
+    rw [ofComplex_I_mul hu0]
+    exact hbd τ hr1 hr2' hi1 hi2 u hu0 (by linarith)
+  have hY0 : 0 < Y := by linarith
+  have hYinv : Y⁻¹ < 2 / 3 := by
+    rw [inv_lt_comm₀ hY0 (by norm_num)]; linarith
+  have hint_hi : IntegrableOn (fun u : ℝ =>
+      ((u : ℂ) ^ 4)⁻¹ * s.kerP .F τ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (Set.Ioi (2 / 3 : ℝ)) volume :=
+    integrableOn_vert_integrand (C := C) (by norm_num) hr2
+      (s.aestronglyMeasurable_kerP_ray_off .F hr1 hr2' hi1 (by norm_num)) hbd'
+  have hint_lo : IntegrableOn (fun u : ℝ =>
+      ((u : ℂ) ^ 4)⁻¹ * s.kerP .F τ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (Set.Ioc Y⁻¹ (2 / 3)) volume := by
+    obtain ⟨c1, c2⟩ := continuousOn_vert_factors (r2 := r2) (b := 2 / 3) (inv_pos.mpr hY0)
+    exact ((c1.mul (s.continuousOn_phi_axis_low hτ (inv_pos.mpr hY0))).mul
+      c2).integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self
+  rw [← Set.Ioc_union_Ioi_eq_Ioi hYinv.le]
+  exact hint_lo.union hint_hi
+
+/-- **Height independence above `τ`.** For a junction-box `τ` the rectangular operator of `Φ_s`
+does not change when the horizontal segments move from height `3/2` to any `Y > 3/2`. -/
+private lemma Sector.trect_three_halves_eq_high (s : Sector) {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox)
+    {Y r2 : ℝ} (hY : 3 / 2 < Y) (hr2 : 0 ≤ r2) :
+    TrectVal s (3 / 2) (s.kerP .F τ) (s.g3P .F τ) r2 =
+      TrectVal s Y (s.kerP .F τ) (s.g3P .F τ) r2 := by
+  have hτ' := hτ
+  obtain ⟨h1, h2, h3, h4⟩ := hτ'
+  have hτre : τ.re = (τ : ℂ).re := rfl
+  have hτim : τ.im = (τ : ℂ).im := rfl
+  have hr1 : 1 / 25 ≤ |τ.re| := by rw [abs_of_pos (by linarith)]; linarith
+  have hr2' : |τ.re| ≤ 7 / 8 := by rw [abs_of_pos (by linarith)]; linarith
+  have hi1 : 7 / 10 ≤ τ.im := by linarith
+  have hi2 : τ.im ≤ 7 / 5 := by linarith
+  obtain ⟨C, hC, hbd⟩ := s.exists_bound_lo_phi_on_ray
+  have hbd' : ∀ a : ℝ, 2 / 3 ≤ a → ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi a)),
+      ‖s.kerP .F τ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u) := by
+    intro a ha
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+    have hu' : a < u := hu
+    have hu0 : (0 : ℝ) < u := by linarith
+    rw [ofComplex_I_mul hu0]
+    exact hbd τ hr1 hr2' hi1 hi2 u hu0 (by linarith)
+  have hint_v := s.integrableOn_vert_junction hτ hY hr2
+  have hint_u := ((integrableOn_ray_integrands (C := C) hr2
+    (s.aestronglyMeasurable_kerP_ray_off .F hr1 hr2' hi1 one_pos)
+    (hbd' 1 (by norm_num))).2).mono_set (Set.Ioi_subset_Ioi (by norm_num : (1 : ℝ) ≤ 3 / 2))
+  have hEc : Continuous fun y : ℝ => cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ)) := by fun_prop
+  have hL := ((s.continuousOn_g3_high_line hτ 1 (Y := Y)).mul
+    hEc.continuousOn).intervalIntegrable_of_Icc (μ := volume) hY.le
+  have hR := ((s.continuousOn_g3_high_line hτ (-1) (Y := Y)).mul
+    hEc.continuousOn).intervalIntegrable_of_Icc (μ := volume) hY.le
+  have h0 := ((s.continuousOn_g3_high_line hτ 0 (Y := Y)).mul
+    hEc.continuousOn).intervalIntegrable_of_Icc (μ := volume) hY.le
+  simp only [Int.cast_one, Int.cast_neg, Int.cast_zero, zero_add] at hL hR h0
+  have key := TrectVal_sub_eq_of_rect_integrals s (Y₁ := 3 / 2) (Y₂ := Y) (by norm_num) hY
+    (φ := s.kerP .F τ) (g3 := s.g3P .F τ) (r2 := r2) (resL := 0) (resR := 0)
+    (s.g3P_def .F τ) (s.g3P_second_diff .F τ)
+    hint_v hint_u hL hR h0 (s.high_rectL hτ hY r2) (s.high_rectR hτ hY r2)
+  rw [sub_self, mul_zero, sub_eq_zero] at key
+  exact key
+
+end SampleShift3
+
+section SampleEst
+
+private lemma norm_cexp_pi_I_mul (w : ℂ) (r : ℝ) :
+    ‖cexp (π * I * w * (r : ℂ))‖ = Real.exp (-π * w.im * r) := by
+  rw [Complex.norm_exp]; congr 1; simp
+
+/-- Lipschitz bound in `r` for `r ↦ e^{πiwr}` on `[c, ∞)`, `Im w ≥ 0`. -/
+private lemma norm_cexp_sub_cexp_le {w : ℂ} (hw : 0 ≤ w.im) {a b c : ℝ} (ha : c ≤ a) (hb : c ≤ b) :
+    ‖cexp (π * I * w * (a : ℂ)) - cexp (π * I * w * (b : ℂ))‖ ≤
+      π * ‖w‖ * |a - b| * Real.exp (-π * w.im * c) := by
+  wlog hab : b ≤ a generalizing a b
+  · rw [norm_sub_rev, abs_sub_comm]; exact this hb ha (le_of_not_ge hab)
+  have hd : ∀ x ∈ Set.Icc b a, HasDerivWithinAt (fun r : ℝ => cexp (π * I * w * (r : ℂ)))
+      (cexp (π * I * w * (x : ℂ)) * (π * I * w)) (Set.Icc b a) x := by
+    intro x _
+    have h := ((Complex.ofRealCLM.hasDerivAt (x := x)).const_mul (π * I * w)).cexp
+    simpa using h.hasDerivWithinAt
+  have hbd : ∀ x ∈ Set.Ico b a,
+      ‖cexp (π * I * w * (x : ℂ)) * (π * I * w)‖ ≤ π * ‖w‖ * Real.exp (-π * w.im * c) := by
+    intro x hx
+    rw [norm_mul, norm_cexp_pi_I_mul, norm_mul, norm_mul, Complex.norm_I, Complex.norm_real,
+      Real.norm_of_nonneg Real.pi_pos.le, mul_one]
+    have : Real.exp (-π * w.im * x) ≤ Real.exp (-π * w.im * c) := by
+      apply Real.exp_le_exp.mpr
+      have : c ≤ x := hb.trans hx.1
+      nlinarith [Real.pi_pos, mul_nonneg Real.pi_pos.le hw]
+    have h0 : 0 ≤ π * ‖w‖ := by positivity
+    nlinarith
+  have := norm_image_sub_le_of_norm_deriv_le_segment' hd hbd a ⟨hab, le_rfl⟩
+  rw [abs_of_nonneg (by linarith)]
+  linarith
+
+/-- The ray factor `e^{-πir²} + e^{πir²} - 2` vanishes to second order at `r² = 2m`. -/
+private lemma norm_ray_factor_le (m : ℕ) (r2 : ℝ) :
+    ‖cexp (-π * I * (r2 : ℂ)) + cexp (π * I * (r2 : ℂ)) - 2‖ ≤ π ^ 2 * (r2 - 2 * m) ^ 2 := by
+  have hcos : cexp (-π * I * (r2 : ℂ)) + cexp (π * I * (r2 : ℂ)) - 2 =
+      ((2 * (Real.cos (π * (r2 - 2 * m)) - 1) : ℝ) : ℂ) := by
+    have h1 : Real.cos (π * (r2 - 2 * m)) = Real.cos (π * r2) := by
+      rw [show π * (r2 - 2 * m) = π * r2 - (m : ℕ) * (2 * π) by ring]
+      exact Real.cos_sub_nat_mul_two_pi _ _
+    rw [h1]
+    push_cast
+    rw [Complex.cos, show (π : ℂ) * r2 * I = π * I * r2 by ring,
+      show -((π : ℂ) * r2) * I = -π * I * r2 by ring]
+    ring
+  rw [hcos, Complex.norm_real, Real.norm_eq_abs]
+  have hc := Real.one_sub_sq_div_two_le_cos (x := π * (r2 - 2 * m))
+  have hc1 := Real.cos_le_one (π * (r2 - 2 * m))
+  rw [abs_of_nonpos (by linarith)]
+  nlinarith
+
+end SampleEst
+
+section SampleEst2
+
+/-- Estimates for a horizontal segment integral `∫_l^{l+1} g(x) e^{πi(x+iY)r} dx`. -/
+private lemma seg_est {g : ℝ → ℂ} {l Y M a b : ℝ} (hY : 0 ≤ Y) (hl : -1 ≤ l) (hl0 : l ≤ 0)
+    (hg : ContinuousOn g (Set.Icc l (l + 1))) (hM : ∀ x ∈ Set.Icc l (l + 1), ‖g x‖ ≤ M)
+    (ha : 1 ≤ a) (hb : 1 ≤ b) :
+    ‖(∫ x in l..l + 1, g x * cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (a : ℂ))) -
+        ∫ x in l..l + 1, g x * cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (b : ℂ))‖ ≤
+      M * (π * (1 + Y)) * |a - b| * Real.exp (-π * Y) ∧
+    ‖∫ x in l..l + 1, g x * cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (a : ℂ))‖ ≤
+      M * Real.exp (-π * Y) := by
+  have hll : l ≤ l + 1 := by linarith
+  have hE : ∀ r : ℝ, Continuous fun x : ℝ => cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r : ℂ)) :=
+    fun r => by fun_prop
+  have hi : ∀ r : ℝ, IntervalIntegrable
+      (fun x : ℝ => g x * cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r : ℂ))) volume l (l + 1) :=
+    fun r => (hg.mul (hE r).continuousOn).intervalIntegrable_of_Icc hll
+  have hx : ∀ x ∈ Set.uIoc l (l + 1), x ∈ Set.Icc l (l + 1) ∧ |x| ≤ 1 := by
+    intro x hx
+    rw [Set.uIoc_of_le hll] at hx
+    exact ⟨⟨hx.1.le, hx.2⟩, abs_le.mpr ⟨by linarith [hx.1], by linarith [hx.2]⟩⟩
+  have hw : ∀ x : ℝ, |x| ≤ 1 → ‖(x : ℂ) + (Y : ℂ) * I‖ ≤ 1 + Y := by
+    intro x hx
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Complex.norm_real,
+      Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hY]
+    linarith
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM l ⟨le_rfl, hll⟩)
+  constructor
+  · rw [← intervalIntegral.integral_sub (hi a) (hi b)]
+    have := intervalIntegral.norm_integral_le_of_norm_le_const (a := l) (b := l + 1)
+      (C := M * (π * (1 + Y)) * |a - b| * Real.exp (-π * Y))
+      (f := fun x : ℝ => g x * cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (a : ℂ)) -
+        g x * cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (b : ℂ))) (fun x hxx => by
+      obtain ⟨hxI, hx1⟩ := hx x hxx
+      rw [← mul_sub, norm_mul]
+      have h1 := norm_cexp_sub_cexp_le (w := (x : ℂ) + (Y : ℂ) * I) (by simpa using hY) ha hb
+      have him : ((x : ℂ) + (Y : ℂ) * I).im = Y := by simp
+      rw [him, mul_one] at h1
+      have h2 : π * ‖(x : ℂ) + (Y : ℂ) * I‖ * |a - b| * Real.exp (-π * Y) ≤
+          π * (1 + Y) * |a - b| * Real.exp (-π * Y) := by
+        gcongr; exact hw x hx1
+      calc ‖g x‖ * ‖_‖ ≤ M * (π * (1 + Y) * |a - b| * Real.exp (-π * Y)) := by
+            gcongr
+            · exact hM x hxI
+            · exact h1.trans h2
+        _ = M * (π * (1 + Y)) * |a - b| * Real.exp (-π * Y) := by ring)
+    rw [show l + 1 - l = 1 by ring, abs_one, mul_one] at this
+    exact this
+  · have := intervalIntegral.norm_integral_le_of_norm_le_const (a := l) (b := l + 1)
+      (C := M * Real.exp (-π * Y))
+      (f := fun x : ℝ => g x * cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (a : ℂ))) (fun x hxx => by
+      obtain ⟨hxI, -⟩ := hx x hxx
+      rw [norm_mul, norm_cexp_pi_I_mul]
+      have him : ((x : ℂ) + (Y : ℂ) * I).im = Y := by simp
+      rw [him]
+      have he : Real.exp (-π * Y * a) ≤ Real.exp (-π * Y) :=
+        Real.exp_le_exp.mpr (by
+          have h1 := mul_le_mul_of_nonneg_left ha (mul_nonneg Real.pi_pos.le hY)
+          nlinarith)
+      exact mul_le_mul (hM x hxI) he (by positivity) hM0)
+    rw [show l + 1 - l = 1 by ring, abs_one, mul_one] at this
+    exact this
+
+private lemma mul_exp_neg_le_one (x : ℝ) : x * Real.exp (-x) ≤ 1 := by
+  have h := Real.add_one_le_exp x
+  have hpos := Real.exp_pos (-x)
+  have : Real.exp x * Real.exp (-x) = 1 := by rw [← Real.exp_add]; simp
+  nlinarith
+
+/-- Estimates for the upper axis integral `TupVal Y φ r`, given `‖φ(it)‖ ≤ C e^{-πt}`. -/
+private lemma up_est {φ : ℍ → ℂ} {C Y a b : ℝ} (hC : 0 ≤ C) (hY : 1 ≤ Y)
+    (hmeas : AEStronglyMeasurable (fun u : ℝ => φ (ofComplex (I * (u : ℂ))))
+      (volume.restrict (Set.Ioi (1 : ℝ))))
+    (hbd : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi (1 : ℝ))),
+      ‖φ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u))
+    (ha : 1 ≤ a) (hb : 1 ≤ b) :
+    ‖TupVal Y φ a - TupVal Y φ b‖ ≤ 2 * (C * |a - b| * (Real.exp (-π * Y) / π)) ∧
+      ‖TupVal Y φ a‖ ≤ 2 * (C * (Real.exp (-π * Y) / π)) := by
+  have hsub : Set.Ioi Y ⊆ Set.Ioi 1 := Set.Ioi_subset_Ioi hY
+  have hint : ∀ r : ℝ, 0 ≤ r → IntegrableOn
+      (fun t : ℝ => φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r : ℂ))) (Set.Ioi Y) :=
+    fun r hr => ((integrableOn_ray_integrands hr hmeas hbd).2).mono_set hsub
+  have hbdY : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi Y)),
+      ‖φ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u) ∧ Y < u := by
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub hbd,
+      ae_restrict_mem measurableSet_Ioi] with u h1 h2 using ⟨h1, h2⟩
+  have hexpI : IntegrableOn (fun t : ℝ => Real.exp (-π * t)) (Set.Ioi Y) :=
+    exp_neg_integrableOn_Ioi Y Real.pi_pos
+  have hval : ∫ t in Set.Ioi Y, Real.exp (-π * t) = Real.exp (-π * Y) / π := by
+    rw [integral_exp_mul_Ioi (by linarith [Real.pi_pos]) Y]; field_simp
+  have hcx : ∀ t r : ℝ, cexp (-π * (t : ℂ) * (r : ℂ)) = cexp (π * I * (I * (t : ℂ)) * (r : ℂ)) := by
+    intro t r; congr 1; ring_nf; rw [Complex.I_sq]; ring
+  constructor
+  · unfold TupVal
+    rw [← mul_sub, ← integral_sub (hint a (by linarith)) (hint b (by linarith)), norm_mul,
+      norm_mul, Complex.norm_I, mul_one, Complex.norm_ofNat]
+    gcongr
+    have hb' : ∀ᵐ (t : ℝ) ∂(volume.restrict (Set.Ioi Y)),
+        ‖φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (a : ℂ)) -
+          φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (b : ℂ))‖ ≤
+        C * |a - b| * Real.exp (-π * t) := by
+      filter_upwards [hbdY] with t ⟨ht, htY⟩
+      have ht0 : 0 < t := by linarith
+      rw [← mul_sub, norm_mul, hcx, hcx]
+      have h1 := norm_cexp_sub_cexp_le (w := I * (t : ℂ)) (by simp; linarith) ha hb
+      have hn : ‖I * (t : ℂ)‖ = t := by
+        rw [norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_of_nonneg ht0.le]
+      have him : (I * (t : ℂ)).im = t := by simp
+      rw [hn, him, mul_one] at h1
+      have hk := mul_exp_neg_le_one (π * t)
+      have hE : 0 ≤ Real.exp (-π * t) := (Real.exp_pos _).le
+      calc ‖φ (ofComplex (I * (t : ℂ)))‖ * ‖_‖
+          ≤ (C * Real.exp (-π * t)) * (π * t * |a - b| * Real.exp (-π * t)) :=
+            mul_le_mul ht h1 (norm_nonneg _) (by positivity)
+        _ = C * |a - b| * Real.exp (-π * t) * ((π * t) * Real.exp (-(π * t))) := by
+            rw [show -(π * t) = -π * t by ring]; ring
+        _ ≤ C * |a - b| * Real.exp (-π * t) * 1 := by gcongr
+        _ = C * |a - b| * Real.exp (-π * t) := mul_one _
+    refine (norm_integral_le_of_norm_le (hexpI.const_mul (C * |a - b|)) hb').trans (le_of_eq ?_)
+    rw [integral_const_mul, hval]
+  · unfold TupVal
+    rw [norm_mul, norm_mul, Complex.norm_I, mul_one, Complex.norm_ofNat]
+    gcongr
+    have hb' : ∀ᵐ (t : ℝ) ∂(volume.restrict (Set.Ioi Y)),
+        ‖φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (a : ℂ))‖ ≤ C * Real.exp (-π * t) := by
+      filter_upwards [hbdY] with t ⟨ht, htY⟩
+      have ht0 : 0 < t := by linarith
+      rw [norm_mul, hcx, norm_cexp_pi_I_mul]
+      have him : (I * (t : ℂ)).im = t := by simp
+      rw [him]
+      have : Real.exp (-π * t * a) ≤ 1 := Real.exp_le_one_iff.mpr (by
+        have := mul_nonneg (mul_nonneg Real.pi_pos.le ht0.le) (by linarith : (0 : ℝ) ≤ a)
+        nlinarith)
+      calc ‖φ (ofComplex (I * (t : ℂ)))‖ * Real.exp (-π * t * a)
+          ≤ C * Real.exp (-π * t) * 1 :=
+            mul_le_mul ht this (Real.exp_pos _).le (by positivity)
+        _ = C * Real.exp (-π * t) := mul_one _
+    refine (norm_integral_le_of_norm_le (hexpI.const_mul C) hb').trans (le_of_eq ?_)
+    rw [integral_const_mul, hval]
+
+end SampleEst2
+
+section SampleHigh
+
+/-- `K (2 + Y)³ e^{-πY}` becomes as small as wanted for large `Y`. -/
+private lemma exists_rho_le {K : ℝ} (hK : 0 ≤ K) (Y₁ : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ Y : ℝ, Y₁ ≤ Y ∧ 2 ≤ Y ∧ K * (2 + Y) ^ 3 * Real.exp (-π * Y) ≤ ε := by
+  refine ⟨max (max Y₁ 2) (192 * K / ε + 1), le_trans (le_max_left _ _) (le_max_left _ _),
+    le_trans (le_max_right _ _) (le_max_left _ _), ?_⟩
+  set Y := max (max Y₁ 2) (192 * K / ε + 1)
+  have hY2 : 2 ≤ Y := le_trans (le_max_right _ _) (le_max_left _ _)
+  have hYK : 192 * K / ε + 1 ≤ Y := le_max_right _ _
+  have hY0 : 0 < Y := by linarith
+  have h4 := Real.pow_div_factorial_le_exp Y hY0.le 4
+  norm_num [Nat.factorial] at h4
+  have he1 : Real.exp (-π * Y) ≤ Real.exp (-Y) :=
+    Real.exp_le_exp.mpr (by nlinarith [Real.two_le_pi])
+  have he2 : Real.exp (-Y) ≤ 24 / Y ^ 4 := by
+    rw [Real.exp_neg, inv_eq_one_div, div_le_div_iff₀ (Real.exp_pos _) (by positivity)]
+    linarith
+  have hp : (2 + Y) ^ 3 ≤ 8 * Y ^ 3 := by
+    have : 2 + Y ≤ 2 * Y := by linarith
+    calc (2 + Y) ^ 3 ≤ (2 * Y) ^ 3 := by gcongr
+      _ = 8 * Y ^ 3 := by ring
+  have hprod : (2 + Y) ^ 3 * Real.exp (-π * Y) ≤ 192 / Y := by
+    calc (2 + Y) ^ 3 * Real.exp (-π * Y) ≤ (8 * Y ^ 3) * (24 / Y ^ 4) :=
+          mul_le_mul hp (he1.trans he2) (Real.exp_pos _).le (by positivity)
+      _ = 192 / Y := by field_simp; ring
+  calc K * (2 + Y) ^ 3 * Real.exp (-π * Y) = K * ((2 + Y) ^ 3 * Real.exp (-π * Y)) := by ring
+    _ ≤ K * (192 / Y) := mul_le_mul_of_nonneg_left hprod hK
+    _ ≤ ε := by
+      rw [mul_div_assoc', div_le_iff₀ hY0]
+      have : 192 * K / ε ≤ Y := by linarith
+      rw [div_le_iff₀ hε] at this
+      linarith
+
+/-- Bound for `g3_s(τ, t + iY)`, `|t| ≤ 1`, high up. -/
+private lemma Sector.norm_g3_line_le (s : Sector) {τ : ℍ} {C Y₀ Y t : ℝ}
+    (hg : ∀ w : ℍ, Y₀ ≤ w.im → ‖s.g3 τ w‖ ≤ C * (1 + ‖(w : ℂ)‖) ^ 2) (hC : 0 ≤ C)
+    (hY₀ : 1 / 2 ≤ Y₀) (hY : Y₀ ≤ Y) (ht : |t| ≤ 1) :
+    ‖s.g3P .F τ (ofComplex ((t : ℂ) + (Y : ℂ) * I))‖ ≤ C * (2 + Y) ^ 2 := by
+  have h0 : 0 < ((t : ℂ) + (Y : ℂ) * I).im := by simp; linarith
+  have hw : ((ofComplex ((t : ℂ) + (Y : ℂ) * I) : ℍ) : ℂ) = (t : ℂ) + (Y : ℂ) * I := by
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos h0]
+  have him : Y₀ ≤ (ofComplex ((t : ℂ) + (Y : ℂ) * I)).im := by
+    change Y₀ ≤ ((ofComplex ((t : ℂ) + (Y : ℂ) * I) : ℍ) : ℂ).im
+    rw [hw]; simpa using hY
+  refine (hg _ him).trans ?_
+  rw [hw]
+  have hn : ‖(t : ℂ) + (Y : ℂ) * I‖ ≤ 1 + Y := by
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Complex.norm_real,
+      Real.norm_eq_abs, Real.norm_of_nonneg (by linarith)]
+    linarith
+  have h1 : 0 ≤ 1 + ‖(t : ℂ) + (Y : ℂ) * I‖ := by positivity
+  have h2 : 1 + ‖(t : ℂ) + (Y : ℂ) * I‖ ≤ 2 + Y := by linarith
+  gcongr
+
+private lemma Sector.continuousOn_g3_seg (s : Sector) {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox) {Y : ℝ}
+    (hY : 7 / 5 ≤ Y) (c l : ℝ) :
+    ContinuousOn (fun x : ℝ => s.g3P .F τ (ofComplex (((x + c : ℝ) : ℂ) + (Y : ℂ) * I)))
+      (Set.Icc l (l + 1)) := by
+  intro x _
+  have hd := s.differentiableAt_g3_high hτ (w := ((x + c : ℝ) : ℂ) + (Y : ℂ) * I)
+    (by simp; linarith)
+  exact (hd.continuousAt.comp_of_eq
+    (by fun_prop : Continuous fun x : ℝ => ((x + c : ℝ) : ℂ) + (Y : ℂ) * I).continuousAt
+      rfl).continuousWithinAt
+
+/-- **High-contour estimates.** For a junction-box `τ` the upper part
+`R_Y = I_horL + I_horR + I_up` of the rectangular operator of `Φ_s` is `O((2+Y)³ e^{-πY})`, and
+so is its Lipschitz constant in `r² ≥ 1`. -/
+private lemma Sector.exists_junction_high_est (s : Sector) {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox) :
+    ∃ K Y₁ : ℝ, 0 ≤ K ∧ 3 / 2 ≤ Y₁ ∧ ∀ Y, Y₁ ≤ Y → ∀ a b : ℝ, 1 ≤ a → 1 ≤ b →
+      ‖(ThorLVal Y (s.g3P .F τ) a + ThorRVal Y (s.g3P .F τ) a + TupVal Y (s.kerP .F τ) a) -
+        (ThorLVal Y (s.g3P .F τ) b + ThorRVal Y (s.g3P .F τ) b + TupVal Y (s.kerP .F τ) b)‖ ≤
+          K * (2 + Y) ^ 3 * Real.exp (-π * Y) * |a - b| ∧
+      ‖ThorLVal Y (s.g3P .F τ) a + ThorRVal Y (s.g3P .F τ) a + TupVal Y (s.kerP .F τ) a‖ ≤
+          K * (2 + Y) ^ 3 * Real.exp (-π * Y) := by
+  have hτ' := hτ
+  obtain ⟨h1, h2, h3, h4⟩ := hτ'
+  have hτre : τ.re = (τ : ℂ).re := rfl
+  have hτim : τ.im = (τ : ℂ).im := rfl
+  have hr1 : 1 / 25 ≤ |τ.re| := by rw [abs_of_pos (by linarith)]; linarith
+  have hr2' : |τ.re| ≤ 7 / 8 := by rw [abs_of_pos (by linarith)]; linarith
+  have hi1 : 7 / 10 ≤ τ.im := by linarith
+  have hi2 : τ.im ≤ 7 / 5 := by linarith
+  obtain ⟨C, Y₀, hC, hY₀, hg⟩ := s.exists_g3_high_bound τ (by linarith) (by linarith)
+  obtain ⟨Cφ, hCφ, hbdφ⟩ := s.exists_bound_lo_phi_on_ray
+  have hbd1 : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi (1 : ℝ))),
+      ‖s.kerP .F τ (ofComplex (I * (u : ℂ)))‖ ≤ Cφ * Real.exp (-π * u) := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+    have hu' : (1 : ℝ) < u := hu
+    have hu0 : (0 : ℝ) < u := by linarith
+    rw [ofComplex_I_mul hu0]
+    exact hbdφ τ hr1 hr2' hi1 hi2 u hu0 (by linarith)
+  have hmeas := s.aestronglyMeasurable_kerP_ray_off .F hr1 hr2' hi1 one_pos
+  refine ⟨2 * C * π + 2 * Cφ, max Y₀ (3 / 2), by positivity, le_max_right _ _, ?_⟩
+  intro Y hY a b ha hb
+  have hYY₀ : Y₀ ≤ Y := le_trans (le_max_left _ _) hY
+  have hY32 : 3 / 2 ≤ Y := le_trans (le_max_right _ _) hY
+  have hY0 : 0 ≤ Y := by linarith
+  set e := Real.exp (-π * Y) with he_def
+  have he0 : 0 ≤ e := (Real.exp_pos _).le
+  have hM0 : 0 ≤ C * (2 + Y) ^ 2 := by positivity
+  -- left segment
+  have hbL : ∀ x ∈ Set.Icc (-1 : ℝ) (-1 + 1),
+      ‖s.g3P .F τ (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I))‖ ≤ C * (2 + Y) ^ 2 := by
+    intro x hx
+    exact s.norm_g3_line_le hg hC hY₀ hYY₀ (by rw [abs_le]; constructor <;> linarith [hx.1, hx.2])
+  obtain ⟨sL1, sL2⟩ := seg_est (l := -1) (a := a) (b := b) hY0 le_rfl (by norm_num)
+    (s.continuousOn_g3_seg hτ (by linarith) 1 (-1)) hbL ha hb
+  -- right segment
+  have hbR : ∀ x ∈ Set.Icc (0 : ℝ) (0 + 1),
+      ‖s.g3P .F τ (ofComplex (((x + -1 : ℝ) : ℂ) + (Y : ℂ) * I))‖ ≤ C * (2 + Y) ^ 2 := by
+    intro x hx
+    exact s.norm_g3_line_le hg hC hY₀ hYY₀ (by rw [abs_le]; constructor <;> linarith [hx.1, hx.2])
+  obtain ⟨sR1, sR2⟩ := seg_est (l := 0) (a := a) (b := b) hY0 (by norm_num) le_rfl
+    (s.continuousOn_g3_seg hτ (by linarith) (-1) 0) hbR ha hb
+  -- up integral
+  obtain ⟨u1, u2⟩ := up_est (Y := Y) hCφ.le (by linarith) hmeas hbd1 ha hb
+  rw [show (-1 : ℝ) + 1 = 0 by norm_num] at sL1 sL2
+  rw [zero_add] at sR1 sR2
+  simp only [← sub_eq_add_neg] at sR1 sR2
+  have hL : ∀ r, ThorLVal Y (s.g3P .F τ) r = ∫ x in (-1 : ℝ)..0,
+      s.g3P .F τ (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+        cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r : ℂ)) := fun r => rfl
+  have hR : ∀ r, ThorRVal Y (s.g3P .F τ) r = -∫ x in (0 : ℝ)..1,
+      s.g3P .F τ (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+        cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r : ℂ)) := fun r => rfl
+  have hpi : 1 ≤ π := by linarith [Real.two_le_pi]
+  have hP1 : 1 ≤ (2 + Y) ^ 3 := one_le_pow₀ (by linarith)
+  have hP2 : (2 + Y) ^ 2 ≤ (2 + Y) ^ 3 := pow_le_pow_right₀ (by linarith) (by norm_num)
+  have hP3 : (2 + Y) ^ 2 * (1 + Y) ≤ (2 + Y) ^ 3 := by
+    rw [pow_succ]; exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+  have hdiv : e / π ≤ e := div_le_self he0 hpi
+  have hab := abs_nonneg (a - b)
+  constructor
+  · rw [hL, hL, hR, hR]
+    have heq : ∀ A B P Q U V : ℂ, (A + -P + U) - (B + -Q + V) = (A - B) - (P - Q) + (U - V) :=
+      fun _ _ _ _ _ _ => by ring
+    rw [heq]
+    refine (norm_add_le _ _).trans ((add_le_add (norm_sub_le _ _) le_rfl).trans ?_)
+    refine (add_le_add (add_le_add sL1 sR1) u1).trans ?_
+    have k1 : C * (2 + Y) ^ 2 * (π * (1 + Y)) * |a - b| * e ≤
+        C * π * (2 + Y) ^ 3 * e * |a - b| := by
+      calc C * (2 + Y) ^ 2 * (π * (1 + Y)) * |a - b| * e
+          = (C * π * e * |a - b|) * ((2 + Y) ^ 2 * (1 + Y)) := by ring
+        _ ≤ (C * π * e * |a - b|) * (2 + Y) ^ 3 :=
+            mul_le_mul_of_nonneg_left hP3 (by positivity)
+        _ = _ := by ring
+    have k2 : 2 * (Cφ * |a - b| * (e / π)) ≤ 2 * Cφ * (2 + Y) ^ 3 * e * |a - b| := by
+      calc 2 * (Cφ * |a - b| * (e / π)) ≤ 2 * (Cφ * |a - b| * (e * (2 + Y) ^ 3)) := by
+            gcongr; exact hdiv.trans (le_mul_of_one_le_right he0 hP1)
+        _ = _ := by ring
+    nlinarith [k1, k2]
+  · rw [hL, hR]
+    refine (norm_add_le _ _).trans ((add_le_add (norm_add_le _ _) le_rfl).trans ?_)
+    rw [norm_neg]
+    refine (add_le_add (add_le_add sL2 sR2) u2).trans ?_
+    have k1 : C * (2 + Y) ^ 2 * e ≤ C * π * (2 + Y) ^ 3 * e := by
+      have : (2 + Y) ^ 2 ≤ π * (2 + Y) ^ 3 := hP2.trans (le_mul_of_one_le_left (by positivity) hpi)
+      calc C * (2 + Y) ^ 2 * e = (C * e) * (2 + Y) ^ 2 := by ring
+        _ ≤ (C * e) * (π * (2 + Y) ^ 3) := mul_le_mul_of_nonneg_left this (by positivity)
+        _ = _ := by ring
+    have k2 : 2 * (Cφ * (e / π)) ≤ 2 * Cφ * (2 + Y) ^ 3 * e := by
+      calc 2 * (Cφ * (e / π)) ≤ 2 * (Cφ * (e * (2 + Y) ^ 3)) := by
+            gcongr; exact hdiv.trans (le_mul_of_one_le_right he0 hP1)
+        _ = _ := by ring
+    nlinarith [k1, k2]
+
+end SampleHigh
+
+section SampleZero
+
+private lemma ray_factor_eq_zero (m : ℕ) :
+    cexp (-π * I * ((2 * m : ℝ) : ℂ)) + cexp (π * I * ((2 * m : ℝ) : ℂ)) - 2 = 0 := by
+  have h := norm_ray_factor_le m (2 * m)
+  have h0 : π ^ 2 * ((2 * m : ℝ) - 2 * m) ^ 2 = 0 := by ring
+  rw [h0] at h
+  exact norm_le_zero_iff.mp h
+
+private lemma Sector.traysVal_two_mul (s : Sector) (Y : ℝ) (φ : ℍ → ℂ) (m : ℕ) :
+    TraysVal s Y φ (2 * m) = 0 := by
+  rw [TraysVal, ray_factor_eq_zero, zero_mul]
+
+private lemma trectVal_eq_half (s : Sector) (Y : ℝ) (φ g3 : ℍ → ℂ) (r2 : ℝ) :
+    TrectVal s Y φ g3 r2 = (1 / 2 : ℂ) *
+      (TraysVal s Y φ r2 + (ThorLVal Y g3 r2 + ThorRVal Y g3 r2 + TupVal Y φ r2)) := by
+  rw [TrectVal]; ring
+
+/-- **Sample values vanish.** The `3/2`-height rectangular operator of `Φ_s` vanishes at
+`r² = 2m`, `m ≥ 1`, for a junction-box `τ`. -/
+private lemma Sector.trect_three_halves_two_mul (s : Sector) {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox)
+    {m : ℕ} (hm : 1 ≤ m) :
+    TrectVal s (3 / 2) (s.kerP .F τ) (s.g3P .F τ) (2 * m) = 0 := by
+  obtain ⟨K, Y₁, hK, hY₁, hest⟩ := s.exists_junction_high_est hτ
+  have hm1 : (1 : ℝ) ≤ 2 * m := by
+    have : (1 : ℝ) ≤ m := by exact_mod_cast hm
+    linarith
+  by_contra hne
+  have hpos := norm_pos_iff.mpr hne
+  obtain ⟨Y, hY, hY2, hρ⟩ := exists_rho_le hK (max Y₁ 2) hpos
+  have hYY₁ : Y₁ ≤ Y := le_trans (le_max_left _ _) hY
+  have hY32 : 3 / 2 < Y := by linarith [le_trans (le_max_right _ _) hY]
+  have hval := (hest Y hYY₁ (2 * m) (2 * m) hm1 hm1).2
+  have heq := s.trect_three_halves_eq_high hτ hY32 (r2 := 2 * m) (by linarith)
+  rw [heq, trectVal_eq_half, s.traysVal_two_mul, zero_add, norm_mul] at hpos
+  rw [heq, trectVal_eq_half, s.traysVal_two_mul, zero_add, norm_mul] at hρ
+  have h12 : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by norm_num
+  rw [h12] at hρ hpos
+  linarith
+
+private lemma Sector.junction_R_two_mul (s : Sector) {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox)
+    {m : ℕ} (hm : 1 ≤ m) {Y : ℝ} (hY : 3 / 2 < Y) :
+    ThorLVal Y (s.g3P .F τ) (2 * m) + ThorRVal Y (s.g3P .F τ) (2 * m) +
+      TupVal Y (s.kerP .F τ) (2 * m) = 0 := by
+  have h := s.trect_three_halves_two_mul hτ hm
+  rw [s.trect_three_halves_eq_high hτ hY (by positivity), trectVal_eq_half,
+    s.traysVal_two_mul, zero_add] at h
+  simpa using h
+
+private lemma Sector.norm_tvertVal_le (s : Sector) {Y : ℝ} {φ : ℍ → ℂ} (hY : 0 < Y)
+    (hint : IntegrableOn (fun u : ℝ =>
+      ((u : ℂ) ^ 4)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * ((0 : ℝ) : ℂ) / (u : ℂ)))
+      (Set.Ioi Y⁻¹) volume) {r2 : ℝ} (hr2 : 0 ≤ r2) :
+    ‖TvertVal s Y φ r2‖ ≤ ∫ u in Set.Ioi Y⁻¹,
+      ‖((u : ℂ) ^ 4)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * ((0 : ℝ) : ℂ) / (u : ℂ))‖ := by
+  have hsign : ‖-s.sign * I‖ = 1 := by
+    cases s <;> simp [Sector.sign]
+  rw [TvertVal, norm_mul, hsign, one_mul]
+  refine norm_integral_le_of_norm_le hint.norm ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+  have hu0 : 0 < u := (inv_pos.mpr hY).trans hu
+  rw [norm_mul, norm_mul (((u : ℂ) ^ 4)⁻¹ * _)]
+  refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+  have h0 : ‖cexp (-π * ((0 : ℝ) : ℂ) / (u : ℂ))‖ = 1 := by simp
+  rw [h0, Complex.norm_exp]
+  have : (-π * (r2 : ℂ) / (u : ℂ)).re = -π * r2 / u := by
+    rw [show (-π * (r2 : ℂ) / (u : ℂ)) = ((-π * r2 / u : ℝ) : ℂ) by push_cast; ring,
+      Complex.ofReal_re]
+  rw [this, Real.exp_le_one_iff]
+  have : 0 ≤ π * r2 / u := by positivity
+  rw [neg_mul, neg_div]; linarith
+
+/-- **Sample derivatives vanish.** The `3/2`-height rectangular operator of `Φ_s` has derivative
+`0` in `r²` at `r² = 2m`, `m ≥ 1`, for a junction-box `τ`. -/
+private lemma Sector.hasDerivAt_trect_three_halves_two_mul (s : Sector) {τ : ℍ}
+    (hτ : (τ : ℂ) ∈ junctionBox) {m : ℕ} (hm : 1 ≤ m) :
+    HasDerivAt (fun r2 : ℝ => TrectVal s (3 / 2) (s.kerP .F τ) (s.g3P .F τ) r2) 0 (2 * m) := by
+  obtain ⟨K, Y₁, hK, hY₁, hest⟩ := s.exists_junction_high_est hτ
+  have hm1 : (2 : ℝ) ≤ 2 * m := by
+    have : (1 : ℝ) ≤ m := by exact_mod_cast hm
+    linarith
+  rw [hasDerivAt_iff_isLittleO, Asymptotics.isLittleO_iff]
+  intro c hc
+  obtain ⟨Y, hY, hY2, hρ⟩ := exists_rho_le hK (max Y₁ 2) hc
+  have hYY₁ : Y₁ ≤ Y := le_trans (le_max_left _ _) hY
+  have hY32 : 3 / 2 < Y := by linarith [le_trans (le_max_right _ _) hY]
+  have hY0 : 0 < Y := by linarith
+  have hint := s.integrableOn_vert_junction hτ hY32 (r2 := 0) le_rfl
+  set V := ∫ u in Set.Ioi Y⁻¹, ‖((u : ℂ) ^ 4)⁻¹ * s.kerP .F τ (ofComplex (I * (u : ℂ))) *
+    cexp (-π * ((0 : ℝ) : ℂ) / (u : ℂ))‖ with hV
+  have hV0 : 0 ≤ V := setIntegral_nonneg measurableSet_Ioi fun _ _ => norm_nonneg _
+  set δ := min 1 (c / (π ^ 2 * (V + 1))) with hδ
+  have hδ0 : 0 < δ := lt_min one_pos (by positivity)
+  filter_upwards [Metric.ball_mem_nhds ((2 : ℝ) * m) hδ0] with r2 hr2
+  rw [Metric.mem_ball, Real.dist_eq] at hr2
+  have hh1 : |r2 - 2 * m| < 1 := hr2.trans_le (min_le_left _ _)
+  have hh2 : |r2 - 2 * m| ≤ c / (π ^ 2 * (V + 1)) := hr2.le.trans (min_le_right _ _)
+  have hr1 : 1 ≤ r2 := by rw [abs_lt] at hh1; linarith
+  rw [s.trect_three_halves_two_mul hτ hm, sub_zero, smul_zero, sub_zero,
+    s.trect_three_halves_eq_high hτ hY32 (by linarith), trectVal_eq_half, norm_mul,
+    Real.norm_eq_abs]
+  have h12 : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by norm_num
+  rw [h12]
+  have hR := (hest Y hYY₁ r2 (2 * m) hr1 (by linarith)).1
+  rw [s.junction_R_two_mul hτ hm hY32, sub_zero] at hR
+  have hT : ‖TraysVal s Y (s.kerP .F τ) r2‖ ≤ c * |r2 - 2 * m| := by
+    rw [TraysVal, norm_mul]
+    have hf := norm_ray_factor_le m r2
+    have hv := s.norm_tvertVal_le hY0 hint (by linarith : 0 ≤ r2)
+    have hπ : 0 < π ^ 2 * (V + 1) := by positivity
+    have hk : π ^ 2 * |r2 - 2 * m| * V ≤ c := by
+      have := mul_le_mul_of_nonneg_left hh2 hπ.le
+      rw [mul_div_cancel₀ _ hπ.ne'] at this
+      nlinarith [abs_nonneg (r2 - 2 * m), sq_nonneg π]
+    calc _ ≤ (π ^ 2 * (r2 - 2 * m) ^ 2) * V :=
+          mul_le_mul hf hv (norm_nonneg _) (by positivity)
+      _ = (π ^ 2 * |r2 - 2 * m| * V) * |r2 - 2 * m| := by
+          rw [show (r2 - 2 * m) ^ 2 = |r2 - 2 * m| ^ 2 from (sq_abs _).symm]; ring
+      _ ≤ c * |r2 - 2 * m| := mul_le_mul_of_nonneg_right hk (abs_nonneg _)
+  have hR' : ‖ThorLVal Y (s.g3P .F τ) r2 + ThorRVal Y (s.g3P .F τ) r2 +
+      TupVal Y (s.kerP .F τ) r2‖ ≤ c * |r2 - 2 * m| :=
+    hR.trans (mul_le_mul_of_nonneg_right hρ (abs_nonneg _))
+  calc 1 / 2 * ‖_‖ ≤ 1 / 2 * (c * |r2 - 2 * m| + c * |r2 - 2 * m|) :=
+        mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (add_le_add hT hR')) (by norm_num)
+    _ = c * |r2 - 2 * m| := by ring
+
+end SampleZero
+
+section SampleJunction
+
+private lemma norm_realIncl_sq_eight (r : ℝ) : ‖(realIncl r : E8)‖ ^ 2 = r ^ 2 := by
+  rw [norm_realIncl, sq_abs]
+
+private lemma Sector.hiF_realIncl (s : Sector) {τ : ℂ} (him : 11 / 10 ≤ τ.im) (r : ℝ) :
+    s.hiF τ (realIncl r : E8) =
+      TrectVal s 1 (s.kerP .F (ofComplex τ)) (s.g3P .F (ofComplex τ)) (r ^ 2) := by
+  rw [s.hiF_apply him, norm_realIncl_sq_eight]
+
+private lemma cexp_sample_exponent (τ : ℂ) (m : ℕ) :
+    cexp (π * I * τ * ((2 * m : ℝ) : ℂ)) = cexp (2 * π * I * (m : ℂ) * τ) := by
+  congr 1; push_cast; ring
+
+/-- **Sample values on the junction box.** -/
+private lemma Sector.hiF_sample_junction (s : Sector) {τ : ℂ} (hτ : τ ∈ junctionBox) {m : ℕ}
+    (hm : 1 ≤ m) :
+    s.hiF τ (realIncl (Real.sqrt (2 * (m : ℝ))) : E8) = cexp (2 * π * I * (m : ℂ) * τ) := by
+  have him : 11 / 10 ≤ τ.im := hτ.2.2.1.le
+  have h0 : 0 < τ.im := by linarith
+  have hc : ((ofComplex τ : ℍ) : ℂ) = τ := by
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos h0]
+  have hτ' : ((ofComplex τ : ℍ) : ℂ) ∈ junctionBox := by rw [hc]; exact hτ
+  rw [s.hiF_realIncl him, Real.sq_sqrt (by positivity)]
+  have h1 := s.trect_one_sub_three_halves hτ' (r2 := 2 * m) (by positivity)
+  rw [s.trect_three_halves_two_mul hτ' hm, sub_zero, hc] at h1
+  rw [h1, cexp_sample_exponent]
+
+/-- **Sample derivatives on the junction box.** -/
+private lemma Sector.hasDerivAt_hiF_sample_junction (s : Sector) {τ : ℂ} (hτ : τ ∈ junctionBox)
+    {m : ℕ} (hm : 1 ≤ m) :
+    HasDerivAt (fun r : ℝ => s.hiF τ (realIncl r : E8))
+      (2 * π * I * τ * (Real.sqrt (2 * (m : ℝ)) : ℂ) * cexp (2 * π * I * (m : ℂ) * τ))
+      (Real.sqrt (2 * (m : ℝ))) := by
+  have him : 11 / 10 ≤ τ.im := hτ.2.2.1.le
+  have h0 : 0 < τ.im := by linarith
+  have hc : ((ofComplex τ : ℍ) : ℂ) = τ := by
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos h0]
+  have hτ' : ((ofComplex τ : ℍ) : ℂ) ∈ junctionBox := by rw [hc]; exact hτ
+  have hm0 : (0 : ℝ) < 2 * m := by
+    have : (1 : ℝ) ≤ m := by exact_mod_cast hm
+    linarith
+  set G : ℝ → ℂ := fun r2 =>
+    TrectVal s 1 (s.kerP .F (ofComplex τ)) (s.g3P .F (ofComplex τ)) r2 with hG
+  have h1 := s.hasDerivAt_trect_three_halves_two_mul hτ' hm
+  have h2 : HasDerivAt (fun r2 : ℝ => cexp (π * I * τ * (r2 : ℂ)))
+      (cexp (π * I * τ * ((2 * m : ℝ) : ℂ)) * (π * I * τ)) (2 * m) := by
+    have := ((hasDerivAt_id ((2 : ℝ) * m)).ofReal_comp.const_mul ((π : ℂ) * I * τ)).cexp
+    simpa using this
+  have hGd : HasDerivAt G (0 + cexp (π * I * τ * ((2 * m : ℝ) : ℂ)) * (π * I * τ)) (2 * m) := by
+    refine (h1.add h2).congr_of_eventuallyEq ?_
+    filter_upwards [lt_mem_nhds hm0] with r2 hr2
+    have := s.trect_one_sub_three_halves hτ' (r2 := r2) hr2.le
+    rw [hc] at this
+    simp only [hG, Pi.add_apply]
+    linear_combination this
+  have hsq : HasDerivAt (fun r : ℝ => r ^ 2) (2 * Real.sqrt (2 * (m : ℝ)))
+      (Real.sqrt (2 * (m : ℝ))) := by
+    simpa using hasDerivAt_pow 2 (Real.sqrt (2 * (m : ℝ)))
+  have hGd' : HasDerivAt G (0 + cexp (π * I * τ * ((2 * m : ℝ) : ℂ)) * (π * I * τ))
+      (Real.sqrt (2 * (m : ℝ)) ^ 2) := by
+    rw [Real.sq_sqrt hm0.le]; exact hGd
+  have hcomp := HasDerivAt.scomp (h := fun r : ℝ => r ^ 2) (Real.sqrt (2 * (m : ℝ))) hGd' hsq
+  have hfun : (fun r : ℝ => s.hiF τ (realIncl r : E8)) = G ∘ fun r : ℝ => r ^ 2 := by
+    funext r; simp only [Function.comp, hG]; exact s.hiF_realIncl him r
+  rw [hfun]
+  refine hcomp.congr_deriv ?_
+  rw [Complex.real_smul, cexp_sample_exponent]
+  push_cast; ring
+
+end SampleJunction
+
+section SampleGlobal
+
+private lemma hasDerivAt_schwartz_realIncl (F : 𝓢(E8, ℂ)) (r : ℝ) :
+    HasDerivAt (fun t : ℝ => F (realIncl t : E8))
+      (iteratedFDeriv ℝ 1 F (realIncl r : E8) (fun _ => (realIncl 1 : E8))) r := by
+  rw [iteratedFDeriv_one_apply]
+  exact (F.differentiableAt.hasFDerivAt).comp_hasDerivAt r (hasDerivAt_realIncl r)
+
+/-- Rectangles `(-A, A) × (11/10, B)` exhausting `{Im > 11/10}` contain the junction box. -/
+private lemma eqOn_hi_of_junction {f g : ℂ → ℂ} {τ : ℂ} (him : 11 / 10 < τ.im)
+    (hf : ∀ w : ℂ, 11 / 10 < w.im → DifferentiableAt ℂ f w)
+    (hg : ∀ w : ℂ, 11 / 10 < w.im → DifferentiableAt ℂ g w)
+    (heq : ∀ w ∈ junctionBox, f w = g w) : f τ = g τ := by
+  set A := |τ.re| + 1
+  set B := τ.im + 1
+  have hA : 1 ≤ A := by simp only [A]; linarith [abs_nonneg τ.re]
+  have key := eqOn_of_differentiableOn_reProdIm (a := -A) (b := A) (y₁ := 11 / 10)
+    (y₂ := B) (a' := 1 / 10) (b' := 2 / 5) (y₁' := 11 / 10) (y₂' := 7 / 5)
+    (by linarith) (by linarith) le_rfl (by simp only [B]; linarith) (by norm_num) (by norm_num)
+    (f := f) (g := g)
+    (fun w hw => (hf w hw.2.1).differentiableWithinAt)
+    (fun w hw => (hg w hw.2.1).differentiableWithinAt)
+    (fun w hw => heq w ⟨hw.1.1, hw.1.2, hw.2.1, hw.2.2⟩)
+  exact key ⟨⟨by linarith [neg_abs_le τ.re], by linarith [le_abs_self τ.re]⟩,
+    ⟨him, by simp only [B]; linarith⟩⟩
+
+/-- **Sample values** of the `hi` family: `F(τ)(√(2m)) = e^{2πimτ}` for `Im τ > 11/10`,
+`m ≥ 1`. -/
+private lemma Sector.hiF_sample_eval (s : Sector) {τ : ℂ} (him : 11 / 10 < τ.im) {m : ℕ}
+    (hm : 1 ≤ m) :
+    s.hiF τ (realIncl (Real.sqrt (2 * (m : ℝ))) : E8) = cexp (2 * π * I * (m : ℂ) * τ) := by
+  refine eqOn_hi_of_junction (f := fun w => s.hiF w (realIncl (Real.sqrt (2 * (m : ℝ)))))
+    (g := fun w => cexp (2 * π * I * (m : ℂ) * w)) him (fun w hw => ?_) (fun w _ => by fun_prop)
+    (fun w hw => s.hiF_sample_junction hw hm)
+  simpa only [iteratedFDeriv_zero_apply] using s.differentiableAt_hiF hw 0
+    (realIncl (Real.sqrt (2 * (m : ℝ)))) (fun _ => 0)
+
+/-- **Sample derivatives** of the `hi` family: the radial derivative of `F(τ)` at `√(2m)` is
+`2πiτ√(2m) e^{2πimτ}` for `Im τ > 11/10`, `m ≥ 1`. -/
+private lemma Sector.hiF_sample_deriv (s : Sector) {τ : ℂ} (him : 11 / 10 < τ.im) {m : ℕ}
+    (hm : 1 ≤ m) :
+    deriv ((s.hiF τ : E8 → ℂ) ∘ realIncl) (Real.sqrt (2 * (m : ℝ))) =
+      2 * π * I * τ * (Real.sqrt (2 * (m : ℝ)) : ℂ) * cexp (2 * π * I * (m : ℂ) * τ) := by
+  have hd : ∀ w : ℂ, deriv ((s.hiF w : E8 → ℂ) ∘ realIncl) (Real.sqrt (2 * (m : ℝ))) =
+      iteratedFDeriv ℝ 1 (s.hiF w) (realIncl (Real.sqrt (2 * (m : ℝ))) : E8)
+        (fun _ => (realIncl 1 : E8)) :=
+    fun w => (hasDerivAt_schwartz_realIncl (s.hiF w) _).deriv
+  rw [hd]
+  refine eqOn_hi_of_junction
+    (f := fun w => iteratedFDeriv ℝ 1 (s.hiF w) (realIncl (Real.sqrt (2 * (m : ℝ))) : E8)
+      (fun _ => (realIncl 1 : E8)))
+    (g := fun w => 2 * π * I * w * (Real.sqrt (2 * (m : ℝ)) : ℂ) * cexp (2 * π * I * (m : ℂ) * w))
+    him (fun w hw => s.differentiableAt_hiF hw 1 _ _) (fun w _ => by fun_prop) (fun w hw => ?_)
+  rw [← hd]
+  exact (s.hasDerivAt_hiF_sample_junction hw hm).deriv
+
+/-- **Sample values** of the global family `F(τ)` for `Im τ > 11/10`, `m ≥ 1`. -/
+private lemma Sector.globF_sample_eval (s : Sector) {τ : ℂ} (him : 11 / 10 < τ.im) {m : ℕ}
+    (hm : 1 ≤ m) :
+    s.globF τ (realIncl (Real.sqrt (2 * (m : ℝ))) : E8) = cexp (2 * π * I * (m : ℂ) * τ) := by
+  rw [s.globF_eq_hiF him]; exact s.hiF_sample_eval him hm
+
+/-- **Sample derivatives** of the global family `F(τ)` for `Im τ > 11/10`, `m ≥ 1`. -/
+private lemma Sector.globF_sample_deriv (s : Sector) {τ : ℂ} (him : 11 / 10 < τ.im) {m : ℕ}
+    (hm : 1 ≤ m) :
+    deriv ((s.globF τ : E8 → ℂ) ∘ realIncl) (Real.sqrt (2 * (m : ℝ))) =
+      2 * π * I * τ * (Real.sqrt (2 * (m : ℝ)) : ℂ) * cexp (2 * π * I * (m : ℂ) * τ) := by
+  rw [s.globF_eq_hiF him]; exact s.hiF_sample_deriv him hm
+
+end SampleGlobal
+
 /-! ### Section 5A: the `S`-law of `F_s` on `Ω_S`
 
 For `Im τ > 7/10` and `Im (S • τ) > 7/10`, `τ⁻⁴ F_s(S • τ) = -s F_s(τ) + E_s(τ)` with
