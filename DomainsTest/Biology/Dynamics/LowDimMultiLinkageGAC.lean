@@ -1,0 +1,138 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+
+module
+
+public import Domains.Biology.Dynamics.LowDimMultiLinkageGAC
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+
+/-!
+# Tests for the Global Attractor Conjecture in stoichiometric dimension at most two
+
+We instantiate `Domains.Biology.Dynamics.LowDimMultiLinkageGAC` on the network
+`A ⇌ B, 2A ⇌ 2B`, which has two linkage classes (so the single-linkage-class theorem does not
+apply) and a one-dimensional stoichiometric subspace, and we guard `#print axioms` on every main
+theorem of the module.
+-/
+
+public section
+
+open MathlibExt.Biology.Dynamics.ComplexBalanced
+open ReactionNetwork
+open Domains.Biology.Dynamics.LowDimMultiLinkageGAC
+open Filter
+open scoped Topology
+
+namespace DomainsTest.Biology.Dynamics.LowDimMultiLinkageGAC
+
+/-- `A ⇌ B` and `2A ⇌ 2B` (`0 = A`, `1 = B`): two linkage classes. -/
+def twoClasses : ReactionNetwork (Fin 2) (Fin 4) where
+  src := ![![1, 0], ![0, 1], ![2, 0], ![0, 2]]
+  prod := ![![0, 1], ![1, 0], ![0, 2], ![2, 0]]
+
+theorem twoClasses_complexBalanced :
+    twoClasses.IsComplexBalanced (fun _ => 1) ![1, 1] := by
+  classical
+  intro z
+  simp only [Finset.sum_filter, Fin.sum_univ_four]
+  by_cases h1 : z = ![1, 0] <;> by_cases h2 : z = ![0, 1] <;>
+    by_cases h3 : z = ![2, 0] <;> by_cases h4 : z = ![0, 2] <;>
+    simp_all [ReactionNetwork.rate, twoClasses, eq_comm]
+
+theorem twoClasses_finrank : Module.finrank ℝ twoClasses.stoichiometricSubspace ≤ 2 :=
+  (Submodule.finrank_le _).trans (by simp)
+
+theorem twoClasses_equilibrium_two :
+    twoClasses.massActionField (fun _ => 1) ![2, 2] = 0 := by
+  ext s
+  fin_cases s <;>
+    simp [ReactionNetwork.massActionField, twoClasses, Fin.sum_univ_four, Fin.prod_univ_two]
+
+theorem twoClasses_class_31 :
+    (![2, 2] : Fin 2 → ℝ) - ![3, 1] ∈ twoClasses.stoichiometricSubspace := by
+  have hmem : (fun s => (twoClasses.prod 0 s : ℝ) - twoClasses.src 0 s) ∈
+      twoClasses.stoichiometricSubspace := Submodule.subset_span ⟨0, rfl⟩
+  convert hmem using 1
+  ext s
+  fin_cases s <;> norm_num [twoClasses]
+
+/-- Persistence and global attraction to `(2, 2)` for `A ⇌ B, 2A ⇌ 2B` from `(3, 1)`. -/
+theorem twoClasses_global_attractor_31 :
+    ∃ x : ℝ → Fin 2 → ℝ, x 0 = ![3, 1] ∧
+      (∀ t, 0 ≤ t → HasDerivAt x (twoClasses.massActionField (fun _ => 1) (x t)) t) ∧
+      (∃ δ > 0, ∀ t, 0 ≤ t → ∀ s, δ ≤ x t s) ∧
+      Tendsto x atTop (𝓝 ![2, 2]) := by
+  have hk : ∀ r : Fin 4, (0 : ℝ) < (fun _ => (1 : ℝ)) r := by simp
+  have hc : ∀ s : Fin 2, (0 : ℝ) < (![1, 1] : Fin 2 → ℝ) s := by intro s; fin_cases s <;> norm_num
+  have hx0 : ∀ s : Fin 2, (0 : ℝ) < (![3, 1] : Fin 2 → ℝ) s := by intro s; fin_cases s <;> norm_num
+  have hceq : ∀ s : Fin 2, (0 : ℝ) < (![2, 2] : Fin 2 → ℝ) s := by intro s; fin_cases s <;> norm_num
+  obtain ⟨x, hx0eq, -, hderiv⟩ :=
+    Domains.Biology.Dynamics.AndersonSingleLinkageGAC.exists_global_solution_of_isComplexBalanced
+      twoClasses hk hc twoClasses_complexBalanced hx0
+  have hpers := persistent_of_finrank_le_two twoClasses twoClasses_finrank hk hc
+    twoClasses_complexBalanced hderiv (hx0eq ▸ hx0)
+  have htend := tendsto_equilibrium_of_finrank_le_two twoClasses twoClasses_finrank hk hc
+    twoClasses_complexBalanced hderiv (hx0eq ▸ hx0) hceq (hx0eq ▸ twoClasses_class_31)
+    twoClasses_equilibrium_two
+  exact ⟨x, hx0eq, hderiv, hpers, htend⟩
+
+end DomainsTest.Biology.Dynamics.LowDimMultiLinkageGAC
+
+/-! ### Axiom guards -/
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_pseudoHelmholtz_lt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_pseudoHelmholtz_lt
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_sum_massActionField_nonneg' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_sum_massActionField_nonneg
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.no_boundary_clusterPt_of_finrank_le_two' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.no_boundary_clusterPt_of_finrank_le_two
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.persistent_of_finrank_le_two' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.persistent_of_finrank_le_two
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.tendsto_equilibrium_of_finrank_le_two' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.tendsto_equilibrium_of_finrank_le_two
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.globalAttractor_of_finrank_le_two' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.globalAttractor_of_finrank_le_two

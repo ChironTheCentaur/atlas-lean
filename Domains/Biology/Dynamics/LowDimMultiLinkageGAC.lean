@@ -1,0 +1,1035 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+
+module
+
+public import Domains.Biology.Dynamics.AndersonSingleLinkageGAC
+import MathlibExt.Dynamics.PolynomialNetworks.MassAction
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Topology.Order.Compact
+
+/-!
+# Global Attractor Conjecture in stoichiometric dimension at most two
+
+For a mass-action system `ẋ = ∑_r k_r x^{src r} (prod r - src r)` (`N : ReactionNetwork S ρ`,
+finitely many species and reactions, integer stoichiometry) with positive rate constants that is
+complex balanced at some positive `c*`, and whose stoichiometric subspace has dimension at most
+two, with **any number of linkage classes**:
+
+* `no_boundary_clusterPt_of_finrank_le_two`: every `ω`-limit point of a forward trajectory
+  starting in the positive orthant is positive;
+* `persistent_of_finrank_le_two`: such a trajectory stays uniformly away from the boundary;
+* `tendsto_equilibrium_of_finrank_le_two`, `globalAttractor_of_finrank_le_two`: it converges to
+  the unique positive equilibrium of its stoichiometric compatibility class.
+
+This is the Anderson–Shiu (2010) case of the Global Attractor Conjecture. The single-linkage
+case is `Domains.Biology.Dynamics.AndersonSingleLinkageGAC`, whose boundedness, positivity and
+weak-reversibility results are used here.
+
+## Proof
+
+The argument is not Anderson–Shiu's; it works with `ω`-limit points directly and needs neither
+invariance of the `ω`-limit set nor any face geometry of the compatibility polytope.
+
+Let `G` be the pseudo-Helmholtz function, nonincreasing along the trajectory and continuous on the
+closed orthant, so `G(y) ≤ G(x t)` for every `ω`-limit point `y` and every `t ≥ 0`. Suppose an
+`ω`-limit point vanishes somewhere, and choose one, `y₀`, whose zero set `W` is as large as
+possible. Then every `ω`-limit point vanishing on `W` is positive off `W`.
+
+* **Vertex case** (`exists_pseudoHelmholtz_lt`): no nonzero stoichiometric vector vanishes on
+  `W`. Then `x - y₀` is controlled by `λ = ∑_{s ∈ W} x_s`, and `x log x` beats every linear term,
+  so `G(x) < G(y₀)` for positive `x` of the class near `y₀`: impossible at times when the
+  trajectory is near `y₀`.
+* **Facet case** (`exists_mul_of_finrank_le_two`, `exists_sum_massActionField_nonneg`): otherwise,
+  in dimension `≤ 2`, the restrictions to `W` of all stoichiometric vectors are proportional, so
+  `x(t)_W = λ(t) d` with a fixed `d > 0`. Among the reactions that change the `W`-degree, those of
+  smallest source `W`-degree all increase it (a directed path back, from weak reversibility, would
+  otherwise contain one of smaller degree), so `λ̇ ≥ 0` while `λ` is small and the other species
+  stay above a level `m`. Since `λ(x t)` gets arbitrarily small at arbitrarily late times, the
+  trajectory must leave that region through `{x_s ≤ m, s ∉ W}` with `λ` arbitrarily small; a
+  compactness argument then produces an `ω`-limit point vanishing on `W` with a coordinate off `W`
+  at most `m`, contradicting the choice of `m`.
+
+Without boundary `ω`-limit points, boundedness gives uniform persistence, and the convergence step
+is the one of `AndersonSingleLinkageGAC` (whose private helpers are copied in Section 6).
+
+## References
+
+* D. F. Anderson and A. Shiu, "The dynamics of weakly reversible population processes near
+  facets", SIAM J. Appl. Math. 70 (2010), 1840–1858.
+* C. Pantea, "On the persistence and global stability of mass-action systems", SIAM J. Math.
+  Anal. 44 (2012), 1636–1673.
+* F. Horn and R. Jackson, "General mass action kinetics", Arch. Rational Mech. Anal. 47 (1972),
+  81–116.
+-/
+
+@[expose] public section
+
+open MathlibExt.Biology.Dynamics.ComplexBalanced
+open ReactionNetwork
+open Finset Set Filter
+open scoped Topology
+
+namespace Domains.Biology.Dynamics.LowDimMultiLinkageGAC
+
+variable {S ρ : Type*} [Fintype S] [Fintype ρ]
+
+/-! ### Section 1: Trajectory facts -/
+
+/-- Solutions remain inside the stoichiometric compatibility class of their initial state. (Same
+proof as the private `solution_sub_mem` of `AndersonSingleLinkageGAC`.) -/
+theorem sub_mem_of_solution (N : ReactionNetwork S ρ) (k : ρ → ℝ) {x : ℝ → S → ℝ}
+    (hx : ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
+    {t : ℝ} (ht : 0 ≤ t) : x t - x 0 ∈ N.stoichiometricSubspace := by
+  let W := N.stoichiometricSubspace
+  let : NormedAddCommGroup ((S → ℝ) ⧸ W) :=
+    Submodule.Quotient.normedAddCommGroup (S := W) (hS := W.isClosed_of_finiteDimensional)
+  let q := W.mkQ.toContinuousLinearMap
+  have hd (u : ℝ) (hu : 0 ≤ u) :
+      HasDerivAt (fun v => q (x v)) (q (N.massActionField k (x u))) u :=
+    q.hasFDerivAt.comp_hasDerivAt u (hx u hu)
+  have hz (u : ℝ) : q (N.massActionField k (x u)) = 0 := by
+    change W.mkQ (N.massActionField k (x u)) = 0
+    rw [← LinearMap.mem_ker, Submodule.ker_mkQ]
+    exact N.massActionField_mem k (x u)
+  have hd0 (u : ℝ) (hu : 0 ≤ u) := (hd u hu).congr_deriv (hz u)
+  have he : q (x t) = q (x 0) :=
+    eq_of_has_deriv_right_eq
+      (fun u hu => (hd0 u hu.1).hasDerivWithinAt)
+      (fun u _ => (hasDerivAt_const u (q (x 0))).hasDerivWithinAt)
+      (fun u hu => (hd0 u hu.1).continuousAt.continuousWithinAt)
+      continuousOn_const rfl t ⟨ht, le_rfl⟩
+  have hz : W.mkQ (x t - x 0) = 0 := by
+    change q (x t - x 0) = 0
+    rw [map_sub, he, sub_self]
+  rwa [← LinearMap.mem_ker, Submodule.ker_mkQ] at hz
+
+/-- The pseudo-Helmholtz function is continuous on all of `S → ℝ` (with `Real.log 0 = 0`). -/
+theorem continuous_pseudoHelmholtz (cstar : S → ℝ) :
+    Continuous (fun z : S → ℝ => pseudoHelmholtz cstar z) := by
+  unfold pseudoHelmholtz
+  refine continuous_finsetSum _ fun s _ => ?_
+  have h1 : Continuous fun z : S → ℝ => z s * Real.log (z s) :=
+    Real.continuous_mul_log.comp (continuous_apply s)
+  have h2 : (fun z : S → ℝ => z s * (Real.log (z s) - Real.log (cstar s) - 1)) =
+      fun z => z s * Real.log (z s) - z s * (Real.log (cstar s) + 1) := by
+    funext z; ring
+  rw [h2]
+  exact h1.sub ((continuous_apply s).mul continuous_const)
+
+omit [Fintype S] in
+/-- If a trajectory eventually stays in a closed set, so does each of its cluster points. -/
+theorem mem_of_mapClusterPt {x : ℝ → S → ℝ} {F : Set (S → ℝ)} (hF : IsClosed F)
+    (hev : ∀ t, 0 ≤ t → x t ∈ F) {y : S → ℝ} (hy : MapClusterPt y atTop x) : y ∈ F :=
+  hF.mem_of_mapClusterPt hy ((eventually_ge_atTop 0).mono hev)
+
+omit [Fintype S] in
+/-- A trajectory staying in a compact set that visits a closed set at arbitrarily late times has
+a cluster point in that closed set. -/
+theorem exists_mapClusterPt_mem {x : ℝ → S → ℝ} {K F : Set (S → ℝ)} (hK : IsCompact K)
+    (hF : IsClosed F) (hxK : ∀ t, 0 ≤ t → x t ∈ K) (hfreq : ∃ᶠ t in atTop, x t ∈ F) :
+    ∃ y ∈ F, MapClusterPt y atTop x := by
+  let f : Filter ℝ := atTop ⊓ 𝓟 {t | x t ∈ F}
+  have : f.NeBot := Filter.frequently_iff_neBot.mp hfreq
+  have hle : Filter.map x f ≤ 𝓟 (K ∩ F) := by
+    rw [Filter.le_principal_iff, Filter.mem_map]
+    have h1 : {t : ℝ | 0 ≤ t} ∈ f := Filter.mem_inf_of_left (Filter.Ici_mem_atTop 0)
+    have h2 : {t | x t ∈ F} ∈ f := Filter.mem_inf_of_right (Filter.mem_principal_self _)
+    filter_upwards [h1, h2] with t ht1 ht2
+    exact ⟨hxK t ht1, ht2⟩
+  obtain ⟨y, hy, hcl⟩ := (hK.inter_right hF) hle
+  exact ⟨y, hy.2, hcl.mono (Filter.map_mono inf_le_left)⟩
+
+omit [Fintype S] in
+/-- Every cluster point of a trajectory along which `pseudoHelmholtz` is antitone has
+pseudo-Helmholtz value at most its value at any time `t ≥ 0`. -/
+theorem pseudoHelmholtz_le_of_mapClusterPt [Fintype S] {cstar : S → ℝ} {x : ℝ → S → ℝ}
+    (hanti : AntitoneOn (fun t => pseudoHelmholtz cstar (x t)) (Ici 0))
+    {y : S → ℝ} (hy : MapClusterPt y atTop x) {t : ℝ} (ht : 0 ≤ t) :
+    pseudoHelmholtz cstar y ≤ pseudoHelmholtz cstar (x t) := by
+  have hF : IsClosed {z : S → ℝ | pseudoHelmholtz cstar z ≤ pseudoHelmholtz cstar (x t)} :=
+    isClosed_le (continuous_pseudoHelmholtz cstar) continuous_const
+  exact hF.mem_of_mapClusterPt hy ((eventually_ge_atTop t).mono fun u hu =>
+    hanti (show t ∈ Ici (0 : ℝ) from ht) (show u ∈ Ici (0 : ℝ) from ht.trans hu) hu)
+
+/-- A finite family of positive reals has a positive common lower bound. -/
+theorem exists_pos_le_forall {ι : Type*} [Finite ι] (e : ι → ℝ) (he : ∀ i, 0 < e i) :
+    ∃ ε > 0, ∀ i, ε ≤ e i := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact ⟨1, one_pos, fun i => isEmptyElim i⟩
+  · obtain ⟨i₀, hi₀⟩ := Finite.exists_min e
+    exact ⟨e i₀, he i₀, hi₀⟩
+
+/-! ### Section 2: Vertex exclusion -/
+
+/-- **Coercivity of a subspace transverse to a coordinate face.** If no nonzero vector of `V`
+vanishes on the coordinates `Z`, then every coordinate of a vector of `V` is bounded by a fixed
+multiple of the sum of its absolute values on `Z`. -/
+theorem exists_abs_le_sum_of_injective (V : Submodule ℝ (S → ℝ)) (Z : S → Prop) [DecidablePred Z]
+    (hinj : ∀ v ∈ V, (∀ s, Z s → v s = 0) → v = 0) :
+    ∃ L ≥ 0, ∀ v ∈ V, ∀ s, |v s| ≤ L * ∑ s' ∈ univ.filter Z, |v s'| := by
+  let π : V →ₗ[ℝ] (S → ℝ) :=
+    { toFun := fun v s => if Z s then (v : S → ℝ) s else 0
+      map_add' := fun v w => by
+        funext s; by_cases h : Z s <;> simp [h]
+      map_smul' := fun c v => by
+        funext s; by_cases h : Z s <;> simp [h] }
+  have hπ : Function.Injective π := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro v hv
+    have h0 : (v : S → ℝ) = 0 := hinj v v.2 fun s hs => by
+      have := congrFun hv s
+      simpa [π, hs] using this
+    exact Subtype.ext h0
+  let e := (LinearEquiv.ofInjective π hπ).toContinuousLinearEquiv
+  let g : LinearMap.range π →L[ℝ] V := e.symm.toContinuousLinearMap
+  refine ⟨‖g‖, by positivity, fun v hv s => ?_⟩
+  let w : V := ⟨v, hv⟩
+  have h1 : |v s| ≤ ‖w‖ := by
+    have := norm_le_pi_norm (w : S → ℝ) s
+    simpa [w, Real.norm_eq_abs] using this
+  have h2 : ‖w‖ ≤ ‖g‖ * ‖e w‖ := by
+    have := g.le_opNorm (e w)
+    simpa [g] using this
+  have h3 : ‖e w‖ ≤ ∑ s' ∈ univ.filter Z, |v s'| := by
+    have hn : ‖e w‖ = ‖π w‖ := rfl
+    rw [hn]
+    refine (pi_norm_le_iff_of_nonneg (Finset.sum_nonneg fun _ _ => abs_nonneg _)).2 fun i => ?_
+    by_cases hi : Z i
+    · have : |v i| ≤ ∑ s' ∈ univ.filter Z, |v s'| :=
+        Finset.single_le_sum (f := fun s' => |v s'|) (fun _ _ => abs_nonneg _)
+          (Finset.mem_filter.2 ⟨Finset.mem_univ i, hi⟩)
+      simpa [π, hi, w, Real.norm_eq_abs] using this
+    · simpa [π, hi] using Finset.sum_nonneg fun s' (_ : s' ∈ univ.filter Z) => abs_nonneg (v s')
+  calc |v s| ≤ ‖w‖ := h1
+    _ ≤ _ := h2
+    _ ≤ _ := mul_le_mul_of_nonneg_left h3 (by positivity)
+
+/-- Scalar convexity bound for a pseudo-Helmholtz summand. -/
+theorem scalar_sub_le {c u w : ℝ} (hu : 0 < u) (hw : 0 < w) :
+    u * (Real.log u - Real.log c - 1) - w * (Real.log w - Real.log c - 1) ≤
+      (Real.log u - Real.log c) * (u - w) := by
+  have h := Real.log_le_sub_one_of_pos (div_pos hu hw)
+  rw [Real.log_div hu.ne' hw.ne'] at h
+  have hm := mul_le_mul_of_nonneg_left h hw.le
+  have : w * (u / w - 1) = u - w := by field_simp
+  nlinarith
+
+/-- A pseudo-Helmholtz summand at a small concentration is below any prescribed negative slope. -/
+theorem scalar_le_neg_mul {c u K : ℝ} (hc : 0 < c) (hu : 0 < u)
+    (hsmall : u ≤ c * Real.exp (1 - K)) :
+    u * (Real.log u - Real.log c - 1) ≤ -K * u := by
+  have hlog : Real.log u ≤ Real.log c + (1 - K) := by
+    have := Real.log_le_log hu hsmall
+    rwa [Real.log_mul hc.ne' (Real.exp_pos _).ne', Real.log_exp] at this
+  nlinarith
+
+/-- **Vertex exclusion.** Let `y ≥ 0` have a zero coordinate, and suppose that no nonzero vector
+of `V` vanishes on the zero set of `y`. Then near `y`, on positive points of `y + V`, the
+pseudo-Helmholtz function is strictly smaller than at `y`. -/
+theorem exists_pseudoHelmholtz_lt (V : Submodule ℝ (S → ℝ)) {cstar : S → ℝ}
+    (hc : ∀ s, 0 < cstar s) {y : S → ℝ} (hy : ∀ s, 0 ≤ y s)
+    (hinj : ∀ v ∈ V, (∀ s, y s = 0 → v s = 0) → v = 0) :
+    ∃ ε > 0, ∀ z : S → ℝ, z - y ∈ V → (∀ s, 0 < z s) → (∀ s, |z s - y s| < ε) →
+      (∃ s, y s = 0) → pseudoHelmholtz cstar z < pseudoHelmholtz cstar y := by
+  classical
+  obtain ⟨L, hL, hbound⟩ := exists_abs_le_sum_of_injective V (fun s => y s = 0) hinj
+  let B : S → ℝ := fun s =>
+    |Real.log (y s / 2)| + |Real.log (3 * y s / 2)| + |Real.log (cstar s)|
+  have hB : ∀ s, 0 ≤ B s := fun s => by positivity
+  let K : ℝ := (∑ s, B s) * L + 1
+  let e : S → ℝ := fun s => if y s = 0 then cstar s * Real.exp (1 - K) else y s / 2
+  have he : ∀ s, 0 < e s := fun s => by
+    by_cases h : y s = 0
+    · simp only [e, h, ite_true]; exact mul_pos (hc s) (Real.exp_pos _)
+    · simp only [e, h, ite_false]; exact half_pos (lt_of_le_of_ne (hy s) (Ne.symm h))
+  obtain ⟨ε, hε, hεe⟩ := exists_pos_le_forall e he
+  refine ⟨ε, hε, fun z hzV hz hzy ⟨s₀, hs₀⟩ => ?_⟩
+  set lam : ℝ := ∑ s' ∈ univ.filter (fun s => y s = 0), |(z - y) s'| with hlam
+  have hlam_pos : 0 < lam := by
+    have : |(z - y) s₀| ≤ lam :=
+      Finset.single_le_sum (f := fun s' => |(z - y) s'|) (fun _ _ => abs_nonneg _)
+        (Finset.mem_filter.2 ⟨Finset.mem_univ s₀, hs₀⟩)
+    have h2 : 0 < |(z - y) s₀| := by
+      simp only [Pi.sub_apply, hs₀, sub_zero]; exact abs_pos.2 (hz s₀).ne'
+    linarith
+  have hlam_eq : lam = ∑ s' ∈ univ.filter (fun s => y s = 0), z s' := by
+    refine Finset.sum_congr rfl fun s' hs' => ?_
+    have h0 : y s' = 0 := (Finset.mem_filter.1 hs').2
+    simp [h0, abs_of_pos (hz s')]
+  have hterm : ∀ s, z s * (Real.log (z s) - Real.log (cstar s) - 1) -
+      y s * (Real.log (y s) - Real.log (cstar s) - 1) ≤
+      (if y s = 0 then -K * z s else B s * (L * lam)) := by
+    intro s
+    by_cases h : y s = 0
+    · simp only [h, ite_true, zero_mul, sub_zero]
+      have hsm : z s ≤ cstar s * Real.exp (1 - K) := by
+        have h1 := hzy s
+        have h2 := hεe s
+        simp only [e, h, ite_true] at h2
+        simp only [h, sub_zero] at h1
+        rw [abs_of_pos (hz s)] at h1
+        linarith
+      exact scalar_le_neg_mul (hc s) (hz s) hsm
+    · simp only [h, ite_false]
+      have hys : 0 < y s := lt_of_le_of_ne (hy s) (Ne.symm h)
+      have hclose : |z s - y s| < y s / 2 := by
+        have h2 := hεe s
+        simp only [e, h, ite_false] at h2
+        linarith [hzy s]
+      have hlo : y s / 2 ≤ z s := by linarith [(abs_lt.1 hclose).1]
+      have hhi : z s ≤ 3 * y s / 2 := by linarith [(abs_lt.1 hclose).2]
+      have hlogz : |Real.log (z s)| ≤ |Real.log (y s / 2)| + |Real.log (3 * y s / 2)| := by
+        have a1 := Real.log_le_log (by positivity) hlo
+        have a2 := Real.log_le_log (hz s) hhi
+        rw [abs_le]
+        constructor <;>
+          linarith [neg_abs_le (Real.log (y s / 2)), le_abs_self (Real.log (3 * y s / 2)),
+            abs_nonneg (Real.log (y s / 2)), abs_nonneg (Real.log (3 * y s / 2))]
+      have hlB : |Real.log (z s) - Real.log (cstar s)| ≤ B s := by
+        have := abs_sub (Real.log (z s)) (Real.log (cstar s))
+        simp only [B]; linarith
+      have hv : |z s - y s| ≤ L * lam := by
+        have := hbound (z - y) hzV s
+        simpa [hlam] using this
+      calc _ ≤ (Real.log (z s) - Real.log (cstar s)) * (z s - y s) :=
+            scalar_sub_le (hz s) hys
+        _ ≤ |Real.log (z s) - Real.log (cstar s)| * |z s - y s| := by
+            rw [← abs_mul]; exact le_abs_self _
+        _ ≤ B s * (L * lam) :=
+            mul_le_mul hlB hv (abs_nonneg _) (hB s)
+  have hsum : pseudoHelmholtz cstar z - pseudoHelmholtz cstar y ≤
+      ∑ s, (if y s = 0 then -K * z s else B s * (L * lam)) := by
+    unfold pseudoHelmholtz
+    rw [← Finset.sum_sub_distrib]
+    exact Finset.sum_le_sum fun s _ => hterm s
+  have hsplit : ∑ s, (if y s = 0 then -K * z s else B s * (L * lam)) ≤
+      -K * lam + (∑ s, B s) * L * lam := by
+    rw [Finset.sum_ite]
+    have h1 : ∑ s ∈ univ.filter (fun s => y s = 0), -K * z s = -K * lam := by
+      rw [← Finset.mul_sum, hlam_eq]
+    have : ∑ s ∈ univ.filter (fun s => ¬ y s = 0), B s * (L * lam) ≤
+        ∑ s, B s * (L * lam) :=
+      Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+        fun s _ _ => mul_nonneg (hB s) (mul_nonneg hL hlam_pos.le)
+    have h2 : ∑ s, B s * (L * lam) = (∑ s, B s) * L * lam := by
+      rw [Finset.sum_mul, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun s _ => by ring
+    linarith
+  have hK : -K * lam + (∑ s, B s) * L * lam = -lam := by simp only [K]; ring
+  linarith
+
+/-! ### Section 3: Facet exclusion (the transverse degree argument) -/
+
+omit [Fintype S] [Fintype ρ] in
+/-- Along a directed reaction path from a complex of `W`-degree below `D` to one of `W`-degree
+at least `D`, some reaction has source of `W`-degree below `D` and changes the `W`-degree. -/
+theorem exists_reaction_of_reflTransGen (N : ReactionNetwork S ρ) (W : Finset S) {D : ℕ}
+    {a b : S → ℕ} (h : Relation.ReflTransGen N.Reacts a b)
+    (ha : ∑ s ∈ W, a s < D) (hb : D ≤ ∑ s ∈ W, b s) :
+    ∃ r, ∑ s ∈ W, N.src r s < D ∧ ∑ s ∈ W, N.prod r s ≠ ∑ s ∈ W, N.src r s := by
+  induction h using Relation.ReflTransGen.head_induction_on with
+  | refl => exact absurd (ha.trans_le hb) (lt_irrefl _)
+  | @head a c hac _ ih =>
+      by_cases hc : ∑ s ∈ W, c s < D
+      · exact ih hc
+      · obtain ⟨r, rfl, rfl⟩ := hac
+        exact ⟨r, ha, by omega⟩
+
+/-- **Transverse growth near a facet.** For a weakly reversible network with positive rate
+constants, let the concentrations on the species of `W` be `lam • d` with `d > 0` on `W`, and
+let the other species lie in `[m, M]` with `m > 0`. Then for all small `lam > 0` the total
+`W`-mass `∑_{s ∈ W} x_s` does not decrease: the reactions of smallest `W`-degree that change the
+`W`-mass all increase it (weak reversibility), and they dominate. -/
+theorem exists_sum_massActionField_nonneg (N : ReactionNetwork S ρ)
+    (hwr : N.IsWeaklyReversible) {k : ρ → ℝ} (hk : ∀ r, 0 < k r) (W : Finset S)
+    {d : S → ℝ} (hd : ∀ s ∈ W, 0 < d s) {m M : ℝ} (hm : 0 < m) (hmM : m ≤ M) :
+    ∃ δ > 0, ∀ (x : S → ℝ) (lam : ℝ), 0 < lam → lam < δ → (∀ s ∈ W, x s = lam * d s) →
+      (∀ s ∉ W, m ≤ x s ∧ x s ≤ M) → 0 ≤ ∑ s ∈ W, N.massActionField k x s := by
+  classical
+  let deg : ρ → ℕ := fun r => ∑ s ∈ W, N.src r s
+  let Δ : ρ → ℝ := fun r => ∑ s ∈ W, ((N.prod r s : ℝ) - N.src r s)
+  have hΔ : ∀ r, Δ r = ((∑ s ∈ W, N.prod r s : ℕ) : ℝ) - ((deg r : ℕ) : ℝ) := fun r => by
+    simp only [Δ, deg, Finset.sum_sub_distrib, Nat.cast_sum]
+  let cW : ρ → ℝ := fun r => k r * ∏ s ∈ W, d s ^ N.src r s
+  have hcW : ∀ r, 0 < cW r := fun r =>
+    mul_pos (hk r) (Finset.prod_pos fun s hs => pow_pos (hd s hs) _)
+  let lo : ρ → ℝ := fun r => cW r * ∏ s ∈ Wᶜ, m ^ N.src r s
+  let hi : ρ → ℝ := fun r => cW r * ∏ s ∈ Wᶜ, M ^ N.src r s
+  have hlo : ∀ r, 0 < lo r := fun r =>
+    mul_pos (hcW r) (Finset.prod_pos fun s _ => pow_pos hm _)
+  -- the rewritten sum
+  have hsumeq : ∀ (x : S → ℝ) (lam : ℝ), (∀ s ∈ W, x s = lam * d s) →
+      ∑ s ∈ W, N.massActionField k x s =
+        ∑ r, (cW r * ∏ s ∈ Wᶜ, x s ^ N.src r s) * lam ^ deg r * Δ r := by
+    intro x lam hxW
+    unfold massActionField
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun r _ => ?_
+    rw [← Finset.mul_sum]
+    have hP : ∏ s, x s ^ N.src r s =
+        (∏ s ∈ W, d s ^ N.src r s) * lam ^ deg r * ∏ s ∈ Wᶜ, x s ^ N.src r s := by
+      rw [← Finset.prod_mul_prod_compl W]
+      congr 1
+      rw [Finset.prod_congr rfl fun s hs => by rw [hxW s hs, mul_pow],
+        Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, mul_comm]
+    rw [hP]
+    simp only [cW, Δ]
+    ring
+  let E : Finset ρ := univ.filter fun r => ∑ s ∈ W, N.prod r s ≠ deg r
+  by_cases hE : E.Nonempty
+  swap
+  · refine ⟨1, one_pos, fun x lam _ _ hxW _ => ?_⟩
+    rw [hsumeq x lam hxW]
+    refine le_of_eq (Finset.sum_eq_zero fun r _ => ?_).symm
+    have hr : ∑ s ∈ W, N.prod r s = deg r := by
+      by_contra hne
+      exact hE ⟨r, Finset.mem_filter.2 ⟨Finset.mem_univ r, hne⟩⟩
+    rw [hΔ r, hr, sub_self, mul_zero]
+  obtain ⟨r₀, hr₀E, hr₀min⟩ := Finset.exists_min_image E deg hE
+  set D := deg r₀ with hD
+  -- every reaction of minimal degree that changes the `W`-degree increases it
+  have hpos : ∀ r ∈ E, deg r = D → deg r < ∑ s ∈ W, N.prod r s := by
+    intro r hrE hrD
+    have hne : ∑ s ∈ W, N.prod r s ≠ deg r := (Finset.mem_filter.1 hrE).2
+    by_contra hle
+    have hlt : ∑ s ∈ W, N.prod r s < D := by omega
+    obtain ⟨r', hr'D, hr'ne⟩ :=
+      exists_reaction_of_reflTransGen N W (hwr r) hlt (by simp only [hrD, deg] at *; omega)
+    have hr'E : r' ∈ E := Finset.mem_filter.2 ⟨Finset.mem_univ r', hr'ne⟩
+    exact absurd (hr₀min r' hr'E) (by simp only [deg] at hr'D ⊢; omega)
+  have hhi : ∀ r, 0 ≤ hi r := fun r =>
+    mul_nonneg (hcW r).le (Finset.prod_nonneg fun s _ => pow_nonneg (hm.trans_le hmM).le _)
+  let H : ℝ := ∑ r, hi r * |Δ r|
+  have hH : 0 ≤ H := Finset.sum_nonneg fun r _ => mul_nonneg (hhi r) (abs_nonneg _)
+  refine ⟨min 1 (lo r₀ / (H + 1)), lt_min one_pos (div_pos (hlo r₀) (by linarith)),
+    fun x lam hlam hlamδ hxW hxWc => ?_⟩
+  have hlam1 : lam ≤ 1 := (hlamδ.trans_le (min_le_left _ _)).le
+  have hlamH : lam * H ≤ lo r₀ := by
+    have h1 : lam < lo r₀ / (H + 1) := hlamδ.trans_le (min_le_right _ _)
+    rw [lt_div_iff₀ (by linarith)] at h1
+    nlinarith
+  rw [hsumeq x lam hxW]
+  let a : ρ → ℝ := fun r => cW r * ∏ s ∈ Wᶜ, x s ^ N.src r s
+  have hxpos : ∀ s ∈ Wᶜ, 0 < x s := fun s hs =>
+    hm.trans_le (hxWc s (Finset.mem_compl.1 hs)).1
+  have ha_lo : ∀ r, lo r ≤ a r := fun r =>
+    mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (fun s _ => pow_nonneg hm.le _)
+      fun s hs => pow_le_pow_left₀ hm.le (hxWc s (Finset.mem_compl.1 hs)).1 _) (hcW r).le
+  have ha_hi : ∀ r, a r ≤ hi r := fun r =>
+    mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀
+      (fun s hs => pow_nonneg (hxpos s hs).le _)
+      fun s hs => pow_le_pow_left₀ (hxpos s hs).le (hxWc s (Finset.mem_compl.1 hs)).2 _)
+      (hcW r).le
+  have ha_nn : ∀ r, 0 ≤ a r := fun r => (hlo r).le.trans (ha_lo r)
+  -- lower bound for the minimal reaction
+  have hr₀ : lo r₀ * lam ^ D ≤ a r₀ * lam ^ deg r₀ * Δ r₀ := by
+    have hgt := hpos r₀ hr₀E rfl
+    have hΔ1 : 1 ≤ Δ r₀ := by
+      rw [hΔ r₀]
+      have : ((deg r₀ : ℕ) : ℝ) + 1 ≤ ((∑ s ∈ W, N.prod r₀ s : ℕ) : ℝ) := by
+        exact_mod_cast hgt
+      linarith
+    have hp : 0 ≤ lam ^ D := pow_nonneg hlam.le _
+    calc lo r₀ * lam ^ D ≤ a r₀ * lam ^ D := mul_le_mul_of_nonneg_right (ha_lo r₀) hp
+      _ = a r₀ * lam ^ D * 1 := (mul_one _).symm
+      _ ≤ a r₀ * lam ^ deg r₀ * Δ r₀ :=
+          mul_le_mul_of_nonneg_left hΔ1 (mul_nonneg (ha_nn r₀) hp)
+  -- lower bound for the other reactions
+  have hother : ∀ r, -(hi r * |Δ r|) * lam ^ (D + 1) ≤ a r * lam ^ deg r * Δ r := by
+    intro r
+    by_cases hrE : r ∈ E
+    · have hDr : D ≤ deg r := hr₀min r hrE
+      rcases Nat.eq_or_lt_of_le hDr with hDr | hDr
+      · have hgt := hpos r hrE hDr.symm
+        have hΔp : 0 ≤ Δ r := by
+          rw [hΔ r, sub_nonneg]; exact_mod_cast hgt.le
+        have : 0 ≤ a r * lam ^ deg r * Δ r :=
+          mul_nonneg (mul_nonneg (ha_nn r) (pow_nonneg hlam.le _)) hΔp
+        have : 0 ≤ hi r * |Δ r| * lam ^ (D + 1) :=
+          mul_nonneg (mul_nonneg (hhi r) (abs_nonneg _)) (pow_nonneg hlam.le _)
+        linarith
+      · have hpow : lam ^ deg r ≤ lam ^ (D + 1) :=
+          pow_le_pow_of_le_one hlam.le hlam1 hDr
+        have h1 : -(a r * lam ^ deg r * |Δ r|) ≤ a r * lam ^ deg r * Δ r := by
+          have := neg_abs_le (Δ r)
+          have hn : 0 ≤ a r * lam ^ deg r := mul_nonneg (ha_nn r) (pow_nonneg hlam.le _)
+          nlinarith
+        have h2 : a r * lam ^ deg r * |Δ r| ≤ hi r * |Δ r| * lam ^ (D + 1) := by
+          have := mul_le_mul (ha_hi r) hpow (pow_nonneg hlam.le _) (hhi r)
+          nlinarith [abs_nonneg (Δ r)]
+        linarith
+    · have hr : ∑ s ∈ W, N.prod r s = deg r := by
+        by_contra hne
+        exact hrE (Finset.mem_filter.2 ⟨Finset.mem_univ r, hne⟩)
+      have h0 : Δ r = 0 := by rw [hΔ r, hr, sub_self]
+      rw [h0, abs_zero, mul_zero, neg_zero, zero_mul, mul_zero]
+  change 0 ≤ ∑ r, a r * lam ^ deg r * Δ r
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ r₀)]
+  have hrest : -(H * lam ^ (D + 1)) ≤ ∑ r ∈ univ.erase r₀, a r * lam ^ deg r * Δ r := by
+    have h1 : ∑ r ∈ univ.erase r₀, -(hi r * |Δ r|) * lam ^ (D + 1) ≤
+        ∑ r ∈ univ.erase r₀, a r * lam ^ deg r * Δ r :=
+      Finset.sum_le_sum fun r _ => hother r
+    have h2 : ∑ r ∈ univ.erase r₀, hi r * |Δ r| ≤ H :=
+      Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset _ _)
+        fun r _ _ => mul_nonneg (hhi r) (abs_nonneg _)
+    have h3 : ∑ r ∈ univ.erase r₀, -(hi r * |Δ r|) * lam ^ (D + 1) =
+        -((∑ r ∈ univ.erase r₀, hi r * |Δ r|) * lam ^ (D + 1)) := by
+      rw [Finset.sum_mul, ← Finset.sum_neg_distrib]
+      exact Finset.sum_congr rfl fun r _ => by ring
+    have h4 : (∑ r ∈ univ.erase r₀, hi r * |Δ r|) * lam ^ (D + 1) ≤ H * lam ^ (D + 1) :=
+      mul_le_mul_of_nonneg_right h2 (pow_nonneg hlam.le _)
+    linarith
+  have hfin : H * lam ^ (D + 1) ≤ lo r₀ * lam ^ D := by
+    rw [pow_succ]
+    have := mul_le_mul_of_nonneg_left hlamH (pow_nonneg hlam.le D)
+    nlinarith
+  linarith
+
+/-! ### Section 4: Linear algebra of the two cases -/
+
+omit [Fintype S] in
+/-- In a subspace of dimension at most two containing a nonzero vector that vanishes on `W`, the
+restrictions to `W` of all vectors are proportional to that of any vector `u₀` not vanishing on
+`W`. -/
+theorem exists_mul_of_finrank_le_two [Finite S] (V : Submodule ℝ (S → ℝ))
+    (hdim : Module.finrank ℝ V ≤ 2) (W : Finset S)
+    (hker : ∃ v ∈ V, (∀ s ∈ W, v s = 0) ∧ v ≠ 0) {u₀ : S → ℝ} (hu₀ : u₀ ∈ V)
+    (hu₀W : ∃ s ∈ W, u₀ s ≠ 0) :
+    ∀ w ∈ V, ∃ μ : ℝ, ∀ s ∈ W, w s = μ * u₀ s := by
+  classical
+  let π : V →ₗ[ℝ] (S → ℝ) :=
+    { toFun := fun v s => if s ∈ W then (v : S → ℝ) s else 0
+      map_add' := fun v w => by
+        funext s; by_cases h : s ∈ W <;> simp [h]
+      map_smul' := fun c v => by
+        funext s; by_cases h : s ∈ W <;> simp [h] }
+  obtain ⟨v, hvV, hvW, hv0⟩ := hker
+  have hker' : LinearMap.ker π ≠ ⊥ := by
+    intro hbot
+    have hmem : (⟨v, hvV⟩ : V) ∈ LinearMap.ker π := by
+      rw [LinearMap.mem_ker]
+      funext s
+      by_cases h : s ∈ W <;> simp [π, h, hvW]
+    rw [hbot, Submodule.mem_bot] at hmem
+    exact hv0 (congrArg Subtype.val hmem)
+  have hk1 : Module.finrank ℝ (LinearMap.ker π) ≠ 0 := fun h =>
+    hker' (Submodule.finrank_eq_zero.1 h)
+  have hsum := LinearMap.finrank_range_add_finrank_ker π
+  have hr1 : Module.finrank ℝ (LinearMap.range π) ≤ 1 := by omega
+  obtain ⟨b, hb⟩ := finrank_le_one_iff.1 hr1
+  obtain ⟨c₀, hc₀⟩ := hb ⟨π ⟨u₀, hu₀⟩, LinearMap.mem_range_self _ _⟩
+  obtain ⟨s₀, hs₀W, hs₀⟩ := hu₀W
+  have hc₀ne : c₀ ≠ 0 := by
+    rintro rfl
+    have := congrArg (fun z : LinearMap.range π => (z : S → ℝ) s₀) hc₀
+    simp [π, hs₀W] at this
+    exact hs₀ this.symm
+  intro w hw
+  obtain ⟨c, hc⟩ := hb ⟨π ⟨w, hw⟩, LinearMap.mem_range_self _ _⟩
+  refine ⟨c / c₀, fun s hs => ?_⟩
+  have h1 := congrArg (fun z : LinearMap.range π => (z : S → ℝ) s) hc
+  have h2 := congrArg (fun z : LinearMap.range π => (z : S → ℝ) s) hc₀
+  simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul, LinearMap.coe_mk, AddHom.coe_mk, hs,
+    ↓reduceIte, π] at h1 h2
+  rw [← h1, ← h2]
+  field_simp
+
+omit [Fintype S] in
+/-- The set where all coordinates outside a finite set `W` exceed `m` is open. -/
+theorem isOpen_setOf_forall_notMem_lt [Finite S] (W : Finset S) (m : ℝ) :
+    IsOpen {z : S → ℝ | ∀ s ∉ W, m < z s} := by
+  classical
+  have := Fintype.ofFinite S
+  have : {z : S → ℝ | ∀ s ∉ W, m < z s} = ⋂ s ∈ (Wᶜ : Finset S), {z | m < z s} := by
+    ext z; simp
+  rw [this]
+  exact isOpen_biInter_finset fun s _ => isOpen_lt continuous_const (continuous_apply s)
+
+/-! ### Section 5: No boundary ω-limit points in dimension at most two -/
+
+/-- **No boundary ω-limit points (stoichiometric dimension `≤ 2`).** For a complex-balanced
+mass-action system with positive rate constants whose stoichiometric subspace has dimension at
+most two, with any number of linkage classes, every cluster point (as `t → ∞`) of a forward
+trajectory starting in the positive orthant is positive. -/
+theorem no_boundary_clusterPt_of_finrank_le_two (N : ReactionNetwork S ρ)
+    (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 2)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r)
+    {cstar : S → ℝ} (hcstar : ∀ s, 0 < cstar s) (hcb : N.IsComplexBalanced k cstar)
+    {x : ℝ → S → ℝ} (hx : ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
+    (hx0 : ∀ s, 0 < x 0 s) {y : S → ℝ} (hy : MapClusterPt y atTop x) :
+    ∀ s, 0 < y s := by
+  classical
+  open Domains.Biology.Dynamics.AndersonSingleLinkageGAC in
+  have hwr := isWeaklyReversible_of_isComplexBalanced N hk hcstar hcb
+  open Domains.Biology.Dynamics.AndersonSingleLinkageGAC in
+  obtain ⟨M, hM, hbdd⟩ := bounded_of_isComplexBalanced N hk hcstar hcb hx hx0
+  have hpos : ∀ t, 0 ≤ t → ∀ s, 0 < x t s := fun t ht s => (hbdd t ht s).1
+  set V := N.stoichiometricSubspace with hVdef
+  let K : Set (S → ℝ) := Icc 0 (fun _ => M)
+  have hK : IsCompact K := isCompact_Icc
+  have hxK : ∀ t, 0 ≤ t → x t ∈ K := fun t ht =>
+    ⟨fun s => (hpos t ht s).le, fun s => (hbdd t ht s).2⟩
+  let Ω : Set (S → ℝ) := {z | MapClusterPt z atTop x}
+  have hΩclosed : IsClosed Ω := isClosed_setOfPred_clusterPt
+  have hΩK : ∀ z ∈ Ω, z ∈ K := fun z hz => mem_of_mapClusterPt isClosed_Icc hxK hz
+  have hΩc : IsCompact Ω := hK.of_isClosed_subset hΩclosed hΩK
+  have hΩnn : ∀ z ∈ Ω, ∀ s, 0 ≤ z s := fun z hz s => (hΩK z hz).1 s
+  have hVclosed : IsClosed (V : Set (S → ℝ)) := V.isClosed_of_finiteDimensional
+  have hxV : ∀ t, 0 ≤ t → x t - x 0 ∈ V := fun t ht => sub_mem_of_solution N k hx ht
+  have hΩV : ∀ z ∈ Ω, z - x 0 ∈ V := fun z hz =>
+    mem_of_mapClusterPt (F := {z | z - x 0 ∈ V})
+      (hVclosed.preimage (continuous_id.sub continuous_const)) hxV hz
+  have hanti := N.antitoneOn_pseudoHelmholtz hk hcstar hcb hx hpos
+  have hΩG : ∀ z ∈ Ω, ∀ t, 0 ≤ t → pseudoHelmholtz cstar z ≤ pseudoHelmholtz cstar (x t) :=
+    fun z hz t ht => pseudoHelmholtz_le_of_mapClusterPt hanti hz ht
+  have hfreq : ∀ z ∈ Ω, ∀ U ∈ 𝓝 z, ∃ t, 0 ≤ t ∧ x t ∈ U := fun z hz U hU =>
+    ((mapClusterPt_iff_frequently.1 hz U hU).and_eventually (eventually_ge_atTop 0)).exists.imp
+      fun t ht => ⟨ht.2, ht.1⟩
+  by_contra hbad
+  push Not at hbad
+  obtain ⟨sb, hsb⟩ := hbad
+  -- choose a boundary cluster point with a maximal zero set
+  let 𝒲 : Finset (Finset S) := univ.filter fun W => W.Nonempty ∧ ∃ z ∈ Ω, ∀ s, z s = 0 ↔ s ∈ W
+  have h𝒲y : univ.filter (fun s => y s = 0) ∈ 𝒲 := by
+    refine Finset.mem_filter.2 ⟨Finset.mem_univ _, ⟨sb, ?_⟩, y, hy, fun s => (by simp)⟩
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact le_antisymm hsb (hΩnn y hy sb)
+  obtain ⟨W, hW𝒲, hWmax⟩ := Finset.exists_max_image 𝒲 Finset.card ⟨_, h𝒲y⟩
+  obtain ⟨hWne, y₀, hy₀Ω, hy₀W⟩ := (Finset.mem_filter.1 hW𝒲).2
+  have hmaxC : ∀ z ∈ Ω, (∀ s ∈ W, z s = 0) → ∀ s ∉ W, 0 < z s := by
+    intro z hz hzW s hs
+    by_contra hle
+    have hzs : z s = 0 := le_antisymm (not_lt.1 hle) (hΩnn z hz s)
+    let W' : Finset S := univ.filter fun s => z s = 0
+    have hW' : W' ∈ 𝒲 := Finset.mem_filter.2 ⟨Finset.mem_univ _,
+      ⟨s, by simp [W', hzs]⟩, z, hz, fun s => (by simp [W'])⟩
+    have hsub : W ⊂ W' := by
+      refine Finset.ssubset_iff_subset_ne.2 ⟨fun s' hs' => by simp [W', hzW s' hs'], ?_⟩
+      intro heq
+      exact hs (heq ▸ (by simp [W', hzs] : s ∈ W'))
+    exact absurd (hWmax W' hW') (not_le.2 (Finset.card_lt_card hsub))
+  have hy₀W' : ∀ s ∈ W, y₀ s = 0 := fun s hs => (hy₀W s).2 hs
+  obtain ⟨s₁, hs₁⟩ := hWne
+  by_cases hinj : ∀ v ∈ V, (∀ s, y₀ s = 0 → v s = 0) → v = 0
+  · -- vertex case: the pseudo-Helmholtz function drops strictly near `y₀`
+    obtain ⟨ε, hε, hlt⟩ := exists_pseudoHelmholtz_lt V hcstar (hΩnn y₀ hy₀Ω) hinj
+    let U : Set (S → ℝ) := ⋂ s, {z | |z s - y₀ s| < ε}
+    have hU : U ∈ 𝓝 y₀ := by
+      refine (isOpen_iInter_of_finite fun s => isOpen_lt
+        ((continuous_apply s).sub continuous_const).abs continuous_const).mem_nhds ?_
+      simp [hε]
+    obtain ⟨t, ht, hxt⟩ := hfreq y₀ hy₀Ω U hU
+    have hmem : x t - y₀ ∈ V := by
+      have : x t - y₀ = (x t - x 0) - (y₀ - x 0) := by abel
+      rw [this]; exact V.sub_mem (hxV t ht) (hΩV y₀ hy₀Ω)
+    have h1 := hlt (x t) hmem (hpos t ht) (fun s => by simpa [U] using Set.mem_iInter.1 hxt s)
+      ⟨s₁, hy₀W' s₁ hs₁⟩
+    have h2 := hΩG y₀ hy₀Ω t ht
+    linarith
+  -- facet case
+  push Not at hinj
+  obtain ⟨v, hvV, hvW, hv0⟩ := hinj
+  let lamf : (S → ℝ) → ℝ := fun z => ∑ s ∈ W, z s
+  have hlamf_cont : Continuous lamf := continuous_finsetSum _ fun s _ => continuous_apply s
+  have hlam_pos : ∀ t, 0 ≤ t → 0 < lamf (x t) := fun t ht =>
+    Finset.sum_pos (fun s _ => hpos t ht s) ⟨s₁, hs₁⟩
+  -- every trajectory point is `lamf • d` on `W`
+  have hprop := exists_mul_of_finrank_le_two V hdim W
+    ⟨v, hvV, fun s hs => hvW s (hy₀W' s hs), hv0⟩ (u₀ := x 0 - y₀)
+    (by have := hΩV y₀ hy₀Ω; rw [← neg_sub]; exact V.neg_mem this)
+    ⟨s₁, hs₁, by simp [hy₀W' s₁ hs₁, (hx0 s₁).ne']⟩
+  let d : S → ℝ := fun s => x 0 s / lamf (x 0)
+  have hd : ∀ s ∈ W, 0 < d s := fun s _ => div_pos (hx0 s) (hlam_pos 0 le_rfl)
+  have hxd : ∀ t, 0 ≤ t → ∀ s ∈ W, x t s = lamf (x t) * d s := by
+    intro t ht
+    have hmem : x t - y₀ ∈ V := by
+      have : x t - y₀ = (x t - x 0) - (y₀ - x 0) := by abel
+      rw [this]; exact V.sub_mem (hxV t ht) (hΩV y₀ hy₀Ω)
+    obtain ⟨μ, hμ⟩ := hprop _ hmem
+    have hμ' : ∀ s ∈ W, x t s = μ * x 0 s := fun s hs => by
+      simpa [hy₀W' s hs] using hμ s hs
+    have hl : lamf (x t) = μ * lamf (x 0) := by
+      simp only [lamf, Finset.mul_sum]
+      exact Finset.sum_congr rfl hμ'
+    intro s hs
+    rw [hμ' s hs, hl]
+    have := (hlam_pos 0 le_rfl).ne'
+    simp only [d]
+    field_simp
+  -- the face part `C` of `Ω` stays a positive distance from the other coordinate hyperplanes
+  let C : Set (S → ℝ) := Ω ∩ {z | ∀ s ∈ W, z s = 0}
+  have hCclosed : IsClosed {z : S → ℝ | ∀ s ∈ W, z s = 0} := by
+    simp only [Set.ofPred_forall]
+    exact isClosed_biInter fun s _ => isClosed_eq (continuous_apply s) continuous_const
+  have hCc : IsCompact C := hΩc.inter_right hCclosed
+  have hCne : C.Nonempty := ⟨y₀, hy₀Ω, hy₀W'⟩
+  have hmin : ∀ s, ∃ z ∈ C, IsMinOn (fun z : S → ℝ => z s) C z := fun s =>
+    hCc.exists_isMinOn hCne (continuous_apply s).continuousOn
+  choose zmin hzminC hzmin using hmin
+  obtain ⟨m₀, hm₀, hm₀le⟩ := exists_pos_le_forall
+    (fun s => if s ∈ W then 1 else zmin s s) (fun s => by
+      by_cases hs : s ∈ W
+      · simp [hs]
+      · simp only [hs, ite_false]
+        exact hmaxC _ (hzminC s).1 (hzminC s).2 s hs)
+  let m : ℝ := min (m₀ / 2) M
+  have hm : 0 < m := lt_min (half_pos hm₀) hM
+  have hmC : ∀ z ∈ C, ∀ s ∉ W, m < z s := by
+    intro z hz s hs
+    have h1 := hm₀le s
+    simp only [hs, ite_false] at h1
+    have h2 : zmin s s ≤ z s := hzmin s hz
+    have : m ≤ m₀ / 2 := min_le_left _ _
+    linarith
+  obtain ⟨δ, hδ, hgrow⟩ := exists_sum_massActionField_nonneg N hwr hk W hd hm (min_le_right _ _)
+  -- the transverse mass `lamf ∘ x` does not decrease while in `A`
+  let A : Set (S → ℝ) := {z | ∀ s ∉ W, m < z s} ∩ {z | lamf z < δ}
+  have hAopen : IsOpen A := by
+    exact (isOpen_setOf_forall_notMem_lt W m).inter (isOpen_lt hlamf_cont continuous_const)
+  have hderiv : ∀ t, 0 ≤ t → HasDerivAt (fun τ => lamf (x τ))
+      (∑ s ∈ W, N.massActionField k (x t) s) t := fun t ht =>
+    HasDerivAt.fun_sum fun s _ => hasDerivAt_pi.1 (hx t ht) s
+  have hderiv_nn : ∀ t, 0 ≤ t → x t ∈ A → 0 ≤ ∑ s ∈ W, N.massActionField k (x t) s :=
+    fun t ht hA => hgrow (x t) (lamf (x t)) (hlam_pos t ht) hA.2 (hxd t ht)
+      fun s hs => ⟨(hA.1 s hs).le, (hbdd t ht s).2⟩
+  have hxcont : ContinuousOn x (Ici 0) := fun t ht =>
+    (hx t ht).continuousAt.continuousWithinAt
+  -- exits: the trajectory leaves `A` through `{x_s ≤ m}` with arbitrarily small `lamf`
+  have hexit : ∀ T, 0 ≤ T → ∀ ε > 0, ∃ u, T ≤ u ∧ lamf (x u) < ε ∧ ∃ s ∉ W, x u s ≤ m := by
+    intro T hT ε hε
+    obtain ⟨τ, hτ, hτmin⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.2 hT)
+      (hlamf_cont.comp_continuousOn (hxcont.mono fun u (hu : u ∈ Icc 0 T) => (hu.1 : (0 : ℝ) ≤ u)))
+    have hτpos : 0 < lamf (x τ) := hlam_pos τ hτ.1
+    let ε' := min ε (min (lamf (x τ)) δ)
+    have hε' : 0 < ε' := lt_min hε (lt_min hτpos hδ)
+    let U : Set (S → ℝ) := {z | lamf z < ε'} ∩ {z | ∀ s ∉ W, m < z s}
+    have hU : U ∈ 𝓝 y₀ := by
+      refine ((isOpen_lt hlamf_cont continuous_const).inter
+        (isOpen_setOf_forall_notMem_lt W m)).mem_nhds ?_
+      · refine ⟨?_, hmC y₀ ⟨hy₀Ω, hy₀W'⟩⟩
+        change lamf y₀ < ε'
+        simp only [lamf, Finset.sum_eq_zero hy₀W']
+        exact hε'
+    obtain ⟨t, htT, hxt⟩ : ∃ t, T ≤ t ∧ x t ∈ U := by
+      have := ((mapClusterPt_iff_frequently.1 hy₀Ω U hU).and_eventually
+        (eventually_ge_atTop T)).exists
+      exact this.imp fun t ht => ⟨ht.2, ht.1⟩
+    have ht0 : 0 ≤ t := hT.trans htT
+    let B : Set ℝ := Icc 0 t ∩ {u | x u ∉ A}
+    have hBc : IsCompact B := by
+      refine isCompact_Icc.of_isClosed_subset ?_ inter_subset_left
+      exact (hxcont.mono fun u (hu : u ∈ Icc 0 t) => (hu.1 : (0 : ℝ) ≤ u))
+        |>.preimage_isClosed_of_isClosed isClosed_Icc hAopen.isClosed_compl
+    have hmono : ∀ a, 0 ≤ a → a ≤ t → (∀ u, a < u → u < t → x u ∈ A) →
+        lamf (x a) ≤ lamf (x t) := by
+      intro a ha hat hA
+      have hm := monotoneOn_of_deriv_nonneg (convex_Icc a t)
+        (fun u hu => (hderiv u (ha.trans hu.1)).continuousAt.continuousWithinAt)
+        (fun u hu => by
+          rw [interior_Icc] at hu
+          exact (hderiv u (ha.trans hu.1.le)).differentiableAt.differentiableWithinAt)
+        (fun u hu => by
+          rw [interior_Icc] at hu
+          rw [(hderiv u (ha.trans hu.1.le)).deriv]
+          exact hderiv_nn u (ha.trans hu.1.le) (hA u hu.1 hu.2))
+      exact hm ⟨le_rfl, hat⟩ ⟨hat, le_rfl⟩ hat
+    have hBne : B.Nonempty := by
+      by_contra hB
+      have hall : ∀ u, 0 < u → u < t → x u ∈ A := fun u hu0 hut => by
+        by_contra hu
+        exact hB ⟨u, ⟨hu0.le, hut.le⟩, hu⟩
+      have h1 := hmono 0 le_rfl ht0 hall
+      have h2 : lamf (x τ) ≤ lamf (x 0) := hτmin (show (0 : ℝ) ∈ Icc 0 T from ⟨le_rfl, hT⟩)
+      have h3 : lamf (x t) < lamf (x τ) := hxt.1.trans_le
+        ((min_le_right _ _).trans (min_le_left _ _))
+      linarith
+    obtain ⟨u, hu, humax⟩ := hBc.exists_isMaxOn hBne continuousOn_id
+    have hu0 : 0 ≤ u := hu.1.1
+    have hlu : lamf (x u) ≤ lamf (x t) := hmono u hu0 hu.1.2 fun w huw hwt => by
+      by_contra hw
+      have hwu : w ≤ u := humax ⟨⟨hu0.trans huw.le, hwt.le⟩, hw⟩
+      exact absurd hwu (not_le.2 huw)
+    have hlu' : lamf (x u) < ε' := hlu.trans_lt hxt.1
+    refine ⟨u, ?_, hlu'.trans_le (min_le_left _ _), ?_⟩
+    · by_contra huT
+      have h1 : lamf (x τ) ≤ lamf (x u) := hτmin ⟨hu0, (not_le.1 huT).le⟩
+      have h3 : ε' ≤ lamf (x τ) := (min_le_right _ _).trans (min_le_left _ _)
+      linarith
+    · by_contra hall
+      push Not at hall
+      exact hu.2 ⟨hall, hlu'.trans_le ((min_le_right _ _).trans (min_le_right _ _))⟩
+  -- compactness: an ω-limit point in `C` with a coordinate `≤ m`
+  let F : ℝ → Set (S → ℝ) := fun ε => {z | lamf z ≤ ε} ∩ {z | ∃ s ∉ W, z s ≤ m}
+  have hFclosed : ∀ ε, IsClosed (F ε) := fun ε => by
+    refine IsClosed.inter (isClosed_le hlamf_cont continuous_const) ?_
+    have : {z : S → ℝ | ∃ s ∉ W, z s ≤ m} = ⋃ s ∈ (Wᶜ : Finset S), {z | z s ≤ m} := by
+      ext z; simp
+    rw [this]
+    exact isClosed_biUnion_finset fun s _ => isClosed_le (continuous_apply s) continuous_const
+  have hclF : ∀ ε > 0, ∃ z ∈ F ε, z ∈ Ω := fun ε hε => by
+    obtain ⟨z, hzF, hz⟩ := exists_mapClusterPt_mem hK (hFclosed ε) hxK
+      (Filter.frequently_atTop.2 fun a => by
+        obtain ⟨u, hu, hlu, hsu⟩ := hexit (max a 0) (le_max_right _ _) ε hε
+        exact ⟨u, (le_max_left _ _).trans hu, hlu.le, hsu⟩)
+    exact ⟨z, hzF, hz⟩
+  let K' : Set (S → ℝ) := Ω ∩ {z | ∃ s ∉ W, z s ≤ m}
+  have hK'c : IsCompact K' := hΩc.inter_right (by
+    have : {z : S → ℝ | ∃ s ∉ W, z s ≤ m} = ⋃ s ∈ (Wᶜ : Finset S), {z | z s ≤ m} := by
+      ext z; simp
+    rw [this]
+    exact isClosed_biUnion_finset fun s _ => isClosed_le (continuous_apply s) continuous_const)
+  obtain ⟨z₁, hz₁F, hz₁Ω⟩ := hclF 1 one_pos
+  obtain ⟨z₂, hz₂, hz₂min⟩ := hK'c.exists_isMinOn ⟨z₁, hz₁Ω, hz₁F.2⟩ hlamf_cont.continuousOn
+  have hlam_K' : ∀ z ∈ K', 0 < lamf z := by
+    intro z hz
+    by_contra hle
+    have hzW : ∀ s ∈ W, z s = 0 := by
+      have hsum0 : lamf z = 0 :=
+        le_antisymm (not_lt.1 hle) (Finset.sum_nonneg fun s _ => hΩnn z hz.1 s)
+      exact (Finset.sum_eq_zero_iff_of_nonneg fun s _ => hΩnn z hz.1 s).1 hsum0
+    obtain ⟨s, hs, hsm⟩ := hz.2
+    exact absurd hsm (not_le.2 (hmC z ⟨hz.1, hzW⟩ s hs))
+  have hε₀ := hlam_K' z₂ hz₂
+  obtain ⟨z₃, hz₃F, hz₃Ω⟩ := hclF (lamf z₂ / 2) (half_pos hε₀)
+  have h1 : lamf z₂ ≤ lamf z₃ := hz₂min ⟨hz₃Ω, hz₃F.2⟩
+  have h2 : lamf z₃ ≤ lamf z₂ / 2 := hz₃F.1
+  linarith
+
+/-- **Persistence (stoichiometric dimension `≤ 2`, any number of linkage classes).** A forward
+trajectory of a complex-balanced mass-action system with positive rate constants, starting in
+the positive orthant, stays uniformly away from the boundary of the orthant. -/
+theorem persistent_of_finrank_le_two (N : ReactionNetwork S ρ)
+    (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 2)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r)
+    {cstar : S → ℝ} (hcstar : ∀ s, 0 < cstar s) (hcb : N.IsComplexBalanced k cstar)
+    {x : ℝ → S → ℝ} (hx : ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
+    (hx0 : ∀ s, 0 < x 0 s) :
+    ∃ δ > 0, ∀ t, 0 ≤ t → ∀ s, δ ≤ x t s := by
+  classical
+  open Domains.Biology.Dynamics.AndersonSingleLinkageGAC in
+  obtain ⟨M, hM, hbdd⟩ := bounded_of_isComplexBalanced N hk hcstar hcb hx hx0
+  have hpos : ∀ t, 0 ≤ t → ∀ s, 0 < x t s := fun t ht s => (hbdd t ht s).1
+  let K : Set (S → ℝ) := Icc 0 (fun _ => M)
+  have hxK : ∀ t, 0 ≤ t → x t ∈ K := fun t ht =>
+    ⟨fun s => (hpos t ht s).le, fun s => (hbdd t ht s).2⟩
+  let Ω : Set (S → ℝ) := {z | MapClusterPt z atTop x}
+  have hΩc : IsCompact Ω := isCompact_Icc.of_isClosed_subset isClosed_setOfPred_clusterPt
+    fun z hz => mem_of_mapClusterPt isClosed_Icc hxK hz
+  have hΩpos : ∀ z ∈ Ω, ∀ s, 0 < z s := fun z hz =>
+    no_boundary_clusterPt_of_finrank_le_two N hdim hk hcstar hcb hx hx0 hz
+  -- a uniform positive lower bound on `Ω`
+  obtain ⟨δ₁, hδ₁, hδ₁Ω⟩ : ∃ δ₁ > 0, ∀ z ∈ Ω, ∀ s, δ₁ < z s := by
+    rcases Ω.eq_empty_or_nonempty with hΩ | hΩ
+    · exact ⟨1, one_pos, fun z hz => by simp [hΩ] at hz⟩
+    have hmin : ∀ s, ∃ z ∈ Ω, IsMinOn (fun z : S → ℝ => z s) Ω z := fun s =>
+      hΩc.exists_isMinOn hΩ (continuous_apply s).continuousOn
+    choose zmin hzminΩ hzmin using hmin
+    obtain ⟨ε, hε, hεle⟩ := exists_pos_le_forall (fun s => zmin s s)
+      fun s => hΩpos _ (hzminΩ s) s
+    refine ⟨ε / 2, half_pos hε, fun z hz s => ?_⟩
+    have h1 : zmin s s ≤ z s := hzmin s hz
+    linarith [hεle s]
+  -- eventually the trajectory stays above `δ₁`
+  obtain ⟨T, hT⟩ : ∃ T, ∀ t, T ≤ t → ∀ s, δ₁ < x t s := by
+    by_contra hcon
+    push Not at hcon
+    have hF : IsClosed {z : S → ℝ | ∃ s, z s ≤ δ₁} := by
+      have : {z : S → ℝ | ∃ s, z s ≤ δ₁} = ⋃ s, {z | z s ≤ δ₁} := by ext z; simp
+      rw [this]
+      exact isClosed_iUnion_of_finite fun s => isClosed_le (continuous_apply s) continuous_const
+    obtain ⟨z, hzF, hz⟩ := exists_mapClusterPt_mem isCompact_Icc hF hxK
+      (Filter.frequently_atTop.2 fun a => hcon a)
+    obtain ⟨s, hs⟩ := hzF
+    exact absurd hs (not_le.2 (hδ₁Ω z hz s))
+  -- on the compact interval `[0, max T 0]` the trajectory is positive
+  have hxcont : ∀ s, ContinuousOn (fun t => x t s) (Icc 0 (max T 0)) := fun s t ht =>
+    (hasDerivAt_pi.mp (hx t ht.1) s).continuousAt.continuousWithinAt
+  have hmin : ∀ s, ∃ τ ∈ Icc 0 (max T 0), IsMinOn (fun t => x t s) (Icc 0 (max T 0)) τ :=
+    fun s => isCompact_Icc.exists_isMinOn (nonempty_Icc.2 (le_max_right _ _)) (hxcont s)
+  choose τ hτ hτmin using hmin
+  obtain ⟨δ₂, hδ₂, hδ₂le⟩ := exists_pos_le_forall (fun s => x (τ s) s)
+    fun s => hpos _ (hτ s).1 s
+  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun t ht s => ?_⟩
+  by_cases htT : T ≤ t
+  · exact (min_le_left _ _).trans (hT t htT s).le
+  · have h1 : x (τ s) s ≤ x t s := hτmin s ⟨ht, (not_le.1 htT).le.trans (le_max_left _ _)⟩
+    exact (min_le_right _ _).trans ((hδ₂le s).trans h1)
+
+/-! ### Section 6: The Global Attractor Conjecture in dimension at most two -/
+
+/-- Shifted Horn–Jackson energy `E(a, z) = G(a, z) - G(a, a) ≥ 0`. -/
+private noncomputable def energy {S : Type*} [Fintype S] (a z : S → ℝ) : ℝ :=
+  pseudoHelmholtz a z - pseudoHelmholtz a a
+
+private theorem energy_eq_sum {S : Type*} [Fintype S] (a z : S → ℝ) :
+    energy a z = ∑ s, (z s * (Real.log (z s) - Real.log (a s) - 1) + a s) := by
+  simp only [energy, pseudoHelmholtz, sub_self, zero_sub, mul_neg, mul_one,
+    Finset.sum_neg_distrib, sub_neg_eq_add, Finset.sum_add_distrib]
+
+private theorem scalar_energy_nonneg {a z : ℝ} (ha : 0 < a) (hz : 0 < z) :
+    0 ≤ z * (Real.log z - Real.log a - 1) + a := by
+  have h := Real.self_sub_one_le_mul_log (x := z / a) (by positivity)
+  rw [Real.log_div hz.ne' ha.ne'] at h
+  have hm := mul_le_mul_of_nonneg_left h ha.le
+  field_simp at hm
+  nlinarith
+
+private theorem energy_nonneg {S : Type*} [Fintype S] {a z : S → ℝ}
+    (ha : ∀ s, 0 < a s) (hz : ∀ s, 0 < z s) : 0 ≤ energy a z := by
+  rw [energy_eq_sum]
+  exact Finset.sum_nonneg fun s _ => scalar_energy_nonneg (ha s) (hz s)
+
+private theorem helmholtzRate_continuousAt {S ρ : Type*} [Fintype S] [Fintype ρ]
+    (N : ReactionNetwork S ρ) (k : ρ → ℝ) (a : S → ℝ) {z : S → ℝ}
+    (hz : ∀ s, 0 < z s) : ContinuousAt (N.helmholtzRate k a) z := by
+  have hc (s : S) : ContinuousAt (fun w : S → ℝ => w s) z := (continuous_apply s).continuousAt
+  have hf (s : S) : ContinuousAt (fun w : S → ℝ => N.massActionField k w s) z :=
+    (continuous_apply s).continuousAt.comp (N.massActionField_contDiff k).continuous.continuousAt
+  exact tendsto_finsetSum univ fun s _ =>
+    (((hc s).log (hz s).ne').sub continuousAt_const).mul (hf s)
+
+/-- Uniform strict negative upper bound on `helmholtzRate` on a compact positive box minus an
+open ball around the unique positive equilibrium in the compatibility class. -/
+private theorem uniform_dissipation_box {S ρ : Type*} [Fintype S] [Fintype ρ]
+    (N : ReactionNetwork S ρ) {k : ρ → ℝ} (hk : ∀ r, 0 < k r)
+    {a : S → ℝ} (ha : ∀ s, 0 < a s) (hcb : N.IsComplexBalanced k a)
+    (heq : N.massActionField k a = 0) {δ M η : ℝ} (hδ : 0 < δ) (hη : 0 < η) :
+    ∃ d > 0, ∀ z : S → ℝ, (∀ s, δ ≤ z s ∧ z s ≤ M) →
+      z - a ∈ N.stoichiometricSubspace → η ≤ ‖z - a‖ →
+      N.helmholtzRate k a z ≤ -d := by
+  classical
+  let K := Icc (fun _ : S => δ) (fun _ : S => M) ∩
+    (fun z : S → ℝ => z - a) ⁻¹' (N.stoichiometricSubspace : Set (S → ℝ)) ∩
+    (fun z : S → ℝ => ‖z - a‖) ⁻¹' Ici η
+  have hclosedW : IsClosed (N.stoichiometricSubspace : Set (S → ℝ)) :=
+    N.stoichiometricSubspace.isClosed_of_finiteDimensional
+  have hK : IsCompact K :=
+    (isCompact_Icc.inter_right (hclosedW.preimage (continuous_id.sub continuous_const))).inter_right
+      (isClosed_Ici.preimage (continuous_id.sub continuous_const).norm)
+  have hpos : ∀ z ∈ K, ∀ s, 0 < z s := fun z hz s => hδ.trans_le (hz.1.1.1 s)
+  have hlt : ∀ z ∈ K, N.helmholtzRate k a z < 0 := by
+    intro z hz
+    have hzp := hpos z hz
+    have hne : z ≠ a := by
+      intro h; subst z
+      have h1 : η ≤ ‖a - a‖ := hz.2
+      simp only [sub_self, norm_zero] at h1
+      linarith
+    have hnot : N.helmholtzRate k a z ≠ 0 := by
+      intro h0
+      have hzeq := (N.helmholtzRate_eq_zero_iff hk ha hcb hzp).mp h0
+      have huniq := N.existsUnique_equilibrium_of_isComplexBalanced hk ha hcb ha
+      exact hne (huniq.unique ⟨hzp, hz.1.2, hzeq⟩ ⟨ha, by simp, heq⟩)
+    exact lt_of_le_of_ne (N.helmholtzRate_nonpos hk ha hcb hzp) hnot
+  by_cases hn : K.Nonempty
+  · obtain ⟨z, hz, hm⟩ := hK.exists_isMinOn hn
+      (fun z hz => (helmholtzRate_continuousAt N k a (hpos z hz)).neg.continuousWithinAt)
+    refine ⟨-N.helmholtzRate k a z, by linarith [hlt z hz], fun w hwbox hwW hwn => ?_⟩
+    have hw : w ∈ K := ⟨⟨⟨fun s => (hwbox s).1, fun s => (hwbox s).2⟩, hwW⟩, hwn⟩
+    have hm' : -N.helmholtzRate k a z ≤ -N.helmholtzRate k a w := hm hw
+    linarith
+  · exact ⟨1, one_pos, fun z hzbox hzW hzn => False.elim
+      (hn ⟨z, ⟨⟨⟨fun s => (hzbox s).1, fun s => (hzbox s).2⟩, hzW⟩, hzn⟩⟩)⟩
+
+/-- **Global Attractor Conjecture, stoichiometric dimension `≤ 2` (Anderson–Shiu 2010).**
+For a complex-balanced mass-action system with positive rate constants whose stoichiometric
+subspace has dimension at most two (any number of linkage classes), every forward trajectory
+starting in the positive orthant converges to the positive equilibrium of its stoichiometric
+compatibility class. -/
+theorem tendsto_equilibrium_of_finrank_le_two (N : ReactionNetwork S ρ)
+    (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 2)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r)
+    {cstar : S → ℝ} (hcstar : ∀ s, 0 < cstar s) (hcb : N.IsComplexBalanced k cstar)
+    {x : ℝ → S → ℝ} (hx : ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
+    (hx0 : ∀ s, 0 < x 0 s)
+    {ceq : S → ℝ} (hceq : ∀ s, 0 < ceq s)
+    (hclass : ceq - x 0 ∈ N.stoichiometricSubspace) (heq : N.massActionField k ceq = 0) :
+    Tendsto x atTop (𝓝 ceq) := by
+  have hcbEq : N.IsComplexBalanced k ceq :=
+    N.isComplexBalanced_of_massActionField_eq_zero hk hcstar hcb hceq heq
+  open Domains.Biology.Dynamics.AndersonSingleLinkageGAC in
+  obtain ⟨M, -, hbdd⟩ := bounded_of_isComplexBalanced N hk hceq hcbEq hx hx0
+  obtain ⟨δ, hδ, hpers⟩ := persistent_of_finrank_le_two N hdim hk hceq hcbEq hx hx0
+  have hbox : ∀ t, 0 ≤ t → ∀ s, δ ≤ x t s ∧ x t s ≤ M :=
+    fun t ht s => ⟨hpers t ht s, (hbdd t ht s).2⟩
+  have hclasses : ∀ t, 0 ≤ t → x t - ceq ∈ N.stoichiometricSubspace := fun t ht => by
+    have h1 := sub_mem_of_solution N k hx ht
+    have h2 : x t - ceq = (x t - x 0) - (ceq - x 0) := by abel
+    rw [h2]
+    exact N.stoichiometricSubspace.sub_mem h1 hclass
+  apply Metric.tendsto_atTop.mpr
+  intro ε hε
+  obtain ⟨η, hη, hstable⟩ :=
+    Domains.Biology.Dynamics.ComplexBalancedStability.stable_all_classes N hk hceq hcbEq hε
+  obtain ⟨d, hd, hbound⟩ := uniform_dissipation_box N hk hceq hcbEq heq hδ hη
+  have hentry : ∃ u, 0 ≤ u ∧ ‖x u - ceq‖ < η := by
+    by_contra hbad
+    have hfar : ∀ t, 0 ≤ t → η ≤ ‖x t - ceq‖ := by
+      simpa only [not_exists, not_and, not_lt] using hbad
+    let T : ℝ := (energy ceq (x 0) + 1) / d
+    have hT : 0 ≤ T := by
+      have hE0 := energy_nonneg hceq hx0
+      dsimp [T]; positivity
+    have hder : ∀ t, 0 ≤ t →
+        HasDerivAt (fun v => energy ceq (x v) + d * v) (N.helmholtzRate k ceq (x t) + d) t :=
+      fun t ht => ((N.hasDerivAt_pseudoHelmholtz ceq (hx t ht)
+        (fun s => (hbdd t ht s).1)).sub_const _).add (hasDerivAt_const_mul d)
+    have hmono : AntitoneOn (fun t => energy ceq (x t) + d * t) (Icc 0 T) := by
+      apply antitoneOn_of_deriv_nonpos (convex_Icc 0 T)
+        (fun t ht => (hder t ht.1).continuousAt.continuousWithinAt)
+      · exact fun t ht => (hder t (interior_subset ht).1).differentiableAt.differentiableWithinAt
+      · intro t ht
+        have ht0 : 0 ≤ t := (interior_subset ht).1
+        rw [(hder t ht0).deriv]
+        have := hbound (x t) (hbox t ht0) (hclasses t ht0) (hfar t ht0)
+        linarith
+    have hle := hmono ⟨le_rfl, hT⟩ ⟨hT, le_rfl⟩ hT
+    have hnn := energy_nonneg hceq (fun s => (hbdd T hT s).1)
+    have hmul : d * T = energy ceq (x 0) + 1 := by dsimp [T]; field_simp [hd.ne']
+    change energy ceq (x T) + d * T ≤ energy ceq (x 0) + d * 0 at hle
+    rw [hmul, mul_zero, add_zero] at hle
+    linarith
+  obtain ⟨u, hu, hu_near⟩ := hentry
+  let y : ℝ → S → ℝ := fun t => x (t + u)
+  have hy : ∀ t, 0 ≤ t → HasDerivAt y (N.massActionField k (y t)) t := fun t ht => by
+    have h := (hx (t + u) (by linarith)).scomp t ((hasDerivAt_id t).add_const u)
+    simpa [y, Function.comp_def] using h
+  have hy0 : ‖y 0 - ceq‖ < η := by simpa [y] using hu_near
+  refine ⟨u, fun t ht => ?_⟩
+  have hnorm := hstable y hy hy0 (t - u) (by linarith)
+  simpa [y, sub_add_cancel, dist_eq_norm] using hnorm
+
+/-- **Global Attractor Conjecture in dimension `≤ 2` (existence, uniqueness, attraction).**
+For a complex-balanced mass-action system with positive rate constants whose stoichiometric
+subspace has dimension at most two, every positive stoichiometric compatibility class contains
+a unique positive equilibrium, it is complex balanced, and it attracts every forward trajectory
+starting in that class. -/
+theorem globalAttractor_of_finrank_le_two (N : ReactionNetwork S ρ)
+    (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 2)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r)
+    {cstar : S → ℝ} (hcstar : ∀ s, 0 < cstar s) (hcb : N.IsComplexBalanced k cstar)
+    {x₀ : S → ℝ} (hx₀ : ∀ s, 0 < x₀ s) :
+    ∃! ceq : S → ℝ, (∀ s, 0 < ceq s) ∧ ceq - x₀ ∈ N.stoichiometricSubspace ∧
+      N.massActionField k ceq = 0 ∧ N.IsComplexBalanced k ceq ∧
+      ∀ x : ℝ → S → ℝ, x 0 = x₀ →
+        (∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t) →
+        Tendsto x atTop (𝓝 ceq) := by
+  obtain ⟨ceq, ⟨hceq, hclass, heq⟩, huniq⟩ :=
+    N.existsUnique_equilibrium_of_isComplexBalanced hk hcstar hcb hx₀
+  refine ⟨ceq, ⟨hceq, hclass, heq,
+    N.isComplexBalanced_of_massActionField_eq_zero hk hcstar hcb hceq heq,
+    fun x hx0 hx => tendsto_equilibrium_of_finrank_le_two N hdim hk hcstar hcb hx
+      (hx0 ▸ hx₀) hceq (hx0 ▸ hclass) heq⟩,
+    fun y ⟨hy, hyClass, hyEq, _, _⟩ => huniq y ⟨hy, hyClass, hyEq⟩⟩
+
+end Domains.Biology.Dynamics.LowDimMultiLinkageGAC
