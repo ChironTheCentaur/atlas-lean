@@ -10917,4 +10917,123 @@ private lemma Sector.u2_eq_u2V (s : Sector) {w : ℂ} (hw : w ∈ omegaS) : s.u2
 
 end U2Global
 
+/-! ### Section 5I: the scalar 3-vector `(F, F(·+1), U₂)` and its global cocycle extension -/
+
+section Cocycle
+
+open scoped Matrix
+
+/-- Scalar evaluation `f ↦ D^q f(x)(v)` of a Schwartz function. -/
+private def evD (q : ℕ) (x : E8) (v : Fin q → E8) (f : 𝓢(E8, ℂ)) : ℂ :=
+  iteratedFDeriv ℝ q f x v
+
+private lemma matS_mulVec_three (σ a b c : ℂ) : matS σ *ᵥ ![a, b, c] = ![-σ * a, c, b] := by
+  ext i; fin_cases i <;> simp [matS, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+
+private lemma matT_mulVec_three (σ a b c : ℂ) :
+    matT σ *ᵥ ![a, b, c] = ![b, -a + 2 * b, 2 * a + σ * c] := by
+  ext i; fin_cases i <;> simp [matT, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+
+/-- The scalarized 3-vector `(F(w), F(w + 1), U₂(w))`. -/
+private def Sector.cvec (s : Sector) (q : ℕ) (x : E8) (v : Fin q → E8) (w : ℂ) : Fin 3 → ℂ :=
+  ![evD q x v (s.globF w), evD q x v (s.globF (w + 1)), evD q x v (s.u2 w)]
+
+/-- The scalarized `S`-inhomogeneity `E_s`. -/
+private def Sector.cErr (s : Sector) (q : ℕ) (x : E8) (v : Fin q → E8) (τ : ℍ) : ℂ :=
+  evD q x v (s.errC τ)
+
+private lemma Sector.sErr_eq_errC (s : Sector) (τ : ℍ) : s.sErr τ = s.errC τ := by
+  simp only [Sector.sErr, Sector.errC, eC, ofComplex_neg_inv τ.im_pos,
+    UpperHalfPlane.ofComplex_apply]
+
+private lemma Sector.cErr_holo (s : Sector) (q : ℕ) (x : E8) (v : Fin q → E8) :
+    DifferentiableOn ℂ (s.cErr q x v ∘ ofComplex) upperHalfPlaneSet := by
+  intro w hw
+  have hw' : 0 < w.im := hw
+  refine DifferentiableAt.differentiableWithinAt ?_
+  refine ((s.schwartzHoloAt_errC hw') q x v).congr_of_eventuallyEq ?_
+  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hw] with z hz
+  simp only [Function.comp_apply, Sector.cErr, evD, coe_ofComplex (show 0 < z.im from hz)]
+
+private lemma Sector.cvec_holo (s : Sector) (q : ℕ) (x : E8) (v : Fin q → E8) (i : Fin 3) :
+    DifferentiableOn ℂ (fun w : ℂ => s.cvec q x v (ofComplex w : ℂ) i)
+      {w : ℂ | (7 / 10 : ℝ) < w.im} := by
+  intro w hw
+  have hw' : 7 / 10 < w.im := hw
+  have h0 : 0 < w.im := by linarith
+  have hd : DifferentiableAt ℂ (fun w : ℂ => s.cvec q x v w i) w := by
+    fin_cases i
+    · exact s.schwartzHoloAt_globF hw' q x v
+    · exact SchwartzHoloAt.comp (g := fun z : ℂ => z + 1)
+        (s.schwartzHoloAt_globF (by simpa using hw')) (by fun_prop) q x v
+    · exact s.schwartzHoloAt_u2 hw' q x v
+  refine (hd.congr_of_eventuallyEq ?_).differentiableWithinAt
+  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds h0] with z hz
+  rw [coe_ofComplex hz]
+
+/-- The `S`-law of the 3-vector on `{Im τ, Im (S • τ) > 7/10}`. -/
+private lemma Sector.cvec_S (s : Sector) (q : ℕ) (x : E8) (v : Fin q → E8) (τ : ℍ)
+    (h1 : 7 / 10 < τ.im) (h2 : 7 / 10 < (ModularGroup.S • τ).im) :
+    ((τ : ℂ) ^ 4)⁻¹ • s.cvec q x v ((ModularGroup.S • τ : ℍ) : ℂ) =
+      matS s.sign *ᵥ s.cvec q x v τ + cocycleSVec (s.cErr q x v) τ := by
+  have hS := coe_S_smul τ
+  have hτ0 : (τ : ℂ) ≠ 0 := τ.ne_zero
+  have hw : (τ : ℂ) ∈ omegaS := mem_omegaS.mpr ⟨h1, by rw [← hS]; exact h2⟩
+  have hw' : -(τ : ℂ)⁻¹ ∈ omegaS := mem_omegaS.mpr ⟨by rw [← hS]; exact h2, by simpa using h1⟩
+  have r0 := congrArg (evD q x v) (s.globF_S h1 h2)
+  have r1 := congrArg (evD q x v) (s.u2_eq_u2V hw)
+  have r2 := congrArg (evD q x v) (s.u2_eq_u2V hw')
+  simp only [evD, iteratedFDeriv_schwartz_smul, iteratedFDeriv_schwartz_add, Sector.u2V,
+    s.sErr_eq_errC] at r0 r1 r2
+  rw [show -(-(τ : ℂ)⁻¹)⁻¹ + 1 = (τ : ℂ) + 1 by simp] at r2
+  simp only [Sector.cvec]; rw [matS_mulVec_three, hS]
+  rw [hS] at r0
+  ext i; fin_cases i
+  · simp [cocycleSVec, Sector.cErr, evD, r0]
+  · simp [cocycleSVec, evD, r1]
+  · simp only [cocycleSVec, evD, Pi.smul_apply, Pi.add_apply, smul_eq_mul]
+    simp only [Fin.reduceFinMk, Matrix.cons_val, r2, add_zero]
+    field_simp
+
+/-- The `T`-law of the 3-vector, everywhere on `ℍ`. -/
+private lemma Sector.cvec_T (s : Sector) (q : ℕ) (x : E8) (v : Fin q → E8) (τ : ℍ) :
+    s.cvec q x v (((1 : ℝ) +ᵥ τ : ℍ) : ℂ) =
+      matT s.sign *ᵥ s.cvec q x v τ + cocycleTVec 4 s.sign (s.cErr q x v) τ := by
+  have hS := coe_S_smul τ
+  have r1 := congrArg (evD q x v) (s.globF_eq_two_sub τ)
+  have r2 := congrArg (evD q x v) (s.u2_add_one τ)
+  simp only [evD, iteratedFDeriv_schwartz_smul, iteratedFDeriv_schwartz_add,
+    iteratedFDeriv_schwartz_sub, Sector.u2R] at r1 r2
+  simp only [Sector.cvec]; rw [matT_mulVec_three]
+  have hc : (((1 : ℝ) +ᵥ τ : ℍ) : ℂ) = (τ : ℂ) + 1 := by
+    rw [UpperHalfPlane.coe_vadd]; push_cast; ring
+  have hc' : ((((-1 : ℝ) +ᵥ (ModularGroup.S • τ)) : ℍ) : ℂ) = -(τ : ℂ)⁻¹ - 1 := by
+    rw [UpperHalfPlane.coe_vadd, hS]; push_cast; ring
+  ext i; fin_cases i
+  · simp [cocycleTVec, hc]
+  · simp only [cocycleTVec, evD, hc, Pi.add_apply]
+    simp only [Fin.reduceFinMk, Matrix.cons_val, add_zero]
+    rw [show (τ : ℂ) + 1 + 1 = τ + 2 by ring]
+    linear_combination r1
+  · simp only [cocycleTVec, Sector.cErr, evD, hc, hc', Pi.add_apply]
+    simp only [Fin.reduceFinMk, Matrix.cons_val, r2]
+    ring
+
+/-- **Global cocycle extension of `(F, F(·+1), U₂)`** (scalarized at `D^q(·)(x)(v)`): a holomorphic
+3-vector on all of `ℍ`, equal to `(F, F(·+1), U₂)` on `{Im > 7/10}`, with the weight-4 `S`- and
+`T`-cocycles everywhere. -/
+private theorem Sector.exists_global_cocycle (s : Sector) (q : ℕ) (x : E8) (v : Fin q → E8) :
+    ∃ U : ℍ → Fin 3 → ℂ,
+      (∀ τ : ℍ, 7 / 10 < τ.im → U τ = s.cvec q x v τ) ∧
+      (∀ i : Fin 3, DifferentiableOn ℂ (fun w : ℂ => U (ofComplex w) i) upperHalfPlaneSet) ∧
+      (∀ τ : ℍ, ((τ : ℂ) ^ 4)⁻¹ • U (ModularGroup.S • τ) =
+        matS s.sign *ᵥ U τ + cocycleSVec (s.cErr q x v) τ) ∧
+      (∀ τ : ℍ, U ((1 : ℝ) +ᵥ τ) =
+        matT s.sign *ᵥ U τ + cocycleTVec 4 s.sign (s.cErr q x v) τ) :=
+  global_cocycle_extension (k := 4) s.sign_sq (s.cErr_holo q x v)
+    (U₀ := fun τ => s.cvec q x v τ) (s.cvec_holo q x v)
+    (fun τ h1 h2 => s.cvec_S q x v τ h1 h2) (fun τ _ => s.cvec_T q x v τ)
+
+end Cocycle
+
 end MathlibExt.Analysis.Fourier.CKMRVDimEight
