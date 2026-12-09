@@ -8327,20 +8327,16 @@ end U2Kernel
 
 /-! ### Kernel inputs (hypotheses until `CKMRVDimTwentyFourKernels` provides them)
 
-The rest of the construction uses kernel-level facts that are not yet proved in
-`CKMRVDimTwentyFourKernels` (requested there as R1, R3-minus and R3u). They are collected in the
-class `KernelInputs`, with the exact shapes of the request, and every later section assumes an
+The rest of the construction uses one kernel-level fact that is not yet proved in
+`CKMRVDimTwentyFourKernels` (requested there as R1): the strip bounds of `K_Z` (plus) and `P_S`
+(minus), the kernels that replace the dimension-`8` kernels `H₂` and `P_S` in the `U₂` component
+(holomorphy off the orbit, ray, line, detour and height-uniform bounds). They are collected in
+the class `KernelInputs`, with the exact shapes of the request, and every later section assumes an
 instance. Once the kernels module proves them, an `instance : KernelInputs` turns the conditional
-results below into unconditional ones. (R2, the growth of `g₃` high up, and R3-plus are proved
-there: `exists_g3Plus_high_bound`, `exists_g3Minus_high_bound`, `exists_plus_AB_tau_decay`.)
-
-* R1 (`StripKernelInputs`): the strip kernels `K_Z` (plus) and `P_S` (minus) that replace the
-  dimension-`8` kernels `H₂` and `P_S` in the `U₂` component: holomorphy off the orbit, ray, line,
-  detour and height-uniform bounds.
-* R3-minus (`minus_tau_decay`): decay `O(e^{-4π Im τ})` of `A₋`/`B₋` at the cusp `τ → i∞`, i.e.
-  their `q`-expansions in `τ` start at `q²`.
-* R3u (`CuspUnifBound`): the `A`/`B` kernels are `O(e^{-2π Im τ})` at the cusp uniformly on the
-  height-`1` contour; with R3 this kills the `q¹` coefficients (`k₀ = 2`). -/
+results below into unconditional ones. The other kernel inputs are proved there: R2 (growth of
+`g₃` high up: `exists_g3Plus_high_bound`, `exists_g3Minus_high_bound`), R3 (`q²` decay in `τ`:
+`exists_plus_AB_tau_decay`, `exists_minus_AB_tau_decay`) and R3u (`e^{-2π Im τ}` decay uniformly on
+the height-`1` contour: `exists_bound_hi_on_ray_AB_decay`, `exists_bound_on_line_one_AB_decay`). -/
 
 /-- The bounds a strip kernel `K(τ, z)` must satisfy for the height-`1` operator of the `U₂`
 component (request R1; the dimension-`8` shapes of `H₂`/`P_S`). -/
@@ -8381,7 +8377,7 @@ public structure StripKernelInputs (K : ℍ → ℍ → ℂ) : Prop where
 /-- Uniform `q¹` decay at the cusp of a kernel `K(τ, z)` on the height-`1` contour (request R3u):
 `O(e^{-2π Im τ} e^{-π t})` on the imaginary axis above height `1` and `O(e^{-2π Im τ})` on the
 `S`-image of the unit segment at height `1`, for `Im τ` large. -/
-public def CuspUnifBound (K : ℍ → ℍ → ℂ) : Prop :=
+private def CuspUnifBound (K : ℍ → ℍ → ℂ) : Prop :=
   ∃ Y C : ℝ, 11 / 10 ≤ Y ∧ 0 < C ∧ ∀ τ : ℍ, Y ≤ τ.im →
     (∀ (t : ℝ) (ht : 0 < t), 1 < t → (∀ γ : SL(2, ℤ), imPt t ht ≠ γ • τ) →
       ‖K τ (imPt t ht)‖ ≤ C * Real.exp (-2 * π * τ.im) * Real.exp (-π * t)) ∧
@@ -8389,25 +8385,14 @@ public def CuspUnifBound (K : ℍ → ℍ → ℂ) : Prop :=
       ‖K τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤
         C * Real.exp (-2 * π * τ.im)
 
-/-- The kernel-level inputs of the dimension-`24` construction (requests R1, R3-minus, R3u),
-assumed as a hypothesis until `CKMRVDimTwentyFourKernels` proves them. -/
+/-- The kernel-level inputs of the dimension-`24` construction still open (request R1: the strip
+kernels of the `U₂` operator), assumed as a hypothesis until `CKMRVDimTwentyFourKernels` proves
+them. -/
 public class KernelInputs : Prop where
   /-- R1, plus sector: the strip kernel `K_Z`. -/
   kz : StripKernelInputs KZ
   /-- R1, minus sector: the strip kernel `P_S`. -/
   ps : StripKernelInputs PSKer
-  /-- R3, minus sector: `A₋(τ, z), B₋(τ, z) = O(e^{-4π Im τ})` at the cusp, for `Im z ≥ 1/2`. -/
-  minus_tau_decay : ∀ {z : ℍ}, 1 / 2 ≤ z.im → ∃ Y C : ℝ, 1 / 2 ≤ Y ∧ 0 < C ∧ ∀ τ : ℍ,
-    Y ≤ τ.im → ‖AMinusKer τ z‖ ≤ C * Real.exp (-4 * π * τ.im) ∧
-      ‖BMinusKer τ z‖ ≤ C * Real.exp (-4 * π * τ.im)
-  /-- R3u for `A₊`. -/
-  aPlus_unif : CuspUnifBound APlusKer
-  /-- R3u for `B₊`. -/
-  bPlus_unif : CuspUnifBound BPlusKer
-  /-- R3u for `A₋`. -/
-  aMinus_unif : CuspUnifBound AMinusKer
-  /-- R3u for `B₋`. -/
-  bMinus_unif : CuspUnifBound BMinusKer
 
 section WithKernelInputs
 
@@ -14132,7 +14117,7 @@ private lemma Sector.exists_kerP_tau_decay (s : Sector) {p : Part} (hp : p ≠ .
     (hz : 1 / 2 ≤ z.im) : ∃ Y C : ℝ, 0 < C ∧ ∀ τ : ℍ, Y ≤ τ.im →
       ‖s.kerP p τ z‖ ≤ C * Real.exp (-4 * π * τ.im) := by
   obtain ⟨Y₁, C₁, -, hC₁, h₁⟩ := exists_plus_AB_tau_decay z
-  obtain ⟨Y₂, C₂, -, hC₂, h₂⟩ := KernelInputs.minus_tau_decay hz
+  obtain ⟨Y₂, C₂, -, hC₂, h₂⟩ := exists_minus_AB_tau_decay hz
   cases s <;> cases p
   · exact ⟨Y₁, C₁, hC₁, fun τ h => (h₁ τ h).1⟩
   · exact ⟨Y₁, C₁, hC₁, fun τ h => (h₁ τ h).2⟩
@@ -14144,13 +14129,32 @@ private lemma Sector.exists_kerP_tau_decay (s : Sector) {p : Part} (hp : p ≠ .
 /-- R3u for the sectors. -/
 private lemma Sector.cuspUnif (s : Sector) {p : Part} (hp : p ≠ .F) :
     CuspUnifBound (s.kerP p) := by
-  cases s <;> cases p
-  · exact KernelInputs.aPlus_unif
-  · exact KernelInputs.bPlus_unif
-  · exact absurd rfl hp
-  · exact KernelInputs.aMinus_unif
-  · exact KernelInputs.bMinus_unif
-  · exact absurd rfl hp
+  obtain ⟨Y₁, C₁, hY₁, hC₁, h₁⟩ := exists_bound_hi_on_ray_AB_decay
+  obtain ⟨Y₂, C₂, -, -, h₂⟩ := exists_bound_on_line_one_AB_decay
+  refine ⟨max Y₁ Y₂, max C₁ C₂, le_max_of_le_left hY₁, lt_max_of_lt_left hC₁,
+    fun τ hτ => ⟨fun t ht ht1 hd => ?_, fun x hx1 hx2 => ?_⟩⟩
+  · have h := h₁ τ (le_of_max_le_left hτ) t ht ht1 hd
+    have hle : C₁ * Real.exp (-2 * π * τ.im) * Real.exp (-π * t) ≤
+        max C₁ C₂ * Real.exp (-2 * π * τ.im) * Real.exp (-π * t) :=
+      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left _ _)
+        (Real.exp_pos _).le) (Real.exp_pos _).le
+    cases s <;> cases p
+    · exact h.1.trans hle
+    · exact h.2.1.trans hle
+    · exact absurd rfl hp
+    · exact h.2.2.1.trans hle
+    · exact h.2.2.2.trans hle
+    · exact absurd rfl hp
+  · have h := h₂ τ (le_of_max_le_right hτ) x hx1 hx2
+    have hle : C₂ * Real.exp (-2 * π * τ.im) ≤ max C₁ C₂ * Real.exp (-2 * π * τ.im) :=
+      mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.exp_pos _).le
+    cases s <;> cases p
+    · exact h.1.trans hle
+    · exact h.2.1.trans hle
+    · exact absurd rfl hp
+    · exact h.2.2.1.trans hle
+    · exact h.2.2.2.trans hle
+    · exact absurd rfl hp
 
 /-- The weighted cusp dominations of the `A`/`B` kernels on the ray and of their `S`-transforms
 on the height-`1` line. -/
@@ -15034,7 +15038,7 @@ end SamplesBuild
 /-- **CKMRV in dimension 24 from the kernel inputs** (Cohn–Kumar–Miller–Radchenko–Viazovska): on
 `ℝ²⁴` the map sending a radial Schwartz function `f` to the values and radial derivatives of `f`
 and `𝓕 f` at the radii `√(2m)`, `m ≥ 2`, is a bijection onto rapidly decreasing sample data,
-given the kernel-level inputs `KernelInputs` (R1, R3-minus, R3u). -/
+given the strip-kernel inputs `KernelInputs` (request R1). -/
 theorem ckmrv_dimTwentyFour_of_kernelInputs : CKMRV 24 2 :=
   ckmrv_dimTwentyFour_of_samples Sector.plus.samplesData Sector.minus.samplesData
 
