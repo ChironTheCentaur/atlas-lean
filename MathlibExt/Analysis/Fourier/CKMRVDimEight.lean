@@ -4460,6 +4460,158 @@ private lemma Sector.hiP_add_one (s : Sector) {p : Part} (hp : p ≠ .F) {w : �
     rw [hzz, s.g3P_def, s.g3P_def,
       s.kerP_vadd_one hp (S_line_one_orbit_disjoint hτim (by simp [zz, hz]))]
 
+/-- A kernel along `i u` that is a.e. bounded by `C e^{-πu}` on `Ioi 1` makes both ray
+integrands of `TrectVal` integrable. -/
+private lemma integrableOn_ray_integrands {φ : ℍ → ℂ} {C r2 : ℝ} (hr2 : 0 ≤ r2)
+    (hmeas : AEStronglyMeasurable (fun u : ℝ => φ (ofComplex (I * (u : ℂ))))
+      (volume.restrict (Set.Ioi (1 : ℝ))))
+    (hbd : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi (1 : ℝ))),
+      ‖φ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u)) :
+    IntegrableOn (fun u : ℝ =>
+        ((u : ℂ) ^ 4)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (Set.Ioi 1) volume ∧
+    IntegrableOn (fun t : ℝ => φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)))
+      (Set.Ioi 1) volume := by
+  have hexp : IntegrableOn (fun u : ℝ => C * Real.exp (-π * u)) (Set.Ioi 1) volume :=
+    (exp_neg_integrableOn_Ioi 1 Real.pi_pos).const_mul C
+  have hm1 : Measurable fun u : ℝ => ((u : ℂ) ^ 4)⁻¹ := by fun_prop
+  have hm2 : Measurable fun u : ℝ => cexp (-π * (r2 : ℂ) / (u : ℂ)) := by fun_prop
+  have hm3 : Measurable fun u : ℝ => cexp (-π * (u : ℂ) * (r2 : ℂ)) := by fun_prop
+  constructor
+  · refine hexp.mono' ?_ ?_
+    · exact (hm1.aestronglyMeasurable.mul hmeas).mul hm2.aestronglyMeasurable
+    · filter_upwards [hbd, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+      have hu1' : (1 : ℝ) < u := hu1
+      have hu0 : (0 : ℝ) < u := by linarith
+      rw [norm_mul, norm_mul, norm_inv, norm_pow, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_pos hu0, Complex.norm_exp]
+      have h1 : (u ^ 4)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (one_le_pow₀ hu1'.le)
+      have h2 : Real.exp (-π * (r2 : ℂ) / (u : ℂ)).re ≤ 1 := by
+        rw [Real.exp_le_one_iff]
+        have : (-π * (r2 : ℂ) / (u : ℂ)).re = -π * r2 / u := by
+          rw [show (-π * (r2 : ℂ) / (u : ℂ)) = ((-π * r2 / u : ℝ) : ℂ) by push_cast; ring]
+          exact Complex.ofReal_re _
+        rw [this]
+        exact div_nonpos_of_nonpos_of_nonneg (by nlinarith [Real.pi_pos]) hu0.le
+      calc (u ^ 4)⁻¹ * ‖φ (ofComplex (I * (u : ℂ)))‖ * Real.exp (-π * (r2 : ℂ) / (u : ℂ)).re
+          ≤ 1 * ‖φ (ofComplex (I * (u : ℂ)))‖ * 1 := by gcongr
+        _ ≤ C * Real.exp (-π * u) := by linarith
+  · refine hexp.mono' ?_ ?_
+    · exact hmeas.mul hm3.aestronglyMeasurable
+    · filter_upwards [hbd, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+      have hu1' : (1 : ℝ) < u := hu1
+      rw [norm_mul, Complex.norm_exp]
+      have h2 : Real.exp (-π * (u : ℂ) * (r2 : ℂ)).re ≤ 1 := by
+        rw [Real.exp_le_one_iff]
+        have : (-π * (u : ℂ) * (r2 : ℂ)).re = -π * u * r2 := by
+          rw [show (-π * (u : ℂ) * (r2 : ℂ)) = ((-π * u * r2 : ℝ) : ℂ) by push_cast; ring]
+          exact Complex.ofReal_re _
+        rw [this]
+        have : 0 ≤ π * u * r2 := by positivity
+        linarith
+      calc ‖φ (ofComplex (I * (u : ℂ)))‖ * Real.exp (-π * (u : ℂ) * (r2 : ℂ)).re
+          ≤ ‖φ (ofComplex (I * (u : ℂ)))‖ * 1 := by gcongr
+        _ ≤ C * Real.exp (-π * u) := by linarith
+
+private lemma Sector.exists_tendsto_kerP_at_self (s : Sector) (p : Part) {τ : ℍ}
+    (h4 : E₄ τ ≠ 0) (h6 : E₆ τ ≠ 0) :
+    ∃ L : ℂ, Tendsto (fun w => s.kerP p τ (ofComplex w)) (𝓝[≠] (τ : ℂ)) (𝓝 L) := by
+  cases p
+  · exact s.exists_tendsto_Aker_at_self h4 h6
+  · exact s.exists_tendsto_Bker_at_self h4 h6
+  · exact s.exists_tendsto_phi_at_self h4 h6
+
+/-- The open centre rectangle `|Re w| < 2/5, Im w > 10/11`. -/
+private def centerHi : Set ℂ := {w | |w.re| < 2 / 5 ∧ 10 / 11 < w.im}
+
+private lemma isOpen_centerHi : IsOpen centerHi :=
+  (isOpen_lt (continuous_abs.comp Complex.continuous_re) continuous_const).inter
+    (isOpen_lt continuous_const Complex.continuous_im)
+
+private lemma Sector.differentiableAt_kerP_centerHi (s : Sector) (p : Part) {τ : ℍ}
+    (hre : |τ.re| ≤ 2 / 25) (him : 11 / 10 ≤ τ.im) {z : ℂ} (hz : z ∈ centerHi)
+    (hne : z ≠ (τ : ℂ)) : DifferentiableAt ℂ (fun w => s.kerP p τ (ofComplex w)) z := by
+  have hz0 : 0 < z.im := by linarith [hz.2]
+  let zz : ℍ := ⟨z, hz0⟩
+  have hd := s.differentiableAt_kerP_z p (τ := τ) (z := zz) fun γ heq =>
+    hne (by
+      have := orbit_in_center_rect_hi hre him (w := zz) hz.1 hz.2 heq
+      rw [← this])
+  exact hd
+
+private lemma box_sub_centerHi {y₁ y₂ : ℝ} (hy₁ : 10 / 11 < y₁) :
+    Set.Icc (-1 / 3 : ℝ) 0 ×ℂ Set.Icc y₁ y₂ ⊆ centerHi := by
+  rintro w ⟨⟨h1, h2⟩, ⟨h3, -⟩⟩
+  refine ⟨?_, by linarith⟩
+  rw [abs_lt]; constructor <;> linarith
+
+/-- On the centre strip, the left detours of `Tvert` and `Tup` do not change their values. -/
+private lemma Sector.detour_eq_of_center (s : Sector) {p : Part} (hp : p ≠ .F) {τ : ℍ}
+    (hre : |τ.re| ≤ 2 / 25) (him : 11 / 10 ≤ τ.im) {Ytop : ℝ} (hYtop : τ.im < Ytop)
+    {r2 : ℝ} (hr2 : 0 ≤ r2) :
+    TvertDetourVal s 1 Ytop (s.kerP p τ) r2 = TvertVal s 1 (s.kerP p τ) r2 ∧
+      TupDetourVal 1 Ytop (s.kerP p τ) r2 = TupVal 1 (s.kerP p τ) r2 := by
+  obtain ⟨C, hC, hbd⟩ := s.exists_bound_hi_on_ray_AB hp
+  have hne : ∀ᵐ u ∂(volume.restrict (Set.Ioi (1 : ℝ))), u ≠ τ.im :=
+    ae_restrict_of_ae (by rw [ae_iff]; simp)
+  obtain ⟨hintV, hintU⟩ := integrableOn_ray_integrands (C := C) hr2
+    (s.aestronglyMeasurable_kerP_ray p him) (by
+      filter_upwards [hne, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+      have hu0 : (0 : ℝ) < u := lt_trans one_pos hu1
+      rw [ofComplex_I_mul hu0]
+      exact hbd τ him u hu0 hu1 (imPt_orbit_disjoint_of_ne (by linarith) hu0 hu1 hu))
+  have hintV' : IntegrableOn (fun u : ℝ =>
+      ((u : ℂ) ^ 4)⁻¹ * s.kerP p τ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (Set.Ioi (1 : ℝ)⁻¹) volume := by rwa [inv_one]
+  have hlim := s.exists_tendsto_kerP_at_self p (τ := τ)
+    (E₄_ne_zero_of_im_gt_one (by linarith)) (E₆_ne_zero_of_im_gt_one (by linarith))
+  have hYtop1 : (1 : ℝ)⁻¹ < Ytop := by rw [inv_one]; linarith
+  have hre' := abs_le.mp hre
+  rcases le_or_gt τ.re 0 with h0 | h0
+  · have hs_in : ∀ c ∈ ({(τ : ℂ)} : Finset ℂ), c.re ∈ Set.Ioc (-1 / 3 : ℝ) 0 ∧
+        c.im ∈ Set.Ioo (1 : ℝ)⁻¹ Ytop := by
+      intro c hc
+      rw [Finset.mem_singleton] at hc
+      subst hc
+      refine ⟨⟨by simp; linarith, by simpa using h0⟩, ⟨by simp; linarith, by simpa using hYtop⟩⟩
+    have hdiff : DifferentiableOn ℂ (fun w => s.kerP p τ (ofComplex w))
+        (centerHi \ (({(τ : ℂ)} : Finset ℂ) : Set ℂ)) := fun z hz =>
+      (s.differentiableAt_kerP_centerHi p hre him hz.1 (by simpa using hz.2)).differentiableWithinAt
+    have hlim' : ∀ c ∈ ({(τ : ℂ)} : Finset ℂ),
+        ∃ L : ℂ, Tendsto (fun w => s.kerP p τ (ofComplex w)) (𝓝[≠] c) (𝓝 L) := by
+      intro c hc; rw [Finset.mem_singleton] at hc; subst hc; exact hlim
+    refine ⟨TvertDetourVal_eq_TvertVal s one_pos hYtop1 r2 isOpen_centerHi
+      (box_sub_centerHi (by norm_num)) hs_in hdiff hlim' hintV', ?_⟩
+    refine TupDetourVal_eq_TupVal (by linarith) r2 isOpen_centerHi
+      (box_sub_centerHi (by norm_num)) ?_ hdiff hlim' hintU
+    intro c hc
+    obtain ⟨h1, h2⟩ := hs_in c hc
+    exact ⟨h1, by simpa using h2⟩
+  · have hV : IsOpen (centerHi \ {(τ : ℂ)}) := isOpen_centerHi.sdiff isClosed_singleton
+    have hsub : ∀ {y₁ y₂ : ℝ}, 10 / 11 < y₁ →
+        Set.Icc (-1 / 3 : ℝ) 0 ×ℂ Set.Icc y₁ y₂ ⊆ centerHi \ {(τ : ℂ)} := by
+      intro y₁ y₂ hy w hw
+      refine ⟨box_sub_centerHi hy hw, fun h => ?_⟩
+      have : w.re = τ.re := by rw [Set.mem_singleton_iff.mp h]; rfl
+      linarith [hw.1.2]
+    have hdiff : DifferentiableOn ℂ (fun w => s.kerP p τ (ofComplex w))
+        ((centerHi \ {(τ : ℂ)}) \ ((∅ : Finset ℂ) : Set ℂ)) := fun z hz =>
+      (s.differentiableAt_kerP_centerHi p hre him hz.1.1 hz.1.2).differentiableWithinAt
+    refine ⟨TvertDetourVal_eq_TvertVal s one_pos hYtop1 r2 hV (hsub (by norm_num))
+      (by simp) hdiff (by simp) hintV', ?_⟩
+    exact TupDetourVal_eq_TupVal (by linarith) r2 hV (hsub (by norm_num)) (by simp) hdiff
+      (by simp) hintU
+
+/-- On the centre strip the both-detoured operator equals the plain one. -/
+private lemma Sector.TrectDetourBothVal_eq (s : Sector) {p : Part} (hp : p ≠ .F) {τ : ℍ}
+    (hre : |τ.re| ≤ 2 / 25) (him : 11 / 10 ≤ τ.im) {Ytop : ℝ} (hYtop : τ.im < Ytop)
+    {r2 : ℝ} (hr2 : 0 ≤ r2) :
+    TrectDetourBothVal s 1 Ytop (s.kerP p τ) (s.g3P p τ) r2 =
+      TrectVal s 1 (s.kerP p τ) (s.g3P p τ) r2 := by
+  obtain ⟨h1, h2⟩ := s.detour_eq_of_center hp hre him hYtop hr2
+  unfold TrectDetourBothVal TrectVal TraysVal
+  rw [h1, h2]
+
 end HiFamily
 
 end
