@@ -4800,6 +4800,37 @@ private lemma Sector.differentiableAt_hiP_nearAxis (s : Sector) {p : Part} (hp :
     simp only [Complex.ofReal_one, one_mul] at h
     exact h.trans (le_max_right _ _)
 
+private lemma Sector.hiP_add_int (s : Sector) {p : Part} (hp : p ≠ .F) {w : ℂ}
+    (him : 11 / 10 ≤ w.im) (n : ℤ) : s.hiP p (w + n) = s.hiP p w := by
+  induction n using Int.induction_on with
+  | zero => simp
+  | succ k ih =>
+    have e : w + (((k : ℤ) + 1 : ℤ) : ℂ) = (w + ((k : ℤ) : ℂ)) + 1 := by push_cast; ring
+    rw [e, s.hiP_add_one hp (by simpa using him), ih]
+  | pred k ih =>
+    have e : w + ((-(k : ℤ) : ℤ) : ℂ) = (w + ((-(k : ℤ) - 1 : ℤ) : ℂ)) + 1 := by push_cast; ring
+    rw [← ih, e, s.hiP_add_one hp (by simpa using him)]
+
+/-- The `hi` `A`/`B` family is holomorphic on `{Im τ > 11/10}`, at the level of every
+`iteratedFDeriv` evaluation. -/
+private lemma Sector.differentiableAt_hiP (s : Sector) {p : Part} (hp : p ≠ .F) {w₀ : ℂ}
+    (him : 11 / 10 < w₀.im) (q : ℕ) (x : E8) (v : Fin q → E8) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (s.hiP p w) x v) w₀ := by
+  by_cases hoff : w₀.re ∈ Set.range ((↑) : ℤ → ℝ)
+  · obtain ⟨n, hn⟩ := hoff
+    have hev : (fun w => iteratedFDeriv ℝ q (s.hiP p w) x v) =ᶠ[𝓝 w₀]
+        (fun w => iteratedFDeriv ℝ q (s.hiP p (w - n)) x v) := by
+      filter_upwards [(isOpen_lt continuous_const Complex.continuous_im).mem_nhds him]
+        with w hw
+      have hw' : 11 / 10 ≤ (w - n).im := by simpa using hw.le
+      rw [← s.hiP_add_int hp hw' n, sub_add_cancel]
+    have hd := s.differentiableAt_hiP_nearAxis hp (w₀ := w₀ - n)
+      (by simp [← hn]) (by simpa using him) q x v
+    have h2 : DifferentiableAt ℂ (fun w : ℂ => w - n) w₀ := differentiableAt_id.sub_const _
+    exact (DifferentiableAt.comp (g := fun w => iteratedFDeriv ℝ q (s.hiP p w) x v) w₀ hd h2)
+      |>.congr_of_eventuallyEq hev
+  · exact s.differentiableAt_hiP_offAxis hp ⟨him, hoff⟩ q x v
+
 end HiFamily
 
 end
