@@ -8327,18 +8327,20 @@ end U2Kernel
 
 /-! ### Kernel inputs (hypotheses until `CKMRVDimTwentyFourKernels` provides them)
 
-The rest of the construction uses three groups of kernel-level facts that are not yet proved in
-`CKMRVDimTwentyFourKernels` (requested there as R1-R3). They are collected in the class
-`KernelInputs`, with the exact shapes of the request, and every later section assumes an
+The rest of the construction uses kernel-level facts that are not yet proved in
+`CKMRVDimTwentyFourKernels` (requested there as R1, R3-minus and R3u). They are collected in the
+class `KernelInputs`, with the exact shapes of the request, and every later section assumes an
 instance. Once the kernels module proves them, an `instance : KernelInputs` turns the conditional
-results below into unconditional ones.
+results below into unconditional ones. (R2, the growth of `g₃` high up, and R3-plus are proved
+there: `exists_g3Plus_high_bound`, `exists_g3Minus_high_bound`, `exists_plus_AB_tau_decay`.)
 
 * R1 (`StripKernelInputs`): the strip kernels `K_Z` (plus) and `P_S` (minus) that replace the
   dimension-`8` kernels `H₂` and `P_S` in the `U₂` component: holomorphy off the orbit, ray, line,
   detour and height-uniform bounds.
-* R2 (`g3Plus_high`, `g3Minus_high`): growth `O((1 + |w|)² e^{2π Im w})` of `g₃(τ, w)` high up.
-* R3 (`plus_tau_decay`, `minus_tau_decay`): decay `O(e^{-4π Im τ})` of the `A`/`B` kernels at the
-  cusp `τ → i∞`, i.e. `q`-expansions in `τ` start at `q²`. -/
+* R3-minus (`minus_tau_decay`): decay `O(e^{-4π Im τ})` of `A₋`/`B₋` at the cusp `τ → i∞`, i.e.
+  their `q`-expansions in `τ` start at `q²`.
+* R3u (`CuspUnifBound`): the `A`/`B` kernels are `O(e^{-2π Im τ})` at the cusp uniformly on the
+  height-`1` contour; with R3 this kills the `q¹` coefficients (`k₀ = 2`). -/
 
 /-- The bounds a strip kernel `K(τ, z)` must satisfy for the height-`1` operator of the `U₂`
 component (request R1; the dimension-`8` shapes of `H₂`/`P_S`). -/
@@ -8376,29 +8378,36 @@ public structure StripKernelInputs (K : ℍ → ℍ → ℂ) : Prop where
     ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
       ‖K τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ C
 
-/-- The kernel-level inputs of the dimension-`24` construction (requests R1-R3), assumed as a
-hypothesis until `CKMRVDimTwentyFourKernels` proves them. -/
+/-- Uniform `q¹` decay at the cusp of a kernel `K(τ, z)` on the height-`1` contour (request R3u):
+`O(e^{-2π Im τ} e^{-π t})` on the imaginary axis above height `1` and `O(e^{-2π Im τ})` on the
+`S`-image of the unit segment at height `1`, for `Im τ` large. -/
+public def CuspUnifBound (K : ℍ → ℍ → ℂ) : Prop :=
+  ∃ Y C : ℝ, 11 / 10 ≤ Y ∧ 0 < C ∧ ∀ τ : ℍ, Y ≤ τ.im →
+    (∀ (t : ℝ) (ht : 0 < t), 1 < t → (∀ γ : SL(2, ℤ), imPt t ht ≠ γ • τ) →
+      ‖K τ (imPt t ht)‖ ≤ C * Real.exp (-2 * π * τ.im) * Real.exp (-π * t)) ∧
+    ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
+      ‖K τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤
+        C * Real.exp (-2 * π * τ.im)
+
+/-- The kernel-level inputs of the dimension-`24` construction (requests R1, R3-minus, R3u),
+assumed as a hypothesis until `CKMRVDimTwentyFourKernels` proves them. -/
 public class KernelInputs : Prop where
   /-- R1, plus sector: the strip kernel `K_Z`. -/
   kz : StripKernelInputs KZ
   /-- R1, minus sector: the strip kernel `P_S`. -/
   ps : StripKernelInputs PSKer
-  /-- R2, plus sector: `g₃₊(τ, w) = O((1 + |w|)² e^{2π Im w})` high up. -/
-  g3Plus_high : ∀ τ : ℍ, 1 / 2 ≤ τ.im → |τ.re| ≤ 1 →
-    ∃ C Y₀ : ℝ, 0 ≤ C ∧ 1 / 2 ≤ Y₀ ∧ ∀ w : ℍ, Y₀ ≤ w.im →
-      ‖g3Plus τ w‖ ≤ C * (1 + ‖(w : ℂ)‖) ^ 2 * Real.exp (2 * π * w.im)
-  /-- R2, minus sector: `g₃₋(τ, w) = O((1 + |w|)² e^{2π Im w})` high up. -/
-  g3Minus_high : ∀ τ : ℍ, 1 / 2 ≤ τ.im → |τ.re| ≤ 1 →
-    ∃ C Y₀ : ℝ, 0 ≤ C ∧ 1 / 2 ≤ Y₀ ∧ ∀ w : ℍ, Y₀ ≤ w.im →
-      ‖g3Minus τ w‖ ≤ C * (1 + ‖(w : ℂ)‖) ^ 2 * Real.exp (2 * π * w.im)
-  /-- R3, plus sector: `A₊(τ, z), B₊(τ, z) = O(e^{-4π Im τ})` at the cusp. -/
-  plus_tau_decay : ∀ z : ℍ, ∃ Y C : ℝ, 1 / 2 ≤ Y ∧ 0 < C ∧ ∀ τ : ℍ, Y ≤ τ.im →
-    ‖APlusKer τ z‖ ≤ C * Real.exp (-4 * π * τ.im) ∧
-      ‖BPlusKer τ z‖ ≤ C * Real.exp (-4 * π * τ.im)
   /-- R3, minus sector: `A₋(τ, z), B₋(τ, z) = O(e^{-4π Im τ})` at the cusp, for `Im z ≥ 1/2`. -/
   minus_tau_decay : ∀ {z : ℍ}, 1 / 2 ≤ z.im → ∃ Y C : ℝ, 1 / 2 ≤ Y ∧ 0 < C ∧ ∀ τ : ℍ,
     Y ≤ τ.im → ‖AMinusKer τ z‖ ≤ C * Real.exp (-4 * π * τ.im) ∧
       ‖BMinusKer τ z‖ ≤ C * Real.exp (-4 * π * τ.im)
+  /-- R3u for `A₊`. -/
+  aPlus_unif : CuspUnifBound APlusKer
+  /-- R3u for `B₊`. -/
+  bPlus_unif : CuspUnifBound BPlusKer
+  /-- R3u for `A₋`. -/
+  aMinus_unif : CuspUnifBound AMinusKer
+  /-- R3u for `B₋`. -/
+  bMinus_unif : CuspUnifBound BMinusKer
 
 section WithKernelInputs
 
@@ -12632,7 +12641,7 @@ no pole, so `T_{3/2} = T_Y` for every `Y > 3/2`. At `r² = 2m` the ray factor
 So `T_{3/2}` and its
 `r²`-derivative vanish at `2m`; the identity theorem extends both identities to `Im τ > 11/10`. -/
 
-/-! #### Growth of `g3(τ, ·)` high up (from `KernelInputs`, request R2) -/
+/-! #### Growth of `g3(τ, ·)` high up (request R2, proved in `CKMRVDimTwentyFourKernels`) -/
 
 /-- **Growth bound for `g3_s(τ, ·)` high up:** `O((1 + |w|)² e^{2π Im w})`. -/
 private lemma Sector.exists_g3_high_bound (s : Sector) (τ : ℍ) (hτ : 1 / 2 ≤ τ.im)
@@ -12640,8 +12649,8 @@ private lemma Sector.exists_g3_high_bound (s : Sector) (τ : ℍ) (hτ : 1 / 2 �
     ∃ C Y₀ : ℝ, 0 ≤ C ∧ 1 / 2 ≤ Y₀ ∧ ∀ w : ℍ, Y₀ ≤ w.im →
       ‖s.g3 τ w‖ ≤ C * (1 + ‖(w : ℂ)‖) ^ 2 * Real.exp (2 * π * w.im) := by
   cases s
-  · exact KernelInputs.g3Plus_high τ hτ hre
-  · exact KernelInputs.g3Minus_high τ hτ hre
+  · exact exists_g3Plus_high_bound τ hτ hre
+  · exact exists_g3Minus_high_bound τ hτ hre
 section SampleShift
 
 /-- A junction-box `τ` has no orbit point with imaginary part `≥ 7/5`. -/
