@@ -12964,4 +12964,420 @@ private lemma StripKer.hiW_seminorm_poly (k : StripKer) (hk : k.DetourBd) (hu : 
 
 end U2BaseBound
 
+/-! ### Section 5M: the `U₂` base bound and the uniform small-height bound
+
+`hbase` for the `U₂` component of the cocycle 3-vector, in three regions of
+`{|Re τ| ≤ 1/2, Im τ > 7/10}`: the upper strip `-1/25 ≤ Re ≤ 1/2` (strip formula `u2GW`), the left
+edge `Re < -1/25` (the `T`-law of the 3-vector, solved for `U₂(τ)`), and the band
+`Im ≤ 11/10` (`U₂ = τ⁻⁴ F(S•τ + 1)` on `Ω_S`). With the `F`-components (Section 5K) this gives
+`hbase` and hence the uniform small-height bound. -/
+
+section U2Hbase
+
+open scoped Matrix
+
+/-- Seminorms of the complex Gaussian `e(z)`, polynomial in `‖z‖` and `(Im z)⁻¹`. -/
+private lemma exists_eC_seminorm_bound (k q : ℕ) :
+    ∃ (C : ℝ) (d : ℕ), 0 < C ∧ ∀ z : ℂ, 0 < z.im →
+      SchwartzMap.seminorm ℝ k q (eC z) ≤ C * (1 + ‖z‖) ^ d * (1 + z.im⁻¹) ^ d := by
+  obtain ⟨C, d, hC, h⟩ := exists_gaussianComplex_poly_bound k q
+  refine ⟨C, d, hC, fun z hz => ?_⟩
+  refine SchwartzMap.seminorm_le_bound ℝ k q _ (by positivity) fun x => ?_
+  have hfun : (eC z : E8 → ℂ) = fun y => cexp (π * I * z * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+    funext y; exact eC_apply hz y
+  rw [hfun]; exact h z hz x
+
+private lemma norm_le_one_add_im {τ : ℂ} (h0 : 0 ≤ τ.im) (hre : |τ.re| ≤ 1) :
+    ‖τ‖ ≤ 1 + τ.im := by
+  have := Complex.norm_le_abs_re_add_abs_im τ
+  rw [abs_of_nonneg h0] at this; linarith
+
+private lemma im_le_norm' (τ : ℂ) : τ.im ≤ ‖τ‖ :=
+  (le_abs_self _).trans (Complex.abs_im_le_norm τ)
+
+/-- The points `-τ⁻¹ + c` (`c` real, `|c| ≤ 1`) for `Im τ ≥ 1`. -/
+private lemma negInv_add_est {τ : ℂ} (him : 1 ≤ τ.im) {c : ℂ} (hc : c.im = 0) (hcn : ‖c‖ ≤ 1) :
+    0 < (-τ⁻¹ + c).im ∧ ‖-τ⁻¹ + c‖ ≤ 2 ∧ (-τ⁻¹ + c).im⁻¹ ≤ ‖τ‖ ^ 2 := by
+  have hn : 1 ≤ ‖τ‖ := him.trans (im_le_norm' τ)
+  have hn0 : 0 < ‖τ‖ := by linarith
+  have him' : (-τ⁻¹ + c).im = τ.im / ‖τ‖ ^ 2 := by
+    simp [Complex.inv_im, hc, Complex.normSq_eq_norm_sq, neg_div]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [him']; exact div_pos (by linarith) (by positivity)
+  · calc ‖-τ⁻¹ + c‖ ≤ ‖τ⁻¹‖ + ‖c‖ := by
+          refine (norm_add_le _ _).trans ?_; rw [norm_neg]
+      _ ≤ 1 + 1 := by
+          gcongr; rw [norm_inv]; exact inv_le_one_of_one_le₀ hn
+      _ = 2 := by norm_num
+  · rw [him', inv_div]; exact div_le_self (sq_nonneg _) him
+
+private lemma norm_two_I_div_pi_le : ‖(2 * I / π : ℂ)‖ ≤ 1 := by
+  rw [norm_div, norm_mul, Complex.norm_I, Complex.norm_real, Real.norm_of_nonneg pi_pos.le,
+    mul_one, div_le_one pi_pos]
+  norm_num; linarith [Real.two_le_pi]
+
+private lemma norm_pi_I_le : ‖(π * I : ℂ)‖ ≤ 4 := by
+  rw [norm_mul, Complex.norm_I, Complex.norm_real, Real.norm_of_nonneg pi_pos.le, mul_one]
+  linarith [Real.pi_le_four]
+
+private lemma norm_sign (s : Sector) : ‖s.sign‖ = 1 := by cases s <;> simp [Sector.sign]
+
+private lemma le_poly_mono {A A' P X y : ℝ} {N N' : ℕ} (hX : 1 ≤ X) (hP : 0 ≤ P) (hA0 : 0 ≤ A)
+    (hA : A ≤ A') (hN : N ≤ N') (hy : y ≤ A * P * X ^ N) : y ≤ A' * P * X ^ N' := by
+  refine hy.trans ?_
+  have h1 : X ^ N ≤ X ^ N' := pow_le_pow_right₀ hX hN
+  have h2 : 0 ≤ X ^ N := by positivity
+  calc A * P * X ^ N ≤ A' * P * X ^ N := by gcongr
+    _ ≤ A' * P * X ^ N' := by gcongr; nlinarith
+
+/-- Step 1: seminorms of the continued operator family `U₂T` grow polynomially in `Im τ`. -/
+private lemma Sector.exists_u2TW_seminorm_poly (s : Sector) (p q : ℕ) :
+    ∃ (A : ℝ) (N : ℕ), 0 ≤ A ∧ ∀ τ : ℂ, 11 / 10 < τ.im → -1 / 25 ≤ τ.re → τ.re ≤ 24 / 25 →
+      SchwartzMap.seminorm ℝ p q (s.u2TW τ) ≤ A * (1 + τ.im) ^ N := by
+  cases s
+  · obtain ⟨A, N, hA, h⟩ := h2StripKer.hiW_seminorm_poly h2StripKer_detourBd
+      h2StripKer_detourUnif h2StripKer_unifBd .plus p q
+    obtain ⟨MA, hMA, hMA'⟩ := Sector.plus.exists_hiP_seminorm_bound (p := .A) (by decide) p q
+    obtain ⟨MB, hMB, hMB'⟩ := Sector.plus.exists_hiP_seminorm_bound (p := .B) (by decide) p q
+    refine ⟨MB + MA + A, N + 2, by positivity, fun τ him hre1 hre2 => ?_⟩
+    set X := 1 + τ.im with hXdef
+    have hX : 1 ≤ X := by linarith
+    have hτX : ‖τ‖ ≤ X := norm_le_one_add_im (by linarith) (abs_le.mpr ⟨by linarith, by linarith⟩)
+    have hc := norm_two_I_div_pi_le
+    have sA := hMA' τ him.le
+    have sB := hMB' τ him.le
+    have sW := h τ him hre1 hre2
+    rw [← hXdef] at sW
+    have s0A := apply_nonneg (SchwartzMap.seminorm ℝ p q) (Sector.plus.hiP .A τ)
+    have s0B := apply_nonneg (SchwartzMap.seminorm ℝ p q) (Sector.plus.hiP .B τ)
+    have s0W := apply_nonneg (SchwartzMap.seminorm ℝ p q)
+      (h2StripKer.hiW h2StripKer_detourBd .plus τ)
+    simp only [Sector.u2TW]
+    refine (map_add_le_add _ _ _).trans ((add_le_add (map_add_le_add _ _ _) le_rfl).trans ?_)
+    rw [seminorm_smul_complex, seminorm_smul_complex, seminorm_smul_complex, norm_pow, norm_mul,
+      norm_neg]
+    have e2 : X ^ 2 ≤ X ^ (N + 2) := pow_le_pow_right₀ hX (by omega)
+    have e1 : X ≤ X ^ (N + 2) := by
+      calc X = X ^ 1 := (pow_one X).symm
+        _ ≤ X ^ (N + 2) := pow_le_pow_right₀ hX (by omega)
+    have eN : X ^ N ≤ X ^ (N + 2) := pow_le_pow_right₀ hX (by omega)
+    have hτ0 := norm_nonneg τ
+    have hc0 := norm_nonneg (2 * I / π : ℂ)
+    calc ‖τ‖ ^ 2 * SchwartzMap.seminorm ℝ p q (Sector.plus.hiP .B τ) +
+          ‖(2 * I / π : ℂ)‖ * ‖τ‖ * SchwartzMap.seminorm ℝ p q (Sector.plus.hiP .A τ) +
+          ‖(2 * I / π : ℂ)‖ * SchwartzMap.seminorm ℝ p q
+            (h2StripKer.hiW h2StripKer_detourBd .plus τ)
+        ≤ X ^ 2 * MB + 1 * X * MA + 1 * (A * X ^ N) := by gcongr
+      _ ≤ X ^ (N + 2) * MB + X ^ (N + 2) * MA + A * X ^ (N + 2) := by
+          nlinarith [mul_le_mul_of_nonneg_right e2 hMB, mul_le_mul_of_nonneg_right e1 hMA,
+            mul_le_mul_of_nonneg_left eN hA]
+      _ = (MB + MA + A) * X ^ (N + 2) := by ring
+  · obtain ⟨A, N, hA, h⟩ := psStripKer.hiW_seminorm_poly psStripKer_detourBd
+      psStripKer_detourUnif psStripKer_unifBd .minus p q
+    refine ⟨A, N, hA, fun τ him hre1 hre2 => ?_⟩
+    simp only [Sector.u2TW]
+    rw [seminorm_smul_complex]
+    have s0W := apply_nonneg (SchwartzMap.seminorm ℝ p q)
+      (psStripKer.hiW psStripKer_detourBd .minus τ)
+    calc _ ≤ 1 * SchwartzMap.seminorm ℝ p q (psStripKer.hiW psStripKer_detourBd .minus τ) := by
+          gcongr; exact norm_two_I_div_pi_le
+      _ ≤ A * (1 + τ.im) ^ N := by rw [one_mul]; exact h τ him hre1 hre2
+
+/-- Steps 2-3: seminorms of the strip formula `u2GW` grow polynomially in `Im τ`. -/
+private lemma Sector.exists_u2GW_seminorm_poly (s : Sector) (p q : ℕ) :
+    ∃ (A : ℝ) (N : ℕ), 0 ≤ A ∧ ∀ τ : ℂ, 11 / 10 < τ.im → -1 / 25 ≤ τ.re → τ.re ≤ 24 / 25 →
+      SchwartzMap.seminorm ℝ p q (s.u2GW τ) ≤ A * (1 + τ.im) ^ N := by
+  obtain ⟨AT, NT, hAT, hT⟩ := s.exists_u2TW_seminorm_poly p q
+  obtain ⟨MF, hMF, hF⟩ := s.exists_hiF_seminorm_bound p q
+  obtain ⟨C, d, hC, hG⟩ := exists_eC_seminorm_bound p q
+  refine ⟨2 * MF + 4 * AT + C * 3 ^ d * 2 ^ d, NT + 2 * d + 1, by positivity,
+    fun τ him hre1 hre2 => ?_⟩
+  set X := 1 + τ.im with hXdef
+  have hX : 1 ≤ X := by linarith
+  have hτX : ‖τ‖ ≤ X := norm_le_one_add_im (by linarith) (abs_le.mpr ⟨by linarith, by linarith⟩)
+  have hn1 : 1 ≤ ‖τ‖ := by linarith [im_le_norm' τ]
+  obtain ⟨hz0, hzn, hzi⟩ := negInv_add_est (τ := τ) (c := 1) (by linarith) (by simp) (by simp)
+  have b1 : SchwartzMap.seminorm ℝ p q (s.globF τ) ≤ 2 * MF * X := by
+    rw [s.globF_eq_hiF him]
+    calc _ ≤ MF * (1 + ‖τ‖) := hF τ him.le
+      _ ≤ MF * (2 * X) := by gcongr; linarith
+      _ = 2 * MF * X := by ring
+  have b2 : SchwartzMap.seminorm ℝ p q (s.u2TW τ) ≤ AT * X ^ NT := hT τ him hre1 hre2
+  have b3 : SchwartzMap.seminorm ℝ p q (eC (-τ⁻¹ + 1)) ≤ C * 3 ^ d * 2 ^ d * X ^ (2 * d) := by
+    refine (hG _ hz0).trans ?_
+    have k1 : (1 + ‖-τ⁻¹ + 1‖) ^ d ≤ 3 ^ d := pow_le_pow_left₀ (by positivity) (by linarith) d
+    have k2 : (1 + (-τ⁻¹ + 1).im⁻¹) ^ d ≤ (2 * X ^ 2) ^ d := by
+      refine pow_le_pow_left₀ (by have := inv_nonneg.mpr hz0.le; linarith) ?_ d
+      have : ‖τ‖ ^ 2 ≤ X ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hτX 2
+      nlinarith
+    calc C * (1 + ‖-τ⁻¹ + 1‖) ^ d * (1 + (-τ⁻¹ + 1).im⁻¹) ^ d ≤ C * 3 ^ d * (2 * X ^ 2) ^ d := by
+          gcongr
+      _ = C * 3 ^ d * 2 ^ d * X ^ (2 * d) := by rw [mul_pow, ← pow_mul]; ring
+  have n3 : ‖((τ ^ 4)⁻¹ : ℂ)‖ ≤ 1 := by
+    rw [norm_inv, norm_pow]; exact inv_le_one_of_one_le₀ (one_le_pow₀ hn1)
+  have s0F := apply_nonneg (SchwartzMap.seminorm ℝ p q) (s.globF τ)
+  have s0T := apply_nonneg (SchwartzMap.seminorm ℝ p q) (s.u2TW τ)
+  have s0G := apply_nonneg (SchwartzMap.seminorm ℝ p q) (eC (-τ⁻¹ + 1))
+  unfold Sector.u2GW
+  refine (map_add_le_add _ _ _).trans ((add_le_add (map_add_le_add _ _ _) le_rfl).trans ?_)
+  rw [seminorm_smul_complex, seminorm_smul_complex, seminorm_smul_complex, norm_neg, norm_sign,
+    one_mul]
+  set N := NT + 2 * d + 1
+  have e1 : X ≤ X ^ N := by
+    calc X = X ^ 1 := (pow_one X).symm
+      _ ≤ X ^ N := pow_le_pow_right₀ hX (by omega)
+  have eT : X ^ NT ≤ X ^ N := pow_le_pow_right₀ hX (by omega)
+  have eG : X ^ (2 * d) ≤ X ^ N := pow_le_pow_right₀ hX (by omega)
+  calc SchwartzMap.seminorm ℝ p q (s.globF τ) + ‖(π * I : ℂ)‖ * SchwartzMap.seminorm ℝ p q
+          (s.u2TW τ) + ‖((τ ^ 4)⁻¹ : ℂ)‖ * SchwartzMap.seminorm ℝ p q (eC (-τ⁻¹ + 1))
+      ≤ 2 * MF * X + 4 * (AT * X ^ NT) + 1 * (C * 3 ^ d * 2 ^ d * X ^ (2 * d)) := by
+        gcongr; exact norm_pi_I_le
+    _ ≤ 2 * MF * X ^ N + 4 * (AT * X ^ N) + 1 * (C * 3 ^ d * 2 ^ d * X ^ N) := by
+        gcongr
+    _ = (2 * MF + 4 * AT + C * 3 ^ d * 2 ^ d) * X ^ N := by ring
+
+/-- The `U₂` component of the cocycle 3-vector on the upper strip, via `u2GW`. -/
+private lemma Sector.exists_cvec_U2_hi_bound (s : Sector) (p q : ℕ) :
+    ∃ (A : ℝ) (N : ℕ), 0 ≤ A ∧ ∀ (x : E8) (v : Fin q → E8) (τ : ℍ), 11 / 10 < τ.im →
+      -1 / 25 ≤ τ.re → τ.re ≤ 24 / 25 →
+      ‖x‖ ^ p * ‖s.cvec q x v τ 2‖ ≤ A * (∏ j, ‖v j‖) * (1 + τ.im) ^ N := by
+  obtain ⟨A, N, hA, h⟩ := s.exists_u2GW_seminorm_poly p q
+  refine ⟨A, N, hA, fun x v τ him hre1 hre2 => ?_⟩
+  have hq : (τ : ℂ) ∈ qReg :=
+    ⟨by simp only [UpperHalfPlane.coe_im]; linarith, by simp only [UpperHalfPlane.coe_re]; linarith,
+      by simp only [UpperHalfPlane.coe_re]; linarith⟩
+  have hw : (τ : ℂ) ∈ wStrip := ⟨by simpa using him, hq.2.1, hq.2.2⟩
+  have e : s.cvec q x v τ 2 = evD q x v (s.u2GW τ) := by
+    change evD q x v (s.u2 τ) = _
+    rw [s.u2_eq_u2Base hq, s.u2Base_eq_u2GW hw]
+  rw [e]
+  calc _ ≤ SchwartzMap.seminorm ℝ p q (s.u2GW τ) * ∏ j, ‖v j‖ :=
+        pow_mul_norm_evD_le_seminorm p q x v _
+    _ ≤ A * (1 + τ.im) ^ N * ∏ j, ‖v j‖ := by
+        gcongr; exact h τ (by simpa using him) (by simpa using hre1) (by simpa using hre2)
+    _ = _ := by ring
+
+end U2Hbase
+
+section U2Hbase2
+
+open scoped Matrix
+
+/-- The row-3 `T`-law of the cocycle 3-vector, as a scalar identity. -/
+private lemma Sector.cvec_T_two (s : Sector) (q : ℕ) (x : E8) (v : Fin q → E8) (τ : ℍ) :
+    s.cvec q x v ((1 : ℝ) +ᵥ τ) 2 = 2 * s.cvec q x v τ 0 + s.sign * s.cvec q x v τ 2 +
+      (-2 * s.sign * s.cErr q x v τ +
+        ((τ : ℂ) ^ 4)⁻¹ * s.cErr q x v ((-1 : ℝ) +ᵥ (ModularGroup.S • τ))) := by
+  rw [congrFun (s.cvec_T q x v τ) 2]
+  simp [dotProduct, Fin.sum_univ_three, matT, cocycleTVec]
+
+/-- Step 4: the `U₂` component on the left edge `-1/2 ≤ Re τ ≤ -1/25` of the upper strip, from the
+`T`-law solved for `U₂(τ)` and the bound at `τ + 1`. -/
+private lemma Sector.exists_cvec_U2_left_bound (s : Sector) (p q : ℕ) :
+    ∃ (A : ℝ) (N : ℕ), 0 ≤ A ∧ ∀ (x : E8) (v : Fin q → E8) (τ : ℍ), 11 / 10 < τ.im →
+      -1 / 2 ≤ τ.re → τ.re ≤ -1 / 25 →
+      ‖x‖ ^ p * ‖s.cvec q x v τ 2‖ ≤ A * (∏ j, ‖v j‖) * (1 + τ.im) ^ N := by
+  obtain ⟨A₁, N₁, hA₁, h₁⟩ := s.exists_cvec_U2_hi_bound p q
+  obtain ⟨M, hM, hF⟩ := s.exists_cvec_F_base_bound p q
+  obtain ⟨ME, dE, hME, hE⟩ := s.exists_cErr_bound p q
+  set K₃ := ME * 2 ^ (2 * dE) * 2 ^ (2 * dE + 4)
+  set K₄ := ME * 3 ^ (2 * dE) * 2 ^ (2 * dE + 4)
+  set N := N₁ + 6 * dE + 9
+  refine ⟨A₁ + 2 * M + 2 * K₃ + K₄, N, by positivity, fun x v τ him hre1 hre2 => ?_⟩
+  set P := ∏ j, ‖v j‖
+  have hP : 0 ≤ P := Finset.prod_nonneg fun j _ => norm_nonneg _
+  set X := 1 + τ.im with hXdef
+  have hX : 1 ≤ X := by linarith
+  have hxp : 0 ≤ ‖x‖ ^ p := by positivity
+  have hτX : ‖(τ : ℂ)‖ ≤ X := norm_le_one_add_im (by simp; linarith)
+    (abs_le.mpr ⟨by simp; linarith, by simp; linarith⟩)
+  -- the four terms
+  set L := s.cvec q x v ((1 : ℝ) +ᵥ τ) 2
+  set a := s.cvec q x v τ 0
+  set c := s.cvec q x v τ 2
+  set E₁ := s.cErr q x v τ
+  set τ' : ℍ := (-1 : ℝ) +ᵥ (ModularGroup.S • τ)
+  set E₂ := s.cErr q x v τ'
+  have key := s.cvec_T_two q x v τ
+  have hc : c = s.sign * (L - 2 * a - (-2 * s.sign * E₁ + ((τ : ℂ) ^ 4)⁻¹ * E₂)) := by
+    linear_combination (-s.sign) * key - c * s.sign_sq
+  have hn1 : 1 ≤ ‖(τ : ℂ)‖ := by linarith [im_le_norm' (τ : ℂ), UpperHalfPlane.coe_im τ]
+  have n4 : ‖(((τ : ℂ) ^ 4)⁻¹)‖ ≤ 1 := by
+    rw [norm_inv, norm_pow]; exact inv_le_one_of_one_le₀ (one_le_pow₀ hn1)
+  have tri : ‖c‖ ≤ ‖L‖ + 2 * ‖a‖ + 2 * ‖E₁‖ + ‖E₂‖ := by
+    rw [hc, norm_mul, norm_sign, one_mul]
+    have h2a : ‖2 * a‖ = 2 * ‖a‖ := by rw [norm_mul]; norm_num
+    have h2E : ‖-2 * s.sign * E₁‖ = 2 * ‖E₁‖ := by rw [norm_mul, norm_mul, norm_sign]; norm_num
+    have hE2 : ‖((τ : ℂ) ^ 4)⁻¹ * E₂‖ ≤ ‖E₂‖ := by
+      rw [norm_mul]; exact mul_le_of_le_one_left (norm_nonneg _) n4
+    calc _ ≤ ‖L - 2 * a‖ + ‖-2 * s.sign * E₁ + ((τ : ℂ) ^ 4)⁻¹ * E₂‖ := norm_sub_le _ _
+      _ ≤ (‖L‖ + ‖2 * a‖) + (‖-2 * s.sign * E₁‖ + ‖((τ : ℂ) ^ 4)⁻¹ * E₂‖) :=
+          add_le_add (norm_sub_le _ _) (norm_add_le _ _)
+      _ ≤ _ := by rw [h2a, h2E]; linarith
+  -- bound each term by `K * P * X ^ N`
+  have bL : ‖x‖ ^ p * ‖L‖ ≤ A₁ * P * X ^ N := by
+    refine le_poly_mono hX hP hA₁ le_rfl (show N₁ ≤ N₁ + 6 * dE + 9 by omega) ?_
+    have := h₁ x v ((1 : ℝ) +ᵥ τ) (by rw [UpperHalfPlane.vadd_im]; exact him)
+      (by rw [UpperHalfPlane.vadd_re]; linarith) (by rw [UpperHalfPlane.vadd_re]; linarith)
+    rwa [UpperHalfPlane.vadd_im] at this
+  have ba : ‖x‖ ^ p * ‖a‖ ≤ M * P * X ^ N := by
+    refine le_poly_mono hX hP hM le_rfl (show 1 ≤ N₁ + 6 * dE + 9 by omega) ?_
+    rw [pow_one]
+    exact (hF x v τ (abs_le.mpr ⟨by linarith, by linarith⟩) (by linarith)).1
+  have bE₁ : ‖x‖ ^ p * ‖E₁‖ ≤ K₃ * P * X ^ N := by
+    refine le_poly_mono hX hP (by positivity) le_rfl (show 2 * dE ≤ N₁ + 6 * dE + 9 by omega) ?_
+    refine (hE x v τ).trans ?_
+    have k1 : (1 + ‖(τ : ℂ)‖) ^ (2 * dE) ≤ (2 * X) ^ (2 * dE) :=
+      pow_le_pow_left₀ (by positivity) (by linarith) _
+    have k2 : (1 + τ.im⁻¹) ^ (2 * dE + 4) ≤ 2 ^ (2 * dE + 4) := by
+      refine pow_le_pow_left₀ (by positivity) ?_ _
+      have : τ.im⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
+      linarith
+    calc ME * P * (1 + ‖(τ : ℂ)‖) ^ (2 * dE) * (1 + τ.im⁻¹) ^ (2 * dE + 4)
+        ≤ ME * P * (2 * X) ^ (2 * dE) * 2 ^ (2 * dE + 4) := by gcongr
+      _ = K₃ * P * X ^ (2 * dE) := by rw [mul_pow]; ring
+  have bE₂ : ‖x‖ ^ p * ‖E₂‖ ≤ K₄ * P * X ^ N := by
+    refine le_poly_mono hX hP (by positivity) le_rfl
+      (show 2 * (2 * dE + 4) ≤ N₁ + 6 * dE + 9 by omega) ?_
+    refine (hE x v τ').trans ?_
+    have hτ'c : (τ' : ℂ) = -(τ : ℂ)⁻¹ + (-1 : ℂ) := by
+      rw [UpperHalfPlane.coe_vadd, coe_S_smul]; push_cast; ring
+    obtain ⟨_, hzn, hzi⟩ := negInv_add_est (τ := (τ : ℂ)) (c := -1) (by simp; linarith)
+      (by simp) (by simp)
+    rw [← hτ'c] at hzn hzi
+    rw [UpperHalfPlane.coe_im] at hzi
+    have k1 : (1 + ‖(τ' : ℂ)‖) ^ (2 * dE) ≤ 3 ^ (2 * dE) :=
+      pow_le_pow_left₀ (by positivity) (by linarith) _
+    have k2 : (1 + τ'.im⁻¹) ^ (2 * dE + 4) ≤ (2 * X ^ 2) ^ (2 * dE + 4) := by
+      refine pow_le_pow_left₀ (by have := inv_nonneg.mpr τ'.im_pos.le; linarith) ?_ _
+      have : ‖(τ : ℂ)‖ ^ 2 ≤ X ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hτX 2
+      nlinarith
+    calc ME * P * (1 + ‖(τ' : ℂ)‖) ^ (2 * dE) * (1 + τ'.im⁻¹) ^ (2 * dE + 4)
+        ≤ ME * P * 3 ^ (2 * dE) * (2 * X ^ 2) ^ (2 * dE + 4) := by gcongr
+      _ = K₄ * P * X ^ (2 * (2 * dE + 4)) := by rw [mul_pow, ← pow_mul]; ring
+  calc ‖x‖ ^ p * ‖c‖ ≤ ‖x‖ ^ p * (‖L‖ + 2 * ‖a‖ + 2 * ‖E₁‖ + ‖E₂‖) := by gcongr
+    _ = ‖x‖ ^ p * ‖L‖ + 2 * (‖x‖ ^ p * ‖a‖) + 2 * (‖x‖ ^ p * ‖E₁‖) + ‖x‖ ^ p * ‖E₂‖ := by ring
+    _ ≤ A₁ * P * X ^ N + 2 * (M * P * X ^ N) + 2 * (K₃ * P * X ^ N) + K₄ * P * X ^ N := by
+        gcongr
+    _ = (A₁ + 2 * M + 2 * K₃ + K₄) * P * X ^ N := by ring
+
+/-- Step 5: the `U₂` component on the band `7/10 < Im τ ≤ 11/10`, `|Re τ| ≤ 1/2`, where
+`U₂(τ) = τ⁻⁴ F(-τ⁻¹ + 1)` (`τ ∈ Ω_S`). -/
+private lemma Sector.exists_cvec_U2_band_bound (s : Sector) (p q : ℕ) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ (x : E8) (v : Fin q → E8) (τ : ℍ), 7 / 10 < τ.im → τ.im ≤ 11 / 10 →
+      |τ.re| ≤ 1 / 2 → ‖x‖ ^ p * ‖s.cvec q x v τ 2‖ ≤ A * ∏ j, ‖v j‖ := by
+  obtain ⟨MF, hMF, hF⟩ := s.exists_hiF_seminorm_bound p q
+  obtain ⟨M2, hM2, h2⟩ := s.exists_globF_band_seminorm_bound p q
+  obtain ⟨MB, hMB, hB⟩ := s.exists_globB_band_seminorm_bound p q
+  refine ⟨5 * (4 * MF + M2 + 4 * MB), by positivity, fun x v τ him1 him2 hre => ?_⟩
+  set t : ℂ := (τ : ℂ) with htdef
+  have hti : t.im = τ.im := UpperHalfPlane.coe_im τ
+  have htr : t.re = τ.re := UpperHalfPlane.coe_re τ
+  rw [← hti] at him1 him2; rw [← htr] at hre
+  have hS : t ∈ omegaS := mem_omegaS_of him1 him2 (hre.trans (by norm_num))
+  have hre2 : t.re ^ 2 ≤ 1 / 4 := by
+    have := sq_abs t.re; nlinarith [abs_nonneg t.re]
+  have hn2 : ‖t‖ ^ 2 = t.re ^ 2 + t.im ^ 2 := by
+    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
+  have hpos : 0 < ‖t‖ ^ 2 := by rw [hn2]; nlinarith
+  set w : ℂ := -t⁻¹ with hwdef
+  have hwim : w.im = t.im / ‖t‖ ^ 2 := by
+    simp [w, Complex.inv_im, Complex.normSq_eq_norm_sq, neg_div]
+  have hwre : w.re = -t.re / ‖t‖ ^ 2 := by
+    simp [w, Complex.inv_re, Complex.normSq_eq_norm_sq, neg_div]
+  have hw1 : 7 / 10 < w.im := by
+    rw [hwim, lt_div_iff₀ hpos, hn2]; nlinarith
+  have hwr : |w.re| ≤ 3 / 2 := by
+    rw [hwre, abs_div, abs_neg, abs_of_pos hpos, div_le_iff₀ hpos, hn2]
+    have := abs_le.mp hre; rcases le_total 0 t.re with h | h
+    · rw [abs_of_nonneg h]; nlinarith
+    · rw [abs_of_nonpos h]; nlinarith
+  have htn : 7 / 10 ≤ ‖t‖ := by linarith [im_le_norm' t]
+  have hwn : ‖w + 1‖ ≤ 3 := by
+    calc ‖w + 1‖ ≤ ‖w‖ + ‖(1 : ℂ)‖ := norm_add_le _ _
+      _ ≤ 2 + 1 := by
+          gcongr
+          · rw [hwdef, norm_neg, norm_inv]
+            calc ‖t‖⁻¹ ≤ (7 / 10)⁻¹ := inv_anti₀ (by norm_num) htn
+              _ ≤ 2 := by norm_num
+          · simp
+      _ = 3 := by norm_num
+  have hsem : SchwartzMap.seminorm ℝ p q (s.globF (w + 1)) ≤ 4 * MF + M2 + 4 * MB := by
+    by_cases h : 11 / 10 < w.im
+    · have h' : 11 / 10 < (w + 1).im := by simpa using h
+      rw [s.globF_eq_hiF h']
+      calc _ ≤ MF * (1 + ‖w + 1‖) := hF _ h'.le
+        _ ≤ MF * 4 := by gcongr; linarith
+        _ ≤ _ := by nlinarith
+    · push Not at h
+      rw [s.globF_add_one]
+      refine (map_add_le_add _ _ _).trans ?_
+      rw [seminorm_smul_complex]
+      have := h2 w hw1 h hwr
+      have := hB w hw1 h
+      have := norm_pi_I_le
+      have := apply_nonneg (SchwartzMap.seminorm ℝ p q) (s.globB w)
+      nlinarith
+  have n4 : ‖((t ^ 4)⁻¹ : ℂ)‖ ≤ 5 := by
+    rw [norm_inv, norm_pow]
+    have : (7 / 10 : ℝ) ^ 4 ≤ ‖t‖ ^ 4 := pow_le_pow_left₀ (by norm_num) htn 4
+    calc (‖t‖ ^ 4)⁻¹ ≤ ((7 / 10 : ℝ) ^ 4)⁻¹ := inv_anti₀ (by norm_num) this
+      _ ≤ 5 := by norm_num
+  have e : s.cvec q x v τ 2 = evD q x v ((t ^ 4)⁻¹ • s.globF (w + 1)) := by
+    change evD q x v (s.u2 τ) = _
+    rw [s.u2_eq_u2V hS]; rfl
+  rw [e]
+  have hs0 := apply_nonneg (SchwartzMap.seminorm ℝ p q) (s.globF (w + 1))
+  have hP : 0 ≤ ∏ j, ‖v j‖ := Finset.prod_nonneg fun j _ => norm_nonneg _
+  calc _ ≤ SchwartzMap.seminorm ℝ p q ((t ^ 4)⁻¹ • s.globF (w + 1)) * ∏ j, ‖v j‖ :=
+        pow_mul_norm_evD_le_seminorm p q x v _
+    _ = ‖((t ^ 4)⁻¹ : ℂ)‖ * SchwartzMap.seminorm ℝ p q (s.globF (w + 1)) * ∏ j, ‖v j‖ := by
+        rw [seminorm_smul_complex]
+    _ ≤ 5 * (4 * MF + M2 + 4 * MB) * ∏ j, ‖v j‖ := by gcongr
+
+/-- **`hbase`** (all three components): on `{|Re τ| ≤ 1/2, Im τ > 7/10}` the cocycle 3-vector
+grows at most polynomially in `Im τ`, uniformly in `x` and `v`. -/
+private theorem Sector.exists_cvec_base_bound (s : Sector) (p q : ℕ) :
+    ∃ (M₀ : ℝ) (d₀ : ℕ), 0 ≤ M₀ ∧ ∀ (x : E8) (v : Fin q → E8) (τ : ℍ), |τ.re| ≤ 1 / 2 →
+      7 / 10 < τ.im → ∀ i : Fin 3,
+        ‖x‖ ^ p * ‖s.cvec q x v τ i‖ ≤ M₀ * (∏ j, ‖v j‖) * (1 + τ.im) ^ d₀ := by
+  obtain ⟨MF, hMF, hF⟩ := s.exists_cvec_F_base_bound p q
+  obtain ⟨A₁, N₁, hA₁, h₁⟩ := s.exists_cvec_U2_hi_bound p q
+  obtain ⟨A₂, N₂, hA₂, h₂⟩ := s.exists_cvec_U2_left_bound p q
+  obtain ⟨A₃, hA₃, h₃⟩ := s.exists_cvec_U2_band_bound p q
+  refine ⟨MF + A₁ + A₂ + A₃, N₁ + N₂ + 1, by positivity, fun x v τ hre him i => ?_⟩
+  have hX : 1 ≤ 1 + τ.im := by linarith
+  have hP : 0 ≤ ∏ j, ‖v j‖ := Finset.prod_nonneg fun j _ => norm_nonneg _
+  obtain ⟨hF0, hF1⟩ := hF x v τ hre him
+  rw [← pow_one (1 + τ.im)] at hF0 hF1
+  have hr := abs_le.mp hre
+  fin_cases i
+  · exact le_poly_mono hX hP hMF (by linarith) (by omega) hF0
+  · exact le_poly_mono hX hP hMF (by linarith) (by omega) hF1
+  · by_cases hhi : 11 / 10 < τ.im
+    · by_cases hr1 : -1 / 25 ≤ τ.re
+      · exact le_poly_mono hX hP hA₁ (by linarith) (by omega)
+          (h₁ x v τ hhi hr1 (by linarith))
+      · exact le_poly_mono hX hP hA₂ (by linarith) (by omega)
+          (h₂ x v τ hhi (by linarith) (by linarith))
+    · push Not at hhi
+      have := h₃ x v τ him hhi hre
+      rw [← mul_one (A₃ * _), ← pow_zero (1 + τ.im)] at this
+      exact le_poly_mono hX hP hA₃ (by linarith) (by omega) this
+
+/-- **Uniform small-height bound for the cocycle 3-vector**, unconditionally: Section 5J's
+`exists_small_height_bound` with `hbase` from `exists_cvec_base_bound`. -/
+private theorem Sector.exists_cvec_small_height (s : Sector) (p q : ℕ) :
+    ∃ (C : ℝ) (N : ℕ), 0 ≤ C ∧ ∀ (x : E8) (v : Fin q → E8), ∃ U : ℍ → Fin 3 → ℂ,
+      (∀ τ : ℍ, 7 / 10 < τ.im → U τ = s.cvec q x v τ) ∧
+      (∀ i : Fin 3, DifferentiableOn ℂ (fun w : ℂ => U (ofComplex w) i) upperHalfPlaneSet) ∧
+      (∀ τ : ℍ, U ((1 : ℝ) +ᵥ τ) =
+        matT s.sign *ᵥ U τ + cocycleTVec 4 s.sign (s.cErr q x v) τ) ∧
+      ∀ τ : ℍ, |τ.re| ≤ 1 / 2 → τ.im ≤ 3 → ∀ i : Fin 3,
+        ‖x‖ ^ p * ‖U τ i‖ ≤ C * (∏ j, ‖v j‖) * τ.im⁻¹ ^ N := by
+  obtain ⟨M₀, d₀, hM₀, hb⟩ := s.exists_cvec_base_bound p q
+  exact s.exists_small_height_bound p q hM₀ hb
+
+end U2Hbase2
+
 end MathlibExt.Analysis.Fourier.CKMRVDimEight
