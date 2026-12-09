@@ -9,6 +9,7 @@ LICENSE file in the root directory of this source tree.
 module
 
 public import MathlibExt.Analysis.Fourier.CKMRVComplexTools
+public import MathlibExt.Analysis.Fourier.CKMRVDimEightCuspDecay
 public import MathlibExt.Analysis.Fourier.CKMRVDimEightKernels
 public import MathlibExt.Analysis.Fourier.CKMRVGeneratingSeries
 public import MathlibExt.Analysis.Fourier.RadialGaussianDensity
@@ -13908,6 +13909,306 @@ private lemma Sector.fourier_hiCoef (s : Sector) {p : Part} (hp : p ≠ .F) (n :
   rw [h]; ring
 
 end HiCoefFourier
+
+
+/-! ### Section 5N: the `A`/`B` parts of `F` vanish at `i∞` -/
+
+section CuspVanishing
+
+open MathlibExt.Analysis.Fourier.CKMRVDimEightCuspDecay
+
+/-- The `A`/`B` kernels at a fixed point `z` (`Im z ≥ 1/2`) tend to `0` as `Im τ → ∞`. -/
+private lemma Sector.tendsto_kerP_cusp (s : Sector) {p : Part} (hp : p ≠ .F) {z : ℍ}
+    (hz : 1 / 2 ≤ z.im) :
+    Tendsto (fun τ : ℂ => s.kerP p (ofComplex τ) z) (comap Complex.im atTop) (𝓝 0) := by
+  obtain ⟨Y₁, C₁, hY₁, hC₁, h₁⟩ := exists_plus_AB_tau_decay z
+  obtain ⟨Y₂, C₂, hY₂, hC₂, h₂⟩ := exists_minus_AB_tau_decay hz
+  have hexp : Tendsto (fun τ : ℂ => (C₁ + C₂) * Real.exp (-2 * π * τ.im))
+      (comap Complex.im atTop) (𝓝 0) := by
+    have h0 : Tendsto (fun y : ℝ => Real.exp (-2 * π * y)) atTop (𝓝 0) :=
+      Real.tendsto_exp_atBot.comp
+        (tendsto_id.const_mul_atTop_of_neg (by linarith [Real.pi_pos]))
+    simpa using (h0.comp tendsto_comap).const_mul (C₁ + C₂)
+  refine squeeze_zero_norm' ?_ hexp
+  filter_upwards [tendsto_comap.eventually (eventually_ge_atTop (max Y₁ Y₂))] with τ hτ
+  have h0 : 0 < τ.im := by linarith [le_max_left Y₁ Y₂]
+  have him : (ofComplex τ).im = τ.im := (ofComplex_re_im h0).2
+  have hτ1 : Y₁ ≤ (ofComplex τ).im := him ▸ (le_max_left _ _).trans hτ
+  have hτ2 : Y₂ ≤ (ofComplex τ).im := him ▸ (le_max_right _ _).trans hτ
+  have he : 0 ≤ Real.exp (-2 * π * τ.im) := (Real.exp_pos _).le
+  obtain ⟨a1, b1⟩ := h₁ _ hτ1
+  obtain ⟨a2, b2⟩ := h₂ _ hτ2
+  rw [him] at a1 b1 a2 b2
+  cases s <;> cases p
+  · exact a1.trans (by gcongr; linarith)
+  · exact b1.trans (by gcongr; linarith)
+  · exact absurd rfl hp
+  · exact a2.trans (by gcongr; linarith)
+  · exact b2.trans (by gcongr; linarith)
+  · exact absurd rfl hp
+
+/-- `Im (S • w) ≥ 1/2` on the contour line `Im w = 1`, `|Re w| ≤ 1`. -/
+private lemma half_le_im_S_line_one {x : ℝ} (hx1 : -1 ≤ x) (hx2 : x ≤ 1) :
+    1 / 2 ≤ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I)).im := by
+  rw [ofComplex_line one_pos]
+  rw [UpperHalfPlane.im, coe_S_smul]
+  simp only [Complex.neg_im, Complex.inv_im, Complex.normSq_apply,
+    Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.mul_re,
+    Complex.mul_im, Complex.I_re, Complex.I_im]
+  norm_num
+  rw [neg_div, neg_neg, div_le_div_iff₀ (by norm_num) (by nlinarith)]
+  nlinarith
+
+/-- The `S`-transformed `A`/`B` kernels at a point `w` of the contour line tend to `0`. -/
+private lemma Sector.tendsto_g3P_line_cusp (s : Sector) {p : Part} (hp : p ≠ .F) {x : ℝ}
+    (hx1 : -1 ≤ x) (hx2 : x ≤ 1) :
+    Tendsto (fun τ : ℂ => s.g3P p (ofComplex τ) (ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I)))
+      (comap Complex.im atTop) (𝓝 0) := by
+  have h := (s.tendsto_kerP_cusp hp (half_le_im_S_line_one hx1 hx2)).const_mul
+    (s.sign * ((ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I) : ℍ) : ℂ) ^ 2)
+  rw [mul_zero] at h
+  refine h.congr fun τ => ?_
+  rw [s.g3P_def]
+
+/-- Eventually (in the cusp filter) `Im τ ≥ 11/10`, in `ℍ`-coordinates. -/
+private lemma eventually_cusp_hi :
+    ∀ᶠ τ : ℂ in comap Complex.im atTop, 11 / 10 ≤ τ.im ∧ 11 / 10 ≤ (ofComplex τ).im := by
+  filter_upwards [tendsto_comap.eventually (eventually_ge_atTop (11 / 10 : ℝ))] with τ hτ
+  exact ⟨hτ, by rw [(ofComplex_re_im (by linarith : (0 : ℝ) < τ.im)).2]; exact hτ⟩
+
+private lemma norm_cexp_neg_mul_le_one {a : ℝ} (ha : 0 ≤ a) : ‖cexp (-(a : ℂ))‖ ≤ 1 := by
+  rw [Complex.norm_exp]; simpa using ha
+
+/-- `T_up` of the `A`/`B` part vanishes at the cusp. -/
+private lemma Sector.tendsto_Tup_cusp (s : Sector) {p : Part} (hp : p ≠ .F) {r2 : ℝ}
+    (hr : 0 ≤ r2) :
+    Tendsto (fun τ : ℂ => TupVal 1 (s.kerP p (ofComplex τ)) r2) (comap Complex.im atTop)
+      (𝓝 0) := by
+  obtain ⟨C, hC, h₁⟩ := s.exists_bound_hi_on_ray_AB hp
+  have hint : Tendsto (fun τ : ℂ => ∫ t in Set.Ioi (1 : ℝ),
+      s.kerP p (ofComplex τ) (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)))
+      (comap Complex.im atTop) (𝓝 (∫ t in Set.Ioi (1 : ℝ), (0 : ℂ))) := by
+    refine tendsto_integral_filter_of_dominated_convergence (fun t => C * Real.exp (-π * t))
+      ?_ ?_ ?_ ?_
+    · filter_upwards [eventually_cusp_hi] with τ hτ
+      exact (s.aestronglyMeasurable_kerP_ray p hτ.2).mul
+        (by fun_prop : Continuous fun t : ℝ => cexp (-π * (t : ℂ) * (r2 : ℂ))).aestronglyMeasurable
+    · filter_upwards [eventually_cusp_hi] with τ hτ
+      have hne : ∀ᵐ u ∂(volume.restrict (Set.Ioi (1 : ℝ))), u ≠ (ofComplex τ).im :=
+        ae_restrict_of_ae (by rw [ae_iff]; simp)
+      filter_upwards [hne, ae_restrict_mem measurableSet_Ioi] with t ht ht1
+      have ht0 : (0 : ℝ) < t := lt_trans one_pos ht1
+      rw [norm_mul, ofComplex_I_mul ht0]
+      have hk := h₁ (ofComplex τ) hτ.2 t ht0 ht1
+        (imPt_orbit_disjoint_of_ne (by linarith [hτ.2]) ht0 ht1 ht)
+      have he : ‖cexp (-π * (t : ℂ) * (r2 : ℂ))‖ ≤ 1 := by
+        have : -π * (t : ℂ) * (r2 : ℂ) = -((π * t * r2 : ℝ) : ℂ) := by push_cast; ring
+        rw [this]; exact norm_cexp_neg_mul_le_one (by positivity)
+      calc _ ≤ C * Real.exp (-π * t) * 1 := by gcongr
+        _ = _ := mul_one _
+    · exact (integrableOn_exp_mul_Ioi (by linarith [Real.pi_pos] : -π < 0) 1).const_mul C
+    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht1
+      have ht0 : (0 : ℝ) < t := lt_trans one_pos ht1
+      have h := (s.tendsto_kerP_cusp hp (z := imPt t ht0)
+        (by simp only [imPt, UpperHalfPlane.im]; simp; linarith [ht1.le])).mul_const
+        (cexp (-π * (t : ℂ) * (r2 : ℂ)))
+      rw [zero_mul] at h
+      simpa only [ofComplex_I_mul ht0] using h
+  rw [MeasureTheory.integral_zero] at hint
+  have h2 := hint.const_mul (2 * I)
+  rw [mul_zero] at h2
+  exact h2
+
+/-- `T_vert` of the `A`/`B` part (height `1`) vanishes at the cusp. -/
+private lemma Sector.tendsto_Tvert_cusp (s : Sector) {p : Part} (hp : p ≠ .F) {r2 : ℝ}
+    (hr : 0 ≤ r2) :
+    Tendsto (fun τ : ℂ => TvertVal s 1 (s.kerP p (ofComplex τ)) r2) (comap Complex.im atTop)
+      (𝓝 0) := by
+  obtain ⟨C, hC, h₁⟩ := s.exists_bound_hi_on_ray_AB hp
+  have hint : Tendsto (fun τ : ℂ => ∫ u in Set.Ioi (1 : ℝ),
+      ((u : ℂ) ^ 4)⁻¹ * s.kerP p (ofComplex τ) (ofComplex (I * (u : ℂ))) *
+        cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (comap Complex.im atTop) (𝓝 (∫ u in Set.Ioi (1 : ℝ), (0 : ℂ))) := by
+    refine tendsto_integral_filter_of_dominated_convergence (fun t => C * Real.exp (-π * t))
+      ?_ ?_ ?_ ?_
+    · filter_upwards [eventually_cusp_hi] with τ hτ
+      refine (ContinuousOn.aestronglyMeasurable (s := Set.Ioi (1 : ℝ)) ?_ measurableSet_Ioi).mul
+        (s.aestronglyMeasurable_kerP_ray p hτ.2) |>.mul
+        (ContinuousOn.aestronglyMeasurable (s := Set.Ioi (1 : ℝ)) ?_ measurableSet_Ioi)
+      · refine ContinuousOn.inv₀ (by fun_prop) fun u hu => ?_
+        have : (u : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by linarith [hu.out])
+        exact pow_ne_zero _ this
+      · refine ContinuousOn.cexp (ContinuousOn.div (by fun_prop) (by fun_prop) fun u hu => ?_)
+        exact Complex.ofReal_ne_zero.mpr (by linarith [hu.out])
+    · filter_upwards [eventually_cusp_hi] with τ hτ
+      have hne : ∀ᵐ u ∂(volume.restrict (Set.Ioi (1 : ℝ))), u ≠ (ofComplex τ).im :=
+        ae_restrict_of_ae (by rw [ae_iff]; simp)
+      filter_upwards [hne, ae_restrict_mem measurableSet_Ioi] with t ht ht1
+      have ht0 : (0 : ℝ) < t := lt_trans one_pos ht1
+      rw [norm_mul, norm_mul, ofComplex_I_mul ht0]
+      have hk := h₁ (ofComplex τ) hτ.2 t ht0 ht1
+        (imPt_orbit_disjoint_of_ne (by linarith [hτ.2]) ht0 ht1 ht)
+      have he : ‖cexp (-π * (r2 : ℂ) / (t : ℂ))‖ ≤ 1 := by
+        have : -π * (r2 : ℂ) / (t : ℂ) = -((π * r2 / t : ℝ) : ℂ) := by push_cast; ring
+        rw [this]; exact norm_cexp_neg_mul_le_one (by positivity)
+      have hu4 : ‖((t : ℂ) ^ 4)⁻¹‖ ≤ 1 := by
+        rw [norm_inv, norm_pow, Complex.norm_real, Real.norm_of_nonneg ht0.le]
+        exact inv_le_one_of_one_le₀ (one_le_pow₀ ht1.le)
+      calc _ ≤ 1 * (C * Real.exp (-π * t)) * 1 := by gcongr
+        _ = _ := by ring
+    · exact (integrableOn_exp_mul_Ioi (by linarith [Real.pi_pos] : -π < 0) 1).const_mul C
+    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht1
+      have ht0 : (0 : ℝ) < t := lt_trans one_pos ht1
+      have h := ((s.tendsto_kerP_cusp hp (z := imPt t ht0)
+        (by simp only [imPt, UpperHalfPlane.im]; simp; linarith [ht1.le])).const_mul
+        ((t : ℂ) ^ 4)⁻¹).mul_const (cexp (-π * (r2 : ℂ) / (t : ℂ)))
+      rw [mul_zero, zero_mul] at h
+      simpa only [ofComplex_I_mul ht0] using h
+  rw [MeasureTheory.integral_zero] at hint
+  have h2 := hint.const_mul (-s.sign * I)
+  rw [mul_zero] at h2
+  unfold TvertVal
+  simpa only [inv_one] using h2
+
+/-- The norm of the Gaussian phase on the line `Im = 1` is at most `1`. -/
+private lemma norm_cexp_line_one_le {x r2 : ℝ} (hr : 0 ≤ r2) :
+    ‖cexp (π * I * ((x : ℂ) + ((1 : ℝ) : ℂ) * I) * (r2 : ℂ))‖ ≤ 1 := by
+  rw [Complex.norm_exp, Real.exp_le_one_iff]
+  simp only [Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im, Complex.ofReal_re,
+    Complex.ofReal_im, Complex.I_re, Complex.I_im]
+  nlinarith [Real.pi_pos]
+
+/-- `T_horL` of the `A`/`B` part (height `1`) vanishes at the cusp. -/
+private lemma Sector.tendsto_ThorL_cusp (s : Sector) {p : Part} (hp : p ≠ .F) {r2 : ℝ}
+    (hr : 0 ≤ r2) :
+    Tendsto (fun τ : ℂ => ThorLVal 1 (s.g3P p (ofComplex τ)) r2) (comap Complex.im atTop)
+      (𝓝 0) := by
+  obtain ⟨C, hC, h₂⟩ := s.exists_bound_on_line_one_AB hp
+  have h := intervalIntegral.tendsto_integral_filter_of_dominated_convergence
+    (l := comap Complex.im atTop) (f := fun _ => (0 : ℂ)) (a := -1) (b := 0) (μ := volume)
+    (F := fun τ : ℂ => fun x : ℝ => s.g3P p (ofComplex τ)
+      (ofComplex (((x + 1 : ℝ) : ℂ) + ((1 : ℝ) : ℂ) * I)) *
+        cexp (π * I * ((x : ℂ) + ((1 : ℝ) : ℂ) * I) * (r2 : ℂ)))
+    (fun _ => C) ?_ ?_ intervalIntegrable_const ?_
+  · simpa [ThorLVal] using h
+  · filter_upwards [eventually_cusp_hi] with τ hτ
+    exact ((s.continuous_g3P_line_one p hτ.2 (continuous_id.add continuous_const)).mul
+      (by fun_prop)).aestronglyMeasurable
+  · filter_upwards [eventually_cusp_hi] with τ hτ
+    refine Filter.Eventually.of_forall fun x hx => ?_
+    rw [Set.uIoc_of_le (by norm_num)] at hx
+    rw [norm_mul]
+    calc _ ≤ C * 1 := by
+          gcongr
+          · exact h₂ _ hτ.2 _ (by linarith [hx.1]) (by linarith [hx.2])
+          · exact norm_cexp_line_one_le hr
+      _ = C := mul_one _
+  · refine Filter.Eventually.of_forall fun x hx => ?_
+    rw [Set.uIoc_of_le (by norm_num)] at hx
+    have h := (s.tendsto_g3P_line_cusp hp (x := x + 1) (by linarith [hx.1])
+      (by linarith [hx.2])).mul_const (cexp (π * I * ((x : ℂ) + ((1 : ℝ) : ℂ) * I) * (r2 : ℂ)))
+    rw [zero_mul] at h
+    exact h
+
+/-- `T_horR` of the `A`/`B` part (height `1`) vanishes at the cusp. -/
+private lemma Sector.tendsto_ThorR_cusp (s : Sector) {p : Part} (hp : p ≠ .F) {r2 : ℝ}
+    (hr : 0 ≤ r2) :
+    Tendsto (fun τ : ℂ => ThorRVal 1 (s.g3P p (ofComplex τ)) r2) (comap Complex.im atTop)
+      (𝓝 0) := by
+  obtain ⟨C, hC, h₂⟩ := s.exists_bound_on_line_one_AB hp
+  have h := intervalIntegral.tendsto_integral_filter_of_dominated_convergence
+    (l := comap Complex.im atTop) (f := fun _ => (0 : ℂ)) (a := 0) (b := 1) (μ := volume)
+    (F := fun τ : ℂ => fun x : ℝ => s.g3P p (ofComplex τ)
+      (ofComplex (((x - 1 : ℝ) : ℂ) + ((1 : ℝ) : ℂ) * I)) *
+        cexp (π * I * ((x : ℂ) + ((1 : ℝ) : ℂ) * I) * (r2 : ℂ)))
+    (fun _ => C) ?_ ?_ intervalIntegrable_const ?_
+  · have h' := h.neg
+    simpa [ThorRVal] using h'
+  · filter_upwards [eventually_cusp_hi] with τ hτ
+    exact ((s.continuous_g3P_line_one p hτ.2 (continuous_id.sub continuous_const)).mul
+      (by fun_prop)).aestronglyMeasurable
+  · filter_upwards [eventually_cusp_hi] with τ hτ
+    refine Filter.Eventually.of_forall fun x hx => ?_
+    rw [Set.uIoc_of_le (by norm_num)] at hx
+    rw [norm_mul]
+    calc _ ≤ C * 1 := by
+          gcongr
+          · exact h₂ _ hτ.2 _ (by linarith [hx.1]) (by linarith [hx.2])
+          · exact norm_cexp_line_one_le hr
+      _ = C := mul_one _
+  · refine Filter.Eventually.of_forall fun x hx => ?_
+    rw [Set.uIoc_of_le (by norm_num)] at hx
+    have h := (s.tendsto_g3P_line_cusp hp (x := x - 1) (by linarith [hx.1])
+      (by linarith [hx.2])).mul_const (cexp (π * I * ((x : ℂ) + ((1 : ℝ) : ℂ) * I) * (r2 : ℂ)))
+    rw [zero_mul] at h
+    exact h
+
+/-- **The `A`/`B` parts of `F` vanish at `i∞`:** for every `x : ℝ⁸`,
+`A_hi(τ)(x) → 0` and `B_hi(τ)(x) → 0` as `Im τ → ∞` (uniformly in `Re τ`). -/
+private lemma Sector.tendsto_hiP_cusp (s : Sector) {p : Part} (hp : p ≠ .F) (x : E8) :
+    Tendsto (fun τ : ℂ => s.hiP p τ x) (comap Complex.im atTop) (𝓝 0) := by
+  have hr : 0 ≤ ‖x‖ ^ 2 := by positivity
+  have h1 := (s.tendsto_Tvert_cusp hp hr).const_mul
+    (cexp (-π * I * ((‖x‖ ^ 2 : ℝ) : ℂ)) + cexp (π * I * ((‖x‖ ^ 2 : ℝ) : ℂ)) - 2)
+  have h := (((h1.add (s.tendsto_ThorL_cusp hp hr)).add (s.tendsto_ThorR_cusp hp hr)).add
+    (s.tendsto_Tup_cusp hp hr)).const_mul (1 / 2 : ℂ)
+  simp only [mul_zero, add_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_cusp_hi] with τ hτ
+  rw [s.hiP_apply hp hτ.1 x]
+  rfl
+
+/-- **`q`-expansion of the `A`/`B` parts from `q¹`:** for every `x`, above some height `Y₀ ≥ 11/10`
+the function `τ ↦ A_hi(τ)(x)` (resp. `B_hi`) is `∑_{n ≥ 1} c_n e^{2πinτ}`, with no constant term. -/
+private lemma Sector.exists_hiP_qExpansion (s : Sector) {p : Part} (hp : p ≠ .F) (x : E8) :
+    ∃ Y₀ : ℝ, 11 / 10 ≤ Y₀ ∧ ∀ τ : ℍ,
+      s.hiP p ((τ : ℂ) + (Y₀ : ℂ) * I) x = ∑' n : Set.Ici 1,
+        fourierCoeffAt (fun σ : ℍ => s.hiP p ((σ : ℂ) + (Y₀ : ℂ) * I) x) 2 (by norm_num) n.1 *
+          cexp (2 * π * I * (n.1 : ℂ) * (τ : ℂ)) := by
+  have hlim := s.tendsto_hiP_cusp hp x
+  obtain ⟨Y, -, hY⟩ := ((atTop_basis.comap Complex.im).eventually_iff).mp
+    ((tendsto_order.1 hlim.norm).2 1 (by simp))
+  set Y₀ := max Y (11 / 10)
+  refine ⟨Y₀, le_max_right _ _, fun τ => ?_⟩
+  have hY₀ : 0 < Y₀ := lt_of_lt_of_le (by norm_num) (le_max_right _ _)
+  set g : ℍ → ℂ := fun σ => s.hiP p ((σ : ℂ) + (Y₀ : ℂ) * I) x
+  have him : ∀ w : ℂ, 0 < w.im → 11 / 10 < (w + (Y₀ : ℂ) * I).im := fun w hw => by
+    simp; linarith [le_max_right Y (11 / 10 : ℝ)]
+  refine eq_tsum_fourierCoeffAt_of_periodic_vanishing (g := g) ?_ ?_ ?_ ?_ τ
+  · intro w hw
+    have hw' : 0 < w.im := hw
+    have hd := s.differentiableAt_hiP hp (him w hw') 0 x Fin.elim0
+    simp only [iteratedFDeriv_zero_apply] at hd
+    have hd2 : DifferentiableAt ℂ (fun w' : ℂ => s.hiP p (w' + (Y₀ : ℂ) * I) x) w :=
+      DifferentiableAt.comp (g := fun w' => s.hiP p w' x) w hd
+        (differentiableAt_id.add_const _)
+    refine (hd2.congr_of_eventuallyEq ?_).differentiableWithinAt
+    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hw] with w' hw'
+    simp only [Function.comp_apply, g, UpperHalfPlane.ofComplex_apply_of_im_pos hw',
+      UpperHalfPlane.coe_mk]
+  · intro σ
+    simp only [g, UpperHalfPlane.coe_vadd]
+    have h := s.hiP_add_one hp (w := (σ : ℂ) + (Y₀ : ℂ) * I) (him _ σ.im_pos).le
+    rw [show (((1 : ℝ) : ℂ) + (σ : ℂ) + (Y₀ : ℂ) * I) = (σ : ℂ) + (Y₀ : ℂ) * I + 1 by
+      push_cast; ring, h]
+  · refine ⟨1, fun σ _ => (hY ?_).le⟩
+    simp only [Set.mem_preimage, Set.mem_Ici, Complex.add_im, Complex.mul_im,
+      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+    have := σ.im_pos
+    have := le_max_left Y (11 / 10 : ℝ)
+    simp only [UpperHalfPlane.coe_im]; linarith
+  · have hmap : Tendsto (fun y : ℝ => (1 / 4 : ℂ) + ((y + Y₀ : ℝ) : ℂ) * I) atTop
+        (comap Complex.im atTop) := by
+      refine tendsto_comap_iff.mpr ?_
+      refine (tendsto_atTop_add_const_right _ Y₀ tendsto_id).congr fun y => ?_
+      simp
+    refine (hlim.comp hmap).congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with y hy
+    have hpos : 0 < ((1 / 4 : ℂ) + (y : ℂ) * I).im := by simpa using hy
+    simp only [Function.comp_apply, g, UpperHalfPlane.ofComplex_apply_of_im_pos hpos]
+    congr 2; push_cast; ring
+
+end CuspVanishing
 
 
 /-! ### Section 6: assembly of `GeneratingData 8 1` and `CKMRV 8 1`
