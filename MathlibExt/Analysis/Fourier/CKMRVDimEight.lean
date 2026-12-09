@@ -14465,4 +14465,199 @@ private theorem ckmrv_dimEight_of_inputs (Xp : Sector.plus.Expansion) (Sp : Sect
 
 end Assembly
 
+/-! ### Section 6B: the expansion inputs `Sector.Expansion` from the coefficients `hiCoef`
+
+`a_k = hiCoef A k` and `b_k = (2√(2k))⁻¹ hiCoef B k`. For each `x`, the cusp `q`-expansion of
+Section 5N gives `hiP p τ x = Σ_k q^k hiCoef p k x` high up (Cauchy height invariance moves its
+coefficients to height `4`), so `F_s = A + πiτ B` matches the generating series there, and the
+identity theorem extends this to all of `Im τ > 7/10`. -/
+
+section ExpansionBuild
+
+open MathlibExt.Analysis.Fourier.CKMRVGeneratingSeries
+
+/-- The Fourier coefficient of `τ ↦ hiP p τ x` on `[0, 1] + iH` does not depend on `H > 11/10`;
+at `H = 4` it is `hiCoef p n x`. -/
+private lemma Sector.hiP_coeff_height (s : Sector) {p : Part} (hp : p ≠ .F) (x : E8) (n : ℕ)
+    {H : ℝ} (hH : 11 / 10 < H) :
+    ∫ t in (0 : ℝ)..1, s.hiP p ((t : ℂ) + I * H) x * cexp (-2 * π * I * (n : ℂ) * ((t : ℂ) + I * H))
+      = s.hiCoef p n x := by
+  set c : ℝ := 11 / 10 with hc
+  set g : ℍ → ℂ := fun σ => s.hiP p ((σ : ℂ) + (c : ℂ) * I) x with hg
+  have hdiff : DifferentiableOn ℂ (g ∘ ofComplex) upperHalfPlaneSet := by
+    intro w hw
+    have hw' : 0 < w.im := hw
+    have hd := s.differentiableAt_hiP hp (w₀ := w + (c : ℂ) * I) (by simp [hc]; linarith) 0 x
+      Fin.elim0
+    simp only [iteratedFDeriv_zero_apply] at hd
+    have hd2 : DifferentiableAt ℂ (fun w' : ℂ => s.hiP p (w' + (c : ℂ) * I) x) w :=
+      DifferentiableAt.comp (g := fun w' => s.hiP p w' x) w hd (differentiableAt_id.add_const _)
+    refine (hd2.congr_of_eventuallyEq ?_).differentiableWithinAt
+    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hw] with w' hw'
+    simp only [Function.comp_apply, g, UpperHalfPlane.ofComplex_apply_of_im_pos hw',
+      UpperHalfPlane.coe_mk]
+  have hper : ∀ σ : ℍ, g ((1 : ℝ) +ᵥ σ) = g σ := by
+    intro σ
+    simp only [g, UpperHalfPlane.coe_vadd]
+    have h := s.hiP_add_one hp (w := (σ : ℂ) + (c : ℂ) * I)
+      (by have := σ.im_pos; simp [hc]; linarith)
+    rw [show (((1 : ℝ) : ℂ) + (σ : ℂ) + (c : ℂ) * I) = (σ : ℂ) + (c : ℂ) * I + 1 by
+      push_cast; ring, h]
+  -- `K(H) = e^{-2πin·ic} · fourierCoeffAt g (H - c)`
+  have hK : ∀ {H : ℝ} (hH : c < H),
+      ∫ t in (0 : ℝ)..1, s.hiP p ((t : ℂ) + I * H) x *
+          cexp (-2 * π * I * (n : ℂ) * ((t : ℂ) + I * H)) =
+        fourierCoeffAt g (H - c) (by linarith) n * cexp (-2 * π * I * (n : ℂ) * (I * c)) := by
+    intro H hH
+    unfold fourierCoeffAt
+    rw [← intervalIntegral.integral_mul_const]
+    refine intervalIntegral.integral_congr fun t _ => ?_
+    simp only [g]
+    rw [mul_assoc ((s.hiP p _) x), ← Complex.exp_add]
+    congr 2
+    · push_cast; ring_nf
+    · push_cast; ring
+  rw [hK hH, fourierCoeffAt_eq_of_periodic hdiff hper (by linarith) (Y₂ := 4 - c)
+    (by norm_num [hc]), ← hK (H := 4) (by norm_num [hc]), s.hiCoef_apply hp,
+    intervalIntegral.integral_of_le zero_le_one]
+  refine setIntegral_congr_fun measurableSet_Ioc fun t _ => ?_
+  simp only [coefW]; push_cast; ring
+
+/-- **The `q`-expansion of the `A`/`B` parts with coefficients `hiCoef`**, pointwise in `x`,
+above a height depending on `x`. -/
+private lemma Sector.hiP_eq_tsum_hiCoef (s : Sector) {p : Part} (hp : p ≠ .F) (x : E8) :
+    ∃ Y₀ : ℝ, 11 / 10 ≤ Y₀ ∧ ∀ τ : ℂ, Y₀ < τ.im →
+      s.hiP p τ x = ∑' n : Set.Ici 1, qExp τ n.1 * s.hiCoef p n.1 x := by
+  obtain ⟨Y₀, hY₀, hexp⟩ := s.exists_hiP_qExpansion hp x
+  refine ⟨Y₀, hY₀, fun τ hτ => ?_⟩
+  have hpos : 0 < (τ - (Y₀ : ℂ) * I).im := by simp; linarith
+  have h := hexp ⟨τ - (Y₀ : ℂ) * I, hpos⟩
+  simp only [sub_add_cancel] at h
+  rw [h]
+  refine tsum_congr fun n => ?_
+  have hc : fourierCoeffAt (fun σ : ℍ => s.hiP p ((σ : ℂ) + (Y₀ : ℂ) * I) x) 2 (by norm_num) n.1 =
+      s.hiCoef p n.1 x * cexp (-2 * π * (n.1 : ℂ) * Y₀) := by
+    rw [← s.hiP_coeff_height hp x n.1 (H := 2 + Y₀) (by linarith), fourierCoeffAt,
+      ← intervalIntegral.integral_mul_const]
+    refine intervalIntegral.integral_congr fun t _ => ?_
+    rw [mul_assoc ((s.hiP p _) x), ← Complex.exp_add]
+    congr 2
+    · push_cast; ring_nf
+    · push_cast; ring_nf; rw [Complex.I_sq]; ring
+  rw [hc, qExp, mul_comm (cexp _) (s.hiCoef p n.1 x), mul_assoc, ← Complex.exp_add]
+  congr 2
+  ring_nf; rw [Complex.I_sq]; ring
+
+/-- The derivative coefficients `b_k = (2√(2k))⁻¹ β_k`, with `β_k = hiCoef B k`. -/
+private noncomputable def Sector.coefB (s : Sector) (k : ℕ) : 𝓢(E8, ℂ) :=
+  (2 * Real.sqrt (2 * (k : ℝ)))⁻¹ • s.hiCoef .B k
+
+private lemma Sector.coefB_apply (s : Sector) (k : ℕ) (x : E8) :
+    s.coefB k x = ((2 * Real.sqrt (2 * (k : ℝ)))⁻¹ : ℝ) * s.hiCoef .B k x := by
+  simp only [Sector.coefB, smul_apply, Complex.real_smul]
+
+private lemma Sector.coefB_radial (s : Sector) (k : ℕ) : Radial (s.coefB k) := by
+  intro e e' he
+  rw [s.coefB_apply, s.coefB_apply, s.hiCoef_radial (by decide) k e e' he]
+
+private lemma Sector.fourier_coefB (s : Sector) (k : ℕ) :
+    FourierTransform.fourierCLM ℂ (𝓢(E8, ℂ)) (s.coefB k) = s.sign • s.coefB k := by
+  ext ξ
+  have h := congrArg (fun f : 𝓢(E8, ℂ) => f ξ) (s.fourier_hiCoef (p := .B) (by decide) k)
+  simp only [smul_apply, smul_eq_mul] at h
+  rw [Sector.coefB, ← Complex.coe_smul, map_smul, smul_apply, h, smul_apply, smul_apply]
+  simp only [smul_eq_mul]
+  ring
+
+private lemma Sector.coefB_polyGrowth (s : Sector) :
+    PolySeminormGrowth (fun k : Set.Ici 1 => s.coefB k.1) := by
+  intro pw q
+  obtain ⟨C, N, hC, h⟩ := s.hiCoef_polyGrowth (p := .B) (by decide) pw q
+  refine ⟨C, N, hC, fun k => ?_⟩
+  have hk : (1 : ℝ) ≤ k.1 := by exact_mod_cast k.2
+  have hs : 1 ≤ Real.sqrt (2 * (k.1 : ℝ)) := Real.one_le_sqrt.mpr (by linarith)
+  have hr0 : 0 ≤ (2 * Real.sqrt (2 * (k.1 : ℝ)))⁻¹ := by positivity
+  have hr1 : (2 * Real.sqrt (2 * (k.1 : ℝ)))⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
+  simp only [Sector.coefB]
+  rw [map_smul_eq_mul, Real.norm_of_nonneg hr0]
+  calc (2 * Real.sqrt (2 * (k.1 : ℝ)))⁻¹ * SchwartzMap.seminorm ℝ pw q (s.hiCoef .B k.1)
+      ≤ 1 * SchwartzMap.seminorm ℝ pw q (s.hiCoef .B k.1) :=
+        mul_le_mul_of_nonneg_right hr1 (apply_nonneg _ _)
+    _ ≤ C * (k.1 : ℝ) ^ N := by rw [one_mul]; exact h k
+
+/-- `F_s = A + πiτ B` as a `q`-series in the coefficients, pointwise and high enough. -/
+private lemma Sector.globF_eq_tsum (s : Sector) (x : E8) :
+    ∃ Y : ℝ, ∀ τ : ℂ, Y < τ.im →
+      s.globF τ x = (∑' n : Set.Ici 1, qExp τ n.1 * s.hiCoef .A n.1 x) +
+        π * I * τ * ∑' n : Set.Ici 1, qExp τ n.1 * s.hiCoef .B n.1 x := by
+  obtain ⟨YA, hYA, hA⟩ := s.hiP_eq_tsum_hiCoef (p := .A) (by decide) x
+  obtain ⟨YB, -, hB⟩ := s.hiP_eq_tsum_hiCoef (p := .B) (by decide) x
+  refine ⟨max YA YB, fun τ hτ => ?_⟩
+  have h1 : YA < τ.im := lt_of_le_of_lt (le_max_left _ _) hτ
+  have h2 : YB < τ.im := lt_of_le_of_lt (le_max_right _ _) hτ
+  rw [s.globF_eq_hiF (by linarith), Sector.hiF, add_apply, smul_apply,
+    smul_eq_mul, hA τ h1, hB τ h2]
+
+/-- **The `q`-expansion field**: the generating series of `(hiCoef A, coefB)` is `F_s` on
+`Im τ > 7/10`. -/
+private lemma Sector.genSeries_eq_globF (s : Sector) (τ : ℂ) (hτ : 0 < τ.im)
+    (him : 7 / 10 < τ.im) :
+    genSeries (fun k : Set.Ici 1 => s.hiCoef .A k.1) (fun k : Set.Ici 1 => s.coefB k.1)
+      (s.hiCoef_polyGrowth (by decide)) s.coefB_polyGrowth τ hτ = s.globF τ := by
+  ext x
+  rw [genSeries_apply]
+  obtain ⟨Y, hY⟩ := s.globF_eq_tsum x
+  set U : Set ℂ := {w : ℂ | 7 / 10 < w.im} with hU
+  have hUo : IsOpen U := isOpen_lt continuous_const Complex.continuous_im
+  have hUc : IsPreconnected U := (convex_halfSpace_im_gt (7 / 10)).isPreconnected
+  have hf : DifferentiableOn ℂ (fun w => (∑' k : Set.Ici 1, qExp w k.1 * s.hiCoef .A k.1 x) +
+      ∑' k : Set.Ici 1, dExp w k.1 * s.coefB k.1 x) U :=
+    (differentiableOn_genSeries_apply _ _ (s.hiCoef_polyGrowth (by decide))
+      s.coefB_polyGrowth x).mono fun w hw => by
+        change (0 : ℝ) < w.im; have : 7 / 10 < w.im := hw; linarith
+  have hg : DifferentiableOn ℂ (fun w => s.globF w x) U := by
+    intro w hw
+    have h := s.schwartzHoloAt_globF hw 0 x Fin.elim0
+    simp only [iteratedFDeriv_zero_apply] at h
+    exact h.differentiableWithinAt
+  set w₀ : ℂ := ((max Y 1 + 1 : ℝ) : ℂ) * I with hw₀
+  have hw₀im : w₀.im = max Y 1 + 1 := by simp [hw₀]
+  have hw₀U : w₀ ∈ U := by
+    change 7 / 10 < w₀.im; rw [hw₀im]; linarith [le_max_right Y 1]
+  have hev : (fun w => (∑' k : Set.Ici 1, qExp w k.1 * s.hiCoef .A k.1 x) +
+      ∑' k : Set.Ici 1, dExp w k.1 * s.coefB k.1 x) =ᶠ[𝓝 w₀] (fun w => s.globF w x) := by
+    have hopen : IsOpen {w : ℂ | Y < w.im} := isOpen_lt continuous_const Complex.continuous_im
+    filter_upwards [hopen.mem_nhds (show Y < w₀.im by rw [hw₀im]; linarith [le_max_left Y 1])]
+      with w hw
+    rw [hY w hw, ← tsum_mul_left]
+    congr 1
+    refine tsum_congr fun k => ?_
+    have hk : (1 : ℝ) ≤ k.1 := by exact_mod_cast k.2
+    have hs : Real.sqrt (2 * (k.1 : ℝ)) ≠ 0 := (Real.sqrt_pos.mpr (by linarith)).ne'
+    have hs' : ((Real.sqrt (2 * (k.1 : ℝ)) : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hs
+    rw [s.coefB_apply, dExp]
+    push_cast
+    field_simp
+  exact (hf.analyticOnNhd hUo).eqOn_of_preconnected_of_eventuallyEq (hg.analyticOnNhd hUo) hUc
+    hw₀U hev him
+
+/-- **`Sector.Expansion` for each sector**, from the coefficients of Section 6A and the cusp
+`q`-expansion of Section 5N. -/
+private noncomputable def Sector.expansionData (s : Sector) : s.Expansion where
+  a k := ⟨s.hiCoef .A k.1, s.hiCoef_radial (p := .A) (by decide) k.1⟩
+  b k := ⟨s.coefB k.1, s.coefB_radial k.1⟩
+  fourier_a k := s.fourier_hiCoef (p := .A) (by decide) k.1
+  fourier_b k := s.fourier_coefB k.1
+  poly_a := s.hiCoef_polyGrowth (p := .A) (by decide)
+  poly_b := s.coefB_polyGrowth
+  expansion τ hτ him := s.genSeries_eq_globF τ hτ him
+
+/-- **CKMRV in dimension 8 from the sampling identities alone.** The expansion inputs are now
+built; what is left for `ckmrv_dimEight` is `Sector.Samples` for both sectors. -/
+private theorem ckmrv_dimEight_of_samples (Sp : Sector.plus.Samples)
+    (Sm : Sector.minus.Samples) : CKMRV 8 1 :=
+  ckmrv_dimEight_of_inputs Sector.plus.expansionData Sp Sector.minus.expansionData Sm
+
+end ExpansionBuild
+
 end MathlibExt.Analysis.Fourier.CKMRVDimEight
