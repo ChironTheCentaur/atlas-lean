@@ -3109,13 +3109,18 @@ private lemma global_cocycle_ind {k d₀ dE : ℕ} {σ : ℂ} (hσ_cases : σ = 
       push_cast
       linarith
 
-/-- **Global polynomial growth bound from Euclidean reduction (for BOTH `σ = +1` and `σ = -1`):**
-given a global weight-`k` cocycle solution `U` with base polynomial bound `M₀ (1 + Im τ)^d₀` on
-`|Re τ| ≤ 1/2, Im τ > 7/10` and inhomogeneity bound `ME (1 + ‖τ‖)^dE (1 + (Im τ)⁻¹)^dE`, every
-`τ : ℍ` with `|Re τ| ≤ 1/2` and `0 < Im τ ≤ 3` satisfies
-`‖U τ i‖ ≤ C * (M₀ + ME) * (Im τ)^{-(2 * k + d₀ + 5 * dE + 10)}` for an explicit constant `C`
-depending ONLY on `(k, d₀, dE)`! -/
-theorem global_cocycle_poly_bound {k d₀ dE : ℕ} {σ : ℂ} (hσ_cases : σ = 1 ∨ σ = -1)
+/-- The explicit constant of `global_cocycle_poly_bound`; it depends only on `k`, `d₀`, `dE`. -/
+def cocyclePolyConst (k d₀ dE : ℕ) : ℝ :=
+  max ((12 : ℝ) ^ d₀ * (3 : ℝ) ^ (2 * k + 5 * dE + 10))
+    (120000 * (2 : ℝ) ^ d₀ +
+      5 * (120000 * (6 : ℝ) ^ dE + 480000 * (3 * (8 : ℝ) ^ (3 * dE) * (2 : ℝ) ^ (k + 2 * dE))))
+
+lemma cocyclePolyConst_pos (k d₀ dE : ℕ) : 0 < cocyclePolyConst k d₀ dE := by
+  unfold cocyclePolyConst; positivity
+
+/-- `global_cocycle_poly_bound` with its explicit constant `cocyclePolyConst k d₀ dE`, which does
+not depend on `E`, `U`, `ME` or `M₀` (needed when the bound is applied to a family of cocycles). -/
+theorem global_cocycle_poly_bound_const {k d₀ dE : ℕ} {σ : ℂ} (hσ_cases : σ = 1 ∨ σ = -1)
     {E : ℍ → ℂ} {ME M₀ : ℝ} (hME : 0 ≤ ME) (hM₀ : 0 ≤ M₀)
     (hE : ∀ τ : ℍ, ‖E τ‖ ≤ ME * (1 + ‖(τ : ℂ)‖) ^ dE * (1 + τ.im⁻¹) ^ dE)
     {U : ℍ → Fin 3 → ℂ}
@@ -3123,14 +3128,17 @@ theorem global_cocycle_poly_bound {k d₀ dE : ℕ} {σ : ℂ} (hσ_cases : σ =
     (hU_T : ∀ τ : ℍ, U ((1 : ℝ) +ᵥ τ) = matT σ *ᵥ U τ + cocycleTVec k σ E τ)
     (hU_base : ∀ τ : ℍ, |τ.re| ≤ 1 / 2 → (7 / 10 : ℝ) < τ.im →
       ∀ i : Fin 3, ‖U τ i‖ ≤ M₀ * (1 + τ.im) ^ d₀) :
-    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 1 / 2 → τ.im ≤ 3 → ∀ i : Fin 3,
-      ‖U τ i‖ ≤ C * (M₀ + ME) * τ.im⁻¹ ^ (2 * k + d₀ + 5 * dE + 10) := by
+    ∀ τ : ℍ, |τ.re| ≤ 1 / 2 → τ.im ≤ 3 → ∀ i : Fin 3,
+      ‖U τ i‖ ≤ cocyclePolyConst k d₀ dE * (M₀ + ME) *
+        τ.im⁻¹ ^ (2 * k + d₀ + 5 * dE + 10) := by
   let C_T : ℝ := 3 * (8 : ℝ) ^ (3 * dE) * (2 : ℝ) ^ (k + 2 * dE)
   let C_base : ℝ := 120000 * (2 : ℝ) ^ d₀
   let C_S : ℝ := 120000 * (6 : ℝ) ^ dE
   let C_step : ℝ := C_S + 480000 * C_T
   let C_tot : ℝ := max ((12 : ℝ) ^ d₀ * (3 : ℝ) ^ (2 * k + 5 * dE + 10)) (C_base + 5 * C_step)
-  refine ⟨C_tot, by positivity, fun τ hτre hτ3 i => ?_⟩
+  change ∀ τ : ℍ, |τ.re| ≤ 1 / 2 → τ.im ≤ 3 → ∀ i : Fin 3,
+      ‖U τ i‖ ≤ C_tot * (M₀ + ME) * τ.im⁻¹ ^ (2 * k + d₀ + 5 * dE + 10)
+  intro τ hτre hτ3 i
   have hτim : 0 < τ.im := τ.im_pos
   have hinv_ge_third : (1 / 3 : ℝ) ≤ τ.im⁻¹ := by
     rw [one_div]; exact inv_anti₀ hτim hτ3
@@ -3219,6 +3227,25 @@ theorem global_cocycle_poly_bound {k d₀ dE : ℕ} {σ : ℂ} (hσ_cases : σ =
       _ ≤ C_tot * M₀ * τ.im⁻¹ ^ (2 * k + d₀ + 5 * dE + 10) +
             C_tot * ME * τ.im⁻¹ ^ (2 * k + d₀ + 5 * dE + 10) := by gcongr
       _ = C_tot * (M₀ + ME) * τ.im⁻¹ ^ (2 * k + d₀ + 5 * dE + 10) := by ring
+
+/-- **Global polynomial growth bound from Euclidean reduction (for BOTH `σ = +1` and `σ = -1`):**
+given a global weight-`k` cocycle solution `U` with base polynomial bound `M₀ (1 + Im τ)^d₀` on
+`|Re τ| ≤ 1/2, Im τ > 7/10` and inhomogeneity bound `ME (1 + ‖τ‖)^dE (1 + (Im τ)⁻¹)^dE`, every
+`τ : ℍ` with `|Re τ| ≤ 1/2` and `0 < Im τ ≤ 3` satisfies
+`‖U τ i‖ ≤ C * (M₀ + ME) * (Im τ)^{-(2 * k + d₀ + 5 * dE + 10)}` for an explicit constant `C`
+depending ONLY on `(k, d₀, dE)`! -/
+theorem global_cocycle_poly_bound {k d₀ dE : ℕ} {σ : ℂ} (hσ_cases : σ = 1 ∨ σ = -1)
+    {E : ℍ → ℂ} {ME M₀ : ℝ} (hME : 0 ≤ ME) (hM₀ : 0 ≤ M₀)
+    (hE : ∀ τ : ℍ, ‖E τ‖ ≤ ME * (1 + ‖(τ : ℂ)‖) ^ dE * (1 + τ.im⁻¹) ^ dE)
+    {U : ℍ → Fin 3 → ℂ}
+    (hU_S : ∀ τ : ℍ, ((τ : ℂ) ^ k)⁻¹ • U (ModularGroup.S • τ) = matS σ *ᵥ U τ + cocycleSVec E τ)
+    (hU_T : ∀ τ : ℍ, U ((1 : ℝ) +ᵥ τ) = matT σ *ᵥ U τ + cocycleTVec k σ E τ)
+    (hU_base : ∀ τ : ℍ, |τ.re| ≤ 1 / 2 → (7 / 10 : ℝ) < τ.im →
+      ∀ i : Fin 3, ‖U τ i‖ ≤ M₀ * (1 + τ.im) ^ d₀) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 1 / 2 → τ.im ≤ 3 → ∀ i : Fin 3,
+      ‖U τ i‖ ≤ C * (M₀ + ME) * τ.im⁻¹ ^ (2 * k + d₀ + 5 * dE + 10) :=
+  ⟨cocyclePolyConst k d₀ dE, cocyclePolyConst_pos k d₀ dE,
+    global_cocycle_poly_bound_const hσ_cases hME hM₀ hE hU_S hU_T hU_base⟩
 
 end CocycleExtension
 

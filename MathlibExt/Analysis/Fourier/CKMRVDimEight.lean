@@ -11036,4 +11036,171 @@ private theorem Sector.exists_global_cocycle (s : Sector) (q : ℕ) (x : E8) (v 
 
 end Cocycle
 
+/-! ### Section 5J: bounds for the cocycle inhomogeneity -/
+
+section ErrBound
+
+private lemma norm_evD_le (q : ℕ) (x : E8) (v : Fin q → E8) (f : 𝓢(E8, ℂ)) :
+    ‖evD q x v f‖ ≤ ‖iteratedFDeriv ℝ q f x‖ * ∏ i, ‖v i‖ :=
+  (iteratedFDeriv ℝ q f x).le_opNorm v
+
+private lemma eC_coe {w : ℂ} (hw : 0 < w.im) :
+    (eC w : E8 → ℂ) = fun y => cexp (π * I * w * ((‖y‖ ^ 2 : ℝ) : ℂ)) :=
+  funext (eC_apply hw)
+
+/-- Elementary estimates for `-τ⁻¹`: `‖-τ⁻¹‖ ≤ Im⁻¹`, `Im(-τ⁻¹)⁻¹ = ‖τ‖² / Im τ`. -/
+private lemma negInv_est (τ : ℍ) :
+    ‖-(τ : ℂ)⁻¹‖ ≤ τ.im⁻¹ ∧ (-(τ : ℂ)⁻¹).im⁻¹ = ‖(τ : ℂ)‖ ^ 2 / τ.im ∧
+      ‖(((τ : ℂ) ^ 4)⁻¹)‖ ≤ τ.im⁻¹ ^ 4 := by
+  have hb : 0 < τ.im := τ.im_pos
+  have hab : τ.im ≤ ‖(τ : ℂ)‖ := by
+    have := Complex.abs_im_le_norm (τ : ℂ); rwa [abs_of_pos (by simpa using hb)] at this
+  refine ⟨?_, ?_, ?_⟩
+  · rw [norm_neg, norm_inv]; exact inv_anti₀ hb hab
+  · rw [Complex.neg_im, Complex.inv_im, neg_div, neg_neg, Complex.normSq_eq_norm_sq,
+      UpperHalfPlane.coe_im, inv_div]
+  · rw [norm_inv, norm_pow, ← inv_pow]
+    exact pow_le_pow_left₀ (by positivity) (inv_anti₀ hb hab) 4
+
+/-- **`hE` for `global_cocycle_poly_bound`**, with the Schwartz weight `‖x‖ ^ p`. -/
+private lemma Sector.exists_cErr_bound (s : Sector) (p q : ℕ) :
+    ∃ (ME : ℝ) (dE : ℕ), 0 ≤ ME ∧ ∀ (x : E8) (v : Fin q → E8) (τ : ℍ),
+      ‖x‖ ^ p * ‖s.cErr q x v τ‖ ≤
+        ME * (∏ i, ‖v i‖) * (1 + ‖(τ : ℂ)‖) ^ (2 * dE) * (1 + τ.im⁻¹) ^ (2 * dE + 4) := by
+  obtain ⟨C, d, hC, hbd⟩ := exists_gaussianComplex_poly_bound p q
+  refine ⟨2 * C, d, by positivity, fun x v τ => ?_⟩
+  set a := ‖(τ : ℂ)‖
+  set b := τ.im⁻¹
+  have hb0 : 0 ≤ b := inv_nonneg.mpr τ.im_pos.le
+  have ha0 : 0 ≤ a := norm_nonneg _
+  have hP : 0 ≤ ∏ i, ‖v i‖ := Finset.prod_nonneg fun i _ => norm_nonneg _
+  obtain ⟨hn, him, h4⟩ := negInv_est τ
+  have hτ0 : 0 < (τ : ℂ).im := τ.im_pos
+  have hw0 : 0 < (-(τ : ℂ)⁻¹).im := by
+    have := (ModularGroup.S • τ).im_pos
+    rw [← UpperHalfPlane.coe_im, coe_S_smul] at this; simpa [inv_neg] using this
+  have hsplit : s.cErr q x v τ =
+      s.sign * evD q x v (eC τ) + ((τ : ℂ) ^ 4)⁻¹ * evD q x v (eC (-(τ : ℂ)⁻¹)) := by
+    simp only [Sector.cErr, Sector.errC, evD, iteratedFDeriv_schwartz_add,
+      iteratedFDeriv_schwartz_smul]
+  have hsign : ‖s.sign‖ = 1 := by cases s <;> simp [Sector.sign]
+  -- the two Gaussian pieces
+  have g1 : ‖x‖ ^ p * ‖evD q x v (eC τ)‖ ≤ C * (1 + a) ^ d * (1 + b) ^ d * ∏ i, ‖v i‖ := by
+    have := hbd (τ : ℂ) hτ0 x
+    rw [← eC_coe hτ0] at this
+    calc ‖x‖ ^ p * ‖evD q x v (eC τ)‖
+        ≤ ‖x‖ ^ p * (‖iteratedFDeriv ℝ q (eC τ) x‖ * ∏ i, ‖v i‖) :=
+          mul_le_mul_of_nonneg_left (norm_evD_le q x v _) (by positivity)
+      _ = (‖x‖ ^ p * ‖iteratedFDeriv ℝ q (eC τ) x‖) * ∏ i, ‖v i‖ := by ring
+      _ ≤ C * (1 + a) ^ d * (1 + b) ^ d * ∏ i, ‖v i‖ := by
+          exact mul_le_mul_of_nonneg_right this hP
+  have g2 : ‖x‖ ^ p * ‖evD q x v (eC (-(τ : ℂ)⁻¹))‖ ≤
+      C * (1 + b) ^ d * (1 + a ^ 2 * b) ^ d * ∏ i, ‖v i‖ := by
+    have := hbd (-(τ : ℂ)⁻¹) hw0 x
+    rw [← eC_coe hw0, him] at this
+    have e1 : (1 + ‖-(τ : ℂ)⁻¹‖) ^ d ≤ (1 + b) ^ d :=
+      pow_le_pow_left₀ (by positivity) (by linarith) d
+    have e2 : ‖(τ : ℂ)‖ ^ 2 / τ.im = a ^ 2 * b := by simp [a, b, div_eq_mul_inv]
+    rw [e2] at this
+    calc ‖x‖ ^ p * ‖evD q x v (eC (-(τ : ℂ)⁻¹))‖
+        ≤ (‖x‖ ^ p * ‖iteratedFDeriv ℝ q (eC (-(τ : ℂ)⁻¹)) x‖) * ∏ i, ‖v i‖ := by
+          rw [mul_assoc]
+          exact mul_le_mul_of_nonneg_left (norm_evD_le q x v _) (by positivity)
+      _ ≤ C * (1 + ‖-(τ : ℂ)⁻¹‖) ^ d * (1 + a ^ 2 * b) ^ d * ∏ i, ‖v i‖ :=
+          mul_le_mul_of_nonneg_right this hP
+      _ ≤ C * (1 + b) ^ d * (1 + a ^ 2 * b) ^ d * ∏ i, ‖v i‖ := by gcongr
+  -- comparison with the target shape
+  have k1 : (1 + a ^ 2 * b) ≤ (1 + a) ^ 2 * (1 + b) := by nlinarith [mul_nonneg ha0 hb0]
+  have k2 : (1 : ℝ) ≤ 1 + a := by linarith
+  have k3 : (1 : ℝ) ≤ 1 + b := by linarith
+  have t1 : (1 + a) ^ d * (1 + b) ^ d ≤ (1 + a) ^ (2 * d) * (1 + b) ^ (2 * d + 4) := by
+    exact mul_le_mul (pow_le_pow_right₀ k2 (by omega)) (pow_le_pow_right₀ k3 (by omega))
+      (by positivity) (by positivity)
+  have t2 : b ^ 4 * ((1 + b) ^ d * (1 + a ^ 2 * b) ^ d) ≤
+      (1 + a) ^ (2 * d) * (1 + b) ^ (2 * d + 4) := by
+    have : (1 + a ^ 2 * b) ^ d ≤ ((1 + a) ^ 2 * (1 + b)) ^ d :=
+      pow_le_pow_left₀ (by positivity) k1 d
+    have hb4 : b ^ 4 ≤ (1 + b) ^ 4 := pow_le_pow_left₀ hb0 (by linarith) 4
+    calc b ^ 4 * ((1 + b) ^ d * (1 + a ^ 2 * b) ^ d)
+        ≤ (1 + b) ^ 4 * ((1 + b) ^ d * ((1 + a) ^ 2 * (1 + b)) ^ d) := by gcongr
+      _ = (1 + a) ^ (2 * d) * (1 + b) ^ (2 * d + 4) := by rw [mul_pow, ← pow_mul]; ring
+  rw [hsplit]
+  calc ‖x‖ ^ p * ‖s.sign * evD q x v (eC τ) +
+        ((τ : ℂ) ^ 4)⁻¹ * evD q x v (eC (-(τ : ℂ)⁻¹))‖
+      ≤ ‖x‖ ^ p * ‖evD q x v (eC τ)‖ +
+          ‖(((τ : ℂ) ^ 4)⁻¹)‖ * (‖x‖ ^ p * ‖evD q x v (eC (-(τ : ℂ)⁻¹))‖) := by
+        have := norm_add_le (s.sign * evD q x v (eC τ))
+          (((τ : ℂ) ^ 4)⁻¹ * evD q x v (eC (-(τ : ℂ)⁻¹)))
+        rw [norm_mul, norm_mul, hsign, one_mul] at this
+        nlinarith [pow_nonneg (norm_nonneg x) p,
+          mul_nonneg (norm_nonneg (((τ : ℂ) ^ 4)⁻¹)) (norm_nonneg (evD q x v (eC (-(τ : ℂ)⁻¹))))]
+    _ ≤ C * (1 + a) ^ d * (1 + b) ^ d * ∏ i, ‖v i‖ +
+          b ^ 4 * (C * (1 + b) ^ d * (1 + a ^ 2 * b) ^ d * ∏ i, ‖v i‖) := by
+        gcongr
+    _ = C * (∏ i, ‖v i‖) * ((1 + a) ^ d * (1 + b) ^ d) +
+          C * (∏ i, ‖v i‖) * (b ^ 4 * ((1 + b) ^ d * (1 + a ^ 2 * b) ^ d)) := by ring
+    _ ≤ C * (∏ i, ‖v i‖) * ((1 + a) ^ (2 * d) * (1 + b) ^ (2 * d + 4)) +
+          C * (∏ i, ‖v i‖) * ((1 + a) ^ (2 * d) * (1 + b) ^ (2 * d + 4)) := by
+        gcongr
+    _ = 2 * C * (∏ i, ‖v i‖) * (1 + a) ^ (2 * d) * (1 + b) ^ (2 * d + 4) := by ring
+
+end ErrBound
+
+section SmallHeight
+
+open scoped Matrix
+
+/-- **Uniform small-height bound** for the global 3-vector of `Sector.exists_global_cocycle`, from a
+base bound on `{|Re| ≤ 1/2, Im > 7/10}`. The constant is uniform in `x` and `v`, with the Schwartz
+weight `‖x‖ ^ p` and the factor `∏ ‖v j‖`. -/
+private theorem Sector.exists_small_height_bound (s : Sector) (p q : ℕ) {M₀ : ℝ} {d₀ : ℕ}
+    (hM₀ : 0 ≤ M₀)
+    (hbase : ∀ (x : E8) (v : Fin q → E8) (τ : ℍ), |τ.re| ≤ 1 / 2 → 7 / 10 < τ.im →
+      ∀ i : Fin 3, ‖x‖ ^ p * ‖s.cvec q x v τ i‖ ≤ M₀ * (∏ j, ‖v j‖) * (1 + τ.im) ^ d₀) :
+    ∃ (C : ℝ) (N : ℕ), 0 ≤ C ∧ ∀ (x : E8) (v : Fin q → E8), ∃ U : ℍ → Fin 3 → ℂ,
+      (∀ τ : ℍ, 7 / 10 < τ.im → U τ = s.cvec q x v τ) ∧
+      (∀ i : Fin 3, DifferentiableOn ℂ (fun w : ℂ => U (ofComplex w) i) upperHalfPlaneSet) ∧
+      (∀ τ : ℍ, U ((1 : ℝ) +ᵥ τ) =
+        matT s.sign *ᵥ U τ + cocycleTVec 4 s.sign (s.cErr q x v) τ) ∧
+      ∀ τ : ℍ, |τ.re| ≤ 1 / 2 → τ.im ≤ 3 → ∀ i : Fin 3,
+        ‖x‖ ^ p * ‖U τ i‖ ≤ C * (∏ j, ‖v j‖) * τ.im⁻¹ ^ N := by
+  obtain ⟨ME, dE, hME, hErr⟩ := s.exists_cErr_bound p q
+  set K := cocyclePolyConst 4 d₀ (2 * dE + 4)
+  have hK : 0 < K := cocyclePolyConst_pos _ _ _
+  refine ⟨K * (M₀ + ME), 2 * 4 + d₀ + 5 * (2 * dE + 4) + 10, by positivity, fun x v => ?_⟩
+  obtain ⟨U, hU, hUd, hUS, hUT⟩ := s.exists_global_cocycle q x v
+  refine ⟨U, hU, hUd, hUT, fun τ hre him i => ?_⟩
+  set P := ∏ j, ‖v j‖
+  have hP : 0 ≤ P := Finset.prod_nonneg fun j _ => norm_nonneg _
+  rcases (pow_nonneg (norm_nonneg x) p).eq_or_lt with hc | hc
+  · rw [← hc, zero_mul]; positivity
+  set c := ‖x‖ ^ p
+  have hE : ∀ τ : ℍ, ‖s.cErr q x v τ‖ ≤
+      ME * P / c * (1 + ‖(τ : ℂ)‖) ^ (2 * dE + 4) * (1 + τ.im⁻¹) ^ (2 * dE + 4) := by
+    intro τ
+    have h := hErr x v τ
+    have h1 : (1 + ‖(τ : ℂ)‖) ^ (2 * dE) ≤ (1 + ‖(τ : ℂ)‖) ^ (2 * dE + 4) :=
+      pow_le_pow_right₀ (by linarith [norm_nonneg (τ : ℂ)]) (by omega)
+    have h2 : c * ‖s.cErr q x v τ‖ ≤
+        ME * P * (1 + ‖(τ : ℂ)‖) ^ (2 * dE + 4) * (1 + τ.im⁻¹) ^ (2 * dE + 4) :=
+      h.trans (by gcongr)
+    rw [show ME * P / c * (1 + ‖(τ : ℂ)‖) ^ (2 * dE + 4) * (1 + τ.im⁻¹) ^ (2 * dE + 4) =
+      (ME * P * (1 + ‖(τ : ℂ)‖) ^ (2 * dE + 4) * (1 + τ.im⁻¹) ^ (2 * dE + 4)) / c by ring]
+    rw [le_div_iff₀ hc, mul_comm]; exact h2
+  have hB : ∀ τ : ℍ, |τ.re| ≤ 1 / 2 → (7 / 10 : ℝ) < τ.im →
+      ∀ i : Fin 3, ‖U τ i‖ ≤ M₀ * P / c * (1 + τ.im) ^ d₀ := by
+    intro τ h1 h2 i
+    rw [hU τ h2, show M₀ * P / c * (1 + τ.im) ^ d₀ = M₀ * P * (1 + τ.im) ^ d₀ / c by ring,
+      le_div_iff₀ hc, mul_comm]
+    exact hbase x v τ h1 h2 i
+  have h := global_cocycle_poly_bound_const (k := 4) (s.sign_cases) (by positivity)
+    (by positivity) hE hUS hUT hB τ hre him i
+  calc c * ‖U τ i‖
+      ≤ c * (K * (M₀ * P / c + ME * P / c) *
+          τ.im⁻¹ ^ (2 * 4 + d₀ + 5 * (2 * dE + 4) + 10)) := by gcongr
+    _ = K * (M₀ + ME) * P * τ.im⁻¹ ^ (2 * 4 + d₀ + 5 * (2 * dE + 4) + 10) := by
+        field_simp
+
+end SmallHeight
+
 end MathlibExt.Analysis.Fourier.CKMRVDimEight
