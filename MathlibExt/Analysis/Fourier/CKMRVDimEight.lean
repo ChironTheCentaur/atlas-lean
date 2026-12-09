@@ -9530,4 +9530,230 @@ private lemma Sector.u2_formula (s : Sector) {w : ℂ} (hw : w ∈ hiStrip ∩ o
 
 end U2Formula
 
+/-! ### Section 5F: row 3 of the `T`-law for `U₂` and the strip/`Ω_S` gluing
+
+On `Ω_S`, `U₂ = V(w) = w⁻⁴ F(S•w + 1)` satisfies the row-3 shift law
+`V(w + 1) = s V(w) + R(w)`, `R(w) = 2F(w) - 2s E(w) + w⁻⁴ E(S•w - 1)` (`Sector.u2V_add_one`,
+from the `S`-law at `w` and at `S•w - 1` and `F(z) = 2F(z + 1) - F(z + 2)`). On the strip, `U₂` is
+`G(w) = -s F(w) + πi U₂T(w) + w⁻⁴ e(S•w + 1)`; `G = V` on `hiStrip ∩ Ω_S` and
+`G(w) = s V(w - 1) + R(w - 1)` on `hiStrip ∩ (Ω_S + 1)`. -/
+
+section U2Shift
+
+/-- The complex Gaussian `e(w)` as a function of `w : ℂ`. -/
+private def eC (w : ℂ) : 𝓢(E8, ℂ) := gaussianComplexSchwartz (ofComplex w)
+
+/-- The `S`-inhomogeneity `E_s(w) = s e(w) + w⁻⁴ e(-w⁻¹)` as a function of `w : ℂ`. -/
+private def Sector.errC (s : Sector) (w : ℂ) : 𝓢(E8, ℂ) :=
+  s.sign • eC w + (w ^ 4)⁻¹ • eC (-w⁻¹)
+
+private lemma eC_apply {w : ℂ} (hw : 0 < w.im) (x : E8) :
+    eC w x = cexp (π * I * w * ((‖x‖ ^ 2 : ℝ) : ℂ)) := by
+  simp only [eC, gaussianComplexSchwartz_apply, coe_ofComplex hw]
+
+/-- `U₂` on `Ω_S`: `V(w) = w⁻⁴ F(S•w + 1)`. -/
+private def Sector.u2V (s : Sector) (w : ℂ) : 𝓢(E8, ℂ) := (w ^ 4)⁻¹ • s.globF (-w⁻¹ + 1)
+
+/-- The row-3 inhomogeneity `2F(w) - 2s E(w) + w⁻⁴ E(S•w - 1)`. -/
+private def Sector.u2R (s : Sector) (w : ℂ) : 𝓢(E8, ℂ) :=
+  (2 : ℂ) • s.globF w + (-2 * s.sign) • s.errC w + (w ^ 4)⁻¹ • s.errC (-w⁻¹ - 1)
+
+private lemma Sector.globF_eq_two_sub (s : Sector) (z : ℂ) :
+    s.globF z = (2 : ℂ) • s.globF (z + 1) - s.globF (z + 2) := by
+  have h1 := s.globF_add_one z
+  have h2 := s.globF_add_one (z + 1)
+  rw [s.globB_add_one, show z + 1 + 1 = z + 2 by ring] at h2
+  rw [h2, h1]; ext x; simp only [sub_apply, add_apply, smul_apply, smul_eq_mul]; ring
+
+private lemma u2_T_alg {w u a b c f eu ew eiu eiw σ : ℂ} (hw : w ≠ 0) (hw1 : w + 1 ≠ 0)
+    (hu : u = -w⁻¹ - 1) (hσ : σ ^ 2 = 1)
+    (Hu : (u ^ 4)⁻¹ * a = -σ * (2 * c - b) + (σ * eu + (u ^ 4)⁻¹ * eiu))
+    (Hw : (w ^ 4)⁻¹ * c = -σ * f + (σ * ew + (w ^ 4)⁻¹ * eiw)) :
+    ((w + 1) ^ 4)⁻¹ * a = σ * ((w ^ 4)⁻¹ * b) +
+      (2 * f + -2 * σ * (σ * ew + (w ^ 4)⁻¹ * eiw) + (w ^ 4)⁻¹ * (σ * eu + (u ^ 4)⁻¹ * eiu)) := by
+  have hp : (u ^ 4)⁻¹ = w ^ 4 / (w + 1) ^ 4 := by
+    rw [hu, show -w⁻¹ - 1 = -((w + 1) / w) by field_simp; ring, neg_pow, div_pow]
+    norm_num
+  rw [hp] at Hu ⊢
+  have hW : w ^ 4 ≠ 0 := pow_ne_zero 4 hw
+  linear_combination (norm := skip) (w ^ 4)⁻¹ * Hu + (-2 * σ) * Hw + 2 * f * hσ
+  field_simp
+  ring
+
+/-- **Row 3 of the `T`-law for `V` on `Ω_S`:** `V(w + 1) = s V(w) + R(w)`. -/
+private lemma Sector.u2V_add_one (s : Sector) {w : ℂ} (hw : w ∈ omegaS) (hw1 : w + 1 ∈ omegaS) :
+    s.u2V (w + 1) = s.sign • s.u2V w + s.u2R w := by
+  obtain ⟨hwi, hwS⟩ := mem_omegaS.mp hw
+  obtain ⟨-, hw1S⟩ := mem_omegaS.mp hw1
+  have hw0 : w ≠ 0 := fun h => by rw [h, Complex.zero_im] at hwi; linarith
+  have hw10 : w + 1 ≠ 0 := fun h => by
+    have := congrArg Complex.im h; simp at this; linarith
+  set u : ℂ := -w⁻¹ - 1 with hu_def
+  have hu0 : u ≠ 0 := by
+    rw [hu_def]; intro h; apply hw10; field_simp at h; linear_combination -h
+  have hui : (-u⁻¹) = -(w + 1)⁻¹ + 1 := by
+    rw [hu_def, show -w⁻¹ - 1 = -((w + 1) / w) by field_simp; ring, inv_neg, neg_neg, inv_div]
+    field_simp; ring
+  have hu : u ∈ omegaS := mem_omegaS.mpr ⟨by simpa [hu_def] using hwS, by
+    rw [hui]; simpa using hw1S⟩
+  have hσ : s.sign ^ 2 = 1 := by cases s <;> simp [Sector.sign]
+  ext x
+  have Hu := s.sLaw_pt hu x
+  have Hw := s.sLaw_pt hw x
+  have h2 := s.globF_eq_two_sub u
+  rw [show u + 1 = -w⁻¹ by rw [hu_def]; ring, show u + 2 = -w⁻¹ + 1 by rw [hu_def]; ring] at h2
+  rw [h2] at Hu
+  have hpos : ∀ z : ℂ, z ∈ omegaS → 0 < z.im ∧ 0 < (-z⁻¹).im := fun z hz => by
+    obtain ⟨h1, h2⟩ := mem_omegaS.mp hz; constructor <;> linarith
+  simp only [Sector.u2V, Sector.u2R, Sector.errC, smul_apply, add_apply, sub_apply,
+    smul_eq_mul] at Hu ⊢
+  rw [← hu_def, ← hui]
+  simp only [eC_apply (hpos w hw).1, eC_apply (hpos w hw).2, eC_apply (hpos u hu).1,
+    eC_apply (hpos u hu).2] at Hu Hw ⊢
+  exact u2_T_alg hw0 hw10 hu_def hσ Hu Hw
+
+/-! #### Holomorphy helpers and the strip formula `G` -/
+
+private lemma SchwartzHoloAt.smul_fun {c : ℂ → ℂ} {F : ℂ → 𝓢(E8, ℂ)} {w₀ : ℂ}
+    (hc : DifferentiableAt ℂ c w₀) (hF : SchwartzHoloAt F w₀) :
+    SchwartzHoloAt (fun w => c w • F w) w₀ := fun q x v => by
+  simp only [iteratedFDeriv_schwartz_smul]
+  exact hc.mul (hF q x v)
+
+private lemma SchwartzHoloAt.comp {F : ℂ → 𝓢(E8, ℂ)} {g : ℂ → ℂ} {w₀ : ℂ}
+    (hF : SchwartzHoloAt F (g w₀)) (hg : DifferentiableAt ℂ g w₀) :
+    SchwartzHoloAt (fun w => F (g w)) w₀ := fun q x v =>
+  DifferentiableAt.comp (g := fun z => iteratedFDeriv ℝ q (F z) x v) w₀ (hF q x v) hg
+
+private lemma schwartzHoloAt_eC {w₀ : ℂ} (h : 0 < w₀.im) : SchwartzHoloAt eC w₀ := by
+  intro q x v
+  have hd := differentiableAt_iteratedFDeriv_gaussianComplex q x v (ofComplex w₀)
+  rw [coe_ofComplex h] at hd
+  exact hd
+
+private lemma Sector.schwartzHoloAt_errC (s : Sector) {w₀ : ℂ} (h : 0 < w₀.im) :
+    SchwartzHoloAt s.errC w₀ := by
+  have hw0 : w₀ ≠ 0 := fun e => by rw [e, Complex.zero_im] at h; exact lt_irrefl _ h
+  have hw4 : w₀ ^ 4 ≠ 0 := pow_ne_zero 4 hw0
+  have hS : 0 < (-w₀⁻¹).im := by
+    have := (neg_inv_re_im w₀).2
+    rw [this]; exact div_pos h (by nlinarith [sq_nonneg w₀.re])
+  refine SchwartzHoloAt.add (SchwartzHoloAt.smul_fun (differentiableAt_const _)
+    (schwartzHoloAt_eC h)) (SchwartzHoloAt.smul_fun (by fun_prop (disch := assumption)) ?_)
+  exact SchwartzHoloAt.comp (g := fun w : ℂ => -w⁻¹) (schwartzHoloAt_eC hS)
+    (by fun_prop (disch := assumption))
+
+private lemma Sector.schwartzHoloAt_u2V (s : Sector) {w₀ : ℂ} (hw : w₀ ∈ omegaS) :
+    SchwartzHoloAt s.u2V w₀ := by
+  obtain ⟨h1, h2⟩ := mem_omegaS.mp hw
+  have hw0 : w₀ ≠ 0 := fun e => by rw [e, Complex.zero_im] at h1; linarith
+  have hw4 : w₀ ^ 4 ≠ 0 := pow_ne_zero 4 hw0
+  refine SchwartzHoloAt.smul_fun (by fun_prop (disch := assumption)) ?_
+  exact SchwartzHoloAt.comp (g := fun w : ℂ => -w⁻¹ + 1)
+    (s.schwartzHoloAt_globF (by simpa using h2)) (by fun_prop (disch := assumption))
+
+private lemma Sector.schwartzHoloAt_u2R (s : Sector) {w₀ : ℂ} (h : 7 / 10 < w₀.im) :
+    SchwartzHoloAt s.u2R w₀ := by
+  have h0 : 0 < w₀.im := by linarith
+  have hw0 : w₀ ≠ 0 := fun e => by rw [e, Complex.zero_im] at h0; exact lt_irrefl _ h0
+  have hw4 : w₀ ^ 4 ≠ 0 := pow_ne_zero 4 hw0
+  have hS : 0 < (-w₀⁻¹ - 1).im := by
+    have := (neg_inv_re_im w₀).2
+    rw [Complex.sub_im, Complex.one_im, sub_zero, this]
+    exact div_pos h0 (by nlinarith [sq_nonneg w₀.re])
+  refine SchwartzHoloAt.add (SchwartzHoloAt.add (SchwartzHoloAt.smul_fun
+    (differentiableAt_const _) (s.schwartzHoloAt_globF h)) (SchwartzHoloAt.smul_fun
+    (differentiableAt_const _) (s.schwartzHoloAt_errC h0))) ?_
+  refine SchwartzHoloAt.smul_fun (by fun_prop (disch := assumption)) ?_
+  exact SchwartzHoloAt.comp (g := fun w : ℂ => -w⁻¹ - 1) (s.schwartzHoloAt_errC hS)
+    (by fun_prop (disch := assumption))
+
+/-- **Identity theorem for Schwartz families on preconnected open sets.** -/
+private lemma schwartz_eqOn_of_preconnected {U : Set ℂ} (hU : IsOpen U) (hc : IsPreconnected U)
+    {F G : ℂ → 𝓢(E8, ℂ)} (hF : ∀ w ∈ U, SchwartzHoloAt F w) (hG : ∀ w ∈ U, SchwartzHoloAt G w)
+    {w₀ : ℂ} (hw₀ : w₀ ∈ U) (heq : F =ᶠ[𝓝 w₀] G) : ∀ w ∈ U, F w = G w := by
+  intro w hw
+  ext x
+  have hd : ∀ {H : ℂ → 𝓢(E8, ℂ)} {w : ℂ}, SchwartzHoloAt H w →
+      DifferentiableAt ℂ (fun w => H w x) w := fun h => by
+    simpa only [iteratedFDeriv_zero_apply] using h 0 x (fun _ => 0)
+  have hf : DifferentiableOn ℂ (fun w => F w x) U := fun w hw =>
+    (hd (hF w hw)).differentiableWithinAt
+  have hg : DifferentiableOn ℂ (fun w => G w x) U := fun w hw =>
+    (hd (hG w hw)).differentiableWithinAt
+  exact (hf.analyticOnNhd hU).eqOn_of_preconnected_of_eventuallyEq (hg.analyticOnNhd hU) hc
+    hw₀ (heq.mono fun w hw => by simp only [hw]) hw
+
+/-- `U₂` on the strip: `G(w) = -s F(w) + πi U₂T(w) + w⁻⁴ e(S•w + 1)`. -/
+private def Sector.u2G (s : Sector) (w : ℂ) : 𝓢(E8, ℂ) :=
+  (-s.sign) • s.globF w + (π * I) • s.u2T w + (w ^ 4)⁻¹ • eC (-w⁻¹ + 1)
+
+private lemma Sector.schwartzHoloAt_u2G (s : Sector) {w₀ : ℂ} (hw : w₀ ∈ hiStrip) :
+    SchwartzHoloAt s.u2G w₀ := by
+  have h0 : 0 < w₀.im := by linarith [hw.1]
+  have hw0 : w₀ ≠ 0 := fun e => by rw [e, Complex.zero_im] at h0; exact lt_irrefl _ h0
+  have hw4 : w₀ ^ 4 ≠ 0 := pow_ne_zero 4 hw0
+  have hS : 0 < (-w₀⁻¹ + 1).im := by
+    have := (neg_inv_re_im w₀).2
+    rw [Complex.add_im, Complex.one_im, add_zero, this]
+    exact div_pos h0 (by nlinarith [sq_nonneg w₀.re])
+  refine SchwartzHoloAt.add (SchwartzHoloAt.add (SchwartzHoloAt.smul_fun
+    (differentiableAt_const _) (s.schwartzHoloAt_globF (by linarith [hw.1])))
+    (SchwartzHoloAt.smul_fun (differentiableAt_const _) (s.schwartzHoloAt_u2T hw))) ?_
+  refine SchwartzHoloAt.smul_fun (by fun_prop (disch := assumption)) ?_
+  exact SchwartzHoloAt.comp (g := fun w : ℂ => -w⁻¹ + 1) (schwartzHoloAt_eC hS)
+    (by fun_prop (disch := assumption))
+
+private lemma Sector.u2G_eq_u2V (s : Sector) {w : ℂ} (hw : w ∈ hiStrip ∩ omegaS) :
+    s.u2G w = s.u2V w := by
+  rw [Sector.u2V, s.u2_formula hw, Sector.u2G, eC]
+
+/-- `Ω_S + 1`. -/
+private def omegaS1 : Set ℂ := (fun w => -1 + w) ⁻¹' omegaS
+
+private lemma isOpen_omegaS : IsOpen omegaS :=
+  (isOpen_lt continuous_const Complex.continuous_im).inter Metric.isOpen_ball
+
+private lemma convex_omegaS : Convex ℝ omegaS :=
+  (convex_halfSpace_im_gt _).inter (convex_ball _ _)
+
+private lemma mem_omegaS1 {w : ℂ} : w ∈ omegaS1 ↔ w - 1 ∈ omegaS := by
+  rw [omegaS1, Set.mem_preimage, neg_add_eq_sub]
+
+/-- On `hiStrip ∩ (Ω_S + 1)`, `G(w) = s V(w - 1) + R(w - 1)` (row 3 of the `T`-law). -/
+private lemma Sector.u2G_eq_shift (s : Sector) {w : ℂ} (hw : w ∈ hiStrip ∩ omegaS1) :
+    s.u2G w = s.sign • s.u2V (w - 1) + s.u2R (w - 1) := by
+  have hU : IsOpen (hiStrip ∩ omegaS1) :=
+    isOpen_hiStrip.inter (isOpen_omegaS.preimage (by fun_prop))
+  have hc : IsPreconnected (hiStrip ∩ omegaS1) :=
+    (convex_hiStrip.inter (convex_omegaS.translate_preimage_right (-1))).isPreconnected
+  have hV : IsOpen (hiStrip ∩ omegaS ∩ omegaS1) := (isOpen_hiStrip.inter isOpen_omegaS).inter
+    (isOpen_omegaS.preimage (by fun_prop))
+  set w₀ : ℂ := 1 / 2 + (23 / 20 : ℂ) * I
+  have hm : ∀ z : ℂ, z.re ^ 2 + (z.im - 5 / 7) ^ 2 < (5 / 7) ^ 2 → 7 / 10 < z.im → z ∈ omegaS :=
+    fun z h1 h2 => by
+      refine ⟨h2, ?_⟩
+      rw [Metric.mem_ball, dist_eq_norm]
+      have key : ‖z - (5 / 7 : ℂ) * I‖ ^ 2 = z.re ^ 2 + (z.im - 5 / 7) ^ 2 := by
+        rw [Complex.sq_norm, Complex.normSq_apply]; simp; ring
+      exact lt_of_pow_lt_pow_left₀ 2 (by norm_num) (by rw [key]; exact h1)
+  have hw₀ : w₀ ∈ hiStrip ∩ omegaS ∩ omegaS1 := by
+    refine ⟨⟨⟨by simp [w₀]; norm_num, by simp [w₀], by simp [w₀]; norm_num⟩,
+      hm _ (by simp [w₀]; norm_num) (by simp [w₀]; norm_num)⟩, mem_omegaS1.mpr
+        (hm _ (by simp [w₀]; norm_num) (by simp [w₀]; norm_num))⟩
+  refine schwartz_eqOn_of_preconnected hU hc (fun z hz => s.schwartzHoloAt_u2G hz.1)
+    (G := fun w => s.sign • s.u2V (w - 1) + s.u2R (w - 1)) (fun z hz => ?_) (w₀ := w₀)
+    ⟨hw₀.1.1, hw₀.2⟩ ?_ w hw
+  · have hz1 := mem_omegaS1.mp hz.2
+    exact SchwartzHoloAt.add (SchwartzHoloAt.smul_fun (differentiableAt_const _)
+      (SchwartzHoloAt.comp (g := fun w : ℂ => w - 1) (s.schwartzHoloAt_u2V hz1) (by fun_prop)))
+      (SchwartzHoloAt.comp (g := fun w : ℂ => w - 1) (s.schwartzHoloAt_u2R hz1.1)
+        (by fun_prop))
+  · filter_upwards [hV.mem_nhds hw₀] with z hz
+    have h1 := mem_omegaS1.mp hz.2
+    rw [s.u2G_eq_u2V hz.1, ← s.u2V_add_one h1 (by rw [sub_add_cancel]; exact hz.1.2),
+      sub_add_cancel]
+
+end U2Shift
+
 end MathlibExt.Analysis.Fourier.CKMRVDimEight
