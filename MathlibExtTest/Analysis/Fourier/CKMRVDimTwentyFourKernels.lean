@@ -582,4 +582,58 @@ info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_bound_hi_on_
 #guard_msgs (whitespace := lax) in
 #print axioms exists_bound_hi_on_ray_AB_decay
 
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_KZ_norm_mul_jInv_sub'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_KZ_norm_mul_jInv_sub
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_PSKer_norm_mul_jInv_sub'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_PSKer_norm_mul_jInv_sub
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_stripDenBound_KZ'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_stripDenBound_KZ
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_stripDenBound_PSKer'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_stripDenBound_PSKer
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.stripKernelBounds_KZ'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms stripKernelBounds_KZ
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.stripKernelBounds_PSKer'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms stripKernelBounds_PSKer
+
 end MathlibExtTest.Analysis.Fourier.CKMRVDimTwentyFourKernels
