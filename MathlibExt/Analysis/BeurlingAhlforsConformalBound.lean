@@ -240,13 +240,8 @@ theorem norm_integral_beurlingTransform_mul_conj_le {p q : ℝ} (hp : 2 ≤ p)
 
 /-! ### Complex `L^p`–`L^q` duality against `C_c^∞` -/
 
-/-- The duality test function `ψ(w) = |w|^{p-2} w` (continuous for `p ≥ 2`). -/
+/-- The duality test function `ψ(w) = |w|^{p-2} w` (continuous for `p > 1`). -/
 def dualPow (p : ℝ) (w : ℂ) : ℂ := ((‖w‖ ^ (p - 2) : ℝ) : ℂ) * w
-
-lemma continuous_dualPow {p : ℝ} (hp : 2 ≤ p) : Continuous (dualPow p) := by
-  unfold dualPow
-  exact (Complex.continuous_ofReal.comp
-    (continuous_norm.rpow_const fun _ => Or.inr (by linarith))).mul continuous_id
 
 lemma rpow_mul_rpow_eq_rpow_add {x a b : ℝ} (hx : 0 ≤ x) (hab : a + b ≠ 0) (hb : 0 < b) :
     x ^ a * x ^ b = x ^ (a + b) := by
@@ -254,7 +249,7 @@ lemma rpow_mul_rpow_eq_rpow_add {x a b : ℝ} (hx : 0 ≤ x) (hab : a + b ≠ 0)
   · rw [Real.zero_rpow hb.ne', mul_zero, Real.zero_rpow hab]
   · rw [Real.rpow_add hpos]
 
-lemma mul_conj_dualPow {p : ℝ} (hp : 2 ≤ p) (w : ℂ) :
+lemma mul_conj_dualPow {p : ℝ} (hp : 1 < p) (w : ℂ) :
     w * conj (dualPow p w) = ((‖w‖ ^ p : ℝ) : ℂ) := by
   unfold dualPow
   rw [map_mul, Complex.conj_ofReal, mul_left_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
@@ -262,7 +257,7 @@ lemma mul_conj_dualPow {p : ℝ} (hp : 2 ≤ p) (w : ℂ) :
     rw [rpow_mul_rpow_eq_rpow_add (norm_nonneg _) (by linarith) (by norm_num)]; ring_nf
   rw [← this, Real.rpow_two]; push_cast; ring
 
-lemma norm_dualPow {p : ℝ} (hp : 2 ≤ p) (w : ℂ) : ‖dualPow p w‖ = ‖w‖ ^ (p - 1) := by
+lemma norm_dualPow {p : ℝ} (hp : 1 < p) (w : ℂ) : ‖dualPow p w‖ = ‖w‖ ^ (p - 1) := by
   unfold dualPow
   rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
     abs_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
@@ -271,10 +266,26 @@ lemma norm_dualPow {p : ℝ} (hp : 2 ≤ p) (w : ℂ) : ‖dualPow p w‖ = ‖w
   rw [Real.rpow_one] at this
   rw [this]; ring_nf
 
-/-- **Complex duality against `C_c^∞`, no constant lost.** Let `p ≥ 2`, `q` its conjugate,
+lemma continuous_dualPow {p : ℝ} (hp : 1 < p) : Continuous (dualPow p) := by
+  rw [continuous_iff_continuousAt]
+  intro w
+  rcases eq_or_ne w 0 with rfl | hw
+  · have h0 : dualPow p 0 = 0 := by simp [dualPow]
+    rw [ContinuousAt, h0, tendsto_zero_iff_norm_tendsto_zero]
+    simp_rw [norm_dualPow hp]
+    have hc : Continuous fun z : ℂ => ‖z‖ ^ (p - 1) :=
+      continuous_norm.rpow_const fun _ => Or.inr (by linarith)
+    have := hc.tendsto 0
+    rwa [norm_zero, Real.zero_rpow (by linarith)] at this
+  · unfold dualPow
+    exact ((Complex.continuous_ofReal.continuousAt).comp
+      ((continuous_norm.continuousAt).rpow_const (Or.inl (norm_ne_zero_iff.mpr hw)))).mul
+      continuousAt_id
+
+/-- **Complex duality against `C_c^∞`, no constant lost.** Let `p > 1`, `q` its conjugate,
 `A ≥ 0` and `h : ℂ → ℂ` continuous. If `‖∫ h · conj g‖ ≤ A ‖g‖_q` for every `g ∈ C_c^∞(ℂ, ℂ)`,
 then `‖h‖_p ≤ A`. -/
-theorem eLpNorm_le_of_forall_norm_integral_mul_conj_le {p q A : ℝ} (hp : 2 ≤ p)
+theorem eLpNorm_le_of_forall_norm_integral_mul_conj_le {p q A : ℝ} (hp : 1 < p)
     (hpq : p.HolderConjugate q) (hA : 0 ≤ A) {h : ℂ → ℂ} (hh_cont : Continuous h)
     (hdual : ∀ g : ℂ → ℂ, HasCompactSupport g → ContDiff ℝ (⊤ : ℕ∞) g →
       ‖∫ z : ℂ, h z * conj (g z)‖ ≤ A * (∫ z : ℂ, ‖g z‖ ^ q) ^ (1 / q)) :
@@ -537,7 +548,7 @@ theorem eLpNorm_beurlingTransform_le_sqrt_of_smooth {p : ℝ} (hp : 2 ≤ p) {f 
   have hpq : p.HolderConjugate q := Real.HolderConjugate.conjExponent hp1
   have hA : 0 ≤ Real.sqrt (2 * p * (p - 1)) * (∫ w, ‖f w‖ ^ p) ^ (1 / p) :=
     mul_nonneg (Real.sqrt_nonneg _) (Real.rpow_nonneg (integral_nonneg fun _ => by positivity) _)
-  have H := eLpNorm_le_of_forall_norm_integral_mul_conj_le hp hpq hA
+  have H := eLpNorm_le_of_forall_norm_integral_mul_conj_le hp1 hpq hA
     (continuous_beurlingTransform_of_smooth hf_supp hf_smooth)
     (fun g hg_supp hg_smooth => norm_integral_beurlingTransform_mul_conj_le hp hpq hf_supp
       hf_smooth hg_supp hg_smooth)
