@@ -1,0 +1,8272 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+
+module
+
+public import MathlibExt.Analysis.Fourier.CKMRVComplexTools
+public import MathlibExt.Analysis.Fourier.CKMRVDimTwentyFour
+public import MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels
+public import MathlibExt.Analysis.Fourier.CKMRVGeneratingSeries
+public import MathlibExt.Analysis.Fourier.RadialGaussianDensity
+
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Complex.Liouville
+import Mathlib.Analysis.Complex.LocallyUniformLimit
+import Mathlib.Analysis.Complex.RemovableSingularity
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+
+/-!
+# CKMRV radial Fourier interpolation in dimension 24: construction (in progress)
+
+This module ports the dimension-`8` construction of `CKMRVDimEight` to dimension `24`: the
+weight is `12` instead of `4` (so `τ⁻⁴` becomes `τ⁻¹²` and the `S`-partner `z² Φ(τ, S•z)` becomes
+`z¹⁰ Φ(τ, S•z)`), the kernels are those of `CKMRVDimTwentyFourKernels`, and sampling starts at
+`k₀ = 2`. The target is `GeneratingData 24 2 (±1)`, hence `CKMRV 24 2` through
+`CKMRVDimTwentyFour.ckmrv_dimTwentyFour_of_generatingData`.
+-/
+
+open Complex Real Filter Topology MeasureTheory
+open UpperHalfPlane hiding I
+open ModularForm EisensteinSeries ModularGroup SlashInvariantForm
+open MathlibExt.Analysis.Fourier.ViazovskaDimEight hiding imPt imPt_im
+open MathlibExt.Analysis.Fourier.RadialSchwartzInterpPrelim
+open MathlibExt.Analysis.Fourier.CKMRVInterpReduction
+open MathlibExt.Analysis.Fourier.RadialGaussianDensity
+open MathlibExt.Analysis.Fourier.CKMRVContourTools
+open MathlibExt.Analysis.Fourier.CKMRVModularTools
+open MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels
+open MathlibExt.Analysis.Fourier.CKMRVDimEightKernels (DenomLowerBound boxSet isCompact_boxSet
+  exists_denom_bounds_compact_tau exists_denom_bounds_compact_z exists_denom_bounds_high_z
+  exists_denom_bounds_on_strips orbit_disjoint_of_im_between_hi
+  orbit_disjoint_of_im_gt_ten_sevenths orbit_disjoint_strip_lo_im_band orbit_in_center_rect_hi
+  orbit_in_center_rect_lo)
+open MathlibExt.Analysis.Fourier.CKMRVComplexTools
+open scoped Real Topology MatrixGroups Manifold UpperHalfPlane FourierTransform SchwartzMap
+open scoped ContDiff
+
+noncomputable section
+
+namespace MathlibExt.Analysis.Fourier.CKMRVDimTwentyFour
+
+@[expose] public section
+
+private abbrev E24 := EuclideanSpace ℝ (Fin 24)
+
+/-- `i¹² = 1`, the root of unity behind the weight-`12` Gaussian factor `(i/τ)¹²`. -/
+theorem I_pow_twelve : (I : ℂ) ^ 12 = 1 := by
+  rw [show (12 : ℕ) = 4 * 3 by rfl, pow_mul, Complex.I_pow_four, one_pow]
+
+/-! ### Section 2: Unified `+1`/`-1` sector kernel interface -/
+
+section SectorInterface
+
+/-- Tag for the `+1` and `-1` Fourier eigenfunction sectors in dimension 24. -/
+private inductive Sector
+  | plus
+  | minus
+  deriving DecidableEq
+
+private def Sector.sign : Sector → ℂ
+  | .plus => 1
+  | .minus => -1
+
+private lemma Sector.sign_sq (s : Sector) : s.sign ^ 2 = 1 := by
+  cases s <;> norm_num [Sector.sign]
+
+private lemma Sector.sign_cases (s : Sector) : s.sign = 1 ∨ s.sign = -1 := by
+  cases s <;> simp [Sector.sign]
+
+private def Sector.phi : Sector → ℍ → ℍ → ℂ
+  | .plus => PhiPlus
+  | .minus => PhiMinus
+
+private def Sector.Aker : Sector → ℍ → ℍ → ℂ
+  | .plus => APlusKer
+  | .minus => AMinusKer
+
+private def Sector.Bker : Sector → ℍ → ℍ → ℂ
+  | .plus => BPlusKer
+  | .minus => BMinusKer
+
+private def Sector.g3 : Sector → ℍ → ℍ → ℂ
+  | .plus => g3Plus
+  | .minus => g3Minus
+
+private def Sector.g3B : Sector → ℍ → ℍ → ℂ
+  | .plus => g3BPlus
+  | .minus => g3BMinus
+
+private def Sector.g3A (s : Sector) (τ z : ℍ) : ℂ :=
+  s.sign * (z : ℂ) ^ 10 * s.Aker τ (ModularGroup.S • z)
+
+private lemma Sector.g3_def (s : Sector) (τ z : ℍ) :
+    s.g3 τ z = s.sign * (z : ℂ) ^ 10 * s.phi τ (ModularGroup.S • z) := by
+  cases s <;> simp [Sector.g3, Sector.sign, Sector.phi, g3Plus, g3Minus]
+
+private lemma Sector.g3B_def (s : Sector) (τ z : ℍ) :
+    s.g3B τ z = s.sign * (z : ℂ) ^ 10 * s.Bker τ (ModularGroup.S • z) := by
+  cases s <;> simp [Sector.g3B, Sector.sign, Sector.Bker, g3BPlus, g3BMinus]
+
+private lemma Sector.phi_eq (s : Sector) (τ z : ℍ) :
+    s.phi τ z = s.Aker τ z + π * I * (τ : ℂ) * s.Bker τ z := by
+  cases s <;> rfl
+
+private lemma Sector.g3_eq (s : Sector) (τ z : ℍ) :
+    s.g3 τ z = s.g3A τ z + π * I * (τ : ℂ) * s.g3B τ z := by
+  rw [s.g3_def, s.g3B_def, Sector.g3A, s.phi_eq]; ring
+
+private lemma Sector.Aker_tau_vadd_one (s : Sector) (τ z : ℍ) (_hdisj : ∀ γ : SL(2, ℤ), z ≠ γ • τ) :
+    s.Aker ((1 : ℝ) +ᵥ τ) z = s.Aker τ z := by
+  cases s
+  · exact APlusKer_tau_vadd_one τ z
+  · exact AMinusKer_tau_vadd_one τ z
+
+private lemma Sector.Bker_tau_vadd_one (s : Sector) (τ z : ℍ) :
+    s.Bker ((1 : ℝ) +ᵥ τ) z = s.Bker τ z := by
+  cases s
+  · exact BPlusKer_tau_vadd_one τ z
+  · exact BMinusKer_tau_vadd_one τ z
+
+private lemma Sector.phi_tau_vadd_one (s : Sector) (τ z : ℍ) (_hdisj : ∀ γ : SL(2, ℤ), z ≠ γ • τ) :
+    s.phi ((1 : ℝ) +ᵥ τ) z = s.phi τ z + π * I * s.Bker τ z := by
+  cases s
+  · exact PhiPlus_tau_vadd_one τ z
+  · exact PhiMinus_tau_vadd_one τ z
+
+private lemma Sector.phi_tau_S_smul (s : Sector) (τ z : ℍ) :
+    s.phi (ModularGroup.S • τ) z = -s.sign * (τ : ℂ) ^ 12 * s.phi τ z := by
+  cases s
+  · simpa [Sector.phi, Sector.sign] using PhiPlus_tau_S_smul τ z
+  · simpa [Sector.phi, Sector.sign] using PhiMinus_tau_S_smul τ z
+
+private lemma Sector.g3_tau_S_smul (s : Sector) (τ z : ℍ) :
+    s.g3 (ModularGroup.S • τ) z = -s.sign * (τ : ℂ) ^ 12 * s.g3 τ z := by
+  cases s
+  · simpa [Sector.g3, Sector.sign] using g3Plus_tau_S_smul τ z
+  · simpa [Sector.g3, Sector.sign] using g3Minus_tau_S_smul τ z
+
+private lemma Sector.phi_z_vadd_one (s : Sector) (τ z : ℍ) :
+    s.phi τ ((1 : ℝ) +ᵥ z) = s.sign * s.phi τ z := by
+  cases s
+  · simpa [Sector.phi, Sector.sign] using PhiPlus_z_vadd_one τ z
+  · simpa [Sector.phi, Sector.sign] using PhiMinus_z_vadd_one τ z
+
+private lemma g3BPlus_second_diff (τ w : ℍ) :
+    g3BPlus τ ((1 : ℝ) +ᵥ w) + g3BPlus τ ((-1 : ℝ) +ᵥ w) - 2 * g3BPlus τ w =
+      2 * BPlusKer τ w := by
+  have hdiff : ∀ u : ℍ, g3Plus ((1 : ℝ) +ᵥ τ) u - g3Plus τ u = π * I * g3BPlus τ u := by
+    intro u; unfold g3Plus g3BPlus; rw [PhiPlus_tau_vadd_one]; ring
+  have h1 := g3Plus_second_diff ((1 : ℝ) +ᵥ τ) w
+  have h0 := g3Plus_second_diff τ w
+  have hpi : (π * I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, Complex.I_ne_zero]
+  apply mul_left_cancel₀ hpi
+  linear_combination h1 - h0 - hdiff ((1 : ℝ) +ᵥ w) - hdiff ((-1 : ℝ) +ᵥ w) + 2 * hdiff w +
+    2 * PhiPlus_tau_vadd_one τ w
+
+private lemma g3BMinus_second_diff (τ w : ℍ) :
+    g3BMinus τ ((1 : ℝ) +ᵥ w) + g3BMinus τ ((-1 : ℝ) +ᵥ w) - 2 * g3BMinus τ w =
+      2 * BMinusKer τ w := by
+  have hdiff : ∀ u : ℍ, g3Minus ((1 : ℝ) +ᵥ τ) u - g3Minus τ u = π * I * g3BMinus τ u := by
+    intro u; unfold g3Minus g3BMinus; rw [PhiMinus_tau_vadd_one]; ring
+  have h1 := g3Minus_second_diff ((1 : ℝ) +ᵥ τ) w
+  have h0 := g3Minus_second_diff τ w
+  have hpi : (π * I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, Complex.I_ne_zero]
+  apply mul_left_cancel₀ hpi
+  linear_combination h1 - h0 - hdiff ((1 : ℝ) +ᵥ w) - hdiff ((-1 : ℝ) +ᵥ w) + 2 * hdiff w +
+    2 * PhiMinus_tau_vadd_one τ w
+
+private lemma Sector.g3_second_diff (s : Sector) (τ w : ℍ) :
+    s.g3 τ ((1 : ℝ) +ᵥ w) + s.g3 τ ((-1 : ℝ) +ᵥ w) - 2 * s.g3 τ w = 2 * s.phi τ w := by
+  cases s
+  · exact g3Plus_second_diff τ w
+  · exact g3Minus_second_diff τ w
+
+private lemma Sector.g3B_second_diff (s : Sector) (τ w : ℍ) :
+    s.g3B τ ((1 : ℝ) +ᵥ w) + s.g3B τ ((-1 : ℝ) +ᵥ w) - 2 * s.g3B τ w = 2 * s.Bker τ w := by
+  cases s
+  · exact g3BPlus_second_diff τ w
+  · exact g3BMinus_second_diff τ w
+
+private lemma Sector.g3A_second_diff (s : Sector) (τ w : ℍ) :
+    s.g3A τ ((1 : ℝ) +ᵥ w) + s.g3A τ ((-1 : ℝ) +ᵥ w) - 2 * s.g3A τ w = 2 * s.Aker τ w := by
+  have h1 := s.g3_second_diff τ w
+  have h2 := s.g3B_second_diff τ w
+  rw [s.g3_eq, s.g3_eq, s.g3_eq, s.phi_eq] at h1
+  linear_combination h1 - π * I * (τ : ℂ) * h2
+
+private lemma Sector.exists_tendsto_phi_at_self (s : Sector) {τ : ℍ}
+    (h4 : E₄ τ ≠ 0) (h6 : E₆ τ ≠ 0) :
+    ∃ L : ℂ, Tendsto (fun w => s.phi τ (ofComplex w)) (𝓝[≠] (τ : ℂ)) (𝓝 L) := by
+  cases s
+  · exact exists_tendsto_PhiPlus_at_self h4 h6
+  · exact exists_tendsto_PhiMinus_at_self h4 h6
+
+private lemma Sector.exists_tendsto_phi_at_S (s : Sector) {τ : ℍ}
+    (h4 : E₄ τ ≠ 0) (h6 : E₆ τ ≠ 0) :
+    ∃ L : ℂ, Tendsto (fun w => s.phi τ (ofComplex w))
+      (𝓝[≠] ((ModularGroup.S • τ : ℍ) : ℂ)) (𝓝 L) := by
+  cases s
+  · exact exists_tendsto_PhiPlus_at_S h4 h6
+  · exact exists_tendsto_PhiMinus_at_S h4 h6
+
+private lemma Sector.exists_tendsto_Aker_at_self (s : Sector) {τ : ℍ}
+    (h4 : E₄ τ ≠ 0) (h6 : E₆ τ ≠ 0) :
+    ∃ L : ℂ, Tendsto (fun w => s.Aker τ (ofComplex w)) (𝓝[≠] (τ : ℂ)) (𝓝 L) := by
+  cases s
+  · exact exists_tendsto_APlusKer_at_self h4 h6
+  · exact exists_tendsto_AMinusKer_at_self h4 h6
+
+private lemma Sector.exists_tendsto_Bker_at_self (s : Sector) {τ : ℍ}
+    (h4 : E₄ τ ≠ 0) (h6 : E₆ τ ≠ 0) :
+    ∃ L : ℂ, Tendsto (fun w => s.Bker τ (ofComplex w)) (𝓝[≠] (τ : ℂ)) (𝓝 L) := by
+  cases s
+  · exact exists_tendsto_BPlusKer_at_self h4 h6
+  · exact exists_tendsto_BMinusKer_at_self h4 h6
+
+private lemma Sector.exists_tendsto_g3_at_self (s : Sector) {τ : ℍ}
+    (h4 : E₄ τ ≠ 0) (h6 : E₆ τ ≠ 0) :
+    ∃ L : ℂ, Tendsto (fun w => s.g3 τ (ofComplex w)) (𝓝[≠] (τ : ℂ)) (𝓝 L) := by
+  cases s
+  · simpa [Sector.g3] using exists_tendsto_g3Plus_sub_pole h4 h6 0
+  · exact exists_tendsto_g3Minus_at_self h4 h6
+
+private lemma Sector.exists_tendsto_g3_at_S (s : Sector) {τ : ℍ}
+    (h4 : E₄ τ ≠ 0) (h6 : E₆ τ ≠ 0) :
+    ∃ L : ℂ, Tendsto (fun w => s.g3 τ (ofComplex w))
+      (𝓝[≠] ((ModularGroup.S • τ : ℍ) : ℂ)) (𝓝 L) := by
+  cases s
+  · exact exists_tendsto_g3Plus_at_S h4 h6
+  · exact exists_tendsto_g3Minus_at_S h4 h6
+
+private lemma Sector.exists_tendsto_g3_sub_pole_pm_one (s : Sector) {τ : ℍ}
+    (h4 : E₄ τ ≠ 0) (h6 : E₆ τ ≠ 0) (m : ℤ) (hm : m = 1 ∨ m = -1) :
+    ∃ L : ℂ, Tendsto (fun w => s.g3 τ (ofComplex w) -
+        ((m : ℂ) / (π * I)) / (w - ((τ : ℂ) + (m : ℂ))))
+      (𝓝[≠] ((τ : ℂ) + (m : ℂ))) (𝓝 L) := by
+  cases s
+  · exact exists_tendsto_g3Plus_sub_pole h4 h6 m
+  · exact exists_tendsto_g3Minus_sub_pole_pm_one h4 h6 m hm
+
+private lemma Sector.differentiableAt_kernels_z (s : Sector) {τ z : ℍ}
+    (hdisj : ∀ γ : SL(2, ℤ), z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => s.Aker τ (ofComplex w)) (z : ℂ) ∧
+    DifferentiableAt ℂ (fun w => s.Bker τ (ofComplex w)) (z : ℂ) ∧
+    DifferentiableAt ℂ (fun w => s.phi τ (ofComplex w)) (z : ℂ) := by
+  have hd := differentiableAt_kernels_z_of_orbit_disjoint hdisj
+  cases s
+  · exact ⟨hd.1, hd.2.1, hd.2.2.1⟩
+  · exact ⟨hd.2.2.2.1, hd.2.2.2.2.1, hd.2.2.2.2.2⟩
+
+private lemma Sector.differentiableAt_kernels_tau (s : Sector) {τ z : ℍ}
+    (hdisj : ∀ γ : SL(2, ℤ), z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => s.Aker (ofComplex w) z) (τ : ℂ) ∧
+    DifferentiableAt ℂ (fun w => s.Bker (ofComplex w) z) (τ : ℂ) ∧
+    DifferentiableAt ℂ (fun w => s.phi (ofComplex w) z) (τ : ℂ) := by
+  have hd := differentiableAt_kernels_tau_of_orbit_disjoint hdisj
+  cases s
+  · exact ⟨hd.1, hd.2.1, hd.2.2.1⟩
+  · exact ⟨hd.2.2.2.1, hd.2.2.2.2.1, hd.2.2.2.2.2⟩
+
+end SectorInterface
+
+/-! ### Section 3: Complex Gaussians and rectangular / left-detour Schwartz operators -/
+
+section ContourOperators
+
+/-- Uniform polynomial-in-`z` Schwartz bound on `x ↦ cexp (π i z ‖x‖^2)` for `Im z > 0`. -/
+private lemma exists_gaussianComplex_poly_bound (p q : ℕ) :
+    ∃ (C : ℝ) (d : ℕ), 0 < C ∧ ∀ (z : ℂ), 0 < z.im → ∀ x : E24,
+      ‖x‖ ^ p * ‖iteratedFDeriv ℝ q
+          (fun y : E24 => cexp (π * I * z * ((‖y‖ ^ 2 : ℝ) : ℂ))) x‖ ≤
+        C * (1 + ‖z‖) ^ d * (1 + z.im⁻¹) ^ d := by
+  obtain ⟨d₀, K, hK, hbd⟩ := norm_iteratedFDeriv_gaussian_le 24 q
+  let m : ℕ := p + d₀ * q
+  let d : ℕ := max q m
+  let C : ℝ := K * (1 + π) ^ q *
+    ((2 : ℝ) ^ m * (1 + (m.factorial : ℝ) * π⁻¹ ^ m))
+  refine ⟨C, d, by positivity, fun z hz x => ?_⟩
+  have h1 := hbd z hz x
+  have h2 := poly_mul_exp_neg_quad_le m (mul_pos Real.pi_pos hz) (norm_nonneg x)
+  have hxp : ‖x‖ ^ p ≤ (1 + ‖x‖) ^ p := pow_le_pow_left₀ (norm_nonneg x) (by linarith) p
+  have hpi_z : 1 + π * ‖z‖ ≤ (1 + π) * (1 + ‖z‖) := by nlinarith [Real.pi_pos, norm_nonneg z]
+  have hpi_z_pow : (1 + π * ‖z‖) ^ q ≤ (1 + π) ^ q * (1 + ‖z‖) ^ q := by
+    rw [← mul_pow]; exact pow_le_pow_left₀ (by positivity) hpi_z q
+  have hinv : 1 + (m.factorial : ℝ) * (π * z.im)⁻¹ ^ m ≤
+      (1 + (m.factorial : ℝ) * π⁻¹ ^ m) * (1 + z.im⁻¹) ^ m := by
+    rw [mul_inv, mul_pow]
+    have hpow_le : z.im⁻¹ ^ m ≤ (1 + z.im⁻¹) ^ m :=
+      pow_le_pow_left₀ (inv_nonneg.mpr hz.le) (by linarith) m
+    have h1_le : (1 : ℝ) ≤ (1 + z.im⁻¹) ^ m := one_le_pow₀ (by linarith [inv_pos.mpr hz])
+    have hfac : (0 : ℝ) ≤ (m.factorial : ℝ) * π⁻¹ ^ m := by positivity
+    nlinarith
+  have hd1 : (1 + ‖z‖) ^ q ≤ (1 + ‖z‖) ^ d :=
+    pow_le_pow_right₀ (by linarith [norm_nonneg z]) (le_max_left q m)
+  have hd2 : (1 + z.im⁻¹) ^ m ≤ (1 + z.im⁻¹) ^ d :=
+    pow_le_pow_right₀ (by linarith [inv_pos.mpr hz]) (le_max_right q m)
+  calc ‖x‖ ^ p * ‖iteratedFDeriv ℝ q
+        (fun y : E24 => cexp (π * I * z * ((‖y‖ ^ 2 : ℝ) : ℂ))) x‖
+      ≤ (1 + ‖x‖) ^ p * (K * (1 + π * ‖z‖) ^ q * (1 + ‖x‖) ^ (d₀ * q) *
+          Real.exp (-π * z.im * ‖x‖ ^ 2)) := by
+        exact mul_le_mul hxp h1 (norm_nonneg _) (by positivity)
+    _ = K * (1 + π * ‖z‖) ^ q *
+          ((1 + ‖x‖) ^ m * Real.exp (-(π * z.im) * ‖x‖ ^ 2)) := by
+        simp only [m, pow_add]; ring_nf
+    _ ≤ K * ((1 + π) ^ q * (1 + ‖z‖) ^ q) *
+          ((2 : ℝ) ^ m * (1 + (m.factorial : ℝ) * (π * z.im)⁻¹ ^ m)) := by
+        gcongr
+    _ ≤ K * ((1 + π) ^ q * (1 + ‖z‖) ^ d) *
+          ((2 : ℝ) ^ m * ((1 + (m.factorial : ℝ) * π⁻¹ ^ m) * (1 + z.im⁻¹) ^ m)) := by
+        gcongr
+    _ ≤ K * ((1 + π) ^ q * (1 + ‖z‖) ^ d) *
+          ((2 : ℝ) ^ m * ((1 + (m.factorial : ℝ) * π⁻¹ ^ m) * (1 + z.im⁻¹) ^ d)) := by
+        gcongr
+    _ = C * (1 + ‖z‖) ^ d * (1 + z.im⁻¹) ^ d := by simp only [C]; ring
+
+/-- The complex radial Gaussian `x ↦ cexp (π i τ ‖x‖^2)` as a Schwartz function on `ℝ²⁴`. -/
+private def gaussianComplexSchwartz (τ : ℍ) : 𝓢(E24, ℂ) where
+  toFun x := cexp (π * I * (τ : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ))
+  smooth' := by
+    have hq : ContDiff ℝ ∞ (fun x : E24 => ((‖x‖ ^ 2 : ℝ) : ℂ)) :=
+      Complex.ofRealCLM.contDiff.comp (Function.hasTemperateGrowth_norm_sq E24).1
+    exact Complex.contDiff_exp.comp (contDiff_const.mul hq)
+  decay' p q := by
+    obtain ⟨C, d, _, hbd⟩ := exists_gaussianComplex_poly_bound p q
+    exact ⟨C * (1 + ‖(τ : ℂ)‖) ^ d * (1 + τ.im⁻¹) ^ d, fun x => hbd (τ : ℂ) τ.im_pos x⟩
+
+@[simp]
+private lemma gaussianComplexSchwartz_apply (τ : ℍ) (x : E24) :
+    gaussianComplexSchwartz τ x = cexp (π * I * (τ : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ)) := rfl
+
+private lemma gaussianComplexSchwartz_radial (τ : ℍ) : Radial (gaussianComplexSchwartz τ) := by
+  intro x y hxy; simp [gaussianComplexSchwartz_apply, hxy]
+
+private lemma fourierCLM_gaussianComplexSchwartz (τ : ℍ) :
+    FourierTransform.fourierCLM ℂ (𝓢(E24, ℂ)) (gaussianComplexSchwartz τ) =
+      (((τ : ℂ) ^ 12)⁻¹) • gaussianComplexSchwartz (ModularGroup.S • τ) := by
+  ext ξ
+  rw [FourierTransform.fourierCLM_apply, SchwartzMap.fourier_coe, smul_apply, smul_eq_mul,
+    gaussianComplexSchwartz_apply]
+  have hfun : (gaussianComplexSchwartz τ : E24 → ℂ) =
+      fun x => cexp (π * I * (τ : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ)) := rfl
+  rw [hfun, fourier_gaussian_eight_mul 3 τ.im_pos ξ]
+  have hS : ((ModularGroup.S • τ : ℍ) : ℂ) = -(τ : ℂ)⁻¹ := by
+    rw [UpperHalfPlane.modular_S_smul]; simp
+  rw [hS]
+  have htau : (τ : ℂ) ≠ 0 := τ.ne_zero
+  rw [show 4 * 3 = 12 by norm_num]
+  congr 1; congr 1
+  field_simp [htau]
+
+/-- Pointwise vertical-ray integral `I_vert` of the rectangular contour operator at height `Y`. -/
+private def TvertVal (s : Sector) (Y : ℝ) (φ : ℍ → ℂ) (r2 : ℝ) : ℂ :=
+  -s.sign * I * ∫ u in Set.Ioi Y⁻¹,
+    ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ))
+
+/-- Pointwise combined rays integral `I_rays = (e^{-πi r²} + e^{πi r²} - 2) * I_vert`. -/
+private def TraysVal (s : Sector) (Y : ℝ) (φ : ℍ → ℂ) (r2 : ℝ) : ℂ :=
+  (cexp (-π * I * (r2 : ℂ)) + cexp (π * I * (r2 : ℂ)) - 2) * TvertVal s Y φ r2
+
+/-- Pointwise left horizontal segment integral `I_horL` at height `Y`. -/
+private def ThorLVal (Y : ℝ) (g3 : ℍ → ℂ) (r2 : ℝ) : ℂ :=
+  ∫ x in (-1 : ℝ)..0,
+    g3 (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+      cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ))
+
+/-- Pointwise right horizontal segment integral `I_horR` at height `Y`. -/
+private def ThorRVal (Y : ℝ) (g3 : ℍ → ℂ) (r2 : ℝ) : ℂ :=
+  -∫ x in (0 : ℝ)..1,
+    g3 (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+      cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ))
+
+/-- Pointwise upper imaginary-axis integral `I_up` starting at height `Y`. -/
+private def TupVal (Y : ℝ) (φ : ℍ → ℂ) (r2 : ℝ) : ℂ :=
+  2 * I * ∫ t in Set.Ioi Y,
+    φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ))
+
+/-- Full pointwise rectangular contour operator `T_rect(s, Y, φ, g3)(r²)`. -/
+private def TrectVal (s : Sector) (Y : ℝ) (φ g3 : ℍ → ℂ) (r2 : ℝ) : ℂ :=
+  (1 / 2 : ℂ) * (TraysVal s Y φ r2 + ThorLVal Y g3 r2 + ThorRVal Y g3 r2 + TupVal Y φ r2)
+
+/-- Left-detoured version of `TvertVal` detouring `[Y⁻¹, Ytop]` to `Re w = -1/3`. -/
+private def TvertDetourVal (s : Sector) (Y Ytop : ℝ) (φ : ℍ → ℂ) (r2 : ℝ) : ℂ :=
+  let H : ℂ → ℂ := fun w =>
+    -s.sign * (w ^ 12)⁻¹ * φ (ofComplex w) * cexp (π * I * (-w⁻¹) * (r2 : ℂ))
+  (-(∫ x in (-1 / 3 : ℝ)..0, H ((x : ℂ) + (Y⁻¹ : ℂ) * I)) +
+    I * (∫ y in Y⁻¹..Ytop, H ((-1 / 3 : ℂ) + (y : ℂ) * I)) +
+    (∫ x in (-1 / 3 : ℝ)..0, H ((x : ℂ) + (Ytop : ℂ) * I))) +
+  (-s.sign * I * ∫ u in Set.Ioi Ytop,
+    ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+
+/-- Left-detoured version of `TupVal` detouring `[Y, Ytop]` to `Re w = -1/3`. -/
+private def TupDetourVal (Y Ytop : ℝ) (φ : ℍ → ℂ) (r2 : ℝ) : ℂ :=
+  let H : ℂ → ℂ := fun w => φ (ofComplex w) * cexp (π * I * w * (r2 : ℂ))
+  2 * (-(∫ x in (-1 / 3 : ℝ)..0, H ((x : ℂ) + (Y : ℂ) * I)) +
+    I * (∫ y in Y..Ytop, H ((-1 / 3 : ℂ) + (y : ℂ) * I)) +
+    (∫ x in (-1 / 3 : ℝ)..0, H ((x : ℂ) + (Ytop : ℂ) * I))) +
+  2 * I * ∫ t in Set.Ioi Ytop,
+    φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ))
+
+/-- Integrability of `t^m * exp (-a * t)` on `Set.Ioi c` for `a > 0`, `c ≥ 0`. -/
+private lemma integrableOn_pow_mul_exp_neg_Ioi (m : ℕ) {a c : ℝ} (ha : 0 < a) (hc : 0 ≤ c) :
+    IntegrableOn (fun t : ℝ => t ^ m * Real.exp (-a * t)) (Set.Ioi c) volume := by
+  obtain ⟨M, hM⟩ : ∃ M : ℝ, ∀ t : ℝ, 0 ≤ t → t ^ m * Real.exp (-(a / 2) * t) ≤ M := by
+    refine ⟨(m.factorial : ℝ) * (a / 2)⁻¹ ^ m, fun t ht => ?_⟩
+    have hfac : (a / 2 * t) ^ m / (m.factorial : ℝ) ≤ Real.exp (a / 2 * t) := by
+      have hsum := Real.sum_le_exp_of_nonneg (x := a / 2 * t) (by positivity) (m + 1)
+      exact (Finset.single_le_sum (fun i _ => by positivity)
+        (Finset.mem_range.mpr (Nat.lt_succ_self m))).trans hsum
+    have hpos_f : (0 : ℝ) < (m.factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos m)
+    have hpos_a : (0 : ℝ) < (a / 2) ^ m := pow_pos (half_pos ha) m
+    have hmul : (a / 2) ^ m * t ^ m ≤ (m.factorial : ℝ) * Real.exp (a / 2 * t) := by
+      rw [← mul_pow]; linarith [(div_le_iff₀ hpos_f).mp hfac]
+    have hdiv : t ^ m ≤ (m.factorial : ℝ) * (a / 2)⁻¹ ^ m * Real.exp (a / 2 * t) := by
+      have h1 : t ^ m ≤ ((m.factorial : ℝ) * Real.exp (a / 2 * t)) / (a / 2) ^ m :=
+        (le_div_iff₀ hpos_a).mpr (by linarith)
+      calc t ^ m ≤ ((m.factorial : ℝ) * Real.exp (a / 2 * t)) / (a / 2) ^ m := h1
+        _ = (m.factorial : ℝ) * (a / 2)⁻¹ ^ m * Real.exp (a / 2 * t) := by
+            rw [inv_pow, div_eq_mul_inv]; ring
+    calc t ^ m * Real.exp (-(a / 2) * t)
+        ≤ ((m.factorial : ℝ) * (a / 2)⁻¹ ^ m * Real.exp (a / 2 * t)) *
+            Real.exp (-(a / 2) * t) :=
+          mul_le_mul_of_nonneg_right hdiv (Real.exp_nonneg _)
+      _ = (m.factorial : ℝ) * (a / 2)⁻¹ ^ m *
+            (Real.exp (a / 2 * t) * Real.exp (-(a / 2) * t)) := by ring
+      _ = (m.factorial : ℝ) * (a / 2)⁻¹ ^ m := by
+          rw [← Real.exp_add, show a / 2 * t + -(a / 2) * t = 0 by ring, Real.exp_zero, mul_one]
+  have hint_exp : IntegrableOn (fun t : ℝ => M * Real.exp (-(a / 2) * t)) (Set.Ioi c) volume :=
+    (integrableOn_exp_mul_Ioi (show -(a / 2) < 0 by linarith) c).const_mul M
+  refine hint_exp.mono'
+    ((continuous_id.pow m).mul
+      (Real.continuous_exp.comp (continuous_const.mul continuous_id))).aestronglyMeasurable ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+  have ht0 : 0 ≤ t := hc.trans (le_of_lt ht)
+  rw [Real.norm_of_nonneg (by positivity)]
+  have hexp : Real.exp (-a * t) = Real.exp (-(a / 2) * t) * Real.exp (-(a / 2) * t) := by
+    rw [← Real.exp_add]; congr 1; ring
+  rw [hexp, ← mul_assoc]
+  exact mul_le_mul_of_nonneg_right (hM t ht0) (Real.exp_nonneg _)
+
+/-- Quantitative Schwartz-space constructor for the vertical-ray term
+`x ↦ ∫ u in Ioi Y₀, ((u : ℂ)^4)⁻¹ * φ (i u) * cexp (π i (c + i / u) ‖x‖^2)`. -/
+private lemma exists_schwartzMap_vertPiece {Y₀ C : ℝ} (hY₀ : 0 < Y₀) (hC : 0 ≤ C) (c : ℝ)
+    {φ : ℍ → ℂ}
+    (hφ_meas : AEStronglyMeasurable (fun u : ℝ => φ (ofComplex (I * (u : ℂ))))
+      (volume.restrict (Set.Ioi Y₀)))
+    (hφ_bd : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi Y₀)),
+      ‖φ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u)) :
+    ∃ f : 𝓢(E24, ℂ),
+      (∀ x, f x = ∫ u in Set.Ioi Y₀,
+        ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) *
+          cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖x‖ ^ 2 : ℝ) : ℂ))) ∧
+      Radial f ∧
+      (∀ q x, iteratedFDeriv ℝ q f x = ∫ u in Set.Ioi Y₀,
+        (((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ)))) •
+          iteratedFDeriv ℝ q
+            (fun y : E24 => cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ))) x) ∧
+      (∀ p q, SchwartzMap.seminorm ℝ p q f ≤
+        schwartzGaussianConst 24 p q π * C *
+          ∫ u in Set.Ioi Y₀,
+            Y₀⁻¹ ^ 12 * Real.exp (-(π / 2) * u) * (1 + π * (|c| + Y₀⁻¹)) ^ q) := by
+  let h₀ : ℝ → ℂ := fun u =>
+    if ‖φ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u) then
+      ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ)))
+    else 0
+  let γ : ℝ → ℂ := fun u => (c : ℂ) + I / (u : ℂ)
+  have hγ_im : ∀ u ∈ Set.Ioi Y₀, (γ u).im = u⁻¹ := by
+    intro u hu
+    have hu0 : (0 : ℝ) < u := hY₀.trans hu
+    simp only [γ, Complex.add_im, Complex.ofReal_im, zero_add]
+    rw [div_eq_mul_inv, Complex.mul_im, Complex.I_re, Complex.I_im, zero_mul, one_mul, zero_add,
+      ← Complex.ofReal_inv, Complex.ofReal_re]
+  have hγ_norm : ∀ u ∈ Set.Ioi Y₀, ‖γ u‖ ≤ |c| + Y₀⁻¹ := by
+    intro u hu
+    have hu0 : (0 : ℝ) < u := hY₀.trans hu
+    calc ‖(c : ℂ) + I / (u : ℂ)‖ ≤ ‖(c : ℂ)‖ + ‖I / (u : ℂ)‖ := norm_add_le _ _
+      _ = |c| + u⁻¹ := by
+        rw [Complex.norm_real, Real.norm_eq_abs, norm_div, Complex.norm_I, Complex.norm_real,
+          Real.norm_of_nonneg hu0.le, one_div]
+      _ ≤ |c| + Y₀⁻¹ := by gcongr; exact le_of_lt hu
+  have hh₀_ae : h₀ =ᵐ[volume.restrict (Set.Ioi Y₀)]
+      fun u => ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) := by
+    filter_upwards [hφ_bd] with u hu; simp only [h₀, hu, ↓reduceIte]
+  have hh₀_meas : AEStronglyMeasurable h₀ (volume.restrict (Set.Ioi Y₀)) :=
+    (((Complex.continuous_ofReal.pow 12).continuousOn.inv₀ fun u (hu : u ∈ Set.Ioi Y₀) =>
+      pow_ne_zero 12 (Complex.ofReal_ne_zero.mpr (hY₀.trans hu).ne')).aestronglyMeasurable
+      measurableSet_Ioi).mul hφ_meas |>.congr hh₀_ae.symm
+  have hh₀_bd : ∀ u ∈ Set.Ioi Y₀, ‖h₀ u‖ ≤ Y₀⁻¹ ^ 12 * C * Real.exp (-π * u) := by
+    intro u hu
+    have hu0 : (0 : ℝ) < u := hY₀.trans hu
+    simp only [h₀]
+    split_ifs with h
+    · rw [norm_mul, norm_inv, norm_pow, Complex.norm_real, Real.norm_of_nonneg hu0.le]
+      have huinv : (u ^ 12)⁻¹ ≤ Y₀⁻¹ ^ 12 := by
+        rw [← inv_pow]; exact pow_le_pow_left₀ (inv_nonneg.mpr hu0.le)
+          (inv_anti₀ hY₀ (le_of_lt hu)) 12
+      calc (u ^ 12)⁻¹ * ‖φ (ofComplex (I * (u : ℂ)))‖
+          ≤ Y₀⁻¹ ^ 12 * (C * Real.exp (-π * u)) :=
+            mul_le_mul huinv h (norm_nonneg _) (by positivity)
+        _ = Y₀⁻¹ ^ 12 * C * Real.exp (-π * u) := by ring
+    · rw [norm_zero]; positivity
+  have hγ_meas : AEStronglyMeasurable γ (volume.restrict (Set.Ioi Y₀)) :=
+    (continuousOn_const.add (continuousOn_const.div Complex.continuous_ofReal.continuousOn
+      fun u (hu : u ∈ Set.Ioi Y₀) => Complex.ofReal_ne_zero.mpr
+        (hY₀.trans hu).ne')).aestronglyMeasurable measurableSet_Ioi
+  let w : ℝ → ℝ := fun u => Y₀⁻¹ ^ 12 * C * Real.exp (-(π / 2) * u)
+  have hw_meas : AEStronglyMeasurable w (volume.restrict (Set.Ioi Y₀)) :=
+    (continuous_const.mul
+      (Real.continuous_exp.comp (continuous_const.mul continuous_id))).aestronglyMeasurable
+  obtain ⟨f, hf_eq, hf_rad, hf_deriv, hf_sem⟩ :=
+    exists_schwartzMap_gaussianIntegral_quant 24 (w := w) measurableSet_Ioi hh₀_meas hγ_meas
+      (fun u hu => by rw [hγ_im u hu]; exact inv_pos.mpr (hY₀.trans hu))
+      (fun p q => by
+        let M : ℝ := Y₀⁻¹ ^ 12 * C * (1 + π * (|c| + Y₀⁻¹)) ^ p
+        have hint : IntegrableOn (fun u : ℝ => M * (Real.exp (-π * u) + u ^ q * Real.exp (-π * u)))
+            (Set.Ioi Y₀) volume :=
+          ((integrableOn_exp_mul_Ioi (by linarith [Real.pi_pos]) Y₀).add
+            (integrableOn_pow_mul_exp_neg_Ioi q Real.pi_pos hY₀.le)).const_mul M
+        refine hint.mono' ?_ ?_
+        · exact ((hh₀_meas.norm.mul
+            (((aestronglyMeasurable_const.add
+              (aestronglyMeasurable_const.mul hγ_meas.norm)).pow p))).mul
+            (aestronglyMeasurable_const.add
+              (((Complex.continuous_im.comp_aestronglyMeasurable
+                hγ_meas).aemeasurable.inv.pow_const q).aestronglyMeasurable)))
+        · filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+          have hu0 : (0 : ℝ) < u := hY₀.trans hu
+          rw [Real.norm_of_nonneg (by
+            have : 0 < (γ u).im := by rw [hγ_im u hu]; exact inv_pos.mpr hu0
+            positivity)]
+          have h1 := hh₀_bd u hu
+          have h2 : (1 + π * ‖γ u‖) ^ p ≤ (1 + π * (|c| + Y₀⁻¹)) ^ p :=
+            pow_le_pow_left₀ (by positivity) (by gcongr; exact hγ_norm u hu) p
+          rw [hγ_im u hu, inv_inv]
+          calc ‖h₀ u‖ * (1 + π * ‖γ u‖) ^ p * (1 + u ^ q)
+              ≤ (Y₀⁻¹ ^ 12 * C * Real.exp (-π * u)) * (1 + π * (|c| + Y₀⁻¹)) ^ p *
+                  (1 + u ^ q) := by
+                gcongr
+            _ = M * (Real.exp (-π * u) + u ^ q * Real.exp (-π * u)) := by simp only [M]; ring)
+      Real.pi_pos
+      (fun q => by
+        have hint : IntegrableOn (fun u : ℝ =>
+            Y₀⁻¹ ^ 12 * C * (1 + π * (|c| + Y₀⁻¹)) ^ q * Real.exp (-(π / 2) * u))
+            (Set.Ioi Y₀) volume :=
+          (integrableOn_exp_mul_Ioi (by linarith [Real.pi_pos]) Y₀).const_mul _
+        refine hint.mono' ?_ ?_
+        · exact hw_meas.mul
+            ((aestronglyMeasurable_const.add
+              (aestronglyMeasurable_const.mul hγ_meas.norm)).pow q)
+        · filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+          have hw0 : 0 ≤ w u := by simp only [w]; positivity
+          rw [Real.norm_of_nonneg (by positivity)]
+          have h2 : (1 + π * ‖γ u‖) ^ q ≤ (1 + π * (|c| + Y₀⁻¹)) ^ q :=
+            pow_le_pow_left₀ (by positivity) (by gcongr; exact hγ_norm u hu) q
+          calc w u * (1 + π * ‖γ u‖) ^ q
+              ≤ Y₀⁻¹ ^ 12 * C * Real.exp (-(π / 2) * u) * (1 + π * (|c| + Y₀⁻¹)) ^ q := by
+                simp only [w]; gcongr
+            _ = Y₀⁻¹ ^ 12 * C * (1 + π * (|c| + Y₀⁻¹)) ^ q * Real.exp (-(π / 2) * u) := by ring)
+      (fun u hu r hr => by
+        have hu0 : (0 : ℝ) < u := hY₀.trans hu
+        rw [hγ_im u hu]
+        have hamgm : π * r ≤ (π / 2) * u + π * u⁻¹ * r ^ 2 := by
+          have h1 : 2 * r ≤ u + r ^ 2 / u := by
+            have hdiff : u + r ^ 2 / u - 2 * r = (u - r) ^ 2 / u := by
+              field_simp [hu0.ne']; ring
+            have hnn : 0 ≤ u + r ^ 2 / u - 2 * r := by rw [hdiff]; positivity
+            linarith
+          have h2 : r ≤ u / 2 + r ^ 2 / u := by
+            have hnn : 0 ≤ r ^ 2 / u := by positivity
+            linarith
+          have h3 := mul_le_mul_of_nonneg_left h2 Real.pi_pos.le
+          have h4 : π * (u / 2 + r ^ 2 / u) = (π / 2) * u + π * u⁻¹ * r ^ 2 := by
+            rw [div_eq_mul_inv]; ring
+          linarith
+        have hexp : Real.exp (-π * u) * Real.exp (-π * u⁻¹ * r ^ 2) ≤
+            Real.exp (-(π / 2) * u) * Real.exp (-π * r) := by
+          rw [← Real.exp_add, ← Real.exp_add]
+          exact Real.exp_le_exp.mpr (by linarith)
+        calc ‖h₀ u‖ * Real.exp (-π * u⁻¹ * r ^ 2)
+            ≤ (Y₀⁻¹ ^ 12 * C * Real.exp (-π * u)) * Real.exp (-π * u⁻¹ * r ^ 2) :=
+              mul_le_mul_of_nonneg_right (hh₀_bd u hu) (Real.exp_nonneg _)
+          _ = Y₀⁻¹ ^ 12 * C * (Real.exp (-π * u) * Real.exp (-π * u⁻¹ * r ^ 2)) := by ring
+          _ ≤ Y₀⁻¹ ^ 12 * C * (Real.exp (-(π / 2) * u) * Real.exp (-π * r)) :=
+              mul_le_mul_of_nonneg_left hexp (by positivity)
+          _ = w u * Real.exp (-π * r) := by simp only [w]; ring)
+  refine ⟨f, fun x => ?_, hf_rad, fun q x => ?_, fun p q => ?_⟩
+  · rw [hf_eq x]
+    refine integral_congr_ae ?_
+    filter_upwards [hh₀_ae] with u hu
+    rw [hu]
+  · rw [hf_deriv q x]
+    refine integral_congr_ae ?_
+    filter_upwards [hh₀_ae] with u hu
+    rw [hu]
+  · refine (hf_sem p q).trans ?_
+    have hle : ∫ u in Set.Ioi Y₀, w u * (1 + π * ‖γ u‖) ^ q ≤
+        C * ∫ u in Set.Ioi Y₀,
+          Y₀⁻¹ ^ 12 * Real.exp (-(π / 2) * u) * (1 + π * (|c| + Y₀⁻¹)) ^ q := by
+      rw [← integral_const_mul]
+      refine setIntegral_mono_on ?_ ?_ measurableSet_Ioi fun u hu => ?_
+      · have hint : IntegrableOn (fun u : ℝ =>
+            Y₀⁻¹ ^ 12 * C * (1 + π * (|c| + Y₀⁻¹)) ^ q * Real.exp (-(π / 2) * u))
+            (Set.Ioi Y₀) volume :=
+          (integrableOn_exp_mul_Ioi (by linarith [Real.pi_pos]) Y₀).const_mul _
+        refine hint.mono' ?_ ?_
+        · exact hw_meas.mul
+            ((aestronglyMeasurable_const.add
+              (aestronglyMeasurable_const.mul hγ_meas.norm)).pow q)
+        · filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+          have hw0 : 0 ≤ w u := by simp only [w]; positivity
+          rw [Real.norm_of_nonneg (by positivity)]
+          have h2 : (1 + π * ‖γ u‖) ^ q ≤ (1 + π * (|c| + Y₀⁻¹)) ^ q :=
+            pow_le_pow_left₀ (by positivity) (by gcongr; exact hγ_norm u hu) q
+          calc w u * (1 + π * ‖γ u‖) ^ q
+              ≤ Y₀⁻¹ ^ 12 * C * Real.exp (-(π / 2) * u) * (1 + π * (|c| + Y₀⁻¹)) ^ q := by
+                simp only [w]; gcongr
+            _ = Y₀⁻¹ ^ 12 * C * (1 + π * (|c| + Y₀⁻¹)) ^ q * Real.exp (-(π / 2) * u) := by ring
+      · have hconst : (fun u : ℝ => C * (Y₀⁻¹ ^ 12 * Real.exp (-(π / 2) * u) *
+            (1 + π * (|c| + Y₀⁻¹)) ^ q)) = fun u : ℝ =>
+            (C * Y₀⁻¹ ^ 12 * (1 + π * (|c| + Y₀⁻¹)) ^ q) * Real.exp (-(π / 2) * u) := by
+          ext u; ring
+        rw [hconst]
+        exact (integrableOn_exp_mul_Ioi (by linarith [Real.pi_pos]) Y₀).const_mul _
+      · have h2 : (1 + π * ‖γ u‖) ^ q ≤ (1 + π * (|c| + Y₀⁻¹)) ^ q :=
+          pow_le_pow_left₀ (by positivity) (by gcongr; exact hγ_norm u hu) q
+        calc w u * (1 + π * ‖γ u‖) ^ q
+            ≤ Y₀⁻¹ ^ 12 * C * Real.exp (-(π / 2) * u) * (1 + π * (|c| + Y₀⁻¹)) ^ q := by
+              simp only [w]; gcongr
+          _ = C * (Y₀⁻¹ ^ 12 * Real.exp (-(π / 2) * u) * (1 + π * (|c| + Y₀⁻¹)) ^ q) := by ring
+    have hconst_pos := schwartzGaussianConst_pos 24 p q Real.pi_pos
+    calc schwartzGaussianConst 24 p q π * ∫ u in Set.Ioi Y₀, w u * (1 + π * ‖γ u‖) ^ q
+        ≤ schwartzGaussianConst 24 p q π * (C * ∫ u in Set.Ioi Y₀,
+            Y₀⁻¹ ^ 12 * Real.exp (-(π / 2) * u) * (1 + π * (|c| + Y₀⁻¹)) ^ q) := by gcongr
+      _ = schwartzGaussianConst 24 p q π * C * ∫ u in Set.Ioi Y₀,
+            Y₀⁻¹ ^ 12 * Real.exp (-(π / 2) * u) * (1 + π * (|c| + Y₀⁻¹)) ^ q := by ring
+
+/-- Quantitative Schwartz-space constructor for the upper imaginary-axis piece
+`x ↦ ∫ t in Ioi Y, φ (i t) * cexp (π i (i t) ‖x‖^2)`. -/
+private lemma exists_schwartzMap_upPiece {Y C : ℝ} (hY : 0 < Y) (hC : 0 ≤ C) {φ : ℍ → ℂ}
+    (hφ_meas : AEStronglyMeasurable (fun t : ℝ => φ (ofComplex (I * (t : ℂ))))
+      (volume.restrict (Set.Ioi Y)))
+    (hφ_bd : ∀ᵐ (t : ℝ) ∂(volume.restrict (Set.Ioi Y)),
+      ‖φ (ofComplex (I * (t : ℂ)))‖ ≤ C * Real.exp (-π * t)) :
+    ∃ f : 𝓢(E24, ℂ),
+      (∀ x, f x = ∫ t in Set.Ioi Y,
+        φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ))) ∧
+      Radial f ∧
+      (∀ q x, iteratedFDeriv ℝ q f x = ∫ t in Set.Ioi Y,
+        φ (ofComplex (I * (t : ℂ))) •
+          iteratedFDeriv ℝ q
+            (fun y : E24 => cexp (π * I * (I * (t : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ))) x) ∧
+      (∀ p q, SchwartzMap.seminorm ℝ p q f ≤
+        schwartzGaussianConst 24 p q (π * Y) * C *
+          ∫ t in Set.Ioi Y, Real.exp (-(π / 2) * t) * (1 + π * t) ^ q) := by
+  let h₀ : ℝ → ℂ := fun t =>
+    if ‖φ (ofComplex (I * (t : ℂ)))‖ ≤ C * Real.exp (-π * t) then
+      φ (ofComplex (I * (t : ℂ)))
+    else 0
+  let γ : ℝ → ℂ := fun t => I * (t : ℂ)
+  have hh₀_ae : h₀ =ᵐ[volume.restrict (Set.Ioi Y)] fun t => φ (ofComplex (I * (t : ℂ))) := by
+    filter_upwards [hφ_bd] with t ht; simp only [h₀, ht, ↓reduceIte]
+  have hh₀_meas : AEStronglyMeasurable h₀ (volume.restrict (Set.Ioi Y)) :=
+    hφ_meas.congr hh₀_ae.symm
+  have hh₀_bd : ∀ t ∈ Set.Ioi Y, ‖h₀ t‖ ≤ C * Real.exp (-π * t) := by
+    intro t _; simp only [h₀]
+    split_ifs with h
+    · exact h
+    · rw [norm_zero]; positivity
+  have hγ_im : ∀ t : ℝ, (γ t).im = t := fun t => by simp [γ]
+  have hγ_norm : ∀ t ∈ Set.Ioi Y, ‖γ t‖ = t := fun t ht => by
+    simp [γ, Real.norm_of_nonneg (hY.trans ht).le]
+  have hγ_meas : AEStronglyMeasurable γ (volume.restrict (Set.Ioi Y)) :=
+    (continuous_const.mul Complex.continuous_ofReal).aestronglyMeasurable
+  let w : ℝ → ℝ := fun t => C * Real.exp (-(π / 2) * t)
+  have hint_poly : ∀ (a : ℝ) (ha : 0 < a) (m : ℕ),
+      IntegrableOn (fun t : ℝ => Real.exp (-a * t) * (1 + π * t) ^ m) (Set.Ioi Y) volume := by
+    intro a ha m
+    have hle : ∀ t ∈ Set.Ioi Y,
+        ‖Real.exp (-a * t) * (1 + π * t) ^ m‖ ≤
+          (2 : ℝ) ^ m * (Real.exp (-a * t) + π ^ m * (t ^ m * Real.exp (-a * t))) := by
+      intro t ht
+      have ht0 : 0 ≤ t := (hY.trans ht).le
+      rw [Real.norm_of_nonneg (by positivity)]
+      have h1 : (1 + π * t) ^ m ≤ (2 : ℝ) ^ m * (1 + (π * t) ^ m) := by
+        have hmax : 1 + π * t ≤ 2 * max 1 (π * t) := by
+          linarith [le_max_left 1 (π * t), le_max_right 1 (π * t)]
+        calc (1 + π * t) ^ m ≤ (2 * max 1 (π * t)) ^ m :=
+              pow_le_pow_left₀ (by positivity) hmax m
+          _ = 2 ^ m * (max 1 (π * t)) ^ m := mul_pow _ _ _
+          _ ≤ 2 ^ m * (1 + (π * t) ^ m) := by
+              gcongr
+              rcases le_total 1 (π * t) with hle' | hle'
+              · rw [max_eq_right hle']; linarith
+              · rw [max_eq_left hle', one_pow]
+                linarith [show (0 : ℝ) ≤ (π * t) ^ m by positivity]
+      rw [mul_pow] at h1
+      calc Real.exp (-a * t) * (1 + π * t) ^ m
+          ≤ Real.exp (-a * t) * ((2 : ℝ) ^ m * (1 + π ^ m * t ^ m)) :=
+            mul_le_mul_of_nonneg_left h1 (Real.exp_nonneg _)
+        _ = (2 : ℝ) ^ m * (Real.exp (-a * t) + π ^ m * (t ^ m * Real.exp (-a * t))) := by ring
+    refine (((integrableOn_exp_mul_Ioi (show -a < 0 by linarith) Y).add
+      ((integrableOn_pow_mul_exp_neg_Ioi m ha hY.le).const_mul (π ^ m))).const_mul (2 ^ m)).mono'
+      (((Real.continuous_exp.comp (continuous_const.mul continuous_id)).mul
+        ((continuous_const.add (continuous_const.mul continuous_id)).pow m)).aestronglyMeasurable)
+      ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+    exact hle t ht
+  obtain ⟨f, hf_eq, hf_rad, hf_deriv, hf_sem⟩ :=
+    exists_schwartzMap_gaussianIntegral_quant 24 (w := w) measurableSet_Ioi hh₀_meas hγ_meas
+      (fun t ht => by rw [hγ_im]; exact hY.trans ht)
+      (fun p q => by
+        refine ((hint_poly π Real.pi_pos p).const_mul (C * (1 + Y⁻¹ ^ q))).mono' ?_ ?_
+        · exact ((hh₀_meas.norm.mul
+            ((aestronglyMeasurable_const.add
+              (aestronglyMeasurable_const.mul hγ_meas.norm)).pow p)).mul
+            (aestronglyMeasurable_const.add
+              (((Complex.continuous_im.comp_aestronglyMeasurable
+                hγ_meas).aemeasurable.inv.pow_const q).aestronglyMeasurable)))
+        · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+          have ht0 : 0 < t := hY.trans ht
+          rw [hγ_im, hγ_norm t ht, Real.norm_of_nonneg (by positivity)]
+          have hinv : t⁻¹ ^ q ≤ Y⁻¹ ^ q :=
+            pow_le_pow_left₀ (inv_nonneg.mpr ht0.le) (inv_anti₀ hY (le_of_lt ht)) q
+          calc ‖h₀ t‖ * (1 + π * t) ^ p * (1 + t⁻¹ ^ q)
+              ≤ (C * Real.exp (-π * t)) * (1 + π * t) ^ p * (1 + Y⁻¹ ^ q) := by
+                gcongr; exact hh₀_bd t ht
+            _ = C * (1 + Y⁻¹ ^ q) * (Real.exp (-π * t) * (1 + π * t) ^ p) := by ring)
+      (mul_pos Real.pi_pos hY)
+      (fun q => by
+        refine ((hint_poly (π / 2) (half_pos Real.pi_pos) q).const_mul C).congr ?_
+        filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+        simp only [w, hγ_norm t ht]; ring)
+      (fun t ht r hr => by
+        rw [hγ_im]
+        have hsq : r ≤ 1 / 2 + r ^ 2 := by nlinarith [sq_nonneg (r - 1 / 2)]
+        have h1 : π * Y * r ≤ (π / 2) * t + π * t * r ^ 2 := by
+          have h2 : π * Y * r ≤ π * Y * (1 / 2 + r ^ 2) := by gcongr
+          have h3 : π * Y * (1 / 2 + r ^ 2) ≤ π * t * (1 / 2 + r ^ 2) :=
+            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (le_of_lt ht) Real.pi_pos.le)
+              (by positivity)
+          linarith
+        have hexp : Real.exp (-π * t) * Real.exp (-π * t * r ^ 2) ≤
+            Real.exp (-(π / 2) * t) * Real.exp (-(π * Y) * r) := by
+          rw [← Real.exp_add, ← Real.exp_add]
+          exact Real.exp_le_exp.mpr (by linarith)
+        calc ‖h₀ t‖ * Real.exp (-π * t * r ^ 2)
+            ≤ (C * Real.exp (-π * t)) * Real.exp (-π * t * r ^ 2) :=
+              mul_le_mul_of_nonneg_right (hh₀_bd t ht) (Real.exp_nonneg _)
+          _ = C * (Real.exp (-π * t) * Real.exp (-π * t * r ^ 2)) := by ring
+          _ ≤ C * (Real.exp (-(π / 2) * t) * Real.exp (-(π * Y) * r)) :=
+              mul_le_mul_of_nonneg_left hexp hC
+          _ = w t * Real.exp (-(π * Y) * r) := by simp only [w]; ring)
+  refine ⟨f, fun x => ?_, hf_rad, fun q x => ?_, fun p q => ?_⟩
+  · rw [hf_eq x]
+    refine integral_congr_ae ?_
+    filter_upwards [hh₀_ae] with t ht
+    rw [ht]
+    congr 1; congr 1
+    simp only [γ]; ring_nf; rw [Complex.I_sq]; ring
+  · rw [hf_deriv q x]
+    refine integral_congr_ae ?_
+    filter_upwards [hh₀_ae] with t ht
+    rw [ht]
+  · refine (hf_sem p q).trans ?_
+    have heq : (∫ t in Set.Ioi Y, w t * (1 + π * ‖γ t‖) ^ q) =
+        C * ∫ t in Set.Ioi Y, Real.exp (-(π / 2) * t) * (1 + π * t) ^ q := by
+      rw [← integral_const_mul]
+      refine integral_congr_ae ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+      simp only [w, hγ_norm t ht]; ring
+    rw [heq, mul_assoc]
+
+/-- Quantitative Schwartz-space constructor for a horizontal segment integral
+`x ↦ ∫ s in a..b, h s * cexp (π i (s + i Y) ‖x‖^2)`. -/
+private lemma exists_schwartzMap_horPiece {a b Y C : ℝ} (hab : a ≤ b) (hY : 0 < Y) (hC : 0 ≤ C)
+    {h : ℝ → ℂ}
+    (hh_meas : AEStronglyMeasurable h (volume.restrict (Set.Ioc a b)))
+    (hh_bd : ∀ s ∈ Set.Ioc a b, ‖h s‖ ≤ C) :
+    ∃ f : 𝓢(E24, ℂ),
+      (∀ x, f x = ∫ s in a..b,
+        h s * cexp (π * I * ((s : ℂ) + (Y : ℂ) * I) * ((‖x‖ ^ 2 : ℝ) : ℂ))) ∧
+      Radial f ∧
+      (∀ q x, iteratedFDeriv ℝ q f x = ∫ s in a..b,
+        h s • iteratedFDeriv ℝ q
+          (fun y : E24 => cexp (π * I * ((s : ℂ) + (Y : ℂ) * I) * ((‖y‖ ^ 2 : ℝ) : ℂ))) x) ∧
+      (∀ p q, SchwartzMap.seminorm ℝ p q f ≤
+        schwartzGaussianConst 24 p q (π * Y) *
+          (b - a) * C * Real.exp (π * Y) * (1 + π * (max |a| |b| + Y)) ^ q) := by
+  let γ : ℝ → ℂ := fun s => (s : ℂ) + (Y : ℂ) * I
+  let Mγ : ℝ := max |a| |b| + Y
+  have hγ_im : ∀ s : ℝ, (γ s).im = Y := fun s => by simp [γ]
+  have hγ_norm : ∀ s ∈ Set.Ioc a b, ‖γ s‖ ≤ Mγ := by
+    intro s hs
+    have hs_abs : |s| ≤ max |a| |b| := by
+      rw [abs_le]
+      have ha1 : -max |a| |b| ≤ a := by linarith [neg_abs_le a, le_max_left |a| |b|]
+      have hb1 : b ≤ max |a| |b| := (le_abs_self b).trans (le_max_right |a| |b|)
+      exact ⟨by linarith [hs.1], hs.2.trans hb1⟩
+    calc ‖(s : ℂ) + (Y : ℂ) * I‖ ≤ ‖(s : ℂ)‖ + ‖(Y : ℂ) * I‖ := norm_add_le _ _
+      _ = |s| + Y := by simp [Complex.norm_real, Real.norm_of_nonneg hY.le]
+      _ ≤ Mγ := by linarith
+  have hγ_meas : AEStronglyMeasurable γ (volume.restrict (Set.Ioc a b)) :=
+    (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+  let w : ℝ → ℝ := fun _ => C * Real.exp (π * Y)
+  obtain ⟨f, hf_eq, hf_rad, hf_deriv, hf_sem⟩ :=
+    exists_schwartzMap_gaussianIntegral_quant 24 (w := w) measurableSet_Ioc hh_meas hγ_meas
+      (fun s _ => by rw [hγ_im]; exact hY)
+      (fun p q => by
+        refine (integrableOn_const (hs := measure_Ioc_lt_top.ne)
+          (C := C * (1 + π * Mγ) ^ p * (1 + Y⁻¹ ^ q))).mono' ?_ ?_
+        · exact ((hh_meas.norm.mul
+            ((aestronglyMeasurable_const.add
+              (aestronglyMeasurable_const.mul hγ_meas.norm)).pow p)).mul
+            (aestronglyMeasurable_const.add
+              (((Complex.continuous_im.comp_aestronglyMeasurable
+                hγ_meas).aemeasurable.inv.pow_const q).aestronglyMeasurable)))
+        · filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
+          rw [hγ_im, Real.norm_of_nonneg (by positivity)]
+          have h1 := hh_bd s hs
+          have h2 : (1 + π * ‖γ s‖) ^ p ≤ (1 + π * Mγ) ^ p :=
+            pow_le_pow_left₀ (by positivity) (by gcongr; exact hγ_norm s hs) p
+          gcongr)
+      (mul_pos Real.pi_pos hY)
+      (fun q => by
+        refine (integrableOn_const (hs := measure_Ioc_lt_top.ne)
+          (C := C * Real.exp (π * Y) * (1 + π * Mγ) ^ q)).mono' ?_ ?_
+        · exact aestronglyMeasurable_const.mul
+            ((aestronglyMeasurable_const.add
+              (aestronglyMeasurable_const.mul hγ_meas.norm)).pow q)
+        · filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
+          have hw0 : 0 ≤ w s := by simp only [w]; positivity
+          rw [Real.norm_of_nonneg (by positivity)]
+          have h2 : (1 + π * ‖γ s‖) ^ q ≤ (1 + π * Mγ) ^ q :=
+            pow_le_pow_left₀ (by positivity) (by gcongr; exact hγ_norm s hs) q
+          simp only [w]; gcongr)
+      (fun s hs r _ => by
+        rw [hγ_im]
+        have hsq : r ≤ 1 + r ^ 2 := by nlinarith [sq_nonneg (r - 1 / 2)]
+        have hπY : 0 < π * Y := mul_pos Real.pi_pos hY
+        have hexp : Real.exp (-π * Y * r ^ 2) ≤ Real.exp (π * Y) * Real.exp (-(π * Y) * r) := by
+          rw [← Real.exp_add]
+          exact Real.exp_le_exp.mpr (by nlinarith)
+        calc ‖h s‖ * Real.exp (-π * Y * r ^ 2)
+            ≤ C * (Real.exp (π * Y) * Real.exp (-(π * Y) * r)) :=
+              mul_le_mul (hh_bd s hs) hexp (Real.exp_nonneg _) hC
+          _ = w s * Real.exp (-(π * Y) * r) := by simp only [w]; ring)
+  refine ⟨f, fun x => ?_, hf_rad, fun q x => ?_, fun p q => ?_⟩
+  · rw [intervalIntegral.integral_of_le hab]; exact hf_eq x
+  · rw [intervalIntegral.integral_of_le hab]; exact hf_deriv q x
+  · refine (hf_sem p q).trans ?_
+    have hle : ∫ s in Set.Ioc a b, w s * (1 + π * ‖γ s‖) ^ q ≤
+        (b - a) * (C * Real.exp (π * Y) * (1 + π * Mγ) ^ q) := by
+      have hint_w : IntegrableOn (fun s => w s * (1 + π * ‖γ s‖) ^ q) (Set.Ioc a b) volume := by
+        refine (integrableOn_const (hs := measure_Ioc_lt_top.ne)
+          (C := C * Real.exp (π * Y) * (1 + π * Mγ) ^ q)).mono' ?_ ?_
+        · exact aestronglyMeasurable_const.mul
+            ((aestronglyMeasurable_const.add
+              (aestronglyMeasurable_const.mul hγ_meas.norm)).pow q)
+        · filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
+          have hw0 : 0 ≤ w s := by simp only [w]; positivity
+          rw [Real.norm_of_nonneg (by positivity)]
+          have h2 : (1 + π * ‖γ s‖) ^ q ≤ (1 + π * Mγ) ^ q :=
+            pow_le_pow_left₀ (by positivity) (by gcongr; exact hγ_norm s hs) q
+          simp only [w]; gcongr
+      calc ∫ s in Set.Ioc a b, w s * (1 + π * ‖γ s‖) ^ q
+          ≤ ∫ _ in Set.Ioc a b, C * Real.exp (π * Y) * (1 + π * Mγ) ^ q := by
+            refine setIntegral_mono_on hint_w (integrableOn_const (hs := measure_Ioc_lt_top.ne))
+              measurableSet_Ioc fun s hs => ?_
+            simp only [w]
+            have h2 : (1 + π * ‖γ s‖) ^ q ≤ (1 + π * Mγ) ^ q :=
+              pow_le_pow_left₀ (by positivity) (by gcongr; exact hγ_norm s hs) q
+            gcongr
+        _ = (b - a) * (C * Real.exp (π * Y) * (1 + π * Mγ) ^ q) := by
+            rw [setIntegral_const, Measure.real, Real.volume_Ioc,
+              ENNReal.toReal_ofReal (sub_nonneg.mpr hab), smul_eq_mul]
+    have hconst_pos := schwartzGaussianConst_pos 24 p q (mul_pos Real.pi_pos hY)
+    calc schwartzGaussianConst 24 p q (π * Y) * ∫ s in Set.Ioc a b, w s * (1 + π * ‖γ s‖) ^ q
+        ≤ schwartzGaussianConst 24 p q (π * Y) *
+            ((b - a) * (C * Real.exp (π * Y) * (1 + π * Mγ) ^ q)) := by gcongr
+      _ = schwartzGaussianConst 24 p q (π * Y) *
+            (b - a) * C * Real.exp (π * Y) * (1 + π * Mγ) ^ q := by ring
+
+/-- Quantitative Schwartz-space constructor for `TrectVal s Y φ g3`: returns `f : 𝓢(E24, ℂ)` with
+explicit seminorm constant `K Y p q` independent of `(s, φ, g3, C)`. -/
+private lemma exists_schwartzMap_Trect (s : Sector) {Y C : ℝ} (hY : 0 < Y) (hC : 0 ≤ C)
+    {φ g3 : ℍ → ℂ}
+    (hφ_meas : AEStronglyMeasurable (fun u : ℝ => φ (ofComplex (I * (u : ℂ))))
+      (volume.restrict (Set.Ioi (min Y⁻¹ Y))))
+    (hφ_bd : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi (min Y⁻¹ Y))),
+      ‖φ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u))
+    (hg3_meas : AEStronglyMeasurable (fun x : ℝ => g3 (ofComplex ((x : ℂ) + (Y : ℂ) * I)))
+      (volume.restrict (Set.Icc (-1) 1)))
+    (hg3_bd : ∀ x ∈ Set.Icc (-1 : ℝ) 1, ‖g3 (ofComplex ((x : ℂ) + (Y : ℂ) * I))‖ ≤ C) :
+    ∃ f : 𝓢(E24, ℂ),
+      (∀ x, f x = TrectVal s Y φ g3 (‖x‖ ^ 2)) ∧
+      Radial f ∧
+      (∀ p q, SchwartzMap.seminorm ℝ p q f ≤
+        (2 * schwartzGaussianConst 24 p q π *
+            (∫ u in Set.Ioi Y⁻¹,
+              (Y⁻¹)⁻¹ ^ 12 * Real.exp (-(π / 2) * u) * (1 + π * (1 + (Y⁻¹)⁻¹)) ^ q) +
+          schwartzGaussianConst 24 p q (π * Y) *
+            Real.exp (π * Y) * (1 + π * (1 + Y)) ^ q +
+          schwartzGaussianConst 24 p q (π * Y) *
+            (∫ t in Set.Ioi Y, Real.exp (-(π / 2) * t) * (1 + π * t) ^ q)) * C) := by
+  have hsub_inv : Set.Ioi Y⁻¹ ⊆ Set.Ioi (min Y⁻¹ Y) := Set.Ioi_subset_Ioi (min_le_left _ _)
+  have hsub_Y : Set.Ioi Y ⊆ Set.Ioi (min Y⁻¹ Y) := Set.Ioi_subset_Ioi (min_le_right _ _)
+  have hφ_meas_inv := hφ_meas.mono_set hsub_inv
+  have hφ_bd_inv : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi Y⁻¹)),
+      ‖φ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u) :=
+    ae_restrict_of_ae_restrict_of_subset hsub_inv hφ_bd
+  have hφ_meas_Y := hφ_meas.mono_set hsub_Y
+  have hφ_bd_Y : ∀ᵐ (t : ℝ) ∂(volume.restrict (Set.Ioi Y)),
+      ‖φ (ofComplex (I * (t : ℂ)))‖ ≤ C * Real.exp (-π * t) :=
+    ae_restrict_of_ae_restrict_of_subset hsub_Y hφ_bd
+  obtain ⟨fvM, hfvM_eq, hfvM_rad, _, hfvM_sem⟩ :=
+    exists_schwartzMap_vertPiece (inv_pos.mpr hY) hC (-1) hφ_meas_inv hφ_bd_inv
+  obtain ⟨fvP, hfvP_eq, hfvP_rad, _, hfvP_sem⟩ :=
+    exists_schwartzMap_vertPiece (inv_pos.mpr hY) hC 1 hφ_meas_inv hφ_bd_inv
+  obtain ⟨fv0, hfv0_eq, hfv0_rad, _, hfv0_sem⟩ :=
+    exists_schwartzMap_vertPiece (inv_pos.mpr hY) hC 0 hφ_meas_inv hφ_bd_inv
+  obtain ⟨fup, hfup_eq, hfup_rad, _, hfup_sem⟩ :=
+    exists_schwartzMap_upPiece hY hC hφ_meas_Y hφ_bd_Y
+  have hmap_shift : ∀ (a b c : ℝ),
+      Measure.map (fun x : ℝ => x + c) (volume.restrict (Set.Ioc a b)) =
+        volume.restrict (Set.Ioc (a + c) (b + c)) := by
+    intro a b c
+    ext s hs
+    have hmc : Measurable (fun x : ℝ => x + c) := measurable_add_const c
+    rw [Measure.map_apply hmc hs, Measure.restrict_apply (hmc hs), Measure.restrict_apply hs]
+    have hpre : (fun x : ℝ => x + c) ⁻¹' s ∩ Set.Ioc a b =
+        (fun x : ℝ => x + c) ⁻¹' (s ∩ Set.Ioc (a + c) (b + c)) := by
+      ext x; simp only [Set.mem_inter_iff, Set.mem_preimage, Set.mem_Ioc]
+      constructor <;> rintro ⟨h1, h2, h3⟩ <;> exact ⟨h1, by linarith, by linarith⟩
+    rw [hpre, ← Measure.map_apply hmc (hs.inter measurableSet_Ioc),
+      MeasureTheory.map_add_right_eq_self]
+  have hL_meas : AEStronglyMeasurable
+      (fun x : ℝ => g3 (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I)))
+      (volume.restrict (Set.Ioc (-1) 0)) := by
+    have hmeas_shift : QuasiMeasurePreserving (fun x : ℝ => x + 1)
+        (volume.restrict (Set.Ioc (-1) 0)) (volume.restrict (Set.Icc (-1) 1)) := by
+      refine ⟨(measurable_add_const 1).aemeasurable, ?_⟩
+      rw [hmap_shift (-1) 0 1, show (-1 : ℝ) + 1 = 0 by norm_num, zero_add]
+      exact (Measure.restrict_mono
+        (Set.Ioc_subset_Icc_self.trans (Set.Icc_subset_Icc (by norm_num) le_rfl))
+        le_rfl).absolutelyContinuous
+    exact hg3_meas.comp_quasiMeasurePreserving hmeas_shift
+  have hR_meas : AEStronglyMeasurable
+      (fun x : ℝ => g3 (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I)))
+      (volume.restrict (Set.Ioc 0 1)) := by
+    have hmeas_shift : QuasiMeasurePreserving (fun x : ℝ => x - 1)
+        (volume.restrict (Set.Ioc 0 1)) (volume.restrict (Set.Icc (-1) 1)) := by
+      refine ⟨(measurable_sub_const 1).aemeasurable, ?_⟩
+      have hmap : Measure.map (fun x : ℝ => x - 1) (volume.restrict (Set.Ioc 0 1)) =
+          volume.restrict (Set.Ioc (-1) 0) := by
+        simpa [sub_eq_add_neg] using hmap_shift 0 1 (-1)
+      rw [hmap]
+      exact (Measure.restrict_mono
+        (Set.Ioc_subset_Icc_self.trans (Set.Icc_subset_Icc le_rfl (by norm_num)))
+        le_rfl).absolutelyContinuous
+    exact hg3_meas.comp_quasiMeasurePreserving hmeas_shift
+  obtain ⟨fL, hfL_eq, hfL_rad, _, hfL_sem⟩ :=
+    exists_schwartzMap_horPiece (by norm_num : (-1 : ℝ) ≤ 0) hY hC hL_meas
+      (fun x hx => hg3_bd (x + 1) ⟨by linarith [hx.1], by linarith [hx.2]⟩)
+  obtain ⟨fR, hfR_eq, hfR_rad, _, hfR_sem⟩ :=
+    exists_schwartzMap_horPiece (by norm_num : (0 : ℝ) ≤ 1) hY hC hR_meas
+      (fun x hx => hg3_bd (x - 1) ⟨by linarith [hx.1], by linarith [hx.2]⟩)
+  let f : 𝓢(E24, ℂ) :=
+    (1 / 2 : ℂ) • ((-s.sign * I) • (fvM + fvP - (2 : ℂ) • fv0) + fL - fR + (2 * I) • fup)
+  refine ⟨f, fun x => ?_, ?_, fun p q => ?_⟩
+  · have hcexp_vert : ∀ (c : ℝ) (u : ℝ), (0 : ℝ) < u →
+        cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖x‖ ^ 2 : ℝ) : ℂ)) =
+          cexp (π * I * (c : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ)) *
+            cexp (-π * ((‖x‖ ^ 2 : ℝ) : ℂ) / (u : ℂ)) := by
+      intro c u hu
+      rw [← Complex.exp_add]
+      congr 1
+      have hu0 : (u : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hu.ne'
+      field_simp [hu0]; ring_nf; rw [Complex.I_sq]; ring
+    have hfv_rel : ∀ c : ℝ,
+        (∫ u in Set.Ioi Y⁻¹, ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) *
+          cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖x‖ ^ 2 : ℝ) : ℂ))) =
+        cexp (π * I * (c : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ)) *
+          ∫ u in Set.Ioi Y⁻¹, ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) *
+            cexp (-π * ((‖x‖ ^ 2 : ℝ) : ℂ) / (u : ℂ)) := by
+      intro c
+      rw [← integral_const_mul]
+      refine integral_congr_ae ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+      rw [hcexp_vert c u ((inv_pos.mpr hY).trans hu)]; ring
+    simp only [f, TrectVal, TraysVal, TvertVal, ThorLVal, ThorRVal, TupVal, smul_apply, add_apply,
+      sub_apply, smul_eq_mul, hfvM_eq, hfvP_eq, hfv0_eq, hfL_eq, hfR_eq, hfup_eq, hfv_rel]
+    simp only [Complex.ofReal_neg, Complex.ofReal_one, Complex.ofReal_zero, mul_zero, zero_mul,
+      Complex.exp_zero, one_mul, mul_neg, neg_mul, mul_one]
+    ring
+  · intro x y hxy
+    simp only [f, smul_apply, add_apply, sub_apply, smul_eq_mul]
+    rw [hfvM_rad x y hxy, hfvP_rad x y hxy, hfv0_rad x y hxy, hfL_rad x y hxy, hfR_rad x y hxy,
+      hfup_rad x y hxy]
+  · have hsign : ‖s.sign‖ = 1 := by cases s <;> simp [Sector.sign]
+    have hhalf : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by norm_num
+    have h2I : ‖(2 * I : ℂ)‖ = 2 := by simp
+    have hsi : ‖(-s.sign * I : ℂ)‖ = 1 := by rw [norm_mul, norm_neg, hsign, Complex.norm_I, mul_one]
+    have h2 : ‖(2 : ℂ)‖ = 2 := by norm_num
+    have hsem_f : SchwartzMap.seminorm ℝ p q f ≤
+        (1 / 2 : ℝ) * (SchwartzMap.seminorm ℝ p q fvM + SchwartzMap.seminorm ℝ p q fvP +
+          2 * SchwartzMap.seminorm ℝ p q fv0 + SchwartzMap.seminorm ℝ p q fL +
+          SchwartzMap.seminorm ℝ p q fR + 2 * SchwartzMap.seminorm ℝ p q fup) := by
+      have hsub_le : ∀ a b : 𝓢(E24, ℂ),
+          SchwartzMap.seminorm ℝ p q (a - b) ≤
+            SchwartzMap.seminorm ℝ p q a + SchwartzMap.seminorm ℝ p q b := fun a b => by
+        rw [sub_eq_add_neg]
+        exact (map_add_le_add _ a (-b)).trans (by rw [map_neg_eq_map])
+      have hsmul_eq : ∀ (c : ℂ) (g : 𝓢(E24, ℂ)),
+          SchwartzMap.seminorm ℝ p q (c • g) = ‖c‖ * SchwartzMap.seminorm ℝ p q g := fun c g => by
+        rw [seminorm_real_eq_complex, seminorm_real_eq_complex, map_smul_eq_mul]
+      calc SchwartzMap.seminorm ℝ p q f
+          = (1 / 2 : ℝ) * SchwartzMap.seminorm ℝ p q
+              ((-s.sign * I) • (fvM + fvP - (2 : ℂ) • fv0) + fL - fR + (2 * I) • fup) := by
+            rw [hsmul_eq, hhalf]
+        _ ≤ (1 / 2 : ℝ) * (SchwartzMap.seminorm ℝ p q
+              ((-s.sign * I) • (fvM + fvP - (2 : ℂ) • fv0) + fL - fR) +
+              SchwartzMap.seminorm ℝ p q ((2 * I) • fup)) := by
+            gcongr; exact map_add_le_add _ _ _
+        _ ≤ (1 / 2 : ℝ) * ((SchwartzMap.seminorm ℝ p q
+              ((-s.sign * I) • (fvM + fvP - (2 : ℂ) • fv0) + fL) +
+              SchwartzMap.seminorm ℝ p q fR) + 2 * SchwartzMap.seminorm ℝ p q fup) := by
+            gcongr
+            · exact hsub_le _ _
+            · rw [hsmul_eq, h2I]
+        _ ≤ (1 / 2 : ℝ) * (((SchwartzMap.seminorm ℝ p q
+              ((-s.sign * I) • (fvM + fvP - (2 : ℂ) • fv0)) + SchwartzMap.seminorm ℝ p q fL) +
+              SchwartzMap.seminorm ℝ p q fR) + 2 * SchwartzMap.seminorm ℝ p q fup) := by
+            gcongr; exact map_add_le_add _ _ _
+        _ ≤ (1 / 2 : ℝ) * (SchwartzMap.seminorm ℝ p q fvM + SchwartzMap.seminorm ℝ p q fvP +
+              2 * SchwartzMap.seminorm ℝ p q fv0 + SchwartzMap.seminorm ℝ p q fL +
+              SchwartzMap.seminorm ℝ p q fR + 2 * SchwartzMap.seminorm ℝ p q fup) := by
+            have hv : SchwartzMap.seminorm ℝ p q ((-s.sign * I) • (fvM + fvP - (2 : ℂ) • fv0)) ≤
+                SchwartzMap.seminorm ℝ p q fvM + SchwartzMap.seminorm ℝ p q fvP +
+                  2 * SchwartzMap.seminorm ℝ p q fv0 := by
+              rw [hsmul_eq, hsi, one_mul]
+              calc SchwartzMap.seminorm ℝ p q (fvM + fvP - (2 : ℂ) • fv0)
+                  ≤ SchwartzMap.seminorm ℝ p q (fvM + fvP) +
+                      SchwartzMap.seminorm ℝ p q ((2 : ℂ) • fv0) := hsub_le _ _
+                _ ≤ (SchwartzMap.seminorm ℝ p q fvM + SchwartzMap.seminorm ℝ p q fvP) +
+                      2 * SchwartzMap.seminorm ℝ p q fv0 := by
+                    gcongr
+                    · exact map_add_le_add _ _ _
+                    · rw [hsmul_eq, h2]
+            linarith
+    have hfv0_le : SchwartzMap.seminorm ℝ p q fv0 ≤
+        schwartzGaussianConst 24 p q π * C *
+          ∫ u in Set.Ioi Y⁻¹,
+            (Y⁻¹)⁻¹ ^ 12 * Real.exp (-(π / 2) * u) * (1 + π * (1 + (Y⁻¹)⁻¹)) ^ q := by
+      refine (hfv0_sem p q).trans ?_
+      have hpos := schwartzGaussianConst_pos 24 p q Real.pi_pos
+      have hmono : (∫ u in Set.Ioi Y⁻¹,
+            (Y⁻¹)⁻¹ ^ 12 * Real.exp (-(π / 2) * u) * (1 + π * (|(0 : ℝ)| + (Y⁻¹)⁻¹)) ^ q) ≤
+          ∫ u in Set.Ioi Y⁻¹,
+            (Y⁻¹)⁻¹ ^ 12 * Real.exp (-(π / 2) * u) * (1 + π * (1 + (Y⁻¹)⁻¹)) ^ q := by
+        refine setIntegral_mono_on ?_ ?_ measurableSet_Ioi fun u _ => ?_
+        · have heq : (fun u : ℝ => (Y⁻¹)⁻¹ ^ 12 * Real.exp (-(π / 2) * u) *
+              (1 + π * (|(0 : ℝ)| + (Y⁻¹)⁻¹)) ^ q) = fun u =>
+              ((Y⁻¹)⁻¹ ^ 12 * (1 + π * (|(0 : ℝ)| + (Y⁻¹)⁻¹)) ^ q) *
+                Real.exp (-(π / 2) * u) := by ext u; ring
+          rw [heq]; exact (integrableOn_exp_mul_Ioi (by linarith [Real.pi_pos]) Y⁻¹).const_mul _
+        · have heq : (fun u : ℝ => (Y⁻¹)⁻¹ ^ 12 * Real.exp (-(π / 2) * u) *
+              (1 + π * (1 + (Y⁻¹)⁻¹)) ^ q) = fun u =>
+              ((Y⁻¹)⁻¹ ^ 12 * (1 + π * (1 + (Y⁻¹)⁻¹)) ^ q) *
+                Real.exp (-(π / 2) * u) := by ext u; ring
+          rw [heq]; exact (integrableOn_exp_mul_Ioi (by linarith [Real.pi_pos]) Y⁻¹).const_mul _
+        · gcongr; simp
+      gcongr
+    have hfvM_le := hfvM_sem p q
+    have hfvP_le := hfvP_sem p q
+    have hfL_le := hfL_sem p q
+    have hfR_le := hfR_sem p q
+    have hfup_le := hfup_sem p q
+    simp only [abs_neg, abs_one, abs_zero, max_eq_left zero_le_one, max_eq_right zero_le_one,
+      sub_neg_eq_add, zero_add, sub_zero, mul_one] at hfvM_le hfvP_le hfL_le hfR_le
+    let Iv : ℝ := ∫ u in Set.Ioi Y⁻¹,
+      (Y⁻¹)⁻¹ ^ 12 * Real.exp (-(π / 2) * u) * (1 + π * (1 + (Y⁻¹)⁻¹)) ^ q
+    let Iu : ℝ := ∫ t in Set.Ioi Y, Real.exp (-(π / 2) * t) * (1 + π * t) ^ q
+    change SchwartzMap.seminorm ℝ p q f ≤
+      (2 * schwartzGaussianConst 24 p q π * Iv +
+        schwartzGaussianConst 24 p q (π * Y) * Real.exp (π * Y) * (1 + π * (1 + Y)) ^ q +
+        schwartzGaussianConst 24 p q (π * Y) * Iu) * C
+    calc SchwartzMap.seminorm ℝ p q f
+        ≤ (1 / 2 : ℝ) * (schwartzGaussianConst 24 p q π * C * Iv +
+            schwartzGaussianConst 24 p q π * C * Iv +
+            2 * (schwartzGaussianConst 24 p q π * C * Iv) +
+            schwartzGaussianConst 24 p q (π * Y) * C * Real.exp (π * Y) * (1 + π * (1 + Y)) ^ q +
+            schwartzGaussianConst 24 p q (π * Y) * C * Real.exp (π * Y) * (1 + π * (1 + Y)) ^ q +
+            2 * (schwartzGaussianConst 24 p q (π * Y) * C * Iu)) := by linarith
+      _ = (2 * schwartzGaussianConst 24 p q π * Iv +
+            schwartzGaussianConst 24 p q (π * Y) * Real.exp (π * Y) * (1 + π * (1 + Y)) ^ q +
+            schwartzGaussianConst 24 p q (π * Y) * Iu) * C := by ring
+
+/-- Zero-residue Cauchy detour equivalence for `TvertDetourVal = TvertVal`: if `φ ∘ ofComplex` is
+holomorphic on an open neighborhood `V` of `[-1/3, 0] × [Y⁻¹, Ytop]` away from a finite set `s_fin`
+of removable singularities inside `(-1/3, 0] × (Y⁻¹, Ytop)`, then `TvertDetourVal = TvertVal`. -/
+private lemma TvertDetourVal_eq_TvertVal (s : Sector) {Y Ytop : ℝ} (hY : 0 < Y)
+    (hYtop : Y⁻¹ < Ytop) {φ : ℍ → ℂ} {V : Set ℂ} {s_fin : Finset ℂ} (r2 : ℝ)
+    (hV_open : IsOpen V)
+    (hR_sub : Set.Icc (-1 / 3 : ℝ) 0 ×ℂ Set.Icc Y⁻¹ Ytop ⊆ V)
+    (hs_in : ∀ c ∈ s_fin, c.re ∈ Set.Ioc (-1 / 3 : ℝ) 0 ∧ c.im ∈ Set.Ioo Y⁻¹ Ytop)
+    (hφ_diff : DifferentiableOn ℂ (fun w => φ (ofComplex w)) (V \ (s_fin : Set ℂ)))
+    (hφ_lim : ∀ c ∈ s_fin, ∃ L : ℂ, Tendsto (fun w => φ (ofComplex w)) (𝓝[≠] c) (𝓝 L))
+    (hφ_int : IntegrableOn (fun u : ℝ =>
+        ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (Set.Ioi Y⁻¹) volume) :
+    TvertDetourVal s Y Ytop φ r2 = TvertVal s Y φ r2 := by
+  have hYinv : 0 < Y⁻¹ := inv_pos.mpr hY
+  let V' : Set ℂ := V ∩ upperHalfPlaneSet
+  have hV'_open : IsOpen V' := hV_open.inter isOpen_upperHalfPlaneSet
+  have hR_sub' : Set.Icc (-1 / 3 : ℝ) 0 ×ℂ Set.Icc Y⁻¹ Ytop ⊆ V' := fun w hw =>
+    ⟨hR_sub hw, lt_of_lt_of_le hYinv hw.2.1⟩
+  let H : ℂ → ℂ := fun w =>
+    -s.sign * (w ^ 12)⁻¹ * φ (ofComplex w) * cexp (π * I * (-w⁻¹) * (r2 : ℂ))
+  have hH_diff : DifferentiableOn ℂ H (V' \ (s_fin : Set ℂ)) := by
+    intro w ⟨⟨hwV, hwim⟩, hws⟩
+    have hw0 : w ≠ 0 := fun h => by
+      have : 0 < w.im := hwim; rw [h, Complex.zero_im] at this; exact lt_irrefl 0 this
+    have hd1 : DifferentiableWithinAt ℂ (fun u : ℂ => -s.sign * (u ^ 12)⁻¹) (V' \ ↑s_fin) w :=
+      (differentiableWithinAt_const _).mul
+        ((differentiableWithinAt_id.pow 12).inv (pow_ne_zero 12 hw0))
+    have hd2 : DifferentiableWithinAt ℂ (fun u => φ (ofComplex u)) (V' \ ↑s_fin) w :=
+      (hφ_diff w ⟨hwV, hws⟩).mono (Set.sdiff_subset_sdiff_left Set.inter_subset_left)
+    have hd3 : DifferentiableWithinAt ℂ (fun u : ℂ => cexp (π * I * (-u⁻¹) * (r2 : ℂ)))
+        (V' \ ↑s_fin) w :=
+      (((differentiableWithinAt_const _).mul (differentiableWithinAt_id.inv hw0).neg).mul
+        (differentiableWithinAt_const _)).cexp
+    exact (hd1.mul hd2).mul hd3
+  have hH_lim : ∀ c ∈ s_fin, ∃ L : ℂ, Tendsto H (𝓝[≠] c) (𝓝 L) := by
+    intro c hc
+    have hc_im : 0 < c.im := hYinv.trans (hs_in c hc).2.1
+    have hc0 : c ≠ 0 := fun h => by rw [h, Complex.zero_im] at hc_im; exact lt_irrefl 0 hc_im
+    obtain ⟨L, hL⟩ := hφ_lim c hc
+    have hc1 : ContinuousAt (fun u : ℂ => -s.sign * (u ^ 12)⁻¹) c :=
+      continuousAt_const.mul ((continuousAt_id.pow 12).inv₀ (pow_ne_zero 12 hc0))
+    have hc3 : ContinuousAt (fun u : ℂ => cexp (π * I * (-u⁻¹) * (r2 : ℂ))) c :=
+      ((continuousAt_const.mul (continuousAt_id.inv₀ hc0).neg).mul continuousAt_const).cexp
+    exact ⟨_, ((hc1.tendsto.mono_left nhdsWithin_le_nhds).mul hL).mul
+      (hc3.tendsto.mono_left nhdsWithin_le_nhds)⟩
+  -- Extend `H` holomorphically across `s_fin` on `V'`
+  have hex_ext : ∀ (sf : Finset ℂ) {U : Set ℂ}, IsOpen U →
+      DifferentiableOn ℂ H (U \ (sf : Set ℂ)) →
+      (∀ c ∈ sf, ∃ L : ℂ, Tendsto H (𝓝[≠] c) (𝓝 L)) →
+      ∃ G : ℂ → ℂ, DifferentiableOn ℂ G U ∧ ∀ w, w ∉ sf → G w = H w := by
+    intro sf
+    induction sf using Finset.induction_on with
+    | empty => intro U _ hd _; exact ⟨H, by simpa using hd, fun _ _ => rfl⟩
+    | @insert c sf' hnot ih =>
+      intro U hU hd hlim
+      have hU' : IsOpen (U \ {c}) := hU.sdiff isClosed_singleton
+      have hd' : DifferentiableOn ℂ H ((U \ {c}) \ (sf' : Set ℂ)) :=
+        hd.mono fun w hw => by
+          simp only [Set.mem_sdiff, Finset.coe_insert, Set.mem_insert_iff, not_or] at hw ⊢
+          exact ⟨hw.1.1, hw.1.2, hw.2⟩
+      obtain ⟨G₁, hG₁_diff, hG₁_eq⟩ :=
+        ih hU' hd' (fun x hx => hlim x (Finset.mem_insert_of_mem hx))
+      obtain ⟨L, hL⟩ := hlim c (Finset.mem_insert_self c sf')
+      by_cases hcU : c ∈ U
+      · let G : ℂ → ℂ := Function.update G₁ c L
+        have hG₁_tend : Tendsto G₁ (𝓝[≠] c) (𝓝 L) := by
+          refine hL.congr' ?_
+          have hopen : IsOpen ((sf' : Set ℂ)ᶜ) := sf'.finite_toSet.isClosed.isOpen_compl
+          filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds hnot)] with w hw
+          exact (hG₁_eq w hw).symm
+        have hG_diff : DifferentiableOn ℂ G U := by
+          rw [← Complex.differentiableOn_compl_singleton_and_continuousAt_iff (hU.mem_nhds hcU)]
+          exact ⟨hG₁_diff.congr fun w hw => Function.update_of_ne hw.2 L G₁,
+            continuousAt_update_same.mpr hG₁_tend⟩
+        refine ⟨G, hG_diff, fun w hw => ?_⟩
+        have hne : w ≠ c := fun h => hw (h ▸ Finset.mem_insert_self c sf')
+        have hns' : w ∉ sf' := fun h => hw (Finset.mem_insert_of_mem h)
+        simp only [G]; rw [Function.update_of_ne hne, hG₁_eq w hns']
+      · refine ⟨G₁, hG₁_diff.mono fun w hw => ⟨hw, fun h => hcU (h ▸ hw)⟩,
+          fun w hw => hG₁_eq w fun h => hw (Finset.mem_insert_of_mem h)⟩
+  obtain ⟨G, hG_diff, hG_eq⟩ := hex_ext s_fin hV'_open hH_diff hH_lim
+  have hrect_sub : Set.uIcc ((-1 / 3 : ℂ) + (Y⁻¹ : ℂ) * I).re ((0 : ℂ) + (Ytop : ℂ) * I).re ×ℂ
+      Set.uIcc ((-1 / 3 : ℂ) + (Y⁻¹ : ℂ) * I).im ((0 : ℂ) + (Ytop : ℂ) * I).im ⊆ V' := by
+    have hre : Set.uIcc ((-1 / 3 : ℂ) + (Y⁻¹ : ℂ) * I).re ((0 : ℂ) + (Ytop : ℂ) * I).re =
+        Set.Icc (-1 / 3 : ℝ) 0 := by simp [Set.uIcc_of_le (by norm_num : (-1 / 3 : ℝ) ≤ 0)]
+    have him : Set.uIcc ((-1 / 3 : ℂ) + (Y⁻¹ : ℂ) * I).im ((0 : ℂ) + (Ytop : ℂ) * I).im =
+        Set.Icc Y⁻¹ Ytop := by simp [Set.uIcc_of_le hYtop.le]
+    rw [hre, him]; exact hR_sub'
+  have hcauchy := Complex.integral_boundary_rect_eq_zero_of_differentiableOn G
+    ((-1 / 3 : ℂ) + (Y⁻¹ : ℂ) * I) ((0 : ℂ) + (Ytop : ℂ) * I) (hG_diff.mono hrect_sub)
+  have hzre : ((-1 / 3 : ℂ) + (Y⁻¹ : ℂ) * I).re = -1 / 3 := by simp
+  have hzim : ((-1 / 3 : ℂ) + (Y⁻¹ : ℂ) * I).im = Y⁻¹ := by simp
+  have hwre : ((0 : ℂ) + (Ytop : ℂ) * I).re = 0 := by simp
+  have hwim : ((0 : ℂ) + (Ytop : ℂ) * I).im = Ytop := by simp
+  rw [hzre, hzim, hwre, hwim] at hcauchy
+  simp only [smul_eq_mul, Complex.ofReal_inv] at hcauchy
+  have hnot_bot : ∀ x : ℝ, (x : ℂ) + (Y⁻¹ : ℂ) * I ∉ s_fin := fun x hx => by
+    have := (hs_in _ hx).2.1; simp at this
+  have hnot_top : ∀ x : ℝ, (x : ℂ) + (Ytop : ℂ) * I ∉ s_fin := fun x hx => by
+    have := (hs_in _ hx).2.2; simp at this
+  have hnot_left : ∀ y : ℝ, (-1 / 3 : ℂ) + (y : ℂ) * I ∉ s_fin := fun y hy => by
+    have := (hs_in _ hy).1.1; simp at this
+  have hfin_right : ({u : ℝ | (0 : ℂ) + (u : ℂ) * I ∈ (s_fin : Set ℂ)}).Finite := by
+    refine s_fin.finite_toSet.preimage fun u _ v _ huv => ?_
+    have := congrArg Complex.im huv
+    simpa using this
+  have hae_right : ∀ᵐ (u : ℝ) ∂volume, (0 : ℂ) + (u : ℂ) * I ∉ s_fin := by
+    rw [ae_iff]; simp only [not_not]; exact hfin_right.measure_zero volume
+  have hG_bot : (∫ x in (-1 / 3 : ℝ)..0, G ((x : ℂ) + (Y⁻¹ : ℂ) * I)) =
+      ∫ x in (-1 / 3 : ℝ)..0, H ((x : ℂ) + (Y⁻¹ : ℂ) * I) :=
+    intervalIntegral.integral_congr fun x _ => hG_eq _ (hnot_bot x)
+  have hG_top : (∫ x in (-1 / 3 : ℝ)..0, G ((x : ℂ) + (Ytop : ℂ) * I)) =
+      ∫ x in (-1 / 3 : ℝ)..0, H ((x : ℂ) + (Ytop : ℂ) * I) :=
+    intervalIntegral.integral_congr fun x _ => hG_eq _ (hnot_top x)
+  have hG_left : (∫ y in Y⁻¹..Ytop, G (((-1 / 3 : ℝ) : ℂ) + (y : ℂ) * I)) =
+      ∫ y in Y⁻¹..Ytop, H ((-1 / 3 : ℂ) + (y : ℂ) * I) :=
+    intervalIntegral.integral_congr fun y _ => by
+      have : (((-1 / 3 : ℝ) : ℂ) + (y : ℂ) * I) = (-1 / 3 : ℂ) + (y : ℂ) * I := by push_cast; ring
+      rw [this, hG_eq _ (hnot_left y)]
+  have hG_right : I * (∫ y in Y⁻¹..Ytop, G (((0 : ℝ) : ℂ) + (y : ℂ) * I)) =
+      -s.sign * I * ∫ u in Set.Ioc Y⁻¹ Ytop,
+        ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)) := by
+    rw [intervalIntegral.integral_of_le hYtop.le, ← integral_const_mul, ← integral_const_mul]
+    refine integral_congr_ae ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioc, ae_restrict_of_ae hae_right] with u hu hnot_u
+    have hu0 : (0 : ℝ) < u := hYinv.trans hu.1
+    have huC : (u : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hu0.ne'
+    have h0 : ((0 : ℝ) : ℂ) + (u : ℂ) * I = (0 : ℂ) + (u : ℂ) * I := by simp
+    rw [h0, hG_eq _ hnot_u]
+    simp only [H, zero_add]
+    have hmul : (u : ℂ) * I = I * (u : ℂ) := mul_comm _ _
+    have hpow4 : ((u : ℂ) * I) ^ 12 = (u : ℂ) ^ 12 := by
+      rw [mul_pow, show (I : ℂ) ^ 12 = 1 by calc (I : ℂ) ^ 12 = (I ^ 2) ^ 6 := by ring
+        _ = (-1) ^ 6 := by rw [Complex.I_sq]
+        _ = 1 := by norm_num, mul_one]
+    have harg : π * I * -((u : ℂ) * I)⁻¹ * (r2 : ℂ) = -π * (r2 : ℂ) / (u : ℂ) := by
+      field_simp [huC, Complex.I_ne_zero]
+    rw [hpow4, harg, hmul]; ring
+  rw [hG_bot, hG_top, hG_left] at hcauchy
+  have hsplit : (∫ u in Set.Ioi Y⁻¹,
+      ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ))) =
+      (∫ u in Set.Ioc Y⁻¹ Ytop,
+        ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ))) +
+      (∫ u in Set.Ioi Ytop,
+        ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ))) := by
+    have hunion : Set.Ioi Y⁻¹ = Set.Ioc Y⁻¹ Ytop ∪ Set.Ioi Ytop :=
+      (Set.Ioc_union_Ioi_eq_Ioi hYtop.le).symm
+    have hdisj : Disjoint (Set.Ioc Y⁻¹ Ytop) (Set.Ioi Ytop) := Set.Ioc_disjoint_Ioi le_rfl
+    rw [hunion, setIntegral_union hdisj measurableSet_Ioi
+      (hφ_int.mono_set (Set.Ioc_subset_Ioi_self))
+      (hφ_int.mono_set (Set.Ioi_subset_Ioi hYtop.le))]
+  dsimp only [TvertDetourVal, TvertVal]
+  rw [hsplit, mul_add]
+  linear_combination -hcauchy + hG_right
+
+/-- Zero-residue Cauchy detour equivalence for `TupDetourVal = TupVal`. -/
+private lemma TupDetourVal_eq_TupVal {Y Ytop : ℝ} (hYtop : Y < Ytop)
+    {φ : ℍ → ℂ} {V : Set ℂ} {s_fin : Finset ℂ} (r2 : ℝ)
+    (hV_open : IsOpen V)
+    (hR_sub : Set.Icc (-1 / 3 : ℝ) 0 ×ℂ Set.Icc Y Ytop ⊆ V)
+    (hs_in : ∀ c ∈ s_fin, c.re ∈ Set.Ioc (-1 / 3 : ℝ) 0 ∧ c.im ∈ Set.Ioo Y Ytop)
+    (hφ_diff : DifferentiableOn ℂ (fun w => φ (ofComplex w)) (V \ (s_fin : Set ℂ)))
+    (hφ_lim : ∀ c ∈ s_fin, ∃ L : ℂ, Tendsto (fun w => φ (ofComplex w)) (𝓝[≠] c) (𝓝 L))
+    (hφ_int : IntegrableOn (fun t : ℝ =>
+        φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)))
+      (Set.Ioi Y) volume) :
+    TupDetourVal Y Ytop φ r2 = TupVal Y φ r2 := by
+  let H : ℂ → ℂ := fun w => φ (ofComplex w) * cexp (π * I * w * (r2 : ℂ))
+  have hH_diff : DifferentiableOn ℂ H (V \ (s_fin : Set ℂ)) := fun w hw =>
+    (hφ_diff w hw).mul
+      (((differentiableWithinAt_const _).mul differentiableWithinAt_id).mul
+        (differentiableWithinAt_const _)).cexp
+  have hH_lim : ∀ c ∈ s_fin, ∃ L : ℂ, Tendsto H (𝓝[≠] c) (𝓝 L) := by
+    intro c hc
+    obtain ⟨L, hL⟩ := hφ_lim c hc
+    have hc2 : ContinuousAt (fun w : ℂ => cexp (π * I * w * (r2 : ℂ))) c :=
+      ((continuousAt_const.mul continuousAt_id).mul continuousAt_const).cexp
+    exact ⟨_, hL.mul (hc2.tendsto.mono_left nhdsWithin_le_nhds)⟩
+  have hex_ext : ∀ (sf : Finset ℂ) {U : Set ℂ}, IsOpen U →
+      DifferentiableOn ℂ H (U \ (sf : Set ℂ)) →
+      (∀ c ∈ sf, ∃ L : ℂ, Tendsto H (𝓝[≠] c) (𝓝 L)) →
+      ∃ G : ℂ → ℂ, DifferentiableOn ℂ G U ∧ ∀ w, w ∉ sf → G w = H w := by
+    intro sf
+    induction sf using Finset.induction_on with
+    | empty => intro U _ hd _; exact ⟨H, by simpa using hd, fun _ _ => rfl⟩
+    | @insert c sf' hnot ih =>
+      intro U hU hd hlim
+      have hU' : IsOpen (U \ {c}) := hU.sdiff isClosed_singleton
+      have hd' : DifferentiableOn ℂ H ((U \ {c}) \ (sf' : Set ℂ)) :=
+        hd.mono fun w hw => by
+          simp only [Set.mem_sdiff, Finset.coe_insert, Set.mem_insert_iff, not_or] at hw ⊢
+          exact ⟨hw.1.1, hw.1.2, hw.2⟩
+      obtain ⟨G₁, hG₁_diff, hG₁_eq⟩ :=
+        ih hU' hd' (fun x hx => hlim x (Finset.mem_insert_of_mem hx))
+      obtain ⟨L, hL⟩ := hlim c (Finset.mem_insert_self c sf')
+      by_cases hcU : c ∈ U
+      · let G : ℂ → ℂ := Function.update G₁ c L
+        have hG₁_tend : Tendsto G₁ (𝓝[≠] c) (𝓝 L) := by
+          refine hL.congr' ?_
+          have hopen : IsOpen ((sf' : Set ℂ)ᶜ) := sf'.finite_toSet.isClosed.isOpen_compl
+          filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds hnot)] with w hw
+          exact (hG₁_eq w hw).symm
+        have hG_diff : DifferentiableOn ℂ G U := by
+          rw [← Complex.differentiableOn_compl_singleton_and_continuousAt_iff (hU.mem_nhds hcU)]
+          exact ⟨hG₁_diff.congr fun w hw => Function.update_of_ne hw.2 L G₁,
+            continuousAt_update_same.mpr hG₁_tend⟩
+        refine ⟨G, hG_diff, fun w hw => ?_⟩
+        have hne : w ≠ c := fun h => hw (h ▸ Finset.mem_insert_self c sf')
+        have hns' : w ∉ sf' := fun h => hw (Finset.mem_insert_of_mem h)
+        simp only [G]; rw [Function.update_of_ne hne, hG₁_eq w hns']
+      · refine ⟨G₁, hG₁_diff.mono fun w hw => ⟨hw, fun h => hcU (h ▸ hw)⟩,
+          fun w hw => hG₁_eq w fun h => hw (Finset.mem_insert_of_mem h)⟩
+  obtain ⟨G, hG_diff, hG_eq⟩ := hex_ext s_fin hV_open hH_diff hH_lim
+  have hrect_sub : Set.uIcc ((-1 / 3 : ℂ) + (Y : ℂ) * I).re ((0 : ℂ) + (Ytop : ℂ) * I).re ×ℂ
+      Set.uIcc ((-1 / 3 : ℂ) + (Y : ℂ) * I).im ((0 : ℂ) + (Ytop : ℂ) * I).im ⊆ V := by
+    have hre : Set.uIcc ((-1 / 3 : ℂ) + (Y : ℂ) * I).re ((0 : ℂ) + (Ytop : ℂ) * I).re =
+        Set.Icc (-1 / 3 : ℝ) 0 := by simp [Set.uIcc_of_le (by norm_num : (-1 / 3 : ℝ) ≤ 0)]
+    have him : Set.uIcc ((-1 / 3 : ℂ) + (Y : ℂ) * I).im ((0 : ℂ) + (Ytop : ℂ) * I).im =
+        Set.Icc Y Ytop := by simp [Set.uIcc_of_le hYtop.le]
+    rw [hre, him]; exact hR_sub
+  have hcauchy := Complex.integral_boundary_rect_eq_zero_of_differentiableOn G
+    ((-1 / 3 : ℂ) + (Y : ℂ) * I) ((0 : ℂ) + (Ytop : ℂ) * I) (hG_diff.mono hrect_sub)
+  have hzre : ((-1 / 3 : ℂ) + (Y : ℂ) * I).re = -1 / 3 := by simp
+  have hzim : ((-1 / 3 : ℂ) + (Y : ℂ) * I).im = Y := by simp
+  have hwre : ((0 : ℂ) + (Ytop : ℂ) * I).re = 0 := by simp
+  have hwim : ((0 : ℂ) + (Ytop : ℂ) * I).im = Ytop := by simp
+  rw [hzre, hzim, hwre, hwim] at hcauchy
+  simp only [smul_eq_mul] at hcauchy
+  have hnot_bot : ∀ x : ℝ, (x : ℂ) + (Y : ℂ) * I ∉ s_fin := fun x hx => by
+    have := (hs_in _ hx).2.1; simp at this
+  have hnot_top : ∀ x : ℝ, (x : ℂ) + (Ytop : ℂ) * I ∉ s_fin := fun x hx => by
+    have := (hs_in _ hx).2.2; simp at this
+  have hnot_left : ∀ y : ℝ, (-1 / 3 : ℂ) + (y : ℂ) * I ∉ s_fin := fun y hy => by
+    have := (hs_in _ hy).1.1; simp at this
+  have hfin_right : ({t : ℝ | (0 : ℂ) + (t : ℂ) * I ∈ (s_fin : Set ℂ)}).Finite := by
+    refine s_fin.finite_toSet.preimage fun u _ v _ huv => ?_
+    have := congrArg Complex.im huv
+    simpa using this
+  have hae_right : ∀ᵐ (t : ℝ) ∂volume, (0 : ℂ) + (t : ℂ) * I ∉ s_fin := by
+    rw [ae_iff]; simp only [not_not]; exact hfin_right.measure_zero volume
+  have hG_bot : (∫ x in (-1 / 3 : ℝ)..0, G ((x : ℂ) + (Y : ℂ) * I)) =
+      ∫ x in (-1 / 3 : ℝ)..0, H ((x : ℂ) + (Y : ℂ) * I) :=
+    intervalIntegral.integral_congr fun x _ => hG_eq _ (hnot_bot x)
+  have hG_top : (∫ x in (-1 / 3 : ℝ)..0, G ((x : ℂ) + (Ytop : ℂ) * I)) =
+      ∫ x in (-1 / 3 : ℝ)..0, H ((x : ℂ) + (Ytop : ℂ) * I) :=
+    intervalIntegral.integral_congr fun x _ => hG_eq _ (hnot_top x)
+  have hG_left : (∫ y in Y..Ytop, G (((-1 / 3 : ℝ) : ℂ) + (y : ℂ) * I)) =
+      ∫ y in Y..Ytop, H ((-1 / 3 : ℂ) + (y : ℂ) * I) :=
+    intervalIntegral.integral_congr fun y _ => by
+      have : (((-1 / 3 : ℝ) : ℂ) + (y : ℂ) * I) = (-1 / 3 : ℂ) + (y : ℂ) * I := by push_cast; ring
+      rw [this, hG_eq _ (hnot_left y)]
+  have hG_right : I * (∫ y in Y..Ytop, G (((0 : ℝ) : ℂ) + (y : ℂ) * I)) =
+      I * ∫ t in Set.Ioc Y Ytop,
+        φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)) := by
+    rw [intervalIntegral.integral_of_le hYtop.le]
+    congr 1
+    refine integral_congr_ae ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioc, ae_restrict_of_ae hae_right] with t _ hnot_t
+    have h0 : ((0 : ℝ) : ℂ) + (t : ℂ) * I = (0 : ℂ) + (t : ℂ) * I := by simp
+    rw [h0, hG_eq _ hnot_t]
+    simp only [H, zero_add]
+    have hmul : (t : ℂ) * I = I * (t : ℂ) := mul_comm _ _
+    have harg : π * I * ((t : ℂ) * I) * (r2 : ℂ) = -π * (t : ℂ) * (r2 : ℂ) := by
+      ring_nf; rw [Complex.I_sq]; ring
+    rw [harg, hmul]
+  rw [hG_bot, hG_top, hG_left] at hcauchy
+  have hsplit : (∫ t in Set.Ioi Y,
+      φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ))) =
+      (∫ t in Set.Ioc Y Ytop,
+        φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ))) +
+      (∫ t in Set.Ioi Ytop,
+        φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ))) := by
+    have hunion : Set.Ioi Y = Set.Ioc Y Ytop ∪ Set.Ioi Ytop :=
+      (Set.Ioc_union_Ioi_eq_Ioi hYtop.le).symm
+    have hdisj : Disjoint (Set.Ioc Y Ytop) (Set.Ioi Ytop) := Set.Ioc_disjoint_Ioi le_rfl
+    rw [hunion, setIntegral_union hdisj measurableSet_Ioi
+      (hφ_int.mono_set Set.Ioc_subset_Ioi_self)
+      (hφ_int.mono_set (Set.Ioi_subset_Ioi hYtop.le))]
+  dsimp only [TupDetourVal, TupVal]
+  rw [hsplit, mul_add]
+  linear_combination -2 * hcauchy + 2 * hG_right
+
+/-- General height-shift identity for `TrectVal s Y₁ φ g3 r2 - TrectVal s Y₂ φ g3 r2`
+(`0 < Y₁ < Y₂`) given the counterclockwise boundary integrals `resL`, `resR` of
+`g3(z + 1) e^{πi z r²}` on `[-1, 0] × [Y₁, Y₂]` and `g3(z - 1) e^{πi z r²}` on
+`[0, 1] × [Y₁, Y₂]`. -/
+private lemma TrectVal_sub_eq_of_rect_integrals (s : Sector) {Y₁ Y₂ : ℝ}
+    (hY₁ : 0 < Y₁) (hY₁₂ : Y₁ < Y₂) {φ g3 : ℍ → ℂ} {r2 : ℝ} {resL resR : ℂ}
+    (hg3_def : ∀ z : ℍ, g3 z = s.sign * (z : ℂ) ^ 10 * φ (ModularGroup.S • z))
+    (hsec : ∀ w : ℍ, g3 ((1 : ℝ) +ᵥ w) + g3 ((-1 : ℝ) +ᵥ w) - 2 * g3 w = 2 * φ w)
+    (hφ_int_v : IntegrableOn (fun u : ℝ =>
+        ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (Set.Ioi Y₂⁻¹) volume)
+    (hφ_int_u : IntegrableOn (fun t : ℝ =>
+        φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)))
+      (Set.Ioi Y₁) volume)
+    (hg3_int_L : IntervalIntegrable (fun y : ℝ =>
+        g3 (ofComplex ((1 : ℂ) + (y : ℂ) * I)) * cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ)))
+      volume Y₁ Y₂)
+    (hg3_int_R : IntervalIntegrable (fun y : ℝ =>
+        g3 (ofComplex ((-1 : ℂ) + (y : ℂ) * I)) * cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ)))
+      volume Y₁ Y₂)
+    (hg3_int_0 : IntervalIntegrable (fun y : ℝ =>
+        g3 (ofComplex ((y : ℂ) * I)) * cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ)))
+      volume Y₁ Y₂)
+    (hrectL :
+      ThorLVal Y₁ g3 r2 - ThorLVal Y₂ g3 r2 +
+        I * (∫ y in Y₁..Y₂, g3 (ofComplex ((1 : ℂ) + (y : ℂ) * I)) *
+          cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ))) -
+        I * (∫ y in Y₁..Y₂, g3 (ofComplex ((y : ℂ) * I)) *
+          cexp (π * I * ((-1 : ℂ) + (y : ℂ) * I) * (r2 : ℂ))) = resL)
+    (hrectR :
+      -ThorRVal Y₁ g3 r2 + ThorRVal Y₂ g3 r2 +
+        I * (∫ y in Y₁..Y₂, g3 (ofComplex ((y : ℂ) * I)) *
+          cexp (π * I * ((1 : ℂ) + (y : ℂ) * I) * (r2 : ℂ))) -
+        I * (∫ y in Y₁..Y₂, g3 (ofComplex ((-1 : ℂ) + (y : ℂ) * I)) *
+          cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ))) = resR) :
+    TrectVal s Y₁ φ g3 r2 - TrectVal s Y₂ φ g3 r2 = (1 / 2 : ℂ) * (resL - resR) := by
+  have hY₂ : 0 < Y₂ := hY₁.trans hY₁₂
+  have hinv_lt : Y₂⁻¹ < Y₁⁻¹ := inv_strictAnti₀ hY₁ hY₁₂
+  -- Change of variable `u = 1/y` on `(Y₂⁻¹, Y₁⁻¹]` in `TvertVal`
+  have hvert_sub : TvertVal s Y₁ φ r2 - TvertVal s Y₂ φ r2 =
+      -(I * ∫ y in Y₁..Y₂, g3 (ofComplex ((y : ℂ) * I)) *
+        cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ))) := by
+    have hunion : Set.Ioi Y₂⁻¹ = Set.Ioc Y₂⁻¹ Y₁⁻¹ ∪ Set.Ioi Y₁⁻¹ :=
+      (Set.Ioc_union_Ioi_eq_Ioi hinv_lt.le).symm
+    have hdisj : Disjoint (Set.Ioc Y₂⁻¹ Y₁⁻¹) (Set.Ioi Y₁⁻¹) := Set.Ioc_disjoint_Ioi le_rfl
+    have hsplit := setIntegral_union hdisj measurableSet_Ioi
+      (hφ_int_v.mono_set Set.Ioc_subset_Ioi_self)
+      (hφ_int_v.mono_set (Set.Ioi_subset_Ioi hinv_lt.le))
+    rw [← hunion] at hsplit
+    have hdiff_v : TvertVal s Y₁ φ r2 - TvertVal s Y₂ φ r2 =
+        s.sign * I * ∫ u in Y₂⁻¹..Y₁⁻¹,
+          ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)) := by
+      simp only [TvertVal, hsplit, intervalIntegral.integral_of_le hinv_lt.le]; ring
+    rw [hdiff_v]
+    -- Substitute `u = y⁻¹` (`du = -y⁻² dy`)
+    have hsub := intervalIntegral.integral_deriv_smul_comp_of_deriv_nonpos
+      (a := Y₁) (b := Y₂) (f := fun y : ℝ => y⁻¹) (f' := fun y : ℝ => -(y ^ 2)⁻¹)
+      (g := fun u : ℝ => ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) *
+        cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (continuousOn_inv₀.mono fun y hy => by
+        rw [Set.uIcc_of_le hY₁₂.le] at hy; exact (hY₁.trans_le hy.1).ne')
+      (fun y hy => hasDerivAt_inv (by rw [min_eq_left hY₁₂.le] at hy; exact (hY₁.trans hy.1).ne'))
+      (fun y _ => neg_nonpos.mpr (by positivity))
+    rw [intervalIntegral.integral_symm Y₁⁻¹ Y₂⁻¹, ← hsub, mul_neg]
+    congr 1
+    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun y hy => ?_
+    rw [Set.uIcc_of_le hY₁₂.le] at hy
+    have hy0 : 0 < y := hY₁.trans_le hy.1
+    have hyC : (y : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hy0.ne'
+    let zy : ℍ := ⟨(y : ℂ) * I, by simpa using hy0⟩
+    have hof_zy : ofComplex ((y : ℂ) * I) = zy :=
+      UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hy0)
+    have hS_zy : ModularGroup.S • zy = ofComplex (I * ((y⁻¹ : ℝ) : ℂ)) := by
+      have him : 0 < (I * ((y⁻¹ : ℝ) : ℂ)).im := by simpa using inv_pos.mpr hy0
+      apply UpperHalfPlane.ext
+      rw [UpperHalfPlane.modular_S_smul, UpperHalfPlane.ofComplex_apply_of_im_pos him,
+        UpperHalfPlane.coe_mk]
+      change (-((y : ℂ) * I))⁻¹ = I * ((y⁻¹ : ℝ) : ℂ)
+      push_cast; field_simp [hyC, Complex.I_ne_zero]; simp [Complex.I_sq]
+    rw [hof_zy, hg3_def zy, hS_zy]
+    have hzy_sq : (zy : ℂ) ^ 10 = -((y : ℂ) ^ 10) := by
+      change ((y : ℂ) * I) ^ 10 = _
+      rw [mul_pow, show (I : ℂ) ^ 10 = (I ^ 2) ^ 5 by ring, Complex.I_sq]; ring
+    have harg : π * I * ((y : ℂ) * I) * (r2 : ℂ) = -π * (r2 : ℂ) / ((y⁻¹ : ℝ) : ℂ) := by
+      push_cast; field_simp [hyC]; ring_nf; rw [Complex.I_sq]; ring
+    simp only [Function.comp_apply]
+    rw [hzy_sq, harg, Complex.real_smul]
+    push_cast
+    field_simp [hyC]
+  have hup_sub : TupVal Y₁ φ r2 - TupVal Y₂ φ r2 =
+      2 * I * ∫ y in Y₁..Y₂, φ (ofComplex (I * (y : ℂ))) * cexp (-π * (y : ℂ) * (r2 : ℂ)) := by
+    have hunion : Set.Ioi Y₁ = Set.Ioc Y₁ Y₂ ∪ Set.Ioi Y₂ :=
+      (Set.Ioc_union_Ioi_eq_Ioi hY₁₂.le).symm
+    have hdisj : Disjoint (Set.Ioc Y₁ Y₂) (Set.Ioi Y₂) := Set.Ioc_disjoint_Ioi le_rfl
+    have hsplit := setIntegral_union hdisj measurableSet_Ioi
+      (hφ_int_u.mono_set Set.Ioc_subset_Ioi_self)
+      (hφ_int_u.mono_set (Set.Ioi_subset_Ioi hY₁₂.le))
+    rw [← hunion] at hsplit
+    simp only [TupVal, hsplit, intervalIntegral.integral_of_le hY₁₂.le]; ring
+  have hshiftL : (∫ y in Y₁..Y₂, g3 (ofComplex ((y : ℂ) * I)) *
+        cexp (π * I * ((-1 : ℂ) + (y : ℂ) * I) * (r2 : ℂ))) =
+      cexp (-π * I * (r2 : ℂ)) * ∫ y in Y₁..Y₂,
+        g3 (ofComplex ((y : ℂ) * I)) * cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ)) := by
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun y _ => ?_
+    have he : cexp (π * I * ((-1 : ℂ) + (y : ℂ) * I) * (r2 : ℂ)) =
+        cexp (-π * I * (r2 : ℂ)) * cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ)) := by
+      rw [← Complex.exp_add]; congr 1; ring
+    rw [he]; ring
+  have hshiftR : (∫ y in Y₁..Y₂, g3 (ofComplex ((y : ℂ) * I)) *
+        cexp (π * I * ((1 : ℂ) + (y : ℂ) * I) * (r2 : ℂ))) =
+      cexp (π * I * (r2 : ℂ)) * ∫ y in Y₁..Y₂,
+        g3 (ofComplex ((y : ℂ) * I)) * cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ)) := by
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun y _ => ?_
+    have he : cexp (π * I * ((1 : ℂ) + (y : ℂ) * I) * (r2 : ℂ)) =
+        cexp (π * I * (r2 : ℂ)) * cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ)) := by
+      rw [← Complex.exp_add]; congr 1; ring
+    rw [he]; ring
+  have hcomb_int :
+      (∫ y in Y₁..Y₂, g3 (ofComplex ((1 : ℂ) + (y : ℂ) * I)) *
+        cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ))) +
+      (∫ y in Y₁..Y₂, g3 (ofComplex ((-1 : ℂ) + (y : ℂ) * I)) *
+        cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ))) -
+      2 * (∫ y in Y₁..Y₂, g3 (ofComplex ((y : ℂ) * I)) *
+        cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ))) =
+      2 * (∫ y in Y₁..Y₂, φ (ofComplex (I * (y : ℂ))) * cexp (-π * (y : ℂ) * (r2 : ℂ))) := by
+    rw [← intervalIntegral.integral_add hg3_int_L hg3_int_R,
+      ← intervalIntegral.integral_const_mul,
+      ← intervalIntegral.integral_sub (hg3_int_L.add hg3_int_R) (hg3_int_0.const_mul 2),
+      ← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun y hy => ?_
+    rw [Set.uIcc_of_le hY₁₂.le] at hy
+    have hy0 : 0 < y := hY₁.trans_le hy.1
+    let wy : ℍ := ⟨(y : ℂ) * I, by simpa using hy0⟩
+    have h0 : ofComplex ((y : ℂ) * I) = wy :=
+      UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hy0)
+    have h0' : ofComplex (I * (y : ℂ)) = wy := by
+      rw [mul_comm]; exact h0
+    have h1 : ofComplex ((1 : ℂ) + (y : ℂ) * I) = (1 : ℝ) +ᵥ wy := by
+      apply UpperHalfPlane.ext
+      rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hy0), UpperHalfPlane.coe_vadd]
+      simp [wy]
+    have hm1 : ofComplex ((-1 : ℂ) + (y : ℂ) * I) = (-1 : ℝ) +ᵥ wy := by
+      apply UpperHalfPlane.ext
+      rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hy0), UpperHalfPlane.coe_vadd]
+      simp [wy]
+    have harg : π * I * ((y : ℂ) * I) * (r2 : ℂ) = -π * (y : ℂ) * (r2 : ℂ) := by
+      ring_nf; rw [Complex.I_sq]; ring
+    rw [h0, h0', h1, hm1, harg]
+    linear_combination hsec wy * cexp (-π * (y : ℂ) * (r2 : ℂ))
+  rw [hshiftL] at hrectL
+  rw [hshiftR] at hrectR
+  simp only [TrectVal, TraysVal]
+  linear_combination (1 / 2 : ℂ) * hrectL - (1 / 2 : ℂ) * hrectR +
+    (1 / 2 : ℂ) * (cexp (-π * I * (r2 : ℂ)) + cexp (π * I * (r2 : ℂ)) - 2) * hvert_sub +
+    (1 / 2 : ℂ) * hup_sub - (1 / 2 : ℂ) * I * hcomb_int
+
+end ContourOperators
+
+/-! ### Section 4: Holomorphic Schwartz families `F_s`, `B_s` on `{Im τ > 7/10}` and Fourier
+eigenfunction identity -/
+
+section UpperHalfStripFamily
+
+/-- Continuous `ℝ`-linear evaluation of a continuous `q`-multilinear map at a vector tuple `v`. -/
+private def evalMultilinear {q : ℕ} (v : Fin q → E24) :
+    ContinuousMultilinearMap ℝ (fun _ : Fin q => E24) ℂ →L[ℝ] ℂ :=
+  LinearMap.mkContinuous
+    { toFun := fun L => L v
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+    (∏ i, ‖v i‖)
+    fun L => by simpa [mul_comm] using L.le_opNorm v
+
+@[simp]
+private lemma evalMultilinear_apply {q : ℕ} (v : Fin q → E24)
+    (L : ContinuousMultilinearMap ℝ (fun _ : Fin q => E24) ℂ) :
+    evalMultilinear v L = L v := rfl
+
+/-- Polynomial-in-`z` representation of the `q`-th Fréchet derivative of the complex Gaussian
+`y ↦ cexp (π i z ‖y‖^2)` at `x` along `v`. -/
+private lemma exists_poly_rep_iteratedFDeriv_gaussian :
+    ∀ (q : ℕ) (v : Fin q → E24),
+      ∃ (M : ℕ) (P : ℕ → E24 → ℂ),
+        (∀ j, ContDiff ℝ ∞ (P j)) ∧
+        ∀ (z : ℂ) (x : E24),
+          iteratedFDeriv ℝ q
+              (fun y : E24 => cexp (π * I * z * ((‖y‖ ^ 2 : ℝ) : ℂ))) x v =
+            (∑ j ∈ Finset.range M, z ^ j * P j x) *
+              cexp (π * I * z * ((‖x‖ ^ 2 : ℝ) : ℂ)) := by
+  intro q
+  induction q with
+  | zero =>
+    intro v
+    refine ⟨1, fun _ _ => 1, fun _ => contDiff_const, fun z x => ?_⟩
+    simp [iteratedFDeriv_zero_apply]
+  | succ q ih =>
+    intro v
+    obtain ⟨M, P, hP_sm, hP_eq⟩ := ih (Fin.tail v)
+    let w : E24 := v 0
+    let evL : (E24 →L[ℝ] ℂ) →L[ℝ] ℂ := ContinuousLinearMap.apply ℝ ℂ w
+    let P' : ℕ → E24 → ℂ := fun j y =>
+      (if j < M then fderiv ℝ (P j) y w else 0) +
+        (if 0 < j ∧ j ≤ M then
+          π * I * (((2 : ℝ) * inner ℝ y w : ℝ) : ℂ) * P (j - 1) y
+        else 0)
+    have hP'_sm : ∀ j, ContDiff ℝ ∞ (P' j) := by
+      intro j
+      have h1 : ContDiff ℝ ∞ (fun y : E24 => if j < M then fderiv ℝ (P j) y w else 0) := by
+        by_cases hj : j < M
+        · simp only [hj, ↓reduceIte]
+          have hd : ContDiff ℝ ∞ (fderiv ℝ (P j)) :=
+            (hP_sm j).fderiv_right (by simp)
+          exact evL.contDiff.comp hd
+        · simp only [hj, ↓reduceIte]; exact contDiff_const
+      have h2 : ContDiff ℝ ∞ (fun y : E24 =>
+          if 0 < j ∧ j ≤ M then
+            π * I * (((2 : ℝ) * inner ℝ y w : ℝ) : ℂ) * P (j - 1) y
+          else 0) := by
+        by_cases hj : 0 < j ∧ j ≤ M
+        · simp only [hj]
+          have hin : ContDiff ℝ ∞ (fun y : E24 => inner ℝ y w) := by
+            have : (fun y : E24 => inner ℝ y w) = fun y => innerSL ℝ w y := by
+              ext y; exact real_inner_comm w y
+            rw [this]; exact (innerSL ℝ w).contDiff
+          have hsc : ContDiff ℝ ∞ (fun y : E24 =>
+              π * I * (((2 : ℝ) * inner ℝ y w : ℝ) : ℂ)) :=
+            contDiff_const.mul (Complex.ofRealCLM.contDiff.comp (contDiff_const.mul hin))
+          exact hsc.mul (hP_sm (j - 1))
+        · simp only [hj, ↓reduceIte]; exact contDiff_const
+      exact h1.add h2
+    refine ⟨M + 1, P', hP'_sm, fun z x => ?_⟩
+    let g : E24 → ℂ := fun y => cexp (π * I * z * ((‖y‖ ^ 2 : ℝ) : ℂ))
+    have hg_sm : ContDiff ℝ ∞ g :=
+      Complex.contDiff_exp.comp
+        (contDiff_const.mul
+          (Complex.ofRealCLM.contDiff.comp (Function.hasTemperateGrowth_norm_sq E24).1))
+    have hstep1 : iteratedFDeriv ℝ (q + 1) g x v =
+        fderiv ℝ (fun y => iteratedFDeriv ℝ q g y (Fin.tail v)) x w := by
+      rw [iteratedFDeriv_succ_apply_left]
+      have hdq : DifferentiableAt ℝ (iteratedFDeriv ℝ q g) x :=
+        (hg_sm.differentiable_iteratedFDeriv (m := q) (by exact_mod_cast ENat.natCast_lt_top q))
+          |>.differentiableAt
+      have hcomp : HasFDerivAt (fun y => evalMultilinear (Fin.tail v) (iteratedFDeriv ℝ q g y))
+          ((evalMultilinear (Fin.tail v)).comp (fderiv ℝ (iteratedFDeriv ℝ q g) x)) x :=
+        (evalMultilinear (Fin.tail v)).hasFDerivAt.comp x hdq.hasFDerivAt
+      simpa [w, evalMultilinear_apply] using (congrArg (fun L => L w) hcomp.fderiv).symm
+    have hfun_eq : (fun y => iteratedFDeriv ℝ q g y (Fin.tail v)) =
+        fun y => (∑ j ∈ Finset.range M, z ^ j * P j y) * g y := by
+      ext y; exact hP_eq z y
+    rw [hstep1, hfun_eq]
+    have hsum_fd : HasFDerivAt (fun y => ∑ j ∈ Finset.range M, z ^ j * P j y)
+        (∑ j ∈ Finset.range M, z ^ j • fderiv ℝ (P j) x) x := by
+      refine HasFDerivAt.fun_sum fun j _ => ?_
+      have hdPj : HasFDerivAt (P j) (fderiv ℝ (P j) x) x :=
+        ((hP_sm j).differentiable (by simp)).differentiableAt.hasFDerivAt
+      exact hdPj.const_mul (z ^ j)
+    have hnsq_fd : HasFDerivAt (fun y : E24 => ((‖y‖ ^ 2 : ℝ) : ℂ))
+        (Complex.ofRealCLM.comp ((2 : ℕ) • innerSL ℝ x)) x :=
+      Complex.ofRealCLM.hasFDerivAt.comp x (hasStrictFDerivAt_norm_sq x).hasFDerivAt
+    have hexp_fd : HasFDerivAt g
+        ((cexp (π * I * z * ((‖x‖ ^ 2 : ℝ) : ℂ))) •
+          ((π * I * z) • (Complex.ofRealCLM.comp ((2 : ℕ) • innerSL ℝ x)))) x :=
+      (hnsq_fd.const_mul (π * I * z)).cexp
+    have hmul_fd := hsum_fd.mul hexp_fd
+    change (fderiv ℝ ((fun y => ∑ j ∈ Finset.range M, z ^ j * P j y) * g) x) w = _
+    rw [hmul_fd.fderiv]
+    simp only [add_apply, smul_apply, sum_apply, ContinuousLinearMap.comp_apply,
+      Complex.ofRealCLM_apply, innerSL_apply_apply, smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat]
+    have hsum_split :
+        (∑ j ∈ Finset.range (M + 1), z ^ j * P' j x) =
+          (∑ j ∈ Finset.range M, z ^ j * fderiv ℝ (P j) x w) +
+          (∑ j ∈ Finset.range M,
+            z ^ j * P j x * (π * I * z * (((2 : ℝ) * inner ℝ x w : ℝ) : ℂ))) := by
+      have hA : ∑ j ∈ Finset.range (M + 1),
+          z ^ j * (if j < M then fderiv ℝ (P j) x w else 0) =
+          ∑ j ∈ Finset.range M, z ^ j * fderiv ℝ (P j) x w := by
+        rw [Finset.sum_range_succ]
+        simp only [lt_self_iff_false, ↓reduceIte, mul_zero, add_zero]
+        refine Finset.sum_congr rfl fun j hj => ?_
+        rw [Finset.mem_range] at hj; simp [hj]
+      have hB : ∑ j ∈ Finset.range (M + 1),
+          z ^ j * (if 0 < j ∧ j ≤ M then
+            π * I * (((2 : ℝ) * inner ℝ x w : ℝ) : ℂ) * P (j - 1) x else 0) =
+          ∑ j ∈ Finset.range M,
+            z ^ j * P j x * (π * I * z * (((2 : ℝ) * inner ℝ x w : ℝ) : ℂ)) := by
+        rw [Finset.sum_range_succ']
+        simp only [lt_self_iff_false, false_and, ↓reduceIte, mul_zero, add_zero]
+        refine Finset.sum_congr rfl fun j hj => ?_
+        rw [Finset.mem_range] at hj
+        have hcond : 0 < j + 1 ∧ j + 1 ≤ M := ⟨Nat.succ_pos j, hj⟩
+        simp only [hcond, and_self, ↓reduceIte, Nat.add_sub_cancel, pow_succ]
+        ring
+      have hsum_add : (∑ j ∈ Finset.range (M + 1), z ^ j * P' j x) =
+          (∑ j ∈ Finset.range (M + 1), z ^ j * (if j < M then fderiv ℝ (P j) x w else 0)) +
+          (∑ j ∈ Finset.range (M + 1), z ^ j * (if 0 < j ∧ j ≤ M then
+            π * I * (((2 : ℝ) * inner ℝ x w : ℝ) : ℂ) * P (j - 1) x else 0)) := by
+        rw [← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        simp only [P', mul_add]
+      rw [hsum_add, hA, hB]
+    rw [hsum_split, add_mul, Finset.sum_mul, Finset.sum_mul, add_comm]
+    dsimp only [g]
+    rw [Finset.mul_sum]
+    congr 1
+    · exact Finset.sum_congr rfl fun j _ => by ring
+    · rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun j _ => by ring
+
+/-- The `q`-th Fréchet derivative of `y ↦ cexp (π i z ‖y‖^2)` is entire in `z : ℂ`. -/
+private lemma differentiable_iteratedFDeriv_gaussian (q : ℕ) (x : E24) (v : Fin q → E24) :
+    Differentiable ℂ (fun z : ℂ =>
+      iteratedFDeriv ℝ q (fun y : E24 => cexp (π * I * z * ((‖y‖ ^ 2 : ℝ) : ℂ))) x v) := by
+  obtain ⟨M, P, _, hP⟩ := exists_poly_rep_iteratedFDeriv_gaussian q v
+  have heq : (fun z : ℂ =>
+      iteratedFDeriv ℝ q (fun y : E24 => cexp (π * I * z * ((‖y‖ ^ 2 : ℝ) : ℂ))) x v) =
+      fun z => (∑ j ∈ Finset.range M, z ^ j * P j x) *
+        cexp (π * I * z * ((‖x‖ ^ 2 : ℝ) : ℂ)) := by
+    ext z; exact hP z x
+  rw [heq]
+  refine Differentiable.mul ?_ ?_
+  · exact Differentiable.fun_sum fun j _ => (differentiable_id.pow j).mul (differentiable_const _)
+  · exact ((differentiable_const _).mul differentiable_id |>.mul (differentiable_const _)).cexp
+
+/-- Complex differentiability in `τ : ℍ` of `iteratedFDeriv ℝ q (gaussianComplexSchwartz τ) x v`. -/
+private lemma differentiableAt_iteratedFDeriv_gaussianComplex (q : ℕ) (x : E24) (v : Fin q → E24)
+    (τ : ℍ) :
+    DifferentiableAt ℂ (fun w : ℂ =>
+      iteratedFDeriv ℝ q (gaussianComplexSchwartz (ofComplex w)) x v) (τ : ℂ) := by
+  have hd := (differentiable_iteratedFDeriv_gaussian q x v) (τ : ℂ)
+  refine hd.congr_of_eventuallyEq ?_
+  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos] with w hw
+  have hof : ((ofComplex w : ℍ) : ℂ) = w := by
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos hw]
+  have hfun : (gaussianComplexSchwartz (ofComplex w) : E24 → ℂ) =
+      fun y : E24 => cexp (π * I * w * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+    ext y; simp [gaussianComplexSchwartz_apply, hof]
+  rw [hfun]
+
+private lemma seminorm_smul_complex (p q : ℕ) (c : ℂ) (g : 𝓢(E24, ℂ)) :
+    SchwartzMap.seminorm ℝ p q (c • g) = ‖c‖ * SchwartzMap.seminorm ℝ p q g := by
+  rw [seminorm_real_eq_complex, seminorm_real_eq_complex, map_smul_eq_mul]
+
+private lemma iteratedFDeriv_schwartz_add (q : ℕ) (f₁ f₂ : 𝓢(E24, ℂ)) (x : E24) (v : Fin q → E24) :
+    iteratedFDeriv ℝ q (f₁ + f₂ : 𝓢(E24, ℂ)) x v =
+      iteratedFDeriv ℝ q f₁ x v + iteratedFDeriv ℝ q f₂ x v := by
+  change iteratedFDeriv ℝ q ((f₁ : E24 → ℂ) + (f₂ : E24 → ℂ)) x v = _
+  rw [iteratedFDeriv_add (f₁.smooth q) (f₂.smooth q)]; rfl
+
+private lemma iteratedFDeriv_schwartz_sub (q : ℕ) (f₁ f₂ : 𝓢(E24, ℂ)) (x : E24) (v : Fin q → E24) :
+    iteratedFDeriv ℝ q (f₁ - f₂ : 𝓢(E24, ℂ)) x v =
+      iteratedFDeriv ℝ q f₁ x v - iteratedFDeriv ℝ q f₂ x v := by
+  change iteratedFDeriv ℝ q ((f₁ : E24 → ℂ) - (f₂ : E24 → ℂ)) x v = _
+  rw [iteratedFDeriv_sub (f₁.smooth q) (f₂.smooth q)]; rfl
+
+private lemma iteratedFDeriv_schwartz_neg (q : ℕ) (f₁ : 𝓢(E24, ℂ)) (x : E24) (v : Fin q → E24) :
+    iteratedFDeriv ℝ q (-f₁ : 𝓢(E24, ℂ)) x v = -iteratedFDeriv ℝ q f₁ x v := by
+  change iteratedFDeriv ℝ q (-(f₁ : E24 → ℂ)) x v = _
+  rw [iteratedFDeriv_neg]; rfl
+
+private lemma iteratedFDeriv_schwartz_smul (q : ℕ) (a : ℂ) (f₁ : 𝓢(E24, ℂ)) (x : E24)
+    (v : Fin q → E24) :
+    iteratedFDeriv ℝ q (a • f₁ : 𝓢(E24, ℂ)) x v = a * iteratedFDeriv ℝ q f₁ x v := by
+  change iteratedFDeriv ℝ q (a • (f₁ : E24 → ℂ)) x v = _
+  rw [iteratedFDeriv_const_smul_apply (f₁.smooth q).contDiffAt]; rfl
+
+private lemma qmp_add_one_Ioc_Icc :
+    MeasureTheory.QuasiMeasurePreserving (fun x : ℝ => x + 1)
+      (volume.restrict (Set.Ioc (-1) 0)) (volume.restrict (Set.Icc (-1) 1)) := by
+  have hm : Measurable (fun x : ℝ => x + 1) := measurable_id.add_const 1
+  refine ⟨hm.aemeasurable, ?_⟩
+  have hmap : Measure.map (fun x : ℝ => x + 1) volume = volume :=
+    MeasureTheory.map_add_right_eq_self volume 1
+  refine Measure.AbsolutelyContinuous.mk fun E hE hE0 => ?_
+  rw [Measure.map_apply hm hE, Measure.restrict_apply (hm hE)]
+  rw [Measure.restrict_apply hE] at hE0
+  have hsub : (fun x : ℝ => x + 1) ⁻¹' E ∩ Set.Ioc (-1 : ℝ) 0 ⊆
+      (fun x : ℝ => x + 1) ⁻¹' (E ∩ Set.Icc (-1 : ℝ) 1) := fun x ⟨hxE, hx⟩ =>
+    ⟨hxE, by linarith [hx.1], by linarith [hx.2]⟩
+  refine le_antisymm ?_ bot_le
+  calc volume ((fun x : ℝ => x + 1) ⁻¹' E ∩ Set.Ioc (-1 : ℝ) 0)
+      ≤ volume ((fun x : ℝ => x + 1) ⁻¹' (E ∩ Set.Icc (-1 : ℝ) 1)) := measure_mono hsub
+    _ = Measure.map (fun x : ℝ => x + 1) volume (E ∩ Set.Icc (-1 : ℝ) 1) :=
+        (Measure.map_apply hm (hE.inter measurableSet_Icc)).symm
+    _ = 0 := by rw [hmap, hE0]
+
+private lemma qmp_sub_one_Ioc_Icc :
+    MeasureTheory.QuasiMeasurePreserving (fun x : ℝ => x - 1)
+      (volume.restrict (Set.Ioc 0 1)) (volume.restrict (Set.Icc (-1) 1)) := by
+  have hm : Measurable (fun x : ℝ => x - 1) := measurable_id.sub_const 1
+  refine ⟨hm.aemeasurable, ?_⟩
+  have hmap : Measure.map (fun x : ℝ => x - 1) volume = volume := by
+    simpa [sub_eq_add_neg] using MeasureTheory.map_add_right_eq_self volume (-1 : ℝ)
+  refine Measure.AbsolutelyContinuous.mk fun E hE hE0 => ?_
+  rw [Measure.map_apply hm hE, Measure.restrict_apply (hm hE)]
+  rw [Measure.restrict_apply hE] at hE0
+  have hsub : (fun x : ℝ => x - 1) ⁻¹' E ∩ Set.Ioc (0 : ℝ) 1 ⊆
+      (fun x : ℝ => x - 1) ⁻¹' (E ∩ Set.Icc (-1 : ℝ) 1) := fun x ⟨hxE, hx⟩ =>
+    ⟨hxE, by linarith [hx.1], by linarith [hx.2]⟩
+  refine le_antisymm ?_ bot_le
+  calc volume ((fun x : ℝ => x - 1) ⁻¹' E ∩ Set.Ioc (0 : ℝ) 1)
+      ≤ volume ((fun x : ℝ => x - 1) ⁻¹' (E ∩ Set.Icc (-1 : ℝ) 1)) := measure_mono hsub
+    _ = Measure.map (fun x : ℝ => x - 1) volume (E ∩ Set.Icc (-1 : ℝ) 1) :=
+        (Measure.map_apply hm (hE.inter measurableSet_Icc)).symm
+    _ = 0 := by rw [hmap, hE0]
+
+private lemma inv_detour_props {Y : ℝ} (hY : 0 < Y) (Ytop c : ℝ) (z : ℂ)
+    (hre : |z.re| ≤ 1 / 3) (hz1 : Y⁻¹ ≤ z.im) (hz2 : z.im ≤ Ytop) :
+    Y⁻¹ / ((1 / 3 : ℝ) ^ 2 + Ytop ^ 2) ≤ ((c : ℂ) - z⁻¹).im ∧
+      ‖(c : ℂ) - z⁻¹‖ ≤ |c| + Y ∧ ‖(z ^ 12)⁻¹‖ ≤ Y ^ 12 := by
+  have hYinv : 0 < Y⁻¹ := inv_pos.mpr hY
+  have hz_im : 0 < z.im := hYinv.trans_le hz1
+  have hz_norm_ge : Y⁻¹ ≤ ‖z‖ :=
+    hz1.trans ((abs_of_pos hz_im).symm.trans_le (Complex.abs_im_le_norm z))
+  have hz_nsq_le : Complex.normSq z ≤ (1 / 3 : ℝ) ^ 2 + Ytop ^ 2 := by
+    rw [Complex.normSq_apply]
+    have hre2 : z.re * z.re ≤ (1 / 3 : ℝ) ^ 2 := by nlinarith [sq_abs z.re, abs_nonneg z.re]
+    nlinarith
+  have hz_nsq_pos : 0 < Complex.normSq z := Complex.normSq_pos.mpr fun h => by
+    rw [h, Complex.zero_im] at hz_im; exact lt_irrefl 0 hz_im
+  refine ⟨?_, ?_, ?_⟩
+  · have him : ((c : ℂ) - z⁻¹).im = z.im / Complex.normSq z := by simp [Complex.inv_im]; ring
+    rw [him]
+    exact (div_le_div_iff₀ (by positivity) hz_nsq_pos).mpr (by nlinarith)
+  · calc ‖(c : ℂ) - z⁻¹‖ ≤ ‖(c : ℂ)‖ + ‖z⁻¹‖ := norm_sub_le _ _
+      _ = |c| + ‖z‖⁻¹ := by simp [Complex.norm_real]
+      _ ≤ |c| + (Y⁻¹)⁻¹ := by gcongr
+      _ = |c| + Y := by simp
+  · rw [norm_inv, norm_pow, inv_le_iff_one_le_mul₀ (pow_pos (hYinv.trans_le hz_norm_ge) 12)]
+    have h1 : 1 = (Y * Y⁻¹) ^ 12 := by rw [mul_inv_cancel₀ hY.ne', one_pow]
+    rw [h1, mul_pow]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hYinv.le hz_norm_ge 12) (by positivity)
+
+/-- Quantitative Schwartz-space constructor for a compact-interval Gaussian integral
+`x ↦ ∫ t in a..b, w t * cexp (π i (γ t) ‖x‖^2)`. -/
+private lemma exists_schwartzMap_seg {a b lam Mγ C : ℝ} (hab : a ≤ b) (hlam : 0 < lam)
+    (hC : 0 ≤ C) {w γ : ℝ → ℂ}
+    (hw_meas : AEStronglyMeasurable w (volume.restrict (Set.Ioc a b)))
+    (hw_bd : ∀ t ∈ Set.Ioc a b, ‖w t‖ ≤ C)
+    (hγ_meas : AEStronglyMeasurable γ (volume.restrict (Set.Ioc a b)))
+    (hγ_im : ∀ t ∈ Set.Ioc a b, lam ≤ (γ t).im)
+    (hγ_norm : ∀ t ∈ Set.Ioc a b, ‖γ t‖ ≤ Mγ) :
+    ∃ f : 𝓢(E24, ℂ),
+      (∀ x, f x = ∫ t in a..b, w t * cexp (π * I * γ t * ((‖x‖ ^ 2 : ℝ) : ℂ))) ∧
+      Radial f ∧
+      (∀ q x, iteratedFDeriv ℝ q f x = ∫ t in Set.Ioc a b,
+        w t • iteratedFDeriv ℝ q
+          (fun y : E24 => cexp (π * I * γ t * ((‖y‖ ^ 2 : ℝ) : ℂ))) x) ∧
+      (∀ p q, SchwartzMap.seminorm ℝ p q f ≤
+        schwartzGaussianConst 24 p q (π * lam) * (b - a) * C * Real.exp (π * lam) *
+          (1 + π * Mγ) ^ q) := by
+  by_cases hlt : a < b
+  swap
+  · have hba : b = a := le_antisymm (not_lt.mp hlt) hab
+    subst hba
+    refine ⟨0, fun x => by simp, fun _ _ _ => rfl, fun q x => by
+      simp only [Set.Ioc_self, Measure.restrict_empty, integral_zero_measure]; ext v; simp,
+      fun p q => by simp⟩
+  have hMγ0 : 0 ≤ Mγ := (norm_nonneg (γ b)).trans (hγ_norm b ⟨hlt, le_rfl⟩)
+  have hlam_pos : 0 < π * lam := mul_pos Real.pi_pos hlam
+  let wt : ℝ → ℝ := fun _ => C * Real.exp (π * lam)
+  obtain ⟨f, hfx, hfrad, hfd, hfsem⟩ :=
+    exists_schwartzMap_gaussianIntegral_quant 24 (w := wt) measurableSet_Ioc hw_meas hγ_meas
+      (fun t ht => lt_of_lt_of_le hlam (hγ_im t ht))
+      (fun p q => by
+        refine (integrableOn_const (hs := measure_Ioc_lt_top.ne)
+          (C := C * (1 + π * Mγ) ^ p * (1 + lam⁻¹ ^ q))).mono' ?_ ?_
+        · exact ((hw_meas.norm.mul
+            ((aestronglyMeasurable_const.add
+              (aestronglyMeasurable_const.mul hγ_meas.norm)).pow p)).mul
+            (aestronglyMeasurable_const.add
+              (((Complex.continuous_im.comp_aestronglyMeasurable
+                hγ_meas).aemeasurable.inv.pow_const q).aestronglyMeasurable)))
+        · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+          have him : 0 < (γ t).im := lt_of_lt_of_le hlam (hγ_im t ht)
+          rw [Real.norm_of_nonneg (by positivity)]
+          have h1 := hw_bd t ht
+          have h2 : (1 + π * ‖γ t‖) ^ p ≤ (1 + π * Mγ) ^ p :=
+            pow_le_pow_left₀ (by positivity) (by gcongr; exact hγ_norm t ht) p
+          have h3 : (γ t).im⁻¹ ^ q ≤ lam⁻¹ ^ q :=
+            pow_le_pow_left₀ (inv_nonneg.mpr him.le) (inv_anti₀ hlam (hγ_im t ht)) q
+          gcongr)
+      hlam_pos
+      (fun q => by
+        refine (integrableOn_const (hs := measure_Ioc_lt_top.ne)
+          (C := C * Real.exp (π * lam) * (1 + π * Mγ) ^ q)).mono' ?_ ?_
+        · exact aestronglyMeasurable_const.mul
+            ((aestronglyMeasurable_const.add
+              (aestronglyMeasurable_const.mul hγ_meas.norm)).pow q)
+        · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+          have hwt0 : 0 ≤ wt t := by simp only [wt]; positivity
+          rw [Real.norm_of_nonneg (by positivity)]
+          have h2 : (1 + π * ‖γ t‖) ^ q ≤ (1 + π * Mγ) ^ q :=
+            pow_le_pow_left₀ (by positivity) (by gcongr; exact hγ_norm t ht) q
+          simp only [wt]; gcongr)
+      (fun t ht r _ => by
+        have hsq : r ≤ 1 + r ^ 2 := by nlinarith [sq_nonneg (r - 1 / 2)]
+        have h1 : -π * (γ t).im * r ^ 2 ≤ -π * lam * r ^ 2 := by
+          have : π * lam * r ^ 2 ≤ π * (γ t).im * r ^ 2 := by
+            have := mul_le_mul_of_nonneg_left (hγ_im t ht) Real.pi_pos.le
+            exact mul_le_mul_of_nonneg_right this (sq_nonneg r)
+          linarith
+        have hexp : Real.exp (-π * (γ t).im * r ^ 2) ≤
+            Real.exp (π * lam) * Real.exp (-(π * lam) * r) := by
+          rw [← Real.exp_add]
+          exact Real.exp_le_exp.mpr (by nlinarith [hlam_pos, hsq, h1])
+        calc ‖w t‖ * Real.exp (-π * (γ t).im * r ^ 2)
+            ≤ C * (Real.exp (π * lam) * Real.exp (-(π * lam) * r)) :=
+              mul_le_mul (hw_bd t ht) hexp (Real.exp_pos _).le hC
+          _ = wt t * Real.exp (-(π * lam) * r) := by simp only [wt]; ring)
+  refine ⟨f, fun x => by rw [intervalIntegral.integral_of_le hab, hfx x], hfrad, hfd, fun p q => ?_⟩
+  have hle_int : (∫ t in Set.Ioc a b, wt t * (1 + π * ‖γ t‖) ^ q) ≤
+      (b - a) * (C * Real.exp (π * lam) * (1 + π * Mγ) ^ q) := by
+    have hint1 : IntegrableOn (fun t => wt t * (1 + π * ‖γ t‖) ^ q) (Set.Ioc a b) volume := by
+      refine (integrableOn_const (hs := measure_Ioc_lt_top.ne)
+        (C := C * Real.exp (π * lam) * (1 + π * Mγ) ^ q)).mono' ?_ ?_
+      · exact aestronglyMeasurable_const.mul
+          ((aestronglyMeasurable_const.add
+            (aestronglyMeasurable_const.mul hγ_meas.norm)).pow q)
+      · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+        have hwt0 : 0 ≤ wt t := by simp only [wt]; positivity
+        rw [Real.norm_of_nonneg (by positivity)]
+        have h1 : (1 + π * ‖γ t‖) ^ q ≤ (1 + π * Mγ) ^ q :=
+          pow_le_pow_left₀ (by positivity) (by gcongr; exact hγ_norm t ht) q
+        simp only [wt]; gcongr
+    calc ∫ t in Set.Ioc a b, wt t * (1 + π * ‖γ t‖) ^ q
+        ≤ ∫ _ in Set.Ioc a b, C * Real.exp (π * lam) * (1 + π * Mγ) ^ q := by
+          refine setIntegral_mono_on hint1 (integrableOn_const (hs := measure_Ioc_lt_top.ne))
+            measurableSet_Ioc fun t ht => ?_
+          have h1 : (1 + π * ‖γ t‖) ^ q ≤ (1 + π * Mγ) ^ q :=
+            pow_le_pow_left₀ (by positivity) (by gcongr; exact hγ_norm t ht) q
+          simp only [wt]; gcongr
+      _ = (b - a) * (C * Real.exp (π * lam) * (1 + π * Mγ) ^ q) := by
+          rw [setIntegral_const, Measure.real, Real.volume_Ioc,
+            ENNReal.toReal_ofReal (sub_nonneg.mpr hab), smul_eq_mul]
+  have hconst := schwartzGaussianConst_pos 24 p q hlam_pos
+  calc SchwartzMap.seminorm ℝ p q f
+      ≤ schwartzGaussianConst 24 p q (π * lam) *
+          ∫ t in Set.Ioc a b, wt t * (1 + π * ‖γ t‖) ^ q := hfsem p q
+    _ ≤ schwartzGaussianConst 24 p q (π * lam) *
+          ((b - a) * (C * Real.exp (π * lam) * (1 + π * Mγ) ^ q)) := by gcongr
+    _ = schwartzGaussianConst 24 p q (π * lam) * (b - a) * C * Real.exp (π * lam) *
+          (1 + π * Mγ) ^ q := by ring
+
+/-- The seminorm constant of `exists_schwartzMap_vertDetourPiece` (it depends only on `Y`, `Ytop`
+and the shift `c`, not on the kernel). -/
+private def vertDetourK (Y Ytop c : ℝ) : ℕ → ℕ → ℝ := fun p q =>
+  schwartzGaussianConst 24 p q (π * (Y⁻¹ / ((1 / 3 : ℝ) ^ 2 + Ytop ^ 2))) * (2 / 3 + (Ytop - Y⁻¹)) *
+      Y ^ 12 * Real.exp (π * (Y⁻¹ / ((1 / 3 : ℝ) ^ 2 + Ytop ^ 2))) * (1 + π * (|c| + Y)) ^ q +
+    schwartzGaussianConst 24 p q π *
+      (∫ u in Set.Ioi Ytop, Ytop⁻¹ ^ 12 * Real.exp (-(π / 2) * u) * (1 + π * (|c| + Ytop⁻¹)) ^ q)
+
+/-- The seminorm constant of `exists_schwartzMap_TrectDetourVert` (kernel-independent). -/
+private def trectDetourVertK (Y Ytop : ℝ) : ℕ → ℕ → ℝ := fun p q =>
+  (1 / 2 : ℝ) * (vertDetourK Y Ytop (-1) p q + vertDetourK Y Ytop 1 p q +
+    2 * vertDetourK Y Ytop 0 p q +
+    2 * schwartzGaussianConst 24 p q (π * Y) * Real.exp (π * Y) * (1 + π * (1 + Y)) ^ q +
+    2 * schwartzGaussianConst 24 p q (π * Y) *
+      (∫ t in Set.Ioi Y, Real.exp (-(π / 2) * t) * (1 + π * t) ^ q))
+
+/-- Pointwise rectangular contour operator with left-detoured vertical ray `TvertDetourVal`. -/
+private def TrectDetourVertVal (s : Sector) (Y Ytop : ℝ) (φ g3 : ℍ → ℂ) (r2 : ℝ) : ℂ :=
+  (1 / 2 : ℂ) *
+    ((cexp (-π * I * (r2 : ℂ)) + cexp (π * I * (r2 : ℂ)) - 2) * TvertDetourVal s Y Ytop φ r2 +
+      ThorLVal Y g3 r2 + ThorRVal Y g3 r2 + TupVal Y φ r2)
+
+/-- Pointwise rectangular contour operator with both `Tvert` and `Tup` left-detoured. -/
+private def TrectDetourBothVal (s : Sector) (Y Ytop : ℝ) (φ g3 : ℍ → ℂ) (r2 : ℝ) : ℂ :=
+  (1 / 2 : ℂ) *
+    ((cexp (-π * I * (r2 : ℂ)) + cexp (π * I * (r2 : ℂ)) - 2) * TvertDetourVal s Y Ytop φ r2 +
+      ThorLVal Y g3 r2 + ThorRVal Y g3 r2 + TupDetourVal Y Ytop φ r2)
+
+/-- The segment part of `vertDetourK`. -/
+private def vertDetourSegK (Y Ytop c : ℝ) : ℕ → ℕ → ℝ := fun p q =>
+  schwartzGaussianConst 24 p q (π * (Y⁻¹ / ((1 / 3 : ℝ) ^ 2 + Ytop ^ 2))) * (2 / 3 + (Ytop - Y⁻¹)) *
+    Y ^ 12 * Real.exp (π * (Y⁻¹ / ((1 / 3 : ℝ) ^ 2 + Ytop ^ 2))) * (1 + π * (|c| + Y)) ^ q
+
+/-- The ray part of `vertDetourK`. -/
+private def vertDetourTailK (Ytop c : ℝ) : ℕ → ℕ → ℝ := fun p q =>
+  schwartzGaussianConst 24 p q π *
+    (∫ u in Set.Ioi Ytop, Ytop⁻¹ ^ 12 * Real.exp (-(π / 2) * u) * (1 + π * (|c| + Ytop⁻¹)) ^ q)
+
+private lemma vertDetourK_eq (Y Ytop c : ℝ) (p q : ℕ) :
+    vertDetourK Y Ytop c p q = vertDetourSegK Y Ytop c p q + vertDetourTailK Ytop c p q := rfl
+
+/-- Quantitative Schwartz-space constructor for the detoured vertical piece `TvertDetourVal`
+shifted by real `c` (i.e. multiplying by `cexp (π i c ‖x‖^2)`), with separate constants `C` for
+the three segments and `Ct` for the vertical ray above `Ytop`. -/
+private lemma exists_schwartzMap_vertDetourPiece_two (s : Sector) {Y Ytop C Ct : ℝ}
+    (hY : 0 < Y) (hYtop : Y⁻¹ < Ytop) (hC : 0 ≤ C) (hCt : 0 ≤ Ct) (c : ℝ) {φ : ℍ → ℂ}
+    (hbot_meas : AEStronglyMeasurable (fun x : ℝ => φ (ofComplex ((x : ℂ) + (Y⁻¹ : ℂ) * I)))
+      (volume.restrict (Set.Ioc (-1 / 3 : ℝ) 0)))
+    (hbot_bd : ∀ x ∈ Set.Ioc (-1 / 3 : ℝ) 0,
+      ‖φ (ofComplex ((x : ℂ) + (Y⁻¹ : ℂ) * I))‖ ≤ C)
+    (hleft_meas : AEStronglyMeasurable (fun y : ℝ => φ (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I)))
+      (volume.restrict (Set.Ioc Y⁻¹ Ytop)))
+    (hleft_bd : ∀ y ∈ Set.Ioc Y⁻¹ Ytop,
+      ‖φ (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I))‖ ≤ C)
+    (htop_meas : AEStronglyMeasurable (fun x : ℝ => φ (ofComplex ((x : ℂ) + (Ytop : ℂ) * I)))
+      (volume.restrict (Set.Ioc (-1 / 3 : ℝ) 0)))
+    (htop_bd : ∀ x ∈ Set.Ioc (-1 / 3 : ℝ) 0,
+      ‖φ (ofComplex ((x : ℂ) + (Ytop : ℂ) * I))‖ ≤ C)
+    (hray_meas : AEStronglyMeasurable (fun u : ℝ => φ (ofComplex (I * (u : ℂ))))
+      (volume.restrict (Set.Ioi Ytop)))
+    (hray_bd : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi Ytop)),
+      ‖φ (ofComplex (I * (u : ℂ)))‖ ≤ Ct * Real.exp (-π * u)) :
+    ∃ f : 𝓢(E24, ℂ),
+      (∀ x, f x = cexp (π * I * (c : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ)) *
+        TvertDetourVal s Y Ytop φ (‖x‖ ^ 2)) ∧
+      Radial f ∧
+      (∀ p q, SchwartzMap.seminorm ℝ p q f ≤
+        vertDetourSegK Y Ytop c p q * C + vertDetourTailK Ytop c p q * Ct) := by
+  have hYinv : 0 < Y⁻¹ := inv_pos.mpr hY
+  have hYtop0 : 0 < Ytop := hYinv.trans hYtop
+  have hsign1 : ‖s.sign‖ = 1 := by cases s <;> simp [Sector.sign]
+  let lam_v : ℝ := Y⁻¹ / ((1 / 3 : ℝ) ^ 2 + Ytop ^ 2)
+  have hlam_v : 0 < lam_v := by positivity
+  let M_v : ℝ := |c| + Y
+  have hM_v : 0 ≤ M_v := by positivity
+  -- Bottom segment `x ∈ [-1/3, 0]`, `w = x + Y⁻¹ * I`
+  obtain ⟨f_bot, hbot_eq, hbot_rad, _, hbot_sem⟩ := exists_schwartzMap_seg
+    (a := -1 / 3) (b := 0) (lam := lam_v) (Mγ := M_v) (C := Y ^ 12 * C)
+    (by norm_num) hlam_v (by positivity)
+    (w := fun x : ℝ =>
+      -s.sign * (((x : ℂ) + (Y⁻¹ : ℂ) * I) ^ 12)⁻¹ * φ (ofComplex ((x : ℂ) + (Y⁻¹ : ℂ) * I)))
+    (γ := fun x : ℝ => (c : ℂ) - ((x : ℂ) + (Y⁻¹ : ℂ) * I)⁻¹)
+    (by
+      have hcont : Continuous (fun x : ℝ => -s.sign * (((x : ℂ) + (Y⁻¹ : ℂ) * I) ^ 12)⁻¹) := by
+        refine continuous_const.mul (Continuous.inv₀
+          ((Complex.continuous_ofReal.add continuous_const).pow 12) fun x => pow_ne_zero 12 ?_)
+        intro h; have := congrArg Complex.im h; simp at this; linarith
+      exact hcont.aestronglyMeasurable.mul hbot_meas)
+    (fun x hx => by
+      have hp := inv_detour_props hY Ytop c ((x : ℂ) + (Y⁻¹ : ℂ) * I)
+        (by simp [abs_le]; constructor <;> linarith [hx.1, hx.2]) (by simp)
+        (by simpa using hYtop.le)
+      rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
+      exact mul_le_mul hp.2.2 (hbot_bd x hx) (norm_nonneg _) (by positivity))
+    (by
+      refine (continuous_const.sub (Continuous.inv₀
+        (Complex.continuous_ofReal.add continuous_const) fun x => ?_)).aestronglyMeasurable
+      intro h; have := congrArg Complex.im h; simp at this; linarith)
+    (fun x hx => (inv_detour_props hY Ytop c ((x : ℂ) + (Y⁻¹ : ℂ) * I)
+      (by simp [abs_le]; constructor <;> linarith [hx.1, hx.2])
+      (by simp) (by simpa using hYtop.le)).1)
+    (fun x hx => (inv_detour_props hY Ytop c ((x : ℂ) + (Y⁻¹ : ℂ) * I)
+      (by simp [abs_le]; constructor <;> linarith [hx.1, hx.2])
+      (by simp) (by simpa using hYtop.le)).2.1)
+  -- Left vertical segment `y ∈ [Y⁻¹, Ytop]`, `w = -1/3 + y * I`
+  obtain ⟨f_left, hleft_eq, hleft_rad, _, hleft_sem⟩ := exists_schwartzMap_seg
+    (a := Y⁻¹) (b := Ytop) (lam := lam_v) (Mγ := M_v) (C := Y ^ 12 * C)
+    hYtop.le hlam_v (by positivity)
+    (w := fun y : ℝ =>
+      -s.sign * (((-1 / 3 : ℂ) + (y : ℂ) * I) ^ 12)⁻¹ * φ (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I)))
+    (γ := fun y : ℝ => (c : ℂ) - ((-1 / 3 : ℂ) + (y : ℂ) * I)⁻¹)
+    (by
+      have hcont : Continuous (fun y : ℝ => -s.sign * (((-1 / 3 : ℂ) + (y : ℂ) * I) ^ 12)⁻¹) := by
+        refine continuous_const.mul (Continuous.inv₀
+          ((continuous_const.add (Complex.continuous_ofReal.mul continuous_const)).pow 12)
+          fun y => pow_ne_zero 12 ?_)
+        intro h; have := congrArg Complex.re h; norm_num at this
+      exact hcont.aestronglyMeasurable.mul hleft_meas)
+    (fun y hy => by
+      have hp := inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (y : ℂ) * I)
+        (by simp; norm_num) (by simpa using hy.1.le) (by simpa using hy.2)
+      rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
+      exact mul_le_mul hp.2.2 (hleft_bd y hy) (norm_nonneg _) (by positivity))
+    (by
+      refine (continuous_const.sub (Continuous.inv₀
+        (continuous_const.add (Complex.continuous_ofReal.mul continuous_const)) fun y => ?_))
+        |>.aestronglyMeasurable
+      intro h; have := congrArg Complex.re h; norm_num at this)
+    (fun y hy => (inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (y : ℂ) * I)
+      (by simp; norm_num) (by simpa using hy.1.le) (by simpa using hy.2)).1)
+    (fun y hy => (inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (y : ℂ) * I)
+      (by simp; norm_num) (by simpa using hy.1.le) (by simpa using hy.2)).2.1)
+  -- Top segment `x ∈ [-1/3, 0]`, `w = x + Ytop * I`
+  obtain ⟨f_top, htop_eq, htop_rad, _, htop_sem⟩ := exists_schwartzMap_seg
+    (a := -1 / 3) (b := 0) (lam := lam_v) (Mγ := M_v) (C := Y ^ 12 * C)
+    (by norm_num) hlam_v (by positivity)
+    (w := fun x : ℝ =>
+      -s.sign * (((x : ℂ) + (Ytop : ℂ) * I) ^ 12)⁻¹ * φ (ofComplex ((x : ℂ) + (Ytop : ℂ) * I)))
+    (γ := fun x : ℝ => (c : ℂ) - ((x : ℂ) + (Ytop : ℂ) * I)⁻¹)
+    (by
+      have hcont : Continuous (fun x : ℝ => -s.sign * (((x : ℂ) + (Ytop : ℂ) * I) ^ 12)⁻¹) := by
+        refine continuous_const.mul (Continuous.inv₀
+          ((Complex.continuous_ofReal.add continuous_const).pow 12) fun x => pow_ne_zero 12 ?_)
+        intro h; have := congrArg Complex.im h; simp at this; linarith
+      exact hcont.aestronglyMeasurable.mul htop_meas)
+    (fun x hx => by
+      have hp := inv_detour_props hY Ytop c ((x : ℂ) + (Ytop : ℂ) * I)
+        (by simp [abs_le]; constructor <;> linarith [hx.1, hx.2]) (by simpa using hYtop.le)
+        (by simp)
+      rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
+      exact mul_le_mul hp.2.2 (htop_bd x hx) (norm_nonneg _) (by positivity))
+    (by
+      refine (continuous_const.sub (Continuous.inv₀
+        (Complex.continuous_ofReal.add continuous_const) fun x => ?_)).aestronglyMeasurable
+      intro h; have := congrArg Complex.im h; simp at this; linarith)
+    (fun x hx => (inv_detour_props hY Ytop c ((x : ℂ) + (Ytop : ℂ) * I)
+      (by simp [abs_le]; constructor <;> linarith [hx.1, hx.2])
+      (by simpa using hYtop.le) (by simp)).1)
+    (fun x hx => (inv_detour_props hY Ytop c ((x : ℂ) + (Ytop : ℂ) * I)
+      (by simp [abs_le]; constructor <;> linarith [hx.1, hx.2])
+      (by simpa using hYtop.le) (by simp)).2.1)
+  -- Upper vertical ray `u ∈ (Ytop, ∞)`
+  obtain ⟨f_ray, hray_eq, hray_rad, _, hray_sem⟩ :=
+    exists_schwartzMap_vertPiece hYtop0 hCt c hray_meas hray_bd
+  let f : 𝓢(E24, ℂ) := -f_bot + (I : ℂ) • f_left + f_top + (-s.sign * I) • f_ray
+  refine ⟨f, fun x => ?_, ?_, fun p q => ?_⟩
+  · simp only [f, add_apply, neg_apply, smul_apply, smul_eq_mul, hbot_eq, hleft_eq, htop_eq,
+      hray_eq, TvertDetourVal]
+    have hpull_seg : ∀ (a b : ℝ) (g : ℝ → ℂ) (γ : ℝ → ℂ),
+        cexp (π * I * (c : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ)) *
+          (∫ t in a..b, g t * cexp (π * I * γ t * ((‖x‖ ^ 2 : ℝ) : ℂ))) =
+          ∫ t in a..b, g t * cexp (π * I * ((c : ℂ) + γ t) * ((‖x‖ ^ 2 : ℝ) : ℂ)) := by
+      intro a b g γ
+      rw [← intervalIntegral.integral_const_mul]
+      refine intervalIntegral.integral_congr fun t _ => ?_
+      have he : cexp (π * I * (c : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ)) *
+          cexp (π * I * γ t * ((‖x‖ ^ 2 : ℝ) : ℂ)) =
+          cexp (π * I * ((c : ℂ) + γ t) * ((‖x‖ ^ 2 : ℝ) : ℂ)) := by
+        rw [← Complex.exp_add]; congr 1; ring
+      rw [← he]; ring
+    have hpull_ray : cexp (π * I * (c : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ)) *
+        (∫ u in Set.Ioi Ytop, ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) *
+          cexp (-π * ((‖x‖ ^ 2 : ℝ) : ℂ) / (u : ℂ))) =
+        ∫ u in Set.Ioi Ytop, ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) *
+          cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖x‖ ^ 2 : ℝ) : ℂ)) := by
+      rw [← integral_const_mul]
+      refine integral_congr_ae ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+      have huC : (u : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (hYtop0.trans hu).ne'
+      have he : cexp (π * I * (c : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ)) *
+          cexp (-π * ((‖x‖ ^ 2 : ℝ) : ℂ) / (u : ℂ)) =
+          cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖x‖ ^ 2 : ℝ) : ℂ)) := by
+        rw [← Complex.exp_add]; congr 1
+        field_simp [huC]; ring_nf; rw [Complex.I_sq]; ring
+      rw [← he]; ring
+    have hb := hpull_seg (-1 / 3) 0
+      (fun t => -s.sign * (((t : ℂ) + (Y⁻¹ : ℂ) * I) ^ 12)⁻¹ *
+        φ (ofComplex ((t : ℂ) + (Y⁻¹ : ℂ) * I)))
+      (fun t => -((t : ℂ) + (Y⁻¹ : ℂ) * I)⁻¹)
+    have hl := hpull_seg Y⁻¹ Ytop
+      (fun t => -s.sign * (((-1 / 3 : ℂ) + (t : ℂ) * I) ^ 12)⁻¹ *
+        φ (ofComplex ((-1 / 3 : ℂ) + (t : ℂ) * I)))
+      (fun t => -((-1 / 3 : ℂ) + (t : ℂ) * I)⁻¹)
+    have ht := hpull_seg (-1 / 3) 0
+      (fun t => -s.sign * (((t : ℂ) + (Ytop : ℂ) * I) ^ 12)⁻¹ *
+        φ (ofComplex ((t : ℂ) + (Ytop : ℂ) * I)))
+      (fun t => -((t : ℂ) + (Ytop : ℂ) * I)⁻¹)
+    simp only [← sub_eq_add_neg] at hb hl ht
+    rw [mul_add, mul_add, mul_add, mul_neg, hb, mul_left_comm _ I, hl, ht,
+      mul_left_comm _ (-s.sign * I), hpull_ray]
+  · intro x y hxy
+    simp only [f, add_apply, neg_apply, smul_apply, hbot_rad x y hxy, hleft_rad x y hxy,
+      htop_rad x y hxy, hray_rad x y hxy]
+  · have htri : SchwartzMap.seminorm ℝ p q f ≤
+        SchwartzMap.seminorm ℝ p q f_bot + SchwartzMap.seminorm ℝ p q f_left +
+        SchwartzMap.seminorm ℝ p q f_top + SchwartzMap.seminorm ℝ p q f_ray := by
+      have h1 := map_add_le_add (SchwartzMap.seminorm ℝ p q)
+        (-f_bot + (I : ℂ) • f_left + f_top) ((-s.sign * I) • f_ray)
+      have h2 := map_add_le_add (SchwartzMap.seminorm ℝ p q) (-f_bot + (I : ℂ) • f_left) f_top
+      have h3 := map_add_le_add (SchwartzMap.seminorm ℝ p q) (-f_bot) ((I : ℂ) • f_left)
+      have hneg : SchwartzMap.seminorm ℝ p q (-f_bot) = SchwartzMap.seminorm ℝ p q f_bot :=
+        map_neg_eq_map _ _
+      have hI : SchwartzMap.seminorm ℝ p q ((I : ℂ) • f_left) =
+          SchwartzMap.seminorm ℝ p q f_left := by
+        rw [seminorm_smul_complex, Complex.norm_I, one_mul]
+      have hsI : SchwartzMap.seminorm ℝ p q ((-s.sign * I) • f_ray) =
+          SchwartzMap.seminorm ℝ p q f_ray := by
+        rw [seminorm_smul_complex, norm_mul, norm_neg, hsign1, Complex.norm_I, mul_one, one_mul]
+      linarith
+    have hbot' := hbot_sem p q
+    have hleft' := hleft_sem p q
+    have htop' := htop_sem p q
+    have hray' := hray_sem p q
+    have h0sub : (0 : ℝ) - -1 / 3 = 1 / 3 := by norm_num
+    rw [h0sub] at hbot' htop'
+    simp only [lam_v, M_v] at hbot' hleft' htop'
+    dsimp only [vertDetourSegK, vertDetourTailK]
+    linarith
+
+/-- Quantitative Schwartz-space constructor for the detoured vertical piece `TvertDetourVal`
+shifted by real `c` (i.e. multiplying by `cexp (π i c ‖x‖^2)`). -/
+private lemma exists_schwartzMap_vertDetourPiece (s : Sector) {Y Ytop C : ℝ}
+    (hY : 0 < Y) (hYtop : Y⁻¹ < Ytop) (hC : 0 ≤ C) (c : ℝ) {φ : ℍ → ℂ}
+    (hbot_meas : AEStronglyMeasurable (fun x : ℝ => φ (ofComplex ((x : ℂ) + (Y⁻¹ : ℂ) * I)))
+      (volume.restrict (Set.Ioc (-1 / 3 : ℝ) 0)))
+    (hbot_bd : ∀ x ∈ Set.Ioc (-1 / 3 : ℝ) 0,
+      ‖φ (ofComplex ((x : ℂ) + (Y⁻¹ : ℂ) * I))‖ ≤ C)
+    (hleft_meas : AEStronglyMeasurable (fun y : ℝ => φ (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I)))
+      (volume.restrict (Set.Ioc Y⁻¹ Ytop)))
+    (hleft_bd : ∀ y ∈ Set.Ioc Y⁻¹ Ytop,
+      ‖φ (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I))‖ ≤ C)
+    (htop_meas : AEStronglyMeasurable (fun x : ℝ => φ (ofComplex ((x : ℂ) + (Ytop : ℂ) * I)))
+      (volume.restrict (Set.Ioc (-1 / 3 : ℝ) 0)))
+    (htop_bd : ∀ x ∈ Set.Ioc (-1 / 3 : ℝ) 0,
+      ‖φ (ofComplex ((x : ℂ) + (Ytop : ℂ) * I))‖ ≤ C)
+    (hray_meas : AEStronglyMeasurable (fun u : ℝ => φ (ofComplex (I * (u : ℂ))))
+      (volume.restrict (Set.Ioi Ytop)))
+    (hray_bd : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi Ytop)),
+      ‖φ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u)) :
+    ∃ K : ℕ → ℕ → ℝ, K = vertDetourK Y Ytop c ∧ (∀ p q, 0 ≤ K p q) ∧
+      ∃ f : 𝓢(E24, ℂ),
+        (∀ x, f x = cexp (π * I * (c : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ)) *
+          TvertDetourVal s Y Ytop φ (‖x‖ ^ 2)) ∧
+        Radial f ∧
+        (∀ p q, SchwartzMap.seminorm ℝ p q f ≤ K p q * C) := by
+  obtain ⟨f, hf, hrad, hsem⟩ := exists_schwartzMap_vertDetourPiece_two s hY hYtop hC hC c
+    hbot_meas hbot_bd hleft_meas hleft_bd htop_meas htop_bd hray_meas hray_bd
+  refine ⟨_, rfl, fun p q => ?_, f, hf, hrad, fun p q => ?_⟩
+  · have hYinv : 0 < Y⁻¹ := inv_pos.mpr hY
+    have hYtop0 : 0 < Ytop := hYinv.trans hYtop
+    have hpos1 := schwartzGaussianConst_pos 24 p q
+      (mul_pos Real.pi_pos (show 0 < Y⁻¹ / ((1 / 3 : ℝ) ^ 2 + Ytop ^ 2) by positivity))
+    have hpos2 := schwartzGaussianConst_pos 24 p q Real.pi_pos
+    have hint_nn : 0 ≤ ∫ u in Set.Ioi Ytop,
+        Ytop⁻¹ ^ 12 * Real.exp (-(π / 2) * u) * (1 + π * (|c| + Ytop⁻¹)) ^ q :=
+      setIntegral_nonneg measurableSet_Ioi fun u _ => by positivity
+    have h1 : 0 ≤ 2 / 3 + (Ytop - Y⁻¹) := by linarith
+    rw [vertDetourK_eq]; dsimp only [vertDetourSegK, vertDetourTailK]
+    positivity
+  · rw [vertDetourK_eq, add_mul]; exact hsem p q
+
+/-- The segment part of the seminorm constant of `TupDetourVal`. -/
+private def upDetourSegK (Y Ytop : ℝ) : ℕ → ℕ → ℝ := fun p q =>
+  2 * schwartzGaussianConst 24 p q (π * Y) * (2 / 3 + (Ytop - Y)) * Real.exp (π * Y) *
+    (1 + π * (1 / 3 + Ytop)) ^ q
+
+/-- The ray part of the seminorm constant of `TupDetourVal`. -/
+private def upDetourTailK (Ytop : ℝ) : ℕ → ℕ → ℝ := fun p q =>
+  2 * schwartzGaussianConst 24 p q (π * Ytop) *
+    (∫ t in Set.Ioi Ytop, Real.exp (-(π / 2) * t) * (1 + π * t) ^ q)
+
+/-- Quantitative Schwartz-space constructor for the detoured upper piece `TupDetourVal`, with
+separate constants `C` for the segments and `Ct` for the ray above `Ytop`. -/
+private lemma exists_schwartzMap_upDetourPiece_two {Y Ytop C Ct : ℝ}
+    (hY : 0 < Y) (hYtop : Y < Ytop) (hC : 0 ≤ C) (hCt : 0 ≤ Ct) {φ : ℍ → ℂ}
+    (hbot_meas : AEStronglyMeasurable (fun x : ℝ => φ (ofComplex ((x : ℂ) + (Y : ℂ) * I)))
+      (volume.restrict (Set.Ioc (-1 / 3 : ℝ) 0)))
+    (hbot_bd : ∀ x ∈ Set.Ioc (-1 / 3 : ℝ) 0, ‖φ (ofComplex ((x : ℂ) + (Y : ℂ) * I))‖ ≤ C)
+    (hleft_meas : AEStronglyMeasurable (fun y : ℝ => φ (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I)))
+      (volume.restrict (Set.Ioc Y Ytop)))
+    (hleft_bd : ∀ y ∈ Set.Ioc Y Ytop, ‖φ (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I))‖ ≤ C)
+    (htop_meas : AEStronglyMeasurable (fun x : ℝ => φ (ofComplex ((x : ℂ) + (Ytop : ℂ) * I)))
+      (volume.restrict (Set.Ioc (-1 / 3 : ℝ) 0)))
+    (htop_bd : ∀ x ∈ Set.Ioc (-1 / 3 : ℝ) 0, ‖φ (ofComplex ((x : ℂ) + (Ytop : ℂ) * I))‖ ≤ C)
+    (hray_meas : AEStronglyMeasurable (fun t : ℝ => φ (ofComplex (I * (t : ℂ))))
+      (volume.restrict (Set.Ioi Ytop)))
+    (hray_bd : ∀ᵐ (t : ℝ) ∂(volume.restrict (Set.Ioi Ytop)),
+      ‖φ (ofComplex (I * (t : ℂ)))‖ ≤ Ct * Real.exp (-π * t)) :
+    ∃ f : 𝓢(E24, ℂ),
+      (∀ x, f x = TupDetourVal Y Ytop φ (‖x‖ ^ 2)) ∧
+      Radial f ∧
+      (∀ p q, SchwartzMap.seminorm ℝ p q f ≤ upDetourSegK Y Ytop p q * C +
+        upDetourTailK Ytop p q * Ct) := by
+  have hYtop0 : 0 < Ytop := hY.trans hYtop
+  let M_u : ℝ := 1 / 3 + Ytop
+  have hM_u : 0 ≤ M_u := by positivity
+  have hnorm_le : ∀ w : ℂ, |w.re| ≤ 1 / 3 → 0 ≤ w.im → w.im ≤ Ytop → ‖w‖ ≤ M_u := by
+    intro w hre hw1 hw2
+    calc ‖w‖ ≤ |w.re| + |w.im| := Complex.norm_le_abs_re_add_abs_im w
+      _ = |w.re| + w.im := by rw [abs_of_nonneg hw1]
+      _ ≤ 1 / 3 + Ytop := by linarith
+  obtain ⟨f_bot, hbot_eq, hbot_rad, _, hbot_sem⟩ := exists_schwartzMap_seg
+    (a := -1 / 3) (b := 0) (lam := Y) (Mγ := M_u) (C := C) (by norm_num) hY hC
+    (w := fun x : ℝ => φ (ofComplex ((x : ℂ) + (Y : ℂ) * I)))
+    (γ := fun x : ℝ => (x : ℂ) + (Y : ℂ) * I)
+    hbot_meas hbot_bd
+    (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+    (fun _ _ => by simp)
+    (fun x hx => hnorm_le _ (by simp [abs_le]; constructor <;> linarith [hx.1, hx.2])
+      (by simpa using hY.le) (by simpa using hYtop.le))
+  obtain ⟨f_left, hleft_eq, hleft_rad, _, hleft_sem⟩ := exists_schwartzMap_seg
+    (a := Y) (b := Ytop) (lam := Y) (Mγ := M_u) (C := C) hYtop.le hY hC
+    (w := fun y : ℝ => φ (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I)))
+    (γ := fun y : ℝ => (-1 / 3 : ℂ) + (y : ℂ) * I)
+    hleft_meas hleft_bd
+    (continuous_const.add (Complex.continuous_ofReal.mul continuous_const)).aestronglyMeasurable
+    (fun y hy => by simpa using hy.1.le)
+    (fun y hy => hnorm_le _ (by simp; norm_num) (by simpa using (hY.trans hy.1).le)
+      (by simpa using hy.2))
+  obtain ⟨f_top, htop_eq, htop_rad, _, htop_sem⟩ := exists_schwartzMap_seg
+    (a := -1 / 3) (b := 0) (lam := Y) (Mγ := M_u) (C := C) (by norm_num) hY hC
+    (w := fun x : ℝ => φ (ofComplex ((x : ℂ) + (Ytop : ℂ) * I)))
+    (γ := fun x : ℝ => (x : ℂ) + (Ytop : ℂ) * I)
+    htop_meas htop_bd
+    (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+    (fun _ _ => by simpa using hYtop.le)
+    (fun x hx => hnorm_le _ (by simp [abs_le]; constructor <;> linarith [hx.1, hx.2])
+      (by simpa using hYtop0.le) (by simp))
+  obtain ⟨f_ray, hray_eq, hray_rad, _, hray_sem⟩ :=
+    exists_schwartzMap_upPiece hYtop0 hCt hray_meas hray_bd
+  let f : 𝓢(E24, ℂ) := (2 : ℂ) • (-f_bot + (I : ℂ) • f_left + f_top) + (2 * I : ℂ) • f_ray
+  refine ⟨f, fun x => ?_, ?_, fun p q => ?_⟩
+  · simp only [f, add_apply, neg_apply, smul_apply, smul_eq_mul, hbot_eq, hleft_eq, htop_eq,
+      hray_eq, TupDetourVal]
+  · intro x y hxy
+    simp only [f, add_apply, neg_apply, smul_apply, hbot_rad x y hxy, hleft_rad x y hxy,
+      htop_rad x y hxy, hray_rad x y hxy]
+  · have htri : SchwartzMap.seminorm ℝ p q f ≤
+        2 * (SchwartzMap.seminorm ℝ p q f_bot + SchwartzMap.seminorm ℝ p q f_left +
+          SchwartzMap.seminorm ℝ p q f_top) + 2 * SchwartzMap.seminorm ℝ p q f_ray := by
+      have h1 := map_add_le_add (SchwartzMap.seminorm ℝ p q)
+        ((2 : ℂ) • (-f_bot + (I : ℂ) • f_left + f_top)) ((2 * I : ℂ) • f_ray)
+      have h2 := map_add_le_add (SchwartzMap.seminorm ℝ p q) (-f_bot + (I : ℂ) • f_left) f_top
+      have h3 := map_add_le_add (SchwartzMap.seminorm ℝ p q) (-f_bot) ((I : ℂ) • f_left)
+      have h2s : SchwartzMap.seminorm ℝ p q ((2 : ℂ) • (-f_bot + (I : ℂ) • f_left + f_top)) =
+          2 * SchwartzMap.seminorm ℝ p q (-f_bot + (I : ℂ) • f_left + f_top) := by
+        rw [seminorm_smul_complex]; norm_num
+      have h2I : SchwartzMap.seminorm ℝ p q ((2 * I : ℂ) • f_ray) =
+          2 * SchwartzMap.seminorm ℝ p q f_ray := by
+        rw [seminorm_smul_complex, norm_mul, Complex.norm_I, mul_one]; norm_num
+      have hneg : SchwartzMap.seminorm ℝ p q (-f_bot) = SchwartzMap.seminorm ℝ p q f_bot :=
+        map_neg_eq_map _ _
+      have hI : SchwartzMap.seminorm ℝ p q ((I : ℂ) • f_left) =
+          SchwartzMap.seminorm ℝ p q f_left := by
+        rw [seminorm_smul_complex, Complex.norm_I, one_mul]
+      linarith
+    have hbot' := hbot_sem p q
+    have hleft' := hleft_sem p q
+    have htop' := htop_sem p q
+    have hray' := hray_sem p q
+    have h0sub : (0 : ℝ) - -1 / 3 = 1 / 3 := by norm_num
+    rw [h0sub] at hbot' htop'
+    simp only [M_u] at hbot' hleft' htop'
+    dsimp only [upDetourSegK, upDetourTailK]
+    linarith
+
+/-- Quantitative Schwartz-space constructor for the detoured upper piece `TupDetourVal`. -/
+private lemma exists_schwartzMap_upDetourPiece {Y Ytop C : ℝ}
+    (hY : 0 < Y) (hYtop : Y < Ytop) (hC : 0 ≤ C) {φ : ℍ → ℂ}
+    (hbot_meas : AEStronglyMeasurable (fun x : ℝ => φ (ofComplex ((x : ℂ) + (Y : ℂ) * I)))
+      (volume.restrict (Set.Ioc (-1 / 3 : ℝ) 0)))
+    (hbot_bd : ∀ x ∈ Set.Ioc (-1 / 3 : ℝ) 0, ‖φ (ofComplex ((x : ℂ) + (Y : ℂ) * I))‖ ≤ C)
+    (hleft_meas : AEStronglyMeasurable (fun y : ℝ => φ (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I)))
+      (volume.restrict (Set.Ioc Y Ytop)))
+    (hleft_bd : ∀ y ∈ Set.Ioc Y Ytop, ‖φ (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I))‖ ≤ C)
+    (htop_meas : AEStronglyMeasurable (fun x : ℝ => φ (ofComplex ((x : ℂ) + (Ytop : ℂ) * I)))
+      (volume.restrict (Set.Ioc (-1 / 3 : ℝ) 0)))
+    (htop_bd : ∀ x ∈ Set.Ioc (-1 / 3 : ℝ) 0, ‖φ (ofComplex ((x : ℂ) + (Ytop : ℂ) * I))‖ ≤ C)
+    (hray_meas : AEStronglyMeasurable (fun t : ℝ => φ (ofComplex (I * (t : ℂ))))
+      (volume.restrict (Set.Ioi Ytop)))
+    (hray_bd : ∀ᵐ (t : ℝ) ∂(volume.restrict (Set.Ioi Ytop)),
+      ‖φ (ofComplex (I * (t : ℂ)))‖ ≤ C * Real.exp (-π * t)) :
+    ∃ K : ℕ → ℕ → ℝ, (∀ p q, 0 ≤ K p q) ∧
+      ∃ f : 𝓢(E24, ℂ),
+        (∀ x, f x = TupDetourVal Y Ytop φ (‖x‖ ^ 2)) ∧
+        Radial f ∧
+        (∀ p q, SchwartzMap.seminorm ℝ p q f ≤ K p q * C) := by
+  obtain ⟨f, hf, hrad, hsem⟩ := exists_schwartzMap_upDetourPiece_two hY hYtop hC hC
+    hbot_meas hbot_bd hleft_meas hleft_bd htop_meas htop_bd hray_meas hray_bd
+  refine ⟨fun p q => upDetourSegK Y Ytop p q + upDetourTailK Ytop p q, fun p q => ?_, f, hf,
+    hrad, fun p q => by rw [add_mul]; exact hsem p q⟩
+  have hYtop0 : 0 < Ytop := hY.trans hYtop
+  have h1 := schwartzGaussianConst_pos 24 p q (mul_pos Real.pi_pos hY)
+  have h2 := schwartzGaussianConst_pos 24 p q (mul_pos Real.pi_pos hYtop0)
+  have hint_nn : 0 ≤ ∫ t in Set.Ioi Ytop, Real.exp (-(π / 2) * t) * (1 + π * t) ^ q :=
+    setIntegral_nonneg measurableSet_Ioi fun t ht => by
+      have ht0 : 0 ≤ t := (hYtop0.trans ht).le; positivity
+  have h3 : 0 ≤ 2 / 3 + (Ytop - Y) := by linarith
+  dsimp only [upDetourSegK, upDetourTailK]
+  positivity
+
+/-- Quantitative Schwartz-space constructor for `TrectDetourVertVal`. -/
+private lemma exists_schwartzMap_TrectDetourVert (s : Sector) {Y Ytop C : ℝ}
+    (hY : 0 < Y) (hYtop : Y⁻¹ < Ytop) (hC : 0 ≤ C) {φ g3 : ℍ → ℂ}
+    (hbot_meas : AEStronglyMeasurable (fun x : ℝ => φ (ofComplex ((x : ℂ) + (Y⁻¹ : ℂ) * I)))
+      (volume.restrict (Set.Ioc (-1 / 3 : ℝ) 0)))
+    (hbot_bd : ∀ x ∈ Set.Ioc (-1 / 3 : ℝ) 0,
+      ‖φ (ofComplex ((x : ℂ) + (Y⁻¹ : ℂ) * I))‖ ≤ C)
+    (hleft_meas : AEStronglyMeasurable (fun y : ℝ => φ (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I)))
+      (volume.restrict (Set.Ioc Y⁻¹ Ytop)))
+    (hleft_bd : ∀ y ∈ Set.Ioc Y⁻¹ Ytop,
+      ‖φ (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I))‖ ≤ C)
+    (htop_meas : AEStronglyMeasurable (fun x : ℝ => φ (ofComplex ((x : ℂ) + (Ytop : ℂ) * I)))
+      (volume.restrict (Set.Ioc (-1 / 3 : ℝ) 0)))
+    (htop_bd : ∀ x ∈ Set.Ioc (-1 / 3 : ℝ) 0,
+      ‖φ (ofComplex ((x : ℂ) + (Ytop : ℂ) * I))‖ ≤ C)
+    (hray_meas : AEStronglyMeasurable (fun u : ℝ => φ (ofComplex (I * (u : ℂ))))
+      (volume.restrict (Set.Ioi (min Ytop Y))))
+    (hray_bd : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi (min Ytop Y))),
+      ‖φ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u))
+    (hg3_meas : AEStronglyMeasurable (fun x : ℝ => g3 (ofComplex ((x : ℂ) + (Y : ℂ) * I)))
+      (volume.restrict (Set.Icc (-1) 1)))
+    (hg3_bd : ∀ x ∈ Set.Icc (-1 : ℝ) 1, ‖g3 (ofComplex ((x : ℂ) + (Y : ℂ) * I))‖ ≤ C) :
+    ∃ K : ℕ → ℕ → ℝ, K = trectDetourVertK Y Ytop ∧ (∀ p q, 0 ≤ K p q) ∧
+      ∃ f : 𝓢(E24, ℂ),
+        (∀ x, f x = TrectDetourVertVal s Y Ytop φ g3 (‖x‖ ^ 2)) ∧
+        Radial f ∧
+        (∀ p q, SchwartzMap.seminorm ℝ p q f ≤ K p q * C) := by
+  have hsub_top : Set.Ioi Ytop ⊆ Set.Ioi (min Ytop Y) := Set.Ioi_subset_Ioi (min_le_left _ _)
+  have hsub_Y : Set.Ioi Y ⊆ Set.Ioi (min Ytop Y) := Set.Ioi_subset_Ioi (min_le_right _ _)
+  have hrm_top := hray_meas.mono_set hsub_top
+  have hrb_top := ae_restrict_of_ae_restrict_of_subset hsub_top hray_bd
+  have hrm_Y := hray_meas.mono_set hsub_Y
+  have hrb_Y := ae_restrict_of_ae_restrict_of_subset hsub_Y hray_bd
+  obtain ⟨Km, hKmd, hKm, fvm, hfvm_eq, hfvm_rad, hfvm_sem⟩ :=
+    exists_schwartzMap_vertDetourPiece s hY hYtop hC (-1)
+      hbot_meas hbot_bd hleft_meas hleft_bd htop_meas htop_bd hrm_top hrb_top
+  obtain ⟨Kp, hKpd, hKp, fvp, hfvp_eq, hfvp_rad, hfvp_sem⟩ :=
+    exists_schwartzMap_vertDetourPiece s hY hYtop hC 1
+      hbot_meas hbot_bd hleft_meas hleft_bd htop_meas htop_bd hrm_top hrb_top
+  obtain ⟨K0, hK0d, hK0, fv0, hfv0_eq, hfv0_rad, hfv0_sem⟩ :=
+    exists_schwartzMap_vertDetourPiece s hY hYtop hC 0
+      hbot_meas hbot_bd hleft_meas hleft_bd htop_meas htop_bd hrm_top hrb_top
+  have hg3_meas_L : AEStronglyMeasurable
+      (fun x : ℝ => g3 (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I)))
+      (volume.restrict (Set.Ioc (-1) 0)) :=
+    hg3_meas.comp_quasiMeasurePreserving qmp_add_one_Ioc_Icc
+  have hg3_meas_R : AEStronglyMeasurable
+      (fun x : ℝ => g3 (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I)))
+      (volume.restrict (Set.Ioc 0 1)) :=
+    hg3_meas.comp_quasiMeasurePreserving qmp_sub_one_Ioc_Icc
+  obtain ⟨fL, hfL_eq, hfL_rad, _, hfL_sem⟩ := exists_schwartzMap_horPiece
+    (a := -1) (b := 0) (by norm_num) hY hC hg3_meas_L
+    (fun x hx => hg3_bd (x + 1) ⟨by linarith [hx.1], by linarith [hx.2]⟩)
+  obtain ⟨fR, hfR_eq, hfR_rad, _, hfR_sem⟩ := exists_schwartzMap_horPiece
+    (a := 0) (b := 1) (by norm_num) hY hC hg3_meas_R
+    (fun x hx => hg3_bd (x - 1) ⟨by linarith [hx.1], by linarith [hx.2]⟩)
+  obtain ⟨fup, hfup_eq, hfup_rad, _, hfup_sem⟩ := exists_schwartzMap_upPiece hY hC hrm_Y hrb_Y
+  let f : 𝓢(E24, ℂ) :=
+    (1 / 2 : ℂ) • (fvm + fvp - (2 : ℂ) • fv0 + fL - fR + (2 * I : ℂ) • fup)
+  let K : ℕ → ℕ → ℝ := fun p q =>
+    (1 / 2 : ℝ) * (Km p q + Kp p q + 2 * K0 p q +
+      2 * schwartzGaussianConst 24 p q (π * Y) * Real.exp (π * Y) * (1 + π * (1 + Y)) ^ q +
+      2 * schwartzGaussianConst 24 p q (π * Y) *
+        (∫ t in Set.Ioi Y, Real.exp (-(π / 2) * t) * (1 + π * t) ^ q))
+  subst hKmd hKpd hK0d
+  refine ⟨K, rfl, fun p q => ?_, f, fun x => ?_, ?_, fun p q => ?_⟩
+  · have h1 := hKm p q; have h2 := hKp p q; have h3 := hK0 p q
+    have h4 := schwartzGaussianConst_pos 24 p q (mul_pos Real.pi_pos hY)
+    have h5 : 0 ≤ ∫ t in Set.Ioi Y, Real.exp (-(π / 2) * t) * (1 + π * t) ^ q :=
+      setIntegral_nonneg measurableSet_Ioi fun t ht => by
+        have ht0 : 0 ≤ t := (hY.trans ht).le; positivity
+    positivity
+  · simp only [f, smul_apply, add_apply, sub_apply, smul_eq_mul, hfvm_eq, hfvp_eq, hfv0_eq,
+      hfL_eq, hfR_eq, hfup_eq, TrectDetourVertVal, ThorLVal, ThorRVal, TupVal]
+    have h0 : cexp (π * I * ((0 : ℝ) : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ)) = 1 := by simp
+    have hm : cexp (π * I * ((-1 : ℝ) : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ)) =
+        cexp (-π * I * ((‖x‖ ^ 2 : ℝ) : ℂ)) := by congr 1; push_cast; ring
+    have hp : cexp (π * I * ((1 : ℝ) : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ)) =
+        cexp (π * I * ((‖x‖ ^ 2 : ℝ) : ℂ)) := by congr 1; push_cast; ring
+    rw [h0, hm, hp]; ring
+  · intro x y hxy
+    simp only [f, smul_apply, add_apply, sub_apply, hfvm_rad x y hxy, hfvp_rad x y hxy,
+      hfv0_rad x y hxy, hfL_rad x y hxy, hfR_rad x y hxy, hfup_rad x y hxy]
+  · have htri : SchwartzMap.seminorm ℝ p q f ≤
+        (1 / 2 : ℝ) * (SchwartzMap.seminorm ℝ p q fvm + SchwartzMap.seminorm ℝ p q fvp +
+          2 * SchwartzMap.seminorm ℝ p q fv0 + SchwartzMap.seminorm ℝ p q fL +
+          SchwartzMap.seminorm ℝ p q fR + 2 * SchwartzMap.seminorm ℝ p q fup) := by
+      rw [seminorm_smul_complex, show ‖(1 / 2 : ℂ)‖ = 1 / 2 by norm_num]
+      gcongr
+      have h1 := map_add_le_add (SchwartzMap.seminorm ℝ p q)
+        (fvm + fvp - (2 : ℂ) • fv0 + fL - fR) ((2 * I : ℂ) • fup)
+      have h2 := map_sub_le_add (SchwartzMap.seminorm ℝ p q)
+        (fvm + fvp - (2 : ℂ) • fv0 + fL) fR
+      have h3 := map_add_le_add (SchwartzMap.seminorm ℝ p q) (fvm + fvp - (2 : ℂ) • fv0) fL
+      have h4 := map_sub_le_add (SchwartzMap.seminorm ℝ p q) (fvm + fvp) ((2 : ℂ) • fv0)
+      have h5 := map_add_le_add (SchwartzMap.seminorm ℝ p q) fvm fvp
+      have h2v : SchwartzMap.seminorm ℝ p q ((2 : ℂ) • fv0) =
+          2 * SchwartzMap.seminorm ℝ p q fv0 := by rw [seminorm_smul_complex]; norm_num
+      have h2u : SchwartzMap.seminorm ℝ p q ((2 * I : ℂ) • fup) =
+          2 * SchwartzMap.seminorm ℝ p q fup := by
+        rw [seminorm_smul_complex, norm_mul, Complex.norm_I, mul_one]; norm_num
+      linarith
+    have hL' := hfL_sem p q; have hR' := hfR_sem p q; have hu' := hfup_sem p q
+    simp only [abs_neg, abs_one, abs_zero, max_eq_left zero_le_one, max_eq_right zero_le_one,
+      sub_neg_eq_add, zero_add, sub_zero, mul_one] at hL' hR'
+    have hm' := hfvm_sem p q; have hp' := hfvp_sem p q; have h0' := hfv0_sem p q
+    dsimp only [K]; linarith
+
+/-- Universal parametric holomorphy of `w ↦ iteratedFDeriv ℝ q (F w) x v` for a vertical-ray
+Schwartz piece `w ↦ vertPiece (φ w)`. -/
+private lemma differentiableAt_vertPiece_deriv {Y₀ C r : ℝ} (hY₀ : 0 < Y₀) (hC : 0 ≤ C)
+    (hr : 0 < r) (c : ℝ) {w₀ : ℂ} {φ : ℂ → ℝ → ℂ} {F : ℂ → 𝓢(E24, ℂ)}
+    (hF_eq : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ x : E24, F w x =
+      ∫ u in Set.Ioi Y₀, ((u : ℂ) ^ 12)⁻¹ * φ w u *
+        cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖x‖ ^ 2 : ℝ) : ℂ)))
+    (hφ_meas : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (φ w) (volume.restrict (Set.Ioi Y₀)))
+    (hφ_diff : ∀ u ∈ Set.Ioi Y₀, DifferentiableOn ℂ (fun w => φ w u) (Metric.ball w₀ (2 * r)))
+    (hφ_bd : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ u ∈ Set.Ioi Y₀, ‖φ w u‖ ≤ C * Real.exp (-π * u))
+    (q : ℕ) (x : E24) (v : Fin q → E24) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (F w) x v) w₀ := by
+  let G : ℝ → ℂ := fun u =>
+    iteratedFDeriv ℝ q (fun y : E24 =>
+      cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ))) x v
+  obtain ⟨d₀, K, _, hK⟩ := norm_iteratedFDeriv_gaussian_le 24 q
+  let Mv : ℝ := ∏ i, ‖v i‖
+  let C_G : ℝ := K * (1 + π * (|c| + Y₀⁻¹)) ^ q * (1 + ‖x‖) ^ (d₀ * q) * Mv
+  have hG_bd : ∀ u ∈ Set.Ioi Y₀, ‖G u‖ ≤ C_G := by
+    intro u hu
+    have hu0 : 0 < u := hY₀.trans hu
+    have hγ_im : 0 < ((c : ℂ) + I / (u : ℂ)).im := by
+      have : ((c : ℂ) + I / (u : ℂ)).im = u⁻¹ := by
+        simp [div_eq_mul_inv, Complex.inv_re, Complex.ofReal_re]
+        field_simp [hu0.ne']
+      rw [this]; exact inv_pos.mpr hu0
+    have hγ_norm : ‖(c : ℂ) + I / (u : ℂ)‖ ≤ |c| + Y₀⁻¹ := by
+      calc ‖(c : ℂ) + I / (u : ℂ)‖ ≤ ‖(c : ℂ)‖ + ‖I / (u : ℂ)‖ := norm_add_le _ _
+        _ = |c| + u⁻¹ := by
+            simp [Complex.norm_real, Real.norm_of_nonneg hu0.le, one_div]
+        _ ≤ |c| + Y₀⁻¹ := by gcongr; exact hu.le
+    have h1 := (iteratedFDeriv ℝ q (fun y : E24 =>
+      cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ))) x).le_opNorm v
+    have h2 := hK _ hγ_im x
+    have hexp1 : Real.exp (-π * ((c : ℂ) + I / (u : ℂ)).im * ‖x‖ ^ 2) ≤ 1 :=
+      Real.exp_le_one_iff.mpr (by
+        have := mul_nonneg (mul_pos Real.pi_pos hγ_im).le (sq_nonneg ‖x‖); linarith)
+    have hp : (1 + π * ‖(c : ℂ) + I / (u : ℂ)‖) ^ q ≤ (1 + π * (|c| + Y₀⁻¹)) ^ q :=
+      pow_le_pow_left₀ (by positivity) (by gcongr) q
+    have h3 : ‖iteratedFDeriv ℝ q (fun y : E24 =>
+        cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ))) x‖ ≤
+        K * (1 + π * (|c| + Y₀⁻¹)) ^ q * (1 + ‖x‖) ^ (d₀ * q) :=
+      h2.trans ((mul_le_mul_of_nonneg_left hexp1 (by positivity)).trans (by rw [mul_one]; gcongr))
+    exact h1.trans (mul_le_mul_of_nonneg_right h3 (Finset.prod_nonneg fun _ _ => norm_nonneg _))
+  have hG_meas : AEStronglyMeasurable G (volume.restrict (Set.Ioi Y₀)) := by
+    have hγ_cont : ContinuousOn (fun u : ℝ => (c : ℂ) + I / (u : ℂ)) (Set.Ioi Y₀) :=
+      continuousOn_const.add (continuousOn_const.div Complex.continuous_ofReal.continuousOn
+        fun u hu => Complex.ofReal_ne_zero.mpr (hY₀.trans hu).ne')
+    have hcont := (evalMultilinear v).continuous.comp_continuousOn
+      ((continuous_iteratedFDeriv_gaussian 24 q x).comp_continuousOn hγ_cont)
+    exact hcont.aestronglyMeasurable measurableSet_Ioi
+  have hrepr : ∀ w ∈ Metric.ball w₀ (2 * r),
+      iteratedFDeriv ℝ q (F w) x v =
+        ∫ u in Set.Ioi Y₀, ((u : ℂ) ^ 12)⁻¹ * φ w u * G u := by
+    intro w hw
+    let φH : ℍ → ℂ := fun z => φ w z.im
+    have hφH_eq : ∀ u ∈ Set.Ioi Y₀, φH (ofComplex (I * (u : ℂ))) = φ w u := fun u hu => by
+      have him : 0 < (I * (u : ℂ)).im := by simpa using hY₀.trans hu
+      simp [φH, UpperHalfPlane.ofComplex_apply_of_im_pos him]
+    obtain ⟨f, hfx, _, hfd, _⟩ := exists_schwartzMap_vertPiece hY₀ hC c (φ := φH)
+      ((hφ_meas w hw).congr (by
+        filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu; exact (hφH_eq u hu).symm))
+      (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+          rw [hφH_eq u hu]; exact hφ_bd w hw u hu)
+    have hFf : F w = f := by
+      ext y; rw [hF_eq w hw y, hfx y]
+      refine integral_congr_ae ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+      rw [hφH_eq u hu]
+    rw [hFf, ← evalMultilinear_apply v, hfd q x]
+    have hint_vec : IntegrableOn (fun u : ℝ =>
+        (((u : ℂ) ^ 12)⁻¹ * φH (ofComplex (I * (u : ℂ)))) •
+          iteratedFDeriv ℝ q (fun y : E24 =>
+            cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ))) x)
+        (Set.Ioi Y₀) volume := by
+      have hmeas_u : AEStronglyMeasurable (fun u : ℝ =>
+          ((u : ℂ) ^ 12)⁻¹ * φH (ofComplex (I * (u : ℂ)))) (volume.restrict (Set.Ioi Y₀)) := by
+        have h1 : ContinuousOn (fun u : ℝ => ((u : ℂ) ^ 12)⁻¹) (Set.Ioi Y₀) :=
+          (Complex.continuous_ofReal.continuousOn.pow 12).inv₀
+            fun u hu => pow_ne_zero 12 (Complex.ofReal_ne_zero.mpr (hY₀.trans hu).ne')
+        exact (h1.aestronglyMeasurable measurableSet_Ioi).mul
+          ((hφ_meas w hw).congr (by
+            filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu; exact (hφH_eq u hu).symm))
+      have hmeas_d : AEStronglyMeasurable (fun u : ℝ =>
+          iteratedFDeriv ℝ q (fun y : E24 =>
+            cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ))) x)
+          (volume.restrict (Set.Ioi Y₀)) := by
+        have hγ_cont : ContinuousOn (fun u : ℝ => (c : ℂ) + I / (u : ℂ)) (Set.Ioi Y₀) :=
+          continuousOn_const.add (continuousOn_const.div Complex.continuous_ofReal.continuousOn
+            fun u hu => Complex.ofReal_ne_zero.mpr (hY₀.trans hu).ne')
+        exact ((continuous_iteratedFDeriv_gaussian 24 q x).comp_continuousOn hγ_cont)
+          |>.aestronglyMeasurable measurableSet_Ioi
+      refine ((integrableOn_exp_mul_Ioi (a := -π) (by linarith [Real.pi_pos]) Y₀).const_mul
+        (Y₀⁻¹ ^ 12 * C * (K * (1 + π * (|c| + Y₀⁻¹)) ^ q * (1 + ‖x‖) ^ (d₀ * q)))).mono'
+        (hmeas_u.smul hmeas_d) ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+      have hu0 : 0 < u := hY₀.trans hu
+      rw [hφH_eq u hu, norm_smul, norm_mul, norm_inv, norm_pow, Complex.norm_real,
+        Real.norm_of_nonneg hu0.le]
+      have hinv4 : (u ^ 12)⁻¹ ≤ Y₀⁻¹ ^ 12 := by
+        rw [inv_pow]; exact inv_anti₀ (pow_pos hY₀ 12) (pow_le_pow_left₀ hY₀.le hu.le 12)
+      have hγ_im : 0 < ((c : ℂ) + I / (u : ℂ)).im := by
+        have : ((c : ℂ) + I / (u : ℂ)).im = u⁻¹ := by
+          simp [div_eq_mul_inv, Complex.inv_re, Complex.ofReal_re]
+          field_simp [hu0.ne']
+        rw [this]; exact inv_pos.mpr hu0
+      have hγ_norm : ‖(c : ℂ) + I / (u : ℂ)‖ ≤ |c| + Y₀⁻¹ := by
+        calc ‖(c : ℂ) + I / (u : ℂ)‖ ≤ ‖(c : ℂ)‖ + ‖I / (u : ℂ)‖ := norm_add_le _ _
+          _ = |c| + u⁻¹ := by
+              simp [Complex.norm_real, Real.norm_of_nonneg hu0.le, one_div]
+          _ ≤ |c| + Y₀⁻¹ := by gcongr; exact hu.le
+      have h2 := hK _ hγ_im x
+      have hexp1 : Real.exp (-π * ((c : ℂ) + I / (u : ℂ)).im * ‖x‖ ^ 2) ≤ 1 :=
+        Real.exp_le_one_iff.mpr (by
+          have := mul_nonneg (mul_pos Real.pi_pos hγ_im).le (sq_nonneg ‖x‖); linarith)
+      have h3 : ‖iteratedFDeriv ℝ q (fun y : E24 =>
+          cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ))) x‖ ≤
+          K * (1 + π * (|c| + Y₀⁻¹)) ^ q * (1 + ‖x‖) ^ (d₀ * q) := by
+        have hp : (1 + π * ‖(c : ℂ) + I / (u : ℂ)‖) ^ q ≤ (1 + π * (|c| + Y₀⁻¹)) ^ q :=
+          pow_le_pow_left₀ (by positivity) (by gcongr) q
+        exact h2.trans ((mul_le_mul_of_nonneg_left hexp1 (by positivity)).trans
+          (by rw [mul_one]; gcongr))
+      calc (u ^ 12)⁻¹ * ‖φ w u‖ * ‖iteratedFDeriv ℝ q _ x‖
+          ≤ Y₀⁻¹ ^ 12 * (C * Real.exp (-π * u)) *
+              (K * (1 + π * (|c| + Y₀⁻¹)) ^ q * (1 + ‖x‖) ^ (d₀ * q)) := by
+            exact mul_le_mul (mul_le_mul hinv4 (hφ_bd w hw u hu) (norm_nonneg _) (by positivity))
+              h3 (norm_nonneg _) (by positivity)
+        _ = (Y₀⁻¹ ^ 12 * C * (K * (1 + π * (|c| + Y₀⁻¹)) ^ q * (1 + ‖x‖) ^ (d₀ * q))) *
+              Real.exp (-π * u) := by ring
+    rw [← (evalMultilinear v).integral_comp_comm hint_vec]
+    refine integral_congr_ae ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+    simp only [evalMultilinear_apply, smul_apply, smul_eq_mul, hφH_eq u hu, G]
+  have hdiff_int := differentiableAt_integral_of_holomorphic_dominated measurableSet_Ioi hr
+    (f := fun w u => ((u : ℂ) ^ 12)⁻¹ * φ w u * G u)
+    (B := fun u => (Y₀⁻¹ ^ 12 * C * C_G) * Real.exp (-π * u))
+    (fun w hw => by
+      have h1 : ContinuousOn (fun u : ℝ => ((u : ℂ) ^ 12)⁻¹) (Set.Ioi Y₀) :=
+        (Complex.continuous_ofReal.continuousOn.pow 12).inv₀
+          fun u hu => pow_ne_zero 12 (Complex.ofReal_ne_zero.mpr (hY₀.trans hu).ne')
+      exact ((h1.aestronglyMeasurable measurableSet_Ioi).mul (hφ_meas w hw)).mul hG_meas)
+    (fun u hu => ((differentiableOn_const _).mul (hφ_diff u hu)).mul (differentiableOn_const _))
+    ((integrableOn_exp_mul_Ioi (a := -π) (by linarith [Real.pi_pos]) Y₀).const_mul _)
+    (fun w hw u hu => by
+      have hu0 : 0 < u := hY₀.trans hu
+      rw [norm_mul, norm_mul, norm_inv, norm_pow, Complex.norm_real, Real.norm_of_nonneg hu0.le]
+      have hinv4 : (u ^ 12)⁻¹ ≤ Y₀⁻¹ ^ 12 := by
+        rw [inv_pow]; exact inv_anti₀ (pow_pos hY₀ 12) (pow_le_pow_left₀ hY₀.le hu.le 12)
+      calc (u ^ 12)⁻¹ * ‖φ w u‖ * ‖G u‖
+          ≤ Y₀⁻¹ ^ 12 * (C * Real.exp (-π * u)) * C_G :=
+            mul_le_mul (mul_le_mul hinv4 (hφ_bd w hw u hu) (norm_nonneg _) (by positivity))
+              (hG_bd u hu) (norm_nonneg _) (by positivity)
+        _ = (Y₀⁻¹ ^ 12 * C * C_G) * Real.exp (-π * u) := by ring)
+  exact hdiff_int.congr_of_eventuallyEq
+    (Filter.eventually_of_mem (Metric.ball_mem_nhds w₀ (by linarith)) hrepr)
+
+/-- Universal parametric holomorphy of `w ↦ iteratedFDeriv ℝ q (F w) x v` for an upper-ray
+Schwartz piece `w ↦ upPiece (φ w)`. -/
+private lemma differentiableAt_upPiece_deriv {Y C r : ℝ} (hY : 0 < Y) (hC : 0 ≤ C) (hr : 0 < r)
+    {w₀ : ℂ} {φ : ℂ → ℝ → ℂ} {F : ℂ → 𝓢(E24, ℂ)}
+    (hF_eq : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ x : E24, F w x =
+      ∫ t in Set.Ioi Y, φ w t * cexp (-π * (t : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ)))
+    (hφ_meas : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (φ w) (volume.restrict (Set.Ioi Y)))
+    (hφ_diff : ∀ t ∈ Set.Ioi Y, DifferentiableOn ℂ (fun w => φ w t) (Metric.ball w₀ (2 * r)))
+    (hφ_bd : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ t ∈ Set.Ioi Y, ‖φ w t‖ ≤ C * Real.exp (-π * t))
+    (q : ℕ) (x : E24) (v : Fin q → E24) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (F w) x v) w₀ := by
+  let G : ℝ → ℂ := fun t =>
+    iteratedFDeriv ℝ q (fun y : E24 =>
+      cexp (π * I * (I * (t : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ))) x v
+  obtain ⟨d₀, K, _, hK⟩ := norm_iteratedFDeriv_gaussian_le 24 q
+  let Mv : ℝ := ∏ i, ‖v i‖
+  have hG_bd : ∀ t ∈ Set.Ioi Y,
+      ‖G t‖ ≤ K * (1 + π * t) ^ q * (1 + ‖x‖) ^ (d₀ * q) * Mv := by
+    intro t ht
+    have ht0 : 0 < t := hY.trans ht
+    have h1 := (iteratedFDeriv ℝ q (fun y : E24 =>
+      cexp (π * I * (I * (t : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ))) x).le_opNorm v
+    have h2 := hK (I * (t : ℂ)) (by simpa using ht0) x
+    have hnorm : ‖I * (t : ℂ)‖ = t := by simp [Real.norm_of_nonneg ht0.le]
+    have hexp1 : Real.exp (-π * (I * (t : ℂ)).im * ‖x‖ ^ 2) ≤ 1 :=
+      Real.exp_le_one_iff.mpr (by
+        have : (I * (t : ℂ)).im = t := by simp
+        rw [this]
+        have := mul_nonneg (mul_pos Real.pi_pos ht0).le (sq_nonneg ‖x‖); linarith)
+    rw [hnorm] at h2
+    have h3 : ‖iteratedFDeriv ℝ q (fun y : E24 =>
+        cexp (π * I * (I * (t : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ))) x‖ ≤
+        K * (1 + π * t) ^ q * (1 + ‖x‖) ^ (d₀ * q) :=
+      h2.trans ((mul_le_mul_of_nonneg_left hexp1 (by positivity)).trans (by rw [mul_one]))
+    exact h1.trans (mul_le_mul_of_nonneg_right h3 (Finset.prod_nonneg fun _ _ => norm_nonneg _))
+  have hG_meas : AEStronglyMeasurable G (volume.restrict (Set.Ioi Y)) := by
+    have hcont : Continuous G := (evalMultilinear v).continuous.comp
+      ((continuous_iteratedFDeriv_gaussian 24 q x).comp
+        ((continuous_const (y := I)).mul Complex.continuous_ofReal))
+    exact hcont.aestronglyMeasurable
+  have hint_poly : IntegrableOn (fun t : ℝ => Real.exp (-π * t) * (1 + π * t) ^ q)
+      (Set.Ioi Y) volume := by
+    have hle : ∀ t ∈ Set.Ioi Y, ‖Real.exp (-π * t) * (1 + π * t) ^ q‖ ≤
+        (2 : ℝ) ^ q * (Real.exp (-π * t) + π ^ q * (t ^ q * Real.exp (-π * t))) := by
+      intro t ht
+      have ht0 : 0 ≤ t := (hY.trans ht).le
+      rw [Real.norm_of_nonneg (by positivity)]
+      have h1 : (1 + π * t) ^ q ≤ (2 : ℝ) ^ q * (1 + (π * t) ^ q) := by
+        have hmax : 1 + π * t ≤ 2 * max 1 (π * t) := by
+          linarith [le_max_left 1 (π * t), le_max_right 1 (π * t)]
+        calc (1 + π * t) ^ q ≤ (2 * max 1 (π * t)) ^ q :=
+              pow_le_pow_left₀ (by positivity) hmax q
+          _ = (2 : ℝ) ^ q * (max 1 (π * t)) ^ q := mul_pow _ _ _
+          _ ≤ (2 : ℝ) ^ q * (1 + (π * t) ^ q) := by
+              gcongr
+              rcases max_choice 1 (π * t) with h | h <;> rw [h]
+              · simp only [one_pow, le_add_iff_nonneg_right]; positivity
+              · linarith
+      calc Real.exp (-π * t) * (1 + π * t) ^ q
+          ≤ Real.exp (-π * t) * ((2 : ℝ) ^ q * (1 + (π * t) ^ q)) := by gcongr
+        _ = (2 : ℝ) ^ q * (Real.exp (-π * t) + π ^ q * (t ^ q * Real.exp (-π * t))) := by
+            rw [mul_pow]; ring
+    refine (((integrableOn_exp_mul_Ioi (a := -π) (by linarith [Real.pi_pos]) Y).add
+      ((integrableOn_pow_mul_exp_neg_Ioi q Real.pi_pos hY.le).const_mul (π ^ q))).const_mul
+      ((2 : ℝ) ^ q)).mono'
+      ((Real.continuous_exp.comp (continuous_const.mul continuous_id)).mul
+        ((continuous_const.add (continuous_const.mul continuous_id)).pow q)).aestronglyMeasurable
+      ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+    exact hle t ht
+  have hrepr : ∀ w ∈ Metric.ball w₀ (2 * r),
+      iteratedFDeriv ℝ q (F w) x v = ∫ t in Set.Ioi Y, φ w t * G t := by
+    intro w hw
+    let φH : ℍ → ℂ := fun z => φ w z.im
+    have hφH_eq : ∀ t ∈ Set.Ioi Y, φH (ofComplex (I * (t : ℂ))) = φ w t := fun t ht => by
+      have him : 0 < (I * (t : ℂ)).im := by simpa using hY.trans ht
+      simp [φH, UpperHalfPlane.ofComplex_apply_of_im_pos him]
+    obtain ⟨f, hfx, _, hfd, _⟩ := exists_schwartzMap_upPiece hY hC (φ := φH)
+      ((hφ_meas w hw).congr (by
+        filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht; exact (hφH_eq t ht).symm))
+      (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+          rw [hφH_eq t ht]; exact hφ_bd w hw t ht)
+    have hFf : F w = f := by
+      ext y; rw [hF_eq w hw y, hfx y]
+      refine integral_congr_ae ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+      rw [hφH_eq t ht]
+    rw [hFf, ← evalMultilinear_apply v, hfd q x]
+    have hint_vec : IntegrableOn (fun t : ℝ =>
+        φH (ofComplex (I * (t : ℂ))) •
+          iteratedFDeriv ℝ q (fun y : E24 =>
+            cexp (π * I * (I * (t : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ))) x)
+        (Set.Ioi Y) volume := by
+      refine (hint_poly.const_mul (C * K * (1 + ‖x‖) ^ (d₀ * q))).mono'
+        (((hφ_meas w hw).congr (by
+          filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht; exact (hφH_eq t ht).symm))
+          |>.smul ((continuous_iteratedFDeriv_gaussian 24 q x).comp
+            (continuous_const.mul Complex.continuous_ofReal)).aestronglyMeasurable) ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+      have ht0 : 0 < t := hY.trans ht
+      rw [hφH_eq t ht, norm_smul]
+      have h2 := hK (I * (t : ℂ)) (by simpa using ht0) x
+      have hnorm : ‖I * (t : ℂ)‖ = t := by simp [Real.norm_of_nonneg ht0.le]
+      have hexp1 : Real.exp (-π * (I * (t : ℂ)).im * ‖x‖ ^ 2) ≤ 1 :=
+        Real.exp_le_one_iff.mpr (by
+          have : (I * (t : ℂ)).im = t := by simp
+          rw [this]
+          have := mul_nonneg (mul_pos Real.pi_pos ht0).le (sq_nonneg ‖x‖); linarith)
+      rw [hnorm] at h2
+      have h3 : ‖iteratedFDeriv ℝ q (fun y : E24 =>
+          cexp (π * I * (I * (t : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ))) x‖ ≤
+          K * (1 + π * t) ^ q * (1 + ‖x‖) ^ (d₀ * q) :=
+        h2.trans ((mul_le_mul_of_nonneg_left hexp1 (by positivity)).trans (by rw [mul_one]))
+      calc ‖φ w t‖ * ‖iteratedFDeriv ℝ q _ x‖
+          ≤ (C * Real.exp (-π * t)) * (K * (1 + π * t) ^ q * (1 + ‖x‖) ^ (d₀ * q)) :=
+            mul_le_mul (hφ_bd w hw t ht) h3 (norm_nonneg _) (by positivity)
+        _ = C * K * (1 + ‖x‖) ^ (d₀ * q) * (Real.exp (-π * t) * (1 + π * t) ^ q) := by ring
+    rw [← (evalMultilinear v).integral_comp_comm hint_vec]
+    refine integral_congr_ae ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+    simp only [evalMultilinear_apply, smul_apply, smul_eq_mul, hφH_eq t ht, G]
+  have hdiff_int := differentiableAt_integral_of_holomorphic_dominated measurableSet_Ioi hr
+    (f := fun w t => φ w t * G t)
+    (B := fun t => (C * K * (1 + ‖x‖) ^ (d₀ * q) * Mv) * (Real.exp (-π * t) * (1 + π * t) ^ q))
+    (fun w hw => (hφ_meas w hw).mul hG_meas)
+    (fun t ht => (hφ_diff t ht).mul (differentiableOn_const _))
+    (hint_poly.const_mul _)
+    (fun w hw t ht => by
+      rw [norm_mul]
+      calc ‖φ w t‖ * ‖G t‖
+          ≤ (C * Real.exp (-π * t)) * (K * (1 + π * t) ^ q * (1 + ‖x‖) ^ (d₀ * q) * Mv) :=
+            mul_le_mul (hφ_bd w hw t ht) (hG_bd t ht) (norm_nonneg _) (by positivity)
+        _ = (C * K * (1 + ‖x‖) ^ (d₀ * q) * Mv) * (Real.exp (-π * t) * (1 + π * t) ^ q) := by
+            ring)
+  exact hdiff_int.congr_of_eventuallyEq
+    (Filter.eventually_of_mem (Metric.ball_mem_nhds w₀ (by linarith)) hrepr)
+
+/-- Universal parametric holomorphy of `w ↦ iteratedFDeriv ℝ q (F w) x v` for a compact-interval
+Gaussian integral piece `w ↦ seg (weight w, γ)`. -/
+private lemma differentiableAt_seg_deriv {a b lam Mγ C r : ℝ} (hab : a ≤ b) (hlam : 0 < lam)
+    (hC : 0 ≤ C) (hr : 0 < r) {w₀ : ℂ} {wt : ℂ → ℝ → ℂ} {γ : ℝ → ℂ} {F : ℂ → 𝓢(E24, ℂ)}
+    (hF_eq : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ x : E24, F w x =
+      ∫ t in a..b, wt w t * cexp (π * I * γ t * ((‖x‖ ^ 2 : ℝ) : ℂ)))
+    (hwt_meas : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (wt w) (volume.restrict (Set.Ioc a b)))
+    (hwt_diff : ∀ t ∈ Set.Ioc a b, DifferentiableOn ℂ (fun w => wt w t) (Metric.ball w₀ (2 * r)))
+    (hwt_bd : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ t ∈ Set.Ioc a b, ‖wt w t‖ ≤ C)
+    (hγ_meas : AEStronglyMeasurable γ (volume.restrict (Set.Ioc a b)))
+    (hγ_im : ∀ t ∈ Set.Ioc a b, lam ≤ (γ t).im)
+    (hγ_norm : ∀ t ∈ Set.Ioc a b, ‖γ t‖ ≤ Mγ)
+    (q : ℕ) (x : E24) (v : Fin q → E24) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (F w) x v) w₀ := by
+  let G : ℝ → ℂ := fun t =>
+    iteratedFDeriv ℝ q (fun y : E24 => cexp (π * I * γ t * ((‖y‖ ^ 2 : ℝ) : ℂ))) x v
+  obtain ⟨d₀, K, _, hK⟩ := norm_iteratedFDeriv_gaussian_le 24 q
+  let Mv : ℝ := ∏ i, ‖v i‖
+  let C_G : ℝ := K * (1 + π * max 0 Mγ) ^ q * (1 + ‖x‖) ^ (d₀ * q) * Mv
+  have hG_bd : ∀ t ∈ Set.Ioc a b, ‖G t‖ ≤ C_G := by
+    intro t ht
+    have h1 := (iteratedFDeriv ℝ q (fun y : E24 =>
+      cexp (π * I * γ t * ((‖y‖ ^ 2 : ℝ) : ℂ))) x).le_opNorm v
+    have him : 0 < (γ t).im := lt_of_lt_of_le hlam (hγ_im t ht)
+    have h2 := hK (γ t) him x
+    have hexp1 : Real.exp (-π * (γ t).im * ‖x‖ ^ 2) ≤ 1 :=
+      Real.exp_le_one_iff.mpr (by
+        have := mul_nonneg (mul_pos Real.pi_pos him).le (sq_nonneg ‖x‖); linarith)
+    have hp : (1 + π * ‖γ t‖) ^ q ≤ (1 + π * max 0 Mγ) ^ q :=
+      pow_le_pow_left₀ (by positivity)
+        (by gcongr; exact (hγ_norm t ht).trans (le_max_right 0 Mγ)) q
+    have h3 : ‖iteratedFDeriv ℝ q (fun y : E24 =>
+        cexp (π * I * γ t * ((‖y‖ ^ 2 : ℝ) : ℂ))) x‖ ≤
+        K * (1 + π * max 0 Mγ) ^ q * (1 + ‖x‖) ^ (d₀ * q) :=
+      h2.trans ((mul_le_mul_of_nonneg_left hexp1 (by positivity)).trans (by rw [mul_one]; gcongr))
+    exact h1.trans (mul_le_mul_of_nonneg_right h3 (Finset.prod_nonneg fun _ _ => norm_nonneg _))
+  have hG_meas : AEStronglyMeasurable G (volume.restrict (Set.Ioc a b)) :=
+    ((evalMultilinear v).continuous.comp (continuous_iteratedFDeriv_gaussian 24 q x))
+      |>.comp_aestronglyMeasurable hγ_meas
+  have hrepr : ∀ w ∈ Metric.ball w₀ (2 * r),
+      iteratedFDeriv ℝ q (F w) x v = ∫ t in Set.Ioc a b, wt w t * G t := by
+    intro w hw
+    obtain ⟨f, hfx, _, hfd, _⟩ := exists_schwartzMap_seg hab hlam hC
+      (hwt_meas w hw) (hwt_bd w hw) hγ_meas hγ_im hγ_norm
+    have hFf : F w = f := by ext y; rw [hF_eq w hw y, hfx y]
+    rw [hFf, ← evalMultilinear_apply v, hfd q x]
+    have hint_vec : IntegrableOn (fun t : ℝ =>
+        wt w t • iteratedFDeriv ℝ q
+          (fun y : E24 => cexp (π * I * γ t * ((‖y‖ ^ 2 : ℝ) : ℂ))) x)
+        (Set.Ioc a b) volume := by
+      refine (integrableOn_const (hs := measure_Ioc_lt_top.ne)
+        (C := C * (K * (1 + π * max 0 Mγ) ^ q * (1 + ‖x‖) ^ (d₀ * q)))).mono'
+        ((hwt_meas w hw).smul
+          ((continuous_iteratedFDeriv_gaussian 24 q x).comp_aestronglyMeasurable hγ_meas)) ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+      rw [norm_smul]
+      have him : 0 < (γ t).im := lt_of_lt_of_le hlam (hγ_im t ht)
+      have h2 := hK (γ t) him x
+      have hexp1 : Real.exp (-π * (γ t).im * ‖x‖ ^ 2) ≤ 1 :=
+        Real.exp_le_one_iff.mpr (by
+          have := mul_nonneg (mul_pos Real.pi_pos him).le (sq_nonneg ‖x‖); linarith)
+      have hp : (1 + π * ‖γ t‖) ^ q ≤ (1 + π * max 0 Mγ) ^ q :=
+        pow_le_pow_left₀ (by positivity)
+          (by gcongr; exact (hγ_norm t ht).trans (le_max_right 0 Mγ)) q
+      have h3 : ‖iteratedFDeriv ℝ q (fun y : E24 =>
+          cexp (π * I * γ t * ((‖y‖ ^ 2 : ℝ) : ℂ))) x‖ ≤
+          K * (1 + π * max 0 Mγ) ^ q * (1 + ‖x‖) ^ (d₀ * q) :=
+        h2.trans ((mul_le_mul_of_nonneg_left hexp1 (by positivity)).trans (by rw [mul_one]; gcongr))
+      exact mul_le_mul (hwt_bd w hw t ht) h3 (norm_nonneg _) hC
+    rw [← (evalMultilinear v).integral_comp_comm hint_vec]
+    refine integral_congr_ae ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with t _
+    simp only [evalMultilinear_apply, smul_apply, smul_eq_mul, G]
+  have hdiff_int := differentiableAt_integral_of_holomorphic_dominated measurableSet_Ioc hr
+    (f := fun w t => wt w t * G t) (B := fun _ => C * C_G)
+    (fun w hw => (hwt_meas w hw).mul hG_meas)
+    (fun t ht => (hwt_diff t ht).mul (differentiableOn_const _))
+    (integrableOn_const (hs := measure_Ioc_lt_top.ne))
+    (fun w hw t ht => by
+      rw [norm_mul]
+      exact mul_le_mul (hwt_bd w hw t ht) (hG_bd t ht) (norm_nonneg _) hC)
+  exact hdiff_int.congr_of_eventuallyEq
+    (Filter.eventually_of_mem (Metric.ball_mem_nhds w₀ (by linarith)) hrepr)
+
+/-- Universal parametric holomorphy of `w ↦ iteratedFDeriv ℝ q (F w) x v` for a `TrectVal`
+family on `ball w₀ (2 * r)`. -/
+private lemma differentiableAt_Trect_deriv (s : Sector) {Y C r : ℝ} (hY : 0 < Y) (hC : 0 ≤ C)
+    (hr : 0 < r) {w₀ : ℂ} {φ g3 : ℂ → ℍ → ℂ} {F : ℂ → 𝓢(E24, ℂ)}
+    (hF_eq : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ x : E24,
+      F w x = TrectVal s Y (φ w) (g3 w) (‖x‖ ^ 2))
+    (hφ_meas : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (fun u : ℝ => φ w (ofComplex (I * (u : ℂ))))
+        (volume.restrict (Set.Ioi (min Y⁻¹ Y))))
+    (hφ_diff : ∀ u ∈ Set.Ioi (min Y⁻¹ Y),
+      DifferentiableOn ℂ (fun w => φ w (ofComplex (I * (u : ℂ)))) (Metric.ball w₀ (2 * r)))
+    (hφ_bd : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ u ∈ Set.Ioi (min Y⁻¹ Y),
+      ‖φ w (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u))
+    (hg3_meas : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (fun x : ℝ => g3 w (ofComplex ((x : ℂ) + (Y : ℂ) * I)))
+        (volume.restrict (Set.Icc (-1) 1)))
+    (hg3_diff : ∀ x ∈ Set.Icc (-1 : ℝ) 1,
+      DifferentiableOn ℂ (fun w => g3 w (ofComplex ((x : ℂ) + (Y : ℂ) * I)))
+        (Metric.ball w₀ (2 * r)))
+    (hg3_bd : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ x ∈ Set.Icc (-1 : ℝ) 1,
+      ‖g3 w (ofComplex ((x : ℂ) + (Y : ℂ) * I))‖ ≤ C)
+    (q : ℕ) (x : E24) (v : Fin q → E24) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (F w) x v) w₀ := by
+  classical
+  have hYinv : 0 < Y⁻¹ := inv_pos.mpr hY
+  have hsub_inv : Set.Ioi Y⁻¹ ⊆ Set.Ioi (min Y⁻¹ Y) := Set.Ioi_subset_Ioi (min_le_left _ _)
+  have hsub_Y : Set.Ioi Y ⊆ Set.Ioi (min Y⁻¹ Y) := Set.Ioi_subset_Ioi (min_le_right _ _)
+  let mkV : ℝ → ℂ → 𝓢(E24, ℂ) := fun c w =>
+    if hw : w ∈ Metric.ball w₀ (2 * r) then
+      (exists_schwartzMap_vertPiece hYinv hC c ((hφ_meas w hw).mono_set hsub_inv)
+        (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+            exact hφ_bd w hw u (hsub_inv hu))).choose
+    else 0
+  have hmkV_eq : ∀ c w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E24),
+      mkV c w y = ∫ u in Set.Ioi Y⁻¹, ((u : ℂ) ^ 12)⁻¹ * φ w (ofComplex (I * (u : ℂ))) *
+        cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+    intro c w hw y
+    simp only [mkV, hw, ↓reduceDIte]
+    exact (exists_schwartzMap_vertPiece hYinv hC c ((hφ_meas w hw).mono_set hsub_inv)
+      (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+          exact hφ_bd w hw u (hsub_inv hu))).choose_spec.1 y
+  let mkUp : ℂ → 𝓢(E24, ℂ) := fun w =>
+    if hw : w ∈ Metric.ball w₀ (2 * r) then
+      (exists_schwartzMap_upPiece hY hC ((hφ_meas w hw).mono_set hsub_Y)
+        (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+            exact hφ_bd w hw t (hsub_Y ht))).choose
+    else 0
+  have hmkUp_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E24),
+      mkUp w y = ∫ t in Set.Ioi Y, φ w (ofComplex (I * (t : ℂ))) *
+        cexp (-π * (t : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+    intro w hw y
+    simp only [mkUp, hw, ↓reduceDIte]
+    exact (exists_schwartzMap_upPiece hY hC ((hφ_meas w hw).mono_set hsub_Y)
+      (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+          exact hφ_bd w hw t (hsub_Y ht))).choose_spec.1 y
+  have hmeasL : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (fun s : ℝ => g3 w (ofComplex (((s + 1 : ℝ) : ℂ) + (Y : ℂ) * I)))
+        (volume.restrict (Set.Ioc (-1) 0)) := fun w hw =>
+    (hg3_meas w hw).comp_quasiMeasurePreserving qmp_add_one_Ioc_Icc
+  have hmeasR : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (fun s : ℝ => g3 w (ofComplex (((s - 1 : ℝ) : ℂ) + (Y : ℂ) * I)))
+        (volume.restrict (Set.Ioc 0 1)) := fun w hw =>
+    (hg3_meas w hw).comp_quasiMeasurePreserving qmp_sub_one_Ioc_Icc
+  let mkL : ℂ → 𝓢(E24, ℂ) := fun w =>
+    if hw : w ∈ Metric.ball w₀ (2 * r) then
+      (exists_schwartzMap_seg (γ := fun t : ℝ => (t : ℂ) + (Y : ℂ) * I)
+          (a := -1) (b := 0) (lam := Y) (Mγ := 1 + Y) (C := C)
+        (by norm_num) hY hC (hmeasL w hw)
+        (fun t ht => hg3_bd w hw (t + 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+        (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+        (fun _ _ => by simp)
+        (fun t ht => by
+          calc ‖(t : ℂ) + (Y : ℂ) * I‖ ≤ ‖(t : ℂ)‖ + ‖(Y : ℂ) * I‖ := norm_add_le _ _
+            _ = |t| + Y := by simp [Complex.norm_real, Real.norm_of_nonneg hY.le]
+            _ ≤ 1 + Y := by
+                have : |t| ≤ 1 := abs_le.mpr ⟨by linarith [ht.1], by linarith [ht.2]⟩
+                linarith)).choose
+    else 0
+  have hmkL_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E24),
+      mkL w y = ∫ t in (-1 : ℝ)..0, g3 w (ofComplex (((t + 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+        cexp (π * I * ((t : ℂ) + (Y : ℂ) * I) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+    intro w hw y; simp only [mkL, hw, ↓reduceDIte]
+    exact (exists_schwartzMap_seg (γ := fun t : ℝ => (t : ℂ) + (Y : ℂ) * I)
+        (a := -1) (b := 0) (lam := Y) (Mγ := 1 + Y) (C := C)
+      (by norm_num) hY hC (hmeasL w hw)
+      (fun t ht => hg3_bd w hw (t + 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+      (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+      (fun _ _ => by simp)
+      (fun t ht => by
+        calc ‖(t : ℂ) + (Y : ℂ) * I‖ ≤ ‖(t : ℂ)‖ + ‖(Y : ℂ) * I‖ := norm_add_le _ _
+          _ = |t| + Y := by simp [Complex.norm_real, Real.norm_of_nonneg hY.le]
+          _ ≤ 1 + Y := by
+              have : |t| ≤ 1 := abs_le.mpr ⟨by linarith [ht.1], by linarith [ht.2]⟩
+              linarith)).choose_spec.1 y
+  let mkR : ℂ → 𝓢(E24, ℂ) := fun w =>
+    if hw : w ∈ Metric.ball w₀ (2 * r) then
+      (exists_schwartzMap_seg (γ := fun t : ℝ => (t : ℂ) + (Y : ℂ) * I)
+          (a := 0) (b := 1) (lam := Y) (Mγ := 1 + Y) (C := C)
+        (by norm_num) hY hC (hmeasR w hw)
+        (fun t ht => hg3_bd w hw (t - 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+        (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+        (fun _ _ => by simp)
+        (fun t ht => by
+          calc ‖(t : ℂ) + (Y : ℂ) * I‖ ≤ ‖(t : ℂ)‖ + ‖(Y : ℂ) * I‖ := norm_add_le _ _
+            _ = |t| + Y := by simp [Complex.norm_real, Real.norm_of_nonneg hY.le]
+            _ ≤ 1 + Y := by
+                have : |t| ≤ 1 := abs_le.mpr ⟨by linarith [ht.1], by linarith [ht.2]⟩
+                linarith)).choose
+    else 0
+  have hmkR_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E24),
+      mkR w y = ∫ t in (0 : ℝ)..1, g3 w (ofComplex (((t - 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+        cexp (π * I * ((t : ℂ) + (Y : ℂ) * I) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+    intro w hw y; simp only [mkR, hw, ↓reduceDIte]
+    exact (exists_schwartzMap_seg (γ := fun t : ℝ => (t : ℂ) + (Y : ℂ) * I)
+        (a := 0) (b := 1) (lam := Y) (Mγ := 1 + Y) (C := C)
+      (by norm_num) hY hC (hmeasR w hw)
+      (fun t ht => hg3_bd w hw (t - 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+      (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+      (fun _ _ => by simp)
+      (fun t ht => by
+        calc ‖(t : ℂ) + (Y : ℂ) * I‖ ≤ ‖(t : ℂ)‖ + ‖(Y : ℂ) * I‖ := norm_add_le _ _
+          _ = |t| + Y := by simp [Complex.norm_real, Real.norm_of_nonneg hY.le]
+          _ ≤ 1 + Y := by
+              have : |t| ≤ 1 := abs_le.mpr ⟨by linarith [ht.1], by linarith [ht.2]⟩
+              linarith)).choose_spec.1 y
+  have hdV : ∀ c : ℝ, DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (mkV c w) x v) w₀ := fun c =>
+    differentiableAt_vertPiece_deriv hYinv hC hr c (hmkV_eq c)
+      (fun w hw => (hφ_meas w hw).mono_set hsub_inv)
+      (fun u hu => hφ_diff u (hsub_inv hu))
+      (fun w hw u hu => hφ_bd w hw u (hsub_inv hu)) q x v
+  have hdUp : DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (mkUp w) x v) w₀ :=
+    differentiableAt_upPiece_deriv hY hC hr hmkUp_eq
+      (fun w hw => (hφ_meas w hw).mono_set hsub_Y)
+      (fun t ht => hφ_diff t (hsub_Y ht))
+      (fun w hw t ht => hφ_bd w hw t (hsub_Y ht)) q x v
+  have hdL : DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (mkL w) x v) w₀ :=
+    differentiableAt_seg_deriv (a := -1) (b := 0) (lam := Y) (Mγ := 1 + Y)
+      (by norm_num) hY hC hr hmkL_eq hmeasL
+      (fun t ht => hg3_diff (t + 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+      (fun w hw t ht => hg3_bd w hw (t + 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+      (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+      (fun _ _ => by simp)
+      (fun t ht => by
+        calc ‖(t : ℂ) + (Y : ℂ) * I‖ ≤ ‖(t : ℂ)‖ + ‖(Y : ℂ) * I‖ := norm_add_le _ _
+          _ = |t| + Y := by simp [Complex.norm_real, Real.norm_of_nonneg hY.le]
+          _ ≤ 1 + Y := by
+              have : |t| ≤ 1 := abs_le.mpr ⟨by linarith [ht.1], by linarith [ht.2]⟩; linarith)
+      q x v
+  have hdR : DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (mkR w) x v) w₀ :=
+    differentiableAt_seg_deriv (a := 0) (b := 1) (lam := Y) (Mγ := 1 + Y)
+      (by norm_num) hY hC hr hmkR_eq hmeasR
+      (fun t ht => hg3_diff (t - 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+      (fun w hw t ht => hg3_bd w hw (t - 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+      (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+      (fun _ _ => by simp)
+      (fun t ht => by
+        calc ‖(t : ℂ) + (Y : ℂ) * I‖ ≤ ‖(t : ℂ)‖ + ‖(Y : ℂ) * I‖ := norm_add_le _ _
+          _ = |t| + Y := by simp [Complex.norm_real, Real.norm_of_nonneg hY.le]
+          _ ≤ 1 + Y := by
+              have : |t| ≤ 1 := abs_le.mpr ⟨by linarith [ht.1], by linarith [ht.2]⟩; linarith)
+      q x v
+  have hcomb : DifferentiableAt ℂ (fun w =>
+      (1 / 2 : ℂ) * ((-s.sign * I) * (iteratedFDeriv ℝ q (mkV (-1) w) x v +
+        iteratedFDeriv ℝ q (mkV 1 w) x v - 2 * iteratedFDeriv ℝ q (mkV 0 w) x v) +
+        iteratedFDeriv ℝ q (mkL w) x v - iteratedFDeriv ℝ q (mkR w) x v +
+        (2 * I : ℂ) * iteratedFDeriv ℝ q (mkUp w) x v)) w₀ :=
+    (differentiableAt_const _).mul
+      ((((((differentiableAt_const _).mul (((hdV (-1)).add (hdV 1)).sub
+        ((differentiableAt_const _).mul (hdV 0)))).add hdL).sub hdR).add
+        ((differentiableAt_const _).mul hdUp)))
+  refine hcomb.congr_of_eventuallyEq ?_
+  filter_upwards [Metric.ball_mem_nhds w₀ (by linarith : 0 < 2 * r)] with w hw
+  have hFw : F w = (1 / 2 : ℂ) •
+      ((-s.sign * I) • (mkV (-1) w + mkV 1 w - (2 : ℂ) • mkV 0 w) +
+        mkL w - mkR w + (2 * I : ℂ) • mkUp w) := by
+    ext y
+    rw [hF_eq w hw y]
+    simp only [smul_apply, add_apply, sub_apply, smul_eq_mul, hmkV_eq _ w hw, hmkUp_eq w hw,
+      hmkL_eq w hw, hmkR_eq w hw, TrectVal, TraysVal, TvertVal, ThorLVal, ThorRVal, TupVal]
+    have hpull_v : ∀ c : ℝ,
+        cexp (π * I * (c : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)) *
+          (∫ u in Set.Ioi Y⁻¹, ((u : ℂ) ^ 12)⁻¹ * φ w (ofComplex (I * (u : ℂ))) *
+            cexp (-π * ((‖y‖ ^ 2 : ℝ) : ℂ) / (u : ℂ))) =
+          ∫ u in Set.Ioi Y⁻¹, ((u : ℂ) ^ 12)⁻¹ * φ w (ofComplex (I * (u : ℂ))) *
+            cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+      intro c; rw [← integral_const_mul]
+      refine integral_congr_ae ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+      have huC : (u : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (hYinv.trans hu).ne'
+      have he : cexp (π * I * (c : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)) *
+          cexp (-π * ((‖y‖ ^ 2 : ℝ) : ℂ) / (u : ℂ)) =
+          cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+        rw [← Complex.exp_add]; congr 1
+        field_simp [huC]; ring_nf; rw [Complex.I_sq]; ring
+      rw [← he]; ring
+    have h0 : cexp (π * I * ((0 : ℝ) : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)) = 1 := by simp
+    have hm : cexp (π * I * ((-1 : ℝ) : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)) =
+        cexp (-π * I * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by congr 1; push_cast; ring
+    have hp : cexp (π * I * ((1 : ℝ) : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)) =
+        cexp (π * I * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by congr 1; push_cast; ring
+    rw [← hpull_v (-1), ← hpull_v 1, ← hpull_v 0, h0, hm, hp]; ring
+  rw [hFw]
+  have hlin : ∀ (f₁ f₂ : 𝓢(E24, ℂ)),
+      iteratedFDeriv ℝ q (f₁ + f₂ : 𝓢(E24, ℂ)) x v =
+        iteratedFDeriv ℝ q f₁ x v + iteratedFDeriv ℝ q f₂ x v := fun f₁ f₂ =>
+    iteratedFDeriv_schwartz_add q f₁ f₂ x v
+  have hsub_l : ∀ (f₁ f₂ : 𝓢(E24, ℂ)),
+      iteratedFDeriv ℝ q (f₁ - f₂ : 𝓢(E24, ℂ)) x v =
+        iteratedFDeriv ℝ q f₁ x v - iteratedFDeriv ℝ q f₂ x v := fun f₁ f₂ =>
+    iteratedFDeriv_schwartz_sub q f₁ f₂ x v
+  have hsmul_l : ∀ (a : ℂ) (f₁ : 𝓢(E24, ℂ)),
+      iteratedFDeriv ℝ q (a • f₁ : 𝓢(E24, ℂ)) x v = a * iteratedFDeriv ℝ q f₁ x v := fun a f₁ =>
+    iteratedFDeriv_schwartz_smul q a f₁ x v
+  simp only [hlin, hsub_l, hsmul_l]
+
+/-- Universal parametric holomorphy of `w ↦ iteratedFDeriv ℝ q (F w) x v` for a
+`TrectDetourVertVal` family on `ball w₀ (2 * r)`. -/
+private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : ℝ}
+    (hY : 0 < Y) (hYtop : Y⁻¹ < Ytop) (hC : 0 ≤ C) (hr : 0 < r)
+    {w₀ : ℂ} {φ g3 : ℂ → ℍ → ℂ} {F : ℂ → 𝓢(E24, ℂ)}
+    (hF_eq : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ x : E24,
+      F w x = TrectDetourVertVal s Y Ytop (φ w) (g3 w) (‖x‖ ^ 2))
+    (hbot_meas : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (fun x : ℝ => φ w (ofComplex ((x : ℂ) + (Y⁻¹ : ℂ) * I)))
+        (volume.restrict (Set.Ioc (-1 / 3 : ℝ) 0)))
+    (hbot_diff : ∀ x ∈ Set.Ioc (-1 / 3 : ℝ) 0,
+      DifferentiableOn ℂ (fun w => φ w (ofComplex ((x : ℂ) + (Y⁻¹ : ℂ) * I)))
+        (Metric.ball w₀ (2 * r)))
+    (hbot_bd : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ x ∈ Set.Ioc (-1 / 3 : ℝ) 0,
+      ‖φ w (ofComplex ((x : ℂ) + (Y⁻¹ : ℂ) * I))‖ ≤ C)
+    (hleft_meas : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (fun y : ℝ => φ w (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I)))
+        (volume.restrict (Set.Ioc Y⁻¹ Ytop)))
+    (hleft_diff : ∀ y ∈ Set.Ioc Y⁻¹ Ytop,
+      DifferentiableOn ℂ (fun w => φ w (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I)))
+        (Metric.ball w₀ (2 * r)))
+    (hleft_bd : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ y ∈ Set.Ioc Y⁻¹ Ytop,
+      ‖φ w (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I))‖ ≤ C)
+    (htop_meas : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (fun x : ℝ => φ w (ofComplex ((x : ℂ) + (Ytop : ℂ) * I)))
+        (volume.restrict (Set.Ioc (-1 / 3 : ℝ) 0)))
+    (htop_diff : ∀ x ∈ Set.Ioc (-1 / 3 : ℝ) 0,
+      DifferentiableOn ℂ (fun w => φ w (ofComplex ((x : ℂ) + (Ytop : ℂ) * I)))
+        (Metric.ball w₀ (2 * r)))
+    (htop_bd : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ x ∈ Set.Ioc (-1 / 3 : ℝ) 0,
+      ‖φ w (ofComplex ((x : ℂ) + (Ytop : ℂ) * I))‖ ≤ C)
+    (hray_meas : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (fun u : ℝ => φ w (ofComplex (I * (u : ℂ))))
+        (volume.restrict (Set.Ioi (min Ytop Y))))
+    (hray_diff : ∀ u ∈ Set.Ioi (min Ytop Y),
+      DifferentiableOn ℂ (fun w => φ w (ofComplex (I * (u : ℂ)))) (Metric.ball w₀ (2 * r)))
+    (hray_bd : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ u ∈ Set.Ioi (min Ytop Y),
+      ‖φ w (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u))
+    (hg3_meas : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (fun x : ℝ => g3 w (ofComplex ((x : ℂ) + (Y : ℂ) * I)))
+        (volume.restrict (Set.Icc (-1) 1)))
+    (hg3_diff : ∀ x ∈ Set.Icc (-1 : ℝ) 1,
+      DifferentiableOn ℂ (fun w => g3 w (ofComplex ((x : ℂ) + (Y : ℂ) * I)))
+        (Metric.ball w₀ (2 * r)))
+    (hg3_bd : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ x ∈ Set.Icc (-1 : ℝ) 1,
+      ‖g3 w (ofComplex ((x : ℂ) + (Y : ℂ) * I))‖ ≤ C)
+    (q : ℕ) (x : E24) (v : Fin q → E24) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (F w) x v) w₀ := by
+  classical
+  have hYinv : 0 < Y⁻¹ := inv_pos.mpr hY
+  have hYtop0 : 0 < Ytop := hYinv.trans hYtop
+  have hsign1 : ‖s.sign‖ = 1 := by cases s <;> simp [Sector.sign]
+  have hsub_top : Set.Ioi Ytop ⊆ Set.Ioi (min Ytop Y) := Set.Ioi_subset_Ioi (min_le_left _ _)
+  have hsub_Y : Set.Ioi Y ⊆ Set.Ioi (min Ytop Y) := Set.Ioi_subset_Ioi (min_le_right _ _)
+  let lam_v : ℝ := Y⁻¹ / ((1 / 3 : ℝ) ^ 2 + Ytop ^ 2)
+  have hlam_v : 0 < lam_v := by positivity
+  -- Helper building a holomorphic detoured vertical piece for shift `c`
+  have hpiece_V : ∀ c : ℝ, ∃ FV : ℂ → 𝓢(E24, ℂ),
+      (∀ w ∈ Metric.ball w₀ (2 * r), ∀ y : E24,
+        FV w y = cexp (π * I * (c : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)) *
+          TvertDetourVal s Y Ytop (φ w) (‖y‖ ^ 2)) ∧
+      DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (FV w) x v) w₀ := by
+    intro c
+    let mkB : ℂ → 𝓢(E24, ℂ) := fun w =>
+      if hw : w ∈ Metric.ball w₀ (2 * r) then
+        (exists_schwartzMap_seg (a := -1 / 3) (b := 0) (lam := lam_v) (Mγ := |c| + Y)
+          (C := Y ^ 12 * C) (by norm_num) hlam_v (by positivity)
+          (w := fun t : ℝ => -s.sign * (((t : ℂ) + (Y⁻¹ : ℂ) * I) ^ 12)⁻¹ *
+            φ w (ofComplex ((t : ℂ) + (Y⁻¹ : ℂ) * I)))
+          (γ := fun t : ℝ => (c : ℂ) - ((t : ℂ) + (Y⁻¹ : ℂ) * I)⁻¹)
+          (by
+            refine (continuous_const.mul (Continuous.inv₀
+              ((Complex.continuous_ofReal.add continuous_const).pow 12) fun t => pow_ne_zero 12 ?_))
+              |>.aestronglyMeasurable.mul (hbot_meas w hw)
+            intro h; have := congrArg Complex.im h; simp at this; linarith)
+          (fun t ht => by
+            have hp := inv_detour_props hY Ytop c ((t : ℂ) + (Y⁻¹ : ℂ) * I)
+              (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+              (by simp) (by simpa using hYtop.le)
+            rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
+            exact mul_le_mul hp.2.2 (hbot_bd w hw t ht) (norm_nonneg _) (by positivity))
+          (by
+            refine (continuous_const.sub (Continuous.inv₀
+              (Complex.continuous_ofReal.add continuous_const) fun t => ?_)).aestronglyMeasurable
+            intro h; have := congrArg Complex.im h; simp at this; linarith)
+          (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Y⁻¹ : ℂ) * I)
+            (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+            (by simp) (by simpa using hYtop.le)).1)
+          (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Y⁻¹ : ℂ) * I)
+            (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+            (by simp) (by simpa using hYtop.le)).2.1)).choose
+      else 0
+    have hmkB_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E24), mkB w y =
+        ∫ t in (-1 / 3 : ℝ)..0, (-s.sign * (((t : ℂ) + (Y⁻¹ : ℂ) * I) ^ 12)⁻¹ *
+          φ w (ofComplex ((t : ℂ) + (Y⁻¹ : ℂ) * I))) *
+          cexp (π * I * ((c : ℂ) - ((t : ℂ) + (Y⁻¹ : ℂ) * I)⁻¹) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+      intro w hw y; simp only [mkB, hw, ↓reduceDIte]
+      exact (exists_schwartzMap_seg (a := -1 / 3) (b := 0) (lam := lam_v) (Mγ := |c| + Y)
+        (C := Y ^ 12 * C) (by norm_num) hlam_v (by positivity)
+        (w := fun t : ℝ => -s.sign * (((t : ℂ) + (Y⁻¹ : ℂ) * I) ^ 12)⁻¹ *
+          φ w (ofComplex ((t : ℂ) + (Y⁻¹ : ℂ) * I)))
+        (γ := fun t : ℝ => (c : ℂ) - ((t : ℂ) + (Y⁻¹ : ℂ) * I)⁻¹)
+        (by
+          refine (continuous_const.mul (Continuous.inv₀
+            ((Complex.continuous_ofReal.add continuous_const).pow 12) fun t => pow_ne_zero 12 ?_))
+            |>.aestronglyMeasurable.mul (hbot_meas w hw)
+          intro h; have := congrArg Complex.im h; simp at this; linarith)
+        (fun t ht => by
+          have hp := inv_detour_props hY Ytop c ((t : ℂ) + (Y⁻¹ : ℂ) * I)
+            (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+            (by simp) (by simpa using hYtop.le)
+          rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
+          exact mul_le_mul hp.2.2 (hbot_bd w hw t ht) (norm_nonneg _) (by positivity))
+        (by
+          refine (continuous_const.sub (Continuous.inv₀
+            (Complex.continuous_ofReal.add continuous_const) fun t => ?_)).aestronglyMeasurable
+          intro h; have := congrArg Complex.im h; simp at this; linarith)
+        (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Y⁻¹ : ℂ) * I)
+          (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+          (by simp) (by simpa using hYtop.le)).1)
+        (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Y⁻¹ : ℂ) * I)
+          (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+          (by simp) (by simpa using hYtop.le)).2.1)).choose_spec.1 y
+    let mkLf : ℂ → 𝓢(E24, ℂ) := fun w =>
+      if hw : w ∈ Metric.ball w₀ (2 * r) then
+        (exists_schwartzMap_seg (a := Y⁻¹) (b := Ytop) (lam := lam_v) (Mγ := |c| + Y)
+          (C := Y ^ 12 * C) hYtop.le hlam_v (by positivity)
+          (w := fun t : ℝ => -s.sign * (((-1 / 3 : ℂ) + (t : ℂ) * I) ^ 12)⁻¹ *
+            φ w (ofComplex ((-1 / 3 : ℂ) + (t : ℂ) * I)))
+          (γ := fun t : ℝ => (c : ℂ) - ((-1 / 3 : ℂ) + (t : ℂ) * I)⁻¹)
+          (by
+            refine (continuous_const.mul (Continuous.inv₀
+              ((continuous_const.add (Complex.continuous_ofReal.mul continuous_const)).pow 12)
+              fun t => pow_ne_zero 12 ?_)).aestronglyMeasurable.mul (hleft_meas w hw)
+            intro h; have := congrArg Complex.re h; norm_num at this)
+          (fun t ht => by
+            have hp := inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (t : ℂ) * I)
+              (by simp; norm_num) (by simpa using ht.1.le) (by simpa using ht.2)
+            rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
+            exact mul_le_mul hp.2.2 (hleft_bd w hw t ht) (norm_nonneg _) (by positivity))
+          (by
+            refine (continuous_const.sub (Continuous.inv₀
+              (continuous_const.add (Complex.continuous_ofReal.mul continuous_const)) fun t => ?_))
+              |>.aestronglyMeasurable
+            intro h; have := congrArg Complex.re h; norm_num at this)
+          (fun t ht => (inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (t : ℂ) * I)
+            (by simp; norm_num) (by simpa using ht.1.le) (by simpa using ht.2)).1)
+          (fun t ht => (inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (t : ℂ) * I)
+            (by simp; norm_num) (by simpa using ht.1.le) (by simpa using ht.2)).2.1)).choose
+      else 0
+    have hmkLf_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E24), mkLf w y =
+        ∫ t in Y⁻¹..Ytop, (-s.sign * (((-1 / 3 : ℂ) + (t : ℂ) * I) ^ 12)⁻¹ *
+          φ w (ofComplex ((-1 / 3 : ℂ) + (t : ℂ) * I))) *
+          cexp (π * I * ((c : ℂ) - ((-1 / 3 : ℂ) + (t : ℂ) * I)⁻¹) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+      intro w hw y; simp only [mkLf, hw, ↓reduceDIte]
+      exact (exists_schwartzMap_seg (a := Y⁻¹) (b := Ytop) (lam := lam_v) (Mγ := |c| + Y)
+        (C := Y ^ 12 * C) hYtop.le hlam_v (by positivity)
+        (w := fun t : ℝ => -s.sign * (((-1 / 3 : ℂ) + (t : ℂ) * I) ^ 12)⁻¹ *
+          φ w (ofComplex ((-1 / 3 : ℂ) + (t : ℂ) * I)))
+        (γ := fun t : ℝ => (c : ℂ) - ((-1 / 3 : ℂ) + (t : ℂ) * I)⁻¹)
+        (by
+          refine (continuous_const.mul (Continuous.inv₀
+            ((continuous_const.add (Complex.continuous_ofReal.mul continuous_const)).pow 12)
+            fun t => pow_ne_zero 12 ?_)).aestronglyMeasurable.mul (hleft_meas w hw)
+          intro h; have := congrArg Complex.re h; norm_num at this)
+        (fun t ht => by
+          have hp := inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (t : ℂ) * I)
+            (by simp; norm_num) (by simpa using ht.1.le) (by simpa using ht.2)
+          rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
+          exact mul_le_mul hp.2.2 (hleft_bd w hw t ht) (norm_nonneg _) (by positivity))
+        (by
+          refine (continuous_const.sub (Continuous.inv₀
+            (continuous_const.add (Complex.continuous_ofReal.mul continuous_const)) fun t => ?_))
+            |>.aestronglyMeasurable
+          intro h; have := congrArg Complex.re h; norm_num at this)
+        (fun t ht => (inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (t : ℂ) * I)
+          (by simp; norm_num) (by simpa using ht.1.le) (by simpa using ht.2)).1)
+        (fun t ht => (inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (t : ℂ) * I)
+          (by simp; norm_num) (by simpa using ht.1.le) (by simpa using ht.2)).2.1)).choose_spec.1 y
+    let mkT : ℂ → 𝓢(E24, ℂ) := fun w =>
+      if hw : w ∈ Metric.ball w₀ (2 * r) then
+        (exists_schwartzMap_seg (a := -1 / 3) (b := 0) (lam := lam_v) (Mγ := |c| + Y)
+          (C := Y ^ 12 * C) (by norm_num) hlam_v (by positivity)
+          (w := fun t : ℝ => -s.sign * (((t : ℂ) + (Ytop : ℂ) * I) ^ 12)⁻¹ *
+            φ w (ofComplex ((t : ℂ) + (Ytop : ℂ) * I)))
+          (γ := fun t : ℝ => (c : ℂ) - ((t : ℂ) + (Ytop : ℂ) * I)⁻¹)
+          (by
+            refine (continuous_const.mul (Continuous.inv₀
+              ((Complex.continuous_ofReal.add continuous_const).pow 12) fun t => pow_ne_zero 12 ?_))
+              |>.aestronglyMeasurable.mul (htop_meas w hw)
+            intro h; have := congrArg Complex.im h; simp at this; linarith)
+          (fun t ht => by
+            have hp := inv_detour_props hY Ytop c ((t : ℂ) + (Ytop : ℂ) * I)
+              (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+              (by simpa using hYtop.le) (by simp)
+            rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
+            exact mul_le_mul hp.2.2 (htop_bd w hw t ht) (norm_nonneg _) (by positivity))
+          (by
+            refine (continuous_const.sub (Continuous.inv₀
+              (Complex.continuous_ofReal.add continuous_const) fun t => ?_)).aestronglyMeasurable
+            intro h; have := congrArg Complex.im h; simp at this; linarith)
+          (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Ytop : ℂ) * I)
+            (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+            (by simpa using hYtop.le) (by simp)).1)
+          (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Ytop : ℂ) * I)
+            (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+            (by simpa using hYtop.le) (by simp)).2.1)).choose
+      else 0
+    have hmkT_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E24), mkT w y =
+        ∫ t in (-1 / 3 : ℝ)..0, (-s.sign * (((t : ℂ) + (Ytop : ℂ) * I) ^ 12)⁻¹ *
+          φ w (ofComplex ((t : ℂ) + (Ytop : ℂ) * I))) *
+          cexp (π * I * ((c : ℂ) - ((t : ℂ) + (Ytop : ℂ) * I)⁻¹) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+      intro w hw y; simp only [mkT, hw, ↓reduceDIte]
+      exact (exists_schwartzMap_seg (a := -1 / 3) (b := 0) (lam := lam_v) (Mγ := |c| + Y)
+        (C := Y ^ 12 * C) (by norm_num) hlam_v (by positivity)
+        (w := fun t : ℝ => -s.sign * (((t : ℂ) + (Ytop : ℂ) * I) ^ 12)⁻¹ *
+          φ w (ofComplex ((t : ℂ) + (Ytop : ℂ) * I)))
+        (γ := fun t : ℝ => (c : ℂ) - ((t : ℂ) + (Ytop : ℂ) * I)⁻¹)
+        (by
+          refine (continuous_const.mul (Continuous.inv₀
+            ((Complex.continuous_ofReal.add continuous_const).pow 12) fun t => pow_ne_zero 12 ?_))
+            |>.aestronglyMeasurable.mul (htop_meas w hw)
+          intro h; have := congrArg Complex.im h; simp at this; linarith)
+        (fun t ht => by
+          have hp := inv_detour_props hY Ytop c ((t : ℂ) + (Ytop : ℂ) * I)
+            (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+            (by simpa using hYtop.le) (by simp)
+          rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
+          exact mul_le_mul hp.2.2 (htop_bd w hw t ht) (norm_nonneg _) (by positivity))
+        (by
+          refine (continuous_const.sub (Continuous.inv₀
+            (Complex.continuous_ofReal.add continuous_const) fun t => ?_)).aestronglyMeasurable
+          intro h; have := congrArg Complex.im h; simp at this; linarith)
+        (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Ytop : ℂ) * I)
+          (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+          (by simpa using hYtop.le) (by simp)).1)
+        (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Ytop : ℂ) * I)
+          (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+          (by simpa using hYtop.le) (by simp)).2.1)).choose_spec.1 y
+    let mkRay : ℂ → 𝓢(E24, ℂ) := fun w =>
+      if hw : w ∈ Metric.ball w₀ (2 * r) then
+        (exists_schwartzMap_vertPiece hYtop0 hC c ((hray_meas w hw).mono_set hsub_top)
+          (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+              exact hray_bd w hw u (hsub_top hu))).choose
+      else 0
+    have hmkRay_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E24), mkRay w y =
+        ∫ u in Set.Ioi Ytop, ((u : ℂ) ^ 12)⁻¹ * φ w (ofComplex (I * (u : ℂ))) *
+          cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+      intro w hw y; simp only [mkRay, hw, ↓reduceDIte]
+      exact (exists_schwartzMap_vertPiece hYtop0 hC c ((hray_meas w hw).mono_set hsub_top)
+        (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+            exact hray_bd w hw u (hsub_top hu))).choose_spec.1 y
+    have hdB : DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (mkB w) x v) w₀ :=
+      differentiableAt_seg_deriv (a := -1 / 3) (b := 0) (lam := lam_v) (Mγ := |c| + Y)
+        (C := Y ^ 12 * C) (by norm_num) hlam_v (by positivity) hr hmkB_eq
+        (fun w hw => by
+          refine (continuous_const.mul (Continuous.inv₀
+            ((Complex.continuous_ofReal.add continuous_const).pow 12) fun t => pow_ne_zero 12 ?_))
+            |>.aestronglyMeasurable.mul (hbot_meas w hw)
+          intro h; have := congrArg Complex.im h; simp at this; linarith)
+        (fun t ht => (differentiableOn_const _).mul (hbot_diff t ht))
+        (fun w hw t ht => by
+          have hp := inv_detour_props hY Ytop c ((t : ℂ) + (Y⁻¹ : ℂ) * I)
+            (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+            (by simp) (by simpa using hYtop.le)
+          rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
+          exact mul_le_mul hp.2.2 (hbot_bd w hw t ht) (norm_nonneg _) (by positivity))
+        (by
+          refine (continuous_const.sub (Continuous.inv₀
+            (Complex.continuous_ofReal.add continuous_const) fun t => ?_)).aestronglyMeasurable
+          intro h; have := congrArg Complex.im h; simp at this; linarith)
+        (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Y⁻¹ : ℂ) * I)
+          (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+          (by simp) (by simpa using hYtop.le)).1)
+        (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Y⁻¹ : ℂ) * I)
+          (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+          (by simp) (by simpa using hYtop.le)).2.1) q x v
+    have hdLf : DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (mkLf w) x v) w₀ :=
+      differentiableAt_seg_deriv (a := Y⁻¹) (b := Ytop) (lam := lam_v) (Mγ := |c| + Y)
+        (C := Y ^ 12 * C) hYtop.le hlam_v (by positivity) hr hmkLf_eq
+        (fun w hw => by
+          refine (continuous_const.mul (Continuous.inv₀
+            ((continuous_const.add (Complex.continuous_ofReal.mul continuous_const)).pow 12)
+            fun t => pow_ne_zero 12 ?_)).aestronglyMeasurable.mul (hleft_meas w hw)
+          intro h; have := congrArg Complex.re h; norm_num at this)
+        (fun t ht => (differentiableOn_const _).mul (hleft_diff t ht))
+        (fun w hw t ht => by
+          have hp := inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (t : ℂ) * I)
+            (by simp; norm_num) (by simpa using ht.1.le) (by simpa using ht.2)
+          rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
+          exact mul_le_mul hp.2.2 (hleft_bd w hw t ht) (norm_nonneg _) (by positivity))
+        (by
+          refine (continuous_const.sub (Continuous.inv₀
+            (continuous_const.add (Complex.continuous_ofReal.mul continuous_const)) fun t => ?_))
+            |>.aestronglyMeasurable
+          intro h; have := congrArg Complex.re h; norm_num at this)
+        (fun t ht => (inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (t : ℂ) * I)
+          (by simp; norm_num) (by simpa using ht.1.le) (by simpa using ht.2)).1)
+        (fun t ht => (inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (t : ℂ) * I)
+          (by simp; norm_num) (by simpa using ht.1.le) (by simpa using ht.2)).2.1) q x v
+    have hdT : DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (mkT w) x v) w₀ :=
+      differentiableAt_seg_deriv (a := -1 / 3) (b := 0) (lam := lam_v) (Mγ := |c| + Y)
+        (C := Y ^ 12 * C) (by norm_num) hlam_v (by positivity) hr hmkT_eq
+        (fun w hw => by
+          refine (continuous_const.mul (Continuous.inv₀
+            ((Complex.continuous_ofReal.add continuous_const).pow 12) fun t => pow_ne_zero 12 ?_))
+            |>.aestronglyMeasurable.mul (htop_meas w hw)
+          intro h; have := congrArg Complex.im h; simp at this; linarith)
+        (fun t ht => (differentiableOn_const _).mul (htop_diff t ht))
+        (fun w hw t ht => by
+          have hp := inv_detour_props hY Ytop c ((t : ℂ) + (Ytop : ℂ) * I)
+            (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+            (by simpa using hYtop.le) (by simp)
+          rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
+          exact mul_le_mul hp.2.2 (htop_bd w hw t ht) (norm_nonneg _) (by positivity))
+        (by
+          refine (continuous_const.sub (Continuous.inv₀
+            (Complex.continuous_ofReal.add continuous_const) fun t => ?_)).aestronglyMeasurable
+          intro h; have := congrArg Complex.im h; simp at this; linarith)
+        (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Ytop : ℂ) * I)
+          (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+          (by simpa using hYtop.le) (by simp)).1)
+        (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Ytop : ℂ) * I)
+          (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+          (by simpa using hYtop.le) (by simp)).2.1) q x v
+    have hdRay : DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (mkRay w) x v) w₀ :=
+      differentiableAt_vertPiece_deriv hYtop0 hC hr c hmkRay_eq
+        (fun w hw => (hray_meas w hw).mono_set hsub_top)
+        (fun u hu => hray_diff u (hsub_top hu))
+        (fun w hw u hu => hray_bd w hw u (hsub_top hu)) q x v
+    let FV : ℂ → 𝓢(E24, ℂ) := fun w => -mkB w + (I : ℂ) • mkLf w + mkT w + (-s.sign * I) • mkRay w
+    refine ⟨FV, fun w hw y => ?_, ?_⟩
+    · simp only [FV, add_apply, neg_apply, smul_apply, smul_eq_mul, hmkB_eq w hw, hmkLf_eq w hw,
+        hmkT_eq w hw, hmkRay_eq w hw, TvertDetourVal]
+      have hpull : ∀ (a b : ℝ) (g γ : ℝ → ℂ),
+          cexp (π * I * (c : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)) *
+            (∫ t in a..b, g t * cexp (π * I * γ t * ((‖y‖ ^ 2 : ℝ) : ℂ))) =
+            ∫ t in a..b, g t * cexp (π * I * ((c : ℂ) + γ t) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+        intro a b g γ; rw [← intervalIntegral.integral_const_mul]
+        refine intervalIntegral.integral_congr fun t _ => ?_
+        have he : cexp (π * I * (c : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)) *
+            cexp (π * I * γ t * ((‖y‖ ^ 2 : ℝ) : ℂ)) =
+            cexp (π * I * ((c : ℂ) + γ t) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+          rw [← Complex.exp_add]; congr 1; ring
+        rw [← he]; ring
+      have hpull_r : cexp (π * I * (c : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)) *
+          (∫ u in Set.Ioi Ytop, ((u : ℂ) ^ 12)⁻¹ * φ w (ofComplex (I * (u : ℂ))) *
+            cexp (-π * ((‖y‖ ^ 2 : ℝ) : ℂ) / (u : ℂ))) =
+          ∫ u in Set.Ioi Ytop, ((u : ℂ) ^ 12)⁻¹ * φ w (ofComplex (I * (u : ℂ))) *
+            cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+        rw [← integral_const_mul]
+        refine integral_congr_ae ?_
+        filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+        have huC : (u : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (hYtop0.trans hu).ne'
+        have he : cexp (π * I * (c : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)) *
+            cexp (-π * ((‖y‖ ^ 2 : ℝ) : ℂ) / (u : ℂ)) =
+            cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+          rw [← Complex.exp_add]; congr 1
+          field_simp [huC]; ring_nf; rw [Complex.I_sq]; ring
+        rw [← he]; ring
+      have hb := hpull (-1 / 3) 0
+        (fun t => -s.sign * (((t : ℂ) + (Y⁻¹ : ℂ) * I) ^ 12)⁻¹ *
+          φ w (ofComplex ((t : ℂ) + (Y⁻¹ : ℂ) * I)))
+        (fun t => -((t : ℂ) + (Y⁻¹ : ℂ) * I)⁻¹)
+      have hl := hpull Y⁻¹ Ytop
+        (fun t => -s.sign * (((-1 / 3 : ℂ) + (t : ℂ) * I) ^ 12)⁻¹ *
+          φ w (ofComplex ((-1 / 3 : ℂ) + (t : ℂ) * I)))
+        (fun t => -((-1 / 3 : ℂ) + (t : ℂ) * I)⁻¹)
+      have ht := hpull (-1 / 3) 0
+        (fun t => -s.sign * (((t : ℂ) + (Ytop : ℂ) * I) ^ 12)⁻¹ *
+          φ w (ofComplex ((t : ℂ) + (Ytop : ℂ) * I)))
+        (fun t => -((t : ℂ) + (Ytop : ℂ) * I)⁻¹)
+      simp only [← sub_eq_add_neg] at hb hl ht
+      rw [mul_add, mul_add, mul_add, mul_neg, hb, mul_left_comm _ I, hl, ht,
+        mul_left_comm _ (-s.sign * I), hpull_r]
+    · have hlin : ∀ (f₁ f₂ : 𝓢(E24, ℂ)),
+          iteratedFDeriv ℝ q (f₁ + f₂ : 𝓢(E24, ℂ)) x v =
+            iteratedFDeriv ℝ q f₁ x v + iteratedFDeriv ℝ q f₂ x v := fun f₁ f₂ =>
+        iteratedFDeriv_schwartz_add q f₁ f₂ x v
+      have hneg_l : ∀ (f₁ : 𝓢(E24, ℂ)),
+          iteratedFDeriv ℝ q (-f₁ : 𝓢(E24, ℂ)) x v = -iteratedFDeriv ℝ q f₁ x v := fun f₁ =>
+        iteratedFDeriv_schwartz_neg q f₁ x v
+      have hsmul_l : ∀ (a : ℂ) (f₁ : 𝓢(E24, ℂ)),
+          iteratedFDeriv ℝ q (a • f₁ : 𝓢(E24, ℂ)) x v = a * iteratedFDeriv ℝ q f₁ x v := fun a f₁ =>
+        iteratedFDeriv_schwartz_smul q a f₁ x v
+      have heq : (fun w => iteratedFDeriv ℝ q (FV w) x v) = fun w =>
+          -iteratedFDeriv ℝ q (mkB w) x v + I * iteratedFDeriv ℝ q (mkLf w) x v +
+            iteratedFDeriv ℝ q (mkT w) x v + (-s.sign * I) * iteratedFDeriv ℝ q (mkRay w) x v := by
+        ext w; simp only [FV, hlin, hneg_l, hsmul_l]
+      rw [heq]
+      exact (((hdB.neg.add ((differentiableAt_const _).mul hdLf)).add hdT).add
+        ((differentiableAt_const _).mul hdRay))
+  obtain ⟨FVm, hFVm_eq, hdVm⟩ := hpiece_V (-1)
+  obtain ⟨FVp, hFVp_eq, hdVp⟩ := hpiece_V 1
+  obtain ⟨FV0, hFV0_eq, hdV0⟩ := hpiece_V 0
+  -- Upper ray and horizontal segments
+  let mkUp : ℂ → 𝓢(E24, ℂ) := fun w =>
+    if hw : w ∈ Metric.ball w₀ (2 * r) then
+      (exists_schwartzMap_upPiece hY hC ((hray_meas w hw).mono_set hsub_Y)
+        (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+            exact hray_bd w hw t (hsub_Y ht))).choose
+    else 0
+  have hmkUp_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E24),
+      mkUp w y = ∫ t in Set.Ioi Y, φ w (ofComplex (I * (t : ℂ))) *
+        cexp (-π * (t : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+    intro w hw y; simp only [mkUp, hw, ↓reduceDIte]
+    exact (exists_schwartzMap_upPiece hY hC ((hray_meas w hw).mono_set hsub_Y)
+      (by filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+          exact hray_bd w hw t (hsub_Y ht))).choose_spec.1 y
+  have hmeasL : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (fun t : ℝ => g3 w (ofComplex (((t + 1 : ℝ) : ℂ) + (Y : ℂ) * I)))
+        (volume.restrict (Set.Ioc (-1) 0)) := fun w hw =>
+    (hg3_meas w hw).comp_quasiMeasurePreserving qmp_add_one_Ioc_Icc
+  have hmeasR : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (fun t : ℝ => g3 w (ofComplex (((t - 1 : ℝ) : ℂ) + (Y : ℂ) * I)))
+        (volume.restrict (Set.Ioc 0 1)) := fun w hw =>
+    (hg3_meas w hw).comp_quasiMeasurePreserving qmp_sub_one_Ioc_Icc
+  let mkL : ℂ → 𝓢(E24, ℂ) := fun w =>
+    if hw : w ∈ Metric.ball w₀ (2 * r) then
+      (exists_schwartzMap_seg (γ := fun t : ℝ => (t : ℂ) + (Y : ℂ) * I)
+          (a := -1) (b := 0) (lam := Y) (Mγ := 1 + Y) (C := C)
+        (by norm_num) hY hC (hmeasL w hw)
+        (fun t ht => hg3_bd w hw (t + 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+        (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+        (fun _ _ => by simp)
+        (fun t ht => by
+          calc ‖(t : ℂ) + (Y : ℂ) * I‖ ≤ ‖(t : ℂ)‖ + ‖(Y : ℂ) * I‖ := norm_add_le _ _
+            _ = |t| + Y := by simp [Complex.norm_real, Real.norm_of_nonneg hY.le]
+            _ ≤ 1 + Y := by
+                have : |t| ≤ 1 := abs_le.mpr ⟨by linarith [ht.1], by linarith [ht.2]⟩
+                linarith)).choose
+    else 0
+  have hmkL_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E24),
+      mkL w y = ∫ t in (-1 : ℝ)..0, g3 w (ofComplex (((t + 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+        cexp (π * I * ((t : ℂ) + (Y : ℂ) * I) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+    intro w hw y; simp only [mkL, hw, ↓reduceDIte]
+    exact (exists_schwartzMap_seg (γ := fun t : ℝ => (t : ℂ) + (Y : ℂ) * I)
+        (a := -1) (b := 0) (lam := Y) (Mγ := 1 + Y) (C := C)
+      (by norm_num) hY hC (hmeasL w hw)
+      (fun t ht => hg3_bd w hw (t + 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+      (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+      (fun _ _ => by simp)
+      (fun t ht => by
+        calc ‖(t : ℂ) + (Y : ℂ) * I‖ ≤ ‖(t : ℂ)‖ + ‖(Y : ℂ) * I‖ := norm_add_le _ _
+          _ = |t| + Y := by simp [Complex.norm_real, Real.norm_of_nonneg hY.le]
+          _ ≤ 1 + Y := by
+              have : |t| ≤ 1 := abs_le.mpr ⟨by linarith [ht.1], by linarith [ht.2]⟩
+              linarith)).choose_spec.1 y
+  let mkR : ℂ → 𝓢(E24, ℂ) := fun w =>
+    if hw : w ∈ Metric.ball w₀ (2 * r) then
+      (exists_schwartzMap_seg (γ := fun t : ℝ => (t : ℂ) + (Y : ℂ) * I)
+          (a := 0) (b := 1) (lam := Y) (Mγ := 1 + Y) (C := C)
+        (by norm_num) hY hC (hmeasR w hw)
+        (fun t ht => hg3_bd w hw (t - 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+        (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+        (fun _ _ => by simp)
+        (fun t ht => by
+          calc ‖(t : ℂ) + (Y : ℂ) * I‖ ≤ ‖(t : ℂ)‖ + ‖(Y : ℂ) * I‖ := norm_add_le _ _
+            _ = |t| + Y := by simp [Complex.norm_real, Real.norm_of_nonneg hY.le]
+            _ ≤ 1 + Y := by
+                have : |t| ≤ 1 := abs_le.mpr ⟨by linarith [ht.1], by linarith [ht.2]⟩
+                linarith)).choose
+    else 0
+  have hmkR_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E24),
+      mkR w y = ∫ t in (0 : ℝ)..1, g3 w (ofComplex (((t - 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+        cexp (π * I * ((t : ℂ) + (Y : ℂ) * I) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+    intro w hw y; simp only [mkR, hw, ↓reduceDIte]
+    exact (exists_schwartzMap_seg (γ := fun t : ℝ => (t : ℂ) + (Y : ℂ) * I)
+        (a := 0) (b := 1) (lam := Y) (Mγ := 1 + Y) (C := C)
+      (by norm_num) hY hC (hmeasR w hw)
+      (fun t ht => hg3_bd w hw (t - 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+      (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+      (fun _ _ => by simp)
+      (fun t ht => by
+        calc ‖(t : ℂ) + (Y : ℂ) * I‖ ≤ ‖(t : ℂ)‖ + ‖(Y : ℂ) * I‖ := norm_add_le _ _
+          _ = |t| + Y := by simp [Complex.norm_real, Real.norm_of_nonneg hY.le]
+          _ ≤ 1 + Y := by
+              have : |t| ≤ 1 := abs_le.mpr ⟨by linarith [ht.1], by linarith [ht.2]⟩
+              linarith)).choose_spec.1 y
+  have hdUp : DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (mkUp w) x v) w₀ :=
+    differentiableAt_upPiece_deriv hY hC hr hmkUp_eq
+      (fun w hw => (hray_meas w hw).mono_set hsub_Y)
+      (fun t ht => hray_diff t (hsub_Y ht))
+      (fun w hw t ht => hray_bd w hw t (hsub_Y ht)) q x v
+  have hdL : DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (mkL w) x v) w₀ :=
+    differentiableAt_seg_deriv (a := -1) (b := 0) (lam := Y) (Mγ := 1 + Y)
+      (by norm_num) hY hC hr hmkL_eq hmeasL
+      (fun t ht => hg3_diff (t + 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+      (fun w hw t ht => hg3_bd w hw (t + 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+      (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+      (fun _ _ => by simp)
+      (fun t ht => by
+        calc ‖(t : ℂ) + (Y : ℂ) * I‖ ≤ ‖(t : ℂ)‖ + ‖(Y : ℂ) * I‖ := norm_add_le _ _
+          _ = |t| + Y := by simp [Complex.norm_real, Real.norm_of_nonneg hY.le]
+          _ ≤ 1 + Y := by
+              have : |t| ≤ 1 := abs_le.mpr ⟨by linarith [ht.1], by linarith [ht.2]⟩; linarith)
+      q x v
+  have hdR : DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (mkR w) x v) w₀ :=
+    differentiableAt_seg_deriv (a := 0) (b := 1) (lam := Y) (Mγ := 1 + Y)
+      (by norm_num) hY hC hr hmkR_eq hmeasR
+      (fun t ht => hg3_diff (t - 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+      (fun w hw t ht => hg3_bd w hw (t - 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+      (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+      (fun _ _ => by simp)
+      (fun t ht => by
+        calc ‖(t : ℂ) + (Y : ℂ) * I‖ ≤ ‖(t : ℂ)‖ + ‖(Y : ℂ) * I‖ := norm_add_le _ _
+          _ = |t| + Y := by simp [Complex.norm_real, Real.norm_of_nonneg hY.le]
+          _ ≤ 1 + Y := by
+              have : |t| ≤ 1 := abs_le.mpr ⟨by linarith [ht.1], by linarith [ht.2]⟩; linarith)
+      q x v
+  have hcomb : DifferentiableAt ℂ (fun w =>
+      (1 / 2 : ℂ) * (iteratedFDeriv ℝ q (FVm w) x v + iteratedFDeriv ℝ q (FVp w) x v -
+        2 * iteratedFDeriv ℝ q (FV0 w) x v + iteratedFDeriv ℝ q (mkL w) x v -
+        iteratedFDeriv ℝ q (mkR w) x v +
+        (2 * I : ℂ) * iteratedFDeriv ℝ q (mkUp w) x v)) w₀ :=
+    (differentiableAt_const _).mul
+      (((((hdVm.add hdVp).sub ((differentiableAt_const _).mul hdV0)).add hdL).sub hdR).add
+        ((differentiableAt_const _).mul hdUp))
+  refine hcomb.congr_of_eventuallyEq ?_
+  filter_upwards [Metric.ball_mem_nhds w₀ (by linarith : 0 < 2 * r)] with w hw
+  have hFw : F w = (1 / 2 : ℂ) •
+      (FVm w + FVp w - (2 : ℂ) • FV0 w + mkL w - mkR w + (2 * I : ℂ) • mkUp w) := by
+    ext y
+    rw [hF_eq w hw y]
+    simp only [smul_apply, add_apply, sub_apply, smul_eq_mul, hFVm_eq w hw, hFVp_eq w hw,
+      hFV0_eq w hw, hmkL_eq w hw, hmkR_eq w hw, hmkUp_eq w hw, TrectDetourVertVal,
+      ThorLVal, ThorRVal, TupVal]
+    have h0 : cexp (π * I * ((0 : ℝ) : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)) = 1 := by simp
+    have hm : cexp (π * I * ((-1 : ℝ) : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)) =
+        cexp (-π * I * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by congr 1; push_cast; ring
+    have hp : cexp (π * I * ((1 : ℝ) : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)) =
+        cexp (π * I * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by congr 1; push_cast; ring
+    rw [h0, hm, hp]; ring
+  rw [hFw]
+  have hlin : ∀ (f₁ f₂ : 𝓢(E24, ℂ)),
+      iteratedFDeriv ℝ q (f₁ + f₂ : 𝓢(E24, ℂ)) x v =
+        iteratedFDeriv ℝ q f₁ x v + iteratedFDeriv ℝ q f₂ x v := fun f₁ f₂ =>
+    iteratedFDeriv_schwartz_add q f₁ f₂ x v
+  have hsub_l : ∀ (f₁ f₂ : 𝓢(E24, ℂ)),
+      iteratedFDeriv ℝ q (f₁ - f₂ : 𝓢(E24, ℂ)) x v =
+        iteratedFDeriv ℝ q f₁ x v - iteratedFDeriv ℝ q f₂ x v := fun f₁ f₂ =>
+    iteratedFDeriv_schwartz_sub q f₁ f₂ x v
+  have hsmul_l : ∀ (a : ℂ) (f₁ : 𝓢(E24, ℂ)),
+      iteratedFDeriv ℝ q (a • f₁ : 𝓢(E24, ℂ)) x v = a * iteratedFDeriv ℝ q f₁ x v := fun a f₁ =>
+    iteratedFDeriv_schwartz_smul q a f₁ x v
+  simp only [hlin, hsub_l, hsmul_l]
+
+/-- Universal parametric holomorphy of `w ↦ iteratedFDeriv ℝ q (F w) x v` for a
+`TrectDetourBothVal` family at height `Y = 1` on `ball w₀ (2 * r)`. -/
+private lemma differentiableAt_TrectDetourBoth_one_deriv (s : Sector) {Ytop C r : ℝ}
+    (hYtop : 1 < Ytop) (hC : 0 ≤ C) (hr : 0 < r)
+    {w₀ : ℂ} {φ g3 : ℂ → ℍ → ℂ} {F : ℂ → 𝓢(E24, ℂ)}
+    (hF_eq : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ x : E24,
+      F w x = TrectDetourBothVal s 1 Ytop (φ w) (g3 w) (‖x‖ ^ 2))
+    (hbot_meas : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (fun x : ℝ => φ w (ofComplex ((x : ℂ) + I)))
+        (volume.restrict (Set.Ioc (-1 / 3 : ℝ) 0)))
+    (hbot_diff : ∀ x ∈ Set.Ioc (-1 / 3 : ℝ) 0,
+      DifferentiableOn ℂ (fun w => φ w (ofComplex ((x : ℂ) + I))) (Metric.ball w₀ (2 * r)))
+    (hbot_bd : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ x ∈ Set.Ioc (-1 / 3 : ℝ) 0,
+      ‖φ w (ofComplex ((x : ℂ) + I))‖ ≤ C)
+    (hleft_meas : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (fun y : ℝ => φ w (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I)))
+        (volume.restrict (Set.Ioc 1 Ytop)))
+    (hleft_diff : ∀ y ∈ Set.Ioc 1 Ytop,
+      DifferentiableOn ℂ (fun w => φ w (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I)))
+        (Metric.ball w₀ (2 * r)))
+    (hleft_bd : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ y ∈ Set.Ioc 1 Ytop,
+      ‖φ w (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I))‖ ≤ C)
+    (htop_meas : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (fun x : ℝ => φ w (ofComplex ((x : ℂ) + (Ytop : ℂ) * I)))
+        (volume.restrict (Set.Ioc (-1 / 3 : ℝ) 0)))
+    (htop_diff : ∀ x ∈ Set.Ioc (-1 / 3 : ℝ) 0,
+      DifferentiableOn ℂ (fun w => φ w (ofComplex ((x : ℂ) + (Ytop : ℂ) * I)))
+        (Metric.ball w₀ (2 * r)))
+    (htop_bd : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ x ∈ Set.Ioc (-1 / 3 : ℝ) 0,
+      ‖φ w (ofComplex ((x : ℂ) + (Ytop : ℂ) * I))‖ ≤ C)
+    (hray_meas : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (fun u : ℝ => φ w (ofComplex (I * (u : ℂ))))
+        (volume.restrict (Set.Ioi Ytop)))
+    (hray_diff : ∀ u ∈ Set.Ioi Ytop,
+      DifferentiableOn ℂ (fun w => φ w (ofComplex (I * (u : ℂ)))) (Metric.ball w₀ (2 * r)))
+    (hray_bd : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ u ∈ Set.Ioi Ytop,
+      ‖φ w (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u))
+    (hg3_meas : ∀ w ∈ Metric.ball w₀ (2 * r),
+      AEStronglyMeasurable (fun x : ℝ => g3 w (ofComplex ((x : ℂ) + I)))
+        (volume.restrict (Set.Icc (-1) 1)))
+    (hg3_diff : ∀ x ∈ Set.Icc (-1 : ℝ) 1,
+      DifferentiableOn ℂ (fun w => g3 w (ofComplex ((x : ℂ) + I))) (Metric.ball w₀ (2 * r)))
+    (hg3_bd : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ x ∈ Set.Icc (-1 : ℝ) 1,
+      ‖g3 w (ofComplex ((x : ℂ) + I))‖ ≤ C)
+    (q : ℕ) (x : E24) (v : Fin q → E24) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (F w) x v) w₀ := by
+  classical
+  have hYtop0 : 0 < Ytop := zero_lt_one.trans hYtop
+  -- Decompose `F w` as a `TrectDetourVertVal` family for a modified kernel `φ_mod` (vanishing on
+  -- the ray segment `i (1, Ytop)`) plus the three segments of the upper detour.
+  have hnorm_u : ∀ z : ℂ, |z.re| ≤ 1 / 3 → 0 ≤ z.im → z.im ≤ Ytop → ‖z‖ ≤ 1 / 3 + Ytop := by
+    intro z hre hz1 hz2
+    calc ‖z‖ ≤ |z.re| + |z.im| := Complex.norm_le_abs_re_add_abs_im z
+      _ = |z.re| + z.im := by rw [abs_of_nonneg hz1]
+      _ ≤ 1 / 3 + Ytop := by linarith
+  let mkUB : ℂ → 𝓢(E24, ℂ) := fun w =>
+    if hw : w ∈ Metric.ball w₀ (2 * r) then
+      (exists_schwartzMap_seg (γ := fun t : ℝ => (t : ℂ) + I)
+          (a := -1 / 3) (b := 0) (lam := 1) (Mγ := 1 / 3 + Ytop) (C := C)
+        (by norm_num) zero_lt_one hC (hbot_meas w hw) (hbot_bd w hw)
+        (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+        (fun _ _ => by simp)
+        (fun t ht => hnorm_u _ (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+          (by simp) (by simpa using hYtop.le))).choose
+    else 0
+  have hmkUB_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E24), mkUB w y =
+      ∫ t in (-1 / 3 : ℝ)..0, φ w (ofComplex ((t : ℂ) + I)) *
+        cexp (π * I * ((t : ℂ) + I) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+    intro w hw y; simp only [mkUB, hw, ↓reduceDIte]
+    exact (exists_schwartzMap_seg (γ := fun t : ℝ => (t : ℂ) + I)
+        (a := -1 / 3) (b := 0) (lam := 1) (Mγ := 1 / 3 + Ytop) (C := C)
+      (by norm_num) zero_lt_one hC (hbot_meas w hw) (hbot_bd w hw)
+      (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+      (fun _ _ => by simp)
+      (fun t ht => hnorm_u _ (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+        (by simp) (by simpa using hYtop.le))).choose_spec.1 y
+  let mkUL : ℂ → 𝓢(E24, ℂ) := fun w =>
+    if hw : w ∈ Metric.ball w₀ (2 * r) then
+      (exists_schwartzMap_seg (γ := fun t : ℝ => (-1 / 3 : ℂ) + (t : ℂ) * I)
+          (a := 1) (b := Ytop) (lam := 1) (Mγ := 1 / 3 + Ytop) (C := C)
+        hYtop.le zero_lt_one hC (hleft_meas w hw) (hleft_bd w hw)
+        (continuous_const.add (Complex.continuous_ofReal.mul continuous_const)).aestronglyMeasurable
+        (fun t ht => by simpa using ht.1.le)
+        (fun t ht => hnorm_u _ (by simp; norm_num) (by simpa using (zero_lt_one.trans ht.1).le)
+          (by simpa using ht.2))).choose
+    else 0
+  have hmkUL_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E24), mkUL w y =
+      ∫ t in (1 : ℝ)..Ytop, φ w (ofComplex ((-1 / 3 : ℂ) + (t : ℂ) * I)) *
+        cexp (π * I * ((-1 / 3 : ℂ) + (t : ℂ) * I) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+    intro w hw y; simp only [mkUL, hw, ↓reduceDIte]
+    exact (exists_schwartzMap_seg (γ := fun t : ℝ => (-1 / 3 : ℂ) + (t : ℂ) * I)
+        (a := 1) (b := Ytop) (lam := 1) (Mγ := 1 / 3 + Ytop) (C := C)
+      hYtop.le zero_lt_one hC (hleft_meas w hw) (hleft_bd w hw)
+      (continuous_const.add (Complex.continuous_ofReal.mul continuous_const)).aestronglyMeasurable
+      (fun t ht => by simpa using ht.1.le)
+      (fun t ht => hnorm_u _ (by simp; norm_num) (by simpa using (zero_lt_one.trans ht.1).le)
+        (by simpa using ht.2))).choose_spec.1 y
+  let mkUT : ℂ → 𝓢(E24, ℂ) := fun w =>
+    if hw : w ∈ Metric.ball w₀ (2 * r) then
+      (exists_schwartzMap_seg (γ := fun t : ℝ => (t : ℂ) + (Ytop : ℂ) * I)
+          (a := -1 / 3) (b := 0) (lam := 1) (Mγ := 1 / 3 + Ytop) (C := C)
+        (by norm_num) zero_lt_one hC (htop_meas w hw) (htop_bd w hw)
+        (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+        (fun _ _ => by simpa using hYtop.le)
+        (fun t ht => hnorm_u _ (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+          (by simpa using hYtop0.le) (by simp))).choose
+    else 0
+  have hmkUT_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E24), mkUT w y =
+      ∫ t in (-1 / 3 : ℝ)..0, φ w (ofComplex ((t : ℂ) + (Ytop : ℂ) * I)) *
+        cexp (π * I * ((t : ℂ) + (Ytop : ℂ) * I) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+    intro w hw y; simp only [mkUT, hw, ↓reduceDIte]
+    exact (exists_schwartzMap_seg (γ := fun t : ℝ => (t : ℂ) + (Ytop : ℂ) * I)
+        (a := -1 / 3) (b := 0) (lam := 1) (Mγ := 1 / 3 + Ytop) (C := C)
+      (by norm_num) zero_lt_one hC (htop_meas w hw) (htop_bd w hw)
+      (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+      (fun _ _ => by simpa using hYtop.le)
+      (fun t ht => hnorm_u _ (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+        (by simpa using hYtop0.le) (by simp))).choose_spec.1 y
+  have hdUB := differentiableAt_seg_deriv (a := -1 / 3) (b := 0) (lam := 1) (Mγ := 1 / 3 + Ytop)
+    (by norm_num) zero_lt_one hC hr hmkUB_eq hbot_meas hbot_diff hbot_bd
+    (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+    (fun _ _ => by simp)
+    (fun t ht => hnorm_u _ (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+      (by simp) (by simpa using hYtop.le)) q x v
+  have hdUL := differentiableAt_seg_deriv (a := 1) (b := Ytop) (lam := 1) (Mγ := 1 / 3 + Ytop)
+    hYtop.le zero_lt_one hC hr hmkUL_eq hleft_meas hleft_diff hleft_bd
+    (continuous_const.add (Complex.continuous_ofReal.mul continuous_const)).aestronglyMeasurable
+    (fun t ht => by simpa using ht.1.le)
+    (fun t ht => hnorm_u _ (by simp; norm_num) (by simpa using (zero_lt_one.trans ht.1).le)
+      (by simpa using ht.2)) q x v
+  have hdUT := differentiableAt_seg_deriv (a := -1 / 3) (b := 0) (lam := 1) (Mγ := 1 / 3 + Ytop)
+    (by norm_num) zero_lt_one hC hr hmkUT_eq htop_meas htop_diff htop_bd
+    (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
+    (fun _ _ => by simpa using hYtop.le)
+    (fun t ht => hnorm_u _ (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
+      (by simpa using hYtop0.le) (by simp)) q x v
+  let φ_mod : ℂ → ℍ → ℂ := fun w z =>
+    if z.re = 0 ∧ 1 < z.im ∧ z.im < Ytop then 0 else φ w z
+  have hmod_bot : ∀ w (t : ℝ), φ_mod w (ofComplex ((t : ℂ) + I)) = φ w (ofComplex ((t : ℂ) + I)) :=
+    fun w t => by
+      have him : (ofComplex ((t : ℂ) + I)).im = 1 := by
+        rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp)]; simp
+      simp [φ_mod, him]
+  have hmod_left : ∀ w (t : ℝ), 0 < t →
+      φ_mod w (ofComplex ((-1 / 3 : ℂ) + (t : ℂ) * I)) =
+        φ w (ofComplex ((-1 / 3 : ℂ) + (t : ℂ) * I)) := fun w t ht => by
+    have hre : (ofComplex ((-1 / 3 : ℂ) + (t : ℂ) * I)).re = -1 / 3 := by
+      rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using ht)]; simp
+    have hne : (-1 / 3 : ℝ) ≠ 0 := by norm_num
+    simp [φ_mod, hre, hne]
+  have hmod_top : ∀ w (t : ℝ),
+      φ_mod w (ofComplex ((t : ℂ) + (Ytop : ℂ) * I)) =
+        φ w (ofComplex ((t : ℂ) + (Ytop : ℂ) * I)) := fun w t => by
+    have him : (ofComplex ((t : ℂ) + (Ytop : ℂ) * I)).im = Ytop := by
+      rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hYtop0)]; simp
+    simp [φ_mod, him]
+  have hmod_ray_gt : ∀ w (u : ℝ), Ytop < u →
+      φ_mod w (ofComplex (I * (u : ℂ))) = φ w (ofComplex (I * (u : ℂ))) := fun w u hu => by
+    have him : (ofComplex (I * (u : ℂ))).im = u := by
+      rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hYtop0.trans hu)]; simp
+    simp [φ_mod, him, not_lt.mpr hu.le]
+  have hmod_ray_lt : ∀ w (u : ℝ), 1 < u → u < Ytop →
+      φ_mod w (ofComplex (I * (u : ℂ))) = 0 := fun w u hu1 hu2 => by
+    have hre : (ofComplex (I * (u : ℂ))).re = 0 := by
+      rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using zero_lt_one.trans hu1)]; simp
+    have him : (ofComplex (I * (u : ℂ))).im = u := by
+      rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using zero_lt_one.trans hu1)]; simp
+    simp [φ_mod, hre, him, hu1, hu2]
+  have hmod_ray_eq : ∀ w, φ_mod w (ofComplex (I * (Ytop : ℂ))) =
+      φ w (ofComplex ((0 : ℂ) + (Ytop : ℂ) * I)) := fun w => by
+    have h1 : I * (Ytop : ℂ) = (0 : ℂ) + (Ytop : ℂ) * I := by ring
+    rw [h1]; simpa using hmod_top w 0
+  -- With `φ_mod`, the upper ray term of `TrectDetourVertVal` is exactly the ray part of the
+  -- detour, so `TrectDetourBothVal s 1 Ytop φ g3` is `TrectDetourVertVal s 1 Ytop φ_mod g3`
+  -- minus the bottom segment plus `I` times the left segment plus the top segment.
+  let F_rem : ℂ → 𝓢(E24, ℂ) := fun w => F w - (-mkUB w + (I : ℂ) • mkUL w + mkUT w)
+  have hF_rem_eq : ∀ w ∈ Metric.ball w₀ (2 * r), ∀ y : E24,
+      F_rem w y = TrectDetourVertVal s 1 Ytop (φ_mod w) (g3 w) (‖y‖ ^ 2) := by
+    intro w hw y
+    simp only [F_rem, sub_apply, add_apply, neg_apply, smul_apply, smul_eq_mul,
+      hF_eq w hw, hmkUB_eq w hw, hmkUL_eq w hw, hmkUT_eq w hw,
+      TrectDetourBothVal, TrectDetourVertVal, TvertDetourVal, TupDetourVal, TupVal,
+      inv_one, Complex.ofReal_one, one_mul]
+    have hbot_c : (∫ t in (-1 / 3 : ℝ)..0,
+        -s.sign * (((t : ℂ) + I) ^ 12)⁻¹ * φ_mod w (ofComplex ((t : ℂ) + I)) *
+          cexp (π * I * -((t : ℂ) + I)⁻¹ * ((‖y‖ ^ 2 : ℝ) : ℂ))) =
+        ∫ t in (-1 / 3 : ℝ)..0,
+          -s.sign * (((t : ℂ) + I) ^ 12)⁻¹ * φ w (ofComplex ((t : ℂ) + I)) *
+            cexp (π * I * -((t : ℂ) + I)⁻¹ * ((‖y‖ ^ 2 : ℝ) : ℂ)) :=
+      intervalIntegral.integral_congr fun t _ => by rw [hmod_bot]
+    have hleft_c : (∫ t in (1 : ℝ)..Ytop,
+        -s.sign * (((-1 / 3 : ℂ) + (t : ℂ) * I) ^ 12)⁻¹ *
+          φ_mod w (ofComplex ((-1 / 3 : ℂ) + (t : ℂ) * I)) *
+          cexp (π * I * -((-1 / 3 : ℂ) + (t : ℂ) * I)⁻¹ * ((‖y‖ ^ 2 : ℝ) : ℂ))) =
+        ∫ t in (1 : ℝ)..Ytop,
+          -s.sign * (((-1 / 3 : ℂ) + (t : ℂ) * I) ^ 12)⁻¹ *
+            φ w (ofComplex ((-1 / 3 : ℂ) + (t : ℂ) * I)) *
+            cexp (π * I * -((-1 / 3 : ℂ) + (t : ℂ) * I)⁻¹ * ((‖y‖ ^ 2 : ℝ) : ℂ)) :=
+      intervalIntegral.integral_congr fun t ht => by
+        rw [Set.uIcc_of_le hYtop.le] at ht
+        rw [hmod_left w t (zero_lt_one.trans_le ht.1)]
+    have htop_c : (∫ t in (-1 / 3 : ℝ)..0,
+        -s.sign * (((t : ℂ) + (Ytop : ℂ) * I) ^ 12)⁻¹ *
+          φ_mod w (ofComplex ((t : ℂ) + (Ytop : ℂ) * I)) *
+          cexp (π * I * -((t : ℂ) + (Ytop : ℂ) * I)⁻¹ * ((‖y‖ ^ 2 : ℝ) : ℂ))) =
+        ∫ t in (-1 / 3 : ℝ)..0,
+          -s.sign * (((t : ℂ) + (Ytop : ℂ) * I) ^ 12)⁻¹ *
+            φ w (ofComplex ((t : ℂ) + (Ytop : ℂ) * I)) *
+            cexp (π * I * -((t : ℂ) + (Ytop : ℂ) * I)⁻¹ * ((‖y‖ ^ 2 : ℝ) : ℂ)) :=
+      intervalIntegral.integral_congr fun t _ => by rw [hmod_top]
+    have hray_v : (∫ u in Set.Ioi Ytop,
+        ((u : ℂ) ^ 12)⁻¹ * φ_mod w (ofComplex (I * (u : ℂ))) *
+          cexp (-π * ((‖y‖ ^ 2 : ℝ) : ℂ) / (u : ℂ))) =
+        ∫ u in Set.Ioi Ytop,
+          ((u : ℂ) ^ 12)⁻¹ * φ w (ofComplex (I * (u : ℂ))) *
+            cexp (-π * ((‖y‖ ^ 2 : ℝ) : ℂ) / (u : ℂ)) := by
+      refine integral_congr_ae ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+      rw [hmod_ray_gt w u hu]
+    have hray_u : (∫ t in Set.Ioi (1 : ℝ),
+        φ_mod w (ofComplex (I * (t : ℂ))) *
+          cexp (-π * (t : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ))) =
+        ∫ t in Set.Ioi Ytop,
+          φ w (ofComplex (I * (t : ℂ))) *
+            cexp (-π * (t : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)) := by
+      have hunion : Set.Ioi (1 : ℝ) = Set.Ioc 1 Ytop ∪ Set.Ioi Ytop :=
+        (Set.Ioc_union_Ioi_eq_Ioi hYtop.le).symm
+      have hzero_Ioc : (∫ t in Set.Ioc 1 Ytop,
+          φ_mod w (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ))) = 0 := by
+        rw [setIntegral_congr_ae measurableSet_Ioc (g := fun _ => (0 : ℂ)) ?_]
+        · simp
+        · have hne : ∀ᵐ (t : ℝ) ∂volume, t ≠ Ytop := by
+            rw [ae_iff]; simp
+          filter_upwards [hne] with t hnt ht
+          rw [hmod_ray_lt w t ht.1 (lt_of_le_of_ne ht.2 hnt), zero_mul]
+      have hint_Ioc : IntegrableOn (fun t : ℝ =>
+          φ_mod w (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)))
+          (Set.Ioc 1 Ytop) volume := by
+        refine (integrableOn_zero (μ := volume) (s := Set.Ioc 1 Ytop)).congr_fun_ae ?_
+        have hne : ∀ᵐ (t : ℝ) ∂volume, t ≠ Ytop := by rw [ae_iff]; simp
+        filter_upwards [ae_restrict_mem measurableSet_Ioc, ae_restrict_of_ae hne] with t ht hnt
+        rw [hmod_ray_lt w t ht.1 (lt_of_le_of_ne ht.2 hnt), zero_mul]
+      have hint_Ioi : IntegrableOn (fun t : ℝ =>
+          φ_mod w (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)))
+          (Set.Ioi Ytop) volume := by
+        refine ((integrableOn_exp_mul_Ioi (a := -π) (by linarith [Real.pi_pos]) Ytop).const_mul
+          C).mono' ?_ ?_
+        · refine ((hray_meas w hw).congr ?_).mul
+            ((Complex.continuous_exp.comp
+              ((continuous_const.mul Complex.continuous_ofReal).mul continuous_const)
+              ).aestronglyMeasurable)
+          filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+          exact (hmod_ray_gt w t ht).symm
+        · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+          rw [hmod_ray_gt w t ht, norm_mul, Complex.norm_exp]
+          have hre : (-π * (t : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)).re = -π * t * ‖y‖ ^ 2 := by
+            rw [show (-π * (t : ℂ) * ((‖y‖ ^ 2 : ℝ) : ℂ)) = ((-π * t * ‖y‖ ^ 2 : ℝ) : ℂ) by
+              push_cast; ring, Complex.ofReal_re]
+          rw [hre]
+          have he1 : Real.exp (-π * t * ‖y‖ ^ 2) ≤ 1 :=
+            Real.exp_le_one_iff.mpr (by
+              have := mul_nonneg (mul_pos Real.pi_pos (hYtop0.trans ht)).le (sq_nonneg ‖y‖)
+              linarith)
+          calc ‖φ w (ofComplex (I * (t : ℂ)))‖ * Real.exp (-π * t * ‖y‖ ^ 2)
+              ≤ (C * Real.exp (-π * t)) * 1 :=
+                mul_le_mul (hray_bd w hw t ht) he1 (Real.exp_pos _).le (by positivity)
+            _ = C * Real.exp (-π * t) := mul_one _
+      rw [hunion, setIntegral_union (Set.Ioc_disjoint_Ioi le_rfl) measurableSet_Ioi
+        hint_Ioc hint_Ioi, hzero_Ioc, zero_add]
+      refine integral_congr_ae ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+      rw [hmod_ray_gt w t ht]
+    rw [hbot_c, hleft_c, htop_c, hray_v, hray_u]; ring
+  have hC_mod : ∀ w ∈ Metric.ball w₀ (2 * r),
+      ‖φ w (ofComplex ((0 : ℂ) + (Ytop : ℂ) * I))‖ ≤
+        (C * Real.exp (π * Ytop)) * Real.exp (-π * Ytop) := by
+    intro w hw
+    have hprod : Real.exp (π * Ytop) * Real.exp (-π * Ytop) = 1 := by rw [← Real.exp_add]; simp
+    rw [mul_assoc, hprod, mul_one]
+    exact htop_bd w hw 0 ⟨by norm_num, le_rfl⟩
+  let C' : ℝ := C * Real.exp (π * Ytop)
+  have hC_le_C' : C ≤ C' := by
+    have : 1 ≤ Real.exp (π * Ytop) := Real.one_le_exp (by positivity)
+    dsimp only [C']; nlinarith
+  have hd_rem : DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (F_rem w) x v) w₀ := by
+    refine differentiableAt_TrectDetourVert_deriv s (Y := 1) (Ytop := Ytop) (C := C')
+      zero_lt_one (by simpa using hYtop) (by positivity) hr hF_rem_eq
+      (fun w hw => by simpa [hmod_bot] using hbot_meas w hw)
+      (fun t ht => by simpa [hmod_bot] using hbot_diff t ht)
+      (fun w hw t ht => by
+        simpa [hmod_bot] using (hbot_bd w hw t ht).trans hC_le_C')
+      (fun w hw => by
+        simp only [inv_one]
+        refine (hleft_meas w hw).congr ?_
+        filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+        exact (hmod_left w t (zero_lt_one.trans ht.1)).symm)
+      (fun t ht => by
+        simp only [inv_one] at ht
+        have h0 : 0 < t := zero_lt_one.trans ht.1
+        simpa [hmod_left _ t h0] using hleft_diff t ht)
+      (fun w hw t ht => by
+        simp only [inv_one] at ht
+        have h0 : 0 < t := zero_lt_one.trans ht.1
+        rw [hmod_left w t h0]; exact (hleft_bd w hw t ht).trans hC_le_C')
+      (fun w hw => by simpa [hmod_top] using htop_meas w hw)
+      (fun t ht => by simpa [hmod_top] using htop_diff t ht)
+      (fun w hw t ht => by simpa [hmod_top] using (htop_bd w hw t ht).trans hC_le_C')
+      (fun w hw => by
+        rw [min_eq_right hYtop.le]
+        have hunion : Set.Ioi (1 : ℝ) = Set.Ioc 1 Ytop ∪ Set.Ioi Ytop :=
+          (Set.Ioc_union_Ioi_eq_Ioi hYtop.le).symm
+        rw [hunion]
+        refine aestronglyMeasurable_union_iff.mpr ⟨?_, ?_⟩
+        · refine aestronglyMeasurable_zero.congr ?_
+          have hne : ∀ᵐ (t : ℝ) ∂volume, t ≠ Ytop := by rw [ae_iff]; simp
+          filter_upwards [ae_restrict_mem measurableSet_Ioc, ae_restrict_of_ae hne] with t ht hnt
+          exact (hmod_ray_lt w t ht.1 (lt_of_le_of_ne ht.2 hnt)).symm
+        · refine (hray_meas w hw).congr ?_
+          filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+          exact (hmod_ray_gt w t ht).symm)
+      (fun u hu => by
+        rw [min_eq_right hYtop.le] at hu
+        rcases lt_trichotomy u Ytop with hlt | rfl | hgt
+        · simp [hmod_ray_lt _ u hu hlt]
+        · simpa [hmod_ray_eq] using htop_diff 0 ⟨by norm_num, le_rfl⟩
+        · simpa [hmod_ray_gt _ u hgt] using hray_diff u hgt)
+      (fun w hw u hu => by
+        rw [min_eq_right hYtop.le] at hu
+        rcases lt_trichotomy u Ytop with hlt | rfl | hgt
+        · rw [hmod_ray_lt w u hu hlt, norm_zero]; positivity
+        · rw [hmod_ray_eq]; exact hC_mod w hw
+        · rw [hmod_ray_gt w u hgt]
+          exact (hray_bd w hw u hgt).trans
+            (mul_le_mul_of_nonneg_right hC_le_C' (Real.exp_pos _).le))
+      (fun w hw => by simpa using hg3_meas w hw)
+      (fun t ht => by simpa using hg3_diff t ht)
+      (fun w hw t ht => by simpa using (hg3_bd w hw t ht).trans hC_le_C') q x v
+  have hlin : ∀ (f₁ f₂ : 𝓢(E24, ℂ)),
+      iteratedFDeriv ℝ q (f₁ + f₂ : 𝓢(E24, ℂ)) x v =
+        iteratedFDeriv ℝ q f₁ x v + iteratedFDeriv ℝ q f₂ x v := fun f₁ f₂ =>
+    iteratedFDeriv_schwartz_add q f₁ f₂ x v
+  have hneg_l : ∀ (f₁ : 𝓢(E24, ℂ)),
+      iteratedFDeriv ℝ q (-f₁ : 𝓢(E24, ℂ)) x v = -iteratedFDeriv ℝ q f₁ x v := fun f₁ =>
+    iteratedFDeriv_schwartz_neg q f₁ x v
+  have hsmul_l : ∀ (a : ℂ) (f₁ : 𝓢(E24, ℂ)),
+      iteratedFDeriv ℝ q (a • f₁ : 𝓢(E24, ℂ)) x v = a * iteratedFDeriv ℝ q f₁ x v := fun a f₁ =>
+    iteratedFDeriv_schwartz_smul q a f₁ x v
+  have hFeq : (fun w => iteratedFDeriv ℝ q (F w) x v) = fun w =>
+      iteratedFDeriv ℝ q (F_rem w) x v +
+        (-iteratedFDeriv ℝ q (mkUB w) x v + I * iteratedFDeriv ℝ q (mkUL w) x v +
+          iteratedFDeriv ℝ q (mkUT w) x v) := by
+    ext w
+    have h1 : F w = F_rem w + (-mkUB w + (I : ℂ) • mkUL w + mkUT w) := by
+      simp [F_rem]
+    rw [h1, hlin, hlin, hlin, hneg_l, hsmul_l]
+  rw [hFeq]
+  exact hd_rem.add ((hdUB.neg.add ((differentiableAt_const _).mul hdUL)).add hdUT)
+
+/-- Identity theorem on an open rectangle `Ioo a b ×ℂ Ioo y₁ y₂`: if `f, g` are holomorphic on the
+rectangle and agree on a nonempty open sub-rectangle contained inside it, they agree everywhere on
+the rectangle. -/
+private lemma eqOn_of_differentiableOn_reProdIm {a b y₁ y₂ a' b' y₁' y₂' : ℝ}
+    (ha : a ≤ a') (hb : b' ≤ b) (hy₁ : y₁ ≤ y₁') (hy₂ : y₂' ≤ y₂)
+    (ha'b' : a' < b') (hy₁'y₂' : y₁' < y₂')
+    {f g : ℂ → ℂ}
+    (hf : DifferentiableOn ℂ f (Set.Ioo a b ×ℂ Set.Ioo y₁ y₂))
+    (hg : DifferentiableOn ℂ g (Set.Ioo a b ×ℂ Set.Ioo y₁ y₂))
+    (heq : Set.EqOn f g (Set.Ioo a' b' ×ℂ Set.Ioo y₁' y₂')) :
+    Set.EqOn f g (Set.Ioo a b ×ℂ Set.Ioo y₁ y₂) := by
+  let Ω : Set ℂ := Set.Ioo a b ×ℂ Set.Ioo y₁ y₂
+  let U : Set ℂ := Set.Ioo a' b' ×ℂ Set.Ioo y₁' y₂'
+  have hΩ_open : IsOpen Ω := isOpen_Ioo.reProdIm isOpen_Ioo
+  have hU_open : IsOpen U := isOpen_Ioo.reProdIm isOpen_Ioo
+  have hΩ_conn : IsPreconnected Ω :=
+    (((convex_Ioo a b).linear_preimage Complex.reLm).inter
+      ((convex_Ioo y₁ y₂).linear_preimage Complex.imLm)).isPreconnected
+  let w₀ : ℂ := (((a' + b') / 2 : ℝ) : ℂ) + (((y₁' + y₂') / 2 : ℝ) : ℂ) * I
+  have hw₀_U : w₀ ∈ U := ⟨⟨by simp [w₀]; linarith, by simp [w₀]; linarith⟩,
+    ⟨by simp [w₀]; linarith, by simp [w₀]; linarith⟩⟩
+  have hw₀_Ω : w₀ ∈ Ω := ⟨⟨lt_of_le_of_lt ha hw₀_U.1.1, lt_of_lt_of_le hw₀_U.1.2 hb⟩,
+    ⟨lt_of_le_of_lt hy₁ hw₀_U.2.1, lt_of_lt_of_le hw₀_U.2.2 hy₂⟩⟩
+  have hev : f =ᶠ[𝓝 w₀] g := Filter.eventually_of_mem (hU_open.mem_nhds hw₀_U) heq
+  exact (hf.analyticOnNhd hΩ_open).eqOn_of_preconnected_of_eventuallyEq
+    (hg.analyticOnNhd hΩ_open) hΩ_conn hw₀_Ω hev
+
+/-- Uniform exponential decay of the sector kernel `Φ_s` on the vertical ray `z = i t`
+(`t ≥ 2/3`) for `τ` in `1/25 ≤ |Re τ| ≤ 7/8, 7/10 ≤ Im τ ≤ 7/5`. -/
+private lemma Sector.exists_bound_lo_phi_on_ray (s : Sector) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, 1 / 25 ≤ |τ.re| → |τ.re| ≤ 7 / 8 →
+      7 / 10 ≤ τ.im → τ.im ≤ 7 / 5 →
+      ∀ (t : ℝ) (ht : 0 < t), 2 / 3 ≤ t →
+        ‖s.phi τ (imPt t ht)‖ ≤ C * Real.exp (-π * t) := by
+  let K_out : Set ℍ :=
+    boxSet (-7 / 8) (-1 / 25) (7 / 10) (7 / 5) ∪
+    boxSet (1 / 25) (7 / 8) (7 / 10) (7 / 5)
+  have hKout_cpt : IsCompact K_out :=
+    (isCompact_boxSet (by norm_num)).union (isCompact_boxSet (by norm_num))
+  obtain ⟨c_out, hc_out, hD_out⟩ := exists_denom_bounds_compact_tau hKout_cpt
+    (fun τ hτ => by rcases hτ with hτ | hτ <;> linarith [hτ.2.2.1])
+    (a₂ := 0) (b₂ := 0) (y₂ := 2 / 3) (by norm_num)
+    (fun τ hτ z ha hb _ γ heq => by
+      have hne_int : ∀ m : ℤ, τ.re ≠ m := fun m hm => by
+        rcases hτ with hτ | hτ
+        · have hmR : (m : ℝ) = τ.re := hm.symm
+          have : -(1 : ℝ) < (m : ℝ) ∧ (m : ℝ) < 0 := ⟨by linarith [hτ.1], by linarith [hτ.2.1]⟩
+          have h1 : (-1 : ℤ) < m := by exact_mod_cast this.1
+          have h2 : m < (0 : ℤ) := by exact_mod_cast this.2
+          omega
+        · have hmR : (m : ℝ) = τ.re := hm.symm
+          have : (0 : ℝ) < (m : ℝ) ∧ (m : ℝ) < 1 := ⟨by linarith [hτ.1], by linarith [hτ.2.1]⟩
+          have h1 : (0 : ℤ) < m := by exact_mod_cast this.1
+          have h2 : m < (1 : ℤ) := by exact_mod_cast this.2
+          omega
+      have hτ_im : 1 / 2 < τ.im := by rcases hτ with hτ | hτ <;> linarith [hτ.2.2.1]
+      have h0 : (γ • τ).re = 0 := by rw [← heq]; linarith
+      exact sl2z_re_ne_int_of_im_gt_half hτ_im hne_int γ 0 (by simpa using h0))
+  obtain ⟨C, hC, hK⟩ := kernel_bounds_of_denom_bounds (R := 7 / 8) (by norm_num) hc_out
+  refine ⟨C, hC, fun τ hre1 hre2 hτ1 hτ2 t ht ht23 => ?_⟩
+  have hmem : τ ∈ K_out := by
+    have hle := abs_le.mp hre2
+    rcases le_or_gt 0 τ.re with h0 | h0
+    · right; rw [abs_of_nonneg h0] at hre1; exact ⟨hre1, hle.2, hτ1, hτ2⟩
+    · left; rw [abs_of_neg h0] at hre1; exact ⟨by linarith [hle.1], by linarith, hτ1, hτ2⟩
+  have hbd := hK τ (imPt t ht) (by linarith) (by simp only [imPt_im]; linarith) hre2
+    (hD_out τ hmem (imPt t ht) (by simp) (by simp) (by simp only [imPt_im]; exact ht23))
+  simp only [imPt_im] at hbd
+  cases s
+  · exact hbd.2.2.1
+  · exact hbd.2.2.2.2.2
+
+/-- Sector-uniform bound on `Im w = 1, Re w ∈ [-1, 1]` for `|Re τ| ≤ 1/2, Im τ ≥ 11/10`. -/
+private lemma Sector.exists_bound_on_line_one (s : Sector) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 1 / 2 → 11 / 10 ≤ τ.im →
+      ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
+        let w : ℍ := ⟨(x : ℂ) + I, by simp⟩
+        ‖s.g3A τ w‖ ≤ C ∧ ‖s.g3B τ w‖ ≤ C ∧ ‖s.g3 τ w‖ ≤ C := by
+  obtain ⟨C, hC, hbd⟩ := CKMRVDimTwentyFourKernels.exists_bound_on_line_one
+  refine ⟨32 * C, by positivity, fun τ hre hτ x hx1 hx2 => ?_⟩
+  let w : ℍ := ⟨(x : ℂ) + I, by simp⟩
+  have h := hbd τ hre hτ x hx1 hx2
+  have hw2' : ‖(w : ℂ)‖ ^ 2 ≤ 2 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    have hwr : (w : ℂ).re = x := by simp [w]
+    have hwi : (w : ℂ).im = 1 := by simp [w]
+    rw [hwr, hwi]; nlinarith
+  have hw2 : ‖(w : ℂ)‖ ^ 10 ≤ 32 := by
+    rw [show ‖(w : ℂ)‖ ^ 10 = (‖(w : ℂ)‖ ^ 2) ^ 5 by ring]
+    calc (‖(w : ℂ)‖ ^ 2) ^ 5 ≤ 2 ^ 5 := pow_le_pow_left₀ (by positivity) hw2' 5
+      _ = 32 := by norm_num
+  have hsign1 : ‖s.sign‖ = 1 := by cases s <;> simp [Sector.sign]
+  have hA : ‖s.Aker τ (ModularGroup.S • w)‖ ≤ C := by
+    cases s
+    · exact h.1
+    · exact h.2.2.2.1
+  have hg3A : ‖s.g3A τ w‖ ≤ 32 * C := by
+    unfold Sector.g3A
+    rw [norm_mul, norm_mul, hsign1, one_mul, norm_pow]
+    nlinarith [norm_nonneg (s.Aker τ (ModularGroup.S • w))]
+  cases s
+  · exact ⟨hg3A, h.2.2.2.2.2.2.2.2.1.trans (by linarith),
+      h.2.2.2.2.2.2.1.trans (by linarith)⟩
+  · exact ⟨hg3A, h.2.2.2.2.2.2.2.2.2.trans (by linarith),
+      h.2.2.2.2.2.2.2.1.trans (by linarith)⟩
+
+/-- Sector-uniform bound on `Im w = 3/2, Re w ∈ [-1, 1]` for `|Re τ| ≤ 1, 7/10 ≤ Im τ ≤ 7/5`. -/
+private lemma Sector.exists_bound_on_line_three_halves (s : Sector) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 1 → 7 / 10 ≤ τ.im → τ.im ≤ 7 / 5 →
+      ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
+        let w : ℍ := ⟨(x : ℂ) + (3 / 2 : ℝ) * I, by simp⟩
+        ‖s.g3 τ w‖ ≤ C ∧ ‖s.g3B τ w‖ ≤ C := by
+  obtain ⟨C, hC, hbd⟩ := CKMRVDimTwentyFourKernels.exists_bound_on_line_three_halves
+  refine ⟨C, hC, fun τ hre hτ1 hτ2 x hx1 hx2 => ?_⟩
+  have h := hbd τ hre hτ1 hτ2 x hx1 hx2
+  cases s
+  · exact ⟨h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2.1⟩
+  · exact ⟨h.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2.2⟩
+
+/-- Sector-uniform bound on the vertical ray `z = i t` (`t ≥ 1, i t ≠ τ`) for
+`|Re τ| ≤ 1/2, Im τ ≥ 11/10`. -/
+private lemma Sector.exists_bound_hi_on_ray (s : Sector) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 1 / 2 → 11 / 10 ≤ τ.im →
+      ∀ (t : ℝ) (ht : 0 < t), 1 ≤ t → imPt t ht ≠ τ →
+        ‖s.Aker τ (imPt t ht)‖ ≤ C * Real.exp (-π * t) ∧
+        ‖s.Bker τ (imPt t ht)‖ ≤ C * Real.exp (-π * t) ∧
+        ‖s.phi τ (imPt t ht)‖ ≤ C * Real.exp (-π * t) := by
+  obtain ⟨C, hC, hbd⟩ := CKMRVDimTwentyFourKernels.exists_bound_hi_on_ray
+  refine ⟨C, hC, fun τ hre hτ t ht ht1 hne => ?_⟩
+  have h := hbd τ hre hτ t ht ht1 hne
+  cases s
+  · exact ⟨h.1, h.2.1, h.2.2.1⟩
+  · exact ⟨h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2⟩
+
+end UpperHalfStripFamily
+
+/-! ### Section 4B: the `hi` Schwartz families on `{Im τ ≥ 11/10}` -/
+
+section HiFamily
+
+/-- Which of the three kernels `A`, `B`, `Φ = A + πiτB` of a sector is meant. -/
+private inductive Part
+  | A
+  | B
+  | F
+  deriving DecidableEq
+
+/-- The `z`-kernel of part `p` of sector `s`. -/
+private def Sector.kerP (s : Sector) : Part → ℍ → ℍ → ℂ
+  | .A => s.Aker
+  | .B => s.Bker
+  | .F => s.phi
+
+/-- The `S`-transformed kernel of part `p` of sector `s`. -/
+private def Sector.g3P (s : Sector) : Part → ℍ → ℍ → ℂ
+  | .A => s.g3A
+  | .B => s.g3B
+  | .F => s.g3
+
+private lemma Sector.g3P_def (s : Sector) (p : Part) (τ z : ℍ) :
+    s.g3P p τ z = s.sign * (z : ℂ) ^ 10 * s.kerP p τ (ModularGroup.S • z) := by
+  cases p
+  · rfl
+  · exact s.g3B_def τ z
+  · exact s.g3_def τ z
+
+private lemma Sector.g3P_second_diff (s : Sector) (p : Part) (τ w : ℍ) :
+    s.g3P p τ ((1 : ℝ) +ᵥ w) + s.g3P p τ ((-1 : ℝ) +ᵥ w) - 2 * s.g3P p τ w =
+      2 * s.kerP p τ w := by
+  cases p
+  · exact s.g3A_second_diff τ w
+  · exact s.g3B_second_diff τ w
+  · exact s.g3_second_diff τ w
+
+private lemma Sector.differentiableAt_kerP_z (s : Sector) (p : Part) {τ z : ℍ}
+    (hdisj : ∀ γ : SL(2, ℤ), z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => s.kerP p τ (ofComplex w)) (z : ℂ) := by
+  have h := s.differentiableAt_kernels_z hdisj
+  cases p
+  · exact h.1
+  · exact h.2.1
+  · exact h.2.2
+
+private lemma Sector.differentiableAt_kerP_tau (s : Sector) (p : Part) {τ z : ℍ}
+    (hdisj : ∀ γ : SL(2, ℤ), z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => s.kerP p (ofComplex w) z) (τ : ℂ) := by
+  have h := s.differentiableAt_kernels_tau hdisj
+  cases p
+  · exact h.1
+  · exact h.2.1
+  · exact h.2.2
+
+/-- For `Im τ ≥ 1`, every `SL(2, ℤ)`-orbit point of `τ` with imaginary part `> 1` has the same
+imaginary part as `τ`. -/
+private lemma im_smul_eq_of_one_lt {τ : ℍ} (hτ : 1 ≤ τ.im) (γ : SL(2, ℤ))
+    (h : 1 < (γ • τ).im) : (γ • τ).im = τ.im := by
+  obtain ⟨hDpos, -, him⟩ := sl2z_re_im_eq γ τ
+  rw [him] at h ⊢
+  have hdet : γ 0 0 * γ 1 1 - γ 0 1 * γ 1 0 = 1 := by
+    have hd := γ.2; rw [Matrix.det_fin_two] at hd; exact hd
+  have hτpos := τ.im_pos
+  rcases eq_or_ne (γ 1 0) 0 with hc | hc
+  · have hd1 : γ 0 0 * γ 1 1 = 1 := by rw [hc] at hdet; simpa using hdet
+    have hd : γ 1 1 = 1 ∨ γ 1 1 = -1 := Int.eq_one_or_neg_one_of_mul_eq_one' hd1 |>.elim
+      (fun h => Or.inl h.2) (fun h => Or.inr h.2)
+    have hD : ((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)) ^ 2 + ((γ 1 0 : ℤ) * τ.im) ^ 2 = (1 : ℝ) := by
+      rcases hd with hd | hd <;> simp [hc, hd]
+    simp only [hD, div_one]
+  · exfalso
+    have hc1 : (1 : ℝ) ≤ ((γ 1 0 : ℤ) : ℝ) ^ 2 := by
+      have : (1 : ℤ) ≤ (γ 1 0) ^ 2 := by
+        have := Int.one_le_abs hc
+        nlinarith [sq_abs (γ 1 0), abs_nonneg (γ 1 0)]
+      exact_mod_cast this
+    have hDge : τ.im ^ 2 ≤ ((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)) ^ 2 + ((γ 1 0 : ℤ) * τ.im) ^ 2 := by
+      nlinarith [sq_nonneg (((γ 1 0 : ℤ) : ℝ) * τ.re + (γ 1 1 : ℤ)), sq_nonneg τ.im]
+    rw [lt_div_iff₀ hDpos] at h
+    nlinarith
+
+/-- A point `i t` with `t > 1`, `t ≠ Im τ` is orbit-disjoint from `τ` when `Im τ ≥ 1`. -/
+private lemma imPt_orbit_disjoint_of_ne {τ : ℍ} (hτ : 1 ≤ τ.im) {t : ℝ} (ht : 0 < t) (ht1 : 1 < t)
+    (hne : t ≠ τ.im) (γ : SL(2, ℤ)) : imPt t ht ≠ γ • τ := by
+  intro heq
+  have h1 : (γ • τ).im = t := by rw [← heq]; simp [imPt]
+  exact hne (h1 ▸ im_smul_eq_of_one_lt hτ γ (h1 ▸ ht1))
+
+/-- A point `i t` with `t > 1` is orbit-disjoint from `τ` when `Im τ ≥ 1` and `Re τ ∉ ℤ`. -/
+private lemma imPt_orbit_disjoint_of_re {τ : ℍ} (hτ : 1 ≤ τ.im) (hre : ∀ m : ℤ, τ.re ≠ m)
+    {t : ℝ} (ht : 0 < t) (ht1 : 1 < t) (γ : SL(2, ℤ)) : imPt t ht ≠ γ • τ := by
+  intro heq
+  have h1 : (γ • τ).im = t := by rw [← heq]; simp [imPt]
+  have hγ : (γ • τ).im = τ.im := im_smul_eq_of_one_lt hτ γ (h1 ▸ ht1)
+  obtain ⟨hDpos, hre_eq, him⟩ := sl2z_re_im_eq γ τ
+  rw [him] at hγ
+  have hD1 : ((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)) ^ 2 + ((γ 1 0 : ℤ) * τ.im) ^ 2 = (1 : ℝ) := by
+    have h2 := (div_eq_iff hDpos.ne').mp hγ
+    have h3 : τ.im * 1 = τ.im * (((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)) ^ 2 +
+        ((γ 1 0 : ℤ) * τ.im) ^ 2) := by linarith
+    exact (mul_left_cancel₀ τ.im_pos.ne' h3).symm
+  have hc : (γ 1 0 : ℝ) = 0 := by
+    by_contra hc
+    have hc1 : (1 : ℝ) ≤ ((γ 1 0 : ℤ) : ℝ) ^ 2 := by
+      have hc' : γ 1 0 ≠ 0 := fun h => hc (by simp [h])
+      have : (1 : ℤ) ≤ (γ 1 0) ^ 2 := by
+        have := Int.one_le_abs hc'
+        nlinarith [sq_abs (γ 1 0), abs_nonneg (γ 1 0)]
+      exact_mod_cast this
+    nlinarith [sq_nonneg (((γ 1 0 : ℤ) : ℝ) * τ.re + (γ 1 1 : ℤ)), τ.im_pos]
+  have hre0 : (γ • τ).re = 0 := by rw [← heq]; simp [imPt]
+  have hdet : γ 0 0 * γ 1 1 - γ 0 1 * γ 1 0 = 1 := by
+    have hd := γ.2; rw [Matrix.det_fin_two] at hd; exact hd
+  have hcZ : γ 1 0 = 0 := by exact_mod_cast hc
+  have hd1 : γ 0 0 * γ 1 1 = 1 := by rw [hcZ] at hdet; simpa using hdet
+  rcases Int.eq_one_or_neg_one_of_mul_eq_one' hd1 with ⟨ha, hd⟩ | ⟨ha, hd⟩
+  · rw [hre_eq] at hre0
+    simp only [hc, ha, hd, zero_mul, zero_add, Int.cast_one, one_mul, mul_one] at hre0
+    apply hre (-(γ 0 1)); push_cast; nlinarith
+  · rw [hre_eq] at hre0
+    simp only [hc, ha, hd, zero_mul, zero_add, Int.cast_neg, Int.cast_one] at hre0
+    apply hre (γ 0 1); field_simp at hre0; linarith
+
+/-- On the line `Im w = 1`, `S • w` is orbit-disjoint from every `τ` with `Im τ ≥ 11/10`. -/
+private lemma S_line_one_orbit_disjoint {τ w : ℍ} (hτ : 11 / 10 ≤ τ.im) (hw : w.im = 1)
+    (γ : SL(2, ℤ)) : ModularGroup.S • w ≠ γ • τ := by
+  intro heq
+  have hw' : w = (ModularGroup.S⁻¹ * γ) • τ := by rw [mul_smul, ← heq, inv_smul_smul]
+  exact orbit_disjoint_of_im_between_hi hτ (by rw [hw]; norm_num) (by rw [hw]; norm_num) _ hw'
+
+private lemma S_ofComplex_eq' {w : ℂ} (hw : w ∈ upperHalfPlaneSet) :
+    ModularGroup.S • ofComplex w = ofComplex (-w)⁻¹ := by
+  have hw_ne : w ≠ 0 := fun h => by
+    have : 0 < w.im := hw; rw [h, Complex.zero_im] at this; exact lt_irrefl 0 this
+  have hneg : (-w)⁻¹ ∈ upperHalfPlaneSet := by
+    change 0 < (-w)⁻¹.im
+    rw [Complex.inv_im, Complex.neg_im, neg_neg]
+    exact div_pos hw (Complex.normSq_pos.mpr (neg_ne_zero.mpr hw_ne))
+  apply UpperHalfPlane.ext
+  rw [UpperHalfPlane.modular_S_smul, UpperHalfPlane.ofComplex_apply_of_im_pos hneg]
+  simp [UpperHalfPlane.ofComplex_apply_of_im_pos hw]
+
+/-- `z ↦ kerP τ (S • z)` is complex differentiable at `z` when `S • z` is orbit-disjoint. -/
+private lemma Sector.differentiableAt_kerP_S_z (s : Sector) (p : Part) {τ z : ℍ}
+    (hdisj : ∀ γ : SL(2, ℤ), ModularGroup.S • z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => s.kerP p τ (ModularGroup.S • ofComplex w)) (z : ℂ) := by
+  have hw : (z : ℂ) ∈ upperHalfPlaneSet := z.im_pos
+  have hw_ne : (z : ℂ) ≠ 0 := z.ne_zero
+  have hev : (fun u => s.kerP p τ (ModularGroup.S • ofComplex u)) =ᶠ[𝓝 (z : ℂ)]
+      ((fun u => s.kerP p τ (ofComplex u)) ∘ fun u : ℂ => (-u)⁻¹) := by
+    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hw] with u hu
+    simp only [Function.comp_apply, S_ofComplex_eq' hu]
+  have hSz : (((ModularGroup.S • z : ℍ)) : ℂ) = (-(z : ℂ))⁻¹ := by
+    rw [UpperHalfPlane.modular_S_smul]
+  have h1 : DifferentiableAt ℂ (fun u => s.kerP p τ (ofComplex u)) (-(z : ℂ))⁻¹ :=
+    hSz ▸ s.differentiableAt_kerP_z p hdisj
+  have h2 : DifferentiableAt ℂ (fun u : ℂ => (-u)⁻¹) (z : ℂ) :=
+    (differentiableAt_id.neg).inv (neg_ne_zero.mpr hw_ne)
+  exact (h1.comp (z : ℂ) h2).congr_of_eventuallyEq hev
+
+/-- `τ ↦ kerP τ (S • z)` is complex differentiable at `τ` when `S • z` is orbit-disjoint. -/
+private lemma Sector.differentiableAt_kerP_S_tau (s : Sector) (p : Part) {τ z : ℍ}
+    (hdisj : ∀ γ : SL(2, ℤ), ModularGroup.S • z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => s.kerP p (ofComplex w) (ModularGroup.S • z)) (τ : ℂ) :=
+  s.differentiableAt_kerP_tau p hdisj
+
+/-- A function continuous on `Ioi a` minus one point is a.e.-strongly measurable on `Ioi a`. -/
+private lemma aestronglyMeasurable_Ioi_of_continuousOn_diff {f : ℝ → ℂ} {a t₀ : ℝ}
+    (h : ContinuousOn f (Set.Ioi a \ {t₀})) :
+    AEStronglyMeasurable f (volume.restrict (Set.Ioi a)) := by
+  have hae : (Set.Ioi a \ {t₀} : Set ℝ) =ᵐ[volume] Set.Ioi a :=
+    sdiff_null_ae_eq_self (Real.volume_singleton)
+  rw [← Measure.restrict_congr_set hae]
+  exact h.aestronglyMeasurable (measurableSet_Ioi.diff (measurableSet_singleton _))
+
+private lemma ofComplex_I_mul {u : ℝ} (hu : 0 < u) : ofComplex (I * (u : ℂ)) = imPt u hu :=
+  UpperHalfPlane.ext (by
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hu)]; rfl)
+
+private lemma ofComplex_line {x y : ℝ} (hy : 0 < y) :
+    ofComplex ((x : ℂ) + (y : ℂ) * I) = ⟨(x : ℂ) + (y : ℂ) * I, by simpa using hy⟩ :=
+  UpperHalfPlane.ext (by
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hy)])
+
+/-- `z ↦ g3P τ z` is complex differentiable at `z` when `S • z` is orbit-disjoint. -/
+private lemma Sector.differentiableAt_g3P_z (s : Sector) (p : Part) {τ z : ℍ}
+    (hdisj : ∀ γ : SL(2, ℤ), ModularGroup.S • z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => s.g3P p τ (ofComplex w)) (z : ℂ) := by
+  have hw : (z : ℂ) ∈ upperHalfPlaneSet := z.im_pos
+  have hev : (fun w => s.g3P p τ (ofComplex w)) =ᶠ[𝓝 (z : ℂ)]
+      (fun w => s.sign * w ^ 10 * s.kerP p τ (ModularGroup.S • ofComplex w)) := by
+    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hw] with u hu
+    rw [s.g3P_def, UpperHalfPlane.ofComplex_apply_of_im_pos hu]
+  exact (((differentiableAt_const _).mul (differentiableAt_id.pow 10)).mul
+    (s.differentiableAt_kerP_S_z p hdisj)).congr_of_eventuallyEq hev
+
+/-- `τ ↦ g3P τ z` is complex differentiable at `τ` when `S • z` is orbit-disjoint. -/
+private lemma Sector.differentiableAt_g3P_tau (s : Sector) (p : Part) {τ z : ℍ}
+    (hdisj : ∀ γ : SL(2, ℤ), ModularGroup.S • z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => s.g3P p (ofComplex w) z) (τ : ℂ) := by
+  simp only [s.g3P_def]
+  exact (differentiableAt_const _).mul (s.differentiableAt_kerP_S_tau p hdisj)
+
+/-- `kerP` version of `Sector.exists_bound_hi_on_ray`. -/
+private lemma Sector.exists_bound_hi_on_ray_P (s : Sector) (p : Part) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 1 / 2 → 11 / 10 ≤ τ.im →
+      ∀ (t : ℝ) (ht : 0 < t), 1 ≤ t → imPt t ht ≠ τ →
+        ‖s.kerP p τ (imPt t ht)‖ ≤ C * Real.exp (-π * t) := by
+  obtain ⟨C, hC, h⟩ := s.exists_bound_hi_on_ray
+  refine ⟨C, hC, fun τ hre him t ht ht1 hne => ?_⟩
+  have h' := h τ hre him t ht ht1 hne
+  cases p
+  · exact h'.1
+  · exact h'.2.1
+  · exact h'.2.2
+
+/-- `g3P` version of `Sector.exists_bound_on_line_one`. -/
+private lemma Sector.exists_bound_on_line_one_P (s : Sector) (p : Part) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 1 / 2 → 11 / 10 ≤ τ.im →
+      ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
+        ‖s.g3P p τ (ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ C := by
+  obtain ⟨C, hC, h⟩ := s.exists_bound_on_line_one
+  refine ⟨C, hC, fun τ hre him x hx1 hx2 => ?_⟩
+  have h' := h τ hre him x hx1 hx2
+  rw [ofComplex_line one_pos]
+  have hw : (⟨(x : ℂ) + ((1 : ℝ) : ℂ) * I, by simp⟩ : ℍ) = ⟨(x : ℂ) + I, by simp⟩ :=
+    UpperHalfPlane.ext (by simp)
+  rw [hw]
+  cases p
+  · exact h'.1
+  · exact h'.2.1
+  · exact h'.2.2
+
+private lemma orbit_disjoint_vadd_int {τ z : ℍ} (h : ∀ γ : SL(2, ℤ), z ≠ γ • τ) (n : ℤ)
+    (γ : SL(2, ℤ)) : z ≠ γ • ((n : ℝ) +ᵥ τ) := by
+  rw [← UpperHalfPlane.modular_T_zpow_smul, ← mul_smul]; exact h _
+
+private lemma Sector.kerP_vadd_one (s : Sector) {p : Part} (hp : p ≠ .F) {τ z : ℍ}
+    (h : ∀ γ : SL(2, ℤ), z ≠ γ • τ) : s.kerP p ((1 : ℝ) +ᵥ τ) z = s.kerP p τ z := by
+  cases p
+  · exact s.Aker_tau_vadd_one τ z h
+  · exact s.Bker_tau_vadd_one τ z
+  · exact absurd rfl hp
+
+/-- The `A`- and `B`-kernels are `1`-periodic in `τ` off the orbit. -/
+private lemma Sector.kerP_vadd_int (s : Sector) {p : Part} (hp : p ≠ .F) {τ z : ℍ}
+    (h : ∀ γ : SL(2, ℤ), z ≠ γ • τ) (n : ℤ) : s.kerP p ((n : ℝ) +ᵥ τ) z = s.kerP p τ z := by
+  induction n using Int.induction_on with
+  | zero => simp
+  | succ k ih =>
+    have e : ((((k : ℤ) + 1 : ℤ)) : ℝ) +ᵥ τ = (1 : ℝ) +ᵥ ((((k : ℤ) : ℝ)) +ᵥ τ) := by
+      rw [vadd_vadd]; congr 1; push_cast; ring
+    rw [e, s.kerP_vadd_one hp (orbit_disjoint_vadd_int h (k : ℤ)), ih]
+  | pred k ih =>
+    have e : (((-(k : ℤ) : ℤ)) : ℝ) +ᵥ τ =
+        (1 : ℝ) +ᵥ ((((-(k : ℤ) - 1 : ℤ)) : ℝ) +ᵥ τ) := by
+      rw [vadd_vadd]; congr 1; push_cast; ring
+    rw [← s.kerP_vadd_one hp (orbit_disjoint_vadd_int h (-(k : ℤ) - 1)), ← e, ih]
+
+/-- Reduction of `τ` to the strip `|Re| ≤ 1/2` by an integer translation. -/
+private lemma exists_reduce_strip (τ : ℍ) :
+    ∃ n : ℤ, |(((-n : ℤ) : ℝ) +ᵥ τ).re| ≤ 1 / 2 ∧ (((-n : ℤ) : ℝ) +ᵥ τ).im = τ.im ∧
+      τ = (n : ℝ) +ᵥ (((-n : ℤ) : ℝ) +ᵥ τ) := by
+  refine ⟨round τ.re, ?_, by simp, ?_⟩
+  · have h := abs_sub_round τ.re
+    simp only [UpperHalfPlane.vadd_re, Int.cast_neg]
+    rwa [neg_add_eq_sub]
+  · rw [vadd_vadd]; simp
+
+private lemma Sector.kerP_eq_reduce (s : Sector) {p : Part} (hp : p ≠ .F) {τ z : ℍ} (n : ℤ)
+    (h : ∀ γ : SL(2, ℤ), z ≠ γ • τ) (hτ : τ = (n : ℝ) +ᵥ (((-n : ℤ) : ℝ) +ᵥ τ)) :
+    s.kerP p τ z = s.kerP p (((-n : ℤ) : ℝ) +ᵥ τ) z := by
+  conv_lhs => rw [hτ]
+  exact s.kerP_vadd_int hp (orbit_disjoint_vadd_int h (-n)) n
+
+/-- Ray bound for the `A`/`B` kernels for every `τ` with `Im τ ≥ 11/10` (any `Re τ`). -/
+private lemma Sector.exists_bound_hi_on_ray_AB (s : Sector) {p : Part} (hp : p ≠ .F) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, 11 / 10 ≤ τ.im →
+      ∀ (t : ℝ) (ht : 0 < t), 1 < t → (∀ γ : SL(2, ℤ), imPt t ht ≠ γ • τ) →
+        ‖s.kerP p τ (imPt t ht)‖ ≤ C * Real.exp (-π * t) := by
+  obtain ⟨C, hC, h⟩ := s.exists_bound_hi_on_ray_P p
+  refine ⟨C, hC, fun τ him t ht ht1 hz => ?_⟩
+  obtain ⟨n, hre, him', hτ⟩ := exists_reduce_strip τ
+  rw [s.kerP_eq_reduce hp n hz hτ]
+  exact h _ hre (him' ▸ him) t ht ht1.le
+    (by simpa using orbit_disjoint_vadd_int hz (-n) 1)
+
+/-- Line bound for the `A`/`B` parts for every `τ` with `Im τ ≥ 11/10` (any `Re τ`). -/
+private lemma Sector.exists_bound_on_line_one_AB (s : Sector) {p : Part} (hp : p ≠ .F) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, 11 / 10 ≤ τ.im →
+      ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
+        ‖s.g3P p τ (ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ C := by
+  obtain ⟨C, hC, h⟩ := s.exists_bound_on_line_one_P p
+  refine ⟨C, hC, fun τ him x hx1 hx2 => ?_⟩
+  obtain ⟨n, hre, him', hτ⟩ := exists_reduce_strip τ
+  have h' := h _ hre (him' ▸ him) x hx1 hx2
+  rw [ofComplex_line one_pos] at h' ⊢
+  rw [s.g3P_def] at h' ⊢
+  rwa [s.kerP_eq_reduce hp n (S_line_one_orbit_disjoint him (by simp)) hτ]
+
+/-- Measurability of a kernel along the vertical ray `i u`, `u > 1`, for `Im τ ≥ 11/10`. -/
+private lemma Sector.aestronglyMeasurable_kerP_ray (s : Sector) (p : Part) {τ : ℍ}
+    (him : 11 / 10 ≤ τ.im) :
+    AEStronglyMeasurable (fun u : ℝ => s.kerP p τ (ofComplex (I * (u : ℂ))))
+      (volume.restrict (Set.Ioi 1)) := by
+  refine aestronglyMeasurable_Ioi_of_continuousOn_diff (t₀ := τ.im) fun u hu => ?_
+  have hu1 : 1 < u := hu.1
+  have hne : u ≠ τ.im := hu.2
+  have hd := s.differentiableAt_kerP_z p
+    (imPt_orbit_disjoint_of_ne (by linarith) (by linarith : (0 : ℝ) < u) hu1 hne)
+  simp only [CKMRVContourTools.coe_imPt] at hd
+  exact (hd.continuousAt.comp_of_eq
+    (continuous_const.mul Complex.continuous_ofReal).continuousAt rfl).continuousWithinAt
+
+/-- Measurability of `g3P` along the line `Im w = 1`, for `Im τ ≥ 11/10`. -/
+private lemma Sector.aestronglyMeasurable_g3P_line_one (s : Sector) (p : Part) {τ : ℍ}
+    (him : 11 / 10 ≤ τ.im) :
+    AEStronglyMeasurable (fun x : ℝ => s.g3P p τ (ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I)))
+      (volume.restrict (Set.Icc (-1) 1)) := by
+  refine Continuous.aestronglyMeasurable (continuous_iff_continuousAt.mpr fun x => ?_)
+  let z : ℍ := ⟨(x : ℂ) + ((1 : ℝ) : ℂ) * I, by simp⟩
+  have hd := s.differentiableAt_g3P_z p (τ := τ) (z := z)
+    (S_line_one_orbit_disjoint him (by simp [z]))
+  exact hd.continuousAt.comp_of_eq
+    ((Complex.continuous_ofReal.add continuous_const).continuousAt) rfl
+
+/-- The `hi` rectangular Schwartz function at height `Y = 1` of the `A`/`B` part, for every `τ`
+with `Im τ ≥ 11/10`. -/
+private lemma Sector.exists_schwartz_hi (s : Sector) {p : Part} (hp : p ≠ .F) {τ : ℍ}
+    (him : 11 / 10 ≤ τ.im) :
+    ∃ f : 𝓢(E24, ℂ), (∀ x, f x = TrectVal s 1 (s.kerP p τ) (s.g3P p τ) (‖x‖ ^ 2)) ∧
+      Radial f := by
+  obtain ⟨C₁, hC₁, h₁⟩ := s.exists_bound_hi_on_ray_AB hp
+  obtain ⟨C₂, hC₂, h₂⟩ := s.exists_bound_on_line_one_AB hp
+  have hmin : min (1 : ℝ)⁻¹ 1 = 1 := by norm_num
+  have hne : ∀ᵐ u ∂(volume.restrict (Set.Ioi (1 : ℝ))), u ≠ τ.im :=
+    ae_restrict_of_ae (by rw [ae_iff]; simp)
+  obtain ⟨f, hf, hrad, -⟩ := exists_schwartzMap_Trect s (Y := 1) (C := max C₁ C₂) one_pos
+    (le_max_of_le_left hC₁.le) (φ := s.kerP p τ) (g3 := s.g3P p τ)
+    (by rw [hmin]; exact s.aestronglyMeasurable_kerP_ray p him)
+    (by
+      rw [hmin]
+      filter_upwards [hne, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+      have hu0 : (0 : ℝ) < u := lt_trans one_pos hu1
+      rw [ofComplex_I_mul hu0]
+      refine (h₁ τ him u hu0 hu1
+        (imPt_orbit_disjoint_of_ne (by linarith) hu0 hu1 hu)).trans ?_
+      gcongr; exact le_max_left _ _)
+    (s.aestronglyMeasurable_g3P_line_one p him)
+    (fun x hx => (h₂ τ him x hx.1 hx.2).trans (le_max_right _ _))
+  exact ⟨f, hf, hrad⟩
+
+/-- The `hi` Schwartz family of the `A`/`B` part `p` of sector `s`: the height-`1` rectangular
+operator for `Im τ ≥ 11/10`, and `0` elsewhere (and for `p = F`). -/
+private def Sector.hiP (s : Sector) (p : Part) (τ : ℂ) : 𝓢(E24, ℂ) :=
+  if h : p ≠ .F ∧ 11 / 10 ≤ τ.im then
+    (s.exists_schwartz_hi h.1 (τ := ofComplex τ)
+      (by rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by linarith [h.2])]; exact h.2)).choose
+  else 0
+
+private lemma Sector.hiP_apply (s : Sector) {p : Part} (hp : p ≠ .F) {τ : ℂ}
+    (him : 11 / 10 ≤ τ.im) (x : E24) :
+    s.hiP p τ x =
+      TrectVal s 1 (s.kerP p (ofComplex τ)) (s.g3P p (ofComplex τ)) (‖x‖ ^ 2) := by
+  unfold Sector.hiP
+  split_ifs with h
+  · generalize_proofs hh
+    exact hh.choose_spec.1 x
+  · exact absurd ⟨hp, him⟩ h
+
+private lemma Sector.hiP_radial (s : Sector) {p : Part} (hp : p ≠ .F) {τ : ℂ}
+    (him : 11 / 10 ≤ τ.im) : Radial (s.hiP p τ) := by
+  unfold Sector.hiP
+  split_ifs with h
+  · generalize_proofs hh
+    exact hh.choose_spec.2
+  · exact absurd ⟨hp, him⟩ h
+
+/-- The open off-axis `hi` region `Re τ ∉ ℤ, Im τ > 11/10`. -/
+private def hiOffAxis : Set ℂ := {w | 11 / 10 < w.im ∧ w.re ∉ Set.range ((↑) : ℤ → ℝ)}
+
+private lemma isOpen_hiOffAxis : IsOpen hiOffAxis :=
+  (isOpen_lt continuous_const Complex.continuous_im).inter
+    (Real.isClosedEmbedding_intCast.isClosed_range.isOpen_compl.preimage Complex.continuous_re)
+
+/-- Holomorphy of the `hi` family off the integer verticals, at the level of every
+`iteratedFDeriv` evaluation. -/
+private lemma Sector.differentiableAt_hiP_offAxis (s : Sector) {p : Part} (hp : p ≠ .F)
+    {w₀ : ℂ} (hw₀ : w₀ ∈ hiOffAxis) (q : ℕ) (x : E24) (v : Fin q → E24) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (s.hiP p w) x v) w₀ := by
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp isOpen_hiOffAxis w₀ hw₀
+  obtain ⟨C₁, hC₁, h₁⟩ := s.exists_bound_hi_on_ray_AB hp
+  obtain ⟨C₂, hC₂, h₂⟩ := s.exists_bound_on_line_one_AB hp
+  have hmin : min (1 : ℝ)⁻¹ 1 = 1 := by norm_num
+  have hreg : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)), w ∈ hiOffAxis := fun w hw =>
+    hball (by rwa [show 2 * (ε / 2) = ε by ring] at hw)
+  have hof_coe : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)), ((ofComplex w : ℍ) : ℂ) = w := by
+    intro w hw
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by linarith [(hreg w hw).1])]
+  have hτ : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)),
+      11 / 10 ≤ (ofComplex w).im ∧ (∀ m : ℤ, (ofComplex w).re ≠ m) := by
+    intro w hw
+    obtain ⟨h1, h2⟩ := hreg w hw
+    have hre : (ofComplex w).re = w.re := by rw [← UpperHalfPlane.coe_re, hof_coe w hw]
+    have him : (ofComplex w).im = w.im := by rw [← UpperHalfPlane.coe_im, hof_coe w hw]
+    exact ⟨by rw [him]; linarith, fun m hm => h2 ⟨m, by rw [← hre, hm]⟩⟩
+  refine differentiableAt_Trect_deriv s (Y := 1) (C := max C₁ C₂) (r := ε / 2) one_pos
+    (le_max_of_le_left hC₁.le) (half_pos hε) (w₀ := w₀)
+    (φ := fun w => s.kerP p (ofComplex w)) (g3 := fun w => s.g3P p (ofComplex w))
+    (F := s.hiP p) ?_ ?_ ?_ ?_ ?_ ?_ ?_ q x v
+  · intro w hw y
+    exact s.hiP_apply hp (hreg w hw).1.le y
+  · intro w hw
+    rw [hmin]; exact s.aestronglyMeasurable_kerP_ray p (hτ w hw).1
+  · intro u hu w hw
+    rw [hmin] at hu
+    have hu0 : (0 : ℝ) < u := lt_trans one_pos hu
+    have hd := s.differentiableAt_kerP_tau p (τ := ofComplex w) (z := imPt u hu0)
+      (imPt_orbit_disjoint_of_re (by linarith [(hτ w hw).1]) (hτ w hw).2 hu0 hu)
+    rw [hof_coe w hw, ofComplex_I_mul hu0] at *
+    exact hd.differentiableWithinAt
+  · intro w hw u hu
+    rw [hmin] at hu
+    have hu0 : (0 : ℝ) < u := lt_trans one_pos hu
+    obtain ⟨him, hint⟩ := hτ w hw
+    rw [ofComplex_I_mul hu0]
+    refine (h₁ _ him u hu0 hu
+      (imPt_orbit_disjoint_of_re (by linarith) hint hu0 hu)).trans ?_
+    gcongr; exact le_max_left _ _
+  · intro w hw
+    exact s.aestronglyMeasurable_g3P_line_one p (hτ w hw).1
+  · intro y _ w hw
+    let z : ℍ := ⟨(y : ℂ) + ((1 : ℝ) : ℂ) * I, by simp⟩
+    have hd := s.differentiableAt_g3P_tau p (τ := ofComplex w) (z := z)
+      (S_line_one_orbit_disjoint (hτ w hw).1 (by simp [z]))
+    rw [hof_coe w hw] at hd
+    rw [ofComplex_line one_pos]
+    exact hd.differentiableWithinAt
+  · intro w hw y hy
+    exact (h₂ _ (hτ w hw).1 y hy.1 hy.2).trans (le_max_right _ _)
+
+/-- `TrectVal` at height `1` only sees `φ` a.e. on the ray and `g3` on the line `Im = 1`. -/
+private lemma TrectVal_one_congr (s : Sector) {φ φ' g3 g3' : ℍ → ℂ} {t₀ : ℝ} (r2 : ℝ)
+    (hφ : ∀ u : ℝ, 1 < u → u ≠ t₀ → φ (ofComplex (I * (u : ℂ))) = φ' (ofComplex (I * (u : ℂ))))
+    (hg : ∀ z : ℂ, z.im = 1 → g3 (ofComplex z) = g3' (ofComplex z)) :
+    TrectVal s 1 φ g3 r2 = TrectVal s 1 φ' g3' r2 := by
+  have hae : ∀ᵐ u ∂(volume : Measure ℝ), u ≠ t₀ := by rw [ae_iff]; simp
+  have h1 : (∫ u in Set.Ioi (1 : ℝ)⁻¹,
+      ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ))) =
+      ∫ u in Set.Ioi (1 : ℝ)⁻¹,
+      ((u : ℂ) ^ 12)⁻¹ * φ' (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)) := by
+    refine setIntegral_congr_ae measurableSet_Ioi ?_
+    filter_upwards [hae] with u hu hu1
+    rw [hφ u (by simpa using hu1) hu]
+  have h3 : (∫ t in Set.Ioi (1 : ℝ),
+      φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ))) =
+      ∫ t in Set.Ioi (1 : ℝ), φ' (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)) := by
+    refine setIntegral_congr_ae measurableSet_Ioi ?_
+    filter_upwards [hae] with u hu hu1
+    rw [hφ u hu1 hu]
+  have hL : ThorLVal 1 g3 r2 = ThorLVal 1 g3' r2 := by
+    unfold ThorLVal
+    refine intervalIntegral.integral_congr fun x _ => ?_
+    rw [hg _ (by simp)]
+  have hR : ThorRVal 1 g3 r2 = ThorRVal 1 g3' r2 := by
+    unfold ThorRVal
+    congr 1
+    refine intervalIntegral.integral_congr fun x _ => ?_
+    rw [hg _ (by simp)]
+  unfold TrectVal TraysVal TvertVal TupVal
+  rw [h1, h3, hL, hR]
+
+private lemma ofComplex_add_one {w : ℂ} (hw : 0 < w.im) :
+    ofComplex (w + 1) = (1 : ℝ) +ᵥ ofComplex w := by
+  apply UpperHalfPlane.ext
+  rw [UpperHalfPlane.coe_vadd, UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hw),
+    UpperHalfPlane.ofComplex_apply_of_im_pos hw]
+  simp [add_comm]
+
+/-- The `hi` `A`/`B` family is `1`-periodic. -/
+private lemma Sector.hiP_add_one (s : Sector) {p : Part} (hp : p ≠ .F) {w : ℂ}
+    (him : 11 / 10 ≤ w.im) : s.hiP p (w + 1) = s.hiP p w := by
+  have hw0 : 0 < w.im := by linarith
+  have hτim : 11 / 10 ≤ (ofComplex w).im := by
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos hw0]; exact him
+  ext x
+  rw [s.hiP_apply hp (by simpa using him), s.hiP_apply hp him, ofComplex_add_one hw0]
+  refine TrectVal_one_congr s (t₀ := (ofComplex w).im) _ (fun u hu hne => ?_) (fun z hz => ?_)
+  · rw [ofComplex_I_mul (lt_trans one_pos hu)]
+    exact s.kerP_vadd_one hp (imPt_orbit_disjoint_of_ne (by linarith) _ hu hne)
+  · have hz0 : 0 < z.im := by rw [hz]; exact one_pos
+    let zz : ℍ := ⟨z, hz0⟩
+    have hzz : ofComplex z = zz := UpperHalfPlane.ofComplex_apply_of_im_pos hz0
+    rw [hzz, s.g3P_def, s.g3P_def,
+      s.kerP_vadd_one hp (S_line_one_orbit_disjoint hτim (by simp [zz, hz]))]
+
+/-- A kernel along `i u` that is a.e. bounded by `C e^{-πu}` on `Ioi 1` makes both ray
+integrands of `TrectVal` integrable. -/
+private lemma integrableOn_ray_integrands {φ : ℍ → ℂ} {C r2 : ℝ} (hr2 : 0 ≤ r2)
+    (hmeas : AEStronglyMeasurable (fun u : ℝ => φ (ofComplex (I * (u : ℂ))))
+      (volume.restrict (Set.Ioi (1 : ℝ))))
+    (hbd : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi (1 : ℝ))),
+      ‖φ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u)) :
+    IntegrableOn (fun u : ℝ =>
+        ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (Set.Ioi 1) volume ∧
+    IntegrableOn (fun t : ℝ => φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)))
+      (Set.Ioi 1) volume := by
+  have hexp : IntegrableOn (fun u : ℝ => C * Real.exp (-π * u)) (Set.Ioi 1) volume :=
+    (exp_neg_integrableOn_Ioi 1 Real.pi_pos).const_mul C
+  have hm1 : Measurable fun u : ℝ => ((u : ℂ) ^ 12)⁻¹ := by fun_prop
+  have hm2 : Measurable fun u : ℝ => cexp (-π * (r2 : ℂ) / (u : ℂ)) := by fun_prop
+  have hm3 : Measurable fun u : ℝ => cexp (-π * (u : ℂ) * (r2 : ℂ)) := by fun_prop
+  constructor
+  · refine hexp.mono' ?_ ?_
+    · exact (hm1.aestronglyMeasurable.mul hmeas).mul hm2.aestronglyMeasurable
+    · filter_upwards [hbd, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+      have hu1' : (1 : ℝ) < u := hu1
+      have hu0 : (0 : ℝ) < u := by linarith
+      rw [norm_mul, norm_mul, norm_inv, norm_pow, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_pos hu0, Complex.norm_exp]
+      have h1 : (u ^ 12)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (one_le_pow₀ hu1'.le)
+      have h2 : Real.exp (-π * (r2 : ℂ) / (u : ℂ)).re ≤ 1 := by
+        rw [Real.exp_le_one_iff]
+        have : (-π * (r2 : ℂ) / (u : ℂ)).re = -π * r2 / u := by
+          rw [show (-π * (r2 : ℂ) / (u : ℂ)) = ((-π * r2 / u : ℝ) : ℂ) by push_cast; ring]
+          exact Complex.ofReal_re _
+        rw [this]
+        exact div_nonpos_of_nonpos_of_nonneg (by nlinarith [Real.pi_pos]) hu0.le
+      calc (u ^ 12)⁻¹ * ‖φ (ofComplex (I * (u : ℂ)))‖ * Real.exp (-π * (r2 : ℂ) / (u : ℂ)).re
+          ≤ 1 * ‖φ (ofComplex (I * (u : ℂ)))‖ * 1 := by gcongr
+        _ ≤ C * Real.exp (-π * u) := by linarith
+  · refine hexp.mono' ?_ ?_
+    · exact hmeas.mul hm3.aestronglyMeasurable
+    · filter_upwards [hbd, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+      have hu1' : (1 : ℝ) < u := hu1
+      rw [norm_mul, Complex.norm_exp]
+      have h2 : Real.exp (-π * (u : ℂ) * (r2 : ℂ)).re ≤ 1 := by
+        rw [Real.exp_le_one_iff]
+        have : (-π * (u : ℂ) * (r2 : ℂ)).re = -π * u * r2 := by
+          rw [show (-π * (u : ℂ) * (r2 : ℂ)) = ((-π * u * r2 : ℝ) : ℂ) by push_cast; ring]
+          exact Complex.ofReal_re _
+        rw [this]
+        have : 0 ≤ π * u * r2 := by positivity
+        linarith
+      calc ‖φ (ofComplex (I * (u : ℂ)))‖ * Real.exp (-π * (u : ℂ) * (r2 : ℂ)).re
+          ≤ ‖φ (ofComplex (I * (u : ℂ)))‖ * 1 := by gcongr
+        _ ≤ C * Real.exp (-π * u) := by linarith
+
+private lemma Sector.exists_tendsto_kerP_at_self (s : Sector) (p : Part) {τ : ℍ}
+    (h4 : E₄ τ ≠ 0) (h6 : E₆ τ ≠ 0) :
+    ∃ L : ℂ, Tendsto (fun w => s.kerP p τ (ofComplex w)) (𝓝[≠] (τ : ℂ)) (𝓝 L) := by
+  cases p
+  · exact s.exists_tendsto_Aker_at_self h4 h6
+  · exact s.exists_tendsto_Bker_at_self h4 h6
+  · exact s.exists_tendsto_phi_at_self h4 h6
+
+/-- The open centre rectangle `|Re w| < 2/5, Im w > 10/11`. -/
+private def centerHi : Set ℂ := {w | |w.re| < 2 / 5 ∧ 10 / 11 < w.im}
+
+private lemma isOpen_centerHi : IsOpen centerHi :=
+  (isOpen_lt (continuous_abs.comp Complex.continuous_re) continuous_const).inter
+    (isOpen_lt continuous_const Complex.continuous_im)
+
+private lemma Sector.differentiableAt_kerP_centerHi (s : Sector) (p : Part) {τ : ℍ}
+    (hre : |τ.re| ≤ 2 / 25) (him : 11 / 10 ≤ τ.im) {z : ℂ} (hz : z ∈ centerHi)
+    (hne : z ≠ (τ : ℂ)) : DifferentiableAt ℂ (fun w => s.kerP p τ (ofComplex w)) z := by
+  have hz0 : 0 < z.im := by linarith [hz.2]
+  let zz : ℍ := ⟨z, hz0⟩
+  have hd := s.differentiableAt_kerP_z p (τ := τ) (z := zz) fun γ heq =>
+    hne (by
+      have := orbit_in_center_rect_hi hre him (w := zz) hz.1 hz.2 heq
+      rw [← this])
+  exact hd
+
+private lemma box_sub_centerHi {y₁ y₂ : ℝ} (hy₁ : 10 / 11 < y₁) :
+    Set.Icc (-1 / 3 : ℝ) 0 ×ℂ Set.Icc y₁ y₂ ⊆ centerHi := by
+  rintro w ⟨⟨h1, h2⟩, ⟨h3, -⟩⟩
+  refine ⟨?_, by linarith⟩
+  rw [abs_lt]; constructor <;> linarith
+
+/-- On the centre strip, the left detours of `Tvert` and `Tup` do not change their values. -/
+private lemma Sector.detour_eq_of_center (s : Sector) {p : Part} (hp : p ≠ .F) {τ : ℍ}
+    (hre : |τ.re| ≤ 2 / 25) (him : 11 / 10 ≤ τ.im) {Ytop : ℝ} (hYtop : τ.im < Ytop)
+    {r2 : ℝ} (hr2 : 0 ≤ r2) :
+    TvertDetourVal s 1 Ytop (s.kerP p τ) r2 = TvertVal s 1 (s.kerP p τ) r2 ∧
+      TupDetourVal 1 Ytop (s.kerP p τ) r2 = TupVal 1 (s.kerP p τ) r2 := by
+  obtain ⟨C, hC, hbd⟩ := s.exists_bound_hi_on_ray_AB hp
+  have hne : ∀ᵐ u ∂(volume.restrict (Set.Ioi (1 : ℝ))), u ≠ τ.im :=
+    ae_restrict_of_ae (by rw [ae_iff]; simp)
+  obtain ⟨hintV, hintU⟩ := integrableOn_ray_integrands (C := C) hr2
+    (s.aestronglyMeasurable_kerP_ray p him) (by
+      filter_upwards [hne, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+      have hu0 : (0 : ℝ) < u := lt_trans one_pos hu1
+      rw [ofComplex_I_mul hu0]
+      exact hbd τ him u hu0 hu1 (imPt_orbit_disjoint_of_ne (by linarith) hu0 hu1 hu))
+  have hintV' : IntegrableOn (fun u : ℝ =>
+      ((u : ℂ) ^ 12)⁻¹ * s.kerP p τ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (Set.Ioi (1 : ℝ)⁻¹) volume := by rwa [inv_one]
+  have hlim := s.exists_tendsto_kerP_at_self p (τ := τ)
+    (E₄_ne_zero_of_im_gt_one (by linarith)) (E₆_ne_zero_of_im_gt_one (by linarith))
+  have hYtop1 : (1 : ℝ)⁻¹ < Ytop := by rw [inv_one]; linarith
+  have hre' := abs_le.mp hre
+  rcases le_or_gt τ.re 0 with h0 | h0
+  · have hs_in : ∀ c ∈ ({(τ : ℂ)} : Finset ℂ), c.re ∈ Set.Ioc (-1 / 3 : ℝ) 0 ∧
+        c.im ∈ Set.Ioo (1 : ℝ)⁻¹ Ytop := by
+      intro c hc
+      rw [Finset.mem_singleton] at hc
+      subst hc
+      refine ⟨⟨by simp; linarith, by simpa using h0⟩, ⟨by simp; linarith, by simpa using hYtop⟩⟩
+    have hdiff : DifferentiableOn ℂ (fun w => s.kerP p τ (ofComplex w))
+        (centerHi \ (({(τ : ℂ)} : Finset ℂ) : Set ℂ)) := fun z hz =>
+      (s.differentiableAt_kerP_centerHi p hre him hz.1 (by simpa using hz.2)).differentiableWithinAt
+    have hlim' : ∀ c ∈ ({(τ : ℂ)} : Finset ℂ),
+        ∃ L : ℂ, Tendsto (fun w => s.kerP p τ (ofComplex w)) (𝓝[≠] c) (𝓝 L) := by
+      intro c hc; rw [Finset.mem_singleton] at hc; subst hc; exact hlim
+    refine ⟨TvertDetourVal_eq_TvertVal s one_pos hYtop1 r2 isOpen_centerHi
+      (box_sub_centerHi (by norm_num)) hs_in hdiff hlim' hintV', ?_⟩
+    refine TupDetourVal_eq_TupVal (by linarith) r2 isOpen_centerHi
+      (box_sub_centerHi (by norm_num)) ?_ hdiff hlim' hintU
+    intro c hc
+    obtain ⟨h1, h2⟩ := hs_in c hc
+    exact ⟨h1, by simpa using h2⟩
+  · have hV : IsOpen (centerHi \ {(τ : ℂ)}) := isOpen_centerHi.sdiff isClosed_singleton
+    have hsub : ∀ {y₁ y₂ : ℝ}, 10 / 11 < y₁ →
+        Set.Icc (-1 / 3 : ℝ) 0 ×ℂ Set.Icc y₁ y₂ ⊆ centerHi \ {(τ : ℂ)} := by
+      intro y₁ y₂ hy w hw
+      refine ⟨box_sub_centerHi hy hw, fun h => ?_⟩
+      have : w.re = τ.re := by rw [Set.mem_singleton_iff.mp h]; rfl
+      linarith [hw.1.2]
+    have hdiff : DifferentiableOn ℂ (fun w => s.kerP p τ (ofComplex w))
+        ((centerHi \ {(τ : ℂ)}) \ ((∅ : Finset ℂ) : Set ℂ)) := fun z hz =>
+      (s.differentiableAt_kerP_centerHi p hre him hz.1.1 hz.1.2).differentiableWithinAt
+    refine ⟨TvertDetourVal_eq_TvertVal s one_pos hYtop1 r2 hV (hsub (by norm_num))
+      (by simp) hdiff (by simp) hintV', ?_⟩
+    exact TupDetourVal_eq_TupVal (by linarith) r2 hV (hsub (by norm_num)) (by simp) hdiff
+      (by simp) hintU
+
+/-- On the centre strip the both-detoured operator equals the plain one. -/
+private lemma Sector.TrectDetourBothVal_eq (s : Sector) {p : Part} (hp : p ≠ .F) {τ : ℍ}
+    (hre : |τ.re| ≤ 2 / 25) (him : 11 / 10 ≤ τ.im) {Ytop : ℝ} (hYtop : τ.im < Ytop)
+    {r2 : ℝ} (hr2 : 0 ≤ r2) :
+    TrectDetourBothVal s 1 Ytop (s.kerP p τ) (s.g3P p τ) r2 =
+      TrectVal s 1 (s.kerP p τ) (s.g3P p τ) r2 := by
+  obtain ⟨h1, h2⟩ := s.detour_eq_of_center hp hre him hYtop hr2
+  unfold TrectDetourBothVal TrectVal TraysVal
+  rw [h1, h2]
+
+/-- `kerP` version of `exists_bound_hi_on_detour_and_ray`. -/
+private lemma Sector.exists_bound_hi_detour_P (s : Sector) (p : Part) {R : ℝ} (hR : 2 ≤ R) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 2 / 25 → 11 / 10 ≤ τ.im → τ.im ≤ R →
+      (∀ z : ℍ,
+        z ∈ boxSet (-1 / 3) 0 1 1 ∪ boxSet (-1 / 3) (-1 / 3) 1 (R + 1) ∪
+            boxSet (-1 / 3) 0 (R + 1) (R + 1) →
+          ‖s.kerP p τ z‖ ≤ C) ∧
+      (∀ (t : ℝ) (ht : 0 < t), R + 1 ≤ t →
+        ‖s.kerP p τ (imPt t ht)‖ ≤ C * Real.exp (-π * t)) := by
+  obtain ⟨C, hC, h⟩ := exists_bound_hi_on_detour_and_ray hR
+  refine ⟨C, hC, fun τ hre h1 h2 => ?_⟩
+  obtain ⟨hz, ht⟩ := h τ hre h1 h2
+  cases s <;> cases p
+  · exact ⟨fun z hz' => (hz z hz').1, fun t ht' h => (ht t ht' h).1⟩
+  · exact ⟨fun z hz' => (hz z hz').2.1, fun t ht' h => (ht t ht' h).2.1⟩
+  · exact ⟨fun z hz' => (hz z hz').2.2.1, fun t ht' h => (ht t ht' h).2.2.1⟩
+  · exact ⟨fun z hz' => (hz z hz').2.2.2.1, fun t ht' h => (ht t ht' h).2.2.2.1⟩
+  · exact ⟨fun z hz' => (hz z hz').2.2.2.2.1, fun t ht' h => (ht t ht' h).2.2.2.2.1⟩
+  · exact ⟨fun z hz' => (hz z hz').2.2.2.2.2, fun t ht' h => (ht t ht' h).2.2.2.2.2⟩
+
+private lemma Sector.continuousAt_kerP_comp (s : Sector) (p : Part) {τ : ℍ} {f : ℝ → ℂ} {x : ℝ}
+    (hf : ContinuousAt f x) (hz : 0 < (f x).im)
+    (hdisj : ∀ γ : SL(2, ℤ), (⟨f x, hz⟩ : ℍ) ≠ γ • τ) :
+    ContinuousAt (fun y => s.kerP p τ (ofComplex (f y))) x :=
+  (s.differentiableAt_kerP_z p hdisj).continuousAt.comp_of_eq hf rfl
+
+private lemma Sector.differentiableOn_kerP_tau (s : Sector) (p : Part) {z : ℍ} {U : Set ℂ}
+    (hU : ∀ w ∈ U, 0 < w.im ∧ ∀ γ : SL(2, ℤ), z ≠ γ • ofComplex w) :
+    DifferentiableOn ℂ (fun w => s.kerP p (ofComplex w) z) U := fun w hw => by
+  have hd := s.differentiableAt_kerP_tau p (hU w hw).2
+  have hc : ((ofComplex w : ℍ) : ℂ) = w := by
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (hU w hw).1]
+  rw [hc] at hd
+  exact hd.differentiableWithinAt
+
+/-- Orbit-disjointness of the `hi` detour contour from `τ` in the centre strip. -/
+private lemma hi_detour_orbit_disjoint {τ : ℍ} (hre : |τ.re| ≤ 2 / 25) (him : 11 / 10 ≤ τ.im)
+    {Ytop : ℝ} (hYtop : τ.im < Ytop) (z : ℍ)
+    (hz : z.im = 1 ∨ (z.re = -1 / 3 ∧ 1 ≤ z.im) ∨ Ytop ≤ z.im) (γ : SL(2, ℤ)) :
+    z ≠ γ • τ := by
+  rcases hz with hz | ⟨hz1, hz2⟩ | hz
+  · exact orbit_disjoint_of_im_between_hi him (by rw [hz]; norm_num) (by rw [hz]; norm_num) γ
+  · intro heq
+    have := orbit_in_center_rect_hi hre him (w := z) (by rw [hz1]; norm_num) (by linarith) heq
+    have h2 := abs_le.mp hre
+    rw [this] at hz1
+    linarith [h2.1]
+  · intro heq
+    have h1 : (γ • τ).im = τ.im := im_smul_eq_of_one_lt (by linarith) γ (by rw [← heq]; linarith)
+    rw [← heq] at h1
+    linarith
+
+/-- Holomorphy of the `hi` family near the imaginary axis (`|Re τ| < 2/25`), via the left
+detour of both rays. -/
+private lemma Sector.differentiableAt_hiP_nearAxis (s : Sector) {p : Part} (hp : p ≠ .F)
+    {w₀ : ℂ} (hre₀ : |w₀.re| < 2 / 25) (him₀ : 11 / 10 < w₀.im) (q : ℕ) (x : E24)
+    (v : Fin q → E24) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (s.hiP p w) x v) w₀ := by
+  set R : ℝ := w₀.im + 1 with hR_def
+  have hR : 2 ≤ R := by linarith
+  let N : Set ℂ := {w | |w.re| < 2 / 25 ∧ 11 / 10 < w.im ∧ w.im < R}
+  have hN : IsOpen N :=
+    (isOpen_lt (continuous_abs.comp Complex.continuous_re) continuous_const).inter
+      ((isOpen_lt continuous_const Complex.continuous_im).inter
+        (isOpen_lt Complex.continuous_im continuous_const))
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hN w₀ ⟨hre₀, him₀, by linarith⟩
+  obtain ⟨C₁, hC₁, h₁⟩ := s.exists_bound_hi_detour_P p hR
+  obtain ⟨C₂, hC₂, h₂⟩ := s.exists_bound_on_line_one_AB hp
+  have hreg : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)), w ∈ N := fun w hw =>
+    hball (by rwa [show 2 * (ε / 2) = ε by ring] at hw)
+  have hof_coe : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)), ((ofComplex w : ℍ) : ℂ) = w := by
+    intro w hw
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by linarith [(hreg w hw).2.1])]
+  have hτ : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)),
+      0 < w.im ∧ |(ofComplex w).re| ≤ 2 / 25 ∧ 11 / 10 ≤ (ofComplex w).im ∧
+        (ofComplex w).im ≤ R := by
+    intro w hw
+    obtain ⟨h1, h2, h3⟩ := hreg w hw
+    have hre : (ofComplex w).re = w.re := by rw [← UpperHalfPlane.coe_re, hof_coe w hw]
+    have him : (ofComplex w).im = w.im := by rw [← UpperHalfPlane.coe_im, hof_coe w hw]
+    exact ⟨by linarith, by rw [hre]; linarith, by rw [him]; linarith, by rw [him]; linarith⟩
+  have hdisj : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)), ∀ z : ℍ,
+      (z.im = 1 ∨ (z.re = -1 / 3 ∧ 1 ≤ z.im) ∨ R + 1 ≤ z.im) →
+        ∀ γ : SL(2, ℤ), z ≠ γ • ofComplex w := by
+    intro w hw z hz γ
+    obtain ⟨-, h1, h2, h3⟩ := hτ w hw
+    exact hi_detour_orbit_disjoint h1 h2 (by linarith) z hz γ
+  have hpos : ∀ {a b : ℝ}, 0 < b → 0 < ((a : ℂ) + (b : ℂ) * I).im := fun hb => by simpa using hb
+  -- the three detour pieces and the ray, as points of `ℍ`
+  have hbotH : ∀ y : ℝ, ofComplex ((y : ℂ) + I) = ⟨(y : ℂ) + I, by simp⟩ := fun y =>
+    UpperHalfPlane.ext (by rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp)])
+  have hleftH : ∀ (y : ℝ) (hy : 0 < y),
+      ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I) = ⟨(-1 / 3 : ℂ) + (y : ℂ) * I, by simpa using hy⟩ :=
+    fun y hy => UpperHalfPlane.ext (by
+      rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hy)])
+  have htopH : ∀ y : ℝ, ofComplex ((y : ℂ) + ((R + 1 : ℝ) : ℂ) * I) =
+      ⟨(y : ℂ) + ((R + 1 : ℝ) : ℂ) * I, hpos (by linarith)⟩ := fun y =>
+    UpperHalfPlane.ext (by rw [UpperHalfPlane.ofComplex_apply_of_im_pos (hpos (by linarith))])
+  have hline : ∀ y : ℝ, (y : ℂ) + I = (y : ℂ) + ((1 : ℝ) : ℂ) * I := fun y => by simp
+  refine differentiableAt_TrectDetourBoth_one_deriv s (Ytop := R + 1) (C := max C₁ C₂)
+    (r := ε / 2) (by linarith) (le_max_of_le_left hC₁.le) (half_pos hε) (w₀ := w₀)
+    (φ := fun w => s.kerP p (ofComplex w)) (g3 := fun w => s.g3P p (ofComplex w))
+    (F := s.hiP p) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ q x v
+  · intro w hw y
+    obtain ⟨-, h1, h2, h3⟩ := hτ w hw
+    rw [s.hiP_apply hp (hreg w hw).2.1.le y]
+    exact (s.TrectDetourBothVal_eq hp h1 h2 (by linarith) (by positivity)).symm
+  · intro w hw
+    refine Continuous.aestronglyMeasurable (continuous_iff_continuousAt.mpr fun y => ?_)
+    exact s.continuousAt_kerP_comp p (f := fun y : ℝ => (y : ℂ) + I)
+      (by fun_prop : Continuous fun y : ℝ => (y : ℂ) + I).continuousAt (by simp)
+      (hdisj w hw _ (Or.inl (by simp)))
+  · intro y _
+    refine s.differentiableOn_kerP_tau p fun w hw =>
+      ⟨(hτ w hw).1, hdisj w hw _ (Or.inl (by rw [hbotH]; simp))⟩
+  · intro w hw y hy
+    obtain ⟨-, h1, h2, h3⟩ := hτ w hw
+    refine ((h₁ _ h1 h2 h3).1 _ ?_).trans (le_max_left _ _)
+    rw [hbotH]
+    left; left
+    exact ⟨by simp; linarith [hy.1], by simpa using hy.2, by simp, by simp⟩
+  · intro w hw
+    refine ContinuousOn.aestronglyMeasurable (fun y hy => ?_) measurableSet_Ioc
+    have hy1 : 1 < y := hy.1
+    exact (s.continuousAt_kerP_comp p (f := fun y : ℝ => (-1 / 3 : ℂ) + (y : ℂ) * I)
+      (by fun_prop : Continuous fun y : ℝ => (-1 / 3 : ℂ) + (y : ℂ) * I).continuousAt
+      (by simp; linarith)
+      (hdisj w hw _ (Or.inr (Or.inl ⟨by simp, by simp; linarith⟩)))).continuousWithinAt
+  · intro y hy
+    have hy1 : 1 < y := hy.1
+    refine s.differentiableOn_kerP_tau p fun w hw =>
+      ⟨(hτ w hw).1, hdisj w hw _ (Or.inr (Or.inl ?_))⟩
+    rw [hleftH y (by linarith)]
+    exact ⟨by simp, by simp; linarith⟩
+  · intro w hw y hy
+    have hy1 : 1 < y := hy.1
+    obtain ⟨-, h1, h2, h3⟩ := hτ w hw
+    refine ((h₁ _ h1 h2 h3).1 _ ?_).trans (le_max_left _ _)
+    rw [hleftH y (by linarith)]
+    left; right
+    exact ⟨by simp, by simp, by simp; linarith, by simpa using hy.2⟩
+  · intro w hw
+    refine Continuous.aestronglyMeasurable (continuous_iff_continuousAt.mpr fun y => ?_)
+    exact s.continuousAt_kerP_comp p (f := fun y : ℝ => (y : ℂ) + ((R + 1 : ℝ) : ℂ) * I)
+      (by fun_prop : Continuous fun y : ℝ => (y : ℂ) + ((R + 1 : ℝ) : ℂ) * I).continuousAt
+      (hpos (by linarith)) (hdisj w hw _ (Or.inr (Or.inr (by simp))))
+  · intro y _
+    refine s.differentiableOn_kerP_tau p fun w hw =>
+      ⟨(hτ w hw).1, hdisj w hw _ (Or.inr (Or.inr (by rw [htopH]; simp)))⟩
+  · intro w hw y hy
+    obtain ⟨-, h1, h2, h3⟩ := hτ w hw
+    refine ((h₁ _ h1 h2 h3).1 _ ?_).trans (le_max_left _ _)
+    rw [htopH]
+    right
+    exact ⟨by simp; linarith [hy.1], by simpa using hy.2, by simp, by simp⟩
+  · intro w hw
+    refine ContinuousOn.aestronglyMeasurable (fun u hu => ?_) measurableSet_Ioi
+    have hu1 : R + 1 < u := hu
+    exact (s.continuousAt_kerP_comp p (f := fun u : ℝ => I * (u : ℂ))
+      (by fun_prop : Continuous fun u : ℝ => I * (u : ℂ)).continuousAt (by simp; linarith)
+      (hdisj w hw _ (Or.inr (Or.inr (by simp; linarith))))).continuousWithinAt
+  · intro u hu
+    have hu1 : R + 1 < u := hu
+    refine s.differentiableOn_kerP_tau p fun w hw =>
+      ⟨(hτ w hw).1, hdisj w hw _ (Or.inr (Or.inr ?_))⟩
+    rw [ofComplex_I_mul (by linarith)]
+    simp [imPt]; linarith
+  · intro w hw u hu
+    have hu1 : R + 1 < u := hu
+    obtain ⟨-, h1, h2, h3⟩ := hτ w hw
+    rw [ofComplex_I_mul (by linarith)]
+    refine ((h₁ _ h1 h2 h3).2 u _ hu1.le).trans ?_
+    gcongr; exact le_max_left _ _
+  · intro w hw
+    have h := s.aestronglyMeasurable_g3P_line_one p (hτ w hw).2.2.1
+    simp only [Complex.ofReal_one, one_mul] at h
+    exact h
+  · intro y _ w hw
+    have hd := s.differentiableAt_g3P_tau p (τ := ofComplex w) (z := ⟨(y : ℂ) + I, by simp⟩)
+      (S_line_one_orbit_disjoint (hτ w hw).2.2.1 (by simp))
+    rw [hof_coe w hw] at hd
+    rw [hbotH]
+    exact hd.differentiableWithinAt
+  · intro w hw y hy
+    have h := h₂ _ (hτ w hw).2.2.1 y hy.1 hy.2
+    simp only [Complex.ofReal_one, one_mul] at h
+    exact h.trans (le_max_right _ _)
+
+private lemma Sector.hiP_add_int (s : Sector) {p : Part} (hp : p ≠ .F) {w : ℂ}
+    (him : 11 / 10 ≤ w.im) (n : ℤ) : s.hiP p (w + n) = s.hiP p w := by
+  induction n using Int.induction_on with
+  | zero => simp
+  | succ k ih =>
+    have e : w + (((k : ℤ) + 1 : ℤ) : ℂ) = (w + ((k : ℤ) : ℂ)) + 1 := by push_cast; ring
+    rw [e, s.hiP_add_one hp (by simpa using him), ih]
+  | pred k ih =>
+    have e : w + ((-(k : ℤ) : ℤ) : ℂ) = (w + ((-(k : ℤ) - 1 : ℤ) : ℂ)) + 1 := by push_cast; ring
+    rw [← ih, e, s.hiP_add_one hp (by simpa using him)]
+
+/-- The `hi` `A`/`B` family is holomorphic on `{Im τ > 11/10}`, at the level of every
+`iteratedFDeriv` evaluation. -/
+private lemma Sector.differentiableAt_hiP (s : Sector) {p : Part} (hp : p ≠ .F) {w₀ : ℂ}
+    (him : 11 / 10 < w₀.im) (q : ℕ) (x : E24) (v : Fin q → E24) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (s.hiP p w) x v) w₀ := by
+  by_cases hoff : w₀.re ∈ Set.range ((↑) : ℤ → ℝ)
+  · obtain ⟨n, hn⟩ := hoff
+    have hev : (fun w => iteratedFDeriv ℝ q (s.hiP p w) x v) =ᶠ[𝓝 w₀]
+        (fun w => iteratedFDeriv ℝ q (s.hiP p (w - n)) x v) := by
+      filter_upwards [(isOpen_lt continuous_const Complex.continuous_im).mem_nhds him]
+        with w hw
+      have hw' : 11 / 10 ≤ (w - n).im := by simpa using hw.le
+      rw [← s.hiP_add_int hp hw' n, sub_add_cancel]
+    have hd := s.differentiableAt_hiP_nearAxis hp (w₀ := w₀ - n)
+      (by simp [← hn]) (by simpa using him) q x v
+    have h2 : DifferentiableAt ℂ (fun w : ℂ => w - n) w₀ := differentiableAt_id.sub_const _
+    exact (DifferentiableAt.comp (g := fun w => iteratedFDeriv ℝ q (s.hiP p w) x v) w₀ hd h2)
+      |>.congr_of_eventuallyEq hev
+  · exact s.differentiableAt_hiP_offAxis hp ⟨him, hoff⟩ q x v
+
+end HiFamily
+
+/-! ### Section 4C: the `lo` Schwartz family of `Φ` on the box `|Re τ| ≤ 7/8, 7/10 ≤ Im τ ≤ 7/5`
+
+The height-`3/2` rectangular operator of the full kernel `Φ_s = A_s + πiτ B_s`. Off the
+imaginary axis (`|Re τ| ≥ 1/25`) it is the plain operator `TrectVal`; near the axis
+(`|Re τ| ≤ 2/25`) the vertical ray is detoured to `Re w = -1/3` between heights `2/3` and `3/2`.
+On the overlap the two agree, because the only orbit points of `τ` in the detour rectangle are
+`τ` and `S • τ`, where `Φ_s(τ, ·)` has removable singularities. -/
+
+section LoFamily
+
+private lemma ofComplex_re_im {τ : ℂ} (h : 0 < τ.im) :
+    (ofComplex τ).re = τ.re ∧ (ofComplex τ).im = τ.im := by
+  have hc : ((ofComplex τ : ℍ) : ℂ) = τ := by rw [UpperHalfPlane.ofComplex_apply_of_im_pos h]
+  exact ⟨by rw [← UpperHalfPlane.coe_re, hc], by rw [← UpperHalfPlane.coe_im, hc]⟩
+
+private lemma S_smul_re_im (τ : ℍ) :
+    (ModularGroup.S • τ).re = -τ.re / (τ.re ^ 2 + τ.im ^ 2) ∧
+      (ModularGroup.S • τ).im = τ.im / (τ.re ^ 2 + τ.im ^ 2) := by
+  constructor
+  · rw [UpperHalfPlane.modular_S_smul]
+    change ((-(τ : ℂ))⁻¹).re = _
+    rw [Complex.inv_re, Complex.neg_re, Complex.normSq_neg, Complex.normSq_apply]
+    simp only [UpperHalfPlane.coe_re, UpperHalfPlane.coe_im, sq]
+  · rw [UpperHalfPlane.modular_S_smul]
+    change ((-(τ : ℂ))⁻¹).im = _
+    rw [Complex.inv_im, Complex.neg_im, neg_neg, Complex.normSq_neg, Complex.normSq_apply]
+    simp only [UpperHalfPlane.coe_re, UpperHalfPlane.coe_im, sq]
+
+/-- `S • τ` lies in the `lo` detour rectangle for `τ` in the central `lo` box. -/
+private lemma S_smul_lo_bounds {τ : ℍ} (hre : |τ.re| ≤ 2 / 25) (him1 : 7 / 10 ≤ τ.im)
+    (him2 : τ.im ≤ 7 / 5) :
+    |(ModularGroup.S • τ).re| ≤ 1 / 5 ∧ 2 / 3 < (ModularGroup.S • τ).im ∧
+      (ModularGroup.S • τ).im < 3 / 2 := by
+  obtain ⟨hr, hi⟩ := S_smul_re_im τ
+  have hden : 0 < τ.re ^ 2 + τ.im ^ 2 := by have := τ.im_pos; positivity
+  have hre2 : τ.re ^ 2 ≤ (2 / 25) ^ 2 := by nlinarith [sq_abs τ.re, abs_nonneg τ.re]
+  have hab : 0 ≤ |τ.re| := abs_nonneg _
+  refine ⟨?_, ?_, ?_⟩
+  · rw [hr, abs_div, abs_neg, abs_of_pos hden, div_le_iff₀ hden]
+    nlinarith [sq_nonneg τ.re]
+  · rw [hi, lt_div_iff₀ hden]
+    nlinarith [mul_nonneg (sub_nonneg.mpr him1) (sub_nonneg.mpr him2)]
+  · rw [hi, div_lt_iff₀ hden]
+    nlinarith [mul_nonneg (sub_nonneg.mpr him1) (show (0 : ℝ) ≤ 3 / 2 * τ.im - 1 by linarith)]
+
+/-- Off the imaginary axis the vertical ray carries no orbit point of `τ`. -/
+private lemma lo_ray_orbit_disjoint {τ : ℍ} (hre1 : 1 / 25 ≤ |τ.re|) (hre2 : |τ.re| ≤ 7 / 8)
+    (him : 7 / 10 ≤ τ.im) {t : ℝ} (ht : 0 < t) (γ : SL(2, ℤ)) : imPt t ht ≠ γ • τ := by
+  intro heq
+  have hne_int : ∀ m : ℤ, τ.re ≠ m := by
+    intro m hm
+    rcases le_or_gt 0 τ.re with h0 | h0
+    · rw [abs_of_nonneg h0] at hre1 hre2
+      have h1 : (0 : ℝ) < m := by rw [← hm]; linarith
+      have h2 : (m : ℝ) < 1 := by rw [← hm]; linarith
+      have : (0 : ℤ) < m := by exact_mod_cast h1
+      have : m < (1 : ℤ) := by exact_mod_cast h2
+      omega
+    · rw [abs_of_neg h0] at hre1 hre2
+      have h1 : (-1 : ℝ) < m := by rw [← hm]; linarith
+      have h2 : (m : ℝ) < 0 := by rw [← hm]; linarith
+      have : (-1 : ℤ) < m := by exact_mod_cast h1
+      have : m < (0 : ℤ) := by exact_mod_cast h2
+      omega
+  exact sl2z_re_ne_int_of_im_gt_half (by linarith) hne_int γ 0
+    (by rw [← heq]; simp [imPt])
+
+/-- The line `Im w = 3/2` is `S`-orbit-disjoint from `τ` for `7/10 ≤ Im τ ≤ 7/5`. -/
+private lemma S_line_three_halves_orbit_disjoint {τ w : ℍ} (hτ1 : 7 / 10 ≤ τ.im)
+    (hτ2 : τ.im ≤ 7 / 5) (hw : w.im = 3 / 2) (γ : SL(2, ℤ)) :
+    ModularGroup.S • w ≠ γ • τ := by
+  intro heq
+  have h : w = (ModularGroup.S⁻¹ * γ) • τ := by rw [mul_smul, ← heq, inv_smul_smul]
+  exact orbit_disjoint_of_im_gt_ten_sevenths hτ1 hτ2 (by rw [hw]; norm_num) _ h
+
+/-- Orbit-disjointness of the `lo` detour contour from `τ` in the central `lo` box. -/
+private lemma lo_detour_orbit_disjoint {τ : ℍ} (hre : |τ.re| ≤ 2 / 25) (him1 : 7 / 10 ≤ τ.im)
+    (him2 : τ.im ≤ 7 / 5) (z : ℍ)
+    (hz : z.im = 2 / 3 ∨ (z.re = -1 / 3 ∧ 2 / 3 ≤ z.im) ∨ 3 / 2 ≤ z.im) (γ : SL(2, ℤ)) :
+    z ≠ γ • τ := by
+  rcases hz with hz | ⟨hz1, hz2⟩ | hz
+  · exact orbit_disjoint_strip_lo_im_band hre him1 him2 (by rw [hz]; norm_num)
+      (by rw [hz]; norm_num) γ
+  · intro heq
+    have hzre : |z.re| < 2 / 5 := by rw [hz1, abs_lt]; constructor <;> norm_num
+    rcases orbit_in_center_rect_lo hre him1 him2 (w := z) hzre (by linarith) heq with h | h
+    · have := abs_le.mp hre; rw [h] at hz1; linarith [this.1]
+    · have := abs_le.mp (S_smul_lo_bounds hre him1 him2).1; rw [h] at hz1; linarith [this.1]
+  · exact orbit_disjoint_of_im_gt_ten_sevenths him1 him2 (by linarith) γ
+
+/-- Uniform exponential decay of every part kernel on the vertical ray `z = i t` (`t ≥ 2/3`)
+for `τ` in `1/25 ≤ |Re τ| ≤ 7/8, 7/10 ≤ Im τ ≤ 7/5`. -/
+private lemma Sector.exists_bound_lo_kerP_on_ray (s : Sector) (p : Part) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, 1 / 25 ≤ |τ.re| → |τ.re| ≤ 7 / 8 →
+      7 / 10 ≤ τ.im → τ.im ≤ 7 / 5 →
+      ∀ (t : ℝ) (ht : 0 < t), 2 / 3 ≤ t →
+        ‖s.kerP p τ (imPt t ht)‖ ≤ C * Real.exp (-π * t) := by
+  let K_out : Set ℍ :=
+    boxSet (-7 / 8) (-1 / 25) (7 / 10) (7 / 5) ∪
+    boxSet (1 / 25) (7 / 8) (7 / 10) (7 / 5)
+  have hKout_cpt : IsCompact K_out :=
+    (isCompact_boxSet (by norm_num)).union (isCompact_boxSet (by norm_num))
+  obtain ⟨c_out, hc_out, hD_out⟩ := exists_denom_bounds_compact_tau hKout_cpt
+    (fun τ hτ => by rcases hτ with hτ | hτ <;> linarith [hτ.2.2.1])
+    (a₂ := 0) (b₂ := 0) (y₂ := 2 / 3) (by norm_num)
+    (fun τ hτ z ha hb _ γ heq => by
+      have hne_int : ∀ m : ℤ, τ.re ≠ m := fun m hm => by
+        rcases hτ with hτ | hτ
+        · have hmR : (m : ℝ) = τ.re := hm.symm
+          have : -(1 : ℝ) < (m : ℝ) ∧ (m : ℝ) < 0 := ⟨by linarith [hτ.1], by linarith [hτ.2.1]⟩
+          have h1 : (-1 : ℤ) < m := by exact_mod_cast this.1
+          have h2 : m < (0 : ℤ) := by exact_mod_cast this.2
+          omega
+        · have hmR : (m : ℝ) = τ.re := hm.symm
+          have : (0 : ℝ) < (m : ℝ) ∧ (m : ℝ) < 1 := ⟨by linarith [hτ.1], by linarith [hτ.2.1]⟩
+          have h1 : (0 : ℤ) < m := by exact_mod_cast this.1
+          have h2 : m < (1 : ℤ) := by exact_mod_cast this.2
+          omega
+      have hτ_im : 1 / 2 < τ.im := by rcases hτ with hτ | hτ <;> linarith [hτ.2.2.1]
+      have h0 : (γ • τ).re = 0 := by rw [← heq]; linarith
+      exact sl2z_re_ne_int_of_im_gt_half hτ_im hne_int γ 0 (by simpa using h0))
+  obtain ⟨C, hC, hK⟩ := kernel_bounds_of_denom_bounds (R := 7 / 8) (by norm_num) hc_out
+  refine ⟨C, hC, fun τ hre1 hre2 hτ1 hτ2 t ht ht23 => ?_⟩
+  have hmem : τ ∈ K_out := by
+    have hle := abs_le.mp hre2
+    rcases le_or_gt 0 τ.re with h0 | h0
+    · right; rw [abs_of_nonneg h0] at hre1; exact ⟨hre1, hle.2, hτ1, hτ2⟩
+    · left; rw [abs_of_neg h0] at hre1; exact ⟨by linarith [hle.1], by linarith, hτ1, hτ2⟩
+  have hbd := hK τ (imPt t ht) (by linarith) (by simp only [imPt_im]; linarith) hre2
+    (hD_out τ hmem (imPt t ht) (by simp) (by simp) (by simp only [imPt_im]; exact ht23))
+  simp only [imPt_im] at hbd
+  cases s <;> cases p
+  · exact hbd.1
+  · exact hbd.2.1
+  · exact hbd.2.2.1
+  · exact hbd.2.2.2.1
+  · exact hbd.2.2.2.2.1
+  · exact hbd.2.2.2.2.2
+
+/-- Measurability of the part kernel along the vertical ray `i u`, `u > a > 0`, off the axis. -/
+private lemma Sector.aestronglyMeasurable_kerP_ray_off (s : Sector) (p : Part) {τ : ℍ}
+    (hre1 : 1 / 25 ≤ |τ.re|) (hre2 : |τ.re| ≤ 7 / 8) (him : 7 / 10 ≤ τ.im) {a : ℝ}
+    (ha : 0 < a) :
+    AEStronglyMeasurable (fun u : ℝ => s.kerP p τ (ofComplex (I * (u : ℂ))))
+      (volume.restrict (Set.Ioi a)) := by
+  refine ContinuousOn.aestronglyMeasurable (fun u hu => ?_) measurableSet_Ioi
+  have hu0 : (0 : ℝ) < u := lt_trans ha hu
+  exact (s.continuousAt_kerP_comp p (f := fun u : ℝ => I * (u : ℂ))
+    (by fun_prop : Continuous fun u : ℝ => I * (u : ℂ)).continuousAt (by simpa using hu0)
+    (lo_ray_orbit_disjoint hre1 hre2 him hu0)).continuousWithinAt
+
+/-- Measurability of `g3P` along the line `Im w = 3/2`, for `7/10 ≤ Im τ ≤ 7/5`. -/
+private lemma Sector.aestronglyMeasurable_g3P_line_three_halves (s : Sector) (p : Part)
+    {τ : ℍ} (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) :
+    AEStronglyMeasurable
+      (fun x : ℝ => s.g3P p τ (ofComplex ((x : ℂ) + ((3 / 2 : ℝ) : ℂ) * I)))
+      (volume.restrict (Set.Icc (-1) 1)) := by
+  refine Continuous.aestronglyMeasurable (continuous_iff_continuousAt.mpr fun x => ?_)
+  let z : ℍ := ⟨(x : ℂ) + ((3 / 2 : ℝ) : ℂ) * I, by simp⟩
+  have hd := s.differentiableAt_g3P_z p (τ := τ) (z := z)
+    (S_line_three_halves_orbit_disjoint him1 him2 (by simp [z]))
+  exact hd.continuousAt.comp_of_eq
+    ((Complex.continuous_ofReal.add continuous_const).continuousAt) rfl
+
+/-- `g3P` bound on `Im w = 3/2`, `Re w ∈ [-1, 1]`, for `|Re τ| ≤ 1, 7/10 ≤ Im τ ≤ 7/5`. -/
+private lemma Sector.exists_bound_lo_line (s : Sector) (p : Part) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 1 → 7 / 10 ≤ τ.im → τ.im ≤ 7 / 5 →
+      ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
+        ‖s.g3P p τ (ofComplex ((x : ℂ) + ((3 / 2 : ℝ) : ℂ) * I))‖ ≤ C := by
+  obtain ⟨C, hC, h⟩ := s.exists_bound_on_line_three_halves
+  refine ⟨C + 3 * π * C, by positivity, fun τ hre h1 h2 x hx1 hx2 => ?_⟩
+  rw [ofComplex_line (by norm_num)]
+  obtain ⟨hg, hgB⟩ := h τ hre h1 h2 x hx1 hx2
+  have hpC : 0 ≤ 3 * π * C := by positivity
+  cases p
+  · -- `g3A = g3 - πiτ g3B`, with `‖τ‖ ≤ |Re τ| + Im τ ≤ 3`
+    have hτ : ‖(τ : ℂ)‖ ≤ 3 := by
+      refine (Complex.norm_le_abs_re_add_abs_im _).trans ?_
+      rw [UpperHalfPlane.coe_re, UpperHalfPlane.coe_im, abs_of_pos τ.im_pos]; linarith
+    set w : ℍ := ⟨(x : ℂ) + (3 / 2 : ℝ) * I, by simp⟩
+    have heq : s.g3P .A τ w = s.g3 τ w - π * I * (τ : ℂ) * s.g3B τ w := by
+      rw [s.g3_eq]; simp only [Sector.g3P]; ring
+    change ‖s.g3P .A τ w‖ ≤ _
+    rw [heq]
+    refine (norm_sub_le _ _).trans ?_
+    rw [norm_mul, norm_mul, norm_mul, Complex.norm_real, Complex.norm_I, mul_one,
+      Real.norm_eq_abs, abs_of_pos Real.pi_pos]
+    have : π * ‖(τ : ℂ)‖ * ‖s.g3B τ w‖ ≤ π * 3 * C := by
+      have := Real.pi_pos
+      gcongr
+    linarith
+  · exact hgB.trans (by linarith)
+  · exact hg.trans (by linarith)
+
+/-- `Φ_s` bounds on the `lo` left detour and on the ray `t ≥ 3/2`, near the axis. -/
+private lemma Sector.exists_bound_lo_detour (s : Sector) (p : Part) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 2 / 25 → 7 / 10 ≤ τ.im → τ.im ≤ 7 / 5 →
+      (∀ z : ℍ,
+        z ∈ boxSet (-1 / 3) 0 (2 / 3) (2 / 3) ∪ boxSet (-1 / 3) (-1 / 3) (2 / 3) (3 / 2) ∪
+            boxSet (-1 / 3) 0 (3 / 2) (3 / 2) →
+          ‖s.kerP p τ z‖ ≤ C) ∧
+      (∀ (t : ℝ) (ht : 0 < t), 3 / 2 ≤ t →
+        ‖s.kerP p τ (imPt t ht)‖ ≤ C * Real.exp (-π * t)) := by
+  obtain ⟨C, hC, h⟩ := exists_bound_on_detour_and_ray
+  refine ⟨C, hC, fun τ hre h1 h2 => ?_⟩
+  obtain ⟨hz, ht⟩ := h τ hre h1 h2
+  cases s <;> cases p
+  · exact ⟨fun z hz' => (hz z hz').1, fun t ht' h => (ht t ht' h).1⟩
+  · exact ⟨fun z hz' => (hz z hz').2.1, fun t ht' h => (ht t ht' h).2.1⟩
+  · exact ⟨fun z hz' => (hz z hz').2.2.1, fun t ht' h => (ht t ht' h).2.2.1⟩
+  · exact ⟨fun z hz' => (hz z hz').2.2.2.1, fun t ht' h => (ht t ht' h).2.2.2.1⟩
+  · exact ⟨fun z hz' => (hz z hz').2.2.2.2.1, fun t ht' h => (ht t ht' h).2.2.2.2.1⟩
+  · exact ⟨fun z hz' => (hz z hz').2.2.2.2.2, fun t ht' h => (ht t ht' h).2.2.2.2.2⟩
+
+/-- Integrability of the vertical-ray integrand on `(a, ∞)`, `a > 0`, from exponential decay. -/
+private lemma integrableOn_vert_integrand {φ : ℍ → ℂ} {a C r2 : ℝ} (ha : 0 < a)
+    (hr2 : 0 ≤ r2)
+    (hmeas : AEStronglyMeasurable (fun u : ℝ => φ (ofComplex (I * (u : ℂ))))
+      (volume.restrict (Set.Ioi a)))
+    (hbd : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi a)),
+      ‖φ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u)) :
+    IntegrableOn (fun u : ℝ =>
+        ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (Set.Ioi a) volume := by
+  have hexp : IntegrableOn (fun u : ℝ => (a ^ 12)⁻¹ * (C * Real.exp (-π * u))) (Set.Ioi a)
+      volume := ((exp_neg_integrableOn_Ioi a Real.pi_pos).const_mul C).const_mul _
+  have hm1 : Measurable fun u : ℝ => ((u : ℂ) ^ 12)⁻¹ := by fun_prop
+  have hm2 : Measurable fun u : ℝ => cexp (-π * (r2 : ℂ) / (u : ℂ)) := by fun_prop
+  refine hexp.mono' ((hm1.aestronglyMeasurable.mul hmeas).mul hm2.aestronglyMeasurable) ?_
+  filter_upwards [hbd, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+  have hua : a < u := hu1
+  have hu0 : (0 : ℝ) < u := by linarith
+  rw [norm_mul, norm_mul, norm_inv, norm_pow, Complex.norm_real, Real.norm_eq_abs,
+    abs_of_pos hu0, Complex.norm_exp]
+  have h1 : (u ^ 12)⁻¹ ≤ (a ^ 12)⁻¹ := inv_anti₀ (by positivity) (pow_le_pow_left₀ ha.le hua.le 12)
+  have h2 : Real.exp (-π * (r2 : ℂ) / (u : ℂ)).re ≤ 1 := by
+    rw [Real.exp_le_one_iff]
+    have : (-π * (r2 : ℂ) / (u : ℂ)).re = -π * r2 / u := by
+      rw [show (-π * (r2 : ℂ) / (u : ℂ)) = ((-π * r2 / u : ℝ) : ℂ) by push_cast; ring]
+      exact Complex.ofReal_re _
+    rw [this]
+    exact div_nonpos_of_nonpos_of_nonneg (by nlinarith [Real.pi_pos]) hu0.le
+  calc (u ^ 12)⁻¹ * ‖φ (ofComplex (I * (u : ℂ)))‖ * Real.exp (-π * (r2 : ℂ) / (u : ℂ)).re
+      ≤ (a ^ 12)⁻¹ * ‖φ (ofComplex (I * (u : ℂ)))‖ * 1 := by gcongr
+    _ ≤ (a ^ 12)⁻¹ * (C * Real.exp (-π * u)) := by rw [mul_one]; gcongr
+
+private lemma mk_im' {w : ℂ} (h : 0 < w.im) : (⟨w, h⟩ : ℍ).im = w.im := rfl
+
+/-- The seminorm constant of `exists_schwartzMap_Trect` (kernel-independent). -/
+private def trectK (Y : ℝ) : ℕ → ℕ → ℝ := fun p q =>
+  2 * schwartzGaussianConst 24 p q π *
+      (∫ u in Set.Ioi Y⁻¹, (Y⁻¹)⁻¹ ^ 12 * Real.exp (-(π / 2) * u) * (1 + π * (1 + (Y⁻¹)⁻¹)) ^ q) +
+    schwartzGaussianConst 24 p q (π * Y) * Real.exp (π * Y) * (1 + π * (1 + Y)) ^ q +
+    schwartzGaussianConst 24 p q (π * Y) *
+      (∫ t in Set.Ioi Y, Real.exp (-(π / 2) * t) * (1 + π * t) ^ q)
+
+/-- The off-axis `lo` Schwartz functions, with seminorm bounds uniform on the box. -/
+private lemma Sector.lo_off_data (s : Sector) (p : Part) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {τ : ℂ}, 1 / 25 ≤ |τ.re| → |τ.re| ≤ 7 / 8 → 7 / 10 ≤ τ.im → τ.im ≤ 7 / 5 →
+      ∃ f : 𝓢(E24, ℂ), (∀ x, f x = TrectVal s (3 / 2) (s.kerP p (ofComplex τ))
+        (s.g3P p (ofComplex τ)) (‖x‖ ^ 2)) ∧ Radial f ∧
+        ∀ k q, SchwartzMap.seminorm ℝ k q f ≤ trectK (3 / 2) k q * C := by
+  obtain ⟨C₁, hC₁, hb₁⟩ := s.exists_bound_lo_kerP_on_ray p
+  obtain ⟨C₂, hC₂, hb₂⟩ := s.exists_bound_lo_line p
+  refine ⟨max C₁ C₂, le_max_of_le_left hC₁.le, fun {τ} hre1 hre2 him1 him2 => ?_⟩
+  obtain ⟨hr, hi⟩ := ofComplex_re_im (τ := τ) (by linarith)
+  set τ' : ℍ := ofComplex τ
+  have hr1 : 1 / 25 ≤ |τ'.re| := by rw [hr]; exact hre1
+  have hr2 : |τ'.re| ≤ 7 / 8 := by rw [hr]; exact hre2
+  have h1 : 7 / 10 ≤ τ'.im := by rw [hi]; exact him1
+  have h2 : τ'.im ≤ 7 / 5 := by rw [hi]; exact him2
+  have hmin : min (3 / 2 : ℝ)⁻¹ (3 / 2) = 2 / 3 := by norm_num
+  obtain ⟨f, hf, hrad, hsem⟩ := exists_schwartzMap_Trect s (Y := 3 / 2) (C := max C₁ C₂)
+    (by norm_num) (le_max_of_le_left hC₁.le) (φ := s.kerP p τ') (g3 := s.g3P p τ')
+    (by rw [hmin]; exact s.aestronglyMeasurable_kerP_ray_off p hr1 hr2 h1 (by norm_num))
+    (by
+      rw [hmin]
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+      have hu' : (2 / 3 : ℝ) < u := hu
+      have hu0 : (0 : ℝ) < u := by linarith
+      rw [ofComplex_I_mul hu0]
+      refine (hb₁ τ' hr1 hr2 h1 h2 u hu0 hu'.le).trans ?_
+      gcongr; exact le_max_left _ _)
+    (s.aestronglyMeasurable_g3P_line_three_halves p h1 h2)
+    (fun x hx => (hb₂ τ' (by linarith) h1 h2 x hx.1 hx.2).trans (le_max_right _ _))
+  exact ⟨f, hf, hrad, hsem⟩
+
+/-- The off-axis `lo` Schwartz function: the plain height-`3/2` operator of `Φ_s`. -/
+private lemma Sector.exists_schwartz_lo_off (s : Sector) (p : Part) {τ : ℂ} (hre1 : 1 / 25 ≤ |τ.re|)
+    (hre2 : |τ.re| ≤ 7 / 8) (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) :
+    ∃ f : 𝓢(E24, ℂ), (∀ x, f x = TrectVal s (3 / 2) (s.kerP p (ofComplex τ))
+      (s.g3P p (ofComplex τ)) (‖x‖ ^ 2)) ∧ Radial f := by
+  obtain ⟨C, -, h⟩ := s.lo_off_data p
+  obtain ⟨f, hf, hrad, -⟩ := h hre1 hre2 him1 him2
+  exact ⟨f, hf, hrad⟩
+
+/-- The near-axis `lo` Schwartz function: the height-`3/2` operator of `Φ_s` with the vertical
+ray detoured to `Re w = -1/3` between heights `2/3` and `3/2`. -/
+private lemma Sector.lo_near_data (s : Sector) (p : Part) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {τ : ℂ}, |τ.re| ≤ 2 / 25 → 7 / 10 ≤ τ.im → τ.im ≤ 7 / 5 →
+      ∃ f : 𝓢(E24, ℂ), (∀ x, f x = TrectDetourVertVal s (3 / 2) (3 / 2)
+        (s.kerP p (ofComplex τ)) (s.g3P p (ofComplex τ)) (‖x‖ ^ 2)) ∧ Radial f ∧
+        ∀ k q, SchwartzMap.seminorm ℝ k q f ≤ trectDetourVertK (3 / 2) (3 / 2) k q * C := by
+  obtain ⟨C₁, hC₁, hb₁⟩ := s.exists_bound_lo_detour p
+  obtain ⟨C₂, hC₂, hb₂⟩ := s.exists_bound_lo_line p
+  refine ⟨max C₁ C₂, le_max_of_le_left hC₁.le, fun {τ} hre him1 him2 => ?_⟩
+  obtain ⟨hr, hi⟩ := ofComplex_re_im (τ := τ) (by linarith)
+  set τ' : ℍ := ofComplex τ
+  have hre' : |τ'.re| ≤ 2 / 25 := by rw [hr]; exact hre
+  have h1 : 7 / 10 ≤ τ'.im := by rw [hi]; exact him1
+  have h2 : τ'.im ≤ 7 / 5 := by rw [hi]; exact him2
+  obtain ⟨hdet, hray⟩ := hb₁ τ' hre' h1 h2
+  have hdisj := lo_detour_orbit_disjoint hre' h1 h2
+  have hC : 0 ≤ max C₁ C₂ := le_max_of_le_left hC₁.le
+  obtain ⟨K, hK, -, f, hf, hrad, hsem⟩ := exists_schwartzMap_TrectDetourVert s (Y := 3 / 2)
+    (Ytop := 3 / 2) (C := max C₁ C₂) (by norm_num) (by norm_num) hC
+    (φ := s.kerP p τ') (g3 := s.g3P p τ')
+    (by
+      refine Continuous.aestronglyMeasurable (continuous_iff_continuousAt.mpr fun x => ?_)
+      refine s.continuousAt_kerP_comp p (by fun_prop) (by simp) (hdisj _ (Or.inl ?_))
+      rw [mk_im']; simp)
+    (by
+      intro x hx
+      refine (hdet _ ?_).trans (le_max_left _ _)
+      left; left
+      rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp)]
+      refine ⟨?_, ?_, ?_, ?_⟩ <;> simp <;> linarith [hx.1, hx.2])
+    (by
+      refine ContinuousOn.aestronglyMeasurable (fun y hy => ?_) measurableSet_Ioc
+      have hy1 : 2 / 3 < y := by have := hy.1; norm_num at this; exact this
+      refine (s.continuousAt_kerP_comp p (by fun_prop) (by simp; linarith)
+        (hdisj _ (Or.inr (Or.inl ⟨?_, ?_⟩)))).continuousWithinAt
+      · simp
+      · simp; linarith)
+    (by
+      intro y hy
+      have hy1 : 2 / 3 < y := by have := hy.1; norm_num at this; exact this
+      have hy2 : y ≤ 3 / 2 := hy.2
+      refine (hdet _ ?_).trans (le_max_left _ _)
+      left; right
+      rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp; linarith)]
+      refine ⟨?_, ?_, ?_, ?_⟩ <;> simp <;> norm_num <;> linarith)
+    (by
+      refine Continuous.aestronglyMeasurable (continuous_iff_continuousAt.mpr fun x => ?_)
+      refine s.continuousAt_kerP_comp p (by fun_prop) (by simp) (hdisj _ (Or.inr (Or.inr ?_)))
+      rw [mk_im']; simp)
+    (by
+      intro x hx
+      refine (hdet _ ?_).trans (le_max_left _ _)
+      right
+      rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp)]
+      refine ⟨?_, ?_, ?_, ?_⟩ <;> simp <;> linarith [hx.1, hx.2])
+    (by
+      rw [min_self]
+      refine ContinuousOn.aestronglyMeasurable (fun u hu => ?_) measurableSet_Ioi
+      have hu1 : (3 / 2 : ℝ) < u := hu
+      refine (s.continuousAt_kerP_comp p (f := fun u : ℝ => I * (u : ℂ)) (by fun_prop)
+        (by simp; linarith) (hdisj _ (Or.inr (Or.inr ?_)))).continuousWithinAt
+      rw [mk_im']; simp; linarith)
+    (by
+      rw [min_self]
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+      have hu1 : (3 / 2 : ℝ) < u := hu
+      have hu0 : (0 : ℝ) < u := by linarith
+      rw [ofComplex_I_mul hu0]
+      refine (hray u hu0 hu1.le).trans ?_
+      gcongr; exact le_max_left _ _)
+    (s.aestronglyMeasurable_g3P_line_three_halves p h1 h2)
+    (fun x hx => (hb₂ τ' (by linarith) h1 h2 x hx.1 hx.2).trans (le_max_right _ _))
+  subst hK
+  exact ⟨f, hf, hrad, hsem⟩
+
+private lemma Sector.exists_schwartz_lo_near (s : Sector) (p : Part) {τ : ℂ} (hre : |τ.re| ≤ 2 / 25)
+    (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) :
+    ∃ f : 𝓢(E24, ℂ), (∀ x, f x = TrectDetourVertVal s (3 / 2) (3 / 2)
+      (s.kerP p (ofComplex τ)) (s.g3P p (ofComplex τ)) (‖x‖ ^ 2)) ∧ Radial f := by
+  obtain ⟨C, -, h⟩ := s.lo_near_data p
+  obtain ⟨f, hf, hrad, -⟩ := h hre him1 him2
+  exact ⟨f, hf, hrad⟩
+
+/-- The open centre rectangle `|Re w| < 2/5, Im w > 25/46` of the `lo` family. -/
+private def centerLo : Set ℂ := {w | |w.re| < 2 / 5 ∧ 25 / 46 < w.im}
+
+private lemma isOpen_centerLo : IsOpen centerLo :=
+  (isOpen_lt (continuous_abs.comp Complex.continuous_re) continuous_const).inter
+    (isOpen_lt continuous_const Complex.continuous_im)
+
+private lemma box_sub_centerLo :
+    Set.Icc (-1 / 3 : ℝ) 0 ×ℂ Set.Icc (3 / 2 : ℝ)⁻¹ (3 / 2) ⊆ centerLo := by
+  rintro w ⟨⟨h1, h2⟩, ⟨h3, -⟩⟩
+  refine ⟨?_, by norm_num at h3; linarith⟩
+  rw [abs_lt]; constructor <;> linarith
+
+/-- Off `τ` and `S • τ`, the kernel `Φ_s(τ, ·)` is holomorphic on the centre rectangle. -/
+private lemma Sector.differentiableAt_phi_centerLo (s : Sector) (p : Part) {τ : ℍ}
+    (hre : |τ.re| ≤ 2 / 25) (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) {z : ℂ}
+    (hz : z ∈ centerLo) (hne1 : z ≠ (τ : ℂ)) (hne2 : z ≠ ((ModularGroup.S • τ : ℍ) : ℂ)) :
+    DifferentiableAt ℂ (fun w => s.kerP p τ (ofComplex w)) z := by
+  have hz0 : 0 < z.im := by linarith [hz.2]
+  let zz : ℍ := ⟨z, hz0⟩
+  refine s.differentiableAt_kerP_z p (τ := τ) (z := zz) fun γ heq => ?_
+  rcases orbit_in_center_rect_lo hre him1 him2 (w := zz) hz.1 hz.2 heq with h | h
+  · exact hne1 (congrArg UpperHalfPlane.coe h)
+  · exact hne2 (congrArg UpperHalfPlane.coe h)
+
+/-- On the overlap `1/25 ≤ |Re τ| ≤ 2/25` the detoured and plain `lo` operators agree. -/
+private lemma Sector.lo_detour_eq (s : Sector) (p : Part) {τ : ℍ} (hre1 : 1 / 25 ≤ |τ.re|)
+    (hre : |τ.re| ≤ 2 / 25) (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) {r2 : ℝ}
+    (hr2 : 0 ≤ r2) (hp : p = .F ∨ τ.re < 0) :
+    TrectDetourVertVal s (3 / 2) (3 / 2) (s.kerP p τ) (s.g3P p τ) r2 =
+      TrectVal s (3 / 2) (s.kerP p τ) (s.g3P p τ) r2 := by
+  obtain ⟨C, hC, hbd⟩ := s.exists_bound_lo_kerP_on_ray p
+  have hint : IntegrableOn (fun u : ℝ =>
+      ((u : ℂ) ^ 12)⁻¹ * s.kerP p τ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (Set.Ioi (3 / 2 : ℝ)⁻¹) volume := by
+    refine integrableOn_vert_integrand (C := C) (by norm_num) hr2
+      (s.aestronglyMeasurable_kerP_ray_off p hre1 (by linarith) him1 (by norm_num)) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+    have hu' : (2 / 3 : ℝ) < u := by norm_num at hu; exact hu
+    have hu0 : (0 : ℝ) < u := by linarith
+    rw [ofComplex_I_mul hu0]
+    exact hbd τ hre1 (by linarith) him1 him2 u hu0 hu'.le
+  obtain ⟨hSre, hSim1, hSim2⟩ := S_smul_lo_bounds hre him1 him2
+  have hτre : τ.re ≠ 0 := fun h => by rw [h, abs_zero] at hre1; norm_num at hre1
+  have hE4 := E₄_ne_zero_of_strip hre him1
+  have hE6 := E₆_ne_zero_of_strip_ne_I hre him1 (fun h => hτre (by rw [h]; simp))
+  have hre' := abs_le.mp hre
+  have hSre' := abs_le.mp hSre
+  have hYtop : (3 / 2 : ℝ)⁻¹ < 3 / 2 := by norm_num
+  have hV : TvertDetourVal s (3 / 2) (3 / 2) (s.kerP p τ) r2 =
+      TvertVal s (3 / 2) (s.kerP p τ) r2 := by
+    rcases lt_or_gt_of_ne hτre with h0 | h0
+    · -- `Re τ < 0`: `τ` is inside the detour rectangle, `S • τ` (with `Re > 0`) is not
+      have hSpos : 0 < (ModularGroup.S • τ).re := by
+        rw [(S_smul_re_im τ).1]
+        exact div_pos (by linarith) (by have := τ.im_pos; positivity)
+      let V : Set ℂ := centerLo \ {((ModularGroup.S • τ : ℍ) : ℂ)}
+      have hVo : IsOpen V := isOpen_centerLo.sdiff isClosed_singleton
+      have hsub : Set.Icc (-1 / 3 : ℝ) 0 ×ℂ Set.Icc (3 / 2 : ℝ)⁻¹ (3 / 2) ⊆ V := by
+        intro w hw
+        refine ⟨box_sub_centerLo hw, fun h => ?_⟩
+        have : w.re = (ModularGroup.S • τ).re := by rw [Set.mem_singleton_iff.mp h]; rfl
+        linarith [hw.1.2]
+      refine TvertDetourVal_eq_TvertVal s (by norm_num) hYtop (s_fin := {(τ : ℂ)}) r2 hVo hsub
+        ?_ ?_ ?_ hint
+      · intro c hc
+        rw [Finset.mem_singleton] at hc
+        subst hc
+        refine ⟨⟨by simp; linarith, by simpa using h0.le⟩, ⟨?_, ?_⟩⟩
+        · simp; norm_num; linarith
+        · simp; linarith
+      · intro z hz
+        refine (s.differentiableAt_phi_centerLo p hre him1 him2 hz.1.1 (by simpa using hz.2)
+          (by simpa using hz.1.2)).differentiableWithinAt
+      · intro c hc
+        rw [Finset.mem_singleton] at hc
+        subst hc
+        exact s.exists_tendsto_kerP_at_self p hE4 hE6
+    · -- `Re τ > 0`: `S • τ` is inside the detour rectangle, `τ` is not; only `Φ_s` is regular
+      obtain rfl : p = .F := hp.resolve_right (not_lt.mpr h0.le)
+      have hSneg : (ModularGroup.S • τ).re < 0 := by
+        rw [(S_smul_re_im τ).1]
+        exact div_neg_of_neg_of_pos (by linarith) (by have := τ.im_pos; positivity)
+      let V : Set ℂ := centerLo \ {(τ : ℂ)}
+      have hVo : IsOpen V := isOpen_centerLo.sdiff isClosed_singleton
+      have hsub : Set.Icc (-1 / 3 : ℝ) 0 ×ℂ Set.Icc (3 / 2 : ℝ)⁻¹ (3 / 2) ⊆ V := by
+        intro w hw
+        refine ⟨box_sub_centerLo hw, fun h => ?_⟩
+        have : w.re = τ.re := by rw [Set.mem_singleton_iff.mp h]; rfl
+        linarith [hw.1.2]
+      refine TvertDetourVal_eq_TvertVal s (by norm_num) hYtop
+        (s_fin := {((ModularGroup.S • τ : ℍ) : ℂ)}) r2 hVo hsub ?_ ?_ ?_ hint
+      · intro c hc
+        rw [Finset.mem_singleton] at hc
+        subst hc
+        have h23 : (3 / 2 : ℝ)⁻¹ = 2 / 3 := by norm_num
+        refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;>
+          simp only [UpperHalfPlane.coe_re, UpperHalfPlane.coe_im, h23] <;> linarith
+      · intro z hz
+        refine (s.differentiableAt_phi_centerLo .F hre him1 him2 hz.1.1 (by simpa using hz.1.2)
+          (by simpa using hz.2)).differentiableWithinAt
+      · intro c hc
+        rw [Finset.mem_singleton] at hc
+        subst hc
+        exact s.exists_tendsto_phi_at_S hE4 hE6
+  unfold TrectDetourVertVal TrectVal TraysVal
+  rw [hV]
+
+/-- The near-axis `lo` Schwartz family of part `p`: the detoured height-`3/2` operator for
+`|Re τ| ≤ 2/25, 7/10 ≤ Im τ ≤ 7/5`, and `0` elsewhere. -/
+private def Sector.loNearP (s : Sector) (p : Part) (τ : ℂ) : 𝓢(E24, ℂ) :=
+  if h : |τ.re| ≤ 2 / 25 ∧ 7 / 10 ≤ τ.im ∧ τ.im ≤ 7 / 5 then
+    (s.exists_schwartz_lo_near p h.1 h.2.1 h.2.2).choose
+  else 0
+
+/-- The off-axis `lo` Schwartz family of part `p`: the plain height-`3/2` operator for
+`1/25 ≤ |Re τ| ≤ 7/8, 7/10 ≤ Im τ ≤ 7/5`, and `0` elsewhere. -/
+private def Sector.loOffP (s : Sector) (p : Part) (τ : ℂ) : 𝓢(E24, ℂ) :=
+  if h : 1 / 25 ≤ |τ.re| ∧ |τ.re| ≤ 7 / 8 ∧ 7 / 10 ≤ τ.im ∧ τ.im ≤ 7 / 5 then
+    (s.exists_schwartz_lo_off p h.1 h.2.1 h.2.2.1 h.2.2.2).choose
+  else 0
+
+/-- The `lo` Schwartz family of `Φ_s`: the detoured height-`3/2` operator for `|Re τ| ≤ 2/25`,
+the plain one for `2/25 < |Re τ| ≤ 7/8` (both for `7/10 ≤ Im τ ≤ 7/5`), and `0` elsewhere. -/
+private def Sector.loF (s : Sector) (τ : ℂ) : 𝓢(E24, ℂ) :=
+  if |τ.re| ≤ 2 / 25 ∧ 7 / 10 ≤ τ.im ∧ τ.im ≤ 7 / 5 then s.loNearP .F τ else s.loOffP .F τ
+
+private lemma Sector.loNearP_apply (s : Sector) (p : Part) {τ : ℂ} (hre : |τ.re| ≤ 2 / 25)
+    (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) (x : E24) :
+    s.loNearP p τ x = TrectDetourVertVal s (3 / 2) (3 / 2) (s.kerP p (ofComplex τ))
+      (s.g3P p (ofComplex τ)) (‖x‖ ^ 2) := by
+  unfold Sector.loNearP
+  rw [dite_eq_left ⟨hre, him1, him2⟩]
+  generalize_proofs hh
+  exact hh.choose_spec.1 x
+
+private lemma Sector.loOffP_apply (s : Sector) (p : Part) {τ : ℂ} (hre1 : 1 / 25 ≤ |τ.re|)
+    (hre2 : |τ.re| ≤ 7 / 8) (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) (x : E24) :
+    s.loOffP p τ x = TrectVal s (3 / 2) (s.kerP p (ofComplex τ)) (s.g3P p (ofComplex τ))
+      (‖x‖ ^ 2) := by
+  unfold Sector.loOffP
+  rw [dite_eq_left ⟨hre1, hre2, him1, him2⟩]
+  generalize_proofs hh
+  exact hh.choose_spec.1 x
+
+private lemma Sector.loNearP_radial (s : Sector) (p : Part) (τ : ℂ) : Radial (s.loNearP p τ) := by
+  unfold Sector.loNearP
+  split_ifs with h
+  · generalize_proofs hh
+    exact hh.choose_spec.2
+  · intro x y _; simp
+
+private lemma Sector.loOffP_radial (s : Sector) (p : Part) (τ : ℂ) : Radial (s.loOffP p τ) := by
+  unfold Sector.loOffP
+  split_ifs with h
+  · generalize_proofs hh
+    exact hh.choose_spec.2
+  · intro x y _; simp
+
+/-- On the overlap `1/25 ≤ |Re τ| ≤ 2/25` the near and off families agree, for `Φ_s` on both
+sides and for every part on the left side `Re τ < 0`. -/
+private lemma Sector.loNearP_eq_loOffP (s : Sector) (p : Part) {τ : ℂ} (hre1 : 1 / 25 ≤ |τ.re|)
+    (hre : |τ.re| ≤ 2 / 25) (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5)
+    (hp : p = .F ∨ τ.re < 0) : s.loNearP p τ = s.loOffP p τ := by
+  ext x
+  obtain ⟨hr, hi⟩ := ofComplex_re_im (τ := τ) (by linarith)
+  rw [s.loNearP_apply p hre him1 him2, s.loOffP_apply p hre1 (by linarith) him1 him2]
+  exact s.lo_detour_eq p (by rwa [hr]) (by rwa [hr]) (by rwa [hi]) (by rwa [hi])
+    (by positivity) (by rwa [hr])
+
+private lemma Sector.loF_apply_near (s : Sector) {τ : ℂ} (hre : |τ.re| ≤ 2 / 25)
+    (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) (x : E24) :
+    s.loF τ x = TrectDetourVertVal s (3 / 2) (3 / 2) (s.kerP .F (ofComplex τ))
+      (s.g3P .F (ofComplex τ)) (‖x‖ ^ 2) := by
+  unfold Sector.loF
+  rw [ite_eq_left ⟨hre, him1, him2⟩]
+  exact s.loNearP_apply .F hre him1 him2 x
+
+private lemma Sector.loF_eq_loOffP (s : Sector) {τ : ℂ} (hre1 : 1 / 25 ≤ |τ.re|)
+    (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) : s.loF τ = s.loOffP .F τ := by
+  unfold Sector.loF
+  split_ifs with h
+  · exact s.loNearP_eq_loOffP .F hre1 h.1 him1 him2 (Or.inl rfl)
+  · rfl
+
+private lemma Sector.loF_apply_off (s : Sector) {τ : ℂ} (hre1 : 1 / 25 ≤ |τ.re|)
+    (hre2 : |τ.re| ≤ 7 / 8) (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) (x : E24) :
+    s.loF τ x = TrectVal s (3 / 2) (s.kerP .F (ofComplex τ)) (s.g3P .F (ofComplex τ))
+      (‖x‖ ^ 2) := by
+  rw [s.loF_eq_loOffP hre1 him1 him2]
+  exact s.loOffP_apply .F hre1 hre2 him1 him2 x
+
+private lemma Sector.loF_radial (s : Sector) (τ : ℂ) : Radial (s.loF τ) := by
+  unfold Sector.loF
+  split_ifs
+  · exact s.loNearP_radial .F τ
+  · exact s.loOffP_radial .F τ
+
+/-- The open off-axis part `1/25 < |Re w| < 7/8, 7/10 < Im w < 7/5` of the `lo` box. -/
+private def loOff : Set ℂ :=
+  {w | 1 / 25 < |w.re| ∧ |w.re| < 7 / 8 ∧ 7 / 10 < w.im ∧ w.im < 7 / 5}
+
+private lemma isOpen_loOff : IsOpen loOff :=
+  (isOpen_lt continuous_const (continuous_abs.comp Complex.continuous_re)).inter
+    ((isOpen_lt (continuous_abs.comp Complex.continuous_re) continuous_const).inter
+      ((isOpen_lt continuous_const Complex.continuous_im).inter
+        (isOpen_lt Complex.continuous_im continuous_const)))
+
+/-- Holomorphy of the `lo` family off the axis, at the level of every `iteratedFDeriv`
+evaluation. -/
+private lemma Sector.differentiableAt_loOffP (s : Sector) (p : Part) {w₀ : ℂ} (hw₀ : w₀ ∈ loOff)
+    (q : ℕ) (x : E24) (v : Fin q → E24) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (s.loOffP p w) x v) w₀ := by
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp isOpen_loOff w₀ hw₀
+  obtain ⟨C₁, hC₁, h₁⟩ := s.exists_bound_lo_kerP_on_ray p
+  obtain ⟨C₂, hC₂, h₂⟩ := s.exists_bound_lo_line p
+  have hmin : min (3 / 2 : ℝ)⁻¹ (3 / 2) = 2 / 3 := by norm_num
+  have hreg : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)), w ∈ loOff := fun w hw =>
+    hball (by rwa [show 2 * (ε / 2) = ε by ring] at hw)
+  have hof_coe : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)), ((ofComplex w : ℍ) : ℂ) = w := by
+    intro w hw
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by linarith [(hreg w hw).2.2.1])]
+  have hτ : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)),
+      1 / 25 ≤ |(ofComplex w).re| ∧ |(ofComplex w).re| ≤ 7 / 8 ∧ 7 / 10 ≤ (ofComplex w).im ∧
+        (ofComplex w).im ≤ 7 / 5 := by
+    intro w hw
+    obtain ⟨h1, h2, h3, h4⟩ := hreg w hw
+    obtain ⟨hr, hi⟩ := ofComplex_re_im (τ := w) (by linarith)
+    rw [hr, hi]; exact ⟨h1.le, h2.le, h3.le, h4.le⟩
+  refine differentiableAt_Trect_deriv s (Y := 3 / 2) (C := max C₁ C₂) (r := ε / 2)
+    (by norm_num) (le_max_of_le_left hC₁.le) (half_pos hε) (w₀ := w₀)
+    (φ := fun w => s.kerP p (ofComplex w)) (g3 := fun w => s.g3P p (ofComplex w))
+    (F := s.loOffP p) ?_ ?_ ?_ ?_ ?_ ?_ ?_ q x v
+  · intro w hw y
+    obtain ⟨h1, h2, h3, h4⟩ := hreg w hw
+    exact s.loOffP_apply p h1.le h2.le h3.le h4.le y
+  · intro w hw
+    obtain ⟨h1, h2, h3, -⟩ := hτ w hw
+    rw [hmin]; exact s.aestronglyMeasurable_kerP_ray_off p h1 h2 h3 (by norm_num)
+  · intro u hu
+    rw [hmin] at hu
+    have hu0 : (0 : ℝ) < u := lt_trans (by norm_num) hu
+    refine s.differentiableOn_kerP_tau p fun w hw => ⟨by linarith [(hreg w hw).2.2.1], ?_⟩
+    obtain ⟨h1, h2, h3, -⟩ := hτ w hw
+    rw [ofComplex_I_mul hu0]
+    exact lo_ray_orbit_disjoint h1 h2 h3 hu0
+  · intro w hw u hu
+    rw [hmin] at hu
+    have hu' : (2 / 3 : ℝ) < u := hu
+    have hu0 : (0 : ℝ) < u := by linarith
+    obtain ⟨h1, h2, h3, h4⟩ := hτ w hw
+    rw [ofComplex_I_mul hu0]
+    refine (h₁ _ h1 h2 h3 h4 u hu0 hu'.le).trans ?_
+    gcongr; exact le_max_left _ _
+  · intro w hw
+    obtain ⟨-, -, h3, h4⟩ := hτ w hw
+    exact s.aestronglyMeasurable_g3P_line_three_halves p h3 h4
+  · intro y _
+    refine fun w hw => ?_
+    obtain ⟨-, -, h3, h4⟩ := hτ w hw
+    let z : ℍ := ⟨(y : ℂ) + ((3 / 2 : ℝ) : ℂ) * I, by simp⟩
+    have hd := s.differentiableAt_g3P_tau p (τ := ofComplex w) (z := z)
+      (S_line_three_halves_orbit_disjoint h3 h4 (by simp [z]))
+    rw [hof_coe w hw] at hd
+    rw [ofComplex_line (by norm_num)]
+    exact hd.differentiableWithinAt
+  · intro w hw y hy
+    obtain ⟨-, h2, h3, h4⟩ := hτ w hw
+    exact (h₂ _ (by linarith) h3 h4 y hy.1 hy.2).trans (le_max_right _ _)
+
+/-- Holomorphy of the `lo` family near the imaginary axis (`|Re τ| < 2/25`), via the left
+detour of the vertical ray. -/
+private lemma Sector.differentiableAt_loNearP (s : Sector) (p : Part) {w₀ : ℂ}
+    (hre₀ : |w₀.re| < 2 / 25) (him₁ : 7 / 10 < w₀.im) (him₂ : w₀.im < 7 / 5) (q : ℕ) (x : E24)
+    (v : Fin q → E24) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (s.loNearP p w) x v) w₀ := by
+  let N : Set ℂ := {w | |w.re| < 2 / 25 ∧ 7 / 10 < w.im ∧ w.im < 7 / 5}
+  have hN : IsOpen N :=
+    (isOpen_lt (continuous_abs.comp Complex.continuous_re) continuous_const).inter
+      ((isOpen_lt continuous_const Complex.continuous_im).inter
+        (isOpen_lt Complex.continuous_im continuous_const))
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hN w₀ ⟨hre₀, him₁, him₂⟩
+  obtain ⟨C₁, hC₁, h₁⟩ := s.exists_bound_lo_detour p
+  obtain ⟨C₂, hC₂, h₂⟩ := s.exists_bound_lo_line p
+  have hreg : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)), w ∈ N := fun w hw =>
+    hball (by rwa [show 2 * (ε / 2) = ε by ring] at hw)
+  have hof_coe : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)), ((ofComplex w : ℍ) : ℂ) = w := by
+    intro w hw
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by linarith [(hreg w hw).2.1])]
+  have hτ : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)),
+      0 < w.im ∧ |(ofComplex w).re| ≤ 2 / 25 ∧ 7 / 10 ≤ (ofComplex w).im ∧
+        (ofComplex w).im ≤ 7 / 5 := by
+    intro w hw
+    obtain ⟨h1, h2, h3⟩ := hreg w hw
+    obtain ⟨hr, hi⟩ := ofComplex_re_im (τ := w) (by linarith)
+    rw [hr, hi]; exact ⟨by linarith, h1.le, h2.le, h3.le⟩
+  have hdisj : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)), ∀ z : ℍ,
+      (z.im = 2 / 3 ∨ (z.re = -1 / 3 ∧ 2 / 3 ≤ z.im) ∨ 3 / 2 ≤ z.im) →
+        ∀ γ : SL(2, ℤ), z ≠ γ • ofComplex w := by
+    intro w hw z hz γ
+    obtain ⟨-, h1, h2, h3⟩ := hτ w hw
+    exact lo_detour_orbit_disjoint h1 h2 h3 z hz γ
+  have hC : 0 ≤ max C₁ C₂ := le_max_of_le_left hC₁.le
+  refine differentiableAt_TrectDetourVert_deriv s (Y := 3 / 2) (Ytop := 3 / 2) (C := max C₁ C₂)
+    (r := ε / 2) (by norm_num) (by norm_num) hC (half_pos hε) (w₀ := w₀)
+    (φ := fun w => s.kerP p (ofComplex w)) (g3 := fun w => s.g3P p (ofComplex w))
+    (F := s.loNearP p) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ q x v
+  · intro w hw y
+    obtain ⟨h1, h2, h3⟩ := hreg w hw
+    exact s.loNearP_apply p h1.le h2.le h3.le y
+  -- bottom piece `Im = 2/3`
+  · intro w hw
+    refine Continuous.aestronglyMeasurable (continuous_iff_continuousAt.mpr fun y => ?_)
+    refine s.continuousAt_kerP_comp p (by fun_prop) (by simp) (hdisj w hw _ (Or.inl ?_))
+    rw [mk_im']; simp
+  · intro y _
+    refine s.differentiableOn_kerP_tau p fun w hw => ⟨(hτ w hw).1, hdisj w hw _ (Or.inl ?_)⟩
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp), mk_im']; simp
+  · intro w hw y hy
+    obtain ⟨-, h1, h2, h3⟩ := hτ w hw
+    refine ((h₁ _ h1 h2 h3).1 _ ?_).trans (le_max_left _ _)
+    left; left
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp)]
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> simp <;> linarith [hy.1, hy.2]
+  -- left piece `Re = -1/3`
+  · intro w hw
+    refine ContinuousOn.aestronglyMeasurable (fun y hy => ?_) measurableSet_Ioc
+    have hy1 : 2 / 3 < y := by have := hy.1; norm_num at this; exact this
+    refine (s.continuousAt_kerP_comp p (by fun_prop) (by simp; linarith)
+      (hdisj w hw _ (Or.inr (Or.inl ⟨?_, ?_⟩)))).continuousWithinAt
+    · simp
+    · simp; linarith
+  · intro y hy
+    have hy1 : 2 / 3 < y := by have := hy.1; norm_num at this; exact this
+    refine s.differentiableOn_kerP_tau p fun w hw =>
+      ⟨(hτ w hw).1, hdisj w hw _ (Or.inr (Or.inl ?_))⟩
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp; linarith)]
+    exact ⟨by simp, by simp; linarith⟩
+  · intro w hw y hy
+    have hy1 : 2 / 3 < y := by have := hy.1; norm_num at this; exact this
+    have hy2 : y ≤ 3 / 2 := hy.2
+    obtain ⟨-, h1, h2, h3⟩ := hτ w hw
+    refine ((h₁ _ h1 h2 h3).1 _ ?_).trans (le_max_left _ _)
+    left; right
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp; linarith)]
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> simp <;> norm_num <;> linarith
+  -- top piece `Im = 3/2`
+  · intro w hw
+    refine Continuous.aestronglyMeasurable (continuous_iff_continuousAt.mpr fun y => ?_)
+    refine s.continuousAt_kerP_comp p (by fun_prop) (by simp)
+      (hdisj w hw _ (Or.inr (Or.inr ?_)))
+    rw [mk_im']; simp
+  · intro y _
+    refine s.differentiableOn_kerP_tau p fun w hw =>
+      ⟨(hτ w hw).1, hdisj w hw _ (Or.inr (Or.inr ?_))⟩
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp), mk_im']; simp
+  · intro w hw y hy
+    obtain ⟨-, h1, h2, h3⟩ := hτ w hw
+    refine ((h₁ _ h1 h2 h3).1 _ ?_).trans (le_max_left _ _)
+    right
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp)]
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> simp <;> linarith [hy.1, hy.2]
+  -- the ray above `3/2`
+  · intro w hw
+    rw [min_self]
+    refine ContinuousOn.aestronglyMeasurable (fun u hu => ?_) measurableSet_Ioi
+    have hu1 : (3 / 2 : ℝ) < u := hu
+    refine (s.continuousAt_kerP_comp p (f := fun u : ℝ => I * (u : ℂ)) (by fun_prop)
+      (by simp; linarith) (hdisj w hw _ (Or.inr (Or.inr ?_)))).continuousWithinAt
+    rw [mk_im']; simp; linarith
+  · intro u hu
+    rw [min_self] at hu
+    have hu1 : (3 / 2 : ℝ) < u := hu
+    refine s.differentiableOn_kerP_tau p fun w hw =>
+      ⟨(hτ w hw).1, hdisj w hw _ (Or.inr (Or.inr ?_))⟩
+    rw [ofComplex_I_mul (by linarith)]
+    simp only [imPt_im]; linarith
+  · intro w hw u hu
+    rw [min_self] at hu
+    have hu1 : (3 / 2 : ℝ) < u := hu
+    obtain ⟨-, h1, h2, h3⟩ := hτ w hw
+    rw [ofComplex_I_mul (by linarith)]
+    refine ((h₁ _ h1 h2 h3).2 u _ hu1.le).trans ?_
+    gcongr; exact le_max_left _ _
+  -- the horizontal line `Im = 3/2`
+  · intro w hw
+    obtain ⟨-, -, h3, h4⟩ := hτ w hw
+    exact s.aestronglyMeasurable_g3P_line_three_halves p h3 h4
+  · intro y _
+    refine fun w hw => ?_
+    obtain ⟨-, -, h3, h4⟩ := hτ w hw
+    let z : ℍ := ⟨(y : ℂ) + ((3 / 2 : ℝ) : ℂ) * I, by simp⟩
+    have hd := s.differentiableAt_g3P_tau p (τ := ofComplex w) (z := z)
+      (S_line_three_halves_orbit_disjoint h3 h4 (by simp [z]))
+    rw [hof_coe w hw] at hd
+    rw [ofComplex_line (by norm_num)]
+    exact hd.differentiableWithinAt
+  · intro w hw y hy
+    obtain ⟨-, h2, h3, h4⟩ := hτ w hw
+    have h2' : |(ofComplex w).re| ≤ 1 := by linarith
+    exact (h₂ _ h2' h3 h4 y hy.1 hy.2).trans (le_max_right _ _)
+
+/-- The `lo` family of `Φ_s` is holomorphic on the open box `|Re τ| < 7/8, 7/10 < Im τ < 7/5`,
+at the level of every `iteratedFDeriv` evaluation. -/
+private lemma Sector.differentiableAt_loF (s : Sector) {w₀ : ℂ} (hre : |w₀.re| < 7 / 8)
+    (him₁ : 7 / 10 < w₀.im) (him₂ : w₀.im < 7 / 5) (q : ℕ) (x : E24) (v : Fin q → E24) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (s.loF w) x v) w₀ := by
+  rcases lt_or_ge |w₀.re| (2 / 25) with h | h
+  · let N : Set ℂ := {w | |w.re| < 2 / 25 ∧ 7 / 10 < w.im ∧ w.im < 7 / 5}
+    have hN : IsOpen N :=
+      (isOpen_lt (continuous_abs.comp Complex.continuous_re) continuous_const).inter
+        ((isOpen_lt continuous_const Complex.continuous_im).inter
+          (isOpen_lt Complex.continuous_im continuous_const))
+    refine (s.differentiableAt_loNearP .F h him₁ him₂ q x v).congr_of_eventuallyEq ?_
+    filter_upwards [hN.mem_nhds ⟨h, him₁, him₂⟩] with w hw
+    unfold Sector.loF
+    rw [ite_eq_left ⟨hw.1.le, hw.2.1.le, hw.2.2.le⟩]
+  · have hw₀ : w₀ ∈ loOff := ⟨by linarith, hre, him₁, him₂⟩
+    refine (s.differentiableAt_loOffP .F hw₀ q x v).congr_of_eventuallyEq ?_
+    filter_upwards [isOpen_loOff.mem_nhds hw₀] with w hw
+    rw [s.loF_eq_loOffP hw.1.le hw.2.2.1.le hw.2.2.2.le]
+
+end LoFamily
+
+/-! ### Section 4D: the junction of the `hi` and `lo` operators
+
+For `τ` in the junction box `1/10 < Re τ < 2/5, 11/10 < Im τ < 7/5`, moving the horizontal
+segments of the rectangular operator of `Φ_s` from height `1` to height `3/2` crosses the simple
+pole of `g3(·, w - 1)` at `w = τ` (residue `-e^{πiτr²}/(πi)`), while `g3(·, w + 1)` only has the
+removable point `w = τ - 1`. Hence `T_1 - T_{3/2} = e^{πiτr²}`. -/
+
+section Junction
+
+/-- For `Im τ ≥ 11/10`, every orbit point of `τ` with imaginary part `> 10/11` is an integer
+translate of `τ`. -/
+private lemma orbit_hi_eq_vadd {τ : ℍ} (hτ : 11 / 10 ≤ τ.im) (γ : SL(2, ℤ))
+    (hw : 10 / 11 < (γ • τ).im) : ∃ m : ℤ, γ • τ = (m : ℝ) +ᵥ τ := by
+  obtain ⟨hDpos, _, him⟩ := sl2z_re_im_eq γ τ
+  by_cases hc : γ 1 0 = 0
+  · have hdet : γ 0 0 * γ 1 1 - γ 0 1 * γ 1 0 = 1 := by
+      have hd := γ.2; rw [Matrix.det_fin_two] at hd; exact hd
+    rw [hc, mul_zero, sub_zero] at hdet
+    have hd_cases : (γ 0 0 = 1 ∧ γ 1 1 = 1) ∨ (γ 0 0 = -1 ∧ γ 1 1 = -1) :=
+      Int.mul_eq_one_iff_eq_one_or_neg_one.mp hdet
+    refine ⟨γ 0 1 * γ 1 1, ?_⟩
+    apply UpperHalfPlane.ext
+    rw [UpperHalfPlane.coe_specialLinearGroup_apply, UpperHalfPlane.coe_vadd]
+    rcases hd_cases with ⟨ha, hd⟩ | ⟨ha, hd⟩ <;> simp [ha, hd, hc] <;> ring
+  · exfalso
+    rw [him] at hw
+    have hc2 : (1 : ℝ) ≤ ((γ 1 0 : ℤ) : ℝ) ^ 2 := by
+      have h1 : (1 : ℤ) ≤ (γ 1 0) ^ 2 := by nlinarith [Int.one_le_abs hc, sq_abs (γ 1 0)]
+      exact_mod_cast h1
+    have hDge : τ.im ^ 2 ≤
+        ((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)) ^ 2 + ((γ 1 0 : ℤ) * τ.im) ^ 2 := by
+      nlinarith [sq_nonneg ((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)), sq_pos_of_pos τ.im_pos]
+    have hle : τ.im / (((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)) ^ 2 + ((γ 1 0 : ℤ) * τ.im) ^ 2) ≤
+        1 / τ.im := by
+      rw [div_le_div_iff₀ hDpos τ.im_pos]; nlinarith
+    have hinv : 1 / τ.im ≤ 10 / 11 := by rw [div_le_iff₀ τ.im_pos]; linarith
+    linarith
+
+/-- The junction box. -/
+private def junctionBox : Set ℂ :=
+  {w | 1 / 10 < w.re ∧ w.re < 2 / 5 ∧ 11 / 10 < w.im ∧ w.im < 7 / 5}
+
+/-- In the strip `m - 1/20 < Re z < m + 21/20`, `Im z > 10/11`, the only orbit point of a
+junction-box `τ` is `τ + m`. -/
+private lemma junction_orbit {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox) {z : ℍ} (hz : 10 / 11 < z.im)
+    (m : ℤ) (hlo : (m : ℝ) - 1 / 20 < z.re) (hhi : z.re < m + 21 / 20) {γ : SL(2, ℤ)}
+    (heq : z = γ • τ) : z = (m : ℝ) +ᵥ τ := by
+  obtain ⟨h1, h2, h3, -⟩ := hτ
+  obtain ⟨n, hn⟩ := orbit_hi_eq_vadd (τ := τ) (by simpa using h3.le) γ (by rwa [← heq])
+  rw [hn] at heq
+  have hre : z.re = (n : ℝ) + τ.re := by rw [heq]; simp
+  have hτre : τ.re = (τ : ℂ).re := rfl
+  rw [hre] at hlo hhi
+  rw [← hτre] at h1 h2
+  have hn1 : (m : ℝ) - 1 < n := by linarith
+  have hn2 : (n : ℝ) < m + 1 := by linarith
+  have hn1' : m - 1 < n := by exact_mod_cast hn1
+  have hn2' : n < m + 1 := by exact_mod_cast hn2
+  have : n = m := by omega
+  rwa [this] at heq
+
+private lemma isOpen_junctionStrip (a b : ℝ) :
+    IsOpen {w : ℂ | a < w.re ∧ w.re < b ∧ 21 / 22 < w.im} :=
+  (isOpen_lt continuous_const Complex.continuous_re).inter
+    ((isOpen_lt Complex.continuous_re continuous_const).inter
+      (isOpen_lt continuous_const Complex.continuous_im))
+
+private lemma hasDerivAt_gaussExp (r2 : ℝ) (τ : ℂ) :
+    HasDerivAt (fun w : ℂ => cexp (π * I * w * (r2 : ℂ)))
+      (cexp (π * I * τ * (r2 : ℂ)) * (π * I * 1 * (r2 : ℂ))) τ :=
+  (((hasDerivAt_id' τ).const_mul (π * I)).mul_const (r2 : ℂ)).cexp
+
+/-- The right junction rectangle `[0, 1] × [1, 3/2]`: `g3(τ, w - 1) e^{πiwr²}` has a simple pole
+at `w = τ` with residue `-e^{πiτr²}/(πi)`. -/
+private lemma Sector.junction_rectR (s : Sector) {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox)
+    (r2 : ℝ) :
+    -ThorRVal 1 (s.g3P .F τ) r2 + ThorRVal (3 / 2) (s.g3P .F τ) r2 +
+        I * (∫ y in (1 : ℝ)..(3 / 2), s.g3P .F τ (ofComplex ((y : ℂ) * I)) *
+          cexp (π * I * ((1 : ℂ) + (y : ℂ) * I) * (r2 : ℂ))) -
+        I * (∫ y in (1 : ℝ)..(3 / 2), s.g3P .F τ (ofComplex ((-1 : ℂ) + (y : ℂ) * I)) *
+          cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ))) =
+      -2 * cexp (π * I * (τ : ℂ) * (r2 : ℂ)) := by
+  let E : ℂ → ℂ := fun w => cexp (π * I * w * (r2 : ℂ))
+  let f : ℂ → ℂ := fun w => s.g3 τ (ofComplex (w - 1)) * E w
+  let V : Set ℂ := {w : ℂ | -1 / 20 < w.re ∧ w.re < 21 / 20 ∧ 21 / 22 < w.im}
+  have hτ' := hτ
+  obtain ⟨h1, h2, h3, h4⟩ := hτ'
+  have hτim : 1 < τ.im := by have : τ.im = (τ : ℂ).im := rfl; linarith
+  have hE4 := E₄_ne_zero_of_im_gt_one hτim
+  have hE6 := E₆_ne_zero_of_im_gt_one hτim
+  have hsub : Set.Icc (0 : ℝ) 1 ×ℂ Set.Icc (1 : ℝ) (3 / 2) ⊆ V := by
+    rintro w ⟨⟨hw1, hw2⟩, ⟨hw3, -⟩⟩
+    exact ⟨by linarith, by linarith, by linarith⟩
+  have hdiff : DifferentiableOn ℂ f (V \ {(τ : ℂ)}) := by
+    rintro w ⟨⟨hw1, hw2, hw3⟩, hwτ⟩
+    have hz0 : 0 < (w - 1).im := by simp; linarith
+    let z : ℍ := ⟨w - 1, hz0⟩
+    have hd := s.differentiableAt_g3P_z .F (τ := τ) (z := z) fun γ heq => by
+      have heq' : z = (ModularGroup.S⁻¹ * γ) • τ := by rw [mul_smul, ← heq, inv_smul_smul]
+      have h := junction_orbit hτ (z := z) (by simp [z]; linarith) (-1)
+        (by simp [z]; linarith) (by simp [z]; linarith) heq'
+      have hc := congrArg UpperHalfPlane.coe h
+      simp only [UpperHalfPlane.coe_vadd, z] at hc
+      exact hwτ (by simp only [Set.mem_singleton_iff]; push_cast at hc; linear_combination hc)
+    have hd' : DifferentiableAt ℂ (fun w => s.g3 τ (ofComplex (w - 1))) w :=
+      DifferentiableAt.comp (g := fun u => s.g3P .F τ (ofComplex u)) w hd
+        (differentiableAt_id.sub_const 1)
+    exact (hd'.mul (by fun_prop : DifferentiableAt ℂ E w)).differentiableWithinAt
+  have hres : ∃ L : ℂ, Tendsto (fun w => f w - ((-1 / (π * I)) * E τ) / (w - τ))
+      (𝓝[≠] (τ : ℂ)) (𝓝 L) := by
+    obtain ⟨L, hL⟩ := s.exists_tendsto_g3_sub_pole_pm_one hE4 hE6 (-1) (Or.inr rfl)
+    have hmap : Tendsto (fun w : ℂ => w - 1) (𝓝[≠] (τ : ℂ))
+        (𝓝[≠] ((τ : ℂ) + ((-1 : ℤ) : ℂ))) := by
+      refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+      · have := ((continuous_sub_right (1 : ℂ)).tendsto (τ : ℂ)).mono_left
+          (nhdsWithin_le_nhds (s := {(τ : ℂ)}ᶜ))
+        convert this using 2
+        push_cast; ring
+      · filter_upwards [self_mem_nhdsWithin] with w hw
+        intro h
+        apply hw
+        simp only [Set.mem_singleton_iff] at h ⊢
+        push_cast at h
+        linear_combination h
+    have hslope := hasDerivAt_iff_tendsto_slope.mp (hasDerivAt_gaussExp r2 (τ : ℂ))
+    have hEc : Tendsto E (𝓝[≠] (τ : ℂ)) (𝓝 (E τ)) :=
+      ((by fun_prop : Continuous E).tendsto _).mono_left nhdsWithin_le_nhds
+    refine ⟨_, ((hEc.mul (hL.comp hmap)).add (hslope.const_mul (-1 / (π * I)))).congr' ?_⟩
+    filter_upwards [self_mem_nhdsWithin] with w hw
+    have hw' : w - τ ≠ 0 := sub_ne_zero.mpr hw
+    have hpi : (π : ℂ) * I ≠ 0 := mul_ne_zero (by exact_mod_cast Real.pi_ne_zero) I_ne_zero
+    simp only [Function.comp, slope_def_field, f, E]
+    push_cast
+    field_simp
+    linear_combination cexp (↑π * I * w * ↑r2) * mul_inv_cancel₀ hw'
+  have hrect := integral_boundary_rect_eq_residue_of_simple_pole (a := 0) (b := 1) (y₁ := 1)
+    (y₂ := 3 / 2) (V := V) (f := f) (by linarith) (by linarith) (by linarith) (by linarith)
+    (isOpen_junctionStrip _ _) hsub hdiff hres
+  have hpi : (π : ℂ) * I ≠ 0 := mul_ne_zero (by exact_mod_cast Real.pi_ne_zero) I_ne_zero
+  have hR : 2 * π * I * ((-1 / (π * I)) * E τ) = -2 * cexp (π * I * (τ : ℂ) * (r2 : ℂ)) := by
+    simp only [E]; field_simp
+  rw [hR] at hrect
+  have hhor : ∀ Y : ℝ,
+      ThorRVal Y (s.g3P .F τ) r2 = -∫ x in (0 : ℝ)..1, f ((x : ℂ) + (Y : ℂ) * I) := by
+    intro Y
+    unfold ThorRVal
+    congr 1
+    refine intervalIntegral.integral_congr fun x _ => ?_
+    simp only [f, E]
+    rw [show ((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I = (x : ℂ) + (Y : ℂ) * I - 1 by push_cast; ring]
+    rfl
+  have hv1 : ∫ y in (1 : ℝ)..(3 / 2), f (((1 : ℝ) : ℂ) + (y : ℂ) * I) =
+      ∫ y in (1 : ℝ)..(3 / 2), s.g3P .F τ (ofComplex ((y : ℂ) * I)) *
+        cexp (π * I * ((1 : ℂ) + (y : ℂ) * I) * (r2 : ℂ)) := by
+    refine intervalIntegral.integral_congr fun y _ => ?_
+    simp only [f, E, Complex.ofReal_one, add_sub_cancel_left]
+    rfl
+  have hv0 : ∫ y in (1 : ℝ)..(3 / 2), f (((0 : ℝ) : ℂ) + (y : ℂ) * I) =
+      ∫ y in (1 : ℝ)..(3 / 2), s.g3P .F τ (ofComplex ((-1 : ℂ) + (y : ℂ) * I)) *
+        cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ)) := by
+    refine intervalIntegral.integral_congr fun y _ => ?_
+    simp only [f, E, Complex.ofReal_zero, zero_add]
+    rw [sub_eq_neg_add]
+    rfl
+  rw [hhor, hhor, ← hv1, ← hv0]
+  linear_combination hrect
+
+/-- The left junction rectangle `[-1, 0] × [1, 3/2]`: `g3(τ, w + 1) e^{πiwr²}` only has the
+removable point `w = τ - 1` there, so its boundary integral vanishes. -/
+private lemma Sector.junction_rectL (s : Sector) {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox)
+    (r2 : ℝ) :
+    ThorLVal 1 (s.g3P .F τ) r2 - ThorLVal (3 / 2) (s.g3P .F τ) r2 +
+        I * (∫ y in (1 : ℝ)..(3 / 2), s.g3P .F τ (ofComplex ((1 : ℂ) + (y : ℂ) * I)) *
+          cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ))) -
+        I * (∫ y in (1 : ℝ)..(3 / 2), s.g3P .F τ (ofComplex ((y : ℂ) * I)) *
+          cexp (π * I * ((-1 : ℂ) + (y : ℂ) * I) * (r2 : ℂ))) = 0 := by
+  let E : ℂ → ℂ := fun w => cexp (π * I * w * (r2 : ℂ))
+  let f : ℂ → ℂ := fun w => s.g3 τ (ofComplex (w + 1)) * E w
+  let V : Set ℂ := {w : ℂ | -21 / 20 < w.re ∧ w.re < 1 / 20 ∧ 21 / 22 < w.im}
+  have hτ' := hτ
+  obtain ⟨h1, h2, h3, h4⟩ := hτ'
+  have hτim : 1 < τ.im := by have : τ.im = (τ : ℂ).im := rfl; linarith
+  have hE4 := E₄_ne_zero_of_im_gt_one hτim
+  have hE6 := E₆_ne_zero_of_im_gt_one hτim
+  have hsub : Set.Icc (-1 : ℝ) 0 ×ℂ Set.Icc (1 : ℝ) (3 / 2) ⊆ V := by
+    rintro w ⟨⟨hw1, hw2⟩, ⟨hw3, -⟩⟩
+    exact ⟨by linarith, by linarith, by linarith⟩
+  have hdiff : DifferentiableOn ℂ f (V \ {(τ : ℂ) - 1}) := by
+    rintro w ⟨⟨hw1, hw2, hw3⟩, hwτ⟩
+    have hz0 : 0 < (w + 1).im := by simp; linarith
+    let z : ℍ := ⟨w + 1, hz0⟩
+    have hd := s.differentiableAt_g3P_z .F (τ := τ) (z := z) fun γ heq => by
+      have heq' : z = (ModularGroup.S⁻¹ * γ) • τ := by rw [mul_smul, ← heq, inv_smul_smul]
+      have h := junction_orbit hτ (z := z) (by simp [z]; linarith) 0
+        (by simp [z]; linarith) (by simp [z]; linarith) heq'
+      have hc := congrArg UpperHalfPlane.coe h
+      simp only [UpperHalfPlane.coe_vadd, z] at hc
+      exact hwτ (by simp only [Set.mem_singleton_iff]; push_cast at hc; linear_combination hc)
+    have hd' : DifferentiableAt ℂ (fun w => s.g3 τ (ofComplex (w + 1))) w :=
+      DifferentiableAt.comp (g := fun u => s.g3P .F τ (ofComplex u)) w hd
+        (differentiableAt_id.add_const 1)
+    exact (hd'.mul (by fun_prop : DifferentiableAt ℂ E w)).differentiableWithinAt
+  have hres : ∃ L : ℂ, Tendsto (fun w => f w - 0 / (w - ((τ : ℂ) - 1)))
+      (𝓝[≠] ((τ : ℂ) - 1)) (𝓝 L) := by
+    obtain ⟨L, hL⟩ := s.exists_tendsto_g3_at_self hE4 hE6
+    have hmap : Tendsto (fun w : ℂ => w + 1) (𝓝[≠] ((τ : ℂ) - 1)) (𝓝[≠] (τ : ℂ)) := by
+      refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+      · have := (((continuous_id.add continuous_const : Continuous fun w : ℂ => w + 1)).tendsto
+          ((τ : ℂ) - 1)).mono_left
+          (nhdsWithin_le_nhds (s := {(τ : ℂ) - 1}ᶜ))
+        convert this using 2 <;> simp
+      · filter_upwards [self_mem_nhdsWithin] with w hw
+        intro h
+        apply hw
+        simp only [Set.mem_singleton_iff] at h ⊢
+        linear_combination h
+    have hEc : Tendsto E (𝓝[≠] ((τ : ℂ) - 1)) (𝓝 (E ((τ : ℂ) - 1))) :=
+      ((by fun_prop : Continuous E).tendsto _).mono_left nhdsWithin_le_nhds
+    refine ⟨_, ((hL.comp hmap).mul hEc).congr' ?_⟩
+    filter_upwards [self_mem_nhdsWithin] with w hw
+    simp [f]
+  have hrect := integral_boundary_rect_eq_residue_of_simple_pole (a := -1) (b := 0) (y₁ := 1)
+    (y₂ := 3 / 2) (V := V) (f := f) (by rw [Complex.sub_re, Complex.one_re]; linarith)
+    (by rw [Complex.sub_re, Complex.one_re]; linarith)
+    (by rw [Complex.sub_im, Complex.one_im]; linarith)
+    (by rw [Complex.sub_im, Complex.one_im]; linarith) (isOpen_junctionStrip _ _) hsub hdiff hres
+  rw [mul_zero] at hrect
+  have hhor : ∀ Y : ℝ,
+      ThorLVal Y (s.g3P .F τ) r2 = ∫ x in (-1 : ℝ)..0, f ((x : ℂ) + (Y : ℂ) * I) := by
+    intro Y
+    unfold ThorLVal
+    refine intervalIntegral.integral_congr fun x _ => ?_
+    simp only [f, E]
+    rw [show ((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I = (x : ℂ) + (Y : ℂ) * I + 1 by push_cast; ring]
+    rfl
+  have hv0 : ∫ y in (1 : ℝ)..(3 / 2), f (((0 : ℝ) : ℂ) + (y : ℂ) * I) =
+      ∫ y in (1 : ℝ)..(3 / 2), s.g3P .F τ (ofComplex ((1 : ℂ) + (y : ℂ) * I)) *
+        cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ)) := by
+    refine intervalIntegral.integral_congr fun y _ => ?_
+    simp only [f, E, Complex.ofReal_zero, zero_add]
+    rw [add_comm]
+    rfl
+  have hv1 : ∫ y in (1 : ℝ)..(3 / 2), f (((-1 : ℝ) : ℂ) + (y : ℂ) * I) =
+      ∫ y in (1 : ℝ)..(3 / 2), s.g3P .F τ (ofComplex ((y : ℂ) * I)) *
+        cexp (π * I * ((-1 : ℂ) + (y : ℂ) * I) * (r2 : ℂ)) := by
+    refine intervalIntegral.integral_congr fun y _ => ?_
+    simp only [f, E, Complex.ofReal_neg, Complex.ofReal_one, neg_add_cancel_comm]
+    rfl
+  rw [hhor, hhor, ← hv0, ← hv1]
+  linear_combination hrect
+
+/-- The vertical lines `Re w ∈ ℤ`, `Im w ≥ 1` are `S`-orbit-disjoint from a junction-box `τ`. -/
+private lemma junction_int_line_disjoint {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox) {z : ℍ}
+    (hz : 1 ≤ z.im) (m : ℤ) (hm : z.re = m) (γ : SL(2, ℤ)) : ModularGroup.S • z ≠ γ • τ := by
+  intro heq
+  have heq' : z = (ModularGroup.S⁻¹ * γ) • τ := by rw [mul_smul, ← heq, inv_smul_smul]
+  obtain ⟨h1, h2, h3, -⟩ := hτ
+  have hτim : τ.im = (τ : ℂ).im := rfl
+  obtain ⟨n, hn⟩ := orbit_hi_eq_vadd (τ := τ) (by linarith) _ (by rw [← heq']; linarith)
+  rw [hn] at heq'
+  have hre : z.re = n + τ.re := by rw [heq']; simp
+  have hτre : τ.re = (τ : ℂ).re := rfl
+  have a1 : (0 : ℝ) < ((m - n : ℤ) : ℝ) := by push_cast; linarith
+  have a2 : ((m - n : ℤ) : ℝ) < 1 := by push_cast; linarith
+  have b1 : (0 : ℤ) < m - n := by exact_mod_cast a1
+  have b2 : m - n < 1 := by exact_mod_cast a2
+  omega
+
+private lemma Sector.continuousOn_g3_junction_line (s : Sector) {τ : ℍ}
+    (hτ : (τ : ℂ) ∈ junctionBox) (m : ℤ) :
+    ContinuousOn (fun y : ℝ => s.g3P .F τ (ofComplex ((m : ℂ) + (y : ℂ) * I)))
+      (Set.Icc 1 (3 / 2)) := by
+  intro y hy
+  have hy0 : 0 < ((m : ℂ) + (y : ℂ) * I).im := by simp; linarith [hy.1]
+  let z : ℍ := ⟨(m : ℂ) + (y : ℂ) * I, hy0⟩
+  have hd := s.differentiableAt_g3P_z .F (τ := τ) (z := z)
+    (junction_int_line_disjoint hτ (by simp [z]; linarith [hy.1]) m (by simp [z]))
+  exact (hd.continuousAt.comp_of_eq
+    (by fun_prop : Continuous fun y : ℝ => (m : ℂ) + (y : ℂ) * I).continuousAt
+      rfl).continuousWithinAt
+
+/-- **Junction identity.** On the junction box, `T_1(Φ_s) - T_{3/2}(Φ_s) = e^{πiτr²}`. -/
+private lemma Sector.trect_one_sub_three_halves (s : Sector) {τ : ℍ}
+    (hτ : (τ : ℂ) ∈ junctionBox) {r2 : ℝ} (hr2 : 0 ≤ r2) :
+    TrectVal s 1 (s.kerP .F τ) (s.g3P .F τ) r2 -
+        TrectVal s (3 / 2) (s.kerP .F τ) (s.g3P .F τ) r2 =
+      cexp (π * I * (τ : ℂ) * (r2 : ℂ)) := by
+  have hτ' := hτ
+  obtain ⟨h1, h2, h3, h4⟩ := hτ'
+  have hτre : τ.re = (τ : ℂ).re := rfl
+  have hτim : τ.im = (τ : ℂ).im := rfl
+  have hr1 : 1 / 25 ≤ |τ.re| := by rw [abs_of_pos (by linarith)]; linarith
+  have hr2' : |τ.re| ≤ 7 / 8 := by rw [abs_of_pos (by linarith)]; linarith
+  have hi1 : 7 / 10 ≤ τ.im := by linarith
+  have hi2 : τ.im ≤ 7 / 5 := by linarith
+  obtain ⟨C, hC, hbd⟩ := s.exists_bound_lo_phi_on_ray
+  have hbd' : ∀ a : ℝ, 2 / 3 ≤ a → ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi a)),
+      ‖s.kerP .F τ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u) := by
+    intro a ha
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+    have hu' : a < u := hu
+    have hu0 : (0 : ℝ) < u := by linarith
+    rw [ofComplex_I_mul hu0]
+    exact hbd τ hr1 hr2' hi1 hi2 u hu0 (by linarith)
+  have hint_v : IntegrableOn (fun u : ℝ =>
+      ((u : ℂ) ^ 12)⁻¹ * s.kerP .F τ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (Set.Ioi (3 / 2 : ℝ)⁻¹) volume :=
+    integrableOn_vert_integrand (C := C) (by norm_num) hr2
+      (s.aestronglyMeasurable_kerP_ray_off .F hr1 hr2' hi1 (by norm_num)) (hbd' _ (by norm_num))
+  have hint_u := (integrableOn_ray_integrands (C := C) hr2
+    (s.aestronglyMeasurable_kerP_ray_off .F hr1 hr2' hi1 one_pos) (hbd' 1 (by norm_num))).2
+  have hEc : Continuous fun y : ℝ => cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ)) := by fun_prop
+  have hL := ((s.continuousOn_g3_junction_line hτ 1).mul
+    hEc.continuousOn).intervalIntegrable_of_Icc (μ := volume) (by norm_num : (1 : ℝ) ≤ 3 / 2)
+  have hR := ((s.continuousOn_g3_junction_line hτ (-1)).mul
+    hEc.continuousOn).intervalIntegrable_of_Icc (μ := volume)
+    (by norm_num : (1 : ℝ) ≤ 3 / 2)
+  have h0 := ((s.continuousOn_g3_junction_line hτ 0).mul
+    hEc.continuousOn).intervalIntegrable_of_Icc (μ := volume)
+    (by norm_num : (1 : ℝ) ≤ 3 / 2)
+  simp only [Int.cast_one, Int.cast_neg, Int.cast_zero, zero_add] at hL hR h0
+  have key := TrectVal_sub_eq_of_rect_integrals s (Y₁ := 1) (Y₂ := 3 / 2) one_pos (by norm_num)
+    (φ := s.kerP .F τ) (g3 := s.g3P .F τ) (r2 := r2) (resL := 0)
+    (resR := -2 * cexp (π * I * (τ : ℂ) * (r2 : ℂ))) (s.g3P_def .F τ) (s.g3P_second_diff .F τ)
+    hint_v hint_u hL hR h0 (s.junction_rectL hτ r2) (s.junction_rectR hτ r2)
+  rw [key]
+  ring
+
+end Junction
+
+/-! ### Section 4E: the glued family `F_s` on `{Im τ > 7/10}` -/
+
+section Glue
+
+/-- `TrectVal` is linear in the kernel pair `(φ, g3)`, given integrability of the pieces. -/
+private lemma TrectVal_add_mul (s : Sector) {Y : ℝ} {φ₁ φ₂ g₁ g₂ : ℍ → ℂ} (c : ℂ) (r2 : ℝ)
+    (hv₁ : IntegrableOn (fun u : ℝ =>
+      ((u : ℂ) ^ 12)⁻¹ * φ₁ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (Set.Ioi Y⁻¹) volume)
+    (hv₂ : IntegrableOn (fun u : ℝ =>
+      ((u : ℂ) ^ 12)⁻¹ * φ₂ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (Set.Ioi Y⁻¹) volume)
+    (hu₁ : IntegrableOn (fun t : ℝ => φ₁ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)))
+      (Set.Ioi Y) volume)
+    (hu₂ : IntegrableOn (fun t : ℝ => φ₂ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)))
+      (Set.Ioi Y) volume)
+    (hL₁ : IntervalIntegrable (fun x : ℝ => g₁ (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+      cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ))) volume (-1) 0)
+    (hL₂ : IntervalIntegrable (fun x : ℝ => g₂ (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+      cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ))) volume (-1) 0)
+    (hR₁ : IntervalIntegrable (fun x : ℝ => g₁ (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+      cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ))) volume 0 1)
+    (hR₂ : IntervalIntegrable (fun x : ℝ => g₂ (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+      cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ))) volume 0 1) :
+    TrectVal s Y (fun z => φ₁ z + c * φ₂ z) (fun z => g₁ z + c * g₂ z) r2 =
+      TrectVal s Y φ₁ g₁ r2 + c * TrectVal s Y φ₂ g₂ r2 := by
+  have eV : TvertVal s Y (fun z => φ₁ z + c * φ₂ z) r2 =
+      TvertVal s Y φ₁ r2 + c * TvertVal s Y φ₂ r2 := by
+    have h : ∀ u : ℝ, ((u : ℂ) ^ 12)⁻¹ * (φ₁ (ofComplex (I * (u : ℂ))) +
+        c * φ₂ (ofComplex (I * (u : ℂ)))) * cexp (-π * (r2 : ℂ) / (u : ℂ)) =
+        ((u : ℂ) ^ 12)⁻¹ * φ₁ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)) +
+          c * (((u : ℂ) ^ 12)⁻¹ * φ₂ (ofComplex (I * (u : ℂ))) *
+            cexp (-π * (r2 : ℂ) / (u : ℂ))) := fun u => by ring
+    simp only [TvertVal, h]
+    rw [integral_add hv₁ (hv₂.const_mul c), integral_const_mul]
+    ring
+  have eU : TupVal Y (fun z => φ₁ z + c * φ₂ z) r2 = TupVal Y φ₁ r2 + c * TupVal Y φ₂ r2 := by
+    have h : ∀ t : ℝ, (φ₁ (ofComplex (I * (t : ℂ))) + c * φ₂ (ofComplex (I * (t : ℂ)))) *
+        cexp (-π * (t : ℂ) * (r2 : ℂ)) =
+        φ₁ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)) +
+          c * (φ₂ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ))) := fun t => by ring
+    simp only [TupVal, h]
+    rw [integral_add hu₁ (hu₂.const_mul c), integral_const_mul]
+    ring
+  have eL : ThorLVal Y (fun z => g₁ z + c * g₂ z) r2 =
+      ThorLVal Y g₁ r2 + c * ThorLVal Y g₂ r2 := by
+    have h : ∀ x : ℝ, (g₁ (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I)) +
+        c * g₂ (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I))) *
+          cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ)) =
+        g₁ (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+            cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ)) +
+          c * (g₂ (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+            cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ))) := fun x => by ring
+    simp only [ThorLVal, h]
+    rw [intervalIntegral.integral_add hL₁ (hL₂.const_mul c), intervalIntegral.integral_const_mul]
+  have eR : ThorRVal Y (fun z => g₁ z + c * g₂ z) r2 =
+      ThorRVal Y g₁ r2 + c * ThorRVal Y g₂ r2 := by
+    have h : ∀ x : ℝ, (g₁ (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I)) +
+        c * g₂ (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I))) *
+          cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ)) =
+        g₁ (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+            cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ)) +
+          c * (g₂ (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+            cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ))) := fun x => by ring
+    simp only [ThorRVal, h]
+    rw [intervalIntegral.integral_add hR₁ (hR₂.const_mul c), intervalIntegral.integral_const_mul]
+    ring
+  simp only [TrectVal, TraysVal, eV, eL, eR, eU]
+  ring
+
+private lemma Sector.continuous_g3P_line_one (s : Sector) (p : Part) {τ : ℍ}
+    (him : 11 / 10 ≤ τ.im) {f : ℝ → ℝ} (hf : Continuous f) :
+    Continuous fun x : ℝ => s.g3P p τ (ofComplex (((f x : ℝ) : ℂ) + ((1 : ℝ) : ℂ) * I)) := by
+  refine continuous_iff_continuousAt.mpr fun x => ?_
+  let z : ℍ := ⟨((f x : ℝ) : ℂ) + ((1 : ℝ) : ℂ) * I, by simp⟩
+  have hd := s.differentiableAt_g3P_z p (τ := τ) (z := z)
+    (S_line_one_orbit_disjoint him (by simp [z]))
+  exact hd.continuousAt.comp_of_eq
+    ((Complex.continuous_ofReal.comp hf).add continuous_const).continuousAt rfl
+
+/-- The `hi` family of the full kernel: `F_hi = A_hi + πiτ B_hi`. -/
+private def Sector.hiF (s : Sector) (τ : ℂ) : 𝓢(E24, ℂ) :=
+  s.hiP .A τ + (π * I * τ) • s.hiP .B τ
+
+private lemma Sector.hiF_apply (s : Sector) {τ : ℂ} (him : 11 / 10 ≤ τ.im) (x : E24) :
+    s.hiF τ x =
+      TrectVal s 1 (s.kerP .F (ofComplex τ)) (s.g3P .F (ofComplex τ)) (‖x‖ ^ 2) := by
+  have h0 : 0 < τ.im := by linarith
+  have hc : ((ofComplex τ : ℍ) : ℂ) = τ := by rw [UpperHalfPlane.ofComplex_apply_of_im_pos h0]
+  have him' : 11 / 10 ≤ (ofComplex τ).im := by rw [(ofComplex_re_im h0).2]; exact him
+  simp only [Sector.hiF, add_apply, smul_apply, smul_eq_mul,
+    s.hiP_apply (p := .A) (by decide) him x, s.hiP_apply (p := .B) (by decide) him x]
+  set τ' : ℍ := ofComplex τ
+  have hφ : s.kerP .F τ' = fun z => s.kerP .A τ' z + (π * I * τ) * s.kerP .B τ' z :=
+    funext fun z => by rw [← hc]; exact s.phi_eq τ' z
+  have hg : s.g3P .F τ' = fun z => s.g3P .A τ' z + (π * I * τ) * s.g3P .B τ' z :=
+    funext fun z => by rw [← hc]; exact s.g3_eq τ' z
+  have hr2 : (0 : ℝ) ≤ ‖x‖ ^ 2 := by positivity
+  have hint : ∀ p : Part, p ≠ .F →
+      IntegrableOn (fun u : ℝ => ((u : ℂ) ^ 12)⁻¹ * s.kerP p τ' (ofComplex (I * (u : ℂ))) *
+        cexp (-π * ((‖x‖ ^ 2 : ℝ) : ℂ) / (u : ℂ))) (Set.Ioi 1) volume ∧
+      IntegrableOn (fun t : ℝ => s.kerP p τ' (ofComplex (I * (t : ℂ))) *
+        cexp (-π * (t : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ))) (Set.Ioi 1) volume := by
+    intro p hp
+    obtain ⟨C, hC, hbd⟩ := s.exists_bound_hi_on_ray_AB hp
+    have hne : ∀ᵐ u ∂(volume.restrict (Set.Ioi (1 : ℝ))), u ≠ τ'.im :=
+      ae_restrict_of_ae (by rw [ae_iff]; simp)
+    exact integrableOn_ray_integrands (C := C) hr2 (s.aestronglyMeasurable_kerP_ray p him') (by
+      filter_upwards [hne, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+      have hu0 : (0 : ℝ) < u := lt_trans one_pos hu1
+      rw [ofComplex_I_mul hu0]
+      exact hbd τ' him' u hu0 hu1 (imPt_orbit_disjoint_of_ne (by linarith) hu0 hu1 hu))
+  have hEc : Continuous fun x' : ℝ =>
+      cexp (π * I * ((x' : ℂ) + ((1 : ℝ) : ℂ) * I) * ((‖x‖ ^ 2 : ℝ) : ℂ)) := by fun_prop
+  have hL : ∀ p : Part, IntervalIntegrable (fun x' : ℝ =>
+      s.g3P p τ' (ofComplex (((x' + 1 : ℝ) : ℂ) + ((1 : ℝ) : ℂ) * I)) *
+        cexp (π * I * ((x' : ℂ) + ((1 : ℝ) : ℂ) * I) * ((‖x‖ ^ 2 : ℝ) : ℂ))) volume (-1) 0 :=
+    fun p => ((s.continuous_g3P_line_one p him'
+      (continuous_id.add continuous_const)).mul hEc).intervalIntegrable _ _
+  have hR : ∀ p : Part, IntervalIntegrable (fun x' : ℝ =>
+      s.g3P p τ' (ofComplex (((x' - 1 : ℝ) : ℂ) + ((1 : ℝ) : ℂ) * I)) *
+        cexp (π * I * ((x' : ℂ) + ((1 : ℝ) : ℂ) * I) * ((‖x‖ ^ 2 : ℝ) : ℂ))) volume 0 1 :=
+    fun p => ((s.continuous_g3P_line_one p him'
+      (continuous_id.sub continuous_const)).mul hEc).intervalIntegrable _ _
+  have hA := hint .A (by decide)
+  have hB := hint .B (by decide)
+  rw [inv_one.symm] at hA hB
+  rw [hφ, hg, TrectVal_add_mul s _ _ hA.1 hB.1 (by simpa using hA.2) (by simpa using hB.2)
+    (hL .A) (hL .B) (hR .A) (hR .B)]
+
+/-- The `hi` family of `Φ_s` is holomorphic on `{Im τ > 11/10}`. -/
+private lemma Sector.differentiableAt_hiF (s : Sector) {w₀ : ℂ} (him : 11 / 10 < w₀.im)
+    (q : ℕ) (x : E24) (v : Fin q → E24) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (s.hiF w) x v) w₀ := by
+  simp only [Sector.hiF, iteratedFDeriv_schwartz_add, iteratedFDeriv_schwartz_smul]
+  exact (s.differentiableAt_hiP (p := .A) (by decide) him q x v).add
+    ((by fun_prop : DifferentiableAt ℂ (fun w : ℂ => (π : ℂ) * I * w) w₀).mul
+      (s.differentiableAt_hiP (p := .B) (by decide) him q x v))
+
+/-- The `lo` family plus the Gaussian, `F_lo = T_{3/2}(Φ_s) + e^{πiτ‖x‖²}`. -/
+private def Sector.loFG (s : Sector) (τ : ℂ) : 𝓢(E24, ℂ) :=
+  s.loF τ + gaussianComplexSchwartz (ofComplex τ)
+
+private lemma Sector.differentiableAt_loFG (s : Sector) {w₀ : ℂ} (hre : |w₀.re| < 7 / 8)
+    (him₁ : 7 / 10 < w₀.im) (him₂ : w₀.im < 7 / 5) (q : ℕ) (x : E24) (v : Fin q → E24) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (s.loFG w) x v) w₀ := by
+  simp only [Sector.loFG, iteratedFDeriv_schwartz_add]
+  have h0 : 0 < w₀.im := by linarith
+  have hg := differentiableAt_iteratedFDeriv_gaussianComplex q x v (ofComplex w₀)
+  rw [show ((ofComplex w₀ : ℍ) : ℂ) = w₀ by rw [UpperHalfPlane.ofComplex_apply_of_im_pos h0]]
+    at hg
+  exact (s.differentiableAt_loF hre him₁ him₂ q x v).add hg
+
+/-- **Gluing.** On `|Re τ| < 7/8, 11/10 < Im τ < 7/5` the `hi` and `lo` families of `Φ_s`
+agree: `T_1(Φ_s) = T_{3/2}(Φ_s) + e^{πiτ‖x‖²}`. -/
+private lemma Sector.hiF_eq_loFG (s : Sector) {τ : ℂ} (hre : |τ.re| < 7 / 8)
+    (him1 : 11 / 10 < τ.im) (him2 : τ.im < 7 / 5) : s.hiF τ = s.loFG τ := by
+  ext x
+  have hd : ∀ {F : ℂ → 𝓢(E24, ℂ)} {w : ℂ},
+      DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ 0 (F w) x (fun _ => 0)) w →
+        DifferentiableAt ℂ (fun w => F w x) w := fun h => by
+    simpa only [iteratedFDeriv_zero_apply] using h
+  have hΩ : ∀ w ∈ Set.Ioo (-7 / 8 : ℝ) (7 / 8) ×ℂ Set.Ioo (11 / 10 : ℝ) (7 / 5),
+      |w.re| < 7 / 8 ∧ 11 / 10 < w.im ∧ w.im < 7 / 5 := by
+    rintro w ⟨⟨h1, h2⟩, ⟨h3, h4⟩⟩
+    exact ⟨abs_lt.mpr ⟨by linarith, h2⟩, h3, h4⟩
+  have key := eqOn_of_differentiableOn_reProdIm (a := -7 / 8) (b := 7 / 8) (y₁ := 11 / 10)
+    (y₂ := 7 / 5) (a' := 1 / 10) (b' := 2 / 5) (y₁' := 11 / 10) (y₂' := 7 / 5)
+    (by norm_num) (by norm_num) le_rfl le_rfl (by norm_num) (by norm_num)
+    (f := fun w => s.hiF w x) (g := fun w => s.loFG w x)
+    (fun w hw => (hd (s.differentiableAt_hiF (hΩ w hw).2.1 0 x _)).differentiableWithinAt)
+    (fun w hw => (hd (s.differentiableAt_loFG (hΩ w hw).1 (by linarith [(hΩ w hw).2.1])
+      (hΩ w hw).2.2 0 x _)).differentiableWithinAt)
+    (by
+      rintro w ⟨⟨h1, h2⟩, ⟨h3, h4⟩⟩
+      have h0 : 0 < w.im := by linarith
+      have hc : ((ofComplex w : ℍ) : ℂ) = w := by
+        rw [UpperHalfPlane.ofComplex_apply_of_im_pos h0]
+      have hab : |w.re| = w.re := abs_of_pos (by linarith)
+      simp only [Sector.loFG, add_apply, gaussianComplexSchwartz_apply]
+      rw [s.hiF_apply h3.le, s.loF_apply_off (by rw [hab]; linarith) (by rw [hab]; linarith)
+        (by linarith) h4.le, hc]
+      have hj := s.trect_one_sub_three_halves (τ := ofComplex w) (by
+        rw [hc]; exact ⟨h1, h2, h3, h4⟩) (r2 := ‖x‖ ^ 2) (by positivity)
+      rw [hc] at hj
+      linear_combination hj)
+  exact key ⟨⟨by linarith [(abs_lt.mp hre).1], (abs_lt.mp hre).2⟩, ⟨him1, him2⟩⟩
+
+end Glue
+
+/-! ### Section 4F: the `B` family on the band `7/10 < Im τ ≤ 11/10`
+
+The kernel `B_s` is `1`-periodic in `τ` but, unlike `Φ_s`, it has a pole at `z = S • τ`. So the
+`lo` operators of `B_s` alone do not glue across the imaginary axis. Instead the true `B` family
+is read off from `F(τ + 1) - F(τ) = πi B(τ)`: on the off-axis box,
+`T_{3/2}(Φ_s)(τ + 1) = T_{3/2}(Φ_s)(τ) + πi T_{3/2}(B_s)(τ)`, and the Gaussian contributes the
+correction `(πi)⁻¹ (e(τ + 1) - e(τ))`. -/
+
+section BandFamily
+
+/-- `TrectVal` only sees `φ` on the ray `i u` (`u > 0`) and `g3` on the line `Im w = Y`. -/
+private lemma TrectVal_congr (s : Sector) {Y : ℝ} (hY : 0 < Y) {φ φ' g3 g3' : ℍ → ℂ} (r2 : ℝ)
+    (hφ : ∀ u : ℝ, 0 < u → φ (ofComplex (I * (u : ℂ))) = φ' (ofComplex (I * (u : ℂ))))
+    (hg : ∀ z : ℂ, z.im = Y → g3 (ofComplex z) = g3' (ofComplex z)) :
+    TrectVal s Y φ g3 r2 = TrectVal s Y φ' g3' r2 := by
+  have h1 : (∫ u in Set.Ioi Y⁻¹,
+      ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ))) =
+      ∫ u in Set.Ioi Y⁻¹,
+      ((u : ℂ) ^ 12)⁻¹ * φ' (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)) := by
+    refine setIntegral_congr_fun measurableSet_Ioi fun u hu => ?_
+    rw [hφ u (lt_trans (inv_pos.mpr hY) hu)]
+  have h3 : (∫ t in Set.Ioi Y,
+      φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ))) =
+      ∫ t in Set.Ioi Y, φ' (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)) := by
+    refine setIntegral_congr_fun measurableSet_Ioi fun u hu => ?_
+    rw [hφ u (lt_trans hY hu)]
+  have hL : ThorLVal Y g3 r2 = ThorLVal Y g3' r2 := by
+    unfold ThorLVal
+    refine intervalIntegral.integral_congr fun x _ => ?_
+    rw [hg _ (by simp)]
+  have hR : ThorRVal Y g3 r2 = ThorRVal Y g3' r2 := by
+    unfold ThorRVal
+    congr 1
+    refine intervalIntegral.integral_congr fun x _ => ?_
+    rw [hg _ (by simp)]
+  unfold TrectVal TraysVal TvertVal TupVal
+  rw [h1, h3, hL, hR]
+
+/-- Integrability of the upper-ray integrand on `(a, ∞)`, `a > 0`, from exponential decay. -/
+private lemma integrableOn_up_integrand {φ : ℍ → ℂ} {a C r2 : ℝ} (hr2 : 0 ≤ r2)
+    (hmeas : AEStronglyMeasurable (fun u : ℝ => φ (ofComplex (I * (u : ℂ))))
+      (volume.restrict (Set.Ioi a)))
+    (hbd : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi a)),
+      ‖φ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u)) (ha : 0 < a) :
+    IntegrableOn (fun t : ℝ => φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)))
+      (Set.Ioi a) volume := by
+  have hexp : IntegrableOn (fun u : ℝ => C * Real.exp (-π * u)) (Set.Ioi a) volume :=
+    (exp_neg_integrableOn_Ioi a Real.pi_pos).const_mul C
+  have hm2 : Measurable fun u : ℝ => cexp (-π * (u : ℂ) * (r2 : ℂ)) := by fun_prop
+  refine hexp.mono' (hmeas.mul hm2.aestronglyMeasurable) ?_
+  filter_upwards [hbd, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+  have hu0 : (0 : ℝ) < u := lt_trans ha hu1
+  rw [norm_mul, Complex.norm_exp]
+  have h2 : Real.exp (-π * (u : ℂ) * (r2 : ℂ)).re ≤ 1 := by
+    rw [Real.exp_le_one_iff]
+    have : (-π * (u : ℂ) * (r2 : ℂ)).re = -π * u * r2 := by
+      rw [show (-π * (u : ℂ) * (r2 : ℂ)) = ((-π * u * r2 : ℝ) : ℂ) by push_cast; ring]
+      exact Complex.ofReal_re _
+    rw [this]
+    have := Real.pi_pos
+    nlinarith [mul_nonneg hu0.le hr2]
+  calc ‖φ (ofComplex (I * (u : ℂ)))‖ * Real.exp (-π * (u : ℂ) * (r2 : ℂ)).re
+      ≤ ‖φ (ofComplex (I * (u : ℂ)))‖ * 1 := by gcongr
+    _ ≤ C * Real.exp (-π * u) := by rw [mul_one]; exact hu
+
+private lemma Sector.continuous_g3P_line_three_halves (s : Sector) (p : Part) {τ : ℍ}
+    (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) {f : ℝ → ℝ} (hf : Continuous f) :
+    Continuous fun x : ℝ => s.g3P p τ (ofComplex (((f x : ℝ) : ℂ) + ((3 / 2 : ℝ) : ℂ) * I)) := by
+  refine continuous_iff_continuousAt.mpr fun x => ?_
+  let z : ℍ := ⟨((f x : ℝ) : ℂ) + ((3 / 2 : ℝ) : ℂ) * I, by simp⟩
+  have hd := s.differentiableAt_g3P_z p (τ := τ) (z := z)
+    (S_line_three_halves_orbit_disjoint him1 him2 (by simp [z]))
+  exact hd.continuousAt.comp_of_eq
+    ((Complex.continuous_ofReal.comp hf).add continuous_const).continuousAt rfl
+
+/-- The closed off-axis `lo` box. -/
+private def InLoOff (τ : ℂ) : Prop :=
+  1 / 25 ≤ |τ.re| ∧ |τ.re| ≤ 7 / 8 ∧ 7 / 10 ≤ τ.im ∧ τ.im ≤ 7 / 5
+
+/-- The off-axis `lo` family of `B_s` is `1`-periodic. -/
+private lemma Sector.loOffP_B_add_one (s : Sector) {τ : ℂ} (h : InLoOff τ)
+    (h' : InLoOff (τ + 1)) : s.loOffP .B (τ + 1) = s.loOffP .B τ := by
+  have hw0 : 0 < τ.im := by linarith [h.2.2.1]
+  ext x
+  rw [s.loOffP_apply .B h'.1 h'.2.1 h'.2.2.1 h'.2.2.2,
+    s.loOffP_apply .B h.1 h.2.1 h.2.2.1 h.2.2.2, ofComplex_add_one hw0]
+  refine TrectVal_congr s (by norm_num) _ (fun u _ => s.Bker_tau_vadd_one _ _) (fun z _ => ?_)
+  rw [s.g3P_def, s.g3P_def]
+  exact congrArg _ (s.Bker_tau_vadd_one _ _)
+
+/-- **Shift law** of the off-axis `lo` family of `Φ_s`:
+`T_{3/2}(Φ_s)(τ + 1) = T_{3/2}(Φ_s)(τ) + πi T_{3/2}(B_s)(τ)`. -/
+private lemma Sector.loOffP_F_add_one (s : Sector) {τ : ℂ} (h : InLoOff τ)
+    (h' : InLoOff (τ + 1)) :
+    s.loOffP .F (τ + 1) = s.loOffP .F τ + (π * I) • s.loOffP .B τ := by
+  have hw0 : 0 < τ.im := by linarith [h.2.2.1]
+  obtain ⟨hr, hi⟩ := ofComplex_re_im hw0
+  set τ' : ℍ := ofComplex τ
+  have hr1 : 1 / 25 ≤ |τ'.re| := by rw [hr]; exact h.1
+  have hr2 : |τ'.re| ≤ 7 / 8 := by rw [hr]; exact h.2.1
+  have h1 : 7 / 10 ≤ τ'.im := by rw [hi]; exact h.2.2.1
+  have h2 : τ'.im ≤ 7 / 5 := by rw [hi]; exact h.2.2.2
+  ext x
+  simp only [add_apply, smul_apply, smul_eq_mul]
+  rw [s.loOffP_apply .F h'.1 h'.2.1 h'.2.2.1 h'.2.2.2,
+    s.loOffP_apply .F h.1 h.2.1 h.2.2.1 h.2.2.2, s.loOffP_apply .B h.1 h.2.1 h.2.2.1 h.2.2.2,
+    ofComplex_add_one hw0]
+  have hr2x : (0 : ℝ) ≤ ‖x‖ ^ 2 := by positivity
+  rw [TrectVal_congr s (by norm_num) (φ' := fun z => s.kerP .F τ' z + (π * I) * s.kerP .B τ' z)
+    (g3' := fun z => s.g3P .F τ' z + (π * I) * s.g3P .B τ' z) _
+    (fun u hu => by
+      rw [ofComplex_I_mul hu]
+      exact s.phi_tau_vadd_one τ' _ (lo_ray_orbit_disjoint hr1 hr2 h1 hu))
+    (fun z hz => by
+      have hz0 : 0 < z.im := by rw [hz]; norm_num
+      rw [UpperHalfPlane.ofComplex_apply_of_im_pos hz0, s.g3P_def, s.g3P_def, s.g3P_def]
+      change _ * _ * s.phi _ _ = _ * _ * s.phi _ _ + _ * (_ * _ * s.Bker _ _)
+      rw [s.phi_tau_vadd_one τ' _
+        (S_line_three_halves_orbit_disjoint h1 h2 (by simp [hz]))]
+      ring)]
+  obtain ⟨C₁, hC₁, hb₁⟩ := s.exists_bound_lo_kerP_on_ray .F
+  obtain ⟨C₂, hC₂, hb₂⟩ := s.exists_bound_lo_kerP_on_ray .B
+  have hv : ∀ p : Part, ∀ C : ℝ, (∀ τ : ℍ, 1 / 25 ≤ |τ.re| → |τ.re| ≤ 7 / 8 →
+      7 / 10 ≤ τ.im → τ.im ≤ 7 / 5 → ∀ (t : ℝ) (ht : 0 < t), 2 / 3 ≤ t →
+        ‖s.kerP p τ (imPt t ht)‖ ≤ C * Real.exp (-π * t)) →
+      IntegrableOn (fun u : ℝ => ((u : ℂ) ^ 12)⁻¹ * s.kerP p τ' (ofComplex (I * (u : ℂ))) *
+        cexp (-π * ((‖x‖ ^ 2 : ℝ) : ℂ) / (u : ℂ))) (Set.Ioi (3 / 2 : ℝ)⁻¹) volume ∧
+      IntegrableOn (fun t : ℝ => s.kerP p τ' (ofComplex (I * (t : ℂ))) *
+        cexp (-π * (t : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ))) (Set.Ioi (3 / 2 : ℝ)) volume := by
+    intro p C hb
+    have hbd : ∀ a : ℝ, 2 / 3 ≤ a → ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi a)),
+        ‖s.kerP p τ' (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u) := fun a ha => by
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+      have hu' : a < u := hu
+      have hu0 : (0 : ℝ) < u := by linarith
+      rw [ofComplex_I_mul hu0]
+      exact hb τ' hr1 hr2 h1 h2 u hu0 (by linarith)
+    refine ⟨integrableOn_vert_integrand (C := C) (by norm_num) hr2x
+      (s.aestronglyMeasurable_kerP_ray_off p hr1 hr2 h1 (by norm_num))
+      (hbd _ (by norm_num)), integrableOn_up_integrand hr2x
+      (s.aestronglyMeasurable_kerP_ray_off p hr1 hr2 h1 (by norm_num))
+      (hbd _ (by norm_num)) (by norm_num)⟩
+  have hEc : Continuous fun x' : ℝ =>
+      cexp (π * I * ((x' : ℂ) + ((3 / 2 : ℝ) : ℂ) * I) * ((‖x‖ ^ 2 : ℝ) : ℂ)) := by fun_prop
+  have hL : ∀ p : Part, IntervalIntegrable (fun x' : ℝ =>
+      s.g3P p τ' (ofComplex (((x' + 1 : ℝ) : ℂ) + ((3 / 2 : ℝ) : ℂ) * I)) *
+        cexp (π * I * ((x' : ℂ) + ((3 / 2 : ℝ) : ℂ) * I) * ((‖x‖ ^ 2 : ℝ) : ℂ))) volume (-1) 0 :=
+    fun p => ((s.continuous_g3P_line_three_halves p h1 h2
+      (continuous_id.add continuous_const)).mul hEc).intervalIntegrable _ _
+  have hR : ∀ p : Part, IntervalIntegrable (fun x' : ℝ =>
+      s.g3P p τ' (ofComplex (((x' - 1 : ℝ) : ℂ) + ((3 / 2 : ℝ) : ℂ) * I)) *
+        cexp (π * I * ((x' : ℂ) + ((3 / 2 : ℝ) : ℂ) * I) * ((‖x‖ ^ 2 : ℝ) : ℂ))) volume 0 1 :=
+    fun p => ((s.continuous_g3P_line_three_halves p h1 h2
+      (continuous_id.sub continuous_const)).mul hEc).intervalIntegrable _ _
+  have hF := hv .F C₁ hb₁
+  have hB := hv .B C₂ hb₂
+  exact TrectVal_add_mul s _ _ hF.1 hB.1 hF.2 hB.2 (hL .F) (hL .B) (hR .F) (hR .B)
+
+/-- Holomorphy of a Schwartz family at `w₀`, at the level of every `iteratedFDeriv` evaluation. -/
+private def SchwartzHoloAt (F : ℂ → 𝓢(E24, ℂ)) (w₀ : ℂ) : Prop :=
+  ∀ (q : ℕ) (x : E24) (v : Fin q → E24),
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (F w) x v) w₀
+
+private lemma SchwartzHoloAt.add {F G : ℂ → 𝓢(E24, ℂ)} {w₀ : ℂ} (hF : SchwartzHoloAt F w₀)
+    (hG : SchwartzHoloAt G w₀) : SchwartzHoloAt (fun w => F w + G w) w₀ := fun q x v => by
+  simp only [iteratedFDeriv_schwartz_add]
+  exact (hF q x v).add (hG q x v)
+
+private lemma SchwartzHoloAt.congr {F G : ℂ → 𝓢(E24, ℂ)} {w₀ : ℂ} (hF : SchwartzHoloAt F w₀)
+    (h : F =ᶠ[𝓝 w₀] G) : SchwartzHoloAt G w₀ := fun q x v =>
+  (hF q x v).congr_of_eventuallyEq (h.mono fun w hw => by simp only [hw])
+
+/-- **Identity theorem for Schwartz families on boxes.** -/
+private lemma schwartz_eqOn_box {a b y₁ y₂ a' b' y₁' y₂' : ℝ}
+    (ha : a ≤ a') (hb : b' ≤ b) (hy₁ : y₁ ≤ y₁') (hy₂ : y₂' ≤ y₂)
+    (ha'b' : a' < b') (hy₁'y₂' : y₁' < y₂') {F G : ℂ → 𝓢(E24, ℂ)}
+    (hF : ∀ w ∈ Set.Ioo a b ×ℂ Set.Ioo y₁ y₂, SchwartzHoloAt F w)
+    (hG : ∀ w ∈ Set.Ioo a b ×ℂ Set.Ioo y₁ y₂, SchwartzHoloAt G w)
+    (heq : ∀ w ∈ Set.Ioo a' b' ×ℂ Set.Ioo y₁' y₂', F w = G w) :
+    ∀ w ∈ Set.Ioo a b ×ℂ Set.Ioo y₁ y₂, F w = G w := by
+  intro w hw
+  ext x
+  have hd : ∀ {H : ℂ → 𝓢(E24, ℂ)} {w : ℂ}, SchwartzHoloAt H w →
+      DifferentiableAt ℂ (fun w => H w x) w := fun h => by
+    simpa only [iteratedFDeriv_zero_apply] using h 0 x (fun _ => 0)
+  exact eqOn_of_differentiableOn_reProdIm ha hb hy₁ hy₂ ha'b' hy₁'y₂'
+    (f := fun w => F w x) (g := fun w => G w x)
+    (fun w hw => (hd (hF w hw)).differentiableWithinAt)
+    (fun w hw => (hd (hG w hw)).differentiableWithinAt)
+    (fun w hw => by simp only [heq w hw]) hw
+
+/-- The Gaussian correction `(πi)⁻¹ (e(τ + 1) - e(τ))` of the `B` family. -/
+private def corrB (τ : ℂ) : 𝓢(E24, ℂ) :=
+  (π * I)⁻¹ • (gaussianComplexSchwartz (ofComplex (τ + 1)) - gaussianComplexSchwartz (ofComplex τ))
+
+private lemma schwartzHoloAt_corrB {w₀ : ℂ} (h : 0 < w₀.im) : SchwartzHoloAt corrB w₀ := by
+  intro q x v
+  have hg : ∀ c : ℝ, 0 ≤ c → DifferentiableAt ℂ (fun w : ℂ =>
+      iteratedFDeriv ℝ q (gaussianComplexSchwartz (ofComplex (w + c))) x v) w₀ := by
+    intro c hc
+    have h1 : 0 < (w₀ + c).im := by simpa using h
+    have hd := differentiableAt_iteratedFDeriv_gaussianComplex q x v (ofComplex (w₀ + c))
+    rw [show ((ofComplex (w₀ + c) : ℍ) : ℂ) = w₀ + c by
+      rw [UpperHalfPlane.ofComplex_apply_of_im_pos h1]] at hd
+    exact hd.comp w₀ (differentiableAt_id.add_const _)
+  have h0 := hg 0 le_rfl
+  have h1 := hg 1 zero_le_one
+  simp only [Complex.ofReal_zero, add_zero, Complex.ofReal_one] at h0 h1
+  simp only [corrB, iteratedFDeriv_schwartz_smul, iteratedFDeriv_schwartz_sub]
+  exact (h1.sub h0).const_mul _
+
+/-- The left `B` piece `T_{3/2}(B_s) + corrB` on `-7/8 < Re τ < -1/25`. -/
+private def Sector.bandB1 (s : Sector) (τ : ℂ) : 𝓢(E24, ℂ) := s.loOffP .B τ + corrB τ
+
+/-- The central `B` piece (detoured operator) on `|Re τ| < 2/25`. -/
+private def Sector.bandB2 (s : Sector) (τ : ℂ) : 𝓢(E24, ℂ) := s.loNearP .B τ + corrB τ
+
+/-- The right `B` piece `T_{3/2}(B_s) + corrB(τ - 1)` on `1/25 < Re τ < 7/8`. -/
+private def Sector.bandB3 (s : Sector) (τ : ℂ) : 𝓢(E24, ℂ) := s.loOffP .B τ + corrB (τ - 1)
+
+private lemma Sector.schwartzHoloAt_bandB1 (s : Sector) {w₀ : ℂ} (hw₀ : w₀ ∈ loOff) :
+    SchwartzHoloAt s.bandB1 w₀ :=
+  SchwartzHoloAt.add (fun q x v => s.differentiableAt_loOffP .B hw₀ q x v)
+    (schwartzHoloAt_corrB (by linarith [hw₀.2.2.1]))
+
+private lemma Sector.schwartzHoloAt_bandB2 (s : Sector) {w₀ : ℂ} (hre : |w₀.re| < 2 / 25)
+    (him₁ : 7 / 10 < w₀.im) (him₂ : w₀.im < 7 / 5) : SchwartzHoloAt s.bandB2 w₀ :=
+  SchwartzHoloAt.add (fun q x v => s.differentiableAt_loNearP .B hre him₁ him₂ q x v)
+    (schwartzHoloAt_corrB (by linarith))
+
+private lemma Sector.schwartzHoloAt_bandB3 (s : Sector) {w₀ : ℂ} (hw₀ : w₀ ∈ loOff) :
+    SchwartzHoloAt s.bandB3 w₀ := by
+  refine SchwartzHoloAt.add (fun q x v => s.differentiableAt_loOffP .B hw₀ q x v) ?_
+  intro q x v
+  have h1 : 0 < (w₀ - 1).im := by simp; linarith [hw₀.2.2.1]
+  exact (schwartzHoloAt_corrB h1 q x v).comp w₀ (differentiableAt_id.sub_const _)
+
+private lemma Sector.schwartzHoloAt_hiB (s : Sector) {w₀ : ℂ} (him : 11 / 10 < w₀.im) :
+    SchwartzHoloAt (s.hiP .B) w₀ :=
+  fun q x v => s.differentiableAt_hiP (p := .B) (by decide) him q x v
+
+/-- On the top of the left box, `B_hi = T_{3/2}(B_s) + corrB`. -/
+private lemma Sector.hiB_eq_bandB1_top (s : Sector) {τ : ℂ} (hre1 : -7 / 8 < τ.re)
+    (hre2 : τ.re < -1 / 8) (him1 : 11 / 10 < τ.im) (him2 : τ.im < 7 / 5) :
+    s.hiP .B τ = s.bandB1 τ := by
+  have hτ : |τ.re| < 7 / 8 := abs_lt.mpr ⟨by linarith, by linarith⟩
+  have hre1' : (τ + 1).re = τ.re + 1 := by simp
+  have him1' : (τ + 1).im = τ.im := by simp
+  have hτ1 : |(τ + 1).re| < 7 / 8 := by
+    rw [hre1', abs_lt]; constructor <;> linarith
+  have hoff : InLoOff τ :=
+    ⟨by rw [abs_of_neg (by linarith)]; linarith, hτ.le, by linarith, him2.le⟩
+  have hoff1 : InLoOff (τ + 1) :=
+    ⟨by rw [hre1', abs_of_pos (by linarith)]; linarith, hτ1.le, by rw [him1']; linarith,
+      by rw [him1']; linarith⟩
+  have e0 := s.hiF_eq_loFG hτ him1 him2
+  have e1 := s.hiF_eq_loFG hτ1 (by rw [him1']; exact him1) (by rw [him1']; exact him2)
+  have hA := s.hiP_add_one (p := .A) (by decide) (w := τ) him1.le
+  have hB := s.hiP_add_one (p := .B) (by decide) (w := τ) him1.le
+  have hl0 := s.loF_eq_loOffP hoff.1 hoff.2.2.1 hoff.2.2.2
+  have hl1 := s.loF_eq_loOffP hoff1.1 hoff1.2.2.1 hoff1.2.2.2
+  have hsh := s.loOffP_F_add_one hoff hoff1
+  ext x
+  have e0x := congrArg (fun f : 𝓢(E24, ℂ) => f x) e0
+  have e1x := congrArg (fun f : 𝓢(E24, ℂ) => f x) e1
+  have hshx := congrArg (fun f : 𝓢(E24, ℂ) => f x) hsh
+  simp only [Sector.hiF, Sector.loFG, hA, hB, hl0, hl1, add_apply, smul_apply,
+    smul_eq_mul] at e0x e1x hshx
+  simp only [Sector.bandB1, corrB, add_apply, smul_apply, sub_apply, smul_eq_mul]
+  have hπ : (π : ℂ) * I ≠ 0 := mul_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero) I_ne_zero
+  apply mul_left_cancel₀ hπ
+  rw [mul_add, ← mul_assoc, mul_inv_cancel₀ hπ, one_mul]
+  linear_combination e1x - e0x + hshx
+
+private lemma mem_box {a b c d : ℝ} {w : ℂ} :
+    w ∈ Set.Ioo a b ×ℂ Set.Ioo c d ↔ a < w.re ∧ w.re < b ∧ c < w.im ∧ w.im < d := by
+  simp only [Complex.mem_reProdIm, Set.mem_Ioo, and_assoc]
+
+/-- `B_hi` equals the left piece on `-7/8 < Re τ < -1/25, 11/10 < Im τ < 7/5`. -/
+private lemma Sector.hiB_eq_bandB1 (s : Sector) {τ : ℂ}
+    (hτ : τ ∈ Set.Ioo (-7 / 8 : ℝ) (-1 / 25) ×ℂ Set.Ioo (11 / 10 : ℝ) (7 / 5)) :
+    s.hiP .B τ = s.bandB1 τ := by
+  refine schwartz_eqOn_box (a' := -7 / 8) (b' := -1 / 8) (y₁' := 11 / 10) (y₂' := 7 / 5)
+    (by norm_num) (by norm_num) le_rfl le_rfl (by norm_num) (by norm_num)
+    (fun w hw => s.schwartzHoloAt_hiB (mem_box.mp hw).2.2.1) (fun w hw => ?_)
+    (fun w hw => ?_) τ hτ
+  · obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    exact s.schwartzHoloAt_bandB1 ⟨by rw [abs_of_neg (by linarith)]; linarith,
+      by rw [abs_of_neg (by linarith)]; linarith, by linarith, h4⟩
+  · obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    exact s.hiB_eq_bandB1_top h1 h2 h3 h4
+
+/-- The left and central pieces agree where both are defined (`Re τ < 0`): no pole crosses. -/
+private lemma Sector.bandB2_eq_bandB1 (s : Sector) {τ : ℂ}
+    (hτ : τ ∈ Set.Ioo (-2 / 25 : ℝ) (-1 / 25) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5)) :
+    s.bandB2 τ = s.bandB1 τ := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hτ
+  simp only [Sector.bandB2, Sector.bandB1]
+  rw [s.loNearP_eq_loOffP .B (by rw [abs_of_neg (by linarith)]; linarith)
+    (by rw [abs_of_neg (by linarith)]; linarith) h3.le h4.le (Or.inr (by linarith))]
+
+/-- `B_hi` equals the central piece on `|Re τ| < 2/25, 11/10 < Im τ < 7/5`. -/
+private lemma Sector.hiB_eq_bandB2 (s : Sector) {τ : ℂ}
+    (hτ : τ ∈ Set.Ioo (-2 / 25 : ℝ) (2 / 25) ×ℂ Set.Ioo (11 / 10 : ℝ) (7 / 5)) :
+    s.hiP .B τ = s.bandB2 τ := by
+  refine schwartz_eqOn_box (a' := -2 / 25) (b' := -1 / 25) (y₁' := 11 / 10) (y₂' := 7 / 5)
+    (by norm_num) (by norm_num) le_rfl le_rfl (by norm_num) (by norm_num)
+    (fun w hw => s.schwartzHoloAt_hiB (mem_box.mp hw).2.2.1) (fun w hw => ?_)
+    (fun w hw => ?_) τ hτ
+  · obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    exact s.schwartzHoloAt_bandB2 (abs_lt.mpr ⟨by linarith, h2⟩) (by linarith) h4
+  · obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    rw [s.hiB_eq_bandB1 (mem_box.mpr ⟨by linarith, h2, h3, h4⟩),
+      s.bandB2_eq_bandB1 (mem_box.mpr ⟨h1, h2, by linarith, h4⟩)]
+
+/-- The right piece is the left piece translated by `1`, on `1/8 < Re τ < 7/8`. -/
+private lemma Sector.bandB3_eq_bandB1_sub_one (s : Sector) {τ : ℂ}
+    (hτ : τ ∈ Set.Ioo (1 / 8 : ℝ) (7 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5)) :
+    s.bandB3 τ = s.bandB1 (τ - 1) := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hτ
+  have hre : (τ - 1).re = τ.re - 1 := by simp
+  have him : (τ - 1).im = τ.im := by simp
+  have hoff : InLoOff (τ - 1) := ⟨by rw [hre, abs_of_neg (by linarith)]; linarith,
+    by rw [hre, abs_of_neg (by linarith)]; linarith, by rw [him]; linarith, by rw [him]; linarith⟩
+  have hoff1 : InLoOff (τ - 1 + 1) := by
+    rw [sub_add_cancel]
+    exact ⟨by rw [abs_of_pos (by linarith)]; linarith, by rw [abs_of_pos (by linarith)]; linarith,
+      h3.le, h4.le⟩
+  have hp := s.loOffP_B_add_one hoff hoff1
+  rw [sub_add_cancel] at hp
+  simp only [Sector.bandB3, Sector.bandB1, hp]
+
+/-- `B_hi` equals the right piece on `1/25 < Re τ < 7/8, 11/10 < Im τ < 7/5`. -/
+private lemma Sector.hiB_eq_bandB3 (s : Sector) {τ : ℂ}
+    (hτ : τ ∈ Set.Ioo (1 / 25 : ℝ) (7 / 8) ×ℂ Set.Ioo (11 / 10 : ℝ) (7 / 5)) :
+    s.hiP .B τ = s.bandB3 τ := by
+  refine schwartz_eqOn_box (a' := 1 / 8) (b' := 7 / 8) (y₁' := 11 / 10) (y₂' := 7 / 5)
+    (by norm_num) (by norm_num) le_rfl le_rfl (by norm_num) (by norm_num)
+    (fun w hw => s.schwartzHoloAt_hiB (mem_box.mp hw).2.2.1) (fun w hw => ?_)
+    (fun w hw => ?_) τ hτ
+  · obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    exact s.schwartzHoloAt_bandB3 ⟨by rw [abs_of_pos (by linarith)]; linarith,
+      by rw [abs_of_pos (by linarith)]; linarith, by linarith, h4⟩
+  · obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    have him : (w - 1).im = w.im := by simp
+    have hA := s.hiP_add_one (p := .B) (by decide) (w := w - 1) (by rw [him]; linarith)
+    rw [sub_add_cancel] at hA
+    rw [hA, s.hiB_eq_bandB1 (mem_box.mpr ⟨by simp; linarith, by simp; linarith,
+      by rw [him]; exact h3, by rw [him]; exact h4⟩),
+      s.bandB3_eq_bandB1_sub_one (mem_box.mpr ⟨h1, h2, by linarith, h4⟩)]
+
+/-- The central and right pieces agree on their overlap `1/25 < Re τ < 2/25` (both equal `B_hi`
+on the top, so the identity theorem applies across the residue of `B_s` at `S • τ`). -/
+private lemma Sector.bandB2_eq_bandB3 (s : Sector) {τ : ℂ}
+    (hτ : τ ∈ Set.Ioo (1 / 25 : ℝ) (2 / 25) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5)) :
+    s.bandB2 τ = s.bandB3 τ := by
+  refine schwartz_eqOn_box (a' := 1 / 25) (b' := 2 / 25) (y₁' := 11 / 10) (y₂' := 7 / 5)
+    le_rfl le_rfl (by norm_num) le_rfl (by norm_num) (by norm_num) (fun w hw => ?_)
+    (fun w hw => ?_) (fun w hw => ?_) τ hτ
+  · obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    exact s.schwartzHoloAt_bandB2 (abs_lt.mpr ⟨by linarith, h2⟩) h3 h4
+  · obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    exact s.schwartzHoloAt_bandB3 ⟨by rw [abs_of_pos (by linarith)]; linarith,
+      by rw [abs_of_pos (by linarith)]; linarith, h3, h4⟩
+  · obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    rw [← s.hiB_eq_bandB2 (mem_box.mpr ⟨by linarith, h2, h3, h4⟩),
+      ← s.hiB_eq_bandB3 (mem_box.mpr ⟨h1, by linarith, h3, h4⟩)]
+
+/-- The `B` family on the strip `|Re τ| < 7/8, 7/10 < Im τ < 7/5`, from the three pieces. -/
+private def Sector.bandB (s : Sector) (u : ℂ) : 𝓢(E24, ℂ) :=
+  if u.re < -1 / 20 then s.bandB1 u else if u.re < 1 / 20 then s.bandB2 u else s.bandB3 u
+
+private lemma Sector.bandB_eq_bandB1 (s : Sector) {u : ℂ}
+    (hu : u ∈ Set.Ioo (-7 / 8 : ℝ) (-1 / 25) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5)) :
+    s.bandB u = s.bandB1 u := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hu
+  unfold Sector.bandB
+  split_ifs with ha hb
+  · rfl
+  · exact s.bandB2_eq_bandB1 (mem_box.mpr ⟨by linarith, h2, h3, h4⟩)
+  · exact absurd (by linarith) hb
+
+private lemma Sector.bandB_eq_bandB2 (s : Sector) {u : ℂ}
+    (hu : u ∈ Set.Ioo (-2 / 25 : ℝ) (2 / 25) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5)) :
+    s.bandB u = s.bandB2 u := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hu
+  unfold Sector.bandB
+  split_ifs with ha hb
+  · exact (s.bandB2_eq_bandB1 (mem_box.mpr ⟨h1, by linarith, h3, h4⟩)).symm
+  · rfl
+  · exact (s.bandB2_eq_bandB3 (mem_box.mpr ⟨by linarith, h2, h3, h4⟩)).symm
+
+private lemma Sector.bandB_eq_bandB3 (s : Sector) {u : ℂ}
+    (hu : u ∈ Set.Ioo (1 / 25 : ℝ) (7 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5)) :
+    s.bandB u = s.bandB3 u := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hu
+  unfold Sector.bandB
+  split_ifs with ha hb
+  · exact absurd ha (by linarith)
+  · exact s.bandB2_eq_bandB3 (mem_box.mpr ⟨h1, by linarith, h3, h4⟩)
+  · rfl
+
+private lemma isOpen_box (a b c d : ℝ) : IsOpen (Set.Ioo a b ×ℂ Set.Ioo c d) :=
+  isOpen_Ioo.reProdIm isOpen_Ioo
+
+private lemma Sector.schwartzHoloAt_bandB (s : Sector) {u₀ : ℂ}
+    (hu₀ : u₀ ∈ Set.Ioo (-7 / 8 : ℝ) (7 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5)) :
+    SchwartzHoloAt s.bandB u₀ := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hu₀
+  rcases lt_or_ge u₀.re (-1 / 25) with ha | ha
+  · have hm : u₀ ∈ Set.Ioo (-7 / 8 : ℝ) (-1 / 25) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5) :=
+      mem_box.mpr ⟨h1, ha, h3, h4⟩
+    refine (s.schwartzHoloAt_bandB1 ⟨by rw [abs_of_neg (by linarith)]; linarith,
+      by rw [abs_of_neg (by linarith)]; linarith, h3, h4⟩).congr ?_
+    filter_upwards [(isOpen_box _ _ _ _).mem_nhds hm] with u hu
+    exact (s.bandB_eq_bandB1 hu).symm
+  rcases lt_or_ge u₀.re (1 / 25) with hb | hb
+  · have hm : u₀ ∈ Set.Ioo (-2 / 25 : ℝ) (2 / 25) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5) :=
+      mem_box.mpr ⟨by linarith, by linarith, h3, h4⟩
+    refine (s.schwartzHoloAt_bandB2 (abs_lt.mpr ⟨by linarith, by linarith⟩) h3 h4).congr ?_
+    filter_upwards [(isOpen_box _ _ _ _).mem_nhds hm] with u hu
+    exact (s.bandB_eq_bandB2 hu).symm
+  · have hm : u₀ ∈ Set.Ioo (1 / 50 : ℝ) (7 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5) :=
+      mem_box.mpr ⟨by linarith, h2, h3, h4⟩
+    rcases lt_or_ge u₀.re (2 / 25) with hc | hc
+    · have hm2 : u₀ ∈ Set.Ioo (-2 / 25 : ℝ) (2 / 25) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5) :=
+        mem_box.mpr ⟨by linarith, hc, h3, h4⟩
+      refine (s.schwartzHoloAt_bandB2 (abs_lt.mpr ⟨by linarith, hc⟩) h3 h4).congr ?_
+      filter_upwards [(isOpen_box _ _ _ _).mem_nhds hm2] with u hu
+      exact (s.bandB_eq_bandB2 hu).symm
+    · have hm3 : u₀ ∈ Set.Ioo (1 / 25 : ℝ) (7 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5) :=
+        mem_box.mpr ⟨by linarith, h2, h3, h4⟩
+      refine (s.schwartzHoloAt_bandB3 ⟨by rw [abs_of_pos (by linarith)]; linarith,
+        by rw [abs_of_pos (by linarith)]; linarith, h3, h4⟩).congr ?_
+      filter_upwards [(isOpen_box _ _ _ _).mem_nhds hm3] with u hu
+      exact (s.bandB_eq_bandB3 hu).symm
+
+/-- `bandB` is `1`-periodic where both points lie in the strip. -/
+private lemma Sector.bandB_add_one (s : Sector) {u : ℂ}
+    (hu : u ∈ Set.Ioo (-7 / 8 : ℝ) (7 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5))
+    (hu1 : u + 1 ∈ Set.Ioo (-7 / 8 : ℝ) (7 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5)) :
+    s.bandB (u + 1) = s.bandB u := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hu
+  obtain ⟨g1, g2, -, -⟩ := mem_box.mp hu1
+  simp only [Complex.add_re, Complex.one_re] at g1 g2
+  rw [s.bandB_eq_bandB3 (mem_box.mpr ⟨by simp; linarith, by simp; linarith, by simpa using h3,
+      by simpa using h4⟩),
+    s.bandB3_eq_bandB1_sub_one (mem_box.mpr ⟨by simp; linarith, by simp; linarith,
+      by simpa using h3, by simpa using h4⟩), add_sub_cancel_right,
+    s.bandB_eq_bandB1 (mem_box.mpr ⟨h1, by linarith, h3, h4⟩)]
+
+/-- `bandB` agrees with `B_hi` on the top of the strip. -/
+private lemma Sector.hiB_eq_bandB (s : Sector) {u : ℂ}
+    (hu : u ∈ Set.Ioo (-7 / 8 : ℝ) (7 / 8) ×ℂ Set.Ioo (11 / 10 : ℝ) (7 / 5)) :
+    s.hiP .B u = s.bandB u := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hu
+  rcases lt_or_ge u.re (-1 / 25) with ha | ha
+  · rw [s.bandB_eq_bandB1 (mem_box.mpr ⟨h1, ha, by linarith, h4⟩)]
+    exact s.hiB_eq_bandB1 (mem_box.mpr ⟨h1, ha, h3, h4⟩)
+  rcases lt_or_ge u.re (2 / 25) with hb | hb
+  · rw [s.bandB_eq_bandB2 (mem_box.mpr ⟨by linarith, hb, by linarith, h4⟩)]
+    exact s.hiB_eq_bandB2 (mem_box.mpr ⟨by linarith, hb, h3, h4⟩)
+  · rw [s.bandB_eq_bandB3 (mem_box.mpr ⟨by linarith, h2, by linarith, h4⟩)]
+    exact s.hiB_eq_bandB3 (mem_box.mpr ⟨by linarith, h2, h3, h4⟩)
+
+/-- The integer shift bringing `Re τ` into `[-1/2, 1/2)`. -/
+private def reShift (τ : ℂ) : ℤ := ⌊τ.re + 1 / 2⌋
+
+private lemma reShift_bounds (τ : ℂ) :
+    -1 / 2 ≤ (τ - reShift τ).re ∧ (τ - reShift τ).re < 1 / 2 := by
+  have h1 := Int.floor_le (τ.re + 1 / 2)
+  have h2 := Int.lt_floor_add_one (τ.re + 1 / 2)
+  simp only [reShift, Complex.sub_re, Complex.intCast_re]
+  constructor <;> linarith
+
+private lemma reShift_add_one (τ : ℂ) : reShift (τ + 1) = reShift τ + 1 := by
+  simp only [reShift, Complex.add_re, Complex.one_re]
+  rw [show τ.re + 1 + 1 / 2 = (τ.re + 1 / 2) + 1 by ring, Int.floor_add_one]
+
+/-- **The global `B` family** on `{Im τ > 7/10}`: `B_hi` above `11/10`, and the `1`-periodic
+extension of `bandB` below. -/
+private def Sector.globB (s : Sector) (τ : ℂ) : 𝓢(E24, ℂ) :=
+  if 11 / 10 < τ.im then s.hiP .B τ else s.bandB (τ - reShift τ)
+
+private lemma Sector.globB_add_one (s : Sector) (τ : ℂ) :
+    s.globB (τ + 1) = s.globB τ := by
+  unfold Sector.globB
+  have him1 : (τ + 1).im = τ.im := by simp
+  rw [him1]
+  split_ifs with h
+  · exact s.hiP_add_one (p := .B) (by decide) h.le
+  · rw [reShift_add_one]; push_cast; ring_nf
+
+private lemma Sector.globB_eq_hiB (s : Sector) {τ : ℂ} (him : 11 / 10 < τ.im) :
+    s.globB τ = s.hiP .B τ := by
+  unfold Sector.globB; rw [ite_eq_left him]
+
+/-- On `Im τ < 7/5`, `globB` is `bandB` after any integer shift that lands in the strip. -/
+private lemma Sector.globB_eq_bandB_sub (s : Sector) {τ : ℂ} (him₁ : 7 / 10 < τ.im)
+    (him₂ : τ.im < 7 / 5) (m : ℤ) (hm : |(τ - m).re| < 3 / 4) :
+    s.globB τ = s.bandB (τ - m) := by
+  have hre := abs_lt.mp hm
+  have hsub_im : (τ - m).im = τ.im := by simp
+  have hstrip : τ - m ∈ Set.Ioo (-7 / 8 : ℝ) (7 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5) :=
+    mem_box.mpr ⟨by linarith, by linarith, by rw [hsub_im]; exact him₁,
+      by rw [hsub_im]; exact him₂⟩
+  unfold Sector.globB
+  split_ifs with h
+  · have hp := s.hiP_add_int (p := .B) (by decide) (w := τ - m) (by rw [hsub_im]; exact h.le) m
+    rw [sub_add_cancel] at hp
+    rw [hp]
+    exact s.hiB_eq_bandB (mem_box.mpr ⟨by linarith, by linarith, by rw [hsub_im]; exact h,
+      by rw [hsub_im]; exact him₂⟩)
+  · obtain ⟨hb1, hb2⟩ := reShift_bounds τ
+    have hk : ((reShift τ : ℤ) : ℝ) - m < 2 ∧ (-2 : ℝ) < ((reShift τ : ℤ) : ℝ) - m := by
+      simp only [Complex.sub_re, Complex.intCast_re] at hb1 hb2 hre
+      constructor <;> linarith
+    have hk' : reShift τ - m < 2 ∧ -2 < reShift τ - m :=
+      ⟨by exact_mod_cast hk.1, by exact_mod_cast hk.2⟩
+    have hsub_im' : (τ - reShift τ).im = τ.im := by simp
+    have hs : τ - reShift τ ∈ Set.Ioo (-7 / 8 : ℝ) (7 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5) :=
+      mem_box.mpr ⟨by linarith, by linarith, by rw [hsub_im']; exact him₁,
+        by rw [hsub_im']; exact him₂⟩
+    have hcases : reShift τ = m ∨ reShift τ = m + 1 ∨ reShift τ + 1 = m := by omega
+    rcases hcases with e | e | e
+    · rw [e]
+    · -- `τ - m = (τ - reShift τ) + 1`
+      have e' : τ - (m : ℂ) = (τ - reShift τ) + 1 := by rw [e]; push_cast; ring
+      rw [e', s.bandB_add_one hs (by rw [← e']; exact hstrip)]
+    · have e' : τ - (reShift τ : ℂ) = (τ - m) + 1 := by rw [← e]; push_cast; ring
+      rw [e', s.bandB_add_one hstrip (by rw [← e']; exact hs)]
+
+/-- `globB` is holomorphic on `{Im τ > 7/10}`. -/
+private lemma Sector.schwartzHoloAt_globB (s : Sector) {w₀ : ℂ} (him : 7 / 10 < w₀.im) :
+    SchwartzHoloAt s.globB w₀ := by
+  rcases lt_or_ge (11 / 10) w₀.im with h | h
+  · refine (s.schwartzHoloAt_hiB h).congr ?_
+    filter_upwards [(isOpen_lt continuous_const Complex.continuous_im).mem_nhds h] with w hw
+    exact (s.globB_eq_hiB hw).symm
+  · set m := reShift w₀
+    obtain ⟨hb1, hb2⟩ := reShift_bounds w₀
+    have hsub_im : (w₀ - m).im = w₀.im := by simp
+    have hbandB : SchwartzHoloAt (fun w => s.bandB (w - m)) w₀ := by
+      intro q x v
+      exact (s.schwartzHoloAt_bandB (mem_box.mpr ⟨by linarith, by linarith,
+        by rw [hsub_im]; exact him, by rw [hsub_im]; linarith⟩) q x v).comp w₀
+          (differentiableAt_id.sub_const _)
+    refine hbandB.congr ?_
+    let U : Set ℂ := {w | |(w - m).re| < 3 / 4 ∧ 7 / 10 < w.im ∧ w.im < 7 / 5}
+    have hU : IsOpen U :=
+      (isOpen_lt (continuous_abs.comp (Complex.continuous_re.comp
+        (continuous_id.sub continuous_const))) continuous_const).inter
+        ((isOpen_lt continuous_const Complex.continuous_im).inter
+          (isOpen_lt Complex.continuous_im continuous_const))
+    have hw₀ : w₀ ∈ U := ⟨abs_lt.mpr ⟨by linarith, by linarith⟩, him, by linarith⟩
+    filter_upwards [hU.mem_nhds hw₀] with w hw
+    exact (s.globB_eq_bandB_sub hw.2.1 hw.2.2 m hw.1).symm
+
+private lemma Sector.globB_add_int (s : Sector) (τ : ℂ) (n : ℤ) :
+    s.globB (τ + n) = s.globB τ := by
+  induction n using Int.induction_on with
+  | zero => simp
+  | succ k ih =>
+    have e : τ + (((k : ℤ) + 1 : ℤ) : ℂ) = (τ + ((k : ℤ) : ℂ)) + 1 := by push_cast; ring
+    rw [e, s.globB_add_one, ih]
+  | pred k ih =>
+    have e : τ + ((-(k : ℤ) : ℤ) : ℂ) = (τ + ((-(k : ℤ) - 1 : ℤ) : ℂ)) + 1 := by push_cast; ring
+    rw [← ih, e, s.globB_add_one]
+
+private lemma Sector.hiF_add_one (s : Sector) {τ : ℂ} (him : 11 / 10 ≤ τ.im) :
+    s.hiF (τ + 1) = s.hiF τ + (π * I) • s.hiP .B τ := by
+  ext x
+  simp only [Sector.hiF, add_apply, smul_apply, smul_eq_mul,
+    s.hiP_add_one (p := .A) (by decide) him, s.hiP_add_one (p := .B) (by decide) him]
+  ring
+
+private lemma Sector.hiF_add_int (s : Sector) {τ : ℂ} (him : 11 / 10 ≤ τ.im) (n : ℤ) :
+    s.hiF (τ + n) = s.hiF τ + (π * I * n) • s.hiP .B τ := by
+  ext x
+  simp only [Sector.hiF, add_apply, smul_apply, smul_eq_mul,
+    s.hiP_add_int (p := .A) (by decide) him, s.hiP_add_int (p := .B) (by decide) him]
+  ring
+
+/-- The shift law of the `lo` family `F_lo = T_{3/2}(Φ_s) + e(τ)` on the left half of the strip,
+by the identity theorem from the top, where it is the shift law of `F_hi`. -/
+private lemma Sector.loFG_add_one (s : Sector) {u : ℂ}
+    (hu : u ∈ Set.Ioo (-7 / 8 : ℝ) (-1 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5)) :
+    s.loFG (u + 1) = s.loFG u + (π * I) • s.globB u := by
+  have hholo : ∀ w ∈ Set.Ioo (-7 / 8 : ℝ) (-1 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5),
+      SchwartzHoloAt s.loFG w ∧ SchwartzHoloAt s.loFG (w + 1) := by
+    intro w hw
+    obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+    refine ⟨fun q x v => s.differentiableAt_loFG (abs_lt.mpr ⟨by linarith, by linarith⟩) h3 h4
+      q x v, fun q x v => s.differentiableAt_loFG ?_ (by simpa using h3) (by simpa using h4) q x v⟩
+    rw [Complex.add_re, Complex.one_re, abs_lt]; constructor <;> linarith
+  refine schwartz_eqOn_box (a' := -7 / 8) (b' := -1 / 8) (y₁' := 11 / 10) (y₂' := 7 / 5)
+    le_rfl le_rfl (by norm_num) le_rfl (by norm_num) (by norm_num)
+    (F := fun w => s.loFG (w + 1)) (G := fun w => s.loFG w + (π * I) • s.globB w)
+    (fun w hw q x v => ((hholo w hw).2 q x v).comp w (differentiableAt_id.add_const _))
+    (fun w hw => by
+      have hB := s.schwartzHoloAt_globB (by linarith [(mem_box.mp hw).2.2.1] : 7 / 10 < w.im)
+      intro q x v
+      simp only [iteratedFDeriv_schwartz_add, iteratedFDeriv_schwartz_smul]
+      exact ((hholo w hw).1 q x v).add ((hB q x v).const_mul _))
+    (fun w hw => ?_) u hu
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+  have h1' : (w + 1).im = w.im := by simp
+  rw [← s.hiF_eq_loFG (by rw [Complex.add_re, Complex.one_re, abs_lt]; constructor <;> linarith)
+      (by rw [h1']; exact h3) (by rw [h1']; exact h4),
+    ← s.hiF_eq_loFG (abs_lt.mpr ⟨by linarith, by linarith⟩) h3 h4, s.hiF_add_one h3.le,
+    s.globB_eq_hiB h3]
+
+/-- **The global `F` family** on `{Im τ > 7/10}`: `F_hi` above `11/10`, and below
+`F(τ) = F_lo(τ - n) + πi n B(τ)` with `n` the shift of `Re τ` into `[-1/2, 1/2)`. -/
+private def Sector.globF (s : Sector) (τ : ℂ) : 𝓢(E24, ℂ) :=
+  if 11 / 10 < τ.im then s.hiF τ
+  else s.loFG (τ - reShift τ) + (π * I * reShift τ) • s.globB τ
+
+private lemma Sector.globF_eq_hiF (s : Sector) {τ : ℂ} (him : 11 / 10 < τ.im) :
+    s.globF τ = s.hiF τ := by
+  unfold Sector.globF; rw [ite_eq_left him]
+
+/-- On `Im τ < 7/5`, `globF τ = F_lo(τ - m) + πi m B(τ)` for any integer shift into the strip. -/
+private lemma Sector.globF_eq_loFG_sub (s : Sector) {τ : ℂ} (him₁ : 7 / 10 < τ.im)
+    (him₂ : τ.im < 7 / 5) (m : ℤ) (hm : |(τ - m).re| < 3 / 4) :
+    s.globF τ = s.loFG (τ - m) + (π * I * m) • s.globB τ := by
+  have hre := abs_lt.mp hm
+  have hsub_im : (τ - m).im = τ.im := by simp
+  unfold Sector.globF
+  split_ifs with h
+  · have hp := s.hiF_add_int (τ := τ - m) (by rw [hsub_im]; exact h.le) m
+    rw [sub_add_cancel] at hp
+    have hB := s.hiP_add_int (p := .B) (by decide) (w := τ - m) (by rw [hsub_im]; exact h.le) m
+    rw [sub_add_cancel] at hB
+    rw [hp, s.hiF_eq_loFG (abs_lt.mpr ⟨by linarith, by linarith⟩) (by rw [hsub_im]; exact h)
+      (by rw [hsub_im]; exact him₂), ← hB, s.globB_eq_hiB h]
+  · obtain ⟨hb1, hb2⟩ := reShift_bounds τ
+    have hk : ((reShift τ : ℤ) : ℝ) - m < 2 ∧ (-2 : ℝ) < ((reShift τ : ℤ) : ℝ) - m := by
+      simp only [Complex.sub_re, Complex.intCast_re] at hb1 hb2 hre
+      constructor <;> linarith
+    have hk' : reShift τ - m < 2 ∧ -2 < reShift τ - m :=
+      ⟨by exact_mod_cast hk.1, by exact_mod_cast hk.2⟩
+    have hcases : reShift τ = m ∨ reShift τ = m + 1 ∨ reShift τ + 1 = m := by omega
+    have hsub_im' : (τ - reShift τ).im = τ.im := by simp
+    rcases hcases with e | e | e
+    · rw [e]
+    · -- `τ - m = (τ - reShift τ) + 1`, with `τ - reShift τ` on the left half of the strip
+      have e' : τ - (m : ℂ) = (τ - reShift τ) + 1 := by rw [e]; push_cast; ring
+      have hl : τ - reShift τ ∈ Set.Ioo (-7 / 8 : ℝ) (-1 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5) := by
+        refine mem_box.mpr ⟨by linarith, ?_, by rw [hsub_im']; exact him₁,
+          by rw [hsub_im']; exact him₂⟩
+        have : (τ - (m : ℂ)).re = (τ - reShift τ).re + 1 := by rw [e']; simp
+        linarith
+      have hg := s.globB_add_int (τ - reShift τ) (reShift τ)
+      rw [sub_add_cancel] at hg
+      rw [e', s.loFG_add_one hl, hg, e]
+      ext x
+      simp only [add_apply, smul_apply, smul_eq_mul]
+      push_cast; ring
+    · have e' : τ - (reShift τ : ℂ) = (τ - m) + 1 := by rw [← e]; push_cast; ring
+      have hl : τ - (m : ℂ) ∈ Set.Ioo (-7 / 8 : ℝ) (-1 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5) := by
+        refine mem_box.mpr ⟨by linarith, ?_, by rw [hsub_im]; exact him₁,
+          by rw [hsub_im]; exact him₂⟩
+        have : (τ - (reShift τ : ℂ)).re = (τ - m).re + 1 := by rw [e']; simp
+        linarith
+      have hg := s.globB_add_int (τ - m) m
+      rw [sub_add_cancel] at hg
+      rw [e', s.loFG_add_one hl, hg, ← e]
+      ext x
+      simp only [add_apply, smul_apply, smul_eq_mul]
+      push_cast; ring
+
+/-- `globF` is holomorphic on `{Im τ > 7/10}`. -/
+private lemma Sector.schwartzHoloAt_globF (s : Sector) {w₀ : ℂ} (him : 7 / 10 < w₀.im) :
+    SchwartzHoloAt s.globF w₀ := by
+  rcases lt_or_ge (11 / 10) w₀.im with h | h
+  · refine SchwartzHoloAt.congr (F := s.hiF) (fun q x v => s.differentiableAt_hiF h q x v) ?_
+    filter_upwards [(isOpen_lt continuous_const Complex.continuous_im).mem_nhds h] with w hw
+    exact (s.globF_eq_hiF hw).symm
+  · set m := reShift w₀
+    obtain ⟨hb1, hb2⟩ := reShift_bounds w₀
+    have hsub_im : (w₀ - m).im = w₀.im := by simp
+    have hB := s.schwartzHoloAt_globB him
+    have hL : ∀ q x v, DifferentiableAt ℂ
+        (fun w => iteratedFDeriv ℝ q (s.loFG w) x v) (w₀ - m) := fun q x v =>
+      s.differentiableAt_loFG (abs_lt.mpr ⟨by linarith, by linarith⟩)
+        (by rw [hsub_im]; exact him) (by rw [hsub_im]; linarith) q x v
+    have hG : SchwartzHoloAt (fun w => s.loFG (w - m) + (π * I * m) • s.globB w) w₀ := by
+      intro q x v
+      simp only [iteratedFDeriv_schwartz_add, iteratedFDeriv_schwartz_smul]
+      exact ((hL q x v).comp w₀ (differentiableAt_id.sub_const _)).add
+        ((hB q x v).const_mul _)
+    refine hG.congr ?_
+    let U : Set ℂ := {w | |(w - m).re| < 3 / 4 ∧ 7 / 10 < w.im ∧ w.im < 7 / 5}
+    have hU : IsOpen U :=
+      (isOpen_lt (continuous_abs.comp (Complex.continuous_re.comp
+        (continuous_id.sub continuous_const))) continuous_const).inter
+        ((isOpen_lt continuous_const Complex.continuous_im).inter
+          (isOpen_lt Complex.continuous_im continuous_const))
+    have hw₀ : w₀ ∈ U := ⟨abs_lt.mpr ⟨by linarith, by linarith⟩, him, by linarith⟩
+    filter_upwards [hU.mem_nhds hw₀] with w hw
+    exact (s.globF_eq_loFG_sub hw.2.1 hw.2.2 m hw.1).symm
+
+/-- The shift law `F(τ + 1) = F(τ) + πi B(τ)` on `{Im τ > 7/10}`. -/
+private lemma Sector.globF_add_one (s : Sector) (τ : ℂ) :
+    s.globF (τ + 1) = s.globF τ + (π * I) • s.globB τ := by
+  have him1 : (τ + 1).im = τ.im := by simp
+  unfold Sector.globF
+  rw [him1]
+  split_ifs with h
+  · rw [s.hiF_add_one h.le, s.globB_eq_hiB h]
+  · rw [reShift_add_one, s.globB_add_one]
+    have e : τ + 1 - ((reShift τ + 1 : ℤ) : ℂ) = τ - reShift τ := by push_cast; ring
+    rw [e]
+    ext x
+    simp only [add_apply, smul_apply, smul_eq_mul]
+    push_cast; ring
+
+end BandFamily
+
+
+/-! ### Section 5A: the `S`-law of `F_s` on `Ω_S`
+
+For `Im τ > 7/10` and `Im (S • τ) > 7/10`, `τ⁻⁴ F_s(S • τ) = -s F_s(τ) + E_s(τ)` with
+`E_s(τ) = s e(τ) + τ⁻⁴ e(S • τ)`. Near `i` both `τ` and `S • τ` lie in the near-axis `lo` box, where
+`F_s = T_{3/2}(Φ_s) + e` and `Φ_s(S • τ, ·) = -s τ⁴ Φ_s(τ, ·)`; the identity theorem carries the
+law to all of `Ω_S = {Im τ > 7/10} ∩ B(5i/7, 5/7)`. -/
+
+section SLaw
+
+private lemma TrectDetourVertVal_const_mul (s : Sector) (Y Ytop : ℝ) (c : ℂ) (φ g3 : ℍ → ℂ)
+    (r2 : ℝ) :
+    TrectDetourVertVal s Y Ytop (fun z => c * φ z) (fun z => c * g3 z) r2 =
+      c * TrectDetourVertVal s Y Ytop φ g3 r2 := by
+  simp only [TrectDetourVertVal, TvertDetourVal, ThorLVal, ThorRVal, TupVal, mul_assoc,
+    mul_left_comm _ c, intervalIntegral.integral_const_mul, integral_const_mul]
+  ring
+
+private lemma Sector.kerP_F_S_smul (s : Sector) (τ : ℍ) :
+    s.kerP .F (ModularGroup.S • τ) = fun z => (-s.sign * (τ : ℂ) ^ 12) * s.kerP .F τ z :=
+  funext fun z => s.phi_tau_S_smul τ z
+
+private lemma Sector.g3P_F_S_smul (s : Sector) (τ : ℍ) :
+    s.g3P .F (ModularGroup.S • τ) = fun z => (-s.sign * (τ : ℂ) ^ 12) * s.g3P .F τ z :=
+  funext fun z => s.g3_tau_S_smul τ z
+
+private lemma neg_inv_re_im (w : ℂ) :
+    (-w⁻¹).re = -w.re / (w.re ^ 2 + w.im ^ 2) ∧ (-w⁻¹).im = w.im / (w.re ^ 2 + w.im ^ 2) := by
+  simp [Complex.inv_re, Complex.inv_im, Complex.normSq_apply, sq, neg_div]
+
+private lemma ofComplex_neg_inv {w : ℂ} (hw : 0 < w.im) :
+    ofComplex (-w⁻¹) = ModularGroup.S • ofComplex w := by
+  rw [S_ofComplex_eq' hw, inv_neg]
+
+private lemma coe_ofComplex {w : ℂ} (hw : 0 < w.im) : ((ofComplex w : ℍ) : ℂ) = w := by
+  rw [UpperHalfPlane.ofComplex_apply_of_im_pos hw]
+
+private lemma neg_inv_bounds {w : ℂ}
+    (hw : w ∈ Set.Ioo (-1 / 30 : ℝ) (1 / 30) ×ℂ Set.Ioo (29 / 30 : ℝ) (31 / 30)) :
+    |(-w⁻¹).re| ≤ 2 / 25 ∧ 7 / 10 < (-w⁻¹).im ∧ (-w⁻¹).im < 7 / 5 := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+  obtain ⟨hr, hi⟩ := neg_inv_re_im w
+  have hden : 0 < w.re ^ 2 + w.im ^ 2 := by nlinarith [sq_nonneg w.re]
+  have hx : |w.re| < 1 / 30 := abs_lt.mpr ⟨by linarith, h2⟩
+  have hx2 : w.re ^ 2 < 1 / 900 := by nlinarith [sq_abs w.re, abs_nonneg w.re]
+  have hy2 : (29 / 30 : ℝ) ^ 2 < w.im ^ 2 := by nlinarith
+  have hy2' : w.im ^ 2 < (31 / 30 : ℝ) ^ 2 := by nlinarith
+  refine ⟨?_, ?_, ?_⟩
+  · rw [hr, abs_div, abs_neg, abs_of_pos hden, div_le_iff₀ hden]
+    nlinarith [sq_nonneg w.re]
+  · rw [hi, lt_div_iff₀ hden]; nlinarith [sq_nonneg w.re]
+  · rw [hi, div_lt_iff₀ hden]; nlinarith [sq_nonneg w.re]
+
+private lemma Sector.globF_eq_loFG_near (s : Sector) {w : ℂ} (hre : |w.re| ≤ 2 / 25)
+    (him1 : 7 / 10 < w.im) (him2 : w.im < 7 / 5) : s.globF w = s.loFG w := by
+  have h := s.globF_eq_loFG_sub him1 him2 0 (by simpa using hre.trans_lt (by norm_num))
+  simpa using h
+
+/-- The pointwise `S`-law on the box `|Re w| < 1/30, 29/30 < Im w < 31/30` around `i`. -/
+private lemma Sector.sLaw_box (s : Sector) {w : ℂ}
+    (hw : w ∈ Set.Ioo (-1 / 30 : ℝ) (1 / 30) ×ℂ Set.Ioo (29 / 30 : ℝ) (31 / 30)) (x : E24) :
+    (w ^ 12)⁻¹ * s.globF (-w⁻¹) x = -s.sign * s.globF w x +
+      (s.sign * cexp (π * I * w * ((‖x‖ ^ 2 : ℝ) : ℂ)) +
+        (w ^ 12)⁻¹ * cexp (π * I * (-w⁻¹) * ((‖x‖ ^ 2 : ℝ) : ℂ))) := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+  have hw0 : 0 < w.im := by linarith
+  have hre : |w.re| ≤ 2 / 25 := abs_le.mpr ⟨by linarith, by linarith⟩
+  obtain ⟨hr', hi1', hi2'⟩ := neg_inv_bounds hw
+  have hw' : w ≠ 0 := fun h => by rw [h, Complex.zero_im] at hw0; exact lt_irrefl 0 hw0
+  rw [s.globF_eq_loFG_near hre (by linarith) (by linarith),
+    s.globF_eq_loFG_near hr' hi1' hi2']
+  simp only [Sector.loFG, add_apply, gaussianComplexSchwartz_apply]
+  rw [s.loF_apply_near hre (by linarith) (by linarith), s.loF_apply_near hr' hi1'.le hi2'.le,
+    coe_ofComplex hw0, coe_ofComplex (by linarith : 0 < (-w⁻¹).im), ofComplex_neg_inv hw0,
+    s.kerP_F_S_smul, s.g3P_F_S_smul, TrectDetourVertVal_const_mul, coe_ofComplex hw0]
+  field_simp
+  ring
+
+/-- `Ω_S = {Im τ > 7/10} ∩ B(5i/7, 5/7)`: the points with `Im τ > 7/10` and `Im (S • τ) > 7/10`. -/
+private def omegaS : Set ℂ := {w | 7 / 10 < w.im} ∩ Metric.ball ((5 / 7 : ℂ) * I) (5 / 7)
+
+private lemma mem_omegaS {w : ℂ} : w ∈ omegaS ↔ 7 / 10 < w.im ∧ 7 / 10 < (-w⁻¹).im := by
+  have key : ‖w - (5 / 7 : ℂ) * I‖ ^ 2 = w.re ^ 2 + w.im ^ 2 - 10 / 7 * w.im + 25 / 49 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]; simp; ring
+  obtain ⟨_, hi⟩ := neg_inv_re_im w
+  simp only [omegaS, Set.mem_inter_iff, Set.mem_ofPred_eq, Metric.mem_ball, dist_eq_norm]
+  refine and_congr_right fun h1 => ?_
+  have hden : 0 < w.re ^ 2 + w.im ^ 2 := by nlinarith [sq_nonneg w.re]
+  rw [hi, lt_div_iff₀ hden]
+  constructor
+  · intro h2
+    have h2' : ‖w - (5 / 7 : ℂ) * I‖ ^ 2 < (5 / 7) ^ 2 :=
+      pow_lt_pow_left₀ h2 (norm_nonneg _) two_ne_zero
+    rw [key] at h2'; nlinarith
+  · intro h2
+    have h2' : ‖w - (5 / 7 : ℂ) * I‖ ^ 2 < (5 / 7) ^ 2 := by rw [key]; nlinarith
+    exact lt_of_pow_lt_pow_left₀ 2 (by norm_num) h2'
+
+/-- The pointwise `S`-law on all of `Ω_S` (identity theorem from `sLaw_box`). -/
+private lemma Sector.sLaw_pt (s : Sector) {w : ℂ} (hw : w ∈ omegaS) (x : E24) :
+    (w ^ 12)⁻¹ * s.globF (-w⁻¹) x = -s.sign * s.globF w x +
+      (s.sign * cexp (π * I * w * ((‖x‖ ^ 2 : ℝ) : ℂ)) +
+        (w ^ 12)⁻¹ * cexp (π * I * (-w⁻¹) * ((‖x‖ ^ 2 : ℝ) : ℂ))) := by
+  have hopen : IsOpen omegaS :=
+    (isOpen_lt continuous_const Complex.continuous_im).inter Metric.isOpen_ball
+  have hconn : IsPreconnected omegaS :=
+    ((convex_halfSpace_im_gt _).inter (convex_ball _ _)).isPreconnected
+  have hne : ∀ w ∈ omegaS, w ≠ 0 := fun w hw h => by
+    have := hw.1; rw [Set.mem_ofPred_eq, h, Complex.zero_im] at this; linarith
+  have hev0 : ∀ {G : ℂ → 𝓢(E24, ℂ)} {w : ℂ}, SchwartzHoloAt G w →
+      DifferentiableAt ℂ (fun w => G w x) w := fun h => by
+    simpa only [iteratedFDeriv_zero_apply] using h 0 x (fun _ => 0)
+  have hf : DifferentiableOn ℂ (fun w => (w ^ 12)⁻¹ * s.globF (-w⁻¹) x) omegaS := by
+    intro w hw
+    have hw0 := hne w hw
+    have hw4 : w ^ 12 ≠ 0 := pow_ne_zero 12 hw0
+    have hS := (mem_omegaS.mp hw).2
+    have hinv : DifferentiableAt ℂ (fun w : ℂ => -w⁻¹) w := by fun_prop (disch := assumption)
+    have h1 : DifferentiableAt ℂ (fun w => s.globF (-w⁻¹) x) w :=
+      DifferentiableAt.comp (g := fun z => s.globF z x) w (hev0 (s.schwartzHoloAt_globF hS)) hinv
+    have h2 : DifferentiableAt ℂ (fun w : ℂ => (w ^ 12)⁻¹) w := by fun_prop (disch := assumption)
+    exact (h2.mul h1).differentiableWithinAt
+  have hg : DifferentiableOn ℂ (fun w => -s.sign * s.globF w x +
+      (s.sign * cexp (π * I * w * ((‖x‖ ^ 2 : ℝ) : ℂ)) +
+        (w ^ 12)⁻¹ * cexp (π * I * (-w⁻¹) * ((‖x‖ ^ 2 : ℝ) : ℂ)))) omegaS := by
+    intro w hw
+    have hw0 := hne w hw
+    have hw4 : w ^ 12 ≠ 0 := pow_ne_zero 12 hw0
+    have h1 : DifferentiableAt ℂ (fun w => s.globF w x) w := hev0 (s.schwartzHoloAt_globF hw.1)
+    have h2 : DifferentiableAt ℂ (fun w : ℂ => s.sign * cexp (π * I * w * ((‖x‖ ^ 2 : ℝ) : ℂ)) +
+        (w ^ 12)⁻¹ * cexp (π * I * (-w⁻¹) * ((‖x‖ ^ 2 : ℝ) : ℂ))) w := by
+      fun_prop (disch := assumption)
+    exact (((differentiableAt_const _).mul h1).add h2).differentiableWithinAt
+  have hI : I ∈ omegaS := mem_omegaS.mpr ⟨by simp; norm_num, by simp; norm_num⟩
+  have hev : (fun w => (w ^ 12)⁻¹ * s.globF (-w⁻¹) x) =ᶠ[𝓝 I] (fun w => -s.sign * s.globF w x +
+      (s.sign * cexp (π * I * w * ((‖x‖ ^ 2 : ℝ) : ℂ)) +
+        (w ^ 12)⁻¹ * cexp (π * I * (-w⁻¹) * ((‖x‖ ^ 2 : ℝ) : ℂ)))) := by
+    have hbox : Set.Ioo (-1 / 30 : ℝ) (1 / 30) ×ℂ Set.Ioo (29 / 30 : ℝ) (31 / 30) ∈ 𝓝 I :=
+      (isOpen_box _ _ _ _).mem_nhds (mem_box.mpr ⟨by norm_num, by norm_num, by norm_num,
+        by norm_num⟩)
+    filter_upwards [hbox] with w hw using s.sLaw_box hw x
+  exact (hf.analyticOnNhd hopen).eqOn_of_preconnected_of_eventuallyEq (hg.analyticOnNhd hopen)
+    hconn hI hev hw
+
+/-- The `S`-inhomogeneity `E_s(τ) = s e(τ) + τ⁻⁴ e(S • τ)` of `F_s`. -/
+private def Sector.sErr (s : Sector) (τ : ℍ) : 𝓢(E24, ℂ) :=
+  s.sign • gaussianComplexSchwartz τ +
+    ((τ : ℂ) ^ 12)⁻¹ • gaussianComplexSchwartz (ModularGroup.S • τ)
+
+private lemma coe_S_smul (τ : ℍ) : ((ModularGroup.S • τ : ℍ) : ℂ) = -(τ : ℂ)⁻¹ := by
+  rw [UpperHalfPlane.modular_S_smul]; simp
+
+/-- **The `S`-law of `F_s` on `Ω_S`:** `τ⁻⁴ F_s(S • τ) = -s F_s(τ) + E_s(τ)`. -/
+private lemma Sector.globF_S (s : Sector) {τ : ℍ} (h1 : 7 / 10 < τ.im)
+    (h2 : 7 / 10 < (ModularGroup.S • τ).im) :
+    ((τ : ℂ) ^ 12)⁻¹ • s.globF ((ModularGroup.S • τ : ℍ) : ℂ) =
+      (-s.sign) • s.globF τ + s.sErr τ := by
+  have hw : (τ : ℂ) ∈ omegaS :=
+    mem_omegaS.mpr ⟨h1, by rw [← coe_S_smul]; exact h2⟩
+  ext x
+  have h := s.sLaw_pt hw x
+  simp only [Sector.sErr, smul_apply, add_apply, smul_eq_mul, gaussianComplexSchwartz_apply,
+    coe_S_smul] at h ⊢
+  exact h
+
+end SLaw
+
+end
+
+/-! ### Section 5A: Fourier eigenfunction identity (PART A1) -/
+
+section FourierHi
+
+private lemma fourier_gaussian_E8c {z : ℂ} (hz : 0 < z.im) (ξ : E24) :
+    𝓕 (fun x : E24 => cexp (π * I * z * (‖x‖ ^ 2 : ℂ))) ξ =
+      (z ^ 12)⁻¹ * cexp (π * I * (-1 / z) * (‖ξ‖ ^ 2 : ℂ)) := by
+  have hb : 0 < (-((π : ℂ) * I * z)).re := by
+    have : (-((π : ℂ) * I * z)).re = π * z.im := by
+      rw [show -((π : ℂ) * I * z) = ((π : ℝ) : ℂ) * (-I * z) by ring,
+        Complex.re_ofReal_mul]
+      simp
+    rw [this]
+    exact mul_pos Real.pi_pos hz
+  have h := fourier_gaussian_innerProductSpace (V := E24) hb ξ
+  have hfin : Module.finrank ℝ E24 = 24 := by simp [E24]
+  rw [hfin] at h
+  have hfn : (fun v : E24 => cexp (-(-((π : ℂ) * I * z)) * (‖v‖ : ℂ) ^ 2)) =
+      fun x : E24 => cexp (π * I * z * (‖x‖ ^ 2 : ℂ)) := by
+    ext x; congr 1; ring
+  rw [hfn] at h
+  rw [h]
+  have hzne : z ≠ 0 := by intro h0; simp [h0] at hz
+  have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  have hdiv : (π : ℂ) / -((π : ℂ) * I * z) = I / z := by
+    field_simp
+    ring_nf
+    simp
+  have hpow : ((π : ℂ) / -((π : ℂ) * I * z)) ^ (((24 : ℕ) : ℂ) / 2) = (z ^ 12)⁻¹ := by
+    rw [hdiv, show ((24 : ℕ) : ℂ) / 2 = ((12 : ℕ) : ℂ) by norm_num, Complex.cpow_natCast, div_pow,
+      I_pow_twelve, one_div]
+  have hexp : -(π : ℂ) ^ 2 * (‖ξ‖ : ℂ) ^ 2 / -((π : ℂ) * I * z) =
+      π * I * (-1 / z) * (‖ξ‖ ^ 2 : ℂ) := by
+    field_simp
+    ring_nf
+    simp
+  rw [hpow, hexp]
+
+private lemma fourier_gaussianIntegral_E8c
+    {s : Set ℝ} (hs : MeasurableSet s)
+    {h γ : ℝ → ℂ}
+    (hh_meas : AEStronglyMeasurable h (volume.restrict s))
+    (hγ_meas : AEStronglyMeasurable γ (volume.restrict s))
+    (hγ_im : ∀ t ∈ s, 0 < (γ t).im)
+    (hint : IntegrableOn (fun t => ‖h t‖ * ((γ t).im ^ 12)⁻¹) s volume) (ξ : E24) :
+    𝓕 (fun x : E24 => ∫ t in s, h t * cexp (π * I * γ t * (‖x‖ ^ 2 : ℂ))) ξ =
+      ∫ t in s, h t * (γ t ^ 12)⁻¹ * cexp (π * I * (-1 / γ t) * (‖ξ‖ ^ 2 : ℂ)) := by
+  rw [Real.fourier_eq]
+  let K : E24 → ℝ → ℂ := fun x t =>
+    Real.fourierChar (-(inner ℝ x ξ)) • (h t * cexp (π * I * γ t * (‖x‖ ^ 2 : ℂ)))
+  have hsmul : ∀ x : E24,
+      Real.fourierChar (-(inner ℝ x ξ)) • (∫ t in s, h t * cexp (π * I * γ t * (‖x‖ ^ 2 : ℂ))) =
+        ∫ t in s, K x t := fun x => by
+    simp only [K, Circle.smul_def, smul_eq_mul]
+    exact (integral_const_mul _ _).symm
+  simp_rw [hsmul]
+  have hK_norm : ∀ x : E24, ∀ t : ℝ,
+      ‖K x t‖ = ‖h t‖ * Real.exp (-π * (γ t).im * ‖x‖ ^ 2) := by
+    intro x t
+    simp only [K, Circle.smul_def, smul_eq_mul, norm_mul, Circle.norm_coe, one_mul,
+      Complex.norm_exp]
+    congr 2
+    have : (π * I * γ t * (‖x‖ ^ 2 : ℂ)) = ((π * ‖x‖ ^ 2 : ℝ) : ℂ) * (I * γ t) := by
+      push_cast; ring
+    rw [this, Complex.re_ofReal_mul, Complex.I_mul_re]; ring
+  have hK_meas : AEStronglyMeasurable (Function.uncurry K) (volume.prod (volume.restrict s)) := by
+    have h1 : AEStronglyMeasurable (fun p : E24 × ℝ =>
+        (Real.fourierChar (-(inner ℝ p.1 ξ)) : ℂ)) (volume.prod (volume.restrict s)) :=
+      (continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+        (continuous_inner.comp (continuous_fst.prodMk continuous_const)).neg)).aestronglyMeasurable
+    have h2 : AEStronglyMeasurable (fun p : E24 × ℝ => h p.2) (volume.prod (volume.restrict s)) :=
+      hh_meas.comp_snd
+    have h3 : AEStronglyMeasurable (fun p : E24 × ℝ =>
+        cexp (π * I * γ p.2 * (‖p.1‖ ^ 2 : ℂ))) (volume.prod (volume.restrict s)) := by
+      have hg : AEStronglyMeasurable (fun p : E24 × ℝ => γ p.2)
+          (volume.prod (volume.restrict s)) := hγ_meas.comp_snd
+      have hx : AEStronglyMeasurable (fun p : E24 × ℝ => (‖p.1‖ ^ 2 : ℂ))
+          (volume.prod (volume.restrict s)) :=
+        ((Complex.continuous_ofReal.comp (continuous_norm.comp continuous_fst)).pow
+          2).aestronglyMeasurable
+      exact Complex.continuous_exp.comp_aestronglyMeasurable ((hg.const_mul (π * I)).mul hx)
+    change AEStronglyMeasurable (fun p : E24 × ℝ =>
+      (Real.fourierChar (-(inner ℝ p.1 ξ)) : ℂ) *
+        (h p.2 * cexp (π * I * γ p.2 * (‖p.1‖ ^ 2 : ℂ)))) (volume.prod (volume.restrict s))
+    exact h1.mul (h2.mul h3)
+  have hjoint : Integrable (Function.uncurry K) (volume.prod (volume.restrict s)) := by
+    rw [integrable_prod_iff' hK_meas]
+    constructor
+    · filter_upwards [ae_restrict_mem hs] with t ht
+      have hre : 0 < π * (γ t).im := mul_pos Real.pi_pos (hγ_im t ht)
+      have hint_g :
+          Integrable (fun x : E24 => ‖h t‖ * Real.exp (-(π * (γ t).im) * ‖x‖ ^ 2)) volume := by
+        have hgauss := GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (V := E24)
+          (b := ((π * (γ t).im : ℝ) : ℂ)) (by simpa using hre) 0 0
+        have hgn : Integrable (fun x : E24 => Real.exp (-(π * (γ t).im) * ‖x‖ ^ 2)) volume := by
+          refine hgauss.norm.congr (Filter.Eventually.of_forall fun x => ?_)
+          simp only [zero_mul, add_zero, Complex.norm_exp]
+          congr 1
+          have : (-((π * (γ t).im : ℝ) : ℂ) * (‖x‖ : ℂ) ^ 2) =
+              ((-(π * (γ t).im) * ‖x‖ ^ 2 : ℝ) : ℂ) := by push_cast; ring
+          rw [this, Complex.ofReal_re]
+        exact hgn.const_mul ‖h t‖
+      refine hint_g.mono' ?_ (Filter.Eventually.of_forall fun x => ?_)
+      · change AEStronglyMeasurable (fun x : E24 =>
+          (Real.fourierChar (-(inner ℝ x ξ)) : ℂ) *
+            (h t * cexp (π * I * γ t * (‖x‖ ^ 2 : ℂ)))) volume
+        have hc1 : Continuous (fun x : E24 => (Real.fourierChar (-(inner ℝ x ξ)) : ℂ)) :=
+          continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+            (continuous_inner.comp (continuous_id.prodMk continuous_const)).neg)
+        have hc2 : Continuous (fun x : E24 => h t * cexp (π * I * γ t * (‖x‖ ^ 2 : ℂ))) :=
+          continuous_const.mul (Complex.continuous_exp.comp
+            (continuous_const.mul ((Complex.continuous_ofReal.comp continuous_norm).pow 2)))
+        exact (hc1.mul hc2).aestronglyMeasurable
+      · simp only [Function.uncurry, hK_norm, neg_mul]; exact le_rfl
+    · refine hint.congr ?_
+      filter_upwards [ae_restrict_mem hs] with t ht
+      have hre : 0 < π * (γ t).im := mul_pos Real.pi_pos (hγ_im t ht)
+      have hfin : Module.finrank ℝ E24 = 24 := by simp [E24]
+      have hgauss := GaussianFourier.integral_rexp_neg_mul_sq_norm (V := E24) hre
+      rw [hfin] at hgauss
+      have heval : ∫ x : E24, ‖K x t‖ = ‖h t‖ * ((γ t).im ^ 12)⁻¹ := by
+        simp_rw [hK_norm, show ∀ x : E24, -π * (γ t).im * ‖x‖ ^ 2 = -(π * (γ t).im) * ‖x‖ ^ 2 by
+          intro x; ring]
+        rw [integral_const_mul, hgauss]
+        have hpi : π ≠ 0 := Real.pi_ne_zero
+        have him : (γ t).im ≠ 0 := (hγ_im t ht).ne'
+        rw [show ((24 : ℕ) : ℝ) / 2 = ((12 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+        congr 1
+        field_simp
+      exact heval.symm
+  rw [integral_integral_swap hjoint]
+  refine setIntegral_congr_fun hs fun t ht => ?_
+  have h1 : (∫ x : E24, K x t) = h t * 𝓕 (fun x : E24 => cexp (π * I * γ t * (‖x‖ ^ 2 : ℂ))) ξ := by
+    rw [Real.fourier_eq, ← integral_const_mul]
+    congr 1; ext x
+    simp only [K, Circle.smul_def, smul_eq_mul]
+    ring
+  rw [h1, fourier_gaussian_E8c (hγ_im t ht) ξ]
+  ring
+
+/-- FTC along a `C¹` path for a function with a primitive. -/
+private lemma integral_comp_mul_deriv_eq_sub {U : Set ℂ} {G k : ℂ → ℂ}
+    (hG : ∀ z ∈ U, HasDerivAt G (k z) z) (hk : ContinuousOn k U)
+    {p p' : ℝ → ℂ} {a b : ℝ} (hp : ∀ t ∈ Set.uIcc a b, HasDerivAt p (p' t) t)
+    (hp' : ContinuousOn p' (Set.uIcc a b)) (hpU : ∀ t ∈ Set.uIcc a b, p t ∈ U) :
+    ∫ t in a..b, k (p t) * p' t = G (p b) - G (p a) := by
+  refine intervalIntegral.integral_eq_sub_of_hasDerivAt (f := G ∘ p)
+    (fun t ht => (hG _ (hpU t ht)).comp t (hp t ht)) ?_
+  refine ContinuousOn.intervalIntegrable (ContinuousOn.mul ?_ hp')
+  exact hk.comp (fun t ht => (hp t ht).continuousAt.continuousWithinAt) fun t ht => hpU t ht
+
+/-- The half-strip on which the Fourier contour deformation takes place. -/
+private def fourierStrip : Set ℂ := Set.Ioo (-11 / 10 : ℝ) (11 / 10) ×ℂ Set.Ioi (2 / 5 : ℝ)
+
+private lemma mem_fourierStrip {z : ℂ} :
+    z ∈ fourierStrip ↔ -11 / 10 < z.re ∧ z.re < 11 / 10 ∧ 2 / 5 < z.im := by
+  simp only [fourierStrip, Complex.mem_reProdIm, Set.mem_Ioo, Set.mem_Ioi, and_assoc]
+
+/-- Two vertical rays `Re = 0`, `Re = σ` (`|σ| ≤ 1`) from height `1`: the difference of the ray
+integrals of `k` is the increment of a primitive `G` of `k` on `fourierStrip`, provided the
+horizontal integrals at height `T` vanish as `T → ∞`. -/
+private lemma ray_pair_eq {σ : ℝ} (hσ : |σ| ≤ 1) {G k : ℂ → ℂ}
+    (hG : ∀ z ∈ fourierStrip, HasDerivAt G (k z) z) (hk : ContinuousOn k fourierStrip)
+    (h0 : IntegrableOn (fun u : ℝ => k (I * u)) (Set.Ioi 1))
+    (h1 : IntegrableOn (fun u : ℝ => k (σ + I * u)) (Set.Ioi 1))
+    (hdec : Tendsto (fun T : ℝ => ∫ x in (0 : ℝ)..σ, k (x + I * T)) atTop (𝓝 0)) :
+    I * ∫ u in Set.Ioi (1 : ℝ), (k (I * u) - k (σ + I * u)) = G (σ + I) - G I := by
+  have hmem : ∀ c x : ℝ, |c| ≤ 1 → 1 ≤ x → (c : ℂ) + I * x ∈ fourierStrip := by
+    intro c x hc hx
+    rw [mem_fourierStrip]
+    have := abs_le.mp hc
+    simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, Complex.I_im,
+      Complex.ofReal_im, zero_mul, mul_zero, sub_zero, add_zero, Complex.add_im, Complex.mul_im,
+      one_mul, zero_add]
+    refine ⟨by linarith, by linarith, by linarith⟩
+  have hV : ∀ c : ℝ, |c| ≤ 1 → ∀ T : ℝ, 1 ≤ T →
+      I * ∫ u in (1 : ℝ)..T, k (c + I * u) = G (c + I * T) - G (c + I) := by
+    intro c hc T hT
+    have h := integral_comp_mul_deriv_eq_sub hG hk (p := fun u : ℝ => (c : ℂ) + I * u)
+      (p' := fun _ => I) (a := 1) (b := T)
+      (fun t _ => by
+        simpa using ((hasDerivAt_id (t : ℝ)).ofReal_comp.const_mul I).const_add (c : ℂ))
+      continuousOn_const (fun t ht => hmem c t hc (by
+        rw [Set.uIcc_of_le hT] at ht; exact ht.1))
+    rw [← intervalIntegral.integral_const_mul]
+    simpa [mul_comm] using h
+  have hH : ∀ T : ℝ, 1 ≤ T →
+      ∫ x in (0 : ℝ)..σ, k (x + I * T) = G (σ + I * T) - G (I * T) := by
+    intro T hT
+    have h := integral_comp_mul_deriv_eq_sub hG hk (p := fun x : ℝ => (x : ℂ) + I * T)
+      (p' := fun _ => 1) (a := 0) (b := σ)
+      (fun t _ => by simpa using ((hasDerivAt_id (t : ℝ)).ofReal_comp).add_const (I * (T : ℂ)))
+      continuousOn_const (fun t ht => by
+        have : |t| ≤ 1 := by
+          rcases le_total 0 σ with h | h
+          · rw [Set.uIcc_of_le h] at ht; rw [abs_le]; constructor <;> linarith [ht.1, ht.2,
+              (abs_le.mp hσ).2]
+          · rw [Set.uIcc_of_ge h] at ht; rw [abs_le]; constructor <;> linarith [ht.1, ht.2,
+              (abs_le.mp hσ).1]
+        have hm := hmem t T this hT
+        simpa [mul_comm] using hm)
+    simpa using h
+  have hlim₁ : Tendsto (fun T : ℝ => I * ((∫ u in (1 : ℝ)..T, k (I * u)) -
+      ∫ u in (1 : ℝ)..T, k (σ + I * u))) atTop
+      (𝓝 (I * ((∫ u in Set.Ioi (1 : ℝ), k (I * u)) - ∫ u in Set.Ioi (1 : ℝ), k (σ + I * u)))) := by
+    refine tendsto_const_nhds.mul (Tendsto.sub ?_ ?_)
+    · exact intervalIntegral_tendsto_integral_Ioi 1 h0 tendsto_id
+    · exact intervalIntegral_tendsto_integral_Ioi 1 h1 tendsto_id
+  have hlim₂ : Tendsto (fun T : ℝ => I * ((∫ u in (1 : ℝ)..T, k (I * u)) -
+      ∫ u in (1 : ℝ)..T, k (σ + I * u))) atTop (𝓝 (G (σ + I) - G I - 0)) := by
+    refine (tendsto_const_nhds.sub hdec).congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with T hT
+    have e0 := hV 0 (by simp) T hT
+    have e1 := hV σ hσ T hT
+    simp only [Complex.ofReal_zero, zero_add] at e0
+    rw [mul_sub, e0, e1, hH T hT]
+    ring
+  have := tendsto_nhds_unique hlim₁ hlim₂
+  rw [integral_sub h0 h1, this, sub_zero]
+
+
+private lemma fourier_gaussianIntegral {s : Set ℝ} (hs : MeasurableSet s) {h γ : ℝ → ℂ}
+    (hh_meas : AEStronglyMeasurable h (volume.restrict s))
+    (hγ_meas : AEStronglyMeasurable γ (volume.restrict s))
+    (hγ_im : ∀ t ∈ s, 0 < (γ t).im)
+    (hint : IntegrableOn (fun t => ‖h t‖ * ((γ t).im ^ 12)⁻¹) s volume) (ξ : E24) :
+    𝓕 (fun x : E24 => ∫ t in s, h t * cexp (π * I * γ t * ((‖x‖ ^ 2 : ℝ) : ℂ))) ξ =
+      ∫ t in s, h t * (γ t ^ 12)⁻¹ * cexp (π * I * (-1 / γ t) * ((‖ξ‖ ^ 2 : ℝ) : ℂ)) := by
+  have e : ∀ y : E24, (((‖y‖ ^ 2 : ℝ)) : ℂ) = ((‖y‖ : ℂ) ^ 2) := fun y => by push_cast; ring
+  simp only [e]
+  exact fourier_gaussianIntegral_E8c hs hh_meas hγ_meas hγ_im hint ξ
+
+/-- For `Im τ > 3`, every orbit point of `τ` with imaginary part `> 1/3` is an integer
+translate of `τ`. -/
+private lemma orbit_eq_vadd_of_three {τ : ℍ} (hτ : 3 < τ.im) (γ : SL(2, ℤ))
+    (hw : 1 / 3 < (γ • τ).im) : ∃ m : ℤ, γ • τ = (m : ℝ) +ᵥ τ := by
+  obtain ⟨hDpos, _, him⟩ := sl2z_re_im_eq γ τ
+  by_cases hc : γ 1 0 = 0
+  · have hdet : γ 0 0 * γ 1 1 - γ 0 1 * γ 1 0 = 1 := by
+      have hd := γ.2; rw [Matrix.det_fin_two] at hd; exact hd
+    rw [hc, mul_zero, sub_zero] at hdet
+    have hd_cases : (γ 0 0 = 1 ∧ γ 1 1 = 1) ∨ (γ 0 0 = -1 ∧ γ 1 1 = -1) :=
+      Int.mul_eq_one_iff_eq_one_or_neg_one.mp hdet
+    refine ⟨γ 0 1 * γ 1 1, ?_⟩
+    apply UpperHalfPlane.ext
+    rw [UpperHalfPlane.coe_specialLinearGroup_apply, UpperHalfPlane.coe_vadd]
+    rcases hd_cases with ⟨ha, hd⟩ | ⟨ha, hd⟩ <;> simp [ha, hd, hc] <;> ring
+  · exfalso
+    rw [him] at hw
+    have hc2 : (1 : ℝ) ≤ ((γ 1 0 : ℤ) : ℝ) ^ 2 := by
+      have h1 : (1 : ℤ) ≤ (γ 1 0) ^ 2 := by nlinarith [Int.one_le_abs hc, sq_abs (γ 1 0)]
+      exact_mod_cast h1
+    have hDge : τ.im ^ 2 ≤
+        ((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)) ^ 2 + ((γ 1 0 : ℤ) * τ.im) ^ 2 := by
+      nlinarith [sq_nonneg ((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)), sq_pos_of_pos τ.im_pos]
+    have hle : τ.im / (((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)) ^ 2 + ((γ 1 0 : ℤ) * τ.im) ^ 2) ≤
+        1 / τ.im := by
+      rw [div_le_div_iff₀ hDpos τ.im_pos]; nlinarith
+    have hinv : 1 / τ.im < 1 / 3 := by
+      rw [div_lt_div_iff₀ τ.im_pos (by norm_num)]; linarith
+    linarith
+
+/-- For `Im τ > 3`, a point with `Im z > 1/3` and `Im z ≠ Im τ` is off the orbit of `τ`. -/
+private lemma orbit_disjoint_of_three {τ : ℍ} (hτ : 3 < τ.im) {z : ℍ} (hz : 1 / 3 < z.im)
+    (hne : z.im ≠ τ.im) (γ : SL(2, ℤ)) : z ≠ γ • τ := by
+  rintro rfl
+  obtain ⟨m, hm⟩ := orbit_eq_vadd_of_three hτ γ hz
+  exact hne (by rw [hm]; simp)
+
+private lemma Sector.kerP_z_vadd_one (s : Sector) (p : Part) (τ z : ℍ) :
+    s.kerP p τ ((1 : ℝ) +ᵥ z) = s.sign * s.kerP p τ z := by
+  have hBm : ∀ w : ℍ, BMinusKer τ ((1 : ℝ) +ᵥ w) = -BMinusKer τ w := fun w =>
+    BMinusKer_z_vadd_one τ w
+  have hAm : ∀ w : ℍ, AMinusKer τ w = PhiMinus τ w - π * I * (τ : ℂ) * BMinusKer τ w :=
+    fun w => by unfold PhiMinus; ring
+  cases p
+  · cases s
+    · simpa [Sector.kerP, Sector.Aker, Sector.sign] using APlusKer_z_vadd_one τ z
+    · simp only [Sector.kerP, Sector.Aker, Sector.sign]
+      rw [hAm, hAm, PhiMinus_z_vadd_one, hBm]; ring
+  · cases s
+    · simpa [Sector.kerP, Sector.Bker, Sector.sign] using BPlusKer_z_vadd_one τ z
+    · simp only [Sector.kerP, Sector.Bker, Sector.sign]; rw [hBm]; ring
+  · exact s.phi_z_vadd_one τ z
+
+private lemma ofComplex_one_add {w : ℂ} (hw : 0 < w.im) :
+    ofComplex (1 + w) = (1 : ℝ) +ᵥ ofComplex w := by
+  have hw1 : 0 < (1 + w).im := by simpa using hw
+  apply UpperHalfPlane.ext
+  rw [UpperHalfPlane.coe_vadd, UpperHalfPlane.ofComplex_apply_of_im_pos hw1,
+    UpperHalfPlane.ofComplex_apply_of_im_pos hw]
+  push_cast; ring
+
+/-- Shift by `σ = ±1` in `z` multiplies a kernel by the sector sign. -/
+private lemma Sector.kerP_ofComplex_add (s : Sector) (p : Part) (τ : ℍ) {σ : ℝ}
+    (hσ : σ = 1 ∨ σ = -1) {w : ℂ} (hw : 0 < w.im) :
+    s.kerP p τ (ofComplex ((σ : ℂ) + w)) = s.sign * s.kerP p τ (ofComplex w) := by
+  rcases hσ with rfl | rfl
+  · rw [Complex.ofReal_one, ofComplex_one_add hw, s.kerP_z_vadd_one]
+  · have hw' : 0 < ((((-1 : ℝ) : ℂ)) + w).im := by simpa using hw
+    have h := s.kerP_z_vadd_one p τ (ofComplex ((((-1 : ℝ) : ℂ)) + w))
+    rw [← ofComplex_one_add hw', show (1 : ℂ) + ((((-1 : ℝ) : ℂ)) + w) = w by push_cast; ring] at h
+    rw [h, ← mul_assoc, ← sq, s.sign_sq, one_mul]
+
+/-- `g3P` through the `S`-relation, for a complex argument. -/
+private lemma Sector.g3P_ofComplex (s : Sector) (p : Part) (τ : ℍ) {w : ℂ} (hw : 0 < w.im) :
+    s.g3P p τ (ofComplex w) = s.sign * w ^ 10 * s.kerP p τ (ofComplex (-w⁻¹)) := by
+  rw [s.g3P_def, coe_ofComplex hw, ofComplex_neg_inv hw]
+
+private lemma norm_cexp_piI_le_one {a : ℂ} (ha : 0 ≤ a.im) {ρ : ℝ} (hρ : 0 ≤ ρ) :
+    ‖cexp (π * I * a * ρ)‖ ≤ 1 := by
+  rw [Complex.norm_exp]
+  apply Real.exp_le_one_iff.mpr
+  have : (π * I * a * (ρ : ℂ)).re = -(π * a.im * ρ) := by
+    simp [Complex.mul_re, Complex.mul_im]
+  rw [this]
+  have := mul_nonneg (mul_nonneg Real.pi_pos.le ha) hρ
+  linarith
+
+private lemma im_neg_inv_nonneg {w : ℂ} (hw : 0 ≤ w.im) : 0 ≤ (-w⁻¹).im := by
+  rw [Complex.neg_im, Complex.inv_im, neg_div, neg_neg]
+  exact div_nonneg hw (Complex.normSq_nonneg _)
+
+/-- Uniform decay of the kernels high above `τ` in any column. -/
+private lemma Sector.exists_bound_kerP_high (s : Sector) (p : Part) {τ : ℍ} (hτ : 1 / 2 ≤ τ.im)
+    (hre : |τ.re| ≤ 1 / 2) :
+    ∃ C T₀ : ℝ, 0 < C ∧ ∀ z : ℍ, T₀ ≤ z.im → ‖s.kerP p τ z‖ ≤ C * Real.exp (-π * z.im) := by
+  obtain ⟨M₀, c, hM₀, hc, hD⟩ := exists_denom_bounds_high_z
+  obtain ⟨C, hC, hK⟩ := kernel_bounds_of_denom_bounds (R := 1 / 2) (by norm_num) hc
+  refine ⟨C, τ.im + M₀, hC, fun z hz => ?_⟩
+  have h := hK τ z hτ (by linarith) hre (hD τ z hτ hz)
+  cases s <;> cases p
+  · exact h.1
+  · exact h.2.1
+  · exact h.2.2.1
+  · exact h.2.2.2.1
+  · exact h.2.2.2.2.1
+  · exact h.2.2.2.2.2
+
+/-- Holomorphic extension across finitely many removable points. -/
+private lemma exists_differentiableOn_extend {H : ℂ → ℂ} (sf : Finset ℂ) :
+    ∀ {U : Set ℂ}, IsOpen U → DifferentiableOn ℂ H (U \ (sf : Set ℂ)) →
+      (∀ c ∈ sf, ∃ L : ℂ, Tendsto H (𝓝[≠] c) (𝓝 L)) →
+      ∃ G : ℂ → ℂ, DifferentiableOn ℂ G U ∧ ∀ w, w ∉ sf → G w = H w := by
+  induction sf using Finset.induction_on with
+  | empty => intro U _ hd _; exact ⟨H, by simpa using hd, fun _ _ => rfl⟩
+  | @insert c sf' hnot ih =>
+    intro U hU hd hlim
+    have hU' : IsOpen (U \ {c}) := hU.sdiff isClosed_singleton
+    have hd' : DifferentiableOn ℂ H ((U \ {c}) \ (sf' : Set ℂ)) :=
+      hd.mono fun w hw => by
+        simp only [Set.mem_sdiff, Finset.coe_insert, Set.mem_insert_iff, not_or] at hw ⊢
+        exact ⟨hw.1.1, hw.1.2, hw.2⟩
+    obtain ⟨G₁, hG₁_diff, hG₁_eq⟩ :=
+      ih hU' hd' (fun x hx => hlim x (Finset.mem_insert_of_mem hx))
+    obtain ⟨L, hL⟩ := hlim c (Finset.mem_insert_self c sf')
+    by_cases hcU : c ∈ U
+    · let G : ℂ → ℂ := Function.update G₁ c L
+      have hG₁_tend : Tendsto G₁ (𝓝[≠] c) (𝓝 L) := by
+        refine hL.congr' ?_
+        have hopen : IsOpen ((sf' : Set ℂ)ᶜ) := sf'.finite_toSet.isClosed.isOpen_compl
+        filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds hnot)] with w hw
+        exact (hG₁_eq w hw).symm
+      have hG_diff : DifferentiableOn ℂ G U := by
+        rw [← Complex.differentiableOn_compl_singleton_and_continuousAt_iff (hU.mem_nhds hcU)]
+        exact ⟨hG₁_diff.congr fun w hw => Function.update_of_ne hw.2 L G₁,
+          continuousAt_update_same.mpr hG₁_tend⟩
+      refine ⟨G, hG_diff, fun w hw => ?_⟩
+      have hne : w ≠ c := fun h => hw (h ▸ Finset.mem_insert_self c sf')
+      have hns' : w ∉ sf' := fun h => hw (Finset.mem_insert_of_mem h)
+      simp only [G]; rw [Function.update_of_ne hne, hG₁_eq w hns']
+    · refine ⟨G₁, hG₁_diff.mono fun w hw => ⟨hw, fun h => hcU (h ▸ hw)⟩,
+        fun w hw => hG₁_eq w fun h => hw (Finset.mem_insert_of_mem h)⟩
+
+/-- Removable singularity of an `A`/`B` kernel at the translates `τ ± 1` and `τ`. -/
+private lemma Sector.exists_tendsto_kerP_at (s : Sector) {p : Part} (hp : p ≠ .F) {τ : ℍ}
+    (hτ : 1 < τ.im) {n : ℤ} (hn : n = 0 ∨ n = 1 ∨ n = -1) :
+    ∃ L : ℂ, Tendsto (fun w => s.kerP p τ (ofComplex w)) (𝓝[≠] ((τ : ℂ) + n)) (𝓝 L) := by
+  have h4 : E₄ τ ≠ 0 := E₄_ne_zero_of_im_gt_one hτ
+  have h6 : E₆ τ ≠ 0 := E₆_ne_zero_of_im_gt_one hτ
+  obtain ⟨L, hL⟩ : ∃ L : ℂ, Tendsto (fun w => s.kerP p τ (ofComplex w)) (𝓝[≠] (τ : ℂ)) (𝓝 L) := by
+    cases p
+    · exact s.exists_tendsto_Aker_at_self h4 h6
+    · exact s.exists_tendsto_Bker_at_self h4 h6
+    · exact absurd rfl hp
+  rcases hn with rfl | hn
+  · simpa using ⟨L, hL⟩
+  have hσ : ((n : ℝ) = 1 ∨ (n : ℝ) = -1) := by rcases hn with rfl | rfl <;> norm_num
+  have hshift : Tendsto (fun w : ℂ => w - n) (𝓝[≠] ((τ : ℂ) + n)) (𝓝[≠] (τ : ℂ)) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+    · have : Tendsto (fun w : ℂ => w - n) (𝓝 ((τ : ℂ) + n)) (𝓝 ((τ : ℂ) + n - n)) :=
+        (continuous_id.sub continuous_const).tendsto _
+      simpa using this.mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with w hw
+      simp only [Set.mem_compl_iff, Set.mem_singleton_iff] at hw ⊢
+      intro h; exact hw (by rw [← h]; ring)
+  refine ⟨s.sign * L, (tendsto_const_nhds.mul (hL.comp hshift)).congr' ?_⟩
+  have hopen : IsOpen {w : ℂ | 0 < (w - n).im} :=
+    isOpen_lt continuous_const (Complex.continuous_im.comp (continuous_id.sub continuous_const))
+  have hmem : ((τ : ℂ) + n) ∈ {w : ℂ | 0 < (w - n).im} := by simpa using τ.im_pos
+  filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds hmem)] with w hw
+  simp only [Function.comp_apply]
+  have h := s.kerP_ofComplex_add p τ hσ (w := w - n) hw
+  rw [show ((n : ℝ) : ℂ) + (w - n) = w by push_cast; ring] at h
+  exact h.symm
+
+/-- Off the three translates `τ, τ ± 1`, an `A`/`B` kernel extends holomorphically to the whole
+Fourier strip (`|Re τ| ≤ 1/2`, `Im τ > 3`). -/
+private lemma Sector.exists_ext_kerP (s : Sector) {p : Part} (hp : p ≠ .F) {τ : ℍ}
+    (hτ : 3 < τ.im) (hre : |τ.re| ≤ 1 / 2) :
+    ∃ φ' : ℂ → ℂ, DifferentiableOn ℂ φ' fourierStrip ∧
+      ∀ z ∈ fourierStrip, z.im ≠ τ.im → φ' z = s.kerP p τ (ofComplex z) := by
+  classical
+  let sf : Finset ℂ := {(τ : ℂ) + ((0 : ℤ) : ℂ), (τ : ℂ) + ((1 : ℤ) : ℂ), (τ : ℂ) + ((-1 : ℤ) : ℂ)}
+  have hopen : IsOpen fourierStrip := isOpen_Ioo.reProdIm isOpen_Ioi
+  have hd : DifferentiableOn ℂ (fun w => s.kerP p τ (ofComplex w))
+      (fourierStrip \ (sf : Set ℂ)) := by
+    intro w ⟨hw, hws⟩
+    have hw' := mem_fourierStrip.mp hw
+    have him : 0 < w.im := by linarith [hw'.2.2]
+    have hdisj : ∀ γ : SL(2, ℤ), ofComplex w ≠ γ • τ := by
+      intro γ heq
+      have h13 : 1 / 3 < (γ • τ).im := by
+        rw [← heq, (ofComplex_re_im him).2]; linarith [hw'.2.2]
+      obtain ⟨m, hm⟩ := orbit_eq_vadd_of_three hτ γ h13
+      have hwm : w = (τ : ℂ) + m := by
+        have := congrArg (fun z : ℍ => (z : ℂ)) (heq.trans hm)
+        simp only [coe_ofComplex him, UpperHalfPlane.coe_vadd] at this
+        rw [this]; push_cast; ring
+      have hre' : w.re = τ.re + m := by rw [hwm]; simp
+      have hm1 : m = 0 ∨ m = 1 ∨ m = -1 := by
+        have := abs_le.mp hre
+        have hlo : (-2 : ℝ) < m := by linarith [hw'.1]
+        have hhi : (m : ℝ) < 2 := by linarith [hw'.2.1]
+        have : -2 < m := by exact_mod_cast hlo
+        have : m < 2 := by exact_mod_cast hhi
+        omega
+      apply hws
+      rcases hm1 with rfl | rfl | rfl <;> simp [sf, hwm]
+    have := s.differentiableAt_kerP_z p hdisj
+    rw [coe_ofComplex him] at this
+    exact this.differentiableWithinAt
+  obtain ⟨G, hG, hGeq⟩ := exists_differentiableOn_extend sf hopen hd (by
+    intro c hc
+    simp only [sf, Finset.mem_insert, Finset.mem_singleton] at hc
+    rcases hc with rfl | rfl | rfl
+    · exact s.exists_tendsto_kerP_at hp (by linarith) (Or.inl rfl)
+    · exact s.exists_tendsto_kerP_at hp (by linarith) (Or.inr (Or.inl rfl))
+    · exact s.exists_tendsto_kerP_at hp (by linarith) (Or.inr (Or.inr rfl)))
+  refine ⟨G, hG, fun z _ hne => hGeq z ?_⟩
+  simp only [sf, Finset.mem_insert, Finset.mem_singleton]
+  rintro (h | h | h) <;> exact hne (by rw [h]; simp)
+
+private lemma inv_ofReal_add_I_re_im (y : ℝ) :
+    (((y : ℂ) + I)⁻¹).re = y / (y ^ 2 + 1) ∧ (((y : ℂ) + I)⁻¹).im = -(1 / (y ^ 2 + 1)) := by
+  have h : Complex.normSq ((y : ℂ) + I) = y ^ 2 + 1 := by
+    rw [Complex.normSq_apply]; simp; ring
+  rw [Complex.inv_re, Complex.inv_im, h]
+  simp [div_eq_mul_inv]
+
+private lemma bounds_of_abs_le_one {y : ℝ} (hy : |y| ≤ 1) :
+    |y / (y ^ 2 + 1)| ≤ 1 / 2 ∧ 1 / 2 ≤ 1 / (y ^ 2 + 1) ∧ 1 / (y ^ 2 + 1) ≤ 1 := by
+  have hD : 0 < y ^ 2 + 1 := by positivity
+  have hy2 : y ^ 2 ≤ 1 := by nlinarith [sq_abs y, abs_nonneg y]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [abs_div, abs_of_pos hD, div_le_iff₀ hD]
+    nlinarith [sq_nonneg (|y| - 1), sq_abs y]
+  · rw [div_le_div_iff₀ (by norm_num) hD]; linarith
+  · rw [div_le_one hD]; nlinarith
+
+/-- The arc `x ↦ σ - (x + σ + i)⁻¹`, `x ∈ [-σ, 0]`, lies in the Fourier strip at height `≤ 1`. -/
+private lemma arcU_mem {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) {x : ℝ} (hx : x ∈ Set.uIcc (-σ) 0) :
+    (σ : ℂ) - ((x : ℂ) + σ + I)⁻¹ ∈ fourierStrip ∧
+      ((σ : ℂ) - ((x : ℂ) + σ + I)⁻¹).im ≤ 1 := by
+  have e : (x : ℂ) + σ + I = ((x + σ : ℝ) : ℂ) + I := by push_cast; ring
+  rw [e, mem_fourierStrip]
+  obtain ⟨hr, hi⟩ := inv_ofReal_add_I_re_im (x + σ)
+  simp only [Complex.sub_re, Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im, hr, hi]
+  rcases hσ with rfl | rfl
+  · rw [Set.uIcc_of_le (by norm_num)] at hx
+    have hy0 : 0 ≤ x + 1 := by linarith [hx.1]
+    obtain ⟨hq, h1, h2⟩ := bounds_of_abs_le_one (y := x + 1)
+      (abs_le.mpr ⟨by linarith, by linarith [hx.2]⟩)
+    have hq0 : 0 ≤ (x + 1) / ((x + 1) ^ 2 + 1) := div_nonneg hy0 (by positivity)
+    have := abs_le.mp hq
+    refine ⟨⟨by linarith, by linarith, by linarith⟩, by linarith⟩
+  · rw [Set.uIcc_of_ge (by norm_num)] at hx
+    have hy0 : x + -1 ≤ 0 := by linarith [hx.2]
+    obtain ⟨hq, h1, h2⟩ := bounds_of_abs_le_one (y := x + -1)
+      (abs_le.mpr ⟨by linarith [hx.1], by linarith⟩)
+    have hq0 : (x + -1) / ((x + -1) ^ 2 + 1) ≤ 0 :=
+      div_nonpos_of_nonpos_of_nonneg hy0 (by positivity)
+    have := abs_le.mp hq
+    refine ⟨⟨by linarith, by linarith, by linarith⟩, by linarith⟩
+
+/-- The arc `x ↦ -(x - σ + i)⁻¹`, `x ∈ [σ, 0]`, lies in the Fourier strip at height `≤ 1`. -/
+private lemma arcV_mem {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) {x : ℝ} (hx : x ∈ Set.uIcc σ 0) :
+    -((x : ℂ) - σ + I)⁻¹ ∈ fourierStrip ∧ (-((x : ℂ) - σ + I)⁻¹).im ≤ 1 := by
+  have e : (x : ℂ) - σ + I = ((x - σ : ℝ) : ℂ) + I := by push_cast; ring
+  rw [e, mem_fourierStrip]
+  obtain ⟨hr, hi⟩ := inv_ofReal_add_I_re_im (x - σ)
+  simp only [Complex.neg_re, Complex.neg_im, hr, hi]
+  have hy : |x - σ| ≤ 1 := by
+    rcases hσ with rfl | rfl
+    · rw [Set.uIcc_of_ge (by norm_num)] at hx
+      exact abs_le.mpr ⟨by linarith [hx.1], by linarith [hx.2]⟩
+    · rw [Set.uIcc_of_le (by norm_num)] at hx
+      exact abs_le.mpr ⟨by linarith [hx.1], by linarith [hx.2]⟩
+  obtain ⟨hq, h1, h2⟩ := bounds_of_abs_le_one hy
+  have := abs_le.mp hq
+  refine ⟨⟨by linarith, by linarith, by linarith⟩, by linarith⟩
+
+private lemma alg_ray (σ : ℝ) (hσ : σ = 1 ∨ σ = -1) {u : ℝ} (hu : 0 < u) :
+    ((u : ℂ) ^ 12)⁻¹ * ((((-σ : ℝ) : ℂ) + I / u) ^ 12)⁻¹ = (((σ : ℂ) + I * u) ^ 12)⁻¹ ∧
+      -1 / (((-σ : ℝ) : ℂ) + I / u) = (σ : ℂ) + -((σ : ℂ) + I * u)⁻¹ := by
+  have hu0 : (u : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hu.ne'
+  have hfac : (((-σ : ℝ) : ℂ) + I / u) = (I * σ / u) * ((σ : ℂ) + I * u) := by
+    rcases hσ with rfl | rfl <;> field_simp <;> push_cast <;> ring_nf <;> simp [Complex.I_sq]
+  have hIσ : (I * σ) ^ 12 = 1 := by
+    rcases hσ with rfl | rfl <;> push_cast <;> ring_nf <;> simp [I_pow_twelve]
+  refine ⟨?_, ?_⟩
+  · rw [hfac, mul_pow, div_pow, hIσ, mul_inv, ← mul_assoc, one_div, inv_inv,
+      inv_mul_cancel₀ (pow_ne_zero 12 hu0), one_mul]
+  · have hne : (σ : ℂ) + I * u ≠ 0 := by
+      intro h; have := congrArg Complex.im h
+      exact hu.ne' (by simpa using this)
+    have hσ0 : (σ : ℂ) ≠ 0 := by rcases hσ with rfl | rfl <;> norm_num
+    have hσ2 : (σ : ℂ) ^ 2 = 1 := by rcases hσ with rfl | rfl <;> norm_num
+    rw [hfac]
+    field_simp
+    linear_combination ((u : ℂ) - I * σ) * hσ2 + (-(u : ℂ) * σ ^ 2) * Complex.I_sq
+
+private lemma alg_arcU (σ : ℝ) (hσ : σ = 1 ∨ σ = -1) (x : ℝ) :
+    (((σ : ℂ) - ((x : ℂ) + σ + I)⁻¹) ^ 12)⁻¹ * ((((x : ℂ) + σ + I)) ^ 2)⁻¹ =
+        ((x : ℂ) + σ + I) ^ 10 * (((x : ℂ) + I) ^ 12)⁻¹ ∧
+      (σ : ℂ) + -((σ : ℂ) - ((x : ℂ) + σ + I)⁻¹)⁻¹ = -1 / ((x : ℂ) + I) := by
+  set z' : ℂ := (x : ℂ) + σ + I with hz'
+  have hz : z' ≠ 0 := by intro h; have := congrArg Complex.im h; simp [z'] at this
+  have hx : ((x : ℂ) + I) ≠ 0 := by intro h; have := congrArg Complex.im h; simp at this
+  have hpu : (σ : ℂ) - z'⁻¹ = σ * ((x : ℂ) + I) / z' := by
+    field_simp; rcases hσ with rfl | rfl <;> simp only [z'] <;> push_cast <;> ring
+  have hσ4 : (σ : ℂ) ^ 12 = 1 := by rcases hσ with rfl | rfl <;> norm_num
+  have hσ2 : (σ : ℂ) ^ 2 = 1 := by rcases hσ with rfl | rfl <;> norm_num
+  have hσ0 : (σ : ℂ) ≠ 0 := by rcases hσ with rfl | rfl <;> norm_num
+  refine ⟨?_, ?_⟩
+  · rw [hpu, div_pow, mul_pow, hσ4, one_mul]
+    field_simp
+  · rw [hpu]
+    field_simp
+    simp only [z']
+    rcases hσ with rfl | rfl <;> push_cast <;> ring
+
+private lemma norm_inv_pow_four_le_one {w : ℂ} (hw : 1 ≤ w.im) : ‖(w ^ 12)⁻¹‖ ≤ 1 := by
+  rw [norm_inv, norm_pow]
+  exact inv_le_one_of_one_le₀ (one_le_pow₀ (hw.trans ((le_abs_self _).trans
+    (Complex.abs_im_le_norm w))))
+
+private lemma norm_inv_ofReal_pow_four_le_one {u : ℝ} (hu : 1 ≤ u) : ‖((u : ℂ) ^ 12)⁻¹‖ ≤ 1 := by
+  rw [norm_inv, norm_pow, Complex.norm_real, Real.norm_of_nonneg (by linarith)]
+  exact inv_le_one_of_one_le₀ (one_le_pow₀ hu)
+
+/-- **Key contour identity.** For `σ = ±1`, the Fourier transform of the left (`σ = 1`) or right
+(`σ = -1`) half of the height-`1` rectangular operator is `sign` times the other half. -/
+private lemma Sector.fourier_key (s : Sector) {p : Part} (hp : p ≠ .F) {τ : ℍ} (hτ : 3 < τ.im)
+    (hre : |τ.re| ≤ 1 / 2) {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) {ρ : ℝ} (hρ : 0 ≤ ρ) :
+    -s.sign * I * (∫ u in Set.Ioi (1 : ℝ), ((u : ℂ) ^ 12)⁻¹ * s.kerP p τ (ofComplex (I * u)) *
+        ((((-σ : ℝ) : ℂ) + I / u) ^ 12)⁻¹ *
+          cexp (π * I * (-1 / (((-σ : ℝ) : ℂ) + I / u)) * (ρ : ℂ))) +
+      (∫ x in (-σ)..0, s.g3P p τ (ofComplex (((x + σ : ℝ) : ℂ) + I)) *
+        (((x : ℂ) + I) ^ 12)⁻¹ * cexp (π * I * (-1 / ((x : ℂ) + I)) * (ρ : ℂ))) =
+    s.sign * (-s.sign * I * (∫ u in Set.Ioi (1 : ℝ), ((u : ℂ) ^ 12)⁻¹ *
+        s.kerP p τ (ofComplex (I * u)) * cexp (π * I * ((σ : ℂ) + I / u) * (ρ : ℂ))) +
+      ∫ x in σ..0, s.g3P p τ (ofComplex (((x - σ : ℝ) : ℂ) + I)) *
+        cexp (π * I * ((x : ℂ) + I) * (ρ : ℂ))) := by
+  have hsq : s.sign ^ 2 = 1 := s.sign_sq
+  have hsn : ‖s.sign‖ = 1 := by cases s <;> simp [Sector.sign]
+  have hσ1 : |σ| ≤ 1 := by rcases hσ with rfl | rfl <;> norm_num
+  obtain ⟨φ', hφ'd, hφ'eq⟩ := s.exists_ext_kerP hp hτ hre
+  let k : ℂ → ℂ := fun u =>
+    s.sign * (u ^ 12)⁻¹ * φ' u * cexp (π * I * ((σ : ℂ) + -u⁻¹) * (ρ : ℂ))
+  have hstrip_ne : ∀ u ∈ fourierStrip, u ≠ 0 := fun u hu h => by
+    have := (mem_fourierStrip.mp hu).2.2; rw [h, Complex.zero_im] at this; linarith
+  have hk_d : DifferentiableOn ℂ k fourierStrip := by
+    intro u hu
+    have hu0 := hstrip_ne u hu
+    have h1 : DifferentiableWithinAt ℂ (fun u : ℂ => s.sign * (u ^ 12)⁻¹) fourierStrip u :=
+      (differentiableWithinAt_const _).mul
+        ((differentiableWithinAt_id.pow 12).inv (pow_ne_zero 12 hu0))
+    have h3 : DifferentiableWithinAt ℂ
+        (fun u : ℂ => cexp (π * I * ((σ : ℂ) + -u⁻¹) * (ρ : ℂ))) fourierStrip u :=
+      (((differentiableWithinAt_const _).mul ((differentiableWithinAt_const _).add
+        (differentiableWithinAt_id.inv hu0).neg)).mul (differentiableWithinAt_const _)).cexp
+    exact (h1.mul (hφ'd u hu)).mul h3
+  obtain ⟨G, hG⟩ := exists_primitive_on_halfStrip (a := -11 / 10) (b := 11 / 10) (y₀ := 2 / 5)
+    (by norm_num) hk_d
+  have hk_c : ContinuousOn k fourierStrip := hk_d.continuousOn
+  have hray_mem : ∀ c : ℝ, |c| ≤ 1 → ∀ u : ℝ, 1 ≤ u → (c : ℂ) + I * u ∈ fourierStrip := by
+    intro c hc u hu
+    rw [mem_fourierStrip]
+    have := abs_le.mp hc
+    simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, Complex.I_im,
+      Complex.ofReal_im, zero_mul, mul_zero, sub_zero, add_zero, Complex.add_im,
+      Complex.mul_im, one_mul, zero_add]
+    exact ⟨by linarith, by linarith, by linarith⟩
+  have hne : ∀ᵐ u ∂(volume.restrict (Set.Ioi (1 : ℝ))), u ≠ τ.im :=
+    ae_restrict_of_ae (by rw [ae_iff]; simp)
+  obtain ⟨C, hC, hbd⟩ := s.exists_bound_hi_on_ray_AB hp
+  have hφ_bd : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi (1 : ℝ))),
+      ‖s.kerP p τ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u) := by
+    filter_upwards [hne, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+    have hu0 : (0 : ℝ) < u := lt_trans one_pos hu1
+    rw [ofComplex_I_mul hu0]
+    exact hbd τ (by linarith) u hu0 hu1 (imPt_orbit_disjoint_of_ne (by linarith) hu0 hu1 hu)
+  have hφ_meas := s.aestronglyMeasurable_kerP_ray p (τ := τ) (by linarith)
+  -- `φ' = φ` off height `Im τ`
+  have hφ'_ray : ∀ c : ℝ, |c| ≤ 1 → ∀ u : ℝ, 1 < u → u ≠ τ.im →
+      φ' ((c : ℂ) + I * u) = s.kerP p τ (ofComplex ((c : ℂ) + I * u)) := by
+    intro c hc u hu hne
+    exact hφ'eq _ (hray_mem c hc u hu.le) (by simpa using hne)
+  -- pointwise ray identities
+  have hI2 : ∀ u : ℝ, 1 < u → u ≠ τ.im →
+      ((u : ℂ) ^ 12)⁻¹ * s.kerP p τ (ofComplex (I * u)) *
+        cexp (π * I * ((σ : ℂ) + I / u) * (ρ : ℂ)) = s.sign * k (I * u) := by
+    intro u hu hne
+    have hu0 : (u : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by linarith)
+    have hφ := hφ'_ray 0 (by simp) u hu hne
+    simp only [Complex.ofReal_zero, zero_add] at hφ
+    have e1 : ((I * (u : ℂ)) ^ 12)⁻¹ = ((u : ℂ) ^ 12)⁻¹ := by
+      rw [mul_pow, I_pow_twelve, one_mul]
+    have e2 : (σ : ℂ) + -(I * (u : ℂ))⁻¹ = σ + I / u := by
+      rw [mul_inv, Complex.inv_I]; ring
+    simp only [k, e1, e2, hφ]
+    linear_combination (-(((u : ℂ) ^ 12)⁻¹ * s.kerP p τ (ofComplex (I * u)) *
+      cexp (π * I * ((σ : ℂ) + I / u) * (ρ : ℂ)))) * hsq
+  have hI1 : ∀ u : ℝ, 1 < u → u ≠ τ.im →
+      ((u : ℂ) ^ 12)⁻¹ * s.kerP p τ (ofComplex (I * u)) * ((((-σ : ℝ) : ℂ) + I / u) ^ 12)⁻¹ *
+        cexp (π * I * (-1 / (((-σ : ℝ) : ℂ) + I / u)) * (ρ : ℂ)) = k (σ + I * u) := by
+    intro u hu hne
+    obtain ⟨a1, a2⟩ := alg_ray σ hσ (by linarith : (0 : ℝ) < u)
+    have hφ := hφ'_ray σ hσ1 u hu hne
+    have hsh := s.kerP_ofComplex_add p τ hσ (w := I * u) (by simp; linarith)
+    simp only [k, hφ, hsh, a2]
+    rw [show ((u : ℂ) ^ 12)⁻¹ * s.kerP p τ (ofComplex (I * u)) *
+        ((((-σ : ℝ) : ℂ) + I / u) ^ 12)⁻¹ =
+        (((u : ℂ) ^ 12)⁻¹ * ((((-σ : ℝ) : ℂ) + I / u) ^ 12)⁻¹) * s.kerP p τ (ofComplex (I * u))
+      by ring, a1]
+    linear_combination (-((((σ : ℂ) + I * u) ^ 12)⁻¹ * s.kerP p τ (ofComplex (I * u)) *
+      cexp (π * I * ((σ : ℂ) + -((σ : ℂ) + I * u)⁻¹) * (ρ : ℂ)))) * hsq
+  -- integrability on the rays
+  have hint_gen : ∀ g : ℝ → ℂ, ContinuousOn g (Set.Ioi 1) → (∀ u ∈ Set.Ioi (1 : ℝ), ‖g u‖ ≤ 1) →
+      IntegrableOn (fun u : ℝ => g u * s.kerP p τ (ofComplex (I * u))) (Set.Ioi 1) := by
+    intro g hg hg1
+    have hexp : IntegrableOn (fun u : ℝ => C * Real.exp (-π * u)) (Set.Ioi 1) volume :=
+      (exp_neg_integrableOn_Ioi 1 Real.pi_pos).const_mul C
+    refine hexp.mono' ((hg.aestronglyMeasurable measurableSet_Ioi).mul hφ_meas) ?_
+    filter_upwards [hφ_bd, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+    rw [norm_mul]
+    calc ‖g u‖ * ‖s.kerP p τ (ofComplex (I * (u : ℂ)))‖ ≤ 1 * (C * Real.exp (-π * u)) :=
+          mul_le_mul (hg1 u hu1) hu (norm_nonneg _) zero_le_one
+      _ = C * Real.exp (-π * u) := one_mul _
+  have h0 : IntegrableOn (fun u : ℝ => k (I * u)) (Set.Ioi 1) := by
+    refine (hint_gen (fun u : ℝ => s.sign * (((u : ℂ) ^ 12)⁻¹ *
+      cexp (π * I * ((σ : ℂ) + I / u) * (ρ : ℂ)))) ?_ ?_).congr_fun_ae ?_
+    · intro u hu
+      have hu0 : (u : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by linarith [hu.out])
+      apply ContinuousAt.continuousWithinAt
+      fun_prop (disch := first | exact hu0 | exact pow_ne_zero _ hu0)
+    · intro u hu
+      have hu1 : (1 : ℝ) ≤ u := le_of_lt hu
+      rw [norm_mul, norm_mul, hsn, one_mul]
+      have h3 := norm_cexp_piI_le_one (a := (σ : ℂ) + I / u) (by
+        simp only [Complex.add_im, Complex.ofReal_im, zero_add, Complex.div_ofReal_im,
+          Complex.I_im]; positivity) hρ
+      calc ‖((u : ℂ) ^ 12)⁻¹‖ * ‖cexp (π * I * ((σ : ℂ) + I / u) * (ρ : ℂ))‖ ≤ 1 * 1 :=
+            mul_le_mul (norm_inv_ofReal_pow_four_le_one hu1) h3 (norm_nonneg _) zero_le_one
+        _ = 1 := one_mul _
+    · filter_upwards [hne, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+      have := hI2 u hu1 hu
+      linear_combination (s.sign) * this + k (I * u) * hsq
+  have hk1 : ∀ u : ℝ, 1 < u → u ≠ τ.im →
+      k (σ + I * u) = ((((σ : ℂ) + I * u) ^ 12)⁻¹ *
+        cexp (π * I * ((σ : ℂ) + -((σ : ℂ) + I * u)⁻¹) * (ρ : ℂ))) *
+          s.kerP p τ (ofComplex (I * u)) := by
+    intro u hu hne
+    have hφ := hφ'_ray σ hσ1 u hu hne
+    have hsh := s.kerP_ofComplex_add p τ hσ (w := I * u) (by simp; linarith)
+    simp only [k, hφ, hsh]
+    linear_combination ((((σ : ℂ) + I * u) ^ 12)⁻¹ *
+        cexp (π * I * ((σ : ℂ) + -((σ : ℂ) + I * u)⁻¹) * (ρ : ℂ)) *
+          s.kerP p τ (ofComplex (I * u))) * hsq
+  have h1 : IntegrableOn (fun u : ℝ => k (σ + I * u)) (Set.Ioi 1) := by
+    refine (hint_gen (fun u : ℝ => (((σ : ℂ) + I * u) ^ 12)⁻¹ *
+      cexp (π * I * ((σ : ℂ) + -((σ : ℂ) + I * u)⁻¹) * (ρ : ℂ))) ?_ ?_).congr_fun_ae ?_
+    · intro u hu
+      have hw0 : (σ : ℂ) + I * u ≠ 0 := by
+        intro h; have := congrArg Complex.im h; simp at this; linarith [hu.out]
+      apply ContinuousAt.continuousWithinAt
+      fun_prop (disch := first | exact hw0 | exact pow_ne_zero _ hw0)
+    · intro u hu
+      have hu1 : (1 : ℝ) ≤ u := le_of_lt hu
+      have hw : 1 ≤ ((σ : ℂ) + I * u).im := by simpa using hu1
+      have h3 := norm_cexp_piI_le_one (a := (σ : ℂ) + -((σ : ℂ) + I * u)⁻¹) (by
+        simpa using im_neg_inv_nonneg (w := (σ : ℂ) + I * u) (by linarith)) hρ
+      rw [norm_mul]
+      calc ‖(((σ : ℂ) + I * u) ^ 12)⁻¹‖ *
+            ‖cexp (π * I * ((σ : ℂ) + -((σ : ℂ) + I * u)⁻¹) * (ρ : ℂ))‖ ≤ 1 * 1 :=
+            mul_le_mul (norm_inv_pow_four_le_one hw) h3 (norm_nonneg _) zero_le_one
+        _ = 1 := one_mul _
+    · filter_upwards [hne, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+      exact (hk1 u hu1 hu).symm
+  -- decay of the horizontal integrals at height `T`
+  obtain ⟨C₂, T₀, hC₂, hhigh⟩ := s.exists_bound_kerP_high p (τ := τ) (by linarith) hre
+  have hdec : Tendsto (fun T : ℝ => ∫ x in (0 : ℝ)..σ, k (x + I * T)) atTop (𝓝 0) := by
+    have hlim : Tendsto (fun T : ℝ => C₂ * Real.exp (-π * T) * |σ - 0|) atTop (𝓝 0) := by
+      have he : Tendsto (fun T : ℝ => Real.exp (-π * T)) atTop (𝓝 0) :=
+        Real.tendsto_exp_atBot.comp
+          (tendsto_id.const_mul_atTop_of_neg (by linarith [Real.pi_pos] : -π < 0))
+      simpa using (he.const_mul C₂).mul_const |σ - 0|
+    refine squeeze_zero_norm' ?_ hlim
+    filter_upwards [eventually_ge_atTop (max (max T₀ 1) (τ.im + 1))] with T hT
+    refine intervalIntegral.norm_integral_le_of_norm_le_const fun x hx => ?_
+    have hT1 : 1 ≤ T := le_trans (le_max_right _ _) ((le_max_left _ _).trans hT)
+    have hT0 : T₀ ≤ T := le_trans (le_max_left _ _) ((le_max_left _ _).trans hT)
+    have hTτ : τ.im + 1 ≤ T := (le_max_right _ _).trans hT
+    have hx1 : |x| ≤ 1 := by
+      have := abs_le.mp hσ1
+      rcases le_total 0 σ with h | h
+      · rw [Set.uIoc_of_le h] at hx; exact abs_le.mpr ⟨by linarith [hx.1], by linarith [hx.2]⟩
+      · rw [Set.uIoc_of_ge h] at hx; exact abs_le.mpr ⟨by linarith [hx.1], by linarith [hx.2]⟩
+    have hmem := hray_mem x hx1 T hT1
+    have hw : ((x : ℂ) + I * T).im = T := by simp
+    have hφeq : φ' ((x : ℂ) + I * T) = s.kerP p τ (ofComplex ((x : ℂ) + I * T)) :=
+      hφ'eq _ hmem (by rw [hw]; linarith)
+    have hw0 : 0 < ((x : ℂ) + I * T).im := by rw [hw]; linarith
+    have h2 : ‖s.kerP p τ (ofComplex ((x : ℂ) + I * T))‖ ≤ C₂ * Real.exp (-π * T) := by
+      have := hhigh (ofComplex ((x : ℂ) + I * T)) (by rw [(ofComplex_re_im hw0).2, hw]; exact hT0)
+      rwa [(ofComplex_re_im hw0).2, hw] at this
+    have h1' := norm_inv_pow_four_le_one (w := (x : ℂ) + I * T) (by rw [hw]; exact hT1)
+    have h3 := norm_cexp_piI_le_one (a := (σ : ℂ) + -((x : ℂ) + I * T)⁻¹) (by
+      simpa using im_neg_inv_nonneg (w := (x : ℂ) + I * T) hw0.le) hρ
+    simp only [k, norm_mul, hsn, hφeq, one_mul]
+    calc ‖(((x : ℂ) + I * T) ^ 12)⁻¹‖ * ‖s.kerP p τ (ofComplex ((x : ℂ) + I * T))‖ *
+          ‖cexp (π * I * ((σ : ℂ) + -((x : ℂ) + I * T)⁻¹) * (ρ : ℂ))‖ ≤
+          1 * (C₂ * Real.exp (-π * T)) * 1 := by gcongr
+      _ = C₂ * Real.exp (-π * T) := by ring
+  have hray := ray_pair_eq hσ1 hG hk_c h0 h1 hdec
+  rw [integral_sub h0 h1, mul_sub] at hray
+  -- the two arcs
+  have hσ2 : (σ : ℂ) ^ 2 = 1 := by rcases hσ with rfl | rfl <;> norm_num
+  have hA1 : (∫ x in (-σ)..0, s.g3P p τ (ofComplex (((x + σ : ℝ) : ℂ) + I)) *
+      (((x : ℂ) + I) ^ 12)⁻¹ * cexp (π * I * (-1 / ((x : ℂ) + I)) * (ρ : ℂ))) =
+      s.sign * (G ((σ : ℂ) - ((σ : ℂ) + I)⁻¹) - G ((σ : ℂ) + I)) := by
+    have hd : ∀ x : ℝ, HasDerivAt (fun x : ℝ => (σ : ℂ) - ((x : ℂ) + σ + I)⁻¹)
+        ((((x : ℂ) + σ + I) ^ 2)⁻¹) x := by
+      intro x
+      have hne : (x : ℂ) + σ + I ≠ 0 := by
+        intro h; have := congrArg Complex.im h; simp at this
+      have h := (((hasDerivAt_id x).ofReal_comp).add_const ((σ : ℂ) + I)).inv
+        (by simpa [add_assoc] using hne)
+      convert h.const_sub (σ : ℂ) using 1
+      · funext y; simp [add_assoc]
+      · simp [add_assoc, neg_div]
+    have hcalc := integral_comp_mul_deriv_eq_sub hG hk_c
+      (p := fun x : ℝ => (σ : ℂ) - ((x : ℂ) + σ + I)⁻¹)
+      (p' := fun x : ℝ => (((x : ℂ) + σ + I) ^ 2)⁻¹) (a := -σ) (b := 0)
+      (fun t _ => hd t) (fun t _ => by
+        have hne : (t : ℂ) + σ + I ≠ 0 := by
+          intro h; have := congrArg Complex.im h; simp at this
+        apply ContinuousAt.continuousWithinAt
+        fun_prop (disch := exact pow_ne_zero _ hne))
+      (fun t ht => (arcU_mem hσ ht).1)
+    simp only [Complex.ofReal_zero, zero_add, Complex.ofReal_neg, neg_add_cancel] at hcalc
+    rw [Complex.inv_I, sub_neg_eq_add] at hcalc
+    rw [← hcalc, ← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun t ht => ?_
+    obtain ⟨hmem, him1⟩ := arcU_mem hσ ht
+    set z' : ℂ := (t : ℂ) + σ + I with hz'
+    have ez : ((t + σ : ℝ) : ℂ) + I = z' := by rw [hz']; push_cast; ring
+    have hz'im : 0 < z'.im := by simp [z']
+    have hpuim : 0 < (-z'⁻¹).im := by
+      have := (mem_fourierStrip.mp hmem).2.2
+      have e : ((σ : ℂ) - z'⁻¹).im = (-z'⁻¹).im := by simp [sub_eq_add_neg]
+      linarith
+    have hφ1 : φ' ((σ : ℂ) - z'⁻¹) = s.kerP p τ (ofComplex ((σ : ℂ) - z'⁻¹)) :=
+      hφ'eq _ hmem (by linarith)
+    have hsh := s.kerP_ofComplex_add p τ hσ (w := -z'⁻¹) hpuim
+    rw [← sub_eq_add_neg] at hsh
+    obtain ⟨a1, a2⟩ := alg_arcU σ hσ t
+    rw [← hz'] at a1 a2
+    simp only [k, ez, s.g3P_ofComplex p τ hz'im, hφ1, hsh, a2]
+    linear_combination (-(s.sign * s.kerP p τ (ofComplex (-z'⁻¹)) *
+        cexp (π * I * (-1 / ((t : ℂ) + I)) * (ρ : ℂ)) * (z' ^ 10 * (((t : ℂ) + I) ^ 12)⁻¹))) * hsq +
+      (-(s.sign ^ 3 * s.kerP p τ (ofComplex (-z'⁻¹)) *
+        cexp (π * I * (-1 / ((t : ℂ) + I)) * (ρ : ℂ)))) * a1
+  have hA2 : (∫ x in σ..0, s.g3P p τ (ofComplex (((x - σ : ℝ) : ℂ) + I)) *
+      cexp (π * I * ((x : ℂ) + I) * (ρ : ℂ))) = G (-(-(σ : ℂ) + I)⁻¹) - G I := by
+    have hd : ∀ x : ℝ, HasDerivAt (fun x : ℝ => -((x : ℂ) - σ + I)⁻¹)
+        ((((x : ℂ) - σ + I) ^ 2)⁻¹) x := by
+      intro x
+      have hne : (x : ℂ) - σ + I ≠ 0 := by
+        intro h; have := congrArg Complex.im h; simp at this
+      have h := (((hasDerivAt_id x).ofReal_comp).add_const (-(σ : ℂ) + I)).inv
+        (by simpa [sub_eq_add_neg, add_assoc] using hne)
+      convert h.neg using 1
+      · funext y; simp [sub_eq_add_neg, add_assoc]
+      · simp [sub_eq_add_neg, add_assoc, neg_div]
+    have hcalc := integral_comp_mul_deriv_eq_sub hG hk_c
+      (p := fun x : ℝ => -((x : ℂ) - σ + I)⁻¹)
+      (p' := fun x : ℝ => (((x : ℂ) - σ + I) ^ 2)⁻¹) (a := σ) (b := 0)
+      (fun t _ => hd t) (fun t _ => by
+        have hne : (t : ℂ) - σ + I ≠ 0 := by
+          intro h; have := congrArg Complex.im h; simp at this
+        apply ContinuousAt.continuousWithinAt
+        fun_prop (disch := exact pow_ne_zero _ hne))
+      (fun t ht => (arcV_mem hσ ht).1)
+    simp only [Complex.ofReal_zero, zero_sub, sub_self, zero_add] at hcalc
+    rw [Complex.inv_I, neg_neg] at hcalc
+    rw [← hcalc]
+    refine intervalIntegral.integral_congr fun t ht => ?_
+    obtain ⟨hmem, him1⟩ := arcV_mem hσ ht
+    set w : ℂ := (t : ℂ) - σ + I with hw'
+    have ew : ((t - σ : ℝ) : ℂ) + I = w := by rw [hw']; push_cast; ring
+    have hwim : 0 < w.im := by simp [w]
+    have hw0 : w ≠ 0 := fun h => by rw [h, Complex.zero_im] at hwim; exact lt_irrefl 0 hwim
+    have hφ1 : φ' (-w⁻¹) = s.kerP p τ (ofComplex (-w⁻¹)) := hφ'eq _ hmem (by linarith)
+    have e1 : ((-w⁻¹) ^ 12)⁻¹ = w ^ 12 := by
+      rw [neg_pow, inv_pow]; norm_num
+    have e2 : (σ : ℂ) + -(-w⁻¹)⁻¹ = (t : ℂ) + I := by rw [inv_neg, inv_inv, neg_neg, hw']; ring
+    simp only [k, ew, s.g3P_ofComplex p τ hwim, hφ1, e1, e2]
+    field_simp
+  have hc : (σ : ℂ) - ((σ : ℂ) + I)⁻¹ = -(-(σ : ℂ) + I)⁻¹ := by
+    have h1 : (σ : ℂ) + I ≠ 0 := by intro h; have := congrArg Complex.im h; simp at this
+    have h2 : -(σ : ℂ) + I ≠ 0 := by intro h; have := congrArg Complex.im h; simp at this
+    field_simp
+    linear_combination (-(σ : ℂ) + I - I) * hσ2 + (σ : ℂ) * Complex.I_sq
+  have hR1 : (∫ u in Set.Ioi (1 : ℝ), ((u : ℂ) ^ 12)⁻¹ * s.kerP p τ (ofComplex (I * u)) *
+      ((((-σ : ℝ) : ℂ) + I / u) ^ 12)⁻¹ *
+        cexp (π * I * (-1 / (((-σ : ℝ) : ℂ) + I / u)) * (ρ : ℂ))) =
+      ∫ u in Set.Ioi (1 : ℝ), k (σ + I * u) := by
+    refine integral_congr_ae ?_
+    filter_upwards [hne, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+    exact hI1 u hu1 hu
+  have hR0 : (∫ u in Set.Ioi (1 : ℝ), ((u : ℂ) ^ 12)⁻¹ * s.kerP p τ (ofComplex (I * u)) *
+      cexp (π * I * ((σ : ℂ) + I / u) * (ρ : ℂ))) = s.sign * ∫ u in Set.Ioi (1 : ℝ), k (I * u) := by
+    rw [← integral_const_mul]
+    refine integral_congr_ae ?_
+    filter_upwards [hne, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+    exact hI2 u hu1 hu
+  rw [hR1, hR0, hA1, hA2, hc]
+  linear_combination (s.sign) * hray + (s.sign * I * ∫ u in Set.Ioi (1 : ℝ), k (I * u)) * hsq
+
+/-- Fourier transform of a vertical-ray piece. -/
+private lemma fourier_vertPiece {φ : ℍ → ℂ} {C : ℝ} (c : ℝ)
+    (hφ_meas : AEStronglyMeasurable (fun u : ℝ => φ (ofComplex (I * (u : ℂ))))
+      (volume.restrict (Set.Ioi 1)))
+    (hφ_bd : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi 1)),
+      ‖φ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u)) (ξ : E24) :
+    𝓕 (fun x : E24 => ∫ u in Set.Ioi (1 : ℝ), ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) *
+        cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖x‖ ^ 2 : ℝ) : ℂ))) ξ =
+      ∫ u in Set.Ioi (1 : ℝ), ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) *
+        (((c : ℂ) + I / (u : ℂ)) ^ 12)⁻¹ *
+          cexp (π * I * (-1 / ((c : ℂ) + I / (u : ℂ))) * ((‖ξ‖ ^ 2 : ℝ) : ℂ)) := by
+  have hint0 : IntegrableOn (fun u : ℝ => ‖φ (ofComplex (I * (u : ℂ)))‖) (Set.Ioi 1) volume := by
+    refine Integrable.mono' ((integrableOn_exp_mul_Ioi (by linarith [Real.pi_pos] :
+      -π < 0) 1).const_mul C) hφ_meas.norm ?_
+    filter_upwards [hφ_bd] with u hu
+    rwa [norm_norm]
+  refine fourier_gaussianIntegral (h := fun u : ℝ => ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))))
+    (γ := fun u : ℝ => (c : ℂ) + I / (u : ℂ)) measurableSet_Ioi
+    ((by fun_prop : Measurable fun u : ℝ => ((u : ℂ) ^ 12)⁻¹).aestronglyMeasurable.mul hφ_meas)
+    (by fun_prop : Measurable fun u : ℝ => (c : ℂ) + I / (u : ℂ)).aestronglyMeasurable
+    (fun u hu => ?_) ?_ ξ
+  · have hu0 : (0 : ℝ) < u := lt_trans one_pos hu
+    simp [Complex.div_ofReal_im, hu0]
+  · refine hint0.congr_fun (fun u hu => ?_) measurableSet_Ioi
+    have hu0 : (0 : ℝ) < u := lt_trans one_pos hu
+    simp only [norm_mul, norm_inv, norm_pow, Complex.norm_real, Real.norm_of_nonneg hu0.le,
+      Complex.add_im, Complex.ofReal_im, Complex.div_ofReal_im, Complex.I_im, zero_add]
+    field_simp
+
+/-- Fourier transform of the upper imaginary-axis piece. -/
+private lemma fourier_upPiece {φ : ℍ → ℂ} {C : ℝ}
+    (hφ_meas : AEStronglyMeasurable (fun u : ℝ => φ (ofComplex (I * (u : ℂ))))
+      (volume.restrict (Set.Ioi 1)))
+    (hφ_bd : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi 1)),
+      ‖φ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u)) (ξ : E24) :
+    𝓕 (fun x : E24 => ∫ t in Set.Ioi (1 : ℝ), φ (ofComplex (I * (t : ℂ))) *
+        cexp (-π * (t : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ))) ξ =
+      ∫ u in Set.Ioi (1 : ℝ), ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) *
+        cexp (π * I * (((0 : ℝ) : ℂ) + I / (u : ℂ)) * ((‖ξ‖ ^ 2 : ℝ) : ℂ)) := by
+  have e : (fun x : E24 => ∫ t in Set.Ioi (1 : ℝ), φ (ofComplex (I * (t : ℂ))) *
+        cexp (-π * (t : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ))) = fun x : E24 => ∫ t in Set.Ioi (1 : ℝ),
+        φ (ofComplex (I * (t : ℂ))) * cexp (π * I * (I * (t : ℂ)) * ((‖x‖ ^ 2 : ℝ) : ℂ)) := by
+    have h : ∀ t r : ℂ, (π : ℂ) * I * (I * t) * r = -π * t * r := fun t r => by
+      linear_combination ((π : ℂ) * t * r) * Complex.I_sq
+    simp only [h]
+  have hint0 : IntegrableOn (fun u : ℝ => ‖φ (ofComplex (I * (u : ℂ)))‖ * (u ^ 12)⁻¹)
+      (Set.Ioi 1) volume := by
+    refine Integrable.mono' ((integrableOn_exp_mul_Ioi (by linarith [Real.pi_pos] :
+      -π < 0) 1).const_mul C) (hφ_meas.norm.mul
+        (by fun_prop : Measurable fun u : ℝ => (u ^ 12)⁻¹).aestronglyMeasurable) ?_
+    filter_upwards [hφ_bd, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+    have hu4 : (u ^ 12)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (one_le_pow₀ hu1.le)
+    rw [norm_mul, norm_norm, Real.norm_of_nonneg (by positivity)]
+    calc ‖φ (ofComplex (I * (u : ℂ)))‖ * (u ^ 12)⁻¹ ≤ ‖φ (ofComplex (I * (u : ℂ)))‖ * 1 := by
+          gcongr
+      _ ≤ _ := by rw [mul_one]; exact hu
+  rw [e, fourier_gaussianIntegral (h := fun u : ℝ => φ (ofComplex (I * (u : ℂ))))
+    (γ := fun u : ℝ => I * (u : ℂ)) measurableSet_Ioi hφ_meas
+    (by fun_prop : Measurable fun u : ℝ => I * (u : ℂ)).aestronglyMeasurable
+    (fun u hu => by simpa using lt_trans one_pos hu) ?_ ξ]
+  · refine setIntegral_congr_fun measurableSet_Ioi fun u hu => ?_
+    have hu0 : (u : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (lt_trans one_pos hu).ne'
+    have e1 : ((I * (u : ℂ)) ^ 12)⁻¹ = ((u : ℂ) ^ 12)⁻¹ := by
+      rw [mul_pow, show I ^ 12 = 1 from I_pow_twelve, one_mul]
+    have e2 : -1 / (I * (u : ℂ)) = ((0 : ℝ) : ℂ) + I / (u : ℂ) := by
+      field_simp; ring_nf; rw [Complex.I_sq]; simp
+    simp only [e1, e2]; ring
+  · refine hint0.congr_fun (fun u hu => ?_) measurableSet_Ioi
+    simp
+
+/-- Fourier transform of a horizontal piece at height `1`. -/
+private lemma fourier_horPiece {a b : ℝ} (hab : a ≤ b) {g : ℝ → ℂ} (hg : Continuous g) (ξ : E24) :
+    𝓕 (fun x : E24 => ∫ t in a..b, g t * cexp (π * I * ((t : ℂ) + I) * ((‖x‖ ^ 2 : ℝ) : ℂ))) ξ =
+      ∫ t in a..b, g t * (((t : ℂ) + I) ^ 12)⁻¹ *
+        cexp (π * I * (-1 / ((t : ℂ) + I)) * ((‖ξ‖ ^ 2 : ℝ) : ℂ)) := by
+  simp only [intervalIntegral.integral_of_le hab]
+  refine fourier_gaussianIntegral (h := g) (γ := fun t : ℝ => (t : ℂ) + I) measurableSet_Ioc
+    hg.aestronglyMeasurable (by fun_prop : Continuous fun t : ℝ => (t : ℂ) + I).aestronglyMeasurable
+    (fun t _ => by simp) ?_ ξ
+  have : (fun t : ℝ => ‖g t‖ * ((((t : ℂ) + I)).im ^ 12)⁻¹) = fun t => ‖g t‖ := by
+    funext t; simp
+  rw [this]
+  exact hg.norm.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self
+
+private lemma vert_zero_eq {φ : ℍ → ℂ} (ρ : ℝ) :
+    (∫ u in Set.Ioi (1 : ℝ), ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) *
+        ((((0 : ℝ) : ℂ) + I / (u : ℂ)) ^ 12)⁻¹ *
+          cexp (π * I * (-1 / (((0 : ℝ) : ℂ) + I / (u : ℂ))) * (ρ : ℂ))) =
+      ∫ t in Set.Ioi (1 : ℝ), φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (ρ : ℂ)) := by
+  refine setIntegral_congr_fun measurableSet_Ioi fun u hu => ?_
+  have hu0 : (u : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (lt_trans one_pos hu).ne'
+  have hI4 : I ^ 12 = 1 := I_pow_twelve
+  have e1 : (((0 : ℝ) : ℂ) + I / (u : ℂ)) ^ 12 = ((u : ℂ) ^ 12)⁻¹ := by
+    rw [Complex.ofReal_zero, zero_add, div_pow, hI4, one_div]
+  have e2 : -1 / (((0 : ℝ) : ℂ) + I / (u : ℂ)) = I * u := by
+    rw [Complex.ofReal_zero, zero_add]; field_simp
+    linear_combination (-1 : ℂ) * Complex.I_sq
+  rw [e1, e2, inv_inv]
+  have e3 : (π : ℂ) * I * (I * u) * ρ = -π * u * ρ := by
+    linear_combination ((π : ℂ) * u * ρ) * Complex.I_sq
+  rw [e3]; field_simp
+
+/-- **Fourier eigenfunction identity** for the `hi` family of the `A`/`B` parts, in the
+fundamental strip high up: `𝓕 (hiP p τ) = sign s • hiP p τ`. -/
+private lemma Sector.fourier_hiP_strip (s : Sector) {p : Part} (hp : p ≠ .F) {τ : ℍ}
+    (hτ : 3 < τ.im) (hre : |τ.re| ≤ 1 / 2) :
+    FourierTransform.fourierCLM ℂ (𝓢(E24, ℂ)) (s.hiP p τ) = s.sign • s.hiP p τ := by
+  have him : (11 / 10 : ℝ) ≤ τ.im := by linarith
+  obtain ⟨C₁, hC₁, h₁⟩ := s.exists_bound_hi_on_ray_AB hp
+  obtain ⟨C₂, hC₂, h₂⟩ := s.exists_bound_on_line_one_AB hp
+  have hne : ∀ᵐ u ∂(volume.restrict (Set.Ioi (1 : ℝ))), u ≠ τ.im :=
+    ae_restrict_of_ae (by rw [ae_iff]; simp)
+  have hφ_meas := s.aestronglyMeasurable_kerP_ray p him
+  have hφ_bd : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi 1)),
+      ‖s.kerP p τ (ofComplex (I * (u : ℂ)))‖ ≤ C₁ * Real.exp (-π * u) := by
+    filter_upwards [hne, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+    have hu0 : (0 : ℝ) < u := lt_trans one_pos hu1
+    rw [ofComplex_I_mul hu0]
+    exact h₁ τ him u hu0 hu1 (imPt_orbit_disjoint_of_ne (by linarith) hu0 hu1 hu)
+  let gL : ℝ → ℂ := fun x => s.g3P p τ (ofComplex (((x + 1 : ℝ) : ℂ) + I))
+  let gR : ℝ → ℂ := fun x => s.g3P p τ (ofComplex (((x - 1 : ℝ) : ℂ) + I))
+  have hgL : Continuous gL := by
+    have e : gL = fun x : ℝ => s.g3P p τ (ofComplex (((x + 1 : ℝ) : ℂ) + ((1 : ℝ) : ℂ) * I)) := by
+      funext x; simp only [gL, Complex.ofReal_one, one_mul]
+    rw [e]; exact s.continuous_g3P_line_one p him (continuous_id.add continuous_const)
+  have hgR : Continuous gR := by
+    have e : gR = fun x : ℝ => s.g3P p τ (ofComplex (((x - 1 : ℝ) : ℂ) + ((1 : ℝ) : ℂ) * I)) := by
+      funext x; simp only [gR, Complex.ofReal_one, one_mul]
+    rw [e]; exact s.continuous_g3P_line_one p him (continuous_id.sub continuous_const)
+  obtain ⟨fvM, hfvM, -, -, -⟩ := exists_schwartzMap_vertPiece one_pos hC₁.le (-1) hφ_meas hφ_bd
+  obtain ⟨fvP, hfvP, -, -, -⟩ := exists_schwartzMap_vertPiece one_pos hC₁.le 1 hφ_meas hφ_bd
+  obtain ⟨fv0, hfv0, -, -, -⟩ := exists_schwartzMap_vertPiece one_pos hC₁.le 0 hφ_meas hφ_bd
+  obtain ⟨fup, hfup, -, -, -⟩ := exists_schwartzMap_upPiece one_pos hC₁.le hφ_meas hφ_bd
+  obtain ⟨fL, hfL, -, -, -⟩ := exists_schwartzMap_horPiece (by norm_num : (-1 : ℝ) ≤ 0) one_pos
+    hC₂.le hgL.aestronglyMeasurable (fun x hx => by
+      simpa only [gL, Complex.ofReal_one, one_mul] using
+        h₂ τ him (x + 1) (by linarith [hx.1]) (by linarith [hx.2]))
+  obtain ⟨fR, hfR, -, -, -⟩ := exists_schwartzMap_horPiece (by norm_num : (0 : ℝ) ≤ 1) one_pos
+    hC₂.le hgR.aestronglyMeasurable (fun x hx => by
+      simpa only [gR, Complex.ofReal_one, one_mul] using
+        h₂ τ him (x - 1) (by linarith [hx.1]) (by linarith [hx.2]))
+  have hfL' : ∀ x : E24, fL x = ∫ t in (-1 : ℝ)..0,
+      gL t * cexp (π * I * ((t : ℂ) + I) * ((‖x‖ ^ 2 : ℝ) : ℂ)) := fun x => by
+    rw [hfL]; simp only [Complex.ofReal_one, one_mul]
+  have hfR' : ∀ x : E24, fR x = ∫ t in (0 : ℝ)..1,
+      gR t * cexp (π * I * ((t : ℂ) + I) * ((‖x‖ ^ 2 : ℝ) : ℂ)) := fun x => by
+    rw [hfR]; simp only [Complex.ofReal_one, one_mul]
+  have hrep : s.hiP p τ = (1 / 2 : ℂ) •
+      ((-s.sign * I) • (fvM + fvP - (2 : ℂ) • fv0) + fL - fR + (2 * I) • fup) := by
+    ext x
+    rw [s.hiP_apply hp (by simpa using him), UpperHalfPlane.ofComplex_apply]
+    set φ := s.kerP p τ
+    have hcexp_vert : ∀ (c : ℝ) (u : ℝ), (0 : ℝ) < u →
+        cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖x‖ ^ 2 : ℝ) : ℂ)) =
+          cexp (π * I * (c : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ)) *
+            cexp (-π * ((‖x‖ ^ 2 : ℝ) : ℂ) / (u : ℂ)) := by
+      intro c u hu
+      rw [← Complex.exp_add]
+      congr 1
+      have hu0 : (u : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hu.ne'
+      field_simp [hu0]; ring_nf; rw [Complex.I_sq]; ring
+    have hfv_rel : ∀ c : ℝ,
+        (∫ u in Set.Ioi (1 : ℝ), ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) *
+          cexp (π * I * ((c : ℂ) + I / (u : ℂ)) * ((‖x‖ ^ 2 : ℝ) : ℂ))) =
+        cexp (π * I * (c : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ)) *
+          ∫ u in Set.Ioi (1 : ℝ), ((u : ℂ) ^ 12)⁻¹ * φ (ofComplex (I * (u : ℂ))) *
+            cexp (-π * ((‖x‖ ^ 2 : ℝ) : ℂ) / (u : ℂ)) := by
+      intro c
+      rw [← integral_const_mul]
+      refine integral_congr_ae ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+      rw [hcexp_vert c u (one_pos.trans hu)]; ring
+    simp only [TrectVal, TraysVal, TvertVal, ThorLVal, ThorRVal, TupVal, smul_apply, add_apply,
+      sub_apply, smul_eq_mul, hfvM, hfvP, hfv0, hfL', hfR', hfup, hfv_rel, inv_one, gL, gR]
+    simp only [Complex.ofReal_neg, Complex.ofReal_one, Complex.ofReal_zero, mul_zero, zero_mul,
+      Complex.exp_zero, one_mul, mul_neg, neg_mul, mul_one]
+    ring
+  have hF : ∀ (f : 𝓢(E24, ℂ)) (ξ : E24),
+      FourierTransform.fourierCLM ℂ (𝓢(E24, ℂ)) f ξ = 𝓕 (⇑f) ξ := fun f ξ => by
+    rw [FourierTransform.fourierCLM_apply, SchwartzMap.fourier_coe]
+  ext ξ
+  have hρ : (0 : ℝ) ≤ ‖ξ‖ ^ 2 := by positivity
+  have FM := fourier_vertPiece (-1) hφ_meas hφ_bd ξ
+  have FP := fourier_vertPiece 1 hφ_meas hφ_bd ξ
+  have F0 := fourier_vertPiece 0 hφ_meas hφ_bd ξ
+  have FU := fourier_upPiece hφ_meas hφ_bd ξ
+  have FL := fourier_horPiece (by norm_num : (-1 : ℝ) ≤ 0) hgL ξ
+  have FR := fourier_horPiece (by norm_num : (0 : ℝ) ≤ 1) hgR ξ
+  rw [← funext hfvM, ← hF] at FM
+  rw [← funext hfvP, ← hF] at FP
+  rw [vert_zero_eq, ← hfup ξ, ← funext hfv0, ← hF] at F0
+  rw [← hfv0 ξ, ← funext hfup, ← hF] at FU
+  rw [← funext hfL', ← hF] at FL
+  rw [← funext hfR', ← hF] at FR
+  have k1 := s.fourier_key hp hτ hre (σ := 1) (Or.inl rfl) hρ
+  have k2 := s.fourier_key hp hτ hre (σ := -1) (Or.inr rfl) hρ
+  simp only [gL, gR] at FL FR
+  rw [← FM, ← FL, intervalIntegral.integral_symm, ← hfvP ξ] at k1
+  simp only [neg_neg, ← sub_eq_add_neg, sub_neg_eq_add] at k2
+  rw [← FP, intervalIntegral.integral_symm, ← FR, ← hfvM ξ] at k2
+  simp only [gL, gR] at hfL' hfR'
+  rw [← hfR' ξ] at k1
+  rw [← hfL' ξ] at k2
+  rw [hrep]
+  simp only [map_smul, map_add, map_sub, smul_apply, add_apply, sub_apply, smul_eq_mul]
+  rw [F0, FU]
+  linear_combination (1 / 2 : ℂ) * k1 + (1 / 2 : ℂ) * k2 + (-I * fv0 ξ) * s.sign_sq
+
+/-- Fourier eigenfunction identity for the `hi` family of the `A`/`B` parts, for `Im τ > 3`. -/
+private lemma Sector.fourier_hiP (s : Sector) {p : Part} (hp : p ≠ .F) {τ : ℂ} (hτ : 3 < τ.im) :
+    FourierTransform.fourierCLM ℂ (𝓢(E24, ℂ)) (s.hiP p τ) = s.sign • s.hiP p τ := by
+  have h := s.hiP_add_int hp (w := τ - (round τ.re : ℤ)) (by simp; linarith) (round τ.re)
+  rw [sub_add_cancel] at h
+  let τ' : ℍ := ⟨τ - (round τ.re : ℤ), by simp; linarith⟩
+  have h' := s.fourier_hiP_strip hp (τ := τ') (by simp [τ']; linarith)
+    (by simpa [τ'] using abs_sub_round τ.re)
+  rw [h]; exact h'
+
+/-- Fourier eigenfunction identity for the `hi` family of the full kernel, for `Im τ > 3`. -/
+private lemma Sector.fourier_hiF (s : Sector) {τ : ℂ} (hτ : 3 < τ.im) :
+    FourierTransform.fourierCLM ℂ (𝓢(E24, ℂ)) (s.hiF τ) = s.sign • s.hiF τ := by
+  simp only [Sector.hiF, map_add, map_smul, s.fourier_hiP (p := .A) (by decide) hτ,
+    s.fourier_hiP (p := .B) (by decide) hτ, smul_add, smul_comm s.sign]
+
+/-- **Fourier eigenfunction identity** for the global family: `𝓕 (F_s τ) = s • F_s τ` for
+`Im τ > 3` (PART A1). -/
+private lemma Sector.fourier_globF (s : Sector) {τ : ℂ} (hτ : 3 < τ.im) :
+    FourierTransform.fourierCLM ℂ (𝓢(E24, ℂ)) (s.globF τ) = s.sign • s.globF τ := by
+  rw [s.globF_eq_hiF (by linarith)]; exact s.fourier_hiF hτ
+
+end FourierHi
+
+end MathlibExt.Analysis.Fourier.CKMRVDimTwentyFour
