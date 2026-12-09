@@ -274,4 +274,67 @@ info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_tendsto_g3Mi
 #guard_msgs (whitespace := lax) in
 #print axioms exists_tendsto_g3Minus_at_S
 
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.cuspJet_disc'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms cuspJet_disc
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.Ga_eq_cusp_factor'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Ga_eq_cusp_factor
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.Gb_eq_cusp_factor'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Gb_eq_cusp_factor
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.bdd2_cuspNumGa'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms bdd2_cuspNumGa
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.bdd2_cuspNumGb'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms bdd2_cuspNumGb
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.kernel_plus_bounds_of_jInv_bound'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms kernel_plus_bounds_of_jInv_bound
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.kernel_plus_bounds_of_denom_bounds'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms kernel_plus_bounds_of_denom_bounds
+
 end MathlibExtTest.Analysis.Fourier.CKMRVDimTwentyFourKernels

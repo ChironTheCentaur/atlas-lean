@@ -29,9 +29,9 @@ The kernels are built from the three Cauchy kernels `K₁₀`, `K₁₂`, `K₁�
 `E₂(τ)`, `E₂(z)`, plus holomorphic corrections. Compared with dimension 8, the weight-`12`
 `A`-block carries the extra term `Δ(τ) E₄(z) / Δ(z)`, which removes the `n = 1` mode, and the
 correction `ω(z) = (E₄(z) - E₂(z)²) / (288 Δ(z))`. With these, both blocks vanish to order
-`q_τ²` at `τ → i∞` and to order `q_z²` at `z → i∞` (the dimension-24 analogue of the order-`1`
-vanishing in dimension 8); among the ansatz family these two conditions determine the
-corrections uniquely.
+`q_τ²` at `τ → i∞`, and at `z → i∞` they are `O(q_z)` with a `q_z`-coefficient that is itself
+`O(q_τ²)` (the dimension-24 analogue of the order-`1` vanishing in dimension 8); among the ansatz
+family these conditions determine the corrections uniquely.
 
 Section 1B defines the minus-sector kernel `PhiMinus τ w = -2i w¹⁰ K₋(τ, -1/w)`, transcribed from
 Cohn–Kumar–Miller–Radchenko–Viazovska (Ann. of Math. 2022, arXiv:1902.05438v3, §4.4). It is a
@@ -52,6 +52,14 @@ simple-pole lemma `exists_tendsto_jpole` covers both sectors: `Φ₊, Φ₋` are
 and `w = -1/τ`; `g3Plus` has residue `m / (πi)` at `τ + m`; `g3Minus` is removable at `τ` and
 `-1/τ` and has residue `±1 / (πi)` at `τ ± 1`. The minus-sector numerators vanish at `w = τ` by
 polynomial identities in `θ₂⁴, θ₄⁴` (Jacobi), with `L`, `L_S` as free symbols.
+
+Section 3 starts the bounds. Unlike dimension 8, the plus blocks stay bounded only through
+cancellations at order `q²` in the cusp expansions, so it introduces first-order cusp jets
+`CuspJet f a b` (`f = a + b q + O(q²)` on `{Im ≥ 1/2}`, closed under ring operations, with the
+jets of `E₂, E₄, E₆, Δ`), and writes `Ga, Gb` as `cuspNumGa / (j(τ) - j(z))`,
+`cuspNumGb / (j(τ) - j(z))` with numerators that are bounded on `{Im ≥ 1/2}²` (each `z`-factor is
+a polynomial in `E₂, E₄, E₆` with vanishing jet over `Δ²`). This gives the plus-sector bounds
+`kernel_plus_bounds_of_denom_bounds` in the shape of dimension 8.
 -/
 
 open Complex Real Filter Topology
@@ -1278,6 +1286,633 @@ theorem exists_tendsto_g3Minus_sub_pole_pm_one {τ : ℍ} (h4 : E₄ τ ≠ 0) (
     refine ⟨L, (tendsto_shift_pole (m := ((-1 : ℤ) : ℂ)) hL).congr' ?_⟩
     filter_upwards [hev] with w hw
     rw [hw]; push_cast; rfl
+
+
+/-! ### Section 3: bounds
+
+#### Cusp jets -/
+
+/-- The nome `q(z) = e^{2πiz}`. -/
+def qn (z : ℍ) : ℂ := cexp (2 * π * I * (z : ℂ))
+
+lemma norm_qn (z : ℍ) : ‖qn z‖ = Real.exp (-2 * π * z.im) := by
+  simp only [qn, Complex.norm_exp]; congr 1
+  have : (2 * π * I * (z : ℂ)) = ((2 * π : ℝ) : ℂ) * (I * (z : ℂ)) := by push_cast; ring
+  rw [this, Complex.re_ofReal_mul, Complex.I_mul_re, UpperHalfPlane.coe_im]; ring
+
+lemma norm_qn_le_one {z : ℍ} (hz : 1 / 2 ≤ z.im) : ‖qn z‖ ≤ 1 := by
+  rw [norm_qn]; linarith [exp_neg_two_pi_mul_lt_of_half_le hz]
+
+/-- `f = a + b q + O(q²)` uniformly on `{Im z ≥ 1/2}`. -/
+def CuspJet (f : ℍ → ℂ) (a b : ℂ) : Prop :=
+  ∃ C : ℝ, 0 ≤ C ∧ ∀ z : ℍ, 1 / 2 ≤ z.im → ‖f z - a - b * qn z‖ ≤ C * ‖qn z‖ ^ 2
+
+namespace CuspJet
+
+variable {f g : ℍ → ℂ} {a b a' b' : ℂ}
+
+lemma const (c : ℂ) : CuspJet (fun _ => c) c 0 := ⟨0, le_rfl, fun z _ => by simp⟩
+
+lemma congr_ab (h : CuspJet f a b) (ha : a = a') (hb : b = b') : CuspJet f a' b' := ha ▸ hb ▸ h
+
+lemma congr_fun (h : CuspJet f a b) (hfg : ∀ z, f z = g z) : CuspJet g a b := by
+  obtain ⟨C, hC, h⟩ := h; exact ⟨C, hC, fun z hz => hfg z ▸ h z hz⟩
+
+lemma bound (h : CuspJet f a b) : ∃ M : ℝ, 0 ≤ M ∧ ∀ z : ℍ, 1 / 2 ≤ z.im → ‖f z‖ ≤ M := by
+  obtain ⟨C, hC, h⟩ := h
+  refine ⟨‖a‖ + ‖b‖ + C, by positivity, fun z hz => ?_⟩
+  have hq := norm_qn_le_one hz
+  have hq2 : ‖qn z‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _) hq
+  have h1 := h z hz
+  have h2 : ‖b * qn z‖ ≤ ‖b‖ := by
+    rw [norm_mul]; exact mul_le_of_le_one_right (norm_nonneg _) hq
+  have heq : f z = (f z - a - b * qn z) + a + b * qn z := by ring
+  rw [heq]
+  calc ‖(f z - a - b * qn z) + a + b * qn z‖
+      ≤ ‖f z - a - b * qn z‖ + ‖a‖ + ‖b * qn z‖ := norm_add₃_le
+    _ ≤ C * 1 + ‖a‖ + ‖b‖ := by gcongr; exact h1.trans (by gcongr)
+    _ = ‖a‖ + ‖b‖ + C := by ring
+
+lemma bound_q (h : CuspJet f 0 b) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ z : ℍ, 1 / 2 ≤ z.im → ‖f z‖ ≤ M * ‖qn z‖ := by
+  obtain ⟨C, hC, h⟩ := h
+  refine ⟨‖b‖ + C, by positivity, fun z hz => ?_⟩
+  have hq := norm_qn_le_one hz
+  have h1 := h z hz
+  have heq : f z = (f z - 0 - b * qn z) + b * qn z := by ring
+  rw [heq]
+  calc ‖(f z - 0 - b * qn z) + b * qn z‖ ≤ ‖f z - 0 - b * qn z‖ + ‖b * qn z‖ := norm_add_le _ _
+    _ ≤ C * ‖qn z‖ ^ 2 + ‖b‖ * ‖qn z‖ := by rw [norm_mul]; gcongr
+    _ ≤ C * ‖qn z‖ + ‖b‖ * ‖qn z‖ := by
+        gcongr; nlinarith [norm_nonneg (qn z)]
+    _ = (‖b‖ + C) * ‖qn z‖ := by ring
+
+lemma bound_q2 (h : CuspJet f 0 0) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ z : ℍ, 1 / 2 ≤ z.im → ‖f z‖ ≤ M * ‖qn z‖ ^ 2 := by
+  obtain ⟨C, hC, h⟩ := h
+  exact ⟨C, hC, fun z hz => by simpa using h z hz⟩
+
+lemma add (hf : CuspJet f a b) (hg : CuspJet g a' b') :
+    CuspJet (fun z => f z + g z) (a + a') (b + b') := by
+  obtain ⟨C, hC, hf⟩ := hf; obtain ⟨C', hC', hg⟩ := hg
+  refine ⟨C + C', by positivity, fun z hz => ?_⟩
+  have heq : f z + g z - (a + a') - (b + b') * qn z =
+      (f z - a - b * qn z) + (g z - a' - b' * qn z) := by ring
+  rw [heq]
+  calc _ ≤ ‖f z - a - b * qn z‖ + ‖g z - a' - b' * qn z‖ := norm_add_le _ _
+    _ ≤ C * ‖qn z‖ ^ 2 + C' * ‖qn z‖ ^ 2 := add_le_add (hf z hz) (hg z hz)
+    _ = (C + C') * ‖qn z‖ ^ 2 := by ring
+
+lemma neg (hf : CuspJet f a b) : CuspJet (fun z => -f z) (-a) (-b) := by
+  obtain ⟨C, hC, hf⟩ := hf
+  refine ⟨C, hC, fun z hz => ?_⟩
+  have heq : -f z - -a - -b * qn z = -(f z - a - b * qn z) := by ring
+  rw [heq, norm_neg]; exact hf z hz
+
+lemma sub (hf : CuspJet f a b) (hg : CuspJet g a' b') :
+    CuspJet (fun z => f z - g z) (a - a') (b - b') :=
+  ((hf.add hg.neg).congr_fun fun z => by ring).congr_ab (by ring) (by ring)
+
+lemma mul (hf : CuspJet f a b) (hg : CuspJet g a' b') :
+    CuspJet (fun z => f z * g z) (a * a') (a * b' + b * a') := by
+  obtain ⟨M, hM, hgM⟩ := hg.bound
+  obtain ⟨C, hC, hf⟩ := hf; obtain ⟨C', hC', hg⟩ := hg
+  refine ⟨C * M + (‖a‖ + ‖b‖) * C' + ‖b‖ * ‖b'‖, by positivity, fun z hz => ?_⟩
+  have hq := norm_qn_le_one hz
+  have heq : f z * g z - a * a' - (a * b' + b * a') * qn z =
+      (f z - a - b * qn z) * g z + (a + b * qn z) * (g z - a' - b' * qn z) +
+        b * b' * qn z ^ 2 := by ring
+  have hab : ‖a + b * qn z‖ ≤ ‖a‖ + ‖b‖ := by
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_mul]; gcongr; exact mul_le_of_le_one_right (norm_nonneg _) hq
+  rw [heq]
+  calc _ ≤ ‖(f z - a - b * qn z) * g z‖ + ‖(a + b * qn z) * (g z - a' - b' * qn z)‖ +
+        ‖b * b' * qn z ^ 2‖ := norm_add₃_le
+    _ ≤ (C * ‖qn z‖ ^ 2) * M + (‖a‖ + ‖b‖) * (C' * ‖qn z‖ ^ 2) + ‖b‖ * ‖b'‖ * ‖qn z‖ ^ 2 := by
+        rw [norm_mul, norm_mul, norm_mul, norm_mul, norm_pow]
+        gcongr
+        · exact hf z hz
+        · exact hgM z hz
+        · exact hg z hz
+    _ = _ := by ring
+
+lemma pow (hf : CuspJet f a b) (n : ℕ) :
+    CuspJet (fun z => f z ^ n) (a ^ n) (n * a ^ (n - 1) * b) := by
+  induction n with
+  | zero => exact ((const 1).congr_fun fun z => by simp).congr_ab (by simp) (by simp)
+  | succ n ih =>
+    refine ((ih.mul hf).congr_fun fun z => by ring).congr_ab (by ring) ?_
+    rcases n with _ | n
+    · norm_num
+    · simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, pow_succ]; ring
+
+lemma const_mul (hf : CuspJet f a b) (c : ℂ) : CuspJet (fun z => c * f z) (c * a) (c * b) :=
+  (((const c).mul hf).congr_fun fun z => rfl).congr_ab rfl (by ring)
+
+end CuspJet
+
+private lemma nat_pow_six_le_64_mul_12_pow (n : ℕ) :
+    (n + 2 : ℝ) ^ 6 ≤ 64 * (12 : ℝ) ^ n := by
+  induction n with
+  | zero => norm_num
+  | succ k ih =>
+    have hstep : ((k + 1 + 2 : ℕ) : ℝ) ^ 6 ≤ 12 * ((k + 2 : ℕ) : ℝ) ^ 6 := by
+      have hk : (2 : ℝ) ≤ (k + 2 : ℕ) := by exact_mod_cast (by omega : 2 ≤ k + 2)
+      have hratio : ((k + 1 + 2 : ℕ) : ℝ) ≤ (3 / 2 : ℝ) * ((k + 2 : ℕ) : ℝ) := by
+        push_cast; linarith
+      calc ((k + 1 + 2 : ℕ) : ℝ) ^ 6
+          ≤ ((3 / 2 : ℝ) * ((k + 2 : ℕ) : ℝ)) ^ 6 := by gcongr
+        _ = (729 / 64 : ℝ) * ((k + 2 : ℕ) : ℝ) ^ 6 := by ring
+        _ ≤ 12 * ((k + 2 : ℕ) : ℝ) ^ 6 := by gcongr; norm_num
+    have hcast1 : ((k + 1 : ℕ) + 2 : ℝ) = ((k + 1 + 2 : ℕ) : ℝ) := by push_cast; ring
+    have hcast2 : ((k : ℝ) + 2) = ((k + 2 : ℕ) : ℝ) := by push_cast; ring
+    rw [hcast1]
+    calc ((k + 1 + 2 : ℕ) : ℝ) ^ 6 ≤ 12 * ((k + 2 : ℕ) : ℝ) ^ 6 := hstep
+      _ = 12 * ((k : ℝ) + 2) ^ 6 := by rw [hcast2]
+      _ ≤ 12 * (64 * (12 : ℝ) ^ k) := by gcongr
+      _ = 64 * (12 : ℝ) ^ (k + 1) := by ring
+
+private lemma norm_tsum_sigma_tail_le {k : ℕ} (hk : k ≤ 5) {z : ℍ} (hz : 1 / 2 ≤ z.im) :
+    ‖∑' n : ℕ, (ArithmeticFunction.sigma k (n + 2) : ℂ) *
+        cexp (2 * π * I * (z : ℂ)) ^ (n + 2)‖ ≤ 320 * Real.exp (-4 * π * z.im) := by
+  set q := cexp (2 * π * I * (z : ℂ))
+  have hqn : ‖q‖ = Real.exp (-2 * π * z.im) := by
+    simp only [q, Complex.norm_exp]; congr 1
+    have : (2 * π * I * (z : ℂ)) = ((2 * π : ℝ) : ℂ) * (I * (z : ℂ)) := by push_cast; ring
+    rw [this, Complex.re_ofReal_mul, Complex.I_mul_re, UpperHalfPlane.coe_im]; ring
+  have hq_pos : 0 < ‖q‖ := by rw [hqn]; exact Real.exp_pos _
+  have hq_lt : ‖q‖ < 1 / 16 := by rw [hqn]; exact exp_neg_two_pi_mul_lt_of_half_le hz
+  have h12q : 12 * ‖q‖ < 3 / 4 := by linarith
+  have hle : ∀ n : ℕ,
+      ‖(ArithmeticFunction.sigma k (n + 2) : ℂ) * q ^ (n + 2)‖ ≤
+        64 * ‖q‖ ^ 2 * (12 * ‖q‖) ^ n := by
+    intro n
+    rw [norm_mul, Complex.norm_natCast, norm_pow]
+    have hsig : (ArithmeticFunction.sigma k (n + 2) : ℝ) ≤ (n + 2 : ℝ) ^ 6 := by
+      have h1 : ArithmeticFunction.sigma k (n + 2) ≤ (n + 2) ^ (k + 1) :=
+        ArithmeticFunction.sigma_le_pow_succ k (n + 2)
+      have h2 : (n + 2) ^ (k + 1) ≤ (n + 2) ^ 6 :=
+        Nat.pow_le_pow_right (by omega) (by omega)
+      exact_mod_cast h1.trans h2
+    have h6 := nat_pow_six_le_64_mul_12_pow n
+    calc (ArithmeticFunction.sigma k (n + 2) : ℝ) * ‖q‖ ^ (n + 2)
+        ≤ (64 * (12 : ℝ) ^ n) * ‖q‖ ^ (n + 2) := by gcongr; exact hsig.trans h6
+      _ = 64 * ‖q‖ ^ 2 * (12 * ‖q‖) ^ n := by rw [pow_add, mul_pow]; ring
+  have hgeom : Summable fun n : ℕ => 64 * ‖q‖ ^ 2 * (12 * ‖q‖) ^ n :=
+    (summable_geometric_of_lt_one (by positivity) (by linarith)).mul_left _
+  have hns : Summable fun n : ℕ => ‖(ArithmeticFunction.sigma k (n + 2) : ℂ) * q ^ (n + 2)‖ :=
+    Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hle hgeom
+  have hsq : ‖q‖ ^ 2 = Real.exp (-4 * π * z.im) := by
+    rw [hqn, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+  calc ‖∑' n : ℕ, (ArithmeticFunction.sigma k (n + 2) : ℂ) * q ^ (n + 2)‖
+      ≤ ∑' n : ℕ, ‖(ArithmeticFunction.sigma k (n + 2) : ℂ) * q ^ (n + 2)‖ :=
+        norm_tsum_le_tsum_norm hns
+    _ ≤ ∑' n : ℕ, 64 * ‖q‖ ^ 2 * (12 * ‖q‖) ^ n := hns.tsum_le_tsum hle hgeom
+    _ = 64 * ‖q‖ ^ 2 / (1 - 12 * ‖q‖) := by
+        rw [tsum_mul_left, tsum_geometric_of_lt_one (by positivity) (by linarith)]; ring
+    _ ≤ 320 * ‖q‖ ^ 2 := by
+        rw [div_le_iff₀ (by linarith)]; nlinarith [sq_nonneg ‖q‖]
+    _ = 320 * Real.exp (-4 * π * z.im) := by rw [hsq]
+
+private lemma summable_sigma_mul_cexp_pow {k : ℕ} (hk : 2 ≤ k) (z : ℍ) :
+    Summable fun n : ℕ => (ArithmeticFunction.sigma (k - 1) n : ℂ) *
+      cexp (2 * π * I * (z : ℂ)) ^ n := by
+  set q := cexp (2 * π * I * (z : ℂ))
+  have hqn : ‖q‖ = Real.exp (-2 * π * z.im) := by
+    simp only [q, Complex.norm_exp]; congr 1
+    have : (2 * π * I * (z : ℂ)) = ((2 * π : ℝ) : ℂ) * (I * (z : ℂ)) := by push_cast; ring
+    rw [this, Complex.re_ofReal_mul, Complex.I_mul_re, UpperHalfPlane.coe_im]; ring
+  have hq_lt : ‖q‖ < 1 := by
+    rw [hqn, Real.exp_lt_one_iff]
+    have : 0 < 2 * π * z.im := by positivity [Real.pi_pos, z.im_pos]
+    linarith
+  have hpow : Summable fun n : ℕ => (n : ℝ) ^ k * ‖q‖ ^ n :=
+    summable_pow_mul_geometric_of_norm_lt_one k (by simpa [Real.norm_of_nonneg (norm_nonneg q)])
+  refine Summable.of_norm_bounded hpow fun n => ?_
+  rw [norm_mul, Complex.norm_natCast, norm_pow]
+  have hsig : (ArithmeticFunction.sigma (k - 1) n : ℝ) ≤ (n : ℝ) ^ k := by
+    have h1 := ArithmeticFunction.sigma_le_pow_succ (k - 1) n
+    have h2 : k - 1 + 1 = k := by omega
+    rw [h2] at h1
+    exact_mod_cast h1
+  gcongr
+
+private lemma jet_qn_aux (z : ℍ) :
+    Real.exp (-4 * π * z.im) = ‖qn z‖ ^ 2 := by
+  rw [norm_qn, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+
+lemma cuspJet_E2 : CuspJet E2 1 (-24) := by
+  refine ⟨24 * 320, by norm_num, fun z hz => ?_⟩
+  set q := cexp (2 * π * I * (z : ℂ))
+  have htail : E2 z - (1 - 24 * q) =
+      -24 * ∑' n : ℕ, (ArithmeticFunction.sigma 1 (n + 2) : ℂ) * q ^ (n + 2) := by
+    rw [E2_eq_tsum_cexp]
+    have hS : Summable fun n : ℕ =>
+        (ArithmeticFunction.sigma 1 (n + 1) : ℂ) * q ^ (n + 1) :=
+      (summable_nat_add_iff 1).mpr (summable_sigma_mul_cexp_pow (k := 2) (by norm_num) z)
+    rw [tsum_pnat_eq_tsum_succ (f := fun n => (ArithmeticFunction.sigma 1 n : ℂ) * q ^ n),
+      hS.tsum_eq_zero_add]
+    have hs1 : ArithmeticFunction.sigma 1 1 = 1 := by decide
+    simp only [zero_add, hs1, Nat.cast_one, one_mul, pow_one]; ring
+  have heq : E2 z - 1 - -24 * qn z = E2 z - (1 - 24 * q) := by simp only [qn, q]; ring
+  rw [heq, htail, norm_mul, norm_neg, Complex.norm_ofNat, ← jet_qn_aux z]
+  have := norm_tsum_sigma_tail_le (k := 1) (by norm_num) hz
+  nlinarith
+
+lemma cuspJet_E₄ : CuspJet E₄ 1 240 := by
+  refine ⟨240 * 320, by norm_num, fun z hz => ?_⟩
+  set q := cexp (2 * π * I * (z : ℂ))
+  have htail : E₄ z - (1 + 240 * q) =
+      240 * ∑' n : ℕ, (ArithmeticFunction.sigma 3 (n + 2) : ℂ) * q ^ (n + 2) := by
+    have h := EisensteinSeries.q_expansion_bernoulli (k := 4) (by norm_num) ⟨2, rfl⟩ z
+    have hb4 : bernoulli 4 = -1 / 30 := by decide +kernel
+    have hcoeff : (2 * ((4 : ℕ) : ℂ) / (bernoulli 4 : ℂ)) = -240 := by
+      rw [hb4]; push_cast; norm_num
+    change E (by norm_num : 3 ≤ 4) z - _ = _
+    rw [h, hcoeff]; simp_rw [zpow_natCast]
+    have hS : Summable fun n : ℕ => (ArithmeticFunction.sigma 3 (n + 1) : ℂ) * q ^ (n + 1) :=
+      (summable_nat_add_iff 1).mpr (summable_sigma_mul_cexp_pow (k := 4) (by norm_num) z)
+    rw [tsum_pnat_eq_tsum_succ (f := fun n => (ArithmeticFunction.sigma 3 n : ℂ) * q ^ n),
+      hS.tsum_eq_zero_add]
+    have hs1 : ArithmeticFunction.sigma 3 1 = 1 := by decide
+    simp only [zero_add, hs1, Nat.cast_one, one_mul, pow_one]; ring
+  have heq : E₄ z - 1 - 240 * qn z = E₄ z - (1 + 240 * q) := by simp only [qn, q]; ring
+  rw [heq, htail, norm_mul, Complex.norm_ofNat, ← jet_qn_aux z]
+  have := norm_tsum_sigma_tail_le (k := 3) (by norm_num) hz
+  nlinarith
+
+lemma cuspJet_E₆ : CuspJet E₆ 1 (-504) := by
+  refine ⟨504 * 320, by norm_num, fun z hz => ?_⟩
+  set q := cexp (2 * π * I * (z : ℂ))
+  have htail : E₆ z - (1 - 504 * q) =
+      -504 * ∑' n : ℕ, (ArithmeticFunction.sigma 5 (n + 2) : ℂ) * q ^ (n + 2) := by
+    have h := EisensteinSeries.q_expansion_bernoulli (k := 6) (by norm_num) ⟨3, rfl⟩ z
+    have hb6 : bernoulli 6 = 1 / 42 := by decide +kernel
+    have hcoeff : (2 * ((6 : ℕ) : ℂ) / (bernoulli 6 : ℂ)) = 504 := by
+      rw [hb6]; push_cast; norm_num
+    change E (by norm_num : 3 ≤ 6) z - _ = _
+    rw [h, hcoeff]; simp_rw [zpow_natCast]
+    have hS : Summable fun n : ℕ => (ArithmeticFunction.sigma 5 (n + 1) : ℂ) * q ^ (n + 1) :=
+      (summable_nat_add_iff 1).mpr (summable_sigma_mul_cexp_pow (k := 6) (by norm_num) z)
+    rw [tsum_pnat_eq_tsum_succ (f := fun n => (ArithmeticFunction.sigma 5 n : ℂ) * q ^ n),
+      hS.tsum_eq_zero_add]
+    have hs1 : ArithmeticFunction.sigma 5 1 = 1 := by decide
+    simp only [zero_add, hs1, Nat.cast_one, one_mul, pow_one]; ring
+  have heq : E₆ z - 1 - -504 * qn z = E₆ z - (1 - 504 * q) := by simp only [qn, q]; ring
+  rw [heq, htail, norm_mul, norm_neg, Complex.norm_ofNat, ← jet_qn_aux z]
+  have := norm_tsum_sigma_tail_le (k := 5) (by norm_num) hz
+  nlinarith
+
+lemma cuspJet_disc : CuspJet ModularForm.discriminant 0 1 :=
+  ((((cuspJet_E₄.pow 3).sub (cuspJet_E₆.pow 2)).const_mul (1 / 1728)).congr_fun fun z => by
+    have h := jInv_sub_1728 z
+    have hz := ModularForm.discriminant_ne_zero z
+    unfold jInv at h
+    field_simp at h
+    linear_combination (1 / 1728 : ℂ) * h).congr_ab (by norm_num) (by norm_num)
+
+/-! #### Bounded two-variable functions on `{Im ≥ 1/2}²` -/
+
+/-- `F` is bounded on `{Im τ ≥ 1/2} × {Im z ≥ 1/2}`. -/
+def Bdd2 (F : ℍ → ℍ → ℂ) : Prop :=
+  ∃ M : ℝ, 0 ≤ M ∧ ∀ τ z : ℍ, 1 / 2 ≤ τ.im → 1 / 2 ≤ z.im → ‖F τ z‖ ≤ M
+
+namespace Bdd2
+
+variable {F G : ℍ → ℍ → ℂ}
+
+lemma add (hF : Bdd2 F) (hG : Bdd2 G) : Bdd2 fun τ z => F τ z + G τ z := by
+  obtain ⟨M, hM, hF⟩ := hF; obtain ⟨M', hM', hG⟩ := hG
+  exact ⟨M + M', by positivity, fun τ z hτ hz =>
+    (norm_add_le _ _).trans (add_le_add (hF τ z hτ hz) (hG τ z hτ hz))⟩
+
+lemma sub (hF : Bdd2 F) (hG : Bdd2 G) : Bdd2 fun τ z => F τ z - G τ z := by
+  obtain ⟨M, hM, hF⟩ := hF; obtain ⟨M', hM', hG⟩ := hG
+  exact ⟨M + M', by positivity, fun τ z hτ hz =>
+    (norm_sub_le _ _).trans (add_le_add (hF τ z hτ hz) (hG τ z hτ hz))⟩
+
+lemma mul (hF : Bdd2 F) (hG : Bdd2 G) : Bdd2 fun τ z => F τ z * G τ z := by
+  obtain ⟨M, hM, hF⟩ := hF; obtain ⟨M', hM', hG⟩ := hG
+  refine ⟨M * M', by positivity, fun τ z hτ hz => ?_⟩
+  rw [norm_mul]; exact mul_le_mul (hF τ z hτ hz) (hG τ z hτ hz) (norm_nonneg _) hM
+
+lemma left {f : ℍ → ℂ} (hf : ∃ M : ℝ, 0 ≤ M ∧ ∀ z : ℍ, 1 / 2 ≤ z.im → ‖f z‖ ≤ M) :
+    Bdd2 fun τ _ => f τ := by
+  obtain ⟨M, hM, hf⟩ := hf; exact ⟨M, hM, fun τ _ hτ _ => hf τ hτ⟩
+
+lemma right {f : ℍ → ℂ} (hf : ∃ M : ℝ, 0 ≤ M ∧ ∀ z : ℍ, 1 / 2 ≤ z.im → ‖f z‖ ≤ M) :
+    Bdd2 fun _ z => f z := by
+  obtain ⟨M, hM, hf⟩ := hf; exact ⟨M, hM, fun _ z _ hz => hf z hz⟩
+
+lemma const (c : ℂ) : Bdd2 fun _ _ => c := ⟨‖c‖, norm_nonneg _, fun _ _ _ _ => le_rfl⟩
+
+end Bdd2
+
+lemma norm_disc_ge (z : ℍ) (hz : 1 / 2 ≤ z.im) :
+    (1 / (2 : ℝ) ^ 40) * ‖qn z‖ ≤ ‖ModularForm.discriminant z‖ := by
+  rw [norm_qn]; exact (norm_discriminant_bounds_of_half_le hz).1
+
+lemma CuspJet.bound_div_disc {f : ℍ → ℂ} {b : ℂ} (h : CuspJet f 0 b) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ z : ℍ, 1 / 2 ≤ z.im → ‖f z / ModularForm.discriminant z‖ ≤ M := by
+  obtain ⟨M, hM, h⟩ := h.bound_q
+  refine ⟨M * 2 ^ 40, by positivity, fun z hz => ?_⟩
+  have hq : 0 < ‖qn z‖ := by rw [norm_qn]; exact Real.exp_pos _
+  have hd := norm_disc_ge z hz
+  rw [norm_div, div_le_iff₀ (lt_of_lt_of_le (by positivity) hd)]
+  calc ‖f z‖ ≤ M * ‖qn z‖ := h z hz
+    _ = M * 2 ^ 40 * ((1 / (2 : ℝ) ^ 40) * ‖qn z‖) := by field_simp
+    _ ≤ M * 2 ^ 40 * ‖ModularForm.discriminant z‖ := by gcongr
+
+lemma CuspJet.bound_div_disc_sq {f : ℍ → ℂ} (h : CuspJet f 0 0) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ z : ℍ, 1 / 2 ≤ z.im →
+      ‖f z / ModularForm.discriminant z ^ 2‖ ≤ M := by
+  obtain ⟨M, hM, h⟩ := h.bound_q2
+  refine ⟨M * (2 ^ 40) ^ 2, by positivity, fun z hz => ?_⟩
+  have hq : 0 < ‖qn z‖ := by rw [norm_qn]; exact Real.exp_pos _
+  have hd := norm_disc_ge z hz
+  rw [norm_div, norm_pow, div_le_iff₀ (pow_pos (lt_of_lt_of_le (by positivity) hd) 2)]
+  calc ‖f z‖ ≤ M * ‖qn z‖ ^ 2 := h z hz
+    _ = M * (2 ^ 40) ^ 2 * ((1 / (2 : ℝ) ^ 40) * ‖qn z‖) ^ 2 := by field_simp
+    _ ≤ M * (2 ^ 40) ^ 2 * ‖ModularForm.discriminant z‖ ^ 2 := by gcongr
+
+/-! #### Plus-sector cusp factorization -/
+
+/-- `z`-side factor `-E₄ (288Δ + E₂²E₄² - E₄³) / (288Δ²)` (bounded at `i∞`). -/
+def zG2 (z : ℍ) : ℂ :=
+  -(E₄ z * (288 * ModularForm.discriminant z + E2 z ^ 2 * E₄ z ^ 2 - E₄ z ^ 3)) /
+    (288 * ModularForm.discriminant z ^ 2)
+
+/-- `z`-side factor `(1008ΔE₂² - 720ΔE₄ + E₂²E₄³ - E₄⁴) / (288Δ²)` (bounded at `i∞`). -/
+def zG3 (z : ℍ) : ℂ :=
+  (1008 * ModularForm.discriminant z * E2 z ^ 2 - 720 * ModularForm.discriminant z * E₄ z +
+    E2 z ^ 2 * E₄ z ^ 3 - E₄ z ^ 4) / (288 * ModularForm.discriminant z ^ 2)
+
+/-- `z`-side factor `-E₄² (7E₂²E₄ - 2E₂E₆ - 5E₄²) / (2Δ²)` (bounded at `i∞`). -/
+def zG4 (z : ℍ) : ℂ :=
+  -(E₄ z ^ 2 * (7 * E2 z ^ 2 * E₄ z - 2 * E2 z * E₆ z - 5 * E₄ z ^ 2)) /
+    (2 * ModularForm.discriminant z ^ 2)
+
+/-- `z`-side factor `(288ΔE₂² + E₂²E₄³ - E₄⁴) / (288Δ²)` (bounded at `i∞`). -/
+def zG5 (z : ℍ) : ℂ :=
+  (288 * ModularForm.discriminant z * E2 z ^ 2 + E2 z ^ 2 * E₄ z ^ 3 - E₄ z ^ 4) /
+    (288 * ModularForm.discriminant z ^ 2)
+
+/-- `τ`-side factor `E₄⁴ (E₄² - E₂E₆) / Δ` (bounded at `i∞`). -/
+def tFA (τ : ℍ) : ℂ := E₄ τ ^ 4 * (E₄ τ ^ 2 - E2 τ * E₆ τ) / ModularForm.discriminant τ
+
+/-- `τ`-side factor `E₄⁴ (E₂²E₆ - 2E₂E₄² + E₄E₆) / Δ` (bounded at `i∞`). -/
+def tFB (τ : ℍ) : ℂ :=
+  E₄ τ ^ 4 * (E2 τ ^ 2 * E₆ τ - 2 * E2 τ * E₄ τ ^ 2 + E₄ τ * E₆ τ) / ModularForm.discriminant τ
+
+/-- Bounded numerator of `Ga` over `j(τ) - j(z)`. -/
+def cuspNumGa (τ z : ℍ) : ℂ :=
+  tFA τ * omega z + E2 τ * E₄ τ * E₆ τ * zG2 z + E₄ τ ^ 3 * zG3 z +
+    ModularForm.discriminant τ * zG4 z
+
+/-- Bounded numerator of `Gb` over `j(τ) - j(z)`. -/
+def cuspNumGb (τ z : ℍ) : ℂ :=
+  tFB τ * omega z - E2 τ ^ 2 * E₄ τ * E₆ τ * zG2 z - 2 * E2 τ * E₄ τ ^ 3 * zG3 z -
+    2 * E2 τ * ModularForm.discriminant τ * zG4 z + E₄ τ ^ 2 * E₆ τ * zG5 z
+
+theorem Ga_eq_cusp_factor (τ z : ℍ) (hne : jInv τ ≠ jInv z) :
+    Ga τ z = cuspNumGa τ z / (jInv τ - jInv z) := by
+  have hτ := ModularForm.discriminant_ne_zero τ
+  have hz := ModularForm.discriminant_ne_zero z
+  have hu : jInv τ - jInv z ≠ 0 := sub_ne_zero.mpr hne
+  rw [eq_div_iff hu]
+  unfold Ga KA KZ K10 K12 cuspNumGa tFA zG2 zG3 zG4
+  unfold MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.omega
+  field_simp
+  unfold jInv
+  field_simp
+  ring
+
+theorem Gb_eq_cusp_factor (τ z : ℍ) (hne : jInv τ ≠ jInv z) :
+    Gb τ z = cuspNumGb τ z / (jInv τ - jInv z) := by
+  have hτ := ModularForm.discriminant_ne_zero τ
+  have hz := ModularForm.discriminant_ne_zero z
+  have hu : jInv τ - jInv z ≠ 0 := sub_ne_zero.mpr hne
+  rw [eq_div_iff hu]
+  unfold Gb KA KZ KB K10 K12 K14 cuspNumGb tFB zG2 zG3 zG4 zG5
+  unfold MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.omega
+  field_simp
+  unfold jInv
+  field_simp
+  ring
+
+/-- Bounded on `{Im z ≥ 1/2}`. -/
+def BddH (f : ℍ → ℂ) : Prop := ∃ M : ℝ, 0 ≤ M ∧ ∀ z : ℍ, 1 / 2 ≤ z.im → ‖f z‖ ≤ M
+
+lemma BddH.const_mul {f g : ℍ → ℂ} (hf : BddH f) (c : ℂ) (hg : ∀ z, g z = c * f z) : BddH g := by
+  obtain ⟨M, hM, hf⟩ := hf
+  exact ⟨‖c‖ * M, by positivity, fun z hz => by
+    rw [hg, norm_mul]; exact mul_le_mul_of_nonneg_left (hf z hz) (norm_nonneg _)⟩
+
+lemma bddH_zG2 : BddH zG2 := by
+  have hj : CuspJet (fun z => E₄ z * (288 * ModularForm.discriminant z +
+      E2 z ^ 2 * E₄ z ^ 2 - E₄ z ^ 3)) 0 0 :=
+    (cuspJet_E₄.mul ((((cuspJet_disc.const_mul 288).add ((cuspJet_E2.pow 2).mul
+      (cuspJet_E₄.pow 2))).sub (cuspJet_E₄.pow 3)))).congr_ab (by norm_num) (by norm_num)
+  exact BddH.const_mul hj.bound_div_disc_sq (-1 / 288) fun z => by unfold zG2; ring
+
+lemma bddH_zG3 : BddH zG3 := by
+  have hj : CuspJet (fun z => 1008 * ModularForm.discriminant z * E2 z ^ 2 -
+      720 * ModularForm.discriminant z * E₄ z + E2 z ^ 2 * E₄ z ^ 3 - E₄ z ^ 4) 0 0 :=
+    ((((((cuspJet_disc.const_mul 1008).mul (cuspJet_E2.pow 2)).sub
+      ((cuspJet_disc.const_mul 720).mul cuspJet_E₄)).add ((cuspJet_E2.pow 2).mul
+      (cuspJet_E₄.pow 3))).sub (cuspJet_E₄.pow 4))).congr_ab (by norm_num) (by norm_num)
+  exact BddH.const_mul hj.bound_div_disc_sq (1 / 288) fun z => by unfold zG3; ring
+
+lemma bddH_zG4 : BddH zG4 := by
+  have hj : CuspJet (fun z => E₄ z ^ 2 * (7 * E2 z ^ 2 * E₄ z - 2 * E2 z * E₆ z -
+      5 * E₄ z ^ 2)) 0 0 :=
+    ((cuspJet_E₄.pow 2).mul (((((cuspJet_E2.pow 2).const_mul 7).mul cuspJet_E₄).sub
+      ((cuspJet_E2.const_mul 2).mul cuspJet_E₆)).sub
+        ((cuspJet_E₄.pow 2).const_mul 5))).congr_ab (by norm_num) (by norm_num)
+  exact BddH.const_mul hj.bound_div_disc_sq (-1 / 2) fun z => by unfold zG4; ring
+
+lemma bddH_zG5 : BddH zG5 := by
+  have hj : CuspJet (fun z => 288 * ModularForm.discriminant z * E2 z ^ 2 +
+      E2 z ^ 2 * E₄ z ^ 3 - E₄ z ^ 4) 0 0 :=
+    ((((cuspJet_disc.const_mul 288).mul (cuspJet_E2.pow 2)).add ((cuspJet_E2.pow 2).mul
+      (cuspJet_E₄.pow 3))).sub (cuspJet_E₄.pow 4)).congr_ab (by norm_num) (by norm_num)
+  exact BddH.const_mul hj.bound_div_disc_sq (1 / 288) fun z => by unfold zG5; ring
+
+lemma bddH_omega : BddH MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.omega := by
+  have hj : CuspJet (fun z => E₄ z - E2 z ^ 2) 0 288 :=
+    (cuspJet_E₄.sub (cuspJet_E2.pow 2)).congr_ab (by norm_num) (by norm_num)
+  exact BddH.const_mul hj.bound_div_disc (1 / 288) fun z => by
+    unfold MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.omega; ring
+
+lemma bddH_tFA : BddH tFA := by
+  have hj : CuspJet (fun z => E₄ z ^ 4 * (E₄ z ^ 2 - E2 z * E₆ z)) 0 1008 :=
+    ((cuspJet_E₄.pow 4).mul ((cuspJet_E₄.pow 2).sub (cuspJet_E2.mul cuspJet_E₆))).congr_ab
+      (by norm_num) (by norm_num)
+  exact BddH.const_mul hj.bound_div_disc 1 fun z => by unfold tFA; ring
+
+lemma bddH_tFB : BddH tFB := by
+  have hj : CuspJet (fun z => E₄ z ^ 4 * (E2 z ^ 2 * E₆ z - 2 * E2 z * E₄ z ^ 2 +
+      E₄ z * E₆ z)) 0 (-1728) :=
+    ((cuspJet_E₄.pow 4).mul ((((cuspJet_E2.pow 2).mul cuspJet_E₆).sub
+      ((cuspJet_E2.const_mul 2).mul (cuspJet_E₄.pow 2))).add
+        (cuspJet_E₄.mul cuspJet_E₆))).congr_ab (by norm_num) (by norm_num)
+  exact BddH.const_mul hj.bound_div_disc 1 fun z => by unfold tFB; ring
+
+lemma BddH.of_jet {f : ℍ → ℂ} {a b : ℂ} (h : CuspJet f a b) : BddH f := h.bound
+
+theorem bdd2_cuspNumGa : Bdd2 cuspNumGa := by
+  have h2 := BddH.of_jet cuspJet_E2
+  have h4 := BddH.of_jet cuspJet_E₄
+  have h6 := BddH.of_jet cuspJet_E₆
+  have hD := BddH.of_jet cuspJet_disc
+  have := ((((Bdd2.left bddH_tFA).mul (Bdd2.right bddH_omega)).add
+    ((((Bdd2.left h2).mul (Bdd2.left h4)).mul (Bdd2.left h6)).mul (Bdd2.right bddH_zG2))).add
+    ((((Bdd2.left h4).mul (Bdd2.left h4)).mul (Bdd2.left h4)).mul (Bdd2.right bddH_zG3))).add
+    ((Bdd2.left hD).mul (Bdd2.right bddH_zG4))
+  obtain ⟨M, hM, h⟩ := this
+  refine ⟨M, hM, fun τ z hτ hz => ?_⟩
+  have h' := h τ z hτ hz
+  dsimp only at h'
+  unfold cuspNumGa
+  convert h' using 2
+  ring
+
+theorem bdd2_cuspNumGb : Bdd2 cuspNumGb := by
+  have h2 := Bdd2.left (BddH.of_jet cuspJet_E2)
+  have h4 := Bdd2.left (BddH.of_jet cuspJet_E₄)
+  have h6 := Bdd2.left (BddH.of_jet cuspJet_E₆)
+  have hD := Bdd2.left (BddH.of_jet cuspJet_disc)
+  have := (((((Bdd2.left bddH_tFB).mul (Bdd2.right bddH_omega)).sub
+    ((((h2.mul h2).mul h4).mul h6).mul (Bdd2.right bddH_zG2))).sub
+    ((((Bdd2.const 2).mul h2).mul ((h4.mul h4).mul h4)).mul (Bdd2.right bddH_zG3))).sub
+    ((((Bdd2.const 2).mul h2).mul hD).mul (Bdd2.right bddH_zG4))).add
+    (((h4.mul h4).mul h6).mul (Bdd2.right bddH_zG5))
+  obtain ⟨M, hM, h⟩ := this
+  refine ⟨M, hM, fun τ z hτ hz => ?_⟩
+  have h' := h τ z hτ hz
+  dsimp only at h'
+  unfold cuspNumGb
+  convert h' using 2
+  ring
+
+private lemma norm_tau_le_exp_pi {R : ℝ} {τ : ℍ} (hR : 0 ≤ R) (hre : |τ.re| ≤ R) :
+    ‖(τ : ℂ)‖ ≤ (R + 1) * Real.exp (π * τ.im) := by
+  have h1 : ‖(τ : ℂ)‖ ≤ |τ.re| + |τ.im| := Complex.norm_le_abs_re_add_abs_im (τ : ℂ)
+  rw [abs_of_pos τ.im_pos] at h1
+  have h2 : 1 + τ.im ≤ Real.exp (π * τ.im) := by
+    have := Real.add_one_le_exp (π * τ.im)
+    nlinarith [Real.two_le_pi, τ.im_pos]
+  have h3 : (1 : ℝ) ≤ Real.exp (π * τ.im) := Real.one_le_exp (by positivity)
+  nlinarith
+
+/-- Plus-sector bounds from the `j`-denominator bound alone. -/
+theorem kernel_plus_bounds_of_jInv_bound {R c : ℝ} (hR : 0 ≤ R) (hc : 0 < c) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ z : ℍ, 1 / 2 ≤ τ.im → 1 / 2 ≤ z.im → |τ.re| ≤ R →
+      c * (Real.exp (2 * π * τ.im) + Real.exp (2 * π * z.im)) ≤ ‖jInv τ - jInv z‖ →
+      ‖APlusKer τ z‖ ≤ C * Real.exp (-π * z.im) ∧
+      ‖BPlusKer τ z‖ ≤ C * Real.exp (-π * z.im) ∧
+      ‖PhiPlus τ z‖ ≤ C * Real.exp (-π * z.im) := by
+  obtain ⟨Ma, hMa, hNa⟩ := bdd2_cuspNumGa
+  obtain ⟨Mb, hMb, hNb⟩ := bdd2_cuspNumGb
+  set K_a : ℝ := Ma / c
+  set K_b : ℝ := Mb / c
+  set C₀ : ℝ := (π / 3) * K_a + (π / 18) * K_b + (π ^ 2 / 18) * (R + 1) * K_b + 1
+  refine ⟨C₀, by positivity [Real.pi_pos], fun τ z hτ hz hre hD1 => ?_⟩
+  set S : ℝ := Real.exp (2 * π * τ.im) + Real.exp (2 * π * z.im)
+  have hS : 0 < S := by positivity
+  have hj_ne : jInv τ ≠ jInv z := fun heq => by
+    rw [heq, sub_self, norm_zero] at hD1
+    linarith [mul_pos hc hS]
+  have hτ_norm := norm_tau_le_exp_pi hR hre
+  have hraw : ∀ (N : ℂ) (M : ℝ), ‖N‖ ≤ M → ‖N / (jInv τ - jInv z)‖ ≤ M / c * S⁻¹ := by
+    intro N M hN
+    rw [norm_div]
+    calc ‖N‖ / ‖jInv τ - jInv z‖ ≤ M / (c * S) := by
+          gcongr
+          exact (norm_nonneg _).trans hN
+      _ = M / c * S⁻¹ := by field_simp
+  have hinv : S⁻¹ ≤ Real.exp (-π * z.im) := by
+    have hinv_z : (Real.exp (2 * π * z.im))⁻¹ ≤ Real.exp (-π * z.im) := by
+      rw [← Real.exp_neg]; exact Real.exp_le_exp.mpr (by nlinarith only [Real.pi_pos, z.im_pos])
+    refine (inv_anti₀ (Real.exp_pos _) ?_).trans hinv_z
+    linarith only [Real.exp_pos (2 * π * τ.im)]
+  have hGa_raw : ‖Ga τ z‖ ≤ K_a * S⁻¹ := by
+    rw [Ga_eq_cusp_factor τ z hj_ne]; exact hraw _ _ (hNa τ z hτ hz)
+  have hGb_raw : ‖Gb τ z‖ ≤ K_b * S⁻¹ := by
+    rw [Gb_eq_cusp_factor τ z hj_ne]; exact hraw _ _ (hNb τ z hτ hz)
+  have hGa : ‖Ga τ z‖ ≤ K_a * Real.exp (-π * z.im) :=
+    hGa_raw.trans (mul_le_mul_of_nonneg_left hinv (by positivity))
+  have hGb : ‖Gb τ z‖ ≤ K_b * Real.exp (-π * z.im) :=
+    hGb_raw.trans (mul_le_mul_of_nonneg_left hinv (by positivity))
+  have hτGb : ‖(τ : ℂ)‖ * ‖Gb τ z‖ ≤ (R + 1) * K_b * Real.exp (-π * z.im) := by
+    have hfrac : Real.exp (π * τ.im) * S⁻¹ ≤ Real.exp (-π * z.im) := by
+      rw [← div_eq_mul_inv, div_le_iff₀ hS]
+      have hprod : Real.exp (-π * z.im) * Real.exp (π * z.im) = 1 := by
+        rw [← Real.exp_add]; simp
+      have hamgm : Real.exp (π * τ.im) * Real.exp (π * z.im) ≤ S := by
+        have ha : Real.exp (π * τ.im) ^ 2 = Real.exp (2 * π * τ.im) := by
+          rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+        have hb : Real.exp (π * z.im) ^ 2 = Real.exp (2 * π * z.im) := by
+          rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+        nlinarith only [ha, hb, sq_nonneg (Real.exp (π * τ.im) - Real.exp (π * z.im))]
+      calc Real.exp (π * τ.im)
+          = Real.exp (-π * z.im) * (Real.exp (π * τ.im) * Real.exp (π * z.im)) := by
+            rw [mul_left_comm (Real.exp (-π * z.im)), hprod, mul_one]
+        _ ≤ Real.exp (-π * z.im) * S := by gcongr
+    calc ‖(τ : ℂ)‖ * ‖Gb τ z‖ ≤ ((R + 1) * Real.exp (π * τ.im)) * (K_b * S⁻¹) := by
+          gcongr
+      _ = (R + 1) * K_b * (Real.exp (π * τ.im) * S⁻¹) := by ring
+      _ ≤ (R + 1) * K_b * Real.exp (-π * z.im) := by gcongr
+  have hpos_e : 0 < Real.exp (-π * z.im) := Real.exp_pos _
+  have hAPlus : ‖APlusKer τ z‖ ≤ (π / 3) * K_a * Real.exp (-π * z.im) := by
+    unfold APlusKer
+    rw [norm_mul, norm_div, norm_mul, Complex.norm_I, one_mul, Complex.norm_real,
+      Real.norm_of_nonneg Real.pi_pos.le, Complex.norm_ofNat]
+    calc π / 3 * ‖Ga τ z‖ ≤ π / 3 * (K_a * Real.exp (-π * z.im)) := by gcongr
+      _ = (π / 3) * K_a * Real.exp (-π * z.im) := by ring
+  have hBPlus : ‖BPlusKer τ z‖ ≤ (π / 18) * K_b * Real.exp (-π * z.im) := by
+    unfold BPlusKer
+    rw [norm_mul, norm_div, norm_mul, norm_neg, Complex.norm_I, one_mul, Complex.norm_real,
+      Real.norm_of_nonneg Real.pi_pos.le, Complex.norm_ofNat]
+    calc π / 18 * ‖Gb τ z‖ ≤ π / 18 * (K_b * Real.exp (-π * z.im)) := by gcongr
+      _ = (π / 18) * K_b * Real.exp (-π * z.im) := by ring
+  have hPhiPlus : ‖PhiPlus τ z‖ ≤
+      ((π / 3) * K_a + (π ^ 2 / 18) * (R + 1) * K_b) * Real.exp (-π * z.im) := by
+    have heq : PhiPlus τ z = APlusKer τ z + (π ^ 2 / 18 : ℂ) * ((τ : ℂ) * Gb τ z) := by
+      unfold PhiPlus BPlusKer; ring_nf; rw [Complex.I_sq]; ring
+    rw [heq]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_mul (π ^ 2 / 18 : ℂ), norm_mul]
+    have hc : ‖(π ^ 2 / 18 : ℂ)‖ = π ^ 2 / 18 := by
+      rw [norm_div, norm_pow, Complex.norm_real, Real.norm_of_nonneg Real.pi_pos.le,
+        Complex.norm_ofNat]
+    rw [hc]
+    calc ‖APlusKer τ z‖ + π ^ 2 / 18 * (‖(τ : ℂ)‖ * ‖Gb τ z‖)
+        ≤ (π / 3) * K_a * Real.exp (-π * z.im) +
+            π ^ 2 / 18 * ((R + 1) * K_b * Real.exp (-π * z.im)) := by gcongr
+      _ = _ := by ring
+  have hKa_nn : 0 ≤ (π / 3) * K_a := by positivity
+  have hKb_nn : 0 ≤ (π / 18) * K_b := by positivity
+  have hKbp_nn : 0 ≤ (π ^ 2 / 18) * (R + 1) * K_b := by positivity
+  have hC0_def : C₀ = (π / 3) * K_a + (π / 18) * K_b + (π ^ 2 / 18) * (R + 1) * K_b + 1 := rfl
+  refine ⟨?_, ?_, ?_⟩
+  · exact hAPlus.trans (mul_le_mul_of_nonneg_right
+      (by linarith only [hC0_def, hKb_nn, hKbp_nn]) hpos_e.le)
+  · exact hBPlus.trans (mul_le_mul_of_nonneg_right
+      (by linarith only [hC0_def, hKa_nn, hKbp_nn]) hpos_e.le)
+  · exact hPhiPlus.trans (mul_le_mul_of_nonneg_right
+      (by linarith only [hC0_def, hKb_nn]) hpos_e.le)
+
+/-- Plus-sector kernel bounds from the dimension-8 combined denominator bounds (only the
+`j`-denominator component is used). -/
+theorem kernel_plus_bounds_of_denom_bounds {R c : ℝ} (hR : 0 ≤ R) (hc : 0 < c) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ z : ℍ, 1 / 2 ≤ τ.im → 1 / 2 ≤ z.im → |τ.re| ≤ R →
+      CKMRVDimEightKernels.DenomLowerBound c τ z →
+      ‖APlusKer τ z‖ ≤ C * Real.exp (-π * z.im) ∧
+      ‖BPlusKer τ z‖ ≤ C * Real.exp (-π * z.im) ∧
+      ‖PhiPlus τ z‖ ≤ C * Real.exp (-π * z.im) := by
+  obtain ⟨C, hC, h⟩ := kernel_plus_bounds_of_jInv_bound hR hc
+  exact ⟨C, hC, fun τ z hτ hz hre hD => h τ z hτ hz hre hD.1⟩
 
 end
 
