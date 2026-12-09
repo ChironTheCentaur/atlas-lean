@@ -13,6 +13,7 @@ import MathlibExt.Dynamics.PolynomialNetworks.MassAction
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Order.Compact
@@ -1431,5 +1432,293 @@ theorem tendsto_equilibrium_of_finrank_le_three (N : ReactionNetwork S ρ)
     Tendsto x atTop (𝓝 ceq) :=
   tendsto_equilibrium_of_persistent N hk hcstar hcb hx hx0
     (persistent_of_finrank_le_three N hdim hk hedge hcstar hcb hx hx0) hceq hclass heq
+
+
+/-! ### Section 8: Tools for boundary-cone edges (tropical gluing)
+
+Near a boundary-cone edge the transverse coordinates scale like `λ ^ e_s` with real exponents
+`e` that move with the state (the direction of the trajectory in the log-log picture), so a single
+weighted mass `∑_{s ∈ W} g_s x_s` is nondecreasing only on a sector of directions. The pieces
+below are the tools of the planned gluing (see the T2-P3 handoff): a real-exponent dominance
+lemma (`sum_weighted_massActionField_nonneg_of_dominant`), the real-weight version of the
+weak-reversibility path argument (`wΔ_pos_of_min`), and a minimum-of-Lyapunov-functions lemma
+(`le_of_min_family`) that glues sector-wise functionals without any smoothing. -/
+
+/-- The `g`-weighted `W`-degree of a complex. -/
+def cdeg (W : Finset S) (g : S → ℝ) (y : S → ℕ) : ℝ := ∑ s ∈ W, g s * y s
+
+/-- The change of the `g`-weighted `W`-degree along reaction `r`. -/
+def wΔ (N : ReactionNetwork S ρ) (W : Finset S) (g : S → ℝ) (r : ρ) : ℝ :=
+  ∑ s ∈ W, g s * ((N.prod r s : ℝ) - N.src r s)
+
+omit [Fintype S] [Fintype ρ] in
+theorem wΔ_eq (N : ReactionNetwork S ρ) (W : Finset S) (g : S → ℝ) (r : ρ) :
+    wΔ N W g r = cdeg W g (N.prod r) - cdeg W g (N.src r) := by
+  simp only [wΔ, cdeg, mul_sub, Finset.sum_sub_distrib]
+
+omit [Fintype S] [Fintype ρ] in
+/-- **Real-weight path lemma.** Along a directed reaction path from a complex of `g`-weighted
+`W`-degree below `D` to one of weighted degree at least `D`, some reaction has source of weighted
+degree below `D` and changes the weighted degree. -/
+theorem exists_reaction_of_reflTransGen_real (N : ReactionNetwork S ρ) (W : Finset S)
+    (g : S → ℝ) {D : ℝ} {a b : S → ℕ} (h : Relation.ReflTransGen N.Reacts a b)
+    (ha : cdeg W g a < D) (hb : D ≤ cdeg W g b) :
+    ∃ r, cdeg W g (N.src r) < D ∧ wΔ N W g r ≠ 0 := by
+  induction h using Relation.ReflTransGen.head_induction_on with
+  | refl => exact absurd (ha.trans_le hb) (lt_irrefl _)
+  | @head a c hac _ ih =>
+      by_cases hc : cdeg W g c < D
+      · exact ih hc
+      · obtain ⟨r, rfl, rfl⟩ := hac
+        refine ⟨r, ha, ?_⟩
+        rw [wΔ_eq]
+        linarith [not_lt.1 hc]
+
+omit [Fintype S] [Fintype ρ] in
+/-- **Minimal changers increase (real weights).** In a weakly reversible network, a reaction that
+changes the `g`-weighted `W`-degree and has the smallest source weighted degree among all such
+reactions increases it: otherwise the directed path from its product back to its source would
+contain a degree-changing reaction of smaller source degree. -/
+theorem wΔ_pos_of_min (N : ReactionNetwork S ρ) (hwr : N.IsWeaklyReversible) (W : Finset S)
+    (g : S → ℝ) {r : ρ} (hr : wΔ N W g r ≠ 0)
+    (hmin : ∀ r', wΔ N W g r' ≠ 0 → cdeg W g (N.src r) ≤ cdeg W g (N.src r')) :
+    0 < wΔ N W g r := by
+  by_contra hle
+  have hlt : cdeg W g (N.prod r) < cdeg W g (N.src r) := by
+    have := lt_of_le_of_ne (not_lt.1 hle) hr
+    rw [wΔ_eq] at this
+    linarith
+  obtain ⟨r', hr'D, hr'ne⟩ :=
+    exists_reaction_of_reflTransGen_real N W g (hwr r) hlt le_rfl
+  exact absurd (hmin r' hr'ne) (not_le.2 hr'D)
+
+/-- **Monomial bounds, real exponents.** If each `s ∈ W` lies between `lam ^ e s * dlo s` and
+`lam ^ e s * dhi s` and the other species lie in `[m, M]`, the mass-action monomial of `r` lies
+between `lo r * lam ^ cdeg W e (src r)` and `hi r * lam ^ cdeg W e (src r)`. -/
+theorem monomial_bounds_rpow [DecidableEq S] (N : ReactionNetwork S ρ) {k : ρ → ℝ}
+    (hk : ∀ r, 0 < k r) (W : Finset S) {dlo dhi : S → ℝ} (hdlo : ∀ s ∈ W, 0 < dlo s) {m M : ℝ} (hm : 0 < m)
+    {e x : S → ℝ} {lam : ℝ} (hlam : 0 < lam)
+    (hxW : ∀ s ∈ W, lam ^ e s * dlo s ≤ x s ∧ x s ≤ lam ^ e s * dhi s)
+    (hxWc : ∀ s ∉ W, m ≤ x s ∧ x s ≤ M) (r : ρ) :
+    k r * (∏ s ∈ W, dlo s ^ N.src r s) * (∏ s ∈ Wᶜ, m ^ N.src r s) *
+        lam ^ cdeg W e (N.src r) ≤ k r * ∏ s, x s ^ N.src r s ∧
+      k r * ∏ s, x s ^ N.src r s ≤ k r * (∏ s ∈ W, dhi s ^ N.src r s) *
+        (∏ s ∈ Wᶜ, M ^ N.src r s) * lam ^ cdeg W e (N.src r) := by
+  have hsplit : ∏ s, x s ^ N.src r s =
+      (∏ s ∈ W, x s ^ N.src r s) * ∏ s ∈ Wᶜ, x s ^ N.src r s :=
+    (Finset.prod_mul_prod_compl W _).symm
+  have hpw : ∀ d : S → ℝ, ∏ s ∈ W, (lam ^ e s * d s) ^ N.src r s =
+      lam ^ cdeg W e (N.src r) * ∏ s ∈ W, d s ^ N.src r s := fun d => by
+    rw [cdeg, Real.rpow_sum_of_pos hlam, ← Finset.prod_mul_distrib]
+    refine Finset.prod_congr rfl fun s _ => ?_
+    rw [mul_pow, Real.rpow_mul_natCast hlam.le]
+  have hl0 : ∀ s ∈ W, 0 ≤ lam ^ e s * dlo s := fun s hs =>
+    (mul_pos (Real.rpow_pos_of_pos hlam _) (hdlo s hs)).le
+  have hW1 : ∏ s ∈ W, (lam ^ e s * dlo s) ^ N.src r s ≤ ∏ s ∈ W, x s ^ N.src r s :=
+    Finset.prod_le_prod₀ (fun s hs => pow_nonneg (hl0 s hs) _)
+      fun s hs => pow_le_pow_left₀ (hl0 s hs) (hxW s hs).1 _
+  have hW2 : ∏ s ∈ W, x s ^ N.src r s ≤ ∏ s ∈ W, (lam ^ e s * dhi s) ^ N.src r s :=
+    Finset.prod_le_prod₀
+      (fun s hs => pow_nonneg ((hl0 s hs).trans (hxW s hs).1) _)
+      fun s hs => pow_le_pow_left₀ ((hl0 s hs).trans (hxW s hs).1) (hxW s hs).2 _
+  have hC1 : ∏ s ∈ Wᶜ, m ^ N.src r s ≤ ∏ s ∈ Wᶜ, x s ^ N.src r s :=
+    Finset.prod_le_prod₀ (fun s _ => pow_nonneg hm.le _)
+      fun s hs => pow_le_pow_left₀ hm.le (hxWc s (Finset.mem_compl.1 hs)).1 _
+  have hC2 : ∏ s ∈ Wᶜ, x s ^ N.src r s ≤ ∏ s ∈ Wᶜ, M ^ N.src r s :=
+    Finset.prod_le_prod₀
+      (fun s hs => pow_nonneg (hm.le.trans (hxWc s (Finset.mem_compl.1 hs)).1) _)
+      fun s hs => pow_le_pow_left₀ (hm.le.trans (hxWc s (Finset.mem_compl.1 hs)).1)
+        (hxWc s (Finset.mem_compl.1 hs)).2 _
+  rw [hpw] at hW1 hW2
+  have hWn : 0 ≤ lam ^ cdeg W e (N.src r) * ∏ s ∈ W, dlo s ^ N.src r s :=
+    mul_nonneg (Real.rpow_nonneg hlam.le _)
+      (Finset.prod_nonneg fun s hs => pow_nonneg (hdlo s hs).le _)
+  have hCn : 0 ≤ ∏ s ∈ Wᶜ, m ^ N.src r s := Finset.prod_nonneg fun s _ => pow_nonneg hm.le _
+  have hXn : 0 ≤ ∏ s ∈ W, x s ^ N.src r s := hWn.trans hW1
+  have hYn : 0 ≤ ∏ s ∈ Wᶜ, x s ^ N.src r s := hCn.trans hC1
+  have hk0 := (hk r).le
+  rw [hsplit]
+  constructor
+  · have := mul_le_mul hW1 hC1 hCn hXn
+    have := mul_le_mul_of_nonneg_left this hk0
+    linarith [show k r * (∏ s ∈ W, dlo s ^ N.src r s) * (∏ s ∈ Wᶜ, m ^ N.src r s) *
+      lam ^ cdeg W e (N.src r) = k r * ((lam ^ cdeg W e (N.src r) *
+      ∏ s ∈ W, dlo s ^ N.src r s) * ∏ s ∈ Wᶜ, m ^ N.src r s) by ring]
+  · have := mul_le_mul hW2 hC2 hYn (hXn.trans hW2)
+    have := mul_le_mul_of_nonneg_left this hk0
+    linarith [show k r * (∏ s ∈ W, dhi s ^ N.src r s) * (∏ s ∈ Wᶜ, M ^ N.src r s) *
+      lam ^ cdeg W e (N.src r) = k r * ((lam ^ cdeg W e (N.src r) *
+      ∏ s ∈ W, dhi s ^ N.src r s) * ∏ s ∈ Wᶜ, M ^ N.src r s) by ring]
+
+/-- **Dominance lemma, real exponents.** Let the species of `W` scale like `lam ^ e_s` (between
+`lam ^ e s * dlo s` and `lam ^ e s * dhi s`, `dlo > 0`) for some real exponents `e`, and the other
+species lie in `[m, M]`, `m > 0`. Suppose some reaction `r₀` increases the `g`-weighted
+`W`-degree and every reaction that decreases it has `e`-degree at least `γ` above that of `r₀`.
+Then `∑_{s ∈ W} g_s ẋ_s ≥ 0` once `lam < δ`, where `δ` depends only on `γ` and the data, not on
+`e`, `x` or `r₀`: the uniformity the sector-wise gluing needs. No weak reversibility is used
+here; it enters through `wΔ_pos_of_min`, which supplies `r₀`. -/
+theorem sum_weighted_massActionField_nonneg_of_dominant (N : ReactionNetwork S ρ)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r) (W : Finset S) (g : S → ℝ)
+    {dlo dhi : S → ℝ} (hdlo : ∀ s ∈ W, 0 < dlo s) (hdhi : ∀ s ∈ W, 0 ≤ dhi s)
+    {m M : ℝ} (hm : 0 < m) (hmM : m ≤ M) {γ : ℝ} (hγ : 0 < γ) :
+    ∃ δ > 0, ∀ (e x : S → ℝ) (lam : ℝ), 0 < lam → lam < δ →
+      (∀ s ∈ W, lam ^ e s * dlo s ≤ x s ∧ x s ≤ lam ^ e s * dhi s) →
+      (∀ s ∉ W, m ≤ x s ∧ x s ≤ M) →
+      (∃ r₀, 0 < wΔ N W g r₀ ∧
+        ∀ r, wΔ N W g r < 0 → cdeg W e (N.src r₀) + γ ≤ cdeg W e (N.src r)) →
+        0 ≤ ∑ s ∈ W, g s * N.massActionField k x s := by
+  classical
+  let lo : ρ → ℝ := fun r =>
+    k r * (∏ s ∈ W, dlo s ^ N.src r s) * ∏ s ∈ Wᶜ, m ^ N.src r s
+  let hi : ρ → ℝ := fun r =>
+    k r * (∏ s ∈ W, dhi s ^ N.src r s) * ∏ s ∈ Wᶜ, M ^ N.src r s
+  have hlo : ∀ r, 0 < lo r := fun r =>
+    mul_pos (mul_pos (hk r) (Finset.prod_pos fun s hs => pow_pos (hdlo s hs) _))
+      (Finset.prod_pos fun s _ => pow_pos hm _)
+  have hhi : ∀ r, 0 ≤ hi r := fun r =>
+    mul_nonneg (mul_nonneg (hk r).le (Finset.prod_nonneg fun s hs => pow_nonneg (hdhi s hs) _))
+      (Finset.prod_nonneg fun s _ => pow_nonneg (hm.trans_le hmM).le _)
+  let A : (S → ℝ) → ρ → ℝ := fun x r => k r * ∏ s, x s ^ N.src r s
+  have hsumeq : ∀ x : S → ℝ,
+      ∑ s ∈ W, g s * N.massActionField k x s = ∑ r, A x r * wΔ N W g r := by
+    intro x
+    unfold massActionField
+    simp only [Finset.mul_sum]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun r _ => ?_
+    simp only [A, wΔ, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun s _ => ?_
+    ring
+  -- the uniform constant: smallest `lo r * wΔ r` over increasing reactions
+  let P : Finset ρ := univ.filter fun r => 0 < wΔ N W g r
+  let c : ℝ := if h : P.Nonempty then P.inf' h (fun r => lo r * wΔ N W g r) else 1
+  have hc : 0 < c := by
+    simp only [c]
+    split_ifs with h
+    · rw [Finset.lt_inf'_iff]
+      exact fun r hr => mul_pos (hlo r) (Finset.mem_filter.1 hr).2
+    · exact one_pos
+  have hcle : ∀ r, 0 < wΔ N W g r → c ≤ lo r * wΔ N W g r := by
+    intro r hr
+    have hP : r ∈ P := Finset.mem_filter.2 ⟨Finset.mem_univ r, hr⟩
+    simp only [c]
+    split_ifs with h
+    · exact Finset.inf'_le (fun r => lo r * wΔ N W g r) hP
+    · exact absurd ⟨r, hP⟩ h
+  let H : ℝ := ∑ r, hi r * |wΔ N W g r|
+  have hH : 0 ≤ H := Finset.sum_nonneg fun r _ => mul_nonneg (hhi r) (abs_nonneg _)
+  set δ : ℝ := min 1 ((c / (H + 1)) ^ γ⁻¹) with hδdef
+  have hδ : 0 < δ := lt_min one_pos (Real.rpow_pos_of_pos (div_pos hc (by linarith)) _)
+  refine ⟨δ, hδ, fun e x lam hlam hlamδ hxW hxWc ⟨r₀, hr₀, hdom⟩ => ?_⟩
+  have hlam1 : lam ≤ 1 := (hlamδ.trans_le (min_le_left _ _)).le
+  have hlamγ : lam ^ γ * H ≤ c := by
+    have h1 : lam < (c / (H + 1)) ^ γ⁻¹ := hlamδ.trans_le (min_le_right _ _)
+    have h2 : lam ^ γ < c / (H + 1) := by
+      have := Real.rpow_lt_rpow hlam.le h1 hγ
+      rwa [← Real.rpow_mul (div_pos hc (by linarith)).le, inv_mul_cancel₀ hγ.ne',
+        Real.rpow_one] at this
+    rw [lt_div_iff₀ (by linarith)] at h2
+    nlinarith [Real.rpow_nonneg hlam.le γ]
+  have hb := monomial_bounds_rpow N hk W hdlo hm hlam hxW hxWc
+  set D := cdeg W e (N.src r₀)
+  have hpD : 0 ≤ lam ^ D := Real.rpow_nonneg hlam.le _
+  rw [hsumeq x, ← Finset.add_sum_erase _ _ (Finset.mem_univ r₀)]
+  have hr₀b : c * lam ^ D ≤ A x r₀ * wΔ N W g r₀ := by
+    have h1 := (hb r₀).1
+    have h2 := hcle r₀ hr₀
+    have : lo r₀ * lam ^ D * wΔ N W g r₀ ≤ A x r₀ * wΔ N W g r₀ :=
+      mul_le_mul_of_nonneg_right h1 hr₀.le
+    nlinarith
+  have hother : ∀ r, -(hi r * |wΔ N W g r|) * (lam ^ D * lam ^ γ) ≤ A x r * wΔ N W g r := by
+    intro r
+    have hAn : 0 ≤ A x r :=
+      (mul_nonneg (hlo r).le (Real.rpow_nonneg hlam.le _)).trans (hb r).1
+    have hq : 0 ≤ hi r * |wΔ N W g r| * (lam ^ D * lam ^ γ) :=
+      mul_nonneg (mul_nonneg (hhi r) (abs_nonneg _))
+        (mul_nonneg hpD (Real.rpow_nonneg hlam.le _))
+    rcases le_or_gt 0 (wΔ N W g r) with hpos | hneg
+    · nlinarith [mul_nonneg hAn hpos]
+    · have hpow : lam ^ cdeg W e (N.src r) ≤ lam ^ D * lam ^ γ := by
+        rw [← Real.rpow_add hlam]
+        exact Real.rpow_le_rpow_of_exponent_ge hlam hlam1 (hdom r hneg)
+      have h2 : A x r ≤ hi r * (lam ^ D * lam ^ γ) :=
+        (hb r).2.trans (mul_le_mul_of_nonneg_left hpow (hhi r))
+      have h3 : A x r * |wΔ N W g r| ≤ hi r * (lam ^ D * lam ^ γ) * |wΔ N W g r| :=
+        mul_le_mul_of_nonneg_right h2 (abs_nonneg _)
+      have h4 : -(A x r * |wΔ N W g r|) ≤ A x r * wΔ N W g r := by
+        have := neg_abs_le (wΔ N W g r)
+        nlinarith
+      nlinarith
+  have hrest : -(H * (lam ^ D * lam ^ γ)) ≤ ∑ r ∈ univ.erase r₀, A x r * wΔ N W g r := by
+    have h1 : ∑ r ∈ univ.erase r₀, -(hi r * |wΔ N W g r|) * (lam ^ D * lam ^ γ) ≤
+        ∑ r ∈ univ.erase r₀, A x r * wΔ N W g r :=
+      Finset.sum_le_sum fun r _ => hother r
+    have h2 : ∑ r ∈ univ.erase r₀, hi r * |wΔ N W g r| ≤ H :=
+      Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset _ _)
+        fun r _ _ => mul_nonneg (hhi r) (abs_nonneg _)
+    have h3 : ∑ r ∈ univ.erase r₀, -(hi r * |wΔ N W g r|) * (lam ^ D * lam ^ γ) =
+        -((∑ r ∈ univ.erase r₀, hi r * |wΔ N W g r|) * (lam ^ D * lam ^ γ)) := by
+      rw [Finset.sum_mul, ← Finset.sum_neg_distrib]
+      exact Finset.sum_congr rfl fun r _ => by ring
+    have h4 : (∑ r ∈ univ.erase r₀, hi r * |wΔ N W g r|) * (lam ^ D * lam ^ γ) ≤
+        H * (lam ^ D * lam ^ γ) :=
+      mul_le_mul_of_nonneg_right h2 (mul_nonneg hpD (Real.rpow_nonneg hlam.le _))
+    linarith
+  have hfin : H * (lam ^ D * lam ^ γ) ≤ c * lam ^ D := by
+    have := mul_le_mul_of_nonneg_left hlamγ hpD
+    nlinarith
+  linarith
+
+/-- **Minimum of Lyapunov functions (gluing lemma).** Let `L` be continuous on `[a, b]` and,
+on `[a, b]`, the pointwise minimum of finitely many functions `F i`, each with a right derivative
+`F' i t` at every `t ∈ [a, b)`. If every `F i` has nonnegative right derivative at each time it
+attains the minimum, then `L a ≤ L b`. No smoothing across the switching set is needed: this is
+how sector-wise weighted masses `F_k(ℓ_{Θ_k})` are glued near a boundary-cone edge. -/
+theorem le_of_min_family {ι : Type*} [Finite ι] {L : ℝ → ℝ} {F F' : ι → ℝ → ℝ} {a b : ℝ}
+    (hab : a ≤ b) (hL : ContinuousOn L (Icc a b))
+    (hLr : ∀ t ∈ Ico a b, ContinuousWithinAt L (Ici t) t)
+    (hle : ∀ i, ∀ t ∈ Icc a b, L t ≤ F i t) (hex : ∀ t ∈ Icc a b, ∃ i, F i t = L t)
+    (hF : ∀ i, ∀ t ∈ Ico a b, HasDerivWithinAt (F i) (F' i t) (Ici t) t)
+    (hpos : ∀ i, ∀ t ∈ Ico a b, F i t = L t → 0 ≤ F' i t) : L a ≤ L b := by
+  have key := image_le_of_liminf_slope_right_le_deriv_boundary (f := fun t => -L t)
+    (B := fun _ => -L a) (B' := fun _ => 0) (a := a) (b := b) hL.neg le_rfl continuousOn_const
+    (fun _ _ => hasDerivWithinAt_const _ _ _) ?_ (right_mem_Icc.2 hab)
+  · simpa using key
+  intro t ht r hr
+  refine Filter.Eventually.frequently ?_
+  -- inactive functions stay above `L` just to the right of `t`
+  have hin : ∀ᶠ z in 𝓝[>] t, ∀ i, F i t ≠ L t → L z < F i z := by
+    rw [Filter.eventually_all]
+    intro i
+    by_cases hi : F i t = L t
+    · exact Filter.Eventually.of_forall fun _ h => absurd hi h
+    · have hlt : L t < F i t := lt_of_le_of_ne (hle i t (Ico_subset_Icc_self ht)) (Ne.symm hi)
+      have hc : ContinuousWithinAt (fun z => F i z - L z) (Ioi t) t :=
+        ((hF i t ht).continuousWithinAt.sub (hLr t ht)).mono Ioi_subset_Ici_self
+      have := hc.eventually (lt_mem_nhds (sub_pos.2 hlt))
+      exact this.mono fun z hz _ => sub_pos.1 hz
+  -- active functions have right slopes above `-r`
+  have hsl : ∀ᶠ z in 𝓝[>] t, ∀ i, F i t = L t → -r < slope (F i) t z := by
+    rw [Filter.eventually_all]
+    intro i
+    by_cases hi : F i t = L t
+    · have ht' := (hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl t)).1
+        ((hF i t ht).mono Ioi_subset_Ici_self)
+      exact (ht'.eventually (lt_mem_nhds (by linarith [hpos i t ht hi]))).mono
+        fun _ hz _ => hz
+    · exact Filter.Eventually.of_forall fun _ h => absurd h hi
+  have hmem : ∀ᶠ z in 𝓝[>] t, z ∈ Ioo t b := Ioo_mem_nhdsGT ht.2
+  filter_upwards [hin, hsl, hmem] with z hz1 hz2 hz3
+  have hzI : z ∈ Icc a b := ⟨ht.1.trans hz3.1.le, hz3.2.le⟩
+  obtain ⟨j, hj⟩ := hex z hzI
+  have hjact : F j t = L t := by
+    by_contra hne
+    exact absurd hj (hz1 j hne).ne'
+  have h1 := hz2 j hjact
+  have hzt : 0 < z - t := sub_pos.2 hz3.1
+  simp only [slope_def_field] at h1 ⊢
+  rw [lt_div_iff₀ hzt] at h1
+  rw [div_lt_iff₀ hzt]
+  linarith
 
 end Domains.Biology.Dynamics.LowDimMultiLinkageGAC
