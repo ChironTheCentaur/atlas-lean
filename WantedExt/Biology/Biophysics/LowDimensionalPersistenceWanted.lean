@@ -34,9 +34,9 @@ Sources: C. Pantea, "On the persistence and global stability of mass-action syst
 on Mathematical Analysis 44 (2012) 1636–1673, arXiv:1103.0603,
 Theorems 5.1 and 6.3.
 
-Theorem 6.3 (`tendsto_equilibrium_of_finrank_three`) is proved, by an own route, in
-`Domains.Biology.Dynamics.LowDimMultiLinkageGAC`; Theorem 5.1 (`persistent_of_finrank_two`) is
-still wanted.
+Both statements are proved, by an own route, in `Domains.Biology.Dynamics.LowDimMultiLinkageGAC`:
+Theorem 6.3 (`tendsto_equilibrium_of_finrank_three`) and the dimension-two persistence consequence
+of Theorem 5.1 (`persistent_of_finrank_two`, without complex balance).
 -/
 module
 
@@ -68,11 +68,13 @@ orthant that is bounded on `[0, ∞)`, every species stays eventually above a po
 each `s` there is `δ > 0` with `δ ≤ x(t)_s` for all large `t`.
 
 Source: Pantea (2012), Theorem 5.1. -/
-public theorem_wanted persistent_of_finrank_two (N : ReactionNetwork S ρ)
+public theorem persistent_of_finrank_two (N : ReactionNetwork S ρ)
     (hwr : N.IsWeaklyReversible) (hdim : Module.finrank ℝ N.stoichiometricSubspace = 2)
     (k : ρ → ℝ) (hk : ∀ r, 0 < k r) (x : ℝ → S → ℝ) (hx : IsPositiveTrajectory N k x)
     (hbdd : ∃ C, ∀ t, 0 ≤ t → ∀ s, |x t s| ≤ C) :
-    ∀ s, ∃ δ > 0, ∀ᶠ t in atTop, δ ≤ x t s
+    ∀ s, ∃ δ > 0, ∀ᶠ t in atTop, δ ≤ x t s :=
+  Domains.Biology.Dynamics.LowDimMultiLinkageGAC.persistent_of_finrank_two N hwr hdim k hk x hx
+    hbdd
 
 /-- **The global attractor conjecture in dimension three** (Pantea 2012, Theorem 6.3): for a network
 on finitely many species and reactions whose stoichiometric subspace has dimension `3`, positive

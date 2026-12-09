@@ -509,3 +509,53 @@ info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_direction_chain' de
 -/
 #guard_msgs in
 #print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_direction_chain
+
+/-! Section 13: dimension two without complex balance. -/
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.transverseRepulsive_of_finrank_map_le_two' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.transverseRepulsive_of_finrank_map_le_two
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.transverseRepulsive_of_finrank_le_two' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.transverseRepulsive_of_finrank_le_two
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.no_boundary_clusterPt_of_forall_transverseRepulsive' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.no_boundary_clusterPt_of_forall_transverseRepulsive
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.persistent_of_forall_clusterPt_pos_of_bounded' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.persistent_of_forall_clusterPt_pos_of_bounded
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.persistent_of_finrank_le_two_of_bounded' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.persistent_of_finrank_le_two_of_bounded
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.persistent_of_finrank_two' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.persistent_of_finrank_two

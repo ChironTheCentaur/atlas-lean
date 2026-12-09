@@ -37,6 +37,7 @@ two, with **any number of linkage classes**:
 In stoichiometric dimension at most three (Pantea 2012, Theorem 6.3), the same conclusions hold
 (`persistent_of_finrank_le_three_uncond`, `tendsto_equilibrium_of_finrank_le_three_uncond`,
 `globalAttractor_of_finrank_le_three`, and the Wanted form `tendsto_equilibrium_of_finrank_three`).
+
 They are first derived (`no_boundary_clusterPt_of_finrank_le_three`,
 `persistent_of_finrank_le_three`, `tendsto_equilibrium_of_finrank_le_three`) from
 `EdgeRepulsion N k`: every codimension-two coordinate face whose transverse cone touches the
@@ -54,9 +55,18 @@ dimension, is `no_boundary_clusterPt_of_transverseRepulsive`: if every non-verte
 is transversally repulsive, there are no boundary ω-limit points; persistence then gives
 convergence (`persistent_of_forall_clusterPt_pos`, `tendsto_equilibrium_of_persistent`).
 
-The dimension-two result is the Anderson–Shiu (2010) case of the Global Attractor Conjecture. The
-single-linkage case is `Domains.Biology.Dynamics.AndersonSingleLinkageGAC`, whose boundedness,
-positivity and weak-reversibility results are used here.
+Without complex balance (Pantea 2012, consequence of Theorem 5.1): for a weakly reversible network
+whose stoichiometric subspace has dimension at most two, every forward trajectory starting in the
+positive orthant and bounded on `[0, ∞)` stays uniformly away from the boundary
+(`persistent_of_finrank_le_two_of_bounded`, and the Wanted form `persistent_of_finrank_two`).
+There every coordinate face, vertices included, is transversally repulsive
+(`transverseRepulsive_of_finrank_le_two`), so the vertex case and the pseudo-Helmholtz function
+are not needed (`no_boundary_clusterPt_of_forall_transverseRepulsive`, Section 13).
+
+The complex-balanced dimension-two result is the Anderson–Shiu (2010) case of the Global
+Attractor Conjecture. The single-linkage case is
+`Domains.Biology.Dynamics.AndersonSingleLinkageGAC`, whose boundedness, positivity and
+weak-reversibility results are used here.
 
 ## Proof
 
@@ -3128,5 +3138,335 @@ theorem tendsto_equilibrium_of_finrank_three (N : ReactionNetwork S ρ)
   obtain ⟨c₀, hc₀, hcb₀⟩ := hcb
   exact tendsto_equilibrium_of_finrank_le_three_uncond N hdim.le hk hc₀ hcb₀ hx.2 hx.1 hc
     hclass heq
+
+/-! ### Section 13: Dimension two without complex balance (Pantea 2012, Theorem 5.1)
+
+Complex balance entered the dimension-`≤ 2` argument in two places only: boundedness of the
+trajectory, and the vertex case of `no_boundary_clusterPt_of_transverseRepulsive` (the
+pseudo-Helmholtz drop). Here boundedness is a hypothesis, and the vertex case is not needed: when
+the stoichiometric subspace has dimension at most two, the transverse rank `finrank (S|_W)` of
+EVERY coordinate face is at most two, vertices included, and every such face is transversally
+repulsive for a weakly reversible network (rank `≤ 1`: `transverseRepulsive_of_proportional`;
+rank two: `transverseRepulsive_of_cone` or `transverseRepulsive_of_edge`). The exit argument of
+Section 5 then runs for every face. -/
+
+/-- **Every face of transverse rank `≤ 2` is transversally repulsive** for a weakly reversible
+network with positive rate constants, whether or not some nonzero stoichiometric vector vanishes
+on `W`. -/
+theorem transverseRepulsive_of_finrank_map_le_two (N : ReactionNetwork S ρ)
+    (hwr : N.IsWeaklyReversible) {k : ρ → ℝ} (hk : ∀ r, 0 < k r) {W : Finset S}
+    (hW : W.Nonempty)
+    (hdim : Module.finrank ℝ (N.stoichiometricSubspace.map (restrictTo W)) ≤ 2) :
+    TransverseRepulsive N k W := by
+  by_cases hprop : ∃ u₀ : S → ℝ, ∀ w ∈ N.stoichiometricSubspace, ∃ μ : ℝ, ∀ s ∈ W,
+      w s = μ * u₀ s
+  · exact transverseRepulsive_of_proportional N hwr hk hW hprop
+  · by_cases hcone : InteriorCone N W
+    · exact transverseRepulsive_of_cone N hwr hk hcone
+    · exact transverseRepulsive_of_edge N hwr hk hdim hcone
+
+/-- **Stoichiometric dimension `≤ 2`: every coordinate face is transversally repulsive** for a
+weakly reversible network with positive rate constants. -/
+theorem transverseRepulsive_of_finrank_le_two (N : ReactionNetwork S ρ)
+    (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 2) (hwr : N.IsWeaklyReversible)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r) {W : Finset S} (hW : W.Nonempty) :
+    TransverseRepulsive N k W :=
+  transverseRepulsive_of_finrank_map_le_two N hwr hk hW
+    ((Submodule.finrank_map_le _ _).trans hdim)
+
+/-- **No boundary ω-limit points, any dimension, without complex balance.** For a mass-action
+system with positive rate constants in which every coordinate face `{x_W = 0}` (`W` nonempty) is
+transversally repulsive, every cluster point (as `t → ∞`) of a forward trajectory that starts in
+the positive orthant and is bounded above by `M` on `[0, ∞)` is positive. The proof is the exit
+argument of `no_boundary_clusterPt_of_transverseRepulsive`, with the vertex case removed. -/
+theorem no_boundary_clusterPt_of_forall_transverseRepulsive (N : ReactionNetwork S ρ)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r)
+    (hrep : ∀ W : Finset S, W.Nonempty → TransverseRepulsive N k W)
+    {x : ℝ → S → ℝ} (hx : ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
+    (hx0 : ∀ s, 0 < x 0 s) {M : ℝ} (hM : 0 < M) (hle : ∀ t, 0 ≤ t → ∀ s, x t s ≤ M)
+    {y : S → ℝ} (hy : MapClusterPt y atTop x) :
+    ∀ s, 0 < y s := by
+  classical
+  have hpos₀ := Domains.Biology.Dynamics.AndersonSingleLinkageGAC.pos_of_pos_zero N
+    (fun r => (hk r).le) hx hx0
+  have hbdd : ∀ t, 0 ≤ t → ∀ s, 0 < x t s ∧ x t s ≤ M := fun t ht s =>
+    ⟨hpos₀ t ht s, hle t ht s⟩
+  have hpos : ∀ t, 0 ≤ t → ∀ s, 0 < x t s := fun t ht s => (hbdd t ht s).1
+  set V := N.stoichiometricSubspace with hVdef
+  let K : Set (S → ℝ) := Icc 0 (fun _ => M)
+  have hK : IsCompact K := isCompact_Icc
+  have hxK : ∀ t, 0 ≤ t → x t ∈ K := fun t ht =>
+    ⟨fun s => (hpos t ht s).le, fun s => (hbdd t ht s).2⟩
+  let Ω : Set (S → ℝ) := {z | MapClusterPt z atTop x}
+  have hΩclosed : IsClosed Ω := isClosed_setOfPred_clusterPt
+  have hΩK : ∀ z ∈ Ω, z ∈ K := fun z hz => mem_of_mapClusterPt isClosed_Icc hxK hz
+  have hΩc : IsCompact Ω := hK.of_isClosed_subset hΩclosed hΩK
+  have hΩnn : ∀ z ∈ Ω, ∀ s, 0 ≤ z s := fun z hz s => (hΩK z hz).1 s
+  have hVclosed : IsClosed (V : Set (S → ℝ)) := V.isClosed_of_finiteDimensional
+  have hxV : ∀ t, 0 ≤ t → x t - x 0 ∈ V := fun t ht => sub_mem_of_solution N k hx ht
+  have hΩV : ∀ z ∈ Ω, z - x 0 ∈ V := fun z hz =>
+    mem_of_mapClusterPt (F := {z | z - x 0 ∈ V})
+      (hVclosed.preimage (continuous_id.sub continuous_const)) hxV hz
+  by_contra hbad
+  push Not at hbad
+  obtain ⟨sb, hsb⟩ := hbad
+  -- choose a boundary cluster point with a maximal zero set
+  let 𝒲 : Finset (Finset S) := univ.filter fun W => W.Nonempty ∧ ∃ z ∈ Ω, ∀ s, z s = 0 ↔ s ∈ W
+  have h𝒲y : univ.filter (fun s => y s = 0) ∈ 𝒲 := by
+    refine Finset.mem_filter.2 ⟨Finset.mem_univ _, ⟨sb, ?_⟩, y, hy, fun s => (by simp)⟩
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact le_antisymm hsb (hΩnn y hy sb)
+  obtain ⟨W, hW𝒲, hWmax⟩ := Finset.exists_max_image 𝒲 Finset.card ⟨_, h𝒲y⟩
+  obtain ⟨hWne, y₀, hy₀Ω, hy₀W⟩ := (Finset.mem_filter.1 hW𝒲).2
+  have hmaxC : ∀ z ∈ Ω, (∀ s ∈ W, z s = 0) → ∀ s ∉ W, 0 < z s := by
+    intro z hz hzW s hs
+    by_contra hle
+    have hzs : z s = 0 := le_antisymm (not_lt.1 hle) (hΩnn z hz s)
+    let W' : Finset S := univ.filter fun s => z s = 0
+    have hW' : W' ∈ 𝒲 := Finset.mem_filter.2 ⟨Finset.mem_univ _,
+      ⟨s, by simp [W', hzs]⟩, z, hz, fun s => (by simp [W'])⟩
+    have hsub : W ⊂ W' := by
+      refine Finset.ssubset_iff_subset_ne.2 ⟨fun s' hs' => by simp [W', hzW s' hs'], ?_⟩
+      intro heq
+      exact hs (heq ▸ (by simp [W', hzs] : s ∈ W'))
+    exact absurd (hWmax W' hW') (not_le.2 (Finset.card_lt_card hsub))
+  have hy₀W' : ∀ s ∈ W, y₀ s = 0 := fun s hs => (hy₀W s).2 hs
+  obtain ⟨s₁, hs₁⟩ := hWne
+  -- transverse repulsion from the face `{x_W = 0}` (no vertex case: every face is repulsive)
+  have hrepW := hrep W ⟨s₁, hs₁⟩
+  let lamf : (S → ℝ) → ℝ := fun z => ∑ s ∈ W, z s
+  have hlamf_cont : Continuous lamf := continuous_finsetSum _ fun s _ => continuous_apply s
+  have hlam_pos : ∀ t, 0 ≤ t → 0 < lamf (x t) := fun t ht =>
+    Finset.sum_pos (fun s _ => hpos t ht s) ⟨s₁, hs₁⟩
+  have hxy : ∀ t, 0 ≤ t → x t - y₀ ∈ V := fun t ht => by
+    have : x t - y₀ = (x t - x 0) - (y₀ - x 0) := by abel
+    rw [this]; exact V.sub_mem (hxV t ht) (hΩV y₀ hy₀Ω)
+  -- the face part `C` of `Ω` stays a positive distance from the other coordinate hyperplanes
+  let C : Set (S → ℝ) := Ω ∩ {z | ∀ s ∈ W, z s = 0}
+  have hCclosed : IsClosed {z : S → ℝ | ∀ s ∈ W, z s = 0} := by
+    simp only [Set.ofPred_forall]
+    exact isClosed_biInter fun s _ => isClosed_eq (continuous_apply s) continuous_const
+  have hCc : IsCompact C := hΩc.inter_right hCclosed
+  have hCne : C.Nonempty := ⟨y₀, hy₀Ω, hy₀W'⟩
+  have hmin : ∀ s, ∃ z ∈ C, IsMinOn (fun z : S → ℝ => z s) C z := fun s =>
+    hCc.exists_isMinOn hCne (continuous_apply s).continuousOn
+  choose zmin hzminC hzmin using hmin
+  obtain ⟨m₀, hm₀, hm₀le⟩ := exists_pos_le_forall
+    (fun s => if s ∈ W then 1 else zmin s s) (fun s => by
+      by_cases hs : s ∈ W
+      · simp [hs]
+      · simp only [hs, ite_false]
+        exact hmaxC _ (hzminC s).1 (hzminC s).2 s hs)
+  let m : ℝ := min (m₀ / 2) M
+  have hm : 0 < m := lt_min (half_pos hm₀) hM
+  have hmC : ∀ z ∈ C, ∀ s ∉ W, m < z s := by
+    intro z hz s hs
+    have h1 := hm₀le s
+    simp only [hs, ite_false] at h1
+    have h2 : zmin s s ≤ z s := hzmin s hz
+    have : m ≤ m₀ / 2 := min_le_left _ _
+    linarith
+  obtain ⟨δ, hδ, τ₀, hτ₀, hrepx⟩ := hrepW y₀ hy₀W' m M hm (min_le_right _ _)
+  set τ : ℝ := min τ₀ 1 with hτdef
+  have hτ : 0 < τ := lt_min hτ₀ one_pos
+  -- the transverse mass `lamf ∘ x` shrinks at most by the factor `τ` while in `A`
+  let A : Set (S → ℝ) := {z | ∀ s ∉ W, m < z s} ∩ {z | lamf z < δ}
+  have hAopen : IsOpen A := by
+    exact (isOpen_setOf_forall_notMem_lt W m).inter (isOpen_lt hlamf_cont continuous_const)
+  have hxcont : ContinuousOn x (Ici 0) := fun t ht =>
+    (hx t ht).continuousAt.continuousWithinAt
+  -- exits: the trajectory leaves `A` through `{x_s ≤ m}` with arbitrarily small `lamf`
+  have hexit : ∀ T, 0 ≤ T → ∀ ε > 0, ∃ u, T ≤ u ∧ lamf (x u) < ε ∧ ∃ s ∉ W, x u s ≤ m := by
+    intro T hT ε hε
+    obtain ⟨σ, hσ, hσmin⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.2 hT)
+      (hlamf_cont.comp_continuousOn (hxcont.mono fun u (hu : u ∈ Icc 0 T) => (hu.1 : (0 : ℝ) ≤ u)))
+    have hσpos : 0 < lamf (x σ) := hlam_pos σ hσ.1
+    let ε'' := min ε (min (lamf (x σ)) δ)
+    have hε'' : 0 < ε'' := lt_min hε (lt_min hσpos hδ)
+    let ε' := τ * ε''
+    have hε' : 0 < ε' := mul_pos hτ hε''
+    have hε''σ : ε'' ≤ lamf (x σ) := (min_le_right _ _).trans (min_le_left _ _)
+    let U : Set (S → ℝ) := {z | lamf z < ε'} ∩ {z | ∀ s ∉ W, m < z s}
+    have hU : U ∈ 𝓝 y₀ := by
+      refine ((isOpen_lt hlamf_cont continuous_const).inter
+        (isOpen_setOf_forall_notMem_lt W m)).mem_nhds ?_
+      · refine ⟨?_, hmC y₀ ⟨hy₀Ω, hy₀W'⟩⟩
+        change lamf y₀ < ε'
+        simp only [lamf, Finset.sum_eq_zero hy₀W']
+        exact hε'
+    obtain ⟨t, htT, hxt⟩ : ∃ t, T ≤ t ∧ x t ∈ U := by
+      have := ((mapClusterPt_iff_frequently.1 hy₀Ω U hU).and_eventually
+        (eventually_ge_atTop T)).exists
+      exact this.imp fun t ht => ⟨ht.2, ht.1⟩
+    have ht0 : 0 ≤ t := hT.trans htT
+    have hxt' : lamf (x t) < τ * ε'' := hxt.1
+    let B : Set ℝ := Icc 0 t ∩ {u | x u ∉ A}
+    have hBc : IsCompact B := by
+      refine isCompact_Icc.of_isClosed_subset ?_ inter_subset_left
+      exact (hxcont.mono fun u (hu : u ∈ Icc 0 t) => (hu.1 : (0 : ℝ) ≤ u))
+        |>.preimage_isClosed_of_isClosed isClosed_Icc hAopen.isClosed_compl
+    have hmono : ∀ a, 0 ≤ a → a ≤ t → (∀ u, a < u → u < t → x u ∈ A) →
+        τ * lamf (x a) ≤ lamf (x t) := by
+      intro a ha hat hA
+      have h := hrepx x a t hat (fun u hu => hx u (ha.trans hu.1))
+        (fun u hu => hxy u (ha.trans hu.1)) (fun u hu => hpos u (ha.trans hu.1))
+        fun u hu => ⟨fun s hs => ⟨(hA u hu.1 hu.2).1 s hs, (hbdd u (ha.trans hu.1.le) s).2⟩,
+          (hA u hu.1 hu.2).2⟩
+      have h' : τ * lamf (x a) ≤ τ₀ * lamf (x a) :=
+        mul_le_mul_of_nonneg_right (min_le_left _ _) (hlam_pos a ha).le
+      exact h'.trans h
+    have hBne : B.Nonempty := by
+      by_contra hB
+      have hall : ∀ u, 0 < u → u < t → x u ∈ A := fun u hu0 hut => by
+        by_contra hu
+        exact hB ⟨u, ⟨hu0.le, hut.le⟩, hu⟩
+      have h1 := hmono 0 le_rfl ht0 hall
+      have h2 : lamf (x σ) ≤ lamf (x 0) := hσmin (show (0 : ℝ) ∈ Icc 0 T from ⟨le_rfl, hT⟩)
+      have h4 : τ * ε'' ≤ τ * lamf (x σ) := mul_le_mul_of_nonneg_left hε''σ hτ.le
+      have h5 : τ * lamf (x σ) ≤ τ * lamf (x 0) := mul_le_mul_of_nonneg_left h2 hτ.le
+      linarith
+    obtain ⟨u, hu, humax⟩ := hBc.exists_isMaxOn hBne continuousOn_id
+    have hu0 : 0 ≤ u := hu.1.1
+    have hlu : τ * lamf (x u) ≤ lamf (x t) := hmono u hu0 hu.1.2 fun w huw hwt => by
+      by_contra hw
+      have hwu : w ≤ u := humax ⟨⟨hu0.trans huw.le, hwt.le⟩, hw⟩
+      exact absurd hwu (not_le.2 huw)
+    have hlu' : lamf (x u) < ε'' := lt_of_mul_lt_mul_left (hlu.trans_lt hxt') hτ.le
+    refine ⟨u, ?_, hlu'.trans_le (min_le_left _ _), ?_⟩
+    · by_contra huT
+      have h1 : lamf (x σ) ≤ lamf (x u) := hσmin ⟨hu0, (not_le.1 huT).le⟩
+      linarith
+    · by_contra hall
+      push Not at hall
+      exact hu.2 ⟨hall, hlu'.trans_le ((min_le_right _ _).trans (min_le_right _ _))⟩
+  -- compactness: an ω-limit point in `C` with a coordinate `≤ m`
+  let F : ℝ → Set (S → ℝ) := fun ε => {z | lamf z ≤ ε} ∩ {z | ∃ s ∉ W, z s ≤ m}
+  have hFclosed : ∀ ε, IsClosed (F ε) := fun ε => by
+    refine IsClosed.inter (isClosed_le hlamf_cont continuous_const) ?_
+    have : {z : S → ℝ | ∃ s ∉ W, z s ≤ m} = ⋃ s ∈ (Wᶜ : Finset S), {z | z s ≤ m} := by
+      ext z; simp
+    rw [this]
+    exact isClosed_biUnion_finset fun s _ => isClosed_le (continuous_apply s) continuous_const
+  have hclF : ∀ ε > 0, ∃ z ∈ F ε, z ∈ Ω := fun ε hε => by
+    obtain ⟨z, hzF, hz⟩ := exists_mapClusterPt_mem hK (hFclosed ε) hxK
+      (Filter.frequently_atTop.2 fun a => by
+        obtain ⟨u, hu, hlu, hsu⟩ := hexit (max a 0) (le_max_right _ _) ε hε
+        exact ⟨u, (le_max_left _ _).trans hu, hlu.le, hsu⟩)
+    exact ⟨z, hzF, hz⟩
+  let K' : Set (S → ℝ) := Ω ∩ {z | ∃ s ∉ W, z s ≤ m}
+  have hK'c : IsCompact K' := hΩc.inter_right (by
+    have : {z : S → ℝ | ∃ s ∉ W, z s ≤ m} = ⋃ s ∈ (Wᶜ : Finset S), {z | z s ≤ m} := by
+      ext z; simp
+    rw [this]
+    exact isClosed_biUnion_finset fun s _ => isClosed_le (continuous_apply s) continuous_const)
+  obtain ⟨z₁, hz₁F, hz₁Ω⟩ := hclF 1 one_pos
+  obtain ⟨z₂, hz₂, hz₂min⟩ := hK'c.exists_isMinOn ⟨z₁, hz₁Ω, hz₁F.2⟩ hlamf_cont.continuousOn
+  have hlam_K' : ∀ z ∈ K', 0 < lamf z := by
+    intro z hz
+    by_contra hle
+    have hzW : ∀ s ∈ W, z s = 0 := by
+      have hsum0 : lamf z = 0 :=
+        le_antisymm (not_lt.1 hle) (Finset.sum_nonneg fun s _ => hΩnn z hz.1 s)
+      exact (Finset.sum_eq_zero_iff_of_nonneg fun s _ => hΩnn z hz.1 s).1 hsum0
+    obtain ⟨s, hs, hsm⟩ := hz.2
+    exact absurd hsm (not_le.2 (hmC z ⟨hz.1, hzW⟩ s hs))
+  have hε₀ := hlam_K' z₂ hz₂
+  obtain ⟨z₃, hz₃F, hz₃Ω⟩ := hclF (lamf z₂ / 2) (half_pos hε₀)
+  have h1 : lamf z₂ ≤ lamf z₃ := hz₂min ⟨hz₃Ω, hz₃F.2⟩
+  have h2 : lamf z₃ ≤ lamf z₂ / 2 := hz₃F.1
+  linarith
+
+/-- **Persistence from the absence of boundary ω-limit points, without complex balance.** A
+forward trajectory of a mass-action system with positive rate constants, starting in the positive
+orthant and bounded above by `M` on `[0, ∞)`, all of whose cluster points are positive, stays
+uniformly away from the boundary of the orthant. -/
+theorem persistent_of_forall_clusterPt_pos_of_bounded (N : ReactionNetwork S ρ)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r)
+    {x : ℝ → S → ℝ} (hx : ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
+    (hx0 : ∀ s, 0 < x 0 s) {M : ℝ} (hle : ∀ t, 0 ≤ t → ∀ s, x t s ≤ M)
+    (hnb : ∀ y, MapClusterPt y atTop x → ∀ s, 0 < y s) :
+    ∃ δ > 0, ∀ t, 0 ≤ t → ∀ s, δ ≤ x t s := by
+  classical
+  have hpos := Domains.Biology.Dynamics.AndersonSingleLinkageGAC.pos_of_pos_zero N
+    (fun r => (hk r).le) hx hx0
+  have hbdd : ∀ t, 0 ≤ t → ∀ s, 0 < x t s ∧ x t s ≤ M := fun t ht s =>
+    ⟨hpos t ht s, hle t ht s⟩
+  let K : Set (S → ℝ) := Icc 0 (fun _ => M)
+  have hxK : ∀ t, 0 ≤ t → x t ∈ K := fun t ht =>
+    ⟨fun s => (hpos t ht s).le, fun s => (hbdd t ht s).2⟩
+  let Ω : Set (S → ℝ) := {z | MapClusterPt z atTop x}
+  have hΩc : IsCompact Ω := isCompact_Icc.of_isClosed_subset isClosed_setOfPred_clusterPt
+    fun z hz => mem_of_mapClusterPt isClosed_Icc hxK hz
+  have hΩpos : ∀ z ∈ Ω, ∀ s, 0 < z s := fun z hz => hnb z hz
+  -- a uniform positive lower bound on `Ω`
+  obtain ⟨δ₁, hδ₁, hδ₁Ω⟩ : ∃ δ₁ > 0, ∀ z ∈ Ω, ∀ s, δ₁ < z s := by
+    rcases Ω.eq_empty_or_nonempty with hΩ | hΩ
+    · exact ⟨1, one_pos, fun z hz => by simp [hΩ] at hz⟩
+    have hmin : ∀ s, ∃ z ∈ Ω, IsMinOn (fun z : S → ℝ => z s) Ω z := fun s =>
+      hΩc.exists_isMinOn hΩ (continuous_apply s).continuousOn
+    choose zmin hzminΩ hzmin using hmin
+    obtain ⟨ε, hε, hεle⟩ := exists_pos_le_forall (fun s => zmin s s)
+      fun s => hΩpos _ (hzminΩ s) s
+    refine ⟨ε / 2, half_pos hε, fun z hz s => ?_⟩
+    have h1 : zmin s s ≤ z s := hzmin s hz
+    linarith [hεle s]
+  -- eventually the trajectory stays above `δ₁`
+  obtain ⟨T, hT⟩ : ∃ T, ∀ t, T ≤ t → ∀ s, δ₁ < x t s := by
+    by_contra hcon
+    push Not at hcon
+    have hF : IsClosed {z : S → ℝ | ∃ s, z s ≤ δ₁} := by
+      have : {z : S → ℝ | ∃ s, z s ≤ δ₁} = ⋃ s, {z | z s ≤ δ₁} := by ext z; simp
+      rw [this]
+      exact isClosed_iUnion_of_finite fun s => isClosed_le (continuous_apply s) continuous_const
+    obtain ⟨z, hzF, hz⟩ := exists_mapClusterPt_mem isCompact_Icc hF hxK
+      (Filter.frequently_atTop.2 fun a => hcon a)
+    obtain ⟨s, hs⟩ := hzF
+    exact absurd hs (not_le.2 (hδ₁Ω z hz s))
+  -- on the compact interval `[0, max T 0]` the trajectory is positive
+  have hxcont : ∀ s, ContinuousOn (fun t => x t s) (Icc 0 (max T 0)) := fun s t ht =>
+    (hasDerivAt_pi.mp (hx t ht.1) s).continuousAt.continuousWithinAt
+  have hmin : ∀ s, ∃ τ ∈ Icc 0 (max T 0), IsMinOn (fun t => x t s) (Icc 0 (max T 0)) τ :=
+    fun s => isCompact_Icc.exists_isMinOn (nonempty_Icc.2 (le_max_right _ _)) (hxcont s)
+  choose τ hτ hτmin using hmin
+  obtain ⟨δ₂, hδ₂, hδ₂le⟩ := exists_pos_le_forall (fun s => x (τ s) s)
+    fun s => hpos _ (hτ s).1 s
+  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun t ht s => ?_⟩
+  by_cases htT : T ≤ t
+  · exact (min_le_left _ _).trans (hT t htT s).le
+  · have h1 : x (τ s) s ≤ x t s := hτmin s ⟨ht, (not_le.1 htT).le.trans (le_max_left _ _)⟩
+    exact (min_le_right _ _).trans ((hδ₂le s).trans h1)
+
+/-- **Persistence in stoichiometric dimension `≤ 2`, without complex balance** (Pantea 2012,
+consequence of Theorem 5.1). For a weakly reversible network with positive rate constants whose
+stoichiometric subspace has dimension at most two, every forward trajectory starting in the
+positive orthant and bounded above on `[0, ∞)` stays uniformly away from the boundary of the
+orthant. -/
+theorem persistent_of_finrank_le_two_of_bounded (N : ReactionNetwork S ρ)
+    (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 2) (hwr : N.IsWeaklyReversible)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r)
+    {x : ℝ → S → ℝ} (hx : ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
+    (hx0 : ∀ s, 0 < x 0 s) {M : ℝ} (hle : ∀ t, 0 ≤ t → ∀ s, x t s ≤ M) :
+    ∃ δ > 0, ∀ t, 0 ≤ t → ∀ s, δ ≤ x t s := by
+  have hM : 0 < max M 1 := lt_max_of_lt_right one_pos
+  have hle' : ∀ t, 0 ≤ t → ∀ s, x t s ≤ max M 1 := fun t ht s =>
+    (hle t ht s).trans (le_max_left _ _)
+  exact persistent_of_forall_clusterPt_pos_of_bounded N hk hx hx0 hle'
+    fun _ hy => no_boundary_clusterPt_of_forall_transverseRepulsive N hk
+      (fun _ hW => transverseRepulsive_of_finrank_le_two N hdim hwr hk hW) hx hx0 hM hle' hy
+
+/-- **The Wanted statement** `persistent_of_finrank_two` of
+`WantedExt.Biology.Biophysics.LowDimensionalPersistenceWanted`, in its own form (dimension exactly
+two, `|x t s| ≤ C`, `IsPositiveTrajectory` unfolded, eventual lower bounds). -/
+theorem persistent_of_finrank_two (N : ReactionNetwork S ρ)
+    (hwr : N.IsWeaklyReversible) (hdim : Module.finrank ℝ N.stoichiometricSubspace = 2)
+    (k : ρ → ℝ) (hk : ∀ r, 0 < k r) (x : ℝ → S → ℝ)
+    (hx : (∀ s, 0 < x 0 s) ∧ ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
+    (hbdd : ∃ C, ∀ t, 0 ≤ t → ∀ s, |x t s| ≤ C) :
+    ∀ s, ∃ δ > 0, ∀ᶠ t in atTop, δ ≤ x t s := by
+  obtain ⟨C, hC⟩ := hbdd
+  obtain ⟨δ, hδ, hlow⟩ := persistent_of_finrank_le_two_of_bounded N hdim.le hwr hk hx.2 hx.1
+    (M := C) fun t ht s => (le_abs_self _).trans (hC t ht s)
+  intro s
+  exact ⟨δ, hδ, (eventually_ge_atTop 0).mono fun t ht => hlow t ht s⟩
 
 end Domains.Biology.Dynamics.LowDimMultiLinkageGAC
