@@ -6851,6 +6851,172 @@ private lemma Sector.globF_add_one (s : Sector) (τ : ℂ) :
 
 end BandFamily
 
+/-! ### Section 5A: the `S`-law of `F_s` on `Ω_S`
+
+For `Im τ > 7/10` and `Im (S • τ) > 7/10`, `τ⁻⁴ F_s(S • τ) = -s F_s(τ) + E_s(τ)` with
+`E_s(τ) = s e(τ) + τ⁻⁴ e(S • τ)`. Near `i` both `τ` and `S • τ` lie in the near-axis `lo` box, where
+`F_s = T_{3/2}(Φ_s) + e` and `Φ_s(S • τ, ·) = -s τ⁴ Φ_s(τ, ·)`; the identity theorem carries the
+law to all of `Ω_S = {Im τ > 7/10} ∩ B(5i/7, 5/7)`. -/
+
+section SLaw
+
+private lemma TrectDetourVertVal_const_mul (s : Sector) (Y Ytop : ℝ) (c : ℂ) (φ g3 : ℍ → ℂ)
+    (r2 : ℝ) :
+    TrectDetourVertVal s Y Ytop (fun z => c * φ z) (fun z => c * g3 z) r2 =
+      c * TrectDetourVertVal s Y Ytop φ g3 r2 := by
+  simp only [TrectDetourVertVal, TvertDetourVal, ThorLVal, ThorRVal, TupVal, mul_assoc,
+    mul_left_comm _ c, intervalIntegral.integral_const_mul, integral_const_mul]
+  ring
+
+private lemma Sector.kerP_F_S_smul (s : Sector) (τ : ℍ) :
+    s.kerP .F (ModularGroup.S • τ) = fun z => (-s.sign * (τ : ℂ) ^ 4) * s.kerP .F τ z :=
+  funext fun z => s.phi_tau_S_smul τ z
+
+private lemma Sector.g3P_F_S_smul (s : Sector) (τ : ℍ) :
+    s.g3P .F (ModularGroup.S • τ) = fun z => (-s.sign * (τ : ℂ) ^ 4) * s.g3P .F τ z :=
+  funext fun z => s.g3_tau_S_smul τ z
+
+private lemma neg_inv_re_im (w : ℂ) :
+    (-w⁻¹).re = -w.re / (w.re ^ 2 + w.im ^ 2) ∧ (-w⁻¹).im = w.im / (w.re ^ 2 + w.im ^ 2) := by
+  simp [Complex.inv_re, Complex.inv_im, Complex.normSq_apply, sq, neg_div]
+
+private lemma ofComplex_neg_inv {w : ℂ} (hw : 0 < w.im) :
+    ofComplex (-w⁻¹) = ModularGroup.S • ofComplex w := by
+  rw [S_ofComplex_eq' hw, inv_neg]
+
+private lemma coe_ofComplex {w : ℂ} (hw : 0 < w.im) : ((ofComplex w : ℍ) : ℂ) = w := by
+  rw [UpperHalfPlane.ofComplex_apply_of_im_pos hw]
+
+private lemma neg_inv_bounds {w : ℂ}
+    (hw : w ∈ Set.Ioo (-1 / 30 : ℝ) (1 / 30) ×ℂ Set.Ioo (29 / 30 : ℝ) (31 / 30)) :
+    |(-w⁻¹).re| ≤ 2 / 25 ∧ 7 / 10 < (-w⁻¹).im ∧ (-w⁻¹).im < 7 / 5 := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+  obtain ⟨hr, hi⟩ := neg_inv_re_im w
+  have hden : 0 < w.re ^ 2 + w.im ^ 2 := by nlinarith [sq_nonneg w.re]
+  have hx : |w.re| < 1 / 30 := abs_lt.mpr ⟨by linarith, h2⟩
+  have hx2 : w.re ^ 2 < 1 / 900 := by nlinarith [sq_abs w.re, abs_nonneg w.re]
+  have hy2 : (29 / 30 : ℝ) ^ 2 < w.im ^ 2 := by nlinarith
+  have hy2' : w.im ^ 2 < (31 / 30 : ℝ) ^ 2 := by nlinarith
+  refine ⟨?_, ?_, ?_⟩
+  · rw [hr, abs_div, abs_neg, abs_of_pos hden, div_le_iff₀ hden]
+    nlinarith [sq_nonneg w.re]
+  · rw [hi, lt_div_iff₀ hden]; nlinarith [sq_nonneg w.re]
+  · rw [hi, div_lt_iff₀ hden]; nlinarith [sq_nonneg w.re]
+
+private lemma Sector.globF_eq_loFG_near (s : Sector) {w : ℂ} (hre : |w.re| ≤ 2 / 25)
+    (him1 : 7 / 10 < w.im) (him2 : w.im < 7 / 5) : s.globF w = s.loFG w := by
+  have h := s.globF_eq_loFG_sub him1 him2 0 (by simpa using hre.trans_lt (by norm_num))
+  simpa using h
+
+/-- The pointwise `S`-law on the box `|Re w| < 1/30, 29/30 < Im w < 31/30` around `i`. -/
+private lemma Sector.sLaw_box (s : Sector) {w : ℂ}
+    (hw : w ∈ Set.Ioo (-1 / 30 : ℝ) (1 / 30) ×ℂ Set.Ioo (29 / 30 : ℝ) (31 / 30)) (x : E8) :
+    (w ^ 4)⁻¹ * s.globF (-w⁻¹) x = -s.sign * s.globF w x +
+      (s.sign * cexp (π * I * w * ((‖x‖ ^ 2 : ℝ) : ℂ)) +
+        (w ^ 4)⁻¹ * cexp (π * I * (-w⁻¹) * ((‖x‖ ^ 2 : ℝ) : ℂ))) := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+  have hw0 : 0 < w.im := by linarith
+  have hre : |w.re| ≤ 2 / 25 := abs_le.mpr ⟨by linarith, by linarith⟩
+  obtain ⟨hr', hi1', hi2'⟩ := neg_inv_bounds hw
+  have hw' : w ≠ 0 := fun h => by rw [h, Complex.zero_im] at hw0; exact lt_irrefl 0 hw0
+  rw [s.globF_eq_loFG_near hre (by linarith) (by linarith),
+    s.globF_eq_loFG_near hr' hi1' hi2']
+  simp only [Sector.loFG, add_apply, gaussianComplexSchwartz_apply]
+  rw [s.loF_apply_near hre (by linarith) (by linarith), s.loF_apply_near hr' hi1'.le hi2'.le,
+    coe_ofComplex hw0, coe_ofComplex (by linarith : 0 < (-w⁻¹).im), ofComplex_neg_inv hw0,
+    s.kerP_F_S_smul, s.g3P_F_S_smul, TrectDetourVertVal_const_mul, coe_ofComplex hw0]
+  field_simp
+  ring
+
+/-- `Ω_S = {Im τ > 7/10} ∩ B(5i/7, 5/7)`: the points with `Im τ > 7/10` and `Im (S • τ) > 7/10`. -/
+private def omegaS : Set ℂ := {w | 7 / 10 < w.im} ∩ Metric.ball ((5 / 7 : ℂ) * I) (5 / 7)
+
+private lemma mem_omegaS {w : ℂ} : w ∈ omegaS ↔ 7 / 10 < w.im ∧ 7 / 10 < (-w⁻¹).im := by
+  have key : ‖w - (5 / 7 : ℂ) * I‖ ^ 2 = w.re ^ 2 + w.im ^ 2 - 10 / 7 * w.im + 25 / 49 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]; simp; ring
+  obtain ⟨_, hi⟩ := neg_inv_re_im w
+  simp only [omegaS, Set.mem_inter_iff, Set.mem_ofPred_eq, Metric.mem_ball, dist_eq_norm]
+  refine and_congr_right fun h1 => ?_
+  have hden : 0 < w.re ^ 2 + w.im ^ 2 := by nlinarith [sq_nonneg w.re]
+  rw [hi, lt_div_iff₀ hden]
+  constructor
+  · intro h2
+    have h2' : ‖w - (5 / 7 : ℂ) * I‖ ^ 2 < (5 / 7) ^ 2 :=
+      pow_lt_pow_left₀ h2 (norm_nonneg _) two_ne_zero
+    rw [key] at h2'; nlinarith
+  · intro h2
+    have h2' : ‖w - (5 / 7 : ℂ) * I‖ ^ 2 < (5 / 7) ^ 2 := by rw [key]; nlinarith
+    exact lt_of_pow_lt_pow_left₀ 2 (by norm_num) h2'
+
+/-- The pointwise `S`-law on all of `Ω_S` (identity theorem from `sLaw_box`). -/
+private lemma Sector.sLaw_pt (s : Sector) {w : ℂ} (hw : w ∈ omegaS) (x : E8) :
+    (w ^ 4)⁻¹ * s.globF (-w⁻¹) x = -s.sign * s.globF w x +
+      (s.sign * cexp (π * I * w * ((‖x‖ ^ 2 : ℝ) : ℂ)) +
+        (w ^ 4)⁻¹ * cexp (π * I * (-w⁻¹) * ((‖x‖ ^ 2 : ℝ) : ℂ))) := by
+  have hopen : IsOpen omegaS :=
+    (isOpen_lt continuous_const Complex.continuous_im).inter Metric.isOpen_ball
+  have hconn : IsPreconnected omegaS :=
+    ((convex_halfSpace_im_gt _).inter (convex_ball _ _)).isPreconnected
+  have hne : ∀ w ∈ omegaS, w ≠ 0 := fun w hw h => by
+    have := hw.1; rw [Set.mem_ofPred_eq, h, Complex.zero_im] at this; linarith
+  have hev0 : ∀ {G : ℂ → 𝓢(E8, ℂ)} {w : ℂ}, SchwartzHoloAt G w →
+      DifferentiableAt ℂ (fun w => G w x) w := fun h => by
+    simpa only [iteratedFDeriv_zero_apply] using h 0 x (fun _ => 0)
+  have hf : DifferentiableOn ℂ (fun w => (w ^ 4)⁻¹ * s.globF (-w⁻¹) x) omegaS := by
+    intro w hw
+    have hw0 := hne w hw
+    have hw4 : w ^ 4 ≠ 0 := pow_ne_zero 4 hw0
+    have hS := (mem_omegaS.mp hw).2
+    have hinv : DifferentiableAt ℂ (fun w : ℂ => -w⁻¹) w := by fun_prop (disch := assumption)
+    have h1 : DifferentiableAt ℂ (fun w => s.globF (-w⁻¹) x) w :=
+      DifferentiableAt.comp (g := fun z => s.globF z x) w (hev0 (s.schwartzHoloAt_globF hS)) hinv
+    have h2 : DifferentiableAt ℂ (fun w : ℂ => (w ^ 4)⁻¹) w := by fun_prop (disch := assumption)
+    exact (h2.mul h1).differentiableWithinAt
+  have hg : DifferentiableOn ℂ (fun w => -s.sign * s.globF w x +
+      (s.sign * cexp (π * I * w * ((‖x‖ ^ 2 : ℝ) : ℂ)) +
+        (w ^ 4)⁻¹ * cexp (π * I * (-w⁻¹) * ((‖x‖ ^ 2 : ℝ) : ℂ)))) omegaS := by
+    intro w hw
+    have hw0 := hne w hw
+    have hw4 : w ^ 4 ≠ 0 := pow_ne_zero 4 hw0
+    have h1 : DifferentiableAt ℂ (fun w => s.globF w x) w := hev0 (s.schwartzHoloAt_globF hw.1)
+    have h2 : DifferentiableAt ℂ (fun w : ℂ => s.sign * cexp (π * I * w * ((‖x‖ ^ 2 : ℝ) : ℂ)) +
+        (w ^ 4)⁻¹ * cexp (π * I * (-w⁻¹) * ((‖x‖ ^ 2 : ℝ) : ℂ))) w := by
+      fun_prop (disch := assumption)
+    exact (((differentiableAt_const _).mul h1).add h2).differentiableWithinAt
+  have hI : I ∈ omegaS := mem_omegaS.mpr ⟨by simp; norm_num, by simp; norm_num⟩
+  have hev : (fun w => (w ^ 4)⁻¹ * s.globF (-w⁻¹) x) =ᶠ[𝓝 I] (fun w => -s.sign * s.globF w x +
+      (s.sign * cexp (π * I * w * ((‖x‖ ^ 2 : ℝ) : ℂ)) +
+        (w ^ 4)⁻¹ * cexp (π * I * (-w⁻¹) * ((‖x‖ ^ 2 : ℝ) : ℂ)))) := by
+    have hbox : Set.Ioo (-1 / 30 : ℝ) (1 / 30) ×ℂ Set.Ioo (29 / 30 : ℝ) (31 / 30) ∈ 𝓝 I :=
+      (isOpen_box _ _ _ _).mem_nhds (mem_box.mpr ⟨by norm_num, by norm_num, by norm_num,
+        by norm_num⟩)
+    filter_upwards [hbox] with w hw using s.sLaw_box hw x
+  exact (hf.analyticOnNhd hopen).eqOn_of_preconnected_of_eventuallyEq (hg.analyticOnNhd hopen)
+    hconn hI hev hw
+
+/-- The `S`-inhomogeneity `E_s(τ) = s e(τ) + τ⁻⁴ e(S • τ)` of `F_s`. -/
+private def Sector.sErr (s : Sector) (τ : ℍ) : 𝓢(E8, ℂ) :=
+  s.sign • gaussianComplexSchwartz τ +
+    ((τ : ℂ) ^ 4)⁻¹ • gaussianComplexSchwartz (ModularGroup.S • τ)
+
+private lemma coe_S_smul (τ : ℍ) : ((ModularGroup.S • τ : ℍ) : ℂ) = -(τ : ℂ)⁻¹ := by
+  rw [UpperHalfPlane.modular_S_smul]; simp
+
+/-- **The `S`-law of `F_s` on `Ω_S`:** `τ⁻⁴ F_s(S • τ) = -s F_s(τ) + E_s(τ)`. -/
+private lemma Sector.globF_S (s : Sector) {τ : ℍ} (h1 : 7 / 10 < τ.im)
+    (h2 : 7 / 10 < (ModularGroup.S • τ).im) :
+    ((τ : ℂ) ^ 4)⁻¹ • s.globF ((ModularGroup.S • τ : ℍ) : ℂ) =
+      (-s.sign) • s.globF τ + s.sErr τ := by
+  have hw : (τ : ℂ) ∈ omegaS :=
+    mem_omegaS.mpr ⟨h1, by rw [← coe_S_smul]; exact h2⟩
+  ext x
+  have h := s.sLaw_pt hw x
+  simp only [Sector.sErr, smul_apply, add_apply, smul_eq_mul, gaussianComplexSchwartz_apply,
+    coe_S_smul] at h ⊢
+  exact h
+
+end SLaw
+
 end
 
 end MathlibExt.Analysis.Fourier.CKMRVDimEight
