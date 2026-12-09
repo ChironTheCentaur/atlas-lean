@@ -492,4 +492,31 @@ info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_bound_hi_on_
 #guard_msgs (whitespace := lax) in
 #print axioms exists_bound_hi_on_ray
 
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_plus_AB_tau_decay'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_plus_AB_tau_decay
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_g3Plus_high_bound'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_g3Plus_high_bound
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_g3Minus_high_bound'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_g3Minus_high_bound
+
 end MathlibExtTest.Analysis.Fourier.CKMRVDimTwentyFourKernels
