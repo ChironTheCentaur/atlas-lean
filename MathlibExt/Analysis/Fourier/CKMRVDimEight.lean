@@ -8819,6 +8819,179 @@ private lemma Sector.schwartzHoloAt_u2T (s : Sector) {w₀ : ℂ} (hw₀ : w₀ 
   · simp only [Sector.u2T, iteratedFDeriv_schwartz_smul]
     exact (differentiableAt_const _).mul (psStripKer.differentiableAt_hiT .minus hw₀ q x v)
 
+/-! #### Linearity of the height-`1` operator and `U₂`'s kernel form -/
+
+/-- Integrability of the four pieces of the height-`Y` operator of `(φ, g3)` at `r2`. -/
+private def TrectInt (Y : ℝ) (φ g3 : ℍ → ℂ) (r2 : ℝ) : Prop :=
+  IntegrableOn (fun u : ℝ =>
+      ((u : ℂ) ^ 4)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+    (Set.Ioi Y⁻¹) volume ∧
+  IntegrableOn (fun t : ℝ => φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)))
+    (Set.Ioi Y) volume ∧
+  IntervalIntegrable (fun x : ℝ => g3 (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+    cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ))) volume (-1) 0 ∧
+  IntervalIntegrable (fun x : ℝ => g3 (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+    cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ))) volume 0 1
+
+private lemma TrectInt.const_mul {Y r2 : ℝ} {φ g : ℍ → ℂ} (h : TrectInt Y φ g r2) (c : ℂ) :
+    TrectInt Y (fun z => c * φ z) (fun z => c * g z) r2 := by
+  obtain ⟨h1, h2, h3, h4⟩ := h
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · exact IntegrableOn.congr_fun (h1.const_mul c) (fun u _ => by ring)
+      measurableSet_Ioi
+  · exact IntegrableOn.congr_fun (h2.const_mul c) (fun u _ => by ring)
+      measurableSet_Ioi
+  · convert h3.const_mul c using 1; funext u; ring
+  · convert h4.const_mul c using 1; funext u; ring
+
+private lemma TrectInt.add {Y r2 : ℝ} {φ₁ φ₂ g₁ g₂ : ℍ → ℂ} (h : TrectInt Y φ₁ g₁ r2)
+    (h' : TrectInt Y φ₂ g₂ r2) :
+    TrectInt Y (fun z => φ₁ z + φ₂ z) (fun z => g₁ z + g₂ z) r2 := by
+  obtain ⟨h1, h2, h3, h4⟩ := h
+  obtain ⟨h1', h2', h3', h4'⟩ := h'
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · exact (h1.add h1').congr_fun (fun u _ => by simp only [Pi.add_apply]; ring)
+      measurableSet_Ioi
+  · exact (h2.add h2').congr_fun (fun u _ => by simp only [Pi.add_apply]; ring)
+      measurableSet_Ioi
+  · convert h3.add h3' using 1; funext u; ring
+  · convert h4.add h4' using 1; funext u; ring
+
+private lemma TrectVal_add (s : Sector) {Y r2 : ℝ} {φ₁ φ₂ g₁ g₂ : ℍ → ℂ}
+    (h : TrectInt Y φ₁ g₁ r2) (h' : TrectInt Y φ₂ g₂ r2) :
+    TrectVal s Y (fun z => φ₁ z + φ₂ z) (fun z => g₁ z + g₂ z) r2 =
+      TrectVal s Y φ₁ g₁ r2 + TrectVal s Y φ₂ g₂ r2 := by
+  have := TrectVal_add_mul s 1 r2 h.1 h'.1 h.2.1 h'.2.1 h.2.2.1 h'.2.2.1 h.2.2.2 h'.2.2.2
+  simpa only [one_mul] using this
+
+private lemma TrectVal_const_mul (s : Sector) {Y : ℝ} (φ g : ℍ → ℂ) (c : ℂ) (r2 : ℝ) :
+    TrectVal s Y (fun z => c * φ z) (fun z => c * g z) r2 = c * TrectVal s Y φ g r2 := by
+  have eV : TvertVal s Y (fun z => c * φ z) r2 = c * TvertVal s Y φ r2 := by
+    have h : ∀ u : ℝ, ((u : ℂ) ^ 4)⁻¹ * (c * φ (ofComplex (I * (u : ℂ)))) *
+        cexp (-π * (r2 : ℂ) / (u : ℂ)) = c * (((u : ℂ) ^ 4)⁻¹ * φ (ofComplex (I * (u : ℂ))) *
+        cexp (-π * (r2 : ℂ) / (u : ℂ))) := fun u => by ring
+    simp only [TvertVal, h, integral_const_mul]; ring
+  have eU : TupVal Y (fun z => c * φ z) r2 = c * TupVal Y φ r2 := by
+    have h : ∀ t : ℝ, c * φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)) =
+        c * (φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ))) := fun t => by ring
+    simp only [TupVal, h, integral_const_mul]; ring
+  have eL : ThorLVal Y (fun z => c * g z) r2 = c * ThorLVal Y g r2 := by
+    have h : ∀ x : ℝ, c * g (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+        cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ)) =
+        c * (g (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+        cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ))) := fun x => by ring
+    simp only [ThorLVal, h, intervalIntegral.integral_const_mul]
+  have eR : ThorRVal Y (fun z => c * g z) r2 = c * ThorRVal Y g r2 := by
+    have h : ∀ x : ℝ, c * g (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+        cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ)) =
+        c * (g (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+        cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ))) := fun x => by ring
+    simp only [ThorRVal, h, intervalIntegral.integral_const_mul]; ring
+  simp only [TrectVal, TraysVal, eV, eL, eR, eU]
+  ring
+
+/-- The `A`/`B` parts are integrable at height `1` for `Im τ ≥ 11/10`. -/
+private lemma Sector.trectInt_kerP (s : Sector) {p : Part} (hp : p ≠ .F) {τ : ℍ}
+    (him : 11 / 10 ≤ τ.im) {r2 : ℝ} (hr2 : 0 ≤ r2) :
+    TrectInt 1 (s.kerP p τ) (s.g3P p τ) r2 := by
+  obtain ⟨C, hC, hbd⟩ := s.exists_bound_hi_on_ray_AB hp
+  have hne : ∀ᵐ u ∂(volume.restrict (Set.Ioi (1 : ℝ))), u ≠ τ.im :=
+    ae_restrict_of_ae (by rw [ae_iff]; simp)
+  have hray := integrableOn_ray_integrands (C := C) hr2 (s.aestronglyMeasurable_kerP_ray p him) (by
+    filter_upwards [hne, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+    have hu0 : (0 : ℝ) < u := lt_trans one_pos hu1
+    rw [ofComplex_I_mul hu0]
+    exact hbd τ him u hu0 hu1 (imPt_orbit_disjoint_of_ne (by linarith) hu0 hu1 hu))
+  have hEc : Continuous fun x' : ℝ =>
+      cexp (π * I * ((x' : ℂ) + ((1 : ℝ) : ℂ) * I) * (r2 : ℂ)) := by fun_prop
+  refine ⟨by simpa using hray.1, hray.2, ?_, ?_⟩
+  · exact ((s.continuous_g3P_line_one p him
+      (continuous_id.add continuous_const)).mul hEc).intervalIntegrable _ _
+  · exact ((s.continuous_g3P_line_one p him
+      (continuous_id.sub continuous_const)).mul hEc).intervalIntegrable _ _
+
+private lemma StripKer.continuous_g3_line_one (k : StripKer) {τ : ℍ}
+    (him : 11 / 10 ≤ τ.im) {f : ℝ → ℝ} (hf : Continuous f) :
+    Continuous fun x : ℝ => k.g3 τ (ofComplex (((f x : ℝ) : ℂ) + ((1 : ℝ) : ℂ) * I)) := by
+  refine continuous_iff_continuousAt.mpr fun x => ?_
+  let z : ℍ := ⟨((f x : ℝ) : ℂ) + ((1 : ℝ) : ℂ) * I, by simp⟩
+  have hd := k.differentiableAt_g3_z (τ := τ) (z := z)
+    (S_line_one_orbit_disjoint him (by simp [z]))
+  exact hd.continuousAt.comp_of_eq
+    ((Complex.continuous_ofReal.comp hf).add continuous_const).continuousAt rfl
+
+/-- A strip kernel is integrable at height `1` on the closed strip. -/
+private lemma StripKer.trectInt (k : StripKer) {τ : ℍ} (him : 11 / 10 ≤ τ.im) (h0 : 0 < τ.re)
+    (h1 : τ.re < 1) {r2 : ℝ} (hr2 : 0 ≤ r2) : TrectInt 1 (k.K τ) (k.g3 τ) r2 := by
+  obtain ⟨C, hC, hr⟩ := k.ray_bd (a := τ.re) (b := τ.re) (T := τ.im) h0 h1
+  have hray := integrableOn_ray_integrands (C := C) hr2
+    (k.aestronglyMeasurable_ray him (strip_re_ne_int h0 h1)) (by
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu1
+      have hu0 : (0 : ℝ) < u := lt_trans one_pos hu1
+      rw [ofComplex_I_mul hu0]
+      exact hr τ le_rfl le_rfl him le_rfl u hu0 hu1)
+  have hEc : Continuous fun x' : ℝ =>
+      cexp (π * I * ((x' : ℂ) + ((1 : ℝ) : ℂ) * I) * (r2 : ℂ)) := by fun_prop
+  refine ⟨by simpa using hray.1, hray.2, ?_, ?_⟩
+  · exact ((k.continuous_g3_line_one him
+      (continuous_id.add continuous_const)).mul hEc).intervalIntegrable _ _
+  · exact ((k.continuous_g3_line_one him
+      (continuous_id.sub continuous_const)).mul hEc).intervalIntegrable _ _
+
+/-- On the closed strip, `U₂`'s operator family is the height-`1` operator of the kernel
+`u2Ker_s(τ, ·) = τ⁻⁴ B_s(S•τ, ·)` and its `S`-partner `sign · z² · u2Ker_s(τ, S•z)`. -/
+private lemma Sector.u2T_apply (s : Sector) {τ : ℂ} (h : 11 / 10 ≤ τ.im ∧ 0 < τ.re ∧ τ.re < 1)
+    (x : E8) :
+    s.u2T τ x = TrectVal s 1 (s.u2Ker (ofComplex τ))
+      (fun z => s.sign * (z : ℂ) ^ 2 * s.u2Ker (ofComplex τ) (ModularGroup.S • z)) (‖x‖ ^ 2) := by
+  have h0 : 0 < τ.im := by linarith [h.1]
+  have hc : ((ofComplex τ : ℍ) : ℂ) = τ := by rw [UpperHalfPlane.ofComplex_apply_of_im_pos h0]
+  have hre := ofComplex_re_im h0
+  have him' : 11 / 10 ≤ (ofComplex τ).im := by rw [hre.2]; exact h.1
+  have hr0 : 0 < (ofComplex τ).re := by rw [hre.1]; exact h.2.1
+  have hr1 : (ofComplex τ).re < 1 := by rw [hre.1]; exact h.2.2
+  have hr2 : (0 : ℝ) ≤ ‖x‖ ^ 2 := by positivity
+  set τ' : ℍ := ofComplex τ
+  cases s
+  · have iB := (Sector.plus.trectInt_kerP (p := .B) (by decide) him' hr2).const_mul (τ ^ 2)
+    have iA := (Sector.plus.trectInt_kerP (p := .A) (by decide) him' hr2).const_mul
+      (-(2 * I / π) * τ)
+    have iH := (h2StripKer.trectInt him' hr0 hr1 hr2).const_mul (2 * I / π)
+    have e := TrectVal_add Sector.plus (iB.add iA) iH
+    rw [TrectVal_add Sector.plus iB iA, TrectVal_const_mul, TrectVal_const_mul,
+      TrectVal_const_mul] at e
+    have hφ : Sector.plus.u2Ker τ' = fun z => τ ^ 2 * Sector.plus.kerP .B τ' z +
+        -(2 * I / π) * τ * Sector.plus.kerP .A τ' z + 2 * I / π * h2StripKer.K τ' z := by
+      funext z
+      change _ = _ + _ + 2 * I / π * H2 τ' z
+      simp only [Sector.u2Ker, Sector.kerP, Sector.Aker, Sector.Bker, hc]
+      ring
+    have hg : (fun z : ℍ => Sector.plus.sign * (z : ℂ) ^ 2 *
+          Sector.plus.u2Ker τ' (ModularGroup.S • z)) = fun z => τ ^ 2 * Sector.plus.g3P .B τ' z +
+        -(2 * I / π) * τ * Sector.plus.g3P .A τ' z + 2 * I / π * h2StripKer.g3 τ' z := by
+      funext z
+      rw [hφ, Sector.plus.g3P_def, Sector.plus.g3P_def]
+      simp only [StripKer.g3]
+      change _ = _ + _ + 2 * I / π * (1 * (z : ℂ) ^ 2 * H2 τ' (ModularGroup.S • z))
+      simp only [Sector.sign]
+      change _ = _ + _ + 2 * I / π * (1 * (z : ℂ) ^ 2 * h2StripKer.K τ' (ModularGroup.S • z))
+      ring
+    simp only [Sector.u2T, add_apply, smul_apply, smul_eq_mul,
+      Sector.plus.hiP_apply (p := .B) (by decide) h.1 x,
+      Sector.plus.hiP_apply (p := .A) (by decide) h.1 x, h2StripKer.hiT_apply .plus h x]
+    rw [hg, hφ, e]
+  · have hφ : Sector.minus.u2Ker τ' = fun z => 2 * I / π * psStripKer.K τ' z := rfl
+    have hg : (fun z : ℍ => Sector.minus.sign * (z : ℂ) ^ 2 *
+          Sector.minus.u2Ker τ' (ModularGroup.S • z)) =
+        fun z => 2 * I / π * psStripKer.g3 τ' z := by
+      funext z
+      rw [hφ]
+      simp only [StripKer.g3, Sector.sign]
+      change _ = 2 * I / π * (-1 * (z : ℂ) ^ 2 * psStripKer.K τ' (ModularGroup.S • z))
+      ring
+    simp only [Sector.u2T, smul_apply, smul_eq_mul, psStripKer.hiT_apply .minus h x]
+    rw [hg, hφ, TrectVal_const_mul]
+
 end StripFamily
 
 end MathlibExt.Analysis.Fourier.CKMRVDimEight
