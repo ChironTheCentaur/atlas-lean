@@ -8269,4 +8269,60 @@ private lemma Sector.fourier_globF (s : Sector) {τ : ℂ} (hτ : 3 < τ.im) :
 
 end FourierHi
 
+/-! ### Section 5B: the `τ`-`S`-law of the `B` kernels (`U₂` kernel)
+
+The third cocycle component is `U₂(τ) = τ⁻¹² F(S•τ + 1)`. Its contour representation for large
+`Im τ` uses the kernel `τ⁻¹² B(S•τ, z)`, which these lemmas rewrite in terms of kernels that are
+holomorphic in `τ` on `ℍ`: `τ² B₊ − (2i/π) τ A₊ + (2i/π) K_Z` in the plus sector (from
+`E₂(S•τ) = τ²E₂(τ) − 6iτ/π`) and the `L_S`-row `P_S` of `minusForm` in the minus sector. -/
+
+section U2Kernel
+
+/-- The minus-sector `U₂` kernel: the `minusForm` with the `L_S`-coefficients of `ψ₂` and `ψ₄`. -/
+private def PSKer (τ w : ℍ) : ℂ :=
+  minusForm 0 (-(theta3 τ ^ 4 + theta2 τ ^ 4))
+    ((theta3 τ ^ 4) ^ 2 + (theta2 τ ^ 4) ^ 2 - 2 * (theta4 τ ^ 4) ^ 2)
+    (mb0 w) (mb1 w) (mb2 w) τ w
+
+/-- The kernel `τ⁻¹² B_s(S•τ, z)`, written without `S•τ`. -/
+private def Sector.u2Ker : Sector → ℍ → ℍ → ℂ
+  | .plus => fun τ z => (τ : ℂ) ^ 2 * BPlusKer τ z - (2 * I / π) * (τ : ℂ) * APlusKer τ z +
+      (2 * I / π) * KZ τ z
+  | .minus => PSKer
+
+private lemma BPlusKer_tau_S_smul (τ z : ℍ) :
+    ((τ : ℂ) ^ 12)⁻¹ * BPlusKer (ModularGroup.S • τ) z =
+      (τ : ℂ) ^ 2 * BPlusKer τ z - (2 * I / π) * (τ : ℂ) * APlusKer τ z +
+        (2 * I / π) * KZ τ z := by
+  unfold BPlusKer APlusKer Ga Gb
+  rw [KA_tau_S_smul, KZ_tau_S_smul, KB_tau_S_smul, E2_S_smul]
+  have hτ : (τ : ℂ) ≠ 0 := τ.ne_zero
+  have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  field_simp
+  linear_combination (-(108 : ℂ) * KZ τ z) * I_sq
+
+private lemma BMinusKer_tau_S_smul (τ w : ℍ) :
+    ((τ : ℂ) ^ 12)⁻¹ * BMinusKer (ModularGroup.S • τ) w = PSKer τ w := by
+  unfold BMinusKer PSKer psi2B psi4B minusForm
+  rw [theta3_S_smul_pow_four, theta4_S_smul_pow_four, theta2_S_smul_pow_four,
+    discriminant_S_smul, E₄_S_smul, E₆_S_smul, jInv_S_smul]
+  have hτ : (τ : ℂ) ≠ 0 := τ.ne_zero
+  field_simp
+  ring
+
+/-- **`τ`-`S`-law of the `B` kernel:** `τ⁻¹² B_s(S•τ, z) = u2Ker_s(τ, z)`. -/
+private lemma Sector.Bker_tau_S_smul (s : Sector) (τ z : ℍ) :
+    ((τ : ℂ) ^ 12)⁻¹ * s.Bker (ModularGroup.S • τ) z = s.u2Ker τ z := by
+  cases s
+  · exact BPlusKer_tau_S_smul τ z
+  · exact BMinusKer_tau_S_smul τ z
+
+/-- The `S`-transformed side: `τ⁻¹² g_{3,B}(S•τ, z) = sign · z¹⁰ · u2Ker_s(τ, S•z)`. -/
+private lemma Sector.g3B_tau_S_smul (s : Sector) (τ z : ℍ) :
+    ((τ : ℂ) ^ 12)⁻¹ * s.g3B (ModularGroup.S • τ) z =
+      s.sign * (z : ℂ) ^ 10 * s.u2Ker τ (ModularGroup.S • z) := by
+  rw [s.g3B_def, ← s.Bker_tau_S_smul]; ring
+
+end U2Kernel
+
 end MathlibExt.Analysis.Fourier.CKMRVDimTwentyFour
