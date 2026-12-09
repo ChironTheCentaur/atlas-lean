@@ -31,9 +31,18 @@ two, with **any number of linkage classes**:
 * `tendsto_equilibrium_of_finrank_le_two`, `globalAttractor_of_finrank_le_two`: it converges to
   the unique positive equilibrium of its stoichiometric compatibility class.
 
-This is the Anderson–Shiu (2010) case of the Global Attractor Conjecture. The single-linkage
-case is `Domains.Biology.Dynamics.AndersonSingleLinkageGAC`, whose boundedness, positivity and
-weak-reversibility results are used here.
+In stoichiometric dimension at most three (Pantea 2012, Theorem 6.3), the same conclusions
+(`no_boundary_clusterPt_of_finrank_le_three`, `persistent_of_finrank_le_three`,
+`tendsto_equilibrium_of_finrank_le_three`) are proved from one named hypothesis,
+`EdgeRepulsion N k`: every codimension-two coordinate face is transversally repulsive
+(`TransverseRepulsive`, the statement of Pantea's Lemma 6.1). The general reduction, in any
+dimension, is `no_boundary_clusterPt_of_transverseRepulsive`: if every non-vertex coordinate face
+is transversally repulsive, there are no boundary ω-limit points; persistence then gives
+convergence (`persistent_of_forall_clusterPt_pos`, `tendsto_equilibrium_of_persistent`).
+
+The dimension-two result is the Anderson–Shiu (2010) case of the Global Attractor Conjecture. The
+single-linkage case is `Domains.Biology.Dynamics.AndersonSingleLinkageGAC`, whose boundedness,
+positivity and weak-reversibility results are used here.
 
 ## Proof
 
@@ -49,8 +58,12 @@ possible. Then every `ω`-limit point vanishing on `W` is positive off `W`.
   `W`. Then `x - y₀` is controlled by `λ = ∑_{s ∈ W} x_s`, and `x log x` beats every linear term,
   so `G(x) < G(y₀)` for positive `x` of the class near `y₀`: impossible at times when the
   trajectory is near `y₀`.
-* **Facet case** (`exists_mul_of_finrank_le_two`, `exists_sum_massActionField_nonneg`): otherwise,
-  in dimension `≤ 2`, the restrictions to `W` of all stoichiometric vectors are proportional, so
+* **Repulsive case** (`TransverseRepulsive`): otherwise, if the face `{x_W = 0}` is transversally
+  repulsive, `λ = ∑_{s ∈ W} x_s` can shrink at most by a fixed factor `τ` while `λ` is small and
+  the other species stay above a level `m`; the exit argument below then applies verbatim.
+* **Facet case** (`transverseRepulsive_of_proportional`, `exists_sum_massActionField_nonneg`):
+  in dimension `≤ 2` (and for facets in any dimension), the restrictions to `W` of all
+  stoichiometric vectors are proportional, so
   `x(t)_W = λ(t) d` with a fixed `d > 0`. Among the reactions that change the `W`-degree, those of
   smallest source `W`-degree all increase it (a directed path back, from weak reversibility, would
   otherwise contain one of smaller degree), so `λ̇ ≥ 0` while `λ` is small and the other species
@@ -555,22 +568,152 @@ theorem isOpen_setOf_forall_notMem_lt [Finite S] (W : Finset S) (m : ℝ) :
   rw [this]
   exact isOpen_biInter_finset fun s _ => isOpen_lt continuous_const (continuous_apply s)
 
-/-! ### Section 5: No boundary ω-limit points in dimension at most two -/
+/-- Restriction of a concentration vector to the species of `W`. -/
+def restrictTo (W : Finset S) : (S → ℝ) →ₗ[ℝ] (W → ℝ) :=
+  LinearMap.funLeft ℝ ℝ (Subtype.val : W → S)
 
-/-- **No boundary ω-limit points (stoichiometric dimension `≤ 2`).** For a complex-balanced
-mass-action system with positive rate constants whose stoichiometric subspace has dimension at
-most two, with any number of linkage classes, every cluster point (as `t → ∞`) of a forward
-trajectory starting in the positive orthant is positive. -/
-theorem no_boundary_clusterPt_of_finrank_le_two (N : ReactionNetwork S ρ)
-    (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 2)
+omit [Fintype S] in
+/-- If a nonzero vector of `V` vanishes on `W`, restricting `V` to `W` loses a dimension. -/
+theorem finrank_map_restrictTo_lt [Finite S] (V : Submodule ℝ (S → ℝ)) (W : Finset S)
+    (hker : ∃ v ∈ V, v ≠ 0 ∧ ∀ s ∈ W, v s = 0) :
+    Module.finrank ℝ (V.map (restrictTo W)) < Module.finrank ℝ V := by
+  obtain ⟨v, hvV, hv0, hvW⟩ := hker
+  let f := (restrictTo W).domRestrict V
+  have hsum := LinearMap.finrank_range_add_finrank_ker f
+  rw [LinearMap.range_domRestrict] at hsum
+  have hmem : (⟨v, hvV⟩ : V) ∈ LinearMap.ker f := by
+    rw [LinearMap.mem_ker]
+    funext s
+    simp [f, restrictTo, LinearMap.funLeft, hvW s s.2]
+  have hpos : Module.finrank ℝ (LinearMap.ker f) ≠ 0 := by
+    intro h
+    have hbot := Submodule.finrank_eq_zero.1 h
+    rw [hbot, Submodule.mem_bot] at hmem
+    exact hv0 (congrArg Subtype.val hmem)
+  omega
+
+omit [Fintype S] in
+/-- If the restrictions to `W` of the vectors of `V` are not all proportional to one vector,
+the restriction of `V` to `W` has dimension at least two. -/
+theorem two_le_finrank_map_restrictTo [Finite S] (V : Submodule ℝ (S → ℝ)) (W : Finset S)
+    (hnp : ¬ ∃ u₀ : S → ℝ, ∀ w ∈ V, ∃ μ : ℝ, ∀ s ∈ W, w s = μ * u₀ s) :
+    2 ≤ Module.finrank ℝ (V.map (restrictTo W)) := by
+  classical
+  by_contra hlt
+  obtain ⟨b, hb⟩ := finrank_le_one_iff.1 (show Module.finrank ℝ (V.map (restrictTo W)) ≤ 1 by
+    omega)
+  refine hnp ⟨fun s => if h : s ∈ W then (b : W → ℝ) ⟨s, h⟩ else 0, fun w hw => ?_⟩
+  obtain ⟨c, hc⟩ := hb ⟨restrictTo W w, Submodule.mem_map_of_mem hw⟩
+  refine ⟨c, fun s hs => ?_⟩
+  have h := congrArg (fun z : V.map (restrictTo W) => (z : W → ℝ) ⟨s, hs⟩) hc
+  simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul] at h
+  simp only [hs, dite_true]
+  rw [h]
+  simp [restrictTo, LinearMap.funLeft]
+
+/-! ### Section 4b: Transverse repulsion -/
+
+/-- **Transverse repulsion from the coordinate face `{x_W = 0}`.** In every stoichiometric
+compatibility class `p + S` with `p = 0` on `W`, and for all levels `0 < m ≤ M`, there are
+`δ, τ > 0` such that along any solution on `[a, b]` in the class, positive, and with the species
+off `W` in `(m, M]` and `∑_{s ∈ W} x_s < δ` on `(a, b)`, the transverse mass cannot shrink by
+more than the factor `τ`: `τ ∑_{s ∈ W} x_s(a) ≤ ∑_{s ∈ W} x_s(b)`.
+
+When `W` cuts out a codimension-two face (`finrank (S|_W) = 2`), this is the statement of
+Pantea (2012), Lemma 6.1, for weakly reversible networks. For a facet it holds with `τ = 1`
+(`transverseRepulsive_of_proportional`). -/
+def TransverseRepulsive (N : ReactionNetwork S ρ) (k : ρ → ℝ) (W : Finset S) : Prop :=
+  ∀ p : S → ℝ, (∀ s ∈ W, p s = 0) → ∀ m M : ℝ, 0 < m → m ≤ M →
+    ∃ δ > 0, ∃ τ > 0, ∀ (x : ℝ → S → ℝ) (a b : ℝ), a ≤ b →
+      (∀ t ∈ Icc a b, HasDerivAt x (N.massActionField k (x t)) t) →
+      (∀ t ∈ Icc a b, x t - p ∈ N.stoichiometricSubspace) →
+      (∀ t ∈ Icc a b, ∀ s, 0 < x t s) →
+      (∀ t ∈ Ioo a b, (∀ s ∉ W, m < x t s ∧ x t s ≤ M) ∧ ∑ s ∈ W, x t s < δ) →
+      τ * ∑ s ∈ W, x a s ≤ ∑ s ∈ W, x b s
+
+/-- **Facets are transversally repulsive.** For a weakly reversible network with positive rate
+constants, if the restrictions to `W` of all stoichiometric vectors are proportional (the face
+`{x_W = 0}` has codimension at most one), then the transverse mass `∑_{s ∈ W} x_s` does not
+decrease near the face (`τ = 1`), by `exists_sum_massActionField_nonneg`. -/
+theorem transverseRepulsive_of_proportional (N : ReactionNetwork S ρ)
+    (hwr : N.IsWeaklyReversible) {k : ρ → ℝ} (hk : ∀ r, 0 < k r) {W : Finset S}
+    (hW : W.Nonempty)
+    (hprop : ∃ u₀ : S → ℝ, ∀ w ∈ N.stoichiometricSubspace, ∃ μ : ℝ, ∀ s ∈ W, w s = μ * u₀ s) :
+    TransverseRepulsive N k W := by
+  classical
+  obtain ⟨u₀, hu₀⟩ := hprop
+  obtain ⟨s₁, hs₁⟩ := hW
+  intro p hp m M hm hmM
+  by_cases hz : ∃ z : S → ℝ, (∀ s, 0 < z s) ∧ z - p ∈ N.stoichiometricSubspace
+  swap
+  · refine ⟨1, one_pos, 1, one_pos, fun x a b hab _ hV hpos _ => ?_⟩
+    exact absurd ⟨x a, hpos a ⟨le_rfl, hab⟩, hV a ⟨le_rfl, hab⟩⟩ hz
+  obtain ⟨z, hzpos, hzV⟩ := hz
+  have hlz : 0 < ∑ s ∈ W, z s := Finset.sum_pos (fun s _ => hzpos s) ⟨s₁, hs₁⟩
+  let d : S → ℝ := fun s => z s / ∑ s' ∈ W, z s'
+  have hd : ∀ s ∈ W, 0 < d s := fun s _ => div_pos (hzpos s) hlz
+  obtain ⟨μz, hμz⟩ := hu₀ _ hzV
+  have hμz' : ∀ s ∈ W, z s = μz * u₀ s := fun s hs => by
+    simpa [hp s hs] using hμz s hs
+  have hμz0 : μz ≠ 0 := by
+    rintro rfl
+    have := hμz' s₁ hs₁
+    rw [zero_mul] at this
+    exact (hzpos s₁).ne' this
+  -- every point of the class is `lam • d` on `W`
+  have hxd : ∀ w : S → ℝ, w - p ∈ N.stoichiometricSubspace → ∀ s ∈ W,
+      w s = (∑ s' ∈ W, w s') * d s := by
+    intro w hw
+    obtain ⟨μ, hμ⟩ := hu₀ _ hw
+    have hμ' : ∀ s ∈ W, w s = (μ / μz) * z s := fun s hs => by
+      have h1 := hμ s hs
+      simp only [Pi.sub_apply, hp s hs, sub_zero] at h1
+      rw [h1, hμz' s hs]
+      field_simp
+    have hl : ∑ s' ∈ W, w s' = (μ / μz) * ∑ s' ∈ W, z s' := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl hμ'
+    intro s hs
+    rw [hμ' s hs, hl]
+    simp only [d]
+    field_simp
+  obtain ⟨δ, hδ, hgrow⟩ := exists_sum_massActionField_nonneg N hwr hk W hd hm hmM
+  refine ⟨δ, hδ, 1, one_pos, fun x a b hab hx hV hpos hA => ?_⟩
+  have hderiv : ∀ t ∈ Icc a b, HasDerivAt (fun τ => ∑ s ∈ W, x τ s)
+      (∑ s ∈ W, N.massActionField k (x t) s) t := fun t ht =>
+    HasDerivAt.fun_sum fun s _ => hasDerivAt_pi.1 (hx t ht) s
+  have hmono : MonotoneOn (fun τ => ∑ s ∈ W, x τ s) (Icc a b) :=
+    monotoneOn_of_deriv_nonneg (convex_Icc a b)
+      (fun t ht => (hderiv t ht).continuousAt.continuousWithinAt)
+      (fun t ht => by
+        rw [interior_Icc] at ht
+        exact (hderiv t (Ioo_subset_Icc_self ht)).differentiableAt.differentiableWithinAt)
+      (fun t ht => by
+        rw [interior_Icc] at ht
+        have hti := Ioo_subset_Icc_self ht
+        rw [(hderiv t hti).deriv]
+        exact hgrow (x t) _ (Finset.sum_pos (fun s _ => hpos t hti s) ⟨s₁, hs₁⟩) (hA t ht).2
+          (hxd (x t) (hV t hti))
+          fun s hs => ⟨((hA t ht).1 s hs).1.le, ((hA t ht).1 s hs).2⟩)
+  rw [one_mul]
+  exact hmono ⟨le_rfl, hab⟩ ⟨hab, le_rfl⟩ hab
+
+/-! ### Section 5: No boundary ω-limit points -/
+
+/-- **No boundary ω-limit points, any dimension, from transverse repulsion.** For a
+complex-balanced mass-action system with positive rate constants, suppose every coordinate face
+`{x_W = 0}` (`W` nonempty) that is not a vertex of the compatibility classes (some nonzero
+stoichiometric vector vanishes on `W`) is transversally repulsive. Then every cluster point (as
+`t → ∞`) of a forward trajectory starting in the positive orthant is positive. -/
+theorem no_boundary_clusterPt_of_transverseRepulsive (N : ReactionNetwork S ρ)
     {k : ρ → ℝ} (hk : ∀ r, 0 < k r)
     {cstar : S → ℝ} (hcstar : ∀ s, 0 < cstar s) (hcb : N.IsComplexBalanced k cstar)
+    (hrep : ∀ W : Finset S, W.Nonempty →
+      (∃ v ∈ N.stoichiometricSubspace, v ≠ 0 ∧ ∀ s ∈ W, v s = 0) → TransverseRepulsive N k W)
     {x : ℝ → S → ℝ} (hx : ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
     (hx0 : ∀ s, 0 < x 0 s) {y : S → ℝ} (hy : MapClusterPt y atTop x) :
     ∀ s, 0 < y s := by
   classical
-  open Domains.Biology.Dynamics.AndersonSingleLinkageGAC in
-  have hwr := isWeaklyReversible_of_isComplexBalanced N hk hcstar hcb
   open Domains.Biology.Dynamics.AndersonSingleLinkageGAC in
   obtain ⟨M, hM, hbdd⟩ := bounded_of_isComplexBalanced N hk hcstar hcb hx hx0
   have hpos : ∀ t, 0 ≤ t → ∀ s, 0 < x t s := fun t ht s => (hbdd t ht s).1
@@ -636,36 +779,17 @@ theorem no_boundary_clusterPt_of_finrank_le_two (N : ReactionNetwork S ρ)
       ⟨s₁, hy₀W' s₁ hs₁⟩
     have h2 := hΩG y₀ hy₀Ω t ht
     linarith
-  -- facet case
+  -- otherwise: transverse repulsion from the face `{x_W = 0}`
   push Not at hinj
   obtain ⟨v, hvV, hvW, hv0⟩ := hinj
+  have hrepW := hrep W ⟨s₁, hs₁⟩ ⟨v, hvV, hv0, fun s hs => hvW s (hy₀W' s hs)⟩
   let lamf : (S → ℝ) → ℝ := fun z => ∑ s ∈ W, z s
   have hlamf_cont : Continuous lamf := continuous_finsetSum _ fun s _ => continuous_apply s
   have hlam_pos : ∀ t, 0 ≤ t → 0 < lamf (x t) := fun t ht =>
     Finset.sum_pos (fun s _ => hpos t ht s) ⟨s₁, hs₁⟩
-  -- every trajectory point is `lamf • d` on `W`
-  have hprop := exists_mul_of_finrank_le_two V hdim W
-    ⟨v, hvV, fun s hs => hvW s (hy₀W' s hs), hv0⟩ (u₀ := x 0 - y₀)
-    (by have := hΩV y₀ hy₀Ω; rw [← neg_sub]; exact V.neg_mem this)
-    ⟨s₁, hs₁, by simp [hy₀W' s₁ hs₁, (hx0 s₁).ne']⟩
-  let d : S → ℝ := fun s => x 0 s / lamf (x 0)
-  have hd : ∀ s ∈ W, 0 < d s := fun s _ => div_pos (hx0 s) (hlam_pos 0 le_rfl)
-  have hxd : ∀ t, 0 ≤ t → ∀ s ∈ W, x t s = lamf (x t) * d s := by
-    intro t ht
-    have hmem : x t - y₀ ∈ V := by
-      have : x t - y₀ = (x t - x 0) - (y₀ - x 0) := by abel
-      rw [this]; exact V.sub_mem (hxV t ht) (hΩV y₀ hy₀Ω)
-    obtain ⟨μ, hμ⟩ := hprop _ hmem
-    have hμ' : ∀ s ∈ W, x t s = μ * x 0 s := fun s hs => by
-      simpa [hy₀W' s hs] using hμ s hs
-    have hl : lamf (x t) = μ * lamf (x 0) := by
-      simp only [lamf, Finset.mul_sum]
-      exact Finset.sum_congr rfl hμ'
-    intro s hs
-    rw [hμ' s hs, hl]
-    have := (hlam_pos 0 le_rfl).ne'
-    simp only [d]
-    field_simp
+  have hxy : ∀ t, 0 ≤ t → x t - y₀ ∈ V := fun t ht => by
+    have : x t - y₀ = (x t - x 0) - (y₀ - x 0) := by abel
+    rw [this]; exact V.sub_mem (hxV t ht) (hΩV y₀ hy₀Ω)
   -- the face part `C` of `Ω` stays a positive distance from the other coordinate hyperplanes
   let C : Set (S → ℝ) := Ω ∩ {z | ∀ s ∈ W, z s = 0}
   have hCclosed : IsClosed {z : S → ℝ | ∀ s ∈ W, z s = 0} := by
@@ -691,27 +815,26 @@ theorem no_boundary_clusterPt_of_finrank_le_two (N : ReactionNetwork S ρ)
     have h2 : zmin s s ≤ z s := hzmin s hz
     have : m ≤ m₀ / 2 := min_le_left _ _
     linarith
-  obtain ⟨δ, hδ, hgrow⟩ := exists_sum_massActionField_nonneg N hwr hk W hd hm (min_le_right _ _)
-  -- the transverse mass `lamf ∘ x` does not decrease while in `A`
+  obtain ⟨δ, hδ, τ₀, hτ₀, hrepx⟩ := hrepW y₀ hy₀W' m M hm (min_le_right _ _)
+  set τ : ℝ := min τ₀ 1 with hτdef
+  have hτ : 0 < τ := lt_min hτ₀ one_pos
+  -- the transverse mass `lamf ∘ x` shrinks at most by the factor `τ` while in `A`
   let A : Set (S → ℝ) := {z | ∀ s ∉ W, m < z s} ∩ {z | lamf z < δ}
   have hAopen : IsOpen A := by
     exact (isOpen_setOf_forall_notMem_lt W m).inter (isOpen_lt hlamf_cont continuous_const)
-  have hderiv : ∀ t, 0 ≤ t → HasDerivAt (fun τ => lamf (x τ))
-      (∑ s ∈ W, N.massActionField k (x t) s) t := fun t ht =>
-    HasDerivAt.fun_sum fun s _ => hasDerivAt_pi.1 (hx t ht) s
-  have hderiv_nn : ∀ t, 0 ≤ t → x t ∈ A → 0 ≤ ∑ s ∈ W, N.massActionField k (x t) s :=
-    fun t ht hA => hgrow (x t) (lamf (x t)) (hlam_pos t ht) hA.2 (hxd t ht)
-      fun s hs => ⟨(hA.1 s hs).le, (hbdd t ht s).2⟩
   have hxcont : ContinuousOn x (Ici 0) := fun t ht =>
     (hx t ht).continuousAt.continuousWithinAt
   -- exits: the trajectory leaves `A` through `{x_s ≤ m}` with arbitrarily small `lamf`
   have hexit : ∀ T, 0 ≤ T → ∀ ε > 0, ∃ u, T ≤ u ∧ lamf (x u) < ε ∧ ∃ s ∉ W, x u s ≤ m := by
     intro T hT ε hε
-    obtain ⟨τ, hτ, hτmin⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.2 hT)
+    obtain ⟨σ, hσ, hσmin⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.2 hT)
       (hlamf_cont.comp_continuousOn (hxcont.mono fun u (hu : u ∈ Icc 0 T) => (hu.1 : (0 : ℝ) ≤ u)))
-    have hτpos : 0 < lamf (x τ) := hlam_pos τ hτ.1
-    let ε' := min ε (min (lamf (x τ)) δ)
-    have hε' : 0 < ε' := lt_min hε (lt_min hτpos hδ)
+    have hσpos : 0 < lamf (x σ) := hlam_pos σ hσ.1
+    let ε'' := min ε (min (lamf (x σ)) δ)
+    have hε'' : 0 < ε'' := lt_min hε (lt_min hσpos hδ)
+    let ε' := τ * ε''
+    have hε' : 0 < ε' := mul_pos hτ hε''
+    have hε''σ : ε'' ≤ lamf (x σ) := (min_le_right _ _).trans (min_le_left _ _)
     let U : Set (S → ℝ) := {z | lamf z < ε'} ∩ {z | ∀ s ∉ W, m < z s}
     have hU : U ∈ 𝓝 y₀ := by
       refine ((isOpen_lt hlamf_cont continuous_const).inter
@@ -725,45 +848,42 @@ theorem no_boundary_clusterPt_of_finrank_le_two (N : ReactionNetwork S ρ)
         (eventually_ge_atTop T)).exists
       exact this.imp fun t ht => ⟨ht.2, ht.1⟩
     have ht0 : 0 ≤ t := hT.trans htT
+    have hxt' : lamf (x t) < τ * ε'' := hxt.1
     let B : Set ℝ := Icc 0 t ∩ {u | x u ∉ A}
     have hBc : IsCompact B := by
       refine isCompact_Icc.of_isClosed_subset ?_ inter_subset_left
       exact (hxcont.mono fun u (hu : u ∈ Icc 0 t) => (hu.1 : (0 : ℝ) ≤ u))
         |>.preimage_isClosed_of_isClosed isClosed_Icc hAopen.isClosed_compl
     have hmono : ∀ a, 0 ≤ a → a ≤ t → (∀ u, a < u → u < t → x u ∈ A) →
-        lamf (x a) ≤ lamf (x t) := by
+        τ * lamf (x a) ≤ lamf (x t) := by
       intro a ha hat hA
-      have hm := monotoneOn_of_deriv_nonneg (convex_Icc a t)
-        (fun u hu => (hderiv u (ha.trans hu.1)).continuousAt.continuousWithinAt)
-        (fun u hu => by
-          rw [interior_Icc] at hu
-          exact (hderiv u (ha.trans hu.1.le)).differentiableAt.differentiableWithinAt)
-        (fun u hu => by
-          rw [interior_Icc] at hu
-          rw [(hderiv u (ha.trans hu.1.le)).deriv]
-          exact hderiv_nn u (ha.trans hu.1.le) (hA u hu.1 hu.2))
-      exact hm ⟨le_rfl, hat⟩ ⟨hat, le_rfl⟩ hat
+      have h := hrepx x a t hat (fun u hu => hx u (ha.trans hu.1))
+        (fun u hu => hxy u (ha.trans hu.1)) (fun u hu => hpos u (ha.trans hu.1))
+        fun u hu => ⟨fun s hs => ⟨(hA u hu.1 hu.2).1 s hs, (hbdd u (ha.trans hu.1.le) s).2⟩,
+          (hA u hu.1 hu.2).2⟩
+      have h' : τ * lamf (x a) ≤ τ₀ * lamf (x a) :=
+        mul_le_mul_of_nonneg_right (min_le_left _ _) (hlam_pos a ha).le
+      exact h'.trans h
     have hBne : B.Nonempty := by
       by_contra hB
       have hall : ∀ u, 0 < u → u < t → x u ∈ A := fun u hu0 hut => by
         by_contra hu
         exact hB ⟨u, ⟨hu0.le, hut.le⟩, hu⟩
       have h1 := hmono 0 le_rfl ht0 hall
-      have h2 : lamf (x τ) ≤ lamf (x 0) := hτmin (show (0 : ℝ) ∈ Icc 0 T from ⟨le_rfl, hT⟩)
-      have h3 : lamf (x t) < lamf (x τ) := hxt.1.trans_le
-        ((min_le_right _ _).trans (min_le_left _ _))
+      have h2 : lamf (x σ) ≤ lamf (x 0) := hσmin (show (0 : ℝ) ∈ Icc 0 T from ⟨le_rfl, hT⟩)
+      have h4 : τ * ε'' ≤ τ * lamf (x σ) := mul_le_mul_of_nonneg_left hε''σ hτ.le
+      have h5 : τ * lamf (x σ) ≤ τ * lamf (x 0) := mul_le_mul_of_nonneg_left h2 hτ.le
       linarith
     obtain ⟨u, hu, humax⟩ := hBc.exists_isMaxOn hBne continuousOn_id
     have hu0 : 0 ≤ u := hu.1.1
-    have hlu : lamf (x u) ≤ lamf (x t) := hmono u hu0 hu.1.2 fun w huw hwt => by
+    have hlu : τ * lamf (x u) ≤ lamf (x t) := hmono u hu0 hu.1.2 fun w huw hwt => by
       by_contra hw
       have hwu : w ≤ u := humax ⟨⟨hu0.trans huw.le, hwt.le⟩, hw⟩
       exact absurd hwu (not_le.2 huw)
-    have hlu' : lamf (x u) < ε' := hlu.trans_lt hxt.1
+    have hlu' : lamf (x u) < ε'' := lt_of_mul_lt_mul_left (hlu.trans_lt hxt') hτ.le
     refine ⟨u, ?_, hlu'.trans_le (min_le_left _ _), ?_⟩
     · by_contra huT
-      have h1 : lamf (x τ) ≤ lamf (x u) := hτmin ⟨hu0, (not_le.1 huT).le⟩
-      have h3 : ε' ≤ lamf (x τ) := (min_le_right _ _).trans (min_le_left _ _)
+      have h1 : lamf (x σ) ≤ lamf (x u) := hσmin ⟨hu0, (not_le.1 huT).le⟩
       linarith
     · by_contra hall
       push Not at hall
@@ -805,15 +925,36 @@ theorem no_boundary_clusterPt_of_finrank_le_two (N : ReactionNetwork S ρ)
   have h2 : lamf z₃ ≤ lamf z₂ / 2 := hz₃F.1
   linarith
 
-/-- **Persistence (stoichiometric dimension `≤ 2`, any number of linkage classes).** A forward
-trajectory of a complex-balanced mass-action system with positive rate constants, starting in
-the positive orthant, stays uniformly away from the boundary of the orthant. -/
-theorem persistent_of_finrank_le_two (N : ReactionNetwork S ρ)
+/-- **No boundary ω-limit points (stoichiometric dimension `≤ 2`).** For a complex-balanced
+mass-action system with positive rate constants whose stoichiometric subspace has dimension at
+most two, with any number of linkage classes, every cluster point (as `t → ∞`) of a forward
+trajectory starting in the positive orthant is positive. Every non-vertex face is a facet here,
+and facets are transversally repulsive. -/
+theorem no_boundary_clusterPt_of_finrank_le_two (N : ReactionNetwork S ρ)
     (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 2)
     {k : ρ → ℝ} (hk : ∀ r, 0 < k r)
     {cstar : S → ℝ} (hcstar : ∀ s, 0 < cstar s) (hcb : N.IsComplexBalanced k cstar)
     {x : ℝ → S → ℝ} (hx : ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
-    (hx0 : ∀ s, 0 < x 0 s) :
+    (hx0 : ∀ s, 0 < x 0 s) {y : S → ℝ} (hy : MapClusterPt y atTop x) :
+    ∀ s, 0 < y s := by
+  open Domains.Biology.Dynamics.AndersonSingleLinkageGAC in
+  have hwr := isWeaklyReversible_of_isComplexBalanced N hk hcstar hcb
+  refine no_boundary_clusterPt_of_transverseRepulsive N hk hcstar hcb
+    (fun W hW hker => transverseRepulsive_of_proportional N hwr hk hW ?_) hx hx0 hy
+  by_contra hnp
+  have h1 := two_le_finrank_map_restrictTo _ W hnp
+  have h2 := finrank_map_restrictTo_lt _ W hker
+  omega
+
+/-- **Persistence from the absence of boundary ω-limit points.** A forward trajectory of a
+complex-balanced mass-action system with positive rate constants, starting in the positive
+orthant, all of whose cluster points are positive, stays uniformly away from the boundary of the
+orthant. -/
+theorem persistent_of_forall_clusterPt_pos (N : ReactionNetwork S ρ)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r)
+    {cstar : S → ℝ} (hcstar : ∀ s, 0 < cstar s) (hcb : N.IsComplexBalanced k cstar)
+    {x : ℝ → S → ℝ} (hx : ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
+    (hx0 : ∀ s, 0 < x 0 s) (hnb : ∀ y, MapClusterPt y atTop x → ∀ s, 0 < y s) :
     ∃ δ > 0, ∀ t, 0 ≤ t → ∀ s, δ ≤ x t s := by
   classical
   open Domains.Biology.Dynamics.AndersonSingleLinkageGAC in
@@ -825,8 +966,7 @@ theorem persistent_of_finrank_le_two (N : ReactionNetwork S ρ)
   let Ω : Set (S → ℝ) := {z | MapClusterPt z atTop x}
   have hΩc : IsCompact Ω := isCompact_Icc.of_isClosed_subset isClosed_setOfPred_clusterPt
     fun z hz => mem_of_mapClusterPt isClosed_Icc hxK hz
-  have hΩpos : ∀ z ∈ Ω, ∀ s, 0 < z s := fun z hz =>
-    no_boundary_clusterPt_of_finrank_le_two N hdim hk hcstar hcb hx hx0 hz
+  have hΩpos : ∀ z ∈ Ω, ∀ s, 0 < z s := fun z hz => hnb z hz
   -- a uniform positive lower bound on `Ω`
   obtain ⟨δ₁, hδ₁, hδ₁Ω⟩ : ∃ δ₁ > 0, ∀ z ∈ Ω, ∀ s, δ₁ < z s := by
     rcases Ω.eq_empty_or_nonempty with hΩ | hΩ
@@ -865,7 +1005,20 @@ theorem persistent_of_finrank_le_two (N : ReactionNetwork S ρ)
   · have h1 : x (τ s) s ≤ x t s := hτmin s ⟨ht, (not_le.1 htT).le.trans (le_max_left _ _)⟩
     exact (min_le_right _ _).trans ((hδ₂le s).trans h1)
 
-/-! ### Section 6: The Global Attractor Conjecture in dimension at most two -/
+/-- **Persistence (stoichiometric dimension `≤ 2`, any number of linkage classes).** A forward
+trajectory of a complex-balanced mass-action system with positive rate constants, starting in
+the positive orthant, stays uniformly away from the boundary of the orthant. -/
+theorem persistent_of_finrank_le_two (N : ReactionNetwork S ρ)
+    (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 2)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r)
+    {cstar : S → ℝ} (hcstar : ∀ s, 0 < cstar s) (hcb : N.IsComplexBalanced k cstar)
+    {x : ℝ → S → ℝ} (hx : ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
+    (hx0 : ∀ s, 0 < x 0 s) :
+    ∃ δ > 0, ∀ t, 0 ≤ t → ∀ s, δ ≤ x t s :=
+  persistent_of_forall_clusterPt_pos N hk hcstar hcb hx hx0
+    fun _ hy => no_boundary_clusterPt_of_finrank_le_two N hdim hk hcstar hcb hx hx0 hy
+
+/-! ### Section 6: The Global Attractor Conjecture from persistence -/
 
 /-- Shifted Horn–Jackson energy `E(a, z) = G(a, z) - G(a, a) ≥ 0`. -/
 private noncomputable def energy {S : Type*} [Fintype S] (a z : S → ℝ) : ℝ :=
@@ -941,17 +1094,15 @@ private theorem uniform_dissipation_box {S ρ : Type*} [Fintype S] [Fintype ρ]
   · exact ⟨1, one_pos, fun z hzbox hzW hzn => False.elim
       (hn ⟨z, ⟨⟨⟨fun s => (hzbox s).1, fun s => (hzbox s).2⟩, hzW⟩, hzn⟩⟩)⟩
 
-/-- **Global Attractor Conjecture, stoichiometric dimension `≤ 2` (Anderson–Shiu 2010).**
-For a complex-balanced mass-action system with positive rate constants whose stoichiometric
-subspace has dimension at most two (any number of linkage classes), every forward trajectory
-starting in the positive orthant converges to the positive equilibrium of its stoichiometric
-compatibility class. -/
-theorem tendsto_equilibrium_of_finrank_le_two (N : ReactionNetwork S ρ)
-    (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 2)
+/-- **Persistence implies convergence.** For a complex-balanced mass-action system with positive
+rate constants, a forward trajectory starting in the positive orthant that stays uniformly away
+from the boundary converges to the positive equilibrium of its stoichiometric compatibility
+class. -/
+theorem tendsto_equilibrium_of_persistent (N : ReactionNetwork S ρ)
     {k : ρ → ℝ} (hk : ∀ r, 0 < k r)
     {cstar : S → ℝ} (hcstar : ∀ s, 0 < cstar s) (hcb : N.IsComplexBalanced k cstar)
     {x : ℝ → S → ℝ} (hx : ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
-    (hx0 : ∀ s, 0 < x 0 s)
+    (hx0 : ∀ s, 0 < x 0 s) (hpers₀ : ∃ δ > 0, ∀ t, 0 ≤ t → ∀ s, δ ≤ x t s)
     {ceq : S → ℝ} (hceq : ∀ s, 0 < ceq s)
     (hclass : ceq - x 0 ∈ N.stoichiometricSubspace) (heq : N.massActionField k ceq = 0) :
     Tendsto x atTop (𝓝 ceq) := by
@@ -959,7 +1110,7 @@ theorem tendsto_equilibrium_of_finrank_le_two (N : ReactionNetwork S ρ)
     N.isComplexBalanced_of_massActionField_eq_zero hk hcstar hcb hceq heq
   open Domains.Biology.Dynamics.AndersonSingleLinkageGAC in
   obtain ⟨M, -, hbdd⟩ := bounded_of_isComplexBalanced N hk hceq hcbEq hx hx0
-  obtain ⟨δ, hδ, hpers⟩ := persistent_of_finrank_le_two N hdim hk hceq hcbEq hx hx0
+  obtain ⟨δ, hδ, hpers⟩ := hpers₀
   have hbox : ∀ t, 0 ≤ t → ∀ s, δ ≤ x t s ∧ x t s ≤ M :=
     fun t ht s => ⟨hpers t ht s, (hbdd t ht s).2⟩
   have hclasses : ∀ t, 0 ≤ t → x t - ceq ∈ N.stoichiometricSubspace := fun t ht => by
@@ -1009,6 +1160,23 @@ theorem tendsto_equilibrium_of_finrank_le_two (N : ReactionNetwork S ρ)
   have hnorm := hstable y hy hy0 (t - u) (by linarith)
   simpa [y, sub_add_cancel, dist_eq_norm] using hnorm
 
+/-- **Global Attractor Conjecture, stoichiometric dimension `≤ 2` (Anderson–Shiu 2010).**
+For a complex-balanced mass-action system with positive rate constants whose stoichiometric
+subspace has dimension at most two (any number of linkage classes), every forward trajectory
+starting in the positive orthant converges to the positive equilibrium of its stoichiometric
+compatibility class. -/
+theorem tendsto_equilibrium_of_finrank_le_two (N : ReactionNetwork S ρ)
+    (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 2)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r)
+    {cstar : S → ℝ} (hcstar : ∀ s, 0 < cstar s) (hcb : N.IsComplexBalanced k cstar)
+    {x : ℝ → S → ℝ} (hx : ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
+    (hx0 : ∀ s, 0 < x 0 s)
+    {ceq : S → ℝ} (hceq : ∀ s, 0 < ceq s)
+    (hclass : ceq - x 0 ∈ N.stoichiometricSubspace) (heq : N.massActionField k ceq = 0) :
+    Tendsto x atTop (𝓝 ceq) :=
+  tendsto_equilibrium_of_persistent N hk hcstar hcb hx hx0
+    (persistent_of_finrank_le_two N hdim hk hcstar hcb hx hx0) hceq hclass heq
+
 /-- **Global Attractor Conjecture in dimension `≤ 2` (existence, uniqueness, attraction).**
 For a complex-balanced mass-action system with positive rate constants whose stoichiometric
 subspace has dimension at most two, every positive stoichiometric compatibility class contains
@@ -1031,5 +1199,74 @@ theorem globalAttractor_of_finrank_le_two (N : ReactionNetwork S ρ)
     fun x hx0 hx => tendsto_equilibrium_of_finrank_le_two N hdim hk hcstar hcb hx
       (hx0 ▸ hx₀) hceq (hx0 ▸ hclass) heq⟩,
     fun y ⟨hy, hyClass, hyEq, _, _⟩ => huniq y ⟨hy, hyClass, hyEq⟩⟩
+
+/-! ### Section 7: Dimension three, from edge repulsion (Pantea 2012, Lemma 6.1) -/
+
+/-- **Edge repulsion** (Pantea 2012, Lemma 6.1, stated for this network): every coordinate face
+`{x_W = 0}` of codimension two in the compatibility classes (the restriction of the
+stoichiometric subspace to `W` has dimension two) is transversally repulsive. Pantea proves it
+for weakly reversible networks, by reducing the dynamics near the face to a two-dimensional
+`κ`-variable system on the species of `W`; it is NOT proved here. -/
+def EdgeRepulsion (N : ReactionNetwork S ρ) (k : ρ → ℝ) : Prop :=
+  ∀ W : Finset S, Module.finrank ℝ (N.stoichiometricSubspace.map (restrictTo W)) = 2 →
+    TransverseRepulsive N k W
+
+/-- In stoichiometric dimension `≤ 3`, every non-vertex coordinate face is a facet or an edge, so
+weak reversibility and edge repulsion make all of them transversally repulsive. -/
+theorem transverseRepulsive_of_finrank_le_three (N : ReactionNetwork S ρ)
+    (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 3) (hwr : N.IsWeaklyReversible)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r) (hedge : EdgeRepulsion N k) {W : Finset S}
+    (hW : W.Nonempty) (hker : ∃ v ∈ N.stoichiometricSubspace, v ≠ 0 ∧ ∀ s ∈ W, v s = 0) :
+    TransverseRepulsive N k W := by
+  by_cases hprop : ∃ u₀ : S → ℝ, ∀ w ∈ N.stoichiometricSubspace, ∃ μ : ℝ, ∀ s ∈ W,
+      w s = μ * u₀ s
+  · exact transverseRepulsive_of_proportional N hwr hk hW hprop
+  · refine hedge W ?_
+    have h1 := two_le_finrank_map_restrictTo _ W hprop
+    have h2 := finrank_map_restrictTo_lt _ W hker
+    omega
+
+/-- **No boundary ω-limit points (stoichiometric dimension `≤ 3`), from edge repulsion.** -/
+theorem no_boundary_clusterPt_of_finrank_le_three (N : ReactionNetwork S ρ)
+    (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 3)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r) (hedge : EdgeRepulsion N k)
+    {cstar : S → ℝ} (hcstar : ∀ s, 0 < cstar s) (hcb : N.IsComplexBalanced k cstar)
+    {x : ℝ → S → ℝ} (hx : ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
+    (hx0 : ∀ s, 0 < x 0 s) {y : S → ℝ} (hy : MapClusterPt y atTop x) :
+    ∀ s, 0 < y s := by
+  open Domains.Biology.Dynamics.AndersonSingleLinkageGAC in
+  have hwr := isWeaklyReversible_of_isComplexBalanced N hk hcstar hcb
+  exact no_boundary_clusterPt_of_transverseRepulsive N hk hcstar hcb
+    (fun _ hW hker => transverseRepulsive_of_finrank_le_three N hdim hwr hk hedge hW hker)
+    hx hx0 hy
+
+/-- **Persistence (stoichiometric dimension `≤ 3`), from edge repulsion.** -/
+theorem persistent_of_finrank_le_three (N : ReactionNetwork S ρ)
+    (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 3)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r) (hedge : EdgeRepulsion N k)
+    {cstar : S → ℝ} (hcstar : ∀ s, 0 < cstar s) (hcb : N.IsComplexBalanced k cstar)
+    {x : ℝ → S → ℝ} (hx : ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
+    (hx0 : ∀ s, 0 < x 0 s) :
+    ∃ δ > 0, ∀ t, 0 ≤ t → ∀ s, δ ≤ x t s :=
+  persistent_of_forall_clusterPt_pos N hk hcstar hcb hx hx0
+    fun _ hy => no_boundary_clusterPt_of_finrank_le_three N hdim hk hedge hcstar hcb hx hx0 hy
+
+/-- **Global Attractor Conjecture, stoichiometric dimension `≤ 3` (Pantea 2012, Theorem 6.3),
+from edge repulsion.** For a complex-balanced mass-action system with positive rate constants
+whose stoichiometric subspace has dimension at most three (any number of species and linkage
+classes) and whose codimension-two faces are transversally repulsive (`EdgeRepulsion`, Pantea's
+Lemma 6.1), every forward trajectory starting in the positive orthant converges to the positive
+equilibrium of its stoichiometric compatibility class. -/
+theorem tendsto_equilibrium_of_finrank_le_three (N : ReactionNetwork S ρ)
+    (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 3)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r) (hedge : EdgeRepulsion N k)
+    {cstar : S → ℝ} (hcstar : ∀ s, 0 < cstar s) (hcb : N.IsComplexBalanced k cstar)
+    {x : ℝ → S → ℝ} (hx : ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
+    (hx0 : ∀ s, 0 < x 0 s)
+    {ceq : S → ℝ} (hceq : ∀ s, 0 < ceq s)
+    (hclass : ceq - x 0 ∈ N.stoichiometricSubspace) (heq : N.massActionField k ceq = 0) :
+    Tendsto x atTop (𝓝 ceq) :=
+  tendsto_equilibrium_of_persistent N hk hcstar hcb hx hx0
+    (persistent_of_finrank_le_three N hdim hk hedge hcstar hcb hx hx0) hceq hclass heq
 
 end Domains.Biology.Dynamics.LowDimMultiLinkageGAC
