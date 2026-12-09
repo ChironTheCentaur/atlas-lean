@@ -21,8 +21,8 @@ import Mathlib.Tactic.NormNum
 We instantiate `Domains.Biology.Dynamics.LowDimMultiLinkageGAC` on the network
 `A ⇌ B, 2A ⇌ 2B`, which has two linkage classes (so the single-linkage-class theorem does not
 apply) and a one-dimensional stoichiometric subspace, and we guard `#print axioms` on every main
-theorem of the module, including the dimension-three reduction to `EdgeRepulsion` (boundary-cone
-edges only; interior-cone edges are proved, `transverseRepulsive_of_cone`).
+theorem of the module, including the dimension-three results, now unconditional
+(`edgeRepulsion_of_isWeaklyReversible`), and the Wanted form `tendsto_equilibrium_of_finrank_three`.
 -/
 
 public section
@@ -101,6 +101,118 @@ theorem twoClasses_weighted_growth :
       (by intro s; fin_cases s <;> norm_num)
       twoClasses_complexBalanced)
     (by simp) {0} (fun _ => 3) (fun _ _ => one_pos) (fun _ _ => zero_le_one) one_pos one_le_two
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.dirOf_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.dirOf_swap
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.dirOf_le_of_rpow_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.dirOf_le_of_rpow_le
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_le_dirOf' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_le_dirOf
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_corr_lip' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_corr_lip
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.corrF_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.corrF_zero
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.pair_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.pair_bounds
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_min_chain' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_min_chain
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.dirWt_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.dirWt_zero
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.sum_dirWt_mul' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.sum_dirWt_mul
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.transverseRepulsive_of_edge' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.transverseRepulsive_of_edge
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.edgeRepulsion_of_isWeaklyReversible' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.edgeRepulsion_of_isWeaklyReversible
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.persistent_of_finrank_le_three_uncond' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.persistent_of_finrank_le_three_uncond
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.tendsto_equilibrium_of_finrank_le_three_uncond' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.tendsto_equilibrium_of_finrank_le_three_uncond
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.globalAttractor_of_finrank_le_three' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.globalAttractor_of_finrank_le_three
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.tendsto_equilibrium_of_finrank_three' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.tendsto_equilibrium_of_finrank_three
 
 end DomainsTest.Biology.Dynamics.LowDimMultiLinkageGAC
 

@@ -13,13 +13,15 @@ import MathlibExt.Dynamics.PolynomialNetworks.MassAction
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Order.Compact
 
 /-!
-# Global Attractor Conjecture in stoichiometric dimension at most two
+# Global Attractor Conjecture in stoichiometric dimension at most three
 
 For a mass-action system `ẋ = ∑_r k_r x^{src r} (prod r - src r)` (`N : ReactionNetwork S ρ`,
 finitely many species and reactions, integer stoichiometry) with positive rate constants that is
@@ -32,12 +34,16 @@ two, with **any number of linkage classes**:
 * `tendsto_equilibrium_of_finrank_le_two`, `globalAttractor_of_finrank_le_two`: it converges to
   the unique positive equilibrium of its stoichiometric compatibility class.
 
-In stoichiometric dimension at most three (Pantea 2012, Theorem 6.3), the same conclusions
-(`no_boundary_clusterPt_of_finrank_le_three`, `persistent_of_finrank_le_three`,
-`tendsto_equilibrium_of_finrank_le_three`) are proved from one named hypothesis,
+In stoichiometric dimension at most three (Pantea 2012, Theorem 6.3), the same conclusions hold
+(`persistent_of_finrank_le_three_uncond`, `tendsto_equilibrium_of_finrank_le_three_uncond`,
+`globalAttractor_of_finrank_le_three`, and the Wanted form `tendsto_equilibrium_of_finrank_three`).
+They are first derived (`no_boundary_clusterPt_of_finrank_le_three`,
+`persistent_of_finrank_le_three`, `tendsto_equilibrium_of_finrank_le_three`) from
 `EdgeRepulsion N k`: every codimension-two coordinate face whose transverse cone touches the
 boundary of `ℝ≥0^W` is transversally repulsive (`TransverseRepulsive`, the statement of Pantea's
-Lemma 6.1). Codimension-two faces with an interior transverse cone (`InteriorCone`) are proved
+Lemma 6.1), which is then proved for every weakly reversible network
+(`edgeRepulsion_of_isWeaklyReversible`, Sections 8 to 11, by gluing finitely many weighted
+transverse masses with a minimum). Codimension-two faces with an interior transverse cone (`InteriorCone`) are proved
 repulsive for every weakly reversible network (`transverseRepulsive_of_cone`, any dimension, from
 the cone form `exists_sum_massActionField_nonneg_of_bounds` of the degree lemma). Its weighted form
 `exists_weighted_sum_massActionField_nonneg_of_bounds` (species of `W` scaling like `lam ^ g`) is
@@ -1364,9 +1370,10 @@ every coordinate face `{x_W = 0}` of codimension two in the compatibility classe
 restriction of the stoichiometric subspace to `W` has dimension two) whose transverse cone is
 not interior (`InteriorCone`: an edge of the cone lies in a coordinate face of `ℝ≥0^W`) is
 transversally repulsive. Edges with an interior cone are repulsive for every weakly reversible
-network (`transverseRepulsive_of_cone`). Pantea proves the boundary-cone case too, by reducing
-the dynamics near the face to a two-dimensional `κ`-variable system on the species of `W`; it
-is NOT proved here. -/
+network (`transverseRepulsive_of_cone`). Pantea proves the boundary-cone case by reducing the
+dynamics near the face to a two-dimensional `κ`-variable system on the species of `W`; here it is
+proved for every weakly reversible network by a different route
+(`edgeRepulsion_of_isWeaklyReversible`, Section 11). -/
 def EdgeRepulsion (N : ReactionNetwork S ρ) (k : ρ → ℝ) : Prop :=
   ∀ W : Finset S, Module.finrank ℝ (N.stoichiometricSubspace.map (restrictTo W)) = 2 →
     ¬ InteriorCone N W → TransverseRepulsive N k W
@@ -1862,8 +1869,10 @@ theorem exists_cone_generators (V : Submodule ℝ (S → ℝ)) (W : Finset S) (h
     (hprop : ∃ r : S → ℝ, ∀ w ∈ V, ∑ s ∈ W, w s = 0 → ∃ μ : ℝ, ∀ s ∈ W, w s = μ * r s) :
     ∃ d₁ d₂ : S → ℝ, (∀ s ∈ W, 0 ≤ d₁ s) ∧ (∀ s ∈ W, 0 ≤ d₂ s) ∧
       ∑ s ∈ W, d₁ s = 1 ∧ ∑ s ∈ W, d₂ s = 1 ∧
-      ∀ w ∈ V, (∀ s ∈ W, 0 ≤ w s) → ∃ u v : ℝ, 0 ≤ u ∧ 0 ≤ v ∧
-        u + v = ∑ s ∈ W, w s ∧ ∀ s ∈ W, w s = u * d₁ s + v * d₂ s := by
+      (∀ w ∈ V, (∀ s ∈ W, 0 ≤ w s) → ∃ u v : ℝ, 0 ≤ u ∧ 0 ≤ v ∧
+        u + v = ∑ s ∈ W, w s ∧ ∀ s ∈ W, w s = u * d₁ s + v * d₂ s) ∧
+      ((¬ ∃ c > 0, ∀ w ∈ V, (∀ s ∈ W, 0 ≤ w s) → ∀ s ∈ W, c * ∑ s' ∈ W, w s' ≤ w s) →
+        (∃ s ∈ W, d₁ s = 0) ∧ ∃ s ∈ W, d₂ s = 0) := by
   classical
   obtain ⟨r, hr⟩ := hprop
   have hσq : 0 < ∑ s ∈ W, q s := Finset.sum_pos hq hW
@@ -1888,8 +1897,29 @@ theorem exists_cone_generators (V : Submodule ℝ (S → ℝ)) (W : Finset S) (h
   -- the zero-mass part along `r` vanishes on the cone unless `r` has mass zero and is nonzero
   by_cases hgood : ∑ s ∈ W, r s = 0 ∧ ∃ s ∈ W, r s ≠ 0
   swap
-  · refine ⟨qh, qh, fun s hs => (hqh s hs).le, fun s hs => (hqh s hs).le, hσqh, hσqh,
-      fun w hw hw0 => ?_⟩
+  · -- the cone is the ray of `qh`
+    have hray : ∀ w ∈ V, (∀ s ∈ W, 0 ≤ w s) → ∀ s ∈ W, w s = (∑ s' ∈ W, w s') * qh s := by
+      intro w hw hw0
+      obtain ⟨μ, hμ⟩ := hdec w hw
+      have hμr : ∀ s ∈ W, μ * r s = 0 := by
+        have hsum := Finset.sum_congr rfl hμ
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hσqh, mul_one] at hsum
+        have hμ0 : μ * ∑ s ∈ W, r s = 0 := by linarith
+        rcases mul_eq_zero.1 hμ0 with h | h
+        · intro s _; rw [h, zero_mul]
+        · intro s hs
+          by_contra hne
+          exact hgood ⟨h, s, hs, fun h' => hne (by rw [h', mul_zero])⟩
+      intro s hs
+      rw [hμ s hs, hμr s hs, add_zero]
+    refine ⟨qh, qh, fun s hs => (hqh s hs).le, fun s hs => (hqh s hs).le, hσqh, hσqh,
+      fun w hw hw0 => ?_, fun hnc => ?_⟩
+    swap
+    · exfalso
+      obtain ⟨s₀, hs₀, hmin⟩ := W.exists_min_image qh hW
+      refine hnc ⟨qh s₀, hqh s₀ hs₀, fun w hw hw0 s hs => ?_⟩
+      rw [hray w hw hw0 s hs, mul_comm]
+      exact mul_le_mul_of_nonneg_left (hmin s hs) (Finset.sum_nonneg hw0)
     obtain ⟨μ, hμ⟩ := hdec w hw
     have hμr : ∀ s ∈ W, μ * r s = 0 := by
       have hsum := Finset.sum_congr rfl hμ
@@ -1938,8 +1968,28 @@ theorem exists_cone_generators (V : Submodule ℝ (S → ℝ)) (W : Finset S) (h
   set t₂ := sSup T
   have hsumd : ∀ t : ℝ, ∑ s ∈ W, (qh s + t * r s) = 1 := fun t => by
     rw [Finset.sum_add_distrib, ← Finset.mul_sum, hσqh, hrs, mul_zero, add_zero]
+  -- each end of the segment has a zero on `W`
+  have hopen : IsOpen {t : ℝ | ∀ s ∈ W, 0 < qh s + t * r s} := by
+    have : {t : ℝ | ∀ s ∈ W, 0 < qh s + t * r s} = ⋂ s ∈ W, {t : ℝ | 0 < qh s + t * r s} := by
+      ext t; simp
+    rw [this]
+    exact isOpen_biInter_finset fun s _ =>
+      isOpen_lt continuous_const (continuous_const.add (continuous_id.mul continuous_const))
+  have hzero : ∀ t ∈ T, (t ≤ sInf T ∨ sSup T ≤ t) → ∃ s ∈ W, qh s + t * r s = 0 := by
+    intro t htT hend
+    by_contra h
+    push Not at h
+    have hp : ∀ s ∈ W, 0 < qh s + t * r s := fun s hs => lt_of_le_of_ne (htT s hs) (h s hs).symm
+    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hopen t hp
+    have hin : ∀ t' : ℝ, |t' - t| < ε → t' ∈ T := fun t' ht' s hs =>
+      (hball (by rw [Metric.mem_ball, Real.dist_eq]; exact ht') s hs).le
+    rcases hend with hend | hend
+    · have := csInf_le hTb (hin (t - ε / 2) (by rw [abs_lt]; constructor <;> linarith))
+      linarith
+    · have := le_csSup hTa (hin (t + ε / 2) (by rw [abs_lt]; constructor <;> linarith))
+      linarith
   refine ⟨fun s => qh s + t₁ * r s, fun s => qh s + t₂ * r s, ht₁, ht₂, hsumd t₁, hsumd t₂,
-    fun w hw hw0 => ?_⟩
+    fun w hw hw0 => ?_, fun _ => ⟨hzero t₁ ht₁ (Or.inl le_rfl), hzero t₂ ht₂ (Or.inr le_rfl)⟩⟩
   obtain ⟨μ, hμ⟩ := hdec w hw
   set σ := ∑ s ∈ W, w s with hσdef
   rcases (Finset.sum_nonneg hw0).eq_or_lt with hσ0 | hσ0
@@ -1981,8 +2031,10 @@ theorem exists_cone_generators_of_finrank [Finite S] (V : Submodule ℝ (S → �
     (hqV : q ∈ V) (hq : ∀ s ∈ W, 0 < q s) :
     ∃ d₁ d₂ : S → ℝ, (∀ s ∈ W, 0 ≤ d₁ s) ∧ (∀ s ∈ W, 0 ≤ d₂ s) ∧
       ∑ s ∈ W, d₁ s = 1 ∧ ∑ s ∈ W, d₂ s = 1 ∧
-      ∀ w ∈ V, (∀ s ∈ W, 0 ≤ w s) → ∃ u v : ℝ, 0 ≤ u ∧ 0 ≤ v ∧
-        u + v = ∑ s ∈ W, w s ∧ ∀ s ∈ W, w s = u * d₁ s + v * d₂ s :=
+      (∀ w ∈ V, (∀ s ∈ W, 0 ≤ w s) → ∃ u v : ℝ, 0 ≤ u ∧ 0 ≤ v ∧
+        u + v = ∑ s ∈ W, w s ∧ ∀ s ∈ W, w s = u * d₁ s + v * d₂ s) ∧
+      ((¬ ∃ c > 0, ∀ w ∈ V, (∀ s ∈ W, 0 ≤ w s) → ∀ s ∈ W, c * ∑ s' ∈ W, w s' ≤ w s) →
+        (∃ s ∈ W, d₁ s = 0) ∧ ∃ s ∈ W, d₂ s = 0) :=
   exists_cone_generators V W hW hqV hq (exists_mul_of_sum_eq_zero V W hdim hqV hq hW)
 
 
@@ -2439,5 +2491,641 @@ theorem exists_direction_chain (N : ReactionNetwork S ρ) (hwr : N.IsWeaklyRever
   have h2 := abs_le.1 (herr r)
   have h3 := abs_le.1 (herr r')
   linarith [h2.2, h3.1]
+
+
+/-! ### Section 11: The min chain and edge repulsion (steps c and d)
+
+Cone coordinates now come with a zero of each generator (`exists_cone_generators`, for a cone that
+is not interior), so both species groups `d₁ = 0` and `d₂ = 0` are nonempty and the weighted mass
+of the breakpoint `b i` is
+`chainFun b c₁ c₂ i u v = (1 + max (-b i) 0 c₂) u + (1 + max (b i) 0 c₁) v` with `c₁, c₂ > 0`
+(`sum_dirWt_mul`). Step c (`exists_min_chain`, pure): increasing functions
+`G i = id - ∑ a_j (·) ^ p_j` (one convex correction per breakpoint between `0` and `b i`, exponents
+`1 + |midpoint|`) such that, near the face, `G i ∘ chainFun i` can be the minimum of the family
+only when the direction `dirOf u v` lies in the zone of `b i`; only adjacent breakpoints are ever
+compared (`pair_bounds`, `dirOf_le_of_rpow_le`, `exists_le_dirOf`). Step d
+(`transverseRepulsive_of_edge`): along a solution the minimum `L` is glued by `le_of_min_family`
+(each active `G i ∘ ℓ_i` has nonnegative derivative by `exists_direction_chain`), and
+`λ / 2 ≤ L ≤ λ` for the transverse mass `λ`, so `τ = 1 / 2`. Hence `EdgeRepulsion` holds for every
+weakly reversible network (`edgeRepulsion_of_isWeaklyReversible`) and the dimension-three results
+of Section 7 hold without it (Section 12). -/
+
+
+theorem dirOf_swap (u v : ℝ) : dirOf v u = -dirOf u v := by
+  simp only [dirOf]
+  rw [add_comm v u, ← inv_div u v, Real.log_inv, neg_div]
+
+theorem dirOf_le_of_rpow_le {u v p : ℝ} (hu : 0 < u) (hv : 0 < v) (hl : u + v < 1)
+    (hp : (u + v) ^ p ≤ v) : dirOf u v ≤ p - 1 := by
+  have hl0 : 0 < u + v := add_pos hu hv
+  have hlog : Real.log (u + v) < 0 := Real.log_neg hl0 hl
+  have hpos : 0 < Real.log (1 / (u + v)) := by rw [one_div, Real.log_inv]; linarith
+  rw [dirOf, div_le_iff₀ hpos, one_div, Real.log_inv, Real.log_div hu.ne' hv.ne']
+  have h1 : Real.log u ≤ Real.log (u + v) := Real.log_le_log hu (by linarith)
+  have h2 : p * Real.log (u + v) ≤ Real.log v := by
+    rw [← Real.log_rpow hl0]; exact Real.log_le_log (by positivity) hp
+  nlinarith
+
+theorem exists_le_dirOf {C θ ε : ℝ} (hC : 0 < C) (hθ : 0 < θ) (hε : 0 < ε) :
+    ∃ l₀ > 0, ∀ p u v : ℝ, 1 + θ ≤ p → 0 < u → 0 < v → u + v < l₀ →
+      v ≤ C * (u + v) ^ p → p - 1 - ε ≤ dirOf u v := by
+  have h1 : ∀ᶠ l in 𝓝[>] (0 : ℝ), C * l ^ θ < 1 / 2 := by
+    have hc : Tendsto (fun l : ℝ => C * l ^ θ) (𝓝[>] 0) (𝓝 (C * 0 ^ θ)) :=
+      ((Real.continuous_rpow_const hθ.le).tendsto 0).const_mul C |>.mono_left nhdsWithin_le_nhds
+    rw [Real.zero_rpow hθ.ne', mul_zero] at hc
+    exact hc.eventually (gt_mem_nhds (by norm_num))
+  have h2 : ∀ᶠ l in 𝓝[>] (0 : ℝ), Real.log l < -(|Real.log (2 * C)| / ε) :=
+    Real.tendsto_log_nhdsGT_zero.eventually (eventually_lt_atBot _)
+  have h3 : ∀ᶠ l in 𝓝[>] (0 : ℝ), l < 1 := nhdsWithin_le_nhds (gt_mem_nhds one_pos)
+  obtain ⟨l₀, hl₀, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 (h1.and (h2.and h3))
+  refine ⟨l₀, hl₀, fun p u v hp hu hv hl hvC => ?_⟩
+  set l := u + v with hldef
+  have hl0 : 0 < l := add_pos hu hv
+  obtain ⟨hA, hB, hC1⟩ := hsub ⟨hl0, hl⟩
+  have hlog : Real.log l < 0 := Real.log_neg hl0 hC1
+  -- `v ≤ l / 2`
+  have hsplit : l ^ p = l ^ θ * l ^ (p - θ) := by
+    rw [← Real.rpow_add hl0]; ring_nf
+  have hle1 : l ^ (p - θ) ≤ l := by
+    have := Real.rpow_le_rpow_of_exponent_ge hl0 hC1.le (show (1 : ℝ) ≤ p - θ by linarith)
+    rwa [Real.rpow_one] at this
+  have hθpos : 0 ≤ l ^ (p - θ) := by positivity
+  have hv2 : v ≤ l / 2 := by
+    calc v ≤ C * l ^ p := hvC
+      _ = (C * l ^ θ) * l ^ (p - θ) := by rw [hsplit]; ring
+      _ ≤ (1 / 2) * l := mul_le_mul hA.le hle1 hθpos (by norm_num)
+      _ = l / 2 := by ring
+  have hu2 : l / 2 ≤ u := by linarith
+  have hpos : 0 < Real.log (1 / l) := by rw [one_div, Real.log_inv]; linarith
+  rw [dirOf, le_div_iff₀ hpos, one_div, Real.log_inv, Real.log_div hu.ne' hv.ne']
+  have hlu : Real.log l - Real.log 2 ≤ Real.log u := by
+    rw [← Real.log_div hl0.ne' two_ne_zero]; exact Real.log_le_log (by positivity) hu2
+  have hlv : Real.log v ≤ Real.log C + p * Real.log l := by
+    rw [← Real.log_rpow hl0, ← Real.log_mul hC.ne' (by positivity)]
+    exact Real.log_le_log hv hvC
+  have h2C : Real.log (2 * C) = Real.log 2 + Real.log C := Real.log_mul two_ne_zero hC.ne'
+  have hε' : |Real.log (2 * C)| ≤ ε * -Real.log l := by
+    have := (lt_neg.1 hB)
+    rw [div_lt_iff₀ hε] at this
+    linarith
+  have := le_abs_self (Real.log (2 * C))
+  nlinarith
+
+/-- A finite sum of convex power corrections `∑ a_k t ^ p_k` (`a_k ≥ 0`, `p_k > 1`). -/
+noncomputable def corrF {ι : Type*} (J : Finset ι) (a p : ι → ℝ) (t : ℝ) : ℝ :=
+  ∑ k ∈ J, a k * t ^ p k
+
+theorem exists_corr_lip {ι : Type*} (J : Finset ι) (a p : ι → ℝ) (ha : ∀ k ∈ J, 0 ≤ a k)
+    (hp : ∀ k ∈ J, 1 < p k) :
+    ∃ t₀ > 0, (∀ t, HasDerivAt (corrF J a p) (∑ k ∈ J, a k * (p k * t ^ (p k - 1))) t) ∧
+      (∀ t, 0 ≤ t → t < t₀ → ∑ k ∈ J, a k * (p k * t ^ (p k - 1)) ≤ 1 / 2) ∧
+      ∀ s t, 0 ≤ s → s ≤ t → t < t₀ →
+        0 ≤ corrF J a p t - corrF J a p s ∧ corrF J a p t - corrF J a p s ≤ (t - s) / 2 := by
+  set D : ℝ → ℝ := fun t => ∑ k ∈ J, a k * (p k * t ^ (p k - 1)) with hDdef
+  have hder : ∀ t, HasDerivAt (corrF J a p) (D t) t := fun t => by
+    have : HasDerivAt (fun t => ∑ k ∈ J, a k * t ^ p k) (D t) t :=
+      HasDerivAt.fun_sum fun k hk =>
+        (Real.hasDerivAt_rpow_const (Or.inr (hp k hk).le)).const_mul (a k)
+    exact this
+  have hDc : Continuous D := continuous_finsetSum _ fun k hk =>
+    continuous_const.mul (continuous_const.mul
+      (Real.continuous_rpow_const (by linarith [hp k hk])))
+  have hD0 : D 0 = 0 := by
+    simp only [hDdef]
+    refine Finset.sum_eq_zero fun k hk => ?_
+    rw [Real.zero_rpow (by linarith [hp k hk]), mul_zero, mul_zero]
+  have hev : ∀ᶠ t in 𝓝 (0 : ℝ), D t < 1 / 2 :=
+    (hDc.tendsto 0).eventually (gt_mem_nhds (by rw [hD0]; norm_num))
+  obtain ⟨t₀, ht₀, hball⟩ := Metric.eventually_nhds_iff.1 hev
+  have hDt : ∀ t, 0 ≤ t → t < t₀ → D t ≤ 1 / 2 := fun t h0 h1 =>
+    (hball (by rw [Real.dist_eq, sub_zero, abs_of_nonneg h0]; exact h1)).le
+  have hDnn : ∀ t, 0 ≤ t → 0 ≤ D t := fun t ht =>
+    Finset.sum_nonneg fun k hk => mul_nonneg (ha k hk)
+      (mul_nonneg (by linarith [hp k hk]) (Real.rpow_nonneg ht _))
+  refine ⟨t₀, ht₀, hder, hDt, fun s t hs hst ht => ?_⟩
+  have hsub : ∀ y ∈ interior (Icc s t), 0 ≤ y ∧ y < t₀ := fun y hy => by
+    rw [interior_Icc] at hy
+    exact ⟨by linarith [hy.1], by linarith [hy.2]⟩
+  have hmono1 : MonotoneOn (corrF J a p) (Icc s t) :=
+    monotoneOn_of_deriv_nonneg (convex_Icc s t)
+      (fun y _ => (hder y).continuousAt.continuousWithinAt)
+      (fun y _ => (hder y).differentiableAt.differentiableWithinAt)
+      (fun y hy => by rw [(hder y).deriv]; exact hDnn y (hsub y hy).1)
+  have hmono2 : MonotoneOn (fun y => y / 2 - corrF J a p y) (Icc s t) := by
+    have hd2 : ∀ y, HasDerivAt (fun y => y / 2 - corrF J a p y) (1 / 2 - D y) y := fun y =>
+      ((hasDerivAt_id y).div_const 2).sub (hder y)
+    exact monotoneOn_of_deriv_nonneg (convex_Icc s t)
+      (fun y _ => (hd2 y).continuousAt.continuousWithinAt)
+      (fun y _ => (hd2 y).differentiableAt.differentiableWithinAt)
+      (fun y hy => by
+        rw [(hd2 y).deriv]
+        have := hDt y (hsub y hy).1 (hsub y hy).2
+        linarith)
+  have hsI : s ∈ Icc s t := ⟨le_rfl, hst⟩
+  have htI : t ∈ Icc s t := ⟨hst, le_rfl⟩
+  have e1 := hmono1 hsI htI hst
+  have e2 := hmono2 hsI htI hst
+  simp only at e2
+  constructor <;> linarith
+
+theorem corrF_zero {ι : Type*} (J : Finset ι) (a p : ι → ℝ) (hp : ∀ k ∈ J, 1 < p k) :
+    corrF J a p 0 = 0 :=
+  Finset.sum_eq_zero fun k hk => by rw [Real.zero_rpow (by linarith [hp k hk]), mul_zero]
+
+/-- **Adjacent comparison.** With `G = id - c` and `c` `1/2`-Lipschitz increasing on `[0, t₀)`,
+if `hi - lo = a w` (`a > 0`, `w ≥ 0`), the function `G - a (·) ^ p` at `hi` is below `G lo` only
+when `w ≤ 2 hi ^ p`, and above it only when `hi ^ p ≤ w`. -/
+theorem pair_bounds {c : ℝ → ℝ} {t₀ lo hi a w p : ℝ}
+    (hc : ∀ s t, 0 ≤ s → s ≤ t → t < t₀ → 0 ≤ c t - c s ∧ c t - c s ≤ (t - s) / 2)
+    (hlo : 0 ≤ lo) (hhi : hi < t₀) (hdiff : hi - lo = a * w) (ha : 0 < a) (hw : 0 ≤ w) :
+    (hi - c hi - a * hi ^ p ≤ lo - c lo → w ≤ 2 * hi ^ p) ∧
+      (lo - c lo ≤ hi - c hi - a * hi ^ p → hi ^ p ≤ w) := by
+  have hle : lo ≤ hi := by nlinarith
+  obtain ⟨h1, h2⟩ := hc lo hi hlo hle hhi
+  constructor
+  · intro h
+    refine le_of_mul_le_mul_left (?_ : a * w ≤ a * (2 * hi ^ p)) ha
+    nlinarith
+  · intro h
+    exact le_of_mul_le_mul_left (by nlinarith : a * hi ^ p ≤ a * w) ha
+
+/-- The weighted mass of the breakpoint `b i` in cone coordinates: `u`, `v` weighted by
+`1 + max (-b i) 0 * c₂` and `1 + max (b i) 0 * c₁`. -/
+noncomputable def chainFun {n : ℕ} (b : Fin (n + 1) → ℝ) (c₁ c₂ : ℝ) (i : Fin (n + 1))
+    (u v : ℝ) : ℝ :=
+  (1 + max (-b i) 0 * c₂) * u + (1 + max (b i) 0 * c₁) * v
+
+theorem exists_min_chain {n : ℕ} (b : Fin (n + 1) → ℝ) (hb : StrictMono b) {z : Fin (n + 1)}
+    (hbz : b z = 0) {c₁ c₂ : ℝ} (hc₁ : 0 < c₁) (hc₂ : 0 < c₂) :
+    ∃ (G G' : Fin (n + 1) → ℝ → ℝ) (l₀ : ℝ), 0 < l₀ ∧ (∀ i y, HasDerivAt (G i) (G' i y) y) ∧
+      (∀ y, G z y = y) ∧ ∀ u v : ℝ, 0 < u → 0 < v → u + v < l₀ →
+        (∀ i, 0 < G' i (chainFun b c₁ c₂ i u v) ∧
+          (u + v) / 2 ≤ G i (chainFun b c₁ c₂ i u v)) ∧
+        ∀ i j : Fin (n + 1), j.val + 1 = i.val →
+          (G i (chainFun b c₁ c₂ i u v) ≤ G j (chainFun b c₁ c₂ j u v) →
+            (3 * b j + b i) / 4 ≤ dirOf u v) ∧
+          (G j (chainFun b c₁ c₂ j u v) ≤ G i (chainFun b c₁ c₂ i u v) →
+            dirOf u v ≤ (b j + 3 * b i) / 4) := by
+  classical
+  let pr : Fin (n + 1) → Fin (n + 1) := fun k => ⟨k.val - 1, by omega⟩
+  let sc : Fin (n + 1) → Fin (n + 1) := fun k => ⟨min (k.val + 1) n, by omega⟩
+  let J : Fin (n + 1) → Finset (Fin (n + 1)) := fun i =>
+    univ.filter fun k => (z < k ∧ k ≤ i) ∨ (i ≤ k ∧ k < z)
+  let aC : Fin (n + 1) → ℝ := fun k =>
+    if z < k then c₁ * (b k - b (pr k)) else c₂ * (b (sc k) - b k)
+  let pE : Fin (n + 1) → ℝ := fun k =>
+    if z < k then 1 + (b (pr k) + b k) / 2 else 1 - (b k + b (sc k)) / 2
+  have hJ : ∀ i, ∀ k ∈ J i, 0 ≤ aC k ∧ 1 < pE k := by
+    intro i k hk
+    simp only [J, Finset.mem_filter, Finset.mem_univ, true_and] at hk
+    rcases hk with ⟨hzk, -⟩ | ⟨-, hkz⟩
+    · have hzk' := Fin.lt_def.1 hzk
+      have h1 : z ≤ pr k := Fin.le_def.2 (by simp only [pr]; omega)
+      have h2 : pr k < k := Fin.lt_def.2 (by simp only [pr]; omega)
+      have e1 := hb.monotone h1
+      have e2 := hb h2
+      have e3 := hb hzk
+      simp only [aC, pE, hzk, ↓reduceIte]
+      constructor <;> nlinarith
+    · have hnz : ¬ z < k := fun h => absurd (h.trans hkz) (lt_irrefl _)
+      have hkz' := Fin.lt_def.1 hkz
+      have hzn := z.isLt
+      have h1 : sc k ≤ z := Fin.le_def.2 (by simp only [sc]; omega)
+      have h2 : k < sc k := Fin.lt_def.2 (by simp only [sc]; omega)
+      have e1 := hb.monotone h1
+      have e2 := hb h2
+      have e3 := hb hkz
+      simp only [aC, pE, hnz, ↓reduceIte]
+      constructor <;> nlinarith
+  have hcorr := fun i => exists_corr_lip (J i) aC pE (fun k hk => (hJ i k hk).1)
+    (fun k hk => (hJ i k hk).2)
+  choose t0i ht0i hder hD hlip using hcorr
+  obtain ⟨t₀, ht₀, ht₀le⟩ := exists_pos_le_forall t0i ht0i
+  set Sb : ℝ := ∑ i, |b i| with hSb
+  have hSb0 : 0 ≤ Sb := Finset.sum_nonneg fun i _ => abs_nonneg _
+  have hbS : ∀ i, |b i| ≤ Sb := fun i =>
+    Finset.single_le_sum (f := fun i => |b i|) (fun i _ => abs_nonneg _) (Finset.mem_univ i)
+  set K : ℝ := 1 + (c₁ + c₂) * Sb with hKdef
+  have hK1 : 1 ≤ K := by
+    have : 0 ≤ (c₁ + c₂) * Sb := mul_nonneg (by linarith) hSb0
+    linarith
+  have hchain_le : ∀ i u v, 0 ≤ u → 0 ≤ v → chainFun b c₁ c₂ i u v ≤ K * (u + v) := by
+    intro i u v hu hv
+    have m1 : max (-b i) 0 ≤ Sb := max_le ((neg_le_abs _).trans (hbS i)) hSb0
+    have m2 : max (b i) 0 ≤ Sb := max_le ((le_abs_self _).trans (hbS i)) hSb0
+    have e1 : max (-b i) 0 * c₂ * u ≤ Sb * c₂ * u :=
+      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right m1 hc₂.le) hu
+    have e2 : max (b i) 0 * c₁ * v ≤ Sb * c₁ * v :=
+      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right m2 hc₁.le) hv
+    have e3 : 0 ≤ Sb * c₂ * v := by positivity
+    have e4 : 0 ≤ Sb * c₁ * u := by positivity
+    simp only [chainFun, hKdef]
+    nlinarith
+  have hchain_ge : ∀ i u v, 0 ≤ u → 0 ≤ v → u + v ≤ chainFun b c₁ c₂ i u v := by
+    intro i u v hu hv
+    have e1 : 0 ≤ max (-b i) 0 * c₂ * u :=
+      mul_nonneg (mul_nonneg (le_max_right _ _) hc₂.le) hu
+    have e2 : 0 ≤ max (b i) 0 * c₁ * v :=
+      mul_nonneg (mul_nonneg (le_max_right _ _) hc₁.le) hv
+    simp only [chainFun]
+    nlinarith
+  obtain ⟨γb, hγb, hγble⟩ := exists_pos_le_forall (ι := Fin (n + 1) × Fin (n + 1))
+    (fun q => if q.1 < q.2 then b q.2 - b q.1 else 1)
+    (fun q => by
+      split_ifs with h
+      · exact sub_pos.2 (hb h)
+      · exact one_pos)
+  have hgap : ∀ j i : Fin (n + 1), j < i → γb ≤ b i - b j := fun j i h => by
+    have := hγble (j, i)
+    simpa [h] using this
+  set P : ℝ := 1 + Sb with hPdef
+  obtain ⟨lB, hlB, hdirB⟩ := exists_le_dirOf (C := 2 * K ^ P) (θ := γb / 2) (ε := γb / 4)
+    (by positivity) (by positivity) (by positivity)
+  refine ⟨fun i y => y - corrF (J i) aC pE y,
+    fun i y => 1 - ∑ k ∈ J i, aC k * (pE k * y ^ (pE k - 1)),
+    min (t₀ / K) (min lB 1), lt_min (div_pos ht₀ (by linarith)) (lt_min hlB one_pos),
+    fun i y => (hasDerivAt_id' y).sub (hder i y), fun y => ?_, fun u v hu hv hl => ?_⟩
+  · have hJz : J z = ∅ := by
+      ext k
+      simp only [J, Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty,
+        iff_false]
+      rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
+      · exact absurd (h1.trans_le h2) (lt_irrefl _)
+      · exact absurd (h1.trans_lt h2) (lt_irrefl _)
+    simp [hJz, corrF]
+  have hl0 : 0 < u + v := add_pos hu hv
+  have hlt : u + v < t₀ / K := lt_of_lt_of_le hl (min_le_left _ _)
+  have hlB' : u + v < lB := hl.trans_le ((min_le_right _ _).trans (min_le_left _ _))
+  have hl1 : u + v < 1 := hl.trans_le ((min_le_right _ _).trans (min_le_right _ _))
+  have hKl : K * (u + v) < t₀ := by
+    rw [lt_div_iff₀ (by linarith)] at hlt
+    linarith
+  have hcf : ∀ i, u + v ≤ chainFun b c₁ c₂ i u v ∧ chainFun b c₁ c₂ i u v < t₀ := fun i =>
+    ⟨hchain_ge i u v hu.le hv.le, (hchain_le i u v hu.le hv.le).trans_lt hKl⟩
+  have hcp : ∀ i p, 0 ≤ p → p ≤ P →
+      chainFun b c₁ c₂ i u v ^ p ≤ K ^ P * (u + v) ^ p := fun i p hp0 hpP =>
+    calc chainFun b c₁ c₂ i u v ^ p ≤ (K * (u + v)) ^ p :=
+          Real.rpow_le_rpow (by linarith [(hcf i).1]) (hchain_le i u v hu.le hv.le) hp0
+      _ = K ^ p * (u + v) ^ p := Real.mul_rpow (by linarith) hl0.le
+      _ ≤ K ^ P * (u + v) ^ p := mul_le_mul_of_nonneg_right
+          (Real.rpow_le_rpow_of_exponent_le hK1 hpP) (by positivity)
+  refine ⟨fun i => ⟨?_, ?_⟩, fun i j hji => ?_⟩
+  · have := hD i (chainFun b c₁ c₂ i u v) (by linarith [(hcf i).1])
+      ((hcf i).2.trans_le (ht₀le i))
+    simp only
+    linarith
+  · obtain ⟨e1, e2⟩ := hlip i 0 (chainFun b c₁ c₂ i u v) le_rfl (by linarith [(hcf i).1])
+      ((hcf i).2.trans_le (ht₀le i))
+    rw [corrF_zero _ _ _ (fun k hk => (hJ i k hk).2)] at e1 e2
+    simp only
+    linarith [(hcf i).1]
+  have hji' : j < i := Fin.lt_def.2 (by omega)
+  have hγ := hgap j i hji'
+  have hbji := hb hji'
+  have hAi := hbS i
+  have hAj := hbS j
+  have hai := le_abs_self (b i)
+  have haj := le_abs_self (b j)
+  have hni := neg_le_abs (b i)
+  have hnj := neg_le_abs (b j)
+  rcases (by omega : z.val ≤ j.val ∨ i.val ≤ z.val) with hzj | hiz
+  · -- the side `σ ≥ 0`: `i` adds the correction
+    have hzj' : z ≤ j := Fin.le_def.2 hzj
+    have hzi : z < i := Fin.lt_def.2 (by omega)
+    have hbj : 0 ≤ b j := hbz ▸ hb.monotone hzj'
+    have hbi : 0 < b i := hbz ▸ hb hzi
+    have hpr : pr i = j := Fin.ext (by simp only [pr]; omega)
+    have haC : aC i = c₁ * (b i - b j) := by simp only [aC, hzi, ↓reduceIte, hpr]
+    have hpE : pE i = 1 + (b j + b i) / 2 := by simp only [pE, hzi, ↓reduceIte, hpr]
+    have hJi : J i = insert i (J j) := by
+      ext k
+      simp only [J, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
+        Fin.lt_def, Fin.le_def, Fin.ext_iff]
+      omega
+    have hiJ : i ∉ J j := by
+      simp only [J, Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def, Fin.le_def]
+      omega
+    have hGi : ∀ y, corrF (J i) aC pE y = aC i * y ^ pE i + corrF (J j) aC pE y := fun y => by
+      simp only [corrF]
+      rw [hJi, Finset.sum_insert hiJ]
+    have hdiff : chainFun b c₁ c₂ i u v - chainFun b c₁ c₂ j u v = (c₁ * (b i - b j)) * v := by
+      simp only [chainFun, max_eq_right (neg_nonpos.2 hbi.le), max_eq_right (neg_nonpos.2 hbj),
+        max_eq_left hbi.le, max_eq_left hbj]
+      ring
+    obtain ⟨hP1, hP2⟩ := pair_bounds (c := corrF (J j) aC pE) (p := pE i) (hlip j)
+      (by linarith [(hcf j).1]) ((hcf i).2.trans_le (ht₀le j)) hdiff
+      (mul_pos hc₁ (by linarith)) hv.le
+    have hp1 : 1 + γb / 2 ≤ pE i := by rw [hpE]; linarith
+    have hpP : pE i ≤ P := by rw [hpE]; linarith
+    constructor
+    · intro h
+      simp only [hGi, haC] at h
+      have hv' := hP1 (by linarith)
+      have := hdirB (pE i) u v hp1 hu hv hlB' (by linarith [hcp i (pE i) (by linarith) hpP])
+      rw [hpE] at this
+      linarith
+    · intro h
+      simp only [hGi, haC] at h
+      have hv' := hP2 (by linarith)
+      have h2 : (u + v) ^ pE i ≤ v :=
+        le_trans (Real.rpow_le_rpow hl0.le (hcf i).1 (by linarith)) hv'
+      have := dirOf_le_of_rpow_le hu hv hl1 h2
+      rw [hpE] at this
+      linarith
+  · -- the side `σ ≤ 0`: `j` adds the correction
+    have hiz' : i ≤ z := Fin.le_def.2 hiz
+    have hjz : j < z := Fin.lt_def.2 (by omega)
+    have hnz : ¬ z < j := fun h => absurd (h.trans hjz) (lt_irrefl _)
+    have hbi : b i ≤ 0 := hbz ▸ hb.monotone hiz'
+    have hbj : b j < 0 := hbz ▸ hb hjz
+    have hzn := z.isLt
+    have hsc : sc j = i := Fin.ext (by simp only [sc]; omega)
+    have haC : aC j = c₂ * (b i - b j) := by simp only [aC, hnz, ↓reduceIte, hsc]
+    have hpE : pE j = 1 - (b j + b i) / 2 := by simp only [pE, hnz, ↓reduceIte, hsc]
+    have hJj : J j = insert j (J i) := by
+      ext k
+      simp only [J, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
+        Fin.lt_def, Fin.le_def, Fin.ext_iff]
+      omega
+    have hjJ : j ∉ J i := by
+      simp only [J, Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def, Fin.le_def]
+      omega
+    have hGj : ∀ y, corrF (J j) aC pE y = aC j * y ^ pE j + corrF (J i) aC pE y := fun y => by
+      simp only [corrF]
+      rw [hJj, Finset.sum_insert hjJ]
+    have hdiff : chainFun b c₁ c₂ j u v - chainFun b c₁ c₂ i u v = (c₂ * (b i - b j)) * u := by
+      simp only [chainFun, max_eq_left (neg_nonneg.2 hbi), max_eq_left (neg_nonneg.2 hbj.le),
+        max_eq_right hbi, max_eq_right hbj.le]
+      ring
+    obtain ⟨hP1, hP2⟩ := pair_bounds (c := corrF (J i) aC pE) (p := pE j) (hlip i)
+      (by linarith [(hcf i).1]) ((hcf j).2.trans_le (ht₀le i)) hdiff
+      (mul_pos hc₂ (by linarith)) hu.le
+    have hp1 : 1 + γb / 2 ≤ pE j := by rw [hpE]; linarith
+    have hpP : pE j ≤ P := by rw [hpE]; linarith
+    constructor
+    · intro h
+      simp only [hGj, haC] at h
+      have hu' := hP2 (by linarith)
+      have h2 : (v + u) ^ pE j ≤ u := by
+        rw [add_comm]
+        exact le_trans (Real.rpow_le_rpow hl0.le (hcf j).1 (by linarith)) hu'
+      have := dirOf_le_of_rpow_le hv hu (by linarith) h2
+      rw [dirOf_swap, hpE] at this
+      linarith
+    · intro h
+      simp only [hGj, haC] at h
+      have hu' := hP1 (by linarith)
+      have := hdirB (pE j) v u hp1 hv hu (by linarith)
+        (by rw [add_comm v u]; linarith [hcp j (pE j) (by linarith) hpP])
+      rw [dirOf_swap, hpE] at this
+      linarith
+
+omit [Fintype S] in
+theorem dirWt_zero (d₁ d₂ : S → ℝ) : dirWt d₁ d₂ 0 = fun _ => 1 := by
+  funext s
+  simp [dirWt, wt3]
+
+/-- Mass of `d₂` on the species where `d₁ = 0`. -/
+noncomputable def cB (W : Finset S) (d₁ d₂ : S → ℝ) : ℝ :=
+  ∑ s ∈ W, if d₁ s = 0 then d₂ s else 0
+
+/-- Mass of `d₁` on the species where `d₂ = 0 ≠ d₁`. -/
+noncomputable def cA (W : Finset S) (d₁ d₂ : S → ℝ) : ℝ :=
+  ∑ s ∈ W, if d₁ s = 0 then 0 else if d₂ s = 0 then d₁ s else 0
+
+omit [Fintype S] in
+/-- The weighted mass of the direction `σ` in cone coordinates. -/
+theorem sum_dirWt_mul {W : Finset S} {d₁ d₂ : S → ℝ} (h₁ : ∑ s ∈ W, d₁ s = 1)
+    (h₂ : ∑ s ∈ W, d₂ s = 1) (σ : ℝ) {x : S → ℝ} {u v : ℝ}
+    (hx : ∀ s ∈ W, x s = u * d₁ s + v * d₂ s) :
+    ∑ s ∈ W, dirWt d₁ d₂ σ s * x s =
+      (1 + max (-σ) 0 * cA W d₁ d₂) * u + (1 + max σ 0 * cB W d₁ d₂) * v := by
+  have hpt : ∀ s ∈ W, dirWt d₁ d₂ σ s * x s = u * d₁ s + v * d₂ s +
+      max σ 0 * v * (if d₁ s = 0 then d₂ s else 0) +
+      max (-σ) 0 * u * (if d₁ s = 0 then 0 else if d₂ s = 0 then d₁ s else 0) := by
+    intro s hs
+    rw [hx s hs]
+    simp only [dirWt, wt3]
+    split_ifs with ha hb
+    · rw [ha]; ring
+    · rw [hb]; ring
+    · ring
+  rw [Finset.sum_congr rfl hpt]
+  simp only [Finset.sum_add_distrib, ← Finset.mul_sum, h₁, h₂, cA, cB]
+  ring
+
+/-- **Edge repulsion for boundary-cone edges (Pantea 2012, Lemma 6.1).** -/
+theorem transverseRepulsive_of_edge (N : ReactionNetwork S ρ) (hwr : N.IsWeaklyReversible)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r) {W : Finset S}
+    (hdim : Module.finrank ℝ (N.stoichiometricSubspace.map (restrictTo W)) ≤ 2)
+    (hnc : ¬ InteriorCone N W) : TransverseRepulsive N k W := by
+  classical
+  intro p hp m M hm hmM
+  rcases W.eq_empty_or_nonempty with rfl | hW
+  · exact ⟨1, one_pos, 1, one_pos, fun _ _ _ _ _ _ _ _ => by simp⟩
+  by_cases hz : ∃ z : S → ℝ, (∀ s, 0 < z s) ∧ z - p ∈ N.stoichiometricSubspace
+  swap
+  · refine ⟨1, one_pos, 1, one_pos, fun x a b hab _ hV hpos _ => ?_⟩
+    exact absurd ⟨x a, hpos a ⟨le_rfl, hab⟩, hV a ⟨le_rfl, hab⟩⟩ hz
+  obtain ⟨z₀, hz₀, hz₀V⟩ := hz
+  have hqW : ∀ s ∈ W, 0 < (z₀ - p) s := fun s hs => by simp [hp s hs, hz₀ s]
+  obtain ⟨d₁, d₂, hd₁, hd₂, hsum₁, hsum₂, hspan, hzeros⟩ :=
+    exists_cone_generators_of_finrank _ W hdim hW hz₀V hqW
+  obtain ⟨⟨s₁, hs₁W, hs₁⟩, ⟨s₂, hs₂W, hs₂⟩⟩ := hzeros hnc
+  have hd : ∀ s ∈ W, 0 < d₁ s + d₂ s := by
+    intro s hs
+    obtain ⟨u, v, -, -, -, hw⟩ := hspan _ hz₀V (fun s hs => (hqW s hs).le)
+    by_contra hneg
+    push Not at hneg
+    have e1 : d₁ s = 0 := by linarith [hd₁ s hs, hd₂ s hs]
+    have e2 : d₂ s = 0 := by linarith [hd₁ s hs, hd₂ s hs]
+    have := hw s hs
+    rw [e1, e2] at this
+    linarith [hqW s hs]
+  have hc₁ : 0 < cB W d₁ d₂ := by
+    refine Finset.sum_pos' (fun s hs => ?_) ⟨s₁, hs₁W, ?_⟩
+    · split_ifs
+      · exact hd₂ s hs
+      · exact le_rfl
+    · have := hd s₁ hs₁W
+      simp only [hs₁, ↓reduceIte]
+      linarith
+  have hc₂ : 0 < cA W d₁ d₂ := by
+    refine Finset.sum_pos' (fun s hs => ?_) ⟨s₂, hs₂W, ?_⟩
+    · split_ifs
+      · exact le_rfl
+      · exact hd₁ s hs
+      · exact le_rfl
+    · have := hd s₂ hs₂W
+      rw [hs₂, add_zero] at this
+      simp only [this.ne', hs₂, ↓reduceIte]
+      exact this
+  obtain ⟨n, b, hb, ⟨z, hbz⟩, δ₁, hδ₁, hchain⟩ :=
+    exists_direction_chain N hwr hk W hd₁ hd₂ hd hm hmM
+  obtain ⟨G, G', l₀, hl₀, hG, hGz, hmin⟩ := exists_min_chain b hb hbz hc₁ hc₂
+  refine ⟨min δ₁ l₀, lt_min hδ₁ hl₀, 1 / 2, one_half_pos, fun x a₀ b₀ hab hx hV hpos hA => ?_⟩
+  set lam : ℝ → ℝ := fun t => ∑ s ∈ W, x t s with hlamdef
+  let ℓ : Fin (n + 1) → ℝ → ℝ := fun i t => ∑ s ∈ W, dirWt d₁ d₂ (b i) s * x t s
+  let F : Fin (n + 1) → ℝ → ℝ := fun i t => G i (ℓ i t)
+  let L : ℝ → ℝ := fun t => Finset.univ.inf' Finset.univ_nonempty (fun i => F i t)
+  -- cone coordinates along the solution
+  have hcone : ∀ t ∈ Icc a₀ b₀, ∃ u v : ℝ, 0 < u ∧ 0 < v ∧ u + v = lam t ∧
+      ∀ s ∈ W, x t s = u * d₁ s + v * d₂ s := by
+    intro t ht
+    have hW' : ∀ s ∈ W, (x t - p) s = x t s := fun s hs => by simp [hp s hs]
+    obtain ⟨u, v, hu, hv, huv, hw⟩ :=
+      hspan _ (hV t ht) (fun s hs => by rw [hW' s hs]; exact (hpos t ht s).le)
+    have hw' : ∀ s ∈ W, x t s = u * d₁ s + v * d₂ s := fun s hs => by
+      rw [← hW' s hs]; exact hw s hs
+    refine ⟨u, v, ?_, ?_, by rw [huv]; exact Finset.sum_congr rfl hW', hw'⟩
+    · have h := hw' s₂ hs₂W
+      rw [hs₂, mul_zero, add_zero] at h
+      have := hpos t ht s₂
+      rw [h] at this
+      nlinarith [hd₁ s₂ hs₂W]
+    · have h := hw' s₁ hs₁W
+      rw [hs₁, mul_zero, zero_add] at h
+      have := hpos t ht s₁
+      rw [h] at this
+      nlinarith [hd₂ s₁ hs₁W]
+  have hℓ : ∀ t u v, (∀ s ∈ W, x t s = u * d₁ s + v * d₂ s) →
+      ∀ i, ℓ i t = chainFun b (cB W d₁ d₂) (cA W d₁ d₂) i u v := fun t u v hxuv i => by
+    simp only [ℓ]
+    rw [sum_dirWt_mul hsum₁ hsum₂ (b i) hxuv]
+    rfl
+  have hℓz : ∀ t, ℓ z t = lam t := fun t => by
+    simp only [ℓ, hbz, dirWt_zero, one_mul, hlamdef]
+  have hxd : ∀ t ∈ Icc a₀ b₀, ∀ i, HasDerivAt (ℓ i)
+      (∑ s ∈ W, dirWt d₁ d₂ (b i) s * N.massActionField k (x t) s) t := fun t ht i =>
+    HasDerivAt.fun_sum fun s _ => (hasDerivAt_pi.1 (hx t ht) s).const_mul _
+  have hFd : ∀ t ∈ Icc a₀ b₀, ∀ i, HasDerivAt (F i) (G' i (ℓ i t) *
+      ∑ s ∈ W, dirWt d₁ d₂ (b i) s * N.massActionField k (x t) s) t := fun t ht i =>
+    (hG i (ℓ i t)).comp t (hxd t ht i)
+  have hLc : ∀ t ∈ Icc a₀ b₀, ContinuousAt L t := fun t ht =>
+    ContinuousAt.finset_inf'_apply _ fun i _ => (hFd t ht i).continuousAt
+  -- the glued function does not decrease
+  have hkey : ∀ a' ∈ Ioo a₀ b₀, L a' ≤ L b₀ := by
+    intro a' ha'
+    have hsub : Icc a' b₀ ⊆ Icc a₀ b₀ := Icc_subset_Icc ha'.1.le le_rfl
+    refine le_of_min_family (F := F) (F' := fun i t => G' i (ℓ i t) *
+        ∑ s ∈ W, dirWt d₁ d₂ (b i) s * N.massActionField k (x t) s) ha'.2.le
+      (fun t ht => (hLc t (hsub ht)).continuousWithinAt)
+      (fun t ht => (hLc t (hsub (Ico_subset_Icc_self ht))).continuousWithinAt)
+      (fun i t _ => Finset.inf'_le _ (Finset.mem_univ i))
+      (fun t _ => by
+        obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty (fun i => F i t)
+        exact ⟨i, hi.symm⟩)
+      (fun i t ht => (hFd t (hsub (Ico_subset_Icc_self ht)) i).hasDerivWithinAt)
+      (fun i t ht hact => ?_)
+    have htI : t ∈ Ioo a₀ b₀ := ⟨ha'.1.trans_le ht.1, ht.2⟩
+    have htC : t ∈ Icc a₀ b₀ := Ioo_subset_Icc_self htI
+    obtain ⟨u, v, hu, hv, huv, hxuv⟩ := hcone t htC
+    have hlam : u + v < min δ₁ l₀ := by rw [huv]; exact (hA t htI).2
+    obtain ⟨hGpos, hzone⟩ := hmin u v hu hv (hlam.trans_le (min_le_right _ _))
+    have hℓ' := hℓ t u v hxuv
+    have hbelow : ∀ j, G i (chainFun b (cB W d₁ d₂) (cA W d₁ d₂) i u v) ≤
+        G j (chainFun b (cB W d₁ d₂) (cA W d₁ d₂) j u v) := fun j => by
+      have h : L t ≤ F j t := Finset.inf'_le (fun i => F i t) (Finset.mem_univ j)
+      rw [← hact] at h
+      simpa only [F, hℓ'] using h
+    have hnn : 0 ≤ ∑ s ∈ W, dirWt d₁ d₂ (b i) s * N.massActionField k (x t) s :=
+      hchain i (x t) u v hu hv (hlam.trans_le (min_le_left _ _)) hxuv
+        (fun s hs => ⟨((hA t htI).1 s hs).1.le, ((hA t htI).1 s hs).2⟩)
+        (fun j hj => (hzone i j hj).1 (hbelow j)) (fun j hj => (hzone j i hj).2 (hbelow j))
+    exact mul_nonneg (by rw [hℓ' i]; exact (hGpos i).1.le) hnn
+  have hLlo : ∀ t ∈ Ioo a₀ b₀, lam t / 2 ≤ L t := fun t ht => by
+    obtain ⟨u, v, hu, hv, huv, hxuv⟩ := hcone t (Ioo_subset_Icc_self ht)
+    obtain ⟨hGpos, -⟩ := hmin u v hu hv
+      (by rw [huv]; exact (hA t ht).2.trans_le (min_le_right _ _))
+    refine Finset.le_inf' _ _ fun i _ => ?_
+    simp only [F]
+    rw [hℓ t u v hxuv i, ← huv]
+    exact (hGpos i).2
+  have hLhi : L b₀ ≤ lam b₀ := by
+    have := Finset.inf'_le (fun i => F i b₀) (Finset.mem_univ z)
+    simpa only [F, hGz, hℓz] using this
+  rcases hab.eq_or_lt with rfl | hlt
+  · have : 0 ≤ lam a₀ := Finset.sum_nonneg fun s _ => (hpos a₀ ⟨le_rfl, le_rfl⟩ s).le
+    linarith
+  · have hcont : ContinuousAt lam a₀ :=
+      (HasDerivAt.fun_sum fun s _ => hasDerivAt_pi.1 (hx a₀ ⟨le_rfl, hab⟩) s).continuousAt
+    have htend : Tendsto (fun t => lam t / 2) (𝓝[>] a₀) (𝓝 (lam a₀ / 2)) :=
+      (hcont.tendsto.div_const 2).mono_left nhdsWithin_le_nhds
+    have hev : ∀ᶠ t in 𝓝[>] a₀, lam t / 2 ≤ lam b₀ := by
+      filter_upwards [Ioo_mem_nhdsGT hlt] with t ht
+      exact (hLlo t ht).trans ((hkey t ht).trans hLhi)
+    have := le_of_tendsto htend hev
+    linarith
+
+/-- **Edge repulsion holds for every weakly reversible network** with positive rate constants. -/
+theorem edgeRepulsion_of_isWeaklyReversible (N : ReactionNetwork S ρ)
+    (hwr : N.IsWeaklyReversible) {k : ρ → ℝ} (hk : ∀ r, 0 < k r) : EdgeRepulsion N k :=
+  fun _ h2 hnc => transverseRepulsive_of_edge N hwr hk h2.le hnc
+
+/-! ### Section 12: Dimension three, unconditionally (Pantea 2012, Theorem 6.3) -/
+
+/-- **Persistence (stoichiometric dimension `≤ 3`).** For a complex-balanced mass-action system
+with positive rate constants whose stoichiometric subspace has dimension at most three, every
+forward trajectory starting in the positive orthant stays uniformly away from the boundary. -/
+theorem persistent_of_finrank_le_three_uncond (N : ReactionNetwork S ρ)
+    (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 3)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r)
+    {cstar : S → ℝ} (hcstar : ∀ s, 0 < cstar s) (hcb : N.IsComplexBalanced k cstar)
+    {x : ℝ → S → ℝ} (hx : ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
+    (hx0 : ∀ s, 0 < x 0 s) :
+    ∃ δ > 0, ∀ t, 0 ≤ t → ∀ s, δ ≤ x t s := by
+  open Domains.Biology.Dynamics.AndersonSingleLinkageGAC in
+  exact persistent_of_finrank_le_three N hdim hk (edgeRepulsion_of_isWeaklyReversible N
+    (isWeaklyReversible_of_isComplexBalanced N hk hcstar hcb) hk) hcstar hcb hx hx0
+
+/-- **Global Attractor Conjecture, stoichiometric dimension `≤ 3` (Pantea 2012, Theorem 6.3).**
+For a complex-balanced mass-action system with positive rate constants whose stoichiometric
+subspace has dimension at most three (any number of species and linkage classes), every forward
+trajectory starting in the positive orthant converges to the positive equilibrium of its
+stoichiometric compatibility class. -/
+theorem tendsto_equilibrium_of_finrank_le_three_uncond (N : ReactionNetwork S ρ)
+    (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 3)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r)
+    {cstar : S → ℝ} (hcstar : ∀ s, 0 < cstar s) (hcb : N.IsComplexBalanced k cstar)
+    {x : ℝ → S → ℝ} (hx : ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
+    (hx0 : ∀ s, 0 < x 0 s)
+    {ceq : S → ℝ} (hceq : ∀ s, 0 < ceq s)
+    (hclass : ceq - x 0 ∈ N.stoichiometricSubspace) (heq : N.massActionField k ceq = 0) :
+    Tendsto x atTop (𝓝 ceq) :=
+  tendsto_equilibrium_of_persistent N hk hcstar hcb hx hx0
+    (persistent_of_finrank_le_three_uncond N hdim hk hcstar hcb hx hx0) hceq hclass heq
+
+/-- **Global Attractor Conjecture in dimension `≤ 3` (existence, uniqueness, attraction).** -/
+theorem globalAttractor_of_finrank_le_three (N : ReactionNetwork S ρ)
+    (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 3)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r)
+    {cstar : S → ℝ} (hcstar : ∀ s, 0 < cstar s) (hcb : N.IsComplexBalanced k cstar)
+    {x₀ : S → ℝ} (hx₀ : ∀ s, 0 < x₀ s) :
+    ∃! ceq : S → ℝ, (∀ s, 0 < ceq s) ∧ ceq - x₀ ∈ N.stoichiometricSubspace ∧
+      N.massActionField k ceq = 0 ∧ N.IsComplexBalanced k ceq ∧
+      ∀ x : ℝ → S → ℝ, x 0 = x₀ →
+        (∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t) →
+        Tendsto x atTop (𝓝 ceq) := by
+  obtain ⟨ceq, ⟨hceq, hclass, heq⟩, huniq⟩ :=
+    N.existsUnique_equilibrium_of_isComplexBalanced hk hcstar hcb hx₀
+  refine ⟨ceq, ⟨hceq, hclass, heq,
+    N.isComplexBalanced_of_massActionField_eq_zero hk hcstar hcb hceq heq,
+    fun x hx0 hx => tendsto_equilibrium_of_finrank_le_three_uncond N hdim hk hcstar hcb hx
+      (hx0 ▸ hx₀) hceq (hx0 ▸ hclass) heq⟩,
+    fun y ⟨hy, hyClass, hyEq, _, _⟩ => huniq y ⟨hy, hyClass, hyEq⟩⟩
+
+/-- **The Wanted statement** `tendsto_equilibrium_of_finrank_three` of
+`WantedExt.Biology.Biophysics.LowDimensionalPersistenceWanted`, in its own form (dimension exactly
+three, complex balance at some positive `c₀`, `IsPositiveTrajectory` unfolded). -/
+theorem tendsto_equilibrium_of_finrank_three (N : ReactionNetwork S ρ)
+    (hdim : Module.finrank ℝ N.stoichiometricSubspace = 3) (k : ρ → ℝ) (hk : ∀ r, 0 < k r)
+    (hcb : ∃ c₀, (∀ s, 0 < c₀ s) ∧ N.IsComplexBalanced k c₀) (x : ℝ → S → ℝ)
+    (hx : (∀ s, 0 < x 0 s) ∧ ∀ t, 0 ≤ t → HasDerivAt x (N.massActionField k (x t)) t)
+    (c : S → ℝ) (hc : ∀ s, 0 < c s) (heq : N.massActionField k c = 0)
+    (hclass : c - x 0 ∈ N.stoichiometricSubspace) :
+    Tendsto x atTop (𝓝 c) := by
+  obtain ⟨c₀, hc₀, hcb₀⟩ := hcb
+  exact tendsto_equilibrium_of_finrank_le_three_uncond N hdim.le hk hc₀ hcb₀ hx.2 hx.1 hc
+    hclass heq
 
 end Domains.Biology.Dynamics.LowDimMultiLinkageGAC
