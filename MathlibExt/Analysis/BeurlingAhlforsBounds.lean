@@ -8,9 +8,10 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-public import Batteries.Util.ProofWanted
 public import MathlibExt.Analysis.BeurlingAhlfors
 import MathlibExt.Analysis.BeurlingAhlforsL2Lehto
+import MathlibExt.Analysis.BeurlingAhlforsDuality
+import MathlibExt.Analysis.BeurlingAhlforsInterpolation
 
 @[expose] public section
 
@@ -32,6 +33,10 @@ bound exists. Together with the characteristic lemma
 inequality. Together with Lehto's lower bound they give the catalogue
 range `1 ≤ C₅₄ ≤ 1.575`; that conversion (and Iwaniec's conjecture
 `C₅₄ = 1`) is not formalized here.
+
+These three statements were the `theorem_wanted` entries of the retired module
+`WantedExt.Analysis.BeurlingAhlforsWanted`. They are kept verbatim, under the same names and in
+the same namespace, now with proofs.
 -/
 
 /-- **Lehto's lower bound for the Beurling–Ahlfors transform.** For a function
@@ -67,9 +72,13 @@ exponential bound (an admissible `L^p` bound constant), not as an
 inequality for the totalized infimum; combined with
 `beurlingNorm_le_of_isBound` (and `0 ≤ 1.575 * (pstar p - 1)`, from
 `two_le_pstar`) it yields `beurlingNorm p ≤ 1.575 * (pstar p - 1)`.
-Known literature result; its proof is not supplied here. -/
-theorem_wanted banuelosJanakiramanUpperBound_wanted :
-    ∀ p : ℝ, 1 < p → IsBound p ((1575 / 1000 : ℝ) * (pstar p - 1))
+Proved via `MathlibExt.Analysis.BeurlingAhlforsInterpolation.isBound_banuelosJanakiraman_ge_two`
+(`p ≥ 2`) and the duality transfer
+`MathlibExt.Analysis.BeurlingAhlforsDuality.isBound_pstar_of_ge_two` (`1 < p < 2`). -/
+theorem banuelosJanakiramanUpperBound_wanted :
+    ∀ p : ℝ, 1 < p → IsBound p ((1575 / 1000 : ℝ) * (pstar p - 1)) :=
+  MathlibExt.Analysis.BeurlingAhlforsDuality.isBound_pstar_of_ge_two (by norm_num)
+    MathlibExt.Analysis.BeurlingAhlforsInterpolation.isBound_banuelosJanakiraman_ge_two
 
 /-- **The Beurling–Ahlfors transform has $L^2$ norm $1$.** For a function
 $f : \mathbb{C} \to \mathbb{C}$ let $Bf(z)$ be the limit as $\varepsilon \to 0^+$ of
