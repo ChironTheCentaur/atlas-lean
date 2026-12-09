@@ -1,0 +1,366 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBottomSlabB2bb0Core
+
+/-!
+# Mixed Even Continuum Chunk 3 for `[0.5170, 0.5184] x [1.125000, 1.162500]` (`P46-C2b-7`)
+
+Even spins `ℓ ∈ [6..10]` for `botB2bb0` (`Λ = 7`).
+-/
+
+@[expose] public section
+
+namespace StatMech
+namespace Ising
+namespace Criticality
+namespace Bootstrap3D
+
+open Bootstrap
+
+private theorem botB2bb0_ev6_0 :
+    botB2bb0_evBoxOk 6 ⟨56, 57, 8, 15, 4, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_1 :
+    botB2bb0_evBoxOk 6 ⟨57, 59, 8, 15, 4, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_2 :
+    botB2bb0_evBoxOk 6 ⟨59, 61, 8, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_3 :
+    botB2bb0_evBoxOk 6 ⟨61, 63, 8, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_4 :
+    botB2bb0_evBoxOk 6 ⟨63, 65, 8, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_5 :
+    botB2bb0_evBoxOk 6 ⟨65, 67, 8, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_6 :
+    botB2bb0_evBoxOk 6 ⟨67, 71, 8, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_7 :
+    botB2bb0_evBoxOk 6 ⟨71, 75, 8, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_8 :
+    botB2bb0_evBoxOk 6 ⟨75, 79, 8, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_9 :
+    botB2bb0_evBoxOk 6 ⟨79, 83, 8, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_10 :
+    botB2bb0_evBoxOk 6 ⟨83, 87, 8, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_11 :
+    botB2bb0_evBoxOk 6 ⟨87, 91, 8, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_12 :
+    botB2bb0_evBoxOk 6 ⟨91, 95, 8, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_13 :
+    botB2bb0_evBoxOk 6 ⟨95, 99, 8, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_14 :
+    botB2bb0_evBoxOk 6 ⟨99, 103, 8, 12, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_15 :
+    botB2bb0_evBoxOk 6 ⟨103, 107, 8, 12, 2, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_16 :
+    botB2bb0_evBoxOk 6 ⟨107, 111, 8, 12, 2, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_17 :
+    botB2bb0_evBoxOk 6 ⟨111, 115, 8, 12, 2, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_18 :
+    botB2bb0_evBoxOk 6 ⟨115, 123, 8, 11, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_19 :
+    botB2bb0_evBoxOk 6 ⟨123, 131, 8, 11, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_20 :
+    botB2bb0_evBoxOk 6 ⟨131, 139, 8, 10, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_21 :
+    botB2bb0_evBoxOk 6 ⟨139, 147, 8, 10, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_22 :
+    botB2bb0_evBoxOk 6 ⟨147, 155, 8, 9, 2, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_23 :
+    botB2bb0_evBoxOk 6 ⟨155, 163, 8, 9, 2, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_24 :
+    botB2bb0_evBoxOk 6 ⟨163, 171, 8, 8, 2, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_25 :
+    botB2bb0_evBoxOk 6 ⟨171, 179, 8, 8, 2, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_26 :
+    botB2bb0_evBoxOk 6 ⟨179, 195, 8, 7, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_27 :
+    botB2bb0_evBoxOk 6 ⟨195, 211, 8, 6, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_28 :
+    botB2bb0_evBoxOk 6 ⟨211, 227, 8, 5, 3, 0⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_29 :
+    botB2bb0_evBoxOk 6 ⟨227, 243, 8, 4, 3, 0⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_30 :
+    botB2bb0_evBoxOk 6 ⟨243, 259, 8, 3, 3, 0⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_31 :
+    botB2bb0_evBoxOk 6 ⟨518, 547, 16, 2, 2, 0⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev6_32 :
+    botB2bb0_evBoxOk 6 ⟨547, 576, 16, 1, 1, 0⟩ = true := by
+  decide +kernel
+theorem botB2bb0_ev6_ok :
+    checkEvenSpinBoxesFast s20_scale 7 s20_sqrt2I
+      botB2bb0_m11 botB2bb0_m12 botB2bb0_m22
+      botB2bb0_m11Col botB2bb0_m12Col botB2bb0_m22Col
+      botB2bb0_hsI botB2bb0_hσI botB2bb0_heI
+      6 36 1 7 1 botB2bb0_ev6_boxes = true :=
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_0 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_1 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_2 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_3 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_4 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_5 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_6 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_7 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_8 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_9 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_10 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_11 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_12 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_13 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_14 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_15 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_16 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_17 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_18 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_19 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_20 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_21 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_22 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_23 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_24 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_25 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_26 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_27 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_28 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_29 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_30 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_31 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev6_32 <|
+  checkEvenSpinBoxesFast_nil (by decide)
+
+private theorem botB2bb0_ev8_0 :
+    botB2bb0_evBoxOk 8 ⟨36, 37, 4, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_1 :
+    botB2bb0_evBoxOk 8 ⟨37, 39, 4, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_2 :
+    botB2bb0_evBoxOk 8 ⟨39, 41, 4, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_3 :
+    botB2bb0_evBoxOk 8 ⟨41, 43, 4, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_4 :
+    botB2bb0_evBoxOk 8 ⟨43, 45, 4, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_5 :
+    botB2bb0_evBoxOk 8 ⟨45, 47, 4, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_6 :
+    botB2bb0_evBoxOk 8 ⟨47, 49, 4, 13, 2, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_7 :
+    botB2bb0_evBoxOk 8 ⟨49, 51, 4, 12, 2, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_8 :
+    botB2bb0_evBoxOk 8 ⟨51, 53, 4, 12, 2, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_9 :
+    botB2bb0_evBoxOk 8 ⟨53, 55, 4, 12, 2, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_10 :
+    botB2bb0_evBoxOk 8 ⟨55, 59, 4, 12, 4, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_11 :
+    botB2bb0_evBoxOk 8 ⟨59, 63, 4, 11, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_12 :
+    botB2bb0_evBoxOk 8 ⟨63, 67, 4, 11, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_13 :
+    botB2bb0_evBoxOk 8 ⟨67, 71, 4, 10, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_14 :
+    botB2bb0_evBoxOk 8 ⟨71, 75, 4, 10, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_15 :
+    botB2bb0_evBoxOk 8 ⟨75, 79, 4, 9, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_16 :
+    botB2bb0_evBoxOk 8 ⟨79, 83, 4, 9, 2, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_17 :
+    botB2bb0_evBoxOk 8 ⟨83, 87, 4, 8, 2, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_18 :
+    botB2bb0_evBoxOk 8 ⟨87, 91, 4, 8, 2, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_19 :
+    botB2bb0_evBoxOk 8 ⟨91, 99, 4, 7, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_20 :
+    botB2bb0_evBoxOk 8 ⟨99, 107, 4, 6, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_21 :
+    botB2bb0_evBoxOk 8 ⟨107, 115, 4, 5, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_22 :
+    botB2bb0_evBoxOk 8 ⟨115, 123, 4, 4, 3, 0⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_23 :
+    botB2bb0_evBoxOk 8 ⟨123, 131, 4, 3, 3, 0⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev8_24 :
+    botB2bb0_evBoxOk 8 ⟨131, 144, 4, 2, 2, 1⟩ = true := by
+  decide +kernel
+theorem botB2bb0_ev8_ok :
+    checkEvenSpinBoxesFast s20_scale 7 s20_sqrt2I
+      botB2bb0_m11 botB2bb0_m12 botB2bb0_m22
+      botB2bb0_m11Col botB2bb0_m12Col botB2bb0_m22Col
+      botB2bb0_hsI botB2bb0_hσI botB2bb0_heI
+      8 36 1 9 1 botB2bb0_ev8_boxes = true :=
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_0 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_1 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_2 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_3 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_4 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_5 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_6 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_7 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_8 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_9 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_10 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_11 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_12 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_13 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_14 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_15 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_16 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_17 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_18 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_19 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_20 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_21 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_22 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_23 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev8_24 <|
+  checkEvenSpinBoxesFast_nil (by decide)
+
+private theorem botB2bb0_ev10_0 :
+    botB2bb0_evBoxOk 10 ⟨22, 23, 2, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_1 :
+    botB2bb0_evBoxOk 10 ⟨23, 24, 2, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_2 :
+    botB2bb0_evBoxOk 10 ⟨24, 25, 2, 12, 2, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_3 :
+    botB2bb0_evBoxOk 10 ⟨25, 27, 2, 12, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_4 :
+    botB2bb0_evBoxOk 10 ⟨27, 29, 2, 12, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_5 :
+    botB2bb0_evBoxOk 10 ⟨29, 31, 2, 11, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_6 :
+    botB2bb0_evBoxOk 10 ⟨31, 33, 2, 11, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_7 :
+    botB2bb0_evBoxOk 10 ⟨33, 35, 2, 10, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_8 :
+    botB2bb0_evBoxOk 10 ⟨35, 37, 2, 10, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_9 :
+    botB2bb0_evBoxOk 10 ⟨37, 39, 2, 9, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_10 :
+    botB2bb0_evBoxOk 10 ⟨39, 41, 2, 9, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_11 :
+    botB2bb0_evBoxOk 10 ⟨41, 43, 2, 8, 2, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_12 :
+    botB2bb0_evBoxOk 10 ⟨43, 45, 2, 8, 2, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_13 :
+    botB2bb0_evBoxOk 10 ⟨45, 47, 2, 7, 2, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_14 :
+    botB2bb0_evBoxOk 10 ⟨47, 51, 2, 7, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_15 :
+    botB2bb0_evBoxOk 10 ⟨51, 55, 2, 6, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_16 :
+    botB2bb0_evBoxOk 10 ⟨55, 59, 2, 5, 3, 1⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_17 :
+    botB2bb0_evBoxOk 10 ⟨59, 63, 2, 4, 3, 0⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_18 :
+    botB2bb0_evBoxOk 10 ⟨63, 67, 2, 3, 3, 0⟩ = true := by
+  decide +kernel
+private theorem botB2bb0_ev10_19 :
+    botB2bb0_evBoxOk 10 ⟨67, 72, 2, 2, 2, 0⟩ = true := by
+  decide +kernel
+theorem botB2bb0_ev10_ok :
+    checkEvenSpinBoxesFast s20_scale 7 s20_sqrt2I
+      botB2bb0_m11 botB2bb0_m12 botB2bb0_m22
+      botB2bb0_m11Col botB2bb0_m12Col botB2bb0_m22Col
+      botB2bb0_hsI botB2bb0_hσI botB2bb0_heI
+      10 36 1 11 1 botB2bb0_ev10_boxes = true :=
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_0 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_1 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_2 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_3 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_4 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_5 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_6 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_7 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_8 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_9 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_10 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_11 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_12 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_13 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_14 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_15 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_16 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_17 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_18 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) botB2bb0_ev10_19 <|
+  checkEvenSpinBoxesFast_nil (by decide)
+
+
+end Bootstrap3D
+end Criticality
+end Ising
+end StatMech
