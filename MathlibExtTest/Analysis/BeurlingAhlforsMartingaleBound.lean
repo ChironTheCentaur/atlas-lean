@@ -117,4 +117,20 @@ info: 'MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.continuous_beurlingTra
 #guard_msgs in
 #print axioms MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.continuous_beurlingTransform_of_smooth
 
+/--
+info: 'MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.beurlingTransform_add_ae' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.beurlingTransform_add_ae
+
+/--
+info: 'MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.beurlingTransform_smul_ae' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.beurlingTransform_smul_ae
+
 end MathlibExtTest.BeurlingAhlforsMartingaleBound

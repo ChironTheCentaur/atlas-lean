@@ -5673,4 +5673,42 @@ theorem continuous_beurlingTransform_of_smooth {f : ℂ → ℂ}
     Continuous (beurlingTransform f) :=
   beurlingTransform_continuous_of_smooth hf_supp hf_smooth
 
+/-! ### Almost-everywhere linearity of `B` on `L^p`
+
+`B f` agrees almost everywhere with the bounded extension `beurlingLp` on every `f ∈ L^p`
+(`ae_tendsto_beurlingTrunc`), so `B` is almost everywhere additive and homogeneous there. Used by
+the Riesz–Thorin interpolation in `MathlibExt.Analysis.BeurlingAhlforsInterpolation`. -/
+
+private lemma fact_one_le_ofReal {p : ℝ} (hp : 1 < p) : Fact (1 ≤ ENNReal.ofReal p) :=
+  ⟨by rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hp.le⟩
+
+private lemma beurlingTransform_ae_eq_beurlingLp {p : ℝ} (hp : 1 < p)
+    [Fact (1 ≤ ENNReal.ofReal p)] {f : ℂ → ℂ} (hf : MemLp f (ENNReal.ofReal p) volume) :
+    beurlingTransform f =ᵐ[volume] (beurlingLp hp (hf.toLp f) : ℂ → ℂ) := by
+  filter_upwards [ae_tendsto_beurlingTrunc hp hf] with z hz
+  exact hz.limUnder_eq
+
+/-- **`B` is almost everywhere additive on `L^p`** (`p > 1`). -/
+theorem beurlingTransform_add_ae {p : ℝ} (hp : 1 < p) {f g : ℂ → ℂ}
+    (hf : MemLp f (ENNReal.ofReal p) volume) (hg : MemLp g (ENNReal.ofReal p) volume) :
+    beurlingTransform (f + g) =ᵐ[volume] beurlingTransform f + beurlingTransform g := by
+  have := fact_one_le_ofReal hp
+  have h1 := beurlingTransform_ae_eq_beurlingLp hp (hf.add hg)
+  rw [MemLp.toLp_add hf hg, map_add] at h1
+  filter_upwards [h1, beurlingTransform_ae_eq_beurlingLp hp hf,
+    beurlingTransform_ae_eq_beurlingLp hp hg,
+    Lp.coeFn_add (beurlingLp hp (hf.toLp f)) (beurlingLp hp (hg.toLp g))] with z h1 h2 h3 h4
+  rw [h1, h4, Pi.add_apply, Pi.add_apply, h2, h3]
+
+/-- **`B` is almost everywhere homogeneous on `L^p`** (`p > 1`). -/
+theorem beurlingTransform_smul_ae {p : ℝ} (hp : 1 < p) {f : ℂ → ℂ}
+    (hf : MemLp f (ENNReal.ofReal p) volume) (c : ℂ) :
+    beurlingTransform (c • f) =ᵐ[volume] c • beurlingTransform f := by
+  have := fact_one_le_ofReal hp
+  have h1 := beurlingTransform_ae_eq_beurlingLp hp (hf.const_smul c)
+  rw [MemLp.toLp_const_smul c hf, map_smul] at h1
+  filter_upwards [h1, beurlingTransform_ae_eq_beurlingLp hp hf,
+    Lp.coeFn_smul c (beurlingLp hp (hf.toLp f))] with z h1 h2 h3
+  rw [h1, h3, Pi.smul_apply, Pi.smul_apply, h2]
+
 end MathlibExt.Analysis.BeurlingAhlforsMartingaleBound
