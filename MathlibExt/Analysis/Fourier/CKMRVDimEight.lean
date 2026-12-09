@@ -10633,4 +10633,288 @@ private lemma Sector.u2GW_eq_u2V (s : Sector) {w : ℂ} (hw : w ∈ wStrip ∩ o
 
 end StripDetour
 
+/-! ### Section 5H: `U₂` on all of `{Im τ > 7/10}`
+
+On the window `Q = {Im > 7/10, -2/25 < Re < 1}`, `U₂` is the strip formula `u2GW` above `11/10`
+and `V` or its row-3 shift below. Row 3 of the `T`-law, `U₂(w + 1) = s U₂(w) + R(w)`, holds on
+`Q ∩ (Q - 1)`, and `U₂` is continued to every `Re` by that affine recurrence. -/
+
+section U2Global
+
+/-- Forward affine transport: `affFwd k z = U(z + k)` for `U(w + 1) = σ U(w) + R(w)`, `U = b`
+at `z`. -/
+private def affFwd (σ : ℂ) (R b : ℂ → 𝓢(E8, ℂ)) : ℕ → ℂ → 𝓢(E8, ℂ)
+  | 0, z => b z
+  | k + 1, z => σ • affFwd σ R b k z + R (z + k)
+
+/-- Backward affine transport: `affBwd k z = U(z - k)` (uses `σ² = 1`). -/
+private def affBwd (σ : ℂ) (R b : ℂ → 𝓢(E8, ℂ)) : ℕ → ℂ → 𝓢(E8, ℂ)
+  | 0, z => b z
+  | k + 1, z => σ • (affBwd σ R b k z - R (z - (k + 1)))
+
+/-- The affine continuation of `b` from the window `0 ≤ Re < 1` to all of `ℂ`. -/
+private def affExt (σ : ℂ) (R b : ℂ → 𝓢(E8, ℂ)) (w : ℂ) : 𝓢(E8, ℂ) :=
+  if 0 ≤ ⌊w.re⌋ then affFwd σ R b ⌊w.re⌋.toNat (w - ⌊w.re⌋)
+  else affBwd σ R b (-⌊w.re⌋).toNat (w - ⌊w.re⌋)
+
+private lemma smul_smul_sign {σ : ℂ} (hσ : σ ^ 2 = 1) (f : 𝓢(E8, ℂ)) : σ • σ • f = f := by
+  rw [smul_smul, ← sq, hσ, one_smul]
+
+private lemma affExt_add_one {σ : ℂ} (hσ : σ ^ 2 = 1) (R b : ℂ → 𝓢(E8, ℂ)) (w : ℂ) :
+    affExt σ R b (w + 1) = σ • affExt σ R b w + R w := by
+  have hfl : ⌊(w + 1).re⌋ = ⌊w.re⌋ + 1 := by
+    rw [Complex.add_re, Complex.one_re, Int.floor_add_one]
+  have hz : w + 1 - ((⌊w.re⌋ + 1 : ℤ) : ℂ) = w - ⌊w.re⌋ := by push_cast; ring
+  unfold affExt
+  rw [hfl, hz]
+  set n := ⌊w.re⌋ with hn
+  set z := w - (n : ℂ) with hz_def
+  by_cases h0 : 0 ≤ n
+  · rw [ite_eq_left (by omega), ite_eq_left h0, show (n + 1).toNat = n.toNat + 1 by omega, affFwd]
+    congr 2
+    rw [hz_def, show ((n.toNat : ℕ) : ℂ) = (n : ℂ) by
+      rw [← Int.cast_natCast, Int.toNat_of_nonneg h0]]
+    ring
+  · rw [ite_eq_right h0]
+    have hk : (-n).toNat = (-(n + 1)).toNat + 1 := by omega
+    rw [hk, affBwd, smul_smul_sign hσ]
+    have hzk : z - (((-(n + 1)).toNat : ℕ) + 1 : ℂ) = w := by
+      have : (((-(n + 1)).toNat : ℕ) : ℂ) = ((-(n + 1) : ℤ) : ℂ) := by
+        rw [← Int.cast_natCast, Int.toNat_of_nonneg (by omega)]
+      rw [this, hz_def]; push_cast; ring
+    rw [hzk]
+    by_cases h1 : 0 ≤ n + 1
+    · have hn1 : n + 1 = 0 := by omega
+      rw [ite_eq_left h1, show (n + 1).toNat = 0 by omega, show (-(n + 1)).toNat = 0 by omega,
+        affFwd, affBwd, sub_add_cancel]
+    · rw [ite_eq_right h1, sub_add_cancel]
+
+private lemma affExt_of_re {σ : ℂ} (R b : ℂ → 𝓢(E8, ℂ)) {w : ℂ} (h0 : 0 ≤ w.re)
+    (h1 : w.re < 1) : affExt σ R b w = b w := by
+  have hfl : ⌊w.re⌋ = 0 := Int.floor_eq_zero_iff.mpr ⟨h0, h1⟩
+  unfold affExt
+  rw [hfl, ite_eq_left le_rfl]
+  simp [affFwd]
+
+private lemma affExt_eq_sub {σ : ℂ} (hσ : σ ^ 2 = 1) (R b : ℂ → 𝓢(E8, ℂ)) (w : ℂ) :
+    affExt σ R b w = σ • (affExt σ R b (w + 1) - R w) := by
+  rw [affExt_add_one hσ, add_sub_cancel_right, smul_smul_sign hσ]
+
+/-- The window `Q = {Im > 7/10, -2/25 < Re < 1}`. -/
+private def qReg : Set ℂ := {w | 7 / 10 < w.im ∧ -2 / 25 < w.re ∧ w.re < 1}
+
+private lemma isOpen_qReg : IsOpen qReg :=
+  (isOpen_lt continuous_const Complex.continuous_im).inter
+    ((isOpen_lt continuous_const Complex.continuous_re).inter
+      (isOpen_lt Complex.continuous_re continuous_const))
+
+private lemma mem_omegaS_of_sq {z : ℂ} (h1 : 7 / 10 < z.im)
+    (h2 : z.re ^ 2 + (z.im - 5 / 7) ^ 2 < (5 / 7) ^ 2) : z ∈ omegaS := by
+  refine ⟨h1, ?_⟩
+  rw [Metric.mem_ball, dist_eq_norm]
+  have key : ‖z - (5 / 7 : ℂ) * I‖ ^ 2 = z.re ^ 2 + (z.im - 5 / 7) ^ 2 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]; simp; ring
+  exact lt_of_pow_lt_pow_left₀ 2 (by norm_num) (by rw [key]; exact h2)
+
+private lemma mem_omegaS_of {z : ℂ} (h1 : 7 / 10 < z.im) (h2 : z.im ≤ 11 / 10)
+    (h3 : |z.re| ≤ 3 / 5) : z ∈ omegaS := by
+  refine mem_omegaS_of_sq h1 ?_
+  have hr : z.re ^ 2 ≤ 9 / 25 := by
+    have := sq_abs z.re; nlinarith [abs_nonneg z.re]
+  have hi : (z.im - 5 / 7) ^ 2 ≤ (27 / 70) ^ 2 := by nlinarith
+  nlinarith
+
+private lemma omegaS_re {z : ℂ} (hz : z ∈ omegaS) : |z.re| < 5 / 7 := by
+  have h := hz.2
+  rw [Metric.mem_ball, dist_eq_norm] at h
+  have := Complex.abs_re_le_norm (z - (5 / 7 : ℂ) * I)
+  simp only [Complex.sub_re, Complex.mul_re, Complex.I_re, Complex.I_im, mul_zero,
+] at this
+  norm_num at this
+  linarith
+
+/-- The window values of `U₂`. -/
+private def Sector.u2Base (s : Sector) (w : ℂ) : 𝓢(E8, ℂ) :=
+  if 11 / 10 < w.im then s.u2GW w
+  else if w.re < 1 / 2 then s.u2V w else s.sign • s.u2V (w - 1) + s.u2R (w - 1)
+
+private lemma Sector.u2Base_eq_u2GW (s : Sector) {w : ℂ} (hw : w ∈ wStrip) :
+    s.u2Base w = s.u2GW w := by
+  rw [Sector.u2Base, ite_eq_left hw.1]
+
+private lemma Sector.u2Base_eq_u2V (s : Sector) {w : ℂ} (hq : w ∈ qReg) (hw : w ∈ omegaS) :
+    s.u2Base w = s.u2V w := by
+  unfold Sector.u2Base
+  split_ifs with h1 h2
+  · exact s.u2GW_eq_u2V ⟨⟨h1, hq.2.1, hq.2.2⟩, hw⟩
+  · rfl
+  · push Not at h1 h2
+    have hw1 : w - 1 ∈ omegaS := mem_omegaS_of (by simpa using hq.1) (by simpa using h1)
+      (by rw [Complex.sub_re, Complex.one_re, abs_le]; constructor <;> linarith [hq.2.2])
+    have := s.u2V_add_one hw1 (by rw [sub_add_cancel]; exact hw)
+    rw [sub_add_cancel] at this
+    exact this.symm
+
+private lemma Sector.u2Base_eq_shift (s : Sector) {w : ℂ} (hq : w ∈ qReg) (hw : w ∈ omegaS1) :
+    s.u2Base w = s.sign • s.u2V (w - 1) + s.u2R (w - 1) := by
+  have hw1 := mem_omegaS1.mp hw
+  have hre := abs_lt.mp (omegaS_re hw1)
+  simp only [Complex.sub_re, Complex.one_re] at hre
+  unfold Sector.u2Base
+  split_ifs with h1 h2
+  · rw [s.u2GW_eq_u2G ⟨h1, by linarith, hq.2.2⟩]
+    exact s.u2G_eq_shift ⟨⟨h1, by linarith, hq.2.2⟩, hw⟩
+  · push Not at h1
+    have hw' : w ∈ omegaS := mem_omegaS_of hq.1 h1 (abs_le.mpr ⟨by linarith, by linarith⟩)
+    have := s.u2V_add_one hw1 (by rw [sub_add_cancel]; exact hw')
+    rw [sub_add_cancel] at this
+    exact this
+  · rfl
+
+private lemma Sector.schwartzHoloAt_u2Base (s : Sector) {w₀ : ℂ} (hq : w₀ ∈ qReg) :
+    SchwartzHoloAt s.u2Base w₀ := by
+  by_cases h1 : 11 / 10 < w₀.im
+  · have hW : w₀ ∈ wStrip := ⟨h1, hq.2.1, hq.2.2⟩
+    refine (s.schwartzHoloAt_u2GW hW).congr ?_
+    filter_upwards [isOpen_wStrip.mem_nhds hW] with w hw
+    exact (s.u2Base_eq_u2GW hw).symm
+  · push Not at h1
+    by_cases h2 : w₀.re < 3 / 5
+    · have hS : w₀ ∈ omegaS :=
+        mem_omegaS_of hq.1 h1 (abs_le.mpr ⟨by linarith [hq.2.1], h2.le⟩)
+      refine (s.schwartzHoloAt_u2V hS).congr ?_
+      filter_upwards [(isOpen_qReg.inter isOpen_omegaS).mem_nhds ⟨hq, hS⟩] with w hw
+      exact (s.u2Base_eq_u2V hw.1 hw.2).symm
+    · push Not at h2
+      have hS1 : w₀ - 1 ∈ omegaS := mem_omegaS_of (by simpa using hq.1) (by simpa using h1)
+        (by rw [Complex.sub_re, Complex.one_re, abs_le]; constructor <;> linarith [hq.2.2])
+      have hO : IsOpen omegaS1 := isOpen_omegaS.preimage (by fun_prop)
+      have hG : SchwartzHoloAt (fun w => s.sign • s.u2V (w - 1) + s.u2R (w - 1)) w₀ :=
+        SchwartzHoloAt.add (SchwartzHoloAt.smul_fun (differentiableAt_const _)
+          (SchwartzHoloAt.comp (g := fun w : ℂ => w - 1) (s.schwartzHoloAt_u2V hS1)
+            (by fun_prop)))
+          (SchwartzHoloAt.comp (g := fun w : ℂ => w - 1) (s.schwartzHoloAt_u2R hS1.1)
+            (by fun_prop))
+      refine hG.congr ?_
+      filter_upwards [(isOpen_qReg.inter hO).mem_nhds ⟨hq, mem_omegaS1.mpr hS1⟩] with w hw
+      exact (s.u2Base_eq_shift hw.1 hw.2).symm
+
+/-- Row 3 of the `T`-law for the continued strip formula on `W ∩ (W - 1)`. -/
+private lemma Sector.u2GW_add_one (s : Sector) {w : ℂ} (h1 : 11 / 10 < w.im)
+    (h2 : -2 / 25 < w.re) (h3 : w.re < 0) :
+    s.u2GW (w + 1) = s.sign • s.u2GW w + s.u2R w := by
+  let Z : Set ℂ := {w | 11 / 10 < w.im} ∩ ({w | -2 / 25 < w.re} ∩ {w | w.re < 0})
+  have hZo : IsOpen Z := (isOpen_lt continuous_const Complex.continuous_im).inter
+    ((isOpen_lt continuous_const Complex.continuous_re).inter
+      (isOpen_lt Complex.continuous_re continuous_const))
+  have hZc : Convex ℝ Z := (convex_halfSpace_im_gt _).inter
+    ((convex_halfSpace_re_gt _).inter (convex_halfSpace_re_lt _))
+  have hW : ∀ z ∈ Z, z ∈ wStrip := fun z ⟨ha, hb, (hc : z.re < 0)⟩ => ⟨ha, hb, by linarith⟩
+  have hW1 : ∀ z ∈ Z, z + 1 ∈ wStrip := fun z ⟨(ha : 11 / 10 < z.im), (hb : -2 / 25 < z.re),
+      (hc : z.re < 0)⟩ => ⟨by simpa using ha, by simp; linarith, by simpa using hc⟩
+  set w₀ : ℂ := -1 / 25 + (23 / 20 : ℂ) * I
+  have hw₀re : w₀.re = -1 / 25 := by simp [w₀]
+  have hw₀im : w₀.im = 23 / 20 := by simp [w₀]
+  have hw₀ : w₀ ∈ Z := by
+    refine ⟨?_, ?_, ?_⟩ <;> simp only [Set.mem_ofPred_eq, hw₀re, hw₀im] <;> norm_num
+  have hw₀S : w₀ ∈ omegaS := mem_omegaS_of_sq (by rw [hw₀im]; norm_num)
+    (by rw [hw₀re, hw₀im]; norm_num)
+  refine schwartz_eqOn_of_preconnected hZo hZc.isPreconnected
+    (F := fun z => s.u2GW (z + 1)) (G := fun z => s.sign • s.u2GW z + s.u2R z)
+    (fun z hz => SchwartzHoloAt.comp (g := fun w : ℂ => w + 1) (s.schwartzHoloAt_u2GW (hW1 z hz))
+      (by fun_prop))
+    (fun z hz => SchwartzHoloAt.add (SchwartzHoloAt.smul_fun (differentiableAt_const _)
+      (s.schwartzHoloAt_u2GW (hW z hz))) (s.schwartzHoloAt_u2R (by linarith [(hW z hz).1])))
+    hw₀ ?_ w ⟨h1, h2, h3⟩
+  filter_upwards [(hZo.inter isOpen_omegaS).mem_nhds ⟨hw₀, hw₀S⟩] with z hz
+  obtain ⟨⟨(ha : 11 / 10 < z.im), (hb : -2 / 25 < z.re), (hc : z.re < 0)⟩, hzS⟩ := hz
+  have hs : z + 1 ∈ hiStrip := ⟨by simpa using ha, by simp; linarith, by simpa using hc⟩
+  have hs1 : z + 1 ∈ omegaS1 := mem_omegaS1.mpr (by rw [add_sub_cancel_right]; exact hzS)
+  rw [s.u2GW_eq_u2G hs, s.u2G_eq_shift ⟨hs, hs1⟩, add_sub_cancel_right,
+    s.u2GW_eq_u2V ⟨⟨ha, hb, by linarith⟩, hzS⟩]
+
+private lemma Sector.u2Base_add_one (s : Sector) {w : ℂ} (hq : w ∈ qReg) (h3 : w.re < 0) :
+    s.u2Base (w + 1) = s.sign • s.u2Base w + s.u2R w := by
+  by_cases h1 : 11 / 10 < w.im
+  · rw [s.u2Base_eq_u2GW ⟨h1, hq.2.1, by linarith⟩,
+      s.u2Base_eq_u2GW ⟨by simpa using h1, by simp; linarith [hq.2.1], by simpa using h3⟩]
+    exact s.u2GW_add_one h1 hq.2.1 h3
+  · push Not at h1
+    have hS : w ∈ omegaS := mem_omegaS_of hq.1 h1 (abs_le.mpr ⟨by linarith [hq.2.1], by linarith⟩)
+    rw [s.u2Base_eq_u2V hq hS]
+    unfold Sector.u2Base
+    rw [ite_eq_right (by simpa using h1), ite_eq_right (by simp; linarith [hq.2.1]),
+      add_sub_cancel_right]
+
+/-- **`U₂` on `{Im > 7/10}`**: the affine continuation of the window values. -/
+private def Sector.u2 (s : Sector) : ℂ → 𝓢(E8, ℂ) := affExt s.sign s.u2R s.u2Base
+
+/-- **Row 3 of the `T`-law, everywhere:** `U₂(w + 1) = s U₂(w) + R(w)`. -/
+private lemma Sector.u2_add_one (s : Sector) (w : ℂ) :
+    s.u2 (w + 1) = s.sign • s.u2 w + s.u2R w :=
+  affExt_add_one s.sign_sq _ _ w
+
+private lemma Sector.u2_eq_u2Base (s : Sector) {w : ℂ} (hq : w ∈ qReg) : s.u2 w = s.u2Base w := by
+  by_cases h0 : 0 ≤ w.re
+  · exact affExt_of_re _ _ h0 hq.2.2
+  · push Not at h0
+    rw [Sector.u2, affExt_eq_sub s.sign_sq, affExt_of_re _ _ (by simp; linarith [hq.2.1])
+      (by simp; linarith), s.u2Base_add_one hq h0, add_sub_cancel_right, smul_smul_sign s.sign_sq]
+
+/-- `U₂` is holomorphic on `{Im > 7/10}`. -/
+private lemma Sector.schwartzHoloAt_u2 (s : Sector) {w₀ : ℂ} (him : 7 / 10 < w₀.im) :
+    SchwartzHoloAt s.u2 w₀ := by
+  have key : ∀ m : ℤ, ∀ w : ℂ, 7 / 10 < w.im → -2 / 25 < w.re - m → w.re - m < 1 →
+      SchwartzHoloAt s.u2 w := by
+    intro m
+    induction m using Int.induction_on with
+    | zero =>
+      intro w h1 h2 h3
+      simp only [Int.cast_zero, sub_zero] at h2 h3
+      refine (s.schwartzHoloAt_u2Base ⟨h1, h2, h3⟩).congr ?_
+      filter_upwards [isOpen_qReg.mem_nhds ⟨h1, h2, h3⟩] with z hz
+      exact (s.u2_eq_u2Base hz).symm
+    | succ k ih =>
+      intro w h1 h2 h3
+      have hprev := ih (w - 1) (by simpa using h1) (by simp; push_cast at h2; linarith)
+        (by simp; push_cast at h3; linarith)
+      have hG : SchwartzHoloAt (fun z => s.sign • s.u2 (z - 1) + s.u2R (z - 1)) w :=
+        SchwartzHoloAt.add (SchwartzHoloAt.smul_fun (differentiableAt_const _)
+          (SchwartzHoloAt.comp (g := fun z : ℂ => z - 1) hprev (by fun_prop)))
+          (SchwartzHoloAt.comp (g := fun z : ℂ => z - 1) (s.schwartzHoloAt_u2R (by simpa using h1))
+            (by fun_prop))
+      refine hG.congr (Filter.Eventually.of_forall fun z => ?_)
+      have := s.u2_add_one (z - 1)
+      rw [sub_add_cancel] at this
+      exact this.symm
+    | pred k ih =>
+      intro w h1 h2 h3
+      have hprev := ih (w + 1) (by simpa using h1) (by simp; push_cast at h2; linarith)
+        (by simp; push_cast at h3; linarith)
+      have hG : SchwartzHoloAt (fun z => s.sign • (s.u2 (z + 1) - s.u2R z)) w := by
+        intro q x v
+        simp only [iteratedFDeriv_schwartz_smul, iteratedFDeriv_schwartz_sub]
+        exact (differentiableAt_const _).mul
+          (((SchwartzHoloAt.comp (g := fun z : ℂ => z + 1) hprev (by fun_prop)) q x v).sub
+            (s.schwartzHoloAt_u2R h1 q x v))
+      refine hG.congr (Filter.Eventually.of_forall fun z => ?_)
+      exact (affExt_eq_sub s.sign_sq _ _ z).symm
+  exact key ⌊w₀.re⌋ w₀ him (by linarith [Int.floor_le w₀.re])
+    (by linarith [Int.lt_floor_add_one w₀.re])
+
+/-- On `Ω_S`, `U₂ = V`, i.e. `U₂(w) = w⁻⁴ F(S•w + 1)` (row 2 of the `S`-law). -/
+private lemma Sector.u2_eq_u2V (s : Sector) {w : ℂ} (hw : w ∈ omegaS) : s.u2 w = s.u2V w := by
+  have hre := abs_lt.mp (omegaS_re hw)
+  by_cases h : -2 / 25 < w.re
+  · have hq : w ∈ qReg := ⟨hw.1, h, by linarith⟩
+    rw [s.u2_eq_u2Base hq, s.u2Base_eq_u2V hq hw]
+  · push Not at h
+    have hq : w + 1 ∈ qReg := ⟨by simpa using hw.1, by simp; linarith, by simp; linarith⟩
+    have hs1 : w + 1 ∈ omegaS1 := mem_omegaS1.mpr (by rw [add_sub_cancel_right]; exact hw)
+    rw [Sector.u2, affExt_eq_sub s.sign_sq, ← Sector.u2, s.u2_eq_u2Base hq,
+      s.u2Base_eq_shift hq hs1, add_sub_cancel_right, add_sub_cancel_right,
+      smul_smul_sign s.sign_sq]
+
+end U2Global
+
 end MathlibExt.Analysis.Fourier.CKMRVDimEight
