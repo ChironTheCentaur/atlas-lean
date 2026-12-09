@@ -8102,4 +8102,49 @@ private lemma Sector.fourier_globF (s : Sector) {τ : ℂ} (hτ : 3 < τ.im) :
 
 end FourierHi
 
+/-! ### Section 5B: the `τ`-`S`-law of the `B` kernels (PART A2, `U₂` kernel)
+
+The third cocycle component is `U₂(τ) = τ⁻⁴ F(S•τ + 1)`. Its contour representation for large
+`Im τ` uses the kernel `τ⁻⁴ B(S•τ, z)`, which these lemmas rewrite in terms of kernels that are
+holomorphic in `τ` on `ℍ`: `τ² B₊ − (2i/π) τ A₊ + (2i/π) H₂` in the plus sector and
+`(2i/π) P_S` in the minus sector. -/
+
+section U2Kernel
+
+/-- The kernel `τ⁻⁴ B_s(S•τ, z)`, written without `S•τ`. -/
+private def Sector.u2Ker : Sector → ℍ → ℍ → ℂ
+  | .plus => fun τ z => (τ : ℂ) ^ 2 * BPlusKer τ z - (2 * I / π) * (τ : ℂ) * APlusKer τ z +
+      (2 * I / π) * H2 τ z
+  | .minus => fun τ z => (2 * I / π) * PS τ z
+
+private lemma BPlusKer_tau_S_smul (τ z : ℍ) :
+    ((τ : ℂ) ^ 4)⁻¹ * BPlusKer (ModularGroup.S • τ) z =
+      (τ : ℂ) ^ 2 * BPlusKer τ z - (2 * I / π) * (τ : ℂ) * APlusKer τ z +
+        (2 * I / π) * H2 τ z := by
+  unfold BPlusKer APlusKer Ga Gb
+  rw [H6_tau_S_smul, H4_tau_S_smul, H2_tau_S_smul, E2_S_smul, E₄_S_smul, E₆_S_smul]
+  have hτ : (τ : ℂ) ≠ 0 := τ.ne_zero
+  have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  field_simp
+  linear_combination (-108 * H2 τ z) * I_sq
+
+private lemma BMinusKer_tau_S_smul (τ z : ℍ) :
+    ((τ : ℂ) ^ 4)⁻¹ * BMinusKer (ModularGroup.S • τ) z = (2 * I / π) * PS τ z := by
+  unfold BMinusKer PS P0; ring
+
+/-- **`τ`-`S`-law of the `B` kernel:** `τ⁻⁴ B_s(S•τ, z) = u2Ker_s(τ, z)`. -/
+private lemma Sector.Bker_tau_S_smul (s : Sector) (τ z : ℍ) :
+    ((τ : ℂ) ^ 4)⁻¹ * s.Bker (ModularGroup.S • τ) z = s.u2Ker τ z := by
+  cases s
+  · exact BPlusKer_tau_S_smul τ z
+  · exact BMinusKer_tau_S_smul τ z
+
+/-- The `S`-transformed side: `τ⁻⁴ g_{3,B}(S•τ, z) = sign · z² · u2Ker_s(τ, S•z)`. -/
+private lemma Sector.g3B_tau_S_smul (s : Sector) (τ z : ℍ) :
+    ((τ : ℂ) ^ 4)⁻¹ * s.g3B (ModularGroup.S • τ) z =
+      s.sign * (z : ℂ) ^ 2 * s.u2Ker τ (ModularGroup.S • z) := by
+  rw [s.g3B_def, ← s.Bker_tau_S_smul]; ring
+
+end U2Kernel
+
 end MathlibExt.Analysis.Fourier.CKMRVDimEight
