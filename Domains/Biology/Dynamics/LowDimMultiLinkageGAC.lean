@@ -1492,11 +1492,13 @@ theorem wΔ_pos_of_min (N : ReactionNetwork S ρ) (hwr : N.IsWeaklyReversible) (
     exists_reaction_of_reflTransGen_real N W g (hwr r) hlt le_rfl
   exact absurd (hmin r' hr'ne) (not_le.2 hr'D)
 
+omit [Fintype ρ] in
 /-- **Monomial bounds, real exponents.** If each `s ∈ W` lies between `lam ^ e s * dlo s` and
 `lam ^ e s * dhi s` and the other species lie in `[m, M]`, the mass-action monomial of `r` lies
 between `lo r * lam ^ cdeg W e (src r)` and `hi r * lam ^ cdeg W e (src r)`. -/
 theorem monomial_bounds_rpow [DecidableEq S] (N : ReactionNetwork S ρ) {k : ρ → ℝ}
-    (hk : ∀ r, 0 < k r) (W : Finset S) {dlo dhi : S → ℝ} (hdlo : ∀ s ∈ W, 0 < dlo s) {m M : ℝ} (hm : 0 < m)
+    (hk : ∀ r, 0 < k r) (W : Finset S) {dlo dhi : S → ℝ} (hdlo : ∀ s ∈ W, 0 < dlo s)
+    {m M : ℝ} (hm : 0 < m)
     {e x : S → ℝ} {lam : ℝ} (hlam : 0 < lam)
     (hxW : ∀ s ∈ W, lam ^ e s * dlo s ≤ x s ∧ x s ≤ lam ^ e s * dhi s)
     (hxWc : ∀ s ∉ W, m ≤ x s ∧ x s ≤ M) (r : ρ) :
@@ -1720,5 +1722,267 @@ theorem le_of_min_family {ι : Type*} [Finite ι] {L : ℝ → ℝ} {F F' : ι �
   rw [lt_div_iff₀ hzt] at h1
   rw [div_lt_iff₀ hzt]
   linarith
+
+/-! ### Section 9: Assembly pieces for boundary-cone edges
+
+Two of the assembly steps planned in the T2-P3 handoff (S5, steps a and b). Cone coordinates
+(`exists_cone_generators_of_finrank`): when the restriction of the stoichiometric subspace to `W`
+is at most two-dimensional and meets the open orthant, every vector of `V` that is nonnegative on
+`W` is `u • d₁ + v • d₂` on `W`, with `u, v ≥ 0`, `u + v` its `W`-mass, and fixed `d₁, d₂ ≥ 0` of
+`W`-mass one. Per-direction validity (`exists_weighted_nonneg_near`): for a weakly reversible
+network and any weight vector `g`, the weighted mass `∑_{s ∈ W} g_s x_s` is nondecreasing
+wherever the `W`-species scale like `lam ^ e_s` with exponents `e` close to `g` (measured on the
+source complexes), uniformly for small `lam`. -/
+
+/-- The `g`-weighted derivative of the `W`-species is the sum over reactions of the
+monomial times the weighted degree change. -/
+theorem sum_weighted_massActionField_eq (N : ReactionNetwork S ρ) (k : ρ → ℝ) (W : Finset S)
+    (g x : S → ℝ) :
+    ∑ s ∈ W, g s * N.massActionField k x s =
+      ∑ r, (k r * ∏ s, x s ^ N.src r s) * wΔ N W g r := by
+  unfold massActionField
+  simp only [Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun r _ => ?_
+  simp only [wΔ, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun s _ => ?_
+  ring
+
+omit [Fintype S] [Fintype ρ] in
+/-- **Degree gap (weak reversibility).** If some reaction changes the `g`-weighted `W`-degree,
+then some reaction increases it, and every reaction that decreases it has source degree at least
+`γ > 0` above that of the increasing one. -/
+theorem exists_gap_of_wr [Finite ρ] (N : ReactionNetwork S ρ) (hwr : N.IsWeaklyReversible)
+    (W : Finset S) (g : S → ℝ) (hch : ∃ r, wΔ N W g r ≠ 0) :
+    ∃ γ > 0, ∃ r₀, 0 < wΔ N W g r₀ ∧
+      ∀ r, wΔ N W g r < 0 → cdeg W g (N.src r₀) + γ ≤ cdeg W g (N.src r) := by
+  classical
+  have := Fintype.ofFinite ρ
+  set C : Finset ρ := univ.filter fun r => wΔ N W g r ≠ 0 with hCdef
+  have hC : C.Nonempty := by
+    obtain ⟨r, hr⟩ := hch
+    exact ⟨r, by simp [C, hr]⟩
+  obtain ⟨r₀, hr₀C, hmin⟩ := C.exists_min_image (fun r => cdeg W g (N.src r)) hC
+  have hr₀ne : wΔ N W g r₀ ≠ 0 := (Finset.mem_filter.1 hr₀C).2
+  have hmin' : ∀ r', wΔ N W g r' ≠ 0 → cdeg W g (N.src r₀) ≤ cdeg W g (N.src r') :=
+    fun r' hr' => hmin r' (by simp [C, hr'])
+  have hpos := wΔ_pos_of_min N hwr W g hr₀ne hmin'
+  have hstrict : ∀ r, wΔ N W g r < 0 → cdeg W g (N.src r₀) < cdeg W g (N.src r) := by
+    intro r hr
+    refine lt_of_le_of_ne (hmin' r hr.ne) fun heq => ?_
+    have := wΔ_pos_of_min N hwr W g hr.ne fun r' hr' => by
+      rw [← heq]
+      exact hmin' r' hr'
+    linarith
+  set L : Finset ρ := univ.filter fun r => wΔ N W g r < 0 with hLdef
+  by_cases hL : L.Nonempty
+  · obtain ⟨r₁, hr₁, hr₁min⟩ := L.exists_min_image (fun r => cdeg W g (N.src r)) hL
+    refine ⟨cdeg W g (N.src r₁) - cdeg W g (N.src r₀),
+      sub_pos.2 (hstrict r₁ (Finset.mem_filter.1 hr₁).2), r₀, hpos, fun r hr => ?_⟩
+    have := hr₁min r (by simp [L, hr])
+    linarith
+  · exact ⟨1, one_pos, r₀, hpos, fun r hr => absurd ⟨r, by simp [L, hr]⟩ hL⟩
+
+/-- **Per-direction validity of a weighted mass.** For a weakly reversible network with positive
+rate constants and any weights `g`, there are `η, δ > 0` such that the `g`-weighted
+`W`-mass is nondecreasing (`∑_{s ∈ W} g_s ẋ_s ≥ 0`) at every state whose `W`-species lie between
+`lam ^ e s * dlo s` and `lam ^ e s * dhi s` (other species in `[m, M]`), for `0 < lam < δ` and
+any exponents `e` whose source degrees are within `η` of the `g`-degrees. Degree-neutral
+reactions (for instance neutral cycles) contribute exactly zero. This is the per-zone input of
+the min-gluing near a boundary-cone edge (`g = e_Θ`, `e = e_θ`, `θ` near `Θ`). -/
+theorem exists_weighted_nonneg_near (N : ReactionNetwork S ρ) (hwr : N.IsWeaklyReversible)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r) (W : Finset S) (g : S → ℝ)
+    {dlo dhi : S → ℝ} (hdlo : ∀ s ∈ W, 0 < dlo s) (hdhi : ∀ s ∈ W, 0 ≤ dhi s)
+    {m M : ℝ} (hm : 0 < m) (hmM : m ≤ M) :
+    ∃ η > 0, ∃ δ > 0, ∀ (e x : S → ℝ) (lam : ℝ), 0 < lam → lam < δ →
+      (∀ r, |cdeg W e (N.src r) - cdeg W g (N.src r)| ≤ η) →
+      (∀ s ∈ W, lam ^ e s * dlo s ≤ x s ∧ x s ≤ lam ^ e s * dhi s) →
+      (∀ s ∉ W, m ≤ x s ∧ x s ≤ M) →
+        0 ≤ ∑ s ∈ W, g s * N.massActionField k x s := by
+  by_cases hch : ∃ r, wΔ N W g r ≠ 0
+  · obtain ⟨γ, hγ, r₀, hr₀, hgap⟩ := exists_gap_of_wr N hwr W g hch
+    obtain ⟨δ, hδ, hdom⟩ := sum_weighted_massActionField_nonneg_of_dominant N hk W g hdlo hdhi
+      hm hmM (show 0 < γ / 3 by positivity)
+    refine ⟨γ / 3, by positivity, δ, hδ, fun e x lam hlam hlamδ hne hxW hxWc =>
+      hdom e x lam hlam hlamδ hxW hxWc ⟨r₀, hr₀, fun r hr => ?_⟩⟩
+    have h1 := abs_le.1 (hne r₀)
+    have h2 := abs_le.1 (hne r)
+    have h3 := hgap r hr
+    linarith [h1.2, h2.1]
+  · push Not at hch
+    refine ⟨1, one_pos, 1, one_pos, fun e x lam _ _ _ _ _ => ?_⟩
+    rw [sum_weighted_massActionField_eq]
+    simp [hch]
+
+omit [Fintype S] in
+/-- If the restriction of `V` to `W` has dimension at most two and `V` contains a vector positive
+on `W`, then the vectors of `V` with zero `W`-mass all have proportional restrictions to `W`. -/
+theorem exists_mul_of_sum_eq_zero [Finite S] (V : Submodule ℝ (S → ℝ)) (W : Finset S)
+    (hdim : Module.finrank ℝ (V.map (restrictTo W)) ≤ 2) {q : S → ℝ} (hqV : q ∈ V)
+    (hq : ∀ s ∈ W, 0 < q s) (hW : W.Nonempty) :
+    ∃ r : S → ℝ, ∀ w ∈ V, ∑ s ∈ W, w s = 0 → ∃ μ : ℝ, ∀ s ∈ W, w s = μ * r s := by
+  classical
+  set V' := V.map (restrictTo W)
+  let σ : (W → ℝ) →ₗ[ℝ] ℝ := ∑ i : W, LinearMap.proj i
+  have hσ : ∀ f : W → ℝ, σ f = ∑ i : W, f i := fun f => by simp [σ]
+  have hσW : ∀ w : S → ℝ, σ (restrictTo W w) = ∑ s ∈ W, w s := fun w => by
+    rw [hσ]
+    simp only [restrictTo, LinearMap.funLeft_apply]
+    exact Finset.sum_coe_sort W (fun s => w s)
+  set Z := V' ⊓ LinearMap.ker σ
+  have hlt : Z < V' := by
+    refine lt_of_le_of_ne inf_le_left fun heq => ?_
+    have hmem : restrictTo W q ∈ Z := heq ▸ Submodule.mem_map_of_mem hqV
+    have h0 := (Submodule.mem_inf.1 hmem).2
+    rw [LinearMap.mem_ker, hσW] at h0
+    exact (Finset.sum_pos hq hW).ne' h0
+  have hZ : Module.finrank ℝ Z ≤ 1 := by
+    have := Submodule.finrank_lt_finrank_of_lt hlt
+    omega
+  obtain ⟨b, hb⟩ := finrank_le_one_iff.1 hZ
+  refine ⟨fun s => if h : s ∈ W then (b : W → ℝ) ⟨s, h⟩ else 0, fun w hw hw0 => ?_⟩
+  have hwZ : restrictTo W w ∈ Z :=
+    Submodule.mem_inf.2 ⟨Submodule.mem_map_of_mem hw, by rw [LinearMap.mem_ker, hσW, hw0]⟩
+  obtain ⟨c, hc⟩ := hb ⟨restrictTo W w, hwZ⟩
+  refine ⟨c, fun s hs => ?_⟩
+  have h := congrArg (fun z : Z => (z : W → ℝ) ⟨s, hs⟩) hc
+  simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul] at h
+  simp only [hs, dite_true]
+  rw [h]
+  simp [restrictTo, LinearMap.funLeft]
+
+omit [Fintype S] in
+/-- **Cone coordinates.** Let `V` contain a vector `q` positive on `W`, and let the vectors of `V`
+with zero `W`-mass have proportional restrictions to `W`. Then there are `d₁, d₂`, nonnegative
+on `W` and of `W`-mass one, such that every vector of `V` that is nonnegative on `W` equals
+`u • d₁ + v • d₂` on `W` for some `u, v ≥ 0` with `u + v` its `W`-mass. (The transverse cone
+`π_W(V) ∩ ℝ≥0^W` is spanned by the two ends of the segment of its points of mass one.) -/
+theorem exists_cone_generators (V : Submodule ℝ (S → ℝ)) (W : Finset S) (hW : W.Nonempty)
+    {q : S → ℝ} (hqV : q ∈ V) (hq : ∀ s ∈ W, 0 < q s)
+    (hprop : ∃ r : S → ℝ, ∀ w ∈ V, ∑ s ∈ W, w s = 0 → ∃ μ : ℝ, ∀ s ∈ W, w s = μ * r s) :
+    ∃ d₁ d₂ : S → ℝ, (∀ s ∈ W, 0 ≤ d₁ s) ∧ (∀ s ∈ W, 0 ≤ d₂ s) ∧
+      ∑ s ∈ W, d₁ s = 1 ∧ ∑ s ∈ W, d₂ s = 1 ∧
+      ∀ w ∈ V, (∀ s ∈ W, 0 ≤ w s) → ∃ u v : ℝ, 0 ≤ u ∧ 0 ≤ v ∧
+        u + v = ∑ s ∈ W, w s ∧ ∀ s ∈ W, w s = u * d₁ s + v * d₂ s := by
+  classical
+  obtain ⟨r, hr⟩ := hprop
+  have hσq : 0 < ∑ s ∈ W, q s := Finset.sum_pos hq hW
+  set qh : S → ℝ := (∑ s ∈ W, q s)⁻¹ • q with hqhdef
+  have hqhV : qh ∈ V := V.smul_mem _ hqV
+  have hqh : ∀ s ∈ W, 0 < qh s := fun s hs => by
+    simp only [qh, Pi.smul_apply, smul_eq_mul]
+    exact mul_pos (inv_pos.2 hσq) (hq s hs)
+  have hσqh : ∑ s ∈ W, qh s = 1 := by
+    simp only [qh, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum]
+    exact inv_mul_cancel₀ hσq.ne'
+  -- every `w ∈ V` is `σ • qh + μ • r` on `W`, `σ` its mass
+  have hdec : ∀ w ∈ V, ∃ μ : ℝ, ∀ s ∈ W, w s = (∑ s' ∈ W, w s') * qh s + μ * r s := by
+    intro w hw
+    obtain ⟨μ, hμ⟩ := hr (w - (∑ s' ∈ W, w s') • qh) (V.sub_mem hw (V.smul_mem _ hqhV))
+      (by simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_sub_distrib,
+            ← Finset.mul_sum, hσqh, mul_one, sub_self])
+    refine ⟨μ, fun s hs => ?_⟩
+    have := hμ s hs
+    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at this
+    linarith
+  -- the zero-mass part along `r` vanishes on the cone unless `r` has mass zero and is nonzero
+  by_cases hgood : ∑ s ∈ W, r s = 0 ∧ ∃ s ∈ W, r s ≠ 0
+  swap
+  · refine ⟨qh, qh, fun s hs => (hqh s hs).le, fun s hs => (hqh s hs).le, hσqh, hσqh,
+      fun w hw hw0 => ?_⟩
+    obtain ⟨μ, hμ⟩ := hdec w hw
+    have hμr : ∀ s ∈ W, μ * r s = 0 := by
+      have hsum := Finset.sum_congr rfl hμ
+      rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hσqh, mul_one] at hsum
+      have hμ0 : μ * ∑ s ∈ W, r s = 0 := by linarith
+      rcases mul_eq_zero.1 hμ0 with h | h
+      · intro s _; rw [h, zero_mul]
+      · intro s hs
+        by_contra hne
+        exact hgood ⟨h, s, hs, fun h' => hne (by rw [h', mul_zero])⟩
+    refine ⟨∑ s ∈ W, w s, 0, Finset.sum_nonneg hw0, le_rfl, add_zero _, fun s hs => ?_⟩
+    rw [hμ s hs, hμr s hs]
+    ring
+  obtain ⟨hrs, s₀, hs₀, hrs₀⟩ := hgood
+  -- `r` takes both signs on `W`
+  have hpos : ∃ s ∈ W, 0 < r s := by
+    by_contra h
+    push Not at h
+    exact hrs₀ ((Finset.sum_eq_zero_iff_of_nonpos h).1 hrs s₀ hs₀)
+  have hneg : ∃ s ∈ W, r s < 0 := by
+    by_contra h
+    push Not at h
+    exact hrs₀ ((Finset.sum_eq_zero_iff_of_nonneg h).1 hrs s₀ hs₀)
+  obtain ⟨sp, hsp, hrsp⟩ := hpos
+  obtain ⟨sn, hsn, hrsn⟩ := hneg
+  set T : Set ℝ := {t | ∀ s ∈ W, 0 ≤ qh s + t * r s} with hTdef
+  have h0T : (0 : ℝ) ∈ T := fun s hs => by simpa using (hqh s hs).le
+  have hTc : IsClosed T := by
+    have : T = ⋂ s ∈ W, {t : ℝ | 0 ≤ qh s + t * r s} := by ext t; simp [T]
+    rw [this]
+    exact isClosed_biInter fun s _ =>
+      isClosed_le continuous_const (continuous_const.add (continuous_id.mul continuous_const))
+  have hTa : BddAbove T := ⟨qh sn / -r sn, fun t ht => by
+    have := ht sn hsn
+    rw [le_div_iff₀ (by linarith)]
+    nlinarith⟩
+  have hTb : BddBelow T := ⟨-(qh sp / r sp), fun t ht => by
+    have := ht sp hsp
+    rw [neg_le, neg_le_iff_add_nonneg', ← sub_nonneg]
+    have : t + qh sp / r sp = (qh sp + t * r sp) / r sp := by field_simp; ring
+    rw [sub_zero, this]
+    exact div_nonneg (by linarith) hrsp.le⟩
+  have ht₁ : sInf T ∈ T := hTc.csInf_mem ⟨0, h0T⟩ hTb
+  have ht₂ : sSup T ∈ T := hTc.csSup_mem ⟨0, h0T⟩ hTa
+  set t₁ := sInf T
+  set t₂ := sSup T
+  have hsumd : ∀ t : ℝ, ∑ s ∈ W, (qh s + t * r s) = 1 := fun t => by
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, hσqh, hrs, mul_zero, add_zero]
+  refine ⟨fun s => qh s + t₁ * r s, fun s => qh s + t₂ * r s, ht₁, ht₂, hsumd t₁, hsumd t₂,
+    fun w hw hw0 => ?_⟩
+  obtain ⟨μ, hμ⟩ := hdec w hw
+  set σ := ∑ s ∈ W, w s with hσdef
+  rcases (Finset.sum_nonneg hw0).eq_or_lt with hσ0 | hσ0
+  · -- zero mass: `w = 0` on `W`
+    have hw00 := (Finset.sum_eq_zero_iff_of_nonneg hw0).1 hσ0.symm
+    exact ⟨0, 0, le_rfl, le_rfl, by linarith, fun s hs => by rw [hw00 s hs]; ring⟩
+  set t := μ / σ
+  have hμt : μ = σ * t := by
+    simp only [t]
+    rw [mul_div_assoc', mul_comm, mul_div_assoc, div_self hσ0.ne', mul_one]
+  have htT : t ∈ T := fun s hs => by
+    have h1 := hw0 s hs
+    rw [hμ s hs, hμt] at h1
+    have : σ * (qh s + t * r s) = σ * qh s + σ * t * r s := by ring
+    nlinarith
+  have h1 : t₁ ≤ t := csInf_le hTb htT
+  have h2 : t ≤ t₂ := le_csSup hTa htT
+  rcases h1.eq_or_lt with h1e | h1l
+  · refine ⟨σ, 0, hσ0.le, le_rfl, add_zero _, fun s hs => ?_⟩
+    rw [hμ s hs, hμt, ← h1e]
+    ring
+  have hd : 0 < t₂ - t₁ := by linarith
+  refine ⟨σ * (t₂ - t) / (t₂ - t₁), σ * (t - t₁) / (t₂ - t₁),
+    div_nonneg (mul_nonneg hσ0.le (by linarith)) hd.le,
+    div_nonneg (mul_nonneg hσ0.le (by linarith)) hd.le, ?_, fun s hs => ?_⟩
+  · field_simp
+    ring
+  · rw [hμ s hs, hμt]
+    field_simp
+    ring
+
+omit [Fintype S] in
+/-- **Cone coordinates for an edge.** If the restriction of `V` to `W` has dimension at most two
+and `V` contains a vector positive on `W`, the cone of vectors of `V` nonnegative on `W` is
+spanned, on `W`, by two vectors `d₁, d₂ ≥ 0` of `W`-mass one, with the coordinates summing to the
+`W`-mass. -/
+theorem exists_cone_generators_of_finrank [Finite S] (V : Submodule ℝ (S → ℝ)) (W : Finset S)
+    (hdim : Module.finrank ℝ (V.map (restrictTo W)) ≤ 2) (hW : W.Nonempty) {q : S → ℝ}
+    (hqV : q ∈ V) (hq : ∀ s ∈ W, 0 < q s) :
+    ∃ d₁ d₂ : S → ℝ, (∀ s ∈ W, 0 ≤ d₁ s) ∧ (∀ s ∈ W, 0 ≤ d₂ s) ∧
+      ∑ s ∈ W, d₁ s = 1 ∧ ∑ s ∈ W, d₂ s = 1 ∧
+      ∀ w ∈ V, (∀ s ∈ W, 0 ≤ w s) → ∃ u v : ℝ, 0 ≤ u ∧ 0 ≤ v ∧
+        u + v = ∑ s ∈ W, w s ∧ ∀ s ∈ W, w s = u * d₁ s + v * d₂ s :=
+  exists_cone_generators V W hW hqV hq (exists_mul_of_sum_eq_zero V W hdim hqV hq hW)
 
 end Domains.Biology.Dynamics.LowDimMultiLinkageGAC

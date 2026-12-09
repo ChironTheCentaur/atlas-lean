@@ -273,3 +273,51 @@ info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.le_of_min_family' depends 
 -/
 #guard_msgs in
 #print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.le_of_min_family
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.sum_weighted_massActionField_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.sum_weighted_massActionField_eq
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_gap_of_wr' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_gap_of_wr
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_weighted_nonneg_near' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_weighted_nonneg_near
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_mul_of_sum_eq_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_mul_of_sum_eq_zero
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_cone_generators' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_cone_generators
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_cone_generators_of_finrank' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_cone_generators_of_finrank
