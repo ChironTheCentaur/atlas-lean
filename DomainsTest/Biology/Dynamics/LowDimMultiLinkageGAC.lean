@@ -21,7 +21,7 @@ import Mathlib.Tactic.NormNum
 We instantiate `Domains.Biology.Dynamics.LowDimMultiLinkageGAC` on the network
 `A ⇌ B, 2A ⇌ 2B`, which has two linkage classes (so the single-linkage-class theorem does not
 apply) and a one-dimensional stoichiometric subspace, and we guard `#print axioms` on every main
-theorem of the module.
+theorem of the module, including the dimension-three reduction to `EdgeRepulsion`.
 -/
 
 public section
@@ -136,3 +136,67 @@ info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.globalAttractor_of_finrank
 -/
 #guard_msgs in
 #print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.globalAttractor_of_finrank_le_two
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.transverseRepulsive_of_proportional' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.transverseRepulsive_of_proportional
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.no_boundary_clusterPt_of_transverseRepulsive' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.no_boundary_clusterPt_of_transverseRepulsive
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.persistent_of_forall_clusterPt_pos' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.persistent_of_forall_clusterPt_pos
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.tendsto_equilibrium_of_persistent' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.tendsto_equilibrium_of_persistent
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.transverseRepulsive_of_finrank_le_three' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.transverseRepulsive_of_finrank_le_three
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.no_boundary_clusterPt_of_finrank_le_three' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.no_boundary_clusterPt_of_finrank_le_three
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.persistent_of_finrank_le_three' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.persistent_of_finrank_le_three
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.tendsto_equilibrium_of_finrank_le_three' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.tendsto_equilibrium_of_finrank_le_three
