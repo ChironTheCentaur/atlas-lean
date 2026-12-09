@@ -60,6 +60,14 @@ jets of `E₂, E₄, E₆, Δ`), and writes `Ga, Gb` as `cuspNumGa / (j(τ) - j(
 `cuspNumGb / (j(τ) - j(z))` with numerators that are bounded on `{Im ≥ 1/2}²` (each `z`-factor is
 a polynomial in `E₂, E₄, E₆` with vanishing jet over `Δ²`). This gives the plus-sector bounds
 `kernel_plus_bounds_of_denom_bounds` in the shape of dimension 8.
+
+For the minus sector the `w`-column carries `θ₂⁴ ~ 16 e^{πiw}` and `L_S(w)`, so the jets are taken
+in the half-nome `x = e^{πiz}`: `XJet f a b c` (`f = a + b x + c x² + O(x³)` on `{Im ≥ 1/2}`), with
+the jets of `θ₂⁴, θ₃, θ₄`, `λ` and `L_S = log(1 - λ)`. The numerator of `minusForm` times
+`j(τ) - j(w)` splits as `γ(w) P(τ) + (b₁/Δ)(w) X(τ) + 2N c Δ(τ) Y(w)` (`minusForm_eq_cusp`), where
+the `w`-factors are `O(e^{π Im w})` and the `τ`-factors are bounded (`A`-row) or `O(e^{-π Im τ})`
+(`B`-row); the logarithm enters only through the bounded `L(τ) - πiτ` and `L_S(τ) = O(e^{-π Im τ})`.
+This gives `kernel_minus_bounds_of_denom_bounds` and the six-kernel `kernel_bounds_of_denom_bounds`.
 -/
 
 open Complex Real Filter Topology
@@ -1913,6 +1921,795 @@ theorem kernel_plus_bounds_of_denom_bounds {R c : ℝ} (hR : 0 ≤ R) (hc : 0 < 
       ‖PhiPlus τ z‖ ≤ C * Real.exp (-π * z.im) := by
   obtain ⟨C, hC, h⟩ := kernel_plus_bounds_of_jInv_bound hR hc
   exact ⟨C, hC, fun τ z hτ hz hre hD => h τ z hτ hz hre hD.1⟩
+
+/-! #### Minus-sector bounds: half-nome jets -/
+
+/-- The half-nome `x(z) = e^{πiz}`, so `q = x²`. -/
+def xn (z : ℍ) : ℂ := cexp (π * I * (z : ℂ))
+
+lemma norm_xn (z : ℍ) : ‖xn z‖ = Real.exp (-π * z.im) := by
+  simp only [xn, Complex.norm_exp]; congr 1
+  have : (π * I * (z : ℂ)) = ((π : ℝ) : ℂ) * (I * (z : ℂ)) := by ring
+  rw [this, Complex.re_ofReal_mul, Complex.I_mul_re, UpperHalfPlane.coe_im]; ring
+
+lemma norm_xn_le_quarter {z : ℍ} (hz : 1 / 2 ≤ z.im) : ‖xn z‖ ≤ 1 / 4 := by
+  rw [norm_xn]; exact (exp_neg_pi_mul_lt_quarter_of_half_le hz).le
+
+lemma norm_xn_le_one {z : ℍ} (hz : 1 / 2 ≤ z.im) : ‖xn z‖ ≤ 1 :=
+  (norm_xn_le_quarter hz).trans (by norm_num)
+
+lemma norm_xn_pos (z : ℍ) : 0 < ‖xn z‖ := by rw [norm_xn]; exact Real.exp_pos _
+
+lemma qn_eq_xn_sq (z : ℍ) : qn z = xn z ^ 2 := by
+  unfold qn xn; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+
+lemma xn_vadd_one (z : ℍ) : xn ((1 : ℝ) +ᵥ z) = -xn z := by
+  unfold xn
+  rw [UpperHalfPlane.coe_vadd, Complex.ofReal_one, mul_add, mul_one, Complex.exp_add,
+    Complex.exp_pi_mul_I]
+  ring
+
+/-- `f = a + b x + c x² + O(x³)` uniformly on `{Im z ≥ 1/2}`, with `x = e^{πiz}`. -/
+def XJet (f : ℍ → ℂ) (a b c : ℂ) : Prop :=
+  ∃ C : ℝ, 0 ≤ C ∧ ∀ z : ℍ, 1 / 2 ≤ z.im →
+    ‖f z - a - b * xn z - c * xn z ^ 2‖ ≤ C * ‖xn z‖ ^ 3
+
+namespace XJet
+
+variable {f g : ℍ → ℂ} {a b c a' b' c' : ℂ}
+
+lemma const (k : ℂ) : XJet (fun _ => k) k 0 0 := ⟨0, le_rfl, fun z _ => by simp⟩
+
+lemma id_xn : XJet CKMRVDimTwentyFourKernels.xn 0 1 0 := ⟨0, le_rfl, fun z _ => by simp⟩
+
+lemma congr_abc (h : XJet f a b c) (ha : a = a') (hb : b = b') (hc : c = c') :
+    XJet f a' b' c' := ha ▸ hb ▸ hc ▸ h
+
+lemma congr_fun (h : XJet f a b c) (hfg : ∀ z, f z = g z) : XJet g a b c := by
+  obtain ⟨C, hC, h⟩ := h; exact ⟨C, hC, fun z hz => hfg z ▸ h z hz⟩
+
+private lemma norm_poly_le {z : ℍ} (hz : 1 / 2 ≤ z.im) (a b c : ℂ) :
+    ‖a + b * xn z + c * xn z ^ 2‖ ≤ ‖a‖ + ‖b‖ + ‖c‖ := by
+  have hx := norm_xn_le_one hz
+  have hx2 : ‖xn z‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _) hx
+  refine norm_add₃_le.trans ?_
+  rw [norm_mul, norm_mul, norm_pow]
+  gcongr
+  · exact mul_le_of_le_one_right (norm_nonneg _) hx
+  · exact mul_le_of_le_one_right (norm_nonneg _) hx2
+
+lemma bound (h : XJet f a b c) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ z : ℍ, 1 / 2 ≤ z.im → ‖f z‖ ≤ M := by
+  obtain ⟨C, hC, h⟩ := h
+  refine ⟨‖a‖ + ‖b‖ + ‖c‖ + C, by positivity, fun z hz => ?_⟩
+  have hx3 : ‖xn z‖ ^ 3 ≤ 1 := pow_le_one₀ (norm_nonneg _) (norm_xn_le_one hz)
+  have heq : f z = (f z - a - b * xn z - c * xn z ^ 2) + (a + b * xn z + c * xn z ^ 2) := by
+    ring
+  rw [heq]
+  refine (norm_add_le _ _).trans ?_
+  have h1 := (h z hz).trans (mul_le_of_le_one_right hC hx3)
+  linarith [norm_poly_le hz a b c]
+
+/-- A jet with vanishing constant term is `O(x)`. -/
+lemma bound_x (h : XJet f 0 b c) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ z : ℍ, 1 / 2 ≤ z.im → ‖f z‖ ≤ M * ‖xn z‖ := by
+  obtain ⟨C, hC, h⟩ := h
+  refine ⟨‖b‖ + ‖c‖ + C, by positivity, fun z hz => ?_⟩
+  have hx := norm_xn_le_one hz
+  have hx0 := norm_nonneg (xn z)
+  have heq : f z = (f z - 0 - b * xn z - c * xn z ^ 2) + b * xn z + c * xn z ^ 2 := by ring
+  rw [heq]
+  refine norm_add₃_le.trans ?_
+  rw [norm_mul, norm_mul, norm_pow]
+  have h1 := h z hz
+  have h2 : ‖xn z‖ ^ 3 ≤ ‖xn z‖ := by
+    calc ‖xn z‖ ^ 3 = ‖xn z‖ * ‖xn z‖ ^ 2 := by ring
+      _ ≤ ‖xn z‖ * 1 := by gcongr; exact pow_le_one₀ hx0 hx
+      _ = ‖xn z‖ := mul_one _
+  have h3 : ‖xn z‖ ^ 2 ≤ ‖xn z‖ := by nlinarith
+  nlinarith [norm_nonneg b, norm_nonneg c]
+
+/-- A jet with vanishing constant and linear terms is `O(x²)`. -/
+lemma bound_x2 (h : XJet f 0 0 c) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ z : ℍ, 1 / 2 ≤ z.im → ‖f z‖ ≤ M * ‖xn z‖ ^ 2 := by
+  obtain ⟨C, hC, h⟩ := h
+  refine ⟨‖c‖ + C, by positivity, fun z hz => ?_⟩
+  have hx := norm_xn_le_one hz
+  have hx0 := norm_nonneg (xn z)
+  have heq : f z = (f z - 0 - 0 * xn z - c * xn z ^ 2) + c * xn z ^ 2 := by ring
+  rw [heq]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_mul, norm_pow]
+  have h1 := h z hz
+  have h2 : ‖xn z‖ ^ 3 ≤ ‖xn z‖ ^ 2 := by
+    calc ‖xn z‖ ^ 3 = ‖xn z‖ ^ 2 * ‖xn z‖ := by ring
+      _ ≤ ‖xn z‖ ^ 2 * 1 := by gcongr
+      _ = _ := mul_one _
+  nlinarith [norm_nonneg c]
+
+/-- A vanishing jet is `O(x³)`. -/
+lemma bound_x3 (h : XJet f 0 0 0) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ z : ℍ, 1 / 2 ≤ z.im → ‖f z‖ ≤ M * ‖xn z‖ ^ 3 := by
+  obtain ⟨C, hC, h⟩ := h
+  exact ⟨C, hC, fun z hz => by simpa using h z hz⟩
+
+lemma add (hf : XJet f a b c) (hg : XJet g a' b' c') :
+    XJet (fun z => f z + g z) (a + a') (b + b') (c + c') := by
+  obtain ⟨C, hC, hf⟩ := hf; obtain ⟨C', hC', hg⟩ := hg
+  refine ⟨C + C', by positivity, fun z hz => ?_⟩
+  have heq : f z + g z - (a + a') - (b + b') * xn z - (c + c') * xn z ^ 2 =
+      (f z - a - b * xn z - c * xn z ^ 2) + (g z - a' - b' * xn z - c' * xn z ^ 2) := by ring
+  rw [heq]
+  refine (norm_add_le _ _).trans ?_
+  have := add_le_add (hf z hz) (hg z hz)
+  linarith
+
+lemma neg (hf : XJet f a b c) : XJet (fun z => -f z) (-a) (-b) (-c) := by
+  obtain ⟨C, hC, hf⟩ := hf
+  refine ⟨C, hC, fun z hz => ?_⟩
+  have heq : -f z - -a - -b * xn z - -c * xn z ^ 2 = -(f z - a - b * xn z - c * xn z ^ 2) := by
+    ring
+  rw [heq, norm_neg]; exact hf z hz
+
+lemma sub (hf : XJet f a b c) (hg : XJet g a' b' c') :
+    XJet (fun z => f z - g z) (a - a') (b - b') (c - c') :=
+  ((hf.add hg.neg).congr_fun fun z => by ring).congr_abc (by ring) (by ring) (by ring)
+
+lemma mul (hf : XJet f a b c) (hg : XJet g a' b' c') :
+    XJet (fun z => f z * g z) (a * a') (a * b' + b * a') (a * c' + b * b' + c * a') := by
+  obtain ⟨M, hM, hgM⟩ := hg.bound
+  obtain ⟨C, hC, hf⟩ := hf; obtain ⟨C', hC', hg⟩ := hg
+  refine ⟨C * M + (‖a‖ + ‖b‖ + ‖c‖) * C' + (‖b‖ * ‖c'‖ + ‖c‖ * ‖b'‖ + ‖c‖ * ‖c'‖),
+    by positivity, fun z hz => ?_⟩
+  have hx := norm_xn_le_one hz
+  have hx0 := norm_nonneg (xn z)
+  set x := xn z
+  have heq : f z * g z - a * a' - (a * b' + b * a') * x - (a * c' + b * b' + c * a') * x ^ 2 =
+      (f z - a - b * x - c * x ^ 2) * g z + (a + b * x + c * x ^ 2) *
+        (g z - a' - b' * x - c' * x ^ 2) + x ^ 3 * (b * c' + c * b' + c * c' * x) := by ring
+  have hr : ‖b * c' + c * b' + c * c' * x‖ ≤ ‖b‖ * ‖c'‖ + ‖c‖ * ‖b'‖ + ‖c‖ * ‖c'‖ := by
+    refine norm_add₃_le.trans ?_
+    simp only [norm_mul]
+    have : ‖c‖ * ‖c'‖ * ‖x‖ ≤ ‖c‖ * ‖c'‖ := mul_le_of_le_one_right (by positivity) hx
+    linarith
+  rw [heq]
+  refine norm_add₃_le.trans ?_
+  rw [norm_mul, norm_mul, norm_mul, norm_pow]
+  have h1 := mul_le_mul (hf z hz) (hgM z hz) (norm_nonneg _) (by positivity)
+  have h2 := mul_le_mul (norm_poly_le hz a b c) (hg z hz) (norm_nonneg _) (by positivity)
+  have h3 := mul_le_mul_of_nonneg_left hr (pow_nonneg hx0 3)
+  nlinarith
+
+lemma sq (hf : XJet f a b c) :
+    XJet (fun z => f z ^ 2) (a ^ 2) (2 * a * b) (2 * a * c + b ^ 2) :=
+  ((hf.mul hf).congr_fun fun z => by ring).congr_abc (by ring) (by ring) (by ring)
+
+lemma const_mul (hf : XJet f a b c) (k : ℂ) :
+    XJet (fun z => k * f z) (k * a) (k * b) (k * c) :=
+  (((const k).mul hf).congr_fun fun z => rfl).congr_abc rfl (by ring) (by ring)
+
+lemma of_cuspJet (h : CuspJet f a b) : XJet f a 0 b := by
+  obtain ⟨C, hC, h⟩ := h
+  refine ⟨C, hC, fun z hz => ?_⟩
+  have hx := norm_xn_le_one hz
+  have h1 := h z hz
+  rw [qn_eq_xn_sq, norm_pow, ← pow_mul] at h1
+  have heq : f z - a - 0 * xn z - b * xn z ^ 2 = f z - a - b * xn z ^ 2 := by ring
+  rw [heq]
+  refine h1.trans (mul_le_mul_of_nonneg_left ?_ hC)
+  exact pow_le_pow_of_le_one (norm_nonneg _) hx (by norm_num)
+
+/-- A jet established for small `‖x‖`, together with an `O(x)` remainder bound everywhere. -/
+lemma of_small {δ C C' : ℝ} (hδ : 0 < δ) (hC : 0 ≤ C) (hC' : 0 ≤ C')
+    (hsmall : ∀ z : ℍ, 1 / 2 ≤ z.im → ‖xn z‖ ≤ δ →
+      ‖f z - a - b * xn z - c * xn z ^ 2‖ ≤ C * ‖xn z‖ ^ 3)
+    (hall : ∀ z : ℍ, 1 / 2 ≤ z.im → ‖f z - a - b * xn z - c * xn z ^ 2‖ ≤ C' * ‖xn z‖) :
+    XJet f a b c := by
+  refine ⟨C + C' / δ ^ 2, by positivity, fun z hz => ?_⟩
+  have hx0 := norm_xn_pos z
+  rcases le_or_gt ‖xn z‖ δ with h | h
+  · exact (hsmall z hz h).trans (by gcongr; linarith [div_nonneg hC' (sq_nonneg δ)])
+  · refine (hall z hz).trans ?_
+    have hd : C' * ‖xn z‖ ≤ C' / δ ^ 2 * ‖xn z‖ ^ 3 := by
+      rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+      have : δ ^ 2 ≤ ‖xn z‖ ^ 2 := by gcongr
+      nlinarith [mul_le_mul_of_nonneg_left this (mul_nonneg hC' hx0.le)]
+    nlinarith [pow_pos hx0 3]
+
+end XJet
+
+/-! #### Jets of the theta constants and of `L_S` -/
+
+lemma xJet_theta3 : XJet theta3 1 2 0 := by
+  refine ⟨1, zero_le_one, fun z hz => ?_⟩
+  set a := Real.exp (-π * z.im) with ha_def
+  have ha_pos : 0 < a := Real.exp_pos _
+  have ha_lt : a < 1 / 4 := exp_neg_pi_mul_lt_quarter_of_half_le hz
+  have hsum := hasSum_nat_jacobiTheta z.2
+  set F : ℕ → ℂ := fun n => cexp (π * I * ((n : ℂ) + 1) ^ 2 * (z : ℂ)) with hF
+  have hF0 : F 0 = xn z := by simp [hF, xn]
+  have hle : ∀ n : ℕ, ‖F (n + 1)‖ ≤ a ^ (n + 4) := by
+    intro n
+    simp only [hF, Complex.norm_exp, ha_def, ← Real.exp_nat_mul]
+    apply Real.exp_le_exp.mpr
+    have hre : (π * I * (((n + 1 : ℕ) : ℂ) + 1) ^ 2 * (z : ℂ)).re =
+        -π * ((n : ℝ) + 2) ^ 2 * z.im := by
+      have : (π * I * (((n + 1 : ℕ) : ℂ) + 1) ^ 2 * (z : ℂ)) =
+          ((π * ((n : ℝ) + 2) ^ 2 : ℝ) : ℂ) * (I * (z : ℂ)) := by push_cast; ring
+      rw [this, Complex.re_ofReal_mul, Complex.I_mul_re, UpperHalfPlane.coe_im]; ring
+    rw [hre]
+    have hpi : 0 < π * z.im := mul_pos Real.pi_pos z.im_pos
+    have hsq : (n : ℝ) + 4 ≤ ((n : ℝ) + 2) ^ 2 := by nlinarith
+    push_cast; nlinarith
+  have hgeom : Summable fun n : ℕ => a ^ (n + 4) :=
+    (summable_nat_add_iff 4).mpr (summable_geometric_of_lt_one ha_pos.le (by linarith))
+  have hns : Summable fun n : ℕ => ‖F (n + 1)‖ :=
+    Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hle hgeom
+  have hsplit := hsum.summable.tsum_eq_zero_add
+  rw [hsum.tsum_eq, hF0] at hsplit
+  have heq : theta3 z - 1 - 2 * xn z - 0 * xn z ^ 2 = 2 * ∑' n : ℕ, F (n + 1) := by
+    change jacobiTheta (z : ℂ) - 1 - 2 * xn z - 0 * xn z ^ 2 = _
+    linear_combination 2 * hsplit
+  rw [heq, norm_mul, Complex.norm_ofNat, norm_xn, ← ha_def]
+  have hts := (norm_tsum_le_tsum_norm hns).trans (hns.tsum_le_tsum hle hgeom)
+  have hval : ∑' n : ℕ, a ^ (n + 4) = a ^ 4 / (1 - a) := by
+    simp_rw [pow_add, tsum_mul_right, tsum_geometric_of_lt_one ha_pos.le (by linarith)]
+    ring
+  rw [hval] at hts
+  have hdiv : a ^ 4 / (1 - a) ≤ a ^ 3 / 2 := by
+    rw [div_le_iff₀ (by linarith)]
+    have : 0 < a ^ 3 := by positivity
+    nlinarith
+  linarith
+
+lemma xJet_theta4 : XJet theta4 1 (-2) 0 := by
+  obtain ⟨C, hC, h⟩ := xJet_theta3
+  refine ⟨C, hC, fun z hz => ?_⟩
+  have hz' : 1 / 2 ≤ ((1 : ℝ) +ᵥ z).im := by simpa [UpperHalfPlane.vadd_im] using hz
+  have := h _ hz'
+  rw [theta3_vadd_one, xn_vadd_one, norm_neg] at this
+  convert this using 2; ring
+
+lemma xJet_theta2_pow_four : XJet (fun z => theta2 z ^ 4) 0 16 0 := by
+  refine ⟨16 * 15 * 2, by norm_num, fun z hz => ?_⟩
+  set e := theta2 z / (2 * cexp (π * I * (z : ℂ) / 4)) - 1
+  have he := norm_theta2_div_two_exp_sub_one_le_of_half_le hz
+  have hx := norm_xn_le_quarter hz
+  have hq : Real.exp (-2 * π * z.im) = ‖xn z‖ ^ 2 := by
+    rw [norm_xn, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+  rw [hq] at he
+  have hc : cexp (π * I * (z : ℂ) / 4) ≠ 0 := Complex.exp_ne_zero _
+  have hth : theta2 z = 2 * cexp (π * I * (z : ℂ) / 4) * (1 + e) := by
+    simp only [e]; field_simp; ring
+  have h4 : cexp (π * I * (z : ℂ) / 4) ^ 4 = xn z := by
+    rw [← Complex.exp_nat_mul]; unfold xn; congr 1; push_cast; ring
+  have heq : theta2 z ^ 4 - 0 - 16 * xn z - 0 * xn z ^ 2 =
+      16 * xn z * (e * (4 + 6 * e + 4 * e ^ 2 + e ^ 3)) := by
+    rw [hth, mul_pow, mul_pow, h4]; ring
+  have hx0 := norm_nonneg (xn z)
+  have he1 : ‖e‖ ≤ 1 / 8 := by nlinarith
+  have hpoly : ‖4 + 6 * e + 4 * e ^ 2 + e ^ 3‖ ≤ 15 := by
+    have h1 : ‖4 + 6 * e + 4 * e ^ 2 + e ^ 3‖ ≤ 4 + 6 * ‖e‖ + 4 * ‖e‖ ^ 2 + ‖e‖ ^ 3 := by
+      refine (norm_add_le _ _).trans ?_
+      refine add_le_add ((norm_add₃_le).trans ?_) (by rw [norm_pow])
+      simp only [norm_mul, norm_pow, Complex.norm_ofNat, le_refl]
+    have h0 := norm_nonneg e
+    nlinarith
+  rw [heq, norm_mul, norm_mul, norm_mul, Complex.norm_ofNat]
+  have := mul_le_mul he hpoly (norm_nonneg _) (by positivity)
+  nlinarith
+
+lemma xJet_E₄ : XJet E₄ 1 0 240 := XJet.of_cuspJet cuspJet_E₄
+lemma xJet_E₆ : XJet E₆ 1 0 (-504) := XJet.of_cuspJet cuspJet_E₆
+lemma xJet_disc : XJet ModularForm.discriminant 0 0 1 := XJet.of_cuspJet cuspJet_disc
+
+lemma xJet_theta3_pow_four : XJet (fun z => theta3 z ^ 4) 1 8 24 :=
+  ((xJet_theta3.sq.sq).congr_fun fun z => by ring).congr_abc (by norm_num) (by norm_num)
+    (by norm_num)
+
+lemma xJet_theta4_pow_four : XJet (fun z => theta4 z ^ 4) 1 (-8) 24 :=
+  ((xJet_theta4.sq.sq).congr_fun fun z => by ring).congr_abc (by norm_num) (by norm_num)
+    (by norm_num)
+
+lemma xJet_lambda : XJet lambda 0 16 (-128) := by
+  have hN : XJet (fun z => theta2 z ^ 4 - (16 * xn z - 128 * xn z ^ 2) * theta3 z ^ 4) 0 0 0 :=
+    (xJet_theta2_pow_four.sub (((XJet.id_xn.const_mul 16).sub
+      (XJet.id_xn.sq.const_mul 128)).mul xJet_theta3_pow_four)).congr_abc
+      (by norm_num) (by norm_num) (by norm_num)
+  obtain ⟨C, hC, h⟩ := hN
+  refine ⟨256 * C, by positivity, fun z hz => ?_⟩
+  have hb := (norm_theta3_bounds_of_half_le hz).1
+  have h3 : theta3 z ^ 4 ≠ 0 := pow_ne_zero _ (norm_pos_iff.mp (by linarith))
+  have h4 : (1 / 4 : ℝ) ^ 4 ≤ ‖theta3 z ^ 4‖ := by rw [norm_pow]; gcongr
+  have heq : lambda z - 0 - 16 * xn z - -128 * xn z ^ 2 =
+      (theta2 z ^ 4 - (16 * xn z - 128 * xn z ^ 2) * theta3 z ^ 4 - 0 - 0 * xn z -
+        0 * xn z ^ 2) / theta3 z ^ 4 := by
+    have h3' : theta3 z ≠ 0 := fun h0 => h3 (by rw [h0]; ring)
+    unfold lambda; field_simp; ring
+  rw [heq, norm_div, div_le_iff₀ (lt_of_lt_of_le (by norm_num) h4)]
+  have := h z hz
+  have hx3 := pow_nonneg (norm_nonneg (xn z)) 3
+  have := mul_le_mul_of_nonneg_left h4 (mul_nonneg (mul_nonneg (by norm_num : (0:ℝ) ≤ 256) hC) hx3)
+  simp only at *
+  nlinarith
+
+private lemma logTaylor_three (w : ℂ) : Complex.logTaylor 3 w = w - w ^ 2 / 2 := by
+  simp [Complex.logTaylor, Finset.sum_range_succ]; ring
+
+lemma xJet_L_S : XJet L_S 0 (-16) 0 := by
+  have hQ : XJet (fun z => -lambda z - lambda z ^ 2 / 2) 0 (-16) 0 :=
+    ((xJet_lambda.neg.sub (xJet_lambda.sq.const_mul (1 / 2))).congr_fun fun z => by ring)
+      |>.congr_abc (by norm_num) (by norm_num) (by norm_num)
+  obtain ⟨M, hM, hlam⟩ := xJet_lambda.bound_x
+  have hR : XJet (fun z => L_S z - (-lambda z - lambda z ^ 2 / 2)) 0 0 0 := by
+    refine XJet.of_small (δ := min (1 / (2 * (M + 1))) (1 / 81)) (C := M ^ 3)
+      (C' := 81 + M + M ^ 2) (by positivity) (by positivity) (by positivity) ?_ ?_
+    · intro z hz hδ
+      have hx0 := norm_nonneg (xn z)
+      have hl := hlam z hz
+      have hl2 : ‖lambda z‖ ≤ 1 / 2 := by
+        have h1 : ‖xn z‖ ≤ 1 / (2 * (M + 1)) := hδ.trans (min_le_left _ _)
+        have h2 : M * ‖xn z‖ ≤ (M + 1) * (1 / (2 * (M + 1))) := by
+          gcongr; linarith
+        have h3 : (M + 1) * (1 / (2 * (M + 1))) = 1 / 2 := by field_simp
+        linarith
+      have hLS : ‖L_S z‖ ≤ 1 := by
+        have h1 := norm_L_S_le_of_half_le hz
+        rw [← norm_xn] at h1
+        have h2 : ‖xn z‖ ≤ 1 / 81 := hδ.trans (min_le_right _ _)
+        linarith
+      have him := Complex.abs_im_le_norm (L_S z)
+      have hlog : Complex.log (1 + -lambda z) = L_S z := by
+        rw [← sub_eq_add_neg, ← cexp_L_S]
+        exact Complex.log_exp (by linarith [abs_le.mp (him.trans hLS), Real.two_le_pi])
+          (by linarith [abs_le.mp (him.trans hLS), Real.two_le_pi])
+      have hw : ‖-lambda z‖ < 1 := by rw [norm_neg]; linarith
+      have ht := Complex.norm_log_sub_logTaylor_le 2 hw
+      rw [hlog, logTaylor_three, norm_neg] at ht
+      have heq : L_S z - (-lambda z - lambda z ^ 2 / 2) - 0 - 0 * xn z - 0 * xn z ^ 2 =
+          L_S z - (-lambda z - (-lambda z) ^ 2 / 2) := by ring
+      rw [heq]
+      refine ht.trans ?_
+      have hinv : (1 - ‖lambda z‖)⁻¹ ≤ 2 := by
+        rw [inv_le_comm₀ (by linarith) (by norm_num)]; linarith
+      have hl0 := norm_nonneg (lambda z)
+      have hl3 : ‖lambda z‖ ^ 3 ≤ (M * ‖xn z‖) ^ 3 := by gcongr
+      calc ‖lambda z‖ ^ (2 + 1) * (1 - ‖lambda z‖)⁻¹ / (((2 : ℕ) : ℝ) + 1)
+          ≤ ‖lambda z‖ ^ 3 * 2 / 3 := by
+            norm_num; gcongr
+        _ ≤ M ^ 3 * ‖xn z‖ ^ 3 := by rw [mul_pow] at hl3; nlinarith [pow_nonneg hl0 3]
+    · intro z hz
+      have hx0 := norm_nonneg (xn z)
+      have hx := norm_xn_le_one hz
+      have hl := hlam z hz
+      have hLS := norm_L_S_le_of_half_le hz
+      rw [← norm_xn] at hLS
+      have heq : L_S z - (-lambda z - lambda z ^ 2 / 2) - 0 - 0 * xn z - 0 * xn z ^ 2 =
+          L_S z + lambda z + lambda z ^ 2 / 2 := by ring
+      rw [heq]
+      refine (norm_add₃_le).trans ?_
+      rw [norm_div, norm_pow, Complex.norm_ofNat]
+      have hl2 : ‖lambda z‖ ^ 2 ≤ (M * ‖xn z‖) ^ 2 := by gcongr
+      have hxx : ‖xn z‖ ^ 2 ≤ ‖xn z‖ := by nlinarith
+      nlinarith [mul_le_mul_of_nonneg_left hxx (sq_nonneg M)]
+  exact ((hR.add hQ).congr_fun fun z => by ring).congr_abc (by norm_num) (by norm_num)
+    (by norm_num)
+
+/-! #### Minus-sector cusp factorization -/
+
+lemma norm_div_disc_pow_le {f : ℍ → ℂ} {K : ℝ} (hK : 0 ≤ K) (k n : ℕ) {z : ℍ}
+    (hz : 1 / 2 ≤ z.im) (hf : ‖f z‖ ≤ K * ‖xn z‖ ^ (n + 2 * k)) :
+    ‖f z / ModularForm.discriminant z ^ k‖ ≤ K * (2 ^ 40) ^ k * ‖xn z‖ ^ n := by
+  have hx0 := norm_xn_pos z
+  have hd : (1 / (2 : ℝ) ^ 40) * ‖xn z‖ ^ 2 ≤ ‖ModularForm.discriminant z‖ := by
+    have := norm_disc_ge z hz; rwa [qn_eq_xn_sq, norm_pow] at this
+  have hdk : ((1 / (2 : ℝ) ^ 40) * ‖xn z‖ ^ 2) ^ k ≤ ‖ModularForm.discriminant z ^ k‖ := by
+    rw [norm_pow]; gcongr
+  rw [norm_div, div_le_iff₀ (lt_of_lt_of_le (by positivity) hdk)]
+  calc ‖f z‖ ≤ K * ‖xn z‖ ^ (n + 2 * k) := hf
+    _ = K * (2 ^ 40) ^ k * ‖xn z‖ ^ n * ((1 / (2 : ℝ) ^ 40) * ‖xn z‖ ^ 2) ^ k := by
+        have h1 : ((2 : ℝ) ^ 40) ^ k * (1 / 2 ^ 40) ^ k = 1 := by rw [← mul_pow]; norm_num
+        rw [mul_pow, pow_add, pow_mul]
+        linear_combination (-(K * ‖xn z‖ ^ n * (‖xn z‖ ^ 2) ^ k)) * h1
+    _ ≤ _ := by gcongr
+
+/-- `w`-side factor `(2 j(w) b₁(w) + b₂(w)) / Δ(w)` of the minus-sector numerator. -/
+def mGam (w : ℍ) : ℂ := (2 * jInv w * mb1 w + mb2 w) / ModularForm.discriminant w
+
+/-- `w`-side factor `(j(w) b₁(w) - b₀(w)) / Δ(w)` of the minus-sector numerator. -/
+def mY (w : ℍ) : ℂ := (jInv w * mb1 w - mb0 w) / ModularForm.discriminant w
+
+/-- `τ`-side factor `r₄ E₄² - r₂ E₄E₆`. -/
+def mP (r2 r4 : ℂ) (τ : ℍ) : ℂ := r4 * E₄ τ ^ 2 - r2 * (E₄ τ * E₆ τ)
+
+/-- `τ`-side factor `-3 j(τ) P + N r₄ E₄² - 2N c Δ(τ) j(τ)`. -/
+def mX (c r2 r4 : ℂ) (τ : ℍ) : ℂ :=
+  -3 * jInv τ * mP r2 r4 τ + 1728 * r4 * E₄ τ ^ 2 -
+    2 * 1728 * c * ModularForm.discriminant τ * jInv τ
+
+/-- Cusp factorization of the minus-sector bilinear form. -/
+theorem minusForm_eq_cusp (c r2 r4 : ℂ) {τ w : ℍ} (hne : jInv τ ≠ jInv w) :
+    minusForm c r2 r4 (mb0 w) (mb1 w) (mb2 w) τ w =
+      -I / (1728 * π) * ((mGam w * mP r2 r4 τ + mb1 w / ModularForm.discriminant w *
+        mX c r2 r4 τ + 2 * 1728 * c * ModularForm.discriminant τ * mY w) /
+          (jInv τ - jInv w)) := by
+  have hd := ModularForm.discriminant_ne_zero w
+  have hu : jInv τ - jInv w ≠ 0 := sub_ne_zero.mpr hne
+  have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  unfold minusForm mGam mY mX mP
+  field_simp
+  ring
+
+lemma bound_div_disc_of_le {f g : ℍ → ℂ} {C : ℝ} (hC : 0 ≤ C) (j e k n : ℕ)
+    (he : j + e = n + 2 * k) (hf : ∀ z : ℍ, 1 / 2 ≤ z.im → ‖f z‖ ≤ C * ‖xn z‖ ^ e)
+    (hg : ∀ z, g z = f z / ModularForm.discriminant z ^ k) :
+    ∀ z : ℍ, 1 / 2 ≤ z.im → ‖xn z‖ ^ j * ‖g z‖ ≤ C * (2 ^ 40) ^ k * ‖xn z‖ ^ n := by
+  intro z hz
+  have h := norm_div_disc_pow_le (f := fun z => xn z ^ j * f z) hC k n hz (by
+    simp only [norm_mul, norm_pow]
+    rw [← he, pow_add]
+    have := hf z hz
+    have hx := pow_nonneg (norm_nonneg (xn z)) j
+    nlinarith)
+  rw [hg, ← norm_pow, ← norm_mul, mul_div_assoc']
+  exact h
+
+/-- The jet numerator of `mGam`. -/
+def mGamNum (w : ℍ) : ℂ :=
+  -2 * E₄ w ^ 3 * theta2 w ^ 4 + E₄ w * E₆ w * ((theta3 w ^ 4) ^ 2 - (theta4 w ^ 4) ^ 2)
+
+/-- The jet numerator of `mY`. -/
+def mYNum (w : ℍ) : ℂ := -(E₄ w ^ 3 * theta2 w ^ 4) - E₄ w ^ 2 * E₆ w * L_S w
+
+lemma xJet_E₄_cube : XJet (fun z => E₄ z ^ 3) 1 0 720 :=
+  ((xJet_E₄.sq.mul xJet_E₄).congr_fun fun z => by ring).congr_abc (by norm_num) (by norm_num)
+    (by norm_num)
+
+lemma xJet_mGamNum : XJet mGamNum 0 0 0 :=
+  ((((xJet_E₄_cube.mul xJet_theta2_pow_four).const_mul (-2)).add
+    ((xJet_E₄.mul xJet_E₆).mul (xJet_theta3_pow_four.sq.sub xJet_theta4_pow_four.sq))).congr_fun
+      fun z => by unfold mGamNum; ring).congr_abc (by norm_num) (by norm_num) (by norm_num)
+
+lemma xJet_mYNum : XJet mYNum 0 0 0 :=
+  (((xJet_E₄_cube.mul xJet_theta2_pow_four).neg.sub
+    ((xJet_E₄.sq.mul xJet_E₆).mul xJet_L_S)).congr_fun
+      fun z => by unfold mYNum; ring).congr_abc (by norm_num) (by norm_num) (by norm_num)
+
+lemma mGam_eq (w : ℍ) : mGam w = mGamNum w / ModularForm.discriminant w ^ 2 := by
+  have hd := ModularForm.discriminant_ne_zero w
+  unfold mGam mGamNum jInv mb1 mb2; field_simp
+
+lemma mY_eq (w : ℍ) : mY w = mYNum w / ModularForm.discriminant w ^ 2 := by
+  have hd := ModularForm.discriminant_ne_zero w
+  unfold mY mYNum jInv mb1 mb0; field_simp
+
+/-- The three `w`-side factors grow at most like `e^{π Im w}`. -/
+theorem exists_bound_minus_w_factors :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ w : ℍ, 1 / 2 ≤ w.im →
+      ‖xn w‖ * ‖mGam w‖ ≤ M ∧ ‖xn w‖ * ‖mY w‖ ≤ M ∧
+        ‖xn w‖ * ‖mb1 w / ModularForm.discriminant w‖ ≤ M := by
+  obtain ⟨C1, hC1, h1⟩ := xJet_mGamNum.bound_x3
+  obtain ⟨C2, hC2, h2⟩ := xJet_mYNum.bound_x3
+  obtain ⟨C3, hC3, h3⟩ :=
+    (xJet_theta2_pow_four.neg.congr_abc (a' := 0) (by norm_num) rfl rfl).bound_x
+  have g1 := bound_div_disc_of_le hC1 1 3 2 0 (by norm_num) h1 mGam_eq
+  have g2 := bound_div_disc_of_le hC2 1 3 2 0 (by norm_num) h2 mY_eq
+  have g3 := bound_div_disc_of_le (f := fun w => -theta2 w ^ 4)
+    (g := fun w => mb1 w / ModularForm.discriminant w) hC3 1 1 1 0 (by norm_num)
+    (fun z hz => by simpa using h3 z hz) (fun w => by unfold mb1; ring)
+  refine ⟨C1 * (2 ^ 40) ^ 2 + C2 * (2 ^ 40) ^ 2 + C3 * (2 ^ 40) ^ 1, by positivity,
+    fun w hw => ?_⟩
+  have e1 := g1 w hw; have e2 := g2 w hw; have e3 := g3 w hw
+  simp only [pow_one, pow_zero, mul_one] at e1 e2 e3
+  refine ⟨by nlinarith [norm_nonneg (mGam w)], by nlinarith, by nlinarith⟩
+
+/-- `θ₃⁸ + θ₂⁸ - 2θ₄⁸`, the `L_S`-coefficient of `ψ₄`. -/
+def mQ4 (τ : ℍ) : ℂ := (theta3 τ ^ 4) ^ 2 + (theta2 τ ^ 4) ^ 2 - 2 * (theta4 τ ^ 4) ^ 2
+
+/-- `L`-part of the `τ`-factor `P`: `ψ₄ᴮ E₄² - ψ₂ᴮ E₄E₆` (vanishes to order `q`). -/
+def mPell (τ : ℍ) : ℂ := mP (psi2B τ) (psi4B τ) τ
+
+/-- `L_S`-part of the `τ`-factor `P`: `Q₄ E₄² + (θ₃⁴ + θ₂⁴) E₄E₆`. -/
+def mPls (τ : ℍ) : ℂ := mQ4 τ * E₄ τ ^ 2 + (theta3 τ ^ 4 + theta2 τ ^ 4) * (E₄ τ * E₆ τ)
+
+/-- `L(τ) - πiτ`. -/
+def ellT (τ : ℍ) : ℂ := L τ - π * I * (τ : ℂ)
+
+lemma psi2A_eq (τ : ℍ) :
+    psi2A τ = psi2B τ * ellT τ - (theta3 τ ^ 4 + theta2 τ ^ 4) * L_S τ := by
+  unfold psi2A psi2 psi2B ellT; ring
+
+lemma psi4A_eq (τ : ℍ) : psi4A τ = psi4B τ * ellT τ + mQ4 τ * L_S τ := by
+  unfold psi4A psi4 psi4B ellT mQ4; ring
+
+lemma mP_A_eq (τ : ℍ) :
+    mP (psi2A τ) (psi4A τ) τ = ellT τ * mPell τ + L_S τ * mPls τ := by
+  rw [psi2A_eq, psi4A_eq]; unfold mPell mPls mP; ring
+
+lemma mX_A_eq (τ : ℍ) :
+    mX 1 (psi2A τ) (psi4A τ) τ =
+      -3 * (ellT τ * (jInv τ * mPell τ) + L_S τ * (jInv τ * mPls τ)) +
+        1728 * psi4A τ * E₄ τ ^ 2 - 2 * 1728 * E₄ τ ^ 3 := by
+  have hd := ModularForm.discriminant_ne_zero τ
+  have hj : ModularForm.discriminant τ * jInv τ = E₄ τ ^ 3 := by unfold jInv; field_simp
+  unfold mX; rw [mP_A_eq, mul_assoc (2 * 1728 * 1 : ℂ), hj]; ring
+
+/-- The jet numerator `Δ · mX` of the `B`-row. -/
+def mXBNum (τ : ℍ) : ℂ :=
+  -3 * (E₄ τ ^ 3 * mPell τ) + 1728 * (ModularForm.discriminant τ * (psi4B τ * E₄ τ ^ 2))
+
+lemma mX_B_eq (τ : ℍ) :
+    mX 0 (psi2B τ) (psi4B τ) τ = mXBNum τ / ModularForm.discriminant τ ^ 1 := by
+  have hd := ModularForm.discriminant_ne_zero τ
+  unfold mX mXBNum mPell jInv; field_simp; ring
+
+lemma xJet_psi4B : XJet psi4B 2 0 (-288) :=
+  (((xJet_theta3_pow_four.sq.add xJet_theta4_pow_four.sq).sub
+    (xJet_theta2_pow_four.sq.const_mul 2)).congr_fun fun z => by unfold psi4B; ring).congr_abc
+      (by norm_num) (by norm_num) (by norm_num)
+
+lemma xJet_psi2B : XJet psi2B 2 0 48 :=
+  ((xJet_theta3_pow_four.add xJet_theta4_pow_four).congr_fun fun z => by unfold psi2B; ring)
+    |>.congr_abc (by norm_num) (by norm_num) (by norm_num)
+
+lemma xJet_mQ4 : XJet mQ4 (-1) 48 144 :=
+  (((xJet_theta3_pow_four.sq.add xJet_theta2_pow_four.sq).sub
+    (xJet_theta4_pow_four.sq.const_mul 2)).congr_fun fun z => by unfold mQ4; ring).congr_abc
+      (by norm_num) (by norm_num) (by norm_num)
+
+lemma xJet_mPell : XJet mPell 0 0 1152 :=
+  (((xJet_psi4B.mul xJet_E₄.sq).sub (xJet_psi2B.mul (xJet_E₄.mul xJet_E₆))).congr_fun
+    fun z => by unfold mPell mP; ring).congr_abc (by norm_num) (by norm_num) (by norm_num)
+
+lemma xJet_mPls : XJet mPls 0 72 (-576) :=
+  (((xJet_mQ4.mul xJet_E₄.sq).add ((xJet_theta3_pow_four.add xJet_theta2_pow_four).mul
+    (xJet_E₄.mul xJet_E₆))).congr_fun fun z => by unfold mPls; ring).congr_abc
+      (by norm_num) (by norm_num) (by norm_num)
+
+lemma xJet_mXBNum : XJet mXBNum 0 0 0 :=
+  ((((xJet_E₄_cube.mul xJet_mPell).const_mul (-3)).add
+    ((xJet_disc.mul (xJet_psi4B.mul xJet_E₄.sq)).const_mul 1728)).congr_fun
+      fun z => by unfold mXBNum; ring).congr_abc (by norm_num) (by norm_num) (by norm_num)
+
+/-- The `τ`-side factors: bounded in the `A`-row, `O(e^{-π Im τ})` in the `B`-row. -/
+theorem exists_bound_minus_tau_factors :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ τ : ℍ, 1 / 2 ≤ τ.im →
+      ‖mP (psi2A τ) (psi4A τ) τ‖ ≤ M ∧ ‖mX 1 (psi2A τ) (psi4A τ) τ‖ ≤ M ∧
+        ‖mP (psi2B τ) (psi4B τ) τ‖ ≤ M * ‖xn τ‖ ∧
+          ‖mX 0 (psi2B τ) (psi4B τ) τ‖ ≤ M * ‖xn τ‖ := by
+  obtain ⟨Cl, hCl, hl⟩ := exists_bound_L_sub_pi_I_mul_of_half_le
+  obtain ⟨P1, hP1, hp1⟩ := xJet_mPell.bound_x2
+  obtain ⟨P2, hP2, hp2⟩ := xJet_mPls.bound
+  obtain ⟨Q1, hQ1, hq1⟩ := xJet_psi4B.bound
+  obtain ⟨Q2, hQ2, hq2⟩ := xJet_mQ4.bound
+  obtain ⟨E1, hE1, he1⟩ := xJet_E₄.sq.bound
+  obtain ⟨E3, hE3, he3⟩ := xJet_E₄_cube.bound
+  obtain ⟨C1, hC1, h1⟩ := ((xJet_E₄_cube.mul xJet_mPell).congr_abc (b' := 0) (by norm_num)
+    (by norm_num) rfl).bound_x2
+  obtain ⟨C2, hC2, h2⟩ := ((xJet_E₄_cube.mul xJet_mPls).congr_abc (a' := 0) (by norm_num) rfl
+    rfl).bound_x
+  obtain ⟨C3, hC3, h3⟩ := xJet_mXBNum.bound_x3
+  have g1 := bound_div_disc_of_le (f := fun τ => E₄ τ ^ 3 * mPell τ)
+    (g := fun τ => jInv τ * mPell τ) hC1 0 2 1 0 (by norm_num)
+    h1 (fun τ => by unfold jInv; ring)
+  have g2 := bound_div_disc_of_le (f := fun τ => E₄ τ ^ 3 * mPls τ)
+    (g := fun τ => jInv τ * mPls τ) hC2 1 1 1 0 (by norm_num)
+    (fun z hz => by simpa using h2 z hz) (fun τ => by unfold jInv; ring)
+  have g3 := bound_div_disc_of_le hC3 0 3 1 1 (by norm_num) h3 mX_B_eq
+  set K1 := C1 * (2 ^ 40) ^ 1
+  set K2 := C2 * (2 ^ 40) ^ 1
+  set K3 := C3 * (2 ^ 40) ^ 1
+  set Mpsi := Q1 * Cl + Q2 * 81
+  refine ⟨Cl * P1 + 81 * P2 + 3 * (Cl * K1 + 81 * K2) + 1728 * Mpsi * E1 + 3456 * E3 + P1 + K3,
+    by positivity, fun τ hτ => ?_⟩
+  have hx0 := norm_nonneg (xn τ)
+  have hx1 := norm_xn_le_one hτ
+  have hLS : ‖L_S τ‖ ≤ 81 * ‖xn τ‖ := by
+    have := norm_L_S_le_of_half_le hτ; rwa [← norm_xn] at this
+  have hLS1 : ‖L_S τ‖ ≤ 81 :=
+    hLS.trans (by linarith [mul_le_mul_of_nonneg_left hx1 (by norm_num : (0 : ℝ) ≤ 81)])
+  have hell : ‖ellT τ‖ ≤ Cl := hl τ hτ
+  have hx2 : ‖xn τ‖ ^ 2 ≤ ‖xn τ‖ := by
+    rw [sq]; exact mul_le_of_le_one_right hx0 hx1
+  have hpell : ‖mPell τ‖ ≤ P1 * ‖xn τ‖ :=
+    (hp1 τ hτ).trans (mul_le_mul_of_nonneg_left hx2 hP1)
+  have hpell1 : ‖mPell τ‖ ≤ P1 := hpell.trans (mul_le_of_le_one_right hP1 hx1)
+  have e1 : ‖jInv τ * mPell τ‖ ≤ K1 := by simpa using g1 τ hτ
+  have e2 : ‖xn τ‖ * ‖jInv τ * mPls τ‖ ≤ K2 := by simpa using g2 τ hτ
+  have e3 : ‖mX 0 (psi2B τ) (psi4B τ) τ‖ ≤ K3 * ‖xn τ‖ := by simpa using g3 τ hτ
+  have hpsi : ‖psi4A τ‖ ≤ Mpsi := by
+    rw [psi4A_eq]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_mul, norm_mul]
+    exact add_le_add (mul_le_mul (hq1 τ hτ) hell (norm_nonneg _) hQ1)
+      (mul_le_mul (hq2 τ hτ) hLS1 (norm_nonneg _) hQ2)
+  have hP : ‖mP (psi2A τ) (psi4A τ) τ‖ ≤ Cl * P1 + 81 * P2 := by
+    rw [mP_A_eq]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_mul, norm_mul]
+    exact add_le_add (mul_le_mul hell hpell1 (norm_nonneg _) hCl.le)
+      (mul_le_mul hLS1 (hp2 τ hτ) (norm_nonneg _) (by norm_num))
+  have hX : ‖mX 1 (psi2A τ) (psi4A τ) τ‖ ≤
+      3 * (Cl * K1 + 81 * K2) + 1728 * Mpsi * E1 + 3456 * E3 := by
+    rw [mX_A_eq]
+    have t1 : ‖ellT τ * (jInv τ * mPell τ)‖ ≤ Cl * K1 := by
+      rw [norm_mul]; exact mul_le_mul hell e1 (norm_nonneg _) hCl.le
+    have t2 : ‖L_S τ * (jInv τ * mPls τ)‖ ≤ 81 * K2 := by
+      rw [norm_mul]
+      calc ‖L_S τ‖ * ‖jInv τ * mPls τ‖ ≤ 81 * ‖xn τ‖ * ‖jInv τ * mPls τ‖ := by gcongr
+        _ = 81 * (‖xn τ‖ * ‖jInv τ * mPls τ‖) := by ring
+        _ ≤ 81 * K2 := by gcongr
+    have t3 : ‖1728 * psi4A τ * E₄ τ ^ 2‖ ≤ 1728 * Mpsi * E1 := by
+      rw [norm_mul, norm_mul, Complex.norm_ofNat]
+      have := he1 τ hτ
+      gcongr
+    have t4 : ‖2 * 1728 * E₄ τ ^ 3‖ ≤ 3456 * E3 := by
+      rw [norm_mul, show (2 * 1728 : ℂ) = 3456 by norm_num, Complex.norm_ofNat]
+      have := he3 τ hτ; linarith
+    have t0 : ‖-3 * (ellT τ * (jInv τ * mPell τ) + L_S τ * (jInv τ * mPls τ))‖ ≤
+        3 * (Cl * K1 + 81 * K2) := by
+      rw [norm_mul, norm_neg, Complex.norm_ofNat]
+      have := norm_add_le (ellT τ * (jInv τ * mPell τ)) (L_S τ * (jInv τ * mPls τ))
+      linarith
+    have tA := norm_add_le (-3 * (ellT τ * (jInv τ * mPell τ) + L_S τ * (jInv τ * mPls τ)))
+      (1728 * psi4A τ * E₄ τ ^ 2)
+    exact (norm_sub_le _ _).trans (by linarith)
+  have hK1 : 0 ≤ Cl * K1 + 81 * K2 := by positivity
+  have p1 : 0 ≤ 1728 * Mpsi * E1 := by positivity
+  have p2 : 0 ≤ 3456 * E3 := by positivity
+  have p3 : 0 ≤ Cl * P1 + 81 * P2 := by positivity
+  have hK3 : 0 ≤ K3 := by positivity
+  refine ⟨by linarith, by linarith, ?_, ?_⟩
+  · have : ‖mP (psi2B τ) (psi4B τ) τ‖ = ‖mPell τ‖ := rfl
+    rw [this]; refine hpell.trans (mul_le_mul_of_nonneg_right ?_ hx0)
+    linarith
+  · refine e3.trans (mul_le_mul_of_nonneg_right ?_ hx0)
+    linarith
+
+private lemma norm_div_le_of_xn_bound {N u : ℂ} {K c : ℝ} {z : ℍ} (hc : 0 < c)
+    (hN : ‖N‖ * ‖xn z‖ ≤ K) (hu : c * Real.exp (2 * π * z.im) ≤ ‖u‖) :
+    ‖N / u‖ ≤ K / c * Real.exp (-π * z.im) := by
+  have he : 0 < Real.exp (2 * π * z.im) := Real.exp_pos _
+  have hu0 : 0 < ‖u‖ := lt_of_lt_of_le (by positivity) hu
+  have hK : 0 ≤ K := le_trans (by positivity) hN
+  rw [norm_xn] at hN
+  have hN' : ‖N‖ ≤ K * Real.exp (π * z.im) := by
+    have h1 : Real.exp (-π * z.im) * Real.exp (π * z.im) = 1 := by
+      rw [← Real.exp_add]; simp
+    calc ‖N‖ = ‖N‖ * Real.exp (-π * z.im) * Real.exp (π * z.im) := by
+          rw [mul_assoc, h1, mul_one]
+      _ ≤ K * Real.exp (π * z.im) := by gcongr
+  rw [norm_div, div_le_iff₀ hu0]
+  have h2 : Real.exp (π * z.im) = Real.exp (-π * z.im) * Real.exp (2 * π * z.im) := by
+    rw [← Real.exp_add]; congr 1; ring
+  calc ‖N‖ ≤ K * Real.exp (π * z.im) := hN'
+    _ = K / c * Real.exp (-π * z.im) * (c * Real.exp (2 * π * z.im)) := by
+        rw [h2]; field_simp
+    _ ≤ K / c * Real.exp (-π * z.im) * ‖u‖ := by gcongr
+
+/-- Minus-sector bounds from the `j`-denominator bound alone. -/
+theorem kernel_minus_bounds_of_jInv_bound {R c : ℝ} (hR : 0 ≤ R) (hc : 0 < c) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ z : ℍ, 1 / 2 ≤ τ.im → 1 / 2 ≤ z.im → |τ.re| ≤ R →
+      c * (Real.exp (2 * π * τ.im) + Real.exp (2 * π * z.im)) ≤ ‖jInv τ - jInv z‖ →
+      ‖AMinusKer τ z‖ ≤ C * Real.exp (-π * z.im) ∧
+      ‖BMinusKer τ z‖ ≤ C * Real.exp (-π * z.im) ∧
+      ‖PhiMinus τ z‖ ≤ C * Real.exp (-π * z.im) := by
+  obtain ⟨Mt, hMt, ht⟩ := exists_bound_minus_tau_factors
+  obtain ⟨Mw, hMw, hw⟩ := exists_bound_minus_w_factors
+  obtain ⟨D, hD, hDb⟩ := xJet_disc.bound
+  set KA := Mw * Mt + Mw * Mt + 3456 * D * Mw
+  set KB := Mw * Mt + Mw * Mt
+  set k := 1 / (1728 * π)
+  have hk : ‖-I / (1728 * π : ℂ)‖ = k := by
+    rw [norm_div, norm_neg, Complex.norm_I, norm_mul, Complex.norm_real, Complex.norm_ofNat,
+      Real.norm_of_nonneg Real.pi_pos.le]
+  refine ⟨k * (KA / c) + k * (KB / c) + π * k * ((R + 1) * KB / c) + 1, by positivity,
+    fun τ z hτ hz hre hD1 => ?_⟩
+  have hu : c * Real.exp (2 * π * z.im) ≤ ‖jInv τ - jInv z‖ :=
+    le_trans (by nlinarith [Real.exp_pos (2 * π * τ.im)]) hD1
+  have hne : jInv τ ≠ jInv z := fun h => by
+    rw [h, sub_self, norm_zero] at hu; linarith [mul_pos hc (Real.exp_pos (2 * π * z.im))]
+  obtain ⟨tP, tX, tPB, tXB⟩ := ht τ hτ
+  obtain ⟨wG, wY, w1⟩ := hw z hz
+  have hDt := hDb τ hτ
+  have hxt := norm_xn_le_one hτ
+  have hxt0 := norm_nonneg (xn τ)
+  have hxz0 := norm_nonneg (xn z)
+  -- the `A` numerator
+  have hNA : ‖mGam z * mP (psi2A τ) (psi4A τ) τ + mb1 z / ModularForm.discriminant z *
+      mX 1 (psi2A τ) (psi4A τ) τ + 2 * 1728 * 1 * ModularForm.discriminant τ * mY z‖ *
+        ‖xn z‖ ≤ KA := by
+    refine (mul_le_mul_of_nonneg_right norm_add₃_le hxz0).trans ?_
+    simp only [norm_mul, show ‖(2 * 1728 * 1 : ℂ)‖ = 3456 by norm_num]
+    have a1 := mul_le_mul wG tP (norm_nonneg _) hMw
+    have a2 := mul_le_mul w1 tX (norm_nonneg _) hMw
+    have a3 := mul_le_mul hDt wY (by positivity) hD
+    nlinarith
+  have hNB : ‖mGam z * mP (psi2B τ) (psi4B τ) τ + mb1 z / ModularForm.discriminant z *
+      mX 0 (psi2B τ) (psi4B τ) τ + 2 * 1728 * 0 * ModularForm.discriminant τ * mY z‖ *
+        ‖xn z‖ ≤ KB * ‖xn τ‖ := by
+    simp only [mul_zero, zero_mul, add_zero]
+    refine (mul_le_mul_of_nonneg_right (norm_add_le _ _) hxz0).trans ?_
+    simp only [norm_mul]
+    have a1 := mul_le_mul wG tPB (norm_nonneg _) hMw
+    have a2 := mul_le_mul w1 tXB (norm_nonneg _) hMw
+    nlinarith
+  have hA : ‖AMinusKer τ z‖ ≤ k * (KA / c) * Real.exp (-π * z.im) := by
+    change ‖minusForm 1 (psi2A τ) (psi4A τ) (mb0 z) (mb1 z) (mb2 z) τ z‖ ≤ _
+    rw [minusForm_eq_cusp _ _ _ hne, norm_mul, hk]
+    have h := norm_div_le_of_xn_bound hc hNA hu
+    calc k * _ ≤ k * (_ * Real.exp (-π * z.im)) := mul_le_mul_of_nonneg_left h (by positivity)
+      _ = _ := by ring
+  have hBraw : ‖BMinusKer τ z‖ ≤ k * (KB * ‖xn τ‖ / c) * Real.exp (-π * z.im) := by
+    change ‖minusForm 0 (psi2B τ) (psi4B τ) (mb0 z) (mb1 z) (mb2 z) τ z‖ ≤ _
+    rw [minusForm_eq_cusp _ _ _ hne, norm_mul, hk]
+    have h := norm_div_le_of_xn_bound hc hNB hu
+    calc k * _ ≤ k * (_ * Real.exp (-π * z.im)) := mul_le_mul_of_nonneg_left h (by positivity)
+      _ = _ := by ring
+  have hB : ‖BMinusKer τ z‖ ≤ k * (KB / c) * Real.exp (-π * z.im) := by
+    refine hBraw.trans ?_
+    gcongr
+    exact mul_le_of_le_one_right (by positivity) hxt
+  have hτB : ‖(τ : ℂ)‖ * ‖BMinusKer τ z‖ ≤ k * ((R + 1) * KB / c) * Real.exp (-π * z.im) := by
+    have h1 := norm_tau_le_exp_pi hR hre
+    have h2 : Real.exp (π * τ.im) * ‖xn τ‖ = 1 := by
+      rw [norm_xn, ← Real.exp_add]; simp
+    calc ‖(τ : ℂ)‖ * ‖BMinusKer τ z‖
+        ≤ ((R + 1) * Real.exp (π * τ.im)) * (k * (KB * ‖xn τ‖ / c) * Real.exp (-π * z.im)) := by
+          gcongr
+      _ = k * ((R + 1) * KB * (Real.exp (π * τ.im) * ‖xn τ‖) / c) * Real.exp (-π * z.im) := by
+          ring
+      _ = _ := by rw [h2, mul_one]
+  have hPhi : ‖PhiMinus τ z‖ ≤
+      (k * (KA / c) + π * k * ((R + 1) * KB / c)) * Real.exp (-π * z.im) := by
+    unfold PhiMinus
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_mul, norm_mul, norm_mul, Complex.norm_I, Complex.norm_real,
+      Real.norm_of_nonneg Real.pi_pos.le, mul_one]
+    have := mul_le_mul_of_nonneg_left hτB Real.pi_pos.le
+    nlinarith
+  have e0 : 0 < Real.exp (-π * z.im) := Real.exp_pos _
+  have p1 : 0 ≤ k * (KA / c) := by positivity
+  have p2 : 0 ≤ k * (KB / c) := by positivity
+  have p3 : 0 ≤ π * k * ((R + 1) * KB / c) := by positivity
+  refine ⟨hA.trans ?_, hB.trans ?_, hPhi.trans ?_⟩ <;>
+    exact mul_le_mul_of_nonneg_right (by linarith) e0.le
+
+/-- Minus-sector kernel bounds from the dimension-8 combined denominator bounds (only the
+`j`-denominator component is used). -/
+theorem kernel_minus_bounds_of_denom_bounds {R c : ℝ} (hR : 0 ≤ R) (hc : 0 < c) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ z : ℍ, 1 / 2 ≤ τ.im → 1 / 2 ≤ z.im → |τ.re| ≤ R →
+      CKMRVDimEightKernels.DenomLowerBound c τ z →
+      ‖AMinusKer τ z‖ ≤ C * Real.exp (-π * z.im) ∧
+      ‖BMinusKer τ z‖ ≤ C * Real.exp (-π * z.im) ∧
+      ‖PhiMinus τ z‖ ≤ C * Real.exp (-π * z.im) := by
+  obtain ⟨C, hC, h⟩ := kernel_minus_bounds_of_jInv_bound hR hc
+  exact ⟨C, hC, fun τ z hτ hz hre hD => h τ z hτ hz hre hD.1⟩
+
+/-- All six dimension-24 kernel bounds, in the shape of the dimension-8
+`CKMRVDimEightKernels.kernel_bounds_of_denom_bounds`. -/
+theorem kernel_bounds_of_denom_bounds {R c : ℝ} (hR : 0 ≤ R) (hc : 0 < c) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ z : ℍ, 1 / 2 ≤ τ.im → 1 / 2 ≤ z.im → |τ.re| ≤ R →
+      CKMRVDimEightKernels.DenomLowerBound c τ z →
+      ‖APlusKer τ z‖ ≤ C * Real.exp (-π * z.im) ∧
+      ‖BPlusKer τ z‖ ≤ C * Real.exp (-π * z.im) ∧
+      ‖PhiPlus τ z‖ ≤ C * Real.exp (-π * z.im) ∧
+      ‖AMinusKer τ z‖ ≤ C * Real.exp (-π * z.im) ∧
+      ‖BMinusKer τ z‖ ≤ C * Real.exp (-π * z.im) ∧
+      ‖PhiMinus τ z‖ ≤ C * Real.exp (-π * z.im) := by
+  obtain ⟨C₁, hC₁, hP⟩ := kernel_plus_bounds_of_denom_bounds hR hc
+  obtain ⟨C₂, hC₂, hM⟩ := kernel_minus_bounds_of_denom_bounds hR hc
+  refine ⟨max C₁ C₂, lt_of_lt_of_le hC₁ (le_max_left _ _), fun τ z hτ hz hre hD => ?_⟩
+  obtain ⟨h1, h2, h3⟩ := hP τ z hτ hz hre hD
+  obtain ⟨h4, h5, h6⟩ := hM τ z hτ hz hre hD
+  have he : 0 ≤ Real.exp (-π * z.im) := (Real.exp_pos _).le
+  exact ⟨h1.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) he),
+    h2.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) he),
+    h3.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) he),
+    h4.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) he),
+    h5.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) he),
+    h6.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) he)⟩
+
 
 end
 

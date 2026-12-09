@@ -337,4 +337,76 @@ info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.kernel_plus_bounds_
 #guard_msgs (whitespace := lax) in
 #print axioms kernel_plus_bounds_of_denom_bounds
 
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.xJet_L_S'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms xJet_L_S
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.xJet_lambda'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms xJet_lambda
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.minusForm_eq_cusp'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms minusForm_eq_cusp
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_bound_minus_w_factors'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_bound_minus_w_factors
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_bound_minus_tau_factors'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_bound_minus_tau_factors
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.kernel_minus_bounds_of_jInv_bound'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms kernel_minus_bounds_of_jInv_bound
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.kernel_minus_bounds_of_denom_bounds'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms kernel_minus_bounds_of_denom_bounds
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.kernel_bounds_of_denom_bounds'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms kernel_bounds_of_denom_bounds
+
 end MathlibExtTest.Analysis.Fourier.CKMRVDimTwentyFourKernels
