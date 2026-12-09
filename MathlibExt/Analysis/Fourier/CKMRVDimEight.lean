@@ -9364,4 +9364,170 @@ private lemma Sector.trectB_S_one_sub_three_halves (s : Sector) {τ : ℍ}
 
 end BResidue
 
+/-! ### Section 5E: the `U₂` formula on `hiStrip ∩ Ω_S`
+
+For `τ` in the strip `0 < Re τ < 1, Im τ > 11/10` with `Im (S • τ) > 7/10`,
+`τ⁻⁴ F_s(S • τ + 1) = -s F_s(τ) + πi U₂T_s(τ) + τ⁻⁴ e(S • τ + 1)`. On a small box it is the
+shift law of `F_s` at `S • τ`, the `S`-law of `F_s`, the `τ`-`S`-law of the `B` kernel
+(Section 5B) and the `B` residue identity (Section 5D); the identity theorem carries it to all
+of `hiStrip ∩ Ω_S`. -/
+
+section U2Formula
+
+private lemma u2_box_bounds {w : ℂ}
+    (hw : w ∈ Set.Ioo (1 / 8 : ℝ) (1 / 5) ×ℂ Set.Ioo (9 / 8 : ℝ) (6 / 5)) :
+    -3 / 4 < (-w⁻¹).re ∧ (-w⁻¹).re < -1 / 25 ∧ 7 / 10 < (-w⁻¹).im ∧ (-w⁻¹).im < 7 / 5 := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+  obtain ⟨hr, hi⟩ := neg_inv_re_im w
+  have hx2 : w.re ^ 2 < 1 / 25 := by nlinarith
+  have hx2' : 1 / 64 < w.re ^ 2 := by nlinarith
+  have hy2 : w.im ^ 2 < 36 / 25 := by nlinarith
+  have hy2' : 81 / 64 < w.im ^ 2 := by nlinarith
+  have hden : 0 < w.re ^ 2 + w.im ^ 2 := by linarith
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [hr, lt_div_iff₀ hden]; nlinarith
+  · rw [hr, div_lt_iff₀ hden]; nlinarith
+  · rw [hi, lt_div_iff₀ hden]; nlinarith
+  · rw [hi, div_lt_iff₀ hden]; nlinarith
+
+/-- The scalar bookkeeping behind `Sector.u2_box`. -/
+private lemma u2_alg {w A F Bt T1 e1 e0 ew σ : ℂ} (hw : w ≠ 0)
+    (hSlaw : (w ^ 4)⁻¹ * A = -σ * F + (σ * ew + (w ^ 4)⁻¹ * e0))
+    (hres : T1 - Bt = -(π * I) * ((σ * w ^ 4 / (π : ℂ) ^ 2) * ew)) :
+    (w ^ 4)⁻¹ * (A + π * I * (Bt + (π * I)⁻¹ * (e1 - e0))) =
+      -σ * F + π * I * ((w ^ 4)⁻¹ * T1) + (w ^ 4)⁻¹ * e1 := by
+  have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  have hT1 : T1 = Bt - π * I * ((σ * w ^ 4 / (π : ℂ) ^ 2) * ew) := by linear_combination hres
+  have hA : A = w ^ 4 * (-σ * F + (σ * ew + (w ^ 4)⁻¹ * e0)) := by
+    rw [← hSlaw]; field_simp
+  rw [hT1, hA]
+  field_simp
+  linear_combination (σ * ew * w ^ 4) * I_sq
+
+/-- The pointwise `U₂` formula on the box `1/8 < Re w < 1/5, 9/8 < Im w < 6/5`. -/
+private lemma Sector.u2_box (s : Sector) {w : ℂ}
+    (hw : w ∈ Set.Ioo (1 / 8 : ℝ) (1 / 5) ×ℂ Set.Ioo (9 / 8 : ℝ) (6 / 5)) (x : E8) :
+    (w ^ 4)⁻¹ * s.globF (-w⁻¹ + 1) x = -s.sign * s.globF w x + π * I * s.u2T w x +
+      (w ^ 4)⁻¹ * cexp (π * I * (-w⁻¹ + 1) * ((‖x‖ ^ 2 : ℝ) : ℂ)) := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hw
+  obtain ⟨g1, g2, g3, g4⟩ := u2_box_bounds hw
+  have hw0 : 0 < w.im := by linarith
+  have hw' : w ≠ 0 := fun h => by rw [h, Complex.zero_im] at hw0; exact lt_irrefl 0 hw0
+  have hS0 : 0 < (-w⁻¹).im := by linarith
+  have hτ : ((ofComplex w : ℍ) : ℂ) = w := coe_ofComplex hw0
+  have hSτ : ((ModularGroup.S • ofComplex w : ℍ) : ℂ) = -w⁻¹ := by rw [coe_S_smul, hτ]
+  have hτJ : ((ofComplex w : ℍ) : ℂ) ∈ junctionBox := by
+    rw [hτ]; exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+  have habs : |(-w⁻¹).re| = -(-w⁻¹).re := abs_of_neg (by linarith)
+  have hSoff : InLoOff ((ModularGroup.S • ofComplex w : ℍ) : ℂ) := by
+    rw [hSτ]; exact ⟨by rw [habs]; linarith, by rw [habs]; linarith, g3.le, g4.le⟩
+  have hr2 : (0 : ℝ) ≤ ‖x‖ ^ 2 := by positivity
+  have hSlaw := congrArg (fun f : 𝓢(E8, ℂ) => f x) (s.globF_S (τ := ofComplex w)
+    (by rw [← UpperHalfPlane.coe_im, hτ]; linarith)
+    (by rw [← UpperHalfPlane.coe_im, hSτ]; exact g3))
+  simp only [Sector.sErr, smul_apply, add_apply, smul_eq_mul, gaussianComplexSchwartz_apply,
+    hτ, hSτ] at hSlaw
+  have hB : s.globB (-w⁻¹) = s.bandB1 (-w⁻¹) := by
+    rw [s.globB_eq_bandB_sub g3 g4 0 (by simp only [Int.cast_zero, sub_zero]; rw [habs]; linarith),
+      Int.cast_zero, sub_zero]
+    exact s.bandB_eq_bandB1 (mem_box.mpr ⟨by linarith, g2, g3, g4⟩)
+  have hlo := s.loOffP_apply .B (τ := -w⁻¹) (by rw [habs]; linarith) (by rw [habs]; linarith)
+    g3.le g4.le x
+  rw [ofComplex_neg_inv hw0] at hlo
+  have hu2 := s.u2T_apply (τ := w) ⟨by linarith, by linarith, by linarith⟩ x
+  have hφ : s.u2Ker (ofComplex w) = fun z =>
+      (((ofComplex w : ℍ) : ℂ) ^ 4)⁻¹ * s.kerP .B (ModularGroup.S • ofComplex w) z := by
+    funext z; exact (s.Bker_tau_S_smul _ z).symm
+  have hg : (fun z : ℍ => s.sign * (z : ℂ) ^ 2 * s.u2Ker (ofComplex w) (ModularGroup.S • z)) =
+      fun z => (((ofComplex w : ℍ) : ℂ) ^ 4)⁻¹ * s.g3P .B (ModularGroup.S • ofComplex w) z := by
+    funext z; exact (s.g3B_tau_S_smul _ z).symm
+  rw [hg, hφ, TrectVal_const_mul] at hu2
+  have hres := s.trectB_S_one_sub_three_halves hτJ hSoff hr2
+  rw [hτ] at hres hu2
+  have hc1 : ((ofComplex (-w⁻¹ + 1) : ℍ) : ℂ) = -w⁻¹ + 1 := coe_ofComplex (by simpa using hS0)
+  have hc0 : ((ofComplex (-w⁻¹) : ℍ) : ℂ) = -w⁻¹ := coe_ofComplex hS0
+  rw [s.globF_add_one, add_apply, smul_apply, hB]
+  simp only [Sector.bandB1, corrB, add_apply, smul_apply, sub_apply, smul_eq_mul,
+    gaussianComplexSchwartz_apply, hc1, hc0]
+  rw [hlo, hu2]
+  exact u2_alg hw' hSlaw hres
+
+private lemma isOpen_hiStrip : IsOpen hiStrip :=
+  (isOpen_lt continuous_const Complex.continuous_im).inter
+    ((isOpen_lt continuous_const Complex.continuous_re).inter
+      (isOpen_lt Complex.continuous_re continuous_const))
+
+private lemma convex_hiStrip : Convex ℝ hiStrip := by
+  have e : hiStrip = {w : ℂ | 11 / 10 < w.im} ∩ ({w : ℂ | 0 < w.re} ∩ {w : ℂ | w.re < 1}) := rfl
+  rw [e]
+  exact (convex_halfSpace_im_gt _).inter
+    ((convex_halfSpace_re_gt _).inter (convex_halfSpace_re_lt _))
+
+/-- **The pointwise `U₂` formula on `hiStrip ∩ Ω_S`** (identity theorem from `Sector.u2_box`). -/
+private lemma Sector.u2_pt (s : Sector) {w : ℂ} (hw : w ∈ hiStrip ∩ omegaS) (x : E8) :
+    (w ^ 4)⁻¹ * s.globF (-w⁻¹ + 1) x = -s.sign * s.globF w x + π * I * s.u2T w x +
+      (w ^ 4)⁻¹ * cexp (π * I * (-w⁻¹ + 1) * ((‖x‖ ^ 2 : ℝ) : ℂ)) := by
+  have hopen : IsOpen (hiStrip ∩ omegaS) := isOpen_hiStrip.inter
+    ((isOpen_lt continuous_const Complex.continuous_im).inter Metric.isOpen_ball)
+  have hconn : IsPreconnected (hiStrip ∩ omegaS) :=
+    (convex_hiStrip.inter ((convex_halfSpace_im_gt _).inter (convex_ball _ _))).isPreconnected
+  have hne : ∀ w ∈ hiStrip ∩ omegaS, w ≠ 0 := fun w hw h => by
+    have := hw.1.1; rw [h, Complex.zero_im] at this; linarith
+  have hev0 : ∀ {G : ℂ → 𝓢(E8, ℂ)} {w : ℂ}, SchwartzHoloAt G w →
+      DifferentiableAt ℂ (fun w => G w x) w := fun h => by
+    simpa only [iteratedFDeriv_zero_apply] using h 0 x (fun _ => 0)
+  have hf : DifferentiableOn ℂ (fun w => (w ^ 4)⁻¹ * s.globF (-w⁻¹ + 1) x)
+      (hiStrip ∩ omegaS) := by
+    intro w hw
+    have hw0 := hne w hw
+    have hw4 : w ^ 4 ≠ 0 := pow_ne_zero 4 hw0
+    have hS : 7 / 10 < (-w⁻¹ + 1).im := by simpa using (mem_omegaS.mp hw.2).2
+    have hinv : DifferentiableAt ℂ (fun w : ℂ => -w⁻¹ + 1) w := by
+      fun_prop (disch := assumption)
+    have h1 : DifferentiableAt ℂ (fun w => s.globF (-w⁻¹ + 1) x) w :=
+      DifferentiableAt.comp (g := fun z => s.globF z x) w (hev0 (s.schwartzHoloAt_globF hS)) hinv
+    have h2 : DifferentiableAt ℂ (fun w : ℂ => (w ^ 4)⁻¹) w := by fun_prop (disch := assumption)
+    exact (h2.mul h1).differentiableWithinAt
+  have hg : DifferentiableOn ℂ (fun w => -s.sign * s.globF w x + π * I * s.u2T w x +
+      (w ^ 4)⁻¹ * cexp (π * I * (-w⁻¹ + 1) * ((‖x‖ ^ 2 : ℝ) : ℂ))) (hiStrip ∩ omegaS) := by
+    intro w hw
+    have hw0 := hne w hw
+    have hw4 : w ^ 4 ≠ 0 := pow_ne_zero 4 hw0
+    have h1 : DifferentiableAt ℂ (fun w => s.globF w x) w :=
+      hev0 (s.schwartzHoloAt_globF (by linarith [hw.1.1]))
+    have h2 : DifferentiableAt ℂ (fun w => s.u2T w x) w := hev0 (s.schwartzHoloAt_u2T hw.1)
+    have h3 : DifferentiableAt ℂ (fun w : ℂ =>
+        (w ^ 4)⁻¹ * cexp (π * I * (-w⁻¹ + 1) * ((‖x‖ ^ 2 : ℝ) : ℂ))) w := by
+      fun_prop (disch := assumption)
+    exact ((((differentiableAt_const _).mul h1).add
+      ((differentiableAt_const _).mul h2)).add h3).differentiableWithinAt
+  have hbox : Set.Ioo (1 / 8 : ℝ) (1 / 5) ×ℂ Set.Ioo (9 / 8 : ℝ) (6 / 5) ∈
+      𝓝 ((3 / 20 : ℂ) + (23 / 20 : ℂ) * I) :=
+    (isOpen_box _ _ _ _).mem_nhds (mem_box.mpr ⟨by simp; norm_num, by simp; norm_num,
+      by simp; norm_num, by simp; norm_num⟩)
+  have h0 : (3 / 20 : ℂ) + (23 / 20 : ℂ) * I ∈ hiStrip ∩ omegaS := by
+    have hb := mem_box.mp (mem_of_mem_nhds hbox)
+    obtain ⟨-, -, g3, -⟩ := u2_box_bounds (mem_of_mem_nhds hbox)
+    exact ⟨⟨by linarith [hb.2.2.1], by linarith [hb.1], by linarith [hb.2.1]⟩,
+      mem_omegaS.mpr ⟨by linarith [hb.2.2.1], g3⟩⟩
+  have hev : (fun w => (w ^ 4)⁻¹ * s.globF (-w⁻¹ + 1) x) =ᶠ[𝓝 ((3 / 20 : ℂ) + (23 / 20 : ℂ) * I)]
+      (fun w => -s.sign * s.globF w x + π * I * s.u2T w x +
+        (w ^ 4)⁻¹ * cexp (π * I * (-w⁻¹ + 1) * ((‖x‖ ^ 2 : ℝ) : ℂ))) := by
+    filter_upwards [hbox] with w hw using s.u2_box hw x
+  exact (hf.analyticOnNhd hopen).eqOn_of_preconnected_of_eventuallyEq (hg.analyticOnNhd hopen)
+    hconn h0 hev hw
+
+/-- **The `U₂` formula** on `hiStrip ∩ Ω_S`:
+`τ⁻⁴ F_s(S • τ + 1) = -s F_s(τ) + πi U₂T_s(τ) + τ⁻⁴ e(S • τ + 1)`. -/
+private lemma Sector.u2_formula (s : Sector) {w : ℂ} (hw : w ∈ hiStrip ∩ omegaS) :
+    (w ^ 4)⁻¹ • s.globF (-w⁻¹ + 1) = (-s.sign) • s.globF w + (π * I) • s.u2T w +
+      (w ^ 4)⁻¹ • gaussianComplexSchwartz (ofComplex (-w⁻¹ + 1)) := by
+  have hS : 0 < (-w⁻¹ + 1).im := by
+    have := (mem_omegaS.mp hw.2).2; simp only [Complex.add_im, Complex.one_im]; linarith
+  ext x
+  simp only [smul_apply, add_apply, smul_eq_mul, gaussianComplexSchwartz_apply, coe_ofComplex hS]
+  exact s.u2_pt hw x
+
+end U2Formula
+
 end MathlibExt.Analysis.Fourier.CKMRVDimEight
