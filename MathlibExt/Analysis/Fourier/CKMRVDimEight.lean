@@ -6499,6 +6499,196 @@ private lemma Sector.bandB2_eq_bandB3 (s : Sector) {τ : ℂ}
     rw [← s.hiB_eq_bandB2 (mem_box.mpr ⟨by linarith, h2, h3, h4⟩),
       ← s.hiB_eq_bandB3 (mem_box.mpr ⟨h1, by linarith, h3, h4⟩)]
 
+/-- The `B` family on the strip `|Re τ| < 7/8, 7/10 < Im τ < 7/5`, from the three pieces. -/
+private def Sector.bandB (s : Sector) (u : ℂ) : 𝓢(E8, ℂ) :=
+  if u.re < -1 / 20 then s.bandB1 u else if u.re < 1 / 20 then s.bandB2 u else s.bandB3 u
+
+private lemma Sector.bandB_eq_bandB1 (s : Sector) {u : ℂ}
+    (hu : u ∈ Set.Ioo (-7 / 8 : ℝ) (-1 / 25) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5)) :
+    s.bandB u = s.bandB1 u := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hu
+  unfold Sector.bandB
+  split_ifs with ha hb
+  · rfl
+  · exact s.bandB2_eq_bandB1 (mem_box.mpr ⟨by linarith, h2, h3, h4⟩)
+  · exact absurd (by linarith) hb
+
+private lemma Sector.bandB_eq_bandB2 (s : Sector) {u : ℂ}
+    (hu : u ∈ Set.Ioo (-2 / 25 : ℝ) (2 / 25) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5)) :
+    s.bandB u = s.bandB2 u := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hu
+  unfold Sector.bandB
+  split_ifs with ha hb
+  · exact (s.bandB2_eq_bandB1 (mem_box.mpr ⟨h1, by linarith, h3, h4⟩)).symm
+  · rfl
+  · exact (s.bandB2_eq_bandB3 (mem_box.mpr ⟨by linarith, h2, h3, h4⟩)).symm
+
+private lemma Sector.bandB_eq_bandB3 (s : Sector) {u : ℂ}
+    (hu : u ∈ Set.Ioo (1 / 25 : ℝ) (7 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5)) :
+    s.bandB u = s.bandB3 u := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hu
+  unfold Sector.bandB
+  split_ifs with ha hb
+  · exact absurd ha (by linarith)
+  · exact s.bandB2_eq_bandB3 (mem_box.mpr ⟨h1, by linarith, h3, h4⟩)
+  · rfl
+
+private lemma isOpen_box (a b c d : ℝ) : IsOpen (Set.Ioo a b ×ℂ Set.Ioo c d) :=
+  isOpen_Ioo.reProdIm isOpen_Ioo
+
+private lemma Sector.schwartzHoloAt_bandB (s : Sector) {u₀ : ℂ}
+    (hu₀ : u₀ ∈ Set.Ioo (-7 / 8 : ℝ) (7 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5)) :
+    SchwartzHoloAt s.bandB u₀ := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hu₀
+  rcases lt_or_ge u₀.re (-1 / 25) with ha | ha
+  · have hm : u₀ ∈ Set.Ioo (-7 / 8 : ℝ) (-1 / 25) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5) :=
+      mem_box.mpr ⟨h1, ha, h3, h4⟩
+    refine (s.schwartzHoloAt_bandB1 ⟨by rw [abs_of_neg (by linarith)]; linarith,
+      by rw [abs_of_neg (by linarith)]; linarith, h3, h4⟩).congr ?_
+    filter_upwards [(isOpen_box _ _ _ _).mem_nhds hm] with u hu
+    exact (s.bandB_eq_bandB1 hu).symm
+  rcases lt_or_ge u₀.re (1 / 25) with hb | hb
+  · have hm : u₀ ∈ Set.Ioo (-2 / 25 : ℝ) (2 / 25) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5) :=
+      mem_box.mpr ⟨by linarith, by linarith, h3, h4⟩
+    refine (s.schwartzHoloAt_bandB2 (abs_lt.mpr ⟨by linarith, by linarith⟩) h3 h4).congr ?_
+    filter_upwards [(isOpen_box _ _ _ _).mem_nhds hm] with u hu
+    exact (s.bandB_eq_bandB2 hu).symm
+  · have hm : u₀ ∈ Set.Ioo (1 / 50 : ℝ) (7 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5) :=
+      mem_box.mpr ⟨by linarith, h2, h3, h4⟩
+    rcases lt_or_ge u₀.re (2 / 25) with hc | hc
+    · have hm2 : u₀ ∈ Set.Ioo (-2 / 25 : ℝ) (2 / 25) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5) :=
+        mem_box.mpr ⟨by linarith, hc, h3, h4⟩
+      refine (s.schwartzHoloAt_bandB2 (abs_lt.mpr ⟨by linarith, hc⟩) h3 h4).congr ?_
+      filter_upwards [(isOpen_box _ _ _ _).mem_nhds hm2] with u hu
+      exact (s.bandB_eq_bandB2 hu).symm
+    · have hm3 : u₀ ∈ Set.Ioo (1 / 25 : ℝ) (7 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5) :=
+        mem_box.mpr ⟨by linarith, h2, h3, h4⟩
+      refine (s.schwartzHoloAt_bandB3 ⟨by rw [abs_of_pos (by linarith)]; linarith,
+        by rw [abs_of_pos (by linarith)]; linarith, h3, h4⟩).congr ?_
+      filter_upwards [(isOpen_box _ _ _ _).mem_nhds hm3] with u hu
+      exact (s.bandB_eq_bandB3 hu).symm
+
+/-- `bandB` is `1`-periodic where both points lie in the strip. -/
+private lemma Sector.bandB_add_one (s : Sector) {u : ℂ}
+    (hu : u ∈ Set.Ioo (-7 / 8 : ℝ) (7 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5))
+    (hu1 : u + 1 ∈ Set.Ioo (-7 / 8 : ℝ) (7 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5)) :
+    s.bandB (u + 1) = s.bandB u := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hu
+  obtain ⟨g1, g2, -, -⟩ := mem_box.mp hu1
+  simp only [Complex.add_re, Complex.one_re] at g1 g2
+  rw [s.bandB_eq_bandB3 (mem_box.mpr ⟨by simp; linarith, by simp; linarith, by simpa using h3,
+      by simpa using h4⟩),
+    s.bandB3_eq_bandB1_sub_one (mem_box.mpr ⟨by simp; linarith, by simp; linarith,
+      by simpa using h3, by simpa using h4⟩), add_sub_cancel_right,
+    s.bandB_eq_bandB1 (mem_box.mpr ⟨h1, by linarith, h3, h4⟩)]
+
+/-- `bandB` agrees with `B_hi` on the top of the strip. -/
+private lemma Sector.hiB_eq_bandB (s : Sector) {u : ℂ}
+    (hu : u ∈ Set.Ioo (-7 / 8 : ℝ) (7 / 8) ×ℂ Set.Ioo (11 / 10 : ℝ) (7 / 5)) :
+    s.hiP .B u = s.bandB u := by
+  obtain ⟨h1, h2, h3, h4⟩ := mem_box.mp hu
+  rcases lt_or_ge u.re (-1 / 25) with ha | ha
+  · rw [s.bandB_eq_bandB1 (mem_box.mpr ⟨h1, ha, by linarith, h4⟩)]
+    exact s.hiB_eq_bandB1 (mem_box.mpr ⟨h1, ha, h3, h4⟩)
+  rcases lt_or_ge u.re (2 / 25) with hb | hb
+  · rw [s.bandB_eq_bandB2 (mem_box.mpr ⟨by linarith, hb, by linarith, h4⟩)]
+    exact s.hiB_eq_bandB2 (mem_box.mpr ⟨by linarith, hb, h3, h4⟩)
+  · rw [s.bandB_eq_bandB3 (mem_box.mpr ⟨by linarith, h2, by linarith, h4⟩)]
+    exact s.hiB_eq_bandB3 (mem_box.mpr ⟨by linarith, h2, h3, h4⟩)
+
+/-- The integer shift bringing `Re τ` into `[-1/2, 1/2)`. -/
+private def reShift (τ : ℂ) : ℤ := ⌊τ.re + 1 / 2⌋
+
+private lemma reShift_bounds (τ : ℂ) :
+    -1 / 2 ≤ (τ - reShift τ).re ∧ (τ - reShift τ).re < 1 / 2 := by
+  have h1 := Int.floor_le (τ.re + 1 / 2)
+  have h2 := Int.lt_floor_add_one (τ.re + 1 / 2)
+  simp only [reShift, Complex.sub_re, Complex.intCast_re]
+  constructor <;> linarith
+
+private lemma reShift_add_one (τ : ℂ) : reShift (τ + 1) = reShift τ + 1 := by
+  simp only [reShift, Complex.add_re, Complex.one_re]
+  rw [show τ.re + 1 + 1 / 2 = (τ.re + 1 / 2) + 1 by ring, Int.floor_add_one]
+
+/-- **The global `B` family** on `{Im τ > 7/10}`: `B_hi` above `11/10`, and the `1`-periodic
+extension of `bandB` below. -/
+private def Sector.globB (s : Sector) (τ : ℂ) : 𝓢(E8, ℂ) :=
+  if 11 / 10 < τ.im then s.hiP .B τ else s.bandB (τ - reShift τ)
+
+private lemma Sector.globB_add_one (s : Sector) (τ : ℂ) :
+    s.globB (τ + 1) = s.globB τ := by
+  unfold Sector.globB
+  have him1 : (τ + 1).im = τ.im := by simp
+  rw [him1]
+  split_ifs with h
+  · exact s.hiP_add_one (p := .B) (by decide) h.le
+  · rw [reShift_add_one]; push_cast; ring_nf
+
+private lemma Sector.globB_eq_hiB (s : Sector) {τ : ℂ} (him : 11 / 10 < τ.im) :
+    s.globB τ = s.hiP .B τ := by
+  unfold Sector.globB; rw [ite_eq_left him]
+
+/-- On `Im τ < 7/5`, `globB` is `bandB` after any integer shift that lands in the strip. -/
+private lemma Sector.globB_eq_bandB_sub (s : Sector) {τ : ℂ} (him₁ : 7 / 10 < τ.im)
+    (him₂ : τ.im < 7 / 5) (m : ℤ) (hm : |(τ - m).re| < 3 / 4) :
+    s.globB τ = s.bandB (τ - m) := by
+  have hre := abs_lt.mp hm
+  have hsub_im : (τ - m).im = τ.im := by simp
+  have hstrip : τ - m ∈ Set.Ioo (-7 / 8 : ℝ) (7 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5) :=
+    mem_box.mpr ⟨by linarith, by linarith, by rw [hsub_im]; exact him₁,
+      by rw [hsub_im]; exact him₂⟩
+  unfold Sector.globB
+  split_ifs with h
+  · have hp := s.hiP_add_int (p := .B) (by decide) (w := τ - m) (by rw [hsub_im]; exact h.le) m
+    rw [sub_add_cancel] at hp
+    rw [hp]
+    exact s.hiB_eq_bandB (mem_box.mpr ⟨by linarith, by linarith, by rw [hsub_im]; exact h,
+      by rw [hsub_im]; exact him₂⟩)
+  · obtain ⟨hb1, hb2⟩ := reShift_bounds τ
+    have hk : ((reShift τ : ℤ) : ℝ) - m < 2 ∧ (-2 : ℝ) < ((reShift τ : ℤ) : ℝ) - m := by
+      simp only [Complex.sub_re, Complex.intCast_re] at hb1 hb2 hre
+      constructor <;> linarith
+    have hk' : reShift τ - m < 2 ∧ -2 < reShift τ - m :=
+      ⟨by exact_mod_cast hk.1, by exact_mod_cast hk.2⟩
+    have hsub_im' : (τ - reShift τ).im = τ.im := by simp
+    have hs : τ - reShift τ ∈ Set.Ioo (-7 / 8 : ℝ) (7 / 8) ×ℂ Set.Ioo (7 / 10 : ℝ) (7 / 5) :=
+      mem_box.mpr ⟨by linarith, by linarith, by rw [hsub_im']; exact him₁,
+        by rw [hsub_im']; exact him₂⟩
+    have hcases : reShift τ = m ∨ reShift τ = m + 1 ∨ reShift τ + 1 = m := by omega
+    rcases hcases with e | e | e
+    · rw [e]
+    · -- `τ - m = (τ - reShift τ) + 1`
+      have e' : τ - (m : ℂ) = (τ - reShift τ) + 1 := by rw [e]; push_cast; ring
+      rw [e', s.bandB_add_one hs (by rw [← e']; exact hstrip)]
+    · have e' : τ - (reShift τ : ℂ) = (τ - m) + 1 := by rw [← e]; push_cast; ring
+      rw [e', s.bandB_add_one hstrip (by rw [← e']; exact hs)]
+
+/-- `globB` is holomorphic on `{Im τ > 7/10}`. -/
+private lemma Sector.schwartzHoloAt_globB (s : Sector) {w₀ : ℂ} (him : 7 / 10 < w₀.im) :
+    SchwartzHoloAt s.globB w₀ := by
+  rcases lt_or_ge (11 / 10) w₀.im with h | h
+  · refine (s.schwartzHoloAt_hiB h).congr ?_
+    filter_upwards [(isOpen_lt continuous_const Complex.continuous_im).mem_nhds h] with w hw
+    exact (s.globB_eq_hiB hw).symm
+  · set m := reShift w₀
+    obtain ⟨hb1, hb2⟩ := reShift_bounds w₀
+    have hsub_im : (w₀ - m).im = w₀.im := by simp
+    have hbandB : SchwartzHoloAt (fun w => s.bandB (w - m)) w₀ := by
+      intro q x v
+      exact (s.schwartzHoloAt_bandB (mem_box.mpr ⟨by linarith, by linarith,
+        by rw [hsub_im]; exact him, by rw [hsub_im]; linarith⟩) q x v).comp w₀
+          (differentiableAt_id.sub_const _)
+    refine hbandB.congr ?_
+    let U : Set ℂ := {w | |(w - m).re| < 3 / 4 ∧ 7 / 10 < w.im ∧ w.im < 7 / 5}
+    have hU : IsOpen U :=
+      (isOpen_lt (continuous_abs.comp (Complex.continuous_re.comp
+        (continuous_id.sub continuous_const))) continuous_const).inter
+        ((isOpen_lt continuous_const Complex.continuous_im).inter
+          (isOpen_lt Complex.continuous_im continuous_const))
+    have hw₀ : w₀ ∈ U := ⟨abs_lt.mpr ⟨by linarith, by linarith⟩, him, by linarith⟩
+    filter_upwards [hU.mem_nhds hw₀] with w hw
+    exact (s.globB_eq_bandB_sub hw.2.1 hw.2.2 m hw.1).symm
+
 end BandFamily
 
 end
