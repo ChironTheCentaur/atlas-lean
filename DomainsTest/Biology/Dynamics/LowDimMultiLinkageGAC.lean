@@ -21,7 +21,8 @@ import Mathlib.Tactic.NormNum
 We instantiate `Domains.Biology.Dynamics.LowDimMultiLinkageGAC` on the network
 `A ⇌ B, 2A ⇌ 2B`, which has two linkage classes (so the single-linkage-class theorem does not
 apply) and a one-dimensional stoichiometric subspace, and we guard `#print axioms` on every main
-theorem of the module, including the dimension-three reduction to `EdgeRepulsion`.
+theorem of the module, including the dimension-three reduction to `EdgeRepulsion` (boundary-cone
+edges only; interior-cone edges are proved, `transverseRepulsive_of_cone`).
 -/
 
 public section
@@ -144,6 +145,22 @@ info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.transverseRepulsive_of_pro
 -/
 #guard_msgs in
 #print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.transverseRepulsive_of_proportional
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_sum_massActionField_nonneg_of_bounds' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_sum_massActionField_nonneg_of_bounds
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.transverseRepulsive_of_cone' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.transverseRepulsive_of_cone
 
 /--
 info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.no_boundary_clusterPt_of_transverseRepulsive' depends on axioms: [propext,

@@ -34,8 +34,12 @@ two, with **any number of linkage classes**:
 In stoichiometric dimension at most three (Pantea 2012, Theorem 6.3), the same conclusions
 (`no_boundary_clusterPt_of_finrank_le_three`, `persistent_of_finrank_le_three`,
 `tendsto_equilibrium_of_finrank_le_three`) are proved from one named hypothesis,
-`EdgeRepulsion N k`: every codimension-two coordinate face is transversally repulsive
-(`TransverseRepulsive`, the statement of Pantea's Lemma 6.1). The general reduction, in any
+`EdgeRepulsion N k`: every codimension-two coordinate face whose transverse cone touches the
+boundary of `ℝ≥0^W` is transversally repulsive (`TransverseRepulsive`, the statement of Pantea's
+Lemma 6.1). Codimension-two faces with an interior transverse cone (`InteriorCone`) are proved
+repulsive for every weakly reversible network (`transverseRepulsive_of_cone`, any dimension, from
+the cone form `exists_sum_massActionField_nonneg_of_bounds` of the degree lemma). The general
+reduction, in any
 dimension, is `no_boundary_clusterPt_of_transverseRepulsive`: if every non-vertex coordinate face
 is transversally repulsive, there are no boundary ω-limit points; persistence then gives
 convergence (`persistent_of_forall_clusterPt_pos`, `tendsto_equilibrium_of_persistent`).
@@ -358,51 +362,95 @@ theorem exists_reaction_of_reflTransGen (N : ReactionNetwork S ρ) (W : Finset S
       · obtain ⟨r, rfl, rfl⟩ := hac
         exact ⟨r, ha, by omega⟩
 
-/-- **Transverse growth near a facet.** For a weakly reversible network with positive rate
-constants, let the concentrations on the species of `W` be `lam • d` with `d > 0` on `W`, and
-let the other species lie in `[m, M]` with `m > 0`. Then for all small `lam > 0` the total
-`W`-mass `∑_{s ∈ W} x_s` does not decrease: the reactions of smallest `W`-degree that change the
-`W`-mass all increase it (weak reversibility), and they dominate. -/
-theorem exists_sum_massActionField_nonneg (N : ReactionNetwork S ρ)
+/-- **Transverse growth near a face, cone form.** For a weakly reversible network with positive
+rate constants, let the concentrations on the species of `W` lie between `lam • dlo` and
+`lam • dhi` with `dlo > 0` on `W`, and let the other species lie in `[m, M]` with `m > 0`. Then
+for all small `lam > 0` the total `W`-mass `∑_{s ∈ W} x_s` does not decrease: the reactions of
+smallest `W`-degree that change the `W`-mass all increase it (weak reversibility), and they
+dominate, since every monomial of `W`-degree `D` is between two multiples of `lam ^ D`. -/
+theorem exists_sum_massActionField_nonneg_of_bounds (N : ReactionNetwork S ρ)
     (hwr : N.IsWeaklyReversible) {k : ρ → ℝ} (hk : ∀ r, 0 < k r) (W : Finset S)
-    {d : S → ℝ} (hd : ∀ s ∈ W, 0 < d s) {m M : ℝ} (hm : 0 < m) (hmM : m ≤ M) :
-    ∃ δ > 0, ∀ (x : S → ℝ) (lam : ℝ), 0 < lam → lam < δ → (∀ s ∈ W, x s = lam * d s) →
+    {dlo dhi : S → ℝ} (hdlo : ∀ s ∈ W, 0 < dlo s) (hdhi : ∀ s ∈ W, 0 ≤ dhi s)
+    {m M : ℝ} (hm : 0 < m) (hmM : m ≤ M) :
+    ∃ δ > 0, ∀ (x : S → ℝ) (lam : ℝ), 0 < lam → lam < δ →
+      (∀ s ∈ W, lam * dlo s ≤ x s ∧ x s ≤ lam * dhi s) →
       (∀ s ∉ W, m ≤ x s ∧ x s ≤ M) → 0 ≤ ∑ s ∈ W, N.massActionField k x s := by
   classical
   let deg : ρ → ℕ := fun r => ∑ s ∈ W, N.src r s
   let Δ : ρ → ℝ := fun r => ∑ s ∈ W, ((N.prod r s : ℝ) - N.src r s)
   have hΔ : ∀ r, Δ r = ((∑ s ∈ W, N.prod r s : ℕ) : ℝ) - ((deg r : ℕ) : ℝ) := fun r => by
     simp only [Δ, deg, Finset.sum_sub_distrib, Nat.cast_sum]
-  let cW : ρ → ℝ := fun r => k r * ∏ s ∈ W, d s ^ N.src r s
-  have hcW : ∀ r, 0 < cW r := fun r =>
-    mul_pos (hk r) (Finset.prod_pos fun s hs => pow_pos (hd s hs) _)
-  let lo : ρ → ℝ := fun r => cW r * ∏ s ∈ Wᶜ, m ^ N.src r s
-  let hi : ρ → ℝ := fun r => cW r * ∏ s ∈ Wᶜ, M ^ N.src r s
+  let lo : ρ → ℝ := fun r =>
+    k r * (∏ s ∈ W, dlo s ^ N.src r s) * ∏ s ∈ Wᶜ, m ^ N.src r s
+  let hi : ρ → ℝ := fun r =>
+    k r * (∏ s ∈ W, dhi s ^ N.src r s) * ∏ s ∈ Wᶜ, M ^ N.src r s
   have hlo : ∀ r, 0 < lo r := fun r =>
-    mul_pos (hcW r) (Finset.prod_pos fun s _ => pow_pos hm _)
+    mul_pos (mul_pos (hk r) (Finset.prod_pos fun s hs => pow_pos (hdlo s hs) _))
+      (Finset.prod_pos fun s _ => pow_pos hm _)
+  have hhi : ∀ r, 0 ≤ hi r := fun r =>
+    mul_nonneg (mul_nonneg (hk r).le (Finset.prod_nonneg fun s hs => pow_nonneg (hdhi s hs) _))
+      (Finset.prod_nonneg fun s _ => pow_nonneg (hm.trans_le hmM).le _)
   -- the rewritten sum
-  have hsumeq : ∀ (x : S → ℝ) (lam : ℝ), (∀ s ∈ W, x s = lam * d s) →
-      ∑ s ∈ W, N.massActionField k x s =
-        ∑ r, (cW r * ∏ s ∈ Wᶜ, x s ^ N.src r s) * lam ^ deg r * Δ r := by
-    intro x lam hxW
+  let A : (S → ℝ) → ρ → ℝ := fun x r => k r * ∏ s, x s ^ N.src r s
+  have hsumeq : ∀ x : S → ℝ, ∑ s ∈ W, N.massActionField k x s = ∑ r, A x r * Δ r := by
+    intro x
     unfold massActionField
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun r _ => ?_
     rw [← Finset.mul_sum]
-    have hP : ∏ s, x s ^ N.src r s =
-        (∏ s ∈ W, d s ^ N.src r s) * lam ^ deg r * ∏ s ∈ Wᶜ, x s ^ N.src r s := by
-      rw [← Finset.prod_mul_prod_compl W]
-      congr 1
-      rw [Finset.prod_congr rfl fun s hs => by rw [hxW s hs, mul_pow],
-        Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, mul_comm]
-    rw [hP]
-    simp only [cW, Δ]
-    ring
+  -- monomial bounds
+  have hA : ∀ (x : S → ℝ) (lam : ℝ), 0 < lam →
+      (∀ s ∈ W, lam * dlo s ≤ x s ∧ x s ≤ lam * dhi s) →
+      (∀ s ∉ W, m ≤ x s ∧ x s ≤ M) → ∀ r,
+        lo r * lam ^ deg r ≤ A x r ∧ A x r ≤ hi r * lam ^ deg r := by
+    intro x lam hlam hxW hxWc r
+    have hsplit : ∏ s, x s ^ N.src r s =
+        (∏ s ∈ W, x s ^ N.src r s) * ∏ s ∈ Wᶜ, x s ^ N.src r s :=
+      (Finset.prod_mul_prod_compl W _).symm
+    have hpw : ∀ d : S → ℝ, ∏ s ∈ W, (lam * d s) ^ N.src r s =
+        lam ^ deg r * ∏ s ∈ W, d s ^ N.src r s := fun d => by
+      rw [Finset.prod_congr rfl fun s _ => mul_pow lam (d s) (N.src r s),
+        Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
+    have hW1 : ∏ s ∈ W, (lam * dlo s) ^ N.src r s ≤ ∏ s ∈ W, x s ^ N.src r s :=
+      Finset.prod_le_prod₀ (fun s hs => pow_nonneg (mul_pos hlam (hdlo s hs)).le _)
+        fun s hs => pow_le_pow_left₀ (mul_pos hlam (hdlo s hs)).le (hxW s hs).1 _
+    have hW2 : ∏ s ∈ W, x s ^ N.src r s ≤ ∏ s ∈ W, (lam * dhi s) ^ N.src r s :=
+      Finset.prod_le_prod₀
+        (fun s hs => pow_nonneg ((mul_pos hlam (hdlo s hs)).le.trans (hxW s hs).1) _)
+        fun s hs => pow_le_pow_left₀ ((mul_pos hlam (hdlo s hs)).le.trans (hxW s hs).1)
+          (hxW s hs).2 _
+    have hC1 : ∏ s ∈ Wᶜ, m ^ N.src r s ≤ ∏ s ∈ Wᶜ, x s ^ N.src r s :=
+      Finset.prod_le_prod₀ (fun s _ => pow_nonneg hm.le _)
+        fun s hs => pow_le_pow_left₀ hm.le (hxWc s (Finset.mem_compl.1 hs)).1 _
+    have hC2 : ∏ s ∈ Wᶜ, x s ^ N.src r s ≤ ∏ s ∈ Wᶜ, M ^ N.src r s :=
+      Finset.prod_le_prod₀
+        (fun s hs => pow_nonneg (hm.le.trans (hxWc s (Finset.mem_compl.1 hs)).1) _)
+        fun s hs => pow_le_pow_left₀ (hm.le.trans (hxWc s (Finset.mem_compl.1 hs)).1)
+          (hxWc s (Finset.mem_compl.1 hs)).2 _
+    rw [hpw] at hW1 hW2
+    have hWn : 0 ≤ lam ^ deg r * ∏ s ∈ W, dlo s ^ N.src r s :=
+      mul_nonneg (pow_nonneg hlam.le _) (Finset.prod_nonneg fun s hs => pow_nonneg (hdlo s hs).le _)
+    have hCn : 0 ≤ ∏ s ∈ Wᶜ, m ^ N.src r s := Finset.prod_nonneg fun s _ => pow_nonneg hm.le _
+    have hXn : 0 ≤ ∏ s ∈ W, x s ^ N.src r s := hWn.trans hW1
+    have hYn : 0 ≤ ∏ s ∈ Wᶜ, x s ^ N.src r s := hCn.trans hC1
+    have hk0 := (hk r).le
+    simp only [A, hsplit, lo, hi]
+    constructor
+    · have := mul_le_mul hW1 hC1 hCn hXn
+      have := mul_le_mul_of_nonneg_left this hk0
+      linarith [show k r * (∏ s ∈ W, dlo s ^ N.src r s) * (∏ s ∈ Wᶜ, m ^ N.src r s) *
+        lam ^ deg r = k r * ((lam ^ deg r * ∏ s ∈ W, dlo s ^ N.src r s) *
+        ∏ s ∈ Wᶜ, m ^ N.src r s) by ring]
+    · have := mul_le_mul hW2 hC2 hYn (hXn.trans hW2)
+      have := mul_le_mul_of_nonneg_left this hk0
+      linarith [show k r * (∏ s ∈ W, dhi s ^ N.src r s) * (∏ s ∈ Wᶜ, M ^ N.src r s) *
+        lam ^ deg r = k r * ((lam ^ deg r * ∏ s ∈ W, dhi s ^ N.src r s) *
+        ∏ s ∈ Wᶜ, M ^ N.src r s) by ring]
   let E : Finset ρ := univ.filter fun r => ∑ s ∈ W, N.prod r s ≠ deg r
   by_cases hE : E.Nonempty
   swap
-  · refine ⟨1, one_pos, fun x lam _ _ hxW _ => ?_⟩
-    rw [hsumeq x lam hxW]
+  · refine ⟨1, one_pos, fun x lam _ _ _ _ => ?_⟩
+    rw [hsumeq x]
     refine le_of_eq (Finset.sum_eq_zero fun r _ => ?_).symm
     have hr : ∑ s ∈ W, N.prod r s = deg r := by
       by_contra hne
@@ -420,8 +468,6 @@ theorem exists_sum_massActionField_nonneg (N : ReactionNetwork S ρ)
       exists_reaction_of_reflTransGen N W (hwr r) hlt (by simp only [hrD, deg] at *; omega)
     have hr'E : r' ∈ E := Finset.mem_filter.2 ⟨Finset.mem_univ r', hr'ne⟩
     exact absurd (hr₀min r' hr'E) (by simp only [deg] at hr'D ⊢; omega)
-  have hhi : ∀ r, 0 ≤ hi r := fun r =>
-    mul_nonneg (hcW r).le (Finset.prod_nonneg fun s _ => pow_nonneg (hm.trans_le hmM).le _)
   let H : ℝ := ∑ r, hi r * |Δ r|
   have hH : 0 ≤ H := Finset.sum_nonneg fun r _ => mul_nonneg (hhi r) (abs_nonneg _)
   refine ⟨min 1 (lo r₀ / (H + 1)), lt_min one_pos (div_pos (hlo r₀) (by linarith)),
@@ -431,66 +477,53 @@ theorem exists_sum_massActionField_nonneg (N : ReactionNetwork S ρ)
     have h1 : lam < lo r₀ / (H + 1) := hlamδ.trans_le (min_le_right _ _)
     rw [lt_div_iff₀ (by linarith)] at h1
     nlinarith
-  rw [hsumeq x lam hxW]
-  let a : ρ → ℝ := fun r => cW r * ∏ s ∈ Wᶜ, x s ^ N.src r s
-  have hxpos : ∀ s ∈ Wᶜ, 0 < x s := fun s hs =>
-    hm.trans_le (hxWc s (Finset.mem_compl.1 hs)).1
-  have ha_lo : ∀ r, lo r ≤ a r := fun r =>
-    mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (fun s _ => pow_nonneg hm.le _)
-      fun s hs => pow_le_pow_left₀ hm.le (hxWc s (Finset.mem_compl.1 hs)).1 _) (hcW r).le
-  have ha_hi : ∀ r, a r ≤ hi r := fun r =>
-    mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀
-      (fun s hs => pow_nonneg (hxpos s hs).le _)
-      fun s hs => pow_le_pow_left₀ (hxpos s hs).le (hxWc s (Finset.mem_compl.1 hs)).2 _)
-      (hcW r).le
-  have ha_nn : ∀ r, 0 ≤ a r := fun r => (hlo r).le.trans (ha_lo r)
+  rw [hsumeq x]
+  have hb := hA x lam hlam hxW hxWc
   -- lower bound for the minimal reaction
-  have hr₀ : lo r₀ * lam ^ D ≤ a r₀ * lam ^ deg r₀ * Δ r₀ := by
+  have hr₀ : lo r₀ * lam ^ D ≤ A x r₀ * Δ r₀ := by
     have hgt := hpos r₀ hr₀E rfl
     have hΔ1 : 1 ≤ Δ r₀ := by
       rw [hΔ r₀]
       have : ((deg r₀ : ℕ) : ℝ) + 1 ≤ ((∑ s ∈ W, N.prod r₀ s : ℕ) : ℝ) := by
         exact_mod_cast hgt
       linarith
-    have hp : 0 ≤ lam ^ D := pow_nonneg hlam.le _
-    calc lo r₀ * lam ^ D ≤ a r₀ * lam ^ D := mul_le_mul_of_nonneg_right (ha_lo r₀) hp
-      _ = a r₀ * lam ^ D * 1 := (mul_one _).symm
-      _ ≤ a r₀ * lam ^ deg r₀ * Δ r₀ :=
-          mul_le_mul_of_nonneg_left hΔ1 (mul_nonneg (ha_nn r₀) hp)
+    have hp : 0 ≤ lo r₀ * lam ^ D := mul_nonneg (hlo r₀).le (pow_nonneg hlam.le _)
+    have h1 := (hb r₀).1
+    nlinarith
   -- lower bound for the other reactions
-  have hother : ∀ r, -(hi r * |Δ r|) * lam ^ (D + 1) ≤ a r * lam ^ deg r * Δ r := by
+  have hother : ∀ r, -(hi r * |Δ r|) * lam ^ (D + 1) ≤ A x r * Δ r := by
     intro r
+    have hAn : 0 ≤ A x r :=
+      (mul_nonneg (hlo r).le (pow_nonneg hlam.le _)).trans (hb r).1
     by_cases hrE : r ∈ E
     · have hDr : D ≤ deg r := hr₀min r hrE
       rcases Nat.eq_or_lt_of_le hDr with hDr | hDr
       · have hgt := hpos r hrE hDr.symm
         have hΔp : 0 ≤ Δ r := by
           rw [hΔ r, sub_nonneg]; exact_mod_cast hgt.le
-        have : 0 ≤ a r * lam ^ deg r * Δ r :=
-          mul_nonneg (mul_nonneg (ha_nn r) (pow_nonneg hlam.le _)) hΔp
+        have : 0 ≤ A x r * Δ r := mul_nonneg hAn hΔp
         have : 0 ≤ hi r * |Δ r| * lam ^ (D + 1) :=
           mul_nonneg (mul_nonneg (hhi r) (abs_nonneg _)) (pow_nonneg hlam.le _)
         linarith
       · have hpow : lam ^ deg r ≤ lam ^ (D + 1) :=
           pow_le_pow_of_le_one hlam.le hlam1 hDr
-        have h1 : -(a r * lam ^ deg r * |Δ r|) ≤ a r * lam ^ deg r * Δ r := by
+        have h1 : -(A x r * |Δ r|) ≤ A x r * Δ r := by
           have := neg_abs_le (Δ r)
-          have hn : 0 ≤ a r * lam ^ deg r := mul_nonneg (ha_nn r) (pow_nonneg hlam.le _)
           nlinarith
-        have h2 : a r * lam ^ deg r * |Δ r| ≤ hi r * |Δ r| * lam ^ (D + 1) := by
-          have := mul_le_mul (ha_hi r) hpow (pow_nonneg hlam.le _) (hhi r)
-          nlinarith [abs_nonneg (Δ r)]
-        linarith
+        have h2 : A x r ≤ hi r * lam ^ (D + 1) :=
+          (hb r).2.trans (mul_le_mul_of_nonneg_left hpow (hhi r))
+        have h3 : A x r * |Δ r| ≤ hi r * lam ^ (D + 1) * |Δ r| :=
+          mul_le_mul_of_nonneg_right h2 (abs_nonneg _)
+        nlinarith
     · have hr : ∑ s ∈ W, N.prod r s = deg r := by
         by_contra hne
         exact hrE (Finset.mem_filter.2 ⟨Finset.mem_univ r, hne⟩)
       have h0 : Δ r = 0 := by rw [hΔ r, hr, sub_self]
       rw [h0, abs_zero, mul_zero, neg_zero, zero_mul, mul_zero]
-  change 0 ≤ ∑ r, a r * lam ^ deg r * Δ r
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ r₀)]
-  have hrest : -(H * lam ^ (D + 1)) ≤ ∑ r ∈ univ.erase r₀, a r * lam ^ deg r * Δ r := by
+  have hrest : -(H * lam ^ (D + 1)) ≤ ∑ r ∈ univ.erase r₀, A x r * Δ r := by
     have h1 : ∑ r ∈ univ.erase r₀, -(hi r * |Δ r|) * lam ^ (D + 1) ≤
-        ∑ r ∈ univ.erase r₀, a r * lam ^ deg r * Δ r :=
+        ∑ r ∈ univ.erase r₀, A x r * Δ r :=
       Finset.sum_le_sum fun r _ => hother r
     have h2 : ∑ r ∈ univ.erase r₀, hi r * |Δ r| ≤ H :=
       Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset _ _)
@@ -507,6 +540,21 @@ theorem exists_sum_massActionField_nonneg (N : ReactionNetwork S ρ)
     have := mul_le_mul_of_nonneg_left hlamH (pow_nonneg hlam.le D)
     nlinarith
   linarith
+
+/-- **Transverse growth near a facet.** For a weakly reversible network with positive rate
+constants, let the concentrations on the species of `W` be `lam • d` with `d > 0` on `W`, and
+let the other species lie in `[m, M]` with `m > 0`. Then for all small `lam > 0` the total
+`W`-mass `∑_{s ∈ W} x_s` does not decrease (`exists_sum_massActionField_nonneg_of_bounds` with
+`dlo = dhi = d`). -/
+theorem exists_sum_massActionField_nonneg (N : ReactionNetwork S ρ)
+    (hwr : N.IsWeaklyReversible) {k : ρ → ℝ} (hk : ∀ r, 0 < k r) (W : Finset S)
+    {d : S → ℝ} (hd : ∀ s ∈ W, 0 < d s) {m M : ℝ} (hm : 0 < m) (hmM : m ≤ M) :
+    ∃ δ > 0, ∀ (x : S → ℝ) (lam : ℝ), 0 < lam → lam < δ → (∀ s ∈ W, x s = lam * d s) →
+      (∀ s ∉ W, m ≤ x s ∧ x s ≤ M) → 0 ≤ ∑ s ∈ W, N.massActionField k x s := by
+  obtain ⟨δ, hδ, h⟩ := exists_sum_massActionField_nonneg_of_bounds N hwr hk W hd
+    (fun s hs => (hd s hs).le) hm hmM
+  exact ⟨δ, hδ, fun x lam hlam hlt hxW hxWc =>
+    h x lam hlam hlt (fun s hs => ⟨(hxW s hs).ge, (hxW s hs).le⟩) hxWc⟩
 
 /-! ### Section 4: Linear algebra of the two cases -/
 
@@ -621,7 +669,8 @@ more than the factor `τ`: `τ ∑_{s ∈ W} x_s(a) ≤ ∑_{s ∈ W} x_s(b)`.
 
 When `W` cuts out a codimension-two face (`finrank (S|_W) = 2`), this is the statement of
 Pantea (2012), Lemma 6.1, for weakly reversible networks. For a facet it holds with `τ = 1`
-(`transverseRepulsive_of_proportional`). -/
+(`transverseRepulsive_of_proportional`), and so it does for any face with an interior transverse
+cone (`transverseRepulsive_of_cone`). -/
 def TransverseRepulsive (N : ReactionNetwork S ρ) (k : ρ → ℝ) (W : Finset S) : Prop :=
   ∀ p : S → ℝ, (∀ s ∈ W, p s = 0) → ∀ m M : ℝ, 0 < m → m ≤ M →
     ∃ δ > 0, ∃ τ > 0, ∀ (x : ℝ → S → ℝ) (a b : ℝ), a ≤ b →
@@ -694,6 +743,54 @@ theorem transverseRepulsive_of_proportional (N : ReactionNetwork S ρ)
         rw [(hderiv t hti).deriv]
         exact hgrow (x t) _ (Finset.sum_pos (fun s _ => hpos t hti s) ⟨s₁, hs₁⟩) (hA t ht).2
           (hxd (x t) (hV t hti))
+          fun s hs => ⟨((hA t ht).1 s hs).1.le, ((hA t ht).1 s hs).2⟩)
+  rw [one_mul]
+  exact hmono ⟨le_rfl, hab⟩ ⟨hab, le_rfl⟩ hab
+
+/-- **Faces with an interior transverse cone are transversally repulsive.** For a weakly
+reversible network with positive rate constants, suppose every stoichiometric vector that is
+nonnegative on `W` has each of its `W`-coordinates at least `c` times its `W`-mass, for some
+`c > 0` (the transverse cone `π_W(S) ∩ ℝ≥0^W` lies, apart from `0`, in the open orthant). Then
+the transverse mass `∑_{s ∈ W} x_s` does not decrease near the face (`τ = 1`), in any dimension,
+by `exists_sum_massActionField_nonneg_of_bounds`. -/
+theorem transverseRepulsive_of_cone (N : ReactionNetwork S ρ)
+    (hwr : N.IsWeaklyReversible) {k : ρ → ℝ} (hk : ∀ r, 0 < k r) {W : Finset S}
+    (hcone : ∃ c > 0, ∀ w ∈ N.stoichiometricSubspace, (∀ s ∈ W, 0 ≤ w s) →
+      ∀ s ∈ W, c * ∑ s' ∈ W, w s' ≤ w s) :
+    TransverseRepulsive N k W := by
+  classical
+  obtain ⟨c, hc, hcw⟩ := hcone
+  intro p hp m M hm hmM
+  rcases W.eq_empty_or_nonempty with rfl | ⟨s₁, hs₁⟩
+  · exact ⟨1, one_pos, 1, one_pos, fun _ _ _ _ _ _ _ _ => by simp⟩
+  obtain ⟨δ, hδ, hgrow⟩ := exists_sum_massActionField_nonneg_of_bounds N hwr hk W
+    (dlo := fun _ => c) (dhi := fun _ => 1) (fun _ _ => hc) (fun _ _ => zero_le_one) hm hmM
+  refine ⟨δ, hδ, 1, one_pos, fun x a b hab hx hV hpos hA => ?_⟩
+  have hderiv : ∀ t ∈ Icc a b, HasDerivAt (fun τ => ∑ s ∈ W, x τ s)
+      (∑ s ∈ W, N.massActionField k (x t) s) t := fun t ht =>
+    HasDerivAt.fun_sum fun s _ => hasDerivAt_pi.1 (hx t ht) s
+  have hbounds : ∀ t ∈ Icc a b, ∀ s ∈ W,
+      (∑ s' ∈ W, x t s') * c ≤ x t s ∧ x t s ≤ (∑ s' ∈ W, x t s') * 1 := by
+    intro t ht s hs
+    have hW : ∀ s' ∈ W, (x t - p) s' = x t s' := fun s' hs' => by
+      simp [hp s' hs']
+    have h1 := hcw _ (hV t ht) (fun s' hs' => by rw [hW s' hs']; exact (hpos t ht s').le) s hs
+    rw [Finset.sum_congr rfl hW, hW s hs] at h1
+    refine ⟨by linarith, ?_⟩
+    rw [mul_one]
+    exact Finset.single_le_sum (fun s' _ => (hpos t ht s').le) hs
+  have hmono : MonotoneOn (fun τ => ∑ s ∈ W, x τ s) (Icc a b) :=
+    monotoneOn_of_deriv_nonneg (convex_Icc a b)
+      (fun t ht => (hderiv t ht).continuousAt.continuousWithinAt)
+      (fun t ht => by
+        rw [interior_Icc] at ht
+        exact (hderiv t (Ioo_subset_Icc_self ht)).differentiableAt.differentiableWithinAt)
+      (fun t ht => by
+        rw [interior_Icc] at ht
+        have hti := Ioo_subset_Icc_self ht
+        rw [(hderiv t hti).deriv]
+        exact hgrow (x t) _ (Finset.sum_pos (fun s _ => hpos t hti s) ⟨s₁, hs₁⟩) (hA t ht).2
+          (hbounds t hti)
           fun s hs => ⟨((hA t ht).1 s hs).1.le, ((hA t ht).1 s hs).2⟩)
   rw [one_mul]
   exact hmono ⟨le_rfl, hab⟩ ⟨hab, le_rfl⟩ hab
@@ -1202,17 +1299,29 @@ theorem globalAttractor_of_finrank_le_two (N : ReactionNetwork S ρ)
 
 /-! ### Section 7: Dimension three, from edge repulsion (Pantea 2012, Lemma 6.1) -/
 
-/-- **Edge repulsion** (Pantea 2012, Lemma 6.1, stated for this network): every coordinate face
-`{x_W = 0}` of codimension two in the compatibility classes (the restriction of the
-stoichiometric subspace to `W` has dimension two) is transversally repulsive. Pantea proves it
-for weakly reversible networks, by reducing the dynamics near the face to a two-dimensional
-`κ`-variable system on the species of `W`; it is NOT proved here. -/
+/-- The transverse cone of `W` is **interior**: for some `c > 0`, every stoichiometric vector that
+is nonnegative on `W` has each of its `W`-coordinates at least `c` times its `W`-mass, i.e. the
+cone `π_W(S) ∩ ℝ≥0^W` lies, apart from `0`, in the open orthant. Such faces are transversally
+repulsive for weakly reversible networks (`transverseRepulsive_of_cone`). -/
+def InteriorCone (N : ReactionNetwork S ρ) (W : Finset S) : Prop :=
+  ∃ c > 0, ∀ w ∈ N.stoichiometricSubspace, (∀ s ∈ W, 0 ≤ w s) →
+    ∀ s ∈ W, c * ∑ s' ∈ W, w s' ≤ w s
+
+/-- **Edge repulsion, boundary-cone edges** (the remaining case of Pantea 2012, Lemma 6.1):
+every coordinate face `{x_W = 0}` of codimension two in the compatibility classes (the
+restriction of the stoichiometric subspace to `W` has dimension two) whose transverse cone is
+not interior (`InteriorCone`: an edge of the cone lies in a coordinate face of `ℝ≥0^W`) is
+transversally repulsive. Edges with an interior cone are repulsive for every weakly reversible
+network (`transverseRepulsive_of_cone`). Pantea proves the boundary-cone case too, by reducing
+the dynamics near the face to a two-dimensional `κ`-variable system on the species of `W`; it
+is NOT proved here. -/
 def EdgeRepulsion (N : ReactionNetwork S ρ) (k : ρ → ℝ) : Prop :=
   ∀ W : Finset S, Module.finrank ℝ (N.stoichiometricSubspace.map (restrictTo W)) = 2 →
-    TransverseRepulsive N k W
+    ¬ InteriorCone N W → TransverseRepulsive N k W
 
 /-- In stoichiometric dimension `≤ 3`, every non-vertex coordinate face is a facet or an edge, so
-weak reversibility and edge repulsion make all of them transversally repulsive. -/
+weak reversibility and edge repulsion make all of them transversally repulsive (facets by
+`transverseRepulsive_of_proportional`, interior-cone edges by `transverseRepulsive_of_cone`). -/
 theorem transverseRepulsive_of_finrank_le_three (N : ReactionNetwork S ρ)
     (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 3) (hwr : N.IsWeaklyReversible)
     {k : ρ → ℝ} (hk : ∀ r, 0 < k r) (hedge : EdgeRepulsion N k) {W : Finset S}
@@ -1221,7 +1330,9 @@ theorem transverseRepulsive_of_finrank_le_three (N : ReactionNetwork S ρ)
   by_cases hprop : ∃ u₀ : S → ℝ, ∀ w ∈ N.stoichiometricSubspace, ∃ μ : ℝ, ∀ s ∈ W,
       w s = μ * u₀ s
   · exact transverseRepulsive_of_proportional N hwr hk hW hprop
-  · refine hedge W ?_
+  · by_cases hcone : InteriorCone N W
+    · exact transverseRepulsive_of_cone N hwr hk hcone
+    refine hedge W ?_ hcone
     have h1 := two_le_finrank_map_restrictTo _ W hprop
     have h2 := finrank_map_restrictTo_lt _ W hker
     omega
@@ -1254,9 +1365,10 @@ theorem persistent_of_finrank_le_three (N : ReactionNetwork S ρ)
 /-- **Global Attractor Conjecture, stoichiometric dimension `≤ 3` (Pantea 2012, Theorem 6.3),
 from edge repulsion.** For a complex-balanced mass-action system with positive rate constants
 whose stoichiometric subspace has dimension at most three (any number of species and linkage
-classes) and whose codimension-two faces are transversally repulsive (`EdgeRepulsion`, Pantea's
-Lemma 6.1), every forward trajectory starting in the positive orthant converges to the positive
-equilibrium of its stoichiometric compatibility class. -/
+classes) and whose boundary-cone codimension-two faces are transversally repulsive
+(`EdgeRepulsion`, the remaining case of Pantea's Lemma 6.1), every forward trajectory starting
+in the positive orthant converges to the positive equilibrium of its stoichiometric
+compatibility class. -/
 theorem tendsto_equilibrium_of_finrank_le_three (N : ReactionNetwork S ρ)
     (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 3)
     {k : ρ → ℝ} (hk : ∀ r, 0 < k r) (hedge : EdgeRepulsion N k)
