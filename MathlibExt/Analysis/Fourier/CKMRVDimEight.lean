@@ -4927,15 +4927,64 @@ private lemma lo_detour_orbit_disjoint {τ : ℍ} (hre : |τ.re| ≤ 2 / 25) (hi
     · have := abs_le.mp (S_smul_lo_bounds hre him1 him2).1; rw [h] at hz1; linarith [this.1]
   · exact orbit_disjoint_of_im_gt_ten_sevenths him1 him2 (by linarith) γ
 
-/-- Measurability of `Φ_s` along the vertical ray `i u`, `u > a > 0`, off the axis. -/
-private lemma Sector.aestronglyMeasurable_phi_ray_off (s : Sector) {τ : ℍ}
+/-- Uniform exponential decay of every part kernel on the vertical ray `z = i t` (`t ≥ 2/3`)
+for `τ` in `1/25 ≤ |Re τ| ≤ 7/8, 7/10 ≤ Im τ ≤ 7/5`. -/
+private lemma Sector.exists_bound_lo_kerP_on_ray (s : Sector) (p : Part) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, 1 / 25 ≤ |τ.re| → |τ.re| ≤ 7 / 8 →
+      7 / 10 ≤ τ.im → τ.im ≤ 7 / 5 →
+      ∀ (t : ℝ) (ht : 0 < t), 2 / 3 ≤ t →
+        ‖s.kerP p τ (imPt t ht)‖ ≤ C * Real.exp (-π * t) := by
+  let K_out : Set ℍ :=
+    boxSet (-7 / 8) (-1 / 25) (7 / 10) (7 / 5) ∪
+    boxSet (1 / 25) (7 / 8) (7 / 10) (7 / 5)
+  have hKout_cpt : IsCompact K_out :=
+    (isCompact_boxSet (by norm_num)).union (isCompact_boxSet (by norm_num))
+  obtain ⟨c_out, hc_out, hD_out⟩ := exists_denom_bounds_compact_tau hKout_cpt
+    (fun τ hτ => by rcases hτ with hτ | hτ <;> linarith [hτ.2.2.1])
+    (a₂ := 0) (b₂ := 0) (y₂ := 2 / 3) (by norm_num)
+    (fun τ hτ z ha hb _ γ heq => by
+      have hne_int : ∀ m : ℤ, τ.re ≠ m := fun m hm => by
+        rcases hτ with hτ | hτ
+        · have hmR : (m : ℝ) = τ.re := hm.symm
+          have : -(1 : ℝ) < (m : ℝ) ∧ (m : ℝ) < 0 := ⟨by linarith [hτ.1], by linarith [hτ.2.1]⟩
+          have h1 : (-1 : ℤ) < m := by exact_mod_cast this.1
+          have h2 : m < (0 : ℤ) := by exact_mod_cast this.2
+          omega
+        · have hmR : (m : ℝ) = τ.re := hm.symm
+          have : (0 : ℝ) < (m : ℝ) ∧ (m : ℝ) < 1 := ⟨by linarith [hτ.1], by linarith [hτ.2.1]⟩
+          have h1 : (0 : ℤ) < m := by exact_mod_cast this.1
+          have h2 : m < (1 : ℤ) := by exact_mod_cast this.2
+          omega
+      have hτ_im : 1 / 2 < τ.im := by rcases hτ with hτ | hτ <;> linarith [hτ.2.2.1]
+      have h0 : (γ • τ).re = 0 := by rw [← heq]; linarith
+      exact sl2z_re_ne_int_of_im_gt_half hτ_im hne_int γ 0 (by simpa using h0))
+  obtain ⟨C, hC, hK⟩ := kernel_bounds_of_denom_bounds (R := 7 / 8) (by norm_num) hc_out
+  refine ⟨C, hC, fun τ hre1 hre2 hτ1 hτ2 t ht ht23 => ?_⟩
+  have hmem : τ ∈ K_out := by
+    have hle := abs_le.mp hre2
+    rcases le_or_gt 0 τ.re with h0 | h0
+    · right; rw [abs_of_nonneg h0] at hre1; exact ⟨hre1, hle.2, hτ1, hτ2⟩
+    · left; rw [abs_of_neg h0] at hre1; exact ⟨by linarith [hle.1], by linarith, hτ1, hτ2⟩
+  have hbd := hK τ (imPt t ht) (by linarith) (by simp only [imPt_im]; linarith) hre2
+    (hD_out τ hmem (imPt t ht) (by simp) (by simp) (by simp only [imPt_im]; exact ht23))
+  simp only [imPt_im] at hbd
+  cases s <;> cases p
+  · exact hbd.1
+  · exact hbd.2.1
+  · exact hbd.2.2.1
+  · exact hbd.2.2.2.1
+  · exact hbd.2.2.2.2.1
+  · exact hbd.2.2.2.2.2
+
+/-- Measurability of the part kernel along the vertical ray `i u`, `u > a > 0`, off the axis. -/
+private lemma Sector.aestronglyMeasurable_kerP_ray_off (s : Sector) (p : Part) {τ : ℍ}
     (hre1 : 1 / 25 ≤ |τ.re|) (hre2 : |τ.re| ≤ 7 / 8) (him : 7 / 10 ≤ τ.im) {a : ℝ}
     (ha : 0 < a) :
-    AEStronglyMeasurable (fun u : ℝ => s.kerP .F τ (ofComplex (I * (u : ℂ))))
+    AEStronglyMeasurable (fun u : ℝ => s.kerP p τ (ofComplex (I * (u : ℂ))))
       (volume.restrict (Set.Ioi a)) := by
   refine ContinuousOn.aestronglyMeasurable (fun u hu => ?_) measurableSet_Ioi
   have hu0 : (0 : ℝ) < u := lt_trans ha hu
-  exact (s.continuousAt_kerP_comp .F (f := fun u : ℝ => I * (u : ℂ))
+  exact (s.continuousAt_kerP_comp p (f := fun u : ℝ => I * (u : ℂ))
     (by fun_prop : Continuous fun u : ℝ => I * (u : ℂ)).continuousAt (by simpa using hu0)
     (lo_ray_orbit_disjoint hre1 hre2 him hu0)).continuousWithinAt
 
@@ -4953,29 +5002,53 @@ private lemma Sector.aestronglyMeasurable_g3P_line_three_halves (s : Sector) (p 
     ((Complex.continuous_ofReal.add continuous_const).continuousAt) rfl
 
 /-- `g3P` bound on `Im w = 3/2`, `Re w ∈ [-1, 1]`, for `|Re τ| ≤ 1, 7/10 ≤ Im τ ≤ 7/5`. -/
-private lemma Sector.exists_bound_lo_line (s : Sector) :
+private lemma Sector.exists_bound_lo_line (s : Sector) (p : Part) :
     ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 1 → 7 / 10 ≤ τ.im → τ.im ≤ 7 / 5 →
       ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
-        ‖s.g3P .F τ (ofComplex ((x : ℂ) + ((3 / 2 : ℝ) : ℂ) * I))‖ ≤ C := by
+        ‖s.g3P p τ (ofComplex ((x : ℂ) + ((3 / 2 : ℝ) : ℂ) * I))‖ ≤ C := by
   obtain ⟨C, hC, h⟩ := s.exists_bound_on_line_three_halves
-  refine ⟨C, hC, fun τ hre h1 h2 x hx1 hx2 => ?_⟩
+  refine ⟨C + 3 * π * C, by positivity, fun τ hre h1 h2 x hx1 hx2 => ?_⟩
   rw [ofComplex_line (by norm_num)]
-  exact (h τ hre h1 h2 x hx1 hx2).1
+  obtain ⟨hg, hgB⟩ := h τ hre h1 h2 x hx1 hx2
+  have hpC : 0 ≤ 3 * π * C := by positivity
+  cases p
+  · -- `g3A = g3 - πiτ g3B`, with `‖τ‖ ≤ |Re τ| + Im τ ≤ 3`
+    have hτ : ‖(τ : ℂ)‖ ≤ 3 := by
+      refine (Complex.norm_le_abs_re_add_abs_im _).trans ?_
+      rw [UpperHalfPlane.coe_re, UpperHalfPlane.coe_im, abs_of_pos τ.im_pos]; linarith
+    set w : ℍ := ⟨(x : ℂ) + (3 / 2 : ℝ) * I, by simp⟩
+    have heq : s.g3P .A τ w = s.g3 τ w - π * I * (τ : ℂ) * s.g3B τ w := by
+      rw [s.g3_eq]; simp only [Sector.g3P]; ring
+    change ‖s.g3P .A τ w‖ ≤ _
+    rw [heq]
+    refine (norm_sub_le _ _).trans ?_
+    rw [norm_mul, norm_mul, norm_mul, Complex.norm_real, Complex.norm_I, mul_one,
+      Real.norm_eq_abs, abs_of_pos Real.pi_pos]
+    have : π * ‖(τ : ℂ)‖ * ‖s.g3B τ w‖ ≤ π * 3 * C := by
+      have := Real.pi_pos
+      gcongr
+    linarith
+  · exact hgB.trans (by linarith)
+  · exact hg.trans (by linarith)
 
 /-- `Φ_s` bounds on the `lo` left detour and on the ray `t ≥ 3/2`, near the axis. -/
-private lemma Sector.exists_bound_lo_detour (s : Sector) :
+private lemma Sector.exists_bound_lo_detour (s : Sector) (p : Part) :
     ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 2 / 25 → 7 / 10 ≤ τ.im → τ.im ≤ 7 / 5 →
       (∀ z : ℍ,
         z ∈ boxSet (-1 / 3) 0 (2 / 3) (2 / 3) ∪ boxSet (-1 / 3) (-1 / 3) (2 / 3) (3 / 2) ∪
             boxSet (-1 / 3) 0 (3 / 2) (3 / 2) →
-          ‖s.kerP .F τ z‖ ≤ C) ∧
+          ‖s.kerP p τ z‖ ≤ C) ∧
       (∀ (t : ℝ) (ht : 0 < t), 3 / 2 ≤ t →
-        ‖s.kerP .F τ (imPt t ht)‖ ≤ C * Real.exp (-π * t)) := by
+        ‖s.kerP p τ (imPt t ht)‖ ≤ C * Real.exp (-π * t)) := by
   obtain ⟨C, hC, h⟩ := exists_bound_on_detour_and_ray
   refine ⟨C, hC, fun τ hre h1 h2 => ?_⟩
   obtain ⟨hz, ht⟩ := h τ hre h1 h2
-  cases s
+  cases s <;> cases p
+  · exact ⟨fun z hz' => (hz z hz').1, fun t ht' h => (ht t ht' h).1⟩
+  · exact ⟨fun z hz' => (hz z hz').2.1, fun t ht' h => (ht t ht' h).2.1⟩
   · exact ⟨fun z hz' => (hz z hz').2.2.1, fun t ht' h => (ht t ht' h).2.2.1⟩
+  · exact ⟨fun z hz' => (hz z hz').2.2.2.1, fun t ht' h => (ht t ht' h).2.2.2.1⟩
+  · exact ⟨fun z hz' => (hz z hz').2.2.2.2.1, fun t ht' h => (ht t ht' h).2.2.2.2.1⟩
   · exact ⟨fun z hz' => (hz z hz').2.2.2.2.2, fun t ht' h => (ht t ht' h).2.2.2.2.2⟩
 
 /-- Integrability of the vertical-ray integrand on `(a, ∞)`, `a > 0`, from exponential decay. -/
@@ -5013,22 +5086,22 @@ private lemma integrableOn_vert_integrand {φ : ℍ → ℂ} {a C r2 : ℝ} (ha 
 private lemma mk_im' {w : ℂ} (h : 0 < w.im) : (⟨w, h⟩ : ℍ).im = w.im := rfl
 
 /-- The off-axis `lo` Schwartz function: the plain height-`3/2` operator of `Φ_s`. -/
-private lemma Sector.exists_schwartz_lo_off (s : Sector) {τ : ℂ} (hre1 : 1 / 25 ≤ |τ.re|)
+private lemma Sector.exists_schwartz_lo_off (s : Sector) (p : Part) {τ : ℂ} (hre1 : 1 / 25 ≤ |τ.re|)
     (hre2 : |τ.re| ≤ 7 / 8) (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) :
-    ∃ f : 𝓢(E8, ℂ), (∀ x, f x = TrectVal s (3 / 2) (s.kerP .F (ofComplex τ))
-      (s.g3P .F (ofComplex τ)) (‖x‖ ^ 2)) ∧ Radial f := by
+    ∃ f : 𝓢(E8, ℂ), (∀ x, f x = TrectVal s (3 / 2) (s.kerP p (ofComplex τ))
+      (s.g3P p (ofComplex τ)) (‖x‖ ^ 2)) ∧ Radial f := by
   obtain ⟨hr, hi⟩ := ofComplex_re_im (τ := τ) (by linarith)
   set τ' : ℍ := ofComplex τ
   have hr1 : 1 / 25 ≤ |τ'.re| := by rw [hr]; exact hre1
   have hr2 : |τ'.re| ≤ 7 / 8 := by rw [hr]; exact hre2
   have h1 : 7 / 10 ≤ τ'.im := by rw [hi]; exact him1
   have h2 : τ'.im ≤ 7 / 5 := by rw [hi]; exact him2
-  obtain ⟨C₁, hC₁, hb₁⟩ := s.exists_bound_lo_phi_on_ray
-  obtain ⟨C₂, hC₂, hb₂⟩ := s.exists_bound_lo_line
+  obtain ⟨C₁, hC₁, hb₁⟩ := s.exists_bound_lo_kerP_on_ray p
+  obtain ⟨C₂, hC₂, hb₂⟩ := s.exists_bound_lo_line p
   have hmin : min (3 / 2 : ℝ)⁻¹ (3 / 2) = 2 / 3 := by norm_num
   obtain ⟨f, hf, hrad, -⟩ := exists_schwartzMap_Trect s (Y := 3 / 2) (C := max C₁ C₂)
-    (by norm_num) (le_max_of_le_left hC₁.le) (φ := s.kerP .F τ') (g3 := s.g3P .F τ')
-    (by rw [hmin]; exact s.aestronglyMeasurable_phi_ray_off hr1 hr2 h1 (by norm_num))
+    (by norm_num) (le_max_of_le_left hC₁.le) (φ := s.kerP p τ') (g3 := s.g3P p τ')
+    (by rw [hmin]; exact s.aestronglyMeasurable_kerP_ray_off p hr1 hr2 h1 (by norm_num))
     (by
       rw [hmin]
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
@@ -5037,32 +5110,32 @@ private lemma Sector.exists_schwartz_lo_off (s : Sector) {τ : ℂ} (hre1 : 1 / 
       rw [ofComplex_I_mul hu0]
       refine (hb₁ τ' hr1 hr2 h1 h2 u hu0 hu'.le).trans ?_
       gcongr; exact le_max_left _ _)
-    (s.aestronglyMeasurable_g3P_line_three_halves .F h1 h2)
+    (s.aestronglyMeasurable_g3P_line_three_halves p h1 h2)
     (fun x hx => (hb₂ τ' (by linarith) h1 h2 x hx.1 hx.2).trans (le_max_right _ _))
   exact ⟨f, hf, hrad⟩
 
 /-- The near-axis `lo` Schwartz function: the height-`3/2` operator of `Φ_s` with the vertical
 ray detoured to `Re w = -1/3` between heights `2/3` and `3/2`. -/
-private lemma Sector.exists_schwartz_lo_near (s : Sector) {τ : ℂ} (hre : |τ.re| ≤ 2 / 25)
+private lemma Sector.exists_schwartz_lo_near (s : Sector) (p : Part) {τ : ℂ} (hre : |τ.re| ≤ 2 / 25)
     (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) :
     ∃ f : 𝓢(E8, ℂ), (∀ x, f x = TrectDetourVertVal s (3 / 2) (3 / 2)
-      (s.kerP .F (ofComplex τ)) (s.g3P .F (ofComplex τ)) (‖x‖ ^ 2)) ∧ Radial f := by
+      (s.kerP p (ofComplex τ)) (s.g3P p (ofComplex τ)) (‖x‖ ^ 2)) ∧ Radial f := by
   obtain ⟨hr, hi⟩ := ofComplex_re_im (τ := τ) (by linarith)
   set τ' : ℍ := ofComplex τ
   have hre' : |τ'.re| ≤ 2 / 25 := by rw [hr]; exact hre
   have h1 : 7 / 10 ≤ τ'.im := by rw [hi]; exact him1
   have h2 : τ'.im ≤ 7 / 5 := by rw [hi]; exact him2
-  obtain ⟨C₁, hC₁, hb₁⟩ := s.exists_bound_lo_detour
-  obtain ⟨C₂, hC₂, hb₂⟩ := s.exists_bound_lo_line
+  obtain ⟨C₁, hC₁, hb₁⟩ := s.exists_bound_lo_detour p
+  obtain ⟨C₂, hC₂, hb₂⟩ := s.exists_bound_lo_line p
   obtain ⟨hdet, hray⟩ := hb₁ τ' hre' h1 h2
   have hdisj := lo_detour_orbit_disjoint hre' h1 h2
   have hC : 0 ≤ max C₁ C₂ := le_max_of_le_left hC₁.le
   obtain ⟨-, -, f, hf, hrad, -⟩ := exists_schwartzMap_TrectDetourVert s (Y := 3 / 2)
     (Ytop := 3 / 2) (C := max C₁ C₂) (by norm_num) (by norm_num) hC
-    (φ := s.kerP .F τ') (g3 := s.g3P .F τ')
+    (φ := s.kerP p τ') (g3 := s.g3P p τ')
     (by
       refine Continuous.aestronglyMeasurable (continuous_iff_continuousAt.mpr fun x => ?_)
-      refine s.continuousAt_kerP_comp .F (by fun_prop) (by simp) (hdisj _ (Or.inl ?_))
+      refine s.continuousAt_kerP_comp p (by fun_prop) (by simp) (hdisj _ (Or.inl ?_))
       rw [mk_im']; simp)
     (by
       intro x hx
@@ -5073,7 +5146,7 @@ private lemma Sector.exists_schwartz_lo_near (s : Sector) {τ : ℂ} (hre : |τ.
     (by
       refine ContinuousOn.aestronglyMeasurable (fun y hy => ?_) measurableSet_Ioc
       have hy1 : 2 / 3 < y := by have := hy.1; norm_num at this; exact this
-      refine (s.continuousAt_kerP_comp .F (by fun_prop) (by simp; linarith)
+      refine (s.continuousAt_kerP_comp p (by fun_prop) (by simp; linarith)
         (hdisj _ (Or.inr (Or.inl ⟨?_, ?_⟩)))).continuousWithinAt
       · simp
       · simp; linarith)
@@ -5087,7 +5160,7 @@ private lemma Sector.exists_schwartz_lo_near (s : Sector) {τ : ℂ} (hre : |τ.
       refine ⟨?_, ?_, ?_, ?_⟩ <;> simp <;> norm_num <;> linarith)
     (by
       refine Continuous.aestronglyMeasurable (continuous_iff_continuousAt.mpr fun x => ?_)
-      refine s.continuousAt_kerP_comp .F (by fun_prop) (by simp) (hdisj _ (Or.inr (Or.inr ?_)))
+      refine s.continuousAt_kerP_comp p (by fun_prop) (by simp) (hdisj _ (Or.inr (Or.inr ?_)))
       rw [mk_im']; simp)
     (by
       intro x hx
@@ -5099,7 +5172,7 @@ private lemma Sector.exists_schwartz_lo_near (s : Sector) {τ : ℂ} (hre : |τ.
       rw [min_self]
       refine ContinuousOn.aestronglyMeasurable (fun u hu => ?_) measurableSet_Ioi
       have hu1 : (3 / 2 : ℝ) < u := hu
-      refine (s.continuousAt_kerP_comp .F (f := fun u : ℝ => I * (u : ℂ)) (by fun_prop)
+      refine (s.continuousAt_kerP_comp p (f := fun u : ℝ => I * (u : ℂ)) (by fun_prop)
         (by simp; linarith) (hdisj _ (Or.inr (Or.inr ?_)))).continuousWithinAt
       rw [mk_im']; simp; linarith)
     (by
@@ -5110,7 +5183,7 @@ private lemma Sector.exists_schwartz_lo_near (s : Sector) {τ : ℂ} (hre : |τ.
       rw [ofComplex_I_mul hu0]
       refine (hray u hu0 hu1.le).trans ?_
       gcongr; exact le_max_left _ _)
-    (s.aestronglyMeasurable_g3P_line_three_halves .F h1 h2)
+    (s.aestronglyMeasurable_g3P_line_three_halves p h1 h2)
     (fun x hx => (hb₂ τ' (by linarith) h1 h2 x hx.1 hx.2).trans (le_max_right _ _))
   exact ⟨f, hf, hrad⟩
 
@@ -5128,29 +5201,29 @@ private lemma box_sub_centerLo :
   rw [abs_lt]; constructor <;> linarith
 
 /-- Off `τ` and `S • τ`, the kernel `Φ_s(τ, ·)` is holomorphic on the centre rectangle. -/
-private lemma Sector.differentiableAt_phi_centerLo (s : Sector) {τ : ℍ} (hre : |τ.re| ≤ 2 / 25)
+private lemma Sector.differentiableAt_phi_centerLo (s : Sector) (p : Part) {τ : ℍ} (hre : |τ.re| ≤ 2 / 25)
     (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) {z : ℂ} (hz : z ∈ centerLo)
     (hne1 : z ≠ (τ : ℂ)) (hne2 : z ≠ ((ModularGroup.S • τ : ℍ) : ℂ)) :
-    DifferentiableAt ℂ (fun w => s.kerP .F τ (ofComplex w)) z := by
+    DifferentiableAt ℂ (fun w => s.kerP p τ (ofComplex w)) z := by
   have hz0 : 0 < z.im := by linarith [hz.2]
   let zz : ℍ := ⟨z, hz0⟩
-  refine s.differentiableAt_kerP_z .F (τ := τ) (z := zz) fun γ heq => ?_
+  refine s.differentiableAt_kerP_z p (τ := τ) (z := zz) fun γ heq => ?_
   rcases orbit_in_center_rect_lo hre him1 him2 (w := zz) hz.1 hz.2 heq with h | h
   · exact hne1 (congrArg UpperHalfPlane.coe h)
   · exact hne2 (congrArg UpperHalfPlane.coe h)
 
 /-- On the overlap `1/25 ≤ |Re τ| ≤ 2/25` the detoured and plain `lo` operators agree. -/
-private lemma Sector.lo_detour_eq (s : Sector) {τ : ℍ} (hre1 : 1 / 25 ≤ |τ.re|)
+private lemma Sector.lo_detour_eq (s : Sector) (p : Part) {τ : ℍ} (hre1 : 1 / 25 ≤ |τ.re|)
     (hre : |τ.re| ≤ 2 / 25) (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) {r2 : ℝ}
-    (hr2 : 0 ≤ r2) :
-    TrectDetourVertVal s (3 / 2) (3 / 2) (s.kerP .F τ) (s.g3P .F τ) r2 =
-      TrectVal s (3 / 2) (s.kerP .F τ) (s.g3P .F τ) r2 := by
-  obtain ⟨C, hC, hbd⟩ := s.exists_bound_lo_phi_on_ray
+    (hr2 : 0 ≤ r2) (hp : p = .F ∨ τ.re < 0) :
+    TrectDetourVertVal s (3 / 2) (3 / 2) (s.kerP p τ) (s.g3P p τ) r2 =
+      TrectVal s (3 / 2) (s.kerP p τ) (s.g3P p τ) r2 := by
+  obtain ⟨C, hC, hbd⟩ := s.exists_bound_lo_kerP_on_ray p
   have hint : IntegrableOn (fun u : ℝ =>
-      ((u : ℂ) ^ 4)⁻¹ * s.kerP .F τ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      ((u : ℂ) ^ 4)⁻¹ * s.kerP p τ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
       (Set.Ioi (3 / 2 : ℝ)⁻¹) volume := by
     refine integrableOn_vert_integrand (C := C) (by norm_num) hr2
-      (s.aestronglyMeasurable_phi_ray_off hre1 (by linarith) him1 (by norm_num)) ?_
+      (s.aestronglyMeasurable_kerP_ray_off p hre1 (by linarith) him1 (by norm_num)) ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
     have hu' : (2 / 3 : ℝ) < u := by norm_num at hu; exact hu
     have hu0 : (0 : ℝ) < u := by linarith
@@ -5163,8 +5236,8 @@ private lemma Sector.lo_detour_eq (s : Sector) {τ : ℍ} (hre1 : 1 / 25 ≤ |τ
   have hre' := abs_le.mp hre
   have hSre' := abs_le.mp hSre
   have hYtop : (3 / 2 : ℝ)⁻¹ < 3 / 2 := by norm_num
-  have hV : TvertDetourVal s (3 / 2) (3 / 2) (s.kerP .F τ) r2 =
-      TvertVal s (3 / 2) (s.kerP .F τ) r2 := by
+  have hV : TvertDetourVal s (3 / 2) (3 / 2) (s.kerP p τ) r2 =
+      TvertVal s (3 / 2) (s.kerP p τ) r2 := by
     rcases lt_or_gt_of_ne hτre with h0 | h0
     · -- `Re τ < 0`: `τ` is inside the detour rectangle, `S • τ` (with `Re > 0`) is not
       have hSpos : 0 < (ModularGroup.S • τ).re := by
@@ -5186,13 +5259,14 @@ private lemma Sector.lo_detour_eq (s : Sector) {τ : ℍ} (hre1 : 1 / 25 ≤ |τ
         · simp; norm_num; linarith
         · simp; linarith
       · intro z hz
-        refine (s.differentiableAt_phi_centerLo hre him1 him2 hz.1.1 (by simpa using hz.2)
+        refine (s.differentiableAt_phi_centerLo p hre him1 him2 hz.1.1 (by simpa using hz.2)
           (by simpa using hz.1.2)).differentiableWithinAt
       · intro c hc
         rw [Finset.mem_singleton] at hc
         subst hc
-        exact s.exists_tendsto_kerP_at_self .F hE4 hE6
-    · -- `Re τ > 0`: `S • τ` is inside the detour rectangle, `τ` is not
+        exact s.exists_tendsto_kerP_at_self p hE4 hE6
+    · -- `Re τ > 0`: `S • τ` is inside the detour rectangle, `τ` is not; only `Φ_s` is regular
+      obtain rfl : p = .F := hp.resolve_right (not_lt.mpr h0.le)
       have hSneg : (ModularGroup.S • τ).re < 0 := by
         rw [(S_smul_re_im τ).1]
         exact div_neg_of_neg_of_pos (by linarith) (by have := τ.im_pos; positivity)
@@ -5212,7 +5286,7 @@ private lemma Sector.lo_detour_eq (s : Sector) {τ : ℍ} (hre1 : 1 / 25 ≤ |τ
         refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;>
           simp only [UpperHalfPlane.coe_re, UpperHalfPlane.coe_im, h23] <;> linarith
       · intro z hz
-        refine (s.differentiableAt_phi_centerLo hre him1 him2 hz.1.1 (by simpa using hz.1.2)
+        refine (s.differentiableAt_phi_centerLo .F hre him1 him2 hz.1.1 (by simpa using hz.1.2)
           (by simpa using hz.2)).differentiableWithinAt
       · intro c hc
         rw [Finset.mem_singleton] at hc
@@ -5221,52 +5295,95 @@ private lemma Sector.lo_detour_eq (s : Sector) {τ : ℍ} (hre1 : 1 / 25 ≤ |τ
   unfold TrectDetourVertVal TrectVal TraysVal
   rw [hV]
 
+/-- The near-axis `lo` Schwartz family of part `p`: the detoured height-`3/2` operator for
+`|Re τ| ≤ 2/25, 7/10 ≤ Im τ ≤ 7/5`, and `0` elsewhere. -/
+private def Sector.loNearP (s : Sector) (p : Part) (τ : ℂ) : 𝓢(E8, ℂ) :=
+  if h : |τ.re| ≤ 2 / 25 ∧ 7 / 10 ≤ τ.im ∧ τ.im ≤ 7 / 5 then
+    (s.exists_schwartz_lo_near p h.1 h.2.1 h.2.2).choose
+  else 0
+
+/-- The off-axis `lo` Schwartz family of part `p`: the plain height-`3/2` operator for
+`1/25 ≤ |Re τ| ≤ 7/8, 7/10 ≤ Im τ ≤ 7/5`, and `0` elsewhere. -/
+private def Sector.loOffP (s : Sector) (p : Part) (τ : ℂ) : 𝓢(E8, ℂ) :=
+  if h : 1 / 25 ≤ |τ.re| ∧ |τ.re| ≤ 7 / 8 ∧ 7 / 10 ≤ τ.im ∧ τ.im ≤ 7 / 5 then
+    (s.exists_schwartz_lo_off p h.1 h.2.1 h.2.2.1 h.2.2.2).choose
+  else 0
+
 /-- The `lo` Schwartz family of `Φ_s`: the detoured height-`3/2` operator for `|Re τ| ≤ 2/25`,
 the plain one for `2/25 < |Re τ| ≤ 7/8` (both for `7/10 ≤ Im τ ≤ 7/5`), and `0` elsewhere. -/
 private def Sector.loF (s : Sector) (τ : ℂ) : 𝓢(E8, ℂ) :=
-  if h : |τ.re| ≤ 2 / 25 ∧ 7 / 10 ≤ τ.im ∧ τ.im ≤ 7 / 5 then
-    (s.exists_schwartz_lo_near h.1 h.2.1 h.2.2).choose
-  else if h' : 1 / 25 ≤ |τ.re| ∧ |τ.re| ≤ 7 / 8 ∧ 7 / 10 ≤ τ.im ∧ τ.im ≤ 7 / 5 then
-    (s.exists_schwartz_lo_off h'.1 h'.2.1 h'.2.2.1 h'.2.2.2).choose
-  else 0
+  if |τ.re| ≤ 2 / 25 ∧ 7 / 10 ≤ τ.im ∧ τ.im ≤ 7 / 5 then s.loNearP .F τ else s.loOffP .F τ
+
+private lemma Sector.loNearP_apply (s : Sector) (p : Part) {τ : ℂ} (hre : |τ.re| ≤ 2 / 25)
+    (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) (x : E8) :
+    s.loNearP p τ x = TrectDetourVertVal s (3 / 2) (3 / 2) (s.kerP p (ofComplex τ))
+      (s.g3P p (ofComplex τ)) (‖x‖ ^ 2) := by
+  unfold Sector.loNearP
+  rw [dite_eq_left ⟨hre, him1, him2⟩]
+  generalize_proofs hh
+  exact hh.choose_spec.1 x
+
+private lemma Sector.loOffP_apply (s : Sector) (p : Part) {τ : ℂ} (hre1 : 1 / 25 ≤ |τ.re|)
+    (hre2 : |τ.re| ≤ 7 / 8) (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) (x : E8) :
+    s.loOffP p τ x = TrectVal s (3 / 2) (s.kerP p (ofComplex τ)) (s.g3P p (ofComplex τ))
+      (‖x‖ ^ 2) := by
+  unfold Sector.loOffP
+  rw [dite_eq_left ⟨hre1, hre2, him1, him2⟩]
+  generalize_proofs hh
+  exact hh.choose_spec.1 x
+
+private lemma Sector.loNearP_radial (s : Sector) (p : Part) (τ : ℂ) : Radial (s.loNearP p τ) := by
+  unfold Sector.loNearP
+  split_ifs with h
+  · generalize_proofs hh
+    exact hh.choose_spec.2
+  · intro x y _; simp
+
+private lemma Sector.loOffP_radial (s : Sector) (p : Part) (τ : ℂ) : Radial (s.loOffP p τ) := by
+  unfold Sector.loOffP
+  split_ifs with h
+  · generalize_proofs hh
+    exact hh.choose_spec.2
+  · intro x y _; simp
+
+/-- On the overlap `1/25 ≤ |Re τ| ≤ 2/25` the near and off families agree, for `Φ_s` on both
+sides and for every part on the left side `Re τ < 0`. -/
+private lemma Sector.loNearP_eq_loOffP (s : Sector) (p : Part) {τ : ℂ} (hre1 : 1 / 25 ≤ |τ.re|)
+    (hre : |τ.re| ≤ 2 / 25) (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5)
+    (hp : p = .F ∨ τ.re < 0) : s.loNearP p τ = s.loOffP p τ := by
+  ext x
+  obtain ⟨hr, hi⟩ := ofComplex_re_im (τ := τ) (by linarith)
+  rw [s.loNearP_apply p hre him1 him2, s.loOffP_apply p hre1 (by linarith) him1 him2]
+  exact s.lo_detour_eq p (by rwa [hr]) (by rwa [hr]) (by rwa [hi]) (by rwa [hi])
+    (by positivity) (by rwa [hr])
 
 private lemma Sector.loF_apply_near (s : Sector) {τ : ℂ} (hre : |τ.re| ≤ 2 / 25)
     (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) (x : E8) :
     s.loF τ x = TrectDetourVertVal s (3 / 2) (3 / 2) (s.kerP .F (ofComplex τ))
       (s.g3P .F (ofComplex τ)) (‖x‖ ^ 2) := by
   unfold Sector.loF
+  rw [ite_eq_left ⟨hre, him1, him2⟩]
+  exact s.loNearP_apply .F hre him1 him2 x
+
+private lemma Sector.loF_eq_loOffP (s : Sector) {τ : ℂ} (hre1 : 1 / 25 ≤ |τ.re|)
+    (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) : s.loF τ = s.loOffP .F τ := by
+  unfold Sector.loF
   split_ifs with h
-  · generalize_proofs hh
-    exact hh.choose_spec.1 x
-  all_goals exact absurd ⟨hre, him1, him2⟩ h
+  · exact s.loNearP_eq_loOffP .F hre1 h.1 him1 him2 (Or.inl rfl)
+  · rfl
 
 private lemma Sector.loF_apply_off (s : Sector) {τ : ℂ} (hre1 : 1 / 25 ≤ |τ.re|)
     (hre2 : |τ.re| ≤ 7 / 8) (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) (x : E8) :
     s.loF τ x = TrectVal s (3 / 2) (s.kerP .F (ofComplex τ)) (s.g3P .F (ofComplex τ))
       (‖x‖ ^ 2) := by
-  by_cases hn : |τ.re| ≤ 2 / 25
-  · rw [s.loF_apply_near hn him1 him2]
-    obtain ⟨hr, hi⟩ := ofComplex_re_im (τ := τ) (by linarith)
-    exact s.lo_detour_eq (by rwa [hr]) (by rwa [hr]) (by rwa [hi]) (by rwa [hi])
-      (by positivity)
-  · unfold Sector.loF
-    split_ifs with h h'
-    · exact absurd h.1 hn
-    · generalize_proofs hh
-      exact hh.choose_spec.1 x
-    · exact absurd ⟨hre1, hre2, him1, him2⟩ h'
+  rw [s.loF_eq_loOffP hre1 him1 him2]
+  exact s.loOffP_apply .F hre1 hre2 him1 him2 x
 
-private lemma Sector.loF_radial (s : Sector) {τ : ℂ} (hre : |τ.re| ≤ 7 / 8)
-    (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) : Radial (s.loF τ) := by
+private lemma Sector.loF_radial (s : Sector) (τ : ℂ) : Radial (s.loF τ) := by
   unfold Sector.loF
-  split_ifs with h h'
-  · generalize_proofs hh
-    exact hh.choose_spec.2
-  · generalize_proofs hh
-    exact hh.choose_spec.2
-  · refine absurd ⟨?_, hre, him1, him2⟩ h'
-    by_contra hc
-    exact h ⟨by linarith [not_le.mp hc], him1, him2⟩
+  split_ifs
+  · exact s.loNearP_radial .F τ
+  · exact s.loOffP_radial .F τ
 
 /-- The open off-axis part `1/25 < |Re w| < 7/8, 7/10 < Im w < 7/5` of the `lo` box. -/
 private def loOff : Set ℂ :=
@@ -5280,12 +5397,12 @@ private lemma isOpen_loOff : IsOpen loOff :=
 
 /-- Holomorphy of the `lo` family off the axis, at the level of every `iteratedFDeriv`
 evaluation. -/
-private lemma Sector.differentiableAt_loF_off (s : Sector) {w₀ : ℂ} (hw₀ : w₀ ∈ loOff) (q : ℕ)
-    (x : E8) (v : Fin q → E8) :
-    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (s.loF w) x v) w₀ := by
+private lemma Sector.differentiableAt_loOffP (s : Sector) (p : Part) {w₀ : ℂ} (hw₀ : w₀ ∈ loOff)
+    (q : ℕ) (x : E8) (v : Fin q → E8) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (s.loOffP p w) x v) w₀ := by
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp isOpen_loOff w₀ hw₀
-  obtain ⟨C₁, hC₁, h₁⟩ := s.exists_bound_lo_phi_on_ray
-  obtain ⟨C₂, hC₂, h₂⟩ := s.exists_bound_lo_line
+  obtain ⟨C₁, hC₁, h₁⟩ := s.exists_bound_lo_kerP_on_ray p
+  obtain ⟨C₂, hC₂, h₂⟩ := s.exists_bound_lo_line p
   have hmin : min (3 / 2 : ℝ)⁻¹ (3 / 2) = 2 / 3 := by norm_num
   have hreg : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)), w ∈ loOff := fun w hw =>
     hball (by rwa [show 2 * (ε / 2) = ε by ring] at hw)
@@ -5301,18 +5418,18 @@ private lemma Sector.differentiableAt_loF_off (s : Sector) {w₀ : ℂ} (hw₀ :
     rw [hr, hi]; exact ⟨h1.le, h2.le, h3.le, h4.le⟩
   refine differentiableAt_Trect_deriv s (Y := 3 / 2) (C := max C₁ C₂) (r := ε / 2)
     (by norm_num) (le_max_of_le_left hC₁.le) (half_pos hε) (w₀ := w₀)
-    (φ := fun w => s.kerP .F (ofComplex w)) (g3 := fun w => s.g3P .F (ofComplex w))
-    (F := s.loF) ?_ ?_ ?_ ?_ ?_ ?_ ?_ q x v
+    (φ := fun w => s.kerP p (ofComplex w)) (g3 := fun w => s.g3P p (ofComplex w))
+    (F := s.loOffP p) ?_ ?_ ?_ ?_ ?_ ?_ ?_ q x v
   · intro w hw y
     obtain ⟨h1, h2, h3, h4⟩ := hreg w hw
-    exact s.loF_apply_off h1.le h2.le h3.le h4.le y
+    exact s.loOffP_apply p h1.le h2.le h3.le h4.le y
   · intro w hw
     obtain ⟨h1, h2, h3, -⟩ := hτ w hw
-    rw [hmin]; exact s.aestronglyMeasurable_phi_ray_off h1 h2 h3 (by norm_num)
+    rw [hmin]; exact s.aestronglyMeasurable_kerP_ray_off p h1 h2 h3 (by norm_num)
   · intro u hu
     rw [hmin] at hu
     have hu0 : (0 : ℝ) < u := lt_trans (by norm_num) hu
-    refine s.differentiableOn_kerP_tau .F fun w hw => ⟨by linarith [(hreg w hw).2.2.1], ?_⟩
+    refine s.differentiableOn_kerP_tau p fun w hw => ⟨by linarith [(hreg w hw).2.2.1], ?_⟩
     obtain ⟨h1, h2, h3, -⟩ := hτ w hw
     rw [ofComplex_I_mul hu0]
     exact lo_ray_orbit_disjoint h1 h2 h3 hu0
@@ -5326,12 +5443,12 @@ private lemma Sector.differentiableAt_loF_off (s : Sector) {w₀ : ℂ} (hw₀ :
     gcongr; exact le_max_left _ _
   · intro w hw
     obtain ⟨-, -, h3, h4⟩ := hτ w hw
-    exact s.aestronglyMeasurable_g3P_line_three_halves .F h3 h4
+    exact s.aestronglyMeasurable_g3P_line_three_halves p h3 h4
   · intro y _
     refine fun w hw => ?_
     obtain ⟨-, -, h3, h4⟩ := hτ w hw
     let z : ℍ := ⟨(y : ℂ) + ((3 / 2 : ℝ) : ℂ) * I, by simp⟩
-    have hd := s.differentiableAt_g3P_tau .F (τ := ofComplex w) (z := z)
+    have hd := s.differentiableAt_g3P_tau p (τ := ofComplex w) (z := z)
       (S_line_three_halves_orbit_disjoint h3 h4 (by simp [z]))
     rw [hof_coe w hw] at hd
     rw [ofComplex_line (by norm_num)]
@@ -5342,17 +5459,18 @@ private lemma Sector.differentiableAt_loF_off (s : Sector) {w₀ : ℂ} (hw₀ :
 
 /-- Holomorphy of the `lo` family near the imaginary axis (`|Re τ| < 2/25`), via the left
 detour of the vertical ray. -/
-private lemma Sector.differentiableAt_loF_near (s : Sector) {w₀ : ℂ} (hre₀ : |w₀.re| < 2 / 25)
-    (him₁ : 7 / 10 < w₀.im) (him₂ : w₀.im < 7 / 5) (q : ℕ) (x : E8) (v : Fin q → E8) :
-    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (s.loF w) x v) w₀ := by
+private lemma Sector.differentiableAt_loNearP (s : Sector) (p : Part) {w₀ : ℂ}
+    (hre₀ : |w₀.re| < 2 / 25) (him₁ : 7 / 10 < w₀.im) (him₂ : w₀.im < 7 / 5) (q : ℕ) (x : E8)
+    (v : Fin q → E8) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (s.loNearP p w) x v) w₀ := by
   let N : Set ℂ := {w | |w.re| < 2 / 25 ∧ 7 / 10 < w.im ∧ w.im < 7 / 5}
   have hN : IsOpen N :=
     (isOpen_lt (continuous_abs.comp Complex.continuous_re) continuous_const).inter
       ((isOpen_lt continuous_const Complex.continuous_im).inter
         (isOpen_lt Complex.continuous_im continuous_const))
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hN w₀ ⟨hre₀, him₁, him₂⟩
-  obtain ⟨C₁, hC₁, h₁⟩ := s.exists_bound_lo_detour
-  obtain ⟨C₂, hC₂, h₂⟩ := s.exists_bound_lo_line
+  obtain ⟨C₁, hC₁, h₁⟩ := s.exists_bound_lo_detour p
+  obtain ⟨C₂, hC₂, h₂⟩ := s.exists_bound_lo_line p
   have hreg : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)), w ∈ N := fun w hw =>
     hball (by rwa [show 2 * (ε / 2) = ε by ring] at hw)
   have hof_coe : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)), ((ofComplex w : ℍ) : ℂ) = w := by
@@ -5374,18 +5492,18 @@ private lemma Sector.differentiableAt_loF_near (s : Sector) {w₀ : ℂ} (hre₀
   have hC : 0 ≤ max C₁ C₂ := le_max_of_le_left hC₁.le
   refine differentiableAt_TrectDetourVert_deriv s (Y := 3 / 2) (Ytop := 3 / 2) (C := max C₁ C₂)
     (r := ε / 2) (by norm_num) (by norm_num) hC (half_pos hε) (w₀ := w₀)
-    (φ := fun w => s.kerP .F (ofComplex w)) (g3 := fun w => s.g3P .F (ofComplex w))
-    (F := s.loF) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ q x v
+    (φ := fun w => s.kerP p (ofComplex w)) (g3 := fun w => s.g3P p (ofComplex w))
+    (F := s.loNearP p) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ q x v
   · intro w hw y
     obtain ⟨h1, h2, h3⟩ := hreg w hw
-    exact s.loF_apply_near h1.le h2.le h3.le y
+    exact s.loNearP_apply p h1.le h2.le h3.le y
   -- bottom piece `Im = 2/3`
   · intro w hw
     refine Continuous.aestronglyMeasurable (continuous_iff_continuousAt.mpr fun y => ?_)
-    refine s.continuousAt_kerP_comp .F (by fun_prop) (by simp) (hdisj w hw _ (Or.inl ?_))
+    refine s.continuousAt_kerP_comp p (by fun_prop) (by simp) (hdisj w hw _ (Or.inl ?_))
     rw [mk_im']; simp
   · intro y _
-    refine s.differentiableOn_kerP_tau .F fun w hw => ⟨(hτ w hw).1, hdisj w hw _ (Or.inl ?_)⟩
+    refine s.differentiableOn_kerP_tau p fun w hw => ⟨(hτ w hw).1, hdisj w hw _ (Or.inl ?_)⟩
     rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp), mk_im']; simp
   · intro w hw y hy
     obtain ⟨-, h1, h2, h3⟩ := hτ w hw
@@ -5397,13 +5515,13 @@ private lemma Sector.differentiableAt_loF_near (s : Sector) {w₀ : ℂ} (hre₀
   · intro w hw
     refine ContinuousOn.aestronglyMeasurable (fun y hy => ?_) measurableSet_Ioc
     have hy1 : 2 / 3 < y := by have := hy.1; norm_num at this; exact this
-    refine (s.continuousAt_kerP_comp .F (by fun_prop) (by simp; linarith)
+    refine (s.continuousAt_kerP_comp p (by fun_prop) (by simp; linarith)
       (hdisj w hw _ (Or.inr (Or.inl ⟨?_, ?_⟩)))).continuousWithinAt
     · simp
     · simp; linarith
   · intro y hy
     have hy1 : 2 / 3 < y := by have := hy.1; norm_num at this; exact this
-    refine s.differentiableOn_kerP_tau .F fun w hw =>
+    refine s.differentiableOn_kerP_tau p fun w hw =>
       ⟨(hτ w hw).1, hdisj w hw _ (Or.inr (Or.inl ?_))⟩
     rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp; linarith)]
     exact ⟨by simp, by simp; linarith⟩
@@ -5418,11 +5536,11 @@ private lemma Sector.differentiableAt_loF_near (s : Sector) {w₀ : ℂ} (hre₀
   -- top piece `Im = 3/2`
   · intro w hw
     refine Continuous.aestronglyMeasurable (continuous_iff_continuousAt.mpr fun y => ?_)
-    refine s.continuousAt_kerP_comp .F (by fun_prop) (by simp)
+    refine s.continuousAt_kerP_comp p (by fun_prop) (by simp)
       (hdisj w hw _ (Or.inr (Or.inr ?_)))
     rw [mk_im']; simp
   · intro y _
-    refine s.differentiableOn_kerP_tau .F fun w hw =>
+    refine s.differentiableOn_kerP_tau p fun w hw =>
       ⟨(hτ w hw).1, hdisj w hw _ (Or.inr (Or.inr ?_))⟩
     rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp), mk_im']; simp
   · intro w hw y hy
@@ -5436,13 +5554,13 @@ private lemma Sector.differentiableAt_loF_near (s : Sector) {w₀ : ℂ} (hre₀
     rw [min_self]
     refine ContinuousOn.aestronglyMeasurable (fun u hu => ?_) measurableSet_Ioi
     have hu1 : (3 / 2 : ℝ) < u := hu
-    refine (s.continuousAt_kerP_comp .F (f := fun u : ℝ => I * (u : ℂ)) (by fun_prop)
+    refine (s.continuousAt_kerP_comp p (f := fun u : ℝ => I * (u : ℂ)) (by fun_prop)
       (by simp; linarith) (hdisj w hw _ (Or.inr (Or.inr ?_)))).continuousWithinAt
     rw [mk_im']; simp; linarith
   · intro u hu
     rw [min_self] at hu
     have hu1 : (3 / 2 : ℝ) < u := hu
-    refine s.differentiableOn_kerP_tau .F fun w hw =>
+    refine s.differentiableOn_kerP_tau p fun w hw =>
       ⟨(hτ w hw).1, hdisj w hw _ (Or.inr (Or.inr ?_))⟩
     rw [ofComplex_I_mul (by linarith)]
     simp only [imPt_im]; linarith
@@ -5456,12 +5574,12 @@ private lemma Sector.differentiableAt_loF_near (s : Sector) {w₀ : ℂ} (hre₀
   -- the horizontal line `Im = 3/2`
   · intro w hw
     obtain ⟨-, -, h3, h4⟩ := hτ w hw
-    exact s.aestronglyMeasurable_g3P_line_three_halves .F h3 h4
+    exact s.aestronglyMeasurable_g3P_line_three_halves p h3 h4
   · intro y _
     refine fun w hw => ?_
     obtain ⟨-, -, h3, h4⟩ := hτ w hw
     let z : ℍ := ⟨(y : ℂ) + ((3 / 2 : ℝ) : ℂ) * I, by simp⟩
-    have hd := s.differentiableAt_g3P_tau .F (τ := ofComplex w) (z := z)
+    have hd := s.differentiableAt_g3P_tau p (τ := ofComplex w) (z := z)
       (S_line_three_halves_orbit_disjoint h3 h4 (by simp [z]))
     rw [hof_coe w hw] at hd
     rw [ofComplex_line (by norm_num)]
@@ -5477,8 +5595,19 @@ private lemma Sector.differentiableAt_loF (s : Sector) {w₀ : ℂ} (hre : |w₀
     (him₁ : 7 / 10 < w₀.im) (him₂ : w₀.im < 7 / 5) (q : ℕ) (x : E8) (v : Fin q → E8) :
     DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (s.loF w) x v) w₀ := by
   rcases lt_or_ge |w₀.re| (2 / 25) with h | h
-  · exact s.differentiableAt_loF_near h him₁ him₂ q x v
-  · exact s.differentiableAt_loF_off ⟨by linarith, hre, him₁, him₂⟩ q x v
+  · let N : Set ℂ := {w | |w.re| < 2 / 25 ∧ 7 / 10 < w.im ∧ w.im < 7 / 5}
+    have hN : IsOpen N :=
+      (isOpen_lt (continuous_abs.comp Complex.continuous_re) continuous_const).inter
+        ((isOpen_lt continuous_const Complex.continuous_im).inter
+          (isOpen_lt Complex.continuous_im continuous_const))
+    refine (s.differentiableAt_loNearP .F h him₁ him₂ q x v).congr_of_eventuallyEq ?_
+    filter_upwards [hN.mem_nhds ⟨h, him₁, him₂⟩] with w hw
+    unfold Sector.loF
+    rw [ite_eq_left ⟨hw.1.le, hw.2.1.le, hw.2.2.le⟩]
+  · have hw₀ : w₀ ∈ loOff := ⟨by linarith, hre, him₁, him₂⟩
+    refine (s.differentiableAt_loOffP .F hw₀ q x v).congr_of_eventuallyEq ?_
+    filter_upwards [isOpen_loOff.mem_nhds hw₀] with w hw
+    rw [s.loF_eq_loOffP hw.1.le hw.2.2.1.le hw.2.2.2.le]
 
 end LoFamily
 
@@ -5790,9 +5919,9 @@ private lemma Sector.trect_one_sub_three_halves (s : Sector) {τ : ℍ}
       ((u : ℂ) ^ 4)⁻¹ * s.kerP .F τ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
       (Set.Ioi (3 / 2 : ℝ)⁻¹) volume :=
     integrableOn_vert_integrand (C := C) (by norm_num) hr2
-      (s.aestronglyMeasurable_phi_ray_off hr1 hr2' hi1 (by norm_num)) (hbd' _ (by norm_num))
+      (s.aestronglyMeasurable_kerP_ray_off .F hr1 hr2' hi1 (by norm_num)) (hbd' _ (by norm_num))
   have hint_u := (integrableOn_ray_integrands (C := C) hr2
-    (s.aestronglyMeasurable_phi_ray_off hr1 hr2' hi1 one_pos) (hbd' 1 (by norm_num))).2
+    (s.aestronglyMeasurable_kerP_ray_off .F hr1 hr2' hi1 one_pos) (hbd' 1 (by norm_num))).2
   have hEc : Continuous fun y : ℝ => cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ)) := by fun_prop
   have hL := ((s.continuousOn_g3_junction_line hτ 1).mul
     hEc.continuousOn).intervalIntegrable_of_Icc (μ := volume) (by norm_num : (1 : ℝ) ≤ 3 / 2)
