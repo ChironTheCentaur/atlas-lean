@@ -160,4 +160,118 @@ info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.g3Minus_second_diff
 #guard_msgs (whitespace := lax) in
 #print axioms g3Minus_second_diff
 
+/-! ### Section 2: removable singularities and residues -/
+
+open Filter Topology in
+example {τ : ℍ} (h4 : ModularForm.E₄ τ ≠ 0) (h6 : ModularForm.E₆ τ ≠ 0) (m : ℤ) :
+    ∃ L : ℂ, Tendsto (fun w => g3Plus τ (ofComplex w) -
+        ((m : ℂ) / (π * I)) / (w - ((τ : ℂ) + (m : ℂ))))
+      (𝓝[≠] ((τ : ℂ) + (m : ℂ))) (𝓝 L) :=
+  exists_tendsto_g3Plus_sub_pole h4 h6 m
+
+open Filter Topology in
+example {τ : ℍ} (h4 : ModularForm.E₄ τ ≠ 0) (h6 : ModularForm.E₆ τ ≠ 0) :
+    ∃ L : ℂ, Tendsto (fun w => g3Minus τ (ofComplex w) - (1 / (π * I)) / (w - ((τ : ℂ) + 1)))
+      (𝓝[≠] ((τ : ℂ) + 1)) (𝓝 L) := by
+  simpa using exists_tendsto_g3Minus_sub_pole_pm_one h4 h6 1 (Or.inl rfl)
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_tendsto_jpole'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_tendsto_jpole
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_tendsto_PhiPlus_at_self'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_tendsto_PhiPlus_at_self
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_tendsto_g3Plus_sub_pole'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_tendsto_g3Plus_sub_pole
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_tendsto_PhiPlus_at_S'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_tendsto_PhiPlus_at_S
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_tendsto_g3BPlus_at_S'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_tendsto_g3BPlus_at_S
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_tendsto_PhiMinus_at_self'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_tendsto_PhiMinus_at_self
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_tendsto_g3Minus_at_self'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_tendsto_g3Minus_at_self
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_tendsto_g3Minus_sub_pole_pm_one'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_tendsto_g3Minus_sub_pole_pm_one
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_tendsto_PhiMinus_at_S'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_tendsto_PhiMinus_at_S
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_tendsto_g3BMinus_at_S'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_tendsto_g3BMinus_at_S
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.exists_tendsto_g3Minus_at_S'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_tendsto_g3Minus_at_S
+
 end MathlibExtTest.Analysis.Fourier.CKMRVDimTwentyFourKernels
