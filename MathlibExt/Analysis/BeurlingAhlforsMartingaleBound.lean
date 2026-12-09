@@ -13,7 +13,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.BumpFunction.Basic
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
-import Mathlib.Analysis.Fourier.Inversion
+public import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.Analysis.Fourier.LpSpace
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
 import Mathlib.Analysis.Normed.Operator.Extend
@@ -5637,5 +5637,40 @@ theorem isBound_of_smooth_bound {p C : ℝ} (hp : 1 < p) (hC : 0 < C)
     rw [← eLpNorm_congr_ae hf.coeFn_toLp, ← ENNReal.ofReal_toReal hne1,
       ← ENNReal.ofReal_toReal hne2, ← ENNReal.ofReal_mul hC.le]
     exact ENNReal.ofReal_le_ofReal hnorm
+
+/-! ### Public Fourier-side interface
+
+The Fourier formula for `B`, the Plancherel-type pairing identity and continuity of `Bf` on
+`C_c^∞` are used by the conformal-martingale (Bañuelos–Janakiraman) route in
+`MathlibExt.Analysis.BeurlingAhlforsConformalBound`. They are restated here, in public form,
+from the private lemmas above. -/
+
+/-- **Fourier formula for the Beurling–Ahlfors transform.** For `f` continuous and integrable
+with integrable Fourier transform, `Bf = 𝓕⁻¹((conj ξ / ξ) · 𝓕f)` pointwise. -/
+theorem beurlingTransform_eq_fourierInv_conj_div {f : ℂ → ℂ}
+    (hf_cont : Continuous f) (hf_int : Integrable f) (hff_int : Integrable (𝓕 f)) (z : ℂ) :
+    beurlingTransform f z = 𝓕⁻ (fun ξ => conj ξ / ξ * 𝓕 f ξ) z :=
+  beurlingTransform_eq_fourierInv_of_fourier_integrable hf_cont hf_int hff_int z
+
+/-- **Pairing identity for the Beurling–Ahlfors transform.** For `f` continuous and integrable
+with integrable Fourier transform and `g` integrable,
+`∫ Bf · conj g = ∫ (conj ξ / ξ) · 𝓕f ξ · conj (𝓕g ξ) dξ`. -/
+theorem integral_beurlingTransform_mul_conj {f g : ℂ → ℂ}
+    (hf_cont : Continuous f) (hf_int : Integrable f) (hff_int : Integrable (𝓕 f))
+    (hg_int : Integrable g) :
+    (∫ z : ℂ, beurlingTransform f z * conj (g z)) =
+      ∫ ξ : ℂ, conj ξ / ξ * 𝓕 f ξ * conj (𝓕 g ξ) := by
+  have h := integral_fourierInv_mul_conj measurable_beurlingMult norm_beurlingMult_le hff_int hg_int
+  simp only [beurlingMult] at h
+  rw [← h]
+  congr 1
+  funext z
+  rw [beurlingTransform_eq_fourierInv_conj_div hf_cont hf_int hff_int]
+
+/-- `Bf` is continuous for `f ∈ C_c^∞`. -/
+theorem continuous_beurlingTransform_of_smooth {f : ℂ → ℂ}
+    (hf_supp : HasCompactSupport f) (hf_smooth : ContDiff ℝ (⊤ : ℕ∞) f) :
+    Continuous (beurlingTransform f) :=
+  beurlingTransform_continuous_of_smooth hf_supp hf_smooth
 
 end MathlibExt.Analysis.BeurlingAhlforsMartingaleBound
