@@ -38,7 +38,9 @@ In stoichiometric dimension at most three (Pantea 2012, Theorem 6.3), the same c
 boundary of `ℝ≥0^W` is transversally repulsive (`TransverseRepulsive`, the statement of Pantea's
 Lemma 6.1). Codimension-two faces with an interior transverse cone (`InteriorCone`) are proved
 repulsive for every weakly reversible network (`transverseRepulsive_of_cone`, any dimension, from
-the cone form `exists_sum_massActionField_nonneg_of_bounds` of the degree lemma). The general
+the cone form `exists_sum_massActionField_nonneg_of_bounds` of the degree lemma). Its weighted form
+`exists_weighted_sum_massActionField_nonneg_of_bounds` (species of `W` scaling like `lam ^ g`) is
+the tool for the wedges of a boundary cone in each rational tropical direction. The general
 reduction, in any
 dimension, is `no_boundary_clusterPt_of_transverseRepulsive`: if every non-vertex coordinate face
 is transversally repulsive, there are no boundary ω-limit points; persistence then gives
@@ -362,24 +364,47 @@ theorem exists_reaction_of_reflTransGen (N : ReactionNetwork S ρ) (W : Finset S
       · obtain ⟨r, rfl, rfl⟩ := hac
         exact ⟨r, ha, by omega⟩
 
-/-- **Transverse growth near a face, cone form.** For a weakly reversible network with positive
-rate constants, let the concentrations on the species of `W` lie between `lam • dlo` and
-`lam • dhi` with `dlo > 0` on `W`, and let the other species lie in `[m, M]` with `m > 0`. Then
-for all small `lam > 0` the total `W`-mass `∑_{s ∈ W} x_s` does not decrease: the reactions of
-smallest `W`-degree that change the `W`-mass all increase it (weak reversibility), and they
-dominate, since every monomial of `W`-degree `D` is between two multiples of `lam ^ D`. -/
-theorem exists_sum_massActionField_nonneg_of_bounds (N : ReactionNetwork S ρ)
-    (hwr : N.IsWeaklyReversible) {k : ρ → ℝ} (hk : ∀ r, 0 < k r) (W : Finset S)
+omit [Fintype S] [Fintype ρ] in
+/-- **Weighted path lemma.** For weights `g : S → ℕ`, along a directed reaction path from a complex
+of `g`-weighted `W`-degree `∑_{s ∈ W} g_s a_s` below `D` to one of weighted degree at least `D`,
+some reaction has source of weighted degree below `D` and changes the weighted degree. -/
+theorem exists_reaction_of_reflTransGen_weighted (N : ReactionNetwork S ρ) (W : Finset S)
+    (g : S → ℕ) {D : ℕ} {a b : S → ℕ} (h : Relation.ReflTransGen N.Reacts a b)
+    (ha : ∑ s ∈ W, g s * a s < D) (hb : D ≤ ∑ s ∈ W, g s * b s) :
+    ∃ r, ∑ s ∈ W, g s * N.src r s < D ∧
+      ∑ s ∈ W, g s * N.prod r s ≠ ∑ s ∈ W, g s * N.src r s := by
+  induction h using Relation.ReflTransGen.head_induction_on with
+  | refl => exact absurd (ha.trans_le hb) (lt_irrefl _)
+  | @head a c hac _ ih =>
+      by_cases hc : ∑ s ∈ W, g s * c s < D
+      · exact ih hc
+      · obtain ⟨r, rfl, rfl⟩ := hac
+        exact ⟨r, ha, by omega⟩
+
+/-- **Transverse growth near a face, weighted (graded) form.** For a weakly reversible network
+with positive rate constants and weights `g : S → ℕ`, let each species `s ∈ W` lie between
+`lam ^ g s • dlo s` and `lam ^ g s • dhi s` with `dlo > 0` on `W` (the `W`-coordinates scale like
+`lam ^ g`), and let the other species lie in `[m, M]` with `m > 0`. Then for all small `lam > 0`
+the `g`-weighted `W`-mass `∑_{s ∈ W} g_s x_s` does not decrease. Every monomial of weighted
+`W`-degree `D` is between two multiples of `lam ^ D`, and among the reactions that change the
+weighted degree, those of smallest source weighted degree all increase it (weak reversibility,
+`exists_reaction_of_reflTransGen_weighted`), so they dominate. With `g = 1` this is
+`exists_sum_massActionField_nonneg_of_bounds`; with `g = q` on part of `W` and `g = p` on the
+rest it controls the wedges of a two-dimensional transverse cone in the rational direction
+`p : q` of the tropical (log-log) picture. -/
+theorem exists_weighted_sum_massActionField_nonneg_of_bounds (N : ReactionNetwork S ρ)
+    (hwr : N.IsWeaklyReversible) {k : ρ → ℝ} (hk : ∀ r, 0 < k r) (W : Finset S) (g : S → ℕ)
     {dlo dhi : S → ℝ} (hdlo : ∀ s ∈ W, 0 < dlo s) (hdhi : ∀ s ∈ W, 0 ≤ dhi s)
     {m M : ℝ} (hm : 0 < m) (hmM : m ≤ M) :
     ∃ δ > 0, ∀ (x : S → ℝ) (lam : ℝ), 0 < lam → lam < δ →
-      (∀ s ∈ W, lam * dlo s ≤ x s ∧ x s ≤ lam * dhi s) →
-      (∀ s ∉ W, m ≤ x s ∧ x s ≤ M) → 0 ≤ ∑ s ∈ W, N.massActionField k x s := by
+      (∀ s ∈ W, lam ^ g s * dlo s ≤ x s ∧ x s ≤ lam ^ g s * dhi s) →
+      (∀ s ∉ W, m ≤ x s ∧ x s ≤ M) →
+        0 ≤ ∑ s ∈ W, (g s : ℝ) * N.massActionField k x s := by
   classical
-  let deg : ρ → ℕ := fun r => ∑ s ∈ W, N.src r s
-  let Δ : ρ → ℝ := fun r => ∑ s ∈ W, ((N.prod r s : ℝ) - N.src r s)
-  have hΔ : ∀ r, Δ r = ((∑ s ∈ W, N.prod r s : ℕ) : ℝ) - ((deg r : ℕ) : ℝ) := fun r => by
-    simp only [Δ, deg, Finset.sum_sub_distrib, Nat.cast_sum]
+  let deg : ρ → ℕ := fun r => ∑ s ∈ W, g s * N.src r s
+  let Δ : ρ → ℝ := fun r => ∑ s ∈ W, (g s : ℝ) * ((N.prod r s : ℝ) - N.src r s)
+  have hΔ : ∀ r, Δ r = ((∑ s ∈ W, g s * N.prod r s : ℕ) : ℝ) - ((deg r : ℕ) : ℝ) := fun r => by
+    simp only [Δ, deg, mul_sub, Finset.sum_sub_distrib, Nat.cast_sum, Nat.cast_mul]
   let lo : ρ → ℝ := fun r =>
     k r * (∏ s ∈ W, dlo s ^ N.src r s) * ∏ s ∈ Wᶜ, m ^ N.src r s
   let hi : ρ → ℝ := fun r =>
@@ -392,33 +417,38 @@ theorem exists_sum_massActionField_nonneg_of_bounds (N : ReactionNetwork S ρ)
       (Finset.prod_nonneg fun s _ => pow_nonneg (hm.trans_le hmM).le _)
   -- the rewritten sum
   let A : (S → ℝ) → ρ → ℝ := fun x r => k r * ∏ s, x s ^ N.src r s
-  have hsumeq : ∀ x : S → ℝ, ∑ s ∈ W, N.massActionField k x s = ∑ r, A x r * Δ r := by
+  have hsumeq : ∀ x : S → ℝ,
+      ∑ s ∈ W, (g s : ℝ) * N.massActionField k x s = ∑ r, A x r * Δ r := by
     intro x
     unfold massActionField
+    simp only [Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun r _ => ?_
-    rw [← Finset.mul_sum]
+    simp only [A, Δ, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun s _ => ?_
+    ring
   -- monomial bounds
   have hA : ∀ (x : S → ℝ) (lam : ℝ), 0 < lam →
-      (∀ s ∈ W, lam * dlo s ≤ x s ∧ x s ≤ lam * dhi s) →
+      (∀ s ∈ W, lam ^ g s * dlo s ≤ x s ∧ x s ≤ lam ^ g s * dhi s) →
       (∀ s ∉ W, m ≤ x s ∧ x s ≤ M) → ∀ r,
         lo r * lam ^ deg r ≤ A x r ∧ A x r ≤ hi r * lam ^ deg r := by
     intro x lam hlam hxW hxWc r
     have hsplit : ∏ s, x s ^ N.src r s =
         (∏ s ∈ W, x s ^ N.src r s) * ∏ s ∈ Wᶜ, x s ^ N.src r s :=
       (Finset.prod_mul_prod_compl W _).symm
-    have hpw : ∀ d : S → ℝ, ∏ s ∈ W, (lam * d s) ^ N.src r s =
+    have hpw : ∀ d : S → ℝ, ∏ s ∈ W, (lam ^ g s * d s) ^ N.src r s =
         lam ^ deg r * ∏ s ∈ W, d s ^ N.src r s := fun d => by
-      rw [Finset.prod_congr rfl fun s _ => mul_pow lam (d s) (N.src r s),
+      rw [Finset.prod_congr rfl fun s _ => by rw [mul_pow, ← pow_mul],
         Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
-    have hW1 : ∏ s ∈ W, (lam * dlo s) ^ N.src r s ≤ ∏ s ∈ W, x s ^ N.src r s :=
-      Finset.prod_le_prod₀ (fun s hs => pow_nonneg (mul_pos hlam (hdlo s hs)).le _)
-        fun s hs => pow_le_pow_left₀ (mul_pos hlam (hdlo s hs)).le (hxW s hs).1 _
-    have hW2 : ∏ s ∈ W, x s ^ N.src r s ≤ ∏ s ∈ W, (lam * dhi s) ^ N.src r s :=
+    have hl0 : ∀ s ∈ W, 0 ≤ lam ^ g s * dlo s := fun s hs =>
+      (mul_pos (pow_pos hlam _) (hdlo s hs)).le
+    have hW1 : ∏ s ∈ W, (lam ^ g s * dlo s) ^ N.src r s ≤ ∏ s ∈ W, x s ^ N.src r s :=
+      Finset.prod_le_prod₀ (fun s hs => pow_nonneg (hl0 s hs) _)
+        fun s hs => pow_le_pow_left₀ (hl0 s hs) (hxW s hs).1 _
+    have hW2 : ∏ s ∈ W, x s ^ N.src r s ≤ ∏ s ∈ W, (lam ^ g s * dhi s) ^ N.src r s :=
       Finset.prod_le_prod₀
-        (fun s hs => pow_nonneg ((mul_pos hlam (hdlo s hs)).le.trans (hxW s hs).1) _)
-        fun s hs => pow_le_pow_left₀ ((mul_pos hlam (hdlo s hs)).le.trans (hxW s hs).1)
-          (hxW s hs).2 _
+        (fun s hs => pow_nonneg ((hl0 s hs).trans (hxW s hs).1) _)
+        fun s hs => pow_le_pow_left₀ ((hl0 s hs).trans (hxW s hs).1) (hxW s hs).2 _
     have hC1 : ∏ s ∈ Wᶜ, m ^ N.src r s ≤ ∏ s ∈ Wᶜ, x s ^ N.src r s :=
       Finset.prod_le_prod₀ (fun s _ => pow_nonneg hm.le _)
         fun s hs => pow_le_pow_left₀ hm.le (hxWc s (Finset.mem_compl.1 hs)).1 _
@@ -446,26 +476,27 @@ theorem exists_sum_massActionField_nonneg_of_bounds (N : ReactionNetwork S ρ)
       linarith [show k r * (∏ s ∈ W, dhi s ^ N.src r s) * (∏ s ∈ Wᶜ, M ^ N.src r s) *
         lam ^ deg r = k r * ((lam ^ deg r * ∏ s ∈ W, dhi s ^ N.src r s) *
         ∏ s ∈ Wᶜ, M ^ N.src r s) by ring]
-  let E : Finset ρ := univ.filter fun r => ∑ s ∈ W, N.prod r s ≠ deg r
+  let E : Finset ρ := univ.filter fun r => ∑ s ∈ W, g s * N.prod r s ≠ deg r
   by_cases hE : E.Nonempty
   swap
   · refine ⟨1, one_pos, fun x lam _ _ _ _ => ?_⟩
     rw [hsumeq x]
     refine le_of_eq (Finset.sum_eq_zero fun r _ => ?_).symm
-    have hr : ∑ s ∈ W, N.prod r s = deg r := by
+    have hr : ∑ s ∈ W, g s * N.prod r s = deg r := by
       by_contra hne
       exact hE ⟨r, Finset.mem_filter.2 ⟨Finset.mem_univ r, hne⟩⟩
     rw [hΔ r, hr, sub_self, mul_zero]
   obtain ⟨r₀, hr₀E, hr₀min⟩ := Finset.exists_min_image E deg hE
   set D := deg r₀ with hD
-  -- every reaction of minimal degree that changes the `W`-degree increases it
-  have hpos : ∀ r ∈ E, deg r = D → deg r < ∑ s ∈ W, N.prod r s := by
+  -- every reaction of minimal weighted degree that changes it increases it
+  have hpos : ∀ r ∈ E, deg r = D → deg r < ∑ s ∈ W, g s * N.prod r s := by
     intro r hrE hrD
-    have hne : ∑ s ∈ W, N.prod r s ≠ deg r := (Finset.mem_filter.1 hrE).2
+    have hne : ∑ s ∈ W, g s * N.prod r s ≠ deg r := (Finset.mem_filter.1 hrE).2
     by_contra hle
-    have hlt : ∑ s ∈ W, N.prod r s < D := by omega
+    have hlt : ∑ s ∈ W, g s * N.prod r s < D := by omega
     obtain ⟨r', hr'D, hr'ne⟩ :=
-      exists_reaction_of_reflTransGen N W (hwr r) hlt (by simp only [hrD, deg] at *; omega)
+      exists_reaction_of_reflTransGen_weighted N W g (hwr r) hlt
+        (by simp only [hrD, deg] at *; omega)
     have hr'E : r' ∈ E := Finset.mem_filter.2 ⟨Finset.mem_univ r', hr'ne⟩
     exact absurd (hr₀min r' hr'E) (by simp only [deg] at hr'D ⊢; omega)
   let H : ℝ := ∑ r, hi r * |Δ r|
@@ -484,7 +515,7 @@ theorem exists_sum_massActionField_nonneg_of_bounds (N : ReactionNetwork S ρ)
     have hgt := hpos r₀ hr₀E rfl
     have hΔ1 : 1 ≤ Δ r₀ := by
       rw [hΔ r₀]
-      have : ((deg r₀ : ℕ) : ℝ) + 1 ≤ ((∑ s ∈ W, N.prod r₀ s : ℕ) : ℝ) := by
+      have : ((deg r₀ : ℕ) : ℝ) + 1 ≤ ((∑ s ∈ W, g s * N.prod r₀ s : ℕ) : ℝ) := by
         exact_mod_cast hgt
       linarith
     have hp : 0 ≤ lo r₀ * lam ^ D := mul_nonneg (hlo r₀).le (pow_nonneg hlam.le _)
@@ -515,7 +546,7 @@ theorem exists_sum_massActionField_nonneg_of_bounds (N : ReactionNetwork S ρ)
         have h3 : A x r * |Δ r| ≤ hi r * lam ^ (D + 1) * |Δ r| :=
           mul_le_mul_of_nonneg_right h2 (abs_nonneg _)
         nlinarith
-    · have hr : ∑ s ∈ W, N.prod r s = deg r := by
+    · have hr : ∑ s ∈ W, g s * N.prod r s = deg r := by
         by_contra hne
         exact hrE (Finset.mem_filter.2 ⟨Finset.mem_univ r, hne⟩)
       have h0 : Δ r = 0 := by rw [hΔ r, hr, sub_self]
@@ -540,6 +571,26 @@ theorem exists_sum_massActionField_nonneg_of_bounds (N : ReactionNetwork S ρ)
     have := mul_le_mul_of_nonneg_left hlamH (pow_nonneg hlam.le D)
     nlinarith
   linarith
+
+/-- **Transverse growth near a face, cone form.** For a weakly reversible network with positive
+rate constants, let the concentrations on the species of `W` lie between `lam • dlo` and
+`lam • dhi` with `dlo > 0` on `W`, and let the other species lie in `[m, M]` with `m > 0`. Then
+for all small `lam > 0` the total `W`-mass `∑_{s ∈ W} x_s` does not decrease: the reactions of
+smallest `W`-degree that change the `W`-mass all increase it (weak reversibility), and they
+dominate, since every monomial of `W`-degree `D` is between two multiples of `lam ^ D`. (The case
+`g = 1` of `exists_weighted_sum_massActionField_nonneg_of_bounds`.) -/
+theorem exists_sum_massActionField_nonneg_of_bounds (N : ReactionNetwork S ρ)
+    (hwr : N.IsWeaklyReversible) {k : ρ → ℝ} (hk : ∀ r, 0 < k r) (W : Finset S)
+    {dlo dhi : S → ℝ} (hdlo : ∀ s ∈ W, 0 < dlo s) (hdhi : ∀ s ∈ W, 0 ≤ dhi s)
+    {m M : ℝ} (hm : 0 < m) (hmM : m ≤ M) :
+    ∃ δ > 0, ∀ (x : S → ℝ) (lam : ℝ), 0 < lam → lam < δ →
+      (∀ s ∈ W, lam * dlo s ≤ x s ∧ x s ≤ lam * dhi s) →
+      (∀ s ∉ W, m ≤ x s ∧ x s ≤ M) → 0 ≤ ∑ s ∈ W, N.massActionField k x s := by
+  obtain ⟨δ, hδ, h⟩ := exists_weighted_sum_massActionField_nonneg_of_bounds N hwr hk W
+    (fun _ => 1) hdlo hdhi hm hmM
+  refine ⟨δ, hδ, fun x lam hlam hlt hxW hxWc => ?_⟩
+  have := h x lam hlam hlt (fun s hs => by simpa only [pow_one] using hxW s hs) hxWc
+  simpa only [Nat.cast_one, one_mul] using this
 
 /-- **Transverse growth near a facet.** For a weakly reversible network with positive rate
 constants, let the concentrations on the species of `W` be `lam • d` with `d > 0` on `W`, and

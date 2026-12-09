@@ -86,6 +86,22 @@ theorem twoClasses_global_attractor_31 :
     twoClasses_equilibrium_two
   exact ⟨x, hx0eq, hderiv, hpers, htend⟩
 
+/-- The weighted degree lemma on `A ⇌ B, 2A ⇌ 2B` with transverse species `W = {A}` of weight `3`
+(`A ≈ lam ^ 3`, `B ∈ [1, 2]`): the weighted `A`-mass `3 x_A` does not decrease for small `lam`. -/
+theorem twoClasses_weighted_growth :
+    ∃ δ > 0, ∀ (x : Fin 2 → ℝ) (lam : ℝ), 0 < lam → lam < δ →
+      (∀ s ∈ ({0} : Finset (Fin 2)), lam ^ (fun _ => 3) s * 1 ≤ x s ∧
+        x s ≤ lam ^ (fun _ => 3) s * 1) →
+      (∀ s ∉ ({0} : Finset (Fin 2)), 1 ≤ x s ∧ x s ≤ 2) →
+        0 ≤ ∑ s ∈ ({0} : Finset (Fin 2)),
+          ((fun _ => 3 : Fin 2 → ℕ) s : ℝ) * twoClasses.massActionField (fun _ => 1) x s :=
+  exists_weighted_sum_massActionField_nonneg_of_bounds twoClasses
+    (Domains.Biology.Dynamics.AndersonSingleLinkageGAC.isWeaklyReversible_of_isComplexBalanced
+      twoClasses (k := fun _ => 1) (by simp) (cstar := ![1, 1])
+      (by intro s; fin_cases s <;> norm_num)
+      twoClasses_complexBalanced)
+    (by simp) {0} (fun _ => 3) (fun _ _ => one_pos) (fun _ _ => zero_le_one) one_pos one_le_two
+
 end DomainsTest.Biology.Dynamics.LowDimMultiLinkageGAC
 
 /-! ### Axiom guards -/
@@ -145,6 +161,14 @@ info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.transverseRepulsive_of_pro
 -/
 #guard_msgs in
 #print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.transverseRepulsive_of_proportional
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_weighted_sum_massActionField_nonneg_of_bounds' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_weighted_sum_massActionField_nonneg_of_bounds
 
 /--
 info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_sum_massActionField_nonneg_of_bounds' depends on axioms: [propext,
