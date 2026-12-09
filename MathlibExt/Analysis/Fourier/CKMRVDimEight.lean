@@ -6289,6 +6289,122 @@ private lemma Sector.loOffP_F_add_one (s : Sector) {τ : ℂ} (h : InLoOff τ)
   have hB := hv .B C₂ hb₂
   exact TrectVal_add_mul s _ _ hF.1 hB.1 hF.2 hB.2 (hL .F) (hL .B) (hR .F) (hR .B)
 
+/-- Holomorphy of a Schwartz family at `w₀`, at the level of every `iteratedFDeriv` evaluation. -/
+private def SchwartzHoloAt (F : ℂ → 𝓢(E8, ℂ)) (w₀ : ℂ) : Prop :=
+  ∀ (q : ℕ) (x : E8) (v : Fin q → E8),
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (F w) x v) w₀
+
+private lemma SchwartzHoloAt.add {F G : ℂ → 𝓢(E8, ℂ)} {w₀ : ℂ} (hF : SchwartzHoloAt F w₀)
+    (hG : SchwartzHoloAt G w₀) : SchwartzHoloAt (fun w => F w + G w) w₀ := fun q x v => by
+  simp only [iteratedFDeriv_schwartz_add]
+  exact (hF q x v).add (hG q x v)
+
+private lemma SchwartzHoloAt.congr {F G : ℂ → 𝓢(E8, ℂ)} {w₀ : ℂ} (hF : SchwartzHoloAt F w₀)
+    (h : F =ᶠ[𝓝 w₀] G) : SchwartzHoloAt G w₀ := fun q x v =>
+  (hF q x v).congr_of_eventuallyEq (h.mono fun w hw => by simp only [hw])
+
+/-- **Identity theorem for Schwartz families on boxes.** -/
+private lemma schwartz_eqOn_box {a b y₁ y₂ a' b' y₁' y₂' : ℝ}
+    (ha : a ≤ a') (hb : b' ≤ b) (hy₁ : y₁ ≤ y₁') (hy₂ : y₂' ≤ y₂)
+    (ha'b' : a' < b') (hy₁'y₂' : y₁' < y₂') {F G : ℂ → 𝓢(E8, ℂ)}
+    (hF : ∀ w ∈ Set.Ioo a b ×ℂ Set.Ioo y₁ y₂, SchwartzHoloAt F w)
+    (hG : ∀ w ∈ Set.Ioo a b ×ℂ Set.Ioo y₁ y₂, SchwartzHoloAt G w)
+    (heq : ∀ w ∈ Set.Ioo a' b' ×ℂ Set.Ioo y₁' y₂', F w = G w) :
+    ∀ w ∈ Set.Ioo a b ×ℂ Set.Ioo y₁ y₂, F w = G w := by
+  intro w hw
+  ext x
+  have hd : ∀ {H : ℂ → 𝓢(E8, ℂ)} {w : ℂ}, SchwartzHoloAt H w →
+      DifferentiableAt ℂ (fun w => H w x) w := fun h => by
+    simpa only [iteratedFDeriv_zero_apply] using h 0 x (fun _ => 0)
+  exact eqOn_of_differentiableOn_reProdIm ha hb hy₁ hy₂ ha'b' hy₁'y₂'
+    (f := fun w => F w x) (g := fun w => G w x)
+    (fun w hw => (hd (hF w hw)).differentiableWithinAt)
+    (fun w hw => (hd (hG w hw)).differentiableWithinAt)
+    (fun w hw => by simp only [heq w hw]) hw
+
+/-- The Gaussian correction `(πi)⁻¹ (e(τ + 1) - e(τ))` of the `B` family. -/
+private def corrB (τ : ℂ) : 𝓢(E8, ℂ) :=
+  (π * I)⁻¹ • (gaussianComplexSchwartz (ofComplex (τ + 1)) - gaussianComplexSchwartz (ofComplex τ))
+
+private lemma schwartzHoloAt_corrB {w₀ : ℂ} (h : 0 < w₀.im) : SchwartzHoloAt corrB w₀ := by
+  intro q x v
+  have hg : ∀ c : ℝ, 0 ≤ c → DifferentiableAt ℂ (fun w : ℂ =>
+      iteratedFDeriv ℝ q (gaussianComplexSchwartz (ofComplex (w + c))) x v) w₀ := by
+    intro c hc
+    have h1 : 0 < (w₀ + c).im := by simpa using h
+    have hd := differentiableAt_iteratedFDeriv_gaussianComplex q x v (ofComplex (w₀ + c))
+    rw [show ((ofComplex (w₀ + c) : ℍ) : ℂ) = w₀ + c by
+      rw [UpperHalfPlane.ofComplex_apply_of_im_pos h1]] at hd
+    exact hd.comp w₀ (differentiableAt_id.add_const _)
+  have h0 := hg 0 le_rfl
+  have h1 := hg 1 zero_le_one
+  simp only [Complex.ofReal_zero, add_zero, Complex.ofReal_one] at h0 h1
+  simp only [corrB, iteratedFDeriv_schwartz_smul, iteratedFDeriv_schwartz_sub]
+  exact (h1.sub h0).const_mul _
+
+/-- The left `B` piece `T_{3/2}(B_s) + corrB` on `-7/8 < Re τ < -1/25`. -/
+private def Sector.bandB1 (s : Sector) (τ : ℂ) : 𝓢(E8, ℂ) := s.loOffP .B τ + corrB τ
+
+/-- The central `B` piece (detoured operator) on `|Re τ| < 2/25`. -/
+private def Sector.bandB2 (s : Sector) (τ : ℂ) : 𝓢(E8, ℂ) := s.loNearP .B τ + corrB τ
+
+/-- The right `B` piece `T_{3/2}(B_s) + corrB(τ - 1)` on `1/25 < Re τ < 7/8`. -/
+private def Sector.bandB3 (s : Sector) (τ : ℂ) : 𝓢(E8, ℂ) := s.loOffP .B τ + corrB (τ - 1)
+
+private lemma Sector.schwartzHoloAt_bandB1 (s : Sector) {w₀ : ℂ} (hw₀ : w₀ ∈ loOff) :
+    SchwartzHoloAt s.bandB1 w₀ :=
+  SchwartzHoloAt.add (fun q x v => s.differentiableAt_loOffP .B hw₀ q x v)
+    (schwartzHoloAt_corrB (by linarith [hw₀.2.2.1]))
+
+private lemma Sector.schwartzHoloAt_bandB2 (s : Sector) {w₀ : ℂ} (hre : |w₀.re| < 2 / 25)
+    (him₁ : 7 / 10 < w₀.im) (him₂ : w₀.im < 7 / 5) : SchwartzHoloAt s.bandB2 w₀ :=
+  SchwartzHoloAt.add (fun q x v => s.differentiableAt_loNearP .B hre him₁ him₂ q x v)
+    (schwartzHoloAt_corrB (by linarith))
+
+private lemma Sector.schwartzHoloAt_bandB3 (s : Sector) {w₀ : ℂ} (hw₀ : w₀ ∈ loOff) :
+    SchwartzHoloAt s.bandB3 w₀ := by
+  refine SchwartzHoloAt.add (fun q x v => s.differentiableAt_loOffP .B hw₀ q x v) ?_
+  intro q x v
+  have h1 : 0 < (w₀ - 1).im := by simp; linarith [hw₀.2.2.1]
+  exact (schwartzHoloAt_corrB h1 q x v).comp w₀ (differentiableAt_id.sub_const _)
+
+private lemma Sector.schwartzHoloAt_hiB (s : Sector) {w₀ : ℂ} (him : 11 / 10 < w₀.im) :
+    SchwartzHoloAt (s.hiP .B) w₀ :=
+  fun q x v => s.differentiableAt_hiP (p := .B) (by decide) him q x v
+
+/-- On the top of the left box, `B_hi = T_{3/2}(B_s) + corrB`. -/
+private lemma Sector.hiB_eq_bandB1_top (s : Sector) {τ : ℂ} (hre1 : -7 / 8 < τ.re)
+    (hre2 : τ.re < -1 / 8) (him1 : 11 / 10 < τ.im) (him2 : τ.im < 7 / 5) :
+    s.hiP .B τ = s.bandB1 τ := by
+  have hτ : |τ.re| < 7 / 8 := abs_lt.mpr ⟨by linarith, by linarith⟩
+  have hre1' : (τ + 1).re = τ.re + 1 := by simp
+  have him1' : (τ + 1).im = τ.im := by simp
+  have hτ1 : |(τ + 1).re| < 7 / 8 := by
+    rw [hre1', abs_lt]; constructor <;> linarith
+  have hoff : InLoOff τ :=
+    ⟨by rw [abs_of_neg (by linarith)]; linarith, hτ.le, by linarith, him2.le⟩
+  have hoff1 : InLoOff (τ + 1) :=
+    ⟨by rw [hre1', abs_of_pos (by linarith)]; linarith, hτ1.le, by rw [him1']; linarith,
+      by rw [him1']; linarith⟩
+  have e0 := s.hiF_eq_loFG hτ him1 him2
+  have e1 := s.hiF_eq_loFG hτ1 (by rw [him1']; exact him1) (by rw [him1']; exact him2)
+  have hA := s.hiP_add_one (p := .A) (by decide) (w := τ) him1.le
+  have hB := s.hiP_add_one (p := .B) (by decide) (w := τ) him1.le
+  have hl0 := s.loF_eq_loOffP hoff.1 hoff.2.2.1 hoff.2.2.2
+  have hl1 := s.loF_eq_loOffP hoff1.1 hoff1.2.2.1 hoff1.2.2.2
+  have hsh := s.loOffP_F_add_one hoff hoff1
+  ext x
+  have e0x := congrArg (fun f : 𝓢(E8, ℂ) => f x) e0
+  have e1x := congrArg (fun f : 𝓢(E8, ℂ) => f x) e1
+  have hshx := congrArg (fun f : 𝓢(E8, ℂ) => f x) hsh
+  simp only [Sector.hiF, Sector.loFG, hA, hB, hl0, hl1, add_apply, smul_apply,
+    smul_eq_mul] at e0x e1x hshx
+  simp only [Sector.bandB1, corrB, add_apply, smul_apply, sub_apply, smul_eq_mul]
+  have hπ : (π : ℂ) * I ≠ 0 := mul_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero) I_ne_zero
+  apply mul_left_cancel₀ hπ
+  rw [mul_add, ← mul_assoc, mul_inv_cancel₀ hπ, one_mul]
+  linear_combination e1x - e0x + hshx
+
 end BandFamily
 
 end
