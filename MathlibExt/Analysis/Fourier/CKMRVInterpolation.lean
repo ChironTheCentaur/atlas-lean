@@ -8,6 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 module
 
+public import MathlibExt.Analysis.Fourier.CKMRVDimEight
 public import MathlibExt.Analysis.Fourier.RadialSchwartzInterpPrelim
 
 /-!
@@ -24,13 +25,16 @@ This file assembles the two dimensions into the statement of
 `RadialSchwartzInterpPrelim`, which repeat the Wanted file's word for word, so the conjunction
 below is definitionally the Wanted statement.
 
-The two inputs are the dimension-8 theorem `CKMRV 8 1` (`CKMRVDimEight.ckmrv_dimEight`) and the
-dimension-24 theorem `CKMRV 24 2` (`CKMRVDimTwentyFour.ckmrv_dimTwentyFour`). They are taken
-here as hypotheses; the unconditional `ckmrv_interpolation` is added once both modules land.
+The two inputs are the dimension-8 theorem `CKMRV 8 1` (`CKMRVDimEight.ckmrv_dimEight`, proved)
+and the dimension-24 theorem `CKMRV 24 2` (`CKMRVDimTwentyFour.ckmrv_dimTwentyFour`). The second
+is still taken as a hypothesis (`ckmrv_interpolation_of_dimTwentyFour`); the unconditional
+`ckmrv_interpolation` is added once the dimension-24 module lands.
 
 ## Main results
 
 * `ckmrv_interpolation_of`: `CKMRV 8 1` and `CKMRV 24 2` give the joint statement.
+* `ckmrv_interpolation_of_dimTwentyFour`: the joint statement from `CKMRV 24 2` alone, with
+  dimension 8 supplied by `CKMRVDimEight.ckmrv_dimEight`.
 * `ckmrv_interpolation_iff_bijective`: the joint statement is bijectivity of the two forward
   sampling maps.
 * `samplingEquiv`, `samplingEquiv_apply`: under `CKMRV n k₀`, the forward sampling map itself as
@@ -49,6 +53,12 @@ Kumar, Miller, Radchenko and Viazovska in both dimensions. -/
 theorem ckmrv_interpolation_of (h8 : CKMRV 8 1) (h24 : CKMRV 24 2) :
     CKMRV 8 1 ∧ CKMRV 24 2 :=
   ⟨h8, h24⟩
+
+/-- **CKMRV interpolation from dimension 24.** With the dimension-8 theorem
+`CKMRVDimEight.ckmrv_dimEight` proved, the dimension-24 statement `CKMRV 24 2` alone gives the
+Fourier interpolation theorem in both dimensions. -/
+theorem ckmrv_interpolation_of_dimTwentyFour (h24 : CKMRV 24 2) : CKMRV 8 1 ∧ CKMRV 24 2 :=
+  ckmrv_interpolation_of CKMRVDimEight.ckmrv_dimEight h24
 
 /-- The joint CKMRV statement holds exactly when the forward sampling maps
 `RadialSchwartz 8 → RapidSampleData 1` and `RadialSchwartz 24 → RapidSampleData 2` are both

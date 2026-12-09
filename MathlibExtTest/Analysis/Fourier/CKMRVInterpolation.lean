@@ -22,6 +22,9 @@ open MathlibExt.Analysis.Fourier.CKMRVInterpolation
 example (h8 : CKMRV 8 1) (h24 : CKMRV 24 2) : CKMRV 8 1 ∧ CKMRV 24 2 :=
   ckmrv_interpolation_of h8 h24
 
+example (h24 : CKMRV 24 2) : CKMRV 8 1 ∧ CKMRV 24 2 :=
+  ckmrv_interpolation_of_dimTwentyFour h24
+
 example (h : CKMRV 8 1 ∧ CKMRV 24 2) : Function.Bijective (forwardMap 24 2) :=
   (ckmrv_interpolation_iff_bijective.mp h).2
 
@@ -33,6 +36,13 @@ example (h : CKMRV 24 2) (f : RadialSchwartz 24) :
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms ckmrv_interpolation_of
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVInterpolation.ckmrv_interpolation_of_dimTwentyFour'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ckmrv_interpolation_of_dimTwentyFour
 
 /--
 info: 'MathlibExt.Analysis.Fourier.CKMRVInterpolation.ckmrv_interpolation_iff_bijective' depends
