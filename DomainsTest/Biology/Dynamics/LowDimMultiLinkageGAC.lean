@@ -241,3 +241,35 @@ info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.tendsto_equilibrium_of_fin
 -/
 #guard_msgs in
 #print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.tendsto_equilibrium_of_finrank_le_three
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.wΔ_pos_of_min' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.wΔ_pos_of_min
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.monomial_bounds_rpow' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.monomial_bounds_rpow
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.sum_weighted_massActionField_nonneg_of_dominant' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.sum_weighted_massActionField_nonneg_of_dominant
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.le_of_min_family' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.le_of_min_family
