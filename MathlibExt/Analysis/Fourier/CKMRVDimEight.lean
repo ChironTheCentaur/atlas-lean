@@ -3962,6 +3962,294 @@ private lemma Sector.exists_bound_hi_on_ray (s : Sector) :
 
 end UpperHalfStripFamily
 
+/-! ### Section 4B: the `hi` Schwartz families on `{Im τ ≥ 11/10}` -/
+
+section HiFamily
+
+/-- Which of the three kernels `A`, `B`, `Φ = A + πiτB` of a sector is meant. -/
+private inductive Part
+  | A
+  | B
+  | F
+  deriving DecidableEq
+
+/-- The `z`-kernel of part `p` of sector `s`. -/
+private def Sector.kerP (s : Sector) : Part → ℍ → ℍ → ℂ
+  | .A => s.Aker
+  | .B => s.Bker
+  | .F => s.phi
+
+/-- The `S`-transformed kernel of part `p` of sector `s`. -/
+private def Sector.g3P (s : Sector) : Part → ℍ → ℍ → ℂ
+  | .A => s.g3A
+  | .B => s.g3B
+  | .F => s.g3
+
+private lemma Sector.g3P_def (s : Sector) (p : Part) (τ z : ℍ) :
+    s.g3P p τ z = s.sign * (z : ℂ) ^ 2 * s.kerP p τ (ModularGroup.S • z) := by
+  cases p
+  · rfl
+  · exact s.g3B_def τ z
+  · exact s.g3_def τ z
+
+private lemma Sector.g3P_second_diff (s : Sector) (p : Part) (τ w : ℍ) :
+    s.g3P p τ ((1 : ℝ) +ᵥ w) + s.g3P p τ ((-1 : ℝ) +ᵥ w) - 2 * s.g3P p τ w =
+      2 * s.kerP p τ w := by
+  cases p
+  · exact s.g3A_second_diff τ w
+  · exact s.g3B_second_diff τ w
+  · exact s.g3_second_diff τ w
+
+private lemma Sector.differentiableAt_kerP_z (s : Sector) (p : Part) {τ z : ℍ}
+    (hdisj : ∀ γ : SL(2, ℤ), z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => s.kerP p τ (ofComplex w)) (z : ℂ) := by
+  have h := s.differentiableAt_kernels_z hdisj
+  cases p
+  · exact h.1
+  · exact h.2.1
+  · exact h.2.2
+
+private lemma Sector.differentiableAt_kerP_tau (s : Sector) (p : Part) {τ z : ℍ}
+    (hdisj : ∀ γ : SL(2, ℤ), z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => s.kerP p (ofComplex w) z) (τ : ℂ) := by
+  have h := s.differentiableAt_kernels_tau hdisj
+  cases p
+  · exact h.1
+  · exact h.2.1
+  · exact h.2.2
+
+/-- For `Im τ ≥ 1`, every `SL(2, ℤ)`-orbit point of `τ` with imaginary part `> 1` has the same
+imaginary part as `τ`. -/
+private lemma im_smul_eq_of_one_lt {τ : ℍ} (hτ : 1 ≤ τ.im) (γ : SL(2, ℤ))
+    (h : 1 < (γ • τ).im) : (γ • τ).im = τ.im := by
+  obtain ⟨hDpos, -, him⟩ := sl2z_re_im_eq γ τ
+  rw [him] at h ⊢
+  have hdet : γ 0 0 * γ 1 1 - γ 0 1 * γ 1 0 = 1 := by
+    have hd := γ.2; rw [Matrix.det_fin_two] at hd; exact hd
+  have hτpos := τ.im_pos
+  rcases eq_or_ne (γ 1 0) 0 with hc | hc
+  · have hd1 : γ 0 0 * γ 1 1 = 1 := by rw [hc] at hdet; simpa using hdet
+    have hd : γ 1 1 = 1 ∨ γ 1 1 = -1 := Int.eq_one_or_neg_one_of_mul_eq_one' hd1 |>.elim
+      (fun h => Or.inl h.2) (fun h => Or.inr h.2)
+    have hD : ((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)) ^ 2 + ((γ 1 0 : ℤ) * τ.im) ^ 2 = (1 : ℝ) := by
+      rcases hd with hd | hd <;> simp [hc, hd]
+    simp only [hD, div_one]
+  · exfalso
+    have hc1 : (1 : ℝ) ≤ ((γ 1 0 : ℤ) : ℝ) ^ 2 := by
+      have : (1 : ℤ) ≤ (γ 1 0) ^ 2 := by
+        have := Int.one_le_abs hc
+        nlinarith [sq_abs (γ 1 0), abs_nonneg (γ 1 0)]
+      exact_mod_cast this
+    have hDge : τ.im ^ 2 ≤ ((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)) ^ 2 + ((γ 1 0 : ℤ) * τ.im) ^ 2 := by
+      nlinarith [sq_nonneg (((γ 1 0 : ℤ) : ℝ) * τ.re + (γ 1 1 : ℤ)), sq_nonneg τ.im]
+    rw [lt_div_iff₀ hDpos] at h
+    nlinarith
+
+/-- A point `i t` with `t > 1`, `t ≠ Im τ` is orbit-disjoint from `τ` when `Im τ ≥ 1`. -/
+private lemma imPt_orbit_disjoint_of_ne {τ : ℍ} (hτ : 1 ≤ τ.im) {t : ℝ} (ht : 0 < t) (ht1 : 1 < t)
+    (hne : t ≠ τ.im) (γ : SL(2, ℤ)) : imPt t ht ≠ γ • τ := by
+  intro heq
+  have h1 : (γ • τ).im = t := by rw [← heq]; simp [imPt]
+  exact hne (h1 ▸ im_smul_eq_of_one_lt hτ γ (h1 ▸ ht1))
+
+/-- A point `i t` with `t > 1` is orbit-disjoint from `τ` when `Im τ ≥ 1` and `Re τ ∉ ℤ`. -/
+private lemma imPt_orbit_disjoint_of_re {τ : ℍ} (hτ : 1 ≤ τ.im) (hre : ∀ m : ℤ, τ.re ≠ m)
+    {t : ℝ} (ht : 0 < t) (ht1 : 1 < t) (γ : SL(2, ℤ)) : imPt t ht ≠ γ • τ := by
+  intro heq
+  have h1 : (γ • τ).im = t := by rw [← heq]; simp [imPt]
+  have hγ : (γ • τ).im = τ.im := im_smul_eq_of_one_lt hτ γ (h1 ▸ ht1)
+  obtain ⟨hDpos, hre_eq, him⟩ := sl2z_re_im_eq γ τ
+  rw [him] at hγ
+  have hD1 : ((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)) ^ 2 + ((γ 1 0 : ℤ) * τ.im) ^ 2 = (1 : ℝ) := by
+    have h2 := (div_eq_iff hDpos.ne').mp hγ
+    have h3 : τ.im * 1 = τ.im * (((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)) ^ 2 +
+        ((γ 1 0 : ℤ) * τ.im) ^ 2) := by linarith
+    exact (mul_left_cancel₀ τ.im_pos.ne' h3).symm
+  have hc : (γ 1 0 : ℝ) = 0 := by
+    by_contra hc
+    have hc1 : (1 : ℝ) ≤ ((γ 1 0 : ℤ) : ℝ) ^ 2 := by
+      have hc' : γ 1 0 ≠ 0 := fun h => hc (by simp [h])
+      have : (1 : ℤ) ≤ (γ 1 0) ^ 2 := by
+        have := Int.one_le_abs hc'
+        nlinarith [sq_abs (γ 1 0), abs_nonneg (γ 1 0)]
+      exact_mod_cast this
+    nlinarith [sq_nonneg (((γ 1 0 : ℤ) : ℝ) * τ.re + (γ 1 1 : ℤ)), τ.im_pos]
+  have hre0 : (γ • τ).re = 0 := by rw [← heq]; simp [imPt]
+  have hdet : γ 0 0 * γ 1 1 - γ 0 1 * γ 1 0 = 1 := by
+    have hd := γ.2; rw [Matrix.det_fin_two] at hd; exact hd
+  have hcZ : γ 1 0 = 0 := by exact_mod_cast hc
+  have hd1 : γ 0 0 * γ 1 1 = 1 := by rw [hcZ] at hdet; simpa using hdet
+  rcases Int.eq_one_or_neg_one_of_mul_eq_one' hd1 with ⟨ha, hd⟩ | ⟨ha, hd⟩
+  · rw [hre_eq] at hre0
+    simp only [hc, ha, hd, zero_mul, zero_add, Int.cast_one, one_mul, mul_one] at hre0
+    apply hre (-(γ 0 1)); push_cast; nlinarith
+  · rw [hre_eq] at hre0
+    simp only [hc, ha, hd, zero_mul, zero_add, Int.cast_neg, Int.cast_one] at hre0
+    apply hre (γ 0 1); field_simp at hre0; linarith
+
+/-- On the line `Im w = 1`, `S • w` is orbit-disjoint from every `τ` with `Im τ ≥ 11/10`. -/
+private lemma S_line_one_orbit_disjoint {τ w : ℍ} (hτ : 11 / 10 ≤ τ.im) (hw : w.im = 1)
+    (γ : SL(2, ℤ)) : ModularGroup.S • w ≠ γ • τ := by
+  intro heq
+  have hw' : w = (ModularGroup.S⁻¹ * γ) • τ := by rw [mul_smul, ← heq, inv_smul_smul]
+  exact orbit_disjoint_of_im_between_hi hτ (by rw [hw]; norm_num) (by rw [hw]; norm_num) _ hw'
+
+private lemma S_ofComplex_eq' {w : ℂ} (hw : w ∈ upperHalfPlaneSet) :
+    ModularGroup.S • ofComplex w = ofComplex (-w)⁻¹ := by
+  have hw_ne : w ≠ 0 := fun h => by
+    have : 0 < w.im := hw; rw [h, Complex.zero_im] at this; exact lt_irrefl 0 this
+  have hneg : (-w)⁻¹ ∈ upperHalfPlaneSet := by
+    change 0 < (-w)⁻¹.im
+    rw [Complex.inv_im, Complex.neg_im, neg_neg]
+    exact div_pos hw (Complex.normSq_pos.mpr (neg_ne_zero.mpr hw_ne))
+  apply UpperHalfPlane.ext
+  rw [UpperHalfPlane.modular_S_smul, UpperHalfPlane.ofComplex_apply_of_im_pos hneg]
+  simp [UpperHalfPlane.ofComplex_apply_of_im_pos hw]
+
+/-- `z ↦ kerP τ (S • z)` is complex differentiable at `z` when `S • z` is orbit-disjoint. -/
+private lemma Sector.differentiableAt_kerP_S_z (s : Sector) (p : Part) {τ z : ℍ}
+    (hdisj : ∀ γ : SL(2, ℤ), ModularGroup.S • z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => s.kerP p τ (ModularGroup.S • ofComplex w)) (z : ℂ) := by
+  have hw : (z : ℂ) ∈ upperHalfPlaneSet := z.im_pos
+  have hw_ne : (z : ℂ) ≠ 0 := z.ne_zero
+  have hev : (fun u => s.kerP p τ (ModularGroup.S • ofComplex u)) =ᶠ[𝓝 (z : ℂ)]
+      ((fun u => s.kerP p τ (ofComplex u)) ∘ fun u : ℂ => (-u)⁻¹) := by
+    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hw] with u hu
+    simp only [Function.comp_apply, S_ofComplex_eq' hu]
+  have hSz : (((ModularGroup.S • z : ℍ)) : ℂ) = (-(z : ℂ))⁻¹ := by
+    rw [UpperHalfPlane.modular_S_smul]
+  have h1 : DifferentiableAt ℂ (fun u => s.kerP p τ (ofComplex u)) (-(z : ℂ))⁻¹ :=
+    hSz ▸ s.differentiableAt_kerP_z p hdisj
+  have h2 : DifferentiableAt ℂ (fun u : ℂ => (-u)⁻¹) (z : ℂ) :=
+    (differentiableAt_id.neg).inv (neg_ne_zero.mpr hw_ne)
+  exact (h1.comp (z : ℂ) h2).congr_of_eventuallyEq hev
+
+/-- `τ ↦ kerP τ (S • z)` is complex differentiable at `τ` when `S • z` is orbit-disjoint. -/
+private lemma Sector.differentiableAt_kerP_S_tau (s : Sector) (p : Part) {τ z : ℍ}
+    (hdisj : ∀ γ : SL(2, ℤ), ModularGroup.S • z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => s.kerP p (ofComplex w) (ModularGroup.S • z)) (τ : ℂ) :=
+  s.differentiableAt_kerP_tau p hdisj
+
+/-- A function continuous on `Ioi a` minus one point is a.e.-strongly measurable on `Ioi a`. -/
+private lemma aestronglyMeasurable_Ioi_of_continuousOn_diff {f : ℝ → ℂ} {a t₀ : ℝ}
+    (h : ContinuousOn f (Set.Ioi a \ {t₀})) :
+    AEStronglyMeasurable f (volume.restrict (Set.Ioi a)) := by
+  have hae : (Set.Ioi a \ {t₀} : Set ℝ) =ᵐ[volume] Set.Ioi a :=
+    sdiff_null_ae_eq_self (Real.volume_singleton)
+  rw [← Measure.restrict_congr_set hae]
+  exact h.aestronglyMeasurable (measurableSet_Ioi.diff (measurableSet_singleton _))
+
+private lemma ofComplex_I_mul {u : ℝ} (hu : 0 < u) : ofComplex (I * (u : ℂ)) = imPt u hu :=
+  UpperHalfPlane.ext (by
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hu)]; rfl)
+
+private lemma ofComplex_line {x y : ℝ} (hy : 0 < y) :
+    ofComplex ((x : ℂ) + (y : ℂ) * I) = ⟨(x : ℂ) + (y : ℂ) * I, by simpa using hy⟩ :=
+  UpperHalfPlane.ext (by
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hy)])
+
+/-- `z ↦ g3P τ z` is complex differentiable at `z` when `S • z` is orbit-disjoint. -/
+private lemma Sector.differentiableAt_g3P_z (s : Sector) (p : Part) {τ z : ℍ}
+    (hdisj : ∀ γ : SL(2, ℤ), ModularGroup.S • z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => s.g3P p τ (ofComplex w)) (z : ℂ) := by
+  have hw : (z : ℂ) ∈ upperHalfPlaneSet := z.im_pos
+  have hev : (fun w => s.g3P p τ (ofComplex w)) =ᶠ[𝓝 (z : ℂ)]
+      (fun w => s.sign * w ^ 2 * s.kerP p τ (ModularGroup.S • ofComplex w)) := by
+    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hw] with u hu
+    rw [s.g3P_def, UpperHalfPlane.ofComplex_apply_of_im_pos hu]
+  exact (((differentiableAt_const _).mul (differentiableAt_id.pow 2)).mul
+    (s.differentiableAt_kerP_S_z p hdisj)).congr_of_eventuallyEq hev
+
+/-- `τ ↦ g3P τ z` is complex differentiable at `τ` when `S • z` is orbit-disjoint. -/
+private lemma Sector.differentiableAt_g3P_tau (s : Sector) (p : Part) {τ z : ℍ}
+    (hdisj : ∀ γ : SL(2, ℤ), ModularGroup.S • z ≠ γ • τ) :
+    DifferentiableAt ℂ (fun w => s.g3P p (ofComplex w) z) (τ : ℂ) := by
+  simp only [s.g3P_def]
+  exact (differentiableAt_const _).mul (s.differentiableAt_kerP_S_tau p hdisj)
+
+/-- `kerP` version of `Sector.exists_bound_hi_on_ray`. -/
+private lemma Sector.exists_bound_hi_on_ray_P (s : Sector) (p : Part) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 1 / 2 → 11 / 10 ≤ τ.im →
+      ∀ (t : ℝ) (ht : 0 < t), 1 ≤ t → imPt t ht ≠ τ →
+        ‖s.kerP p τ (imPt t ht)‖ ≤ C * Real.exp (-π * t) := by
+  obtain ⟨C, hC, h⟩ := s.exists_bound_hi_on_ray
+  refine ⟨C, hC, fun τ hre him t ht ht1 hne => ?_⟩
+  have h' := h τ hre him t ht ht1 hne
+  cases p
+  · exact h'.1
+  · exact h'.2.1
+  · exact h'.2.2
+
+/-- `g3P` version of `Sector.exists_bound_on_line_one`. -/
+private lemma Sector.exists_bound_on_line_one_P (s : Sector) (p : Part) :
+    ∃ C : ℝ, 0 < C ∧ ∀ τ : ℍ, |τ.re| ≤ 1 / 2 → 11 / 10 ≤ τ.im →
+      ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
+        ‖s.g3P p τ (ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ C := by
+  obtain ⟨C, hC, h⟩ := s.exists_bound_on_line_one
+  refine ⟨C, hC, fun τ hre him x hx1 hx2 => ?_⟩
+  have h' := h τ hre him x hx1 hx2
+  rw [ofComplex_line one_pos]
+  have hw : (⟨(x : ℂ) + ((1 : ℝ) : ℂ) * I, by simp⟩ : ℍ) = ⟨(x : ℂ) + I, by simp⟩ :=
+    UpperHalfPlane.ext (by simp)
+  rw [hw]
+  cases p
+  · exact h'.1
+  · exact h'.2.1
+  · exact h'.2.2
+
+/-- Measurability of a kernel along the vertical ray `i u`, `u > 1`, for `Im τ ≥ 11/10`. -/
+private lemma Sector.aestronglyMeasurable_kerP_ray (s : Sector) (p : Part) {τ : ℍ}
+    (him : 11 / 10 ≤ τ.im) :
+    AEStronglyMeasurable (fun u : ℝ => s.kerP p τ (ofComplex (I * (u : ℂ))))
+      (volume.restrict (Set.Ioi 1)) := by
+  refine aestronglyMeasurable_Ioi_of_continuousOn_diff (t₀ := τ.im) fun u hu => ?_
+  have hu1 : 1 < u := hu.1
+  have hne : u ≠ τ.im := hu.2
+  have hd := s.differentiableAt_kerP_z p
+    (imPt_orbit_disjoint_of_ne (by linarith) (by linarith : (0 : ℝ) < u) hu1 hne)
+  simp only [CKMRVContourTools.coe_imPt] at hd
+  exact (hd.continuousAt.comp_of_eq
+    (continuous_const.mul Complex.continuous_ofReal).continuousAt rfl).continuousWithinAt
+
+/-- Measurability of `g3P` along the line `Im w = 1`, for `Im τ ≥ 11/10`. -/
+private lemma Sector.aestronglyMeasurable_g3P_line_one (s : Sector) (p : Part) {τ : ℍ}
+    (him : 11 / 10 ≤ τ.im) :
+    AEStronglyMeasurable (fun x : ℝ => s.g3P p τ (ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I)))
+      (volume.restrict (Set.Icc (-1) 1)) := by
+  refine Continuous.aestronglyMeasurable (continuous_iff_continuousAt.mpr fun x => ?_)
+  let z : ℍ := ⟨(x : ℂ) + ((1 : ℝ) : ℂ) * I, by simp⟩
+  have hd := s.differentiableAt_g3P_z p (τ := τ) (z := z)
+    (S_line_one_orbit_disjoint him (by simp [z]))
+  exact hd.continuousAt.comp_of_eq
+    ((Complex.continuous_ofReal.add continuous_const).continuousAt) rfl
+
+/-- The `hi` rectangular Schwartz function at height `Y = 1`, for `|Re τ| ≤ 1/2, Im τ ≥ 11/10`. -/
+private lemma Sector.exists_schwartz_hi (s : Sector) (p : Part) {τ : ℍ} (hre : |τ.re| ≤ 1 / 2)
+    (him : 11 / 10 ≤ τ.im) :
+    ∃ f : 𝓢(E8, ℂ), (∀ x, f x = TrectVal s 1 (s.kerP p τ) (s.g3P p τ) (‖x‖ ^ 2)) ∧
+      Radial f := by
+  obtain ⟨C₁, hC₁, h₁⟩ := s.exists_bound_hi_on_ray_P p
+  obtain ⟨C₂, hC₂, h₂⟩ := s.exists_bound_on_line_one_P p
+  have hmin : min (1 : ℝ)⁻¹ 1 = 1 := by norm_num
+  have hne : ∀ᵐ u ∂(volume.restrict (Set.Ioi (1 : ℝ))), u ≠ τ.im :=
+    ae_restrict_of_ae (by rw [ae_iff]; simp)
+  obtain ⟨f, hf, hrad, -⟩ := exists_schwartzMap_Trect s (Y := 1) (C := max C₁ C₂) one_pos
+    (le_max_of_le_left hC₁.le) (φ := s.kerP p τ) (g3 := s.g3P p τ)
+    (by rw [hmin]; exact s.aestronglyMeasurable_kerP_ray p him)
+    (by
+      rw [hmin]
+      filter_upwards [hne, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+      have hu0 : (0 : ℝ) < u := lt_trans one_pos hu1
+      rw [ofComplex_I_mul hu0]
+      refine (h₁ τ hre him u hu0 hu1.le fun h => hu ?_).trans ?_
+      · rw [← h]; simp [imPt]
+      · gcongr; exact le_max_left _ _)
+    (s.aestronglyMeasurable_g3P_line_one p him)
+    (fun x hx => (h₂ τ hre him x hx.1 hx.2).trans (le_max_right _ _))
+  exact ⟨f, hf, hrad⟩
+
+end HiFamily
+
 end
 
 end MathlibExt.Analysis.Fourier.CKMRVDimEight
