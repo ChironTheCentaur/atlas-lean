@@ -5479,6 +5479,335 @@ private lemma Sector.differentiableAt_loF (s : Sector) {w₀ : ℂ} (hre : |w₀
 
 end LoFamily
 
+/-! ### Section 4D: the junction of the `hi` and `lo` operators
+
+For `τ` in the junction box `1/10 < Re τ < 2/5, 11/10 < Im τ < 7/5`, moving the horizontal
+segments of the rectangular operator of `Φ_s` from height `1` to height `3/2` crosses the simple
+pole of `g3(·, w - 1)` at `w = τ` (residue `-e^{πiτr²}/(πi)`), while `g3(·, w + 1)` only has the
+removable point `w = τ - 1`. Hence `T_1 - T_{3/2} = e^{πiτr²}`. -/
+
+section Junction
+
+/-- For `Im τ ≥ 11/10`, every orbit point of `τ` with imaginary part `> 10/11` is an integer
+translate of `τ`. -/
+private lemma orbit_hi_eq_vadd {τ : ℍ} (hτ : 11 / 10 ≤ τ.im) (γ : SL(2, ℤ))
+    (hw : 10 / 11 < (γ • τ).im) : ∃ m : ℤ, γ • τ = (m : ℝ) +ᵥ τ := by
+  obtain ⟨hDpos, _, him⟩ := sl2z_re_im_eq γ τ
+  by_cases hc : γ 1 0 = 0
+  · have hdet : γ 0 0 * γ 1 1 - γ 0 1 * γ 1 0 = 1 := by
+      have hd := γ.2; rw [Matrix.det_fin_two] at hd; exact hd
+    rw [hc, mul_zero, sub_zero] at hdet
+    have hd_cases : (γ 0 0 = 1 ∧ γ 1 1 = 1) ∨ (γ 0 0 = -1 ∧ γ 1 1 = -1) :=
+      Int.mul_eq_one_iff_eq_one_or_neg_one.mp hdet
+    refine ⟨γ 0 1 * γ 1 1, ?_⟩
+    apply UpperHalfPlane.ext
+    rw [UpperHalfPlane.coe_specialLinearGroup_apply, UpperHalfPlane.coe_vadd]
+    rcases hd_cases with ⟨ha, hd⟩ | ⟨ha, hd⟩ <;> simp [ha, hd, hc] <;> ring
+  · exfalso
+    rw [him] at hw
+    have hc2 : (1 : ℝ) ≤ ((γ 1 0 : ℤ) : ℝ) ^ 2 := by
+      have h1 : (1 : ℤ) ≤ (γ 1 0) ^ 2 := by nlinarith [Int.one_le_abs hc, sq_abs (γ 1 0)]
+      exact_mod_cast h1
+    have hDge : τ.im ^ 2 ≤
+        ((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)) ^ 2 + ((γ 1 0 : ℤ) * τ.im) ^ 2 := by
+      nlinarith [sq_nonneg ((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)), sq_pos_of_pos τ.im_pos]
+    have hle : τ.im / (((γ 1 0 : ℤ) * τ.re + (γ 1 1 : ℤ)) ^ 2 + ((γ 1 0 : ℤ) * τ.im) ^ 2) ≤
+        1 / τ.im := by
+      rw [div_le_div_iff₀ hDpos τ.im_pos]; nlinarith
+    have hinv : 1 / τ.im ≤ 10 / 11 := by rw [div_le_iff₀ τ.im_pos]; linarith
+    linarith
+
+/-- The junction box. -/
+private def junctionBox : Set ℂ := {w | 1 / 10 < w.re ∧ w.re < 2 / 5 ∧ 11 / 10 < w.im ∧ w.im < 7 / 5}
+
+/-- In the strip `m - 1/20 < Re z < m + 21/20`, `Im z > 10/11`, the only orbit point of a
+junction-box `τ` is `τ + m`. -/
+private lemma junction_orbit {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox) {z : ℍ} (hz : 10 / 11 < z.im)
+    (m : ℤ) (hlo : (m : ℝ) - 1 / 20 < z.re) (hhi : z.re < m + 21 / 20) {γ : SL(2, ℤ)}
+    (heq : z = γ • τ) : z = (m : ℝ) +ᵥ τ := by
+  obtain ⟨h1, h2, h3, -⟩ := hτ
+  obtain ⟨n, hn⟩ := orbit_hi_eq_vadd (τ := τ) (by simpa using h3.le) γ (by rwa [← heq])
+  rw [hn] at heq
+  have hre : z.re = (n : ℝ) + τ.re := by rw [heq]; simp
+  have hτre : τ.re = (τ : ℂ).re := rfl
+  rw [hre] at hlo hhi
+  rw [← hτre] at h1 h2
+  have hn1 : (m : ℝ) - 1 < n := by linarith
+  have hn2 : (n : ℝ) < m + 1 := by linarith
+  have hn1' : m - 1 < n := by exact_mod_cast hn1
+  have hn2' : n < m + 1 := by exact_mod_cast hn2
+  have : n = m := by omega
+  rwa [this] at heq
+
+private lemma isOpen_junctionStrip (a b : ℝ) :
+    IsOpen {w : ℂ | a < w.re ∧ w.re < b ∧ 21 / 22 < w.im} :=
+  (isOpen_lt continuous_const Complex.continuous_re).inter
+    ((isOpen_lt Complex.continuous_re continuous_const).inter
+      (isOpen_lt continuous_const Complex.continuous_im))
+
+private lemma hasDerivAt_gaussExp (r2 : ℝ) (τ : ℂ) :
+    HasDerivAt (fun w : ℂ => cexp (π * I * w * (r2 : ℂ)))
+      (cexp (π * I * τ * (r2 : ℂ)) * (π * I * 1 * (r2 : ℂ))) τ :=
+  (((hasDerivAt_id' τ).const_mul (π * I)).mul_const (r2 : ℂ)).cexp
+
+/-- The right junction rectangle `[0, 1] × [1, 3/2]`: `g3(τ, w - 1) e^{πiwr²}` has a simple pole
+at `w = τ` with residue `-e^{πiτr²}/(πi)`. -/
+private lemma Sector.junction_rectR (s : Sector) {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox)
+    (r2 : ℝ) :
+    -ThorRVal 1 (s.g3P .F τ) r2 + ThorRVal (3 / 2) (s.g3P .F τ) r2 +
+        I * (∫ y in (1 : ℝ)..(3 / 2), s.g3P .F τ (ofComplex ((y : ℂ) * I)) *
+          cexp (π * I * ((1 : ℂ) + (y : ℂ) * I) * (r2 : ℂ))) -
+        I * (∫ y in (1 : ℝ)..(3 / 2), s.g3P .F τ (ofComplex ((-1 : ℂ) + (y : ℂ) * I)) *
+          cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ))) =
+      -2 * cexp (π * I * (τ : ℂ) * (r2 : ℂ)) := by
+  let E : ℂ → ℂ := fun w => cexp (π * I * w * (r2 : ℂ))
+  let f : ℂ → ℂ := fun w => s.g3 τ (ofComplex (w - 1)) * E w
+  let V : Set ℂ := {w : ℂ | -1 / 20 < w.re ∧ w.re < 21 / 20 ∧ 21 / 22 < w.im}
+  have hτ' := hτ
+  obtain ⟨h1, h2, h3, h4⟩ := hτ'
+  have hτim : 1 < τ.im := by have : τ.im = (τ : ℂ).im := rfl; linarith
+  have hE4 := E₄_ne_zero_of_im_gt_one hτim
+  have hE6 := E₆_ne_zero_of_im_gt_one hτim
+  have hsub : Set.Icc (0 : ℝ) 1 ×ℂ Set.Icc (1 : ℝ) (3 / 2) ⊆ V := by
+    rintro w ⟨⟨hw1, hw2⟩, ⟨hw3, -⟩⟩
+    exact ⟨by linarith, by linarith, by linarith⟩
+  have hdiff : DifferentiableOn ℂ f (V \ {(τ : ℂ)}) := by
+    rintro w ⟨⟨hw1, hw2, hw3⟩, hwτ⟩
+    have hz0 : 0 < (w - 1).im := by simp; linarith
+    let z : ℍ := ⟨w - 1, hz0⟩
+    have hd := s.differentiableAt_g3P_z .F (τ := τ) (z := z) fun γ heq => by
+      have heq' : z = (ModularGroup.S⁻¹ * γ) • τ := by rw [mul_smul, ← heq, inv_smul_smul]
+      have h := junction_orbit hτ (z := z) (by simp [z]; linarith) (-1)
+        (by simp [z]; linarith) (by simp [z]; linarith) heq'
+      have hc := congrArg UpperHalfPlane.coe h
+      simp only [UpperHalfPlane.coe_vadd, z] at hc
+      exact hwτ (by simp only [Set.mem_singleton_iff]; push_cast at hc; linear_combination hc)
+    have hd' : DifferentiableAt ℂ (fun w => s.g3 τ (ofComplex (w - 1))) w :=
+      DifferentiableAt.comp (g := fun u => s.g3P .F τ (ofComplex u)) w hd
+        (differentiableAt_id.sub_const 1)
+    exact (hd'.mul (by fun_prop : DifferentiableAt ℂ E w)).differentiableWithinAt
+  have hres : ∃ L : ℂ, Tendsto (fun w => f w - ((-1 / (π * I)) * E τ) / (w - τ))
+      (𝓝[≠] (τ : ℂ)) (𝓝 L) := by
+    obtain ⟨L, hL⟩ := s.exists_tendsto_g3_sub_pole_pm_one hE4 hE6 (-1) (Or.inr rfl)
+    have hmap : Tendsto (fun w : ℂ => w - 1) (𝓝[≠] (τ : ℂ))
+        (𝓝[≠] ((τ : ℂ) + ((-1 : ℤ) : ℂ))) := by
+      refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+      · have := ((continuous_sub_right (1 : ℂ)).tendsto (τ : ℂ)).mono_left
+          (nhdsWithin_le_nhds (s := {(τ : ℂ)}ᶜ))
+        convert this using 2
+        push_cast; ring
+      · filter_upwards [self_mem_nhdsWithin] with w hw
+        intro h
+        apply hw
+        simp only [Set.mem_singleton_iff] at h ⊢
+        push_cast at h
+        linear_combination h
+    have hslope := hasDerivAt_iff_tendsto_slope.mp (hasDerivAt_gaussExp r2 (τ : ℂ))
+    have hEc : Tendsto E (𝓝[≠] (τ : ℂ)) (𝓝 (E τ)) :=
+      ((by fun_prop : Continuous E).tendsto _).mono_left nhdsWithin_le_nhds
+    refine ⟨_, ((hEc.mul (hL.comp hmap)).add (hslope.const_mul (-1 / (π * I)))).congr' ?_⟩
+    filter_upwards [self_mem_nhdsWithin] with w hw
+    have hw' : w - τ ≠ 0 := sub_ne_zero.mpr hw
+    have hpi : (π : ℂ) * I ≠ 0 := mul_ne_zero (by exact_mod_cast Real.pi_ne_zero) I_ne_zero
+    simp only [Function.comp, slope_def_field, f, E]
+    push_cast
+    field_simp
+    linear_combination cexp (↑π * I * w * ↑r2) * mul_inv_cancel₀ hw'
+  have hrect := integral_boundary_rect_eq_residue_of_simple_pole (a := 0) (b := 1) (y₁ := 1)
+    (y₂ := 3 / 2) (V := V) (f := f) (by linarith) (by linarith) (by linarith) (by linarith)
+    (isOpen_junctionStrip _ _) hsub hdiff hres
+  have hpi : (π : ℂ) * I ≠ 0 := mul_ne_zero (by exact_mod_cast Real.pi_ne_zero) I_ne_zero
+  have hR : 2 * π * I * ((-1 / (π * I)) * E τ) = -2 * cexp (π * I * (τ : ℂ) * (r2 : ℂ)) := by
+    simp only [E]; field_simp
+  rw [hR] at hrect
+  have hhor : ∀ Y : ℝ,
+      ThorRVal Y (s.g3P .F τ) r2 = -∫ x in (0 : ℝ)..1, f ((x : ℂ) + (Y : ℂ) * I) := by
+    intro Y
+    unfold ThorRVal
+    congr 1
+    refine intervalIntegral.integral_congr fun x _ => ?_
+    simp only [f, E]
+    rw [show ((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I = (x : ℂ) + (Y : ℂ) * I - 1 by push_cast; ring]
+    rfl
+  have hv1 : ∫ y in (1 : ℝ)..(3 / 2), f (((1 : ℝ) : ℂ) + (y : ℂ) * I) =
+      ∫ y in (1 : ℝ)..(3 / 2), s.g3P .F τ (ofComplex ((y : ℂ) * I)) *
+        cexp (π * I * ((1 : ℂ) + (y : ℂ) * I) * (r2 : ℂ)) := by
+    refine intervalIntegral.integral_congr fun y _ => ?_
+    simp only [f, E, Complex.ofReal_one, add_sub_cancel_left]
+    rfl
+  have hv0 : ∫ y in (1 : ℝ)..(3 / 2), f (((0 : ℝ) : ℂ) + (y : ℂ) * I) =
+      ∫ y in (1 : ℝ)..(3 / 2), s.g3P .F τ (ofComplex ((-1 : ℂ) + (y : ℂ) * I)) *
+        cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ)) := by
+    refine intervalIntegral.integral_congr fun y _ => ?_
+    simp only [f, E, Complex.ofReal_zero, zero_add]
+    rw [sub_eq_neg_add]
+    rfl
+  rw [hhor, hhor, ← hv1, ← hv0]
+  linear_combination hrect
+
+/-- The left junction rectangle `[-1, 0] × [1, 3/2]`: `g3(τ, w + 1) e^{πiwr²}` only has the
+removable point `w = τ - 1` there, so its boundary integral vanishes. -/
+private lemma Sector.junction_rectL (s : Sector) {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox)
+    (r2 : ℝ) :
+    ThorLVal 1 (s.g3P .F τ) r2 - ThorLVal (3 / 2) (s.g3P .F τ) r2 +
+        I * (∫ y in (1 : ℝ)..(3 / 2), s.g3P .F τ (ofComplex ((1 : ℂ) + (y : ℂ) * I)) *
+          cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ))) -
+        I * (∫ y in (1 : ℝ)..(3 / 2), s.g3P .F τ (ofComplex ((y : ℂ) * I)) *
+          cexp (π * I * ((-1 : ℂ) + (y : ℂ) * I) * (r2 : ℂ))) = 0 := by
+  let E : ℂ → ℂ := fun w => cexp (π * I * w * (r2 : ℂ))
+  let f : ℂ → ℂ := fun w => s.g3 τ (ofComplex (w + 1)) * E w
+  let V : Set ℂ := {w : ℂ | -21 / 20 < w.re ∧ w.re < 1 / 20 ∧ 21 / 22 < w.im}
+  have hτ' := hτ
+  obtain ⟨h1, h2, h3, h4⟩ := hτ'
+  have hτim : 1 < τ.im := by have : τ.im = (τ : ℂ).im := rfl; linarith
+  have hE4 := E₄_ne_zero_of_im_gt_one hτim
+  have hE6 := E₆_ne_zero_of_im_gt_one hτim
+  have hsub : Set.Icc (-1 : ℝ) 0 ×ℂ Set.Icc (1 : ℝ) (3 / 2) ⊆ V := by
+    rintro w ⟨⟨hw1, hw2⟩, ⟨hw3, -⟩⟩
+    exact ⟨by linarith, by linarith, by linarith⟩
+  have hdiff : DifferentiableOn ℂ f (V \ {(τ : ℂ) - 1}) := by
+    rintro w ⟨⟨hw1, hw2, hw3⟩, hwτ⟩
+    have hz0 : 0 < (w + 1).im := by simp; linarith
+    let z : ℍ := ⟨w + 1, hz0⟩
+    have hd := s.differentiableAt_g3P_z .F (τ := τ) (z := z) fun γ heq => by
+      have heq' : z = (ModularGroup.S⁻¹ * γ) • τ := by rw [mul_smul, ← heq, inv_smul_smul]
+      have h := junction_orbit hτ (z := z) (by simp [z]; linarith) 0
+        (by simp [z]; linarith) (by simp [z]; linarith) heq'
+      have hc := congrArg UpperHalfPlane.coe h
+      simp only [UpperHalfPlane.coe_vadd, z] at hc
+      exact hwτ (by simp only [Set.mem_singleton_iff]; push_cast at hc; linear_combination hc)
+    have hd' : DifferentiableAt ℂ (fun w => s.g3 τ (ofComplex (w + 1))) w :=
+      DifferentiableAt.comp (g := fun u => s.g3P .F τ (ofComplex u)) w hd
+        (differentiableAt_id.add_const 1)
+    exact (hd'.mul (by fun_prop : DifferentiableAt ℂ E w)).differentiableWithinAt
+  have hres : ∃ L : ℂ, Tendsto (fun w => f w - 0 / (w - ((τ : ℂ) - 1)))
+      (𝓝[≠] ((τ : ℂ) - 1)) (𝓝 L) := by
+    obtain ⟨L, hL⟩ := s.exists_tendsto_g3_at_self hE4 hE6
+    have hmap : Tendsto (fun w : ℂ => w + 1) (𝓝[≠] ((τ : ℂ) - 1)) (𝓝[≠] (τ : ℂ)) := by
+      refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+      · have := (((continuous_id.add continuous_const : Continuous fun w : ℂ => w + 1)).tendsto
+          ((τ : ℂ) - 1)).mono_left
+          (nhdsWithin_le_nhds (s := {(τ : ℂ) - 1}ᶜ))
+        convert this using 2 <;> simp
+      · filter_upwards [self_mem_nhdsWithin] with w hw
+        intro h
+        apply hw
+        simp only [Set.mem_singleton_iff] at h ⊢
+        linear_combination h
+    have hEc : Tendsto E (𝓝[≠] ((τ : ℂ) - 1)) (𝓝 (E ((τ : ℂ) - 1))) :=
+      ((by fun_prop : Continuous E).tendsto _).mono_left nhdsWithin_le_nhds
+    refine ⟨_, ((hL.comp hmap).mul hEc).congr' ?_⟩
+    filter_upwards [self_mem_nhdsWithin] with w hw
+    simp [f]
+  have hrect := integral_boundary_rect_eq_residue_of_simple_pole (a := -1) (b := 0) (y₁ := 1)
+    (y₂ := 3 / 2) (V := V) (f := f) (by rw [Complex.sub_re, Complex.one_re]; linarith)
+    (by rw [Complex.sub_re, Complex.one_re]; linarith)
+    (by rw [Complex.sub_im, Complex.one_im]; linarith)
+    (by rw [Complex.sub_im, Complex.one_im]; linarith) (isOpen_junctionStrip _ _) hsub hdiff hres
+  rw [mul_zero] at hrect
+  have hhor : ∀ Y : ℝ,
+      ThorLVal Y (s.g3P .F τ) r2 = ∫ x in (-1 : ℝ)..0, f ((x : ℂ) + (Y : ℂ) * I) := by
+    intro Y
+    unfold ThorLVal
+    refine intervalIntegral.integral_congr fun x _ => ?_
+    simp only [f, E]
+    rw [show ((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I = (x : ℂ) + (Y : ℂ) * I + 1 by push_cast; ring]
+    rfl
+  have hv0 : ∫ y in (1 : ℝ)..(3 / 2), f (((0 : ℝ) : ℂ) + (y : ℂ) * I) =
+      ∫ y in (1 : ℝ)..(3 / 2), s.g3P .F τ (ofComplex ((1 : ℂ) + (y : ℂ) * I)) *
+        cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ)) := by
+    refine intervalIntegral.integral_congr fun y _ => ?_
+    simp only [f, E, Complex.ofReal_zero, zero_add]
+    rw [add_comm]
+    rfl
+  have hv1 : ∫ y in (1 : ℝ)..(3 / 2), f (((-1 : ℝ) : ℂ) + (y : ℂ) * I) =
+      ∫ y in (1 : ℝ)..(3 / 2), s.g3P .F τ (ofComplex ((y : ℂ) * I)) *
+        cexp (π * I * ((-1 : ℂ) + (y : ℂ) * I) * (r2 : ℂ)) := by
+    refine intervalIntegral.integral_congr fun y _ => ?_
+    simp only [f, E, Complex.ofReal_neg, Complex.ofReal_one, neg_add_cancel_comm]
+    rfl
+  rw [hhor, hhor, ← hv0, ← hv1]
+  linear_combination hrect
+
+/-- The vertical lines `Re w ∈ ℤ`, `Im w ≥ 1` are `S`-orbit-disjoint from a junction-box `τ`. -/
+private lemma junction_int_line_disjoint {τ : ℍ} (hτ : (τ : ℂ) ∈ junctionBox) {z : ℍ}
+    (hz : 1 ≤ z.im) (m : ℤ) (hm : z.re = m) (γ : SL(2, ℤ)) : ModularGroup.S • z ≠ γ • τ := by
+  intro heq
+  have heq' : z = (ModularGroup.S⁻¹ * γ) • τ := by rw [mul_smul, ← heq, inv_smul_smul]
+  obtain ⟨h1, h2, h3, -⟩ := hτ
+  have hτim : τ.im = (τ : ℂ).im := rfl
+  obtain ⟨n, hn⟩ := orbit_hi_eq_vadd (τ := τ) (by linarith) _ (by rw [← heq']; linarith)
+  rw [hn] at heq'
+  have hre : z.re = n + τ.re := by rw [heq']; simp
+  have hτre : τ.re = (τ : ℂ).re := rfl
+  have a1 : (0 : ℝ) < ((m - n : ℤ) : ℝ) := by push_cast; linarith
+  have a2 : ((m - n : ℤ) : ℝ) < 1 := by push_cast; linarith
+  have b1 : (0 : ℤ) < m - n := by exact_mod_cast a1
+  have b2 : m - n < 1 := by exact_mod_cast a2
+  omega
+
+private lemma Sector.continuousOn_g3_junction_line (s : Sector) {τ : ℍ}
+    (hτ : (τ : ℂ) ∈ junctionBox) (m : ℤ) :
+    ContinuousOn (fun y : ℝ => s.g3P .F τ (ofComplex ((m : ℂ) + (y : ℂ) * I)))
+      (Set.Icc 1 (3 / 2)) := by
+  intro y hy
+  have hy0 : 0 < ((m : ℂ) + (y : ℂ) * I).im := by simp; linarith [hy.1]
+  let z : ℍ := ⟨(m : ℂ) + (y : ℂ) * I, hy0⟩
+  have hd := s.differentiableAt_g3P_z .F (τ := τ) (z := z)
+    (junction_int_line_disjoint hτ (by simp [z]; linarith [hy.1]) m (by simp [z]))
+  exact (hd.continuousAt.comp_of_eq
+    (by fun_prop : Continuous fun y : ℝ => (m : ℂ) + (y : ℂ) * I).continuousAt
+      rfl).continuousWithinAt
+
+/-- **Junction identity.** On the junction box, `T_1(Φ_s) - T_{3/2}(Φ_s) = e^{πiτr²}`. -/
+private lemma Sector.trect_one_sub_three_halves (s : Sector) {τ : ℍ}
+    (hτ : (τ : ℂ) ∈ junctionBox) {r2 : ℝ} (hr2 : 0 ≤ r2) :
+    TrectVal s 1 (s.kerP .F τ) (s.g3P .F τ) r2 -
+        TrectVal s (3 / 2) (s.kerP .F τ) (s.g3P .F τ) r2 =
+      cexp (π * I * (τ : ℂ) * (r2 : ℂ)) := by
+  have hτ' := hτ
+  obtain ⟨h1, h2, h3, h4⟩ := hτ'
+  have hτre : τ.re = (τ : ℂ).re := rfl
+  have hτim : τ.im = (τ : ℂ).im := rfl
+  have hr1 : 1 / 25 ≤ |τ.re| := by rw [abs_of_pos (by linarith)]; linarith
+  have hr2' : |τ.re| ≤ 7 / 8 := by rw [abs_of_pos (by linarith)]; linarith
+  have hi1 : 7 / 10 ≤ τ.im := by linarith
+  have hi2 : τ.im ≤ 7 / 5 := by linarith
+  obtain ⟨C, hC, hbd⟩ := s.exists_bound_lo_phi_on_ray
+  have hbd' : ∀ a : ℝ, 2 / 3 ≤ a → ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi a)),
+      ‖s.kerP .F τ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u) := by
+    intro a ha
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+    have hu' : a < u := hu
+    have hu0 : (0 : ℝ) < u := by linarith
+    rw [ofComplex_I_mul hu0]
+    exact hbd τ hr1 hr2' hi1 hi2 u hu0 (by linarith)
+  have hint_v : IntegrableOn (fun u : ℝ =>
+      ((u : ℂ) ^ 4)⁻¹ * s.kerP .F τ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (Set.Ioi (3 / 2 : ℝ)⁻¹) volume :=
+    integrableOn_vert_integrand (C := C) (by norm_num) hr2
+      (s.aestronglyMeasurable_phi_ray_off hr1 hr2' hi1 (by norm_num)) (hbd' _ (by norm_num))
+  have hint_u := (integrableOn_ray_integrands (C := C) hr2
+    (s.aestronglyMeasurable_phi_ray_off hr1 hr2' hi1 one_pos) (hbd' 1 (by norm_num))).2
+  have hEc : Continuous fun y : ℝ => cexp (π * I * ((y : ℂ) * I) * (r2 : ℂ)) := by fun_prop
+  have hL := ((s.continuousOn_g3_junction_line hτ 1).mul
+    hEc.continuousOn).intervalIntegrable_of_Icc (μ := volume) (by norm_num : (1 : ℝ) ≤ 3 / 2)
+  have hR := ((s.continuousOn_g3_junction_line hτ (-1)).mul
+    hEc.continuousOn).intervalIntegrable_of_Icc (μ := volume)
+    (by norm_num : (1 : ℝ) ≤ 3 / 2)
+  have h0 := ((s.continuousOn_g3_junction_line hτ 0).mul
+    hEc.continuousOn).intervalIntegrable_of_Icc (μ := volume)
+    (by norm_num : (1 : ℝ) ≤ 3 / 2)
+  simp only [Int.cast_one, Int.cast_neg, Int.cast_zero, zero_add] at hL hR h0
+  have key := TrectVal_sub_eq_of_rect_integrals s (Y₁ := 1) (Y₂ := 3 / 2) one_pos (by norm_num)
+    (φ := s.kerP .F τ) (g3 := s.g3P .F τ) (r2 := r2) (resL := 0)
+    (resR := -2 * cexp (π * I * (τ : ℂ) * (r2 : ℂ))) (s.g3P_def .F τ) (s.g3P_second_diff .F τ)
+    hint_v hint_u hL hR h0 (s.junction_rectL hτ r2) (s.junction_rectR hτ r2)
+  rw [key]
+  ring
+
+end Junction
+
 end
 
 end MathlibExt.Analysis.Fourier.CKMRVDimEight
