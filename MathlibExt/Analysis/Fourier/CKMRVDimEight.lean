@@ -13380,4 +13380,531 @@ private theorem Sector.exists_cvec_small_height (s : Sector) (p q : ℕ) :
 
 end U2Hbase2
 
+/-! ### Section 6A: the `q`-coefficients of the `A`/`B` families
+
+`hiCoef s p n` (`p = A, B`) is the `n`-th Fourier coefficient of `τ ↦ hiP s p τ`, extracted on the
+segment `[0, 1] + 4i` as a Schwartz-valued integral (`exists_schwartz_setIntegral`: derivatives
+under the integral via a second-order Taylor bound, continuity in `t` via Cauchy estimates). It is
+radial, a Fourier `s`-eigenfunction, and has polynomial seminorm growth in `n` (Cauchy extraction at
+height `1/n` of the global cocycle vector of Section 5M). -/
+
+section HiCoef
+
+open Metric
+open scoped Matrix
+
+/-- Second-order Taylor remainder of a Schwartz function's `m`-th derivative, evaluated. -/
+private lemma norm_iteratedFDeriv_taylor_le (g : 𝓢(E8, ℂ)) (m : ℕ) (x h : E8) (v : Fin m → E8) :
+    ‖iteratedFDeriv ℝ m g (x + h) v - iteratedFDeriv ℝ m g x v -
+        iteratedFDeriv ℝ (m + 1) g x (Fin.cons h v)‖ ≤
+      SchwartzMap.seminorm ℝ 0 (m + 2) g * (‖h‖ ^ 2 * ∏ i, ‖v i‖) := by
+  set S := SchwartzMap.seminorm ℝ 0 (m + 2) g
+  have hS : ∀ y, ‖iteratedFDeriv ℝ (m + 2) g y‖ ≤ S := fun y => by
+    simpa using g.le_seminorm ℝ 0 (m + 2) y
+  have hdiff : ∀ k y, DifferentiableAt ℝ (iteratedFDeriv ℝ k g) y := fun k y =>
+    (g.smooth ⊤).differentiable_iteratedFDeriv (by exact_mod_cast WithTop.coe_lt_top _) y
+  -- Lipschitz bound for `D^{m+1} g`
+  have hlip : ∀ y, ‖iteratedFDeriv ℝ (m + 1) g y - iteratedFDeriv ℝ (m + 1) g x‖ ≤
+      S * ‖y - x‖ := fun y =>
+    convex_univ.norm_image_sub_le_of_norm_fderiv_le (fun z _ => hdiff (m + 1) z)
+      (fun z _ => by rw [norm_fderiv_iteratedFDeriv]; exact hS z) (Set.mem_univ x)
+      (Set.mem_univ y)
+  -- the scalar function along the segment
+  set φ : ℝ → ℂ := fun s => iteratedFDeriv ℝ m g (x + s • h) v -
+    s * iteratedFDeriv ℝ (m + 1) g x (Fin.cons h v)
+  have hφ : ∀ s : ℝ, HasDerivAt φ (iteratedFDeriv ℝ (m + 1) g (x + s • h) (Fin.cons h v) -
+      iteratedFDeriv ℝ (m + 1) g x (Fin.cons h v)) s := by
+    intro s
+    have h1 := (hdiff m (x + s • h)).hasFDerivAt
+    rw [fderiv_iteratedFDeriv] at h1
+    have h2 : HasDerivAt (fun s : ℝ => x + s • h) h s := by
+      simpa using ((hasDerivAt_id s).smul_const h).const_add x
+    have h3 := h1.comp_hasDerivAt s h2
+    have h4 := (ContinuousMultilinearMap.apply ℝ (fun _ : Fin m => E8) ℂ
+      v).hasFDerivAt.comp_hasDerivAt s h3
+    have h5 := (hasDerivAt_id s).ofReal_comp.mul_const (iteratedFDeriv ℝ (m + 1) g x (Fin.cons h v))
+    convert h4.sub h5 using 1
+    · ext s; simp [φ]
+    · simp [continuousMultilinearCurryLeftEquiv_apply]
+  have key := norm_image_sub_le_of_norm_deriv_le_segment_01' (f := φ)
+    (fun s _ => (hφ s).hasDerivWithinAt) (C := S * (‖h‖ ^ 2 * ∏ i, ‖v i‖)) (fun s hs => by
+      rw [← sub_apply]
+      calc ‖(iteratedFDeriv ℝ (m + 1) g (x + s • h) - iteratedFDeriv ℝ (m + 1) g x)
+            (Fin.cons h v)‖
+          ≤ ‖iteratedFDeriv ℝ (m + 1) g (x + s • h) - iteratedFDeriv ℝ (m + 1) g x‖ *
+              ∏ i, ‖(Fin.cons h v : Fin (m + 1) → E8) i‖ := ContinuousMultilinearMap.le_opNorm _ _
+        _ ≤ (S * ‖h‖) * (‖h‖ * ∏ i, ‖v i‖) := by
+            rw [Fin.prod_univ_succ]
+            simp only [Fin.cons_zero, Fin.cons_succ]
+            gcongr
+            calc _ ≤ S * ‖x + s • h - x‖ := hlip _
+              _ ≤ S * ‖h‖ := by
+                have hS0 : 0 ≤ S := apply_nonneg _ _
+                rw [add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
+                  abs_of_nonneg hs.1]
+                gcongr
+                nlinarith [norm_nonneg h, hs.2.le]
+        _ = S * (‖h‖ ^ 2 * ∏ i, ‖v i‖) := by ring)
+  have e : φ 1 - φ 0 = iteratedFDeriv ℝ m g (x + h) v - iteratedFDeriv ℝ m g x v -
+      iteratedFDeriv ℝ (m + 1) g x (Fin.cons h v) := by
+    simp only [φ, one_smul, zero_smul, add_zero, Complex.ofReal_one, Complex.ofReal_zero, one_mul,
+      zero_mul, sub_zero]
+    ring
+  rwa [e] at key
+
+/-- **Schwartz functions from segment integrals**: integrating a family of Schwartz functions
+`t ↦ f t` against a continuous weight over `(0, 1]` gives a Schwartz function whose derivatives
+are the integrals of the derivatives, provided each `t ↦ D^q (f t) x` is continuous on `[0, 1]`
+and the seminorms are bounded there. -/
+private lemma exists_schwartz_setIntegral (f : ℝ → 𝓢(E8, ℂ)) (c : ℝ → ℂ)
+    (hc : ContinuousOn c (Set.Icc 0 1))
+    (hcont : ∀ (q : ℕ) (x : E8), ContinuousOn (fun t => iteratedFDeriv ℝ q (f t) x) (Set.Icc 0 1))
+    (hbd : ∀ k q : ℕ, ∃ M, ∀ t ∈ Set.Icc (0 : ℝ) 1, SchwartzMap.seminorm ℝ k q (f t) ≤ M) :
+    ∃ g : 𝓢(E8, ℂ), ∀ (q : ℕ) (x : E8),
+      iteratedFDeriv ℝ q g x = ∫ t in Set.Ioc (0 : ℝ) 1, c t • iteratedFDeriv ℝ q (f t) x := by
+  set μ : Measure ℝ := volume.restrict (Set.Ioc (0 : ℝ) 1)
+  have : IsFiniteMeasure μ := by
+    refine ⟨?_⟩; simp [μ]
+  obtain ⟨Bc, hBc⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn hc
+  have hsub : Set.Ioc (0 : ℝ) 1 ⊆ Set.Icc 0 1 := Set.Ioc_subset_Icc_self
+  have hae : ∀ᵐ t ∂μ, t ∈ Set.Icc (0 : ℝ) 1 :=
+    (ae_restrict_mem measurableSet_Ioc).mono fun t ht => hsub ht
+  -- measurability of the integrands
+  have hmeas : ∀ (q : ℕ) (x : E8),
+      AEStronglyMeasurable (fun t => c t • iteratedFDeriv ℝ q (f t) x) μ := fun q x =>
+    ((hc.smul (hcont q x)).mono hsub).aestronglyMeasurable measurableSet_Ioc
+  have hnorm : ∀ (k q : ℕ), ∃ M, ∀ x : E8, ∀ t ∈ Set.Icc (0 : ℝ) 1,
+      ‖x‖ ^ k * ‖c t • iteratedFDeriv ℝ q (f t) x‖ ≤ M := by
+    intro k q
+    obtain ⟨M, hM⟩ := hbd k q
+    refine ⟨Bc * M, fun x t ht => ?_⟩
+    rw [norm_smul]
+    have h1 := (f t).le_seminorm ℝ k q x
+    have h2 := hM t ht
+    have h3 := hBc t ht
+    have h0 : 0 ≤ SchwartzMap.seminorm ℝ k q (f t) := apply_nonneg _ _
+    calc ‖x‖ ^ k * (‖c t‖ * ‖iteratedFDeriv ℝ q (⇑(f t)) x‖)
+        = ‖c t‖ * (‖x‖ ^ k * ‖iteratedFDeriv ℝ q (⇑(f t)) x‖) := by ring
+      _ ≤ Bc * M := mul_le_mul h3 (h1.trans h2) (by positivity) ((norm_nonneg _).trans h3)
+  have hint : ∀ (q : ℕ) (x : E8), Integrable (fun t => c t • iteratedFDeriv ℝ q (f t) x) μ := by
+    intro q x
+    obtain ⟨M, hM⟩ := hnorm 0 q
+    refine Integrable.of_bound (hmeas q x) M (hae.mono fun t ht => ?_)
+    simpa using hM x t ht
+  -- the candidate Taylor series
+  let P : E8 → FormalMultilinearSeries ℝ E8 ℂ := fun x m =>
+    ∫ t, c t • iteratedFDeriv ℝ m (f t) x ∂μ
+  let G : E8 → ℂ := fun x => ∫ t, c t * f t x ∂μ
+  have hP : HasFTaylorSeriesUpTo ∞ G P := by
+    rw [hasFTaylorSeriesUpTo_top_iff' le_rfl]
+    refine ⟨fun x => ?_, fun m x => ?_⟩
+    · simp only [P, G, ContinuousMultilinearMap.curry0_apply]
+      rw [ContinuousMultilinearMap.integral_apply (hint 0 x)]
+      simp
+    · obtain ⟨M2, hM2⟩ := hbd 0 (m + 2)
+      have hM20 : 0 ≤ M2 := (apply_nonneg _ _).trans (hM2 0 ⟨le_rfl, zero_le_one⟩)
+      have hBc0 : 0 ≤ Bc := (norm_nonneg _).trans (hBc 0 ⟨le_rfl, zero_le_one⟩)
+      rw [hasFDerivAt_iff_isLittleO_nhds_zero]
+      refine Asymptotics.IsBigO.trans_isLittleO (g := fun h : E8 => ‖h‖ ^ 2) ?_
+        (Asymptotics.isLittleO_norm_pow_id one_lt_two)
+      refine Asymptotics.IsBigO.of_bound (Bc * M2) (Eventually.of_forall fun h => ?_)
+      rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+      refine ContinuousMultilinearMap.opNorm_le_bound (by positivity) fun v => ?_
+      simp only [P, sub_apply, ContinuousMultilinearMap.curryLeft_apply]
+      rw [ContinuousMultilinearMap.integral_apply (hint m (x + h)),
+        ContinuousMultilinearMap.integral_apply (hint m x),
+        ContinuousMultilinearMap.integral_apply (hint (m + 1) x)]
+      have hi : ∀ q y (w : Fin q → E8),
+          Integrable (fun t => (c t • iteratedFDeriv ℝ q (f t) y) w) μ :=
+        fun q y w => (ContinuousMultilinearMap.apply ℝ (fun _ : Fin q => E8) ℂ w).integrable_comp
+          (hint q y)
+      rw [← integral_sub (hi m (x + h) v) (hi m x v), ← integral_sub
+        (show Integrable (fun t => (c t • iteratedFDeriv ℝ m (f t) (x + h)) v -
+          (c t • iteratedFDeriv ℝ m (f t) x) v) μ from (hi m (x + h) v).sub (hi m x v))
+        (hi (m + 1) x (Fin.cons h v))]
+      have hb : ∀ᵐ t ∂μ, ‖(c t • iteratedFDeriv ℝ m (f t) (x + h)) v -
+          (c t • iteratedFDeriv ℝ m (f t) x) v -
+          (c t • iteratedFDeriv ℝ (m + 1) (f t) x) (Fin.cons h v)‖ ≤
+            Bc * M2 * (‖h‖ ^ 2 * ∏ i, ‖v i‖) := hae.mono fun t ht => by
+        simp only [smul_apply, smul_eq_mul, ← mul_sub, norm_mul]
+        have h1 := norm_iteratedFDeriv_taylor_le (f t) m x h v
+        have h2 := hM2 t ht
+        calc ‖c t‖ * ‖_‖ ≤ Bc * (M2 * (‖h‖ ^ 2 * ∏ i, ‖v i‖)) := by
+              gcongr
+              · exact hBc t ht
+              · exact h1.trans (by gcongr)
+          _ = _ := by ring
+      have := norm_integral_le_of_norm_le_const hb
+      simpa [μ, mul_assoc] using this
+  have hG : ContDiff ℝ ∞ G := hP.contDiff
+  have hD : ∀ (q : ℕ) (x : E8), iteratedFDeriv ℝ q G x = P x q := fun q x =>
+    (hP.eq_iteratedFDeriv (by exact_mod_cast le_top) x).symm
+  refine ⟨⟨G, hG, fun k q => ?_⟩, fun q x => hD q x⟩
+  obtain ⟨M, hM⟩ := hnorm k q
+  refine ⟨M, fun x => ?_⟩
+  change ‖x‖ ^ k * ‖iteratedFDeriv ℝ q G x‖ ≤ M
+  rw [hD q x]
+  have hb : ∀ᵐ t ∂μ, ‖(‖x‖ ^ k) • (c t • iteratedFDeriv ℝ q (f t) x)‖ ≤ M :=
+    hae.mono fun t ht => by
+      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]; exact hM x t ht
+  have := norm_integral_le_of_norm_le_const hb
+  rw [integral_smul, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)] at this
+  simpa [μ] using this
+
+/-- **Cauchy estimate ⇒ operator-norm continuity**: if every scalar evaluation
+`w ↦ D^q (F w) x v` is holomorphic near `closedBall w₀ (2r)` and `‖D^q (F w) x‖ ≤ M` there, then
+`w ↦ D^q (F w) x` is continuous at `w₀` in operator norm. -/
+private lemma continuousAt_iteratedFDeriv_of_holo (F : ℂ → 𝓢(E8, ℂ)) {w₀ : ℂ} {r M : ℝ} (hr : 0 < r)
+    (q : ℕ) (x : E8)
+    (hd : ∀ w ∈ closedBall w₀ (2 * r), ∀ v : Fin q → E8,
+      DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (F w) x v) w)
+    (hM : ∀ w ∈ closedBall w₀ (2 * r), ‖iteratedFDeriv ℝ q (F w) x‖ ≤ M) :
+    ContinuousAt (fun w => iteratedFDeriv ℝ q (F w) x) w₀ := by
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM w₀ (mem_closedBall_self (by positivity)))
+  have hlip : ∀ w ∈ ball w₀ r,
+      ‖iteratedFDeriv ℝ q (F w) x - iteratedFDeriv ℝ q (F w₀) x‖ ≤ M / r * ‖w - w₀‖ := by
+    intro w hw
+    refine ContinuousMultilinearMap.opNorm_le_bound (by positivity) fun v => ?_
+    set h : ℂ → ℂ := fun w => iteratedFDeriv ℝ q (F w) x v
+    have hball : ∀ w' ∈ ball w₀ r, closedBall w' r ⊆ closedBall w₀ (2 * r) := by
+      intro w' hw' z hz
+      rw [mem_closedBall] at hz ⊢; rw [mem_ball] at hw'
+      linarith [dist_triangle z w' w₀]
+    have hderiv : ∀ w' ∈ ball w₀ r, ‖deriv h w'‖ ≤ M * (∏ i, ‖v i‖) / r := by
+      intro w' hw'
+      refine Complex.norm_deriv_le_of_forall_mem_sphere_norm_le hr ?_ fun z hz => ?_
+      · refine DifferentiableOn.diffContOnCl ?_
+        rw [closure_ball _ hr.ne']
+        exact fun z hz => (hd z (hball w' hw' hz) v).differentiableWithinAt
+      · have hz' := hball w' hw' (sphere_subset_closedBall hz)
+        calc ‖h z‖ ≤ ‖iteratedFDeriv ℝ q (F z) x‖ * ∏ i, ‖v i‖ :=
+              ContinuousMultilinearMap.le_opNorm _ v
+          _ ≤ M * ∏ i, ‖v i‖ := by gcongr; exact hM z hz'
+    have := (convex_ball w₀ r).norm_image_sub_le_of_norm_deriv_le
+      (fun z hz => hd z (ball_subset_closedBall.trans (closedBall_subset_closedBall
+        (by linarith)) hz) v) hderiv (mem_ball_self hr) hw
+    simp only [sub_apply]
+    calc ‖h w - h w₀‖ ≤ M * (∏ i, ‖v i‖) / r * ‖w - w₀‖ := this
+      _ = M / r * ‖w - w₀‖ * ∏ i, ‖v i‖ := by ring
+  rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
+  have h0 : Tendsto (fun w => M / r * ‖w - w₀‖) (𝓝 w₀) (𝓝 0) := by
+    have : Tendsto (fun w => ‖w - w₀‖) (𝓝 w₀) (𝓝 0) := by
+      have := ((continuous_id.sub continuous_const).norm.tendsto w₀ :
+        Tendsto (fun w : ℂ => ‖w - w₀‖) (𝓝 w₀) (𝓝 ‖w₀ - w₀‖))
+      simpa using this
+    simpa using this.const_mul (M / r)
+  refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ h0
+  filter_upwards [ball_mem_nhds w₀ hr] with w hw using hlip w hw
+
+/-! #### The coefficient segment `t ↦ t + 4i` -/
+
+private lemma im_ge_of_mem_closedBall {w w₀ : ℂ} {R : ℝ} (hw : w ∈ Metric.closedBall w₀ R) :
+    w₀.im - R ≤ w.im := by
+  have h1 := Complex.abs_im_le_norm (w - w₀)
+  rw [Metric.mem_closedBall, Complex.dist_eq] at hw
+  rw [Complex.sub_im] at h1
+  linarith [neg_abs_le (w.im - w₀.im)]
+
+private lemma Sector.hiP_seg_cont (s : Sector) {p : Part} (hp : p ≠ .F) (q : ℕ) (x : E8) :
+    Continuous (fun t : ℝ => iteratedFDeriv ℝ q (s.hiP p ((t : ℂ) + I * 4)) x) := by
+  obtain ⟨M, -, hM⟩ := s.exists_hiP_seminorm_bound hp 0 q
+  rw [continuous_iff_continuousAt]
+  intro t
+  have him : ∀ w ∈ Metric.closedBall ((t : ℂ) + I * 4) (2 * 1), 2 ≤ w.im := fun w hw => by
+    have := im_ge_of_mem_closedBall hw
+    simp at this; linarith
+  have h := continuousAt_iteratedFDeriv_of_holo (s.hiP p) (w₀ := (t : ℂ) + I * 4) one_pos q x
+    (fun w hw v => s.differentiableAt_hiP hp (by linarith [him w hw]) q x v)
+    (fun w hw => (SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ _ q x).trans
+      (hM w (by linarith [him w hw])))
+  exact h.comp (f := fun t : ℝ => (t : ℂ) + I * 4) (by fun_prop : Continuous fun t : ℝ =>
+    (t : ℂ) + I * 4).continuousAt
+
+/-- The Fourier weight `e^{-2πin(t + 4i)}` on the coefficient segment. -/
+private def coefW (n : ℕ) (t : ℝ) : ℂ := cexp (-2 * π * I * (n : ℂ) * ((t : ℂ) + I * 4))
+
+private lemma continuous_coefW (n : ℕ) : Continuous (coefW n) := by
+  unfold coefW; fun_prop
+
+private lemma Sector.exists_hiCoef (s : Sector) {p : Part} (hp : p ≠ .F) (n : ℕ) :
+    ∃ g : 𝓢(E8, ℂ), ∀ (q : ℕ) (x : E8), iteratedFDeriv ℝ q g x =
+      ∫ t in Set.Ioc (0 : ℝ) 1, coefW n t • iteratedFDeriv ℝ q (s.hiP p ((t : ℂ) + I * 4)) x :=
+  exists_schwartz_setIntegral _ _ (continuous_coefW n).continuousOn
+    (fun q x => (s.hiP_seg_cont hp q x).continuousOn)
+    (fun k q => by
+      obtain ⟨M, -, hM⟩ := s.exists_hiP_seminorm_bound hp k q
+      exact ⟨M, fun t _ => hM _ (by simp; norm_num)⟩)
+
+/-- The `n`-th `q`-coefficient of the `A`/`B` part `p` of sector `s`, extracted on the segment
+`[0, 1] + 4i` (`0` for `p = F`). -/
+private def Sector.hiCoef (s : Sector) (p : Part) (n : ℕ) : 𝓢(E8, ℂ) :=
+  if hp : p ≠ .F then (s.exists_hiCoef hp n).choose else 0
+
+private lemma Sector.iteratedFDeriv_hiCoef (s : Sector) {p : Part} (hp : p ≠ .F) (n q : ℕ)
+    (x : E8) (v : Fin q → E8) :
+    iteratedFDeriv ℝ q (s.hiCoef p n) x v = ∫ t in Set.Ioc (0 : ℝ) 1,
+      coefW n t * iteratedFDeriv ℝ q (s.hiP p ((t : ℂ) + I * 4)) x v := by
+  have hint : IntegrableOn
+      (fun t : ℝ => coefW n t • iteratedFDeriv ℝ q (s.hiP p ((t : ℂ) + I * 4)) x)
+      (Set.Ioc 0 1) :=
+    (((continuous_coefW n).smul (s.hiP_seg_cont hp q x)).integrableOn_Icc).mono_set
+      Set.Ioc_subset_Icc_self
+  unfold Sector.hiCoef
+  rw [dite_eq_left hp, (s.exists_hiCoef hp n).choose_spec q x,
+    ContinuousMultilinearMap.integral_apply hint]
+  rfl
+
+private lemma Sector.hiCoef_apply (s : Sector) {p : Part} (hp : p ≠ .F) (n : ℕ) (x : E8) :
+    s.hiCoef p n x = ∫ t in Set.Ioc (0 : ℝ) 1, coefW n t * s.hiP p ((t : ℂ) + I * 4) x := by
+  have h := s.iteratedFDeriv_hiCoef hp n 0 x Fin.elim0
+  simpa only [iteratedFDeriv_zero_apply] using h
+
+private lemma Sector.hiCoef_radial (s : Sector) {p : Part} (hp : p ≠ .F) (n : ℕ) :
+    Radial (s.hiCoef p n) := by
+  intro e e' he
+  rw [s.hiCoef_apply hp, s.hiCoef_apply hp]
+  refine setIntegral_congr_fun measurableSet_Ioc fun t _ => ?_
+  rw [s.hiP_radial hp (by simp; norm_num) e e' he]
+
+/-! #### The `A`/`B` combinations of the cocycle vector -/
+
+/-- `B = (F(τ+1) − F(τ))/(πi)`, `A = F(τ) − τ (F(τ+1) − F(τ))`, from `a = F(τ)`, `b = F(τ+1)`. -/
+private def abComb (p : Part) (τ a b : ℂ) : ℂ :=
+  if p = .B then (b - a) / (π * I) else a - τ * (b - a)
+
+private lemma abComb_shift (p : Part) (τ a b : ℂ) :
+    abComb p (τ + 1) b (-a + 2 * b) = abComb p τ a b := by
+  unfold abComb; split_ifs <;> ring
+
+private lemma Sector.evD_hiP_eq (s : Sector) {p : Part} (hp : p ≠ .F) (q : ℕ) (x : E8)
+    (v : Fin q → E8) {τ : ℂ} (h : 11 / 10 < τ.im) :
+    evD q x v (s.hiP p τ) =
+      abComb p τ (evD q x v (s.globF τ)) (evD q x v (s.globF (τ + 1))) := by
+  have hB : s.globB τ = s.hiP .B τ := by unfold Sector.globB; rw [ite_eq_left h]
+  have r1 := congrArg (evD q x v) (s.globF_add_one τ)
+  have r0 := congrArg (evD q x v) (s.globF_eq_hiF h)
+  simp only [evD, iteratedFDeriv_schwartz_add, iteratedFDeriv_schwartz_smul, hB,
+    Sector.hiF] at r0 r1 ⊢
+  have hpi : (π : ℂ) * I ≠ 0 := mul_ne_zero (by exact_mod_cast Real.pi_ne_zero) I_ne_zero
+  unfold abComb
+  cases p
+  · rw [ite_eq_right (by decide), r1, r0]; ring
+  · rw [ite_eq_left rfl, r1]; field_simp; ring
+  · exact absurd rfl hp
+
+
+private lemma norm_abComb_le (p : Part) {τ a b : ℂ} {c A : ℝ} (hτ : ‖τ‖ ≤ 7 / 2) (hc : 0 ≤ c)
+    (ha : c * ‖a‖ ≤ A) (hb : c * ‖b‖ ≤ A) : c * ‖abComb p τ a b‖ ≤ 8 * A := by
+  have hA : 0 ≤ A := (mul_nonneg hc (norm_nonneg a)).trans ha
+  have hab : c * ‖b - a‖ ≤ 2 * A := by
+    calc c * ‖b - a‖ ≤ c * (‖b‖ + ‖a‖) := by gcongr; exact norm_sub_le _ _
+      _ ≤ 2 * A := by linarith
+  unfold abComb
+  split_ifs
+  · rw [norm_div, norm_mul, Complex.norm_real, Complex.norm_I, mul_one, Real.norm_eq_abs,
+      abs_of_pos Real.pi_pos, ← mul_div_assoc, div_le_iff₀ Real.pi_pos]
+    nlinarith [Real.two_le_pi]
+  · calc c * ‖a - τ * (b - a)‖ ≤ c * (‖a‖ + ‖τ‖ * ‖b - a‖) := by
+          gcongr; exact (norm_sub_le _ _).trans (by rw [norm_mul])
+      _ = c * ‖a‖ + ‖τ‖ * (c * ‖b - a‖) := by ring
+      _ ≤ A + 7 / 2 * (2 * A) := by gcongr
+      _ ≤ 8 * A := by linarith
+
+private lemma cocycle_shift01 {σ : ℂ} {E : ℍ → ℂ} {U : ℍ → Fin 3 → ℂ} {τ : ℍ}
+    (h : U ((1 : ℝ) +ᵥ τ) = matT σ *ᵥ U τ + cocycleTVec 4 σ E τ) :
+    U ((1 : ℝ) +ᵥ τ) 0 = U τ 1 ∧ U ((1 : ℝ) +ᵥ τ) 1 = -U τ 0 + 2 * U τ 1 := by
+  have h0 := congrFun h 0
+  have h1 := congrFun h 1
+  simp only [Fin.isValue, matT, Matrix.cons_mulVec, dotProduct, Fin.sum_univ_three,
+    Matrix.cons_val_zero, zero_mul, Matrix.cons_val_one, one_mul, zero_add, Matrix.cons_val,
+    add_zero, neg_mul, Matrix.empty_mulVec, cocycleTVec, sl_moeb, Pi.add_apply] at h0 h1
+  exact ⟨h0, h1⟩
+
+/-- **Polynomial seminorm growth of the coefficients** (from the uniform small-height bound of
+the cocycle vector, via Cauchy extraction at height `1/k`). -/
+private theorem Sector.hiCoef_polyGrowth (s : Sector) {p : Part} (hp : p ≠ .F) :
+    PolySeminormGrowth (fun k : Set.Ici 1 => s.hiCoef p k.1) := by
+  intro pw q
+  obtain ⟨C, N, hC, hU⟩ := s.exists_cvec_small_height pw q
+  set B := Real.exp (2 * π) * (8 * C)
+  refine ⟨B, N, by positivity, fun k => ?_⟩
+  have hk : 1 ≤ k.1 := k.2
+  refine SchwartzMap.seminorm_le_bound ℝ pw q _ (by positivity) fun x => ?_
+  have key : ∀ v : Fin q → E8, ‖x‖ ^ pw * ‖iteratedFDeriv ℝ q (s.hiCoef p k.1) x v‖ ≤
+      B * (k.1 : ℝ) ^ N * ∏ i, ‖v i‖ := by
+    intro v
+    obtain ⟨U, hU7, hUd, hUT, hUb⟩ := hU x v
+    set c : ℝ := ‖x‖ ^ pw
+    have hc : 0 ≤ c := by positivity
+    set g : ℍ → ℂ := fun τ => (c : ℂ) * abComb p τ (U τ 0) (U τ 1)
+    have hper : ∀ τ : ℍ, g ((1 : ℝ) +ᵥ τ) = g τ := by
+      intro τ
+      obtain ⟨e0, e1⟩ := cocycle_shift01 (hUT τ)
+      simp only [g, e0, e1]
+      rw [show (((1 : ℝ) +ᵥ τ : ℍ) : ℂ) = (τ : ℂ) + 1 by
+        rw [UpperHalfPlane.coe_vadd]; push_cast; ring, abComb_shift]
+    have hdiff : DifferentiableOn ℂ (g ∘ ofComplex) upperHalfPlaneSet := by
+      have hid : DifferentiableOn ℂ (fun w : ℂ => ((ofComplex w : ℍ) : ℂ)) upperHalfPlaneSet :=
+        differentiableOn_id.congr fun w hw => coe_ofComplex hw
+      have h0 := hUd 0
+      have h1 := hUd 1
+      simp only [g, Function.comp_def, abComb]
+      split_ifs
+      · exact ((h1.sub h0).div_const _).const_mul _
+      · exact (h0.sub (hid.mul (h1.sub h0))).const_mul _
+    have hbd0 : ∀ τ : ℍ, |τ.re| ≤ 1 / 2 → τ.im ≤ 1 →
+        ‖g τ‖ ≤ (8 * C * ∏ i, ‖v i‖) * τ.im⁻¹ ^ N := by
+      intro τ hre him
+      have hτ : ‖(τ : ℂ)‖ ≤ 7 / 2 := by
+        have := Complex.norm_le_abs_re_add_abs_im (τ : ℂ)
+        rw [UpperHalfPlane.coe_re, UpperHalfPlane.coe_im, abs_of_pos τ.im_pos] at this
+        linarith
+      have h := norm_abComb_le p hτ hc (hUb τ hre (by linarith) 0) (hUb τ hre (by linarith) 1)
+      simp only [g, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hc]
+      linarith
+    have hbd : ∀ τ : ℍ, 0 ≤ τ.re → τ.re ≤ 1 → τ.im ≤ 1 →
+        ‖g τ‖ ≤ (8 * C * ∏ i, ‖v i‖) * τ.im⁻¹ ^ N := by
+      intro τ h0 h1 him
+      by_cases hh : τ.re ≤ 1 / 2
+      · exact hbd0 τ (abs_le.mpr ⟨by linarith, hh⟩) him
+      · set τ' : ℍ := (-1 : ℝ) +ᵥ τ
+        have hτ' : (1 : ℝ) +ᵥ τ' = τ := by
+          apply UpperHalfPlane.ext; simp [τ']
+        have hre : τ'.re = τ.re - 1 := by simp [τ']; ring
+        have him' : τ'.im = τ.im := by simp [τ']
+        rw [← hτ', hper, hτ', ← him']
+        exact hbd0 τ' (abs_le.mpr ⟨by linarith, by linarith⟩) (by linarith)
+    have h1 := norm_fourierCoeffAt_le_of_poly_bound hdiff hper hbd (Y := 4) (by norm_num) hk
+    have h2 : fourierCoeffAt g 4 (by norm_num) k.1 =
+        (c : ℂ) * iteratedFDeriv ℝ q (s.hiCoef p k.1) x v := by
+      rw [s.iteratedFDeriv_hiCoef hp, fourierCoeffAt, intervalIntegral.integral_of_le zero_le_one,
+        ← integral_const_mul]
+      refine setIntegral_congr_fun measurableSet_Ioc fun t _ => ?_
+      have hτ : (7 / 10 : ℝ) < (⟨(t : ℂ) + I * ((4 : ℝ) : ℂ), by simp⟩ : ℍ).im := by
+        change (7 / 10 : ℝ) < ((t : ℂ) + I * ((4 : ℝ) : ℂ)).im
+        simp; norm_num
+      simp only [g, hU7 _ hτ, Sector.cvec, Matrix.cons_val_zero,
+        Matrix.cons_val_one]
+      rw [← s.evD_hiP_eq hp q x v (by simp; norm_num)]
+      unfold coefW evD
+      push_cast
+      ring
+    rw [h2, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hc] at h1
+    calc c * ‖iteratedFDeriv ℝ q (s.hiCoef p k.1) x v‖
+        ≤ Real.exp (2 * π) * (8 * C * ∏ i, ‖v i‖) * (k.1 : ℝ) ^ N := h1
+      _ = B * (k.1 : ℝ) ^ N * ∏ i, ‖v i‖ := by ring
+  rcases (pow_nonneg (norm_nonneg x) pw).eq_or_lt with h0 | h0
+  · rw [← h0, zero_mul]; positivity
+  · have hop : ‖iteratedFDeriv ℝ q (s.hiCoef p k.1) x‖ ≤ B * (k.1 : ℝ) ^ N / ‖x‖ ^ pw := by
+      refine ContinuousMultilinearMap.opNorm_le_bound (by positivity) fun v => ?_
+      rw [div_mul_eq_mul_div, le_div_iff₀ h0, mul_comm]
+      exact key v
+    calc ‖x‖ ^ pw * ‖iteratedFDeriv ℝ q (s.hiCoef p k.1) x‖
+        ≤ ‖x‖ ^ pw * (B * (k.1 : ℝ) ^ N / ‖x‖ ^ pw) := by gcongr
+      _ = B * (k.1 : ℝ) ^ N := by field_simp
+
+end HiCoef
+
+section HiCoefFourier
+
+private lemma one_add_pow_nine_le (a : ℝ) (ha : 0 ≤ a) : (1 + a) ^ 9 ≤ 2 ^ 9 * (1 + a ^ 9) := by
+  rcases le_total a 1 with h | h
+  · have : (1 + a) ^ 9 ≤ 2 ^ 9 := pow_le_pow_left₀ (by linarith) (by linarith) 9
+    nlinarith [pow_nonneg ha 9]
+  · have : (1 + a) ^ 9 ≤ (2 * a) ^ 9 := pow_le_pow_left₀ (by linarith) (by linarith) 9
+    rw [mul_pow] at this
+    nlinarith [pow_nonneg ha 9]
+
+/-- **Fourier transform of a segment integral of Schwartz functions** (Fubini). -/
+private lemma fourier_setIntegral (f : ℝ → 𝓢(E8, ℂ)) (c : ℝ → ℂ) (hc : Continuous c)
+    (hf : ∀ x, Continuous fun t => f t x)
+    (hbd : ∀ k : ℕ, ∃ M, ∀ t ∈ Set.Icc (0 : ℝ) 1, SchwartzMap.seminorm ℝ k 0 (f t) ≤ M)
+    (g : 𝓢(E8, ℂ)) (hg : ∀ x, g x = ∫ t in Set.Ioc (0 : ℝ) 1, c t * f t x) (ξ : E8) :
+    𝓕 (g : E8 → ℂ) ξ = ∫ t in Set.Ioc (0 : ℝ) 1, c t * 𝓕 (f t : E8 → ℂ) ξ := by
+  set μ : Measure ℝ := volume.restrict (Set.Ioc (0 : ℝ) 1)
+  have : IsFiniteMeasure μ := ⟨by simp [μ]⟩
+  obtain ⟨Bc, hBc⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
+    hc.continuousOn
+  obtain ⟨M0, hM0⟩ := hbd 0
+  obtain ⟨M9, hM9⟩ := hbd 9
+  have hae : ∀ᵐ t ∂μ, t ∈ Set.Icc (0 : ℝ) 1 :=
+    (ae_restrict_mem measurableSet_Ioc).mono fun t ht => Set.Ioc_subset_Icc_self ht
+  set H : E8 → ℝ → ℂ := fun x t => 𝐞 (-inner ℝ x ξ) • (c t * f t x)
+  have hpt : ∀ x, ∀ t ∈ Set.Icc (0 : ℝ) 1, ‖H x t‖ ≤
+      Bc * (2 ^ 9 * (M0 + M9)) * (1 + ‖x‖) ^ (-(9 : ℝ)) := by
+    intro x t ht
+    have h0 := (f t).le_seminorm ℝ 0 0 x
+    have h9 := (f t).le_seminorm ℝ 9 0 x
+    simp only [pow_zero, one_mul, norm_iteratedFDeriv_zero] at h0 h9
+    have hx : 0 < 1 + ‖x‖ := by positivity
+    have key : (1 + ‖x‖) ^ 9 * ‖f t x‖ ≤ 2 ^ 9 * (M0 + M9) := by
+      calc (1 + ‖x‖) ^ 9 * ‖f t x‖ ≤ 2 ^ 9 * (1 + ‖x‖ ^ 9) * ‖f t x‖ := by
+            gcongr; exact one_add_pow_nine_le _ (norm_nonneg x)
+        _ = 2 ^ 9 * (‖f t x‖ + ‖x‖ ^ 9 * ‖f t x‖) := by ring
+        _ ≤ 2 ^ 9 * (M0 + M9) := by
+            gcongr
+            · exact h0.trans (hM0 t ht)
+            · exact h9.trans (hM9 t ht)
+    rw [Real.rpow_neg hx.le, show (9 : ℝ) = ((9 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+    simp only [H, Circle.smul_def, smul_eq_mul, norm_mul, Circle.norm_coe, one_mul]
+    have hft : ‖f t x‖ ≤ 2 ^ 9 * (M0 + M9) * ((1 + ‖x‖) ^ 9)⁻¹ := by
+      rw [← div_eq_mul_inv, le_div_iff₀ (by positivity), mul_comm]; exact key
+    calc ‖c t‖ * ‖f t x‖ ≤ Bc * (2 ^ 9 * (M0 + M9) * ((1 + ‖x‖) ^ 9)⁻¹) :=
+          mul_le_mul (hBc t ht) hft (norm_nonneg _) ((norm_nonneg _).trans (hBc t ht))
+      _ = _ := by ring
+  have hmeas : StronglyMeasurable (Function.uncurry H) := by
+    refine stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable (u := H)
+      (fun t => ?_) (fun x => ?_)
+    · change Continuous fun x => 𝐞 (-inner ℝ x ξ) • (c t * f t x)
+      simp only [Circle.smul_def, smul_eq_mul]
+      exact (continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+        (continuous_id.inner continuous_const).neg)).mul (continuous_const.mul (f t).continuous)
+    · exact (continuous_const.smul (hc.mul (hf x))).stronglyMeasurable
+  have hint : Integrable (Function.uncurry H) ((volume : Measure E8).prod μ) := by
+    have hI : Integrable (fun z : E8 × ℝ =>
+        (Bc * (2 ^ 9 * (M0 + M9)) * (1 + ‖z.1‖) ^ (-(9 : ℝ))) * (1 : ℝ))
+        ((volume : Measure E8).prod μ) :=
+      ((integrable_one_add_norm (by simp; norm_num)).const_mul _).mul_prod (integrable_const _)
+    refine hI.mono' hmeas.aestronglyMeasurable ?_
+    rw [show (volume : Measure E8).prod μ = ((volume : Measure E8).prod volume).restrict
+      (Set.univ ×ˢ Set.Ioc 0 1) by rw [← Measure.prod_restrict, Measure.restrict_univ]]
+    filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Ioc)] with z hz
+    rw [mul_one]
+    exact hpt z.1 z.2 (Set.Ioc_subset_Icc_self hz.2)
+  rw [fourier_eq]
+  have e1 : ∀ x, 𝐞 (-inner ℝ x ξ) • g x = ∫ t, H x t ∂μ := fun x => by
+    rw [hg x]; simp only [H, Circle.smul_def, smul_eq_mul]; exact (integral_const_mul _ _).symm
+  simp only [e1]
+  rw [integral_integral_swap hint]
+  refine integral_congr_ae (ae_of_all _ fun t => ?_)
+  simp only [H, fourier_eq]
+  rw [← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun x => ?_)
+  simp only [Circle.smul_def, smul_eq_mul]
+  ring
+
+/-- **The coefficients are Fourier `s`-eigenfunctions.** -/
+private lemma Sector.fourier_hiCoef (s : Sector) {p : Part} (hp : p ≠ .F) (n : ℕ) :
+    FourierTransform.fourierCLM ℂ (𝓢(E8, ℂ)) (s.hiCoef p n) = s.sign • s.hiCoef p n := by
+  ext ξ
+  rw [FourierTransform.fourierCLM_apply, SchwartzMap.fourier_coe,
+    fourier_setIntegral (fun t => s.hiP p ((t : ℂ) + I * 4)) (coefW n) (continuous_coefW n)
+      (fun x => by
+        have := (ContinuousMultilinearMap.apply ℝ (fun _ : Fin 0 => E8) ℂ
+          Fin.elim0).continuous.comp (s.hiP_seg_cont hp 0 x)
+        simpa [Function.comp_def, iteratedFDeriv_zero_apply] using this)
+      (fun k => by
+        obtain ⟨M, -, hM⟩ := s.exists_hiP_seminorm_bound hp k 0
+        exact ⟨M, fun t _ => hM _ (by simp; norm_num)⟩)
+      _ (s.hiCoef_apply hp n) ξ]
+  rw [smul_apply, s.hiCoef_apply hp, smul_eq_mul, ← integral_const_mul]
+  refine setIntegral_congr_fun measurableSet_Ioc fun t _ => ?_
+  have h := congrArg (fun f : 𝓢(E8, ℂ) => f ξ)
+    (s.fourier_hiP hp (τ := (t : ℂ) + I * 4) (by simp; norm_num))
+  simp only [FourierTransform.fourierCLM_apply, SchwartzMap.fourier_coe, smul_apply,
+    smul_eq_mul] at h
+  rw [h]; ring
+
+end HiCoefFourier
+
 end MathlibExt.Analysis.Fourier.CKMRVDimEight
