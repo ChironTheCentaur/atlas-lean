@@ -5518,7 +5518,8 @@ private lemma orbit_hi_eq_vadd {τ : ℍ} (hτ : 11 / 10 ≤ τ.im) (γ : SL(2, 
     linarith
 
 /-- The junction box. -/
-private def junctionBox : Set ℂ := {w | 1 / 10 < w.re ∧ w.re < 2 / 5 ∧ 11 / 10 < w.im ∧ w.im < 7 / 5}
+private def junctionBox : Set ℂ :=
+  {w | 1 / 10 < w.re ∧ w.re < 2 / 5 ∧ 11 / 10 < w.im ∧ w.im < 7 / 5}
 
 /-- In the strip `m - 1/20 < Re z < m + 21/20`, `Im z > 10/11`, the only orbit point of a
 junction-box `τ` is `τ + m`. -/
@@ -5807,6 +5808,196 @@ private lemma Sector.trect_one_sub_three_halves (s : Sector) {τ : ℍ}
   ring
 
 end Junction
+
+/-! ### Section 4E: the glued family `F_s` on `{Im τ > 7/10}` -/
+
+section Glue
+
+/-- `TrectVal` is linear in the kernel pair `(φ, g3)`, given integrability of the pieces. -/
+private lemma TrectVal_add_mul (s : Sector) {Y : ℝ} {φ₁ φ₂ g₁ g₂ : ℍ → ℂ} (c : ℂ) (r2 : ℝ)
+    (hv₁ : IntegrableOn (fun u : ℝ =>
+      ((u : ℂ) ^ 4)⁻¹ * φ₁ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (Set.Ioi Y⁻¹) volume)
+    (hv₂ : IntegrableOn (fun u : ℝ =>
+      ((u : ℂ) ^ 4)⁻¹ * φ₂ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)))
+      (Set.Ioi Y⁻¹) volume)
+    (hu₁ : IntegrableOn (fun t : ℝ => φ₁ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)))
+      (Set.Ioi Y) volume)
+    (hu₂ : IntegrableOn (fun t : ℝ => φ₂ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)))
+      (Set.Ioi Y) volume)
+    (hL₁ : IntervalIntegrable (fun x : ℝ => g₁ (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+      cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ))) volume (-1) 0)
+    (hL₂ : IntervalIntegrable (fun x : ℝ => g₂ (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+      cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ))) volume (-1) 0)
+    (hR₁ : IntervalIntegrable (fun x : ℝ => g₁ (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+      cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ))) volume 0 1)
+    (hR₂ : IntervalIntegrable (fun x : ℝ => g₂ (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+      cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ))) volume 0 1) :
+    TrectVal s Y (fun z => φ₁ z + c * φ₂ z) (fun z => g₁ z + c * g₂ z) r2 =
+      TrectVal s Y φ₁ g₁ r2 + c * TrectVal s Y φ₂ g₂ r2 := by
+  have eV : TvertVal s Y (fun z => φ₁ z + c * φ₂ z) r2 =
+      TvertVal s Y φ₁ r2 + c * TvertVal s Y φ₂ r2 := by
+    have h : ∀ u : ℝ, ((u : ℂ) ^ 4)⁻¹ * (φ₁ (ofComplex (I * (u : ℂ))) +
+        c * φ₂ (ofComplex (I * (u : ℂ)))) * cexp (-π * (r2 : ℂ) / (u : ℂ)) =
+        ((u : ℂ) ^ 4)⁻¹ * φ₁ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)) +
+          c * (((u : ℂ) ^ 4)⁻¹ * φ₂ (ofComplex (I * (u : ℂ))) *
+            cexp (-π * (r2 : ℂ) / (u : ℂ))) := fun u => by ring
+    simp only [TvertVal, h]
+    rw [integral_add hv₁ (hv₂.const_mul c), integral_const_mul]
+    ring
+  have eU : TupVal Y (fun z => φ₁ z + c * φ₂ z) r2 = TupVal Y φ₁ r2 + c * TupVal Y φ₂ r2 := by
+    have h : ∀ t : ℝ, (φ₁ (ofComplex (I * (t : ℂ))) + c * φ₂ (ofComplex (I * (t : ℂ)))) *
+        cexp (-π * (t : ℂ) * (r2 : ℂ)) =
+        φ₁ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)) +
+          c * (φ₂ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ))) := fun t => by ring
+    simp only [TupVal, h]
+    rw [integral_add hu₁ (hu₂.const_mul c), integral_const_mul]
+    ring
+  have eL : ThorLVal Y (fun z => g₁ z + c * g₂ z) r2 =
+      ThorLVal Y g₁ r2 + c * ThorLVal Y g₂ r2 := by
+    have h : ∀ x : ℝ, (g₁ (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I)) +
+        c * g₂ (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I))) *
+          cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ)) =
+        g₁ (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+            cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ)) +
+          c * (g₂ (ofComplex (((x + 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+            cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ))) := fun x => by ring
+    simp only [ThorLVal, h]
+    rw [intervalIntegral.integral_add hL₁ (hL₂.const_mul c), intervalIntegral.integral_const_mul]
+  have eR : ThorRVal Y (fun z => g₁ z + c * g₂ z) r2 =
+      ThorRVal Y g₁ r2 + c * ThorRVal Y g₂ r2 := by
+    have h : ∀ x : ℝ, (g₁ (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I)) +
+        c * g₂ (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I))) *
+          cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ)) =
+        g₁ (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+            cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ)) +
+          c * (g₂ (ofComplex (((x - 1 : ℝ) : ℂ) + (Y : ℂ) * I)) *
+            cexp (π * I * ((x : ℂ) + (Y : ℂ) * I) * (r2 : ℂ))) := fun x => by ring
+    simp only [ThorRVal, h]
+    rw [intervalIntegral.integral_add hR₁ (hR₂.const_mul c), intervalIntegral.integral_const_mul]
+    ring
+  simp only [TrectVal, TraysVal, eV, eL, eR, eU]
+  ring
+
+private lemma Sector.continuous_g3P_line_one (s : Sector) (p : Part) {τ : ℍ}
+    (him : 11 / 10 ≤ τ.im) {f : ℝ → ℝ} (hf : Continuous f) :
+    Continuous fun x : ℝ => s.g3P p τ (ofComplex (((f x : ℝ) : ℂ) + ((1 : ℝ) : ℂ) * I)) := by
+  refine continuous_iff_continuousAt.mpr fun x => ?_
+  let z : ℍ := ⟨((f x : ℝ) : ℂ) + ((1 : ℝ) : ℂ) * I, by simp⟩
+  have hd := s.differentiableAt_g3P_z p (τ := τ) (z := z)
+    (S_line_one_orbit_disjoint him (by simp [z]))
+  exact hd.continuousAt.comp_of_eq
+    ((Complex.continuous_ofReal.comp hf).add continuous_const).continuousAt rfl
+
+/-- The `hi` family of the full kernel: `F_hi = A_hi + πiτ B_hi`. -/
+private def Sector.hiF (s : Sector) (τ : ℂ) : 𝓢(E8, ℂ) :=
+  s.hiP .A τ + (π * I * τ) • s.hiP .B τ
+
+private lemma Sector.hiF_apply (s : Sector) {τ : ℂ} (him : 11 / 10 ≤ τ.im) (x : E8) :
+    s.hiF τ x =
+      TrectVal s 1 (s.kerP .F (ofComplex τ)) (s.g3P .F (ofComplex τ)) (‖x‖ ^ 2) := by
+  have h0 : 0 < τ.im := by linarith
+  have hc : ((ofComplex τ : ℍ) : ℂ) = τ := by rw [UpperHalfPlane.ofComplex_apply_of_im_pos h0]
+  have him' : 11 / 10 ≤ (ofComplex τ).im := by rw [(ofComplex_re_im h0).2]; exact him
+  simp only [Sector.hiF, add_apply, smul_apply, smul_eq_mul,
+    s.hiP_apply (p := .A) (by decide) him x, s.hiP_apply (p := .B) (by decide) him x]
+  set τ' : ℍ := ofComplex τ
+  have hφ : s.kerP .F τ' = fun z => s.kerP .A τ' z + (π * I * τ) * s.kerP .B τ' z :=
+    funext fun z => by rw [← hc]; exact s.phi_eq τ' z
+  have hg : s.g3P .F τ' = fun z => s.g3P .A τ' z + (π * I * τ) * s.g3P .B τ' z :=
+    funext fun z => by rw [← hc]; exact s.g3_eq τ' z
+  have hr2 : (0 : ℝ) ≤ ‖x‖ ^ 2 := by positivity
+  have hint : ∀ p : Part, p ≠ .F →
+      IntegrableOn (fun u : ℝ => ((u : ℂ) ^ 4)⁻¹ * s.kerP p τ' (ofComplex (I * (u : ℂ))) *
+        cexp (-π * ((‖x‖ ^ 2 : ℝ) : ℂ) / (u : ℂ))) (Set.Ioi 1) volume ∧
+      IntegrableOn (fun t : ℝ => s.kerP p τ' (ofComplex (I * (t : ℂ))) *
+        cexp (-π * (t : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ))) (Set.Ioi 1) volume := by
+    intro p hp
+    obtain ⟨C, hC, hbd⟩ := s.exists_bound_hi_on_ray_AB hp
+    have hne : ∀ᵐ u ∂(volume.restrict (Set.Ioi (1 : ℝ))), u ≠ τ'.im :=
+      ae_restrict_of_ae (by rw [ae_iff]; simp)
+    exact integrableOn_ray_integrands (C := C) hr2 (s.aestronglyMeasurable_kerP_ray p him') (by
+      filter_upwards [hne, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+      have hu0 : (0 : ℝ) < u := lt_trans one_pos hu1
+      rw [ofComplex_I_mul hu0]
+      exact hbd τ' him' u hu0 hu1 (imPt_orbit_disjoint_of_ne (by linarith) hu0 hu1 hu))
+  have hEc : Continuous fun x' : ℝ =>
+      cexp (π * I * ((x' : ℂ) + ((1 : ℝ) : ℂ) * I) * ((‖x‖ ^ 2 : ℝ) : ℂ)) := by fun_prop
+  have hL : ∀ p : Part, IntervalIntegrable (fun x' : ℝ =>
+      s.g3P p τ' (ofComplex (((x' + 1 : ℝ) : ℂ) + ((1 : ℝ) : ℂ) * I)) *
+        cexp (π * I * ((x' : ℂ) + ((1 : ℝ) : ℂ) * I) * ((‖x‖ ^ 2 : ℝ) : ℂ))) volume (-1) 0 :=
+    fun p => ((s.continuous_g3P_line_one p him'
+      (continuous_id.add continuous_const)).mul hEc).intervalIntegrable _ _
+  have hR : ∀ p : Part, IntervalIntegrable (fun x' : ℝ =>
+      s.g3P p τ' (ofComplex (((x' - 1 : ℝ) : ℂ) + ((1 : ℝ) : ℂ) * I)) *
+        cexp (π * I * ((x' : ℂ) + ((1 : ℝ) : ℂ) * I) * ((‖x‖ ^ 2 : ℝ) : ℂ))) volume 0 1 :=
+    fun p => ((s.continuous_g3P_line_one p him'
+      (continuous_id.sub continuous_const)).mul hEc).intervalIntegrable _ _
+  have hA := hint .A (by decide)
+  have hB := hint .B (by decide)
+  rw [inv_one.symm] at hA hB
+  rw [hφ, hg, TrectVal_add_mul s _ _ hA.1 hB.1 (by simpa using hA.2) (by simpa using hB.2)
+    (hL .A) (hL .B) (hR .A) (hR .B)]
+
+/-- The `hi` family of `Φ_s` is holomorphic on `{Im τ > 11/10}`. -/
+private lemma Sector.differentiableAt_hiF (s : Sector) {w₀ : ℂ} (him : 11 / 10 < w₀.im)
+    (q : ℕ) (x : E8) (v : Fin q → E8) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (s.hiF w) x v) w₀ := by
+  simp only [Sector.hiF, iteratedFDeriv_schwartz_add, iteratedFDeriv_schwartz_smul]
+  exact (s.differentiableAt_hiP (p := .A) (by decide) him q x v).add
+    ((by fun_prop : DifferentiableAt ℂ (fun w : ℂ => (π : ℂ) * I * w) w₀).mul
+      (s.differentiableAt_hiP (p := .B) (by decide) him q x v))
+
+/-- The `lo` family plus the Gaussian, `F_lo = T_{3/2}(Φ_s) + e^{πiτ‖x‖²}`. -/
+private def Sector.loFG (s : Sector) (τ : ℂ) : 𝓢(E8, ℂ) :=
+  s.loF τ + gaussianComplexSchwartz (ofComplex τ)
+
+private lemma Sector.differentiableAt_loFG (s : Sector) {w₀ : ℂ} (hre : |w₀.re| < 7 / 8)
+    (him₁ : 7 / 10 < w₀.im) (him₂ : w₀.im < 7 / 5) (q : ℕ) (x : E8) (v : Fin q → E8) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (s.loFG w) x v) w₀ := by
+  simp only [Sector.loFG, iteratedFDeriv_schwartz_add]
+  have h0 : 0 < w₀.im := by linarith
+  have hg := differentiableAt_iteratedFDeriv_gaussianComplex q x v (ofComplex w₀)
+  rw [show ((ofComplex w₀ : ℍ) : ℂ) = w₀ by rw [UpperHalfPlane.ofComplex_apply_of_im_pos h0]]
+    at hg
+  exact (s.differentiableAt_loF hre him₁ him₂ q x v).add hg
+
+/-- **Gluing.** On `|Re τ| < 7/8, 11/10 < Im τ < 7/5` the `hi` and `lo` families of `Φ_s`
+agree: `T_1(Φ_s) = T_{3/2}(Φ_s) + e^{πiτ‖x‖²}`. -/
+private lemma Sector.hiF_eq_loFG (s : Sector) {τ : ℂ} (hre : |τ.re| < 7 / 8)
+    (him1 : 11 / 10 < τ.im) (him2 : τ.im < 7 / 5) : s.hiF τ = s.loFG τ := by
+  ext x
+  have hd : ∀ {F : ℂ → 𝓢(E8, ℂ)} {w : ℂ},
+      DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ 0 (F w) x (fun _ => 0)) w →
+        DifferentiableAt ℂ (fun w => F w x) w := fun h => by
+    simpa only [iteratedFDeriv_zero_apply] using h
+  have hΩ : ∀ w ∈ Set.Ioo (-7 / 8 : ℝ) (7 / 8) ×ℂ Set.Ioo (11 / 10 : ℝ) (7 / 5),
+      |w.re| < 7 / 8 ∧ 11 / 10 < w.im ∧ w.im < 7 / 5 := by
+    rintro w ⟨⟨h1, h2⟩, ⟨h3, h4⟩⟩
+    exact ⟨abs_lt.mpr ⟨by linarith, h2⟩, h3, h4⟩
+  have key := eqOn_of_differentiableOn_reProdIm (a := -7 / 8) (b := 7 / 8) (y₁ := 11 / 10)
+    (y₂ := 7 / 5) (a' := 1 / 10) (b' := 2 / 5) (y₁' := 11 / 10) (y₂' := 7 / 5)
+    (by norm_num) (by norm_num) le_rfl le_rfl (by norm_num) (by norm_num)
+    (f := fun w => s.hiF w x) (g := fun w => s.loFG w x)
+    (fun w hw => (hd (s.differentiableAt_hiF (hΩ w hw).2.1 0 x _)).differentiableWithinAt)
+    (fun w hw => (hd (s.differentiableAt_loFG (hΩ w hw).1 (by linarith [(hΩ w hw).2.1])
+      (hΩ w hw).2.2 0 x _)).differentiableWithinAt)
+    (by
+      rintro w ⟨⟨h1, h2⟩, ⟨h3, h4⟩⟩
+      have h0 : 0 < w.im := by linarith
+      have hc : ((ofComplex w : ℍ) : ℂ) = w := by
+        rw [UpperHalfPlane.ofComplex_apply_of_im_pos h0]
+      have hab : |w.re| = w.re := abs_of_pos (by linarith)
+      simp only [Sector.loFG, add_apply, gaussianComplexSchwartz_apply]
+      rw [s.hiF_apply h3.le, s.loF_apply_off (by rw [hab]; linarith) (by rw [hab]; linarith)
+        (by linarith) h4.le, hc]
+      have hj := s.trect_one_sub_three_halves (τ := ofComplex w) (by
+        rw [hc]; exact ⟨h1, h2, h3, h4⟩) (r2 := ‖x‖ ^ 2) (by positivity)
+      rw [hc] at hj
+      linear_combination hj)
+  exact key ⟨⟨by linarith [(abs_lt.mp hre).1], (abs_lt.mp hre).2⟩, ⟨him1, him2⟩⟩
+
+end Glue
 
 end
 
