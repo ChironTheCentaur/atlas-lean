@@ -93,4 +93,28 @@ info: 'MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.isBound_of_smooth_boun
 #guard_msgs in
 #print axioms MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.isBound_of_smooth_bound
 
+/--
+info: 'MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.beurlingTransform_eq_fourierInv_conj_div' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.beurlingTransform_eq_fourierInv_conj_div
+
+/--
+info: 'MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.integral_beurlingTransform_mul_conj' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.integral_beurlingTransform_mul_conj
+
+/--
+info: 'MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.continuous_beurlingTransform_of_smooth' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.BeurlingAhlforsMartingaleBound.continuous_beurlingTransform_of_smooth
+
 end MathlibExtTest.BeurlingAhlforsMartingaleBound
