@@ -321,3 +321,79 @@ info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_cone_generators_of_
 -/
 #guard_msgs in
 #print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_cone_generators_of_finrank
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.quarter_le_left' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.quarter_le_left
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.quarter_le_right' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.quarter_le_right
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.le_of_ray_left' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.le_of_ray_left
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.le_of_ray_right' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.le_of_ray_right
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_breakpoint_chain' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_breakpoint_chain
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_weighted_nonneg_of_margin' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_weighted_nonneg_of_margin
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.cdeg_wt3' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.cdeg_wt3
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.cdeg_dirWt' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.cdeg_dirWt
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exponents_near' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exponents_near
+
+/--
+info: 'Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_direction_chain' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Domains.Biology.Dynamics.LowDimMultiLinkageGAC.exists_direction_chain
