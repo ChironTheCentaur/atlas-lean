@@ -8278,12 +8278,6 @@ holomorphic in `τ` on `ℍ`: `τ² B₊ − (2i/π) τ A₊ + (2i/π) K_Z` in t
 
 section U2Kernel
 
-/-- The minus-sector `U₂` kernel: the `minusForm` with the `L_S`-coefficients of `ψ₂` and `ψ₄`. -/
-public def PSKer (τ w : ℍ) : ℂ :=
-  minusForm 0 (-(theta3 τ ^ 4 + theta2 τ ^ 4))
-    ((theta3 τ ^ 4) ^ 2 + (theta2 τ ^ 4) ^ 2 - 2 * (theta4 τ ^ 4) ^ 2)
-    (mb0 w) (mb1 w) (mb2 w) τ w
-
 /-- The kernel `τ⁻¹² B_s(S•τ, z)`, written without `S•τ`. -/
 private def Sector.u2Ker : Sector → ℍ → ℍ → ℂ
   | .plus => fun τ z => (τ : ℂ) ^ 2 * BPlusKer τ z - (2 * I / π) * (τ : ℂ) * APlusKer τ z +
@@ -8325,22 +8319,19 @@ private lemma Sector.g3B_tau_S_smul (s : Sector) (τ z : ℍ) :
 
 end U2Kernel
 
-/-! ### Kernel inputs (hypotheses until `CKMRVDimTwentyFourKernels` provides them)
+/-! ### Kernel inputs
 
-The rest of the construction uses one kernel-level fact that is not yet proved in
-`CKMRVDimTwentyFourKernels` (requested there as R1): the strip bounds of `K_Z` (plus) and `P_S`
-(minus), the kernels that replace the dimension-`8` kernels `H₂` and `P_S` in the `U₂` component
-(holomorphy off the orbit, ray, line, detour and height-uniform bounds). They are collected in
-the class `KernelInputs`, with the exact shapes of the request, and every later section assumes an
-instance. Once the kernels module proves them, an `instance : KernelInputs` turns the conditional
-results below into unconditional ones. The other kernel inputs are proved there: R2 (growth of
-`g₃` high up: `exists_g3Plus_high_bound`, `exists_g3Minus_high_bound`), R3 (`q²` decay in `τ`:
-`exists_plus_AB_tau_decay`, `exists_minus_AB_tau_decay`) and R3u (`e^{-2π Im τ}` decay uniformly on
-the height-`1` contour: `exists_bound_hi_on_ray_AB_decay`, `exists_bound_on_line_one_AB_decay`). -/
+The kernel-level facts used below are proved in `CKMRVDimTwentyFourKernels`: R1, the strip bounds
+of `K_Z` (plus) and `P_S` (minus), the kernels that replace the dimension-`8` kernels `H₂` and
+`P_S` in the `U₂` component (`stripKernelBounds_KZ`, `stripKernelBounds_PSKer`); R2, the growth of
+`g₃` high up (`exists_g3Plus_high_bound`, `exists_g3Minus_high_bound`); R3, the `q²` decay in `τ`
+(`exists_plus_AB_tau_decay`, `exists_minus_AB_tau_decay`); and R3u, the `e^{-2π Im τ}` decay
+uniformly on the height-`1` contour (`exists_bound_hi_on_ray_AB_decay`,
+`exists_bound_on_line_one_AB_decay`). -/
 
 /-- The bounds a strip kernel `K(τ, z)` must satisfy for the height-`1` operator of the `U₂`
 component (request R1; the dimension-`8` shapes of `H₂`/`P_S`). -/
-public structure StripKernelInputs (K : ℍ → ℍ → ℂ) : Prop where
+private structure StripKernelInputs (K : ℍ → ℍ → ℂ) : Prop where
   /-- Holomorphy in `z` off the `SL(2, ℤ)`-orbit of `τ`. -/
   diff_z : ∀ {τ z : ℍ}, (∀ γ : SL(2, ℤ), z ≠ γ • τ) →
     DifferentiableAt ℂ (fun w => K τ (ofComplex w)) (z : ℂ)
@@ -8385,22 +8376,17 @@ private def CuspUnifBound (K : ℍ → ℍ → ℂ) : Prop :=
       ‖K τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤
         C * Real.exp (-2 * π * τ.im)
 
-/-- The kernel-level inputs of the dimension-`24` construction still open (request R1: the strip
-kernels of the `U₂` operator), assumed as a hypothesis until `CKMRVDimTwentyFourKernels` proves
-them. -/
-public class KernelInputs : Prop where
-  /-- R1, plus sector: the strip kernel `K_Z`. -/
-  kz : StripKernelInputs KZ
-  /-- R1, minus sector: the strip kernel `P_S`. -/
-  ps : StripKernelInputs PSKer
+/-- R1, plus sector: the strip kernel `K_Z`. -/
+private theorem kzInputs : StripKernelInputs KZ :=
+  let h := stripKernelBounds_KZ
+  ⟨h.diff_z, h.diff_tau, h.ray_bd, h.line_bd_any, h.detour_bd, h.unif, h.detour_unif⟩
 
-section WithKernelInputs
+/-- R1, minus sector: the strip kernel `P_S`. -/
+private theorem psInputs : StripKernelInputs PSKer :=
+  let h := stripKernelBounds_PSKer
+  ⟨h.diff_z, h.diff_tau, h.ray_bd, h.line_bd_any, h.detour_bd, h.unif, h.detour_unif⟩
 
-variable [KernelInputs]
-
--- `KernelInputs` is a hypothesis bundle, not a structure meant to have a global instance.
-set_option linter.concreteInstances false
-set_option linter.unusedSectionVars false
+section Construction
 
 /-! ### Section 5C: height-`1` operators of strip kernels on `0 < Re τ < 1`
 
@@ -8655,7 +8641,7 @@ private lemma StripKer.differentiableAt_hiT (k : StripKer) (s : Sector) {w₀ : 
     exact (k.norm_g3_line_le hy.1 hy.2 (h₂ _ e1 e2 e3 e4 y hy.1 hy.2)).trans
       (le_max_right _ _)
 
-/-! #### The `K_Z` and `P_S` instances (from `KernelInputs`) -/
+/-! #### The `K_Z` and `P_S` instances -/
 
 /-- A strip kernel from its `StripKernelInputs`, with partner constant `c`. -/
 private def StripKernelInputs.toStripKer {K : ℍ → ℍ → ℂ} (h : StripKernelInputs K) (c : ℂ) :
@@ -8668,10 +8654,10 @@ private def StripKernelInputs.toStripKer {K : ℍ → ℍ → ℂ} (h : StripKer
   line_bd := fun {a b T} _ _ => h.line_bd_any a b T
 
 /-- `K_Z` as a strip kernel; its `S`-partner (plus sector) is `z¹⁰ K_Z(τ, S•z)`. -/
-private def kzStripKer : StripKer := (KernelInputs.kz).toStripKer 1
+private def kzStripKer : StripKer := kzInputs.toStripKer 1
 
 /-- `P_S` as a strip kernel; its `S`-partner (minus sector) is `-z¹⁰ P_S(τ, S•z)`. -/
-private def psStripKer : StripKer := (KernelInputs.ps).toStripKer (-1)
+private def psStripKer : StripKer := psInputs.toStripKer (-1)
 
 /-! #### The `U₂` operator family on the strip -/
 
@@ -9900,9 +9886,9 @@ private lemma StripKernelInputs.detourBd {K : ℍ → ℍ → ℂ} (h : StripKer
   exact ⟨C, hC, fun τ hre h1 h2 x hx1 hx2 =>
     hb τ (by linarith [(abs_le.mp hre).1]) (abs_le.mp hre).2 h1 h2 x hx1 hx2⟩
 
-private lemma kzStripKer_detourBd : kzStripKer.DetourBd := (KernelInputs.kz).detourBd 1
+private lemma kzStripKer_detourBd : kzStripKer.DetourBd := kzInputs.detourBd 1
 
-private lemma psStripKer_detourBd : psStripKer.DetourBd := (KernelInputs.ps).detourBd (-1)
+private lemma psStripKer_detourBd : psStripKer.DetourBd := psInputs.detourBd (-1)
 
 private lemma StripKer.continuousAt_K_comp (k : StripKer) {τ : ℍ} {f : ℝ → ℂ} {x : ℝ}
     (hf : ContinuousAt f x) (hz : 0 < (f x).im)
@@ -12009,9 +11995,9 @@ private def StripKer.UnifBd (k : StripKer) : Prop :=
     ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
       ‖k.K τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ C
 
-private lemma kzStripKer_unifBd : kzStripKer.UnifBd := (KernelInputs.kz).unif
+private lemma kzStripKer_unifBd : kzStripKer.UnifBd := kzInputs.unif
 
-private lemma psStripKer_unifBd : psStripKer.UnifBd := (KernelInputs.ps).unif
+private lemma psStripKer_unifBd : psStripKer.UnifBd := psInputs.unif
 
 /-- Height-uniform kernel bounds near the axis, on the left-detoured contour. -/
 private def StripKer.DetourUnif (k : StripKer) : Prop :=
@@ -12022,9 +12008,9 @@ private def StripKer.DetourUnif (k : StripKer) : Prop :=
     ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
       ‖k.K τ (ModularGroup.S • ofComplex ((x : ℂ) + ((1 : ℝ) : ℂ) * I))‖ ≤ C
 
-private lemma kzStripKer_detourUnif : kzStripKer.DetourUnif := (KernelInputs.kz).detour_unif
+private lemma kzStripKer_detourUnif : kzStripKer.DetourUnif := kzInputs.detour_unif
 
-private lemma psStripKer_detourUnif : psStripKer.DetourUnif := (KernelInputs.ps).detour_unif
+private lemma psStripKer_detourUnif : psStripKer.DetourUnif := psInputs.detour_unif
 
 /-! #### Polynomial seminorm bounds for the strip families -/
 
@@ -15035,15 +15021,14 @@ end SamplesBuild
 
 @[expose] public section
 
-/-- **CKMRV in dimension 24 from the kernel inputs** (Cohn–Kumar–Miller–Radchenko–Viazovska): on
-`ℝ²⁴` the map sending a radial Schwartz function `f` to the values and radial derivatives of `f`
-and `𝓕 f` at the radii `√(2m)`, `m ≥ 2`, is a bijection onto rapidly decreasing sample data,
-given the strip-kernel inputs `KernelInputs` (request R1). -/
-theorem ckmrv_dimTwentyFour_of_kernelInputs : CKMRV 24 2 :=
+/-- **CKMRV in dimension 24** (Cohn–Kumar–Miller–Radchenko–Viazovska): on `ℝ²⁴` the map sending a
+radial Schwartz function `f` to the values and radial derivatives of `f` and `𝓕 f` at the radii
+`√(2m)`, `m ≥ 2`, is a bijection onto rapidly decreasing sample data. -/
+theorem ckmrv_dimTwentyFour : CKMRV 24 2 :=
   ckmrv_dimTwentyFour_of_samples Sector.plus.samplesData Sector.minus.samplesData
 
 end
 
-end WithKernelInputs
+end Construction
 
 end MathlibExt.Analysis.Fourier.CKMRVDimTwentyFour
