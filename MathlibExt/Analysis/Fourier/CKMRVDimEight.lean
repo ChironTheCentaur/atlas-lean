@@ -5201,9 +5201,9 @@ private lemma box_sub_centerLo :
   rw [abs_lt]; constructor <;> linarith
 
 /-- Off `τ` and `S • τ`, the kernel `Φ_s(τ, ·)` is holomorphic on the centre rectangle. -/
-private lemma Sector.differentiableAt_phi_centerLo (s : Sector) (p : Part) {τ : ℍ} (hre : |τ.re| ≤ 2 / 25)
-    (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) {z : ℂ} (hz : z ∈ centerLo)
-    (hne1 : z ≠ (τ : ℂ)) (hne2 : z ≠ ((ModularGroup.S • τ : ℍ) : ℂ)) :
+private lemma Sector.differentiableAt_phi_centerLo (s : Sector) (p : Part) {τ : ℍ}
+    (hre : |τ.re| ≤ 2 / 25) (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) {z : ℂ}
+    (hz : z ∈ centerLo) (hne1 : z ≠ (τ : ℂ)) (hne2 : z ≠ ((ModularGroup.S • τ : ℍ) : ℂ)) :
     DifferentiableAt ℂ (fun w => s.kerP p τ (ofComplex w)) z := by
   have hz0 : 0 < z.im := by linarith [hz.2]
   let zz : ℍ := ⟨z, hz0⟩
@@ -6130,6 +6130,166 @@ private lemma Sector.hiF_eq_loFG (s : Sector) {τ : ℂ} (hre : |τ.re| < 7 / 8)
   exact key ⟨⟨by linarith [(abs_lt.mp hre).1], (abs_lt.mp hre).2⟩, ⟨him1, him2⟩⟩
 
 end Glue
+
+/-! ### Section 4F: the `B` family on the band `7/10 < Im τ ≤ 11/10`
+
+The kernel `B_s` is `1`-periodic in `τ` but, unlike `Φ_s`, it has a pole at `z = S • τ`. So the
+`lo` operators of `B_s` alone do not glue across the imaginary axis. Instead the true `B` family
+is read off from `F(τ + 1) - F(τ) = πi B(τ)`: on the off-axis box,
+`T_{3/2}(Φ_s)(τ + 1) = T_{3/2}(Φ_s)(τ) + πi T_{3/2}(B_s)(τ)`, and the Gaussian contributes the
+correction `(πi)⁻¹ (e(τ + 1) - e(τ))`. -/
+
+section BandFamily
+
+/-- `TrectVal` only sees `φ` on the ray `i u` (`u > 0`) and `g3` on the line `Im w = Y`. -/
+private lemma TrectVal_congr (s : Sector) {Y : ℝ} (hY : 0 < Y) {φ φ' g3 g3' : ℍ → ℂ} (r2 : ℝ)
+    (hφ : ∀ u : ℝ, 0 < u → φ (ofComplex (I * (u : ℂ))) = φ' (ofComplex (I * (u : ℂ))))
+    (hg : ∀ z : ℂ, z.im = Y → g3 (ofComplex z) = g3' (ofComplex z)) :
+    TrectVal s Y φ g3 r2 = TrectVal s Y φ' g3' r2 := by
+  have h1 : (∫ u in Set.Ioi Y⁻¹,
+      ((u : ℂ) ^ 4)⁻¹ * φ (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ))) =
+      ∫ u in Set.Ioi Y⁻¹,
+      ((u : ℂ) ^ 4)⁻¹ * φ' (ofComplex (I * (u : ℂ))) * cexp (-π * (r2 : ℂ) / (u : ℂ)) := by
+    refine setIntegral_congr_fun measurableSet_Ioi fun u hu => ?_
+    rw [hφ u (lt_trans (inv_pos.mpr hY) hu)]
+  have h3 : (∫ t in Set.Ioi Y,
+      φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ))) =
+      ∫ t in Set.Ioi Y, φ' (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)) := by
+    refine setIntegral_congr_fun measurableSet_Ioi fun u hu => ?_
+    rw [hφ u (lt_trans hY hu)]
+  have hL : ThorLVal Y g3 r2 = ThorLVal Y g3' r2 := by
+    unfold ThorLVal
+    refine intervalIntegral.integral_congr fun x _ => ?_
+    rw [hg _ (by simp)]
+  have hR : ThorRVal Y g3 r2 = ThorRVal Y g3' r2 := by
+    unfold ThorRVal
+    congr 1
+    refine intervalIntegral.integral_congr fun x _ => ?_
+    rw [hg _ (by simp)]
+  unfold TrectVal TraysVal TvertVal TupVal
+  rw [h1, h3, hL, hR]
+
+/-- Integrability of the upper-ray integrand on `(a, ∞)`, `a > 0`, from exponential decay. -/
+private lemma integrableOn_up_integrand {φ : ℍ → ℂ} {a C r2 : ℝ} (hr2 : 0 ≤ r2)
+    (hmeas : AEStronglyMeasurable (fun u : ℝ => φ (ofComplex (I * (u : ℂ))))
+      (volume.restrict (Set.Ioi a)))
+    (hbd : ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi a)),
+      ‖φ (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u)) (ha : 0 < a) :
+    IntegrableOn (fun t : ℝ => φ (ofComplex (I * (t : ℂ))) * cexp (-π * (t : ℂ) * (r2 : ℂ)))
+      (Set.Ioi a) volume := by
+  have hexp : IntegrableOn (fun u : ℝ => C * Real.exp (-π * u)) (Set.Ioi a) volume :=
+    (exp_neg_integrableOn_Ioi a Real.pi_pos).const_mul C
+  have hm2 : Measurable fun u : ℝ => cexp (-π * (u : ℂ) * (r2 : ℂ)) := by fun_prop
+  refine hexp.mono' (hmeas.mul hm2.aestronglyMeasurable) ?_
+  filter_upwards [hbd, ae_restrict_mem measurableSet_Ioi] with u hu hu1
+  have hu0 : (0 : ℝ) < u := lt_trans ha hu1
+  rw [norm_mul, Complex.norm_exp]
+  have h2 : Real.exp (-π * (u : ℂ) * (r2 : ℂ)).re ≤ 1 := by
+    rw [Real.exp_le_one_iff]
+    have : (-π * (u : ℂ) * (r2 : ℂ)).re = -π * u * r2 := by
+      rw [show (-π * (u : ℂ) * (r2 : ℂ)) = ((-π * u * r2 : ℝ) : ℂ) by push_cast; ring]
+      exact Complex.ofReal_re _
+    rw [this]
+    have := Real.pi_pos
+    nlinarith [mul_nonneg hu0.le hr2]
+  calc ‖φ (ofComplex (I * (u : ℂ)))‖ * Real.exp (-π * (u : ℂ) * (r2 : ℂ)).re
+      ≤ ‖φ (ofComplex (I * (u : ℂ)))‖ * 1 := by gcongr
+    _ ≤ C * Real.exp (-π * u) := by rw [mul_one]; exact hu
+
+private lemma Sector.continuous_g3P_line_three_halves (s : Sector) (p : Part) {τ : ℍ}
+    (him1 : 7 / 10 ≤ τ.im) (him2 : τ.im ≤ 7 / 5) {f : ℝ → ℝ} (hf : Continuous f) :
+    Continuous fun x : ℝ => s.g3P p τ (ofComplex (((f x : ℝ) : ℂ) + ((3 / 2 : ℝ) : ℂ) * I)) := by
+  refine continuous_iff_continuousAt.mpr fun x => ?_
+  let z : ℍ := ⟨((f x : ℝ) : ℂ) + ((3 / 2 : ℝ) : ℂ) * I, by simp⟩
+  have hd := s.differentiableAt_g3P_z p (τ := τ) (z := z)
+    (S_line_three_halves_orbit_disjoint him1 him2 (by simp [z]))
+  exact hd.continuousAt.comp_of_eq
+    ((Complex.continuous_ofReal.comp hf).add continuous_const).continuousAt rfl
+
+/-- The closed off-axis `lo` box. -/
+private def InLoOff (τ : ℂ) : Prop :=
+  1 / 25 ≤ |τ.re| ∧ |τ.re| ≤ 7 / 8 ∧ 7 / 10 ≤ τ.im ∧ τ.im ≤ 7 / 5
+
+/-- The off-axis `lo` family of `B_s` is `1`-periodic. -/
+private lemma Sector.loOffP_B_add_one (s : Sector) {τ : ℂ} (h : InLoOff τ)
+    (h' : InLoOff (τ + 1)) : s.loOffP .B (τ + 1) = s.loOffP .B τ := by
+  have hw0 : 0 < τ.im := by linarith [h.2.2.1]
+  ext x
+  rw [s.loOffP_apply .B h'.1 h'.2.1 h'.2.2.1 h'.2.2.2,
+    s.loOffP_apply .B h.1 h.2.1 h.2.2.1 h.2.2.2, ofComplex_add_one hw0]
+  refine TrectVal_congr s (by norm_num) _ (fun u _ => s.Bker_tau_vadd_one _ _) (fun z _ => ?_)
+  rw [s.g3P_def, s.g3P_def]
+  exact congrArg _ (s.Bker_tau_vadd_one _ _)
+
+/-- **Shift law** of the off-axis `lo` family of `Φ_s`:
+`T_{3/2}(Φ_s)(τ + 1) = T_{3/2}(Φ_s)(τ) + πi T_{3/2}(B_s)(τ)`. -/
+private lemma Sector.loOffP_F_add_one (s : Sector) {τ : ℂ} (h : InLoOff τ)
+    (h' : InLoOff (τ + 1)) :
+    s.loOffP .F (τ + 1) = s.loOffP .F τ + (π * I) • s.loOffP .B τ := by
+  have hw0 : 0 < τ.im := by linarith [h.2.2.1]
+  obtain ⟨hr, hi⟩ := ofComplex_re_im hw0
+  set τ' : ℍ := ofComplex τ
+  have hr1 : 1 / 25 ≤ |τ'.re| := by rw [hr]; exact h.1
+  have hr2 : |τ'.re| ≤ 7 / 8 := by rw [hr]; exact h.2.1
+  have h1 : 7 / 10 ≤ τ'.im := by rw [hi]; exact h.2.2.1
+  have h2 : τ'.im ≤ 7 / 5 := by rw [hi]; exact h.2.2.2
+  ext x
+  simp only [add_apply, smul_apply, smul_eq_mul]
+  rw [s.loOffP_apply .F h'.1 h'.2.1 h'.2.2.1 h'.2.2.2,
+    s.loOffP_apply .F h.1 h.2.1 h.2.2.1 h.2.2.2, s.loOffP_apply .B h.1 h.2.1 h.2.2.1 h.2.2.2,
+    ofComplex_add_one hw0]
+  have hr2x : (0 : ℝ) ≤ ‖x‖ ^ 2 := by positivity
+  rw [TrectVal_congr s (by norm_num) (φ' := fun z => s.kerP .F τ' z + (π * I) * s.kerP .B τ' z)
+    (g3' := fun z => s.g3P .F τ' z + (π * I) * s.g3P .B τ' z) _
+    (fun u hu => by
+      rw [ofComplex_I_mul hu]
+      exact s.phi_tau_vadd_one τ' _ (lo_ray_orbit_disjoint hr1 hr2 h1 hu))
+    (fun z hz => by
+      have hz0 : 0 < z.im := by rw [hz]; norm_num
+      rw [UpperHalfPlane.ofComplex_apply_of_im_pos hz0, s.g3P_def, s.g3P_def, s.g3P_def]
+      change _ * _ * s.phi _ _ = _ * _ * s.phi _ _ + _ * (_ * _ * s.Bker _ _)
+      rw [s.phi_tau_vadd_one τ' _
+        (S_line_three_halves_orbit_disjoint h1 h2 (by simp [hz]))]
+      ring)]
+  obtain ⟨C₁, hC₁, hb₁⟩ := s.exists_bound_lo_kerP_on_ray .F
+  obtain ⟨C₂, hC₂, hb₂⟩ := s.exists_bound_lo_kerP_on_ray .B
+  have hv : ∀ p : Part, ∀ C : ℝ, (∀ τ : ℍ, 1 / 25 ≤ |τ.re| → |τ.re| ≤ 7 / 8 →
+      7 / 10 ≤ τ.im → τ.im ≤ 7 / 5 → ∀ (t : ℝ) (ht : 0 < t), 2 / 3 ≤ t →
+        ‖s.kerP p τ (imPt t ht)‖ ≤ C * Real.exp (-π * t)) →
+      IntegrableOn (fun u : ℝ => ((u : ℂ) ^ 4)⁻¹ * s.kerP p τ' (ofComplex (I * (u : ℂ))) *
+        cexp (-π * ((‖x‖ ^ 2 : ℝ) : ℂ) / (u : ℂ))) (Set.Ioi (3 / 2 : ℝ)⁻¹) volume ∧
+      IntegrableOn (fun t : ℝ => s.kerP p τ' (ofComplex (I * (t : ℂ))) *
+        cexp (-π * (t : ℂ) * ((‖x‖ ^ 2 : ℝ) : ℂ))) (Set.Ioi (3 / 2 : ℝ)) volume := by
+    intro p C hb
+    have hbd : ∀ a : ℝ, 2 / 3 ≤ a → ∀ᵐ (u : ℝ) ∂(volume.restrict (Set.Ioi a)),
+        ‖s.kerP p τ' (ofComplex (I * (u : ℂ)))‖ ≤ C * Real.exp (-π * u) := fun a ha => by
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+      have hu' : a < u := hu
+      have hu0 : (0 : ℝ) < u := by linarith
+      rw [ofComplex_I_mul hu0]
+      exact hb τ' hr1 hr2 h1 h2 u hu0 (by linarith)
+    refine ⟨integrableOn_vert_integrand (C := C) (by norm_num) hr2x
+      (s.aestronglyMeasurable_kerP_ray_off p hr1 hr2 h1 (by norm_num))
+      (hbd _ (by norm_num)), integrableOn_up_integrand hr2x
+      (s.aestronglyMeasurable_kerP_ray_off p hr1 hr2 h1 (by norm_num))
+      (hbd _ (by norm_num)) (by norm_num)⟩
+  have hEc : Continuous fun x' : ℝ =>
+      cexp (π * I * ((x' : ℂ) + ((3 / 2 : ℝ) : ℂ) * I) * ((‖x‖ ^ 2 : ℝ) : ℂ)) := by fun_prop
+  have hL : ∀ p : Part, IntervalIntegrable (fun x' : ℝ =>
+      s.g3P p τ' (ofComplex (((x' + 1 : ℝ) : ℂ) + ((3 / 2 : ℝ) : ℂ) * I)) *
+        cexp (π * I * ((x' : ℂ) + ((3 / 2 : ℝ) : ℂ) * I) * ((‖x‖ ^ 2 : ℝ) : ℂ))) volume (-1) 0 :=
+    fun p => ((s.continuous_g3P_line_three_halves p h1 h2
+      (continuous_id.add continuous_const)).mul hEc).intervalIntegrable _ _
+  have hR : ∀ p : Part, IntervalIntegrable (fun x' : ℝ =>
+      s.g3P p τ' (ofComplex (((x' - 1 : ℝ) : ℂ) + ((3 / 2 : ℝ) : ℂ) * I)) *
+        cexp (π * I * ((x' : ℂ) + ((3 / 2 : ℝ) : ℂ) * I) * ((‖x‖ ^ 2 : ℝ) : ℂ))) volume 0 1 :=
+    fun p => ((s.continuous_g3P_line_three_halves p h1 h2
+      (continuous_id.sub continuous_const)).mul hEc).intervalIntegrable _ _
+  have hF := hv .F C₁ hb₁
+  have hB := hv .B C₂ hb₂
+  exact TrectVal_add_mul s _ _ hF.1 hB.1 hF.2 hB.2 (hL .F) (hL .B) (hR .F) (hR .B)
+
+end BandFamily
 
 end
 
