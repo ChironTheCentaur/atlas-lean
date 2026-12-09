@@ -4248,6 +4248,115 @@ private lemma Sector.exists_schwartz_hi (s : Sector) (p : Part) {τ : ℍ} (hre 
     (fun x hx => (h₂ τ hre him x hx.1 hx.2).trans (le_max_right _ _))
   exact ⟨f, hf, hrad⟩
 
+/-- The `hi` Schwartz family of part `p` of sector `s`: the height-`1` rectangular operator for
+`|Re τ| ≤ 1/2, Im τ ≥ 11/10`, and `0` elsewhere. -/
+private def Sector.hiP (s : Sector) (p : Part) (τ : ℂ) : 𝓢(E8, ℂ) :=
+  if h : |τ.re| ≤ 1 / 2 ∧ 11 / 10 ≤ τ.im then
+    (s.exists_schwartz_hi p (τ := ofComplex τ)
+      (by rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by linarith [h.2])]; exact h.1)
+      (by rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by linarith [h.2])]; exact h.2)).choose
+  else 0
+
+private lemma Sector.hiP_apply (s : Sector) (p : Part) {τ : ℂ} (hre : |τ.re| ≤ 1 / 2)
+    (him : 11 / 10 ≤ τ.im) (x : E8) :
+    s.hiP p τ x =
+      TrectVal s 1 (s.kerP p (ofComplex τ)) (s.g3P p (ofComplex τ)) (‖x‖ ^ 2) := by
+  unfold Sector.hiP
+  split_ifs with h
+  · generalize_proofs hh
+    exact hh.choose_spec.1 x
+  · exact absurd ⟨hre, him⟩ h
+
+private lemma Sector.hiP_radial (s : Sector) (p : Part) {τ : ℂ} (hre : |τ.re| ≤ 1 / 2)
+    (him : 11 / 10 ≤ τ.im) : Radial (s.hiP p τ) := by
+  unfold Sector.hiP
+  split_ifs with h
+  · generalize_proofs hh
+    exact hh.choose_spec.2
+  · exact absurd ⟨hre, him⟩ h
+
+private lemma re_ne_int_of_abs {r : ℝ} (h0 : 0 < |r|) (h1 : |r| < 1) (m : ℤ) : r ≠ m := by
+  intro h
+  rw [h] at h0 h1
+  rw [← Int.cast_abs] at h0 h1
+  have a : (0 : ℤ) < |m| := by exact_mod_cast h0
+  have b : |m| < 1 := by exact_mod_cast h1
+  omega
+
+/-- The open off-axis `hi` region `0 < |Re τ| < 1/2, Im τ > 11/10`. -/
+private def hiOffAxis : Set ℂ := {w | 0 < |w.re| ∧ |w.re| < 1 / 2 ∧ 11 / 10 < w.im}
+
+private lemma isOpen_hiOffAxis : IsOpen hiOffAxis := by
+  have h : hiOffAxis = {w : ℂ | 0 < |w.re|} ∩ {w : ℂ | |w.re| < 1 / 2} ∩
+      {w : ℂ | 11 / 10 < w.im} := by
+    ext w; simp [hiOffAxis, and_assoc]
+  rw [h]
+  exact ((isOpen_lt continuous_const (continuous_abs.comp Complex.continuous_re)).inter
+    (isOpen_lt (continuous_abs.comp Complex.continuous_re) continuous_const)).inter
+    (isOpen_lt continuous_const Complex.continuous_im)
+
+/-- Holomorphy of the `hi` family off the imaginary axis, at the level of every
+`iteratedFDeriv` evaluation. -/
+private lemma Sector.differentiableAt_hiP_offAxis (s : Sector) (p : Part) {w₀ : ℂ}
+    (hw₀ : w₀ ∈ hiOffAxis) (q : ℕ) (x : E8) (v : Fin q → E8) :
+    DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (s.hiP p w) x v) w₀ := by
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp isOpen_hiOffAxis w₀ hw₀
+  obtain ⟨C₁, hC₁, h₁⟩ := s.exists_bound_hi_on_ray_P p
+  obtain ⟨C₂, hC₂, h₂⟩ := s.exists_bound_on_line_one_P p
+  have hmin : min (1 : ℝ)⁻¹ 1 = 1 := by norm_num
+  have hreg : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)), w ∈ hiOffAxis := fun w hw =>
+    hball (by rwa [show 2 * (ε / 2) = ε by ring] at hw)
+  have hτ : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)),
+      |(ofComplex w).re| ≤ 1 / 2 ∧ 11 / 10 ≤ (ofComplex w).im ∧
+        (∀ m : ℤ, (ofComplex w).re ≠ m) := by
+    intro w hw
+    obtain ⟨h0, h1, h2⟩ := hreg w hw
+    have hof : ((ofComplex w : ℍ) : ℂ) = w := by
+      rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by linarith)]
+    have hre : (ofComplex w).re = w.re := by rw [← UpperHalfPlane.coe_re, hof]
+    have him : (ofComplex w).im = w.im := by rw [← UpperHalfPlane.coe_im, hof]
+    exact ⟨by rw [hre]; linarith, by rw [him]; linarith,
+      by rw [hre]; exact re_ne_int_of_abs h0 (by linarith)⟩
+  have hof_coe : ∀ w ∈ Metric.ball w₀ (2 * (ε / 2)), ((ofComplex w : ℍ) : ℂ) = w := by
+    intro w hw
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by linarith [(hreg w hw).2.2])]
+  refine differentiableAt_Trect_deriv s (Y := 1) (C := max C₁ C₂) (r := ε / 2) one_pos
+    (le_max_of_le_left hC₁.le) (half_pos hε) (w₀ := w₀)
+    (φ := fun w => s.kerP p (ofComplex w)) (g3 := fun w => s.g3P p (ofComplex w))
+    (F := s.hiP p) ?_ ?_ ?_ ?_ ?_ ?_ ?_ q x v
+  · intro w hw y
+    have h := hreg w hw
+    exact s.hiP_apply p (by linarith [h.2.1]) h.2.2.le y
+  · intro w hw
+    rw [hmin]; exact s.aestronglyMeasurable_kerP_ray p (hτ w hw).2.1
+  · intro u hu w hw
+    rw [hmin] at hu
+    have hu0 : (0 : ℝ) < u := lt_trans one_pos hu
+    have hd := s.differentiableAt_kerP_tau p (τ := ofComplex w) (z := imPt u hu0)
+      (imPt_orbit_disjoint_of_re (by linarith [(hτ w hw).2.1]) (hτ w hw).2.2 hu0 hu)
+    rw [hof_coe w hw, ofComplex_I_mul hu0] at *
+    exact hd.differentiableWithinAt
+  · intro w hw u hu
+    rw [hmin] at hu
+    have hu0 : (0 : ℝ) < u := lt_trans one_pos hu
+    obtain ⟨hre, him, hint⟩ := hτ w hw
+    rw [ofComplex_I_mul hu0]
+    refine (h₁ _ hre him u hu0 hu.le
+      (by simpa using imPt_orbit_disjoint_of_re (by linarith) hint hu0 hu 1)).trans ?_
+    gcongr; exact le_max_left _ _
+  · intro w hw
+    exact s.aestronglyMeasurable_g3P_line_one p (hτ w hw).2.1
+  · intro y _ w hw
+    let z : ℍ := ⟨(y : ℂ) + ((1 : ℝ) : ℂ) * I, by simp⟩
+    have hd := s.differentiableAt_g3P_tau p (τ := ofComplex w) (z := z)
+      (S_line_one_orbit_disjoint (hτ w hw).2.1 (by simp [z]))
+    rw [hof_coe w hw] at hd
+    rw [ofComplex_line one_pos]
+    exact hd.differentiableWithinAt
+  · intro w hw y hy
+    obtain ⟨hre, him, -⟩ := hτ w hw
+    exact (h₂ _ hre him y hy.1 hy.2).trans (le_max_right _ _)
+
 end HiFamily
 
 end
