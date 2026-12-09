@@ -185,3 +185,15 @@ info: 'MathlibExt.GroupTheory.BrowningCommProb.commProb_closed' depends on axiom
 -/
 #guard_msgs in
 #print axioms commProb_closed
+
+/--
+info: 'MathlibExt.GroupTheory.CommProbClosedWanted.GroupTheory.commProb_closed' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.GroupTheory.CommProbClosedWanted.GroupTheory.commProb_closed
+
+/-- The moved statement, verbatim as it was wanted. -/
+example : IsClosed ({p : ℝ | ∃ (G : Type) (hG : Group G), @commProb G hG.toMul = p}) :=
+  MathlibExt.GroupTheory.CommProbClosedWanted.GroupTheory.commProb_closed
