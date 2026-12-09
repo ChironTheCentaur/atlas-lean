@@ -21,6 +21,7 @@ public import Batteries.Util.ProofWanted
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.Analysis.Fourier.FourierTransform
 import MathlibExt.Analysis.Fourier.ViazovskaDimEightEigenfuncs
+import MathlibExt.Analysis.Fourier.ViazovskaDimTwentyFourEigenfuncs
 
 @[expose] public section
 
@@ -80,6 +81,7 @@ sphere packing problem in dimension 24, Ann. of Math. (2) 185 (2017), arXiv:1603
 and satisfies the hypotheses of the linear programming bound, Theorem 1.2, with r = 2 (f(x) ≤ 0 for
 |x| ≥ 2, f̂ ≥ 0), where f̂(y) = ∫ f(x) e^{-2πi⟨x, y⟩} dx, https://arxiv.org/abs/1603.06518.
 -/
-public theorem_wanted cohnElkiesFunctionDimTwentyFour_holds : cohnElkiesFunctionDimTwentyFour
+public theorem cohnElkiesFunctionDimTwentyFour_holds : cohnElkiesFunctionDimTwentyFour :=
+  MathlibExt.Analysis.Fourier.ViazovskaDimTwentyFour.exists_cohnElkiesFunction_dimTwentyFour
 
 end MathlibExt.Analysis.CohnElkiesMagicFunctionsOWR782Problem004Wanted
