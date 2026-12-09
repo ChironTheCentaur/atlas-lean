@@ -1985,4 +1985,459 @@ theorem exists_cone_generators_of_finrank [Finite S] (V : Submodule ℝ (S → �
         u + v = ∑ s ∈ W, w s ∧ ∀ s ∈ W, w s = u * d₁ s + v * d₂ s :=
   exists_cone_generators V W hW hqV hq (exists_mul_of_sum_eq_zero V W hdim hqV hq hW)
 
+
+/-! ### Section 10: Validity of the weighted masses over all directions (step b')
+
+The transverse species of a boundary-cone edge scale like `λ ^ α` (where `x_W ∝ d₁`), `λ ^ β`
+(where `x_W ∝ d₂`) and `λ` (elsewhere on `W`), with `min (α, β) ≈ 1`; the direction of the state
+is `σ = β - α`. A source complex `y` then has degree `dirDeg (A y) (B y) (C y) σ`, piecewise affine
+in `σ` with a kink at `0`. The order of the source degrees changes only at finitely many
+breakpoints; the weighted mass of the breakpoint `b_i` keeps its strict order, with a uniform
+margin, on the whole zone between the neighbouring breakpoints (`exists_breakpoint_chain`), and a
+margin is all the dominance lemma needs (`exists_weighted_nonneg_of_margin`). The two ends of the
+chain are rays (`σ → ±∞`), covered by the first and last breakpoint. -/
+
+/-- Degree of a complex with `W`-degrees `A` (on the `d₁`-only species), `B` (on the `d₂`-only
+species) and `C` (on the rest of `W`) in the direction `σ`: the exponents are `1 + max (-σ) 0`,
+`1 + max σ 0` and `1`. -/
+def dirDeg (A B C σ : ℝ) : ℝ := A * (1 + max (-σ) 0) + B * (1 + max σ 0) + C
+
+theorem dirDeg_of_nonneg {A B C σ : ℝ} (hσ : 0 ≤ σ) : dirDeg A B C σ = A + B + C + σ * B := by
+  simp only [dirDeg, max_eq_right (neg_nonpos.2 hσ), max_eq_left hσ]
+  ring
+
+theorem dirDeg_of_nonpos {A B C σ : ℝ} (hσ : σ ≤ 0) :
+    dirDeg A B C σ = A + B + C + σ * (-A) := by
+  simp only [dirDeg, max_eq_left (neg_nonneg.2 hσ), max_eq_right hσ]
+  ring
+
+/-- An affine function positive at `y` and without a zero in `(x, y)` keeps a quarter of its value
+at `y` on the last three quarters of `[x, y]`. -/
+theorem quarter_le_left {K s x y σ : ℝ} (hxy : x < y) (hy : 0 < K + y * s)
+    (hz : 0 < s → ¬ (x < -K / s ∧ -K / s < y)) (hσ : (3 * x + y) / 4 ≤ σ) (hσy : σ ≤ y) :
+    (K + y * s) / 4 ≤ K + σ * s := by
+  have hx : 0 ≤ K + x * s := by
+    by_contra hneg
+    push Not at hneg
+    have hs : 0 < s := by nlinarith
+    refine hz hs ⟨?_, ?_⟩
+    · rw [lt_div_iff₀ hs]; linarith
+    · rw [div_lt_iff₀ hs]; linarith
+  rcases le_or_gt 0 s with hs | hs
+  · nlinarith
+  · nlinarith
+
+/-- Mirror image of `quarter_le_left`: positive at `x`, no zero in `(x, y)`, first three
+quarters. -/
+theorem quarter_le_right {K s x y σ : ℝ} (hxy : x < y) (hx : 0 < K + x * s)
+    (hz : s < 0 → ¬ (x < -K / s ∧ -K / s < y)) (hσx : x ≤ σ) (hσ : σ ≤ (x + 3 * y) / 4) :
+    (K + x * s) / 4 ≤ K + σ * s := by
+  have hy : 0 ≤ K + y * s := by
+    by_contra hneg
+    push Not at hneg
+    have hs : s < 0 := by nlinarith
+    refine hz hs ⟨?_, ?_⟩
+    · rw [lt_div_iff_of_neg hs]; linarith
+    · rw [div_lt_iff_of_neg hs]; linarith
+  rcases le_or_gt s 0 with hs | hs
+  · nlinarith
+  · nlinarith
+
+/-- An affine function positive at `y` with no zero below `y` does not decrease to the left. -/
+theorem le_of_ray_left {K s y σ : ℝ} (hy : 0 < K + y * s) (hz : 0 < s → y ≤ -K / s)
+    (hσ : σ ≤ y) : K + y * s ≤ K + σ * s := by
+  rcases le_or_gt s 0 with hs | hs
+  · nlinarith
+  · have := hz hs
+    rw [le_div_iff₀ hs] at this
+    linarith
+
+/-- An affine function positive at `x` with no zero above `x` does not decrease to the right. -/
+theorem le_of_ray_right {K s x σ : ℝ} (hx : 0 < K + x * s) (hz : s < 0 → -K / s ≤ x)
+    (hσ : x ≤ σ) : K + x * s ≤ K + σ * s := by
+  rcases le_or_gt 0 s with hs | hs
+  · nlinarith
+  · have := hz hs
+    rw [div_le_iff_of_neg hs] at this
+    linarith
+
+
+/-- **Breakpoint chain.** For finitely many complexes with degrees `A, B, C`, there are finitely
+many breakpoints `b 0 < b 1 < ⋯ < b n` (`0` among them) and a margin `γ > 0` such that the strict
+order of the degrees at `b i` persists, with margin `γ`, at every direction `σ` between the
+quarter points towards the neighbouring breakpoints (all `σ ≤ b i` for `i = 0`, all `σ ≥ b i`
+for `i = n`). So the weighted mass of `b i` can serve on its whole zone. -/
+theorem exists_breakpoint_chain {ι : Type*} [Finite ι] (A B C : ι → ℝ) :
+    ∃ n : ℕ, ∃ b : Fin (n + 1) → ℝ, StrictMono b ∧ (∃ i, b i = 0) ∧ ∃ γ > 0, ∀ i σ,
+      (∀ j : Fin (n + 1), j.val + 1 = i.val → (3 * b j + b i) / 4 ≤ σ) →
+      (∀ j : Fin (n + 1), i.val + 1 = j.val → σ ≤ (b i + 3 * b j) / 4) →
+      ∀ y y', dirDeg (A y) (B y) (C y) (b i) < dirDeg (A y') (B y') (C y') (b i) →
+        dirDeg (A y) (B y) (C y) σ + γ ≤ dirDeg (A y') (B y') (C y') σ := by
+  classical
+  have := Fintype.ofFinite ι
+  let D : ι × ι → ℝ → ℝ := fun p σ =>
+    dirDeg (A p.2) (B p.2) (C p.2) σ - dirDeg (A p.1) (B p.1) (C p.1) σ
+  let K : ι × ι → ℝ := fun p => (A p.2 + B p.2 + C p.2) - (A p.1 + B p.1 + C p.1)
+  let sB : ι × ι → ℝ := fun p => B p.2 - B p.1
+  let sA : ι × ι → ℝ := fun p => -(A p.2 - A p.1)
+  have hDpos : ∀ p σ, 0 ≤ σ → D p σ = K p + σ * sB p := fun p σ hσ => by
+    simp only [D, K, sB, dirDeg_of_nonneg hσ]
+    ring
+  have hDneg : ∀ p σ, σ ≤ 0 → D p σ = K p + σ * sA p := fun p σ hσ => by
+    simp only [D, K, sA, dirDeg_of_nonpos hσ]
+    ring
+  let P : Finset ℝ :=
+    insert 0 (univ.image (fun p => -K p / sB p) ∪ univ.image (fun p => -K p / sA p))
+  have h0P : (0 : ℝ) ∈ P := mem_insert_self _ _
+  have hmemB : ∀ p, -K p / sB p ∈ P := fun p =>
+    mem_insert_of_mem (mem_union_left _ (mem_image_of_mem _ (mem_univ p)))
+  have hmemA : ∀ p, -K p / sA p ∈ P := fun p =>
+    mem_insert_of_mem (mem_union_right _ (mem_image_of_mem _ (mem_univ p)))
+  have hcard : P.card = (P.card - 1) + 1 :=
+    (Nat.succ_pred_eq_of_pos (card_pos.2 ⟨0, h0P⟩)).symm
+  set n := P.card - 1
+  let b := P.orderEmbOfFin hcard
+  have hmono : StrictMono b := b.strictMono
+  have hPb : ∀ z ∈ P, ∃ k, b k = z := fun z hz => by
+    have : z ∈ Set.range b := by
+      rw [Finset.range_orderEmbOfFin]
+      exact hz
+    exact this
+  have hgap : ∀ i j : Fin (n + 1), j.val + 1 = i.val → ∀ z ∈ P, ¬ (b j < z ∧ z < b i) := by
+    rintro i j hji z hz ⟨h1, h2⟩
+    obtain ⟨k, rfl⟩ := hPb z hz
+    have h1' := hmono.lt_iff_lt.1 h1
+    have h2' := hmono.lt_iff_lt.1 h2
+    rw [Fin.lt_def] at h1' h2'
+    omega
+  have hfirst : ∀ i : Fin (n + 1), (∀ j : Fin (n + 1), j.val + 1 ≠ i.val) →
+      ∀ z ∈ P, b i ≤ z := by
+    intro i hi z hz
+    obtain ⟨k, rfl⟩ := hPb z hz
+    refine hmono.monotone ?_
+    rw [Fin.le_iff_val_le_val]
+    by_contra h
+    push Not at h
+    exact hi ⟨i.val - 1, by omega⟩ (by simp only; omega)
+  have hlast : ∀ i : Fin (n + 1), (∀ j : Fin (n + 1), i.val + 1 ≠ j.val) →
+      ∀ z ∈ P, z ≤ b i := by
+    intro i hi z hz
+    obtain ⟨k, rfl⟩ := hPb z hz
+    refine hmono.monotone ?_
+    rw [Fin.le_iff_val_le_val]
+    by_contra h
+    push Not at h
+    exact hi ⟨i.val + 1, by omega⟩ rfl
+  have hside : ∀ i j : Fin (n + 1), j.val + 1 = i.val → b i ≤ 0 ∨ 0 ≤ b j := by
+    intro i j hji
+    by_contra h
+    push Not at h
+    exact hgap i j hji 0 h0P ⟨h.2, h.1⟩
+  have key : ∀ (i : Fin (n + 1)) σ,
+      (∀ j : Fin (n + 1), j.val + 1 = i.val → (3 * b j + b i) / 4 ≤ σ) →
+      (∀ j : Fin (n + 1), i.val + 1 = j.val → σ ≤ (b i + 3 * b j) / 4) →
+      ∀ p, 0 < D p (b i) → D p (b i) / 4 ≤ D p σ := by
+    intro i σ hlo hhi p hp
+    rcases le_total σ (b i) with hσ | hσ
+    · by_cases hpred : ∃ j : Fin (n + 1), j.val + 1 = i.val
+      · obtain ⟨j, hj⟩ := hpred
+        have hlo' := hlo j hj
+        have hji : b j < b i := hmono (by rw [Fin.lt_def]; omega)
+        rcases hside i j hj with hneg | hpos
+        · rw [hDneg p _ hneg] at hp ⊢
+          rw [hDneg p σ (hσ.trans hneg)]
+          exact quarter_le_left hji hp (fun _ hz => hgap i j hj _ (hmemA p) hz) hlo' hσ
+        · have hσ0 : 0 ≤ σ := by linarith
+          rw [hDpos p _ (hpos.trans hji.le)] at hp ⊢
+          rw [hDpos p σ hσ0]
+          exact quarter_le_left hji hp (fun _ hz => hgap i j hj _ (hmemB p) hz) hlo' hσ
+      · push Not at hpred
+        have hb0 : b i ≤ 0 := hfirst i hpred 0 h0P
+        rw [hDneg p _ hb0] at hp ⊢
+        rw [hDneg p σ (hσ.trans hb0)]
+        have := le_of_ray_left hp (fun _ => hfirst i hpred _ (hmemA p)) hσ
+        linarith
+    · by_cases hsucc : ∃ j : Fin (n + 1), i.val + 1 = j.val
+      · obtain ⟨j, hj⟩ := hsucc
+        have hhi' := hhi j hj
+        have hij : b i < b j := hmono (by rw [Fin.lt_def]; omega)
+        rcases hside j i hj with hneg | hpos
+        · have hσ0 : σ ≤ 0 := by linarith
+          rw [hDneg p _ (hij.le.trans hneg)] at hp ⊢
+          rw [hDneg p σ hσ0]
+          exact quarter_le_right hij hp (fun _ hz => hgap j i hj _ (hmemA p) hz) hσ hhi'
+        · rw [hDpos p _ hpos] at hp ⊢
+          rw [hDpos p σ (hpos.trans hσ)]
+          exact quarter_le_right hij hp (fun _ hz => hgap j i hj _ (hmemB p) hz) hσ hhi'
+      · push Not at hsucc
+        have hb0 : 0 ≤ b i := hlast i hsucc 0 h0P
+        rw [hDpos p _ hb0] at hp ⊢
+        rw [hDpos p σ (hb0.trans hσ)]
+        have := le_of_ray_right hp (fun _ => hlast i hsucc _ (hmemB p)) hσ
+        linarith
+  obtain ⟨γ, hγ, hγle⟩ := exists_pos_le_forall
+    (fun q : Fin (n + 1) × (ι × ι) => if 0 < D q.2 (b q.1) then D q.2 (b q.1) / 4 else 1)
+    (fun q => by
+      split_ifs with h
+      · positivity
+      · exact one_pos)
+  refine ⟨n, b, hmono, hPb 0 h0P, γ, hγ, fun i σ hlo hhi y y' hyy' => ?_⟩
+  have hp : 0 < D (y, y') (b i) := by simp only [D]; linarith
+  have h1 := hγle (i, (y, y'))
+  simp only [hp, ite_true] at h1
+  have h2 := key i σ hlo hhi (y, y') hp
+  simp only [D] at h2
+  linarith
+
+/-- **Validity from a margin.** For a weakly reversible network with positive rate constants, any
+weights `g` and any margin `γ > 0`, there is `δ > 0` such that the `g`-weighted `W`-mass is
+nondecreasing at every state whose `W`-species lie between `lam ^ e s * dlo s` and
+`lam ^ e s * dhi s` (others in `[m, M]`, `0 < lam < δ`), for any exponents `e` that keep the
+strict order of the `g`-degrees of the source complexes with margin `γ`. Unlike
+`exists_weighted_nonneg_near`, `e` may be far from `g`: this covers whole zones of directions,
+including the rays `σ → ±∞`. -/
+theorem exists_weighted_nonneg_of_margin (N : ReactionNetwork S ρ) (hwr : N.IsWeaklyReversible)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r) (W : Finset S) (g : S → ℝ)
+    {dlo dhi : S → ℝ} (hdlo : ∀ s ∈ W, 0 < dlo s) (hdhi : ∀ s ∈ W, 0 ≤ dhi s)
+    {m M : ℝ} (hm : 0 < m) (hmM : m ≤ M) {γ : ℝ} (hγ : 0 < γ) :
+    ∃ δ > 0, ∀ (e x : S → ℝ) (lam : ℝ), 0 < lam → lam < δ →
+      (∀ r r', cdeg W g (N.src r) < cdeg W g (N.src r') →
+        cdeg W e (N.src r) + γ ≤ cdeg W e (N.src r')) →
+      (∀ s ∈ W, lam ^ e s * dlo s ≤ x s ∧ x s ≤ lam ^ e s * dhi s) →
+      (∀ s ∉ W, m ≤ x s ∧ x s ≤ M) →
+        0 ≤ ∑ s ∈ W, g s * N.massActionField k x s := by
+  obtain ⟨δ, hδ, hdom⟩ :=
+    sum_weighted_massActionField_nonneg_of_dominant N hk W g hdlo hdhi hm hmM hγ
+  refine ⟨δ, hδ, fun e x lam hlam hlamδ hmar hxW hxWc => ?_⟩
+  by_cases hch : ∃ r, wΔ N W g r ≠ 0
+  · obtain ⟨γ', hγ', r₀, hr₀, hgap⟩ := exists_gap_of_wr N hwr W g hch
+    exact hdom e x lam hlam hlamδ hxW hxWc
+      ⟨r₀, hr₀, fun r hr => hmar r₀ r (by linarith [hgap r hr])⟩
+  · push Not at hch
+    rw [sum_weighted_massActionField_eq]
+    simp [hch]
+
+/-- Weights by the three species groups of an edge with cone generators `d₁, d₂`: `b` where
+`d₁ = 0` (the species proportional to `v`), `a` where `d₂ = 0 ≠ d₁` (proportional to `u`),
+`c` elsewhere. -/
+noncomputable def wt3 (d₁ d₂ : S → ℝ) (a b c : ℝ) : S → ℝ := fun s =>
+  if d₁ s = 0 then b else if d₂ s = 0 then a else c
+
+/-- `W`-degree of a complex on the species where `d₂ = 0 ≠ d₁`. -/
+noncomputable def degA (W : Finset S) (d₁ d₂ : S → ℝ) (y : S → ℕ) : ℝ :=
+  ∑ s ∈ W, if d₁ s = 0 then 0 else if d₂ s = 0 then (y s : ℝ) else 0
+
+/-- `W`-degree of a complex on the species where `d₁ = 0`. -/
+noncomputable def degB (W : Finset S) (d₁ : S → ℝ) (y : S → ℕ) : ℝ :=
+  ∑ s ∈ W, if d₁ s = 0 then (y s : ℝ) else 0
+
+/-- `W`-degree of a complex on the species where `d₁ ≠ 0` and `d₂ ≠ 0`. -/
+noncomputable def degC (W : Finset S) (d₁ d₂ : S → ℝ) (y : S → ℕ) : ℝ :=
+  ∑ s ∈ W, if d₁ s = 0 then 0 else if d₂ s = 0 then 0 else (y s : ℝ)
+
+omit [Fintype S] [Fintype ρ] in
+theorem cdeg_wt3 (W : Finset S) (d₁ d₂ : S → ℝ) (a b c : ℝ) (y : S → ℕ) :
+    cdeg W (wt3 d₁ d₂ a b c) y =
+      a * degA W d₁ d₂ y + b * degB W d₁ y + c * degC W d₁ d₂ y := by
+  simp only [cdeg, wt3, degA, degB, degC, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun s _ => ?_
+  split_ifs <;> ring
+
+omit [Fintype S] [Fintype ρ] in
+theorem degA_nonneg (W : Finset S) (d₁ d₂ : S → ℝ) (y : S → ℕ) : 0 ≤ degA W d₁ d₂ y :=
+  Finset.sum_nonneg fun s _ => by split_ifs <;> positivity
+
+omit [Fintype S] [Fintype ρ] in
+theorem degB_nonneg (W : Finset S) (d₁ : S → ℝ) (y : S → ℕ) : 0 ≤ degB W d₁ y :=
+  Finset.sum_nonneg fun s _ => by split_ifs <;> positivity
+
+/-- The weights of the direction `σ`. -/
+noncomputable def dirWt (d₁ d₂ : S → ℝ) (σ : ℝ) : S → ℝ :=
+  wt3 d₁ d₂ (1 + max (-σ) 0) (1 + max σ 0) 1
+
+omit [Fintype S] [Fintype ρ] in
+theorem cdeg_dirWt (W : Finset S) (d₁ d₂ : S → ℝ) (σ : ℝ) (y : S → ℕ) :
+    cdeg W (dirWt d₁ d₂ σ) y =
+      dirDeg (degA W d₁ d₂ y) (degB W d₁ y) (degC W d₁ d₂ y) σ := by
+  rw [dirWt, cdeg_wt3, dirDeg]
+  ring
+
+/-- The direction of a state with cone coordinates `u, v`: with `lam = u + v`, `u = lam ^ α`,
+`v = lam ^ β`, it is `β - α`. -/
+noncomputable def dirOf (u v : ℝ) : ℝ := Real.log (u / v) / Real.log (1 / (u + v))
+
+/-- **Exponents of a state.** For `u, v > 0` with `lam = u + v < 1`, the exponents
+`α = log u / log lam`, `β = log v / log lam` (so `u = lam ^ α`, `v = lam ^ β`) are within
+`log 2 / log (1 / lam)` of `1 + max (-σ) 0` and `1 + max σ 0`, where `σ = dirOf u v = β - α`. -/
+theorem exponents_near {u v : ℝ} (hu : 0 < u) (hv : 0 < v) (hlam : u + v < 1) :
+    let lam := u + v
+    let α := Real.log u / Real.log lam
+    let β := Real.log v / Real.log lam
+    lam ^ α = u ∧ lam ^ β = v ∧ dirOf u v = β - α ∧
+      0 ≤ α - (1 + max (-dirOf u v) 0) ∧
+      α - (1 + max (-dirOf u v) 0) ≤ Real.log 2 / Real.log (1 / lam) ∧
+      0 ≤ β - (1 + max (dirOf u v) 0) ∧
+      β - (1 + max (dirOf u v) 0) ≤ Real.log 2 / Real.log (1 / lam) ∧
+      α - (1 + max (-dirOf u v) 0) = β - (1 + max (dirOf u v) 0) := by
+  intro lam α β
+  have hl0 : 0 < lam := add_pos hu hv
+  have hlog : Real.log lam < 0 := Real.log_neg hl0 hlam
+  have hinv : Real.log (1 / lam) = -Real.log lam := by rw [one_div, Real.log_inv]
+  have hpow : ∀ w : ℝ, 0 < w → lam ^ (Real.log w / Real.log lam) = w := fun w hw => by
+    rw [Real.rpow_def_of_pos hl0, mul_div_cancel₀ _ hlog.ne, Real.exp_log hw]
+  have hdir : dirOf u v = β - α := by
+    simp only [dirOf, α, β, lam]
+    rw [Real.log_div hu.ne' hv.ne', hinv]
+    field_simp
+    ring
+  have hα1 : 1 ≤ α := by
+    rw [le_div_iff_of_neg hlog, one_mul]
+    exact Real.log_le_log hu (by simp only [lam]; linarith)
+  have hβ1 : 1 ≤ β := by
+    rw [le_div_iff_of_neg hlog, one_mul]
+    exact Real.log_le_log hv (by simp only [lam]; linarith)
+  have hl2 : 0 < Real.log 2 := Real.log_pos one_lt_two
+  have hε : ∀ w : ℝ, 0 < w → lam / 2 ≤ w →
+      Real.log w / Real.log lam - 1 ≤ Real.log 2 / Real.log (1 / lam) := fun w hw hw2 => by
+    have h1 : Real.log lam - Real.log 2 ≤ Real.log w := by
+      rw [← Real.log_div hl0.ne' two_ne_zero]
+      exact Real.log_le_log (by positivity) hw2
+    rw [hinv, div_sub_one hlog.ne, show (Real.log w - Real.log lam) / Real.log lam =
+      (Real.log lam - Real.log w) / -Real.log lam by field_simp; ring]
+    exact div_le_div_of_nonneg_right (by linarith) (by linarith)
+  refine ⟨hpow u hu, hpow v hv, hdir, ?_⟩
+  rw [hdir]
+  rcases le_total α β with hab | hab
+  · have hσ : 0 ≤ β - α := by linarith
+    rw [max_eq_right (by linarith : -(β - α) ≤ 0), max_eq_left hσ]
+    have hvu : Real.log v ≤ Real.log u := (div_le_div_right_of_neg hlog).1 hab
+    have hvu' : v ≤ u := (Real.log_le_log_iff hv hu).1 hvu
+    have := hε u hu (by simp only [lam]; linarith)
+    refine ⟨by linarith, by linarith, by linarith, by linarith, by ring⟩
+  · have hσ : β - α ≤ 0 := by linarith
+    rw [max_eq_left (by linarith : 0 ≤ -(β - α)), max_eq_right hσ]
+    have huv : Real.log u ≤ Real.log v := (div_le_div_right_of_neg hlog).1 hab
+    have huv' : u ≤ v := (Real.log_le_log_iff hu hv).1 huv
+    have := hε v hv (by simp only [lam]; linarith)
+    refine ⟨by linarith, by linarith, by linarith, by linarith, by ring⟩
+
+/-- **Step b', all directions.** Near a codimension-two face with cone generators `d₁, d₂ ≥ 0`
+(no species of `W` killed by both), for a weakly reversible network with positive rate constants
+there are breakpoints `b 0 < ⋯ < b n` (`0` among them) and `δ > 0` such that the weighted mass
+`∑_{s ∈ W} dirWt d₁ d₂ (b i) s * x_s` is nondecreasing at every state with `x_W = u d₁ + v d₂`
+(`u, v > 0`, `u + v < δ`), species off `W` in `[m, M]`, and direction `dirOf u v` in the zone of
+`b i`: between the quarter points towards the neighbouring breakpoints, unbounded at the two
+ends. So finitely many weighted masses, ordered along the directions, cover every state near
+the face, the rays `σ → ±∞` included. -/
+theorem exists_direction_chain (N : ReactionNetwork S ρ) (hwr : N.IsWeaklyReversible)
+    {k : ρ → ℝ} (hk : ∀ r, 0 < k r) (W : Finset S) {d₁ d₂ : S → ℝ}
+    (hd₁ : ∀ s ∈ W, 0 ≤ d₁ s) (hd₂ : ∀ s ∈ W, 0 ≤ d₂ s) (hd : ∀ s ∈ W, 0 < d₁ s + d₂ s)
+    {m M : ℝ} (hm : 0 < m) (hmM : m ≤ M) :
+    ∃ n : ℕ, ∃ b : Fin (n + 1) → ℝ, StrictMono b ∧ (∃ i, b i = 0) ∧ ∃ δ > 0,
+      ∀ (i : Fin (n + 1)) (x : S → ℝ) (u v : ℝ), 0 < u → 0 < v → u + v < δ →
+        (∀ s ∈ W, x s = u * d₁ s + v * d₂ s) → (∀ s ∉ W, m ≤ x s ∧ x s ≤ M) →
+        (∀ j : Fin (n + 1), j.val + 1 = i.val → (3 * b j + b i) / 4 ≤ dirOf u v) →
+        (∀ j : Fin (n + 1), i.val + 1 = j.val → dirOf u v ≤ (b i + 3 * b j) / 4) →
+          0 ≤ ∑ s ∈ W, dirWt d₁ d₂ (b i) s * N.massActionField k x s := by
+  classical
+  obtain ⟨n, b, hb, hb0, γ, hγ, hchain⟩ := exists_breakpoint_chain
+    (fun r => degA W d₁ d₂ (N.src r)) (fun r => degB W d₁ (N.src r))
+    (fun r => degC W d₁ d₂ (N.src r))
+  -- fixed state bounds on `W`
+  let dlo : S → ℝ := fun s =>
+    if d₁ s = 0 then d₂ s else if d₂ s = 0 then d₁ s else min (d₁ s) (d₂ s)
+  let dhi : S → ℝ := fun s => d₁ s + d₂ s
+  have hdlo : ∀ s ∈ W, 0 < dlo s := fun s hs => by
+    simp only [dlo]
+    have h1 := hd₁ s hs
+    have h2 := hd₂ s hs
+    have h3 := hd s hs
+    split_ifs with ha hb'
+    · linarith
+    · linarith
+    · exact lt_min (lt_of_le_of_ne h1 (Ne.symm ha)) (lt_of_le_of_ne h2 (Ne.symm hb'))
+  have hdhi : ∀ s ∈ W, 0 ≤ dhi s := fun s hs => add_nonneg (hd₁ s hs) (hd₂ s hs)
+  have hval := fun i : Fin (n + 1) => exists_weighted_nonneg_of_margin N hwr hk W
+    (dirWt d₁ d₂ (b i)) hdlo hdhi hm hmM (half_pos hγ)
+  choose δi hδi hvalid using hval
+  obtain ⟨δ₀, hδ₀, hδ₀le⟩ := exists_pos_le_forall δi hδi
+  -- size of the source degrees
+  set Dm : ℝ := ∑ r, (degA W d₁ d₂ (N.src r) + degB W d₁ (N.src r)) + 1 with hDm
+  have hDm0 : 0 < Dm := by
+    have : 0 ≤ ∑ r, (degA W d₁ d₂ (N.src r) + degB W d₁ (N.src r)) :=
+      Finset.sum_nonneg fun r _ => add_nonneg (degA_nonneg _ _ _ _) (degB_nonneg _ _ _)
+    linarith
+  have hDmr : ∀ r, degA W d₁ d₂ (N.src r) + degB W d₁ (N.src r) ≤ Dm := fun r => by
+    have := Finset.single_le_sum (f := fun r => degA W d₁ d₂ (N.src r) + degB W d₁ (N.src r))
+      (fun r _ => add_nonneg (degA_nonneg _ _ _ _) (degB_nonneg _ _ _)) (Finset.mem_univ r)
+    linarith
+  set η : ℝ := γ / (4 * Dm) with hη
+  have hη0 : 0 < η := by positivity
+  have hl2 : 0 < Real.log 2 := Real.log_pos one_lt_two
+  refine ⟨n, b, hb, hb0, min δ₀ (min (1 / 2) (Real.exp (-(Real.log 2 / η)))),
+    lt_min hδ₀ (lt_min (by norm_num) (Real.exp_pos _)),
+    fun i x u v hu hv hδ hxW hxWc hlo hhi => ?_⟩
+  set lam := u + v with hlamdef
+  have hl0 : 0 < lam := add_pos hu hv
+  have hl1 : lam < 1 := by
+    have := (lt_min_iff.1 (lt_min_iff.1 hδ).2).1
+    linarith
+  obtain ⟨hα, hβ, hdir, hA0, hA1, hB0, hB1, hAB⟩ := exponents_near hu hv hl1
+  set α := Real.log u / Real.log lam
+  set β := Real.log v / Real.log lam
+  set σ := dirOf u v
+  -- the error `log 2 / log (1 / lam)` is below `η`
+  have hεη : Real.log 2 / Real.log (1 / lam) < η := by
+    have h1 : Real.log lam < -(Real.log 2 / η) := by
+      have := (lt_min_iff.1 (lt_min_iff.1 hδ).2).2
+      rw [← Real.log_exp (-(Real.log 2 / η))]
+      exact Real.log_lt_log hl0 this
+    have h2 : Real.log (1 / lam) = -Real.log lam := by rw [one_div, Real.log_inv]
+    have h3 : Real.log 2 / η < Real.log (1 / lam) := by linarith
+    rw [div_lt_iff₀ (by linarith [div_pos hl2 hη0] : (0 : ℝ) < Real.log (1 / lam))]
+    rw [div_lt_iff₀ hη0] at h3
+    linarith
+  -- the exponents of the state, and their degrees against `dirDeg`
+  let e : S → ℝ := wt3 d₁ d₂ α β 1
+  have herr : ∀ r, |cdeg W e (N.src r) - dirDeg (degA W d₁ d₂ (N.src r))
+      (degB W d₁ (N.src r)) (degC W d₁ d₂ (N.src r)) σ| ≤ γ / 4 := fun r => by
+    have hAr := degA_nonneg W d₁ d₂ (N.src r)
+    have hBr := degB_nonneg W d₁ (N.src r)
+    have hDr := hDmr r
+    have hcd : cdeg W e (N.src r) - dirDeg (degA W d₁ d₂ (N.src r)) (degB W d₁ (N.src r))
+        (degC W d₁ d₂ (N.src r)) σ = (α - (1 + max (-σ) 0)) *
+          (degA W d₁ d₂ (N.src r) + degB W d₁ (N.src r)) := by
+      simp only [e]
+      rw [cdeg_wt3, dirDeg]
+      linear_combination (-degB W d₁ (N.src r)) * hAB
+    rw [hcd, abs_mul, abs_of_nonneg hA0, abs_of_nonneg (add_nonneg hAr hBr)]
+    have h4 : η * Dm = γ / 4 := by
+      rw [hη]
+      field_simp
+    calc (α - (1 + max (-σ) 0)) * (degA W d₁ d₂ (N.src r) + degB W d₁ (N.src r))
+        ≤ η * Dm := mul_le_mul (hA1.trans hεη.le) hDr (add_nonneg hAr hBr) hη0.le
+      _ = γ / 4 := h4
+  -- the state bounds on `W`
+  have hxb : ∀ s ∈ W, lam ^ e s * dlo s ≤ x s ∧ x s ≤ lam ^ e s * dhi s := fun s hs => by
+    simp only [e, wt3, dlo, dhi]
+    rw [hxW s hs]
+    have h1 := hd₁ s hs
+    have h2 := hd₂ s hs
+    split_ifs with ha hb'
+    · rw [hβ, ha]
+      constructor <;> nlinarith
+    · rw [hα, hb']
+      constructor <;> nlinarith
+    · rw [Real.rpow_one]
+      have hm1 := min_le_left (d₁ s) (d₂ s)
+      have hm2 := min_le_right (d₁ s) (d₂ s)
+      constructor <;> nlinarith
+  have hlamδ : lam < δi i := (lt_min_iff.1 hδ).1.trans_le (hδ₀le i)
+  refine hvalid i e x lam hl0 hlamδ (fun r r' hrr' => ?_) hxb hxWc
+  rw [cdeg_dirWt, cdeg_dirWt] at hrr'
+  have h1 := hchain i σ hlo hhi r r' hrr'
+  have h2 := abs_le.1 (herr r)
+  have h3 := abs_le.1 (herr r')
+  linarith [h2.2, h3.1]
+
 end Domains.Biology.Dynamics.LowDimMultiLinkageGAC
