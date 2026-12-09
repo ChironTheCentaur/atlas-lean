@@ -1963,7 +1963,7 @@ private lemma exists_schwartzMap_vertDetourPiece (s : Sector) {Y Ytop C : ℝ}
     (fun x hx => by
       have hp := inv_detour_props hY Ytop c ((x : ℂ) + (Y⁻¹ : ℂ) * I)
         (by simp [abs_le]; constructor <;> linarith [hx.1, hx.2]) (by simp)
-        (by simp; exact hYtop.le)
+        (by simpa using hYtop.le)
       rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
       exact mul_le_mul hp.2.2 (hbot_bd x hx) (norm_nonneg _) (by positivity))
     (by
@@ -1972,10 +1972,10 @@ private lemma exists_schwartzMap_vertDetourPiece (s : Sector) {Y Ytop C : ℝ}
       intro h; have := congrArg Complex.im h; simp at this; linarith)
     (fun x hx => (inv_detour_props hY Ytop c ((x : ℂ) + (Y⁻¹ : ℂ) * I)
       (by simp [abs_le]; constructor <;> linarith [hx.1, hx.2])
-      (by simp) (by simp; exact hYtop.le)).1)
+      (by simp) (by simpa using hYtop.le)).1)
     (fun x hx => (inv_detour_props hY Ytop c ((x : ℂ) + (Y⁻¹ : ℂ) * I)
       (by simp [abs_le]; constructor <;> linarith [hx.1, hx.2])
-      (by simp) (by simp; exact hYtop.le)).2.1)
+      (by simp) (by simpa using hYtop.le)).2.1)
   -- Left vertical segment `y ∈ [Y⁻¹, Ytop]`, `w = -1/3 + y * I`
   obtain ⟨f_left, hleft_eq, hleft_rad, _, hleft_sem⟩ := exists_schwartzMap_seg
     (a := Y⁻¹) (b := Ytop) (lam := lam_v) (Mγ := M_v) (C := Y ^ 4 * C)
@@ -1992,7 +1992,7 @@ private lemma exists_schwartzMap_vertDetourPiece (s : Sector) {Y Ytop C : ℝ}
       exact hcont.aestronglyMeasurable.mul hleft_meas)
     (fun y hy => by
       have hp := inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (y : ℂ) * I)
-        (by simp; norm_num) (by simp; exact hy.1.le) (by simp; exact hy.2)
+        (by simp; norm_num) (by simpa using hy.1.le) (by simpa using hy.2)
       rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
       exact mul_le_mul hp.2.2 (hleft_bd y hy) (norm_nonneg _) (by positivity))
     (by
@@ -2001,9 +2001,9 @@ private lemma exists_schwartzMap_vertDetourPiece (s : Sector) {Y Ytop C : ℝ}
         |>.aestronglyMeasurable
       intro h; have := congrArg Complex.re h; norm_num at this)
     (fun y hy => (inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (y : ℂ) * I)
-      (by simp; norm_num) (by simp; exact hy.1.le) (by simp; exact hy.2)).1)
+      (by simp; norm_num) (by simpa using hy.1.le) (by simpa using hy.2)).1)
     (fun y hy => (inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (y : ℂ) * I)
-      (by simp; norm_num) (by simp; exact hy.1.le) (by simp; exact hy.2)).2.1)
+      (by simp; norm_num) (by simpa using hy.1.le) (by simpa using hy.2)).2.1)
   -- Top segment `x ∈ [-1/3, 0]`, `w = x + Ytop * I`
   obtain ⟨f_top, htop_eq, htop_rad, _, htop_sem⟩ := exists_schwartzMap_seg
     (a := -1 / 3) (b := 0) (lam := lam_v) (Mγ := M_v) (C := Y ^ 4 * C)
@@ -2019,7 +2019,7 @@ private lemma exists_schwartzMap_vertDetourPiece (s : Sector) {Y Ytop C : ℝ}
       exact hcont.aestronglyMeasurable.mul htop_meas)
     (fun x hx => by
       have hp := inv_detour_props hY Ytop c ((x : ℂ) + (Ytop : ℂ) * I)
-        (by simp [abs_le]; constructor <;> linarith [hx.1, hx.2]) (by simp; exact hYtop.le)
+        (by simp [abs_le]; constructor <;> linarith [hx.1, hx.2]) (by simpa using hYtop.le)
         (by simp)
       rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
       exact mul_le_mul hp.2.2 (htop_bd x hx) (norm_nonneg _) (by positivity))
@@ -2029,10 +2029,10 @@ private lemma exists_schwartzMap_vertDetourPiece (s : Sector) {Y Ytop C : ℝ}
       intro h; have := congrArg Complex.im h; simp at this; linarith)
     (fun x hx => (inv_detour_props hY Ytop c ((x : ℂ) + (Ytop : ℂ) * I)
       (by simp [abs_le]; constructor <;> linarith [hx.1, hx.2])
-      (by simp; exact hYtop.le) (by simp)).1)
+      (by simpa using hYtop.le) (by simp)).1)
     (fun x hx => (inv_detour_props hY Ytop c ((x : ℂ) + (Ytop : ℂ) * I)
       (by simp [abs_le]; constructor <;> linarith [hx.1, hx.2])
-      (by simp; exact hYtop.le) (by simp)).2.1)
+      (by simpa using hYtop.le) (by simp)).2.1)
   -- Upper vertical ray `u ∈ (Ytop, ∞)`
   obtain ⟨f_ray, hray_eq, hray_rad, _, hray_sem⟩ :=
     exists_schwartzMap_vertPiece hYtop0 hC c hray_meas hray_bd
@@ -2159,25 +2159,25 @@ private lemma exists_schwartzMap_upDetourPiece {Y Ytop C : ℝ}
     (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
     (fun _ _ => by simp)
     (fun x hx => hnorm_le _ (by simp [abs_le]; constructor <;> linarith [hx.1, hx.2])
-      (by simp; exact hY.le) (by simp; exact hYtop.le))
+      (by simpa using hY.le) (by simpa using hYtop.le))
   obtain ⟨f_left, hleft_eq, hleft_rad, _, hleft_sem⟩ := exists_schwartzMap_seg
     (a := Y) (b := Ytop) (lam := Y) (Mγ := M_u) (C := C) hYtop.le hY hC
     (w := fun y : ℝ => φ (ofComplex ((-1 / 3 : ℂ) + (y : ℂ) * I)))
     (γ := fun y : ℝ => (-1 / 3 : ℂ) + (y : ℂ) * I)
     hleft_meas hleft_bd
     (continuous_const.add (Complex.continuous_ofReal.mul continuous_const)).aestronglyMeasurable
-    (fun y hy => by simp; exact hy.1.le)
-    (fun y hy => hnorm_le _ (by simp; norm_num) (by simp; exact (hY.trans hy.1).le)
-      (by simp; exact hy.2))
+    (fun y hy => by simpa using hy.1.le)
+    (fun y hy => hnorm_le _ (by simp; norm_num) (by simpa using (hY.trans hy.1).le)
+      (by simpa using hy.2))
   obtain ⟨f_top, htop_eq, htop_rad, _, htop_sem⟩ := exists_schwartzMap_seg
     (a := -1 / 3) (b := 0) (lam := Y) (Mγ := M_u) (C := C) (by norm_num) hY hC
     (w := fun x : ℝ => φ (ofComplex ((x : ℂ) + (Ytop : ℂ) * I)))
     (γ := fun x : ℝ => (x : ℂ) + (Ytop : ℂ) * I)
     htop_meas htop_bd
     (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
-    (fun _ _ => by simp; exact hYtop.le)
+    (fun _ _ => by simpa using hYtop.le)
     (fun x hx => hnorm_le _ (by simp [abs_le]; constructor <;> linarith [hx.1, hx.2])
-      (by simp; exact hYtop0.le) (by simp))
+      (by simpa using hYtop0.le) (by simp))
   obtain ⟨f_ray, hray_eq, hray_rad, _, hray_sem⟩ :=
     exists_schwartzMap_upPiece hYtop0 hC hray_meas hray_bd
   let f : 𝓢(E8, ℂ) := (2 : ℂ) • (-f_bot + (I : ℂ) • f_left + f_top) + (2 * I : ℂ) • f_ray
@@ -2548,7 +2548,7 @@ private lemma differentiableAt_upPiece_deriv {Y C r : ℝ} (hY : 0 < Y) (hC : 0 
           _ ≤ (2 : ℝ) ^ q * (1 + (π * t) ^ q) := by
               gcongr
               rcases max_choice 1 (π * t) with h | h <;> rw [h]
-              · simp; positivity
+              · simp only [one_pow, le_add_iff_nonneg_right]; positivity
               · linarith
       calc Real.exp (-π * t) * (1 + π * t) ^ q
           ≤ Real.exp (-π * t) * ((2 : ℝ) ^ q * (1 + (π * t) ^ q)) := by gcongr
@@ -3007,7 +3007,7 @@ private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : 
           (fun t ht => by
             have hp := inv_detour_props hY Ytop c ((t : ℂ) + (Y⁻¹ : ℂ) * I)
               (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-              (by simp) (by simp; exact hYtop.le)
+              (by simp) (by simpa using hYtop.le)
             rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
             exact mul_le_mul hp.2.2 (hbot_bd w hw t ht) (norm_nonneg _) (by positivity))
           (by
@@ -3016,10 +3016,10 @@ private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : 
             intro h; have := congrArg Complex.im h; simp at this; linarith)
           (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Y⁻¹ : ℂ) * I)
             (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-            (by simp) (by simp; exact hYtop.le)).1)
+            (by simp) (by simpa using hYtop.le)).1)
           (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Y⁻¹ : ℂ) * I)
             (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-            (by simp) (by simp; exact hYtop.le)).2.1)).choose
+            (by simp) (by simpa using hYtop.le)).2.1)).choose
       else 0
     have hmkB_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E8), mkB w y =
         ∫ t in (-1 / 3 : ℝ)..0, (-s.sign * (((t : ℂ) + (Y⁻¹ : ℂ) * I) ^ 4)⁻¹ *
@@ -3039,7 +3039,7 @@ private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : 
         (fun t ht => by
           have hp := inv_detour_props hY Ytop c ((t : ℂ) + (Y⁻¹ : ℂ) * I)
             (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-            (by simp) (by simp; exact hYtop.le)
+            (by simp) (by simpa using hYtop.le)
           rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
           exact mul_le_mul hp.2.2 (hbot_bd w hw t ht) (norm_nonneg _) (by positivity))
         (by
@@ -3048,10 +3048,10 @@ private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : 
           intro h; have := congrArg Complex.im h; simp at this; linarith)
         (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Y⁻¹ : ℂ) * I)
           (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-          (by simp) (by simp; exact hYtop.le)).1)
+          (by simp) (by simpa using hYtop.le)).1)
         (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Y⁻¹ : ℂ) * I)
           (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-          (by simp) (by simp; exact hYtop.le)).2.1)).choose_spec.1 y
+          (by simp) (by simpa using hYtop.le)).2.1)).choose_spec.1 y
     let mkLf : ℂ → 𝓢(E8, ℂ) := fun w =>
       if hw : w ∈ Metric.ball w₀ (2 * r) then
         (exists_schwartzMap_seg (a := Y⁻¹) (b := Ytop) (lam := lam_v) (Mγ := |c| + Y)
@@ -3066,7 +3066,7 @@ private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : 
             intro h; have := congrArg Complex.re h; norm_num at this)
           (fun t ht => by
             have hp := inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (t : ℂ) * I)
-              (by simp; norm_num) (by simp; exact ht.1.le) (by simp; exact ht.2)
+              (by simp; norm_num) (by simpa using ht.1.le) (by simpa using ht.2)
             rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
             exact mul_le_mul hp.2.2 (hleft_bd w hw t ht) (norm_nonneg _) (by positivity))
           (by
@@ -3075,9 +3075,9 @@ private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : 
               |>.aestronglyMeasurable
             intro h; have := congrArg Complex.re h; norm_num at this)
           (fun t ht => (inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (t : ℂ) * I)
-            (by simp; norm_num) (by simp; exact ht.1.le) (by simp; exact ht.2)).1)
+            (by simp; norm_num) (by simpa using ht.1.le) (by simpa using ht.2)).1)
           (fun t ht => (inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (t : ℂ) * I)
-            (by simp; norm_num) (by simp; exact ht.1.le) (by simp; exact ht.2)).2.1)).choose
+            (by simp; norm_num) (by simpa using ht.1.le) (by simpa using ht.2)).2.1)).choose
       else 0
     have hmkLf_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E8), mkLf w y =
         ∫ t in Y⁻¹..Ytop, (-s.sign * (((-1 / 3 : ℂ) + (t : ℂ) * I) ^ 4)⁻¹ *
@@ -3096,7 +3096,7 @@ private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : 
           intro h; have := congrArg Complex.re h; norm_num at this)
         (fun t ht => by
           have hp := inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (t : ℂ) * I)
-            (by simp; norm_num) (by simp; exact ht.1.le) (by simp; exact ht.2)
+            (by simp; norm_num) (by simpa using ht.1.le) (by simpa using ht.2)
           rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
           exact mul_le_mul hp.2.2 (hleft_bd w hw t ht) (norm_nonneg _) (by positivity))
         (by
@@ -3105,9 +3105,9 @@ private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : 
             |>.aestronglyMeasurable
           intro h; have := congrArg Complex.re h; norm_num at this)
         (fun t ht => (inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (t : ℂ) * I)
-          (by simp; norm_num) (by simp; exact ht.1.le) (by simp; exact ht.2)).1)
+          (by simp; norm_num) (by simpa using ht.1.le) (by simpa using ht.2)).1)
         (fun t ht => (inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (t : ℂ) * I)
-          (by simp; norm_num) (by simp; exact ht.1.le) (by simp; exact ht.2)).2.1)).choose_spec.1 y
+          (by simp; norm_num) (by simpa using ht.1.le) (by simpa using ht.2)).2.1)).choose_spec.1 y
     let mkT : ℂ → 𝓢(E8, ℂ) := fun w =>
       if hw : w ∈ Metric.ball w₀ (2 * r) then
         (exists_schwartzMap_seg (a := -1 / 3) (b := 0) (lam := lam_v) (Mγ := |c| + Y)
@@ -3123,7 +3123,7 @@ private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : 
           (fun t ht => by
             have hp := inv_detour_props hY Ytop c ((t : ℂ) + (Ytop : ℂ) * I)
               (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-              (by simp; exact hYtop.le) (by simp)
+              (by simpa using hYtop.le) (by simp)
             rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
             exact mul_le_mul hp.2.2 (htop_bd w hw t ht) (norm_nonneg _) (by positivity))
           (by
@@ -3132,10 +3132,10 @@ private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : 
             intro h; have := congrArg Complex.im h; simp at this; linarith)
           (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Ytop : ℂ) * I)
             (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-            (by simp; exact hYtop.le) (by simp)).1)
+            (by simpa using hYtop.le) (by simp)).1)
           (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Ytop : ℂ) * I)
             (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-            (by simp; exact hYtop.le) (by simp)).2.1)).choose
+            (by simpa using hYtop.le) (by simp)).2.1)).choose
       else 0
     have hmkT_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E8), mkT w y =
         ∫ t in (-1 / 3 : ℝ)..0, (-s.sign * (((t : ℂ) + (Ytop : ℂ) * I) ^ 4)⁻¹ *
@@ -3155,7 +3155,7 @@ private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : 
         (fun t ht => by
           have hp := inv_detour_props hY Ytop c ((t : ℂ) + (Ytop : ℂ) * I)
             (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-            (by simp; exact hYtop.le) (by simp)
+            (by simpa using hYtop.le) (by simp)
           rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
           exact mul_le_mul hp.2.2 (htop_bd w hw t ht) (norm_nonneg _) (by positivity))
         (by
@@ -3164,10 +3164,10 @@ private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : 
           intro h; have := congrArg Complex.im h; simp at this; linarith)
         (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Ytop : ℂ) * I)
           (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-          (by simp; exact hYtop.le) (by simp)).1)
+          (by simpa using hYtop.le) (by simp)).1)
         (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Ytop : ℂ) * I)
           (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-          (by simp; exact hYtop.le) (by simp)).2.1)).choose_spec.1 y
+          (by simpa using hYtop.le) (by simp)).2.1)).choose_spec.1 y
     let mkRay : ℂ → 𝓢(E8, ℂ) := fun w =>
       if hw : w ∈ Metric.ball w₀ (2 * r) then
         (exists_schwartzMap_vertPiece hYtop0 hC c ((hray_meas w hw).mono_set hsub_top)
@@ -3193,7 +3193,7 @@ private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : 
         (fun w hw t ht => by
           have hp := inv_detour_props hY Ytop c ((t : ℂ) + (Y⁻¹ : ℂ) * I)
             (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-            (by simp) (by simp; exact hYtop.le)
+            (by simp) (by simpa using hYtop.le)
           rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
           exact mul_le_mul hp.2.2 (hbot_bd w hw t ht) (norm_nonneg _) (by positivity))
         (by
@@ -3202,10 +3202,10 @@ private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : 
           intro h; have := congrArg Complex.im h; simp at this; linarith)
         (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Y⁻¹ : ℂ) * I)
           (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-          (by simp) (by simp; exact hYtop.le)).1)
+          (by simp) (by simpa using hYtop.le)).1)
         (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Y⁻¹ : ℂ) * I)
           (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-          (by simp) (by simp; exact hYtop.le)).2.1) q x v
+          (by simp) (by simpa using hYtop.le)).2.1) q x v
     have hdLf : DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (mkLf w) x v) w₀ :=
       differentiableAt_seg_deriv (a := Y⁻¹) (b := Ytop) (lam := lam_v) (Mγ := |c| + Y)
         (C := Y ^ 4 * C) hYtop.le hlam_v (by positivity) hr hmkLf_eq
@@ -3217,7 +3217,7 @@ private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : 
         (fun t ht => (differentiableOn_const _).mul (hleft_diff t ht))
         (fun w hw t ht => by
           have hp := inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (t : ℂ) * I)
-            (by simp; norm_num) (by simp; exact ht.1.le) (by simp; exact ht.2)
+            (by simp; norm_num) (by simpa using ht.1.le) (by simpa using ht.2)
           rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
           exact mul_le_mul hp.2.2 (hleft_bd w hw t ht) (norm_nonneg _) (by positivity))
         (by
@@ -3226,9 +3226,9 @@ private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : 
             |>.aestronglyMeasurable
           intro h; have := congrArg Complex.re h; norm_num at this)
         (fun t ht => (inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (t : ℂ) * I)
-          (by simp; norm_num) (by simp; exact ht.1.le) (by simp; exact ht.2)).1)
+          (by simp; norm_num) (by simpa using ht.1.le) (by simpa using ht.2)).1)
         (fun t ht => (inv_detour_props hY Ytop c ((-1 / 3 : ℂ) + (t : ℂ) * I)
-          (by simp; norm_num) (by simp; exact ht.1.le) (by simp; exact ht.2)).2.1) q x v
+          (by simp; norm_num) (by simpa using ht.1.le) (by simpa using ht.2)).2.1) q x v
     have hdT : DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (mkT w) x v) w₀ :=
       differentiableAt_seg_deriv (a := -1 / 3) (b := 0) (lam := lam_v) (Mγ := |c| + Y)
         (C := Y ^ 4 * C) (by norm_num) hlam_v (by positivity) hr hmkT_eq
@@ -3241,7 +3241,7 @@ private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : 
         (fun w hw t ht => by
           have hp := inv_detour_props hY Ytop c ((t : ℂ) + (Ytop : ℂ) * I)
             (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-            (by simp; exact hYtop.le) (by simp)
+            (by simpa using hYtop.le) (by simp)
           rw [norm_mul, norm_mul, norm_neg, hsign1, one_mul]
           exact mul_le_mul hp.2.2 (htop_bd w hw t ht) (norm_nonneg _) (by positivity))
         (by
@@ -3250,10 +3250,10 @@ private lemma differentiableAt_TrectDetourVert_deriv (s : Sector) {Y Ytop C r : 
           intro h; have := congrArg Complex.im h; simp at this; linarith)
         (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Ytop : ℂ) * I)
           (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-          (by simp; exact hYtop.le) (by simp)).1)
+          (by simpa using hYtop.le) (by simp)).1)
         (fun t ht => (inv_detour_props hY Ytop c ((t : ℂ) + (Ytop : ℂ) * I)
           (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-          (by simp; exact hYtop.le) (by simp)).2.1) q x v
+          (by simpa using hYtop.le) (by simp)).2.1) q x v
     have hdRay : DifferentiableAt ℂ (fun w => iteratedFDeriv ℝ q (mkRay w) x v) w₀ :=
       differentiableAt_vertPiece_deriv hYtop0 hC hr c hmkRay_eq
         (fun w hw => (hray_meas w hw).mono_set hsub_top)
@@ -3539,7 +3539,7 @@ private lemma differentiableAt_TrectDetourBoth_one_deriv (s : Sector) {Ytop C r 
         (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
         (fun _ _ => by simp)
         (fun t ht => hnorm_u _ (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-          (by simp) (by simp; exact hYtop.le))).choose
+          (by simp) (by simpa using hYtop.le))).choose
     else 0
   have hmkUB_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E8), mkUB w y =
       ∫ t in (-1 / 3 : ℝ)..0, φ w (ofComplex ((t : ℂ) + I)) *
@@ -3551,16 +3551,16 @@ private lemma differentiableAt_TrectDetourBoth_one_deriv (s : Sector) {Ytop C r 
       (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
       (fun _ _ => by simp)
       (fun t ht => hnorm_u _ (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-        (by simp) (by simp; exact hYtop.le))).choose_spec.1 y
+        (by simp) (by simpa using hYtop.le))).choose_spec.1 y
   let mkUL : ℂ → 𝓢(E8, ℂ) := fun w =>
     if hw : w ∈ Metric.ball w₀ (2 * r) then
       (exists_schwartzMap_seg (γ := fun t : ℝ => (-1 / 3 : ℂ) + (t : ℂ) * I)
           (a := 1) (b := Ytop) (lam := 1) (Mγ := 1 / 3 + Ytop) (C := C)
         hYtop.le zero_lt_one hC (hleft_meas w hw) (hleft_bd w hw)
         (continuous_const.add (Complex.continuous_ofReal.mul continuous_const)).aestronglyMeasurable
-        (fun t ht => by simp; exact ht.1.le)
-        (fun t ht => hnorm_u _ (by simp; norm_num) (by simp; exact (zero_lt_one.trans ht.1).le)
-          (by simp; exact ht.2))).choose
+        (fun t ht => by simpa using ht.1.le)
+        (fun t ht => hnorm_u _ (by simp; norm_num) (by simpa using (zero_lt_one.trans ht.1).le)
+          (by simpa using ht.2))).choose
     else 0
   have hmkUL_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E8), mkUL w y =
       ∫ t in (1 : ℝ)..Ytop, φ w (ofComplex ((-1 / 3 : ℂ) + (t : ℂ) * I)) *
@@ -3570,18 +3570,18 @@ private lemma differentiableAt_TrectDetourBoth_one_deriv (s : Sector) {Ytop C r 
         (a := 1) (b := Ytop) (lam := 1) (Mγ := 1 / 3 + Ytop) (C := C)
       hYtop.le zero_lt_one hC (hleft_meas w hw) (hleft_bd w hw)
       (continuous_const.add (Complex.continuous_ofReal.mul continuous_const)).aestronglyMeasurable
-      (fun t ht => by simp; exact ht.1.le)
-      (fun t ht => hnorm_u _ (by simp; norm_num) (by simp; exact (zero_lt_one.trans ht.1).le)
-        (by simp; exact ht.2))).choose_spec.1 y
+      (fun t ht => by simpa using ht.1.le)
+      (fun t ht => hnorm_u _ (by simp; norm_num) (by simpa using (zero_lt_one.trans ht.1).le)
+        (by simpa using ht.2))).choose_spec.1 y
   let mkUT : ℂ → 𝓢(E8, ℂ) := fun w =>
     if hw : w ∈ Metric.ball w₀ (2 * r) then
       (exists_schwartzMap_seg (γ := fun t : ℝ => (t : ℂ) + (Ytop : ℂ) * I)
           (a := -1 / 3) (b := 0) (lam := 1) (Mγ := 1 / 3 + Ytop) (C := C)
         (by norm_num) zero_lt_one hC (htop_meas w hw) (htop_bd w hw)
         (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
-        (fun _ _ => by simp; exact hYtop.le)
+        (fun _ _ => by simpa using hYtop.le)
         (fun t ht => hnorm_u _ (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-          (by simp; exact hYtop0.le) (by simp))).choose
+          (by simpa using hYtop0.le) (by simp))).choose
     else 0
   have hmkUT_eq : ∀ w (hw : w ∈ Metric.ball w₀ (2 * r)) (y : E8), mkUT w y =
       ∫ t in (-1 / 3 : ℝ)..0, φ w (ofComplex ((t : ℂ) + (Ytop : ℂ) * I)) *
@@ -3591,27 +3591,27 @@ private lemma differentiableAt_TrectDetourBoth_one_deriv (s : Sector) {Ytop C r 
         (a := -1 / 3) (b := 0) (lam := 1) (Mγ := 1 / 3 + Ytop) (C := C)
       (by norm_num) zero_lt_one hC (htop_meas w hw) (htop_bd w hw)
       (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
-      (fun _ _ => by simp; exact hYtop.le)
+      (fun _ _ => by simpa using hYtop.le)
       (fun t ht => hnorm_u _ (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-        (by simp; exact hYtop0.le) (by simp))).choose_spec.1 y
+        (by simpa using hYtop0.le) (by simp))).choose_spec.1 y
   have hdUB := differentiableAt_seg_deriv (a := -1 / 3) (b := 0) (lam := 1) (Mγ := 1 / 3 + Ytop)
     (by norm_num) zero_lt_one hC hr hmkUB_eq hbot_meas hbot_diff hbot_bd
     (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
     (fun _ _ => by simp)
     (fun t ht => hnorm_u _ (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-      (by simp) (by simp; exact hYtop.le)) q x v
+      (by simp) (by simpa using hYtop.le)) q x v
   have hdUL := differentiableAt_seg_deriv (a := 1) (b := Ytop) (lam := 1) (Mγ := 1 / 3 + Ytop)
     hYtop.le zero_lt_one hC hr hmkUL_eq hleft_meas hleft_diff hleft_bd
     (continuous_const.add (Complex.continuous_ofReal.mul continuous_const)).aestronglyMeasurable
-    (fun t ht => by simp; exact ht.1.le)
-    (fun t ht => hnorm_u _ (by simp; norm_num) (by simp; exact (zero_lt_one.trans ht.1).le)
-      (by simp; exact ht.2)) q x v
+    (fun t ht => by simpa using ht.1.le)
+    (fun t ht => hnorm_u _ (by simp; norm_num) (by simpa using (zero_lt_one.trans ht.1).le)
+      (by simpa using ht.2)) q x v
   have hdUT := differentiableAt_seg_deriv (a := -1 / 3) (b := 0) (lam := 1) (Mγ := 1 / 3 + Ytop)
     (by norm_num) zero_lt_one hC hr hmkUT_eq htop_meas htop_diff htop_bd
     (Complex.continuous_ofReal.add continuous_const).aestronglyMeasurable
-    (fun _ _ => by simp; exact hYtop.le)
+    (fun _ _ => by simpa using hYtop.le)
     (fun t ht => hnorm_u _ (by simp [abs_le]; constructor <;> linarith [ht.1, ht.2])
-      (by simp; exact hYtop0.le) (by simp)) q x v
+      (by simpa using hYtop0.le) (by simp)) q x v
   let φ_mod : ℂ → ℍ → ℂ := fun w z =>
     if z.re = 0 ∧ 1 < z.im ∧ z.im < Ytop then 0 else φ w z
   have hmod_bot : ∀ w (t : ℝ), φ_mod w (ofComplex ((t : ℂ) + I)) = φ w (ofComplex ((t : ℂ) + I)) :=
@@ -3922,7 +3922,10 @@ private lemma Sector.exists_bound_on_line_one (s : Sector) :
     have hwi : (w : ℂ).im = 1 := by simp [w]
     rw [hwr, hwi]; nlinarith
   have hsign1 : ‖s.sign‖ = 1 := by cases s <;> simp [Sector.sign]
-  have hA : ‖s.Aker τ (ModularGroup.S • w)‖ ≤ C := by cases s; exact h.1; exact h.2.2.2.1
+  have hA : ‖s.Aker τ (ModularGroup.S • w)‖ ≤ C := by
+    cases s
+    · exact h.1
+    · exact h.2.2.2.1
   have hg3A : ‖s.g3A τ w‖ ≤ 2 * C := by
     unfold Sector.g3A
     rw [norm_mul, norm_mul, hsign1, one_mul, norm_pow]
@@ -5066,7 +5069,7 @@ private lemma Sector.exists_schwartz_lo_near (s : Sector) {τ : ℂ} (hre : |τ.
       refine (hdet _ ?_).trans (le_max_left _ _)
       left; left
       rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp)]
-      refine ⟨?_, ?_, ?_, ?_⟩ <;> simp <;> (try norm_num) <;> linarith [hx.1, hx.2])
+      refine ⟨?_, ?_, ?_, ?_⟩ <;> simp <;> linarith [hx.1, hx.2])
     (by
       refine ContinuousOn.aestronglyMeasurable (fun y hy => ?_) measurableSet_Ioc
       have hy1 : 2 / 3 < y := by have := hy.1; norm_num at this; exact this
@@ -5091,7 +5094,7 @@ private lemma Sector.exists_schwartz_lo_near (s : Sector) {τ : ℂ} (hre : |τ.
       refine (hdet _ ?_).trans (le_max_left _ _)
       right
       rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp)]
-      refine ⟨?_, ?_, ?_, ?_⟩ <;> simp <;> (try norm_num) <;> linarith [hx.1, hx.2])
+      refine ⟨?_, ?_, ?_, ?_⟩ <;> simp <;> linarith [hx.1, hx.2])
     (by
       rw [min_self]
       refine ContinuousOn.aestronglyMeasurable (fun u hu => ?_) measurableSet_Ioi
@@ -5389,7 +5392,7 @@ private lemma Sector.differentiableAt_loF_near (s : Sector) {w₀ : ℂ} (hre₀
     refine ((h₁ _ h1 h2 h3).1 _ ?_).trans (le_max_left _ _)
     left; left
     rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp)]
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> simp <;> (try norm_num) <;> linarith [hy.1, hy.2]
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> simp <;> linarith [hy.1, hy.2]
   -- left piece `Re = -1/3`
   · intro w hw
     refine ContinuousOn.aestronglyMeasurable (fun y hy => ?_) measurableSet_Ioc
@@ -5427,7 +5430,7 @@ private lemma Sector.differentiableAt_loF_near (s : Sector) {w₀ : ℂ} (hre₀
     refine ((h₁ _ h1 h2 h3).1 _ ?_).trans (le_max_left _ _)
     right
     rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by simp)]
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> simp <;> (try norm_num) <;> linarith [hy.1, hy.2]
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> simp <;> linarith [hy.1, hy.2]
   -- the ray above `3/2`
   · intro w hw
     rw [min_self]
