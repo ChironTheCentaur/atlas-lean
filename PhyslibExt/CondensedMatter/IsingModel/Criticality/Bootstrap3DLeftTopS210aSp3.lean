@@ -1,0 +1,1911 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftTopS210aCore
+
+/-!
+# Single Spin Chunk 3 for `[0.505940, 0.505980] x [1.19, inf)` (`P46-C2b-7`)
+
+Even spins `ℓ ∈ [8..8]` for `ltS210a` (`Λ = 15`).
+-/
+
+@[expose] public section
+
+namespace StatMech
+namespace Ising
+namespace Criticality
+namespace Bootstrap3D
+
+open Bootstrap
+
+private theorem ltS210a_sp8_0 :
+    ltS210a_boxOk 8 ⟨9216, 9217, 1024, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_1 :
+    ltS210a_boxOk 8 ⟨9217, 9218, 1024, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_2 :
+    ltS210a_boxOk 8 ⟨18436, 18437, 2048, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_3 :
+    ltS210a_boxOk 8 ⟨18437, 18438, 2048, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_4 :
+    ltS210a_boxOk 8 ⟨18438, 18439, 2048, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_5 :
+    ltS210a_boxOk 8 ⟨18439, 18440, 2048, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_6 :
+    ltS210a_boxOk 8 ⟨18440, 18441, 2048, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_7 :
+    ltS210a_boxOk 8 ⟨18441, 18442, 2048, 26, 9, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_8 :
+    ltS210a_boxOk 8 ⟨18442, 18443, 2048, 26, 9, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_9 :
+    ltS210a_boxOk 8 ⟨18443, 18444, 2048, 26, 9, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_10 :
+    ltS210a_boxOk 8 ⟨18444, 18445, 2048, 26, 9, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_11 :
+    ltS210a_boxOk 8 ⟨18445, 18446, 2048, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_12 :
+    ltS210a_boxOk 8 ⟨18446, 18447, 2048, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_13 :
+    ltS210a_boxOk 8 ⟨18447, 18448, 2048, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_14 :
+    ltS210a_boxOk 8 ⟨18448, 18449, 2048, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_15 :
+    ltS210a_boxOk 8 ⟨18449, 18451, 2048, 26, 9, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_16 :
+    ltS210a_boxOk 8 ⟨18451, 18453, 2048, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_17 :
+    ltS210a_boxOk 8 ⟨18453, 18455, 2048, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_18 :
+    ltS210a_boxOk 8 ⟨18455, 18457, 2048, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_19 :
+    ltS210a_boxOk 8 ⟨18457, 18459, 2048, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_20 :
+    ltS210a_boxOk 8 ⟨18459, 18461, 2048, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_21 :
+    ltS210a_boxOk 8 ⟨18461, 18465, 2048, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_22 :
+    ltS210a_boxOk 8 ⟨18465, 18469, 2048, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_23 :
+    ltS210a_boxOk 8 ⟨18469, 18473, 2048, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_24 :
+    ltS210a_boxOk 8 ⟨18473, 18477, 2048, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_25 :
+    ltS210a_boxOk 8 ⟨18477, 18481, 2048, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_26 :
+    ltS210a_boxOk 8 ⟨18481, 18485, 2048, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_27 :
+    ltS210a_boxOk 8 ⟨18485, 18489, 2048, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_28 :
+    ltS210a_boxOk 8 ⟨18489, 18493, 2048, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_29 :
+    ltS210a_boxOk 8 ⟨18493, 18501, 2048, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_30 :
+    ltS210a_boxOk 8 ⟨18501, 18509, 2048, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_31 :
+    ltS210a_boxOk 8 ⟨18509, 18517, 2048, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_32 :
+    ltS210a_boxOk 8 ⟨18517, 18525, 2048, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_33 :
+    ltS210a_boxOk 8 ⟨18525, 18533, 2048, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_34 :
+    ltS210a_boxOk 8 ⟨18533, 18541, 2048, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_35 :
+    ltS210a_boxOk 8 ⟨18541, 18549, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_36 :
+    ltS210a_boxOk 8 ⟨18549, 18557, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_37 :
+    ltS210a_boxOk 8 ⟨18557, 18565, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_38 :
+    ltS210a_boxOk 8 ⟨18565, 18573, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_39 :
+    ltS210a_boxOk 8 ⟨18573, 18581, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_40 :
+    ltS210a_boxOk 8 ⟨18581, 18589, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_41 :
+    ltS210a_boxOk 8 ⟨18589, 18605, 2048, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_42 :
+    ltS210a_boxOk 8 ⟨18605, 18621, 2048, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_43 :
+    ltS210a_boxOk 8 ⟨18621, 18637, 2048, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_44 :
+    ltS210a_boxOk 8 ⟨18637, 18653, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_45 :
+    ltS210a_boxOk 8 ⟨18653, 18669, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_46 :
+    ltS210a_boxOk 8 ⟨18669, 18685, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_47 :
+    ltS210a_boxOk 8 ⟨18685, 18701, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_48 :
+    ltS210a_boxOk 8 ⟨18701, 18717, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_49 :
+    ltS210a_boxOk 8 ⟨18717, 18733, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_50 :
+    ltS210a_boxOk 8 ⟨18733, 18749, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_51 :
+    ltS210a_boxOk 8 ⟨18749, 18765, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_52 :
+    ltS210a_boxOk 8 ⟨18765, 18781, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_53 :
+    ltS210a_boxOk 8 ⟨18781, 18797, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_54 :
+    ltS210a_boxOk 8 ⟨18797, 18813, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_55 :
+    ltS210a_boxOk 8 ⟨18813, 18829, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_56 :
+    ltS210a_boxOk 8 ⟨18829, 18845, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_57 :
+    ltS210a_boxOk 8 ⟨18845, 18861, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_58 :
+    ltS210a_boxOk 8 ⟨18861, 18877, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_59 :
+    ltS210a_boxOk 8 ⟨18877, 18893, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_60 :
+    ltS210a_boxOk 8 ⟨18893, 18909, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_61 :
+    ltS210a_boxOk 8 ⟨18909, 18941, 2048, 26, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_62 :
+    ltS210a_boxOk 8 ⟨18941, 18973, 2048, 26, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_63 :
+    ltS210a_boxOk 8 ⟨18973, 19005, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_64 :
+    ltS210a_boxOk 8 ⟨19005, 19037, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_65 :
+    ltS210a_boxOk 8 ⟨19037, 19069, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_66 :
+    ltS210a_boxOk 8 ⟨19069, 19101, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_67 :
+    ltS210a_boxOk 8 ⟨19101, 19133, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_68 :
+    ltS210a_boxOk 8 ⟨19133, 19165, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_69 :
+    ltS210a_boxOk 8 ⟨19165, 19197, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_70 :
+    ltS210a_boxOk 8 ⟨19197, 19229, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_71 :
+    ltS210a_boxOk 8 ⟨19229, 19261, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_72 :
+    ltS210a_boxOk 8 ⟨19261, 19293, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_73 :
+    ltS210a_boxOk 8 ⟨19293, 19325, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_74 :
+    ltS210a_boxOk 8 ⟨19325, 19357, 2048, 26, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_75 :
+    ltS210a_boxOk 8 ⟨19357, 19389, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_76 :
+    ltS210a_boxOk 8 ⟨19389, 19421, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_77 :
+    ltS210a_boxOk 8 ⟨19421, 19453, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_78 :
+    ltS210a_boxOk 8 ⟨19453, 19485, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_79 :
+    ltS210a_boxOk 8 ⟨19485, 19517, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_80 :
+    ltS210a_boxOk 8 ⟨19517, 19549, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_81 :
+    ltS210a_boxOk 8 ⟨19549, 19581, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_82 :
+    ltS210a_boxOk 8 ⟨19581, 19613, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_83 :
+    ltS210a_boxOk 8 ⟨19613, 19645, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_84 :
+    ltS210a_boxOk 8 ⟨19645, 19677, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_85 :
+    ltS210a_boxOk 8 ⟨19677, 19709, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_86 :
+    ltS210a_boxOk 8 ⟨19709, 19741, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_87 :
+    ltS210a_boxOk 8 ⟨19741, 19773, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_88 :
+    ltS210a_boxOk 8 ⟨19773, 19805, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_89 :
+    ltS210a_boxOk 8 ⟨19805, 19837, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_90 :
+    ltS210a_boxOk 8 ⟨19837, 19869, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_91 :
+    ltS210a_boxOk 8 ⟨19869, 19901, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_92 :
+    ltS210a_boxOk 8 ⟨19901, 19933, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_93 :
+    ltS210a_boxOk 8 ⟨19933, 19965, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_94 :
+    ltS210a_boxOk 8 ⟨19965, 19997, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_95 :
+    ltS210a_boxOk 8 ⟨19997, 20029, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_96 :
+    ltS210a_boxOk 8 ⟨20029, 20061, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_97 :
+    ltS210a_boxOk 8 ⟨20061, 20093, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_98 :
+    ltS210a_boxOk 8 ⟨20093, 20125, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_99 :
+    ltS210a_boxOk 8 ⟨20125, 20157, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_100 :
+    ltS210a_boxOk 8 ⟨20157, 20189, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_101 :
+    ltS210a_boxOk 8 ⟨20189, 20221, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_102 :
+    ltS210a_boxOk 8 ⟨20221, 20253, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_103 :
+    ltS210a_boxOk 8 ⟨20253, 20285, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_104 :
+    ltS210a_boxOk 8 ⟨20285, 20317, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_105 :
+    ltS210a_boxOk 8 ⟨20317, 20349, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_106 :
+    ltS210a_boxOk 8 ⟨20349, 20381, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_107 :
+    ltS210a_boxOk 8 ⟨20381, 20413, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_108 :
+    ltS210a_boxOk 8 ⟨20413, 20445, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_109 :
+    ltS210a_boxOk 8 ⟨20445, 20477, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_110 :
+    ltS210a_boxOk 8 ⟨20477, 20509, 2048, 26, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_111 :
+    ltS210a_boxOk 8 ⟨20509, 20541, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_112 :
+    ltS210a_boxOk 8 ⟨20541, 20573, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_113 :
+    ltS210a_boxOk 8 ⟨20573, 20605, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_114 :
+    ltS210a_boxOk 8 ⟨20605, 20637, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_115 :
+    ltS210a_boxOk 8 ⟨20637, 20669, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_116 :
+    ltS210a_boxOk 8 ⟨20669, 20701, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_117 :
+    ltS210a_boxOk 8 ⟨20701, 20733, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_118 :
+    ltS210a_boxOk 8 ⟨20733, 20765, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_119 :
+    ltS210a_boxOk 8 ⟨20765, 20797, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_120 :
+    ltS210a_boxOk 8 ⟨20797, 20829, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_121 :
+    ltS210a_boxOk 8 ⟨20829, 20861, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_122 :
+    ltS210a_boxOk 8 ⟨20861, 20893, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_123 :
+    ltS210a_boxOk 8 ⟨20893, 20925, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_124 :
+    ltS210a_boxOk 8 ⟨20925, 20957, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_125 :
+    ltS210a_boxOk 8 ⟨20957, 20989, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_126 :
+    ltS210a_boxOk 8 ⟨20989, 21021, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_127 :
+    ltS210a_boxOk 8 ⟨21021, 21053, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_128 :
+    ltS210a_boxOk 8 ⟨21053, 21085, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_129 :
+    ltS210a_boxOk 8 ⟨21085, 21117, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_130 :
+    ltS210a_boxOk 8 ⟨21117, 21149, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_131 :
+    ltS210a_boxOk 8 ⟨21149, 21181, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_132 :
+    ltS210a_boxOk 8 ⟨21181, 21213, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_133 :
+    ltS210a_boxOk 8 ⟨21213, 21245, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_134 :
+    ltS210a_boxOk 8 ⟨21245, 21277, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_135 :
+    ltS210a_boxOk 8 ⟨21277, 21309, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_136 :
+    ltS210a_boxOk 8 ⟨21309, 21341, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_137 :
+    ltS210a_boxOk 8 ⟨21341, 21373, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_138 :
+    ltS210a_boxOk 8 ⟨21373, 21405, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_139 :
+    ltS210a_boxOk 8 ⟨21405, 21437, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_140 :
+    ltS210a_boxOk 8 ⟨21437, 21469, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_141 :
+    ltS210a_boxOk 8 ⟨21469, 21501, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_142 :
+    ltS210a_boxOk 8 ⟨21501, 21533, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_143 :
+    ltS210a_boxOk 8 ⟨21533, 21565, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_144 :
+    ltS210a_boxOk 8 ⟨21565, 21597, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_145 :
+    ltS210a_boxOk 8 ⟨21597, 21629, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_146 :
+    ltS210a_boxOk 8 ⟨21629, 21661, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_147 :
+    ltS210a_boxOk 8 ⟨21661, 21693, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_148 :
+    ltS210a_boxOk 8 ⟨21693, 21725, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_149 :
+    ltS210a_boxOk 8 ⟨21725, 21757, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_150 :
+    ltS210a_boxOk 8 ⟨21757, 21773, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_151 :
+    ltS210a_boxOk 8 ⟨21773, 21789, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_152 :
+    ltS210a_boxOk 8 ⟨21789, 21805, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_153 :
+    ltS210a_boxOk 8 ⟨21805, 21821, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_154 :
+    ltS210a_boxOk 8 ⟨21821, 21837, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_155 :
+    ltS210a_boxOk 8 ⟨21837, 21853, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_156 :
+    ltS210a_boxOk 8 ⟨21853, 21869, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_157 :
+    ltS210a_boxOk 8 ⟨21869, 21885, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_158 :
+    ltS210a_boxOk 8 ⟨21885, 21901, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_159 :
+    ltS210a_boxOk 8 ⟨21901, 21917, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_160 :
+    ltS210a_boxOk 8 ⟨21917, 21933, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_161 :
+    ltS210a_boxOk 8 ⟨21933, 21949, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_162 :
+    ltS210a_boxOk 8 ⟨21949, 21965, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_163 :
+    ltS210a_boxOk 8 ⟨21965, 21981, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_164 :
+    ltS210a_boxOk 8 ⟨21981, 21997, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_165 :
+    ltS210a_boxOk 8 ⟨21997, 22013, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_166 :
+    ltS210a_boxOk 8 ⟨22013, 22029, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_167 :
+    ltS210a_boxOk 8 ⟨22029, 22045, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_168 :
+    ltS210a_boxOk 8 ⟨22045, 22061, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_169 :
+    ltS210a_boxOk 8 ⟨22061, 22077, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_170 :
+    ltS210a_boxOk 8 ⟨22077, 22093, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_171 :
+    ltS210a_boxOk 8 ⟨22093, 22109, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_172 :
+    ltS210a_boxOk 8 ⟨22109, 22125, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_173 :
+    ltS210a_boxOk 8 ⟨22125, 22141, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_174 :
+    ltS210a_boxOk 8 ⟨22141, 22157, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_175 :
+    ltS210a_boxOk 8 ⟨22157, 22173, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_176 :
+    ltS210a_boxOk 8 ⟨22173, 22189, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_177 :
+    ltS210a_boxOk 8 ⟨22189, 22205, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_178 :
+    ltS210a_boxOk 8 ⟨22205, 22221, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_179 :
+    ltS210a_boxOk 8 ⟨22221, 22237, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_180 :
+    ltS210a_boxOk 8 ⟨22237, 22245, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_181 :
+    ltS210a_boxOk 8 ⟨22245, 22253, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_182 :
+    ltS210a_boxOk 8 ⟨22253, 22261, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_183 :
+    ltS210a_boxOk 8 ⟨22261, 22269, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_184 :
+    ltS210a_boxOk 8 ⟨22269, 22277, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_185 :
+    ltS210a_boxOk 8 ⟨22277, 22285, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_186 :
+    ltS210a_boxOk 8 ⟨22285, 22293, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_187 :
+    ltS210a_boxOk 8 ⟨22293, 22301, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_188 :
+    ltS210a_boxOk 8 ⟨22301, 22309, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_189 :
+    ltS210a_boxOk 8 ⟨22309, 22317, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_190 :
+    ltS210a_boxOk 8 ⟨22317, 22325, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_191 :
+    ltS210a_boxOk 8 ⟨22325, 22333, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_192 :
+    ltS210a_boxOk 8 ⟨22333, 22341, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_193 :
+    ltS210a_boxOk 8 ⟨22341, 22349, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_194 :
+    ltS210a_boxOk 8 ⟨22349, 22357, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_195 :
+    ltS210a_boxOk 8 ⟨22357, 22365, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_196 :
+    ltS210a_boxOk 8 ⟨22365, 22373, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_197 :
+    ltS210a_boxOk 8 ⟨22373, 22381, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_198 :
+    ltS210a_boxOk 8 ⟨22381, 22389, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_199 :
+    ltS210a_boxOk 8 ⟨22389, 22397, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_200 :
+    ltS210a_boxOk 8 ⟨22397, 22405, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_201 :
+    ltS210a_boxOk 8 ⟨22405, 22413, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_202 :
+    ltS210a_boxOk 8 ⟨22413, 22421, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_203 :
+    ltS210a_boxOk 8 ⟨22421, 22429, 2048, 25, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_204 :
+    ltS210a_boxOk 8 ⟨22429, 22437, 2048, 25, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_205 :
+    ltS210a_boxOk 8 ⟨22437, 22445, 2048, 25, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_206 :
+    ltS210a_boxOk 8 ⟨22445, 22453, 2048, 25, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_207 :
+    ltS210a_boxOk 8 ⟨22453, 22461, 2048, 25, 9, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_208 :
+    ltS210a_boxOk 8 ⟨22461, 22469, 2048, 25, 9, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_209 :
+    ltS210a_boxOk 8 ⟨22469, 22477, 2048, 25, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_210 :
+    ltS210a_boxOk 8 ⟨22477, 22485, 2048, 25, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_211 :
+    ltS210a_boxOk 8 ⟨22485, 22493, 2048, 25, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_212 :
+    ltS210a_boxOk 8 ⟨22493, 22501, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_213 :
+    ltS210a_boxOk 8 ⟨22501, 22509, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_214 :
+    ltS210a_boxOk 8 ⟨22509, 22517, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_215 :
+    ltS210a_boxOk 8 ⟨22517, 22525, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_216 :
+    ltS210a_boxOk 8 ⟨22525, 22533, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_217 :
+    ltS210a_boxOk 8 ⟨22533, 22541, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_218 :
+    ltS210a_boxOk 8 ⟨22541, 22549, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_219 :
+    ltS210a_boxOk 8 ⟨22549, 22557, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_220 :
+    ltS210a_boxOk 8 ⟨22557, 22565, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_221 :
+    ltS210a_boxOk 8 ⟨22565, 22573, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_222 :
+    ltS210a_boxOk 8 ⟨22573, 22581, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_223 :
+    ltS210a_boxOk 8 ⟨22581, 22589, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_224 :
+    ltS210a_boxOk 8 ⟨22589, 22597, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_225 :
+    ltS210a_boxOk 8 ⟨22597, 22605, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_226 :
+    ltS210a_boxOk 8 ⟨22605, 22613, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_227 :
+    ltS210a_boxOk 8 ⟨22613, 22621, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_228 :
+    ltS210a_boxOk 8 ⟨22621, 22629, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_229 :
+    ltS210a_boxOk 8 ⟨22629, 22637, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_230 :
+    ltS210a_boxOk 8 ⟨22637, 22645, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_231 :
+    ltS210a_boxOk 8 ⟨22645, 22653, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_232 :
+    ltS210a_boxOk 8 ⟨22653, 22661, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_233 :
+    ltS210a_boxOk 8 ⟨22661, 22677, 2048, 25, 8, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_234 :
+    ltS210a_boxOk 8 ⟨22677, 22693, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_235 :
+    ltS210a_boxOk 8 ⟨22693, 22709, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_236 :
+    ltS210a_boxOk 8 ⟨22709, 22725, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_237 :
+    ltS210a_boxOk 8 ⟨22725, 22741, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_238 :
+    ltS210a_boxOk 8 ⟨22741, 22757, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_239 :
+    ltS210a_boxOk 8 ⟨22757, 22773, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_240 :
+    ltS210a_boxOk 8 ⟨22773, 22789, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_241 :
+    ltS210a_boxOk 8 ⟨22789, 22805, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_242 :
+    ltS210a_boxOk 8 ⟨22805, 22821, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_243 :
+    ltS210a_boxOk 8 ⟨22821, 22837, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_244 :
+    ltS210a_boxOk 8 ⟨22837, 22853, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_245 :
+    ltS210a_boxOk 8 ⟨22853, 22869, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_246 :
+    ltS210a_boxOk 8 ⟨22869, 22885, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_247 :
+    ltS210a_boxOk 8 ⟨22885, 22901, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_248 :
+    ltS210a_boxOk 8 ⟨22901, 22917, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_249 :
+    ltS210a_boxOk 8 ⟨22917, 22933, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_250 :
+    ltS210a_boxOk 8 ⟨22933, 22949, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_251 :
+    ltS210a_boxOk 8 ⟨22949, 22965, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_252 :
+    ltS210a_boxOk 8 ⟨22965, 22981, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_253 :
+    ltS210a_boxOk 8 ⟨22981, 22997, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_254 :
+    ltS210a_boxOk 8 ⟨22997, 23013, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_255 :
+    ltS210a_boxOk 8 ⟨23013, 23029, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_256 :
+    ltS210a_boxOk 8 ⟨23029, 23061, 2048, 25, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_257 :
+    ltS210a_boxOk 8 ⟨23061, 23093, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_258 :
+    ltS210a_boxOk 8 ⟨23093, 23125, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_259 :
+    ltS210a_boxOk 8 ⟨23125, 23157, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_260 :
+    ltS210a_boxOk 8 ⟨23157, 23189, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_261 :
+    ltS210a_boxOk 8 ⟨23189, 23221, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_262 :
+    ltS210a_boxOk 8 ⟨23221, 23253, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_263 :
+    ltS210a_boxOk 8 ⟨23253, 23285, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_264 :
+    ltS210a_boxOk 8 ⟨23285, 23317, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_265 :
+    ltS210a_boxOk 8 ⟨23317, 23349, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_266 :
+    ltS210a_boxOk 8 ⟨23349, 23381, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_267 :
+    ltS210a_boxOk 8 ⟨23381, 23413, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_268 :
+    ltS210a_boxOk 8 ⟨23413, 23445, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_269 :
+    ltS210a_boxOk 8 ⟨23445, 23477, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_270 :
+    ltS210a_boxOk 8 ⟨23477, 23509, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_271 :
+    ltS210a_boxOk 8 ⟨23509, 23541, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_272 :
+    ltS210a_boxOk 8 ⟨23541, 23573, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_273 :
+    ltS210a_boxOk 8 ⟨23573, 23605, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_274 :
+    ltS210a_boxOk 8 ⟨23605, 23637, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_275 :
+    ltS210a_boxOk 8 ⟨23637, 23669, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_276 :
+    ltS210a_boxOk 8 ⟨23669, 23701, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_277 :
+    ltS210a_boxOk 8 ⟨23701, 23733, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_278 :
+    ltS210a_boxOk 8 ⟨23733, 23765, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_279 :
+    ltS210a_boxOk 8 ⟨23765, 23797, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_280 :
+    ltS210a_boxOk 8 ⟨23797, 23829, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_281 :
+    ltS210a_boxOk 8 ⟨23829, 23861, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_282 :
+    ltS210a_boxOk 8 ⟨23861, 23893, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_283 :
+    ltS210a_boxOk 8 ⟨23893, 23925, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_284 :
+    ltS210a_boxOk 8 ⟨23925, 23957, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_285 :
+    ltS210a_boxOk 8 ⟨23957, 24021, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_286 :
+    ltS210a_boxOk 8 ⟨24021, 24085, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_287 :
+    ltS210a_boxOk 8 ⟨24085, 24149, 2048, 25, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_288 :
+    ltS210a_boxOk 8 ⟨24149, 24213, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_289 :
+    ltS210a_boxOk 8 ⟨24213, 24277, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_290 :
+    ltS210a_boxOk 8 ⟨24277, 24341, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_291 :
+    ltS210a_boxOk 8 ⟨24341, 24405, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_292 :
+    ltS210a_boxOk 8 ⟨24405, 24469, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_293 :
+    ltS210a_boxOk 8 ⟨24469, 24533, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_294 :
+    ltS210a_boxOk 8 ⟨24533, 24597, 2048, 25, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_295 :
+    ltS210a_boxOk 8 ⟨24597, 24661, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_296 :
+    ltS210a_boxOk 8 ⟨24661, 24725, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_297 :
+    ltS210a_boxOk 8 ⟨24725, 24789, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_298 :
+    ltS210a_boxOk 8 ⟨24789, 24853, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_299 :
+    ltS210a_boxOk 8 ⟨24853, 24917, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_300 :
+    ltS210a_boxOk 8 ⟨24917, 24981, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_301 :
+    ltS210a_boxOk 8 ⟨24981, 25045, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_302 :
+    ltS210a_boxOk 8 ⟨25045, 25109, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_303 :
+    ltS210a_boxOk 8 ⟨25109, 25173, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_304 :
+    ltS210a_boxOk 8 ⟨25173, 25237, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_305 :
+    ltS210a_boxOk 8 ⟨25237, 25301, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_306 :
+    ltS210a_boxOk 8 ⟨25301, 25365, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_307 :
+    ltS210a_boxOk 8 ⟨25365, 25429, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_308 :
+    ltS210a_boxOk 8 ⟨25429, 25493, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_309 :
+    ltS210a_boxOk 8 ⟨25493, 25557, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_310 :
+    ltS210a_boxOk 8 ⟨25557, 25621, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_311 :
+    ltS210a_boxOk 8 ⟨25621, 25685, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_312 :
+    ltS210a_boxOk 8 ⟨25685, 25749, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_313 :
+    ltS210a_boxOk 8 ⟨25749, 25813, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_314 :
+    ltS210a_boxOk 8 ⟨25813, 25877, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_315 :
+    ltS210a_boxOk 8 ⟨25877, 25941, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_316 :
+    ltS210a_boxOk 8 ⟨25941, 26005, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_317 :
+    ltS210a_boxOk 8 ⟨26005, 26133, 2048, 24, 7, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_318 :
+    ltS210a_boxOk 8 ⟨26133, 26261, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_319 :
+    ltS210a_boxOk 8 ⟨26261, 26389, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_320 :
+    ltS210a_boxOk 8 ⟨26389, 26517, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_321 :
+    ltS210a_boxOk 8 ⟨26517, 26645, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_322 :
+    ltS210a_boxOk 8 ⟨26645, 26773, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_323 :
+    ltS210a_boxOk 8 ⟨26773, 26901, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_324 :
+    ltS210a_boxOk 8 ⟨26901, 27029, 2048, 24, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_325 :
+    ltS210a_boxOk 8 ⟨27029, 27157, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_326 :
+    ltS210a_boxOk 8 ⟨27157, 27285, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_327 :
+    ltS210a_boxOk 8 ⟨27285, 27413, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_328 :
+    ltS210a_boxOk 8 ⟨27413, 27541, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_329 :
+    ltS210a_boxOk 8 ⟨27541, 27669, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_330 :
+    ltS210a_boxOk 8 ⟨27669, 27797, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_331 :
+    ltS210a_boxOk 8 ⟨27797, 27925, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_332 :
+    ltS210a_boxOk 8 ⟨27925, 28053, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_333 :
+    ltS210a_boxOk 8 ⟨28053, 28181, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_334 :
+    ltS210a_boxOk 8 ⟨28181, 28309, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_335 :
+    ltS210a_boxOk 8 ⟨28309, 28437, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_336 :
+    ltS210a_boxOk 8 ⟨28437, 28565, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_337 :
+    ltS210a_boxOk 8 ⟨28565, 28693, 2048, 24, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_338 :
+    ltS210a_boxOk 8 ⟨28693, 28821, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_339 :
+    ltS210a_boxOk 8 ⟨28821, 28949, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_340 :
+    ltS210a_boxOk 8 ⟨28949, 29077, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_341 :
+    ltS210a_boxOk 8 ⟨29077, 29205, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_342 :
+    ltS210a_boxOk 8 ⟨29205, 29333, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_343 :
+    ltS210a_boxOk 8 ⟨29333, 29461, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_344 :
+    ltS210a_boxOk 8 ⟨29461, 29589, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_345 :
+    ltS210a_boxOk 8 ⟨29589, 29717, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_346 :
+    ltS210a_boxOk 8 ⟨29717, 29845, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_347 :
+    ltS210a_boxOk 8 ⟨29845, 29973, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_348 :
+    ltS210a_boxOk 8 ⟨29973, 30101, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_349 :
+    ltS210a_boxOk 8 ⟨30101, 30229, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_350 :
+    ltS210a_boxOk 8 ⟨30229, 30485, 2048, 23, 6, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_351 :
+    ltS210a_boxOk 8 ⟨30485, 30741, 2048, 23, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_352 :
+    ltS210a_boxOk 8 ⟨30741, 30997, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_353 :
+    ltS210a_boxOk 8 ⟨30997, 31253, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_354 :
+    ltS210a_boxOk 8 ⟨31253, 31509, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_355 :
+    ltS210a_boxOk 8 ⟨31509, 31765, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_356 :
+    ltS210a_boxOk 8 ⟨31765, 32021, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_357 :
+    ltS210a_boxOk 8 ⟨32021, 32277, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_358 :
+    ltS210a_boxOk 8 ⟨32277, 32533, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_359 :
+    ltS210a_boxOk 8 ⟨32533, 32789, 2048, 23, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_360 :
+    ltS210a_boxOk 8 ⟨32789, 33045, 2048, 22, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_361 :
+    ltS210a_boxOk 8 ⟨33045, 33301, 2048, 22, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_362 :
+    ltS210a_boxOk 8 ⟨33301, 33557, 2048, 22, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_363 :
+    ltS210a_boxOk 8 ⟨33557, 33813, 2048, 22, 5, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_364 :
+    ltS210a_boxOk 8 ⟨33813, 34069, 2048, 22, 4, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_365 :
+    ltS210a_boxOk 8 ⟨34069, 34325, 2048, 22, 4, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_366 :
+    ltS210a_boxOk 8 ⟨34325, 34581, 2048, 22, 4, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_367 :
+    ltS210a_boxOk 8 ⟨34581, 34837, 2048, 22, 4, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_368 :
+    ltS210a_boxOk 8 ⟨34837, 35093, 2048, 22, 4, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_369 :
+    ltS210a_boxOk 8 ⟨35093, 35349, 2048, 22, 4, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_370 :
+    ltS210a_boxOk 8 ⟨35349, 35605, 2048, 22, 4, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_371 :
+    ltS210a_boxOk 8 ⟨35605, 35861, 2048, 22, 4, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_372 :
+    ltS210a_boxOk 8 ⟨35861, 36117, 2048, 22, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_373 :
+    ltS210a_boxOk 8 ⟨36117, 36373, 2048, 22, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_374 :
+    ltS210a_boxOk 8 ⟨36373, 36629, 2048, 22, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_375 :
+    ltS210a_boxOk 8 ⟨36629, 36885, 2048, 22, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_376 :
+    ltS210a_boxOk 8 ⟨36885, 37141, 2048, 21, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_377 :
+    ltS210a_boxOk 8 ⟨37141, 37397, 2048, 21, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_378 :
+    ltS210a_boxOk 8 ⟨37397, 37909, 2048, 21, 5, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_379 :
+    ltS210a_boxOk 8 ⟨37909, 38421, 2048, 21, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_380 :
+    ltS210a_boxOk 8 ⟨38421, 38933, 2048, 21, 5, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_381 :
+    ltS210a_boxOk 8 ⟨38933, 39445, 2048, 21, 4, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_382 :
+    ltS210a_boxOk 8 ⟨39445, 39957, 2048, 21, 4, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_383 :
+    ltS210a_boxOk 8 ⟨39957, 40469, 2048, 21, 4, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_384 :
+    ltS210a_boxOk 8 ⟨40469, 40981, 2048, 21, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_385 :
+    ltS210a_boxOk 8 ⟨40981, 41493, 2048, 20, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_386 :
+    ltS210a_boxOk 8 ⟨41493, 42005, 2048, 20, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_387 :
+    ltS210a_boxOk 8 ⟨42005, 42517, 2048, 20, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_388 :
+    ltS210a_boxOk 8 ⟨42517, 43029, 2048, 20, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_389 :
+    ltS210a_boxOk 8 ⟨43029, 43541, 2048, 20, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_390 :
+    ltS210a_boxOk 8 ⟨43541, 44053, 2048, 20, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_391 :
+    ltS210a_boxOk 8 ⟨44053, 44565, 2048, 20, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_392 :
+    ltS210a_boxOk 8 ⟨44565, 45077, 2048, 20, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_393 :
+    ltS210a_boxOk 8 ⟨45077, 45589, 2048, 19, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_394 :
+    ltS210a_boxOk 8 ⟨45589, 46101, 2048, 19, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_395 :
+    ltS210a_boxOk 8 ⟨46101, 46613, 2048, 19, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_396 :
+    ltS210a_boxOk 8 ⟨46613, 47125, 2048, 19, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_397 :
+    ltS210a_boxOk 8 ⟨47125, 47637, 2048, 19, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_398 :
+    ltS210a_boxOk 8 ⟨47637, 48149, 2048, 19, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_399 :
+    ltS210a_boxOk 8 ⟨48149, 48661, 2048, 19, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_400 :
+    ltS210a_boxOk 8 ⟨48661, 49173, 2048, 19, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_401 :
+    ltS210a_boxOk 8 ⟨49173, 50197, 2048, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_402 :
+    ltS210a_boxOk 8 ⟨50197, 51221, 2048, 18, 4, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_403 :
+    ltS210a_boxOk 8 ⟨51221, 52245, 2048, 18, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_404 :
+    ltS210a_boxOk 8 ⟨52245, 53269, 2048, 18, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_405 :
+    ltS210a_boxOk 8 ⟨53269, 54293, 2048, 17, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_406 :
+    ltS210a_boxOk 8 ⟨54293, 55317, 2048, 17, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_407 :
+    ltS210a_boxOk 8 ⟨55317, 56341, 2048, 17, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_408 :
+    ltS210a_boxOk 8 ⟨56341, 57365, 2048, 17, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_409 :
+    ltS210a_boxOk 8 ⟨57365, 58389, 2048, 16, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_410 :
+    ltS210a_boxOk 8 ⟨58389, 59413, 2048, 16, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_411 :
+    ltS210a_boxOk 8 ⟨59413, 60437, 2048, 16, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_412 :
+    ltS210a_boxOk 8 ⟨60437, 61461, 2048, 16, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_413 :
+    ltS210a_boxOk 8 ⟨61461, 62485, 2048, 15, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_414 :
+    ltS210a_boxOk 8 ⟨62485, 63509, 2048, 15, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_415 :
+    ltS210a_boxOk 8 ⟨63509, 64533, 2048, 15, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_416 :
+    ltS210a_boxOk 8 ⟨64533, 65557, 2048, 15, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_417 :
+    ltS210a_boxOk 8 ⟨65557, 66581, 2048, 14, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_418 :
+    ltS210a_boxOk 8 ⟨66581, 67605, 2048, 14, 2, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_419 :
+    ltS210a_boxOk 8 ⟨67605, 68629, 2048, 14, 2, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_420 :
+    ltS210a_boxOk 8 ⟨68629, 69653, 2048, 14, 2, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_421 :
+    ltS210a_boxOk 8 ⟨69653, 70677, 2048, 13, 2, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_422 :
+    ltS210a_boxOk 8 ⟨70677, 72725, 2048, 13, 4, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_423 :
+    ltS210a_boxOk 8 ⟨72725, 74773, 2048, 13, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_424 :
+    ltS210a_boxOk 8 ⟨74773, 76821, 2048, 12, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_425 :
+    ltS210a_boxOk 8 ⟨76821, 78869, 2048, 12, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_426 :
+    ltS210a_boxOk 8 ⟨78869, 80917, 2048, 11, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_427 :
+    ltS210a_boxOk 8 ⟨80917, 82965, 2048, 11, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_428 :
+    ltS210a_boxOk 8 ⟨82965, 85013, 2048, 10, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_429 :
+    ltS210a_boxOk 8 ⟨85013, 87061, 2048, 10, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_430 :
+    ltS210a_boxOk 8 ⟨87061, 89109, 2048, 9, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_431 :
+    ltS210a_boxOk 8 ⟨89109, 91157, 2048, 9, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_432 :
+    ltS210a_boxOk 8 ⟨91157, 93205, 2048, 8, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_433 :
+    ltS210a_boxOk 8 ⟨93205, 95253, 2048, 8, 2, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_434 :
+    ltS210a_boxOk 8 ⟨95253, 97301, 2048, 7, 2, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_435 :
+    ltS210a_boxOk 8 ⟨97301, 99349, 2048, 7, 2, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_436 :
+    ltS210a_boxOk 8 ⟨99349, 101397, 2048, 6, 2, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_437 :
+    ltS210a_boxOk 8 ⟨101397, 103445, 2048, 6, 2, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_438 :
+    ltS210a_boxOk 8 ⟨103445, 105493, 2048, 5, 2, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_439 :
+    ltS210a_boxOk 8 ⟨105493, 107541, 2048, 5, 2, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_440 :
+    ltS210a_boxOk 8 ⟨107541, 109589, 2048, 4, 2, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_441 :
+    ltS210a_boxOk 8 ⟨109589, 111637, 2048, 4, 2, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_442 :
+    ltS210a_boxOk 8 ⟨111637, 113685, 2048, 3, 2, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_443 :
+    ltS210a_boxOk 8 ⟨113685, 117781, 2048, 3, 3, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_444 :
+    ltS210a_boxOk 8 ⟨235562, 240661, 4096, 2, 2, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_445 :
+    ltS210a_boxOk 8 ⟨240661, 245760, 4096, 1, 1, 0⟩ = true := by
+  decide +kernel
+private theorem ltS210a_sp8_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      8 60 1
+      18893 2048 rest = true) :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      8 60 1
+      9 1 (ltS210a_sp8_boxes_c0 ++ rest) = true :=
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_0 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_1 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_2 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_3 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_4 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_5 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_6 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_7 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_8 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_9 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_10 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_11 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_12 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_13 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_14 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_15 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_16 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_17 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_18 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_19 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_20 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_21 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_22 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_23 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_24 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_25 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_26 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_27 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_28 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_29 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_30 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_31 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_32 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_33 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_34 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_35 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_36 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_37 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_38 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_39 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_40 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_41 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_42 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_43 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_44 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_45 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_46 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_47 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_48 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_49 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_50 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_51 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_52 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_53 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_54 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_55 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_56 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_57 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_58 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_59 <|
+  hr
+private theorem ltS210a_sp8_ok_s1 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      8 60 1
+      20797 2048 rest = true) :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      8 60 1
+      18893 2048 (ltS210a_sp8_boxes_c1 ++ rest) = true :=
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_60 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_61 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_62 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_63 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_64 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_65 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_66 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_67 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_68 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_69 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_70 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_71 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_72 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_73 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_74 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_75 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_76 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_77 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_78 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_79 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_80 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_81 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_82 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_83 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_84 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_85 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_86 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_87 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_88 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_89 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_90 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_91 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_92 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_93 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_94 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_95 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_96 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_97 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_98 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_99 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_100 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_101 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_102 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_103 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_104 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_105 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_106 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_107 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_108 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_109 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_110 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_111 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_112 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_113 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_114 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_115 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_116 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_117 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_118 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_119 <|
+  hr
+private theorem ltS210a_sp8_ok_s2 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      8 60 1
+      22237 2048 rest = true) :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      8 60 1
+      20797 2048 (ltS210a_sp8_boxes_c2 ++ rest) = true :=
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_120 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_121 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_122 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_123 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_124 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_125 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_126 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_127 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_128 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_129 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_130 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_131 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_132 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_133 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_134 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_135 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_136 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_137 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_138 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_139 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_140 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_141 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_142 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_143 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_144 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_145 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_146 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_147 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_148 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_149 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_150 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_151 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_152 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_153 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_154 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_155 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_156 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_157 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_158 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_159 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_160 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_161 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_162 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_163 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_164 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_165 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_166 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_167 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_168 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_169 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_170 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_171 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_172 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_173 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_174 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_175 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_176 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_177 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_178 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_179 <|
+  hr
+private theorem ltS210a_sp8_ok_s3 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      8 60 1
+      22773 2048 rest = true) :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      8 60 1
+      22237 2048 (ltS210a_sp8_boxes_c3 ++ rest) = true :=
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_180 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_181 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_182 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_183 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_184 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_185 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_186 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_187 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_188 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_189 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_190 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_191 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_192 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_193 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_194 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_195 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_196 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_197 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_198 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_199 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_200 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_201 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_202 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_203 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_204 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_205 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_206 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_207 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_208 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_209 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_210 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_211 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_212 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_213 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_214 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_215 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_216 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_217 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_218 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_219 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_220 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_221 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_222 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_223 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_224 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_225 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_226 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_227 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_228 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_229 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_230 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_231 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_232 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_233 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_234 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_235 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_236 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_237 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_238 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_239 <|
+  hr
+private theorem ltS210a_sp8_ok_s4 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      8 60 1
+      24917 2048 rest = true) :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      8 60 1
+      22773 2048 (ltS210a_sp8_boxes_c4 ++ rest) = true :=
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_240 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_241 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_242 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_243 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_244 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_245 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_246 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_247 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_248 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_249 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_250 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_251 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_252 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_253 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_254 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_255 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_256 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_257 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_258 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_259 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_260 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_261 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_262 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_263 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_264 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_265 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_266 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_267 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_268 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_269 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_270 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_271 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_272 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_273 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_274 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_275 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_276 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_277 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_278 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_279 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_280 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_281 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_282 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_283 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_284 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_285 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_286 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_287 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_288 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_289 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_290 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_291 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_292 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_293 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_294 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_295 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_296 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_297 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_298 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_299 <|
+  hr
+private theorem ltS210a_sp8_ok_s5 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      8 60 1
+      32789 2048 rest = true) :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      8 60 1
+      24917 2048 (ltS210a_sp8_boxes_c5 ++ rest) = true :=
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_300 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_301 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_302 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_303 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_304 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_305 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_306 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_307 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_308 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_309 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_310 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_311 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_312 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_313 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_314 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_315 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_316 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_317 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_318 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_319 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_320 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_321 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_322 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_323 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_324 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_325 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_326 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_327 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_328 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_329 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_330 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_331 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_332 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_333 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_334 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_335 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_336 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_337 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_338 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_339 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_340 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_341 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_342 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_343 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_344 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_345 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_346 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_347 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_348 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_349 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_350 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_351 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_352 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_353 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_354 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_355 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_356 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_357 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_358 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_359 <|
+  hr
+private theorem ltS210a_sp8_ok_s6 {rest : List EvenFastBox}
+    (hr :
+      checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      8 60 1
+      68629 2048 rest = true) :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      8 60 1
+      32789 2048 (ltS210a_sp8_boxes_c6 ++ rest) = true :=
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_360 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_361 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_362 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_363 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_364 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_365 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_366 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_367 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_368 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_369 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_370 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_371 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_372 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_373 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_374 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_375 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_376 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_377 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_378 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_379 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_380 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_381 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_382 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_383 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_384 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_385 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_386 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_387 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_388 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_389 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_390 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_391 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_392 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_393 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_394 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_395 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_396 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_397 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_398 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_399 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_400 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_401 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_402 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_403 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_404 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_405 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_406 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_407 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_408 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_409 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_410 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_411 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_412 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_413 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_414 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_415 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_416 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_417 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_418 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_419 <|
+  hr
+private theorem ltS210a_sp8_ok_last :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      8 60 1
+      68629 2048 ltS210a_sp8_boxes_c7 = true :=
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_420 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_421 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_422 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_423 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_424 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_425 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_426 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_427 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_428 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_429 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_430 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_431 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_432 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_433 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_434 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_435 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_436 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_437 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_438 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_439 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_440 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_441 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_442 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_443 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_444 <|
+  checkSingleSpinBoxesFast_cons (by decide) (by decide) ltS210a_sp8_445 <|
+  checkSingleSpinBoxesFast_nil (by decide)
+theorem ltS210a_sp8_ok :
+    checkSingleSpinBoxesFast s35_scale 15 s35_sqrt2I
+      ltS210a_m11 ltS210a_m11Col ltS210a_hsI
+      8 60 1
+      9 1 ltS210a_sp8_boxes = true :=
+  ltS210a_sp8_ok_s0 <|
+  ltS210a_sp8_ok_s1 <|
+  ltS210a_sp8_ok_s2 <|
+  ltS210a_sp8_ok_s3 <|
+  ltS210a_sp8_ok_s4 <|
+  ltS210a_sp8_ok_s5 <|
+  ltS210a_sp8_ok_s6 <|
+  ltS210a_sp8_ok_last
+
+
+end Bootstrap3D
+end Criticality
+end Ising
+end StatMech

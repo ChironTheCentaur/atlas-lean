@@ -1,0 +1,262 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM1CapSl2Core
+
+/-!
+# Mixed Even Continuum Chunk 9 for `[0.501828125, 0.501875] x [1.1205, 1.1355]` (`P46-C2b-7`)
+
+Even spins `ℓ ∈ [18..20]` for `lm1CapSl2` (`Λ = 9`).
+-/
+
+@[expose] public section
+
+namespace StatMech
+namespace Ising
+namespace Criticality
+namespace Bootstrap3D
+
+open Bootstrap
+
+private theorem lm1CapSl2_ev18_0 :
+    lm1CapSl2_evBoxOk 18 ⟨38, 39, 2, 11, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_1 :
+    lm1CapSl2_evBoxOk 18 ⟨39, 40, 2, 11, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_2 :
+    lm1CapSl2_evBoxOk 18 ⟨40, 41, 2, 10, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_3 :
+    lm1CapSl2_evBoxOk 18 ⟨41, 42, 2, 10, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_4 :
+    lm1CapSl2_evBoxOk 18 ⟨42, 43, 2, 10, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_5 :
+    lm1CapSl2_evBoxOk 18 ⟨43, 44, 2, 10, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_6 :
+    lm1CapSl2_evBoxOk 18 ⟨44, 45, 2, 9, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_7 :
+    lm1CapSl2_evBoxOk 18 ⟨45, 46, 2, 9, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_8 :
+    lm1CapSl2_evBoxOk 18 ⟨46, 47, 2, 9, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_9 :
+    lm1CapSl2_evBoxOk 18 ⟨47, 48, 2, 9, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_10 :
+    lm1CapSl2_evBoxOk 18 ⟨48, 49, 2, 8, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_11 :
+    lm1CapSl2_evBoxOk 18 ⟨49, 50, 2, 8, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_12 :
+    lm1CapSl2_evBoxOk 18 ⟨50, 51, 2, 8, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_13 :
+    lm1CapSl2_evBoxOk 18 ⟨51, 52, 2, 8, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_14 :
+    lm1CapSl2_evBoxOk 18 ⟨52, 53, 2, 7, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_15 :
+    lm1CapSl2_evBoxOk 18 ⟨53, 54, 2, 7, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_16 :
+    lm1CapSl2_evBoxOk 18 ⟨54, 55, 2, 7, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_17 :
+    lm1CapSl2_evBoxOk 18 ⟨55, 56, 2, 7, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_18 :
+    lm1CapSl2_evBoxOk 18 ⟨28, 29, 1, 6, 4, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_19 :
+    lm1CapSl2_evBoxOk 18 ⟨29, 30, 1, 6, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_20 :
+    lm1CapSl2_evBoxOk 18 ⟨30, 31, 1, 5, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_21 :
+    lm1CapSl2_evBoxOk 18 ⟨31, 32, 1, 5, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_22 :
+    lm1CapSl2_evBoxOk 18 ⟨32, 33, 1, 4, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_23 :
+    lm1CapSl2_evBoxOk 18 ⟨33, 34, 1, 4, 3, 0⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_24 :
+    lm1CapSl2_evBoxOk 18 ⟨34, 35, 1, 3, 3, 0⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_25 :
+    lm1CapSl2_evBoxOk 18 ⟨35, 36, 1, 3, 3, 0⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_26 :
+    lm1CapSl2_evBoxOk 18 ⟨36, 37, 1, 2, 2, 0⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_27 :
+    lm1CapSl2_evBoxOk 18 ⟨37, 38, 1, 2, 2, 0⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_28 :
+    lm1CapSl2_evBoxOk 18 ⟨38, 39, 1, 1, 1, 0⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev18_29 :
+    lm1CapSl2_evBoxOk 18 ⟨39, 40, 1, 1, 1, 0⟩ = true := by
+  decide +kernel
+theorem lm1CapSl2_ev18_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1CapSl2_m11 lm1CapSl2_m12 lm1CapSl2_m22
+      lm1CapSl2_m11Col lm1CapSl2_m12Col lm1CapSl2_m22Col
+      lm1CapSl2_hsI lm1CapSl2_hσI lm1CapSl2_heI
+      18 40 1 19 1 lm1CapSl2_ev18_boxes = true :=
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_0 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_1 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_2 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_3 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_4 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_5 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_6 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_7 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_8 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_9 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_10 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_11 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_12 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_13 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_14 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_15 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_16 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_17 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_18 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_19 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_20 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_21 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_22 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_23 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_24 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_25 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_26 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_27 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_28 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev18_29 <|
+  checkEvenSpinBoxesFast_nil (by decide)
+
+private theorem lm1CapSl2_ev20_0 :
+    lm1CapSl2_evBoxOk 20 ⟨21, 22, 1, 10, 4, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_1 :
+    lm1CapSl2_evBoxOk 20 ⟨22, 23, 1, 9, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_2 :
+    lm1CapSl2_evBoxOk 20 ⟨23, 24, 1, 9, 4, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_3 :
+    lm1CapSl2_evBoxOk 20 ⟨48, 49, 2, 8, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_4 :
+    lm1CapSl2_evBoxOk 20 ⟨49, 50, 2, 8, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_5 :
+    lm1CapSl2_evBoxOk 20 ⟨50, 51, 2, 8, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_6 :
+    lm1CapSl2_evBoxOk 20 ⟨51, 52, 2, 8, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_7 :
+    lm1CapSl2_evBoxOk 20 ⟨52, 53, 2, 7, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_8 :
+    lm1CapSl2_evBoxOk 20 ⟨53, 54, 2, 7, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_9 :
+    lm1CapSl2_evBoxOk 20 ⟨54, 55, 2, 7, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_10 :
+    lm1CapSl2_evBoxOk 20 ⟨55, 56, 2, 7, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_11 :
+    lm1CapSl2_evBoxOk 20 ⟨56, 57, 2, 6, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_12 :
+    lm1CapSl2_evBoxOk 20 ⟨57, 58, 2, 6, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_13 :
+    lm1CapSl2_evBoxOk 20 ⟨58, 59, 2, 6, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_14 :
+    lm1CapSl2_evBoxOk 20 ⟨59, 61, 2, 6, 4, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_15 :
+    lm1CapSl2_evBoxOk 20 ⟨61, 63, 2, 5, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_16 :
+    lm1CapSl2_evBoxOk 20 ⟨63, 65, 2, 5, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_17 :
+    lm1CapSl2_evBoxOk 20 ⟨65, 67, 2, 4, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_18 :
+    lm1CapSl2_evBoxOk 20 ⟨67, 69, 2, 4, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_19 :
+    lm1CapSl2_evBoxOk 20 ⟨69, 71, 2, 3, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_20 :
+    lm1CapSl2_evBoxOk 20 ⟨71, 73, 2, 3, 3, 0⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_21 :
+    lm1CapSl2_evBoxOk 20 ⟨73, 75, 2, 2, 2, 0⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_22 :
+    lm1CapSl2_evBoxOk 20 ⟨75, 77, 2, 2, 2, 0⟩ = true := by
+  decide +kernel
+private theorem lm1CapSl2_ev20_23 :
+    lm1CapSl2_evBoxOk 20 ⟨77, 80, 2, 1, 1, 0⟩ = true := by
+  decide +kernel
+theorem lm1CapSl2_ev20_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm1CapSl2_m11 lm1CapSl2_m12 lm1CapSl2_m22
+      lm1CapSl2_m11Col lm1CapSl2_m12Col lm1CapSl2_m22Col
+      lm1CapSl2_hsI lm1CapSl2_hσI lm1CapSl2_heI
+      20 40 1 21 1 lm1CapSl2_ev20_boxes = true :=
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_0 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_1 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_2 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_3 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_4 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_5 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_6 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_7 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_8 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_9 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_10 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_11 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_12 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_13 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_14 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_15 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_16 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_17 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_18 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_19 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_20 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_21 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_22 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm1CapSl2_ev20_23 <|
+  checkEvenSpinBoxesFast_nil (by decide)
+
+
+end Bootstrap3D
+end Criticality
+end Ising
+end StatMech
