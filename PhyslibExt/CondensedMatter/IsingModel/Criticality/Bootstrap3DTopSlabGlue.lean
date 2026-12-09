@@ -38,38 +38,30 @@ theorem ising_top_rect_excluded.{u, v} :
   intro ds de hs0 hs1 he0 he1 hSys
   have hM := hSys.2.2.2
   rcases le_total ds ((10361 : ℝ) / 20000) with hs1 | hs0
-  ·
-    rcases le_total ds ((5177 : ℝ) / 10000) with hs1 | hs0
-    ·
-      rcases le_total ds ((10347 : ℝ) / 20000) with hs1 | hs0
-      ·
-        exact top_0_excluded.{u, v}
+  · rcases le_total ds ((5177 : ℝ) / 10000) with hs1 | hs0
+    · rcases le_total ds ((10347 : ℝ) / 20000) with hs1 | hs0
+      · exact top_0_excluded.{u, v}
           ((by norm_num : (10340 : ℝ) / 20000 ≤ (517 : ℝ) / 1000).trans hs0)
           hs1
           he0
           hM
-      ·
-        exact top_0b_excluded.{u, v}
+      · exact top_0b_excluded.{u, v}
           hs0
           (hs1.trans (by norm_num : (5177 : ℝ) / 10000 ≤ (10354 : ℝ) / 20000))
           he0
           hM
-    ·
-      exact top_1a_excluded.{u, v}
+    · exact top_1a_excluded.{u, v}
         ((by norm_num : (10354 : ℝ) / 20000 ≤ (5177 : ℝ) / 10000).trans hs0)
         hs1
         he0
         hM
-  ·
-    rcases le_total ds ((20729 : ℝ) / 40000) with hs1 | hs0
-    ·
-      exact top_1ba_excluded.{u, v}
+  · rcases le_total ds ((20729 : ℝ) / 40000) with hs1 | hs0
+    · exact top_1ba_excluded.{u, v}
         ((by norm_num : (20722 : ℝ) / 40000 ≤ (10361 : ℝ) / 20000).trans hs0)
         hs1
         he0
         hM
-    ·
-      exact top_1bb_excluded.{u, v}
+    · exact top_1bb_excluded.{u, v}
         hs0
         (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (20736 : ℝ) / 40000))
         he0
