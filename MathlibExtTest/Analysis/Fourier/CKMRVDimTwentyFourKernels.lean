@@ -91,4 +91,73 @@ info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.g3Plus_tau_S_smul'
 #guard_msgs (whitespace := lax) in
 #print axioms g3Plus_tau_S_smul
 
+/-! ### Concrete checks on the dimension-24 minus-sector CKMRV kernel laws -/
+
+example (τ w : ℍ) : PhiMinus (ModularGroup.S • τ) w = (τ : ℂ) ^ 12 * PhiMinus τ w :=
+  PhiMinus_tau_S_smul τ w
+
+example (τ w : ℍ) : PhiMinus ((1 : ℝ) +ᵥ τ) w = PhiMinus τ w + π * I * BMinusKer τ w :=
+  PhiMinus_tau_vadd_one τ w
+
+example (τ w : ℍ) : PhiMinus τ ((1 : ℝ) +ᵥ w) = -PhiMinus τ w :=
+  PhiMinus_z_vadd_one τ w
+
+example (τ w : ℍ) :
+    g3Minus τ ((1 : ℝ) +ᵥ w) + g3Minus τ ((-1 : ℝ) +ᵥ w) - 2 * g3Minus τ w = 2 * PhiMinus τ w :=
+  g3Minus_second_diff τ w
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.PhiMinus_tau_S_smul'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms PhiMinus_tau_S_smul
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.PhiMinus_tau_vadd_one'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms PhiMinus_tau_vadd_one
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.PhiMinus_z_vadd_one'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms PhiMinus_z_vadd_one
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.g3Minus_eq'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms g3Minus_eq
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.g3Minus_tau_S_smul'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms g3Minus_tau_S_smul
+
+/--
+info: 'MathlibExt.Analysis.Fourier.CKMRVDimTwentyFourKernels.g3Minus_second_diff'
+  depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms g3Minus_second_diff
+
 end MathlibExtTest.Analysis.Fourier.CKMRVDimTwentyFourKernels
