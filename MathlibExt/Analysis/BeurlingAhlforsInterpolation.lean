@@ -127,7 +127,7 @@ theorem eLpNorm_beurlingTransform_le_of_pairing {p q C : ℝ} (hp : 2 ≤ p)
       ENNReal.ofReal C * eLpNorm f (ENNReal.ofReal p) volume := by
   have hA : 0 ≤ C * (∫ w, ‖f w‖ ^ p) ^ (1 / p) :=
     mul_nonneg hC (Real.rpow_nonneg (integral_nonneg fun _ => by positivity) _)
-  have H := eLpNorm_le_of_forall_norm_integral_mul_conj_le hp hpq hA
+  have H := eLpNorm_le_of_forall_norm_integral_mul_conj_le (by linarith) hpq hA
     (continuous_beurlingTransform_of_smooth hf_supp hf_smooth) hpair
   rw [eLpNorm_eq_ofReal_integral (by linarith) hf_supp hf_smooth.continuous,
     ← ENNReal.ofReal_mul hC]
