@@ -24,7 +24,7 @@ needs, for the `Λ = 15` PDE-route island system `isingIslandSysPDE (isingMixedO
 
 The pure-kernel tiles landed so far (452 tile theorems) cover every part of the
 three slabs except the cells below: the top slab is fully covered, the bottom slab has
-6 uncovered cells and the left slab 9. Each cell is one field of `BottomSlabHoles` or
+8 uncovered cells and the left slab 14. Each cell is one field of `BottomSlabHoles` or
 `LeftSlabHoles` (emitted with the glue), stating that the `Λ = 15` mixed system has no solution
 there; `IslandHoles` bundles the two and the closure is proved from it, with no other
 assumption. Each tile push shrinks or removes cells when the glue is re-emitted, and once no
@@ -34,19 +34,26 @@ cell is left `isingIsland_enclosure_of_holes` becomes unconditional.
 | --- | --- | --- |
 | `BottomSlabHoles.hole0` | `[517/1000, 5177/10000]` | `[3317/2400, 174/125]` |
 | `BottomSlabHoles.hole1` | `[517/1000, 5177/10000]` | `[2787/2000, 697/500]` |
-| `BottomSlabHoles.hole2` | `[517/1000, 324/625]` | `[6/5, 11/8]` |
-| `BottomSlabHoles.hole3` | `[517/1000, 324/625]` | `[2791/2000, 7/5]` |
-| `BottomSlabHoles.hole4` | `[5177/10000, 324/625]` | `[3317/2400, 557/400]` |
-| `BottomSlabHoles.hole5` | `[5177/10000, 324/625]` | `[697/500, 2789/2000]` |
+| `BottomSlabHoles.hole2` | `[517/1000, 324/625]` | `[6/5, 33/25]` |
+| `BottomSlabHoles.hole3` | `[517/1000, 324/625]` | `[33/25, 11/8]` |
+| `BottomSlabHoles.hole4` | `[517/1000, 324/625]` | `[2791/2000, 7/5]` |
+| `BottomSlabHoles.hole5` | `[5177/10000, 324/625]` | `[3317/2400, 174/125]` |
+| `BottomSlabHoles.hole6` | `[5177/10000, 324/625]` | `[174/125, 557/400]` |
+| `BottomSlabHoles.hole7` | `[5177/10000, 324/625]` | `[697/500, 2789/2000]` |
 | `LeftSlabHoles.hole0` | `[253/500, 509/1000]` | `[93/80, 127/100]` |
-| `LeftSlabHoles.hole1` | `[253/500, 64/125]` | `[23/20, 93/80]` |
-| `LeftSlabHoles.hole2` | `[509/1000, 64/125]` | `[93/80, 133/100]` |
-| `LeftSlabHoles.hole3` | `[64/125, 517/1000]` | `[6/5, 267/200]` |
-| `LeftSlabHoles.hole4` | `[2057/4000, 103/200]` | `[171/125, 2199/1600]` |
-| `LeftSlabHoles.hole5` | `[103/200, 129/250]` | `[4367/3200, 2739/2000]` |
-| `LeftSlabHoles.hole6` | `[103/200, 517/1000]` | `[267/200, 34/25]` |
-| `LeftSlabHoles.hole7` | `[103/200, 517/1000]` | `[2739/2000, 141/100]` |
-| `LeftSlabHoles.hole8` | `[129/250, 517/1000]` | `[1093/800, 2739/2000]` |
+| `LeftSlabHoles.hole1` | `[253/500, 509/1000]` | `[23/20, 93/80]` |
+| `LeftSlabHoles.hole2` | `[509/1000, 64/125]` | `[23/20, 93/80]` |
+| `LeftSlabHoles.hole3` | `[509/1000, 64/125]` | `[93/80, 31/25]` |
+| `LeftSlabHoles.hole4` | `[509/1000, 64/125]` | `[31/25, 133/100]` |
+| `LeftSlabHoles.hole5` | `[64/125, 103/200]` | `[6/5, 129/100]` |
+| `LeftSlabHoles.hole6` | `[64/125, 103/200]` | `[129/100, 267/200]` |
+| `LeftSlabHoles.hole7` | `[103/200, 517/1000]` | `[6/5, 32/25]` |
+| `LeftSlabHoles.hole8` | `[103/200, 517/1000]` | `[32/25, 267/200]` |
+| `LeftSlabHoles.hole9` | `[2057/4000, 103/200]` | `[171/125, 2199/1600]` |
+| `LeftSlabHoles.hole10` | `[103/200, 129/250]` | `[4367/3200, 2739/2000]` |
+| `LeftSlabHoles.hole11` | `[103/200, 517/1000]` | `[267/200, 34/25]` |
+| `LeftSlabHoles.hole12` | `[103/200, 517/1000]` | `[2739/2000, 141/100]` |
+| `LeftSlabHoles.hole13` | `[129/250, 517/1000]` | `[1093/800, 2739/2000]` |
 
 ## 2. Main results
 
@@ -54,8 +61,8 @@ cell is left `isingIsland_enclosure_of_holes` becomes unconditional.
 * `IslandHoles`, `ising_left_slab_of_holes`, `ising_bottom_slab_of_holes`,
   `ising_top_slab_excluded`.
 * `isingIsland_enclosure_of_holes`, `isingIsland_capstone_of_holes`.
-* `IslandIneqs`, `isingIsland_capstone_of_ineqs`: the same cells as explicit functional
-  inequalities (`Bootstrap3DCellFunctional`), Alpöge-style open hypotheses.
+* The same cells as explicit functional inequalities for their SDPB functionals:
+  `Bootstrap3DIslandCellIneqs`.
 -/
 
 @[expose] public section
@@ -133,21 +140,6 @@ theorem isingIsland_capstone_of_holes.{u, v} (P : IslandHoles.{u, v}) {ds de : �
       (5 / 8 < isingNu de ∧ isingNu de < 40 / 63) :=
   isingIslandBoxPDE_capstone (ising_left_slab_of_holes P) (ising_bottom_slab_of_holes P)
     ising_top_slab_excluded.{u, v} hS
-
-/-- The uncovered cells in inequality form (`CellFunctionalIneq`): on each cell, some order-11
-dual functional satisfies the explicit positivity inequalities. -/
-structure IslandIneqs : Prop where
-  left : LeftSlabIneqs
-  bottom : BottomSlabIneqs
-
-/-- **3D Ising critical exponents from explicit functional inequalities on the uncovered
-cells:** `17/500 < η < 39/1000`, `η ≤ 46/1250` and `5/8 < ν < 40/63`, given only that each cell
-of `IslandIneqs` carries a dual functional satisfying `CellFunctionalIneq`. -/
-theorem isingIsland_capstone_of_ineqs.{u, v} (I : IslandIneqs) {ds de : ℝ}
-    (hS : isingIslandSysPDE (isingMixedODE.{u, v} 15 (by decide)) ds de) :
-    (17 / 500 < isingEta ds ∧ isingEta ds < 39 / 1000 ∧ isingEta ds ≤ 46 / 1250) ∧
-      (5 / 8 < isingNu de ∧ isingNu de < 40 / 63) :=
-  isingIsland_capstone_of_holes ⟨I.left.toHoles, I.bottom.toHoles⟩ hS
 
 end Bootstrap3D
 end Criticality

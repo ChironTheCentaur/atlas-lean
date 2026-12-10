@@ -9,7 +9,7 @@ LICENSE file in the root directory of this source tree.
 module
 
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DIslandClosure
-public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DCellFunctional
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DIslandCellIneqs
 public import Mathlib
 
 /-!
@@ -59,20 +59,28 @@ that system. -/
 example :
     SlabExcluded isingCenterPoint (517 / 1000) (5177 / 10000) (3317 / 2400) (174 / 125) ∧
       SlabExcluded isingCenterPoint (517 / 1000) (5177 / 10000) (2787 / 2000) (697 / 500) ∧
-      SlabExcluded isingCenterPoint (517 / 1000) (324 / 625) (6 / 5) (11 / 8) ∧
+      SlabExcluded isingCenterPoint (517 / 1000) (324 / 625) (6 / 5) (33 / 25) ∧
+      SlabExcluded isingCenterPoint (517 / 1000) (324 / 625) (33 / 25) (11 / 8) ∧
       SlabExcluded isingCenterPoint (517 / 1000) (324 / 625) (2791 / 2000) (7 / 5) ∧
-      SlabExcluded isingCenterPoint (5177 / 10000) (324 / 625) (3317 / 2400) (557 / 400) ∧
+      SlabExcluded isingCenterPoint (5177 / 10000) (324 / 625) (3317 / 2400) (174 / 125) ∧
+      SlabExcluded isingCenterPoint (5177 / 10000) (324 / 625) (174 / 125) (557 / 400) ∧
       SlabExcluded isingCenterPoint (5177 / 10000) (324 / 625) (697 / 500) (2789 / 2000) ∧
       SlabExcluded isingCenterPoint (253 / 500) (509 / 1000) (93 / 80) (127 / 100) ∧
-      SlabExcluded isingCenterPoint (253 / 500) (64 / 125) (23 / 20) (93 / 80) ∧
-      SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (93 / 80) (133 / 100) ∧
-      SlabExcluded isingCenterPoint (64 / 125) (517 / 1000) (6 / 5) (267 / 200) ∧
+      SlabExcluded isingCenterPoint (253 / 500) (509 / 1000) (23 / 20) (93 / 80) ∧
+      SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (23 / 20) (93 / 80) ∧
+      SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (93 / 80) (31 / 25) ∧
+      SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (31 / 25) (133 / 100) ∧
+      SlabExcluded isingCenterPoint (64 / 125) (103 / 200) (6 / 5) (129 / 100) ∧
+      SlabExcluded isingCenterPoint (64 / 125) (103 / 200) (129 / 100) (267 / 200) ∧
+      SlabExcluded isingCenterPoint (103 / 200) (517 / 1000) (6 / 5) (32 / 25) ∧
+      SlabExcluded isingCenterPoint (103 / 200) (517 / 1000) (32 / 25) (267 / 200) ∧
       SlabExcluded isingCenterPoint (2057 / 4000) (103 / 200) (171 / 125) (2199 / 1600) ∧
       SlabExcluded isingCenterPoint (103 / 200) (129 / 250) (4367 / 3200) (2739 / 2000) ∧
       SlabExcluded isingCenterPoint (103 / 200) (517 / 1000) (267 / 200) (34 / 25) ∧
       SlabExcluded isingCenterPoint (103 / 200) (517 / 1000) (2739 / 2000) (141 / 100) ∧
       SlabExcluded isingCenterPoint (129 / 250) (517 / 1000) (1093 / 800) (2739 / 2000) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     rintro ds de h0 h1 h2 h3 ⟨rfl, rfl⟩ <;> norm_num at *
 
 /--
@@ -160,11 +168,11 @@ info: 'StatMech.Ising.Criticality.Bootstrap3D.slabExcluded_of_cellIneq' depends 
 #print axioms slabExcluded_of_cellIneq
 
 /--
-info: 'StatMech.Ising.Criticality.Bootstrap3D.isingIsland_capstone_of_ineqs' depends on axioms: [propext,
+info: 'StatMech.Ising.Criticality.Bootstrap3D.isingIsland_capstone_of_cellIneqs' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms isingIsland_capstone_of_ineqs
+#print axioms isingIsland_capstone_of_cellIneqs
 
 end PhyslibExtTest.Criticality.Bootstrap3DIslandClosure
