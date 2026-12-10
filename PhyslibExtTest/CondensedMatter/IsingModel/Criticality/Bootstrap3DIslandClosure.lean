@@ -16,7 +16,8 @@ public import Mathlib
 
 * Types of the closure theorems and of the top slab (covered by landed tiles alone).
 * Controls on the singleton system at the 3D Ising point `(0.5181489, 1.412625)`: gluing does
-  not manufacture an exclusion through that point, and each of the five pending boxes misses it.
+  not manufacture an exclusion through that point, and each uncovered cell of `IslandHoles`
+  misses it.
 * `#guard_msgs` axiom checks for the glue lemmas and the closure theorems.
 -/
 
@@ -26,11 +27,11 @@ namespace PhyslibExtTest.Criticality.Bootstrap3DIslandClosure
 
 open StatMech.Ising.Criticality.Bootstrap3D
 
-example (P : IslandPendingBoxes.{0, 0}) :
+example (P : IslandHoles.{0, 0}) :
     MixedIslandEnclosure
       (isingIslandSysPDE (isingMixedODE.{0, 0} 15 (by decide)))
       islandBoxSLo islandBoxSHi islandBoxELo islandBoxEHi :=
-  isingIsland_enclosure_of_pending P
+  isingIsland_enclosure_of_holes P
 
 example :
     SlabExcluded (isingIslandSysPDE (isingMixedODE.{0, 0} 15 (by decide)))
@@ -51,15 +52,27 @@ example :
   rintro ds de - - - h ⟨-, rfl⟩
   norm_num at h
 
-/-- Control: the five pending boxes all miss the 3D Ising point, so the singleton system
-excludes each of them; the closure is not vacuous on that system. -/
+/-- Control: every uncovered cell of `IslandHoles` (bottom cells, then left cells) misses the
+3D Ising point, so the singleton system excludes each of them; the closure is not vacuous on
+that system. -/
 example :
-    SlabExcluded isingCenterPoint (517 / 1000) (324 / 625) (6 / 5) (7 / 5) ∧
-      SlabExcluded isingCenterPoint (253 / 500) (509 / 1000) (23 / 20) (127 / 100) ∧
-      SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (23 / 20) (133 / 100) ∧
-      SlabExcluded isingCenterPoint (64 / 125) (103 / 200) (6 / 5) (69 / 50) ∧
-      SlabExcluded isingCenterPoint (103 / 200) (517 / 1000) (6 / 5) (141 / 100) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> rintro ds de h0 h1 h2 h3 ⟨rfl, rfl⟩ <;> norm_num at *
+    SlabExcluded isingCenterPoint (517 / 1000) (5177 / 10000) (3317 / 2400) (174 / 125) ∧
+      SlabExcluded isingCenterPoint (517 / 1000) (5177 / 10000) (2787 / 2000) (697 / 500) ∧
+      SlabExcluded isingCenterPoint (517 / 1000) (324 / 625) (6 / 5) (11 / 8) ∧
+      SlabExcluded isingCenterPoint (517 / 1000) (324 / 625) (2791 / 2000) (7 / 5) ∧
+      SlabExcluded isingCenterPoint (5177 / 10000) (324 / 625) (3317 / 2400) (557 / 400) ∧
+      SlabExcluded isingCenterPoint (5177 / 10000) (324 / 625) (697 / 500) (2789 / 2000) ∧
+      SlabExcluded isingCenterPoint (253 / 500) (509 / 1000) (93 / 80) (127 / 100) ∧
+      SlabExcluded isingCenterPoint (253 / 500) (64 / 125) (23 / 20) (93 / 80) ∧
+      SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (93 / 80) (133 / 100) ∧
+      SlabExcluded isingCenterPoint (64 / 125) (517 / 1000) (6 / 5) (267 / 200) ∧
+      SlabExcluded isingCenterPoint (2057 / 4000) (103 / 200) (171 / 125) (2199 / 1600) ∧
+      SlabExcluded isingCenterPoint (103 / 200) (129 / 250) (4367 / 3200) (2739 / 2000) ∧
+      SlabExcluded isingCenterPoint (103 / 200) (517 / 1000) (267 / 200) (34 / 25) ∧
+      SlabExcluded isingCenterPoint (103 / 200) (517 / 1000) (2739 / 2000) (141 / 100) ∧
+      SlabExcluded isingCenterPoint (129 / 250) (517 / 1000) (1093 / 800) (2739 / 2000) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    rintro ds de h0 h1 h2 h3 ⟨rfl, rfl⟩ <;> norm_num at *
 
 /--
 info: 'StatMech.Ising.Criticality.Bootstrap3D.slabExcluded_glue_s' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -82,35 +95,51 @@ info: 'StatMech.Ising.Criticality.Bootstrap3D.ising_top_slab_excluded' depends o
 #print axioms ising_top_slab_excluded
 
 /--
-info: 'StatMech.Ising.Criticality.Bootstrap3D.ising_left_slab_excluded_of_pending' depends on axioms: [propext,
+info: 'StatMech.Ising.Criticality.Bootstrap3D.ising_left_slab_excluded_of_holes' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms ising_left_slab_excluded_of_pending
+#print axioms ising_left_slab_excluded_of_holes
 
 /--
-info: 'StatMech.Ising.Criticality.Bootstrap3D.ising_bottom_slab_excluded_of_pending' depends on axioms: [propext,
+info: 'StatMech.Ising.Criticality.Bootstrap3D.ising_bottom_slab_excluded_of_holes' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms ising_bottom_slab_excluded_of_pending
+#print axioms ising_bottom_slab_excluded_of_holes
 
 /--
-info: 'StatMech.Ising.Criticality.Bootstrap3D.isingIsland_enclosure_of_pending' depends on axioms: [propext,
+info: 'StatMech.Ising.Criticality.Bootstrap3D.ising_left_slab_of_holes' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms isingIsland_enclosure_of_pending
+#print axioms ising_left_slab_of_holes
 
 /--
-info: 'StatMech.Ising.Criticality.Bootstrap3D.isingIsland_capstone_of_pending' depends on axioms: [propext,
+info: 'StatMech.Ising.Criticality.Bootstrap3D.ising_bottom_slab_of_holes' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms isingIsland_capstone_of_pending
+#print axioms ising_bottom_slab_of_holes
+
+/--
+info: 'StatMech.Ising.Criticality.Bootstrap3D.isingIsland_enclosure_of_holes' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms isingIsland_enclosure_of_holes
+
+/--
+info: 'StatMech.Ising.Criticality.Bootstrap3D.isingIsland_capstone_of_holes' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms isingIsland_capstone_of_holes
 
 end PhyslibExtTest.Criticality.Bootstrap3DIslandClosure

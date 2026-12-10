@@ -22,26 +22,38 @@ Assembles the KD-tree tile covers of `Bootstrap3DTopSlabGlue`, `Bootstrap3DBotto
 `Bootstrap3DLeftSlabGlue` into the three slab exclusions that `isingIslandBoxPDE_enclosure`
 needs, for the `Λ = 15` PDE-route island system `isingIslandSysPDE (isingMixedODE 15)`.
 
-The pure-kernel tiles landed so far cover every part of the three slabs except five boxes,
-whose SDPB certificates are done but whose Lean tiles are still being emitted
-(`P46-C2B-WAVE1C-EMIT` and the GCP groups `botb`, `m4`, `m5`, `m7`, `m8`, `m9`). Those five boxes
-are the fields of `IslandPendingBoxes`; the closure is proved from it, with no other assumption.
-Once the tiles land, each field is discharged by re-running the emitter on its box, and
-`isingIsland_enclosure_of_pending` becomes unconditional.
+The pure-kernel tiles landed so far (452 tile theorems) cover every part of the
+three slabs except the cells below: the top slab is fully covered, the bottom slab has
+6 uncovered cells and the left slab 9. Each cell is one field of `BottomSlabHoles` or
+`LeftSlabHoles` (emitted with the glue), stating that the `Λ = 15` mixed system has no solution
+there; `IslandHoles` bundles the two and the closure is proved from it, with no other
+assumption. Each tile push shrinks or removes cells when the glue is re-emitted, and once no
+cell is left `isingIsland_enclosure_of_holes` becomes unconditional.
 
-| field | `Δ_σ` | `Δ_ε` | pending boxes |
-| --- | --- | --- | --- |
-| `bottom` | `[517/1000, 324/625]` | `[6/5, 7/5]` | `bot_b3_a/b`, `bot_b4`, `bot_b5_a/b`, `bot_b6` |
-| `left1` | `[253/500, 509/1000]` | `[23/20, 127/100]` | `left_m4` |
-| `left2` | `[509/1000, 64/125]` | `[23/20, 133/100]` | `left_m5_a/b` |
-| `left3` | `[64/125, 103/200]` | `[6/5, 69/50]` | `left_m7_a`, `left_m7_b_a`, `left_m7_b_b` |
-| `left4` | `[103/200, 517/1000]` | `[6/5, 141/100]` | `left_m8_a/b`, `left_m9` |
+| field | `Δ_σ` | `Δ_ε` |
+| --- | --- | --- |
+| `BottomSlabHoles.hole0` | `[517/1000, 5177/10000]` | `[3317/2400, 174/125]` |
+| `BottomSlabHoles.hole1` | `[517/1000, 5177/10000]` | `[2787/2000, 697/500]` |
+| `BottomSlabHoles.hole2` | `[517/1000, 324/625]` | `[6/5, 11/8]` |
+| `BottomSlabHoles.hole3` | `[517/1000, 324/625]` | `[2791/2000, 7/5]` |
+| `BottomSlabHoles.hole4` | `[5177/10000, 324/625]` | `[3317/2400, 557/400]` |
+| `BottomSlabHoles.hole5` | `[5177/10000, 324/625]` | `[697/500, 2789/2000]` |
+| `LeftSlabHoles.hole0` | `[253/500, 509/1000]` | `[93/80, 127/100]` |
+| `LeftSlabHoles.hole1` | `[253/500, 64/125]` | `[23/20, 93/80]` |
+| `LeftSlabHoles.hole2` | `[509/1000, 64/125]` | `[93/80, 133/100]` |
+| `LeftSlabHoles.hole3` | `[64/125, 517/1000]` | `[6/5, 267/200]` |
+| `LeftSlabHoles.hole4` | `[2057/4000, 103/200]` | `[171/125, 2199/1600]` |
+| `LeftSlabHoles.hole5` | `[103/200, 129/250]` | `[4367/3200, 2739/2000]` |
+| `LeftSlabHoles.hole6` | `[103/200, 517/1000]` | `[267/200, 34/25]` |
+| `LeftSlabHoles.hole7` | `[103/200, 517/1000]` | `[2739/2000, 141/100]` |
+| `LeftSlabHoles.hole8` | `[129/250, 517/1000]` | `[1093/800, 2739/2000]` |
 
 ## 2. Main results
 
 * `slabExcluded_glue_s`, `slabExcluded_glue_e`: two adjacent excluded slabs glue.
-* `ising_left_slab_excluded_of_pending`, `ising_bottom_slab_excluded_of_pending`.
-* `isingIsland_enclosure_of_pending`, `isingIsland_capstone_of_pending`.
+* `IslandHoles`, `ising_left_slab_of_holes`, `ising_bottom_slab_of_holes`,
+  `ising_top_slab_excluded`.
+* `isingIsland_enclosure_of_holes`, `isingIsland_capstone_of_holes`.
 -/
 
 @[expose] public section
@@ -69,48 +81,11 @@ theorem slabExcluded_glue_e {Sys : ℝ → ℝ → Prop} {a b c m d : ℝ}
   · exact h₁ ds de ha hb hc h
   · exact h₂ ds de ha hb h hd
 
-/-- The five boxes whose SDPB certificates exist but whose pure-kernel tiles have not landed yet
-(see the module docstring). Each field is a `SlabExcluded` statement for the `Λ = 15` island
-system on one box. -/
-structure IslandPendingBoxes.{u, v} : Prop where
-  bottom : SlabExcluded (isingIslandSysPDE (isingMixedODE.{u, v} 15 (by decide)))
-    (517 / 1000) (324 / 625) (6 / 5) (7 / 5)
-  left1 : SlabExcluded (isingIslandSysPDE (isingMixedODE.{u, v} 15 (by decide)))
-    (253 / 500) (509 / 1000) (23 / 20) (127 / 100)
-  left2 : SlabExcluded (isingIslandSysPDE (isingMixedODE.{u, v} 15 (by decide)))
-    (509 / 1000) (64 / 125) (23 / 20) (133 / 100)
-  left3 : SlabExcluded (isingIslandSysPDE (isingMixedODE.{u, v} 15 (by decide)))
-    (64 / 125) (103 / 200) (6 / 5) (69 / 50)
-  left4 : SlabExcluded (isingIslandSysPDE (isingMixedODE.{u, v} 15 (by decide)))
-    (103 / 200) (517 / 1000) (6 / 5) (141 / 100)
-
-/-- The left slab `[1/2, islandBoxSLo] × [1/2, 73/50]`, from the glued tiles and the four
-pending left boxes. -/
-theorem ising_left_slab_excluded_of_pending.{u, v} (P : IslandPendingBoxes.{u, v}) :
-    SlabExcluded (isingIslandSysPDE (isingMixedODE.{u, v} 15 (by decide)))
-      (1 / 2) islandBoxSLo (1 / 2) (73 / 50) := by
-  unfold islandBoxSLo
-  refine slabExcluded_glue_s ising_left_c0_rect_excluded.{u, v} ?_
-  refine slabExcluded_glue_s
-    (slabExcluded_glue_e ising_left_c1_lo_rect_excluded.{u, v}
-      (slabExcluded_glue_e P.left1 ising_left_c1_hi_rect_excluded.{u, v})) ?_
-  refine slabExcluded_glue_s
-    (slabExcluded_glue_e ising_left_c2_lo_rect_excluded.{u, v}
-      (slabExcluded_glue_e P.left2 ising_left_c2_hi_rect_excluded.{u, v})) ?_
-  exact slabExcluded_glue_s
-    (slabExcluded_glue_e ising_left_c3_lo_rect_excluded.{u, v}
-      (slabExcluded_glue_e P.left3 ising_left_c3_hi_rect_excluded.{u, v}))
-    (slabExcluded_glue_e ising_left_c4_lo_rect_excluded.{u, v}
-      (slabExcluded_glue_e P.left4 ising_left_c4_hi_rect_excluded.{u, v}))
-
-/-- The bottom slab `[islandBoxSLo, 5184/10000] × [1/2, islandBoxELo]`, from the glued tiles and
-the pending bottom box. -/
-theorem ising_bottom_slab_excluded_of_pending.{u, v} (P : IslandPendingBoxes.{u, v}) :
-    SlabExcluded (isingIslandSysPDE (isingMixedODE.{u, v} 15 (by decide)))
-      islandBoxSLo (5184 / 10000) (1 / 2) islandBoxELo := by
-  unfold islandBoxSLo islandBoxELo
-  rw [show (5184 : ℝ) / 10000 = 324 / 625 by norm_num]
-  exact slabExcluded_glue_e ising_bottom_lo_rect_excluded.{u, v} P.bottom
+/-- The cells of the left and bottom slabs that no landed tile covers yet (see the module
+docstring); the top slab needs none. -/
+structure IslandHoles.{u, v} : Prop where
+  left : LeftSlabHoles.{u, v}
+  bottom : BottomSlabHoles.{u, v}
 
 /-- The top slab `[islandBoxSLo, 5184/10000] × [islandBoxEHi, 73/50]` is covered by landed tiles
 alone. -/
@@ -121,27 +96,40 @@ theorem ising_top_slab_excluded.{u, v} :
   rw [show (5184 : ℝ) / 10000 = 324 / 625 by norm_num]
   exact ising_top_rect_excluded.{u, v}
 
-/-- **3D Ising island enclosure from the pending boxes.** Every solution of
+/-- The left slab `[1/2, islandBoxSLo] × [1/2, 73/50]`, from the glued tiles and the left
+cells of `IslandHoles`. -/
+theorem ising_left_slab_of_holes.{u, v} (P : IslandHoles.{u, v}) :
+    SlabExcluded (isingIslandSysPDE (isingMixedODE.{u, v} 15 (by decide)))
+      (1 / 2) islandBoxSLo (1 / 2) (73 / 50) := by
+  unfold islandBoxSLo
+  exact ising_left_slab_excluded_of_holes P.left
+
+/-- The bottom slab `[islandBoxSLo, 5184/10000] × [1/2, islandBoxELo]`, from the glued tiles and
+the bottom cells of `IslandHoles`. -/
+theorem ising_bottom_slab_of_holes.{u, v} (P : IslandHoles.{u, v}) :
+    SlabExcluded (isingIslandSysPDE (isingMixedODE.{u, v} 15 (by decide)))
+      islandBoxSLo (5184 / 10000) (1 / 2) islandBoxELo := by
+  unfold islandBoxSLo islandBoxELo
+  rw [show (5184 : ℝ) / 10000 = 324 / 625 by norm_num]
+  exact ising_bottom_slab_excluded_of_holes P.bottom
+
+/-- **3D Ising island enclosure from the uncovered cells.** Every solution of
 `isingIslandSysPDE (isingMixedODE 15)` lies in `(islandBoxSLo, islandBoxSHi) ×
-(islandBoxELo, islandBoxEHi)`, given only the five boxes of `IslandPendingBoxes`. -/
-theorem isingIsland_enclosure_of_pending.{u, v} (P : IslandPendingBoxes.{u, v}) :
+(islandBoxELo, islandBoxEHi)`, given only the cells of `IslandHoles`. -/
+theorem isingIsland_enclosure_of_holes.{u, v} (P : IslandHoles.{u, v}) :
     MixedIslandEnclosure
       (isingIslandSysPDE (isingMixedODE.{u, v} 15 (by decide)))
       islandBoxSLo islandBoxSHi islandBoxELo islandBoxEHi :=
-  isingIslandBoxPDE_enclosure
-    (ising_left_slab_excluded_of_pending P)
-    (ising_bottom_slab_excluded_of_pending P)
+  isingIslandBoxPDE_enclosure (ising_left_slab_of_holes P) (ising_bottom_slab_of_holes P)
     ising_top_slab_excluded.{u, v}
 
-/-- **3D Ising critical exponents from the pending boxes:** `17/500 < η < 39/1000`,
-`η ≤ 46/1250` and `5/8 < ν < 40/63`, given only the five boxes of `IslandPendingBoxes`. -/
-theorem isingIsland_capstone_of_pending.{u, v} (P : IslandPendingBoxes.{u, v}) {ds de : ℝ}
+/-- **3D Ising critical exponents from the uncovered cells:** `17/500 < η < 39/1000`,
+`η ≤ 46/1250` and `5/8 < ν < 40/63`, given only the cells of `IslandHoles`. -/
+theorem isingIsland_capstone_of_holes.{u, v} (P : IslandHoles.{u, v}) {ds de : ℝ}
     (hS : isingIslandSysPDE (isingMixedODE.{u, v} 15 (by decide)) ds de) :
     (17 / 500 < isingEta ds ∧ isingEta ds < 39 / 1000 ∧ isingEta ds ≤ 46 / 1250) ∧
       (5 / 8 < isingNu de ∧ isingNu de < 40 / 63) :=
-  isingIslandBoxPDE_capstone
-    (ising_left_slab_excluded_of_pending P)
-    (ising_bottom_slab_excluded_of_pending P)
+  isingIslandBoxPDE_capstone (ising_left_slab_of_holes P) (ising_bottom_slab_of_holes P)
     ising_top_slab_excluded.{u, v} hS
 
 end Bootstrap3D
