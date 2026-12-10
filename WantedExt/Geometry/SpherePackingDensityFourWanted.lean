@@ -10,6 +10,7 @@ module
 
 public import Batteries.Util.ProofWanted
 public import MathlibExt.Geometry.SpherePackingDensityFour
+public import MathlibExt.Geometry.D4PackingLowerBound
 
 @[expose] public section
 
@@ -37,8 +38,9 @@ optimized value finite. No optimum-attainment assertion is made.
 The three displayed upper decimals and the displayed lower decimal are
 approximations to the exact converted expressions, not extra exact bounds.
 The primary tables call their center-density numbers bounds. Their numerical
-certificates have not been replayed here. The four deep bound statements and
-periodic approximation are `theorem_wanted` goals, not proofs or axioms.
+certificates have not been replayed here. The three upper bound statements and
+periodic approximation are `theorem_wanted` goals, not proofs or axioms; the lower
+bound `π²/16` is proved by the `D₄` packing.
 The catalogue states no open exact-value conjecture, so this is a WantedExt
 entry, not an OpenConjectures entry.
 -/
@@ -127,8 +129,10 @@ theorem_wanted upperBound_dLOV2014_wanted : upperBound_dLOV2014
 of $\mathbb{R}^4$, the supremum of the upper densities of all packings of congruent balls in
 $\mathbb{R}^4$, satisfies $\frac{\pi^2}{16} \le \Delta_4$.
 
-Source: dLOV2014 Table 1. Known literature bound; no Lean proof supplied. -/
-theorem_wanted lowerBound_dLOV2014_wanted : lowerBound_dLOV2014
+Source: dLOV2014 Table 1. Proved by the `D₄` packing in
+`MathlibExt.Geometry.D4PackingLowerBound`. -/
+theorem lowerBound_dLOV2014_wanted : lowerBound_dLOV2014 :=
+  MathlibExt.Geometry.D4PackingLowerBound.pi_sq_div_sixteen_le_spherePackingDensity4
 
 /-- **Periodic packings approach the optimal density in dimension four.** For a packing $Q$ of
 congruent balls in $\mathbb{R}^4$, let its upper density $\overline{\delta}(Q)$ be the limit
