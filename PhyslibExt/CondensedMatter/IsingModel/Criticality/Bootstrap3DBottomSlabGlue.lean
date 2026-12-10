@@ -9,6 +9,7 @@ module
 
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DMixedIslandPDEBridge
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DFastDiagODECert
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DCellFunctional
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB5A00
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB5A01
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB5A02
@@ -122,6 +123,55 @@ structure BottomSlabHoles : Prop where
   hole5 : ∀ {ds de : ℝ}, (5177 : ℝ) / 10000 ≤ ds → ds ≤ (324 : ℝ) / 625 →
     (697 : ℝ) / 500 ≤ de → de ≤ (2789 : ℝ) / 2000 →
     ¬ isingMixedODE.{u, v} 15 (by decide) ds de
+
+/-- The same cells as `BottomSlabHoles`, each as the inequality form of `CellFunctionalIneq`:
+some order-11 dual functional satisfies the explicit positivity inequalities on it. -/
+structure BottomSlabIneqs : Prop where
+  hole0 : ∃ α : MixedVecL 11, CellFunctionalIneq 11 (by decide) α
+    ((517 : ℝ) / 1000) ((5177 : ℝ) / 10000)
+    ((3317 : ℝ) / 2400) ((174 : ℝ) / 125)
+  hole1 : ∃ α : MixedVecL 11, CellFunctionalIneq 11 (by decide) α
+    ((517 : ℝ) / 1000) ((5177 : ℝ) / 10000)
+    ((2787 : ℝ) / 2000) ((697 : ℝ) / 500)
+  hole2 : ∃ α : MixedVecL 11, CellFunctionalIneq 11 (by decide) α
+    ((517 : ℝ) / 1000) ((324 : ℝ) / 625)
+    ((6 : ℝ) / 5) ((11 : ℝ) / 8)
+  hole3 : ∃ α : MixedVecL 11, CellFunctionalIneq 11 (by decide) α
+    ((517 : ℝ) / 1000) ((324 : ℝ) / 625)
+    ((2791 : ℝ) / 2000) ((7 : ℝ) / 5)
+  hole4 : ∃ α : MixedVecL 11, CellFunctionalIneq 11 (by decide) α
+    ((5177 : ℝ) / 10000) ((324 : ℝ) / 625)
+    ((3317 : ℝ) / 2400) ((557 : ℝ) / 400)
+  hole5 : ∃ α : MixedVecL 11, CellFunctionalIneq 11 (by decide) α
+    ((5177 : ℝ) / 10000) ((324 : ℝ) / 625)
+    ((697 : ℝ) / 500) ((2789 : ℝ) / 2000)
+
+/-- The inequality form of the `Bottom` cells gives their exclusion form. -/
+theorem BottomSlabIneqs.toHoles (I : BottomSlabIneqs) : BottomSlabHoles.{u, v} where
+  hole0 hs0 hs1 he0 he1 hM := by
+    obtain ⟨α, H⟩ := I.hole0
+    exact not_isingMixedODE_of_cellIneq H hs0 hs1 he0 he1
+      (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+  hole1 hs0 hs1 he0 he1 hM := by
+    obtain ⟨α, H⟩ := I.hole1
+    exact not_isingMixedODE_of_cellIneq H hs0 hs1 he0 he1
+      (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+  hole2 hs0 hs1 he0 he1 hM := by
+    obtain ⟨α, H⟩ := I.hole2
+    exact not_isingMixedODE_of_cellIneq H hs0 hs1 he0 he1
+      (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+  hole3 hs0 hs1 he0 he1 hM := by
+    obtain ⟨α, H⟩ := I.hole3
+    exact not_isingMixedODE_of_cellIneq H hs0 hs1 he0 he1
+      (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+  hole4 hs0 hs1 he0 he1 hM := by
+    obtain ⟨α, H⟩ := I.hole4
+    exact not_isingMixedODE_of_cellIneq H hs0 hs1 he0 he1
+      (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+  hole5 hs0 hs1 he0 he1 hM := by
+    obtain ⟨α, H⟩ := I.hole5
+    exact not_isingMixedODE_of_cellIneq H hs0 hs1 he0 he1
+      (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
 
 private lemma ising_bottom_slab_excluded_of_holes_sub0 {ds de : ℝ}
     (hs0 : (517 : ℝ) / 1000 ≤ ds) (hs1 : ds ≤ (324 : ℝ) / 625)

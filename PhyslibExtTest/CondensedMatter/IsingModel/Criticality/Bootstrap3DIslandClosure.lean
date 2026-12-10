@@ -9,6 +9,7 @@ LICENSE file in the root directory of this source tree.
 module
 
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DIslandClosure
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DCellFunctional
 public import Mathlib
 
 /-!
@@ -141,5 +142,29 @@ info: 'StatMech.Ising.Criticality.Bootstrap3D.isingIsland_capstone_of_holes' dep
 -/
 #guard_msgs in
 #print axioms isingIsland_capstone_of_holes
+
+/--
+info: 'StatMech.Ising.Criticality.Bootstrap3D.not_isingMixedODE_of_cellIneq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms not_isingMixedODE_of_cellIneq
+
+/--
+info: 'StatMech.Ising.Criticality.Bootstrap3D.slabExcluded_of_cellIneq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms slabExcluded_of_cellIneq
+
+/--
+info: 'StatMech.Ising.Criticality.Bootstrap3D.isingIsland_capstone_of_ineqs' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms isingIsland_capstone_of_ineqs
 
 end PhyslibExtTest.Criticality.Bootstrap3DIslandClosure

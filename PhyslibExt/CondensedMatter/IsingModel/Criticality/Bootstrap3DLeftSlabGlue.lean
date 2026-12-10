@@ -9,6 +9,7 @@ module
 
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DMixedIslandPDEBridge
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DFastDiagODECert
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DCellFunctional
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM1Cap00
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM1Cap01
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM1Cap02
@@ -456,6 +457,76 @@ structure LeftSlabHoles : Prop where
   hole8 : ∀ {ds de : ℝ}, (129 : ℝ) / 250 ≤ ds → ds ≤ (517 : ℝ) / 1000 →
     (1093 : ℝ) / 800 ≤ de → de ≤ (2739 : ℝ) / 2000 →
     ¬ isingMixedODE.{u, v} 15 (by decide) ds de
+
+/-- The same cells as `LeftSlabHoles`, each as the inequality form of `CellFunctionalIneq`:
+some order-11 dual functional satisfies the explicit positivity inequalities on it. -/
+structure LeftSlabIneqs : Prop where
+  hole0 : ∃ α : MixedVecL 11, CellFunctionalIneq 11 (by decide) α
+    ((253 : ℝ) / 500) ((509 : ℝ) / 1000)
+    ((93 : ℝ) / 80) ((127 : ℝ) / 100)
+  hole1 : ∃ α : MixedVecL 11, CellFunctionalIneq 11 (by decide) α
+    ((253 : ℝ) / 500) ((64 : ℝ) / 125)
+    ((23 : ℝ) / 20) ((93 : ℝ) / 80)
+  hole2 : ∃ α : MixedVecL 11, CellFunctionalIneq 11 (by decide) α
+    ((509 : ℝ) / 1000) ((64 : ℝ) / 125)
+    ((93 : ℝ) / 80) ((133 : ℝ) / 100)
+  hole3 : ∃ α : MixedVecL 11, CellFunctionalIneq 11 (by decide) α
+    ((64 : ℝ) / 125) ((517 : ℝ) / 1000)
+    ((6 : ℝ) / 5) ((267 : ℝ) / 200)
+  hole4 : ∃ α : MixedVecL 11, CellFunctionalIneq 11 (by decide) α
+    ((2057 : ℝ) / 4000) ((103 : ℝ) / 200)
+    ((171 : ℝ) / 125) ((2199 : ℝ) / 1600)
+  hole5 : ∃ α : MixedVecL 11, CellFunctionalIneq 11 (by decide) α
+    ((103 : ℝ) / 200) ((129 : ℝ) / 250)
+    ((4367 : ℝ) / 3200) ((2739 : ℝ) / 2000)
+  hole6 : ∃ α : MixedVecL 11, CellFunctionalIneq 11 (by decide) α
+    ((103 : ℝ) / 200) ((517 : ℝ) / 1000)
+    ((267 : ℝ) / 200) ((34 : ℝ) / 25)
+  hole7 : ∃ α : MixedVecL 11, CellFunctionalIneq 11 (by decide) α
+    ((103 : ℝ) / 200) ((517 : ℝ) / 1000)
+    ((2739 : ℝ) / 2000) ((141 : ℝ) / 100)
+  hole8 : ∃ α : MixedVecL 11, CellFunctionalIneq 11 (by decide) α
+    ((129 : ℝ) / 250) ((517 : ℝ) / 1000)
+    ((1093 : ℝ) / 800) ((2739 : ℝ) / 2000)
+
+/-- The inequality form of the `Left` cells gives their exclusion form. -/
+theorem LeftSlabIneqs.toHoles (I : LeftSlabIneqs) : LeftSlabHoles.{u, v} where
+  hole0 hs0 hs1 he0 he1 hM := by
+    obtain ⟨α, H⟩ := I.hole0
+    exact not_isingMixedODE_of_cellIneq H hs0 hs1 he0 he1
+      (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+  hole1 hs0 hs1 he0 he1 hM := by
+    obtain ⟨α, H⟩ := I.hole1
+    exact not_isingMixedODE_of_cellIneq H hs0 hs1 he0 he1
+      (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+  hole2 hs0 hs1 he0 he1 hM := by
+    obtain ⟨α, H⟩ := I.hole2
+    exact not_isingMixedODE_of_cellIneq H hs0 hs1 he0 he1
+      (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+  hole3 hs0 hs1 he0 he1 hM := by
+    obtain ⟨α, H⟩ := I.hole3
+    exact not_isingMixedODE_of_cellIneq H hs0 hs1 he0 he1
+      (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+  hole4 hs0 hs1 he0 he1 hM := by
+    obtain ⟨α, H⟩ := I.hole4
+    exact not_isingMixedODE_of_cellIneq H hs0 hs1 he0 he1
+      (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+  hole5 hs0 hs1 he0 he1 hM := by
+    obtain ⟨α, H⟩ := I.hole5
+    exact not_isingMixedODE_of_cellIneq H hs0 hs1 he0 he1
+      (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+  hole6 hs0 hs1 he0 he1 hM := by
+    obtain ⟨α, H⟩ := I.hole6
+    exact not_isingMixedODE_of_cellIneq H hs0 hs1 he0 he1
+      (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+  hole7 hs0 hs1 he0 he1 hM := by
+    obtain ⟨α, H⟩ := I.hole7
+    exact not_isingMixedODE_of_cellIneq H hs0 hs1 he0 he1
+      (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+  hole8 hs0 hs1 he0 he1 hM := by
+    obtain ⟨α, H⟩ := I.hole8
+    exact not_isingMixedODE_of_cellIneq H hs0 hs1 he0 he1
+      (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
 
 private lemma ising_left_slab_excluded_of_holes_sub0 {ds de : ℝ}
     (hs0 : (509 : ℝ) / 1000 ≤ ds) (hs1 : ds ≤ (517 : ℝ) / 1000)

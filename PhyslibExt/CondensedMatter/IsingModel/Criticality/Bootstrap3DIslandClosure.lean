@@ -54,6 +54,8 @@ cell is left `isingIsland_enclosure_of_holes` becomes unconditional.
 * `IslandHoles`, `ising_left_slab_of_holes`, `ising_bottom_slab_of_holes`,
   `ising_top_slab_excluded`.
 * `isingIsland_enclosure_of_holes`, `isingIsland_capstone_of_holes`.
+* `IslandIneqs`, `isingIsland_capstone_of_ineqs`: the same cells as explicit functional
+  inequalities (`Bootstrap3DCellFunctional`), Alpöge-style open hypotheses.
 -/
 
 @[expose] public section
@@ -131,6 +133,21 @@ theorem isingIsland_capstone_of_holes.{u, v} (P : IslandHoles.{u, v}) {ds de : �
       (5 / 8 < isingNu de ∧ isingNu de < 40 / 63) :=
   isingIslandBoxPDE_capstone (ising_left_slab_of_holes P) (ising_bottom_slab_of_holes P)
     ising_top_slab_excluded.{u, v} hS
+
+/-- The uncovered cells in inequality form (`CellFunctionalIneq`): on each cell, some order-11
+dual functional satisfies the explicit positivity inequalities. -/
+structure IslandIneqs : Prop where
+  left : LeftSlabIneqs
+  bottom : BottomSlabIneqs
+
+/-- **3D Ising critical exponents from explicit functional inequalities on the uncovered
+cells:** `17/500 < η < 39/1000`, `η ≤ 46/1250` and `5/8 < ν < 40/63`, given only that each cell
+of `IslandIneqs` carries a dual functional satisfying `CellFunctionalIneq`. -/
+theorem isingIsland_capstone_of_ineqs.{u, v} (I : IslandIneqs) {ds de : ℝ}
+    (hS : isingIslandSysPDE (isingMixedODE.{u, v} 15 (by decide)) ds de) :
+    (17 / 500 < isingEta ds ∧ isingEta ds < 39 / 1000 ∧ isingEta ds ≤ 46 / 1250) ∧
+      (5 / 8 < isingNu de ∧ isingNu de < 40 / 63) :=
+  isingIsland_capstone_of_holes ⟨I.left.toHoles, I.bottom.toHoles⟩ hS
 
 end Bootstrap3D
 end Criticality
