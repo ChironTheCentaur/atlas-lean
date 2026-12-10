@@ -35,7 +35,8 @@ The result (`beurScheme_integral_pairing_le`): for `0 < |h| ≤ δ` and `N h² =
 
 * `walkPt_eq_add`, `pathAvg_sq_walkPt_le` (`E|W_N - z|² ≤ N h²`).
 * `ConfScheme.pathAvg_sq_snd_sub_le`, `pathAvg_sq_snd_beurScheme_le`.
-* `continuous_pathAvg_walkPt`, `integrable_pathAvg_walkPt`, `integral_rpow_mul_rpow_le`.
+* `continuous_pathAvg_walkPt`, `integral_rpow_mul_rpow_le` (`integrable_pathAvg_walkPt` is in
+  `BurkholderConformalMultiplier`).
 * `setIntegral_pathAvg_far_le`, `beurScheme_integral_pairing_le`.
 -/
 
@@ -112,14 +113,6 @@ lemma continuous_pathAvg_walkPt (h : ℝ) :
   | n + 1, F, hF => by
     change Continuous fun z => pathAvg n (fun σ => rAvg h F (walkPt h z σ))
     exact continuous_pathAvg_walkPt h n (continuous_rAvg h hF)
-
-lemma integrable_pathAvg_walkPt (h : ℝ) :
-    ∀ (n : ℕ) {F : ℂ → ℝ}, Integrable F →
-      Integrable (fun z => pathAvg n (fun σ => F (walkPt h z σ)))
-  | 0, F, hF => by simpa [pathAvg, walkPt] using hF
-  | n + 1, F, hF => by
-    change Integrable fun z => pathAvg n (fun σ => rAvg h F (walkPt h z σ))
-    exact integrable_pathAvg_walkPt h n (integrable_rAvg h hF)
 
 /-! ### Hölder in the start -/
 

@@ -315,14 +315,6 @@ theorem integral_mul_conj_eq_fourier {u v : ℂ → ℂ} (hu : Continuous u) (hu
 
 /-! ### Integrating the start: the pairing as a Fourier integral -/
 
-lemma integrable_pathAvg_walkPt (h : ℝ) :
-    ∀ (n : ℕ) {F : ℂ → ℝ}, Integrable F →
-      Integrable (fun z => pathAvg n (fun σ => F (walkPt h z σ)))
-  | 0, F, hF => by simpa [pathAvg, walkPt] using hF
-  | n + 1, F, hF => by
-    change Integrable (fun z => pathAvg n (fun σ => rAvg h F (walkPt h z σ)))
-    exact integrable_pathAvg_walkPt h n (integrable_rAvg h hF)
-
 lemma norm_symD_le (h : ℝ) (ξ : ℂ) : ‖symD h ξ‖ ≤ 2 := by
   have h1 := norm_symD_sq_div_two_le h ξ
   have h2 : ‖symD h ξ‖ ^ 2 ≤ 4 := by nlinarith [sq_nonneg (symA h ξ)]

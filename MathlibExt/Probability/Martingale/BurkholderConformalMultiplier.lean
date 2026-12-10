@@ -65,6 +65,15 @@ noncomputable def rAvg (h : ℝ) (F : ℂ → ℝ) (w : ℂ) : ℝ :=
 lemma integrable_rAvg (h : ℝ) {F : ℂ → ℝ} (hF : Integrable F) : Integrable (rAvg h F) :=
   (integrable_finsetSum _ fun _ _ => hF.comp_add_right _).div_const 4
 
+/-- Path averages of an integrable function along the walk are integrable in the start. -/
+lemma integrable_pathAvg_walkPt (h : ℝ) :
+    ∀ (n : ℕ) {F : ℂ → ℝ}, Integrable F →
+      Integrable (fun z => pathAvg n (fun σ => F (walkPt h z σ)))
+  | 0, F, hF => by simpa [pathAvg, walkPt] using hF
+  | n + 1, F, hF => by
+    change Integrable (fun z => pathAvg n (fun σ => rAvg h F (walkPt h z σ)))
+    exact integrable_pathAvg_walkPt h n (integrable_rAvg h hF)
+
 lemma integral_rAvg (h : ℝ) {F : ℂ → ℝ} (hF : Integrable F) : ∫ w, rAvg h F w = ∫ w, F w := by
   simp only [rAvg]
   rw [integral_div, integral_finsetSum _ fun j _ => hF.comp_add_right _]
