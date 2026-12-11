@@ -22,9 +22,9 @@ Assembles the KD-tree tile covers of `Bootstrap3DTopSlabGlue`, `Bootstrap3DBotto
 `Bootstrap3DLeftSlabGlue` into the three slab exclusions that `isingIslandBoxPDE_enclosure`
 needs, for the `Λ = 15` PDE-route island system `isingIslandSysPDE (isingMixedODE 15)`.
 
-The pure-kernel tiles landed so far (552 tile theorems) cover every part of the
+The pure-kernel tiles landed so far (558 tile theorems) cover every part of the
 three slabs except the cells below: the top slab is fully covered, the bottom slab has
-7 uncovered cells and the left slab 14. Each cell is one field of `BottomSlabHoles` or
+7 uncovered cells and the left slab 17. Each cell is one field of `BottomSlabHoles` or
 `LeftSlabHoles` (emitted with the glue), stating that the `Λ = 15` mixed system has no solution
 there; `IslandHoles` bundles the two and the closure is proved from it, with no other
 assumption. Each tile push shrinks or removes cells when the glue is re-emitted, and once no
@@ -48,11 +48,14 @@ cell is left `isingIsland_enclosure_of_holes` becomes unconditional.
 | `LeftSlabHoles.hole6` | `[409/800, 64/125]` | `[31/25, 133/100]` |
 | `LeftSlabHoles.hole7` | `[64/125, 103/200]` | `[6/5, 129/100]` |
 | `LeftSlabHoles.hole8` | `[64/125, 103/200]` | `[129/100, 267/200]` |
-| `LeftSlabHoles.hole9` | `[103/200, 129/250]` | `[4427/3200, 176/125]` |
-| `LeftSlabHoles.hole10` | `[103/200, 517/1000]` | `[6/5, 32/25]` |
-| `LeftSlabHoles.hole11` | `[103/200, 517/1000]` | `[32/25, 34/25]` |
-| `LeftSlabHoles.hole12` | `[129/250, 517/1000]` | `[4407/3200, 4417/3200]` |
-| `LeftSlabHoles.hole13` | `[129/250, 517/1000]` | `[4427/3200, 2817/2000]` |
+| `LeftSlabHoles.hole9` | `[103/200, 2063/4000]` | `[6/5, 32/25]` |
+| `LeftSlabHoles.hole10` | `[103/200, 2063/4000]` | `[32/25, 267/200]` |
+| `LeftSlabHoles.hole11` | `[103/200, 2063/4000]` | `[267/200, 2139/1600]` |
+| `LeftSlabHoles.hole12` | `[103/200, 517/1000]` | `[2139/1600, 34/25]` |
+| `LeftSlabHoles.hole13` | `[103/200, 517/1000]` | `[4427/3200, 176/125]` |
+| `LeftSlabHoles.hole14` | `[2063/4000, 517/1000]` | `[6/5, 32/25]` |
+| `LeftSlabHoles.hole15` | `[2063/4000, 517/1000]` | `[32/25, 2139/1600]` |
+| `LeftSlabHoles.hole16` | `[129/250, 517/1000]` | `[4407/3200, 4417/3200]` |
 
 ## 2. Main results
 
