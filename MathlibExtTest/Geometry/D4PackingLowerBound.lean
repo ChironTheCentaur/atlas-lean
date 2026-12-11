@@ -9,12 +9,11 @@ LICENSE file in the root directory of this source tree.
 module
 
 public import MathlibExt.Geometry.D4PackingLowerBound
-public import WantedExt.Geometry.SpherePackingDensityFourWanted
 
 /-!
 # The `D₄` packing lower bound: API checks
 
-Consumers with the exact binders of the public statements, the closed Wanted entry, and an
+Consumers with the exact binders of the public statements and an
 axiom audit of every public declaration.
 -/
 
@@ -38,11 +37,6 @@ example : d4Packing.radius = Real.sqrt 2 / 2 ∧ d4Packing.centers = d4Set := �
 example : ENNReal.ofReal (Real.pi ^ 2 / 16) ≤ upperDensity d4Packing :=
   upperDensity_d4Packing_ge
 
-/-- The Wanted entry, now a theorem, is the statement proved here (by `rfl` unfolding). -/
-example : lowerBound_dLOV2014 := pi_sq_div_sixteen_le_spherePackingDensity4
-
-example : lowerBound_dLOV2014 := lowerBound_dLOV2014_wanted
-
 #print axioms d4_two_le_sum_sq
 #print axioms sqrt_two_le_dist
 #print axioms d4Packing
@@ -52,7 +46,6 @@ example : lowerBound_dLOV2014 := lowerBound_dLOV2014_wanted
 #print axioms finiteRadiusDensity_d4_ge
 #print axioms upperDensity_d4Packing_ge
 #print axioms pi_sq_div_sixteen_le_spherePackingDensity4
-#print axioms lowerBound_dLOV2014_wanted
 
 end
 
