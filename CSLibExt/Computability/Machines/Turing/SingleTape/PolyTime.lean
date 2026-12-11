@@ -544,4 +544,42 @@ theorem P_subset_singleTapeP : P ⊆ SingleTapeP := by
     Polynomial.eval_one, Polynomial.eval_ofNat]
   gcongr
 
+/-- **Single-tape deciders for polynomial-time predicates on raw encodings.** Let $\mathrm{enc}$
+map each $a \in \alpha$ to a bit list and let $f : \alpha \to \mathrm{Bool}$. If a multi-stack
+machine computes $f$ in polynomial time from the bits of $\mathrm{enc}(a)$ in reverse order
+followed by $\mathrm{true}$ (the layout of the multi-stack emulation's input stack), then there are
+a finite alphabet $\Sigma$ with a designated default element, an injective map
+$\iota : \mathrm{Bool} \to \Sigma$, a single-tape Turing machine over $\Sigma$ and a polynomial
+$p$ such that, for every $a$, the machine started on the word $\iota(\mathrm{enc}(a))$ halts on the
+one-cell tape $\iota(f(a))$ within $p(|\mathrm{enc}(a)|)$ steps.
+
+This is the argument of `P_subset_singleTapeP` for an arbitrary input type, with the reversal left
+to the caller. -/
+theorem exists_singleTape_decider {α : Type} (enc : α → List Bool) (f : α → Bool)
+    (h : Nonempty (TM2ComputableInPolyTime (fun a ↦ (enc a).reverse ++ [true])
+      (BitstringEncoding.toEncoding (α := Bool)).encode f)) :
+    ∃ (Symbol : Type) (_ : Inhabited Symbol) (_ : Fintype Symbol) (ι : Bool → Symbol),
+      Function.Injective ι ∧ ∃ (tm : SingleTapeTM Symbol) (p : Polynomial ℕ),
+        ∀ a, tm.OutputsWithinTime ((enc a).map ι) [ι (f a)] (p.eval (enc a).length) := by
+  obtain ⟨T, hfin⟩ := FinTM2Restrict.exists_finite_alphabets h
+  have : ∀ k, Fintype (T.tm.Γ k) := fun k ↦ @Fintype.ofFinite _ (hfin k)
+  let C := emulationConstant T.tm
+  let q : Polynomial ℕ := T.time.comp (Polynomial.X + 1)
+  refine ⟨_, inferInstance, inferInstance, inCell T.tm T.inputAlphabet,
+    inCell_injective T.tm T.inputAlphabet, deciderTM T.tm T.inputAlphabet T.outputAlphabet,
+    Polynomial.C C * q * (Polynomial.X + 1 + Polynomial.C C * q + 1) + 4, fun a ↦ ?_⟩
+  obtain ⟨⟨t, ht⟩, htle⟩ := T.outputsFun a
+  have h' : (flip bind T.tm.step)^[t]
+      (some (initList T.tm (((enc a).reverse ++ [true]).map T.inputAlphabet.symm))) =
+      some (haltList T.tm [T.outputAlphabet.symm (f a)]) := ht
+  refine RelatesWithinSteps.mono ?_
+    (deciderTM_outputsWithinTime T.tm T.inputAlphabet T.outputAlphabet (f a) h')
+  have hq : q.eval (enc a).length = T.time.eval ((enc a).length + 1) := by simp [q]
+  have ht' : t ≤ q.eval (enc a).length := by
+    rw [hq]
+    simpa using htle
+  simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X,
+    Polynomial.eval_one, Polynomial.eval_ofNat]
+  gcongr
+
 end Cslib.Complexity

@@ -533,4 +533,34 @@ $\mathrm{P}$ lies in $\mathrm{PSPACE}$, polynomial space on binary multi-tape ma
 theorem P_subset_PSPACE : MetaMathlibExt.ComplexityTheory.P ⊆ Cslib.Complexity.Classes.PSPACE :=
   fun _ hL => Cslib.Turing.MultiTapeTM.Classes.P_subset_PSPACE (P_subset_multiTapeP hL)
 
+
+/-! ### Pair verifiers on single-tape machines -/
+
+open MetaMathlibExt MetaMathlibExt.BitstringEncoding in
+/-- Reversing and dropping the first bit, read on pairs: from the reversed raw encoding of a pair
+followed by `true`, it writes the raw encoding of the pair. -/
+noncomputable def revPair : _root_.Turing.TM2ComputableInPolyTime
+    (fun p : List Bool × List Bool ↦ (bitEncode p).reverse ++ [true])
+    (BitstringEncoding.toEncoding (α := List Bool × List Bool)).encode id where
+  toTM2ComputableAux := Cslib.Turing.RevTail.computable.toTM2ComputableAux
+  time := Cslib.Turing.RevTail.computable.time
+  outputsFun p := by
+    have := Cslib.Turing.RevTail.computable.outputsFun ((bitEncode p).reverse ++ [true])
+    simpa [bitEncode] using this
+
+open MetaMathlibExt MetaMathlibExt.BitstringEncoding in
+/-- **Single-tape deciders for polynomial-time pair predicates.** For every polynomial-time
+`R : List Bool × List Bool → Bool` there are a finite alphabet, an injective `ι : Bool → Symbol`,
+a single-tape machine and a polynomial `q` such that the machine, started on the raw encoding of
+a pair `(x, r)` mapped by `ι`, halts on the one-cell tape `ι (R (x, r))` within `q` of the length
+of that encoding. -/
+theorem exists_singleTape_pair {R : List Bool × List Bool → Bool}
+    (hR : MetaMathlibExt.ComplexityTheory.IsPolyTime R) :
+    ∃ (Symbol : Type) (_ : Inhabited Symbol) (_ : Fintype Symbol) (ι : Bool → Symbol),
+      Function.Injective ι ∧ ∃ (tm : SingleTapeTM Symbol) (q : Polynomial ℕ),
+        ∀ p, tm.OutputsWithinTime ((bitEncode p).map ι) [ι (R p)]
+          (q.eval (bitEncode p).length) :=
+  Cslib.Complexity.exists_singleTape_decider (fun p ↦ bitEncode p) R
+    (hR.map fun T ↦ MetaMathlibExt.TM2Composition.compComputable revPair T)
+
 end Cslib.Complexity.OneHot
