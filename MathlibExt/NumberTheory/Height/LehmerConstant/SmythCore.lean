@@ -25,9 +25,9 @@ import Mathlib.Tactic.Push
 /-!
 # Smyth's coefficient argument
 
-This file proves the analytic-free core of Smyth's 1971 theorem on nonreciprocal polynomials.
+This file proves the analytic - free core of Smyth's 1971 theorem on nonreciprocal polynomials.
 Let `f`, `g` be analytic on the closed unit disc with `|f| = |g| = 1` on the unit circle,
-with `f(0) = g(0) = t > 0`, and with `f / g = 1 + a_1 z + a_2 z^2 + ⋯` a nonconstant power
+with `f(0) = g(0) = t > 0`, and with `f / g = 1 + a_1 z + a_2 z ^ 2 + ⋯` a nonconstant power
 series with integer coefficients. Writing `c n`, `d n` for the Taylor coefficients of `f`, `g`,
 the only analytic input used is Bessel's inequality for `f p ± g q` with polynomial `p`, `q`
 (`SmythCore.Data.bessel`). From these data `SmythCore.Data.main` derives `t ^ 2 + t ^ 3 ≤ 1`,
@@ -36,8 +36,8 @@ that is `t ≤ θ₀⁻¹` where `θ₀ = 1.3247…` is the real root of `X ^ 3 
 The argument follows Smyth (1971), in the form written out by Bazylewicz (Acta Arith. 30
 (1976), 43–61, Lemma 1 and the proof of Theorem 1 for `K = ℚ`): with `k` the first index with
 `a_k ≠ 0`, either `|a_k| ≥ 2`, or the next nonzero coefficient `a_l` has `l < 2k` (handled by a
-two-multiplier Parseval inequality and two discriminant eliminations), or `l ≥ 2k` (handled by
-Schur's second-coefficient inequality applied to both `f` and `g`).
+two - multiplier Parseval inequality and two discriminant eliminations), or `l ≥ 2k` (handled by
+Schur's second - coefficient inequality applied to both `f` and `g`).
 -/
 
 namespace MathlibExt.NumberTheory.LehmerConstant
@@ -47,71 +47,84 @@ namespace SmythCore
 open Finset
 
 
--- t > 0.75485 from t^2+t^3>1
-lemma t_gt (t : ℝ) (ht : 0 < t) (h : 1 < t^2 + t^3) : 15097/20000 < t := by
+-- t > 0.75485 from t ^ 2+t ^ 3>1
+lemma t_gt (t : ℝ) (ht : 0 < t) (h : 1 < t ^ 2 + t ^ 3) : 15097 / 20000 < t := by
   by_contra hc
   push Not at hc
   nlinarith [mul_le_mul hc hc ht.le (by norm_num), pow_le_pow_left₀ ht.le hc 3]
 
-lemma caseB_left (t X : ℝ) (ht : 0 < t) (ht1 : t < 1) (h : 1 < t^2 + t^3)
-    (hX : t - (1 - t^2) ≤ X) (hXu : X ≤ 1 - t^2) (_hs : 2 * X ≤ t)
-    (hineq : X * (1 - t^2) ≤ 2 * (1-t^2)^2 - X^2 - (t-X)^2 + t^2 * (t - 2*X)) : False := by
+lemma caseB_left (t X : ℝ) (ht : 0 < t) (ht1 : t < 1) (h : 1 < t ^ 2 + t ^ 3)
+    (hX : t - (1 - t ^ 2) ≤ X) (hXu : X ≤ 1 - t ^ 2) (_hs : 2 * X ≤ t)
+    (hineq : X * (1 - t ^ 2) ≤ 2 * (1 - t ^ 2) ^ 2 - X ^ 2 - (t - X) ^ 2 + t ^ 2 * (t - 2 * X)) :
+    False := by
   nlinarith [mul_nonneg (sub_nonneg.2 hX) (sub_nonneg.2 hXu), t_gt t ht h, mul_pos ht ht]
 
-lemma caseB_right (t X : ℝ) (ht : 0 < t) (ht1 : t < 1) (h : 1 < t^2 + t^3)
-    (hX : t - (1 - t^2) ≤ X) (hXu : X ≤ 1 - t^2) (hs : t ≤ 2 * X)
-    (hineq : X * (1 - t^2) ≤ 2 * (1-t^2)^2 - X^2 - (t-X)^2 + t^2 * (2*X - t)) : False := by
+lemma caseB_right (t X : ℝ) (ht : 0 < t) (ht1 : t < 1) (h : 1 < t ^ 2 + t ^ 3)
+    (hX : t - (1 - t ^ 2) ≤ X) (hXu : X ≤ 1 - t ^ 2) (_hs : t ≤ 2 * X)
+    (hineq : X * (1 - t ^ 2) ≤ 2 * (1 - t ^ 2) ^ 2 - X ^ 2 - (t - X) ^ 2 + t ^ 2 * (2 * X - t)) :
+    False := by
   nlinarith [mul_nonneg (sub_nonneg.2 hX) (sub_nonneg.2 hXu), t_gt t ht h, mul_pos ht ht]
 
-lemma caseA_final (t Y A : ℝ) (ht : 0 < t) (ht1 : t < 1) (h : 1 < t^2 + t^3)
-    (hA : 1 ≤ A^2) (hpole : 2*t^2 + t - 2 ≤ 0)
-    (H : ∀ β Γ : ℝ, t^2 + (Y + Γ*t)^2 + t^2/4 + (A*t/2 - Y/2 + Γ*t/2 + β*t)^2 ≤ 2 + β^2 + Γ^2) :
+lemma caseA_final (t Y A : ℝ) (ht : 0 < t) (ht1 : t < 1) (h : 1 < t ^ 2 + t ^ 3)
+    (hA : 1 ≤ A ^ 2) (hpole : 2 * t ^ 2 + t - 2 ≤ 0)
+    (H : ∀ β Γ : ℝ, t ^ 2 + (Y + Γ * t) ^ 2 + t ^ 2 / 4 + (A * t / 2 - Y / 2 + Γ * t / 2 + β
+        * t) ^ 2
+      ≤ 2 + β ^ 2 + Γ ^ 2) :
     False := by
   have tg := t_gt t ht h
-  set u := 1 - t^2 with hu
+  set u := 1 - t ^ 2 with hu
   have hu0 : 0 < u := by nlinarith
   -- eliminate β
-  have h1 : ∀ Γ : ℝ, (A*t/2 - Y/2 + Γ*t/2)^2 + u * (5*t^2/4 + (Y + Γ*t)^2 - Γ^2 - 2) ≤ 0 := by
+  have h1 : ∀ Γ : ℝ,
+      (A * t / 2 - Y / 2 + Γ * t / 2) ^ 2 + u * (5 * t ^ 2 / 4 + (Y + Γ * t) ^ 2 - Γ ^ 2
+          - 2) ≤ 0 := by
     intro Γ
-    have hd := discrim_le_zero_of_nonpos (a := t^2 - 1) (b := 2*t*(A*t/2 - Y/2 + Γ*t/2))
-      (c := (A*t/2 - Y/2 + Γ*t/2)^2 + 5*t^2/4 + (Y + Γ*t)^2 - Γ^2 - 2)
+    have hd := discrim_le_zero_of_nonpos (a := t ^ 2 - 1) (b := 2 * t * (A * t / 2 - Y / 2 + Γ
+        * t / 2))
+      (c := (A * t / 2 - Y / 2 + Γ * t / 2) ^ 2 + 5 * t ^ 2 / 4 + (Y + Γ * t) ^ 2 - Γ ^ 2 - 2)
       (fun β => by nlinarith [H β Γ])
     unfold discrim at hd
     nlinarith
   -- quadratic in Γ
-  set a := -(2*t^2 - t - 2)*(2*t^2 + t - 2)/4 with ha
-  set bb := -t*(-A*t + 4*Y*t^2 - 3*Y)/2 with hbb
-  set c := -(-A^2*t^2 + 2*A*Y*t + 4*Y^2*t^2 - 5*Y^2 + 5*t^4 - 13*t^2 + 8)/4 with hc
+  set a := -(2 * t ^ 2 - t - 2) * (2 * t ^ 2 + t - 2) / 4 with ha
+  set bb := -t * (-A * t + 4 * Y * t ^ 2 - 3 * Y) / 2 with hbb
+  set c := -(-A ^ 2 * t ^ 2 + 2 * A * Y * t + 4 * Y ^ 2 * t ^ 2 - 5 * Y ^ 2 + 5 * t ^ 4 - 13
+      * t ^ 2 + 8) / 4 with hc
   have h2 : ∀ Γ : ℝ, a * (Γ * Γ) + bb * Γ + c ≤ 0 := by
     intro Γ
     have := h1 Γ
-    have e : (A*t/2 - Y/2 + Γ*t/2)^2 + u * (5*t^2/4 + (Y + Γ*t)^2 - Γ^2 - 2)
+    have e : (A * t / 2 - Y / 2 + Γ * t / 2) ^ 2 + u * (5 * t ^ 2 / 4 + (Y + Γ * t) ^ 2 - Γ ^ 2 - 2)
         = a * (Γ * Γ) + bb * Γ + c := by
       simp only [hu, ha, hbb, hc]; ring
     linarith
-  have h93 : 40*t^4 - 93*t^2 + 40 < 0 := by nlinarith
+  have h93 : 40 * t ^ 4 - 93 * t ^ 2 + 40 < 0 := by nlinarith
   rcases hpole.lt_or_eq with hlt | heq
   · have hd := discrim_le_zero_of_nonpos h2
     unfold discrim at hd
-    set W := -4*A^2*t^4 + 4*A^2*t^2 + 16*A*Y*t^3 - 8*A*Y*t - 32*Y^2*t^2 + 20*Y^2
-      + 20*t^6 - 77*t^4 + 92*t^2 - 32 with hW
-    have eD : bb^2 - 4*a*c = u * W / 4 := by simp only [hu, ha, hbb, hc, hW]; ring
+    set W := -4 * A ^ 2 * t ^ 4 + 4 * A ^ 2 * t ^ 2 + 16 * A * Y * t ^ 3 - 8 * A * Y * t - 32
+        * Y ^ 2 * t ^ 2 + 20 * Y ^ 2
+      + 20 * t ^ 6 - 77 * t ^ 4 + 92 * t ^ 2 - 32 with hW
+    have eD : bb ^ 2 - 4 * a * c = u * W / 4 := by simp only [hu, ha, hbb, hc, hW]; ring
     have hWn : W ≤ 0 := by
       by_contra hw; push Not at hw
       have : 0 < u * W / 4 := by positivity
       linarith
-    have hneg : 40*t^4 - 89*t^2 - 4*A^2*t^2 + 40 < 0 := by nlinarith
-    have hR : 0 < -16*(2*t^2 - t - 2)*(2*t^2 + t - 2)*(40*t^4 - 89*t^2 - 4*A^2*t^2 + 40) := by
-      have p1 : 0 < -(2*t^2 - t - 2) := by nlinarith
-      have p2 : 0 < -(2*t^2 + t - 2) := by linarith
-      have p3 : 0 < -(40*t^4 - 89*t^2 - 4*A^2*t^2 + 40) := by linarith
+    have hneg : 40 * t ^ 4 - 89 * t ^ 2 - 4 * A ^ 2 * t ^ 2 + 40 < 0 := by nlinarith
+    have hR :
+        0 < -16 * (2 * t ^ 2 - t - 2) * (2 * t ^ 2 + t - 2) * (40 * t ^ 4 - 89 * t ^ 2 - 4
+            * A ^ 2 * t ^ 2 + 40) := by
+      have p1 : 0 < -(2 * t ^ 2 - t - 2) := by nlinarith
+      have p2 : 0 < -(2 * t ^ 2 + t - 2) := by linarith
+      have p3 : 0 < -(40 * t ^ 4 - 89 * t ^ 2 - 4 * A ^ 2 * t ^ 2 + 40) := by linarith
       have := mul_pos (mul_pos p1 p2) p3
       nlinarith
-    have aW : 0 < 20 - 32*t^2 := by nlinarith
-    have key : 4*(20 - 32*t^2)*W = (2*(20 - 32*t^2)*Y + (16*A*t^3 - 8*A*t))^2
-        + (-16*(2*t^2 - t - 2)*(2*t^2 + t - 2)*(40*t^4 - 89*t^2 - 4*A^2*t^2 + 40)) := by
+    have aW : 0 < 20 - 32 * t ^ 2 := by nlinarith
+    have key : 4 * (20 - 32 * t ^ 2) * W = (2 * (20 - 32 * t ^ 2) * Y + (16 * A * t ^ 3 - 8 * A
+        * t)) ^ 2
+        + (-16 * (2 * t ^ 2 - t - 2) * (2 * t ^ 2 + t - 2) * (40 * t ^ 4 - 89 * t ^ 2 - 4
+            * A ^ 2 * t ^ 2 + 40)) := by
       simp only [hW]; ring
-    nlinarith [sq_nonneg (2*(20 - 32*t^2)*Y + (16*A*t^3 - 8*A*t))]
+    nlinarith [sq_nonneg (2 * (20 - 32 * t ^ 2) * Y + (16 * A * t ^ 3 - 8 * A * t))]
   · have ha0 : a = 0 := by simp only [ha]; rw [heq]; ring
     have hbb0 : bb = 0 := by
       by_contra hb
@@ -120,16 +133,21 @@ lemma caseA_final (t Y A : ℝ) (ht : 0 < t) (ht1 : t < 1) (h : 1 < t^2 + t^3)
       linarith
     have hc0 : c ≤ 0 := by simpa [ha0, hbb0] using h2 0
     simp only [hbb, hc] at hbb0 hc0
-    have h4 : -A*t + 4*Y*t^2 - 3*Y = 0 := by
-      have h5 : t * (-A*t + 4*Y*t^2 - 3*Y) = 0 := by linarith
+    have h4 : -A * t + 4 * Y * t ^ 2 - 3 * Y = 0 := by
+      have h5 : t * (-A * t + 4 * Y * t ^ 2 - 3 * Y) = 0 := by linarith
       exact (mul_eq_zero.mp h5).resolve_left ht.ne'
-    have hY : Y*(1-2*t) = A*t := by linear_combination h4 - 2*Y*heq
-    have key : (-A^2*t^2 + 2*A*Y*t + 4*Y^2*t^2 - 5*Y^2 + 5*t^4 - 13*t^2 + 8) * (1-2*t)^2
-        = (4*A^2 - 1)*(t - 2)/2 := by
-      linear_combination (2*A*t*(1-2*t) + (4*t^2-5)*(Y*(1-2*t) + A*t)) * hY
-        + (-2*A^2 + 10*t^4 - 15*t^3 - 6*t^2 + 14*t - 7/2) * heq
-    have hP : 0 ≤ -A^2*t^2 + 2*A*Y*t + 4*Y^2*t^2 - 5*Y^2 + 5*t^4 - 13*t^2 + 8 := by linarith
-    nlinarith [mul_nonneg hP (sq_nonneg (1-2*t))]
+    have hY : Y * (1 - 2 * t) = A * t := by linear_combination h4 - 2 * Y * heq
+    have key :
+        (-A ^ 2 * t ^ 2 + 2 * A * Y * t + 4 * Y ^ 2 * t ^ 2 - 5 * Y ^ 2 + 5 * t ^ 4 - 13
+            * t ^ 2 + 8) * (1 - 2 * t) ^ 2
+        = (4 * A ^ 2 - 1) * (t - 2) / 2 := by
+      linear_combination (2 * A * t * (1 - 2 * t) + (4 * t ^ 2 - 5) * (Y * (1 - 2 * t) + A
+          * t)) * hY
+        + (-2 * A ^ 2 + 10 * t ^ 4 - 15 * t ^ 3 - 6 * t ^ 2 + 14 * t - 7 / 2) * heq
+    have hP : 0 ≤ -A ^ 2 * t ^ 2 + 2 * A * Y * t + 4 * Y ^ 2 * t ^ 2 - 5 * Y ^ 2 + 5 * t ^ 4
+        - 13 * t ^ 2 + 8 := by
+      linarith
+    nlinarith [mul_nonneg hP (sq_nonneg (1 - 2 * t))]
 
 
 /-- Cauchy product of a coefficient sequence `c` with a multiplier `p`. -/
@@ -151,7 +169,8 @@ lemma conv_empty (c : ℕ → ℝ) (w : ℕ → ℝ) (n : ℕ) : conv c (mult �
   simp [conv_mult]
 
 /-- The data extracted from a nonreciprocal polynomial: Taylor coefficients `c`, `d` of the two
-inner functions `f`, `g`, the integer coefficients `a` of `f / g`, the common value `t = f(0) = g(0)`,
+inner functions `f`, `g`, the integer coefficients `a` of `f / g`, the common value
+`t = f(0) = g(0)`,
 and Bessel's inequality for `f p ± g q`. -/
 structure Data (c d : ℕ → ℝ) (a : ℕ → ℤ) (t : ℝ) : Prop where
   t_pos : 0 < t
@@ -201,9 +220,9 @@ lemma first_coeff (e : ℕ → ℝ) (t : ℝ) (he0 : e 0 = t)
     intro β
     have := hS {0, i} (fun m => if m = 0 then β else 1) {0, i}
     have hni : ¬ i ≤ 0 := by omega
-    simp only [conv_mult, Finset.sum_pair (Ne.symm hi0), if_pos le_rfl, if_neg hni,
-      if_pos (Nat.zero_le _), Nat.sub_zero, Nat.sub_self, if_neg hi0, if_true, he0,
-      zero_add, add_zero] at this
+    simp only [conv_mult, Finset.sum_pair (Ne.symm hi0), ite_eq_left le_rfl, ite_eq_right hni,
+      ite_eq_left (Nat.zero_le _), Nat.sub_zero, Nat.sub_self, ite_eq_right hi0, ite_true, he0,
+      add_zero] at this
     nlinarith [this]
   have ht1 : t ^ 2 ≤ 1 := by nlinarith [H 0]
   refine ⟨ht1, ?_⟩
@@ -246,11 +265,14 @@ lemma second_coeff (e : ℕ → ℝ) (t : ℝ) (ht0 : 0 < t) (ht1 : t < 1) (he0 
     rw [Finset.sum_insert h1, Finset.sum_insert h2, Finset.sum_singleton,
       Finset.sum_insert h1, Finset.sum_insert h2, Finset.sum_singleton] at this
     simp only [conv_mult, Finset.sum_insert h1, Finset.sum_insert h2, Finset.sum_singleton,
-      if_pos le_rfl, if_neg a1, if_neg a2, if_neg a3, if_pos a4, if_pos (Nat.zero_le _),
-      Nat.sub_zero, Nat.sub_self, a5, if_neg a6, if_neg a7, if_neg a8, if_true, he0,
-      zero_add, add_zero] at this
+      ite_eq_left le_rfl, ite_eq_right a1, ite_eq_right a2, ite_eq_right a3, ite_eq_left a4,
+      ite_eq_left (Nat.zero_le _), Nat.sub_zero, Nat.sub_self, a5, ite_eq_right a6,
+      ite_eq_right a7, ite_eq_right a8, ite_true, he0,
+      add_zero] at this
     nlinarith [this]
-  set K := t^4 + t^2*x^2 + t^2*z^2 - 2*t^2 - 2*t*x^2*z + x^4 - 2*x^2 - z^2 + 1 with hK
+  set K := t ^ 4 + t ^ 2 * x ^ 2 + t ^ 2 * z ^ 2 - 2 * t ^ 2 - 2 * t * x ^ 2 * z + x ^ 4 - 2
+      * x ^ 2 - z ^ 2 + 1
+    with hK
   have step1 : ∀ b0 : ℝ, 0 ≤ (4 * K) * (b0 * b0) + (-8 * t * (z * u + t * x ^ 2)) * b0
       + 4 * (u ^ 2 - x ^ 2) := by
     intro b0
@@ -260,7 +282,8 @@ lemma second_coeff (e : ℕ → ℝ) (t : ℝ) (ht0 : 0 < t) (ht1 : t < 1) (he0 
       (fun b1 => by nlinarith [H b0 b1])
     unfold discrim at hd
     have e : (4 * K) * (b0 * b0) + (-8 * t * (z * u + t * x ^ 2)) * b0 + 4 * (u ^ 2 - x ^ 2)
-        = 4 * (t ^ 2 + x ^ 2 - 1) * (b0 ^ 2 * t ^ 2 + b0 ^ 2 * x ^ 2 + (t + b0 * z) ^ 2 - 1 - b0 ^ 2)
+        = 4 * (t ^ 2 + x ^ 2 - 1)
+          * (b0 ^ 2 * t ^ 2 + b0 ^ 2 * x ^ 2 + (t + b0 * z) ^ 2 - 1 - b0 ^ 2)
           - (2 * b0 * t * x + 2 * x * (t + b0 * z)) ^ 2 := by
       simp only [hK, hu]; ring
     linarith
@@ -276,24 +299,25 @@ lemma second_coeff (e : ℕ → ℝ) (t : ℝ) (ht0 : 0 < t) (ht1 : t < 1) (he0 
   have h5 := nonneg_of_mul_nonneg_left h4 hpos
   nlinarith [h5]
 
-lemma caseB_final (t X : ℝ) (ht : 0 < t) (ht1 : t < 1) (h : 1 < t^2 + t^3)
-    (hX : t - (1 - t^2) ≤ X) (hXu : X ≤ 1 - t^2)
-    (hineq : X * (1 - t^2) ≤ 2 * (1-t^2)^2 - X^2 - (t-X)^2 + t^2 * |2*X - t|) : False := by
+lemma caseB_final (t X : ℝ) (ht : 0 < t) (ht1 : t < 1) (h : 1 < t ^ 2 + t ^ 3)
+    (hX : t - (1 - t ^ 2) ≤ X) (hXu : X ≤ 1 - t ^ 2)
+    (hineq : X * (1 - t ^ 2) ≤ 2 * (1 - t ^ 2) ^ 2 - X ^ 2 - (t - X) ^ 2 + t ^ 2 * |2 * X - t|) :
+    False := by
   rcases le_total (2 * X) t with hs | hs
   · rw [abs_of_nonpos (by linarith)] at hineq
     exact caseB_left t X ht ht1 h hX hXu hs (by linarith)
   · rw [abs_of_nonneg (by linarith)] at hineq
     exact caseB_right t X ht ht1 h hX hXu hs hineq
 
-lemma caseB_all (t x w zc zd ε A₂ : ℝ) (ht : 0 < t) (ht1 : t < 1) (h : 1 < t^2 + t^3)
+lemma caseB_all (t x w zc zd ε A₂ : ℝ) (ht : 0 < t) (ht1 : t < 1) (h : 1 < t ^ 2 + t ^ 3)
     (hε : ε = 1 ∨ ε = -1) (hA : A₂ = 0 ∨ 1 ≤ |A₂|)
-    (hx : |x| ≤ 1 - t^2) (hw : |w| ≤ 1 - t^2) (hxw : x = w + ε * t)
+    (hx : |x| ≤ 1 - t ^ 2) (hw : |w| ≤ 1 - t ^ 2) (hxw : x = w + ε * t)
     (hz : zc = zd + ε * w + A₂ * t)
-    (Lc : (zc * (1 - t^2) + t * x^2)^2 ≤ ((1 - t^2)^2 - x^2)^2)
-    (Ld : (zd * (1 - t^2) + t * w^2)^2 ≤ ((1 - t^2)^2 - w^2)^2) : False := by
-  set u := 1 - t^2 with hu
+    (Lc : (zc * (1 - t ^ 2) + t * x ^ 2) ^ 2 ≤ ((1 - t ^ 2) ^ 2 - x ^ 2) ^ 2)
+    (Ld : (zd * (1 - t ^ 2) + t * w ^ 2) ^ 2 ≤ ((1 - t ^ 2) ^ 2 - w ^ 2) ^ 2) : False := by
+  set u := 1 - t ^ 2 with hu
   have hu0 : 0 < u := by nlinarith
-  have htt : t^3 < t := by nlinarith
+  have htt : t ^ 3 < t := by nlinarith
   -- the two first coefficients have opposite signs
   have hprod : x * w ≤ 0 := by
     by_contra hp
@@ -318,30 +342,30 @@ lemma caseB_all (t x w zc zd ε A₂ : ℝ) (ht : 0 < t) (ht1 : t < 1) (h : 1 < 
     · have hw0 : 0 ≤ w := by nlinarith
       have hx0 : x ≤ 0 := by nlinarith
       rw [abs_of_nonpos hx0, abs_of_nonneg hw0]; linarith
-  have hx2 : x^2 ≤ u^2 := by have := abs_le.mp hx; nlinarith
-  have hw2 : w^2 ≤ u^2 := by have := abs_le.mp hw; nlinarith
+  have hx2 : x ^ 2 ≤ u ^ 2 := by have := abs_le.mp hx; nlinarith
+  have hw2 : w ^ 2 ≤ u ^ 2 := by have := abs_le.mp hw; nlinarith
   have hLc := abs_le_of_sq_le_sq Lc (by linarith)
   have hLd := abs_le_of_sq_le_sq Ld (by linarith)
-  have hZ : |(ε * w + A₂ * t) * u + t * (x^2 - w^2)| ≤ 2 * u^2 - x^2 - w^2 := by
-    have e : (ε * w + A₂ * t) * u + t * (x^2 - w^2)
-        = (zc * u + t * x^2) - (zd * u + t * w^2) := by rw [hz]; ring
+  have hZ : |(ε * w + A₂ * t) * u + t * (x ^ 2 - w ^ 2)| ≤ 2 * u ^ 2 - x ^ 2 - w ^ 2 := by
+    have e : (ε * w + A₂ * t) * u + t * (x ^ 2 - w ^ 2)
+        = (zc * u + t * x ^ 2) - (zd * u + t * w ^ 2) := by rw [hz]; ring
     rw [e]
-    calc |(zc * u + t * x^2) - (zd * u + t * w^2)|
-        ≤ |zc * u + t * x^2| + |zd * u + t * w^2| := abs_sub _ _
-      _ ≤ (u^2 - x^2) + (u^2 - w^2) := add_le_add hLc hLd
-      _ = 2 * u^2 - x^2 - w^2 := by ring
-  have hZ' : |ε * w + A₂ * t| * u ≤ 2 * u^2 - x^2 - w^2 + t * |x^2 - w^2| := by
+    calc |(zc * u + t * x ^ 2) - (zd * u + t * w ^ 2)|
+        ≤ |zc * u + t * x ^ 2| + |zd * u + t * w ^ 2| := abs_sub _ _
+      _ ≤ (u ^ 2 - x ^ 2) + (u ^ 2 - w ^ 2) := add_le_add hLc hLd
+      _ = 2 * u ^ 2 - x ^ 2 - w ^ 2 := by ring
+  have hZ' : |ε * w + A₂ * t| * u ≤ 2 * u ^ 2 - x ^ 2 - w ^ 2 + t * |x ^ 2 - w ^ 2| := by
     have h1 : |ε * w + A₂ * t| * u = |(ε * w + A₂ * t) * u| := by
       rw [abs_mul, abs_of_pos hu0]
-    have h2 : |t * (x^2 - w^2)| = t * |x^2 - w^2| := by rw [abs_mul, abs_of_pos ht]
-    have h3 := abs_sub_abs_le_abs_sub ((ε * w + A₂ * t) * u) (-(t * (x^2 - w^2)))
+    have h2 : |t * (x ^ 2 - w ^ 2)| = t * |x ^ 2 - w ^ 2| := by rw [abs_mul, abs_of_pos ht]
+    have h3 := abs_sub_abs_le_abs_sub ((ε * w + A₂ * t) * u) (-(t * (x ^ 2 - w ^ 2)))
     rw [abs_neg, sub_neg_eq_add] at h3
     linarith
   have hεw : |ε * w| = |w| := by
     rcases hε with rfl | rfl <;> simp
-  have hxa : x^2 = |x|^2 := (sq_abs x).symm
-  have hwa : w^2 = |w|^2 := (sq_abs w).symm
-  have hdiff : |x^2 - w^2| = t * |2 * |x| - t| := by
+  have hxa : x ^ 2 = |x|^2 := (sq_abs x).symm
+  have hwa : w ^ 2 = |w|^2 := (sq_abs w).symm
+  have hdiff : |x ^ 2 - w ^ 2| = t * |2 * |x| - t| := by
     rw [hxa, hwa]
     have : |x|^2 - |w|^2 = t * (2 * |x| - t) := by
       have : |w| = t - |x| := by linarith
@@ -498,13 +522,13 @@ theorem main (D : Data c d a t) : t ^ 2 + t ^ 3 ≤ 1 := by
       simp [ha0, D.d_zero, hakdef, hAdef, show k + j - k = j by omega]
       ring
     set y := c j with hydef
-    have H : ∀ β Γ : ℝ, t^2 + (ak * y + Γ * t)^2 + t^2/4
-        + (A * t / 2 - ak * y / 2 + Γ * t / 2 + β * t)^2 ≤ 2 + β^2 + Γ^2 := by
+    have H : ∀ β Γ : ℝ, t ^ 2 + (ak * y + Γ * t) ^ 2 + t ^ 2 / 4
+        + (A * t / 2 - ak * y / 2 + Γ * t / 2 + β * t) ^ 2 ≤ 2 + β ^ 2 + Γ ^ 2 := by
       intro β Γ
       have hB := D.bessel {0, j, k, k + j} {0, j, k, k + j}
-        (fun m => if m = 0 then 1/2 else if m = j then ak * Γ / 2 else if m = k then -ak / 2
+        (fun m => if m = 0 then 1 / 2 else if m = j then ak * Γ / 2 else if m = k then -ak / 2
           else β / 2)
-        (fun m => if m = 0 then 1/2 else if m = j then ak * Γ / 2 else if m = k then ak / 2
+        (fun m => if m = 0 then 1 / 2 else if m = j then ak * Γ / 2 else if m = k then ak / 2
           else -β / 2)
         {0, j} {k, k + j}
       have n1 : (0 : ℕ) ∉ ({j, k, k + j} : Finset ℕ) := by simp; omega
@@ -534,8 +558,8 @@ theorem main (D : Data c d a t) : t ^ 2 + t ^ 3 ≤ 1 := by
         Finset.sum_singleton, Finset.sum_insert n3, Finset.sum_singleton] at hB
       simp only [conv_mult, Finset.sum_insert n1, Finset.sum_insert n2, Finset.sum_insert n3,
         Finset.sum_singleton, le_refl, m1, m2, m3, m4, m5, m6, m7, m8, m9, s1, s2,
-        q1, q2, q3, q4, q5, q6, Nat.zero_le, Nat.sub_zero, Nat.sub_self, if_true, if_false,
-        D.c_zero, D.d_zero, zero_add, add_zero, mul_zero] at hB
+        q1, q2, q3, q4, q5, q6, Nat.zero_le, Nat.sub_zero, Nat.sub_self, ite_true, ite_false,
+        D.c_zero, D.d_zero, add_zero] at hB
       have hck' : c k = d k + ak * t := hck
       have hdj : d j = y := hy.symm
       rw [hkj, hck', hcl, hdj] at hB

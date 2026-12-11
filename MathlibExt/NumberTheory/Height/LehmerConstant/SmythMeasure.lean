@@ -112,7 +112,8 @@ theorem le_of_inv_bound {θ M : ℝ} (h1 : 1324 / 1000 < θ) (hθ : θ ^ 3 - θ 
     exact h
   by_contra hlt
   push Not at hlt
-  nlinarith [mul_pos hM0 hM0, sq_nonneg (θ - M), mul_pos (sub_pos.2 hlt) (by linarith : (0:ℝ) < θ + M)]
+  nlinarith [mul_pos hM0 hM0, sq_nonneg (θ - M),
+    mul_pos (sub_pos.2 hlt) (by linarith : (0:ℝ) < θ + M)]
 
 end SmythMeasure
 
