@@ -266,6 +266,99 @@ theorem transformsTapes_body (hι : Function.Injective ι) (R : List Bool × Lis
 
 end Body
 
+/-! ### The loop -/
+
+section Loop
+
+/-- The number of accepted words among the first `k` counter values. -/
+def tally (R : List Bool × List Bool → Bool) (x : List Bool) (m k : ℕ) : ℕ :=
+  ((Finset.range k).filter (fun j => R (x, cnt m j) = true)).card
+
+theorem tally_succ (R : List Bool × List Bool → Bool) (x : List Bool) (m k : ℕ) :
+    tally R x m (k + 1) = tally R x m k + if R (x, cnt m k) then 1 else 0 := by
+  unfold tally
+  rw [Finset.range_add_one, Finset.filter_insert]
+  split_ifs with h
+  · rw [Finset.card_insert_of_notMem (by simp)]
+  · rfl
+
+theorem tally_le (R : List Bool × List Bool → Bool) (x : List Bool) (m k : ℕ) :
+    tally R x m k ≤ k :=
+  (Finset.card_filter_le _ _).trans (Finset.card_range k).le
+
+theorem iterate_incr_tally_succ (R : List Bool × List Bool → Bool) (x : List Bool) (m k : ℕ) :
+    incr^[tally R x m (k + 1)] (accInit m) =
+      if R (x, cnt m k) then incr (incr^[tally R x m k] (accInit m))
+      else incr^[tally R x m k] (accInit m) := by
+  rw [tally_succ]
+  split_ifs
+  · rw [Function.iterate_succ_apply']
+  · rfl
+
+variable {Symbol : Type} [Fintype Symbol] [Inhabited Symbol] {tm : SingleTapeTM Symbol}
+  {ι : Bool → Symbol} {L : ℕ}
+
+/-- The loop invariant after `k` rounds. -/
+def loopInv (R : List Bool × List Bool → Bool) (NS L n m k : ℕ) (input : List Bool)
+    (ws : Fin (KT NS L) → List Bool) (emitted : List Bool) : Prop :=
+  emitted = [] ∧ input.length = n ∧ ∃ vs, ws = W NS L (cnt m k) []
+    (incr^[tally R input m k] (accInit m)) [true] vs
+
+/-- What the loop leaves. -/
+def loopPost (R : List Bool × List Bool → Bool) (NS L m : ℕ) (input : List Bool)
+    (ws : Fin (KT NS L) → List Bool) (emitted : List Bool) : Prop :=
+  emitted = [] ∧ ∃ vs, ws = W NS L (cnt m (2 ^ m)) []
+    (incr^[tally R input m (2 ^ m)] (accInit m)) [] vs
+
+/-- **The loop.** From the counters set up, `2 ^ m` rounds leave on `ACC` the tally of all words
+of length `m`. -/
+theorem transformsTapes_loop (hι : Function.Injective ι) (R : List Bool × List Bool → Bool)
+    (q : Polynomial ℕ)
+    (hdec : ∀ p, tm.OutputsWithinTime ((MetaMathlibExt.BitstringEncoding.bitEncode p).map ι)
+      [ι (R p)] (q.eval (MetaMathlibExt.BitstringEncoding.bitEncode p).length))
+    (n m : ℕ) :
+    MultiTapeTM.TransformsTapes (MultiTapeTM.repeatUntilBlank (tFlag (ntapes Symbol) L) (bodyTM tm ι L))
+      (fun input ws => loopInv R (ntapes Symbol) L n m 0 input ws [])
+      (fun input _ ws' emitted => loopPost R (ntapes Symbol) L m input ws' emitted)
+      ((2 ^ m - 1 + 1) * (bodyTime q n m + 1))
+      (2 * KT (ntapes Symbol) L * bodySpace L (ntapes Symbol) q n m + KT (ntapes Symbol) L) := by
+  have hbody (k : ℕ) (hk : k < 2 ^ m) (emitted : List Bool) : MultiTapeTM.TransformsTapes
+      (bodyTM tm ι L) (fun input ws => loopInv R (ntapes Symbol) L n m k input ws emitted)
+      (fun input _ ws' e => emitted ++ e = [] ∧ ∃ vs, ws' = W (ntapes Symbol) L (cnt m (k + 1)) []
+        (incr^[tally R input m (k + 1)] (accInit m))
+        (if k + 1 = 2 ^ m then [] else [true]) vs)
+      (bodyTime q n m) (bodySpace L (ntapes Symbol) q n m) := by
+    rintro input ws out ⟨rfl, hn, vs, hws⟩
+    have hacc := (getLast_acc m (tally R input m k)
+      ((tally_le R input m k).trans hk.le)).1
+    obtain ⟨ws', e, ⟨hws', he⟩, hp⟩ := transformsTapes_body (L := L) hι R q hdec n m (cnt m k)
+      _ vs (length_cnt m k) hacc input ws out ⟨hn, hws⟩
+    refine ⟨ws', e, ⟨by simp [he], vs, ?_⟩, hp⟩
+    have hf : (if (incrList (cnt m k)).2 then ([] : List Bool) else [true]) =
+        if k + 1 = 2 ^ m then [] else [true] := by
+      have := overflow_cnt m k hk
+      by_cases h : k + 1 = 2 ^ m
+      · rw [ite_eq_left (this.mpr h), ite_eq_left h]
+      · rw [ite_eq_right (fun h' => h (this.mp h')), ite_eq_right h]
+    rw [hws', cnt_succ, iterate_incr_tally_succ, hf]
+  refine MultiTapeTM.transformsTapes_repeatUntilBlank (tFlag (ntapes Symbol) L)
+    (P := fun k input ws emitted => loopInv R (ntapes Symbol) L n m k input ws emitted)
+    (R := fun input ws' emitted => loopPost R (ntapes Symbol) L m input ws' emitted)
+    (rounds := 2 ^ m - 1) (fun k hk emitted => ?_) (fun emitted => ?_)
+  · have h1 := Nat.one_le_two_pow (n := m)
+    refine (hbody k (by omega) emitted).imp (fun _ _ h => h) ?_ le_rfl le_rfl
+    rintro input ws ws' e ⟨rfl, hn, -⟩ ⟨he, vs, rfl⟩
+    refine ⟨⟨he, hn, vs, by rw [ite_eq_right (by omega)]⟩, ?_⟩
+    rw [ite_eq_right (by omega)]
+    simp [W, tFlag]; omega
+  · have h1 := Nat.one_le_two_pow (n := m)
+    refine (hbody (2 ^ m - 1) (by omega) emitted).imp (fun _ _ h => h) ?_ le_rfl le_rfl
+    rintro input ws ws' e ⟨rfl, hn, -⟩ ⟨he, vs, rfl⟩
+    rw [Nat.sub_add_cancel h1, ite_eq_left rfl]
+    exact ⟨⟨he, vs, rfl⟩, by simp [W, tFlag]; omega⟩
+
+end Loop
+
 end
 
 end Cslib.Complexity.Counting
