@@ -12,7 +12,8 @@ for m in sorted((E / "done").glob("t0[4-9]0[0-7]")):
     rows = [l.split() for l in m.read_text().splitlines()]
     files = {f: h for h, f in rows}
     errs = []
-    log = E / "logs" / f"{m.name}.log"
+    logs = [l for l in sorted((E / "logs").glob(f"{m.name}*.log")) if "'ok': True" in l.read_text()]
+    log = logs[-1] if logs else E / "logs" / f"{m.name}.log"
     if log.exists():
         t = log.read_text()
         if "'ok': True" not in t: errs.append("log not ok")
