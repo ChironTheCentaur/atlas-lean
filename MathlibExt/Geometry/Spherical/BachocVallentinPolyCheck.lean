@@ -235,6 +235,14 @@ theorem eval_relabS (f : Mon → Mon) (p : P3) {u v t u' v' t' : ℝ}
 /-- The single term `c u^a v^b t^c`. -/
 def term (c : ℚ) (m : Mon) : P3 := [(m, c)]
 
+/-- Zigzag decoding of a natural number to a rational integer (`2z ↦ z`, `2z+1 ↦ -z-1`);
+used only to store certificate data compactly. -/
+def unzig (n : ℕ) : ℚ := if n % 2 = 0 then ((n / 2 : ℕ) : ℚ) else -((n / 2 : ℕ) : ℚ) - 1
+
+/-- Decode a zigzag-encoded list of terms `(i, j, l, z)` into a polynomial. -/
+def unzigP (l : List (ℕ × ℕ × ℕ × ℕ)) : P3 :=
+  l.map fun x => ((x.1, x.2.1, x.2.2.1), unzig x.2.2.2)
+
 @[simp] theorem eval_term (c : ℚ) (m : Mon) (u v t : ℝ) :
     eval (term c m) u v t = c * mono m u v t := by simp [term]
 
@@ -318,7 +326,8 @@ theorem bf_subRows : ∀ (A B : List (List ℚ)) (x y : List ℝ),
   | a :: A, b :: B, x :: xs, [] => by simp [subRows]
   | A, [], x, y => by cases A <;> simp [subRows]
   | [], b :: B, x, y => by
-    have : ∀ (B : List (List ℚ)) (x y : List ℝ), bf (B.map fun b => subL [] b) x y = - bf B x y := by
+    have : ∀ (B : List (List ℚ)) (x y : List ℝ),
+        bf (B.map fun b => subL [] b) x y = - bf B x y := by
       intro B
       induction B with
       | nil => intro x y; simp
@@ -407,6 +416,320 @@ theorem bf_self_nonneg {n : ℕ} {Q : List (List ℚ)} (h : psdCheck n Q = true)
   have := hD p hp
   rw [mul_assoc]
   exact mul_nonneg (by exact_mod_cast this) (mul_self_nonneg _)
+
+/-! ### Positive semidefiniteness from a rounded `LDLᵀ` and a diagonally dominant remainder
+
+Exact Schur complements of the large Gram matrices produce rationals of thousands of digits.
+`ldlCheck Q W` instead takes a witness `W = [(d₀, l₀), (d₁, l₁), …]` (rounded `LDLᵀ` factors,
+`lᵢ` written from column `i` on) and at each step subtracts `dᵢ lᵢ lᵢᵀ`, checks that the
+remaining first row is diagonally dominant, and moves its off-diagonal mass onto the later
+diagonal. Only short dyadic numbers appear. -/
+
+/-- The bilinear form of `Q` is a nonnegative combination of products of linear forms. -/
+def PSDForm (Q : List (List ℚ)) : Prop :=
+  ∃ D : List (ℚ × List ℚ), (∀ p ∈ D, 0 ≤ p.1) ∧ ∀ x y : List ℝ,
+    bf Q x y = (D.map fun p => (p.1 : ℝ) * dotR p.2 x * dotR p.2 y).sum
+
+theorem psdForm_of_psdCheck {n : ℕ} {Q : List (List ℚ)} (h : psdCheck n Q = true) : PSDForm Q :=
+  psdCheck_decomp n Q h
+
+theorem PSDForm.self_nonneg {Q : List (List ℚ)} (h : PSDForm Q) (x : List ℝ) : 0 ≤ bf Q x x := by
+  obtain ⟨D, hD, hbf⟩ := h
+  rw [hbf]
+  refine List.sum_nonneg fun z hz => ?_
+  simp only [List.mem_map] at hz
+  obtain ⟨p, hp, rfl⟩ := hz
+  have := hD p hp
+  rw [mul_assoc]
+  exact mul_nonneg (by exact_mod_cast this) (mul_self_nonneg _)
+
+theorem dotR_headD_tail : ∀ (r : List ℚ) (x : List ℝ),
+    dotR r x = (r.headD 0 : ℝ) * x.headD 0 + dotR r.tail x.tail
+  | [], x => by simp
+  | c :: r, [] => by simp
+  | c :: r, x :: xs => by simp
+
+theorem bf_headD_tail (row : List ℚ) (R : List (List ℚ)) (x y : List ℝ) :
+    bf (row :: R) x y = (row.headD 0 : ℝ) * x.headD 0 * y.headD 0 +
+      x.headD 0 * dotR row.tail y.tail + y.headD 0 * dotR row.tail x.tail + bf R x.tail y.tail := by
+  rcases x with _ | ⟨x, xs⟩
+  · simp
+  rcases y with _ | ⟨y, ys⟩
+  · simp
+  rfl
+
+/-- Diagonal matrix `diag |e|` as upper rows. -/
+def absDiag (e : List ℚ) : List (List ℚ) := e.map fun a => [|a|]
+
+/-- `v ↦ v₀ :: 0 :: v.tail`. -/
+def shift1 (v : List ℚ) : List ℚ := v.headD 0 :: 0 :: v.tail
+
+theorem dotR_shift1 (v : List ℚ) (x : List ℝ) :
+    dotR (shift1 v) x = dotR v (x.headD 0 :: x.tail.tail) := by
+  rw [dotR_headD_tail (shift1 v), dotR_headD_tail v]
+  simp only [shift1, List.headD_cons, List.tail_cons]
+  rw [dotR_headD_tail (0 :: v.tail)]
+  simp
+
+/-- The decomposition of the off-diagonal mass: `|a| (x₀ + sgn a · xⱼ)(y₀ + sgn a · yⱼ)`. -/
+def absorbL : List ℚ → List (ℚ × List ℚ)
+  | [] => []
+  | a :: e => (|a|, [1, if a < 0 then -1 else 1]) :: (absorbL e).map fun p => (p.1, shift1 p.2)
+
+theorem absorbL_nonneg : ∀ (e : List ℚ), ∀ p ∈ absorbL e, 0 ≤ p.1
+  | [], p, hp => by simp [absorbL] at hp
+  | a :: e, p, hp => by
+    simp only [absorbL, List.mem_cons, List.mem_map] at hp
+    rcases hp with rfl | ⟨q, hq, rfl⟩
+    · exact abs_nonneg a
+    · exact absorbL_nonneg e q hq
+
+theorem absorbL_sum : ∀ (e : List ℚ) (x y : List ℝ),
+    ((absorbL e).map fun p => (p.1 : ℝ) * dotR p.2 x * dotR p.2 y).sum =
+      (((e.map abs).sum : ℚ) : ℝ) * x.headD 0 * y.headD 0 + x.headD 0 * dotR e y.tail +
+        y.headD 0 * dotR e x.tail + bf (absDiag e) x.tail y.tail
+  | [], x, y => by simp [absorbL, absDiag]
+  | a :: e, x, y => by
+    have ih := absorbL_sum e (x.headD 0 :: x.tail.tail) (y.headD 0 :: y.tail.tail)
+    simp only [List.headD_cons, List.tail_cons] at ih
+    simp only [absorbL, List.map_cons, List.sum_cons, List.map_map, Function.comp_def,
+      dotR_shift1]
+    rw [ih]
+    simp only [absDiag, List.map_cons] at *
+    rw [bf_headD_tail, dotR_headD_tail [1, _] x, dotR_headD_tail [1, _] y,
+      dotR_headD_tail (a :: e) x.tail, dotR_headD_tail (a :: e) y.tail]
+    simp only [List.headD_cons, List.tail_cons, dotR_headD_tail [_] x.tail,
+      dotR_headD_tail [_] y.tail, dotR_nil_left]
+    have hs : ((|a| : ℚ) : ℝ) * ((if a < 0 then -1 else 1 : ℚ) : ℝ) = (a : ℝ) ∧
+        ((|a| : ℚ) : ℝ) * ((if a < 0 then -1 else 1 : ℚ) : ℝ) ^ 2 = ((|a| : ℚ) : ℝ) := by
+      split_ifs with h
+      · rw [abs_of_neg h]; push_cast; constructor <;> ring
+      · rw [abs_of_nonneg (not_lt.mp h)]; push_cast; constructor <;> ring
+    push_cast at hs ⊢
+    linear_combination (x.headD 0 * y.tail.headD 0 + x.tail.headD 0 * y.headD 0) * hs.1 +
+      x.tail.headD 0 * y.tail.headD 0 * hs.2
+
+/-- The rounded-`LDLᵀ` check (structural on the witness). -/
+def ldlCheck : List (List ℚ) → List (ℚ × List ℚ) → Bool
+  | Q, [] => Q.isEmpty
+  | Q, (d, l) :: W =>
+    match subRows Q (outer d l) with
+    | [] => decide (0 ≤ d)
+    | e :: R => decide (0 ≤ d) && decide ((e.tail.map abs).sum ≤ e.headD 0) &&
+        ldlCheck (subRows R (absDiag e.tail)) W
+
+theorem ldlCheck_sound : ∀ (Q : List (List ℚ)) (W : List (ℚ × List ℚ)),
+    ldlCheck Q W = true → PSDForm Q
+  | Q, [], h => by
+    simp only [ldlCheck, List.isEmpty_iff] at h
+    subst h
+    exact ⟨[], by simp, fun x y => by simp⟩
+  | Q, (d, l) :: W, h => by
+    have hO : ∀ x y, bf Q x y = (d : ℝ) * dotR l x * dotR l y + bf (subRows Q (outer d l)) x y :=
+      fun x y => by rw [bf_subRows, bf_outer]; ring
+    simp only [ldlCheck] at h
+    split at h
+    · rename_i hM
+      refine ⟨[(d, l)], fun p hp => ?_, fun x y => ?_⟩
+      · simp only [List.mem_singleton] at hp
+        subst hp
+        simpa using h
+      · rw [hO, hM]; simp
+    · rename_i e R hM
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+      obtain ⟨⟨hd, hdd⟩, hW⟩ := h
+      obtain ⟨D, hD, hbf⟩ := ldlCheck_sound _ W hW
+      refine ⟨(d, l) :: (e.headD 0 - (e.tail.map abs).sum, [1]) :: absorbL e.tail ++
+        D.map (fun p => (p.1, 0 :: p.2)), ?_, fun x y => ?_⟩
+      · intro p hp
+        simp only [List.mem_cons, List.mem_append, List.mem_map] at hp
+        rcases hp with (rfl | rfl | hp) | ⟨q, hq, rfl⟩
+        · exact hd
+        · exact sub_nonneg.mpr hdd
+        · exact absorbL_nonneg _ p hp
+        · exact hD q hq
+      · rw [hO, hM, bf_headD_tail]
+        have hR : bf R x.tail y.tail =
+            bf (subRows R (absDiag e.tail)) x.tail y.tail + bf (absDiag e.tail) x.tail y.tail := by
+          rw [bf_subRows]; ring
+        have hmap : ((D.map fun p => (p.1, 0 :: p.2)).map
+              fun p => (p.1 : ℝ) * dotR p.2 x * dotR p.2 y).sum =
+            (D.map fun p => (p.1 : ℝ) * dotR p.2 x.tail * dotR p.2 y.tail).sum := by
+          simp only [List.map_map, Function.comp_def]
+          congr 1
+          refine List.map_congr_left fun p _ => ?_
+          rw [dotR_headD_tail (0 :: p.2) x, dotR_headD_tail (0 :: p.2) y]
+          simp
+        rw [hR, hbf, List.map_append, List.sum_append, hmap, List.map_cons, List.map_cons,
+          List.sum_cons, List.sum_cons, absorbL_sum, dotR_headD_tail [1] x, dotR_headD_tail [1] y]
+        simp only [List.headD_cons, List.tail_cons, dotR_nil_left]
+        push_cast
+        ring
+
+/-! ### The same check in integer arithmetic
+
+Kernel evaluation of rational arithmetic is slow and memory-hungry (every operation normalises by a
+`gcd` and carries proof fields). `psdZ` runs `ldlCheck` on an integer matrix in `ℤ`, and
+`ldlCheckZ_eq` transfers the run to `ℚ`. -/
+
+/-- Zigzag decoding to `ℤ`. -/
+def unzigZ (n : ℕ) : ℤ := if n % 2 = 0 then ((n / 2 : ℕ) : ℤ) else -((n / 2 : ℕ) : ℤ) - 1
+
+def subLZ : List ℤ → List ℤ → List ℤ
+  | a :: as, b :: bs => (a - b) :: subLZ as bs
+  | as, [] => as
+  | [], bs => bs.map (- ·)
+
+def subRowsZ : List (List ℤ) → List (List ℤ) → List (List ℤ)
+  | a :: A, b :: B => subLZ a b :: subRowsZ A B
+  | A, [] => A
+  | [], B => B.map fun b => subLZ [] b
+
+def outerZ (c : ℤ) : List ℤ → List (List ℤ)
+  | [] => []
+  | a :: r => (c * a * a :: r.map (c * a * ·)) :: outerZ c r
+
+def absDiagZ (e : List ℤ) : List (List ℤ) := e.map fun a => [|a|]
+
+def ldlCheckZ : List (List ℤ) → List (ℤ × List ℤ) → Bool
+  | Q, [] => Q.isEmpty
+  | Q, (d, l) :: W =>
+    match subRowsZ Q (outerZ d l) with
+    | [] => decide (0 ≤ d)
+    | e :: R => decide (0 ≤ d) && decide ((e.tail.map abs).sum ≤ e.headD 0) &&
+        ldlCheckZ (subRowsZ R (absDiagZ e.tail)) W
+
+/-- Cast an integer matrix. -/
+def castQ (Q : List (List ℤ)) : List (List ℚ) := Q.map (·.map Int.cast)
+
+theorem subLZ_cast : ∀ a b : List ℤ,
+    subL (a.map Int.cast) (b.map Int.cast) = (subLZ a b).map (Int.cast : ℤ → ℚ)
+  | a :: as, b :: bs => by simp [subL, subLZ, subLZ_cast as bs]
+  | as, [] => by cases as <;> simp [subL, subLZ]
+  | [], b :: bs => by simp [subL, subLZ, Function.comp_def]
+
+theorem subRowsZ_cast : ∀ A B : List (List ℤ),
+    subRows (castQ A) (castQ B) = castQ (subRowsZ A B)
+  | a :: A, b :: B => by
+    simp only [castQ, List.map_cons, subRows, subRowsZ] at *
+    rw [subLZ_cast, ← castQ, ← castQ, subRowsZ_cast A B, castQ]
+  | A, [] => by cases A <;> simp [castQ, subRows, subRowsZ]
+  | [], b :: B => by
+    simp only [castQ, List.map_cons, List.map_nil, subRows, subRowsZ, List.map_map]
+    congr 1
+    · exact subLZ_cast [] b
+    · exact List.map_congr_left fun x _ => subLZ_cast [] x
+
+theorem outerZ_cast (c : ℤ) : ∀ l : List ℤ,
+    outer (c : ℚ) (l.map Int.cast) = castQ (outerZ c l)
+  | [] => by simp [outer, outerZ, castQ]
+  | a :: r => by
+    simp only [List.map_cons, outer, outerZ, castQ] at *
+    rw [outerZ_cast c r, castQ]
+    simp [List.map_map, Function.comp_def]
+
+theorem absDiagZ_cast (e : List ℤ) : absDiag (e.map Int.cast) = castQ (absDiagZ e) := by
+  simp [absDiag, absDiagZ, castQ, Function.comp_def]
+
+theorem ldlCheckZ_eq : ∀ (Q : List (List ℤ)) (W : List (ℤ × List ℤ)),
+    ldlCheckZ Q W = ldlCheck (castQ Q) (W.map fun p => ((p.1 : ℚ), p.2.map Int.cast))
+  | Q, [] => by cases Q <;> simp [ldlCheckZ, ldlCheck, castQ]
+  | Q, (d, l) :: W => by
+    simp only [ldlCheckZ, ldlCheck, List.map_cons]
+    rw [outerZ_cast, subRowsZ_cast]
+    rcases h : subRowsZ Q (outerZ d l) with _ | ⟨e, R⟩
+    · simp [castQ]
+    · simp only [castQ, List.map_cons]
+      rw [← castQ]
+      have hR : subRows (castQ R) (absDiag ((e.map Int.cast).tail)) =
+          castQ (subRowsZ R (absDiagZ e.tail)) := by
+        rw [← List.map_tail, absDiagZ_cast, subRowsZ_cast]
+      rw [hR, ← ldlCheckZ_eq]
+      have e1 : ((e.map (Int.cast : ℤ → ℚ)).tail.map abs).sum = ((e.tail.map abs).sum : ℤ) := by
+        rw [← List.map_tail, List.map_map, Int.cast_list_sum, List.map_map]
+        congr 1
+        exact List.map_congr_left fun x _ => by simp
+      have e2 : (e.map (Int.cast : ℤ → ℚ)).headD 0 = ((e.headD 0 : ℤ) : ℚ) := by cases e <;> simp
+      have e3 : decide (0 ≤ (d : ℚ)) = decide (0 ≤ d) := by simp
+      rw [e1, e2, e3]
+      simp only [Int.cast_le]
+
+theorem bf_map_mul (k : ℚ) : ∀ (Q : List (List ℚ)) (x y : List ℝ),
+    bf (Q.map (·.map (k * ·))) x y = k * bf Q x y
+  | [], x, y => by simp
+  | row :: Q, x, y => by
+    rw [List.map_cons, bf_headD_tail, bf_headD_tail, bf_map_mul k Q, ← List.map_tail,
+      dotR_map_mul, dotR_map_mul]
+    rcases row with _ | ⟨a, row⟩ <;> simp; ring
+
+theorem PSDForm.map_mul {Q : List (List ℚ)} (h : PSDForm Q) {k : ℚ} (hk : 0 ≤ k) :
+    PSDForm (Q.map (·.map (k * ·))) := by
+  obtain ⟨D, hD, hbf⟩ := h
+  refine ⟨D.map fun p => (k * p.1, p.2), fun p hp => ?_, fun x y => ?_⟩
+  · simp only [List.mem_map] at hp
+    obtain ⟨q, hq, rfl⟩ := hp
+    exact mul_nonneg hk (hD q hq)
+  · rw [bf_map_mul, hbf, List.map_map, ← List.sum_map_mul_left]
+    congr 1
+    refine List.map_congr_left fun p _ => ?_
+    simp only [Function.comp_apply]
+    push_cast
+    ring
+
+/-- Integer positive-semidefiniteness check of `Q / den`: run `ldlCheck` on `m Q` in `ℤ`. -/
+def psdZ (Q : List (List ℤ)) (den : ℚ) (m : ℤ) (W : List (ℤ × List ℤ)) : Bool :=
+  decide (0 < den) && decide (0 < m) && ldlCheckZ (Q.map (·.map (· * m))) W
+
+theorem psdZ_sound (Q : List (List ℤ)) (den : ℚ) (m : ℤ) (W : List (ℤ × List ℤ))
+    (h : psdZ Q den m W = true) : PSDForm (Q.map (·.map fun z : ℤ => (z : ℚ) / den)) := by
+  simp only [psdZ, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨hden, hm⟩, hW⟩ := h
+  rw [ldlCheckZ_eq] at hW
+  have h1 := (ldlCheck_sound _ _ hW).map_mul (k := 1 / (den * m)) (by positivity)
+  have hm' : (m : ℚ) ≠ 0 := by exact_mod_cast hm.ne'
+  convert h1 using 1
+  unfold castQ
+  rw [List.map_map, List.map_map]
+  refine List.map_congr_left fun r _ => ?_
+  simp only [Function.comp_apply, List.map_map]
+  refine List.map_congr_left fun z _ => ?_
+  simp only [Function.comp_apply]
+  push_cast
+  field_simp
+
+/-- Run `ldlCheckZ` over part of a witness, returning the remaining matrix (for checks split into
+several kernel evaluations). -/
+def ldlRunZ : List (List ℤ) → List (ℤ × List ℤ) → Option (List (List ℤ))
+  | Q, [] => some Q
+  | Q, (d, l) :: W =>
+    match subRowsZ Q (outerZ d l) with
+    | [] => if 0 ≤ d then some [] else none
+    | e :: R => if 0 ≤ d ∧ (e.tail.map abs).sum ≤ e.headD 0 then
+        ldlRunZ (subRowsZ R (absDiagZ e.tail)) W else none
+
+theorem ldlCheckZ_append : ∀ (Q : List (List ℤ)) (W₁ W₂ : List (ℤ × List ℤ)) (M : List (List ℤ)),
+    ldlRunZ Q W₁ = some M → ldlCheckZ M W₂ = true → ldlCheckZ Q (W₁ ++ W₂) = true
+  | Q, [], W₂, M, h₁, h₂ => by
+    simp only [ldlRunZ, Option.some.injEq] at h₁
+    subst h₁
+    simpa using h₂
+  | Q, (d, l) :: W, W₂, M, h₁, h₂ => by
+    simp only [ldlRunZ] at h₁
+    simp only [List.cons_append, ldlCheckZ]
+    split at h₁
+    · rename_i hM
+      split_ifs at h₁ with hd
+      simpa using hd
+    · rename_i e R hM
+      split_ifs at h₁ with hc
+      simp only [Bool.and_eq_true, decide_eq_true_eq]
+      exact ⟨hc, ldlCheckZ_append _ W W₂ M h₁ h₂⟩
+
+theorem psdZ_of_check {Q : List (List ℤ)} {den : ℚ} {m : ℤ} {W : List (ℤ × List ℤ)}
+    (h₀ : (decide (0 < den) && decide (0 < m)) = true)
+    (h : ldlCheckZ (Q.map (·.map (· * m))) W = true) : psdZ Q den m W = true := by
+  simp only [psdZ, h, Bool.and_true]
+  exact h₀
 
 /-! ### Polynomial versions of the kernels and of Gram forms -/
 
@@ -533,6 +856,196 @@ theorem eval_gramP (Q : List (List ℚ)) (b : List P3) (u v t : ℝ) :
         eval_combP, ih, bf]
       push_cast; ring
 
+/-! ### Integer polynomials
+
+The same operations with integer coefficients, for the large Gram-block identities (kernel
+arithmetic on `ℤ` is several times cheaper than on `ℚ`). `toQ` reads them as rational
+polynomials. -/
+
+/-- A polynomial with integer coefficients. -/
+abbrev P3Z := List (Mon × ℤ)
+
+/-- The rational polynomial with the same coefficients. -/
+def toQ (p : P3Z) : P3 := p.map fun x => (x.1, (x.2 : ℚ))
+
+@[simp] theorem toQ_nil : toQ [] = [] := rfl
+@[simp] theorem toQ_cons (x : Mon × ℤ) (p : P3Z) : toQ (x :: p) = (x.1, (x.2 : ℚ)) :: toQ p := rfl
+theorem toQ_append (p q : P3Z) : toQ (p ++ q) = toQ p ++ toQ q := List.map_append ..
+
+/-- Decode a zigzag-encoded list of terms into an integer polynomial. -/
+def unzigPZ (l : List (ℕ × ℕ × ℕ × ℕ)) : P3Z :=
+  l.map fun x => ((x.1, x.2.1, x.2.2.1), unzigZ x.2.2.2)
+
+def mergeFZ : ℕ → P3Z → P3Z → P3Z
+  | 0, p, q => p ++ q
+  | _ + 1, [], q => q
+  | _ + 1, x :: p, [] => x :: p
+  | n + 1, x :: p, y :: q =>
+    if x.1 = y.1 then
+      (if x.2 + y.2 = 0 then mergeFZ n p q else (x.1, x.2 + y.2) :: mergeFZ n p q)
+    else if monLt x.1 y.1 then x :: mergeFZ n p (y :: q)
+    else y :: mergeFZ n (x :: p) q
+
+theorem eval_mergeFZ : ∀ (n : ℕ) (p q : P3Z) (u v t : ℝ),
+    eval (toQ (mergeFZ n p q)) u v t = eval (toQ p) u v t + eval (toQ q) u v t
+  | 0, p, q, u, v, t => by simp [mergeFZ, toQ_append, eval_append]
+  | _ + 1, [], q, u, v, t => by simp [mergeFZ]
+  | _ + 1, x :: p, [], u, v, t => by simp [mergeFZ]
+  | n + 1, x :: p, y :: q, u, v, t => by
+    simp only [mergeFZ]
+    split_ifs with h1 h2 h3
+    · have h2' : ((x.2 : ℚ) : ℝ) + ((y.2 : ℚ) : ℝ) = 0 := by exact_mod_cast h2
+      rw [eval_mergeFZ n p q, toQ_cons, toQ_cons, eval_cons, eval_cons, h1]
+      have : ((x.2 : ℚ) : ℝ) * mono y.1 u v t + ((y.2 : ℚ) : ℝ) * mono y.1 u v t = 0 := by
+        rw [← add_mul, h2', zero_mul]
+      simp only at this ⊢
+      linarith
+    · rw [toQ_cons, eval_cons, eval_mergeFZ n p q, toQ_cons, toQ_cons, eval_cons, eval_cons, h1]
+      push_cast; ring
+    · rw [toQ_cons, eval_cons, eval_mergeFZ n p (y :: q), toQ_cons, toQ_cons, eval_cons, eval_cons]
+      ring
+    · rw [toQ_cons, eval_cons, eval_mergeFZ n (x :: p) q, toQ_cons, toQ_cons, eval_cons, eval_cons]
+      ring
+
+def mergeZ (p q : P3Z) : P3Z := mergeFZ (p.length + q.length) p q
+
+@[simp] theorem eval_mergeZ (p q : P3Z) (u v t : ℝ) :
+    eval (toQ (mergeZ p q)) u v t = eval (toQ p) u v t + eval (toQ q) u v t :=
+  eval_mergeFZ _ _ _ _ _ _
+
+def scaleZ (c : ℤ) (p : P3Z) : P3Z := p.map fun x => (x.1, c * x.2)
+
+@[simp] theorem eval_scaleZ (c : ℤ) (p : P3Z) (u v t : ℝ) :
+    eval (toQ (scaleZ c p)) u v t = c * eval (toQ p) u v t := by
+  induction p with
+  | nil => simp [scaleZ]
+  | cons x p ih =>
+    simp only [scaleZ, List.map_cons, toQ_cons, eval_cons] at ih ⊢
+    rw [ih]; push_cast; ring
+
+def sumPairsZ : List P3Z → List P3Z
+  | p :: q :: r => mergeZ p q :: sumPairsZ r
+  | l => l
+
+theorem sum_sumPairsZ (u v t : ℝ) : ∀ l : List P3Z,
+    ((sumPairsZ l).map (fun p => eval (toQ p) u v t)).sum =
+      (l.map (fun p => eval (toQ p) u v t)).sum
+  | p :: q :: r => by
+    simp only [sumPairsZ, List.map_cons, List.sum_cons, eval_mergeZ, sum_sumPairsZ u v t r]; ring
+  | [p] => by simp [sumPairsZ]
+  | [] => by simp [sumPairsZ]
+
+def sumAllFZ : ℕ → List P3Z → P3Z
+  | 0, l => l.foldr mergeZ []
+  | _ + 1, [] => []
+  | _ + 1, [p] => p
+  | n + 1, p :: q :: r => sumAllFZ n (sumPairsZ (p :: q :: r))
+
+theorem eval_sumAllFZ (u v t : ℝ) : ∀ (n : ℕ) (l : List P3Z),
+    eval (toQ (sumAllFZ n l)) u v t = (l.map (fun p => eval (toQ p) u v t)).sum
+  | 0, l => by
+    induction l with
+    | nil => simp [sumAllFZ]
+    | cons p l ih => simp only [sumAllFZ, List.foldr_cons, eval_mergeZ, List.map_cons,
+        List.sum_cons] at ih ⊢; rw [ih]
+  | _ + 1, [] => by simp [sumAllFZ]
+  | _ + 1, [p] => by simp [sumAllFZ]
+  | n + 1, p :: q :: r => by
+    rw [sumAllFZ, eval_sumAllFZ u v t n, sum_sumPairsZ]
+
+def sumAllZ (l : List P3Z) : P3Z := sumAllFZ l.length l
+
+@[simp] theorem eval_sumAllZ (l : List P3Z) (u v t : ℝ) :
+    eval (toQ (sumAllZ l)) u v t = (l.map (fun p => eval (toQ p) u v t)).sum :=
+  eval_sumAllFZ _ _ _ _ _
+
+def smulMZ (c : ℤ) (m : Mon) (q : P3Z) : P3Z :=
+  q.map fun y => ((m.1 + y.1.1, m.2.1 + y.1.2.1, m.2.2 + y.1.2.2), c * y.2)
+
+theorem eval_smulMZ (c : ℤ) (m : Mon) (q : P3Z) (u v t : ℝ) :
+    eval (toQ (smulMZ c m q)) u v t = c * mono m u v t * eval (toQ q) u v t := by
+  induction q with
+  | nil => simp [smulMZ]
+  | cons y q ih =>
+    simp only [smulMZ, List.map_cons, toQ_cons, eval_cons] at ih ⊢
+    rw [ih, mono_add]; push_cast; ring
+
+def mulPZ (p q : P3Z) : P3Z := sumAllZ (p.map fun x => smulMZ x.2 x.1 q)
+
+@[simp] theorem eval_mulPZ (p q : P3Z) (u v t : ℝ) :
+    eval (toQ (mulPZ p q)) u v t = eval (toQ p) u v t * eval (toQ q) u v t := by
+  rw [mulPZ, eval_sumAllZ]
+  induction p with
+  | nil => simp
+  | cons x p ih =>
+    simp only [List.map_cons, List.sum_cons, eval_smulMZ, toQ_cons, eval_cons] at ih ⊢
+    rw [ih]; push_cast; ring
+
+def isZeroZ (p : P3Z) : Bool := p.all fun x => decide (x.2 = 0)
+
+theorem eval_eq_zero_of_isZeroZ {p : P3Z} (h : isZeroZ p = true) (u v t : ℝ) :
+    eval (toQ p) u v t = 0 := by
+  induction p with
+  | nil => rfl
+  | cons x p ih =>
+    simp only [isZeroZ, List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at h ih
+    rw [toQ_cons, eval_cons, h.1, ih h.2]; simp
+
+def combPZ (r : List ℤ) (b : List P3Z) : P3Z := sumAllZ (List.zipWith scaleZ r b)
+
+theorem eval_combPZ (r : List ℤ) (b : List P3Z) (u v t : ℝ) :
+    eval (toQ (combPZ r b)) u v t =
+      dotR (r.map Int.cast) (b.map (fun p => eval (toQ p) u v t)) := by
+  rw [combPZ, eval_sumAllZ]
+  induction r generalizing b with
+  | nil => simp
+  | cons c r ih => cases b with
+    | nil => simp
+    | cons p b =>
+      simp only [List.zipWith_cons_cons, List.map_cons, List.sum_cons, eval_scaleZ, ih,
+        dotR_cons_cons]
+      push_cast; ring
+
+def gramRowsZ : List (List ℤ) → List P3Z → List P3Z
+  | row :: rows, b :: bs =>
+    mulPZ b (mergeZ (scaleZ (row.headD 0) b) (scaleZ 2 (combPZ row.tail bs))) :: gramRowsZ rows bs
+  | _, _ => []
+
+/-- The Gram polynomial `∑_{i,j} Q_ij b_i b_j` in integer arithmetic. -/
+def gramPZ (Q : List (List ℤ)) (b : List P3Z) : P3Z := sumAllZ (gramRowsZ Q b)
+
+theorem eval_gramPZ (Q : List (List ℤ)) (b : List P3Z) (u v t : ℝ) :
+    eval (toQ (gramPZ Q b)) u v t =
+      bf (castQ Q) (b.map (fun p => eval (toQ p) u v t)) (b.map (fun p => eval (toQ p) u v t)) := by
+  rw [gramPZ, eval_sumAllZ]
+  induction Q generalizing b with
+  | nil => cases b <;> simp [gramRowsZ, castQ]
+  | cons row rows ih => cases b with
+    | nil => simp [gramRowsZ, castQ]
+    | cons p b =>
+      simp only [gramRowsZ, List.map_cons, List.sum_cons, eval_mulPZ, eval_mergeZ, eval_scaleZ,
+        eval_combPZ, ih, castQ, bf]
+      rw [← castQ]
+      have : ((row.map (Int.cast : ℤ → ℚ)).headD 0 : ℝ) = ((row.headD 0 : ℤ) : ℝ) := by
+        cases row <;> simp
+      rw [this, ← List.map_tail]
+      push_cast; ring
+
+theorem dotR_map_mul_right (k : ℝ) : ∀ (r : List ℚ) (x : List ℝ),
+    dotR r (x.map (k * ·)) = k * dotR r x
+  | [], x => by simp
+  | c :: r, [] => by simp
+  | c :: r, x :: xs => by
+    simp only [List.map_cons, dotR_cons_cons, dotR_map_mul_right k r xs]; ring
+
+theorem bf_map_mul_args (k : ℝ) : ∀ (Q : List (List ℚ)) (x y : List ℝ),
+    bf Q (x.map (k * ·)) (y.map (k * ·)) = k ^ 2 * bf Q x y
+  | [], x, y => by simp
+  | row :: Q, x, y => by
+    rw [bf_headD_tail, bf_headD_tail, ← List.map_tail, ← List.map_tail, bf_map_mul_args k Q,
+      dotR_map_mul_right, dotR_map_mul_right]
+    rcases x with _ | ⟨a, x⟩ <;> rcases y with _ | ⟨b, y⟩ <;> simp; ring
+
 /-- `u^0, …, u^{n-1}` (slot `0`) or `v^0, …, v^{n-1}` (slot `1`). -/
 def powsP (n : ℕ) (slot : Bool) : List P3 :=
   (List.range n).map fun i => term 1 (if slot then (0, i, 0) else (i, 0, 0))
@@ -562,7 +1075,8 @@ theorem map_eval_powsP_true (n : ℕ) (u v t : ℝ) :
 
 /-- The `S₃` average `sym3` as a polynomial. -/
 def symP (p : P3) : P3 :=
-  scale (1 / 6) (sumAll [p, relabS fUTV p, relabS fVUT p, relabS fVTU p, relabS fTUV p, relabS fTVU p])
+  scale (1 / 6)
+    (sumAll [p, relabS fUTV p, relabS fVUT p, relabS fVTU p, relabS fTUV p, relabS fTVU p])
 
 theorem eval_symP (p : P3) (u v t : ℝ) :
     eval (symP p) u v t = sym3 (fun a b c => eval p a b c) u v t := by
@@ -597,7 +1111,8 @@ theorem eval_relab_fT (p : P3) (u v t : ℝ) : eval (relabS fT p) u v t = eval p
 /-- Data of a Bachoc–Vallentin certificate on `S³`, all rational:
 `G = ∑_k a_k gegenbauer4 k` (`k = 0, 1, …`) together with matrices `GF_j` such that
 `G(t) = ∑_j ⟨GF_j, (u^i v^l)⟩ bvQ j` identically (the addition theorem on `S³`, which makes `G`
-two-point positive once every `GF_j` passes `psdCheck`), `K = ∑_k ⟨F_k, (u^i v^j)⟩ bvQ k`, the matrix `b`, the Gram
+two-point positive once every `GF_j` passes `psdCheck`), `K = ∑_k ⟨F_k, (u^i v^j)⟩ bvQ k`, the
+matrix `b`, the Gram
 matrices `T₀, T₁` of the pair inequality on `[-1, s]` (bases `u^i`), and the Gram matrices of the
 triple inequality with their bases, multiplied by `1`, by `(u+1)(s-u)` and by
 `g = 1 + 2uvt - u² - v² - t²`. -/
@@ -636,12 +1151,14 @@ theorem eval_gAux (u v t : ℝ) : ∀ (k : ℕ) (a : List ℚ),
 /-- `K = ∑_k ⟨F_k, (u^i v^j)⟩ bvQ k` as a polynomial. -/
 def kAux : ℕ → List (List (List ℚ)) → List P3
   | _, [] => []
-  | k, f :: F => mulP (bfP f (powsP f.length false) (powsP f.length true)) (legP k) :: kAux (k + 1) F
+  | k, f :: F =>
+    mulP (bfP f (powsP f.length false) (powsP f.length true)) (legP k) :: kAux (k + 1) F
 
 /-- `K = ∑_k ⟨F_k, (u^i v^j)⟩ bvQ k`. -/
 noncomputable def kFun : ℕ → List (List (List ℚ)) → ℝ → ℝ → ℝ → ℝ
   | _, [], _, _, _ => 0
-  | k, f :: F, u, v, t => bf f (powsR f.length u) (powsR f.length v) * bvQ k u v t + kFun (k + 1) F u v t
+  | k, f :: F, u, v, t =>
+    bf f (powsR f.length u) (powsR f.length v) * bvQ k u v t + kFun (k + 1) F u v t
 
 theorem eval_kAux (u v t : ℝ) : ∀ (k : ℕ) (F : List (List (List ℚ))),
     ((kAux k F).map (eval · u v t)).sum = kFun k F u v t
@@ -681,9 +1198,11 @@ def gCheckP : P3 := sumAll [relabS fT D.gP, scale (-1) (sumAll (kAux 0 D.GF))]
 /-- `sym3 K` as a polynomial. -/
 def symKP : P3 := symP (sumAll (kAux 0 D.F))
 /-- `σ₀ + (u+1)(s-u) σᵤ + g σ_g`. -/
-def sosP : P3 := sumAll [blocksP D.S₀, mulP (linP D.s) (blocksP D.Sᵤ), mulP gramDetP (blocksP D.S_g)]
+def sosP : P3 :=
+  sumAll [blocksP D.S₀, mulP (linP D.s) (blocksP D.Sᵤ), mulP gramDetP (blocksP D.S_g)]
 
-/-- Pair identity: `G(u) + 2b₁₂ + b₂₂ + 1 + (sym3 K)(1,u,u) + (u,1,u) + (u,u,1) + τ₀ + (u+1)(s-u) τ₁`,
+/-- Pair identity:
+`G(u) + 2b₁₂ + b₂₂ + 1 + (sym3 K)(1,u,u) + (u,1,u) + (u,u,1) + τ₀ + (u+1)(s-u) τ₁`,
 which the certificate makes `0`. -/
 def pairP : P3 :=
   sumAll [D.gP, constP (2 * D.b₁₂ + D.b₂₂ + 1), relabS f1UU D.symKP, relabS fU1U D.symKP,
@@ -694,15 +1213,19 @@ def pairP : P3 :=
 makes `0`. -/
 def tripleP : P3 := sumAll [constP D.b₂₂, D.symKP, symP D.sosP]
 
+/-- The scalar sign conditions: `b` positive semidefinite, and the degrees covered by the
+generated addition theorems. -/
+def checkScalars : Bool :=
+  decide (0 ≤ D.b₁₁) && decide (0 ≤ D.b₂₂) && decide (D.b₁₂ ^ 2 ≤ D.b₁₁ * D.b₂₂) &&
+    decide (D.F.length ≤ 11) && decide (D.GF.length ≤ 11)
+
 /-- The sign conditions: every matrix positive definite by `psdCheck`, `b` positive
 semidefinite, and the degrees covered by the generated addition theorems. -/
 def checkSigns : Bool :=
   D.GF.all (fun f => psdCheck f.length f) && D.F.all (fun f => psdCheck f.length f) &&
     psdCheck D.T₀.length D.T₀ && psdCheck D.T₁.length D.T₁ &&
     D.S₀.all (fun x => psdCheck x.1.length x.1) && D.Sᵤ.all (fun x => psdCheck x.1.length x.1) &&
-    D.S_g.all (fun x => psdCheck x.1.length x.1) &&
-    decide (0 ≤ D.b₁₁) && decide (0 ≤ D.b₂₂) && decide (D.b₁₂ ^ 2 ≤ D.b₁₁ * D.b₂₂) &&
-    decide (D.F.length ≤ 11) && decide (D.GF.length ≤ 11)
+    D.S_g.all (fun x => psdCheck x.1.length x.1) && D.checkScalars
 
 /-- The objective: `1 + G(1) + b₁₁ + sym3 K (1,1,1) < U + 1`. -/
 def checkObjective (U : ℕ) : Bool :=
@@ -749,14 +1272,15 @@ theorem circleDecomposition_bvQ_le : ∀ k : ℕ, k ≤ 10 → CircleDecompositi
   | _ + 11, h => absurd h (by omega)
 
 theorem circleDecomposition_kFun : ∀ (k : ℕ) (F : List (List (List ℚ))), k + F.length ≤ 11 →
-    (∀ f ∈ F, psdCheck f.length f = true) → CircleDecomposition (kFun k F)
+    (∀ f ∈ F, PSDForm f) → CircleDecomposition (kFun k F)
   | k, [], _, _ => by
     exact circleDecomposition_congr circleDecomposition_zero fun u v t => by simp [kFun]
   | k, f :: F, hl, hF => by
-    obtain ⟨D, hD, hbf⟩ := psdCheck_decomp f.length f (hF f (by simp))
+    obtain ⟨D, hD, hbf⟩ := hF f (by simp)
     have hQ := circleDecomposition_bvQ_le k (by simp at hl; omega)
     have h1 : CircleDecomposition (fun u v t => (D.map fun p =>
-        (p.1 : ℝ) * (dotR p.2 (powsR f.length u) * dotR p.2 (powsR f.length v) * bvQ k u v t)).sum) :=
+        (p.1 : ℝ) *
+          (dotR p.2 (powsR f.length u) * dotR p.2 (powsR f.length v) * bvQ k u v t)).sum) :=
       circleDecomposition_list_sum D _ fun p hp =>
         (hQ.mul_outer (fun x => dotR p.2 (powsR f.length x))).smul (by exact_mod_cast hD p hp)
     have h2 := circleDecomposition_kFun (k + 1) F (by simp at hl; omega)
@@ -770,19 +1294,159 @@ theorem circleDecomposition_kFun : ∀ (k : ℕ) (F : List (List (List ℚ))), k
 /-! ### Soundness -/
 
 theorem eval_blocksP_nonneg (L : List (List (List ℚ) × List P3))
-    (hL : ∀ x ∈ L, psdCheck x.1.length x.1 = true) (u v t : ℝ) : 0 ≤ eval (blocksP L) u v t := by
+    (hL : ∀ x ∈ L, PSDForm x.1) (u v t : ℝ) : 0 ≤ eval (blocksP L) u v t := by
   rw [blocksP, eval_sumAll, List.map_map]
   refine List.sum_nonneg fun z hz => ?_
   simp only [List.mem_map, Function.comp_apply] at hz
   obtain ⟨x, hx, rfl⟩ := hz
   rw [eval_gramP]
-  exact bf_self_nonneg (hL x hx) _
+  exact (hL x hx).self_nonneg _
 
 theorem tripleDomain_perm {s u v t : ℝ} (h : TripleDomain s u v t) (u' v' t' : ℝ)
     (hb : (-1 ≤ u' ∧ u' ≤ s) ∧ (-1 ≤ v' ∧ v' ≤ s) ∧ (-1 ≤ t' ∧ t' ≤ s))
-    (hg : 1 + 2 * u' * v' * t' - u' ^ 2 - v' ^ 2 - t' ^ 2 = 1 + 2 * u * v * t - u ^ 2 - v ^ 2 - t ^ 2) :
+    (hg : 1 + 2 * u' * v' * t' - u' ^ 2 - v' ^ 2 - t' ^ 2 =
+      1 + 2 * u * v * t - u ^ 2 - v ^ 2 - t ^ 2) :
     TripleDomain s u' v' t' :=
   ⟨hb.1.1, hb.1.2, hb.2.1.1, hb.2.1.2, hb.2.2.1, hb.2.2.2, hg ▸ h.2.2.2.2.2.2⟩
+
+/-! ### Splitting the triple identity
+
+The triple identity is checked in pieces so that each kernel check stays small: one check per Gram
+block `gramP Qᵦ Bᵦ = Gᵦ` against a polynomial `Gᵦ` written out in the data, then one check of the
+identity with every block replaced by its `Gᵦ`. -/
+
+/-- A Gram block evaluates to the given polynomial. -/
+def BlockEq (x : List (List ℚ) × List P3) (G : P3) : Prop :=
+  ∀ u v t : ℝ, eval (gramP x.1 x.2) u v t = eval G u v t
+
+/-- A Gram block identity from an integer check: the matrix is `Q / den`, the basis `B / bd`,
+and the polynomial `G / (den bd²)`, with `Q, B, G` integral. -/
+theorem blockEqZ_sound (Q : List (List ℤ)) (den : ℚ) (B : List P3Z) (bd : ℚ) (G : P3Z)
+    (h : ∀ u v t : ℝ, eval (toQ (gramPZ Q B)) u v t = eval (toQ G) u v t) :
+    BlockEq (Q.map (·.map fun z : ℤ => (z : ℚ) / den), B.map fun p => scale (1 / bd) (toQ p))
+      (scale (1 / (den * bd ^ 2)) (toQ G)) := by
+  intro u v t
+  have e := h u v t
+  rw [eval_gramPZ] at e
+  have hQ : Q.map (·.map fun z : ℤ => (z : ℚ) / den) = (castQ Q).map (·.map ((1 / den) * ·)) := by
+    unfold castQ
+    rw [List.map_map]
+    refine List.map_congr_left fun r _ => ?_
+    simp only [Function.comp_apply, List.map_map]
+    refine List.map_congr_left fun z _ => ?_
+    simp only [Function.comp_apply]
+    ring
+  have hB : ((B.map fun p => scale (1 / bd) (toQ p)).map (eval · u v t)) =
+      (B.map (fun p => eval (toQ p) u v t)).map (((1 / bd : ℚ) : ℝ) * ·) := by
+    simp only [List.map_map]
+    exact List.map_congr_left fun p _ => by simp
+  simp only
+  rw [eval_gramP, hQ, bf_map_mul, hB, bf_map_mul_args, eval_scale]
+  push_cast
+  rw [e]
+  ring
+
+/-- The Gram polynomial cut into row chunks of the given lengths (the last chunk takes the rest). -/
+def gramChunksZ : List (List ℤ) → List P3Z → List ℕ → List P3Z
+  | Q, B, [] => [sumAllZ (gramRowsZ Q B)]
+  | Q, B, k :: ks => sumAllZ (gramRowsZ (Q.take k) B) :: gramChunksZ (Q.drop k) (B.drop k) ks
+
+theorem gramRowsZ_split : ∀ (k : ℕ) (Q : List (List ℤ)) (B : List P3Z),
+    gramRowsZ Q B = gramRowsZ (Q.take k) B ++ gramRowsZ (Q.drop k) (B.drop k)
+  | 0, Q, B => by simp [gramRowsZ]
+  | k + 1, [], B => by simp [gramRowsZ]
+  | k + 1, row :: rows, [] => by simp [gramRowsZ]
+  | k + 1, row :: rows, b :: bs => by
+    simp only [List.take_succ_cons, List.drop_succ_cons, gramRowsZ, List.cons_append]
+    rw [gramRowsZ_split k rows bs]
+
+theorem eval_gramChunksZ (u v t : ℝ) : ∀ (Q : List (List ℤ)) (B : List P3Z) (ks : List ℕ),
+    ((gramChunksZ Q B ks).map fun p => eval (toQ p) u v t).sum = eval (toQ (gramPZ Q B)) u v t
+  | Q, B, [] => by simp [gramChunksZ, gramPZ]
+  | Q, B, k :: ks => by
+    rw [gramChunksZ, List.map_cons, List.sum_cons, eval_gramChunksZ u v t _ _ ks, gramPZ, gramPZ,
+      eval_sumAllZ, eval_sumAllZ, eval_sumAllZ, gramRowsZ_split k Q B, List.map_append,
+      List.sum_append]
+
+/-- A Gram identity checked chunk by chunk: each chunk against a given polynomial, then their
+sum. -/
+theorem gramPZ_eval_of_chunks (Q : List (List ℤ)) (B : List P3Z) (ks : List ℕ) (Gs : List P3Z)
+    (G : P3Z)
+    (hc : List.Forall₂ (fun c g => isZeroZ (sumAllZ [c, scaleZ (-1) g]) = true)
+      (gramChunksZ Q B ks) Gs)
+    (hs : isZeroZ (sumAllZ (scaleZ (-1) G :: Gs)) = true) (u v t : ℝ) :
+    eval (toQ (gramPZ Q B)) u v t = eval (toQ G) u v t := by
+  rw [← eval_gramChunksZ u v t Q B ks]
+  have e := eval_eq_zero_of_isZeroZ hs u v t
+  simp only [eval_sumAllZ, List.map_cons, List.sum_cons, eval_scaleZ] at e
+  have key : ∀ {cs gs : List P3Z},
+      List.Forall₂ (fun c g => isZeroZ (sumAllZ [c, scaleZ (-1) g]) = true) cs gs →
+      (cs.map fun p => eval (toQ p) u v t).sum = (gs.map fun p => eval (toQ p) u v t).sum := by
+    intro cs gs h
+    induction h with
+    | nil => rfl
+    | cons h _ ih =>
+      have e1 := eval_eq_zero_of_isZeroZ h u v t
+      simp only [eval_sumAllZ, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
+        eval_scaleZ, add_zero] at e1
+      simp only [List.map_cons, List.sum_cons, ih]
+      push_cast at e1
+      linarith
+  rw [key hc]
+  push_cast at e
+  linarith
+
+/-- The unsplit integer check. -/
+theorem gramPZ_eval_of_isZero {Q : List (List ℤ)} {B : List P3Z} {G : P3Z}
+    (h : isZeroZ (sumAllZ [gramPZ Q B, scaleZ (-1) G]) = true) (u v t : ℝ) :
+    eval (toQ (gramPZ Q B)) u v t = eval (toQ G) u v t := by
+  have e := eval_eq_zero_of_isZeroZ h u v t
+  simp only [eval_sumAllZ, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, eval_scaleZ,
+    add_zero] at e
+  push_cast at e
+  linarith
+
+theorem eval_blocksP_of_forall₂ : ∀ {L : List (List (List ℚ) × List P3)} {G : List P3},
+    List.Forall₂ BlockEq L G → ∀ u v t : ℝ, eval (blocksP L) u v t = eval (sumAll G) u v t
+  | _, _, .nil, u, v, t => by simp [blocksP]
+  | x :: L, g :: G, .cons h hL, u, v, t => by
+    have e := h u v t
+    have ih := eval_blocksP_of_forall₂ hL u v t
+    simp only [blocksP, eval_sumAll, List.map_cons, List.sum_cons, List.map_map,
+      Function.comp_def] at ih ⊢
+    rw [ih, e]
+
+namespace BVData
+
+variable (D : BVData)
+
+/-- `sosP` with every Gram block replaced by a given polynomial. -/
+def sosSplitP (G₀ Gᵤ G_g : List P3) : P3 :=
+  sumAll [sumAll G₀, mulP (linP D.s) (sumAll Gᵤ), mulP gramDetP (sumAll G_g)]
+
+/-- The triple identity with every Gram block replaced by a given polynomial. -/
+def tripleSplitP (G₀ Gᵤ G_g : List P3) (KS : P3) : P3 :=
+  sumAll [constP D.b₂₂, KS, symP (D.sosSplitP G₀ Gᵤ G_g)]
+
+theorem tripleP_eval_zero_of_split {G₀ Gᵤ G_g : List P3} {KS : P3}
+    (h₀ : List.Forall₂ BlockEq D.S₀ G₀)
+    (hᵤ : List.Forall₂ BlockEq D.Sᵤ Gᵤ) (h_g : List.Forall₂ BlockEq D.S_g G_g)
+    (hK : isZero (sumAll [D.symKP, scale (-1) KS]) = true)
+    (h : isZero (D.tripleSplitP G₀ Gᵤ G_g KS) = true) (u v t : ℝ) : eval D.tripleP u v t = 0 := by
+  have hs : (fun a b c => eval D.sosP a b c) = fun a b c => eval (D.sosSplitP G₀ Gᵤ G_g) a b c := by
+    funext a b c
+    simp only [sosP, sosSplitP, eval_sumAll, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, eval_mulP, eval_blocksP_of_forall₂ h₀, eval_blocksP_of_forall₂ hᵤ,
+      eval_blocksP_of_forall₂ h_g]
+  have e := eval_eq_zero_of_isZero h u v t
+  have eK := eval_eq_zero_of_isZero hK u v t
+  simp only [tripleSplitP, tripleP, eval_sumAll, List.map_cons, List.map_nil, List.sum_cons,
+    List.sum_nil, eval_symP, eval_scale, add_zero] at e eK ⊢
+  rw [hs]
+  push_cast at eK
+  linarith
+
+end BVData
 
 namespace BVData
 
@@ -797,9 +1461,8 @@ theorem eval_symKP (a b c : ℝ) : eval D.symKP a b c = sym3 (kFun 0 D.F) a b c 
 theorem eval_gP (u v t : ℝ) : eval D.gP u v t = gFun 0 D.a u := by
   rw [gP, eval_sumAll, eval_gAux]
 
-theorem sosP_nonneg (hS : ∀ x ∈ D.S₀, psdCheck x.1.length x.1 = true)
-    (hU : ∀ x ∈ D.Sᵤ, psdCheck x.1.length x.1 = true)
-    (hG : ∀ x ∈ D.S_g, psdCheck x.1.length x.1 = true)
+theorem sosP_nonneg (hS : ∀ x ∈ D.S₀, PSDForm x.1) (hU : ∀ x ∈ D.Sᵤ, PSDForm x.1)
+    (hG : ∀ x ∈ D.S_g, PSDForm x.1)
     {u v t : ℝ} (h : TripleDomain D.s u v t) : 0 ≤ eval D.sosP u v t := by
   obtain ⟨hu1, hu2, -, -, -, -, hg⟩ := h
   simp only [sosP, eval_sumAll, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
@@ -812,13 +1475,16 @@ theorem sosP_nonneg (hS : ∀ x ∈ D.S₀, psdCheck x.1.length x.1 = true)
   have := mul_nonneg hg h2
   linarith
 
-/-- **Soundness of the checks.** Data passing the four kernel checks is a circle certificate. -/
-theorem circleCert (U : ℕ) (hs : D.checkSigns = true) (hg : isZero D.gCheckP = true)
-    (hp : isZero D.pairP = true)
-    (ht : isZero D.tripleP = true) (ho : D.checkObjective U = true) :
+/-- **Soundness of the checks**, with the positive semidefiniteness of every matrix given as
+`PSDForm` (from `psdCheck` or `ldlCheck`, one kernel check per matrix). -/
+theorem circleCertOf (U : ℕ) (ha : ∀ f ∈ D.GF, PSDForm f) (hF : ∀ f ∈ D.F, PSDForm f)
+    (hT0 : PSDForm D.T₀) (hT1 : PSDForm D.T₁) (hS0 : ∀ x ∈ D.S₀, PSDForm x.1)
+    (hSu : ∀ x ∈ D.Sᵤ, PSDForm x.1) (hSg : ∀ x ∈ D.S_g, PSDForm x.1)
+    (hc : D.checkScalars = true) (hg : isZero D.gCheckP = true) (hp : isZero D.pairP = true)
+    (ht : ∀ u v t : ℝ, eval D.tripleP u v t = 0) (ho : D.checkObjective U = true) :
     BachocVallentinCircleCert (D.s : ℝ) U := by
-  simp only [checkSigns, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hs
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨ha, hF⟩, hT0⟩, hT1⟩, hS0⟩, hSu⟩, hSg⟩, hb11⟩, hb22⟩, hb12⟩, hFl⟩, hal⟩ := hs
+  simp only [checkScalars, Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨hb11, hb22⟩, hb12⟩, hFl⟩, hal⟩ := hc
   have hG : CircleDecomposition (fun _ _ t => gFun 0 D.a t) := by
     refine circleDecomposition_congr (circleDecomposition_kFun 0 D.GF (by omega) ha)
       fun u v t => ?_
@@ -835,14 +1501,14 @@ theorem circleCert (U : ℕ) (hs : D.checkSigns = true) (hg : isZero D.gCheckP =
     simp only [pairP, eval_sumAll, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
       eval_constP, eval_relab_f1UU, eval_relab_fU1U, eval_relab_fUU1, eval_symKP, eval_gP,
       eval_gramP, eval_mulP, eval_linP, map_eval_powsP_false, add_zero] at h
-    have hT0' := bf_self_nonneg hT0 (powsR D.T₀.length u)
-    have hT1' := bf_self_nonneg hT1 (powsR D.T₁.length u)
+    have hT0' := hT0.self_nonneg (powsR D.T₀.length u)
+    have hT1' := hT1.self_nonneg (powsR D.T₁.length u)
     have hl : 0 ≤ (u + 1) * ((D.s : ℝ) - u) := mul_nonneg (by linarith) (by linarith)
     have := mul_nonneg hl hT1'
     push_cast at h
     linarith
   · intro u v t hdom
-    have h := eval_eq_zero_of_isZero ht u v t
+    have h := ht u v t
     simp only [tripleP, eval_sumAll, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
       eval_constP, eval_symKP, eval_symP, add_zero] at h
     have hd2 := hdom
@@ -866,6 +1532,20 @@ theorem circleCert (U : ℕ) (hs : D.checkSigns = true) (hg : isZero D.gCheckP =
     rw [eval_one_one_one] at e1 e2
     rw [← e1, ← e2]
     exact_mod_cast ho
+
+/-- **Soundness of the checks.** Data passing the four kernel checks is a circle certificate
+(every matrix checked by exact Schur complements). -/
+theorem circleCert (U : ℕ) (hs : D.checkSigns = true) (hg : isZero D.gCheckP = true)
+    (hp : isZero D.pairP = true)
+    (ht : isZero D.tripleP = true) (ho : D.checkObjective U = true) :
+    BachocVallentinCircleCert (D.s : ℝ) U := by
+  simp only [checkSigns, Bool.and_eq_true, List.all_eq_true] at hs
+  obtain ⟨⟨⟨⟨⟨⟨⟨ha, hF⟩, hT0⟩, hT1⟩, hS0⟩, hSu⟩, hSg⟩, hc⟩ := hs
+  exact D.circleCertOf U (fun f hf => psdForm_of_psdCheck (ha f hf))
+    (fun f hf => psdForm_of_psdCheck (hF f hf)) (psdForm_of_psdCheck hT0)
+    (psdForm_of_psdCheck hT1) (fun x hx => psdForm_of_psdCheck (hS0 x hx))
+    (fun x hx => psdForm_of_psdCheck (hSu x hx)) (fun x hx => psdForm_of_psdCheck (hSg x hx))
+    hc hg hp (eval_eq_zero_of_isZero ht) ho
 
 end BVData
 

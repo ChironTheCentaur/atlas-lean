@@ -222,200 +222,244 @@ example : MathlibExt.Geometry.NearTangencyShells.SphericalCodeBound4 (-3 / 10) 4
   norm_num at this ⊢
   exact this
 
+/-! ### The rounded-`LDLᵀ` and integer checks can pass and can fail -/
+
+example : ldlCheckZ [[2, 1], [2]] [(1, [1, 0]), (1, [1])] = true := by decide
+example : ldlCheckZ [[1, 2], [1]] [(1, [1, 2]), (0, [0])] = false := by decide
+example : ldlCheck [[2, 1], [2]] [(1, [1, 0]), (1, [1])] = true := by decide +kernel
+example : psdZ [[2, 1], [2]] 3 1 [(1, [1, 0]), (1, [1])] = true := by decide
+example : psdZ [[2, 1], [2]] 0 1 [(1, [1, 0]), (1, [1])] = false := by decide
+example : ldlRunZ [[2, 1], [2]] [(1, [1, 0])] = some [[1]] := by decide
+example : ldlRunZ [[1, 2], [1]] [(1, [1, 2]), (0, [0])] = none := by decide
+example : isZeroZ [((0, 0, 0), 0), ((1, 0, 0), 1)] = false := by decide
+
+/-! ### Consumers of the public statements -/
+
+example (Q : List (List ℚ)) (W : List (ℚ × List ℚ)) (h : ldlCheck Q W = true) : PSDForm Q :=
+  ldlCheck_sound Q W h
+example (Q : List (List ℤ)) (den : ℚ) (m : ℤ) (W : List (ℤ × List ℤ)) (h : psdZ Q den m W = true) :
+    PSDForm (Q.map (·.map fun z : ℤ => (z : ℚ) / den)) :=
+  psdZ_sound Q den m W h
+example (Q : List (List ℤ)) (den : ℚ) (B : List P3Z) (bd : ℚ) (G : P3Z)
+    (h : ∀ u v t : ℝ, eval (toQ (gramPZ Q B)) u v t = eval (toQ G) u v t) :
+    BlockEq (Q.map (·.map fun z : ℤ => (z : ℚ) / den), B.map fun p => scale (1 / bd) (toQ p))
+      (scale (1 / (den * bd ^ 2)) (toQ G)) :=
+  blockEqZ_sound Q den B bd G h
+
 /-! ### Axiom audit: every public theorem of `BachocVallentinPolyCheck` and the end-to-end run -/
 
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_nil' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_nil
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_cons' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_cons
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_append' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_append
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_mergeF' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_mergeF
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_merge' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_merge
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_scale' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_scale
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.sum_sumPairs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.sum_sumPairs
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_sumAllF' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_sumAllF
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_sumAll' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_sumAll
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.mono_add' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.mono_add
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_smulM' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_smulM
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_mulP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_mulP
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_eq_zero_of_isZero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_eq_zero_of_isZero
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_one_one_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_one_one_one
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_relab' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_relab
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_relabS' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_relabS
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_term' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_term
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.dotR_nil_left' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.dotR_nil_left
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.dotR_nil_right' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.dotR_nil_right
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.dotR_cons_cons' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.dotR_cons_cons
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.bf_nil_left' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.bf_nil_left
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.bf_nil_x' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.bf_nil_x
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.bf_nil_y' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.bf_nil_y
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.subL_nil_right' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.subL_nil_right
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.headD_subL' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.headD_subL
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.tail_subL' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.tail_subL
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.dotR_subL' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.dotR_subL
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.dotR_map_mul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.dotR_map_mul
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.bf_subRows' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.bf_subRows
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.bf_outer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.bf_outer
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.psdCheck_decomp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.psdCheck_decomp
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.bf_self_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.bf_self_nonneg
-
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.psdForm_of_psdCheck' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.psdForm_of_psdCheck
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.PSDForm.self_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.PSDForm.self_nonneg
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.dotR_headD_tail' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.dotR_headD_tail
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.bf_headD_tail' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.bf_headD_tail
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.dotR_shift1' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.dotR_shift1
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.absorbL_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.absorbL_nonneg
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.absorbL_sum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.absorbL_sum
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.ldlCheck_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.ldlCheck_sound
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.subLZ_cast' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.subLZ_cast
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.subRowsZ_cast' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.subRowsZ_cast
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.outerZ_cast' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.outerZ_cast
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.absDiagZ_cast' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.absDiagZ_cast
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.ldlCheckZ_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.ldlCheckZ_eq
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.bf_map_mul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.bf_map_mul
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.PSDForm.map_mul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.PSDForm.map_mul
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.psdZ_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.psdZ_sound
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.ldlCheckZ_append' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.ldlCheckZ_append
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.psdZ_of_check' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.psdZ_of_check
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_constP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_constP
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_uP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_uP
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_vP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_vP
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_tP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_tP
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_legPair' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_legPair
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_legP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_legP
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_chebPair' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_chebPair
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_combP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_combP
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_bfP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_bfP
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_gramP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_gramP
-
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.toQ_nil' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.toQ_nil
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.toQ_cons' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.toQ_cons
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.toQ_append' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.toQ_append
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_mergeFZ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_mergeFZ
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_mergeZ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_mergeZ
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_scaleZ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_scaleZ
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.sum_sumPairsZ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.sum_sumPairsZ
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_sumAllFZ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_sumAllFZ
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_sumAllZ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_sumAllZ
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_smulMZ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_smulMZ
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_mulPZ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_mulPZ
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_eq_zero_of_isZeroZ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_eq_zero_of_isZeroZ
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_combPZ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_combPZ
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_gramPZ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_gramPZ
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.dotR_map_mul_right' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.dotR_map_mul_right
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.bf_map_mul_args' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.bf_map_mul_args
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.map_eval_powsP_false' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.map_eval_powsP_false
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.map_eval_powsP_true' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.map_eval_powsP_true
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_symP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_symP
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_relab_f1UU' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_relab_f1UU
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_relab_fU1U' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_relab_fU1U
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_relab_fUU1' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_relab_fUU1
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_relab_fT' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_relab_fT
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_gAux' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_gAux
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_kAux' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_kAux
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_linP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_linP
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_gramDetP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_gramDetP
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.circleDecomposition_congr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.circleDecomposition_congr
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.circleDecomposition_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.circleDecomposition_zero
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.circleDecomposition_list_sum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.circleDecomposition_list_sum
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.circleDecomposition_bvQ_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.circleDecomposition_bvQ_le
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.circleDecomposition_kFun' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.circleDecomposition_kFun
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_blocksP_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_blocksP_nonneg
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.tripleDomain_perm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.tripleDomain_perm
-
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.blockEqZ_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.blockEqZ_sound
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.gramRowsZ_split' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.gramRowsZ_split
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_gramChunksZ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_gramChunksZ
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.gramPZ_eval_of_chunks' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.gramPZ_eval_of_chunks
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.gramPZ_eval_of_isZero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.gramPZ_eval_of_isZero
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_blocksP_of_forall₂' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.eval_blocksP_of_forall₂
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.BVData.tripleP_eval_zero_of_split' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.BVData.tripleP_eval_zero_of_split
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.BVData.eval_symKP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.BVData.eval_symKP
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.BVData.eval_gP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.BVData.eval_gP
-
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.BVData.sosP_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.BVData.sosP_nonneg
-
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.BVData.circleCertOf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.BVData.circleCertOf
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.BVData.circleCert' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.BVData.circleCert
-
 /-- info: 'MathlibExtTest.Geometry.Spherical.BachocVallentinPolyCheck.circleCert' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExtTest.Geometry.Spherical.BachocVallentinPolyCheck.circleCert
 
