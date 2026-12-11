@@ -29,6 +29,7 @@ differentiated under the integral sign (rung V3b, part 2).
 
 open Real Set Filter Topology MeasureTheory Finset
 open scoped Nat
+open MathlibExt.Probability.FokkerPlanck
 
 namespace MathlibExt.GameTheory.MFGUniqueness
 
@@ -341,5 +342,52 @@ theorem kerFam_prod_bound (i : Fin d) {δ A : ℝ} (hδ : 0 < δ) :
     _ = |Ch| ^ (d - 1) * (|kerFam i (σ i) i (z i) τ| * (1 + u) ^ (3 * (d - 1))) := by
         rw [mul_pow, ← pow_mul]; ring
     _ ≤ |Ch| ^ (d - 1) * Cb := by gcongr
+
+/-! ### Derivatives of the kernel as profile products -/
+
+lemma kerFam_space (i : Fin d) (n : Fin 3) (hn : n ≠ 2) (j : Fin d) (a τ : ℝ) :
+    HasDerivAt (fun a => kerFam i n j a τ) (kerFam i (n + 1) j a τ) a := by
+  fin_cases n
+  · exact kerProf_space i j a τ
+  · exact kerProf'_space i j a τ
+  · exact absurd rfl hn
+
+/-- A partial derivative of a profile product (shifted by `y`) moves the differentiated factor one
+step up its family. -/
+theorem pderiv_kerFam_prod (i : Fin d) (σ : Fin d → Fin 3) (hσ : ∀ j, σ j ≠ 2) (y : Fin d → ℝ)
+    (τ : ℝ) (k : Fin d) :
+    pderiv k (fun x => ∏ j, kerFam i (σ j) j (x j - y j) τ) =
+      fun x => ∏ j, kerFam i (Function.update σ k (σ k + 1) j) j (x j - y j) τ := by
+  classical
+  have hG : ∀ j a, HasDerivAt (fun a => kerFam i (σ j) j (a - y j) τ)
+      (kerFam i (σ j + 1) j (a - y j) τ) a :=
+    fun j a => (kerFam_space i (σ j) (hσ j) j (a - y j) τ).comp_sub_const a (y j)
+  rw [pderiv_prod (fun j a => kerFam i (σ j) j (a - y j) τ)
+    (fun j a => kerFam i (σ j + 1) j (a - y j) τ) hG k]
+  funext x
+  refine Finset.prod_congr rfl fun j _ => ?_
+  by_cases hjk : j = k
+  · subst hjk; simp
+  · simp [Function.update_of_ne hjk]
+
+/-- `Kᵢ(x - y, τ)` as a profile product. -/
+lemma kerD_eq_kerFam (i : Fin d) (x y : Fin d → ℝ) (τ : ℝ) :
+    kerD i (x - y) τ = ∏ j, kerFam i ((fun _ => (0 : Fin 3)) j) j (x j - y j) τ := by
+  simp [kerD, kerFam]
+
+/-- The time derivative of `Kᵢ(z, ·)` at `τ > 0` as a sum of profile products. -/
+theorem hasDerivAt_kerD_time (i : Fin d) (z : Fin d → ℝ) {τ : ℝ} (hτ : 0 < τ) :
+    HasDerivAt (fun τ => kerD i z τ)
+      (∑ k, ∏ j, kerFam i (Function.update (fun _ => (0 : Fin 3)) k 2 j) j (z j) τ) τ := by
+  classical
+  have h := HasDerivAt.fun_finsetProd (u := univ) (x := τ) (f := fun j τ => kerProf i j (z j) τ)
+    (f' := fun j => kerProf'' i j (z j) τ) fun j _ => kerProf_time i j (z j) hτ
+  refine h.congr_deriv ?_
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [← Finset.mul_prod_erase univ _ (mem_univ k), smul_eq_mul, mul_comm]
+  congr 1
+  · simp [kerFam]
+  · refine Finset.prod_congr rfl fun j hj => ?_
+    simp [kerFam, Function.update_of_ne (Finset.ne_of_mem_erase hj)]
 
 end MathlibExt.GameTheory.MFGUniqueness
