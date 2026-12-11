@@ -293,6 +293,26 @@ WAVE1C_TEMPLATES: list[tuple[str, str, str, Fraction, Fraction, Fraction, Fracti
 ]
 
 
+# L=15 certs need tiles about 4x narrower per side than L=11 ones: the odd-channel Taylor remainders
+# in the iso check are 300-900x larger at L=15 on the same tile and scale as width^3 (measured on
+# left_m7_b_b_hi_b_a L=11 vs L=15, 2026-12-10). With the L=11 grid, 0 of 29 L=15 tiles emitted.
+GRID_MULT_BY_L = {15: 4}
+
+
+def iso_candidates_for(L: int, depth: int, max_depth: int):
+    """Iso sub-grids tried before giving up on a tile at this depth (None = the full default list)."""
+    if depth >= max_depth:
+        return None
+    base = [(1, 1), (1, 2), (2, 2), (1, 4), (2, 4)]
+    # At L=15 the head-ODE remainder dominates until the iso grid is ~(4,8); trying it costs seconds.
+    return base + [(4, 8)] if L >= 15 else base
+
+
+def cert_p0(rec: dict) -> int:
+    """The cone spin cutoff the cert was solved with; the emitter's cone check must use the same one."""
+    return int(rec.get("cone_p0", 48))
+
+
 def resolve_wave1c_specs(phase_b_dir: Path) -> list[BoxSpec]:
     """Build BoxSpecs for whichever Wave 1C JSONs (L=15 preferred over L=11 if both exist) are present."""
     specs: list[BoxSpec] = []
@@ -303,6 +323,9 @@ def resolve_wave1c_specs(phase_b_dir: Path) -> list[BoxSpec]:
         ]:
             jname = f"{tag}_L{L}.json"
             if (phase_b_dir / jname).is_file():
+                with open(phase_b_dir / jname, "r", encoding="utf-8") as fh:
+                    p0 = cert_p0(json.load(fh))
+                mult = GRID_MULT_BY_L.get(L, 1)
                 specs.append(
                     BoxSpec(
                         group="wave1c",
@@ -313,13 +336,13 @@ def resolve_wave1c_specs(phase_b_dir: Path) -> list[BoxSpec]:
                         s_hi=s_hi,
                         e_lo=e_lo,
                         e_hi=e_hi,
-                        n_s=n_s,
-                        n_e=n_e,
+                        n_s=n_s * mult,
+                        n_e=n_e * mult,
                         eq_pkl=eq_pkl,
                         scale_prefix="s35",
                         tbl_prefix=f"e{L}s35",
                         eq_mod=eq_mod,
-                        p0=48,
+                        p0=p0,
                         pole_sig=True,
                     )
                 )
@@ -425,7 +448,7 @@ def _solve_and_emit_recursive(
             _JSON_CACHE[j_key] = json.load(fh)
     rec = _JSON_CACHE[j_key]
 
-    iso_cands = [(1, 1), (1, 2), (2, 2), (1, 4), (2, 4)] if depth < max_depth else None
+    iso_cands = iso_candidates_for(int(eq_data["L"]), depth, max_depth)
     last_err: Exception | None = None
     plan = None
     pole_tries = [spec.pole_sig, not spec.pole_sig]
@@ -695,6 +718,11 @@ def main() -> int:
             raise SystemExit(f"ERROR: missing Phase B JSON: {jp}")
         rec = json.load(open(jp, "r", encoding="utf-8"))
         assert int(rec["lambda"]) in (9, 11, 15), f"Unexpected lambda in {jp}"
+        if s.group == "wave1c" and s.p0 != cert_p0(rec):
+            raise SystemExit(
+                f"ERROR: {s.json_name} was solved with cone_p0={cert_p0(rec)} but the spec uses p0={s.p0}; "
+                "the cone check would fail on every tile."
+            )
         print(
             f"  [OK] parsed {s.json_name:22s} L={rec['lambda']} "
             f"cone_p0={rec.get('cone_p0')} -> {s.n_s}x{s.n_e} tiles",

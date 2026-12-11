@@ -63,3 +63,17 @@ gcloud compute ssh p46-c2b-worker --zone=us-central1-a --command '
   "
 '
 ```
+
+## L=15 certs (added 2026-12-10)
+
+L=15 certs need tiles about **4x narrower per side** than L=11 certs. The odd-channel Taylor remainders
+in the iso check are 300-900x larger at L=15 on the same tile and shrink as width^3; with the L=11 grid,
+0 of 29 L=15 tiles emitted (they failed `Mixed iso failed` in seconds, after ID and cone passed).
+
+- `resolve_wave1c_specs` multiplies the template grid by `GRID_MULT_BY_L[15] = 4` and takes `p0` from the
+  cert's `cone_p0` (L=15 certs use 60; the old hard-coded 48 makes the cone check fail on every tile).
+  `main()` refuses a Wave 1C spec whose `p0` differs from its cert's `cone_p0`.
+- Before the last bisection level, L=15 tiles also try the `(4,8)` iso grid (a few seconds per try).
+- With `run_boxes.py`, pick `n_s, n_e` so L=15 tiles are at most about `0.0002 x 0.0004` (s x e), and pass
+  `--max-bisect-depth 4`. Highly cancelling certs (bot_b6 near s=0.517, e=1.4) need tiles about
+  `0.00006 x 0.00012`; thin SDPB boxes there should cancel less and allow larger tiles.
