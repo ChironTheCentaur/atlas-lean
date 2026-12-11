@@ -367,6 +367,272 @@ theorem abs_le_barrier {e : (Fin d → ℝ) → ℝ → ℝ} {T' Me δ A B : ℝ
   intro x t ht
   exact abs_le.2 ⟨by linarith [h2 x t ht], h1 x t ht⟩
 
+omit hLχ0 hLχ in
+/-- **The barrier is small where `χ` vanishes nearby**: if `χ = 0` on the open `ρ`-ball around
+`x`, then `barrier δ A B χ T' x t ≤ δ (1 + T') + (A T' + B) · 2 d T' / ρ²` for `t ∈ [0, T']`. -/
+theorem barrier_le_of_eq_zero_near {x : Fin d → ℝ} {ρ : ℝ} (hρ : 0 < ρ)
+    (h0 : ∀ y, ‖x - y‖ < ρ → χ y = 0) {T' δ A B : ℝ} (hδ : 0 ≤ δ) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    {t : ℝ} (ht : t ∈ Icc 0 T') :
+    barrier δ A B χ T' x t ≤ δ * (1 + T') + (A * T' + B) * (2 * d * (1 / ρ ^ 2) * T') := by
+  have hχM : ∀ y, |χ y| ≤ 1 := fun y => abs_le.2 ⟨by linarith [hχ0 y], hχ1 y⟩
+  have hT' : 0 ≤ T' := ht.1.trans ht.2
+  have hk : 0 ≤ 2 * d * (1 / ρ ^ 2) := by positivity
+  have hP : ∀ r, 0 < r → r ≤ T' → |initTerm χ x r| ≤ 2 * d * (1 / ρ ^ 2) * T' := fun r hr hrT =>
+    (abs_initTerm_le_of_eq_zero_near hχc.aestronglyMeasurable hχM hρ h0 hr).trans
+      (mul_le_mul_of_nonneg_left hrT hk)
+  have h1 : |terminalTerm χ T' x t| ≤ 2 * d * (1 / ρ ^ 2) * T' := by
+    unfold terminalTerm
+    split_ifs with htT
+    · exact hP _ (sub_pos.2 htT) (by linarith [ht.1])
+    · rw [h0 x (by simpa using hρ), abs_zero]; positivity
+  have h2 : |duhamel (fun y (_ : ℝ) => χ y) T' x t| ≤ 2 * d * (1 / ρ ^ 2) * T' * T' := by
+    unfold duhamel
+    rw [← Real.norm_eq_abs]
+    have := norm_setIntegral_le_of_norm_le_const (μ := volume) (s := Ioc t T')
+      (f := fun s => initTerm (fun y => χ y) x (s - t)) (C := 2 * d * (1 / ρ ^ 2) * T')
+      measure_Ioc_lt_top (fun s hs => by
+        rw [Real.norm_eq_abs]
+        exact hP _ (sub_pos.2 hs.1) (by linarith [hs.2, ht.1]))
+    rw [Real.volume_real_Ioc_of_le ht.2] at this
+    refine this.trans (mul_le_mul_of_nonneg_left (by linarith [ht.1]) (by positivity))
+  unfold barrier
+  have e1 : δ * (1 + (T' - t)) ≤ δ * (1 + T') :=
+    mul_le_mul_of_nonneg_left (by linarith [ht.1]) hδ
+  have e2 := mul_le_mul_of_nonneg_left ((le_abs_self _).trans h2) hA
+  have e3 := mul_le_mul_of_nonneg_left ((le_abs_self _).trans h1) hB
+  nlinarith
+
 end Barrier
+
+/-! ### The far-field cutoff -/
+
+theorem sqn_le_mul_norm_sq (y : Fin d → ℝ) : sqn y ≤ d * ‖y‖ ^ 2 := by
+  unfold sqn
+  calc ∑ j, y j ^ 2 ≤ ∑ _j : Fin d, ‖y‖ ^ 2 := Finset.sum_le_sum fun j _ => by
+        rw [← sq_abs]
+        exact pow_le_pow_left₀ (abs_nonneg _) (by
+          rw [← Real.norm_eq_abs]; exact norm_le_pi_norm y j) 2
+    _ = _ := by simp
+
+/-- `χ_R = 1 - cutoff R`: `0` on `|x|² ≤ R²`, `1` outside `closedBall 0 (2R)`. -/
+noncomputable def farCut (R : ℝ) (y : Fin d → ℝ) : ℝ := 1 - cutoff R y
+
+theorem continuous_farCut (R : ℝ) : Continuous (farCut (d := d) R) :=
+  continuous_const.sub (contDiff_cutoff R 0).continuous
+
+theorem farCut_nonneg (R : ℝ) (y : Fin d → ℝ) : 0 ≤ farCut R y := by
+  unfold farCut; linarith [cutoff_le_one R y]
+
+theorem farCut_le_one (R : ℝ) (y : Fin d → ℝ) : farCut R y ≤ 1 := by
+  unfold farCut; linarith [cutoff_nonneg R y]
+
+theorem farCut_eq_one {R : ℝ} (hR : 0 < R) {y : Fin d → ℝ}
+    (hy : y ∉ closedBall (0 : Fin d → ℝ) (2 * R)) : farCut R y = 1 := by
+  simp [farCut, cutoff_eq_zero_of_norm hR hy]
+
+theorem farCut_eq_zero {R : ℝ} (hR : 0 < R) {y : Fin d → ℝ} (hy : sqn y ≤ R ^ 2) :
+    farCut R y = 0 := by
+  simp [farCut, cutoff_eq_one hR hy]
+
+theorem exists_lip_farCut : ∃ A, 0 ≤ A ∧ ∀ {R : ℝ}, 0 < R → ∀ y y' : Fin d → ℝ,
+    |farCut R y - farCut R y'| ≤ d * (4 * A / R) * ‖y - y'‖ := by
+  obtain ⟨A, hA0, hA⟩ := cutoff_deriv_bounds (d := d)
+  refine ⟨A, hA0, fun {R} hR y y' => ?_⟩
+  have := abs_sub_le_of_norm_grad_le ((contDiff_cutoff R 1).differentiable (by simp))
+    (B := 4 * A / R) (by positivity) (fun x => (pi_norm_le_iff_of_nonneg (by positivity)).2
+      fun i => by rw [Real.norm_eq_abs]; exact (hA hR i x).1) y' y
+  unfold farCut
+  rw [show 1 - cutoff R y - (1 - cutoff R y') = cutoff R y' - cutoff R y by ring, norm_sub_rev]
+  exact this
+
+/-- `χ_R` vanishes on the `ρ`-ball around `x` once `d (‖x‖ + ρ)² ≤ R²`. -/
+theorem farCut_eq_zero_near {R : ℝ} (hR : 0 < R) {x : Fin d → ℝ} {ρ : ℝ}
+    (hxR : d * (‖x‖ + ρ) ^ 2 ≤ R ^ 2) (y : Fin d → ℝ) (hy : ‖x - y‖ < ρ) : farCut R y = 0 := by
+  refine farCut_eq_zero hR ((sqn_le_mul_norm_sq y).trans (le_trans ?_ hxR))
+  have hn : ‖y‖ ≤ ‖x‖ + ρ := by
+    calc ‖y‖ = ‖x - (x - y)‖ := by abel_nf
+      _ ≤ ‖x‖ + ‖x - y‖ := norm_sub_le _ _
+      _ ≤ _ := by linarith
+  gcongr
+
+/-! ### Lipschitz regularity for a merely bounded source -/
+
+/-- **Pass 1 of the `m`-side.** A bounded continuous classical solution `w` of the backward equation
+`-∂ₜw - Δw = h` on `ℝᵈ × (0, T')`, with `h` bounded and jointly continuous (no Lipschitz bound),
+is Lipschitz in space at every `t < T'`:
+`|w(y, t) - w(y', t)| ≤ d (M_w / √(2(T'-t)) + M_h √(2(T'-t))) ‖y - y'‖`. -/
+theorem abs_sub_le_of_backward_bdd {w h : (Fin d → ℝ) → ℝ → ℝ} {T' Mw Mh : ℝ}
+    (hw : ContinuousOn (fun q : (Fin d → ℝ) × ℝ => w q.1 q.2) (univ ×ˢ Icc 0 T'))
+    (hwM : ∀ x, ∀ t ∈ Icc 0 T', |w x t| ≤ Mw)
+    (hwx : ∀ t ∈ Ioo 0 T', ContDiff ℝ 2 (fun x => w x t))
+    (hwt : ∀ x, ∀ t ∈ Ioo 0 T', DifferentiableAt ℝ (w x) t)
+    (hh : Continuous fun q : (Fin d → ℝ) × ℝ => h q.1 q.2) (hhM : ∀ y s, |h y s| ≤ Mh)
+    (heq : ∀ t ∈ Ioo 0 T', ∀ x, -deriv (w x) t - divergence (grad fun y => w y t) x = h x t)
+    {t : ℝ} (ht : t ∈ Ico 0 T') (y y' : Fin d → ℝ) :
+    |w y t - w y' t| ≤ d * (Mw / √(2 * (T' - t)) + Mh * √(2 * (T' - t))) * ‖y - y'‖ := by
+  have hT' : 0 < T' := ht.1.trans_lt ht.2
+  have hTmem : T' ∈ Icc 0 T' := ⟨hT'.le, le_rfl⟩
+  have hMw0 : 0 ≤ Mw := (abs_nonneg _).trans (hwM 0 T' hTmem)
+  have hMh0 : 0 ≤ Mh := (abs_nonneg _).trans (hhM 0 0)
+  have hd0 : (0 : ℝ) ≤ d := Nat.cast_nonneg d
+  set g : (Fin d → ℝ) → ℝ := fun z => w z T' with hg
+  have hgc : Continuous g := continuousOn_univ.1 (hw.comp
+    (continuous_id.prodMk continuous_const).continuousOn fun z _ => ⟨mem_univ z, hTmem⟩)
+  have hgM : ∀ z, |g z| ≤ Mw := fun z => hwM z T' hTmem
+  refine le_of_forall_pos_le_add fun η hη => ?_
+  -- parameters
+  set C : ℝ := (2 * Mh * T' + 2 * Mw) * (2 * d * T') with hC
+  have hC0 : 0 ≤ C := by positivity
+  set Q : ℝ := 4 * C / η + 1 with hQ
+  have hQ0 : 0 < Q := by positivity
+  set ρ : ℝ := √Q with hρ
+  have hρ0 : 0 < ρ := Real.sqrt_pos.2 hQ0
+  have hρ2 : ρ ^ 2 = Q := Real.sq_sqrt hQ0.le
+  set δ : ℝ := η / (4 * (1 + T')) with hδ
+  have hδ0 : 0 < δ := by positivity
+  set X : ℝ := d * (‖y‖ + ‖y'‖ + ρ) ^ 2 with hX
+  set R : ℝ := √X + 1 with hR
+  have hR0 : 0 < R := by positivity
+  have hXR : X ≤ R ^ 2 := by
+    have h1 : √X ≤ R := by linarith
+    calc X = √X ^ 2 := (Real.sq_sqrt (by positivity)).symm
+      _ ≤ R ^ 2 := pow_le_pow_left₀ (Real.sqrt_nonneg _) h1 2
+  obtain ⟨Aχ, hAχ0, hAχ⟩ := exists_lip_farCut (d := d)
+  set χ := farCut (d := d) R
+  have hχc := continuous_farCut (d := d) R
+  have hχ0 := farCut_nonneg (d := d) R
+  have hχ1 := farCut_le_one (d := d) R
+  have hLχ0 : 0 ≤ d * (4 * Aχ / R) := by positivity
+  have hLχ := hAχ hR0
+  -- the mollification scale
+  obtain ⟨ε₁, hε₁, hh₁⟩ := exists_abs_initTerm_sub_le hh hhM (2 * R) T' hδ0
+  obtain ⟨ε₂, hε₂, hg₂⟩ := exists_abs_initTerm_sub_le (f := fun z (_ : ℝ) => g z)
+    (hgc.comp continuous_fst) (fun z _ => hgM z) (2 * R) 0 hδ0
+  set ε := min ε₁ ε₂ with hε
+  have hε0 : 0 < ε := lt_min hε₁ hε₂
+  have hεmem₁ : ε ∈ Ioc 0 ε₁ := ⟨hε0, min_le_left _ _⟩
+  have hεmem₂ : ε ∈ Ioc 0 ε₂ := ⟨hε0, min_le_right _ _⟩
+  -- the smoothed data and the classical comparison solution
+  set gε : (Fin d → ℝ) → ℝ := fun z => initTerm g z ε with hgε
+  have hgεc : Continuous gε := (initTerm_contDiff_space hgc hgM hε0).continuous
+  have hgεM : ∀ z, |gε z| ≤ Mw := fun z => abs_initTerm_le hgc.aestronglyMeasurable hgM hε0 z
+  have hgεL : ∀ z z', |gε z - gε z'| ≤ d * (Mw / √(2 * ε)) * ‖z - z'‖ :=
+    abs_initTerm_sub_initTerm_le_of_bdd hgc hgM hε0
+  have hgεL0 : 0 ≤ d * (Mw / √(2 * ε)) := by positivity
+  have H := duhamelSource_smoothSrc hh hhM hε0
+  set hε' := smoothSrc h ε with hhε'
+  have hsc : ∀ z, Continuous fun s => hε' z s :=
+    fun z => (continuous_smoothSrc hh hhM hε0).comp (continuous_const.prodMk continuous_id)
+  set Φ : (Fin d → ℝ) → ℝ → ℝ := fun z s => terminalTerm gε T' z s + duhamel hε' T' z s with hΦ
+  have hΦc : Continuous fun q : (Fin d → ℝ) × ℝ => Φ q.1 q.2 :=
+    (continuous_terminalTerm hgεc hgεM hgεL0 hgεL T').add (H.continuous_duhamel hsc T')
+  have hIx : ∀ s ∈ Ioo 0 T', ∀ z, terminalTerm gε T' z s = initTerm gε z (T' - s) :=
+    fun s hs z => by simp [terminalTerm, hs.2]
+  have hIc : ∀ s ∈ Ioo 0 T', ContDiff ℝ 2 (fun z => initTerm gε z (T' - s)) := fun s hs =>
+    (initTerm_contDiff_space hgεc hgεM (sub_pos.2 hs.2)).of_le (by simp)
+  have hDc : ∀ s, ContDiff ℝ 2 (fun z => duhamel hε' T' z s) :=
+    fun s => (H.duhamel_contDiff_two T' s).1
+  have hΦx : ∀ s ∈ Ioo 0 T', ContDiff ℝ 2 (fun z => Φ z s) := by
+    intro s hs
+    simp only [hΦ, hIx s hs]
+    exact (hIc s hs).add (hDc s)
+  have hΦd : ∀ z, ∀ s ∈ Ioo 0 T', HasDerivAt (fun r => Φ z r)
+      (-divergence (grad fun y => initTerm gε y (T' - s)) z +
+        (-hε' z s - divergence (grad fun y => duhamel hε' T' y s) z)) s :=
+    fun z s hs => (hasDerivAt_terminalTerm hgεc hgεM z hs.2).add
+      (H.hasDerivAt_duhamel z (hsc z) hs.2)
+  have hΦlap : ∀ s ∈ Ioo 0 T', ∀ z, divergence (grad fun y => Φ y s) z =
+      divergence (grad fun y => initTerm gε y (T' - s)) z +
+        divergence (grad fun y => duhamel hε' T' y s) z := by
+    intro s hs z
+    simp only [hΦ, hIx s hs]
+    exact divergence_grad_add (hIc s hs) (hDc s) z
+  -- the error and its barrier bound
+  have hbar := abs_le_barrier hχc hχ0 hχ1 hLχ0 hLχ (e := fun z s => w z s - Φ z s)
+    (A := 2 * Mh) (B := 2 * Mw) (Me := Mw + Mw + Mh * T') hδ0.le
+    (hw.sub hΦc.continuousOn)
+    (fun z s hs => by
+      have a1 := hwM z s hs
+      have a2 := abs_terminalTerm_le hgεc hgεM T' s z
+      have a3 := H.abs_duhamel_le hs.2 z
+      have a4 : Mh * (T' - s) ≤ Mh * T' := mul_le_mul_of_nonneg_left (by linarith [hs.1]) hMh0
+      calc |w z s - Φ z s| ≤ |w z s| + (|terminalTerm gε T' z s| + |duhamel hε' T' z s|) :=
+            (abs_sub _ _).trans (add_le_add le_rfl (abs_add_le _ _))
+        _ ≤ _ := by linarith)
+    (fun s hs => (hwx s hs).sub (hΦx s hs))
+    (fun z s hs => (hwt z s hs).sub (hΦd z s hs).differentiableAt)
+    (by
+      intro s hs z
+      rw [((hwt z s hs).hasDerivAt.fun_sub (hΦd z s hs)).deriv,
+        divergence_grad_sub (hwx s hs) (hΦx s hs), hΦlap s hs z]
+      have he := heq s hs z
+      have hval : -(deriv (w z) s - (-divergence (grad fun y => initTerm gε y (T' - s)) z +
+          (-hε' z s - divergence (grad fun y => duhamel hε' T' y s) z))) -
+          (divergence (grad fun y => w y s) z - (divergence (grad fun y => initTerm gε y (T' - s)) z
+            + divergence (grad fun y => duhamel hε' T' y s) z)) = h z s - hε' z s := by
+        linarith
+      rw [hval]
+      by_cases hz : z ∈ closedBall (0 : Fin d → ℝ) (2 * R)
+      · have h1 : |h z s - hε' z s| ≤ δ := by
+          rw [abs_sub_comm]; exact hh₁ ε hεmem₁ z hz s ⟨hs.1.le, hs.2.le⟩
+        have : 0 ≤ 2 * Mh * farCut R z := mul_nonneg (by positivity) (hχ0 z)
+        linarith
+      · rw [farCut_eq_one hR0 hz, mul_one]
+        have a1 := hhM z s
+        have a2 := H.bdd z s
+        have := abs_sub (h z s) (hε' z s)
+        linarith)
+    (by
+      intro z
+      have h0 : duhamel hε' T' z T' = 0 := DuhamelSource.duhamel_eq_zero (h := hε') le_rfl z
+      have h1 : terminalTerm gε T' z T' = gε z := by simp [terminalTerm]
+      simp only [hΦ, h0, h1, add_zero]
+      by_cases hz : z ∈ closedBall (0 : Fin d → ℝ) (2 * R)
+      · have h1 : |w z T' - gε z| ≤ δ := by
+          rw [abs_sub_comm]; exact hg₂ ε hεmem₂ z hz 0 ⟨le_rfl, le_rfl⟩
+        have : 0 ≤ 2 * Mw * farCut R z := mul_nonneg (by positivity) (hχ0 z)
+        linarith
+      · rw [farCut_eq_one hR0 hz, mul_one]
+        have a1 := hgM z
+        have a2 := hgεM z
+        have := abs_sub (g z) (gε z)
+        simp only [hg] at a1 this ⊢
+        linarith)
+  have hsmall : ∀ z, ‖z‖ ≤ ‖y‖ + ‖y'‖ → |w z t - Φ z t| ≤ η / 2 := by
+    intro z hz
+    have hzR : d * (‖z‖ + ρ) ^ 2 ≤ R ^ 2 := le_trans (by rw [hX]; gcongr) hXR
+    have hb := barrier_le_of_eq_zero_near hχc hχ0 hχ1 hρ0
+      (farCut_eq_zero_near hR0 hzR) hδ0.le (by positivity : (0 : ℝ) ≤ 2 * Mh)
+      (by positivity : (0 : ℝ) ≤ 2 * Mw) (Ico_subset_Icc_self ht)
+    have h1 := hbar z t (Ico_subset_Icc_self ht)
+    have e1 : δ * (1 + T') = η / 4 := by rw [hδ]; field_simp
+    have e2 : (2 * Mh * T' + 2 * Mw) * (2 * d * (1 / ρ ^ 2) * T') = C / Q := by
+      rw [hρ2, hC]; field_simp
+    have e3 : C / Q ≤ η / 4 := by
+      rw [div_le_iff₀ hQ0, hQ]
+      have : η / 4 * (4 * C / η) = C := by field_simp
+      nlinarith
+    linarith
+  have hy := hsmall y (by linarith [norm_nonneg y'])
+  have hy' := hsmall y' (by linarith [norm_nonneg y])
+  -- the Lipschitz bound of the comparison solution, independent of `ε`
+  have hpos : 0 < T' - t := sub_pos.2 ht.2
+  have hΦL : |Φ y t - Φ y' t| ≤
+      d * (Mw / √(2 * (T' - t)) + Mh * √(2 * (T' - t))) * ‖y - y'‖ := by
+    have a1 : |terminalTerm gε T' y t - terminalTerm gε T' y' t| ≤
+        d * (Mw / √(2 * (T' - t))) * ‖y - y'‖ := by
+      simp only [terminalTerm, ht.2, ite_true]
+      exact abs_initTerm_sub_initTerm_le_of_bdd hgεc hgεM hpos y y'
+    have a2 := H.abs_duhamel_sub_duhamel_le ht.2.le y y'
+    calc |Φ y t - Φ y' t| = |(terminalTerm gε T' y t - terminalTerm gε T' y' t) +
+          (duhamel hε' T' y t - duhamel hε' T' y' t)| := by simp only [hΦ]; ring_nf
+      _ ≤ _ := abs_add_le _ _
+      _ ≤ d * (Mw / √(2 * (T' - t))) * ‖y - y'‖ + d * Mh * √(2 * (T' - t)) * ‖y - y'‖ :=
+          add_le_add a1 a2
+      _ = _ := by ring
+  calc |w y t - w y' t| = |(w y t - Φ y t) - (w y' t - Φ y' t) + (Φ y t - Φ y' t)| := by ring_nf
+    _ ≤ |w y t - Φ y t| + |w y' t - Φ y' t| + |Φ y t - Φ y' t| :=
+        (abs_add_le _ _).trans (add_le_add (abs_sub _ _) le_rfl)
+    _ ≤ _ := by linarith
 
 end MathlibExt.GameTheory.MFGUniqueness
