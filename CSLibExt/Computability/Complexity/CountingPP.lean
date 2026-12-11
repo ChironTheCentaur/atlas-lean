@@ -1,0 +1,271 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+
+module
+
+public import CSLibExt.Computability.Complexity.CountingArith
+
+/-!
+# The enumerate-and-count machine
+
+The gadgets of `CountingMachine`, `CountingHorner`, `CountingRound` and `CountingInit`, placed on
+one set of tapes:
+
+* tapes `0, …, 3 + N`: the tapes of the round machine (`CNT`, `ANS`, `SIDE`, `ORG` and the `N`
+  symbol tapes);
+* tape `4 + N`: the tally `ACC`; tape `5 + N`: the loop flag `FLAG`;
+* tapes `6 + N, …, 6 + N + L`: the Horner chain, whose last tape `U` ends up with `m` symbols.
+
+The machine computes `m = p(n)` in unary, sets up the counters, runs `2 ^ m` rounds (round `k`
+runs the verifier on the `k`-th word of length `m`, adds its answer to the tally and increments
+the counter, clearing `FLAG` on overflow), and emits the last bit of the tally.
+-/
+
+@[expose] public section
+
+namespace Cslib.Complexity.Counting
+
+open _root_.Turing
+open Cslib.Turing (BiTape SingleTapeTM)
+open Cslib.Complexity.OneHot
+
+noncomputable section
+
+/-! ### Tape layout -/
+
+section Layout
+
+variable (NS L : ℕ)
+
+/-- The number of tapes. -/
+abbrev KT : ℕ := 4 + NS + (3 + L)
+
+/-- The counter tape. -/
+def tC : Fin (KT NS L) := ⟨0, by unfold KT; omega⟩
+/-- The answer tape. -/
+def tAns : Fin (KT NS L) := ⟨1, by unfold KT; omega⟩
+/-- The origin tape. -/
+def tOrg : Fin (KT NS L) := ⟨3, by unfold KT; omega⟩
+/-- The tally tape. -/
+def tAcc : Fin (KT NS L) := ⟨4 + NS, by unfold KT; omega⟩
+/-- The loop flag. -/
+def tFlag : Fin (KT NS L) := ⟨5 + NS, by unfold KT; omega⟩
+/-- The tape where the Horner chain leaves `m` symbols. -/
+def tU : Fin (KT NS L) := ⟨6 + NS + L, by unfold KT; omega⟩
+
+/-- An embedding of tapes from a function injective on indices. -/
+def mkEmb {k K : ℕ} (f : Fin k → Fin K) (h : ∀ i j, (f i).val = (f j).val → i = j) :
+    Fin k ↪ Fin K :=
+  ⟨f, fun i j hij => h i j (congrArg Fin.val hij)⟩
+
+@[simp] theorem mkEmb_apply {k K : ℕ} (f : Fin k → Fin K) (h) (i : Fin k) : mkEmb f h i = f i :=
+  rfl
+
+/-- The tapes of the round machine. -/
+def eR : Fin (4 + NS) ↪ Fin (KT NS L) := Fin.castLEEmb (by unfold KT; omega)
+
+/-- The tapes `U, CNT, ACC, FLAG, ORG` of the initialisation. -/
+def eI : Fin 5 ↪ Fin (KT NS L) :=
+  mkEmb ![tU NS L, tC NS L, tAcc NS L, tFlag NS L, tOrg NS L] (by
+    intro i j; fin_cases i <;> fin_cases j <;> simp [tU, tC, tAcc, tFlag, tOrg] <;> omega)
+
+/-- The tapes `ACC, ANS` of the guarded increment. -/
+def eG : Fin 2 ↪ Fin (KT NS L) :=
+  mkEmb ![tAcc NS L, tAns NS L] (by
+    intro i j; fin_cases i <;> fin_cases j <;> simp [tAcc, tAns] <;> omega)
+
+/-- The tapes `CNT, FLAG` of the counter increment. -/
+def eN : Fin 2 ↪ Fin (KT NS L) :=
+  mkEmb ![tC NS L, tFlag NS L] (by
+    intro i j; fin_cases i <;> fin_cases j <;> simp [tC, tFlag] <;> omega)
+
+/-- The tally tape, for the verdict. -/
+def eV : Fin 1 ↪ Fin (KT NS L) :=
+  mkEmb ![tAcc NS L] (by intro i j; fin_cases i <;> fin_cases j <;> simp)
+
+/-- The words on the tapes between the gadgets: `r` on `CNT`, `ans` on `ANS`, `[true]` on `ORG`,
+`acc` on `ACC`, `flag` on `FLAG`, the words `vs` on the Horner tapes, and nothing elsewhere. -/
+def W (r ans acc flag : List Bool) (vs : Fin (KT NS L) → List Bool) : Fin (KT NS L) → List Bool :=
+  fun l => if l.val = 0 then r else if l.val = 1 then ans else if l.val = 3 then [true]
+    else if l.val = 4 + NS then acc else if l.val = 5 + NS then flag
+    else if 6 + NS ≤ l.val then vs l else []
+
+theorem placeWords_ext {k K : ℕ} {Symbol : Type*} (e : Fin k ↪ Fin K) (v : Fin k → List Symbol)
+    (ws ws' : Fin K → List Symbol) (h1 : ∀ j, ws' (e j) = v j)
+    (h2 : ∀ l : Fin K, (∀ j, e j ≠ l) → ws' l = ws l) : placeWords e v ws = ws' := by
+  funext l
+  by_cases hl : l ∈ Set.range e
+  · obtain ⟨j, rfl⟩ := hl
+    rw [placeWords_apply_emb, h1]
+  · rw [placeWords_of_notMem _ _ _ hl, h2 l fun j hj => hl ⟨j, hj⟩]
+
+variable {NS L}
+
+theorem W_eG (r ans acc flag : List Bool) (vs : Fin (KT NS L) → List Bool) :
+    W NS L r ans acc flag vs ∘ eG NS L = ![acc, ans] := by
+  funext j; fin_cases j <;> simp [W, eG, tAcc, tAns] <;> (try split_ifs) <;> first | rfl | omega
+
+theorem W_eN (r ans acc flag : List Bool) (vs : Fin (KT NS L) → List Bool) :
+    W NS L r ans acc flag vs ∘ eN NS L = ![r, flag] := by
+  funext j; fin_cases j <;> simp [W, eN, tC, tFlag] <;> (try split_ifs) <;> first | rfl | omega
+
+theorem W_eV (r ans acc flag : List Bool) (vs : Fin (KT NS L) → List Bool) :
+    W NS L r ans acc flag vs ∘ eV NS L = ![acc] := by
+  funext j; fin_cases j; simp [W, eV, tAcc] <;> (try split_ifs) <;> first | rfl | omega
+
+theorem placeWords_eG (r ans acc flag a b : List Bool) (vs : Fin (KT NS L) → List Bool) :
+    placeWords (eG NS L) ![a, b] (W NS L r ans acc flag vs) = W NS L r b a flag vs := by
+  refine placeWords_ext _ _ _ _ (fun j => ?_) (fun l hl => ?_)
+  · fin_cases j <;> simp [W, eG, tAcc, tAns] <;> (try split_ifs) <;> first | rfl | omega
+  · have h0 := hl 0; have h1 := hl 1
+    simp only [eG, mkEmb_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+      tAcc, tAns, ne_eq, Fin.ext_iff] at h0 h1
+    simp only [W]
+    split_ifs <;> first | rfl | omega
+
+theorem placeWords_eN (r ans acc flag a b : List Bool) (vs : Fin (KT NS L) → List Bool) :
+    placeWords (eN NS L) ![a, b] (W NS L r ans acc flag vs) = W NS L a ans acc b vs := by
+  refine placeWords_ext _ _ _ _ (fun j => ?_) (fun l hl => ?_)
+  · fin_cases j <;> simp [W, eN, tC, tFlag] <;> (try split_ifs) <;> first | rfl | omega
+  · have h0 := hl 0; have h1 := hl 1
+    simp only [eN, mkEmb_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+      tC, tFlag, ne_eq, Fin.ext_iff] at h0 h1
+    simp only [W]
+    split_ifs <;> first | rfl | omega
+
+theorem placeWords_eV (r ans acc flag a : List Bool) (vs : Fin (KT NS L) → List Bool) :
+    placeWords (eV NS L) ![a] (W NS L r ans acc flag vs) = W NS L r ans a flag vs := by
+  refine placeWords_ext _ _ _ _ (fun j => ?_) (fun l hl => ?_)
+  · fin_cases j; simp [W, eV, tAcc] <;> (try split_ifs) <;> first | rfl | omega
+  · have h0 := hl 0
+    simp only [eV, mkEmb_apply, Matrix.cons_val_zero, tAcc, ne_eq, Fin.ext_iff] at h0
+    simp only [W]
+    split_ifs <;> first | rfl | omega
+
+/-- After the Horner chain: only the Horner tapes hold words. -/
+theorem placeWords_eI (vs : Fin (KT NS L) → List Bool) (hvs : ∀ l : Fin (KT NS L),
+    l.val < 6 + NS → vs l = []) (C A : List Bool) :
+    placeWords (eI NS L) ![vs (tU NS L), C, A, [true], [true]] vs = W NS L C [] A [true] vs := by
+  refine placeWords_ext _ _ _ _ (fun j => ?_) (fun l hl => ?_)
+  · fin_cases j <;> simp [W, eI, tU, tC, tAcc, tFlag, tOrg] <;> (try split_ifs) <;> first | rfl | omega
+  · have h0 := hl 0; have h1 := hl 1; have h2 := hl 2; have h3 := hl 3; have h4 := hl 4
+    simp only [eI, mkEmb_apply, tU, tC, tAcc, tFlag, tOrg, ne_eq, Fin.ext_iff] at h0 h1 h2 h3 h4
+    simp at h0 h1 h2 h3 h4
+    simp only [W]
+    split_ifs <;> first | omega | exact (hvs l (by omega)).symm | rfl
+
+end Layout
+
+/-! ### The round on the common tapes -/
+
+section Body
+
+variable {Symbol : Type} [Fintype Symbol] [Inhabited Symbol] (tm : SingleTapeTM Symbol)
+  (ι : Bool → Symbol) (L : ℕ)
+
+omit [Inhabited Symbol] in
+theorem W_eR (r ans acc flag : List Bool) (vs : Fin (KT (ntapes Symbol) L) → List Bool) :
+    W (ntapes Symbol) L r ans acc flag vs ∘ eR (ntapes Symbol) L = rWords (Symbol := Symbol) r ans := by
+  funext i
+  refine Fin.addCases (fun i => ?_) (fun j => ?_) i
+  · fin_cases i <;> simp [W, eR, rWords] <;> (try split_ifs) <;> first | rfl | omega
+  · have hj := j.isLt
+    simp only [Function.comp_apply, rWords, Fin.append_right]
+    simp only [W, eR, Fin.castLEEmb_apply, Fin.val_castLE, Fin.val_natAdd]
+    split_ifs <;> first | rfl | omega
+
+omit [Inhabited Symbol] in
+theorem placeWords_eR (r ans acc flag b : List Bool) (vs : Fin (KT (ntapes Symbol) L) → List Bool) :
+    placeWords (eR (ntapes Symbol) L) (rWords (Symbol := Symbol) r b)
+      (W (ntapes Symbol) L r ans acc flag vs) = W (ntapes Symbol) L r b acc flag vs := by
+  refine placeWords_ext _ _ _ _ (fun j => ?_) (fun l hl => ?_)
+  · rw [← W_eR (Symbol := Symbol) L r b acc flag vs]; rfl
+  · have hl' : 4 + ntapes Symbol ≤ l.val := by
+      by_contra h
+      exact hl ⟨l.val, by omega⟩ (Fin.ext rfl)
+    simp only [W]
+    split_ifs <;> first | rfl | omega
+
+/-- One round on the common tapes: the round machine, the guarded increment of the tally and the
+increment of the counter. -/
+def bodyTM := ((roundTM tm ι).extendTapes (eR (ntapes Symbol) L)).seq
+  (((incrTM true).extendTapes (eG (ntapes Symbol) L)).seq
+    ((incrTM false).extendTapes (eN (ntapes Symbol) L)))
+
+/-- The time of one round. -/
+def bodyTime (q : Polynomial ℕ) (n m : ℕ) : ℕ :=
+  roundTime q n m + ((2 * (m + 1) + 3) + (2 * m + 2))
+
+/-- The space of one round. -/
+def bodySpace (NS : ℕ) (q : Polynomial ℕ) (n m : ℕ) : ℕ :=
+  ((4 + NS) * (2 * roundTime q n m + 1) + (KT NS L - (4 + NS))) +
+    ((2 * (2 * (2 * (m + 1) + 3) + 1) + (KT NS L - 2)) +
+      (2 * (2 * (2 * m + 2) + 1) + (KT NS L - 2)))
+
+variable {tm ι L}
+
+/-- **One round.** On an input of length `n`, with `r` (of length `m`) on `CNT` and `acc` (of
+length `m + 1`) on `ACC`, one round adds `R (x, r)` to the tally and increments the counter,
+clearing `FLAG` on overflow. -/
+theorem transformsTapes_body (hι : Function.Injective ι) (R : List Bool × List Bool → Bool)
+    (q : Polynomial ℕ)
+    (hdec : ∀ p, tm.OutputsWithinTime ((MetaMathlibExt.BitstringEncoding.bitEncode p).map ι)
+      [ι (R p)] (q.eval (MetaMathlibExt.BitstringEncoding.bitEncode p).length))
+    (n m : ℕ) (r acc : List Bool) (vs : Fin (KT (ntapes Symbol) L) → List Bool)
+    (hr : r.length = m) (hacc : acc.length = m + 1) :
+    MultiTapeTM.TransformsTapes (bodyTM tm ι L)
+      (fun input ws => input.length = n ∧ ws = W (ntapes Symbol) L r [] acc [true] vs)
+      (fun input _ ws' e => ws' = W (ntapes Symbol) L (incr r) []
+          (if R (input, r) then incr acc else acc) (if (incrList r).2 then [] else [true]) vs ∧
+        e = [])
+      (bodyTime q n m) (bodySpace L (ntapes Symbol) q n m) := by
+  have h0 := (transformsTapes_extendTapes (eR (ntapes Symbol) L)
+    (transformsTapes_round (tm := tm) hι R q hdec n m)).imp
+    (P' := fun input ws => input.length = n ∧ ws = W (ntapes Symbol) L r [] acc [true] vs)
+    (Q' := fun input _ ws' e => ws' = W (ntapes Symbol) L r [R (input, r)] acc [true] vs ∧ e = [])
+    (fun input ws ⟨hn, hws⟩ => ⟨hn, r, hr, by rw [hws, W_eR]⟩)
+    (fun input ws ws' e ⟨_, hws⟩ ⟨v, ⟨r', h1, h2, h3⟩, h4⟩ => by
+      rw [hws, W_eR] at h1
+      have : r = r' := by simpa [rWords_iC] using congrFun h1 iC
+      subst this
+      exact ⟨by rw [h4, h2, hws, placeWords_eR], h3⟩) le_rfl le_rfl
+  have h1 := (transformsTapes_extendTapes (eG (ntapes Symbol) L)
+    (transformsTapes_incrGuarded acc)).imp
+    (P' := fun input ws => ws = W (ntapes Symbol) L r [R (input, r)] acc [true] vs)
+    (Q' := fun input _ ws' e => ws' = W (ntapes Symbol) L r []
+      (if R (input, r) then incr acc else acc) [true] vs ∧ e = [])
+    (fun input ws hws => by rw [hws, W_eG]; simp)
+    (fun input ws ws' e hws ⟨v, ⟨h1, h2⟩, h3⟩ => by
+      rw [hws, W_eG] at h1
+      refine ⟨?_, h2⟩
+      rw [h3, h1, hws, placeWords_eG]
+      cases R (input, r) <;> simp [incr]) le_rfl le_rfl
+  have h2 := (transformsTapes_extendTapes (eN (ntapes Symbol) L)
+    (transformsTapes_incr r)).imp
+    (P' := fun input ws => ws = W (ntapes Symbol) L r []
+      (if R (input, r) then incr acc else acc) [true] vs)
+    (Q' := fun input _ ws' e => ws' = W (ntapes Symbol) L (incr r) []
+      (if R (input, r) then incr acc else acc) (if (incrList r).2 then [] else [true]) vs ∧ e = [])
+    (fun input ws hws => by rw [hws, W_eN]; simp)
+    (fun input ws ws' e hws ⟨v, ⟨h1, h2⟩, h3⟩ => by
+      rw [hws, W_eN] at h1
+      refine ⟨?_, h2⟩
+      rw [h3, h1, hws, placeWords_eN]
+      simp [incr]) le_rfl le_rfl
+  have h12 := MultiTapeTM.transformsTapes_seq h1 h2 (fun _ _ _ _ _ hQ => hQ.1)
+  have h := MultiTapeTM.transformsTapes_seq h0 h12 (fun _ _ _ _ _ hQ => hQ.1)
+  refine h.imp (fun _ _ hP => hP) ?_ (by rw [hr, hacc]; unfold bodyTime; omega)
+    (by rw [hr, hacc]; unfold bodySpace; omega)
+  rintro input ws ws'' e - ⟨ws', e₀, e₁, ⟨-, rfl⟩, ⟨w2, e₂, e₃, ⟨-, rfl⟩, ⟨h, rfl⟩, rfl⟩, rfl⟩
+  exact ⟨h, rfl⟩
+
+end Body
+
+end
+
+end Cslib.Complexity.Counting
