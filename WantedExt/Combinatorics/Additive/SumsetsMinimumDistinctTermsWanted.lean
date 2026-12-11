@@ -16,6 +16,7 @@ public import Mathlib.Data.ZMod.Defs
 public import Mathlib.NumberTheory.Divisors
 public import MathlibExt.Combinatorics.AP.Basic
 public import MathlibExt.Combinatorics.Additive.AtLeastDistinctSumset
+public import MathlibExt.Combinatorics.Additive.LevIteratedSumset
 public import MathlibExt.Combinatorics.Additive.NathansonRestrictedSumset
 public import MathlibExt.Combinatorics.Additive.PlagneMinNsmul
 public import MathlibExt.Combinatorics.Additive.RestrictedSignedSumset
@@ -72,20 +73,6 @@ public theorem_wanted vosper_nsmul {p : ℕ} (hp : p.Prime) (A : Finset (ZMod p)
     (hsmall : h * A.card - h + 1 ≤ p - 2) :
     (A : Set (ZMod p)).IsAPOfLength A.card
 
-/-- **Freiman's $3k - 4$ theorem.** Let $A$ be a finite set of integers with $|A| = k \ge 3$,
-$\min A = 0$ and $\gcd(A) = 1$, and let $b$ be a natural number. If
-$|2A| = 2k - 1 + b \le 3k - 4$, where $2A = \{a + a' : a, a' \in A\}$, then $A$ is contained in
-an arithmetic progression of length at most $k + b$.
-
-Since $|2A| \ge 2k - 1$ always, taking $b$ to be a natural number loses nothing.
-
-Source: Jagannath Bhanja, *Sumsets with a Minimum Number of Distinct Terms*, INTEGERS 25 (2025),
-Article A12, Theorem 5 (Freiman's `3k - 4` theorem) (`integers-2025-A12-thm-5`). -/
-public theorem_wanted freiman_three_k_sub_four (A : Finset ℤ) (hk : 3 ≤ A.card) (h0 : 0 ∈ A)
-    (hnonneg : ∀ a ∈ A, 0 ≤ a) (hgcd : A.gcd id = 1) (b : ℕ)
-    (hcard : (2 • A).card = 2 * A.card - 1 + b) (hb : 2 * A.card - 1 + b ≤ 3 * A.card - 4) :
-    ∃ (P : Set ℤ) (l : ℕ), l ≤ A.card + b ∧ P.IsAPOfLength l ∧ (A : Set ℤ) ⊆ P
-
 /-- **Sharp lower bound for sums with at least $r$ distinct terms modulo a prime.** Let $p$ be a
 prime, and for natural numbers $h, r$ and a finite set $A \subseteq \mathbb{Z}/p\mathbb{Z}$ write
 $h^{(\ge r)}A$ for the set of sums of $h$ elements of $A$, repetitions allowed, in which at least
@@ -137,19 +124,6 @@ public theorem_wanted atLeastDistinctSumset_card_ge_int (A : Finset ℤ) (hA : A
       ((2 ≤ A.card ∧ r + 2 ≤ h) ∨
         (5 ≤ A.card ∧ 2 ≤ r ∧ r ≤ A.card - 2 ∧ (h = r ∨ h = r + 1))) →
       (A : Set ℤ).IsAPOfLength A.card)
-
-/-- **Lev's lower bound for iterated sumsets.** Let $A$ be a finite set of integers with
-$k = |A| \ge 3$ elements, smallest element $\min A = 0$ and $\gcd(A) = 1$. For $n \ge 1$ let
-$nA = \{a_1 + \dots + a_n : a_1, \dots, a_n \in A\}$ be the $n$-fold sumset of $A$. Then for
-every integer $h \ge 2$,
-$$|hA| \ge |(h - 1)A| + \min\{\max A,\ h(k - 2) + 1\}.$$
-
-Source: Jagannath Bhanja, *Sumsets with a Minimum Number of Distinct Terms*, INTEGERS 25 (2025),
-Article A12, Theorem 13 (Lev) (`integers-2025-A12-thm-13`). -/
-public theorem_wanted lev_nsmul_card_ge (A : Finset ℤ) (hk : 3 ≤ A.card) (h0 : 0 ∈ A)
-    (hnonneg : ∀ a ∈ A, 0 ≤ a) (hgcd : A.gcd id = 1) (h : ℕ) (hh : 2 ≤ h) :
-    (((h - 1) • A).card : ℤ) + min (A.max' ⟨0, h0⟩) ((h : ℤ) * (A.card - 2) + 1) ≤
-      ((h • A).card : ℤ)
 
 end
 
