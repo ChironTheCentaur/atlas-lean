@@ -66,19 +66,21 @@ example :
       SlabExcluded isingCenterPoint (5177 / 10000) (324 / 625) (174 / 125) (557 / 400) ∧
       SlabExcluded isingCenterPoint (5177 / 10000) (324 / 625) (2793 / 2000) (7 / 5) ∧
       SlabExcluded isingCenterPoint (253 / 500) (509 / 1000) (23 / 20) (127 / 100) ∧
-      SlabExcluded isingCenterPoint (509 / 1000) (2039 / 4000) (23 / 20) (31 / 25) ∧
-      SlabExcluded isingCenterPoint (509 / 1000) (2039 / 4000) (31 / 25) (127 / 100) ∧
-      SlabExcluded isingCenterPoint (509 / 1000) (2039 / 4000) (127 / 100) (133 / 100) ∧
-      SlabExcluded isingCenterPoint (2039 / 4000) (64 / 125) (23 / 20) (31 / 25) ∧
-      SlabExcluded isingCenterPoint (2039 / 4000) (64 / 125) (31 / 25) (133 / 100) ∧
-      SlabExcluded isingCenterPoint (64 / 125) (103 / 200) (6 / 5) (129 / 100) ∧
+      SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (23 / 20) (31 / 25) ∧
+      SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (31 / 25) (127 / 100) ∧
+      SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (127 / 100) (133 / 100) ∧
+      SlabExcluded isingCenterPoint (64 / 125) (103 / 200) (127 / 100) (129 / 100) ∧
       SlabExcluded isingCenterPoint (64 / 125) (103 / 200) (129 / 100) (267 / 200) ∧
-      SlabExcluded isingCenterPoint (103 / 200) (517 / 1000) (6 / 5) (32 / 25) ∧
+      SlabExcluded isingCenterPoint (64 / 125) (103 / 200) (6 / 5) (127 / 100) ∧
+      SlabExcluded isingCenterPoint (103 / 200) (517 / 1000) (6 / 5) (127 / 100) ∧
+      SlabExcluded isingCenterPoint (103 / 200) (129 / 250) (277 / 200) (139 / 100) ∧
+      SlabExcluded isingCenterPoint (103 / 200) (129 / 250) (174 / 125) (703 / 500) ∧
+      SlabExcluded isingCenterPoint (103 / 200) (517 / 1000) (127 / 100) (32 / 25) ∧
       SlabExcluded isingCenterPoint (103 / 200) (517 / 1000) (32 / 25) (34 / 25) ∧
-      SlabExcluded isingCenterPoint (103 / 200) (517 / 1000) (4427 / 3200) (176 / 125) ∧
-      SlabExcluded isingCenterPoint (129 / 250) (1033 / 2000) (2757 / 2000) (4417 / 3200) := by
+      SlabExcluded isingCenterPoint (129 / 250) (1033 / 2000) (1379 / 1000) (4417 / 3200) ∧
+      SlabExcluded isingCenterPoint (129 / 250) (517 / 1000) (4427 / 3200) (176 / 125) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     rintro ds de h0 h1 h2 h3 ⟨rfl, rfl⟩ <;> norm_num at *
 
 /--
