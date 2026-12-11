@@ -85,6 +85,64 @@ theorem exists_runPath_of_runFrom (tm : MultiTapeTM k Symbol State) (start : Cfg
 
 end Runs
 
+/-! ### Placing a machine on some of the tapes -/
+
+section Embed
+
+variable {k k' : ℕ} {Symbol State : Type*}
+
+/-- The words on the tapes of a larger machine after a machine placed on the tapes selected by
+`e` turned `ws ∘ e` into `v`: tape `e j` holds `v j`, every other tape keeps its word. -/
+def placeWords (e : Fin k ↪ Fin k') (v : Fin k → List Symbol) (ws : Fin k' → List Symbol) :
+    Fin k' → List Symbol :=
+  fun l => match MultiTapeTM.partialInv e l with
+    | some j => v j
+    | none => ws l
+
+@[simp] theorem placeWords_apply_emb (e : Fin k ↪ Fin k') (v : Fin k → List Symbol)
+    (ws : Fin k' → List Symbol) (j : Fin k) : placeWords e v ws (e j) = v j := by
+  simp [placeWords]
+
+theorem placeWords_of_notMem (e : Fin k ↪ Fin k') (v : Fin k → List Symbol)
+    (ws : Fin k' → List Symbol) {l : Fin k'} (hl : l ∉ Set.range e) :
+    placeWords e v ws l = ws l := by
+  simp [placeWords, MultiTapeTM.partialInv_eq_none e hl]
+
+/-- **A specification on the selected tapes.** A machine placed on the tapes selected by `e`
+transforms the words there as it did on its own tapes and leaves every other word alone; each
+remaining tape costs one cell. -/
+theorem transformsTapes_extendTapes {tm : MultiTapeTM k Symbol State} (e : Fin k ↪ Fin k')
+    {P : (input : List Symbol) → (Fin k → List Symbol) → Prop}
+    {Q : (input : List Symbol) → (Fin k → List Symbol) → (Fin k → List Symbol) →
+      List Symbol → Prop} {t s : ℕ}
+    (h : MultiTapeTM.TransformsTapes tm P Q t s) :
+    MultiTapeTM.TransformsTapes (tm.extendTapes e)
+      (fun input ws => P input (ws ∘ e))
+      (fun input ws ws' emitted => ∃ v, Q input (ws ∘ e) v emitted ∧ ws' = placeWords e v ws)
+      t (s + (k' - k)) := by
+  intro input ws out hP
+  obtain ⟨v, emitted, hQ, p, hhead, hlast, htime, hspace⟩ := h input (ws ∘ e) out hP
+  have hplace (q : Option State) (v : Fin k → List Symbol) (o : List Symbol) :
+      MultiTapeTM.embed e (wordsCfg input q v o) (fun l => tapeOfList (ws l)) (fun _ => 0) =
+        wordsCfg input q (placeWords e v ws) o := by
+    refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;>
+      simp only [MultiTapeTM.embed, wordsCfg, placeWords] <;> cases MultiTapeTM.partialInv e l <;>
+      rfl
+  have hstart : wordsCfg input (some tm.q₀) (placeWords e (ws ∘ e) ws) out =
+      wordsCfg input (some tm.q₀) ws out := by
+    congr 1
+    funext l
+    simp only [placeWords]
+    cases hl : MultiTapeTM.partialInv e l with
+    | none => rfl
+    | some j => simp [← MultiTapeTM.partialInv_eq_some e hl]
+  exact ⟨placeWords e v ws, emitted, ⟨v, hQ, rfl⟩,
+    p.map (MultiTapeTM.embedHom tm e (fun l => tapeOfList (ws l)) fun _ => 0),
+    by simp [hhead, hplace, hstart], by simp [hlast, hplace], htime,
+    (MultiTapeTM.space_map_embedHom_le ..).trans (Nat.add_le_add_right hspace _)⟩
+
+end Embed
+
 /-! ### Binary increment -/
 
 /-- Binary increment of a word, least significant bit first, with its overflow flag: the
