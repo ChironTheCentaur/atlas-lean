@@ -32,14 +32,6 @@ open Pointwise
 
 @[expose] public section
 
-/-- **Hegarty: no seven-element MSTD set of integers.** No set of seven integers, viewed as a set
-of real numbers, is an MSTD set.
-
-Source: Anupriya Shetty and B. R. Shankar, *On The Minimum Cardinality of MPTQ Sets*,
-INTEGERS 24 (2024), Article A96, Theorem 1 (`integers-2024-A96-thm-1`). -/
-public theorem_wanted not_isMSTDSet_int_of_card_eq_seven (A : Finset ℤ) (hA : A.card = 7) :
-    ¬ IsMSTDSet (A.image ((↑) : ℤ → ℝ))
-
 /-- **Hegarty's classification of MSTD sets of size eight.** Let $A$ be a set of eight integers,
 regarded as a set of real numbers, and let $S = \{0, 2, 3, 4, 7, 11, 12, 14\}$. Then $A$ is an
 MSTD set if and only if $A = \{as + b : s \in S\}$ for some integers $a \neq 0$ and $b$.
@@ -49,14 +41,6 @@ INTEGERS 24 (2024), Article A96, Theorem 1 (`integers-2024-A96-thm-1`). -/
 public theorem_wanted isMSTDSet_int_of_card_eq_eight_iff (A : Finset ℤ) (hA : A.card = 8) :
     IsMSTDSet (A.image ((↑) : ℤ → ℝ)) ↔
       ∃ a b : ℤ, a ≠ 0 ∧ A = ({0, 2, 3, 4, 7, 11, 12, 14} : Finset ℤ).image (fun s => a * s + b)
-
-/-- **Chu's bound for MPTQ sets of positive reals.** Every MPTQ set whose elements are all
-positive real numbers has at least $8$ elements.
-
-Source: Anupriya Shetty and B. R. Shankar, *On The Minimum Cardinality of MPTQ Sets*,
-INTEGERS 24 (2024), Article A96, Theorem 2 (`integers-2024-A96-thm-2`). -/
-public theorem_wanted eight_le_card_of_isMPTQSet_of_pos {A : Finset ℝ} (hA : IsMPTQSet A)
-    (hpos : ∀ a ∈ A, 0 < a) : 8 ≤ A.card
 
 end
 
