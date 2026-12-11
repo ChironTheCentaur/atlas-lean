@@ -593,6 +593,314 @@ theorem iterate_build :
     rw [length_wE]; unfold buildTime; ring
   rw [e, Function.iterate_succ_apply', h9, hf, step_rewG_end]
 
+/-! ### Running the single-tape machine -/
+
+/-- The marks on cells `a, …, b`. -/
+def sideI (a b : ℤ) : ℤ → Option Bool := fun z => if a ≤ z ∧ z ≤ b then some true else none
+
+theorem sideI_move (a b h' : ℤ) (h1 : a - 1 ≤ h') (h2 : h' ≤ b + 1) :
+    sideI a b = Function.update (sideI (min a h') (max b h')) h' (sideI a b h') := by
+  funext z
+  rcases eq_or_ne z h' with rfl | hz
+  · simp
+  · rw [Function.update_of_ne hz]
+    unfold sideI
+    congr 1
+    apply propext
+    omega
+
+theorem update_sideI_self (a b h : ℤ) (o : Option Bool) (ha : a ≤ h) (hb : h ≤ b) :
+    Function.update (Function.update (sideI a b) h o) h (some true) = sideI a b := by
+  rw [Function.update_idem]
+  funext z
+  rcases eq_or_ne z h with rfl | hz
+  · simp [sideI, ha, hb]
+  · rw [Function.update_of_ne hz]
+
+/-- The control of the round machine while it simulates. -/
+def rctl : Option tm.State → RState tm.State
+  | some q => .sim q
+  | none => .out
+
+/-- **The simulation invariant.** The round machine represents the single-tape configuration
+`s` with its head at `h`; the cells `a, …, b` other than `h` are marked on `SIDE` (the visited
+cells, an interval containing `0` and `h`), and `a, b` lie within `t` of the origin. -/
+def RRep (c : Cfg (4 + ntapes Symbol) Bool (RState tm.State) input) (s : tm.Cfg) (h : ℤ)
+    (t : ℕ) : Prop :=
+  ∃ a b : ℤ, ∃ o : Option Bool, a ≤ h ∧ h ≤ b ∧ a ≤ 0 ∧ 0 ≤ b ∧ -(t : ℤ) ≤ a ∧ b ≤ t ∧
+    c = rCfg r (some (rctl s.state)) ⟨1, by omega⟩ 0 h (fun _ => none)
+      (Function.update (sideI a b) h o) (fun j z => oneHot (cell s.BiTape (z - h)) j)
+
+omit [Inhabited Symbol] in
+theorem tapeOfList_eq_cell (w : List Symbol) (z : ℤ) :
+    tapeOfList w z = cell (BiTape.mk₁ w) z := by
+  rw [cell_mk₁]
+  rcases z with n | n
+  · simp
+  · simp
+
+theorem rrep_start :
+    RRep (tm := tm) r (simStart (tm := tm) (ι := ι) (input := input) r)
+      (tm.initCfg ((wE r input).map ι)) 0 0 := by
+  refine ⟨0, 0, none, le_rfl, le_rfl, le_rfl, le_rfl, by simp, by simp, ?_⟩
+  unfold simStart
+  congr 1
+  · funext z
+    rcases eq_or_ne z 0 with rfl | hz
+    · simp
+    · rw [Function.update_of_ne hz]; simp [sideI]; omega
+  · funext j z
+    simp [simT, SingleTapeTM.initCfg, tapeOfList_eq_cell]
+
+theorem rrep_step {c : Cfg (4 + ntapes Symbol) Bool (RState tm.State) input} {s s' : tm.Cfg}
+    {h : ℤ} {t : ℕ} (hr : RRep (tm := tm) r c s h t) (hs : tm.step s = some s') :
+    ∃ h', RRep (tm := tm) r (Cslib.Turing.MultiTapeTM.stepWith (rTr tm ι) c) s' h'
+      (t + 1) := by
+  obtain ⟨st, tp⟩ := s
+  cases st with
+  | none => simp at hs
+  | some q =>
+    simp only [SingleTapeTM.step] at hs
+    generalize hM : tm.tr q tp.head = res at hs
+    obtain ⟨⟨wr', dir⟩, q''⟩ := res
+    cases hs
+    obtain ⟨a, b, o, ha, hb, ha0, hb0, hat, hbt, rfl⟩ := hr
+    have hdec : decode (fun j => (rCfg (input := input) r (some (RState.sim q))
+        ⟨1, by omega⟩ 0 h
+        (fun _ => none) (Function.update (sideI a b) h o)
+        (fun j z => oneHot (cell tp (z - h)) j)).workTapeSymbols (iSim j)) = tp.head := by
+      simp only [rCfg_syms_sim, sub_self, cell_zero]
+      exact decode_oneHot _
+    set d : ℤ := (dirSign dir : ℤ) with hd
+    have hd1 : -1 ≤ d ∧ d ≤ 1 := by rcases dir with _ | _ | _ <;> simp [hd, dirSign]
+    refine ⟨h + d, min a (h + d), max b (h + d), sideI a b (h + d), by omega, by omega, by omega,
+      by omega, by push_cast; omega, by push_cast; omega, ?_⟩
+    rw [stepWith_of_state _ _ rfl]
+    simp only [rctl, rTr, hdec, hM]
+    rw [rAct_apply]
+    congr 1
+    all_goals first
+      | (cases q'' <;> rfl)
+      | (simp only [upd]
+         rw [update_sideI_self a b h o ha hb]
+         exact sideI_move a b (h + d) (by omega) (by omega))
+      | (funext j z
+         simp only [upd]
+         rw [cell_optionMove, cell_write]
+         rcases eq_or_ne z h with rfl | hz
+         · simp [hd]
+         · rw [Function.update_of_ne hz]
+           have h1 : z - (h + d) + d = z - h := by ring
+           have h2 : z - h ≠ 0 := sub_ne_zero.mpr hz
+           simp [← hd, h1, h2])
+      | simp
+
+theorem rrep_run {s s' : tm.Cfg} {m : ℕ}
+    (hrel : Relation.RelatesInSteps tm.TransitionRelation s s' m)
+    {c : Cfg (4 + ntapes Symbol) Bool (RState tm.State) input} {h : ℤ} {t : ℕ}
+    (hr : RRep (tm := tm) r c s h t) :
+    ∃ h', RRep (tm := tm) r ((Cslib.Turing.MultiTapeTM.stepWith (rTr tm ι))^[m] c) s' h'
+      (t + m) := by
+  induction hrel with
+  | refl => exact ⟨h, by simpa using hr⟩
+  | tail t' t'' n _ h₂ ih =>
+    obtain ⟨h', hr'⟩ := ih
+    rw [Function.iterate_succ_apply']
+    obtain ⟨h'', hr''⟩ := rrep_step r hr' h₂
+    exact ⟨h'', by rw [← Nat.add_assoc]; exact hr''⟩
+
+/-! ### Recording the answer and cleaning up -/
+
+/-- The `ANS` tape holding `bb`. -/
+def ansT (bb : Bool) : ℤ → Option Bool := Function.update (fun _ => none) 0 (some bb)
+
+/-- Walking left over the marks, at `g`. -/
+def goLCfg (bb : Bool) (a b g : ℤ) : Cfg (4 + ntapes Symbol) Bool (RState tm.State) input :=
+  rCfg r (some .goL) ⟨1, by omega⟩ 0 g (ansT bb) (sideI a b) (fun _ _ => none)
+
+/-- Erasing the marks, at `z`. -/
+def eraCfg (bb : Bool) (b z : ℤ) : Cfg (4 + ntapes Symbol) Bool (RState tm.State) input :=
+  rCfg r (some .era) ⟨1, by omega⟩ 0 z (ansT bb) (sideI z b) (fun _ _ => none)
+
+/-- Walking back to the origin, at `g`. -/
+def homeCfg (bb : Bool) (g : ℤ) : Cfg (4 + ntapes Symbol) Bool (RState tm.State) input :=
+  rCfg r (some .home) ⟨1, by omega⟩ 0 g (ansT bb) (fun _ => none) (fun _ _ => none)
+
+/-- The configuration in which the round machine halts. -/
+def endCfg (bb : Bool) : Cfg (4 + ntapes Symbol) Bool (RState tm.State) input :=
+  rCfg r none ⟨1, by omega⟩ 0 0 (ansT bb) (fun _ => none) (fun _ _ => none)
+
+theorem outBit_oneHot (hι : Function.Injective ι) (bb : Bool) :
+    outBit ι (oneHot (some (ι bb))) = bb := by
+  unfold outBit
+  rw [decode_oneHot]
+  cases bb
+  · simpa using fun h => Bool.false_ne_true (hι h)
+  · simp
+
+theorem step_out (hι : Function.Injective ι) (bb : Bool) (a b h : ℤ) (o : Option Bool)
+    (ha : a ≤ h) (hb : h ≤ b) :
+    Cslib.Turing.MultiTapeTM.stepWith (rTr tm ι)
+        (rCfg (input := input) r (some (rctl (tm := tm) none)) ⟨1, by omega⟩ 0 h (fun _ => none)
+          (Function.update (sideI a b) h o)
+          (fun j z => oneHot (cell (tm.haltCfg [ι bb]).BiTape (z - h)) j)) =
+      goLCfg (tm := tm) r bb a b h := by
+  unfold goLCfg
+  rw [stepWith_of_state _ _ rfl]
+  have hsym : (fun j => oneHot (cell (tm.haltCfg [ι bb]).BiTape (h - h)) j) =
+      oneHot (some (ι bb)) := by
+    funext j; simp [SingleTapeTM.haltCfg, BiTape.mk₁]
+  simp only [rctl, rTr, rCfg_syms_sim, hsym, outBit_oneHot hι]
+  rw [rAct_apply]
+  congr 1
+  all_goals first
+    | rfl
+    | (simp only [upd]; exact update_sideI_self a b h o ha hb)
+    | (funext j z
+       simp only [upd]
+       rcases eq_or_ne z h with rfl | hz
+       · simp
+       · rw [Function.update_of_ne hz]
+         simp only [SingleTapeTM.haltCfg, cell_mk₁]
+         split_ifs with h0
+         · obtain ⟨k, hk⟩ : ∃ k, (z - h).toNat = k + 1 := ⟨(z - h).toNat - 1, by omega⟩
+           simp [hk]
+         · simp)
+    | simp [upd]
+
+theorem step_goL (bb : Bool) (a b g : ℤ) (ha : a ≤ g) (hb : g ≤ b) :
+    Cslib.Turing.MultiTapeTM.stepWith (rTr tm ι) (goLCfg (tm := tm) (input := input) r bb a b g) =
+      goLCfg (tm := tm) r bb a b (g - 1) := by
+  unfold goLCfg
+  rw [stepWith_of_state _ _ rfl]
+  simp only [rTr, rCfg_syms_S, sideI, ha, hb, and_self, ↓reduceIte]
+  rw [rAct_apply]
+  congr 1
+  all_goals first | rfl | simp [sub_eq_add_neg]
+
+theorem step_goL_end (bb : Bool) (a b : ℤ) :
+    Cslib.Turing.MultiTapeTM.stepWith (rTr tm ι)
+        (goLCfg (tm := tm) (input := input) r bb a b (a - 1)) =
+      eraCfg (tm := tm) r bb b a := by
+  unfold goLCfg eraCfg
+  rw [stepWith_of_state _ _ rfl]
+  simp only [rTr, rCfg_syms_S, sideI, show ¬ (a ≤ a - 1 ∧ a - 1 ≤ b) by omega, ↓reduceIte]
+  rw [rAct_apply]
+  congr 1
+  all_goals first | rfl | simp
+
+theorem step_era (bb : Bool) (b z : ℤ) (hz : z ≤ b) :
+    Cslib.Turing.MultiTapeTM.stepWith (rTr tm ι) (eraCfg (tm := tm) (input := input) r bb b z) =
+      eraCfg (tm := tm) r bb b (z + 1) := by
+  unfold eraCfg
+  rw [stepWith_of_state _ _ rfl]
+  simp only [rTr, rCfg_syms_S, sideI, le_refl, hz, and_self, ↓reduceIte]
+  rw [rAct_apply]
+  congr 1
+  all_goals first
+    | rfl
+    | (funext w
+       simp only [upd]
+       rcases eq_or_ne w z with rfl | hw
+       · simp [sideI]
+       · rw [Function.update_of_ne hw]
+         unfold sideI
+         congr 1
+         apply propext
+         omega)
+    | simp
+
+theorem step_era_end (bb : Bool) (b : ℤ) :
+    Cslib.Turing.MultiTapeTM.stepWith (rTr tm ι)
+        (eraCfg (tm := tm) (input := input) r bb b (b + 1)) = homeCfg (tm := tm) r bb b := by
+  unfold eraCfg homeCfg
+  rw [stepWith_of_state _ _ rfl]
+  simp only [rTr, rCfg_syms_S, sideI, show ¬ (b + 1 ≤ b + 1 ∧ b + 1 ≤ b) by omega, ↓reduceIte]
+  rw [rAct_apply]
+  congr 1
+  all_goals first
+    | rfl
+    | (funext w; simp only [upd, sideI]; split_ifs <;> first | rfl | omega)
+    | simp
+
+theorem step_home (bb : Bool) (g : ℤ) (hg : 0 < g) :
+    Cslib.Turing.MultiTapeTM.stepWith (rTr tm ι) (homeCfg (tm := tm) (input := input) r bb g) =
+      homeCfg (tm := tm) r bb (g - 1) := by
+  unfold homeCfg
+  rw [stepWith_of_state _ _ rfl]
+  have h0 : tapeOfList [true] g = none := by
+    rw [tapeOfList_eq_none_iff]; simp; omega
+  simp only [rTr, rCfg_syms_O, h0]
+  rw [rAct_apply]
+  congr 1
+  all_goals first | rfl | simp [sub_eq_add_neg]
+
+theorem step_home_end (bb : Bool) :
+    Cslib.Turing.MultiTapeTM.stepWith (rTr tm ι) (homeCfg (tm := tm) (input := input) r bb 0) =
+      endCfg (tm := tm) r bb := by
+  unfold homeCfg endCfg
+  rw [stepWith_of_state _ _ rfl]
+  simp only [rTr, rCfg_syms_O, show tapeOfList [true] 0 = some true from rfl]
+  rw [rAct_apply]
+  congr 1
+  all_goals first | rfl | simp
+
+theorem iterate_goL (bb : Bool) (a b h : ℤ) (k : ℕ) (hk : (k : ℤ) ≤ h - a + 1) (hb : h ≤ b) :
+    (Cslib.Turing.MultiTapeTM.stepWith (rTr tm ι))^[k]
+        (goLCfg (tm := tm) (input := input) r bb a b h) = goLCfg (tm := tm) r bb a b (h - k) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', ih (by omega), step_goL r bb a b _ (by omega) (by omega)]
+    congr 1; push_cast; ring
+
+theorem iterate_era (bb : Bool) (a b : ℤ) (k : ℕ) (hk : (k : ℤ) ≤ b - a + 1) :
+    (Cslib.Turing.MultiTapeTM.stepWith (rTr tm ι))^[k]
+        (eraCfg (tm := tm) (input := input) r bb b a) = eraCfg (tm := tm) r bb b (a + k) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', ih (by omega), step_era r bb b _ (by omega)]
+    congr 1; push_cast; ring
+
+theorem iterate_home (bb : Bool) (b : ℤ) (k : ℕ) (hk : (k : ℤ) ≤ b) :
+    (Cslib.Turing.MultiTapeTM.stepWith (rTr tm ι))^[k]
+        (homeCfg (tm := tm) (input := input) r bb b) = homeCfg (tm := tm) r bb (b - k) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', ih (by omega), step_home r bb _ (by omega)]
+    congr 1; push_cast; ring
+
+/-- **Cleaning up.** From the halted simulation, the round machine reaches `endCfg` within
+`5 t + 6` steps. -/
+theorem cleanup (hι : Function.Injective ι) (bb : Bool) {c : Cfg (4 + ntapes Symbol) Bool
+    (RState tm.State) input} {h : ℤ} {t : ℕ} (hr : RRep (tm := tm) r c (tm.haltCfg [ι bb]) h t) :
+    ∃ n ≤ 5 * t + 6, (Cslib.Turing.MultiTapeTM.stepWith (rTr tm ι))^[n] c =
+      endCfg (tm := tm) r bb := by
+  obtain ⟨a, b, o, ha, hb, ha0, hb0, hat, hbt, rfl⟩ := hr
+  obtain ⟨u, hu⟩ : ∃ u : ℕ, (u : ℤ) = h - a + 1 := ⟨(h - a + 1).toNat, by omega⟩
+  obtain ⟨v, hv⟩ : ∃ v : ℕ, (v : ℤ) = b - a + 1 := ⟨(b - a + 1).toNat, by omega⟩
+  obtain ⟨w, hw⟩ : ∃ w : ℕ, (w : ℤ) = b := ⟨b.toNat, by omega⟩
+  refine ⟨1 + (w + (1 + (v + (1 + (u + 1))))), by omega, ?_⟩
+  set f := Cslib.Turing.MultiTapeTM.stepWith (rTr tm ι) (input := input) with hf
+  have e0 : (tm.haltCfg [ι bb]).state = none := rfl
+  rw [e0]
+  have s1 := step_out (tm := tm) (input := input) r hι bb a b h o ha hb
+  have s2 : f^[u] (goLCfg (tm := tm) (input := input) r bb a b h) =
+      goLCfg (tm := tm) r bb a b (a - 1) := by
+    rw [hf, iterate_goL r bb a b h u (by omega) hb]; congr 1; omega
+  have s4 : f^[v] (eraCfg (tm := tm) (input := input) r bb b a) =
+      eraCfg (tm := tm) r bb b (b + 1) := by
+    rw [hf, iterate_era r bb a b v (by omega)]; congr 1; omega
+  have s6 : f^[w] (homeCfg (tm := tm) (input := input) r bb b) = homeCfg (tm := tm) r bb 0 := by
+    rw [hf, iterate_home r bb b w (by omega)]; congr 1; omega
+  rw [Function.iterate_add_apply f 1 (w + _), Function.iterate_add_apply f w (1 + _),
+    Function.iterate_add_apply f 1 (v + _), Function.iterate_add_apply f v (1 + _),
+    Function.iterate_add_apply f 1 (u + 1), Function.iterate_add_apply f u 1,
+    Function.iterate_one, hf, s1, ← hf, s2, hf, step_goL_end, ← hf, s4,
+    hf, step_era_end, ← hf, s6, hf, step_home_end]
+
 end
 
 end Cslib.Complexity.Counting
