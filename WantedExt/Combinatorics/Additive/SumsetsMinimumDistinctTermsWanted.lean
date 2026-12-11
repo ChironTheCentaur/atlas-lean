@@ -16,6 +16,9 @@ public import Mathlib.Data.ZMod.Defs
 public import Mathlib.NumberTheory.Divisors
 public import MathlibExt.Combinatorics.AP.Basic
 public import MathlibExt.Combinatorics.Additive.AtLeastDistinctSumset
+public import MathlibExt.Combinatorics.Additive.AtLeastDistinctSumsetInt
+public import MathlibExt.Combinatorics.Additive.AtLeastDistinctSumsetZMod
+public import MathlibExt.Combinatorics.Additive.DiasDaSilvaHamidoune
 public import MathlibExt.Combinatorics.Additive.LevIteratedSumset
 public import MathlibExt.Combinatorics.Additive.NathansonRestrictedSumset
 public import MathlibExt.Combinatorics.Additive.PlagneMinNsmul
@@ -49,59 +52,6 @@ Article A12, Section 1, Definition 1. -/
 theorem atLeastDistinctSumset_three_two_zero_one_two :
     atLeastDistinctSumset 3 2 ({0, 1, 2} : Finset ℤ) = {1, 2, 3, 4, 5} := by
   decide
-
-
-/-- **Sharp lower bound for sums with at least $r$ distinct terms modulo a prime.** Let $p$ be a
-prime, and for natural numbers $h, r$ and a finite set $A \subseteq \mathbb{Z}/p\mathbb{Z}$ write
-$h^{(\ge r)}A$ for the set of sums of $h$ elements of $A$, repetitions allowed, in which at least
-$r$ distinct elements occur. If $A$ is nonempty with $|A| = k$, $1 \le r \le k$ and $r \le h$,
-then $|h^{(\ge r)}A| \ge \min\{p,\ h(k - 1) - r(r - 1) + 1\}$. The bound is sharp: for all
-natural numbers $k, r, h$ with $1 \le r \le k \le p$, $r \le h$ and
-$h(k - 1) - r(r - 1) + 1 \le p$ there is a set $A \subseteq \mathbb{Z}/p\mathbb{Z}$ with
-$|A| = k$ and $|h^{(\ge r)}A| = h(k - 1) - r(r - 1) + 1$.
-
-Source: Jagannath Bhanja, *Sumsets with a Minimum Number of Distinct Terms*, INTEGERS 25 (2025),
-Article A12, Theorem 9, equation (6) (`integers-2025-A12-thm-9`). -/
-public theorem_wanted atLeastDistinctSumset_card_ge_zmod {p : ℕ} (hp : p.Prime) :
-    (∀ (A : Finset (ZMod p)), A.Nonempty → ∀ r h : ℕ, 1 ≤ r → r ≤ A.card → r ≤ h →
-      min p (h * (A.card - 1) - r * (r - 1) + 1) ≤ (atLeastDistinctSumset h r A).card) ∧
-    ∀ k r h : ℕ, 1 ≤ r → r ≤ k → k ≤ p → r ≤ h → h * (k - 1) - r * (r - 1) + 1 ≤ p →
-      ∃ A : Finset (ZMod p), A.card = k ∧
-        (atLeastDistinctSumset h r A).card = h * (k - 1) - r * (r - 1) + 1
-
-/-- **Inverse theorem for sums with at least $r$ distinct terms modulo a prime.** Let $p$ be a
-prime, let $A \subseteq \mathbb{Z}/p\mathbb{Z}$ be a set with $|A| = k \ge 2$, and let $r, h$ be
-natural numbers with $1 \le r \le k$ and $h \ge r + 2$. Write $h^{(\ge r)}A$ for the set of sums
-of $h$ elements of $A$, repetitions allowed, in which at least $r$ distinct elements occur. If
-$|h^{(\ge r)}A| = h(k - 1) - r(r - 1) + 1$ and $h(k - 1) - r(r - 1) + 1 \le p - 2$, then $A$ is
-an arithmetic progression of length $k$.
-
-Source: Jagannath Bhanja, *Sumsets with a Minimum Number of Distinct Terms*, INTEGERS 25 (2025),
-Article A12, Theorem 11 (`integers-2025-A12-thm-11`). -/
-public theorem_wanted atLeastDistinctSumset_inverse_zmod {p : ℕ} (hp : p.Prime)
-    (A : Finset (ZMod p)) (hk : 2 ≤ A.card) (r h : ℕ) (hr : 1 ≤ r) (hrk : r ≤ A.card)
-    (hh : r + 2 ≤ h)
-    (hcard : (atLeastDistinctSumset h r A).card = h * (A.card - 1) - r * (r - 1) + 1)
-    (hsmall : h * (A.card - 1) - r * (r - 1) + 1 ≤ p - 2) :
-    (A : Set (ZMod p)).IsAPOfLength A.card
-
-/-- **Lower bound and inverse theorem for sums with at least $r$ distinct terms in $\mathbb{Z}$.**
-Let $A$ be a nonempty finite set of integers with $|A| = k$, and let $r, h$ be natural numbers
-with $1 \le r \le k$, $r \le h$ and $h \ge 2$. Write $h^{(\ge r)}A$ for the set of sums of $h$
-elements of $A$, repetitions allowed, in which at least $r$ distinct elements occur. Then
-$|h^{(\ge r)}A| \ge h(k - 1) - r(r - 1) + 1$. If equality holds and either $k \ge 2$ and
-$h \ge r + 2$, or $k \ge 5$, $2 \le r \le k - 2$ and $h \in \{r, r + 1\}$, then $A$ is an
-arithmetic progression of length $k$.
-
-Source: Jagannath Bhanja, *Sumsets with a Minimum Number of Distinct Terms*, INTEGERS 25 (2025),
-Article A12, Theorem 12, equation (7) (`integers-2025-A12-thm-12`). -/
-public theorem_wanted atLeastDistinctSumset_card_ge_int (A : Finset ℤ) (hA : A.Nonempty)
-    (r h : ℕ) (hr : 1 ≤ r) (hrk : r ≤ A.card) (hrh : r ≤ h) (h2 : 2 ≤ h) :
-    h * (A.card - 1) - r * (r - 1) + 1 ≤ (atLeastDistinctSumset h r A).card ∧
-    ((atLeastDistinctSumset h r A).card = h * (A.card - 1) - r * (r - 1) + 1 →
-      ((2 ≤ A.card ∧ r + 2 ≤ h) ∨
-        (5 ≤ A.card ∧ 2 ≤ r ∧ r ≤ A.card - 2 ∧ (h = r ∨ h = r + 1))) →
-      (A : Set ℤ).IsAPOfLength A.card)
 
 end
 
