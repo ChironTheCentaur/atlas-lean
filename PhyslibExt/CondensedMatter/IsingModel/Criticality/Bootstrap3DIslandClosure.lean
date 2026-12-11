@@ -22,9 +22,9 @@ Assembles the KD-tree tile covers of `Bootstrap3DTopSlabGlue`, `Bootstrap3DBotto
 `Bootstrap3DLeftSlabGlue` into the three slab exclusions that `isingIslandBoxPDE_enclosure`
 needs, for the `Λ = 15` PDE-route island system `isingIslandSysPDE (isingMixedODE 15)`.
 
-The pure-kernel tiles landed so far (558 tile theorems) cover every part of the
+The pure-kernel tiles landed so far (569 tile theorems) cover every part of the
 three slabs except the cells below: the top slab is fully covered, the bottom slab has
-7 uncovered cells and the left slab 17. Each cell is one field of `BottomSlabHoles` or
+8 uncovered cells and the left slab 13. Each cell is one field of `BottomSlabHoles` or
 `LeftSlabHoles` (emitted with the glue), stating that the `Λ = 15` mixed system has no solution
 there; `IslandHoles` bundles the two and the closure is proved from it, with no other
 assumption. Each tile push shrinks or removes cells when the glue is re-emitted, and once no
@@ -32,30 +32,27 @@ cell is left `isingIsland_enclosure_of_holes` becomes unconditional.
 
 | field | `Δ_σ` | `Δ_ε` |
 | --- | --- | --- |
-| `BottomSlabHoles.hole0` | `[517/1000, 5177/10000]` | `[3317/2400, 174/125]` |
+| `BottomSlabHoles.hole0` | `[517/1000, 10347/20000]` | `[2767/2000, 174/125]` |
 | `BottomSlabHoles.hole1` | `[517/1000, 5177/10000]` | `[349/250, 7/5]` |
 | `BottomSlabHoles.hole2` | `[517/1000, 324/625]` | `[6/5, 33/25]` |
 | `BottomSlabHoles.hole3` | `[517/1000, 324/625]` | `[33/25, 11/8]` |
-| `BottomSlabHoles.hole4` | `[5177/10000, 324/625]` | `[2767/2000, 174/125]` |
-| `BottomSlabHoles.hole5` | `[5177/10000, 324/625]` | `[174/125, 557/400]` |
-| `BottomSlabHoles.hole6` | `[5177/10000, 324/625]` | `[2793/2000, 7/5]` |
-| `LeftSlabHoles.hole0` | `[253/500, 509/1000]` | `[471/400, 127/100]` |
-| `LeftSlabHoles.hole1` | `[253/500, 509/1000]` | `[23/20, 471/400]` |
-| `LeftSlabHoles.hole2` | `[509/1000, 409/800]` | `[23/20, 471/400]` |
-| `LeftSlabHoles.hole3` | `[509/1000, 409/800]` | `[471/400, 31/25]` |
-| `LeftSlabHoles.hole4` | `[509/1000, 409/800]` | `[31/25, 133/100]` |
-| `LeftSlabHoles.hole5` | `[409/800, 64/125]` | `[23/20, 31/25]` |
-| `LeftSlabHoles.hole6` | `[409/800, 64/125]` | `[31/25, 133/100]` |
-| `LeftSlabHoles.hole7` | `[64/125, 103/200]` | `[6/5, 129/100]` |
-| `LeftSlabHoles.hole8` | `[64/125, 103/200]` | `[129/100, 267/200]` |
-| `LeftSlabHoles.hole9` | `[103/200, 2063/4000]` | `[6/5, 32/25]` |
-| `LeftSlabHoles.hole10` | `[103/200, 2063/4000]` | `[32/25, 267/200]` |
-| `LeftSlabHoles.hole11` | `[103/200, 2063/4000]` | `[267/200, 2139/1600]` |
-| `LeftSlabHoles.hole12` | `[103/200, 517/1000]` | `[2139/1600, 34/25]` |
-| `LeftSlabHoles.hole13` | `[103/200, 517/1000]` | `[4427/3200, 176/125]` |
-| `LeftSlabHoles.hole14` | `[2063/4000, 517/1000]` | `[6/5, 32/25]` |
-| `LeftSlabHoles.hole15` | `[2063/4000, 517/1000]` | `[32/25, 2139/1600]` |
-| `LeftSlabHoles.hole16` | `[129/250, 517/1000]` | `[4407/3200, 4417/3200]` |
+| `BottomSlabHoles.hole4` | `[10347/20000, 5177/10000]` | `[33187/24000, 174/125]` |
+| `BottomSlabHoles.hole5` | `[5177/10000, 324/625]` | `[2767/2000, 174/125]` |
+| `BottomSlabHoles.hole6` | `[5177/10000, 324/625]` | `[174/125, 557/400]` |
+| `BottomSlabHoles.hole7` | `[5177/10000, 324/625]` | `[2793/2000, 7/5]` |
+| `LeftSlabHoles.hole0` | `[253/500, 509/1000]` | `[23/20, 127/100]` |
+| `LeftSlabHoles.hole1` | `[509/1000, 2039/4000]` | `[23/20, 31/25]` |
+| `LeftSlabHoles.hole2` | `[509/1000, 2039/4000]` | `[31/25, 127/100]` |
+| `LeftSlabHoles.hole3` | `[509/1000, 2039/4000]` | `[127/100, 133/100]` |
+| `LeftSlabHoles.hole4` | `[2039/4000, 64/125]` | `[23/20, 31/25]` |
+| `LeftSlabHoles.hole5` | `[2039/4000, 64/125]` | `[31/25, 133/100]` |
+| `LeftSlabHoles.hole6` | `[64/125, 103/200]` | `[6/5, 129/100]` |
+| `LeftSlabHoles.hole7` | `[64/125, 103/200]` | `[129/100, 267/200]` |
+| `LeftSlabHoles.hole8` | `[103/200, 517/1000]` | `[6/5, 32/25]` |
+| `LeftSlabHoles.hole9` | `[103/200, 517/1000]` | `[32/25, 34/25]` |
+| `LeftSlabHoles.hole10` | `[103/200, 517/1000]` | `[4427/3200, 176/125]` |
+| `LeftSlabHoles.hole11` | `[129/250, 1033/2000]` | `[4407/3200, 4417/3200]` |
+| `LeftSlabHoles.hole12` | `[1033/2000, 517/1000]` | `[4407/3200, 551/400]` |
 
 ## 2. Main results
 
