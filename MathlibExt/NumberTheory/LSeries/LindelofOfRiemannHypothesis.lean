@@ -765,11 +765,11 @@ private theorem pi_sq_div_six_sub_one_le : Real.pi ^ 2 / 6 - 1 ≤ 2 / 3 := by
   have := Real.pi_lt_d2
   nlinarith [Real.pi_pos]
 
-/-- Under RH: for `1/2 + δ ≤ σ ≤ 1` and `4 ≤ |t|`, `‖ζ(σ + it)‖ ≤ exp (K (log |t|)^a)` with
-`a < 1`. -/
+/-- Under RH: for `1/2 + δ ≤ σ ≤ 3` and `4 ≤ |t|`, `‖ζ(σ + it)‖ ≤ exp (K (log |t|)^a)` with
+`a < 1`. (The point `σ + it` is at distance `4 - σ ∈ [1, 7/2 - δ]` from the centre `4 + it`.) -/
 private theorem norm_riemannZeta_le_exp (hRH : RiemannHypothesis) {δ : ℝ} (hδ0 : 0 < δ)
     (hδ1 : δ ≤ 1 / 4) :
-    ∃ K a : ℝ, a < 1 ∧ ∀ σ t : ℝ, 1 / 2 + δ ≤ σ → σ ≤ 1 → 4 ≤ |t| →
+    ∃ K a : ℝ, a < 1 ∧ ∀ σ t : ℝ, 1 / 2 + δ ≤ σ → σ ≤ 3 → 4 ≤ |t| →
       ‖riemannZeta (σ + t * I)‖ ≤ Real.exp (K * Real.log |t| ^ a) ∧
         ‖(riemannZeta (σ + t * I))⁻¹‖ ≤ Real.exp (K * Real.log |t| ^ a) := by
   set a : ℝ := Real.log (7 / 2 - δ) / Real.log (7 / 2 - δ / 2) with ha_def
@@ -965,10 +965,10 @@ private theorem norm_riemannZeta_le_exp (hRH : RiemannHypothesis) {δ : ℝ} (h�
     exact Real.exp_le_exp.mpr ((Complex.re_le_norm (-g z)).trans (by simpa using hgz))
 
 /-- Under RH, the Lindelöf bound `‖ζ(σ + it)‖ ≤ |t| ^ ε` and the reciprocal bound
-`‖ζ(σ + it)⁻¹‖ ≤ |t| ^ ε` hold uniformly for `1/2 + δ ≤ σ ≤ 1` and large `|t|`. -/
+`‖ζ(σ + it)⁻¹‖ ≤ |t| ^ ε` hold uniformly for `1/2 + δ ≤ σ ≤ 3` and large `|t|`. -/
 private theorem lindelof_right (hRH : RiemannHypothesis) {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 1 / 4)
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ t₁ : ℝ, 4 ≤ t₁ ∧ ∀ σ t : ℝ, 1 / 2 + δ ≤ σ → σ ≤ 1 → t₁ ≤ |t| →
+    ∃ t₁ : ℝ, 4 ≤ t₁ ∧ ∀ σ t : ℝ, 1 / 2 + δ ≤ σ → σ ≤ 3 → t₁ ≤ |t| →
       ‖riemannZeta (σ + t * I)‖ ≤ |t| ^ ε ∧ ‖(riemannZeta (σ + t * I))⁻¹‖ ≤ |t| ^ ε := by
   obtain ⟨K, a, ha1, hK⟩ := norm_riemannZeta_le_exp hRH hδ0 hδ1
   set L₀ : ℝ := max 1 ((|K| / ε) ^ (1 / (1 - a))) with hL₀
@@ -1304,7 +1304,7 @@ public theorem zeta_le_rpow_of_riemannHypothesis (hRH : RiemannHypothesis)
     rw [show ε₀ / 2 + ε₀ / 2 = ε₀ by ring] at h
     exact h.trans (mul_le_mul (le_max_left _ _) hpow hpos hmax0)
   · push Not at hσ
-    have h := hR σ t hσ.le hσ2 ((le_max_left _ _).trans ht)
+    have h := hR σ t hσ.le (by linarith) ((le_max_left _ _).trans ht)
     calc ‖riemannZeta (σ + t * I)‖ ≤ |t| ^ ε₀ := h.1
       _ ≤ 1 * |t| ^ ε := by rw [one_mul]; exact hpow
       _ ≤ max C 1 * |t| ^ ε := mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)
@@ -1331,6 +1331,22 @@ public theorem inv_zeta_le_rpow_of_riemannHypothesis (hRH : RiemannHypothesis)
     linarith
   obtain ⟨t₁, _, ht₁⟩ := lindelof_right hRH hδ0 hδ1 hε
   refine ⟨1, t₁, fun t ht => ?_⟩
-  simpa using (ht₁ σ t hδσ hσ1 ht).2
+  simpa using (ht₁ σ t hδσ (by linarith) ht).2
+
+open zeta_le_rpow_of_riemannHypothesis in
+/-- **Uniform bound for $1/\zeta$ from the Riemann hypothesis.** Assume the Riemann hypothesis, and
+let $0 < \delta \le 1/4$ and $\varepsilon > 0$ be real. Then there is a real $t_1 \ge 4$ such that
+$|1/\zeta(\sigma + it)| \le |t|^{\varepsilon}$ for all real $\sigma$ and $t$ with
+$1/2 + \delta \le \sigma \le 3$ and $|t| \ge t_1$.
+
+Source: E. C. Titchmarsh, *The Theory of the Riemann Zeta-Function*, 2nd edition, revised by
+D. R. Heath-Brown, Clarendon Press, Oxford, 1986, Section 14.2 (the same holomorphic-logarithm
+argument, uniform in $\sigma$). -/
+public theorem inv_zeta_le_rpow_uniform_of_riemannHypothesis (hRH : RiemannHypothesis)
+    {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 1 / 4) {ε : ℝ} (hε : 0 < ε) :
+    ∃ t₁ : ℝ, 4 ≤ t₁ ∧ ∀ σ t : ℝ, 1 / 2 + δ ≤ σ → σ ≤ 3 → t₁ ≤ |t| →
+      ‖(riemannZeta (σ + t * I))⁻¹‖ ≤ |t| ^ ε := by
+  obtain ⟨t₁, ht₁4, ht₁⟩ := lindelof_right hRH hδ0 hδ1 hε
+  exact ⟨t₁, ht₁4, fun σ t h₁ h₂ h₃ => (ht₁ σ t h₁ h₂ h₃).2⟩
 
 end MetaMathlibExt
