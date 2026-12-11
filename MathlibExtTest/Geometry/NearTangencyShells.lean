@@ -8,23 +8,21 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-public import WantedExt.Geometry.SpherePackingDensityFourDLOV
-public import WantedExt.Geometry.SpherePackingDensityFourCert
+public import MathlibExt.Geometry.NearTangencyShells
 
 /-!
 # dLOV Theorem 1.4 (near-tangency shells): API checks
 
-Consumers with the exact binders of the public statements, the end-to-end shell-free run of the
-dLOV pipeline (it re-proves the CE2003 bound with no hypotheses), and an axiom audit of every
-public theorem of `MathlibExt.Geometry.NearTangencyShells` and
-`WantedExt.Geometry.SpherePackingDensityFourDLOV`.
+Consumers with the exact binders of the public statements and an axiom audit of every public
+theorem of `MathlibExt.Geometry.NearTangencyShells`. (Tests may not import `WantedExt`, so the
+`WantedExt.Geometry.SpherePackingDensityFourDLOV` consumers are covered by the environment audit.)
 -/
 
 @[expose] public section
 
 namespace MathlibExtTest.Geometry.NearTangencyShells
 
-open MathlibExt.Geometry.NearTangencyShells WantedExt.Geometry.SpherePackingDensityFourDLOV
+open MathlibExt.Geometry.NearTangencyShells
 open MathlibExt.Geometry.SpherePackingDensityFourWanted
 open scoped InnerProductSpace
 
@@ -41,20 +39,6 @@ example (y A U : Fin 4 → ℝ) (hy : ∀ j, 0 ≤ y j)
     (hA : ∀ j, ∑ k ∈ Finset.univ.filter (fun k => k ≤ j), A k ≤ U j) :
     ∑ k, (∑ j ∈ Finset.univ.filter (fun j => k ≤ j), y j) * A k ≤ ∑ j, y j * U j :=
   sum_eta_mul_le y A U hy hA
-
-/-- The target statement, unfolded, from a certificate and the caps. -/
-example {m : ℕ} (ε y : Fin m → ℝ) (U : Fin m → ℕ) (hy : ∀ i, 0 ≤ y i)
-    (hcap : ∀ i, NearTangencyCap4 (ε i) (U i)) (hcert : DLOVCert4 ε y U (130587 / 1000000)) :
-    spherePackingDensity4 ≤ ENNReal.ofReal ((Real.pi ^ 2 / 2) * ((130587 : ℝ) / 1000000)) :=
-  upperBound_dLOV2014_of ε y U hy hcap hcert
-
-/-- End to end with no shells: the dLOV pipeline re-proves `δ₄ ≤ 0.13126` with no hypotheses. -/
-example : upperBound_CE2003_new :=
-  upperBound_CE2003_new_via_dlov WantedExt.Geometry.SpherePackingDensityFourCert.cohnElkiesCert4
-
-/-- The Wanted entry is still a `theorem_wanted`: this file does not close it. -/
-example : upperBound_dLOV2014 = (spherePackingDensity4 ≤
-    ENNReal.ofReal ((Real.pi ^ 2 / 2) * ((130587 : ℝ) / 1000000))) := rfl
 
 /-- info:
 'MathlibExt.Geometry.NearTangencyShells.shell_inequality' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -111,30 +95,6 @@ example : upperBound_dLOV2014 = (spherePackingDensity4 ≤
 /-- info:
 'MathlibExt.Geometry.NearTangencyShells.upperDensity_le_of_dlov' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.NearTangencyShells.upperDensity_le_of_dlov
-
-/-- info:
-'WantedExt.Geometry.SpherePackingDensityFourDLOV.upperDensity_le_of_dlovCert' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms WantedExt.Geometry.SpherePackingDensityFourDLOV.upperDensity_le_of_dlovCert
-
-/-- info:
-'WantedExt.Geometry.SpherePackingDensityFourDLOV.spherePackingDensity4_le_of_dlovCert' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms WantedExt.Geometry.SpherePackingDensityFourDLOV.spherePackingDensity4_le_of_dlovCert
-
-/-- info:
-'WantedExt.Geometry.SpherePackingDensityFourDLOV.upperBound_dLOV2014_of' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms WantedExt.Geometry.SpherePackingDensityFourDLOV.upperBound_dLOV2014_of
-
-/-- info:
-'WantedExt.Geometry.SpherePackingDensityFourDLOV.upperBound_dLOV2014_of_sphericalCode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms WantedExt.Geometry.SpherePackingDensityFourDLOV.upperBound_dLOV2014_of_sphericalCode
-
-/-- info:
-'WantedExt.Geometry.SpherePackingDensityFourDLOV.dlovCert4_of_cohnElkiesCert' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms WantedExt.Geometry.SpherePackingDensityFourDLOV.dlovCert4_of_cohnElkiesCert
-
-/-- info:
-'WantedExt.Geometry.SpherePackingDensityFourDLOV.upperBound_CE2003_new_via_dlov' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms WantedExt.Geometry.SpherePackingDensityFourDLOV.upperBound_CE2003_new_via_dlov
 
 end
 
