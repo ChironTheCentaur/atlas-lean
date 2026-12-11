@@ -901,6 +901,102 @@ theorem cleanup (hι : Function.Injective ι) (bb : Bool) {c : Cfg (4 + ntapes S
     Function.iterate_one, hf, s1, ← hf, s2, hf, step_goL_end, ← hf, s4,
     hf, step_era_end, ← hf, s6, hf, step_home_end]
 
+/-! ### The specification of a round -/
+
+open MetaMathlibExt MetaMathlibExt.BitstringEncoding in
+theorem wE_eq_bitEncode (x : List Bool) : wE r x = bitEncode (x, r) := by
+  have h3 (l : List Bool) : bitEncode l = (l.map pat3).flatten := by
+    show ((l.map bitEncode).map delimit).flatten = _
+    simp only [List.map_map]
+    rfl
+  have h6 (l : List Bool) : delimit (l.map pat3).flatten = (l.map pat6).flatten ++ [false] := by
+    induction l with
+    | nil => rfl
+    | cons b l ih => simp [pat3, pat6, delimit, ih]
+  show wr r x r.length 0 = delimit (bitEncode x) ++ bitEncode r
+  rw [h3, h3, h6]
+  simp [wr, wsep, wx]
+
+omit [Inhabited Symbol] in
+theorem simT_nil : simT ([] : List Symbol) = fun _ _ => none := by
+  funext j z; simp [simT]
+
+/-- The words on the tapes of a round, with `r` on `CNT` and `A` on `ANS`. -/
+def rWords (r A : List Bool) : Fin (4 + ntapes Symbol) → List Bool :=
+  Fin.append ![r, A, [], [true]] (fun _ => [])
+
+theorem rCfg_eq_wordsCfg (q : Option (RState tm.State)) (A : List Bool) :
+    rCfg (input := input) r q ⟨1, by omega⟩ 0 0 (tapeOfList A) (fun _ => none) (fun _ _ => none) =
+      wordsCfg input q (rWords (Symbol := Symbol) r A) [] := by
+  refine Cfg.ext rfl rfl ?_ ?_ rfl
+  · funext i
+    refine Fin.addCases (fun i => ?_) (fun j => ?_) i
+    · fin_cases i <;> simp [rCfg, rTapes, rWords, wordsCfg]
+    · simp [rCfg, rTapes, rWords, wordsCfg]
+  · funext i
+    refine Fin.addCases (fun i => ?_) (fun j => ?_) i
+    · fin_cases i <;> simp [rCfg, rHeads, wordsCfg]
+    · simp [rCfg, rHeads, wordsCfg]
+
+theorem ansT_eq (bb : Bool) : ansT bb = tapeOfList [bb] := by
+  funext z
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp [ansT, tapeOfList_zero]
+  · rw [ansT, Function.update_of_ne hz]
+    rcases z with (_ | n) | n
+    · exact absurd rfl hz
+    · exact (List.getElem?_eq_none (by simp)).symm
+    · simp
+
+/-- The number of steps of a round. -/
+def roundTime (q : Polynomial ℕ) (n m : ℕ) : ℕ :=
+  buildTime n m + 6 * q.eval (6 * n + 1 + 3 * m) + 6
+
+omit [Inhabited Symbol] in
+theorem rWords_iC (r A : List Bool) : rWords (Symbol := Symbol) r A iC = r := by simp [rWords, iC]
+omit [Inhabited Symbol] in
+theorem rWords_iA (r A : List Bool) : rWords (Symbol := Symbol) r A iA = A := by simp [rWords, iA]
+
+/-- **One round.** If `tm` decides `R` on the encodings of pairs, mapped by `ι`, within `q` of
+their length, then the round machine, on an input `x` of length `n` with a word `r` of length `m`
+on `CNT`, writes `[R (x, r)]` on `ANS` and leaves every other tape as it was. -/
+theorem transformsTapes_round (hι : Function.Injective ι) (R : List Bool × List Bool → Bool)
+    (q : Polynomial ℕ)
+    (hdec : ∀ p, tm.OutputsWithinTime ((MetaMathlibExt.BitstringEncoding.bitEncode p).map ι)
+      [ι (R p)] (q.eval (MetaMathlibExt.BitstringEncoding.bitEncode p).length))
+    (n m : ℕ) :
+    MultiTapeTM.TransformsTapes (roundTM tm ι)
+      (fun input ws => input.length = n ∧ ∃ r, r.length = m ∧ ws = rWords r [])
+      (fun input ws ws' e => ∃ r, ws = rWords r [] ∧ ws' = rWords r [R (input, r)] ∧ e = [])
+      (roundTime q n m) ((4 + ntapes Symbol) * (2 * roundTime q n m + 1)) := by
+  refine transformsTapes_of_runFrom fun input ws ⟨hn, r, hm, hws⟩ => ?_
+  subst hws
+  set f := Cslib.Turing.MultiTapeTM.stepWith (rTr tm ι) (input := input) with hf
+  have h0 : wordsCfg input (some (roundTM tm ι).q₀) (rWords (Symbol := Symbol) r []) [] =
+      xCfg (tm := tm) (ι := ι) (input := input) r 0 0 (Nat.zero_le _) (by omega) := by
+    rw [← rCfg_eq_wordsCfg]
+    unfold xCfg
+    congr 1
+    all_goals first | rfl | simp [wx, simT_nil]
+  have hb := iterate_build (tm := tm) (ι := ι) (input := input) r
+  obtain ⟨T, hT, hrel⟩ := hdec (input, r)
+  rw [← wE_eq_bitEncode] at hrel hT
+  obtain ⟨h', hr⟩ := rrep_run (ι := ι) r hrel (rrep_start (tm := tm) (ι := ι) (input := input) r)
+  obtain ⟨u, hu, hcl⟩ := cleanup r hι (R (input, r)) hr
+  refine ⟨u + (T + buildTime input.length r.length), _, [], ?_, ⟨r, rfl, rfl, rfl⟩, ?_⟩
+  · have hT' : T ≤ q.eval (6 * n + 1 + 3 * m) := by
+      have := hT; rw [length_wE] at this; rwa [hn, hm] at this
+    unfold roundTime
+    rw [hn, hm]
+    omega
+  · rw [show roundTM tm ι = MultiTapeTM.ofTr (.xw 0) (rTr tm ι) from rfl,
+      Cslib.Turing.MultiTapeTM.runFrom_ofTr, show (MultiTapeTM.ofTr (.xw 0) (rTr tm ι)).q₀ =
+        RState.xw 0 from rfl]
+    have h0' : wordsCfg input (some (RState.xw (S := tm.State) 0)) (rWords (Symbol := Symbol) r [])
+        [] = xCfg (tm := tm) (ι := ι) (input := input) r 0 0 (Nat.zero_le _) (by omega) := h0
+    rw [h0', Function.iterate_add_apply, Function.iterate_add_apply, hb, hcl, endCfg, ansT_eq,
+      rCfg_eq_wordsCfg]
+
 end
 
 end Cslib.Complexity.Counting
