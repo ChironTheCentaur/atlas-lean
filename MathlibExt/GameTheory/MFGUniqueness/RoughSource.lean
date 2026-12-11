@@ -86,7 +86,8 @@ theorem abs_initTerm_le_of_eq_zero_near {f : (Fin d → ℝ) → ℝ} (hf : AESt
     (h0 : ∀ y, ‖x - y‖ < ρ → f y = 0) {r : ℝ} (hr : 0 < r) :
     |initTerm f x r| ≤ 2 * d * (M / ρ ^ 2) * r := by
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM x)
-  have := abs_initTerm_sub_const_le hf hM (x := x) (c := 0) (α := 0) (β := M / ρ ^ 2) (by positivity)
+  have := abs_initTerm_sub_const_le hf hM (x := x) (c := 0) (α := 0) (β := M / ρ ^ 2)
+    (by positivity)
     (fun y => ?_) hr
   · simpa using this
   rw [sub_zero, zero_add]
@@ -293,7 +294,8 @@ theorem le_barrier {e : (Fin d → ℝ) → ℝ → ℝ} {T' Me δ A B : ℝ} (h
     fun t ht y => by simp [terminalTerm, ht.2]
   have hIc : ∀ t ∈ Ioo 0 T', ContDiff ℝ 2 (fun y => initTerm χ y (T' - t)) := fun t ht =>
     (initTerm_contDiff_space hχc hχM (sub_pos.2 ht.2)).of_le (by simp)
-  have hDc : ∀ t, ContDiff ℝ 2 (fun y => duhamel (fun y (_ : ℝ) => χ y) T' y t) := fun t => (H.duhamel_contDiff_two T' t).1
+  have hDc : ∀ t, ContDiff ℝ 2 (fun y => duhamel (fun y (_ : ℝ) => χ y) T' y t) :=
+    fun t => (H.duhamel_contDiff_two T' t).1
   have hZx : ∀ t ∈ Ioo 0 T', ContDiff ℝ 2 (fun x => barrier δ A B χ T' x t) := by
     intro t ht
     simp only [barrier, hIx t ht]
@@ -332,7 +334,8 @@ theorem le_barrier {e : (Fin d → ℝ) → ℝ → ℝ} {T' Me δ A B : ℝ} (h
       have := heq t ht' x
       linarith)
     (fun x => by
-      have h0 : duhamel (fun y (_ : ℝ) => χ y) T' x T' = 0 := DuhamelSource.duhamel_eq_zero (h := fun y (_ : ℝ) => χ y) le_rfl x
+      have h0 : duhamel (fun y (_ : ℝ) => χ y) T' x T' = 0 :=
+        DuhamelSource.duhamel_eq_zero (h := fun y (_ : ℝ) => χ y) le_rfl x
       have h1 : terminalTerm χ T' x T' = χ x := by simp [terminalTerm]
       simp only [barrier, h0, h1, sub_self, add_zero, mul_zero, zero_add, mul_one]
       linarith [hT x])

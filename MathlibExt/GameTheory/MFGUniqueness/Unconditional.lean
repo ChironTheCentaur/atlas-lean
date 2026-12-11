@@ -15,7 +15,8 @@ public import MathlibExt.GameTheory.MFGUniqueness.DensityRep
 # Uniqueness of classical MFG solutions, unconditional (rung V7)
 
 `isMFGClassicalSolution_unique_of_timeDerivLocallyIntegrable` (S2) proves Lasry–Lions uniqueness
-from the Wanted's hypotheses plus the named Prop `TimeDerivLocallyIntegrable T` for `u₁, m₁, u₂, m₂`.
+from the Wanted's hypotheses plus the named Prop `TimeDerivLocallyIntegrable T` for
+`u₁, m₁, u₂, m₂`.
 The Prop is now discharged in every dimension:
 
 * `d = n + 1`: `timeDerivLocallyIntegrable_u_of_wanted` (V6 `u`-side, `ValueRep`) and
@@ -23,8 +24,9 @@ The Prop is now discharged in every dimension:
 * `d = 0`: the state space is one point, so `∂ₜv(x, ·)` is continuous on `(0, T)` for the single
   `x` and bounded on every `[a, b] ⊂ (0, T)` (`timeDerivLocallyIntegrable_of_dim_zero`).
 
-`isMFGClassicalSolution_unique'` has the hypotheses and conclusion of the Wanted
-`MeanFieldGameSystemWanted.isMFGClassicalSolution_unique` verbatim.
+`isMFGClassicalSolution_unique'` has the hypotheses and conclusion of the former Wanted
+`MeanFieldGameSystemWanted.isMFGClassicalSolution_unique` verbatim; it is restated, with the
+Wanted's docstring, as `MathlibExt.GameTheory.MeanFieldGameSystem.isMFGClassicalSolution_unique`.
 -/
 
 @[expose] public section
@@ -122,3 +124,76 @@ theorem isMFGClassicalSolution_unique'
       | exact timeDerivLocallyIntegrable_m_of_wanted h₂ hT C₀ hFb hFL hm₀ hbd₂
 
 end MathlibExt.GameTheory.MFGUniqueness
+
+namespace MathlibExt.GameTheory.MeanFieldGameSystem
+
+variable {d : ℕ}
+
+/-- **Uniqueness for the mean field game system** (Lasry–Lions; Cardaliaguet, *Notes on Mean
+Field Games*, Theorem 3.6, uniqueness part). Assume the hypotheses of Cardaliaguet's
+Theorem 3.1:
+1. `F` and `G` are bounded by `C₀` on `ℝᵈ × P₁`;
+2. they are `C₀`-Lipschitz: `|F(x₁, m₁) - F(x₂, m₂)| ≤ C₀ (|x₁ - x₂| + W₁(m₁, m₂))` on `P₁`,
+   and likewise for `G`;
+3. `m₀` is a probability density, Hölder continuous, with finite second moment;
+
+and the Lasry–Lions monotonicity conditions (17) `∫ (F(x, m₁) - F(x, m₂)) d(m₁ - m₂)(x) > 0`
+for `m₁ ≠ m₂` in `P₁` and (18) `∫ (G(x, m₁) - G(x, m₂)) d(m₁ - m₂)(x) ≥ 0`. Then two classical
+solutions coincide on `ℝᵈ × [0, T]`. As an extra hypothesis, not in the source's statement, the
+two solutions are assumed to have bounded `u` and bounded `Du` (the class in which Theorem 3.1
+constructs them), so that the integrations by parts of the proof over `ℝᵈ` are justified; with
+it the statement is weaker than Theorem 3.6. Norms on `ℝᵈ = Fin d → ℝ` are the sup norm, which
+changes `C₀` by a dimensional factor only. The proof is the Lasry–Lions duality argument;
+the time-regularity it needs is derived in `MathlibExt.GameTheory.MFGUniqueness` (Cole–Hopf
+transforms, heat-kernel comparison and Duhamel representations), see
+`MFGUniqueness.isMFGClassicalSolution_unique'`.
+
+Satisfiability. For `d ≥ 1` the hypotheses hold together, for example, with
+`F(x, m) = ∫ ρ(x - y) dm(y)` for a Gaussian `ρ`, `G = 0` and a Gaussian density `m₀`: `F` is
+bounded, Lipschitz in `x`, and `W₁`-Lipschitz in `m` (Kantorovich–Rubinstein, `ρ` being
+Lipschitz); (17) holds since `∫∫ ρ(x - y) d(m₁ - m₂)(x) d(m₁ - m₂)(y)` is, up to a positive
+constant, `∫ ρ̂ |m̂₁ - m̂₂|² > 0` for `m₁ ≠ m₂` (`ρ̂ > 0`); (18) is trivial; and Cardaliaguet's
+Theorem 3.1 gives a classical solution, with `|u| ≤ (1 + T) C₀` and `|Du| ≤ C₀` by its proof.
+This example is argued, not formalised: the repository's only formal witness of the hypotheses
+(`MathlibExtTest.GameTheory.MeanFieldGameSystem`) is in dimension `d = 0`, where (17) is vacuous
+because `P₁` has a single element. -/
+theorem isMFGClassicalSolution_unique
+    (F G : (Fin d → ℝ) → ProbabilityMeasure (Fin d → ℝ) → ℝ) (m₀ : (Fin d → ℝ) → ℝ)
+    {T : ℝ} (hT : 0 < T) (C₀ : ℝ)
+    (hFb : ∀ x (μ : ProbabilityMeasure (Fin d → ℝ)),
+      Integrable (fun y => ‖y‖) (μ : Measure (Fin d → ℝ)) → |F x μ| ≤ C₀)
+    (hGb : ∀ x (μ : ProbabilityMeasure (Fin d → ℝ)),
+      Integrable (fun y => ‖y‖) (μ : Measure (Fin d → ℝ)) → |G x μ| ≤ C₀)
+    (hFL : ∀ x₁ x₂ (μ₁ μ₂ : ProbabilityMeasure (Fin d → ℝ)),
+      Integrable (fun y => ‖y‖) (μ₁ : Measure (Fin d → ℝ)) →
+      Integrable (fun y => ‖y‖) (μ₂ : Measure (Fin d → ℝ)) →
+      |F x₁ μ₁ - F x₂ μ₂| ≤ C₀ * (‖x₁ - x₂‖ + (wasserstein 1 μ₁ μ₂).toReal))
+    (hGL : ∀ x₁ x₂ (μ₁ μ₂ : ProbabilityMeasure (Fin d → ℝ)),
+      Integrable (fun y => ‖y‖) (μ₁ : Measure (Fin d → ℝ)) →
+      Integrable (fun y => ‖y‖) (μ₂ : Measure (Fin d → ℝ)) →
+      |G x₁ μ₁ - G x₂ μ₂| ≤ C₀ * (‖x₁ - x₂‖ + (wasserstein 1 μ₁ μ₂).toReal))
+    (hm₀ : (∀ x, 0 ≤ m₀ x) ∧ ∫ x, m₀ x = 1 ∧
+      (∃ α ∈ Ioc (0 : ℝ) 1, ∃ C, ∀ x y, |m₀ x - m₀ y| ≤ C * ‖x - y‖ ^ α) ∧
+      Integrable (fun x => ‖x‖ ^ 2 * m₀ x))
+    (hFmono : ∀ μ₁ μ₂ : ProbabilityMeasure (Fin d → ℝ),
+      Integrable (fun y => ‖y‖) (μ₁ : Measure (Fin d → ℝ)) →
+      Integrable (fun y => ‖y‖) (μ₂ : Measure (Fin d → ℝ)) → μ₁ ≠ μ₂ →
+      0 < (∫ x, (F x μ₁ - F x μ₂) ∂(μ₁ : Measure (Fin d → ℝ))) -
+        ∫ x, (F x μ₁ - F x μ₂) ∂(μ₂ : Measure (Fin d → ℝ)))
+    (hGmono : ∀ μ₁ μ₂ : ProbabilityMeasure (Fin d → ℝ),
+      Integrable (fun y => ‖y‖) (μ₁ : Measure (Fin d → ℝ)) →
+      Integrable (fun y => ‖y‖) (μ₂ : Measure (Fin d → ℝ)) →
+      0 ≤ (∫ x, (G x μ₁ - G x μ₂) ∂(μ₁ : Measure (Fin d → ℝ))) -
+        ∫ x, (G x μ₁ - G x μ₂) ∂(μ₂ : Measure (Fin d → ℝ)))
+    {u₁ m₁ u₂ m₂ : (Fin d → ℝ) → ℝ → ℝ} {μ₁ μ₂ : ℝ → ProbabilityMeasure (Fin d → ℝ)}
+    (h₁ : IsMFGClassicalSolution F G m₀ T u₁ m₁ μ₁)
+    (h₂ : IsMFGClassicalSolution F G m₀ T u₂ m₂ μ₂)
+    (hbd₁ : ∃ B, ∀ x, (∀ t ∈ Icc 0 T, |u₁ x t| ≤ B) ∧
+      ∀ t ∈ Ioo 0 T, ‖grad (fun y => u₁ y t) x‖ ≤ B)
+    (hbd₂ : ∃ B, ∀ x, (∀ t ∈ Icc 0 T, |u₂ x t| ≤ B) ∧
+      ∀ t ∈ Ioo 0 T, ‖grad (fun y => u₂ y t) x‖ ≤ B) :
+    ∀ x, ∀ t ∈ Icc 0 T, u₁ x t = u₂ x t ∧ m₁ x t = m₂ x t :=
+  MFGUniqueness.isMFGClassicalSolution_unique' F G m₀ hT C₀ hFb hGb hFL hGL hm₀ hFmono hGmono
+    h₁ h₂ hbd₁ hbd₂
+
+end MathlibExt.GameTheory.MeanFieldGameSystem
