@@ -202,4 +202,69 @@ theorem hypPot_differentiableAt_time (hz : FaceIntegrable i R T z) {x : Fin (n +
 
 end Hyperplane
 
+/-! ### Gaussian window mass (towards boundary attainment) -/
+
+/-- `u ↦ erf(u/(2√τ))` is an antiderivative of `2 Γ₁(u, τ)`. -/
+lemma hasDerivAt_erfLike_heat {τ : ℝ} (hτ : 0 < τ) (u : ℝ) :
+    HasDerivAt (fun u => erfLike (u / (2 * √τ))) (2 * heat1 u τ) u := by
+  have hs : 0 < √τ := Real.sqrt_pos.mpr hτ
+  have h1 : HasDerivAt (fun u : ℝ => u / (2 * √τ)) (1 / (2 * √τ)) u :=
+    (hasDerivAt_id u).div_const _
+  refine ((hasDerivAt_erfLike _).comp u h1).congr_deriv ?_
+  unfold heat1
+  have h := Real.sq_sqrt hτ.le
+  have hpi : 0 < √π := Real.sqrt_pos.mpr Real.pi_pos
+  have he : -(u / (2 * √τ)) ^ 2 = -u ^ 2 / (4 * τ) := by
+    field_simp; rw [h]; ring
+  rw [he]
+  field_simp
+
+/-- **Window mass of `Γ₁`**: `∫_{-c}^{c} Γ₁(u, τ) du = erf(c/(2√τ))`. -/
+theorem integral_heat1_window {τ : ℝ} (hτ : 0 < τ) (c : ℝ) :
+    ∫ u in (-c)..c, heat1 u τ = erfLike (c / (2 * √τ)) := by
+  have hc : Continuous fun u => heat1 u τ := by unfold heat1; fun_prop
+  have hF : ∀ u, HasDerivAt (fun u => erfLike (u / (2 * √τ))) (2 * heat1 u τ) u :=
+    hasDerivAt_erfLike_heat hτ
+  have h2 : ∫ u in (-c)..c, 2 * heat1 u τ = erfLike (c / (2 * √τ)) - erfLike (-c / (2 * √τ)) :=
+    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun u _ => hF u)
+      ((hc.const_smul (2 : ℝ)).intervalIntegrable _ _)
+  have hodd : ∀ x, erfLike (-x) = -erfLike x := by
+    intro x; unfold erfLike
+    have : ∫ v in (0 : ℝ)..(-x), exp (-v ^ 2) = -∫ v in (0 : ℝ)..x, exp (-v ^ 2) := by
+      have h1 := intervalIntegral.integral_comp_neg (a := 0) (b := x) (fun v => exp (-v ^ 2))
+      simp only [neg_sq, neg_zero] at h1
+      rw [h1, intervalIntegral.integral_symm (-x) 0]
+    rw [this]; ring
+  rw [intervalIntegral.integral_const_mul, neg_div, hodd] at h2
+  linarith
+
+/-- A window of half-width `η` around `y0` carries `Γ₁`-mass at least `erf(η/(4√τ))` from every
+centre `x` with `|x - y0| ≤ η/2`. -/
+theorem heat1_window_lower {τ η x y0 : ℝ} (hτ : 0 < τ) (hη : 0 ≤ η) (hx : |x - y0| ≤ η / 2) :
+    erfLike (η / 2 / (2 * √τ)) ≤ ∫ y in (y0 - η)..(y0 + η), heat1 (x - y) τ := by
+  have hc : Continuous fun u => heat1 u τ := by unfold heat1; fun_prop
+  -- change variables `u = x - y`
+  have hsub : ∫ y in (y0 - η)..(y0 + η), heat1 (x - y) τ =
+      ∫ u in (x - (y0 + η))..(x - (y0 - η)), heat1 u τ := by
+    rw [intervalIntegral.integral_comp_sub_left (fun u => heat1 u τ) x]
+  rw [hsub, ← integral_heat1_window hτ (η / 2)]
+  rw [abs_le] at hx
+  refine intervalIntegral.integral_mono_interval (by linarith) (by linarith) (by linarith)
+    (Eventually.of_forall fun u => heat1_nonneg u τ) (hc.intervalIntegrable _ _)
+
+/-- The window mass tends to `1` as `τ → 0+`. -/
+theorem tendsto_erfLike_window {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun τ => erfLike (c / (2 * √τ))) (𝓝[>] 0) (𝓝 1) := by
+  have hsq : Tendsto (fun τ : ℝ => √τ) (𝓝[>] 0) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+    · have := (Real.continuous_sqrt.tendsto 0)
+      simpa using this.mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with τ hτ using Real.sqrt_pos.mpr hτ
+  have hinf : Tendsto (fun τ : ℝ => c / (2 * √τ)) (𝓝[>] 0) atTop := by
+    have := (tendsto_inv_nhdsGT_zero.comp hsq).const_mul_atTop (show 0 < c / 2 by positivity)
+    refine this.congr fun τ => ?_
+    simp [Function.comp]
+    ring
+  exact tendsto_erfLike_atTop.comp hinf
+
 end MathlibExt.GameTheory.MFGUniqueness
