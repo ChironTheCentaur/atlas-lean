@@ -359,6 +359,100 @@ theorem transformsTapes_loop (hι : Function.Injective ι) (R : List Bool × Lis
 
 end Loop
 
+/-! ### The whole machine -/
+
+section Whole
+
+variable {Symbol : Type} [Fintype Symbol] [Inhabited Symbol] (tm : SingleTapeTM Symbol)
+  (ι : Bool → Symbol) (cs : List ℕ)
+
+theorem horner_lt : 6 + ntapes Symbol + cs.length < KT (ntapes Symbol) cs.length := by
+  unfold KT; omega
+
+/-- **The enumerate-and-count machine.** -/
+def ppTM := (hornerTM (KT (ntapes Symbol) cs.length) cs (6 + ntapes Symbol)
+  (horner_lt (Symbol := Symbol) cs)).seq
+  ((initTM.extendTapes (eI (ntapes Symbol) cs.length)).seq
+    ((MultiTapeTM.repeatUntilBlank (tFlag (ntapes Symbol) cs.length) (bodyTM tm ι cs.length)).seq
+      (verdictTM.extendTapes (eV (ntapes Symbol) cs.length))))
+
+/-- The time of the machine. -/
+def ppTime (q : Polynomial ℕ) (n : ℕ) : ℕ :=
+  hornerTime cs 0 n + ((2 * hornerVal cs 0 n + 4) +
+    ((2 ^ hornerVal cs 0 n - 1 + 1) * (bodyTime q n (hornerVal cs 0 n) + 1) +
+      (2 * hornerVal cs 0 n + 4)))
+
+/-- The space of the machine. -/
+def ppSpace (NS : ℕ) (q : Polynomial ℕ) (n : ℕ) : ℕ :=
+  hornerSpace (KT NS cs.length) cs 0 n +
+    ((5 * (2 * (2 * hornerVal cs 0 n + 4) + 1) + (KT NS cs.length - 5)) +
+      ((2 * KT NS cs.length * bodySpace cs.length NS q n (hornerVal cs 0 n) + KT NS cs.length) +
+        (1 * (2 * (2 * hornerVal cs 0 n + 4) + 1) + (KT NS cs.length - 1))))
+
+variable {tm ι cs}
+
+/-- **The machine counts.** On an input `x` of length `n`, from blank tapes, the machine emits
+exactly the bit `2 ^ m < 2 c`, where `m` is `hornerVal cs 0 n` and `c` is the number of counter
+values `k < 2 ^ m` whose word `r` has `R (x, r)`. -/
+theorem transformsTapes_pp (hι : Function.Injective ι) (R : List Bool × List Bool → Bool)
+    (q : Polynomial ℕ)
+    (hdec : ∀ p, tm.OutputsWithinTime ((MetaMathlibExt.BitstringEncoding.bitEncode p).map ι)
+      [ι (R p)] (q.eval (MetaMathlibExt.BitstringEncoding.bitEncode p).length))
+    (n : ℕ) :
+    MultiTapeTM.TransformsTapes (ppTM tm ι cs)
+      (fun input ws => input.length = n ∧ ws = fun _ => [])
+      (fun input _ _ e => e = [decide (2 ^ hornerVal cs 0 n <
+        2 * tally R input (hornerVal cs 0 n) (2 ^ hornerVal cs 0 n))])
+      (ppTime cs q n) (ppSpace cs (ntapes Symbol) q n) := by
+  set NS := ntapes Symbol
+  set L := cs.length
+  set m := hornerVal cs 0 n with hm
+  have hH := (transformsTapes_horner (KT NS L) cs (6 + NS) (horner_lt (Symbol := Symbol) cs)
+    0 n).imp
+    (P' := fun input ws => input.length = n ∧ ws = fun _ => [])
+    (Q' := fun input _ ws' e => input.length = n ∧ (ws' (tU NS L)).length = m ∧
+      (∀ l : Fin (KT NS L), l.val < 6 + NS → ws' l = []) ∧ e = [])
+    (fun input ws ⟨hn, hws⟩ => ⟨hn, fun l _ => by simp [hws], fun l _ _ => by simp [hws]⟩)
+    (fun input ws ws' e ⟨hn, hws⟩ ⟨h1, h2, h3⟩ => ⟨hn, h1 _ (by simp [tU, L]),
+      fun l hl => by rw [h2 l (by omega), hws], h3⟩) le_rfl le_rfl
+  have hI := (transformsTapes_extendTapes (eI NS L) (transformsTapes_init m)).imp
+    (P' := fun input ws => input.length = n ∧ (ws (tU NS L)).length = m ∧
+      (∀ l : Fin (KT NS L), l.val < 6 + NS → ws l = []))
+    (Q' := fun input _ ws' e => loopInv R NS L n m 0 input ws' [] ∧ e = [])
+    (fun input ws ⟨_, hU, h0⟩ => by
+      refine ⟨by simpa [eI] using hU, ?_, ?_, ?_, ?_⟩ <;>
+        simp only [Function.comp_apply, eI, mkEmb_apply] <;> refine h0 _ ?_ <;>
+        simp [tC, tAcc, tFlag, tOrg] <;> omega)
+    (fun input ws ws' e ⟨hn, _, h0⟩ ⟨v, ⟨hv, he⟩, hws'⟩ => by
+      refine ⟨⟨rfl, hn, ws, ?_⟩, he⟩
+      rw [hws', hv]
+      have := placeWords_eI ws h0 (List.replicate m false) (accInit m)
+      simp only [Function.comp_apply, eI, mkEmb_apply, Matrix.cons_val_zero] at this ⊢
+      rw [this, show tally R input m 0 = 0 from
+        Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr (by simp))]
+      rfl) le_rfl le_rfl
+  have hV := (transformsTapes_extendTapes (eV NS L) (transformsTapes_verdict m)).imp
+    (P' := fun input ws => ∃ vs, ws = W NS L (cnt m (2 ^ m)) []
+      (incr^[tally R input m (2 ^ m)] (accInit m)) [] vs)
+    (Q' := fun input _ _ e => e = [decide (2 ^ m < 2 * tally R input m (2 ^ m))])
+    (fun input ws ⟨vs, hws⟩ => by
+      rw [hws, W_eV]
+      exact (getLast_acc m _ (tally_le R input m _)).1)
+    (fun input ws ws' e ⟨vs, hws⟩ ⟨v, ⟨_, he⟩, _⟩ => by
+      rw [he, hws, W_eV]
+      simp [(getLast_acc m _ (tally_le R input m _)).2]) le_rfl le_rfl
+  have hL := transformsTapes_loop (tm := tm) (L := L) hι R q hdec n m
+  have hLV := MultiTapeTM.transformsTapes_seq hL hV (fun _ _ _ _ _ hQ => hQ.2)
+  have hILV := MultiTapeTM.transformsTapes_seq hI hLV (fun _ _ _ _ _ hQ => hQ.1)
+  have hAll := MultiTapeTM.transformsTapes_seq hH hILV
+    (fun _ _ _ _ _ hQ => ⟨hQ.1, hQ.2.1, hQ.2.2.1⟩)
+  refine hAll.imp (fun _ _ h => h) ?_ le_rfl le_rfl
+  rintro input ws w4 e - ⟨w1, e1, e2, ⟨-, -, -, rfl⟩, ⟨w2, e3, e4, ⟨-, rfl⟩,
+    ⟨w3, e5, e6, ⟨rfl, -⟩, rfl, rfl⟩, rfl⟩, rfl⟩
+  rfl
+
+end Whole
+
 end
 
 end Cslib.Complexity.Counting
