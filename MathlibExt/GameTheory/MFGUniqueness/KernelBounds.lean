@@ -287,4 +287,59 @@ theorem bdryKr_family_bound (m : ℕ) {δ A : ℝ} (hδ : 0 < δ) :
           3 / 2 * (c * (|a| ^ 1 * u ^ 5 * e * (1 + u) ^ m)) := by ring
       _ ≤ _ := by nlinarith
 
+/-! ### Products -/
+
+/-- The three profile families of `Kᵢ`: the profiles, their first and their second derivatives. -/
+noncomputable def kerFam (i : Fin d) : Fin 3 → Fin d → ℝ → ℝ → ℝ
+  | 0 => kerProf i
+  | 1 => kerProf' i
+  | 2 => kerProf'' i
+
+/-- **Uniform kernel bound.** Every product `∏ⱼ fⱼ(zⱼ, τ)` with `fⱼ` taken from the profile families
+of `Kᵢ` (so `Kᵢ` itself, its space derivatives up to order two and the summands of its time
+derivative) is bounded uniformly in `τ > 0` and in the coordinates `zⱼ`, `j ≠ i`, as long as
+`δ ≤ |zᵢ| ≤ A`. -/
+theorem kerFam_prod_bound (i : Fin d) {δ A : ℝ} (hδ : 0 < δ) :
+    ∃ C, ∀ (σ : Fin d → Fin 3) (z : Fin d → ℝ) (τ : ℝ), 0 < τ → δ ≤ |z i| → |z i| ≤ A →
+      |∏ j, kerFam i (σ j) j (z j) τ| ≤ C := by
+  classical
+  obtain ⟨Ch, hCh⟩ := heat1_family_bound
+  obtain ⟨Cb, hCb⟩ := bdryKr_family_bound (3 * (d - 1)) (A := A) hδ
+  refine ⟨|Ch| ^ (d - 1) * Cb, fun σ z τ hτ hz hzA => ?_⟩
+  set u := (√τ)⁻¹
+  have hu0 : 0 ≤ u := by positivity
+  -- the factor `i`
+  have hi : |kerFam i (σ i) i (z i) τ| * (1 + u) ^ (3 * (d - 1)) ≤ Cb := by
+    obtain ⟨b0, b1, b2⟩ := hCb (z i) τ hτ hz hzA
+    match h : σ i with
+    | 0 => simpa [kerFam, kerProf] using b0
+    | 1 => simpa [kerFam, kerProf'] using b1
+    | 2 => simpa [kerFam, kerProf''] using b2
+  -- the other factors
+  have hj : ∀ j ∈ univ.erase i, |kerFam i (σ j) j (z j) τ| ≤ |Ch| * (1 + u) ^ 3 := by
+    intro j hj
+    have hji := Finset.ne_of_mem_erase hj
+    obtain ⟨b0, b1, b2⟩ := hCh (z j) τ hτ
+    have hle : Ch * (1 + u) ^ 3 ≤ |Ch| * (1 + u) ^ 3 := by
+      gcongr; exact le_abs_self Ch
+    match h : σ j with
+    | 0 => simpa [kerFam, kerProf, Function.update_of_ne hji] using b0.trans hle
+    | 1 => simpa [kerFam, kerProf', Function.update_of_ne hji] using b1.trans hle
+    | 2 => simpa [kerFam, kerProf'', Function.update_of_ne hji] using b2.trans hle
+  have hprod : ∏ j ∈ univ.erase i, |kerFam i (σ j) j (z j) τ| ≤
+      (|Ch| * (1 + u) ^ 3) ^ (d - 1) := by
+    calc ∏ j ∈ univ.erase i, |kerFam i (σ j) j (z j) τ|
+        ≤ ∏ j ∈ univ.erase i, |Ch| * (1 + u) ^ 3 :=
+          Finset.prod_le_prod₀ (fun j _ => abs_nonneg _) hj
+      _ = (|Ch| * (1 + u) ^ 3) ^ (d - 1) := by
+          rw [Finset.prod_const, Finset.card_erase_of_mem (mem_univ i), Finset.card_univ,
+            Fintype.card_fin]
+  rw [← Finset.mul_prod_erase univ _ (mem_univ i), abs_mul, Finset.abs_prod]
+  have hF : 0 ≤ |kerFam i (σ i) i (z i) τ| := abs_nonneg _
+  calc |kerFam i (σ i) i (z i) τ| * ∏ j ∈ univ.erase i, |kerFam i (σ j) j (z j) τ|
+      ≤ |kerFam i (σ i) i (z i) τ| * (|Ch| * (1 + u) ^ 3) ^ (d - 1) := by gcongr
+    _ = |Ch| ^ (d - 1) * (|kerFam i (σ i) i (z i) τ| * (1 + u) ^ (3 * (d - 1))) := by
+        rw [mul_pow, ← pow_mul]; ring
+    _ ≤ |Ch| ^ (d - 1) * Cb := by gcongr
+
 end MathlibExt.GameTheory.MFGUniqueness
