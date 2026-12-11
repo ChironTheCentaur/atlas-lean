@@ -81,11 +81,10 @@ example :
       SlabExcluded isingCenterPoint (103 / 200) (517 / 1000) (4427 / 3200) (141 / 100) ∧
       SlabExcluded isingCenterPoint (2063 / 4000) (517 / 1000) (6 / 5) (32 / 25) ∧
       SlabExcluded isingCenterPoint (2063 / 4000) (517 / 1000) (32 / 25) (171 / 128) ∧
-      SlabExcluded isingCenterPoint (129 / 250) (517 / 1000) (1093 / 800) (4377 / 3200) ∧
       SlabExcluded isingCenterPoint (129 / 250) (517 / 1000) (8823 / 6400) (4417 / 3200) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_⟩ <;>
+    ?_, ?_, ?_⟩ <;>
     rintro ds de h0 h1 h2 h3 ⟨rfl, rfl⟩ <;> norm_num at *
 
 /--
