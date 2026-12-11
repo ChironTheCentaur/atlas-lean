@@ -22,7 +22,7 @@ Assembles the KD-tree tile covers of `Bootstrap3DTopSlabGlue`, `Bootstrap3DBotto
 `Bootstrap3DLeftSlabGlue` into the three slab exclusions that `isingIslandBoxPDE_enclosure`
 needs, for the `Λ = 15` PDE-route island system `isingIslandSysPDE (isingMixedODE 15)`.
 
-The pure-kernel tiles landed so far (535 tile theorems) cover every part of the
+The pure-kernel tiles landed so far (540 tile theorems) cover every part of the
 three slabs except the cells below: the top slab is fully covered, the bottom slab has
 7 uncovered cells and the left slab 18. Each cell is one field of `BottomSlabHoles` or
 `LeftSlabHoles` (emitted with the glue), stating that the `Λ = 15` mixed system has no solution
