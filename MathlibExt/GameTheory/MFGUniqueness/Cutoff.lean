@@ -55,10 +55,10 @@ theorem tsupport_prof : tsupport prof ⊆ Icc (-2) 2 := by
   exact abs_le.mp this
 
 theorem contDiff_deriv_prof (k : ℕ) : ContDiff ℝ k (deriv prof) :=
-  (contDiff_prof (k + 1)).deriv' |>.of_le (by push_cast; exact le_rfl)
+  (contDiff_prof (k + 1)).deriv' |>.of_le le_rfl
 
 theorem contDiff_deriv_deriv_prof (k : ℕ) : ContDiff ℝ k (deriv (deriv prof)) :=
-  (contDiff_deriv_prof (k + 1)).deriv' |>.of_le (by push_cast; exact le_rfl)
+  (contDiff_deriv_prof (k + 1)).deriv' |>.of_le le_rfl
 
 theorem deriv_prof_eq_zero {t : ℝ} (ht : 2 < t) : deriv prof t = 0 := by
   by_contra h

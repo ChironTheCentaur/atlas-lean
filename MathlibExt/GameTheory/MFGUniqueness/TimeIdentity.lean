@@ -137,7 +137,7 @@ theorem integrable_cutoff_timeDerivWN {u₁ m₁ u₂ m₂ : (Fin d → ℝ) →
     ring
   have hU : IntegrableOn (fun q : (Fin d → ℝ) × ℝ =>
       cutoff R q.1 * timeDerivWN u₁ m₁ u₂ m₂ q.1 q.2) (univ ×ˢ Ioc a b) := by
-    refine (hK'.mono_set (prod_mono le_rfl Ioc_subset_Icc_self)).of_forall_diff_eq_zero
+    refine (hK'.mono_set (prod_mono le_rfl Ioc_subset_Icc_self)).of_forall_sdiff_eq_zero
       (MeasurableSet.univ.prod measurableSet_Ioc) ?_
     rintro ⟨x, s⟩ ⟨⟨-, hs⟩, hnot⟩
     have hx : x ∉ Metric.closedBall (0 : Fin d → ℝ) (2 * R) := fun hx => hnot ⟨hx, hs⟩
