@@ -472,6 +472,144 @@ theorem transformsTapes_mulAdd (a s n : ℕ) :
   rw [hn, hs] at this
   simpa using this
 
+/-! ### Horner's rule -/
+
+/-- Horner's rule from the top coefficient: starting from `v`, each coefficient `c` turns the
+value `v` into `v · n + c`. -/
+def hornerVal : List ℕ → ℕ → ℕ → ℕ
+  | [], v, _ => v
+  | c :: cs, v, n => hornerVal cs (v * n + c) n
+
+theorem hornerVal_append_single (cs : List ℕ) (c v n : ℕ) :
+    hornerVal (cs ++ [c]) v n = hornerVal cs v n * n + c := by
+  induction cs generalizing v with
+  | nil => rfl
+  | cons d cs ih => exact ih _
+
+/-- The coefficients of a polynomial, top first, padded to `k` of them. -/
+noncomputable def hcoeffs : ℕ → Polynomial ℕ → List ℕ
+  | 0, _ => []
+  | k + 1, p => hcoeffs k p.divX ++ [p.coeff 0]
+
+@[simp] theorem length_hcoeffs (k : ℕ) (p : Polynomial ℕ) : (hcoeffs k p).length = k := by
+  induction k generalizing p with
+  | zero => rfl
+  | succ k ih => simp [hcoeffs, ih]
+
+theorem hornerVal_hcoeffs (k : ℕ) (p : Polynomial ℕ) (hp : p.natDegree < k ∨ p = 0) (n : ℕ) :
+    hornerVal (hcoeffs k p) 0 n = p.eval n := by
+  induction k generalizing p with
+  | zero =>
+    rcases hp with hp | rfl
+    · exact absurd hp (Nat.not_lt_zero _)
+    · simp [hcoeffs, hornerVal]
+  | succ k ih =>
+    rw [hcoeffs, hornerVal_append_single, ih p.divX (by
+      by_cases h0 : p.natDegree = 0
+      · right
+        rw [Polynomial.eq_C_of_natDegree_eq_zero h0, Polynomial.divX_C]
+      · left
+        rcases hp with hp | rfl
+        · rw [Polynomial.natDegree_divX_eq_natDegree_tsub_one]; omega
+        · simp at h0)]
+    conv_rhs => rw [← Polynomial.divX_mul_X_add p]
+    simp
+
+/-! #### The chain of stages -/
+
+/-- The control states of the chain of stages along a coefficient list. -/
+def HState : List ℕ → Type
+  | [] => Unit
+  | a :: cs => MAState a ⊕ HState cs
+
+instance instFintypeHState : (cs : List ℕ) → Fintype (HState cs)
+  | [] => inferInstanceAs (Fintype Unit)
+  | _ :: cs => @instFintypeSum _ _ _ (instFintypeHState cs)
+
+/-- The embedding of two tapes as tapes `b` and `b + 1`. -/
+def pairEmb {K : ℕ} (b : ℕ) (h : b + 1 < K) : Fin 2 ↪ Fin K :=
+  ⟨![⟨b, by omega⟩, ⟨b + 1, h⟩], by
+    intro i j hij
+    fin_cases i <;> fin_cases j <;> simp_all [Fin.ext_iff]⟩
+
+theorem placeWords_pairEmb {K : ℕ} (b : ℕ) (h : b + 1 < K) (v : Fin 2 → List Bool)
+    (ws : Fin K → List Bool) (l : Fin K) :
+    placeWords (pairEmb b h) v ws l =
+      if l.val = b then v 0 else if l.val = b + 1 then v 1 else ws l := by
+  split_ifs with h0 h1
+  · have : l = pairEmb b h 0 := Fin.ext (by simp [pairEmb, h0])
+    rw [this, placeWords_apply_emb]
+  · have : l = pairEmb b h 1 := Fin.ext (by simp [pairEmb, h1])
+    rw [this, placeWords_apply_emb]
+  · refine placeWords_of_notMem _ _ _ ?_
+    rintro ⟨j, rfl⟩
+    fin_cases j <;> simp_all [pairEmb]
+
+/-- **Horner's rule on tapes `b, …, b + |cs|`.** Stage `i` runs `mulAddTM cs[i]` on tapes
+`b + i` and `b + i + 1`. -/
+noncomputable def hornerTM (K : ℕ) : (cs : List ℕ) → (b : ℕ) → b + cs.length < K →
+    MultiTapeTM K Bool (HState cs)
+  | [], _, _ => MultiTapeTM.nop K Bool
+  | c :: cs, b, h => MultiTapeTM.seq ((mulAddTM c).extendTapes (pairEmb b (by simp at h; omega)))
+      (hornerTM K cs (b + 1) (by simp at h; omega))
+
+/-- The number of steps of the chain. -/
+def hornerTime : List ℕ → ℕ → ℕ → ℕ
+  | [], _, _ => 1
+  | c :: cs, v, n => maTime c v n + hornerTime cs (v * n + c) n
+
+/-- The space of the chain. -/
+def hornerSpace (K : ℕ) : List ℕ → ℕ → ℕ → ℕ
+  | [], _, _ => K
+  | c :: cs, v, n => 2 * (2 * maTime c v n + 1) + (K - 2) + hornerSpace K cs (v * n + c) n
+
+/-- **The chain computes Horner's rule in unary.** On an input of length `n`, with a word of length
+`v` on tape `b` and tapes `b + 1, …, b + |cs|` empty, the chain leaves a word of length
+`hornerVal cs v n` on tape `b + |cs|`, and changes no tape outside `b + 1, …, b + |cs|`. -/
+theorem transformsTapes_horner (K : ℕ) (cs : List ℕ) (b : ℕ) (h : b + cs.length < K)
+    (v n : ℕ) :
+    MultiTapeTM.TransformsTapes (hornerTM K cs b h)
+      (fun input ws => input.length = n ∧ (∀ l : Fin K, l.val = b → (ws l).length = v) ∧
+        ∀ l : Fin K, b < l.val → l.val ≤ b + cs.length → ws l = [])
+      (fun _ ws ws' e => (∀ l : Fin K, l.val = b + cs.length →
+          (ws' l).length = hornerVal cs v n) ∧
+        (∀ l : Fin K, (l.val ≤ b ∨ b + cs.length < l.val) → ws' l = ws l) ∧ e = [])
+      (hornerTime cs v n) (hornerSpace K cs v n) := by
+  induction cs generalizing b v with
+  | nil =>
+    refine (MultiTapeTM.transformsTapes_nop K Bool).imp (fun _ _ _ => trivial) ?_ le_rfl le_rfl
+    rintro input ws ws' e ⟨-, hv, -⟩ ⟨rfl, rfl⟩
+    exact ⟨fun l hl => hv l (by simpa using hl), fun _ _ => rfl, rfl⟩
+  | cons c cs ih =>
+    have h1 : b + 1 < K := by simp at h; omega
+    have h2 : b + 1 + cs.length < K := by simp at h; omega
+    have hs := (transformsTapes_extendTapes (pairEmb b h1) (transformsTapes_mulAdd c v n)).imp
+      (P' := fun input ws => input.length = n ∧ (∀ l : Fin K, l.val = b → (ws l).length = v) ∧
+        ∀ l : Fin K, b < l.val → l.val ≤ b + (c :: cs).length → ws l = [])
+      (Q' := fun input ws ws' e => (∃ v', (v' = ![(ws ∘ pairEmb b h1) 0,
+          List.replicate (v * n + c) true] ∧ e = []) ∧ ws' = placeWords (pairEmb b h1) v' ws) ∧
+        ((∀ l : Fin K, l.val = b → (ws l).length = v) ∧
+        ∀ l : Fin K, b < l.val → l.val ≤ b + (c :: cs).length → ws l = []))
+      (fun _ ws ⟨hn, hv, hz⟩ => ⟨hn, by simpa [pairEmb] using hv ⟨b, by omega⟩ rfl,
+        by simpa [pairEmb] using hz ⟨b + 1, h1⟩ (by simp) (by simp)⟩)
+      (fun _ _ _ _ hP hQ => ⟨hQ, hP.2⟩) le_rfl le_rfl
+    refine (MultiTapeTM.transformsTapes_seq hs (ih (b + 1) h2 (v * n + c)) ?_).imp
+      (fun _ _ hP => hP) ?_ le_rfl le_rfl
+    · rintro input ws ws' e ⟨hn, -, -⟩ ⟨⟨v', ⟨rfl, -⟩, rfl⟩, hv, hz⟩
+      refine ⟨hn, fun l hl => ?_, fun l hl1 hl2 => ?_⟩
+      · rw [placeWords_pairEmb, ite_eq_right (by omega), ite_eq_left hl]
+        simp
+      · rw [placeWords_pairEmb, ite_eq_right (by omega), ite_eq_right (by omega)]
+        exact hz l (by omega) (by simp; omega)
+    · rintro input ws ws'' e ⟨hn, hv, hz⟩ ⟨ws', e₀, e₁, ⟨⟨v', ⟨rfl, rfl⟩, rfl⟩, -⟩,
+        ⟨hlen, hout, rfl⟩, rfl⟩
+      refine ⟨fun l hl => hlen l (by simp at hl; omega), fun l hl => ?_, rfl⟩
+      rw [hout l (by simp at hl; omega), placeWords_pairEmb]
+      split_ifs with ha hb'
+      · simp [pairEmb, ← ha]
+      · exfalso; simp at hl; omega
+      · rfl
+
 end
 
 end Cslib.Complexity.Counting
