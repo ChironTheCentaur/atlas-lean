@@ -34,8 +34,8 @@ statements are unchanged. Source: L. Onsager, *Crystal statistics I*, Phys. Rev.
 -/
 module
 
-public import Batteries.Util.ProofWanted
 public import Mathlib
+public import PhyslibExt.CondensedMatter.IsingModel.Onsager.PhaseTransitionCapstone
 
 @[expose] public section
 
@@ -47,9 +47,9 @@ namespace Analysis.IsingPhaseTransition
 
 `ising_2d_phase_transition` (Onsager 1944): the thermodynamic-limit free energy
 of the zero-field ferromagnetic square-lattice Ising model exists for every
-inverse temperature and is non-analytic at a positive critical point. Trusted
-helpers (`isingEnergy`, `isingPartitionFunction`, `finiteIsingFreeEnergy`, …)
-are non-holes. Mathlib has no statistical-mechanics / Ising machinery.
+inverse temperature and is non-analytic at a positive critical point. Proved via
+`StatMech.Onsager.onsager_2d_phase_transition` in
+`PhyslibExt.CondensedMatter.IsingModel.Onsager.PhaseTransitionCapstone`.
 Category-(b) candidate from §158 of the Knill survey.
 -/
 
@@ -114,8 +114,6 @@ lattice at inverse temperature $\beta$. -/
 noncomputable def finiteIsingFreeEnergySeq (n : ℕ) (β : ℝ) : ℝ :=
   finiteIsingFreeEnergy (n + 1) β
 
-/- **Onsager's 2D Ising phase transition.** The thermodynamic-limit free
-energy exists for all `β` and is non-analytic at some positive `βc`. -/
 /-- **Onsager's phase transition for the two-dimensional Ising model.** For a positive integer $L$
 and real $\beta$, let $Z_L(\beta)$ be the partition function of the zero-field ferromagnetic Ising
 model on the periodic $L \times L$ square lattice at inverse temperature $\beta$. There exist a
@@ -124,13 +122,15 @@ $\beta$, $\log Z_{n+1}(\beta) / (n+1)^2$ converges to $F(\beta)$ as $n \to \inft
 real analytic at $\beta_c$.
 
 Source: L. Onsager, *Crystal statistics I*, Phys. Rev. 65 (1944). Knill, §158. Via
-leanprover/lean-eval@38361be, problem `ising_2d_phase_transition`. -/
-public theorem_wanted ising_2d_phase_transition :
+leanprover/lean-eval@38361be, problem `ising_2d_phase_transition`.
+Proved via `StatMech.Onsager.onsager_2d_phase_transition`. -/
+public theorem ising_2d_phase_transition :
     ∃ (F : ℝ → ℝ) (βc : ℝ),
       0 < βc ∧
         (∀ β : ℝ,
           Tendsto (fun n : ℕ => finiteIsingFreeEnergySeq n β) atTop (𝓝 (F β))) ∧
-        ¬ AnalyticAt ℝ F βc
+        ¬ AnalyticAt ℝ F βc :=
+  StatMech.Onsager.onsager_2d_phase_transition
 
 end Analysis.IsingPhaseTransition
 

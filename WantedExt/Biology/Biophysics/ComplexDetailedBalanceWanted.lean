@@ -48,6 +48,10 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.Fin
+import Domains.Biology.Dynamics.ComplexDetailedBalance
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Group.Fin.Basic
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 @[expose] public section
 
@@ -93,8 +97,43 @@ and only if the system is detailed balanced (some positive `c` has
 `κ_{ij} c^{y_i} = κ_{ji} c^{y_j}` for all `i`, `j`).
 
 Source: A. Dickenstein, M. Pérez Millán, Bull. Math. Biol. 73 (2011) 811–828, Theorem 1.1. -/
-theorem_wanted isFormallyBalanced_and_isComplexBalanced_iff_isDetailedBalanced
+theorem isFormallyBalanced_and_isComplexBalanced_iff_isDetailedBalanced
     (y : V → S → ℕ) {κ : V → V → ℝ} (hκ : IsReversibleRates κ) :
-    IsFormallyBalanced κ ∧ IsComplexBalanced y κ ↔ IsDetailedBalanced y κ
+    IsFormallyBalanced κ ∧ IsComplexBalanced y κ ↔ IsDetailedBalanced y κ := by
+  -- Route: at a complex-balanced point `c` the flux `F i j = κ i j c^{y_i}` is balanced and,
+  -- by formal balance (the monomials cancel around a cycle), has the cycle property, so
+  -- `MathlibExt.Biology.Dynamics.ComplexDetailedBalance.flux_symm` makes it symmetric:
+  -- detailed balance at the same `c`.
+  classical
+  obtain ⟨_hdiag, hnn, hrev⟩ := hκ
+  have hmono : ∀ c : S → ℝ, (∀ s, 0 < c s) → ∀ y' : S → ℕ, 0 < monomial c y' :=
+    fun c hc y' => Finset.prod_pos fun s _ => pow_pos (hc s) _
+  constructor
+  · rintro ⟨hFB, c, hc, hCB⟩
+    refine ⟨c, hc, ?_⟩
+    have hx : ∀ i, 0 < monomial c (y i) := fun i => hmono c hc (y i)
+    refine MathlibExt.Biology.Dynamics.ComplexDetailedBalance.flux_symm
+      (fun i j => κ i j * monomial c (y i))
+      (fun i j => mul_nonneg (hnn i j) (hx i).le)
+      (fun i j h => mul_pos (hrev i j ((mul_pos_iff_of_pos_right (hx i)).mp h)) (hx j))
+      (fun i => by rw [← Finset.sum_mul]; exact hCB i) ?_
+    intro m v hv hpos
+    have hk : ∀ i, 0 < κ (v i) (v (i + 1)) := fun i =>
+      (mul_pos_iff_of_pos_right (hx (v i))).mp (hpos i)
+    simp only [Finset.prod_mul_distrib]
+    rw [hFB m v hv hk]
+    congr 1
+    exact (Equiv.prod_comp (Equiv.addRight 1) (fun i => monomial c (y (v i)))).symm
+  · rintro ⟨c, hc, hDB⟩
+    refine ⟨?_, c, hc, fun i => ?_⟩
+    · intro m v _ _
+      have hx : ∏ i, monomial c (y (v (i + 1))) = ∏ i, monomial c (y (v i)) :=
+        Equiv.prod_comp (Equiv.addRight 1) (fun i => monomial c (y (v i)))
+      have hpos : 0 < ∏ i, monomial c (y (v i)) := Finset.prod_pos fun i _ => hmono c hc _
+      have h := Finset.prod_congr rfl (fun i (_ : i ∈ Finset.univ) => hDB (v i) (v (i + 1)))
+      rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, hx] at h
+      exact mul_right_cancel₀ hpos.ne' h
+    · rw [Finset.sum_mul]
+      exact Finset.sum_congr rfl fun j _ => (hDB i j).symm
 
 end WantedExt.Biology.Biophysics.ComplexDetailedBalanceWanted
