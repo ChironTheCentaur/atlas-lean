@@ -635,4 +635,141 @@ theorem abs_sub_le_of_backward_bdd {w h : (Fin d → ℝ) → ℝ → ℝ} {T' M
         (abs_add_le _ _).trans (add_le_add (abs_sub _ _) le_rfl)
     _ ≤ _ := by linarith
 
+/-! ### Pass 2: identification with a Lipschitz source, and the time-derivative bound -/
+
+section LipSource
+
+variable {w h : (Fin d → ℝ) → ℝ → ℝ} {T' M L Mw Lg : ℝ} (hT'0 : 0 < T')
+  (H : DuhamelSource h M L) (hsc : ∀ y, Continuous fun s => h y s)
+  (hw : ContinuousOn (fun q : (Fin d → ℝ) × ℝ => w q.1 q.2) (univ ×ˢ Icc 0 T'))
+  (hwM : ∀ x, ∀ t ∈ Icc 0 T', |w x t| ≤ Mw)
+  (hwx : ∀ t ∈ Ioo 0 T', ContDiff ℝ 2 (fun x => w x t))
+  (hwt : ∀ x, ∀ t ∈ Ioo 0 T', DifferentiableAt ℝ (w x) t)
+  (heq : ∀ t ∈ Ioo 0 T', ∀ x, -deriv (w x) t - divergence (grad fun y => w y t) x = h x t)
+  (hLg0 : 0 ≤ Lg) (hgL : ∀ y y', |w y T' - w y' T'| ≤ Lg * ‖y - y'‖)
+include hT'0 H hsc hw hwM hwx hwt heq hLg0 hgL
+
+/-- **Duhamel identification** of a bounded classical solution of `-∂ₜw - Δw = h` with Lipschitz
+source and Lipschitz terminal datum (the `u`-side argument, abstracted). -/
+theorem eq_rep_of_backward : ∀ x, ∀ t ∈ Icc 0 T',
+    w x t = terminalTerm (fun y => w y T') T' x t + duhamel h T' x t := by
+  have hTmem : T' ∈ Icc 0 T' := ⟨hT'0.le, le_rfl⟩
+  set g : (Fin d → ℝ) → ℝ := fun z => w z T' with hg
+  have hgc : Continuous g := continuousOn_univ.1 (hw.comp
+    (continuous_id.prodMk continuous_const).continuousOn fun z _ => ⟨mem_univ z, hTmem⟩)
+  have hgM : ∀ z, |g z| ≤ Mw := fun z => hwM z T' hTmem
+  have hM0 := H.M_nonneg
+  have hrc : Continuous fun q : (Fin d → ℝ) × ℝ =>
+      terminalTerm g T' q.1 q.2 + duhamel h T' q.1 q.2 :=
+    (continuous_terminalTerm hgc hgM hLg0 hgL T').add (H.continuous_duhamel hsc T')
+  have hIx : ∀ s ∈ Ioo 0 T', ∀ z, terminalTerm g T' z s = initTerm g z (T' - s) :=
+    fun s hs z => by simp [terminalTerm, hs.2]
+  have hIc : ∀ s ∈ Ioo 0 T', ContDiff ℝ 2 (fun z => initTerm g z (T' - s)) := fun s hs =>
+    (initTerm_contDiff_space hgc hgM (sub_pos.2 hs.2)).of_le (by simp)
+  have hDc : ∀ s, ContDiff ℝ 2 (fun z => duhamel h T' z s) :=
+    fun s => (H.duhamel_contDiff_two T' s).1
+  have hrx : ∀ s ∈ Ioo 0 T', ContDiff ℝ 2
+      (fun z => terminalTerm g T' z s + duhamel h T' z s) := by
+    intro s hs
+    simp only [hIx s hs]
+    exact (hIc s hs).add (hDc s)
+  have hrd : ∀ z, ∀ s ∈ Ioo 0 T', HasDerivAt (fun r => terminalTerm g T' z r + duhamel h T' z r)
+      (-divergence (grad fun y => initTerm g y (T' - s)) z +
+        (-h z s - divergence (grad fun y => duhamel h T' y s) z)) s :=
+    fun z s hs => (hasDerivAt_terminalTerm hgc hgM z hs.2).add (H.hasDerivAt_duhamel z (hsc z) hs.2)
+  have key := eq_zero_of_backward_eq
+    (w := fun x t => w x t - (terminalTerm g T' x t + duhamel h T' x t))
+    (b := fun _ _ _ => 0) (T := T') (B := 0) (M := Mw + Mw + M * T') le_rfl
+    (hw.sub hrc.continuousOn)
+    (fun z s hs => by
+      have a1 := hwM z s hs
+      have a2 := abs_terminalTerm_le hgc hgM T' s z
+      have a3 := H.abs_duhamel_le hs.2 z
+      have a4 : M * (T' - s) ≤ M * T' := mul_le_mul_of_nonneg_left (by linarith [hs.1]) hM0
+      calc |w z s - (terminalTerm g T' z s + duhamel h T' z s)| ≤
+            |w z s| + (|terminalTerm g T' z s| + |duhamel h T' z s|) :=
+            (abs_sub _ _).trans (add_le_add le_rfl (abs_add_le _ _))
+        _ ≤ _ := by linarith)
+    (fun s hs => (hwx s hs).sub (hrx s hs))
+    (fun z s hs => (hwt z s hs).sub (hrd z s hs).differentiableAt)
+    (fun _ _ _ _ => by simp)
+    (by
+      intro s hs z
+      simp only [zero_mul, Finset.sum_const_zero, add_zero]
+      rw [((hwt z s hs).hasDerivAt.fun_sub (hrd z s hs)).deriv,
+        divergence_grad_sub (hwx s hs) (hrx s hs)]
+      have hlap : divergence (grad fun y => terminalTerm g T' y s + duhamel h T' y s) z =
+          divergence (grad fun y => initTerm g y (T' - s)) z +
+            divergence (grad fun y => duhamel h T' y s) z := by
+        simp only [hIx s hs]
+        exact divergence_grad_add (hIc s hs) (hDc s) z
+      rw [hlap]
+      have := heq s hs z
+      linarith)
+    (fun z => by
+      have h0 : duhamel h T' z T' = 0 := DuhamelSource.duhamel_eq_zero (h := h) le_rfl z
+      simp [terminalTerm, h0, hg])
+  intro x t ht
+  exact sub_eq_zero.1 (key x t ht)
+
+/-- **Time-derivative bound** away from `T'`: for `b < T'`, on `ℝᵈ × (0, b]`,
+`|∂ₜw| ≤ d L_g / √(2(T'-b)) + M + d L √(2T')`. -/
+theorem abs_deriv_le_of_backward {b : ℝ} (hbT' : b < T') :
+    ∀ x, ∀ t ∈ Ioc 0 b, |deriv (w x) t| ≤
+      d * (Lg / √(2 * (T' - b))) + M + d * L * √(2 * T') := by
+  have hrep := eq_rep_of_backward hT'0 H hsc hw hwM hwx hwt heq hLg0 hgL
+  have hTmem : T' ∈ Icc 0 T' := ⟨hT'0.le, le_rfl⟩
+  set g : (Fin d → ℝ) → ℝ := fun z => w z T' with hg
+  have hgc : Continuous g := continuousOn_univ.1 (hw.comp
+    (continuous_id.prodMk continuous_const).continuousOn fun z _ => ⟨mem_univ z, hTmem⟩)
+  have hgM : ∀ z, |g z| ≤ Mw := fun z => hwM z T' hTmem
+  have hd0 : (0 : ℝ) ≤ d := Nat.cast_nonneg _
+  intro x t ht
+  have ht' : t ∈ Ioo 0 T' := ⟨ht.1, ht.2.trans_lt hbT'⟩
+  have hpos : 0 < T' - t := sub_pos.2 ht'.2
+  have hrd : HasDerivAt (fun r => terminalTerm g T' x r + duhamel h T' x r)
+      (-divergence (grad fun y => initTerm g y (T' - t)) x +
+        (-h x t - divergence (grad fun y => duhamel h T' y t) x)) t :=
+    (hasDerivAt_terminalTerm hgc hgM x ht'.2).add (H.hasDerivAt_duhamel x (hsc x) ht'.2)
+  have hev : (fun s => w x s) =ᶠ[𝓝 t] fun r => terminalTerm g T' x r + duhamel h T' x r := by
+    filter_upwards [Ioo_mem_nhds ht'.1 ht'.2] with s hs
+    exact hrep x s (Ioo_subset_Icc_self hs)
+  have hderiv : deriv (w x) t = -divergence (grad fun y => initTerm g y (T' - t)) x +
+      (-h x t - divergence (grad fun y => duhamel h T' y t) x) :=
+    (hrd.congr_of_eventuallyEq hev).deriv
+  have b1 : |divergence (grad fun y => initTerm g y (T' - t)) x| ≤ d * (Lg / √(2 * (T' - b))) := by
+    unfold divergence grad
+    calc _ ≤ ∑ i, |pderiv i (fun y => pderiv i (fun y => initTerm g y (T' - t)) y) x| :=
+          Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ _i : Fin d, Lg / √(2 * (T' - b)) := Finset.sum_le_sum fun i _ =>
+          (abs_pderiv_pderiv_initTerm_le hgc hgM hLg0 hgL hpos x i i).trans
+            (div_le_div_of_nonneg_left hLg0 (by have := sub_pos.2 hbT'; positivity)
+              (Real.sqrt_le_sqrt (by linarith [ht.2])))
+      _ = _ := by simp
+  have b2 : |h x t| ≤ M := H.bdd x t
+  have b3 : |divergence (grad fun y => duhamel h T' y t) x| ≤ d * L * √(2 * T') := by
+    rw [H.duhamel_laplacian, ← Real.norm_eq_abs]
+    have hint : Integrable (fun s => (d : ℝ) * L * (1 / √(2 * (s - t))))
+        (volume.restrict (Ioc t T')) := (integrableOn_inv_sqrt_sub t T').const_mul _
+    refine (norm_integral_le_of_norm_le hint ((ae_restrict_mem measurableSet_Ioc).mono
+      fun s hs => ?_)).trans ?_
+    · rw [Real.norm_eq_abs]
+      have := H.abs_lapP_le x s (sub_pos.2 hs.1)
+      unfold lapP at this
+      calc _ ≤ _ := this
+        _ = _ := by ring
+    · rw [integral_const_mul, show T' = t + (T' - t) by ring, integral_inv_sqrt_sub hpos.le,
+        show t + (T' - t) = T' by ring]
+      have := H.lip_nonneg
+      gcongr
+      linarith [ht.1]
+  rw [hderiv]
+  calc _ ≤ |divergence (grad fun y => initTerm g y (T' - t)) x| +
+        (|h x t| + |divergence (grad fun y => duhamel h T' y t) x|) := by
+        refine (abs_add_le _ _).trans (add_le_add (by rw [abs_neg]) ?_)
+        exact (abs_sub _ _).trans (by rw [abs_neg])
+    _ ≤ _ := by linarith
+
+end LipSource
+
 end MathlibExt.GameTheory.MFGUniqueness
