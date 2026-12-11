@@ -152,7 +152,8 @@ theorem Hyp.norm_integrand_le (H : Hyp φ b C P) (u : ℂ) {z : ℂ} (hzb : z.re
 
 /-- A continuous function on `ℝ` with `‖f t‖ ≤ K (R + |t|)^m e^{-δ |t|}` for `|t| ≥ 1` is
 integrable. -/
-theorem integrable_of_continuous_of_bound {f : ℝ → ℂ} (hf : Continuous f) {K R δ : ℝ}
+theorem integrable_of_continuous_of_bound {E : Type*} [NormedAddCommGroup E] {f : ℝ → E}
+    (hf : Continuous f) {K R δ : ℝ}
     (hR : 0 ≤ R) (hδ : 0 < δ)
     (h : ∀ t : ℝ, 1 ≤ |t| → ‖f t‖ ≤ K * (R + |t|) ^ m * Real.exp (-(δ * |t|))) :
     Integrable f := by
@@ -212,15 +213,20 @@ lemma pos_ne_neg_nat {x : ℝ} (hx : 0 < x) (n : ℕ) : x ≠ -n := by
   have : (0 : ℝ) ≤ n := Nat.cast_nonneg n
   intro h; linarith
 
+/-- The integrand is continuous on the line `Re z = x` if `x < b` and `x` is not a pole. -/
+theorem Hyp.continuous_line (H : Hyp φ b C P) (hm : b ≤ m) (u : ℂ)
+    {x : ℝ} (hxb : x < b) (hx : ∀ n : ℕ, x ≠ -n) :
+    Continuous (fun t : ℝ => integrand φ m u (x + t * I)) := by
+  rw [continuous_iff_continuousAt]
+  intro t
+  exact (H.continuousAt_integrand hm u (by simpa using hxb)
+    (ne_neg_nat_of_re (by simpa using hx))).comp (by fun_prop)
+
 /-- The integrand is integrable on the line `Re z = x` if `x < b` and `x` is not a pole. -/
 theorem Hyp.integrable_line (H : Hyp φ b C P) (hm : b ≤ m) {u : ℂ} (hu : |u.im| < π - P)
     {x : ℝ} (hxb : x < b) (hx : ∀ n : ℕ, x ≠ -n) :
     Integrable (fun t : ℝ => integrand φ m u (x + t * I)) := by
-  have hcont : Continuous (fun t : ℝ => integrand φ m u (x + t * I)) := by
-    rw [continuous_iff_continuousAt]
-    intro t
-    exact (H.continuousAt_integrand hm u (by simpa using hxb)
-      (ne_neg_nat_of_re (by simpa using hx))).comp (by fun_prop)
+  have hcont := H.continuous_line hm u hxb hx
   exact integrable_of_continuous_of_bound (m := m) hcont (by positivity : (0 : ℝ) ≤ m + |x|)
     (by linarith : 0 < π - P - |u.im|) fun t ht => H.norm_integrand_line_le u hxb (Or.inl ht)
 
