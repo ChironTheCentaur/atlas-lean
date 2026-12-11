@@ -7,8 +7,8 @@ H = Path("/mnt/project-files/p46c2b-left-m9-2026-12-10"); E = H / "emit-t04-t09"
 dst = Path(sys.argv[1]) / "PhyslibExt/CondensedMatter/IsingModel/Criticality"
 OK_MISS = {"Bootstrap3DEqTableL11S35.lean", "Bootstrap3DHalfPoleSchurCert.lean"}
 bad = 0
-for m in sorted((E / "done").glob("t0[4-9]0[0-7]")):
-    tag, ii = m.name[:3], m.name[3:]
+for m in sorted(x for x in (E / "done").glob("t0[4-9]*") if "." not in x.name):
+    tag, ii = m.name[:-2], m.name[-2:]
     rows = [l.split() for l in m.read_text().splitlines()]
     files = {f: h for h, f in rows}
     errs = []
