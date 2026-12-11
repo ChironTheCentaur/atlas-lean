@@ -24,6 +24,13 @@ The concrete hyperplane potential `H_i^R` of the plan (`hypPot`) integrates the 
 hypothesis that `z` restricted to the face is integrable it solves the heat equation, is nonnegative
 for `z ≥ 0` and is continuous, all on `{xᵢ < R}` (`hypPot_heat_eq`, `hypPot_nonneg`,
 `hypPot_continuousOn`).
+
+Boundary values (rung V3c, part 2): the face kernel factorises as `k(R - xᵢ, τ) ∏ₘ Γ₁` on the face
+(`kerD_faceY`); on a box × time window its mass is at least
+`erf(η/(4√τ0))ⁿ ∫₀^{τ0} k(R - xᵢ, τ) dτ` (`face_mass_lower`, Fubini with time outside), which is close
+to `1` for small `τ0` and then small `R - xᵢ`. Hence `H_i^R(x, t) ≥ z(y0, t0) - ε` near every face
+point with `t0 > 0` at which `z` is continuous along the face slab, from inside and from `t ≤ T`
+(`hypPot_face_lower`).
 -/
 
 @[expose] public section
@@ -266,5 +273,268 @@ theorem tendsto_erfLike_window {c : ℝ} (hc : 0 < c) :
     simp [Function.comp]
     ring
   exact tendsto_erfLike_atTop.comp hinf
+
+lemma erfLike_monotone : Monotone erfLike := by
+  refine monotone_of_deriv_nonneg (fun x => (hasDerivAt_erfLike x).differentiableAt) fun x => ?_
+  rw [(hasDerivAt_erfLike x).deriv]
+  have : 0 ≤ 2 / √π := by positivity
+  positivity
+
+/-- The window mass only grows as `τ` decreases. -/
+lemma erfLike_window_anti {c τ τ0 : ℝ} (hc : 0 ≤ c) (hτ : 0 < τ) (hτ0 : τ ≤ τ0) :
+    erfLike (c / (2 * √τ0)) ≤ erfLike (c / (2 * √τ)) := by
+  refine erfLike_monotone (div_le_div_of_nonneg_left hc (by positivity) ?_)
+  gcongr
+
+/-! ### The kernel on the face, factorised -/
+
+section Hyperplane2
+
+variable {n : ℕ}
+
+/-- On the face, `Kᵢ(x - (y', R)ᵢ, τ) = k(R - xᵢ, τ) ∏ₘ Γ₁(x_{succAbove m} - y'ₘ, τ)`. -/
+lemma kerD_faceY (i : Fin (n + 1)) (R : ℝ) (x : Fin (n + 1) → ℝ) (p : (Fin n → ℝ) × ℝ) (τ : ℝ) :
+    kerD i (x - faceY i R p) τ =
+      bdryK (R - x i) τ * ∏ m, heat1 (x (i.succAbove m) - p.1 m) τ := by
+  unfold kerD
+  rw [Fin.prod_univ_succAbove _ i]
+  congr 1
+  · simp [kerProf, bdryKr, faceY]
+  · refine Finset.prod_congr rfl fun m _ => ?_
+    simp [kerProf, faceY]
+
+/-- The `y'`-integral of the Gaussian factor over a box is the product of the window masses. -/
+lemma integral_box_heat (u c : Fin n → ℝ) (η τ : ℝ) :
+    ∫ y in univ.pi (fun m => Ioo (c m - η) (c m + η)), ∏ m, heat1 (u m - y m) τ =
+      ∏ m, ∫ y in Ioo (c m - η) (c m + η), heat1 (u m - y) τ := by
+  rw [volume_pi, Measure.restrict_pi_pi]
+  exact integral_fintype_prod_eq_prod (𝕜 := ℝ) (fun m y => heat1 (u m - y) τ)
+
+/-- A window of half-width `η` centred `η/2`-close to `u` carries `Γ₁`-mass at least
+`erf(η/(4√τ0))` for every `0 < τ ≤ τ0` (set-integral form). -/
+lemma window_lower_Ioo {u c η τ τ0 : ℝ} (hη : 0 ≤ η) (hτ : 0 < τ) (hτ0 : τ ≤ τ0)
+    (hu : |u - c| ≤ η / 2) :
+    erfLike (η / 2 / (2 * √τ0)) ≤ ∫ y in Ioo (c - η) (c + η), heat1 (u - y) τ := by
+  rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by linarith)]
+  exact (erfLike_window_anti (by linarith) hτ hτ0).trans (heat1_window_lower hτ hη hu)
+
+/-- **Mass of the face kernel on a box × time window.** -/
+theorem face_mass_lower (i : Fin (n + 1)) (R : ℝ) {x : Fin (n + 1) → ℝ} (hx : x i < R)
+    (c : Fin n → ℝ) {η τ0 t : ℝ} (hη : 0 < η) (hτ0 : 0 < τ0)
+    (hu : ∀ m, |x (i.succAbove m) - c m| ≤ η / 2) :
+    erfLike (η / 2 / (2 * √τ0)) ^ n * ∫ τ in (0 : ℝ)..τ0, bdryK (R - x i) τ ≤
+      ∫ p in (univ.pi fun m => Ioo (c m - η) (c m + η)) ×ˢ Ico (t - τ0) t,
+        extP i (fun _ => 0) (x - faceY i R p) (t - p.2) := by
+  classical
+  set B : Set (Fin n → ℝ) := univ.pi fun m => Ioo (c m - η) (c m + η) with hB
+  set I : Set ℝ := Ico (t - τ0) t with hI
+  set w := erfLike (η / 2 / (2 * √τ0)) with hw
+  have hw0 : 0 ≤ w := erfLike_nonneg (by positivity)
+  set F : (Fin n → ℝ) × ℝ → ℝ := fun p => extP i (fun _ => 0) (x - faceY i R p) (t - p.2) with hF
+  -- finiteness of the box
+  have hBfin : volume B ≠ ⊤ := by
+    rw [hB, volume_pi, Measure.pi_pi]
+    exact (ENNReal.prod_lt_top fun m _ => measure_Ioo_lt_top).ne
+  have : IsFiniteMeasure (volume.restrict B) := isFiniteMeasure_restrict.mpr hBfin
+  have : IsFiniteMeasure (volume.restrict I) := isFiniteMeasure_restrict.mpr measure_Ico_lt_top.ne
+  -- boundedness and measurability of the integrand
+  have hR : 0 < R - x i := sub_pos.mpr hx
+  obtain ⟨C, -, hC⟩ := extP_bound i (δ := R - x i) (A := R - x i) hR
+  have hzi : ∀ p, |(x - faceY i R p) i| = R - x i := fun p => by
+    rw [Pi.sub_apply, faceY_apply_self, abs_of_neg (by linarith)]; ring
+  have hFm : Measurable F := by
+    have h1 : Measurable fun p : (Fin n → ℝ) × ℝ => (x - faceY i R p, t - p.2) :=
+      ((continuous_const.sub (continuous_faceY i R)).measurable).prodMk
+        (measurable_const.sub measurable_snd)
+    exact (measurable_extP i _).comp h1
+  have hInt : Integrable F ((volume.restrict B).prod (volume.restrict I)) :=
+    Integrable.of_bound hFm.aestronglyMeasurable C
+      (Eventually.of_forall fun p => by
+        rw [Real.norm_eq_abs]; exact hC _ _ _ (hzi p).ge (hzi p).le)
+  -- Fubini, time outside
+  have hset : ∫ p in B ×ˢ I, F p = ∫ s in I, ∫ y in B, F (y, s) := by
+    rw [Measure.volume_eq_prod, ← Measure.prod_restrict]
+    exact integral_prod_symm F hInt
+  rw [hset]
+  -- pointwise lower bound of the inner integral
+  have hinner : ∀ s ∈ I, bdryK (R - x i) (t - s) * w ^ n ≤ ∫ y in B, F (y, s) := by
+    intro s hs
+    have hτ : 0 < t - s := sub_pos.mpr hs.2
+    have hτ0' : t - s ≤ τ0 := by linarith [hs.1]
+    have heq : ∀ y, F (y, s) = bdryK (R - x i) (t - s) *
+        ∏ m, heat1 (x (i.succAbove m) - y m) (t - s) := fun y => by
+      simp only [hF]
+      rw [extP_zero_eq i _ hτ, kerD_faceY]
+    simp_rw [heq]
+    rw [integral_const_mul, hB, integral_box_heat]
+    have hk : 0 ≤ bdryK (R - x i) (t - s) := bdryK_nonneg hR.le hτ.le
+    refine mul_le_mul_of_nonneg_left ?_ hk
+    calc w ^ n = ∏ _m : Fin n, w := by simp
+      _ ≤ ∏ m, ∫ y in Ioo (c m - η) (c m + η), heat1 (x (i.succAbove m) - y) (t - s) :=
+          Finset.prod_le_prod₀ (fun _ _ => hw0) fun m _ =>
+            window_lower_Ioo hη.le hτ hτ0' (hu m)
+  have hmono : ∫ s in I, bdryK (R - x i) (t - s) * w ^ n ≤ ∫ s in I, ∫ y in B, F (y, s) := by
+    refine integral_mono_of_nonneg ?_ hInt.integral_prod_right ?_
+    · filter_upwards [ae_restrict_mem measurableSet_Ico] with s hs
+      exact mul_nonneg (bdryK_nonneg hR.le (sub_pos.mpr hs.2).le) (pow_nonneg hw0 n)
+    · filter_upwards [ae_restrict_mem measurableSet_Ico] with s hs using hinner s hs
+  refine le_trans (le_of_eq ?_) hmono
+  rw [integral_mul_const, mul_comm, hI, integral_Ico_eq_integral_Ioo,
+    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by linarith),
+    intervalIntegral.integral_comp_sub_left (fun τ => bdryK (R - x i) τ) t]
+  simp
+
+/-- **Boundary attainment (lower half).** If `z ≥ 0` on the face and `z` restricted to the face slab
+`{yᵢ = R} × [0, T]` is continuous at `(y0, t0)` with `0 < t0`, then `H_i^R(x, t) ≥ z(y0, t0) - ε`
+for all `(x, t)` near `(y0, t0)` with `xᵢ < R` and `t ≤ T`. -/
+theorem hypPot_face_lower {i : Fin (n + 1)} {R T : ℝ} {z : (Fin (n + 1) → ℝ) → ℝ → ℝ}
+    (hz : FaceIntegrable i R T z) (hz0 : ∀ y s, y i = R → 0 ≤ z y s)
+    {p0 : (Fin n → ℝ) × ℝ} (ht0 : 0 < p0.2)
+    (hcont : ContinuousWithinAt (fun p => z (faceY i R p) p.2) (univ ×ˢ Icc 0 T) p0)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ q in 𝓝 (faceY i R p0, p0.2), q.1 i < R → q.2 ≤ T →
+      z (faceY i R p0) p0.2 - ε ≤ hypPot i R T z q.1 q.2 := by
+  classical
+  set z0 := z (faceY i R p0) p0.2 with hz0def
+  set g : (Fin n → ℝ) × ℝ → ℝ := fun p => z (faceY i R p) p.2 with hg
+  set t0 := p0.2 with ht0def
+  -- trivial case
+  by_cases hsmall : z0 ≤ ε
+  · refine Eventually.of_forall fun q hq _ => ?_
+    have := hypPot_nonneg hz hz0 hq.le q.2
+    linarith
+  replace hsmall : ε < z0 := not_le.mp hsmall
+  have hz0pos : 0 < z0 := hε.trans hsmall
+  set δ := ε / (4 * z0) with hδ
+  have hδ0 : 0 < δ := by positivity
+  have hδ1 : δ < 1 := by rw [hδ, div_lt_one (by positivity)]; linarith
+  set c := z0 - ε / 2 with hc
+  have hc0 : 0 < c := by linarith
+  -- step 1: continuity
+  obtain ⟨ρ, hρ, hρg⟩ := Metric.continuousWithinAt_iff.mp hcont (ε / 2) (by positivity)
+  set η := ρ / 2 with hη
+  have hη0 : 0 < η := by positivity
+  -- step 2: τ0 from the window mass
+  have hwin := tendsto_erfLike_window (c := η / 2) (by positivity)
+  have hev1 : ∀ᶠ τ in 𝓝[>] (0 : ℝ), 1 - δ / (n + 1) < erfLike (η / 2 / (2 * √τ)) :=
+    hwin.eventually (lt_mem_nhds (by
+      have : 0 < δ / (n + 1) := by positivity
+      linarith))
+  have hm : 0 < min (η / 2) (t0 / 2) := lt_min (by positivity) (by positivity)
+  obtain ⟨τ0, hτ0w, hτ0m⟩ := (hev1.and (Ioo_mem_nhdsGT hm)).exists
+  have hτ0 : 0 < τ0 := hτ0m.1
+  have hτ0η : τ0 < η / 2 := lt_of_lt_of_le hτ0m.2 (min_le_left _ _)
+  have hτ0t : τ0 < t0 / 2 := lt_of_lt_of_le hτ0m.2 (min_le_right _ _)
+  set w := erfLike (η / 2 / (2 * √τ0)) with hw
+  have hw0 : 0 ≤ w := erfLike_nonneg (by positivity)
+  have hwn : 1 - δ ≤ w ^ n := by
+    have hb := one_add_mul_le_pow (a := w - 1) (by linarith) n
+    rw [add_sub_cancel] at hb
+    have : (n : ℝ) * (w - 1) ≥ -δ := by
+      have h1 : w - 1 > -(δ / (n + 1)) := by linarith
+      have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+      have h2 : (n : ℝ) * (w - 1) ≥ (n : ℝ) * -(δ / (n + 1)) :=
+        mul_le_mul_of_nonneg_left h1.le hn0
+      have h3 : (n : ℝ) * -(δ / (n + 1)) ≥ -δ := by
+        have : (n : ℝ) * (δ / (n + 1)) ≤ δ := by
+          rw [mul_div_assoc', div_le_iff₀ (by positivity)]; nlinarith
+        linarith [mul_neg (n : ℝ) (δ / (n + 1))]
+      linarith
+    linarith
+  -- step 3: a0 from the time mass
+  have hmass := tendsto_integral_bdryK hτ0
+  have hev2 : ∀ᶠ a in 𝓝[>] (0 : ℝ), 1 - δ < ∫ τ in (0 : ℝ)..τ0, bdryK a τ :=
+    hmass.eventually (lt_mem_nhds (by linarith))
+  obtain ⟨a0, ha0, ha0P⟩ := Metric.eventually_nhds_iff.mp (eventually_nhdsWithin_iff.mp hev2)
+  -- step 4: the neighbourhood
+  set r := min (min (η / 2) a0) (t0 / 2) with hr
+  have hr0 : 0 < r := lt_min (lt_min (by positivity) ha0) (by positivity)
+  filter_upwards [Metric.ball_mem_nhds _ hr0] with q hq hqi hqT
+  obtain ⟨x, t⟩ := q
+  simp only at hqi hqT ⊢
+  rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff] at hq
+  obtain ⟨hqx, hqt⟩ := hq
+  rw [Real.dist_eq] at hqt
+  have hr1 : r ≤ η / 2 := (min_le_left _ _).trans (min_le_left _ _)
+  have hr2 : r ≤ a0 := (min_le_left _ _).trans (min_le_right _ _)
+  have hr3 : r ≤ t0 / 2 := min_le_right _ _
+  -- the coordinates
+  have hy0i : faceY i R p0 i = R := faceY_apply_self i R p0
+  have hy0m : ∀ m, faceY i R p0 (i.succAbove m) = p0.1 m := fun m => by simp [faceY]
+  have hcoord : ∀ j, |x j - faceY i R p0 j| < r := fun j => by
+    rw [← Real.dist_eq]; exact (dist_le_pi_dist x (faceY i R p0) j).trans_lt hqx
+  have hu : ∀ m, |x (i.succAbove m) - p0.1 m| ≤ η / 2 := fun m => by
+    have := hcoord (i.succAbove m); rw [hy0m] at this; linarith
+  have ha : R - x i < a0 := by
+    have := hcoord i; rw [hy0i, abs_sub_comm, abs_of_pos (by linarith)] at this; linarith
+  have hM : 1 - δ < ∫ τ in (0 : ℝ)..τ0, bdryK (R - x i) τ := by
+    refine ha0P ?_ (show R - x i ∈ Set.Ioi 0 from sub_pos.mpr hqi)
+    rw [Real.dist_eq, sub_zero, abs_of_pos (by linarith)]; exact ha
+  -- the set `A`
+  set B : Set (Fin n → ℝ) := Set.univ.pi fun m => Ioo (p0.1 m - η) (p0.1 m + η) with hB
+  set A := B ×ˢ Ico (t - τ0) t with hA
+  have hAm : MeasurableSet A :=
+    (MeasurableSet.univ_pi fun m => measurableSet_Ioo).prod measurableSet_Ico
+  have hAsub : A ⊆ Set.univ ×ˢ Icc 0 T := by
+    rintro ⟨y, s⟩ ⟨-, hs1, hs2⟩
+    refine ⟨Set.mem_univ _, ?_, ?_⟩ <;> linarith [abs_lt.mp hqt]
+  have hgA : ∀ p ∈ A, c ≤ g p := by
+    rintro ⟨y, s⟩ ⟨hy, hs1, hs2⟩
+    have hp : dist (y, s) p0 < ρ := by
+      rw [Prod.dist_eq, max_lt_iff]
+      constructor
+      · refine (dist_pi_lt_iff (by positivity)).mpr fun m => ?_
+        have := hy m (Set.mem_univ m)
+        rw [Real.dist_eq, abs_lt]; constructor <;> linarith [this.1, this.2]
+      · rw [Real.dist_eq, abs_lt]; constructor <;> linarith [abs_lt.mp hqt]
+    have := hρg (hAsub ⟨hy, hs1, hs2⟩) hp
+    rw [Real.dist_eq, abs_lt] at this
+    simp only [hg]; linarith [this.1]
+  -- the integral
+  have hfd := faceData_hyp hz
+  have hFint := hfd.integrable_extP (fun _ => 0) hqi t
+  have hFnn : ∀ p, 0 ≤ extP i (fun _ => 0) (x - faceY i R p) (t - p.2) * g p := fun p =>
+    mul_nonneg (extP_zero_nonneg i (by rw [Pi.sub_apply, faceY_apply_self]; linarith) _)
+      (hz0 _ _ (faceY_apply_self i R p))
+  have hstep1 : ∫ p in A, extP i (fun _ => 0) (x - faceY i R p) (t - p.2) * g p ≤
+      hypPot i R T z x t := by
+    unfold hypPot pot
+    have := setIntegral_le_integral (s := A) hFint (Eventually.of_forall hFnn)
+    rwa [faceMeasure, Measure.restrict_restrict hAm, inter_eq_self_of_subset_left hAsub] at this
+  have hstep2 : c * ∫ p in A, extP i (fun _ => 0) (x - faceY i R p) (t - p.2) ≤
+      ∫ p in A, extP i (fun _ => 0) (x - faceY i R p) (t - p.2) * g p := by
+    rw [← integral_const_mul]
+    have hFintA : Integrable (fun p => extP i (fun _ => 0) (x - faceY i R p) (t - p.2) * g p)
+        (volume.restrict A) := by
+      have := hFint.restrict (s := A)
+      rwa [faceMeasure, Measure.restrict_restrict hAm, inter_eq_self_of_subset_left hAsub] at this
+    refine integral_mono_of_nonneg ?_ hFintA ?_
+    · exact Eventually.of_forall fun p =>
+        mul_nonneg hc0.le (extP_zero_nonneg i (by rw [Pi.sub_apply, faceY_apply_self]; linarith) _)
+    · filter_upwards [ae_restrict_mem hAm] with p hp
+      rw [mul_comm c]
+      exact mul_le_mul_of_nonneg_left (hgA p hp)
+        (extP_zero_nonneg i (by rw [Pi.sub_apply, faceY_apply_self]; linarith) _)
+  have hstep3 := face_mass_lower i R hqi p0.1 (t := t) hη0 hτ0 hu
+  -- combine
+  have hprod : (1 - δ) * (1 - δ) ≤ w ^ n * ∫ τ in (0 : ℝ)..τ0, bdryK (R - x i) τ :=
+    mul_le_mul hwn hM.le (by linarith) (pow_nonneg hw0 n)
+  have hfin : z0 - ε ≤ c * ((1 - δ) * (1 - δ)) := by
+    have h2 : c * ((1 - δ) * (1 - δ)) ≥ c * (1 - 2 * δ) := by
+      apply mul_le_mul_of_nonneg_left _ hc0.le; nlinarith
+    have h3 : c * (1 - 2 * δ) ≥ z0 - ε := by
+      have : c * δ ≤ z0 * δ := mul_le_mul_of_nonneg_right (by linarith) hδ0.le
+      have hzd : z0 * δ = ε / 4 := by rw [hδ]; field_simp
+      nlinarith
+    linarith
+  calc z0 - ε ≤ c * ((1 - δ) * (1 - δ)) := hfin
+    _ ≤ c * (w ^ n * ∫ τ in (0 : ℝ)..τ0, bdryK (R - x i) τ) :=
+        mul_le_mul_of_nonneg_left hprod hc0.le
+    _ ≤ c * ∫ p in A, extP i (fun _ => 0) (x - faceY i R p) (t - p.2) :=
+        mul_le_mul_of_nonneg_left hstep3 hc0.le
+    _ ≤ _ := hstep2
+    _ ≤ _ := hstep1
+
+end Hyperplane2
 
 end MathlibExt.GameTheory.MFGUniqueness
