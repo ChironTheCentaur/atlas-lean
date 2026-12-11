@@ -135,8 +135,14 @@ theorem errRate_tendsto (A B : ℝ) :
   simp only [errRate, div_eq_mul_inv]
   ring
 
+/-- The uniform bound on `ψ_R` (`R ≥ 1`). -/
+noncomputable def psiBound (d : ℕ) (A B C₀ : ℝ) : ℝ :=
+  2 * (2 * C₀) + 2 * (2 * d * B ^ 2) + 2 * (d * (52 * A * B + 8 * A * B ^ 2))
+
 /-- Fixed-time analysis of `ψ_R`: decomposition, uniform bound and limit as `R → ∞`. -/
-theorem fixedTime_psi {U1 U2 M1 M2 F1 F2 : (Fin d → ℝ) → ℝ} {B C₀ : ℝ}
+theorem fixedTime_psi {U1 U2 M1 M2 F1 F2 : (Fin d → ℝ) → ℝ} {B C₀ A : ℝ} (hA : 0 ≤ A)
+    (hcut : ∀ {R : ℝ}, 0 < R → ∀ i x, |pderiv i (cutoff (d := d) R) x| ≤ 4 * A / R ∧
+      |pderiv i (pderiv i (cutoff (d := d) R)) x| ≤ 18 * A / R ^ 2)
     (hU1 : ContDiff ℝ 2 U1) (hU2 : ContDiff ℝ 2 U2) (hM1 : ContDiff ℝ 2 M1)
     (hM2 : ContDiff ℝ 2 M2) (hF1 : Continuous F1) (hF2 : Continuous F2)
     (hUb1 : ∀ x, |U1 x| ≤ B) (hUb2 : ∀ x, |U2 x| ≤ B)
@@ -144,11 +150,10 @@ theorem fixedTime_psi {U1 U2 M1 M2 F1 F2 : (Fin d → ℝ) → ℝ} {B C₀ : �
     (hM1n : ∀ x, 0 ≤ M1 x) (hM2n : ∀ x, 0 ≤ M2 x) (hM1i : Integrable M1) (hM2i : Integrable M2)
     (hM1t : ∫ x, M1 x = 1) (hM2t : ∫ x, M2 x = 1)
     (hFb1 : ∀ x, |F1 x| ≤ C₀) (hFb2 : ∀ x, |F2 x| ≤ C₀) :
-    ∃ Cb, (∀ R, 1 ≤ R → |∫ x, energyRHS (cutoff R) U1 U2 M1 M2 F1 F2 x| ≤ Cb) ∧
+    (∀ R, 1 ≤ R → |∫ x, energyRHS (cutoff R) U1 U2 M1 M2 F1 F2 x| ≤ psiBound d A B C₀) ∧
       Tendsto (fun n : ℕ => ∫ x, energyRHS (cutoff ((n : ℝ) + 1)) U1 U2 M1 M2 F1 F2 x) atTop
         (𝓝 (-(∫ x, (M1 x - M2 x) * (F1 x - F2 x)) -
           ∫ x, ∑ i, (M1 x + M2 x) / 2 * (pderiv i U1 x - pderiv i U2 x) ^ 2)) := by
-  obtain ⟨A, hA, hcut⟩ := cutoff_deriv_bounds (d := d)
   have hB : 0 ≤ B := le_trans (abs_nonneg _) (hUb1 0)
   have hC₀ : 0 ≤ C₀ := le_trans (abs_nonneg _) (hFb1 0)
   set S : (Fin d → ℝ) → ℝ := fun x => M1 x + M2 x
@@ -263,8 +268,9 @@ theorem fixedTime_psi {U1 U2 M1 M2 F1 F2 : (Fin d → ℝ) → ℝ} {B C₀ : �
       (Eventually.of_forall fun x => ?_)).trans (by rw [integral_const_mul, hSint]; linarith)
     rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (cutoff_nonneg R x)]
     exact (mul_le_of_le_one_left (abs_nonneg _) (cutoff_le_one R x)).trans (hJb x)
-  refine ⟨2 * (2 * C₀) + 2 * (2 * d * B ^ 2) + 2 * (d * (52 * A * B + 8 * A * B ^ 2)), ?_, ?_⟩
+  refine ⟨?_, ?_⟩
   · intro R hR
+    rw [psiBound]
     have hR0 : 0 < R := by linarith
     rw [hsplit R hR0]
     have h3 := hEint R hR0
