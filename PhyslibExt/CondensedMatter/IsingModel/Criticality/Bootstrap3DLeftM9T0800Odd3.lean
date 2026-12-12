@@ -1,0 +1,1094 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM9T0800Core
+
+/-!
+# Mixed Odd Chunk 3 for `[0.515,0.516]x[1.398,1.3985]` (`P46-C2b-7`)
+
+Odd spins `ℓ ∈ [3..3]` for `m9t08_00` (`Λ = 11`).
+-/
+
+@[expose] public section
+
+namespace StatMech
+namespace Ising
+namespace Criticality
+namespace Bootstrap3D
+
+open Bootstrap
+
+private theorem m9t08_00_od3_0 :
+    m9t08_00_odBoxOk 3
+      ⟨256, 257, 64, 56, 15, 1, true⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_1 :
+    m9t08_00_odBoxOk 3
+      ⟨257, 259, 64, 56, 15, 1, true⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_2 :
+    m9t08_00_odBoxOk 3
+      ⟨259, 261, 64, 56, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_3 :
+    m9t08_00_odBoxOk 3
+      ⟨261, 263, 64, 56, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_4 :
+    m9t08_00_odBoxOk 3
+      ⟨263, 265, 64, 56, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_5 :
+    m9t08_00_odBoxOk 3
+      ⟨265, 267, 64, 56, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_6 :
+    m9t08_00_odBoxOk 3
+      ⟨267, 269, 64, 56, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_7 :
+    m9t08_00_odBoxOk 3
+      ⟨269, 271, 64, 56, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_8 :
+    m9t08_00_odBoxOk 3
+      ⟨271, 273, 64, 56, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_9 :
+    m9t08_00_odBoxOk 3
+      ⟨273, 275, 64, 56, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_10 :
+    m9t08_00_odBoxOk 3
+      ⟨275, 277, 64, 56, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_11 :
+    m9t08_00_odBoxOk 3
+      ⟨277, 279, 64, 56, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_12 :
+    m9t08_00_odBoxOk 3
+      ⟨279, 281, 64, 56, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_13 :
+    m9t08_00_odBoxOk 3
+      ⟨281, 283, 64, 56, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_14 :
+    m9t08_00_odBoxOk 3
+      ⟨283, 285, 64, 56, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_15 :
+    m9t08_00_odBoxOk 3
+      ⟨285, 287, 64, 56, 14, 1, true⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_16 :
+    m9t08_00_odBoxOk 3
+      ⟨287, 289, 64, 56, 15, 1, true⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_17 :
+    m9t08_00_odBoxOk 3
+      ⟨289, 290, 64, 56, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_18 :
+    m9t08_00_odBoxOk 3
+      ⟨290, 291, 64, 56, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_19 :
+    m9t08_00_odBoxOk 3
+      ⟨291, 292, 64, 56, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_20 :
+    m9t08_00_odBoxOk 3
+      ⟨292, 293, 64, 56, 16, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_21 :
+    m9t08_00_odBoxOk 3
+      ⟨586, 587, 128, 56, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_22 :
+    m9t08_00_odBoxOk 3
+      ⟨587, 588, 128, 56, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_23 :
+    m9t08_00_odBoxOk 3
+      ⟨588, 589, 128, 56, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_24 :
+    m9t08_00_odBoxOk 3
+      ⟨589, 590, 128, 56, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_25 :
+    m9t08_00_odBoxOk 3
+      ⟨590, 591, 128, 56, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_26 :
+    m9t08_00_odBoxOk 3
+      ⟨591, 593, 128, 56, 16, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_27 :
+    m9t08_00_odBoxOk 3
+      ⟨593, 595, 128, 56, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_28 :
+    m9t08_00_odBoxOk 3
+      ⟨595, 597, 128, 56, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_29 :
+    m9t08_00_odBoxOk 3
+      ⟨597, 599, 128, 56, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_30 :
+    m9t08_00_odBoxOk 3
+      ⟨599, 601, 128, 56, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_31 :
+    m9t08_00_odBoxOk 3
+      ⟨601, 603, 128, 56, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_32 :
+    m9t08_00_odBoxOk 3
+      ⟨603, 605, 128, 56, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_33 :
+    m9t08_00_odBoxOk 3
+      ⟨605, 607, 128, 56, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_34 :
+    m9t08_00_odBoxOk 3
+      ⟨607, 609, 128, 56, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_35 :
+    m9t08_00_odBoxOk 3
+      ⟨609, 611, 128, 56, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_36 :
+    m9t08_00_odBoxOk 3
+      ⟨611, 613, 128, 56, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_37 :
+    m9t08_00_odBoxOk 3
+      ⟨613, 615, 128, 56, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_38 :
+    m9t08_00_odBoxOk 3
+      ⟨615, 617, 128, 56, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_39 :
+    m9t08_00_odBoxOk 3
+      ⟨617, 621, 128, 56, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_40 :
+    m9t08_00_odBoxOk 3
+      ⟨621, 625, 128, 56, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_41 :
+    m9t08_00_odBoxOk 3
+      ⟨625, 629, 128, 56, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_42 :
+    m9t08_00_odBoxOk 3
+      ⟨629, 633, 128, 56, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_43 :
+    m9t08_00_odBoxOk 3
+      ⟨633, 637, 128, 56, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_44 :
+    m9t08_00_odBoxOk 3
+      ⟨637, 641, 128, 56, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_45 :
+    m9t08_00_odBoxOk 3
+      ⟨641, 645, 128, 55, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_46 :
+    m9t08_00_odBoxOk 3
+      ⟨645, 649, 128, 55, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_47 :
+    m9t08_00_odBoxOk 3
+      ⟨649, 653, 128, 55, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_48 :
+    m9t08_00_odBoxOk 3
+      ⟨653, 661, 128, 55, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_49 :
+    m9t08_00_odBoxOk 3
+      ⟨661, 669, 128, 55, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_50 :
+    m9t08_00_odBoxOk 3
+      ⟨669, 677, 128, 55, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_51 :
+    m9t08_00_odBoxOk 3
+      ⟨677, 685, 128, 55, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_52 :
+    m9t08_00_odBoxOk 3
+      ⟨685, 693, 128, 55, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_53 :
+    m9t08_00_odBoxOk 3
+      ⟨693, 701, 128, 55, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_54 :
+    m9t08_00_odBoxOk 3
+      ⟨701, 709, 128, 55, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_55 :
+    m9t08_00_odBoxOk 3
+      ⟨709, 717, 128, 55, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_56 :
+    m9t08_00_odBoxOk 3
+      ⟨717, 725, 128, 55, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_57 :
+    m9t08_00_odBoxOk 3
+      ⟨725, 733, 128, 55, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_58 :
+    m9t08_00_odBoxOk 3
+      ⟨733, 741, 128, 55, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_59 :
+    m9t08_00_odBoxOk 3
+      ⟨741, 749, 128, 55, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_60 :
+    m9t08_00_odBoxOk 3
+      ⟨749, 765, 128, 55, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_61 :
+    m9t08_00_odBoxOk 3
+      ⟨765, 781, 128, 55, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_62 :
+    m9t08_00_odBoxOk 3
+      ⟨781, 797, 128, 54, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_63 :
+    m9t08_00_odBoxOk 3
+      ⟨797, 813, 128, 54, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_64 :
+    m9t08_00_odBoxOk 3
+      ⟨813, 829, 128, 54, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_65 :
+    m9t08_00_odBoxOk 3
+      ⟨829, 845, 128, 54, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_66 :
+    m9t08_00_odBoxOk 3
+      ⟨845, 861, 128, 54, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_67 :
+    m9t08_00_odBoxOk 3
+      ⟨861, 877, 128, 54, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_68 :
+    m9t08_00_odBoxOk 3
+      ⟨877, 893, 128, 54, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_69 :
+    m9t08_00_odBoxOk 3
+      ⟨893, 909, 128, 54, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_70 :
+    m9t08_00_odBoxOk 3
+      ⟨909, 925, 128, 53, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_71 :
+    m9t08_00_odBoxOk 3
+      ⟨925, 941, 128, 53, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_72 :
+    m9t08_00_odBoxOk 3
+      ⟨941, 957, 128, 53, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_73 :
+    m9t08_00_odBoxOk 3
+      ⟨957, 973, 128, 53, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_74 :
+    m9t08_00_odBoxOk 3
+      ⟨973, 989, 128, 53, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_75 :
+    m9t08_00_odBoxOk 3
+      ⟨989, 1005, 128, 53, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_76 :
+    m9t08_00_odBoxOk 3
+      ⟨1005, 1021, 128, 53, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_77 :
+    m9t08_00_odBoxOk 3
+      ⟨1021, 1037, 128, 53, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_78 :
+    m9t08_00_odBoxOk 3
+      ⟨1037, 1053, 128, 52, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_79 :
+    m9t08_00_odBoxOk 3
+      ⟨1053, 1069, 128, 52, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_80 :
+    m9t08_00_odBoxOk 3
+      ⟨1069, 1085, 128, 52, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_81 :
+    m9t08_00_odBoxOk 3
+      ⟨1085, 1101, 128, 52, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_82 :
+    m9t08_00_odBoxOk 3
+      ⟨1101, 1117, 128, 52, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_83 :
+    m9t08_00_odBoxOk 3
+      ⟨1117, 1133, 128, 52, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_84 :
+    m9t08_00_odBoxOk 3
+      ⟨1133, 1149, 128, 52, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_85 :
+    m9t08_00_odBoxOk 3
+      ⟨1149, 1165, 128, 52, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_86 :
+    m9t08_00_odBoxOk 3
+      ⟨1165, 1181, 128, 51, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_87 :
+    m9t08_00_odBoxOk 3
+      ⟨1181, 1197, 128, 51, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_88 :
+    m9t08_00_odBoxOk 3
+      ⟨1197, 1213, 128, 51, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_89 :
+    m9t08_00_odBoxOk 3
+      ⟨1213, 1229, 128, 51, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_90 :
+    m9t08_00_odBoxOk 3
+      ⟨1229, 1245, 128, 51, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_91 :
+    m9t08_00_odBoxOk 3
+      ⟨1245, 1261, 128, 51, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_92 :
+    m9t08_00_odBoxOk 3
+      ⟨1261, 1277, 128, 51, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_93 :
+    m9t08_00_odBoxOk 3
+      ⟨1277, 1293, 128, 51, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_94 :
+    m9t08_00_odBoxOk 3
+      ⟨1293, 1309, 128, 50, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_95 :
+    m9t08_00_odBoxOk 3
+      ⟨1309, 1325, 128, 50, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_96 :
+    m9t08_00_odBoxOk 3
+      ⟨1325, 1341, 128, 50, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_97 :
+    m9t08_00_odBoxOk 3
+      ⟨1341, 1357, 128, 50, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_98 :
+    m9t08_00_odBoxOk 3
+      ⟨1357, 1373, 128, 50, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_99 :
+    m9t08_00_odBoxOk 3
+      ⟨1373, 1381, 128, 50, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_100 :
+    m9t08_00_odBoxOk 3
+      ⟨1381, 1389, 128, 50, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_101 :
+    m9t08_00_odBoxOk 3
+      ⟨1389, 1397, 128, 50, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_102 :
+    m9t08_00_odBoxOk 3
+      ⟨1397, 1405, 128, 50, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_103 :
+    m9t08_00_odBoxOk 3
+      ⟨1405, 1413, 128, 50, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_104 :
+    m9t08_00_odBoxOk 3
+      ⟨1413, 1421, 128, 49, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_105 :
+    m9t08_00_odBoxOk 3
+      ⟨1421, 1429, 128, 49, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_106 :
+    m9t08_00_odBoxOk 3
+      ⟨1429, 1437, 128, 49, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_107 :
+    m9t08_00_odBoxOk 3
+      ⟨1437, 1445, 128, 49, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_108 :
+    m9t08_00_odBoxOk 3
+      ⟨1445, 1453, 128, 49, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_109 :
+    m9t08_00_odBoxOk 3
+      ⟨1453, 1461, 128, 49, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_110 :
+    m9t08_00_odBoxOk 3
+      ⟨1461, 1465, 128, 49, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_111 :
+    m9t08_00_odBoxOk 3
+      ⟨1465, 1469, 128, 49, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_112 :
+    m9t08_00_odBoxOk 3
+      ⟨1469, 1473, 128, 49, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_113 :
+    m9t08_00_odBoxOk 3
+      ⟨1473, 1477, 128, 49, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_114 :
+    m9t08_00_odBoxOk 3
+      ⟨1477, 1481, 128, 49, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_115 :
+    m9t08_00_odBoxOk 3
+      ⟨1481, 1485, 128, 49, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_116 :
+    m9t08_00_odBoxOk 3
+      ⟨1485, 1489, 128, 49, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_117 :
+    m9t08_00_odBoxOk 3
+      ⟨1489, 1493, 128, 49, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_118 :
+    m9t08_00_odBoxOk 3
+      ⟨1493, 1497, 128, 49, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_119 :
+    m9t08_00_odBoxOk 3
+      ⟨1497, 1501, 128, 49, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_120 :
+    m9t08_00_odBoxOk 3
+      ⟨1501, 1505, 128, 49, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_121 :
+    m9t08_00_odBoxOk 3
+      ⟨1505, 1509, 128, 49, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_122 :
+    m9t08_00_odBoxOk 3
+      ⟨1509, 1513, 128, 49, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_123 :
+    m9t08_00_odBoxOk 3
+      ⟨1513, 1517, 128, 49, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_124 :
+    m9t08_00_odBoxOk 3
+      ⟨1517, 1521, 128, 49, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_125 :
+    m9t08_00_odBoxOk 3
+      ⟨1521, 1525, 128, 49, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_126 :
+    m9t08_00_odBoxOk 3
+      ⟨1525, 1529, 128, 49, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_127 :
+    m9t08_00_odBoxOk 3
+      ⟨1529, 1533, 128, 49, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_128 :
+    m9t08_00_odBoxOk 3
+      ⟨1533, 1537, 128, 49, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_129 :
+    m9t08_00_odBoxOk 3
+      ⟨1537, 1541, 128, 48, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_130 :
+    m9t08_00_odBoxOk 3
+      ⟨1541, 1545, 128, 48, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_131 :
+    m9t08_00_odBoxOk 3
+      ⟨1545, 1553, 128, 48, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_132 :
+    m9t08_00_odBoxOk 3
+      ⟨1553, 1561, 128, 48, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_133 :
+    m9t08_00_odBoxOk 3
+      ⟨1561, 1569, 128, 48, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_134 :
+    m9t08_00_odBoxOk 3
+      ⟨1569, 1577, 128, 48, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_135 :
+    m9t08_00_odBoxOk 3
+      ⟨1577, 1585, 128, 48, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_136 :
+    m9t08_00_odBoxOk 3
+      ⟨1585, 1593, 128, 48, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_137 :
+    m9t08_00_odBoxOk 3
+      ⟨1593, 1601, 128, 48, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_138 :
+    m9t08_00_odBoxOk 3
+      ⟨1601, 1609, 128, 48, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_139 :
+    m9t08_00_odBoxOk 3
+      ⟨1609, 1617, 128, 48, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_140 :
+    m9t08_00_odBoxOk 3
+      ⟨1617, 1625, 128, 48, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_141 :
+    m9t08_00_odBoxOk 3
+      ⟨1625, 1641, 128, 48, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_142 :
+    m9t08_00_odBoxOk 3
+      ⟨1641, 1657, 128, 48, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_143 :
+    m9t08_00_odBoxOk 3
+      ⟨1657, 1673, 128, 48, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_144 :
+    m9t08_00_odBoxOk 3
+      ⟨1673, 1689, 128, 47, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_145 :
+    m9t08_00_odBoxOk 3
+      ⟨1689, 1705, 128, 47, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_146 :
+    m9t08_00_odBoxOk 3
+      ⟨1705, 1721, 128, 47, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_147 :
+    m9t08_00_odBoxOk 3
+      ⟨1721, 1737, 128, 47, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_148 :
+    m9t08_00_odBoxOk 3
+      ⟨1737, 1753, 128, 47, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_149 :
+    m9t08_00_odBoxOk 3
+      ⟨1753, 1769, 128, 47, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_150 :
+    m9t08_00_odBoxOk 3
+      ⟨1769, 1785, 128, 47, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_151 :
+    m9t08_00_odBoxOk 3
+      ⟨1785, 1801, 128, 47, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_152 :
+    m9t08_00_odBoxOk 3
+      ⟨1801, 1833, 128, 46, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_153 :
+    m9t08_00_odBoxOk 3
+      ⟨1833, 1865, 128, 46, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_154 :
+    m9t08_00_odBoxOk 3
+      ⟨1865, 1897, 128, 46, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_155 :
+    m9t08_00_odBoxOk 3
+      ⟨1897, 1929, 128, 46, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_156 :
+    m9t08_00_odBoxOk 3
+      ⟨1929, 1961, 128, 45, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_157 :
+    m9t08_00_odBoxOk 3
+      ⟨1961, 1993, 128, 45, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_158 :
+    m9t08_00_odBoxOk 3
+      ⟨1993, 2025, 128, 45, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_159 :
+    m9t08_00_odBoxOk 3
+      ⟨2025, 2057, 128, 45, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_160 :
+    m9t08_00_odBoxOk 3
+      ⟨2057, 2089, 128, 44, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_161 :
+    m9t08_00_odBoxOk 3
+      ⟨2089, 2121, 128, 44, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_162 :
+    m9t08_00_odBoxOk 3
+      ⟨2121, 2153, 128, 44, 9, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_163 :
+    m9t08_00_odBoxOk 3
+      ⟨2153, 2185, 128, 44, 7, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_164 :
+    m9t08_00_odBoxOk 3
+      ⟨2185, 2249, 128, 43, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_165 :
+    m9t08_00_odBoxOk 3
+      ⟨2249, 2313, 128, 43, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_166 :
+    m9t08_00_odBoxOk 3
+      ⟨2313, 2377, 128, 42, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_167 :
+    m9t08_00_odBoxOk 3
+      ⟨2377, 2441, 128, 42, 7, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_168 :
+    m9t08_00_odBoxOk 3
+      ⟨2441, 2505, 128, 41, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_169 :
+    m9t08_00_odBoxOk 3
+      ⟨2505, 2569, 128, 41, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_170 :
+    m9t08_00_odBoxOk 3
+      ⟨2569, 2633, 128, 40, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_171 :
+    m9t08_00_odBoxOk 3
+      ⟨2633, 2697, 128, 40, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_172 :
+    m9t08_00_odBoxOk 3
+      ⟨2697, 2761, 128, 39, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_173 :
+    m9t08_00_odBoxOk 3
+      ⟨2761, 2825, 128, 39, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_174 :
+    m9t08_00_odBoxOk 3
+      ⟨2825, 2889, 128, 38, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_175 :
+    m9t08_00_odBoxOk 3
+      ⟨2889, 2953, 128, 38, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_176 :
+    m9t08_00_odBoxOk 3
+      ⟨2953, 3017, 128, 37, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_177 :
+    m9t08_00_odBoxOk 3
+      ⟨3017, 3145, 128, 37, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_178 :
+    m9t08_00_odBoxOk 3
+      ⟨3145, 3273, 128, 36, 7, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_179 :
+    m9t08_00_odBoxOk 3
+      ⟨3273, 3401, 128, 35, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_180 :
+    m9t08_00_odBoxOk 3
+      ⟨3401, 3529, 128, 34, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_181 :
+    m9t08_00_odBoxOk 3
+      ⟨3529, 3657, 128, 33, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_182 :
+    m9t08_00_odBoxOk 3
+      ⟨3657, 3785, 128, 32, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_183 :
+    m9t08_00_odBoxOk 3
+      ⟨3785, 3913, 128, 31, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_184 :
+    m9t08_00_odBoxOk 3
+      ⟨3913, 4041, 128, 30, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_185 :
+    m9t08_00_odBoxOk 3
+      ⟨4041, 4169, 128, 29, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_186 :
+    m9t08_00_odBoxOk 3
+      ⟨4169, 4297, 128, 28, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_187 :
+    m9t08_00_odBoxOk 3
+      ⟨4297, 4425, 128, 27, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_188 :
+    m9t08_00_odBoxOk 3
+      ⟨4425, 4553, 128, 26, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_189 :
+    m9t08_00_odBoxOk 3
+      ⟨4553, 4681, 128, 25, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_190 :
+    m9t08_00_odBoxOk 3
+      ⟨4681, 4809, 128, 24, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_191 :
+    m9t08_00_odBoxOk 3
+      ⟨4809, 5065, 128, 23, 7, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_192 :
+    m9t08_00_odBoxOk 3
+      ⟨5065, 5321, 128, 21, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_193 :
+    m9t08_00_odBoxOk 3
+      ⟨5321, 5577, 128, 19, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_194 :
+    m9t08_00_odBoxOk 3
+      ⟨5577, 5833, 128, 17, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_195 :
+    m9t08_00_odBoxOk 3
+      ⟨5833, 6089, 128, 15, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_196 :
+    m9t08_00_odBoxOk 3
+      ⟨6089, 6345, 128, 13, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_197 :
+    m9t08_00_odBoxOk 3
+      ⟨6345, 6601, 128, 11, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_198 :
+    m9t08_00_odBoxOk 3
+      ⟨6601, 6857, 128, 9, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_199 :
+    m9t08_00_odBoxOk 3
+      ⟨6857, 7113, 128, 7, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_200 :
+    m9t08_00_odBoxOk 3
+      ⟨7113, 7369, 128, 5, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_201 :
+    m9t08_00_odBoxOk 3
+      ⟨7369, 7680, 128, 3, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t08_00_od3_ok_s0 {rest : List OddFastBox}
+    (hr : checkOddSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m9t08_00_pPos m9t08_00_pNeg m9t08_00_pPosCol m9t08_00_pNegCol
+      1030 1032 2796 2797 2000 3
+      60 1
+      749 128 rest = true) :
+    checkOddSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m9t08_00_pPos m9t08_00_pNeg m9t08_00_pPosCol m9t08_00_pNegCol
+      1030 1032 2796 2797 2000 3
+      60 1
+      4 1 (m9t08_00_od3_boxes_c0 ++ rest) = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_6 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_7 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_8 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_9 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_10 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_11 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_12 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_13 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_14 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_15 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_16 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_17 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_18 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_19 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_20 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_21 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_22 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_23 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_24 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_25 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_26 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_27 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_28 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_29 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_30 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_31 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_32 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_33 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_34 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_35 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_36 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_37 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_38 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_39 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_40 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_41 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_42 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_43 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_44 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_45 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_46 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_47 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_48 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_49 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_50 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_51 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_52 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_53 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_54 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_55 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_56 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_57 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_58 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_59 <|
+  hr
+private theorem m9t08_00_od3_ok_s1 {rest : List OddFastBox}
+    (hr : checkOddSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m9t08_00_pPos m9t08_00_pNeg m9t08_00_pPosCol m9t08_00_pNegCol
+      1030 1032 2796 2797 2000 3
+      60 1
+      1501 128 rest = true) :
+    checkOddSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m9t08_00_pPos m9t08_00_pNeg m9t08_00_pPosCol m9t08_00_pNegCol
+      1030 1032 2796 2797 2000 3
+      60 1
+      749 128 (m9t08_00_od3_boxes_c1 ++ rest) = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_60 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_61 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_62 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_63 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_64 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_65 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_66 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_67 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_68 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_69 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_70 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_71 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_72 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_73 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_74 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_75 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_76 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_77 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_78 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_79 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_80 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_81 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_82 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_83 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_84 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_85 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_86 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_87 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_88 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_89 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_90 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_91 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_92 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_93 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_94 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_95 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_96 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_97 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_98 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_99 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_100 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_101 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_102 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_103 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_104 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_105 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_106 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_107 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_108 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_109 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_110 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_111 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_112 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_113 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_114 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_115 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_116 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_117 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_118 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_119 <|
+  hr
+private theorem m9t08_00_od3_ok_s2 {rest : List OddFastBox}
+    (hr : checkOddSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m9t08_00_pPos m9t08_00_pNeg m9t08_00_pPosCol m9t08_00_pNegCol
+      1030 1032 2796 2797 2000 3
+      60 1
+      3401 128 rest = true) :
+    checkOddSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m9t08_00_pPos m9t08_00_pNeg m9t08_00_pPosCol m9t08_00_pNegCol
+      1030 1032 2796 2797 2000 3
+      60 1
+      1501 128 (m9t08_00_od3_boxes_c2 ++ rest) = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_120 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_121 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_122 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_123 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_124 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_125 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_126 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_127 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_128 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_129 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_130 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_131 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_132 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_133 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_134 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_135 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_136 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_137 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_138 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_139 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_140 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_141 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_142 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_143 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_144 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_145 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_146 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_147 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_148 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_149 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_150 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_151 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_152 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_153 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_154 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_155 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_156 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_157 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_158 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_159 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_160 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_161 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_162 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_163 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_164 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_165 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_166 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_167 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_168 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_169 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_170 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_171 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_172 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_173 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_174 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_175 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_176 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_177 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_178 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_179 <|
+  hr
+private theorem m9t08_00_od3_ok_last :
+    checkOddSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m9t08_00_pPos m9t08_00_pNeg m9t08_00_pPosCol m9t08_00_pNegCol
+      1030 1032 2796 2797 2000 3
+      60 1
+      3401 128 m9t08_00_od3_boxes_c3 = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_180 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_181 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_182 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_183 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_184 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_185 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_186 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_187 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_188 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_189 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_190 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_191 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_192 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_193 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_194 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_195 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_196 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_197 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_198 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_199 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_200 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t08_00_od3_201 <|
+  checkOddSpinBoxesFast_nil (by decide)
+theorem m9t08_00_od3_ok :
+    checkOddSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m9t08_00_pPos m9t08_00_pNeg m9t08_00_pPosCol m9t08_00_pNegCol
+      1030 1032 2796 2797 2000 3
+      60 1
+      4 1 m9t08_00_od3_boxes = true :=
+  m9t08_00_od3_ok_s0 <|
+  m9t08_00_od3_ok_s1 <|
+  m9t08_00_od3_ok_s2 <|
+  m9t08_00_od3_ok_last
+
+
+end Bootstrap3D
+end Criticality
+end Ising
+end StatMech
