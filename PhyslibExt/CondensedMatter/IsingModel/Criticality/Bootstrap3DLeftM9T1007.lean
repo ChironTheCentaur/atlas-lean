@@ -1,0 +1,175 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM9T1007Core
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM9T1007Cone
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM9T1007Even
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM9T1007Odd0
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM9T1007Odd1
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM9T1007Odd2
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM9T1007Odd3
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM9T1007Odd4
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM9T1007Odd5
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM9T1007Odd6
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM9T1007Odd7
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM9T1007Odd8
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM9T1007Odd9
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM9T1007Odd10
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM9T1007Odd11
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM9T1007Odd12
+
+/-!
+# Mixed Odd (Final) for `[0.516,0.517]x[1.4035,1.404]` (`P46-C2b-7`)
+
+Odd spins `ℓ ∈ [44..46]` for `m9t10_07` (`Λ = 11`).
+-/
+
+@[expose] public section
+
+namespace StatMech
+namespace Ising
+namespace Criticality
+namespace Bootstrap3D
+
+open Bootstrap
+
+private theorem m9t10_07_od44_0 :
+    m9t10_07_odBoxOk 44
+      ⟨90, 91, 2, 3, 3, 0, true⟩ = true := by
+  decide +kernel
+private theorem m9t10_07_od44_1 :
+    m9t10_07_odBoxOk 44
+      ⟨91, 92, 2, 3, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t10_07_od44_2 :
+    m9t10_07_odBoxOk 44
+      ⟨46, 47, 1, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t10_07_od44_3 :
+    m9t10_07_odBoxOk 44
+      ⟨47, 48, 1, 1, 1, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t10_07_od44_ok :
+    checkOddSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m9t10_07_pPos m9t10_07_pNeg m9t10_07_pPosCol m9t10_07_pNegCol
+      1032 1034 2807 2808 2000 44
+      48 1 45 1 m9t10_07_od44_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t10_07_od44_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t10_07_od44_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t10_07_od44_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t10_07_od44_3 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem m9t10_07_od45_0 :
+    m9t10_07_odBoxOk 45
+      ⟨92, 93, 2, 2, 2, 0, true⟩ = true := by
+  decide +kernel
+private theorem m9t10_07_od45_1 :
+    m9t10_07_odBoxOk 45
+      ⟨93, 94, 2, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t10_07_od45_2 :
+    m9t10_07_odBoxOk 45
+      ⟨47, 48, 1, 1, 1, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t10_07_od45_ok :
+    checkOddSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m9t10_07_pPos m9t10_07_pNeg m9t10_07_pPosCol m9t10_07_pNegCol
+      1032 1034 2807 2808 2000 45
+      48 1 46 1 m9t10_07_od45_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t10_07_od45_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t10_07_od45_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t10_07_od45_2 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem m9t10_07_od46_0 :
+    m9t10_07_odBoxOk 46
+      ⟨94, 95, 2, 2, 2, 0, true⟩ = true := by
+  decide +kernel
+private theorem m9t10_07_od46_1 :
+    m9t10_07_odBoxOk 46
+      ⟨95, 96, 2, 1, 1, 0, false⟩ = true := by
+  decide +kernel
+private theorem m9t10_07_od46_ok :
+    checkOddSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m9t10_07_pPos m9t10_07_pNeg m9t10_07_pPosCol m9t10_07_pNegCol
+      1032 1034 2807 2808 2000 46
+      48 1 47 1 m9t10_07_od46_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t10_07_od46_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m9t10_07_od46_1 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+private theorem m9t10_07_odd_ok :
+    checkOddContinuumFast s35_scale 11 s35_sqrt2I
+      m9t10_07_pPos m9t10_07_pNeg m9t10_07_pPosCol m9t10_07_pNegCol
+      1032 1034 2807 2808 2000
+      48 1 m9t10_07_oddSpins = true := by
+  refine checkOddContinuumFast_of_spins (by decide) fun ℓ hℓ => ?_
+  match ℓ with
+  | 0 => exact m9t10_07_od0_ok
+  | 1 => exact m9t10_07_od1_ok
+  | 2 => exact m9t10_07_od2_ok
+  | 3 => exact m9t10_07_od3_ok
+  | 4 => exact m9t10_07_od4_ok
+  | 5 => exact m9t10_07_od5_ok
+  | 6 => exact m9t10_07_od6_ok
+  | 7 => exact m9t10_07_od7_ok
+  | 8 => exact m9t10_07_od8_ok
+  | 9 => exact m9t10_07_od9_ok
+  | 10 => exact m9t10_07_od10_ok
+  | 11 => exact m9t10_07_od11_ok
+  | 12 => exact m9t10_07_od12_ok
+  | 13 => exact m9t10_07_od13_ok
+  | 14 => exact m9t10_07_od14_ok
+  | 15 => exact m9t10_07_od15_ok
+  | 16 => exact m9t10_07_od16_ok
+  | 17 => exact m9t10_07_od17_ok
+  | 18 => exact m9t10_07_od18_ok
+  | 19 => exact m9t10_07_od19_ok
+  | 20 => exact m9t10_07_od20_ok
+  | 21 => exact m9t10_07_od21_ok
+  | 22 => exact m9t10_07_od22_ok
+  | 23 => exact m9t10_07_od23_ok
+  | 24 => exact m9t10_07_od24_ok
+  | 25 => exact m9t10_07_od25_ok
+  | 26 => exact m9t10_07_od26_ok
+  | 27 => exact m9t10_07_od27_ok
+  | 28 => exact m9t10_07_od28_ok
+  | 29 => exact m9t10_07_od29_ok
+  | 30 => exact m9t10_07_od30_ok
+  | 31 => exact m9t10_07_od31_ok
+  | 32 => exact m9t10_07_od32_ok
+  | 33 => exact m9t10_07_od33_ok
+  | 34 => exact m9t10_07_od34_ok
+  | 35 => exact m9t10_07_od35_ok
+  | 36 => exact m9t10_07_od36_ok
+  | 37 => exact m9t10_07_od37_ok
+  | 38 => exact m9t10_07_od38_ok
+  | 39 => exact m9t10_07_od39_ok
+  | 40 => exact m9t10_07_od40_ok
+  | 41 => exact m9t10_07_od41_ok
+  | 42 => exact m9t10_07_od42_ok
+  | 43 => exact m9t10_07_od43_ok
+  | 44 => exact m9t10_07_od44_ok
+  | 45 => exact m9t10_07_od45_ok
+  | 46 => exact m9t10_07_od46_ok
+  | _ + 47 => simp [m9t10_07_oddSpins] at hℓ
+
+theorem m9t10_07_excluded.{u, v} {ds de : ℝ}
+    (hs0 : (1032 : ℝ) / 2000 ≤ ds) (hs1 : ds ≤ (1034 : ℝ) / 2000)
+    (he0 : (2807 : ℝ) / 2000 ≤ de) (he1 : de ≤ (2808 : ℝ) / 2000) :
+    ¬ isingMixedODE.{u, v} 11 (by decide) ds de :=
+  m9t10_07_excluded_of_parts
+    m9t10_07_coneE_ok m9t10_07_coneP_ok m9t10_07_coneN_ok
+    m9t10_07_even_ok
+    m9t10_07_odd_ok hs0 hs1 he0 he1
+
+end Bootstrap3D
+end Criticality
+end Ising
+end StatMech
