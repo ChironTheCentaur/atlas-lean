@@ -22,9 +22,9 @@ Assembles the KD-tree tile covers of `Bootstrap3DTopSlabGlue`, `Bootstrap3DBotto
 `Bootstrap3DLeftSlabGlue` into the three slab exclusions that `isingIslandBoxPDE_enclosure`
 needs, for the `Λ = 15` PDE-route island system `isingIslandSysPDE (isingMixedODE 15)`.
 
-The pure-kernel tiles landed so far (856 tile theorems) cover every part of the
+The pure-kernel tiles landed so far (939 tile theorems) cover every part of the
 three slabs except the cells below: the top slab is fully covered, the bottom slab has
-9 uncovered cells and the left slab 40. Each cell is one field of `BottomSlabHoles` or
+9 uncovered cells and the left slab 35. Each cell is one field of `BottomSlabHoles` or
 `LeftSlabHoles` (emitted with the glue), stating that the `Λ = 15` mixed system has no solution
 there; `IslandHoles` bundles the two and the closure is proved from it, with no other
 assumption. Each tile push shrinks or removes cells when the glue is re-emitted, and once no
@@ -41,46 +41,41 @@ cell is left `isingIsland_enclosure_of_holes` becomes unconditional.
 | `BottomSlabHoles.hole6` | `[5177/10000, 324/625]` | `[2767/2000, 174/125]` |
 | `BottomSlabHoles.hole7` | `[5177/10000, 324/625]` | `[174/125, 557/400]` |
 | `BottomSlabHoles.hole8` | `[5177/10000, 324/625]` | `[2793/2000, 7/5]` |
-| `LeftSlabHoles.hole0` | `[253/500, 509/1000]` | `[49/40, 499/400]` |
+| `LeftSlabHoles.hole0` | `[253/500, 509/1000]` | `[491/400, 31/25]` |
 | `LeftSlabHoles.hole1` | `[253/500, 509/1000]` | `[1007/800, 127/100]` |
-| `LeftSlabHoles.hole2` | `[253/500, 509/1000]` | `[23/20, 971/800]` |
-| `LeftSlabHoles.hole3` | `[509/1000, 64/125]` | `[23/20, 971/800]` |
-| `LeftSlabHoles.hole4` | `[253/500, 509/1000]` | `[971/800, 49/40]` |
-| `LeftSlabHoles.hole5` | `[509/1000, 64/125]` | `[971/800, 49/40]` |
-| `LeftSlabHoles.hole6` | `[64/125, 1027/2000]` | `[971/800, 49/40]` |
-| `LeftSlabHoles.hole7` | `[253/500, 509/1000]` | `[499/400, 1007/800]` |
-| `LeftSlabHoles.hole8` | `[509/1000, 64/125]` | `[499/400, 1007/800]` |
-| `LeftSlabHoles.hole9` | `[64/125, 1027/2000]` | `[499/400, 1007/800]` |
-| `LeftSlabHoles.hole10` | `[509/1000, 1021/2000]` | `[31/25, 499/400]` |
-| `LeftSlabHoles.hole11` | `[509/1000, 1021/2000]` | `[129/100, 133/100]` |
-| `LeftSlabHoles.hole12` | `[509/1000, 64/125]` | `[1007/800, 129/100]` |
-| `LeftSlabHoles.hole13` | `[509/1000, 64/125]` | `[49/40, 123/100]` |
-| `LeftSlabHoles.hole14` | `[64/125, 1027/2000]` | `[49/40, 123/100]` |
-| `LeftSlabHoles.hole15` | `[1021/2000, 64/125]` | `[129/100, 53/40]` |
-| `LeftSlabHoles.hole16` | `[1021/2000, 64/125]` | `[123/100, 31/25]` |
-| `LeftSlabHoles.hole17` | `[1021/2000, 64/125]` | `[31/25, 499/400]` |
-| `LeftSlabHoles.hole18` | `[64/125, 1027/2000]` | `[123/100, 499/400]` |
-| `LeftSlabHoles.hole19` | `[64/125, 1027/2000]` | `[121/100, 971/800]` |
-| `LeftSlabHoles.hole20` | `[64/125, 1027/2000]` | `[1007/800, 257/200]` |
-| `LeftSlabHoles.hole21` | `[64/125, 103/200]` | `[129/100, 133/100]` |
-| `LeftSlabHoles.hole22` | `[64/125, 103/200]` | `[6/5, 121/100]` |
-| `LeftSlabHoles.hole23` | `[103/200, 2063/4000]` | `[6/5, 121/100]` |
-| `LeftSlabHoles.hole24` | `[1027/2000, 103/200]` | `[63/50, 32/25]` |
-| `LeftSlabHoles.hole25` | `[1027/2000, 103/200]` | `[32/25, 257/200]` |
-| `LeftSlabHoles.hole26` | `[103/200, 129/250]` | `[32/25, 257/200]` |
-| `LeftSlabHoles.hole27` | `[103/200, 2063/4000]` | `[121/100, 969/800]` |
-| `LeftSlabHoles.hole28` | `[103/200, 129/250]` | `[1007/800, 51/40]` |
-| `LeftSlabHoles.hole29` | `[103/200, 129/250]` | `[347/250, 139/100]` |
-| `LeftSlabHoles.hole30` | `[103/200, 129/250]` | `[174/125, 557/400]` |
-| `LeftSlabHoles.hole31` | `[103/200, 129/250]` | `[697/500, 351/250]` |
-| `LeftSlabHoles.hole32` | `[103/200, 517/1000]` | `[969/800, 1007/800]` |
-| `LeftSlabHoles.hole33` | `[103/200, 517/1000]` | `[257/200, 271/200]` |
-| `LeftSlabHoles.hole34` | `[2063/4000, 517/1000]` | `[6/5, 969/800]` |
-| `LeftSlabHoles.hole35` | `[129/250, 1033/2000]` | `[1379/1000, 4417/3200]` |
-| `LeftSlabHoles.hole36` | `[129/250, 517/1000]` | `[1007/800, 32/25]` |
-| `LeftSlabHoles.hole37` | `[129/250, 517/1000]` | `[4427/3200, 277/200]` |
-| `LeftSlabHoles.hole38` | `[129/250, 517/1000]` | `[693/500, 2781/2000]` |
-| `LeftSlabHoles.hole39` | `[129/250, 517/1000]` | `[1391/1000, 351/250]` |
+| `LeftSlabHoles.hole2` | `[253/500, 509/1000]` | `[23/20, 6/5]` |
+| `LeftSlabHoles.hole3` | `[509/1000, 64/125]` | `[23/20, 6/5]` |
+| `LeftSlabHoles.hole4` | `[253/500, 509/1000]` | `[6/5, 491/400]` |
+| `LeftSlabHoles.hole5` | `[509/1000, 64/125]` | `[6/5, 491/400]` |
+| `LeftSlabHoles.hole6` | `[64/125, 1027/2000]` | `[6/5, 491/400]` |
+| `LeftSlabHoles.hole7` | `[253/500, 509/1000]` | `[31/25, 1007/800]` |
+| `LeftSlabHoles.hole8` | `[509/1000, 64/125]` | `[31/25, 1007/800]` |
+| `LeftSlabHoles.hole9` | `[64/125, 1027/2000]` | `[31/25, 1007/800]` |
+| `LeftSlabHoles.hole10` | `[509/1000, 1021/2000]` | `[491/400, 123/100]` |
+| `LeftSlabHoles.hole11` | `[509/1000, 1021/2000]` | `[2063/1600, 133/100]` |
+| `LeftSlabHoles.hole12` | `[509/1000, 64/125]` | `[2051/1600, 2063/1600]` |
+| `LeftSlabHoles.hole13` | `[509/1000, 64/125]` | `[1007/800, 2051/1600]` |
+| `LeftSlabHoles.hole14` | `[64/125, 1027/2000]` | `[1007/800, 2051/1600]` |
+| `LeftSlabHoles.hole15` | `[1021/2000, 64/125]` | `[2063/1600, 53/40]` |
+| `LeftSlabHoles.hole16` | `[1021/2000, 64/125]` | `[491/400, 31/25]` |
+| `LeftSlabHoles.hole17` | `[64/125, 1027/2000]` | `[491/400, 31/25]` |
+| `LeftSlabHoles.hole18` | `[64/125, 1027/2000]` | `[2051/1600, 257/200]` |
+| `LeftSlabHoles.hole19` | `[64/125, 103/200]` | `[129/100, 133/100]` |
+| `LeftSlabHoles.hole20` | `[1027/2000, 103/200]` | `[6/5, 121/100]` |
+| `LeftSlabHoles.hole21` | `[1027/2000, 103/200]` | `[63/50, 257/200]` |
+| `LeftSlabHoles.hole22` | `[103/200, 129/250]` | `[1007/800, 51/40]` |
+| `LeftSlabHoles.hole23` | `[103/200, 129/250]` | `[32/25, 1029/800]` |
+| `LeftSlabHoles.hole24` | `[103/200, 129/250]` | `[349/250, 2793/2000]` |
+| `LeftSlabHoles.hole25` | `[103/200, 129/250]` | `[1397/1000, 7/5]` |
+| `LeftSlabHoles.hole26` | `[103/200, 517/1000]` | `[6/5, 1007/800]` |
+| `LeftSlabHoles.hole27` | `[103/200, 517/1000]` | `[1029/800, 271/200]` |
+| `LeftSlabHoles.hole28` | `[103/200, 517/1000]` | `[347/250, 139/100]` |
+| `LeftSlabHoles.hole29` | `[103/200, 517/1000]` | `[701/500, 351/250]` |
+| `LeftSlabHoles.hole30` | `[129/250, 1033/2000]` | `[1379/1000, 4417/3200]` |
+| `LeftSlabHoles.hole31` | `[129/250, 517/1000]` | `[1007/800, 32/25]` |
+| `LeftSlabHoles.hole32` | `[129/250, 517/1000]` | `[257/200, 1029/800]` |
+| `LeftSlabHoles.hole33` | `[129/250, 517/1000]` | `[4427/3200, 277/200]` |
+| `LeftSlabHoles.hole34` | `[129/250, 517/1000]` | `[349/250, 7/5]` |
 
 ## 2. Main results
 
