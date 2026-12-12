@@ -58,40 +58,47 @@ example :
 that system. -/
 example :
     SlabExcluded isingCenterPoint (517 / 1000) (10347 / 20000) (2767 / 2000) (174 / 125) ∧
-      SlabExcluded isingCenterPoint (517 / 1000) (5177 / 10000) (349 / 250) (7 / 5) ∧
-      SlabExcluded isingCenterPoint (517 / 1000) (324 / 625) (6 / 5) (33 / 25) ∧
+      SlabExcluded isingCenterPoint (517 / 1000) (5177 / 10000) (349 / 250) (2793 / 2000) ∧
+      SlabExcluded isingCenterPoint (517 / 1000) (324 / 625) (6 / 5) (627 / 500) ∧
+      SlabExcluded isingCenterPoint (517 / 1000) (324 / 625) (63 / 50) (33 / 25) ∧
       SlabExcluded isingCenterPoint (517 / 1000) (324 / 625) (33 / 25) (11 / 8) ∧
+      SlabExcluded isingCenterPoint (517 / 1000) (324 / 625) (2793 / 2000) (7 / 5) ∧
       SlabExcluded isingCenterPoint (10347 / 20000) (5177 / 10000) (33187 / 24000) (174 / 125) ∧
       SlabExcluded isingCenterPoint (5177 / 10000) (324 / 625) (2767 / 2000) (174 / 125) ∧
       SlabExcluded isingCenterPoint (5177 / 10000) (324 / 625) (174 / 125) (557 / 400) ∧
-      SlabExcluded isingCenterPoint (5177 / 10000) (324 / 625) (2793 / 2000) (7 / 5) ∧
-      SlabExcluded isingCenterPoint (253 / 500) (5089 / 10000) (999 / 800) (127 / 100) ∧
+      SlabExcluded isingCenterPoint (253 / 500) (5089 / 10000) (5 / 4) (127 / 100) ∧
       SlabExcluded isingCenterPoint (253 / 500) (509 / 1000) (23 / 20) (6 / 5) ∧
       SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (23 / 20) (6 / 5) ∧
-      SlabExcluded isingCenterPoint (253 / 500) (509 / 1000) (6 / 5) (999 / 800) ∧
-      SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (6 / 5) (31 / 25) ∧
-      SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (31 / 25) (999 / 800) ∧
-      SlabExcluded isingCenterPoint (64 / 125) (1027 / 2000) (6 / 5) (999 / 800) ∧
-      SlabExcluded isingCenterPoint (5089 / 10000) (509 / 1000) (1007 / 800) (127 / 100) ∧
-      SlabExcluded isingCenterPoint (5089 / 10000) (509 / 1000) (999 / 800) (1007 / 800) ∧
-      SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (999 / 800) (1007 / 800) ∧
-      SlabExcluded isingCenterPoint (64 / 125) (1027 / 2000) (999 / 800) (1007 / 800) ∧
-      SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (1007 / 800) (133 / 100) ∧
-      SlabExcluded isingCenterPoint (64 / 125) (1027 / 2000) (1007 / 800) (257 / 200) ∧
+      SlabExcluded isingCenterPoint (253 / 500) (509 / 1000) (6 / 5) (123 / 100) ∧
+      SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (6 / 5) (123 / 100) ∧
+      SlabExcluded isingCenterPoint (64 / 125) (2053 / 4000) (6 / 5) (123 / 100) ∧
+      SlabExcluded isingCenterPoint (253 / 500) (509 / 1000) (123 / 100) (5 / 4) ∧
+      SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (123 / 100) (31 / 25) ∧
+      SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (31 / 25) (5 / 4) ∧
+      SlabExcluded isingCenterPoint (64 / 125) (1027 / 2000) (123 / 100) (5 / 4) ∧
+      SlabExcluded isingCenterPoint (5089 / 10000) (509 / 1000) (63 / 50) (127 / 100) ∧
+      SlabExcluded isingCenterPoint (5089 / 10000) (509 / 1000) (5 / 4) (63 / 50) ∧
+      SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (5 / 4) (63 / 50) ∧
+      SlabExcluded isingCenterPoint (64 / 125) (1027 / 2000) (5 / 4) (63 / 50) ∧
+      SlabExcluded isingCenterPoint (509 / 1000) (64 / 125) (63 / 50) (133 / 100) ∧
+      SlabExcluded isingCenterPoint (64 / 125) (103 / 200) (63 / 50) (257 / 200) ∧
       SlabExcluded isingCenterPoint (64 / 125) (103 / 200) (129 / 100) (267 / 200) ∧
-      SlabExcluded isingCenterPoint (1027 / 2000) (103 / 200) (6 / 5) (49 / 40) ∧
-      SlabExcluded isingCenterPoint (1027 / 2000) (103 / 200) (63 / 50) (257 / 200) ∧
+      SlabExcluded isingCenterPoint (2053 / 4000) (1027 / 2000) (49 / 40) (123 / 100) ∧
+      SlabExcluded isingCenterPoint (2053 / 4000) (103 / 200) (6 / 5) (49 / 40) ∧
+      SlabExcluded isingCenterPoint (103 / 200) (517 / 1000) (6 / 5) (49 / 40) ∧
+      SlabExcluded isingCenterPoint (103 / 200) (129 / 250) (271 / 200) (34 / 25) ∧
       SlabExcluded isingCenterPoint (103 / 200) (129 / 250) (277 / 200) (139 / 100) ∧
       SlabExcluded isingCenterPoint (103 / 200) (129 / 250) (174 / 125) (557 / 400) ∧
       SlabExcluded isingCenterPoint (103 / 200) (129 / 250) (697 / 500) (703 / 500) ∧
-      SlabExcluded isingCenterPoint (103 / 200) (517 / 1000) (6 / 5) (32 / 25) ∧
-      SlabExcluded isingCenterPoint (103 / 200) (517 / 1000) (32 / 25) (34 / 25) ∧
+      SlabExcluded isingCenterPoint (103 / 200) (517 / 1000) (49 / 40) (32 / 25) ∧
+      SlabExcluded isingCenterPoint (103 / 200) (517 / 1000) (32 / 25) (271 / 200) ∧
       SlabExcluded isingCenterPoint (129 / 250) (1033 / 2000) (1379 / 1000) (4417 / 3200) ∧
       SlabExcluded isingCenterPoint (129 / 250) (517 / 1000) (4427 / 3200) (2781 / 2000) ∧
       SlabExcluded isingCenterPoint (129 / 250) (517 / 1000) (1391 / 1000) (703 / 500) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_⟩ <;>
     rintro ds de h0 h1 h2 h3 ⟨rfl, rfl⟩ <;> norm_num at *
 
 /--
