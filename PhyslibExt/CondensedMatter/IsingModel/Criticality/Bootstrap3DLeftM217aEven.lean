@@ -1,0 +1,236 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM217aCore
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM217aEven0
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM217aEven1
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM217aEven2
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM217aEven3
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM217aEven4
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM217aEven5
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM217aEven6
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM217aEven7
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM217aEven8
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM217aEven9
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM217aEven10
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM217aEven11
+
+/-!
+# Mixed Even Continuum (Final) for `[0.5045, 0.5060] x [1.1775, 1.18375]` (`P46-C2b-7`)
+
+Even spins `ℓ ∈ [30..38]` for `lm217a` (`Λ = 9`).
+-/
+
+@[expose] public section
+
+namespace StatMech
+namespace Ising
+namespace Criticality
+namespace Bootstrap3D
+
+open Bootstrap
+
+private theorem lm217a_ev30_0 :
+    lm217a_evBoxOk 30 ⟨31, 32, 1, 5, 4, 0⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev30_1 :
+    lm217a_evBoxOk 30 ⟨32, 33, 1, 4, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev30_2 :
+    lm217a_evBoxOk 30 ⟨33, 34, 1, 4, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev30_3 :
+    lm217a_evBoxOk 30 ⟨34, 35, 1, 3, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev30_4 :
+    lm217a_evBoxOk 30 ⟨70, 71, 2, 3, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev30_5 :
+    lm217a_evBoxOk 30 ⟨71, 72, 2, 3, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev30_6 :
+    lm217a_evBoxOk 30 ⟨72, 73, 2, 2, 2, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev30_7 :
+    lm217a_evBoxOk 30 ⟨73, 74, 2, 2, 2, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev30_8 :
+    lm217a_evBoxOk 30 ⟨74, 75, 2, 2, 2, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev30_9 :
+    lm217a_evBoxOk 30 ⟨75, 76, 2, 2, 2, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev30_10 :
+    lm217a_evBoxOk 30 ⟨76, 77, 2, 1, 1, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev30_11 :
+    lm217a_evBoxOk 30 ⟨77, 78, 2, 1, 1, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev30_12 :
+    lm217a_evBoxOk 30 ⟨39, 40, 1, 1, 1, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev30_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm217a_m11 lm217a_m12 lm217a_m22
+      lm217a_m11Col lm217a_m12Col lm217a_m22Col
+      lm217a_hsI lm217a_hσI lm217a_heI
+      30 40 1 31 1 lm217a_ev30_boxes = true :=
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev30_0 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev30_1 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev30_2 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev30_3 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev30_4 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev30_5 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev30_6 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev30_7 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev30_8 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev30_9 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev30_10 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev30_11 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev30_12 <|
+  checkEvenSpinBoxesFast_nil (by decide)
+
+private theorem lm217a_ev32_0 :
+    lm217a_evBoxOk 32 ⟨33, 34, 1, 4, 4, 0⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev32_1 :
+    lm217a_evBoxOk 32 ⟨34, 35, 1, 3, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev32_2 :
+    lm217a_evBoxOk 32 ⟨35, 36, 1, 3, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev32_3 :
+    lm217a_evBoxOk 32 ⟨36, 37, 1, 2, 2, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev32_4 :
+    lm217a_evBoxOk 32 ⟨37, 38, 1, 2, 2, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev32_5 :
+    lm217a_evBoxOk 32 ⟨76, 77, 2, 1, 1, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev32_6 :
+    lm217a_evBoxOk 32 ⟨77, 78, 2, 1, 1, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev32_7 :
+    lm217a_evBoxOk 32 ⟨78, 79, 2, 1, 1, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev32_8 :
+    lm217a_evBoxOk 32 ⟨79, 80, 2, 1, 1, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev32_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm217a_m11 lm217a_m12 lm217a_m22
+      lm217a_m11Col lm217a_m12Col lm217a_m22Col
+      lm217a_hsI lm217a_hσI lm217a_heI
+      32 40 1 33 1 lm217a_ev32_boxes = true :=
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev32_0 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev32_1 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev32_2 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev32_3 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev32_4 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev32_5 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev32_6 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev32_7 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev32_8 <|
+  checkEvenSpinBoxesFast_nil (by decide)
+
+private theorem lm217a_ev34_0 :
+    lm217a_evBoxOk 34 ⟨35, 36, 1, 3, 3, 0⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev34_1 :
+    lm217a_evBoxOk 34 ⟨36, 37, 1, 2, 2, 0⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev34_2 :
+    lm217a_evBoxOk 34 ⟨37, 38, 1, 2, 2, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev34_3 :
+    lm217a_evBoxOk 34 ⟨38, 39, 1, 1, 1, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev34_4 :
+    lm217a_evBoxOk 34 ⟨39, 40, 1, 1, 1, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev34_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm217a_m11 lm217a_m12 lm217a_m22
+      lm217a_m11Col lm217a_m12Col lm217a_m22Col
+      lm217a_hsI lm217a_hσI lm217a_heI
+      34 40 1 35 1 lm217a_ev34_boxes = true :=
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev34_0 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev34_1 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev34_2 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev34_3 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev34_4 <|
+  checkEvenSpinBoxesFast_nil (by decide)
+
+private theorem lm217a_ev36_0 :
+    lm217a_evBoxOk 36 ⟨37, 38, 1, 2, 2, 0⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev36_1 :
+    lm217a_evBoxOk 36 ⟨38, 39, 1, 1, 1, 0⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev36_2 :
+    lm217a_evBoxOk 36 ⟨39, 40, 1, 1, 1, 1⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev36_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm217a_m11 lm217a_m12 lm217a_m22
+      lm217a_m11Col lm217a_m12Col lm217a_m22Col
+      lm217a_hsI lm217a_hσI lm217a_heI
+      36 40 1 37 1 lm217a_ev36_boxes = true :=
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev36_0 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev36_1 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev36_2 <|
+  checkEvenSpinBoxesFast_nil (by decide)
+
+private theorem lm217a_ev38_0 :
+    lm217a_evBoxOk 38 ⟨39, 40, 1, 1, 1, 0⟩ = true := by
+  decide +kernel
+private theorem lm217a_ev38_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm217a_m11 lm217a_m12 lm217a_m22
+      lm217a_m11Col lm217a_m12Col lm217a_m22Col
+      lm217a_hsI lm217a_hσI lm217a_heI
+      38 40 1 39 1 lm217a_ev38_boxes = true :=
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm217a_ev38_0 <|
+  checkEvenSpinBoxesFast_nil (by decide)
+
+theorem lm217a_even_ok :
+    checkEvenContinuumFast s25_scale 9 s25_sqrt2I
+      lm217a_m11 lm217a_m12 lm217a_m22
+      lm217a_m11Col lm217a_m12Col lm217a_m22Col
+      2018 2024 4710 4735 4000
+      40 1 lm217a_evenSpins = true := by
+  refine checkEvenContinuumFast_of_spins (by decide) fun idx hidx => ?_
+  match idx with
+  | 0 => exact lm217a_ev0_ok
+  | 1 => exact lm217a_ev2_ok
+  | 2 => exact lm217a_ev4_ok
+  | 3 => exact lm217a_ev6_ok
+  | 4 => exact lm217a_ev8_ok
+  | 5 => exact lm217a_ev10_ok
+  | 6 => exact lm217a_ev12_ok
+  | 7 => exact lm217a_ev14_ok
+  | 8 => exact lm217a_ev16_ok
+  | 9 => exact lm217a_ev18_ok
+  | 10 => exact lm217a_ev20_ok
+  | 11 => exact lm217a_ev22_ok
+  | 12 => exact lm217a_ev24_ok
+  | 13 => exact lm217a_ev26_ok
+  | 14 => exact lm217a_ev28_ok
+  | 15 => exact lm217a_ev30_ok
+  | 16 => exact lm217a_ev32_ok
+  | 17 => exact lm217a_ev34_ok
+  | 18 => exact lm217a_ev36_ok
+  | 19 => exact lm217a_ev38_ok
+  | _ + 20 => simp [lm217a_evenSpins] at hidx
+
+
+end Bootstrap3D
+end Criticality
+end Ising
+end StatMech
