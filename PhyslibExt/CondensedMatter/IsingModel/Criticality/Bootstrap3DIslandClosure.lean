@@ -22,7 +22,7 @@ Assembles the KD-tree tile covers of `Bootstrap3DTopSlabGlue`, `Bootstrap3DBotto
 `Bootstrap3DLeftSlabGlue` into the three slab exclusions that `isingIslandBoxPDE_enclosure`
 needs, for the `Λ = 15` PDE-route island system `isingIslandSysPDE (isingMixedODE 15)`.
 
-The pure-kernel tiles landed so far (830 tile theorems) cover every part of the
+The pure-kernel tiles landed so far (842 tile theorems) cover every part of the
 three slabs except the cells below: the top slab is fully covered, the bottom slab has
 9 uncovered cells and the left slab 49. Each cell is one field of `BottomSlabHoles` or
 `LeftSlabHoles` (emitted with the glue), stating that the `Λ = 15` mixed system has no solution
@@ -35,7 +35,7 @@ cell is left `isingIsland_enclosure_of_holes` becomes unconditional.
 | `BottomSlabHoles.hole0` | `[517/1000, 5177/10000]` | `[2767/2000, 174/125]` |
 | `BottomSlabHoles.hole1` | `[517/1000, 5177/10000]` | `[349/250, 2793/2000]` |
 | `BottomSlabHoles.hole2` | `[517/1000, 324/625]` | `[6/5, 627/500]` |
-| `BottomSlabHoles.hole3` | `[517/1000, 324/625]` | `[63/50, 33/25]` |
+| `BottomSlabHoles.hole3` | `[517/1000, 324/625]` | `[63/50, 657/500]` |
 | `BottomSlabHoles.hole4` | `[517/1000, 324/625]` | `[33/25, 137/100]` |
 | `BottomSlabHoles.hole5` | `[517/1000, 324/625]` | `[2793/2000, 7/5]` |
 | `BottomSlabHoles.hole6` | `[10347/20000, 5177/10000]` | `[33187/24000, 2767/2000]` |

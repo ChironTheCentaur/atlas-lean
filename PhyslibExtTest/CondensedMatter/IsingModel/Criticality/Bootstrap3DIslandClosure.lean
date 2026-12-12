@@ -60,7 +60,7 @@ example :
     SlabExcluded isingCenterPoint (517 / 1000) (5177 / 10000) (2767 / 2000) (174 / 125) ∧
       SlabExcluded isingCenterPoint (517 / 1000) (5177 / 10000) (349 / 250) (2793 / 2000) ∧
       SlabExcluded isingCenterPoint (517 / 1000) (324 / 625) (6 / 5) (627 / 500) ∧
-      SlabExcluded isingCenterPoint (517 / 1000) (324 / 625) (63 / 50) (33 / 25) ∧
+      SlabExcluded isingCenterPoint (517 / 1000) (324 / 625) (63 / 50) (657 / 500) ∧
       SlabExcluded isingCenterPoint (517 / 1000) (324 / 625) (33 / 25) (137 / 100) ∧
       SlabExcluded isingCenterPoint (517 / 1000) (324 / 625) (2793 / 2000) (7 / 5) ∧
       SlabExcluded isingCenterPoint (10347 / 20000) (5177 / 10000) (33187 / 24000) (2767 / 2000) ∧

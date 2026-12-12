@@ -30,7 +30,7 @@ The numbers are those of the SDPB run; nothing here asserts that the inequalitie
 | `Bottom.hole0` | `[517/1000, 5177/10000]` | `[2767/2000, 174/125]` | `bot_b5_L11` |
 | `Bottom.hole1` | `[517/1000, 5177/10000]` | `[349/250, 2793/2000]` | `bot_b6_q1_L11` |
 | `Bottom.hole2` | `[517/1000, 324/625]` | `[6/5, 627/500]` | `bot_b3_L9` |
-| `Bottom.hole3` | `[517/1000, 324/625]` | `[63/50, 33/25]` | `bot_b3_L9` |
+| `Bottom.hole3` | `[517/1000, 324/625]` | `[63/50, 657/500]` | `bot_b3_L9` |
 | `Bottom.hole4` | `[517/1000, 324/625]` | `[33/25, 137/100]` | `bot_b4_L11` |
 | `Bottom.hole5` | `[517/1000, 324/625]` | `[2793/2000, 7/5]` | `bot_b6_L15` |
 | `Bottom.hole6` | `[10347/20000, 5177/10000]` | `[33187/24000, 2767/2000]` | `bot_b5_L11` |
@@ -2886,10 +2886,10 @@ structure BottomSlabCellIneqs : Prop where
   hole2 : CellFunctionalIneq 9 (by decide) (mixedVecOfIntList 9 (10 ^ 30) bottomCellAlpha2)
     ((517 : ℝ) / 1000) ((324 : ℝ) / 625)
     ((6 : ℝ) / 5) ((627 : ℝ) / 500)
-  /-- `[517/1000, 324/625] × [63/50, 33/25]`, functional of `bot_b3_L9`. -/
+  /-- `[517/1000, 324/625] × [63/50, 657/500]`, functional of `bot_b3_L9`. -/
   hole3 : CellFunctionalIneq 9 (by decide) (mixedVecOfIntList 9 (10 ^ 30) bottomCellAlpha3)
     ((517 : ℝ) / 1000) ((324 : ℝ) / 625)
-    ((63 : ℝ) / 50) ((33 : ℝ) / 25)
+    ((63 : ℝ) / 50) ((657 : ℝ) / 500)
   /-- `[517/1000, 324/625] × [33/25, 137/100]`, functional of `bot_b4_L11`. -/
   hole4 : CellFunctionalIneq 11 (by decide) (mixedVecOfIntList 11 (10 ^ 30) bottomCellAlpha4)
     ((517 : ℝ) / 1000) ((324 : ℝ) / 625)
