@@ -1,0 +1,514 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM4Lo02Core
+
+/-!
+# Mixed Even Chunk 2 for `[0.506,0.507]x[1.165,1.1725]` (`P46-C2b-7`)
+
+Even spins `ℓ ∈ [4..4]` for `m4lo_02` (`Λ = 9`).
+-/
+
+@[expose] public section
+
+namespace StatMech
+namespace Ising
+namespace Criticality
+namespace Bootstrap3D
+
+open Bootstrap
+
+private theorem m4lo_02_ev4_0 :
+    m4lo_02_evBoxOk 4 ⟨320, 321, 64, 18, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_1 :
+    m4lo_02_evBoxOk 4 ⟨321, 323, 64, 18, 6, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_2 :
+    m4lo_02_evBoxOk 4 ⟨323, 325, 64, 18, 6, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_3 :
+    m4lo_02_evBoxOk 4 ⟨325, 327, 64, 18, 6, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_4 :
+    m4lo_02_evBoxOk 4 ⟨327, 329, 64, 18, 6, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_5 :
+    m4lo_02_evBoxOk 4 ⟨329, 331, 64, 18, 6, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_6 :
+    m4lo_02_evBoxOk 4 ⟨331, 333, 64, 18, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_7 :
+    m4lo_02_evBoxOk 4 ⟨333, 335, 64, 18, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_8 :
+    m4lo_02_evBoxOk 4 ⟨335, 337, 64, 18, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_9 :
+    m4lo_02_evBoxOk 4 ⟨337, 339, 64, 18, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_10 :
+    m4lo_02_evBoxOk 4 ⟨339, 341, 64, 18, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_11 :
+    m4lo_02_evBoxOk 4 ⟨341, 343, 64, 18, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_12 :
+    m4lo_02_evBoxOk 4 ⟨343, 345, 64, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_13 :
+    m4lo_02_evBoxOk 4 ⟨345, 347, 64, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_14 :
+    m4lo_02_evBoxOk 4 ⟨347, 351, 64, 18, 6, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_15 :
+    m4lo_02_evBoxOk 4 ⟨351, 355, 64, 18, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_16 :
+    m4lo_02_evBoxOk 4 ⟨355, 359, 64, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_17 :
+    m4lo_02_evBoxOk 4 ⟨359, 363, 64, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_18 :
+    m4lo_02_evBoxOk 4 ⟨363, 367, 64, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_19 :
+    m4lo_02_evBoxOk 4 ⟨367, 371, 64, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_20 :
+    m4lo_02_evBoxOk 4 ⟨371, 375, 64, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_21 :
+    m4lo_02_evBoxOk 4 ⟨375, 379, 64, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_22 :
+    m4lo_02_evBoxOk 4 ⟨379, 383, 64, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_23 :
+    m4lo_02_evBoxOk 4 ⟨383, 387, 64, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_24 :
+    m4lo_02_evBoxOk 4 ⟨387, 391, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_25 :
+    m4lo_02_evBoxOk 4 ⟨391, 395, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_26 :
+    m4lo_02_evBoxOk 4 ⟨395, 399, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_27 :
+    m4lo_02_evBoxOk 4 ⟨399, 403, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_28 :
+    m4lo_02_evBoxOk 4 ⟨403, 407, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_29 :
+    m4lo_02_evBoxOk 4 ⟨407, 411, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_30 :
+    m4lo_02_evBoxOk 4 ⟨411, 415, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_31 :
+    m4lo_02_evBoxOk 4 ⟨415, 419, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_32 :
+    m4lo_02_evBoxOk 4 ⟨419, 423, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_33 :
+    m4lo_02_evBoxOk 4 ⟨423, 427, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_34 :
+    m4lo_02_evBoxOk 4 ⟨427, 431, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_35 :
+    m4lo_02_evBoxOk 4 ⟨431, 435, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_36 :
+    m4lo_02_evBoxOk 4 ⟨435, 439, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_37 :
+    m4lo_02_evBoxOk 4 ⟨439, 443, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_38 :
+    m4lo_02_evBoxOk 4 ⟨443, 447, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_39 :
+    m4lo_02_evBoxOk 4 ⟨447, 451, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_40 :
+    m4lo_02_evBoxOk 4 ⟨451, 455, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_41 :
+    m4lo_02_evBoxOk 4 ⟨455, 459, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_42 :
+    m4lo_02_evBoxOk 4 ⟨459, 463, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_43 :
+    m4lo_02_evBoxOk 4 ⟨463, 467, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_44 :
+    m4lo_02_evBoxOk 4 ⟨467, 471, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_45 :
+    m4lo_02_evBoxOk 4 ⟨471, 475, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_46 :
+    m4lo_02_evBoxOk 4 ⟨475, 479, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_47 :
+    m4lo_02_evBoxOk 4 ⟨479, 483, 64, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_48 :
+    m4lo_02_evBoxOk 4 ⟨483, 487, 64, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_49 :
+    m4lo_02_evBoxOk 4 ⟨487, 491, 64, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_50 :
+    m4lo_02_evBoxOk 4 ⟨491, 499, 64, 17, 6, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_51 :
+    m4lo_02_evBoxOk 4 ⟨499, 507, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_52 :
+    m4lo_02_evBoxOk 4 ⟨507, 515, 64, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_53 :
+    m4lo_02_evBoxOk 4 ⟨515, 523, 64, 16, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_54 :
+    m4lo_02_evBoxOk 4 ⟨523, 531, 64, 16, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_55 :
+    m4lo_02_evBoxOk 4 ⟨531, 539, 64, 16, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_56 :
+    m4lo_02_evBoxOk 4 ⟨539, 547, 64, 16, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_57 :
+    m4lo_02_evBoxOk 4 ⟨547, 555, 64, 16, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_58 :
+    m4lo_02_evBoxOk 4 ⟨555, 563, 64, 16, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_59 :
+    m4lo_02_evBoxOk 4 ⟨563, 571, 64, 16, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_60 :
+    m4lo_02_evBoxOk 4 ⟨571, 579, 64, 16, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_61 :
+    m4lo_02_evBoxOk 4 ⟨579, 587, 64, 16, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_62 :
+    m4lo_02_evBoxOk 4 ⟨587, 595, 64, 16, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_63 :
+    m4lo_02_evBoxOk 4 ⟨595, 603, 64, 16, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_64 :
+    m4lo_02_evBoxOk 4 ⟨603, 611, 64, 16, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_65 :
+    m4lo_02_evBoxOk 4 ⟨611, 627, 64, 16, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_66 :
+    m4lo_02_evBoxOk 4 ⟨627, 643, 64, 16, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_67 :
+    m4lo_02_evBoxOk 4 ⟨643, 659, 64, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_68 :
+    m4lo_02_evBoxOk 4 ⟨659, 675, 64, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_69 :
+    m4lo_02_evBoxOk 4 ⟨675, 691, 64, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_70 :
+    m4lo_02_evBoxOk 4 ⟨691, 707, 64, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_71 :
+    m4lo_02_evBoxOk 4 ⟨707, 723, 64, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_72 :
+    m4lo_02_evBoxOk 4 ⟨723, 739, 64, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_73 :
+    m4lo_02_evBoxOk 4 ⟨739, 755, 64, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_74 :
+    m4lo_02_evBoxOk 4 ⟨755, 771, 64, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_75 :
+    m4lo_02_evBoxOk 4 ⟨771, 787, 64, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_76 :
+    m4lo_02_evBoxOk 4 ⟨787, 803, 64, 14, 2, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_77 :
+    m4lo_02_evBoxOk 4 ⟨803, 819, 64, 14, 2, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_78 :
+    m4lo_02_evBoxOk 4 ⟨819, 835, 64, 14, 2, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_79 :
+    m4lo_02_evBoxOk 4 ⟨835, 867, 64, 14, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_80 :
+    m4lo_02_evBoxOk 4 ⟨867, 899, 64, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_81 :
+    m4lo_02_evBoxOk 4 ⟨899, 931, 64, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_82 :
+    m4lo_02_evBoxOk 4 ⟨931, 963, 64, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_83 :
+    m4lo_02_evBoxOk 4 ⟨963, 995, 64, 13, 4, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_84 :
+    m4lo_02_evBoxOk 4 ⟨995, 1027, 64, 13, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_85 :
+    m4lo_02_evBoxOk 4 ⟨1027, 1059, 64, 12, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_86 :
+    m4lo_02_evBoxOk 4 ⟨1059, 1091, 64, 12, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_87 :
+    m4lo_02_evBoxOk 4 ⟨1091, 1123, 64, 12, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_88 :
+    m4lo_02_evBoxOk 4 ⟨1123, 1155, 64, 12, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_89 :
+    m4lo_02_evBoxOk 4 ⟨1155, 1187, 64, 11, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_90 :
+    m4lo_02_evBoxOk 4 ⟨1187, 1219, 64, 11, 2, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_91 :
+    m4lo_02_evBoxOk 4 ⟨1219, 1251, 64, 11, 2, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_92 :
+    m4lo_02_evBoxOk 4 ⟨1251, 1283, 64, 11, 2, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_93 :
+    m4lo_02_evBoxOk 4 ⟨1283, 1315, 64, 10, 2, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_94 :
+    m4lo_02_evBoxOk 4 ⟨1315, 1379, 64, 10, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_95 :
+    m4lo_02_evBoxOk 4 ⟨1379, 1443, 64, 10, 4, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_96 :
+    m4lo_02_evBoxOk 4 ⟨1443, 1507, 64, 9, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_97 :
+    m4lo_02_evBoxOk 4 ⟨1507, 1571, 64, 9, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_98 :
+    m4lo_02_evBoxOk 4 ⟨1571, 1635, 64, 8, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_99 :
+    m4lo_02_evBoxOk 4 ⟨1635, 1699, 64, 8, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_100 :
+    m4lo_02_evBoxOk 4 ⟨1699, 1763, 64, 7, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_101 :
+    m4lo_02_evBoxOk 4 ⟨1763, 1827, 64, 7, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_102 :
+    m4lo_02_evBoxOk 4 ⟨1827, 1891, 64, 6, 2, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_103 :
+    m4lo_02_evBoxOk 4 ⟨1891, 1955, 64, 6, 2, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_104 :
+    m4lo_02_evBoxOk 4 ⟨1955, 2019, 64, 5, 2, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_105 :
+    m4lo_02_evBoxOk 4 ⟨2019, 2083, 64, 5, 2, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_106 :
+    m4lo_02_evBoxOk 4 ⟨2083, 2147, 64, 4, 2, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_107 :
+    m4lo_02_evBoxOk 4 ⟨2147, 2211, 64, 4, 2, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_108 :
+    m4lo_02_evBoxOk 4 ⟨2211, 2275, 64, 3, 2, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_109 :
+    m4lo_02_evBoxOk 4 ⟨2275, 2339, 64, 3, 2, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_110 :
+    m4lo_02_evBoxOk 4 ⟨2339, 2403, 64, 2, 2, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_111 :
+    m4lo_02_evBoxOk 4 ⟨2403, 2531, 64, 2, 2, 1⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_112 :
+    m4lo_02_evBoxOk 4 ⟨2531, 2560, 64, 1, 1, 0⟩ = true := by
+  decide +kernel
+private theorem m4lo_02_ev4_ok_s0 {rest : List EvenFastBox}
+    (hr : checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      m4lo_02_m11 m4lo_02_m12 m4lo_02_m22
+      m4lo_02_m11Col m4lo_02_m12Col m4lo_02_m22Col
+      m4lo_02_hsI m4lo_02_hσI m4lo_02_heI
+      4 40 1
+      571 64 rest = true) :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      m4lo_02_m11 m4lo_02_m12 m4lo_02_m22
+      m4lo_02_m11Col m4lo_02_m12Col m4lo_02_m22Col
+      m4lo_02_hsI m4lo_02_hσI m4lo_02_heI
+      4 40 1
+      5 1 (m4lo_02_ev4_boxes_c0 ++ rest) = true :=
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_0 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_1 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_2 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_3 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_4 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_5 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_6 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_7 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_8 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_9 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_10 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_11 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_12 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_13 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_14 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_15 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_16 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_17 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_18 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_19 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_20 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_21 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_22 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_23 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_24 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_25 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_26 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_27 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_28 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_29 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_30 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_31 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_32 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_33 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_34 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_35 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_36 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_37 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_38 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_39 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_40 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_41 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_42 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_43 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_44 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_45 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_46 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_47 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_48 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_49 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_50 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_51 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_52 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_53 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_54 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_55 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_56 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_57 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_58 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_59 <|
+  hr
+private theorem m4lo_02_ev4_ok_last :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      m4lo_02_m11 m4lo_02_m12 m4lo_02_m22
+      m4lo_02_m11Col m4lo_02_m12Col m4lo_02_m22Col
+      m4lo_02_hsI m4lo_02_hσI m4lo_02_heI
+      4 40 1
+      571 64 m4lo_02_ev4_boxes_c1 = true :=
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_60 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_61 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_62 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_63 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_64 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_65 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_66 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_67 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_68 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_69 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_70 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_71 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_72 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_73 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_74 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_75 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_76 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_77 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_78 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_79 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_80 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_81 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_82 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_83 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_84 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_85 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_86 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_87 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_88 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_89 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_90 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_91 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_92 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_93 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_94 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_95 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_96 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_97 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_98 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_99 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_100 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_101 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_102 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_103 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_104 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_105 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_106 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_107 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_108 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_109 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_110 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_111 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m4lo_02_ev4_112 <|
+  checkEvenSpinBoxesFast_nil (by decide)
+theorem m4lo_02_ev4_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      m4lo_02_m11 m4lo_02_m12 m4lo_02_m22
+      m4lo_02_m11Col m4lo_02_m12Col m4lo_02_m22Col
+      m4lo_02_hsI m4lo_02_hσI m4lo_02_heI
+      4 40 1
+      5 1 m4lo_02_ev4_boxes = true :=
+  m4lo_02_ev4_ok_s0 <|
+  m4lo_02_ev4_ok_last
+
+
+end Bootstrap3D
+end Criticality
+end Ising
+end StatMech

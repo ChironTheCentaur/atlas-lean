@@ -1,0 +1,357 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM7A32abbCore
+
+/-!
+# Mixed Odd Chunk 9 for `[0.51425,0.515]x[1.27125,1.2725]` (`P46-C2b-7`)
+
+Odd spins `ℓ ∈ [9..9]` for `m7a_32abb` (`Λ = 11`).
+-/
+
+@[expose] public section
+
+namespace StatMech
+namespace Ising
+namespace Criticality
+namespace Bootstrap3D
+
+open Bootstrap
+
+private theorem m7a_32abb_od9_0 :
+    m7a_32abb_odBoxOk 9
+      ⟨80, 81, 8, 38, 10, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_1 :
+    m7a_32abb_odBoxOk 9
+      ⟨162, 163, 16, 38, 8, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_2 :
+    m7a_32abb_odBoxOk 9
+      ⟨163, 164, 16, 38, 8, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_3 :
+    m7a_32abb_odBoxOk 9
+      ⟨164, 165, 16, 38, 8, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_4 :
+    m7a_32abb_odBoxOk 9
+      ⟨165, 166, 16, 38, 8, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_5 :
+    m7a_32abb_odBoxOk 9
+      ⟨166, 167, 16, 38, 9, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_6 :
+    m7a_32abb_odBoxOk 9
+      ⟨167, 168, 16, 38, 9, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_7 :
+    m7a_32abb_odBoxOk 9
+      ⟨168, 169, 16, 38, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_8 :
+    m7a_32abb_odBoxOk 9
+      ⟨169, 170, 16, 38, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_9 :
+    m7a_32abb_odBoxOk 9
+      ⟨170, 171, 16, 38, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_10 :
+    m7a_32abb_odBoxOk 9
+      ⟨171, 172, 16, 38, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_11 :
+    m7a_32abb_odBoxOk 9
+      ⟨172, 173, 16, 38, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_12 :
+    m7a_32abb_odBoxOk 9
+      ⟨173, 174, 16, 38, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_13 :
+    m7a_32abb_odBoxOk 9
+      ⟨174, 175, 16, 38, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_14 :
+    m7a_32abb_odBoxOk 9
+      ⟨175, 176, 16, 38, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_15 :
+    m7a_32abb_odBoxOk 9
+      ⟨88, 89, 8, 37, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_16 :
+    m7a_32abb_odBoxOk 9
+      ⟨89, 90, 8, 37, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_17 :
+    m7a_32abb_odBoxOk 9
+      ⟨90, 91, 8, 37, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_18 :
+    m7a_32abb_odBoxOk 9
+      ⟨91, 92, 8, 37, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_19 :
+    m7a_32abb_odBoxOk 9
+      ⟨92, 93, 8, 37, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_20 :
+    m7a_32abb_odBoxOk 9
+      ⟨93, 94, 8, 37, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_21 :
+    m7a_32abb_odBoxOk 9
+      ⟨94, 95, 8, 37, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_22 :
+    m7a_32abb_odBoxOk 9
+      ⟨95, 96, 8, 37, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_23 :
+    m7a_32abb_odBoxOk 9
+      ⟨48, 49, 4, 36, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_24 :
+    m7a_32abb_odBoxOk 9
+      ⟨49, 50, 4, 36, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_25 :
+    m7a_32abb_odBoxOk 9
+      ⟨50, 51, 4, 36, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_26 :
+    m7a_32abb_odBoxOk 9
+      ⟨51, 52, 4, 36, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_27 :
+    m7a_32abb_odBoxOk 9
+      ⟨52, 53, 4, 35, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_28 :
+    m7a_32abb_odBoxOk 9
+      ⟨53, 54, 4, 35, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_29 :
+    m7a_32abb_odBoxOk 9
+      ⟨54, 55, 4, 35, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_30 :
+    m7a_32abb_odBoxOk 9
+      ⟨55, 56, 4, 35, 10, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_31 :
+    m7a_32abb_odBoxOk 9
+      ⟨56, 57, 4, 34, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_32 :
+    m7a_32abb_odBoxOk 9
+      ⟨57, 59, 4, 34, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_33 :
+    m7a_32abb_odBoxOk 9
+      ⟨59, 61, 4, 34, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_34 :
+    m7a_32abb_odBoxOk 9
+      ⟨61, 63, 4, 33, 8, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_35 :
+    m7a_32abb_odBoxOk 9
+      ⟨63, 65, 4, 33, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_36 :
+    m7a_32abb_odBoxOk 9
+      ⟨65, 67, 4, 32, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_37 :
+    m7a_32abb_odBoxOk 9
+      ⟨67, 69, 4, 32, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_38 :
+    m7a_32abb_odBoxOk 9
+      ⟨69, 71, 4, 31, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_39 :
+    m7a_32abb_odBoxOk 9
+      ⟨71, 73, 4, 31, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_40 :
+    m7a_32abb_odBoxOk 9
+      ⟨73, 75, 4, 30, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_41 :
+    m7a_32abb_odBoxOk 9
+      ⟨75, 77, 4, 30, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_42 :
+    m7a_32abb_odBoxOk 9
+      ⟨77, 79, 4, 29, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_43 :
+    m7a_32abb_odBoxOk 9
+      ⟨79, 81, 4, 29, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_44 :
+    m7a_32abb_odBoxOk 9
+      ⟨81, 85, 4, 28, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_45 :
+    m7a_32abb_odBoxOk 9
+      ⟨85, 89, 4, 27, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_46 :
+    m7a_32abb_odBoxOk 9
+      ⟨89, 93, 4, 26, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_47 :
+    m7a_32abb_odBoxOk 9
+      ⟨93, 97, 4, 25, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_48 :
+    m7a_32abb_odBoxOk 9
+      ⟨97, 101, 4, 24, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_49 :
+    m7a_32abb_odBoxOk 9
+      ⟨101, 105, 4, 23, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_50 :
+    m7a_32abb_odBoxOk 9
+      ⟨105, 109, 4, 22, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_51 :
+    m7a_32abb_odBoxOk 9
+      ⟨109, 113, 4, 21, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_52 :
+    m7a_32abb_odBoxOk 9
+      ⟨113, 117, 4, 20, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_53 :
+    m7a_32abb_odBoxOk 9
+      ⟨117, 121, 4, 19, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_54 :
+    m7a_32abb_odBoxOk 9
+      ⟨121, 125, 4, 18, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_55 :
+    m7a_32abb_odBoxOk 9
+      ⟨125, 129, 4, 17, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_56 :
+    m7a_32abb_odBoxOk 9
+      ⟨129, 137, 4, 16, 7, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_57 :
+    m7a_32abb_odBoxOk 9
+      ⟨137, 145, 4, 14, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_58 :
+    m7a_32abb_odBoxOk 9
+      ⟨145, 153, 4, 12, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_59 :
+    m7a_32abb_odBoxOk 9
+      ⟨153, 161, 4, 10, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_60 :
+    m7a_32abb_odBoxOk 9
+      ⟨161, 169, 4, 8, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_61 :
+    m7a_32abb_odBoxOk 9
+      ⟨169, 177, 4, 6, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_62 :
+    m7a_32abb_odBoxOk 9
+      ⟨354, 369, 8, 4, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m7a_32abb_od9_63 :
+    m7a_32abb_odBoxOk 9
+      ⟨369, 384, 8, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+theorem m7a_32abb_od9_ok :
+    checkOddSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m7a_32abb_pPos m7a_32abb_pNeg m7a_32abb_pPosCol m7a_32abb_pNegCol
+      2057 2060 5085 5090 4000 9
+      48 1 10 1 m7a_32abb_od9_boxes = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_6 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_7 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_8 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_9 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_10 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_11 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_12 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_13 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_14 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_15 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_16 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_17 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_18 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_19 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_20 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_21 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_22 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_23 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_24 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_25 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_26 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_27 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_28 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_29 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_30 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_31 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_32 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_33 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_34 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_35 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_36 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_37 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_38 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_39 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_40 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_41 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_42 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_43 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_44 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_45 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_46 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_47 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_48 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_49 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_50 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_51 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_52 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_53 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_54 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_55 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_56 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_57 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_58 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_59 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_60 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_61 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_62 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m7a_32abb_od9_63 <|
+  checkOddSpinBoxesFast_nil (by decide)
+
+
+end Bootstrap3D
+end Criticality
+end Ising
+end StatMech
