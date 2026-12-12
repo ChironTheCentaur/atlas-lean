@@ -1,0 +1,931 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM8B16babCore
+
+/-!
+# Mixed Odd Chunk 2 for `[0.5165,0.517]x[1.2825,1.28375]` (`P46-C2b-7`)
+
+Odd spins `ℓ ∈ [2..2]` for `m8b_16bab` (`Λ = 11`).
+-/
+
+@[expose] public section
+
+namespace StatMech
+namespace Ising
+namespace Criticality
+namespace Bootstrap3D
+
+open Bootstrap
+
+private theorem m8b_16bab_od2_0 :
+    m8b_16bab_odBoxOk 2
+      ⟨24, 25, 8, 45, 12, 4, true⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_1 :
+    m8b_16bab_odBoxOk 2
+      ⟨50, 51, 16, 45, 11, 1, true⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_2 :
+    m8b_16bab_odBoxOk 2
+      ⟨51, 52, 16, 45, 11, 1, true⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_3 :
+    m8b_16bab_odBoxOk 2
+      ⟨52, 53, 16, 45, 11, 1, true⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_4 :
+    m8b_16bab_odBoxOk 2
+      ⟨53, 54, 16, 45, 11, 1, true⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_5 :
+    m8b_16bab_odBoxOk 2
+      ⟨54, 55, 16, 45, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_6 :
+    m8b_16bab_odBoxOk 2
+      ⟨55, 56, 16, 45, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_7 :
+    m8b_16bab_odBoxOk 2
+      ⟨112, 113, 32, 45, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_8 :
+    m8b_16bab_odBoxOk 2
+      ⟨113, 114, 32, 45, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_9 :
+    m8b_16bab_odBoxOk 2
+      ⟨114, 115, 32, 45, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_10 :
+    m8b_16bab_odBoxOk 2
+      ⟨115, 116, 32, 45, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_11 :
+    m8b_16bab_odBoxOk 2
+      ⟨116, 117, 32, 45, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_12 :
+    m8b_16bab_odBoxOk 2
+      ⟨117, 118, 32, 45, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_13 :
+    m8b_16bab_odBoxOk 2
+      ⟨118, 119, 32, 45, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_14 :
+    m8b_16bab_odBoxOk 2
+      ⟨119, 120, 32, 45, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_15 :
+    m8b_16bab_odBoxOk 2
+      ⟨120, 121, 32, 45, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_16 :
+    m8b_16bab_odBoxOk 2
+      ⟨121, 122, 32, 45, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_17 :
+    m8b_16bab_odBoxOk 2
+      ⟨61, 62, 16, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_18 :
+    m8b_16bab_odBoxOk 2
+      ⟨62, 63, 16, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_19 :
+    m8b_16bab_odBoxOk 2
+      ⟨63, 64, 16, 45, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_20 :
+    m8b_16bab_odBoxOk 2
+      ⟨64, 65, 16, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_21 :
+    m8b_16bab_odBoxOk 2
+      ⟨65, 66, 16, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_22 :
+    m8b_16bab_odBoxOk 2
+      ⟨66, 67, 16, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_23 :
+    m8b_16bab_odBoxOk 2
+      ⟨67, 68, 16, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_24 :
+    m8b_16bab_odBoxOk 2
+      ⟨68, 69, 16, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_25 :
+    m8b_16bab_odBoxOk 2
+      ⟨69, 70, 16, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_26 :
+    m8b_16bab_odBoxOk 2
+      ⟨70, 71, 16, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_27 :
+    m8b_16bab_odBoxOk 2
+      ⟨71, 72, 16, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_28 :
+    m8b_16bab_odBoxOk 2
+      ⟨72, 73, 16, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_29 :
+    m8b_16bab_odBoxOk 2
+      ⟨73, 74, 16, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_30 :
+    m8b_16bab_odBoxOk 2
+      ⟨74, 75, 16, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_31 :
+    m8b_16bab_odBoxOk 2
+      ⟨150, 151, 32, 44, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_32 :
+    m8b_16bab_odBoxOk 2
+      ⟨151, 152, 32, 44, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_33 :
+    m8b_16bab_odBoxOk 2
+      ⟨152, 153, 32, 44, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_34 :
+    m8b_16bab_odBoxOk 2
+      ⟨153, 154, 32, 44, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_35 :
+    m8b_16bab_odBoxOk 2
+      ⟨154, 155, 32, 44, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_36 :
+    m8b_16bab_odBoxOk 2
+      ⟨155, 156, 32, 44, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_37 :
+    m8b_16bab_odBoxOk 2
+      ⟨156, 157, 32, 44, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_38 :
+    m8b_16bab_odBoxOk 2
+      ⟨157, 159, 32, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_39 :
+    m8b_16bab_odBoxOk 2
+      ⟨159, 161, 32, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_40 :
+    m8b_16bab_odBoxOk 2
+      ⟨161, 163, 32, 43, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_41 :
+    m8b_16bab_odBoxOk 2
+      ⟨163, 165, 32, 43, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_42 :
+    m8b_16bab_odBoxOk 2
+      ⟨165, 167, 32, 43, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_43 :
+    m8b_16bab_odBoxOk 2
+      ⟨167, 169, 32, 43, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_44 :
+    m8b_16bab_odBoxOk 2
+      ⟨169, 171, 32, 43, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_45 :
+    m8b_16bab_odBoxOk 2
+      ⟨171, 173, 32, 43, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_46 :
+    m8b_16bab_odBoxOk 2
+      ⟨173, 175, 32, 43, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_47 :
+    m8b_16bab_odBoxOk 2
+      ⟨175, 177, 32, 43, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_48 :
+    m8b_16bab_odBoxOk 2
+      ⟨177, 179, 32, 43, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_49 :
+    m8b_16bab_odBoxOk 2
+      ⟨179, 181, 32, 43, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_50 :
+    m8b_16bab_odBoxOk 2
+      ⟨181, 183, 32, 43, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_51 :
+    m8b_16bab_odBoxOk 2
+      ⟨183, 185, 32, 43, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_52 :
+    m8b_16bab_odBoxOk 2
+      ⟨185, 187, 32, 43, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_53 :
+    m8b_16bab_odBoxOk 2
+      ⟨187, 189, 32, 43, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_54 :
+    m8b_16bab_odBoxOk 2
+      ⟨189, 191, 32, 43, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_55 :
+    m8b_16bab_odBoxOk 2
+      ⟨191, 193, 32, 43, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_56 :
+    m8b_16bab_odBoxOk 2
+      ⟨193, 195, 32, 42, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_57 :
+    m8b_16bab_odBoxOk 2
+      ⟨195, 197, 32, 42, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_58 :
+    m8b_16bab_odBoxOk 2
+      ⟨197, 199, 32, 42, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_59 :
+    m8b_16bab_odBoxOk 2
+      ⟨199, 201, 32, 42, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_60 :
+    m8b_16bab_odBoxOk 2
+      ⟨201, 203, 32, 42, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_61 :
+    m8b_16bab_odBoxOk 2
+      ⟨203, 205, 32, 42, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_62 :
+    m8b_16bab_odBoxOk 2
+      ⟨205, 207, 32, 42, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_63 :
+    m8b_16bab_odBoxOk 2
+      ⟨207, 209, 32, 42, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_64 :
+    m8b_16bab_odBoxOk 2
+      ⟨209, 211, 32, 42, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_65 :
+    m8b_16bab_odBoxOk 2
+      ⟨211, 213, 32, 42, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_66 :
+    m8b_16bab_odBoxOk 2
+      ⟨213, 215, 32, 42, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_67 :
+    m8b_16bab_odBoxOk 2
+      ⟨215, 217, 32, 42, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_68 :
+    m8b_16bab_odBoxOk 2
+      ⟨217, 219, 32, 42, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_69 :
+    m8b_16bab_odBoxOk 2
+      ⟨219, 221, 32, 42, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_70 :
+    m8b_16bab_odBoxOk 2
+      ⟨221, 223, 32, 42, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_71 :
+    m8b_16bab_odBoxOk 2
+      ⟨223, 225, 32, 42, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_72 :
+    m8b_16bab_odBoxOk 2
+      ⟨225, 227, 32, 41, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_73 :
+    m8b_16bab_odBoxOk 2
+      ⟨227, 229, 32, 41, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_74 :
+    m8b_16bab_odBoxOk 2
+      ⟨229, 231, 32, 41, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_75 :
+    m8b_16bab_odBoxOk 2
+      ⟨231, 233, 32, 41, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_76 :
+    m8b_16bab_odBoxOk 2
+      ⟨233, 235, 32, 41, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_77 :
+    m8b_16bab_odBoxOk 2
+      ⟨235, 237, 32, 41, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_78 :
+    m8b_16bab_odBoxOk 2
+      ⟨237, 239, 32, 41, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_79 :
+    m8b_16bab_odBoxOk 2
+      ⟨239, 241, 32, 41, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_80 :
+    m8b_16bab_odBoxOk 2
+      ⟨241, 243, 32, 41, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_81 :
+    m8b_16bab_odBoxOk 2
+      ⟨243, 245, 32, 41, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_82 :
+    m8b_16bab_odBoxOk 2
+      ⟨245, 247, 32, 41, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_83 :
+    m8b_16bab_odBoxOk 2
+      ⟨247, 249, 32, 41, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_84 :
+    m8b_16bab_odBoxOk 2
+      ⟨249, 251, 32, 41, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_85 :
+    m8b_16bab_odBoxOk 2
+      ⟨251, 253, 32, 41, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_86 :
+    m8b_16bab_odBoxOk 2
+      ⟨253, 255, 32, 41, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_87 :
+    m8b_16bab_odBoxOk 2
+      ⟨255, 257, 32, 41, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_88 :
+    m8b_16bab_odBoxOk 2
+      ⟨257, 259, 32, 40, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_89 :
+    m8b_16bab_odBoxOk 2
+      ⟨259, 261, 32, 40, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_90 :
+    m8b_16bab_odBoxOk 2
+      ⟨261, 263, 32, 40, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_91 :
+    m8b_16bab_odBoxOk 2
+      ⟨263, 265, 32, 40, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_92 :
+    m8b_16bab_odBoxOk 2
+      ⟨265, 267, 32, 40, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_93 :
+    m8b_16bab_odBoxOk 2
+      ⟨267, 269, 32, 40, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_94 :
+    m8b_16bab_odBoxOk 2
+      ⟨269, 271, 32, 40, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_95 :
+    m8b_16bab_odBoxOk 2
+      ⟨271, 273, 32, 40, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_96 :
+    m8b_16bab_odBoxOk 2
+      ⟨273, 277, 32, 40, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_97 :
+    m8b_16bab_odBoxOk 2
+      ⟨277, 281, 32, 40, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_98 :
+    m8b_16bab_odBoxOk 2
+      ⟨281, 285, 32, 40, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_99 :
+    m8b_16bab_odBoxOk 2
+      ⟨285, 289, 32, 40, 8, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_100 :
+    m8b_16bab_odBoxOk 2
+      ⟨289, 293, 32, 39, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_101 :
+    m8b_16bab_odBoxOk 2
+      ⟨293, 297, 32, 39, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_102 :
+    m8b_16bab_odBoxOk 2
+      ⟨297, 301, 32, 39, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_103 :
+    m8b_16bab_odBoxOk 2
+      ⟨301, 305, 32, 39, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_104 :
+    m8b_16bab_odBoxOk 2
+      ⟨305, 309, 32, 39, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_105 :
+    m8b_16bab_odBoxOk 2
+      ⟨309, 313, 32, 39, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_106 :
+    m8b_16bab_odBoxOk 2
+      ⟨313, 317, 32, 39, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_107 :
+    m8b_16bab_odBoxOk 2
+      ⟨317, 321, 32, 39, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_108 :
+    m8b_16bab_odBoxOk 2
+      ⟨321, 325, 32, 38, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_109 :
+    m8b_16bab_odBoxOk 2
+      ⟨325, 329, 32, 38, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_110 :
+    m8b_16bab_odBoxOk 2
+      ⟨329, 333, 32, 38, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_111 :
+    m8b_16bab_odBoxOk 2
+      ⟨333, 337, 32, 38, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_112 :
+    m8b_16bab_odBoxOk 2
+      ⟨337, 341, 32, 38, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_113 :
+    m8b_16bab_odBoxOk 2
+      ⟨341, 345, 32, 38, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_114 :
+    m8b_16bab_odBoxOk 2
+      ⟨345, 349, 32, 38, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_115 :
+    m8b_16bab_odBoxOk 2
+      ⟨349, 353, 32, 38, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_116 :
+    m8b_16bab_odBoxOk 2
+      ⟨353, 357, 32, 37, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_117 :
+    m8b_16bab_odBoxOk 2
+      ⟨357, 361, 32, 37, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_118 :
+    m8b_16bab_odBoxOk 2
+      ⟨361, 365, 32, 37, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_119 :
+    m8b_16bab_odBoxOk 2
+      ⟨365, 373, 32, 37, 9, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_120 :
+    m8b_16bab_odBoxOk 2
+      ⟨373, 381, 32, 37, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_121 :
+    m8b_16bab_odBoxOk 2
+      ⟨381, 389, 32, 37, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_122 :
+    m8b_16bab_odBoxOk 2
+      ⟨389, 397, 32, 36, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_123 :
+    m8b_16bab_odBoxOk 2
+      ⟨397, 405, 32, 36, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_124 :
+    m8b_16bab_odBoxOk 2
+      ⟨405, 413, 32, 36, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_125 :
+    m8b_16bab_odBoxOk 2
+      ⟨413, 421, 32, 36, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_126 :
+    m8b_16bab_odBoxOk 2
+      ⟨421, 429, 32, 35, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_127 :
+    m8b_16bab_odBoxOk 2
+      ⟨429, 437, 32, 35, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_128 :
+    m8b_16bab_odBoxOk 2
+      ⟨437, 445, 32, 35, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_129 :
+    m8b_16bab_odBoxOk 2
+      ⟨445, 453, 32, 35, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_130 :
+    m8b_16bab_odBoxOk 2
+      ⟨453, 461, 32, 34, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_131 :
+    m8b_16bab_odBoxOk 2
+      ⟨461, 469, 32, 34, 7, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_132 :
+    m8b_16bab_odBoxOk 2
+      ⟨469, 477, 32, 34, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_133 :
+    m8b_16bab_odBoxOk 2
+      ⟨477, 485, 32, 34, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_134 :
+    m8b_16bab_odBoxOk 2
+      ⟨485, 493, 32, 33, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_135 :
+    m8b_16bab_odBoxOk 2
+      ⟨493, 501, 32, 33, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_136 :
+    m8b_16bab_odBoxOk 2
+      ⟨501, 517, 32, 33, 7, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_137 :
+    m8b_16bab_odBoxOk 2
+      ⟨517, 533, 32, 32, 6, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_138 :
+    m8b_16bab_odBoxOk 2
+      ⟨533, 549, 32, 32, 5, 1, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_139 :
+    m8b_16bab_odBoxOk 2
+      ⟨549, 565, 32, 31, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_140 :
+    m8b_16bab_odBoxOk 2
+      ⟨565, 581, 32, 31, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_141 :
+    m8b_16bab_odBoxOk 2
+      ⟨581, 597, 32, 30, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_142 :
+    m8b_16bab_odBoxOk 2
+      ⟨597, 613, 32, 30, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_143 :
+    m8b_16bab_odBoxOk 2
+      ⟨613, 629, 32, 29, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_144 :
+    m8b_16bab_odBoxOk 2
+      ⟨629, 645, 32, 29, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_145 :
+    m8b_16bab_odBoxOk 2
+      ⟨645, 661, 32, 28, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_146 :
+    m8b_16bab_odBoxOk 2
+      ⟨661, 677, 32, 28, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_147 :
+    m8b_16bab_odBoxOk 2
+      ⟨677, 693, 32, 27, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_148 :
+    m8b_16bab_odBoxOk 2
+      ⟨693, 709, 32, 27, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_149 :
+    m8b_16bab_odBoxOk 2
+      ⟨709, 725, 32, 26, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_150 :
+    m8b_16bab_odBoxOk 2
+      ⟨725, 741, 32, 26, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_151 :
+    m8b_16bab_odBoxOk 2
+      ⟨741, 757, 32, 25, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_152 :
+    m8b_16bab_odBoxOk 2
+      ⟨757, 789, 32, 25, 8, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_153 :
+    m8b_16bab_odBoxOk 2
+      ⟨789, 821, 32, 24, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_154 :
+    m8b_16bab_odBoxOk 2
+      ⟨821, 853, 32, 23, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_155 :
+    m8b_16bab_odBoxOk 2
+      ⟨853, 885, 32, 22, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_156 :
+    m8b_16bab_odBoxOk 2
+      ⟨885, 917, 32, 21, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_157 :
+    m8b_16bab_odBoxOk 2
+      ⟨917, 949, 32, 20, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_158 :
+    m8b_16bab_odBoxOk 2
+      ⟨949, 981, 32, 19, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_159 :
+    m8b_16bab_odBoxOk 2
+      ⟨981, 1013, 32, 18, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_160 :
+    m8b_16bab_odBoxOk 2
+      ⟨1013, 1045, 32, 17, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_161 :
+    m8b_16bab_odBoxOk 2
+      ⟨1045, 1077, 32, 16, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_162 :
+    m8b_16bab_odBoxOk 2
+      ⟨1077, 1109, 32, 15, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_163 :
+    m8b_16bab_odBoxOk 2
+      ⟨1109, 1141, 32, 14, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_164 :
+    m8b_16bab_odBoxOk 2
+      ⟨1141, 1173, 32, 13, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_165 :
+    m8b_16bab_odBoxOk 2
+      ⟨1173, 1205, 32, 12, 4, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_166 :
+    m8b_16bab_odBoxOk 2
+      ⟨1205, 1237, 32, 11, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_167 :
+    m8b_16bab_odBoxOk 2
+      ⟨1237, 1301, 32, 10, 6, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_168 :
+    m8b_16bab_odBoxOk 2
+      ⟨1301, 1365, 32, 8, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_169 :
+    m8b_16bab_odBoxOk 2
+      ⟨1365, 1429, 32, 6, 5, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_170 :
+    m8b_16bab_odBoxOk 2
+      ⟨2858, 2965, 64, 4, 3, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_171 :
+    m8b_16bab_odBoxOk 2
+      ⟨2965, 3072, 64, 2, 2, 0, false⟩ = true := by
+  decide +kernel
+private theorem m8b_16bab_od2_ok_s0 {rest : List OddFastBox}
+    (hr : checkOddSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m8b_16bab_pPos m8b_16bab_pNeg m8b_16bab_pPosCol m8b_16bab_pNegCol
+      2066 2068 5130 5135 4000 2
+      48 1
+      201 32 rest = true) :
+    checkOddSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m8b_16bab_pPos m8b_16bab_pNeg m8b_16bab_pPosCol m8b_16bab_pNegCol
+      2066 2068 5130 5135 4000 2
+      48 1
+      3 1 (m8b_16bab_od2_boxes_c0 ++ rest) = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_0 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_1 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_2 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_3 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_4 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_5 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_6 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_7 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_8 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_9 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_10 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_11 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_12 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_13 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_14 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_15 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_16 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_17 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_18 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_19 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_20 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_21 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_22 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_23 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_24 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_25 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_26 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_27 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_28 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_29 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_30 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_31 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_32 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_33 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_34 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_35 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_36 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_37 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_38 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_39 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_40 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_41 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_42 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_43 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_44 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_45 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_46 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_47 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_48 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_49 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_50 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_51 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_52 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_53 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_54 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_55 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_56 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_57 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_58 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_59 <|
+  hr
+private theorem m8b_16bab_od2_ok_s1 {rest : List OddFastBox}
+    (hr : checkOddSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m8b_16bab_pPos m8b_16bab_pNeg m8b_16bab_pPosCol m8b_16bab_pNegCol
+      2066 2068 5130 5135 4000 2
+      48 1
+      373 32 rest = true) :
+    checkOddSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m8b_16bab_pPos m8b_16bab_pNeg m8b_16bab_pPosCol m8b_16bab_pNegCol
+      2066 2068 5130 5135 4000 2
+      48 1
+      201 32 (m8b_16bab_od2_boxes_c1 ++ rest) = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_60 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_61 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_62 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_63 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_64 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_65 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_66 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_67 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_68 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_69 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_70 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_71 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_72 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_73 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_74 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_75 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_76 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_77 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_78 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_79 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_80 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_81 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_82 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_83 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_84 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_85 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_86 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_87 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_88 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_89 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_90 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_91 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_92 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_93 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_94 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_95 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_96 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_97 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_98 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_99 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_100 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_101 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_102 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_103 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_104 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_105 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_106 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_107 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_108 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_109 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_110 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_111 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_112 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_113 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_114 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_115 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_116 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_117 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_118 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_119 <|
+  hr
+private theorem m8b_16bab_od2_ok_last :
+    checkOddSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m8b_16bab_pPos m8b_16bab_pNeg m8b_16bab_pPosCol m8b_16bab_pNegCol
+      2066 2068 5130 5135 4000 2
+      48 1
+      373 32 m8b_16bab_od2_boxes_c2 = true :=
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_120 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_121 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_122 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_123 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_124 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_125 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_126 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_127 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_128 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_129 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_130 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_131 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_132 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_133 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_134 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_135 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_136 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_137 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_138 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_139 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_140 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_141 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_142 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_143 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_144 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_145 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_146 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_147 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_148 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_149 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_150 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_151 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_152 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_153 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_154 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_155 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_156 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_157 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_158 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_159 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_160 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_161 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_162 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_163 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_164 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_165 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_166 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_167 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_168 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_169 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_170 <|
+  checkOddSpinBoxesFast_cons (by decide) (by decide) m8b_16bab_od2_171 <|
+  checkOddSpinBoxesFast_nil (by decide)
+theorem m8b_16bab_od2_ok :
+    checkOddSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m8b_16bab_pPos m8b_16bab_pNeg m8b_16bab_pPosCol m8b_16bab_pNegCol
+      2066 2068 5130 5135 4000 2
+      48 1
+      3 1 m8b_16bab_od2_boxes = true :=
+  m8b_16bab_od2_ok_s0 <|
+  m8b_16bab_od2_ok_s1 <|
+  m8b_16bab_od2_ok_last
+
+
+end Bootstrap3D
+end Criticality
+end Ising
+end StatMech
