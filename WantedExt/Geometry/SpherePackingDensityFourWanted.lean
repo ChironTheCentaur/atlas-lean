@@ -44,7 +44,8 @@ certificates have not been replayed here. Periodic approximation
 the lower bound `π²/16` by the `D₄` packing in `MathlibExt.Geometry.D4PackingLowerBound`.
 The two CE2003 upper bounds are proved downstream, in
 `WantedExt.Geometry.SpherePackingDensityFourClosure`, from an exact Cohn–Elkies certificate.
-The de Laat–Oliveira–Vallentin upper bound is a `theorem_wanted` goal, not a proof or axiom.
+The de Laat–Oliveira–Vallentin upper bound is proved downstream, in
+`WantedExt.Geometry.SpherePackingDensityFourDLOVCaps`, from exact Bachoc–Vallentin certificates.
 The catalogue states no open exact-value conjecture, so this is a WantedExt
 entry, not an OpenConjectures entry.
 -/
@@ -89,14 +90,6 @@ Source: dLOV2014 Table 1, center-density lower bound `0.12500 = 1/8`,
 converted exactly to `π²/16`; `0.616850` is only an approximation. -/
 def lowerBound_dLOV2014 : Prop :=
   ENNReal.ofReal (Real.pi ^ 2 / 16) ≤ spherePackingDensity4
-
-/-- **de Laat–Oliveira–Vallentin upper bound for sphere packing in dimension four.** The sphere
-packing density $\Delta_4$ of $\mathbb{R}^4$, the supremum of the upper densities of all packings
-of congruent balls in $\mathbb{R}^4$, satisfies
-$\Delta_4 \le \frac{\pi^2}{2} \cdot \frac{130587}{1000000}$.
-
-Source: dLOV2014 Table 1. Known literature bound; no Lean proof supplied. -/
-theorem_wanted upperBound_dLOV2014_wanted : upperBound_dLOV2014
 
 /-- **Lower bound for sphere packing in dimension four.** The sphere packing density $\Delta_4$
 of $\mathbb{R}^4$, the supremum of the upper densities of all packings of congruent balls in
