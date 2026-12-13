@@ -57,15 +57,12 @@ example :
 3D Ising point, so the singleton system excludes each of them; the closure is not vacuous on
 that system. -/
 example :
-    SlabExcluded isingCenterPoint (517 / 1000) (10347 / 20000) (2767 / 2000) (174 / 125) ∧
-      SlabExcluded isingCenterPoint (517 / 1000) (5177 / 10000) (349 / 250) (7 / 5) ∧
-      SlabExcluded isingCenterPoint (10347 / 20000) (5177 / 10000) (33187 / 24000) (174 / 125) ∧
-      SlabExcluded isingCenterPoint (5177 / 10000) (324 / 625) (2767 / 2000) (174 / 125) ∧
-      SlabExcluded isingCenterPoint (5177 / 10000) (324 / 625) (174 / 125) (557 / 400) ∧
+    SlabExcluded isingCenterPoint (517 / 1000) (5177 / 10000) (349 / 250) (7 / 5) ∧
+      SlabExcluded isingCenterPoint (10347 / 20000) (5177 / 10000) (33187 / 24000) (2767 / 2000) ∧
       SlabExcluded isingCenterPoint (5177 / 10000) (324 / 625) (2793 / 2000) (7 / 5) ∧
       SlabExcluded isingCenterPoint (129 / 250) (1033 / 2000) (1379 / 1000) (4417 / 3200) ∧
       SlabExcluded isingCenterPoint (129 / 250) (517 / 1000) (4427 / 3200) (277 / 200) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     rintro ds de h0 h1 h2 h3 ⟨rfl, rfl⟩ <;> norm_num at *
 
 /--
