@@ -38,9 +38,9 @@ mathematical statement itself is unchanged.
 -/
 module
 
-public import Batteries.Util.ProofWanted
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.FieldTheory.AbelRuffini
+public import MathlibExt.Algebra.AbelRuffini
 
 @[expose] public section
 
@@ -69,8 +69,9 @@ Lean variant, from leanprover/lean-eval at commit
 `manifests/problems/abel_ruffini.toml` (statement revision 1), module
 `LeanEval.Algebra.AbelRuffini`, hole `abel_ruffini`.
 -/
-public theorem_wanted abel_ruffini (n : ℕ) (_hn : 1 ≤ n) :
+public theorem abel_ruffini (n : ℕ) (_hn : 1 ≤ n) :
     (∀ p : ℚ[X], p.natDegree = n → ∀ x : ℂ, aeval x p = 0 →
-        x ∈ solvableByRad ℚ ℂ) ↔ n ≤ 4
+        x ∈ solvableByRad ℚ ℂ) ↔ n ≤ 4 :=
+  MathlibExt.Algebra.AbelRuffini.abel_ruffini n _hn
 
 end MathlibExt.Algebra.AbelRuffiniWanted
