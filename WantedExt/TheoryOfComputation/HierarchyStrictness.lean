@@ -8,8 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-public import Batteries.Util.ProofWanted
-public import CSLibExt.Computability.Decidability.ArithmeticalHierarchy
+public import CSLibExt.Computability.Decidability.HierarchyStrictness
 
 @[expose] public section
 
@@ -22,8 +21,9 @@ namespace Cslib.HierarchyStrictnessWanted
 Source: Soare, *Recursively Enumerable Sets and Degrees*, Ch. I,
 Theorem 4.6; Rogers, *Theory of Recursive Functions and Effective
 Computability*, §13.5. -/
-theorem_wanted hierarchy_strict :
-  ∀ n : ℕ, ∃ P : ℕ → Prop,
-    Cslib.Decidability.IsSigma (n + 1) P ∧ ¬ Cslib.Decidability.IsSigma n P
+theorem hierarchy_strict :
+    ∀ n : ℕ, ∃ P : ℕ → Prop,
+      Cslib.Decidability.IsSigma (n + 1) P ∧ ¬ Cslib.Decidability.IsSigma n P :=
+  Cslib.Decidability.hierarchy_strict
 
 end Cslib.HierarchyStrictnessWanted

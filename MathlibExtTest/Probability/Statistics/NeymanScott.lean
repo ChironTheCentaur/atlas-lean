@@ -47,3 +47,19 @@ example : logLik onePair (fun _ => 0) 1 < logLik onePair (fun _ => 1) 1 := by
   refine lt_of_le_of_ne h.1 fun heq => ?_
   have hmean := congrFun (h.2.mp heq).1 0
   norm_num at hmean
+
+/--
+info: 'WantedExt.Probability.Statistics.NeymanScottWanted.mleVariance_inconsistent' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms mleVariance_inconsistent
+
+/--
+info: 'WantedExt.Probability.Statistics.NeymanScottWanted.conditionalVariance_consistent' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms conditionalVariance_consistent

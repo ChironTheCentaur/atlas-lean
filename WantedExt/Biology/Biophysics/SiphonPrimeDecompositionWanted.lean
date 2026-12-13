@@ -42,37 +42,11 @@ Mathematical Biology 72 (2010) 1448–1463, arXiv:0904.4529, Theorem 3.1.
 -/
 module
 
-public import Batteries.Util.ProofWanted
 public import Domains.Biology.Biophysics.SiphonPrimeDecomposition
-public import MathlibExt.Dynamics.PolynomialNetworks.Deficiency
-public import Mathlib.RingTheory.MvPolynomial.Basic
-public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
-public import Mathlib.Algebra.MvPolynomial.CommRing
 
-@[expose] public section
-
-namespace WantedExt.Biology.Biophysics.SiphonPrimeDecompositionWanted
-
-open MathlibExt.Biology.Dynamics.ComplexBalanced MvPolynomial
-
-variable {S ρ : Type*} [Fintype S] [DecidableEq S]
-
-/-- `I_G = ⟨c^{src r} (c^{prod r} - c^{src r})⟩`. -/
-noncomputable def idealI (N : ReactionNetwork S ρ) : Ideal (MvPolynomial S ℚ) :=
-  Ideal.span (Set.range fun r => mono (N.src r) * (mono (N.prod r) - mono (N.src r)))
-
-/-- `J_G = ⟨c^{prod r} - c^{src r}⟩`. -/
-noncomputable def idealJ (N : ReactionNetwork S ρ) : Ideal (MvPolynomial S ℚ) :=
-  Ideal.span (Set.range fun r => mono (N.prod r) - mono (N.src r))
-
-/-- **Minimal siphons from the binomial ideal `I_G`** (Shiu and Sturmfels 2010, Theorem 3.1, first
-clause): for a network on finitely many species, each of which occurs in some complex, a finite set
-`Z` of species is a minimal siphon iff it is inclusion-minimal among the sets `{i : c_i ∈ P}` for
-`P` a minimal prime of `I_G + ⟨c_1 ⋯ c_s⟩`.
-
-Source: Shiu and Sturmfels (2010), Theorem 3.1. -/
-public theorem_wanted isMinimalSiphon_iff_idealI (N : ReactionNetwork S ρ)
-    (hocc : AllSpeciesOccur N) (Z : Finset S) :
-    IsMinimalSiphon N Z ↔ IsMinimalVarSet (idealI N) Z
-
-end WantedExt.Biology.Biophysics.SiphonPrimeDecompositionWanted
+/-!
+All three clauses of Shiu and Sturmfels (2010), Theorem 3.1 (`isMinimalSiphon_iff_idealI`,
+`isMinimalSiphon_iff_idealJ`, and `isMinimalSiphon_iff_idealM`), together with `idealI`, `idealJ`,
+and `idealM`, are proved and exported in `Domains.Biology.Biophysics.SiphonPrimeDecomposition`
+under the `WantedExt.Biology.Biophysics.SiphonPrimeDecompositionWanted` namespace.
+-/
