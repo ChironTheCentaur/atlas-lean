@@ -12,15 +12,13 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.Fourier.LpSpace
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-public import WantedExt.Analysis.FractalUncertaintyWanted
 
 /-!
 # Fractal uncertainty principle preliminaries: porosity measure decay and Plancherel base bound
 
 This file develops foundational geometry and $L^2$ harmonic analysis underlying higher-dimensional
 fractal uncertainty principles (Bourgain–Dyatlov, Dyatlov–Zahl, and A. Cohen, *Fractal uncertainty
-in higher dimensions*, Ann. of Math. 202 (2025)), targeting
-`WantedExt.Analysis.FractalUncertaintyWanted`:
+in higher dimensions*, Ann. of Math. 202 (2025)):
 
 1. **Porosity comparisons and rescaling** (`porousOnBalls_of_porousOnLines`,
    `porousOnBalls_smul`, `porousOnLines_smul`): line-porosity implies ball-porosity with the same
@@ -46,12 +44,29 @@ set_option autoImplicit false
 namespace MathlibExt.Analysis.Fourier.FractalUncertaintyPrelims
 
 open MeasureTheory FourierTransform Metric SchwartzMap
-open MathlibExt.Analysis.FractalUncertaintyWanted.FractalUncertainty
 open scoped ENNReal ComplexInnerProductSpace Pointwise
 
 variable {d : ℕ}
 
 local notation "ℝᵈ" => EuclideanSpace ℝ (Fin d)
+
+/-- **Porosity on balls.** A set `X ⊆ ℝᵈ` is `ν`-porous on balls from scales `α₀` to `α₁` if for
+every `y ∈ ℝᵈ` and every `R ∈ (α₀, α₁)`, the closed ball of radius `R/2` about `y` contains a
+point `x` such that the closed ball of radius `ν R` about `x` is disjoint from `X`. -/
+def PorousOnBalls (ν α₀ α₁ : ℝ) (X : Set ℝᵈ) : Prop :=
+  ∀ y, ∀ R ∈ Set.Ioo α₀ α₁, ∃ x ∈ closedBall y (R / 2), closedBall x (ν * R) ∩ X = ∅
+
+/-- **Porosity on lines.** A set `X ⊆ ℝᵈ` is `ν`-porous on lines from scales `α₀` to `α₁` if for
+every `R ∈ (α₀, α₁)` and all points `y₁, y₂ ∈ ℝᵈ` at distance `R`, the closed segment from `y₁`
+to `y₂` contains a point `x` such that the closed ball of radius `ν R` about `x` is disjoint from
+`X`. -/
+def PorousOnLines (ν α₀ α₁ : ℝ) (X : Set ℝᵈ) : Prop :=
+  ∀ (R : ℝ), R ∈ Set.Ioo α₀ α₁ → ∀ (y₁ y₂ : ℝᵈ), dist y₁ y₂ = R →
+    ∃ x ∈ segment ℝ y₁ y₂, closedBall x (ν * R) ∩ X = ∅
+
+/-- **Closed cubes in Euclidean space.** For `a, b ∈ ℝ`, `cube a b` is `[a, b]^d ⊆ ℝᵈ`. -/
+noncomputable abbrev cube (a b : ℝ) : Set ℝᵈ :=
+  EuclideanSpace.equiv (Fin d) ℝ ⁻¹' Set.univ.pi fun _ ↦ Set.Icc a b
 
 /-! ### 1. Porosity comparisons and dilation invariance -/
 

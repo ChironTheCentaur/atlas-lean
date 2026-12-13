@@ -9,7 +9,7 @@ LICENSE file in the root directory of this source tree.
 module
 
 public import MathlibExt.Analysis.HarmonicAnalysis.FractalUncertaintyOneD
-public import WantedExt.Analysis.FractalUncertaintyWanted
+public import MathlibExt.Analysis.Fourier.FractalUncertaintyPrelims
 
 /-!
 # One-dimensional Cantor sets are porous
@@ -23,8 +23,7 @@ it is porous at every scale between `2M/N` and `1`, with the explicit constant `
   whose `R/(8M²)`-neighbourhood misses `cantorNbhd M A k`;
 * `porousOnLines_cantorNbhdEuclid` / `porousOnBalls_cantorNbhdEuclid`: the same set, viewed in
   `ℝ¹ = EuclideanSpace ℝ (Fin 1)`, is `1/(8M²)`-porous on lines and on balls from scale `2M/N` to
-  `1`, in the sense of `FractalUncertaintyWanted.FractalUncertainty.PorousOnLines` /
-  `PorousOnBalls`.
+  `1`, in the sense of `FractalUncertaintyPrelims.PorousOnLines` / `PorousOnBalls`.
 
 The gap is the level-`(j+1)` cell with a missing last digit inside a level-`j` cell contained in
 the interval, where `M^{-j}` is the largest cell size `≤ R/2`.
@@ -34,7 +33,7 @@ the interval, where `M^{-j}` is the largest cell size `≤ R/2`.
 
 namespace MathlibExt.Analysis.HarmonicAnalysis.FractalUncertaintyOneD
 
-open MathlibExt.Analysis.FractalUncertaintyWanted.FractalUncertainty
+open MathlibExt.Analysis.Fourier.FractalUncertaintyPrelims
 
 variable {M : ℕ} {A : Finset ℕ}
 
