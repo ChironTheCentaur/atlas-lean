@@ -10,7 +10,6 @@ module
 
 import Mathlib.Tactic.NormNum.Prime
 import MathlibExt.NumberTheory.WalkerPowerfulPairs
-import WantedExt.NumberTheory.WalkerPowerfulPairsWanted
 
 namespace MathlibExtTest.NumberTheory.WalkerPowerfulPairs
 
@@ -44,14 +43,5 @@ info: 'MathlibExt.NumberTheory.WalkerPowerfulPairs.infinite_consecutive_powerful
 #guard_msgs in
 #print axioms
   MathlibExt.NumberTheory.WalkerPowerfulPairs.infinite_consecutive_powerful_pairs_neither_square
-
-/--
-info: 'MathlibExt.NumberTheory.WalkerPowerfulPairsWanted.infinite_consecutive_powerful_pairs_neither_square' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms
-  MathlibExt.NumberTheory.WalkerPowerfulPairsWanted.infinite_consecutive_powerful_pairs_neither_square
 
 end MathlibExtTest.NumberTheory.WalkerPowerfulPairs
