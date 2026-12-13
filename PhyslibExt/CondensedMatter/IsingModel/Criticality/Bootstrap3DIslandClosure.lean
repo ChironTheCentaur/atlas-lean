@@ -22,9 +22,9 @@ Assembles the KD-tree tile covers of `Bootstrap3DTopSlabGlue`, `Bootstrap3DBotto
 `Bootstrap3DLeftSlabGlue` into the three slab exclusions that `isingIslandBoxPDE_enclosure`
 needs, for the `Λ = 15` PDE-route island system `isingIslandSysPDE (isingMixedODE 15)`.
 
-The pure-kernel tiles landed so far (1635 tile theorems) cover every part of the
+The pure-kernel tiles landed so far (1653 tile theorems) cover every part of the
 three slabs except the cells below: the top slab is fully covered, the bottom slab has
-7 uncovered cells and the left slab 2. Each cell is one field of `BottomSlabHoles` or
+18 uncovered cells and the left slab 2. Each cell is one field of `BottomSlabHoles` or
 `LeftSlabHoles` (emitted with the glue), stating that the `Λ = 15` mixed system has no solution
 there; `IslandHoles` bundles the two and the closure is proved from it, with no other
 assumption. Each tile push shrinks or removes cells when the glue is re-emitted, and once no
@@ -32,13 +32,24 @@ cell is left `isingIsland_enclosure_of_holes` becomes unconditional.
 
 | field | `Δ_σ` | `Δ_ε` |
 | --- | --- | --- |
-| `BottomSlabHoles.hole0` | `[517/1000, 10347/20000]` | `[1397/1000, 559/400]` |
-| `BottomSlabHoles.hole1` | `[517/1000, 5177/10000]` | `[349/250, 2793/2000]` |
-| `BottomSlabHoles.hole2` | `[517/1000, 5177/10000]` | `[699/500, 7/5]` |
-| `BottomSlabHoles.hole3` | `[10347/20000, 5177/10000]` | `[33187/24000, 2767/2000]` |
-| `BottomSlabHoles.hole4` | `[10347/20000, 5177/10000]` | `[1397/1000, 699/500]` |
-| `BottomSlabHoles.hole5` | `[5177/10000, 324/625]` | `[2793/2000, 1397/1000]` |
-| `BottomSlabHoles.hole6` | `[5177/10000, 324/625]` | `[559/400, 7/5]` |
+| `BottomSlabHoles.hole0` | `[517/1000, 41367/80000]` | `[11187/8000, 7/5]` |
+| `BottomSlabHoles.hole1` | `[517/1000, 20687/40000]` | `[22359/16000, 559/400]` |
+| `BottomSlabHoles.hole2` | `[517/1000, 5177/10000]` | `[349/250, 2793/2000]` |
+| `BottomSlabHoles.hole3` | `[82727/160000, 41367/80000]` | `[11179/8000, 22359/16000]` |
+| `BottomSlabHoles.hole4` | `[41367/80000, 20687/40000]` | `[5589/4000, 22359/16000]` |
+| `BottomSlabHoles.hole5` | `[41367/80000, 10347/20000]` | `[5593/4000, 7/5]` |
+| `BottomSlabHoles.hole6` | `[20687/40000, 10347/20000]` | `[699/500, 5593/4000]` |
+| `BottomSlabHoles.hole7` | `[20687/40000, 3313/6400]` | `[1397/1000, 559/400]` |
+| `BottomSlabHoles.hole8` | `[10347/20000, 3313/6400]` | `[2797/2000, 7/5]` |
+| `BottomSlabHoles.hole9` | `[10347/20000, 5177/10000]` | `[33187/24000, 2767/2000]` |
+| `BottomSlabHoles.hole10` | `[20701/40000, 41409/80000]` | `[5591/4000, 699/500]` |
+| `BottomSlabHoles.hole11` | `[41409/80000, 5177/10000]` | `[11181/8000, 699/500]` |
+| `BottomSlabHoles.hole12` | `[3313/6400, 5177/10000]` | `[1397/1000, 11181/8000]` |
+| `BottomSlabHoles.hole13` | `[3313/6400, 324/625]` | `[11187/8000, 7/5]` |
+| `BottomSlabHoles.hole14` | `[5177/10000, 324/625]` | `[559/400, 11187/8000]` |
+| `BottomSlabHoles.hole15` | `[20729/40000, 82937/160000]` | `[5587/4000, 1397/1000]` |
+| `BottomSlabHoles.hole16` | `[8293/16000, 82937/160000]` | `[11173/8000, 5587/4000]` |
+| `BottomSlabHoles.hole17` | `[82937/160000, 324/625]` | `[2793/2000, 1397/1000]` |
 | `LeftSlabHoles.hole0` | `[129/250, 1033/2000]` | `[1379/1000, 4417/3200]` |
 | `LeftSlabHoles.hole1` | `[129/250, 517/1000]` | `[4427/3200, 277/200]` |
 
