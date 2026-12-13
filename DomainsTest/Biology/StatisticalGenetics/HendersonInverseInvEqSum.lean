@@ -188,4 +188,18 @@ example : (testA⁻¹) 2 2 = 2 := by
   rw [testD0, testD1, testD2, testC02, testC12, testC22]
   norm_num
 
+/-- On the two-founder pedigree, Henderson's `T D Tᵀ` factorization holds with positive `D`. -/
+example : (∀ i, 0 < testPed.mendelianVar testA i) ∧
+    testA = (1 - testPed.parentMatrix)⁻¹ * Matrix.diagonal (testPed.mendelianVar testA) *
+      Matrix.transpose ((1 - testPed.parentMatrix)⁻¹) :=
+  eq_ldl testPed testA testA_tabular
+
+/--
+info: 'WantedExt.Biology.StatisticalGenetics.HendersonInverseWanted.Pedigree.eq_ldl' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms WantedExt.Biology.StatisticalGenetics.HendersonInverseWanted.Pedigree.eq_ldl
+
 end DomainsTest.Biology.StatisticalGenetics.HendersonInverseInvEqSum
