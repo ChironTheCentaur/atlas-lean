@@ -22,9 +22,9 @@ Assembles the KD-tree tile covers of `Bootstrap3DTopSlabGlue`, `Bootstrap3DBotto
 `Bootstrap3DLeftSlabGlue` into the three slab exclusions that `isingIslandBoxPDE_enclosure`
 needs, for the `Λ = 15` PDE-route island system `isingIslandSysPDE (isingMixedODE 15)`.
 
-The pure-kernel tiles landed so far (1627 tile theorems) cover every part of the
+The pure-kernel tiles landed so far (1635 tile theorems) cover every part of the
 three slabs except the cells below: the top slab is fully covered, the bottom slab has
-3 uncovered cells and the left slab 2. Each cell is one field of `BottomSlabHoles` or
+7 uncovered cells and the left slab 2. Each cell is one field of `BottomSlabHoles` or
 `LeftSlabHoles` (emitted with the glue), stating that the `Λ = 15` mixed system has no solution
 there; `IslandHoles` bundles the two and the closure is proved from it, with no other
 assumption. Each tile push shrinks or removes cells when the glue is re-emitted, and once no
@@ -32,9 +32,13 @@ cell is left `isingIsland_enclosure_of_holes` becomes unconditional.
 
 | field | `Δ_σ` | `Δ_ε` |
 | --- | --- | --- |
-| `BottomSlabHoles.hole0` | `[517/1000, 5177/10000]` | `[349/250, 7/5]` |
-| `BottomSlabHoles.hole1` | `[10347/20000, 5177/10000]` | `[33187/24000, 2767/2000]` |
-| `BottomSlabHoles.hole2` | `[5177/10000, 324/625]` | `[2793/2000, 7/5]` |
+| `BottomSlabHoles.hole0` | `[517/1000, 10347/20000]` | `[1397/1000, 559/400]` |
+| `BottomSlabHoles.hole1` | `[517/1000, 5177/10000]` | `[349/250, 2793/2000]` |
+| `BottomSlabHoles.hole2` | `[517/1000, 5177/10000]` | `[699/500, 7/5]` |
+| `BottomSlabHoles.hole3` | `[10347/20000, 5177/10000]` | `[33187/24000, 2767/2000]` |
+| `BottomSlabHoles.hole4` | `[10347/20000, 5177/10000]` | `[1397/1000, 699/500]` |
+| `BottomSlabHoles.hole5` | `[5177/10000, 324/625]` | `[2793/2000, 1397/1000]` |
+| `BottomSlabHoles.hole6` | `[5177/10000, 324/625]` | `[559/400, 7/5]` |
 | `LeftSlabHoles.hole0` | `[129/250, 1033/2000]` | `[1379/1000, 4417/3200]` |
 | `LeftSlabHoles.hole1` | `[129/250, 517/1000]` | `[4427/3200, 277/200]` |
 
