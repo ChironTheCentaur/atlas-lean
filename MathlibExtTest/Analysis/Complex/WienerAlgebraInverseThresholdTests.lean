@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-import WantedExt.Analysis.WienerAlgebraInverseNormThresholdAMR22Problem5042Wanted
+import MathlibExt.Analysis.Complex.WienerAlgebraInverseThreshold
 
 set_option autoImplicit false
 
@@ -39,20 +39,5 @@ info: 'MathlibExt.Analysis.Complex.WienerAlgebraInverseThreshold.criticalDeltaIs
 -/
 #guard_msgs in
 #print axioms criticalDeltaIsOneHalf_holds
-
-section WantedExtAxioms
-
-open MathlibExt.Analysis
-
-/--
-info: 'MathlibExt.Analysis.WienerAlgebraInverseNormThresholdAMR22Problem5042Wanted.criticalDeltaIsOneHalf_holds' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms
-  WienerAlgebraInverseNormThresholdAMR22Problem5042Wanted.criticalDeltaIsOneHalf_holds
-
-end WantedExtAxioms
 
 end MathlibExtTest.Analysis.Complex.WienerAlgebraInverseThresholdTests

@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-import WantedExt.Analysis.PDE.LaplaceMeanValueWanted
+import MathlibExt.Analysis.PDE.HarnackInequality
 
 set_option autoImplicit false
 

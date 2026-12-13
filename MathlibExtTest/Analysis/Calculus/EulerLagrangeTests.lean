@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-import WantedExt.Analysis.EulerLagrangeWanted
+import MathlibExt.Analysis.Calculus.EulerLagrange
 
 set_option autoImplicit false
 

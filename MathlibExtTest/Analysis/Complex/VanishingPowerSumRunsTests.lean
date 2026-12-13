@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-import WantedExt.Analysis.VanishingPowerSumRunsErdosProblem974Wanted
+import MathlibExt.Analysis.Complex.VanishingPowerSumRuns
 
 set_option autoImplicit false
 
@@ -21,13 +21,5 @@ info: 'MathlibExt.Analysis.Complex.VanishingPowerSumRuns.vanishingPowerSumRunsCo
 -/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Complex.VanishingPowerSumRuns.vanishingPowerSumRunsConfiguration_holds
-
-/--
-info: 'MathlibExt.Analysis.VanishingPowerSumRunsErdosProblem974Wanted.vanishingPowerSumRunsConfiguration_holds' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms MathlibExt.Analysis.VanishingPowerSumRunsErdosProblem974Wanted.vanishingPowerSumRunsConfiguration_holds
 
 end MathlibExtTest.Analysis.Complex.VanishingPowerSumRunsTests

@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-import WantedExt.Analysis.WienerLevyWanted
+import MathlibExt.Analysis.Fourier.AddCircle.WienerLevy
 
 set_option autoImplicit false
 
@@ -23,15 +23,5 @@ info: 'MathlibExt.Analysis.Fourier.AddCircle.WienerLevy.wiener_levy_analytic_cal
 -/
 #guard_msgs in
 #print axioms WienerLevy.wiener_levy_analytic_calculus
-
-open MathlibExt.Analysis.WienerLevyWanted
-
-/--
-info: 'MathlibExt.Analysis.WienerLevyWanted.Analysis.WienerLevy.wiener_levy_analytic_calculus' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms Analysis.WienerLevy.wiener_levy_analytic_calculus
 
 end MathlibExtTest.Analysis.Fourier.AddCircle.WienerLevyTests

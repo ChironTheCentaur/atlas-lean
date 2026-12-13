@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-import WantedExt.Analysis.Approximation.ChebyshevInterpolationWanted
+import MathlibExt.Analysis.Approximation.ChebyshevInterpolation
 
 set_option autoImplicit false
 
