@@ -83,3 +83,21 @@ example :
   · intro x z
     cases x <;> cases z <;> norm_num [massXZ.eq_def, Fintype.sum_bool, asymmetricMass]
   · norm_num [crudeRisk.eq_def, massX.eq_def, Fintype.sum_bool, asymmetricMass]
+
+/--
+info: 'WantedExt.Biology.StatisticalGenetics.OddsRatioCollapsibilityWanted.marginalOddsRatio_strictly_between' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms
+  WantedExt.Biology.StatisticalGenetics.OddsRatioCollapsibilityWanted.marginalOddsRatio_strictly_between
+
+/--
+info: 'WantedExt.Biology.StatisticalGenetics.OddsRatioCollapsibilityWanted.marginalOddsRatio_eq_of_no_assoc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms
+  WantedExt.Biology.StatisticalGenetics.OddsRatioCollapsibilityWanted.marginalOddsRatio_eq_of_no_assoc

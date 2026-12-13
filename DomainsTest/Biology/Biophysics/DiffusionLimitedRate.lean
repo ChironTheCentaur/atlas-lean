@@ -16,7 +16,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
-/-! # Checks for Smoluchowski's steady radial current -/
+/-! # Checks for the Debye–Smoluchowski steady radial current -/
 
 open Filter Set Topology WantedExt.Biology.Biophysics.DiffusionLimitedRateWanted
 
@@ -69,3 +69,19 @@ example (J : ℝ) (hn : IsSteadyProfile 2 1 3 (fun _ => 0) (profile (-1)) J) :
       current_eq_smoluchowski 2 1 3 (by norm_num) (by norm_num) (by norm_num) (-1)
         (profile (-1)) J hn (profile_boundary _) (profile_limit _)
     _ = -(24 * Real.pi) := by ring
+
+/--
+info: 'WantedExt.Biology.Biophysics.DiffusionLimitedRateWanted.current_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms current_eq
+
+/--
+info: 'WantedExt.Biology.Biophysics.DiffusionLimitedRateWanted.current_eq_smoluchowski' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms current_eq_smoluchowski

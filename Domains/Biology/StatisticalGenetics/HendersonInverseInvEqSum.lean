@@ -704,6 +704,36 @@ private theorem LtDinvL_eq_sum {n : ℕ} (ped : Pedigree n) (D : Fin n → ℝ) 
   intro i _
   ring
 
+/-- **Henderson's `T D Tᵀ` factorization** (Henderson 1976): if `A` is the numerator
+relationship matrix of a pedigree with parents before offspring, then every Mendelian sampling
+variance `D_i` is positive and `A = (I - P)⁻¹ D ((I - P)⁻¹)ᵀ`.
+
+Source: Henderson (1976). -/
+public theorem eq_ldl {n : ℕ} (ped : Pedigree n) (A : Matrix (Fin n) (Fin n) ℝ)
+    (hA : ped.IsTabular A) :
+    (∀ i, 0 < ped.mendelianVar A i) ∧
+      A = (1 - ped.parentMatrix)⁻¹ * diagonal (ped.mendelianVar A) *
+        ((1 - ped.parentMatrix)⁻¹)ᵀ := by
+  refine ⟨mendelianVar_pos ped A hA, ?_⟩
+  have hLALt := LALt_eq_diagonal ped A hA
+  have hdetL : (1 - ped.parentMatrix : Matrix (Fin n) (Fin n) ℝ).det = 1 := det_L ped
+  have huL : IsUnit (1 - ped.parentMatrix : Matrix (Fin n) (Fin n) ℝ).det := by
+    rw [hdetL]
+    exact isUnit_one
+  have huLt : IsUnit (1 - ped.parentMatrix : Matrix (Fin n) (Fin n) ℝ)ᵀ.det := by
+    rw [Matrix.det_transpose, hdetL]
+    exact isUnit_one
+  rw [Matrix.transpose_nonsing_inv (1 - ped.parentMatrix)]
+  have h1 : (1 - ped.parentMatrix : Matrix (Fin n) (Fin n) ℝ)⁻¹ *
+      ((1 - ped.parentMatrix) * A *
+        (1 - ped.parentMatrix : Matrix (Fin n) (Fin n) ℝ)ᵀ) *
+      ((1 - ped.parentMatrix : Matrix (Fin n) (Fin n) ℝ)ᵀ)⁻¹ = A := by
+    simp only [Matrix.mul_assoc]
+    rw [Matrix.mul_nonsing_inv _ huLt, Matrix.mul_one, ← Matrix.mul_assoc,
+      Matrix.nonsing_inv_mul _ huL, Matrix.one_mul]
+  rw [hLALt] at h1
+  exact h1.symm
+
 /-- **Henderson's rules for `A⁻¹`** (Henderson 1976): if `A` is the numerator relationship matrix
 of a pedigree with parents before offspring, then `A` is invertible and
 `A⁻¹ = ∑ᵢ D_i⁻¹ cᵢ cᵢᵀ` with `cᵢ = eᵢ - ½ e_s - ½ e_d`, i.e. `A⁻¹ = (I - P)ᵀ D⁻¹ (I - P)` is

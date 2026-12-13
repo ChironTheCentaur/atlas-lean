@@ -161,4 +161,20 @@ public theorem chapman_unbiased_iff {N n₁ n₂ : ℕ} (hn₁ : n₁ ≤ N) (hn
     have hscale : (0 : ℝ) < (N : ℝ) + 1 := by positivity
     exact sub_lt_self _ (div_pos (mul_pos hscale hnum) hden)
 
+/-- **When the Lincoln–Petersen estimate is undefined.** For `n₁ ≤ N` and
+`n₂ ≤ N`, the probability `P(m = 0)` that the second sample contains no marked animal, where the
+Lincoln–Petersen estimate `n₁ n₂ / m` is infinite, is positive if and only if `n₁ + n₂ ≤ N`.
+
+Sources: D. G. Chapman, "Some properties of the hypergeometric distribution with applications to
+zoological sample censuses", Univ. California Publ. Statist. 1 (1951) 131–160; derived. -/
+public theorem hypergeometricReal_zero_pos_iff {N n₁ n₂ : ℕ} (hn₁ : n₁ ≤ N)
+    (hn₂ : n₂ ≤ N) :
+    0 < hypergeometricReal N n₁ n₂ 0 ↔ n₁ + n₂ ≤ N := by
+  have hden : (0 : ℝ) < N.choose n₂ := by
+    exact_mod_cast Nat.choose_pos hn₂
+  rw [hypergeometricReal_of_le (Nat.zero_le n₂), Nat.choose_zero_right, Nat.sub_zero,
+    Nat.cast_one, one_mul, div_pos_iff_of_pos_right hden, Nat.cast_pos,
+    Nat.pos_iff_ne_zero, Nat.choose_ne_zero_iff]
+  omega
+
 end WantedExt.Biology.Ecology.CaptureRecaptureWanted

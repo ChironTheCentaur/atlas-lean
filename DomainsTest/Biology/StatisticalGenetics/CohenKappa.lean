@@ -134,6 +134,29 @@ example : IsTable chanceOne ∧ chance chanceOne = 1 ∧ kappaMax chanceOne = 0 
   · simp only [kappaMax, chance, rowMargin, colMargin, Fin.sum_univ_two]
     norm_num [chanceOne]
 
+private noncomputable def perfectTwo : Fin 2 → Fin 2 → ℝ := ![![1 / 2, 0], ![0, 1 / 2]]
+
+example : kappa perfectTwo = 1 := by
+  have hP : IsTable perfectTwo := by
+    refine ⟨fun i j => ?_, ?_⟩
+    · fin_cases i <;> fin_cases j <;> norm_num [perfectTwo]
+    · simp only [Fin.sum_univ_two]
+      norm_num [perfectTwo]
+  have he : chance perfectTwo < 1 := by
+    simp only [chance, rowMargin, colMargin, Fin.sum_univ_two]
+    norm_num [perfectTwo]
+  refine (kappa_eq_one_iff perfectTwo hP he).mpr ?_
+  simp only [observed, Fin.sum_univ_two]
+  norm_num [perfectTwo]
+
+/--
+info: 'WantedExt.Biology.StatisticalGenetics.CohenKappaWanted.kappa_eq_one_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms WantedExt.Biology.StatisticalGenetics.CohenKappaWanted.kappa_eq_one_iff
+
 #check @WantedExt.Biology.StatisticalGenetics.CohenKappaWanted.kappa_le_kappaMax
 #print axioms WantedExt.Biology.StatisticalGenetics.CohenKappaWanted.kappa_le_kappaMax
 #print axioms unequal_margins_attainment
