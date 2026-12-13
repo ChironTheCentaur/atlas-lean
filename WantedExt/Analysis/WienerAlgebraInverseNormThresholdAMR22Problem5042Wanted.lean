@@ -17,8 +17,8 @@ infimum of those `δ` for which `M = ∑ |bₙ|` can be bounded in terms of `δ`
 
 module
 
-public import Batteries.Util.ProofWanted
 public import Mathlib.Analysis.CStarAlgebra.Classes
+public import MathlibExt.Analysis.Complex.WienerAlgebraInverseThreshold
 
 @[expose] public section
 
@@ -74,6 +74,7 @@ spectrum, Ann. Inst. Fourier (Grenoble) 49 (1999), no. 6, 1925-1998, Theorem B w
 δ₁ = inf{δ : c₁(δ) < ∞}; Subsection 3.3 shows c₁(δ) = ∞ for δ ≤ 1/2,
 https://doi.org/10.5802/aif.1743.
 -/
-public theorem_wanted criticalDeltaIsOneHalf_holds : criticalDeltaIsOneHalf
+public theorem criticalDeltaIsOneHalf_holds : criticalDeltaIsOneHalf :=
+  MathlibExt.Analysis.Complex.WienerAlgebraInverseThreshold.criticalDeltaIsOneHalf_holds
 
 end MathlibExt.Analysis.WienerAlgebraInverseNormThresholdAMR22Problem5042Wanted
