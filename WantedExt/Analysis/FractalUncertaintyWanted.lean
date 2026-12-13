@@ -34,8 +34,8 @@ statements are unchanged. Source: A. Cohen, `Fractal uncertainty in higher dimen
 -/
 module
 
-public import Batteries.Util.ProofWanted
 public import Mathlib.Analysis.Fourier.LpSpace
+public import MathlibExt.Analysis.Fourier.FractalUncertaintyFUP
 
 @[expose] public section
 
@@ -45,6 +45,8 @@ namespace MathlibExt.Analysis.FractalUncertaintyWanted
 
 We formalise the statement of the main result from A. Cohen,
 `Fractal uncertainty in higher dimensions`, Annals of Math, 202 (1) 2025.
+Proved unconditionally via
+`MathlibExt.Analysis.Fourier.FractalUncertaintyFUP.fractal_uncertainty_principle`.
 -/
 
 set_option autoImplicit false
@@ -98,14 +100,19 @@ functions.
 
 We require $X$ and $Y$ to be measurable to make the statement more natural.
 
-Source: A. Cohen, `Fractal uncertainty in higher dimensions`, Annals of Math, 202 (1) 2025. Statement taken from https://github.com/ImperialCollegeLondon/AnnalsChallenge (v1.0.0, e32eb14), AnnalsChallenge/AnnalsOfMathematics/2025-202-1-FractalUncertainty.lean Via leanprover/lean-eval@38361be, problem `annals_fractal_uncertainty`.
+Source: A. Cohen, `Fractal uncertainty in higher dimensions`, Annals of Math, 202 (1) 2025.
+Statement taken from https://github.com/ImperialCollegeLondon/AnnalsChallenge (v1.0.0, e32eb14),
+AnnalsChallenge/AnnalsOfMathematics/2025-202-1-FractalUncertainty.lean Via
+leanprover/lean-eval@38361be, problem `annals_fractal_uncertainty`.
+Proved via `MathlibExt.Analysis.Fourier.FractalUncertaintyFUP.fractal_uncertainty_principle`.
 -/
-public theorem_wanted theorem_1_1 (ν : ℝ) (hν₀ : 0 < ν) :
+public theorem theorem_1_1 (ν : ℝ) (hν₀ : 0 < ν) :
     ∃ (β C : ℝ), β > 0 ∧ C > 0 ∧ ∀ (h : ℝ) (X Y : Set ℝᵈ)
       (hX : MeasurableSet X) (hY : MeasurableSet Y), h ∈ Set.Ioo 0 (1 / 100) →
         X ⊆ cube (-1) 1 → PorousOnBalls ν h 1 X → Y ⊆ cube (-h⁻¹) h⁻¹ →
           PorousOnLines ν 1 h⁻¹ Y → ∀ (f : Lp ℂ 2), (𝓕 f : Lp ℂ 2) =ᵐ[volume.restrict Yᶜ] 0 →
-            (eLpNorm (X.indicator f) 2).toReal ≤ C * h ^ β * ‖f‖
+            (eLpNorm (X.indicator f) 2).toReal ≤ C * h ^ β * ‖f‖ :=
+  MathlibExt.Analysis.Fourier.FractalUncertaintyFUP.fractal_uncertainty_principle ν hν₀
 
 end FractalUncertainty
 
