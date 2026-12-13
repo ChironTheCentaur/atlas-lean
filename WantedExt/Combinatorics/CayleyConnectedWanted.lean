@@ -34,7 +34,7 @@ statements are unchanged. Source: A. Cayley, On the theory of groups, as dependi
 -/
 module
 
-public import Batteries.Util.ProofWanted
+public import MathlibExt.Combinatorics.CayleyConnected
 public import Mathlib.Combinatorics.SimpleGraph.Cayley
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Algebra.Group.Subgroup.Lattice
@@ -57,10 +57,11 @@ This is a foundational result in geometric group theory, connecting algebraic ge
 to graph-theoretic connectivity.
 -/
 
-public theorem_wanted mulCayley_connected_iff_closure_eq_top
+public theorem mulCayley_connected_iff_closure_eq_top
     {G : Type*} [Group G]
     (S : Set G) :
-    (SimpleGraph.mulCayley S).Connected ↔ Subgroup.closure S = ⊤
+    (SimpleGraph.mulCayley S).Connected ↔ Subgroup.closure S = ⊤ :=
+  MathlibExt.Combinatorics.CayleyConnected.mulCayley_connected_iff_closure_eq_top S
 
 end Combinatorics
 

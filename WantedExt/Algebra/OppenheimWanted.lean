@@ -34,7 +34,7 @@ statements are unchanged. Source: I. Schur, Bemerkungen zur Theorie der beschrä
 -/
 module
 
-public import Batteries.Util.ProofWanted
+public import MathlibExt.Algebra.Oppenheim
 public import Mathlib.Analysis.Matrix.Order
 
 @[expose] public section
@@ -52,10 +52,11 @@ product satisfies `det(A) · ∏ᵢ B_{ii} ≤ det(A ⊙ B)`. This strengthens t
 theorem, which only asserts that `A ⊙ B` is positive semidefinite.
 -/
 
-public theorem_wanted oppenheim_inequality
+public theorem oppenheim_inequality
     {n : Type*} [Fintype n] [DecidableEq n]
     {A B : Matrix n n ℝ} (hA : A.PosSemidef) (hB : B.PosSemidef) :
-    A.det * ∏ i, B i i ≤ (A ⊙ B).det
+    A.det * ∏ i, B i i ≤ (A ⊙ B).det :=
+  MathlibExt.Algebra.Oppenheim.oppenheim_inequality hA hB
 
 end LinearAlgebra
 

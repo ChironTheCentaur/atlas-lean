@@ -15,7 +15,7 @@ of the trivial form `±g`?
 -/
 module
 
-public import Batteries.Util.ProofWanted
+public import MathlibExt.Algebra.HigmanExoticUnits
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Data.ZMod.Basic
 
@@ -66,6 +66,9 @@ Source: Andreas Bächle, Integral group rings of solvable groups with trivial ce
 Forum Math. 30 (2018), arXiv:1701.04347, https://arxiv.org/abs/1701.04347. Moved from
 `OpenConjectures/Algebra/ExoticUnitsC2C2C2C6`.
 -/
-public theorem_wanted conjecture_refuted : ¬ conjecture
+public theorem conjecture_refuted : ¬ conjecture := by
+  rintro ⟨u, hu⟩
+  obtain ⟨g, s, hgs⟩ := MathlibExt.Algebra.HigmanExoticUnits.unit_eq_single u
+  exact hu g s hgs
 
 end MathlibExt.Algebra.ExoticUnitsC2C2C2C6Wanted

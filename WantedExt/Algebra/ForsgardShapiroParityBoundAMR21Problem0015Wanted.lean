@@ -18,9 +18,9 @@ not exceed `v(f)`.
 
 module
 
-public import Batteries.Util.ProofWanted
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Basic.Real.Basic
+public import MathlibExt.Algebra.ForsgardShapiroRefutation
 
 @[expose] public section
 
@@ -76,6 +76,10 @@ Conjecture 3 (= Conjecture 10 of Shapiro's list): Q_15(x) = (x + 1)^13 (19/36036
 a_k²/(a_{k-1} a_{k+1})) remove the indices 8, 9, 10 from the sequence, so v(Q_15) ≤ 11; the iterated
 primitives Q_n give counterexamples in every degree n > 15, https://arxiv.org/abs/2403.12200.
 -/
-public theorem_wanted forsgardShapiroParityBound_refuted : ¬ forsgardShapiroParityBound
+public theorem forsgardShapiroParityBound_refuted : ¬ forsgardShapiroParityBound := by
+  intro h
+  obtain ⟨f, hpos, hlt⟩ := MathlibExt.Algebra.ForsgardShapiroRefutation.exists_counterexample
+  have hle := h f hpos
+  exact not_lt_of_ge hle hlt
 
 end MathlibExt.Algebra.ForsgardShapiroParityBoundAMR21Problem0015Wanted
