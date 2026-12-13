@@ -15,9 +15,9 @@ determine an obtuse angle.
 
 module
 
-public import Batteries.Util.ProofWanted
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Affine
+public import MathlibExt.Geometry.DanzerGrunbaum
 
 @[expose] public section
 
@@ -49,7 +49,8 @@ Grünbaum, Über zwei Probleme bezüglich konvexer Körper von P. Erdős und von
 (1962), 95-99, a set in ℝ^d with no obtuse angle has at most 2^d points; erdosproblems.com/224:
 proved by Danzer and Grünbaum, https://doi.org/10.1007/BF01193107.
 -/
-public theorem_wanted obtuseAngleAmongTwoPowPlusOnePoints_holds :
-    obtuseAngleAmongTwoPowPlusOnePoints
+public theorem obtuseAngleAmongTwoPowPlusOnePoints_holds :
+    obtuseAngleAmongTwoPowPlusOnePoints :=
+  MathlibExt.Geometry.DanzerGrunbaum.obtuseAngle_of_card_eq_two_pow_add_one
 
 end MathlibExt.Geometry.ObtuseAngleAmongPointsErdosProblem224Wanted

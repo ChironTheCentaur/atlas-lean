@@ -16,7 +16,7 @@ values of `s_k` which are all `0`. Then (essentially) `z_j = e(j/n)`, where `e(x
 
 module
 
-public import Batteries.Util.ProofWanted
+public import MathlibExt.Analysis.Complex.VanishingPowerSumRuns
 public import Mathlib.Analysis.Complex.Norm
 
 @[expose] public section
@@ -74,6 +74,7 @@ circumscribed circle centred at the origin; first proved by Tijdeman, with an in
 Hu, Tang and Zhang in the comments (whose Proposition 1 removes Tijdeman's assumption that the z_i
 are distinct), https://www.erdosproblems.com/974.
 -/
-public theorem_wanted vanishingPowerSumRunsConfiguration_holds : vanishingPowerSumRunsConfiguration
+theorem vanishingPowerSumRunsConfiguration_holds : vanishingPowerSumRunsConfiguration :=
+  MathlibExt.Analysis.Complex.VanishingPowerSumRuns.vanishingPowerSumRunsConfiguration_holds
 
 end MathlibExt.Analysis.VanishingPowerSumRunsErdosProblem974Wanted
