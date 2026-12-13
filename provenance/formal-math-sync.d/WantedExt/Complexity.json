@@ -825,14 +825,6 @@
       "upstream_sha256": "6808211b2029ddcca376b4496d464a25e8c13da90d4e05616e6af10e559de8cb"
     },
     {
-      "backport": "pending",
-      "disposition": "diverged",
-      "path": "WantedExt/Complexity/KeyTheorems/PHSubsetPSPACEWanted.lean",
-      "published_sha256": "a94447523c680d7b265fa2efcd04c6582d123312fe6eab5db46a3581e50aca96",
-      "rationale": "Restate docstrings to match the Lean statements (Atlas wiki audit, #980). Also: ATLAS-side edit: imports `CSLibExt.Computability.Complexity.Defs`, which declares `Cslib.CookLevin.PolyManyOneRed`, instead of `CSLibExt.Computability.CookLevin` (#6754).",
-      "upstream_sha256": "4e0d2926de603c278dd4a64e74b784ebeec52bdd68474ad5ccbbbaf25de930bf"
-    },
-    {
       "disposition": "retired",
       "line_fingerprint": [
         "042ec7fb4874",
@@ -3017,6 +3009,40 @@
       "path": "WantedExt/Complexity/KeyTheorems/OWFImpliesPNeNPWanted.lean",
       "published_sha256": "37f1f82454e5ffaf4bbf1723408fedddc045b3ee6702e5c529dcf5eb2631c241",
       "upstream_sha256": "a5c290895e9760d2684eb8e89317a64e8e0e24ef1119da52f2accf83232d46b4"
+    },
+    {
+      "disposition": "retired",
+      "line_fingerprint": [
+        "06747d2df75d",
+        "19d096e791c6",
+        "21f29224bb65",
+        "2f0bb7375e80",
+        "37485032282d",
+        "38ef1f9abecf",
+        "3dff840b8298",
+        "4c79c1bcd17f",
+        "5381594f76ff",
+        "5bf9604ba0f9",
+        "5faeaa54176d",
+        "6db1e68a575f",
+        "8036d802738b",
+        "93bcb1ab1f51",
+        "996bb1b3a484",
+        "a22f5c9ffd11",
+        "ab7637c3e9c8",
+        "ae020a01dd74",
+        "b15726f3e879",
+        "b2be74d8bc8e",
+        "bae1c2033fb8",
+        "d81305e525f8",
+        "dad529f460e3",
+        "ea9b0e6574e7",
+        "f28184b95557",
+        "fffb81d52439"
+      ],
+      "path": "WantedExt/Complexity/KeyTheorems/PHSubsetPSPACEWanted.lean",
+      "published_sha256": "a94447523c680d7b265fa2efcd04c6582d123312fe6eab5db46a3581e50aca96",
+      "upstream_sha256": "4e0d2926de603c278dd4a64e74b784ebeec52bdd68474ad5ccbbbaf25de930bf"
     }
   ]
 }
