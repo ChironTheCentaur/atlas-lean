@@ -390,14 +390,6 @@
     {
       "backport": "pending",
       "disposition": "diverged",
-      "path": "WantedExt/Complexity/KeyTheorems/MASubsetPHWanted.lean",
-      "published_sha256": "4ad3b90537e0140a953c50d692b0c43b7c3b2ce057549e925e80219217a849ae",
-      "rationale": "Restate docstrings to match the Lean statements (Atlas wiki audit, #980). Also: ATLAS-side edit: imports `CSLibExt.Computability.Complexity.Defs`, which declares `Cslib.CookLevin.PolyManyOneRed`, instead of `CSLibExt.Computability.CookLevin` (#6754).",
-      "upstream_sha256": "5dfa52e54c49518e0edff745fc15fb21a829d9da0302d2d17d23e09abac3a760"
-    },
-    {
-      "backport": "pending",
-      "disposition": "diverged",
       "path": "WantedExt/Complexity/KeyTheorems/MahaneyWanted.lean",
       "published_sha256": "e12a885c8af7bf76c3d9cb4b835268d8ab73b75c47827ca4c690f20be19fcc7d",
       "rationale": "Restate docstrings to match the Lean statements (Atlas wiki audit, #980). Also: ATLAS-side edit: imports `CSLibExt.Computability.Complexity.Defs`, which declares `Cslib.CookLevin.PolyManyOneRed`, instead of `CSLibExt.Computability.CookLevin` (#6754).",
@@ -2833,6 +2825,51 @@
       "path": "WantedExt/Complexity/KeyTheorems/AMSubsetPi2Wanted.lean",
       "published_sha256": "d0fc27c9ac95972bc60faffaf532e377315b83245e1353c8283050f7e2281564",
       "upstream_sha256": "46f7c0b44664d439d413c99ae99931c5d8081aea17a732fcc0eeb0c8fa1e8970"
+    },
+    {
+      "disposition": "retired",
+      "line_fingerprint": [
+        "0fcb2aad0334",
+        "19d096e791c6",
+        "1a150eb740d2",
+        "21f29224bb65",
+        "2cb9f0b4dbfc",
+        "30ecaef960c6",
+        "34602240849a",
+        "37485032282d",
+        "38ef1f9abecf",
+        "3dff840b8298",
+        "3e535b61f073",
+        "428c1df89220",
+        "514d1f7e29da",
+        "5837db012649",
+        "5bf9604ba0f9",
+        "624d58a70d8e",
+        "62a7fd5b27cd",
+        "69ee113c092e",
+        "6db1e68a575f",
+        "796d71343314",
+        "892d515631cd",
+        "977428fbbde6",
+        "9d842df7844c",
+        "9e8cdbe2a542",
+        "b2be74d8bc8e",
+        "b8ca8bfa8366",
+        "bcdcd50a6efc",
+        "c2669c65f561",
+        "c7c509784902",
+        "d81305e525f8",
+        "ea9b0e6574e7",
+        "ec9ee576a84e",
+        "eef8a659aba7",
+        "f28184b95557",
+        "f28e60511ced",
+        "fab5a521ba02",
+        "fffb81d52439"
+      ],
+      "path": "WantedExt/Complexity/KeyTheorems/MASubsetPHWanted.lean",
+      "published_sha256": "4ad3b90537e0140a953c50d692b0c43b7c3b2ce057549e925e80219217a849ae",
+      "upstream_sha256": "5dfa52e54c49518e0edff745fc15fb21a829d9da0302d2d17d23e09abac3a760"
     }
   ]
 }
