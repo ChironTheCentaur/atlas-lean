@@ -34,8 +34,7 @@ statements are unchanged. Source: P. Lévy, Sur la convergence absolue des séri
 -/
 module
 
-public import Batteries.Util.ProofWanted
-public import Mathlib
+public import MathlibExt.Analysis.Fourier.AddCircle.WienerLevy
 
 @[expose] public section
 
@@ -49,10 +48,6 @@ namespace Analysis.WienerLevy
 Wiener–Lévy theorem: if `φ` is complex-analytic on a neighbourhood of the
 range of a Wiener-algebra function `f`, then the composition `φ ∘ f` is again
 in the Wiener algebra.
-
-mathlib has the additive circle, the Fourier characters `fourier`, Fourier
-coefficients `fourierCoeff`, and `hasSum_fourier_series_of_summable`, but not
-the Wiener algebra or its analytic functional calculus.
 -/
 
 open Set
@@ -72,9 +67,6 @@ so these are the functions with absolutely convergent Fourier series. -/
 def InWienerAlgebra (f : C(AddCircle T, ℂ)) : Prop :=
   Summable (fourierCoeff f)
 
-/- **Wiener–Lévy theorem.** If `φ` is complex-analytic on a neighbourhood of
-the range of a Wiener-algebra function `f`, then the composed function
-`φ ∘ f` is again in the Wiener algebra. -/
 /-- **Wiener–Lévy theorem.** Let $T > 0$, and let $f : \mathbb{R}/T\mathbb{Z} \to \mathbb{C}$ be a
 continuous function in the Wiener algebra. Let $U \subseteq \mathbb{C}$ be an open set containing
 the range of $f$, and let $\varphi : \mathbb{C} \to \mathbb{C}$ be analytic at every point of $U$.
@@ -86,12 +78,14 @@ N. Wiener, Tauberian theorems, Ann. of Math. 33 (1932), 1-100. Listed as §226 i
 Fundamental Theorems in Mathematics
 (https://people.math.harvard.edu/~knill/graphgeometry/papers/fundamental.pdf). Knill, §226. Via
 leanprover/lean-eval@38361be, problem `wiener_levy_analytic_calculus`. -/
-public theorem_wanted wiener_levy_analytic_calculus (f : C(AddCircle T, ℂ))
+public theorem wiener_levy_analytic_calculus (f : C(AddCircle T, ℂ))
     (φ : ℂ → ℂ) (U : Set ℂ) (hf : InWienerAlgebra f)
     (hU : IsOpen U) (hrange : range f ⊆ U)
     (hφ : AnalyticOnNhd ℂ φ U) :
     ∃ g : C(AddCircle T, ℂ),
-      (∀ x, g x = φ (f x)) ∧ InWienerAlgebra g
+      (∀ x, g x = φ (f x)) ∧ InWienerAlgebra g :=
+  MathlibExt.Analysis.Fourier.AddCircle.WienerLevy.wiener_levy_analytic_calculus
+    f φ U hf hU hrange hφ
 
 end
 
