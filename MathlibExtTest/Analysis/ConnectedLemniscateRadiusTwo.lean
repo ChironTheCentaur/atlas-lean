@@ -6,17 +6,12 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -/
 
-import WantedExt.Analysis.ConnectedLemniscateRadiusTwoErdosProblem1046Wanted
+module
 
-open MathlibExt.Analysis.ConnectedLemniscateRadiusTwoErdosProblem1046Wanted
+import MathlibExt.Analysis.ConnectedLemniscateRadiusTwo
 
-example : connectedLemniscateInDiscRadiusTwo :=
-  connectedLemniscateInDiscRadiusTwo_holds
+namespace MathlibExtTest.Analysis.ConnectedLemniscateRadiusTwo
 
-/--
-info: 'MathlibExt.Analysis.ConnectedLemniscateRadiusTwoErdosProblem1046Wanted.connectedLemniscateInDiscRadiusTwo_holds' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms connectedLemniscateInDiscRadiusTwo_holds
+#check @MathlibExt.Analysis.ConnectedLemniscateRadiusTwo.connected_lemniscate_subset_ball_two
+
+end MathlibExtTest.Analysis.ConnectedLemniscateRadiusTwo

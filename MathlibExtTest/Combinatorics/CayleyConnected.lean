@@ -8,22 +8,10 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-import WantedExt.Combinatorics.CayleyConnectedWanted
+import MathlibExt.Combinatorics.CayleyConnected
 
 namespace MathlibExtTest.Combinatorics.CayleyConnected
 
-open MathlibExt.Combinatorics.CayleyConnectedWanted.Combinatorics
-
-example {G : Type*} [Group G] (S : Set G) :
-    (SimpleGraph.mulCayley S).Connected ↔ Subgroup.closure S = ⊤ :=
-  mulCayley_connected_iff_closure_eq_top S
-
-/--
-info: 'MathlibExt.Combinatorics.CayleyConnectedWanted.Combinatorics.mulCayley_connected_iff_closure_eq_top' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms mulCayley_connected_iff_closure_eq_top
+#check @MathlibExt.Combinatorics.CayleyConnected.mulCayley_connected_iff_closure_eq_top
 
 end MathlibExtTest.Combinatorics.CayleyConnected

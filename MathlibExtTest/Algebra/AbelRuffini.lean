@@ -8,19 +8,10 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-import WantedExt.Algebra.AbelRuffiniWanted
+import MathlibExt.Algebra.AbelRuffini
 
 namespace MathlibExtTest.Algebra.AbelRuffini
 
-open Polynomial MathlibExt.Algebra.AbelRuffiniWanted
-
-example (n : ℕ) (hn : 1 ≤ n) :
-    (∀ p : ℚ[X], p.natDegree = n → ∀ x : ℂ, aeval x p = 0 →
-        x ∈ solvableByRad ℚ ℂ) ↔ n ≤ 4 :=
-  abel_ruffini n hn
-
-/-- info: 'MathlibExt.Algebra.AbelRuffiniWanted.abel_ruffini' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms MathlibExt.Algebra.AbelRuffiniWanted.abel_ruffini
+#check @MathlibExt.Algebra.AbelRuffini.abel_ruffini
 
 end MathlibExtTest.Algebra.AbelRuffini

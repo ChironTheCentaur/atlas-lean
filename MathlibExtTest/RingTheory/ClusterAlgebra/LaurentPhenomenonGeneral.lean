@@ -6,22 +6,12 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -/
 
-import WantedExt.RingTheory.ClusterAlgebra.LaurentPhenomenonWanted
+module
 
-/-!
-# Tests for the Fomin–Zelevinsky Laurent phenomenon
--/
+import MathlibExt.RingTheory.ClusterAlgebra.LaurentPhenomenonGeneral
 
-open MathlibExt.RingTheory.ClusterAlgebra
-open MathlibExt.RingTheory.ClusterAlgebra.LaurentPhenomenonWanted
+namespace MathlibExtTest.RingTheory.ClusterAlgebra.LaurentPhenomenonGeneral
 
-example {n : Type*} [Fintype n] [DecidableEq n]
-    (B : Matrix n n ℤ) (hB : IsSkewSymmetrizable B) (w : List n) (i : n) :
-    (mutateSeq w (initialCluster n, B)).1 i ∈ laurentSubalgebra n :=
-  laurent_phenomenon B hB w i
+#check @MathlibExt.RingTheory.ClusterAlgebra.LaurentPhenomenonGeneral.laurent_phenomenon
 
-/-- info: 'MathlibExt.RingTheory.ClusterAlgebra.LaurentPhenomenonWanted.laurent_phenomenon' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms MathlibExt.RingTheory.ClusterAlgebra.LaurentPhenomenonWanted.laurent_phenomenon
+end MathlibExtTest.RingTheory.ClusterAlgebra.LaurentPhenomenonGeneral

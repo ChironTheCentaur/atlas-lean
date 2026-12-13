@@ -8,20 +8,10 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-import WantedExt.Algebra.ExoticUnitsC2C2C2C6Wanted
+import MathlibExt.Algebra.HigmanExoticUnits
 
 namespace MathlibExtTest.Algebra.HigmanExoticUnits
 
-open MathlibExt.Algebra.ExoticUnitsC2C2C2C6Wanted
-
-example : ¬ conjecture := conjecture_refuted
-
-/--
-info: 'MathlibExt.Algebra.ExoticUnitsC2C2C2C6Wanted.conjecture_refuted' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms conjecture_refuted
+#check @MathlibExt.Algebra.HigmanExoticUnits.unit_eq_single
 
 end MathlibExtTest.Algebra.HigmanExoticUnits

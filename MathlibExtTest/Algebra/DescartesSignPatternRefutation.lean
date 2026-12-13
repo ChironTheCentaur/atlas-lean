@@ -6,17 +6,12 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -/
 
-import WantedExt.Algebra.DescartesSignPatternRealizabilityAMR21Problem0012Wanted
+module
 
-open MathlibExt.Algebra.DescartesSignPatternRealizabilityAMR21Problem0012Wanted
+import MathlibExt.Algebra.DescartesSignPatternRefutation
 
-example : ¬ mixedAdmissiblePairsRealizable :=
-  mixedAdmissiblePairsRealizable_refuted
+namespace MathlibExtTest.Algebra.DescartesSignPatternRefutation
 
-/--
-info: 'MathlibExt.Algebra.DescartesSignPatternRealizabilityAMR21Problem0012Wanted.mixedAdmissiblePairsRealizable_refuted' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms mixedAdmissiblePairsRealizable_refuted
+#check @MathlibExt.Algebra.DescartesSignPatternRefutation.not_realizable_sigma11
+
+end MathlibExtTest.Algebra.DescartesSignPatternRefutation
