@@ -82,5 +82,31 @@ example (N : ReactionNetwork PEmpty Unit) : (idealM N ⊔ prodIdeal).minimalPrim
   obtain ⟨i, _⟩ := ((idealM_sup_prodIdeal_le_iff N P).mp hP.le).1
   exact isEmptyElim i
 
+-- Check the binomial ideal `I_G` and `J_G` characterizations on `swapNetwork`.
+example (Z : Finset Bool) : IsMinimalVarSet (idealI swapNetwork) Z ↔ Z = Finset.univ := by
+  rw [← isMinimalSiphon_iff_idealI_uncond]
+  rw [isMinimalSiphon_iff_minimal_reaction_closed]
+  simp only [swapNetwork, atom_hit_iff]
+  apply minimal_iff_eq ⟨Finset.univ_nonempty, fun r _ => Finset.mem_univ r⟩
+  rintro U ⟨⟨i, hi⟩, hclosed⟩ j _
+  cases i <;> cases j <;> first | exact hi | exact hclosed _ hi
+
+example (Z : Finset Bool) : IsMinimalVarSet (idealJ swapNetwork) Z ↔ Z = Finset.univ := by
+  have hwr : swapNetwork.IsWeaklyReversible := fun r =>
+    Relation.ReflTransGen.single ⟨!r, rfl, by simp [swapNetwork]⟩
+  rw [← isMinimalSiphon_iff_idealJ swapNetwork hwr, isMinimalSiphon_iff_idealI_uncond]
+  rw [← isMinimalSiphon_iff_idealI_uncond]
+  rw [isMinimalSiphon_iff_minimal_reaction_closed]
+  simp only [swapNetwork, atom_hit_iff]
+  apply minimal_iff_eq ⟨Finset.univ_nonempty, fun r _ => Finset.mem_univ r⟩
+  rintro U ⟨⟨i, hi⟩, hclosed⟩ j _
+  cases i <;> cases j <;> first | exact hi | exact hclosed _ hi
+
 #check @isMinimalSiphon_iff_idealM
+#check @isMinimalSiphon_iff_idealI
+#check @isMinimalSiphon_iff_idealJ
 #print axioms isMinimalSiphon_iff_idealM
+#print axioms isMinimalSiphon_iff_idealI_uncond
+#print axioms isMinimalSiphon_iff_idealI
+#print axioms isMinimalSiphon_iff_idealJ
+#print axioms minimalPrimes_idealJ_eq_idealI

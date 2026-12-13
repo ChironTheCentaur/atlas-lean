@@ -200,4 +200,188 @@ theorem isMinimalSiphon_iff_idealM (N : ReactionNetwork S ρ)
     rw [← hset]
     exact fun i hi => mem_varSet.mpr (hQP (mem_varSet.mp hi))
 
+/-! ## Binomial ideals `I_G` and `J_G` (Shiu–Sturmfels Theorem 3.1, clauses 1 and 2) -/
+
+/-- `I_G = ⟨c^{src r} (c^{prod r} - c^{src r})⟩`. -/
+noncomputable def idealI (N : ReactionNetwork S ρ) : Ideal (MvPolynomial S ℚ) :=
+  Ideal.span (Set.range fun r => mono (N.src r) * (mono (N.prod r) - mono (N.src r)))
+
+/-- `J_G = ⟨c^{prod r} - c^{src r}⟩`. -/
+noncomputable def idealJ (N : ReactionNetwork S ρ) : Ideal (MvPolynomial S ℚ) :=
+  Ideal.span (Set.range fun r => mono (N.prod r) - mono (N.src r))
+
+private theorem mono_src_mem_of_mono_prod_mem {N : ReactionNetwork S ρ}
+    {P : Ideal (MvPolynomial S ℚ)} [hP : P.IsPrime] (hle : idealI N ≤ P) (r : ρ)
+    (hprod : mono (N.prod r) ∈ P) : mono (N.src r) ∈ P := by
+  have hgen : mono (N.src r) * (mono (N.prod r) - mono (N.src r)) ∈ P :=
+    hle (Ideal.subset_span ⟨r, rfl⟩)
+  rcases hP.mem_or_mem hgen with hsrc | hdiff
+  · exact hsrc
+  · have hsub := P.sub_mem hprod hdiff
+    simpa only [sub_sub_cancel] using hsub
+
+/-- **Prime containment implies siphon.** For any prime `P` containing `idealI N ⊔ prodIdeal`,
+its variable set `{i : c_i ∈ P}` is a siphon of `N`. -/
+theorem isSiphon_varSet_of_idealI_le {N : ReactionNetwork S ρ}
+    {P : Ideal (MvPolynomial S ℚ)} [hP : P.IsPrime]
+    (hle : idealI N ⊔ prodIdeal ≤ P) : IsSiphon N (varSet P) := by
+  rw [sup_le_iff] at hle
+  rw [isSiphon_iff_reaction_closed]
+  refine ⟨?_, ?_⟩
+  · have hprod : (∏ s : S, X s : MvPolynomial S ℚ) ∈ P :=
+      hle.2 (Ideal.subset_span (Set.mem_singleton _))
+    rw [Ideal.IsPrime.prod_mem_iff] at hprod
+    obtain ⟨i, _, hi⟩ := hprod
+    exact ⟨i, mem_varSet.mpr hi⟩
+  · intro r hhit
+    have hprod_mem : mono (N.prod r) ∈ P := mono_mem_iff.mpr hhit
+    exact mono_mem_iff.mp (mono_src_mem_of_mono_prod_mem hle.1 r hprod_mem)
+
+open Classical in
+/-- Evaluation homomorphism sending variables in `U` to `0` and all other variables to `1`. -/
+private noncomputable def evalZeroOn (U : Finset S) : MvPolynomial S ℚ →+* ℚ :=
+  MvPolynomial.eval fun i => if i ∈ U then (0 : ℚ) else 1
+
+private theorem evalZeroOn_mono_eq_zero_iff (U : Finset S) (y : S → ℕ) :
+    evalZeroOn U (mono y) = 0 ↔ ∃ i ∈ U, 0 < y i := by
+  classical
+  simp only [evalZeroOn, mono, map_prod, map_pow, eval_X, Finset.prod_eq_zero_iff,
+    Finset.mem_univ, true_and, pow_eq_zero_iff']
+  constructor
+  · rintro ⟨i, hi, hpos⟩
+    split_ifs at hi with hU
+    · exact ⟨i, hU, Nat.pos_of_ne_zero hpos⟩
+    · exact absurd hi one_ne_zero
+  · rintro ⟨i, hU, hpos⟩
+    exact ⟨i, by simp [hU], hpos.ne'⟩
+
+private theorem evalZeroOn_mono_eq_one_of_not_hit (U : Finset S) (y : S → ℕ)
+    (h : ¬ ∃ i ∈ U, 0 < y i) : evalZeroOn U (mono y) = 1 := by
+  classical
+  simp only [evalZeroOn, mono, map_prod, map_pow, eval_X]
+  refine Finset.prod_eq_one fun i _ => ?_
+  by_cases hU : i ∈ U
+  · have hy0 : y i = 0 := Nat.eq_zero_of_not_pos fun hpos => h ⟨i, hU, hpos⟩
+    simp [hy0]
+  · simp [hU]
+
+private theorem varSet_ker_evalZeroOn (U : Finset S) :
+    varSet (RingHom.ker (evalZeroOn U)) = U := by
+  classical
+  ext i
+  simp [mem_varSet, RingHom.mem_ker, evalZeroOn]
+
+private theorem idealI_sup_prodIdeal_le_ker_evalZeroOn {N : ReactionNetwork S ρ} {U : Finset S}
+    (hU : IsSiphon N U) :
+    idealI N ⊔ prodIdeal ≤ RingHom.ker (evalZeroOn U) := by
+  classical
+  rw [isSiphon_iff_reaction_closed] at hU
+  rw [sup_le_iff]
+  refine ⟨?_, ?_⟩
+  · rw [idealI, Ideal.span_le]
+    rintro _ ⟨r, rfl⟩
+    rw [SetLike.mem_coe, RingHom.mem_ker, map_mul, map_sub]
+    by_cases hsrc : ∃ i ∈ U, 0 < N.src r i
+    · rw [(evalZeroOn_mono_eq_zero_iff U (N.src r)).mpr hsrc, zero_mul]
+    · have hprod : ¬ ∃ i ∈ U, 0 < N.prod r i := fun hp => hsrc (hU.2 r hp)
+      rw [evalZeroOn_mono_eq_one_of_not_hit U (N.src r) hsrc,
+        evalZeroOn_mono_eq_one_of_not_hit U (N.prod r) hprod, sub_self, mul_zero]
+  · rw [prodIdeal, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, map_prod]
+    obtain ⟨i, hi⟩ := hU.1
+    exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [evalZeroOn, hi])
+
+/-- **Minimal siphons from the binomial ideal `I_G` (unconditional form)** (Shiu and Sturmfels
+2010, Theorem 3.1, first clause): for any reaction network on finitely many species, a finite set
+`Z` of species is a minimal siphon iff it is inclusion-minimal among the sets `{i : c_i ∈ P}` for
+`P` a minimal prime of `I_G + ⟨c_1 ⋯ c_s⟩`. -/
+theorem isMinimalSiphon_iff_idealI_uncond (N : ReactionNetwork S ρ) (Z : Finset S) :
+    IsMinimalSiphon N Z ↔ IsMinimalVarSet (idealI N) Z := by
+  let I := idealI N ⊔ prodIdeal
+  rw [show IsMinimalSiphon N Z ↔ Minimal (IsSiphon N) Z by
+    simp only [IsMinimalSiphon, minimal_iff, eq_comm (a := Z)]]
+  rw [show IsMinimalVarSet (idealI N) Z ↔
+    Minimal (fun U => ∃ P ∈ I.minimalPrimes, varSet P = U) Z by
+    constructor
+    · rintro ⟨hZ, hmin⟩
+      refine ⟨hZ, ?_⟩
+      rintro _ ⟨P, hP, rfl⟩ hle
+      exact (hmin P hP hle).ge
+    · intro hZ
+      exact ⟨hZ.prop, fun P hP hle => hZ.eq_of_le ⟨P, hP, rfl⟩ hle⟩]
+  apply minimal_iff_minimal_of_imp_of_forall
+  · rintro _ ⟨P, hP, rfl⟩
+    have := hP.isPrime
+    exact isSiphon_varSet_of_idealI_le hP.le
+  · intro U hU
+    let P : Ideal (MvPolynomial S ℚ) := RingHom.ker (evalZeroOn U)
+    have : P.IsPrime := RingHom.ker_isPrime (evalZeroOn U)
+    have hIP : I ≤ P := idealI_sup_prodIdeal_le_ker_evalZeroOn hU
+    obtain ⟨Q, hQ, hQP⟩ := Ideal.exists_minimalPrimes_le hIP
+    refine ⟨varSet Q, ?_, Q, hQ, rfl⟩
+    rw [← varSet_ker_evalZeroOn U]
+    exact fun i hi => mem_varSet.mpr (hQP (mem_varSet.mp hi))
+
+/-- **Minimal siphons from the binomial ideal `I_G`** (Shiu and Sturmfels 2010, Theorem 3.1, first
+clause): for a network on finitely many species, each of which occurs in some complex, a finite set
+`Z` of species is a minimal siphon iff it is inclusion-minimal among the sets `{i : c_i ∈ P}` for
+`P` a minimal prime of `I_G + ⟨c_1 ⋯ c_s⟩`.
+
+Source: Shiu and Sturmfels (2010), Theorem 3.1. -/
+theorem isMinimalSiphon_iff_idealI (N : ReactionNetwork S ρ)
+    (_hocc : AllSpeciesOccur N) (Z : Finset S) :
+    IsMinimalSiphon N Z ↔ IsMinimalVarSet (idealI N) Z :=
+  isMinimalSiphon_iff_idealI_uncond N Z
+
+/-- Always `I_G ⊆ J_G`. -/
+theorem idealI_le_idealJ (N : ReactionNetwork S ρ) : idealI N ≤ idealJ N := by
+  rw [idealI, Ideal.span_le]
+  rintro _ ⟨r, rfl⟩
+  exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨r, rfl⟩)
+
+/-- When `N` is weakly reversible, every prime ideal containing `I_G` also contains `J_G`
+(Shiu and Sturmfels 2010, proof of Theorem 3.1, second clause). -/
+theorem idealJ_le_of_idealI_le_of_weaklyReversible {N : ReactionNetwork S ρ}
+    (hwr : N.IsWeaklyReversible) {P : Ideal (MvPolynomial S ℚ)} [hP : P.IsPrime]
+    (hle : idealI N ≤ P) : idealJ N ≤ P := by
+  rw [idealJ, Ideal.span_le]
+  rintro _ ⟨r, rfl⟩
+  have hgen : mono (N.src r) * (mono (N.prod r) - mono (N.src r)) ∈ P :=
+    hle (Ideal.subset_span ⟨r, rfl⟩)
+  rcases hP.mem_or_mem hgen with hsrc | hdiff
+  · have hprod : mono (N.prod r) ∈ P :=
+      N.prop_of_reaches (p := fun c => mono c ∈ P) (hwr r)
+        (fun r' hr' => mono_src_mem_of_mono_prod_mem hle r' hr') hsrc
+    exact P.sub_mem hprod hsrc
+  · exact hdiff
+
+/-- **Minimal primes of `I_G` and `J_G` agree under weak reversibility.** -/
+theorem minimalPrimes_idealJ_eq_idealI {N : ReactionNetwork S ρ} (hwr : N.IsWeaklyReversible) :
+    (idealJ N ⊔ prodIdeal).minimalPrimes = (idealI N ⊔ prodIdeal).minimalPrimes := by
+  have hiff : ∀ P : Ideal (MvPolynomial S ℚ), P.IsPrime →
+      (idealJ N ⊔ prodIdeal ≤ P ↔ idealI N ⊔ prodIdeal ≤ P) := fun P hP => by
+    constructor
+    · exact le_trans (sup_le_sup_right (idealI_le_idealJ N) prodIdeal)
+    · intro hle
+      rw [sup_le_iff] at hle ⊢
+      exact ⟨idealJ_le_of_idealI_le_of_weaklyReversible hwr hle.1, hle.2⟩
+  ext P
+  simp only [Ideal.minimalPrimes, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨⟨hP, hle⟩, hmin⟩
+    refine ⟨⟨hP, (hiff P hP).mp hle⟩, fun Q ⟨hQ, hQle⟩ hQP => ?_⟩
+    exact hmin ⟨hQ, (hiff Q hQ).mpr hQle⟩ hQP
+  · rintro ⟨⟨hP, hle⟩, hmin⟩
+    refine ⟨⟨hP, (hiff P hP).mpr hle⟩, fun Q ⟨hQ, hQle⟩ hQP => ?_⟩
+    exact hmin ⟨hQ, (hiff Q hQ).mp hQle⟩ hQP
+
+/-- **Minimal siphons from the binomial ideal `J_G`** (Shiu and Sturmfels 2010, Theorem 3.1, second
+clause): for a weakly reversible reaction network on finitely many species, a finite set `Z` of
+species is a minimal siphon iff it is inclusion-minimal among the sets `{i : c_i ∈ P}` for `P` a
+minimal prime of `J_G + ⟨c_1 ⋯ c_s⟩`. -/
+theorem isMinimalSiphon_iff_idealJ (N : ReactionNetwork S ρ)
+    (hwr : N.IsWeaklyReversible) (Z : Finset S) :
+    IsMinimalSiphon N Z ↔ IsMinimalVarSet (idealJ N) Z := by
+  rw [isMinimalSiphon_iff_idealI_uncond N Z, IsMinimalVarSet, IsMinimalVarSet,
+    minimalPrimes_idealJ_eq_idealI hwr]
+
 end WantedExt.Biology.Biophysics.SiphonPrimeDecompositionWanted
