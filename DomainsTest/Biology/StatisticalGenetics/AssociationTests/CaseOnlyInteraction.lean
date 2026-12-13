@@ -66,3 +66,21 @@ example :
 -- The same table as counts tests the public theorem without a normalization step.
 example : oddsRatioInteraction 1 2 5 3 7 4 8 6 = caseOnlyOddsRatio 1 5 7 8 := by
   apply oddsRatioInteraction_eq_caseOnly <;> norm_num
+
+/--
+info: 'WantedExt.Biology.StatisticalGenetics.CaseOnlyInteractionWanted.riskRatioInteraction_eq_caseOnly' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms
+  WantedExt.Biology.StatisticalGenetics.CaseOnlyInteractionWanted.riskRatioInteraction_eq_caseOnly
+
+/--
+info: 'WantedExt.Biology.StatisticalGenetics.CaseOnlyInteractionWanted.tendsto_oddsRatioInteraction_rare' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms
+  WantedExt.Biology.StatisticalGenetics.CaseOnlyInteractionWanted.tendsto_oddsRatioInteraction_rare
