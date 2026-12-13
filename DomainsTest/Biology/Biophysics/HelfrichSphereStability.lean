@@ -11,7 +11,7 @@ module
 import Domains.Biology.Biophysics.HelfrichSphereStability
 import Mathlib.Tactic.NormNum
 
-/-! # Tests for the zero mode of the Helfrich sphere -/
+/-! # Tests for the Helfrich sphere condition and Ou-Yang–Helfrich stability criteria -/
 
 namespace DomainsTest.Biology.Biophysics.HelfrichSphereStability
 
@@ -37,5 +37,29 @@ example : (0 ≤ modeCoeff 3 (-1) 2 1 0 ↔ criticalPressure 3 (-1) 2 - 12 * 3 /
 example : 0 ≤ modeCoeff 3 (-1) 2 2 0 := by
   refine (modeCoeff_zero 3 (-1) 2 2 (hkc := by norm_num) (hR := by norm_num)).2.mpr ?_
   norm_num [criticalPressure.eq_def]
+
+/--
+info: 'WantedExt.Biology.Biophysics.HelfrichSphereStabilityWanted.shapeLHS_sphere_eq_zero_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms shapeLHS_sphere_eq_zero_iff
+
+/--
+info: 'WantedExt.Biology.Biophysics.HelfrichSphereStabilityWanted.secondVariation_nonneg_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms secondVariation_nonneg_iff
+
+/--
+info: 'WantedExt.Biology.Biophysics.HelfrichSphereStabilityWanted.secondVariation_pos_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms secondVariation_pos_iff
 
 end DomainsTest.Biology.Biophysics.HelfrichSphereStability
