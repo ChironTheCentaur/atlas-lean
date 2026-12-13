@@ -299,4 +299,51 @@ theorem pooledEstimate_optimal {Ω : Type*} [MeasurableSpace Ω] (μ : Measure �
   · rw [hvar]
     exact inv_sum_inv_le_sum_sq_mul hs hc
 
+/-- **Bias of the moment estimators.** Under the hypotheses
+of `integral_cochranQ` (probability measure `μ`, `k ≥ 2`, sampling variances `v_i > 0`,
+`Δ² ≥ 0`, `y_i = m + δ_i + e_i` with the random-effects model assumptions), the untruncated
+estimator `(Q - (k - 1)) / (S₁ - S₂ / S₁)` has expectation `Δ²`, the DerSimonian–Laird estimator
+`Δ̂²` is nonnegative, and `E Δ̂² ≥ Δ²`.
+
+Sources: R. DerSimonian and N. Laird, "Meta-analysis in clinical trials", Control. Clin. Trials 7
+(1986) 177–188, p. 183. -/
+theorem momentEstimator_unbiased_dlEstimator_bias {Ω : Type*} [MeasurableSpace Ω]
+    (μ : Measure Ω) [IsProbabilityMeasure μ] (hk : 2 ≤ k) (v : Fin k → ℝ) (hv : ∀ i, 0 < v i)
+    (Δsq m : ℝ) (hΔ : 0 ≤ Δsq) (δ e : Fin k → Ω → ℝ)
+    (hmodel : RandomEffectsModel μ δ e v Δsq) :
+    ∫ ω, momentEstimator v (fun i => m + δ i ω + e i ω) ∂μ = Δsq ∧
+      (∀ ω, 0 ≤ dlEstimator v (fun i => m + δ i ω + e i ω)) ∧
+      Δsq ≤ ∫ ω, dlEstimator v (fun i => m + δ i ω + e i ω) ∂μ := by
+  obtain ⟨hws_pos, hQ_int_eq⟩ := integral_cochranQ μ hk v hv Δsq m hΔ δ e hmodel
+  let w : Fin k → ℝ := fun i => (v i)⁻¹
+  let S : ℝ := ∑ i, w i
+  let Z (i : Fin k) (ω : Ω) : ℝ := δ i ω + e i ω
+  let T (ω : Ω) : ℝ := ∑ i, w i * Z i ω
+  have hZ (i : Fin k) : MemLp (Z i) 2 μ := (hmodel.memLp_δ i).add (hmodel.memLp_e i)
+  have hT : MemLp T 2 μ := memLp_finsetSum Finset.univ fun i _ => (hZ i).const_mul (w i)
+  have hQ_eq (ω : Ω) : cochranQ v (fun i => m + δ i ω + e i ω) =
+      (∑ i, w i * Z i ω ^ 2) - T ω ^ 2 / S := by
+    simpa [w, S, T, Z, add_assoc] using
+      cochranQ_eq_sum_sq_sub hv m (fun i => m + δ i ω + e i ω)
+  have hQ_int : Integrable (fun ω => cochranQ v (fun i => m + δ i ω + e i ω)) μ := by
+    simp_rw [hQ_eq]
+    exact (integrable_finsetSum _ fun i _ => (hZ i).integrable_sq.const_mul (w i)).sub
+      (hT.integrable_sq.div_const S)
+  have hM_int : Integrable (fun ω => momentEstimator v (fun i => m + δ i ω + e i ω)) μ := by
+    unfold momentEstimator
+    exact (hQ_int.sub (integrable_const ((k : ℝ) - 1))).div_const (weightScale v)
+  have hM_mean : ∫ ω, momentEstimator v (fun i => m + δ i ω + e i ω) ∂μ = Δsq := by
+    unfold momentEstimator
+    rw [integral_div, integral_sub hQ_int (integrable_const ((k : ℝ) - 1)), integral_const,
+      probReal_univ, one_smul, hQ_int_eq]
+    have hws_ne : weightScale v ≠ 0 := hws_pos.ne'
+    field_simp [hws_ne]
+    ring
+  have hDL_int : Integrable (fun ω => dlEstimator v (fun i => m + δ i ω + e i ω)) μ := by
+    unfold dlEstimator
+    exact (integrable_const (0 : ℝ)).sup hM_int
+  refine ⟨hM_mean, fun ω => le_max_left 0 _, ?_⟩
+  rw [← hM_mean]
+  exact integral_mono hM_int hDL_int fun ω => le_max_right 0 _
+
 end WantedExt.Probability.Statistics.DerSimonianLairdWanted

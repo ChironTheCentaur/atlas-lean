@@ -8,8 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-public import Batteries.Util.ProofWanted
-public import CSLibExt.Computability.Decidability.Blum
+public import CSLibExt.Computability.Decidability.BlumTheorems
 
 @[expose] public section
 
@@ -23,10 +22,11 @@ program computing `f` has cost exceeding `g` at all but finitely many
 inputs. Source: Blum, "A machine-independent theory of the complexity of
 recursive functions", *Journal of the ACM* 14 (1967), 322–336,
 Theorem 4. -/
-theorem_wanted blum_compression :
-  ∀ (Φ : Cslib.Decidability.BlumMeasure) (g : ℕ → ℕ), Computable g →
-    ∃ f : ℕ →. ℕ, Partrec f ∧ (∀ n, (f n).Dom) ∧
-      ∀ c : Nat.Partrec.Code, c.eval = f →
-        ∃ N, ∀ n, N ≤ n → ∀ m, Φ.cost c n = Part.some m → g n < m
+theorem blum_compression :
+    ∀ (Φ : Cslib.Decidability.BlumMeasure) (g : ℕ → ℕ), Computable g →
+      ∃ f : ℕ →. ℕ, Partrec f ∧ (∀ n, (f n).Dom) ∧
+        ∀ c : Nat.Partrec.Code, c.eval = f →
+          ∃ N, ∀ n, N ≤ n → ∀ m, Φ.cost c n = Part.some m → g n < m :=
+  Cslib.Decidability.blum_compression
 
 end Cslib.BlumCompressionWanted

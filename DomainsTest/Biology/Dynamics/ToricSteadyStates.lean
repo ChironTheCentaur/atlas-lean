@@ -162,4 +162,12 @@ example : ¬ ∃ x : Fin 2 → ℝ, (∀ s, 0 < x s) ∧ massActionField paralle
   rw [hx₀] at h₁
   linarith [hx 1]
 
+/--
+info: 'WantedExt.Biology.Biophysics.ToricSteadyStatesWanted.pos_solutions_eq_monomial_image' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms pos_solutions_eq_monomial_image
+
 end DomainsTest.Biology.Dynamics.ToricSteadyStates
