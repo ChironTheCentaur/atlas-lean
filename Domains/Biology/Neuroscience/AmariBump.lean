@@ -14,6 +14,10 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import MathlibExt.Analysis.Calculus.TangentSpaceLevelSet
 
@@ -173,5 +177,81 @@ public theorem hasDerivAt_width {w : ℝ → ℝ} (hw : IsKernel w) (h s : ℝ)
   convert hwidth using 2
   simp only [div_neg]
   ring
+
+/-- **Necessary condition and bump profile** (Amari 1977). Let `w` be continuous, even and
+integrable, `h, s ∈ ℝ`, `a > 0`, and let `U : ℝ → ℝ` be continuous with `U x = fieldInput w h s U x`
+for every `x` (a stationary solution) and excited region `{x | h < U x} = (0, a)`. Then
+`W(a) + s = h` and `U x = W(x) - W(x - a) + s` for every `x`.
+
+Source: S. Amari, "Dynamics of pattern formation in lateral-inhibition type neural fields",
+Biol. Cybern. 27 (1977) 77–87. -/
+public theorem bump_condition_and_profile {w : ℝ → ℝ} (hw : IsKernel w) (h s a : ℝ)
+    (ha : 0 < a) (U : ℝ → ℝ) (hU : Continuous U) (hstat : ∀ x, U x = fieldInput w h s U x)
+    (hex : {x | h < U x} = Set.Ioo 0 a) :
+    kernelPrimitive w a + s = h ∧
+      ∀ x, U x = kernelPrimitive w x - kernelPrimitive w (x - a) + s := by
+  have hprof : ∀ x, U x = kernelPrimitive w x - kernelPrimitive w (x - a) + s := fun x => by
+    rw [hstat x, fieldInput_eq_interval ha.le hex x, sub_zero]
+    have hsplit := intervalIntegral.integral_add_adjacent_intervals
+      (hw.continuous.intervalIntegrable (μ := volume) (0 : ℝ) (x - a))
+      (hw.continuous.intervalIntegrable (μ := volume) (x - a) x)
+    unfold kernelPrimitive
+    linarith
+  refine ⟨?_, hprof⟩
+  have ha_eq : U a = h := (level_at_endpoints hU ha hex).2
+  have hpa := hprof a
+  simp only [sub_self, kernelPrimitive, intervalIntegral.integral_same, sub_zero] at hpa
+  unfold kernelPrimitive
+  linarith
+
+/-- **Amari's stability criterion for bump widths** (Amari 1977). Let `w` be continuous, even and
+integrable, and let `a* > 0` satisfy `W(a*) + s = h`. If `w(a*) < 0`, there is `δ > 0` such that
+every width `a` with `0 < |a - a*| < δ` has `(a - a*) (W(a) + s - h) < 0`, so the interface
+equation moves `a` towards `a*`; if `w(a*) > 0`, there is `δ > 0` such that every such `a` has
+`(a - a*) (W(a) + s - h) > 0`, so it moves `a` away from `a*`.
+
+Source: S. Amari, "Dynamics of pattern formation in lateral-inhibition type neural fields",
+Biol. Cybern. 27 (1977) 77–87. -/
+public theorem width_stability {w : ℝ → ℝ} (hw : IsKernel w) {h s a₀ : ℝ} (ha₀ : 0 < a₀)
+    (hbump : kernelPrimitive w a₀ + s = h) :
+    (w a₀ < 0 → ∃ δ > 0, ∀ a, 0 < |a - a₀| → |a - a₀| < δ →
+        (a - a₀) * (kernelPrimitive w a + s - h) < 0) ∧
+      (0 < w a₀ → ∃ δ > 0, ∀ a, 0 < |a - a₀| → |a - a₀| < δ →
+        0 < (a - a₀) * (kernelPrimitive w a + s - h)) := by
+  have _ := ha₀
+  have hderiv : HasDerivAt (kernelPrimitive w) (w a₀) a₀ :=
+    intervalIntegral.integral_hasDerivAt_right
+      (hw.continuous.intervalIntegrable 0 a₀)
+      (hw.continuous.stronglyMeasurableAtFilter volume (nhds a₀))
+      hw.continuous.continuousAt
+  have hslope : Filter.Tendsto (slope (kernelPrimitive w) a₀) (nhdsWithin a₀ {a₀}ᶜ)
+      (nhds (w a₀)) := hderiv.tendsto_slope
+  have hrew : ∀ a, a ≠ a₀ → (a - a₀) * (kernelPrimitive w a + s - h) =
+      (a - a₀) ^ 2 * slope (kernelPrimitive w) a₀ a := fun a hne => by
+    have hsub : kernelPrimitive w a + s - h = kernelPrimitive w a - kernelPrimitive w a₀ := by
+      linarith
+    rw [hsub, slope_def_field]
+    field_simp [sub_ne_zero.mpr hne]
+  constructor
+  · intro hneg
+    have hev : ∀ᶠ a in nhdsWithin a₀ {a₀}ᶜ, slope (kernelPrimitive w) a₀ a < 0 :=
+      hslope.eventually (Iio_mem_nhds hneg)
+    rw [eventually_nhdsWithin_iff, Metric.eventually_nhds_iff] at hev
+    obtain ⟨δ, hδ, hball⟩ := hev
+    refine ⟨δ, hδ, fun a hpos hlt => ?_⟩
+    have hne : a ≠ a₀ := sub_ne_zero.mp (abs_pos.mp hpos)
+    have hsl := hball (by rwa [Real.dist_eq]) hne
+    rw [hrew a hne]
+    exact mul_neg_of_pos_of_neg (sq_pos_of_ne_zero (sub_ne_zero.mpr hne)) hsl
+  · intro hpos_w
+    have hev : ∀ᶠ a in nhdsWithin a₀ {a₀}ᶜ, 0 < slope (kernelPrimitive w) a₀ a :=
+      hslope.eventually (Ioi_mem_nhds hpos_w)
+    rw [eventually_nhdsWithin_iff, Metric.eventually_nhds_iff] at hev
+    obtain ⟨δ, hδ, hball⟩ := hev
+    refine ⟨δ, hδ, fun a hpos hlt => ?_⟩
+    have hne : a ≠ a₀ := sub_ne_zero.mp (abs_pos.mp hpos)
+    have hsl := hball (by rwa [Real.dist_eq]) hne
+    rw [hrew a hne]
+    exact mul_pos (sq_pos_of_ne_zero (sub_ne_zero.mpr hne)) hsl
 
 end WantedExt.Biology.Neuroscience.AmariBumpWanted
