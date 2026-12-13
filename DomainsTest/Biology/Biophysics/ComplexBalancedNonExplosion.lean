@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-import WantedExt.Biology.Biophysics.ComplexBalancedNonExplosionWanted
+import Domains.Biology.Biophysics.ComplexBalancedNonExplosion
 
 set_option autoImplicit false
 
@@ -24,26 +24,20 @@ info: 'Domains.Biology.Biophysics.ComplexBalancedNonExplosion.ae_tendsto_jumpTim
 #guard_msgs in
 #print axioms ae_tendsto_jumpTime_of_invariant
 
-section WantedExtChecks
-
-open WantedExt.Biology.Biophysics
-
 /--
-info: 'WantedExt.Biology.Biophysics.ComplexBalancedNonExplosionWanted.ae_tendsto_jumpTime_of_stationary' depends on axioms: [propext,
+info: 'Domains.Biology.Biophysics.ComplexBalancedNonExplosion.ae_tendsto_jumpTime_of_stationary' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms ComplexBalancedNonExplosionWanted.ae_tendsto_jumpTime_of_stationary
+#print axioms ae_tendsto_jumpTime_of_stationary
 
 /--
-info: 'WantedExt.Biology.Biophysics.ComplexBalancedNonExplosionWanted.ae_tendsto_jumpTime_of_isComplexBalanced' depends on axioms: [propext,
+info: 'Domains.Biology.Biophysics.ComplexBalancedNonExplosion.ae_tendsto_jumpTime_of_isComplexBalanced' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms ComplexBalancedNonExplosionWanted.ae_tendsto_jumpTime_of_isComplexBalanced
-
-end WantedExtChecks
+#print axioms ae_tendsto_jumpTime_of_isComplexBalanced
 
 end DomainsTest.Biology.Biophysics.ComplexBalancedNonExplosion
