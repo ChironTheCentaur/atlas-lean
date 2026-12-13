@@ -18,7 +18,7 @@ adds: this has now been answered affirmatively.
 
 module
 
-public import Batteries.Util.ProofWanted
+public import MathlibExt.Algebra.BarrettJohnsonConverse
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyNonneg
 
@@ -76,6 +76,9 @@ for all TNN A if and only if λ ⪯ μ, the converse by the matrix A = B(μ^⊤)
 0 and the right side positive (Proposition 3.1); arXiv v3 states only the forward direction; AimPL
 records the converse as answered affirmatively, https://doi.org/10.1080/03081087.2024.2446784.
 -/
-public theorem_wanted barrettJohnsonConverse_holds : barrettJohnsonConverse
+public theorem barrettJohnsonConverse_holds : barrettJohnsonConverse :=
+  fun _ _ _ _ _ hr hlam hmu hsum_lam hsum_mu hA i =>
+    MathlibExt.Algebra.BarrettJohnsonConverse.barrettJohnsonConverse_of_tnn
+      hr hlam hmu hsum_lam hsum_mu hA i
 
 end MathlibExt.Algebra.BarrettJohnsonConverseAIMLinearAlgebraProblem15Wanted

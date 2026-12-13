@@ -15,9 +15,9 @@ is `max |p'(z)|` over that set at most `(1/2 + o(1)) n²`?
 
 module
 
-public import Batteries.Util.ProofWanted
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Analysis.CStarAlgebra.Classes
+public import MathlibExt.Analysis.ConnectedLemniscateDerivative
 
 @[expose] public section
 
@@ -57,6 +57,7 @@ Math. Soc. 122 (1994), 191-193, main theorem, as restated in A. Erëmenko, Proc.
 (2007), Theorem A: for monic p of degree n with {|p| ≤ 1} connected, sup over that set of |p'| ≤
 2^{1/n - 1} n², attained by Chebyshev polynomials (erdosproblems.com/115).
 -/
-public theorem_wanted connectedLemniscateDerivativeBound_holds : connectedLemniscateDerivativeBound
+public theorem connectedLemniscateDerivativeBound_holds : connectedLemniscateDerivativeBound :=
+  MathlibExt.Analysis.ConnectedLemniscateDerivative.connectedLemniscateDerivativeBound_holds
 
 end MathlibExt.Analysis.ConnectedLemniscateDerivativeErdosProblem115Wanted
