@@ -9,13 +9,13 @@ LICENSE file in the root directory of this source tree.
 module
 
 public import MathlibExt.Algebra.Polynomial.FiniteFreeAdditiveConvolution
+public import MathlibExt.Algebra.Polynomial.FiniteFreeAdditiveConvolutionExpected
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
-import Batteries.Util.ProofWanted
 
 /-!
 # Expected characteristic polynomials and finite free additive convolution
@@ -43,7 +43,7 @@ Haar measure on the unitary group. The identity is coefficientwise.
 
 Source: Marcus, Spielman, and Srivastava, [arXiv:1504.00350v2](https://arxiv.org/abs/1504.00350v2),
 Theorem 2.10 and Corollary 2.7. -/
-public theorem_wanted finiteFreeAdditiveConvolution_charpoly_coeff_haar {d : ℕ}
+public theorem finiteFreeAdditiveConvolution_charpoly_coeff_haar {d : ℕ}
     (A B : Matrix (Fin d) (Fin d) ℂ)
     [MeasurableSpace (Matrix.unitaryGroup (Fin d) ℂ)]
     [BorelSpace (Matrix.unitaryGroup (Fin d) ℂ)]
@@ -52,7 +52,8 @@ public theorem_wanted finiteFreeAdditiveConvolution_charpoly_coeff_haar {d : ℕ
     (finiteFreeAdditiveConvolution d A.charpoly B.charpoly).coeff k =
       ∫ U : Matrix.unitaryGroup (Fin d) ℂ,
         let Q : Matrix (Fin d) (Fin d) ℂ := U
-        (A + Q * B * Qᴴ).charpoly.coeff k ∂μ
+        (A + Q * B * Qᴴ).charpoly.coeff k ∂μ :=
+  MathlibExt.Algebra.Polynomial.finiteFreeAdditiveConvolution_charpoly_coeff_haar A B μ k
 
 /-- **Finite free additive convolution as a signed-permutation average.** For complex matrices
 $A$ and $B$ of size $d$, the finite free additive convolution of their characteristic polynomials
@@ -62,13 +63,14 @@ permutation.
 
 Source: Marcus, Spielman, and Srivastava, [arXiv:1504.00350v2](https://arxiv.org/abs/1504.00350v2),
 Theorem 2.10 and Lemma 2.6. -/
-public theorem_wanted finiteFreeAdditiveConvolution_charpoly_coeff_signedPerm {d : ℕ}
+public theorem finiteFreeAdditiveConvolution_charpoly_coeff_signedPerm {d : ℕ}
     (A B : Matrix (Fin d) (Fin d) ℂ) (k : ℕ) :
     (finiteFreeAdditiveConvolution d A.charpoly B.charpoly).coeff k =
       (∑ s : (Fin d → Bool) × Equiv.Perm (Fin d),
         let Q : Matrix (Fin d) (Fin d) ℂ :=
           Matrix.diagonal (fun i ↦ if s.1 i then 1 else -1) * s.2.permMatrix ℂ
         (A + Q * B * Qᴴ).charpoly.coeff k) /
-        (Fintype.card ((Fin d → Bool) × Equiv.Perm (Fin d)) : ℂ)
+        (Fintype.card ((Fin d → Bool) × Equiv.Perm (Fin d)) : ℂ) :=
+  MathlibExt.Algebra.Polynomial.finiteFreeAdditiveConvolution_charpoly_coeff_signedPerm A B k
 
 end Polynomial
