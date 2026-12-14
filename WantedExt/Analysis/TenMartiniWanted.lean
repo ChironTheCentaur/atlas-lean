@@ -34,8 +34,7 @@ statements are unchanged. Source: A. Avila and S. Jitomirskaya, 'The Ten Martini
 -/
 module
 
-public import Batteries.Util.ProofWanted
-public import Mathlib
+public import MathlibExt.Analysis.InnerProductSpace.AlmostMathieuTenMartini
 
 @[expose] public section
 
@@ -56,6 +55,9 @@ The operator acts on `l^2(Z)` by
 We specify this coordinate formula transparently and ask for construction of
 the bounded operator as part of the theorem, so the spectral conclusion does
 not rest on an existence hypothesis.
+
+Proved unconditionally via
+`MathlibExt.Analysis.InnerProductSpace.AlmostMathieuTenMartini.ten_martini_unconditional`.
 -/
 
 open Set
@@ -88,15 +90,18 @@ spectrum of $H$ is nonempty, compact, perfect and totally disconnected, that is,
 
 Source: A. Avila and S. Jitomirskaya, 'The Ten Martini Problem', Ann. of Math. 170 (2009), 303-342,
 https://doi.org/10.4007/annals.2009.170.303. Via leanprover/lean-eval@38361be, problem
-`ten_martini_problem`. -/
-public theorem_wanted ten_martini_problem (α coupling θ : ℝ)
+`ten_martini_problem`. Proved via
+`MathlibExt.Analysis.InnerProductSpace.AlmostMathieuTenMartini.ten_martini_unconditional`. -/
+public theorem ten_martini_problem (α coupling θ : ℝ)
     (hα : Irrational α) (hcoupling : coupling ≠ 0) :
     ∃ H : EllTwo →L[ℂ] EllTwo,
       IsAlmostMathieuOperator α coupling θ H ∧
         (spectrum ℂ H).Nonempty ∧
         IsCompact (spectrum ℂ H) ∧
         Perfect (spectrum ℂ H) ∧
-        IsTotallyDisconnected (spectrum ℂ H)
+        IsTotallyDisconnected (spectrum ℂ H) :=
+  MathlibExt.Analysis.InnerProductSpace.AlmostMathieuTenMartini.ten_martini_unconditional
+    hα hcoupling
 
 end Analysis.TenMartini
 
