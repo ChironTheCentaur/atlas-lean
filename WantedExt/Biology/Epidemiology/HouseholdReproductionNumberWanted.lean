@@ -39,8 +39,8 @@ households and other social structures. I. Definition and calculation of R₀", 
 -/
 module
 
-public import Batteries.Util.ProofWanted
 public import Domains.Biology.Epidemiology.HouseholdReproductionNumber
+public import Domains.Biology.Epidemiology.HouseholdReproductionNumberThreshold
 public import MathlibExt.Probability.BranchingProcess.GaltonWatson
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.LinearAlgebra.Complex.Module
@@ -70,10 +70,12 @@ Then the per-generation growth of the expected numbers of cases exists and equal
 radius of `A_{n_H}`: `x_n^(1/n) → ρ(A_{n_H})` as `n → ∞`.
 
 Source: Pellis, Ball and Trapman (2012), Theorem 1. -/
-theorem_wanted tendsto_expectedCases_rpow (hnH : 0 < nH) (μG : ℝ) (μ : Fin nH → ℝ)
+theorem tendsto_expectedCases_rpow (hnH : 0 < nH) (μG : ℝ) (μ : Fin nH → ℝ)
     (hμG : 0 < μG) (hμ0 : μ ⟨0, hnH⟩ = 1) (hμ : ∀ i, 0 ≤ μ i) :
     Tendsto (fun n : ℕ => expectedCases μG μ n ^ ((1 : ℝ) / n)) atTop
-      (𝓝 (spectralRadiusReal (householdMatrix μG μ)))
+      (𝓝 (spectralRadiusReal (householdMatrix μG μ))) :=
+  Domains.Biology.Epidemiology.HouseholdReproductionNumberThreshold.tendsto_expectedCases_rpow
+    hnH μG μ hμG hμ0 hμ
 
 /-- **`R₀` as the root of the characteristic equation** (Pellis, Ball and Trapman 2012,
 Corollary 1). Let `n_H ≥ 1`, `μ_G > 0`, `μ_0 = 1` and `μ_i ≥ 0` for all `i`. Then
@@ -81,11 +83,13 @@ Corollary 1). Let `n_H ≥ 1`, `μ_G > 0`, `μ_0 = 1` and `μ_i ≥ 0` for all `
 solution equals the spectral radius `ρ(A_{n_H})`.
 
 Source: Pellis, Ball and Trapman (2012), Corollary 1, Eq. (3.3). -/
-theorem_wanted existsUnique_root_eq_spectralRadius (hnH : 0 < nH) (μG : ℝ) (μ : Fin nH → ℝ)
+theorem existsUnique_root_eq_spectralRadius (hnH : 0 < nH) (μG : ℝ) (μ : Fin nH → ℝ)
     (hμG : 0 < μG) (hμ0 : μ ⟨0, hnH⟩ = 1) (hμ : ∀ i, 0 ≤ μ i) :
     (∃! lam : ℝ, 0 < lam ∧ ∑ i, μG * μ i / lam ^ ((i : ℕ) + 1) = 1) ∧
       ∀ lam : ℝ, 0 < lam → ∑ i, μG * μ i / lam ^ ((i : ℕ) + 1) = 1 →
-        lam = spectralRadiusReal (householdMatrix μG μ)
+        lam = spectralRadiusReal (householdMatrix μG μ) :=
+  open Domains.Biology.Epidemiology in
+  HouseholdReproductionNumberThreshold.existsUnique_root_eq_spectralRadius hnH μG μ hμG hμ0 hμ
 
 /-- **`R₀` and `R*` have the same threshold** (Pellis, Ball and Trapman 2012, Section 2.3).
 Let `n_H ≥ 1`, `μ_G > 0`, `μ_0 = 1` and `μ_i ≥ 0` for all `i`. Then
@@ -93,11 +97,13 @@ Let `n_H ≥ 1`, `μ_G > 0`, `μ_0 = 1` and `μ_i ≥ 0` for all `i`. Then
 `R* = μ_G ∑_i μ_i`.
 
 Source: Pellis, Ball and Trapman (2012), Section 2.3. -/
-theorem_wanted spectralRadius_threshold (hnH : 0 < nH) (μG : ℝ) (μ : Fin nH → ℝ)
+theorem spectralRadius_threshold (hnH : 0 < nH) (μG : ℝ) (μ : Fin nH → ℝ)
     (hμG : 0 < μG) (hμ0 : μ ⟨0, hnH⟩ = 1) (hμ : ∀ i, 0 ≤ μ i) :
     (spectralRadiusReal (householdMatrix μG μ) < 1 ↔ householdR μG μ < 1) ∧
       (spectralRadiusReal (householdMatrix μG μ) = 1 ↔ householdR μG μ = 1) ∧
-      (1 < spectralRadiusReal (householdMatrix μG μ) ↔ 1 < householdR μG μ)
+      (1 < spectralRadiusReal (householdMatrix μG μ) ↔ 1 < householdR μG μ) :=
+  Domains.Biology.Epidemiology.HouseholdReproductionNumberThreshold.spectralRadius_threshold
+    hnH μG μ hμG hμ0 hμ
 
 /-- **Survival of the household process iff `R₀ > 1`** (Pellis, Ball and Trapman 2012,
 Section 2.1 and Section 2.3). Let `n_H ≥ 1`, `μ_G > 0`, `μ_0 = 1` and `μ_i ≥ 0` for all `i`, and let
@@ -107,10 +113,12 @@ with offspring law `ν` survives with positive probability (its extinction proba
 `< 1`) if and only if `1 < ρ(A_{n_H})`, the household `R₀`.
 
 Source: Pellis, Ball and Trapman (2012), Section 2.1, property 1, and Section 2.3. -/
-theorem_wanted extinctionProb_lt_one_iff (hnH : 0 < nH) (μG : ℝ) (μ : Fin nH → ℝ)
+theorem extinctionProb_lt_one_iff (hnH : 0 < nH) (μG : ℝ) (μ : Fin nH → ℝ)
     (hμG : 0 < μG) (hμ0 : μ ⟨0, hnH⟩ = 1) (hμ : ∀ i, 0 ≤ μ i) (ν : Measure ℕ)
     [IsProbabilityMeasure ν] (hmean : GaltonWatson.mean ν = ENNReal.ofReal (householdR μG μ))
     (h1 : ν {1} ≠ 1) :
-    GaltonWatson.extinctionProb ν < 1 ↔ 1 < spectralRadiusReal (householdMatrix μG μ)
+    GaltonWatson.extinctionProb ν < 1 ↔ 1 < spectralRadiusReal (householdMatrix μG μ) :=
+  Domains.Biology.Epidemiology.HouseholdReproductionNumberThreshold.extinctionProb_lt_one_iff
+    hnH μG μ hμG hμ0 hμ ν hmean h1
 
 end WantedExt.Biology.Epidemiology.HouseholdReproductionNumberWanted
