@@ -15,8 +15,9 @@ roots are real, with `max_{θ ∈ [0, 2π]} |f(θ)| = 1`. Then `∫_0^{2π} |f(�
 
 module
 
-public import Batteries.Util.ProofWanted
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+
+import MathlibExt.Analysis.Polynomial.RealRootedTrigPolynomialIntegral
 
 @[expose] public section
 
@@ -47,6 +48,7 @@ def realRootedTrigPolynomialIntegralLeFour : Prop :=
     (∃ θ ∈ Set.Icc (0 : ℝ) (2 * Real.pi), ‖trigPoly n c θ‖ = 1) →
     ∫ θ in (0 : ℝ)..(2 * Real.pi), ‖trigPoly n c θ‖ ≤ 4
 
+open MathlibExt.Analysis.Polynomial in
 /--
 Resolved true: Saff and Sheil-Small proved the bound for complex coefficients (Kristiansen
 independently for real coefficients); equality holds for `f(θ) = (e^{iθ} - 1) / 2`.
@@ -55,8 +57,12 @@ erdosproblems.com/225 lists the problem as proved. Source: T. F. Bloom, Erdős P
 Coefficient and integral mean estimates for algebraic and trigonometric polynomials with restricted
 zeros, J. London Math. Soc. (2) 9 (1974), 16-22, erdosproblems.com/225: solved by Saff and
 Sheil-Small for complex c_k (Kristiansen for real c_k), https://doi.org/10.1112/jlms/s2-9.1.16.
+Proved via `RealRootedTrigPolynomialIntegral.realRootedTrigPolynomialIntegralLeFour`.
 -/
-public theorem_wanted realRootedTrigPolynomialIntegralLeFour_holds :
-    realRootedTrigPolynomialIntegralLeFour
+public theorem realRootedTrigPolynomialIntegralLeFour_holds :
+    realRootedTrigPolynomialIntegralLeFour :=
+  fun n c hroot hreal hbound _ =>
+    RealRootedTrigPolynomialIntegral.realRootedTrigPolynomialIntegralLeFour
+      n c hroot hreal hbound
 
 end MathlibExt.Analysis.RealRootedTrigPolynomialIntegralErdosProblem225Wanted
