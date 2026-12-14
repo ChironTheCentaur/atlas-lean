@@ -340,7 +340,7 @@ def resolve_wave1c_specs(phase_b_dir: Path) -> list[BoxSpec]:
                         n_e=n_e * mult,
                         eq_pkl=eq_pkl,
                         scale_prefix="s35",
-                        tbl_prefix=f"e{L}s35",
+                        tbl_prefix=("eqL15" if L == 15 else f"e{L}s35"),  # Bootstrap3DEqTableL15 defines eqL15_*
                         eq_mod=eq_mod,
                         p0=p0,
                         pole_sig=True,
