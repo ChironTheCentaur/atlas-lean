@@ -39,7 +39,7 @@ and global univalence of mappings", Math. Ann. 159 (1965) 81–93.
 -/
 module
 
-public import Batteries.Util.ProofWanted
+public import Domains.Biology.Dynamics.ThomasRule
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Data.Fintype.Fin
@@ -90,13 +90,15 @@ permutation `σ` there is `x ∈ Ω` such that the interaction graph of `σ τ_I
 circuit (with distinct vertices).
 
 Source: C. Soulé, ComPlexUs 1 (2003) 123–133, Theorem 1. -/
-theorem_wanted exists_hasPositiveCircuit (Ωi : Fin n → Set ℝ) (hopen : ∀ i, IsOpen (Ωi i))
+theorem exists_hasPositiveCircuit (Ωi : Fin n → Set ℝ) (hopen : ∀ i, IsOpen (Ωi i))
     (hconn : ∀ i, (Ωi i).OrdConnected) {F : (Fin n → ℝ) → Fin n → ℝ}
     (hF : ∀ x ∈ Set.univ.pi Ωi, DifferentiableAt ℝ F x) {a b : Fin n → ℝ}
     (ha : a ∈ Set.univ.pi Ωi) (hb : b ∈ Set.univ.pi Ωi) (hab : a ≠ b)
     (ha0 : IsNondegenerateZero F a) (hb0 : IsNondegenerateZero F b)
     (I : Finset (Fin n)) (σ : Equiv.Perm (Fin n)) :
-    ∃ x ∈ Set.univ.pi Ωi, HasPositiveCircuit (permRows σ (tauSign I (jacobian F x)))
+    ∃ x ∈ Set.univ.pi Ωi, HasPositiveCircuit (permRows σ (tauSign I (jacobian F x))) :=
+  Domains.Biology.Dynamics.ThomasRule.exists_hasPositiveCircuit Ωi hopen hconn hF ha hb hab ha0
+    hb0 I σ
 
 /-- **Nonnegative principal minors force at most one nondegenerate zero** (Soulé 2003,
 Theorem 1′). Let `Ω = ∏_i Ω_i` be a product of open intervals and let `F : ℝ^n → ℝ^n` be
@@ -105,7 +107,7 @@ differentiable at every point of `Ω`. If, for every `x ∈ Ω`, every principal
 nonnegative, then any two nondegenerate zeros of `F` in `Ω` are equal.
 
 Source: C. Soulé, ComPlexUs 1 (2003) 123–133, Theorem 1′. -/
-theorem_wanted eq_of_principalMinors_nonneg (Ωi : Fin n → Set ℝ) (hopen : ∀ i, IsOpen (Ωi i))
+theorem eq_of_principalMinors_nonneg (Ωi : Fin n → Set ℝ) (hopen : ∀ i, IsOpen (Ωi i))
     (hconn : ∀ i, (Ωi i).OrdConnected) {F : (Fin n → ℝ) → Fin n → ℝ}
     (hF : ∀ x ∈ Set.univ.pi Ωi, DifferentiableAt ℝ F x)
     (hminor : ∀ x ∈ Set.univ.pi Ωi, ∀ I : Finset (Fin n),
@@ -113,6 +115,8 @@ theorem_wanted eq_of_principalMinors_nonneg (Ωi : Fin n → Set ℝ) (hopen : �
         (fun i : I => (i : Fin n))).det)
     {a b : Fin n → ℝ} (ha : a ∈ Set.univ.pi Ωi) (hb : b ∈ Set.univ.pi Ωi)
     (ha0 : IsNondegenerateZero F a) (hb0 : IsNondegenerateZero F b) :
-    a = b
+    a = b :=
+  Domains.Biology.Dynamics.ThomasRule.eq_of_principalMinors_nonneg Ωi hopen hconn hF hminor ha hb
+    ha0 hb0
 
 end WantedExt.Biology.Biophysics.ThomasRuleWanted
