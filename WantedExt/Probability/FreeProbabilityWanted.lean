@@ -8,15 +8,15 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-public import Batteries.Util.ProofWanted
 public import MathlibExt.Probability.FreeProbability.CentralLimit
+public import MathlibExt.Probability.FreeProbability.CumulantAdditivity
 public import MathlibExt.Probability.FreeProbability.FreeCumulants
 public import MathlibExt.Probability.FreeProbability.Freeness
 public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Analysis.Complex.Order
 
 /-!
-# Additivity of free cumulants (wanted)
+# Additivity of free cumulants
 
 In a noncommutative probability space `(A, φ)`, free cumulants linearise free additive convolution:
 if `a` and `b` are free then `κₙ(a + b) = κₙ(a) + κₙ(b)` for every `n ≥ 1`, so the R-transform is
@@ -47,9 +47,10 @@ cumulant of `a + b` is the sum of those of `a` and `b`:
 `k ↦ φ (xᵏ)`. Equivalently the R-transform is additive, `R_{a+b} = R_a + R_b`
 (Corollary 5.3.23). The source states it for bounded operators; its proof (multilinearity of the
 cumulants and the vanishing of mixed cumulants, Theorem 5.3.15) is algebraic. -/
-theorem_wanted freeCumulant_add_of_areFree (φ : A →ₗ[ℂ] ℂ) (hφ : φ 1 = 1) (a b : A)
+theorem freeCumulant_add_of_areFree (φ : A →ₗ[ℂ] ℂ) (hφ : φ 1 = 1) (a b : A)
     (hfree : AreFree φ hφ ![a, b]) {n : ℕ} (hn : 1 ≤ n) :
     freeCumulant (fun k => φ ((a + b) ^ k)) n =
-      freeCumulant (fun k => φ (a ^ k)) n + freeCumulant (fun k => φ (b ^ k)) n
+      freeCumulant (fun k => φ (a ^ k)) n + freeCumulant (fun k => φ (b ^ k)) n :=
+  MathlibExt.Probability.FreeProbability.freeCumulant_add_of_areFree φ hφ a b hfree hn
 
 end MathlibExt.Probability.FreeProbabilityWanted
