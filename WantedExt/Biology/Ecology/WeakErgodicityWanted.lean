@@ -33,7 +33,7 @@ Golubitsky, Keeler and Rothschild (1975) for the uniform contraction.
 -/
 module
 
-public import Batteries.Util.ProofWanted
+public import Domains.Biology.Ecology.WeakErgodicity
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Analysis.Normed.Group.Constructions
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -76,6 +76,19 @@ structure IsErgodicSet (X : Set (Matrix (Fin n) (Fin n) ℝ)) (q : ℕ) (R : ℝ
     ∀ i j, 0 < (List.ofFn Ms).prod i j
   ratio : ∀ M ∈ X, ∀ i j k l, 0 < M i j → R * M k l ≤ M i j
 
+private lemma forwardProduct_eq (A : ℕ → Matrix (Fin n) (Fin n) ℝ) (t : ℕ) :
+    forwardProduct A t = Domains.Biology.Ecology.WeakErgodicity.forwardProduct A t := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    simp only [forwardProduct, Domains.Biology.Ecology.WeakErgodicity.forwardProduct, ih]
+
+private lemma normalize_eq (y : Fin n → ℝ) :
+    normalize y = Domains.Biology.Ecology.WeakErgodicity.normalize y := rfl
+
+private lemma hilbertMetric_eq (u v : Fin n → ℝ) :
+    hilbertMetric u v = Domains.Biology.Ecology.WeakErgodicity.hilbertMetric u v := rfl
+
 /-- **Uniform geometric contraction** (Cohen 1982, p. 482, after Golubitsky, Keeler and
 Rothschild 1975). For an ergodic set `X` with parameters `(q, R)` there are constants `D > 0`
 and `K ∈ (0, 1)` such that for every sequence of matrices from `X`, all nonzero nonnegative
@@ -83,13 +96,16 @@ initial vectors `u, v`, and all `t ≥ q`, the projected vectors are positive an
 projective distance is at most `D K^t`.
 
 Source: Cohen (1982), §3, p. 482. -/
-public theorem_wanted hilbertMetric_forwardProduct_le (hn : 0 < n)
+public theorem hilbertMetric_forwardProduct_le (hn : 0 < n)
     {X : Set (Matrix (Fin n) (Fin n) ℝ)} {q : ℕ} {R : ℝ} (hX : IsErgodicSet X q R) :
     ∃ D K : ℝ, 0 < D ∧ 0 < K ∧ K < 1 ∧
       ∀ A : ℕ → Matrix (Fin n) (Fin n) ℝ, (∀ t, A t ∈ X) →
         ∀ u v : Fin n → ℝ, 0 ≤ u → u ≠ 0 → 0 ≤ v → v ≠ 0 → ∀ t, q ≤ t →
           (∀ i, 0 < (forwardProduct A t *ᵥ u) i) ∧ (∀ i, 0 < (forwardProduct A t *ᵥ v) i) ∧
-          hilbertMetric (forwardProduct A t *ᵥ u) (forwardProduct A t *ᵥ v) ≤ D * K ^ t
+          hilbertMetric (forwardProduct A t *ᵥ u) (forwardProduct A t *ᵥ v) ≤ D * K ^ t := by
+  simpa only [forwardProduct_eq, hilbertMetric_eq] using
+    Domains.Biology.Ecology.WeakErgodicity.hilbertMetric_forwardProduct_le hn
+      ⟨hX.pos_q, hX.pos_R, hX.nonneg, hX.primitive, hX.ratio⟩
 
 /-- **Weak ergodicity** (López 1961; Cohen 1977, p. 19; Cohen 1982, §3). For any sequence
 `A_0, A_1, …` of matrices from an ergodic set and any two nonzero nonnegative initial vectors
@@ -97,11 +113,14 @@ public theorem_wanted hilbertMetric_forwardProduct_le (hn : 0 < n)
 converge to each other.
 
 Sources: López (1961), chs. III–IV; Cohen (1977), p. 19; Cohen (1982), §3. -/
-public theorem_wanted tendsto_normalize_sub (hn : 0 < n) {X : Set (Matrix (Fin n) (Fin n) ℝ)}
+public theorem tendsto_normalize_sub (hn : 0 < n) {X : Set (Matrix (Fin n) (Fin n) ℝ)}
     {q : ℕ} {R : ℝ} (hX : IsErgodicSet X q R) (A : ℕ → Matrix (Fin n) (Fin n) ℝ)
     (hA : ∀ t, A t ∈ X) {u v : Fin n → ℝ} (hu : 0 ≤ u) (hu0 : u ≠ 0) (hv : 0 ≤ v)
     (hv0 : v ≠ 0) :
     Tendsto (fun t => ‖normalize (forwardProduct A t *ᵥ u) - normalize (forwardProduct A t *ᵥ v)‖)
-      atTop (𝓝 0)
+      atTop (𝓝 0) := by
+  simpa only [forwardProduct_eq, normalize_eq] using
+    Domains.Biology.Ecology.WeakErgodicity.tendsto_normalize_sub hn
+      ⟨hX.pos_q, hX.pos_R, hX.nonneg, hX.primitive, hX.ratio⟩ A hA hu hu0 hv hv0
 
 end WantedExt.Biology.Ecology.WeakErgodicityWanted
