@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-public import Batteries.Util.ProofWanted
+public import MathlibExt.Probability.Statistics.CovarianceBandingRate
 public import MathlibExt.Probability.Statistics.CovarianceBanding
 public import MathlibExt.Probability.Statistics.PCA
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
@@ -23,8 +23,8 @@ estimator of `Σ`, and of `Σ⁻¹` by inversion, that is consistent in operator
 estimation of large covariance matrices", *Ann. Statist.* 36 (2008) 199–227, Theorem 1).
 
 The deterministic half of the proof is proved in
-`MathlibExt.Probability.Statistics.CovarianceBanding`; the probabilistic half is a
-union bound over the `p²` entries of `Σ̂ - Σ` with Gaussian (sub-exponential) tail bounds.
+`MathlibExt.Probability.Statistics.CovarianceBanding`; the probabilistic half is proved in
+`MathlibExt.Probability.Statistics.CovarianceBandingRate`.
 -/
 
 @[expose] public section
@@ -46,7 +46,7 @@ there are `K` and `N` such that for all `n ≥ N` and all `Σ` in the class each
 `{‖·‖ > K r_n}` has probability at most `η`. The hypothesis `log p_n / n → 0` is the regime of
 the paper's abstract and of its proof (which uses tail bounds for `t ≍ (n⁻¹ log p)^{1/2}` small);
 `p_n ≥ 2` keeps `log p_n > 0`. -/
-theorem_wanted banded_sampleCovariance_rate (p : ℕ → ℕ) (hp : ∀ n, 2 ≤ p n)
+theorem banded_sampleCovariance_rate (p : ℕ → ℕ) (hp : ∀ n, 2 ≤ p n)
     (hlog : Tendsto (fun n : ℕ => Real.log (p n) / n) atTop (𝓝 0))
     {ε₀ α C : ℝ} (hε₀ : 0 < ε₀) (hα : 0 < α) (hC : 0 < C) :
     ∀ η : ℝ, 0 < η → ∃ K : ℝ, ∃ N : ℕ, ∀ n ≥ N, ∀ S ∈ bandableClass (p := p n) ε₀ α C,
@@ -59,6 +59,8 @@ theorem_wanted banded_sampleCovariance_rate (p : ℕ → ℕ) (hp : ∀ n, 2 ≤
           {X | K * (Real.log (p n) / n) ^ (α / (2 * (α + 1))) <
             ‖(band ⌈(Real.log (p n) / n) ^ (-1 / (2 * (α + 1)))⌉₊
                 ((n : ℝ)⁻¹ • ((PCA.center (Matrix.of fun i j => X i j))ᵀ *
-                  PCA.center (Matrix.of fun i j => X i j))))⁻¹ - S⁻¹‖} ≤ ENNReal.ofReal η
+                  PCA.center (Matrix.of fun i j => X i j))))⁻¹ - S⁻¹‖} ≤ ENNReal.ofReal η :=
+  MathlibExt.Probability.Statistics.CovarianceBandingRate.banded_sampleCovariance_rate p hp hlog
+    hε₀ hα hC
 
 end MathlibExt.Probability.Statistics.CovarianceBandingWanted
