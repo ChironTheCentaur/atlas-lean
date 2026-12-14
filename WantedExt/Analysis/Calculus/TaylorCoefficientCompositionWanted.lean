@@ -8,12 +8,12 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-import Batteries.Util.ProofWanted
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.NumberTheory.Bernoulli
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import MathlibExt.Analysis.Calculus.TaylorCoefficientComposition
+public import MathlibExt.NumberTheory.MultipleZeta.NestedReciprocalSquareSums
 public import MathlibExt.NumberTheory.MultipleZeta.OddSquareStrictSums
 public import MathlibExt.NumberTheory.MultipleZeta.Series
 
@@ -34,12 +34,14 @@ $(\pi/4)\,\beta(1) = \pi^2/16$, and at $k = 1$ it is $\pi^2/8$ but $(\pi/4)\,\be
 (the correct factor is $4/\pi$).
 
 Source: Serge Iovleff, *About Some Nested Sums of Reciprocal Squared Numbers*, INTEGERS 26
-(2026), Article A114, Theorem 1. -/
-public theorem_wanted tsum_weaklyDecreasing_prod_inv_odd_sq_eq (k : ℕ) :
+(2026), Article A114, Theorem 1. Proved via
+`MetaMathlibExt.NestedReciprocalSquareSums.tsum_weaklyDecreasing_prod_inv_odd_sq_eq`. -/
+public theorem tsum_weaklyDecreasing_prod_inv_odd_sq_eq (k : ℕ) :
     ∑' m : MultipleZeta.WeaklyDecreasingTuple k,
         ∏ j, ((2 * ((m.1 j : ℕ) : ℝ) - 1) ^ 2)⁻¹ =
       (Real.pi / 2) ^ (2 * k) * iteratedDeriv (2 * k) (fun x => (Real.cos x)⁻¹) 0 /
-        (2 * k).factorial
+        (2 * k).factorial :=
+  NestedReciprocalSquareSums.tsum_weaklyDecreasing_prod_inv_odd_sq_eq k
 
 /-- **Nested sums of reciprocal squares.** For every natural number $k$, the multiple zeta-star
 value
@@ -53,15 +55,17 @@ right-hand side is $2\eta(2k)$ for Dirichlet's eta function $\eta(s) = (1 - 2^{1
 at $k = 0$ all three expressions equal $1$, since $\zeta(0) = -1/2$.
 
 Source: Serge Iovleff, *About Some Nested Sums of Reciprocal Squared Numbers*, INTEGERS 26
-(2026), Article A114, Theorem 2. -/
-public theorem_wanted starValue_replicate_two_eq (k : ℕ) :
+(2026), Article A114, Theorem 2. Proved via
+`MetaMathlibExt.NestedReciprocalSquareSums.starValue_replicate_two_eq`. -/
+public theorem starValue_replicate_two_eq (k : ℕ) :
     MultipleZeta.starValue (MultipleZeta.Index.replicate k 2)
         (MultipleZeta.Index.replicate_isAdmissibleOrEmpty k le_rfl) =
         2 * Real.pi ^ (2 * k) * |((2 : ℝ) ^ ((2 * k : ℤ) - 1) - 1) * bernoulli (2 * k)| /
           (2 * k).factorial ∧
       ((MultipleZeta.starValue (MultipleZeta.Index.replicate k 2)
           (MultipleZeta.Index.replicate_isAdmissibleOrEmpty k le_rfl) : ℝ) : ℂ) =
-        2 * ((1 - (2 : ℂ) ^ ((1 : ℤ) - 2 * k)) * riemannZeta (2 * k))
+        2 * ((1 - (2 : ℂ) ^ ((1 : ℤ) - 2 * k)) * riemannZeta (2 * k)) :=
+  NestedReciprocalSquareSums.starValue_replicate_two_eq k
 
 end
 
