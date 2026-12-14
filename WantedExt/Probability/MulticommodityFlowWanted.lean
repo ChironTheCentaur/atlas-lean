@@ -8,16 +8,17 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-public import Batteries.Util.ProofWanted
 public import MathlibExt.Probability.MarkovChainCheeger
 public import MathlibExt.Probability.MulticommodityFlow
+import MathlibExt.Probability.MulticommodityFlowMixing
 
 /-!
-# Wanted: rapid mixing yields a low-congestion flow
+# Rapid mixing yields a low-congestion flow (Sinclair's Theorem 8)
 
 Sinclair's Theorem 8 states that the resistance is at most `16 τ`. Its key step, Lemma 7,
-is proved as `MathlibExt.Probability.Flows.div_eight_le_pow_apply`; what remains is the flow
-built from the `2τ`-step trajectories of the chain, with cycles bypassed.
+is proved as `MathlibExt.Probability.Flows.div_eight_le_pow_apply`, and the full flow built from
+loop-erased `2τ`-step trajectories of the chain is proved in
+`MathlibExt.Probability.MulticommodityFlowMixing`.
 
 Sinclair concludes from this and Cheeger's inequality (`MathlibExt.Probability.MarkovChainCheeger`),
 with Theorems 3, 5 and 5′ (`MathlibExt.Probability.CanonicalPaths` and
@@ -49,12 +50,16 @@ namespace MathlibExt.Probability.MulticommodityFlowWanted
 satisfying detailed balance with respect to a probability vector `π > 0`, and suppose every row
 of `Pᵗ` is within total variation distance `1/4` of `π` for all `t ≥ τ` (so
 `τ ≥ max_x τ_x(1/4)`). Then some multicommodity flow, routing `π(x) π(y)` from `x` to `y` over
-simple paths of the chain, puts at most `16 τ · π(u) P(u, v)` on every oriented edge `(u, v)`. -/
-theorem_wanted exists_multicommodityFlow_load_le_sixteen_mul {S : Type*} [Fintype S]
+simple paths of the chain, puts at most `16 τ · π(u) P(u, v)` on every oriented edge `(u, v)`.
+
+Proved via `MathlibExt.Probability.Flows.exists_multicommodityFlow_load_le_sixteen_mul`. -/
+theorem exists_multicommodityFlow_load_le_sixteen_mul {S : Type*} [Fintype S]
     [DecidableEq S] {π : S → ℝ} (hπ : ∀ x, 0 < π x) (hπ1 : ∑ x, π x = 1)
     {P : Matrix S S ℝ} (hP : P ∈ rowStochastic ℝ S)
     (hrev : IsDetailedBalance π P) {τ : ℕ}
     (hτ : ∀ x, ∀ t, τ ≤ t → tvDist (fun y => (P ^ t) x y) π ≤ 1 / 4) :
-    ∃ F : MulticommodityFlow π P, ∀ u v, F.load u v ≤ 16 * τ * (π u * P u v)
+    ∃ F : MulticommodityFlow π P, ∀ u v, F.load u v ≤ 16 * τ * (π u * P u v) :=
+  MathlibExt.Probability.Flows.exists_multicommodityFlow_load_le_sixteen_mul
+    hπ hπ1 hP hrev hτ
 
 end MathlibExt.Probability.MulticommodityFlowWanted
