@@ -7,9 +7,9 @@ LICENSE file in the root directory of this source tree.
 -/
 module
 
-public import Batteries.Util.ProofWanted
 public import MathlibExt.Probability.Configuration.ProductMeasure
 public import MathlibExt.Probability.Percolation.RSW.Defs
+public import MathlibExt.Probability.Percolation.RSW.CriticalBond
 
 /-!
 # Russo–Seymour–Welsh bounds for critical bond percolation on `ℤ²`
@@ -20,7 +20,8 @@ aspect ratio `α > 0` the probability of an open left–right crossing of the re
 from `1`, uniformly in `n`.
 
 The ported library defines the crossing events and the box-crossing property
-(`StatMech.RSW.Box.boxCrossingEvent`, `StatMech.RSW.Box.P5`) but proves no RSW inequality.
+(`StatMech.RSW.Box.boxCrossingEvent`, `StatMech.RSW.Box.P5`); the full critical RSW proof lives in
+`MathlibExt.Probability.Percolation.RSW.CriticalBond`.
 
 ## Main statements
 
@@ -57,8 +58,11 @@ for every `n`.
 Source: L. Russo, *A note on percolation*, Z. Wahrsch. Verw. Gebiete 43 (1978); P. D. Seymour and
 D. J. A. Welsh, *Percolation probabilities on the square lattice*, Ann. Discrete Math. 3 (1978);
 G. Grimmett, *Percolation*, 2nd ed. (1999), §11.7. -/
-public theorem_wanted rsw_box_crossing_lower :
-    P5 (fun _ => criticalBondMeasure.real)
+public theorem rsw_box_crossing_lower :
+    P5 (fun _ => criticalBondMeasure.real) := by
+  simpa only [criticalBondMeasure,
+    StatMech.RSW.CriticalBond.bernoulliProductMeasure_one_div_two_eq_halfMeasure] using
+    StatMech.RSW.CriticalBond.rsw_box_crossing_lower_halfMeasure
 
 /-- **Russo–Seymour–Welsh theorem** (two-sided form) for critical bond percolation on `ℤ²`: for
 every `α > 0` there is `c > 0` with
@@ -68,9 +72,12 @@ every `α > 0` there is `c > 0` with
 Source: L. Russo, *A note on percolation*, Z. Wahrsch. Verw. Gebiete 43 (1978); P. D. Seymour and
 D. J. A. Welsh, *Percolation probabilities on the square lattice*, Ann. Discrete Math. 3 (1978);
 G. Grimmett, *Percolation*, 2nd ed. (1999), §11.7. -/
-public theorem_wanted rsw_box_crossing_two_sided :
+public theorem rsw_box_crossing_two_sided :
     ∀ α : ℝ, 0 < α → ∃ c : ℝ, 0 < c ∧ ∀ n : ℕ, 1 ≤ α * n →
       c ≤ criticalBondMeasure.real (boxCrossingEvent α n) ∧
-        criticalBondMeasure.real (boxCrossingEvent α n) ≤ 1 - c
+        criticalBondMeasure.real (boxCrossingEvent α n) ≤ 1 - c := by
+  simpa only [criticalBondMeasure,
+    StatMech.RSW.CriticalBond.bernoulliProductMeasure_one_div_two_eq_halfMeasure] using
+    StatMech.RSW.CriticalBond.rsw_box_crossing_two_sided_halfMeasure
 
 end MathlibExt.Probability.Percolation.RSWCriticalBondWanted
