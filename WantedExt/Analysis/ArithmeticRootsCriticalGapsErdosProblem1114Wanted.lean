@@ -16,9 +16,9 @@ towards the endpoints, are monotonically increasing.
 
 module
 
-public import Batteries.Util.ProofWanted
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Basic.Real.Basic
+import MathlibExt.Analysis.Polynomial.ArithmeticRootsCriticalGaps
 
 @[expose] public section
 
@@ -63,7 +63,9 @@ generalizations). Source: T. F. Bloom, Erdős Problems, Problem #1114,
 https://www.erdosproblems.com/1114 (status PROVED); resolution: E. Bálint, Proof of a conjecture of
 P. Erdős, Mat. Lapok (1960), 33-40, erdosproblems.com/1114: proved by Bálint; generalizations by L.
 Lorch, Acta Math. Acad. Sci. Hungar. (1976), 293-300, https://www.erdosproblems.com/1114.
+Proved via `MathlibExt.Analysis.Polynomial.ArithmeticRootsCriticalGaps.criticalGapsIncreaseOutward`.
 -/
-public theorem_wanted criticalGapsIncreaseOutward_holds : criticalGapsIncreaseOutward
+public theorem criticalGapsIncreaseOutward_holds : criticalGapsIncreaseOutward :=
+  MathlibExt.Analysis.Polynomial.ArithmeticRootsCriticalGaps.criticalGapsIncreaseOutward
 
 end MathlibExt.Analysis.ArithmeticRootsCriticalGapsErdosProblem1114Wanted
