@@ -32,7 +32,7 @@ the relative contribution of demographic parameters to population growth rate", 
 -/
 module
 
-public import Batteries.Util.ProofWanted
+public import Domains.Biology.Ecology.EigenvalueSensitivity
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
@@ -64,13 +64,15 @@ doi:10.1016/0040-5809(78)90025-4 (restated in H. de Kroon, J. van Groenendael an
 "Elasticities: a review of methods and model limitations", Ecology 81 (2000) 607–618);
 J. R. Magnus, "On differentiating eigenvalues and eigenvectors", Econometric Theory 1 (1985)
 179–191, Theorem 2, eq. (17). -/
-public theorem_wanted eigenvalue_sensitivity (a : Fin n → Fin n → ℝ) (lam : ℝ)
+public theorem eigenvalue_sensitivity (a : Fin n → Fin n → ℝ) (lam : ℝ)
     (hsimple : IsSimpleEigenvalue a lam) (w v : Fin n → ℝ) (hw : w ≠ 0) (hv : v ≠ 0)
     (hAw : Matrix.of a *ᵥ w = lam • w) (hvA : v ᵥ* Matrix.of a = lam • v) :
     v ⬝ᵥ w ≠ 0 ∧
       ∃ Λ : (Fin n → Fin n → ℝ) → ℝ, Λ a = lam ∧ DifferentiableAt ℝ Λ a ∧
         (∀ᶠ b in 𝓝 a, (Matrix.of b).charpoly.eval (Λ b) = 0) ∧
-        ∀ i j, fderiv ℝ Λ a (Pi.single i (Pi.single j (1 : ℝ))) = v i * w j / (v ⬝ᵥ w)
+        ∀ i j, fderiv ℝ Λ a (Pi.single i (Pi.single j (1 : ℝ))) = v i * w j / (v ⬝ᵥ w) :=
+  Domains.Biology.Ecology.EigenvalueSensitivity.eigenvalue_sensitivity
+    a lam hsimple w v hw hv hAw hvA
 
 /-- **Elasticities sum to one** (de Kroon et al. 1986; Jones 2023, §1.9). Let `n ≥ 1` and let
 `A = (a_ij)` be a nonnegative primitive `n × n` matrix (some positive power of `A` has all
@@ -81,10 +83,12 @@ the Perron–Frobenius theorem no other eigenvalue has such an eigenvector. Then
 
 Sources: Jones, "Notes on Fitness Sensitivities" (2023), §§1.3, 1.4, 1.5.1, 1.8 and 1.9;
 de Kroon, Plaisier, van Groenendael and Caswell (1986). -/
-public theorem_wanted sum_elasticities (hn : 0 < n) (a : Fin n → Fin n → ℝ)
+public theorem sum_elasticities (hn : 0 < n) (a : Fin n → Fin n → ℝ)
     (ha : ∀ i j, 0 ≤ a i j) (hprim : ∃ k : ℕ, 0 < k ∧ ∀ i j, 0 < (Matrix.of a ^ k) i j)
     (lam : ℝ) (w v : Fin n → ℝ) (hw : ∀ i, 0 < w i) (hv : ∀ i, 0 < v i)
     (hAw : Matrix.of a *ᵥ w = lam • w) (hvA : v ᵥ* Matrix.of a = lam • v) :
-    ∑ i, ∑ j, a i j / lam * (v i * w j / (v ⬝ᵥ w)) = 1
+    ∑ i, ∑ j, a i j / lam * (v i * w j / (v ⬝ᵥ w)) = 1 :=
+  Domains.Biology.Ecology.EigenvalueSensitivity.sum_elasticities
+    hn a ha hprim lam w v hw hv hAw hvA
 
 end WantedExt.Biology.Ecology.EigenvalueSensitivityWanted
