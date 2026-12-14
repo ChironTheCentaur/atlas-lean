@@ -1237,6 +1237,24 @@ private theorem exists_radius_log_dot_neg [Fintype ρ] {N : RealExponentNetwork 
     (u_tilde := fun n s => Real.log (x n s)) htop (Cdiff := 0) (fun n => by simp)
   linarith [hge n]
 
+/-- **Exterior negativity of the log-concentration drift** (Gopalkrishnan–Miller–Shiu 2014,
+Theorem 7.5). For a strongly endotactic real-exponent network, compact tempering
+`[lo r, hi r] ⊆ (0, ∞)`, and positive base point `x₀`, there is `R₀ > 0` such that
+`(log x) ⬝ᵥ v < 0` at every positive state `x` in `x₀ + H` having some species with
+`|log (x s)| ≥ R₀` and every velocity `v` in the fiber over `x`. -/
+theorem exists_log_dot_neg_of_abs_log_ge [Fintype ρ] {N : RealExponentNetwork S ρ}
+    (hse : IsStronglyEndotactic N) {lo hi : ρ → ℝ}
+    (hlo : ∀ r, 0 < lo r ∧ lo r ≤ hi r) {x₀ : S → ℝ} (hx₀ : ∀ s, 0 < x₀ s) :
+    ∃ R₀ : ℝ, 0 < R₀ ∧ ∀ x : S → ℝ, (∀ s, 0 < x s) →
+      x - x₀ ∈ N.stoichiometricSubspace →
+      (∃ s, R₀ ≤ |Real.log (x s)|) →
+      ∀ v ∈ fiber N lo hi x₀ x, (fun s => Real.log (x s)) ⬝ᵥ v < 0 := by
+  obtain ⟨R₀, hR₀, hneg⟩ := exists_radius_log_dot_neg hse hlo hx₀
+  refine ⟨R₀, hR₀, fun x hx hsub ⟨s, hs⟩ v hv => hneg x hx hsub ?_ v hv⟩
+  have h1 := PiLp.norm_apply_le (WithLp.toLp 2 (fun s => Real.log (x s))) s
+  rw [Real.norm_eq_abs] at h1
+  exact hs.trans h1
+
 private theorem exists_eps_face_drift_neg [DecidableEq S] [Fintype ρ]
     {N : RealExponentNetwork S ρ}
     (hse : IsStronglyEndotactic N) {lo hi : ρ → ℝ}
