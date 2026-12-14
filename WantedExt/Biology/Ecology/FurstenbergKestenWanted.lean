@@ -29,13 +29,14 @@ and stochastic ergodic theorems" (1982), Theorem 4.1(v), p. 494.
 -/
 module
 
-public import Batteries.Util.ProofWanted
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.Topology.Instances.EReal.Lemmas
+
+import MathlibExt.Dynamics.Ergodic.FurstenbergKesten
 
 @[expose] public section
 
@@ -61,14 +62,25 @@ noncomputable def logNormProduct (T : Ω → Ω) (X : Ω → Matrix (Fin d) (Fin
     (ω : Ω) : EReal :=
   ENNReal.log (‖orbitProduct T X n ω‖₊ : ℝ≥0∞)
 
+omit [MeasurableSpace Ω] in
+private lemma orbitProduct_eq_mathlibExt (T : Ω → Ω) (X : Ω → Matrix (Fin d) (Fin d) ℝ)
+    (n : ℕ) (ω : Ω) :
+    orbitProduct T X n ω =
+      MathlibExt.Dynamics.Ergodic.FurstenbergKesten.orbitProduct T X n ω := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [orbitProduct, MathlibExt.Dynamics.Ergodic.FurstenbergKesten.orbitProduct, ih]
+
 /-- **Furstenberg–Kesten theorem** (Furstenberg and Kesten 1960; Karlsson, §1.5). Let `T`
 preserve the probability measure `μ`, let `X` be a measurable random matrix (each entry is
 measurable), and assume `E log⁺ ‖X‖ < ∞`. Then there is `γ : Ω → EReal` with `γ < ∞` and
 `(1/n) log ‖X(T^{n-1} ω) ⋯ X(ω)‖ → γ(ω)` for almost every `ω`; if `T` is ergodic, `γ` is almost
 surely constant.
 
-Sources: Furstenberg and Kesten (1960); Karlsson, §1.5; Cohen (1982), Theorem 4.1(v). -/
-public theorem_wanted furstenberg_kesten (μ : Measure Ω) [IsProbabilityMeasure μ]
+Sources: Furstenberg and Kesten (1960); Karlsson, §1.5; Cohen (1982), Theorem 4.1(v).
+Proved via `MathlibExt.Dynamics.Ergodic.FurstenbergKesten.furstenberg_kesten`. -/
+public theorem furstenberg_kesten (μ : Measure Ω) [IsProbabilityMeasure μ]
     (T : Ω → Ω) (hT : MeasurePreserving T μ μ) (X : Ω → Matrix (Fin d) (Fin d) ℝ)
     (hX : ∀ i j, Measurable (fun ω => X ω i j))
     (hlog : Integrable (fun ω => Real.posLog ‖X ω‖) μ) :
@@ -76,6 +88,13 @@ public theorem_wanted furstenberg_kesten (μ : Measure Ω) [IsProbabilityMeasure
       (∀ᵐ ω ∂μ, γ ω < ⊤ ∧
         Tendsto (fun n : ℕ => (((n : ℝ)⁻¹ : ℝ) : EReal) * logNormProduct T X n ω) atTop
           (𝓝 (γ ω))) ∧
-      (Ergodic T μ → ∃ c : EReal, ∀ᵐ ω ∂μ, γ ω = c)
+      (Ergodic T μ → ∃ c : EReal, ∀ᵐ ω ∂μ, γ ω = c) := by
+  have heq : logNormProduct T X =
+      MathlibExt.Dynamics.Ergodic.FurstenbergKesten.logNormProduct T X := by
+    funext n ω
+    simp only [logNormProduct, MathlibExt.Dynamics.Ergodic.FurstenbergKesten.logNormProduct,
+      orbitProduct_eq_mathlibExt]
+  rw [heq]
+  exact MathlibExt.Dynamics.Ergodic.FurstenbergKesten.furstenberg_kesten μ T hT X hX hlog
 
 end WantedExt.Biology.Ecology.FurstenbergKestenWanted
