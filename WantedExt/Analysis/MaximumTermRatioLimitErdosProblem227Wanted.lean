@@ -15,8 +15,9 @@ Erdős Problem 227: let `f = ∑_{n ≥ 0} a_n zⁿ` be an entire function that 
 
 module
 
-public import Batteries.Util.ProofWanted
 public import Mathlib.Analysis.CStarAlgebra.Classes
+
+import MathlibExt.Analysis.Complex.MaximumTermRatioLimit
 
 @[expose] public section
 
@@ -57,6 +58,7 @@ def maximumTermRatioLimitIsZero : Prop :=
   ∀ a : ℕ → ℂ, (∀ z : ℂ, Summable (fun n => a n * z ^ n)) → {n | a n ≠ 0}.Infinite →
     ∀ L : ℝ, Tendsto (fun r => maxTerm a r / maxModulus a r) atTop (𝓝 L) → L = 0
 
+open MathlibExt.Analysis.Complex.MaximumTermRatioLimit in
 /--
 Resolved false: Clunie and Hayman showed that for transcendental entire `f(z) = ∑ a_n z^n` the limit
 of `μ(r) / M(r)` as `r → ∞` can take any value in `[0, 1/2]`, so any such `f` with a nonzero limit
@@ -66,7 +68,11 @@ T. F. Bloom, Erdős Problems, Problem #227, https://www.erdosproblems.com/227
 (status DISPROVED); resolution: J. Clunie and W. K. Hayman, The maximum term of a power series, J.
 Analyse Math. 12 (1964), 143-186, erdosproblems.com/227: disproved by Clunie and Hayman, who showed
 that the limit can take any value in [0, 1/2], https://doi.org/10.1007/BF02807433.
+Proved via `MathlibExt.Analysis.Complex.MaximumTermRatioLimit.exists_counterexample`.
 -/
-public theorem_wanted maximumTermRatioLimitIsZero_refuted : ¬ maximumTermRatioLimitIsZero
+public theorem maximumTermRatioLimitIsZero_refuted : ¬ maximumTermRatioLimitIsZero := by
+  intro h
+  obtain ⟨a, L, hent, hinf, htend, hne⟩ := exists_counterexample
+  exact hne (h a hent hinf L htend)
 
 end MathlibExt.Analysis.MaximumTermRatioLimitErdosProblem227Wanted
