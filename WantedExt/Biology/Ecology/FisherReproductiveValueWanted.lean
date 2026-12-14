@@ -29,7 +29,7 @@ ch. II, "Reproductive value", pp. 27–30.
 -/
 module
 
-public import Batteries.Util.ProofWanted
+public import Domains.Biology.Ecology.FisherReproductiveValue
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
@@ -68,11 +68,14 @@ the continuous life-table assumptions `IsLifeTable l μ b ω r` (`ω > 0`, `l(0)
 `v'(x) = (μ(x) + r) v(x) - b(x) v(0)`.
 
 Source: Fisher (1930), ch. II, pp. 27, 30. -/
-public theorem_wanted reproductiveValue_zero_and_hasDerivAt {l μ b : ℝ → ℝ} {ω r : ℝ}
+public theorem reproductiveValue_zero_and_hasDerivAt {l μ b : ℝ → ℝ} {ω r : ℝ}
     (h : IsLifeTable l μ b ω r) :
     reproductiveValue l b r 0 = 1 ∧
       ∀ x, 0 < x → HasDerivAt (reproductiveValue l b r)
-        ((μ x + r) * reproductiveValue l b r x - b x * reproductiveValue l b r 0) x
+        ((μ x + r) * reproductiveValue l b r x - b x * reproductiveValue l b r 0) x :=
+  Domains.Biology.Ecology.FisherReproductiveValue.reproductiveValue_zero_and_hasDerivAt
+    ⟨h.pos_omega, h.l_zero, h.l_pos, h.continuousOn_mu, h.hasDerivWithinAt_l, h.continuousOn_b,
+      h.b_nonneg, h.b_eq_zero, h.char_eq⟩
 
 /-- **Fisher's theorem on total reproductive value** (Fisher 1930, ch. II). Under the continuous
 life-table assumptions `IsLifeTable l μ b ω r`, let `n(x, t)` be continuous on `[0, ∞) × [0, ∞)`,
@@ -82,13 +85,16 @@ solve `∂_t n + ∂_x n = -μ n` in characteristic form, and satisfy the birth 
 continuity and the birth condition at `t = 0` require `n(0, 0) = ∫_0^ω b(x) n(x, 0) dx`).
 
 Source: Fisher (1930), ch. II, "Reproductive value", pp. 27–30. -/
-public theorem_wanted totalReproductiveValue_eq {l μ b : ℝ → ℝ} {ω r : ℝ}
+public theorem totalReproductiveValue_eq {l μ b : ℝ → ℝ} {ω r : ℝ}
     (h : IsLifeTable l μ b ω r) (n : ℝ → ℝ → ℝ)
     (hn : ContinuousOn (fun p : ℝ × ℝ => n p.1 p.2) (Ici 0 ×ˢ Ici 0))
     (hchar : ∀ x t, 0 ≤ x → 0 ≤ t →
       HasDerivWithinAt (fun s => n (x + s) (t + s)) (-(μ x * n x t)) (Ici 0) 0)
     (hbirth : ∀ t, 0 ≤ t → n 0 t = ∫ x in Icc 0 ω, b x * n x t) (t : ℝ) (ht : 0 ≤ t) :
     ∫ x in Icc 0 ω, n x t * reproductiveValue l b r x =
-      exp (r * t) * ∫ x in Icc 0 ω, n x 0 * reproductiveValue l b r x
+      exp (r * t) * ∫ x in Icc 0 ω, n x 0 * reproductiveValue l b r x :=
+  Domains.Biology.Ecology.FisherReproductiveValue.totalReproductiveValue_eq
+    ⟨h.pos_omega, h.l_zero, h.l_pos, h.continuousOn_mu, h.hasDerivWithinAt_l, h.continuousOn_b,
+      h.b_nonneg, h.b_eq_zero, h.char_eq⟩ n hn hchar hbirth t ht
 
 end WantedExt.Biology.Ecology.FisherReproductiveValueWanted
