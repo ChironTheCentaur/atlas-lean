@@ -49,7 +49,7 @@ in Biomathematics 56, Springer (1984), Section 3.1, model [3.1] and Theorem 3.1.
 -/
 module
 
-public import Batteries.Util.ProofWanted
+public import Domains.Biology.Epidemiology.MultigroupSISThreshold
 public import Domains.Biology.Ecology.LevinsNetwork
 public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -62,6 +62,7 @@ open Filter Topology MathlibExt.Biology.Ecology
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+omit [DecidableEq ι] in
 /-- **Global existence and uniqueness.** Lajmanovich and Yorke (1976), as restated by Hethcote
 and Yorke (1984, p. 27): on a finite index set `ι` of groups, let `C` be a contact matrix with
 every `C_ij ≥ 0` and `e` recovery rates with every `e_i > 0` (for the multigroup SIS model,
@@ -70,12 +71,13 @@ solution `I` of `I' = LevinsNetwork.field C e I` on `[0, ∞)` (`LevinsNetwork.I
 with `I 0 = I₀`; it stays in `[0, 1]ⁿ`, and every solution `J` with `J 0 = I₀` agrees with `I`
 for all `t ≥ 0`. This is the source's well-posedness without its continuous dependence on the
 initial data, which is not stated here. -/
-theorem_wanted exists_unique_solution (C : Matrix ι ι ℝ) (e : ι → ℝ)
+theorem exists_unique_solution (C : Matrix ι ι ℝ) (e : ι → ℝ)
     (hC : ∀ i j, 0 ≤ C i j) (he : ∀ i, 0 < e i)
     (I₀ : ι → ℝ) (hI₀ : ∀ i, I₀ i ∈ Set.Icc (0 : ℝ) 1) :
     ∃ I : ℝ → ι → ℝ, I 0 = I₀ ∧ LevinsNetwork.IsSolution C e I ∧
       (∀ t, 0 ≤ t → ∀ i, I t i ∈ Set.Icc (0 : ℝ) 1) ∧
-      ∀ J : ℝ → ι → ℝ, J 0 = I₀ → LevinsNetwork.IsSolution C e J → ∀ t, 0 ≤ t → J t = I t
+      ∀ J : ℝ → ι → ℝ, J 0 = I₀ → LevinsNetwork.IsSolution C e J → ∀ t, 0 ≤ t → J t = I t :=
+  Domains.Biology.Epidemiology.MultigroupSISThreshold.exists_unique_solution C e hC he I₀ hI₀
 
 /-- **Lajmanovich–Yorke theorem, die-out.** Theorem 3.1 of Hethcote and Yorke (1984), after
 Lajmanovich and Yorke (1976): let the index set `ι` of groups be finite and nonempty, let `C` be a
@@ -87,12 +89,14 @@ recovery rates with every `e_i > 0`. If the persistence number satisfies
 population cannot be split into two parts that do not contact each other. A single group cannot
 be split even when `C = 0`, which `Matrix.IsIrreducible` excludes, since it asks for a path of
 positive length from each group to itself. -/
-theorem_wanted tendsto_zero_of_persistenceNumber_le_one [Nonempty ι] (C : Matrix ι ι ℝ)
+theorem tendsto_zero_of_persistenceNumber_le_one [Nonempty ι] (C : Matrix ι ι ℝ)
     (e : ι → ℝ) (hC : ∀ i j, 0 ≤ C i j) (hirr : C.IsIrreducible ∨ Subsingleton ι)
     (he : ∀ i, 0 < e i)
     (hR : LevinsNetwork.persistenceNumber C e ≤ 1) (I : ℝ → ι → ℝ)
     (hI : LevinsNetwork.IsSolution C e I) (hI₀ : ∀ i, I 0 i ∈ Set.Icc (0 : ℝ) 1) :
-    Tendsto I atTop (𝓝 0)
+    Tendsto I atTop (𝓝 0) :=
+  Domains.Biology.Epidemiology.MultigroupSISThreshold.tendsto_zero_of_persistenceNumber_le_one
+    C e hC hirr he hR I hI hI₀
 
 /-- **Lajmanovich–Yorke theorem, endemic case** (Theorem 3.1 of Hethcote and Yorke 1984, after
 Lajmanovich and Yorke 1976): let the index set `ι` of groups be finite and nonempty, let `C` be an
@@ -100,13 +104,15 @@ irreducible contact matrix, and let `e` be recovery rates with every `e_i > 0`. 
 `1 < LevinsNetwork.persistenceNumber C e` (equivalently `s(A) > 0`), there is a unique equilibrium
 `E` (`LevinsNetwork.field C e E = 0`) with every coordinate in `(0, 1)`, and every solution `I` of
 `LevinsNetwork.IsSolution C e I` with `I 0 ∈ [0, 1]ⁿ` and `I 0 ≠ 0` tends to `E`. -/
-theorem_wanted exists_endemic_of_one_lt_persistenceNumber [Nonempty ι] (C : Matrix ι ι ℝ)
+theorem exists_endemic_of_one_lt_persistenceNumber [Nonempty ι] (C : Matrix ι ι ℝ)
     (e : ι → ℝ) (hirr : C.IsIrreducible) (he : ∀ i, 0 < e i)
     (hR : 1 < LevinsNetwork.persistenceNumber C e) :
     ∃ E : ι → ℝ, (∀ i, E i ∈ Set.Ioo (0 : ℝ) 1) ∧ LevinsNetwork.field C e E = 0 ∧
       (∀ E' : ι → ℝ, (∀ i, E' i ∈ Set.Ioo (0 : ℝ) 1) → LevinsNetwork.field C e E' = 0 →
         E' = E) ∧
       ∀ I : ℝ → ι → ℝ, LevinsNetwork.IsSolution C e I → (∀ i, I 0 i ∈ Set.Icc (0 : ℝ) 1) →
-        I 0 ≠ 0 → Tendsto I atTop (𝓝 E)
+        I 0 ≠ 0 → Tendsto I atTop (𝓝 E) :=
+  Domains.Biology.Epidemiology.MultigroupSISThreshold.exists_endemic_of_one_lt_persistenceNumber
+    C e hirr he hR
 
 end WantedExt.Biology.Epidemiology.MultigroupSISThresholdWanted
