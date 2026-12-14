@@ -8,8 +8,8 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-public import Batteries.Util.ProofWanted
 public import CSLibExt.MachineLearning.LanguageModels.CalibratedHallucination
+public import CSLibExt.MachineLearning.LanguageModels.CalibratedHallucinationBound
 
 /-! # Calibrated hallucination lower bound (wanted statement)
 
@@ -25,8 +25,7 @@ two vanishing terms, provided the facts are `s`-sparse in the sense of
 
 This statement requires the positive side conditions `0 < δ`, `δ ≤ 1`, `1 ≤ b`
 and `1 ≤ n`. The bound holds for any algorithm returning any document
-distribution from the `n`-document training sample. The Good–Turing
-concentration input to the proof is deferred.
+distribution from the `n`-document training sample.
 -/
 
 namespace Cslib.MachineLearning.CalibratedHallucination
@@ -42,7 +41,7 @@ namespace Cslib.MachineLearning.CalibratedHallucination
     (`1 ≤ n`), `s`-sparse facts in the sense of `IsSparse`, regular facts and
     probabilities in the sense of `IsRegular`, and the algorithm `A` may return
     any document distribution from the sample. -/
-theorem_wanted hallucination_rate_lower_bound
+public theorem hallucination_rate_lower_bound
     {X Y ι : Type*} [Fintype X] [Fintype Y] [Fintype ι] [DecidableEq Y]
     (f : X → Y) (hf : Function.Surjective f) (bot : Y)
     (w : ι → ℝ) (D : ι → X → ℝ) (δ s : ℝ) (b n : ℕ)
@@ -55,6 +54,7 @@ theorem_wanted hallucination_rate_lower_bound
     1 - δ ≤ ∑ i, w i * ∑ x, trainProb (D i) x *
       (if monofactRate f bot x - mis b (pushforward f (A x)) (pushforward f (D i)) -
         3 * Real.exp (-s) / δ - Real.sqrt (6 * Real.log (6 / δ) / (n : ℝ)) ≤
-        ∑ y ∈ hallucinations f bot (D i), pushforward f (A x) y then (1 : ℝ) else 0)
+        ∑ y ∈ hallucinations f bot (D i), pushforward f (A x) y then (1 : ℝ) else 0) :=
+  Bound.hallucination_rate_lower_bound f hf bot w D δ s b n A hw hD hA hδ0 hδ1 hb hn hsparse hreg
 
 end Cslib.MachineLearning.CalibratedHallucination
