@@ -14,7 +14,44 @@ public import MathlibExt.Analysis.Scattering.InverseBornSeries
 /-!
 # Elastic Navier–Lamé Tomography in `ℝ³` (Track E, rung E3)
 
-PARTIAL — header to be completed.
+Time-harmonic isotropic elasticity `L u = μ Δu + (λ + μ) ∇(∇·u) + ρ ϖ² u` on `ℝ³`, its exact
+P/S splitting, and closed-form first-Born decoupling of density and Lamé perturbations
+`(δρ, δλ, δμ)` from far-field data.
+
+## Main results
+
+1. **Plane waves and the symbol** (`navierLame_planeWaveField`, `navierSymbol_split`):
+   `L (e^{i⟨ξ,·⟩} a) = e^{i⟨ξ,·⟩} N(ξ) a` with `N(ξ) a = (ρϖ² − μ|ξ|²) a − (λ+μ)(ξ·a) ξ`, and
+   `N(ξ) = (ρϖ² − (λ+2μ)|ξ|²) P_ξ + (ρϖ² − μ|ξ|²)(I − P_ξ)` exactly.
+2. **Plane-wave P/S dichotomy** (`navierLame_planeWave_PS`, `kP_lt_kS`): for `μ > 0`,
+   `λ + μ > 0`, `ρ, ϖ > 0`, a nonzero plane wave `e^{ik⟨θ,x⟩} a` (`|θ| = 1`, `k > 0`) solves
+   `L u = 0` iff `k = k_P = ϖ√(ρ/(λ+2μ))` and `a ∥ θ`, or `k = k_S = ϖ√(ρ/μ)` and `a ⊥ θ`;
+   and `k_P < k_S`.
+3. **Exact P/S (Helmholtz) decoupling of smooth solutions** (`navierLame_PS_decoupling`,
+   `navierLame_PS_decoupling_kP_kS`, `navierLame_of_PS`): every smooth solution of `L u = 0`
+   is `u = u_P + u_S` with explicit `u_P = −((λ+2μ)/(ρϖ²)) ∇(∇·u)` (curl-free,
+   `Δu_P + k_P² u_P = 0`) and `u_S = (μ/(ρϖ²)) ∇×∇×u` (divergence-free, `Δu_S + k_S² u_S = 0`);
+   conversely any such superposition solves `L u = 0`. Built on `divS_LS`
+   (`∇·Lu = (λ+2μ)Δ∇·u + ρϖ²∇·u`), `curlS_LS` and equality of mixed partials (`D_comm`).
+4. **Elastic first-Born amplitude in Fourier form** (`bornForm_planeWaves`,
+   `elasticBornAmplitude_eq`, `_PP`, `_SS`, `_PS`, `_SP`): for momentum transfer
+   `q = k_β ω − k_α θ`,
+   `A_{αβ} = C_β [ϖ²⟨d,e⟩ δρ̂ − k_αk_β⟨θ,d⟩⟨ω,e⟩ δλ̂ − k_αk_β(⟨θ,ω⟩⟨d,e⟩ + ⟨θ,e⟩⟨d,ω⟩) δμ̂](q)`;
+   in particular `S→S`, `P→S` and `S→P` data carry no `δλ` term.
+5. **Closed-form decoupling and identifiability** (`elasticBorn_closedForm_decoupling`,
+   `elasticInversion_eq`, `elasticBorn_fourier_eq_of_data_eq`): for every `0 < |ξ| ≤ 2k_P`, two
+   `S→S` amplitudes at one angle pair (`k_S(ω − θ) = ξ`, polarizations `θ × ω` and
+   `(ω − cθ, cω − θ)`, determinant `(1 − c²)² ≠ 0`) and one `P→P` amplitude
+   (`k_P(ω' − θ') = ξ`) return `(δρ̂(ξ), δλ̂(ξ), δμ̂(ξ))` by an explicit formula.
+
+## Scope (honest statement of what is NOT proved here)
+
+* The elastic Green tensor and its far-field asymptotics are not formalized. The Born amplitude
+  `elasticBornAmplitude` is the classical weak-form Born far-field formula (`C_P = 1/(4π(λ+2μ))`,
+  `C_S = 1/(4πμ)` times the integrated-by-parts Born pairing); its derivation from the elastic
+  Lippmann–Schwinger equation is not part of this file.
+* Only first-Born (linearized) data are inverted; no multiple-scattering remainder bound.
+* The Fourier triple is recovered on the punctured ball `0 < |ξ| ≤ 2k_P`; no extension beyond.
 -/
 
 @[expose] public section
@@ -89,7 +126,8 @@ def curl (u : VField) : VField :=
 /-- **Time-harmonic Navier–Lamé operator** with Lamé parameters `λ, μ`, density `ρ` and angular
 frequency `ϖ`: `L u = μ Δu + (λ + μ) ∇(∇ · u) + ρ ϖ² u`. -/
 def navierLame (lam mu rho freq : ℝ) (u : VField) : VField := fun i x =>
-  (mu : ℂ) * lap (u i) x + ((lam + mu : ℝ) : ℂ) * pd i (div u) x + ((rho * freq ^ 2 : ℝ) : ℂ) * u i x
+  (mu : ℂ) * lap (u i) x + ((lam + mu : ℝ) : ℂ) * pd i (div u) x +
+    ((rho * freq ^ 2 : ℝ) : ℂ) * u i x
 
 /-- Vector plane wave `x ↦ e^{i⟨ξ,x⟩} a` with complex polarization `a`. -/
 def planeWaveField (ξ : R3) (a : Fin 3 → ℂ) : VField := fun i => pw ξ (a i)
@@ -439,7 +477,8 @@ theorem elasticBornAmplitude_eq (lam mu rho freq : ℝ) {δρ δlam δmu : R3 �
             fourierAt δlam (waveNumber lam mu rho freq β • ω - waveNumber lam mu rho freq α • θ) -
           ((waveNumber lam mu rho freq α * waveNumber lam mu rho freq β *
               (⟪θ, ω⟫ * ⟪d, e⟫ + ⟪θ, e⟫ * ⟪d, ω⟫) : ℝ) : ℂ) *
-            fourierAt δmu (waveNumber lam mu rho freq β • ω - waveNumber lam mu rho freq α • θ)) := by
+            fourierAt δmu
+              (waveNumber lam mu rho freq β • ω - waveNumber lam mu rho freq α • θ)) := by
   rw [elasticBornAmplitude, bornForm_planeWaves freq hρ hlam hmu]
 
 /-- **P→P amplitude** (`d = θ`, `e = ω`, unit directions), `c = ⟨θ,ω⟩`, `q = k_P(ω − θ)`:
@@ -735,14 +774,17 @@ def D (j : Fin 3) : Sm →ₗ[ℂ] Sm where
   toFun f := ⟨pd j f, mem_smoothFields.mpr (contDiff_pd f.contDiff j)⟩
   map_add' f g := by
     ext x
-    have hf : DifferentiableAt ℝ (f : R3 → ℂ) x := (f.contDiff.differentiable (by simp)).differentiableAt
-    have hg : DifferentiableAt ℝ (g : R3 → ℂ) x := (g.contDiff.differentiable (by simp)).differentiableAt
+    have hf : DifferentiableAt ℝ (f : R3 → ℂ) x :=
+      (f.contDiff.differentiable (by simp)).differentiableAt
+    have hg : DifferentiableAt ℝ (g : R3 → ℂ) x :=
+      (g.contDiff.differentiable (by simp)).differentiableAt
     simp only [Submodule.coe_add, pd]
     rw [fderiv_add hf hg]
     rfl
   map_smul' c f := by
     ext x
-    have hf : DifferentiableAt ℝ (f : R3 → ℂ) x := (f.contDiff.differentiable (by simp)).differentiableAt
+    have hf : DifferentiableAt ℝ (f : R3 → ℂ) x :=
+      (f.contDiff.differentiable (by simp)).differentiableAt
     simp only [Submodule.coe_smul, pd, RingHom.id_apply]
     rw [fderiv_const_smul hf]
     rfl
