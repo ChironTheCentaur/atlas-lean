@@ -23,6 +23,7 @@ import Mathlib.Data.List.GetD
 import Mathlib.Data.Nat.Digits.Lemmas
 import Mathlib.Data.Stream.Init
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Relative position in binary words: closed statements
@@ -34,8 +35,15 @@ Position in Binary Substitutions*, Journal of Integer Sequences 28 (2025), Artic
 (Proposition 11), the letter-frequency equivalences (Theorem 30) and the characterizations of
 the Thue–Morse word and its clones by their relative positions (Theorem 70, Corollary 71,
 Theorem 72), deletion after an equilibrious prefix (Lemma 21), the Fibonacci switch
-(Theorem 45), the periodicity criteria (Lemma 16, Lemma 19) and the upper and lower letter
-densities (Corollary 29).
+(Theorem 45), the periodicity criteria (Lemma 16, Lemma 19), the upper and lower letter
+densities (Corollary 29), the position identities of the extended Pisa substitution
+(Theorem 57) and the words with linear and eventually linear relative position (Theorem 64,
+Proposition 65).
+
+For Theorem 57, the `n`-th `b` of a fixed point of `a ↦ aᵏ b aˡ`, `b ↦ aᵐ` is the `b` of the block
+of its `n`-th `a`, as in `PisaRelativePosition.lean`; uniqueness holds because two words in which
+the `n`-th `b` follows the `n`-th `a` and is placed by the same rule from `p_a(n)` cannot first
+differ at any position.
 
 For the Fibonacci switch we use the conjugation $ab\,\mu(x) = \varphi^2(x)\,ab$ for finite
 words $x$, where $\varphi$ is the Fibonacci morphism: it shows that $\mu(f)$ is $f$ with its
@@ -1123,6 +1131,290 @@ private theorem liminf_le_liminf_of_comp_le {u v : ℕ → ℝ} {s : ℕ → ℕ
     linarith
   linarith
 
+/-! ### Extended Pisa fixed points
+
+The block analysis of `PisaRelativePosition.lean` (whose lemmas are private there), repeated
+for the fixed point of `a ↦ aᵏ b aˡ`, `b ↦ aᵐ`: the `n`-th `b` is the `b` of the block of the
+`n`-th `a`, which gives `p_b(n + 1) + n m = n (k + 1 + l) + p_a(n + 1) m + k`. -/
+
+namespace pisaFix
+
+private def img (ϱ : Bool → List Bool) (w : ℕ → Bool) (j : ℕ) : List Bool :=
+  (List.ofFn fun i : Fin j => w i).flatMap ϱ
+
+private theorem img_zero (ϱ : Bool → List Bool) (w : ℕ → Bool) : img ϱ w 0 = [] := by
+  simp [img]
+
+private theorem img_succ (ϱ : Bool → List Bool) (w : ℕ → Bool) (j : ℕ) :
+    img ϱ w (j + 1) = img ϱ w j ++ ϱ (w j) := by
+  rw [img, List.ofFn_succ']
+  simp [img]
+
+private theorem apply_length_add {ϱ : Bool → List Bool} {w : ℕ → Bool}
+    (hfix : IsSubstitutionImage ϱ w w) (j : ℕ) {i : ℕ} (hi : i < (ϱ (w j)).length) :
+    w ((img ϱ w j).length + i) = (ϱ (w j)).getD i false := by
+  have hlen : (img ϱ w j).length + i < (img ϱ w (j + 1)).length := by
+    rw [img_succ, List.length_append]
+    omega
+  have h : w _ = (img ϱ w (j + 1)).getD _ false := hfix.2 (j + 1) _ hlen
+  rw [h, img_succ, List.getD_append_right _ _ _ _ (by omega), Nat.add_sub_cancel_left]
+
+private theorem count_congr {p q : ℕ → Prop} [DecidablePred p] [DecidablePred q] {n : ℕ}
+    (h : ∀ i < n, p i ↔ q i) : Nat.count p n = Nat.count q n := by
+  simp only [Nat.count_eq_card_filter_range]
+  exact congrArg Finset.card (Finset.filter_congr fun i hi => h i (Finset.mem_range.1 hi))
+
+private def pisa (k l m : ℕ) : Bool → List Bool := fun x : Bool =>
+  if x then List.replicate k true ++ [false] ++ List.replicate l true else List.replicate m true
+
+variable {k l m : ℕ} {w : ℕ → Bool}
+
+private theorem length_pisa_true : (pisa k l m true).length = k + 1 + l := by
+  simp [pisa]
+  omega
+
+private theorem length_pisa_false : (pisa k l m false).length = m := by
+  simp [pisa]
+
+private theorem getD_pisa_true {i : ℕ} (hi : i < k + 1 + l) :
+    (pisa k l m true).getD i false = decide (i ≠ k) := by
+  simp only [pisa, ite_true]
+  rcases lt_trichotomy i k with h | rfl | h
+  · rw [List.getD_append _ _ _ _ (by simp; omega), List.getD_append _ _ _ _ (by simp; omega),
+      List.getD_replicate _ h]
+    simp [h.ne]
+  · rw [List.getD_append _ _ _ _ (by simp), List.getD_append_right _ _ _ _ (by simp)]
+    simp
+  · rw [List.getD_append_right _ _ _ _ (by simp; omega),
+      List.getD_replicate _ (by simp; omega)]
+    simp [h.ne']
+
+private theorem getD_pisa_false {i : ℕ} (hi : i < m) :
+    (pisa k l m false).getD i false = true := by
+  simp only [pisa, Bool.false_eq_true, ite_false]
+  exact List.getD_replicate _ hi
+
+private theorem apply_length_img (hk : 1 ≤ k) (hm : 1 ≤ m)
+    (hfix : IsSubstitutionImage (pisa k l m) w w) (j : ℕ) :
+    w (img (pisa k l m) w j).length = true := by
+  cases h : w j with
+  | false =>
+    have := apply_length_add hfix j (i := 0) (by rw [h, length_pisa_false]; omega)
+    rwa [Nat.add_zero, h, getD_pisa_false (by omega)] at this
+  | true =>
+    have := apply_length_add hfix j (i := 0) (by rw [h, length_pisa_true]; omega)
+    rw [Nat.add_zero, h, getD_pisa_true (by omega)] at this
+    exact this.trans (decide_eq_true (by omega))
+
+private theorem le_length_img (hk : 1 ≤ k) (hm : 1 ≤ m) (j : ℕ) :
+    j ≤ (img (pisa k l m) w j).length := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    rw [img_succ, List.length_append]
+    cases w j
+    · rw [length_pisa_false]
+      omega
+    · rw [length_pisa_true]
+      omega
+
+private theorem infinite_true (hk : 1 ≤ k) (hm : 1 ≤ m)
+    (hfix : IsSubstitutionImage (pisa k l m) w w) : {i | w i = true}.Infinite :=
+  Set.infinite_of_forall_exists_gt fun N =>
+    ⟨_, apply_length_img hk hm hfix (N + 1),
+      Nat.lt_of_lt_of_le (Nat.lt_succ_self N) (le_length_img (w := w) (l := l) hk hm (N + 1))⟩
+
+/-- The `b` of the block of an `a` at position `j` is at `|σ(w₀ ⋯ w_{j-1})| + k`. -/
+private theorem false_of_true (_hk : 1 ≤ k)
+    (hfix : IsSubstitutionImage (pisa k l m) w w) {j : ℕ} (hwj : w j = true) :
+    w ((img (pisa k l m) w j).length + k) = false := by
+  have hlt : k < (pisa k l m (w j)).length := by
+    rw [hwj, length_pisa_true]
+    omega
+  rw [apply_length_add hfix j hlt, hwj, getD_pisa_true (by omega)]
+  simp
+
+private theorem infinite_false (hk : 1 ≤ k) (hm : 1 ≤ m)
+    (hfix : IsSubstitutionImage (pisa k l m) w w) : {i | w i = false}.Infinite := by
+  refine Set.infinite_of_forall_exists_gt fun N => ?_
+  obtain ⟨j, hj, hjN⟩ := (infinite_true hk hm hfix).exists_gt N
+  exact ⟨_, false_of_true hk hfix hj,
+    by have := le_length_img (w := w) (l := l) hk hm j; omega⟩
+
+private theorem count_add_count (j : ℕ) :
+    Nat.count (fun i => w i = true) j + Nat.count (fun i => w i = false) j = j := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    rw [Nat.count_succ, Nat.count_succ]
+    cases w j <;> simp <;> omega
+
+private theorem length_img (j : ℕ) :
+    (img (pisa k l m) w j).length =
+      Nat.count (fun i => w i = true) j * (k + 1 + l) + Nat.count (fun i => w i = false) j * m := by
+  induction j with
+  | zero => simp [img_zero]
+  | succ j ih =>
+    rw [img_succ, List.length_append, ih, Nat.count_succ, Nat.count_succ]
+    cases w j
+    · simp [length_pisa_false]
+      ring
+    · simp [length_pisa_true]
+      ring
+
+private theorem count_false_length_img (hfix : IsSubstitutionImage (pisa k l m) w w) (j : ℕ) :
+    Nat.count (fun i => w i = false) (img (pisa k l m) w j).length =
+      Nat.count (fun i => w i = true) j := by
+  induction j with
+  | zero => simp [img_zero]
+  | succ j ih =>
+    rw [img_succ, List.length_append, Nat.count_add, ih, Nat.count_succ]
+    cases h : w j with
+    | false =>
+      rw [length_pisa_false, Nat.count_of_forall_not
+        (p := fun i => w ((img (pisa k l m) w j).length + i) = false) fun i hi => ?_]
+      · simp
+      · rw [apply_length_add hfix j (by rw [h, length_pisa_false]; exact hi), h,
+          getD_pisa_false hi]
+        simp
+    | true =>
+      rw [length_pisa_true, count_congr
+        (p := fun i => w ((img (pisa k l m) w j).length + i) = false) (q := fun i => i = k)
+        fun i hi => ?_]
+      · have hone : Nat.count (fun i => i = k) (k + 1 + l) = 1 := by
+          rw [Nat.count_eq_card_filter_range, Finset.filter_eq']
+          simp [show k < k + 1 + l by omega]
+        simp [hone]
+      · rw [apply_length_add hfix j (by rw [h, length_pisa_true]; exact hi), h,
+          getD_pisa_true hi]
+        simp
+
+private theorem letterPosition_false_succ (hk : 1 ≤ k) (hm : 1 ≤ m)
+    (hfix : IsSubstitutionImage (pisa k l m) w w) (n : ℕ) :
+    letterPosition w false (n + 1) + n * m =
+      n * (k + 1 + l) + letterPosition w true (n + 1) * m + k := by
+  have hinf := infinite_true hk hm hfix
+  have hwj : w (Nat.nth (fun i => w i = true) n) = true := Nat.nth_mem_of_infinite hinf n
+  have hcj := Nat.count_nth_of_infinite hinf n
+  have hj : letterPosition w true (n + 1) = Nat.nth (fun i => w i = true) n := by
+    simp [letterPosition]
+  rw [hj]
+  generalize Nat.nth (fun i => w i = true) n = j at hwj hcj
+  have hb := false_of_true (l := l) (m := m) hk hfix hwj
+  have hcount : Nat.count (fun i => w i = false) ((img (pisa k l m) w j).length + k) = n := by
+    rw [Nat.count_add, count_false_length_img hfix, hcj, Nat.count_of_forall_not
+      (p := fun i => w ((img (pisa k l m) w j).length + i) = false) fun i hi => ?_, Nat.add_zero]
+    rw [apply_length_add hfix j (by rw [hwj, length_pisa_true]; omega), hwj,
+      getD_pisa_true (by omega)]
+    simp
+    omega
+  have hpos : letterPosition w false (n + 1) = (img (pisa k l m) w j).length + k := by
+    have := Nat.nth_count (p := fun i => w i = false) hb
+    rw [hcount] at this
+    simpa [letterPosition] using this
+  have hsum := count_add_count (w := w) j
+  rw [hcj] at hsum
+  rw [hpos, length_img, hcj]
+  generalize Nat.count (fun i => w i = false) j = c at hsum ⊢
+  subst hsum
+  ring
+
+/-- The identity `p_b(n) = m p_a(n) + (k + l + 1 - m) n + m - l - 1` of Theorem 57. -/
+private theorem letterPosition_identity (hk : 1 ≤ k) (hm : 1 ≤ m)
+    (hfix : IsSubstitutionImage (pisa k l m) w w) (n : ℕ) (hn : 1 ≤ n) :
+    (letterPosition w false n : ℤ) =
+      m * letterPosition w true n + (k + l + 1 - m : ℤ) * n + m - l - 1 := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  have h := letterPosition_false_succ hk hm hfix n
+  have hz : (letterPosition w false (n + 1) : ℤ) + n * m =
+      n * (k + 1 + l) + letterPosition w true (n + 1) * m + k := by
+    exact_mod_cast h
+  push_cast
+  linear_combination hz
+
+end pisaFix
+
+/-- Two words in `𝒲` in which the `n`-th `b` comes after the `n`-th `a` and is placed by the same
+rule `p_b(n) = F(p_a(n), n)` are equal: at the first position where they differ, the word
+with the letter `b` there would force the other one to have its `b` there too. -/
+private theorem eq_of_letterPosition_rule_aux {w w' : ℕ → Bool} (hw : BothLettersInfinite w)
+    (hw' : BothLettersInfinite w') (F : ℕ → ℕ → ℤ)
+    (h : ∀ n, 1 ≤ n → (letterPosition w false n : ℤ) = F (letterPosition w true n) n)
+    (h' : ∀ n, 1 ≤ n → (letterPosition w' false n : ℤ) = F (letterPosition w' true n) n)
+    (hlt' : ∀ n, 1 ≤ n → letterPosition w' true n < letterPosition w' false n)
+    {i : ℕ} (hpre : ∀ j < i, w j = w' j) (hi : w i = true) (hi' : w' i = false) : False := by
+  set n := letterCount w' false i + 1 with hn
+  have hb' : letterPosition w' false n = i :=
+    (letterPosition_eq_iff hw'.2 (by omega) i).2 ⟨hi', by omega⟩
+  have hlt := hlt' n (by omega)
+  rw [hb'] at hlt
+  obtain ⟨hja, hjc⟩ := (letterPosition_eq_iff hw'.1 (by omega) (letterPosition w' true n)).1 rfl
+  have ha : letterPosition w true n = letterPosition w' true n := by
+    refine (letterPosition_eq_iff hw.1 (by omega) _).2 ⟨?_, ?_⟩
+    · rw [hpre _ hlt, hja]
+    · rw [letterCount_congr fun t ht => hpre t (by omega), hjc]
+  have hb : letterPosition w false n = i := by
+    have := h n (by omega)
+    rw [ha, ← h' n (by omega), hb'] at this
+    exact_mod_cast this
+  have := ((letterPosition_eq_iff hw.2 (by omega) _).1 hb).1
+  rw [hi] at this
+  exact absurd this (by simp)
+
+private theorem eq_of_letterPosition_rule {w w' : ℕ → Bool} (hw : BothLettersInfinite w)
+    (hw' : BothLettersInfinite w') (F : ℕ → ℕ → ℤ)
+    (h : ∀ n, 1 ≤ n → (letterPosition w false n : ℤ) = F (letterPosition w true n) n)
+    (h' : ∀ n, 1 ≤ n → (letterPosition w' false n : ℤ) = F (letterPosition w' true n) n)
+    (hlt : ∀ n, 1 ≤ n → letterPosition w true n < letterPosition w false n)
+    (hlt' : ∀ n, 1 ≤ n → letterPosition w' true n < letterPosition w' false n) : w = w' := by
+  by_contra hne
+  have hex : ∃ i, w i ≠ w' i := by
+    by_contra hall
+    simp only [not_exists, not_not] at hall
+    exact hne (funext hall)
+  classical
+  set i := Nat.find hex
+  have hi : w i ≠ w' i := Nat.find_spec hex
+  have hpre : ∀ j < i, w j = w' j := fun j hj => by
+    by_contra hj'
+    exact Nat.find_min hex hj hj'
+  cases h1 : w i <;> cases h2 : w' i <;> rw [h1, h2] at hi
+  · exact hi rfl
+  · exact eq_of_letterPosition_rule_aux hw' hw F h' h hlt (fun j hj => (hpre j hj).symm) h2 h1
+  · exact eq_of_letterPosition_rule_aux hw hw' F h h' hlt' hpre h1 h2
+  · exact hi rfl
+
+/-- The `n`-th `b` comes after the `n`-th `a` in a word satisfying the Pisa identity. -/
+private theorem letterPosition_lt_of_pisa_identity {w : ℕ → Bool} (hw : BothLettersInfinite w)
+    {k l m : ℕ} (hk : 1 ≤ k) (hm : 1 ≤ m)
+    (h : ∀ n, 1 ≤ n → (letterPosition w false n : ℤ) =
+      m * letterPosition w true n + (k + l + 1 - m : ℤ) * n + m - l - 1)
+    (n : ℕ) (hn : 1 ≤ n) : letterPosition w true n < letterPosition w false n := by
+  have h1 := h n hn
+  have h2 := le_letterPosition hw.1 n
+  have h3 : ((n - 1 : ℕ) : ℤ) ≤ letterPosition w true n := by exact_mod_cast h2
+  push_cast [Nat.cast_sub hn] at h3
+  have h4 : (0 : ℤ) ≤ ((m : ℤ) - 1) * (letterPosition w true n - (n - 1)) :=
+    mul_nonneg (by have : (1 : ℤ) ≤ m := by exact_mod_cast hm
+                   linarith) (by linarith)
+  have : (letterPosition w true n : ℤ) < letterPosition w false n := by
+    have : (1 : ℤ) ≤ k := by exact_mod_cast hk
+    have : (1 : ℤ) ≤ n := by exact_mod_cast hn
+    nlinarith
+  exact_mod_cast this
+
+/-- The periodic word `(aʲ bʲ)^ω` is the clone `φ_j((ab)^ω)`. -/
+private theorem blocks_eq_clone {j : ℕ} (hj : 1 ≤ j) :
+    (fun i => decide (i % (2 * j) < j)) = fun i => (fun i => decide (i % 2 = 0)) (i / j) := by
+  funext i
+  have h := Nat.mod_mul_right_div_self i j 2
+  rw [Nat.mul_comm j 2] at h
+  have hlt : i % (2 * j) < j ↔ i % (2 * j) / j = 0 := by
+    rw [Nat.div_eq_zero_iff]
+    omega
+  simp only [decide_eq_decide]
+  rw [hlt, h]
+
 end relativePositionBinaryWordsClosed
 
 open relativePositionBinaryWordsClosed
@@ -1803,6 +2095,219 @@ public theorem letterPosition_diff_periodic_iff_deleteFirst_periodic {w : ℕ �
         n + 1 + letterCount (fun i => w (i + k)) false Q by omega,
       hadd _ (by omega), hadd _ hn]
     omega
+
+-- The hypothesis `h₀` follows from `hfix` and is kept for fidelity with the source statement.
+set_option linter.unusedVariables false in
+/-- **Position identities for the extended Pisa substitution.** Let $k \ge 1$, $l \ge 0$ and
+$m \ge 1$ be natural numbers, let $\sigma$ be the substitution $a \mapsto a^k b a^l$,
+$b \mapsto a^m$, and let $w$ be a one-sided fixed point of $\sigma$ (so $\sigma(w) = w$) that
+begins with $a$. For an infinite word $v$ over $\{a, b\}$ and $n \ge 1$, let $p_a(n)$ and
+$p_b(n)$ be the positions (counted from $0$) of the $n$-th $a$ and the $n$-th $b$ in $v$, and let
+$r(n) = p_b(n) - p_a(n)$. Then for $v = w$ and every $n \ge 1$,
+$$p_b(n) = m\,p_a(n) + (k + l + 1 - m)n + m - l - 1$$
+and
+$$r(n) = (m - 1)p_a(n) + (k + l + 1 - m)n + m - l - 1.$$
+Moreover, every infinite word $v$ over $\{a, b\}$ in which both letters occur infinitely often
+and whose functions $r$ and $p_a$ satisfy the second identity for all $n \ge 1$ equals $w$.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Theorem 57
+(`jis-2025-25.1.5-thm-57`). -/
+public theorem pisa_letterPosition_identity (k l m : ℕ) (hk : 1 ≤ k) (hm : 1 ≤ m)
+    {w : ℕ → Bool} (hfix : IsSubstitutionImage (fun x : Bool => if x then List.replicate k true ++
+        [false] ++ List.replicate l true else List.replicate m true) w w)
+    (h₀ : w 0 = true) :
+    (∀ n, 1 ≤ n → (letterPosition w false n : ℤ) =
+        m * letterPosition w true n + (k + l + 1 - m : ℤ) * n + m - l - 1) ∧
+      (∀ n, 1 ≤ n → relativePosition w n =
+        (m - 1 : ℤ) * letterPosition w true n + (k + l + 1 - m : ℤ) * n + m - l - 1) ∧
+      ∀ w' : ℕ → Bool, BothLettersInfinite w' →
+        (∀ n, 1 ≤ n → relativePosition w' n =
+          (m - 1 : ℤ) * letterPosition w' true n + (k + l + 1 - m : ℤ) * n + m - l - 1) →
+        w' = w := by
+  have hid := pisaFix.letterPosition_identity (l := l) hk hm hfix
+  have hw : BothLettersInfinite w :=
+    ⟨pisaFix.infinite_true (l := l) hk hm hfix, pisaFix.infinite_false (l := l) hk hm hfix⟩
+  have hrel : ∀ n, 1 ≤ n → relativePosition w n =
+      (m - 1 : ℤ) * letterPosition w true n + (k + l + 1 - m : ℤ) * n + m - l - 1 := by
+    intro n hn
+    rw [relativePosition, hid n hn]
+    ring
+  refine ⟨hid, hrel, fun w' hw' hr' => ?_⟩
+  have hid' : ∀ n, 1 ≤ n → (letterPosition w' false n : ℤ) =
+      m * letterPosition w' true n + (k + l + 1 - m : ℤ) * n + m - l - 1 := by
+    intro n hn
+    have := hr' n hn
+    rw [relativePosition] at this
+    linear_combination this
+  exact eq_of_letterPosition_rule hw' hw
+    (fun x n => m * (x : ℤ) + (k + l + 1 - m : ℤ) * n + m - l - 1) hid' hid
+    (letterPosition_lt_of_pisa_identity hw' hk hm hid')
+    (letterPosition_lt_of_pisa_identity hw hk hm hid)
+
+/-- **Words with linear relative position function.** For integers $k, l, m \ge 0$ write
+$\sigma_{k,l,m}$ for the substitution $a \mapsto a^k b a^l$, $b \mapsto a^m$, and for a binary
+word $v$ let $r_v(n) = p_{b,v}(n) - p_{a,v}(n)$, where $p_{\alpha,v}(n)$ is the position (counted
+from $0$) of the $n$-th occurrence of the letter $\alpha$ in $v$.
+(a) For every $j \ge 1$, the word $v = (a^j b^j)^\omega$ has $r_v(n) = j$ for all $n \ge 1$.
+(b) For integers $0 \le j < k$, every fixed point $w$ of $\sigma_{k-j,j,1}$ that starts with $a$
+has $r_w(n) = kn - j$ for all $n \ge 1$.
+(c) For every $k \ge 1$, if $w$ is a fixed point of $\sigma_{1,k-1,1}$ that starts with $a$ and
+$D(w)$ is the word $w$ with its first $a$ and its first $b$ deleted, then $r_{D(w)}(n) = kn + 1$
+for all $n \ge 1$.
+
+The paper writes $k \ge 0$ in (c), but $\sigma_{1,k-1,1}$ needs $k \ge 1$.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Theorem 64
+(`jis-2025-25.1.5-thm-64`). -/
+public theorem linear_relativePosition_examples :
+    (∀ j, 1 ≤ j → ∀ n, 1 ≤ n →
+        relativePosition (fun i => decide (i % (2 * j) < j)) n = j) ∧
+      (∀ k j : ℕ, j + 1 ≤ k → ∀ w : ℕ → Bool,
+        IsSubstitutionImage (fun x : Bool => if x then List.replicate (k - j) true ++ [false] ++
+            List.replicate j true else List.replicate 1 true) w w → w 0 = true →
+        ∀ n, 1 ≤ n → relativePosition w n = k * n - j) ∧
+      ∀ k : ℕ, 1 ≤ k → ∀ w : ℕ → Bool,
+        IsSubstitutionImage (fun x : Bool => if x then List.replicate 1 true ++ [false] ++
+            List.replicate (k - 1) true else List.replicate 1 true) w w → w 0 = true →
+        ∀ n, 1 ≤ n → relativePosition (deletion w) n = k * n + 1 := by
+  -- (b), from the Pisa identity with `m = 1`
+  have partB : ∀ k j : ℕ, j + 1 ≤ k → ∀ w : ℕ → Bool,
+      IsSubstitutionImage (fun x : Bool => if x then List.replicate (k - j) true ++ [false] ++
+          List.replicate j true else List.replicate 1 true) w w → w 0 = true →
+      ∀ n, 1 ≤ n → relativePosition w n = k * n - j := by
+    intro k j hjk w hfix h₀ n hn
+    rw [(pisa_letterPosition_identity (k - j) j 1 (by omega) le_rfl hfix h₀).2.1 n hn]
+    push_cast [Nat.cast_sub (show j ≤ k by omega)]
+    ring
+  refine ⟨fun j hj n hn => ?_, partB, fun k hk w hfix h₀ n hn => ?_⟩
+  · -- (a): the clone `φ_j((ab)^ω)`
+    rw [blocks_eq_clone hj]
+    have ht : BothLettersInfinite fun i => decide (i % 2 = 0) :=
+      bothLettersInfinite_of_dimers fun m => by
+        have h1 : (2 * m + 1) % 2 = 1 := by omega
+        have h2 : (2 * m) % 2 = 0 := by omega
+        simp [h1, h2]
+    have hn' : n = (n - 1) / j * j + ((n - 1) % j + 1) := by
+      have := Nat.div_add_mod (n - 1) j
+      rw [Nat.mul_comm] at this
+      omega
+    have hclone := (letterPosition_clone ht j ((n - 1) / j) ((n - 1) % j + 1) (by omega)
+      (Nat.succ_le_of_lt (Nat.mod_lt _ (by omega)))).2.2
+    rw [← hn'] at hclone
+    rw [hclone, relativePosition_of_dimers (fun i => by
+        have h1 : (2 * i + 1) % 2 = 1 := by omega
+        have h2 : (2 * i) % 2 = 0 := by omega
+        simp [h1, h2]) ((n - 1) / j + 1) (Nat.le_add_left 1 _)]
+    simp
+  · -- (c): `w` starts with `ab`, so `r_{D(w)}(n) = r_w(n + 1)`
+    have hfix' : IsSubstitutionImage (pisaFix.pisa 1 (k - 1) 1) w w := hfix
+    have hw : BothLettersInfinite w :=
+      ⟨pisaFix.infinite_true le_rfl le_rfl hfix', pisaFix.infinite_false le_rfl le_rfl hfix'⟩
+    have hB := partB k (k - 1) (by omega) w
+      (by rw [show k - (k - 1) = 1 by omega]; exact hfix) h₀
+    have h1 : w 1 = false := by
+      have := pisaFix.false_of_true (l := k - 1) (m := 1) le_rfl hfix' h₀
+      simpa [pisaFix.img] using this
+    have hb1 : letterPosition w false 1 = 1 := by
+      refine (letterPosition_eq_iff hw.2 le_rfl 1).2 ⟨h1, ?_⟩
+      rw [letterCount_succ, letterCount_zero, h₀]
+      simp
+    have hD : deleteFirst w false = fun i => if i < 1 then w i else w (i + 1) := by
+      funext i
+      simp [deleteFirst, hb1]
+    have hv := bothLettersInfinite_deleteFirst hw false
+    have hva : letterPosition (deleteFirst w false) true 1 = 0 :=
+      letterPosition_one_of_head (by rw [hD]; simpa using h₀)
+    rw [relativePosition_deletion_of hw hn ?_ ?_, hB (n + 1) (by omega)]
+    · push_cast [Nat.cast_sub hk]
+      ring
+    · have := letterPosition_lt_letterPosition hw.1 (m := 1) (n := n + 1) le_rfl (by omega)
+      rw [letterPosition_one_of_head h₀] at this
+      have hne : letterPosition w true (n + 1) ≠ 1 := fun h => by
+        have := ((letterPosition_eq_iff hw.1 (by omega) 1).1 h).1
+        rw [h1] at this
+        exact absurd this (by simp)
+      rw [hb1]
+      omega
+    · rw [hva]
+      have := letterPosition_lt_letterPosition hv.2 (m := 1) (n := n + 1) le_rfl (by omega)
+      by_contra hcon
+      have h0 : letterPosition (deleteFirst w false) false n = 0 := by omega
+      have := ((letterPosition_eq_iff hv.2 hn 0).1 h0).1
+      rw [hD] at this
+      simp [h₀] at this
+
+-- The hypothesis `hk` follows from `hr` and is kept for fidelity with the source statement.
+set_option linter.unusedVariables false in
+/-- **Eventually linear relative position functions with positive slope.** Let $k \ge 1$, $q$
+and $c$ be integers with $0 \le c \le k - 1$, and put $j = qk - c$. Let $w$ be an infinite word
+over $\{a, b\}$ that starts with $a$ and is a fixed point of the Pisa substitution
+$\sigma_{k-c,c,1}$, given by $a \mapsto a^{k-c} b a^c$ and $b \mapsto a$. For an infinite word $v$
+write $r_v$ for its relative position function, and let $D$ be the deletion operator, which
+deletes the first $b$ and then the first $a$ of a word. (a) If $q \ge 0$, then
+$r_{D^q(w)}(n) = kn + j$ for all sufficiently large $n$. (b) If $q < 0$, then for every finite
+word $u$ over $\{a, b\}$ of length $-2q$ in which $a$ and $b$ occur equally often (an
+equilibrious word), $r_{uw}(n) = kn + j$ for all sufficiently large $n$.
+
+The paper takes $w$ to be the fixed point of $\sigma_{1,k-1,1}$ for every $c$, which is false
+unless $c = k - 1$: for $k = 2$ and $j = 2$ ($q = 1$, $c = 0$) that fixed point has
+$r_{D(w)}(n) = 2n + 1$ (Theorem 64(c)), not $2n + 2$. The substitution $\sigma_{k-c,c,1}$ is the
+one Theorem 64(b) provides ($r_w(n) = kn - c$), from which $D$ (with $r_{D(w)}(n) = r_w(n+1)$
+for words that start with $ab$ or $ba$ and contain both letters infinitely often) and
+equilibrious prefixes (Lemma 22) shift the index by $q$, giving every progression $kn + j$ with
+$k \ge 1$; for $c = k - 1$ it is the paper's $\sigma_{1,k-1,1}$. The paper writes $k \ge 0$, but
+the range $0 \le c \le k - 1$ is then empty.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Proposition 65
+(`jis-2025-25.1.5-prop-65`). -/
+public theorem relativePosition_eventually_eq_linear (k r : ℕ) (hk : 1 ≤ k) (hr : r < k)
+    (q j : ℤ) (hj : j = q * k - r) (w : ℕ → Bool)
+    (hw : IsSubstitutionImage (fun x : Bool => if x then List.replicate (k - r) true ++ [false] ++
+        List.replicate r true else List.replicate 1 true) w w)
+    (hw0 : w 0 = true) :
+    (0 ≤ q → ∀ᶠ n in Filter.atTop, relativePosition (deletion^[q.toNat] w) n = k * n + j) ∧
+      (q < 0 → ∀ u : List Bool, u.length = 2 * (-q).toNat →
+        IsEquilibriousWord (u.map fun x => if x then 0 else 1) →
+          ∀ᶠ n in Filter.atTop, relativePosition (u ++ₛ w) n = k * n + j) := by
+  have hfix' : IsSubstitutionImage (pisaFix.pisa (k - r) r 1) w w := hw
+  have hW : BothLettersInfinite w :=
+    ⟨pisaFix.infinite_true (by omega) le_rfl hfix', pisaFix.infinite_false (by omega) le_rfl hfix'⟩
+  have hB := linear_relativePosition_examples.2.1 k r (by omega) w hw hw0
+  -- iterated deletion shifts the index, eventually
+  have hiter : ∀ (t : ℕ) (v : ℕ → Bool), BothLettersInfinite v →
+      ∃ N, ∀ n, N < n → relativePosition (deletion^[t] v) n = relativePosition v (n + t) := by
+    intro t
+    induction t with
+    | zero => exact fun v _ => ⟨0, fun n _ => rfl⟩
+    | succ t ih =>
+      intro v hv
+      obtain ⟨N₁, h₁⟩ := relativePosition_deletion_eventually hv
+      obtain ⟨N₂, h₂⟩ := ih (deletion v) (bothLettersInfinite_deletion hv)
+      refine ⟨N₁ + N₂, fun n hn => ?_⟩
+      rw [Function.iterate_succ_apply, h₂ n (by omega), h₁ (n + t) (by omega)]
+      ring_nf
+  refine ⟨fun hq => ?_, fun hq u hu heq => ?_⟩
+  · obtain ⟨N, hN⟩ := hiter q.toNat w hW
+    refine Filter.eventually_atTop.2 ⟨N + 1, fun n hn => ?_⟩
+    rw [hN n (by omega), hB (n + q.toNat) (by omega), hj]
+    have : ((q.toNat : ℕ) : ℤ) = q := Int.toNat_of_nonneg hq
+    push_cast
+    rw [this]
+    ring
+  · set t := (-q).toNat with ht
+    have htq : (t : ℤ) = -q := Int.toNat_of_nonneg (by omega)
+    have hD := (isEquilibriousWord_iff_deletion_iterate_prepend u hu).1 heq w hW
+    obtain ⟨N, hN⟩ := hiter t (u ++ₛ w) (bothLettersInfinite_prepend u hW)
+    refine Filter.eventually_atTop.2 ⟨N + t + 1, fun n hn => ?_⟩
+    have h1 := hN (n - t) (by omega)
+    rw [hD, Nat.sub_add_cancel (by omega), hB (n - t) (by omega)] at h1
+    rw [← h1, hj]
+    push_cast [Nat.cast_sub (show t ≤ n by omega)]
+    rw [htq]
+    ring
 
 end
 

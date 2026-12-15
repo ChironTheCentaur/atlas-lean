@@ -111,3 +111,21 @@ info: 'MetaMathlibExt.letterPosition_diff_periodic_iff_deleteFirst_periodic' dep
 -/
 #guard_msgs in
 #print axioms letterPosition_diff_periodic_iff_deleteFirst_periodic
+
+/--
+info: 'MetaMathlibExt.pisa_letterPosition_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms pisa_letterPosition_identity
+
+/--
+info: 'MetaMathlibExt.linear_relativePosition_examples' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms linear_relativePosition_examples
+
+/--
+info: 'MetaMathlibExt.relativePosition_eventually_eq_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms relativePosition_eventually_eq_linear
