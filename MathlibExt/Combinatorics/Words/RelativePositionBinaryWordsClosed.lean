@@ -10,11 +10,14 @@ module
 
 public import Mathlib.Data.List.TFAE
 public import MathlibExt.Combinatorics.InfiniteWord.ThueMorse
+public import MathlibExt.Combinatorics.InfiniteWord.FibonacciWord
+public import MathlibExt.Combinatorics.Words.BalancedPrefixPositions
 public import MathlibExt.Combinatorics.Words.ClonedWordPositions
 public import MathlibExt.Combinatorics.Words.RelativePositionBinaryWords
 public import MathlibExt.Combinatorics.Words.RelativePositionFrequency
 public import MathlibExt.Combinatorics.Words.RelativePositionInjective
 import Mathlib.Data.Nat.Digits.Lemmas
+import Mathlib.Data.Stream.Init
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -346,6 +349,197 @@ private theorem self_coding_iff_clone_thueMorse {k : ℕ} (hk : 1 ≤ k)
   have hvt := eq_thueMorse_of_rec hv0 heven fun m => by rw [hdim, heven]
   rw [hwfun, hvt]
 
+/-! ### Words that are their own image under `a ↦ ab`, `b ↦ a` -/
+
+private theorem letterCount_congr {w w' : ℕ → Bool} {α : Bool} {m : ℕ}
+    (h : ∀ i < m, w i = w' i) : letterCount w α m = letterCount w' α m := by
+  unfold letterCount
+  congr 1
+  exact Finset.filter_congr fun i hi => by rw [h i (Finset.mem_range.1 hi)]
+
+private theorem letterCount_not (w : ℕ → Bool) (α : Bool) (m : ℕ) :
+    letterCount (fun i => !w i) α m = letterCount w (!α) m := by
+  unfold letterCount
+  congr 1
+  exact Finset.filter_congr fun i _ => by cases h : w i <;> cases α <;> simp [h]
+
+/-- The block structure of a word `w` (with `a = true`) that is its own image under
+`a ↦ ab`, `b ↦ a`: the block of the `j`-th letter starts at `j + #_a(j)` with an `a`, followed
+by a `b` when the `j`-th letter is `a`. -/
+private def FibBlocks (w : ℕ → Bool) : Prop :=
+  ∀ j, w (j + letterCount w true j) = true ∧
+    (w j = true → w (j + letterCount w true j + 1) = false)
+
+private theorem FibBlocks.counts {w : ℕ → Bool} (hb : FibBlocks w) (j : ℕ) :
+    letterCount w true (j + letterCount w true j) = j ∧
+      letterCount w false (j + letterCount w true j) = letterCount w true j := by
+  induction j with
+  | zero => simp [letterCount_zero]
+  | succ j ih =>
+    obtain ⟨h1, h2⟩ := hb j
+    rw [letterCount_succ w true j]
+    by_cases hj : w j = true
+    · rw [ite_eq_left hj, show j + 1 + (letterCount w true j + 1) =
+        j + letterCount w true j + 1 + 1 by ring, letterCount_succ, letterCount_succ,
+        letterCount_succ, letterCount_succ, h2 hj, h1, ih.1, ih.2]
+      simp
+    · rw [ite_eq_right hj, show j + 1 + (letterCount w true j + 0) =
+        j + letterCount w true j + 1 by ring, letterCount_succ, letterCount_succ, h1, ih.1, ih.2]
+      simp
+
+private theorem FibBlocks.bothLettersInfinite {w : ℕ → Bool} (hb : FibBlocks w) :
+    BothLettersInfinite w := by
+  have ht : {i | w i = true}.Infinite :=
+    Set.infinite_of_forall_exists_gt fun a => ⟨a + 1 + letterCount w true (a + 1),
+      (hb (a + 1)).1, by omega⟩
+  refine ⟨ht, Set.infinite_of_forall_exists_gt fun a => ?_⟩
+  obtain ⟨p, hp, hpa⟩ := ht.exists_gt a
+  exact ⟨p + letterCount w true p + 1, (hb p).2 hp, by omega⟩
+
+private theorem FibBlocks.positions {w : ℕ → Bool} (hb : FibBlocks w) (n : ℕ) (hn : 1 ≤ n) :
+    letterPosition w true n = n - 1 + letterCount w true (n - 1) ∧
+      letterPosition w false n = letterPosition w true n + n := by
+  have hw := hb.bothLettersInfinite
+  have ha : letterPosition w true n = n - 1 + letterCount w true (n - 1) :=
+    (letterPosition_eq_iff hw.1 hn _).2 ⟨(hb (n - 1)).1, (hb.counts (n - 1)).1⟩
+  refine ⟨ha, ?_⟩
+  set p := letterPosition w true n
+  obtain ⟨hp, hpc⟩ := (letterPosition_eq_iff hw.1 hn p).1 rfl
+  refine (letterPosition_eq_iff hw.2 hn _).2 ⟨?_, ?_⟩
+  · have := (hb p).2 hp
+    rwa [hpc, show p + (n - 1) + 1 = p + n by omega] at this
+  · rw [show p + n = p + letterCount w true p + 1 by omega, letterCount_succ, (hb p).1,
+      (hb.counts p).2, hpc]
+    simp
+
+/-- The finite Fibonacci words carry the block structure of `0 ↦ 01`, `1 ↦ 0`. -/
+private theorem fibMorph_blocks (u : List Bool) (j : ℕ) (hj : j < u.length) :
+    j + letterCount (fun i => u.getD i false) false j < (fibMorph u).length ∧
+      (fibMorph u).getD (j + letterCount (fun i => u.getD i false) false j) false = false ∧
+      (u.getD j false = false →
+        j + letterCount (fun i => u.getD i false) false j + 1 < (fibMorph u).length ∧
+        (fibMorph u).getD (j + letterCount (fun i => u.getD i false) false j + 1) false =
+          true) := by
+  induction u generalizing j with
+  | nil => simp at hj
+  | cons x xs ih =>
+    rcases j with _ | j
+    · cases x <;> simp [fibMorph, fibSubst, letterCount_zero]
+    · have hj' : j < xs.length := by simpa using hj
+      have hc : letterCount (fun i => (x :: xs).getD i false) false (j + 1) =
+          (if x = false then 1 else 0) + letterCount (fun i => xs.getD i false) false j := by
+        clear ih hj hj'
+        induction j with
+        | zero => simp [letterCount_succ, letterCount_zero]
+        | succ j ihj =>
+          rw [letterCount_succ, ihj, letterCount_succ, List.getD_cons_succ, Nat.add_assoc]
+      obtain ⟨i1, i2, i3⟩ := ih j hj'
+      rw [hc]
+      cases x
+      · simp only [fibMorph, fibSubst, ↓reduceIte]
+        refine ⟨?_, ?_, ?_⟩
+        · simp only [List.length_append, List.length_cons, List.length_nil]; omega
+        · rw [show j + 1 + (1 + letterCount (fun i => xs.getD i false) false j) =
+            (j + letterCount (fun i => xs.getD i false) false j) + 2 by ring]
+          simpa using i2
+        · intro h
+          rw [show j + 1 + (1 + letterCount (fun i => xs.getD i false) false j) + 1 =
+            (j + letterCount (fun i => xs.getD i false) false j + 1) + 2 by ring]
+          have := i3 (by simpa using h)
+          exact ⟨by simp only [List.length_append, List.length_cons, List.length_nil]; omega,
+            by simpa using this.2⟩
+      · simp only [fibMorph, fibSubst, Bool.true_eq_false, ↓reduceIte]
+        refine ⟨?_, ?_, ?_⟩
+        · simp only [List.length_append, List.length_cons, List.length_nil]; omega
+        · rw [show j + 1 + (0 + letterCount (fun i => xs.getD i false) false j) =
+            (j + letterCount (fun i => xs.getD i false) false j) + 1 by ring]
+          simpa using i2
+        · intro h
+          rw [show j + 1 + (0 + letterCount (fun i => xs.getD i false) false j) + 1 =
+            (j + letterCount (fun i => xs.getD i false) false j + 1) + 1 by ring]
+          have := i3 (by simpa using h)
+          exact ⟨by simp only [List.length_append, List.length_cons, List.length_nil]; omega,
+            by simpa using this.2⟩
+
+/-- The Fibonacci word `f = abaab⋯` (`a = true`) has the block structure. -/
+private theorem fibBlocks_fibonacci : FibBlocks (fun i => !fibInf i) := by
+  intro j
+  rw [letterCount_not]
+  simp only [Bool.not_true]
+  set u := fibWord (j + 2)
+  have hju : j < u.length := fibInf_bound j
+  have hcount : letterCount (fun i => u.getD i false) false j = letterCount fibInf false j :=
+    letterCount_congr fun i hi => fibInf_agrees _ i (lt_trans hi hju)
+  obtain ⟨b1, b2, b3⟩ := fibMorph_blocks u j hju
+  rw [hcount] at b1 b2 b3
+  have hmorph : fibMorph u = fibWord (j + 3) := rfl
+  rw [hmorph] at b1 b2 b3
+  refine ⟨?_, fun h => ?_⟩
+  · rw [← fibInf_agrees _ _ b1, b2]
+    rfl
+  · have h' : u.getD j false = false := by
+      rw [fibInf_agrees _ _ hju]
+      simpa using h
+    obtain ⟨c1, c2⟩ := b3 h'
+    rw [← fibInf_agrees _ _ c1, c2]
+    rfl
+
+private theorem bothLettersInfinite_prepend (u : List Bool) {w : ℕ → Bool}
+    (hw : BothLettersInfinite w) : BothLettersInfinite (u ++ₛ w) := by
+  have key (α : Bool) (hα : {i | w i = α}.Infinite) : {i | (u ++ₛ w) i = α}.Infinite := by
+    refine Set.infinite_of_forall_exists_gt fun a => ?_
+    obtain ⟨i, hi, hia⟩ := hα.exists_gt a
+    exact ⟨u.length + i, (Stream'.get_append_right i u w).trans hi, by omega⟩
+  exact ⟨key true hw.1, key false hw.2⟩
+
+private theorem alternating_prepend (j : ℕ) (w : ℕ → Bool) (i : ℕ) (hi : i < 2 * j) :
+    ((List.replicate j [true, false]).flatten ++ₛ w) i = decide (i % 2 = 0) := by
+  induction j generalizing i with
+  | zero => omega
+  | succ j ih =>
+    rw [List.replicate_succ, List.flatten_cons]
+    rcases i with _ | _ | i
+    · rfl
+    · rfl
+    · change ((List.replicate j [true, false]).flatten ++ₛ w) i = _
+      exact (ih i (by omega)).trans (by congr 1; apply propext; omega)
+
+private theorem letterCount_alternating (α : Bool) (m : ℕ) :
+    letterCount (fun i => decide (i % 2 = 0)) α (2 * m) = m := by
+  induction m with
+  | zero => simp [letterCount_zero]
+  | succ m ih =>
+    rw [show 2 * (m + 1) = 2 * m + 1 + 1 by ring, letterCount_succ, letterCount_succ, ih]
+    have h1 : (2 * m) % 2 = 0 := by omega
+    have h2 : (2 * m + 1) % 2 = 1 := by omega
+    cases α <;> simp [h1, h2]
+
+private theorem relativePosition_alternating_prefix {v : ℕ → Bool} (hv : BothLettersInfinite v)
+    {j : ℕ} (hval : ∀ i < 2 * j, v i = decide (i % 2 = 0)) (n : ℕ) (hn : 1 ≤ n) (hnj : n ≤ j) :
+    relativePosition v n = 1 := by
+  have ha : letterPosition v true n = 2 * (n - 1) := by
+    refine (letterPosition_eq_iff hv.1 hn _).2 ⟨?_, ?_⟩
+    · rw [hval _ (by omega)]
+      simp
+    · rw [letterCount_congr fun i hi => hval i (by omega), letterCount_alternating]
+  have hb : letterPosition v false n = 2 * (n - 1) + 1 := by
+    refine (letterPosition_eq_iff hv.2 hn _).2 ⟨?_, ?_⟩
+    · rw [hval _ (by omega)]
+      simp [Nat.add_mod]
+    · rw [letterCount_succ, letterCount_congr fun i hi => hval i (by omega),
+        letterCount_alternating, hval _ (by omega)]
+      simp
+  simp only [relativePosition, ha, hb]
+  push_cast
+  ring
+
+private theorem relativePosition_fibonacci (n : ℕ) (hn : 1 ≤ n) :
+    relativePosition (fun i => !fibInf i) n = n := by
+  have h := fibBlocks_fibonacci.positions n hn
+  simp only [relativePosition, h.2]
+  push_cast
+  ring
+
 end relativePositionBinaryWordsClosed
 
 open relativePositionBinaryWordsClosed
@@ -510,6 +704,69 @@ public theorem relativePosition_self_coding_iff_clone_thueMorse (k : ℕ) (hk : 
     (∀ n, 1 ≤ n → relativePosition w n = if w (n - 1) then (k : ℤ) else -k) ↔
       w = fun i => !thueMorse (i / k) := by
   exact self_coding_iff_clone_thueMorse hk.le hw h₀
+
+/-- **Position differences in the Fibonacci word.** Let $f = \ell_0 \ell_1 \ell_2 \cdots =
+abaab\cdots$ be the Fibonacci word, the infinite Fibonacci word with each $0$ written as $a$
+and each $1$ as $b$. Let $p_a(n)$ and $p_b(n)$ be the positions (counted from $0$) of the
+$n$-th $a$ and the $n$-th $b$ in $f$, and let $r(n) = p_b(n) - p_a(n)$. Then for every $n \ge 1$:
+$p_a(n+1) - p_a(n)$ is $2$ if $\ell_{n-1} = a$ and $1$ if $\ell_{n-1} = b$;
+$p_b(n+1) - p_b(n)$ is $3$ if $\ell_{n-1} = a$ and $2$ if $\ell_{n-1} = b$; and $r(n) = n$.
+
+The printed statement gives the codings $(1, 2)$ and $(2, 3)$ instead, which are false:
+$p_a$ takes the values $0, 2, 3, 5, \ldots$, so $p_a(2) - p_a(1) = 2$ while $f$ starts with
+$a$. The codings above are the ones derived in the paper's proof.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Theorem 38
+(`jis-2025-25.1.5-thm-38`). -/
+public theorem fibonacciWord_letterPosition_diff :
+    let f := (fun i => !fibInf i)
+    (∀ n, 1 ≤ n → letterPosition f true (n + 1) - letterPosition f true n =
+        if f (n - 1) then 2 else 1) ∧
+      (∀ n, 1 ≤ n → letterPosition f false (n + 1) - letterPosition f false n =
+        if f (n - 1) then 3 else 2) ∧
+      ∀ n, 1 ≤ n → relativePosition f n = n := by
+  dsimp only
+  have hb := fibBlocks_fibonacci
+  have hstep (n : ℕ) (hn : 1 ≤ n) :
+      letterPosition (fun i => !fibInf i) true (n + 1) =
+        letterPosition (fun i => !fibInf i) true n + if !fibInf (n - 1) then 2 else 1 := by
+    rw [(hb.positions (n + 1) (by omega)).1, (hb.positions n hn).1]
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+    simp only [Nat.add_sub_cancel, letterCount_succ]
+    rcases Bool.eq_false_or_eq_true (fibInf m) with h | h <;> simp [h] <;> omega
+  refine ⟨fun n hn => ?_, fun n hn => ?_, fun n hn => relativePosition_fibonacci n hn⟩
+  · rw [hstep n hn]
+    omega
+  · rw [(hb.positions (n + 1) (by omega)).2, (hb.positions n hn).2, hstep n hn]
+    rcases Bool.eq_false_or_eq_true (fibInf (n - 1)) with h | h <;> simp [h] <;> omega
+
+/-- **Relative positions of the Fibonacci word with an equilibrious word prepended.** Let
+$f = abaab\cdots$ be the infinite Fibonacci word with $0$ read as $a$ and $1$ as $b$, let $j \ge 0$,
+let $u$ be a finite word over $\{a, b\}$ of length $2j$ in which $a$ and $b$ occur equally often
+(an equilibrious word), and let $r$ be the relative position function of the concatenation $uf$.
+Then $r(n) = n - j$ for all $n > j$. If moreover $u = (ab)^j$, then $r(n) = 1$ for all
+$1 \le n \le j$.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Theorem 55
+(`jis-2025-25.1.5-thm-55`). -/
+public theorem relativePosition_prepend_equilibrious_fibonacci (u : List Bool) {j : ℕ}
+    (hu : u.length = 2 * j) (hequi : IsEquilibriousWord (u.map fun x => if x then 0 else 1)) :
+    (∀ n, j < n → relativePosition (u ++ₛ (fun i => !fibInf i)) n = n - j) ∧
+      (u = (List.replicate j [true, false]).flatten →
+        ∀ n, 1 ≤ n → n ≤ j → relativePosition (u ++ₛ (fun i => !fibInf i)) n = 1) := by
+  have hf := fibBlocks_fibonacci.bothLettersInfinite
+  refine ⟨fun n hn => ?_, fun hu' n hn hnj => ?_⟩
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + j := ⟨n - j, by omega⟩
+    rw [(letterPosition_prepend_equilibrious u hu hequi hf m (by omega)).2.2,
+      relativePosition_fibonacci m (by omega)]
+    push_cast
+    ring
+  · subst hu'
+    exact relativePosition_alternating_prefix
+      (bothLettersInfinite_prepend (List.replicate j [true, false]).flatten hf)
+      (alternating_prepend j (fun i => !fibInf i)) n hn hnj
 
 end
 
