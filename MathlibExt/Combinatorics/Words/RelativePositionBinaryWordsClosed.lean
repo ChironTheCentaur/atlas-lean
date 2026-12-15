@@ -31,7 +31,12 @@ Position in Binary Substitutions*, Journal of Integer Sequences 28 (2025), Artic
 `WantedExt.Combinatorics.RelativePositionBinaryWordsWanted`: the reflection of words
 (Proposition 11), the letter-frequency equivalences (Theorem 30) and the characterizations of
 the Thue–Morse word and its clones by their relative positions (Theorem 70, Corollary 71,
-Theorem 72).
+Theorem 72), deletion after an equilibrious prefix (Lemma 21) and the Fibonacci switch
+(Theorem 45).
+
+For the Fibonacci switch we use the conjugation $ab\,\mu(x) = \varphi^2(x)\,ab$ for finite
+words $x$, where $\varphi$ is the Fibonacci morphism: it shows that $\mu(f)$ is $f$ with its
+first two letters removed, which is $D(f)$.
 
 The Thue–Morse proofs follow one route of our own. If $|r(n)| = k$ for every $n \ge 1$, then the
 word is made of blocks $x^k \bar x^k$ of length $2k$: the $(km+1)$-st occurrence of the letter
