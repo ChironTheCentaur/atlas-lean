@@ -300,4 +300,210 @@ theorem navierLame_planeWave_PS (lam mu rho freq : ℝ) (hμ : 0 < mu) (hlm : 0 
     eq_kP_iff hρ hP hϖ hk, eq_kS_iff hρ hμ hϖ hk]
   simp [ha]
 
+/-! ### Section 3: the elastic first-Born amplitude and its Fourier form -/
+
+open MeasureTheory
+open MathlibExt.Analysis.Scattering.InverseBornSeries
+
+/-- Fourier value `f̂(q) = ∫ e^{-i⟨y,q⟩} f(y) dy` (angular-frequency convention). -/
+def fourierAt (f : R3 → ℂ) (q : R3) : ℂ :=
+  ∫ y : R3, Complex.exp (-(I * (⟪y, q⟫ : ℂ))) * f y
+
+/-- `fourierAt` is Mathlib's Fourier transform `𝓕` at `q / (2π)`. -/
+theorem fourierAt_eq_fourier (f : R3 → ℂ) (q : R3) :
+    fourierAt f q = FourierTransform.fourier f ((1 / (2 * Real.pi)) • q) := by
+  have h := bornAmplitude_eq_integral (d := 3) 1 f q 0
+  rw [bornAmplitude, sub_zero] at h
+  rw [h, fourierAt]
+  simp
+
+theorem integrable_fourierIntegrand {f : R3 → ℂ} (hf : Integrable f) (q : R3) :
+    Integrable (fun y : R3 => Complex.exp (-(I * (⟪y, q⟫ : ℂ))) * f y) := by
+  refine hf.bdd_mul (c := 1) ?_ (Filter.Eventually.of_forall fun y => ?_)
+  · exact (Continuous.cexp (continuous_const.mul (Complex.continuous_ofReal.comp
+      (continuous_id.inner continuous_const))).neg).aestronglyMeasurable
+  · rw [← neg_mul, Complex.norm_exp]
+    simp
+
+/-- Symmetric-gradient pairing `Σᵢⱼ (∂ᵢuⱼ + ∂ⱼuᵢ)(∂ᵢvⱼ + ∂ⱼvᵢ) = 4 ε(u) : ε(v)`. -/
+def strainPair (u v : VField) (y : R3) : ℂ :=
+  ∑ i, ∑ j, (pd i (u j) y + pd j (u i) y) * (pd i (v j) y + pd j (v i) y)
+
+/-- **Weak (integrated-by-parts) elastic Born pairing** of an incident field `u` with a test field
+`v` against density / Lamé perturbations `(δρ, δλ, δμ)`:
+`∫ ϖ² δρ u·v − δλ (∇·u)(∇·v) − 2 δμ ε(u):ε(v)`. This is `∫ f · v` for the Born source
+`f = ϖ² δρ u + ∇(δλ ∇·u) + ∇·(δμ (∇u + ∇uᵀ))` after one integration by parts. -/
+def bornForm (freq : ℝ) (δρ δlam δmu : R3 → ℂ) (u v : VField) : ℂ :=
+  ∫ y : R3, ((freq ^ 2 : ℝ) : ℂ) * δρ y * (∑ i, u i y * v i y) -
+    δlam y * (div u y * div v y) - δmu y / 2 * strainPair u v y
+
+/-- Real polarization vector viewed as a complex amplitude. -/
+def cpol (d : R3) : Fin 3 → ℂ := fun i => (d i : ℂ)
+
+/-- **Fourier form of the elastic Born pairing for plane waves.** For an incident plane wave
+`d e^{i k₁⟨θ,y⟩}` and a test plane wave `e e^{-i k₂⟨ω,y⟩}` (`d, e, θ, ω ∈ ℝ³` arbitrary),
+with momentum transfer `q = k₂ ω − k₁ θ`:
+`B = ϖ² ⟨d,e⟩ δρ̂(q) − k₁k₂ ⟨θ,d⟩⟨ω,e⟩ δλ̂(q) − k₁k₂ (⟨θ,ω⟩⟨d,e⟩ + ⟨θ,e⟩⟨d,ω⟩) δμ̂(q)`. -/
+theorem bornForm_planeWaves (freq : ℝ) {δρ δlam δmu : R3 → ℂ} (hρ : Integrable δρ)
+    (hlam : Integrable δlam) (hmu : Integrable δmu) (k₁ k₂ : ℝ) (θ d ω e : R3) :
+    bornForm freq δρ δlam δmu (planeWaveField (k₁ • θ) (cpol d))
+        (planeWaveField (-(k₂ • ω)) (cpol e)) =
+      ((freq ^ 2 * ⟪d, e⟫ : ℝ) : ℂ) * fourierAt δρ (k₂ • ω - k₁ • θ) -
+        ((k₁ * k₂ * ⟪θ, d⟫ * ⟪ω, e⟫ : ℝ) : ℂ) * fourierAt δlam (k₂ • ω - k₁ • θ) -
+        ((k₁ * k₂ * (⟪θ, ω⟫ * ⟪d, e⟫ + ⟪θ, e⟫ * ⟪d, ω⟫) : ℝ) : ℂ) *
+          fourierAt δmu (k₂ • ω - k₁ • θ) := by
+  set q : R3 := k₂ • ω - k₁ • θ
+  set E : R3 → ℂ := fun y => Complex.exp (-(I * (⟪y, q⟫ : ℂ)))
+  have key : ∀ y : R3,
+      ((freq ^ 2 : ℝ) : ℂ) * δρ y *
+          (∑ i, planeWaveField (k₁ • θ) (cpol d) i y * planeWaveField (-(k₂ • ω)) (cpol e) i y) -
+        δlam y * (div (planeWaveField (k₁ • θ) (cpol d)) y *
+          div (planeWaveField (-(k₂ • ω)) (cpol e)) y) -
+        δmu y / 2 * strainPair (planeWaveField (k₁ • θ) (cpol d))
+          (planeWaveField (-(k₂ • ω)) (cpol e)) y =
+      ((freq ^ 2 * ⟪d, e⟫ : ℝ) : ℂ) * (E y * δρ y) -
+        ((k₁ * k₂ * ⟪θ, d⟫ * ⟪ω, e⟫ : ℝ) : ℂ) * (E y * δlam y) -
+        ((k₁ * k₂ * (⟪θ, ω⟫ * ⟪d, e⟫ + ⟪θ, e⟫ * ⟪d, ω⟫) : ℝ) : ℂ) * (E y * δmu y) := by
+    intro y
+    have hE : E y = Complex.exp (I * (⟪k₁ • θ, y⟫ : ℂ)) *
+        Complex.exp (I * (⟪-(k₂ • ω), y⟫ : ℂ)) := by
+      rw [← Complex.exp_add]
+      simp only [E, q]
+      congr 1
+      simp only [inner_sub_right, inner_smul_right, inner_neg_right,
+        real_inner_comm y]
+      push_cast
+      ring
+    rw [hE]
+    simp only [strainPair, div_planeWaveField, planeWaveField, pd_pw, pw, cpol, dotC,
+      Fin.sum_univ_three, PiLp.smul_apply, PiLp.neg_apply, smul_eq_mul, PiLp.inner_apply,
+      RCLike.inner_apply, conj_trivial]
+    push_cast
+    ring_nf
+    rw [I_sq]
+    ring
+  simp only [bornForm, key, fourierAt]
+  have i1 := (integrable_fourierIntegrand hρ q).const_mul ((freq ^ 2 * ⟪d, e⟫ : ℝ) : ℂ)
+  have i2 := (integrable_fourierIntegrand hlam q).const_mul
+    ((k₁ * k₂ * ⟪θ, d⟫ * ⟪ω, e⟫ : ℝ) : ℂ)
+  have i3 := (integrable_fourierIntegrand hmu q).const_mul
+    ((k₁ * k₂ * (⟪θ, ω⟫ * ⟪d, e⟫ + ⟪θ, e⟫ * ⟪d, ω⟫) : ℝ) : ℂ)
+  simp only [E]
+  rw [integral_sub (by exact i1.sub i2) i3, integral_sub i1 i2, integral_const_mul,
+    integral_const_mul, integral_const_mul]
+
+/-! ### Section 4: P/S far-field modes, polarization selection rules, closed-form decoupling -/
+
+/-- Elastic wave mode: longitudinal (`P`) or transverse (`S`). -/
+inductive WaveMode
+  | P
+  | S
+  deriving DecidableEq
+
+/-- Wavenumber of a mode. -/
+def waveNumber (lam mu rho freq : ℝ) : WaveMode → ℝ
+  | .P => kP lam mu rho freq
+  | .S => kS mu rho freq
+
+/-- Far-field prefactor of a mode in the elastic Green tensor:
+`1/(4π(λ+2μ))` for `P`, `1/(4πμ)` for `S`. -/
+def farFieldConst (lam mu : ℝ) : WaveMode → ℝ
+  | .P => 1 / (4 * Real.pi * (lam + 2 * mu))
+  | .S => 1 / (4 * Real.pi * mu)
+
+/-- **Elastic first-Born far-field amplitude** (weak form): incident `α`-mode plane wave with unit
+direction `θ` and polarization `d`, scattered `β`-mode observed in direction `ω` and projected on
+polarization `e`: `C_β · B(δρ, δλ, δμ; d e^{i k_α⟨θ,·⟩}, e e^{-i k_β⟨ω,·⟩})`.
+
+Scope note: this is the classical Born far-field formula written directly in weak form (the
+`β`-mode far field of the Green tensor is `C_β e^{-ik_β⟨ω,y⟩}` times the `β`-projector); the
+derivation of this far-field asymptotics from the elastic Lippmann–Schwinger equation is not
+formalized in this file. -/
+def elasticBornAmplitude (lam mu rho freq : ℝ) (δρ δlam δmu : R3 → ℂ) (α β : WaveMode)
+    (θ d ω e : R3) : ℂ :=
+  (farFieldConst lam mu β : ℂ) *
+    bornForm freq δρ δlam δmu (planeWaveField (waveNumber lam mu rho freq α • θ) (cpol d))
+      (planeWaveField (-(waveNumber lam mu rho freq β • ω)) (cpol e))
+
+/-- **General elastic Born amplitude in Fourier form** (all four mode pairs at once). -/
+theorem elasticBornAmplitude_eq (lam mu rho freq : ℝ) {δρ δlam δmu : R3 → ℂ}
+    (hρ : Integrable δρ) (hlam : Integrable δlam) (hmu : Integrable δmu) (α β : WaveMode)
+    (θ d ω e : R3) :
+    elasticBornAmplitude lam mu rho freq δρ δlam δmu α β θ d ω e =
+      (farFieldConst lam mu β : ℂ) *
+        (((freq ^ 2 * ⟪d, e⟫ : ℝ) : ℂ) *
+            fourierAt δρ (waveNumber lam mu rho freq β • ω - waveNumber lam mu rho freq α • θ) -
+          ((waveNumber lam mu rho freq α * waveNumber lam mu rho freq β * ⟪θ, d⟫ * ⟪ω, e⟫ : ℝ) :
+              ℂ) *
+            fourierAt δlam (waveNumber lam mu rho freq β • ω - waveNumber lam mu rho freq α • θ) -
+          ((waveNumber lam mu rho freq α * waveNumber lam mu rho freq β *
+              (⟪θ, ω⟫ * ⟪d, e⟫ + ⟪θ, e⟫ * ⟪d, ω⟫) : ℝ) : ℂ) *
+            fourierAt δmu (waveNumber lam mu rho freq β • ω - waveNumber lam mu rho freq α • θ)) := by
+  rw [elasticBornAmplitude, bornForm_planeWaves freq hρ hlam hmu]
+
+/-- **P→P amplitude** (`d = θ`, `e = ω`, unit directions), `c = ⟨θ,ω⟩`, `q = k_P(ω − θ)`:
+`A_PP = C_P [ϖ² c δρ̂ − k_P² δλ̂ − 2 k_P² c² δμ̂](q)`. -/
+theorem elasticBornAmplitude_PP (lam mu rho freq : ℝ) {δρ δlam δmu : R3 → ℂ}
+    (hρ : Integrable δρ) (hlam : Integrable δlam) (hmu : Integrable δmu) {θ ω : R3}
+    (hθ : ‖θ‖ = 1) (hω : ‖ω‖ = 1) :
+    elasticBornAmplitude lam mu rho freq δρ δlam δmu .P .P θ θ ω ω =
+      (farFieldConst lam mu .P : ℂ) *
+        (((freq ^ 2 * ⟪θ, ω⟫ : ℝ) : ℂ) * fourierAt δρ (kP lam mu rho freq • (ω - θ)) -
+          ((kP lam mu rho freq ^ 2 : ℝ) : ℂ) * fourierAt δlam (kP lam mu rho freq • (ω - θ)) -
+          ((2 * kP lam mu rho freq ^ 2 * ⟪θ, ω⟫ ^ 2 : ℝ) : ℂ) *
+            fourierAt δmu (kP lam mu rho freq • (ω - θ))) := by
+  have h1 : ⟪θ, θ⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hθ, one_pow]
+  have h2 : ⟪ω, ω⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hω, one_pow]
+  rw [elasticBornAmplitude_eq lam mu rho freq hρ hlam hmu, smul_sub]
+  simp only [waveNumber, h1, h2, real_inner_comm ω θ]
+  congr 2
+  · congr 2; push_cast; ring
+  · push_cast; ring
+
+/-- **S→S amplitude** (`d ⊥ θ`, `e ⊥ ω`), `q = k_S(ω − θ)`: the `δλ` coefficient vanishes,
+`A_SS = C_S [ϖ² ⟨d,e⟩ δρ̂ − k_S² (⟨θ,ω⟩⟨d,e⟩ + ⟨θ,e⟩⟨d,ω⟩) δμ̂](q)`. -/
+theorem elasticBornAmplitude_SS (lam mu rho freq : ℝ) {δρ δlam δmu : R3 → ℂ}
+    (hρ : Integrable δρ) (hlam : Integrable δlam) (hmu : Integrable δmu) {θ d ω e : R3}
+    (hd : ⟪θ, d⟫ = 0) :
+    elasticBornAmplitude lam mu rho freq δρ δlam δmu .S .S θ d ω e =
+      (farFieldConst lam mu .S : ℂ) *
+        (((freq ^ 2 * ⟪d, e⟫ : ℝ) : ℂ) * fourierAt δρ (kS mu rho freq • (ω - θ)) -
+          ((kS mu rho freq ^ 2 * (⟪θ, ω⟫ * ⟪d, e⟫ + ⟪θ, e⟫ * ⟪d, ω⟫) : ℝ) : ℂ) *
+            fourierAt δmu (kS mu rho freq • (ω - θ))) := by
+  rw [elasticBornAmplitude_eq lam mu rho freq hρ hlam hmu, smul_sub]
+  simp only [waveNumber, hd]
+  push_cast
+  ring_nf
+
+/-- **P→S mode conversion** (`d = θ` unit, `e ⊥ ω`), `q = k_S ω − k_P θ`: no `δλ` term,
+`A_PS = C_S ⟨θ,e⟩ [ϖ² δρ̂ − 2 k_P k_S ⟨θ,ω⟩ δμ̂](q)`. -/
+theorem elasticBornAmplitude_PS (lam mu rho freq : ℝ) {δρ δlam δmu : R3 → ℂ}
+    (hρ : Integrable δρ) (hlam : Integrable δlam) (hmu : Integrable δmu) {θ ω e : R3}
+    (hθ : ‖θ‖ = 1) (he : ⟪ω, e⟫ = 0) :
+    elasticBornAmplitude lam mu rho freq δρ δlam δmu .P .S θ θ ω e =
+      (farFieldConst lam mu .S : ℂ) * ((⟪θ, e⟫ : ℝ) : ℂ) *
+        (((freq ^ 2 : ℝ) : ℂ) * fourierAt δρ (kS mu rho freq • ω - kP lam mu rho freq • θ) -
+          ((2 * kP lam mu rho freq * kS mu rho freq * ⟪θ, ω⟫ : ℝ) : ℂ) *
+            fourierAt δmu (kS mu rho freq • ω - kP lam mu rho freq • θ)) := by
+  have h1 : ⟪θ, θ⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hθ, one_pow]
+  rw [elasticBornAmplitude_eq lam mu rho freq hρ hlam hmu]
+  simp only [waveNumber, he, h1, real_inner_comm ω θ]
+  push_cast
+  ring
+
+/-- **S→P mode conversion** (`d ⊥ θ`, `e = ω`), `q = k_P ω − k_S θ`: no `δλ` term,
+`A_SP = C_P ⟨d,ω⟩ [ϖ² δρ̂ − 2 k_S k_P ⟨θ,ω⟩ δμ̂](q)`. -/
+theorem elasticBornAmplitude_SP (lam mu rho freq : ℝ) {δρ δlam δmu : R3 → ℂ}
+    (hρ : Integrable δρ) (hlam : Integrable δlam) (hmu : Integrable δmu) {θ d ω : R3}
+    (hd : ⟪θ, d⟫ = 0) :
+    elasticBornAmplitude lam mu rho freq δρ δlam δmu .S .P θ d ω ω =
+      (farFieldConst lam mu .P : ℂ) * ((⟪d, ω⟫ : ℝ) : ℂ) *
+        (((freq ^ 2 : ℝ) : ℂ) * fourierAt δρ (kP lam mu rho freq • ω - kS mu rho freq • θ) -
+          ((2 * kS mu rho freq * kP lam mu rho freq * ⟪θ, ω⟫ : ℝ) : ℂ) *
+            fourierAt δmu (kP lam mu rho freq • ω - kS mu rho freq • θ)) := by
+  rw [elasticBornAmplitude_eq lam mu rho freq hρ hlam hmu]
+  simp only [waveNumber, hd]
+  push_cast
+  ring
+
 end MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D
