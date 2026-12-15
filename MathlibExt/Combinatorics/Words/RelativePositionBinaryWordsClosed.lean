@@ -1,0 +1,516 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+
+module
+
+public import Mathlib.Data.List.TFAE
+public import MathlibExt.Combinatorics.InfiniteWord.ThueMorse
+public import MathlibExt.Combinatorics.Words.ClonedWordPositions
+public import MathlibExt.Combinatorics.Words.RelativePositionBinaryWords
+public import MathlibExt.Combinatorics.Words.RelativePositionFrequency
+public import MathlibExt.Combinatorics.Words.RelativePositionInjective
+import Mathlib.Data.Nat.Digits.Lemmas
+import Mathlib.Tactic.Linarith
+
+/-!
+# Relative position in binary words: closed statements
+
+Proves statements from Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative
+Position in Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5
+(arXiv:2410.12173), that were listed in
+`WantedExt.Combinatorics.RelativePositionBinaryWordsWanted`: the reflection of words
+(Proposition 11), the letter-frequency equivalences (Theorem 30) and the characterizations of
+the Thue–Morse word and its clones by their relative positions (Theorem 70, Corollary 71,
+Theorem 72).
+
+The Thue–Morse proofs follow one route of our own. If $|r(n)| = k$ for every $n \ge 1$, then the
+word is made of blocks $x^k \bar x^k$ of length $2k$: the $(km+1)$-st occurrence of the letter
+$x$ opening a block has its partner exactly $k$ positions later. So the word is the clone
+$\varphi_k(v)$ of a word $v$ made of $ab$ and $ba$ blocks, and the coding hypothesis turns into
+$v(2m) = v(m)$, which is the Thue–Morse recursion.
+-/
+
+namespace MetaMathlibExt
+
+namespace relativePositionBinaryWordsClosed
+
+/-! ### Positions and counts -/
+
+private theorem letterCount_eq_count (w : ℕ → Bool) (α : Bool) (m : ℕ) :
+    letterCount w α m = Nat.count (fun i => w i = α) m := by
+  rw [Nat.count_eq_card_filter_range]
+  rfl
+
+/-- The `n`-th occurrence of `α` is at `i` exactly when `w i = α` and `n - 1` letters `α`
+come before `i`. -/
+private theorem letterPosition_eq_iff {w : ℕ → Bool} {α : Bool}
+    (hα : {i | w i = α}.Infinite) {n : ℕ} (_hn : 1 ≤ n) (i : ℕ) :
+    letterPosition w α n = i ↔ w i = α ∧ letterCount w α i = n - 1 := by
+  rw [letterCount_eq_count]
+  constructor
+  · rintro rfl
+    exact ⟨Nat.nth_mem_of_infinite hα (n - 1), Nat.count_nth_of_infinite hα (n - 1)⟩
+  · rintro ⟨hi, hc⟩
+    simp only [letterPosition]
+    rw [← hc]
+    exact Nat.nth_count (p := fun i => w i = α) hi
+
+/-- Counting over `[a, a + d)`. -/
+private theorem letterCount_add (w : ℕ → Bool) (α : Bool) (a d : ℕ) :
+    letterCount w α (a + d) = letterCount w α a + letterCount (fun i => w (a + i)) α d := by
+  simp only [letterCount_eq_count]
+  exact Nat.count_add _ _ _
+
+private theorem letterCount_const {w : ℕ → Bool} {α : Bool} {d : ℕ}
+    (h : ∀ i < d, w i = α) : letterCount w α d = d := by
+  rw [letterCount_eq_count]
+  exact Nat.count_iff_forall.mpr h
+
+private theorem letterCount_const_ne {w : ℕ → Bool} {α : Bool} {d : ℕ}
+    (h : ∀ i < d, w i = !α) : letterCount w α d = 0 := by
+  rw [letterCount_eq_count]
+  exact Nat.count_iff_forall_not.mpr fun i hi => by simp [h i hi]
+
+private theorem letterCount_eq_zero_iff {w : ℕ → Bool} {α : Bool} {d : ℕ} :
+    letterCount w α d = 0 ↔ ∀ i < d, w i = !α := by
+  rw [letterCount_eq_count, Nat.count_iff_forall_not]
+  refine forall₂_congr fun i _ => ?_
+  cases w i <;> cases α <;> simp
+
+private theorem letterCount_mono (w : ℕ → Bool) (α : Bool) {a b : ℕ} (h : a ≤ b) :
+    letterCount w α a ≤ letterCount w α b := by
+  simp only [letterCount_eq_count]
+  exact Nat.count_monotone _ h
+
+/-- A word in which every letter at an even position is followed by the other letter contains
+both letters infinitely often. -/
+private theorem bothLettersInfinite_of_dimers {v : ℕ → Bool}
+    (hdim : ∀ m, v (2 * m + 1) = !v (2 * m)) : BothLettersInfinite v := by
+  have key (α : Bool) : {i | v i = α}.Infinite := by
+    refine Set.infinite_of_forall_exists_gt fun a => ?_
+    by_cases h : v (2 * (a + 1)) = α
+    · exact ⟨2 * (a + 1), h, by omega⟩
+    · refine ⟨2 * (a + 1) + 1, ?_, by omega⟩
+      change v (2 * (a + 1) + 1) = α
+      rw [hdim]
+      cases hv : v (2 * (a + 1)) <;> cases α <;> simp_all
+  exact ⟨key true, key false⟩
+
+/-! ### Block structure of words with `|r(n)| = k` -/
+
+/-- One block: if the prefix of length `s` has `c` letters of each kind and $|r(n)| = k$ for all
+$n \ge 1$, then $w$ reads $x^k \bar x^k$ from position `s` on, where $x = w(s)$. -/
+private theorem block_step {w : ℕ → Bool} (hw : BothLettersInfinite w)
+    {k : ℕ} (hr : ∀ n, 1 ≤ n → |relativePosition w n| = k) {s c : ℕ}
+    (hs : ∀ α, letterCount w α s = c) :
+    (∀ i < k, w (s + i) = w s) ∧ (∀ i < k, w (s + k + i) = !w s) ∧
+      ∀ α, letterCount w α (s + 2 * k) = c + k := by
+  have hinf (α : Bool) : {i | w i = α}.Infinite := by
+    cases α
+    · exact hw.2
+    · exact hw.1
+  have habs (n : ℕ) (hn : 1 ≤ n) (α : Bool) :
+      ((letterPosition w (!α) n : ℤ) - letterPosition w α n = k) ∨
+        ((letterPosition w (!α) n : ℤ) - letterPosition w α n = -k) := by
+    have h := hr n hn
+    unfold relativePosition at h
+    cases α
+    · simp only [Bool.not_false]
+      rcases abs_eq (by positivity : (0 : ℤ) ≤ k) |>.mp h with h | h
+      · right; linarith
+      · left; linarith
+    · simp only [Bool.not_true]
+      exact abs_eq (by positivity : (0 : ℤ) ≤ k) |>.mp h
+  set x := w s with hx
+  -- the opposite letter after a prefix where it has `c' ≥ c` earlier occurrences
+  have after (c' : ℕ) (hc' : c ≤ c') (P : ℕ) (hP : w P = !x)
+      (hPc : letterCount w (!x) P = c') : s ≤ P := by
+    by_contra! hlt
+    have h1 := letterCount_mono w (!x) (Nat.succ_le_of_lt hlt)
+    rw [letterCount_succ, hPc, ite_eq_left hP, hs] at h1
+    omega
+  -- first half
+  have hpx : letterPosition w x (c + 1) = s :=
+    (letterPosition_eq_iff (hinf x) (by omega) s).2 ⟨rfl, by simp [hs]⟩
+  set P := letterPosition w (!x) (c + 1) with hPdef
+  obtain ⟨hP, hPc⟩ := (letterPosition_eq_iff (hinf (!x)) (by omega) P).1 rfl
+  simp only [Nat.add_sub_cancel] at hPc
+  have hsP : s ≤ P := after c le_rfl P hP hPc
+  have hPk : P = s + k := by
+    rcases habs (c + 1) (by omega) x with h | h <;> rw [hpx, ← hPdef] at h
+    · omega
+    · have : P ≠ s := fun he => by
+        rw [he, ← hx] at hP
+        cases x <;> simp at hP
+      omega
+  have first : ∀ i < k, w (s + i) = x := by
+    have hcnt := letterCount_add w (!x) s k
+    rw [← hPk, hPc, hs] at hcnt
+    have h0 : letterCount (fun i => w (s + i)) (!x) k = 0 := by omega
+    intro i hi
+    simpa using letterCount_eq_zero_iff.1 h0 i hi
+  -- second half
+  have second : ∀ i < k, w (s + k + i) = !x := by
+    intro i hi
+    have hcx : letterCount w x (s + i) = c + i := by
+      rw [letterCount_add, hs, letterCount_const fun j hj => first j (by omega)]
+    have hpos : letterPosition w x (c + 1 + i) = s + i :=
+      (letterPosition_eq_iff (hinf x) (by omega) (s + i)).2 ⟨first i hi, by rw [hcx]; omega⟩
+    set Q := letterPosition w (!x) (c + 1 + i) with hQdef
+    obtain ⟨hQ, hQc⟩ := (letterPosition_eq_iff (hinf (!x)) (by omega) Q).1 rfl
+    have hQc' : letterCount w (!x) Q = c + i := by rw [hQc]; omega
+    have hkQ : s + k ≤ Q := by
+      by_contra! hlt
+      have h1 := letterCount_mono w (!x) (Nat.succ_le_of_lt hlt)
+      rw [letterCount_succ, hQc', ite_eq_left hQ, ← hPk, hPc] at h1
+      omega
+    have hQv : Q = s + k + i := by
+      rcases habs (c + 1 + i) (by omega) x with h | h <;> rw [hpos, ← hQdef] at h <;> omega
+    rw [← hQv]
+    exact hQ
+  refine ⟨first, second, fun α => ?_⟩
+  rw [show s + 2 * k = (s + k) + k by ring, letterCount_add, letterCount_add, hs]
+  by_cases hα : α = x
+  · subst hα
+    rw [letterCount_const fun j hj => first j hj,
+      letterCount_const_ne fun j hj => by simpa using second j hj]
+    ring
+  · have hα' : α = !x := Bool.eq_not_iff.2 hα
+    subst hα'
+    rw [letterCount_const_ne fun j hj => by simpa using first j hj,
+      letterCount_const fun j hj => second j hj]
+    ring
+
+/-- If $|r(n)| = k$ for all $n \ge 1$, the block of length $2k$ starting at $2km$ is
+$x^k \bar x^k$ with $x = w(2km)$, and every prefix of length $2km$ is balanced. -/
+private theorem blocks_of_abs_relativePosition {w : ℕ → Bool} (hw : BothLettersInfinite w)
+    {k : ℕ} (hr : ∀ n, 1 ≤ n → |relativePosition w n| = k) (m : ℕ) :
+    (∀ α, letterCount w α (2 * k * m) = k * m) ∧
+      (∀ i < k, w (2 * k * m + i) = w (2 * k * m)) ∧
+      ∀ i < k, w (2 * k * m + k + i) = !w (2 * k * m) := by
+  have bal : ∀ m, ∀ α, letterCount w α (2 * k * m) = k * m := by
+    intro m
+    induction m with
+    | zero => simp [letterCount_zero]
+    | succ m ih =>
+      intro α
+      have h := (block_step hw hr ih).2.2 α
+      rw [show 2 * k * (m + 1) = 2 * k * m + 2 * k by ring, h]
+      ring
+  obtain ⟨h1, h2, -⟩ := block_step hw hr (bal m)
+  exact ⟨bal m, h1, h2⟩
+
+/-! ### The Thue–Morse recursion -/
+
+private theorem thueMorse_two_mul (i : ℕ) : thueMorse (2 * i) = thueMorse i := by
+  rcases Nat.eq_zero_or_pos i with rfl | hi
+  · rfl
+  · unfold thueMorse
+    rw [Nat.digits_def' (by norm_num) (by omega)]
+    simp [Nat.mul_mod_right, Nat.mul_div_cancel_left i (by norm_num : 0 < 2)]
+
+private theorem thueMorse_two_mul_add_one (i : ℕ) : thueMorse (2 * i + 1) = !thueMorse i := by
+  unfold thueMorse
+  rw [Nat.digits_def' (by norm_num) (by omega)]
+  have h1 : (2 * i + 1) % 2 = 1 := by omega
+  have h2 : (2 * i + 1) / 2 = i := by omega
+  rw [h1, h2, List.count_cons_self]
+  rcases Nat.mod_two_eq_zero_or_one ((Nat.digits 2 i).count 1) with h | h <;> simp [h, Nat.add_mod]
+
+/-- A word with $v(0) = a$, $v(2m) = v(m)$ and $v(2m+1) = \bar v(m)$ is the Thue–Morse word. -/
+private theorem eq_thueMorse_of_rec {v : ℕ → Bool} (h₀ : v 0 = true)
+    (heven : ∀ m, v (2 * m) = v m) (hodd : ∀ m, v (2 * m + 1) = !v m) :
+    v = fun i => !thueMorse i := by
+  funext i
+  induction i using Nat.strong_induction_on with
+  | _ i ih =>
+    rcases Nat.eq_zero_or_pos i with rfl | hi
+    · simp [h₀, thueMorse]
+    · obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' i
+      · rw [heven, ih m (by omega), thueMorse_two_mul]
+      · rw [hodd, ih m (by omega), thueMorse_two_mul_add_one]
+
+private theorem thueMorse_dimers (m : ℕ) :
+    (fun i => !thueMorse i) (2 * m + 1) = !(fun i => !thueMorse i) (2 * m) := by
+  simp [thueMorse_two_mul, thueMorse_two_mul_add_one]
+
+/-! ### Reflection and letter counts -/
+
+private theorem letterPosition_not (w : ℕ → Bool) (α : Bool) (n : ℕ) :
+    letterPosition (fun i => !w i) α n = letterPosition w (!α) n := by
+  unfold letterPosition
+  congr 1
+  funext i
+  cases h : w i <;> cases α <;> simp [h]
+
+private theorem relativePosition_not (w : ℕ → Bool) (n : ℕ) :
+    relativePosition (fun i => !w i) n = -relativePosition w n := by
+  simp only [relativePosition, letterPosition_not, Bool.not_false, Bool.not_true]
+  ring
+
+private theorem bothLettersInfinite_not {w : ℕ → Bool} :
+    BothLettersInfinite (fun i => !w i) ↔ BothLettersInfinite w := by
+  simp only [BothLettersInfinite, Bool.not_eq_true', Bool.not_eq_false']
+  exact And.comm
+
+private theorem letterCount_true_add_false (w : ℕ → Bool) (m : ℕ) :
+    letterCount w true m + letterCount w false m = m := by
+  induction m with
+  | zero => simp [letterCount_zero]
+  | succ m ih =>
+    rw [letterCount_succ, letterCount_succ]
+    cases w m <;> simp <;> omega
+
+/-! ### Self-coding words with $|r(n)| = k$ -/
+
+/-- The relative positions of the clone $\varphi_k(t)$ of the Thue–Morse word $t$. -/
+private theorem relativePosition_clone_thueMorse {k : ℕ} (hk : 1 ≤ k) (n : ℕ) (hn : 1 ≤ n) :
+    relativePosition (fun i => !thueMorse (i / k)) n =
+      if !thueMorse ((n - 1) / k) then (k : ℤ) else -k := by
+  set t : ℕ → Bool := fun i => !thueMorse i
+  have ht : BothLettersInfinite t := bothLettersInfinite_of_dimers thueMorse_dimers
+  have hn' : n = (n - 1) / k * k + ((n - 1) % k + 1) := by
+    have := Nat.div_add_mod (n - 1) k
+    rw [Nat.mul_comm] at this
+    omega
+  have hclone := (letterPosition_clone ht k ((n - 1) / k) ((n - 1) % k + 1) (by omega)
+    (Nat.succ_le_of_lt (Nat.mod_lt _ (by omega)))).2.2
+  rw [← hn'] at hclone
+  change relativePosition (fun i => t (i / k)) n = _
+  rw [hclone, relativePosition_of_dimers (fun i => by
+      simp [t, thueMorse_two_mul, thueMorse_two_mul_add_one]) ((n - 1) / k + 1) (Nat.le_add_left 1 _)]
+  simp only [Nat.add_sub_cancel]
+  change (k : ℤ) * (if !thueMorse (2 * ((n - 1) / k)) then 1 else -1) = _
+  rw [thueMorse_two_mul]
+  split_ifs <;> simp
+
+/-- **Self-coding words with relative position $\pm k$.** For $k \ge 1$, a word $w \in a\mathcal W$
+with $r(n) = k$ when $\ell_{n-1} = a$ and $r(n) = -k$ when $\ell_{n-1} = b$ is the clone
+$\varphi_k(t)$ of the Thue–Morse word. -/
+private theorem self_coding_iff_clone_thueMorse {k : ℕ} (hk : 1 ≤ k)
+    {w : ℕ → Bool} (hw : BothLettersInfinite w) (h₀ : w 0 = true) :
+    (∀ n, 1 ≤ n → relativePosition w n = if w (n - 1) then (k : ℤ) else -k) ↔
+      w = fun i => !thueMorse (i / k) := by
+  constructor
+  swap
+  · rintro rfl n hn
+    exact relativePosition_clone_thueMorse hk n hn
+  intro hcode
+  have hr : ∀ n, 1 ≤ n → |relativePosition w n| = k := fun n hn => by
+    rw [hcode n hn]
+    split_ifs <;> simp
+  have hblk := blocks_of_abs_relativePosition hw hr
+  set v : ℕ → Bool := fun i => w (k * i) with hvdef
+  have hwv : ∀ a r, r < k → w (k * a + r) = v a := by
+    intro a r hr
+    obtain ⟨q, rfl | rfl⟩ := Nat.even_or_odd' a
+    · have h := (hblk q).2.1 r hr
+      have h' := (hblk q).2.1 0 (by omega)
+      simp only [Nat.add_zero] at h'
+      simp only [hvdef]
+      rw [show k * (2 * q) + r = 2 * k * q + r by ring, h, show k * (2 * q) = 2 * k * q by ring]
+    · have h := (hblk q).2.2 r hr
+      have h' := (hblk q).2.2 0 (by omega)
+      simp only [Nat.add_zero] at h'
+      simp only [hvdef]
+      rw [show k * (2 * q + 1) + r = 2 * k * q + k + r by ring, h,
+        show k * (2 * q + 1) = 2 * k * q + k by ring, h']
+  have hwfun : w = fun i => v (i / k) := by
+    funext i
+    have := hwv (i / k) (i % k) (Nat.mod_lt _ (by omega))
+    rwa [Nat.div_add_mod] at this
+  have hdim : ∀ m, v (2 * m + 1) = !v (2 * m) := by
+    intro m
+    have h := (hblk m).2.2 0 (by omega)
+    simp only [Nat.add_zero] at h
+    simp only [hvdef]
+    rw [show k * (2 * m + 1) = 2 * k * m + k by ring, h, show k * (2 * m) = 2 * k * m by ring]
+  have hv : BothLettersInfinite v := bothLettersInfinite_of_dimers hdim
+  have heven : ∀ m, v (2 * m) = v m := by
+    intro m
+    have hclone := (letterPosition_clone hv k m 1 le_rfl hk).2.2
+    rw [← hwfun, hcode (m * k + 1) (by omega), Nat.add_sub_cancel] at hclone
+    have hwm : w (m * k) = v m := by
+      rw [Nat.mul_comm]
+    rw [hwm, relativePosition_of_dimers (fun i => by rw [hdim]; cases v (2 * i) <;> simp)
+      (m + 1) (by omega), Nat.add_sub_cancel] at hclone
+    have hk0 : (k : ℤ) ≠ 0 := by exact_mod_cast (show k ≠ 0 by omega)
+    cases h1 : v m <;> cases h2 : v (2 * m) <;> simp only [h1, h2] at hclone ⊢ <;>
+      (exfalso; simp at hclone; omega)
+  have hv0 : v 0 = true := by simpa [hvdef] using h₀
+  have hvt := eq_thueMorse_of_rec hv0 heven fun m => by rw [hdim, heven]
+  rw [hwfun, hvt]
+
+end relativePositionBinaryWordsClosed
+
+open relativePositionBinaryWordsClosed
+
+@[expose] public section
+
+/-- **Reflection of binary words and relative position.** Let $\mathcal{W}$ be the set of
+infinite words over $\{a, b\}$ in which both letters occur infinitely often, and let
+$a\mathcal{W}$ and $b\mathcal{W}$ be its words that begin with $a$ and with $b$. For a word $w$
+let $\bar w$ be its reflection, obtained by exchanging $a$ and $b$ at every position, and let
+$r_w(n) = p_b(n) - p_a(n)$ be its relative position function, where $p_a(n)$ and $p_b(n)$ are
+the positions of the $n$-th $a$ and the $n$-th $b$ in $w$. Then (a) the map $w \mapsto \bar w$
+sends $a\mathcal{W}$ onto $b\mathcal{W}$ and $b\mathcal{W}$ onto $a\mathcal{W}$; and (b) for all
+$w, w' \in \mathcal{W}$, $\bar w = w'$ if and only if $r_w(n) = -r_{w'}(n)$ for every $n \ge 1$.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Proposition 11
+(`jis-2025-25.1.5-prop-11`). -/
+public theorem reflection_image_and_relativePosition :
+    ((fun w : ℕ → Bool => fun i => !w i) '' {w | BothLettersInfinite w ∧ w 0 = true} =
+        {w | BothLettersInfinite w ∧ w 0 = false}) ∧
+      ((fun w : ℕ → Bool => fun i => !w i) '' {w | BothLettersInfinite w ∧ w 0 = false} =
+        {w | BothLettersInfinite w ∧ w 0 = true}) ∧
+      ∀ w w' : ℕ → Bool, BothLettersInfinite w → BothLettersInfinite w' →
+        ((fun i => !w i) = w' ↔ ∀ n, 1 ≤ n → relativePosition w n = -relativePosition w' n) := by
+  refine ⟨?_, ?_, fun w w' hw hw' => ?_⟩
+  · ext v
+    simp only [Set.mem_image, Set.mem_ofPred_eq]
+    constructor
+    · rintro ⟨w, ⟨hw, h0⟩, rfl⟩
+      exact ⟨bothLettersInfinite_not.2 hw, by simp [h0]⟩
+    · rintro ⟨hv, h0⟩
+      exact ⟨fun i => !v i, ⟨bothLettersInfinite_not.2 hv, by simp [h0]⟩, by simp⟩
+  · ext v
+    simp only [Set.mem_image, Set.mem_ofPred_eq]
+    constructor
+    · rintro ⟨w, ⟨hw, h0⟩, rfl⟩
+      exact ⟨bothLettersInfinite_not.2 hw, by simp [h0]⟩
+    · rintro ⟨hv, h0⟩
+      exact ⟨fun i => !v i, ⟨bothLettersInfinite_not.2 hv, by simp [h0]⟩, by simp⟩
+  · rw [eq_iff_relativePosition_eq (bothLettersInfinite_not.2 hw) hw']
+    refine forall₂_congr fun n _ => ?_
+    rw [relativePosition_not]
+    constructor <;> intro h <;> linarith
+
+open Filter Topology in
+/-- **Letter frequencies and the growth of the position functions.** Let $w$ be an infinite
+binary word over the letters $a$ and $b$ in which both letters occur infinitely often, and let
+$0 < d < 1$. For a letter $\alpha$, let $\#_\alpha(m)$ be the number of letters $\alpha$ among the
+first $m$ letters of $w$, and let $p_\alpha(n)$ be the position (counting from $0$) of the $n$-th
+occurrence of $\alpha$ in $w$. Then the following are equivalent: $\#_b(m)/m \to d$ as
+$m \to \infty$; $\#_a(m)/m \to 1 - d$; $p_b(n)/n \to 1/d$ as $n \to \infty$;
+$p_a(n)/n \to 1/(1 - d)$.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Theorem 30
+(`jis-2025-25.1.5-thm-30`). -/
+public theorem letter_frequency_tfae {w : ℕ → Bool} (hw : BothLettersInfinite w) {d : ℝ}
+    (hd₀ : 0 < d) (hd₁ : d < 1) :
+    [Tendsto (fun m : ℕ => (letterCount w false m : ℝ) / m) atTop (𝓝 d),
+      Tendsto (fun m : ℕ => (letterCount w true m : ℝ) / m) atTop (𝓝 (1 - d)),
+      Tendsto (fun n : ℕ => (letterPosition w false n : ℝ) / n) atTop (𝓝 (1 / d)),
+      Tendsto (fun n : ℕ => (letterPosition w true n : ℝ) / n) atTop (𝓝 (1 / (1 - d)))].TFAE := by
+  have h13 := (tendsto_letterCount_div_iff_tendsto_letterPosition_div hw false).1 d hd₀ hd₁.le
+  have h24 := (tendsto_letterCount_div_iff_tendsto_letterPosition_div hw true).1 (1 - d)
+    (by linarith) (by linarith)
+  have hsum (m : ℕ) (hm : 1 ≤ m) :
+      (letterCount w true m : ℝ) / m = 1 - (letterCount w false m : ℝ) / m := by
+    have h := letterCount_true_add_false w m
+    have hm' : (m : ℝ) ≠ 0 := by positivity
+    field_simp
+    have h' : (letterCount w true m : ℝ) + letterCount w false m = m := by exact_mod_cast h
+    linarith
+  have h12 : Tendsto (fun m : ℕ => (letterCount w false m : ℝ) / m) atTop (𝓝 d) ↔
+      Tendsto (fun m : ℕ => (letterCount w true m : ℝ) / m) atTop (𝓝 (1 - d)) := by
+    constructor
+    · intro h
+      refine (tendsto_const_nhds.sub h).congr' ?_
+      filter_upwards [eventually_ge_atTop 1] with m hm
+      rw [hsum m hm]
+    · intro h
+      have h' := (tendsto_const_nhds (x := (1 : ℝ))).sub h
+      rw [sub_sub_cancel] at h'
+      refine h'.congr' ?_
+      filter_upwards [eventually_ge_atTop 1] with m hm
+      rw [hsum m hm]
+      ring
+  tfae_have 1 ↔ 3 := h13
+  tfae_have 2 ↔ 4 := by simpa using h24
+  tfae_have 1 ↔ 2 := h12
+  tfae_finish
+
+/-- **Characterization of the Thue–Morse word by its relative positions.** Let
+$w = \ell_0 \ell_1 \ell_2 \cdots$ be an infinite word over $\{a, b\}$ that starts with $a$ and in
+which both letters occur infinitely often, and let $r$ be its relative position function. Then
+$r(n) = 1$ when $\ell_{n-1} = a$ and $r(n) = -1$ when $\ell_{n-1} = b$, for all $n \ge 1$, if and
+only if $w$ is the Thue–Morse word $t = abbabaab\cdots$ (the Thue–Morse sequence with $0$ read as
+$a$ and $1$ as $b$).
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Theorem 70
+(`jis-2025-25.1.5-thm-70`). -/
+public theorem relativePosition_self_coding_iff_thueMorse {w : ℕ → Bool}
+    (hw : BothLettersInfinite w) (h₀ : w 0 = true) :
+    (∀ n, 1 ≤ n → relativePosition w n = if w (n - 1) then 1 else -1) ↔ w = (fun i => !thueMorse i) := by
+  have h := self_coding_iff_clone_thueMorse (k := 1) le_rfl hw h₀
+  simpa using h
+
+/-- **Characterization of the Thue–Morse word among words starting with $abba$.** Let
+$w = \ell_0 \ell_1 \ell_2 \cdots$ be an infinite word over $\{a, b\}$ that begins with $abba$ and in
+which both letters occur infinitely often, and let $r$ be its relative position function. Then
+there is an injective map $\sigma \colon \{a, b\} \to \mathbb{Z}$ with $r(n) = \sigma(\ell_{n-1})$
+for all $n \ge 1$ if and only if $w$ is the Thue–Morse word $t = abbabaab\cdots$ (the Thue–Morse
+sequence with $0$ read as $a$ and $1$ as $b$).
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Corollary 71
+(`jis-2025-25.1.5-cor-71`). -/
+public theorem relativePosition_isomorphic_iff_thueMorse {w : ℕ → Bool}
+    (hw : BothLettersInfinite w) (h₀ : w 0 = true) (h₁ : w 1 = false) (h₂ : w 2 = false)
+    (h₃ : w 3 = true) :
+    (∃ σ : Bool → ℤ, Function.Injective σ ∧ ∀ n, 1 ≤ n → relativePosition w n = σ (w (n - 1))) ↔
+      w = (fun i => !thueMorse i) := by
+  have hb1 : letterPosition w false 1 = 1 :=
+    (letterPosition_eq_iff hw.2 le_rfl 1).2 ⟨h₁, by simp [letterCount_succ, letterCount_zero, h₀]⟩
+  have hb2 : letterPosition w false 2 = 2 :=
+    (letterPosition_eq_iff hw.2 (by norm_num) 2).2
+      ⟨h₂, by simp [letterCount_succ, letterCount_zero, h₀, h₁]⟩
+  have ha2 : letterPosition w true 2 = 3 :=
+    (letterPosition_eq_iff hw.1 (by norm_num) 3).2
+      ⟨h₃, by simp [letterCount_succ, letterCount_zero, h₀, h₁, h₂]⟩
+  have hr2 : relativePosition w 2 = -1 := by
+    simp [relativePosition, hb2, ha2]
+  have hr1 : relativePosition w 1 = 1 := relativePosition_one_of_head_ab h₀ h₁
+  rw [← relativePosition_self_coding_iff_thueMorse hw h₀]
+  constructor
+  · rintro ⟨σ, -, hσ⟩ n hn
+    have hσt : σ true = 1 := by rw [← h₀, ← hσ 1 le_rfl, hr1]
+    have hσf : σ false = -1 := by
+      have := hσ 2 (by norm_num)
+      rw [show 2 - 1 = 1 by rfl, h₁, hr2] at this
+      exact this.symm
+    rw [hσ n hn]
+    cases w (n - 1) <;> simp [hσt, hσf]
+  · intro h
+    refine ⟨fun b => if b then 1 else -1, fun a b hab => ?_, h⟩
+    cases a <;> cases b <;> simp_all
+
+/-- **Characterization of the cloned Thue–Morse words by their relative positions.** Let $k > 1$
+be an integer, let $w = \ell_0 \ell_1 \ell_2 \cdots$ be an infinite word over $\{a, b\}$ that starts
+with $a$ and in which both letters occur infinitely often, and let $r$ be its relative position
+function. Then $r(n) = k$ when $\ell_{n-1} = a$ and $r(n) = -k$ when $\ell_{n-1} = b$, for all
+$n \ge 1$, if and only if $w = \varphi_k(t)$, the word whose letter at position $i$ is
+$t_{\lfloor i/k \rfloor}$, where $t = abbabaab\cdots$ is the Thue–Morse word (the Thue–Morse
+sequence with $0$ read as $a$ and $1$ as $b$).
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Theorem 72
+(`jis-2025-25.1.5-thm-72`). -/
+public theorem relativePosition_self_coding_iff_clone_thueMorse (k : ℕ) (hk : 1 < k)
+    {w : ℕ → Bool} (hw : BothLettersInfinite w) (h₀ : w 0 = true) :
+    (∀ n, 1 ≤ n → relativePosition w n = if w (n - 1) then (k : ℤ) else -k) ↔
+      w = fun i => !thueMorse (i / k) := by
+  exact self_coding_iff_clone_thueMorse hk.le hw h₀
+
+end
+
+end MetaMathlibExt
