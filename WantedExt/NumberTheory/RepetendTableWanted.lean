@@ -71,31 +71,34 @@ INTEGERS 25 (2025), Article A26. The `j`-th base-`B` digit of `m/n` is written
 `MetaMathlibExt.tsum_inv_pow_succ_lt` is proved in
 `MathlibExt.Analysis.Series.InversePowerTail`.
 
-`MetaMathlibExt.card_orderOf_eq_two_eq_two_pow_sub_one` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.repetend_block_sum_eq` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
 `MetaMathlibExt.repetend_digit_pow_mul_eq_of_mul_modEq_one` is proved in
 `MathlibExt.NumberTheory.RepetendTableClosed`.
 
 `MetaMathlibExt.repetend_last_column_inv_eq` is proved in
 `MathlibExt.NumberTheory.RepetendTableClosed`.
 
-`MetaMathlibExt.pow_mod_eq_sub_one_of_orderOf_eq` is proved in
+`MetaMathlibExt.card_orderOf_eq_two_eq_two_pow_sub_one` is proved in
+`MathlibExt.NumberTheory.RepetendTableClosed`.
+
+`MetaMathlibExt.repetend_block_sum_eq` is proved in
+`MathlibExt.NumberTheory.RepetendTableClosed`.
+
+`MetaMathlibExt.pow_add_half_mod_eq_and_digit_add` is proved in
 `MathlibExt.NumberTheory.RepetendTableClosed`.
 
 `MetaMathlibExt.pow_modEq_pow_of_modEq_six` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.pow_mod_eq_pow_mod_add_one_of_crt` is proved in
 `MathlibExt.NumberTheory.RepetendTableClosed`.
 
 `MetaMathlibExt.pow_mod_relations_of_orderOf_eq_six_mul` is proved in
 `MathlibExt.NumberTheory.RepetendTableClosed`.
 
 `MetaMathlibExt.repetend_digit_sub_mem_zero_n` is proved in
+`MathlibExt.NumberTheory.RepetendTableClosed`.
+
+`MetaMathlibExt.pow_mod_eq_sub_one_of_orderOf_eq` is proved in
+`MathlibExt.NumberTheory.RepetendTableClosed`.
+
+`MetaMathlibExt.pow_mod_eq_pow_mod_add_one_of_crt` is proved in
 `MathlibExt.NumberTheory.RepetendTableClosed`.
 
 `MetaMathlibExt.repetend_columns_eq_of_crt_sq` is proved in
@@ -107,13 +110,16 @@ INTEGERS 25 (2025), Article A26. The `j`-th base-`B` digit of `m/n` is written
 `MetaMathlibExt.repetend_columns_ne_of_card_eq_one_or_three` is proved in
 `MathlibExt.NumberTheory.RepetendTableClosed`.
 
-`MetaMathlibExt.pow_add_half_mod_eq_and_digit_add` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
 `MetaMathlibExt.repetend_columns_ne_of_card_two_of_three` is proved in
 `MathlibExt.NumberTheory.RepetendTableClosed`.
 
 `MetaMathlibExt.repetend_columns_ne_of_card_two_of_four` is proved in
+`MathlibExt.NumberTheory.RepetendTableClosed`.
+
+`MetaMathlibExt.pow_mod_eqs_of_orderOf_eq_six` is proved in
+`MathlibExt.NumberTheory.RepetendTableClosed`.
+
+`MetaMathlibExt.repetend_digit_diffs_of_orderOf_eq_six` is proved in
 `MathlibExt.NumberTheory.RepetendTableClosed`.
 -/
 
@@ -233,46 +239,6 @@ public theorem_wanted repetend_columns_ne_of_three_pow_of_six (k t : ℕ) (hk : 
     let B := (Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = 6
     ∀ i < 6, ∀ j < 6, i ≠ j →
       (B.val.map fun b => b ^ (i + 1) / n % b) ≠ B.val.map fun b => b ^ (j + 1) / n % b
-
-/-- **Powers of a base of order $6$ modulo $tp^k$.** Let $p$ be a prime with $p \equiv 1 \pmod 6$,
-let $k \ge 1$ and $t \in \{1, 2\}$ be natural numbers, and put $n = tp^k$. Let $b_1 < n$ be a
-natural number whose multiplicative order modulo $n$ is $6$, write $b_m = b_1^m \bmod n$, and put
-$H = 0$ if $t = 1$, $H = p^k$ if $t = 2$ and $b_1 < p^k$, and $H = -p^k$ if $t = 2$ and
-$b_1 \ge p^k$. Then $b_2 = b_1 - 1 + H$, $b_3 = n - 1$, $b_4 = n - b_1$ and
-$b_5 = n - b_1 + 1 - H$, and there is an integer $u$ with $b_1^2 = un + b_1 - 1 + H$,
-$b_2^2 = un - b_1 + (H + 2b_1 - 1)H$ and $b_1 b_2 = un - 1 + (b_1 + 1)H$.
-
-Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
-Article A26, Lemma 35 (`integers-2025-A26-lem-35`). -/
-public theorem_wanted pow_mod_eqs_of_orderOf_eq_six (p k t b₁ : ℕ) (hp : p.Prime) (hp6 : p % 6 = 1)
-    (hk : 0 < k) (ht : t = 1 ∨ t = 2) (hb₁ : b₁ < t * p ^ k)
-    (hb : orderOf (b₁ : ZMod (t * p ^ k)) = 6) :
-    let n := t * p ^ k
-    let H : ℤ := if t = 1 then 0 else if b₁ < p ^ k then (p ^ k : ℕ) else -((p ^ k : ℕ) : ℤ)
-    let c : ℕ → ℤ := fun j => ((b₁ ^ j % n : ℕ) : ℤ)
-    ∃ u : ℤ, c 2 = b₁ - 1 + H ∧ c 3 = n - 1 ∧ c 4 = n - b₁ ∧ c 5 = n - b₁ + 1 - H ∧
-      (b₁ : ℤ) ^ 2 = u * n + b₁ - 1 + H ∧ c 2 ^ 2 = u * n - b₁ + (H + 2 * b₁ - 1) * H ∧
-      b₁ * c 2 = u * n - 1 + (b₁ + 1) * H
-
-/-- **Digit differences between the rows $b_1$ and $b_1^5$ of the order-$6$ table.** Let
-$p \equiv 1 \pmod 6$ be prime, $k \ge 1$, $t \in \{1, 2\}$ and $n = t p^k$, and let $b_1 < n$
-have multiplicative order $6$ modulo $n$. Put $H = 0$ if $t = 1$, $H = p^k$ if $t = 2$ and
-$b_1 < p^k$, and $H = -p^k$ if $t = 2$ and $b_1 \ge p^k$. Let $b_5 = b_1^5 \bmod n$ and, for
-$i \ge 0$, $D_i = r_i(b_5) - r_i(b_1)$, where $r_i(c) = \lfloor c^{i+1}/n \rfloor \bmod c$. Then
-$D_0 = D_5 = 0$, $D_2 = n - b_1 - (b_1^2 \bmod n) = 1 - 2 b_1 + n - H$,
-$n D_1 = (n - H) D_2$, $D_3 = D_2$ and $n D_4 = H D_2$.
-
-Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
-Article A26, Lemma 36 (`integers-2025-A26-lem-36`). -/
-public theorem_wanted repetend_digit_diffs_of_orderOf_eq_six (p k t b₁ : ℕ) (hp : p.Prime)
-    (hp6 : p % 6 = 1) (hk : 0 < k) (ht : t = 1 ∨ t = 2) (hb₁ : b₁ < t * p ^ k)
-    (hb : orderOf (b₁ : ZMod (t * p ^ k)) = 6) :
-    let n := t * p ^ k
-    let H : ℤ := if t = 1 then 0 else if b₁ < p ^ k then (p ^ k : ℕ) else -((p ^ k : ℕ) : ℤ)
-    let b₅ := b₁ ^ 5 % n
-    let D : ℕ → ℤ := fun i => ((b₅ ^ (i + 1) / n % b₅ : ℕ) : ℤ) - (b₁ ^ (i + 1) / n % b₁ : ℕ)
-    D 0 = 0 ∧ D 5 = 0 ∧ D 2 = n - b₁ - (b₁ ^ 2 % n : ℕ) ∧ D 2 = 1 - 2 * b₁ + n - H ∧
-      n * D 1 = (n - H) * D 2 ∧ D 3 = D 2 ∧ n * D 4 = H * D 2
 
 /-- **Columns $0$ and $5$ of the order-$6$ repetend table of $t p^k$ differ.** Let $p$ be a prime
 with $p \equiv 1 \pmod 6$, let $k \ge 1$ and $t \in \{1, 2\}$, and put $n = t p^k$. Let the rows be
