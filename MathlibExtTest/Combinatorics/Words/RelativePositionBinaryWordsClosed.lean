@@ -77,3 +77,11 @@ info: 'MetaMathlibExt.relativePosition_self_coding_iff_clone_thueMorse' depends 
 -/
 #guard_msgs in
 #print axioms relativePosition_self_coding_iff_clone_thueMorse
+
+/--
+info: 'MetaMathlibExt.isEquilibriousWord_iff_deletion_iterate_prepend' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms isEquilibriousWord_iff_deletion_iterate_prepend

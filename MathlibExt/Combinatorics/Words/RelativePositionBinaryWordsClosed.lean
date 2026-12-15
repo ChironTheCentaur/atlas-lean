@@ -664,6 +664,175 @@ private theorem getD_of_append_eq {L M A : List Bool} (h : L ++ M = A) {s : ℕ 
   rw [← hA i (by rw [← h, List.length_append]; omega), ← h]
   simp [List.getD_eq_getElem?_getD, List.getElem?_append_left hi]
 
+/-! ### Deleting a letter from a word with a finite prefix -/
+
+/-- Deleting the first `α` from a word whose first letter is not `α`. -/
+private theorem deleteFirst_cons_ne {x : ℕ → Bool} {α : Bool} (hx : {i | x i = α}.Infinite)
+    (h0 : x 0 ≠ α) :
+    deleteFirst x α = Stream'.cons (x 0) (deleteFirst (Stream'.tail x) α) := by
+  have ht : {i | Stream'.tail x i = α}.Infinite := by
+    refine Set.infinite_of_forall_exists_gt fun a => ?_
+    obtain ⟨i, hi, hia⟩ := hx.exists_gt (a + 1)
+    exact ⟨i - 1, by
+      change x (i - 1 + 1) = α
+      rwa [show i - 1 + 1 = i by omega], by omega⟩
+  set q := letterPosition (Stream'.tail x) α 1 with hq
+  obtain ⟨hqv, hqc⟩ := (letterPosition_eq_iff ht le_rfl q).1 rfl
+  have hp : letterPosition x α 1 = q + 1 := by
+    refine (letterPosition_eq_iff hx le_rfl _).2 ⟨hqv, ?_⟩
+    rw [Nat.sub_self, letterCount_eq_zero_iff]
+    have hz := letterCount_eq_zero_iff.1 (show letterCount (Stream'.tail x) α q = 0 by
+      rw [hqc])
+    intro i hi
+    rcases i with _ | i
+    · cases hx0 : x 0 <;> cases α <;> simp_all
+    · exact hz i (by omega)
+  funext i
+  rcases i with _ | i
+  · simp [deleteFirst, hp, Stream'.cons]
+  · change (if i + 1 < letterPosition x α 1 then x (i + 1) else x (i + 1 + 1)) =
+      (if i < q then Stream'.tail x i else Stream'.tail x (i + 1))
+    rw [hp]
+    by_cases hiq : i < q
+    · simp only [show i + 1 < q + 1 by omega, hiq, ↓reduceIte]
+      rfl
+    · simp only [show ¬ i + 1 < q + 1 by omega, hiq, ↓reduceIte]
+      rfl
+
+private theorem deleteFirst_append_mem {w : ℕ → Bool} (hw : BothLettersInfinite w) {α : Bool}
+    {u : List Bool} (hu : α ∈ u) : deleteFirst (u ++ₛ w) α = u.erase α ++ₛ w := by
+  induction u with
+  | nil => simp at hu
+  | cons a u ih =>
+    by_cases ha : a = α
+    · subst ha
+      rw [List.erase_cons_head]
+      exact deleteFirst_of_head rfl
+    · have hu' : α ∈ u := by simpa [Ne.symm ha] using hu
+      have hinf : {i | ((a :: u) ++ₛ w) i = α}.Infinite := by
+        have := bothLettersInfinite_prepend (a :: u) hw
+        cases α
+        · exact this.2
+        · exact this.1
+      rw [List.erase_cons_tail (by simpa using ha)]
+      exact (deleteFirst_cons_ne hinf ha).trans (congrArg (Stream'.cons a) (ih hu'))
+
+private theorem deleteFirst_append_not_mem {w : ℕ → Bool} (hw : BothLettersInfinite w)
+    {α : Bool} {u : List Bool} (hu : α ∉ u) : deleteFirst (u ++ₛ w) α = u ++ₛ deleteFirst w α := by
+  induction u with
+  | nil => rfl
+  | cons a u ih =>
+    have ha : a ≠ α := fun h => hu (h ▸ List.mem_cons_self)
+    have hu' : α ∉ u := fun h => hu (List.mem_cons_of_mem a h)
+    have hinf : {i | ((a :: u) ++ₛ w) i = α}.Infinite := by
+      have := bothLettersInfinite_prepend (a :: u) hw
+      cases α
+      · exact this.2
+      · exact this.1
+    exact (deleteFirst_cons_ne hinf ha).trans (congrArg (Stream'.cons a) (ih hu'))
+
+private theorem count_true_add_count_false (u : List Bool) :
+    u.count true + u.count false = u.length := by
+  induction u with
+  | nil => rfl
+  | cons a u ih => cases a <;> simp <;> omega
+
+/-- `j` deletions remove `j` letters of each kind from a prefix that has that many. -/
+private theorem deletion_iterate_append {w : ℕ → Bool} (hw : BothLettersInfinite w) (j : ℕ) :
+    ∀ u : List Bool, j ≤ u.count true → j ≤ u.count false →
+      ∃ u' : List Bool, deletion^[j] (u ++ₛ w) = u' ++ₛ w ∧
+        u'.count true = u.count true - j ∧ u'.count false = u.count false - j := by
+  induction j with
+  | zero => exact fun u _ _ => ⟨u, rfl, rfl, rfl⟩
+  | succ j ih =>
+    intro u ht hf
+    have hfm : false ∈ u := List.count_pos_iff.1 (by omega)
+    have htm : true ∈ u.erase false :=
+      (List.mem_erase_of_ne (by simp)).2 (List.count_pos_iff.1 (by omega))
+    have hd : deletion (u ++ₛ w) = (u.erase false).erase true ++ₛ w := by
+      unfold deletion
+      rw [deleteFirst_append_mem hw hfm, deleteFirst_append_mem hw htm]
+    have c1 : ((u.erase false).erase true).count true = u.count true - 1 := by
+      simp
+    have c2 : ((u.erase false).erase true).count false = u.count false - 1 := by
+      simp
+    obtain ⟨u', h1, h2, h3⟩ := ih ((u.erase false).erase true) (by omega) (by omega)
+    refine ⟨u', ?_, by omega, by omega⟩
+    change deletion^[j] (deletion (u ++ₛ w)) = _
+    rw [hd, h1]
+
+/-- Deletions applied to a word that starts with a run of one letter shorten the run. -/
+private theorem deletion_iterate_replicate (β : Bool) (i : ℕ) :
+    ∀ (m : ℕ) (w : ℕ → Bool), BothLettersInfinite w → i ≤ m →
+      ∃ w', deletion^[i] (List.replicate m β ++ₛ w) = List.replicate (m - i) β ++ₛ w' := by
+  induction i with
+  | zero => exact fun m w _ _ => ⟨w, rfl⟩
+  | succ i ih =>
+    intro m w hw him
+    obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
+    have hstep : ∃ w', BothLettersInfinite w' ∧
+        deletion (List.replicate (m + 1) β ++ₛ w) = List.replicate m β ++ₛ w' := by
+      cases β
+      · refine ⟨deleteFirst w true, bothLettersInfinite_deleteFirst hw true, ?_⟩
+        unfold deletion
+        rw [deleteFirst_append_mem hw (by simp), List.replicate_succ, List.erase_cons_head,
+          deleteFirst_append_not_mem hw (by simp)]
+      · have hw' := bothLettersInfinite_deleteFirst hw false
+        refine ⟨deleteFirst w false, hw', ?_⟩
+        unfold deletion
+        rw [deleteFirst_append_not_mem hw (by simp), deleteFirst_append_mem hw' (by simp),
+          List.replicate_succ, List.erase_cons_head]
+    obtain ⟨w', hw', hd⟩ := hstep
+    obtain ⟨w'', h⟩ := ih m w' hw' (by omega)
+    refine ⟨w'', ?_⟩
+    change deletion^[i] (deletion _) = _
+    rw [hd, h]
+    congr 2
+    omega
+
+/-- A list with no letter `!β` is a run of `β`. -/
+private theorem eq_replicate_of_count_not {u : List Bool} {β : Bool} (h : u.count (!β) = 0) :
+    u = List.replicate (u.count β) β := by
+  induction u with
+  | nil => rfl
+  | cons a u ih =>
+    have ha : a = β := by
+      by_contra hab
+      obtain rfl : a = !β := by cases a <;> cases β <;> simp_all
+      simp at h
+    subst ha
+    have h' : u.count (!a) = 0 := by simpa using h
+    rw [List.count_cons_self, List.replicate_succ, ← ih h']
+
+private theorem count_map_fin (u : List Bool) :
+    (u.map fun x => if x then (0 : Fin 2) else 1).count 0 = u.count true ∧
+      (u.map fun x => if x then (0 : Fin 2) else 1).count 1 = u.count false := by
+  induction u with
+  | nil => simp
+  | cons a u ih => cases a <;> simp [ih.1, ih.2]
+
+/-- If a prefix of length `2k` has more than `k` letters `β`, then `k` deletions leave a word
+starting with `β`. -/
+private theorem deletion_iterate_head_of_lt {u : List Bool} {k : ℕ} {β : Bool}
+    (hu : u.count β + u.count (!β) = 2 * k) (hlt : k < u.count β) {w : ℕ → Bool}
+    (hw : BothLettersInfinite w) : deletion^[k] (u ++ₛ w) 0 = β := by
+  set s := u.count (!β)
+  have hst : s ≤ u.count true ∧ s ≤ u.count false := by
+    cases β <;> simp only [s, Bool.not_true, Bool.not_false] at hu ⊢ <;> omega
+  obtain ⟨u', h1, h2, h3⟩ := deletion_iterate_append hw s u hst.1 hst.2
+  have hc : u'.count (!β) = 0 ∧ u'.count β = u.count β - s := by
+    cases β <;> simp only [s, Bool.not_true, Bool.not_false] at h2 h3 ⊢ <;> omega
+  have hrep := eq_replicate_of_count_not hc.1
+  rw [hc.2] at hrep
+  obtain ⟨w', h⟩ := deletion_iterate_replicate β (k - s) (u.count β - s) w hw (by omega)
+  have e := Function.iterate_add_apply deletion (k - s) s (u ++ₛ w)
+  rw [Nat.sub_add_cancel (by omega : s ≤ k), h1, hrep, h] at e
+  refine (congrFun e 0).trans ?_
+  obtain ⟨n, hn⟩ : ∃ n, u.count β - s - (k - s) = n + 1 := ⟨_, (Nat.succ_pred_eq_of_pos
+    (by omega)).symm⟩
+  rw [hn, List.replicate_succ]
+  rfl
+
 end relativePositionBinaryWordsClosed
 
 open relativePositionBinaryWordsClosed
@@ -1028,6 +1197,55 @@ public theorem iccanobiF_fixed_points :
     have ha1 : letterPosition ([false, true] ++ₛ f) true 1 = 1 :=
       (letterPosition_eq_iff hw.1 le_rfl 1).2 ⟨rfl, rfl⟩
     simp [relativePosition, hb1, ha1]
+
+
+/-- **Prepending an equilibrious word is undone by deletion.** Let $u$ be a finite word in the
+letters $a$ and $b$ of length $2k$. Then $u$ is equilibrious, that is, $a$ and $b$ occur equally
+often in $u$, if and only if $D^k(uw) = w$ for every infinite binary word $w$ in which both
+letters occur infinitely often, where $D$ deletes the first $b$ and the first $a$ of a word.
+
+Here $a$ and $b$ play the roles of the letters $0$ and $1$ in the definition of equilibrious
+words.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Lemma 21
+(`jis-2025-25.1.5-lem-21`). -/
+public theorem isEquilibriousWord_iff_deletion_iterate_prepend (u : List Bool) {k : ℕ}
+    (hu : u.length = 2 * k) :
+    IsEquilibriousWord (u.map fun x => if x then 0 else 1) ↔
+      ∀ w, BothLettersInfinite w → deletion^[k] (u ++ₛ w) = w := by
+  have hc := count_true_add_count_false u
+  unfold IsEquilibriousWord
+  rw [(count_map_fin u).1, (count_map_fin u).2]
+  constructor
+  · intro heq w hw
+    obtain ⟨u', h1, h2, h3⟩ := deletion_iterate_append hw k u (by omega) (by omega)
+    have hnil : u' = [] := by
+      have := count_true_add_count_false u'
+      exact List.eq_nil_of_length_eq_zero (by omega)
+    rw [h1, hnil]
+    rfl
+  · intro H
+    by_contra hne
+    rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
+    · have hw : BothLettersInfinite fun i => decide (i % 2 = 0) :=
+        bothLettersInfinite_of_dimers fun m => by
+          have h1 : (2 * m + 1) % 2 = 1 := by omega
+          have h2 : (2 * m) % 2 = 0 := by omega
+          simp [h1, h2]
+      have h := deletion_iterate_head_of_lt (β := false) (u := u) (k := k)
+        (by simp only [Bool.not_false]; omega) (by omega) hw
+      rw [H _ hw] at h
+      simp at h
+    · have hw : BothLettersInfinite fun i => decide (i % 2 = 1) :=
+        bothLettersInfinite_of_dimers fun m => by
+          have h1 : (2 * m + 1) % 2 = 1 := by omega
+          have h2 : (2 * m) % 2 = 0 := by omega
+          simp [h1, h2]
+      have h := deletion_iterate_head_of_lt (β := true) (u := u) (k := k)
+        (by simp only [Bool.not_true]; omega) (by omega) hw
+      rw [H _ hw] at h
+      simp at h
 
 end
 
