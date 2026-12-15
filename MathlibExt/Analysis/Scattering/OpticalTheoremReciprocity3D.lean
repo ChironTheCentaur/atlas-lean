@@ -55,6 +55,7 @@ open scoped ENNReal ComplexConjugate RealInnerProductSpace
 open MathlibExt.Analysis.Scattering.DiffractionTomographyConvergence
 open MathlibExt.Analysis.Scattering.HelmholtzVolumeScattering
 open MathlibExt.Analysis.Scattering.MultiAngleFarFieldTomography
+open MathlibExt.Analysis.Scattering.SuperEwaldWitnesses
 open ContinuousLinearMap
 
 /-! ### Section 1: Kernel symmetry and product integrability -/
@@ -336,7 +337,8 @@ theorem isRecipSymm_sum {X : Set R3} {hX : MeasurableSet X} {R : ℝ}
   induction n with
   | zero =>
     intro f g
-    rw [Finset.sum_range_zero, zero_apply, zero_apply, recipPairing_zero_right, recipPairing_comm, recipPairing_zero_right]
+    rw [Finset.sum_range_zero, zero_apply, zero_apply, recipPairing_zero_right, recipPairing_comm,
+      recipPairing_zero_right]
   | succ n ih =>
     rw [Finset.sum_range_succ]
     exact isRecipSymm_add hXsub ih (hT n)
@@ -681,6 +683,121 @@ theorem im_farField_forward_eq (k : ℝ) {X : Set R3} {hX : MeasurableSet X}
     Complex.im_ofReal_mul, im_integral_eta_normSq hXsub η u, hQim]
   ring
 
+/-- **Lossless optical theorem:** if `Im η = 0` a.e. on `X`, the extinction is pure radiation,
+`Im u_∞(d, d) = (k⁴ / 4π) ∫_X ∫_X ψ(x) Im G_k(x - y) conj ψ(y)`. -/
+theorem im_farField_forward_eq_of_lossless (k : ℝ) {X : Set R3} {hX : MeasurableSet X}
+    {R : ℝ} (hR : 0 < R) (hXsub : X ⊆ Metric.closedBall (0 : R3) R)
+    (η : SupportedL2 X hX) {d : R3} {u : LInfR3 X}
+    (hu : u = incidentPlaneWave k d X + helmholtzVolumeOp k hX hR hXsub η u)
+    (hη : ∀ᵐ x ∂((volume : Measure R3).restrict X), ((η : L2R 3) x).im = 0) :
+    (farFieldAmplitude3D k η u d).im =
+      k ^ 4 / (4 * Real.pi) * (radiationForm k X fun x => (η : L2R 3) x * u x).re := by
+  rw [im_farField_forward_eq k hR hXsub η hu]
+  have h0 : ∫ x in X, ((η : L2R 3) x).im * ‖u x‖ ^ 2 = 0 := by
+    rw [← integral_zero R3 ℝ]
+    refine integral_congr_ae ?_
+    filter_upwards [hη] with x hx
+    rw [hx, zero_mul]
+  rw [h0]
+  ring
+
+/-- **Passive optical inequality:** if `Im η ≥ 0` a.e. on `X`, the extinction dominates the
+radiated power, `Im u_∞(d, d) ≥ (k⁴ / 4π) ∫_X ∫_X ψ(x) Im G_k(x - y) conj ψ(y)`. -/
+theorem im_farField_forward_ge_of_passive (k : ℝ) {X : Set R3} {hX : MeasurableSet X}
+    {R : ℝ} (hR : 0 < R) (hXsub : X ⊆ Metric.closedBall (0 : R3) R)
+    (η : SupportedL2 X hX) {d : R3} {u : LInfR3 X}
+    (hu : u = incidentPlaneWave k d X + helmholtzVolumeOp k hX hR hXsub η u)
+    (hη : ∀ᵐ x ∂((volume : Measure R3).restrict X), 0 ≤ ((η : L2R 3) x).im) :
+    k ^ 4 / (4 * Real.pi) * (radiationForm k X fun x => (η : L2R 3) x * u x).re ≤
+      (farFieldAmplitude3D k η u d).im := by
+  rw [im_farField_forward_eq k hR hXsub η hu]
+  have h0 : 0 ≤ ∫ x in X, ((η : L2R 3) x).im * ‖u x‖ ^ 2 := by
+    refine integral_nonneg_of_ae ?_
+    filter_upwards [hη] with x hx
+    positivity
+  have hc : 0 ≤ k ^ 2 / (4 * Real.pi) := by positivity
+  have hsplit : k ^ 2 / (4 * Real.pi) *
+      ((∫ x in X, ((η : L2R 3) x).im * ‖u x‖ ^ 2) +
+        k ^ 2 * (radiationForm k X fun x => (η : L2R 3) x * u x).re) =
+      k ^ 2 / (4 * Real.pi) * (∫ x in X, ((η : L2R 3) x).im * ‖u x‖ ^ 2) +
+        k ^ 4 / (4 * Real.pi) * (radiationForm k X fun x => (η : L2R 3) x * u x).re := by ring
+  rw [hsplit]
+  linarith [mul_nonneg hc h0]
+
 end OpticalTheorem
+
+/-! ### Section 6: Constructive ball witness -/
+
+section BallWitness
+
+theorem measurableSet_unitBall : MeasurableSet (Metric.closedBall (0 : R3) 1) :=
+  measurableSet_closedBall
+
+/-- Subcritical Neumann solvability: if `‖V_{k,X}(η)‖ < 1`, every incidence `d` has a unique
+Lippmann–Schwinger solution. -/
+theorem exists_unique_solution_of_norm_lt_one (k : ℝ) {X : Set R3} {hX : MeasurableSet X}
+    {R : ℝ} (hR : 0 < R) (hXsub : X ⊆ Metric.closedBall (0 : R3) R)
+    (η : SupportedL2 X hX) (hV : ‖helmholtzVolumeOp k hX hR hXsub η‖ < 1) :
+    ∃ sol : R3 → LInfR3 X,
+      (∀ d : R3, sol d = incidentPlaneWave k d X + helmholtzVolumeOp k hX hR hXsub η (sol d)) ∧
+      (∀ (d : R3) (u : LInfR3 X),
+        u = incidentPlaneWave k d X + helmholtzVolumeOp k hX hR hXsub η u → u = sol d) := by
+  set V := helmholtzVolumeOp k hX hR hXsub η
+  set W := Units.oneSub V hV
+  have hW : (W : LInfR3 X →L[ℂ] LInfR3 X) = 1 - V := Units.val_oneSub V hV
+  refine ⟨fun d => (↑W⁻¹ : LInfR3 X →L[ℂ] LInfR3 X) (incidentPlaneWave k d X), ?_, ?_⟩
+  · intro d
+    have h1 : (1 - V) ((↑W⁻¹ : LInfR3 X →L[ℂ] LInfR3 X) (incidentPlaneWave k d X)) =
+        incidentPlaneWave k d X := by
+      rw [← hW, ← mul_apply_eq_comp, Units.mul_inv, one_apply_eq_self]
+    rw [sub_apply, one_apply_eq_self] at h1
+    change (↑W⁻¹ : LInfR3 X →L[ℂ] LInfR3 X) (incidentPlaneWave k d X) = _
+    conv_lhs => rw [← sub_add_cancel ((↑W⁻¹ : LInfR3 X →L[ℂ] LInfR3 X)
+      (incidentPlaneWave k d X)) (V ((↑W⁻¹ : LInfR3 X →L[ℂ] LInfR3 X)
+        (incidentPlaneWave k d X))), h1]
+  · intro d u hu
+    have h1 : (W : LInfR3 X →L[ℂ] LInfR3 X) u = incidentPlaneWave k d X := by
+      rw [hW, sub_apply, one_apply_eq_self, sub_eq_iff_eq_add]
+      exact hu
+    change u = (↑W⁻¹ : LInfR3 X →L[ℂ] LInfR3 X) (incidentPlaneWave k d X)
+    rw [← h1, ← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self]
+
+/-- **Constructive ball witness:** on the unit ball `X = closedBall 0 1`, for every real `k` there
+is a strictly nonzero contrast `η ∈ L²_X` such that for every incidence `d` the 3D outgoing
+Lippmann–Schwinger equation has a unique solution `u_d`, the family obeys far-field reciprocity
+`u_∞(θ̂, d) = u_∞(-d, -θ̂)` for all `d, θ̂`, and the optical-theorem energy identity for all `d`. -/
+theorem exists_ball_reciprocity_witness (k : ℝ) :
+    ∃ (η : SupportedL2 (Metric.closedBall (0 : R3) 1) measurableSet_unitBall)
+      (sol : R3 → LInfR3 (Metric.closedBall (0 : R3) 1)),
+      η ≠ 0 ∧
+      (∀ d : R3, sol d = incidentPlaneWave k d (Metric.closedBall (0 : R3) 1) +
+        helmholtzVolumeOp k measurableSet_unitBall one_pos (Set.Subset.refl _) η (sol d)) ∧
+      (∀ (d : R3) (u : LInfR3 (Metric.closedBall (0 : R3) 1)),
+        u = incidentPlaneWave k d (Metric.closedBall (0 : R3) 1) +
+          helmholtzVolumeOp k measurableSet_unitBall one_pos (Set.Subset.refl _) η u →
+        u = sol d) ∧
+      (∀ d θ : R3, farFieldAmplitude3D k η (sol d) θ = farFieldAmplitude3D k η (sol (-θ)) (-d)) ∧
+      (∀ d : R3, (farFieldAmplitude3D k η (sol d) d).im =
+        k ^ 2 / (4 * Real.pi) *
+          ((∫ x in Metric.closedBall (0 : R3) 1, ((η : L2R 3) x).im * ‖sol d x‖ ^ 2) +
+            k ^ 2 * (radiationForm k (Metric.closedBall (0 : R3) 1)
+              fun x => (η : L2R 3) x * sol d x).re)) := by
+  have hXpos : 0 < volume (Metric.closedBall (0 : R3) 1) := by
+    rw [volume_closedBall_R3 _ zero_le_one]
+    exact ENNReal.ofReal_pos.mpr (by positivity)
+  have hXfin : volume (Metric.closedBall (0 : R3) 1) ≠ ⊤ := measure_closedBall_lt_top.ne
+  obtain ⟨η, hη_ne, -, hη_bd⟩ := exists_nonzero_scaled_below
+    (supportedIndicator _ measurableSet_unitBall hXfin)
+    (norm_supportedIndicator_pos _ measurableSet_unitBall hXpos hXfin)
+    (by positivity : 0 ≤ k ^ 2 * Real.sqrt (1 / (2 * Real.pi))) one_pos
+  have hV := (norm_helmholtzVolumeOp_le k measurableSet_unitBall one_pos (Set.Subset.refl _)
+    η).trans_lt hη_bd
+  obtain ⟨sol, hsol, huniq⟩ :=
+    exists_unique_solution_of_norm_lt_one k one_pos (Set.Subset.refl _) η hV
+  exact ⟨η, sol, hη_ne, hsol, huniq,
+    fun d θ => farField_reciprocity k one_pos (Set.Subset.refl _) η (hsol d) (hsol (-θ)),
+    fun d => im_farField_forward_eq k one_pos (Set.Subset.refl _) η (hsol d)⟩
+
+end BallWitness
 
 end MathlibExt.Analysis.Scattering.OpticalTheoremReciprocity3D
