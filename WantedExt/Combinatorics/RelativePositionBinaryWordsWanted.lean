@@ -64,49 +64,6 @@ namespace MetaMathlibExt
 
 @[expose] public section
 
-/-- **Periodicity of a word and of the gaps between occurrences of its letters.** Let
-$w = w_0 w_1 w_2 \cdots$ be an infinite binary word over $\{a, b\}$ that starts with $a$ and in
-which both letters occur infinitely often. Let $p_\alpha(n)$ be the position (counted from $0$)
-of the $n$-th occurrence of the letter $\alpha$ in $w$, and $\Delta p_\alpha(n) =
-p_\alpha(n+1) - p_\alpha(n)$. Call a sequence $s$ periodic if there is $q > 0$ with
-$s(n + q) = s(n)$ for all $n \ge 1$. The following are equivalent: $w$ is periodic, that is,
-$w_{i+q} = w_i$ for some $q > 0$ and all $i \ge 0$; $\Delta p_a$ is periodic; $\Delta p_a$ and
-$\Delta p_b$ are both periodic. Moreover, if $w = u^\omega$ for a nonempty finite word $u$ with
-$k$ letters $a$ and $j$ letters $b$, then $\Delta p_a(n + k) = \Delta p_a(n)$ and
-$\Delta p_b(n + j) = \Delta p_b(n)$ for all $n \ge 1$.
-
-Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
-Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Lemma 16
-(`jis-2025-25.1.5-lem-16`). -/
-public theorem_wanted periodic_iff_letterPosition_diff_periodic {w : ℕ → Bool}
-    (hw : BothLettersInfinite w) (h₀ : w 0 = true) :
-    let dpa := fun n => letterPosition w true (n + 1) - letterPosition w true n
-    let dpb := fun n => letterPosition w false (n + 1) - letterPosition w false n
-    let Per := fun f : ℕ → ℕ => ∃ q, 0 < q ∧ ∀ n, 1 ≤ n → f (n + q) = f n
-    ((∃ q, 0 < q ∧ ∀ i, w (i + q) = w i) ↔ Per dpa) ∧ (Per dpa ↔ Per dpa ∧ Per dpb) ∧
-      ∀ u : List Bool, 0 < u.length → (∀ i, w i = u.getD (i % u.length) false) →
-        (∀ n, 1 ≤ n → dpa (n + u.count true) = dpa n) ∧
-          ∀ n, 1 ≤ n → dpb (n + u.count false) = dpb n
-
-/-- **Periodicity of the gaps between the $b$'s.** Let $w$ be an infinite binary word over the
-letters $a$ and $b$ in which both letters occur infinitely often, let $p_b(n)$ be the position
-(counting from $0$) of the $n$-th $b$ in $w$, and let $\Delta p_b(n) = p_b(n+1) - p_b(n)$. Let
-$D_a$ delete the first $a$ of a word, and let $v = D_a^{p_b(1)}(w)$, the word $w$ with its initial
-run of $a$'s deleted. Then there is $q > 0$ with $\Delta p_b(n + q) = \Delta p_b(n)$ for all
-$n \ge 1$ if and only if there is $q > 0$ such that, for every $i \ge 0$, the letters of $v$ at
-positions $i + q$ and $i$ are equal.
-
-Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
-Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Lemma 19
-(`jis-2025-25.1.5-lem-19`). -/
-public theorem_wanted letterPosition_diff_periodic_iff_deleteFirst_periodic {w : ℕ → Bool}
-    (hw : BothLettersInfinite w) :
-    (∃ q, 0 < q ∧ ∀ n, 1 ≤ n → letterPosition w false (n + q + 1) - letterPosition w false (n + q) =
-        letterPosition w false (n + 1) - letterPosition w false n) ↔
-      ∃ q, 0 < q ∧ ∀ i,
-        (fun v => deleteFirst v true)^[letterPosition w false 1] w (i + q) =
-          (fun v => deleteFirst v true)^[letterPosition w false 1] w i
-
 open Filter Topology in
 /-- **The frequency of $b$ from the growth of the relative position.** Let $w$ be an infinite
 binary word in which both letters $a$ and $b$ occur infinitely often, let $r$ be its relative
