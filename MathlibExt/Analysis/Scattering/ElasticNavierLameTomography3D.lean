@@ -770,4 +770,85 @@ theorem D10 (f : Sm) : D 1 (D 0 f) = D 0 (D 1 f) := D_comm 1 0 f
 theorem D20 (f : Sm) : D 2 (D 0 f) = D 0 (D 2 f) := D_comm 2 0 f
 theorem D21 (f : Sm) : D 2 (D 1 f) = D 1 (D 2 f) := D_comm 2 1 f
 
+/-- Smooth vector fields. -/
+abbrev SmV := Fin 3 → Sm
+
+/-- Laplacian on smooth fields. -/
+def lapS (f : Sm) : Sm := D 0 (D 0 f) + D 1 (D 1 f) + D 2 (D 2 f)
+
+/-- Divergence on smooth vector fields. -/
+def divS (u : SmV) : Sm := D 0 (u 0) + D 1 (u 1) + D 2 (u 2)
+
+/-- Curl on smooth vector fields. -/
+def curlS (u : SmV) : SmV :=
+  ![D 1 (u 2) - D 2 (u 1), D 2 (u 0) - D 0 (u 2), D 0 (u 1) - D 1 (u 0)]
+
+/-- Navier–Lamé operator on smooth vector fields. -/
+def LS (lam mu rho freq : ℝ) (u : SmV) : SmV := fun i =>
+  (mu : ℂ) • lapS (u i) + ((lam + mu : ℝ) : ℂ) • D i (divS u) + ((rho * freq ^ 2 : ℝ) : ℂ) • u i
+
+theorem coe_lapS (f : Sm) : ((lapS f : Sm) : R3 → ℂ) = lap f := by
+  funext x; simp [lapS, lap, Fin.sum_univ_three]
+
+theorem coe_divS (u : SmV) : ((divS u : Sm) : R3 → ℂ) = div (fun i => (u i : R3 → ℂ)) := by
+  funext x; simp [divS, div, Fin.sum_univ_three]
+
+/-- `LS` is the pointwise Navier–Lamé operator `navierLame` restricted to smooth fields. -/
+theorem coe_LS (lam mu rho freq : ℝ) (u : SmV) (i : Fin 3) :
+    ((LS lam mu rho freq u i : Sm) : R3 → ℂ) =
+      navierLame lam mu rho freq (fun j => (u j : R3 → ℂ)) i := by
+  funext x
+  simp only [LS, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply, coe_D,
+    smul_eq_mul, navierLame, coe_lapS, ← coe_divS]
+
+/-- `Δuᵢ = ∂ᵢ(∇·u) − (∇×∇×u)ᵢ`. -/
+theorem lapS_eq (u : SmV) (i : Fin 3) : lapS (u i) = D i (divS u) - curlS (curlS u) i := by
+  fin_cases i <;>
+    simp [lapS, divS, curlS, map_add, map_sub, D10, D20, D21] <;> abel
+
+theorem curlS_grad (a : ℂ) (f : Sm) : curlS (fun i => a • D i f) = 0 := by
+  funext i
+  fin_cases i <;> simp [curlS, map_smul, D10, D20, D21]
+
+theorem divS_curlS (u : SmV) : divS (curlS u) = 0 := by
+  simp [divS, curlS, map_sub, D10, D20, D21]
+
+theorem D_lapS (i : Fin 3) (f : Sm) : D i (lapS f) = lapS (D i f) := by
+  fin_cases i <;> simp [lapS, map_add, D10, D20, D21]
+
+theorem curlS_lapS (u : SmV) (i : Fin 3) :
+    curlS (fun j => lapS (u j)) i = lapS (curlS u i) := by
+  fin_cases i <;> simp [curlS, lapS, map_add, map_sub, D10, D20, D21] <;> abel
+
+theorem curlS_comb (a b : ℂ) (v w : SmV) (i : Fin 3) :
+    curlS (fun j => a • v j + b • w j) i = a • curlS v i + b • curlS w i := by
+  fin_cases i <;> simp [curlS, map_add, map_smul, smul_sub] <;> abel
+
+theorem curlS_zero (i : Fin 3) : curlS (0 : SmV) i = 0 := by
+  fin_cases i <;> simp [curlS]
+
+theorem lapS_smul (a : ℂ) (f : Sm) : lapS (a • f) = a • lapS f := by
+  simp [lapS, map_smul, smul_add]
+
+theorem lapS_add (f g : Sm) : lapS (f + g) = lapS f + lapS g := by
+  simp only [lapS, map_add]; abel
+
+/-- **Divergence of the Navier–Lamé operator**: `∇·(Lu) = (λ+2μ) Δ(∇·u) + ρϖ² ∇·u`. -/
+theorem divS_LS (lam mu rho freq : ℝ) (u : SmV) :
+    divS (LS lam mu rho freq u) =
+      ((lam + 2 * mu : ℝ) : ℂ) • lapS (divS u) + ((rho * freq ^ 2 : ℝ) : ℂ) • divS u := by
+  simp only [divS, LS, lapS, map_add, map_smul, D10, D20, D21]
+  push_cast
+  module
+
+/-- **Curl of the Navier–Lamé operator**: `∇×(Lu) = μ Δ(∇×u) + ρϖ² ∇×u`. -/
+theorem curlS_LS (lam mu rho freq : ℝ) (u : SmV) (i : Fin 3) :
+    curlS (LS lam mu rho freq u) i =
+      (mu : ℂ) • lapS (curlS u i) + ((rho * freq ^ 2 : ℝ) : ℂ) • curlS u i := by
+  fin_cases i <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, curlS, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, LS, lapS,
+      divS, map_add, map_sub, map_smul, D10, D20, D21] <;>
+    module
+
 end MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D
