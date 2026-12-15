@@ -472,4 +472,215 @@ theorem farField_bornIterate_reciprocity (k : ℝ) {X : Set R3} {hX : Measurable
 
 end Reciprocity
 
+/-! ### Section 4: Passive energy sign law -/
+
+section EnergySign
+
+/-- Absorbed power `k² ∫_X Im η |u|²` of a field `u` in the medium `η`. -/
+def absorbedPower (k : ℝ) {X : Set R3} {hX : MeasurableSet X} (η : SupportedL2 X hX)
+    (u : LInfR3 X) : ℝ :=
+  k ^ 2 * ∫ x in X, ((η : L2R 3) x).im * ‖u x‖ ^ 2
+
+/-- **Passive energy sign law:** `Im η ≥ 0` a.e. on `X` makes the dissipation nonnegative. -/
+theorem absorbedPower_nonneg (k : ℝ) {X : Set R3} {hX : MeasurableSet X}
+    (η : SupportedL2 X hX) (u : LInfR3 X)
+    (hη : ∀ᵐ x ∂((volume : Measure R3).restrict X), 0 ≤ ((η : L2R 3) x).im) :
+    0 ≤ absorbedPower k η u := by
+  unfold absorbedPower
+  refine mul_nonneg (sq_nonneg k) (integral_nonneg_of_ae ?_)
+  filter_upwards [hη] with x hx
+  positivity
+
+/-- The absorbed power is the imaginary part of the self-pairing `∫_X η |u|²`. -/
+theorem im_integral_eta_normSq {X : Set R3} {hX : MeasurableSet X} {R : ℝ}
+    (hXsub : X ⊆ Metric.closedBall (0 : R3) R) (η : SupportedL2 X hX) (u : LInfR3 X) :
+    (∫ x in X, (η : L2R 3) x * (conj (u x) * u x)).im =
+      ∫ x in X, ((η : L2R 3) x).im * ‖u x‖ ^ 2 := by
+  have hint : Integrable (fun x => (η : L2R 3) x * (conj (u x) * u x))
+      ((volume : Measure R3).restrict X) := by
+    refine integrable_eta_mul hXsub η (C := ‖u‖ * ‖u‖)
+      ((Complex.continuous_conj.comp_aestronglyMeasurable (Lp.aestronglyMeasurable u)).mul
+        (Lp.aestronglyMeasurable u)) ?_
+    filter_upwards [norm_coeFn_le_ae u] with x hx
+    rw [norm_mul, Complex.norm_conj]
+    exact mul_le_mul hx hx (norm_nonneg _) (norm_nonneg _)
+  have h := integral_im hint
+  simp only [RCLike.im_to_complex] at h
+  rw [← h]
+  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+  simp only
+  rw [Complex.conj_mul', ← Complex.ofReal_pow, Complex.im_mul_ofReal]
+
+end EnergySign
+
+/-! ### Section 5: The 3D optical theorem (forward-scattering energy identity) -/
+
+section OpticalTheorem
+
+/-- Radiation form `∫_X ∫_X ψ(x) Im G_k(x - y) conj ψ(y)` (the total scattered power up to the
+factor `k⁴ / 4π`; it equals `(4π / k⁴) (k / 4π) ∫_{S²} |u_∞|²` by Funk–Hecke). -/
+def radiationForm (k : ℝ) (X : Set R3) (ψ : R3 → ℂ) : ℂ :=
+  ∫ x in X, ∫ y in X, ψ x * (((helmholtzGreen3D k (x - y)).im : ℂ) * conj (ψ y))
+
+theorem integrable_conj_of_integrable {μ : Measure R3} {f : R3 → ℂ} (hf : Integrable f μ) :
+    Integrable (fun x => conj (f x)) μ :=
+  memLp_one_iff_integrable.mp (memLp_one_iff_integrable.mpr hf).star
+
+theorem conj_planeWaveFun (k : ℝ) (d y : R3) :
+    conj (planeWaveFun k d y) = Complex.exp (-(Complex.I * (k : ℂ) * (⟪y, d⟫ : ℂ))) := by
+  unfold planeWaveFun
+  rw [← Complex.exp_conj]
+  congr 1
+  simp only [map_mul, Complex.conj_I, Complex.conj_ofReal]
+  ring
+
+/-- Polarization of the double form: if `Q = ∫∫ ψ(x) conj G(x-y) conj ψ(y)`, then
+`Im Q = - radiationForm`, so the radiation form is real. -/
+theorem radiationForm_eq_neg_im (k : ℝ) {X : Set R3} (hX : MeasurableSet X)
+    {R : ℝ} (hR : 0 < R) (hXsub : X ⊆ Metric.closedBall (0 : R3) R) {ψ : R3 → ℂ}
+    (hψ1 : Integrable ψ ((volume : Measure R3).restrict X))
+    (hψ2 : MemLp ψ 2 ((volume : Measure R3).restrict X)) :
+    radiationForm k X ψ = -(((∫ x in X, ∫ y in X,
+      ψ x * (conj (helmholtzGreen3D k (x - y)) * conj (ψ y))).im : ℝ) : ℂ) := by
+  set μX : Measure R3 := (volume : Measure R3).restrict X
+  set G : R3 → ℂ := helmholtzGreen3D k
+  have hGm : Measurable G := measurable_helmholtzGreen3D k
+  have hψc1 : Integrable (fun x => conj (ψ x)) μX := integrable_conj_of_integrable hψ1
+  have hψc2 : MemLp (fun x => conj (ψ x)) 2 μX := hψ2.star
+  set Q := ∫ x in X, ∫ y in X, ψ x * (conj (G (x - y)) * conj (ψ y))
+  set A := ∫ x in X, ∫ y in X, ψ x * (G (x - y) * conj (ψ y))
+  -- integrability of the three kernels on `X × X`
+  have hIQ := integrable_kernel_prod k hX hR hXsub (K := fun z => conj (G z))
+    (Complex.continuous_conj.measurable.comp hGm) (fun z => (Complex.norm_conj _).le) hψ1 hψc2
+  have hIA := integrable_kernel_prod k hX hR hXsub (K := G) hGm (fun z => le_rfl) hψ1 hψc2
+  have hIB := integrable_kernel_prod k hX hR hXsub (K := fun z => ((G z).im : ℂ))
+    (Complex.measurable_ofReal.comp (Complex.measurable_im.comp hGm))
+    (fun z => by rw [Complex.norm_real, Real.norm_eq_abs]; exact Complex.abs_im_le_norm _)
+    hψ1 hψc2
+  have hIA' := integrable_kernel_prod k hX hR hXsub (K := G) hGm (fun z => le_rfl) hψc1 hψ2
+  -- `Q = A - 2 i B`
+  have hQAB : Q = A - 2 * Complex.I * radiationForm k X ψ := by
+    simp only [Q, A, radiationForm]
+    rw [← integral_prod _ hIQ, ← integral_prod _ hIA, ← integral_prod _ hIB,
+      ← integral_const_mul, ← integral_sub hIA (hIB.const_mul _)]
+    refine integral_congr_ae (Eventually.of_forall fun z => ?_)
+    simp only
+    have hc : conj (G (z.1 - z.2)) = G (z.1 - z.2) - 2 * Complex.I * ((G (z.1 - z.2)).im : ℂ) := by
+      apply Complex.ext <;> simp
+      ring
+    rw [hc]
+    ring
+  -- `conj Q = A`
+  have hQA : conj Q = A := by
+    simp only [Q, A]
+    rw [← integral_conj]
+    simp_rw [← integral_conj]
+    have hsw := integral_integral_swap
+      (f := fun x y => conj (ψ x) * (G (x - y) * ψ y)) hIA'
+    simp only [map_mul, Complex.conj_conj]
+    rw [hsw]
+    refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+    refine integral_congr_ae (Eventually.of_forall fun y => ?_)
+    simp only [G]
+    rw [helmholtzGreen3D_sub_comm k y x]
+    ring
+  -- conclude
+  have h2 : (2 * Complex.I) * radiationForm k X ψ = A - Q := by rw [hQAB]; ring
+  have hAQ : A - Q = conj Q - Q := by rw [hQA]
+  have hsub : conj Q - Q = -(2 * Complex.I) * ((Q.im : ℝ) : ℂ) := by
+    apply Complex.ext <;> simp
+    ring
+  have h2ne : (2 * Complex.I) ≠ 0 := by simp
+  have := h2.trans (hAQ.trans hsub)
+  calc radiationForm k X ψ = ((2 * Complex.I)⁻¹ * (2 * Complex.I)) * radiationForm k X ψ := by
+        rw [inv_mul_cancel₀ h2ne, one_mul]
+    _ = (2 * Complex.I)⁻¹ * (-(2 * Complex.I) * ((Q.im : ℝ) : ℂ)) := by rw [mul_assoc, this]
+    _ = -((Q.im : ℝ) : ℂ) := by field_simp
+
+/-- The radiation form of an `L¹ ∩ L²` density is real. -/
+theorem radiationForm_im_eq_zero (k : ℝ) {X : Set R3} (hX : MeasurableSet X)
+    {R : ℝ} (hR : 0 < R) (hXsub : X ⊆ Metric.closedBall (0 : R3) R) {ψ : R3 → ℂ}
+    (hψ1 : Integrable ψ ((volume : Measure R3).restrict X))
+    (hψ2 : MemLp ψ 2 ((volume : Measure R3).restrict X)) :
+    (radiationForm k X ψ).im = 0 := by
+  rw [radiationForm_eq_neg_im k hX hR hXsub hψ1 hψ2]
+  simp
+
+/-- **3D optical theorem (forward-scattering energy identity):** if `u` solves the outgoing
+Lippmann–Schwinger equation with incidence `d`, then with `ψ = η u`,
+`Im u_∞(d, d) = (k² / 4π) (∫_X Im η |u|² + k² ∫_X ∫_X ψ(x) Im G_k(x - y) conj ψ(y))`.
+Extinction (`Im` of forward amplitude) = absorption + radiated power. -/
+theorem im_farField_forward_eq (k : ℝ) {X : Set R3} {hX : MeasurableSet X}
+    {R : ℝ} (hR : 0 < R) (hXsub : X ⊆ Metric.closedBall (0 : R3) R)
+    (η : SupportedL2 X hX) {d : R3} {u : LInfR3 X}
+    (hu : u = incidentPlaneWave k d X + helmholtzVolumeOp k hX hR hXsub η u) :
+    (farFieldAmplitude3D k η u d).im =
+      k ^ 2 / (4 * Real.pi) *
+        ((∫ x in X, ((η : L2R 3) x).im * ‖u x‖ ^ 2) +
+          k ^ 2 * (radiationForm k X fun x => (η : L2R 3) x * u x).re) := by
+  set μX : Measure R3 := (volume : Measure R3).restrict X
+  set V := helmholtzVolumeOp k hX hR hXsub η
+  set ψ : R3 → ℂ := fun x => (η : L2R 3) x * u x
+  set G : R3 → ℂ := helmholtzGreen3D k
+  have hψ1 : Integrable ψ μX :=
+    integrable_eta_mul hXsub η (C := ‖u‖) (Lp.aestronglyMeasurable u) (norm_coeFn_le_ae u)
+  have hψ2 : MemLp ψ 2 μX := memLp_eta_mul η u
+  set Q := ∫ x in X, ∫ y in X, ψ x * (conj (G (x - y)) * conj (ψ y))
+  have hT1 : Integrable (fun x => (η : L2R 3) x * (conj (u x) * u x)) μX := by
+    refine integrable_eta_mul hXsub η (C := ‖u‖ * ‖u‖)
+      ((Complex.continuous_conj.comp_aestronglyMeasurable (Lp.aestronglyMeasurable u)).mul
+        (Lp.aestronglyMeasurable u)) ?_
+    filter_upwards [norm_coeFn_le_ae u] with x hx
+    rw [norm_mul, Complex.norm_conj]
+    exact mul_le_mul hx hx (norm_nonneg _) (norm_nonneg _)
+  have hT2 : Integrable (fun x => (η : L2R 3) x * (conj (V u x) * u x)) μX := by
+    refine integrable_eta_mul hXsub η (C := ‖V u‖ * ‖u‖)
+      ((Complex.continuous_conj.comp_aestronglyMeasurable (Lp.aestronglyMeasurable (V u))).mul
+        (Lp.aestronglyMeasurable u)) ?_
+    filter_upwards [norm_coeFn_le_ae u, norm_coeFn_le_ae (V u)] with x hx hVx
+    rw [norm_mul, Complex.norm_conj]
+    exact mul_le_mul hVx hx (norm_nonneg _) (norm_nonneg _)
+  -- far field = c (T1 - T2)
+  have hff : farFieldAmplitude3D k η u d = ((k ^ 2 / (4 * Real.pi) : ℝ) : ℂ) *
+      ((∫ x in X, (η : L2R 3) x * (conj (u x) * u x)) - ((k ^ 2 : ℝ) : ℂ) * Q) := by
+    unfold farFieldAmplitude3D
+    congr 1
+    have hT2eq : ∫ x in X, (η : L2R 3) x * (conj (V u x) * u x) = ((k ^ 2 : ℝ) : ℂ) * Q := by
+      simp only [Q]
+      rw [← integral_const_mul]
+      refine integral_congr_ae ?_
+      filter_upwards [helmholtzVolumeOp_coeFn k hX hR hXsub η u] with x hx
+      rw [hx]
+      calc (η : L2R 3) x * (conj (helmholtzVolumeRaw k η u x) * u x)
+          = ((k ^ 2 : ℝ) : ℂ) * (ψ x *
+              ∫ y in X, conj (helmholtzGreen3D k (x - y) * ((η : L2R 3) y * u y))) := by
+            unfold helmholtzVolumeRaw
+            rw [map_mul, Complex.conj_ofReal, ← integral_conj]
+            simp only [ψ]
+            ring
+        _ = ((k ^ 2 : ℝ) : ℂ) * ∫ y in X, ψ x * (conj (G (x - y)) * conj (ψ y)) := by
+            rw [← integral_const_mul]
+            congr 1
+            refine integral_congr_ae (Eventually.of_forall fun y => ?_)
+            simp only [ψ, G, map_mul]
+    rw [← hT2eq, ← integral_sub hT1 hT2]
+    refine integral_congr_ae ?_
+    have hu' : (u : R3 → ℂ) =ᵐ[μX] fun x => planeWaveFun k d x + V u x := by
+      conv_lhs => rw [hu]
+      filter_upwards [Lp.coeFn_add (incidentPlaneWave k d X) (V u),
+        incidentPlaneWave_coeFn k d X] with x h1 h2
+      rw [h1, Pi.add_apply, h2]
+    filter_upwards [hu'] with x hx
+    have hpw : planeWaveFun k d x = u x - V u x := by rw [hx]; ring
+    rw [← conj_planeWaveFun, hpw, map_sub]
+    ring
+  have hQ := radiationForm_eq_neg_im k hX hR hXsub hψ1 hψ2
+  have hQim : Q.im = -(radiationForm k X ψ).re := by
+    rw [hQ, Complex.neg_re, Complex.ofReal_re, neg_neg]
+  rw [hff, Complex.im_ofReal_mul, Complex.sub_im,
+    Complex.im_ofReal_mul, im_integral_eta_normSq hXsub η u, hQim]
+  ring
+
+end OpticalTheorem
+
 end MathlibExt.Analysis.Scattering.OpticalTheoremReciprocity3D
