@@ -135,3 +135,9 @@ info: 'MetaMathlibExt.frequency_substitution_image' depends on axioms: [propext,
 -/
 #guard_msgs in
 #print axioms frequency_substitution_image
+
+/--
+info: 'MetaMathlibExt.letterPosition_diff_codings_iff_fibonacci' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms letterPosition_diff_codings_iff_fibonacci

@@ -1569,6 +1569,281 @@ private theorem frequency_image_aux (μ : Bool → List Bool) (hμa : μ true �
   have hs0 : (s M : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
   exact div_div_div_cancel_right₀ hs0 _ _
 
+/-! ### Gap codings -/
+
+private theorem gap_step {w : ℕ → Bool} {α : Bool} (hα : {i | w i = α}.Infinite)
+    {σ : Bool → ℕ}
+    (h : ∀ n, 1 ≤ n → letterPosition w α (n + 1) - letterPosition w α n = σ (w (n - 1)))
+    (n : ℕ) (hn : 1 ≤ n) :
+    letterPosition w α (n + 1) = letterPosition w α n + σ (w (n - 1)) := by
+  have := letterPosition_lt_letterPosition hα hn (show n < n + 1 by omega)
+  have := h n hn
+  omega
+
+/-- A word starting with `a` is determined by the coding of the gaps between its `a`'s. -/
+private theorem gap_coding_unique {w w' : ℕ → Bool} (ha : {i | w i = true}.Infinite)
+    (ha' : {i | w' i = true}.Infinite) (h0 : w 0 = true) (h0' : w' 0 = true) {σ : Bool → ℕ}
+    (h : ∀ n, 1 ≤ n → letterPosition w true (n + 1) - letterPosition w true n = σ (w (n - 1)))
+    (h' : ∀ n, 1 ≤ n → letterPosition w' true (n + 1) - letterPosition w' true n =
+      σ (w' (n - 1))) : w = w' := by
+  funext i
+  induction i using Nat.strong_induction_on with
+  | _ i ih =>
+  rcases Nat.eq_zero_or_pos i with rfl | hi
+  · rw [h0, h0']
+  have hc' : letterCount w' true i = letterCount w true i :=
+    (letterCount_congr fun j hj => ih j hj).symm
+  have hc1 : 1 ≤ letterCount w true i := by
+    have := letterCount_mono w true (show 1 ≤ i from hi)
+    simp [letterCount_succ, letterCount_zero, h0] at this
+    omega
+  have hci : letterCount w true i ≤ i := by
+    simpa [letterCount] using Finset.card_filter_le (Finset.range i) (fun j => w j = true)
+  set c := letterCount w true i with hc
+  set j := letterPosition w true c with hj
+  have hji : j < i := by
+    simp only [hj, letterPosition]
+    exact Nat.nth_lt_of_lt_count (by rw [← letterCount_eq_count]; omega)
+  have hjw := (letterPosition_eq_iff ha hc1 j).1 hj.symm
+  have hj' : letterPosition w' true c = j := by
+    refine (letterPosition_eq_iff ha' hc1 j).2 ⟨?_, ?_⟩
+    · rw [← ih j hji]
+      exact hjw.1
+    · rw [← letterCount_congr fun k hk => ih k (by omega)]
+      exact hjw.2
+  have hs := gap_step ha h c hc1
+  have hs' := gap_step ha' h' c hc1
+  rw [← hj] at hs
+  rw [hj', ← ih (c - 1) (by omega)] at hs'
+  rw [Bool.eq_iff_iff]
+  rw [show (w i = true) ↔ letterPosition w true (c + 1) = i from
+      ((letterPosition_eq_iff ha (by omega) i).trans (by simp [hc])).symm,
+    show (w' i = true) ↔ letterPosition w' true (c + 1) = i from
+      ((letterPosition_eq_iff ha' (by omega) i).trans (by simp [hc'])).symm, hs, hs']
+
+private theorem letterPosition_const_true (n : ℕ) (hn : 1 ≤ n) :
+    letterPosition (fun _ => true) true n = n - 1 :=
+  (letterPosition_eq_iff (by simp [Set.infinite_univ]) hn _).2
+    ⟨rfl, letterCount_const fun _ _ => rfl⟩
+
+private theorem bothLettersInfinite_alternating :
+    BothLettersInfinite fun i => decide (i % 2 = 0) :=
+  bothLettersInfinite_of_dimers fun m => by
+    have h1 : (2 * m + 1) % 2 = 1 := by omega
+    have h2 : (2 * m) % 2 = 0 := by omega
+    simp [h1, h2]
+
+private theorem letterPosition_alternating (n : ℕ) (hn : 1 ≤ n) :
+    letterPosition (fun i => decide (i % 2 = 0)) true n = 2 * (n - 1) ∧
+      letterPosition (fun i => decide (i % 2 = 0)) false n = 2 * (n - 1) + 1 := by
+  have hv := bothLettersInfinite_alternating
+  constructor
+  · refine (letterPosition_eq_iff hv.1 hn _).2 ⟨?_, ?_⟩
+    · simp
+    · rw [letterCount_alternating]
+  · refine (letterPosition_eq_iff hv.2 hn _).2 ⟨?_, ?_⟩
+    · simp [Nat.add_mod]
+    · rw [letterCount_succ, letterCount_alternating]
+      simp
+
+/-- The forward half of Theorem 46: if the gaps of a word starting with `a` are coded by its
+letters, the `a`-gap coding is `(2, 1)` or `(2, 2)`, and the word is `f` or `(ab)^ω`. -/
+private theorem gap_codings_forward {w : ℕ → Bool} (hw : BothLettersInfinite w)
+    (h₀ : w 0 = true) {σa σb : Bool → ℕ}
+    (hca : ∀ n, 1 ≤ n →
+      letterPosition w true (n + 1) - letterPosition w true n = σa (w (n - 1)))
+    (hcb : ∀ n, 1 ≤ n →
+      letterPosition w false (n + 1) - letterPosition w false n = σb (w (n - 1)))
+    {f : ℕ → Bool} (hf : {i | f i = true}.Infinite) (hf0 : f 0 = true)
+    (hfc : σa true = 2 → σa false = 1 → ∀ n, 1 ≤ n →
+      letterPosition f true (n + 1) - letterPosition f true n = σa (f (n - 1))) :
+    w = f ∨ w = fun i => decide (i % 2 = 0) := by
+  have SA := gap_step hw.1 hca
+  have SB := gap_step hw.2 hcb
+  have PA : ∀ n j, 1 ≤ n → w j = true → letterCount w true j = n - 1 →
+      letterPosition w true n = j := fun n j hn h1 h2 =>
+    (letterPosition_eq_iff hw.1 hn j).2 ⟨h1, h2⟩
+  have PB : ∀ n j, 1 ≤ n → w j = false → letterCount w false j = n - 1 →
+      letterPosition w false n = j := fun n j hn h1 h2 =>
+    (letterPosition_eq_iff hw.2 hn j).2 ⟨h1, h2⟩
+  have QA : ∀ n j, 1 ≤ n → letterPosition w true n = j →
+      w j = true ∧ letterCount w true j = n - 1 := fun n j hn h =>
+    (letterPosition_eq_iff hw.1 hn j).1 h
+  have QB : ∀ n j, 1 ≤ n → letterPosition w false n = j →
+      w j = false ∧ letterCount w false j = n - 1 := fun n j hn h =>
+    (letterPosition_eq_iff hw.2 hn j).1 h
+  have pa1 : letterPosition w true 1 = 0 := letterPosition_one_of_head h₀
+  rcases Bool.eq_false_or_eq_true (w 1) with h1 | h1
+  · -- `w = aa⋯`: the `a`-gaps are all `1` and `w` is the all-`a` word
+    exfalso
+    have pa2 := PA 2 1 (by norm_num) h1 (by simp [letterCount_succ, letterCount_zero, h₀])
+    have e := SA 1 le_rfl
+    simp only [Nat.reduceAdd, Nat.reduceSub, pa2, pa1, h₀] at e
+    replace e : σa true = 1 := by omega
+    have hc : w = fun _ => true := by
+      refine gap_coding_unique hw.1 (by simp [Set.infinite_univ]) h₀ rfl hca fun n hn => ?_
+      show _ - _ = σa true
+      rw [letterPosition_const_true _ (by omega), letterPosition_const_true _ hn]
+      omega
+    have := hw.2
+    rw [hc] at this
+    simp at this
+  have pb1 := PB 1 1 le_rfl h1 (by simp [letterCount_succ, letterCount_zero, h₀])
+  rcases Bool.eq_false_or_eq_true (w 2) with h2 | h2
+  · -- `w = aba⋯`
+    have pa2 := PA 2 2 (by norm_num) h2 (by simp [letterCount_succ, letterCount_zero, h₀, h1])
+    have e1 := SA 1 le_rfl
+    simp only [Nat.reduceAdd, Nat.reduceSub, pa2, pa1, h₀] at e1
+    replace e1 : σa true = 2 := by omega
+    by_cases hy1 : σa false = 1
+    · exact Or.inl (gap_coding_unique hw.1 hf h₀ hf0 hca (hfc e1 hy1))
+    by_cases hy2 : σa false = 2
+    · refine Or.inr (gap_coding_unique hw.1 bothLettersInfinite_alternating.1 h₀ rfl hca
+        fun n hn => ?_)
+      rw [(letterPosition_alternating _ (by omega)).1, (letterPosition_alternating _ hn).1]
+      have : ∀ x, σa x = 2 := fun x => by cases x <;> assumption
+      rw [this]
+      omega
+    exfalso
+    have h3 : w 3 = false := by
+      by_contra h3
+      rw [Bool.not_eq_false] at h3
+      have pa3 := PA 3 3 (by norm_num) h3
+        (by simp [letterCount_succ, letterCount_zero, h₀, h1, h2])
+      have e := SA 2 (by norm_num)
+      simp only [Nat.reduceAdd, Nat.reduceSub, pa3, pa2, h1] at e
+      omega
+    have h4 : w 4 = false := by
+      by_contra h4
+      rw [Bool.not_eq_false] at h4
+      have pa3 := PA 3 4 (by norm_num) h4
+        (by simp [letterCount_succ, letterCount_zero, h₀, h1, h2, h3])
+      have e := SA 2 (by norm_num)
+      simp only [Nat.reduceAdd, Nat.reduceSub, pa3, pa2, h1] at e
+      omega
+    have pb2 := PB 2 3 (by norm_num) h3 (by simp [letterCount_succ, letterCount_zero, h₀, h1, h2])
+    have pb3 := PB 3 4 (by norm_num) h4
+      (by simp [letterCount_succ, letterCount_zero, h₀, h1, h2, h3])
+    have f1 := SB 1 le_rfl
+    simp only [Nat.reduceAdd, Nat.reduceSub, pb2, pb1, h₀] at f1
+    replace f1 : σb true = 2 := by omega
+    have f2 := SB 2 (by norm_num)
+    simp only [Nat.reduceAdd, Nat.reduceSub, pb3, pb2, h1] at f2
+    replace f2 : σb false = 1 := by omega
+    have f3 := SB 3 (by norm_num)
+    simp only [Nat.reduceAdd, Nat.reduceSub, pb3, h2, f1] at f3
+    replace f3 : letterPosition w false 4 = 6 := by omega
+    have f4 := SB 4 (by norm_num)
+    simp only [Nat.reduceAdd, Nat.reduceSub, f3, h3, f2] at f4
+    replace f4 : letterPosition w false 5 = 7 := by omega
+    have q4 := QB 4 6 (by norm_num) f3
+    have h5 : w 5 = true := by
+      by_contra h5
+      rw [Bool.not_eq_true] at h5
+      have := q4.2
+      simp [letterCount_succ, letterCount_zero, h₀, h1, h2, h3, h4, h5] at this
+    have pa3 := PA 3 5 (by norm_num) h5
+      (by simp [letterCount_succ, letterCount_zero, h₀, h1, h2, h3, h4])
+    have e3 := SA 3 (by norm_num)
+    simp only [Nat.reduceAdd, Nat.reduceSub, pa3, h2, e1] at e3
+    replace e3 : letterPosition w true 4 = 7 := by omega
+    have := (QA 4 7 (by norm_num) e3).1
+    rw [(QB 5 7 (by norm_num) f4).1] at this
+    exact Bool.false_ne_true this
+  · -- `w = abb⋯`
+    exfalso
+    have pb2 := PB 2 2 (by norm_num) h2 (by simp [letterCount_succ, letterCount_zero, h₀, h1])
+    have f1 := SB 1 le_rfl
+    simp only [Nat.reduceAdd, Nat.reduceSub, pb2, pb1, h₀] at f1
+    replace f1 : σb true = 1 := by omega
+    rcases Bool.eq_false_or_eq_true (w 3) with h3 | h3
+    · -- `w = abba⋯`
+      have pa2 := PA 2 3 (by norm_num) h3
+        (by simp [letterCount_succ, letterCount_zero, h₀, h1, h2])
+      have e1 := SA 1 le_rfl
+      simp only [Nat.reduceAdd, Nat.reduceSub, pa2, pa1, h₀] at e1
+      replace e1 : σa true = 3 := by omega
+      rcases Bool.eq_false_or_eq_true (w 4) with h4 | h4
+      · have pa3 := PA 3 4 (by norm_num) h4
+          (by simp [letterCount_succ, letterCount_zero, h₀, h1, h2, h3])
+        have e2 := SA 2 (by norm_num)
+        simp only [Nat.reduceAdd, Nat.reduceSub, pa3, pa2, h1] at e2
+        replace e2 : σa false = 1 := by omega
+        have e3 := SA 3 (by norm_num)
+        simp only [Nat.reduceAdd, Nat.reduceSub, pa3, h2, e2] at e3
+        replace e3 : letterPosition w true 4 = 5 := by omega
+        have h5 := (QA 4 5 (by norm_num) e3).1
+        have e4 := SA 4 (by norm_num)
+        simp only [Nat.reduceAdd, Nat.reduceSub, e3, h3, e1] at e4
+        replace e4 : letterPosition w true 5 = 8 := by omega
+        have q5 := (QA 5 8 (by norm_num) e4).2
+        have h6 : w 6 = false := by
+          by_contra h6
+          rw [Bool.not_eq_false] at h6
+          simp [letterCount_succ, letterCount_zero, h₀, h1, h2, h3, h4, h5, h6] at q5
+          split_ifs at q5 <;> omega
+        have h7 : w 7 = false := by
+          by_contra h7
+          rw [Bool.not_eq_false] at h7
+          simp [letterCount_succ, letterCount_zero, h₀, h1, h2, h3, h4, h5, h6, h7] at q5
+        have pb3 := PB 3 6 (by norm_num) h6
+          (by simp [letterCount_succ, letterCount_zero, h₀, h1, h2, h3, h4, h5])
+        have pb4 := PB 4 7 (by norm_num) h7
+          (by simp [letterCount_succ, letterCount_zero, h₀, h1, h2, h3, h4, h5, h6])
+        have f2 := SB 2 (by norm_num)
+        simp only [Nat.reduceAdd, Nat.reduceSub, pb3, pb2, h1] at f2
+        replace f2 : σb false = 4 := by omega
+        have f3 := SB 3 (by norm_num)
+        simp only [Nat.reduceAdd, Nat.reduceSub, pb3, pb4, h2, f2] at f3
+        omega
+      · have pb3 := PB 3 4 (by norm_num) h4
+          (by simp [letterCount_succ, letterCount_zero, h₀, h1, h2, h3])
+        have f2 := SB 2 (by norm_num)
+        simp only [Nat.reduceAdd, Nat.reduceSub, pb3, pb2, h1] at f2
+        replace f2 : σb false = 2 := by omega
+        have f3 := SB 3 (by norm_num)
+        simp only [Nat.reduceAdd, Nat.reduceSub, pb3, h2, f2] at f3
+        replace f3 : letterPosition w false 4 = 6 := by omega
+        have f4 := SB 4 (by norm_num)
+        simp only [Nat.reduceAdd, Nat.reduceSub, f3, h3, f1] at f4
+        replace f4 : letterPosition w false 5 = 7 := by omega
+        have q4 := QB 4 6 (by norm_num) f3
+        have h5 : w 5 = true := by
+          by_contra h5
+          rw [Bool.not_eq_true] at h5
+          have := q4.2
+          simp [letterCount_succ, letterCount_zero, h₀, h1, h2, h3, h4, h5] at this
+        have pa3 := PA 3 5 (by norm_num) h5
+          (by simp [letterCount_succ, letterCount_zero, h₀, h1, h2, h3, h4])
+        have e2 := SA 2 (by norm_num)
+        simp only [Nat.reduceAdd, Nat.reduceSub, pa3, pa2, h1] at e2
+        replace e2 : σa false = 2 := by omega
+        have e3 := SA 3 (by norm_num)
+        simp only [Nat.reduceAdd, Nat.reduceSub, pa3, h2, e2] at e3
+        replace e3 : letterPosition w true 4 = 7 := by omega
+        have := (QA 4 7 (by norm_num) e3).1
+        rw [(QB 5 7 (by norm_num) f4).1] at this
+        exact Bool.false_ne_true this
+    · -- `w = abbb⋯`: all `b`-gaps are `1`, so `w` has a single `a`
+      have pb3 := PB 3 3 (by norm_num) h3
+        (by simp [letterCount_succ, letterCount_zero, h₀, h1, h2])
+      have f2 := SB 2 (by norm_num)
+      simp only [Nat.reduceAdd, Nat.reduceSub, pb3, pb2, h1] at f2
+      replace f2 : σb false = 1 := by omega
+      have hσ : ∀ x, σb x = 1 := fun x => by cases x <;> assumption
+      have hpb : ∀ n, 1 ≤ n → letterPosition w false n = n := by
+        intro n hn
+        induction n with
+        | zero => omega
+        | succ n ih =>
+          rcases Nat.eq_zero_or_pos n with rfl | hpos
+          · exact pb1
+          · rw [SB n hpos, ih hpos, hσ]
+      refine hw.1 ((Set.finite_singleton 0).subset fun i hi => ?_)
+      by_contra h
+      have := (QB i i (by simp at h; omega) (hpb i (by simp at h; omega))).1
+      simp_all
+
 end relativePositionBinaryWordsClosed
 
 open relativePositionBinaryWordsClosed
@@ -2498,6 +2773,87 @@ public theorem frequency_substitution_image (μ : Bool → List Bool)
         (𝓝 (((μ true).count false * f + (μ false).count false * (1 - f)) / L)) := by
   intro L
   exact ⟨frequency_image_aux μ hμa hμb hv hf true, frequency_image_aux μ hμa hμb hv hf false⟩
+
+/-- **Gap codings single out the Fibonacci word among words starting with $a$.** Let
+$w = \ell_0 \ell_1 \ell_2 \cdots$ be an infinite binary word over the letters $a$ and $b$ in which
+both letters occur infinitely often and $\ell_0 = a$. For a letter $\alpha$ let $p_\alpha(n)$ be
+the position (counting from $0$) of the $n$-th occurrence of $\alpha$ in $w$ and
+$\Delta p_\alpha(n) = p_\alpha(n+1) - p_\alpha(n)$. Call $\Delta p_a$ and $\Delta p_b$ codings of
+$w$ if there are maps $\sigma_a, \sigma_b$ from $\{a, b\}$ to the natural numbers with
+$\Delta p_a(n) = \sigma_a(\ell_{n-1})$ and $\Delta p_b(n) = \sigma_b(\ell_{n-1})$ for all
+$n \ge 1$, and injective codings if moreover $\sigma_a$ and $\sigma_b$ are injective. Let
+$f = abaab\cdots$ be the infinite Fibonacci word written with $a$ for $0$ and $b$ for $1$. Then
+$\Delta p_a$ and $\Delta p_b$ are codings of $w$ if and only if $w = f$ or $w = (ab)^\omega$, and
+they are injective codings of $w$ if and only if $w = f$.
+
+The second part drops the paper's word "aperiodic": for $(ab)^\omega$ the sequences $\Delta p_a$
+and $\Delta p_b$ are constant, so they are not injective codings, and the characterization holds
+for every such $w$.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Theorem 46
+(`jis-2025-25.1.5-thm-46`). -/
+public theorem letterPosition_diff_codings_iff_fibonacci {w : ℕ → Bool}
+    (hw : BothLettersInfinite w) (h₀ : w 0 = true) :
+    ((∃ σa σb : Bool → ℕ, ∀ n, 1 ≤ n →
+        letterPosition w true (n + 1) - letterPosition w true n = σa (w (n - 1)) ∧
+          letterPosition w false (n + 1) - letterPosition w false n = σb (w (n - 1))) ↔
+        w = (fun i => !fibInf i) ∨ w = fun i => decide (i % 2 = 0)) ∧
+      ((∃ σa σb : Bool → ℕ, Function.Injective σa ∧ Function.Injective σb ∧
+        ∀ n, 1 ≤ n →
+        letterPosition w true (n + 1) - letterPosition w true n = σa (w (n - 1)) ∧
+          letterPosition w false (n + 1) - letterPosition w false n = σb (w (n - 1))) ↔
+        w = (fun i => !fibInf i)) := by
+  have hfib := fibonacciWord_letterPosition_diff
+  dsimp only at hfib
+  obtain ⟨hfa, hfb, -⟩ := hfib
+  have hfinf : {i | (fun i => !fibInf i) i = true}.Infinite :=
+    (FibBlocks.bothLettersInfinite fibBlocks_fibonacci).1
+  have hf0 : (fun i => !fibInf i) 0 = true := by decide
+  have fwd : ∀ σa σb : Bool → ℕ, (∀ n, 1 ≤ n →
+      letterPosition w true (n + 1) - letterPosition w true n = σa (w (n - 1)) ∧
+        letterPosition w false (n + 1) - letterPosition w false n = σb (w (n - 1))) →
+      w = (fun i => !fibInf i) ∨ w = fun i => decide (i % 2 = 0) := by
+    intro σa σb h
+    refine gap_codings_forward hw h₀ (fun n hn => (h n hn).1) (fun n hn => (h n hn).2) hfinf hf0
+      fun e1 e2 n hn => ?_
+    rw [hfa n hn]
+    change (if (!fibInf (n - 1)) = true then 2 else 1) = σa (!fibInf (n - 1))
+    cases fibInf (n - 1) <;> simp [e1, e2]
+  have alt_gaps : ∀ n, 1 ≤ n →
+      letterPosition (fun i => decide (i % 2 = 0)) true (n + 1) -
+          letterPosition (fun i => decide (i % 2 = 0)) true n = 2 ∧
+        letterPosition (fun i => decide (i % 2 = 0)) false (n + 1) -
+          letterPosition (fun i => decide (i % 2 = 0)) false n = 2 := fun n hn => by
+    rw [(letterPosition_alternating _ (by omega)).1, (letterPosition_alternating _ hn).1,
+      (letterPosition_alternating _ (by omega)).2, (letterPosition_alternating _ hn).2]
+    omega
+  have fib_codes : ∀ n, 1 ≤ n →
+      letterPosition (fun i => !fibInf i) true (n + 1) -
+          letterPosition (fun i => !fibInf i) true n =
+          (fun b : Bool => if b then 2 else 1) ((fun i => !fibInf i) (n - 1)) ∧
+        letterPosition (fun i => !fibInf i) false (n + 1) -
+          letterPosition (fun i => !fibInf i) false n =
+          (fun b : Bool => if b then 3 else 2) ((fun i => !fibInf i) (n - 1)) :=
+    fun n hn => ⟨hfa n hn, hfb n hn⟩
+  refine ⟨⟨fun ⟨σa, σb, h⟩ => fwd σa σb h, ?_⟩, ⟨fun ⟨σa, σb, hia, _, h⟩ => ?_, ?_⟩⟩
+  · rintro (rfl | rfl)
+    · exact ⟨fun b => if b then 2 else 1, fun b => if b then 3 else 2, fib_codes⟩
+    · exact ⟨fun _ => 2, fun _ => 2, alt_gaps⟩
+  · rcases fwd σa σb h with hf | halt
+    · exact hf
+    · exfalso
+      subst halt
+      have e1 := (h 1 le_rfl).1
+      have e2 := (h 2 (by norm_num)).1
+      rw [(alt_gaps 1 le_rfl).1] at e1
+      rw [(alt_gaps 2 (by norm_num)).1] at e2
+      have := hia (e1.symm.trans e2)
+      simp at this
+  · rintro rfl
+    refine ⟨fun b => if b then 2 else 1, fun b => if b then 3 else 2, fun a b hab => ?_,
+      fun a b hab => ?_, fib_codes⟩ <;>
+      cases a <;> cases b <;> simp_all
 
 end
 
