@@ -167,3 +167,31 @@ info: 'MetaMathlibExt.relativePosition_letterPosition_mean_values' depends on ax
 -/
 #guard_msgs in
 #print axioms relativePosition_letterPosition_mean_values
+
+/--
+info: 'MetaMathlibExt.primitive_fixed_point_mean_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms primitive_fixed_point_mean_values
+
+/--
+info: 'MetaMathlibExt.primitive_relativePosition_div_tendsto_one_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms primitive_relativePosition_div_tendsto_one_iff
+
+/--
+info: 'MetaMathlibExt.pisa_frequency_tfae' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms pisa_frequency_tfae
+
+/--
+info: 'MetaMathlibExt.primitive_asymptotically_linear_classification' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms primitive_asymptotically_linear_classification

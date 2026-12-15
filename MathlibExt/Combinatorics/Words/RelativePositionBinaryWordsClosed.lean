@@ -11,6 +11,9 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.EReal.Inv
 public import Mathlib.Data.List.TFAE
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.NumberTheory.Real.GoldenRatio
 public import Mathlib.Topology.Algebra.Order.LiminfLimsup
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import MathlibExt.Combinatorics.InfiniteWord.ThueMorse
@@ -44,8 +47,22 @@ Theorem 72), deletion after an equilibrious prefix (Lemma 21), the Fibonacci swi
 densities (Corollary 29), the position identities of the extended Pisa substitution
 (Theorem 57), the words with linear and eventually linear relative position (Theorem 64,
 Proposition 65), the letter frequencies of substitution images (Theorem 35) and the gap codings
-that single out the Fibonacci word and its reflection (Theorem 46, Corollaries 48 and 49), and
-the mean values of the position functions in the extended reals (Proposition 33, Theorem 34).
+that single out the Fibonacci word and its reflection (Theorem 46, Corollaries 48 and 49),
+the mean values of the position functions in the extended reals (Proposition 33, Theorem 34),
+and the asymptotics of fixed points of primitive substitutions (Lemma 32, Lemma 41,
+Proposition 62, Theorem 67).
+
+For Lemma 32 we use a route of our own that avoids spectral theory. Write `P, Q, R, S` for the
+entries of the substitution matrix and let `M (u, 1)ᵀ = c (u, 1)ᵀ` with `u > 0`. Primitivity gives
+`Q, R ≥ 1` and `P + S ≥ 1`. For a finite word `v` the discrepancy `D(v) = |v|_a - u |v|_b`
+satisfies `D(ϱ v) = μ D(v)` with `μ = P + S - c`, and the weight `G(v) = R u |v|_a + Q |v|_b`
+satisfies `G(ϱ v) = c G(v)`; moreover `c - μ = R u + Q / u > 0` and `c + μ = P + S > 0`, so
+`|μ| < c`. Cutting a prefix of the fixed point `w = ϱ(w)` at the block it ends in and iterating
+`k` times gives `|D(w[0,m))| ≤ E_k + C (|μ| / c)^k m`, hence `#_a(m)/m → u/(u+1)`; Theorem 30 then
+gives the position limits. Lemma 41, Proposition 62 and Theorem 67 compare those limits for the
+positive eigenvector `(u₀, 1)` (the root of `R u² + (S - P) u - Q = 0`) with the prescribed
+values; the matrix shapes in Theorem 67 follow from the irrationality of `√(k² + 4)`, and
+Proposition 62 derives that both letters occur infinitely often from `b ∈ ϱ(a)`, `a ∈ ϱ(b)`.
 
 For Proposition 33 and Theorem 34 we use a route of our own (the paper's step
 `limsup (p_b(n)/n - p_a(n)/n) = limsup p_b(n)/n - liminf p_a(n)/n` does not hold in general).
@@ -3681,6 +3698,854 @@ public theorem relativePosition_letterPosition_mean_values {w : ℕ → Bool}
     · exact ⟨(meanValues.conseq1 hw hf).1, (meanValues.conseq1 hw hf).2.1⟩
     · exact absurd (tendsto_nhds_unique hx (meanValues.conseqMid hw h0' h1' hf).2.2)
         (EReal.coe_ne_bot _).symm
+
+end
+
+namespace relativePositionBinaryWordsClosed
+
+/-! ### Primitive two-letter substitutions (Perron–Frobenius group) -/
+
+namespace perronFrob
+
+private theorem pow_01 (M : Matrix (Fin 2) (Fin 2) ℕ) (h : M 0 1 = 0) (k : ℕ) :
+    (M ^ k) 0 1 = 0 := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [pow_succ, Matrix.mul_apply, Fin.sum_univ_two, ih, h]; simp
+
+private theorem pow_10 (M : Matrix (Fin 2) (Fin 2) ℕ) (h : M 1 0 = 0) (k : ℕ) :
+    (M ^ k) 1 0 = 0 := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [pow_succ, Matrix.mul_apply, Fin.sum_univ_two, ih, h]; simp
+
+private theorem pow_trace (M : Matrix (Fin 2) (Fin 2) ℕ) (h0 : M 0 0 = 0) (h1 : M 1 1 = 0)
+    (k : ℕ) : ((M ^ k) 0 0 = 0 ∧ (M ^ k) 1 1 = 0) ∨ ((M ^ k) 0 1 = 0 ∧ (M ^ k) 1 0 = 0) := by
+  induction k with
+  | zero => right; simp
+  | succ k ih =>
+    simp only [pow_succ, Matrix.mul_apply, Fin.sum_univ_two, h0, h1, mul_zero, zero_add,
+      add_zero]
+    rcases ih with ⟨a, b⟩ | ⟨a, b⟩
+    · right; simp [a, b]
+    · left; simp [a, b]
+
+/-- A primitive `2 × 2` matrix has positive off-diagonal entries and positive trace. -/
+private theorem primitive_pos {M : Matrix (Fin 2) (Fin 2) ℕ} (h : ∃ p, ∀ i j, 0 < (M ^ p) i j) :
+    0 < M 0 1 ∧ 0 < M 1 0 ∧ 0 < M 0 0 + M 1 1 := by
+  obtain ⟨p, hp⟩ := h
+  refine ⟨Nat.pos_of_ne_zero fun h0 => ?_, Nat.pos_of_ne_zero fun h0 => ?_,
+    Nat.pos_of_ne_zero fun h0 => ?_⟩
+  · have := hp 0 1; rw [pow_01 M h0] at this; exact lt_irrefl _ this
+  · have := hp 1 0; rw [pow_10 M h0] at this; exact lt_irrefl _ this
+  · rcases pow_trace M (by omega) (by omega) p with ⟨a, _⟩ | ⟨a, _⟩
+    · have := hp 0 0; omega
+    · have := hp 0 1; omega
+
+private theorem primitive_counts {ϱ : Bool → List Bool} (hprim : ∃ p, ∀ i j, 0 <
+    ((!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+    (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ) ^ p) i j) :
+    1 ≤ (ϱ false).count true ∧ 1 ≤ (ϱ true).count false ∧
+      1 ≤ (ϱ true).count true + (ϱ false).count false := by
+  obtain ⟨h1, h2, h3⟩ := primitive_pos hprim
+  exact ⟨h1, h2, h3⟩
+
+private theorem le_img_length {ϱ : Bool → List Bool} (ha : ϱ true ≠ []) (hb : ϱ false ≠ [])
+    (w : ℕ → Bool) (j : ℕ) : j ≤ (pisaFix.img ϱ w j).length := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    rw [pisaFix.img_succ, List.length_append]
+    have : 1 ≤ (ϱ (w j)).length := by
+      cases w j
+      · exact List.length_pos_iff.2 hb
+      · exact List.length_pos_iff.2 ha
+    omega
+
+/-- Every prefix length `m` falls in the block `ϱ(w_j)` of some `j`. -/
+private theorem cut {ϱ : Bool → List Bool} (ha : ϱ true ≠ []) (hb : ϱ false ≠ [])
+    (w : ℕ → Bool) (m : ℕ) : ∃ j, (pisaFix.img ϱ w j).length ≤ m ∧
+      m < (pisaFix.img ϱ w j).length + ((ϱ true).length + (ϱ false).length) := by
+  classical
+  have ex : ∃ j, m < (pisaFix.img ϱ w (j + 1)).length :=
+    ⟨m, by have := le_img_length ha hb w (m + 1); omega⟩
+  refine ⟨Nat.find ex, ?_, ?_⟩
+  · rcases h : Nat.find ex with _ | i
+    · simp [pisaFix.img_zero]
+    · have := Nat.find_min ex (m := i) (by omega)
+      omega
+  · have h := Nat.find_spec ex
+    rw [pisaFix.img_succ, List.length_append] at h
+    have : (ϱ (w (Nat.find ex))).length ≤ (ϱ true).length + (ϱ false).length := by
+      cases w (Nat.find ex) <;> simp
+    omega
+
+open Filter Topology in
+/-- Abstract decay: a sequence `f` that loses a factor `μ` per step while a comparable weight
+`g` gains a factor `c > |μ|` is `o(m)`. -/
+private theorem decay {f g : ℕ → ℝ} {μ c E a b G : ℝ} (hc : 0 < c) (hμ : |μ| < c)
+    (_hE : 0 ≤ E) (ha : 0 < a) (hG : 0 ≤ G)
+    (hstep : ∀ m, ∃ j, |f m - μ * f j| ≤ E ∧ c * g j ≤ g m)
+    (hgj : ∀ j, a * j ≤ g j) (hgm : ∀ m, g m ≤ b * m) (hfj : ∀ j, |f j| ≤ G * j) :
+    Tendsto (fun m : ℕ => f m / m) atTop (𝓝 0) := by
+  have iter : ∀ k m, ∃ j, |f m - μ ^ k * f j| ≤ E * ∑ i ∈ Finset.range k, |μ| ^ i ∧
+      c ^ k * g j ≤ g m := by
+    intro k
+    induction k with
+    | zero => intro m; exact ⟨m, by simp, by simp⟩
+    | succ k ih =>
+      intro m
+      obtain ⟨j, hj1, hj2⟩ := ih m
+      obtain ⟨j', hj1', hj2'⟩ := hstep j
+      refine ⟨j', ?_, ?_⟩
+      · have e : f m - μ ^ (k + 1) * f j' = (f m - μ ^ k * f j) + μ ^ k * (f j - μ * f j') := by
+          ring
+        rw [e, Finset.sum_range_succ, mul_add]
+        refine (abs_add_le _ _).trans (add_le_add hj1 ?_)
+        rw [abs_mul, abs_pow, mul_comm E]
+        exact mul_le_mul_of_nonneg_left hj1' (by positivity)
+      · rw [pow_succ, mul_assoc]
+        exact (mul_le_mul_of_nonneg_left hj2' (by positivity)).trans hj2
+  have hb : 0 ≤ b := by
+    have h1 := hgj 1; have h2 := hgm 1; simp at h1 h2; linarith
+  have bound : ∀ k m, |f m| ≤ E * (∑ i ∈ Finset.range k, |μ| ^ i) +
+      G * b / a * (|μ| / c) ^ k * m := by
+    intro k m
+    obtain ⟨j, hj1, hj2⟩ := iter k m
+    have hck : 0 < c ^ k := pow_pos hc k
+    have hj : (j : ℝ) ≤ b * m / (a * c ^ k) := by
+      rw [le_div_iff₀ (by positivity)]
+      have := hgj j
+      have := hgm m
+      have : c ^ k * (a * j) ≤ c ^ k * g j := mul_le_mul_of_nonneg_left (hgj j) hck.le
+      nlinarith
+    have hfj' : |μ ^ k * f j| ≤ G * b / a * (|μ| / c) ^ k * m := by
+      rw [abs_mul, abs_pow]
+      calc |μ| ^ k * |f j| ≤ |μ| ^ k * (G * j) :=
+            mul_le_mul_of_nonneg_left (hfj j) (by positivity)
+        _ ≤ |μ| ^ k * (G * (b * m / (a * c ^ k))) := by gcongr
+        _ = G * b / a * (|μ| / c) ^ k * m := by
+            rw [div_pow]; field_simp
+    have := abs_sub_abs_le_abs_sub (f m) (μ ^ k * f j)
+    have := abs_le.1 hj1
+    linarith [abs_sub_abs_le_abs_sub (f m) (μ ^ k * f j)]
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  have hρk : Tendsto (fun k : ℕ => G * b / a * (|μ| / c) ^ k) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity)
+      ((div_lt_one hc).2 hμ)).const_mul (G * b / a)
+  obtain ⟨k, hk⟩ := (hρk.eventually (gt_mem_nhds (half_pos hε))).exists
+  obtain ⟨N, hN⟩ := exists_nat_gt (2 * (E * ∑ i ∈ Finset.range k, |μ| ^ i) / ε)
+  refine ⟨N + 1, fun m hm => ?_⟩
+  have hm0 : (0 : ℝ) < m := by exact_mod_cast (show 0 < m by omega)
+  have hNm : (N : ℝ) + 1 ≤ m := by exact_mod_cast hm
+  rw [Real.dist_eq, sub_zero, abs_div, abs_of_pos hm0, div_lt_iff₀ hm0]
+  have hb' := bound k m
+  have hT : E * ∑ i ∈ Finset.range k, |μ| ^ i < ε / 2 * m := by
+    rw [div_lt_iff₀ hε] at hN
+    nlinarith
+  have : G * b / a * (|μ| / c) ^ k * m ≤ ε / 2 * m :=
+    mul_le_mul_of_nonneg_right hk.le hm0.le
+  linarith
+
+/-- The discrepancy `|w[0,m)|_a - u |w[0,m)|_b`. -/
+private noncomputable def disc (u : ℝ) (w : ℕ → Bool) (m : ℕ) : ℝ :=
+  (letterCount w true m : ℝ) - u * letterCount w false m
+
+/-- The weight `R u |w[0,m)|_a + Q |w[0,m)|_b`. -/
+private noncomputable def wt (R Q u : ℝ) (w : ℕ → Bool) (m : ℕ) : ℝ :=
+  R * u * letterCount w true m + Q * letterCount w false m
+
+private theorem countAB (w : ℕ → Bool) (m : ℕ) :
+    (letterCount w true m : ℝ) + letterCount w false m = m := by
+  have := letterCount_true_add_false w m
+  exact_mod_cast this
+
+/-- One substitution step for the discrepancy and the weight. -/
+private theorem step_word {ϱ : Bool → List Bool} {u c : ℝ} (hu : 0 < u)
+    (ha : ϱ true ≠ []) (hb : ϱ false ≠ [])
+    (h1 : ((ϱ true).count true : ℝ) * u + (ϱ false).count true = c * u)
+    (h2 : ((ϱ true).count false : ℝ) * u + (ϱ false).count false = c)
+    {w : ℕ → Bool} (hfix : IsSubstitutionImage ϱ w w) (m : ℕ) :
+    ∃ j, |disc u w m - ((ϱ true).count true + (ϱ false).count false - c) * disc u w j| ≤
+        (1 + u) * ((ϱ true).length + (ϱ false).length : ℕ) ∧
+      c * wt ((ϱ true).count false) ((ϱ false).count true) u w j ≤
+        wt ((ϱ true).count false) ((ϱ false).count true) u w m := by
+  have hcount : ∀ j α, letterCount w α (pisaFix.img ϱ w j).length =
+      (pisaFix.img ϱ w j).count α :=
+    fun j α => letterCount_list _ (fun i hi => hfix.2 j i hi) α
+  obtain ⟨j, hL, hLK⟩ := cut ha hb w m
+  have hAL := hcount j true
+  have hBL := hcount j false
+  rw [count_img] at hAL hBL
+  have hdA := letterCount_mono w true hL
+  have hdB := letterCount_mono w false hL
+  have hsum := countAB w m
+  have hsumL := countAB w (pisaFix.img ϱ w j).length
+  have hmL : (m : ℝ) < (pisaFix.img ϱ w j).length +
+      ((ϱ true).length + (ϱ false).length : ℕ) := by exact_mod_cast hLK
+  generalize (pisaFix.img ϱ w j).length = L at *
+  have hAL' : (letterCount w true L : ℝ) = letterCount w true j * ((ϱ true).count true : ℝ) +
+      letterCount w false j * ((ϱ false).count true : ℝ) := by exact_mod_cast hAL
+  have hBL' : (letterCount w false L : ℝ) = letterCount w true j * ((ϱ true).count false : ℝ) +
+      letterCount w false j * ((ϱ false).count false : ℝ) := by exact_mod_cast hBL
+  have hdA' : (letterCount w true L : ℝ) ≤ letterCount w true m := by exact_mod_cast hdA
+  have hdB' : (letterCount w false L : ℝ) ≤ letterCount w false m := by exact_mod_cast hdB
+  have hR0 : (0 : ℝ) ≤ (ϱ true).count false := Nat.cast_nonneg _
+  have hQ0 : (0 : ℝ) ≤ (ϱ false).count true := Nat.cast_nonneg _
+  clear hAL hBL hdA hdB hLK hL hcount
+  simp only [disc, wt]
+  refine ⟨j, ?_, ?_⟩
+  · have hfL : (letterCount w true L : ℝ) - u * letterCount w false L =
+        ((ϱ true).count true + (ϱ false).count false - c) *
+          ((letterCount w true j : ℝ) - u * letterCount w false j) := by
+      rw [hAL', hBL']
+      linear_combination (letterCount w false j : ℝ) * h1 - (letterCount w true j : ℝ) * h2
+    rw [← hfL, abs_le]
+    have hK : (0 : ℝ) ≤ ((ϱ true).length + (ϱ false).length : ℕ) := Nat.cast_nonneg _
+    have hdAm : (letterCount w true m : ℝ) - letterCount w true L ≤
+        ((ϱ true).length + (ϱ false).length : ℕ) := by linarith
+    have hdBm : (letterCount w false m : ℝ) - letterCount w false L ≤
+        ((ϱ true).length + (ϱ false).length : ℕ) := by linarith
+    have h3 := mul_le_mul_of_nonneg_left hdBm hu.le
+    have h4 := mul_nonneg hu.le (sub_nonneg.2 hdB')
+    constructor <;> nlinarith
+  · have hgL : (ϱ true).count false * u * (letterCount w true L : ℝ) +
+        (ϱ false).count true * letterCount w false L =
+        c * ((ϱ true).count false * u * letterCount w true j +
+          (ϱ false).count true * letterCount w false j) := by
+      rw [hAL', hBL']
+      linear_combination ((ϱ true).count false * (letterCount w true j : ℝ)) * h1 +
+        ((ϱ false).count true * (letterCount w false j : ℝ)) * h2
+    rw [← hgL]
+    nlinarith [mul_nonneg (mul_nonneg hR0 hu.le) (sub_nonneg.2 hdA'),
+      mul_nonneg hQ0 (sub_nonneg.2 hdB')]
+
+open Filter Topology in
+/-- **Frequency of `a` in a fixed point of a primitive substitution** (core of Lemma 32). With
+`D(v) = |v|_a - u |v|_b` one has `D(ϱ v) = μ D(v)` for `μ = tr M - c`, and `|μ| < c`; the
+weight `G(v) = R u |v|_a + Q |v|_b` satisfies `G(ϱ v) = c G(v)`. -/
+private theorem freq_true {ϱ : Bool → List Bool} {u c : ℝ} (hu : 0 < u)
+    (hq : 1 ≤ (ϱ false).count true) (hr : 1 ≤ (ϱ true).count false)
+    (htr : 1 ≤ (ϱ true).count true + (ϱ false).count false)
+    (h1 : ((ϱ true).count true : ℝ) * u + (ϱ false).count true = c * u)
+    (h2 : ((ϱ true).count false : ℝ) * u + (ϱ false).count false = c)
+    {w : ℕ → Bool} (hfix : IsSubstitutionImage ϱ w w) :
+    Tendsto (fun n : ℕ => (letterCount w true n : ℝ) / n) atTop (𝓝 (u / (u + 1))) := by
+  have ha : ϱ true ≠ [] := fun h => by simp [h] at hr
+  have hb : ϱ false ≠ [] := fun h => by simp [h] at hq
+  have hQ1 : (1 : ℝ) ≤ (ϱ false).count true := by exact_mod_cast hq
+  have hR1 : (1 : ℝ) ≤ (ϱ true).count false := by exact_mod_cast hr
+  have hPS : (1 : ℝ) ≤ (ϱ true).count true + (ϱ false).count false := by exact_mod_cast htr
+  have hP0 : (0 : ℝ) ≤ (ϱ true).count true := Nat.cast_nonneg _
+  have hS0 : (0 : ℝ) ≤ (ϱ false).count false := Nat.cast_nonneg _
+  have hc : 0 < c := by nlinarith
+  have hμ : |((ϱ true).count true + (ϱ false).count false - c : ℝ)| < c := by
+    rw [abs_lt]
+    constructor
+    · linarith
+    · have e : u * (c - ((ϱ true).count true + (ϱ false).count false - c)) =
+          (ϱ false).count true + (ϱ true).count false * u * u := by
+        linear_combination (-1 : ℝ) * h1 - u * h2
+      have : 0 < u * (c - ((ϱ true).count true + (ϱ false).count false - c)) := by
+        rw [e]; positivity
+      have := (mul_pos_iff_of_pos_left hu).1 this
+      linarith
+  have hgmin : 0 < min (((ϱ true).count false : ℝ) * u) ((ϱ false).count true) :=
+    lt_min (by nlinarith) (by linarith)
+  have hf0 := decay (f := disc u w) (g := wt ((ϱ true).count false) ((ϱ false).count true) u w)
+    (E := (1 + u) * ((ϱ true).length + (ϱ false).length : ℕ))
+    (b := ((ϱ true).count false : ℝ) * u + (ϱ false).count true) (G := 1 + u)
+    hc hμ (by positivity) hgmin (by positivity) (step_word hu ha hb h1 h2 hfix)
+    (fun j => by
+      have e := countAB w j
+      have h1' := min_le_left (((ϱ true).count false : ℝ) * u) ((ϱ false).count true)
+      have h2' := min_le_right (((ϱ true).count false : ℝ) * u) ((ϱ false).count true)
+      have hA : (0 : ℝ) ≤ letterCount w true j := Nat.cast_nonneg _
+      have hB : (0 : ℝ) ≤ letterCount w false j := Nat.cast_nonneg _
+      simp only [wt]
+      rw [← e]
+      nlinarith)
+    (fun m => by
+      have e := countAB w m
+      have hA : (0 : ℝ) ≤ letterCount w true m := Nat.cast_nonneg _
+      have hB : (0 : ℝ) ≤ letterCount w false m := Nat.cast_nonneg _
+      have hRu : 0 ≤ ((ϱ true).count false : ℝ) * u := by positivity
+      simp only [wt]
+      rw [← e]
+      nlinarith)
+    (fun j => by
+      have e := countAB w j
+      have hA : (0 : ℝ) ≤ letterCount w true j := Nat.cast_nonneg _
+      have hB : (0 : ℝ) ≤ letterCount w false j := Nat.cast_nonneg _
+      simp only [disc]
+      rw [← e, abs_le]
+      constructor <;> nlinarith)
+  have hmain := (hf0.add_const u).div_const (1 + u)
+  rw [zero_add, add_comm 1 u] at hmain
+  refine hmain.congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with m hm
+  have hm0 : (m : ℝ) ≠ 0 := by exact_mod_cast (show m ≠ 0 by omega)
+  have := countAB w m
+  simp only [disc]
+  field_simp
+  linear_combination (-u) * this
+
+/-- The entry equations of `M (x, y)ᵀ = c (x, y)ᵀ`. -/
+private theorem eig_iff (ϱ : Bool → List Bool) (x y c : ℝ) :
+    ((!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+        (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ).map (Nat.cast : ℕ → ℝ)).mulVec ![x, y] =
+        c • ![x, y] ↔
+      ((ϱ true).count true : ℝ) * x + (ϱ false).count true * y = c * x ∧
+      ((ϱ true).count false : ℝ) * x + (ϱ false).count false * y = c * y := by
+  constructor
+  · intro h
+    have h0 := congrFun h 0
+    have h1 := congrFun h 1
+    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two] at h0 h1
+    exact ⟨by linarith, by linarith⟩
+  · rintro ⟨h0, h1⟩
+    ext i
+    fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two] <;> linarith
+
+open Filter Topology in
+/-- The five limits of Lemma 32. -/
+private theorem mean_values {ϱ : Bool → List Bool}
+    (hq : 1 ≤ (ϱ false).count true) (hr : 1 ≤ (ϱ true).count false)
+    (htr : 1 ≤ (ϱ true).count true + (ϱ false).count false) {u c : ℝ} (hu : 0 < u)
+    (h1 : ((ϱ true).count true : ℝ) * u + (ϱ false).count true = c * u)
+    (h2 : ((ϱ true).count false : ℝ) * u + (ϱ false).count false = c)
+    {w : ℕ → Bool} (hw : BothLettersInfinite w) (hfix : IsSubstitutionImage ϱ w w) :
+    Tendsto (fun n : ℕ => (letterCount w true n : ℝ) / n) atTop (𝓝 (u / (u + 1))) ∧
+      Tendsto (fun n : ℕ => (letterCount w false n : ℝ) / n) atTop (𝓝 (1 / (u + 1))) ∧
+      Tendsto (fun n : ℕ => (letterPosition w true n : ℝ) / n) atTop (𝓝 (1 + 1 / u)) ∧
+      Tendsto (fun n : ℕ => (letterPosition w false n : ℝ) / n) atTop (𝓝 (u + 1)) ∧
+      Tendsto (fun n : ℕ => (relativePosition w n : ℝ) / n) atTop (𝓝 (u - 1 / u)) := by
+  have hA := freq_true hu hq hr htr h1 h2 hfix
+  have hd0 : 0 < 1 / (u + 1) := by positivity
+  have hd1 : 1 / (u + 1) < 1 := by rw [div_lt_one (by linarith)]; linarith
+  have tf := letter_frequency_tfae hw hd0 hd1
+  have e1 : 1 - 1 / (u + 1) = u / (u + 1) := by field_simp; ring
+  rw [e1] at tf
+  have hB := (tf.out 2 1).1 hA
+  have hpb := (tf.out 2 3).1 hA
+  have hpa := (tf.out 2 4).1 hA
+  have e2 : 1 / (1 / (u + 1)) = u + 1 := by field_simp
+  have e3 : 1 / (u / (u + 1)) = 1 + 1 / u := by field_simp
+  rw [e2] at hpb
+  rw [e3] at hpa
+  refine ⟨hA, hB, hpa, hpb, ?_⟩
+  have := hpb.sub hpa
+  have e4 : u + 1 - (1 + 1 / u) = u - 1 / u := by ring
+  rw [e4] at this
+  refine this.congr fun n => ?_
+  simp only [relativePosition, Int.cast_sub, Int.cast_natCast, sub_div]
+
+/-- A primitive matrix has a positive eigenvector `(u, 1)`. -/
+private theorem pos_eig {ϱ : Bool → List Bool} (hq : 1 ≤ (ϱ false).count true)
+    (hr : 1 ≤ (ϱ true).count false) :
+    ∃ u c : ℝ, 0 < u ∧ ((ϱ true).count true : ℝ) * u + (ϱ false).count true = c * u ∧
+      ((ϱ true).count false : ℝ) * u + (ϱ false).count false = c := by
+  have hQ : (1 : ℝ) ≤ (ϱ false).count true := by exact_mod_cast hq
+  have hR : (1 : ℝ) ≤ (ϱ true).count false := by exact_mod_cast hr
+  generalize ((ϱ true).count true : ℝ) = P at *
+  generalize ((ϱ false).count true : ℝ) = Q at *
+  generalize ((ϱ true).count false : ℝ) = R at *
+  generalize ((ϱ false).count false : ℝ) = S at *
+  set D := (P - S) ^ 2 + 4 * Q * R with hD
+  have hD0 : 0 ≤ D := by positivity
+  have hsq := Real.sq_sqrt hD0
+  have hlt : S - P < Real.sqrt D := by
+    have : |S - P| < Real.sqrt D := by
+      rw [← Real.sqrt_sq_eq_abs]
+      exact Real.sqrt_lt_sqrt (sq_nonneg _) (by rw [hD]; nlinarith)
+    exact lt_of_le_of_lt (le_abs_self _) this
+  refine ⟨((P - S) + Real.sqrt D) / (2 * R), R * (((P - S) + Real.sqrt D) / (2 * R)) + S,
+    div_pos (by linarith) (by linarith), ?_, rfl⟩
+  field_simp
+  nlinarith [hsq]
+
+open Filter Topology in
+/-- Under primitivity the relative position grows like `u₀ - 1/u₀` for the positive eigenvector
+`(u₀, 1)`, and any positive eigenvector `(x, 1)` has `x = u₀`. -/
+private theorem rel_lim {ϱ : Bool → List Bool} (hprim : ∃ p, ∀ i j, 0 <
+    ((!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+    (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ) ^ p) i j)
+    {w : ℕ → Bool} (hw : BothLettersInfinite w) (hfix : IsSubstitutionImage ϱ w w) :
+    ∃ u c : ℝ, 0 < u ∧ ((ϱ true).count true : ℝ) * u + (ϱ false).count true = c * u ∧
+      ((ϱ true).count false : ℝ) * u + (ϱ false).count false = c ∧
+      Tendsto (fun n : ℕ => (relativePosition w n : ℝ) / n) atTop (𝓝 (u - 1 / u)) ∧
+      ∀ x c' : ℝ, 0 < x → ((ϱ true).count true : ℝ) * x + (ϱ false).count true = c' * x →
+        ((ϱ true).count false : ℝ) * x + (ϱ false).count false = c' → x = u := by
+  obtain ⟨hq, hr, htr⟩ := primitive_counts hprim
+  obtain ⟨u, c, hu, h1, h2⟩ := pos_eig hq hr
+  have hm := mean_values hq hr htr hu h1 h2 hw hfix
+  refine ⟨u, c, hu, h1, h2, hm.2.2.2.2, fun x c' hx h1' h2' => ?_⟩
+  have hm' := mean_values hq hr htr hx h1' h2' hw hfix
+  have := tendsto_nhds_unique hm'.2.2.2.1 hm.2.2.2.1
+  linarith
+
+/-- `u - 1/u` is injective on positive reals. -/
+private theorem sub_inv_inj {u v : ℝ} (hu : 0 < u) (hv : 0 < v) (h : u - 1 / u = v - 1 / v) :
+    u = v := by
+  field_simp at h
+  have : (u - v) * (u * v + 1) = 0 := by linear_combination h
+  rcases mul_eq_zero.1 this with h' | h'
+  · linarith
+  · nlinarith [mul_pos hu hv]
+
+/-- `√(k² + 4)` is irrational for `k ≥ 1`. -/
+private theorem irrational_sqrt_k {k : ℕ} (hk : 1 ≤ k) : Irrational (Real.sqrt (k ^ 2 + 4)) := by
+  have : ¬ IsSquare (k ^ 2 + 4) := by
+    rintro ⟨r, hr⟩
+    have h1 : k < r := by nlinarith
+    have h2 : r < k + 2 := by nlinarith
+    have h3 : r = k + 1 := by omega
+    subst h3
+    ring_nf at hr
+    omega
+  have h := irrational_sqrt_natCast_iff.2 this
+  push_cast at h
+  exact h
+
+/-- If `x + y τ = 0` with integers `x, y` and `τ = (k + √(k²+4))/2`, then `x = y = 0`. -/
+private theorem int_lin_tau {k : ℕ} (hk : 1 ≤ k) {x y : ℤ}
+    (h : (x : ℝ) + y * ((k + Real.sqrt (k ^ 2 + 4)) / 2) = 0) : x = 0 ∧ y = 0 := by
+  have hy : y = 0 := by
+    by_contra hy
+    have hirr := ((irrational_sqrt_k hk).intCast_mul hy).intCast_add (y * k + 2 * x)
+    apply hirr.ne_zero
+    push_cast
+    linear_combination 2 * h
+  subst hy
+  simpa using h
+
+/-- A fixed point of a substitution with `b ∈ ϱ(a)` and `a ∈ ϱ(b)` has both letters infinitely
+often. -/
+private theorem bothInf {ϱ : Bool → List Bool} (hq : 1 ≤ (ϱ false).count true)
+    (hr : 1 ≤ (ϱ true).count false) {w : ℕ → Bool} (hfix : IsSubstitutionImage ϱ w w) :
+    BothLettersInfinite w := by
+  have ha : ϱ true ≠ [] := fun h => by simp [h] at hr
+  have hb : ϱ false ≠ [] := fun h => by simp [h] at hq
+  have key : ∀ j, ∃ i, j ≤ i ∧ w i = !(w j) := by
+    intro j
+    have hmem : (!(w j)) ∈ ϱ (w j) := by
+      cases h : w j
+      · exact List.count_pos_iff.1 hq
+      · exact List.count_pos_iff.1 hr
+    obtain ⟨i, hi, hget⟩ := List.getElem_of_mem hmem
+    refine ⟨(pisaFix.img ϱ w j).length + i, ?_, ?_⟩
+    · have := le_img_length ha hb w j; omega
+    · rw [pisaFix.apply_length_add hfix j hi, List.getD_eq_getElem _ _ hi, hget]
+  have all : ∀ α N, ∃ i, N < i ∧ w i = α := by
+    intro α N
+    obtain ⟨i, hi, hwi⟩ := key (N + 1)
+    by_cases h : w (N + 1) = α
+    · exact ⟨N + 1, by omega, h⟩
+    · refine ⟨i, by omega, ?_⟩
+      rw [hwi]
+      cases α <;> cases hw : w (N + 1) <;> simp_all
+  exact ⟨Set.infinite_of_forall_exists_gt fun N => by
+      obtain ⟨i, h1, h2⟩ := all true N; exact ⟨i, h2, h1⟩,
+    Set.infinite_of_forall_exists_gt fun N => by
+      obtain ⟨i, h1, h2⟩ := all false N; exact ⟨i, h2, h1⟩⟩
+
+end perronFrob
+
+end relativePositionBinaryWordsClosed
+
+open relativePositionBinaryWordsClosed
+
+@[expose] public section
+
+open Filter Topology in
+/-- **Letter frequencies and mean positions of primitive fixed points.** Let $\varrho$ be a
+substitution on the letters $a, b$ with substitution matrix $M$, where $M_{11} = |\varrho(a)|_a$,
+$M_{12} = |\varrho(b)|_a$, $M_{21} = |\varrho(a)|_b$ and $M_{22} = |\varrho(b)|_b$ ($|v|_x$ is
+the number of letters $x$ in $v$). Suppose $\varrho$ is primitive (some power of $M$ has all
+entries positive), and let $u > 0$ and $\lambda$ be real numbers with
+$M (u, 1)^T = \lambda (u, 1)^T$. Let $w$ be a one-sided fixed point of $\varrho$ (so
+$\varrho(w) = w$) in which both letters occur infinitely often. Let $N_a(n)$ and $N_b(n)$ be the
+numbers of letters $a$ and $b$ among the first $n$ letters of $w$, let $p_a(n)$ and $p_b(n)$ be
+the positions of the $n$-th $a$ and the $n$-th $b$ in $w$, and let $r(n) = p_b(n) - p_a(n)$.
+Then, as $n \to \infty$, $N_a(n)/n \to u/(u + 1)$, $N_b(n)/n \to 1/(u + 1)$,
+$p_a(n)/n \to 1 + 1/u$, $p_b(n)/n \to u + 1$ and $r(n)/n \to u - 1/u$, and each of these five
+limits lies in the subfield $\mathbb{Q}(\lambda)$ of $\mathbb{R}$.
+
+A positive eigenvector of a primitive matrix belongs to its Perron–Frobenius eigenvalue, so
+$(u, 1)^T$ is a right Perron–Frobenius eigenvector of $M$ and $\lambda$ is its eigenvalue.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Lemma 32
+(`jis-2025-25.1.5-lem-32`). -/
+public theorem primitive_fixed_point_mean_values (ϱ : Bool → List Bool) (hprim : ∃ p, ∀ i j,
+    0 < ((!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+    (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ) ^ p) i j)
+    {u c : ℝ} (hu : 0 < u)
+        (heig : ((!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+        (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ).map (Nat.cast : ℕ → ℝ)).mulVec ![u, 1] =
+        c • ![u, 1])
+    {w : ℕ → Bool} (hw : BothLettersInfinite w) (hfix : IsSubstitutionImage ϱ w w) :
+    Tendsto (fun n : ℕ => (letterCount w true n : ℝ) / n) atTop (𝓝 (u / (u + 1))) ∧
+      Tendsto (fun n : ℕ => (letterCount w false n : ℝ) / n) atTop (𝓝 (1 / (u + 1))) ∧
+      Tendsto (fun n : ℕ => (letterPosition w true n : ℝ) / n) atTop (𝓝 (1 + 1 / u)) ∧
+      Tendsto (fun n : ℕ => (letterPosition w false n : ℝ) / n) atTop (𝓝 (u + 1)) ∧
+      Tendsto (fun n : ℕ => (relativePosition w n : ℝ) / n) atTop (𝓝 (u - 1 / u)) ∧
+      ∀ x ∈ ({u / (u + 1), 1 / (u + 1), 1 + 1 / u, u + 1, u - 1 / u} : Set ℝ),
+        x ∈ IntermediateField.adjoin ℚ {c} := by
+  obtain ⟨hq, hr, htr⟩ := perronFrob.primitive_counts hprim
+  obtain ⟨h1, h2⟩ := (perronFrob.eig_iff ϱ u 1 c).1 heig
+  simp only [mul_one] at h1 h2
+  obtain ⟨hA, hB, hpa, hpb, hr'⟩ := perronFrob.mean_values hq hr htr hu h1 h2 hw hfix
+  refine ⟨hA, hB, hpa, hpb, hr', ?_⟩
+  have hcF : c ∈ IntermediateField.adjoin ℚ {c} := IntermediateField.mem_adjoin_simple_self ℚ c
+  have hQ1 : (1 : ℝ) ≤ (ϱ false).count true := by exact_mod_cast hq
+  have hcP : c - (ϱ true).count true ≠ 0 := by
+    intro h0
+    have : c = (ϱ true).count true := by linarith
+    rw [this] at h1
+    linarith
+  have hu_eq : u = (ϱ false).count true / (c - (ϱ true).count true) := by
+    rw [eq_div_iff hcP]; linarith
+  have huF : u ∈ IntermediateField.adjoin ℚ {c} := by
+    rw [hu_eq]
+    exact div_mem (IntermediateField.natCast_mem _ _)
+      (sub_mem hcF (IntermediateField.natCast_mem _ _))
+  intro x hx
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
+  rcases hx with rfl | rfl | rfl | rfl | rfl
+  · exact div_mem huF (add_mem huF (one_mem _))
+  · exact div_mem (one_mem _) (add_mem huF (one_mem _))
+  · exact add_mem (one_mem _) (div_mem (one_mem _) huF)
+  · exact add_mem huF (one_mem _)
+  · exact sub_mem huF (div_mem (one_mem _) huF)
+
+open Filter Topology in
+/-- **Relative position asymptotic to $n$ and the golden ratio.** Let $\varrho$ be a substitution
+on the letters $a, b$ with substitution matrix $M$, where $M_{11} = |\varrho(a)|_a$,
+$M_{12} = |\varrho(b)|_a$, $M_{21} = |\varrho(a)|_b$ and $M_{22} = |\varrho(b)|_b$ ($|v|_x$ is
+the number of letters $x$ in $v$), and suppose $\varrho$ is primitive (some power of $M$ has all
+entries positive). Let $w$ be a one-sided fixed point of $\varrho$ (so $\varrho(w) = w$) in which
+both letters occur infinitely often, let $p_a(n)$ and $p_b(n)$ be the positions of the $n$-th $a$
+and the $n$-th $b$ in $w$, and let $r(n) = p_b(n) - p_a(n)$. Then $r(n)/n \to 1$ as
+$n \to \infty$ if and only if $(\varphi, 1)^T$ is an eigenvector of $M$, where
+$\varphi = (1 + \sqrt 5)/2$ is the golden ratio.
+
+Since $(\varphi, 1)^T$ is positive, this is the same as being a right Perron–Frobenius
+eigenvector of $M$.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Lemma 41
+(`jis-2025-25.1.5-lem-41`). -/
+public theorem primitive_relativePosition_div_tendsto_one_iff (ϱ : Bool → List Bool)
+    (hprim : ∃ p, ∀ i j, 0 < ((!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+        (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ) ^ p) i j)
+    {w : ℕ → Bool} (hw : BothLettersInfinite w) (hfix : IsSubstitutionImage ϱ w w) :
+    Tendsto (fun n : ℕ => (relativePosition w n : ℝ) / n) atTop (𝓝 1) ↔
+      ∃ c : ℝ, ((!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+          (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ).map (Nat.cast : ℕ → ℝ)).mulVec
+          ![Real.goldenRatio, 1] = c • ![Real.goldenRatio, 1] := by
+  obtain ⟨u, c, hu, h1, h2, hlim, huniq⟩ := perronFrob.rel_lim hprim hw hfix
+  have hφ1 : Real.goldenRatio - 1 / Real.goldenRatio = 1 := by
+    rw [one_div, Real.inv_goldenRatio, sub_neg_eq_add, Real.goldenRatio_add_goldenConj]
+  constructor
+  · intro h
+    have e := tendsto_nhds_unique hlim h
+    have hφ : u = Real.goldenRatio :=
+      perronFrob.sub_inv_inj hu Real.goldenRatio_pos (by rw [e, hφ1])
+    subst hφ
+    exact ⟨c, (perronFrob.eig_iff ϱ _ 1 c).2 ⟨by linarith, by linarith⟩⟩
+  · rintro ⟨c', hc'⟩
+    obtain ⟨h1', h2'⟩ := (perronFrob.eig_iff ϱ _ 1 c').1 hc'
+    simp only [mul_one] at h1' h2'
+    have := huniq _ c' Real.goldenRatio_pos h1' h2'
+    rw [← this, hφ1] at hlim
+    exact hlim
+
+open Filter Topology in
+/-- **Primitive substitutions with asymptotically linear relative position.** Let $\varrho$ be a
+substitution on the letters $a, b$ with substitution matrix $M$, where $M_{11} = |\varrho(a)|_a$,
+$M_{12} = |\varrho(b)|_a$, $M_{21} = |\varrho(a)|_b$ and $M_{22} = |\varrho(b)|_b$ ($|v|_x$ is
+the number of letters $x$ in $v$). Suppose $\varrho$ is primitive (some power of $M$ has all
+entries positive), and let $w$ be a one-sided fixed point of $\varrho$ (so $\varrho(w) = w$) in
+which both letters occur infinitely often. Let $p_a(n)$ and $p_b(n)$ be the positions of the
+$n$-th $a$ and the $n$-th $b$ in $w$, let $r(n) = p_b(n) - p_a(n)$, let $k \ge 1$ be a natural
+number and let $\tau = (k + \sqrt{k^2 + 4})/2$. With all limits taken as $n \to \infty$:
+(a) the following are equivalent: $r(n)/n \to k$; $(\tau, 1)^T$ is an eigenvector of $M$;
+$M$ has rows $(km + t, m)$ and $(m, t)$ for some natural numbers $m \ge 1$ and $t \ge 0$.
+(b) the following are equivalent: $r(n)/n \to -k$; $(1, \tau)^T$ is an eigenvector of $M$;
+$M$ has rows $(t, m)$ and $(m, km + t)$ for some natural numbers $m \ge 1$ and $t \ge 0$.
+(c) the following are equivalent: $r(n)/n \to 0$; $(1, 1)^T$ is an eigenvector of $M$;
+$M_{11} + M_{12} = M_{21} + M_{22}$.
+
+These vectors are positive, so being an eigenvector of the primitive matrix $M$ is the same as
+being its right Perron–Frobenius eigenvector.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Theorem 67
+(`jis-2025-25.1.5-thm-67`). -/
+public theorem primitive_asymptotically_linear_classification (ϱ : Bool → List Bool)
+    (hprim : ∃ p, ∀ i j, 0 < ((!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+        (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ) ^ p) i j)
+    {w : ℕ → Bool} (hw : BothLettersInfinite w) (hfix : IsSubstitutionImage ϱ w w)
+    (k : ℕ) (hk : 1 ≤ k) :
+    let τ : ℝ := (k + Real.sqrt (k ^ 2 + 4)) / 2
+    [Tendsto (fun n : ℕ => (relativePosition w n : ℝ) / n) atTop (𝓝 (k : ℝ)),
+        ∃ c : ℝ, ((!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+            (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ).map (Nat.cast : ℕ → ℝ)).mulVec ![τ,
+            1] = c • ![τ, 1],
+        ∃ m n : ℕ, 1 ≤ m ∧ (!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+            (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ) = !![k * m + n, m; m, n]].TFAE ∧
+      [Tendsto (fun n : ℕ => (relativePosition w n : ℝ) / n) atTop (𝓝 (-(k : ℝ))),
+        ∃ c : ℝ, ((!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+            (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ).map (Nat.cast : ℕ → ℝ)).mulVec ![1,
+            τ] = c • ![1, τ],
+        ∃ m n : ℕ, 1 ≤ m ∧ (!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+            (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ) = !![n, m; m, k * m + n]].TFAE ∧
+      [Tendsto (fun n : ℕ => (relativePosition w n : ℝ) / n) atTop (𝓝 0),
+        ∃ c : ℝ, ((!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+            (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ).map (Nat.cast : ℕ → ℝ)).mulVec ![1,
+            1] = c • ![1, 1],
+        (!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+            (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ) 0 0 +
+            (!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+            (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ) 0 1 =
+            (!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+            (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ) 1 0 +
+            (!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+            (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ) 1 1].TFAE := by
+  intro τ
+  have hτdef : τ = (k + Real.sqrt (k ^ 2 + 4)) / 2 := rfl
+  clear_value τ
+  obtain ⟨hq, hr, htr⟩ := perronFrob.primitive_counts hprim
+  obtain ⟨u, c, hu, h1, h2, hlim, huniq⟩ := perronFrob.rel_lim hprim hw hfix
+  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  have hs := Real.sq_sqrt (show (0 : ℝ) ≤ k ^ 2 + 4 by positivity)
+  have hs0 := Real.sqrt_nonneg ((k : ℝ) ^ 2 + 4)
+  have hτ2 : τ ^ 2 = k * τ + 1 := by rw [hτdef]; nlinarith [hs]
+  have hτpos : 0 < τ := by rw [hτdef]; positivity
+  have hτk : τ - 1 / τ = k := by field_simp; nlinarith [hτ2]
+  have hτi : 1 / τ - 1 / (1 / τ) = -(k : ℝ) := by rw [one_div_one_div]; linarith
+  refine ⟨?_, ?_, ?_⟩
+  · tfae_have 1 → 2 := fun h => by
+      have e := tendsto_nhds_unique hlim h
+      have : u = τ := perronFrob.sub_inv_inj hu hτpos (by rw [e, hτk])
+      subst this
+      exact ⟨c, (perronFrob.eig_iff ϱ _ 1 c).2 ⟨by linarith, by linarith⟩⟩
+    tfae_have 2 → 1 := fun ⟨c', hc'⟩ => by
+      obtain ⟨h1', h2'⟩ := (perronFrob.eig_iff ϱ _ 1 c').1 hc'
+      simp only [mul_one] at h1' h2'
+      have := huniq _ c' hτpos h1' h2'
+      rw [← this, hτk] at hlim
+      exact hlim
+    tfae_have 2 → 3 := fun ⟨c', hc'⟩ => by
+      obtain ⟨h1', h2'⟩ := (perronFrob.eig_iff ϱ _ 1 c').1 hc'
+      simp only [mul_one] at h1' h2'
+      obtain ⟨hx, hy⟩ := perronFrob.int_lin_tau hk
+        (x := ((ϱ false).count true : ℤ) - (ϱ true).count false)
+        (y := ((ϱ true).count true : ℤ) - (ϱ true).count false * k - (ϱ false).count false)
+        (by push_cast; rw [← hτdef]; linear_combination h1' - τ * h2' +
+          ((ϱ true).count false : ℝ) * hτ2)
+      refine ⟨(ϱ true).count false, (ϱ false).count false, hr, ?_⟩
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp <;> lia
+    tfae_have 3 → 2 := fun ⟨m, n, _, hM⟩ => by
+      have e00 : (ϱ true).count true = k * m + n := congrFun (congrFun hM 0) 0
+      have e01 : (ϱ false).count true = m := congrFun (congrFun hM 0) 1
+      have e10 : (ϱ true).count false = m := congrFun (congrFun hM 1) 0
+      have e11 : (ϱ false).count false = n := congrFun (congrFun hM 1) 1
+      refine ⟨m * τ + n, (perronFrob.eig_iff ϱ _ 1 _).2 ⟨?_, ?_⟩⟩
+      · rw [e00, e01]; push_cast; linear_combination (-(m : ℝ)) * hτ2
+      · rw [e10, e11]; ring
+    tfae_finish
+  · tfae_have 1 → 2 := fun h => by
+      have e := tendsto_nhds_unique hlim h
+      have : u = 1 / τ := perronFrob.sub_inv_inj hu (by positivity) (by rw [e, hτi])
+      subst this
+      refine ⟨c, (perronFrob.eig_iff ϱ _ _ c).2 ⟨?_, ?_⟩⟩
+      · field_simp at h1; linarith
+      · field_simp at h2; linarith
+    tfae_have 2 → 1 := fun ⟨c', hc'⟩ => by
+      obtain ⟨h1', h2'⟩ := (perronFrob.eig_iff ϱ _ _ c').1 hc'
+      have := huniq (1 / τ) c' (by positivity) (by field_simp; linarith)
+        (by field_simp; linarith)
+      rw [← this, hτi] at hlim
+      exact hlim
+    tfae_have 2 → 3 := fun ⟨c', hc'⟩ => by
+      obtain ⟨h1', h2'⟩ := (perronFrob.eig_iff ϱ _ _ c').1 hc'
+      obtain ⟨hx, hy⟩ := perronFrob.int_lin_tau hk
+        (x := ((ϱ true).count false : ℤ) - (ϱ false).count true)
+        (y := ((ϱ false).count false : ℤ) - (ϱ true).count true - (ϱ false).count true * k)
+        (by push_cast; rw [← hτdef]; linear_combination h2' - τ * h1' +
+          ((ϱ false).count true : ℝ) * hτ2)
+      refine ⟨(ϱ false).count true, (ϱ true).count true, hq, ?_⟩
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp <;> lia
+    tfae_have 3 → 2 := fun ⟨m, n, _, hM⟩ => by
+      have e00 : (ϱ true).count true = n := congrFun (congrFun hM 0) 0
+      have e01 : (ϱ false).count true = m := congrFun (congrFun hM 0) 1
+      have e10 : (ϱ true).count false = m := congrFun (congrFun hM 1) 0
+      have e11 : (ϱ false).count false = k * m + n := congrFun (congrFun hM 1) 1
+      refine ⟨m * τ + n, (perronFrob.eig_iff ϱ _ _ _).2 ⟨?_, ?_⟩⟩
+      · rw [e00, e01]; ring
+      · rw [e10, e11]; push_cast; linear_combination (-(m : ℝ)) * hτ2
+    tfae_finish
+  · tfae_have 1 → 2 := fun h => by
+      have e := tendsto_nhds_unique hlim h
+      have : u = 1 := perronFrob.sub_inv_inj hu one_pos (by rw [e]; norm_num)
+      subst this
+      exact ⟨c, (perronFrob.eig_iff ϱ _ _ c).2 ⟨by linarith, by linarith⟩⟩
+    tfae_have 2 → 1 := fun ⟨c', hc'⟩ => by
+      obtain ⟨h1', h2'⟩ := (perronFrob.eig_iff ϱ _ _ c').1 hc'
+      simp only [mul_one] at h1' h2'
+      have := huniq 1 c' one_pos (by linarith) (by linarith)
+      rw [← this] at hlim
+      simpa using hlim
+    tfae_have 2 → 3 := fun ⟨c', hc'⟩ => by
+      obtain ⟨h1', h2'⟩ := (perronFrob.eig_iff ϱ _ _ c').1 hc'
+      simp only [mul_one] at h1' h2'
+      simp only [Fin.isValue, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+        Matrix.cons_val_fin_one, Matrix.cons_val_one]
+      exact_mod_cast (h1'.trans h2'.symm)
+    tfae_have 3 → 2 := fun h => by
+      simp at h
+      refine ⟨(ϱ true).count true + (ϱ false).count true, (perronFrob.eig_iff ϱ _ _ _).2 ⟨?_, ?_⟩⟩
+      · ring
+      · have : ((ϱ true).count false : ℝ) + (ϱ false).count false =
+            (ϱ true).count true + (ϱ false).count true := by exact_mod_cast h.symm
+        linarith
+    tfae_finish
+
+open Filter Topology in
+/-- **Frequency and position criteria for an eigenvector of a primitive substitution.** Let
+$j \ge 1$ and $m \ge 1$ be natural numbers with $m \ne j + 1$, and let
+$\tau = (j + \sqrt{j^2 + 4m})/2$. Let
+$\varrho$ be a substitution on the letters $a, b$ with substitution matrix $M$, where
+$M_{11} = |\varrho(a)|_a$, $M_{12} = |\varrho(b)|_a$, $M_{21} = |\varrho(a)|_b$ and
+$M_{22} = |\varrho(b)|_b$ ($|v|_x$ is the number of letters $x$ in $v$). Suppose $\varrho$ is
+primitive (some power of $M$ has all entries positive), and let $w$ be a one-sided fixed point
+of $\varrho$ (so $\varrho(w) = w$). Let $N_a(n)$ and $N_b(n)$ be the numbers of letters $a$ and
+$b$ among the first $n$ letters of $w$, let $p_a(n)$ and $p_b(n)$ be the positions (counted from
+$0$) of the $n$-th $a$ and the $n$-th $b$ in $w$, and let $r(n) = p_b(n) - p_a(n)$. Then the
+following are equivalent, all limits taken as $n \to \infty$:
+(i) $N_a(n)/n \to (\tau - m)/(j + 1 - m)$;
+(ii) $N_b(n)/n \to (j + 1 - \tau)/(j + 1 - m)$;
+(iii) $p_a(n)/n \to 1 + (\tau - j)/m$;
+(iv) $p_b(n)/n \to \tau + 1$;
+(v) $r(n)/n \to ((m - 1)\tau + j)/m$;
+(vi) $p_a(n)/n$ converges to some real number $q$ and $r(n)/n \to (m - 1)q + j + 1 - m$;
+(vii) $(\tau, 1)^T$ is an eigenvector of $M$.
+
+The hypothesis $m \ne j + 1$ is added to the paper's statement: for $m = j + 1$ one has
+$\tau = j + 1 = m$, so (i) and (ii) read $0/0$.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Proposition 62
+(`jis-2025-25.1.5-prop-62`). -/
+public theorem pisa_frequency_tfae (j m : ℕ) (hj : 1 ≤ j) (hm : 1 ≤ m) (hjm : m ≠ j + 1)
+    (ϱ : Bool → List Bool) (hprim : ∃ p, ∀ i j, 0 <
+        ((!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+        (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ) ^ p) i j)
+    {w : ℕ → Bool} (hfix : IsSubstitutionImage ϱ w w) :
+    let τ : ℝ := (j + Real.sqrt (j ^ 2 + 4 * m)) / 2
+    [Tendsto (fun n : ℕ => (letterCount w true n : ℝ) / n) atTop (𝓝 ((τ - m) / (j + 1 - m))),
+      Tendsto (fun n : ℕ => (letterCount w false n : ℝ) / n) atTop (𝓝 ((j + 1 - τ) / (j + 1 - m))),
+      Tendsto (fun n : ℕ => (letterPosition w true n : ℝ) / n) atTop (𝓝 (1 + (τ - j) / m)),
+      Tendsto (fun n : ℕ => (letterPosition w false n : ℝ) / n) atTop (𝓝 (τ + 1)),
+      Tendsto (fun n : ℕ => (relativePosition w n : ℝ) / n) atTop (𝓝 (((m - 1) * τ + j) / m)),
+      ∃ q : ℝ, Tendsto (fun n : ℕ => (letterPosition w true n : ℝ) / n) atTop (𝓝 q) ∧
+        Tendsto (fun n : ℕ => (relativePosition w n : ℝ) / n) atTop (𝓝 ((m - 1) * q + (j + 1 - m))),
+      ∃ c : ℝ, ((!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+          (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ).map (Nat.cast : ℕ → ℝ)).mulVec ![τ,
+          1] = c • ![τ, 1]].TFAE := by
+  intro τ
+  have hτdef : τ = (j + Real.sqrt (j ^ 2 + 4 * m)) / 2 := rfl
+  clear_value τ
+  obtain ⟨hq, hr, htr⟩ := perronFrob.primitive_counts hprim
+  have hw := perronFrob.bothInf hq hr hfix
+  obtain ⟨u, c, hu, h1, h2, -, huniq⟩ := perronFrob.rel_lim hprim hw hfix
+  obtain ⟨hA, hB, hpa, hpb, hrel⟩ := perronFrob.mean_values hq hr htr hu h1 h2 hw hfix
+  have hj1 : (1 : ℝ) ≤ j := by exact_mod_cast hj
+  have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hm
+  have hjm' : (j : ℝ) + 1 - m ≠ 0 := by
+    intro h0
+    apply hjm
+    have : (m : ℝ) = j + 1 := by linarith
+    exact_mod_cast this
+  have hs := Real.sq_sqrt (show (0 : ℝ) ≤ j ^ 2 + 4 * m by positivity)
+  have hs0 := Real.sqrt_nonneg ((j : ℝ) ^ 2 + 4 * m)
+  have hτ2 : τ ^ 2 = j * τ + m := by rw [hτdef]; nlinarith [hs]
+  have hτpos : 0 < τ := by rw [hτdef]; positivity
+  have hτj : (j : ℝ) < τ := by nlinarith
+  have hτ1 : τ + 1 ≠ 0 := by linarith
+  have root : ∀ x : ℝ, 0 < x → x ^ 2 = j * x + m → x = τ := fun x hx h => by
+    have : (x - τ) * (x + τ - j) = 0 := by linear_combination h - hτ2
+    rcases mul_eq_zero.1 this with h' | h'
+    · linarith
+    · linarith
+  have v1 : (τ - m) / (j + 1 - m) = τ / (τ + 1) := by
+    rw [div_eq_div_iff hjm' hτ1]; linear_combination hτ2
+  have v2 : (j + 1 - τ) / (j + 1 - m) = 1 / (τ + 1) := by
+    rw [div_eq_div_iff hjm' hτ1]; linear_combination -hτ2
+  have v3 : 1 + (τ - j) / m = 1 + 1 / τ := by
+    congr 1
+    rw [div_eq_div_iff (by positivity) hτpos.ne']; linear_combination hτ2
+  have v5 : ((m - 1) * τ + j) / m = τ - 1 / τ := by
+    field_simp
+    linear_combination -hτ2
+  have v6 : (m - 1) * (1 + 1 / τ) + (j + 1 - m) = τ - 1 / τ := by
+    field_simp
+    linear_combination -hτ2
+  rw [v1, v2, v3, v5]
+  -- everything is equivalent to `u = τ`
+  have toU1 : Tendsto (fun n : ℕ => (letterCount w true n : ℝ) / n) atTop (𝓝 (τ / (τ + 1))) →
+      u = τ := fun h => by
+    have e := tendsto_nhds_unique hA h
+    rw [div_eq_div_iff (by linarith) hτ1] at e
+    linarith
+  have toU2 : Tendsto (fun n : ℕ => (letterCount w false n : ℝ) / n) atTop (𝓝 (1 / (τ + 1))) →
+      u = τ := fun h => by
+    have e := tendsto_nhds_unique hB h
+    rw [div_eq_div_iff (by linarith) hτ1] at e
+    linarith
+  have toU3 : Tendsto (fun n : ℕ => (letterPosition w true n : ℝ) / n) atTop (𝓝 (1 + 1 / τ)) →
+      u = τ := fun h => by
+    have e := tendsto_nhds_unique hpa h
+    have e' : 1 / u = 1 / τ := by linarith
+    rw [div_eq_div_iff hu.ne' hτpos.ne'] at e'
+    linarith
+  have toU4 : Tendsto (fun n : ℕ => (letterPosition w false n : ℝ) / n) atTop (𝓝 (τ + 1)) →
+      u = τ := fun h => by
+    have e := tendsto_nhds_unique hpb h
+    linarith
+  have toU5 : Tendsto (fun n : ℕ => (relativePosition w n : ℝ) / n) atTop (𝓝 (τ - 1 / τ)) →
+      u = τ := fun h => perronFrob.sub_inv_inj hu hτpos (tendsto_nhds_unique hrel h)
+  have toU6 : (∃ q : ℝ, Tendsto (fun n : ℕ => (letterPosition w true n : ℝ) / n) atTop (𝓝 q) ∧
+      Tendsto (fun n : ℕ => (relativePosition w n : ℝ) / n) atTop
+        (𝓝 ((m - 1) * q + (j + 1 - m)))) → u = τ := fun ⟨q, hq1, hq2⟩ => by
+    have eq := tendsto_nhds_unique hpa hq1
+    have er := tendsto_nhds_unique hrel hq2
+    rw [← eq] at er
+    refine root u hu ?_
+    field_simp at er
+    linear_combination er
+  have toU7 : (∃ c : ℝ, ((!![(ϱ true).count true, (ϱ false).count true; (ϱ true).count false,
+      (ϱ false).count false] : Matrix (Fin 2) (Fin 2) ℕ).map (Nat.cast : ℕ → ℝ)).mulVec ![τ,
+      1] = c • ![τ, 1]) → u = τ := fun ⟨c', hc'⟩ => by
+    obtain ⟨h1', h2'⟩ := (perronFrob.eig_iff ϱ _ 1 c').1 hc'
+    simp only [mul_one] at h1' h2'
+    exact (huniq τ c' hτpos h1' h2').symm
+  tfae_have 1 → 2 := fun h => by have e := toU1 h; subst e; exact hB
+  tfae_have 2 → 3 := fun h => by have e := toU2 h; subst e; exact hpa
+  tfae_have 3 → 4 := fun h => by have e := toU3 h; subst e; exact hpb
+  tfae_have 4 → 5 := fun h => by have e := toU4 h; subst e; exact hrel
+  tfae_have 5 → 6 := fun h => by
+    have e := toU5 h; subst e; exact ⟨_, hpa, by rw [v6]; exact hrel⟩
+  tfae_have 6 → 7 := fun h => by
+    have e := toU6 h; subst e
+    exact ⟨c, (perronFrob.eig_iff ϱ _ 1 c).2 ⟨by linarith, by linarith⟩⟩
+  tfae_have 7 → 1 := fun h => by have e := toU7 h; subst e; exact hA
+  tfae_finish
 
 end
 
