@@ -33,8 +33,9 @@ Position in Binary Substitutions*, Journal of Integer Sequences 28 (2025), Artic
 `WantedExt.Combinatorics.RelativePositionBinaryWordsWanted`: the reflection of words
 (Proposition 11), the letter-frequency equivalences (Theorem 30) and the characterizations of
 the Thue–Morse word and its clones by their relative positions (Theorem 70, Corollary 71,
-Theorem 72), deletion after an equilibrious prefix (Lemma 21) and the Fibonacci switch
-(Theorem 45).
+Theorem 72), deletion after an equilibrious prefix (Lemma 21), the Fibonacci switch
+(Theorem 45), the periodicity criteria (Lemma 16, Lemma 19) and the upper and lower letter
+densities (Corollary 29).
 
 For the Fibonacci switch we use the conjugation $ab\,\mu(x) = \varphi^2(x)\,ab$ for finite
 words $x$, where $\varphi$ is the Fibonacci morphism: it shows that $\mu(f)$ is $f$ with its
