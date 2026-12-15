@@ -6,17 +6,15 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -/
 
+/-
+# Repetend tables
+
+All statements from R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*,
+INTEGERS 25 (2025), Article A26, are now proved: the ones closed earlier in the modules imported
+below, the remaining 29 in `MathlibExt.NumberTheory.RepetendTableClosed`.
+-/
 module
 
-import Batteries.Util.ProofWanted
-public import Mathlib.Algebra.IsPrimePow
-public import Mathlib.Data.Nat.Totient
-public import Mathlib.Data.ZMod.Basic
-public import Mathlib.GroupTheory.OrderOfElement
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.GroupTheory.SpecificGroups.Cyclic
-public import Mathlib.NumberTheory.Padics.PadicVal.Defs
-public import Mathlib.Data.Nat.Factorization.Defs
 public import MathlibExt.NumberTheory.RepetendTable
 public import MathlibExt.NumberTheory.RepetendTable.BaseShift
 public import MathlibExt.NumberTheory.RepetendTable.DigitDifference
@@ -30,160 +28,3 @@ public import MathlibExt.NumberTheory.RepetendTable.PrimePowerValuation
 public import MathlibExt.Analysis.Series.InversePowerTail
 public import MathlibExt.NumberTheory.RepetendTableSmallBaseConstraint
 public import MathlibExt.NumberTheory.RepetendTableClosed
-
-/-!
-# Repetend tables
-
-Statements from R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*,
-INTEGERS 25 (2025), Article A26. The `j`-th base-`B` digit of `m/n` is written
-`m * B ^ (j + 1) / n % B`; `E(L, n)` is the number of units of order `L` in `ZMod n`.
-
-`MetaMathlibExt.long_division_remainder_expansion` is proved in
-`MathlibExt.NumberTheory.RepetendTable`.
-
-`MetaMathlibExt.digit_add_mul_modulus_eq` is proved in
-`MathlibExt.NumberTheory.RepetendTable.BaseShift`.
-
-`MetaMathlibExt.repetend_digit_sub_eq` is proved in
-`MathlibExt.NumberTheory.RepetendTable.DigitDifference`.
-
-`MetaMathlibExt.repetend_digit_diff_of_columns_eq` is proved in
-`MathlibExt.NumberTheory.RepetendTable.TwoRowColumns`.
-
-`MetaMathlibExt.repetend_column_eq_column_of_mul_modEq_one` is proved in
-`MathlibExt.NumberTheory.RepetendTable.InverseColumns`.
-
-`MetaMathlibExt.even_card_small_bases_orderOf` is proved in
-`MathlibExt.NumberTheory.RepetendTable.InversePairs`.
-
-`MetaMathlibExt.repetend_last_digit_ne_zero` is proved in
-`MathlibExt.NumberTheory.RepetendTable.LastDigit`.
-
-`MetaMathlibExt.totient_dvd_card_orderOf_eq` is proved in
-`MathlibExt.NumberTheory.RepetendTable.OrderCount`.
-
-`MetaMathlibExt.orderOf_eq_six_ne_small_residues` is proved in
-`MathlibExt.NumberTheory.RepetendTable.OrderSix`.
-
-`MetaMathlibExt.padicValNat_sq_sub_add_one_of_orderOf_eq` is proved in
-`MathlibExt.NumberTheory.RepetendTable.PrimePowerValuation`.
-
-`MetaMathlibExt.tsum_inv_pow_succ_lt` is proved in
-`MathlibExt.Analysis.Series.InversePowerTail`.
-
-`MetaMathlibExt.repetend_digit_pow_mul_eq_of_mul_modEq_one` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.repetend_last_column_inv_eq` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.card_orderOf_eq_two_eq_two_pow_sub_one` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.repetend_block_sum_eq` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.pow_add_half_mod_eq_and_digit_add` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.pow_modEq_pow_of_modEq_six` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.pow_mod_relations_of_orderOf_eq_six_mul` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.repetend_digit_sub_mem_zero_n` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.pow_mod_eq_sub_one_of_orderOf_eq` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.pow_mod_eq_pow_mod_add_one_of_crt` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.repetend_columns_eq_of_crt_sq` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.repetend_columns_ne_of_le_two` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.repetend_columns_ne_of_card_eq_one_or_three` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.repetend_columns_ne_of_card_two_of_three` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.repetend_columns_ne_of_card_two_of_four` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.pow_mod_eqs_of_orderOf_eq_six` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.repetend_digit_diffs_of_orderOf_eq_six` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.repetend_column_zero_ne_five` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.repetend_columns_one_to_three_ne_zero_five` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.repetend_column_four_ne_zero_five` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.repetend_columns_one_to_four_pairwise_ne` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.repetend_columns_ne_of_three_pow_of_six` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.eq_of_card_small_bases_orderOf_six_eq_two` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.repetend_columns_ne_of_card_le_three` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.long_division_remainders_erase_one_eq_small_bases` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.card_orderOf_eq_totient_classification` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.sign_balance_shifted_linear_residues` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
-
-`MetaMathlibExt.card_coprime_not_sq_modEq_one` is proved in
-`MathlibExt.NumberTheory.RepetendTableClosed`.
--/
-
-namespace MetaMathlibExt
-
-@[expose] public section
-
-/-- **Class B matched columns of repetend tables.** Let $a \ge 1$ and $L = 12a + 6$, let $p$ be a
-prime with $p \equiv 1 \pmod L$, let $k \ge 1$ and $n = p^k$, and let $b$ be a natural number of
-multiplicative order $L$ modulo $n$; write $b_i = b^i \bmod n$. Let the rows be the integers $c$
-with $1 \le c < n$, $\gcd(c, n) = 1$ and multiplicative order $L$ modulo $n$, and let column $j$
-be the multiset of the digits $\lfloor c^{j+1}/n \rfloor \bmod c$ over these rows. Then
-$\lfloor (b_i + b_{i + L/3} + b_{i + 2L/3})/n \rfloor = 1$ for every $0 \le i < L$ coprime to $L$
-if and only if columns $2a + 1$ and $4a + 2$ are equal and columns $8a + 4$ and $10a + 5$ are
-equal.
-
-The proportion conjectured in the source is not stated here.
-
-Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
-Article A26, Theorem 4 (`integers-2025-A26-thm-4`). -/
-public theorem_wanted repetend_columns_match_iff_triple_sum_eq (p k a b : ℕ) (hp : p.Prime)
-    (hk : 0 < k) (ha : 0 < a) (hpL : p % (12 * a + 6) = 1)
-    (hb : orderOf (b : ZMod (p ^ k)) = 12 * a + 6) :
-    let n := p ^ k
-    let L := 12 * a + 6
-    let B := (Finset.Ico 1 n).filter fun c => Nat.Coprime c n ∧ orderOf (c : ZMod n) = L
-    let C : ℕ → Multiset ℕ := fun j => B.val.map fun c => c ^ (j + 1) / n % c
-    (∀ i < L, Nat.Coprime i L →
-        (b ^ i % n + b ^ (i + L / 3) % n + b ^ (i + 2 * L / 3) % n) / n = 1) ↔
-      (C (2 * a + 1) = C (4 * a + 2) ∧ C (8 * a + 4) = C (10 * a + 5))
-
-end
-
-end MetaMathlibExt

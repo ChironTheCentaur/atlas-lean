@@ -185,3 +185,9 @@ info: 'MetaMathlibExt.card_coprime_not_sq_modEq_one' depends on axioms: [propext
 -/
 #guard_msgs in
 #print axioms card_coprime_not_sq_modEq_one
+
+/--
+info: 'MetaMathlibExt.repetend_columns_match_iff_triple_sum_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms repetend_columns_match_iff_triple_sum_eq
