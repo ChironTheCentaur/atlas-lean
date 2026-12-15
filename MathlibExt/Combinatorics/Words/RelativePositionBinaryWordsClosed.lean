@@ -8,8 +8,11 @@ LICENSE file in the root directory of this source tree.
 
 module
 
+public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Data.EReal.Inv
 public import Mathlib.Data.List.TFAE
 public import Mathlib.Topology.Algebra.Order.LiminfLimsup
+public import Mathlib.Topology.Instances.EReal.Lemmas
 public import MathlibExt.Combinatorics.InfiniteWord.ThueMorse
 public import MathlibExt.Combinatorics.InfiniteWord.FibonacciWord
 public import MathlibExt.Combinatorics.Words.BalancedPrefixPositions
@@ -18,6 +21,8 @@ public import MathlibExt.Combinatorics.Words.FibonacciIccanobiF
 public import MathlibExt.Combinatorics.Words.RelativePositionBinaryWords
 public import MathlibExt.Combinatorics.Words.RelativePositionFrequency
 public import MathlibExt.Combinatorics.Words.RelativePositionInjective
+import Mathlib.Analysis.Normed.Field.Basic
+import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.List.GetD
 import Mathlib.Data.Nat.Digits.Lemmas
@@ -39,7 +44,18 @@ Theorem 72), deletion after an equilibrious prefix (Lemma 21), the Fibonacci swi
 densities (Corollary 29), the position identities of the extended Pisa substitution
 (Theorem 57), the words with linear and eventually linear relative position (Theorem 64,
 Proposition 65), the letter frequencies of substitution images (Theorem 35) and the gap codings
-that single out the Fibonacci word and its reflection (Theorem 46, Corollaries 48 and 49).
+that single out the Fibonacci word and its reflection (Theorem 46, Corollaries 48 and 49), and
+the mean values of the position functions in the extended reals (Proposition 33, Theorem 34).
+
+For Proposition 33 and Theorem 34 we use a route of our own (the paper's step
+`limsup (p_b(n)/n - p_a(n)/n) = limsup p_b(n)/n - liminf p_a(n)/n` does not hold in general).
+Counting letters gives `min(p_a(n), p_b(n)) ≤ 2n - 2 ≤ max(p_a(n), p_b(n))`, so a finite limit
+`x` of `r(n)/n` bounds `p_a(n)/n` and `p_b(n)/n`, and `x = 0` forces `p_a(n)/n → 2`. Comparing
+the `k`-th `a` with the `n`-th `b` for `k = #_a(p_b(n))` (and symmetrically) gives
+`(liminf p_a(n)/n - 1)(limsup p_b(n)/n - 1) = 1` and the same with `a` and `b` exchanged; since
+`limsup p_b(n)/n = limsup p_a(n)/n + x` and likewise for `liminf`, subtracting the two identities
+gives `x (liminf - limsup) = 0`, so for `x ≠ 0` the limit of `p_a(n)/n` exists. Lemma 28 then
+turns it into the frequency of `b`, which gives every limit in the statements.
 
 For Theorem 46, a word starting with `a` is determined by the coding of its `a`-gaps (the first
 position where two such words differ would carry the same `a` in both). The `a`-coding of `f`
@@ -1889,6 +1905,567 @@ private theorem not_eq_iff {w v : ℕ → Bool} : ((fun i => !w i) = fun i => !v
   · rintro rfl
     rfl
 
+/-! ### Mean values of the position functions (Proposition 33, Theorem 34) -/
+
+namespace meanValues
+
+open Filter Topology
+
+private theorem infinite_of {w : ℕ → Bool} (hw : BothLettersInfinite w) (α : Bool) :
+    {i | w i = α}.Infinite := by
+  cases α with
+  | false => exact hw.2
+  | true => exact hw.1
+
+/-- `p_α(k) < m` exactly when at least `k` letters `α` come before `m`. -/
+private theorem pos_lt_iff {w : ℕ → Bool} {α : Bool} (hα : {i | w i = α}.Infinite) {k m : ℕ}
+    (hk : 1 ≤ k) : letterPosition w α k < m ↔ k ≤ letterCount w α m := by
+  rw [letterCount_eq_count, letterPosition]
+  rw [← Nat.lt_nth_iff_count_lt (p := fun i => w i = α) hα]
+  omega
+
+
+private theorem count_pos_self {w : ℕ → Bool} {α : Bool} (hα : {i | w i = α}.Infinite) {n : ℕ}
+    (_hn : 1 ≤ n) : letterCount w α (letterPosition w α n) = n - 1 := by
+  rw [letterCount_eq_count, letterPosition]
+  exact Nat.count_nth_of_infinite hα (n - 1)
+
+private theorem mem_pos {w : ℕ → Bool} {α : Bool} (hα : {i | w i = α}.Infinite) (n : ℕ) :
+    w (letterPosition w α n) = α :=
+  Nat.nth_mem_of_infinite hα (n - 1)
+
+private theorem count_add_count_not (w : ℕ → Bool) (α : Bool) (m : ℕ) :
+    letterCount w α m + letterCount w (!α) m = m := by
+  induction m with
+  | zero => simp [letterCount_zero]
+  | succ m ih =>
+    rw [letterCount_succ, letterCount_succ]
+    cases α <;> cases h : w m <;> simp_all <;> omega
+
+private theorem pos_ne {w : ℕ → Bool} {α : Bool} (hw : BothLettersInfinite w) (k n : ℕ) :
+    letterPosition w α k ≠ letterPosition w (!α) n := by
+  intro h
+  have h1 := mem_pos (infinite_of hw α) k
+  have h2 := mem_pos (infinite_of hw (!α)) n
+  rw [h] at h1
+  rw [h1] at h2
+  cases α <;> simp at h2
+
+/-- If the `n`-th `α` comes before the `n`-th `!α`, then `p_α(n) ≤ 2n - 2 < p_{!α}(n)`. -/
+private theorem between_of_lt {w : ℕ → Bool} {α : Bool} (hw : BothLettersInfinite w) {n : ℕ}
+    (hn : 1 ≤ n) (h : letterPosition w α n < letterPosition w (!α) n) :
+    letterPosition w α n + 2 ≤ 2 * n ∧ 2 * n ≤ letterPosition w (!α) n + 1 := by
+  have hα := infinite_of hw α
+  have hβ := infinite_of hw (!α)
+  have c1 := count_pos_self hα hn
+  have c2 := count_pos_self hβ hn
+  have s1 := count_add_count_not w α (letterPosition w α n)
+  have s2 := count_add_count_not w α (letterPosition w (!α) n)
+  have h1 : letterCount w (!α) (letterPosition w α n) < n := by
+    by_contra hc
+    have := (pos_lt_iff hβ hn).2 (not_lt.1 hc)
+    omega
+  have h2 : n ≤ letterCount w α (letterPosition w (!α) n) := (pos_lt_iff hα hn).1 h
+  omega
+
+/-- `|p_α(n) - (2n-2)| ≤ |r(n)|`, in real form. -/
+private theorem abs_pos_sub_le {w : ℕ → Bool} (hw : BothLettersInfinite w) {n : ℕ} (hn : 1 ≤ n) :
+    |(letterPosition w true n : ℝ) - (2 * n - 2)| ≤
+      |(letterPosition w false n : ℝ) - letterPosition w true n| := by
+  rcases lt_or_gt_of_ne (pos_ne (α := true) hw n n) with h | h
+  · have := between_of_lt (α := true) hw hn h
+    simp only [Bool.not_true] at this
+    have a1 : (letterPosition w true n : ℝ) + 2 ≤ 2 * n := by exact_mod_cast this.1
+    have a2 : (2 * n : ℝ) ≤ letterPosition w false n + 1 := by exact_mod_cast this.2
+    have := le_abs_self ((letterPosition w false n : ℝ) - letterPosition w true n)
+    rw [abs_le]; constructor <;> linarith
+  · have := between_of_lt (α := false) hw hn h
+    simp only [Bool.not_false] at this
+    have a1 : (letterPosition w false n : ℝ) + 2 ≤ 2 * n := by exact_mod_cast this.1
+    have a2 : (2 * n : ℝ) ≤ letterPosition w true n + 1 := by exact_mod_cast this.2
+    have := neg_abs_le ((letterPosition w false n : ℝ) - letterPosition w true n)
+    rw [abs_le]; constructor <;> linarith
+
+private theorem pos_ge {w : ℕ → Bool} (hw : BothLettersInfinite w) (α : Bool) (n : ℕ) : n - 1 ≤
+    letterPosition w α n := by
+  have h := Nat.count_nth_of_infinite (infinite_of hw α) (n - 1)
+  have := Nat.count_le (p := fun i => w i = α) (n := Nat.nth (fun i => w i = α) (n - 1))
+  unfold letterPosition
+  omega
+
+/-- Cross relation, first half: with `k = #_α(p_{!α}(n))`, `(U k - 1)(V n - 1) < 1`. -/
+private theorem cross_lt {w : ℕ → Bool} (hw : BothLettersInfinite w) (α : Bool) {n : ℕ} (hn : 1 ≤ n)
+    (hv : n ≤ letterPosition w (!α) n) :
+    ((letterPosition w α (letterPosition w (!α) n - n + 1) : ℝ) /
+        ((letterPosition w (!α) n - n + 1 : ℕ) : ℝ) - 1) *
+      ((letterPosition w (!α) n : ℝ) / n - 1) < 1 := by
+  set v := letterPosition w (!α) n with hv_def
+  set k := v - n + 1 with hk_def
+  have hk : 1 ≤ k := by omega
+  have hc : letterCount w (!α) v = n - 1 := count_pos_self (infinite_of hw (!α)) hn
+  have hs := count_add_count_not w α v
+  have hlt : letterPosition w α k < v := (pos_lt_iff (infinite_of hw α) hk).2 (by omega)
+  have hge := pos_ge hw α k
+  set u := letterPosition w α k
+  have hu1 : (u : ℝ) + 1 ≤ v := by exact_mod_cast hlt
+  have hu2 : (k : ℝ) - 1 ≤ u := by
+    have : k - 1 + 1 = k := by omega
+    have h' : ((k - 1 : ℕ) : ℝ) ≤ u := by exact_mod_cast hge
+    rw [Nat.cast_sub hk] at h'; simpa using h'
+  have hvk : (v : ℝ) = n + k - 1 := by
+    have : v + 1 = n + k := by omega
+    have : (v : ℝ) + 1 = n + k := by exact_mod_cast this
+    linarith
+  have hkpos : (0 : ℝ) < k := by exact_mod_cast hk
+  have hnpos : (0 : ℝ) < n := by exact_mod_cast hn
+  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  rw [div_sub_one hkpos.ne', div_sub_one hnpos.ne', div_mul_div_comm, div_lt_one (by positivity)]
+  rw [hvk]
+  nlinarith
+
+/-- Cross relation, second half: with `j = #_{!α}(p_α(n))`, `p_{!α}(j+1) > p_α(n) = n + j - 1`. -/
+private theorem cross_gt {w : ℕ → Bool} (hw : BothLettersInfinite w) (α : Bool) {n : ℕ} (hn : 1 ≤
+    n) :
+    letterPosition w α n + 1 = n + letterCount w (!α) (letterPosition w α n) ∧
+      letterPosition w α n < letterPosition w (!α) (letterCount w (!α) (letterPosition w α n) +
+          1) := by
+  have hc : letterCount w α (letterPosition w α n) = n - 1 := count_pos_self (infinite_of hw α) hn
+  have hs := count_add_count_not w α (letterPosition w α n)
+  refine ⟨by omega, ?_⟩
+  rcases lt_or_gt_of_ne (pos_ne (α := α) hw n
+    (letterCount w (!α) (letterPosition w α n) + 1)) with h | h
+  · exact h
+  · have := (pos_lt_iff (infinite_of hw (!α)) (by omega)).1 h
+    omega
+
+private theorem one_le_liminf {w : ℕ → Bool} (hw : BothLettersInfinite w) (α : Bool)
+    (hU : IsBoundedUnder (· ≤ ·) atTop (fun n : ℕ => (letterPosition w α n : ℝ) / n)) :
+    1 ≤ liminf (fun n : ℕ => (letterPosition w α n : ℝ) / n) atTop := by
+  refine le_of_forall_pos_le_add fun ε hε => ?_
+  have hcob : IsCoboundedUnder (· ≥ ·) atTop (fun n : ℕ => (letterPosition w α n : ℝ) / n) :=
+    hU.isCoboundedUnder_ge
+  obtain ⟨N, hN⟩ := exists_nat_gt (1 / ε)
+  have hle : 1 - ε ≤ liminf (fun n : ℕ => (letterPosition w α n : ℝ) / n) atTop := by
+    apply le_liminf_of_le hcob
+    filter_upwards [eventually_ge_atTop (N + 1)] with n hn
+    have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
+    have hge : ((n : ℝ) - 1) ≤ letterPosition w α n := by
+      have h := pos_ge hw α n
+      have : ((n - 1 : ℕ) : ℝ) ≤ letterPosition w α n := by exact_mod_cast h
+      rwa [Nat.cast_sub (by omega), Nat.cast_one] at this
+    rw [le_div_iff₀ (by linarith)]
+    have hNn : (N : ℝ) + 1 ≤ n := by exact_mod_cast hn
+    have : 1 < ε * N := by rwa [div_lt_iff₀ hε, mul_comm] at hN
+    nlinarith
+  linarith
+
+private theorem cross_eq {w : ℕ → Bool} (hw : BothLettersInfinite w) (α : Bool)
+    (hU : IsBoundedUnder (· ≤ ·) atTop (fun n : ℕ => (letterPosition w α n : ℝ) / n))
+    (hV : IsBoundedUnder (· ≤ ·) atTop (fun n : ℕ => (letterPosition w (!α) n : ℝ) / n)) :
+    (liminf (fun n : ℕ => (letterPosition w α n : ℝ) / n) atTop - 1) *
+      (limsup (fun n : ℕ => (letterPosition w (!α) n : ℝ) / n) atTop - 1) = 1 := by
+  set U := fun n : ℕ => (letterPosition w α n : ℝ) / n with hU_def
+  set V := fun n : ℕ => (letterPosition w (!α) n : ℝ) / n with hV_def
+  have hU0 : ∀ n, 0 ≤ U n := fun n => by positivity
+  have hV0 : ∀ n, 0 ≤ V n := fun n => by positivity
+  have hUb : IsBoundedUnder (· ≥ ·) atTop U := ⟨0, eventually_map.2 (Eventually.of_forall hU0)⟩
+  have hVb : IsBoundedUnder (· ≥ ·) atTop V := ⟨0, eventually_map.2 (Eventually.of_forall hV0)⟩
+  have hγ : 1 ≤ liminf U atTop := one_le_liminf hw α hU
+  have hβ : 1 ≤ limsup V atTop :=
+    (one_le_liminf hw (!α) hV).trans (liminf_le_limsup hV hVb)
+  set γ := liminf U atTop
+  set β := limsup V atTop
+  rcases lt_trichotomy ((γ - 1) * (β - 1)) 1 with hlt | heq | hgt
+  · exfalso
+    -- choose s > γ, t > β with (s-1)(t-1) < 1
+    have hcont : Tendsto (fun δ : ℝ => (γ + δ - 1) * (β + δ - 1)) (𝓝 0)
+        (𝓝 ((γ + 0 - 1) * (β + 0 - 1))) :=
+      ((((continuous_const.add continuous_id).sub continuous_const).mul
+        ((continuous_const.add continuous_id).sub continuous_const)).tendsto 0)
+    obtain ⟨δ, hδ1, hδ0⟩ := ((tendsto_nhdsWithin_of_tendsto_nhds hcont).eventually
+      (gt_mem_nhds (by simpa using hlt))).and self_mem_nhdsWithin |>.exists (f := 𝓝[>] (0 : ℝ))
+    replace hδ0 : 0 < δ := hδ0
+    set s := γ + δ
+    set t := β + δ
+    set c := (s - 1) * (t - 1)
+    have hc0 : 0 < c := mul_pos (show 0 < γ + δ - 1 by linarith) (show 0 < β + δ - 1 by linarith)
+    have hfreq := frequently_lt_of_liminf_lt hU.isCoboundedUnder_ge (show γ < s by linarith)
+    obtain ⟨M, hM⟩ := eventually_atTop.1 (eventually_lt_of_limsup_lt (show β < t by linarith) hV)
+    -- j(n) → ∞
+    have hj : ∀ J : ℕ, ∀ᶠ n in atTop, J ≤ letterCount w (!α) (letterPosition w α n) := by
+      intro J
+      filter_upwards [eventually_ge_atTop (letterPosition w (!α) (J + 1) + 2)] with n hn
+      have h1 := pos_ge hw α n
+      have := (pos_lt_iff (infinite_of hw (!α)) (show 1 ≤ J + 1 by omega)
+        (m := letterPosition w α n)).1 (by omega)
+      omega
+    obtain ⟨J, hJ⟩ := exists_nat_gt (4 / (1 - c) + M)
+    obtain ⟨N, hN⟩ := exists_nat_gt (2 / (1 - c))
+    obtain ⟨n, hnU, hnj, hnN⟩ := (hfreq.and_eventually ((hj J).and (eventually_ge_atTop (N +
+        1)))).exists
+    have hn : 1 ≤ n := by omega
+    obtain ⟨hu, hlt'⟩ := cross_gt hw α hn
+    set j := letterCount w (!α) (letterPosition w α n)
+    have hJM : M ≤ j + 1 := by
+      have : (M : ℝ) < J := by
+        have : 0 < 4 / (1 - c) := div_pos (by norm_num) (by linarith)
+        linarith
+      have : M < J := by exact_mod_cast this
+      omega
+    have hVj := hM (j + 1) hJM
+    simp only [hV_def] at hVj
+    simp only [hU_def] at hnU
+    have hnpos : (0 : ℝ) < n := by exact_mod_cast hn
+    have hj1pos : (0 : ℝ) < (j + 1 : ℕ) := by positivity
+    rw [div_lt_iff₀ hnpos] at hnU
+    rw [div_lt_iff₀ hj1pos] at hVj
+    have e1 : (letterPosition w α n : ℝ) + 1 = n + j := by exact_mod_cast hu
+    have e2 : (letterPosition w α n : ℝ) + 1 ≤ letterPosition w (!α) (j + 1) := by exact_mod_cast
+        hlt'
+    push_cast at hVj
+    have hjJ : (J : ℝ) ≤ j := by exact_mod_cast hnj
+    have hnN' : (N : ℝ) + 1 ≤ n := by exact_mod_cast hnN
+    have h1c : 0 < 1 - c := by linarith
+    have hA : 4 ≤ (1 - c) * (j + 1) := by
+      have : 4 / (1 - c) < j + 1 := by
+        have : (0 : ℝ) ≤ M := by positivity
+        linarith
+      rw [div_lt_iff₀ h1c] at this; linarith
+    have hB : 2 ≤ (1 - c) * n := by
+      have : 2 / (1 - c) < n := by linarith
+      rw [div_lt_iff₀ h1c] at this; linarith
+    -- n - 1 < (t-1)(j+1), j - 1 < (s-1) n
+    have i1 : (n : ℝ) - 1 < (t - 1) * (j + 1) := by nlinarith
+    have i2 : (j : ℝ) - 1 < (s - 1) * n := by nlinarith
+    have hj1 : (1 : ℝ) ≤ j := by
+      have : (1 - c) * (j + 1) ≤ j + 1 := by nlinarith
+      linarith
+    have := mul_lt_mul'' i1 i2 (by linarith) (by linarith)
+    nlinarith
+  · exact heq
+  · exfalso
+    have hγ1 : 1 < γ := by
+      by_contra h
+      have : (γ - 1) * (β - 1) ≤ 0 :=
+        mul_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
+      linarith
+    have hβ1 : 1 < β := by
+      by_contra h
+      have : (γ - 1) * (β - 1) ≤ 0 :=
+        mul_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith)
+      linarith
+    have hcont : Tendsto (fun δ : ℝ => (γ - δ - 1) * (β - δ - 1)) (𝓝 0)
+        (𝓝 ((γ - 0 - 1) * (β - 0 - 1))) :=
+      ((((continuous_const.sub continuous_id).sub continuous_const).mul
+        ((continuous_const.sub continuous_id).sub continuous_const)).tendsto 0)
+    have hsmall : ∀ᶠ δ in 𝓝 (0 : ℝ), δ < γ - 1 ∧ δ < β - 1 :=
+      (gt_mem_nhds (by linarith : (0 : ℝ) < γ - 1)).and (gt_mem_nhds (by linarith))
+    obtain ⟨δ, ⟨hδ1, hδ2, hδ3⟩, hδ0⟩ := ((tendsto_nhdsWithin_of_tendsto_nhds hcont).eventually
+      (lt_mem_nhds (by simpa using hgt))).and (nhdsWithin_le_nhds hsmall) |>.and self_mem_nhdsWithin
+      |>.exists (f := 𝓝[>] (0 : ℝ))
+    replace hδ0 : 0 < δ := hδ0
+    set s := γ - δ
+    set t := β - δ
+    obtain ⟨K, hK⟩ := eventually_atTop.1 (eventually_lt_of_lt_liminf (show s < γ by linarith) hUb)
+    have hfreq := frequently_lt_of_lt_limsup (isCoboundedUnder_le_of_le atTop hV0) (show t < β by
+        linarith)
+    have hgrow : Tendsto (fun n : ℕ => (t - 1) * (n : ℝ)) atTop atTop :=
+      (tendsto_natCast_atTop_atTop).const_mul_atTop (by linarith)
+    obtain ⟨n, hnV, hnK, hn1⟩ := (hfreq.and_eventually
+      ((hgrow.eventually_ge_atTop (K : ℝ)).and (eventually_ge_atTop 1))).exists
+    simp only [hV_def] at hnV
+    have hnpos : (0 : ℝ) < n := by exact_mod_cast hn1
+    rw [lt_div_iff₀ hnpos] at hnV
+    have hvn : n + K ≤ letterPosition w (!α) n := by
+      have : (n : ℝ) + K < letterPosition w (!α) n := by nlinarith
+      exact_mod_cast this.le
+    have hcr := cross_lt hw α hn1 (by omega)
+    have hUk := hK (letterPosition w (!α) n - n + 1) (by omega)
+    simp only [hU_def] at hUk
+    have hV1 : t - 1 < (letterPosition w (!α) n : ℝ) / n - 1 := by
+      rw [lt_sub_iff_add_lt, sub_add_cancel, lt_div_iff₀ hnpos]; linarith
+    have hU1 : s - 1 < (letterPosition w α (letterPosition w (!α) n - n + 1) : ℝ) /
+        ((letterPosition w (!α) n - n + 1 : ℕ) : ℝ) - 1 := by linarith
+    have hst : 1 < (s - 1) * (t - 1) := hδ1
+    have := mul_lt_mul'' hU1 hV1 (by linarith) (by linarith)
+    linarith
+
+private theorem rel_div_eq (w : ℕ → Bool) (n : ℕ) :
+    (relativePosition w n : ℝ) / n =
+      (letterPosition w false n : ℝ) / n - (letterPosition w true n : ℝ) / n := by
+  simp only [relativePosition, Int.cast_sub, Int.cast_natCast, sub_div]
+
+private theorem freq_sum {w : ℕ → Bool} {m : ℕ} (hm : m ≠ 0) :
+    (letterCount w true m : ℝ) / m = 1 - (letterCount w false m : ℝ) / m := by
+  have h := count_add_count_not w true m
+  simp only [Bool.not_true] at h
+  have h' : (letterCount w true m : ℝ) + letterCount w false m = m := by exact_mod_cast h
+  rw [eq_sub_iff_add_eq, ← add_div, h', div_self (Nat.cast_ne_zero.2 hm)]
+
+private theorem freqB_of_freqA {w : ℕ → Bool} {d : ℝ}
+    (h : Tendsto (fun m : ℕ => (letterCount w true m : ℝ) / m) atTop (𝓝 d)) :
+    Tendsto (fun m : ℕ => (letterCount w false m : ℝ) / m) atTop (𝓝 (1 - d)) := by
+  refine (tendsto_const_nhds.sub h).congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with m hm
+  rw [freq_sum hm]; ring
+
+private theorem freqA_of_freqB {w : ℕ → Bool} {d : ℝ}
+    (h : Tendsto (fun m : ℕ => (letterCount w false m : ℝ) / m) atTop (𝓝 d)) :
+    Tendsto (fun m : ℕ => (letterCount w true m : ℝ) / m) atTop (𝓝 (1 - d)) := by
+  refine (tendsto_const_nhds.sub h).congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with m hm
+  rw [freq_sum hm]
+
+/-- A real limit of `p_α(n)/n` gives the frequency of `α`. -/
+private theorem freq_of_pos_tendsto {w : ℕ → Bool} (hw : BothLettersInfinite w) (α : Bool) {c : ℝ}
+    (h : Tendsto (fun n : ℕ => (letterPosition w α n : ℝ) / n) atTop (𝓝 c)) :
+    1 ≤ c ∧ Tendsto (fun m : ℕ => (letterCount w α m : ℝ) / m) atTop (𝓝 (1 / c)) := by
+  have hc : 1 ≤ c := by
+    have := one_le_liminf hw α h.isBoundedUnder_le
+    rwa [h.liminf_eq] at this
+  refine ⟨hc, ?_⟩
+  have hd : (0 : ℝ) < 1 / c := by positivity
+  refine ((tendsto_letterCount_div_iff_tendsto_letterPosition_div hw α).1 (1 / c) hd ?_).2 ?_
+  · rw [div_le_one (by linarith)]; exact hc
+  · rwa [one_div_one_div]
+
+/-- If `r(n)/n` converges in the extended reals, the frequency of `b` exists. -/
+private theorem master {w : ℕ → Bool} (hw : BothLettersInfinite w) {L : EReal}
+    (hL : Tendsto (fun n : ℕ => (((relativePosition w n : ℝ) / n : ℝ) : EReal)) atTop (𝓝 L)) :
+    ∃ d : ℝ, 0 ≤ d ∧ d ≤ 1 ∧
+      Tendsto (fun m : ℕ => (letterCount w false m : ℝ) / m) atTop (𝓝 d) := by
+  set A := fun n : ℕ => (letterPosition w true n : ℝ) / n with hA_def
+  set B := fun n : ℕ => (letterPosition w false n : ℝ) / n with hB_def
+  set r := fun n : ℕ => (relativePosition w n : ℝ) / n with hr_def
+  have hrAB : ∀ n, r n = B n - A n := fun n => rel_div_eq w n
+  have hA0 : ∀ n, 0 ≤ A n := fun n => by positivity
+  have hB0 : ∀ n, 0 ≤ B n := fun n => by positivity
+  induction L using EReal.rec with
+  | bot =>
+    have hr : Tendsto r atTop atBot := EReal.tendsto_coe_nhds_bot_iff.1 hL
+    have hA : Tendsto A atTop atTop := by
+      refine tendsto_atTop_mono (fun n => ?_) (tendsto_neg_atBot_atTop.comp hr)
+      simp only [Function.comp, hrAB]; linarith [hB0 n]
+    have := (tendsto_letterCount_div_iff_tendsto_letterPosition_div hw true).2.2 hA
+    exact ⟨1, by norm_num, le_rfl, by simpa using freqB_of_freqA this⟩
+  | top =>
+    have hr : Tendsto r atTop atTop := EReal.tendsto_coe_nhds_top_iff.1 hL
+    have hB : Tendsto B atTop atTop := by
+      refine tendsto_atTop_mono (fun n => ?_) hr
+      rw [hrAB]; linarith [hA0 n]
+    exact ⟨0, le_rfl, by norm_num,
+      (tendsto_letterCount_div_iff_tendsto_letterPosition_div hw false).2.2 hB⟩
+  | coe x =>
+    have hr : Tendsto r atTop (𝓝 x) := EReal.tendsto_coe.1 hL
+    -- `|A n - (2 - 2/n)| ≤ |r n|`
+    have hsq : ∀ n, 1 ≤ n → |A n - (2 - 2 / n)| ≤ |r n| := by
+      intro n hn
+      have hnpos : (0 : ℝ) < n := by exact_mod_cast hn
+      have h := abs_pos_sub_le hw hn
+      have e1 : A n - (2 - 2 / n) = ((letterPosition w true n : ℝ) - (2 * n - 2)) / n := by
+        simp only [hA_def]; field_simp
+      have e2 : r n = ((letterPosition w false n : ℝ) - letterPosition w true n) / n := by
+        rw [hrAB]; simp only [hA_def, hB_def]; ring
+      rw [e1, e2, abs_div, abs_div, abs_of_pos hnpos]
+      exact div_le_div_of_nonneg_right h hnpos.le
+    have hAbdd : IsBoundedUnder (· ≤ ·) atTop A := by
+      refine ⟨|x| + 3, eventually_map.2 ?_⟩
+      filter_upwards [hr.eventually (Metric.ball_mem_nhds x one_pos), eventually_ge_atTop 1]
+        with n hn hn1
+      have h1 := hsq n hn1
+      rw [Real.dist_eq] at hn
+      have : |r n| ≤ |x| + 1 := by
+        have := abs_sub_abs_le_abs_sub (r n) x; linarith
+      have h2 := (abs_le.1 (h1.trans this)).2
+      have : (0 : ℝ) ≤ 2 / n := by positivity
+      linarith
+    have hBbdd : IsBoundedUnder (· ≤ ·) atTop B := by
+      obtain ⟨C, hC⟩ := hAbdd
+      refine ⟨C + |x| + 1, eventually_map.2 ?_⟩
+      filter_upwards [eventually_map.1 hC, hr.eventually (Metric.ball_mem_nhds x one_pos)]
+        with n hn hn'
+      rw [Real.dist_eq] at hn'
+      have := (abs_lt.1 hn').2
+      have := le_abs_self x
+      have e := hrAB n
+      linarith
+    -- `A` converges
+    obtain ⟨c, hc⟩ : ∃ c, Tendsto A atTop (𝓝 c) := by
+      rcases eq_or_ne x 0 with rfl | hx
+      · refine ⟨2, ?_⟩
+        have h2 : Tendsto (fun n : ℕ => (2 : ℝ) - 2 / n) atTop (𝓝 2) := by
+          simpa using tendsto_const_nhds.sub (tendsto_const_div_atTop_nhds_zero_nat (2 : ℝ))
+        have hdiff : Tendsto (fun n => A n - (2 - 2 / n)) atTop (𝓝 0) := by
+          refine squeeze_zero_norm' ?_ (by simpa using hr.abs)
+          filter_upwards [eventually_ge_atTop 1] with n hn
+          rw [Real.norm_eq_abs]; exact hsq n hn
+        simpa using hdiff.add h2
+      · have hAb : IsBoundedUnder (· ≥ ·) atTop A := ⟨0, eventually_map.2 (Eventually.of_forall
+          hA0)⟩
+        have hBb : IsBoundedUnder (· ≥ ·) atTop B := ⟨0, eventually_map.2 (Eventually.of_forall
+            hB0)⟩
+        have c1 := cross_eq hw true hAbdd (by simpa using hBbdd)
+        have c2 := cross_eq hw false hBbdd (by simpa using hAbdd)
+        simp only [Bool.not_true, Bool.not_false] at c1 c2
+        change (liminf A atTop - 1) * (limsup B atTop - 1) = 1 at c1
+        change (liminf B atTop - 1) * (limsup A atTop - 1) = 1 at c2
+        have hBA : B = A + r := by funext n; simp only [Pi.add_apply, hrAB]; ring
+        have hrU := hr.isBoundedUnder_le
+        have hrL := hr.isBoundedUnder_ge
+        have hsup : limsup B atTop = limsup A atTop + x := by
+          rw [hBA]
+          apply le_antisymm
+          · have := limsup_add_le hAb hAbdd hrL.isCoboundedUnder_le hrU
+            rwa [hr.limsup_eq] at this
+          · have := le_limsup_add hAbdd hAb.isCoboundedUnder_le hrU hrL
+            rwa [hr.liminf_eq] at this
+        have hinf : liminf B atTop = liminf A atTop + x := by
+          rw [hBA]
+          apply le_antisymm
+          · have := liminf_add_le hrL hrU hAb hAbdd.isCoboundedUnder_ge
+            rw [hr.limsup_eq] at this
+            rw [add_comm A r, add_comm (liminf A atTop)]
+            exact this
+          · have := le_liminf_add hAb hAbdd hrL hrU.isCoboundedUnder_ge
+            rwa [hr.liminf_eq] at this
+        rw [hsup] at c1
+        rw [hinf] at c2
+        have heq : liminf A atTop = limsup A atTop := by
+          have : x * (liminf A atTop - limsup A atTop) = 0 := by linear_combination c1 - c2
+          rcases mul_eq_zero.1 this with h | h
+          · exact absurd h hx
+          · linarith
+        exact ⟨limsup A atTop, tendsto_of_liminf_eq_limsup heq rfl hAbdd hAb⟩
+    obtain ⟨hc1, hfa⟩ := freq_of_pos_tendsto hw true hc
+    have hd : 0 < 1 / c := by positivity
+    have : 1 / c ≤ 1 := by rw [div_le_one (by linarith)]; exact hc1
+    exact ⟨1 - 1 / c, by linarith, by linarith, freqB_of_freqA hfa⟩
+
+private theorem conseq0 {w : ℕ → Bool} (hw : BothLettersInfinite w)
+    (hfb : Tendsto (fun m : ℕ => (letterCount w false m : ℝ) / m) atTop (𝓝 0)) :
+    Tendsto (fun n : ℕ => (((letterPosition w false n : ℝ) / n : ℝ) : EReal)) atTop (𝓝 ⊤) ∧
+      Tendsto (fun n : ℕ => (((letterPosition w true n : ℝ) / n : ℝ) : EReal)) atTop (𝓝 1) ∧
+      Tendsto (fun n : ℕ => (((relativePosition w n : ℝ) / n : ℝ) : EReal)) atTop (𝓝 ⊤) := by
+  have hB := (tendsto_letterCount_div_iff_tendsto_letterPosition_div hw false).2.1 hfb
+  have hfa := freqA_of_freqB hfb
+  rw [sub_zero] at hfa
+  have hA := ((tendsto_letterCount_div_iff_tendsto_letterPosition_div hw true).1 1
+    one_pos le_rfl).1 hfa
+  rw [div_one] at hA
+  refine ⟨EReal.tendsto_coe_nhds_top_iff.2 hB, by simpa using EReal.tendsto_coe.2 hA,
+    EReal.tendsto_coe_nhds_top_iff.2 ?_⟩
+  refine (hB.atTop_add hA.neg).congr fun n => ?_
+  rw [rel_div_eq]; ring
+
+private theorem conseq1 {w : ℕ → Bool} (hw : BothLettersInfinite w)
+    (hfb : Tendsto (fun m : ℕ => (letterCount w false m : ℝ) / m) atTop (𝓝 1)) :
+    Tendsto (fun n : ℕ => (((letterPosition w false n : ℝ) / n : ℝ) : EReal)) atTop (𝓝 1) ∧
+      Tendsto (fun n : ℕ => (((letterPosition w true n : ℝ) / n : ℝ) : EReal)) atTop (𝓝 ⊤) ∧
+      Tendsto (fun n : ℕ => (((relativePosition w n : ℝ) / n : ℝ) : EReal)) atTop (𝓝 ⊥) := by
+  have hfa := freqA_of_freqB hfb
+  rw [sub_self] at hfa
+  have hA := (tendsto_letterCount_div_iff_tendsto_letterPosition_div hw true).2.1 hfa
+  have hB := ((tendsto_letterCount_div_iff_tendsto_letterPosition_div hw false).1 1
+    one_pos le_rfl).1 hfb
+  rw [div_one] at hB
+  refine ⟨by simpa using EReal.tendsto_coe.2 hB, EReal.tendsto_coe_nhds_top_iff.2 hA,
+    EReal.tendsto_coe_nhds_bot_iff.2 ?_⟩
+  refine (tendsto_neg_atTop_atBot.comp (hA.atTop_add hB.neg)).congr fun n => ?_
+  simp only [Function.comp, rel_div_eq]; ring
+
+private theorem conseqMid {w : ℕ → Bool} (hw : BothLettersInfinite w) {d : ℝ} (hd0 : 0 < d) (hd1
+    : d < 1)
+    (hfb : Tendsto (fun m : ℕ => (letterCount w false m : ℝ) / m) atTop (𝓝 d)) :
+    Tendsto (fun n : ℕ => (((letterPosition w false n : ℝ) / n : ℝ) : EReal)) atTop
+        (𝓝 ((1 / d : ℝ) : EReal)) ∧
+      Tendsto (fun n : ℕ => (((letterPosition w true n : ℝ) / n : ℝ) : EReal)) atTop
+        (𝓝 ((1 / (1 - d) : ℝ) : EReal)) ∧
+      Tendsto (fun n : ℕ => (((relativePosition w n : ℝ) / n : ℝ) : EReal)) atTop
+        (𝓝 ((1 / d - 1 / (1 - d) : ℝ) : EReal)) := by
+  have hB := ((tendsto_letterCount_div_iff_tendsto_letterPosition_div hw false).1 d hd0
+    hd1.le).1 hfb
+  have hA := ((tendsto_letterCount_div_iff_tendsto_letterPosition_div hw true).1 (1 - d)
+    (by linarith) (by linarith)).1 (freqA_of_freqB hfb)
+  exact ⟨EReal.tendsto_coe.2 hB, EReal.tendsto_coe.2 hA,
+    EReal.tendsto_coe.2 (tendsto_relativePosition_div_of_frequency hd0 hd1 hfb)⟩
+
+private theorem freq_of_P {w : ℕ → Bool} (hw : BothLettersInfinite w) {y : EReal}
+    (h : Tendsto (fun n : ℕ => (((letterPosition w false n : ℝ) / n : ℝ) : EReal)) atTop (𝓝 y)) :
+    ∃ d : ℝ, 0 ≤ d ∧ d ≤ 1 ∧
+      Tendsto (fun m : ℕ => (letterCount w false m : ℝ) / m) atTop (𝓝 d) := by
+  induction y using EReal.rec with
+  | bot =>
+    obtain ⟨n, hn⟩ := ((EReal.tendsto_coe_nhds_bot_iff.1 h).eventually
+      (eventually_lt_atBot (-1))).exists
+    have : (0 : ℝ) ≤ (letterPosition w false n : ℝ) / n := by positivity
+    linarith
+  | top => exact ⟨0, le_rfl, zero_le_one,
+      (tendsto_letterCount_div_iff_tendsto_letterPosition_div hw false).2.2
+        (EReal.tendsto_coe_nhds_top_iff.1 h)⟩
+  | coe c =>
+    obtain ⟨hc, hf⟩ := freq_of_pos_tendsto hw false (EReal.tendsto_coe.1 h)
+    refine ⟨1 / c, by positivity, ?_, hf⟩
+    rw [div_le_one (by linarith)]; exact hc
+
+private theorem freq_of_Q {w : ℕ → Bool} (hw : BothLettersInfinite w) {z : EReal}
+    (h : Tendsto (fun n : ℕ => (((letterPosition w true n : ℝ) / n : ℝ) : EReal)) atTop (𝓝 z)) :
+    ∃ d : ℝ, 0 ≤ d ∧ d ≤ 1 ∧
+      Tendsto (fun m : ℕ => (letterCount w false m : ℝ) / m) atTop (𝓝 d) := by
+  induction z using EReal.rec with
+  | bot =>
+    obtain ⟨n, hn⟩ := ((EReal.tendsto_coe_nhds_bot_iff.1 h).eventually
+      (eventually_lt_atBot (-1))).exists
+    have : (0 : ℝ) ≤ (letterPosition w true n : ℝ) / n := by positivity
+    linarith
+  | top =>
+    have := (tendsto_letterCount_div_iff_tendsto_letterPosition_div hw true).2.2
+        (EReal.tendsto_coe_nhds_top_iff.1 h)
+    exact ⟨1, zero_le_one, le_rfl, by simpa using freqB_of_freqA this⟩
+  | coe c =>
+    obtain ⟨hc, hf⟩ := freq_of_pos_tendsto hw true (EReal.tendsto_coe.1 h)
+    have : 1 / c ≤ 1 := by rw [div_le_one (by linarith)]; exact hc
+    have : 0 < 1 / c := by positivity
+    exact ⟨1 - 1 / c, by linarith, by linarith, freqB_of_freqA hf⟩
+
+/-- The three cases of a frequency `d ∈ [0, 1]`. -/
+private theorem freq_cases {d : ℝ} (hd0 : 0 ≤ d) (hd1 : d ≤ 1) : d = 0 ∨ d = 1 ∨ (0 < d ∧ d < 1)
+    := by
+  rcases hd0.eq_or_lt with h | h
+  · exact Or.inl h.symm
+  rcases hd1.eq_or_lt with h' | h'
+  · exact Or.inr (Or.inl h')
+  exact Or.inr (Or.inr ⟨h, h'⟩)
+
+private theorem all_of_freq {w : ℕ → Bool} (hw : BothLettersInfinite w) {d : ℝ} (hd0 : 0 ≤ d)
+    (hd1 : d ≤ 1)
+    (hfb : Tendsto (fun m : ℕ => (letterCount w false m : ℝ) / m) atTop (𝓝 d)) :
+    (∃ x, Tendsto (fun n : ℕ => (((relativePosition w n : ℝ) / n : ℝ) : EReal)) atTop (𝓝 x)) ∧
+      (∃ y, Tendsto (fun n : ℕ => (((letterPosition w false n : ℝ) / n : ℝ) : EReal)) atTop (𝓝 y)) ∧
+      (∃ z, Tendsto (fun n : ℕ => (((letterPosition w true n : ℝ) / n : ℝ) : EReal)) atTop (𝓝 z))
+          := by
+  rcases freq_cases hd0 hd1 with rfl | rfl | ⟨h0, h1⟩
+  · obtain ⟨a, b, c⟩ := conseq0 hw hfb; exact ⟨⟨_, c⟩, ⟨_, a⟩, ⟨_, b⟩⟩
+  · obtain ⟨a, b, c⟩ := conseq1 hw hfb; exact ⟨⟨_, c⟩, ⟨_, a⟩, ⟨_, b⟩⟩
+  · obtain ⟨a, b, c⟩ := conseqMid hw h0 h1 hfb; exact ⟨⟨_, c⟩, ⟨_, a⟩, ⟨_, b⟩⟩
+
+/-- `√(4 + x²) = 1/d + 1/(1-d) - 2` for `x = 1/d - 1/(1-d)`. -/
+private theorem sqrt_eq {d : ℝ} (hd0 : 0 < d) (hd1 : d < 1) :
+    Real.sqrt (4 + (1 / d - 1 / (1 - d)) ^ 2) = 1 / d + 1 / (1 - d) - 2 := by
+  have h1d : 0 < 1 - d := by linarith
+  have hp : 1 ≤ 1 / d := by rw [le_div_iff₀ hd0]; linarith
+  have hq : 1 ≤ 1 / (1 - d) := by rw [le_div_iff₀ h1d]; linarith
+  have hpq : 1 / d * (1 / (1 - d)) = 1 / d + 1 / (1 - d) := by
+    field_simp; ring
+  rw [Real.sqrt_eq_iff_mul_self_eq (by positivity) (by linarith)]
+  nlinarith [hpq]
+
+private theorem ereal_inv_add (d : ℝ) :
+    ((1 / d : ℝ) : EReal)⁻¹ + ((1 / (1 - d) : ℝ) : EReal)⁻¹ = 1 := by
+  rw [← EReal.coe_inv, ← EReal.coe_inv, ← EReal.coe_add, one_div, one_div, inv_inv, inv_inv,
+    add_sub_cancel, EReal.coe_one]
+
+end meanValues
+
 end relativePositionBinaryWordsClosed
 
 open relativePositionBinaryWordsClosed
@@ -2982,6 +3559,128 @@ public theorem letterPosition_diff_isomorphic_iff_fibonacci {w : ℕ → Bool}
       revert this
       decide
     tauto
+
+
+open Filter Topology in
+/-- **The frequency of $b$ from the growth of the relative position.** Let $w$ be an infinite
+binary word in which both letters $a$ and $b$ occur infinitely often, let $r$ be its relative
+position function, and suppose that $r(n)/n$ converges to $L$ in the extended real line
+$[-\infty, \infty]$. Let $\#_b(m)$ be the number of letters $b$ among the first $m$ letters of
+$w$. Then $\#_b(m)/m$ converges, and its limit, the frequency of $b$ in $w$, is $0$ if
+$L = \infty$, $1$ if $L = -\infty$, $1/2$ if $L = 0$, and
+$(2 + L - \sqrt{4 + L^2})/(2L)$ if $L$ is a nonzero real number.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Proposition 33
+(`jis-2025-25.1.5-prop-33`). -/
+public theorem frequency_of_tendsto_relativePosition_div {w : ℕ → Bool}
+    (hw : BothLettersInfinite w) {L : EReal}
+    (hL : Tendsto (fun n : ℕ => (((relativePosition w n : ℝ) / n : ℝ) : EReal)) atTop (𝓝 L)) :
+    let freqB := fun m : ℕ => (letterCount w false m : ℝ) / m
+    (L = ⊤ → Tendsto freqB atTop (𝓝 0)) ∧ (L = ⊥ → Tendsto freqB atTop (𝓝 1)) ∧
+      (L = 0 → Tendsto freqB atTop (𝓝 (1 / 2))) ∧
+      ∀ x : ℝ, L = x → x ≠ 0 →
+        Tendsto freqB atTop (𝓝 ((2 + x - Real.sqrt (4 + x ^ 2)) / (2 * x))) := by
+  intro freqB
+  obtain ⟨d, hd0, hd1, hfb⟩ := meanValues.master hw hL
+  rcases meanValues.freq_cases hd0 hd1 with rfl | rfl | ⟨h0, h1⟩
+  · have hT := tendsto_nhds_unique hL (meanValues.conseq0 hw hfb).2.2
+    subst hT
+    exact ⟨fun _ => hfb, fun h => absurd h (by simp), fun h => absurd h (by simp),
+      fun x h => absurd h (by simp)⟩
+  · have hT := tendsto_nhds_unique hL (meanValues.conseq1 hw hfb).2.2
+    subst hT
+    exact ⟨fun h => absurd h (by simp), fun _ => hfb, fun h => absurd h (by simp),
+      fun x h => absurd h (by simp)⟩
+  · have hT := tendsto_nhds_unique hL (meanValues.conseqMid hw h0 h1 hfb).2.2
+    subst hT
+    have h1d : 0 < 1 - d := by linarith
+    refine ⟨fun h => absurd h (EReal.coe_ne_top _), fun h => absurd h (EReal.coe_ne_bot _), fun h
+        => ?_,
+      fun x hx hx0 => ?_⟩
+    · have h' : 1 / d - 1 / (1 - d) = 0 := by exact_mod_cast h
+      have : d = 1 / 2 := by
+        field_simp at h'
+        linarith
+      rwa [this] at hfb
+    · have hx' : x = 1 / d - 1 / (1 - d) := (EReal.coe_injective hx).symm
+      have hs := meanValues.sqrt_eq h0 h1
+      rw [← hx'] at hs
+      have hd : d = (2 + x - Real.sqrt (4 + x ^ 2)) / (2 * x) := by
+        rw [hs, hx', eq_div_iff (by rw [← hx']; positivity)]
+        field_simp
+        ring
+      rwa [hd] at hfb
+
+open Filter Topology in
+/-- **Mean values of the position functions.** Let $w$ be an infinite word over $\{a, b\}$ in
+which both letters occur infinitely often, with letter position functions $p_a$, $p_b$ and
+relative position function $r$, and consider the sequences $r(n)/n$, $p_b(n)/n$ and $p_a(n)/n$
+in the extended reals $[-\infty, \infty]$. If one of the three sequences converges, then so do
+the other two. If $p_b(n)/n \to p$ and $p_a(n)/n \to q$, then $1/p + 1/q = 1$, where
+$1/\infty = 0$. If $r(n)/n \to x$ with $x$ real, then
+$p_b(n)/n \to (2 + x + \sqrt{4 + x^2})/2$ and $p_a(n)/n \to (2 - x + \sqrt{4 + x^2})/2$. If
+$r(n)/n \to \infty$, then $p_b(n)/n \to \infty$ and $p_a(n)/n \to 1$; if $r(n)/n \to -\infty$,
+then $p_b(n)/n \to 1$ and $p_a(n)/n \to \infty$.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Theorem 34
+(`jis-2025-25.1.5-thm-34`). -/
+public theorem relativePosition_letterPosition_mean_values {w : ℕ → Bool}
+    (hw : BothLettersInfinite w) :
+    let R := fun n : ℕ => (((relativePosition w n : ℝ) / n : ℝ) : EReal)
+    let P := fun n : ℕ => (((letterPosition w false n : ℝ) / n : ℝ) : EReal)
+    let Q := fun n : ℕ => (((letterPosition w true n : ℝ) / n : ℝ) : EReal)
+    ((∃ x, Tendsto R atTop (𝓝 x)) ↔ ∃ y, Tendsto P atTop (𝓝 y)) ∧
+      ((∃ x, Tendsto R atTop (𝓝 x)) ↔ ∃ z, Tendsto Q atTop (𝓝 z)) ∧
+      (∀ y z, Tendsto P atTop (𝓝 y) → Tendsto Q atTop (𝓝 z) → y⁻¹ + z⁻¹ = 1) ∧
+      (∀ x : ℝ, Tendsto R atTop (𝓝 x) →
+        Tendsto P atTop (𝓝 (((2 + x + Real.sqrt (4 + x ^ 2)) / 2 : ℝ) : EReal)) ∧
+          Tendsto Q atTop (𝓝 (((2 - x + Real.sqrt (4 + x ^ 2)) / 2 : ℝ) : EReal))) ∧
+      (Tendsto R atTop (𝓝 ⊤) → Tendsto P atTop (𝓝 ⊤) ∧ Tendsto Q atTop (𝓝 1)) ∧
+      (Tendsto R atTop (𝓝 ⊥) → Tendsto P atTop (𝓝 1) ∧ Tendsto Q atTop (𝓝 ⊤)) := by
+  intro R P Q
+  refine ⟨⟨fun ⟨_, h⟩ => ?_, fun ⟨_, h⟩ => ?_⟩, ⟨fun ⟨_, h⟩ => ?_, fun ⟨_, h⟩ => ?_⟩,
+    fun y z hy hz => ?_, fun x hx => ?_, fun hx => ?_, fun hx => ?_⟩
+  · obtain ⟨d, h0, h1, hf⟩ := meanValues.master hw h; exact (meanValues.all_of_freq hw h0 h1 hf).2.1
+  · obtain ⟨d, h0, h1, hf⟩ := meanValues.freq_of_P hw h; exact (meanValues.all_of_freq hw h0 h1
+      hf).1
+  · obtain ⟨d, h0, h1, hf⟩ := meanValues.master hw h; exact (meanValues.all_of_freq hw h0 h1 hf).2.2
+  · obtain ⟨d, h0, h1, hf⟩ := meanValues.freq_of_Q hw h; exact (meanValues.all_of_freq hw h0 h1
+      hf).1
+  · obtain ⟨d, h0, h1, hf⟩ := meanValues.freq_of_P hw hy
+    rcases meanValues.freq_cases h0 h1 with rfl | rfl | ⟨h0', h1'⟩
+    · obtain ⟨a, b, -⟩ := meanValues.conseq0 hw hf
+      rw [tendsto_nhds_unique hy a, tendsto_nhds_unique hz b]; simp
+    · obtain ⟨a, b, -⟩ := meanValues.conseq1 hw hf
+      rw [tendsto_nhds_unique hy a, tendsto_nhds_unique hz b]; simp
+    · obtain ⟨a, b, -⟩ := meanValues.conseqMid hw h0' h1' hf
+      rw [tendsto_nhds_unique hy a, tendsto_nhds_unique hz b]
+      exact meanValues.ereal_inv_add d
+  · obtain ⟨d, h0, h1, hf⟩ := meanValues.master hw hx
+    rcases meanValues.freq_cases h0 h1 with rfl | rfl | ⟨h0', h1'⟩
+    · exact absurd (tendsto_nhds_unique hx (meanValues.conseq0 hw hf).2.2) (by simp)
+    · exact absurd (tendsto_nhds_unique hx (meanValues.conseq1 hw hf).2.2) (by simp)
+    · obtain ⟨a, b, c⟩ := meanValues.conseqMid hw h0' h1' hf
+      have hx' : x = 1 / d - 1 / (1 - d) := EReal.coe_injective (tendsto_nhds_unique hx c)
+      have hs := meanValues.sqrt_eq h0' h1'
+      rw [← hx'] at hs
+      rw [hs, hx']
+      constructor
+      · convert a using 3; ring
+      · convert b using 3; ring
+  · obtain ⟨d, h0, h1, hf⟩ := meanValues.master hw hx
+    rcases meanValues.freq_cases h0 h1 with rfl | rfl | ⟨h0', h1'⟩
+    · exact ⟨(meanValues.conseq0 hw hf).1, (meanValues.conseq0 hw hf).2.1⟩
+    · exact absurd (tendsto_nhds_unique hx (meanValues.conseq1 hw hf).2.2) (by simp)
+    · exact absurd (tendsto_nhds_unique hx (meanValues.conseqMid hw h0' h1' hf).2.2)
+        (EReal.coe_ne_top _).symm
+  · obtain ⟨d, h0, h1, hf⟩ := meanValues.master hw hx
+    rcases meanValues.freq_cases h0 h1 with rfl | rfl | ⟨h0', h1'⟩
+    · exact absurd (tendsto_nhds_unique hx (meanValues.conseq0 hw hf).2.2) (by simp)
+    · exact ⟨(meanValues.conseq1 hw hf).1, (meanValues.conseq1 hw hf).2.1⟩
+    · exact absurd (tendsto_nhds_unique hx (meanValues.conseqMid hw h0' h1' hf).2.2)
+        (EReal.coe_ne_bot _).symm
 
 end
 

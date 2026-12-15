@@ -155,3 +155,15 @@ info: 'MetaMathlibExt.letterPosition_diff_isomorphic_iff_fibonacci' depends on a
 -/
 #guard_msgs in
 #print axioms letterPosition_diff_isomorphic_iff_fibonacci
+
+/--
+info: 'MetaMathlibExt.frequency_of_tendsto_relativePosition_div' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms frequency_of_tendsto_relativePosition_div
+
+/--
+info: 'MetaMathlibExt.relativePosition_letterPosition_mean_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms relativePosition_letterPosition_mean_values

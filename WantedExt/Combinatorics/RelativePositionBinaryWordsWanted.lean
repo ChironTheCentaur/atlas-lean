@@ -65,55 +65,6 @@ namespace MetaMathlibExt
 @[expose] public section
 
 open Filter Topology in
-/-- **The frequency of $b$ from the growth of the relative position.** Let $w$ be an infinite
-binary word in which both letters $a$ and $b$ occur infinitely often, let $r$ be its relative
-position function, and suppose that $r(n)/n$ converges to $L$ in the extended real line
-$[-\infty, \infty]$. Let $\#_b(m)$ be the number of letters $b$ among the first $m$ letters of
-$w$. Then $\#_b(m)/m$ converges, and its limit, the frequency of $b$ in $w$, is $0$ if
-$L = \infty$, $1$ if $L = -\infty$, $1/2$ if $L = 0$, and
-$(2 + L - \sqrt{4 + L^2})/(2L)$ if $L$ is a nonzero real number.
-
-Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
-Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Proposition 33
-(`jis-2025-25.1.5-prop-33`). -/
-public theorem_wanted frequency_of_tendsto_relativePosition_div {w : ℕ → Bool}
-    (hw : BothLettersInfinite w) {L : EReal}
-    (hL : Tendsto (fun n : ℕ => (((relativePosition w n : ℝ) / n : ℝ) : EReal)) atTop (𝓝 L)) :
-    let freqB := fun m : ℕ => (letterCount w false m : ℝ) / m
-    (L = ⊤ → Tendsto freqB atTop (𝓝 0)) ∧ (L = ⊥ → Tendsto freqB atTop (𝓝 1)) ∧
-      (L = 0 → Tendsto freqB atTop (𝓝 (1 / 2))) ∧
-      ∀ x : ℝ, L = x → x ≠ 0 →
-        Tendsto freqB atTop (𝓝 ((2 + x - Real.sqrt (4 + x ^ 2)) / (2 * x)))
-
-open Filter Topology in
-/-- **Mean values of the position functions.** Let $w$ be an infinite word over $\{a, b\}$ in
-which both letters occur infinitely often, with letter position functions $p_a$, $p_b$ and
-relative position function $r$, and consider the sequences $r(n)/n$, $p_b(n)/n$ and $p_a(n)/n$
-in the extended reals $[-\infty, \infty]$. If one of the three sequences converges, then so do
-the other two. If $p_b(n)/n \to p$ and $p_a(n)/n \to q$, then $1/p + 1/q = 1$, where
-$1/\infty = 0$. If $r(n)/n \to x$ with $x$ real, then
-$p_b(n)/n \to (2 + x + \sqrt{4 + x^2})/2$ and $p_a(n)/n \to (2 - x + \sqrt{4 + x^2})/2$. If
-$r(n)/n \to \infty$, then $p_b(n)/n \to \infty$ and $p_a(n)/n \to 1$; if $r(n)/n \to -\infty$,
-then $p_b(n)/n \to 1$ and $p_a(n)/n \to \infty$.
-
-Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
-Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Theorem 34
-(`jis-2025-25.1.5-thm-34`). -/
-public theorem_wanted relativePosition_letterPosition_mean_values {w : ℕ → Bool}
-    (hw : BothLettersInfinite w) :
-    let R := fun n : ℕ => (((relativePosition w n : ℝ) / n : ℝ) : EReal)
-    let P := fun n : ℕ => (((letterPosition w false n : ℝ) / n : ℝ) : EReal)
-    let Q := fun n : ℕ => (((letterPosition w true n : ℝ) / n : ℝ) : EReal)
-    ((∃ x, Tendsto R atTop (𝓝 x)) ↔ ∃ y, Tendsto P atTop (𝓝 y)) ∧
-      ((∃ x, Tendsto R atTop (𝓝 x)) ↔ ∃ z, Tendsto Q atTop (𝓝 z)) ∧
-      (∀ y z, Tendsto P atTop (𝓝 y) → Tendsto Q atTop (𝓝 z) → y⁻¹ + z⁻¹ = 1) ∧
-      (∀ x : ℝ, Tendsto R atTop (𝓝 x) →
-        Tendsto P atTop (𝓝 (((2 + x + Real.sqrt (4 + x ^ 2)) / 2 : ℝ) : EReal)) ∧
-          Tendsto Q atTop (𝓝 (((2 - x + Real.sqrt (4 + x ^ 2)) / 2 : ℝ) : EReal))) ∧
-      (Tendsto R atTop (𝓝 ⊤) → Tendsto P atTop (𝓝 ⊤) ∧ Tendsto Q atTop (𝓝 1)) ∧
-      (Tendsto R atTop (𝓝 ⊥) → Tendsto P atTop (𝓝 1) ∧ Tendsto Q atTop (𝓝 ⊤))
-
-open Filter Topology in
 /-- **Letter frequencies and mean positions of primitive fixed points.** Let $\varrho$ be a
 substitution on the letters $a, b$ with substitution matrix $M$, where $M_{11} = |\varrho(a)|_a$,
 $M_{12} = |\varrho(b)|_a$, $M_{21} = |\varrho(a)|_b$ and $M_{22} = |\varrho(b)|_b$ ($|v|_x$ is
