@@ -1410,8 +1410,6 @@ private theorem reconstructCLM_eval' (b : OrthonormalBasis (Fin 3) ℝ R3) (L : 
   rw [map_smul, Complex.real_smul, mul_comm]
 
 
-set_option maxHeartbeats 1000000 in
--- Three dominated-convergence steps over `fderiv` coordinates elaborate slowly.
 private theorem hasFDerivAt_cVolumeRaw_fderiv_exterior (k : ℂ)
     (b : OrthonormalBasis (Fin 3) ℝ R3) {X : Set R3}
     {hX : MeasurableSet X} {R : ℝ} (hXsub : X ⊆ closedBall (0 : R3) R)
@@ -1436,9 +1434,11 @@ private theorem hasFDerivAt_cVolumeRaw_fderiv_exterior (k : ℂ)
   have hρ_int : Integrable (fun y : R3 => (η : L2R 3) y * u y) μX :=
     (integrable_eta_mul_u_X hXfin η u).1
   obtain ⟨C1, -, hC1⟩ := exists_bound_annulus (continuousOn_cGreenFDeriv1 k) hδ (‖x₀‖ + δ + R)
-  have hne_of : ∀ x ∈ ball x₀ δ, ∀ y ∈ X, x - y ≠ 0 := fun x hx y hy h0 => by
-    have hle := (hdist x hx y hy).1
-    rw [h0, norm_zero] at hle; linarith
+  have hne_of : ∀ x ∈ ball x₀ δ, MapsTo (fun y : R3 => x - y) X {z : R3 | z ≠ 0} :=
+    fun x hx y hy h0 => by
+      have hle := (hdist x hx y hy).1
+      dsimp only at h0
+      rw [h0, norm_zero] at hle; linarith
   have hcoord : ∀ j : Fin 3,
       HasFDerivAt (fun x : R3 => fderiv ℝ (cVolumeRaw k η u) x (b j))
         (k ^ 2 • ∫ y in X, ((η : L2R 3) y * u y) • cGreenFDeriv2 k (x₀ - y) (b j)) x₀ := by
@@ -1457,8 +1457,7 @@ private theorem hasFDerivAt_cVolumeRaw_fderiv_exterior (k : ℂ)
       ((η : L2R 3) y * u y) • cGreenFDeriv2 k (x - y) (b j)
     have hG_meas : ∀ᶠ x in 𝓝 x₀, AEStronglyMeasurable (G x) μX := by
       filter_upwards [ball_mem_nhds x₀ hδ] with x hx
-      have hsub : MapsTo (fun y : R3 => x - y) X {z : R3 | z ≠ 0} := fun y hy h0 =>
-        hne_of x hx y hy h0
+      have hsub : MapsTo (fun y : R3 => x - y) X {z : R3 | z ≠ 0} := hne_of x hx
       have hg1_cont : ContinuousOn (fun y : R3 => cGreenFDeriv1 k (x - y) (b j)) X :=
         (ContinuousLinearMap.apply ℝ ℂ (b j)).continuous.comp_continuousOn
           ((continuousOn_cGreenFDeriv1 k).comp (continuous_const.sub continuous_id).continuousOn
@@ -1471,8 +1470,8 @@ private theorem hasFDerivAt_cVolumeRaw_fderiv_exterior (k : ℂ)
       rw [norm_mul, mul_comm]
       exact mul_le_mul_of_nonneg_right (hb1 x₀ (mem_ball_self hδ) y hy) (norm_nonneg _)
     have hG'_meas : AEStronglyMeasurable (G' x₀) μX := by
-      have hsub : MapsTo (fun y : R3 => x₀ - y) X {z : R3 | z ≠ 0} := fun y hy h0 =>
-        hne_of x₀ (mem_ball_self hδ) y hy h0
+      have hsub : MapsTo (fun y : R3 => x₀ - y) X {z : R3 | z ≠ 0} :=
+        hne_of x₀ (mem_ball_self hδ)
       exact hρ_int.aestronglyMeasurable.smul
         (((continuousOn_cGreenFDeriv2_apply k (b j)).comp
           (continuous_const.sub continuous_id).continuousOn hsub).aestronglyMeasurable hX)
@@ -1485,7 +1484,7 @@ private theorem hasFDerivAt_cVolumeRaw_fderiv_exterior (k : ℂ)
       exact mul_le_mul_of_nonneg_right (hC2 _ h1 h2) (norm_nonneg _)
     have hG_diff : ∀ᵐ y ∂μX, ∀ x ∈ ball x₀ δ, HasFDerivAt (G · y) (G' x y) x := by
       filter_upwards [ae_restrict_mem hX] with y hy x hx
-      have hne := hne_of x hx y hy
+      have hne : x - y ≠ 0 := hne_of x hx hy
       have h1 := ((ContinuousLinearMap.apply ℝ ℂ (b j)).hasFDerivAt.comp x
         ((hasFDerivAt_cGreenFDeriv1 k hne).comp x ((hasFDerivAt_id x).sub_const y)))
       have heq_d : (ContinuousLinearMap.apply ℝ ℂ (b j)).comp
@@ -1504,8 +1503,7 @@ private theorem hasFDerivAt_cVolumeRaw_fderiv_exterior (k : ℂ)
     rw [(hasFDerivAt_cVolumeRaw_exterior k hXsub η u (hball_out x hx)).fderiv]
     have hF1_int :
         Integrable (fun y : R3 => ((η : L2R 3) y * u y) • cGreenFDeriv1 k (x - y)) μX := by
-      have hsub : MapsTo (fun y : R3 => x - y) X {z : R3 | z ≠ 0} := fun y hy h0 =>
-        hne_of x hx y hy h0
+      have hsub : MapsTo (fun y : R3 => x - y) X {z : R3 | z ≠ 0} := hne_of x hx
       refine (hρ_int.norm.const_mul C1).mono'
         (hρ_int.aestronglyMeasurable.smul
           (((continuousOn_cGreenFDeriv1 k).comp (continuous_const.sub continuous_id).continuousOn
