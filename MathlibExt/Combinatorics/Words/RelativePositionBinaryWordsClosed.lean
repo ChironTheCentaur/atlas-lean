@@ -37,8 +37,14 @@ the Thue–Morse word and its clones by their relative positions (Theorem 70, Co
 Theorem 72), deletion after an equilibrious prefix (Lemma 21), the Fibonacci switch
 (Theorem 45), the periodicity criteria (Lemma 16, Lemma 19), the upper and lower letter
 densities (Corollary 29), the position identities of the extended Pisa substitution
-(Theorem 57) and the words with linear and eventually linear relative position (Theorem 64,
-Proposition 65).
+(Theorem 57), the words with linear and eventually linear relative position (Theorem 64,
+Proposition 65), the letter frequencies of substitution images (Theorem 35) and the gap codings
+that single out the Fibonacci word and its reflection (Theorem 46, Corollaries 48 and 49).
+
+For Theorem 46, a word starting with `a` is determined by the coding of its `a`-gaps (the first
+position where two such words differ would carry the same `a` in both). The `a`-coding of `f`
+is `a ↦ 2, b ↦ 1` and that of `(ab)^ω` is constant `2`; every other coding is refuted within the
+first nine letters by comparing the positions forced by the two codings.
 
 For Theorem 57, the `n`-th `b` of a fixed point of `a ↦ aᵏ b aˡ`, `b ↦ aᵐ` is the `b` of the block
 of its `n`-th `a`, as in `PisaRelativePosition.lean`; uniqueness holds because two words in which

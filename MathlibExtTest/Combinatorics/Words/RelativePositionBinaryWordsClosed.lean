@@ -143,7 +143,9 @@ info: 'MetaMathlibExt.letterPosition_diff_codings_iff_fibonacci' depends on axio
 #print axioms letterPosition_diff_codings_iff_fibonacci
 
 /--
-info: 'MetaMathlibExt.letterPosition_diff_codings_iff_fibonacci_reflect' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'MetaMathlibExt.letterPosition_diff_codings_iff_fibonacci_reflect' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
 -/
 #guard_msgs in
 #print axioms letterPosition_diff_codings_iff_fibonacci_reflect
