@@ -1844,6 +1844,45 @@ private theorem gap_codings_forward {w : ℕ → Bool} (hw : BothLettersInfinite
       have := (QB i i (by simp at h; omega) (hpb i (by simp at h; omega))).1
       simp_all
 
+/-! ### Reflecting gap codings -/
+
+private theorem gap_codings_not (w : ℕ → Bool) (P : (Bool → ℕ) → Prop)
+    (hP : ∀ σ, P σ → P fun x => σ (!x)) :
+    (∃ σa σb : Bool → ℕ, P σa ∧ P σb ∧ ∀ n, 1 ≤ n →
+        letterPosition w true (n + 1) - letterPosition w true n = σa (w (n - 1)) ∧
+          letterPosition w false (n + 1) - letterPosition w false n = σb (w (n - 1))) →
+      ∃ σa σb : Bool → ℕ, P σa ∧ P σb ∧ ∀ n, 1 ≤ n →
+        letterPosition (fun i => !w i) true (n + 1) - letterPosition (fun i => !w i) true n =
+            σa ((fun i => !w i) (n - 1)) ∧
+          letterPosition (fun i => !w i) false (n + 1) - letterPosition (fun i => !w i) false n =
+            σb ((fun i => !w i) (n - 1)) := by
+  rintro ⟨σa, σb, ha, hb, h⟩
+  refine ⟨fun x => σb (!x), fun x => σa (!x), hP _ hb, hP _ ha, fun n hn => ?_⟩
+  simp only [letterPosition_not, Bool.not_true, Bool.not_false, Bool.not_not]
+  exact ⟨(h n hn).2, (h n hn).1⟩
+
+private theorem gap_codings_not_iff (w : ℕ → Bool) (P : (Bool → ℕ) → Prop)
+    (hP : ∀ σ, P σ → P fun x => σ (!x)) :
+    (∃ σa σb : Bool → ℕ, P σa ∧ P σb ∧ ∀ n, 1 ≤ n →
+        letterPosition w true (n + 1) - letterPosition w true n = σa (w (n - 1)) ∧
+          letterPosition w false (n + 1) - letterPosition w false n = σb (w (n - 1))) ↔
+      ∃ σa σb : Bool → ℕ, P σa ∧ P σb ∧ ∀ n, 1 ≤ n →
+        letterPosition (fun i => !w i) true (n + 1) - letterPosition (fun i => !w i) true n =
+            σa ((fun i => !w i) (n - 1)) ∧
+          letterPosition (fun i => !w i) false (n + 1) - letterPosition (fun i => !w i) false n =
+            σb ((fun i => !w i) (n - 1)) := by
+  refine ⟨gap_codings_not w P hP, fun h => ?_⟩
+  have := gap_codings_not (fun i => !w i) P hP h
+  simpa only [Bool.not_not] using this
+
+private theorem not_eq_iff {w v : ℕ → Bool} : ((fun i => !w i) = fun i => !v i) ↔ w = v := by
+  constructor
+  · intro h
+    funext i
+    simpa using congrFun h i
+  · rintro rfl
+    rfl
+
 end relativePositionBinaryWordsClosed
 
 open relativePositionBinaryWordsClosed
@@ -2854,6 +2893,89 @@ public theorem letterPosition_diff_codings_iff_fibonacci {w : ℕ → Bool}
     refine ⟨fun b => if b then 2 else 1, fun b => if b then 3 else 2, fun a b hab => ?_,
       fun a b hab => ?_, fib_codes⟩ <;>
       cases a <;> cases b <;> simp_all
+
+/-- **Gap codings single out the reflected Fibonacci word among words starting with $b$.** Let
+$w = \ell_0 \ell_1 \ell_2 \cdots$ be an infinite binary word over the letters $a$ and $b$ in which
+both letters occur infinitely often and $\ell_0 = b$. For a letter $\alpha$ let $p_\alpha(n)$ be
+the position (counting from $0$) of the $n$-th occurrence of $\alpha$ in $w$ and
+$\Delta p_\alpha(n) = p_\alpha(n+1) - p_\alpha(n)$. Call $\Delta p_a$ and $\Delta p_b$ codings of
+$w$ if there are maps $\sigma_a, \sigma_b$ from $\{a, b\}$ to the natural numbers with
+$\Delta p_a(n) = \sigma_a(\ell_{n-1})$ and $\Delta p_b(n) = \sigma_b(\ell_{n-1})$ for all
+$n \ge 1$, and injective codings if moreover $\sigma_a$ and $\sigma_b$ are injective. Let
+$\bar f = babba\cdots$ be the infinite Fibonacci word written with $b$ for $0$ and $a$ for $1$
+(the Fibonacci word $f = abaab\cdots$ with $a$ and $b$ exchanged). Then $\Delta p_a$ and
+$\Delta p_b$ are codings of $w$ if and only if $w = \bar f$ or $w = (ba)^\omega$, and they are
+injective codings of $w$ if and only if $w = \bar f$.
+
+The second part drops the paper's word "aperiodic": for $(ba)^\omega$ the sequences $\Delta p_a$
+and $\Delta p_b$ are constant, so they are not injective codings.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Corollary 48
+(`jis-2025-25.1.5-cor-48`). -/
+public theorem letterPosition_diff_codings_iff_fibonacci_reflect {w : ℕ → Bool}
+    (hw : BothLettersInfinite w) (h₀ : w 0 = false) :
+    ((∃ σa σb : Bool → ℕ, ∀ n, 1 ≤ n →
+        letterPosition w true (n + 1) - letterPosition w true n = σa (w (n - 1)) ∧
+          letterPosition w false (n + 1) - letterPosition w false n = σb (w (n - 1))) ↔
+        w = fibInf ∨ w = fun i => decide (i % 2 = 1)) ∧
+      ((∃ σa σb : Bool → ℕ, Function.Injective σa ∧ Function.Injective σb ∧
+        ∀ n, 1 ≤ n →
+        letterPosition w true (n + 1) - letterPosition w true n = σa (w (n - 1)) ∧
+          letterPosition w false (n + 1) - letterPosition w false n = σb (w (n - 1))) ↔
+        w = fibInf) := by
+  have hw' : BothLettersInfinite fun i => !w i := bothLettersInfinite_not.2 hw
+  have h46 := letterPosition_diff_codings_iff_fibonacci hw' (by simp [h₀])
+  have halt : (fun i => decide (i % 2 = 0)) = fun i => !decide (i % 2 = 1) := by
+    funext i
+    rcases Nat.mod_two_eq_zero_or_one i with h | h <;> simp [h]
+  rw [halt, not_eq_iff, not_eq_iff] at h46
+  have e1 := gap_codings_not_iff w (fun _ => True) fun _ _ => trivial
+  have e2 := gap_codings_not_iff w Function.Injective fun σ hσ a b hab => by
+    simpa using hσ hab
+  simp only [true_and] at e1
+  rw [e1, e2]
+  exact h46
+
+/-- **The Fibonacci word and its reflection are the words isomorphic to their gap sequences.**
+Let $w = \ell_0 \ell_1 \ell_2 \cdots$ be an infinite binary word over the letters $a$ and $b$ in
+which both letters occur infinitely often. For a letter $\alpha$ let $p_\alpha(n)$ be
+the position (counting from $0$) of the $n$-th occurrence of $\alpha$ in $w$ and
+$\Delta p_\alpha(n) = p_\alpha(n+1) - p_\alpha(n)$. Call $\Delta p_a$ and $\Delta p_b$ codings of
+$w$ if there are maps $\sigma_a, \sigma_b$ from $\{a, b\}$ to the natural numbers with
+$\Delta p_a(n) = \sigma_a(\ell_{n-1})$ and $\Delta p_b(n) = \sigma_b(\ell_{n-1})$ for all
+$n \ge 1$, and injective codings if moreover $\sigma_a$ and $\sigma_b$ are injective. Let
+$f = abaab\cdots$ be the infinite Fibonacci word written with $a$ for $0$ and $b$ for $1$, and
+$\bar f$ the word $f$ with $a$ and $b$ exchanged. Then $\Delta p_a$ and $\Delta p_b$ are injective
+codings of $w$ if and only if $w = f$ or $w = \bar f$.
+
+The paper's word "aperiodic" is dropped, as in Theorem 46 and Corollary 48.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Corollary 49
+(`jis-2025-25.1.5-cor-49`). -/
+public theorem letterPosition_diff_isomorphic_iff_fibonacci {w : ℕ → Bool}
+    (hw : BothLettersInfinite w) :
+    (∃ σa σb : Bool → ℕ, Function.Injective σa ∧ Function.Injective σb ∧
+        ∀ n, 1 ≤ n →
+        letterPosition w true (n + 1) - letterPosition w true n = σa (w (n - 1)) ∧
+          letterPosition w false (n + 1) - letterPosition w false n = σb (w (n - 1))) ↔
+      w = (fun i => !fibInf i) ∨ w = fibInf := by
+  rcases Bool.eq_false_or_eq_true (w 0) with h₀ | h₀
+  · rw [(letterPosition_diff_codings_iff_fibonacci hw h₀).2]
+    have : w ≠ fibInf := fun h => by
+      have := congrFun h 0
+      rw [h₀] at this
+      revert this
+      decide
+    tauto
+  · rw [(letterPosition_diff_codings_iff_fibonacci_reflect hw h₀).2]
+    have : w ≠ fun i => !fibInf i := fun h => by
+      have := congrFun h 0
+      rw [h₀] at this
+      revert this
+      decide
+    tauto
 
 end
 
