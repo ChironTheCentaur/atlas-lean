@@ -851,4 +851,128 @@ theorem curlS_LS (lam mu rho freq : ℝ) (u : SmV) (i : Fin 3) :
       divS, map_add, map_sub, map_smul, D10, D20, D21] <;>
     module
 
+/-- Longitudinal part `u_P = −((λ+2μ)/(ρϖ²)) ∇(∇·u)`. -/
+def pPart (lam mu rho freq : ℝ) (u : SmV) : SmV := fun i =>
+  (-((lam + 2 * mu : ℝ) : ℂ) / ((rho * freq ^ 2 : ℝ) : ℂ)) • D i (divS u)
+
+/-- Transverse part `u_S = (μ/(ρϖ²)) ∇×∇×u`. -/
+def sPart (_lam mu rho freq : ℝ) (u : SmV) : SmV := fun i =>
+  ((mu : ℂ) / ((rho * freq ^ 2 : ℝ) : ℂ)) • curlS (curlS u) i
+
+/-- **Exact P/S (Helmholtz) decoupling of smooth time-harmonic Navier–Lamé solutions.**
+If `L u = 0` with `ρϖ² ≠ 0`, then `u = u_P + u_S` with the explicit parts
+`u_P = −((λ+2μ)/(ρϖ²)) ∇(∇·u)` and `u_S = (μ/(ρϖ²)) ∇×∇×u`, where `u_P` is curl-free,
+`u_S` is divergence-free, and each solves its own Helmholtz equation:
+`(λ+2μ) Δu_P + ρϖ² u_P = 0` and `μ Δu_S + ρϖ² u_S = 0`. -/
+theorem navierLame_PS_decoupling (lam mu rho freq : ℝ) (hc : rho * freq ^ 2 ≠ 0) (u : SmV)
+    (hu : LS lam mu rho freq u = 0) :
+    u = pPart lam mu rho freq u + sPart lam mu rho freq u ∧
+      curlS (pPart lam mu rho freq u) = 0 ∧ divS (sPart lam mu rho freq u) = 0 ∧
+      (∀ i, ((lam + 2 * mu : ℝ) : ℂ) • lapS (pPart lam mu rho freq u i) +
+        ((rho * freq ^ 2 : ℝ) : ℂ) • pPart lam mu rho freq u i = 0) ∧
+      (∀ i, (mu : ℂ) • lapS (sPart lam mu rho freq u i) +
+        ((rho * freq ^ 2 : ℝ) : ℂ) • sPart lam mu rho freq u i = 0) := by
+  set c : ℂ := ((rho * freq ^ 2 : ℝ) : ℂ) with hcdef
+  have hc' : c ≠ 0 := by rw [hcdef]; exact_mod_cast hc
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · funext i
+    have h := congrFun hu i
+    simp only [LS, Pi.zero_apply] at h
+    have hl := lapS_eq u i
+    apply smul_right_injective Sm hc'
+    simp only [Pi.add_apply, pPart, sPart, smul_add, smul_smul]
+    rw [mul_div_cancel₀ _ hc', mul_div_cancel₀ _ hc']
+    rw [hl] at h
+    rw [← hcdef] at h
+    push_cast at h ⊢
+    linear_combination (norm := module) h
+  · exact curlS_grad _ _
+  · have : sPart lam mu rho freq u = fun i => ((mu : ℂ) / c) • curlS (curlS u) i := rfl
+    rw [this]
+    simp only [divS, map_smul, ← smul_add]
+    have := divS_curlS (curlS u)
+    simp only [divS] at this
+    rw [this, smul_zero]
+  · intro i
+    have h0 := divS_LS lam mu rho freq u
+    rw [hu] at h0
+    have hz : divS (0 : SmV) = 0 := by simp [divS]
+    rw [hz] at h0
+    simp only [pPart, lapS_smul, ← D_lapS]
+    have := congrArg (fun f => (-((lam + 2 * mu : ℝ) : ℂ) / c) • D i f) h0
+    simp only [map_add, map_smul, smul_zero, map_zero] at this
+    rw [← hcdef] at this h0 ⊢
+    linear_combination (norm := module) (-1 : ℂ) • this
+  · intro i
+    have h0 : ∀ j, (mu : ℂ) • lapS (curlS u j) + c • curlS u j = 0 := by
+      intro j
+      rw [← curlS_LS, hu, curlS_zero]
+    have hfun : (fun j => (mu : ℂ) • lapS (curlS u j) + c • curlS u j) = (0 : SmV) :=
+      funext h0
+    have key := curlS_comb (mu : ℂ) c (fun j => lapS (curlS u j)) (curlS u) i
+    rw [hfun, curlS_zero, curlS_lapS] at key
+    simp only [sPart, lapS_smul]
+    rw [smul_comm, smul_comm c, ← smul_add, ← key, smul_zero]
+
+/-- **Converse (superposition of P and S waves).** If `u_P` is curl-free with
+`(λ+2μ) Δu_P + ρϖ² u_P = 0` and `u_S` is divergence-free with `μ Δu_S + ρϖ² u_S = 0`, then
+`u_P + u_S` solves the Navier–Lamé equation `L u = 0`. -/
+theorem navierLame_of_PS (lam mu rho freq : ℝ) (uP uS : SmV) (hP : curlS uP = 0)
+    (hS : divS uS = 0)
+    (hPh : ∀ i, ((lam + 2 * mu : ℝ) : ℂ) • lapS (uP i) + ((rho * freq ^ 2 : ℝ) : ℂ) • uP i = 0)
+    (hSh : ∀ i, (mu : ℂ) • lapS (uS i) + ((rho * freq ^ 2 : ℝ) : ℂ) • uS i = 0) :
+    LS lam mu rho freq (uP + uS) = 0 := by
+  funext i
+  have hlP := lapS_eq uP i
+  rw [hP] at hlP
+  have hcc : curlS (0 : SmV) i = 0 := curlS_zero i
+  rw [hcc, sub_zero] at hlP
+  have hdiv : divS (uP + uS) = divS uP := by
+    simp only [divS, Pi.add_apply, map_add] at hS ⊢
+    rw [show D 0 (uP 0) + D 0 (uS 0) + (D 1 (uP 1) + D 1 (uS 1)) + (D 2 (uP 2) + D 2 (uS 2)) =
+      (D 0 (uP 0) + D 1 (uP 1) + D 2 (uP 2)) + (D 0 (uS 0) + D 1 (uS 1) + D 2 (uS 2)) by abel,
+      hS, add_zero]
+  have h1 := hPh i
+  have h2 := hSh i
+  simp only [LS, Pi.add_apply, Pi.zero_apply, lapS_add, hdiv, ← hlP]
+  push_cast at h1 h2 ⊢
+  linear_combination (norm := module) h1 + h2
+
+/-- **Physical form of the decoupling.** For `μ > 0`, `λ + μ > 0`, `ρ > 0`, `ϖ > 0`, every smooth
+solution of `L u = 0` splits as `u = u_P + u_S` with `∇×u_P = 0`, `∇·u_S = 0`,
+`Δu_P + k_P² u_P = 0` and `Δu_S + k_S² u_S = 0`, where `k_P < k_S`. -/
+theorem navierLame_PS_decoupling_kP_kS (lam mu rho freq : ℝ) (hμ : 0 < mu) (hlm : 0 < lam + mu)
+    (hρ : 0 < rho) (hϖ : 0 < freq) (u : SmV) (hu : LS lam mu rho freq u = 0) :
+    u = pPart lam mu rho freq u + sPart lam mu rho freq u ∧
+      curlS (pPart lam mu rho freq u) = 0 ∧ divS (sPart lam mu rho freq u) = 0 ∧
+      (∀ i, lapS (pPart lam mu rho freq u i) +
+        ((kP lam mu rho freq ^ 2 : ℝ) : ℂ) • pPart lam mu rho freq u i = 0) ∧
+      (∀ i, lapS (sPart lam mu rho freq u i) +
+        ((kS mu rho freq ^ 2 : ℝ) : ℂ) • sPart lam mu rho freq u i = 0) ∧
+      kP lam mu rho freq < kS mu rho freq := by
+  have hP : 0 < lam + 2 * mu := by linarith
+  have hc : rho * freq ^ 2 ≠ 0 := by positivity
+  obtain ⟨h1, h2, h3, h4, h5⟩ := navierLame_PS_decoupling lam mu rho freq hc u hu
+  refine ⟨h1, h2, h3, fun i => ?_, fun i => ?_, kP_lt_kS hμ hlm hρ hϖ⟩
+  · have h := congrArg (fun f => (((lam + 2 * mu : ℝ) : ℂ))⁻¹ • f) (h4 i)
+    simp only [smul_zero, smul_add, smul_smul] at h
+    rw [kP_sq hρ.le hP]
+    have hne : ((lam + 2 * mu : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hP.ne'
+    rw [inv_mul_cancel₀ hne, one_smul] at h
+    rw [← h]
+    congr 1
+    congr 1
+    push_cast
+    field_simp
+  · have h := congrArg (fun f => ((mu : ℂ))⁻¹ • f) (h5 i)
+    simp only [smul_zero, smul_add, smul_smul] at h
+    rw [kS_sq hρ.le hμ]
+    have hne : (mu : ℂ) ≠ 0 := by exact_mod_cast hμ.ne'
+    rw [inv_mul_cancel₀ hne, one_smul] at h
+    rw [← h]
+    congr 1
+    congr 1
+    push_cast
+    field_simp
+
 end MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D
