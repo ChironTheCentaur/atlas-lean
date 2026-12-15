@@ -8,7 +8,12 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-public import Mathlib
+public import Mathlib.Analysis.InnerProductSpace.Laplacian
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.SpecialFunctions.Complex.Log
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.LinearAlgebra.LinearIndependent.Basic
+public import Mathlib.Topology.MetricSpace.Bounded
 
 /-!
 # Rough-surface Bragg scattering tomography (first-order Rayleigh–Rice model)
