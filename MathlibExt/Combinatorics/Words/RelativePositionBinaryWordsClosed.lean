@@ -13,6 +13,7 @@ public import MathlibExt.Combinatorics.InfiniteWord.ThueMorse
 public import MathlibExt.Combinatorics.InfiniteWord.FibonacciWord
 public import MathlibExt.Combinatorics.Words.BalancedPrefixPositions
 public import MathlibExt.Combinatorics.Words.ClonedWordPositions
+public import MathlibExt.Combinatorics.Words.FibonacciIccanobiF
 public import MathlibExt.Combinatorics.Words.RelativePositionBinaryWords
 public import MathlibExt.Combinatorics.Words.RelativePositionFrequency
 public import MathlibExt.Combinatorics.Words.RelativePositionInjective
@@ -286,7 +287,8 @@ private theorem relativePosition_clone_thueMorse {k : ℕ} (hk : 1 ≤ k) (n : �
   rw [← hn'] at hclone
   change relativePosition (fun i => t (i / k)) n = _
   rw [hclone, relativePosition_of_dimers (fun i => by
-      simp [t, thueMorse_two_mul, thueMorse_two_mul_add_one]) ((n - 1) / k + 1) (Nat.le_add_left 1 _)]
+      simp [t, thueMorse_two_mul, thueMorse_two_mul_add_one]) ((n - 1) / k + 1)
+      (Nat.le_add_left 1 _)]
   simp only [Nat.add_sub_cancel]
   change (k : ℤ) * (if !thueMorse (2 * ((n - 1) / k)) then 1 else -1) = _
   rw [thueMorse_two_mul]
@@ -642,6 +644,26 @@ private theorem relativePosition_deletion_eventually {w : ℕ → Bool}
   · have := le_letterPosition hv.2 n
     omega
 
+/-! ### The iccanobiF substitution -/
+
+private theorem fib_prefix_agrees (a b : Bool) (m i : ℕ)
+    (hi : i < (a :: b :: (fibWord m).map (!·)).length) :
+    (a :: b :: (fibWord m).map (!·)).getD i false = ([a, b] ++ₛ fun i => !fibInf i) i := by
+  rcases i with _ | _ | j
+  · rfl
+  · rfl
+  · have hj : j < (fibWord m).length := by simpa using hi
+    change _ = !fibInf j
+    rw [← fibInf_agrees m j hj]
+    simp [hj, List.getD_eq_getElem?_getD]
+
+/-- A prefix of a list agrees with whatever the whole list agrees with. -/
+private theorem getD_of_append_eq {L M A : List Bool} (h : L ++ M = A) {s : ℕ → Bool}
+    (hA : ∀ i < A.length, A.getD i false = s i) (i : ℕ) (hi : i < L.length) :
+    L.getD i false = s i := by
+  rw [← hA i (by rw [← h, List.length_append]; omega), ← h]
+  simp [List.getD_eq_getElem?_getD, List.getElem?_append_left hi]
+
 end relativePositionBinaryWordsClosed
 
 open relativePositionBinaryWordsClosed
@@ -746,7 +768,8 @@ Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, T
 (`jis-2025-25.1.5-thm-70`). -/
 public theorem relativePosition_self_coding_iff_thueMorse {w : ℕ → Bool}
     (hw : BothLettersInfinite w) (h₀ : w 0 = true) :
-    (∀ n, 1 ≤ n → relativePosition w n = if w (n - 1) then 1 else -1) ↔ w = (fun i => !thueMorse i) := by
+    (∀ n, 1 ≤ n → relativePosition w n = if w (n - 1) then 1 else -1) ↔
+      w = (fun i => !thueMorse i) := by
   have h := self_coding_iff_clone_thueMorse (k := 1) le_rfl hw h₀
   simpa using h
 
@@ -943,6 +966,68 @@ public theorem relativePosition_deletion_iterate_fibonacciWord (k : ℕ) :
     rw [Function.iterate_succ_apply', hM n (by omega), hN (n + 1) (by omega)]
     push_cast
     ring
+
+/-- **The iccanobiF iterates approximate $abf$ and $baf$.** Let $f = abaab\cdots$ be the
+Fibonacci word, the infinite Fibonacci word with each $0$ written as $a$ and each $1$ as $b$,
+and let $\varrho_F'$ be the iccanobiF substitution $a \mapsto ba$, $b \mapsto a$, extended to
+finite words by concatenation. For every $n \ge 0$, the word $(\varrho_F')^{2n}(a)$ is a prefix
+of the infinite word $abf$ and $(\varrho_F')^{2n}(b)$ is a prefix of $baf$, and for every $N$
+there is an $n$ such that $(\varrho_F')^{2n}(a)$ and $(\varrho_F')^{2n}(b)$ both have length at
+least $N$. Moreover, the relative position functions of $abf$ and $baf$ satisfy
+$r_{abf}(1) = 1$, $r_{baf}(1) = -1$ and $r_{abf}(n) = r_{baf}(n) = n - 1$ for every $n \ge 2$.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Theorem 53
+(`jis-2025-25.1.5-thm-53`). -/
+public theorem iccanobiF_fixed_points :
+    let f := (fun i => !fibInf i)
+    let it := fun (n : ℕ) (x : Bool) => (fun u : List Bool => u.flatMap fun x => if x then [false,
+        true] else [true])^[2 * n] [x]
+    (∀ n i, i < (it n true).length → (it n true).getD i false = ([true, false] ++ₛ f) i) ∧
+      (∀ n i, i < (it n false).length → (it n false).getD i false = ([false, true] ++ₛ f) i) ∧
+      (∀ N, ∃ n, N ≤ (it n true).length ∧ N ≤ (it n false).length) ∧
+      relativePosition ([true, false] ++ₛ f) 1 = 1 ∧
+      relativePosition ([false, true] ++ₛ f) 1 = -1 ∧
+      ∀ n, 2 ≤ n → relativePosition ([true, false] ++ₛ f) n = n - 1 ∧
+        relativePosition ([false, true] ++ₛ f) n = n - 1 := by
+  intro f it
+  have hf := fibBlocks_fibonacci.bothLettersInfinite
+  have hit (n : ℕ) (x : Bool) : it n x = (fun u : List Bool => u.flatMap fun x =>
+      if x then [false, true] else [true])^[2 * n] [x] := rfl
+  have ha (n : ℕ) (hn : 1 ≤ n) := (fibonacci_iccanobiF_conjugate_a n hn).1
+  have hb (n : ℕ) (hn : 1 ≤ n) := (fibonacci_iccanobiF_conjugate_b n hn).2
+  have hequi (u : List Bool) (hu : u = [true, false] ∨ u = [false, true]) (n : ℕ) (hn : 2 ≤ n) :
+      relativePosition (u ++ₛ f) n = n - 1 := by
+    have h := (relativePosition_prepend_equilibrious_fibonacci u (j := 1)
+      (by rcases hu with rfl | rfl <;> rfl) (by rcases hu with rfl | rfl <;> decide)).1 n
+      (by omega)
+    simpa using h
+  refine ⟨fun n i hi => ?_, fun n i hi => ?_, fun N => ⟨N + 1, ?_, ?_⟩, ?_, ?_,
+    fun n hn => ⟨hequi _ (Or.inl rfl) n hn, hequi _ (Or.inr rfl) n hn⟩⟩
+  · rcases Nat.eq_zero_or_pos n with rfl | hn
+    · obtain rfl : i = 0 := by simpa [hit] using hi
+      rfl
+    · exact getD_of_append_eq (ha n hn).symm (fib_prefix_agrees true false (2 * n)) i hi
+  · rcases Nat.eq_zero_or_pos n with rfl | hn
+    · obtain rfl : i = 0 := by simpa [hit] using hi
+      rfl
+    · exact getD_of_append_eq (hb n hn).symm (fib_prefix_agrees false true (2 * n - 1)) i hi
+  · have h := congrArg List.length (ha (N + 1) (by omega))
+    have hl := fibWord_length (2 * (N + 1))
+    simp only [List.length_append, List.length_cons, List.length_nil, List.length_map] at h
+    rw [hit]
+    omega
+  · have h := congrArg List.length (hb (N + 1) (by omega))
+    have hl := fibWord_length (2 * (N + 1) - 1)
+    simp only [List.length_append, List.length_cons, List.length_nil, List.length_map] at h
+    rw [hit]
+    omega
+  · exact relativePosition_one_of_head_ab rfl rfl
+  · have hw := bothLettersInfinite_prepend [false, true] hf
+    have hb1 : letterPosition ([false, true] ++ₛ f) false 1 = 0 := letterPosition_one_of_head rfl
+    have ha1 : letterPosition ([false, true] ++ₛ f) true 1 = 1 :=
+      (letterPosition_eq_iff hw.1 le_rfl 1).2 ⟨rfl, rfl⟩
+    simp [relativePosition, hb1, ha1]
 
 end
 

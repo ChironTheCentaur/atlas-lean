@@ -1,0 +1,79 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+
+module
+
+import MathlibExt.Combinatorics.Words.RelativePositionBinaryWordsClosed
+
+open MetaMathlibExt
+
+/--
+info: 'MetaMathlibExt.reflection_image_and_relativePosition' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms reflection_image_and_relativePosition
+
+/--
+info: 'MetaMathlibExt.letter_frequency_tfae' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms letter_frequency_tfae
+
+/--
+info: 'MetaMathlibExt.fibonacciWord_letterPosition_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms fibonacciWord_letterPosition_diff
+
+/--
+info: 'MetaMathlibExt.relativePosition_deletion_fibonacciWord' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms relativePosition_deletion_fibonacciWord
+
+/--
+info: 'MetaMathlibExt.relativePosition_deletion_iterate_fibonacciWord' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms relativePosition_deletion_iterate_fibonacciWord
+
+/--
+info: 'MetaMathlibExt.iccanobiF_fixed_points' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms iccanobiF_fixed_points
+
+/--
+info: 'MetaMathlibExt.relativePosition_prepend_equilibrious_fibonacci' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms relativePosition_prepend_equilibrious_fibonacci
+
+/--
+info: 'MetaMathlibExt.relativePosition_self_coding_iff_thueMorse' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms relativePosition_self_coding_iff_thueMorse
+
+/--
+info: 'MetaMathlibExt.relativePosition_isomorphic_iff_thueMorse' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms relativePosition_isomorphic_iff_thueMorse
+
+/--
+info: 'MetaMathlibExt.relativePosition_self_coding_iff_clone_thueMorse' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms relativePosition_self_coding_iff_clone_thueMorse
