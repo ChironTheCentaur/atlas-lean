@@ -40,6 +40,17 @@ Track B, rung S2: the 3D Helmholtz scattering pipeline of Bridge 4 for a **compl
    `lossyHelmholtz3D_doublyTruncated_noisy_optimal_rate`):** incident wave `exp (i k ⟨x, θ⟩)`,
    demodulated masked data with exact first-Born map `P_{Yᶜ} η`, closed-form Inverse Born recovery
    and the optimal `O(δ)` doubly-truncated noisy rate under the damped threshold.
+6. **Classical exterior PDE (`lossy_helmholtz_volumeRaw_exterior`,
+   `cHelmholtz_volumeRaw_exterior`, `lossy_helmholtz_totalWavefield_exterior`):** for
+   `X ⊆ closedBall 0 R` and every `‖x₀‖ > R`, `Δ V x₀ + k² V x₀ = 0` for the lossy volume potential
+   `V = k² ∫_X G_k(· - y) η(y) u(y) dy` (any complex `k`), and the same for the total field
+   `exp (i k ⟨·, θ⟩) + V` when `‖θ‖ = 1`.
+7. **Whole-space distributional PDE (`lossy_helmholtz_volumeRaw_distributional`,
+   `lossy_planeWaveFun_distributional`, `lossy_lippmannSchwinger_distributional_pde`):**
+   `∫ V (Δφ + k²φ) = -k² ∫_X η u φ` for every Schwartz `φ`; the lossy plane wave solves
+   `(Δ + k²) u₀ = 0` in `𝒟'(ℝ³)` (analytic continuation in the wavenumber of the lossless
+   identity, `planeWavePairing_eq_zero`); hence every solution of `u = u_total` a.e. on `X`
+   gives `(Δ + k²(1 + 1_X η)) u_total = 0` in `𝒟'(ℝ³)`.
 
 ## Honest scope
 
@@ -48,8 +59,10 @@ Track B, rung S2: the 3D Helmholtz scattering pipeline of Bridge 4 for a **compl
   therefore `|k|² √((1 - e^{-4κR})/(8πκ)) ‖η‖ < c · sharpDataRadius ((1 - α)⁻¹ e^{2κR})`: the
   volume-operator factor is strictly smaller than the lossless one, but the Inverse Born radius is
   NOT claimed to be larger in general.
-* Not in this module: the classical exterior PDE for the lossy volume potential and the whole-space
-  distributional PDE `(Δ + k²(1 + 1_X η)) u = 0` for the lossy total field.
+* The lossy plane wave grows like `e^{κ |x|}` in the direction `-θ`, so it is not integrable against
+  every Schwartz function. The whole-space distributional PDE (item 7) is therefore stated in
+  `𝒟'(ℝ³)`: against compactly supported Schwartz test functions. The volume-potential part (item 6)
+  holds against every Schwartz function.
 -/
 
 @[expose] public section
@@ -1180,5 +1193,996 @@ theorem lossy_helmholtz_green3D_away_zero (kr κ : ℝ) {z : R3} (hz : z ≠ 0) 
   cHelmholtz_green3D_away_zero (lossyWavenumber kr κ) hz
 
 end ComplexClassicalPDE
+
+/-! ### Section 8: Classical exterior PDE for the lossy volume potential and total field -/
+
+section LossyExteriorPDE
+
+open scoped Laplacian
+open _root_.InnerProductSpace
+open MathlibExt.Analysis.Scattering.MultiAngleFarFieldTomography (integrable_eta_mul_u_X)
+open HelmholtzPDERadiation (innerCLM innerCLM_apply_apply csmulRight csmulRight_apply)
+
+theorem measurable_cGreen3D (k : ℂ) : Measurable (cGreen3D k) := by
+  unfold cGreen3D
+  exact (Complex.continuous_exp.measurable.comp
+    (measurable_const.mul (Complex.continuous_ofReal.measurable.comp
+      continuous_norm.measurable))).div
+    (Complex.continuous_ofReal.measurable.comp
+      (measurable_const.mul continuous_norm.measurable))
+
+theorem continuousOn_cGreen3D (k : ℂ) : ContinuousOn (cGreen3D k) {z : R3 | z ≠ 0} :=
+  fun _ hz => (hasFDerivAt_cGreen3D k hz).continuousAt.continuousWithinAt
+
+theorem continuousOn_cGreenFDeriv1 (k : ℂ) :
+    ContinuousOn (cGreenFDeriv1 k) {z : R3 | z ≠ 0} := fun _ hz =>
+  (hasFDerivAt_cGreenFDeriv1 k hz).continuousAt.continuousWithinAt
+
+theorem continuousOn_cGreenFDeriv2_apply (k : ℂ) (v : R3) :
+    ContinuousOn (fun z : R3 => cGreenFDeriv2 k z v) {z : R3 | z ≠ 0} := by
+  intro z hz
+  have hpos : 0 < ‖z‖ := norm_pos_iff.mpr hz
+  have hnorm_c : ContinuousAt (fun x : R3 => ‖x‖) z := continuous_norm.continuousAt
+  have hgs_c : ContinuousAt (fun x : R3 => cGreenScalar k ‖x‖) z :=
+    (hasFDerivAt_cGreen3D k hz).continuousAt
+  have hh1_c : ContinuousAt (fun x : R3 => cGreenH1 k ‖x‖) z :=
+    ((hasDerivAt_cGreenH1 k hpos).continuousAt).comp hnorm_c
+  have hinv_c : ContinuousAt (fun x : R3 => ((‖x‖ : ℝ) : ℂ)⁻¹) z :=
+    (Complex.continuous_ofReal.continuousAt.comp hnorm_c).inv₀
+      (Complex.ofReal_ne_zero.mpr hpos.ne')
+  have hinv2_c : ContinuousAt (fun x : R3 => (((‖x‖ ^ 2 : ℝ) : ℂ))⁻¹) z :=
+    (Complex.continuous_ofReal.continuousAt.comp (hnorm_c.pow 2)).inv₀
+      (Complex.ofReal_ne_zero.mpr (sq_pos_of_pos hpos).ne')
+  have hh1d_c : ContinuousAt (fun x : R3 => cGreenH1Deriv k ‖x‖) z := by
+    unfold cGreenH1Deriv
+    exact (((continuousAt_const.sub (continuousAt_const.mul hinv_c)).add
+      (continuousAt_const.mul hinv2_c)).mul hgs_c).mul hinv_c
+  have hinner_c : ContinuousAt (fun x : R3 => (⟪x, v⟫ : ℂ)) z :=
+    Complex.continuous_ofReal.continuousAt.comp
+      (continuous_id.inner continuous_const).continuousAt
+  have h1 : ContinuousAt (fun x : R3 => cGreenH1 k ‖x‖ • innerCLM v) z :=
+    hh1_c.smul continuousAt_const
+  have h2 : ContinuousAt (fun x : R3 =>
+      (cGreenH1Deriv k ‖x‖ * ((‖x‖ : ℝ) : ℂ)⁻¹ * (⟪x, v⟫ : ℂ)) • innerCLM x) z :=
+    ((hh1d_c.mul hinv_c).mul hinner_c).smul innerCLM.continuous.continuousAt
+  have heq : (fun x : R3 => cGreenFDeriv2 k x v) =
+      fun x : R3 => cGreenH1 k ‖x‖ • innerCLM v +
+        (cGreenH1Deriv k ‖x‖ * ((‖x‖ : ℝ) : ℂ)⁻¹ * (⟪x, v⟫ : ℂ)) • innerCLM x := by
+    ext x w
+    unfold cGreenFDeriv2
+    simp only [add_apply, smul_apply, csmulRight_apply, innerCLM_apply_apply, smul_eq_mul]
+  rw [heq]
+  exact (h1.add h2).continuousWithinAt
+
+/-- A function continuous off the origin is bounded on every closed annulus
+`δ ≤ ‖z‖ ≤ M`, `δ > 0` (compactness). -/
+theorem exists_bound_annulus {E : Type*} [NormedAddCommGroup E] {F : R3 → E}
+    (hF : ContinuousOn F {z : R3 | z ≠ 0}) {δ : ℝ} (hδ : 0 < δ) (M : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ z : R3, δ ≤ ‖z‖ → ‖z‖ ≤ M → ‖F z‖ ≤ C := by
+  set K : Set R3 := closedBall (0 : R3) M ∩ {z | δ ≤ ‖z‖}
+  have hK : IsCompact K := (isCompact_closedBall 0 M).inter_right
+    (isClosed_le continuous_const continuous_norm)
+  have hsub : K ⊆ {z : R3 | z ≠ 0} := fun z hz h0 => by
+    have h : δ ≤ ‖z‖ := hz.2
+    rw [h0, norm_zero] at h
+    linarith
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (hF.mono hsub)
+  refine ⟨max C 0, le_max_right _ _, fun z h1 h2 => ?_⟩
+  exact (hC z ⟨by simpa [mem_closedBall, dist_zero_right] using h2, h1⟩).trans (le_max_left _ _)
+
+/-- Points of a ball of radius `(‖x‖ - R)/2` around an exterior point `x` stay at distance
+between `(‖x‖ - R)/2` and `‖x‖ + (‖x‖ - R)/2 + R` from every point of `X ⊆ closedBall 0 R`. -/
+theorem exterior_dist_bounds {R : ℝ} {X : Set R3} (hXsub : X ⊆ closedBall (0 : R3) R) (x : R3) :
+    ∀ x' ∈ ball x ((‖x‖ - R) / 2), ∀ y ∈ X,
+      (‖x‖ - R) / 2 ≤ ‖x' - y‖ ∧ ‖x' - y‖ ≤ ‖x‖ + (‖x‖ - R) / 2 + R := by
+  intro x' hx' y hy
+  have hyR : ‖y‖ ≤ R := by simpa [mem_closedBall, dist_zero_right] using hXsub hy
+  have hx'x : ‖x' - x‖ < (‖x‖ - R) / 2 := by simpa [mem_ball, dist_eq_norm] using hx'
+  have htri : ‖x‖ ≤ ‖x' - y‖ + ‖x' - x‖ + ‖y‖ := by
+    have heq : x = (x' - y) - (x' - x) + y := by abel
+    calc ‖x‖ = ‖(x' - y) - (x' - x) + y‖ := congrArg norm heq
+      _ ≤ ‖(x' - y) - (x' - x)‖ + ‖y‖ := norm_add_le _ _
+      _ ≤ (‖x' - y‖ + ‖x' - x‖) + ‖y‖ := by gcongr; exact norm_sub_le _ _
+  have hup : ‖x' - y‖ ≤ ‖x'‖ + ‖y‖ := norm_sub_le _ _
+  have hx'n : ‖x'‖ ≤ ‖x‖ + ‖x' - x‖ := by
+    calc ‖x'‖ = ‖x + (x' - x)‖ := by congr 1; abel
+      _ ≤ ‖x‖ + ‖x' - x‖ := norm_add_le _ _
+  constructor <;> linarith
+
+/-- Pointwise volume potential `x ↦ k² ∫_X G_k(x - y) η(y) u(y) dy` for a complex
+wavenumber `k`; `lossyVolumeRaw kr κ` is the case `k = k_r + i κ`. -/
+def cVolumeRaw (k : ℂ) {X : Set R3} {hX : MeasurableSet X} (η : SupportedL2 X hX)
+    (u : LInfR3 X) (x : R3) : ℂ :=
+  k ^ 2 * ∫ y in X, cGreen3D k (x - y) * ((η : L2R 3) y * u y)
+
+theorem lossyVolumeRaw_eq_cVolumeRaw (kr κ : ℝ) {X : Set R3} {hX : MeasurableSet X}
+    (η : SupportedL2 X hX) (u : LInfR3 X) :
+    lossyVolumeRaw kr κ η u = cVolumeRaw (lossyWavenumber kr κ) η u := rfl
+
+theorem hasFDerivAt_cVolumeRaw_exterior (k : ℂ) {X : Set R3} {hX : MeasurableSet X}
+    {R : ℝ} (hXsub : X ⊆ closedBall (0 : R3) R)
+    (η : SupportedL2 X hX) (u : LInfR3 X) {x : R3} (hx : R < ‖x‖) :
+    HasFDerivAt (cVolumeRaw k η u)
+      (k ^ 2 • ∫ y in X, ((η : L2R 3) y * u y) • cGreenFDeriv1 k (x - y)) x := by
+  set μX : Measure R3 := (volume : Measure R3).restrict X
+  set δ : ℝ := (‖x‖ - R) / 2
+  have hδ : 0 < δ := by dsimp only [δ]; linarith
+  have hdist := exterior_dist_bounds hXsub x
+  have hXfin : volume X ≠ ⊤ :=
+    (lt_of_le_of_lt (measure_mono hXsub) measure_closedBall_lt_top).ne
+  have hρ_int : Integrable (fun y : R3 => (η : L2R 3) y * u y) μX :=
+    (integrable_eta_mul_u_X hXfin η u).1
+  obtain ⟨C0, -, hC0⟩ := exists_bound_annulus (continuousOn_cGreen3D k) hδ (‖x‖ + δ + R)
+  obtain ⟨C1, -, hC1⟩ := exists_bound_annulus (continuousOn_cGreenFDeriv1 k) hδ (‖x‖ + δ + R)
+  let F : R3 → R3 → ℂ := fun x' y => cGreen3D k (x' - y) * ((η : L2R 3) y * u y)
+  let F' : R3 → R3 → (R3 →L[ℝ] ℂ) := fun x' y =>
+    ((η : L2R 3) y * u y) • cGreenFDeriv1 k (x' - y)
+  have hF_meas : ∀ᶠ x' in 𝓝 x, AEStronglyMeasurable (F x') μX :=
+    Eventually.of_forall fun x' =>
+      ((measurable_cGreen3D k).comp
+        (measurable_const.sub measurable_id)).aestronglyMeasurable.mul hρ_int.aestronglyMeasurable
+  have hF_int : Integrable (F x) μX := by
+    refine (hρ_int.norm.const_mul C0).mono' hF_meas.self_of_nhds ?_
+    filter_upwards [ae_restrict_mem hX] with y hy
+    obtain ⟨h1, h2⟩ := hdist x (mem_ball_self hδ) y hy
+    dsimp only [F]
+    rw [norm_mul]
+    exact mul_le_mul_of_nonneg_right (hC0 _ h1 h2) (norm_nonneg _)
+  have hF'_meas : AEStronglyMeasurable (F' x) μX := by
+    have hsub : MapsTo (fun y : R3 => x - y) X {z : R3 | z ≠ 0} := fun y hy h0 => by
+      have hle := (hdist x (mem_ball_self hδ) y hy).1
+      dsimp only at h0
+      rw [h0, norm_zero] at hle; linarith
+    exact hρ_int.aestronglyMeasurable.smul (((continuousOn_cGreenFDeriv1 k).comp
+      (continuous_const.sub continuous_id).continuousOn hsub).aestronglyMeasurable hX)
+  have hbound : ∀ᵐ y ∂μX, ∀ x' ∈ ball x δ, ‖F' x' y‖ ≤ C1 * ‖(η : L2R 3) y * u y‖ := by
+    filter_upwards [ae_restrict_mem hX] with y hy x' hx'
+    obtain ⟨h1, h2⟩ := hdist x' hx' y hy
+    dsimp only [F']
+    rw [norm_smul, mul_comm]
+    exact mul_le_mul_of_nonneg_right (hC1 _ h1 h2) (norm_nonneg _)
+  have hdiff : ∀ᵐ y ∂μX, ∀ x' ∈ ball x δ, HasFDerivAt (F · y) (F' x' y) x' := by
+    filter_upwards [ae_restrict_mem hX] with y hy x' hx'
+    have hne : x' - y ≠ 0 := by
+      intro h0
+      have hle := (hdist x' hx' y hy).1
+      rw [h0, norm_zero] at hle; linarith
+    have hG := (hasFDerivAt_cGreen3D k hne).comp x' ((hasFDerivAt_id x').sub_const y)
+    have hmul := hG.mul_const ((η : L2R 3) y * u y)
+    rw [ContinuousLinearMap.comp_id] at hmul
+    exact hmul
+  have hmain := hasFDerivAt_integral_of_dominated_of_fderiv_le (ball_mem_nhds x hδ)
+    hF_meas hF_int hF'_meas hbound (hρ_int.norm.const_mul _) hdiff
+  exact hmain.const_smul (k ^ 2)
+
+/-- Reconstruct a continuous `ℝ`-linear map `R3 →L[ℝ] ℂ` from its values on an orthonormal basis. -/
+private def reconstructCLM' (b : OrthonormalBasis (Fin 3) ℝ R3) :
+    (Fin 3 → ℂ) →L[ℝ] (R3 →L[ℝ] ℂ) :=
+  LinearMap.mkContinuous
+    { toFun := fun c => ∑ j : Fin 3, c j • innerCLM (b j)
+      map_add' := fun c₁ c₂ => by
+        ext v
+        simp only [Pi.add_apply, add_apply, FunLike.coe_sum, Finset.sum_apply,
+          smul_apply, smul_eq_mul, ← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun j _ => by ring
+      map_smul' := fun r c => by
+        ext v
+        simp only [Pi.smul_apply, smul_apply, FunLike.coe_sum, Finset.sum_apply,
+          RingHom.id_apply, Complex.real_smul, smul_eq_mul, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun j _ => by ring }
+    3
+    fun c => by
+      refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_
+      change ‖(∑ j : Fin 3, c j • innerCLM (b j)) v‖ ≤ 3 * ‖c‖ * ‖v‖
+      simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply, innerCLM_apply_apply,
+        smul_eq_mul]
+      calc ‖∑ j : Fin 3, c j * (⟪b j, v⟫ : ℂ)‖
+          ≤ ∑ j : Fin 3, ‖c j * (⟪b j, v⟫ : ℂ)‖ := norm_sum_le _ _
+        _ ≤ ∑ _j : Fin 3, ‖c‖ * ‖v‖ := by
+            refine Finset.sum_le_sum fun j _ => ?_
+            rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+            have h1 : ‖c j‖ ≤ ‖c‖ := norm_le_pi_norm c j
+            have h2 : |⟪b j, v⟫| ≤ ‖v‖ := by
+              simpa [b.orthonormal.1 j] using abs_real_inner_le_norm (b j) v
+            exact mul_le_mul h1 h2 (abs_nonneg _) (norm_nonneg c)
+        _ = 3 * ‖c‖ * ‖v‖ := by simp [Finset.sum_const, nsmul_eq_mul, mul_assoc]
+
+private theorem reconstructCLM_apply_basis' (b : OrthonormalBasis (Fin 3) ℝ R3)
+    (c : Fin 3 → ℂ) (i : Fin 3) : reconstructCLM' b c (b i) = c i := by
+  change (∑ j : Fin 3, c j • innerCLM (b j)) (b i) = c i
+  simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply, innerCLM_apply_apply,
+    smul_eq_mul]
+  rw [Finset.sum_eq_single i]
+  · rw [real_inner_self_eq_norm_sq, b.orthonormal.1 i, one_pow, Complex.ofReal_one, mul_one]
+  · intro j _ hji
+    rw [b.orthonormal.2 hji, Complex.ofReal_zero, mul_zero]
+  · intro hi; exact absurd (Finset.mem_univ i) hi
+
+private theorem reconstructCLM_eval' (b : OrthonormalBasis (Fin 3) ℝ R3) (L : R3 →L[ℝ] ℂ) :
+    reconstructCLM' b (fun j => L (b j)) = L := by
+  ext v
+  change (∑ j : Fin 3, L (b j) • innerCLM (b j)) v = L v
+  simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply, innerCLM_apply_apply,
+    smul_eq_mul]
+  conv_rhs => rw [← b.sum_repr' v]
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [map_smul, Complex.real_smul, mul_comm]
+
+
+private theorem hasFDerivAt_cVolumeRaw_fderiv_exterior (k : ℂ)
+    (b : OrthonormalBasis (Fin 3) ℝ R3) {X : Set R3}
+    {hX : MeasurableSet X} {R : ℝ} (hXsub : X ⊆ closedBall (0 : R3) R)
+    (η : SupportedL2 X hX) (u : LInfR3 X) {x₀ : R3} (hx₀ : R < ‖x₀‖) :
+    HasFDerivAt (fderiv ℝ (cVolumeRaw k η u))
+      ((reconstructCLM' b).comp (ContinuousLinearMap.pi fun j : Fin 3 =>
+        k ^ 2 • ∫ y in X, ((η : L2R 3) y * u y) • cGreenFDeriv2 k (x₀ - y) (b j))) x₀ := by
+  set μX : Measure R3 := (volume : Measure R3).restrict X
+  set δ : ℝ := (‖x₀‖ - R) / 2
+  have hδ : 0 < δ := by dsimp only [δ]; linarith
+  have hball_out : ∀ x ∈ ball x₀ δ, R < ‖x‖ := by
+    intro x hx
+    have hxx₀ : ‖x₀ - x‖ < δ := by simpa [mem_ball, dist_eq_norm, norm_sub_rev] using hx
+    have htri : ‖x₀‖ ≤ ‖x‖ + ‖x₀ - x‖ := by
+      calc ‖x₀‖ = ‖x + (x₀ - x)‖ := by congr 1; abel
+        _ ≤ ‖x‖ + ‖x₀ - x‖ := norm_add_le _ _
+    dsimp only [δ] at htri hxx₀
+    linarith
+  have hdist := exterior_dist_bounds hXsub x₀
+  have hXfin : volume X ≠ ⊤ :=
+    (lt_of_le_of_lt (measure_mono hXsub) measure_closedBall_lt_top).ne
+  have hρ_int : Integrable (fun y : R3 => (η : L2R 3) y * u y) μX :=
+    (integrable_eta_mul_u_X hXfin η u).1
+  obtain ⟨C1, -, hC1⟩ := exists_bound_annulus (continuousOn_cGreenFDeriv1 k) hδ (‖x₀‖ + δ + R)
+  have hne_of : ∀ x ∈ ball x₀ δ, MapsTo (fun y : R3 => x - y) X {z : R3 | z ≠ 0} :=
+    fun x hx y hy h0 => by
+      have hle := (hdist x hx y hy).1
+      dsimp only at h0
+      rw [h0, norm_zero] at hle; linarith
+  have hcoord : ∀ j : Fin 3,
+      HasFDerivAt (fun x : R3 => fderiv ℝ (cVolumeRaw k η u) x (b j))
+        (k ^ 2 • ∫ y in X, ((η : L2R 3) y * u y) • cGreenFDeriv2 k (x₀ - y) (b j)) x₀ := by
+    intro j
+    obtain ⟨C2, -, hC2⟩ :=
+      exists_bound_annulus (continuousOn_cGreenFDeriv2_apply k (b j)) hδ (‖x₀‖ + δ + R)
+    have hb1 : ∀ x ∈ ball x₀ δ, ∀ y ∈ X, ‖cGreenFDeriv1 k (x - y) (b j)‖ ≤ C1 := by
+      intro x hx y hy
+      obtain ⟨h1, h2⟩ := hdist x hx y hy
+      calc ‖cGreenFDeriv1 k (x - y) (b j)‖
+          ≤ ‖cGreenFDeriv1 k (x - y)‖ * ‖b j‖ := (cGreenFDeriv1 k (x - y)).le_opNorm (b j)
+        _ = ‖cGreenFDeriv1 k (x - y)‖ := by rw [b.orthonormal.1 j, mul_one]
+        _ ≤ C1 := hC1 _ h1 h2
+    let G : R3 → R3 → ℂ := fun x y => ((η : L2R 3) y * u y) * cGreenFDeriv1 k (x - y) (b j)
+    let G' : R3 → R3 → (R3 →L[ℝ] ℂ) := fun x y =>
+      ((η : L2R 3) y * u y) • cGreenFDeriv2 k (x - y) (b j)
+    have hG_meas : ∀ᶠ x in 𝓝 x₀, AEStronglyMeasurable (G x) μX := by
+      filter_upwards [ball_mem_nhds x₀ hδ] with x hx
+      have hsub : MapsTo (fun y : R3 => x - y) X {z : R3 | z ≠ 0} := hne_of x hx
+      have hg1_cont : ContinuousOn (fun y : R3 => cGreenFDeriv1 k (x - y) (b j)) X :=
+        (ContinuousLinearMap.apply ℝ ℂ (b j)).continuous.comp_continuousOn
+          ((continuousOn_cGreenFDeriv1 k).comp (continuous_const.sub continuous_id).continuousOn
+            hsub)
+      exact hρ_int.aestronglyMeasurable.mul (hg1_cont.aestronglyMeasurable hX)
+    have hG_int : Integrable (G x₀) μX := by
+      refine (hρ_int.norm.const_mul C1).mono' (hG_meas.self_of_nhds) ?_
+      filter_upwards [ae_restrict_mem hX] with y hy
+      dsimp only [G]
+      rw [norm_mul, mul_comm]
+      exact mul_le_mul_of_nonneg_right (hb1 x₀ (mem_ball_self hδ) y hy) (norm_nonneg _)
+    have hG'_meas : AEStronglyMeasurable (G' x₀) μX := by
+      have hsub : MapsTo (fun y : R3 => x₀ - y) X {z : R3 | z ≠ 0} :=
+        hne_of x₀ (mem_ball_self hδ)
+      exact hρ_int.aestronglyMeasurable.smul
+        (((continuousOn_cGreenFDeriv2_apply k (b j)).comp
+          (continuous_const.sub continuous_id).continuousOn hsub).aestronglyMeasurable hX)
+    have hG'_bound : ∀ᵐ y ∂μX, ∀ x ∈ ball x₀ δ,
+        ‖G' x y‖ ≤ C2 * ‖(η : L2R 3) y * u y‖ := by
+      filter_upwards [ae_restrict_mem hX] with y hy x hx
+      obtain ⟨h1, h2⟩ := hdist x hx y hy
+      dsimp only [G']
+      rw [norm_smul, mul_comm]
+      exact mul_le_mul_of_nonneg_right (hC2 _ h1 h2) (norm_nonneg _)
+    have hG_diff : ∀ᵐ y ∂μX, ∀ x ∈ ball x₀ δ, HasFDerivAt (G · y) (G' x y) x := by
+      filter_upwards [ae_restrict_mem hX] with y hy x hx
+      have hne : x - y ≠ 0 := hne_of x hx hy
+      have h1 := ((ContinuousLinearMap.apply ℝ ℂ (b j)).hasFDerivAt.comp x
+        ((hasFDerivAt_cGreenFDeriv1 k hne).comp x ((hasFDerivAt_id x).sub_const y)))
+      have heq_d : (ContinuousLinearMap.apply ℝ ℂ (b j)).comp
+          ((cGreenFDeriv2 k (x - y)).comp (ContinuousLinearMap.id ℝ R3)) =
+          cGreenFDeriv2 k (x - y) (b j) := by
+        ext w
+        simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
+          ContinuousLinearMap.id_apply]
+        exact cGreenFDeriv2_symm k (x - y) w (b j)
+      rw [heq_d] at h1
+      exact h1.const_mul ((η : L2R 3) y * u y)
+    have hmain := (hasFDerivAt_integral_of_dominated_of_fderiv_le (ball_mem_nhds x₀ hδ)
+      hG_meas hG_int hG'_meas hG'_bound (hρ_int.norm.const_mul C2) hG_diff).const_smul (k ^ 2)
+    refine hmain.congr_of_eventuallyEq ?_
+    filter_upwards [ball_mem_nhds x₀ hδ] with x hx
+    rw [(hasFDerivAt_cVolumeRaw_exterior k hXsub η u (hball_out x hx)).fderiv]
+    have hF1_int :
+        Integrable (fun y : R3 => ((η : L2R 3) y * u y) • cGreenFDeriv1 k (x - y)) μX := by
+      have hsub : MapsTo (fun y : R3 => x - y) X {z : R3 | z ≠ 0} := hne_of x hx
+      refine (hρ_int.norm.const_mul C1).mono'
+        (hρ_int.aestronglyMeasurable.smul
+          (((continuousOn_cGreenFDeriv1 k).comp (continuous_const.sub continuous_id).continuousOn
+            hsub).aestronglyMeasurable hX)) ?_
+      filter_upwards [ae_restrict_mem hX] with y hy
+      obtain ⟨h1, h2⟩ := hdist x hx y hy
+      rw [norm_smul, mul_comm]
+      exact mul_le_mul_of_nonneg_right (hC1 _ h1 h2) (norm_nonneg _)
+    change (k ^ 2 • ∫ y in X, ((η : L2R 3) y * u y) • cGreenFDeriv1 k (x - y)) (b j) =
+      k ^ 2 • ∫ y in X, G x y
+    rw [smul_apply, ContinuousLinearMap.integral_apply hF1_int (b j)]
+    rfl
+  have hpi :
+      HasFDerivAt (fun x : R3 => fun j : Fin 3 => fderiv ℝ (cVolumeRaw k η u) x (b j))
+      (ContinuousLinearMap.pi fun j : Fin 3 =>
+        k ^ 2 • ∫ y in X, ((η : L2R 3) y * u y) • cGreenFDeriv2 k (x₀ - y) (b j)) x₀ :=
+    hasFDerivAt_pi.mpr hcoord
+  have hrec := (reconstructCLM' b).hasFDerivAt.comp x₀ hpi
+  have hfun_eq : ((reconstructCLM' b) ∘
+      fun x : R3 => fun j : Fin 3 => fderiv ℝ (cVolumeRaw k η u) x (b j)) =
+      fderiv ℝ (cVolumeRaw k η u) := by
+    ext x v
+    exact congrArg (fun L : R3 →L[ℝ] ℂ => L v) (reconstructCLM_eval' b _)
+  rwa [hfun_eq] at hrec
+
+/-- **Classical exterior Helmholtz PDE for the complex-wavenumber volume potential:** for every
+`k : ℂ`, `X ⊆ closedBall 0 R` and `‖x₀‖ > R`,
+`Δ (cVolumeRaw k η u) x₀ + k² cVolumeRaw k η u x₀ = 0`. -/
+theorem cHelmholtz_volumeRaw_exterior (k : ℂ) {X : Set R3} {hX : MeasurableSet X}
+    {R : ℝ} (hXsub : X ⊆ closedBall (0 : R3) R)
+    (η : SupportedL2 X hX) (u : LInfR3 X) {x₀ : R3} (hx₀ : R < ‖x₀‖) :
+    Δ (cVolumeRaw k η u) x₀ + k ^ 2 * cVolumeRaw k η u x₀ = 0 := by
+  set b := EuclideanSpace.basisFun (Fin 3) ℝ
+  set μX : Measure R3 := (volume : Measure R3).restrict X
+  set δ : ℝ := (‖x₀‖ - R) / 2
+  have hδ : 0 < δ := by dsimp only [δ]; linarith
+  have hdist := exterior_dist_bounds hXsub x₀
+  have hne : ∀ y ∈ X, x₀ - y ≠ 0 := fun y hy h0 => by
+    have hle := (hdist x₀ (mem_ball_self hδ) y hy).1
+    rw [h0, norm_zero] at hle; linarith
+  have hXfin : volume X ≠ ⊤ :=
+    (lt_of_le_of_lt (measure_mono hXsub) measure_closedBall_lt_top).ne
+  have hρ_int : Integrable (fun y : R3 => (η : L2R 3) y * u y) μX :=
+    (integrable_eta_mul_u_X hXfin η u).1
+  have hf2_eq := (hasFDerivAt_cVolumeRaw_fderiv_exterior k b hXsub η u hx₀).fderiv
+  have hG'_int : ∀ j : Fin 3,
+      Integrable (fun y : R3 => ((η : L2R 3) y * u y) • cGreenFDeriv2 k (x₀ - y) (b j)) μX := by
+    intro j
+    obtain ⟨C2, -, hC2⟩ :=
+      exists_bound_annulus (continuousOn_cGreenFDeriv2_apply k (b j)) hδ (‖x₀‖ + δ + R)
+    have hsub : MapsTo (fun y : R3 => x₀ - y) X {z : R3 | z ≠ 0} := fun y hy h0 => hne y hy h0
+    refine (hρ_int.norm.const_mul C2).mono'
+      (hρ_int.aestronglyMeasurable.smul
+        (((continuousOn_cGreenFDeriv2_apply k (b j)).comp
+          (continuous_const.sub continuous_id).continuousOn hsub).aestronglyMeasurable hX)) ?_
+    filter_upwards [ae_restrict_mem hX] with y hy
+    obtain ⟨h1, h2⟩ := hdist x₀ (mem_ball_self hδ) y hy
+    rw [norm_smul, mul_comm]
+    exact mul_le_mul_of_nonneg_right (hC2 _ h1 h2) (norm_nonneg _)
+  have hint_diag : ∀ j : Fin 3,
+      Integrable (fun y : R3 => ((η : L2R 3) y * u y) * cGreenFDeriv2 k (x₀ - y) (b j) (b j)) μX :=
+    fun j =>
+      ((hG'_int j).apply_continuousLinearMap (b j)).congr
+        (Eventually.of_forall fun _ => by
+          dsimp only; rw [smul_apply, smul_eq_mul])
+  rw [laplacian_eq_iteratedFDeriv_orthonormalBasis _ b]
+  simp only [iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hf2_eq,
+    ContinuousLinearMap.comp_apply, reconstructCLM_apply_basis', ContinuousLinearMap.pi_apply,
+    smul_apply, smul_eq_mul, ← Finset.mul_sum]
+  have heval : ∀ j : Fin 3,
+      (∫ y in X, ((η : L2R 3) y * u y) • cGreenFDeriv2 k (x₀ - y) (b j)) (b j) =
+        ∫ y in X, ((η : L2R 3) y * u y) * cGreenFDeriv2 k (x₀ - y) (b j) (b j) := fun j =>
+    ContinuousLinearMap.integral_apply (hG'_int j) (b j)
+  simp_rw [heval]
+  rw [← integral_finsetSum Finset.univ (fun j _ => hint_diag j)]
+  have htrace :
+      (∫ y in X, ∑ j : Fin 3, ((η : L2R 3) y * u y) * cGreenFDeriv2 k (x₀ - y) (b j) (b j)) =
+        -(k ^ 2) * ∫ y in X, cGreen3D k (x₀ - y) * ((η : L2R 3) y * u y) := by
+    rw [← integral_const_mul]
+    refine integral_congr_ae ?_
+    filter_upwards [ae_restrict_mem hX] with y hy
+    rw [← Finset.mul_sum, trace_cGreenFDeriv2 k b (hne y hy)]
+    ring
+  rw [htrace]
+  unfold cVolumeRaw
+  ring
+
+/-- **Classical exterior lossy Helmholtz PDE for the volume potential:** for `k = k_r + i κ`,
+`X ⊆ closedBall 0 R` and every exterior point `‖x₀‖ > R`,
+`Δ (lossyVolumeRaw kr κ η u) x₀ + k² lossyVolumeRaw kr κ η u x₀ = 0`. -/
+theorem lossy_helmholtz_volumeRaw_exterior (kr κ : ℝ) {X : Set R3} {hX : MeasurableSet X}
+    {R : ℝ} (hXsub : X ⊆ closedBall (0 : R3) R)
+    (η : SupportedL2 X hX) (u : LInfR3 X) {x₀ : R3} (hx₀ : R < ‖x₀‖) :
+    Δ (lossyVolumeRaw kr κ η u) x₀ + lossyWavenumber kr κ ^ 2 * lossyVolumeRaw kr κ η u x₀ = 0 :=
+  cHelmholtz_volumeRaw_exterior (lossyWavenumber kr κ) hXsub η u hx₀
+
+end LossyExteriorPDE
+
+/-! ### Section 9: Whole-space distributional PDE for the lossy total field -/
+
+section LossyDistributionalPDE
+
+open scoped SchwartzMap Laplacian
+open _root_.InnerProductSpace
+open MathlibExt.Analysis.Scattering.MultiAngleFarFieldTomography (integrable_eta_mul_u_X)
+
+theorem norm_lossyGreen3D_le_inv (kr : ℝ) {κ : ℝ} (hκ : 0 ≤ κ) (z : R3) :
+    ‖lossyGreen3D kr κ z‖ ≤ (4 * Real.pi * ‖z‖)⁻¹ := by
+  rw [norm_lossyGreen3D]
+  calc Real.exp (-κ * ‖z‖) * (4 * Real.pi * ‖z‖)⁻¹ ≤ 1 * (4 * Real.pi * ‖z‖)⁻¹ :=
+        mul_le_mul_of_nonneg_right (Real.exp_le_one_iff.2 (by nlinarith [norm_nonneg z]))
+          (by positivity)
+    _ = (4 * Real.pi * ‖z‖)⁻¹ := one_mul _
+
+private theorem integrableOn_inv_norm_ball_R3' :
+    IntegrableOn (fun z : R3 => (4 * Real.pi * ‖z‖)⁻¹) (Metric.ball (0 : R3) 1) volume := by
+  have hL2 : ∫⁻ z in Metric.ball (0 : R3) 1, ‖(4 * Real.pi * ‖z‖)⁻¹‖ₑ ^ (2 : ℝ) < ∞ := by
+    have hsq : ∀ z : R3, ‖(4 * Real.pi * ‖z‖)⁻¹‖ₑ ^ (2 : ℝ) =
+        ENNReal.ofReal ((4 * Real.pi) ^ 2)⁻¹ * ENNReal.ofReal ((‖z‖ ^ 2)⁻¹) := fun z => by
+      rw [ENNReal.rpow_two, ← ofReal_norm, Real.norm_of_nonneg (by positivity),
+        ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+      congr 1
+      rw [mul_inv, mul_pow, inv_pow, inv_pow]
+    simp_rw [hsq]
+    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+      lintegral_inv_norm_sq_ball_R3 zero_lt_one]
+    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top
+  have hm : AEStronglyMeasurable (fun z : R3 => (4 * Real.pi * ‖z‖)⁻¹)
+      ((volume : Measure R3).restrict (Metric.ball (0 : R3) 1)) :=
+    (continuous_const.mul continuous_norm).measurable.inv.aestronglyMeasurable
+  have hmem2 : MemLp (fun z : R3 => (4 * Real.pi * ‖z‖)⁻¹) 2
+      ((volume : Measure R3).restrict (Metric.ball (0 : R3) 1)) := by
+    rw [memLp_iff, eLpNorm_eq_eLpNorm' (by norm_num) (by norm_num) hm,
+      eLpNorm'_eq_lintegral_eNorm]
+    simp only [ENNReal.toReal_ofNat, one_div]
+    exact ENNReal.rpow_lt_top_of_nonneg (by norm_num) hL2.ne
+  have hfin : IsFiniteMeasure ((volume : Measure R3).restrict (Metric.ball (0 : R3) 1)) := by
+    refine ⟨?_⟩
+    rw [Measure.restrict_apply_univ, volume_ball_R3 0 zero_le_one]
+    exact ENNReal.ofReal_lt_top
+  exact hmem2.integrable one_le_two
+
+/-- Translation of a Schwartz function `φ ∈ 𝓢(ℝ³, ℂ)` by `y ∈ ℝ³`: `z ↦ φ(y + z)`. -/
+private def schwartzTranslate' (y : R3) (φ : 𝓢(R3, ℂ)) : 𝓢(R3, ℂ) :=
+  SchwartzMap.compCLMOfAntilipschitz ℂ
+    (g := fun z : R3 => y + z)
+    ((Function.HasTemperateGrowth.const y).add Function.HasTemperateGrowth.id)
+    (isometry_add_left y).antilipschitzWith φ
+
+private theorem schwartzTranslate_apply' (y : R3) (φ : 𝓢(R3, ℂ)) (z : R3) :
+    schwartzTranslate' y φ z = φ (y + z) := rfl
+
+private theorem schwartzTranslate_laplacian_apply' (y : R3) (φ : 𝓢(R3, ℂ)) (z : R3) :
+    Δ (schwartzTranslate' y φ) z = Δ φ (y + z) := by
+  rw [SchwartzMap.laplacian_apply, SchwartzMap.laplacian_apply,
+    laplacian_eq_iteratedFDeriv_stdOrthonormalBasis,
+    laplacian_eq_iteratedFDeriv_stdOrthonormalBasis]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have hfun : (schwartzTranslate' y φ : R3 → ℂ) = fun w => φ (y + w) := rfl
+  rw [hfun, iteratedFDeriv_comp_add_left 2 y z]
+
+/-- Fubini product integrability for `(x, y) ↦ G_k(x - y) (η(y) u(y)) ψ(x)`, `k = k_r + i κ`,
+`κ ≥ 0`, against any Schwartz function `ψ`. -/
+private theorem integrable_lossyVolumeRaw_kernel_prod (kr : ℝ) {κ : ℝ} (hκ : 0 ≤ κ)
+    {X : Set R3} {hX : MeasurableSet X} {R : ℝ} (hXsub : X ⊆ closedBall (0 : R3) R)
+    (η : SupportedL2 X hX) (u : LInfR3 X) (ψ : 𝓢(R3, ℂ)) :
+    Integrable (fun p : R3 × R3 => lossyGreen3D kr κ (p.1 - p.2) * ((η : L2R 3) p.2 * u p.2) *
+      ψ p.1) ((volume : Measure R3).prod ((volume : Measure R3).restrict X)) := by
+  set μX : Measure R3 := (volume : Measure R3).restrict X
+  have hXfin : volume X ≠ ⊤ :=
+    (lt_of_le_of_lt (measure_mono hXsub) measure_closedBall_lt_top).ne
+  have hρ_int : Integrable (fun y : R3 => (η : L2R 3) y * u y) μX :=
+    (integrable_eta_mul_u_X hXfin η u).1
+  let K : R3 × R3 → ℂ := fun p =>
+    lossyGreen3D kr κ (p.1 - p.2) * ((η : L2R 3) p.2 * u p.2) * ψ p.1
+  have hK_meas : AEStronglyMeasurable K ((volume : Measure R3).prod μX) := by
+    have h1 : AEStronglyMeasurable (fun p : R3 × R3 => lossyGreen3D kr κ (p.1 - p.2))
+        ((volume : Measure R3).prod μX) :=
+      ((measurable_lossyGreen3D kr κ).comp
+        (measurable_fst.sub measurable_snd)).aestronglyMeasurable
+    have h2 : AEStronglyMeasurable (fun p : R3 × R3 => (η : L2R 3) p.2 * u p.2)
+        ((volume : Measure R3).prod μX) :=
+      hρ_int.aestronglyMeasurable.comp_snd
+    have h3 : AEStronglyMeasurable (fun p : R3 × R3 => ψ p.1) ((volume : Measure R3).prod μX) :=
+      (ψ.continuous.comp continuous_fst).aestronglyMeasurable
+    exact (h1.mul h2).mul h3
+  let C_ψ : ℝ := SchwartzMap.seminorm ℝ 0 0 ψ
+  set M_ψ : ℝ := C_ψ * (∫ z in ball (0 : R3) 1, (4 * Real.pi * ‖z‖)⁻¹) +
+      (4 * Real.pi)⁻¹ * (∫ x : R3, ‖ψ x‖)
+  have hinner_bound : ∀ y : R3,
+      Integrable (fun x : R3 => (4 * Real.pi * ‖x - y‖)⁻¹ * ‖ψ x‖) volume ∧
+        ∫ x : R3, (4 * Real.pi * ‖x - y‖)⁻¹ * ‖ψ x‖ ≤ M_ψ := fun y => by
+    have htrans_int : Integrable (fun z : R3 => (4 * Real.pi * ‖z‖)⁻¹ * ‖ψ (y + z)‖) volume := by
+      simpa only [schwartzTranslate_apply'] using
+        HelmholtzPDERadiation.integrable_inv_norm_mul_schwartz (schwartzTranslate' y ψ)
+    have hshift : Integrable (fun x : R3 => (4 * Real.pi * ‖x - y‖)⁻¹ * ‖ψ x‖) volume := by
+      have h1 := htrans_int.comp_sub_right y
+      refine h1.congr (Eventually.of_forall fun x => ?_)
+      dsimp only
+      rw [add_sub_cancel]
+    refine ⟨hshift, ?_⟩
+    have heq_shift : ∫ x : R3, (4 * Real.pi * ‖x - y‖)⁻¹ * ‖ψ x‖ =
+        ∫ z : R3, (4 * Real.pi * ‖z‖)⁻¹ * ‖ψ (y + z)‖ := by
+      rw [← integral_add_left_eq_self (fun z : R3 => (4 * Real.pi * ‖z‖)⁻¹ * ‖ψ (y + z)‖) (-y)]
+      refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+      dsimp only
+      rw [show -y + x = x - y by abel, show y + (x - y) = x by abel]
+    rw [heq_shift, ← integral_add_compl (s := ball (0 : R3) 1) measurableSet_ball htrans_int]
+    have hpart1 : ∫ z in ball (0 : R3) 1, (4 * Real.pi * ‖z‖)⁻¹ * ‖ψ (y + z)‖ ≤
+        C_ψ * ∫ z in ball (0 : R3) 1, (4 * Real.pi * ‖z‖)⁻¹ := by
+      rw [← integral_const_mul]
+      refine integral_mono_ae htrans_int.integrableOn
+        (integrableOn_inv_norm_ball_R3'.const_mul C_ψ) ?_
+      filter_upwards with z
+      rw [mul_comm C_ψ]
+      exact mul_le_mul_of_nonneg_left (SchwartzMap.norm_le_seminorm ℝ ψ (y + z)) (by positivity)
+    have hpart2 : ∫ z in (ball (0 : R3) 1)ᶜ, (4 * Real.pi * ‖z‖)⁻¹ * ‖ψ (y + z)‖ ≤
+        (4 * Real.pi)⁻¹ * ∫ x : R3, ‖ψ x‖ := by
+      have hψ_tr : Integrable (fun z : R3 => ‖ψ (y + z)‖) volume :=
+        ((ψ.integrable (μ := (volume : Measure R3))).norm).comp_add_left y
+      calc ∫ z in (ball (0 : R3) 1)ᶜ, (4 * Real.pi * ‖z‖)⁻¹ * ‖ψ (y + z)‖
+          ≤ ∫ z in (ball (0 : R3) 1)ᶜ, (4 * Real.pi)⁻¹ * ‖ψ (y + z)‖ := by
+            refine integral_mono_ae htrans_int.integrableOn
+              (hψ_tr.const_mul (4 * Real.pi)⁻¹).integrableOn ?_
+            filter_upwards [ae_restrict_mem measurableSet_ball.compl] with z hz
+            rw [Set.mem_compl_iff, mem_ball, dist_zero_right, not_lt] at hz
+            have hinv : (4 * Real.pi * ‖z‖)⁻¹ ≤ (4 * Real.pi)⁻¹ :=
+              inv_anti₀ (by positivity) (by nlinarith [Real.pi_pos])
+            exact mul_le_mul_of_nonneg_right hinv (norm_nonneg _)
+        _ ≤ ∫ z : R3, (4 * Real.pi)⁻¹ * ‖ψ (y + z)‖ :=
+            setIntegral_le_integral (hψ_tr.const_mul (4 * Real.pi)⁻¹)
+              (Eventually.of_forall fun _ => by positivity)
+        _ = (4 * Real.pi)⁻¹ * ∫ z : R3, ‖ψ (y + z)‖ := integral_const_mul _ _
+        _ = (4 * Real.pi)⁻¹ * ∫ x : R3, ‖ψ x‖ := by
+            rw [integral_add_left_eq_self (fun x : R3 => ‖ψ x‖) y]
+    exact add_le_add hpart1 hpart2
+  have hptw : ∀ x y : R3, ‖K (x, y)‖ ≤
+      ‖(η : L2R 3) y * u y‖ * ((4 * Real.pi * ‖x - y‖)⁻¹ * ‖ψ x‖) := fun x y => by
+    dsimp only [K]
+    rw [norm_mul, norm_mul]
+    have h := norm_lossyGreen3D_le_inv kr hκ (x - y)
+    calc ‖lossyGreen3D kr κ (x - y)‖ * ‖(η : L2R 3) y * u y‖ * ‖ψ x‖
+        ≤ (4 * Real.pi * ‖x - y‖)⁻¹ * ‖(η : L2R 3) y * u y‖ * ‖ψ x‖ := by gcongr
+      _ = _ := by ring
+  rw [integrable_prod_iff' hK_meas]
+  refine ⟨?_, ?_⟩
+  · filter_upwards with y
+    have h1 := ((hinner_bound y).1.const_mul ‖(η : L2R 3) y * u y‖)
+    have h1m : Measurable (fun x : R3 => lossyGreen3D kr κ (x - y)) :=
+      (measurable_lossyGreen3D kr κ).comp (measurable_id.sub measurable_const)
+    have hmeas_x : AEStronglyMeasurable (fun x : R3 => K (x, y)) volume := by
+      dsimp only [K]
+      exact (h1m.aestronglyMeasurable.mul
+        (aestronglyMeasurable_const (b := (η : L2R 3) y * u y))).mul
+        ψ.continuous.aestronglyMeasurable
+    exact h1.mono' hmeas_x (Eventually.of_forall fun x => hptw x y)
+  · have hmeas_y : AEStronglyMeasurable (fun y : R3 => ∫ x : R3, ‖K (x, y)‖) μX :=
+      hK_meas.norm.prod_swap.integral_prod_right'
+    refine (hρ_int.norm.const_mul M_ψ).mono' hmeas_y ?_
+    filter_upwards with y
+    rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _), mul_comm M_ψ]
+    calc ∫ x : R3, ‖K (x, y)‖
+        ≤ ∫ x : R3, ‖(η : L2R 3) y * u y‖ * ((4 * Real.pi * ‖x - y‖)⁻¹ * ‖ψ x‖) :=
+          integral_mono_of_nonneg (Eventually.of_forall fun _ => norm_nonneg _)
+            ((hinner_bound y).1.const_mul _) (Eventually.of_forall fun x => hptw x y)
+      _ = ‖(η : L2R 3) y * u y‖ * ∫ x : R3, (4 * Real.pi * ‖x - y‖)⁻¹ * ‖ψ x‖ :=
+          integral_const_mul _ _
+      _ ≤ ‖(η : L2R 3) y * u y‖ * M_ψ :=
+          mul_le_mul_of_nonneg_left (hinner_bound y).2 (norm_nonneg _)
+
+/-- **Distributional lossy Helmholtz equation for the volume potential:** for `k = k_r + i κ`,
+`κ > 0`, bounded measurable `X ⊆ closedBall 0 R`, `η ∈ SupportedL2 X hX`, `u ∈ L^∞(X)` and every
+Schwartz test function `φ`,
+`∫ V(x) (Δ φ x + k² φ x) dx = -k² ∫_X η(y) u(y) φ(y) dy`. -/
+theorem lossy_helmholtz_volumeRaw_distributional (kr : ℝ) {κ : ℝ} (hκ : 0 < κ) {X : Set R3}
+    {hX : MeasurableSet X} {R : ℝ} (hXsub : X ⊆ closedBall (0 : R3) R)
+    (η : SupportedL2 X hX) (u : LInfR3 X) (φ : 𝓢(R3, ℂ)) :
+    ∫ x : R3, lossyVolumeRaw kr κ η u x * (Δ φ x + lossyWavenumber kr κ ^ 2 * φ x) =
+      -(lossyWavenumber kr κ ^ 2) * ∫ y in X, ((η : L2R 3) y * u y) * φ y := by
+  set μX : Measure R3 := (volume : Measure R3).restrict X
+  set k := lossyWavenumber kr κ with hk_def
+  let ψ : 𝓢(R3, ℂ) := Δ φ + (k ^ 2) • φ
+  have hψ_apply : ∀ x : R3, ψ x = Δ φ x + k ^ 2 * φ x := fun x => by
+    simp [ψ, smul_eq_mul]
+  let K : R3 × R3 → ℂ := fun p =>
+    lossyGreen3D kr κ (p.1 - p.2) * ((η : L2R 3) p.2 * u p.2) * ψ p.1
+  have hK_int : Integrable K ((volume : Measure R3).prod μX) :=
+    integrable_lossyVolumeRaw_kernel_prod kr hκ.le hXsub η u ψ
+  have hK_eq_lhs : ∫ x : R3, lossyVolumeRaw kr κ η u x * (Δ φ x + k ^ 2 * φ x) =
+      k ^ 2 * ∫ x : R3, ∫ y, K (x, y) ∂μX := by
+    rw [← integral_const_mul]
+    refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+    dsimp only [K]
+    unfold lossyVolumeRaw
+    rw [← hψ_apply x, mul_assoc, ← integral_mul_const]
+  rw [hK_eq_lhs, integral_integral_swap hK_int]
+  have hinner_eval : ∀ y : R3,
+      ∫ x : R3, K (x, y) = -(((η : L2R 3) y * u y) * φ y) := fun y => by
+    have hpull : ∫ x : R3, K (x, y) =
+        ((η : L2R 3) y * u y) * ∫ x : R3, lossyGreen3D kr κ (x - y) * ψ x := by
+      rw [← integral_const_mul]
+      refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+      dsimp only [K]; ring
+    rw [hpull]
+    have hshift : ∫ x : R3, lossyGreen3D kr κ (x - y) * ψ x =
+        ∫ z : R3, lossyGreen3D kr κ z *
+          (Δ (schwartzTranslate' y φ) z + k ^ 2 * schwartzTranslate' y φ z) := by
+      rw [← integral_add_left_eq_self (fun z : R3 => lossyGreen3D kr κ z *
+        (Δ (schwartzTranslate' y φ) z + k ^ 2 * schwartzTranslate' y φ z)) (-y)]
+      refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+      dsimp only
+      rw [schwartzTranslate_laplacian_apply', schwartzTranslate_apply',
+        show -y + x = x - y by abel, show y + (x - y) = x by abel, hψ_apply x]
+    rw [hshift, lossyGreen3D_distributional_fundamental_solution kr hκ (schwartzTranslate' y φ),
+      schwartzTranslate_apply', add_zero]
+    ring
+  simp_rw [hinner_eval, integral_neg]
+  ring
+
+/-- A compactly supported Schwartz function and its Laplacian vanish outside some ball. -/
+private theorem exists_radius_vanish (φ : 𝓢(R3, ℂ)) (hφ : HasCompactSupport (φ : R3 → ℂ)) :
+    ∃ r : ℝ, 0 ≤ r ∧ ∀ x : R3, r < ‖x‖ → φ x = 0 ∧ Δ φ x = 0 := by
+  obtain ⟨ρ, hρ⟩ := hφ.isCompact.isBounded.subset_closedBall (0 : R3)
+  refine ⟨max ρ 0, le_max_right _ _, fun x hx => ?_⟩
+  have hnot : x ∉ tsupport (φ : R3 → ℂ) := fun h => by
+    have h' := hρ h
+    rw [mem_closedBall, dist_zero_right] at h'
+    linarith [le_max_left ρ 0]
+  refine ⟨image_eq_zero_of_notMem_tsupport hnot, ?_⟩
+  rw [SchwartzMap.laplacian_apply, laplacian_eq_iteratedFDeriv_stdOrthonormalBasis]
+  have h0 : iteratedFDeriv ℝ 2 (φ : R3 → ℂ) x = 0 := by
+    by_contra h
+    exact hnot (support_iteratedFDeriv_subset 2 (Function.mem_support.mpr h))
+  simp [h0]
+
+/-- Pairing `s ↦ ∫ exp (i s ⟨x, θ⟩) (Δ φ x + s² φ x) dx` of a plane wave with complex
+wavenumber `s` against a test function. -/
+def planeWavePairing (θ : R3) (φ : 𝓢(R3, ℂ)) (s : ℂ) : ℂ :=
+  ∫ x : R3, Complex.exp (Complex.I * s * (⟪x, θ⟫ : ℂ)) * (Δ φ x + s ^ 2 * φ x)
+
+private theorem planeWave_bounds {θ : R3} (hθ : ‖θ‖ = 1) {r : ℝ} {S : ℝ}
+    {s : ℂ} (hs : ‖s‖ ≤ S) {x : R3} (hx : ‖x‖ ≤ r) :
+    ‖(⟪x, θ⟫ : ℂ)‖ ≤ r ∧
+      ‖Complex.exp (Complex.I * s * (⟪x, θ⟫ : ℂ))‖ ≤ Real.exp (S * r) := by
+  have hin : |⟪x, θ⟫| ≤ r :=
+    calc |⟪x, θ⟫| ≤ ‖x‖ * ‖θ‖ := abs_real_inner_le_norm x θ
+      _ = ‖x‖ := by rw [hθ, mul_one]
+      _ ≤ r := hx
+  refine ⟨by rw [Complex.norm_real, Real.norm_eq_abs]; exact hin, ?_⟩
+  rw [Complex.norm_exp]
+  apply Real.exp_le_exp.2
+  calc (Complex.I * s * (⟪x, θ⟫ : ℂ)).re ≤ ‖Complex.I * s * (⟪x, θ⟫ : ℂ)‖ :=
+        Complex.re_le_norm _
+    _ = ‖s‖ * |⟪x, θ⟫| := by
+        rw [norm_mul, norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs]
+    _ ≤ S * r := mul_le_mul hs hin (abs_nonneg _) ((norm_nonneg s).trans hs)
+
+private theorem continuous_planeWave_integrand (θ : R3) (φ : 𝓢(R3, ℂ)) (s : ℂ) :
+    Continuous (fun x : R3 => Complex.exp (Complex.I * s * (⟪x, θ⟫ : ℂ)) *
+      (Δ φ x + s ^ 2 * φ x)) :=
+  (Complex.continuous_exp.comp (continuous_const.mul
+    (Complex.continuous_ofReal.comp (continuous_id.inner continuous_const)))).mul
+    ((Δ φ).continuous.add (continuous_const.mul φ.continuous))
+
+/-- The plane-wave pairing is integrable for compactly supported `φ` and every complex `s`. -/
+theorem integrable_planeWave_mul {θ : R3} (hθ : ‖θ‖ = 1) (φ : 𝓢(R3, ℂ))
+    (hφ : HasCompactSupport (φ : R3 → ℂ)) (s : ℂ) :
+    Integrable (fun x : R3 => Complex.exp (Complex.I * s * (⟪x, θ⟫ : ℂ)) *
+      (Δ φ x + s ^ 2 * φ x)) := by
+  obtain ⟨r, hr, hvan⟩ := exists_radius_vanish φ hφ
+  set E := Real.exp (‖s‖ * r)
+  refine ((((Δ φ).integrable (μ := (volume : Measure R3))).norm.add
+    ((φ.integrable (μ := (volume : Measure R3))).norm.const_mul (‖s‖ ^ 2))).const_mul E).mono'
+    (continuous_planeWave_integrand θ φ s).aestronglyMeasurable
+    (Eventually.of_forall fun x => ?_)
+  by_cases hx : ‖x‖ ≤ r
+  · obtain ⟨-, he⟩ := planeWave_bounds hθ (le_refl ‖s‖) hx
+    rw [norm_mul]
+    refine mul_le_mul he ?_ (norm_nonneg _) (Real.exp_pos _).le
+    calc ‖Δ φ x + s ^ 2 * φ x‖ ≤ ‖Δ φ x‖ + ‖s ^ 2 * φ x‖ := norm_add_le _ _
+      _ = ‖Δ φ x‖ + ‖s‖ ^ 2 * ‖φ x‖ := by rw [norm_mul, norm_pow]
+  · obtain ⟨h1, h2⟩ := hvan x (lt_of_not_ge hx)
+    have hz : Complex.exp (Complex.I * s * (⟪x, θ⟫ : ℂ)) * (Δ φ x + s ^ 2 * φ x) = 0 := by
+      rw [h1, h2]; ring
+    rw [hz, norm_zero]
+    apply mul_nonneg (Real.exp_pos _).le
+    exact add_nonneg (norm_nonneg _) (by positivity)
+
+/-- **Analytic continuation in the wavenumber:** for unit `θ`, a compactly supported test
+function `φ` and EVERY complex `s`,
+`∫ exp (i s ⟨x, θ⟩) (Δ φ x + s² φ x) dx = 0`. -/
+theorem planeWavePairing_eq_zero {θ : R3} (hθ : ‖θ‖ = 1) (φ : 𝓢(R3, ℂ))
+    (hφ : HasCompactSupport (φ : R3 → ℂ)) (s : ℂ) : planeWavePairing θ φ s = 0 := by
+  obtain ⟨r, hr, hvan⟩ := exists_radius_vanish φ hφ
+  have hdiff : Differentiable ℂ (planeWavePairing θ φ) := by
+    intro s₀
+    set S : ℝ := ‖s₀‖ + 1
+    have hS : 0 ≤ S := by positivity
+    set E : ℝ := Real.exp (S * r)
+    have hE : 0 ≤ E := (Real.exp_pos _).le
+    let F : ℂ → R3 → ℂ := fun s x =>
+      Complex.exp (Complex.I * s * (⟪x, θ⟫ : ℂ)) * (Δ φ x + s ^ 2 * φ x)
+    let F' : ℂ → R3 → ℂ := fun s x =>
+      Complex.I * (⟪x, θ⟫ : ℂ) * Complex.exp (Complex.I * s * (⟪x, θ⟫ : ℂ)) *
+          (Δ φ x + s ^ 2 * φ x) +
+        Complex.exp (Complex.I * s * (⟪x, θ⟫ : ℂ)) * (2 * s * φ x)
+    let bound : R3 → ℝ := fun x => (r + 1) * E * (‖Δ φ x‖ + (S ^ 2 + 2 * S) * ‖φ x‖)
+    have hF'_cont : ∀ s, Continuous (F' s) := fun s => by
+      have hexp : Continuous (fun x : R3 => Complex.exp (Complex.I * s * (⟪x, θ⟫ : ℂ))) :=
+        Complex.continuous_exp.comp (continuous_const.mul
+          (Complex.continuous_ofReal.comp (continuous_id.inner continuous_const)))
+      have hin : Continuous (fun x : R3 => (⟪x, θ⟫ : ℂ)) :=
+        Complex.continuous_ofReal.comp (continuous_id.inner continuous_const)
+      exact (((continuous_const.mul hin).mul hexp).mul
+        ((Δ φ).continuous.add (continuous_const.mul φ.continuous))).add
+        (hexp.mul (continuous_const.mul φ.continuous))
+    have hbound_int : Integrable bound := by
+      refine Integrable.const_mul ?_ _
+      exact ((Δ φ).integrable (μ := (volume : Measure R3))).norm.add
+        ((φ.integrable (μ := (volume : Measure R3))).norm.const_mul _)
+    have hbd : ∀ x : R3, ∀ s ∈ ball s₀ 1, ‖F' s x‖ ≤ bound x := by
+      intro x s hs
+      have hsS : ‖s‖ ≤ S := by
+        have h := norm_le_of_mem_closedBall (ball_subset_closedBall hs)
+        dsimp only [S]; linarith [norm_sub_norm_le s s₀, h,
+          show ‖s - s₀‖ < 1 from by simpa [dist_eq_norm] using hs]
+      by_cases hx : ‖x‖ ≤ r
+      · obtain ⟨ht, he⟩ := planeWave_bounds hθ hsS hx
+        have hA : ‖Δ φ x + s ^ 2 * φ x‖ ≤ ‖Δ φ x‖ + S ^ 2 * ‖φ x‖ := by
+          calc ‖Δ φ x + s ^ 2 * φ x‖ ≤ ‖Δ φ x‖ + ‖s ^ 2 * φ x‖ := norm_add_le _ _
+            _ = ‖Δ φ x‖ + ‖s‖ ^ 2 * ‖φ x‖ := by rw [norm_mul, norm_pow]
+            _ ≤ ‖Δ φ x‖ + S ^ 2 * ‖φ x‖ := by gcongr
+        have hB : ‖2 * s * φ x‖ ≤ 2 * S * ‖φ x‖ := by
+          rw [norm_mul, norm_mul, Complex.norm_ofNat]; gcongr
+        set D := ‖Δ φ x‖
+        set P := ‖φ x‖
+        have hD : 0 ≤ D := norm_nonneg _
+        have hP : 0 ≤ P := norm_nonneg _
+        calc ‖F' s x‖
+            ≤ ‖Complex.I * (⟪x, θ⟫ : ℂ) * Complex.exp (Complex.I * s * (⟪x, θ⟫ : ℂ)) *
+                (Δ φ x + s ^ 2 * φ x)‖ +
+              ‖Complex.exp (Complex.I * s * (⟪x, θ⟫ : ℂ)) * (2 * s * φ x)‖ := norm_add_le _ _
+          _ ≤ r * E * (D + S ^ 2 * P) + E * (2 * S * P) := by
+              rw [norm_mul, norm_mul, norm_mul, Complex.norm_I, one_mul, norm_mul]
+              gcongr
+          _ ≤ bound x := by
+              have hdiff : bound x - (r * E * (D + S ^ 2 * P) + E * (2 * S * P)) =
+                  2 * r * E * S * P + E * D + E * S ^ 2 * P := by
+                dsimp only [bound]; ring
+              have : 0 ≤ 2 * r * E * S * P + E * D + E * S ^ 2 * P := by positivity
+              linarith
+      · obtain ⟨h1, h2⟩ := hvan x (lt_of_not_ge hx)
+        have hz : F' s x = 0 := by simp only [F', h1, h2]; ring
+        rw [hz, norm_zero]
+        dsimp only [bound]
+        positivity
+    have hd : ∀ x : R3, ∀ s : ℂ, HasDerivAt (fun s => F s x) (F' s x) s := fun x s => by
+      have h1 : HasDerivAt (fun s : ℂ => Complex.I * s * (⟪x, θ⟫ : ℂ))
+          (Complex.I * 1 * (⟪x, θ⟫ : ℂ)) s :=
+        ((hasDerivAt_id' s).const_mul Complex.I).mul_const _
+      have he := h1.cexp
+      have hg : HasDerivAt (fun s : ℂ => Δ φ x + s ^ 2 * φ x) (2 * s * φ x) s := by
+        have h2 := ((hasDerivAt_pow 2 s).mul_const (φ x)).const_add (Δ φ x)
+        convert h2 using 1
+        push_cast
+        ring
+      convert he.mul hg using 1
+      dsimp only [F']
+      ring
+    have hmain := hasDerivAt_integral_of_dominated_loc_of_deriv_le (ball_mem_nhds s₀ one_pos)
+      (Eventually.of_forall fun s => (continuous_planeWave_integrand θ φ s).aestronglyMeasurable)
+      (integrable_planeWave_mul hθ φ hφ s₀) (hF'_cont s₀).aestronglyMeasurable
+      (Eventually.of_forall fun x s hs => hbd x s hs) hbound_int
+      (Eventually.of_forall fun x s _ => hd x s)
+    exact hmain.2.differentiableAt
+  have han : AnalyticOnNhd ℂ (planeWavePairing θ φ) univ :=
+    hdiff.differentiableOn.analyticOnNhd isOpen_univ
+  have hreal : ∀ t : ℝ, planeWavePairing θ φ (t : ℂ) = 0 := fun t => by
+    have h := HelmholtzPDERadiation.helmholtz_planeWaveFun_distributional t hθ φ
+    unfold planeWaveFun at h
+    exact h
+  have hfreq : ∃ᶠ z in 𝓝[≠] (0 : ℂ), planeWavePairing θ φ z = 0 := by
+    have hseq : Tendsto (fun n : ℕ => (((n + 1 : ℝ)⁻¹ : ℝ) : ℂ)) atTop (𝓝[≠] 0) := by
+      refine tendsto_nhdsWithin_iff.mpr ⟨?_, Eventually.of_forall fun n => ?_⟩
+      · simpa only [one_div, Function.comp_def, Complex.ofReal_zero] using
+          (Complex.continuous_ofReal.tendsto 0).comp tendsto_one_div_add_atTop_nhds_zero_nat
+      · simp only [mem_compl_iff, mem_singleton_iff, Complex.ofReal_eq_zero]
+        positivity
+    exact hseq.frequently (Frequently.of_forall fun n => hreal _)
+  exact han.eqOn_zero_of_preconnected_of_frequently_eq_zero isPreconnected_univ (mem_univ 0)
+    hfreq (mem_univ s)
+
+/-- **Distributional lossy plane-wave equation:** for unit `θ`, `k = k_r + i κ` and every
+compactly supported Schwartz test function `φ`,
+`∫ exp (i k ⟨x, θ⟩) (Δ φ x + k² φ x) dx = 0`. (The lossy plane wave grows like `e^{κ |x|}`
+in the direction `-θ`, so compact support is the natural test class: Schwartz decay alone
+does not make the integrand integrable.) -/
+theorem lossy_planeWaveFun_distributional (kr κ : ℝ) {θ : R3} (hθ : ‖θ‖ = 1) (φ : 𝓢(R3, ℂ))
+    (hφ : HasCompactSupport (φ : R3 → ℂ)) :
+    ∫ x : R3, lossyPlaneWaveFun kr κ θ x * (Δ φ x + lossyWavenumber kr κ ^ 2 * φ x) = 0 :=
+  planeWavePairing_eq_zero hθ φ hφ (lossyWavenumber kr κ)
+
+/-- Lossy total wavefield `u_total(x) = exp (i k ⟨x, θ⟩) + k² ∫_X G_k(x - y) η(y) u(y) dy`,
+`k = k_r + i κ`, defined on all of `ℝ³`. -/
+def lossyTotalWavefield (kr κ : ℝ) (θ : R3) {X : Set R3} {hX : MeasurableSet X}
+    (η : SupportedL2 X hX) (u : LInfR3 X) (x : R3) : ℂ :=
+  lossyPlaneWaveFun kr κ θ x + lossyVolumeRaw kr κ η u x
+
+/-- **Whole-space distributional lossy Helmholtz PDE for any Lippmann–Schwinger solution:**
+for `k = k_r + i κ`, `κ > 0`, unit `θ`, `X ⊆ closedBall 0 R`, whenever `u ∈ L^∞(X)` solves
+`u = u_total` a.e. on `X`, the total field satisfies `(Δ + k²(1 + 1_X η)) u_total = 0` in
+`𝒟'(ℝ³)`: `∫ u_total (Δ φ + k² (1 + 1_X η) φ) = 0` for every compactly supported Schwartz `φ`. -/
+theorem lossy_lippmannSchwinger_distributional_pde (kr : ℝ) {κ : ℝ} (hκ : 0 < κ) {θ : R3}
+    (hθ : ‖θ‖ = 1) {X : Set R3} {hX : MeasurableSet X} {R : ℝ}
+    (hXsub : X ⊆ closedBall (0 : R3) R) {η : SupportedL2 X hX} {u : LInfR3 X}
+    (hls : ∀ᵐ x ∂((volume : Measure R3).restrict X), u x = lossyTotalWavefield kr κ θ η u x)
+    (φ : 𝓢(R3, ℂ)) (hφ : HasCompactSupport (φ : R3 → ℂ)) :
+    ∫ x : R3, lossyTotalWavefield kr κ θ η u x *
+        (Δ φ x + lossyWavenumber kr κ ^ 2 * (1 + X.indicator (η : L2R 3) x) * φ x) = 0 := by
+  set k := lossyWavenumber kr κ with hk_def
+  have hpw_int : Integrable (fun x : R3 =>
+      lossyPlaneWaveFun kr κ θ x * (Δ φ x + k ^ 2 * φ x)) volume :=
+    integrable_planeWave_mul hθ φ hφ k
+  have hvol_int : Integrable (fun x : R3 =>
+      lossyVolumeRaw kr κ η u x * (Δ φ x + k ^ 2 * φ x)) volume := by
+    let ψ : 𝓢(R3, ℂ) := Δ φ + (k ^ 2) • φ
+    have hψ_apply : ∀ x : R3, ψ x = Δ φ x + k ^ 2 * φ x := fun x => by
+      simp [ψ, smul_eq_mul]
+    have hK_int := integrable_lossyVolumeRaw_kernel_prod kr hκ.le hXsub η u ψ
+    have hint_outer := (hK_int.integral_prod_left).const_mul (k ^ 2)
+    refine hint_outer.congr (Eventually.of_forall fun x => ?_)
+    dsimp only
+    unfold lossyVolumeRaw
+    rw [← hψ_apply x, mul_assoc, ← integral_mul_const]
+  have hls_vol : ∀ᵐ x : R3 ∂volume, x ∈ X → u x = lossyTotalWavefield kr κ θ η u x :=
+    (ae_restrict_iff' hX).mp hls
+  have hpot_int : Integrable (fun x : R3 =>
+      lossyTotalWavefield kr κ θ η u x * (k ^ 2 * X.indicator (η : L2R 3) x * φ x)) volume := by
+    have hXfin : volume X ≠ ⊤ :=
+      (lt_of_le_of_lt (measure_mono hXsub) measure_closedBall_lt_top).ne
+    have hρ_int := (integrable_eta_mul_u_X hXfin η u).1
+    have hX_int : Integrable (fun x : R3 =>
+        k ^ 2 * (((η : L2R 3) x * u x) * φ x)) ((volume : Measure R3).restrict X) := by
+      have h1 : Integrable (fun x : R3 => ((η : L2R 3) x * u x) * φ x)
+          ((volume : Measure R3).restrict X) := by
+        refine (hρ_int.norm.const_mul (SchwartzMap.seminorm ℝ 0 0 φ)).mono'
+          (hρ_int.aestronglyMeasurable.mul φ.continuous.aestronglyMeasurable) ?_
+        filter_upwards with x
+        rw [norm_mul, mul_comm (SchwartzMap.seminorm ℝ 0 0 φ)]
+        exact mul_le_mul_of_nonneg_left (SchwartzMap.norm_le_seminorm ℝ φ x) (norm_nonneg _)
+      exact h1.const_mul (k ^ 2)
+    have hind_int : Integrable (X.indicator fun x : R3 =>
+        k ^ 2 * (((η : L2R 3) x * u x) * φ x)) volume :=
+      (integrable_indicator_iff hX).mpr hX_int
+    refine hind_int.congr ?_
+    filter_upwards [hls_vol] with x hx
+    by_cases hxX : x ∈ X
+    · rw [Set.indicator_of_mem hxX, Set.indicator_of_mem hxX, hx hxX]
+      ring
+    · rw [Set.indicator_of_notMem hxX, Set.indicator_of_notMem hxX]
+      ring
+  have hadd1 : Integrable (fun x : R3 =>
+      lossyPlaneWaveFun kr κ θ x * (Δ φ x + k ^ 2 * φ x) +
+        lossyVolumeRaw kr κ η u x * (Δ φ x + k ^ 2 * φ x)) volume :=
+    hpw_int.add hvol_int
+  have hsplit_fn : (fun x : R3 => lossyTotalWavefield kr κ θ η u x *
+        (Δ φ x + k ^ 2 * (1 + X.indicator (η : L2R 3) x) * φ x)) =
+      fun x : R3 =>
+        (lossyPlaneWaveFun kr κ θ x * (Δ φ x + k ^ 2 * φ x) +
+          lossyVolumeRaw kr κ η u x * (Δ φ x + k ^ 2 * φ x)) +
+        lossyTotalWavefield kr κ θ η u x * (k ^ 2 * X.indicator (η : L2R 3) x * φ x) := by
+    ext x
+    unfold lossyTotalWavefield
+    ring
+  rw [hsplit_fn, integral_add hadd1 hpot_int, integral_add hpw_int hvol_int,
+    lossy_planeWaveFun_distributional kr κ hθ φ hφ,
+    lossy_helmholtz_volumeRaw_distributional kr hκ hXsub η u φ, zero_add]
+  have hpot_eq : (∫ x : R3, lossyTotalWavefield kr κ θ η u x *
+      (k ^ 2 * X.indicator (η : L2R 3) x * φ x)) =
+        k ^ 2 * ∫ y in X, ((η : L2R 3) y * u y) * φ y := by
+    rw [← integral_const_mul, ← integral_indicator hX]
+    refine integral_congr_ae ?_
+    filter_upwards [hls_vol] with x hx
+    by_cases hxX : x ∈ X
+    · rw [Set.indicator_of_mem hxX, Set.indicator_of_mem hxX, hx hxX]
+      ring
+    · rw [Set.indicator_of_notMem hxX, Set.indicator_of_notMem hxX]
+      ring
+  rw [hpot_eq]
+  ring
+
+end LossyDistributionalPDE
+
+/-! ### Section 10: Classical exterior PDE for the lossy total field -/
+
+section LossyTotalExterior
+
+open scoped Laplacian
+open _root_.InnerProductSpace
+
+/-- **Classical lossy plane-wave equation:** for unit `θ` and `k = k_r + i κ`,
+`Δ exp (i k ⟨·, θ⟩) + k² exp (i k ⟨·, θ⟩) = 0` everywhere on `ℝ³`. -/
+theorem lossy_helmholtz_planeWaveFun (kr κ : ℝ) {θ : R3} (hθ : ‖θ‖ = 1) (x : R3) :
+    Δ (lossyPlaneWaveFun kr κ θ) x +
+      lossyWavenumber kr κ ^ 2 * lossyPlaneWaveFun kr κ θ x = 0 := by
+  let ζ : FaddeevCGOInversion3D.ComplexVec3 := ⟨kr • θ, κ • θ⟩
+  have hfun : lossyPlaneWaveFun kr κ θ = FaddeevCGOInversion3D.cgoPlaneWave ζ := by
+    ext y
+    unfold lossyPlaneWaveFun FaddeevCGOInversion3D.cgoPlaneWave FaddeevCGOInversion3D.evalR
+      lossyWavenumber
+    simp only [ζ, real_inner_smul_left, real_inner_comm y θ]
+    congr 1
+    push_cast
+    ring
+  have hcdot : FaddeevCGOInversion3D.cdot ζ ζ = lossyWavenumber kr κ ^ 2 := by
+    rw [FaddeevCGOInversion3D.cdot_self]
+    simp only [ζ, norm_smul, Real.norm_eq_abs, hθ, mul_one, real_inner_smul_left,
+      real_inner_smul_right, real_inner_self_eq_norm_sq, sq_abs, one_pow]
+    unfold lossyWavenumber
+    push_cast
+    linear_combination (-(κ : ℂ) ^ 2) * Complex.I_sq
+  rw [hfun]
+  simpa only [hcdot] using FaddeevCGOInversion3D.laplacian_cgoPlaneWave ζ x
+
+theorem contDiff_lossyPlaneWaveFun (kr κ : ℝ) (θ : R3) :
+    ContDiff ℝ 2 (lossyPlaneWaveFun kr κ θ) := by
+  unfold lossyPlaneWaveFun
+  exact ContDiff.cexp (contDiff_const.mul
+    (Complex.ofRealCLM.contDiff.comp (contDiff_id.inner ℝ contDiff_const)))
+
+/-- **Classical exterior lossy Helmholtz PDE for the total field:** for unit `θ`,
+`k = k_r + i κ`, `X ⊆ closedBall 0 R` and every `‖x₀‖ > R`,
+`Δ u_total x₀ + k² u_total x₀ = 0`. -/
+theorem lossy_helmholtz_totalWavefield_exterior (kr κ : ℝ) {θ : R3} (hθ : ‖θ‖ = 1)
+    {X : Set R3} {hX : MeasurableSet X} {R : ℝ} (hXsub : X ⊆ closedBall (0 : R3) R)
+    (η : SupportedL2 X hX) (u : LInfR3 X) {x₀ : R3} (hx₀ : R < ‖x₀‖) :
+    Δ (lossyTotalWavefield kr κ θ η u) x₀ +
+      lossyWavenumber kr κ ^ 2 * lossyTotalWavefield kr κ θ η u x₀ = 0 := by
+  set b := EuclideanSpace.basisFun (Fin 3) ℝ
+  set k := lossyWavenumber kr κ
+  have hcd := contDiff_lossyPlaneWaveFun kr κ θ
+  have hpw_diff : Differentiable ℝ (lossyPlaneWaveFun kr κ θ) :=
+    hcd.differentiable (by norm_num)
+  have hpw_diff2 : DifferentiableAt ℝ (fderiv ℝ (lossyPlaneWaveFun kr κ θ)) x₀ :=
+    ((hcd.fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num)) x₀
+  set δ : ℝ := (‖x₀‖ - R) / 2
+  have hδ : 0 < δ := by dsimp only [δ]; linarith
+  have hball_out : ∀ x ∈ ball x₀ δ, R < ‖x‖ := by
+    intro x hx
+    have hxx₀ : ‖x₀ - x‖ < δ := by simpa [mem_ball, dist_eq_norm, norm_sub_rev] using hx
+    have htri : ‖x₀‖ ≤ ‖x‖ + ‖x₀ - x‖ := by
+      calc ‖x₀‖ = ‖x + (x₀ - x)‖ := by congr 1; abel
+        _ ≤ ‖x‖ + ‖x₀ - x‖ := norm_add_le _ _
+    dsimp only [δ] at htri hxx₀
+    linarith
+  have hvol_ev : fderiv ℝ (lossyTotalWavefield kr κ θ η u) =ᶠ[𝓝 x₀]
+      fun x => fderiv ℝ (lossyPlaneWaveFun kr κ θ) x + fderiv ℝ (lossyVolumeRaw kr κ η u) x := by
+    filter_upwards [ball_mem_nhds x₀ hδ] with x hx
+    exact fderiv_add (hpw_diff x)
+      (hasFDerivAt_cVolumeRaw_exterior k hXsub η u (hball_out x hx)).differentiableAt
+  have hvol_diff2 : DifferentiableAt ℝ (fderiv ℝ (lossyVolumeRaw kr κ η u)) x₀ :=
+    (hasFDerivAt_cVolumeRaw_fderiv_exterior k b hXsub η u hx₀).differentiableAt
+  have hf2_add : fderiv ℝ (fderiv ℝ (lossyTotalWavefield kr κ θ η u)) x₀ =
+      fderiv ℝ (fderiv ℝ (lossyPlaneWaveFun kr κ θ)) x₀ +
+        fderiv ℝ (fderiv ℝ (lossyVolumeRaw kr κ η u)) x₀ := by
+    rw [hvol_ev.fderiv_eq]
+    exact fderiv_add hpw_diff2 hvol_diff2
+  have hlap_add : Δ (lossyTotalWavefield kr κ θ η u) x₀ =
+      Δ (lossyPlaneWaveFun kr κ θ) x₀ + Δ (lossyVolumeRaw kr κ η u) x₀ := by
+    rw [laplacian_eq_iteratedFDeriv_orthonormalBasis _ b,
+      laplacian_eq_iteratedFDeriv_orthonormalBasis _ b,
+      laplacian_eq_iteratedFDeriv_orthonormalBasis _ b]
+    simp only [iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hf2_add,
+      add_apply, Finset.sum_add_distrib]
+  rw [hlap_add, lossyTotalWavefield, mul_add]
+  have h1 := lossy_helmholtz_planeWaveFun kr κ hθ x₀
+  have h2 := lossy_helmholtz_volumeRaw_exterior kr κ hXsub η u hx₀
+  linear_combination h1 + h2
+
+end LossyTotalExterior
 
 end MathlibExt.Analysis.Scattering.LossyHelmholtzTomography

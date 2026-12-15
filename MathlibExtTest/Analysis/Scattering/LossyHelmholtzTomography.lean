@@ -143,4 +143,68 @@ info: 'MathlibExt.Analysis.Scattering.LossyHelmholtzTomography.lossy_helmholtz_g
 #guard_msgs in
 #print axioms lossy_helmholtz_green3D_away_zero
 
+/--
+info: 'MathlibExt.Analysis.Scattering.LossyHelmholtzTomography.cHelmholtz_volumeRaw_exterior' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms cHelmholtz_volumeRaw_exterior
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LossyHelmholtzTomography.lossy_helmholtz_volumeRaw_exterior' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms lossy_helmholtz_volumeRaw_exterior
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LossyHelmholtzTomography.lossy_helmholtz_planeWaveFun' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms lossy_helmholtz_planeWaveFun
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LossyHelmholtzTomography.lossy_helmholtz_totalWavefield_exterior' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms lossy_helmholtz_totalWavefield_exterior
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LossyHelmholtzTomography.lossy_helmholtz_volumeRaw_distributional' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms lossy_helmholtz_volumeRaw_distributional
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LossyHelmholtzTomography.planeWavePairing_eq_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms planeWavePairing_eq_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LossyHelmholtzTomography.lossy_planeWaveFun_distributional' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms lossy_planeWaveFun_distributional
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LossyHelmholtzTomography.lossy_lippmannSchwinger_distributional_pde' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms lossy_lippmannSchwinger_distributional_pde
+
 end MathlibExtTest.Analysis.Scattering.LossyHelmholtzTomography
