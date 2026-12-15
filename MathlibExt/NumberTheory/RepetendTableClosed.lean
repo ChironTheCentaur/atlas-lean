@@ -3239,6 +3239,304 @@ theorem card_orderOf_eq_totient_classification (L n : ℕ) [NeZero n] (hL0 : 0 <
         simp
     rw [← hφ]; exact hdvd
 
+namespace RepetendTableClosed
+
+/-- An affine map `z ↦ (g z + f) % Q` with `g` prime to `Q` permutes `range Q`. -/
+theorem image_affine_mod_eq_range (Q g f : ℕ) (hQ : 0 < Q) (hg : Nat.Coprime g Q) :
+    Set.InjOn (fun z => (g * z + f) % Q) ↑(Finset.range Q) ∧
+      (Finset.range Q).image (fun z => (g * z + f) % Q) = Finset.range Q := by
+  have hinj : Set.InjOn (fun z => (g * z + f) % Q) ↑(Finset.range Q) := by
+    intro z hz z' hz' h
+    simp only [Finset.coe_range, Set.mem_Iio] at hz hz'
+    have h1 : g * z + f ≡ g * z' + f [MOD Q] := h
+    have h2 : g * z ≡ g * z' [MOD Q] := Nat.ModEq.add_right_cancel' f h1
+    have h3 : z ≡ z' [MOD Q] := Nat.ModEq.cancel_left_of_coprime (Nat.coprime_comm.mp hg) h2
+    exact Nat.ModEq.eq_of_lt_of_lt h3 hz hz'
+  refine ⟨hinj, Finset.eq_of_subset_of_card_le ?_ ?_⟩
+  · intro y hy
+    obtain ⟨z, -, rfl⟩ := Finset.mem_image.mp hy
+    exact Finset.mem_range.mpr (Nat.mod_lt _ hQ)
+  · rw [Finset.card_image_of_injOn hinj]
+
+theorem sum_affine_mod (Q g f : ℕ) (hQ : 0 < Q) (hg : Nat.Coprime g Q) :
+    ∑ z ∈ Finset.range Q, (((g * z + f) % Q : ℕ) : ℤ) = ∑ y ∈ Finset.range Q, (y : ℤ) := by
+  obtain ⟨hinj, him⟩ := image_affine_mod_eq_range Q g f hQ hg
+  rw [← Finset.sum_image (f := fun y : ℕ => (y : ℤ)) hinj, him]
+
+theorem eq_of_dvd_sub_of_bounds {a b Q : ℤ} (h : Q ∣ b - a) (ha : -Q < a) (ha' : a < Q)
+    (hb : 0 ≤ b) (hb' : b < Q) : (0 ≤ a → a = b) ∧ (a < 0 → a = b - Q) := by
+  obtain ⟨c, hc⟩ := h
+  have hQ : 0 < Q := by omega
+  have hc0 : 0 ≤ c := by
+    by_contra hc0
+    have : Q * c ≤ Q * (-1) := mul_le_mul_of_nonneg_left (by omega) hQ.le
+    omega
+  have hc1 : c ≤ 1 := by
+    by_contra hc1
+    have : Q * 2 ≤ Q * c := mul_le_mul_of_nonneg_left (by omega) hQ.le
+    omega
+  rcases (by omega : c = 0 ∨ c = 1) with rfl | rfl
+  · constructor <;> intro <;> omega
+  · constructor <;> intro <;> omega
+
+/-- The integer core of Theorem 7 (a): for coprime affine residues `C₁, C₂` modulo `Q` with
+`f₁ ≤ f₂ < Q`, as many `1 ≤ z ≤ Q - 1` have `C₁ z ≤ C₂ z` as have `C₂ z < C₁ z`. -/
+theorem card_affine_le_eq_card_lt (Q g₁ g₂ f₁ f₂ : ℕ) (hQ : 0 < Q) (hg₁ : Nat.Coprime g₁ Q)
+    (hg₂ : Nat.Coprime g₂ Q) (hg : Nat.Coprime (g₂ + (Q - 1) * g₁) Q) (hf : f₁ ≤ f₂)
+    (hf₂ : f₂ < Q) :
+    ((Finset.Icc 1 (Q - 1)).filter fun z => (g₁ * z + f₁) % Q ≤ (g₂ * z + f₂) % Q).card =
+      ((Finset.Icc 1 (Q - 1)).filter fun z => (g₂ * z + f₂) % Q < (g₁ * z + f₁) % Q).card := by
+  set C₁ : ℕ → ℕ := fun z => (g₁ * z + f₁) % Q with hC₁
+  set C₂ : ℕ → ℕ := fun z => (g₂ * z + f₂) % Q with hC₂
+  set E : ℕ → ℕ := fun z => ((g₂ + (Q - 1) * g₁) * z + (f₂ + (Q - 1) * f₁)) % Q with hE
+  have hQz : (0 : ℤ) < Q := by exact_mod_cast hQ
+  have key : ∀ z, (0 ≤ (C₂ z : ℤ) - C₁ z → (C₂ z : ℤ) - C₁ z = E z) ∧
+      ((C₂ z : ℤ) - C₁ z < 0 → (C₂ z : ℤ) - C₁ z = E z - Q) := by
+    intro z
+    have l1 : C₁ z < Q := Nat.mod_lt _ hQ
+    have l2 : C₂ z < Q := Nat.mod_lt _ hQ
+    have l3 : E z < Q := Nat.mod_lt _ hQ
+    refine eq_of_dvd_sub_of_bounds ?_ (by omega) (by omega) (by omega) (by omega)
+    have m1 : ((C₁ z : ℕ) : ℤ) ≡ (g₁ * z + f₁ : ℤ) [ZMOD Q] := by
+      simp only [hC₁]; push_cast; exact Int.mod_modEq _ _
+    have m2 : ((C₂ z : ℕ) : ℤ) ≡ (g₂ * z + f₂ : ℤ) [ZMOD Q] := by
+      simp only [hC₂]; push_cast; exact Int.mod_modEq _ _
+    have m3 : ((E z : ℕ) : ℤ) ≡ ((g₂ + (Q - 1) * g₁) * z + (f₂ + (Q - 1) * f₁) : ℕ) [ZMOD Q] := by
+      simp only [hE]; rw [Int.natCast_mod]; exact Int.mod_modEq _ _
+    have m4 : (((g₂ + (Q - 1) * g₁) * z + (f₂ + (Q - 1) * f₁) : ℕ) : ℤ) ≡
+        (g₂ * z + f₂ : ℤ) - (g₁ * z + f₁) [ZMOD Q] := by
+      rw [Int.modEq_iff_dvd]
+      refine ⟨-(g₁ * z + f₁ : ℤ), ?_⟩
+      push_cast [Nat.cast_sub (show 1 ≤ Q from hQ)]
+      ring
+    have := (m3.trans m4).trans (m2.sub m1).symm
+    exact (Int.modEq_iff_dvd.mp this.symm)
+  -- sums over `range Q`
+  have hsum1 := sum_affine_mod Q g₁ f₁ hQ hg₁
+  have hsum2 := sum_affine_mod Q g₂ f₂ hQ hg₂
+  have hsumE := sum_affine_mod Q _ (f₂ + (Q - 1) * f₁) hQ hg
+  set N := ((Finset.range Q).filter fun z => C₂ z < C₁ z).card with hN
+  have hD : ∑ z ∈ Finset.range Q, ((C₂ z : ℤ) - C₁ z) =
+      ∑ z ∈ Finset.range Q, (E z : ℤ) - Q * N := by
+    rw [hN, Finset.card_filter, Nat.cast_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun z _ => ?_
+    by_cases h : C₂ z < C₁ z
+    · rw [(key z).2 (by omega)]; simp [h]
+    · rw [(key z).1 (by omega)]; simp [h]
+  rw [Finset.sum_sub_distrib] at hD
+  have hgauss := Finset.sum_range_id_mul_two Q
+  have h2N : 2 * N = Q - 1 := by
+    have hz : (∑ z ∈ Finset.range Q, (C₂ z : ℤ)) = ∑ y ∈ Finset.range Q, (y : ℤ) := hsum2
+    have hz1 : (∑ z ∈ Finset.range Q, (C₁ z : ℤ)) = ∑ y ∈ Finset.range Q, (y : ℤ) := hsum1
+    have hzE : (∑ z ∈ Finset.range Q, (E z : ℤ)) = ∑ y ∈ Finset.range Q, (y : ℤ) := hsumE
+    rw [hz, hz1, hzE, sub_self] at hD
+    have hg' : (∑ y ∈ Finset.range Q, (y : ℤ)) * 2 = Q * (Q - 1) := by
+      have := congrArg (fun m : ℕ => (m : ℤ)) hgauss
+      push_cast [Nat.cast_sub (show 1 ≤ Q from hQ)] at this
+      exact this
+    have : (Q : ℤ) * (2 * N) = Q * (Q - 1) := by linear_combination 2 * hD + hg'
+    have := mul_left_cancel₀ hQz.ne' this
+    omega
+  -- split `range Q` into `0` and `Icc 1 (Q - 1)`
+  have hsplit : Finset.range Q = insert 0 (Finset.Icc 1 (Q - 1)) := by
+    ext z; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Icc]; omega
+  have h0 : ¬ C₂ 0 < C₁ 0 := by
+    simp only [hC₁, hC₂, mul_zero, zero_add, Nat.mod_eq_of_lt hf₂,
+      Nat.mod_eq_of_lt (lt_of_le_of_lt hf hf₂)]
+    omega
+  have h0' : (0 : ℕ) ∉ Finset.Icc 1 (Q - 1) := by simp
+  have hNI : ((Finset.Icc 1 (Q - 1)).filter fun z => C₂ z < C₁ z).card = N := by
+    rw [hN, hsplit, Finset.filter_insert]; simp only [h0, ↓reduceIte]
+  have htot := Finset.card_filter_add_card_filter_not (s := Finset.Icc 1 (Q - 1))
+    (fun z => C₁ z ≤ C₂ z)
+  have hneg : ((Finset.Icc 1 (Q - 1)).filter fun z => ¬ C₁ z ≤ C₂ z) =
+      (Finset.Icc 1 (Q - 1)).filter fun z => C₂ z < C₁ z := by
+    ext z; simp only [Finset.mem_filter, not_le]
+  rw [hneg, hNI, Nat.card_Icc] at htot
+  change ((Finset.Icc 1 (Q - 1)).filter fun z => C₁ z ≤ C₂ z).card =
+    ((Finset.Icc 1 (Q - 1)).filter fun z => C₂ z < C₁ z).card
+  rw [hNI]
+  omega
+
+theorem coprime_affine_diff (p m g₁ g₂ : ℕ) (hp : p.Prime) (hcop : ¬ (p : ℤ) ∣ (g₂ : ℤ) - g₁) :
+    Nat.Coprime (g₂ + (p ^ m - 1) * g₁) (p ^ m) := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp
+  apply Nat.Coprime.pow_right
+  apply Nat.coprime_comm.mp
+  rw [hp.coprime_iff_not_dvd]
+  intro h
+  apply hcop
+  have h1 : (p : ℤ) ∣ ((g₂ + (p ^ m - 1) * g₁ : ℕ) : ℤ) := Int.natCast_dvd_natCast.mpr h
+  have h2 : (p : ℤ) ∣ (p : ℤ) ^ m * g₁ := Dvd.dvd.mul_right (dvd_pow_self _ hm.ne') _
+  have h3 := h1.sub h2
+  push_cast [Nat.cast_sub (Nat.one_le_pow m p hp.pos)] at h3
+  convert h3 using 1; ring
+
+theorem coprime_pow_of_not_dvd (p m g : ℕ) (hp : p.Prime) (hg : ¬ p ∣ g) :
+    Nat.Coprime g (p ^ m) :=
+  Nat.Coprime.pow_right _ (Nat.coprime_comm.mp ((hp.coprime_iff_not_dvd).mpr hg))
+
+/-- Residues at multiples of `p`: `(g (p z) + f) % (p Q') = p ((g z + f / p) % Q') + f % p`. -/
+theorem affine_mod_mul (p Q' g f z : ℕ) (hp : 0 < p) (hQ' : 0 < Q') :
+    (g * (p * z) + f) % (p * Q') = p * ((g * z + f / p) % Q') + f % p := by
+  set X := g * z + f / p
+  have hX : g * (p * z) + f = p * Q' * (X / Q') + (p * (X % Q') + f % p) := by
+    have h1 := Nat.div_add_mod X Q'
+    have h2 := Nat.div_add_mod f p
+    calc g * (p * z) + f = p * (g * z + f / p) + f % p := by
+          nth_rewrite 1 [← h2]; ring
+      _ = p * (Q' * (X / Q') + X % Q') + f % p := by rw [h1]
+      _ = _ := by ring
+  rw [hX, Nat.mul_add_mod]
+  have h3 : X % Q' < Q' := Nat.mod_lt _ hQ'
+  have h4 : f % p < p := Nat.mod_lt _ hp
+  have : p * (X % Q') + p ≤ p * Q' := by
+    calc p * (X % Q') + p = p * (X % Q' + 1) := by ring
+      _ ≤ p * Q' := Nat.mul_le_mul_left _ h3
+  exact Nat.mod_eq_of_lt (by omega)
+
+theorem mul_add_le_iff {p a b s t : ℕ} (hs : s ≤ t) (ht : t < p) :
+    p * a + s ≤ p * b + t ↔ a ≤ b := by
+  constructor
+  · intro h
+    by_contra hab
+    have : p * (b + 1) ≤ p * a := Nat.mul_le_mul_left _ (by omega)
+    rw [mul_add, mul_one] at this
+    omega
+  · intro h
+    have := Nat.mul_le_mul_left p h
+    omega
+
+theorem card_filter_split (q : ℕ) (I : Finset ℕ) (P : ℕ → Prop) [DecidablePred P] :
+    (I.filter fun z => ¬ q ∣ z ∧ P z).card + (I.filter fun z => q ∣ z ∧ P z).card =
+      (I.filter P).card := by
+  rw [← Finset.card_filter_add_card_filter_not (s := I.filter P) (fun z => q ∣ z),
+    Finset.filter_filter, Finset.filter_filter, add_comm]
+  congr 2 <;> ext z <;> simp only [Finset.mem_filter] <;> tauto
+
+end RepetendTableClosed
+
+open RepetendTableClosed
+
+set_option linter.unusedVariables false in
+/-- **Sign balance for differences of shifted linear residues.** Let $p$ be prime, $j \ge 1$ and
+$Q = p^j$. Let $g_1, g_2, f_1, f_2$ be natural numbers with $g_1, g_2 < Q$ and $f_1 \le f_2 < Q$
+such that $p$ divides none of $g_1$, $g_2$, $g_2 - g_1$, and let $e_1, e_2$ be reals with
+$0 < e_1 < e_2 < 1$. For natural $z$ put $c_i(z) = ((g_i z + f_i) \bmod Q) + e_i$ and
+$d(z) = c_2(z) - c_1(z)$. Then (a) among $1 \le z \le Q - 1$, the number of $z$ with $d(z) > 0$
+equals the number with $d(z) < 0$; and (b) if $f_1 \equiv 0 \pmod p$ or
+$f_1 \equiv f_2 \pmod p$, the same holds among the $z$ with $1 \le z \le Q - 1$ and $p \nmid z$.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Theorem 7 (`integers-2025-A26-thm-7`). -/
+theorem sign_balance_shifted_linear_residues (p j : ℕ) (hp : p.Prime) (hj : 0 < j)
+    (g₁ g₂ f₁ f₂ : ℕ) (hg₁ : g₁ < p ^ j)
+    (hg₂ : g₂ < p ^ j) (hf : f₁ ≤ f₂) (hf₂ : f₂ < p ^ j) (hcop₁ : ¬ p ∣ g₁)
+    (hcop₂ : ¬ p ∣ g₂) (hcop : ¬ (p : ℤ) ∣ (g₂ : ℤ) - g₁) (e₁ e₂ : ℝ) (he₁ : 0 < e₁)
+    (he : e₁ < e₂) (he₂ : e₂ < 1) :
+    let d : ℕ → ℝ := fun z =>
+      ((((g₂ * z + f₂) % p ^ j : ℕ) : ℝ) + e₂) - ((((g₁ * z + f₁) % p ^ j : ℕ) : ℝ) + e₁)
+    ((Finset.Icc 1 (p ^ j - 1)).filter (fun z => 0 < d z)).card =
+        ((Finset.Icc 1 (p ^ j - 1)).filter (fun z => d z < 0)).card ∧
+      (f₁ % p = 0 ∨ f₁ % p = f₂ % p →
+        ((Finset.Icc 1 (p ^ j - 1)).filter (fun z => ¬ p ∣ z ∧ 0 < d z)).card =
+          ((Finset.Icc 1 (p ^ j - 1)).filter (fun z => ¬ p ∣ z ∧ d z < 0)).card) := by
+  intro d
+  have hp0 := hp.pos
+  have hQ : 0 < p ^ j := pow_pos hp0 j
+  have hpos : ∀ z, 0 < d z ↔ (g₁ * z + f₁) % p ^ j ≤ (g₂ * z + f₂) % p ^ j := by
+    intro z
+    simp only [d]
+    constructor
+    · intro h
+      by_contra h'
+      have : (((g₂ * z + f₂) % p ^ j : ℕ) : ℝ) + 1 ≤ ((g₁ * z + f₁) % p ^ j : ℕ) := by
+        exact_mod_cast (by omega : (g₂ * z + f₂) % p ^ j + 1 ≤ (g₁ * z + f₁) % p ^ j)
+      linarith
+    · intro h
+      have : (((g₁ * z + f₁) % p ^ j : ℕ) : ℝ) ≤ ((g₂ * z + f₂) % p ^ j : ℕ) := by
+        exact_mod_cast h
+      linarith
+  have hneg : ∀ z, d z < 0 ↔ (g₂ * z + f₂) % p ^ j < (g₁ * z + f₁) % p ^ j := by
+    intro z
+    simp only [d]
+    constructor
+    · intro h
+      by_contra h'
+      have : (((g₁ * z + f₁) % p ^ j : ℕ) : ℝ) ≤ ((g₂ * z + f₂) % p ^ j : ℕ) := by
+        exact_mod_cast (by omega : (g₁ * z + f₁) % p ^ j ≤ (g₂ * z + f₂) % p ^ j)
+      linarith
+    · intro h
+      have : (((g₂ * z + f₂) % p ^ j : ℕ) : ℝ) + 1 ≤ ((g₁ * z + f₁) % p ^ j : ℕ) := by
+        exact_mod_cast (by omega : (g₂ * z + f₂) % p ^ j + 1 ≤ (g₁ * z + f₁) % p ^ j)
+      linarith
+  have core := card_affine_le_eq_card_lt (p ^ j) g₁ g₂ f₁ f₂ hQ
+    (coprime_pow_of_not_dvd p j g₁ hp hcop₁) (coprime_pow_of_not_dvd p j g₂ hp hcop₂)
+    (coprime_affine_diff p j g₁ g₂ hp hcop) hf hf₂
+  have ha : ((Finset.Icc 1 (p ^ j - 1)).filter (fun z => 0 < d z)).card =
+      ((Finset.Icc 1 (p ^ j - 1)).filter (fun z => d z < 0)).card := by
+    rw [Finset.filter_congr (fun z _ => hpos z), Finset.filter_congr (fun z _ => hneg z)]
+    exact core
+  refine ⟨ha, fun hcond => ?_⟩
+  -- multiples of `p`
+  set Q' := p ^ (j - 1) with hQ'
+  have hQQ : p ^ j = p * Q' := by
+    rw [hQ', ← pow_succ']; congr 1; omega
+  have hQ'0 : 0 < Q' := pow_pos hp0 _
+  have hs : f₁ % p ≤ f₂ % p := by rcases hcond with h | h <;> omega
+  have hs2 : f₂ % p < p := Nat.mod_lt _ hp0
+  have core' := card_affine_le_eq_card_lt Q' g₁ g₂ (f₁ / p) (f₂ / p) hQ'0
+    (coprime_pow_of_not_dvd p _ g₁ hp hcop₁) (coprime_pow_of_not_dvd p _ g₂ hp hcop₂)
+    (coprime_affine_diff p _ g₁ g₂ hp hcop) (Nat.div_le_div_right hf)
+    ((Nat.div_lt_iff_lt_mul hp0).mpr (by rw [mul_comm, ← hQQ]; exact hf₂))
+  have hbij : ∀ (R : ℕ → ℕ → Prop) [∀ a b, Decidable (R a b)],
+      (∀ a b, R (p * a + f₁ % p) (p * b + f₂ % p) ↔ R a b) →
+      ((Finset.Icc 1 (p ^ j - 1)).filter fun z =>
+          p ∣ z ∧ R ((g₁ * z + f₁) % p ^ j) ((g₂ * z + f₂) % p ^ j)).card =
+        ((Finset.Icc 1 (Q' - 1)).filter fun z =>
+          R ((g₁ * z + f₁ / p) % Q') ((g₂ * z + f₂ / p) % Q')).card := by
+    intro R _ hR
+    symm
+    refine Finset.card_bij (fun z _ => p * z) ?_ ?_ ?_
+    · intro z hz
+      obtain ⟨hzI, hzR⟩ := Finset.mem_filter.mp hz
+      obtain ⟨h1, h2⟩ := Finset.mem_Icc.mp hzI
+      refine Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨?_, ?_⟩, dvd_mul_right p z, ?_⟩
+      · have := Nat.mul_le_mul_left p (show 1 ≤ z by omega)
+        omega
+      · have : p * z + p ≤ p * Q' := by
+          calc p * z + p = p * (z + 1) := by ring
+            _ ≤ p * Q' := Nat.mul_le_mul_left _ (by omega)
+        rw [hQQ]; omega
+      · rw [hQQ, affine_mod_mul p Q' g₁ f₁ z hp0 hQ'0, affine_mod_mul p Q' g₂ f₂ z hp0 hQ'0, hR]
+        exact hzR
+    · intro a _ b _ h
+      exact Nat.eq_of_mul_eq_mul_left hp0 h
+    · intro z hz
+      obtain ⟨hzI, ⟨z', rfl⟩, hzR⟩ := Finset.mem_filter.mp hz
+      obtain ⟨h1, h2⟩ := Finset.mem_Icc.mp hzI
+      refine ⟨z', Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨?_, ?_⟩, ?_⟩, rfl⟩
+      · rcases Nat.eq_zero_or_pos z' with rfl | h
+        · simp at h1
+        · exact h
+      · by_contra hz'
+        have : p * Q' ≤ p * z' := Nat.mul_le_mul_left _ (by omega)
+        rw [hQQ] at h2; omega
+      · rw [hQQ, affine_mod_mul p Q' g₁ f₁ z' hp0 hQ'0, affine_mod_mul p Q' g₂ f₂ z' hp0 hQ'0,
+          hR] at hzR
+        exact hzR
+  have hle := hbij (fun a b => a ≤ b) (fun a b => mul_add_le_iff hs hs2)
+  have hlt := hbij (fun a b => b < a)
+    (fun a b => by rw [← not_le, ← not_le, mul_add_le_iff hs hs2])
+  have sp1 := card_filter_split p (Finset.Icc 1 (p ^ j - 1))
+    (fun z => (g₁ * z + f₁) % p ^ j ≤ (g₂ * z + f₂) % p ^ j)
+  have sp2 := card_filter_split p (Finset.Icc 1 (p ^ j - 1))
+    (fun z => (g₂ * z + f₂) % p ^ j < (g₁ * z + f₁) % p ^ j)
+  rw [Finset.filter_congr (fun z _ => and_congr_right' (hpos z)),
+    Finset.filter_congr (fun z _ => and_congr_right' (hneg z))]
+  omega
+
 end
 
 end MetaMathlibExt

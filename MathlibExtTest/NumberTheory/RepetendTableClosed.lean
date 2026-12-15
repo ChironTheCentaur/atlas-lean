@@ -173,3 +173,9 @@ info: 'MetaMathlibExt.card_orderOf_eq_totient_classification' depends on axioms:
 -/
 #guard_msgs in
 #print axioms card_orderOf_eq_totient_classification
+
+/--
+info: 'MetaMathlibExt.sign_balance_shifted_linear_residues' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms sign_balance_shifted_linear_residues
