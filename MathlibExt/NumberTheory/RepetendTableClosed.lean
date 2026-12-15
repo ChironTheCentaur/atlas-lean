@@ -23,6 +23,7 @@ public import MathlibExt.NumberTheory.RepetendTable.PrimePowerValuation
 public import MathlibExt.NumberTheory.RepetendTable.TwoRowColumns
 public import MathlibExt.NumberTheory.RepetendTable.LastDigit
 public import MathlibExt.NumberTheory.RepetendTable.OrderCount
+public import Mathlib.RingTheory.ZMod.UnitsCyclic
 import Mathlib.Tactic
 
 /-!
@@ -1996,6 +1997,451 @@ theorem repetend_digit_diffs_of_orderOf_eq_six (p k t b₁ : ℕ) (hp : p.Prime)
   · rw [hD2]
     simp only [D, mul_sub, s4, r14]
     ring
+
+namespace RepetendTableClosed
+
+/-- For `n = t p^k` with `p ≡ 1 (mod 6)` and `t ∈ {1, 2}`, the order-`6` table has exactly the two
+rows `b₁` and `b₁^5 mod n`. -/
+theorem order_six_rows (p k t : ℕ) (hp : p.Prime) (hp6 : p % 6 = 1) (hk : 0 < k)
+    (ht : t = 1 ∨ t = 2) :
+    ∃ b₁, b₁ ∈ (Finset.Ico 1 (t * p ^ k)).filter
+        (fun b => Nat.Coprime b (t * p ^ k) ∧ orderOf (b : ZMod (t * p ^ k)) = 6) ∧
+      b₁ ^ 5 % (t * p ^ k) ∈ (Finset.Ico 1 (t * p ^ k)).filter
+        (fun b => Nat.Coprime b (t * p ^ k) ∧ orderOf (b : ZMod (t * p ^ k)) = 6) ∧
+      b₁ ≠ b₁ ^ 5 % (t * p ^ k) ∧
+      ((Finset.Ico 1 (t * p ^ k)).filter
+        (fun b => Nat.Coprime b (t * p ^ k) ∧ orderOf (b : ZMod (t * p ^ k)) = 6)).card = 2 := by
+  set P := p ^ k with hP
+  set n := t * P with hn
+  have hp7 : 7 ≤ p := by have := hp.two_le; omega
+  have hP7 : 7 ≤ P := le_trans hp7 (Nat.le_self_pow hk.ne' p)
+  have hPodd : Odd P := (hp.eq_two_or_odd'.resolve_left (by omega)).pow
+  have hn1 : 1 < n := by rcases ht with rfl | rfl <;> omega
+  have : NeZero n := ⟨by omega⟩
+  have : Fact (1 < n) := ⟨hn1⟩
+  have hcyc : IsCyclic (ZMod n)ˣ := by
+    have h1 : IsCyclic (ZMod P)ˣ := ZMod.isCyclic_units_of_prime_pow p hp (by omega) k
+    rcases ht with rfl | rfl
+    · rw [hn, one_mul]; exact h1
+    · exact (ZMod.isCyclic_units_two_mul_iff_of_odd P hPodd).mpr h1
+  have hdvd : 6 ∣ Fintype.card (ZMod n)ˣ := by
+    rw [ZMod.card_units_eq_totient]
+    have hφ : Nat.totient n = Nat.totient P := by
+      rcases ht with rfl | rfl
+      · rw [hn, one_mul]
+      · rw [hn, Nat.totient_mul (Nat.coprime_two_left.mpr hPodd)]
+        simp
+    rw [hφ, hP, Nat.totient_prime_pow hp hk]
+    exact Dvd.dvd.mul_left (Nat.dvd_of_mod_eq_zero (by omega)) _
+  have hcount := IsCyclic.card_orderOf_eq_totient hdvd
+  have h62 : Nat.totient 6 = 2 := by decide
+  rw [h62] at hcount
+  have hcard := card_small_bases_eq_card_units n 6 hn1
+  rw [hcount] at hcard
+  obtain ⟨b₁, hb1⟩ := Finset.card_pos.mp (by omega : 0 < ((Finset.Ico 1 n).filter
+    (fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = 6)).card)
+  obtain ⟨-, -, hord⟩ := Finset.mem_filter.mp hb1
+  set x : ZMod n := (b₁ : ZMod n) with hx
+  have hxu : IsUnit x := IsOfFinOrder.isUnit (orderOf_ne_zero_iff.mp (by rw [hord]; norm_num))
+  have hb5c : ((b₁ ^ 5 % n : ℕ) : ZMod n) = x ^ 5 := by rw [ZMod.natCast_mod, Nat.cast_pow]
+  have hord5 : orderOf ((b₁ ^ 5 % n : ℕ) : ZMod n) = 6 := by
+    rw [hb5c, Nat.Coprime.orderOf_pow, hord]
+    rw [hord]
+    decide
+  refine ⟨b₁, hb1, Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr
+    ⟨pow_mod_pos_of_orderOf (by rw [hord]; norm_num) 5, Nat.mod_lt _ (by omega)⟩,
+    (ZMod.isUnit_iff_coprime _ _).mp (by rw [hb5c]; exact hxu.pow 5), hord5⟩, ?_, hcard⟩
+  intro h
+  have h' : x * 1 = x * x ^ 4 := by
+    have : x = x ^ 5 := by rw [← hb5c, ← h]
+    linear_combination this
+  have h4 := orderOf_dvd_of_pow_eq_one (hxu.mul_left_cancel h').symm
+  rw [hord] at h4
+  norm_num at h4
+
+theorem two_mul_lt_of_le_two_mul {a m : ℤ} (h : (a - 1) * (m - a) = 1) (ha : 2 ≤ a)
+    (hm : 7 ≤ m) (ham : a < m) : False := by
+  have h1 : 1 ≤ a - 1 := by omega
+  have h2 : 1 ≤ m - a := by omega
+  have : (a - 1) * (m - a) ≥ 1 * (m - a) := by
+    exact mul_le_mul_of_nonneg_right h1 (by omega)
+  have : (a - 1) * (m - a) ≥ (a - 1) * 1 := mul_le_mul_of_nonneg_left h2 (by omega)
+  nlinarith
+
+theorem two_sq_ne {b n : ℤ} (h : 2 * b ^ 2 = b * n + 2 * b - 2) (hb : 2 ≤ b) (hbn : 2 * b < n) :
+    False := by
+  nlinarith
+
+/-- All fifteen pairs of columns of the order-`6` repetend table of `t p^k` differ
+(Lemmas 37 to 40 of the source). -/
+theorem order_six_cols_ne (p k t : ℕ) (hp : p.Prime) (hp6 : p % 6 = 1) (hk : 0 < k)
+    (ht : t = 1 ∨ t = 2) :
+    let n := t * p ^ k
+    let B := (Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = 6
+    ∀ i < 6, ∀ j < 6, i ≠ j →
+      (B.val.map fun b => b ^ (i + 1) / n % b) ≠ B.val.map fun b => b ^ (j + 1) / n % b := by
+  intro n B
+  obtain ⟨b₁, hb1, hb5, hne, hcard⟩ := order_six_rows p k t hp hp6 hk ht
+  change b₁ ∈ B at hb1
+  change b₁ ^ 5 % n ∈ B at hb5
+  change B.card = 2 at hcard
+  obtain ⟨hbI, -, hord⟩ := Finset.mem_filter.mp hb1
+  obtain ⟨-, hb1n⟩ := Finset.mem_Ico.mp hbI
+  set b₅ := b₁ ^ 5 % n with hb5def
+  set P := p ^ k with hP
+  have hp7 : 7 ≤ p := by have := hp.two_le; omega
+  have hP7 : 7 ≤ P := le_trans hp7 (Nat.le_self_pow hk.ne' p)
+  have hn7 : 7 ≤ n := by change 7 ≤ t * P; rcases ht with rfl | rfl <;> omega
+  have hn0 : 0 < n := by omega
+  have : Fact (1 < n) := ⟨by omega⟩
+  let H : ℤ := if t = 1 then 0 else if b₁ < p ^ k then (p ^ k : ℕ) else -((p ^ k : ℕ) : ℤ)
+  let D : ℕ → ℤ := fun i => ((b₅ ^ (i + 1) / n % b₅ : ℕ) : ℤ) - (b₁ ^ (i + 1) / n % b₁ : ℕ)
+  let R : ℕ → ℤ := fun i => ((b₁ ^ (i + 1) / n % b₁ : ℕ) : ℤ)
+  have L36 : D 0 = 0 ∧ D 5 = 0 ∧ D 2 = n - b₁ - (b₁ ^ 2 % n : ℕ) ∧ D 2 = 1 - 2 * b₁ + n - H ∧
+      n * D 1 = (n - H) * D 2 ∧ D 3 = D 2 ∧ n * D 4 = H * D 2 :=
+    repetend_digit_diffs_of_orderOf_eq_six p k t b₁ hp hp6 hk ht hb1n hord
+  obtain ⟨hD0, hD5, hD2a, -, nD1, hD3, nD4⟩ := L36
+  obtain ⟨u, c2, c3, c4, c5, hsq, -, -⟩ := pow_mod_eqs_of_orderOf_eq_six p k t b₁ hp hp6 hk ht
+    hb1n hord
+  have c2' : ((b₁ ^ 2 % n : ℕ) : ℤ) = b₁ - 1 + H := c2
+  have c3' : ((b₁ ^ 3 % n : ℕ) : ℤ) = n - 1 := c3
+  have c4' : ((b₁ ^ 4 % n : ℕ) : ℤ) = n - b₁ := c4
+  have c5' : ((b₁ ^ 5 % n : ℕ) : ℤ) = n - b₁ + 1 - H := c5
+  have hsq' : (b₁ : ℤ) ^ 2 = u * n + b₁ - 1 + H := hsq
+  clear c2 c3 c4 c5 hsq
+  obtain ⟨-, -, -, -, hb2⟩ := order_six_core p k t b₁ hp hp6 hk ht hb1n hord H rfl
+  -- facts about `H`
+  have hHdef : H = if t = 1 then 0 else
+      if b₁ < p ^ k then ((p ^ k : ℕ) : ℤ) else -((p ^ k : ℕ) : ℤ) := rfl
+  clear_value H
+  have hncast : (n : ℤ) = t * P := Nat.cast_mul t P
+  have hHval : H = 0 ∨ (2 * (b₁ : ℤ) < n ∧ (n : ℤ) = 2 * H) ∨ (n : ℤ) = -2 * H := by
+    rcases ht with rfl | rfl
+    · left; simpa using hHdef
+    · right
+      by_cases hlt : b₁ < p ^ k
+      · left
+        simp only [hlt, ↓reduceIte, show (2 : ℕ) = 1 ↔ False by decide] at hHdef
+        rw [← hP] at hlt hHdef
+        push_cast at hncast
+        constructor <;> omega
+      · right
+        simp only [hlt, ↓reduceIte, show (2 : ℕ) = 1 ↔ False by decide] at hHdef
+        rw [← hP] at hHdef
+        push_cast at hncast
+        omega
+  have hHle : 2 * H ≤ n ∧ -(n : ℤ) ≤ 2 * H := by
+    rcases hHval with h | ⟨-, h⟩ | h <;> omega
+  have hHpos : 0 < H → 2 * (b₁ : ℤ) < n := by
+    intro hpos
+    rcases hHval with h | ⟨h, -⟩ | h
+    · omega
+    · exact h
+    · omega
+  -- digits of the row `b₁`
+  have p0 : b₁ ^ 0 % n = 1 := by rw [pow_zero, Nat.mod_eq_of_lt (by omega)]
+  have p1 : b₁ ^ 1 % n = b₁ := by rw [pow_one, Nat.mod_eq_of_lt hb1n]
+  have p6 : b₁ ^ 6 % n = 1 := by
+    rw [pow_mod_eq_pow_mod_of_modEq (by norm_num) hord (show 6 ≡ 0 [MOD 6] by rfl), p0]
+  have nR0 := n_mul_digit_of (c := b₁) (s := 0) hn0 p0 p1
+  have nR1 := n_mul_digit_of (c := b₁) (s := 1) hn0 p1 rfl
+  have nR2 := n_mul_digit_of (c := b₁) (s := 2) hn0 rfl rfl
+  have nR3 := n_mul_digit_of (c := b₁) (s := 3) hn0 rfl rfl
+  have nR4 := n_mul_digit_of (c := b₁) (s := 4) hn0 rfl rfl
+  have nR5 := n_mul_digit_of (c := b₁) (s := 5) hn0 rfl p6
+  simp only [c2', c3', c4', c5'] at nR1 nR2 nR3 nR4 nR5
+  have hnz : (n : ℤ) ≠ 0 := by exact_mod_cast hn0.ne'
+  have hD2ne : D 2 ≠ 0 := by
+    intro h
+    rw [hD2a] at h
+    have h' : (b₁ ^ 2 % n : ℕ) + b₁ = n := by omega
+    have hz := congrArg (fun m : ℕ => (m : ZMod n)) h'
+    simp only [Nat.cast_add, ZMod.natCast_mod, Nat.cast_pow, ZMod.natCast_self] at hz
+    have hxu : IsUnit (b₁ : ZMod n) :=
+      IsOfFinOrder.isUnit (orderOf_ne_zero_iff.mp (by rw [hord]; norm_num))
+    have h1 : (b₁ : ZMod n) * ((b₁ : ZMod n) + 1) = (b₁ : ZMod n) * 0 := by
+      linear_combination hz
+    have h2 : (b₁ : ZMod n) ^ 2 = 1 := by
+      have := hxu.mul_left_cancel h1
+      have hm : (b₁ : ZMod n) = -1 := by linear_combination this
+      rw [hm]; ring
+    have := orderOf_dvd_of_pow_eq_one h2
+    rw [hord] at this
+    norm_num at this
+  have hD1ne : D 1 ≠ 0 := by
+    intro h
+    rw [h, mul_zero] at nD1
+    rcases mul_eq_zero.mp nD1.symm with h' | h'
+    · omega
+    · exact hD2ne h'
+  have hD3ne : D 3 ≠ 0 := by rw [hD3]; exact hD2ne
+  have hD4H : D 4 = 0 → H = 0 := by
+    intro h
+    rw [h, mul_zero] at nD4
+    rcases mul_eq_zero.mp nD4.symm with h' | h'
+    · exact h'
+    · exact absurd h' hD2ne
+  -- the two rows and Lemma 28
+  have hB : B = {b₁, b₅} := by
+    refine (Finset.eq_of_subset_of_card_le ?_ ?_).symm
+    · intro y hy
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+      rcases hy with rfl | rfl
+      · exact hb1
+      · exact hb5
+    · rw [hcard, Finset.card_pair hne]
+  have hsum : ∀ k, (((B.val.map fun b => b ^ (k + 1) / n % b).sum : ℕ) : ℤ) =
+      R k + (R k + D k) := by
+    intro k
+    rw [hB, Finset.insert_val_of_notMem (by simpa using hne), Multiset.map_cons,
+      Multiset.sum_cons]
+    simp only [Finset.singleton_val, Multiset.map_singleton, Multiset.sum_singleton, R, D]
+    push_cast
+    ring
+  have h28 : ∀ i j, (B.val.map fun b => b ^ (i + 1) / n % b) =
+      (B.val.map fun b => b ^ (j + 1) / n % b) →
+      (D i = D j ∨ D i = -D j) ∧ R i + (R i + D i) = R j + (R j + D j) := by
+    intro i j h
+    obtain ⟨hD, hS⟩ := repetend_digit_diff_of_columns_eq n 6 b₁ b₅ i j hcard hb1 hb5 hne h
+    refine ⟨hD, ?_⟩
+    rw [← hsum, ← hsum]
+    exact_mod_cast hS
+  have c05 := col_zero_ne_col_last n 6 (by norm_num) ⟨b₁, hb1⟩
+  have hR5 : 0 < (n : ℤ) * R 5 := by
+    have h5 := pow_mod_pos_of_orderOf (N := n) (c := b₁) (by rw [hord]; norm_num) 5
+    have h5' : (1 : ℤ) ≤ n - b₁ + 1 - H := by rw [← c5']; exact_mod_cast h5
+    have hmul : (2 : ℤ) * 1 ≤ b₁ * (n - b₁ + 1 - H) :=
+      mul_le_mul (by exact_mod_cast hb2) h5' (by norm_num) (by positivity)
+    simp only [R]; rw [nR5, Nat.cast_one]; linarith
+  have hR0 : R 0 = 0 := by
+    apply mul_left_cancel₀ hnz; simp only [R]; rw [nR0]; push_cast; ring
+  have eR1 : (n : ℤ) * R 1 = u * n := by
+    simp only [R]; rw [nR1]; linear_combination hsq'
+  have eR2 : (n : ℤ) * R 2 = u * n - n + (b₁ + 1) * H := by
+    simp only [R]; rw [nR2]; linear_combination hsq'
+  have eR3 : (n : ℤ) * R 3 = (b₁ - 1) * n := by
+    simp only [R]; rw [nR3]; ring
+  have eR4 : (n : ℤ) * R 4 = (b₁ - u - 1) * n := by
+    simp only [R]; rw [nR4]; linear_combination (-1 : ℤ) * hsq'
+  have eR5 : (n : ℤ) * R 5 = b₁ * n - u * n - (b₁ + 1) * H := by
+    simp only [R]; rw [nR5]; push_cast; linear_combination (-1 : ℤ) * hsq'
+  have hu31 : H = 0 → u ≠ b₁ - 1 := by
+    intro hH hu
+    exact two_mul_lt_of_le_two_mul (a := b₁) (m := n)
+      (by linear_combination (-1 : ℤ) * hsq' - (n : ℤ) * hu - hH)
+      (by exact_mod_cast hb2) (by exact_mod_cast hn7) (by exact_mod_cast hb1n)
+  have hnpos : (0 : ℤ) < n := by exact_mod_cast hn0
+  clear_value D R
+  -- the fifteen pairs
+  have key : ∀ i j, i < j → j < 6 →
+      (B.val.map fun b => b ^ (i + 1) / n % b) ≠ B.val.map fun b => b ^ (j + 1) / n % b := by
+    intro i j hij hj
+    have hi : i < 6 := by omega
+    interval_cases i <;> interval_cases j
+    -- (0,1) (0,2) (0,3)
+    · intro h; rcases (h28 0 1 h).1 with e | e <;> rw [hD0] at e
+      · exact hD1ne e.symm
+      · exact hD1ne (by linarith only [e])
+    · intro h; rcases (h28 0 2 h).1 with e | e <;> rw [hD0] at e
+      · exact hD2ne e.symm
+      · exact hD2ne (by linarith only [e])
+    · intro h; rcases (h28 0 3 h).1 with e | e <;> rw [hD0] at e
+      · exact hD3ne e.symm
+      · exact hD3ne (by linarith only [e])
+    -- (0,4)
+    · intro h
+      obtain ⟨e, hS⟩ := h28 0 4 h
+      have hD4 : D 4 = 0 := by rcases e with e | e <;> rw [hD0] at e <;> linarith only [e]
+      have hH := hD4H hD4
+      rw [hD0, hD4, hR0] at hS
+      have h4 : (n : ℤ) * R 4 = 0 := by rw [show R 4 = 0 by linarith only [hS], mul_zero]
+      rw [eR4] at h4
+      rcases mul_eq_zero.mp h4 with h' | h'
+      · exact hu31 hH (by linarith only [h'])
+      · exact hnz h'
+    -- (0,5)
+    · exact c05
+    -- (1,2)
+    · intro h
+      obtain ⟨e, hS⟩ := h28 1 2 h
+      rcases e with e | e
+      · have hH : H * D 2 = 0 := by linear_combination nD1 - (n : ℤ) * e
+        rcases mul_eq_zero.mp hH with hH | hH
+        · rw [e] at hS
+          have : (n : ℤ) * R 1 = n * R 2 := by rw [show R 1 = R 2 by linarith only [hS]]
+          rw [eR1, eR2, hH] at this
+          exact hnz (by linear_combination this)
+        · exact hD2ne hH
+      · have : (2 * n - H) * D 2 = 0 := by linear_combination -nD1 + (n : ℤ) * e
+        rcases mul_eq_zero.mp this with h' | h'
+        · linarith only [h', hHle.1, hnpos]
+        · exact hD2ne h'
+    -- (1,3)
+    · intro h
+      obtain ⟨e, hS⟩ := h28 1 3 h
+      rw [hD3] at e hS
+      rcases e with e | e
+      · have hH : H * D 2 = 0 := by linear_combination nD1 - (n : ℤ) * e
+        rcases mul_eq_zero.mp hH with hH | hH
+        · rw [e] at hS
+          have : (n : ℤ) * R 1 = n * R 3 := by rw [show R 1 = R 3 by linarith only [hS]]
+          rw [eR1, eR3] at this
+          exact hu31 hH (mul_right_cancel₀ hnz this)
+        · exact hD2ne hH
+      · have : (2 * n - H) * D 2 = 0 := by linear_combination -nD1 + (n : ℤ) * e
+        rcases mul_eq_zero.mp this with h' | h'
+        · linarith only [h', hHle.1, hnpos]
+        · exact hD2ne h'
+    -- (1,4)
+    · intro h
+      obtain ⟨e, hS⟩ := h28 1 4 h
+      rcases e with e | e
+      · have h2 : (n - 2 * H) * D 2 = 0 := by linear_combination -nD1 + nD4 + (n : ℤ) * e
+        rcases mul_eq_zero.mp h2 with h2 | h2
+        · have hb : 2 * (b₁ : ℤ) < n := hHpos (by linarith only [h2, hnpos])
+          rw [e] at hS
+          have : (n : ℤ) * R 1 = n * R 4 := by rw [show R 1 = R 4 by linarith only [hS]]
+          rw [eR1, eR4] at this
+          have hu : 2 * u = b₁ - 1 := mul_right_cancel₀ hnz (by linear_combination this)
+          exact two_sq_ne (b := b₁) (n := n)
+            (by linear_combination 2 * hsq' + (n : ℤ) * hu - h2)
+            (by exact_mod_cast hb2) hb
+        · exact hD2ne h2
+      · have h2 : (n : ℤ) * D 2 = 0 := by linear_combination -nD1 - nD4 + (n : ℤ) * e
+        rcases mul_eq_zero.mp h2 with h2 | h2
+        · exact hnz h2
+        · exact hD2ne h2
+    -- (1,5)
+    · intro h; rcases (h28 1 5 h).1 with e | e <;> rw [hD5] at e
+      · exact hD1ne e
+      · exact hD1ne (by linarith only [e])
+    -- (2,3)
+    · intro h
+      obtain ⟨-, hS⟩ := h28 2 3 h
+      rw [hD3] at hS
+      have : (n : ℤ) * R 2 = n * R 3 := by rw [show R 2 = R 3 by linarith only [hS]]
+      rw [eR2, eR3] at this
+      have h5 : (n : ℤ) * R 5 = 0 := by linear_combination eR5 - this
+      linarith only [h5, hR5]
+    -- (2,4)
+    · intro h
+      rcases (h28 2 4 h).1 with e | e
+      · have h2 : (n - H) * D 2 = 0 := by linear_combination (n : ℤ) * e + nD4
+        rcases mul_eq_zero.mp h2 with h2 | h2
+        · linarith only [h2, hHle.1, hnpos]
+        · exact hD2ne h2
+      · have h2 : (n + H) * D 2 = 0 := by linear_combination (n : ℤ) * e - nD4
+        rcases mul_eq_zero.mp h2 with h2 | h2
+        · linarith only [h2, hHle.2, hnpos]
+        · exact hD2ne h2
+    -- (2,5)
+    · intro h; rcases (h28 2 5 h).1 with e | e <;> rw [hD5] at e
+      · exact hD2ne e
+      · exact hD2ne (by linarith only [e])
+    -- (3,4)
+    · intro h
+      rcases (h28 3 4 h).1 with e | e <;> rw [hD3] at e
+      · have h2 : (n - H) * D 2 = 0 := by linear_combination (n : ℤ) * e + nD4
+        rcases mul_eq_zero.mp h2 with h2 | h2
+        · linarith only [h2, hHle.1, hnpos]
+        · exact hD2ne h2
+      · have h2 : (n + H) * D 2 = 0 := by linear_combination (n : ℤ) * e - nD4
+        rcases mul_eq_zero.mp h2 with h2 | h2
+        · linarith only [h2, hHle.2, hnpos]
+        · exact hD2ne h2
+    -- (3,5)
+    · intro h; rcases (h28 3 5 h).1 with e | e <;> rw [hD5] at e
+      · exact hD3ne e
+      · exact hD3ne (by linarith only [e])
+    -- (4,5)
+    · intro h
+      obtain ⟨e, hS⟩ := h28 4 5 h
+      have hD4 : D 4 = 0 := by rcases e with e | e <;> rw [hD5] at e <;> linarith only [e]
+      have hH := hD4H hD4
+      rw [hD4, hD5] at hS
+      have : (n : ℤ) * R 4 = n * R 5 := by rw [show R 4 = R 5 by linarith only [hS]]
+      rw [eR4, eR5, hH] at this
+      exact hnz (by linear_combination -this)
+  intro i hi j hj hij
+  rcases Nat.lt_or_gt_of_ne hij with h | h
+  · exact key i j h hj
+  · exact (key j i h hi).symm
+
+end RepetendTableClosed
+
+open RepetendTableClosed
+
+/-- **Columns $0$ and $5$ of the order-$6$ repetend table of $t p^k$ differ.** Let $p$ be a prime
+with $p \equiv 1 \pmod 6$, let $k \ge 1$ and $t \in \{1, 2\}$, and put $n = t p^k$. Let the rows be
+the integers $b$ with $1 \le b < n$, $\gcd(b, n) = 1$ and multiplicative order $6$ modulo $n$, and
+let column $j$ be the multiset of the digits $\lfloor b^{j+1}/n \rfloor \bmod b$ over these rows.
+Then columns $0$ and $5$ are different.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Lemma 37 (`integers-2025-A26-lem-37`). -/
+theorem repetend_column_zero_ne_five (p k t : ℕ) (hp : p.Prime) (hp6 : p % 6 = 1)
+    (hk : 0 < k) (ht : t = 1 ∨ t = 2) :
+    let n := t * p ^ k
+    let B := (Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = 6
+    (B.val.map fun b => b ^ (0 + 1) / n % b) ≠ B.val.map fun b => b ^ (5 + 1) / n % b := by
+  exact order_six_cols_ne p k t hp hp6 hk ht 0 (by norm_num) 5 (by norm_num) (by norm_num)
+
+/-- **Columns $1$, $2$, $3$ of the order-$6$ repetend table differ from columns $0$ and $5$.** Let
+$p \equiv 1 \pmod 6$ be prime, $k \ge 1$, $t \in \{1, 2\}$ and $n = t p^k$, and let $B$ be the set
+of integers $b$ with $1 \le b < n$, $\gcd(b, n) = 1$ and multiplicative order $6$ modulo $n$. For
+$c \ge 0$ let column $c$ be the multiset of the digits $\lfloor b^{c+1}/n \rfloor \bmod b$ over
+$b \in B$. Then for every $i \in \{1, 2, 3\}$ and $j \in \{0, 5\}$, columns $i$ and $j$ are
+different multisets.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Lemma 38 (`integers-2025-A26-lem-38`). -/
+theorem repetend_columns_one_to_three_ne_zero_five (p k t : ℕ) (hp : p.Prime)
+    (hp6 : p % 6 = 1) (hk : 0 < k) (ht : t = 1 ∨ t = 2) :
+    let n := t * p ^ k
+    let B := (Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = 6
+    ∀ i ∈ ({1, 2, 3} : Finset ℕ), ∀ j ∈ ({0, 5} : Finset ℕ),
+      (B.val.map fun b => b ^ (i + 1) / n % b) ≠ B.val.map fun b => b ^ (j + 1) / n % b := by
+  intro n B i hi j hj
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hi hj
+  exact order_six_cols_ne p k t hp hp6 hk ht i (by omega) j (by omega) (by omega)
+
+/-- **Column $4$ of the order-$6$ repetend table of $t p^k$ differs from columns $0$ and $5$.**
+Let $p$ be a prime with $p \equiv 1 \pmod 6$, let $k \ge 1$ and $t \in \{1, 2\}$, and put
+$n = t p^k$. Let the rows be the integers $b$ with $1 \le b < n$, $\gcd(b, n) = 1$ and
+multiplicative order $6$ modulo $n$, and let column $j$ be the multiset of the digits
+$\lfloor b^{j+1}/n \rfloor \bmod b$ over these rows. Then column $4$ is different from column $0$
+and from column $5$.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Lemma 39 (`integers-2025-A26-lem-39`). -/
+theorem repetend_column_four_ne_zero_five (p k t : ℕ) (hp : p.Prime)
+    (hp6 : p % 6 = 1) (hk : 0 < k) (ht : t = 1 ∨ t = 2) :
+    let n := t * p ^ k
+    let B := (Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = 6
+    ∀ j ∈ ({0, 5} : Finset ℕ),
+      (B.val.map fun b => b ^ (4 + 1) / n % b) ≠ B.val.map fun b => b ^ (j + 1) / n % b := by
+  intro n B j hj
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hj
+  exact order_six_cols_ne p k t hp hp6 hk ht 4 (by omega) j (by omega) (by omega)
+
+/-- **Columns $1$ to $4$ of the order-$6$ repetend table of $t p^k$ are pairwise different.** Let
+$p$ be a prime with $p \equiv 1 \pmod 6$, let $k \ge 1$ and $t \in \{1, 2\}$, and put $n = t p^k$.
+Let the rows be the integers $b$ with $1 \le b < n$, $\gcd(b, n) = 1$ and multiplicative order $6$
+modulo $n$, and let column $j$ be the multiset of the digits $\lfloor b^{j+1}/n \rfloor \bmod b$
+over these rows. Then for all distinct $i, j \in \{1, 2, 3, 4\}$ columns $i$ and $j$ are
+different.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Lemma 40 (`integers-2025-A26-lem-40`). -/
+theorem repetend_columns_one_to_four_pairwise_ne (p k t : ℕ) (hp : p.Prime)
+    (hp6 : p % 6 = 1) (hk : 0 < k) (ht : t = 1 ∨ t = 2) :
+    let n := t * p ^ k
+    let B := (Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = 6
+    ∀ i ∈ Finset.Icc 1 4, ∀ j ∈ Finset.Icc 1 4, i ≠ j →
+      (B.val.map fun b => b ^ (i + 1) / n % b) ≠ B.val.map fun b => b ^ (j + 1) / n % b := by
+  intro n B i hi j hj hij
+  simp only [Finset.mem_Icc] at hi hj
+  exact order_six_cols_ne p k t hp hp6 hk ht i (by omega) j (by omega) hij
 
 end
 

@@ -117,3 +117,27 @@ info: 'MetaMathlibExt.repetend_digit_diffs_of_orderOf_eq_six' depends on axioms:
 -/
 #guard_msgs in
 #print axioms repetend_digit_diffs_of_orderOf_eq_six
+
+/--
+info: 'MetaMathlibExt.repetend_column_zero_ne_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms repetend_column_zero_ne_five
+
+/--
+info: 'MetaMathlibExt.repetend_columns_one_to_three_ne_zero_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms repetend_columns_one_to_three_ne_zero_five
+
+/--
+info: 'MetaMathlibExt.repetend_column_four_ne_zero_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms repetend_column_four_ne_zero_five
+
+/--
+info: 'MetaMathlibExt.repetend_columns_one_to_four_pairwise_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms repetend_columns_one_to_four_pairwise_ne
