@@ -8,6 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import MathlibExt.Analysis.Scattering.InverseBornSeries
 
 /-!
@@ -700,5 +701,73 @@ theorem elasticBorn_fourier_eq_of_data_eq (lam mu rho freq : ℝ) (hμ : 0 < mu)
     hξS hξP hs
   rw [hSS, hSS, hPP, ← h'] at h
   simpa [Prod.mk.injEq] using h
+
+/-! ### Section 5: exact P/S (Helmholtz) decoupling of smooth Navier–Lamé solutions -/
+
+open scoped ContDiff
+
+/-- Smooth complex scalar fields on `ℝ³`, as a `ℂ`-submodule. -/
+def smoothFields : Submodule ℂ (R3 → ℂ) where
+  carrier := {f | ContDiff ℝ ∞ f}
+  add_mem' {f g} hf hg := by
+    simp only [Set.mem_ofPred_eq] at hf hg ⊢
+    exact hf.add hg
+  zero_mem' := by
+    simp only [Set.mem_ofPred_eq]
+    exact contDiff_const
+  smul_mem' c f hf := by
+    simp only [Set.mem_ofPred_eq] at hf ⊢
+    exact contDiff_const.smul hf
+
+theorem mem_smoothFields {f : R3 → ℂ} : f ∈ smoothFields ↔ ContDiff ℝ ∞ f := Iff.rfl
+
+/-- The type of smooth scalar fields. -/
+abbrev Sm := ↥smoothFields
+
+theorem Sm.contDiff (f : Sm) : ContDiff ℝ ∞ (f : R3 → ℂ) := mem_smoothFields.mp f.2
+
+theorem contDiff_pd {f : R3 → ℂ} (hf : ContDiff ℝ ∞ f) (j : Fin 3) : ContDiff ℝ ∞ (pd j f) := by
+  have h := hf.fderiv_right (m := ∞) (by simp)
+  exact h.clm_apply contDiff_const
+
+/-- Partial derivative `∂ⱼ` as a `ℂ`-linear map on smooth fields. -/
+def D (j : Fin 3) : Sm →ₗ[ℂ] Sm where
+  toFun f := ⟨pd j f, mem_smoothFields.mpr (contDiff_pd f.contDiff j)⟩
+  map_add' f g := by
+    ext x
+    have hf : DifferentiableAt ℝ (f : R3 → ℂ) x := (f.contDiff.differentiable (by simp)).differentiableAt
+    have hg : DifferentiableAt ℝ (g : R3 → ℂ) x := (g.contDiff.differentiable (by simp)).differentiableAt
+    simp only [Submodule.coe_add, pd]
+    rw [fderiv_add hf hg]
+    rfl
+  map_smul' c f := by
+    ext x
+    have hf : DifferentiableAt ℝ (f : R3 → ℂ) x := (f.contDiff.differentiable (by simp)).differentiableAt
+    simp only [Submodule.coe_smul, pd, RingHom.id_apply]
+    rw [fderiv_const_smul hf]
+    rfl
+
+@[simp] theorem coe_D (j : Fin 3) (f : Sm) : ((D j f : Sm) : R3 → ℂ) = pd j f := rfl
+
+/-- **Equality of mixed partials** on smooth fields: `∂ᵢ∂ⱼ f = ∂ⱼ∂ᵢ f`. -/
+theorem D_comm (i j : Fin 3) (f : Sm) : D i (D j f) = D j (D i f) := by
+  ext x
+  have hf : ContDiff ℝ ∞ (f : R3 → ℂ) := f.contDiff
+  have hd : DifferentiableAt ℝ (fderiv ℝ (f : R3 → ℂ)) x :=
+    ((hf.fderiv_right (m := ∞) (by simp)).differentiable (by simp)).differentiableAt
+  have hsymm := ContDiffAt.isSymmSndFDerivAt (n := ∞) (hf.contDiffAt (x := x)) (by simp)
+  change fderiv ℝ (fun y => fderiv ℝ (f : R3 → ℂ) y (EuclideanSpace.single j (1 : ℝ))) x
+      (EuclideanSpace.single i (1 : ℝ)) =
+    fderiv ℝ (fun y => fderiv ℝ (f : R3 → ℂ) y (EuclideanSpace.single i (1 : ℝ))) x
+      (EuclideanSpace.single j (1 : ℝ))
+  rw [fderiv_clm_apply hd (differentiableAt_const _),
+    fderiv_clm_apply hd (differentiableAt_const _)]
+  simp only [fderiv_fun_const, Pi.zero_apply, ContinuousLinearMap.comp_zero, zero_add,
+    ContinuousLinearMap.flip_apply]
+  exact hsymm _ _
+
+theorem D10 (f : Sm) : D 1 (D 0 f) = D 0 (D 1 f) := D_comm 1 0 f
+theorem D20 (f : Sm) : D 2 (D 0 f) = D 0 (D 2 f) := D_comm 2 0 f
+theorem D21 (f : Sm) : D 2 (D 1 f) = D 1 (D 2 f) := D_comm 2 1 f
 
 end MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D
