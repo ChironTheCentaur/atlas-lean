@@ -74,6 +74,14 @@ instance the Fréchet derivative, when it satisfies it). -/
 def TangentialCone (F : X → Y) (F' : X → X →L[ℝ] Y) (D : Set X) (η : ℝ) : Prop :=
   ∀ x ∈ D, ∀ x' ∈ D, ‖F x' - F x - F' x (x' - x)‖ ≤ η * ‖F x' - F x‖
 
+omit [CompleteSpace X] [CompleteSpace Y] in
+/-- Every bounded linear forward map satisfies the cone condition with `η = 0` on any set, so all
+results below apply (non-vacuously) to linear multi-view problems. -/
+theorem tangentialCone_linear (A : X →L[ℝ] Y) (D : Set X) :
+    TangentialCone (fun x => A x) (fun _ => A) D 0 := by
+  intro x _ x' _
+  simp [map_sub]
+
 /-- One (damped) Landweber step `x ↦ x + ω F'(x)^* (y^δ - F x)`. -/
 def landweberStep (F : X → Y) (F' : X → X →L[ℝ] Y) (ω : ℝ) (yδ : Y) (x : X) : X :=
   x + ω • adjoint (F' x) (yδ - F x)

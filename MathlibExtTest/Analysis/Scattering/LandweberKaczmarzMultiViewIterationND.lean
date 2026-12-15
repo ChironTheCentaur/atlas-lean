@@ -19,6 +19,14 @@ namespace MathlibExtTest.Analysis.Scattering.LandweberKaczmarzMultiViewIteration
 open MathlibExt.Analysis.Scattering.LandweberKaczmarzMultiViewIterationND
 
 /--
+info: 'MathlibExt.Analysis.Scattering.LandweberKaczmarzMultiViewIterationND.tangentialCone_linear' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms tangentialCone_linear
+
+/--
 info: 'MathlibExt.Analysis.Scattering.LandweberKaczmarzMultiViewIterationND.norm_deriv_le_of_tangentialCone' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
