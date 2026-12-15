@@ -237,4 +237,172 @@ info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.navierLame_P
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.navierLame_PS_decoupling_kP_kS
 
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.aLap_D' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.aLap_D
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.aDiv_aGreenHat' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.aDiv_aGreenHat
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.aL_smul' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.aL_smul
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.aL_aGreenHat' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.aL_aGreenHat
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.pd_congr' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.pd_congr
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.pd_pd_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.pd_pd_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.pd_comm_of_contDiffAt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.pd_comm_of_contDiffAt
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.DO_comm' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.DO_comm
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.coe_aLap_DO_of_ne' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.coe_aLap_DO_of_ne
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.contDiffAt_helmholtzGreen3D' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.contDiffAt_helmholtzGreen3D
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.helmholtz_greenO' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.helmholtz_greenO
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.navierLame_congr' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.navierLame_congr
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.coe_aL_DO_of_ne' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.coe_aL_DO_of_ne
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.navierLame_elasticGreen' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.navierLame_elasticGreen
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.pd_pd_helmholtzGreen3D' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.pd_pd_helmholtzGreen3D
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.pd_pd_helmholtzGreen3D_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.pd_pd_helmholtzGreen3D_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.norm_greenRem_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.norm_greenRem_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.elasticGreen_farField' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.elasticGreen_farField
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.longProj_apply' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.longProj_apply
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.transProj_transverse' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.transProj_transverse
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.elasticGreen_farField_polarization' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D.elasticGreen_farField_polarization
+
 end MathlibExtTest.Analysis.Scattering.ElasticNavierLameTomography3D

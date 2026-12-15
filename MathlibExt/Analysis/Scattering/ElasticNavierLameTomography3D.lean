@@ -10,6 +10,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import MathlibExt.Analysis.Scattering.InverseBornSeries
+public import MathlibExt.Analysis.Scattering.HelmholtzPDERadiation
 
 /-!
 # Elastic Navier–Lamé Tomography in `ℝ³` (Track E, rung E3)
@@ -43,13 +44,28 @@ P/S splitting, and closed-form first-Born decoupling of density and Lamé pertur
    `S→S` amplitudes at one angle pair (`k_S(ω − θ) = ξ`, polarizations `θ × ω` and
    `(ω − cθ, cω − θ)`, determinant `(1 − c²)² ≠ 0`) and one `P→P` amplitude
    (`k_P(ω' − θ') = ξ`) return `(δρ̂(ξ), δλ̂(ξ), δμ̂(ξ))` by an explicit formula.
+6. **Kupradze's elastic Green tensor solves Navier–Lamé off the source** (`elasticGreen`,
+   `navierLame_elasticGreen`): `G_{ij} = (1/μ) Φ_{k_S} δ_{ij} + (1/(ρϖ²)) ∂ᵢ∂ⱼ(Φ_{k_S} − Φ_{k_P})`,
+   `Φ_k(x) = e^{ik|x|}/(4π|x|)` (`helmholtzGreen3D`), satisfies `L Gⱼ = 0` at every `x ≠ 0`.
+   The algebra (`aL_aGreenHat`) is proved once for any three commuting derivations and
+   instantiated on fields smooth off the origin (`SmO`, `DO`, `DO_comm`), using main's
+   `helmholtz_green3D_away_zero` for `(Δ + k²)Φ_k = 0`.
+7. **Far field and P/S polarization** (`pd_pd_helmholtzGreen3D_eq`, `norm_greenRem_le`,
+   `elasticGreen_farField`, `elasticGreen_farField_polarization`): for `|z| ≥ 1`, `ẑ = z/|z|`,
+   `G_{ij}(z) = C_P ẑᵢẑⱼ e^{ik_P r}/r + C_S (δᵢⱼ − ẑᵢẑⱼ) e^{ik_S r}/r + E_{ij}(z)` with
+   `C_P = 1/(4π(λ+2μ))`, `C_S = 1/(4πμ)` (`farFieldConst`) and the explicit bound
+   `|E_{ij}(z)| ≤ (k_P + k_S + 2)/(πρϖ²|z|²)`; the P amplitude `ẑẑᵀp` is parallel to `ẑ` and the
+   S amplitude `(I − ẑẑᵀ)p` is orthogonal to `ẑ`.
 
 ## Scope (honest statement of what is NOT proved here)
 
-* The elastic Green tensor and its far-field asymptotics are not formalized. The Born amplitude
-  `elasticBornAmplitude` is the classical weak-form Born far-field formula (`C_P = 1/(4π(λ+2μ))`,
-  `C_S = 1/(4πμ)` times the integrated-by-parts Born pairing); its derivation from the elastic
-  Lippmann–Schwinger equation is not part of this file.
+* The Green tensor is proved to solve `L G = 0` classically on `ℝ³ \ {0}`; the distributional
+  identity `L G = −δ I` on all of `ℝ³` is not formalized here.
+* `elasticBornAmplitude` is the classical weak-form Born far-field formula (`C_P`, `C_S` times the
+  integrated-by-parts Born pairing). Its prefactors and projectors are exactly the far-field data of
+  `elasticGreen` proved in Section 7, but the derivation of the Born amplitude from the elastic
+  Lippmann–Schwinger equation (far field of the volume potential `∫ G(x−y) f(y) dy`, uniform in
+  `y`) is not part of this file.
 * Only first-Born (linearized) data are inverted; no multiple-scattering remainder bound.
 * The Fourier triple is recovered on the punctured ball `0 < |ξ| ≤ 2k_P`; no extension beyond.
 -/
@@ -62,7 +78,7 @@ noncomputable section
 
 namespace MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D
 
-open Complex
+open _root_.Complex
 open scoped RealInnerProductSpace
 
 /-- Physical space `ℝ³`. -/
@@ -1016,5 +1032,534 @@ theorem navierLame_PS_decoupling_kP_kS (lam mu rho freq : ℝ) (hμ : 0 < mu) (h
     congr 1
     push_cast
     field_simp
+
+/-! ### Section 6: the elastic (Kupradze) Green tensor solves Navier–Lamé off the origin
+
+The algebra is done once, over any `ℂ`-module with three commuting derivations, then instantiated
+on smooth fields on `ℝ³ \ {0}` (made total by the value `0` at the origin), where the outgoing
+Helmholtz Green function `Φ_k(x) = e^{ik|x|}/(4π|x|)` lives. -/
+
+section GreenAlgebra
+
+variable {M : Type*} [AddCommGroup M] [Module ℂ M]
+
+/-- Laplacian `Σⱼ DⱼDⱼ` of three derivations, as a linear map. -/
+def aLap (D : Fin 3 → M →ₗ[ℂ] M) : M →ₗ[ℂ] M :=
+  D 0 ∘ₗ D 0 + D 1 ∘ₗ D 1 + D 2 ∘ₗ D 2
+
+/-- Divergence `Σᵢ Dᵢ uᵢ`. -/
+def aDiv (D : Fin 3 → M →ₗ[ℂ] M) (u : Fin 3 → M) : M := D 0 (u 0) + D 1 (u 1) + D 2 (u 2)
+
+/-- Navier–Lamé operator `μ Δu + (λ+μ) ∇(∇·u) + ρϖ² u` for three derivations. -/
+def aL (D : Fin 3 → M →ₗ[ℂ] M) (lam mu rho freq : ℝ) (u : Fin 3 → M) : Fin 3 → M := fun i =>
+  (mu : ℂ) • aLap D (u i) + ((lam + mu : ℝ) : ℂ) • D i (aDiv D u) +
+    ((rho * freq ^ 2 : ℝ) : ℂ) • u i
+
+/-- Scaled Green column `Ĝⱼ = ρϖ² μ Gⱼ`: `(Ĝⱼ)ᵢ = ρϖ² δᵢⱼ φ_S + μ ∂ᵢ∂ⱼ(φ_S − φ_P)`. -/
+def aGreenHat (D : Fin 3 → M →ₗ[ℂ] M) (mu rho freq : ℝ) (φS φP : M) (j : Fin 3) :
+    Fin 3 → M := fun i =>
+  (if i = j then ((rho * freq ^ 2 : ℝ) : ℂ) else 0) • φS + (mu : ℂ) • D i (D j (φS - φP))
+
+theorem aLap_apply (D : Fin 3 → M →ₗ[ℂ] M) (f : M) :
+    aLap D f = D 0 (D 0 f) + D 1 (D 1 f) + D 2 (D 2 f) := rfl
+
+theorem aLap_D (D : Fin 3 → M →ₗ[ℂ] M) (hD : ∀ i j f, D i (D j f) = D j (D i f)) (i : Fin 3)
+    (f : M) : aLap D (D i f) = D i (aLap D f) := by
+  have h : ∀ k, D i (D k (D k f)) = D k (D k (D i f)) := fun k => by rw [hD i k, hD i k]
+  simp only [aLap_apply, map_add, h]
+
+theorem aDiv_aGreenHat (D : Fin 3 → M →ₗ[ℂ] M) (mu rho freq : ℝ) (φS φP : M) (j : Fin 3) :
+    aDiv D (aGreenHat D mu rho freq φS φP j) =
+      ((rho * freq ^ 2 : ℝ) : ℂ) • D j φS + (mu : ℂ) • aLap D (D j (φS - φP)) := by
+  fin_cases j <;> simp [aDiv, aGreenHat, aLap_apply, map_add, map_smul] <;> module
+
+theorem aL_smul (D : Fin 3 → M →ₗ[ℂ] M) (lam mu rho freq : ℝ) (a : ℂ) (u : Fin 3 → M)
+    (i : Fin 3) :
+    aL D lam mu rho freq (fun k => a • u k) i = a • aL D lam mu rho freq u i := by
+  simp only [aL, aDiv, map_add, map_smul]
+  module
+
+/-- **Algebraic core of the Kupradze Green tensor.** For three commuting derivations, if
+`μ Δφ_S + ρϖ² φ_S = 0` and `(λ+2μ) Δφ_P + ρϖ² φ_P = 0`, every scaled column
+`(Ĝⱼ)ᵢ = ρϖ² δᵢⱼ φ_S + μ ∂ᵢ∂ⱼ(φ_S − φ_P)` solves the Navier–Lamé equation `L Ĝⱼ = 0`. -/
+theorem aL_aGreenHat (D : Fin 3 → M →ₗ[ℂ] M) (hD : ∀ i j f, D i (D j f) = D j (D i f))
+    (lam mu rho freq : ℝ) {φS φP : M}
+    (hS : (mu : ℂ) • aLap D φS + ((rho * freq ^ 2 : ℝ) : ℂ) • φS = 0)
+    (hP : ((lam + 2 * mu : ℝ) : ℂ) • aLap D φP + ((rho * freq ^ 2 : ℝ) : ℂ) • φP = 0)
+    (i j : Fin 3) : aL D lam mu rho freq (aGreenHat D mu rho freq φS φP j) i = 0 := by
+  have hDD : ∀ f, aLap D (D i (D j f)) = D i (D j (aLap D f)) := fun f => by
+    rw [aLap_D D hD, aLap_D D hD]
+  have hS' := congrArg (fun f => D i (D j f)) hS
+  have hP' := congrArg (fun f => D i (D j f)) hP
+  simp only [map_add, map_smul, map_zero] at hS' hP'
+  push_cast at hS hP hS' hP'
+  have e1 : aLap D (aGreenHat D mu rho freq φS φP j i) =
+      (if i = j then (rho : ℂ) * (freq : ℂ) ^ 2 else 0) • aLap D φS +
+        (mu : ℂ) • D i (D j (aLap D φS)) - (mu : ℂ) • D i (D j (aLap D φP)) := by
+    simp only [aGreenHat, map_add, map_smul, hDD, map_sub, smul_sub]
+    push_cast
+    module
+  have e2 : D i (aDiv D (aGreenHat D mu rho freq φS φP j)) =
+      ((rho : ℂ) * (freq : ℂ) ^ 2) • D i (D j φS) + (mu : ℂ) • D i (D j (aLap D φS)) -
+        (mu : ℂ) • D i (D j (aLap D φP)) := by
+    rw [aDiv_aGreenHat, aLap_D D hD]
+    simp only [map_add, map_smul, map_sub, smul_sub]
+    push_cast
+    module
+  have e3 : aGreenHat D mu rho freq φS φP j i =
+      (if i = j then (rho : ℂ) * (freq : ℂ) ^ 2 else 0) • φS + (mu : ℂ) • D i (D j φS) -
+        (mu : ℂ) • D i (D j φP) := by
+    simp only [aGreenHat, map_sub, smul_sub]
+    push_cast
+    module
+  simp only [aL]
+  rw [e1, e2, e3]
+  push_cast
+  linear_combination (norm := module)
+    (if i = j then (rho : ℂ) * (freq : ℂ) ^ 2 else 0) • hS +
+      ((lam : ℂ) + 2 * (mu : ℂ)) • hS' - (mu : ℂ) • hP'
+
+end GreenAlgebra
+
+open Filter Topology
+open MathlibExt.Analysis.Scattering.HelmholtzVolumeScattering (helmholtzGreen3D)
+open MathlibExt.Analysis.Scattering.HelmholtzPDERadiation (greenScalar greenH1 greenH1Deriv
+  greenFDeriv1 greenFDeriv2 hasFDerivAt_helmholtzGreen3D hasFDerivAt_greenFDeriv1
+  helmholtz_green3D_away_zero innerCLM_apply_apply csmulRight_apply)
+
+/-- Punctured space `ℝ³ \ {0}`. -/
+def punct : Set R3 := {x | x ≠ 0}
+
+theorem isOpen_punct : IsOpen punct := isOpen_ne
+
+theorem punct_mem_nhds {x : R3} (hx : x ≠ 0) : punct ∈ 𝓝 x := isOpen_punct.mem_nhds hx
+
+/-- `∂ⱼ` only sees the germ. -/
+theorem pd_congr {f g : R3 → ℂ} {x : R3} (h : f =ᶠ[𝓝 x] g) (j : Fin 3) : pd j f x = pd j g x := by
+  simp only [pd, h.fderiv_eq]
+
+theorem pd_eventuallyEq {f g : R3 → ℂ} {x : R3} (h : f =ᶠ[𝓝 x] g) (j : Fin 3) :
+    pd j f =ᶠ[𝓝 x] pd j g := by
+  filter_upwards [h.eventuallyEq_nhds] with y hy
+  exact pd_congr hy j
+
+/-- `∂ᵢ∂ⱼ f(x) = D²f(x)(eᵢ, eⱼ)` once `Df` is differentiable at `x`. -/
+theorem pd_pd_eq {f : R3 → ℂ} {x : R3} (hd : DifferentiableAt ℝ (fderiv ℝ f) x) (i j : Fin 3) :
+    pd i (pd j f) x =
+      fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i (1 : ℝ)) (EuclideanSpace.single j 1) := by
+  change fderiv ℝ (fun y => fderiv ℝ f y (EuclideanSpace.single j (1 : ℝ))) x
+      (EuclideanSpace.single i (1 : ℝ)) = _
+  rw [fderiv_clm_apply hd (differentiableAt_const _)]
+  simp
+
+theorem differentiableAt_fderiv_of_contDiffAt {f : R3 → ℂ} {x : R3}
+    (hf : ContDiffAt ℝ ∞ f x) : DifferentiableAt ℝ (fderiv ℝ f) x :=
+  (hf.fderiv_right (m := ∞) (by simp)).differentiableAt (by simp)
+
+/-- Mixed partials commute at a point of smoothness. -/
+theorem pd_comm_of_contDiffAt {f : R3 → ℂ} {x : R3} (hf : ContDiffAt ℝ ∞ f x) (i j : Fin 3) :
+    pd i (pd j f) x = pd j (pd i f) x := by
+  have hd := differentiableAt_fderiv_of_contDiffAt hf
+  rw [pd_pd_eq hd, pd_pd_eq hd]
+  exact ContDiffAt.isSymmSndFDerivAt (n := ∞) hf (by simp) _ _
+
+/-- Fields smooth on `ℝ³ \ {0}` and vanishing at `0`, as a `ℂ`-submodule. -/
+def smoothOffZero : Submodule ℂ (R3 → ℂ) where
+  carrier := {f | ContDiffOn ℝ ∞ f punct ∧ f 0 = 0}
+  add_mem' {f g} hf hg := ⟨hf.1.add hg.1, by simp [hf.2, hg.2]⟩
+  zero_mem' := ⟨contDiffOn_const, rfl⟩
+  smul_mem' c f hf := ⟨contDiffOn_const.smul hf.1, by simp [hf.2]⟩
+
+/-- The type of fields smooth off the origin. -/
+abbrev SmO := ↥smoothOffZero
+
+theorem SmO.zero_apply (f : SmO) : (f : R3 → ℂ) 0 = 0 := f.2.2
+
+theorem SmO.contDiffAt (f : SmO) {x : R3} (hx : x ≠ 0) : ContDiffAt ℝ ∞ (f : R3 → ℂ) x :=
+  f.2.1.contDiffAt (punct_mem_nhds hx)
+
+theorem SmO.differentiableAt (f : SmO) {x : R3} (hx : x ≠ 0) :
+    DifferentiableAt ℝ (f : R3 → ℂ) x :=
+  (f.contDiffAt hx).differentiableAt (by simp)
+
+/-- `∂ⱼ` off the origin, set to `0` at the origin. -/
+def pdO (j : Fin 3) (f : R3 → ℂ) (x : R3) : ℂ := if x = 0 then 0 else pd j f x
+
+theorem pdO_of_ne {x : R3} (hx : x ≠ 0) (j : Fin 3) (f : R3 → ℂ) : pdO j f x = pd j f x := by
+  simp [pdO, hx]
+
+theorem pdO_eventuallyEq {x : R3} (hx : x ≠ 0) (j : Fin 3) (f : R3 → ℂ) :
+    pdO j f =ᶠ[𝓝 x] pd j f := by
+  filter_upwards [punct_mem_nhds hx] with y hy
+  exact pdO_of_ne hy j f
+
+theorem contDiffOn_pdO (f : SmO) (j : Fin 3) : ContDiffOn ℝ ∞ (pdO j f) punct := by
+  have h := (f.2.1.fderiv_of_isOpen isOpen_punct (m := ∞) (by simp)).clm_apply
+    (contDiffOn_const (c := EuclideanSpace.single j (1 : ℝ)))
+  refine h.congr fun y hy => ?_
+  exact pdO_of_ne hy j f
+
+/-- `∂ⱼ` as a `ℂ`-linear map on fields smooth off the origin. -/
+def DO (j : Fin 3) : SmO →ₗ[ℂ] SmO where
+  toFun f := ⟨pdO j f, contDiffOn_pdO f j, by simp [pdO]⟩
+  map_add' f g := by
+    ext x
+    by_cases hx : x = 0
+    · simp [pdO, hx]
+    · simp only [Submodule.coe_add, Pi.add_apply, pdO_of_ne hx, pd]
+      rw [fderiv_add (f.differentiableAt hx) (g.differentiableAt hx)]
+      rfl
+  map_smul' c f := by
+    ext x
+    by_cases hx : x = 0
+    · simp [pdO, hx]
+    · simp only [Submodule.coe_smul, Pi.smul_apply, pdO_of_ne hx, pd, RingHom.id_apply]
+      rw [fderiv_const_smul (f.differentiableAt hx)]
+      rfl
+
+theorem coe_DO (j : Fin 3) (f : SmO) : ((DO j f : SmO) : R3 → ℂ) = pdO j f := rfl
+
+theorem coe_DO_of_ne {x : R3} (hx : x ≠ 0) (j : Fin 3) (f : SmO) :
+    ((DO j f : SmO) : R3 → ℂ) x = pd j f x := pdO_of_ne hx j f
+
+theorem coe_DO_DO_of_ne {x : R3} (hx : x ≠ 0) (i j : Fin 3) (f : SmO) :
+    ((DO i (DO j f) : SmO) : R3 → ℂ) x = pd i (pd j f) x := by
+  rw [coe_DO_of_ne hx, coe_DO]
+  exact pd_congr (pdO_eventuallyEq hx j f) i
+
+/-- Mixed partials commute on fields smooth off the origin. -/
+theorem DO_comm (i j : Fin 3) (f : SmO) : DO i (DO j f) = DO j (DO i f) := by
+  ext x
+  by_cases hx : x = 0
+  · simp [coe_DO, pdO, hx]
+  · rw [coe_DO_DO_of_ne hx, coe_DO_DO_of_ne hx]
+    exact pd_comm_of_contDiffAt (f.contDiffAt hx) i j
+
+/-- On `ℝ³ \ {0}`, `aLap DO` is Mathlib's Laplacian. -/
+theorem coe_aLap_DO_of_ne {x : R3} (hx : x ≠ 0) (f : SmO) :
+    ((aLap DO f : SmO) : R3 → ℂ) x = Laplacian.laplacian (f : R3 → ℂ) x := by
+  have hd := differentiableAt_fderiv_of_contDiffAt (f.contDiffAt hx)
+  rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _
+    (EuclideanSpace.basisFun (Fin 3) ℝ)]
+  simp only [aLap_apply, Submodule.coe_add, Pi.add_apply, coe_DO_DO_of_ne hx, pd_pd_eq hd,
+    iteratedFDeriv_two_apply, Fin.sum_univ_three, EuclideanSpace.basisFun_apply,
+    Matrix.cons_val_zero, Matrix.cons_val_one]
+
+/-! #### The outgoing Helmholtz Green function as a field smooth off the origin -/
+
+theorem contDiffAt_helmholtzGreen3D (k : ℝ) {x : R3} (hx : x ≠ 0) :
+    ContDiffAt ℝ ∞ (helmholtzGreen3D k) x := by
+  have hn : ContDiffAt ℝ ∞ (fun z : R3 => ‖z‖) x := contDiffAt_norm ℝ hx
+  have hc : ContDiffAt ℝ ∞ (fun z : R3 => ((‖z‖ : ℝ) : ℂ)) x :=
+    Complex.ofRealCLM.contDiff.contDiffAt.comp x hn
+  have hnum : ContDiffAt ℝ ∞
+      (fun z : R3 => Complex.exp (Complex.I * (k : ℂ) * ((‖z‖ : ℝ) : ℂ))) x :=
+    (contDiffAt_const.mul hc).cexp
+  have hden : ContDiffAt ℝ ∞ (fun z : R3 => ((4 * Real.pi * ‖z‖ : ℝ) : ℂ)) x :=
+    Complex.ofRealCLM.contDiff.contDiffAt.comp x (contDiffAt_const.mul hn)
+  have hne : ((4 * Real.pi * ‖x‖ : ℝ) : ℂ) ≠ 0 := by
+    have : 0 < ‖x‖ := norm_pos_iff.mpr hx
+    exact_mod_cast (by positivity : (4 * Real.pi * ‖x‖ : ℝ) ≠ 0)
+  have h := hnum.mul (hden.inv hne)
+  refine h.congr_of_eventuallyEq (Eventually.of_forall fun z => ?_)
+  simp [helmholtzGreen3D, div_eq_mul_inv]
+
+theorem helmholtzGreen3D_zero (k : ℝ) : helmholtzGreen3D k 0 = 0 := by
+  simp [helmholtzGreen3D]
+
+/-- `Φ_k(x) = e^{ik|x|}/(4π|x|)` as a field smooth off the origin. -/
+def greenO (k : ℝ) : SmO :=
+  ⟨helmholtzGreen3D k, fun _ hx => (contDiffAt_helmholtzGreen3D k hx).contDiffWithinAt,
+    helmholtzGreen3D_zero k⟩
+
+/-- `(Δ + k²) Φ_k = 0` on `ℝ³ \ {0}`, in the module `SmO`. -/
+theorem helmholtz_greenO (k : ℝ) :
+    aLap DO (greenO k) + ((k ^ 2 : ℝ) : ℂ) • greenO k = 0 := by
+  ext x
+  by_cases hx : x = 0
+  · subst hx
+    simp [SmO.zero_apply]
+  · simp only [Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply,
+      coe_aLap_DO_of_ne hx, ZeroMemClass.coe_zero, Pi.zero_apply, smul_eq_mul]
+    have h := helmholtz_green3D_away_zero k hx
+    push_cast
+    exact h
+
+/-! #### The elastic Green tensor -/
+
+/-- **Kupradze's elastic Green tensor** (outgoing), column `j`, component `i`:
+`G_{ij}(x) = (1/μ) Φ_{k_S}(x) δ_{ij} + (1/(ρϖ²)) ∂ᵢ∂ⱼ(Φ_{k_S} − Φ_{k_P})(x)`, with
+`Φ_k(x) = e^{ik|x|}/(4π|x|)`. -/
+def elasticGreen (lam mu rho freq : ℝ) (j : Fin 3) : VField := fun i x =>
+  (if i = j then ((mu : ℂ))⁻¹ * helmholtzGreen3D (kS mu rho freq) x else 0) +
+    (((rho * freq ^ 2 : ℝ) : ℂ))⁻¹ *
+      (pd i (pd j (helmholtzGreen3D (kS mu rho freq))) x -
+        pd i (pd j (helmholtzGreen3D (kP lam mu rho freq))) x)
+
+/-- `navierLame` at `x` only sees the germs of the components at `x`. -/
+theorem navierLame_congr (lam mu rho freq : ℝ) {u v : VField} {x : R3}
+    (h : ∀ i, u i =ᶠ[𝓝 x] v i) (i : Fin 3) :
+    navierLame lam mu rho freq u i x = navierLame lam mu rho freq v i x := by
+  have hdiv : div u =ᶠ[𝓝 x] div v := by
+    have h0 := pd_eventuallyEq (h 0) 0
+    have h1 := pd_eventuallyEq (h 1) 1
+    have h2 := pd_eventuallyEq (h 2) 2
+    filter_upwards [h0, h1, h2] with y y0 y1 y2
+    simp only [div, Fin.sum_univ_three, y0, y1, y2]
+  simp only [navierLame, lap, Fin.sum_univ_three,
+    pd_congr (pd_eventuallyEq (h i) 0) 0, pd_congr (pd_eventuallyEq (h i) 1) 1,
+    pd_congr (pd_eventuallyEq (h i) 2) 2, pd_congr hdiv i, (h i).eq_of_nhds]
+
+/-- On `ℝ³ \ {0}`, `aL DO` is the pointwise Navier–Lamé operator. -/
+theorem coe_aL_DO_of_ne (lam mu rho freq : ℝ) {x : R3} (hx : x ≠ 0) (u : Fin 3 → SmO)
+    (i : Fin 3) :
+    ((aL DO lam mu rho freq u i : SmO) : R3 → ℂ) x =
+      navierLame lam mu rho freq (fun k => (u k : R3 → ℂ)) i x := by
+  have hdiv : ((aDiv DO u : SmO) : R3 → ℂ) =ᶠ[𝓝 x] div (fun k => (u k : R3 → ℂ)) := by
+    filter_upwards [punct_mem_nhds hx] with y hy
+    simp only [aDiv, Submodule.coe_add, Pi.add_apply, coe_DO_of_ne hy, div, Fin.sum_univ_three]
+  simp only [aL, aLap_apply, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply,
+    Pi.smul_apply, smul_eq_mul, coe_DO_DO_of_ne hx]
+  simp only [coe_DO_of_ne hx, pd_congr hdiv i, navierLame, lap, Fin.sum_univ_three]
+
+/-- **The elastic Green tensor solves the Navier–Lamé equation off the source point.** For
+`μ > 0`, `λ + μ > 0`, `ρ > 0`, `ϖ > 0`, every column `Gⱼ` of Kupradze's tensor satisfies
+`μ ΔGⱼ + (λ+μ) ∇(∇·Gⱼ) + ρϖ² Gⱼ = 0` at every `x ≠ 0`. -/
+theorem navierLame_elasticGreen (lam mu rho freq : ℝ) (hμ : 0 < mu) (hlm : 0 < lam + mu)
+    (hρ : 0 < rho) (hϖ : 0 < freq) (j i : Fin 3) {x : R3} (hx : x ≠ 0) :
+    navierLame lam mu rho freq (elasticGreen lam mu rho freq j) i x = 0 := by
+  have hP : 0 < lam + 2 * mu := by linarith
+  have hc : (rho * freq ^ 2 : ℝ) ≠ 0 := by positivity
+  set c : ℂ := ((rho * freq ^ 2 : ℝ) : ℂ) with hcdef
+  have hc' : c ≠ 0 := by rw [hcdef]; exact_mod_cast hc
+  have hμ' : (mu : ℂ) ≠ 0 := by exact_mod_cast hμ.ne'
+  set φS := greenO (kS mu rho freq)
+  set φP := greenO (kP lam mu rho freq)
+  -- Helmholtz equations in the form required by `aL_aGreenHat`
+  have hS : (mu : ℂ) • aLap DO φS + c • φS = 0 := by
+    have h := congrArg (fun f => (mu : ℂ) • f) (helmholtz_greenO (kS mu rho freq))
+    simp only [smul_add, smul_zero, smul_smul] at h
+    rw [← h, kS_sq hρ.le hμ]
+    congr 2
+    rw [hcdef]; push_cast; field_simp
+  have hPh : ((lam + 2 * mu : ℝ) : ℂ) • aLap DO φP + c • φP = 0 := by
+    have h := congrArg (fun f => ((lam + 2 * mu : ℝ) : ℂ) • f)
+      (helmholtz_greenO (kP lam mu rho freq))
+    simp only [smul_add, smul_zero, smul_smul] at h
+    rw [← h, kP_sq hρ.le hP]
+    have hne : ((lam + 2 * mu : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hP.ne'
+    congr 2
+    rw [hcdef]; push_cast at hne ⊢; field_simp
+  -- the column as a field smooth off the origin
+  set G : Fin 3 → SmO := fun k => ((mu : ℂ) * c)⁻¹ • aGreenHat DO mu rho freq φS φP j k
+  have hG : aL DO lam mu rho freq G i = 0 := by
+    rw [aL_smul, aL_aGreenHat DO DO_comm lam mu rho freq hS hPh, smul_zero]
+  have hev : ∀ k, (G k : R3 → ℂ) =ᶠ[𝓝 x] elasticGreen lam mu rho freq j k := by
+    intro k
+    filter_upwards [punct_mem_nhds hx] with y hy
+    simp only [G, aGreenHat, Submodule.coe_smul, Submodule.coe_add, Pi.smul_apply,
+      Pi.add_apply, smul_eq_mul, map_sub, Submodule.coe_sub, Pi.sub_apply,
+      coe_DO_DO_of_ne hy, elasticGreen, φS, φP, greenO]
+    simp only [hcdef]
+    have hc2 : ((rho * freq ^ 2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hc
+    split_ifs
+    · field_simp
+    · field_simp; ring
+  rw [← navierLame_congr lam mu rho freq hev, ← coe_aL_DO_of_ne lam mu rho freq hx, hG]
+  rfl
+
+/-! ### Section 7: far field of the elastic Green tensor and P/S polarization -/
+
+open MathlibExt.Analysis.Scattering.HelmholtzVolumeScattering (norm_helmholtzGreen3D)
+
+/-- Off the origin, the second partials of `Φ_k` are the explicit Hessian `greenFDeriv2`. -/
+theorem pd_pd_helmholtzGreen3D (k : ℝ) {z : R3} (hz : z ≠ 0) (i j : Fin 3) :
+    pd i (pd j (helmholtzGreen3D k)) z =
+      greenFDeriv2 k z (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) := by
+  have hev : fderiv ℝ (helmholtzGreen3D k) =ᶠ[𝓝 z] greenFDeriv1 k := by
+    filter_upwards [punct_mem_nhds hz] with y hy
+    exact (hasFDerivAt_helmholtzGreen3D k hy).fderiv
+  have h2 := (hasFDerivAt_greenFDeriv1 k hz).congr_of_eventuallyEq hev
+  rw [pd_pd_eq h2.differentiableAt, h2.fderiv]
+
+/-- Remainder of the far-field expansion of `∂ᵢ∂ⱼΦ_k`:
+`R_{ij}(z) = Φ_k(z) [δᵢⱼ (ik/r − 1/r²) + ẑᵢẑⱼ (−3ik/r + 3/r²)]`, `r = |z|`. -/
+def greenRem (k : ℝ) (z : R3) (i j : Fin 3) : ℂ :=
+  helmholtzGreen3D k z *
+    ((if i = j then (1 : ℂ) else 0) * (I * (k : ℂ) / (‖z‖ : ℂ) - 1 / (‖z‖ : ℂ) ^ 2) +
+      ((z i * z j / ‖z‖ ^ 2 : ℝ) : ℂ) * (-3 * I * (k : ℂ) / (‖z‖ : ℂ) + 3 / (‖z‖ : ℂ) ^ 2))
+
+/-- **Exact second-derivative expansion of `Φ_k`**: for `z ≠ 0`,
+`∂ᵢ∂ⱼΦ_k(z) = −k² ẑᵢẑⱼ Φ_k(z) + R_{ij}(z)`. -/
+theorem pd_pd_helmholtzGreen3D_eq (k : ℝ) {z : R3} (hz : z ≠ 0) (i j : Fin 3) :
+    pd i (pd j (helmholtzGreen3D k)) z =
+      -((k : ℂ) ^ 2) * ((z i * z j / ‖z‖ ^ 2 : ℝ) : ℂ) * helmholtzGreen3D k z +
+        greenRem k z i j := by
+  rw [pd_pd_helmholtzGreen3D k hz]
+  have hpos : 0 < ‖z‖ := norm_pos_iff.mpr hz
+  have hzC : ((‖z‖ : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hpos.ne'
+  simp only [greenFDeriv2, add_apply, FunLike.coe_smul, Pi.smul_apply, csmulRight_apply,
+    innerCLM_apply_apply, smul_eq_mul, EuclideanSpace.inner_single_right, conj_trivial,
+    one_mul, greenH1, greenH1Deriv, greenRem]
+  rw [show greenScalar k ‖z‖ = helmholtzGreen3D k z from rfl]
+  by_cases hij : i = j
+  · subst hij
+    simp only [PiLp.single_apply, ite_true]
+    push_cast
+    field_simp
+    ring
+  · simp only [PiLp.single_apply, Ne.symm hij, hij, ite_false]
+    push_cast
+    field_simp
+    ring
+
+theorem abs_apply_le_norm (z : R3) (i : Fin 3) : |z i| ≤ ‖z‖ := by
+  have h : z i ^ 2 ≤ ‖z‖ ^ 2 := by
+    rw [norm_sq_eq_sum]
+    exact Finset.single_le_sum (fun j _ => sq_nonneg (z j)) (Finset.mem_univ i)
+  exact abs_le_of_sq_le_sq' h (norm_nonneg z) |>.2 |> fun h2 =>
+    abs_le.mpr ⟨(abs_le_of_sq_le_sq' h (norm_nonneg z)).1, h2⟩
+
+/-- **Explicit `O(r⁻²)` bound on the remainder**: `|R_{ij}(z)| ≤ (|k| + 1)/(π|z|²)` for
+`|z| ≥ 1`. -/
+theorem norm_greenRem_le (k : ℝ) {z : R3} (hz : 1 ≤ ‖z‖) (i j : Fin 3) :
+    ‖greenRem k z i j‖ ≤ (|k| + 1) / (Real.pi * ‖z‖ ^ 2) := by
+  have hr0 : 0 < ‖z‖ := by linarith
+  have hA : ‖(if i = j then (1 : ℂ) else 0)‖ ≤ 1 := by split_ifs <;> simp
+  have hB : ‖((z i * z j / ‖z‖ ^ 2 : ℝ) : ℂ)‖ ≤ 1 := by
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_div, abs_mul,
+      abs_of_pos (by positivity : (0 : ℝ) < ‖z‖ ^ 2), div_le_one (by positivity)]
+    calc |z i| * |z j| ≤ ‖z‖ * ‖z‖ :=
+          mul_le_mul (abs_apply_le_norm z i) (abs_apply_le_norm z j) (abs_nonneg _) hr0.le
+      _ = ‖z‖ ^ 2 := by ring
+  have hinv : 1 / ‖z‖ ^ 2 ≤ 1 / ‖z‖ := one_div_le_one_div_of_le hr0 (by nlinarith)
+  have hX : ‖I * (k : ℂ) / (‖z‖ : ℂ) - 1 / (‖z‖ : ℂ) ^ 2‖ ≤ (|k| + 1) / ‖z‖ := by
+    calc _ ≤ ‖I * (k : ℂ) / (‖z‖ : ℂ)‖ + ‖1 / (‖z‖ : ℂ) ^ 2‖ := norm_sub_le _ _
+      _ = |k| / ‖z‖ + 1 / ‖z‖ ^ 2 := by
+          simp [Complex.norm_real]
+      _ ≤ (|k| + 1) / ‖z‖ := by rw [add_div]; linarith
+  have hY : ‖-3 * I * (k : ℂ) / (‖z‖ : ℂ) + 3 / (‖z‖ : ℂ) ^ 2‖ ≤ 3 * ((|k| + 1) / ‖z‖) := by
+    calc _ ≤ ‖-3 * I * (k : ℂ) / (‖z‖ : ℂ)‖ + ‖3 / (‖z‖ : ℂ) ^ 2‖ := norm_add_le _ _
+      _ = 3 * (|k| / ‖z‖) + 3 * (1 / ‖z‖ ^ 2) := by
+          simp [Complex.norm_real]
+          ring
+      _ ≤ 3 * ((|k| + 1) / ‖z‖) := by rw [add_div]; linarith
+  have hsum : ‖(if i = j then (1 : ℂ) else 0) * (I * (k : ℂ) / (‖z‖ : ℂ) - 1 / (‖z‖ : ℂ) ^ 2) +
+      ((z i * z j / ‖z‖ ^ 2 : ℝ) : ℂ) * (-3 * I * (k : ℂ) / (‖z‖ : ℂ) + 3 / (‖z‖ : ℂ) ^ 2)‖ ≤
+      4 * ((|k| + 1) / ‖z‖) := by
+    calc _ ≤ _ := norm_add_le _ _
+      _ = _ := by rw [norm_mul, norm_mul]
+      _ ≤ 1 * ((|k| + 1) / ‖z‖) + 1 * (3 * ((|k| + 1) / ‖z‖)) := by gcongr
+      _ = _ := by ring
+  rw [greenRem, norm_mul, norm_helmholtzGreen3D]
+  calc (4 * Real.pi * ‖z‖)⁻¹ * ‖_‖ ≤ (4 * Real.pi * ‖z‖)⁻¹ * (4 * ((|k| + 1) / ‖z‖)) := by
+        gcongr
+    _ = (|k| + 1) / (Real.pi * ‖z‖ ^ 2) := by field_simp
+
+/-- Longitudinal (P) far-field polarization matrix `ω ωᵀ`. -/
+def longProj (v : R3) (i j : Fin 3) : ℝ := v i * v j
+
+/-- Transverse (S) far-field polarization matrix `I − ω ωᵀ`. -/
+def transProj (v : R3) (i j : Fin 3) : ℝ := (if i = j then 1 else 0) - v i * v j
+
+/-- **Far field of the elastic Green tensor, with explicit remainder.** For `μ > 0`, `λ + μ > 0`,
+`ρ > 0`, `ϖ > 0` and `|z| ≥ 1`, with `r = |z|`, `ẑ = z/r`:
+`G_{ij}(z) = C_P ẑᵢẑⱼ e^{ik_P r}/r + C_S (δᵢⱼ − ẑᵢẑⱼ) e^{ik_S r}/r + E_{ij}(z)` with
+`C_P = 1/(4π(λ+2μ))`, `C_S = 1/(4πμ)` (`farFieldConst`) and
+`|E_{ij}(z)| ≤ (k_P + k_S + 2)/(πρϖ² r²)`. -/
+theorem elasticGreen_farField (lam mu rho freq : ℝ) (hμ : 0 < mu) (hlm : 0 < lam + mu)
+    (hρ : 0 < rho) (hϖ : 0 < freq) (j i : Fin 3) {z : R3} (hz : 1 ≤ ‖z‖) :
+    ‖elasticGreen lam mu rho freq j i z -
+        ((farFieldConst lam mu .P : ℂ) * (longProj (‖z‖⁻¹ • z) i j : ℂ) *
+            Complex.exp (I * (kP lam mu rho freq : ℂ) * (‖z‖ : ℂ)) / (‖z‖ : ℂ) +
+          (farFieldConst lam mu .S : ℂ) * (transProj (‖z‖⁻¹ • z) i j : ℂ) *
+            Complex.exp (I * (kS mu rho freq : ℂ) * (‖z‖ : ℂ)) / (‖z‖ : ℂ))‖ ≤
+      (kP lam mu rho freq + kS mu rho freq + 2) / (Real.pi * (rho * freq ^ 2) * ‖z‖ ^ 2) := by
+  have hP : 0 < lam + 2 * mu := by linarith
+  have hr0 : 0 < ‖z‖ := by linarith
+  have hz0 : z ≠ 0 := norm_pos_iff.mp hr0
+  have hc : 0 < rho * freq ^ 2 := by positivity
+  have hzC : ((‖z‖ : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hr0.ne'
+  have hμC : (mu : ℂ) ≠ 0 := by exact_mod_cast hμ.ne'
+  have hPC : ((lam : ℂ) + 2 * (mu : ℂ)) ≠ 0 := by exact_mod_cast hP.ne'
+  have hcC : ((rho : ℂ) * (freq : ℂ) ^ 2) ≠ 0 := by exact_mod_cast hc.ne'
+  have hpiC : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  have hρC : (rho : ℂ) ≠ 0 := by exact_mod_cast hρ.ne'
+  have hϖC : (freq : ℂ) ≠ 0 := by exact_mod_cast hϖ.ne'
+  have hPC' : (mu : ℂ) * 2 + (lam : ℂ) ≠ 0 := by
+    rw [show (mu : ℂ) * 2 + (lam : ℂ) = (lam : ℂ) + 2 * (mu : ℂ) by ring]; exact hPC
+  have hkS : ((kS mu rho freq : ℝ) : ℂ) ^ 2 = (rho : ℂ) * (freq : ℂ) ^ 2 / (mu : ℂ) := by
+    have := kS_sq (freq := freq) hρ.le hμ
+    exact_mod_cast this
+  have hkP : ((kP lam mu rho freq : ℝ) : ℂ) ^ 2 =
+      (rho : ℂ) * (freq : ℂ) ^ 2 / ((lam : ℂ) + 2 * (mu : ℂ)) := by
+    have := kP_sq (lam := lam) (freq := freq) hρ.le hP
+    exact_mod_cast this
+  have key : elasticGreen lam mu rho freq j i z -
+        ((farFieldConst lam mu .P : ℂ) * (longProj (‖z‖⁻¹ • z) i j : ℂ) *
+            Complex.exp (I * (kP lam mu rho freq : ℂ) * (‖z‖ : ℂ)) / (‖z‖ : ℂ) +
+          (farFieldConst lam mu .S : ℂ) * (transProj (‖z‖⁻¹ • z) i j : ℂ) *
+            Complex.exp (I * (kS mu rho freq : ℂ) * (‖z‖ : ℂ)) / (‖z‖ : ℂ)) =
+      (((rho * freq ^ 2 : ℝ) : ℂ))⁻¹ *
+        (greenRem (kS mu rho freq) z i j - greenRem (kP lam mu rho freq) z i j) := by
+    simp only [elasticGreen, pd_pd_helmholtzGreen3D_eq _ hz0, hkS, hkP, farFieldConst,
+      longProj, transProj, PiLp.smul_apply, smul_eq_mul, helmholtzGreen3D]
+    split_ifs <;> push_cast <;> field_simp <;> ring
+  rw [key, norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hc]
+  have h1 := norm_greenRem_le (kS mu rho freq) hz i j
+  have h2 := norm_greenRem_le (kP lam mu rho freq) hz i j
+  rw [abs_of_pos (kS_pos hρ hμ hϖ)] at h1
+  rw [abs_of_pos (kP_pos hρ hP hϖ)] at h2
+  calc (rho * freq ^ 2)⁻¹ * ‖greenRem (kS mu rho freq) z i j - greenRem (kP lam mu rho freq) z i j‖
+      ≤ (rho * freq ^ 2)⁻¹ * ((kS mu rho freq + 1) / (Real.pi * ‖z‖ ^ 2) +
+          (kP lam mu rho freq + 1) / (Real.pi * ‖z‖ ^ 2)) := by
+        gcongr
+        exact (norm_sub_le _ _).trans (add_le_add h1 h2)
+    _ = _ := by field_simp; ring
+
+theorem norm_normalize {z : R3} (hz : z ≠ 0) : ‖‖z‖⁻¹ • z‖ = 1 := by
+  rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hz)]
+
+/-- **P polarization is longitudinal**: `(ω ωᵀ) p = (ω · p) ω`, i.e. parallel to `ω`. -/
+theorem longProj_apply (v : R3) (p : Fin 3 → ℂ) (i : Fin 3) :
+    ∑ j, (longProj v i j : ℂ) * p j = dotC v p * (v i : ℂ) := by
+  simp only [longProj, dotC, Fin.sum_univ_three]
+  push_cast
+  ring
+
+/-- **S polarization is transverse**: for a unit `ω`, `(I − ω ωᵀ) p ⊥ ω`. -/
+theorem transProj_transverse {v : R3} (hv : ‖v‖ = 1) (p : Fin 3 → ℂ) :
+    dotC v (fun i => ∑ j, (transProj v i j : ℂ) * p j) = 0 := by
+  have hs : (v 0 : ℂ) ^ 2 + (v 1 : ℂ) ^ 2 + (v 2 : ℂ) ^ 2 = 1 := by
+    have := sum_sq_of_unit hv
+    simp only [Fin.sum_univ_three] at this
+    exact_mod_cast this
+  simp only [transProj, dotC, Fin.sum_univ_three]
+  simp only [Fin.isValue, Fin.reduceEq, ite_true, ite_false]
+  push_cast
+  linear_combination (-(v 0 : ℂ) * p 0 - (v 1 : ℂ) * p 1 - (v 2 : ℂ) * p 2) * hs
+
+/-- **Far-field polarization of the elastic Green tensor.** For every source polarization `p`
+and `|z| ≥ 1`, with `ẑ = z/|z|` (a unit vector),
+`(G(z) p)ᵢ = C_P (e^{ik_P r}/r) (ẑ·p) ẑᵢ + C_S (e^{ik_S r}/r) (Π^⊥p)ᵢ + O(r⁻²)`, where the P
+amplitude `(ẑ·p) ẑ` is parallel to `ẑ` and the S amplitude `Π^⊥p = (I − ẑẑᵀ)p` is orthogonal
+to `ẑ`; the remainder is bounded entrywise by `(k_P + k_S + 2)/(πρϖ²|z|²)`. -/
+theorem elasticGreen_farField_polarization (lam mu rho freq : ℝ) (hμ : 0 < mu)
+    (hlm : 0 < lam + mu) (hρ : 0 < rho) (hϖ : 0 < freq) {z : R3} (hz : 1 ≤ ‖z‖) :
+    ‖‖z‖⁻¹ • z‖ = 1 ∧
+      (∀ p : Fin 3 → ℂ, ∀ i, ∑ j, (longProj (‖z‖⁻¹ • z) i j : ℂ) * p j =
+        dotC (‖z‖⁻¹ • z) p * ((‖z‖⁻¹ • z) i : ℂ)) ∧
+      (∀ p : Fin 3 → ℂ,
+        dotC (‖z‖⁻¹ • z) (fun i => ∑ j, (transProj (‖z‖⁻¹ • z) i j : ℂ) * p j) = 0) ∧
+      (∀ i j, ‖elasticGreen lam mu rho freq j i z -
+        ((farFieldConst lam mu .P : ℂ) * (longProj (‖z‖⁻¹ • z) i j : ℂ) *
+            Complex.exp (I * (kP lam mu rho freq : ℂ) * (‖z‖ : ℂ)) / (‖z‖ : ℂ) +
+          (farFieldConst lam mu .S : ℂ) * (transProj (‖z‖⁻¹ • z) i j : ℂ) *
+            Complex.exp (I * (kS mu rho freq : ℂ) * (‖z‖ : ℂ)) / (‖z‖ : ℂ))‖ ≤
+        (kP lam mu rho freq + kS mu rho freq + 2) / (Real.pi * (rho * freq ^ 2) * ‖z‖ ^ 2)) := by
+  have hz0 : z ≠ 0 := norm_pos_iff.mp (by linarith)
+  have hu := norm_normalize hz0
+  exact ⟨hu, fun p i => longProj_apply _ p i, fun p => transProj_transverse hu p,
+    fun i j => elasticGreen_farField lam mu rho freq hμ hlm hρ hϖ j i hz⟩
 
 end MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D
