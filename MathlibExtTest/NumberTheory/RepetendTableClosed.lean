@@ -1,0 +1,65 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+
+module
+
+import MathlibExt.NumberTheory.RepetendTableClosed
+
+/-!
+# Axiom checks for `RepetendTableClosed`
+-/
+
+open MetaMathlibExt
+
+/--
+info: 'MetaMathlibExt.card_orderOf_eq_two_eq_two_pow_sub_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms card_orderOf_eq_two_eq_two_pow_sub_one
+
+/--
+info: 'MetaMathlibExt.repetend_block_sum_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms repetend_block_sum_eq
+
+/--
+info: 'MetaMathlibExt.repetend_digit_pow_mul_eq_of_mul_modEq_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms repetend_digit_pow_mul_eq_of_mul_modEq_one
+
+/--
+info: 'MetaMathlibExt.repetend_last_column_inv_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms repetend_last_column_inv_eq
+
+/--
+info: 'MetaMathlibExt.pow_modEq_pow_of_modEq_six' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms pow_modEq_pow_of_modEq_six
+
+/--
+info: 'MetaMathlibExt.pow_mod_relations_of_orderOf_eq_six_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms pow_mod_relations_of_orderOf_eq_six_mul
+
+/--
+info: 'MetaMathlibExt.repetend_digit_sub_mem_zero_n' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms repetend_digit_sub_mem_zero_n
+
+/--
+info: 'MetaMathlibExt.pow_add_half_mod_eq_and_digit_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms pow_add_half_mod_eq_and_digit_add

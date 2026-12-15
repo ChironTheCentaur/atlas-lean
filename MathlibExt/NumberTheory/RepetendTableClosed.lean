@@ -1,0 +1,685 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+
+module
+
+public import Mathlib.Algebra.IsPrimePow
+public import Mathlib.Data.Nat.Totient
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.GroupTheory.OrderOfElement
+public import Mathlib.GroupTheory.PGroup
+public import Mathlib.GroupTheory.SpecificGroups.Cyclic
+public import Mathlib.NumberTheory.Multiplicity
+public import Mathlib.FieldTheory.Finite.Basic
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.NumberTheory.Padics.PadicVal.Defs
+public import Mathlib.Data.Nat.Factorization.Defs
+public import MathlibExt.NumberTheory.RepetendTable.PrimePowerValuation
+import Mathlib.Tactic
+
+/-!
+# Repetend tables: closed statements
+
+Proofs of the statements from R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend
+Tables*, INTEGERS 25 (2025), Article A26, that were left open in
+`WantedExt.NumberTheory.RepetendTableWanted`.
+
+The `j`-th base-`B` digit of `m/n` is `m * B ^ (j + 1) / n % B`. Most proofs go through the
+repetend digit formula `c ^ (k + 1) / n % c = c * (c ^ k % n) / n`
+(`RepetendTableClosed.digit_eq`), which turns digit identities into identities between residues
+`c ^ k % n`; these are then settled in `ZMod n`.
+-/
+
+namespace MetaMathlibExt
+
+@[expose] public section
+
+namespace RepetendTableClosed
+
+/-- The `k`-th base-`c` digit of `1/n` is the long-division digit `⌊c (c^k mod n)/n⌋`. -/
+theorem digit_eq (c k n : ℕ) (hn : 0 < n) :
+    c ^ (k + 1) / n % c = c * (c ^ k % n) / n := by
+  rcases Nat.eq_zero_or_pos c with rfl | hc
+  · simp
+  have h : c ^ (k + 1) = c * (c ^ k % n) + n * (c * (c ^ k / n)) := by
+    conv_lhs => rw [pow_succ', ← Nat.mod_add_div (c ^ k) n]
+    ring
+  rw [h, Nat.add_mul_div_left _ _ hn, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt]
+  refine Nat.div_lt_of_lt_mul ?_
+  rw [Nat.mul_comm n c]
+  exact Nat.mul_lt_mul_of_pos_left (Nat.mod_lt _ hn) hc
+
+/-- Powers of `b` modulo `n` only depend on the exponent modulo the order of `b`. -/
+theorem pow_mod_eq_pow_mod_of_modEq {n b L e e' : ℕ} (hL : 0 < L)
+    (hb : orderOf (b : ZMod n) = L) (he : e ≡ e' [MOD L]) : b ^ e % n = b ^ e' % n := by
+  have hfin : IsOfFinOrder (b : ZMod n) := orderOf_pos_iff.mp (hb ▸ hL)
+  rw [← ZMod.natCast_eq_natCast_iff', Nat.cast_pow, Nat.cast_pow,
+    hfin.pow_eq_pow_iff_modEq, hb]
+  exact he
+
+/-- The `k`-th base-`c` digit of `m/n` is the long-division digit `⌊c (m c^k mod n)/n⌋`. -/
+theorem digit_eq' (m c k n : ℕ) (hn : 0 < n) :
+    m * c ^ (k + 1) / n % c = c * (m * c ^ k % n) / n := by
+  rcases Nat.eq_zero_or_pos c with rfl | hc
+  · simp
+  have h : m * c ^ (k + 1) = c * (m * c ^ k % n) + n * (c * (m * c ^ k / n)) := by
+    conv_lhs => rw [pow_succ', Nat.mul_left_comm, ← Nat.mod_add_div (m * c ^ k) n]
+    ring
+  rw [h, Nat.add_mul_div_left _ _ hn, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt]
+  refine Nat.div_lt_of_lt_mul ?_
+  rw [Nat.mul_comm n c]
+  exact Nat.mul_lt_mul_of_pos_left (Nat.mod_lt _ hn) hc
+
+/-- `k` steps of long division: `B^k c_m = N (a_m … a_{m+k-1})_B + c_{m+k}`. -/
+theorem block_step (B N x : ℕ) (hN : 0 < N) (m k : ℕ) :
+    B ^ k * (x * B ^ m % N) =
+      N * ∑ i ∈ Finset.range k, x * B ^ (m + i + 1) / N % B * B ^ (k - 1 - i) +
+        x * B ^ (m + k) % N := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hstep : B * (x * B ^ (m + k) % N) =
+        N * (x * B ^ (m + k + 1) / N % B) + x * B ^ (m + k + 1) % N := by
+      rw [digit_eq' _ _ _ _ hN]
+      have h1 : x * B ^ (m + k + 1) % N = B * (x * B ^ (m + k) % N) % N := by
+        conv_rhs => rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]
+        congr 1; ring
+      rw [h1]; exact (Nat.div_add_mod _ _).symm
+    rw [Finset.sum_range_succ, Nat.mul_add, ← Nat.add_assoc (m) k 1]
+    have hsum : ∑ i ∈ Finset.range k, x * B ^ (m + i + 1) / N % B * B ^ (k + 1 - 1 - i) =
+        B * ∑ i ∈ Finset.range k, x * B ^ (m + i + 1) / N % B * B ^ (k - 1 - i) := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i hi => ?_
+      have hi := Finset.mem_range.mp hi
+      rw [show k + 1 - 1 - i = (k - 1 - i) + 1 by omega, pow_succ]; ring
+    rw [hsum, show k + 1 - 1 - k = 0 by omega, pow_zero, Nat.mul_one, pow_succ, Nat.mul_comm _ B,
+      Nat.mul_assoc, ih]
+    rw [Nat.mul_add, hstep]; ring
+
+/-- If `a` is not a multiple of `n` then `⌊a/n⌋ + ⌊(bn - a)/n⌋ = b - 1`. -/
+theorem div_add_div_compl (a b n : ℕ) (hn : 0 < n) (ha : a ≤ b * n) (hnd : a % n ≠ 0) :
+    a / n + (b * n - a) / n = b - 1 := by
+  have h1 := Nat.div_add_mod a n
+  have h2 := Nat.div_add_mod (b * n - a) n
+  have h3 := Nat.mod_lt a hn
+  have h4 := Nat.mod_lt (b * n - a) hn
+  have hsum : (b * n - a) % n + a % n = n := by
+    have h0 : ((b * n - a) % n + a % n) % n = 0 := by
+      rw [← Nat.add_mod, Nat.sub_add_cancel ha]; simp
+    rcases Nat.lt_or_ge ((b * n - a) % n + a % n) n with h | h
+    · rw [Nat.mod_eq_of_lt h] at h0; omega
+    · rw [Nat.mod_eq_sub_mod h, Nat.mod_eq_of_lt (by omega)] at h0; omega
+  have key : n * (a / n + (b * n - a) / n + 1) = n * b := by
+    have hm := Nat.sub_add_cancel ha
+    generalize b * n - a = m at h2 h4 hsum hm ⊢
+    rw [Nat.mul_add, Nat.mul_add, Nat.mul_one, Nat.mul_comm n b]
+    omega
+  exact Nat.eq_sub_of_add_eq (Nat.eq_of_mul_eq_mul_left hn key)
+
+theorem pow_eq_one_iff_dvd_sub' {B n k : ℕ} (hk : 1 ≤ B ^ k) :
+    (B : ZMod n) ^ k = 1 ↔ n ∣ B ^ k - 1 := by
+  rw [← sub_eq_zero, ← Nat.cast_one, ← Nat.cast_pow, ← Nat.cast_sub hk,
+    ZMod.natCast_eq_zero_iff]
+
+/-- A base of order `6 p^j` modulo `p^i` with `i ≥ 2j` satisfies `p^j ∣ B^6 - 1`. -/
+theorem pow_dvd_pow_six_sub_one (p i j B : ℕ) (hp : p.Prime) (hj : 0 < j) (hij : 2 * j ≤ i)
+    (hB : orderOf (B : ZMod (p ^ i)) = 6 * p ^ j) : p ^ j ∣ B ^ 6 - 1 := by
+  have : Fact p.Prime := ⟨hp⟩
+  have hi : 0 < i := by omega
+  have : Fact (1 < p ^ i) := ⟨Nat.one_lt_pow hi.ne' hp.one_lt⟩
+  have hbase : 1 < B := by
+    by_contra! h
+    have horder : 1 < 6 * p ^ j := by have := pow_pos hp.pos j; omega
+    obtain rfl | rfl : B = 0 ∨ B = 1 := by omega
+    all_goals
+      have := hp.pos
+      simp at hB
+      omega
+  have hpos (k : ℕ) : 1 ≤ B ^ k := Nat.one_le_pow k B (by omega)
+  have hbig : (B : ZMod (p ^ i)) ^ (6 * p ^ j) = 1 := hB ▸ pow_orderOf_eq_one _
+  -- `p` is odd: modulo `2^i` no unit has order divisible by `3`.
+  have hp2 : p ≠ 2 := by
+    rintro rfl
+    have hcop : Nat.Coprime B (2 ^ i) := by
+      have hfin : IsOfFinOrder (B : ZMod (2 ^ i)) :=
+        orderOf_pos_iff.mp (by rw [hB]; positivity)
+      exact (ZMod.isUnit_iff_coprime B (2 ^ i)).mp hfin.isUnit
+    have h1 := Nat.ModEq.pow_totient hcop
+    have h2 : (B : ZMod (2 ^ i)) ^ Nat.totient (2 ^ i) = 1 := by
+      have := (ZMod.natCast_eq_natCast_iff _ _ _).mpr h1
+      simpa using this
+    have h3 := orderOf_dvd_of_pow_eq_one h2
+    rw [hB, Nat.totient_prime_pow Nat.prime_two hi] at h3
+    have h4 : 3 ∣ 2 ^ (i - 1) * (2 - 1) := dvd_trans ⟨2 * 2 ^ j, by ring⟩ h3
+    rw [Nat.mul_one] at h4
+    have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three Nat.prime_two).mp
+      (Nat.prime_three.dvd_of_dvd_pow h4)
+    omega
+  have hsmall : (B : ZMod p) ^ 6 = 1 := by
+    have h := congrArg (ZMod.castHom (dvd_pow_self p hi.ne') (ZMod p)) hbig
+    simpa only [map_pow, map_natCast, map_one, pow_mul, ZMod.pow_card_pow] using h
+  have hlt6 : 1 < B ^ 6 := Nat.one_lt_pow (by decide) hbase
+  have hdiv6 := (pow_eq_one_iff_dvd_sub' (hpos 6)).mp hsmall
+  have hndiv6 : ¬ p ∣ B ^ 6 := fun hdvd => one_ne_zero <|
+    by simpa only [Nat.cast_pow, hsmall] using (ZMod.natCast_eq_zero_iff (B ^ 6) p).mpr hdvd
+  have hpodd : Odd p := hp.odd_of_ne_two hp2
+  have hne : p ^ j ≠ 0 := pow_ne_zero _ hp.ne_zero
+  have hlt : 1 < (B ^ 6) ^ (p ^ j) := Nat.one_lt_pow hne hlt6
+  have hdvd : p ^ i ∣ (B ^ 6) ^ p ^ j - 1 := by
+    rw [← pow_mul]
+    exact (pow_eq_one_iff_dvd_sub' (hpos _)).mp hbig
+  rw [multiplicity_dvd_iff_le (Nat.sub_ne_zero_of_lt hlt)] at hdvd
+  have hlte := Nat.multiplicity_pow_sub_pow hpodd hlt6 hdiv6 hndiv6 hne
+  simp only [one_pow, Nat.multiplicity_prime_pow] at hlte
+  rw [hlte] at hdvd
+  exact pow_dvd_of_le_multiplicity (by omega)
+
+/-- Reading off a residue from a congruence. -/
+theorem mod_eq_of_cast_eq {a m n : ℕ} (h : (a : ZMod n) = (m : ZMod n)) (hm : m < n) :
+    a % n = m := by
+  rw [ZMod.natCast_eq_natCast_iff'] at h
+  rwa [Nat.mod_eq_of_lt hm] at h
+
+/-- An element of `ZMod (p^k)` whose image in `ZMod p` is nonzero is a unit. -/
+theorem isUnit_of_castHom_ne_zero {p k : ℕ} (hp : p.Prime) (hk : 0 < k) (x : ZMod (p ^ k))
+    (hx : ZMod.castHom (dvd_pow_self p hk.ne') (ZMod p) x ≠ 0) : IsUnit x := by
+  have : NeZero (p ^ k) := ⟨pow_ne_zero _ hp.ne_zero⟩
+  rw [← ZMod.natCast_zmod_val x, ZMod.isUnit_iff_coprime, Nat.coprime_pow_right_iff hk,
+    Nat.coprime_comm, hp.coprime_iff_not_dvd]
+  intro hd
+  apply hx
+  rw [← ZMod.natCast_zmod_val x, map_natCast, ZMod.natCast_eq_zero_iff]
+  exact hd
+
+theorem eq_zero_of_mul_eq_zero_left' {p k : ℕ} (hp : p.Prime) (hk : 0 < k) {a b : ZMod (p ^ k)}
+    (hab : a * b = 0) (ha : ZMod.castHom (dvd_pow_self p hk.ne') (ZMod p) a ≠ 0) : b = 0 := by
+  obtain ⟨u, rfl⟩ := isUnit_of_castHom_ne_zero hp hk a ha
+  simpa using congrArg (fun x => (↑u⁻¹ : ZMod (p ^ k)) * x) hab
+
+theorem natCast_ne_zero_of_lt {p m : ℕ} (hm0 : 0 < m) (hmp : m < p) : (m : ZMod p) ≠ 0 := by
+  rw [Ne, ZMod.natCast_eq_zero_iff]
+  intro h
+  exact absurd (Nat.le_of_dvd hm0 h) (by omega)
+
+/-- An element of order `6` modulo a power of a prime `p ≡ 1 (mod 6)` is a root of the sixth
+cyclotomic polynomial, and its cube is `-1`. -/
+theorem orderOf_eq_six_rel {p k : ℕ} (hp : p.Prime) (hp6 : p % 6 = 1) (hk : 0 < k)
+    (c : ZMod (p ^ k)) (hc : orderOf c = 6) : c ^ 2 = c - 1 ∧ c ^ 3 = -1 := by
+  have hp7 : 7 ≤ p := by have := hp.two_le; omega
+  set φ := ZMod.castHom (dvd_pow_self p hk.ne') (ZMod p)
+  obtain ⟨h6, hmin⟩ := (orderOf_eq_iff (by decide : 0 < 6)).mp hc
+  have h3 : c ^ 3 ≠ 1 := hmin 3 (by decide) (by decide)
+  have h2 : c ^ 2 ≠ 1 := hmin 2 (by decide) (by decide)
+  have two : (2 : ZMod p) ≠ 0 := by
+    exact_mod_cast natCast_ne_zero_of_lt (p := p) (m := 2) (by decide) (by omega)
+  have three : (3 : ZMod p) ≠ 0 := by
+    exact_mod_cast natCast_ne_zero_of_lt (p := p) (m := 3) (by decide) (by omega)
+  have hc3 : c ^ 3 = -1 := by
+    have hprod : (c ^ 3 - 1) * (c ^ 3 + 1) = 0 := by
+      have : (c ^ 3 - 1) * (c ^ 3 + 1) = c ^ 6 - 1 := by ring
+      rw [this, h6, sub_self]
+    by_cases hφ : φ (c ^ 3 - 1) = 0
+    · exfalso
+      have hφ1 : φ (c ^ 3) = 1 := by rw [map_sub, map_one, sub_eq_zero] at hφ; exact hφ
+      have : φ (c ^ 3 + 1) ≠ 0 := by
+        rw [map_add, hφ1, map_one]; norm_num; exact two
+      have := eq_zero_of_mul_eq_zero_left' hp hk (by rw [mul_comm]; exact hprod) this
+      exact h3 (sub_eq_zero.mp this)
+    · exact eq_neg_of_add_eq_zero_left (eq_zero_of_mul_eq_zero_left' hp hk hprod hφ)
+  refine ⟨?_, hc3⟩
+  have hprod : (c + 1) * (c ^ 2 - c + 1) = 0 := by
+    have : (c + 1) * (c ^ 2 - c + 1) = c ^ 3 + 1 := by ring
+    rw [this, hc3, neg_add_cancel]
+  by_cases hφ : φ (c + 1) = 0
+  · exfalso
+    have hφ1 : φ c = -1 := by rw [map_add, map_one] at hφ; exact eq_neg_of_add_eq_zero_left hφ
+    have : φ (c ^ 2 - c + 1) ≠ 0 := by
+      simp only [map_add, map_sub, map_pow, map_one, hφ1]; norm_num; exact three
+    have := eq_zero_of_mul_eq_zero_left' hp hk (by rw [mul_comm]; exact hprod) this
+    exact h2 (by rw [eq_neg_of_add_eq_zero_left this]; ring)
+  · have := eq_zero_of_mul_eq_zero_left' hp hk hprod hφ
+    linear_combination this
+
+/-- The repetend digit formula, multiplied out: `n r_s = c (c^s mod n) - (c^(s+1) mod n)`. -/
+theorem n_mul_digit (c s n : ℕ) (hn : 0 < n) :
+    (n : ℤ) * ((c ^ (s + 1) / n % c : ℕ) : ℤ) =
+      (c : ℤ) * ((c ^ s % n : ℕ) : ℤ) - ((c ^ (s + 1) % n : ℕ) : ℤ) := by
+  rw [digit_eq _ _ _ hn]
+  have h1 := Nat.div_add_mod (c * (c ^ s % n)) n
+  have h2 : c * (c ^ s % n) % n = c ^ (s + 1) % n := by
+    rw [Nat.mul_mod_mod, pow_succ, Nat.mul_comm]
+  rw [h2] at h1
+  have h3 : ((n * (c * (c ^ s % n) / n) + c ^ (s + 1) % n : ℕ) : ℤ) =
+      ((c * (c ^ s % n) : ℕ) : ℤ) := by
+    rw [h1]
+  simp only [Nat.cast_add, Nat.cast_mul] at h3
+  linarith
+
+end RepetendTableClosed
+
+open RepetendTableClosed
+
+/-- **Elements of order two modulo $n$.** For every $n \ge 1$, the number of elements of
+multiplicative order $2$ in $(\mathbb{Z}/n\mathbb{Z})^\times$ is $2^k - 1$ for some natural
+number $k$.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Corollary 6 (`integers-2025-A26-cor-6`). -/
+theorem card_orderOf_eq_two_eq_two_pow_sub_one (n : ℕ) [NeZero n] :
+    ∃ k : ℕ, (Finset.univ.filter fun u : (ZMod n)ˣ => orderOf u = 2).card = 2 ^ k - 1 := by
+  classical
+  let H : Subgroup (ZMod n)ˣ := (powMonoidHom 2 : (ZMod n)ˣ →* (ZMod n)ˣ).ker
+  have hmem (u : (ZMod n)ˣ) : u ∈ H ↔ u ^ 2 = 1 := by simp [H]
+  have h2 : IsPGroup 2 H := fun g => ⟨1, Subtype.ext (by simpa using (hmem g).mp g.2)⟩
+  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  obtain ⟨k, hk⟩ := IsPGroup.iff_card.mp h2
+  refine ⟨k, ?_⟩
+  have hset : (Finset.univ.filter fun u : (ZMod n)ˣ => orderOf u = 2) =
+      (Finset.univ.filter fun u : (ZMod n)ˣ => u ∈ H).erase 1 := by
+    ext u
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, hmem]
+    constructor
+    · intro h
+      refine ⟨fun h1 => by simp [h1] at h, h ▸ pow_orderOf_eq_one u⟩
+    · rintro ⟨h1, h2⟩
+      exact orderOf_eq_prime h2 h1
+  rw [hset, Finset.card_erase_of_mem (by simp [hmem]), ← hk, Nat.card_eq_fintype_card,
+    ← Fintype.card_subtype]
+
+set_option linter.unusedVariables false in
+/-- **Block sums of a repetend.** Let $B \ge 2$, $N$, $x < N$, $d \ge 1$ and $k \ge 1$ be natural
+numbers, and let $a_i = \lfloor xB^{i+1}/N \rfloor \bmod B$ be the $i$-th base-$B$ digit of $x/N$.
+Suppose $a_{i+dk} = a_i$ for every natural number $i$. Let
+$S = \sum_{j<d} \sum_{i<k} a_{jk+i} B^{k-1-i}$ be the sum of the first $d$ blocks of $k$ digits,
+each read as a base-$B$ number, and let $R = \sum_{j<d} (xB^{jk} \bmod N)$. Then
+$SN = R(B^k - 1)$, and if $B^k - 1$ is coprime to $N$, then $B^k - 1$ divides $S$.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Theorem 9 (`integers-2025-A26-thm-9`). -/
+theorem repetend_block_sum_eq (B N x d k : ℕ) (hB : 2 ≤ B) (hx : x < N) (hd : 0 < d)
+    (hk : 0 < k)
+    (hper : ∀ i, x * B ^ (i + d * k + 1) / N % B = x * B ^ (i + 1) / N % B) :
+    let a : ℕ → ℕ := fun i => x * B ^ (i + 1) / N % B
+    let S := ∑ j ∈ Finset.range d, ∑ i ∈ Finset.range k, a (j * k + i) * B ^ (k - 1 - i)
+    let R := ∑ j ∈ Finset.range d, x * B ^ (j * k) % N
+    S * N = R * (B ^ k - 1) ∧ (Nat.Coprime (B ^ k - 1) N → B ^ k - 1 ∣ S) := by
+  intro a S R
+  have hN : 0 < N := by omega
+  set c : ℕ → ℕ := fun m => x * B ^ m % N with hc
+  have hc0 : c 0 = x := by simp [hc, Nat.mod_eq_of_lt hx]
+  -- The remainder after one full period is the starting remainder.
+  have hcP : c (d * k) = c 0 := by
+    have e1 := block_step B N x hN 0 N
+    have e2 := block_step B N x hN (d * k) N
+    have hD : ∑ i ∈ Finset.range N, x * B ^ (0 + i + 1) / N % B * B ^ (N - 1 - i) =
+        ∑ i ∈ Finset.range N, x * B ^ (d * k + i + 1) / N % B * B ^ (N - 1 - i) := by
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [show d * k + i + 1 = i + d * k + 1 by ring, hper, Nat.zero_add]
+    rw [hD] at e1
+    have hlt1 : x * B ^ (0 + N) % N < N := Nat.mod_lt _ hN
+    have hlt2 : x * B ^ (d * k + N) % N < N := Nat.mod_lt _ hN
+    have hBN : N < B ^ N := Nat.lt_pow_self (by omega)
+    simp only [hc]
+    rw [pow_zero, Nat.mul_one] at e1
+    rw [pow_zero, Nat.mul_one]
+    set P := B ^ N
+    set D := ∑ i ∈ Finset.range N, x * B ^ (d * k + i + 1) / N % B * B ^ (N - 1 - i)
+    set u := x % N
+    set v := x * B ^ (d * k) % N
+    rcases lt_trichotomy u v with h | h | h
+    · exfalso
+      have : P * u + P ≤ P * v := by nlinarith
+      omega
+    · exact h.symm
+    · exfalso
+      have : P * v + P ≤ P * u := by nlinarith
+      omega
+  -- Sum the one-block identities.
+  have hblock (j : ℕ) : B ^ k * c (j * k) =
+      N * ∑ i ∈ Finset.range k, a (j * k + i) * B ^ (k - 1 - i) + c ((j + 1) * k) := by
+    have := block_step B N x hN (j * k) k
+    simpa [a, hc, Nat.add_mul, Nat.add_assoc] using this
+  have hsum : B ^ k * R = N * S + ∑ j ∈ Finset.range d, c ((j + 1) * k) := by
+    change B ^ k * ∑ j ∈ Finset.range d, c (j * k) =
+      N * ∑ j ∈ Finset.range d, ∑ i ∈ Finset.range k, a (j * k + i) * B ^ (k - 1 - i) + _
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun j _ => hblock j
+  have hshift : ∑ j ∈ Finset.range d, c ((j + 1) * k) = R := by
+    have h1 := Finset.sum_range_succ' (fun j => c (j * k)) d
+    have h2 := Finset.sum_range_succ (fun j => c (j * k)) d
+    simp only [Nat.zero_mul] at h1
+    change ∑ j ∈ Finset.range d, c ((j + 1) * k) = ∑ j ∈ Finset.range d, c (j * k)
+    rw [hcP] at h2
+    omega
+  rw [hshift] at hsum
+  have hSN : S * N = R * (B ^ k - 1) := by
+    rw [Nat.mul_sub_one, Nat.mul_comm R, Nat.mul_comm S N]; omega
+  refine ⟨hSN, fun hcop => ?_⟩
+  exact hcop.dvd_of_dvd_mul_right ⟨R, by rw [hSN, Nat.mul_comm]⟩
+
+set_option linter.unusedVariables false in
+/-- **Repetend digits are symmetric under inverse indices.** Let $n, b, x, j, j'$ be natural
+numbers and $L \ge 1$, and suppose $b$ has multiplicative order $L$ modulo $n$. For $y, c \ge 0$
+put $b_y = b^y \bmod n$ and $r_{y,c} = \lfloor b_y^{c+1}/n \rfloor \bmod b_y$, the $c$-th digit
+of $1/n$ in base $b_y$. If $\gcd(j, L) = 1$ and $j j' \equiv 1 \pmod L$, then
+$r_{xj, j'} = r_{x, j}$.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Lemma 6 (`integers-2025-A26-lem-6`). -/
+theorem repetend_digit_pow_mul_eq_of_mul_modEq_one (n b L x j j' : ℕ) (hL : 0 < L)
+    (hb : orderOf (b : ZMod n) = L) (hj : Nat.Coprime j L) (hjj : j * j' ≡ 1 [MOD L]) :
+    (b ^ (x * j) % n) ^ (j' + 1) / n % (b ^ (x * j) % n) =
+      (b ^ x % n) ^ (j + 1) / n % (b ^ x % n) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  rw [digit_eq _ _ _ hn, digit_eq _ _ _ hn, ← Nat.pow_mod, ← Nat.pow_mod, ← pow_mul, ← pow_mul,
+    pow_mod_eq_pow_mod_of_modEq hL hb (show x * j * j' ≡ x [MOD L] by
+      simpa [Nat.mul_assoc] using hjj.mul_left x), Nat.mul_comm]
+
+/-- **The last column pairs a base with its inverse.** Let $n$ and $L \ge 1$ be natural numbers
+and let $b < n$ have multiplicative order $L$ modulo $n$. Put $b' = b^{L-1} \bmod n$, the inverse
+of $b$ modulo $n$. Then $b$ and $b'$ have the same digit in column $L - 1$:
+$\lfloor b'^{L}/n \rfloor \bmod b' = \lfloor b^{L}/n \rfloor \bmod b$.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Theorem 2 (`integers-2025-A26-thm-2`). -/
+theorem repetend_last_column_inv_eq (n L b : ℕ) (hL : 0 < L) (hbn : b < n)
+    (hb : orderOf (b : ZMod n) = L) :
+    (b ^ (L - 1) % n) ^ (L - 1 + 1) / n % (b ^ (L - 1) % n) = b ^ (L - 1 + 1) / n % b := by
+  have hn : 0 < n := by omega
+  have hsq : (L - 1) * (L - 1) ≡ 1 [MOD L] := by
+    obtain ⟨m, rfl⟩ : ∃ m, L = m + 1 := ⟨L - 1, by omega⟩
+    rw [Nat.add_sub_cancel, ← ZMod.natCast_eq_natCast_iff]
+    have : ((m : ℕ) : ZMod (m + 1)) = -1 := by
+      rw [eq_neg_iff_add_eq_zero]; exact_mod_cast ZMod.natCast_self (m + 1)
+    push_cast [this]; ring
+  rw [digit_eq _ _ _ hn, digit_eq _ _ _ hn, ← Nat.pow_mod, ← pow_mul,
+    pow_mod_eq_pow_mod_of_modEq hL hb (show (L - 1) * (L - 1) ≡ 1 [MOD L] from hsq), pow_one,
+    Nat.mod_eq_of_lt hbn, Nat.mul_comm]
+
+/-- **Powers of a base of order $6p^j$ modulo $p^j$ depend only on the exponent modulo $6$.** Let
+$p$ be a prime, let $i$ and $j$ be natural numbers with $j \ge 1$ and $i \ge 2j$, and let $b$ be a
+natural number whose multiplicative order modulo $p^i$ is $6p^j$. If $y$ and $s$ are natural
+numbers with $y \equiv s \pmod 6$, then $b^y \equiv b^s \pmod{p^j}$.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Lemma 10 (`integers-2025-A26-lem-10`). -/
+theorem pow_modEq_pow_of_modEq_six (p i j b y s : ℕ) (hp : p.Prime) (hj : 0 < j)
+    (hij : 2 * j ≤ i) (hb : orderOf (b : ZMod (p ^ i)) = 6 * p ^ j) (hys : y ≡ s [MOD 6]) :
+    b ^ y ≡ b ^ s [MOD p ^ j] := by
+  have h6 := pow_dvd_pow_six_sub_one p i j b hp hj hij hb
+  have hb6 : b ^ 6 ≡ 1 [MOD p ^ j] := by
+    have h1 : 1 ≤ b ^ 6 := by
+      rcases Nat.eq_zero_or_pos b with rfl | h
+      · exfalso
+        have hi : 0 < i := by omega
+        have : Fact (1 < p ^ i) := ⟨Nat.one_lt_pow hi.ne' hp.one_lt⟩
+        have := hp.pos
+        simp at hb
+        omega
+      · exact Nat.one_le_pow _ _ h
+    exact (Nat.modEq_iff_dvd' h1).mpr h6 |>.symm
+  have key (y : ℕ) : b ^ y ≡ b ^ (y % 6) [MOD p ^ j] := by
+    conv_lhs => rw [← Nat.mod_add_div y 6, pow_add, pow_mul]
+    simpa using (Nat.ModEq.mul_left (b ^ (y % 6)) (hb6.pow (y / 6)))
+  exact (key y).trans (hys ▸ (key s).symm)
+
+/-- **Relations among the powers $B^{zp^j} \bmod p^i$ for a base of order $6p^j$.** Let $p$ be a
+prime with $p \equiv 1 \pmod 6$, let $i$ and $j$ be natural numbers, put $n = p^i$ and $Q = p^j$,
+and let $B$ be a natural number whose multiplicative order modulo $n$ is $6Q$. Write
+$B_z = B^z \bmod n$. Then $B_{2Q} = B_Q - 1$, $B_{4Q} = B_{5Q} - 1$, $B_Q + B_{5Q} = n + 1$ and
+$B_{3Q} = n - 1$; moreover $Q^2 \equiv Q \pmod{6Q}$.
+
+Since $B^{6Q} \equiv 1 \pmod n$, the residues $B_{5Q}$ and $B_{4Q}$ are those of $B^{-Q}$ and
+$B^{-2Q}$. The paper assumes $j \ge 1$ and $i \ge 2j$; these are not needed here.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Lemma 13 (`integers-2025-A26-lem-13`). -/
+theorem pow_mod_relations_of_orderOf_eq_six_mul (p i j B : ℕ) (hp : p.Prime)
+    (hp6 : p % 6 = 1)
+    (hB : orderOf (B : ZMod (p ^ i)) = 6 * p ^ j) :
+    let n := p ^ i
+    let Q := p ^ j
+    B ^ (2 * Q) % n = B ^ Q % n - 1 ∧ B ^ (4 * Q) % n = B ^ (5 * Q) % n - 1 ∧
+      B ^ Q % n + B ^ (5 * Q) % n = n + 1 ∧ B ^ (3 * Q) % n = n - 1 ∧ Q ^ 2 ≡ Q [MOD 6 * Q] := by
+  intro n Q
+  have hQ : 0 < Q := pow_pos hp.pos j
+  have hQ6 : Q % 6 = 1 := by simp only [Q, Nat.pow_mod, hp6, one_pow, Nat.one_mod]
+  -- The last relation is pure arithmetic.
+  have hlast : Q ^ 2 ≡ Q [MOD 6 * Q] := by
+    have hle : Q ≤ Q ^ 2 := by nlinarith
+    refine ((Nat.modEq_iff_dvd' hle).mpr ?_).symm
+    have : Q ^ 2 - Q = Q * (Q - 1) := by rw [Nat.mul_sub_one, sq]
+    rw [this, Nat.mul_comm 6 Q]
+    exact Nat.mul_dvd_mul_left Q (by omega)
+  have hi : 0 < i := by
+    rcases Nat.eq_zero_or_pos i with rfl | h
+    · exfalso
+      have : Subsingleton (ZMod (p ^ 0)) := by rw [pow_zero]; infer_instance
+      have : orderOf (B : ZMod (p ^ 0)) = 1 := by
+        rw [orderOf_eq_one_iff]; exact Subsingleton.elim _ _
+      omega
+    · exact h
+  have hn1 : 1 < n := Nat.one_lt_pow hi.ne' hp.one_lt
+  have : Fact (1 < n) := ⟨hn1⟩
+  have hn7 : 7 ≤ n := by
+    have := hp.two_le
+    have : p ≤ n := Nat.le_self_pow hi.ne' p
+    omega
+  set C : ZMod n := (B : ZMod n) ^ Q with hCdef
+  have hCord : orderOf C = 6 := by
+    rw [hCdef, orderOf_pow_of_dvd (pow_ne_zero _ hp.ne_zero) (by rw [hB]; exact dvd_mul_left _ _),
+      hB, Nat.mul_div_cancel _ hQ]
+  obtain ⟨hC2, hC3⟩ := orderOf_eq_six_rel hp hp6 hi C hCord
+  have hCunit : IsUnit C := (orderOf_pos_iff.mp (by rw [hCord]; norm_num)).isUnit
+  have hcast (m : ℕ) : ((B ^ (m * Q) : ℕ) : ZMod n) = C ^ m := by
+    rw [Nat.cast_pow, hCdef, ← pow_mul, Nat.mul_comm]
+  have hne (m : ℕ) : B ^ (m * Q) % n ≠ 0 := by
+    intro h
+    have : ((B ^ (m * Q) : ℕ) : ZMod n) = 0 := by rw [← ZMod.natCast_mod, h, Nat.cast_zero]
+    rw [hcast] at this
+    exact (hCunit.pow m).ne_zero this
+  have hlt (m : ℕ) : B ^ (m * Q) % n < n := Nat.mod_lt _ (by omega)
+  have hval (m : ℕ) : ((B ^ (m * Q) % n : ℕ) : ZMod n) = C ^ m := by
+    rw [ZMod.natCast_mod, hcast]
+  have hC4 : C ^ 4 = -C := by linear_combination C * hC3
+  have hC5 : C ^ 5 = 1 - C := by linear_combination C ^ 2 * hC3 - hC2
+  have h1 := hne 1; have h2 := hne 2; have h3 := hne 3; have h4 := hne 4; have h5 := hne 5
+  have l1 := hlt 1; have l5 := hlt 5
+  simp only [one_mul] at h1 l1 ⊢
+  refine ⟨?_, ?_, ?_, ?_, hlast⟩
+  · apply mod_eq_of_cast_eq _ (by omega)
+    have v1 := hval 1
+    rw [one_mul] at v1
+    rw [hcast 2, Nat.cast_sub (by omega), v1, pow_one, Nat.cast_one, hC2]
+  · apply mod_eq_of_cast_eq _ (by omega)
+    rw [hcast 4, Nat.cast_sub (by omega), hval 5, Nat.cast_one, hC4, hC5]; ring
+  · have hsum : (((B ^ Q % n + B ^ (5 * Q) % n) : ℕ) : ZMod n) = ((n + 1 : ℕ) : ZMod n) := by
+      push_cast
+      have v1 := hval 1
+      rw [one_mul] at v1
+      rw [v1, hval 5, ZMod.natCast_self, hC5]; ring
+    rw [ZMod.natCast_eq_natCast_iff'] at hsum
+    have hm : (n + 1) % n = 1 := by rw [Nat.add_mod_left, Nat.mod_eq_of_lt hn1]
+    rw [hm] at hsum
+    rcases Nat.lt_or_ge (B ^ Q % n + B ^ (5 * Q) % n) n with h | h
+    · rw [Nat.mod_eq_of_lt h] at hsum; omega
+    · rw [Nat.mod_eq_sub_mod h, Nat.mod_eq_of_lt (by omega)] at hsum; omega
+  · apply mod_eq_of_cast_eq _ (by omega)
+    rw [hcast 3, Nat.cast_sub (by omega), ZMod.natCast_self, hC3, Nat.cast_one, zero_sub]
+
+/-- **Digit differences for a base of order $6p^j$ modulo $p^i$.** Let $p$ be a prime with
+$p \equiv 1 \pmod 6$, let $i$ and $j$ be natural numbers, and put $n = p^i$ and $Q = p^j$. Let
+$B < n$ be a natural number whose multiplicative order modulo $n$ is $6Q$, let $f \in \{1, -1\}$,
+and let $d$ and $e$ be natural numbers with $d \equiv 2fQ \pmod{6Q}$ and $e \equiv fQ \pmod{6Q}$.
+For natural $s$ write $r_s = \lfloor B^{s+1}/n \rfloor \bmod B$ for the $s$-th base-$B$ digit of
+$1/n$, and put $D = n(r_e - r_d)$. Then $D = B + (B^{d+1} \bmod n) - (B^{e+1} \bmod n)$, and
+$D = 0$ or $D = n$.
+
+The statement is made for all natural numbers $i$ and $j$.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Lemma 14 (`integers-2025-A26-lem-14`). -/
+theorem repetend_digit_sub_mem_zero_n (p i j B d e : ℕ) (f : ℤ) (hp : p.Prime)
+    (hp6 : p % 6 = 1)
+    (hBn : B < p ^ i) (hB : orderOf (B : ZMod (p ^ i)) = 6 * p ^ j) (hf : f = 1 ∨ f = -1)
+    (hd : (d : ℤ) ≡ 2 * f * p ^ j [ZMOD 6 * p ^ j]) (he : (e : ℤ) ≡ f * p ^ j [ZMOD 6 * p ^ j]) :
+    let n := p ^ i
+    let D : ℤ := (n : ℤ) * (((B ^ (e + 1) / n % B : ℕ) : ℤ) - (B ^ (d + 1) / n % B : ℕ))
+    D = B + (B ^ (d + 1) % n : ℕ) - (B ^ (e + 1) % n : ℕ) ∧ (D = 0 ∨ D = n) := by
+  intro n D
+  obtain ⟨r2, r4, r15, -, -⟩ := pow_mod_relations_of_orderOf_eq_six_mul p i j B hp hp6 hB
+  have hn_def : n = p ^ i := rfl
+  rw [← hn_def] at r2 r4 r15 hBn
+  set Q := p ^ j with hQdef
+  have hQ : 0 < Q := pow_pos hp.pos j
+  have hn : 0 < n := by omega
+  have hL : 0 < 6 * Q := by omega
+  have l1 := Nat.mod_lt (B ^ Q) hn
+  have l5 := Nat.mod_lt (B ^ (5 * Q)) hn
+  -- The two residues `B^e mod n` and `B^d mod n` differ by one.
+  have hed : ((B ^ e % n : ℕ) : ℤ) = ((B ^ d % n : ℕ) : ℤ) + 1 := by
+    rcases hf with rfl | rfl
+    · have he' : e ≡ Q [MOD 6 * Q] :=
+        Int.natCast_modEq_iff.mp (by rw [hQdef]; push_cast; simpa using he)
+      have hd' : d ≡ 2 * Q [MOD 6 * Q] :=
+        Int.natCast_modEq_iff.mp (by rw [hQdef]; push_cast; simpa using hd)
+      rw [pow_mod_eq_pow_mod_of_modEq hL hB he', pow_mod_eq_pow_mod_of_modEq hL hB hd', r2]
+      simp only [← hn_def] at *
+      omega
+    · have he' : e ≡ 5 * Q [MOD 6 * Q] := by
+        apply Int.natCast_modEq_iff.mp
+        refine he.trans ?_
+        rw [Int.modEq_iff_dvd]; exact ⟨1, by rw [hQdef]; push_cast; ring⟩
+      have hd' : d ≡ 4 * Q [MOD 6 * Q] := by
+        apply Int.natCast_modEq_iff.mp
+        refine hd.trans ?_
+        rw [Int.modEq_iff_dvd]; exact ⟨1, by rw [hQdef]; push_cast; ring⟩
+      rw [pow_mod_eq_pow_mod_of_modEq hL hB he', pow_mod_eq_pow_mod_of_modEq hL hB hd', r4]
+      simp only [← hn_def] at *
+      omega
+  have hD : D = B + (B ^ (d + 1) % n : ℕ) - (B ^ (e + 1) % n : ℕ) := by
+    simp only [D, mul_sub, n_mul_digit _ _ _ hn, hed]
+    ring
+  refine ⟨hD, ?_⟩
+  have a1 := Nat.mod_lt (B ^ (d + 1)) hn
+  have a2 := Nat.mod_lt (B ^ (e + 1)) hn
+  set k : ℤ := ((B ^ (e + 1) / n % B : ℕ) : ℤ) - (B ^ (d + 1) / n % B : ℕ)
+  have hlo : -(n : ℤ) < n * k := by
+    change -(n : ℤ) < D; rw [hD]; omega
+  have hhi : (n : ℤ) * k < 2 * n := by
+    change D < 2 * (n : ℤ); rw [hD]; omega
+  have hn' : (0 : ℤ) < n := by exact_mod_cast hn
+  have k0 : 0 ≤ k := by
+    by_contra h; push Not at h
+    have : (n : ℤ) * k ≤ -n := by nlinarith
+    omega
+  have k1 : k ≤ 1 := by
+    by_contra h; push Not at h
+    have : 2 * (n : ℤ) ≤ n * k := by nlinarith
+    omega
+  change (n : ℤ) * k = 0 ∨ (n : ℤ) * k = n
+  rcases (show k = 0 ∨ k = 1 by omega) with h | h <;> simp [h]
+
+/-- **Half-period symmetry of the repetend of $1/n$.** Let $n$ be a natural number whose unit
+group $(\mathbb{Z}/n\mathbb{Z})^\times$ is cyclic, let $L > 0$ be even, and let $b < n$ be a
+natural number whose multiplicative order modulo $n$ is $L$. For natural numbers $m$ write
+$b_m = b^m \bmod n$ and $r_m = \lfloor b^{m+1}/n \rfloor \bmod b$, the $m$-th base-$b$ digit of
+$1/n$. Then for every natural number $j$ we have $b_{j+L/2} = n - b_j$ and
+$r_j + r_{j+L/2} = r_{L/2}$.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Lemma 29 (`integers-2025-A26-lem-29`). -/
+theorem pow_add_half_mod_eq_and_digit_add (n L b j : ℕ) [IsCyclic (ZMod n)ˣ]
+    (hL : Even L) (hL0 : 0 < L) (hbn : b < n) (hb : orderOf (b : ZMod n) = L) :
+    b ^ (j + L / 2) % n = n - b ^ j % n ∧
+      b ^ (j + 1) / n % b + b ^ (j + L / 2 + 1) / n % b = b ^ (L / 2 + 1) / n % b := by
+  classical
+  have hn : 0 < n := by omega
+  have : NeZero n := ⟨hn.ne'⟩
+  have hfin : IsOfFinOrder (b : ZMod n) := orderOf_pos_iff.mp (hb ▸ hL0)
+  obtain ⟨u, hu⟩ := hfin.isUnit
+  have hu_ord : orderOf u = L := by rw [← orderOf_units, hu, hb]
+  -- `n ≥ 3`, since `L ≥ 2`.
+  have hL2 : 2 ≤ L := by obtain ⟨m, hm⟩ := hL; omega
+  have hn3 : 2 < n := by
+    by_contra h
+    have hle := orderOf_le_card_univ (x := u)
+    rw [ZMod.card_units_eq_totient, hu_ord] at hle
+    interval_cases n <;> simp at hle <;> omega
+  have : Fact (1 < n) := ⟨by omega⟩
+  have : Fact (2 < n) := ⟨hn3⟩
+  -- The element `u ^ (L / 2)` has order two, so it is `-1`.
+  have hhalf : u ^ (L / 2) = -1 := by
+    have hh2 : (u ^ (L / 2)) ^ 2 = 1 := by
+      rw [← pow_mul, Nat.div_mul_cancel (even_iff_two_dvd.mp hL), ← hu_ord, pow_orderOf_eq_one]
+    have hh1 : u ^ (L / 2) ≠ 1 := by
+      intro h
+      have := orderOf_dvd_of_pow_eq_one h
+      rw [hu_ord] at this
+      have := Nat.le_of_dvd (by omega) this
+      omega
+    have hm1 : (-1 : (ZMod n)ˣ) ≠ 1 := by
+      intro h
+      have := congrArg Units.val h
+      simp only [Units.val_neg, Units.val_one] at this
+      exact ZMod.neg_one_ne_one this
+    by_contra hne
+    have hle := IsCyclic.card_pow_eq_one_le (α := (ZMod n)ˣ) (by norm_num : 0 < 2)
+    have hsub : ({1, -1, u ^ (L / 2)} : Finset (ZMod n)ˣ) ⊆
+        Finset.univ.filter fun a : (ZMod n)ˣ => a ^ 2 = 1 := by
+      intro a ha
+      simp only [Finset.mem_insert, Finset.mem_singleton] at ha
+      rcases ha with rfl | rfl | rfl <;> simp [hh2]
+    have := Finset.card_le_card hsub
+    rw [Finset.card_insert_of_notMem (by simp [hm1.symm, Ne.symm hh1]),
+      Finset.card_insert_of_notMem (by simp [Ne.symm hne]), Finset.card_singleton] at this
+    omega
+  have hcast (k : ℕ) : ((b ^ (k + L / 2) : ℕ) : ZMod n) = -((b ^ k : ℕ) : ZMod n) := by
+    push_cast
+    rw [← hu, pow_add, ← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, hhalf]
+    simp
+  have hne0 (k : ℕ) : b ^ k % n ≠ 0 := by
+    intro h
+    have : ((b ^ k : ℕ) : ZMod n) = 0 := by rw [← ZMod.natCast_mod, h, Nat.cast_zero]
+    push_cast at this
+    rw [← hu, ← Units.val_pow_eq_pow_val] at this
+    exact (Units.ne_zero _) this
+  have hmod (k : ℕ) : b ^ (k + L / 2) % n = n - b ^ k % n := by
+    have hlt := Nat.mod_lt (b ^ k) hn
+    have hpos := Nat.pos_of_ne_zero (hne0 k)
+    rw [← Nat.mod_eq_of_lt (show n - b ^ k % n < n by omega)]
+    rw [← ZMod.natCast_eq_natCast_iff', hcast, Nat.cast_sub hlt.le, ZMod.natCast_self,
+      ZMod.natCast_mod, zero_sub]
+  have hb1 : 1 ≤ b := by
+    have := hne0 1
+    rw [pow_one] at this
+    rcases Nat.eq_zero_or_pos b with rfl | h
+    · simp at this
+    · exact h
+  refine ⟨hmod j, ?_⟩
+  have h0 := hmod 0
+  rw [Nat.zero_add, pow_zero, Nat.mod_eq_of_lt (show 1 < n by omega)] at h0
+  rw [digit_eq _ _ _ hn, digit_eq _ _ _ hn, digit_eq _ _ _ hn, hmod j, h0]
+  have hlt := Nat.mod_lt (b ^ j) hn
+  rw [Nat.mul_sub, div_add_div_compl _ _ _ hn (Nat.mul_le_mul_left _ hlt.le)]
+  · rw [Nat.mul_sub_one]
+    symm
+    apply Nat.div_eq_of_lt_le
+    · rw [Nat.sub_one_mul]; omega
+    · rw [Nat.sub_add_cancel hb1]
+      have : b * n - b < b * n := by have := Nat.mul_le_mul_left b (show 1 ≤ n by omega); omega
+      omega
+  · intro h
+    apply hne0 (j + 1)
+    rw [pow_succ, Nat.mul_comm, ← Nat.mul_mod_mod]
+    exact h
+
+end
+
+end MetaMathlibExt
