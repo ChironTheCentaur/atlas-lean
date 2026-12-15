@@ -142,23 +142,17 @@ INTEGERS 25 (2025), Article A26. The `j`-th base-`B` digit of `m/n` is written
 
 `MetaMathlibExt.repetend_columns_ne_of_card_le_three` is proved in
 `MathlibExt.NumberTheory.RepetendTableClosed`.
+
+`MetaMathlibExt.long_division_remainders_erase_one_eq_small_bases` is proved in
+`MathlibExt.NumberTheory.RepetendTableClosed`.
+
+`MetaMathlibExt.card_orderOf_eq_totient_classification` is proved in
+`MathlibExt.NumberTheory.RepetendTableClosed`.
 -/
 
 namespace MetaMathlibExt
 
 @[expose] public section
-
-/-- **Moduli with exactly $\varphi(L)$ units of even order $L$.** Let $n \ge 1$ and let $L \ge 2$
-be even. If the number of elements of multiplicative order $L$ in
-$(\mathbb{Z}/n\mathbb{Z})^\times$ equals $\varphi(L)$, then either $n = 4$ and $L = 2$, or $n = tq$
-for some $t \in \{1, 2\}$ and some odd prime power $q$ with $L \mid \varphi(q)$.
-
-Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
-Article A26, Corollary 5 (`integers-2025-A26-cor-5`). -/
-public theorem_wanted card_orderOf_eq_totient_classification (L n : ℕ) [NeZero n] (hL0 : 0 < L)
-    (hE : (Finset.univ.filter fun u : (ZMod n)ˣ => orderOf u = L).card = L.totient) (hL : 2 ∣ L) :
-    (n = 4 ∧ L = 2) ∨
-      ∃ t q : ℕ, (t = 1 ∨ t = 2) ∧ n = t * q ∧ Odd q ∧ IsPrimePow q ∧ L ∣ q.totient
 
 /-- **Sign balance for differences of shifted linear residues.** Let $p$ be prime, $j \ge 1$ and
 $Q = p^j$. Let $g_1, g_2, f_1, f_2$ be natural numbers with $g_1, g_2 < Q$ and $f_1 \le f_2 < Q$
@@ -182,20 +176,6 @@ public theorem_wanted sign_balance_shifted_linear_residues (p j : ℕ) (hp : p.P
       (f₁ % p = 0 ∨ f₁ % p = f₂ % p →
         ((Finset.Icc 1 (p ^ j - 1)).filter (fun z => ¬ p ∣ z ∧ 0 < d z)).card =
           ((Finset.Icc 1 (p ^ j - 1)).filter (fun z => ¬ p ∣ z ∧ d z < 0)).card)
-
-/-- **Long-division remainders and small bases of prime order.** Let $n$ and $L$ be primes and
-let $b$ be a natural number of multiplicative order $L$ modulo $n$. Suppose $m = 1$, or
-$2 \le m \le n - 1$ and $m$ has multiplicative order $L$ modulo $n$. Then removing $1$ from the
-set of remainders $\{m b^j \bmod n : 0 \le j < L\}$ leaves exactly the set of integers $a$ with
-$2 \le a \le n - 1$ whose multiplicative order modulo $n$ is $L$.
-
-Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
-Article A26, Corollary 2 (`integers-2025-A26-cor-2`). -/
-public theorem_wanted long_division_remainders_erase_one_eq_small_bases (n L b m : ℕ)
-    (hn : n.Prime) (hL : L.Prime) (hb : orderOf (b : ZMod n) = L)
-    (hm : m = 1 ∨ (m ∈ Finset.Icc 2 (n - 1) ∧ orderOf (m : ZMod n) = L)) :
-    ((Finset.range L).image fun j => m * b ^ j % n).erase 1 =
-      (Finset.Icc 2 (n - 1)).filter fun a : ℕ => orderOf (a : ZMod n) = L
 
 /-- **Units modulo $L$ whose square is not $1$.** Let $L \ge 1$, let $e$ be the exponent of $2$
 in $L$ and let $f$ be the number of distinct odd prime factors of $L$. Then the number of

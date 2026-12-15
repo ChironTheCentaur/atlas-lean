@@ -159,3 +159,17 @@ info: 'MetaMathlibExt.repetend_columns_ne_of_card_le_three' depends on axioms: [
 -/
 #guard_msgs in
 #print axioms repetend_columns_ne_of_card_le_three
+
+/--
+info: 'MetaMathlibExt.long_division_remainders_erase_one_eq_small_bases' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms long_division_remainders_erase_one_eq_small_bases
+
+/--
+info: 'MetaMathlibExt.card_orderOf_eq_totient_classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms card_orderOf_eq_totient_classification

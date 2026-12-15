@@ -24,6 +24,7 @@ public import MathlibExt.NumberTheory.RepetendTable.TwoRowColumns
 public import MathlibExt.NumberTheory.RepetendTable.LastDigit
 public import MathlibExt.NumberTheory.RepetendTable.OrderCount
 public import Mathlib.RingTheory.ZMod.UnitsCyclic
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Tactic
 
 /-!
@@ -3006,6 +3007,237 @@ theorem repetend_columns_ne_of_card_le_three (n L : ℕ) :
       exact repetend_columns_ne_of_three_pow_of_six k t hk ht i hi j hj hij
     · have := order_six_cols_ne p k t hp hp6 hk ht i hi j hj hij
       rwa [mul_comm t (p ^ k)] at this
+
+/-- **Long-division remainders and small bases of prime order.** Let $n$ and $L$ be primes and
+let $b$ be a natural number of multiplicative order $L$ modulo $n$. Suppose $m = 1$, or
+$2 \le m \le n - 1$ and $m$ has multiplicative order $L$ modulo $n$. Then removing $1$ from the
+set of remainders $\{m b^j \bmod n : 0 \le j < L\}$ leaves exactly the set of integers $a$ with
+$2 \le a \le n - 1$ whose multiplicative order modulo $n$ is $L$.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Corollary 2 (`integers-2025-A26-cor-2`). -/
+theorem long_division_remainders_erase_one_eq_small_bases (n L b m : ℕ)
+    (hn : n.Prime) (hL : L.Prime) (hb : orderOf (b : ZMod n) = L)
+    (hm : m = 1 ∨ (m ∈ Finset.Icc 2 (n - 1) ∧ orderOf (m : ZMod n) = L)) :
+    ((Finset.range L).image fun j => m * b ^ j % n).erase 1 =
+      (Finset.Icc 2 (n - 1)).filter fun a : ℕ => orderOf (a : ZMod n) = L := by
+  have : Fact n.Prime := ⟨hn⟩
+  have hn2 := hn.two_le
+  have hL0 : 0 < L := hL.pos
+  have hbL : (b : ZMod n) ^ L = 1 := by rw [← hb]; exact pow_orderOf_eq_one _
+  have hmL : (m : ZMod n) ^ L = 1 := by
+    rcases hm with rfl | ⟨-, hmo⟩
+    · simp
+    · rw [← hmo]; exact pow_orderOf_eq_one _
+  have hm0 : (m : ZMod n) ≠ 0 := by
+    intro h
+    rw [h, zero_pow hL0.ne'] at hmL
+    exact zero_ne_one hmL
+  have hcast : ∀ a : ℕ, a < n → ((a : ZMod n) = 1 ↔ a = 1) := by
+    intro a ha
+    rw [← Nat.cast_one, ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt ha,
+      Nat.mod_eq_of_lt (by omega)]
+  ext a
+  simp only [Finset.mem_erase, Finset.mem_image, Finset.mem_range, Finset.mem_filter,
+    Finset.mem_Icc]
+  constructor
+  · rintro ⟨ha1, j, hj, rfl⟩
+    have hz : ((m * b ^ j % n : ℕ) : ZMod n) = (m : ZMod n) * (b : ZMod n) ^ j := by
+      rw [ZMod.natCast_mod]; push_cast; ring
+    have hlt : m * b ^ j % n < n := Nat.mod_lt _ (by omega)
+    have hpow : ((m * b ^ j % n : ℕ) : ZMod n) ^ L = 1 := by
+      rw [hz, mul_pow, ← pow_mul, mul_comm j L, pow_mul, hbL, one_pow, hmL, one_mul]
+    have hne0 : m * b ^ j % n ≠ 0 := by
+      intro h0
+      have : ((m * b ^ j % n : ℕ) : ZMod n) = 0 := by rw [h0, Nat.cast_zero]
+      rw [this, zero_pow hL0.ne'] at hpow
+      exact zero_ne_one hpow
+    refine ⟨⟨by omega, by omega⟩, ?_⟩
+    have hd := orderOf_dvd_of_pow_eq_one hpow
+    rcases (Nat.dvd_prime hL).mp hd with h1 | h1
+    · exact absurd ((hcast _ hlt).mp (orderOf_eq_one_iff.mp h1)) ha1
+    · exact h1
+  · rintro ⟨⟨ha2, han⟩, hao⟩
+    have halt : a < n := by omega
+    refine ⟨by omega, ?_⟩
+    have hprim : IsPrimitiveRoot (b : ZMod n) L := hb ▸ IsPrimitiveRoot.orderOf _
+    have haL : (a : ZMod n) ^ L = 1 := by rw [← hao]; exact pow_orderOf_eq_one _
+    have hξ : ((a : ZMod n) / m) ^ L = 1 := by rw [div_pow, haL, hmL, div_one]
+    have : NeZero L := ⟨hL0.ne'⟩
+    obtain ⟨j, hj, hbj⟩ := hprim.eq_pow_of_pow_eq_one hξ
+    refine ⟨j, hj, ?_⟩
+    have hz : ((m * b ^ j % n : ℕ) : ZMod n) = (a : ZMod n) := by
+      rw [ZMod.natCast_mod]; push_cast
+      rw [hbj, mul_div_cancel₀ _ hm0]
+    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_mod, Nat.mod_eq_of_lt halt] at hz
+    exact hz
+
+namespace RepetendTableClosed
+
+/-- A power of an element of even order `L` that is a non-trivial involution is `x ^ (L / 2)`. -/
+theorem pow_eq_half_of_sq_eq_one {G : Type*} [Group G] {x : G} {L a : ℕ} (hL : 0 < L)
+    (hx : orderOf x = L) (h2 : (x ^ a) ^ 2 = 1) (h1 : x ^ a ≠ 1) : 2 * (a % L) = L := by
+  have hxa : x ^ a = x ^ (a % L) := by
+    rw [← hx, pow_mod_orderOf]
+  rw [hxa, ← pow_mul] at h2
+  rw [hxa] at h1
+  have hd := orderOf_dvd_of_pow_eq_one h2
+  rw [hx] at hd
+  have hlt : a % L < L := Nat.mod_lt _ hL
+  have h0 : a % L ≠ 0 := by intro h; rw [h, pow_zero] at h1; exact h1 rfl
+  obtain ⟨c, hc⟩ := hd
+  have : c = 1 := by
+    rcases c with _ | _ | c
+    · omega
+    · rfl
+    · nlinarith
+  subst this; omega
+
+/-- Of two distinct non-trivial involutions, one is not a power of `x`. -/
+theorem exists_involution_not_pow {G : Type*} [Group G] (x f₁ f₂ : G) {L : ℕ} (hL : 0 < L)
+    (hx : orderOf x = L) (h1 : f₁ ≠ 1) (h2 : f₂ ≠ 1) (h12 : f₁ ≠ f₂) (s1 : f₁ ^ 2 = 1)
+    (s2 : f₂ ^ 2 = 1) : ∃ f : G, f ^ 2 = 1 ∧ ∀ k : ℕ, f ≠ x ^ k := by
+  by_contra hno
+  push Not at hno
+  obtain ⟨a, ha⟩ := hno f₁ s1
+  obtain ⟨b, hb⟩ := hno f₂ s2
+  have ea := pow_eq_half_of_sq_eq_one hL hx (ha ▸ s1) (ha ▸ h1)
+  have eb := pow_eq_half_of_sq_eq_one hL hx (hb ▸ s2) (hb ▸ h2)
+  apply h12
+  rw [ha, hb, ← pow_mod_orderOf, ← pow_mod_orderOf x b, hx]
+  congr 1; omega
+
+/-- An involution `f` that is not a power of an element `x` of even order `L` doubles the number
+of elements of order `L`: both `x ^ i` and `f x ^ i` (`i` prime to `L`) have order `L`. -/
+theorem two_mul_totient_le_card_orderOf {G : Type*} [CommGroup G] [Fintype G] (x f : G) {L : ℕ}
+    (hL : 0 < L) (hL2 : 2 ∣ L) (hx : orderOf x = L) (hf : f ^ 2 = 1)
+    (hfx : ∀ k : ℕ, f ≠ x ^ k) :
+    2 * L.totient ≤ (Finset.univ.filter fun u : G => orderOf u = L).card := by
+  classical
+  set A := ((Finset.range L).filter L.Coprime).image fun i => x ^ i with hA
+  have hinj : Set.InjOn (fun i => x ^ i) ↑((Finset.range L).filter L.Coprime) := by
+    intro i hi j hj h
+    simp only [Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq] at hi hj
+    have := pow_injOn_Iio_orderOf (x := x) (by rw [hx]; exact hi.1) (by rw [hx]; exact hj.1) h
+    exact this
+  have hcardA : A.card = L.totient := by
+    rw [hA, Finset.card_image_of_injOn hinj, Nat.totient]
+  have hfL : f ^ L = 1 := by
+    obtain ⟨c, hc⟩ := hL2
+    rw [hc, pow_mul, hf, one_pow]
+  have hxL : x ^ L = 1 := by rw [← hx]; exact pow_orderOf_eq_one x
+  have hordA : ∀ i, L.Coprime i → orderOf (x ^ i) = L := by
+    intro i hi
+    rw [Nat.Coprime.orderOf_pow (by rw [hx]; exact hi), hx]
+  have hordfA : ∀ i, L.Coprime i → orderOf (f * x ^ i) = L := by
+    intro i hi
+    set y := x ^ i
+    have hy := hordA i hi
+    rw [orderOf_eq_iff hL]
+    refine ⟨by rw [mul_pow, hfL, one_mul, ← hy]; exact pow_orderOf_eq_one y, ?_⟩
+    intro k hk hk0 hfk
+    rw [mul_pow] at hfk
+    rcases Nat.even_or_odd k with ⟨m, rfl⟩ | ⟨m, rfl⟩
+    · rw [← two_mul, pow_mul, hf, one_pow, one_mul] at hfk
+      have := orderOf_dvd_of_pow_eq_one hfk
+      rw [hy] at this
+      have := Nat.le_of_dvd (by omega) this
+      omega
+    · rw [pow_succ, pow_mul, hf, one_pow, one_mul] at hfk
+      apply hfx (i * ((L - 1) * (2 * m + 1)))
+      have : f = (y ^ (2 * m + 1))⁻¹ := eq_inv_of_mul_eq_one_left hfk
+      rw [this, inv_eq_iff_mul_eq_one]
+      simp only [y, ← pow_mul, ← pow_add]
+      obtain ⟨L', hL'⟩ : ∃ L', L = L' + 1 := ⟨L - 1, by omega⟩
+      rw [show i * (2 * m + 1) + i * ((L - 1) * (2 * m + 1)) = L * (i * (2 * m + 1)) by
+        rw [hL', Nat.add_sub_cancel]; ring]
+      rw [pow_mul, hxL, one_pow]
+  have hsub : A ∪ A.image (f * ·) ⊆ Finset.univ.filter fun u : G => orderOf u = L := by
+    intro u hu
+    rcases Finset.mem_union.mp hu with hu | hu
+    · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hu
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hordA i (Finset.mem_filter.mp hi).2⟩
+    · obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hu
+      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hv
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hordfA i (Finset.mem_filter.mp hi).2⟩
+  have hdisj : Disjoint A (A.image (f * ·)) := by
+    rw [Finset.disjoint_left]
+    intro u hu hu'
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hu
+    obtain ⟨v, hv, hveq⟩ := Finset.mem_image.mp hu'
+    obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp hv
+    apply hfx (i + (L - 1) * j)
+    have : f = x ^ i * (x ^ j)⁻¹ := eq_mul_inv_of_mul_eq hveq
+    rw [this, pow_add]
+    congr 1
+    rw [inv_eq_iff_mul_eq_one, ← pow_add]
+    obtain ⟨L', hL'⟩ : ∃ L', L = L' + 1 := ⟨L - 1, by omega⟩
+    rw [show j + (L - 1) * j = L * j by rw [hL', Nat.add_sub_cancel]; ring]
+    rw [pow_mul, hxL, one_pow]
+  have hcardfA : (A.image (f * ·)).card = A.card :=
+    Finset.card_image_of_injective _ (mul_right_injective f)
+  calc 2 * L.totient = (A ∪ A.image (f * ·)).card := by
+        rw [Finset.card_union_of_disjoint hdisj, hcardfA, hcardA]; ring
+    _ ≤ _ := Finset.card_le_card hsub
+
+end RepetendTableClosed
+
+open RepetendTableClosed
+
+/-- **Moduli with exactly $\varphi(L)$ units of even order $L$.** Let $n \ge 1$ and let $L \ge 2$
+be even. If the number of elements of multiplicative order $L$ in
+$(\mathbb{Z}/n\mathbb{Z})^\times$ equals $\varphi(L)$, then either $n = 4$ and $L = 2$, or $n = tq$
+for some $t \in \{1, 2\}$ and some odd prime power $q$ with $L \mid \varphi(q)$.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Corollary 5 (`integers-2025-A26-cor-5`). -/
+theorem card_orderOf_eq_totient_classification (L n : ℕ) [NeZero n] (hL0 : 0 < L)
+    (hE : (Finset.univ.filter fun u : (ZMod n)ˣ => orderOf u = L).card = L.totient) (hL : 2 ∣ L) :
+    (n = 4 ∧ L = 2) ∨
+      ∃ t q : ℕ, (t = 1 ∨ t = 2) ∧ n = t * q ∧ Odd q ∧ IsPrimePow q ∧ L ∣ q.totient := by
+  have hφL : 0 < L.totient := Nat.totient_pos.mpr hL0
+  obtain ⟨x, hx⟩ := Finset.card_pos.mp (by omega : 0 < (Finset.univ.filter
+    fun u : (ZMod n)ˣ => orderOf u = L).card)
+  have hxL : orderOf x = L := (Finset.mem_filter.mp hx).2
+  have hdvd : L ∣ n.totient := by
+    rw [← ZMod.card_units_eq_totient, ← hxL]; exact orderOf_dvd_card
+  have hn0 : n ≠ 0 := NeZero.ne n
+  have hL2 : 2 ≤ L := Nat.le_of_dvd hL0 hL
+  have hn2 : 2 < n := by
+    by_contra hn
+    have : n = 1 ∨ n = 2 := by omega
+    rcases this with rfl | rfl <;>
+    · simp at hdvd; omega
+  rcases exists_sqrt_one_or_eq n hn2 with ⟨e, he2, he1, hem⟩ | h4 |
+      ⟨p, k, t, hp, hp2, hk, ht, hnpk⟩
+  · exfalso
+    have : Fact (2 < n) := ⟨hn2⟩
+    have hu : IsUnit e := IsUnit.of_pow_eq_one he2 (by norm_num)
+    obtain ⟨f, hf, hfx⟩ := exists_involution_not_pow x (-1) hu.unit hL0 hxL
+      (fun h' => ZMod.neg_one_ne_one (by simpa using congrArg Units.val h'))
+      (fun h' => he1 (by simpa using congrArg Units.val h'))
+      (fun h' => hem (by simpa using (congrArg Units.val h').symm))
+      (by rw [neg_one_sq])
+      (Units.ext (by simpa using he2))
+    have := two_mul_totient_le_card_orderOf x f hL0 hL hxL hf hfx
+    omega
+  · subst h4
+    left
+    refine ⟨rfl, ?_⟩
+    have : Nat.totient 4 = 2 := by decide
+    rw [this] at hdvd
+    have := Nat.le_of_dvd (by norm_num) hdvd
+    omega
+  · right
+    have hpodd : Odd (p ^ k) := (hp.eq_two_or_odd'.resolve_left hp2).pow
+    refine ⟨t, p ^ k, ht, by rw [hnpk, mul_comm], hpodd, ⟨p, k, hp.prime, hk, rfl⟩, ?_⟩
+    have hφ : n.totient = (p ^ k).totient := by
+      rw [hnpk]
+      rcases ht with rfl | rfl
+      · rw [mul_one]
+      · rw [Nat.totient_mul (Nat.coprime_two_right.mpr hpodd)]
+        simp
+    rw [← hφ]; exact hdvd
 
 end
 
