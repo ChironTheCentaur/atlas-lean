@@ -817,34 +817,33 @@ def bornSS (δc δe δκ : E3 → ℂ) (k₁ : ℝ) (d₁ : E3) (k₂ : ℝ) (d�
   bornForm δc δe δκ (scalarWave k₁ d₁ 1) (scalarWave k₁ d₁ 0) (scalarWave k₂ d₂ 1)
     (scalarWave k₂ d₂ 0)
 
-/-- Recovered `𝓕δc(ξ) = −SS/K`. -/
-def recFc (K SS : ℂ) : ℂ := -SS / K
+/-- Recovered `𝓕δe(ξ) = (X − S)/r` from the normalised open–short and short–short data
+`X = −OS/K`, `S = −SS/K` (and `𝓕δc(ξ) = S`). -/
+def recFe (r X S : ℂ) : ℂ := (X - S) / r
 
-/-- Recovered `𝓕δe(ξ) = −(OS − SS)/(rK)`. -/
-def recFe (K r OS SS : ℂ) : ℂ := -(OS - SS) / (r * K)
-
-/-- Recovered `𝓕δκ(ξ) = (OO − 2 OS + SS)/(r²K)`. -/
-def recFk (K r OO OS SS : ℂ) : ℂ := (OO - 2 * OS + SS) / (r ^ 2 * K)
+/-- Recovered `𝓕δκ(ξ) = (2X − O − S)/r²`, `O = −OO/K` the normalised open–open datum. -/
+def recFk (r O X S : ℂ) : ℂ := (2 * X - O - S) / r ^ 2
 
 /-- **Born separation formulas.** If the three configurations hit the same Born frequency `ξ`
-with nonzero factors `K = k₁k₂⟨d₁,d₂⟩` and the coupling ratio `r = e/κ ≠ 0`, the three Fourier
-samples `𝓕δc(ξ), 𝓕δe(ξ), 𝓕δκ(ξ)` are given exactly by `recFc, recFe, recFk`. -/
+with nonzero factors `K = k₁k₂⟨d₁,d₂⟩` and the coupling ratio is `r = e/κ ≠ 0`, the samples
+`𝓕δc(ξ) = S`, `𝓕δe(ξ) = recFe`, `𝓕δκ(ξ) = recFk` exactly, `O, X, S` being the data
+normalised by `−K`. -/
 theorem born_separation {δc δe δκ : E3 → ℂ} (hc : MeasureTheory.Integrable δc)
     (he : MeasureTheory.Integrable δe) (hκ : MeasureTheory.Integrable δκ) {r : ℂ} (hr : r ≠ 0)
     {ξ : E3} {a₁ b₁ a₂ b₂ c₁ c₂ : ℝ} {p₁ q₁ p₂ q₂ s₁ s₂ : E3}
     (hOO : bornFreq a₁ p₁ a₂ p₂ = ξ) (hOS : bornFreq b₁ q₁ b₂ q₂ = ξ)
     (hSS : bornFreq c₁ s₁ c₂ s₂ = ξ) (hKO : a₁ * a₂ * inner ℝ p₁ p₂ ≠ 0)
     (hKOS : b₁ * b₂ * inner ℝ q₁ q₂ ≠ 0) (hKS : c₁ * c₂ * inner ℝ s₁ s₂ ≠ 0) :
-    𝓕 δc ξ = recFc (c₁ * c₂ * inner ℝ s₁ s₂ : ℝ) (bornSS δc δe δκ c₁ s₁ c₂ s₂) ∧
-      𝓕 δe ξ = (recFe (b₁ * b₂ * inner ℝ q₁ q₂ : ℝ) r (bornOS δc δe δκ r b₁ q₁ b₂ q₂) 0 +
-        (bornSS δc δe δκ c₁ s₁ c₂ s₂) / (c₁ * c₂ * inner ℝ s₁ s₂ : ℝ) / r) ∧
-      𝓕 δκ ξ = (bornOO δc δe δκ r a₁ p₁ a₂ p₂ / (a₁ * a₂ * inner ℝ p₁ p₂ : ℝ) -
-        2 * bornOS δc δe δκ r b₁ q₁ b₂ q₂ / (b₁ * b₂ * inner ℝ q₁ q₂ : ℝ) +
-        bornSS δc δe δκ c₁ s₁ c₂ s₂ / (c₁ * c₂ * inner ℝ s₁ s₂ : ℝ)) / r ^ 2 := by
+    let O := -bornOO δc δe δκ r a₁ p₁ a₂ p₂ / (a₁ * a₂ * inner ℝ p₁ p₂ : ℝ)
+    let X := -bornOS δc δe δκ r b₁ q₁ b₂ q₂ / (b₁ * b₂ * inner ℝ q₁ q₂ : ℝ)
+    let S := -bornSS δc δe δκ c₁ s₁ c₂ s₂ / (c₁ * c₂ * inner ℝ s₁ s₂ : ℝ)
+    𝓕 δc ξ = S ∧ 𝓕 δe ξ = recFe r X S ∧ 𝓕 δκ ξ = recFk r O X S := by
+  intro O X S
   have hKO' : ((a₁ * a₂ * inner ℝ p₁ p₂ : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hKO
   have hKOS' : ((b₁ * b₂ * inner ℝ q₁ q₂ : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hKOS
   have hKS' : ((c₁ * c₂ * inner ℝ s₁ s₂ : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hKS
-  simp only [bornOO, bornOS, bornSS, bornForm_planeWave hc he hκ, hOO, hOS, hSS, recFc, recFe]
+  simp only [O, X, S, bornOO, bornOS, bornSS, bornForm_planeWave hc he hκ, hOO, hOS, hSS, recFe,
+    recFk]
   refine ⟨?_, ?_, ?_⟩
   · field_simp; ring
   · field_simp; ring
