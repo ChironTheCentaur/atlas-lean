@@ -506,4 +506,199 @@ theorem elasticBornAmplitude_SP (lam mu rho freq : ℝ) {δρ δlam δmu : R3 �
   push_cast
   ring
 
+/-- Cross product on `ℝ³`. -/
+def crossR3 (u v : R3) : R3 :=
+  WithLp.toLp 2 ![u 1 * v 2 - u 2 * v 1, u 2 * v 0 - u 0 * v 2, u 0 * v 1 - u 1 * v 0]
+
+theorem inner_eq_three (x y : R3) : ⟪x, y⟫ = x 0 * y 0 + x 1 * y 1 + x 2 * y 2 := by
+  simp [PiLp.inner_apply, Fin.sum_univ_three, mul_comm]
+
+theorem inner_self_of_unit {θ : R3} (hθ : ‖θ‖ = 1) : ⟪θ, θ⟫ = 1 := by
+  rw [real_inner_self_eq_norm_sq, hθ, one_pow]
+
+theorem inner_crossR3_left (u v : R3) : ⟪u, crossR3 u v⟫ = 0 := by
+  rw [inner_eq_three]; simp [crossR3]; ring
+
+theorem inner_crossR3_right (u v : R3) : ⟪v, crossR3 u v⟫ = 0 := by
+  rw [inner_eq_three]; simp [crossR3]; ring
+
+/-- Lagrange's identity `|u × v|² = |u|²|v|² − ⟨u,v⟩²`. -/
+theorem inner_crossR3_self (u v : R3) :
+    ⟪crossR3 u v, crossR3 u v⟫ = ⟪u, u⟫ * ⟪v, v⟫ - ⟪u, v⟫ ^ 2 := by
+  simp only [inner_eq_three]; simp [crossR3]; ring
+
+/-- **Closed-form elastic Born inversion map.** From two `S→S` data `D₁, D₂` taken at the same
+angle pair (with `c = ⟨θ,ω⟩`, `s² = 1 − c²`) and one `P→P` datum `D₃` (with `c_P = ⟨θ',ω'⟩`),
+return `(δρ̂, δλ̂, δμ̂)`:
+`δμ̂ = (D₂ − c D₁)/(C_S k_S² s⁴)`, `δρ̂ = ((1 − 2c²) D₁ + c D₂)/(C_S ϖ² s⁴)`,
+`δλ̂ = (ϖ² c_P δρ̂ − 2 k_P² c_P² δμ̂ − D₃/C_P)/k_P²`. -/
+def elasticInversion (CS CP kS kP F c cP D1 D2 D3 : ℂ) : ℂ × ℂ × ℂ :=
+  let mu := (D2 - c * D1) / (CS * kS ^ 2 * (1 - c ^ 2) ^ 2)
+  let rho := ((1 - 2 * c ^ 2) * D1 + c * D2) / (CS * F * (1 - c ^ 2) ^ 2)
+  (rho, (F * cP * rho - 2 * kP ^ 2 * cP ^ 2 * mu - D3 / CP) / kP ^ 2, mu)
+
+/-- **Algebraic decoupling.** If the three data have the `S-S` / `S-S` / `P-P` Born structure, the
+closed-form inversion returns exactly `(ρ, λ, μ)`; the only conditions are
+`C_S, C_P, k_S, k_P, ϖ² ≠ 0` and `s² = 1 − c² ≠ 0`. -/
+theorem elasticInversion_eq {CS CP kS kP F c cP ρ lam mu D1 D2 D3 : ℂ} (hCS : CS ≠ 0)
+    (hCP : CP ≠ 0) (hkS : kS ≠ 0) (hkP : kP ≠ 0) (hF : F ≠ 0) (hs : 1 - c ^ 2 ≠ 0)
+    (h1 : D1 = CS * (F * (1 - c ^ 2) * ρ - kS ^ 2 * (c * (1 - c ^ 2)) * mu))
+    (h2 : D2 = CS * (F * (c * (1 - c ^ 2)) * ρ -
+      kS ^ 2 * (c * (c * (1 - c ^ 2)) + (-(1 - c ^ 2)) * (1 - c ^ 2)) * mu))
+    (h3 : D3 = CP * (F * cP * ρ - kP ^ 2 * lam - 2 * kP ^ 2 * cP ^ 2 * mu)) :
+    elasticInversion CS CP kS kP F c cP D1 D2 D3 = (ρ, lam, mu) := by
+  have hmu : (D2 - c * D1) / (CS * kS ^ 2 * (1 - c ^ 2) ^ 2) = mu := by
+    rw [div_eq_iff (by simp [hCS, hkS, hs]), h1, h2]; ring
+  have hρ : ((1 - 2 * c ^ 2) * D1 + c * D2) / (CS * F * (1 - c ^ 2) ^ 2) = ρ := by
+    rw [div_eq_iff (by simp [hCS, hF, hs]), h1, h2]; ring
+  simp only [elasticInversion, hmu, hρ, Prod.mk.injEq, true_and, and_true]
+  rw [div_eq_iff (pow_ne_zero 2 hkP), h3]
+  field_simp
+  ring
+
+/-- Two-sided Ewald geometry: if `ξ = k(ω − θ)` with unit `θ, ω` then `|ξ|² = 2k²(1 − ⟨θ,ω⟩)`. -/
+theorem norm_sq_smul_sub {θ ω : R3} (hθ : ‖θ‖ = 1) (hω : ‖ω‖ = 1) (k : ℝ) :
+    ‖k • (ω - θ)‖ ^ 2 = 2 * k ^ 2 * (1 - ⟪θ, ω⟫) := by
+  rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, @norm_sub_sq_real, hθ, hω, real_inner_comm]
+  ring
+
+/-- The `S-S` angle pair used for `ξ` is non-degenerate: `1 − ⟨θ,ω⟩² ≠ 0` whenever
+`ξ = k_S(ω − θ)` with `0 < |ξ| < 2k_S`. -/
+theorem one_sub_inner_sq_ne_zero {θ ω : R3} (hθ : ‖θ‖ = 1) (hω : ‖ω‖ = 1) {k : ℝ} (hk : 0 < k)
+    (h0 : k • (ω - θ) ≠ 0) (h2 : ‖k • (ω - θ)‖ < 2 * k) : 1 - ⟪θ, ω⟫ ^ 2 ≠ 0 := by
+  have hn := norm_sq_smul_sub hθ hω k
+  have hpos : 0 < ‖k • (ω - θ)‖ := norm_pos_iff.mpr h0
+  have hlt : ‖k • (ω - θ)‖ ^ 2 < (2 * k) ^ 2 := by
+    exact pow_lt_pow_left₀ h2 hpos.le two_ne_zero
+  have hp2 : 0 < ‖k • (ω - θ)‖ ^ 2 := by positivity
+  have hk2 : 0 < k ^ 2 := by positivity
+  have hc1 : ⟪θ, ω⟫ < 1 := by nlinarith
+  have hc2 : -1 < ⟪θ, ω⟫ := by nlinarith
+  nlinarith
+
+/-- **Decoupling at prescribed angle pairs.** For unit `θ, ω, θ', ω'` with `k_S(ω − θ) = ξ`,
+`k_P(ω' − θ') = ξ` and `1 − ⟨θ,ω⟩² ≠ 0`, the closed-form inversion of the two `S→S` amplitudes
+(polarizations `θ × ω` and `(ω − cθ, cω − θ)`) and the `P→P` amplitude returns
+`(δρ̂(ξ), δλ̂(ξ), δμ̂(ξ))`. -/
+theorem elasticBorn_decoupling_at (lam mu rho freq : ℝ) (hμ : 0 < mu)
+    (hlm : 0 < lam + mu) (hρ0 : 0 < rho) (hϖ : 0 < freq) {δρ δlam δmu : R3 → ℂ}
+    (hρ : Integrable δρ) (hlam : Integrable δlam) (hmu : Integrable δmu) {ξ θ ω θ' ω' : R3}
+    (hθ : ‖θ‖ = 1) (hω : ‖ω‖ = 1) (hθ' : ‖θ'‖ = 1) (hω' : ‖ω'‖ = 1)
+    (hξS : kS mu rho freq • (ω - θ) = ξ) (hξP : kP lam mu rho freq • (ω' - θ') = ξ)
+    (hs : 1 - ⟪θ, ω⟫ ^ 2 ≠ 0) :
+    (fourierAt δρ ξ, fourierAt δlam ξ, fourierAt δmu ξ) =
+      elasticInversion (farFieldConst lam mu .S) (farFieldConst lam mu .P) (kS mu rho freq)
+        (kP lam mu rho freq) ((freq ^ 2 : ℝ) : ℂ) (⟪θ, ω⟫ : ℝ) (⟪θ', ω'⟫ : ℝ)
+        (elasticBornAmplitude lam mu rho freq δρ δlam δmu .S .S θ (crossR3 θ ω) ω
+          (crossR3 θ ω))
+        (elasticBornAmplitude lam mu rho freq δρ δlam δmu .S .S θ (ω - ⟪θ, ω⟫ • θ) ω
+          (⟪θ, ω⟫ • ω - θ))
+        (elasticBornAmplitude lam mu rho freq δρ δlam δmu .P .P θ' θ' ω' ω') := by
+  have hP : 0 < lam + 2 * mu := by linarith
+  have hkP := kP_pos hρ0 hP hϖ
+  have hkS := kS_pos hρ0 hμ hϖ
+  have tθ := inner_self_of_unit hθ
+  have tω := inner_self_of_unit hω
+  have hd : ⟪θ, ω - ⟪θ, ω⟫ • θ⟫ = 0 := by
+    rw [inner_sub_right, real_inner_smul_right, tθ]; ring
+  symm
+  apply elasticInversion_eq
+  · simp only [farFieldConst, ne_eq, Complex.ofReal_eq_zero, one_div, inv_eq_zero]
+    exact mul_ne_zero (by positivity) hμ.ne'
+  · simp only [farFieldConst, ne_eq, Complex.ofReal_eq_zero, one_div, inv_eq_zero]
+    exact mul_ne_zero (by positivity) hP.ne'
+  · exact_mod_cast hkS.ne'
+  · exact_mod_cast hkP.ne'
+  · exact_mod_cast (pow_pos hϖ 2).ne'
+  · exact_mod_cast hs
+  · rw [elasticBornAmplitude_SS lam mu rho freq hρ hlam hmu (inner_crossR3_left θ ω), hξS,
+      inner_crossR3_self, tθ, tω, real_inner_comm ω (crossR3 θ ω), inner_crossR3_right,
+      inner_crossR3_left]
+    push_cast; ring
+  · have hde : ⟪ω - ⟪θ, ω⟫ • θ, ⟪θ, ω⟫ • ω - θ⟫ = ⟪θ, ω⟫ * (1 - ⟪θ, ω⟫ ^ 2) := by
+      simp only [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right,
+        tθ, tω, real_inner_comm θ ω]; ring
+    have hθe : ⟪θ, ⟪θ, ω⟫ • ω - θ⟫ = -(1 - ⟪θ, ω⟫ ^ 2) := by
+      simp only [inner_sub_right, real_inner_smul_right, tθ]; ring
+    have hdω : ⟪ω - ⟪θ, ω⟫ • θ, ω⟫ = 1 - ⟪θ, ω⟫ ^ 2 := by
+      simp only [inner_sub_left, real_inner_smul_left, tω]; ring
+    rw [elasticBornAmplitude_SS lam mu rho freq hρ hlam hmu hd, hξS, hde, hθe, hdω]
+    push_cast; ring
+  · rw [elasticBornAmplitude_PP lam mu rho freq hρ hlam hmu hθ' hω', hξP]
+    push_cast; ring
+
+/-- Existence of the angle pairs used by the decoupling, for every `0 < |ξ| ≤ 2k_P`. -/
+theorem exists_decoupling_angles (lam mu rho freq : ℝ) (hμ : 0 < mu) (hlm : 0 < lam + mu)
+    (hρ0 : 0 < rho) (hϖ : 0 < freq) {ξ : R3} (hξ0 : ξ ≠ 0) (hξ : ‖ξ‖ ≤ 2 * kP lam mu rho freq) :
+    ∃ θ ω θ' ω' : R3, ‖θ‖ = 1 ∧ ‖ω‖ = 1 ∧ ‖θ'‖ = 1 ∧ ‖ω'‖ = 1 ∧
+      kS mu rho freq • (ω - θ) = ξ ∧ kP lam mu rho freq • (ω' - θ') = ξ ∧
+      1 - ⟪θ, ω⟫ ^ 2 ≠ 0 := by
+  have hP : 0 < lam + 2 * mu := by linarith
+  have hkP := kP_pos hρ0 hP hϖ
+  have hkS := kS_pos hρ0 hμ hϖ
+  have hPS := kP_lt_kS hμ hlm hρ0 hϖ
+  obtain ⟨ω, θ, hω, hθ, hξS⟩ :=
+    ewald_ball_coverage (d := 3) (by norm_num) hkS (show ‖ξ‖ ≤ 2 * kS mu rho freq by linarith)
+  obtain ⟨ω', θ', hω', hθ', hξP⟩ := ewald_ball_coverage (d := 3) (by norm_num) hkP hξ
+  exact ⟨θ, ω, θ', ω', hθ, hω, hθ', hω', hξS, hξP,
+    one_sub_inner_sq_ne_zero hθ hω hkS (by rw [hξS]; exact hξ0) (by rw [hξS]; linarith)⟩
+
+/-- **Closed-form Born decoupling of `(δρ, δλ, δμ)` from `S-S` and `P-P` far-field data.**
+Let `μ > 0`, `λ + μ > 0`, `ρ > 0`, `ϖ > 0` and integrable perturbations `δρ, δλ, δμ`. For every
+momentum transfer `0 < |ξ| ≤ 2k_P` there are unit angle pairs `(θ, ω)` with `k_S(ω − θ) = ξ`
+and `(θ', ω')` with `k_P(ω' − θ') = ξ` such that, with the transverse polarizations
+`n = θ × ω ⊥ θ, ω` and `d = ω − cθ ⊥ θ`, `e = cω − θ ⊥ ω` (`c = ⟨θ,ω⟩`, `1 − c² ≠ 0`), the
+Fourier triple `(δρ̂(ξ), δλ̂(ξ), δμ̂(ξ))` is returned in closed form by `elasticInversion` from
+the two `S→S` amplitudes `A_SS(θ,n;ω,n)`, `A_SS(θ,d;ω,e)` and the one `P→P` amplitude
+`A_PP(θ',ω')`. -/
+theorem elasticBorn_closedForm_decoupling (lam mu rho freq : ℝ) (hμ : 0 < mu)
+    (hlm : 0 < lam + mu) (hρ0 : 0 < rho) (hϖ : 0 < freq) {δρ δlam δmu : R3 → ℂ}
+    (hρ : Integrable δρ) (hlam : Integrable δlam) (hmu : Integrable δmu) {ξ : R3}
+    (hξ0 : ξ ≠ 0) (hξ : ‖ξ‖ ≤ 2 * kP lam mu rho freq) :
+    ∃ θ ω θ' ω' : R3, ‖θ‖ = 1 ∧ ‖ω‖ = 1 ∧ ‖θ'‖ = 1 ∧ ‖ω'‖ = 1 ∧
+      kS mu rho freq • (ω - θ) = ξ ∧ kP lam mu rho freq • (ω' - θ') = ξ ∧
+      1 - ⟪θ, ω⟫ ^ 2 ≠ 0 ∧
+      ⟪θ, crossR3 θ ω⟫ = 0 ∧ ⟪ω, crossR3 θ ω⟫ = 0 ∧
+      ⟪θ, ω - ⟪θ, ω⟫ • θ⟫ = 0 ∧ ⟪ω, ⟪θ, ω⟫ • ω - θ⟫ = 0 ∧
+      (fourierAt δρ ξ, fourierAt δlam ξ, fourierAt δmu ξ) =
+        elasticInversion (farFieldConst lam mu .S) (farFieldConst lam mu .P) (kS mu rho freq)
+          (kP lam mu rho freq) ((freq ^ 2 : ℝ) : ℂ) (⟪θ, ω⟫ : ℝ) (⟪θ', ω'⟫ : ℝ)
+          (elasticBornAmplitude lam mu rho freq δρ δlam δmu .S .S θ (crossR3 θ ω) ω
+            (crossR3 θ ω))
+          (elasticBornAmplitude lam mu rho freq δρ δlam δmu .S .S θ (ω - ⟪θ, ω⟫ • θ) ω
+            (⟪θ, ω⟫ • ω - θ))
+          (elasticBornAmplitude lam mu rho freq δρ δlam δmu .P .P θ' θ' ω' ω') := by
+  obtain ⟨θ, ω, θ', ω', hθ, hω, hθ', hω', hξS, hξP, hs⟩ :=
+    exists_decoupling_angles lam mu rho freq hμ hlm hρ0 hϖ hξ0 hξ
+  have tθ := inner_self_of_unit hθ
+  have tω := inner_self_of_unit hω
+  refine ⟨θ, ω, θ', ω', hθ, hω, hθ', hω', hξS, hξP, hs, inner_crossR3_left θ ω,
+    inner_crossR3_right θ ω, ?_, ?_,
+    elasticBorn_decoupling_at lam mu rho freq hμ hlm hρ0 hϖ hρ hlam hmu hθ hω hθ' hω' hξS hξP hs⟩
+  · rw [inner_sub_right, real_inner_smul_right, tθ]; ring
+  · rw [inner_sub_right, real_inner_smul_right, tω, real_inner_comm]; ring
+
+/-- **Identifiability.** Two integrable perturbation triples producing the same `S→S` and `P→P`
+Born amplitudes for all unit directions and all polarizations have the same Fourier transforms
+on the punctured ball `0 < |ξ| ≤ 2k_P`. -/
+theorem elasticBorn_fourier_eq_of_data_eq (lam mu rho freq : ℝ) (hμ : 0 < mu)
+    (hlm : 0 < lam + mu) (hρ0 : 0 < rho) (hϖ : 0 < freq) {δρ δlam δmu δρ' δlam' δmu' : R3 → ℂ}
+    (hρ : Integrable δρ) (hlam : Integrable δlam) (hmu : Integrable δmu)
+    (hρ' : Integrable δρ') (hlam' : Integrable δlam') (hmu' : Integrable δmu')
+    (hSS : ∀ θ d ω e, elasticBornAmplitude lam mu rho freq δρ δlam δmu .S .S θ d ω e =
+      elasticBornAmplitude lam mu rho freq δρ' δlam' δmu' .S .S θ d ω e)
+    (hPP : ∀ θ ω, elasticBornAmplitude lam mu rho freq δρ δlam δmu .P .P θ θ ω ω =
+      elasticBornAmplitude lam mu rho freq δρ' δlam' δmu' .P .P θ θ ω ω)
+    {ξ : R3} (hξ0 : ξ ≠ 0) (hξ : ‖ξ‖ ≤ 2 * kP lam mu rho freq) :
+    fourierAt δρ ξ = fourierAt δρ' ξ ∧ fourierAt δlam ξ = fourierAt δlam' ξ ∧
+      fourierAt δmu ξ = fourierAt δmu' ξ := by
+  obtain ⟨θ, ω, θ', ω', hθ, hω, hθ', hω', hξS, hξP, hs⟩ :=
+    exists_decoupling_angles lam mu rho freq hμ hlm hρ0 hϖ hξ0 hξ
+  have h := elasticBorn_decoupling_at lam mu rho freq hμ hlm hρ0 hϖ hρ hlam hmu hθ hω hθ' hω'
+    hξS hξP hs
+  have h' := elasticBorn_decoupling_at lam mu rho freq hμ hlm hρ0 hϖ hρ' hlam' hmu' hθ hω hθ' hω'
+    hξS hξP hs
+  rw [hSS, hSS, hPP, ← h'] at h
+  simpa [Prod.mk.injEq] using h
+
 end MathlibExt.Analysis.Scattering.ElasticNavierLameTomography3D
