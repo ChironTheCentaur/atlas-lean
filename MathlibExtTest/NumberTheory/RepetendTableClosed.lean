@@ -141,3 +141,21 @@ info: 'MetaMathlibExt.repetend_columns_one_to_four_pairwise_ne' depends on axiom
 -/
 #guard_msgs in
 #print axioms repetend_columns_one_to_four_pairwise_ne
+
+/--
+info: 'MetaMathlibExt.repetend_columns_ne_of_three_pow_of_six' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms repetend_columns_ne_of_three_pow_of_six
+
+/--
+info: 'MetaMathlibExt.eq_of_card_small_bases_orderOf_six_eq_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms eq_of_card_small_bases_orderOf_six_eq_two
+
+/--
+info: 'MetaMathlibExt.repetend_columns_ne_of_card_le_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms repetend_columns_ne_of_card_le_three

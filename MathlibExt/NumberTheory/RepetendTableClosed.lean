@@ -2443,6 +2443,570 @@ theorem repetend_columns_one_to_four_pairwise_ne (p k t : ℕ) (hp : p.Prime)
   simp only [Finset.mem_Icc] at hi hj
   exact order_six_cols_ne p k t hp hp6 hk ht i (by omega) j (by omega) hij
 
+namespace RepetendTableClosed
+
+/-- One step of the residue sequence `c ^ s % n`. -/
+theorem pow_succ_mod_of {c s n a a' : ℕ} (q : ℤ) (ha : c ^ s % n = a)
+    (h : (c : ℤ) * a = a' + n * q) (ha' : a' < n) : c ^ (s + 1) % n = a' := by
+  rw [pow_succ, ← Nat.mod_mul_mod, ha]
+  have hz : ((a * c % n : ℕ) : ℤ) = a' := by
+    push_cast
+    exact emod_eq_of_eq_add_mul (q := q) (by linear_combination h) (by positivity)
+      (by exact_mod_cast ha')
+  exact_mod_cast hz
+
+/-- A digit read off one step of the residue sequence. -/
+theorem digit_eq_of_step {c s n a a' : ℕ} (q : ℤ) (hn : 0 < n) (ha : c ^ s % n = a)
+    (ha' : c ^ (s + 1) % n = a') (h : (c : ℤ) * a = a' + n * q) :
+    ((c ^ (s + 1) / n % c : ℕ) : ℤ) = q := by
+  have e := n_mul_digit_of hn ha ha'
+  have hnz : (n : ℤ) ≠ 0 := by exact_mod_cast hn.ne'
+  apply mul_left_cancel₀ hnz
+  rw [e]
+  linear_combination h
+
+theorem multiset_pair_eq {a b c d : ℕ} (h : ({a, b} : Multiset ℕ) = {c, d}) :
+    (a = c ∧ b = d) ∨ (a = d ∧ b = c) := by
+  have ha : a ∈ ({c, d} : Multiset ℕ) := by rw [← h]; simp
+  simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton] at ha
+  rcases ha with rfl | rfl
+  · left
+    refine ⟨rfl, ?_⟩
+    simp only [Multiset.insert_eq_cons] at h
+    exact Multiset.singleton_inj.mp ((Multiset.cons_inj_right a).mp h)
+  · right
+    refine ⟨rfl, ?_⟩
+    rw [Multiset.pair_comm c a] at h
+    simp only [Multiset.insert_eq_cons] at h
+    exact Multiset.singleton_inj.mp ((Multiset.cons_inj_right a).mp h)
+
+/-- The order-`6` table of `9 M` (`M ≥ 1`) has the rows `3M - 1` and `6M - 1`, whose digits are
+`0, M - 1, M - 1, 3M - 2, 2M - 1, 2M - 1` and `0, 4M - 2, 4M - 1, 6M - 2, 2M, 2M - 1`; when the
+table has exactly two rows all its columns differ. -/
+theorem nine_mul_order_six_cols_ne (M : ℕ) (hM : 1 ≤ M)
+    (hcard : ((Finset.Ico 1 (9 * M)).filter
+      fun b => Nat.Coprime b (9 * M) ∧ orderOf (b : ZMod (9 * M)) = 6).card = 2) :
+    let n := 9 * M
+    let B := (Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = 6
+    ∀ i < 6, ∀ j < 6, i ≠ j →
+      (B.val.map fun b => b ^ (i + 1) / n % b) ≠ B.val.map fun b => b ^ (j + 1) / n % b := by
+  intro n B
+  change B.card = 2 at hcard
+  have hn : 0 < n := by simp only [n]; omega
+  have hn1 : 1 < n := by simp only [n]; omega
+  have hnz : (n : ℤ) = 9 * M := by simp only [n]; push_cast; ring
+  obtain ⟨b, hb⟩ : ∃ b, b + 1 = 3 * M := ⟨3 * M - 1, by omega⟩
+  obtain ⟨d, hd⟩ : ∃ d, d + 1 = 6 * M := ⟨6 * M - 1, by omega⟩
+  obtain ⟨e, he⟩ : ∃ e, e + 1 = 9 * M := ⟨9 * M - 1, by omega⟩
+  have hbz : (b : ℤ) = 3 * M - 1 := by omega
+  have hdz : (d : ℤ) = 6 * M - 1 := by omega
+  have hez : (e : ℤ) = 9 * M - 1 := by omega
+  have p0 : ∀ c : ℕ, c ^ 0 % n = 1 := fun c => by rw [pow_zero, Nat.mod_eq_of_lt hn1]
+  -- residues of the row `b = 3M - 1`
+  have b1 : b ^ (0 + 1) % n = b := pow_succ_mod_of 0 (p0 b) (by push_cast; ring)
+    (by simp only [n]; omega)
+  have b2 : b ^ (1 + 1) % n = 3 * M + 1 := pow_succ_mod_of (M - 1) b1
+    (by rw [hnz]; push_cast; rw [hbz]; ring) (by simp only [n]; omega)
+  have b3 : b ^ (2 + 1) % n = e := pow_succ_mod_of (M - 1) b2
+    (by rw [hnz]; push_cast; rw [hbz, hez]; ring) (by simp only [n]; omega)
+  have b4 : b ^ (3 + 1) % n = 6 * M + 1 := pow_succ_mod_of (3 * M - 2) b3
+    (by rw [hnz]; push_cast; rw [hbz, hez]; ring) (by simp only [n]; omega)
+  have b5 : b ^ (4 + 1) % n = d := pow_succ_mod_of (2 * M - 1) b4
+    (by rw [hnz]; push_cast; rw [hbz, hdz]; ring) (by simp only [n]; omega)
+  have b6 : b ^ (5 + 1) % n = 1 := pow_succ_mod_of (2 * M - 1) b5
+    (by rw [hnz]; push_cast; rw [hbz, hdz]; ring) (by simp only [n]; omega)
+  -- residues of the row `d = 6M - 1`
+  have d1 : d ^ (0 + 1) % n = d := pow_succ_mod_of 0 (p0 d) (by push_cast; ring)
+    (by simp only [n]; omega)
+  have d2 : d ^ (1 + 1) % n = 6 * M + 1 := pow_succ_mod_of (4 * M - 2) d1
+    (by rw [hnz]; push_cast; rw [hdz]; ring) (by simp only [n]; omega)
+  have d3 : d ^ (2 + 1) % n = e := pow_succ_mod_of (4 * M - 1) d2
+    (by rw [hnz]; push_cast; rw [hdz, hez]; ring) (by simp only [n]; omega)
+  have d4 : d ^ (3 + 1) % n = 3 * M + 1 := pow_succ_mod_of (6 * M - 2) d3
+    (by rw [hnz]; push_cast; rw [hdz, hez]; ring) (by simp only [n]; omega)
+  have d5 : d ^ (4 + 1) % n = b := pow_succ_mod_of (2 * M) d4
+    (by rw [hnz]; push_cast; rw [hbz, hdz]; ring) (by simp only [n]; omega)
+  have d6 : d ^ (5 + 1) % n = 1 := pow_succ_mod_of (2 * M - 1) d5
+    (by rw [hnz]; push_cast; rw [hbz, hdz]; ring) (by simp only [n]; omega)
+  -- both rows have order `6`
+  have hord : ∀ c : ℕ, 1 ≤ c → c < n → c ^ (5 + 1) % n = 1 → c ^ (0 + 1) % n ≠ 1 →
+      c ^ (1 + 1) % n ≠ 1 →
+      c ^ (2 + 1) % n ≠ 1 → c ^ (3 + 1) % n ≠ 1 → c ^ (4 + 1) % n ≠ 1 →
+      c ∈ B := by
+    intro c hc1 hcn h6 h1 h2 h3 h4 h5
+    have hpow : ∀ m, (c : ZMod n) ^ m = 1 ↔ c ^ m % n = 1 := by
+      intro m
+      rw [← Nat.cast_pow, ← Nat.cast_one, ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt hn1]
+    have ho : orderOf (c : ZMod n) = 6 := by
+      rw [orderOf_eq_iff (by norm_num)]
+      refine ⟨(hpow 6).mpr h6, fun m hm hm0 => ?_⟩
+      rw [Ne, hpow]
+      interval_cases m
+      · exact h1
+      · exact h2
+      · exact h3
+      · exact h4
+      · exact h5
+    have hu : IsUnit (c : ZMod n) :=
+      IsOfFinOrder.isUnit (orderOf_ne_zero_iff.mp (by rw [ho]; norm_num))
+    have hcop : Nat.Coprime c n := (ZMod.isUnit_iff_coprime c n).mp hu
+    exact Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨hc1, hcn⟩, hcop, ho⟩
+  have hbB : b ∈ B := hord b (by omega) (by simp only [n]; omega) b6 (by rw [b1]; omega)
+    (by rw [b2]; omega) (by rw [b3]; omega) (by rw [b4]; omega) (by rw [b5]; omega)
+  have hdB : d ∈ B := hord d (by omega) (by simp only [n]; omega) d6 (by rw [d1]; omega)
+    (by rw [d2]; omega) (by rw [d3]; omega) (by rw [d4]; omega) (by rw [d5]; omega)
+  have hbd : b ≠ d := by omega
+  have hB : B = {b, d} := by
+    refine (Finset.eq_of_subset_of_card_le ?_ ?_).symm
+    · intro y hy
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+      rcases hy with rfl | rfl
+      · exact hbB
+      · exact hdB
+    · rw [hcard, Finset.card_pair hbd]
+  have hcol : ∀ i, (B.val.map fun x => x ^ (i + 1) / n % x) =
+      {b ^ (i + 1) / n % b, d ^ (i + 1) / n % d} := by
+    intro i
+    rw [hB, Finset.insert_val_of_notMem (by simpa using hbd), Multiset.map_cons,
+      Finset.singleton_val, Multiset.map_singleton]
+    rfl
+  -- digits
+  have rb0 : ((b ^ 1 / n % b : ℕ) : ℤ) = _ := digit_eq_of_step 0 hn (p0 b) b1 (by push_cast; ring)
+  have rb1 : ((b ^ 2 / n % b : ℕ) : ℤ) = _ :=
+    digit_eq_of_step (M - 1) hn b1 b2
+      (by rw [hnz]; push_cast; rw [hbz]; ring)
+  have rb2 : ((b ^ 3 / n % b : ℕ) : ℤ) = _ :=
+    digit_eq_of_step (M - 1) hn b2 b3
+      (by rw [hnz]; push_cast; rw [hbz, hez]; ring)
+  have rb3 : ((b ^ 4 / n % b : ℕ) : ℤ) = _ := digit_eq_of_step (3 * M - 2) hn b3 b4
+    (by rw [hnz]; push_cast; rw [hbz, hez]; ring)
+  have rb4 : ((b ^ 5 / n % b : ℕ) : ℤ) = _ := digit_eq_of_step (2 * M - 1) hn b4 b5
+    (by rw [hnz]; push_cast; rw [hbz, hdz]; ring)
+  have rb5 : ((b ^ 6 / n % b : ℕ) : ℤ) = _ := digit_eq_of_step (2 * M - 1) hn b5 b6
+    (by rw [hnz]; push_cast; rw [hbz, hdz]; ring)
+  have rd0 : ((d ^ 1 / n % d : ℕ) : ℤ) = _ := digit_eq_of_step 0 hn (p0 d) d1 (by push_cast; ring)
+  have rd1 : ((d ^ 2 / n % d : ℕ) : ℤ) = _ :=
+    digit_eq_of_step (4 * M - 2) hn d1 d2
+      (by rw [hnz]; push_cast; rw [hdz]; ring)
+  have rd2 : ((d ^ 3 / n % d : ℕ) : ℤ) = _ := digit_eq_of_step (4 * M - 1) hn d2 d3
+    (by rw [hnz]; push_cast; rw [hdz, hez]; ring)
+  have rd3 : ((d ^ 4 / n % d : ℕ) : ℤ) = _ := digit_eq_of_step (6 * M - 2) hn d3 d4
+    (by rw [hnz]; push_cast; rw [hdz, hez]; ring)
+  have rd4 : ((d ^ 5 / n % d : ℕ) : ℤ) = _ :=
+    digit_eq_of_step (2 * M) hn d4 d5
+      (by rw [hnz]; push_cast; rw [hbz, hdz]; ring)
+  have rd5 : ((d ^ 6 / n % d : ℕ) : ℤ) = _ := digit_eq_of_step (2 * M - 1) hn d5 d6
+    (by rw [hnz]; push_cast; rw [hbz, hdz]; ring)
+  clear_value n B
+  intro i hi j hj hij h
+  rw [hcol, hcol] at h
+  have hp := multiset_pair_eq h
+  clear h hcol hB hord
+  interval_cases i <;> interval_cases j <;> simp only [Nat.reduceAdd] at hp <;> omega
+
+/-- The order-`6` table of `3^k t` (`k ≥ 2`, `t ∈ {1, 2}`) has exactly two rows. -/
+theorem three_pow_card_order_six (k t : ℕ) (hk : 2 ≤ k) (ht : t = 1 ∨ t = 2) :
+    ((Finset.Ico 1 (3 ^ k * t)).filter
+      fun b => Nat.Coprime b (3 ^ k * t) ∧ orderOf (b : ZMod (3 ^ k * t)) = 6).card = 2 := by
+  set P := 3 ^ k with hP
+  have hP9 : 9 ≤ P := by
+    rw [hP]; calc 9 = 3 ^ 2 := by norm_num
+      _ ≤ 3 ^ k := Nat.pow_le_pow_right (by norm_num) hk
+  have hPodd : Odd P := Odd.pow (by decide)
+  have hn1 : 1 < P * t := by rcases ht with rfl | rfl <;> omega
+  have : NeZero (P * t) := ⟨by omega⟩
+  have hcyc : IsCyclic (ZMod (P * t))ˣ := by
+    have h1 : IsCyclic (ZMod P)ˣ := ZMod.isCyclic_units_of_prime_pow 3 Nat.prime_three
+      (by norm_num) k
+    rcases ht with rfl | rfl
+    · rw [mul_one]; exact h1
+    · rw [mul_comm]; exact (ZMod.isCyclic_units_two_mul_iff_of_odd P hPodd).mpr h1
+  have hdvd : 6 ∣ Fintype.card (ZMod (P * t))ˣ := by
+    rw [ZMod.card_units_eq_totient]
+    have hφ : Nat.totient (P * t) = Nat.totient P := by
+      rcases ht with rfl | rfl
+      · rw [mul_one]
+      · rw [Nat.totient_mul (Nat.coprime_two_right.mpr hPodd)]
+        simp
+    rw [hφ, hP, Nat.totient_prime_pow Nat.prime_three (by omega)]
+    obtain ⟨j, rfl⟩ : ∃ j, k = j + 2 := ⟨k - 2, by omega⟩
+    exact ⟨3 ^ j, by rw [show j + 2 - 1 = j + 1 by omega, pow_succ]; ring⟩
+  have hcount := IsCyclic.card_orderOf_eq_totient hdvd
+  rw [show Nat.totient 6 = 2 by decide] at hcount
+  rw [card_small_bases_eq_card_units (P * t) 6 hn1, hcount]
+
+end RepetendTableClosed
+
+open RepetendTableClosed
+
+/-- **Order-$6$ repetend tables of $3^k t$ have no matched columns.** Let $k \ge 2$ and
+$t \in \{1, 2\}$, and put $n = 3^k t$. Let the rows be the integers $b$ with $1 \le b < n$,
+$\gcd(b, n) = 1$ and multiplicative order $6$ modulo $n$, and let column $j$ be the multiset of
+the digits $\lfloor b^{j+1}/n \rfloor \bmod b$ over these rows. Then for all distinct $i, j < 6$
+columns $i$ and $j$ are different.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Lemma 34 (`integers-2025-A26-lem-34`). -/
+theorem repetend_columns_ne_of_three_pow_of_six (k t : ℕ) (hk : 2 ≤ k)
+    (ht : t = 1 ∨ t = 2) :
+    let n := 3 ^ k * t
+    let B := (Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = 6
+    ∀ i < 6, ∀ j < 6, i ≠ j →
+      (B.val.map fun b => b ^ (i + 1) / n % b) ≠ B.val.map fun b => b ^ (j + 1) / n % b := by
+  have hcard := three_pow_card_order_six k t hk ht
+  have hn : 3 ^ k * t = 9 * (3 ^ (k - 2) * t) := by
+    obtain ⟨j, rfl⟩ : ∃ j, k = j + 2 := ⟨k - 2, by omega⟩
+    rw [show j + 2 - 2 = j by omega, pow_add]; ring
+  have hM : 1 ≤ 3 ^ (k - 2) * t := by
+    have := Nat.one_le_pow (k - 2) 3 (by norm_num)
+    rcases ht with rfl | rfl <;> omega
+  rw [hn] at hcard ⊢
+  exact nine_mul_order_six_cols_ne _ hM hcard
+
+namespace RepetendTableClosed
+
+theorem eq_of_mul_eq_of_two_three {G : Type*} [CommGroup G] {a a' b b' : G} (ha : a ^ 2 = 1)
+    (ha' : a' ^ 2 = 1) (hb : b ^ 3 = 1) (hb' : b' ^ 3 = 1) (h : a * b = a' * b') :
+    a = a' ∧ b = b' := by
+  set z := a * a'⁻¹ with hz
+  have hz' : z = b' * b⁻¹ := by
+    rw [hz, mul_inv_eq_iff_eq_mul, eq_comm]
+    calc b' * b⁻¹ * a' = a' * b' * b⁻¹ := by
+          rw [mul_comm b' b⁻¹, mul_assoc, mul_comm, mul_comm b' a']
+      _ = a * b * b⁻¹ := by rw [h]
+      _ = a := by group
+  have z2 : z ^ 2 = 1 := by rw [hz, mul_pow, inv_pow, ha, ha', inv_one, one_mul]
+  have z3 : z ^ 3 = 1 := by rw [hz', mul_pow, inv_pow, hb, hb', inv_one, one_mul]
+  have z1 : z = 1 := by
+    have : z = z ^ 3 * (z ^ 2)⁻¹ := by group
+    rw [this, z2, z3, inv_one, one_mul]
+  refine ⟨?_, ?_⟩
+  · rw [hz, mul_inv_eq_one] at z1; exact z1
+  · rw [z1, eq_comm, mul_inv_eq_one] at hz'; exact hz'.symm
+
+/-- Two distinct non-trivial involutions and an element of order `6` give at least four elements
+of order `6`. -/
+theorem four_le_card_orderOf_six {G : Type*} [CommGroup G] [Fintype G]
+    (x f₁ f₂ : G) (hx : orderOf x = 6) (h1 : f₁ ≠ 1) (h2 : f₂ ≠ 1) (h12 : f₁ ≠ f₂)
+    (s1 : f₁ ^ 2 = 1) (s2 : f₂ ^ 2 = 1) :
+    4 ≤ (Finset.univ.filter fun u : G => orderOf u = 6).card := by
+  classical
+  obtain ⟨f, hf1, hf2, hfx⟩ : ∃ f : G, f ≠ 1 ∧ f ^ 2 = 1 ∧ f ≠ x ^ 3 := by
+    by_cases h : f₁ = x ^ 3
+    · exact ⟨f₂, h2, s2, by rw [← h]; exact h12.symm⟩
+    · exact ⟨f₁, h1, s1, h⟩
+  have hx6 : x ^ 6 = 1 := by rw [← hx]; exact pow_orderOf_eq_one x
+  have hpow : ∀ m, 0 < m → m < 6 → x ^ m ≠ 1 := fun m hm hm6 h => by
+    have := orderOf_dvd_of_pow_eq_one h
+    rw [hx] at this
+    exact absurd (Nat.le_of_dvd hm this) (by omega)
+  set g := f * x ^ 3 with hg
+  have g2 : g ^ 2 = 1 := by
+    rw [hg, mul_pow, hf2, one_mul, ← pow_mul]; exact hx6
+  have g1 : g ≠ 1 := by
+    intro h
+    apply hfx
+    have : f = (x ^ 3)⁻¹ := eq_inv_of_mul_eq_one_left h
+    rw [this, inv_eq_iff_mul_eq_one, ← pow_add]; exact hx6
+  have x32 : (x ^ 3) ^ 2 = 1 := by rw [← pow_mul]; exact hx6
+  have x31 : x ^ 3 ≠ 1 := hpow 3 (by norm_num) (by norm_num)
+  have o2 : ∀ a : G, a ^ 2 = 1 → a ≠ 1 → orderOf a = 2 := fun a h h' => by
+    have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+    exact orderOf_eq_prime h h'
+  have x43 : (x ^ 4) ^ 3 = 1 := by
+    rw [← pow_mul, show 4 * 3 = 6 * 2 by norm_num, pow_mul, hx6, one_pow]
+  have x23 : (x ^ 2) ^ 3 = 1 := by rw [← pow_mul]; exact hx6
+  have o3 : ∀ b : G, b ^ 3 = 1 → b ≠ 1 → orderOf b = 3 := fun b h h' => by
+    have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
+    exact orderOf_eq_prime h h'
+  have x41 : x ^ 4 ≠ 1 := hpow 4 (by norm_num) (by norm_num)
+  have x21 : x ^ 2 ≠ 1 := hpow 2 (by norm_num) (by norm_num)
+  set A : Finset G := {x ^ 3, g}
+  set Bs : Finset G := {x ^ 4, x ^ 2}
+  have hA : ∀ a ∈ A, a ^ 2 = 1 ∧ a ≠ 1 := by
+    intro a ha
+    simp only [A, Finset.mem_insert, Finset.mem_singleton] at ha
+    rcases ha with rfl | rfl
+    · exact ⟨x32, x31⟩
+    · exact ⟨g2, g1⟩
+  have hB : ∀ b ∈ Bs, b ^ 3 = 1 ∧ b ≠ 1 := by
+    intro b hb
+    simp only [Bs, Finset.mem_insert, Finset.mem_singleton] at hb
+    rcases hb with rfl | rfl
+    · exact ⟨x43, x41⟩
+    · exact ⟨x23, x21⟩
+  have hgx : x ^ 3 ≠ g := by
+    intro h
+    apply hf1
+    have : f * x ^ 3 = 1 * x ^ 3 := by rw [one_mul, ← hg, h]
+    exact mul_right_cancel this
+  have h42 : x ^ 4 ≠ x ^ 2 := by
+    intro h
+    apply x21
+    have : x ^ 2 * x ^ 2 = 1 * x ^ 2 := by rw [← pow_add, one_mul]; exact h
+    exact mul_right_cancel this
+  have hcardA : A.card = 2 := Finset.card_pair hgx
+  have hcardB : Bs.card = 2 := Finset.card_pair h42
+  have hsub : (A ×ˢ Bs).image (fun q => q.1 * q.2) ⊆
+      Finset.univ.filter fun u : G => orderOf u = 6 := by
+    intro y hy
+    obtain ⟨⟨a, b⟩, hq, rfl⟩ := Finset.mem_image.mp hy
+    obtain ⟨ha, hb⟩ := Finset.mem_product.mp hq
+    obtain ⟨ha2, ha1⟩ := hA a ha
+    obtain ⟨hb3, hb1⟩ := hB b hb
+    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+    rw [(Commute.all a b).orderOf_mul_eq_mul_orderOf_of_coprime, o2 a ha2 ha1, o3 b hb3 hb1]
+    rw [o2 a ha2 ha1, o3 b hb3 hb1]; norm_num
+  have hinj : Set.InjOn (fun q : G × G => q.1 * q.2) ↑(A ×ˢ Bs) := by
+    rintro ⟨a, b⟩ hq ⟨a', b'⟩ hq' h
+    obtain ⟨ha, hb⟩ := Finset.mem_product.mp hq
+    obtain ⟨ha', hb'⟩ := Finset.mem_product.mp hq'
+    obtain ⟨e1, e2⟩ := eq_of_mul_eq_of_two_three (hA a ha).1 (hA a' ha').1 (hB b hb).1
+      (hB b' hb').1 h
+    rw [e1, e2]
+  calc 4 = ((A ×ˢ Bs).image (fun q => q.1 * q.2)).card := by
+        rw [Finset.card_image_of_injOn hinj, Finset.card_product, hcardA, hcardB]
+    _ ≤ _ := Finset.card_le_card hsub
+
+/-- If `4 ∣ n` and `n ≠ 4`, then `n / 2 + 1` is a square root of `1` other than `± 1`. -/
+theorem exists_sqrt_one_of_four_dvd (n : ℕ) (h4 : 4 ∣ n) (hn : n ≠ 4) (hn0 : n ≠ 0) :
+    ∃ e : ZMod n, e ^ 2 = 1 ∧ e ≠ 1 ∧ e ≠ -1 := by
+  obtain ⟨m, rfl⟩ := h4
+  have hm : 2 ≤ m := by omega
+  refine ⟨((2 * m + 1 : ℕ) : ZMod (4 * m)), ?_, ?_, ?_⟩
+  · have h0 : ((4 * m : ℕ) : ZMod (4 * m)) = 0 := ZMod.natCast_self _
+    have : ((2 * m + 1 : ℕ) : ZMod (4 * m)) ^ 2 =
+        1 + ((4 * m : ℕ) : ZMod (4 * m)) * (m + 1) := by
+      push_cast; ring
+    rw [this, h0, zero_mul, add_zero]
+  · intro h
+    have h' : ((2 * m : ℕ) : ZMod (4 * m)) = 0 := by
+      have : ((2 * m + 1 : ℕ) : ZMod (4 * m)) = ((2 * m : ℕ) : ZMod (4 * m)) + 1 := by
+        push_cast; ring
+      rw [this] at h
+      linear_combination h
+    rw [ZMod.natCast_eq_zero_iff] at h'
+    have := Nat.le_of_dvd (by omega) h'
+    omega
+  · intro h
+    have h' : ((2 * m + 2 : ℕ) : ZMod (4 * m)) = 0 := by
+      have : ((2 * m + 2 : ℕ) : ZMod (4 * m)) = ((2 * m + 1 : ℕ) : ZMod (4 * m)) + 1 := by
+        push_cast; ring
+      rw [this, h]; ring
+    rw [ZMod.natCast_eq_zero_iff] at h'
+    have := Nat.le_of_dvd (by omega) h'
+    omega
+
+/-- If `n = m m'` with coprime `m, m' ≥ 3`, then `ZMod n` has a square root of `1` other than
+`± 1`. -/
+theorem exists_sqrt_one_of_coprime (m m' : ℕ) (hc : Nat.Coprime m m') (hm : 3 ≤ m)
+    (hm' : 3 ≤ m') : ∃ e : ZMod (m * m'), e ^ 2 = 1 ∧ e ≠ 1 ∧ e ≠ -1 := by
+  have : Fact (2 < m) := ⟨by omega⟩
+  have : Fact (2 < m') := ⟨by omega⟩
+  set φ := ZMod.chineseRemainder hc
+  refine ⟨φ.symm (-1, 1), ?_, ?_, ?_⟩
+  · rw [← map_pow, Prod.pow_mk, neg_one_sq, one_pow, ← Prod.one_eq_mk, map_one]
+  · intro h
+    have := congrArg φ h
+    rw [RingEquiv.apply_symm_apply, map_one, Prod.one_eq_mk, Prod.mk.injEq] at this
+    exact ZMod.neg_one_ne_one this.1
+  · intro h
+    have := congrArg φ h
+    rw [RingEquiv.apply_symm_apply, map_neg, map_one, Prod.neg_mk, Prod.one_eq_mk,
+      Prod.mk.injEq] at this
+    exact ZMod.neg_one_ne_one this.2.symm
+
+/-- Either `ZMod n` has a square root of `1` other than `± 1`, or `n = 4`, or `n = p^k t` with `p`
+an odd prime, `k ≥ 1` and `t ∈ {1, 2}`. -/
+theorem exists_sqrt_one_or_eq (n : ℕ) (h2 : 2 < n) :
+    (∃ e : ZMod n, e ^ 2 = 1 ∧ e ≠ 1 ∧ e ≠ -1) ∨ n = 4 ∨
+      ∃ p k t : ℕ, p.Prime ∧ p ≠ 2 ∧ 0 < k ∧ (t = 1 ∨ t = 2) ∧ n = p ^ k * t := by
+  have hn0 : n ≠ 0 := by omega
+  by_cases h4 : 4 ∣ n
+  · by_cases hn4 : n = 4
+    · exact Or.inr (Or.inl hn4)
+    · exact Or.inl (exists_sqrt_one_of_four_dvd n h4 hn4 hn0)
+  obtain ⟨p, hp, hp2, hpn⟩ : ∃ p, p.Prime ∧ p ≠ 2 ∧ p ∣ n := by
+    by_contra hno
+    push Not at hno
+    have hpow := Nat.eq_prime_pow_of_unique_prime_dvd hn0
+      (fun {d} hd hdn => by_contra fun h => hno d hd h hdn)
+    set v := n.primeFactorsList.length
+    have hv : v ≤ 1 := by
+      by_contra hv
+      apply h4
+      rw [hpow]
+      exact ⟨2 ^ (v - 2), by rw [show 4 = 2 ^ 2 by norm_num, ← pow_add]; congr 1; omega⟩
+    have : 2 ^ v ≤ 2 ^ 1 := Nat.pow_le_pow_right (by norm_num) hv
+    omega
+  have hk : 0 < n.factorization p := hp.factorization_pos_of_dvd hn0 hpn
+  have hnPr := Nat.ordProj_mul_ordCompl_eq_self n p
+  have hcop := Nat.coprime_ordCompl hp hn0
+  have hr0 := Nat.ordCompl_pos p hn0
+  have hp3 : 3 ≤ p := by have := hp.two_le; omega
+  have hP3 : 3 ≤ p ^ n.factorization p :=
+    le_trans hp3 (Nat.le_self_pow (by omega) p)
+  by_cases hr : 3 ≤ n / p ^ n.factorization p
+  · left
+    have := exists_sqrt_one_of_coprime _ _ (Nat.Coprime.pow_left _ hcop) hP3 hr
+    rw [hnPr] at this
+    exact this
+  · right; right
+    exact ⟨p, n.factorization p, n / p ^ n.factorization p, hp, hp2, hk, by omega, hnPr.symm⟩
+
+end RepetendTableClosed
+
+open RepetendTableClosed
+
+/-- **Moduli with exactly two small bases of order six.** Let $n$ be a natural number. If exactly
+two integers $b$ with $1 \le b < n$ and $\gcd(b, n) = 1$ have multiplicative order $6$ modulo $n$,
+then either $n = 3^k t \ge 9$ for some natural number $k$ and some $t \in \{1, 2\}$, or
+$n = p^k t$ for some prime $p \equiv 1 \pmod 6$, some $k \ge 1$ and some $t \in \{1, 2\}$.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Lemma 33 (`integers-2025-A26-lem-33`). -/
+theorem eq_of_card_small_bases_orderOf_six_eq_two (n : ℕ)
+    (h : ((Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = 6).card = 2) :
+    (∃ k t : ℕ, (t = 1 ∨ t = 2) ∧ n = 3 ^ k * t ∧ 9 ≤ n) ∨
+      ∃ p k t : ℕ, p.Prime ∧ p % 6 = 1 ∧ 0 < k ∧ (t = 1 ∨ t = 2) ∧ n = p ^ k * t := by
+  obtain ⟨b, hb⟩ := Finset.card_pos.mp (by omega : 0 < ((Finset.Ico 1 n).filter
+    fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = 6).card)
+  have hn1 : 1 < n := by
+    have := (Finset.mem_Ico.mp (Finset.mem_filter.mp hb).1); omega
+  have : NeZero n := ⟨by omega⟩
+  rw [card_small_bases_eq_card_units n 6 hn1] at h
+  obtain ⟨x, hx⟩ := Finset.card_pos.mp (by omega : 0 < (Finset.univ.filter
+    fun u : (ZMod n)ˣ => orderOf u = 6).card)
+  have hx6 : orderOf x = 6 := (Finset.mem_filter.mp hx).2
+  have h6 : 6 ∣ n.totient := by
+    rw [← ZMod.card_units_eq_totient, ← hx6]; exact orderOf_dvd_card
+  have hlt := Nat.totient_lt n hn1
+  have hle := Nat.le_of_dvd (Nat.totient_pos.mpr (by omega)) h6
+  have hn7 : 7 ≤ n := by omega
+  rcases exists_sqrt_one_or_eq n (by omega) with ⟨e, he2, he1, hem⟩ | h4 |
+      ⟨p, k, t, hp, hp2, hk, ht, rfl⟩
+  · exfalso
+    have : Fact (2 < n) := ⟨by omega⟩
+    have hu : IsUnit e := IsUnit.of_pow_eq_one he2 (by norm_num)
+    have h4 := four_le_card_orderOf_six x (-1) hu.unit hx6
+      (fun h' => ZMod.neg_one_ne_one (by simpa using congrArg Units.val h'))
+      (fun h' => he1 (by simpa using congrArg Units.val h'))
+      (fun h' => hem (by simpa using (congrArg Units.val h').symm))
+      (by rw [neg_one_sq])
+      (Units.ext (by simpa using he2))
+    omega
+  · omega
+  · have hφ : (p ^ k * t).totient = p ^ (k - 1) * (p - 1) := by
+      rw [← Nat.totient_prime_pow hp hk]
+      have hpodd : Odd (p ^ k) := (hp.eq_two_or_odd'.resolve_left hp2).pow
+      rcases ht with rfl | rfl
+      · rw [mul_one]
+      · rw [Nat.totient_mul (Nat.coprime_two_right.mpr hpodd)]
+        simp
+    have h3 : 3 ∣ p ^ (k - 1) * (p - 1) := by
+      rw [← hφ]; exact dvd_trans (by norm_num) h6
+    by_cases hp3 : p = 3
+    · subst hp3
+      left
+      refine ⟨k, t, ht, rfl, ?_⟩
+      have hk2 : 2 ≤ k := by
+        by_contra hk2
+        have : k = 1 := by omega
+        subst this
+        norm_num at h3
+      have : 9 ≤ 3 ^ k := by
+        calc 9 = 3 ^ 2 := by norm_num
+          _ ≤ 3 ^ k := Nat.pow_le_pow_right (by norm_num) hk2
+      rcases ht with rfl | rfl <;> omega
+    · right
+      have hc : Nat.Coprime 3 (p ^ (k - 1)) :=
+        Nat.Coprime.pow_right _ ((Nat.coprime_primes Nat.prime_three hp).mpr (Ne.symm hp3))
+      have h3' : 3 ∣ p - 1 := hc.dvd_of_dvd_mul_left h3
+      have hodd : p % 2 = 1 := Nat.odd_iff.mp (hp.eq_two_or_odd'.resolve_left hp2)
+      have := hp.two_le
+      exact ⟨p, k, t, hp, by omega, hk, ht, rfl⟩
+
+namespace RepetendTableClosed
+
+/-- `φ(L) ∣ 2` forces `L ∈ {1, 2, 3, 4, 6}` for `L ≠ 0`. -/
+theorem eq_of_totient_dvd_two {L : ℕ} (hL : L ≠ 0) (h : L.totient ∣ 2) :
+    L = 1 ∨ L = 2 ∨ L = 3 ∨ L = 4 ∨ L = 6 := by
+  have hle : ∀ d, d ∣ L → d.totient ≤ 2 := fun d hd =>
+    Nat.le_of_dvd (by norm_num) (dvd_trans (Nat.totient_dvd_of_dvd hd) h)
+  obtain ⟨a, m, hm, rfl⟩ := Nat.exists_eq_two_pow_mul_odd hL
+  have hm0 : m ≠ 0 := by rintro rfl; simp at hm
+  have hm3 : ∀ {d : ℕ}, d.Prime → d ∣ m → d = 3 := by
+    intro d hd hdm
+    have h1 := hle d (dvd_mul_of_dvd_right hdm _)
+    rw [Nat.totient_prime hd] at h1
+    have h2 : d ≠ 2 := by
+      rintro rfl
+      exact (Nat.not_even_iff_odd.mpr hm) (even_iff_two_dvd.mpr hdm)
+    have := hd.two_le
+    omega
+  have hm' := Nat.eq_prime_pow_of_unique_prime_dvd hm0 hm3
+  set b := m.primeFactorsList.length
+  have ha : a ≤ 2 := by
+    by_contra ha
+    have := hle (2 ^ 3) (dvd_mul_of_dvd_left (Nat.pow_dvd_pow 2 (by omega)) _)
+    rw [Nat.totient_prime_pow Nat.prime_two (by norm_num)] at this
+    norm_num at this
+  have hb : b ≤ 1 := by
+    by_contra hb
+    have := hle (3 ^ 2) (dvd_mul_of_dvd_right (by rw [hm']; exact Nat.pow_dvd_pow 3 (by omega)) _)
+    rw [Nat.totient_prime_pow Nat.prime_three (by norm_num)] at this
+    norm_num at this
+  rw [hm']
+  rw [hm'] at h
+  clear hle hm3 hm hL hm0 hm'
+  revert h
+  interval_cases a <;> interval_cases b <;> decide
+
+end RepetendTableClosed
+
+open RepetendTableClosed
+
+/-- **Repetend tables with at most three rows have no matched columns.** For natural numbers $n$
+and $L$, let the rows be the integers $b$ with $1 \le b < n$, $\gcd(b, n) = 1$ and multiplicative
+order $L$ modulo $n$, and let column $j$ be the multiset of the digits
+$\lfloor b^{j+1}/n \rfloor \bmod b$ over these rows. If there are at least one and at most three
+rows, then for all distinct $i, j < L$ columns $i$ and $j$ are different.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Theorem 12 (`integers-2025-A26-thm-12`). -/
+theorem repetend_columns_ne_of_card_le_three (n L : ℕ) :
+    let B := (Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = L
+    1 ≤ B.card → B.card ≤ 3 → ∀ i < L, ∀ j < L, i ≠ j →
+      (B.val.map fun b => b ^ (i + 1) / n % b) ≠ B.val.map fun b => b ^ (j + 1) / n % b := by
+  intro B h1 h3 i hi j hj hij
+  rcases (by omega : B.card = 1 ∨ B.card = 3 ∨ B.card = 2) with hc | hc | hc
+  · exact repetend_columns_ne_of_card_eq_one_or_three n L (Or.inl hc) i hi j hj hij
+  · exact repetend_columns_ne_of_card_eq_one_or_three n L (Or.inr hc) i hi j hj hij
+  have hne : B.Nonempty := Finset.card_pos.mp (by omega)
+  have hn1 : 1 < n := by
+    obtain ⟨b, hb⟩ := hne
+    have := Finset.mem_Ico.mp (Finset.mem_filter.mp hb).1
+    omega
+  have : NeZero n := ⟨by omega⟩
+  have hE : (Finset.univ.filter fun u : (ZMod n)ˣ => orderOf u = L).card = 2 := by
+    rw [← card_small_bases_eq_card_units n L hn1]; exact hc
+  have hφ : L.totient ∣ 2 := hE ▸ totient_dvd_card_orderOf_eq L n
+  rcases eq_of_totient_dvd_two (by omega) hφ with hL | hL | hL | hL | hL
+  · exact repetend_columns_ne_of_le_two n L (by omega) hne i hi j hj hij
+  · exact repetend_columns_ne_of_le_two n L (by omega) hne i hi j hj hij
+  · subst hL; exact repetend_columns_ne_of_card_two_of_three n hc i hi j hj hij
+  · subst hL; exact repetend_columns_ne_of_card_two_of_four n hc i hi j hj hij
+  · subst hL
+    rcases eq_of_card_small_bases_orderOf_six_eq_two n hc with ⟨k, t, ht, rfl, h9⟩ |
+        ⟨p, k, t, hp, hp6, hk, ht, rfl⟩
+    · have hk : 2 ≤ k := by
+        by_contra hk
+        have : 3 ^ k ≤ 3 ^ 1 := Nat.pow_le_pow_right (by norm_num) (by omega)
+        rcases ht with rfl | rfl <;> omega
+      exact repetend_columns_ne_of_three_pow_of_six k t hk ht i hi j hj hij
+    · have := order_six_cols_ne p k t hp hp6 hk ht i hi j hj hij
+      rwa [mul_comm t (p ^ k)] at this
+
 end
 
 end MetaMathlibExt
