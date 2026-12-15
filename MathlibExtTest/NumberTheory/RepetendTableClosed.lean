@@ -71,6 +71,12 @@ info: 'MetaMathlibExt.repetend_digit_sub_mem_zero_n' depends on axioms: [propext
 #print axioms repetend_digit_sub_mem_zero_n
 
 /--
+info: 'MetaMathlibExt.repetend_columns_eq_of_crt_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms repetend_columns_eq_of_crt_sq
+
+/--
 info: 'MetaMathlibExt.pow_add_half_mod_eq_and_digit_add' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in

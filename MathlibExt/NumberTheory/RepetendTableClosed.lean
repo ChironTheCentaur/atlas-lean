@@ -386,6 +386,57 @@ theorem pow_eq_pow_add_one_shapeB {R S : Type*} [CommRing R] [CommRing S] (ψ : 
     (pow_six_mul_add_of_sq_eq_zero β hT2 X').2.2.2.2.1]
   linear_combination hkill
 
+/-- If `c^6 = 1` then `c^k = c^(k % 6)`. -/
+theorem pow_eq_pow_mod_six {M : Type*} [Monoid M] (c : M) (h6 : c ^ 6 = 1) (k : ℕ) :
+    c ^ k = c ^ (k % 6) := by
+  conv_lhs => rw [← Nat.div_add_mod k 6, pow_add, pow_mul, h6, one_pow, one_mul]
+
+/-- Modulo `p^j` with `p ≡ 1 (mod 6)`, the polynomial `x^2 - x + 1` has only the roots `b` and
+`1 - b`. -/
+theorem eq_or_eq_one_sub_of_sq_sub_add_one {p j : ℕ} (hp : p.Prime) (hp6 : p % 6 = 1)
+    (hj : 0 < j) {b c : ZMod (p ^ j)} (hb : b ^ 2 - b + 1 = 0) (hc : c ^ 2 - c + 1 = 0) :
+    c = b ∨ c = 1 - b := by
+  set φ := ZMod.castHom (dvd_pow_self p hj.ne') (ZMod p)
+  have hprod : (c - b) * (c - (1 - b)) = 0 := by linear_combination hc - hb
+  by_cases hφ : φ (c - b) = 0
+  · by_cases h2 : φ (c - (1 - b)) = 0
+    · exfalso
+      have e : (3 : ZMod (p ^ j)) = 4 * (b ^ 2 - b + 1) - ((c - (1 - b)) - (c - b)) ^ 2 := by
+        ring
+      have h3 : φ 3 = 0 := by
+        rw [e, hb, map_sub, map_mul, map_pow, map_sub, h2, hφ]
+        simp
+      simp only [map_ofNat] at h3
+      exact natCast_ne_zero_of_lt (p := p) (m := 3) (by decide)
+        (by have := hp.two_le; omega) (by exact_mod_cast h3)
+    · left
+      exact sub_eq_zero.mp
+        (eq_zero_of_mul_eq_zero_left' hp hj (by rw [mul_comm]; exact hprod) h2)
+  · right
+    exact sub_eq_zero.mp (eq_zero_of_mul_eq_zero_left' hp hj hprod hφ)
+
+/-- A power of a unit residue is a nonzero residue. -/
+theorem pow_mod_pos_of_orderOf {N c : ℕ} [Fact (1 < N)] (hc : orderOf (c : ZMod N) ≠ 0)
+    (m : ℕ) : 0 < c ^ m % N := by
+  have hu : IsUnit ((c : ZMod N) ^ m) :=
+    (IsOfFinOrder.isUnit (orderOf_ne_zero_iff.mp hc)).pow m
+  rw [Nat.pos_iff_ne_zero]
+  intro h
+  apply hu.ne_zero
+  rw [← Nat.cast_pow, ← ZMod.natCast_mod, h, Nat.cast_zero]
+
+/-- A natural number congruent to `1` modulo `N`, lying in `[2, 2N)`, is `N + 1`. -/
+theorem eq_add_one_of_mod_eq_one {S N : ℕ} (hS : S % N = 1) (h2 : 2 ≤ S) (hlt : S < 2 * N) :
+    S = N + 1 := by
+  have h1 : N ≤ S := by
+    by_contra h
+    push Not at h
+    rw [Nat.mod_eq_of_lt h] at hS
+    omega
+  have hsub : S - N < N := by omega
+  rw [Nat.mod_eq_sub_mod h1, Nat.mod_eq_of_lt hsub] at hS
+  omega
+
 end RepetendTableClosed
 
 open RepetendTableClosed
@@ -837,6 +888,295 @@ theorem repetend_digit_sub_mem_zero_n (p i j B d e : ℕ) (f : ℤ) (hp : p.Prim
     omega
   change (n : ℤ) * k = 0 ∨ (n : ℤ) * k = n
   rcases (show k = 0 ∨ k = 1 by omega) with h | h <;> simp [h]
+
+set_option linter.unusedVariables false in
+/-- **Class C matched columns of repetend tables.** Let $p$ be a prime with $p \equiv 1 \pmod 6$,
+let $j \ge 1$ and $i \ge 2j$, and put $n = p^i$, $Q = p^j$ and $L = 6Q$. Let $b$ be a natural
+number of multiplicative order $L$ modulo $n$, and let $d, e < L$ be natural numbers with
+$d \equiv b^2 \pmod Q$, $e \equiv b^4 \pmod Q$ and $d \equiv e \equiv 4 \pmod 6$. Let the rows be
+the integers $c$ with $1 \le c < n$, $\gcd(c, n) = 1$ and multiplicative order $L$ modulo $n$, and
+let column $s$ be the multiset of the digits $\lfloor c^{s+1}/n \rfloor \bmod c$ over these rows.
+Then columns $d$ and $e$ are equal.
+
+Theorem 6 of the source also says when the digit difference between these columns is $0$; that
+clause is not stated here.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Theorem 6 (`integers-2025-A26-thm-6`). -/
+theorem repetend_columns_eq_of_crt_sq (p i j b d e : ℕ) (hp : p.Prime)
+    (hp6 : p % 6 = 1) (hj : 0 < j)
+    (hij : 2 * j ≤ i) (hb : orderOf (b : ZMod (p ^ i)) = 6 * p ^ j) (hdL : d < 6 * p ^ j)
+    (heL : e < 6 * p ^ j) (hdQ : d ≡ b ^ 2 [MOD p ^ j]) (heQ : e ≡ b ^ 4 [MOD p ^ j])
+    (hd6 : d ≡ 4 [MOD 6]) (he6 : e ≡ 4 [MOD 6]) :
+    let n := p ^ i
+    let B := (Finset.Ico 1 n).filter fun c => Nat.Coprime c n ∧ orderOf (c : ZMod n) = 6 * p ^ j
+    (B.val.map fun c => c ^ (d + 1) / n % c) = B.val.map fun c => c ^ (e + 1) / n % c := by
+  intro n B
+  have hn_def : n = p ^ i := rfl
+  have memB : ∀ c, c ∈ B ↔ (1 ≤ c ∧ c < p ^ i) ∧ Nat.Coprime c (p ^ i) ∧
+      orderOf (c : ZMod (p ^ i)) = 6 * p ^ j := fun c => by
+    simp only [B, n, Finset.mem_filter, Finset.mem_Ico]
+  set Q := p ^ j with hQ
+  set N := p ^ i with hN
+  have hp7 : 7 ≤ p := by have := hp.two_le; omega
+  have hQpos : 0 < Q := pow_pos hp.pos _
+  have hQ1 : 1 < Q := Nat.one_lt_pow hj.ne' (by omega)
+  have hNpos : 0 < N := pow_pos hp.pos _
+  have hQN : Q ∣ N := pow_dvd_pow p (by omega)
+  have hN1 : 1 < N := Nat.one_lt_pow (by omega) (by omega)
+  have : Fact (1 < N) := ⟨hN1⟩
+  have hd6' : d % 6 = 4 := hd6
+  have he6' : e % 6 = 4 := he6
+  have hco : Nat.Coprime 6 Q := by
+    refine Nat.Coprime.pow_right _ ?_
+    refine (hp.coprime_iff_not_dvd.mpr fun h => ?_).symm
+    have := Nat.le_of_dvd (by norm_num) h
+    omega
+  have castQ : ∀ x : ℕ, ((x % N : ℕ) : ZMod Q) = (x : ZMod Q) := fun x =>
+    (ZMod.natCast_eq_natCast_iff _ _ _).mpr (Nat.ModEq.of_dvd hQN (Nat.mod_modEq x N))
+  -- every base of order `6Q` is a root of `x^2 - x + 1` modulo `Q`
+  have rel : ∀ c : ℕ, orderOf (c : ZMod N) = 6 * Q →
+      (c : ZMod Q) ^ 2 - (c : ZMod Q) + 1 = 0 := by
+    intro c hc
+    obtain ⟨-, -, hψ, -, -⟩ := six_mul_setup p i j c hp hp6 hj hij hc
+    simp only [map_add, map_sub, map_pow, map_natCast, map_one] at hψ
+    exact hψ
+  have six : ∀ c : ℕ, orderOf (c : ZMod N) = 6 * Q → (c : ZMod Q) ^ 6 = 1 := by
+    intro c hc
+    linear_combination ((c : ZMod Q) ^ 4 + (c : ZMod Q) ^ 3 - (c : ZMod Q) - 1) * rel c hc
+  have hbQ := rel b hb
+  have hb6 := six b hb
+  have hdb : (d : ZMod Q) = (b : ZMod Q) ^ 2 := by
+    rw [← Nat.cast_pow]; exact (ZMod.natCast_eq_natCast_iff _ _ _).mpr hdQ
+  have heb : (e : ZMod Q) = (b : ZMod Q) ^ 4 := by
+    rw [← Nat.cast_pow]; exact (ZMod.natCast_eq_natCast_iff _ _ _).mpr heQ
+  -- Lemma 11 with `k = d + 1`: the case `d ≡ c^2 (mod Q)`
+  have rowA : ∀ a : ℕ, a < N → orderOf (a : ZMod N) = 6 * Q →
+      (d : ZMod Q) = (a : ZMod Q) ^ 2 → a ^ (d + 1) % N = a ^ d % N + 1 := by
+    intro a ha hao hda
+    have h := pow_mod_eq_pow_mod_add_one_of_crt p i j a 1 d (d + 1) (-1) hp hp6 hj hij hao
+      (Or.inr rfl) (Or.inl rfl) (by unfold Int.ModEq; omega) (by omega)
+      (by unfold Int.ModEq; push_cast; omega) ?_
+    · have ha' : a % p ^ i = a := Nat.mod_eq_of_lt ha
+      rw [hN]
+      simpa [ha'] using h
+    · have hif : (if (1 % 6 = 1 ↔ (-1 : ℤ) = 1) then 1 else 5) = 5 := by decide
+      rw [hif, ← ZMod.natCast_eq_natCast_iff]
+      push_cast
+      rw [hda]
+      linear_combination (-((a : ZMod Q) ^ 5 + (a : ZMod Q) ^ 4 - (a : ZMod Q) ^ 2 -
+        (a : ZMod Q) - 1)) * rel a hao
+  -- the case `d ≡ c^4 (mod Q)`, through the inverse `c^(6Q-1)`
+  have rowB : ∀ c : ℕ, 1 ≤ c → c < N → orderOf (c : ZMod N) = 6 * Q →
+      (d : ZMod Q) = (c : ZMod Q) ^ 4 → c ^ (d + 1) % N + c = N + 1 := by
+    intro c hc1 hcN hco6 hdc
+    set a := c ^ (6 * Q - 1) % N with ha_def
+    have haN : a < N := Nat.mod_lt _ hNpos
+    have hacast : (a : ZMod N) = (c : ZMod N) ^ (6 * Q - 1) := by
+      rw [ha_def, ZMod.natCast_mod, Nat.cast_pow]
+    have hao : orderOf (a : ZMod N) = 6 * Q := by
+      rw [hacast, Nat.Coprime.orderOf_pow, hco6]
+      rw [hco6]
+      exact (Nat.coprime_self_sub_right (by omega)).mpr (Nat.coprime_one_right _)
+    have haQ : (a : ZMod Q) = (c : ZMod Q) ^ 5 := by
+      rw [ha_def, castQ, Nat.cast_pow, pow_eq_pow_mod_six _ (six c hco6)]
+      congr 1
+      omega
+    have hA := rowA a haN hao (by
+      rw [haQ, hdc]
+      linear_combination (-(c : ZMod Q) ^ 4) * six c hco6)
+    have hAc : (a : ZMod N) ^ (d + 1) = (a : ZMod N) ^ d + 1 := by
+      have := congrArg (fun x : ℕ => (x : ZMod N)) hA
+      simpa [Nat.cast_pow, Nat.cast_add, ZMod.natCast_mod] using this
+    have hinv : (a : ZMod N) * (c : ZMod N) = 1 := by
+      rw [hacast, ← pow_succ, Nat.sub_add_cancel (by omega), ← hco6, pow_orderOf_eq_one]
+    have hsum : (c : ZMod N) ^ (d + 1) + (c : ZMod N) = 1 := by
+      have e1 : ((a : ZMod N) * (c : ZMod N)) ^ (d + 1) = 1 := by rw [hinv, one_pow]
+      have e2 : ((a : ZMod N) * (c : ZMod N)) ^ d = 1 := by rw [hinv, one_pow]
+      rw [mul_pow, hAc] at e1
+      rw [mul_pow] at e2
+      linear_combination e1 - (c : ZMod N) * e2
+    have hpos := pow_mod_pos_of_orderOf (N := N) (c := c) (by rw [hco6]; positivity) (d + 1)
+    have hmod : (c ^ (d + 1) % N + c) % N = 1 := by
+      have : ((c ^ (d + 1) % N + c : ℕ) : ZMod N) = ((1 : ℕ) : ZMod N) := by
+        push_cast [ZMod.natCast_mod]
+        exact hsum
+      rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt hN1] at this
+      exact this
+    exact eq_add_one_of_mod_eq_one hmod (by omega)
+      (by have := Nat.mod_lt (c ^ (d + 1)) hNpos; omega)
+  -- the row permutation
+  let kf : ℕ → ℕ := fun c => (Nat.chineseRemainder hco 5 (c ^ 5 * d) : ℕ)
+  have kf6 : ∀ c, kf c % 6 = 5 := fun c => (Nat.chineseRemainder hco 5 (c ^ 5 * d)).2.1
+  have kfQ : ∀ c, kf c ≡ c ^ 5 * d [MOD Q] := fun c =>
+    (Nat.chineseRemainder hco 5 (c ^ 5 * d)).2.2
+  have kfL : ∀ c, kf c < 6 * Q := fun c =>
+    Nat.chineseRemainder_lt_mul hco _ _ (by norm_num) hQpos.ne'
+  have kfQ' : ∀ c, (kf c : ZMod Q) = (c : ZMod Q) ^ 5 * (b : ZMod Q) ^ 2 := by
+    intro c
+    rw [← hdb, ← Nat.cast_pow, ← Nat.cast_mul]
+    exact (ZMod.natCast_eq_natCast_iff _ _ _).mpr (kfQ c)
+  have kfcop : ∀ c : ℕ, orderOf (c : ZMod N) = 6 * Q → Nat.Coprime (6 * Q) (kf c) := by
+    intro c hc
+    refine Nat.coprime_mul_iff_left.mpr ⟨?_, ?_⟩
+    · change Nat.gcd 6 (kf c) = 1
+      rw [Nat.gcd_rec, kf6]
+      norm_num
+    · have hu : IsUnit ((kf c : ℕ) : ZMod Q) := by
+        rw [kfQ']
+        exact ((IsUnit.of_pow_eq_one (six c hc) (by norm_num)).pow 5).mul
+          ((IsUnit.of_pow_eq_one hb6 (by norm_num)).pow 2)
+      exact ((ZMod.isUnit_iff_coprime _ _).mp hu).symm
+  let σ : ℕ → ℕ := fun c => c ^ kf c % N
+  have σcast : ∀ c, ((σ c : ℕ) : ZMod N) = (c : ZMod N) ^ kf c := fun c => by
+    simp only [σ, ZMod.natCast_mod, Nat.cast_pow]
+  have σQ : ∀ c : ℕ, orderOf (c : ZMod N) = 6 * Q → ((σ c : ℕ) : ZMod Q) = (c : ZMod Q) ^ 5 := by
+    intro c hc
+    simp only [σ]
+    rw [castQ, Nat.cast_pow, pow_eq_pow_mod_six _ (six c hc), kf6]
+  have hmaps : ∀ c ∈ B, σ c ∈ B := by
+    intro c hc
+    obtain ⟨-, -, hco6⟩ := (memB c).mp hc
+    rw [memB]
+    refine ⟨⟨?_, Nat.mod_lt _ hNpos⟩, ?_, ?_⟩
+    · exact pow_mod_pos_of_orderOf (by rw [hco6]; positivity) _
+    · refine (ZMod.isUnit_iff_coprime _ _).mp ?_
+      rw [σcast]
+      exact (IsOfFinOrder.isUnit (orderOf_ne_zero_iff.mp (by rw [hco6]; positivity))).pow _
+    · rw [σcast, Nat.Coprime.orderOf_pow, hco6]
+      rw [hco6]
+      exact kfcop c hco6
+  have hinj : Set.InjOn σ B := by
+    intro c1 hc1 c2 hc2 h12
+    obtain ⟨⟨-, hc1N⟩, -, ho1⟩ := (memB c1).mp hc1
+    obtain ⟨⟨-, hc2N⟩, -, ho2⟩ := (memB c2).mp hc2
+    have hQeq : (c1 : ZMod Q) = (c2 : ZMod Q) := by
+      have h5 : (c1 : ZMod Q) ^ 5 = (c2 : ZMod Q) ^ 5 := by
+        rw [← σQ c1 ho1, ← σQ c2 ho2]
+        exact congrArg _ h12
+      have e1 : (c1 : ZMod Q) = ((c1 : ZMod Q) ^ 5) ^ 5 := by
+        rw [← pow_mul, pow_eq_pow_mod_six _ (six c1 ho1)]; simp
+      have e2 : (c2 : ZMod Q) = ((c2 : ZMod Q) ^ 5) ^ 5 := by
+        rw [← pow_mul, pow_eq_pow_mod_six _ (six c2 ho2)]; simp
+      rw [e1, e2, h5]
+    have hk : kf c1 = kf c2 := by
+      have hmod : kf c2 ≡ c1 ^ 5 * d [MOD Q] := by
+        refine (kfQ c2).trans ?_
+        rw [← ZMod.natCast_eq_natCast_iff]
+        push_cast
+        rw [hQeq]
+      have := Nat.chineseRemainder_modEq_unique hco (z := kf c2)
+        (show kf c2 ≡ 5 [MOD 6] from kf6 c2) hmod
+      unfold Nat.ModEq at this
+      rw [Nat.mod_eq_of_lt (kfL c2), Nat.mod_eq_of_lt (kfL c1)] at this
+      exact this.symm
+    have hpow : (c1 : ZMod N) ^ kf c1 = (c2 : ZMod N) ^ kf c1 := by
+      rw [← σcast, hk, ← σcast, h12]
+    obtain ⟨m, -, hm⟩ := Nat.exists_mul_mod_eq_one_of_coprime ((kfcop c1 ho1).symm)
+      (by omega : 1 < 6 * Q)
+    have inv : ∀ x : ZMod N, orderOf x = 6 * Q → x = (x ^ kf c1) ^ m := by
+      intro x hx
+      rw [← pow_mul, ← pow_mod_orderOf, hx, hm, pow_one]
+    have hZ : (c1 : ZMod N) = (c2 : ZMod N) := by
+      rw [inv _ ho1, inv _ ho2, hpow]
+    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt hc1N, Nat.mod_eq_of_lt hc2N] at hZ
+    exact hZ
+  have himg : B.image σ = B := by
+    refine Finset.eq_of_subset_of_card_le (fun x hx => ?_) ?_
+    · obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp hx
+      exact hmaps c hc
+    · rw [Finset.card_image_of_injOn hinj]
+  -- the digit identity on each row
+  have key : ∀ c ∈ B, (σ c) ^ (e + 1) / n % (σ c) = c ^ (d + 1) / n % c := by
+    intro c hc
+    obtain ⟨⟨hc1, hcN⟩, -, hco6⟩ := (memB c).mp hc
+    set k := kf c with hk_def
+    -- Lemma 11: `σ c = c^d mod N + 1`
+    have h11 : σ c = c ^ d % N + 1 := by
+      have h := pow_mod_eq_pow_mod_add_one_of_crt p i j c 1 d k (-1) hp hp6 hj hij hco6
+        (Or.inr rfl) (Or.inl rfl) (by unfold Int.ModEq; omega) (kfL c)
+        (by have := kf6 c; unfold Int.ModEq; omega) ?_
+      · have hc' : c % p ^ i = c := Nat.mod_eq_of_lt hcN
+        rw [hN]
+        simpa [hc'] using h
+      · have hif : (if (1 % 6 = 1 ↔ (-1 : ℤ) = 1) then 1 else 5) = 5 := by decide
+        rw [hif]
+        exact kfQ c
+    -- Lemma 9: `(σ c)^e mod N = c - 1`
+    have h9 : (σ c) ^ e % N = c - 1 := by
+      simp only [σ]
+      rw [← Nat.pow_mod, ← pow_mul,
+        pow_mod_eq_pow_mod_of_modEq (by omega) hco6 (Nat.mod_modEq (k * e) (6 * Q)).symm]
+      refine pow_mod_eq_sub_one_of_orderOf_eq p i j c (k * e % (6 * Q)) hp hp6 hj hij hcN hco6
+        (Nat.mod_lt _ (by omega)) ?_ (Or.inl ?_)
+      · unfold Nat.ModEq
+        rw [Nat.mod_mod_of_dvd _ (dvd_mul_right 6 Q), Nat.mul_mod, kf6, he6']
+      · refine ((Nat.ModEq.of_dvd (dvd_mul_left Q 6) (Nat.mod_modEq (k * e) (6 * Q))).mul_right
+          c).trans ?_
+        rw [← ZMod.natCast_eq_natCast_iff]
+        push_cast
+        rw [hk_def, kfQ', heb]
+        linear_combination ((b : ZMod Q) ^ 6) * six c hco6 + hb6
+    have hY := pow_mod_pos_of_orderOf (N := N) (c := c) (by rw [hco6]; positivity) d
+    have hYl := Nat.mod_lt (c ^ d) hNpos
+    have hX := Nat.mod_lt ((σ c) ^ (e + 1)) hNpos
+    have hW := Nat.mod_lt (c ^ (d + 1)) hNpos
+    have dE := n_mul_digit (σ c) e N hNpos
+    have dD := n_mul_digit c d N hNpos
+    rw [h9, h11] at dE
+    rw [h11]
+    rw [h11] at hX
+    have hcast : ((c - 1 : ℕ) : ℤ) = (c : ℤ) - 1 := by push_cast [Nat.cast_sub hc1]; ring
+    rw [hcast] at dE
+    -- the two cases `c ≡ b` and `c ≡ 1 - b (mod Q)`
+    have hR : ∃ R : ℤ, -(N : ℤ) < R ∧ R < N ∧
+        (N : ℤ) * (((c ^ d % N + 1) ^ (e + 1) / N % (c ^ d % N + 1) : ℕ) : ℤ) -
+          (N : ℤ) * ((c ^ (d + 1) / N % c : ℕ) : ℤ) = R := by
+      rcases eq_or_eq_one_sub_of_sq_sub_add_one hp hp6 hj hbQ (rel c hco6) with hcb | hcb
+      · have hA := rowA c hcN hco6 (by rw [hdb, hcb])
+        refine ⟨(c : ℤ) - (((c ^ d % N + 1) ^ (e + 1) % N : ℕ) : ℤ), by omega, by omega, ?_⟩
+        rw [dE, dD, hA]
+        push_cast
+        ring
+      · have hBc := rowB c hc1 hcN hco6 (by
+          have hb' : (b : ZMod Q) = 1 - (c : ZMod Q) := by rw [hcb]; ring
+          rw [hdb, hb']
+          linear_combination (-(c : ZMod Q) ^ 2 - (c : ZMod Q) + 1) * rel c hco6)
+        refine ⟨(N : ℤ) - ((c ^ d % N : ℕ) : ℤ) - (((c ^ d % N + 1) ^ (e + 1) % N : ℕ) : ℤ),
+          by omega, by omega, ?_⟩
+        rw [dE, dD]
+        have : ((c ^ (d + 1) % N : ℕ) : ℤ) = (N : ℤ) + 1 - c := by
+          have := congrArg (Nat.cast : ℕ → ℤ) hBc
+          simp only [Nat.cast_add, Nat.cast_one] at this
+          linarith
+        rw [this]
+        push_cast
+        ring
+    obtain ⟨R, hR1, hR2, hR3⟩ := hR
+    have hnN : n = N := rfl
+    rw [hnN]
+    generalize ((c ^ d % N + 1) ^ (e + 1) / N % (c ^ d % N + 1)) = A at hR3 ⊢
+    generalize (c ^ (d + 1) / N % c) = D at hR3 ⊢
+    have hNz : (0 : ℤ) < N := by exact_mod_cast hNpos
+    have h1 : (N : ℤ) * ((A : ℤ) - D) = R := by rw [mul_sub]; exact hR3
+    have h0 : (A : ℤ) - D = 0 := by
+      rcases lt_trichotomy ((A : ℤ) - D) 0 with h | h | h
+      · have h' : (A : ℤ) - D ≤ -1 := by omega
+        have := mul_le_mul_of_nonneg_left h' hNz.le
+        linarith
+      · exact h
+      · have h' : (1 : ℤ) ≤ A - D := by omega
+        have := mul_le_mul_of_nonneg_left h' hNz.le
+        linarith
+    omega
+  calc (B.val.map fun c => c ^ (d + 1) / n % c)
+      = B.val.map (fun c => (σ c) ^ (e + 1) / n % (σ c)) :=
+        Multiset.map_congr rfl (fun c hc => (key c hc).symm)
+    _ = (B.val.map σ).map (fun c => c ^ (e + 1) / n % c) := by
+        rw [Multiset.map_map]; rfl
+    _ = (B.image σ).val.map (fun c => c ^ (e + 1) / n % c) := by
+        rw [Finset.image_val_of_injOn hinj]
+    _ = B.val.map fun c => c ^ (e + 1) / n % c := by rw [himg]
 
 /-- **Half-period symmetry of the repetend of $1/n$.** Let $n$ be a natural number whose unit
 group $(\mathbb{Z}/n\mathbb{Z})^\times$ is cyclic, let $L > 0$ be even, and let $b < n$ be a

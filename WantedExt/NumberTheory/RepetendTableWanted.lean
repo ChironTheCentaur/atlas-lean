@@ -98,6 +98,9 @@ INTEGERS 25 (2025), Article A26. The `j`-th base-`B` digit of `m/n` is written
 `MetaMathlibExt.repetend_digit_sub_mem_zero_n` is proved in
 `MathlibExt.NumberTheory.RepetendTableClosed`.
 
+`MetaMathlibExt.repetend_columns_eq_of_crt_sq` is proved in
+`MathlibExt.NumberTheory.RepetendTableClosed`.
+
 `MetaMathlibExt.pow_add_half_mod_eq_and_digit_add` is proved in
 `MathlibExt.NumberTheory.RepetendTableClosed`.
 -/
@@ -191,28 +194,6 @@ public theorem_wanted repetend_columns_match_iff_triple_sum_eq (p k a b : ℕ) (
     (∀ i < L, Nat.Coprime i L →
         (b ^ i % n + b ^ (i + L / 3) % n + b ^ (i + 2 * L / 3) % n) / n = 1) ↔
       (C (2 * a + 1) = C (4 * a + 2) ∧ C (8 * a + 4) = C (10 * a + 5))
-
-/-- **Class C matched columns of repetend tables.** Let $p$ be a prime with $p \equiv 1 \pmod 6$,
-let $j \ge 1$ and $i \ge 2j$, and put $n = p^i$, $Q = p^j$ and $L = 6Q$. Let $b$ be a natural
-number of multiplicative order $L$ modulo $n$, and let $d, e < L$ be natural numbers with
-$d \equiv b^2 \pmod Q$, $e \equiv b^4 \pmod Q$ and $d \equiv e \equiv 4 \pmod 6$. Let the rows be
-the integers $c$ with $1 \le c < n$, $\gcd(c, n) = 1$ and multiplicative order $L$ modulo $n$, and
-let column $s$ be the multiset of the digits $\lfloor c^{s+1}/n \rfloor \bmod c$ over these rows.
-Then columns $d$ and $e$ are equal.
-
-Theorem 6 of the source also says when the digit difference between these columns is $0$; that
-clause is not stated here.
-
-Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
-Article A26, Theorem 6 (`integers-2025-A26-thm-6`). -/
-public theorem_wanted repetend_columns_eq_of_crt_sq (p i j b d e : ℕ) (hp : p.Prime)
-    (hp6 : p % 6 = 1) (hj : 0 < j)
-    (hij : 2 * j ≤ i) (hb : orderOf (b : ZMod (p ^ i)) = 6 * p ^ j) (hdL : d < 6 * p ^ j)
-    (heL : e < 6 * p ^ j) (hdQ : d ≡ b ^ 2 [MOD p ^ j]) (heQ : e ≡ b ^ 4 [MOD p ^ j])
-    (hd6 : d ≡ 4 [MOD 6]) (he6 : e ≡ 4 [MOD 6]) :
-    let n := p ^ i
-    let B := (Finset.Ico 1 n).filter fun c => Nat.Coprime c n ∧ orderOf (c : ZMod n) = 6 * p ^ j
-    (B.val.map fun c => c ^ (d + 1) / n % c) = B.val.map fun c => c ^ (e + 1) / n % c
 
 /-- **Repetend tables of length at most $2$ have no matched columns.** Let $n$ and $L \le 2$ be
 natural numbers, let the rows be the integers $b$ with $1 \le b < n$, $\gcd(b, n) = 1$ and
