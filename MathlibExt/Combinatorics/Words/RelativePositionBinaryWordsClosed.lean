@@ -9,6 +9,7 @@ LICENSE file in the root directory of this source tree.
 module
 
 public import Mathlib.Data.List.TFAE
+public import Mathlib.Topology.Algebra.Order.LiminfLimsup
 public import MathlibExt.Combinatorics.InfiniteWord.ThueMorse
 public import MathlibExt.Combinatorics.InfiniteWord.FibonacciWord
 public import MathlibExt.Combinatorics.Words.BalancedPrefixPositions
@@ -17,6 +18,7 @@ public import MathlibExt.Combinatorics.Words.FibonacciIccanobiF
 public import MathlibExt.Combinatorics.Words.RelativePositionBinaryWords
 public import MathlibExt.Combinatorics.Words.RelativePositionFrequency
 public import MathlibExt.Combinatorics.Words.RelativePositionInjective
+import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.List.GetD
 import Mathlib.Data.Nat.Digits.Lemmas
 import Mathlib.Data.Stream.Init
@@ -938,6 +940,40 @@ private theorem deletion_fibonacci :
   funext i
   simp [f]
 
+/-! ### Upper and lower limits -/
+
+open Filter Topology in
+private theorem limsup_le_limsup_of_le_comp {u v : ℕ → ℝ} {s : ℕ → ℕ} {e : ℕ → ℝ}
+    (hs : Tendsto s atTop atTop) (he : Tendsto e atTop (𝓝 0))
+    (hu : IsBoundedUnder (· ≥ ·) atTop u) (hv : IsBoundedUnder (· ≤ ·) atTop v)
+    (h : ∀ᶠ m in atTop, u m ≤ v (s m) + e m) :
+    limsup u atTop ≤ limsup v atTop := by
+  refine le_of_forall_pos_lt_add fun ε hε => ?_
+  have h1 : ∀ᶠ n in atTop, v n < limsup v atTop + ε / 4 :=
+    eventually_lt_of_limsup_lt (by linarith) hv
+  have h2 : ∀ᶠ m in atTop, e m < ε / 4 := he.eventually (gt_mem_nhds (by linarith))
+  calc limsup u atTop ≤ limsup v atTop + ε / 4 + ε / 4 := by
+        refine limsup_le_of_le hu.isCoboundedUnder_le ?_
+        filter_upwards [hs.eventually h1, h2, h] with m h1 h2 h
+        linarith
+    _ < limsup v atTop + ε := by linarith
+
+open Filter Topology in
+private theorem liminf_le_liminf_of_comp_le {u v : ℕ → ℝ} {s : ℕ → ℕ} {e : ℕ → ℝ}
+    (hs : Tendsto s atTop atTop) (he : Tendsto e atTop (𝓝 0))
+    (hu : IsBoundedUnder (· ≤ ·) atTop u) (hv : IsBoundedUnder (· ≥ ·) atTop v)
+    (h : ∀ᶠ m in atTop, v (s m) - e m ≤ u m) :
+    liminf v atTop ≤ liminf u atTop := by
+  refine le_of_forall_pos_lt_add fun ε hε => ?_
+  have h1 : ∀ᶠ n in atTop, liminf v atTop - ε / 4 < v n :=
+    eventually_lt_of_lt_liminf (by linarith) hv
+  have h2 : ∀ᶠ m in atTop, e m < ε / 4 := he.eventually (gt_mem_nhds (by linarith))
+  have : liminf v atTop - ε / 4 - ε / 4 ≤ liminf u atTop := by
+    refine le_liminf_of_le hu.isCoboundedUnder_ge ?_
+    filter_upwards [hs.eventually h1, h2, h] with m h1 h2 h
+    linarith
+  linarith
+
 end relativePositionBinaryWordsClosed
 
 open relativePositionBinaryWordsClosed
@@ -1388,6 +1424,123 @@ public theorem fibonacci_switch :
       intro i hi
       rw [List.getD_eq_getElem _ _ hi, List.getElem_ofFn]
     rw [switch_prefix hP i hi]
+
+open Filter in
+/-- **Upper and lower densities of a letter from its position function.** Let $w$ be an infinite
+binary word in which both letters occur infinitely often and let $\alpha$ be a letter. Write
+$\#_\alpha(m)$ for the number of occurrences of $\alpha$ among the first $m$ letters of $w$, and
+$p_\alpha(n)$ for the position (counted from $0$) of the $n$-th occurrence of $\alpha$. Then
+$\limsup_{m \to \infty} \#_\alpha(m)/m = \limsup_{n \to \infty} n/p_\alpha(n)$ and
+$\liminf_{m \to \infty} \#_\alpha(m)/m = \liminf_{n \to \infty} n/p_\alpha(n)$.
+
+Both sequences are bounded, so these are the classical upper and lower limits in $\mathbb{R}$.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Corollary 29
+(`jis-2025-25.1.5-cor-29`). -/
+public theorem limsup_liminf_letterCount_div {w : ℕ → Bool} (hw : BothLettersInfinite w)
+    (α : Bool) :
+    limsup (fun m : ℕ => (letterCount w α m : ℝ) / m) atTop =
+        limsup (fun n : ℕ => (n : ℝ) / letterPosition w α n) atTop ∧
+      liminf (fun m : ℕ => (letterCount w α m : ℝ) / m) atTop =
+        liminf (fun n : ℕ => (n : ℝ) / letterPosition w α n) atTop := by
+  let p : ℕ → Prop := fun i => w i = α
+  have hp : (Set.ofPred p).Infinite := by
+    cases α with
+    | false => exact hw.2
+    | true => exact hw.1
+  set t := letterCount w α with ht_def
+  set P := letterPosition w α with hP_def
+  have ht_eq (m : ℕ) : t m = Nat.count p m := (Nat.count_eq_card_filter_range p m).symm
+  have ht : Tendsto t atTop atTop := by
+    rw [show t = Nat.count p from funext ht_eq]
+    exact (Nat.count_monotone p).tendsto_atTop_atTop fun k =>
+      ⟨Nat.nth p k, (Nat.count_nth_of_infinite hp k).ge⟩
+  have hP_ge (n : ℕ) : n - 1 ≤ P n := (Nat.nth_strictMono hp).id_le (n - 1)
+  have hP : Tendsto P atTop atTop :=
+    tendsto_atTop_mono hP_ge (tendsto_sub_atTop_nat 1)
+  have hcountP (n : ℕ) (hn : 1 ≤ n) : t (P n + 1) = n := by
+    rw [ht_eq]
+    have := Nat.count_nth_succ_of_infinite hp (n - 1)
+    simp only [hP_def, letterPosition]
+    rw [this]; omega
+  have hlt (m : ℕ) (hm : 1 ≤ t m) : P (t m) < m := by
+    change Nat.nth p (t m - 1) < m
+    apply Nat.nth_lt_of_lt_count
+    rw [← ht_eq]
+    omega
+  have hle (m : ℕ) : m ≤ P (t m + 1) := by
+    simpa only [hP_def, letterPosition, Nat.add_sub_cancel, ht_eq] using Nat.le_nth_count hp m
+  set a : ℕ → ℝ := fun m => (t m : ℝ) / m with ha_def
+  set b : ℕ → ℝ := fun n => (n : ℝ) / P n with hb_def
+  set e : ℕ → ℝ := fun n => 1 / (P n : ℝ) with he_def
+  have he : Tendsto e atTop (nhds 0) := by
+    have h := ((tendsto_natCast_atTop_atTop (R := ℝ)).comp hP).inv_tendsto_atTop
+    refine h.congr fun n => ?_
+    simp [he_def]
+  have ht_le (m : ℕ) : t m ≤ m := by
+    rw [ht_eq]; exact Nat.count_le _
+  have ha0 (m : ℕ) : 0 ≤ a m := by positivity
+  have ha1 (m : ℕ) : a m ≤ 1 := by
+    simp only [ha_def]
+    rcases Nat.eq_zero_or_pos m with rfl | hm
+    · simp
+    · rw [div_le_one (by exact_mod_cast hm)]; exact_mod_cast ht_le m
+  have hb0 (n : ℕ) : 0 ≤ b n := by positivity
+  have hb2 (n : ℕ) : b n ≤ 2 := by
+    simp only [hb_def]
+    rcases Nat.eq_zero_or_pos (P n) with h0 | hpos
+    · simp [h0]
+    · rw [div_le_iff₀ (by exact_mod_cast hpos)]
+      have := hP_ge n
+      have : (n : ℝ) ≤ P n + 1 := by exact_mod_cast (by omega : n ≤ P n + 1)
+      have : (1 : ℝ) ≤ P n := by exact_mod_cast hpos
+      linarith
+  have haU : IsBoundedUnder (· ≤ ·) atTop a := ⟨1, eventually_map.2 (Eventually.of_forall ha1)⟩
+  have haL : IsBoundedUnder (· ≥ ·) atTop a := ⟨0, eventually_map.2 (Eventually.of_forall ha0)⟩
+  have hbU : IsBoundedUnder (· ≤ ·) atTop b := ⟨2, eventually_map.2 (Eventually.of_forall hb2)⟩
+  have hbL : IsBoundedUnder (· ≥ ·) atTop b := ⟨0, eventually_map.2 (Eventually.of_forall hb0)⟩
+  have hs : Tendsto (fun n => P n + 1) atTop atTop := (tendsto_add_atTop_nat 1).comp hP
+  -- eventually the positions are at least 1
+  have hPpos : ∀ᶠ n in atTop, 1 ≤ P n := hP.eventually_ge_atTop 1
+  have htpos : ∀ᶠ m in atTop, 2 ≤ t m := ht.eventually_ge_atTop 2
+  -- (U1) a m ≤ b (t m)
+  have hU1 : ∀ᶠ m in atTop, a m ≤ b (t m) + 0 := by
+    filter_upwards [htpos, ht.eventually hPpos] with m htm hPm
+    have h1 := hlt m (by omega)
+    simp only [ha_def, hb_def, add_zero]
+    apply div_le_div_of_nonneg_left (by positivity) (by exact_mod_cast hPm)
+    exact_mod_cast h1.le
+  -- (U2) b n ≤ a (P n + 1) + e n
+  have hU2 : ∀ᶠ n in atTop, b n ≤ a (P n + 1) + e n := by
+    filter_upwards [hPpos, eventually_ge_atTop 1] with n hPn hn
+    simp only [ha_def, hb_def, he_def, hcountP n hn]
+    have hPr : (1 : ℝ) ≤ P n := by exact_mod_cast hPn
+    have hnP : (n : ℝ) ≤ P n + 1 := by exact_mod_cast (by have := hP_ge n; omega : n ≤ P n + 1)
+    rw [Nat.cast_add, Nat.cast_one, div_add_div _ _ (by positivity) (by positivity),
+      div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith
+  -- (L1) b (t m + 1) - e (t m + 1) ≤ a m
+  have hL1 : ∀ᶠ m in atTop, b (t m + 1) - e (t m + 1) ≤ a m := by
+    filter_upwards [eventually_ge_atTop 1, (ht.eventually (eventually_ge_atTop 0)) ] with m hm _
+    have hPm := hle m
+    have hPpos' : (1 : ℝ) ≤ P (t m + 1) := by exact_mod_cast (le_trans hm hPm)
+    simp only [ha_def, hb_def, he_def]
+    rw [← sub_div, Nat.cast_add, Nat.cast_one, add_sub_cancel_right]
+    apply div_le_div_of_nonneg_left (by positivity) (by exact_mod_cast hm)
+    exact_mod_cast hPm
+  -- (L2) a (P n + 1) - 0 ≤ b n
+  have hL2 : ∀ᶠ n in atTop, a (P n + 1) - 0 ≤ b n := by
+    filter_upwards [hPpos, eventually_ge_atTop 1] with n hPn hn
+    simp only [ha_def, hb_def, hcountP n hn, sub_zero]
+    apply div_le_div_of_nonneg_left (by positivity) (by exact_mod_cast hPn)
+    push_cast; linarith
+  refine ⟨le_antisymm ?_ ?_, le_antisymm ?_ ?_⟩
+  · exact limsup_le_limsup_of_le_comp ht tendsto_const_nhds haL hbU hU1
+  · exact limsup_le_limsup_of_le_comp hs he hbL haU hU2
+  · exact liminf_le_liminf_of_comp_le hs tendsto_const_nhds hbU haL hL2
+  · exact liminf_le_liminf_of_comp_le ((tendsto_add_atTop_nat 1).comp ht)
+      (he.comp ((tendsto_add_atTop_nat 1).comp ht)) haU hbL hL1
 
 end
 

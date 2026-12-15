@@ -91,3 +91,9 @@ info: 'MetaMathlibExt.fibonacci_switch' depends on axioms: [propext, Classical.c
 -/
 #guard_msgs in
 #print axioms fibonacci_switch
+
+/--
+info: 'MetaMathlibExt.limsup_liminf_letterCount_div' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms limsup_liminf_letterCount_div
