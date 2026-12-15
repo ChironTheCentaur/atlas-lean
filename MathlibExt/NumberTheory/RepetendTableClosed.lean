@@ -260,6 +260,132 @@ theorem n_mul_digit (c s n : ℕ) (hn : 0 < n) :
   simp only [Nat.cast_add, Nat.cast_mul] at h3
   linarith
 
+/-- Powers `β ^ (6 x + r)` when `T = β^2 - β + 1` squares to zero (Table 11 of the source). -/
+theorem pow_six_mul_add_of_sq_eq_zero {R : Type*} [CommRing R] (β : R)
+    (hT : (β ^ 2 - β + 1) ^ 2 = 0) (x : ℕ) :
+    β ^ (6 * x) = 1 - 2 * x * (β + 1) * (β ^ 2 - β + 1) ∧
+    β ^ (6 * x + 1) = β - 2 * x * (2 * β - 1) * (β ^ 2 - β + 1) ∧
+    β ^ (6 * x + 2) = β - 1 + (1 - 2 * x * (β - 2)) * (β ^ 2 - β + 1) ∧
+    β ^ (6 * x + 3) = -1 + (β + 1) * (2 * x + 1) * (β ^ 2 - β + 1) ∧
+    β ^ (6 * x + 4) = -β + (2 * β - 1) * (2 * x + 1) * (β ^ 2 - β + 1) ∧
+    β ^ (6 * x + 5) = -β + 1 + (β - 3 + 2 * x * (β - 2)) * (β ^ 2 - β + 1) := by
+  have h0 : β ^ (6 * x) = 1 - 2 * x * (β + 1) * (β ^ 2 - β + 1) := by
+    induction x with
+    | zero => simp
+    | succ x ih =>
+      rw [Nat.mul_succ, pow_add, ih]
+      push_cast
+      linear_combination (-(β + 1) ^ 2 * (2 * β ^ 3 * x - 2 * x - 1)) * hT
+  refine ⟨h0, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [pow_add, h0]
+  · linear_combination (-2 * (x : R)) * hT
+  · linear_combination (-2 * (x : R) * (β + 2)) * hT
+  · linear_combination (-2 * (x : R) * (β + 1) ^ 2) * hT
+  · linear_combination (-2 * β ^ 3 * x - 4 * β ^ 2 * x - 2 * β * x + 2 * x + 1) * hT
+  · linear_combination (-2 * β ^ 4 * x - 4 * β ^ 3 * x - 2 * β ^ 2 * x + 2 * β * x + β + 4 * x + 2)
+      * hT
+
+/-- The structure behind Table 11: for a base `b` of order `6 p^j` modulo `p^i` (`i ≥ 2j`),
+`T = b^2 - b + 1` squares to zero modulo `p^i`, is killed by everything divisible by `p^j`, and
+vanishes modulo `p^j`. -/
+theorem six_mul_setup (p i j b : ℕ) (hp : p.Prime) (hp6 : p % 6 = 1) (hj : 0 < j)
+    (hij : 2 * j ≤ i) (hb : orderOf (b : ZMod (p ^ i)) = 6 * p ^ j) :
+    let β : ZMod (p ^ i) := b
+    let ψ := ZMod.castHom (pow_dvd_pow p (by omega : j ≤ i)) (ZMod (p ^ j))
+    (β ^ 2 - β + 1) ^ 2 = 0 ∧ (∀ y, ψ y = 0 → (β ^ 2 - β + 1) * y = 0) ∧
+      ψ (β ^ 2 - β + 1) = 0 ∧ IsUnit (6 : ZMod (p ^ j)) ∧ 1 ≤ b := by
+  intro β ψ
+  have hval := padicValNat_sq_sub_add_one_of_orderOf_eq p i j b hp hp6 hj hij hb
+  have : Fact p.Prime := ⟨hp⟩
+  have hb1 : 1 ≤ b := by
+    rcases Nat.eq_zero_or_pos b with rfl | h
+    · exfalso
+      have hi : 0 < i := by omega
+      have : Fact (1 < p ^ i) := ⟨Nat.one_lt_pow hi.ne' hp.one_lt⟩
+      have := hp.pos
+      simp at hb
+      omega
+    · exact h
+  have hsq : b ≤ b ^ 2 := by nlinarith
+  have hdvd : p ^ (i - j) ∣ b ^ 2 - b + 1 := by
+    rw [← hval, Nat.padicValNat_def]; exact pow_multiplicity_dvd _ _
+  obtain ⟨w, hw⟩ := hdvd
+  have hT : β ^ 2 - β + 1 = ((p ^ (i - j) * w : ℕ) : ZMod (p ^ i)) := by
+    rw [← hw, Nat.cast_add, Nat.cast_sub hsq]; push_cast; ring
+  have hzero (m : ℕ) (hm : i ≤ m) : ((p ^ m : ℕ) : ZMod (p ^ i)) = 0 := by
+    rw [ZMod.natCast_eq_zero_iff]; exact pow_dvd_pow p hm
+  refine ⟨?_, ?_, ?_, ?_, hb1⟩
+  · rw [hT, ← Nat.cast_pow, show (p ^ (i - j) * w) ^ 2 = p ^ (2 * (i - j)) * w ^ 2 by ring,
+      Nat.cast_mul, hzero _ (by omega), zero_mul]
+  · intro y hy
+    have hy' : ((y.val : ℕ) : ZMod (p ^ j)) = 0 := by
+      have : ψ y = ((y.val : ℕ) : ZMod (p ^ j)) := by
+        rw [← map_natCast ψ, ZMod.natCast_zmod_val]
+      rwa [← this]
+    rw [ZMod.natCast_eq_zero_iff] at hy'
+    obtain ⟨v, hv⟩ := hy'
+    have hp0 : NeZero (p ^ i) := ⟨pow_ne_zero _ hp.ne_zero⟩
+    rw [hT, ← ZMod.natCast_zmod_val y, hv, ← Nat.cast_mul,
+      show p ^ (i - j) * w * (p ^ j * v) = p ^ (i - j + j) * (w * v) by ring, Nat.cast_mul,
+      hzero _ (by omega), zero_mul]
+  · rw [hT, map_natCast, ZMod.natCast_eq_zero_iff]
+    exact Dvd.dvd.mul_right (pow_dvd_pow p (by omega)) _
+  · rw [show (6 : ZMod (p ^ j)) = ((6 : ℕ) : ZMod (p ^ j)) by norm_num, ZMod.isUnit_iff_coprime]
+    apply Nat.Coprime.pow_right
+    rw [Nat.coprime_comm, hp.coprime_iff_not_dvd]
+    intro h
+    have := Nat.le_of_dvd (by norm_num) h
+    have := hp.two_le
+    interval_cases p <;> simp_all
+
+/-- Lemma 11 of the source, case `sf = 1`. -/
+theorem pow_eq_pow_add_one_shapeA {R S : Type*} [CommRing R] [CommRing S] (ψ : R →+* S) (β : R)
+    (hT2 : (β ^ 2 - β + 1) ^ 2 = 0) (hann : ∀ y, ψ y = 0 → (β ^ 2 - β + 1) * y = 0)
+    (hψT : ψ β ^ 2 - ψ β + 1 = 0) (h6 : IsUnit (6 : S)) (y k d : ℕ)
+    (hk : y * k % 6 = 1) (hd : y * d % 6 = 2) (hkQ : (k : S) = ψ β * d) :
+    β ^ (y * k) = β ^ (y * d) + 1 := by
+  have ek : y * k = 6 * (y * k / 6) + 1 := by have := Nat.mod_add_div (y * k) 6; omega
+  have ed : y * d = 6 * (y * d / 6) + 2 := by have := Nat.mod_add_div (y * d) 6; omega
+  set X := y * k / 6
+  set X' := y * d / 6
+  have hkill : (β ^ 2 - β + 1) * (-2 * X * (2 * β - 1) - 1 + 2 * X' * (β - 2)) = 0 := by
+    apply hann
+    apply h6.mul_left_cancel
+    have h1 : (6 * X : S) = y * k - 1 := by
+      have := congrArg (fun m : ℕ => (m : S)) ek; push_cast at this; linear_combination -this
+    have h2 : (6 * X' : S) = y * d - 2 := by
+      have := congrArg (fun m : ℕ => (m : S)) ed; push_cast at this; linear_combination -this
+    simp only [mul_zero, map_sub, map_add, map_one, map_mul, map_natCast, map_neg, map_ofNat]
+    linear_combination (-2 * (2 * ψ β - 1)) * h1 + (2 * (ψ β - 2)) * h2 +
+      (-2 * (y : S) * (2 * ψ β - 1)) * hkQ + (-4 * (d : S) * y) * hψT
+  rw [ek, ed, (pow_six_mul_add_of_sq_eq_zero β hT2 X).2.1,
+    (pow_six_mul_add_of_sq_eq_zero β hT2 X').2.2.1]
+  linear_combination hkill
+
+/-- Lemma 11 of the source, case `sf = -1`. -/
+theorem pow_eq_pow_add_one_shapeB {R S : Type*} [CommRing R] [CommRing S] (ψ : R →+* S) (β : R)
+    (hT2 : (β ^ 2 - β + 1) ^ 2 = 0) (hann : ∀ y, ψ y = 0 → (β ^ 2 - β + 1) * y = 0)
+    (hψT : ψ β ^ 2 - ψ β + 1 = 0) (h6 : IsUnit (6 : S)) (y k d : ℕ)
+    (hk : y * k % 6 = 5) (hd : y * d % 6 = 4) (hkQ : (k : S) = ψ β ^ 5 * d) :
+    β ^ (y * k) = β ^ (y * d) + 1 := by
+  have ek : y * k = 6 * (y * k / 6) + 5 := by have := Nat.mod_add_div (y * k) 6; omega
+  have ed : y * d = 6 * (y * d / 6) + 4 := by have := Nat.mod_add_div (y * d) 6; omega
+  set X := y * k / 6
+  set X' := y * d / 6
+  have hkill : (β ^ 2 - β + 1) * (β - 3 + 2 * X * (β - 2) - (2 * β - 1) * (2 * X' + 1)) = 0 := by
+    apply hann
+    apply h6.mul_left_cancel
+    have h1 : (6 * X : S) = y * k - 5 := by
+      have := congrArg (fun m : ℕ => (m : S)) ek; push_cast at this; linear_combination -this
+    have h2 : (6 * X' : S) = y * d - 4 := by
+      have := congrArg (fun m : ℕ => (m : S)) ed; push_cast at this; linear_combination -this
+    simp only [mul_zero, map_sub, map_add, map_one, map_mul, map_natCast, map_ofNat]
+    linear_combination (2 * (ψ β - 2)) * h1 + (-2 * (2 * ψ β - 1)) * h2 +
+      (2 * (y : S) * (ψ β - 2)) * hkQ +
+      (2 * (d : S) * y * (ψ β ^ 4 - ψ β ^ 3 - 2 * ψ β ^ 2 - ψ β + 1)) * hψT
+  rw [ek, ed, (pow_six_mul_add_of_sq_eq_zero β hT2 X).2.2.2.2.2,
+    (pow_six_mul_add_of_sq_eq_zero β hT2 X').2.2.2.2.1]
+  linear_combination hkill
+
 end RepetendTableClosed
 
 open RepetendTableClosed
@@ -402,6 +528,57 @@ theorem repetend_last_column_inv_eq (n L b : ℕ) (hL : 0 < L) (hbn : b < n)
     pow_mod_eq_pow_mod_of_modEq hL hb (show (L - 1) * (L - 1) ≡ 1 [MOD L] from hsq), pow_one,
     Nat.mod_eq_of_lt hbn, Nat.mul_comm]
 
+set_option linter.unusedVariables false in
+/-- **A power of $B$ equal to $B - 1$ modulo $p^i$.** Let $p$ be a prime with $p \equiv 1 \pmod 6$,
+let $i$ and $j$ be natural numbers with $j \ge 1$ and $i \ge 2j$, put $n = p^i$ and $Q = p^j$, and
+let $B < n$ be a natural number whose multiplicative order modulo $n$ is $6Q$. Let $z < 6Q$ be a
+natural number with $z \equiv 2 \pmod 6$ such that $zB \equiv 1 \pmod Q$ or
+$z \equiv 1 - B \pmod Q$. Then $B^z \bmod n = B - 1$.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Lemma 9 (`integers-2025-A26-lem-9`). -/
+theorem pow_mod_eq_sub_one_of_orderOf_eq (p i j B z : ℕ) (hp : p.Prime)
+    (hp6 : p % 6 = 1) (hj : 0 < j)
+    (hij : 2 * j ≤ i) (hBn : B < p ^ i) (hB : orderOf (B : ZMod (p ^ i)) = 6 * p ^ j)
+    (hzL : z < 6 * p ^ j) (hz6 : z ≡ 2 [MOD 6])
+    (hzQ : z * B ≡ 1 [MOD p ^ j] ∨ (z : ℤ) ≡ 1 - B [ZMOD p ^ j]) :
+    B ^ z % p ^ i = B - 1 := by
+  obtain ⟨hT2, hann, hψT, h6, hB1⟩ := six_mul_setup p i j B hp hp6 hj hij hB
+  set β : ZMod (p ^ i) := (B : ZMod (p ^ i))
+  set ψ := ZMod.castHom (pow_dvd_pow p (by omega : j ≤ i)) (ZMod (p ^ j))
+  have hψβ : ψ β = (B : ZMod (p ^ j)) := map_natCast ψ B
+  rw [map_add, map_sub, map_pow, hψβ, map_one] at hψT
+  have hz : z = 6 * (z / 6) + 2 := by
+    have := Nat.mod_add_div z 6
+    unfold Nat.ModEq at hz6
+    omega
+  set x := z / 6
+  -- The congruence on `z` modulo `Q`, in the form `z = 1 - B`.
+  have hzQ' : (z : ZMod (p ^ j)) = 1 - B := by
+    rcases hzQ with h | h
+    · have h' : (z : ZMod (p ^ j)) * B = 1 := by
+        have := (ZMod.natCast_eq_natCast_iff _ _ _).mpr h
+        push_cast at this; exact this
+      linear_combination (1 - (B : ZMod (p ^ j))) * h' + (z : ZMod (p ^ j)) * hψT
+    · have := (ZMod.intCast_eq_intCast_iff _ _ _).mpr h
+      push_cast at this
+      exact this
+  have hrow := (pow_six_mul_add_of_sq_eq_zero β hT2 x).2.2.1
+  have hkill : (β ^ 2 - β + 1) * (1 - 2 * x * (β - 2)) = 0 := by
+    apply hann
+    apply h6.mul_left_cancel
+    simp only [mul_zero, map_sub, map_one, map_mul, map_natCast, hψβ, map_ofNat]
+    have hz' : (z : ZMod (p ^ j)) = 6 * x + 2 := by
+      conv_lhs => rw [hz]
+      push_cast; ring
+    linear_combination (2 * ((B : ZMod (p ^ j)) - 2)) * hz' +
+      (-2 * ((B : ZMod (p ^ j)) - 2)) * hzQ' + 2 * hψT
+  have hfinal : ((B ^ z : ℕ) : ZMod (p ^ i)) = ((B - 1 : ℕ) : ZMod (p ^ i)) := by
+    rw [Nat.cast_pow, Nat.cast_sub hB1, hz, hrow]
+    push_cast
+    linear_combination hkill
+  exact mod_eq_of_cast_eq hfinal (by omega)
+
 /-- **Powers of a base of order $6p^j$ modulo $p^j$ depend only on the exponent modulo $6$.** Let
 $p$ be a prime, let $i$ and $j$ be natural numbers with $j \ge 1$ and $i \ge 2j$, and let $b$ be a
 natural number whose multiplicative order modulo $p^i$ is $6p^j$. If $y$ and $s$ are natural
@@ -428,6 +605,81 @@ theorem pow_modEq_pow_of_modEq_six (p i j b y s : ℕ) (hp : p.Prime) (hj : 0 < 
     conv_lhs => rw [← Nat.mod_add_div y 6, pow_add, pow_mul]
     simpa using (Nat.ModEq.mul_left (b ^ (y % 6)) (hb6.pow (y / 6)))
   exact (key y).trans (hys ▸ (key s).symm)
+
+set_option linter.unusedVariables false in
+/-- **Powers of $b^y \bmod p^i$ that differ by one.** Let $p$ be a prime with $p \equiv 1 \pmod 6$,
+let $i$ and $j$ be natural numbers with $j \ge 1$ and $i \ge 2j$, put $n = p^i$ and $Q = p^j$, and
+let $b$ be a natural number whose multiplicative order modulo $n$ is $6Q$. Let $f \in \{1, -1\}$,
+let $y$ be a natural number with $y \equiv s \pmod 6$ for some $s \in \{1, -1\}$, and put $e = 1$
+if $sf = 1$ and $e = 5$ if $sf = -1$. Let $d$ be a natural number with $d \equiv 2f \pmod 6$, and
+let $k < 6Q$ be a natural number with $k \equiv f \pmod 6$ and $k \equiv b^e d \pmod Q$. Then, with
+$B = b^y \bmod n$, we have $B^k \bmod n = (B^d \bmod n) + 1$.
+
+Here $b^5$ stands for $b^{-1}$ modulo $Q$, as $b^6 \equiv 1 \pmod Q$, so $b^e$ is $b^{sf}$ modulo
+$Q$.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Lemma 11 (`integers-2025-A26-lem-11`). -/
+theorem pow_mod_eq_pow_mod_add_one_of_crt (p i j b y d k : ℕ) (f : ℤ) (hp : p.Prime)
+    (hp6 : p % 6 = 1) (hj : 0 < j) (hij : 2 * j ≤ i) (hb : orderOf (b : ZMod (p ^ i)) = 6 * p ^ j)
+    (hf : f = 1 ∨ f = -1) (hy : y % 6 = 1 ∨ y % 6 = 5) (hd : (d : ℤ) ≡ 2 * f [ZMOD 6])
+    (hk : k < 6 * p ^ j) (hk6 : (k : ℤ) ≡ f [ZMOD 6])
+    (hkQ : k ≡ b ^ (if (y % 6 = 1 ↔ f = 1) then 1 else 5) * d [MOD p ^ j]) :
+    (b ^ y % p ^ i) ^ k % p ^ i = (b ^ y % p ^ i) ^ d % p ^ i + 1 := by
+  obtain ⟨hT2, hann, hψT, h6, hb1⟩ := six_mul_setup p i j b hp hp6 hj hij hb
+  set β : ZMod (p ^ i) := (b : ZMod (p ^ i))
+  set ψ := ZMod.castHom (pow_dvd_pow p (by omega : j ≤ i)) (ZMod (p ^ j))
+  have hψβ : ψ β = (b : ZMod (p ^ j)) := map_natCast ψ b
+  rw [map_add, map_sub, map_pow, map_one] at hψT
+  have hi : 0 < i := by omega
+  have hn1 : 1 < p ^ i := Nat.one_lt_pow hi.ne' hp.one_lt
+  have : Fact (1 < p ^ i) := ⟨hn1⟩
+  have hβu : IsUnit β :=
+    (orderOf_pos_iff.mp (by rw [hb]; exact Nat.mul_pos (by norm_num) (pow_pos hp.pos _))).isUnit
+  have hcast (m : ℕ) : (((b ^ y % p ^ i) ^ m : ℕ) : ZMod (p ^ i)) = β ^ (y * m) := by
+    rw [Nat.cast_pow, ZMod.natCast_mod, Nat.cast_pow, ← pow_mul]
+  have hkQ' := (ZMod.natCast_eq_natCast_iff _ _ _).mpr hkQ
+  push_cast at hkQ'
+  rw [← hψβ] at hkQ'
+  unfold Int.ModEq at hd hk6
+  -- The key identity `β ^ (y k) = β ^ (y d) + 1` in `ZMod (p ^ i)`.
+  have key : β ^ (y * k) = β ^ (y * d) + 1 := by
+    rcases hf with rfl | rfl <;> rcases hy with hy | hy
+    · have hk' : k % 6 = 1 := by omega
+      have hd' : d % 6 = 2 := by omega
+      rw [show (if (y % 6 = 1 ↔ (1 : ℤ) = 1) then 1 else 5) = 1 by simp [hy]] at hkQ'
+      refine pow_eq_pow_add_one_shapeA ψ β hT2 hann hψT h6 y k d ?_ ?_ (by rw [hkQ', pow_one])
+      · rw [Nat.mul_mod, hy, hk']
+      · rw [Nat.mul_mod, hy, hd']
+    · have hk' : k % 6 = 1 := by omega
+      have hd' : d % 6 = 2 := by omega
+      rw [show (if (y % 6 = 1 ↔ (1 : ℤ) = 1) then 1 else 5) = 5 by simp [hy]] at hkQ'
+      refine pow_eq_pow_add_one_shapeB ψ β hT2 hann hψT h6 y k d ?_ ?_ hkQ'
+      · rw [Nat.mul_mod, hy, hk']
+      · rw [Nat.mul_mod, hy, hd']
+    · have hk' : k % 6 = 5 := by omega
+      have hd' : d % 6 = 4 := by omega
+      rw [show (if (y % 6 = 1 ↔ (-1 : ℤ) = 1) then 1 else 5) = 5 by simp [hy]] at hkQ'
+      refine pow_eq_pow_add_one_shapeB ψ β hT2 hann hψT h6 y k d ?_ ?_ (by simpa using hkQ')
+      · rw [Nat.mul_mod, hy, hk']
+      · rw [Nat.mul_mod, hy, hd']
+    · have hk' : k % 6 = 5 := by omega
+      have hd' : d % 6 = 4 := by omega
+      rw [show (if (y % 6 = 1 ↔ (-1 : ℤ) = 1) then 1 else 5) = 1 by simp [hy]] at hkQ'
+      refine pow_eq_pow_add_one_shapeA ψ β hT2 hann hψT h6 y k d ?_ ?_ (by simpa using hkQ')
+      · rw [Nat.mul_mod, hy, hk']
+      · rw [Nat.mul_mod, hy, hd']
+  -- Size: the right-hand side cannot wrap around.
+  set u := (b ^ y % p ^ i) ^ d % p ^ i
+  have hu : u < p ^ i := Nat.mod_lt _ (by omega)
+  have hcu : ((u : ℕ) : ZMod (p ^ i)) = β ^ (y * d) := by rw [ZMod.natCast_mod, hcast]
+  have hne : u + 1 ≠ p ^ i := by
+    intro h
+    have : β ^ (y * k) = 0 := by
+      rw [key, ← hcu, ← Nat.cast_one, ← Nat.cast_add, h, ZMod.natCast_self]
+    exact (hβu.pow _).ne_zero this
+  apply mod_eq_of_cast_eq _ (by omega)
+  rw [hcast, key, Nat.cast_add, hcu, Nat.cast_one]
 
 /-- **Relations among the powers $B^{zp^j} \bmod p^i$ for a base of order $6p^j$.** Let $p$ be a
 prime with $p \equiv 1 \pmod 6$, let $i$ and $j$ be natural numbers, put $n = p^i$ and $Q = p^j$,

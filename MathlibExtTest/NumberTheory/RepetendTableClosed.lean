@@ -41,10 +41,22 @@ info: 'MetaMathlibExt.repetend_last_column_inv_eq' depends on axioms: [propext, 
 #print axioms repetend_last_column_inv_eq
 
 /--
+info: 'MetaMathlibExt.pow_mod_eq_sub_one_of_orderOf_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms pow_mod_eq_sub_one_of_orderOf_eq
+
+/--
 info: 'MetaMathlibExt.pow_modEq_pow_of_modEq_six' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms pow_modEq_pow_of_modEq_six
+
+/--
+info: 'MetaMathlibExt.pow_mod_eq_pow_mod_add_one_of_crt' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms pow_mod_eq_pow_mod_add_one_of_crt
 
 /--
 info: 'MetaMathlibExt.pow_mod_relations_of_orderOf_eq_six_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
