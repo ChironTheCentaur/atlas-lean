@@ -207,22 +207,6 @@ public theorem_wanted frequency_substitution_image (μ : Bool → List Bool)
       Tendsto (fun m : ℕ => (letterCount v false m : ℝ) / m) atTop
         (𝓝 (((μ true).count false * f + (μ false).count false * (1 - f)) / L))
 
-/-- **The Fibonacci switch.** Let $f = abaab\cdots$ be the Fibonacci word, the infinite
-Fibonacci word with each $0$ written as $a$ and each $1$ as $b$, and let $\mu$ be the
-substitution $a \mapsto aab$, $b \mapsto ab$. Then $D(f)$ is the image $\mu(f)$ of $f$ under
-$\mu$, where $D$ deletes the first $b$ and the first $a$ of a word.
-
-In the paper's description, $\mu(f)$ is the word obtained from $f$ by replacing each level-2
-supertile $aba$ by $aab$ and keeping each $ab$.
-
-Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
-Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Theorem 45
-(`jis-2025-25.1.5-thm-45`). -/
-public theorem_wanted fibonacci_switch :
-    IsSubstitutionImage (fun x => if x then [true, true, false] else [true,
-        false]) (fun i => !fibInf i)
-      (deletion (fun i => !fibInf i))
-
 /-- **Gap codings single out the Fibonacci word among words starting with $a$.** Let
 $w = \ell_0 \ell_1 \ell_2 \cdots$ be an infinite binary word over the letters $a$ and $b$ in which
 both letters occur infinitely often and $\ell_0 = a$. For a letter $\alpha$ let $p_\alpha(n)$ be

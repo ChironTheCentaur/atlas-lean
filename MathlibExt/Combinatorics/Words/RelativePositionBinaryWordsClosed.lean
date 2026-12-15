@@ -17,6 +17,7 @@ public import MathlibExt.Combinatorics.Words.FibonacciIccanobiF
 public import MathlibExt.Combinatorics.Words.RelativePositionBinaryWords
 public import MathlibExt.Combinatorics.Words.RelativePositionFrequency
 public import MathlibExt.Combinatorics.Words.RelativePositionInjective
+import Mathlib.Data.List.GetD
 import Mathlib.Data.Nat.Digits.Lemmas
 import Mathlib.Data.Stream.Init
 import Mathlib.Tactic.Linarith
@@ -833,6 +834,105 @@ private theorem deletion_iterate_head_of_lt {u : List Bool} {k : ℕ} {β : Bool
   rw [hn, List.replicate_succ]
   rfl
 
+/-! ### The Fibonacci switch -/
+
+/-- The switch substitution `a ↦ aab`, `b ↦ ab` in the coding of `fibInf` (`a = false`). -/
+private def switchSubst : Bool → List Bool
+  | false => [false, false, true]
+  | true => [false, true]
+
+/-- Conjugation: `ab · μ(x) = φ²(x) · ab`. -/
+private theorem switch_conj (x : List Bool) :
+    [false, true] ++ x.flatMap switchSubst = fibMorph (fibMorph x) ++ [false, true] := by
+  induction x with
+  | nil => rfl
+  | cons a x ih =>
+    have h : fibMorph (fibMorph (a :: x)) = fibMorph (fibSubst a) ++ fibMorph (fibMorph x) := by
+      rw [show fibMorph (a :: x) = fibSubst a ++ fibMorph x from rfl, fibMorph_append]
+    rw [h, List.append_assoc, ← ih, List.flatMap_cons, ← List.append_assoc,
+      ← List.append_assoc]
+    cases a <;> rfl
+
+/-- A prefix of the Fibonacci word maps to a prefix of the Fibonacci word. -/
+private theorem fibMorph_prefix {u : List Bool} (hu : ∀ i < u.length, u.getD i false = fibInf i) :
+    ∀ i < (fibMorph u).length, (fibMorph u).getD i false = fibInf i := by
+  set N := u.length
+  have hN : N < (fibWord N).length := by have := fibWord_length N; omega
+  have htake : (fibWord N).take N = u := by
+    refine List.ext_getElem (by simp; omega) fun i h1 h2 => ?_
+    have e1 := hu i h2
+    have e2 := fibInf_agrees N i (by omega)
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h2,
+      List.getElem?_eq_getElem (show i < (fibWord N).length by omega), Option.getD_some] at e1 e2
+    simp [e1, e2]
+  have hsplit : fibWord (N + 1) = fibMorph u ++ fibMorph ((fibWord N).drop N) := by
+    rw [show fibWord (N + 1) = fibMorph (fibWord N) from rfl, ← fibMorph_append, ← htake,
+      List.take_append_drop]
+  intro i hi
+  rw [← fibInf_agrees (N + 1) i (by rw [hsplit, List.length_append]; omega), hsplit,
+    getD_append_prefix _ _ _ hi]
+
+/-- The switched image of a prefix of the Fibonacci word is the Fibonacci word shifted by two. -/
+private theorem switch_prefix {u : List Bool} {x : Bool}
+    (hu : ∀ i < (u ++ [x]).length, (u ++ [x]).getD i false = fibInf i) :
+    ∀ i < (u.flatMap switchSubst).length,
+      (u.flatMap switchSubst).getD i false = fibInf (i + 2) := by
+  intro i hi
+  have hc := switch_conj (u ++ [x])
+  have hl := congrArg List.length hc
+  have hx : 2 ≤ (switchSubst x).length := by cases x <;> simp [switchSubst]
+  simp only [List.flatMap_append, List.length_append, List.length_cons, List.length_nil,
+    List.flatMap_cons, List.flatMap_nil, List.append_nil] at hl
+  have h1 := congrArg (fun l => l.getD (i + 2) false) hc
+  have e1 : ([false, true] ++ (u ++ [x]).flatMap switchSubst).getD (i + 2) false =
+      (u.flatMap switchSubst).getD i false := by
+    rw [List.getD_append_right _ _ _ _ (by simp), List.flatMap_append,
+      show i + 2 - [false, true].length = i by simp]
+    exact getD_append_prefix _ _ _ hi
+  have e2 : (fibMorph (fibMorph (u ++ [x])) ++ [false, true]).getD (i + 2) false =
+      fibInf (i + 2) := by
+    rw [getD_append_prefix _ _ _ (by omega)]
+    exact fibMorph_prefix (fibMorph_prefix hu) _ (by omega)
+  exact e1.symm.trans (h1.trans e2)
+
+private theorem length_le_flatMap_switch (l : List Bool) :
+    l.length ≤ (l.flatMap fun x => if x then [true, true, false] else [true, false]).length := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rw [List.flatMap_cons, List.length_append, List.length_cons]
+    cases a <;> simp only [Bool.false_eq_true, ↓reduceIte, List.length_cons,
+      List.length_nil] <;> omega
+
+private theorem flatMap_switch_map_not (l : List Bool) :
+    (l.map (!·)).flatMap (fun x => if x then [true, true, false] else [true, false]) =
+      (l.flatMap switchSubst).map (!·) := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => cases a <;> simp [ih, switchSubst]
+
+private theorem getD_map_not {l : List Bool} {i : ℕ} (hi : i < l.length) :
+    (l.map (!·)).getD i false = !(l.getD i false) := by
+  simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
+
+private theorem deletion_fibonacci :
+    deletion (fun i => !fibInf i) = fun i => !fibInf (i + 2) := by
+  set f : ℕ → Bool := fun i => !fibInf i
+  have hw := fibBlocks_fibonacci.bothLettersInfinite
+  have h0 : f 0 = true := rfl
+  have h1 : f 1 = false := rfl
+  have hp : letterPosition f false 1 = 1 :=
+    (letterPosition_eq_iff hw.2 le_rfl 1).2 ⟨h1, by
+      rw [letterCount_succ, letterCount_zero]
+      decide⟩
+  have hd : deleteFirst f false = fun i => if i < 1 then f i else f (i + 1) := by
+    funext i
+    simp [deleteFirst, hp]
+  unfold deletion
+  rw [hd, deleteFirst_of_head (by simp [h0])]
+  funext i
+  simp [f]
+
 end relativePositionBinaryWordsClosed
 
 open relativePositionBinaryWordsClosed
@@ -1246,6 +1346,43 @@ public theorem isEquilibriousWord_iff_deletion_iterate_prepend (u : List Bool) {
         (by simp only [Bool.not_true]; omega) (by omega) hw
       rw [H _ hw] at h
       simp at h
+
+
+/-- **The Fibonacci switch.** Let $f = abaab\cdots$ be the Fibonacci word, the infinite
+Fibonacci word with each $0$ written as $a$ and each $1$ as $b$, and let $\mu$ be the
+substitution $a \mapsto aab$, $b \mapsto ab$. Then $D(f)$ is the image $\mu(f)$ of $f$ under
+$\mu$, where $D$ deletes the first $b$ and the first $a$ of a word.
+
+In the paper's description, $\mu(f)$ is the word obtained from $f$ by replacing each level-2
+supertile $aba$ by $aab$ and keeping each $ab$.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Theorem 45
+(`jis-2025-25.1.5-thm-45`). -/
+public theorem fibonacci_switch :
+    IsSubstitutionImage (fun x => if x then [true, true, false] else [true,
+        false]) (fun i => !fibInf i)
+      (deletion (fun i => !fibInf i)) := by
+  refine ⟨fun N => ⟨N, ?_⟩, fun m i hi => ?_⟩
+  · simpa using length_le_flatMap_switch (List.ofFn fun j : Fin N => !fibInf j)
+  · rw [deletion_fibonacci]
+    have hof : (List.ofFn fun j : Fin m => !fibInf j) =
+        (List.ofFn fun j : Fin m => fibInf j).map (!·) := by
+      rw [List.map_ofFn]
+      rfl
+    rw [hof, flatMap_switch_map_not] at hi ⊢
+    rw [getD_map_not (by simpa using hi)]
+    simp only [List.length_map] at hi
+    have hP : ∀ i < ((List.ofFn fun j : Fin m => fibInf j) ++ [fibInf m]).length,
+        ((List.ofFn fun j : Fin m => fibInf j) ++ [fibInf m]).getD i false = fibInf i := by
+      have he : (List.ofFn fun j : Fin m => fibInf j) ++ [fibInf m] =
+          List.ofFn fun j : Fin (m + 1) => fibInf j := by
+        rw [List.ofFn_succ', List.concat_eq_append]
+        rfl
+      rw [he]
+      intro i hi
+      rw [List.getD_eq_getElem _ _ hi, List.getElem_ofFn]
+    rw [switch_prefix hP i hi]
 
 end
 
