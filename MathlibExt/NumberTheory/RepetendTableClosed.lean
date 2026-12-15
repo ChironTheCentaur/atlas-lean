@@ -3537,6 +3537,298 @@ theorem sign_balance_shifted_linear_residues (p j : ℕ) (hp : p.Prime) (hj : 0 
     Finset.filter_congr (fun z _ => and_congr_right' (hneg z))]
   omega
 
+namespace RepetendTableClosed
+
+/-- Number of square roots of `1` in `ZMod n`. -/
+noncomputable def sqrtOneCount (n : ℕ) : ℕ := Nat.card {x : ZMod n // x ^ 2 = 1}
+
+theorem sqrtOneCount_mul {a b : ℕ} (h : Nat.Coprime a b) :
+    sqrtOneCount (a * b) = sqrtOneCount a * sqrtOneCount b := by
+  unfold sqrtOneCount
+  rw [← Nat.card_prod]
+  apply Nat.card_congr
+  refine ((ZMod.chineseRemainder h).toEquiv.subtypeEquiv (p := fun x => x ^ 2 = 1)
+    (q := fun y : ZMod a × ZMod b => y.1 ^ 2 = 1 ∧ y.2 ^ 2 = 1) ?_).trans
+    (Equiv.subtypeProdEquivProd (p := fun x : ZMod a => x ^ 2 = 1)
+      (q := fun x : ZMod b => x ^ 2 = 1))
+  intro x
+  rw [← Prod.mk.injEq, ← Prod.pow_mk]
+  simp only [Prod.mk.eta, RingEquiv.toEquiv_eq_coe, EquivLike.coe_coe, ← Prod.one_eq_mk]
+  rw [← map_pow, ← map_one (ZMod.chineseRemainder h)]
+  exact (ZMod.chineseRemainder h).injective.eq_iff.symm
+
+/-- Number of `0 ≤ v < n` with `v ^ 2 ≡ 1 (mod n)`. -/
+def sqrtOneNat (n : ℕ) : ℕ := ((Finset.range n).filter fun v => v ^ 2 ≡ 1 [MOD n]).card
+
+theorem sqrtOneNat_eq (n : ℕ) (hn : 0 < n) : sqrtOneNat n = sqrtOneCount n := by
+  have : NeZero n := ⟨hn.ne'⟩
+  classical
+  unfold sqrtOneNat sqrtOneCount
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  refine Finset.card_bij (fun v _ => (v : ZMod n)) ?_ ?_ ?_
+  · intro v hv
+    obtain ⟨-, hv⟩ := Finset.mem_filter.mp hv
+    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+    have := (ZMod.natCast_eq_natCast_iff _ _ _).mpr hv
+    push_cast at this
+    exact this
+  · intro v hv w hw h
+    have hv' := Finset.mem_range.mp (Finset.mem_filter.mp hv).1
+    have hw' := Finset.mem_range.mp (Finset.mem_filter.mp hw).1
+    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt hv', Nat.mod_eq_of_lt hw'] at h
+    exact h
+  · intro x hx
+    have hx2 := (Finset.mem_filter.mp hx).2
+    refine ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (ZMod.val_lt x), ?_⟩,
+      ZMod.natCast_zmod_val x⟩
+    rw [← ZMod.natCast_eq_natCast_iff]
+    push_cast
+    rw [ZMod.natCast_zmod_val]
+    exact hx2
+
+theorem sqrtOneNat_mul {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (h : Nat.Coprime a b) :
+    sqrtOneNat (a * b) = sqrtOneNat a * sqrtOneNat b := by
+  rw [sqrtOneNat_eq _ (Nat.mul_pos ha hb), sqrtOneNat_eq _ ha, sqrtOneNat_eq _ hb,
+    sqrtOneCount_mul h]
+
+theorem modEq_one_iff_dvd (n v : ℕ) : v ^ 2 ≡ 1 [MOD n] ↔ (n : ℤ) ∣ ((v : ℤ) - 1) * (v + 1) := by
+  rw [Nat.ModEq.comm, Nat.modEq_iff_dvd]
+  push_cast
+  constructor <;> intro h <;> convert h using 1 <;> ring
+
+theorem sqrtOneNat_odd_prime_pow (p k : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) (hk : 0 < k) :
+    sqrtOneNat (p ^ k) = 2 := by
+  have hp3 : 3 ≤ p := by have := hp.two_le; omega
+  have hP : 3 ≤ p ^ k := le_trans hp3 (Nat.le_self_pow hk.ne' p)
+  have hpz : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
+  have hset : ((Finset.range (p ^ k)).filter fun v => v ^ 2 ≡ 1 [MOD p ^ k]) =
+      {1, p ^ k - 1} := by
+    ext v
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_insert, Finset.mem_singleton,
+      modEq_one_iff_dvd]
+    constructor
+    · rintro ⟨hv, hd⟩
+      push_cast at hd
+      by_cases h1 : (p : ℤ) ∣ (v : ℤ) - 1
+      · have h2 : ¬ (p : ℤ) ∣ (v : ℤ) + 1 := by
+          intro h2
+          have h3 : (p : ℤ) ∣ 2 := by
+            have := h2.sub h1; convert this using 1; ring
+          have := Int.le_of_dvd (by norm_num) h3
+          omega
+        have := hpz.pow_dvd_of_dvd_mul_right k h2 hd
+        left
+        obtain ⟨c, hc⟩ := this
+        have hc0 : c = 0 := by
+          by_contra hc0
+          rcases lt_or_gt_of_ne hc0 with hc0 | hc0
+          · have : (p : ℤ) ^ k * c ≤ (p : ℤ) ^ k * (-1) :=
+              mul_le_mul_of_nonneg_left (by omega) (by positivity)
+            have : ((p ^ k : ℕ) : ℤ) = (p : ℤ) ^ k := by push_cast; ring
+            omega
+          · have : (p : ℤ) ^ k * 1 ≤ (p : ℤ) ^ k * c :=
+              mul_le_mul_of_nonneg_left (by omega) (by positivity)
+            have : ((p ^ k : ℕ) : ℤ) = (p : ℤ) ^ k := by push_cast; ring
+            omega
+        subst hc0
+        omega
+      · have := hpz.pow_dvd_of_dvd_mul_left k h1 hd
+        right
+        obtain ⟨c, hc⟩ := this
+        have hpk : ((p ^ k : ℕ) : ℤ) = (p : ℤ) ^ k := by push_cast; ring
+        have hc1 : c = 1 := by
+          rcases lt_trichotomy c 1 with hc1 | hc1 | hc1
+          · have : c ≤ 0 := by omega
+            have : (p : ℤ) ^ k * c ≤ (p : ℤ) ^ k * 0 :=
+              mul_le_mul_of_nonneg_left this (by positivity)
+            omega
+          · exact hc1
+          · have : (p : ℤ) ^ k * 2 ≤ (p : ℤ) ^ k * c :=
+              mul_le_mul_of_nonneg_left (by omega) (by positivity)
+            omega
+        subst hc1
+        omega
+    · rintro (rfl | rfl)
+      · exact ⟨by omega, by simp⟩
+      · refine ⟨by omega, ?_⟩
+        push_cast [Nat.cast_sub (by omega : 1 ≤ p ^ k)]
+        exact ⟨(p : ℤ) ^ k - 2, by ring⟩
+  unfold sqrtOneNat
+  rw [hset, Finset.card_pair (by omega)]
+
+theorem eq_of_dvd_le_two_mul {T b : ℤ} (hT : 0 < T) (h : T ∣ b) (h0 : 0 ≤ b) (h2 : b ≤ 2 * T) :
+    b = 0 ∨ b = T ∨ b = 2 * T := by
+  obtain ⟨c, rfl⟩ := h
+  have hc0 : 0 ≤ c := by
+    by_contra hc
+    have : T * c ≤ T * (-1) := mul_le_mul_of_nonneg_left (by omega) hT.le
+    omega
+  have hc2 : c ≤ 2 := by
+    by_contra hc
+    have : T * 3 ≤ T * c := mul_le_mul_of_nonneg_left (by omega) hT.le
+    omega
+  interval_cases c
+  · left; ring
+  · right; left; ring
+  · right; right; ring
+
+theorem sqrtOneNat_two_pow (m : ℕ) : sqrtOneNat (2 ^ (m + 3)) = 4 := by
+  set T := 2 ^ (m + 1) with hT
+  have hT2 : 2 ≤ T := by
+    rw [hT]; calc 2 = 2 ^ 1 := by norm_num
+      _ ≤ 2 ^ (m + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+  have h4 : 2 ^ (m + 3) = 4 * T := by rw [hT]; ring
+  have hTz : (T : ℤ) = 2 ^ (m + 1) := by rw [hT]; push_cast; ring
+  have hset : ((Finset.range (2 ^ (m + 3))).filter fun v => v ^ 2 ≡ 1 [MOD 2 ^ (m + 3)]) =
+      {1, 2 * T - 1, 2 * T + 1, 4 * T - 1} := by
+    rw [h4]
+    ext v
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_insert, Finset.mem_singleton,
+      modEq_one_iff_dvd]
+    constructor
+    · rintro ⟨hv, hd⟩
+      obtain ⟨a, ha | ha⟩ := Nat.even_or_odd' v <;> subst ha
+      · exfalso
+        have he : (((2 * a : ℕ) : ℤ) - 1) * (((2 * a : ℕ) : ℤ) + 1) = 4 * (a : ℤ) ^ 2 - 1 := by
+          push_cast; ring
+        rw [he] at hd
+        have : (2 : ℤ) ∣ 4 * (a : ℤ) ^ 2 - 1 := dvd_trans ⟨2 * T, by push_cast; ring⟩ hd
+        omega
+      · have he : (((2 * a + 1 : ℕ) : ℤ) - 1) * (((2 * a + 1 : ℕ) : ℤ) + 1) =
+            4 * ((a : ℤ) * (a + 1)) := by push_cast; ring
+        rw [he, Nat.cast_mul] at hd
+        have hd' : (T : ℤ) ∣ (a : ℤ) * (a + 1) :=
+          (mul_dvd_mul_iff_left (by norm_num : (4 : ℤ) ≠ 0)).mp (by simpa using hd)
+        rw [hTz] at hd'
+        have hTpos : (0 : ℤ) < 2 ^ (m + 1) := by positivity
+        have hv' : (a : ℤ) < 2 * 2 ^ (m + 1) := by rw [← hTz]; omega
+        by_cases h2 : (2 : ℤ) ∣ (a : ℤ)
+        · have h2' : ¬ (2 : ℤ) ∣ (a : ℤ) + 1 := by omega
+          have := Int.prime_two.pow_dvd_of_dvd_mul_right (m + 1) h2' hd'
+          rcases eq_of_dvd_le_two_mul hTpos this (by positivity) (by omega) with h | h | h
+          · left; omega
+          · right; right; left; rw [← hTz] at h; omega
+          · omega
+        · have := Int.prime_two.pow_dvd_of_dvd_mul_left (m + 1) h2 hd'
+          rcases eq_of_dvd_le_two_mul hTpos this (by positivity) (by omega) with h | h | h
+          · omega
+          · right; left; rw [← hTz] at h; omega
+          · right; right; right; rw [← hTz] at h; omega
+    · rintro (rfl | rfl | rfl | rfl)
+      · exact ⟨by omega, by simp⟩
+      · refine ⟨by omega, ?_⟩
+        push_cast [Nat.cast_sub (by omega : 1 ≤ 2 * T)]
+        exact ⟨(T : ℤ) - 1, by ring⟩
+      · refine ⟨by omega, ?_⟩
+        push_cast
+        exact ⟨(T : ℤ) + 1, by ring⟩
+      · refine ⟨by omega, ?_⟩
+        push_cast [Nat.cast_sub (by omega : 1 ≤ 4 * T)]
+        exact ⟨4 * (T : ℤ) - 2, by ring⟩
+  unfold sqrtOneNat
+  rw [hset, Finset.card_insert_of_notMem (by simp; omega),
+    Finset.card_insert_of_notMem (by simp; omega), Finset.card_pair (by omega)]
+
+/-- `2 ^ (f + min 2 (e - 1))`, with `e = v₂(L)` and `f` the number of odd prime factors of `L`. -/
+def sqrtOneFormula (L : ℕ) : ℕ :=
+  2 ^ ((L.primeFactors.filter Odd).card + min 2 (L.factorization 2 - 1))
+
+theorem sqrtOneFormula_mul {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (h : Nat.Coprime a b) :
+    sqrtOneFormula (a * b) = sqrtOneFormula a * sqrtOneFormula b := by
+  unfold sqrtOneFormula
+  rw [← pow_add, h.primeFactors_mul, Finset.filter_union,
+    Finset.card_union_of_disjoint (Finset.disjoint_filter_filter h.disjoint_primeFactors),
+    Nat.factorization_mul ha.ne' hb.ne', Finsupp.add_apply]
+  have h2 : a.factorization 2 = 0 ∨ b.factorization 2 = 0 := by
+    by_contra hc
+    push Not at hc
+    have h2a := Nat.dvd_of_factorization_pos hc.1
+    have h2b := Nat.dvd_of_factorization_pos hc.2
+    have := Nat.le_of_dvd one_pos ((Nat.Coprime.gcd_eq_one h) ▸ Nat.dvd_gcd h2a h2b)
+    omega
+  congr 1
+  omega
+
+theorem sqrtOneFormula_odd_prime_pow (p k : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) (hk : 0 < k) :
+    sqrtOneFormula (p ^ k) = 2 := by
+  unfold sqrtOneFormula
+  rw [Nat.primeFactors_prime_pow hk.ne' hp, hp.factorization_pow, Finsupp.single_apply]
+  have : Odd p := hp.eq_two_or_odd'.resolve_left hp2
+  rw [Finset.filter_singleton]
+  simp only [this, ↓reduceIte, Finset.card_singleton, hp2]
+  norm_num
+
+theorem sqrtOneFormula_two_pow (k : ℕ) (hk : 0 < k) :
+    sqrtOneFormula (2 ^ k) = 2 ^ min 2 (k - 1) := by
+  unfold sqrtOneFormula
+  rw [Nat.primeFactors_prime_pow hk.ne' Nat.prime_two, Nat.prime_two.factorization_pow,
+    Finsupp.single_eq_same]
+  simp
+
+theorem sqrtOneNat_eq_formula (L : ℕ) (hL : 0 < L) : sqrtOneNat L = sqrtOneFormula L := by
+  induction L using Nat.recOnPosPrimePosCoprime with
+  | prime_pow p k hp hk =>
+    by_cases hp2 : p = 2
+    · subst hp2
+      rw [sqrtOneFormula_two_pow k hk]
+      rcases (by omega : k = 1 ∨ k = 2 ∨ 3 ≤ k) with rfl | rfl | hk3
+      · unfold sqrtOneNat; decide
+      · unfold sqrtOneNat; decide
+      · obtain ⟨m, rfl⟩ : ∃ m, k = m + 3 := ⟨k - 3, by omega⟩
+        rw [sqrtOneNat_two_pow]
+        rw [show min 2 (m + 3 - 1) = 2 by omega]
+        norm_num
+    · rw [sqrtOneNat_odd_prime_pow p k hp hp2 hk, sqrtOneFormula_odd_prime_pow p k hp hp2 hk]
+  | zero => omega
+  | one =>
+    unfold sqrtOneNat sqrtOneFormula
+    simp only [Nat.primeFactors_one, Finset.filter_empty, Finset.card_empty,
+      Nat.factorization_one, Finsupp.coe_zero, Pi.zero_apply]
+    decide
+  | coprime a b ha hb hab iha ihb =>
+    rw [sqrtOneNat_mul (by omega) (by omega) hab, sqrtOneFormula_mul (by omega) (by omega) hab,
+      iha (by omega), ihb (by omega)]
+
+end RepetendTableClosed
+
+open RepetendTableClosed
+
+/-- **Units modulo $L$ whose square is not $1$.** Let $L \ge 1$, let $e$ be the exponent of $2$
+in $L$ and let $f$ be the number of distinct odd prime factors of $L$. Then the number of
+integers $0 \le j < L$ with $\gcd(j, L) = 1$ and $j^2 \not\equiv 1 \pmod{L}$ is
+$\varphi(L) - 2^{f + g(e)}$, where $g(e) = \max(0, \min(2, e - 1))$.
+
+In the paper these $j$ index the Class A columns of a repetend table.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Theorem 2 (`integers-2025-A26-thm-2`). -/
+theorem card_coprime_not_sq_modEq_one (L : ℕ) (hL : 0 < L) :
+    ((Finset.range L).filter fun j => Nat.Coprime j L ∧ ¬ j ^ 2 ≡ 1 [MOD L]).card =
+      L.totient - 2 ^ ((L.primeFactors.filter Odd).card + min 2 (L.factorization 2 - 1)) := by
+  have hsplit := Finset.card_filter_add_card_filter_not
+    (s := (Finset.range L).filter fun j => Nat.Coprime j L) (fun j => j ^ 2 ≡ 1 [MOD L])
+  rw [Finset.filter_filter, Finset.filter_filter] at hsplit
+  have htot : ((Finset.range L).filter fun j => Nat.Coprime j L).card = L.totient := by
+    rw [Nat.totient]
+    congr 1
+    ext j
+    simp only [Finset.mem_filter, Nat.coprime_comm]
+  have hsq : ((Finset.range L).filter fun j => Nat.Coprime j L ∧ j ^ 2 ≡ 1 [MOD L]) =
+      (Finset.range L).filter fun j => j ^ 2 ≡ 1 [MOD L] := by
+    ext j
+    simp only [Finset.mem_filter]
+    constructor
+    · rintro ⟨h1, -, h2⟩; exact ⟨h1, h2⟩
+    · rintro ⟨h1, h2⟩
+      refine ⟨h1, ?_, h2⟩
+      have := Nat.ModEq.gcd_eq h2
+      rw [Nat.gcd_one_left] at this
+      exact (Nat.coprime_pow_left_iff (by norm_num) j L).mp this
+  have hcnt := sqrtOneNat_eq_formula L hL
+  unfold sqrtOneNat sqrtOneFormula at hcnt
+  rw [hsq, htot, hcnt] at hsplit
+  omega
+
 end
 
 end MetaMathlibExt

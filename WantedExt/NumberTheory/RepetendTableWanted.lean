@@ -151,24 +151,14 @@ INTEGERS 25 (2025), Article A26. The `j`-th base-`B` digit of `m/n` is written
 
 `MetaMathlibExt.sign_balance_shifted_linear_residues` is proved in
 `MathlibExt.NumberTheory.RepetendTableClosed`.
+
+`MetaMathlibExt.card_coprime_not_sq_modEq_one` is proved in
+`MathlibExt.NumberTheory.RepetendTableClosed`.
 -/
 
 namespace MetaMathlibExt
 
 @[expose] public section
-
-/-- **Units modulo $L$ whose square is not $1$.** Let $L \ge 1$, let $e$ be the exponent of $2$
-in $L$ and let $f$ be the number of distinct odd prime factors of $L$. Then the number of
-integers $0 \le j < L$ with $\gcd(j, L) = 1$ and $j^2 \not\equiv 1 \pmod{L}$ is
-$\varphi(L) - 2^{f + g(e)}$, where $g(e) = \max(0, \min(2, e - 1))$.
-
-In the paper these $j$ index the Class A columns of a repetend table.
-
-Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
-Article A26, Theorem 2 (`integers-2025-A26-thm-2`). -/
-public theorem_wanted card_coprime_not_sq_modEq_one (L : ℕ) (hL : 0 < L) :
-    ((Finset.range L).filter fun j => Nat.Coprime j L ∧ ¬ j ^ 2 ≡ 1 [MOD L]).card =
-      L.totient - 2 ^ ((L.primeFactors.filter Odd).card + min 2 (L.factorization 2 - 1))
 
 /-- **Class B matched columns of repetend tables.** Let $a \ge 1$ and $L = 12a + 6$, let $p$ be a
 prime with $p \equiv 1 \pmod L$, let $k \ge 1$ and $n = p^k$, and let $b$ be a natural number of
