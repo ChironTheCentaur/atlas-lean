@@ -1415,6 +1415,160 @@ private theorem blocks_eq_clone {j : ℕ} (hj : 1 ≤ j) :
   simp only [decide_eq_decide]
   rw [hlt, h]
 
+/-! ### Frequencies of substitution images -/
+
+private theorem count_img (μ : Bool → List Bool) (w : ℕ → Bool) (α : Bool) (j : ℕ) :
+    (pisaFix.img μ w j).count α =
+      letterCount w true j * (μ true).count α + letterCount w false j * (μ false).count α := by
+  induction j with
+  | zero => simp [pisaFix.img_zero, letterCount_zero]
+  | succ j ih =>
+    rw [pisaFix.img_succ, List.count_append, ih, letterCount_succ, letterCount_succ]
+    cases w j <;> simp <;> ring
+
+private theorem length_img_gen (μ : Bool → List Bool) (w : ℕ → Bool) (j : ℕ) :
+    (pisaFix.img μ w j).length =
+      letterCount w true j * (μ true).length + letterCount w false j * (μ false).length := by
+  induction j with
+  | zero => simp [pisaFix.img_zero, letterCount_zero]
+  | succ j ih =>
+    rw [pisaFix.img_succ, List.length_append, ih, letterCount_succ, letterCount_succ]
+    cases w j <;> simp <;> ring
+
+private theorem letterCount_le_self (x : ℕ → Bool) (α : Bool) (d : ℕ) : letterCount x α d ≤ d := by
+  simpa [letterCount] using Finset.card_filter_le (Finset.range d) (fun i => x i = α)
+
+open Filter Topology in
+/-- A ratio `t/s` within a bounded distance of `p x + q (s - x)`, with `x/s → f`, tends to
+`p f + q (1 - f)`. -/
+private theorem tendsto_ratio_of_near {s x t : ℕ → ℕ} {f p q K : ℝ}
+    (hs : Tendsto s atTop atTop)
+    (hf : Tendsto (fun M => (x M : ℝ) / s M) atTop (𝓝 f))
+    (h1 : ∀ M, p * x M + q * ((s M : ℝ) - x M) ≤ t M)
+    (h2 : ∀ M, (t M : ℝ) ≤ p * x M + q * ((s M : ℝ) - x M) + K) :
+    Tendsto (fun M => (t M : ℝ) / s M) atTop (𝓝 (p * f + q * (1 - f))) := by
+  have he : Tendsto (fun M => ((t M : ℝ) - (p * x M + q * ((s M : ℝ) - x M))) / s M) atTop
+      (𝓝 0) := by
+    have hK : Tendsto (fun M => K / (s M : ℝ)) atTop (𝓝 0) :=
+      (tendsto_const_div_atTop_nhds_zero_nat K).comp hs
+    refine squeeze_zero (fun M => div_nonneg (by linarith [h1 M]) (Nat.cast_nonneg _))
+      (fun M => ?_) hK
+    exact div_le_div_of_nonneg_right (by linarith [h2 M]) (Nat.cast_nonneg _)
+  have hmain := ((hf.const_mul p).add (((tendsto_const_nhds (x := (1 : ℝ))).sub hf).const_mul
+    q)).add he
+  rw [add_zero] at hmain
+  refine hmain.congr' ?_
+  filter_upwards [hs.eventually_ge_atTop 1] with M hM
+  have hs0 : (s M : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  field_simp
+  ring
+
+open Filter Topology in
+private theorem frequency_image_aux (μ : Bool → List Bool) (hμa : μ true ≠ [])
+    (hμb : μ false ≠ []) {w v : ℕ → Bool} (hv : IsSubstitutionImage μ w v) {f : ℝ}
+    (hf : Tendsto (fun m : ℕ => (letterCount w true m : ℝ) / m) atTop (𝓝 f)) (α : Bool) :
+    Tendsto (fun m : ℕ => (letterCount v α m : ℝ) / m) atTop
+      (𝓝 (((μ true).count α * f + (μ false).count α * (1 - f)) /
+        ((μ true).length * f + (μ false).length * (1 - f)))) := by
+  have hA : 1 ≤ (μ true).length := List.length_pos_iff.2 hμa
+  have hB : 1 ≤ (μ false).length := List.length_pos_iff.2 hμb
+  set K := (μ true).length + (μ false).length with hK
+  have hlen := length_img_gen μ w
+  have hge : ∀ j, j ≤ (pisaFix.img μ w j).length := fun j => by
+    rw [hlen]
+    have := letterCount_true_add_false w j
+    nlinarith
+  have hle : ∀ j, (pisaFix.img μ w j).length ≤ K * j := fun j => by
+    rw [hlen]
+    have := letterCount_true_add_false w j
+    nlinarith
+  let s : ℕ → ℕ := fun M => Nat.findGreatest (fun m => (pisaFix.img μ w m).length ≤ M) M
+  have hs1 : ∀ M, (pisaFix.img μ w (s M)).length ≤ M := fun M =>
+    Nat.findGreatest_spec (P := fun m => (pisaFix.img μ w m).length ≤ M) (Nat.zero_le M)
+      (by simp [pisaFix.img_zero])
+  have hs2 : ∀ M, M < (pisaFix.img μ w (s M)).length + K := fun M => by
+    have hsucc : M < (pisaFix.img μ w (s M + 1)).length := by
+      by_cases h : s M + 1 ≤ M
+      · exact lt_of_not_ge (Nat.findGreatest_is_greatest
+        (P := fun m => (pisaFix.img μ w m).length ≤ M) (n := M) (k := s M + 1) (lt_add_one _) h)
+      · have := hge (s M + 1)
+        omega
+    have : (pisaFix.img μ w (s M + 1)).length ≤ (pisaFix.img μ w (s M)).length + K := by
+      rw [pisaFix.img_succ, List.length_append]
+      cases w (s M) <;> simp only [K] <;> omega
+    omega
+  have hs : Tendsto s atTop atTop := by
+    rw [tendsto_atTop_atTop]
+    intro b
+    refine ⟨K * b + K, fun M hM => ?_⟩
+    by_contra hlt
+    push Not at hlt
+    have h1 := hs2 M
+    have h2 := hle (s M)
+    have h3 : K * s M ≤ K * b := Nat.mul_le_mul_left _ hlt.le
+    omega
+  -- the counts at the cut points
+  have hcount : ∀ j, letterCount v α (pisaFix.img μ w j).length = (pisaFix.img μ w j).count α :=
+    fun j => letterCount_list _ (fun i hi => hv.2 j i hi) α
+  have hfalse : ∀ j, (letterCount w false j : ℝ) = (j : ℝ) - letterCount w true j := fun j => by
+    have := letterCount_true_add_false w j
+    rw [eq_sub_iff_add_eq, add_comm]
+    exact_mod_cast this
+  have hfs : Tendsto (fun M => (letterCount w true (s M) : ℝ) / s M) atTop (𝓝 f) := hf.comp hs
+  -- numerator
+  have hnum : Tendsto (fun M => (letterCount v α M : ℝ) / s M) atTop
+      (𝓝 ((μ true).count α * f + (μ false).count α * (1 - f))) := by
+    refine tendsto_ratio_of_near (K := K) hs hfs (fun (M : ℕ) => ?_) (fun (M : ℕ) => ?_)
+    · have hsplit := letterCount_add v α (pisaFix.img μ w (s M)).length
+        (M - (pisaFix.img μ w (s M)).length)
+      rw [Nat.add_sub_cancel' (hs1 M), hcount, count_img] at hsplit
+      rw [hsplit, ← hfalse]
+      push_cast
+      nlinarith [Nat.cast_nonneg (α := ℝ)
+        (letterCount (fun i => v ((pisaFix.img μ w (s M)).length + i)) α
+        (M - (pisaFix.img μ w (s M)).length))]
+    · have hsplit := letterCount_add v α (pisaFix.img μ w (s M)).length
+        (M - (pisaFix.img μ w (s M)).length)
+      rw [Nat.add_sub_cancel' (hs1 M), hcount, count_img] at hsplit
+      have hr := letterCount_le_self (fun i => v ((pisaFix.img μ w (s M)).length + i)) α
+        (M - (pisaFix.img μ w (s M)).length)
+      have hr' : M - (pisaFix.img μ w (s M)).length ≤ K := by have := hs2 M; omega
+      have hr'' : (letterCount (fun i => v ((pisaFix.img μ w (s M)).length + i)) α
+          (M - (pisaFix.img μ w (s M)).length) : ℝ) ≤ K := by exact_mod_cast hr.trans hr'
+      rw [hsplit, ← hfalse]
+      push_cast
+      linarith
+  -- denominator
+  have hden : Tendsto (fun M : ℕ => (M : ℝ) / s M) atTop
+      (𝓝 ((μ true).length * f + (μ false).length * (1 - f))) := by
+    refine tendsto_ratio_of_near (t := fun M => M) (K := K) hs hfs (fun (M : ℕ) => ?_)
+      (fun (M : ℕ) => ?_)
+    · have := hs1 M
+      rw [hlen] at this
+      have h' : ((letterCount w true (s M) * (μ true).length +
+          letterCount w false (s M) * (μ false).length : ℕ) : ℝ) ≤ M := by exact_mod_cast this
+      push_cast at h'
+      rw [hfalse] at h'
+      linarith
+    · have := hs2 M
+      rw [hlen] at this
+      have h' : (M : ℝ) < ((letterCount w true (s M) * (μ true).length +
+          letterCount w false (s M) * (μ false).length + K : ℕ) : ℝ) := by exact_mod_cast this
+      push_cast at h'
+      rw [hfalse] at h'
+      linarith
+  -- the limit of `f` lies in `[0, 1]`, so the mean length is positive
+  have hf0 : 0 ≤ f := ge_of_tendsto' hf fun m => by positivity
+  have hf1 : f ≤ 1 := le_of_tendsto' hf fun m =>
+    div_le_one_of_le₀ (by exact_mod_cast letterCount_le_self w true m) (Nat.cast_nonneg _)
+  have hAr : (1 : ℝ) ≤ (μ true).length := by exact_mod_cast hA
+  have hBr : (1 : ℝ) ≤ (μ false).length := by exact_mod_cast hB
+  have hL : ((μ true).length * f + (μ false).length * (1 - f) : ℝ) ≠ 0 := by nlinarith
+  refine (hnum.div hden hL).congr' ?_
+  filter_upwards [hs.eventually_ge_atTop 1] with M hM
+  have hs0 : (s M : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  exact div_div_div_cancel_right₀ hs0 _ _
+
 end relativePositionBinaryWordsClosed
 
 open relativePositionBinaryWordsClosed
@@ -2308,6 +2462,42 @@ public theorem relativePosition_eventually_eq_linear (k r : ℕ) (hk : 1 ≤ k) 
     push_cast [Nat.cast_sub (show t ≤ n by omega)]
     rw [htq]
     ring
+
+-- The hypotheses `hab` and `hw` are not needed for the conclusion and are kept for fidelity
+-- with the source statement.
+set_option linter.unusedVariables false in
+open Filter Topology in
+/-- **Letter frequencies of a substitution image.** Let $\mu$ be a substitution sending the
+letters $a$ and $b$ to nonempty finite words, extended to words by concatenation, such that both
+$a$ and $b$ occur in $\mu(a)\mu(b)$. For a word $x$ and a letter $\alpha$ write $\#_\alpha(x, m)$
+for the number of letters $\alpha$ among the first $m$ letters of $x$; for a finite word $u$
+write $|u|$ for its length and $|u|_\alpha$ for the number of letters $\alpha$ in it. Let $w$ be
+an infinite binary word in which both letters occur infinitely often, let $v = \mu(w)$, suppose
+that $\#_a(w, m)/m \to f$ for a real number $f$, and let $L = |\mu(a)|\,f + |\mu(b)|\,(1 - f)$.
+Then
+
+$$\frac{\#_a(v, m)}{m} \to \frac{|\mu(a)|_a\,f + |\mu(b)|_a\,(1 - f)}{L}, \qquad
+\frac{\#_b(v, m)}{m} \to \frac{|\mu(a)|_b\,f + |\mu(b)|_b\,(1 - f)}{L}.$$
+
+The paper allows erasing substitutions, but then the formula fails: for $\mu(a)$ empty,
+$\mu(b) = ab$ and $w$ with $b$ exactly at the perfect squares, the frequency of $a$ in $w$ is $1$
+and $\mu(w) = (ab)^\omega$ has frequency of $a$ equal to $1/2$, while $L = 0$.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Theorem 35
+(`jis-2025-25.1.5-thm-35`). -/
+public theorem frequency_substitution_image (μ : Bool → List Bool)
+    (hμa : μ true ≠ []) (hμb : μ false ≠ [])
+    (hab : true ∈ μ true ++ μ false ∧ false ∈ μ true ++ μ false)
+    {w : ℕ → Bool} (hw : BothLettersInfinite w) {v : ℕ → Bool} (hv : IsSubstitutionImage μ w v)
+    {f : ℝ} (hf : Tendsto (fun m : ℕ => (letterCount w true m : ℝ) / m) atTop (𝓝 f)) :
+    let L := (μ true).length * f + (μ false).length * (1 - f)
+    Tendsto (fun m : ℕ => (letterCount v true m : ℝ) / m) atTop
+        (𝓝 (((μ true).count true * f + (μ false).count true * (1 - f)) / L)) ∧
+      Tendsto (fun m : ℕ => (letterCount v false m : ℝ) / m) atTop
+        (𝓝 (((μ true).count false * f + (μ false).count false * (1 - f)) / L)) := by
+  intro L
+  exact ⟨frequency_image_aux μ hμa hμb hv hf true, frequency_image_aux μ hμa hμb hv hf false⟩
 
 end
 

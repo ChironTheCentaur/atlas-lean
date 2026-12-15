@@ -129,3 +129,9 @@ info: 'MetaMathlibExt.relativePosition_eventually_eq_linear' depends on axioms: 
 -/
 #guard_msgs in
 #print axioms relativePosition_eventually_eq_linear
+
+/--
+info: 'MetaMathlibExt.frequency_substitution_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms frequency_substitution_image
