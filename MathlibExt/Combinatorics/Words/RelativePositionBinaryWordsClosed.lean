@@ -540,6 +540,108 @@ private theorem relativePosition_fibonacci (n : ℕ) (hn : 1 ≤ n) :
   push_cast
   ring
 
+/-! ### Deleting the first occurrence of a letter -/
+
+private theorem letterPosition_lt_letterPosition {w : ℕ → Bool} {α : Bool}
+    (hα : {i | w i = α}.Infinite) {m n : ℕ} (hm : 1 ≤ m) (hmn : m < n) :
+    letterPosition w α m < letterPosition w α n :=
+  Nat.nth_strictMono hα (by omega)
+
+private theorem le_letterPosition {w : ℕ → Bool} {α : Bool}
+    (hα : {i | w i = α}.Infinite) (n : ℕ) : n - 1 ≤ letterPosition w α n := by
+  have h := Nat.count_nth_of_infinite hα (n - 1)
+  have := Nat.count_le (p := fun i => w i = α) (n := Nat.nth (fun i => w i = α) (n - 1))
+  unfold letterPosition
+  omega
+
+private theorem bothLettersInfinite_deleteFirst {w : ℕ → Bool} (hw : BothLettersInfinite w)
+    (α : Bool) : BothLettersInfinite (deleteFirst w α) := by
+  have key (β : Bool) (hβ : {i | w i = β}.Infinite) : {i | deleteFirst w α i = β}.Infinite := by
+    refine Set.infinite_of_forall_exists_gt fun a => ?_
+    obtain ⟨i, hi, hia⟩ := hβ.exists_gt (a + letterPosition w α 1 + 1)
+    refine ⟨i - 1, ?_, by omega⟩
+    change (if i - 1 < letterPosition w α 1 then w (i - 1) else w (i - 1 + 1)) = β
+    rw [ite_eq_right (by omega), show i - 1 + 1 = i by omega]
+    exact hi
+  exact ⟨key true hw.1, key false hw.2⟩
+
+private theorem letterCount_deleteFirst {w : ℕ → Bool} {α : Bool} (hα : {i | w i = α}.Infinite)
+    (β : Bool) {i : ℕ} (hi : letterPosition w α 1 ≤ i) :
+    letterCount (deleteFirst w α) β i + (if α = β then 1 else 0) = letterCount w β (i + 1) := by
+  set q := letterPosition w α 1 with hq
+  have hwq : w q = α := (letterPosition_eq_iff hα le_rfl q).1 rfl |>.1
+  induction i, hi using Nat.le_induction with
+  | base =>
+    rw [letterCount_succ, hwq,
+      letterCount_congr (w' := w) fun j hj => by simp [deleteFirst, ← hq, hj]]
+  | succ i hi ih =>
+    rw [letterCount_succ, letterCount_succ w β (i + 1), ← ih]
+    have : deleteFirst w α i = w (i + 1) := by simp [deleteFirst, ← hq, show ¬ i < q by omega]
+    rw [this]
+    ring
+
+/-- After deleting the first `α`, an occurrence of `β` lying after the deleted letter moves one
+place to the left. -/
+private theorem letterPosition_deleteFirst {w : ℕ → Bool} (hw : BothLettersInfinite w)
+    (α β : Bool) {n : ℕ} (hn : 1 ≤ n)
+    (h : letterPosition w α 1 < letterPosition w β (n + if α = β then 1 else 0)) :
+    letterPosition (deleteFirst w α) β n + 1 =
+      letterPosition w β (n + if α = β then 1 else 0) := by
+  have hinf (γ : Bool) : {i | w i = γ}.Infinite := by
+    cases γ
+    · exact hw.2
+    · exact hw.1
+  have hv := bothLettersInfinite_deleteFirst hw α
+  have hvinf : {i | deleteFirst w α i = β}.Infinite := by
+    cases β
+    · exact hv.2
+    · exact hv.1
+  set P := letterPosition w β (n + if α = β then 1 else 0) with hP
+  obtain ⟨hPw, hPc⟩ := (letterPosition_eq_iff (hinf β) (by split_ifs <;> omega) P).1 rfl
+  have hcount := letterCount_deleteFirst (hinf α) β (i := P - 1) (by omega)
+  rw [show P - 1 + 1 = P by omega, hPc] at hcount
+  have hpos : letterPosition (deleteFirst w α) β n = P - 1 := by
+    refine (letterPosition_eq_iff hvinf hn _).2 ⟨?_, ?_⟩
+    · simp only [deleteFirst, ite_eq_right (show ¬ P - 1 < letterPosition w α 1 by omega),
+        show P - 1 + 1 = P by omega, hPw]
+    · split_ifs at hcount <;> omega
+  omega
+
+/-- Deleting the first `b` and then the first `a` shifts the relative position by one index,
+once both deleted letters come before the `n`-th occurrences. -/
+private theorem relativePosition_deletion_of {w : ℕ → Bool} (hw : BothLettersInfinite w)
+    {n : ℕ} (hn : 1 ≤ n) (h1 : letterPosition w false 1 < letterPosition w true (n + 1))
+    (h2 : letterPosition (deleteFirst w false) true 1 <
+      letterPosition (deleteFirst w false) false n) :
+    relativePosition (deletion w) n = relativePosition w (n + 1) := by
+  have hv := bothLettersInfinite_deleteFirst hw false
+  have hbb := letterPosition_deleteFirst hw false false hn
+    (letterPosition_lt_letterPosition hw.2 le_rfl (by simp; omega))
+  have hab := letterPosition_deleteFirst hw false true (n := n + 1) (by omega)
+    h1
+  have haa := letterPosition_deleteFirst hv true true hn
+    (letterPosition_lt_letterPosition hv.1 le_rfl (by simp; omega))
+  have hba := letterPosition_deleteFirst hv true false hn (by simpa using h2)
+  simp only [↓reduceIte, Bool.true_eq_false, Bool.false_eq_true, Nat.add_zero] at hbb hab haa hba
+  unfold relativePosition deletion
+  omega
+
+private theorem bothLettersInfinite_deletion {w : ℕ → Bool} (hw : BothLettersInfinite w) :
+    BothLettersInfinite (deletion w) :=
+  bothLettersInfinite_deleteFirst (bothLettersInfinite_deleteFirst hw false) true
+
+/-- Eventually, deletion shifts the relative position by one index. -/
+private theorem relativePosition_deletion_eventually {w : ℕ → Bool}
+    (hw : BothLettersInfinite w) :
+    ∃ N, ∀ n, N < n → relativePosition (deletion w) n = relativePosition w (n + 1) := by
+  have hv := bothLettersInfinite_deleteFirst hw false
+  refine ⟨letterPosition w false 1 + letterPosition (deleteFirst w false) true 1 + 2,
+    fun n hn => relativePosition_deletion_of hw (by omega) ?_ ?_⟩
+  · have := le_letterPosition hw.1 (n + 1)
+    omega
+  · have := le_letterPosition hv.2 n
+    omega
+
 end relativePositionBinaryWordsClosed
 
 open relativePositionBinaryWordsClosed
@@ -767,6 +869,80 @@ public theorem relativePosition_prepend_equilibrious_fibonacci (u : List Bool) {
     exact relativePosition_alternating_prefix
       (bothLettersInfinite_prepend (List.replicate j [true, false]).flatten hf)
       (alternating_prepend j (fun i => !fibInf i)) n hn hnj
+
+/-- **Relative position of the deleted Fibonacci word.** Let $f = abaababaabaab\cdots$ be the
+Fibonacci word, the fixed point of $a \mapsto ab$, $b \mapsto a$. Let $D(f)$ be the word obtained
+from $f$ by deleting its first $b$ and then the first $a$ of the result, and for an infinite
+word $v$ over $\{a, b\}$ let $r_v(n) = p_b(n) - p_a(n)$, where $p_a(n)$ and $p_b(n)$ are the
+positions of the $n$-th $a$ and the $n$-th $b$ in $v$. Then $r_{D(f)}(n) = n + 1$ for every
+$n \ge 1$.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Theorem 43
+(`jis-2025-25.1.5-thm-43`). -/
+public theorem relativePosition_deletion_fibonacciWord (n : ℕ) (hn : 1 ≤ n) :
+    relativePosition (deletion (fun i => !fibInf i)) n = n + 1 := by
+  have hb := fibBlocks_fibonacci
+  have hw := hb.bothLettersInfinite
+  have h0 : (fun i => !fibInf i) 0 = true := by decide
+  have h1 : (fun i => !fibInf i) 1 = false := by decide
+  have hq : letterPosition (fun i => !fibInf i) false 1 = 1 :=
+    (letterPosition_eq_iff hw.2 le_rfl 1).2 ⟨h1, by simp [letterCount_succ, letterCount_zero, h0]⟩
+  have hv0 : deleteFirst (fun i => !fibInf i) false 0 = true := by
+    simp [deleteFirst, hq, h0]
+  have hv := bothLettersInfinite_deleteFirst hw false
+  rw [relativePosition_deletion_of hw hn ?_ ?_, relativePosition_fibonacci (n + 1) (by omega)]
+  · push_cast
+    ring
+  · rw [hq]
+    have h2 : letterPosition (fun i => !fibInf i) true 2 = 2 :=
+      (letterPosition_eq_iff hw.1 (by norm_num) 2).2
+        ⟨by decide, by simp [letterCount_succ, letterCount_zero, h0, h1]⟩
+    rcases Nat.lt_or_ge n 2 with h | h
+    · obtain rfl : n = 1 := by omega
+      rw [show (1 : ℕ) + 1 = 2 from rfl, h2]
+      norm_num
+    · have := letterPosition_lt_letterPosition hw.1 (m := 2) (n := n + 1) (by norm_num) (by omega)
+      omega
+  · rw [letterPosition_one_of_head hv0]
+    by_contra! hle
+    have hzero : letterPosition (deleteFirst (fun i => !fibInf i) false) false n = 0 := by omega
+    have := ((letterPosition_eq_iff hv.2 hn _).1 hzero).1
+    rw [hv0] at this
+    exact Bool.noConfusion this
+
+/-- **Relative position of iterated deletions of the Fibonacci word.** Let
+$f = abaababaabaab\cdots$ be the Fibonacci word, the fixed point of $a \mapsto ab$,
+$b \mapsto a$. Let $D$ be the operator on infinite words over $\{a, b\}$ that deletes the first
+$b$ and then the first $a$ of the result, and for such a word $v$ let
+$r_v(n) = p_b(n) - p_a(n)$, where $p_a(n)$ and $p_b(n)$ are the positions of the $n$-th $a$ and
+the $n$-th $b$ in $v$. Then for every natural number $k$ there is an $N$ such that
+$r_{D^k(f)}(n) = n + k$ for all $n > N$.
+
+Source: Michael Coons, Christopher Ramsey and Nicolae Strungaru, *Relative Position in
+Binary Substitutions*, Journal of Integer Sequences 28 (2025), Article 25.1.5, Theorem 44
+(`jis-2025-25.1.5-thm-44`). -/
+public theorem relativePosition_deletion_iterate_fibonacciWord (k : ℕ) :
+    ∃ N, ∀ n, N < n → relativePosition (deletion^[k] (fun i => !fibInf i)) n = n + k := by
+  have hf := fibBlocks_fibonacci.bothLettersInfinite
+  have hinf : ∀ k, BothLettersInfinite (deletion^[k] (fun i => !fibInf i)) := by
+    intro k
+    induction k with
+    | zero => exact hf
+    | succ k ih =>
+      rw [Function.iterate_succ_apply']
+      exact bothLettersInfinite_deletion ih
+  induction k with
+  | zero =>
+    refine ⟨0, fun n hn => ?_⟩
+    simpa using relativePosition_fibonacci n (by omega)
+  | succ k ih =>
+    obtain ⟨N, hN⟩ := ih
+    obtain ⟨M, hM⟩ := relativePosition_deletion_eventually (hinf k)
+    refine ⟨max N M, fun n hn => ?_⟩
+    rw [Function.iterate_succ_apply', hM n (by omega), hN (n + 1) (by omega)]
+    push_cast
+    ring
 
 end
 
