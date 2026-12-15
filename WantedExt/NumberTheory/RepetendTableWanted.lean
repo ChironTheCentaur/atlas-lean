@@ -101,7 +101,19 @@ INTEGERS 25 (2025), Article A26. The `j`-th base-`B` digit of `m/n` is written
 `MetaMathlibExt.repetend_columns_eq_of_crt_sq` is proved in
 `MathlibExt.NumberTheory.RepetendTableClosed`.
 
+`MetaMathlibExt.repetend_columns_ne_of_le_two` is proved in
+`MathlibExt.NumberTheory.RepetendTableClosed`.
+
+`MetaMathlibExt.repetend_columns_ne_of_card_eq_one_or_three` is proved in
+`MathlibExt.NumberTheory.RepetendTableClosed`.
+
 `MetaMathlibExt.pow_add_half_mod_eq_and_digit_add` is proved in
+`MathlibExt.NumberTheory.RepetendTableClosed`.
+
+`MetaMathlibExt.repetend_columns_ne_of_card_two_of_three` is proved in
+`MathlibExt.NumberTheory.RepetendTableClosed`.
+
+`MetaMathlibExt.repetend_columns_ne_of_card_two_of_four` is proved in
 `MathlibExt.NumberTheory.RepetendTableClosed`.
 -/
 
@@ -194,58 +206,6 @@ public theorem_wanted repetend_columns_match_iff_triple_sum_eq (p k a b : ℕ) (
     (∀ i < L, Nat.Coprime i L →
         (b ^ i % n + b ^ (i + L / 3) % n + b ^ (i + 2 * L / 3) % n) / n = 1) ↔
       (C (2 * a + 1) = C (4 * a + 2) ∧ C (8 * a + 4) = C (10 * a + 5))
-
-/-- **Repetend tables of length at most $2$ have no matched columns.** Let $n$ and $L \le 2$ be
-natural numbers, let the rows be the integers $b$ with $1 \le b < n$, $\gcd(b, n) = 1$ and
-multiplicative order $L$ modulo $n$, and let column $j$ be the multiset of the digits
-$\lfloor b^{j+1}/n \rfloor \bmod b$ over these rows. If there is at least one row, then for all
-distinct $i, j < L$ columns $i$ and $j$ are different.
-
-Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
-Article A26, Lemma 26 (`integers-2025-A26-lem-26`). -/
-public theorem_wanted repetend_columns_ne_of_le_two (n L : ℕ) (hL : L ≤ 2) :
-    let B := (Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = L
-    B.Nonempty → ∀ i < L, ∀ j < L, i ≠ j →
-      (B.val.map fun b => b ^ (i + 1) / n % b) ≠ B.val.map fun b => b ^ (j + 1) / n % b
-
-/-- **Repetend tables with one or three rows have no matched columns.** For natural numbers $n$
-and $L$, let the rows be the integers $b$ with $1 \le b < n$, $\gcd(b, n) = 1$ and multiplicative
-order $L$ modulo $n$, and let column $j$ be the multiset of the digits
-$\lfloor b^{j+1}/n \rfloor \bmod b$ over these rows. If there are exactly one or exactly three
-rows, then for all distinct $i, j < L$ columns $i$ and $j$ are different.
-
-Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
-Article A26, Lemma 27 (`integers-2025-A26-lem-27`). -/
-public theorem_wanted repetend_columns_ne_of_card_eq_one_or_three (n L : ℕ) :
-    let B := (Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = L
-    (B.card = 1 ∨ B.card = 3) → ∀ i < L, ∀ j < L, i ≠ j →
-      (B.val.map fun b => b ^ (i + 1) / n % b) ≠ B.val.map fun b => b ^ (j + 1) / n % b
-
-/-- **Two-row repetend tables of length $3$ have no matched columns.** For a natural number $n$,
-let the rows be the integers $b$ with $1 \le b < n$, $\gcd(b, n) = 1$ and multiplicative order $3$
-modulo $n$, and let column $j$ be the multiset of the digits $\lfloor b^{j+1}/n \rfloor \bmod b$
-over these rows. If there are exactly two rows, then for all distinct $i, j < 3$ columns $i$ and
-$j$ are different.
-
-Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
-Article A26, Lemma 30 (`integers-2025-A26-lem-30`). -/
-public theorem_wanted repetend_columns_ne_of_card_two_of_three (n : ℕ) :
-    let B := (Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = 3
-    B.card = 2 → ∀ i < 3, ∀ j < 3, i ≠ j →
-      (B.val.map fun b => b ^ (i + 1) / n % b) ≠ B.val.map fun b => b ^ (j + 1) / n % b
-
-/-- **Two-row repetend tables of length $4$ have no matched columns.** For a natural number $n$,
-let the rows be the integers $b$ with $1 \le b < n$, $\gcd(b, n) = 1$ and multiplicative order $4$
-modulo $n$, and let column $j$ be the multiset of the digits $\lfloor b^{j+1}/n \rfloor \bmod b$
-over these rows. If there are exactly two rows, then for all distinct $i, j < 4$ columns $i$ and
-$j$ are different.
-
-Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
-Article A26, Lemma 32 (`integers-2025-A26-lem-32`). -/
-public theorem_wanted repetend_columns_ne_of_card_two_of_four (n : ℕ) :
-    let B := (Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = 4
-    B.card = 2 → ∀ i < 4, ∀ j < 4, i ≠ j →
-      (B.val.map fun b => b ^ (i + 1) / n % b) ≠ B.val.map fun b => b ^ (j + 1) / n % b
 
 /-- **Moduli with exactly two small bases of order six.** Let $n$ be a natural number. If exactly
 two integers $b$ with $1 \le b < n$ and $\gcd(b, n) = 1$ have multiplicative order $6$ modulo $n$,

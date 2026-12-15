@@ -20,6 +20,9 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.NumberTheory.Padics.PadicVal.Defs
 public import Mathlib.Data.Nat.Factorization.Defs
 public import MathlibExt.NumberTheory.RepetendTable.PrimePowerValuation
+public import MathlibExt.NumberTheory.RepetendTable.TwoRowColumns
+public import MathlibExt.NumberTheory.RepetendTable.LastDigit
+public import MathlibExt.NumberTheory.RepetendTable.OrderCount
 import Mathlib.Tactic
 
 /-!
@@ -436,6 +439,74 @@ theorem eq_add_one_of_mod_eq_one {S N : ℕ} (hS : S % N = 1) (h2 : 2 ≤ S) (hl
   have hsub : S - N < N := by omega
   rw [Nat.mod_eq_sub_mod h1, Nat.mod_eq_of_lt hsub] at hS
   omega
+
+/-- Reading off a power residue from a congruence. -/
+theorem pow_mod_eq_of_cast {c k m n : ℕ} (h : (c : ZMod n) ^ k = (m : ZMod n)) (hm : m < n) :
+    c ^ k % n = m :=
+  mod_eq_of_cast_eq (by rw [Nat.cast_pow]; exact h) hm
+
+/-- The small bases of order `L` modulo `n > 1` are in bijection with the units of order `L`. -/
+theorem card_small_bases_eq_card_units (n L : ℕ) [NeZero n] (hn : 1 < n) :
+    ((Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = L).card =
+      (Finset.univ.filter fun u : (ZMod n)ˣ => orderOf u = L).card := by
+  have : Fact (1 < n) := ⟨hn⟩
+  refine Finset.card_bij (fun b hb => ZMod.unitOfCoprime b (Finset.mem_filter.mp hb).2.1)
+    ?_ ?_ ?_
+  · intro b hb
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    rw [← orderOf_units, ZMod.coe_unitOfCoprime]
+    exact (Finset.mem_filter.mp hb).2.2
+  · intro a ha b hb hab
+    have h := congrArg (fun u : (ZMod n)ˣ => (u : ZMod n)) hab
+    simp only [ZMod.coe_unitOfCoprime] at h
+    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (Finset.mem_Ico.mp
+      (Finset.mem_filter.mp ha).1).2, Nat.mod_eq_of_lt (Finset.mem_Ico.mp
+      (Finset.mem_filter.mp hb).1).2] at h
+    exact h
+  · intro u hu
+    have hL := (Finset.mem_filter.mp hu).2
+    refine ⟨(u : ZMod n).val, ?_, ?_⟩
+    · simp only [Finset.mem_filter, Finset.mem_Ico]
+      refine ⟨⟨?_, ZMod.val_lt _⟩, ZMod.val_coe_unit_coprime u,
+        by rw [ZMod.natCast_zmod_val, orderOf_units]; exact hL⟩
+      rw [Nat.one_le_iff_ne_zero, Ne, ZMod.val_eq_zero]
+      exact u.ne_zero
+    · ext
+      simp [ZMod.coe_unitOfCoprime]
+
+/-- Column `0` of a repetend table is all zeros, while its last column has no zero. -/
+theorem col_zero_ne_col_last (n L : ℕ) (hL : 2 ≤ L)
+    (hB : ((Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = L).Nonempty) :
+    let B := (Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = L
+    (B.val.map fun b => b ^ (0 + 1) / n % b) ≠ B.val.map fun b => b ^ (L - 1 + 1) / n % b := by
+  intro B h
+  obtain ⟨b, hb⟩ := hB
+  obtain ⟨hbI, hcop, hord⟩ := Finset.mem_filter.mp hb
+  obtain ⟨hb1, hbn⟩ := Finset.mem_Ico.mp hbI
+  have hb2 : 2 ≤ b := by
+    by_contra h2
+    have : b = 1 := by omega
+    subst this
+    rw [Nat.cast_one, orderOf_one] at hord
+    omega
+  have hmem : b ^ (L - 1 + 1) / n % b ∈ B.val.map fun b => b ^ (0 + 1) / n % b := by
+    rw [h]; exact Multiset.mem_map_of_mem _ hb
+  obtain ⟨c, hc, hcd⟩ := Multiset.mem_map.mp hmem
+  have hc' : c ∈ B := hc
+  have hcn := (Finset.mem_Ico.mp (Finset.mem_filter.mp hc').1).2
+  rw [zero_add, pow_one, Nat.div_eq_of_lt hcn, Nat.zero_mod] at hcd
+  have := repetend_last_digit_ne_zero n b (by omega) hb2 hcop
+  rw [hord] at this
+  exact this hcd.symm
+
+/-- The repetend digit formula with the two residues named. -/
+theorem n_mul_digit_of {c s n a a' : ℕ} (hn : 0 < n) (ha : c ^ s % n = a)
+    (ha' : c ^ (s + 1) % n = a') :
+    (n : ℤ) * ((c ^ (s + 1) / n % c : ℕ) : ℤ) = (c : ℤ) * a - a' := by
+  rw [n_mul_digit c s n hn, ha, ha']
+
+theorem two_mul_mul_ne_two (a m : ℤ) (ha : 2 ≤ a) (hm : 1 ≤ m) (h : 2 * (a * m) = 2) : False := by
+  nlinarith
 
 end RepetendTableClosed
 
@@ -1178,6 +1249,56 @@ theorem repetend_columns_eq_of_crt_sq (p i j b d e : ℕ) (hp : p.Prime)
         rw [Finset.image_val_of_injOn hinj]
     _ = B.val.map fun c => c ^ (e + 1) / n % c := by rw [himg]
 
+/-- **Repetend tables of length at most $2$ have no matched columns.** Let $n$ and $L \le 2$ be
+natural numbers, let the rows be the integers $b$ with $1 \le b < n$, $\gcd(b, n) = 1$ and
+multiplicative order $L$ modulo $n$, and let column $j$ be the multiset of the digits
+$\lfloor b^{j+1}/n \rfloor \bmod b$ over these rows. If there is at least one row, then for all
+distinct $i, j < L$ columns $i$ and $j$ are different.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Lemma 26 (`integers-2025-A26-lem-26`). -/
+theorem repetend_columns_ne_of_le_two (n L : ℕ) (hL : L ≤ 2) :
+    let B := (Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = L
+    B.Nonempty → ∀ i < L, ∀ j < L, i ≠ j →
+      (B.val.map fun b => b ^ (i + 1) / n % b) ≠ B.val.map fun b => b ^ (j + 1) / n % b := by
+  intro B hB i hi j hj hij
+  have hL2 : L = 2 := by omega
+  subst hL2
+  have h := col_zero_ne_col_last n 2 le_rfl hB
+  rcases (by omega : (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0)) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · exact h
+  · exact Ne.symm h
+
+/-- **Repetend tables with one or three rows have no matched columns.** For natural numbers $n$
+and $L$, let the rows be the integers $b$ with $1 \le b < n$, $\gcd(b, n) = 1$ and multiplicative
+order $L$ modulo $n$, and let column $j$ be the multiset of the digits
+$\lfloor b^{j+1}/n \rfloor \bmod b$ over these rows. If there are exactly one or exactly three
+rows, then for all distinct $i, j < L$ columns $i$ and $j$ are different.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Lemma 27 (`integers-2025-A26-lem-27`). -/
+theorem repetend_columns_ne_of_card_eq_one_or_three (n L : ℕ) :
+    let B := (Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = L
+    (B.card = 1 ∨ B.card = 3) → ∀ i < L, ∀ j < L, i ≠ j →
+      (B.val.map fun b => b ^ (i + 1) / n % b) ≠ B.val.map fun b => b ^ (j + 1) / n % b := by
+  intro B hcard i hi j hj hij
+  have hne : B.Nonempty := Finset.card_pos.mp (by omega)
+  have hn : 1 < n := by
+    obtain ⟨b, hb⟩ := hne
+    by_contra h
+    have := Finset.mem_Ico.mp (Finset.mem_filter.mp hb).1
+    omega
+  have : NeZero n := ⟨by omega⟩
+  have hdvd := totient_dvd_card_orderOf_eq L n
+  rw [← card_small_bases_eq_card_units n L hn] at hdvd
+  have hodd : Odd B.card := by rcases hcard with h | h <;> rw [h] <;> decide
+  have hL : L ≤ 2 := by
+    by_contra h
+    have hev := Nat.totient_even (by omega : 2 < L)
+    have := Odd.of_dvd_nat hodd hdvd
+    exact (Nat.not_even_iff_odd.mpr this) hev
+  exact repetend_columns_ne_of_le_two n L hL hne i hi j hj hij
+
 /-- **Half-period symmetry of the repetend of $1/n$.** Let $n$ be a natural number whose unit
 group $(\mathbb{Z}/n\mathbb{Z})^\times$ is cyclic, let $L > 0$ be even, and let $b < n$ be a
 natural number whose multiplicative order modulo $n$ is $L$. For natural numbers $m$ write
@@ -1271,6 +1392,268 @@ theorem pow_add_half_mod_eq_and_digit_add (n L b j : ℕ) [IsCyclic (ZMod n)ˣ]
     apply hne0 (j + 1)
     rw [pow_succ, Nat.mul_comm, ← Nat.mul_mod_mod]
     exact h
+
+/-- **Two-row repetend tables of length $3$ have no matched columns.** For a natural number $n$,
+let the rows be the integers $b$ with $1 \le b < n$, $\gcd(b, n) = 1$ and multiplicative order $3$
+modulo $n$, and let column $j$ be the multiset of the digits $\lfloor b^{j+1}/n \rfloor \bmod b$
+over these rows. If there are exactly two rows, then for all distinct $i, j < 3$ columns $i$ and
+$j$ are different.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Lemma 30 (`integers-2025-A26-lem-30`). -/
+theorem repetend_columns_ne_of_card_two_of_three (n : ℕ) :
+    let B := (Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = 3
+    B.card = 2 → ∀ i < 3, ∀ j < 3, i ≠ j →
+      (B.val.map fun b => b ^ (i + 1) / n % b) ≠ B.val.map fun b => b ^ (j + 1) / n % b := by
+  intro B hcard i hi j hj hij
+  obtain ⟨b1, hb1⟩ := Finset.card_pos.mp (by omega : 0 < B.card)
+  obtain ⟨hbI, hcop1, hord1⟩ := Finset.mem_filter.mp hb1
+  obtain ⟨h1b1, hb1n⟩ := Finset.mem_Ico.mp hbI
+  have hn : 1 < n := by omega
+  have hn0 : 0 < n := by omega
+  have : NeZero n := ⟨by omega⟩
+  have : Fact (1 < n) := ⟨hn⟩
+  set x : ZMod n := (b1 : ZMod n) with hx
+  have hx3 : x ^ 3 = 1 := by rw [← hord1]; exact pow_orderOf_eq_one x
+  have hxu : IsUnit x := IsUnit.of_pow_eq_one hx3 (by norm_num)
+  set b2 := b1 ^ 2 % n with hb2
+  have hb2c : (b2 : ZMod n) = x ^ 2 := by rw [hb2, ZMod.natCast_mod, Nat.cast_pow]
+  have hb2n : b2 < n := Nat.mod_lt _ hn0
+  have hord2 : orderOf (b2 : ZMod n) = 3 := by
+    rw [hb2c, Nat.Coprime.orderOf_pow, hord1]
+    rw [hord1]
+    decide
+  have hb2B : b2 ∈ B := Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr
+    ⟨pow_mod_pos_of_orderOf (by rw [hord1]; norm_num) 2, hb2n⟩,
+    (ZMod.isUnit_iff_coprime _ _).mp (by rw [hb2c]; exact hxu.pow 2), hord2⟩
+  have hne12 : b1 ≠ b2 := by
+    intro h
+    have h' : x * 1 = x * x := by rw [mul_one, ← sq, ← hb2c, ← h]
+    have hx1 : x = 1 := (hxu.mul_left_cancel h').symm
+    rw [hx1, orderOf_one] at hord1
+    omega
+  -- residues of the powers
+  have p0 : ∀ c : ℕ, c ^ 0 % n = 1 := fun c => by rw [pow_zero, Nat.mod_eq_of_lt hn]
+  have p11 : b1 ^ 1 % n = b1 := by rw [pow_one, Nat.mod_eq_of_lt hb1n]
+  have p13 : b1 ^ 3 % n = 1 := pow_mod_eq_of_cast (by rw [hx3, Nat.cast_one]) hn
+  have p21 : b2 ^ 1 % n = b2 := by rw [pow_one, Nat.mod_eq_of_lt hb2n]
+  have p22 : b2 ^ 2 % n = b1 := pow_mod_eq_of_cast (by
+    rw [hb2c, ← pow_mul, show 2 * 2 = 3 + 1 by rfl, pow_succ, hx3, one_mul]) hb1n
+  have p23 : b2 ^ 3 % n = 1 := pow_mod_eq_of_cast (by
+    rw [hb2c, ← pow_mul, show 2 * 3 = 3 * 2 by rfl, pow_mul, hx3, one_pow, Nat.cast_one]) hn
+  -- digits
+  have r10 := n_mul_digit_of (c := b1) (s := 0) hn0 (p0 b1) p11
+  have r20 := n_mul_digit_of (c := b2) (s := 0) hn0 (p0 b2) p21
+  have r11 := n_mul_digit_of (c := b1) (s := 1) hn0 p11 hb2.symm
+  have r21 := n_mul_digit_of (c := b2) (s := 1) hn0 p21 p22
+  have r12 := n_mul_digit_of (c := b1) (s := 2) hn0 hb2.symm p13
+  have r22 := n_mul_digit_of (c := b2) (s := 2) hn0 p22 p23
+  let D : ℕ → ℤ := fun k => ((b2 ^ (k + 1) / n % b2 : ℕ) : ℤ) - (b1 ^ (k + 1) / n % b1 : ℕ)
+  have hnz : (n : ℤ) ≠ 0 := by exact_mod_cast hn0.ne'
+  have hD0 : D 0 = 0 := by
+    apply mul_left_cancel₀ hnz
+    simp only [D, mul_sub, r10, r20, mul_zero]
+    ring
+  have hD2 : D 2 = 0 := by
+    apply mul_left_cancel₀ hnz
+    simp only [D, mul_sub, r12, r22, mul_zero]
+    ring
+  have hD1 : D 1 ≠ 0 := by
+    intro h
+    have h' : (n : ℤ) * D 1 = 0 := by rw [h, mul_zero]
+    simp only [D, mul_sub, r11, r21] at h'
+    have hprod : ((b2 : ℤ) - b1) * (b2 + b1 + 1) = 0 := by linear_combination h'
+    rcases mul_eq_zero.mp hprod with h1 | h1
+    · exact hne12 (by omega)
+    · omega
+  have hDne : ∀ i j, (B.val.map fun b => b ^ (i + 1) / n % b) =
+      (B.val.map fun b => b ^ (j + 1) / n % b) → D i = D j ∨ D i = -D j := fun i j h =>
+    (repetend_digit_diff_of_columns_eq n 3 b1 b2 i j hcard hb1 hb2B hne12 h).1
+  have c02 := col_zero_ne_col_last n 3 (by norm_num) ⟨b1, hb1⟩
+  interval_cases i <;> interval_cases j
+  all_goals first
+    | exact absurd rfl hij
+    | exact c02
+    | exact c02.symm
+    | (intro h; rcases hDne _ _ h with e | e <;> simp only [hD0, hD2, neg_zero] at e <;>
+        first | exact hD1 e | exact hD1 e.symm | exact hD1 (neg_eq_zero.mp e.symm))
+
+/-- **Two-row repetend tables of length $4$ have no matched columns.** For a natural number $n$,
+let the rows be the integers $b$ with $1 \le b < n$, $\gcd(b, n) = 1$ and multiplicative order $4$
+modulo $n$, and let column $j$ be the multiset of the digits $\lfloor b^{j+1}/n \rfloor \bmod b$
+over these rows. If there are exactly two rows, then for all distinct $i, j < 4$ columns $i$ and
+$j$ are different.
+
+Source: R. J. Booth and D. J. Horton, *Matched Column Sets in Repetend Tables*, INTEGERS 25 (2025),
+Article A26, Lemma 32 (`integers-2025-A26-lem-32`). -/
+theorem repetend_columns_ne_of_card_two_of_four (n : ℕ) :
+    let B := (Finset.Ico 1 n).filter fun b => Nat.Coprime b n ∧ orderOf (b : ZMod n) = 4
+    B.card = 2 → ∀ i < 4, ∀ j < 4, i ≠ j →
+      (B.val.map fun b => b ^ (i + 1) / n % b) ≠ B.val.map fun b => b ^ (j + 1) / n % b := by
+  intro B hcard i hi j hj hij
+  obtain ⟨b1, hb1⟩ := Finset.card_pos.mp (by omega : 0 < B.card)
+  obtain ⟨hbI, hcop1, hord1⟩ := Finset.mem_filter.mp hb1
+  obtain ⟨h1b1, hb1n⟩ := Finset.mem_Ico.mp hbI
+  have hn : 1 < n := by omega
+  have hn0 : 0 < n := by omega
+  have : NeZero n := ⟨by omega⟩
+  have : Fact (1 < n) := ⟨hn⟩
+  set x : ZMod n := (b1 : ZMod n) with hx
+  have hx4 : x ^ 4 = 1 := by rw [← hord1]; exact pow_orderOf_eq_one x
+  have hx2 : x ^ 2 ≠ 1 := by
+    intro h
+    have := orderOf_dvd_of_pow_eq_one h
+    rw [hord1] at this
+    norm_num at this
+  have hxu : IsUnit x := IsUnit.of_pow_eq_one hx4 (by norm_num)
+  have hb12 : 2 ≤ b1 := by
+    by_contra h
+    have h1 : x = 1 := by rw [hx, show b1 = 1 by omega, Nat.cast_one]
+    exact hx2 (by rw [h1, one_pow])
+  have h2ne : (2 : ZMod n) ≠ 0 := by
+    have := natCast_ne_zero_of_lt (p := n) (m := 2) (by norm_num) (by omega)
+    exact_mod_cast this
+  -- the second row `n - b1`
+  set c' := n - b1 with hc'
+  have hc'c : (c' : ZMod n) = -x := by
+    rw [hc', Nat.cast_sub hb1n.le, ZMod.natCast_self, zero_sub]
+  have hordc : orderOf (c' : ZMod n) = 4 := by
+    have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+    rw [hc'c, show (4 : ℕ) = 2 ^ (1 + 1) by norm_num]
+    refine orderOf_eq_prime_pow ?_ ?_
+    · rw [pow_one, neg_sq]; exact hx2
+    · rw [show 2 ^ (1 + 1) = 4 by norm_num, Even.neg_pow (by decide), hx4]
+  have hc'B : c' ∈ B := Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩,
+    (ZMod.isUnit_iff_coprime _ _).mp (by rw [hc'c]; exact hxu.neg), hordc⟩
+  have hne : b1 ≠ c' := by
+    intro h
+    have h' : x * 2 = x * 0 := by
+      have : x = -x := by rw [← hc'c, ← h]
+      linear_combination this
+    exact h2ne (hxu.mul_left_cancel h')
+  -- `x^2 = -1`: otherwise `b1`, `b1^3` and `n - b1` are three rows
+  have hsq : x ^ 2 = -1 := by
+    by_contra hsq
+    set b3 := b1 ^ 3 % n with hb3
+    have hb3c : (b3 : ZMod n) = x ^ 3 := by rw [hb3, ZMod.natCast_mod, Nat.cast_pow]
+    have hord3 : orderOf (b3 : ZMod n) = 4 := by
+      rw [hb3c, Nat.Coprime.orderOf_pow, hord1]
+      rw [hord1]
+      decide
+    have hb3B : b3 ∈ B := Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr
+      ⟨pow_mod_pos_of_orderOf (by rw [hord1]; norm_num) 3, Nat.mod_lt _ hn0⟩,
+      (ZMod.isUnit_iff_coprime _ _).mp (by rw [hb3c]; exact hxu.pow 3), hord3⟩
+    have h13 : b1 ≠ b3 := by
+      intro h
+      have h' : x * 1 = x * x ^ 2 := by
+        have : x = x ^ 3 := by rw [← hb3c, ← h]
+        linear_combination this
+      exact hx2 (hxu.mul_left_cancel h').symm
+    have h3c : b3 ≠ c' := by
+      intro h
+      have h' : x * x ^ 2 = x * (-1) := by
+        have : x ^ 3 = -x := by rw [← hb3c, ← hc'c, h]
+        linear_combination this
+      exact hsq (hxu.mul_left_cancel h')
+    have hsub : ({b1, b3, c'} : Finset ℕ) ⊆ B := by
+      intro y hy
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+      rcases hy with rfl | rfl | rfl
+      · exact hb1
+      · exact hb3B
+      · exact hc'B
+    have h3 := Finset.card_le_card hsub
+    rw [Finset.card_eq_three.mpr ⟨b1, b3, c', h13, hne, h3c, rfl⟩] at h3
+    omega
+  -- residues of the powers
+  have hcast1 : ((n - 1 : ℕ) : ZMod n) = -1 := by
+    rw [Nat.cast_sub hn.le, ZMod.natCast_self, Nat.cast_one, zero_sub]
+  have p0 : ∀ c : ℕ, c ^ 0 % n = 1 := fun c => by rw [pow_zero, Nat.mod_eq_of_lt hn]
+  have p11 : b1 ^ 1 % n = b1 := by rw [pow_one, Nat.mod_eq_of_lt hb1n]
+  have p12 : b1 ^ 2 % n = n - 1 := pow_mod_eq_of_cast (by rw [hsq, hcast1]) (by omega)
+  have p13 : b1 ^ 3 % n = c' := pow_mod_eq_of_cast (by
+    rw [hc'c, pow_succ, hsq]; ring) (by omega)
+  have p14 : b1 ^ 4 % n = 1 := pow_mod_eq_of_cast (by rw [hx4, Nat.cast_one]) hn
+  have q1 : c' ^ 1 % n = c' := by rw [pow_one, Nat.mod_eq_of_lt (by omega)]
+  have q2 : c' ^ 2 % n = n - 1 := pow_mod_eq_of_cast (by rw [hc'c, neg_sq, hsq, hcast1])
+    (by omega)
+  have q3 : c' ^ 3 % n = b1 := pow_mod_eq_of_cast (by
+    rw [hc'c, pow_succ, neg_sq, hsq]; ring) hb1n
+  have q4 : c' ^ 4 % n = 1 := pow_mod_eq_of_cast (by
+    rw [hc'c, Even.neg_pow (by decide), hx4, Nat.cast_one]) hn
+  have r10 := n_mul_digit_of (c := b1) (s := 0) hn0 (p0 b1) p11
+  have r20 := n_mul_digit_of (c := c') (s := 0) hn0 (p0 c') q1
+  have r11 := n_mul_digit_of (c := b1) (s := 1) hn0 p11 p12
+  have r21 := n_mul_digit_of (c := c') (s := 1) hn0 q1 q2
+  have r12 := n_mul_digit_of (c := b1) (s := 2) hn0 p12 p13
+  have r22 := n_mul_digit_of (c := c') (s := 2) hn0 q2 q3
+  have r13 := n_mul_digit_of (c := b1) (s := 3) hn0 p13 p14
+  have r23 := n_mul_digit_of (c := c') (s := 3) hn0 q3 q4
+  have hc'z : (c' : ℤ) = n - b1 := by rw [hc']; push_cast [hb1n.le]; ring
+  have hn1z : ((n - 1 : ℕ) : ℤ) = n - 1 := by push_cast [hn.le]; ring
+  rw [hn1z] at r11 r21 r12 r22
+  let D : ℕ → ℤ := fun k => ((c' ^ (k + 1) / n % c' : ℕ) : ℤ) - (b1 ^ (k + 1) / n % b1 : ℕ)
+  have hnz : (n : ℤ) ≠ 0 := by exact_mod_cast hn0.ne'
+  have hD0 : D 0 = 0 := by
+    apply mul_left_cancel₀ hnz
+    simp only [D, mul_sub, r10, r20, mul_zero]
+    ring
+  have hD3 : D 3 = 0 := by
+    apply mul_left_cancel₀ hnz
+    simp only [D, mul_sub, r13, r23, mul_zero]
+    ring
+  have hD1 : D 1 = n - 2 * b1 := by
+    apply mul_left_cancel₀ hnz
+    simp only [D, mul_sub, r11, r21]
+    rw [hc'z]
+    ring
+  have hD2 : D 2 = n - 2 * b1 := by
+    apply mul_left_cancel₀ hnz
+    simp only [D, mul_sub, r12, r22]
+    rw [hc'z]
+    ring
+  have hD12 : (n : ℤ) - 2 * b1 ≠ 0 := by
+    intro h
+    have hn2 : n = 2 * b1 := by omega
+    rw [hn2] at hcop1
+    have := Nat.Coprime.eq_one_of_dvd hcop1 (dvd_mul_left b1 2)
+    omega
+  have h28 := fun i j (h : (B.val.map fun b => b ^ (i + 1) / n % b) =
+      (B.val.map fun b => b ^ (j + 1) / n % b)) =>
+    repetend_digit_diff_of_columns_eq n 4 b1 c' i j hcard hb1 hc'B hne h
+  have hDne : ∀ i j, (B.val.map fun b => b ^ (i + 1) / n % b) =
+      (B.val.map fun b => b ^ (j + 1) / n % b) → D i = D j ∨ D i = -D j := fun i j h =>
+    (h28 i j h).1
+  -- columns 1 and 2 have different sums
+  have hBeq : B = {b1, c'} := by
+    refine (Finset.eq_of_subset_of_card_le ?_ ?_).symm
+    · intro y hy
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+      rcases hy with rfl | rfl
+      · exact hb1
+      · exact hc'B
+    · rw [hcard, Finset.card_pair hne]
+  have c12 : (B.val.map fun b => b ^ (1 + 1) / n % b) ≠
+      B.val.map fun b => b ^ (2 + 1) / n % b := by
+    intro h
+    have hS := congrArg Multiset.sum h
+    rw [hBeq, Finset.insert_val_of_notMem (by simpa using hne), Multiset.map_cons,
+      Multiset.map_cons, Multiset.sum_cons, Multiset.sum_cons] at hS
+    simp only [Finset.singleton_val, Multiset.map_singleton, Multiset.sum_singleton] at hS
+    have hSz := congrArg (fun m : ℕ => (n : ℤ) * (m : ℤ)) hS
+    simp only [Nat.cast_add, mul_add] at hSz
+    rw [r11, r21, r12, r22, hc'z] at hSz
+    have key : 2 * ((b1 : ℤ) * ((n : ℤ) - b1)) = 2 := by linear_combination (-1 : ℤ) * hSz
+    exact two_mul_mul_ne_two b1 ((n : ℤ) - b1) (by exact_mod_cast hb12) (by omega) key
+  have c03 := col_zero_ne_col_last n 4 (by norm_num) ⟨b1, hb1⟩
+  interval_cases i <;> interval_cases j
+  all_goals first
+    | exact absurd rfl hij
+    | exact c03
+    | exact c03.symm
+    | exact c12
+    | exact c12.symm
+    | (intro h; rcases hDne _ _ h with e | e <;> simp only [hD0, hD1, hD2, hD3] at e <;> omega)
 
 end
 

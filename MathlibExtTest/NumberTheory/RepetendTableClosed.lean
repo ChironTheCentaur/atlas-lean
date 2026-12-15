@@ -77,7 +77,31 @@ info: 'MetaMathlibExt.repetend_columns_eq_of_crt_sq' depends on axioms: [propext
 #print axioms repetend_columns_eq_of_crt_sq
 
 /--
+info: 'MetaMathlibExt.repetend_columns_ne_of_le_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms repetend_columns_ne_of_le_two
+
+/--
+info: 'MetaMathlibExt.repetend_columns_ne_of_card_eq_one_or_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms repetend_columns_ne_of_card_eq_one_or_three
+
+/--
 info: 'MetaMathlibExt.pow_add_half_mod_eq_and_digit_add' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms pow_add_half_mod_eq_and_digit_add
+
+/--
+info: 'MetaMathlibExt.repetend_columns_ne_of_card_two_of_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms repetend_columns_ne_of_card_two_of_three
+
+/--
+info: 'MetaMathlibExt.repetend_columns_ne_of_card_two_of_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms repetend_columns_ne_of_card_two_of_four
