@@ -83,8 +83,10 @@ namespace MathlibExt.Analysis.Scattering.SphericalMeanThermoacousticTomographyND
 
 /-- Euclidean `ℝ³`. -/
 abbrev R3 := EuclideanSpace ℝ (Fin 3)
+
 /-- Euclidean `ℝᵈ`. -/
 abbrev E (d : ℕ) := EuclideanSpace ℝ (Fin d)
+
 /-- Surface measure on the unit sphere `S^{d-1}` (Mathlib's `toSphere` of Lebesgue measure). -/
 abbrev σ (d : ℕ) : Measure (sphere (0 : E d) 1) := (volume : Measure (E d)).toSphere
 
@@ -251,6 +253,7 @@ theorem integral_polar {d : ℕ} (hd : 0 < d) {g : E d → ℂ} (hg : Integrable
         rw [integral_prod G hGi]
         refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
         exact integral_volumeIoiPow (d - 1) (fun r => g (r • (ω : E d)))
+
 /-! ### Section 3: Radial sinc Fourier transform in `ℝ³`
 
 Duplicated verbatim from the Track G2 module `ExactMieSphericalScatterer3D` (atlas-lean PR #590,
