@@ -325,6 +325,9 @@ def bordRows (Q d : ℤ) (w : List ℤ) : List (List ℤ) → List ℤ → List 
   | r :: rs, wi :: ws => (bordRow Q d wi r w ++ [Int.neg wi]) :: bordRows Q d w rs ws
   | _, _ => []
 
+/-- `w` padded with zeros to length `n`. -/
+def padZ (n : ℕ) (w : List ℤ) : List ℤ := w ++ List.replicate (n - w.length) 0
+
 /-- The bordering formula for the next scaled inverse (not trusted: it is checked). -/
 def bordX (Q d : ℤ) (w : List ℤ) (X : List (List ℤ)) : List (List ℤ) :=
   bordRows Q d w X w ++ [vscale (-1) w ++ [d]]
@@ -397,7 +400,7 @@ def chainStep (f : ℕ → ℕ → ℤ) (a pe pe2 : ℤ) (n : ℕ) (s : CState) 
   | none => none
   | some c =>
     let Q := borderQ pe2 (Int.sub (Int.mul pe (f n n)) a) s (rowF f n n)
-    let X := bordX Q s.d (vscale pe (comb (rowF f n n) s.X)) s.X
+    let X := bordX Q s.d (padZ n (vscale pe (comb (rowF f n n) s.X))) s.X
     if verAll f a pe Q X (n + 1) then some ⟨X, Q, c⟩ else none
 
 /-- The chain from the block of size `n`, at most `fuel` steps; it stops at a failed step. -/

@@ -236,6 +236,15 @@ theorem lagGood_cons {E0 : ℚ} {n : ℕ} {B : List (M12 × Bool)} {A : List (Li
 /-- The alive matrices of blocks. -/
 def aliveB (UB : List (List (M12 × Bool))) : List M12 := aliveU UB.flatten
 
+theorem forall_aliveB_append {p : M12 → Prop} {A B : List (List (M12 × Bool))}
+    (hA : ∀ P ∈ aliveB A, p P) (hB : ∀ P ∈ aliveB B, p P) : ∀ P ∈ aliveB (A ++ B), p P := by
+  intro P hP
+  simp only [aliveB, aliveU, List.flatten_append, List.filter_append, List.map_append,
+    List.mem_append] at hP
+  rcases hP with h | h
+  · exact hA P h
+  · exact hB P h
+
 /-! ### The assembly -/
 
 /-- **`CoverCheck` from the conditions of the levels**: the matrix `[2]` in level `1`, the levels
