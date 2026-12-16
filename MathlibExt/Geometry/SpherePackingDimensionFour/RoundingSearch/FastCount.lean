@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-public import MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.EnclosureCheck
+public import MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.LevelCheck
 public import MathlibExt.LinearAlgebra.Matrix.SymmetricEliminationBorder
 
 import Mathlib.Tactic.Linarith
@@ -385,5 +385,157 @@ theorem verAll_sound (f : ℕ → ℕ → ℤ) (a : ℤ) (e : ℕ) (Q : ℤ) (X 
   · rw [mul_zero]
     field_simp
     linear_combination hq
+
+/-- One step of the chain: the block of size `n + 1` from the state of the block of size `n`
+(`pe = 2^e`, `pe2 = 4^e`). -/
+def chainStep (f : ℕ → ℕ → ℤ) (a pe pe2 : ℤ) (n : ℕ) (s : CState) : Option CState :=
+  match borderCount pe2 (Int.sub (Int.mul pe (f n n)) a) s (rowF f n n) with
+  | none => none
+  | some c =>
+    let Q := borderQ pe2 (Int.sub (Int.mul pe (f n n)) a) s (rowF f n n)
+    let X := bordX Q s.d (vscale pe (comb (rowF f n n) s.X)) s.X
+    if verAll f a pe Q X (n + 1) then some ⟨X, Q, c⟩ else none
+
+/-- The chain from the block of size `n`, at most `fuel` steps; it stops at a failed step. -/
+def chainFrom (f : ℕ → ℕ → ℤ) (a pe pe2 : ℤ) : ℕ → ℕ → CState → List CState
+  | 0, _, _ => []
+  | fuel + 1, n, s =>
+    match chainStep f a pe pe2 n s with
+    | some s' => s' :: chainFrom f a pe pe2 fuel (n + 1) s'
+    | none => []
+
+/-- **The chain** of the leading blocks of sizes `1, …, N` of `f` at `t = a / 2^e`: entry `n` is
+the state of the block of size `n + 1` (the list stops at the first failed step). -/
+def chain (f : ℕ → ℕ → ℤ) (a : ℤ) (e N : ℕ) : List CState :=
+  chainFrom f a (2 ^ e) (4 ^ e) N 0 ⟨[], 1, 0⟩
+
+theorem leadBlock_fmat (f : ℕ → ℕ → ℤ) (t : ℚ) (n : ℕ) :
+    leadBlock (fmat f (n + 1) - t • (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ))
+      = fmat f n - t • (1 : Matrix (Fin n) (Fin n) ℚ) := by
+  ext i j
+  simp [leadBlock, fmat, Matrix.one_apply, Fin.castSucc_inj]
+
+theorem cinv_zero (f : ℕ → ℕ → ℤ) (a : ℤ) (e : ℕ) : CInv f a e 0 ⟨[], 1, 0⟩ := by
+  refine ⟨⟨Fin.elim0, by simp [ldlPivots], by simp [countPos]⟩, ?_, one_ne_zero⟩
+  ext i
+  exact i.elim0
+
+theorem chainStep_sound (f : ℕ → ℕ → ℤ) (a : ℤ) (e n : ℕ) (s : CState) (hs : CInv f a e n s)
+    (hf : ∀ i j, i ≤ n → j ≤ n → f i j = f j i) {s' : CState}
+    (h : chainStep f a (2 ^ e) (4 ^ e) n s = some s') : CInv f a e (n + 1) s' := by
+  unfold chainStep at h
+  split at h
+  · exact absurd h (by simp)
+  · rename_i c hc
+    simp only at h
+    split_ifs at h with hv
+    obtain rfl := Option.some.inj h
+    set S := fmat f (n + 1) - ((a : ℚ) / 2 ^ e) • (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ)
+    have hS : ∀ i j, S i j = S j i := by
+      intro i j
+      simp only [S, Matrix.sub_apply, fmat, Matrix.of_apply, Matrix.smul_apply, Matrix.one_apply,
+        eq_comm (a := i), hf i j (Nat.lt_succ_iff.mp i.isLt) (Nat.lt_succ_iff.mp j.isLt)]
+    have hb : ∀ i : Fin n, borderRow S i = (vget (rowF f n n) i : ℚ) := by
+      intro i
+      simp [S, borderRow, fmat, vget_rowF f i.isLt, (Fin.castSucc_lt_last i).ne']
+    have hcorner : S (Fin.last n) (Fin.last n) = (f n n : ℚ) - (a : ℚ) / 2 ^ e := by
+      simp [S, fmat]
+    have hc' : borderCount (4 ^ e) (2 ^ e * f n n - a) s (rowF f n n) = some c := hc
+    obtain ⟨p, hp, hcnt⟩ := ldlPivots_of_borderCount f a e n s hs S hS (leadBlock_fmat f _ n)
+      (rowF f n n) (by simp [length_rowF]) hb (f n n) hcorner hc'
+    refine ⟨⟨p, hp, hcnt⟩, verAll_sound f a e _ _ (n + 1) hv, ?_⟩
+    intro hQ
+    have : izero (borderQ (4 ^ e) (2 ^ e * f n n - a) s (rowF f n n)) = true := (izero_iff _).mpr hQ
+    simp only [borderCount, this, ite_true] at hc'
+    cases hc'
+
+theorem chainFrom_sound (f : ℕ → ℕ → ℤ) (a : ℤ) (e : ℕ) :
+    ∀ (fuel n : ℕ) (s : CState), CInv f a e n s →
+    (∀ i j, i < n + fuel → j < n + fuel → f i j = f j i) →
+    ∀ (i : ℕ) (st : CState), (chainFrom f a (2 ^ e) (4 ^ e) fuel n s)[i]? = some st →
+      CInv f a e (n + i + 1) st
+  | 0, _, _, _, _, i, st, h => by simp [chainFrom] at h
+  | fuel + 1, n, s, hs, hf, i, st, h => by
+    unfold chainFrom at h
+    split at h
+    · rename_i s' hs'
+      have h1 := chainStep_sound f a e n s hs (fun i j hi hj => hf i j (by omega) (by omega)) hs'
+      cases i with
+      | zero =>
+        simp only [List.getElem?_cons_zero, Option.some.injEq] at h
+        subst h
+        simpa using h1
+      | succ i =>
+        simp only [List.getElem?_cons_succ] at h
+        have := chainFrom_sound f a e fuel (n + 1) s' h1
+          (fun i j hi hj => hf i j (by omega) (by omega)) i st h
+        rwa [show n + 1 + i + 1 = n + (i + 1) + 1 by omega] at this
+    · simp at h
+
+/-- **Soundness of the chain.** -/
+theorem chain_sound (f : ℕ → ℕ → ℤ) (a : ℤ) (e N : ℕ)
+    (hf : ∀ i j, i < N → j < N → f i j = f j i) {m : ℕ} {st : CState}
+    (h : (chain f a e N)[m]? = some st) : CInv f a e (m + 1) st := by
+  have := chainFrom_sound f a e N 0 _ (cinv_zero f a e) (by simpa using hf) m st h
+  simpa using this
+
+/-! ### The matrices of the search -/
+
+/-- The entries of a `12 × 12` matrix as a function on `ℕ` (indices taken mod `12`). -/
+def ent (P : M12) (i j : ℕ) : ℤ := P ⟨i % 12, Nat.mod_lt _ (by norm_num)⟩ ⟨j % 12, Nat.mod_lt _ (by norm_num)⟩
+
+theorem extZ_symm (P : M12) (kk : Fin 12) (r : Fin 12 → ℤ)
+    (hP : ∀ i j : Fin 12, i.val < kk.val → j.val < kk.val → P i j = P j i) (i j : Fin 12) :
+    extZ P kk r i j = extZ P kk r j i := by
+  simp only [extZ, Matrix.of_apply]
+  split_ifs with h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 <;>
+    first | rfl | exact hP _ _ h1.1 h1.2 | (simp only [Fin.ext_iff] at *; omega)
+
+/-- **The count of a discard block from the chain of its parent.** The block of the search with
+the first `m + 1` indices of `P` and the added row `ρ` has `countAbove … (a / 2^e) = some r` when
+the chain state `st` of the leading block of size `m + 1` of `P` is correct and `borderCount`
+returns `r`. -/
+theorem countAbove_of_borderCount (P : M12) (kk : Fin 12) {m : ℕ} (hm : m < kk.val)
+    (ρ : List ℤ) (hρ : ρ.length = m + 1) (a : ℤ) (e : ℕ) {st : CState}
+    (hP : ∀ i j : Fin 12, i.val < kk.val → j.val < kk.val → P i j = P j i)
+    (hst : CInv (ent P) a e (m + 1) st) {r : ℕ}
+    (h : borderCount (4 ^ e) (2 ^ e * 2 - a) st ρ = some r) :
+    countAbove (blockZ (extZ P kk (vecOfList ρ)) (pre m kk)) ((a : ℚ) / 2 ^ e) = some r := by
+  set S := ratZ (blockZ (extZ P kk (vecOfList ρ)) (pre m kk))
+    - ((a : ℚ) / 2 ^ e) • (1 : Matrix (Fin (m + 2)) (Fin (m + 2)) ℚ) with hSdef
+  have hkk : ∀ x : ℕ, x ≤ m → (⟨x % 12, Nat.mod_lt _ (by norm_num)⟩ : Fin 12).val < kk.val :=
+    fun x hx => by simp only; rw [Nat.mod_eq_of_lt (by omega)]; omega
+  have hpre : ∀ x : Fin (m + 1), pre m kk (Fin.castSucc x) = ⟨x.val % 12, Nat.mod_lt _ (by norm_num)⟩ :=
+    fun x => by simp [pre, Nat.lt_succ_iff.mp x.isLt]
+  have hlast : pre m kk (Fin.last (m + 1)) = kk := by simp [pre]
+  have hS : ∀ i j, S i j = S j i := by
+    intro i j
+    simp only [hSdef, Matrix.sub_apply, ratZ, Matrix.map_apply, blockZ, Matrix.of_apply,
+      Matrix.smul_apply, Matrix.one_apply, eq_comm (a := i)]
+    congr 2
+    exact extZ_symm P kk _ hP _ _
+  have hlead : leadBlock S = fmat (ent P) (m + 1)
+      - ((a : ℚ) / 2 ^ e) • (1 : Matrix (Fin (m + 1)) (Fin (m + 1)) ℚ) := by
+    ext i j
+    simp only [leadBlock, hSdef, Matrix.submatrix_apply, Matrix.sub_apply, ratZ, Matrix.map_apply,
+      blockZ, Matrix.of_apply, Matrix.smul_apply, Matrix.one_apply, Fin.castSucc_inj, fmat, hpre]
+    simp only [extZ, Matrix.of_apply, hkk i (Nat.lt_succ_iff.mp i.isLt),
+      hkk j (Nat.lt_succ_iff.mp j.isLt), and_self, if_true, ent]
+  have hb : ∀ i : Fin (m + 1), borderRow S i = (vget ρ i : ℚ) := by
+    intro i
+    simp only [borderRow, hSdef, Matrix.sub_apply, ratZ, Matrix.map_apply, blockZ, Matrix.of_apply,
+      Matrix.smul_apply, Matrix.one_apply, hpre, hlast]
+    have hi : i.val % 12 = i.val := Nat.mod_eq_of_lt (by omega)
+    have hne : Fin.last (m + 1) ≠ Fin.castSucc i := (Fin.castSucc_lt_last i).ne'
+    have hik : i.val < kk.val := by omega
+    simp only [hne, if_false, extZ, Matrix.of_apply, lt_irrefl, false_and, true_and,
+      hkk i (Nat.lt_succ_iff.mp i.isLt), vecOfList, vget, hi, hik, if_true, smul_zero, sub_zero]
+  have hc : S (Fin.last (m + 1)) (Fin.last (m + 1)) = ((2 : ℤ) : ℚ) - (a : ℚ) / 2 ^ e := by
+    simp [hSdef, ratZ, blockZ, hlast, extZ]
+  obtain ⟨p, hp, hcnt⟩ := ldlPivots_of_borderCount (ent P) a e (m + 1) st hst S hS hlead ρ
+    (by omega) hb 2 hc h
+  unfold countAbove
+  rw [← hSdef, hp, Option.map_some]
+  exact congrArg some hcnt
 
 end MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch
