@@ -236,9 +236,7 @@ info: 'MathlibExt.Analysis.Scattering.HankelGreen2D.integrable_green2D_mul_of_bo
 #print axioms MathlibExt.Analysis.Scattering.HankelGreen2D.integrable_green2D_mul_of_bounded
 
 /--
-info: 'MathlibExt.Analysis.Scattering.HankelGreen2D.hankel0_zero' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.HankelGreen2D.hankel0_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.HankelGreen2D.hankel0_zero

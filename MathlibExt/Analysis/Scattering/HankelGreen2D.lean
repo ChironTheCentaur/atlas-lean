@@ -51,7 +51,8 @@ far-field asymptotics come with an explicit remainder from a one-line kernel est
 ## Not here (next rungs)
 
 The Bessel ODE / `(Δ + k²) Φ_k = -δ`, the exact logarithmic singularity at `0`, the
-identification of `Re H₀⁽¹⁾` with the power series `J₀`, the 2D Rellich lemma, Lippmann-Schwinger and Runge.
+identification of `Re H₀⁽¹⁾` with the power series `J₀`, the 2D Rellich lemma,
+Lippmann-Schwinger and Runge.
 -/
 
 set_option autoImplicit false
@@ -742,7 +743,7 @@ theorem integrable_green2D_mul_of_bounded {k : ℝ} (hk : 0 < k) {s : R2 → ℂ
     simp only [g, Set.indicator_of_mem hmem, norm_mul]
     rw [mul_comm]
     exact mul_le_mul_of_nonneg_right (hM y) (norm_nonneg _)
-  · simp [hsupp y (not_le.1 hy)]
+  · rw [hsupp y (not_le.1 hy), mul_zero, norm_zero]
     exact mul_nonneg ((norm_nonneg _).trans (hM y)) (norm_nonneg _)
 
 end MathlibExt.Analysis.Scattering.HankelGreen2D
