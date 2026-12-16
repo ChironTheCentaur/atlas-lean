@@ -590,7 +590,8 @@ theorem bordStep_sound (f : ℕ → ℕ → ℤ) (a : ℤ) (e n : ℕ) (s : CSta
     (fun i j => by rw [hM'e, hMe]; simp [Fin.castSucc_inj])
     (fun i => by rw [hM'e]; simp [(Fin.castSucc_lt_last i).ne])
     (fun j => by
-      rw [hM'e]; simp [(Fin.castSucc_lt_last j).ne']; rw [hf n j le_rfl j.isLt.le])
+      rw [hM'e, if_neg (Fin.castSucc_lt_last j).ne', Fin.val_last, Fin.val_castSucc,
+        hf n j le_rfl j.isLt.le, sub_zero])
     (by rw [hM'e]; simp)
     (fun i j => by
       simp only [lmat, Matrix.of_apply, Fin.val_castSucc]
