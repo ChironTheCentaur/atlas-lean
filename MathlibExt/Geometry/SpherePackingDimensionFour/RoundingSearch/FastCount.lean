@@ -301,4 +301,89 @@ theorem ldlPivots_of_borderCount (f : ℕ → ℕ → ℤ) (a : ℤ) (e n : ℕ)
   · rw [ite_eq_left (hsign.mpr hb'), ite_eq_left hb']
   · rw [ite_eq_right (fun h => hb' (hsign.mp h)), ite_eq_right hb', add_zero]
 
+/-! ### The chain of leading blocks -/
+
+/-- Row `i` of the leading block of size `n` of `f`. -/
+def rowF (f : ℕ → ℕ → ℤ) (i n : ℕ) : List ℤ := (List.range n).map (f i)
+
+theorem vget_rowF (f : ℕ → ℕ → ℤ) {i n l : ℕ} (hl : l < n) : vget (rowF f i n) l = f i l := by
+  simp [vget, rowF, hl]
+
+theorem length_rowF (f : ℕ → ℕ → ℤ) (i n : ℕ) : (rowF f i n).length = n := by simp [rowF]
+
+/-- A bordered row: `(Q X_ij + w_i w_j) / d` (integer division). -/
+def bordRow (Q d wi : ℤ) : List ℤ → List ℤ → List ℤ
+  | x :: xs, wj :: ws => Int.tdiv (Int.add (Int.mul Q x) (Int.mul wi wj)) d :: bordRow Q d wi xs ws
+  | _, _ => []
+
+/-- The bordered rows, each followed by `−w_i`. -/
+def bordRows (Q d : ℤ) (w : List ℤ) : List (List ℤ) → List ℤ → List (List ℤ)
+  | r :: rs, wi :: ws => (bordRow Q d wi r w ++ [Int.neg wi]) :: bordRows Q d w rs ws
+  | _, _ => []
+
+/-- The bordering formula for the next scaled inverse (not trusted: it is checked). -/
+def bordX (Q d : ℤ) (w : List ℤ) (X : List (List ℤ)) : List (List ℤ) :=
+  bordRows Q d w X w ++ [vscale (-1) w ++ [d]]
+
+/-- The test of row `i` of `(2^e A − a I) X = Q I` from index `j` on, `N` entries: `r` is the
+combination of the rows of `X` by row `i` of `A`, `x` is row `i` of `X`. -/
+def rowChk (pe a Q : ℤ) (i : ℕ) : ℕ → ℕ → List ℤ → List ℤ → Bool
+  | 0, _, _, _ => true
+  | N + 1, j, r, x =>
+    (Int.sub (Int.mul pe (vget r 0)) (Int.mul a (vget x 0)) == if i == j then Q else 0)
+      && rowChk pe a Q i N (j + 1) r.tail x.tail
+
+theorem vget_tail (v : List ℤ) (l : ℕ) : vget v.tail l = vget v (l + 1) := by
+  cases v <;> simp [vget]
+
+theorem rowChk_sound (pe a Q : ℤ) (i : ℕ) : ∀ (N j : ℕ) (r x : List ℤ),
+    rowChk pe a Q i N j r x = true → ∀ l < N,
+      pe * vget r l - a * vget x l = if i = j + l then Q else 0
+  | 0, _, _, _, _, l, hl => absurd hl (Nat.not_lt_zero l)
+  | N + 1, j, r, x, h, l, hl => by
+    simp only [rowChk, Bool.and_eq_true, beq_iff_eq] at h
+    cases l with
+    | zero =>
+      have := h.1
+      simp only [Nat.add_zero] at this ⊢
+      rw [← this]
+      simp
+      rfl
+    | succ l =>
+      have := rowChk_sound pe a Q i N (j + 1) r.tail x.tail h.2 l (by omega)
+      rw [vget_tail, vget_tail, show j + 1 + l = j + (l + 1) by omega] at this
+      exact this
+
+/-- **The check** `(2^e A_N − a I) X = Q I` for the leading block of size `N` of `f`. -/
+def verAll (f : ℕ → ℕ → ℤ) (a pe Q : ℤ) (X : List (List ℤ)) (N : ℕ) : Bool :=
+  (List.range N).all fun i => rowChk pe a Q i N 0 (comb (rowF f i N) X) (X.getD i [])
+
+theorem verAll_sound (f : ℕ → ℕ → ℤ) (a : ℤ) (e : ℕ) (Q : ℤ) (X : List (List ℤ)) (N : ℕ)
+    (h : verAll f a (2 ^ e) Q X N = true) :
+    (fmat f N - ((a : ℚ) / 2 ^ e) • (1 : Matrix (Fin N) (Fin N) ℚ)) * lmat N X
+      = ((Q : ℚ) / 2 ^ e) • 1 := by
+  have he : (2 : ℚ) ^ e ≠ 0 := pow_ne_zero _ two_ne_zero
+  ext i j
+  have hi := List.all_eq_true.mp h i.val (List.mem_range.mpr i.isLt)
+  have hij := rowChk_sound _ _ _ _ _ _ _ _ hi j.val j.isLt
+  rw [vget_comb, length_rowF, Nat.zero_add] at hij
+  rw [Matrix.sub_mul, Matrix.smul_mul, Matrix.one_mul]
+  simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.mul_apply, fmat, lmat,
+    Matrix.of_apply, smul_eq_mul, Fin.ext_iff]
+  rw [Fin.sum_univ_eq_sum_range (fun l => (f i l : ℚ) * (mget X l j : ℚ)) N]
+  change _ - _ * (mget X i j : ℚ) = _ at *
+  have hsum : ∑ l ∈ range N, vget (rowF f i N) l * mget X l j = ∑ l ∈ range N, f i l * mget X l j :=
+    Finset.sum_congr rfl fun l hl => by rw [vget_rowF f (Finset.mem_range.mp hl)]
+  rw [hsum] at hij
+  have hq : ((2 ^ e * ∑ l ∈ range N, f i l * mget X l j - a * mget X i j : ℤ) : ℚ)
+      = ((if (i : ℕ) = j then Q else 0 : ℤ) : ℚ) := congrArg (Int.cast) hij
+  push_cast at hq
+  split_ifs at hq ⊢ with h'
+  · rw [mul_one]
+    field_simp
+    linear_combination hq
+  · rw [mul_zero]
+    field_simp
+    linear_combination hq
+
 end MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch
