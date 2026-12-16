@@ -138,12 +138,12 @@ info: 'MathlibExt.Analysis.Scattering.PadeApproximantBornSummation3D.padeField_u
 #print axioms padeField_unique
 
 /--
-info: 'MathlibExt.Analysis.Scattering.PadeApproximantBornSummation3D.conj_pow' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.PadeApproximantBornSummation3D.matrix_conj_pow' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms conj_pow
+#print axioms matrix_conj_pow
 
 /--
 info: 'MathlibExt.Analysis.Scattering.PadeApproximantBornSummation3D.eigenBornTerm_eq' depends on axioms: [propext,

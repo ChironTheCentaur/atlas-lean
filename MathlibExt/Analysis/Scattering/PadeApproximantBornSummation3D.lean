@@ -328,7 +328,7 @@ theorem padeField_unique (lam : n → K) (η : K) (w u : n → K) (h : ∀ i, η
   ring
 
 /-- `(P D Q)ᵏ = P Dᵏ Q` whenever `Q P = P Q = 1`. -/
-theorem conj_pow (P Q D : Matrix n n K) (hQP : Q * P = 1) (hPQ : P * Q = 1) (k : ℕ) :
+theorem matrix_conj_pow (P Q D : Matrix n n K) (hQP : Q * P = 1) (hPQ : P * Q = 1) (k : ℕ) :
     (P * D * Q) ^ k = P * D ^ k * Q := by
   induction k with
   | zero => simp [hPQ]
@@ -345,7 +345,7 @@ theorem eigenBornTerm_eq (P Q : Matrix n n K) (lam : n → K) (η : K) (u₀ : n
   have hs : η • (P * diagonal lam * Q) = P * diagonal (fun i => η * lam i) * Q := by
     rw [← Matrix.smul_mul, ← Matrix.mul_smul, ← diagonal_smul]
     rfl
-  rw [hs, conj_pow P Q _ hQP hPQ, diagonal_pow, mulVec_mulVec, ← Matrix.mul_assoc,
+  rw [hs, matrix_conj_pow P Q _ hQP hPQ, diagonal_pow, mulVec_mulVec, ← Matrix.mul_assoc,
     ← Matrix.mul_assoc, hQP, Matrix.one_mul, ← mulVec_mulVec]
   funext i
   rw [mulVec_diagonal]
