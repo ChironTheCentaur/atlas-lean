@@ -48,6 +48,13 @@ wavenumber `q(ξ) = 2π‖ξ‖` (`transWave`).
   `E/δ`).
 * `angularSpectrumEvanescentSuperResolution3D`: the capstone for `V = ℝ²`.
 
+Incumbents on `main`. `MandacheLogStabilityOptimalityND` has the abstract two-point bound
+`leCam_two_point_minimax_lower_bound` (the triangle-inequality step of `two_point_lower_bound`;
+not imported here because that module pulls in the CGO/Alessandrini stack) and single evanescent
+Helmholtz waves in `ℝᵈ` for boundary-probe ill-posedness (`evanescentHelmholtzWaveND`). This file
+adds the propagator in the beam variable `z`, its `L²` semigroup and Abbe limit, superpositions,
+the `k_eff` reconstructions and the matching upper bound.
+
 Scope. The noise and object classes of the minimax statements are pointwise (sup-norm) classes on
 the spectrum; the lower bound uses a single-frequency perturbation, which is legitimate in that
 class. A Sobolev-ball / `L²`-noise minimax rate is not stated. The real-space Helmholtz statement
