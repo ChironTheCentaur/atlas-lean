@@ -520,7 +520,7 @@ theorem countAbove_of_borderCount (P : M12) (kk : Fin 12) {m : ℕ} (hm : m < kk
     simp only [leadBlock, hSdef, Matrix.submatrix_apply, Matrix.sub_apply, ratZ, Matrix.map_apply,
       blockZ, Matrix.of_apply, Matrix.smul_apply, Matrix.one_apply, Fin.castSucc_inj, fmat, hpre]
     simp only [extZ, Matrix.of_apply, hkk i (Nat.lt_succ_iff.mp i.isLt),
-      hkk j (Nat.lt_succ_iff.mp j.isLt), and_self, if_true, ent]
+      hkk j (Nat.lt_succ_iff.mp j.isLt), and_self, ite_true, ent]
   have hb : ∀ i : Fin (m + 1), borderRow S i = (vget ρ i : ℚ) := by
     intro i
     simp only [borderRow, hSdef, Matrix.sub_apply, ratZ, Matrix.map_apply, blockZ, Matrix.of_apply,
@@ -528,8 +528,8 @@ theorem countAbove_of_borderCount (P : M12) (kk : Fin 12) {m : ℕ} (hm : m < kk
     have hi : i.val % 12 = i.val := Nat.mod_eq_of_lt (by omega)
     have hne : Fin.last (m + 1) ≠ Fin.castSucc i := (Fin.castSucc_lt_last i).ne'
     have hik : i.val < kk.val := by omega
-    simp only [hne, if_false, extZ, Matrix.of_apply, lt_irrefl, false_and, true_and,
-      hkk i (Nat.lt_succ_iff.mp i.isLt), vecOfList, vget, hi, hik, if_true, smul_zero, sub_zero]
+    simp only [hne, ite_false, extZ, Matrix.of_apply, lt_irrefl, false_and, true_and,
+      vecOfList, vget, hi, hik, ite_true, smul_zero, sub_zero]
   have hc : S (Fin.last (m + 1)) (Fin.last (m + 1)) = ((2 : ℤ) : ℚ) - (a : ℚ) / 2 ^ e := by
     simp [hSdef, ratZ, blockZ, hlast, extZ]
   obtain ⟨p, hp, hcnt⟩ := ldlPivots_of_borderCount (ent P) a e (m + 1) st hst S hS hlead ρ
@@ -537,5 +537,124 @@ theorem countAbove_of_borderCount (P : M12) (kk : Fin 12) {m : ℕ} (hm : m < kk
   unfold countAbove
   rw [← hSdef, hp, Option.map_some]
   exact congrArg some hcnt
+
+/-! ### Enclosures from a list of ends -/
+
+/-- A resolved end of an enclosure: the index `l`, `true` for an upper end, and the threshold. -/
+abbrev REnd := ℕ × Bool × ℚ
+
+/-- The first end of index `l`. -/
+def lookEnd : List REnd → ℕ → Option (Bool × ℚ)
+  | [], _ => none
+  | x :: xs, l => if x.1 = l then some x.2 else lookEnd xs l
+
+/-- The side condition of an end that enters `rawLow`: a lower end at `l ≥ 4` above `0`, or an
+upper end below `0`. -/
+def sideOK (x : REnd) : Bool :=
+  if x.2.1 then decide (x.2.2 < 0) else decide (4 ≤ x.1) && decide (0 < x.2.2)
+
+/-- The shape of a list of ends: indices increasing from `j` and below `n`, sides as `sideOK`. -/
+def endsOK (n : ℕ) : ℕ → List REnd → Bool
+  | _, [] => true
+  | j, x :: xs => decide (j ≤ x.1) && decide (x.1 < n) && sideOK x && endsOK n (x.1 + 1) xs
+
+/-- The sum of the squares of the thresholds. -/
+def sumSq (ends : List REnd) : ℚ := (ends.map fun x => x.2.2 ^ 2).sum
+
+/-- The lower ends: listed, or `−g`. -/
+def loF {n : ℕ} (g : ℚ) (ends : List REnd) (l : Fin n) : ℚ :=
+  match lookEnd ends l with
+  | some (false, t) => t
+  | _ => -g
+
+/-- The upper ends: listed, or `g`. -/
+def hiF {n : ℕ} (g : ℚ) (ends : List REnd) (l : Fin n) : ℚ :=
+  match lookEnd ends l with
+  | some (true, t) => t
+  | _ => g
+
+theorem lookEnd_mem : ∀ (ends : List REnd) (l : ℕ) (b : Bool) (t : ℚ),
+    lookEnd ends l = some (b, t) → (l, b, t) ∈ ends
+  | [], _, _, _, h => by simp [lookEnd] at h
+  | x :: xs, l, b, t, h => by
+    unfold lookEnd at h
+    split_ifs at h with hx
+    · obtain ⟨l', b', t'⟩ := x
+      have h' := Option.some.inj h
+      simp only [Prod.mk.injEq] at h' hx
+      obtain ⟨rfl, rfl⟩ := h'
+      subst hx
+      exact List.mem_cons_self
+    · exact List.mem_cons_of_mem _ (lookEnd_mem xs l b t h)
+
+theorem endsOK_mem {n : ℕ} : ∀ (j : ℕ) (ends : List REnd), endsOK n j ends = true →
+    ∀ x ∈ ends, j ≤ x.1 ∧ x.1 < n ∧ sideOK x = true
+  | _, [], _, x, hx => by simp at hx
+  | j, y :: ys, h, x, hx => by
+    simp only [endsOK, Bool.and_eq_true, decide_eq_true_eq] at h
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact ⟨h.1.1.1, h.1.1.2, h.1.2⟩
+    · have := endsOK_mem (y.1 + 1) ys h.2 x hx
+      exact ⟨by omega, this.2⟩
+
+theorem lookEnd_none {n : ℕ} (j : ℕ) (ends : List REnd) (h : endsOK n j ends = true) (l : ℕ)
+    (hl : l < j) : lookEnd ends l = none := by
+  induction ends generalizing j with
+  | nil => rfl
+  | cons x xs ih =>
+    simp only [endsOK, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [lookEnd]
+    have : ¬ x.1 = l := by omega
+    simp only [this, ite_false]
+    exact ih (x.1 + 1) h.2 (by omega)
+
+/-- The term of `rawLow` at an index without a listed end, or with one. -/
+def termOf (ends : List REnd) (l : ℕ) : ℚ :=
+  match lookEnd ends l with
+  | some (_, t) => t ^ 2
+  | none => 0
+
+theorem rawTerm_loF_hiF {n : ℕ} {g : ℚ} (hg : 0 ≤ g) (j : ℕ) (ends : List REnd)
+    (h : endsOK n j ends = true) (l : Fin n) :
+    rawTerm l.val (loF g ends l) (hiF g ends l) = termOf ends l := by
+  unfold loF hiF termOf
+  rcases hlk : lookEnd ends l with _ | ⟨b, t⟩
+  · simp only [rawTerm]
+    split_ifs <;> first | rfl | linarith
+  · have hs := (endsOK_mem j ends h _ (lookEnd_mem ends l b t hlk)).2.2
+    cases b
+    · simp only [sideOK, Bool.false_eq_true, ite_false, Bool.and_eq_true, decide_eq_true_eq] at hs
+      simp only [rawTerm, hs.1, ite_true, hs.2]
+    · simp only [sideOK, ite_true, decide_eq_true_eq] at hs
+      simp only [rawTerm]
+      split_ifs <;> first | rfl | linarith
+
+theorem sum_termOf {n : ℕ} : ∀ (j : ℕ) (ends : List REnd), endsOK n j ends = true →
+    ∑ l : Fin n, termOf ends l = sumSq ends
+  | _, [], _ => by simp [termOf, lookEnd, sumSq]
+  | j, x :: xs, h => by
+    have h' := h
+    simp only [endsOK, Bool.and_eq_true, decide_eq_true_eq] at h'
+    have ih := sum_termOf (x.1 + 1) xs h'.2
+    have hx : ∀ l : ℕ, termOf (x :: xs) l = (if x.1 = l then x.2.2 ^ 2 else 0) + termOf xs l := by
+      intro l
+      unfold termOf
+      simp only [lookEnd]
+      split_ifs with hl
+      · rw [lookEnd_none (x.1 + 1) xs h'.2 l (by omega)]; simp
+      · simp
+    simp only [hx, Finset.sum_add_distrib, ih, sumSq, List.map_cons, List.sum_cons]
+    congr 1
+    rw [Fin.sum_univ_eq_sum_range (fun l => if x.1 = l then x.2.2 ^ 2 else 0) n,
+      Finset.sum_ite_eq]
+    simp [h'.1.1.2]
+
+/-- **`rawLow` of listed ends** is the sum of their squares. -/
+theorem rawLow_loF_hiF {n : ℕ} {g : ℚ} (hg : 0 ≤ g) (ends : List REnd)
+    (h : endsOK n 0 ends = true) :
+    rawLow (loF (n := n) g ends) (hiF g ends) = sumSq ends := by
+  unfold rawLow
+  simp only [rawTerm_loF_hiF hg 0 ends h]
+  exact sum_termOf 0 ends h
 
 end MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch
