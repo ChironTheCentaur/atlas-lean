@@ -180,7 +180,8 @@ theorem ldlPivots_border [DecidableEq K] :
       apply hq
       simp [borderNum, h0, Fin.last]
     have hnum : borderNum S X d = S 0 0 * d := by simp [borderNum, Fin.last, dotProduct]
-    rw [ldlPivots, ite_cond_eq_false _ _ (eq_false hq'), hnum, mul_div_cancel_right₀ _ hd]
+    rw [ldlPivots, hnum, mul_div_cancel_right₀ _ hd]
+    simp only [hq', ↓reduceIte]
     simp only [ldlPivots, Option.map_some]
     congr 1
     funext i
@@ -197,7 +198,8 @@ theorem ldlPivots_border [DecidableEq K] :
       (by rw [leadBlock_schurStep]; exact schurStep_mul_tail _ X d hb hX)
       (by rw [borderNum_schurStep S hS X hd hb' hX]; exact hq)
     rw [borderNum_schurStep S hS X hd hb' hX] at ih
-    rw [ldlPivots, ite_cond_eq_false _ _ (eq_false hb'), ih, Option.map_some]
+    rw [ldlPivots]
+    simp only [hb', ↓reduceIte, ih, Option.map_some]
     congr 1
     rw [Fin.cons_snoc_eq_snoc_cons]
     rfl
