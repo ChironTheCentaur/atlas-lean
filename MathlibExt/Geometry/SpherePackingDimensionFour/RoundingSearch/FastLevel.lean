@@ -233,6 +233,13 @@ theorem lagGood_cons {E0 : ℚ} {n : ℕ} {B : List (M12 × Bool)} {A : List (Li
     (hB : LagGood E0 n [B]) (hA : LagGood E0 n A) : LagGood E0 n (B :: A) :=
   lagGood_append (A := [B]) hB hA
 
+theorem lagGood_flatten {E0 : ℚ} {n : ℕ} {Cs : List (List (List (M12 × Bool)))}
+    (h : ∀ C ∈ Cs, LagGood E0 n C) : LagGood E0 n Cs.flatten := by
+  intro x hx
+  obtain ⟨B, hB, hxB⟩ := List.mem_flatten.mp hx
+  obtain ⟨C, hC, hBC⟩ := List.mem_flatten.mp hB
+  exact h C hC x (List.mem_flatten.mpr ⟨B, hBC, hxB⟩)
+
 /-- The alive matrices of blocks. -/
 def aliveB (UB : List (List (M12 × Bool))) : List M12 := aliveU UB.flatten
 
