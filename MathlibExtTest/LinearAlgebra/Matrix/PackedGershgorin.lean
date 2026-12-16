@@ -41,14 +41,14 @@ example : decodeRows p U = [[3, 1], [3]] := by decide
 
 /-- `[[3, 1], [1, 3]]` is positive definite, end to end. -/
 example : ((symMat (decodeRows p U) 2).map (Int.cast : ℤ → ℝ)).PosDef :=
-  posDef_of_check (by decide +kernel) fun i hi => by
+  posDef_of_check (W := W) (by decide +kernel) fun i hi => by
     match i, hi with
     | 0, _ => decide +kernel
     | 1, _ => decide +kernel
 
 /-- The same, from pieces of one row. -/
 example : ((symMat (decodeRows p U) 2).map (Int.cast : ℤ → ℝ)).PosDef :=
-  posDef_of_chunks 1 2 (by decide) (by decide +kernel) fun q hq => by
+  posDef_of_chunks (W := W) 1 2 (by decide) (by decide +kernel) fun q hq => by
     match q, hq with
     | 0, _ => decide +kernel
     | 1, _ => decide +kernel
