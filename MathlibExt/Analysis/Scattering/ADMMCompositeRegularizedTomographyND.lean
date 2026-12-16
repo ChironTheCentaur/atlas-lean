@@ -426,6 +426,11 @@ def admmIter (A : X →ₗ[ℝ] Y) (B : Z →ₗ[ℝ] Y) (c : Y) (ρ : ℝ) (xse
   | 0 => s₀
   | n + 1 => admmStep A B c ρ xsel zsel (admmIter A B c ρ xsel zsel s₀ n)
 
+/-- The Douglas–Rachford sequence of an ADMM run: `v k = y k + ρ (A x (k+1) - c)`. -/
+def drSeq (A : X →ₗ[ℝ] Y) (B : Z →ₗ[ℝ] Y) (c : Y) (ρ : ℝ) (xsel : Y → X) (zsel : Y → Z)
+    (s₀ : X × Z × Y) (j : ℕ) : Y :=
+  (admmIter A B c ρ xsel zsel s₀ j).2.2 + ρ • (A (admmIter A B c ρ xsel zsel s₀ (j + 1)).1 - c)
+
 /-- The selection iteration is an ADMM run (the selection objectives differ from the augmented
 Lagrangian by constants). -/
 theorem admmIter_isRun {xsel : Y → X} {zsel : Y → Z} (hx : IsXSel f A c ρ xsel)
@@ -467,11 +472,17 @@ theorem admmIter_isRun {xsel : Y → X} {zsel : Y → Z} (hx : IsXSel f A c ρ x
 `v k = y k + ρ (A x (k+1) - c)`, the multipliers are `y (k+1) = resB (v k)`, the next `x`-input is
 `2 resB (v k) - v k = y (k+1) + ρ B z (k+1)`, and `v (k+1) = drOp resA resB (v k)`. -/
 theorem admm_dr_equivalence (xsel : Y → X) (zsel : Y → Z) (s₀ : X × Z × Y) (k : ℕ) :
-    let s := admmIter A B c ρ xsel zsel s₀
+    (admmIter A B c ρ xsel zsel s₀ (k + 1)).2.2 = resB B ρ zsel (drSeq A B c ρ xsel zsel s₀ k) ∧
+    (2 : ℝ) • resB B ρ zsel (drSeq A B c ρ xsel zsel s₀ k) - drSeq A B c ρ xsel zsel s₀ k =
+      (admmIter A B c ρ xsel zsel s₀ (k + 1)).2.2 +
+        ρ • B (admmIter A B c ρ xsel zsel s₀ (k + 1)).2.1 ∧
+    drSeq A B c ρ xsel zsel s₀ (k + 1) =
+      drOp (resA A c ρ xsel) (resB B ρ zsel) (drSeq A B c ρ xsel zsel s₀ k) := by
+  change let s := admmIter A B c ρ xsel zsel s₀
     let v : ℕ → Y := fun j => (s j).2.2 + ρ • (A (s (j + 1)).1 - c)
     (s (k + 1)).2.2 = resB B ρ zsel (v k) ∧
     (2 : ℝ) • resB B ρ zsel (v k) - v k = (s (k + 1)).2.2 + ρ • B (s (k + 1)).2.1 ∧
-    v (k + 1) = drOp (resA A c ρ xsel) (resB B ρ zsel) (v k) := by
+    v (k + 1) = drOp (resA A c ρ xsel) (resB B ρ zsel) (v k)
   intro s v
   have hy : (s (k + 1)).2.2 = resB B ρ zsel (v k) := by
     simp only [s, v, admmIter, admmStep, resB, smul_add, smul_sub]
@@ -608,20 +619,16 @@ nonincreasing (`f`, `g` convex). -/
 theorem admm_dr_step_antitone {xsel : Y → X} {zsel : Y → Z} (hx : IsXSel f A c ρ xsel)
     (hz : IsZSel g B ρ zsel) (hρ : 0 ≤ ρ) (hf : IsStrongConvex 0 f) (hg : IsStrongConvex 0 g)
     (s₀ : X × Z × Y) (k : ℕ) :
-    let s := admmIter A B c ρ xsel zsel s₀
-    let v : ℕ → Y := fun j => (s j).2.2 + ρ • (A (s (j + 1)).1 - c)
-    ‖v (k + 2) - v (k + 1)‖ ≤ ‖v (k + 1) - v k‖ := by
-  intro s v
+    ‖drSeq A B c ρ xsel zsel s₀ (k + 2) - drSeq A B c ρ xsel zsel s₀ (k + 1)‖ ≤
+      ‖drSeq A B c ρ xsel zsel s₀ (k + 1) - drSeq A B c ρ xsel zsel s₀ k‖ := by
   have hT := drOp_firm (fun u u' => resA_firm hx hρ hf u u') (fun u u' => resB_firm hz hρ hg u u')
   have e1 := (admm_dr_equivalence (A := A) (B := B) (c := c) (ρ := ρ) xsel zsel s₀ k).2.2
   have e2 := (admm_dr_equivalence (A := A) (B := B) (c := c) (ρ := ρ) xsel zsel s₀ (k + 1)).2.2
-  change v (k + 1) = _ at e1
-  change v (k + 1 + 1) = _ at e2
-  calc ‖v (k + 2) - v (k + 1)‖
-      = ‖drOp (resA A c ρ xsel) (resB B ρ zsel) (v (k + 1)) -
-          drOp (resA A c ρ xsel) (resB B ρ zsel) (v k)‖ := by
+  calc ‖drSeq A B c ρ xsel zsel s₀ (k + 2) - drSeq A B c ρ xsel zsel s₀ (k + 1)‖
+      = ‖drOp (resA A c ρ xsel) (resB B ρ zsel) (drSeq A B c ρ xsel zsel s₀ (k + 1)) -
+          drOp (resA A c ρ xsel) (resB B ρ zsel) (drSeq A B c ρ xsel zsel s₀ k)‖ := by
         rw [show k + 2 = k + 1 + 1 by ring, e2, ← e1]
-    _ ≤ ‖v (k + 1) - v k‖ := hT.nonexp _ _
+    _ ≤ ‖drSeq A B c ρ xsel zsel s₀ (k + 1) - drSeq A B c ρ xsel zsel s₀ k‖ := hT.nonexp _ _
 
 /-! ## Section 4. Linear rate (one clean case) -/
 
@@ -660,9 +667,11 @@ theorem admm_dual_linear_rate {xsel : Y → X} {zsel : Y → Z} (hx : IsXSel f A
     (q : ℝ) (hq : 0 ≤ q)
     (hRB : ∀ u u', ‖refl (resB B ρ zsel) u - refl (resB B ρ zsel) u'‖ ≤ q * ‖u - u'‖)
     (s₀ : X × Z × Y) (vs : Y) (hfix : drOp (resA A c ρ xsel) (resB B ρ zsel) vs = vs) (k : ℕ) :
-    let s := admmIter A B c ρ xsel zsel s₀
+    ‖(admmIter A B c ρ xsel zsel s₀ (k + 1)).2.2 - resB B ρ zsel vs‖ ≤
+      ((1 + q) / 2) ^ k * ‖drSeq A B c ρ xsel zsel s₀ 0 - vs‖ := by
+  change let s := admmIter A B c ρ xsel zsel s₀
     let v : ℕ → Y := fun j => (s j).2.2 + ρ • (A (s (j + 1)).1 - c)
-    ‖(s (k + 1)).2.2 - resB B ρ zsel vs‖ ≤ ((1 + q) / 2) ^ k * ‖v 0 - vs‖ := by
+    ‖(s (k + 1)).2.2 - resB B ρ zsel vs‖ ≤ ((1 + q) / 2) ^ k * ‖v 0 - vs‖
   intro s v
   have hA : IsFirm (resA A c ρ xsel) := fun u u' => resA_firm hx hρ hf u u'
   have hB : IsFirm (resB B ρ zsel) := fun u u' => resB_firm hz hρ hg u u'
@@ -848,10 +857,10 @@ theorem tikhonov_admm_linear_rate (K : X →ₗ[ℝ] X) (dat : X) (lam : ℝ) (h
     (hx : IsXSel (tomoFidelity K dat) LinearMap.id 0 ρ xsel)
     (hz : IsZSel (tikhonov lam) (-LinearMap.id) ρ zsel) (s₀ : X × X × X) (vs : X)
     (hfix : drOp (resA LinearMap.id 0 ρ xsel) (resB (-LinearMap.id) ρ zsel) vs = vs) (k : ℕ) :
-    let s := admmIter LinearMap.id (-LinearMap.id) 0 ρ xsel zsel s₀
-    let v : ℕ → X := fun j => (s j).2.2 + ρ • ((LinearMap.id : X →ₗ[ℝ] X) (s (j + 1)).1 - 0)
-    ‖(s (k + 1)).2.2 - resB (-LinearMap.id) ρ zsel vs‖ ≤
-      ((1 + |lam - ρ| / (lam + ρ)) / 2) ^ k * ‖v 0 - vs‖ := by
+    ‖(admmIter LinearMap.id (-LinearMap.id) 0 ρ xsel zsel s₀ (k + 1)).2.2 -
+        resB (-LinearMap.id) ρ zsel vs‖ ≤
+      ((1 + |lam - ρ| / (lam + ρ)) / 2) ^ k *
+        ‖drSeq LinearMap.id (-LinearMap.id) 0 ρ xsel zsel s₀ 0 - vs‖ := by
   have hpos : 0 < lam + ρ := by positivity
   have hRB : ∀ u u', ‖refl (resB (-LinearMap.id) ρ zsel) u -
       refl (resB (-LinearMap.id) ρ zsel) u'‖ ≤ |lam - ρ| / (lam + ρ) * ‖u - u'‖ := by
