@@ -299,7 +299,6 @@ public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R4C04
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R4CZ00
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R5B01aaa
-public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R5B01aaba
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R5B01aabb
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R5B01ab
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R5B01b
@@ -313,12 +312,9 @@ public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R5C03a
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R5C03ba
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R5C03bba
-public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R5C03bbba
-public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R5C03bbbba
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R5CX00a
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R5CX00b
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R5CY00
-public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R6B01aaa
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R6B01aab
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R6B01ab
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6R6B01b
@@ -339,6 +335,15 @@ public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6RQ07b
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6RQ08a
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6RQ08b
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6RSM00
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6RSM01
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6RSM02aa
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6RSM02aba
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6RSM02abb
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6RSM02b
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6RSM03
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6RSM04
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6RSM05
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6S100
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6S101
 public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotB6S102
@@ -399,8 +404,8 @@ public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DBotto
 # `Bottom` slab tile gluing with named holes (`P46-C2B-SLAB-GLUING`)
 
 Exact rational KD-tree cover (emitted by `emit_slab_gluing.py`) of the `Bottom` slab
-`[517/1000, 324/625] × [1/2, 7/5]` by `385` landed pure-kernel tiles and the `6`
-cells no landed tile covers yet (`0.0006` of the slab's area). Each such cell
+`[517/1000, 324/625] × [1/2, 7/5]` by `390` landed pure-kernel tiles and the `7`
+cells no landed tile covers yet (`0.0005` of the slab's area). Each such cell
 is one field of `BottomSlabHoles`; the slab exclusion
 `ising_bottom_slab_excluded_of_holes` assumes only `BottomSlabHoles`.
 A tile push shrinks or removes fields when the module is re-emitted.
@@ -409,10 +414,11 @@ A tile push shrinks or removes fields when the module is re-emitted.
 | --- | --- | --- |
 | `hole0` | `[517/1000, 82727/160000]` | `[27987/20000, 7/5]` |
 | `hole1` | `[82727/160000, 10347/20000]` | `[13993/10000, 7/5]` |
-| `hole2` | `[10347/20000, 3313/6400]` | `[6997/5000, 7/5]` |
+| `hole2` | `[10347/20000, 207/400]` | `[6997/5000, 7/5]` |
 | `hole3` | `[10347/20000, 5177/10000]` | `[33187/24000, 2767/2000]` |
-| `hole4` | `[3313/6400, 5177/10000]` | `[27987/20000, 69999/50000]` |
-| `hole5` | `[3313/6400, 324/625]` | `[69999/50000, 7/5]` |
+| `hole4` | `[207/400, 4141/8000]` | `[13999/10000, 7/5]` |
+| `hole5` | `[4141/8000, 5177/10000]` | `[13999/10000, 69999/50000]` |
+| `hole6` | `[4141/8000, 324/625]` | `[69999/50000, 7/5]` |
 -/
 
 @[expose] public section
@@ -433,16 +439,19 @@ structure BottomSlabHoles : Prop where
   hole1 : ∀ {ds de : ℝ}, (82727 : ℝ) / 160000 ≤ ds → ds ≤ (10347 : ℝ) / 20000 →
     (13993 : ℝ) / 10000 ≤ de → de ≤ (7 : ℝ) / 5 →
     ¬ isingMixedODE.{u, v} 15 (by decide) ds de
-  hole2 : ∀ {ds de : ℝ}, (10347 : ℝ) / 20000 ≤ ds → ds ≤ (3313 : ℝ) / 6400 →
+  hole2 : ∀ {ds de : ℝ}, (10347 : ℝ) / 20000 ≤ ds → ds ≤ (207 : ℝ) / 400 →
     (6997 : ℝ) / 5000 ≤ de → de ≤ (7 : ℝ) / 5 →
     ¬ isingMixedODE.{u, v} 15 (by decide) ds de
   hole3 : ∀ {ds de : ℝ}, (10347 : ℝ) / 20000 ≤ ds → ds ≤ (5177 : ℝ) / 10000 →
     (33187 : ℝ) / 24000 ≤ de → de ≤ (2767 : ℝ) / 2000 →
     ¬ isingMixedODE.{u, v} 15 (by decide) ds de
-  hole4 : ∀ {ds de : ℝ}, (3313 : ℝ) / 6400 ≤ ds → ds ≤ (5177 : ℝ) / 10000 →
-    (27987 : ℝ) / 20000 ≤ de → de ≤ (69999 : ℝ) / 50000 →
+  hole4 : ∀ {ds de : ℝ}, (207 : ℝ) / 400 ≤ ds → ds ≤ (4141 : ℝ) / 8000 →
+    (13999 : ℝ) / 10000 ≤ de → de ≤ (7 : ℝ) / 5 →
     ¬ isingMixedODE.{u, v} 15 (by decide) ds de
-  hole5 : ∀ {ds de : ℝ}, (3313 : ℝ) / 6400 ≤ ds → ds ≤ (324 : ℝ) / 625 →
+  hole5 : ∀ {ds de : ℝ}, (4141 : ℝ) / 8000 ≤ ds → ds ≤ (5177 : ℝ) / 10000 →
+    (13999 : ℝ) / 10000 ≤ de → de ≤ (69999 : ℝ) / 50000 →
+    ¬ isingMixedODE.{u, v} 15 (by decide) ds de
+  hole6 : ∀ {ds de : ℝ}, (4141 : ℝ) / 8000 ≤ ds → ds ≤ (324 : ℝ) / 625 →
     (69999 : ℝ) / 50000 ≤ de → de ≤ (7 : ℝ) / 5 →
     ¬ isingMixedODE.{u, v} 15 (by decide) ds de
 
@@ -3991,258 +4000,12 @@ private lemma ising_bottom_slab_excluded_of_holes_sub31 {ds de : ℝ}
           (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
 
 private lemma ising_bottom_slab_excluded_of_holes_sub32 (P : BottomSlabHoles.{u, v}) {ds de : ℝ}
-    (hs0 : (3313 : ℝ) / 6400 ≤ ds) (hs1 : ds ≤ (4143 : ℝ) / 8000)
-    (he0 : (13997 : ℝ) / 10000 ≤ de) (he1 : de ≤ (7 : ℝ) / 5)
-    (hM : isingMixedODE.{u, v} 15 (by decide) ds de) : False := by
-  rcases le_total de ((13999 : ℝ) / 10000) with he1 | he0
-  · rcases le_total ds ((82839 : ℝ) / 160000) with hs1 | hs0
-    · rcases le_total de ((27997 : ℝ) / 20000) with he1 | he0
-      · rcases le_total ds ((5177 : ℝ) / 10000) with hs1 | hs0
-        · exact P.hole4
-            hs0
-            hs1
-            ((by norm_num : (27987 : ℝ) / 20000 ≤ (13997 : ℝ) / 10000).trans he0)
-            (he1.trans (by norm_num : (27997 : ℝ) / 20000 ≤ (69999 : ℝ) / 50000))
-            hM
-        · rcases le_total de ((6999 : ℝ) / 5000) with he1 | he0
-          · exact b6r5b_01aaba_excluded.{u, v}
-              ((by norm_num : (82832 : ℝ) / 160000 ≤ (5177 : ℝ) / 10000).trans hs0)
-              hs1
-              ((by norm_num : (223952 : ℝ) / 160000 ≤ (13997 : ℝ) / 10000).trans he0)
-              (he1.trans (by norm_num : (6999 : ℝ) / 5000 ≤ (223968 : ℝ) / 160000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-          · exact b6r6b_01aaa_excluded.{u, v}
-              ((by norm_num : (82832 : ℝ) / 160000 ≤ (5177 : ℝ) / 10000).trans hs0)
-              hs1
-              ((by norm_num : (223968 : ℝ) / 160000 ≤ (6999 : ℝ) / 5000).trans he0)
-              (he1.trans (by norm_num : (27997 : ℝ) / 20000 ≤ (223984 : ℝ) / 160000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-      · rcases le_total ds ((5177 : ℝ) / 10000) with hs1 | hs0
-        · exact P.hole4
-            hs0
-            hs1
-            ((by norm_num : (27987 : ℝ) / 20000 ≤ (27997 : ℝ) / 20000).trans he0)
-            (he1.trans (by norm_num : (13999 : ℝ) / 10000 ≤ (69999 : ℝ) / 50000))
-            hM
-        · exact b6r6b_01aaa_excluded.{u, v}
-            ((by norm_num : (82832 : ℝ) / 160000 ≤ (5177 : ℝ) / 10000).trans hs0)
-            hs1
-            ((by norm_num : (223968 : ℝ) / 160000 ≤ (27997 : ℝ) / 20000).trans he0)
-            (he1.trans (by norm_num : (13999 : ℝ) / 10000 ≤ (223984 : ℝ) / 160000))
-            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-    · rcases le_total de ((27997 : ℝ) / 20000) with he1 | he0
-      · rcases le_total ds ((41423 : ℝ) / 80000) with hs1 | hs0
-        · rcases le_total de ((6999 : ℝ) / 5000) with he1 | he0
-          · exact b6r5b_01aabb_excluded.{u, v}
-              hs0
-              (hs1.trans (by norm_num : (41423 : ℝ) / 80000 ≤ (82846 : ℝ) / 160000))
-              ((by norm_num : (223952 : ℝ) / 160000 ≤ (13997 : ℝ) / 10000).trans he0)
-              (he1.trans (by norm_num : (6999 : ℝ) / 5000 ≤ (223968 : ℝ) / 160000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-          · exact b6r6b_01aab_excluded.{u, v}
-              hs0
-              (hs1.trans (by norm_num : (41423 : ℝ) / 80000 ≤ (82846 : ℝ) / 160000))
-              ((by norm_num : (223968 : ℝ) / 160000 ≤ (6999 : ℝ) / 5000).trans he0)
-              (he1.trans (by norm_num : (27997 : ℝ) / 20000 ≤ (223984 : ℝ) / 160000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-        · rcases le_total de ((6999 : ℝ) / 5000) with he1 | he0
-          · exact b6r5b_01ab_excluded.{u, v}
-              hs0
-              (hs1.trans (by norm_num : (4143 : ℝ) / 8000 ≤ (41430 : ℝ) / 80000))
-              ((by norm_num : (111968 : ℝ) / 80000 ≤ (13997 : ℝ) / 10000).trans he0)
-              (he1.trans (by norm_num : (6999 : ℝ) / 5000 ≤ (111984 : ℝ) / 80000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-          · exact b6r6b_01ab_excluded.{u, v}
-              hs0
-              (hs1.trans (by norm_num : (4143 : ℝ) / 8000 ≤ (41430 : ℝ) / 80000))
-              ((by norm_num : (111984 : ℝ) / 80000 ≤ (6999 : ℝ) / 5000).trans he0)
-              (he1.trans (by norm_num : (27997 : ℝ) / 20000 ≤ (111992 : ℝ) / 80000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-      · exact b6r7b_00_excluded.{u, v}
-          ((by norm_num : (103540 : ℝ) / 200000 ≤ (82839 : ℝ) / 160000).trans hs0)
-          (hs1.trans (by norm_num : (4143 : ℝ) / 8000 ≤ (103610 : ℝ) / 200000))
-          ((by norm_num : (279970 : ℝ) / 200000 ≤ (27997 : ℝ) / 20000).trans he0)
-          (he1.trans (by norm_num : (13999 : ℝ) / 10000 ≤ (279983 : ℝ) / 200000))
-          (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-  · rcases le_total ds ((41423 : ℝ) / 80000) with hs1 | hs0
-    · rcases le_total de ((69999 : ℝ) / 50000) with he1 | he0
-      · rcases le_total ds ((5177 : ℝ) / 10000) with hs1 | hs0
-        · exact P.hole4
-            hs0
-            hs1
-            ((by norm_num : (27987 : ℝ) / 20000 ≤ (13999 : ℝ) / 10000).trans he0)
-            he1
-            hM
-        · rcases le_total de ((279983 : ℝ) / 200000) with he1 | he0
-          · exact b6r7b_00_excluded.{u, v}
-              ((by norm_num : (103540 : ℝ) / 200000 ≤ (5177 : ℝ) / 10000).trans hs0)
-              (hs1.trans (by norm_num : (41423 : ℝ) / 80000 ≤ (103610 : ℝ) / 200000))
-              ((by norm_num : (279970 : ℝ) / 200000 ≤ (13999 : ℝ) / 10000).trans he0)
-              he1
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-          · exact b6r7b_01aa_excluded.{u, v}
-              ((by norm_num : (207080 : ℝ) / 400000 ≤ (5177 : ℝ) / 10000).trans hs0)
-              (hs1.trans (by norm_num : (41423 : ℝ) / 80000 ≤ (207115 : ℝ) / 400000))
-              ((by norm_num : (559966 : ℝ) / 400000 ≤ (279983 : ℝ) / 200000).trans he0)
-              (he1.trans (by norm_num : (69999 : ℝ) / 50000 ≤ (559992 : ℝ) / 400000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-      · exact P.hole5
-          hs0
-          (hs1.trans (by norm_num : (41423 : ℝ) / 80000 ≤ (324 : ℝ) / 625))
-          he0
-          he1
-          hM
-    · rcases le_total de ((69999 : ℝ) / 50000) with he1 | he0
-      · rcases le_total de ((279983 : ℝ) / 200000) with he1 | he0
-        · exact b6r7b_00_excluded.{u, v}
-            ((by norm_num : (103540 : ℝ) / 200000 ≤ (41423 : ℝ) / 80000).trans hs0)
-            (hs1.trans (by norm_num : (4143 : ℝ) / 8000 ≤ (103610 : ℝ) / 200000))
-            ((by norm_num : (279970 : ℝ) / 200000 ≤ (13999 : ℝ) / 10000).trans he0)
-            he1
-            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-        · exact b6r7b_01ab_excluded.{u, v}
-            ((by norm_num : (207115 : ℝ) / 400000 ≤ (41423 : ℝ) / 80000).trans hs0)
-            (hs1.trans (by norm_num : (4143 : ℝ) / 8000 ≤ (207150 : ℝ) / 400000))
-            ((by norm_num : (559966 : ℝ) / 400000 ≤ (279983 : ℝ) / 200000).trans he0)
-            (he1.trans (by norm_num : (69999 : ℝ) / 50000 ≤ (559992 : ℝ) / 400000))
-            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-      · exact P.hole5
-          ((by norm_num : (3313 : ℝ) / 6400 ≤ (41423 : ℝ) / 80000).trans hs0)
-          (hs1.trans (by norm_num : (4143 : ℝ) / 8000 ≤ (324 : ℝ) / 625))
-          he0
-          he1
-          hM
-
-private lemma ising_bottom_slab_excluded_of_holes_sub33 (P : BottomSlabHoles.{u, v}) {ds de : ℝ}
-    (hs0 : (4143 : ℝ) / 8000 ≤ ds) (hs1 : ds ≤ (324 : ℝ) / 625)
-    (he0 : (13997 : ℝ) / 10000 ≤ de) (he1 : de ≤ (7 : ℝ) / 5)
-    (hM : isingMixedODE.{u, v} 15 (by decide) ds de) : False := by
-  rcases le_total de ((13999 : ℝ) / 10000) with he1 | he0
-  · rcases le_total ds ((20729 : ℝ) / 40000) with hs1 | hs0
-    · rcases le_total de ((27997 : ℝ) / 20000) with he1 | he0
-      · rcases le_total ds ((10361 : ℝ) / 20000) with hs1 | hs0
-        · rcases le_total de ((6999 : ℝ) / 5000) with he1 | he0
-          · exact b6r5b_01b_excluded.{u, v}
-              ((by norm_num : (20715 : ℝ) / 40000 ≤ (4143 : ℝ) / 8000).trans hs0)
-              (hs1.trans (by norm_num : (10361 : ℝ) / 20000 ≤ (20722 : ℝ) / 40000))
-              ((by norm_num : (55984 : ℝ) / 40000 ≤ (13997 : ℝ) / 10000).trans he0)
-              (he1.trans (by norm_num : (6999 : ℝ) / 5000 ≤ (55992 : ℝ) / 40000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-          · exact b6r6b_01b_excluded.{u, v}
-              ((by norm_num : (20715 : ℝ) / 40000 ≤ (4143 : ℝ) / 8000).trans hs0)
-              (hs1.trans (by norm_num : (10361 : ℝ) / 20000 ≤ (20722 : ℝ) / 40000))
-              ((by norm_num : (55992 : ℝ) / 40000 ≤ (6999 : ℝ) / 5000).trans he0)
-              (he1.trans (by norm_num : (27997 : ℝ) / 20000 ≤ (55996 : ℝ) / 40000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-        · rcases le_total de ((6999 : ℝ) / 5000) with he1 | he0
-          · exact b6r5b_03_excluded.{u, v}
-              hs0
-              (hs1.trans (by norm_num : (20729 : ℝ) / 40000 ≤ (10368 : ℝ) / 20000))
-              ((by norm_num : (27992 : ℝ) / 20000 ≤ (13997 : ℝ) / 10000).trans he0)
-              (he1.trans (by norm_num : (6999 : ℝ) / 5000 ≤ (27996 : ℝ) / 20000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-          · exact b6r6b_03_excluded.{u, v}
-              hs0
-              (hs1.trans (by norm_num : (20729 : ℝ) / 40000 ≤ (10368 : ℝ) / 20000))
-              ((by norm_num : (27996 : ℝ) / 20000 ≤ (6999 : ℝ) / 5000).trans he0)
-              (he1.trans (by norm_num : (27997 : ℝ) / 20000 ≤ (27998 : ℝ) / 20000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-      · rcases le_total ds ((10361 : ℝ) / 20000) with hs1 | hs0
-        · exact b6r6b_01b_excluded.{u, v}
-            ((by norm_num : (20715 : ℝ) / 40000 ≤ (4143 : ℝ) / 8000).trans hs0)
-            (hs1.trans (by norm_num : (10361 : ℝ) / 20000 ≤ (20722 : ℝ) / 40000))
-            ((by norm_num : (55992 : ℝ) / 40000 ≤ (27997 : ℝ) / 20000).trans he0)
-            (he1.trans (by norm_num : (13999 : ℝ) / 10000 ≤ (55996 : ℝ) / 40000))
-            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-        · exact b6r6b_03_excluded.{u, v}
-            hs0
-            (hs1.trans (by norm_num : (20729 : ℝ) / 40000 ≤ (10368 : ℝ) / 20000))
-            ((by norm_num : (27996 : ℝ) / 20000 ≤ (27997 : ℝ) / 20000).trans he0)
-            (he1.trans (by norm_num : (13999 : ℝ) / 10000 ≤ (27998 : ℝ) / 20000))
-            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-    · rcases le_total de ((27997 : ℝ) / 20000) with he1 | he0
-      · rcases le_total de ((6999 : ℝ) / 5000) with he1 | he0
-        · exact b6r5b_03_excluded.{u, v}
-            ((by norm_num : (10361 : ℝ) / 20000 ≤ (20729 : ℝ) / 40000).trans hs0)
-            (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (10368 : ℝ) / 20000))
-            ((by norm_num : (27992 : ℝ) / 20000 ≤ (13997 : ℝ) / 10000).trans he0)
-            (he1.trans (by norm_num : (6999 : ℝ) / 5000 ≤ (27996 : ℝ) / 20000))
-            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-        · exact b6r6b_03_excluded.{u, v}
-            ((by norm_num : (10361 : ℝ) / 20000 ≤ (20729 : ℝ) / 40000).trans hs0)
-            (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (10368 : ℝ) / 20000))
-            ((by norm_num : (27996 : ℝ) / 20000 ≤ (6999 : ℝ) / 5000).trans he0)
-            (he1.trans (by norm_num : (27997 : ℝ) / 20000 ≤ (27998 : ℝ) / 20000))
-            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-      · exact b6r6b_03_excluded.{u, v}
-          ((by norm_num : (10361 : ℝ) / 20000 ≤ (20729 : ℝ) / 40000).trans hs0)
-          (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (10368 : ℝ) / 20000))
-          ((by norm_num : (27996 : ℝ) / 20000 ≤ (27997 : ℝ) / 20000).trans he0)
-          (he1.trans (by norm_num : (13999 : ℝ) / 10000 ≤ (27998 : ℝ) / 20000))
-          (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-  · rcases le_total ds ((20729 : ℝ) / 40000) with hs1 | hs0
-    · rcases le_total de ((69999 : ℝ) / 50000) with he1 | he0
-      · rcases le_total ds ((10361 : ℝ) / 20000) with hs1 | hs0
-        · rcases le_total de ((279983 : ℝ) / 200000) with he1 | he0
-          · exact b6r7b_00_excluded.{u, v}
-              ((by norm_num : (103540 : ℝ) / 200000 ≤ (4143 : ℝ) / 8000).trans hs0)
-              (hs1.trans (by norm_num : (10361 : ℝ) / 20000 ≤ (103610 : ℝ) / 200000))
-              ((by norm_num : (279970 : ℝ) / 200000 ≤ (13999 : ℝ) / 10000).trans he0)
-              he1
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-          · exact b6r7b_01b_excluded.{u, v}
-              ((by norm_num : (103575 : ℝ) / 200000 ≤ (4143 : ℝ) / 8000).trans hs0)
-              (hs1.trans (by norm_num : (10361 : ℝ) / 20000 ≤ (103610 : ℝ) / 200000))
-              he0
-              (he1.trans (by norm_num : (69999 : ℝ) / 50000 ≤ (279996 : ℝ) / 200000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-        · rcases le_total de ((279983 : ℝ) / 200000) with he1 | he0
-          · exact b6r7b_02a_excluded.{u, v}
-              ((by norm_num : (103610 : ℝ) / 200000 ≤ (10361 : ℝ) / 20000).trans hs0)
-              (hs1.trans (by norm_num : (20729 : ℝ) / 40000 ≤ (103645 : ℝ) / 200000))
-              ((by norm_num : (279970 : ℝ) / 200000 ≤ (13999 : ℝ) / 10000).trans he0)
-              he1
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-          · exact b6r7b_03_excluded.{u, v}
-              ((by norm_num : (103610 : ℝ) / 200000 ≤ (10361 : ℝ) / 20000).trans hs0)
-              (hs1.trans (by norm_num : (20729 : ℝ) / 40000 ≤ (103680 : ℝ) / 200000))
-              he0
-              (he1.trans (by norm_num : (69999 : ℝ) / 50000 ≤ (279996 : ℝ) / 200000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-      · exact P.hole5
-          ((by norm_num : (3313 : ℝ) / 6400 ≤ (4143 : ℝ) / 8000).trans hs0)
-          (hs1.trans (by norm_num : (20729 : ℝ) / 40000 ≤ (324 : ℝ) / 625))
-          he0
-          he1
-          hM
-    · rcases le_total de ((69999 : ℝ) / 50000) with he1 | he0
-      · rcases le_total de ((279983 : ℝ) / 200000) with he1 | he0
-        · exact b6r7b_02b_excluded.{u, v}
-            ((by norm_num : (103645 : ℝ) / 200000 ≤ (20729 : ℝ) / 40000).trans hs0)
-            (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (103680 : ℝ) / 200000))
-            ((by norm_num : (279970 : ℝ) / 200000 ≤ (13999 : ℝ) / 10000).trans he0)
-            he1
-            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-        · exact b6r7b_03_excluded.{u, v}
-            ((by norm_num : (103610 : ℝ) / 200000 ≤ (20729 : ℝ) / 40000).trans hs0)
-            (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (103680 : ℝ) / 200000))
-            he0
-            (he1.trans (by norm_num : (69999 : ℝ) / 50000 ≤ (279996 : ℝ) / 200000))
-            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-      · exact P.hole5
-          ((by norm_num : (3313 : ℝ) / 6400 ≤ (20729 : ℝ) / 40000).trans hs0)
-          hs1
-          he0
-          he1
-          hM
-
-private lemma ising_bottom_slab_excluded_of_holes_sub34 (P : BottomSlabHoles.{u, v}) {ds de : ℝ}
-    (hs0 : (517 : ℝ) / 1000 ≤ ds) (hs1 : ds ≤ (3313 : ℝ) / 6400)
+    (hs0 : (517 : ℝ) / 1000 ≤ ds) (hs1 : ds ≤ (207 : ℝ) / 400)
     (he0 : (13991 : ℝ) / 10000 ≤ de) (he1 : de ≤ (7 : ℝ) / 5)
     (hM : isingMixedODE.{u, v} 15 (by decide) ds de) : False := by
-  rcases le_total ds ((10347 : ℝ) / 20000) with hs1 | hs0
-  · rcases le_total ds ((41367 : ℝ) / 80000) with hs1 | hs0
-    · rcases le_total de ((13993 : ℝ) / 10000) with he1 | he0
+  rcases le_total ds ((20687 : ℝ) / 40000) with hs1 | hs0
+  · rcases le_total de ((13993 : ℝ) / 10000) with he1 | he0
+    · rcases le_total ds ((41367 : ℝ) / 80000) with hs1 | hs0
       · rcases le_total de ((1749 : ℝ) / 1250) with he1 | he0
         · exact b6r5c_00a_excluded.{u, v}
             ((by norm_num : (20680 : ℝ) / 40000 ≤ (517 : ℝ) / 1000).trans hs0)
@@ -4256,72 +4019,105 @@ private lemma ising_bottom_slab_excluded_of_holes_sub34 (P : BottomSlabHoles.{u,
             ((by norm_num : (111936 : ℝ) / 80000 ≤ (1749 : ℝ) / 1250).trans he0)
             (he1.trans (by norm_num : (13993 : ℝ) / 10000 ≤ (111944 : ℝ) / 80000))
             (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-      · rcases le_total ds ((82727 : ℝ) / 160000) with hs1 | hs0
-        · rcases le_total de ((27987 : ℝ) / 20000) with he1 | he0
-          · exact b6r5c_01aabaa_excluded.{u, v}
-              ((by norm_num : (82720 : ℝ) / 160000 ≤ (517 : ℝ) / 1000).trans hs0)
-              hs1
-              ((by norm_num : (223888 : ℝ) / 160000 ≤ (13993 : ℝ) / 10000).trans he0)
-              (he1.trans (by norm_num : (27987 : ℝ) / 20000 ≤ (223896 : ℝ) / 160000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-          · exact P.hole0
-              hs0
-              hs1
-              he0
-              he1
-              hM
-        · exact P.hole1
+      · rcases le_total de ((1749 : ℝ) / 1250) with he1 | he0
+        · exact b6r5c_00a_excluded.{u, v}
+            ((by norm_num : (20680 : ℝ) / 40000 ≤ (41367 : ℝ) / 80000).trans hs0)
+            hs1
+            ((by norm_num : (55960 : ℝ) / 40000 ≤ (13991 : ℝ) / 10000).trans he0)
+            (he1.trans (by norm_num : (1749 : ℝ) / 1250 ≤ (55968 : ℝ) / 40000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · exact b6r5cx_00a_excluded.{u, v}
+            ((by norm_num : (20680 : ℝ) / 40000 ≤ (41367 : ℝ) / 80000).trans hs0)
+            hs1
+            ((by norm_num : (55968 : ℝ) / 40000 ≤ (1749 : ℝ) / 1250).trans he0)
+            (he1.trans (by norm_num : (13993 : ℝ) / 10000 ≤ (55972 : ℝ) / 40000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+    · rcases le_total ds ((82727 : ℝ) / 160000) with hs1 | hs0
+      · rcases le_total de ((27987 : ℝ) / 20000) with he1 | he0
+        · exact b6r5c_01aabaa_excluded.{u, v}
+            ((by norm_num : (82720 : ℝ) / 160000 ≤ (517 : ℝ) / 1000).trans hs0)
+            hs1
+            ((by norm_num : (223888 : ℝ) / 160000 ≤ (13993 : ℝ) / 10000).trans he0)
+            (he1.trans (by norm_num : (27987 : ℝ) / 20000 ≤ (223896 : ℝ) / 160000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · exact P.hole0
             hs0
-            (hs1.trans (by norm_num : (41367 : ℝ) / 80000 ≤ (10347 : ℝ) / 20000))
+            hs1
             he0
             he1
             hM
-    · rcases le_total de ((13993 : ℝ) / 10000) with he1 | he0
-      · rcases le_total ds ((20687 : ℝ) / 40000) with hs1 | hs0
-        · rcases le_total de ((1749 : ℝ) / 1250) with he1 | he0
-          · exact b6r5c_00a_excluded.{u, v}
-              ((by norm_num : (20680 : ℝ) / 40000 ≤ (41367 : ℝ) / 80000).trans hs0)
-              hs1
-              ((by norm_num : (55960 : ℝ) / 40000 ≤ (13991 : ℝ) / 10000).trans he0)
-              (he1.trans (by norm_num : (1749 : ℝ) / 1250 ≤ (55968 : ℝ) / 40000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-          · exact b6r5cx_00a_excluded.{u, v}
-              ((by norm_num : (20680 : ℝ) / 40000 ≤ (41367 : ℝ) / 80000).trans hs0)
-              hs1
-              ((by norm_num : (55968 : ℝ) / 40000 ≤ (1749 : ℝ) / 1250).trans he0)
-              (he1.trans (by norm_num : (13993 : ℝ) / 10000 ≤ (55972 : ℝ) / 40000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-        · rcases le_total de ((1749 : ℝ) / 1250) with he1 | he0
-          · exact b6r5c_00b_excluded.{u, v}
-              hs0
-              (hs1.trans (by norm_num : (10347 : ℝ) / 20000 ≤ (20694 : ℝ) / 40000))
-              ((by norm_num : (55960 : ℝ) / 40000 ≤ (13991 : ℝ) / 10000).trans he0)
-              (he1.trans (by norm_num : (1749 : ℝ) / 1250 ≤ (55968 : ℝ) / 40000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-          · exact b6r5cx_00b_excluded.{u, v}
-              hs0
-              (hs1.trans (by norm_num : (10347 : ℝ) / 20000 ≤ (20694 : ℝ) / 40000))
-              ((by norm_num : (55968 : ℝ) / 40000 ≤ (1749 : ℝ) / 1250).trans he0)
-              (he1.trans (by norm_num : (13993 : ℝ) / 10000 ≤ (55972 : ℝ) / 40000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
       · exact P.hole1
-          ((by norm_num : (82727 : ℝ) / 160000 ≤ (41367 : ℝ) / 80000).trans hs0)
+          hs0
+          (hs1.trans (by norm_num : (20687 : ℝ) / 40000 ≤ (10347 : ℝ) / 20000))
+          he0
+          he1
+          hM
+  · rcases le_total de ((13993 : ℝ) / 10000) with he1 | he0
+    · rcases le_total ds ((10347 : ℝ) / 20000) with hs1 | hs0
+      · rcases le_total de ((1749 : ℝ) / 1250) with he1 | he0
+        · exact b6r5c_00b_excluded.{u, v}
+            hs0
+            (hs1.trans (by norm_num : (10347 : ℝ) / 20000 ≤ (20694 : ℝ) / 40000))
+            ((by norm_num : (55960 : ℝ) / 40000 ≤ (13991 : ℝ) / 10000).trans he0)
+            (he1.trans (by norm_num : (1749 : ℝ) / 1250 ≤ (55968 : ℝ) / 40000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · exact b6r5cx_00b_excluded.{u, v}
+            hs0
+            (hs1.trans (by norm_num : (10347 : ℝ) / 20000 ≤ (20694 : ℝ) / 40000))
+            ((by norm_num : (55968 : ℝ) / 40000 ≤ (1749 : ℝ) / 1250).trans he0)
+            (he1.trans (by norm_num : (13993 : ℝ) / 10000 ≤ (55972 : ℝ) / 40000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+      · rcases le_total de ((1749 : ℝ) / 1250) with he1 | he0
+        · exact b6r5c_02a_excluded.{u, v}
+            ((by norm_num : (20694 : ℝ) / 40000 ≤ (10347 : ℝ) / 20000).trans hs0)
+            (hs1.trans (by norm_num : (207 : ℝ) / 400 ≤ (20701 : ℝ) / 40000))
+            ((by norm_num : (55960 : ℝ) / 40000 ≤ (13991 : ℝ) / 10000).trans he0)
+            (he1.trans (by norm_num : (1749 : ℝ) / 1250 ≤ (55968 : ℝ) / 40000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · exact b6r5c_03a_excluded.{u, v}
+            ((by norm_num : (20694 : ℝ) / 40000 ≤ (10347 : ℝ) / 20000).trans hs0)
+            (hs1.trans (by norm_num : (207 : ℝ) / 400 ≤ (20701 : ℝ) / 40000))
+            ((by norm_num : (55968 : ℝ) / 40000 ≤ (1749 : ℝ) / 1250).trans he0)
+            (he1.trans (by norm_num : (13993 : ℝ) / 10000 ≤ (55976 : ℝ) / 40000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+    · rcases le_total ds ((10347 : ℝ) / 20000) with hs1 | hs0
+      · exact P.hole1
+          ((by norm_num : (82727 : ℝ) / 160000 ≤ (20687 : ℝ) / 40000).trans hs0)
           hs1
           he0
           he1
           hM
+      · rcases le_total de ((6997 : ℝ) / 5000) with he1 | he0
+        · exact b6r5c_03a_excluded.{u, v}
+            ((by norm_num : (20694 : ℝ) / 40000 ≤ (10347 : ℝ) / 20000).trans hs0)
+            (hs1.trans (by norm_num : (207 : ℝ) / 400 ≤ (20701 : ℝ) / 40000))
+            ((by norm_num : (55968 : ℝ) / 40000 ≤ (13993 : ℝ) / 10000).trans he0)
+            (he1.trans (by norm_num : (6997 : ℝ) / 5000 ≤ (55976 : ℝ) / 40000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · exact P.hole2
+            hs0
+            hs1
+            he0
+            he1
+            hM
+
+private lemma ising_bottom_slab_excluded_of_holes_sub33 (P : BottomSlabHoles.{u, v}) {ds de : ℝ}
+    (hs0 : (207 : ℝ) / 400 ≤ ds) (hs1 : ds ≤ (4141 : ℝ) / 8000)
+    (he0 : (13991 : ℝ) / 10000 ≤ de) (he1 : de ≤ (7 : ℝ) / 5)
+    (hM : isingMixedODE.{u, v} 15 (by decide) ds de) : False := by
+  rcases le_total de ((2799 : ℝ) / 2000) with he1 | he0
   · rcases le_total de ((13993 : ℝ) / 10000) with he1 | he0
     · rcases le_total ds ((41409 : ℝ) / 80000) with hs1 | hs0
       · rcases le_total ds ((20701 : ℝ) / 40000) with hs1 | hs0
         · rcases le_total de ((1749 : ℝ) / 1250) with he1 | he0
           · exact b6r5c_02a_excluded.{u, v}
-              ((by norm_num : (20694 : ℝ) / 40000 ≤ (10347 : ℝ) / 20000).trans hs0)
+              ((by norm_num : (20694 : ℝ) / 40000 ≤ (207 : ℝ) / 400).trans hs0)
               hs1
               ((by norm_num : (55960 : ℝ) / 40000 ≤ (13991 : ℝ) / 10000).trans he0)
               (he1.trans (by norm_num : (1749 : ℝ) / 1250 ≤ (55968 : ℝ) / 40000))
               (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
           · exact b6r5c_03a_excluded.{u, v}
-              ((by norm_num : (20694 : ℝ) / 40000 ≤ (10347 : ℝ) / 20000).trans hs0)
+              ((by norm_num : (20694 : ℝ) / 40000 ≤ (207 : ℝ) / 400).trans hs0)
               hs1
               ((by norm_num : (55968 : ℝ) / 40000 ≤ (1749 : ℝ) / 1250).trans he0)
               (he1.trans (by norm_num : (13993 : ℝ) / 10000 ≤ (55976 : ℝ) / 40000))
@@ -4342,169 +4138,421 @@ private lemma ising_bottom_slab_excluded_of_holes_sub34 (P : BottomSlabHoles.{u,
       · rcases le_total de ((1749 : ℝ) / 1250) with he1 | he0
         · exact b6r5cy_00_excluded.{u, v}
             ((by norm_num : (10347 : ℝ) / 20000 ≤ (41409 : ℝ) / 80000).trans hs0)
-            (hs1.trans (by norm_num : (3313 : ℝ) / 6400 ≤ (10354 : ℝ) / 20000))
+            (hs1.trans (by norm_num : (4141 : ℝ) / 8000 ≤ (10354 : ℝ) / 20000))
             ((by norm_num : (27982 : ℝ) / 20000 ≤ (13991 : ℝ) / 10000).trans he0)
             (he1.trans (by norm_num : (1749 : ℝ) / 1250 ≤ (27984 : ℝ) / 20000))
             (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
         · exact b6r5c_03bba_excluded.{u, v}
             hs0
-            (hs1.trans (by norm_num : (3313 : ℝ) / 6400 ≤ (41416 : ℝ) / 80000))
+            (hs1.trans (by norm_num : (4141 : ℝ) / 8000 ≤ (41416 : ℝ) / 80000))
             ((by norm_num : (111936 : ℝ) / 80000 ≤ (1749 : ℝ) / 1250).trans he0)
             (he1.trans (by norm_num : (13993 : ℝ) / 10000 ≤ (111944 : ℝ) / 80000))
             (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-    · rcases le_total ds ((41409 : ℝ) / 80000) with hs1 | hs0
-      · rcases le_total ds ((20701 : ℝ) / 40000) with hs1 | hs0
-        · rcases le_total de ((6997 : ℝ) / 5000) with he1 | he0
-          · exact b6r5c_03a_excluded.{u, v}
-              ((by norm_num : (20694 : ℝ) / 40000 ≤ (10347 : ℝ) / 20000).trans hs0)
-              hs1
-              ((by norm_num : (55968 : ℝ) / 40000 ≤ (13993 : ℝ) / 10000).trans he0)
-              (he1.trans (by norm_num : (6997 : ℝ) / 5000 ≤ (55976 : ℝ) / 40000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-          · exact P.hole2
-              hs0
-              (hs1.trans (by norm_num : (20701 : ℝ) / 40000 ≤ (3313 : ℝ) / 6400))
-              he0
-              he1
-              hM
-        · rcases le_total de ((6997 : ℝ) / 5000) with he1 | he0
-          · exact b6r5c_03ba_excluded.{u, v}
-              ((by norm_num : (41402 : ℝ) / 80000 ≤ (20701 : ℝ) / 40000).trans hs0)
-              hs1
-              ((by norm_num : (111936 : ℝ) / 80000 ≤ (13993 : ℝ) / 10000).trans he0)
-              (he1.trans (by norm_num : (6997 : ℝ) / 5000 ≤ (111952 : ℝ) / 80000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-          · exact P.hole2
-              ((by norm_num : (10347 : ℝ) / 20000 ≤ (20701 : ℝ) / 40000).trans hs0)
-              (hs1.trans (by norm_num : (41409 : ℝ) / 80000 ≤ (3313 : ℝ) / 6400))
-              he0
-              he1
-              hM
-      · rcases le_total de ((6997 : ℝ) / 5000) with he1 | he0
-        · exact b6r5c_03bbba_excluded.{u, v}
-            ((by norm_num : (82818 : ℝ) / 160000 ≤ (41409 : ℝ) / 80000).trans hs0)
-            (hs1.trans (by norm_num : (3313 : ℝ) / 6400 ≤ (82825 : ℝ) / 160000))
-            ((by norm_num : (223888 : ℝ) / 160000 ≤ (13993 : ℝ) / 10000).trans he0)
-            (he1.trans (by norm_num : (6997 : ℝ) / 5000 ≤ (223904 : ℝ) / 160000))
+    · exact b6rsm_00_excluded.{u, v}
+        ((by norm_num : (20700 : ℝ) / 40000 ≤ (207 : ℝ) / 400).trans hs0)
+        (hs1.trans (by norm_num : (4141 : ℝ) / 8000 ≤ (20705 : ℝ) / 40000))
+        ((by norm_num : (55972 : ℝ) / 40000 ≤ (13993 : ℝ) / 10000).trans he0)
+        (he1.trans (by norm_num : (2799 : ℝ) / 2000 ≤ (55980 : ℝ) / 40000))
+        (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+  · rcases le_total de ((6999 : ℝ) / 5000) with he1 | he0
+    · rcases le_total ds ((8281 : ℝ) / 16000) with hs1 | hs0
+      · rcases le_total de ((13997 : ℝ) / 10000) with he1 | he0
+        · exact b6rsm_01_excluded.{u, v}
+            ((by norm_num : (20700 : ℝ) / 40000 ≤ (207 : ℝ) / 400).trans hs0)
+            (hs1.trans (by norm_num : (8281 : ℝ) / 16000 ≤ (20705 : ℝ) / 40000))
+            ((by norm_num : (55980 : ℝ) / 40000 ≤ (2799 : ℝ) / 2000).trans he0)
+            (he1.trans (by norm_num : (13997 : ℝ) / 10000 ≤ (55988 : ℝ) / 40000))
             (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-        · exact P.hole2
-            ((by norm_num : (10347 : ℝ) / 20000 ≤ (41409 : ℝ) / 80000).trans hs0)
+        · exact b6rsm_02aa_excluded.{u, v}
+            ((by norm_num : (41400 : ℝ) / 80000 ≤ (207 : ℝ) / 400).trans hs0)
+            (hs1.trans (by norm_num : (8281 : ℝ) / 16000 ≤ (41405 : ℝ) / 80000))
+            ((by norm_num : (111976 : ℝ) / 80000 ≤ (13997 : ℝ) / 10000).trans he0)
+            (he1.trans (by norm_num : (6999 : ℝ) / 5000 ≤ (111984 : ℝ) / 80000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+      · rcases le_total de ((13997 : ℝ) / 10000) with he1 | he0
+        · exact b6rsm_01_excluded.{u, v}
+            ((by norm_num : (20700 : ℝ) / 40000 ≤ (8281 : ℝ) / 16000).trans hs0)
+            (hs1.trans (by norm_num : (4141 : ℝ) / 8000 ≤ (20705 : ℝ) / 40000))
+            ((by norm_num : (55980 : ℝ) / 40000 ≤ (2799 : ℝ) / 2000).trans he0)
+            (he1.trans (by norm_num : (13997 : ℝ) / 10000 ≤ (55988 : ℝ) / 40000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · exact b6rsm_02b_excluded.{u, v}
+            ((by norm_num : (41405 : ℝ) / 80000 ≤ (8281 : ℝ) / 16000).trans hs0)
+            (hs1.trans (by norm_num : (4141 : ℝ) / 8000 ≤ (41410 : ℝ) / 80000))
+            ((by norm_num : (111976 : ℝ) / 80000 ≤ (13997 : ℝ) / 10000).trans he0)
+            (he1.trans (by norm_num : (6999 : ℝ) / 5000 ≤ (111992 : ℝ) / 80000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+    · rcases le_total ds ((8281 : ℝ) / 16000) with hs1 | hs0
+      · rcases le_total ds ((16561 : ℝ) / 32000) with hs1 | hs0
+        · rcases le_total de ((13999 : ℝ) / 10000) with he1 | he0
+          · exact b6rsm_02aba_excluded.{u, v}
+              ((by norm_num : (82800 : ℝ) / 160000 ≤ (207 : ℝ) / 400).trans hs0)
+              (hs1.trans (by norm_num : (16561 : ℝ) / 32000 ≤ (82805 : ℝ) / 160000))
+              ((by norm_num : (223968 : ℝ) / 160000 ≤ (6999 : ℝ) / 5000).trans he0)
+              (he1.trans (by norm_num : (13999 : ℝ) / 10000 ≤ (223984 : ℝ) / 160000))
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+          · exact P.hole4
+              hs0
+              (hs1.trans (by norm_num : (16561 : ℝ) / 32000 ≤ (4141 : ℝ) / 8000))
+              he0
+              he1
+              hM
+        · rcases le_total de ((13999 : ℝ) / 10000) with he1 | he0
+          · exact b6rsm_02abb_excluded.{u, v}
+              ((by norm_num : (82805 : ℝ) / 160000 ≤ (16561 : ℝ) / 32000).trans hs0)
+              (hs1.trans (by norm_num : (8281 : ℝ) / 16000 ≤ (82810 : ℝ) / 160000))
+              ((by norm_num : (223968 : ℝ) / 160000 ≤ (6999 : ℝ) / 5000).trans he0)
+              (he1.trans (by norm_num : (13999 : ℝ) / 10000 ≤ (223984 : ℝ) / 160000))
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+          · exact P.hole4
+              ((by norm_num : (207 : ℝ) / 400 ≤ (16561 : ℝ) / 32000).trans hs0)
+              (hs1.trans (by norm_num : (8281 : ℝ) / 16000 ≤ (4141 : ℝ) / 8000))
+              he0
+              he1
+              hM
+      · rcases le_total de ((13999 : ℝ) / 10000) with he1 | he0
+        · exact b6rsm_02b_excluded.{u, v}
+            ((by norm_num : (41405 : ℝ) / 80000 ≤ (8281 : ℝ) / 16000).trans hs0)
+            (hs1.trans (by norm_num : (4141 : ℝ) / 8000 ≤ (41410 : ℝ) / 80000))
+            ((by norm_num : (111976 : ℝ) / 80000 ≤ (6999 : ℝ) / 5000).trans he0)
+            (he1.trans (by norm_num : (13999 : ℝ) / 10000 ≤ (111992 : ℝ) / 80000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · exact P.hole4
+            ((by norm_num : (207 : ℝ) / 400 ≤ (8281 : ℝ) / 16000).trans hs0)
             hs1
             he0
             he1
             hM
 
-private lemma ising_bottom_slab_excluded_of_holes_sub35 (P : BottomSlabHoles.{u, v}) {ds de : ℝ}
-    (hs0 : (3313 : ℝ) / 6400 ≤ ds) (hs1 : ds ≤ (324 : ℝ) / 625)
-    (he0 : (13991 : ℝ) / 10000 ≤ de) (he1 : de ≤ (7 : ℝ) / 5)
+private lemma ising_bottom_slab_excluded_of_holes_sub34 (P : BottomSlabHoles.{u, v}) {ds de : ℝ}
+    (hs0 : (4141 : ℝ) / 8000 ≤ ds) (hs1 : ds ≤ (41423 : ℝ) / 80000)
+    (he0 : (13997 : ℝ) / 10000 ≤ de) (he1 : de ≤ (7 : ℝ) / 5)
     (hM : isingMixedODE.{u, v} 15 (by decide) ds de) : False := by
-  rcases le_total de ((13997 : ℝ) / 10000) with he1 | he0
-  · rcases le_total de ((6997 : ℝ) / 5000) with he1 | he0
-    · rcases le_total de ((13993 : ℝ) / 10000) with he1 | he0
-      · rcases le_total ds ((10361 : ℝ) / 20000) with hs1 | hs0
-        · rcases le_total ds ((5177 : ℝ) / 10000) with hs1 | hs0
-          · rcases le_total de ((1749 : ℝ) / 1250) with he1 | he0
-            · exact b6r5cy_00_excluded.{u, v}
-                ((by norm_num : (10347 : ℝ) / 20000 ≤ (3313 : ℝ) / 6400).trans hs0)
-                (hs1.trans (by norm_num : (5177 : ℝ) / 10000 ≤ (10354 : ℝ) / 20000))
-                ((by norm_num : (27982 : ℝ) / 20000 ≤ (13991 : ℝ) / 10000).trans he0)
-                (he1.trans (by norm_num : (1749 : ℝ) / 1250 ≤ (27984 : ℝ) / 20000))
-                (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-            · exact b6r5c_03bba_excluded.{u, v}
-                ((by norm_num : (41409 : ℝ) / 80000 ≤ (3313 : ℝ) / 6400).trans hs0)
-                (hs1.trans (by norm_num : (5177 : ℝ) / 10000 ≤ (41416 : ℝ) / 80000))
-                ((by norm_num : (111936 : ℝ) / 80000 ≤ (1749 : ℝ) / 1250).trans he0)
-                (he1.trans (by norm_num : (13993 : ℝ) / 10000 ≤ (111944 : ℝ) / 80000))
-                (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-          · rcases le_total de ((1749 : ℝ) / 1250) with he1 | he0
-            · exact b6r4b_02_excluded.{u, v}
-                ((by norm_num : (10354 : ℝ) / 20000 ≤ (5177 : ℝ) / 10000).trans hs0)
-                hs1
-                ((by norm_num : (27980 : ℝ) / 20000 ≤ (13991 : ℝ) / 10000).trans he0)
-                (he1.trans (by norm_num : (1749 : ℝ) / 1250 ≤ (27984 : ℝ) / 20000))
-                (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-            · exact b6r4b_03_excluded.{u, v}
-                ((by norm_num : (10354 : ℝ) / 20000 ≤ (5177 : ℝ) / 10000).trans hs0)
-                hs1
-                ((by norm_num : (27984 : ℝ) / 20000 ≤ (1749 : ℝ) / 1250).trans he0)
-                (he1.trans (by norm_num : (13993 : ℝ) / 10000 ≤ (27988 : ℝ) / 20000))
-                (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-        · rcases le_total de ((1749 : ℝ) / 1250) with he1 | he0
-          · exact b6r4b_07_excluded.{u, v}
+  rcases le_total de ((13999 : ℝ) / 10000) with he1 | he0
+  · rcases le_total ds ((82839 : ℝ) / 160000) with hs1 | hs0
+    · exact b6rsm_05_excluded.{u, v}
+        ((by norm_num : (20705 : ℝ) / 40000 ≤ (4141 : ℝ) / 8000).trans hs0)
+        (hs1.trans (by norm_num : (82839 : ℝ) / 160000 ≤ (20710 : ℝ) / 40000))
+        ((by norm_num : (55988 : ℝ) / 40000 ≤ (13997 : ℝ) / 10000).trans he0)
+        (he1.trans (by norm_num : (13999 : ℝ) / 10000 ≤ (55996 : ℝ) / 40000))
+        (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+    · rcases le_total de ((27997 : ℝ) / 20000) with he1 | he0
+      · rcases le_total ds ((2071 : ℝ) / 4000) with hs1 | hs0
+        · exact b6rsm_05_excluded.{u, v}
+            ((by norm_num : (20705 : ℝ) / 40000 ≤ (82839 : ℝ) / 160000).trans hs0)
+            (hs1.trans (by norm_num : (2071 : ℝ) / 4000 ≤ (20710 : ℝ) / 40000))
+            ((by norm_num : (55988 : ℝ) / 40000 ≤ (13997 : ℝ) / 10000).trans he0)
+            (he1.trans (by norm_num : (27997 : ℝ) / 20000 ≤ (55996 : ℝ) / 40000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · rcases le_total de ((6999 : ℝ) / 5000) with he1 | he0
+          · exact b6r5b_01aabb_excluded.{u, v}
+              ((by norm_num : (82839 : ℝ) / 160000 ≤ (2071 : ℝ) / 4000).trans hs0)
+              (hs1.trans (by norm_num : (41423 : ℝ) / 80000 ≤ (82846 : ℝ) / 160000))
+              ((by norm_num : (223952 : ℝ) / 160000 ≤ (13997 : ℝ) / 10000).trans he0)
+              (he1.trans (by norm_num : (6999 : ℝ) / 5000 ≤ (223968 : ℝ) / 160000))
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+          · exact b6r6b_01aab_excluded.{u, v}
+              ((by norm_num : (82839 : ℝ) / 160000 ≤ (2071 : ℝ) / 4000).trans hs0)
+              (hs1.trans (by norm_num : (41423 : ℝ) / 80000 ≤ (82846 : ℝ) / 160000))
+              ((by norm_num : (223968 : ℝ) / 160000 ≤ (6999 : ℝ) / 5000).trans he0)
+              (he1.trans (by norm_num : (27997 : ℝ) / 20000 ≤ (223984 : ℝ) / 160000))
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+      · exact b6r6b_01aab_excluded.{u, v}
+          hs0
+          (hs1.trans (by norm_num : (41423 : ℝ) / 80000 ≤ (82846 : ℝ) / 160000))
+          ((by norm_num : (223968 : ℝ) / 160000 ≤ (27997 : ℝ) / 20000).trans he0)
+          (he1.trans (by norm_num : (13999 : ℝ) / 10000 ≤ (223984 : ℝ) / 160000))
+          (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+  · rcases le_total de ((69999 : ℝ) / 50000) with he1 | he0
+    · rcases le_total ds ((5177 : ℝ) / 10000) with hs1 | hs0
+      · exact P.hole5
+          hs0
+          hs1
+          he0
+          he1
+          hM
+      · rcases le_total de ((279983 : ℝ) / 200000) with he1 | he0
+        · exact b6r7b_00_excluded.{u, v}
+            ((by norm_num : (103540 : ℝ) / 200000 ≤ (5177 : ℝ) / 10000).trans hs0)
+            (hs1.trans (by norm_num : (41423 : ℝ) / 80000 ≤ (103610 : ℝ) / 200000))
+            ((by norm_num : (279970 : ℝ) / 200000 ≤ (13999 : ℝ) / 10000).trans he0)
+            he1
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · exact b6r7b_01aa_excluded.{u, v}
+            ((by norm_num : (207080 : ℝ) / 400000 ≤ (5177 : ℝ) / 10000).trans hs0)
+            (hs1.trans (by norm_num : (41423 : ℝ) / 80000 ≤ (207115 : ℝ) / 400000))
+            ((by norm_num : (559966 : ℝ) / 400000 ≤ (279983 : ℝ) / 200000).trans he0)
+            (he1.trans (by norm_num : (69999 : ℝ) / 50000 ≤ (559992 : ℝ) / 400000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+    · exact P.hole6
+        hs0
+        (hs1.trans (by norm_num : (41423 : ℝ) / 80000 ≤ (324 : ℝ) / 625))
+        he0
+        he1
+        hM
+
+private lemma ising_bottom_slab_excluded_of_holes_sub35 (P : BottomSlabHoles.{u, v}) {ds de : ℝ}
+    (hs0 : (41423 : ℝ) / 80000 ≤ ds) (hs1 : ds ≤ (324 : ℝ) / 625)
+    (he0 : (13997 : ℝ) / 10000 ≤ de) (he1 : de ≤ (7 : ℝ) / 5)
+    (hM : isingMixedODE.{u, v} 15 (by decide) ds de) : False := by
+  rcases le_total de ((13999 : ℝ) / 10000) with he1 | he0
+  · rcases le_total ds ((10361 : ℝ) / 20000) with hs1 | hs0
+    · rcases le_total de ((27997 : ℝ) / 20000) with he1 | he0
+      · rcases le_total ds ((4143 : ℝ) / 8000) with hs1 | hs0
+        · rcases le_total de ((6999 : ℝ) / 5000) with he1 | he0
+          · exact b6r5b_01ab_excluded.{u, v}
               hs0
-              (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (10368 : ℝ) / 20000))
+              (hs1.trans (by norm_num : (4143 : ℝ) / 8000 ≤ (41430 : ℝ) / 80000))
+              ((by norm_num : (111968 : ℝ) / 80000 ≤ (13997 : ℝ) / 10000).trans he0)
+              (he1.trans (by norm_num : (6999 : ℝ) / 5000 ≤ (111984 : ℝ) / 80000))
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+          · exact b6r6b_01ab_excluded.{u, v}
+              hs0
+              (hs1.trans (by norm_num : (4143 : ℝ) / 8000 ≤ (41430 : ℝ) / 80000))
+              ((by norm_num : (111984 : ℝ) / 80000 ≤ (6999 : ℝ) / 5000).trans he0)
+              (he1.trans (by norm_num : (27997 : ℝ) / 20000 ≤ (111992 : ℝ) / 80000))
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · rcases le_total de ((6999 : ℝ) / 5000) with he1 | he0
+          · exact b6r5b_01b_excluded.{u, v}
+              ((by norm_num : (20715 : ℝ) / 40000 ≤ (4143 : ℝ) / 8000).trans hs0)
+              (hs1.trans (by norm_num : (10361 : ℝ) / 20000 ≤ (20722 : ℝ) / 40000))
+              ((by norm_num : (55984 : ℝ) / 40000 ≤ (13997 : ℝ) / 10000).trans he0)
+              (he1.trans (by norm_num : (6999 : ℝ) / 5000 ≤ (55992 : ℝ) / 40000))
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+          · exact b6r6b_01b_excluded.{u, v}
+              ((by norm_num : (20715 : ℝ) / 40000 ≤ (4143 : ℝ) / 8000).trans hs0)
+              (hs1.trans (by norm_num : (10361 : ℝ) / 20000 ≤ (20722 : ℝ) / 40000))
+              ((by norm_num : (55992 : ℝ) / 40000 ≤ (6999 : ℝ) / 5000).trans he0)
+              (he1.trans (by norm_num : (27997 : ℝ) / 20000 ≤ (55996 : ℝ) / 40000))
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+      · exact b6r7b_00_excluded.{u, v}
+          ((by norm_num : (103540 : ℝ) / 200000 ≤ (41423 : ℝ) / 80000).trans hs0)
+          (hs1.trans (by norm_num : (10361 : ℝ) / 20000 ≤ (103610 : ℝ) / 200000))
+          ((by norm_num : (279970 : ℝ) / 200000 ≤ (27997 : ℝ) / 20000).trans he0)
+          (he1.trans (by norm_num : (13999 : ℝ) / 10000 ≤ (279983 : ℝ) / 200000))
+          (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+    · rcases le_total de ((27997 : ℝ) / 20000) with he1 | he0
+      · rcases le_total de ((6999 : ℝ) / 5000) with he1 | he0
+        · exact b6r5b_03_excluded.{u, v}
+            hs0
+            (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (10368 : ℝ) / 20000))
+            ((by norm_num : (27992 : ℝ) / 20000 ≤ (13997 : ℝ) / 10000).trans he0)
+            (he1.trans (by norm_num : (6999 : ℝ) / 5000 ≤ (27996 : ℝ) / 20000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · exact b6r6b_03_excluded.{u, v}
+            hs0
+            (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (10368 : ℝ) / 20000))
+            ((by norm_num : (27996 : ℝ) / 20000 ≤ (6999 : ℝ) / 5000).trans he0)
+            (he1.trans (by norm_num : (27997 : ℝ) / 20000 ≤ (27998 : ℝ) / 20000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+      · exact b6r6b_03_excluded.{u, v}
+          hs0
+          (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (10368 : ℝ) / 20000))
+          ((by norm_num : (27996 : ℝ) / 20000 ≤ (27997 : ℝ) / 20000).trans he0)
+          (he1.trans (by norm_num : (13999 : ℝ) / 10000 ≤ (27998 : ℝ) / 20000))
+          (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+  · rcases le_total ds ((10361 : ℝ) / 20000) with hs1 | hs0
+    · rcases le_total de ((69999 : ℝ) / 50000) with he1 | he0
+      · rcases le_total ds ((4143 : ℝ) / 8000) with hs1 | hs0
+        · rcases le_total de ((279983 : ℝ) / 200000) with he1 | he0
+          · exact b6r7b_00_excluded.{u, v}
+              ((by norm_num : (103540 : ℝ) / 200000 ≤ (41423 : ℝ) / 80000).trans hs0)
+              (hs1.trans (by norm_num : (4143 : ℝ) / 8000 ≤ (103610 : ℝ) / 200000))
+              ((by norm_num : (279970 : ℝ) / 200000 ≤ (13999 : ℝ) / 10000).trans he0)
+              he1
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+          · exact b6r7b_01ab_excluded.{u, v}
+              ((by norm_num : (207115 : ℝ) / 400000 ≤ (41423 : ℝ) / 80000).trans hs0)
+              (hs1.trans (by norm_num : (4143 : ℝ) / 8000 ≤ (207150 : ℝ) / 400000))
+              ((by norm_num : (559966 : ℝ) / 400000 ≤ (279983 : ℝ) / 200000).trans he0)
+              (he1.trans (by norm_num : (69999 : ℝ) / 50000 ≤ (559992 : ℝ) / 400000))
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · rcases le_total de ((279983 : ℝ) / 200000) with he1 | he0
+          · exact b6r7b_00_excluded.{u, v}
+              ((by norm_num : (103540 : ℝ) / 200000 ≤ (4143 : ℝ) / 8000).trans hs0)
+              (hs1.trans (by norm_num : (10361 : ℝ) / 20000 ≤ (103610 : ℝ) / 200000))
+              ((by norm_num : (279970 : ℝ) / 200000 ≤ (13999 : ℝ) / 10000).trans he0)
+              he1
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+          · exact b6r7b_01b_excluded.{u, v}
+              ((by norm_num : (103575 : ℝ) / 200000 ≤ (4143 : ℝ) / 8000).trans hs0)
+              (hs1.trans (by norm_num : (10361 : ℝ) / 20000 ≤ (103610 : ℝ) / 200000))
+              he0
+              (he1.trans (by norm_num : (69999 : ℝ) / 50000 ≤ (279996 : ℝ) / 200000))
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+      · exact P.hole6
+          ((by norm_num : (4141 : ℝ) / 8000 ≤ (41423 : ℝ) / 80000).trans hs0)
+          (hs1.trans (by norm_num : (10361 : ℝ) / 20000 ≤ (324 : ℝ) / 625))
+          he0
+          he1
+          hM
+    · rcases le_total de ((69999 : ℝ) / 50000) with he1 | he0
+      · rcases le_total ds ((20729 : ℝ) / 40000) with hs1 | hs0
+        · rcases le_total de ((279983 : ℝ) / 200000) with he1 | he0
+          · exact b6r7b_02a_excluded.{u, v}
+              ((by norm_num : (103610 : ℝ) / 200000 ≤ (10361 : ℝ) / 20000).trans hs0)
+              (hs1.trans (by norm_num : (20729 : ℝ) / 40000 ≤ (103645 : ℝ) / 200000))
+              ((by norm_num : (279970 : ℝ) / 200000 ≤ (13999 : ℝ) / 10000).trans he0)
+              he1
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+          · exact b6r7b_03_excluded.{u, v}
+              ((by norm_num : (103610 : ℝ) / 200000 ≤ (10361 : ℝ) / 20000).trans hs0)
+              (hs1.trans (by norm_num : (20729 : ℝ) / 40000 ≤ (103680 : ℝ) / 200000))
+              he0
+              (he1.trans (by norm_num : (69999 : ℝ) / 50000 ≤ (279996 : ℝ) / 200000))
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · rcases le_total de ((279983 : ℝ) / 200000) with he1 | he0
+          · exact b6r7b_02b_excluded.{u, v}
+              ((by norm_num : (103645 : ℝ) / 200000 ≤ (20729 : ℝ) / 40000).trans hs0)
+              (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (103680 : ℝ) / 200000))
+              ((by norm_num : (279970 : ℝ) / 200000 ≤ (13999 : ℝ) / 10000).trans he0)
+              he1
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+          · exact b6r7b_03_excluded.{u, v}
+              ((by norm_num : (103610 : ℝ) / 200000 ≤ (20729 : ℝ) / 40000).trans hs0)
+              (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (103680 : ℝ) / 200000))
+              he0
+              (he1.trans (by norm_num : (69999 : ℝ) / 50000 ≤ (279996 : ℝ) / 200000))
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+      · exact P.hole6
+          ((by norm_num : (4141 : ℝ) / 8000 ≤ (10361 : ℝ) / 20000).trans hs0)
+          hs1
+          he0
+          he1
+          hM
+
+private lemma ising_bottom_slab_excluded_of_holes_sub36 {ds de : ℝ}
+    (hs0 : (4141 : ℝ) / 8000 ≤ ds) (hs1 : ds ≤ (324 : ℝ) / 625)
+    (he0 : (13991 : ℝ) / 10000 ≤ de) (he1 : de ≤ (13997 : ℝ) / 10000)
+    (hM : isingMixedODE.{u, v} 15 (by decide) ds de) : False := by
+  rcases le_total ds ((41423 : ℝ) / 80000) with hs1 | hs0
+  · rcases le_total de ((6997 : ℝ) / 5000) with he1 | he0
+    · rcases le_total ds ((5177 : ℝ) / 10000) with hs1 | hs0
+      · rcases le_total de ((13993 : ℝ) / 10000) with he1 | he0
+        · rcases le_total de ((1749 : ℝ) / 1250) with he1 | he0
+          · exact b6r5cy_00_excluded.{u, v}
+              ((by norm_num : (10347 : ℝ) / 20000 ≤ (4141 : ℝ) / 8000).trans hs0)
+              (hs1.trans (by norm_num : (5177 : ℝ) / 10000 ≤ (10354 : ℝ) / 20000))
+              ((by norm_num : (27982 : ℝ) / 20000 ≤ (13991 : ℝ) / 10000).trans he0)
+              (he1.trans (by norm_num : (1749 : ℝ) / 1250 ≤ (27984 : ℝ) / 20000))
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+          · exact b6r5c_03bba_excluded.{u, v}
+              ((by norm_num : (41409 : ℝ) / 80000 ≤ (4141 : ℝ) / 8000).trans hs0)
+              (hs1.trans (by norm_num : (5177 : ℝ) / 10000 ≤ (41416 : ℝ) / 80000))
+              ((by norm_num : (111936 : ℝ) / 80000 ≤ (1749 : ℝ) / 1250).trans he0)
+              (he1.trans (by norm_num : (13993 : ℝ) / 10000 ≤ (111944 : ℝ) / 80000))
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · exact b6rsm_03_excluded.{u, v}
+            ((by norm_num : (20705 : ℝ) / 40000 ≤ (4141 : ℝ) / 8000).trans hs0)
+            (hs1.trans (by norm_num : (5177 : ℝ) / 10000 ≤ (20710 : ℝ) / 40000))
+            ((by norm_num : (55972 : ℝ) / 40000 ≤ (13993 : ℝ) / 10000).trans he0)
+            (he1.trans (by norm_num : (6997 : ℝ) / 5000 ≤ (55980 : ℝ) / 40000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+      · rcases le_total de ((13993 : ℝ) / 10000) with he1 | he0
+        · rcases le_total de ((1749 : ℝ) / 1250) with he1 | he0
+          · exact b6r4b_02_excluded.{u, v}
+              ((by norm_num : (10354 : ℝ) / 20000 ≤ (5177 : ℝ) / 10000).trans hs0)
+              (hs1.trans (by norm_num : (41423 : ℝ) / 80000 ≤ (10361 : ℝ) / 20000))
               ((by norm_num : (27980 : ℝ) / 20000 ≤ (13991 : ℝ) / 10000).trans he0)
               (he1.trans (by norm_num : (1749 : ℝ) / 1250 ≤ (27984 : ℝ) / 20000))
               (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-          · exact b6r4b_08_excluded.{u, v}
-              hs0
-              (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (10368 : ℝ) / 20000))
+          · exact b6r4b_03_excluded.{u, v}
+              ((by norm_num : (10354 : ℝ) / 20000 ≤ (5177 : ℝ) / 10000).trans hs0)
+              (hs1.trans (by norm_num : (41423 : ℝ) / 80000 ≤ (10361 : ℝ) / 20000))
               ((by norm_num : (27984 : ℝ) / 20000 ≤ (1749 : ℝ) / 1250).trans he0)
               (he1.trans (by norm_num : (13993 : ℝ) / 10000 ≤ (27988 : ℝ) / 20000))
               (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-      · rcases le_total ds ((10361 : ℝ) / 20000) with hs1 | hs0
-        · rcases le_total ds ((5177 : ℝ) / 10000) with hs1 | hs0
-          · rcases le_total de ((27987 : ℝ) / 20000) with he1 | he0
-            · exact b6r5c_03bbbba_excluded.{u, v}
-                ((by norm_num : (82825 : ℝ) / 160000 ≤ (3313 : ℝ) / 6400).trans hs0)
-                (hs1.trans (by norm_num : (5177 : ℝ) / 10000 ≤ (82832 : ℝ) / 160000))
-                ((by norm_num : (223888 : ℝ) / 160000 ≤ (13993 : ℝ) / 10000).trans he0)
-                (he1.trans (by norm_num : (27987 : ℝ) / 20000 ≤ (223896 : ℝ) / 160000))
-                (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-            · exact P.hole4
-                hs0
-                hs1
-                he0
-                (he1.trans (by norm_num : (6997 : ℝ) / 5000 ≤ (69999 : ℝ) / 50000))
-                hM
-          · exact b6r4b_03_excluded.{u, v}
-              ((by norm_num : (10354 : ℝ) / 20000 ≤ (5177 : ℝ) / 10000).trans hs0)
-              hs1
-              ((by norm_num : (27984 : ℝ) / 20000 ≤ (13993 : ℝ) / 10000).trans he0)
-              (he1.trans (by norm_num : (6997 : ℝ) / 5000 ≤ (27988 : ℝ) / 20000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-        · exact b6r4b_08_excluded.{u, v}
-            hs0
-            (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (10368 : ℝ) / 20000))
+        · exact b6r4b_03_excluded.{u, v}
+            ((by norm_num : (10354 : ℝ) / 20000 ≤ (5177 : ℝ) / 10000).trans hs0)
+            (hs1.trans (by norm_num : (41423 : ℝ) / 80000 ≤ (10361 : ℝ) / 20000))
             ((by norm_num : (27984 : ℝ) / 20000 ≤ (13993 : ℝ) / 10000).trans he0)
             (he1.trans (by norm_num : (6997 : ℝ) / 5000 ≤ (27988 : ℝ) / 20000))
             (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-    · rcases le_total ds ((4143 : ℝ) / 8000) with hs1 | hs0
-      · rcases le_total ds ((41423 : ℝ) / 80000) with hs1 | hs0
-        · rcases le_total de ((3499 : ℝ) / 2500) with he1 | he0
-          · rcases le_total ds ((5177 : ℝ) / 10000) with hs1 | hs0
-            · exact P.hole4
-                hs0
-                hs1
-                ((by norm_num : (27987 : ℝ) / 20000 ≤ (6997 : ℝ) / 5000).trans he0)
-                (he1.trans (by norm_num : (3499 : ℝ) / 2500 ≤ (69999 : ℝ) / 50000))
-                hM
-            · rcases le_total de ((2799 : ℝ) / 2000) with he1 | he0
-              · exact b6r4b_04aaa_excluded.{u, v}
-                  ((by norm_num : (41416 : ℝ) / 80000 ≤ (5177 : ℝ) / 10000).trans hs0)
-                  hs1
-                  ((by norm_num : (111952 : ℝ) / 80000 ≤ (6997 : ℝ) / 5000).trans he0)
-                  (he1.trans (by norm_num : (2799 : ℝ) / 2000 ≤ (111960 : ℝ) / 80000))
-                  (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-              · exact b6r4b_04aab_excluded.{u, v}
-                  ((by norm_num : (41416 : ℝ) / 80000 ≤ (5177 : ℝ) / 10000).trans hs0)
-                  hs1
-                  ((by norm_num : (111960 : ℝ) / 80000 ≤ (2799 : ℝ) / 2000).trans he0)
-                  (he1.trans (by norm_num : (3499 : ℝ) / 2500 ≤ (111968 : ℝ) / 80000))
-                  (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-          · rcases le_total ds ((5177 : ℝ) / 10000) with hs1 | hs0
-            · exact P.hole4
-                hs0
-                hs1
-                ((by norm_num : (27987 : ℝ) / 20000 ≤ (3499 : ℝ) / 2500).trans he0)
-                (he1.trans (by norm_num : (13997 : ℝ) / 10000 ≤ (69999 : ℝ) / 50000))
-                hM
-            · exact b6r5b_01aaa_excluded.{u, v}
-                ((by norm_num : (41416 : ℝ) / 80000 ≤ (5177 : ℝ) / 10000).trans hs0)
-                hs1
-                ((by norm_num : (111968 : ℝ) / 80000 ≤ (3499 : ℝ) / 2500).trans he0)
-                (he1.trans (by norm_num : (13997 : ℝ) / 10000 ≤ (111976 : ℝ) / 80000))
+    · rcases le_total ds ((2071 : ℝ) / 4000) with hs1 | hs0
+      · rcases le_total de ((3499 : ℝ) / 2500) with he1 | he0
+        · rcases le_total ds ((5177 : ℝ) / 10000) with hs1 | hs0
+          · rcases le_total de ((2799 : ℝ) / 2000) with he1 | he0
+            · exact b6rsm_03_excluded.{u, v}
+                ((by norm_num : (20705 : ℝ) / 40000 ≤ (4141 : ℝ) / 8000).trans hs0)
+                (hs1.trans (by norm_num : (5177 : ℝ) / 10000 ≤ (20710 : ℝ) / 40000))
+                ((by norm_num : (55972 : ℝ) / 40000 ≤ (6997 : ℝ) / 5000).trans he0)
+                (he1.trans (by norm_num : (2799 : ℝ) / 2000 ≤ (55980 : ℝ) / 40000))
                 (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+            · exact b6rsm_04_excluded.{u, v}
+                ((by norm_num : (20705 : ℝ) / 40000 ≤ (4141 : ℝ) / 8000).trans hs0)
+                (hs1.trans (by norm_num : (5177 : ℝ) / 10000 ≤ (20710 : ℝ) / 40000))
+                ((by norm_num : (55980 : ℝ) / 40000 ≤ (2799 : ℝ) / 2000).trans he0)
+                (he1.trans (by norm_num : (3499 : ℝ) / 2500 ≤ (55988 : ℝ) / 40000))
+                (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+          · rcases le_total de ((2799 : ℝ) / 2000) with he1 | he0
+            · exact b6r4b_04aaa_excluded.{u, v}
+                ((by norm_num : (41416 : ℝ) / 80000 ≤ (5177 : ℝ) / 10000).trans hs0)
+                (hs1.trans (by norm_num : (2071 : ℝ) / 4000 ≤ (41423 : ℝ) / 80000))
+                ((by norm_num : (111952 : ℝ) / 80000 ≤ (6997 : ℝ) / 5000).trans he0)
+                (he1.trans (by norm_num : (2799 : ℝ) / 2000 ≤ (111960 : ℝ) / 80000))
+                (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+            · exact b6r4b_04aab_excluded.{u, v}
+                ((by norm_num : (41416 : ℝ) / 80000 ≤ (5177 : ℝ) / 10000).trans hs0)
+                (hs1.trans (by norm_num : (2071 : ℝ) / 4000 ≤ (41423 : ℝ) / 80000))
+                ((by norm_num : (111960 : ℝ) / 80000 ≤ (2799 : ℝ) / 2000).trans he0)
+                (he1.trans (by norm_num : (3499 : ℝ) / 2500 ≤ (111968 : ℝ) / 80000))
+                (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · exact b6rsm_04_excluded.{u, v}
+            ((by norm_num : (20705 : ℝ) / 40000 ≤ (4141 : ℝ) / 8000).trans hs0)
+            (hs1.trans (by norm_num : (2071 : ℝ) / 4000 ≤ (20710 : ℝ) / 40000))
+            ((by norm_num : (55980 : ℝ) / 40000 ≤ (3499 : ℝ) / 2500).trans he0)
+            (he1.trans (by norm_num : (13997 : ℝ) / 10000 ≤ (55988 : ℝ) / 40000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+      · rcases le_total de ((3499 : ℝ) / 2500) with he1 | he0
+        · rcases le_total de ((2799 : ℝ) / 2000) with he1 | he0
+          · exact b6r4b_04aaa_excluded.{u, v}
+              ((by norm_num : (41416 : ℝ) / 80000 ≤ (2071 : ℝ) / 4000).trans hs0)
+              hs1
+              ((by norm_num : (111952 : ℝ) / 80000 ≤ (6997 : ℝ) / 5000).trans he0)
+              (he1.trans (by norm_num : (2799 : ℝ) / 2000 ≤ (111960 : ℝ) / 80000))
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+          · exact b6r4b_04aab_excluded.{u, v}
+              ((by norm_num : (41416 : ℝ) / 80000 ≤ (2071 : ℝ) / 4000).trans hs0)
+              hs1
+              ((by norm_num : (111960 : ℝ) / 80000 ≤ (2799 : ℝ) / 2000).trans he0)
+              (he1.trans (by norm_num : (3499 : ℝ) / 2500 ≤ (111968 : ℝ) / 80000))
+              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · exact b6r5b_01aaa_excluded.{u, v}
+            ((by norm_num : (41416 : ℝ) / 80000 ≤ (2071 : ℝ) / 4000).trans hs0)
+            hs1
+            ((by norm_num : (111968 : ℝ) / 80000 ≤ (3499 : ℝ) / 2500).trans he0)
+            (he1.trans (by norm_num : (13997 : ℝ) / 10000 ≤ (111976 : ℝ) / 80000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+  · rcases le_total de ((6997 : ℝ) / 5000) with he1 | he0
+    · rcases le_total ds ((10361 : ℝ) / 20000) with hs1 | hs0
+      · rcases le_total de ((1749 : ℝ) / 1250) with he1 | he0
+        · exact b6r4b_02_excluded.{u, v}
+            ((by norm_num : (10354 : ℝ) / 20000 ≤ (41423 : ℝ) / 80000).trans hs0)
+            hs1
+            ((by norm_num : (27980 : ℝ) / 20000 ≤ (13991 : ℝ) / 10000).trans he0)
+            (he1.trans (by norm_num : (1749 : ℝ) / 1250 ≤ (27984 : ℝ) / 20000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · exact b6r4b_03_excluded.{u, v}
+            ((by norm_num : (10354 : ℝ) / 20000 ≤ (41423 : ℝ) / 80000).trans hs0)
+            hs1
+            ((by norm_num : (27984 : ℝ) / 20000 ≤ (1749 : ℝ) / 1250).trans he0)
+            (he1.trans (by norm_num : (6997 : ℝ) / 5000 ≤ (27988 : ℝ) / 20000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+      · rcases le_total de ((1749 : ℝ) / 1250) with he1 | he0
+        · exact b6r4b_07_excluded.{u, v}
+            hs0
+            (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (10368 : ℝ) / 20000))
+            ((by norm_num : (27980 : ℝ) / 20000 ≤ (13991 : ℝ) / 10000).trans he0)
+            (he1.trans (by norm_num : (1749 : ℝ) / 1250 ≤ (27984 : ℝ) / 20000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · exact b6r4b_08_excluded.{u, v}
+            hs0
+            (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (10368 : ℝ) / 20000))
+            ((by norm_num : (27984 : ℝ) / 20000 ≤ (1749 : ℝ) / 1250).trans he0)
+            (he1.trans (by norm_num : (6997 : ℝ) / 5000 ≤ (27988 : ℝ) / 20000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+    · rcases le_total ds ((10361 : ℝ) / 20000) with hs1 | hs0
+      · rcases le_total ds ((4143 : ℝ) / 8000) with hs1 | hs0
         · rcases le_total de ((3499 : ℝ) / 2500) with he1 | he0
           · exact b6r4b_04ab_excluded.{u, v}
               hs0
@@ -4518,7 +4566,6 @@ private lemma ising_bottom_slab_excluded_of_holes_sub35 (P : BottomSlabHoles.{u,
               ((by norm_num : (111968 : ℝ) / 80000 ≤ (3499 : ℝ) / 2500).trans he0)
               (he1.trans (by norm_num : (13997 : ℝ) / 10000 ≤ (111984 : ℝ) / 80000))
               (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-      · rcases le_total ds ((10361 : ℝ) / 20000) with hs1 | hs0
         · rcases le_total de ((3499 : ℝ) / 2500) with he1 | he0
           · exact b6r4b_04b_excluded.{u, v}
               ((by norm_num : (20715 : ℝ) / 40000 ≤ (4143 : ℝ) / 8000).trans hs0)
@@ -4532,32 +4579,37 @@ private lemma ising_bottom_slab_excluded_of_holes_sub35 (P : BottomSlabHoles.{u,
               ((by norm_num : (55984 : ℝ) / 40000 ≤ (3499 : ℝ) / 2500).trans he0)
               (he1.trans (by norm_num : (13997 : ℝ) / 10000 ≤ (55992 : ℝ) / 40000))
               (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-        · rcases le_total de ((3499 : ℝ) / 2500) with he1 | he0
-          · exact b6r4b_09_excluded.{u, v}
-              hs0
-              (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (10368 : ℝ) / 20000))
-              ((by norm_num : (27988 : ℝ) / 20000 ≤ (6997 : ℝ) / 5000).trans he0)
-              (he1.trans (by norm_num : (3499 : ℝ) / 2500 ≤ (27992 : ℝ) / 20000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-          · exact b6r5b_03_excluded.{u, v}
-              hs0
-              (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (10368 : ℝ) / 20000))
-              ((by norm_num : (27992 : ℝ) / 20000 ≤ (3499 : ℝ) / 2500).trans he0)
-              (he1.trans (by norm_num : (13997 : ℝ) / 10000 ≤ (27996 : ℝ) / 20000))
-              (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
-  · rcases le_total ds ((4143 : ℝ) / 8000) with hs1 | hs0
-    · exact ising_bottom_slab_excluded_of_holes_sub32 P
-        hs0
-        hs1
-        he0
-        he1
-        hM
-    · exact ising_bottom_slab_excluded_of_holes_sub33 P
-        hs0
-        hs1
-        he0
-        he1
-        hM
+      · rcases le_total de ((3499 : ℝ) / 2500) with he1 | he0
+        · exact b6r4b_09_excluded.{u, v}
+            hs0
+            (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (10368 : ℝ) / 20000))
+            ((by norm_num : (27988 : ℝ) / 20000 ≤ (6997 : ℝ) / 5000).trans he0)
+            (he1.trans (by norm_num : (3499 : ℝ) / 2500 ≤ (27992 : ℝ) / 20000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+        · exact b6r5b_03_excluded.{u, v}
+            hs0
+            (hs1.trans (by norm_num : (324 : ℝ) / 625 ≤ (10368 : ℝ) / 20000))
+            ((by norm_num : (27992 : ℝ) / 20000 ≤ (3499 : ℝ) / 2500).trans he0)
+            (he1.trans (by norm_num : (13997 : ℝ) / 10000 ≤ (27996 : ℝ) / 20000))
+            (isingMixedODE_mono (by decide) (by decide) (by decide) hM)
+
+private lemma ising_bottom_slab_excluded_of_holes_sub37 (P : BottomSlabHoles.{u, v}) {ds de : ℝ}
+    (hs0 : (4141 : ℝ) / 8000 ≤ ds) (hs1 : ds ≤ (324 : ℝ) / 625)
+    (he0 : (13997 : ℝ) / 10000 ≤ de) (he1 : de ≤ (7 : ℝ) / 5)
+    (hM : isingMixedODE.{u, v} 15 (by decide) ds de) : False := by
+  rcases le_total ds ((41423 : ℝ) / 80000) with hs1 | hs0
+  · exact ising_bottom_slab_excluded_of_holes_sub34 P
+      hs0
+      hs1
+      he0
+      he1
+      hM
+  · exact ising_bottom_slab_excluded_of_holes_sub35 P
+      hs0
+      hs1
+      he0
+      he1
+      hM
 
 /-- The `Bottom` slab `[517/1000, 324/625] × [1/2, 7/5]` is excluded for the `Λ = 15` PDE-route
 island system, given only the uncovered cells `BottomSlabHoles`. -/
@@ -4678,19 +4730,33 @@ theorem ising_bottom_slab_excluded_of_holes (P : BottomSlabHoles.{u, v}) :
                 he0
                 he1
                 hM
-        · rcases le_total ds ((3313 : ℝ) / 6400) with hs1 | hs0
-          · exact ising_bottom_slab_excluded_of_holes_sub34 P
-              hs0
-              hs1
-              he0
-              he1
-              hM
-          · exact ising_bottom_slab_excluded_of_holes_sub35 P
-              hs0
-              hs1
-              he0
-              he1
-              hM
+        · rcases le_total ds ((4141 : ℝ) / 8000) with hs1 | hs0
+          · rcases le_total ds ((207 : ℝ) / 400) with hs1 | hs0
+            · exact ising_bottom_slab_excluded_of_holes_sub32 P
+                hs0
+                hs1
+                he0
+                he1
+                hM
+            · exact ising_bottom_slab_excluded_of_holes_sub33 P
+                hs0
+                hs1
+                he0
+                he1
+                hM
+          · rcases le_total de ((13997 : ℝ) / 10000) with he1 | he0
+            · exact ising_bottom_slab_excluded_of_holes_sub36.{u, v}
+                hs0
+                hs1
+                he0
+                he1
+                hM
+            · exact ising_bottom_slab_excluded_of_holes_sub37 P
+                hs0
+                hs1
+                he0
+                he1
+                hM
 
 end Bootstrap3D
 end Criticality

@@ -59,13 +59,14 @@ that system. -/
 example :
     SlabExcluded isingCenterPoint (517 / 1000) (82727 / 160000) (27987 / 20000) (7 / 5) ∧
       SlabExcluded isingCenterPoint (82727 / 160000) (10347 / 20000) (13993 / 10000) (7 / 5) ∧
-      SlabExcluded isingCenterPoint (10347 / 20000) (3313 / 6400) (6997 / 5000) (7 / 5) ∧
+      SlabExcluded isingCenterPoint (10347 / 20000) (207 / 400) (6997 / 5000) (7 / 5) ∧
       SlabExcluded isingCenterPoint (10347 / 20000) (5177 / 10000) (33187 / 24000) (2767 / 2000) ∧
-      SlabExcluded isingCenterPoint (3313 / 6400) (5177 / 10000) (27987 / 20000) (69999 / 50000) ∧
-      SlabExcluded isingCenterPoint (3313 / 6400) (324 / 625) (69999 / 50000) (7 / 5) ∧
+      SlabExcluded isingCenterPoint (207 / 400) (4141 / 8000) (13999 / 10000) (7 / 5) ∧
+      SlabExcluded isingCenterPoint (4141 / 8000) (5177 / 10000) (13999 / 10000) (69999 / 50000) ∧
+      SlabExcluded isingCenterPoint (4141 / 8000) (324 / 625) (69999 / 50000) (7 / 5) ∧
       SlabExcluded isingCenterPoint (129 / 250) (1033 / 2000) (1379 / 1000) (4417 / 3200) ∧
       SlabExcluded isingCenterPoint (129 / 250) (517 / 1000) (4427 / 3200) (277 / 200) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     rintro ds de h0 h1 h2 h3 ⟨rfl, rfl⟩ <;> norm_num at *
 
 /--
