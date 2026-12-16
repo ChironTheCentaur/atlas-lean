@@ -274,4 +274,197 @@ theorem integral_mul_eq_zero_of_veryWeak {g : ℂ → ℂ} (hq : IsBddPot q) (hu
 
 end Pairing
 
+/-! ### `ℂ ≃ ℝ²` -/
+
+section Bridge
+
+/-- The linear isometry `ℂ ≃ ℝ²`, `x + iy ↦ (x, y)` (coordinates in the basis `(1, i)`). -/
+def toR2 : ℂ ≃ₗᵢ[ℝ] R2 := Complex.orthonormalBasisOneI.repr
+
+theorem measurePreserving_toR2 : MeasurePreserving toR2 := toR2.measurePreserving
+
+theorem integral_comp_toR2 (f : R2 → ℂ) : ∫ z : ℂ, f (toR2 z) = ∫ x, f x :=
+  measurePreserving_toR2.integral_comp toR2.toHomeomorph.measurableEmbedding f
+
+theorem norm_toR2 (z : ℂ) : ‖toR2 z‖ = ‖z‖ := toR2.norm_map z
+
+theorem norm_toR2_symm (x : R2) : ‖toR2.symm x‖ = ‖x‖ := toR2.symm.norm_map x
+
+/-- **The Laplacian commutes with linear isometries:** `Δ (φ ∘ L) = (Δ φ) ∘ L`. -/
+theorem laplacian_comp_linearIsometryEquiv {E F : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (L : E ≃ₗᵢ[ℝ] F) (φ : F → ℂ) (x : E) :
+    Δ (φ ∘ L) x = Δ φ (L x) := by
+  set b := stdOrthonormalBasis ℝ E
+  rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis (φ ∘ L) b,
+    InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis φ (b.map L)]
+  simp only [OrthonormalBasis.map_apply]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have h := L.toContinuousLinearEquiv.iteratedFDerivWithin_comp_right φ uniqueDiffOn_univ
+    (mem_univ (L x)) 2
+  simp only [iteratedFDerivWithin_univ, preimage_univ] at h
+  have e : φ ∘ L = φ ∘ L.toContinuousLinearEquiv := rfl
+  rw [e, h, ContinuousMultilinearMap.compContinuousLinearMap_apply]
+  congr 1
+  funext j
+  fin_cases j <;> rfl
+
+end Bridge
+
+/-! ### Contrasts on `ℂ` as `L²` contrasts on `ℝ²` -/
+
+section Contrast
+
+variable {ρ : ℝ}
+
+/-- The scatterer `closedBall 0 ρ ⊆ ℝ²`. -/
+abbrev ballX (ρ : ℝ) : Set R2 := Metric.closedBall (0 : R2) ρ
+
+theorem measurableSet_ballX (ρ : ℝ) : MeasurableSet (ballX ρ) := measurableSet_closedBall
+
+theorem ballX_subset (ρ : ℝ) : ballX ρ ⊆ Metric.closedBall (0 : R2) ρ := subset_rfl
+
+/-- A contrast `η : ℂ → ℂ` as an element of `L²(closedBall 0 ρ)` in `ℝ²` (zero if not square
+integrable, which never happens for `C¹_c` contrasts). -/
+@[irreducible] def contrastLp (ρ : ℝ) (η : ℂ → ℂ) : Lp ℂ 2 (volX (ballX ρ)) :=
+  open Classical in if h : MemLp (η ∘ toR2.symm) 2 (volX (ballX ρ)) then h.toLp _ else 0
+
+theorem isC1c_exists_bound {η : ℂ → ℂ} (h : IsC1c ρ η) : ∃ B, ∀ z, ‖η z‖ ≤ B :=
+  h.contDiff.continuous.bounded_above_of_compact_support h.hasCompactSupport
+
+theorem isC1c_memLp {η : ℂ → ℂ} (h : IsC1c ρ η) : MemLp (η ∘ toR2.symm) 2 (volX (ballX ρ)) := by
+  have := isFiniteMeasure_volX (ballX_subset ρ)
+  obtain ⟨B, hB⟩ := isC1c_exists_bound h
+  exact MemLp.of_bound (h.contDiff.continuous.comp toR2.symm.continuous).aestronglyMeasurable B
+    (Eventually.of_forall fun x => hB _)
+
+theorem contrastLp_ae_eq {η : ℂ → ℂ} (h : IsC1c ρ η) :
+    (contrastLp ρ η : R2 → ℂ) =ᵐ[volX (ballX ρ)] η ∘ toR2.symm := by
+  rw [contrastLp]
+  split_ifs with h'
+  · exact MemLp.coeFn_toLp _
+  · exact absurd (isC1c_memLp h) h'
+
+theorem isC1c_eq_zero {η : ℂ → ℂ} (h : IsC1c ρ η) {z : ℂ} (hz : z ∉ disc ρ) : η z = 0 :=
+  image_eq_zero_of_notMem_tsupport fun h' => hz (h.tsupport_subset h')
+
+theorem isC1c_mono {η : ℂ → ℂ} (h : IsC1c ρ η) {ρ' : ℝ} (hρ : ρ ≤ ρ') : IsC1c ρ' η :=
+  ⟨h.contDiff, h.hasCompactSupport, h.tsupport_subset.trans (Metric.ball_subset_ball hρ)⟩
+
+theorem contrastLp_bdd {η : ℂ → ℂ} (h : IsC1c ρ η) {B : ℝ} (hB : ∀ z, ‖η z‖ ≤ B) :
+    ∀ᵐ y ∂volX (ballX ρ), ‖(contrastLp ρ η : R2 → ℂ) y‖ ≤ B := by
+  filter_upwards [contrastLp_ae_eq h] with y hy
+  rw [hy]; exact hB _
+
+theorem contrastLp_passive {η : ℂ → ℂ} (h : IsC1c ρ η) (hp : ∀ z, 0 ≤ (η z).im) :
+    ∀ᵐ y ∂volX (ballX ρ), 0 ≤ ((contrastLp ρ η : R2 → ℂ) y).im := by
+  filter_upwards [contrastLp_ae_eq h] with y hy
+  rw [hy]; exact hp _
+
+/-- On all of `ℝ²`, `1_X η_{L²} = η ∘ toR2⁻¹` a.e. (`η` vanishes off `D_ρ`). -/
+theorem indicator_contrastLp_ae_eq {η : ℂ → ℂ} (h : IsC1c ρ η) :
+    (ballX ρ).indicator (contrastLp ρ η : R2 → ℂ) =ᵐ[volume] η ∘ toR2.symm := by
+  filter_upwards [(ae_restrict_iff' (measurableSet_ballX ρ)).1 (contrastLp_ae_eq h)] with x hx
+  by_cases hxX : x ∈ ballX ρ
+  · rw [Set.indicator_of_mem hxX, hx hxX]
+  · rw [Set.indicator_of_notMem hxX, Function.comp_apply, isC1c_eq_zero h]
+    intro hd
+    apply hxX
+    have : ‖toR2.symm x‖ < ρ := by simpa using hd
+    rw [norm_toR2_symm] at this
+    simpa using this.le
+
+end Contrast
+
+/-! ### Dual Runge on `ℂ`: from plane-wave total fields to all weak solutions -/
+
+section Transfer
+
+variable {k ρ : ℝ} (hk : 0 < k)
+
+/-- Integrals of functions vanishing off `D_ρ` over `ℂ` and over `D_ρ` agree. -/
+theorem integral_μD_eq_integral {f : ℂ → ℂ} (hf : ∀ z, z ∉ disc ρ → f z = 0) :
+    ∫ z, f z ∂μD ρ = ∫ z, f z :=
+  setIntegral_eq_integral_of_forall_compl_eq_zero hf
+
+include hk in
+/-- **Dual Runge density, `ℂ` form.** Let `η ∈ C¹_c(D_ρ)` with `1 - V_k η` invertible on
+`L²(closedBall 0 ρ)`. If `g ∈ L²(closedBall 0 ρ)` is orthogonal to every plane-wave total field,
+then `∫_X g v = 0` for every `L²` distributional solution `v` of `(Δ + k²(1 + η)) v = 0` on the
+larger disc `D_{ρ+1}` (read in `ℝ²` through `toR2`). -/
+theorem integral_mul_weakSol_eq_zero (hρ : 0 < ρ) {η : ℂ → ℂ} (hη : IsC1c ρ η)
+    (hU : IsUnit (1 - lsOp2D hk (measurableSet_ballX ρ) (ballX_subset ρ) (contrastLp ρ η)))
+    (g : Lp ℂ 2 (volX (ballX ρ)))
+    (horth : ∀ d : R2, ‖d‖ = 1 → ∫ x in ballX ρ, g x * totalField2D hk (measurableSet_ballX ρ)
+      (ballX_subset ρ) (contrastLp ρ η) (incidentPlaneWave2D (ballX_subset ρ) k d) x = 0)
+    {v : ℂ → ℂ} (hv : IsWeakSol (ρ + 1) (helmholtzPot k η) v) :
+    ∫ x in ballX ρ, g x * v (toR2.symm x) = 0 := by
+  obtain ⟨B, hB⟩ := isC1c_exists_bound hη
+  obtain ⟨w, hw2, hw0, hweak⟩ := dualRunge2D hk (measurableSet_ballX ρ) (ballX_subset ρ) hρ.le (contrastLp_bdd hη hB)
+    hU g horth
+  set K : Set ℂ := Metric.closedBall 0 ρ
+  have hK : IsCompact K := isCompact_closedBall 0 ρ
+  have hKs : K ⊆ disc (ρ + 1) := Metric.closedBall_subset_ball (by linarith)
+  set gR : R2 → ℂ := (ballX ρ).indicator (g : R2 → ℂ)
+  have hgR : MemLp gR 2 := (memLp_indicator_iff_restrict (measurableSet_ballX ρ).nullMeasurableSet).2 (Lp.memLp g)
+  have hnotK : ∀ z, z ∉ K → toR2 z ∉ ballX ρ := fun z hz hzX => hz (by
+    rw [ballX, Metric.mem_closedBall, dist_zero_right, norm_toR2] at hzX
+    rwa [Metric.mem_closedBall, dist_zero_right])
+  have hwC0 : ∀ z, z ∉ K → (w ∘ toR2) z = 0 := fun z hz => by
+    refine hw0 _ ?_
+    rw [norm_toR2]
+    rw [Metric.mem_closedBall, dist_zero_right, not_le] at hz
+    exact hz
+  have hgC0 : ∀ z, z ∉ K → (gR ∘ toR2) z = 0 := fun z hz => by
+    simp [gR, Set.indicator_of_notMem (hnotK z hz)]
+  have hwC : MemLp (w ∘ toR2) 2 (μD (ρ + 1)) :=
+    (hw2.comp_measurePreserving measurePreserving_toR2).restrict _
+  have hgC : MemLp (gR ∘ toR2) 2 (μD (ρ + 1)) :=
+    (hgR.comp_measurePreserving measurePreserving_toR2).restrict _
+  have hηae : (fun z => (ballX ρ).indicator (contrastLp ρ η : R2 → ℂ) (toR2 z)) =ᵐ[volume] η := by
+    have h := measurePreserving_toR2.quasiMeasurePreserving.ae_eq_comp
+      (indicator_contrastLp_ae_eq hη)
+    filter_upwards [h] with z hz
+    simpa using hz
+  have hW : ∀ ψ : ℂ → ℂ, ContDiff ℝ (⊤ : ℕ∞) ψ → HasCompactSupport ψ →
+      tsupport ψ ⊆ disc (ρ + 1) →
+      ∫ z, (w ∘ toR2) z * (Δ ψ z + helmholtzPot k η z * ψ z) ∂μD (ρ + 1) =
+        -∫ z, (gR ∘ toR2) z * ψ z ∂μD (ρ + 1) := by
+    intro ψ hψ hψc _
+    set φ : R2 → ℂ := ψ ∘ toR2.symm
+    have hφ : ContDiff ℝ (⊤ : ℕ∞) φ := hψ.comp toR2.symm.contDiff
+    have hφc : HasCompactSupport φ := hψc.comp_homeomorph toR2.symm.toHomeomorph
+    have h := hweak φ hφ hφc
+    have hΔ : ∀ z, Δ φ (toR2 z) = Δ ψ z := fun z => by
+      rw [laplacian_comp_linearIsometryEquiv toR2.symm ψ (toR2 z)]
+      simp
+    have hφz : ∀ z, φ (toR2 z) = ψ z := fun z => by simp [φ]
+    rw [← integral_comp_toR2] at h
+    rw [integral_μD_eq_integral fun z hz => by
+          rw [hwC0 z fun h => hz (hKs h), zero_mul],
+      integral_μD_eq_integral fun z hz => by
+          rw [hgC0 z fun h => hz (hKs h), zero_mul]]
+    have hR : ∫ x in ballX ρ, g x * φ x = ∫ z, (gR ∘ toR2) z * ψ z := by
+      rw [← integral_indicator (measurableSet_ballX ρ), ← integral_comp_toR2]
+      refine integral_congr_ae (Eventually.of_forall fun z => ?_)
+      by_cases hz : toR2 z ∈ ballX ρ
+      · simp [gR, Set.indicator_of_mem hz, hφz]
+      · simp [gR, Set.indicator_of_notMem hz]
+    rw [hR] at h
+    rw [← h]
+    refine integral_congr_ae ?_
+    filter_upwards [hηae] with z hz
+    simp only [Function.comp_apply, hΔ, hφz, hz, helmholtzPot]
+  have h0 := integral_mul_eq_zero_of_veryWeak (isBddPot_helmholtzPot hη) hv hwC hgC hK hKs
+    hwC0 hgC0 hW
+  rw [integral_μD_eq_integral fun z hz => by
+      rw [hgC0 z fun h => hz (hKs h), mul_zero]] at h0
+  rw [← h0, ← integral_indicator (measurableSet_ballX ρ), ← integral_comp_toR2]
+  refine integral_congr_ae (Eventually.of_forall fun z => ?_)
+  by_cases hz : toR2 z ∈ ballX ρ
+  · simp [gR, Set.indicator_of_mem hz, mul_comm]
+  · simp [gR, Set.indicator_of_notMem hz]
+
+end Transfer
+
 end MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D
