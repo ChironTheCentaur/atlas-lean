@@ -42,11 +42,16 @@ far-field asymptotics come with an explicit remainder from a one-line kernel est
   `|u(x) - e^{ik|x|} |x|^{-1/2} A(x̂)| ≤ C(k,R) ‖s‖₁ |x|^{-3/2}` for `|x| ≥ 2R`, uniformly in `x̂`.
 * `tendsto_volumePotential2D_farField2D`: `√r e^{-ikr} u(rθ) → A(θ)` along each unit `θ`.
 * `integrable_green2D_mul`: the potential's integrand is integrable for `|x| ≥ 2R`.
+* `norm_hankelInt_le_rpow`, `norm_hankel0_le_rpow`: `‖H₀⁽¹⁾(r)‖ ≤ C_θ r^{-(1/2-θ)}` for all
+  `r > 0`, `0 ≤ θ < 1/2` (rung R5b: the singularity at `0` is integrable).
+* `norm_green2D_le_rpow`, `integrableOn_green2D_ball`: `Φ_k` is integrable on balls.
+* `integrable_green2D_mul_of_bounded`: for bounded measurable `s` with bounded support, the
+  volume potential's integrand is integrable at every `x ∈ ℝ²`.
 
 ## Not here (next rungs)
 
-The Bessel ODE / `(Δ + k²) Φ_k = -δ`, the logarithmic singularity at `0`, the identification of
-`Re H₀⁽¹⁾` with the power series `J₀`, the 2D Rellich lemma, Lippmann-Schwinger and Runge.
+The Bessel ODE / `(Δ + k²) Φ_k = -δ`, the exact logarithmic singularity at `0`, the
+identification of `Re H₀⁽¹⁾` with the power series `J₀`, the 2D Rellich lemma, Lippmann-Schwinger and Runge.
 -/
 
 set_option autoImplicit false
@@ -602,5 +607,142 @@ theorem tendsto_volumePotential2D_farField2D {k R : ℝ} (hk : 0 < k) (hR : 0 �
       ≤ Real.sqrt r * (farFieldConst2D k R / (r * Real.sqrt r) * ∫ y, ‖s y‖) :=
         mul_le_mul_of_nonneg_left hb hsr.le
     _ = M / r := by simp only [M]; field_simp
+
+/-! ### Small-argument bounds and local integrability (rung R5b) -/
+
+/-- On the closed right half-plane, `‖(1 + w)^{-1/2}‖ ≤ ‖w‖^{-θ}` for `0 ≤ θ ≤ 1/2`, `w ≠ 0`. -/
+theorem norm_one_add_cpow_neg_half_le_rpow {w : ℂ} (hw : 0 ≤ w.re) (hw0 : w ≠ 0) {θ : ℝ}
+    (hθ0 : 0 ≤ θ) (hθ : θ ≤ 1 / 2) : ‖(1 + w) ^ (-(1 / 2 : ℂ))‖ ≤ ‖w‖ ^ (-θ) := by
+  have hre : 1 ≤ (1 + w).re := by simp; linarith
+  have h1 : 1 ≤ ‖1 + w‖ := hre.trans (Complex.re_le_norm _)
+  have hne : (1 + w) ≠ 0 := by
+    intro h; rw [h] at h1; simp at h1; linarith
+  have hww : ‖w‖ ≤ ‖1 + w‖ := by
+    have e1 : ‖w‖ ^ 2 = w.re ^ 2 + w.im ^ 2 := by
+      rw [Complex.sq_norm, Complex.normSq_apply]; ring
+    have e2 : ‖1 + w‖ ^ 2 = (1 + w.re) ^ 2 + w.im ^ 2 := by
+      rw [Complex.sq_norm, Complex.normSq_apply]; simp; ring
+    nlinarith [norm_nonneg w, norm_nonneg (1 + w)]
+  have hc : (-(1 / 2 : ℂ)) = ((-(1 / 2) : ℝ) : ℂ) := by push_cast; ring
+  rw [hc, Complex.norm_cpow_of_ne_zero hne]
+  simp only [Complex.ofReal_re, Complex.ofReal_im, mul_zero, Real.exp_zero, div_one]
+  calc ‖1 + w‖ ^ (-(1 / 2) : ℝ) ≤ ‖1 + w‖ ^ (-θ) :=
+        Real.rpow_le_rpow_of_exponent_le h1 (by linarith)
+    _ ≤ ‖w‖ ^ (-θ) := Real.rpow_le_rpow_of_nonpos (norm_pos_iff.2 hw0) hww (by linarith)
+
+theorem norm_hankelKernel_le_rpow {z : ℂ} (hz : 0 ≤ z.im) (hz0 : z ≠ 0) {u : ℝ} (hu : 0 < u)
+    {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ : θ ≤ 1 / 2) :
+    ‖hankelKernel z u‖ ≤ (2 * ‖z‖) ^ θ * u ^ (-θ) := by
+  have hw0 : I * (u : ℂ) / (2 * z) ≠ 0 := by
+    have : (u : ℂ) ≠ 0 := by exact_mod_cast hu.ne'
+    exact div_ne_zero (mul_ne_zero Complex.I_ne_zero this) (mul_ne_zero two_ne_zero hz0)
+  have h := norm_one_add_cpow_neg_half_le_rpow (re_I_mul_div_nonneg hz hu.le) hw0 hθ0 hθ
+  have hn : ‖I * (u : ℂ) / (2 * z)‖ = u / (2 * ‖z‖) := by
+    rw [norm_div, norm_mul, norm_mul]; simp [Complex.norm_real, abs_of_pos hu]
+  rw [hankelKernel]
+  refine h.trans (le_of_eq ?_)
+  have hz' : 0 < ‖z‖ := norm_pos_iff.2 hz0
+  rw [hn, Real.div_rpow hu.le (by positivity), Real.rpow_neg hu.le,
+    Real.rpow_neg (by positivity : (0 : ℝ) ≤ 2 * ‖z‖)]
+  field_simp
+
+/-- **Small-argument bound** for Hankel's integral: `‖hankelInt z‖ ≤ (2|z|)^θ Γ(1/2 - θ)` for
+`0 ≤ θ < 1/2` on the closed upper half-plane. -/
+theorem norm_hankelInt_le_rpow {z : ℂ} (hz : 0 ≤ z.im) (hz0 : z ≠ 0) {θ : ℝ} (hθ0 : 0 ≤ θ)
+    (hθ : θ < 1 / 2) :
+    ‖hankelInt z‖ ≤ (2 * ‖z‖) ^ θ * Real.Gamma (1 / 2 - θ) := by
+  have hg : 0 < 1 / 2 - θ := by linarith
+  have hint : IntegrableOn (fun u => (2 * ‖z‖) ^ θ * (Real.exp (-u) * u ^ ((1 / 2 - θ) - 1)))
+      (Ioi 0) := (Real.GammaIntegral_convergent hg).const_mul _
+  rw [Real.Gamma_eq_integral hg, ← integral_const_mul]
+  refine norm_integral_le_of_norm_le hint
+    ((ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall fun u hu => ?_))
+  have hu' : (0 : ℝ) < u := hu
+  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hankelWeight_nonneg hu'.le)]
+  calc hankelWeight u * ‖hankelKernel z u‖ ≤ hankelWeight u * ((2 * ‖z‖) ^ θ * u ^ (-θ)) :=
+        mul_le_mul_of_nonneg_left (norm_hankelKernel_le_rpow hz hz0 hu' hθ0 hθ.le)
+          (hankelWeight_nonneg hu'.le)
+    _ = (2 * ‖z‖) ^ θ * (Real.exp (-u) * u ^ ((1 / 2 - θ) - 1)) := by
+        rw [hankelWeight, show (1 / 2 - θ) - 1 = ((1 / 2 : ℝ) - 1) + -θ by ring,
+          Real.rpow_add hu']
+        ring
+
+theorem hankel0_zero : hankel0 0 = 0 := by simp [hankel0, hankelLead]
+
+/-- The constant of `norm_hankel0_le_rpow`. -/
+noncomputable def hankelSmallConst (θ : ℝ) : ℝ :=
+  Real.sqrt (2 / Real.pi) * 2 ^ θ * Real.Gamma (1 / 2 - θ) / Real.sqrt Real.pi
+
+theorem hankelSmallConst_nonneg {θ : ℝ} (hθ : θ < 1 / 2) : 0 ≤ hankelSmallConst θ := by
+  unfold hankelSmallConst
+  have := Real.Gamma_pos_of_pos (by linarith : (0 : ℝ) < 1 / 2 - θ)
+  positivity
+
+/-- **Global power bound for `H₀⁽¹⁾`**: `‖H₀⁽¹⁾(r)‖ ≤ C_θ r^{-(1/2 - θ)}` for every `r > 0`
+and `0 ≤ θ < 1/2`; with `θ` close to `1/2` this is the integrable singularity at `0`. -/
+theorem norm_hankel0_le_rpow {r : ℝ} (hr : 0 < r) {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ : θ < 1 / 2) :
+    ‖hankel0 r‖ ≤ hankelSmallConst θ * r ^ (-(1 / 2 - θ)) := by
+  have hpi : 0 < Real.sqrt Real.pi := Real.sqrt_pos.2 Real.pi_pos
+  have hb := norm_hankelInt_le_rpow (z := (r : ℂ)) (by simp)
+    (by exact_mod_cast hr.ne') hθ0 hθ
+  rw [Complex.norm_real, Real.norm_of_nonneg hr.le] at hb
+  rw [hankel0, norm_div, norm_mul, norm_hankelLead, Complex.norm_real,
+    Real.norm_of_nonneg hpi.le]
+  have hs : Real.sqrt (2 / (Real.pi * r)) = Real.sqrt (2 / Real.pi) * r ^ (-(1 / 2 : ℝ)) := by
+    rw [show 2 / (Real.pi * r) = 2 / Real.pi / r by field_simp, Real.sqrt_div (by positivity),
+      Real.sqrt_eq_rpow r, Real.rpow_neg hr.le, div_eq_mul_inv]
+  have hp : r ^ (-(1 / 2 : ℝ)) * r ^ θ = r ^ (-(1 / 2 - θ)) := by
+    rw [← Real.rpow_add hr]; ring_nf
+  calc Real.sqrt (2 / (Real.pi * r)) * ‖hankelInt ↑r‖ / Real.sqrt Real.pi
+      ≤ Real.sqrt (2 / (Real.pi * r)) * ((2 * r) ^ θ * Real.Gamma (1 / 2 - θ)) /
+          Real.sqrt Real.pi := by
+        gcongr
+    _ = hankelSmallConst θ * r ^ (-(1 / 2 - θ)) := by
+        rw [hs, Real.mul_rpow (by norm_num) hr.le, ← hp, hankelSmallConst]; ring
+
+/-- `‖Φ_k(x)‖ ≤ (1/4) C_{1/4} k^{-1/4} |x|^{-1/4}` on all of `ℝ²` (also at `x = 0`). -/
+theorem norm_green2D_le_rpow {k : ℝ} (hk : 0 < k) (x : R2) :
+    ‖green2D k x‖ ≤ 1 / 4 * hankelSmallConst (1 / 4) * k ^ (-(1 / 4 : ℝ)) *
+      ‖x‖ ^ (-(1 / 4 : ℝ)) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp [green2D, hankel0_zero]
+  have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
+  rw [green2D, norm_mul, show ‖I / 4‖ = 1 / 4 by simp]
+  have h := norm_hankel0_le_rpow (mul_pos hk hx') (θ := 1 / 4) (by norm_num) (by norm_num)
+  rw [show -(1 / 2 - 1 / 4 : ℝ) = -(1 / 4) by norm_num, Real.mul_rpow hk.le hx'.le] at h
+  calc 1 / 4 * ‖hankel0 (k * ‖x‖)‖
+      ≤ 1 / 4 * (hankelSmallConst (1 / 4) * (k ^ (-(1 / 4 : ℝ)) * ‖x‖ ^ (-(1 / 4 : ℝ)))) := by
+        gcongr
+    _ = _ := by ring
+
+/-- `Φ_k` is integrable on every ball centred at the origin. -/
+theorem integrableOn_green2D_ball {k : ℝ} (hk : 0 < k) (ρ : ℝ) :
+    IntegrableOn (green2D k) (Metric.ball 0 ρ) := by
+  refine integrableOn_ball_of_norm_le_rpow (by simp) (α := 1 / 4)
+    (C := 1 / 4 * hankelSmallConst (1 / 4) * k ^ (-(1 / 4 : ℝ))) (by simp; norm_num)
+    (Eventually.of_forall fun x => (norm_green2D_le_rpow hk x).trans (le_of_eq (by ring)))
+    (measurable_green2D k).aestronglyMeasurable
+
+/-- **The 2D volume potential is defined everywhere** for bounded sources with bounded
+support: `y ↦ Φ_k(x - y) s(y)` is integrable for every `x ∈ ℝ²`. -/
+theorem integrable_green2D_mul_of_bounded {k : ℝ} (hk : 0 < k) {s : R2 → ℂ}
+    (hs : AEStronglyMeasurable s) {M R : ℝ} (hM : ∀ y, ‖s y‖ ≤ M)
+    (hsupp : ∀ y : R2, R < ‖y‖ → s y = 0) (x : R2) :
+    Integrable (fun y => green2D k (x - y) * s y) := by
+  set g := (Metric.ball (0 : R2) (‖x‖ + R + 1)).indicator (green2D k)
+  have hg : Integrable g := (integrableOn_green2D_ball hk _).integrable_indicator
+    measurableSet_ball
+  refine ((hg.comp_sub_left x).norm.const_mul M).mono'
+    (((measurable_green2D k).comp (measurable_const.sub measurable_id)).aestronglyMeasurable.mul
+      hs) (Eventually.of_forall fun y => ?_)
+  by_cases hy : ‖y‖ ≤ R
+  · have hmem : x - y ∈ Metric.ball (0 : R2) (‖x‖ + R + 1) := by
+      rw [mem_ball_zero_iff]
+      linarith [norm_sub_le x y]
+    simp only [g, Set.indicator_of_mem hmem, norm_mul]
+    rw [mul_comm]
+    exact mul_le_mul_of_nonneg_right (hM y) (norm_nonneg _)
+  · simp [hsupp y (not_le.1 hy)]
+    exact mul_nonneg ((norm_nonneg _).trans (hM y)) (norm_nonneg _)
 
 end MathlibExt.Analysis.Scattering.HankelGreen2D

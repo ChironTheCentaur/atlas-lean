@@ -179,4 +179,68 @@ info: 'MathlibExt.Analysis.Scattering.HankelGreen2D.tendsto_volumePotential2D_fa
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.HankelGreen2D.tendsto_volumePotential2D_farField2D
 
+/--
+info: 'MathlibExt.Analysis.Scattering.HankelGreen2D.norm_one_add_cpow_neg_half_le_rpow' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.HankelGreen2D.norm_one_add_cpow_neg_half_le_rpow
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HankelGreen2D.norm_hankelKernel_le_rpow' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.HankelGreen2D.norm_hankelKernel_le_rpow
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HankelGreen2D.norm_hankelInt_le_rpow' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.HankelGreen2D.norm_hankelInt_le_rpow
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HankelGreen2D.norm_hankel0_le_rpow' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.HankelGreen2D.norm_hankel0_le_rpow
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HankelGreen2D.norm_green2D_le_rpow' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.HankelGreen2D.norm_green2D_le_rpow
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HankelGreen2D.integrableOn_green2D_ball' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.HankelGreen2D.integrableOn_green2D_ball
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HankelGreen2D.integrable_green2D_mul_of_bounded' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.HankelGreen2D.integrable_green2D_mul_of_bounded
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HankelGreen2D.hankel0_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.HankelGreen2D.hankel0_zero
+
 end MathlibExtTest.Analysis.Scattering.HankelGreen2D
