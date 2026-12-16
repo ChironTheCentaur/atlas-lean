@@ -16,7 +16,8 @@ into orthogonality relations (the 2D analogue of the 3D link-2 route of atlas-le
 
 ## Main results
 
-* `integral_mul_greenX_comm`: `∫_X p (G q) = ∫_X q (G p)` for `p, q ∈ L²(X)`, `G q = ∫_X Φ_k(· - y) q(y) dy`
+* `integral_mul_greenX_comm`: `∫_X p (G q) = ∫_X q (G p)` for `p, q ∈ L²(X)`,
+  `G q = ∫_X Φ_k(· - y) q(y) dy`
   (Fubini with the `L²` bound of `Φ_k` on balls).
 * `pair_lsOp2D_comm`, `pair_inverse_comm`: `V` and `T` are symmetric for the bilinear form
   `⟨a, b⟩_η = ∫_X η a b` (bounded `η`).
@@ -195,7 +196,8 @@ theorem lsOp2D_ae_eq_greenX (η f : Lp ℂ 2 (volX X)) :
   exact integral_congr_ae (Eventually.of_forall fun y => by simp only; ring)
 
 include hk hX hXsub in
-/-- **Cross symmetry:** `⟨a, V_{η'} f⟩_η = ⟨f, V_η a⟩_{η'}` (Fubini and `Φ_k(x - y) = Φ_k(y - x)`). -/
+/-- **Cross symmetry:** `⟨a, V_{η'} f⟩_η = ⟨f, V_η a⟩_{η'}`
+(Fubini and `Φ_k(x - y) = Φ_k(y - x)`). -/
 theorem pairL_lsOp2D_cross {η η' : Lp ℂ 2 (volX X)} {B B' : ℝ}
     (hB : ∀ᵐ y ∂volX X, ‖(η : R2 → ℂ) y‖ ≤ B) (hB' : ∀ᵐ y ∂volX X, ‖(η' : R2 → ℂ) y‖ ≤ B')
     (a f : Lp ℂ 2 (volX X)) :

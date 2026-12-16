@@ -108,7 +108,8 @@ theorem integral_mul_mollify_weak_eq (hq : IsBddPot q) (hu : IsWeakSol ρ q u)
     congr 1
     by_cases hxK : x ∈ Metric.cthickening ε K
     · have hψ := isTest_moll_sub hε x (hεs x hxK)
-      have hW' := hW (fun z => moll ε hε (z - x)) ((contDiff_moll_top hε).comp (contDiff_id.sub contDiff_const))
+      have hW' := hW (fun z => moll ε hε (z - x))
+        ((contDiff_moll_top hε).comp (contDiff_id.sub contDiff_const))
         hψ.hasCompactSupport hψ.tsupport_subset
       have e1 : ∀ y, Δ (fun z => moll ε hε (z - x)) y = L (x - y) := fun y => by
         rw [laplacian_comp_sub, ← laplacian_moll_neg hε, neg_sub]
@@ -400,13 +401,15 @@ theorem integral_mul_weakSol_eq_zero (hρ : 0 < ρ) {η : ℂ → ℂ} (hη : Is
     {v : ℂ → ℂ} (hv : IsWeakSol (ρ + 1) (helmholtzPot k η) v) :
     ∫ x in ballX ρ, g x * v (toR2.symm x) = 0 := by
   obtain ⟨B, hB⟩ := isC1c_exists_bound hη
-  obtain ⟨w, hw2, hw0, hweak⟩ := dualRunge2D hk (measurableSet_ballX ρ) (ballX_subset ρ) hρ.le (contrastLp_bdd hη hB)
+  obtain ⟨w, hw2, hw0, hweak⟩ := dualRunge2D hk (measurableSet_ballX ρ) (ballX_subset ρ) hρ.le
+    (contrastLp_bdd hη hB)
     hU g horth
   set K : Set ℂ := Metric.closedBall 0 ρ
   have hK : IsCompact K := isCompact_closedBall 0 ρ
   have hKs : K ⊆ disc (ρ + 1) := Metric.closedBall_subset_ball (by linarith)
   set gR : R2 → ℂ := (ballX ρ).indicator (g : R2 → ℂ)
-  have hgR : MemLp gR 2 := (memLp_indicator_iff_restrict (measurableSet_ballX ρ).nullMeasurableSet).2 (Lp.memLp g)
+  have hgR : MemLp gR 2 :=
+    (memLp_indicator_iff_restrict (measurableSet_ballX ρ).nullMeasurableSet).2 (Lp.memLp g)
   have hnotK : ∀ z, z ∉ K → toR2 z ∉ ballX ρ := fun z hz hzX => hz (by
     rw [ballX, Metric.mem_closedBall, dist_zero_right, norm_toR2] at hzX
     rwa [Metric.mem_closedBall, dist_zero_right])
@@ -466,5 +469,179 @@ theorem integral_mul_weakSol_eq_zero (hρ : 0 < ρ) {η : ℂ → ℂ} (hη : Is
   · simp [gR, Set.indicator_of_notMem hz]
 
 end Transfer
+
+/-! ### The 2D far-field uniqueness theorem -/
+
+section Uniqueness
+
+variable {k ρ : ℝ} (hk : 0 < k)
+
+theorem memLp_bdd_mul {μ : Measure R2} {f a : R2 → ℂ} (hf : AEStronglyMeasurable f μ) {C : ℝ}
+    (hC : ∀ x, ‖f x‖ ≤ C) (ha : MemLp a 2 μ) : MemLp (fun x => f x * a x) 2 μ := by
+  refine ha.of_le_mul (c := C) (hf.mul ha.aestronglyMeasurable) (Eventually.of_forall fun x => ?_)
+  rw [norm_mul]
+  exact mul_le_mul_of_nonneg_right (hC x) (norm_nonneg _)
+
+/-- A weak solution on `D_{ρ+1}`, read in `ℝ²`, is square integrable on `closedBall 0 ρ`. -/
+theorem memLp_weakSol_comp {V v : ℂ → ℂ} (hv : IsWeakSol (ρ + 1) V v) :
+    MemLp (v ∘ toR2.symm) 2 (volX (ballX ρ)) := by
+  have hmp := (toR2.symm.measurePreserving).restrict_preimage
+    (Metric.isOpen_ball (x := (0 : ℂ)) (ε := ρ + 1)).measurableSet
+  have h := hv.1.comp_measurePreserving hmp
+  refine h.mono_measure (Measure.restrict_mono (fun x hx => ?_) le_rfl)
+  have hx' : ‖x‖ ≤ ρ := by simpa [ballX] using hx
+  change toR2.symm x ∈ Metric.ball (0 : ℂ) (ρ + 1)
+  rw [Metric.mem_ball, dist_zero_right, norm_toR2_symm]
+  linarith
+
+include hk in
+/-- **Orthogonality for all weak solutions.** Under the hypotheses of the far-field theorem,
+`∫_{closedBall 0 ρ} (η₁ - η₂) v₁ v₂ = 0` for every pair of `L²` distributional solutions of
+`(Δ + k²(1 + ηⱼ)) vⱼ = 0` on `D_{ρ+1}` (read in `ℝ²`). -/
+theorem integral_sub_mul_weakSol_eq_zero (hρ : 0 < ρ) {η₁ η₂ : ℂ → ℂ} (h₁ : IsC1c ρ η₁)
+    (h₂ : IsC1c ρ η₂)
+    (hU₁ : IsUnit (1 - lsOp2D hk (measurableSet_ballX ρ) (ballX_subset ρ) (contrastLp ρ η₁)))
+    (hU₂ : IsUnit (1 - lsOp2D hk (measurableSet_ballX ρ) (ballX_subset ρ) (contrastLp ρ η₂)))
+    (hff : ∀ θ θ' : R2, ‖θ‖ = 1 → ‖θ'‖ = 1 →
+      lsFarField2D k (contrastLp ρ η₁) (totalField2D hk (measurableSet_ballX ρ) (ballX_subset ρ)
+        (contrastLp ρ η₁) (incidentPlaneWave2D (ballX_subset ρ) k θ)) θ' =
+      lsFarField2D k (contrastLp ρ η₂) (totalField2D hk (measurableSet_ballX ρ) (ballX_subset ρ)
+        (contrastLp ρ η₂) (incidentPlaneWave2D (ballX_subset ρ) k θ)) θ')
+    {v₁ v₂ : ℂ → ℂ} (hv₁ : IsWeakSol (ρ + 1) (helmholtzPot k η₁) v₁)
+    (hv₂ : IsWeakSol (ρ + 1) (helmholtzPot k η₂) v₂) :
+    ∫ x in ballX ρ, (η₁ (toR2.symm x) - η₂ (toR2.symm x)) * v₁ (toR2.symm x) *
+      v₂ (toR2.symm x) = 0 := by
+  have hX := measurableSet_ballX ρ
+  have hXsub := ballX_subset ρ
+  set T₁ := totalField2D hk hX hXsub (contrastLp ρ η₁)
+  set T₂ := totalField2D hk hX hXsub (contrastLp ρ η₂)
+  set inc := incidentPlaneWave2D hXsub k
+  obtain ⟨B₁, hB₁⟩ := isC1c_exists_bound h₁
+  obtain ⟨B₂, hB₂⟩ := isC1c_exists_bound h₂
+  set δ : R2 → ℂ := fun x => η₁ (toR2.symm x) - η₂ (toR2.symm x) with hδ_def
+  have hδm : ∀ {μ : Measure R2}, AEStronglyMeasurable δ μ := fun {μ} =>
+    ((h₁.contDiff.continuous.comp toR2.symm.continuous).sub
+      (h₂.contDiff.continuous.comp toR2.symm.continuous)).aestronglyMeasurable
+  have hδC : ∀ x, ‖δ x‖ ≤ B₁ + B₂ := fun x => (norm_sub_le _ _).trans (add_le_add (hB₁ _) (hB₂ _))
+  have hδae : ∀ᵐ x ∂volX (ballX ρ),
+      (contrastLp ρ η₁ : R2 → ℂ) x - (contrastLp ρ η₂ : R2 → ℂ) x = δ x := by
+    filter_upwards [contrastLp_ae_eq h₁, contrastLp_ae_eq h₂] with x e1 e2
+    rw [e1, e2]; rfl
+  have hort := fun {θ d : R2} (hθ : ‖θ‖ = 1) (hd : ‖d‖ = 1) =>
+    integral_sub_mul_totalField_eq_zero hk hX hXsub (contrastLp_bdd h₁ hB₁)
+      (contrastLp_bdd h₂ hB₂) hU₁ hU₂ hff hθ hd
+  -- step 1: orthogonality of `δ u₂(·, d)` to all `η₁`-solutions
+  have stepA : ∀ d : R2, ‖d‖ = 1 → ∀ {v : ℂ → ℂ}, IsWeakSol (ρ + 1) (helmholtzPot k η₁) v →
+      ∫ x in ballX ρ, δ x * T₂ (inc d) x * v (toR2.symm x) = 0 := by
+    intro d hd v hv
+    have hm := memLp_bdd_mul (μ := volX (ballX ρ)) hδm hδC (Lp.memLp (T₂ (inc d)))
+    have horth : ∀ θ : R2, ‖θ‖ = 1 →
+        ∫ x in ballX ρ, hm.toLp _ x * T₁ (inc θ) x = 0 := by
+      intro θ hθ
+      rw [← hort hθ hd]
+      refine integral_congr_ae ?_
+      filter_upwards [hm.coeFn_toLp, hδae] with x e1 e2
+      rw [e1, ← e2]; ring
+    have h := integral_mul_weakSol_eq_zero hk hρ h₁ hU₁ (hm.toLp _) horth hv
+    rw [← h]
+    refine integral_congr_ae ?_
+    filter_upwards [hm.coeFn_toLp] with x e1
+    rw [e1]
+  -- step 2: orthogonality of `δ v₁` to all `η₂`-solutions
+  have hm := memLp_bdd_mul (μ := volX (ballX ρ)) hδm hδC (memLp_weakSol_comp hv₁)
+  have horth : ∀ d : R2, ‖d‖ = 1 → ∫ x in ballX ρ, hm.toLp _ x * T₂ (inc d) x = 0 := by
+    intro d hd
+    rw [← stepA d hd hv₁]
+    refine integral_congr_ae ?_
+    filter_upwards [hm.coeFn_toLp] with x e1
+    rw [e1]; simp only [Function.comp_apply]; ring
+  have h := integral_mul_weakSol_eq_zero hk hρ h₂ hU₂ (hm.toLp _) horth hv₂
+  rw [← h]
+  refine integral_congr_ae ?_
+  filter_upwards [hm.coeFn_toLp] with x e1
+  rw [e1]; simp only [Function.comp_apply, hδ_def]
+
+include hk in
+/-- **2D diffraction-tomography uniqueness from plane-wave far fields (non-resonant form).** Let
+`k > 0`, `ρ > 0`, and let `η₁, η₂ ∈ C¹_c(D_ρ)` be complex contrasts with `1 - V_k ηⱼ` invertible on
+`L²(closedBall 0 ρ)`. If the far fields of the plane-wave total fields agree,
+`A₁(θ', θ) = A₂(θ', θ)` for all `θ, θ' ∈ S¹`, then `η₁ = η₂`. -/
+theorem planeWave_farField_uniqueness2D_of_isUnit (hρ : 0 < ρ) {η₁ η₂ : ℂ → ℂ}
+    (h₁ : IsC1c ρ η₁) (h₂ : IsC1c ρ η₂)
+    (hU₁ : IsUnit (1 - lsOp2D hk (measurableSet_ballX ρ) (ballX_subset ρ) (contrastLp ρ η₁)))
+    (hU₂ : IsUnit (1 - lsOp2D hk (measurableSet_ballX ρ) (ballX_subset ρ) (contrastLp ρ η₂)))
+    (hff : ∀ θ θ' : R2, ‖θ‖ = 1 → ‖θ'‖ = 1 →
+      lsFarField2D k (contrastLp ρ η₁) (totalField2D hk (measurableSet_ballX ρ) (ballX_subset ρ)
+        (contrastLp ρ η₁) (incidentPlaneWave2D (ballX_subset ρ) k θ)) θ' =
+      lsFarField2D k (contrastLp ρ η₂) (totalField2D hk (measurableSet_ballX ρ) (ballX_subset ρ)
+        (contrastLp ρ η₂) (incidentPlaneWave2D (ballX_subset ρ) k θ)) θ') :
+    η₁ = η₂ := by
+  have hρ1 : 0 < ρ + 1 := by linarith
+  have h₁' := isC1c_mono h₁ (le_of_lt (lt_add_one ρ))
+  have h₂' := isC1c_mono h₂ (le_of_lt (lt_add_one ρ))
+  have hρR : ρ + 1 ≤ ρ + 1 + 2 := by linarith
+  have hdiff : ∀ z, cutPot (ρ + 1) hρ1 k η₁ z - cutPot (ρ + 1) hρ1 k η₂ z =
+      ((k : ℂ) ^ 2) * (η₁ z - η₂ z) := fun z => by
+    by_cases hz : z ∈ disc (ρ + 1)
+    · rw [cutPot_eq hρ1 k η₁ hz, cutPot_eq hρ1 k η₂ hz, helmholtzPot, helmholtzPot]; ring
+    · have hz' : z ∉ disc ρ := fun h => hz (Metric.ball_subset_ball (by linarith) h)
+      simp [cutPot, helmholtzPot, isC1c_eq_zero h₁ hz', isC1c_eq_zero h₂ hz']
+  have hV := bukhgeim_uniqueness (by linarith) (isC1c_cutPot hρ1 k h₁') (isC1c_cutPot hρ1 k h₂')
+    fun u₁ u₂ hu₁ hu₂ => by
+      have hu₁' := isWeakSol_restrict hρR hu₁ fun z hz => cutPot_eq hρ1 k η₁ hz
+      have hu₂' := isWeakSol_restrict hρR hu₂ fun z hz => cutPot_eq hρ1 k η₂ hz
+      have h0 := integral_sub_mul_weakSol_eq_zero hk hρ h₁ h₂ hU₁ hU₂ hff hu₁' hu₂'
+      have hvan : ∀ z, z ∉ disc ρ → (cutPot (ρ + 1) hρ1 k η₁ z - cutPot (ρ + 1) hρ1 k η₂ z) *
+          u₁ z * u₂ z = 0 := fun z hz => by
+        rw [hdiff, isC1c_eq_zero h₁ hz, isC1c_eq_zero h₂ hz]; ring
+      rw [integral_μD_eq_integral fun z hz => hvan z fun h =>
+          hz (Metric.ball_subset_ball (by linarith) h)]
+      simp_rw [hdiff]
+      rw [← integral_indicator (measurableSet_ballX ρ), ← integral_comp_toR2] at h0
+      have e : ∫ z, (k : ℂ) ^ 2 * (η₁ z - η₂ z) * u₁ z * u₂ z =
+          (k : ℂ) ^ 2 * ∫ z, (ballX ρ).indicator (fun x => (η₁ (toR2.symm x) - η₂ (toR2.symm x)) *
+            u₁ (toR2.symm x) * u₂ (toR2.symm x)) (toR2 z) := by
+        rw [← integral_const_mul]
+        refine integral_congr_ae (Eventually.of_forall fun z => ?_)
+        by_cases hz : toR2 z ∈ ballX ρ
+        · simp only [Set.indicator_of_mem hz, LinearIsometryEquiv.symm_apply_apply]; ring
+        · have hz' : z ∉ disc ρ := fun h => hz (by
+            rw [Metric.mem_ball, dist_zero_right] at h
+            rw [ballX, Metric.mem_closedBall, dist_zero_right, norm_toR2]
+            exact h.le)
+          simp [Set.indicator_of_notMem hz, isC1c_eq_zero h₁ hz', isC1c_eq_zero h₂ hz']
+      rw [e, h0, mul_zero]
+  funext z
+  by_cases hz : z ∈ disc (ρ + 1)
+  · have h := congrFun hV z
+    rw [cutPot_eq hρ1 k η₁ hz, cutPot_eq hρ1 k η₂ hz, helmholtzPot, helmholtzPot] at h
+    have hk2 : (k : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (Complex.ofReal_ne_zero.2 hk.ne')
+    exact add_left_cancel (mul_left_cancel₀ hk2 h)
+  · rw [isC1c_eq_zero h₁' hz, isC1c_eq_zero h₂' hz]
+
+include hk in
+/-- **2D diffraction-tomography uniqueness from plane-wave far fields (DT link 5, T5b).** Let
+`k > 0`, `ρ > 0`, and let `η₁, η₂ ∈ C¹_c(D_ρ)` be passive contrasts (`Im ηⱼ ≥ 0`). If the far
+fields of the plane-wave total fields at the single wavenumber `k` agree,
+`A₁(θ', θ) = A₂(θ', θ)` for all incident directions `θ ∈ S¹` and observation directions
+`θ' ∈ S¹`, then `η₁ = η₂`. No other hypothesis: forward invertibility at every `k > 0` comes from
+the passive energy identity (`isUnit_one_sub_lsOp2D_of_passive`). -/
+theorem planeWave_farField_uniqueness2D (hρ : 0 < ρ) {η₁ η₂ : ℂ → ℂ}
+    (h₁ : IsC1c ρ η₁) (h₂ : IsC1c ρ η₂) (hp₁ : ∀ z, 0 ≤ (η₁ z).im) (hp₂ : ∀ z, 0 ≤ (η₂ z).im)
+    (hff : ∀ θ θ' : R2, ‖θ‖ = 1 → ‖θ'‖ = 1 →
+      lsFarField2D k (contrastLp ρ η₁) (totalField2D hk (measurableSet_ballX ρ) (ballX_subset ρ)
+        (contrastLp ρ η₁) (incidentPlaneWave2D (ballX_subset ρ) k θ)) θ' =
+      lsFarField2D k (contrastLp ρ η₂) (totalField2D hk (measurableSet_ballX ρ) (ballX_subset ρ)
+        (contrastLp ρ η₂) (incidentPlaneWave2D (ballX_subset ρ) k θ)) θ') :
+    η₁ = η₂ := by
+  obtain ⟨B₁, hB₁⟩ := isC1c_exists_bound h₁
+  obtain ⟨B₂, hB₂⟩ := isC1c_exists_bound h₂
+  exact planeWave_farField_uniqueness2D_of_isUnit hk hρ h₁ h₂
+    (PassiveNonResonance2D.isUnit_one_sub_lsOp2D_of_passive hk (measurableSet_ballX ρ)
+      (ballX_subset ρ) hρ.le _ (contrastLp_bdd h₁ hB₁) (contrastLp_passive h₁ hp₁))
+    (PassiveNonResonance2D.isUnit_one_sub_lsOp2D_of_passive hk (measurableSet_ballX ρ)
+      (ballX_subset ρ) hρ.le _ (contrastLp_bdd h₂ hB₂) (contrastLp_passive h₂ hp₂)) hff
+
+end Uniqueness
 
 end MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D
