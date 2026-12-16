@@ -281,16 +281,20 @@ theorem ldlPivots_of_borderCount (f : ℕ → ℕ → ℤ) (a : ℤ) (e n : ℕ)
     have hq := ipos_iff Q
     have hdd := ipos_iff s.d
     rcases lt_or_gt_of_ne hQ0 with hq0 | hq0 <;> rcases lt_or_gt_of_ne hd with hd0 | hd0
-    · have h1 : ipos Q = false := by cases h' : ipos Q; rfl; exact absurd (hq.mp h') (by omega)
-      have h2 : ipos s.d = false := by cases h' : ipos s.d; rfl; exact absurd (hdd.mp h') (by omega)
+    · have h1 : ipos Q = false := Bool.eq_false_iff.mpr fun h' => by
+        have := hq.mp h'; omega
+      have h2 : ipos s.d = false := Bool.eq_false_iff.mpr fun h' => by
+        have := hdd.mp h'; omega
       rw [h1, h2]
       simp only [iff_true]
       exact div_pos_of_neg_of_neg (by exact_mod_cast hq0) (by exact_mod_cast hd0)
-    · have h1 : ipos Q = false := by cases h' : ipos Q; rfl; exact absurd (hq.mp h') (by omega)
+    · have h1 : ipos Q = false := Bool.eq_false_iff.mpr fun h' => by
+        have := hq.mp h'; omega
       rw [h1, (hdd.mpr hd0)]
       simp only [Bool.false_eq_true, iff_false, not_lt]
       exact (div_neg_of_neg_of_pos (by exact_mod_cast hq0) (by exact_mod_cast hd0)).le
-    · have h2 : ipos s.d = false := by cases h' : ipos s.d; rfl; exact absurd (hdd.mp h') (by omega)
+    · have h2 : ipos s.d = false := Bool.eq_false_iff.mpr fun h' => by
+        have := hdd.mp h'; omega
       rw [hq.mpr hq0, h2]
       simp only [Bool.true_eq_false, iff_false, not_lt]
       exact (div_neg_of_pos_of_neg (by exact_mod_cast hq0) (by exact_mod_cast hd0)).le
@@ -482,7 +486,8 @@ theorem chain_sound (f : ℕ → ℕ → ℤ) (a : ℤ) (e N : ℕ)
 /-! ### The matrices of the search -/
 
 /-- The entries of a `12 × 12` matrix as a function on `ℕ` (indices taken mod `12`). -/
-def ent (P : M12) (i j : ℕ) : ℤ := P ⟨i % 12, Nat.mod_lt _ (by norm_num)⟩ ⟨j % 12, Nat.mod_lt _ (by norm_num)⟩
+def ent (P : M12) (i j : ℕ) : ℤ :=
+  P ⟨i % 12, Nat.mod_lt _ (by norm_num)⟩ ⟨j % 12, Nat.mod_lt _ (by norm_num)⟩
 
 theorem extZ_symm (P : M12) (kk : Fin 12) (r : Fin 12 → ℤ)
     (hP : ∀ i j : Fin 12, i.val < kk.val → j.val < kk.val → P i j = P j i) (i j : Fin 12) :
@@ -505,7 +510,8 @@ theorem countAbove_of_borderCount (P : M12) (kk : Fin 12) {m : ℕ} (hm : m < kk
     - ((a : ℚ) / 2 ^ e) • (1 : Matrix (Fin (m + 2)) (Fin (m + 2)) ℚ) with hSdef
   have hkk : ∀ x : ℕ, x ≤ m → (⟨x % 12, Nat.mod_lt _ (by norm_num)⟩ : Fin 12).val < kk.val :=
     fun x hx => by simp only; rw [Nat.mod_eq_of_lt (by omega)]; omega
-  have hpre : ∀ x : Fin (m + 1), pre m kk (Fin.castSucc x) = ⟨x.val % 12, Nat.mod_lt _ (by norm_num)⟩ :=
+  have hpre : ∀ x : Fin (m + 1),
+      pre m kk (Fin.castSucc x) = ⟨x.val % 12, Nat.mod_lt _ (by norm_num)⟩ :=
     fun x => by simp [pre, Nat.lt_succ_iff.mp x.isLt]
   have hlast : pre m kk (Fin.last (m + 1)) = kk := by simp [pre]
   have hS : ∀ i j, S i j = S j i := by
@@ -746,7 +752,8 @@ theorem endCert_of_endChk (P : M12) (kk : Fin 12) {m : ℕ} (hm : m < kk.val)
     (ρ : List ℤ) (hρ : ρ.length = m + 1)
     (hP : ∀ i j : Fin 12, i.val < kk.val → j.val < kk.val → P i j = P j i)
     (grid : List (ℤ × ℕ)) (x : CEnd) (h : endChk (gridChains P kk.val grid) m ρ x = true) :
-    EndCert (blockZ (extZ P kk (vecOfList ρ)) (pre m kk)) (resolve (gridChains P kk.val grid) x) := by
+    EndCert (blockZ (extZ P kk (vecOfList ρ)) (pre m kk))
+      (resolve (gridChains P kk.val grid) x) := by
   unfold endChk at h
   unfold resolve
   rcases hg : (gridChains P kk.val grid)[x.2.2]? with _ | ⟨a, e, ch⟩
