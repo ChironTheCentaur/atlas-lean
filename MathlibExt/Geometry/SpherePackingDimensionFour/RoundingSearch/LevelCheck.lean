@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-public import MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.EnclosureCheck
+public import MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.BareissCount
 
 import Mathlib.Tactic.Linarith
 
@@ -53,11 +53,12 @@ def matOfLists (rows : List (List ℤ)) : M12 :=
 def sqOfLists (n : ℕ) (rows : List (List ℤ)) : Matrix (Fin n) (Fin n) ℤ :=
   Matrix.of fun i j => (rows.getD i.val []).getD j.val 0
 
-/-- The vector with entries `l` (and `0` after them). -/
-def qvec {n : ℕ} (l : List ℚ) : Fin n → ℚ := fun i => l.getD i.val 0
+/-- The vector of dyadic numbers `(a, e)` (`a / 2^e`) with entries `l` (and `(0, 0)` after
+them). -/
+def dvec {n : ℕ} (l : List (ℤ × ℕ)) : Fin n → ℤ × ℕ := fun i => l.getD i.val (0, 0)
 
-/-- An enclosure certificate: lower and upper ends. -/
-abbrev Encl := List ℚ × List ℚ
+/-- An enclosure certificate: dyadic lower and upper ends. -/
+abbrev Encl := List (ℤ × ℕ) × List (ℤ × ℕ)
 
 /-! ### Generating the rows -/
 
@@ -211,8 +212,8 @@ theorem blockZ_extZ_pre_congr (P : M12) (kk : Fin 12) (m : ℕ) (hm : m < kk.val
 
 /-- The discard test of a prefix `ρ` (indices `0, …, m`) of a row added to `P` at index `kk`. -/
 def discOK (E0 : ℚ) (P : M12) (kk : Fin 12) (m : ℕ) (ρ : List ℤ) (c : Encl) : Bool :=
-  rawPhiCheck (blockZ (extZ P kk (vecOfList ρ)) (pre m kk)) (8 * beta E0 (kk.val + 1))
-    (qvec c.1) (qvec c.2)
+  rawPhiCheckZ (blockZ (extZ P kk (vecOfList ρ)) (pre m kk)) (8 * beta E0 (kk.val + 1))
+    (dvec c.1) (dvec c.2)
 
 /-- The permutation of a child certificate: `pl` on the indices `< n`, the identity after. -/
 def permOf (n : ℕ) (pl : List ℕ) : Fin 12 → Fin 12 := fun i =>
@@ -287,18 +288,19 @@ theorem allPairs_sound {α β : Type} (f : α → β → Bool) :
 structure LagCert where
   /-- The rows of `y`. -/
   y : List (List ℤ)
-  /-- The lower ends. -/
-  lo : List ℚ
-  /-- The upper ends. -/
-  hi : List ℚ
+  /-- The lower ends (dyadic). -/
+  lo : List (ℤ × ℕ)
+  /-- The upper ends (dyadic). -/
+  hi : List (ℤ × ℕ)
 
 /-- The test of `LagGt (blockZ U (lev n)) b` with the certificate `c` at the exponent `q`, as
 the deposit's `check_lagr` computes it. -/
 def lagOK (n q : ℕ) (b : ℚ) (U : M12) (c : LagCert) : Bool :=
   decide ((sqOfLists n c.y)ᵀ = sqOfLists n c.y)
-    && enclCheck (Matrix.of fun i j => 2 ^ q * blockZ U (lev n) i j - sqOfLists n c.y i j)
-        (qvec c.lo) (qvec c.hi)
-    && decide (b < rawLow (qvec (n := n) c.lo) (qvec c.hi) / (2 * 4 ^ (q + 1))
+    && enclCheckZ (Matrix.of fun i j => 2 ^ q * blockZ U (lev n) i j - sqOfLists n c.y i j)
+        (dvec c.lo) (dvec c.hi)
+    && decide (b < rawLow (fun l => dy (dvec (n := n) c.lo l)) (fun l => dy (dvec c.hi l))
+          / (2 * 4 ^ (q + 1))
         + (∑ i, ∑ j, if i = j ∨ sqOfLists n c.y i j = 0 then 0
             else (sqOfLists n c.y i j : ℚ) * ((blockZ U (lev n) i j : ℚ) / 2
               - endB (blockZ U (lev n) i j) (sqOfLists n c.y i j))) / (2 * 2 ^ q)
@@ -308,7 +310,8 @@ theorem lagGt_of_lagOK {n q : ℕ} {b : ℚ} {U : M12} {c : LagCert} (h : lagOK 
     LagGt (blockZ U (lev n)) b := by
   simp only [lagOK, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨hy, he⟩, hb⟩ := h
-  refine ⟨q, sqOfLists n c.y, qvec c.lo, qvec c.hi, fun i j => ?_, eigEncl_of_enclCheck he, hb⟩
+  refine ⟨q, sqOfLists n c.y, fun l => dy (dvec c.lo l), fun l => dy (dvec c.hi l),
+    fun i j => ?_, eigEncl_of_enclCheck (enclCheck_of_enclCheckZ he), hb⟩
   exact (congrFun (congrFun hy i) j).symm
 
 /-! ### A level -/
@@ -378,7 +381,7 @@ theorem parentOK_sound {E0 : ℚ} {k : ℕ} {hk : k < 12} {U : List (M12 × Bool
       exact allPairs_sound _ _ _ h.2 _ h1
     · left
       refine ⟨m, by omega, ?_⟩
-      have h2 := rawPhiGt_of_rawPhiCheck hc
+      have h2 := rawPhiGt_of_rawPhiCheckZ hc
       rwa [blockZ_extZ_pre_congr P ⟨k, hk⟩ m (by simp only; omega) (w := r)
         (fun i hi => vecOfList_pref_apply r i (by omega))] at h2
 
