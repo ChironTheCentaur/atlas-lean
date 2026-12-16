@@ -661,15 +661,12 @@ theorem rawLow_loF_hiF {n : ℕ} {g : ℚ} (hg : 0 ≤ g) (ends : List REnd)
 def EndCert {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) (x : REnd) : Prop :=
   ∃ c, countAbove T x.2.2 = some c ∧ (if x.2.1 then c ≤ x.1 else x.1 < c)
 
-/-- **Enclosures from certified ends.** Listed ends certified by counts, the others from the
-Gershgorin bound `rowBound T`: then `2𝒟(T) > b` as soon as the squares of the listed thresholds
-sum past `b`. -/
-theorem rawPhiGt_of_ends {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) (hsym : ∀ i j, T i j = T j i)
-    (ends : List REnd) (hends : endsOK n 0 ends = true) (hcert : ∀ x ∈ ends, EndCert T x)
-    {b : ℚ} (hb : b < sumSq ends) : RawPhiGt T b := by
-  have hg : (0 : ℚ) ≤ (rowBound T : ℚ) := Nat.cast_nonneg _
-  refine ⟨loF (rowBound T : ℚ) ends, hiF (rowBound T : ℚ) ends,
-    eigEncl_of_enclCheck ?_, by rw [rawLow_loF_hiF hg ends hends]; exact hb⟩
+/-- **Enclosures from certified ends**: listed ends certified by counts, the others from the
+Gershgorin bound `rowBound T`. -/
+theorem eigEncl_of_ends {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) (hsym : ∀ i j, T i j = T j i)
+    (ends : List REnd) (hcert : ∀ x ∈ ends, EndCert T x) :
+    EigEncl T (loF (rowBound T : ℚ) ends) (hiF (rowBound T : ℚ) ends) := by
+  refine eigEncl_of_enclCheck ?_
   have hT : Tᵀ = T := by ext i j; exact hsym j i
   simp only [enclCheck, Bool.and_eq_true, decide_eq_true_eq]
   refine ⟨hT, fun l => ⟨?_, ?_⟩⟩
@@ -685,6 +682,13 @@ theorem rawPhiGt_of_ends {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) (hsym : ∀ 
     obtain ⟨c, hc, hlc⟩ := hcert _ (lookEnd_mem ends l true t hlk)
     simp only [ite_true] at hlc
     simp [hc, hlc]
+
+/-- `2𝒟(T) > b` from certified ends whose squared thresholds sum past `b`. -/
+theorem rawPhiGt_of_ends {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) (hsym : ∀ i j, T i j = T j i)
+    (ends : List REnd) (hends : endsOK n 0 ends = true) (hcert : ∀ x ∈ ends, EndCert T x)
+    {b : ℚ} (hb : b < sumSq ends) : RawPhiGt T b :=
+  ⟨_, _, eigEncl_of_ends T hsym ends hcert,
+    by rw [rawLow_loF_hiF (Nat.cast_nonneg _) ends hends]; exact hb⟩
 
 /-! ### The fast discard test -/
 
@@ -785,5 +789,108 @@ theorem rawPhiGt_of_discFast (P : M12) (kk : Fin 12) {m : ℕ} (hm : m < kk.val)
   intro x hx
   obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
   exact endCert_of_endChk P kk hm ρ hρ hP grid y (hall y hy)
+
+/-! ### The fast Lagrangian test -/
+
+theorem countAbove_of_cinv {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) (f : ℕ → ℕ → ℤ)
+    (hf : ∀ i j : Fin n, T i j = f i j) (a : ℤ) (e : ℕ) {st : CState} (h : CInv f a e n st) :
+    countAbove T ((a : ℚ) / 2 ^ e) = some st.cnt := by
+  obtain ⟨⟨p, hp, hc⟩, -, -⟩ := h
+  have hT : ratZ T = fmat f n := by ext i j; simp [ratZ, fmat, hf]
+  unfold countAbove
+  rw [hT, hp, Option.map_some]
+  exact congrArg some hc
+
+/-- The entries of `T = 2^q U − y` on the first `n` indices. -/
+def lagF (q : ℕ) (U : M12) (y : List (List ℤ)) (i j : ℕ) : ℤ := 2 ^ q * ent U i j - mget y i j
+
+/-- The chains of `T = 2^q U − y` at the thresholds of a grid. -/
+def lagChains (n q : ℕ) (U : M12) (y : List (List ℤ)) (grid : List (ℤ × ℕ)) : List GChain :=
+  grid.map fun x => (x.1, x.2, chain (lagF q U y) x.1 x.2 n)
+
+/-- The test of an end of `T` (of size `m + 1`) from the chains of `T`. -/
+def lagEndChk (G : List GChain) (m : ℕ) (x : CEnd) : Bool :=
+  match G[x.2.2]? with
+  | some (_, _, ch) =>
+    match ch[m]? with
+    | some st => if x.2.1 then decide (st.cnt ≤ x.1) else decide (x.1 < st.cnt)
+    | none => false
+  | none => false
+
+/-- A Lagrangian certificate: the rows of `y`, the thresholds and the ends. -/
+structure LagFast where
+  /-- The rows of `y`. -/
+  y : List (List ℤ)
+  /-- The thresholds `(a, e)` for `a / 2^e`. -/
+  grid : List (ℤ × ℕ)
+  /-- The ends. -/
+  ends : List CEnd
+
+/-- **The fast Lagrangian test** of `LagGt (blockZ U (lev (m + 1))) b` at the exponent `q`. -/
+def lagFast (m q : ℕ) (b : ℚ) (U : M12) (c : LagFast) : Bool :=
+  let n := m + 1
+  let G := lagChains n q U c.y c.grid
+  let E := c.ends.map (resolve G)
+  decide ((sqOfLists n c.y)ᵀ = sqOfLists n c.y)
+    && c.ends.all (lagEndChk G m) && endsOK n 0 E
+    && decide (b < sumSq E / (2 * 4 ^ (q + 1))
+        + (∑ i, ∑ j, if i = j ∨ sqOfLists n c.y i j = 0 then 0
+            else (sqOfLists n c.y i j : ℚ) * ((blockZ U (lev n) i j : ℚ) / 2
+              - endB (blockZ U (lev n) i j) (sqOfLists n c.y i j))) / (2 * 2 ^ q)
+        - (∑ i, ∑ j, (sqOfLists n c.y i j : ℚ) ^ 2) / (8 * 4 ^ q))
+
+/-- **Soundness of the fast Lagrangian test.** -/
+theorem lagGt_of_lagFast {m q : ℕ} {b : ℚ} {U : M12} {c : LagFast} (hm : m < 12)
+    (hU : ∀ i j : Fin 12, i.val ≤ m → j.val ≤ m → U i j = U j i)
+    (h : lagFast m q b U c = true) : LagGt (blockZ U (lev (m + 1))) b := by
+  simp only [lagFast, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+  obtain ⟨⟨⟨hy, hall⟩, hshape⟩, hb⟩ := h
+  set n := m + 1
+  set G := lagChains n q U c.y c.grid with hG
+  set T : Matrix (Fin n) (Fin n) ℤ :=
+    Matrix.of fun i j => 2 ^ q * blockZ U (lev n) i j - sqOfLists n c.y i j with hT
+  have hysym : ∀ i j, sqOfLists n c.y i j = sqOfLists n c.y j i :=
+    fun i j => (congrFun (congrFun hy i) j).symm
+  have hTf : ∀ i j : Fin n, T i j = lagF q U c.y i j := fun i j => rfl
+  have hfsym : ∀ i j, i < n → j < n → lagF q U c.y i j = lagF q U c.y j i := by
+    intro i j hi hj
+    have := hysym ⟨i, hi⟩ ⟨j, hj⟩
+    simp only [lagF, ent, mget, vget, sqOfLists, Matrix.of_apply] at this ⊢
+    rw [this, hU _ _ (by simp only; rw [Nat.mod_eq_of_lt (by omega)]; omega)
+      (by simp only; rw [Nat.mod_eq_of_lt (by omega)]; omega)]
+  have hTsym : ∀ i j, T i j = T j i := fun i j => by
+    rw [hTf, hTf]; exact hfsym _ _ i.isLt j.isLt
+  have hcert : ∀ x ∈ c.ends.map (resolve G), EndCert T x := by
+    intro x hx
+    obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hx
+    have h1 := hall z hz
+    unfold lagEndChk at h1
+    unfold resolve
+    rcases hg : G[z.2.2]? with _ | ⟨a, e, ch⟩
+    · rw [hg] at h1; cases h1
+    rw [hg] at h1
+    simp only at h1 ⊢
+    have hch : ch = chain (lagF q U c.y) a e n := by
+      rw [hG] at hg
+      unfold lagChains at hg
+      rw [List.getElem?_map] at hg
+      rcases hx : c.grid[z.2.2]? with _ | ⟨a', e'⟩
+      · rw [hx] at hg; cases hg
+      · rw [hx] at hg
+        simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at hg
+        obtain ⟨rfl, rfl, rfl⟩ := hg
+        rfl
+    subst hch
+    rcases hs : (chain (lagF q U c.y) a e n)[m]? with _ | st
+    · rw [hs] at h1; cases h1
+    rw [hs] at h1
+    simp only at h1
+    have hinv := chain_sound (lagF q U c.y) a e n hfsym hs
+    refine ⟨st.cnt, countAbove_of_cinv T _ hTf a e hinv, ?_⟩
+    cases hx2 : z.2.1 <;> simp only [hx2, ite_true, ite_false, Bool.false_eq_true] at h1 ⊢ <;>
+      exact of_decide_eq_true h1
+  refine ⟨q, sqOfLists n c.y, _, _, hysym, eigEncl_of_ends T hTsym _ hcert, ?_⟩
+  rw [rawLow_loF_hiF (Nat.cast_nonneg _) _ hshape]
+  exact hb
 
 end MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch
