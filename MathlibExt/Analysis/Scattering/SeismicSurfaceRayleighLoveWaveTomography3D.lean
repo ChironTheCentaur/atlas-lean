@@ -436,7 +436,7 @@ def loveSecular (μ₁ μ₂ k H a b : ℝ) : ℝ :=
   μ₁ * a * Real.sin (k * a * H) - μ₂ * b * Real.cos (k * a * H)
 
 /-- **Love dispersion ⇔ welded interface.** Displacement continuity and traction continuity
-`μ₁ v₁'(H) = μ₂ v₂'(H)` admit a nonzero layer amplitude iff the Love secular equation holds. -/
+`μ₁ v₁'(H) = μ₂ v₂'(H)` have a nonzero layer amplitude iff the Love secular equation holds. -/
 theorem love_mode_iff {μ₁ μ₂ k H a b : ℝ} (hk : k ≠ 0) :
     (∃ C E : ℝ, C ≠ 0 ∧ loveLayer C k a H = loveHalf E k b H H ∧
         μ₁ * deriv (loveLayer C k a) H = μ₂ * deriv (loveHalf E k b H) H) ↔
