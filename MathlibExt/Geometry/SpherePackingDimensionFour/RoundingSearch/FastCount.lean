@@ -657,4 +657,133 @@ theorem rawLow_loF_hiF {n : ℕ} {g : ℚ} (hg : 0 ≤ g) (ends : List REnd)
   simp only [rawTerm_loF_hiF hg 0 ends h]
   exact sum_termOf 0 ends h
 
+/-- A certified end: the count above its threshold exists and puts the eigenvalue on its side. -/
+def EndCert {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) (x : REnd) : Prop :=
+  ∃ c, countAbove T x.2.2 = some c ∧ (if x.2.1 then c ≤ x.1 else x.1 < c)
+
+/-- **Enclosures from certified ends.** Listed ends certified by counts, the others from the
+Gershgorin bound `rowBound T`: then `2𝒟(T) > b` as soon as the squares of the listed thresholds
+sum past `b`. -/
+theorem rawPhiGt_of_ends {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) (hsym : ∀ i j, T i j = T j i)
+    (ends : List REnd) (hends : endsOK n 0 ends = true) (hcert : ∀ x ∈ ends, EndCert T x)
+    {b : ℚ} (hb : b < sumSq ends) : RawPhiGt T b := by
+  have hg : (0 : ℚ) ≤ (rowBound T : ℚ) := Nat.cast_nonneg _
+  refine ⟨loF (rowBound T : ℚ) ends, hiF (rowBound T : ℚ) ends,
+    eigEncl_of_enclCheck ?_, by rw [rawLow_loF_hiF hg ends hends]; exact hb⟩
+  have hT : Tᵀ = T := by ext i j; exact hsym j i
+  simp only [enclCheck, Bool.and_eq_true, decide_eq_true_eq]
+  refine ⟨hT, fun l => ⟨?_, ?_⟩⟩
+  · unfold lowerEndOK loF
+    rcases hlk : lookEnd ends l with _ | ⟨_ | _, t⟩
+    all_goals simp
+    obtain ⟨c, hc, hlc⟩ := hcert _ (lookEnd_mem ends l false t hlk)
+    simp only [Bool.false_eq_true, ite_false] at hlc
+    simp [hc, hlc]
+  · unfold upperEndOK hiF
+    rcases hlk : lookEnd ends l with _ | ⟨_ | _, t⟩
+    all_goals simp
+    obtain ⟨c, hc, hlc⟩ := hcert _ (lookEnd_mem ends l true t hlk)
+    simp only [ite_true] at hlc
+    simp [hc, hlc]
+
+/-! ### The fast discard test -/
+
+/-- A chain of a parent at the threshold `a / 2^e`, with its threshold. -/
+abbrev GChain := ℤ × ℕ × List CState
+
+/-- The chains of the parent `P` of level `K` at the thresholds of a grid. -/
+def gridChains (P : M12) (K : ℕ) (grid : List (ℤ × ℕ)) : List GChain :=
+  grid.map fun x => (x.1, x.2, chain (ent P) x.1 x.2 K)
+
+/-- An end as the certificate gives it: the index `l`, `true` for an upper end, and the position
+of its threshold in the grid. -/
+abbrev CEnd := ℕ × Bool × ℕ
+
+/-- The test of an end of the block with the first `m + 1` indices of the parent and the added
+row `ρ`, from the grid chains `G`. -/
+def endChk (G : List GChain) (m : ℕ) (ρ : List ℤ) (x : CEnd) : Bool :=
+  match G[x.2.2]? with
+  | some (a, e, ch) =>
+    match ch[m]? with
+    | some st =>
+      match borderCount (4 ^ e) (2 ^ e * 2 - a) st ρ with
+      | some c => if x.2.1 then decide (c ≤ x.1) else decide (x.1 < c)
+      | none => false
+    | none => false
+  | none => false
+
+/-- The threshold of an end. -/
+def resolve (G : List GChain) (x : CEnd) : REnd :=
+  match G[x.2.2]? with
+  | some (a, e, _) => (x.1, x.2.1, (a : ℚ) / 2 ^ e)
+  | none => (x.1, x.2.1, 0)
+
+/-- **The fast discard test** of the block with the first `m + 1` indices of the parent and the
+added row `ρ`: every end passes `endChk`, the ends have the shape `endsOK`, and the squares of
+their thresholds sum past `b`. -/
+def discFast (G : List GChain) (m : ℕ) (ρ : List ℤ) (ends : List CEnd) (b : ℚ) : Bool :=
+  ends.all (endChk G m ρ) && endsOK (m + 2) 0 (ends.map (resolve G))
+    && decide (b < sumSq (ends.map (resolve G)))
+
+theorem ent_symm (P : M12) (kk : Fin 12)
+    (hP : ∀ i j : Fin 12, i.val < kk.val → j.val < kk.val → P i j = P j i) :
+    ∀ i j, i < kk.val → j < kk.val → ent P i j = ent P j i := by
+  intro i j hi hj
+  unfold ent
+  exact hP _ _ (by simp only; rw [Nat.mod_eq_of_lt (by omega)]; exact hi)
+    (by simp only; rw [Nat.mod_eq_of_lt (by omega)]; exact hj)
+
+theorem blockZ_extZ_symm (P : M12) (kk : Fin 12) (r : Fin 12 → ℤ) {n : ℕ} (σ : Fin n → Fin 12)
+    (hP : ∀ i j : Fin 12, i.val < kk.val → j.val < kk.val → P i j = P j i) (i j : Fin n) :
+    blockZ (extZ P kk r) σ i j = blockZ (extZ P kk r) σ j i :=
+  extZ_symm P kk r hP _ _
+
+theorem endCert_of_endChk (P : M12) (kk : Fin 12) {m : ℕ} (hm : m < kk.val)
+    (ρ : List ℤ) (hρ : ρ.length = m + 1)
+    (hP : ∀ i j : Fin 12, i.val < kk.val → j.val < kk.val → P i j = P j i)
+    (grid : List (ℤ × ℕ)) (x : CEnd) (h : endChk (gridChains P kk.val grid) m ρ x = true) :
+    EndCert (blockZ (extZ P kk (vecOfList ρ)) (pre m kk)) (resolve (gridChains P kk.val grid) x) := by
+  unfold endChk at h
+  unfold resolve
+  rcases hg : (gridChains P kk.val grid)[x.2.2]? with _ | ⟨a, e, ch⟩
+  · rw [hg] at h; cases h
+  rw [hg] at h
+  simp only at h ⊢
+  have hch : ch = chain (ent P) a e kk.val := by
+    unfold gridChains at hg
+    rw [List.getElem?_map] at hg
+    rcases hx : grid[x.2.2]? with _ | ⟨a', e'⟩
+    · rw [hx] at hg; cases hg
+    · rw [hx] at hg
+      simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at hg
+      obtain ⟨rfl, rfl, rfl⟩ := hg
+      rfl
+  subst hch
+  rcases hs : (chain (ent P) a e kk.val)[m]? with _ | st
+  · rw [hs] at h; cases h
+  rw [hs] at h
+  simp only at h
+  rcases hb : borderCount (4 ^ e) (2 ^ e * 2 - a) st ρ with _ | c
+  · rw [hb] at h; cases h
+  rw [hb] at h
+  simp only at h
+  have hinv := chain_sound (ent P) a e kk.val (ent_symm P kk hP) hs
+  refine ⟨c, countAbove_of_borderCount P kk hm ρ hρ a e hP hinv hb, ?_⟩
+  cases hx2 : x.2.1 <;> simp only [hx2, ite_true, ite_false, Bool.false_eq_true] at h ⊢ <;>
+    exact of_decide_eq_true h
+
+/-- **Soundness of the fast discard test.** -/
+theorem rawPhiGt_of_discFast (P : M12) (kk : Fin 12) {m : ℕ} (hm : m < kk.val)
+    (ρ : List ℤ) (hρ : ρ.length = m + 1)
+    (hP : ∀ i j : Fin 12, i.val < kk.val → j.val < kk.val → P i j = P j i)
+    (grid : List (ℤ × ℕ)) (ends : List CEnd) (b : ℚ)
+    (h : discFast (gridChains P kk.val grid) m ρ ends b = true) :
+    RawPhiGt (blockZ (extZ P kk (vecOfList ρ)) (pre m kk)) b := by
+  simp only [discFast, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+  obtain ⟨⟨hall, hshape⟩, hb⟩ := h
+  refine rawPhiGt_of_ends _ (blockZ_extZ_symm P kk _ _ hP) _ hshape ?_ hb
+  intro x hx
+  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+  exact endCert_of_endChk P kk hm ρ hρ hP grid y (hall y hy)
+
 end MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch
