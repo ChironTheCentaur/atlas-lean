@@ -369,28 +369,40 @@ theorem padeResolvent_solves (P Q : Matrix n n K) (lam : n → K) (η : K) (u₀
   rw [hG, ← mulVec_smul, ← mulVec_sub, padeField_solves_diag lam η _ h, mulVec_mulVec, hPQ,
     one_mulVec]
 
+/-- The witness coupling `A = ηG = [[0, 1/2], [1/2, 0]]` (spectral radius `1/2`). -/
+noncomputable def witnessA : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1 / 2; 1 / 2, 0]
+
+/-- The witness incident field `u₀ = (1, 0)`. -/
+def witnessU : Fin 2 → ℝ := ![1, 0]
+
+/-- Componentwise `[1/1]` Padé of the Born field terms `u₀, A u₀, A² u₀` in the standard basis. -/
+noncomputable def componentwisePade (A : Matrix (Fin 2) (Fin 2) ℝ) (u₀ : Fin 2 → ℝ) :
+    Fin 2 → ℝ :=
+  fun i => pade11 (u₀ i) ((A *ᵥ u₀) i) ((A *ᵥ (A *ᵥ u₀)) i)
+
 /-- **Obstruction**: componentwise `[1/1]` Padé of the Born field terms in a non-eigen basis is
-not the resolvent. Here `A = ηG = [[0, 1/2], [1/2, 0]]` (spectral radius `1/2`, convergent Born
-series), `u₀ = (1, 0)`: componentwise Padé gives `(1, 1/2)`, the solution is `(4/3, 2/3)`. -/
+not the resolvent, although the Born series converges: it gives `(1, 1/2)`, while the
+Lippmann–Schwinger solution of `u - A u = u₀` is `(4/3, 2/3)`. -/
 theorem componentwise_pade_not_resolvent :
-    let A : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1 / 2; 1 / 2, 0]
-    let u₀ : Fin 2 → ℝ := ![1, 0]
-    let v : Fin 2 → ℝ := fun i => pade11 (u₀ i) ((A *ᵥ u₀) i) ((A *ᵥ (A *ᵥ u₀)) i)
-    v = ![1, 1 / 2] ∧ v - A *ᵥ v ≠ u₀ ∧ (![4 / 3, 2 / 3] - A *ᵥ ![4 / 3, 2 / 3] = u₀) := by
-  intro A u₀ v
-  have hv : v = ![1, 1 / 2] := by
+    componentwisePade witnessA witnessU = ![1, 1 / 2] ∧
+      componentwisePade witnessA witnessU - witnessA *ᵥ componentwisePade witnessA witnessU
+        ≠ witnessU ∧
+      ![4 / 3, 2 / 3] - witnessA *ᵥ ![4 / 3, 2 / 3] = witnessU := by
+  have hv : componentwisePade witnessA witnessU = ![1, 1 / 2] := by
     funext i
     fin_cases i
-    · simp [v, A, u₀, pade11, mulVec, dotProduct, Fin.sum_univ_two]
-    · simp [v, A, u₀, pade11, mulVec, dotProduct, Fin.sum_univ_two]
+    · simp [componentwisePade, witnessA, witnessU, pade11, mulVec, dotProduct,
+        Fin.sum_univ_two]
+    · simp [componentwisePade, witnessA, witnessU, pade11, mulVec, dotProduct,
+        Fin.sum_univ_two]
       norm_num
   refine ⟨hv, ?_, ?_⟩
   · rw [hv]
     intro h
     have h0 := congrFun h 0
-    simp [A, u₀] at h0
+    simp [witnessA, witnessU] at h0
   · funext i
-    fin_cases i <;> simp [A, u₀] <;> norm_num
+    fin_cases i <;> simp [witnessA, witnessU] <;> norm_num
 
 end Eigen
 
