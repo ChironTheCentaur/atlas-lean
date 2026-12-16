@@ -327,7 +327,8 @@ theorem padeField_unique (lam : n → K) (η : K) (w u : n → K) (h : ∀ i, η
   rw [eq_div_iff h1, ← hi]
   ring
 
-lemma conj_pow (P Q D : Matrix n n K) (hQP : Q * P = 1) (hPQ : P * Q = 1) (k : ℕ) :
+/-- `(P D Q)ᵏ = P Dᵏ Q` whenever `Q P = P Q = 1`. -/
+theorem conj_pow (P Q D : Matrix n n K) (hQP : Q * P = 1) (hPQ : P * Q = 1) (k : ℕ) :
     (P * D * Q) ^ k = P * D ^ k * Q := by
   induction k with
   | zero => simp [hPQ]
