@@ -190,6 +190,115 @@ theorem parentGood_of_allPairs {E0 : ℚ} {k : ℕ} {hk : k < 12} {UB : List (Li
   obtain ⟨pc, hpc⟩ := allPairs_sound _ _ _ h P hP
   exact parentGood_of_parentFast hpc
 
+/-! ### One parent in pieces -/
+
+/-- The discard test of the rows of a parent, with the chains of a grid. -/
+def discT (E0 : ℚ) (k : ℕ) (P : M12) (grid : List (ℤ × ℕ)) (m : ℕ) (ρ : List ℤ)
+    (ends : List CEnd) : Bool :=
+  discFast (gridChains P k grid) m ρ ends (8 * beta E0 (k + 1))
+
+/-- The rows of a parent kept by the bits of `pc` over the first `m0` stages (no test made). -/
+def headRows (m0 : ℕ) (pc : ParentFast) : List (List ℤ) :=
+  match runStagesG (fun _ _ (_ : List CEnd) => true) m0 0 [[]] pc.bits pc.disc with
+  | some x => x.1
+  | none => []
+
+/-- The test of the first `m0` stages of a parent: the kept rows are the pieces `Rs`. -/
+def headFast (E0 : ℚ) (k : ℕ) (P : M12) (m0 : ℕ) (pc : ParentFast)
+    (Rs : List (List (List ℤ))) : Bool :=
+  validB k P && decide (m0 ≤ k) &&
+  match runStagesG (discT E0 k P pc.grid) m0 0 [[]] pc.bits pc.disc with
+  | some x => x.2.1.isEmpty && x.2.2.isEmpty && x.1 == Rs.flatten
+  | none => false
+
+/-- The rows of a parent whose prefix of length `m0` is in `R` have a discarded prefix or a
+signed permutation into the blocks. -/
+def PieceGood (E0 : ℚ) (k : ℕ) (hk : k < 12) (UB : List (List (M12 × Bool))) (P : M12)
+    (m0 : ℕ) (R : List (List ℤ)) : Prop :=
+  ∀ r : Fin 12 → ℤ, RowOK k r → pref r m0 ∈ R →
+    (∃ m, m < k ∧ RawPhiGt (blockZ (extZ P ⟨k, hk⟩ r) (pre m ⟨k, hk⟩)) (8 * beta E0 (k + 1)))
+      ∨ ∃ x ∈ UB.flatten, SignedPerm (k + 1) (extZ P ⟨k, hk⟩ r) x.1
+
+/-- The test of the stages `m0, …, k − 1` of a parent from the rows `R`, then of the children. -/
+def pieceFast (E0 : ℚ) (k : ℕ) (hk : k < 12) (UB : List (List (M12 × Bool))) (P : M12)
+    (m0 : ℕ) (R : List (List ℤ)) (pc : ParentFast) : Bool :=
+  validB k P && decide (m0 ≤ k) &&
+  match runStagesG (discT E0 k P pc.grid) (k - m0) m0 R pc.bits pc.disc with
+  | some x => x.2.1.isEmpty && x.2.2.isEmpty && allPairs (childFast k UB P ⟨k, hk⟩) x.1 pc.child
+  | none => false
+
+/-- A discarded prefix of a row, from the discard test. -/
+theorem rawPhiGt_of_discOK {E0 : ℚ} {k : ℕ} {hk : k < 12} {P : M12} (hv : validB k P = true)
+    {grid : List (ℤ × ℕ)} {m : ℕ} (hm : m < k) {r : Fin 12 → ℤ} {c : List CEnd}
+    (hc : discT E0 k P grid m (pref r (m + 1)) c = true) :
+    RawPhiGt (blockZ (extZ P ⟨k, hk⟩ r) (pre m ⟨k, hk⟩)) (8 * beta E0 (k + 1)) := by
+  have hP : ∀ i j : Fin 12, i.val < k → j.val < k → P i j = P j i := (valid_of_validB hv).1
+  have hlen : (pref r (m + 1)).length = m + 1 := by simp [pref]
+  have h2 := rawPhiGt_of_discFast P ⟨k, hk⟩ (by simp only; omega) (pref r (m + 1)) hlen hP
+    grid c _ hc
+  rwa [blockZ_extZ_pre_congr P ⟨k, hk⟩ m (by simp only; omega) (w := r)
+    (fun i hi => vecOfList_pref_apply r i (by omega))] at h2
+
+/-- **Soundness of the test of a piece.** -/
+theorem pieceGood_of_pieceFast {E0 : ℚ} {k : ℕ} {hk : k < 12} {UB : List (List (M12 × Bool))}
+    {P : M12} {m0 : ℕ} {R : List (List ℤ)} {pc : ParentFast}
+    (h : pieceFast E0 k hk UB P m0 R pc = true) : PieceGood E0 k hk UB P m0 R := by
+  intro r hr hR
+  unfold pieceFast at h
+  rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_iff] at h
+  obtain ⟨⟨hv, hm0⟩, h⟩ := h
+  cases hx : runStagesG (discT E0 k P pc.grid) (k - m0) m0 R pc.bits pc.disc with
+  | none => rw [hx] at h; exact absurd h (by simp)
+  | some x =>
+    rw [hx] at h
+    simp only [Bool.and_eq_true] at h
+    rcases runStagesG_sound _ hr (by omega) (k - m0) m0 R _ _ x hx (by omega) hR with
+      h1 | ⟨m, -, hm, c, hc⟩
+    · right
+      rw [Nat.add_sub_cancel' hm0] at h1
+      obtain ⟨cr, hcr⟩ := allPairs_sound _ _ _ h.2 _ h1
+      unfold childFast at hcr
+      rcases hl : lookupU UB cr with _ | y
+      · rw [hl] at hcr; cases hcr
+      rw [hl] at hcr
+      simp only at hcr
+      rw [vecOfList_pref_of_rowOK hr] at hcr
+      exact ⟨y, lookupU_mem hl, signedPerm_of_signedPermB hcr⟩
+    · exact Or.inl ⟨m, by omega, rawPhiGt_of_discOK hv (by omega) hc⟩
+
+/-- **A parent from its head and its pieces.** -/
+theorem parentGood_of_split {E0 : ℚ} {k : ℕ} {hk : k < 12} {UB : List (List (M12 × Bool))}
+    {P : M12} {m0 : ℕ} {pc : ParentFast} {Rs : List (List (List ℤ))}
+    (h : headFast E0 k P m0 pc Rs = true) (hp : ∀ R ∈ Rs, PieceGood E0 k hk UB P m0 R) :
+    ParentGood E0 k hk UB P := by
+  intro r hr
+  unfold headFast at h
+  rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_iff] at h
+  obtain ⟨⟨hv, hm0⟩, h⟩ := h
+  cases hx : runStagesG (discT E0 k P pc.grid) m0 0 [[]] pc.bits pc.disc with
+  | none => rw [hx] at h; exact absurd h (by simp)
+  | some x =>
+    rw [hx] at h
+    simp only [Bool.and_eq_true, beq_iff_eq] at h
+    rcases runStagesG_sound _ hr (by omega) m0 0 [[]] _ _ x hx (by omega) (by simp [pref]) with
+      h1 | ⟨m, -, hm, c, hc⟩
+    · rw [Nat.zero_add, h.2] at h1
+      obtain ⟨R, hR, h1⟩ := List.mem_flatten.mp h1
+      exact hp R hR r hr h1
+    · exact Or.inl ⟨m, by omega, rawPhiGt_of_discOK hv (by omega) hc⟩
+
+/-- A slice of length `1` holds its first element. -/
+theorem forall_take_one {α : Type} {p : α → Prop} (l : List α) (s : ℕ) (d : α)
+    (h : p ((l.drop s).headD d)) : ∀ x ∈ (l.drop s).take 1, p x := by
+  intro x hx
+  cases hl : l.drop s with
+  | nil => rw [hl] at hx; cases hx
+  | cons a t =>
+    rw [hl] at hx h
+    simp only [List.take_succ_cons, List.take_zero, List.mem_singleton] at hx
+    rw [hx]
+    exact h
+
 /-! ### The matrices of a level -/
 
 /-- Every matrix of the blocks is valid at size `n`, and every discarded one has a Lagrangian
@@ -239,6 +348,27 @@ theorem lagGood_flatten {E0 : ℚ} {n : ℕ} {Cs : List (List (List (M12 × Bool
   obtain ⟨B, hB, hxB⟩ := List.mem_flatten.mp hx
   obtain ⟨C, hC, hBC⟩ := List.mem_flatten.mp hB
   exact h C hC x (List.mem_flatten.mpr ⟨B, hBC, hxB⟩)
+
+/-- A block from a piece `B.drop o |>.take c` and the rest `B.drop (o + c)`. -/
+theorem lagGood_piece {E0 : ℚ} {n : ℕ} {B : List (M12 × Bool)} (o c : ℕ)
+    (h1 : LagGood E0 n [(B.drop o).take c]) (h2 : LagGood E0 n [B.drop (o + c)]) :
+    LagGood E0 n [B.drop o] := by
+  intro x hx
+  rw [List.flatten_singleton, ← List.take_append_drop c (B.drop o), List.drop_drop,
+    List.mem_append] at hx
+  rcases hx with hx | hx
+  · exact h1 x (by rw [List.flatten_singleton]; exact hx)
+  · exact h2 x (by rw [List.flatten_singleton]; exact hx)
+
+/-- The empty end of a block. -/
+theorem lagGood_drop_length {E0 : ℚ} {n : ℕ} {B : List (M12 × Bool)} (o : ℕ)
+    (h : B.length ≤ o) : LagGood E0 n [B.drop o] := by
+  rw [List.drop_eq_nil_of_le h]
+  intro x hx; simp at hx
+
+theorem lagGood_of_drop_zero {E0 : ℚ} {n : ℕ} {B : List (M12 × Bool)}
+    (h : LagGood E0 n [B.drop 0]) : LagGood E0 n [B] := by
+  rwa [List.drop_zero] at h
 
 /-- The alive matrices of blocks. -/
 def aliveB (UB : List (List (M12 × Bool))) : List M12 := aliveU UB.flatten
