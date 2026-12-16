@@ -245,6 +245,24 @@ theorem forall_aliveB_append {p : M12 → Prop} {A B : List (List (M12 × Bool))
   · exact hA P h
   · exact hB P h
 
+/-- Two consecutive slices of a list cover the slice they make up. -/
+theorem forall_slice_split {α : Type} {p : α → Prop} (l : List α) (s n m : ℕ) (hm : m ≤ n)
+    (h1 : ∀ x ∈ (l.drop s).take m, p x) (h2 : ∀ x ∈ (l.drop (s + m)).take (n - m), p x) :
+    ∀ x ∈ (l.drop s).take n, p x := by
+  intro x hx
+  have he : (l.drop s).take n = (l.drop s).take m ++ (l.drop (s + m)).take (n - m) := by
+    rw [← List.drop_drop, ← List.take_add, Nat.add_sub_cancel' hm]
+  rw [he, List.mem_append] at hx
+  rcases hx with hx | hx
+  · exact h1 x hx
+  · exact h2 x hx
+
+/-- A slice from `0` of length at least the length of the list is the list. -/
+theorem forall_of_slice {α : Type} {p : α → Prop} (l : List α) (n : ℕ) (hn : l.length ≤ n)
+    (h : ∀ x ∈ (l.drop 0).take n, p x) : ∀ x ∈ l, p x := by
+  rw [List.drop_zero, List.take_of_length_le hn] at h
+  exact h
+
 /-! ### The assembly -/
 
 /-- **`CoverCheck` from the conditions of the levels**: the matrix `[2]` in level `1`, the levels

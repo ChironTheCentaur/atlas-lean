@@ -332,66 +332,153 @@ def padZ (n : ℕ) (w : List ℤ) : List ℤ := w ++ List.replicate (n - w.lengt
 def bordX (Q d : ℤ) (w : List ℤ) (X : List (List ℤ)) : List (List ℤ) :=
   bordRows Q d w X w ++ [vscale (-1) w ++ [d]]
 
-/-- The test of row `i` of `(2^e A − a I) X = Q I` from index `j` on, `N` entries: `r` is the
-combination of the rows of `X` by row `i` of `A`, `x` is row `i` of `X`. -/
-def rowChk (pe a Q : ℤ) (i : ℕ) : ℕ → ℕ → List ℤ → List ℤ → Bool
-  | 0, _, _, _ => true
-  | N + 1, j, r, x =>
-    (Int.sub (Int.mul pe (vget r 0)) (Int.mul a (vget x 0)) == if i == j then Q else 0)
-      && rowChk pe a Q i N (j + 1) r.tail x.tail
-
-theorem vget_tail (v : List ℤ) (l : ℕ) : vget v.tail l = vget v (l + 1) := by
-  cases v <;> simp [vget]
-
-theorem rowChk_sound (pe a Q : ℤ) (i : ℕ) : ∀ (N j : ℕ) (r x : List ℤ),
-    rowChk pe a Q i N j r x = true → ∀ l < N,
-      pe * vget r l - a * vget x l = if i = j + l then Q else 0
-  | 0, _, _, _, _, l, hl => absurd hl (Nat.not_lt_zero l)
-  | N + 1, j, r, x, h, l, hl => by
-    simp only [rowChk, Bool.and_eq_true, beq_iff_eq] at h
-    cases l with
-    | zero =>
-      have := h.1
-      simp only [Nat.add_zero] at this ⊢
-      rw [← this]
-      simp
-      rfl
-    | succ l =>
-      have := rowChk_sound pe a Q i N (j + 1) r.tail x.tail h.2 l (by omega)
-      rw [vget_tail, vget_tail, show j + 1 + l = j + (l + 1) by omega] at this
-      exact this
-
-/-- **The check** `(2^e A_N − a I) X = Q I` for the leading block of size `N` of `f`. -/
-def verAll (f : ℕ → ℕ → ℤ) (a pe Q : ℤ) (X : List (List ℤ)) (N : ℕ) : Bool :=
-  (List.range N).all fun i => rowChk pe a Q i N 0 (comb (rowF f i N) X) (X.getD i [])
-
-theorem verAll_sound (f : ℕ → ℕ → ℤ) (a : ℤ) (e : ℕ) (Q : ℤ) (X : List (List ℤ)) (N : ℕ)
-    (h : verAll f a (2 ^ e) Q X N = true) :
-    (fmat f N - ((a : ℚ) / 2 ^ e) • (1 : Matrix (Fin N) (Fin N) ℚ)) * lmat N X
-      = ((Q : ℚ) / 2 ^ e) • 1 := by
-  have he : (2 : ℚ) ^ e ≠ 0 := pow_ne_zero _ two_ne_zero
+/-- **The bordering identity.** If `M X = δ I` (`M` symmetric, `δ ≠ 0`), `w = uᵀ X` and
+`q = c δ − u ⬝ w`, then the matrix `X'` with blocks `(q X + w wᵀ)/δ`, `−w`, `−wᵀ`, `δ` satisfies
+`M' X' = q I` for `M'` the matrix `M` bordered by `u` and the corner `c`. -/
+theorem bord_identity {n : ℕ} (M : Matrix (Fin n) (Fin n) ℚ) (hM : ∀ i j, M i j = M j i)
+    (X : Matrix (Fin n) (Fin n) ℚ) (δ : ℚ) (hδ : δ ≠ 0) (hMX : M * X = δ • 1)
+    (u w : Fin n → ℚ) (hw : ∀ j, w j = ∑ l, u l * X l j) (c q : ℚ)
+    (hq : q = c * δ - ∑ l, u l * w l) (M' X' : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ)
+    (hM1 : ∀ i j : Fin n, M' i.castSucc j.castSucc = M i j)
+    (hM2 : ∀ i : Fin n, M' i.castSucc (Fin.last n) = u i)
+    (hM3 : ∀ j : Fin n, M' (Fin.last n) j.castSucc = u j) (hM4 : M' (Fin.last n) (Fin.last n) = c)
+    (hX1 : ∀ i j : Fin n, X' i.castSucc j.castSucc = (q * X i j + w i * w j) / δ)
+    (hX2 : ∀ i : Fin n, X' i.castSucc (Fin.last n) = -w i)
+    (hX3 : ∀ j : Fin n, X' (Fin.last n) j.castSucc = -w j)
+    (hX4 : X' (Fin.last n) (Fin.last n) = δ) : M' * X' = q • 1 := by
+  have hMt : Mᵀ = M := by ext i j; exact hM j i
+  have hXt : Xᵀ = X := by
+    have h1 : Xᵀ * M = δ • 1 := by
+      rw [← hMt, ← Matrix.transpose_mul, hMX, Matrix.transpose_smul, Matrix.transpose_one]
+    have h2 : Xᵀ * (M * X) = (Xᵀ * M) * X := (Matrix.mul_assoc _ _ _).symm
+    rw [hMX, h1, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.one_mul] at h2
+    exact smul_right_injective _ hδ h2
+  have hwX : w = X *ᵥ u := by
+    funext j
+    rw [hw j]
+    simp only [Matrix.mulVec, dotProduct]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    rw [mul_comm, ← Matrix.transpose_apply X l j, hXt]
+  have hMXe : ∀ i j, ∑ l, M i l * X l j = if i = j then δ else 0 := by
+    intro i j
+    have := congrFun (congrFun hMX i) j
+    simpa [Matrix.mul_apply, Matrix.one_apply] using this
+  have hMw : ∀ i, ∑ l, M i l * w l = δ * u i := by
+    intro i
+    have : M *ᵥ w = (M * X) *ᵥ u := by rw [hwX, Matrix.mulVec_mulVec]
+    have h2 := congrFun this i
+    rw [hMX, Matrix.smul_mulVec, Matrix.one_mulVec] at h2
+    simpa [Matrix.mulVec, dotProduct] using h2
   ext i j
-  have hi := List.all_eq_true.mp h i.val (List.mem_range.mpr i.isLt)
-  have hij := rowChk_sound _ _ _ _ _ _ _ _ hi j.val j.isLt
-  rw [vget_comb, length_rowF, Nat.zero_add] at hij
-  rw [Matrix.sub_mul, Matrix.smul_mul, Matrix.one_mul]
-  simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.mul_apply, fmat, lmat,
-    Matrix.of_apply, smul_eq_mul, Fin.ext_iff]
-  rw [Fin.sum_univ_eq_sum_range (fun l => (f i l : ℚ) * (mget X l j : ℚ)) N]
-  change _ - _ * (mget X i j : ℚ) = _ at *
-  have hsum : ∑ l ∈ range N, vget (rowF f i N) l * mget X l j = ∑ l ∈ range N, f i l * mget X l j :=
-    Finset.sum_congr rfl fun l hl => by rw [vget_rowF f (Finset.mem_range.mp hl)]
-  rw [hsum] at hij
-  have hq : ((2 ^ e * ∑ l ∈ range N, f i l * mget X l j - a * mget X i j : ℤ) : ℚ)
-      = ((if (i : ℕ) = j then Q else 0 : ℤ) : ℚ) := congrArg (Int.cast) hij
-  push_cast at hq
-  split_ifs at hq ⊢ with h'
-  · rw [mul_one]
-    field_simp
-    linear_combination hq
-  · rw [mul_zero]
-    field_simp
-    linear_combination hq
+  rw [Matrix.mul_apply, Fin.sum_univ_castSucc, Matrix.smul_apply, Matrix.one_apply]
+  induction i using Fin.lastCases with
+  | last =>
+    induction j using Fin.lastCases with
+    | last =>
+      simp only [hM3, hX2, hM4, hX4, ite_true, smul_eq_mul, mul_one, hq]
+      simp only [mul_neg, Finset.sum_neg_distrib]
+      linarith
+    | cast j =>
+      simp only [hM3, hX1, hM4, hX3, (Fin.castSucc_lt_last j).ne', ite_false, smul_eq_mul,
+        mul_zero]
+      have : ∑ l, u l * ((q * X l j + w l * w j) / δ)
+          = (q * w j + (∑ l, u l * w l) * w j) / δ := by
+        rw [hw j, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib, Finset.sum_div]
+        refine Finset.sum_congr rfl fun l _ => ?_
+        rw [← hw j]
+        ring
+      rw [this, hq]
+      field_simp
+      ring
+  | cast i =>
+    induction j using Fin.lastCases with
+    | last =>
+      simp only [hM1, hX2, hM2, hX4, (Fin.castSucc_lt_last i).ne, ite_false, smul_eq_mul,
+        mul_zero, mul_neg, Finset.sum_neg_distrib, hMw]
+      ring
+    | cast j =>
+      simp only [hM1, hX1, hM2, hX3, Fin.castSucc_inj, smul_eq_mul]
+      have : ∑ l, M i l * ((q * X l j + w l * w j) / δ)
+          = (q * (if i = j then δ else 0) + δ * u i * w j) / δ := by
+        rw [← hMXe, ← hMw, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib,
+          Finset.sum_div]
+        refine Finset.sum_congr rfl fun l _ => ?_
+        ring
+      rw [this]
+      split_ifs <;> field_simp <;> ring
+
+/-- The test of a bordered row `r'` against the row `r` of `X` and the vector `ws`:
+`d r'_j = Q r_j + w_i ws_j`, then a last entry `−w_i` (lengths must match). -/
+def exRow (Q d wi : ℤ) : List ℤ → List ℤ → List ℤ → Bool
+  | x' :: xs', x :: xs, wj :: ws =>
+    (Int.mul d x' == Int.add (Int.mul Q x) (Int.mul wi wj)) && exRow Q d wi xs' xs ws
+  | [x'], [], [] => x' == Int.neg wi
+  | _, _, _ => false
+
+theorem exRow_sound (Q d wi : ℤ) (ws r' r : List ℤ) (h : exRow Q d wi r' r ws = true) :
+    (∀ j < ws.length, d * vget r' j = Q * vget r j + wi * vget ws j) ∧ vget r' ws.length = -wi := by
+  induction ws generalizing r' r with
+  | nil =>
+    unfold exRow at h
+    split at h
+    · rename_i hw; cases hw
+    · rename_i x' _ _ _
+      simp only [beq_iff_eq] at h
+      exact ⟨fun j hj => absurd hj (by simp), by simp [vget, h]; rfl⟩
+    · cases h
+  | cons wj ws ih =>
+    unfold exRow at h
+    split at h
+    · rename_i x' xs' x xs wj' ws' h3
+      cases h3
+      simp only [Bool.and_eq_true, beq_iff_eq] at h
+      obtain ⟨h1', h2'⟩ := ih xs' xs h.2
+      refine ⟨fun j hj => ?_, by simpa [vget] using h2'⟩
+      cases j with
+      | zero => simpa [vget] using h.1
+      | succ j =>
+        have := h1' j (by simpa using hj)
+        simpa [vget] using this
+    · rename_i hw; cases hw
+    · cases h
+
+/-- The test of the bordered rows `X'` against the rows of `X` and `w` (the rest `ws` of `w`):
+the rows by `exRow`, then the last row `−w, d`. -/
+def exRows (Q d : ℤ) (w : List ℤ) : List (List ℤ) → List (List ℤ) → List ℤ → Bool
+  | r' :: rs', r :: rs, wi :: ws => exRow Q d wi r' r w && exRows Q d w rs' rs ws
+  | [r'], [], [] => r' == vscale (-1) w ++ [d]
+  | _, _, _ => false
+
+theorem exRows_sound (Q d : ℤ) (w ws : List ℤ) (X' X : List (List ℤ))
+    (h : exRows Q d w X' X ws = true) :
+    (∀ i < ws.length, ∀ j < w.length, d * mget X' i j = Q * mget X i j + vget ws i * vget w j)
+    ∧ (∀ i < ws.length, mget X' i w.length = -vget ws i)
+    ∧ X'.getD ws.length [] = vscale (-1) w ++ [d] := by
+  induction ws generalizing X' X with
+  | nil =>
+    unfold exRows at h
+    split at h
+    · rename_i hw; cases hw
+    · simp only [beq_iff_eq] at h
+      exact ⟨fun i hi => absurd hi (by simp), fun i hi => absurd hi (by simp), by simp [h]⟩
+    · cases h
+  | cons wi ws ih =>
+    unfold exRows at h
+    split at h
+    · rename_i r' rs' r rs wi' ws' h3
+      cases h3
+      simp only [Bool.and_eq_true] at h
+      obtain ⟨hr1, hr2⟩ := exRow_sound Q d wi w r' r h.1
+      obtain ⟨h1, h2, h3⟩ := ih rs' rs h.2
+      refine ⟨fun i hi j hj => ?_, fun i hi => ?_, by simpa using h3⟩
+      · cases i with
+        | zero => simpa [mget, vget] using hr1 j hj
+        | succ i => simpa [mget, vget] using h1 i (by simpa using hi) j hj
+      · cases i with
+        | zero => simpa [mget, vget] using hr2
+        | succ i => simpa [mget, vget] using h2 i (by simpa using hi)
+    · rename_i hw; cases hw
+    · cases h
 
 /-- One step of the chain: the block of size `n + 1` from the state of the block of size `n`
 (`pe = 2^e`, `pe2 = 4^e`). -/
@@ -400,8 +487,9 @@ def chainStep (f : ℕ → ℕ → ℤ) (a pe pe2 : ℤ) (n : ℕ) (s : CState) 
   | none => none
   | some c =>
     let Q := borderQ pe2 (Int.sub (Int.mul pe (f n n)) a) s (rowF f n n)
-    let X := bordX Q s.d (padZ n (vscale pe (comb (rowF f n n) s.X))) s.X
-    if verAll f a pe Q X (n + 1) then some ⟨X, Q, c⟩ else none
+    let w := padZ n (vscale pe (comb (rowF f n n) s.X))
+    let X := bordX Q s.d w s.X
+    if w.length == n && exRows Q s.d w X s.X w then some ⟨X, Q, c⟩ else none
 
 /-- The chain from the block of size `n`, at most `fuel` steps; it stops at a failed step. -/
 def chainFrom (f : ℕ → ℕ → ℤ) (a pe pe2 : ℤ) : ℕ → ℕ → CState → List CState
@@ -427,6 +515,127 @@ theorem cinv_zero (f : ℕ → ℕ → ℤ) (a : ℤ) (e : ℕ) : CInv f a e 0 �
   ext i
   exact i.elim0
 
+theorem length_vscale (s : ℤ) : ∀ v : List ℤ, (vscale s v).length = v.length
+  | [] => rfl
+  | _ :: v => by simp [vscale, length_vscale s v]
+
+theorem vget_append_left {u : List ℤ} (v : List ℤ) {j : ℕ} (h : j < u.length) :
+    vget (u ++ v) j = vget u j := by
+  simp [vget, List.getD_eq_getElem?_getD, List.getElem?_append_left h]
+
+theorem vget_append_right_zero (u : List ℤ) (x : ℤ) : vget (u ++ [x]) u.length = x := by
+  simp [vget]
+
+theorem vget_padZ (n : ℕ) (w : List ℤ) (j : ℕ) : vget (padZ n w) j = vget w j := by
+  unfold padZ vget
+  by_cases hj : j < w.length
+  · simp [List.getD_eq_getElem?_getD, List.getElem?_append_left hj]
+  · rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (not_lt.mp hj), List.getElem?_eq_none (not_lt.mp hj)]
+    simp only [List.getElem?_replicate]
+    split_ifs <;> rfl
+
+theorem length_padZ (n : ℕ) (w : List ℤ) : (padZ n w).length = max n w.length := by
+  simp [padZ]; omega
+
+/-- **One checked step of the chain**: the bordered `X'` that passes `exRows` is a scaled inverse
+of the next block. -/
+theorem bordStep_sound (f : ℕ → ℕ → ℤ) (a : ℤ) (e n : ℕ) (s : CState) (hs : CInv f a e n s)
+    (hf : ∀ i j, i ≤ n → j ≤ n → f i j = f j i) (X' : List (List ℤ))
+    (hwl : (padZ n (vscale (2 ^ e) (comb (rowF f n n) s.X))).length = n)
+    (hex : exRows (borderQ (4 ^ e) (2 ^ e * f n n - a) s (rowF f n n)) s.d
+      (padZ n (vscale (2 ^ e) (comb (rowF f n n) s.X))) X' s.X
+      (padZ n (vscale (2 ^ e) (comb (rowF f n n) s.X))) = true) :
+    (fmat f (n + 1) - ((a : ℚ) / 2 ^ e) • (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ))
+        * lmat (n + 1) X'
+      = ((borderQ (4 ^ e) (2 ^ e * f n n - a) s (rowF f n n) : ℤ) / 2 ^ e : ℚ) • 1 := by
+  set w := padZ n (vscale (2 ^ e) (comb (rowF f n n) s.X)) with hwdef
+  set Q := borderQ (4 ^ e) (2 ^ e * f n n - a) s (rowF f n n) with hQdef
+  obtain ⟨-, hinv, hd⟩ := hs
+  have hd' : (s.d : ℚ) ≠ 0 := by exact_mod_cast hd
+  have hpe : (2 : ℚ) ^ e ≠ 0 := pow_ne_zero _ two_ne_zero
+  obtain ⟨h1, h2, h3⟩ := exRows_sound Q s.d w w X' s.X hex
+  rw [hwl] at h1 h2 h3
+  set M : Matrix (Fin n) (Fin n) ℚ :=
+    (2 : ℚ) ^ e • (fmat f n - ((a : ℚ) / 2 ^ e) • (1 : Matrix (Fin n) (Fin n) ℚ)) with hMdef
+  set M' : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ :=
+    (2 : ℚ) ^ e • (fmat f (n + 1) - ((a : ℚ) / 2 ^ e) • (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ))
+    with hM'def
+  have hMe : ∀ i j : Fin n, M i j = 2 ^ e * f i j - if i = j then (a : ℚ) else 0 := by
+    intro i j
+    simp only [hMdef, Matrix.smul_apply, Matrix.sub_apply, fmat, Matrix.of_apply, Matrix.one_apply,
+      smul_eq_mul]
+    split_ifs
+    · field_simp
+    · field_simp; ring
+  have hM'e : ∀ i j : Fin (n + 1), M' i j = 2 ^ e * f i j - if i = j then (a : ℚ) else 0 := by
+    intro i j
+    simp only [hM'def, Matrix.smul_apply, Matrix.sub_apply, fmat, Matrix.of_apply,
+      Matrix.one_apply, smul_eq_mul]
+    split_ifs
+    · field_simp
+    · field_simp; ring
+  have hw : ∀ j : Fin n, (vget w j : ℚ) = ∑ l : Fin n, (2 ^ e * f l n : ℚ) * lmat n s.X l j := by
+    intro j
+    rw [hwdef, vget_padZ, vget_vscale, vget_comb, length_rowF]
+    push_cast
+    rw [Finset.mul_sum, ← Fin.sum_univ_eq_sum_range (fun l => (2 : ℚ) ^ e *
+      ((vget (rowF f n n) l : ℚ) * (mget s.X l j : ℚ))) n]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    rw [vget_rowF f l.isLt, hf n l le_rfl l.isLt.le]
+    simp only [lmat, Matrix.of_apply]
+    ring
+  have key := bord_identity M ?_ (lmat n s.X) s.d hd' ?_ (fun i => 2 ^ e * f i n)
+    (fun j => (vget w j : ℚ)) hw (2 ^ e * f n n - a) Q ?_ M' (lmat (n + 1) X')
+    (fun i j => by rw [hM'e, hMe]; simp [Fin.castSucc_inj])
+    (fun i => by rw [hM'e]; simp [(Fin.castSucc_lt_last i).ne])
+    (fun j => by
+      rw [hM'e]; simp [(Fin.castSucc_lt_last j).ne']; rw [hf n j le_rfl j.isLt.le])
+    (by rw [hM'e]; simp)
+    (fun i j => by
+      simp only [lmat, Matrix.of_apply, Fin.val_castSucc]
+      rw [eq_div_iff hd', mul_comm]
+      exact_mod_cast h1 i i.isLt j j.isLt)
+    (fun i => by
+      simp only [lmat, Matrix.of_apply, Fin.val_castSucc, Fin.val_last]
+      exact_mod_cast h2 i i.isLt)
+    (fun j => by
+      simp only [lmat, Matrix.of_apply, Fin.val_castSucc, Fin.val_last, mget, h3]
+      have hj : j.val < (vscale (-1) w).length := by rw [length_vscale, hwl]; exact j.isLt
+      rw [vget_append_left _ hj, vget_vscale]
+      push_cast
+      ring)
+    (by
+      simp only [lmat, Matrix.of_apply, Fin.val_last, mget, h3]
+      have hn : n = (vscale (-1) w).length := by rw [length_vscale, hwl]
+      rw [hn, vget_append_right_zero])
+  · rw [hM'def, Matrix.smul_mul] at key
+    rw [← smul_right_injective _ hpe |>.eq_iff, key, smul_smul]
+    congr 1
+    field_simp
+  · intro i j
+    rw [hMe, hMe, hf i j i.isLt.le j.isLt.le]
+    by_cases h : i = j
+    · subst h; rfl
+    · simp [h, Ne.symm h]
+  · rw [hMdef, Matrix.smul_mul, hinv, smul_smul]
+    congr 1
+    field_simp
+  · rw [hQdef]
+    unfold borderQ
+    change (((2 ^ e * f n n - a) * s.d - 4 ^ e * dot (rowF f n n) (comb (rowF f n n) s.X) : ℤ)
+      : ℚ) = _
+    rw [dot_eq, length_rowF]
+    push_cast
+    rw [← Fin.sum_univ_eq_sum_range (fun l => ((vget (rowF f n n) l : ℤ) : ℚ)
+      * ((vget (comb (rowF f n n) s.X) l : ℤ) : ℚ)) n, Finset.mul_sum, sub_right_inj]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    rw [hwdef, vget_padZ, vget_vscale, vget_rowF f l.isLt, hf n l le_rfl l.isLt.le]
+    have h4 : (4 : ℚ) ^ e = (2 ^ e) ^ 2 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
+    push_cast
+    rw [h4]
+    ring
+
 theorem chainStep_sound (f : ℕ → ℕ → ℤ) (a : ℤ) (e n : ℕ) (s : CState) (hs : CInv f a e n s)
     (hf : ∀ i j, i ≤ n → j ≤ n → f i j = f j i) {s' : CState}
     (h : chainStep f a (2 ^ e) (4 ^ e) n s = some s') : CInv f a e (n + 1) s' := by
@@ -450,7 +659,8 @@ theorem chainStep_sound (f : ℕ → ℕ → ℤ) (a : ℤ) (e n : ℕ) (s : CSt
     have hc' : borderCount (4 ^ e) (2 ^ e * f n n - a) s (rowF f n n) = some c := hc
     obtain ⟨p, hp, hcnt⟩ := ldlPivots_of_borderCount f a e n s hs S hS (leadBlock_fmat f _ n)
       (rowF f n n) (by simp [length_rowF]) hb (f n n) hcorner hc'
-    refine ⟨⟨p, hp, hcnt⟩, verAll_sound f a e _ _ (n + 1) hv, ?_⟩
+    simp only [Bool.and_eq_true, beq_iff_eq] at hv
+    refine ⟨⟨p, hp, hcnt⟩, bordStep_sound f a e n s hs hf _ hv.1 hv.2, ?_⟩
     intro hQ
     have : izero (borderQ (4 ^ e) (2 ^ e * f n n - a) s (rowF f n n)) = true := (izero_iff _).mpr hQ
     simp only [borderCount, this, ite_true] at hc'
