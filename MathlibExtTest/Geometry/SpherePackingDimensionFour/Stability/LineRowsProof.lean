@@ -85,9 +85,10 @@ info: 'D4Packing.Bridge.r2458n26k11_dead' depends on axioms: [propext, Classical
 #print axioms D4Packing.Bridge.r2458n26k11_dead
 
 /--
-info: 'D4Packing.Bridge.r2458n26k12_alive' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'D4Packing.Bridge.r2458n26k12_alive' depends on axioms:
+[propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms D4Packing.Bridge.r2458n26k12_alive
 
 /--
@@ -133,27 +134,31 @@ info: 'D4Packing.Bridge.r2458n26k19_dead' depends on axioms: [propext, Classical
 #print axioms D4Packing.Bridge.r2458n26k19_dead
 
 /--
-info: 'D4Packing.Bridge.r2458n26k20_alive' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'D4Packing.Bridge.r2458n26k20_alive' depends on axioms:
+[propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms D4Packing.Bridge.r2458n26k20_alive
 
 /--
-info: 'D4Packing.Bridge.r2458n26k21_alive' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'D4Packing.Bridge.r2458n26k21_alive' depends on axioms:
+[propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms D4Packing.Bridge.r2458n26k21_alive
 
 /--
-info: 'D4Packing.Bridge.r2458n26k22_alive' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'D4Packing.Bridge.r2458n26k22_alive' depends on axioms:
+[propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms D4Packing.Bridge.r2458n26k22_alive
 
 /--
-info: 'D4Packing.Bridge.r2458n26k23_alive' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'D4Packing.Bridge.r2458n26k23_alive' depends on axioms:
+[propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms D4Packing.Bridge.r2458n26k23_alive
 
 /--

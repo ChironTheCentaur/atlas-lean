@@ -13,7 +13,8 @@ import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.CertDecide
 /-! Axiom guard for the `decide` helper. -/
 
 /--
-info: 'D4Packing.Bridge.forall₂_eq_of_decide' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'D4Packing.Bridge.forall₂_eq_of_decide' depends on axioms:
+[propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms D4Packing.Bridge.forall₂_eq_of_decide
