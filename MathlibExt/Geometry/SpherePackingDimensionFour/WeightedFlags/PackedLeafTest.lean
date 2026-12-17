@@ -30,6 +30,8 @@ produce them (`MathlibExt.RingTheory.Polynomial.PackedDeCasteljau`).
 * `leafPass` runs `colPassW` on every column, with the weights computed once. **Soundness**
   (`leafPass_sound`): if it passes, then `∫₀¹ g_c(η(ω)) dω ≥ 0` for every column `c` and every
   continuous `η` with `0 ≤ η(ω) ≤ 1 − θω²`, via Jaswal's `col_bound` and `col_nonneg` unchanged.
+  `leafPass_chunk_sound` gives the same for a block of columns, so that one leaf can be checked in
+  several declarations (one leaf in one declaration does not fit in 15 GiB of kernel memory).
 -/
 
 @[expose] public section
@@ -232,5 +234,25 @@ theorem leafPass_sound {w K n : ℕ} {β : ℤ} {θ : ℚ} {P : ℕ} (h : leafPa
       List.getElem_map, List.getElem_range]
   rw [this]
   exact hd c hc i hi
+
+/-- **A leaf checked in chunks of columns.** `leafPass` on the block of `k` columns starting at
+column `o` (bits cut out of `P`) gives the conclusion of `leafPass_sound` for those columns of
+`P`; so the columns of one leaf can be checked in separate declarations. -/
+theorem leafPass_chunk_sound {w k n o : ℕ} {β : ℤ} {θ : ℚ} {P : ℕ}
+    (h : leafPass w k n β θ ((P >>> (w * ((n + 1) * o))) % 2 ^ (w * ((n + 1) * k))) = true)
+    (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) {S : ℝ} (hS : 0 < S) {d : ℕ → ℕ → ℝ}
+    (hd : ∀ c < k, ∀ i ≤ n, (((laneAt w P ((n + 1) * (o + c) + i) : ℤ) - β : ℤ) : ℝ) ≤ S * d c i)
+    {c : ℕ} (hc : c < k) {η : ℝ → ℝ} (hηc : Continuous η)
+    (hη : ∀ ω, 0 ≤ ω → ω ≤ 1 → 0 ≤ η ω ∧ η ω ≤ 1 - (θ : ℝ) * ω ^ 2) :
+    0 ≤ ∫ ω in (0 : ℝ)..1, bnorm n (d c) (η ω) := by
+  refine leafPass_sound h hθ0 hθ1 hS (fun c' hc' i hi => ?_) hc hηc hη
+  have hlt : (n + 1) * c' + i < (n + 1) * k := by
+    calc (n + 1) * c' + i < (n + 1) * c' + (n + 1) := by omega
+      _ = (n + 1) * (c' + 1) := by ring
+      _ ≤ (n + 1) * k := Nat.mul_le_mul_left _ hc'
+  rw [laneAt_mod _ hlt, laneAt_shiftRight]
+  have e : (n + 1) * o + ((n + 1) * c' + i) = (n + 1) * (o + c') + i := by ring
+  rw [e]
+  exact hd c' hc' i hi
 
 end D4Packing.Scalar.Dep

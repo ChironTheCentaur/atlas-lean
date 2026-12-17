@@ -89,4 +89,10 @@ info: 'D4Packing.Scalar.Dep.leafPass_sound' depends on axioms: [propext, Classic
 #guard_msgs in
 #print axioms leafPass_sound
 
+/--
+info: 'D4Packing.Scalar.Dep.leafPass_chunk_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms leafPass_chunk_sound
+
 end MathlibExtTest.Geometry.SpherePackingDimensionFour.WeightedFlags.PackedLeafTest
