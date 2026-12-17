@@ -608,6 +608,11 @@ Single machine-verified theorem under standard Lean axioms ONLY
    Tracking:** reconstructs arbitrarily strong biochemical equilibria from raw spatial sensors via
    multi-frequency continuation while certifying literal 3D Helmholtz PDE at every `ω ∈ [0, 1]` and
    tracking evolving trajectories via beyond-Born DBIM! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem atlas_ultimate_beyondBorn_multiFreq_spatial_capstone
     -- Bridge 2 spectral / quasiconformal / disorder parameters
     {α_amo coupling : ℝ} (hα_amo : Irrational α_amo) (hc_amo : |coupling| = 1) (θ_amo : ℝ)
