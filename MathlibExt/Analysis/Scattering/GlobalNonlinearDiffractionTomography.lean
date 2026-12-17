@@ -865,7 +865,23 @@ regimes (sub-Born and arbitrary-contrast beyond-Born), and both physical measure
    `C_c^∞(B_1 ⊂ ℝᵈ)` arbitrary-amplitude `H^α` witnesses.
 4. **Three-Tier Quantitative Stability Rate-Hierarchy Separation (`∀ d ≥ 3`, `α > 0`):**
    Strict little-`o` separation `O(δ) ≪ O(δ^{2α/(2α+d)}) ≪ O((log(1/δ))^{-(2α/(2α+d))})` as
-   `δ → 0⁺`. -/
+   `δ → 0⁺`.
+
+**DEPRECATED 2026-12-17: hypothesis `hnorm` is refuted for real apertures.** The Born branch
+assumes `‖P_X P_{jointMask Y}‖ ≤ α_fup < 1`. For every family of views whose observed bands lie in
+a bounded (Ewald) ball and every support `X` of positive volume this is false:
+`RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald` (atlas-lean PR #728) proves
+`‖P_X P_Y‖ = 1`. The hypothesis holds with a nonzero contrast only when some view observes the
+whole frequency space (`Y j = ∅`), which no experiment records. Use instead
+`PhysicalFarFieldMasterTheorem.physical_master_theorem` (Born branch from the physical far fields
+on `S² × S²`, no `hnorm`, no masked spectra) or
+`VisibleModelClassMasterTheorem.master_theorem_of_visibleOn` (Born branch on a model class with a
+visibility margin). Kept, unchanged in statement and proof, so that existing citations resolve. -/
+@[deprecated "hypothesis hnorm (‖P_X P_{jointMask Y}‖ ≤ α < 1) is false for every bounded \
+(Ewald) aperture and support of positive volume: \
+RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). Use \
+PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem closedForm_nonlinear_diffraction_tomography_master_theorem
     -- 2D quasiconformal & Fock parameters
     (ν : ℝ) (hν : 0 < ν)

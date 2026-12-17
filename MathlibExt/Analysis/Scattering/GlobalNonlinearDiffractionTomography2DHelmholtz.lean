@@ -156,7 +156,19 @@ theorem nonlinear_diffraction_tomography_2D_helmholtz_pillar_lipschitz {k2 : ℝ
 /-- **Master theorem with the 2D Helmholtz pillar:** the statement of
 `closedForm_nonlinear_diffraction_tomography_master_theorem` verbatim (Pillars 1-4), together with
 Pillar 5, the 2D Helmholtz pillar `nonlinear_diffraction_tomography_2D_helmholtz_pillar` at an
-independent wavenumber `k2 > 0`. -/
+independent wavenumber `k2 > 0`.
+
+**DEPRECATED 2026-12-17.** Pillars 1-4 are copied from
+`closedForm_nonlinear_diffraction_tomography_master_theorem`, so this theorem carries its
+hypothesis `hnorm : ‖P_X P_{jointMask Y}‖ ≤ α_fup < 1`, which is false for every bounded (Ewald)
+aperture and support of positive volume
+(`RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald`, atlas-lean PR #728). Use
+`PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_helmholtz`: no `hnorm`, Born
+branch from the physical far fields on `S² × S²`, and the 2D pillar for Lipschitz contrasts. -/
+@[deprecated "carries the refuted hypothesis hnorm of \
+closedForm_nonlinear_diffraction_tomography_master_theorem (false for every bounded aperture, \
+atlas-lean PR #728). Use PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_helmholtz."
+  (since := "2026-12-17")]
 theorem closedForm_nonlinear_diffraction_tomography_master_theorem_with_2D_helmholtz
     -- 2D quasiconformal & Fock parameters
     (ν : ℝ) (hν : 0 < ν)
@@ -278,6 +290,7 @@ theorem closedForm_nonlinear_diffraction_tomography_master_theorem_with_2D_helmh
         lsFarField2D k2 (contrastLp ρ η₂) (totalField2D hk2 (measurableSet_ballX ρ)
           (ballX_subset ρ) (contrastLp ρ η₂) (incidentPlaneWave2D (ballX_subset ρ) k2 θ)) θ') →
       η₁ = η₂)) :=
+  set_option linter.deprecated false in
   ⟨closedForm_nonlinear_diffraction_tomography_master_theorem ν hν k θ hθ hX3 Y hY hR3 hX3sub
       hnorm hα0 hα1 hρ0 hρ1 hη_weak hRL3 hd hXd hRd hXdsub hRLd hk₀ hM hB hαs hc,
     nonlinear_diffraction_tomography_2D_helmholtz_pillar hk2⟩
