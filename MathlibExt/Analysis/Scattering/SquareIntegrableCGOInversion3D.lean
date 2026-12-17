@@ -8,10 +8,10 @@ module
 public import MathlibExt.Analysis.Scattering.SquareIntegrablePropertyC3D
 
 /-!
-# Closed-form CGO inversion with a rate for square-integrable contrasts (3D)
+# CGO limit formula with a rate for square-integrable contrasts (3D)
 
 Clause 4 of `physical_diffraction_tomography_3D` (`FaddeevCGOInversion3D`) recovers a bounded
-contrast in closed form: `k⁻² t_η(ξ, s) → 𝓕(1_X η)(ξ / 2π)` with an explicit `O(s⁻¹)` rate, where
+contrast as a limit: `k⁻² t_η(ξ, s) → 𝓕(1_X η)(ξ / 2π)` with an explicit `O(s⁻¹)` rate, where
 `t_η` is the Faddeev–Hähner CGO scattering transform `cgoScatteringTransform` (typed on
 `L^∞(X)`). Here `η ∈ L²(ℝ³)`.
 
@@ -126,7 +126,7 @@ end Transform
 
 section Rate
 
-/-- **Closed-form `L²` Fourier recovery with an `O(s⁻¹)` rate (3D).** For every `η ∈ L²(ℝ³)`,
+/-- **`L²` Fourier limit of the CGO transform with an `O(s⁻¹)` rate (3D).** For every `η ∈ L²(ℝ³)`,
 `k ≠ 0`, box `L > 2R` and `ξ`, there are `c₀ ≥ 1` and `C ≥ 0` with
 `‖k⁻² t_η(ξ, s) - 𝓕(1_X η)(ξ / 2π)‖ ≤ C / s` for every `s ≥ c₀`. -/
 theorem exists_norm_cgoScatteringTransformL2_sub_fourier_le (hX : MeasurableSet X) (hR : 0 < R)
@@ -160,7 +160,7 @@ theorem exists_norm_cgoScatteringTransformL2_sub_fourier_le (hX : MeasurableSet 
         mul_le_mul_of_nonneg_left hr2' (by positivity)
     _ = L ^ 3 * q * (K₂ * (L / (2 * Real.pi))) / s := by ring
 
-/-- **Closed-form Fourier inversion of the `L²` CGO transform (3D):**
+/-- **Fourier limit of the `L²` CGO transform (3D):**
 `k⁻² t_η(ξ, s) → 𝓕(1_X η)(ξ / 2π)` as `s → ∞`, for every `η ∈ L²(ℝ³)` and `k ≠ 0`. -/
 theorem tendsto_cgoScatteringTransformL2_eq_fourier (hX : MeasurableSet X) (hR : 0 < R)
     (hXsub : X ⊆ Metric.closedBall (0 : R3) R) {k : ℝ} (hk : k ≠ 0)
@@ -182,13 +182,14 @@ end Rate
 
 section Capstone
 
-/-- **PHYSICAL CLOSED-FORM DIFFRACTION TOMOGRAPHY IN 3D, SQUARE-INTEGRABLE PASSIVE MEDIA.**
+/-- **PHYSICAL DIFFRACTION TOMOGRAPHY IN 3D, SQUARE-INTEGRABLE PASSIVE MEDIA.** Uniqueness plus a
+limit formula for the `η`-built `t_η`; not a closed-form reconstruction from measured data.
 Clauses 1-4 of `physical_diffraction_tomography_3D` for passive `η ∈ L²(X)`, plane-wave data at
 one `k > 0`, with no boundedness, smallness or non-resonance hypothesis:
 1. forward problem: unique total field (`IsUnit` from #749);
 2. plane-wave far fields determine the contrast;
 3. they determine the `L²` CGO data (remainders, hence the transform `cgoScatteringTransformL2`);
-4. closed-form recovery `k⁻² t_η(ξ, s) → 𝓕(1_X η)(ξ/2π)` with an `O(s⁻¹)` rate. -/
+4. limit formula `k⁻² t_η(ξ, s) → 𝓕(1_X η)(ξ/2π)` with an `O(s⁻¹)` rate. -/
 theorem physical_diffraction_tomography_3D_L2 {k : ℝ} (hk : 0 < k) (hX : MeasurableSet X)
     (hR : 0 < R) (hXsub : X ⊆ Metric.closedBall (0 : R3) R) {L : ℝ} (hRL : 2 * R < L) :
     -- 1. Forward problem
@@ -202,7 +203,7 @@ theorem physical_diffraction_tomography_3D_L2 {k : ℝ} (hk : 0 < k) (hX : Measu
       SamePlaneWaveDataL2 k hX hR hXsub η₁ η₂ → ∀ (ξ : R3) (s : ℝ),
         cgoScatteringTransformL2 hX hR k (η₁ : L2R 3) ξ s hRL =
           cgoScatteringTransformL2 hX hR k (η₂ : L2R 3) ξ s hRL) ∧
-    -- 4. Closed-form Fourier inversion with an O(1/s) rate
+    -- 4. Fourier limit of the (η-built) CGO transform with an O(1/s) rate
     (∀ (η : SupportedL2 X hX) (ξ : R3),
       Tendsto (fun s : ℝ =>
           ((k ^ 2 : ℝ) : ℂ)⁻¹ * cgoScatteringTransformL2 hX hR k (η : L2R 3) ξ s hRL)
