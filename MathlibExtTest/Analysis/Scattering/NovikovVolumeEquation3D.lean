@@ -275,11 +275,11 @@ info: 'MathlibExt.Analysis.Scattering.NovikovVolumeEquation3D.cgoScatteringTrans
 #print axioms cgoScatteringTransform_eq_novikov
 
 /--
-info: 'MathlibExt.Analysis.Scattering.NovikovVolumeEquation3D.physical_diffraction_tomography_closedForm_3D' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.NovikovVolumeEquation3D.physical_diffraction_tomography_novikovLimit_3D' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms physical_diffraction_tomography_closedForm_3D
+#print axioms physical_diffraction_tomography_novikovLimit_3D
 
 end MathlibExtTest.Analysis.Scattering.NovikovVolumeEquation3D
