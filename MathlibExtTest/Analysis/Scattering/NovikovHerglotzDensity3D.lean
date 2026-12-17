@@ -298,11 +298,11 @@ info: 'MathlibExt.Analysis.Scattering.NovikovHerglotzDensity3D.cgoScatteringTran
 #print axioms cgoScatteringTransform_approx_farFieldData
 
 /--
-info: 'MathlibExt.Analysis.Scattering.NovikovHerglotzDensity3D.physical_diffraction_tomography_farFieldLimit_3D' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.NovikovHerglotzDensity3D.exists_contrastDependent_farFieldSum_approx_cgoTransform_3D' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms physical_diffraction_tomography_farFieldLimit_3D
+#print axioms exists_contrastDependent_farFieldSum_approx_cgoTransform_3D
 
 end MathlibExtTest.Analysis.Scattering.NovikovHerglotzDensity3D
