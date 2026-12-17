@@ -839,6 +839,11 @@ end InverseBornFrechet
 section ConcreteScatteringFrechet
 
 /-- **Concrete 3D Outgoing Multi-Angle Helmholtz Analyticity & Jacobian Inversion:** -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem multiAngle_helmholtz3D_analyticity_and_jacobian {ι : Type*} [Fintype ι] (k : ι → ℝ)
     (θ : ι → R3) {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3)
     (hY : ∀ j, MeasurableSet (Y j)) {R : ℝ} (hR : 0 < R)
@@ -888,6 +893,11 @@ theorem multiAngle_helmholtz3D_analyticity_and_jacobian {ι : Type*} [Fintype ι
 
 /-- **Concrete All-Dimension (`d ≥ 1`) Multi-Angle Riesz–Helmholtz Analyticity, Jacobian Inversion
 & Finite FUP Condition Number:** -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem multiAngle_rieszND_analyticity_and_jacobian {d : ℕ} {ι : Type*} [Fintype ι] (hd : 1 ≤ d)
     (k : ι → ℝ) (θ : ι → Rd d) {α_r R : ℝ} (hαr0 : 0 < α_r) (hαrd : 2 * α_r < (d : ℝ))
     (hR : 0 < R) {X : Set (Rd d)} (hX : MeasurableSet X) (Y : ι → Set (Rd d))
@@ -1057,6 +1067,11 @@ Unites in a single zero-sorry, standard-axioms-only theorem:
 3. Sharp infinite inverse condition number on physical `S^{d-1} × S^{d-1}` far-field data
    (`sup ‖η‖ / ‖A_Born η‖ = ∞` on `C_c^∞(B_R)`) and total impossibility of any Lipschitz or
    bounded linear left inverse! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem forwardMap_analyticity_frechet_condition_dichotomy_capstone_ND {d : ℕ} {ι : Type*}
     [Fintype ι] (hd : 3 ≤ d) (k : ι → ℝ) (θ : ι → Rd d) {α_r R : ℝ} (hαr0 : 0 < α_r)
     (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R) {X : Set (Rd d)} (hX : MeasurableSet X)
