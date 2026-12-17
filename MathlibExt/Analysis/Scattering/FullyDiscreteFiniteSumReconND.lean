@@ -1285,6 +1285,11 @@ ZERO continuity!**):
 4. **Noisy Stage-2 Optimal Linear Floor in `O(log(1 / δ_gn))` Steps:**
    for ANY Stage-2 multi-angle noise `4 κ δ_gn ≤ R_b / 2`,
    `‖η_n^{\mathrm{noisy}} - η_star‖ ≤ 5 κ δ_gn` after `n = ⌈log₂(ρ₀ / (κ δ_gn))⌉` iterations! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem twoStage_fullyDiscrete_to_gaussNewton_endToEnd_ND {d : ℕ} {ι : Type*} [Fintype ι]
     [Nonempty ι] (hd : 3 ≤ d) (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R : ℝ}
     (hαr0 : 0 < α_r) (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R)
