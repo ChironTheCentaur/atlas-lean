@@ -11,14 +11,21 @@ module
 public import MathlibExt.Geometry.ThreePointCertCheck
 
 /-!
-# Sharp four-dimensional sphere-packing bound via three-point SDP certificate
+# Four-dimensional sphere-packing upper bound via three-point SDP certificate
 
 This module gives an exact rational/integer Cohn–de Laat–Salmon three-point certificate
 (arXiv:2206.15373, Theorem 1.1) certifying `ThreePointCert4 (13029 / 100000)`,
 and hence the unconditional four-dimensional sphere-packing upper bound
 `spherePackingDensity4 ≤ ENNReal.ofReal ((Real.pi ^ 2 / 2) * (13029 / 100000))`
 (center density `δ₄ ≤ 0.130290`, packing density `Δ₄ ≤ 0.642955`),
-strictly improving on `dLOV2014` (`δ₄ ≤ 0.130587`, `Δ₄ ≤ 0.644421…`).
+a smaller upper bound than `dLOV2014` (`δ₄ ≤ 0.130587`, `Δ₄ ≤ 0.644421…`).
+
+This is an upper bound, not the optimal value. The four-dimensional sphere-packing problem has
+been resolved: the optimal packing density is `Δ₄ = π² / 16` (center density `δ₄ = 1 / 8`,
+attained by `D₄`), by M. Jaswal, *The sphere packing problem in dimension 4* (2026),
+doi:10.5281/zenodo.25255648, and K. Li, arXiv:2612.02146 (2026). Neither result is
+formalized here. The suffix `_sharp` in `threePointCert4_sharp` is historical: it means
+"sharper than `dLOV2014`", not that `13029 / 100000` is the optimal center density.
 
 All positive-semidefiniteness checks and polynomial identities are discharged by
 `decide +kernel` via `MathlibExt.Geometry.ThreePointCertCheck.threePointCert4_of_checks`.
@@ -2204,8 +2211,9 @@ private lemma S3_psd : ∀ b ∈ certData.S3, PSDForm (castQ b.2.1) := by
 
 /-- **Certified four-dimensional three-point packing certificate.**
 An explicit Cohn–de Laat–Salmon three-point SDP certificate yielding center-density
-bound `δ₄ ≤ 13029 / 100000` (`0.13029`), strictly sharper than `dLOV2014`
-(`0.130587`). -/
+bound `δ₄ ≤ 13029 / 100000` (`0.13029`), a smaller upper bound than `dLOV2014`
+(`0.130587`). It is not optimal: the optimal center density is `δ₄ = 1 / 8` (Jaswal 2026,
+K. Li 2026; see the module docstring). -/
 theorem threePointCert4_sharp : ThreePointCert4 ((13029 : ℝ) / 100000) := by
   have h := certData.threePointCert4_of_checks (δ := (13029 : ℚ) / 100000)
     (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -2216,16 +2224,20 @@ theorem threePointCert4_sharp : ThreePointCert4 ((13029 : ℝ) / 100000) := by
     (by decide +kernel) (by decide +kernel)
   simpa using h
 
-/-- **Sharp four-dimensional sphere-packing density upper bound.**
+/-- **Four-dimensional sphere-packing density upper bound (three-point).**
 The sphere-packing density `Δ₄` of `ℝ⁴` satisfies
 `Δ₄ ≤ (π² / 2) * (13029 / 100000)` (`≈ 0.642955`),
-strictly improving on `dLOV2014` (`(π² / 2) * 0.130587 ≈ 0.644421…`). -/
+strictly improving on `dLOV2014` (`(π² / 2) * 0.130587 ≈ 0.644421…`).
+This is an upper bound only; the optimal value is `Δ₄ = π² / 16` (`≈ 0.616850`) by
+Jaswal 2026 and K. Li 2026 (see the module docstring). -/
 theorem spherePackingDensity4_le_threePoint :
     spherePackingDensity4 ≤ ENNReal.ofReal ((Real.pi ^ 2 / 2) * ((13029 : ℝ) / 100000)) :=
   spherePackingDensity4_le_of_threePointCert threePointCert4_sharp
 
-/-- **Sharp four-dimensional center-density upper bound.**
-The center density `δ₄` of sphere packings in `ℝ⁴` satisfies `δ₄ ≤ 13029 / 100000`. -/
+/-- **Four-dimensional center-density upper bound (three-point).**
+The center density `δ₄` of sphere packings in `ℝ⁴` satisfies `δ₄ ≤ 13029 / 100000`.
+This is an upper bound only; the optimal value is `δ₄ = 1 / 8` by Jaswal 2026 and
+K. Li 2026 (see the module docstring). -/
 theorem centerDensity4_le_threePoint :
     centerDensity4 ≤ ENNReal.ofReal ((13029 : ℝ) / 100000) :=
   (centerDensity_upper_iff _ (by positivity)).mpr spherePackingDensity4_le_threePoint
