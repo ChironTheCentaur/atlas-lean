@@ -137,4 +137,52 @@ info: 'MathlibExt.Analysis.Scattering.NovikovDataOnlyReconstruction3D.physical_d
 #guard_msgs in
 #print axioms physical_diffraction_tomography_dataOnly_3D
 
+/--
+info: 'MathlibExt.Analysis.Scattering.NovikovDataOnlyReconstruction3D.qDir_unit' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms qDir_unit
+
+/--
+info: 'MathlibExt.Analysis.Scattering.NovikovDataOnlyReconstruction3D.dataSum_congr' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms dataSum_congr
+
+/--
+info: 'MathlibExt.Analysis.Scattering.NovikovDataOnlyReconstruction3D.dataPair_congr' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms dataPair_congr
+
+/--
+info: 'MathlibExt.Analysis.Scattering.NovikovDataOnlyReconstruction3D.dataCGO_congr' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms dataCGO_congr
+
+/--
+info: 'MathlibExt.Analysis.Scattering.NovikovDataOnlyReconstruction3D.dataReconstruction_congr' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms dataReconstruction_congr
+
+/--
+info: 'MathlibExt.Analysis.Scattering.NovikovDataOnlyReconstruction3D.physical_diffraction_tomography_dataOnly_sphere_3D' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms physical_diffraction_tomography_dataOnly_sphere_3D
+
 end MathlibExtTest.Analysis.Scattering.NovikovDataOnlyReconstruction3D
