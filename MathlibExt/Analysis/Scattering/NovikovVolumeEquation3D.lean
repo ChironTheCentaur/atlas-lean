@@ -12,8 +12,10 @@ public import MathlibExt.Analysis.Scattering.PhysicalDiffractionTomography3D
 
 `PhysicalDiffractionTomography3D` proves that plane-wave far fields determine the CGO scattering
 transform `t_η(ξ, k, s)`, but only through a uniqueness argument (Runge density and Ramm's
-Property C). This file gives the first explicit step: the CGO data are a closed-form function of
-the **physical** scattering operator, through a linear equation that is uniquely solvable.
+Property C). This file gives the first step towards an explicit map: the CGO data are a pairing
+of the **physical** scattering operator against the unique solution of a linear equation. That
+equation has `η` in its coefficients (`Q_ζ(η U₀ ·)`), so this is a formula **given `η`**, not a
+reconstruction from measured data (the data-only version is Novikov's Tier B, open).
 
 Write `G₀` for the physical (outgoing) volume potential `G₀ F (x) = k² ∫_X Φ_k(x - y) η(y) F(y) dy`
 and `G_ζ` for the periodic Faddeev (Hähner) potential of the box `L > 2R` (the resolvent that
@@ -28,9 +30,10 @@ incident field `V ∈ L²(X)`, `U₀ V` is the total field, `U₀ V = V + G₀ (
    `1 - G₀ η` invertible and every admissible `ζ` above the Faddeev threshold, the equation
    `V = e^{iζ·x} + Q_ζ (η U₀ V)` on `X` has **exactly one** solution `V ∈ L²(X)` (the incident
    part of the CGO wave), and `U₀ V` is the CGO wave `w` itself.
-2. **CGO transform in closed form (`cgoScatteringTransform_eq_novikov`):**
+2. **CGO transform as a physical pairing (`cgoScatteringTransform_eq_novikov`):**
    `t_η(ξ, k, s) = k² ∫_X e^{-iζ₁·x} η(x) (U₀ V)(x) dx` for that solution `V`.
-3. **Closed-form reconstruction (`physical_diffraction_tomography_closedForm_3D`):** for passive
+3. **Limit formula given the Novikov solutions
+   (`physical_diffraction_tomography_novikovLimit_3D`):** for passive
    bounded `η` and `k > 0`, the Novikov solutions `V_s` exist and are unique, and
    `𝓕(1_X η)(ξ / 2π) = lim_{s → ∞} ∫_X e^{-iζ₁(s)·x} η (U₀ V_s)` with the explicit rate
    `L⁴ k² ‖η‖² / (2π s - L k² ‖η‖)`. Plane-wave far fields determine all of these quantities.
@@ -615,7 +618,7 @@ theorem novikov_volume_equation {k : ℝ} (hX : MeasurableSet X) {R : ℝ} (hR :
 
 end Novikov
 
-/-! ### Section 5: the CGO scattering transform in closed form -/
+/-! ### Section 5: the CGO scattering transform as a physical pairing -/
 
 section Transform
 
@@ -670,7 +673,7 @@ theorem cgoScatteringTransform_eq_integral (hX : MeasurableSet X) {R : ℝ} (hR 
     setIntegral_indicator hX, Set.inter_eq_right.mpr hXbox, Complex.real_smul, ← mul_assoc,
     Complex.ofReal_inv, mul_inv_cancel₀ hL3, one_mul, hg, integral_const_mul]
 
-/-- **CGO DATA IN CLOSED FORM FROM THE PHYSICAL SCATTERING OPERATOR.** For the unique solution
+/-- **CGO DATA AS A PAIRING OF THE PHYSICAL SCATTERING OPERATOR.** For the unique solution
 `V` of Novikov's volume equation at `ζ₂(ξ, k, s)`,
 `t_η(ξ, k, s) = k² ∫_X e^{-iζ₁·x} η(x) (U₀ V)(x) dx`. -/
 theorem cgoScatteringTransform_eq_novikov {k : ℝ} (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R)
@@ -693,10 +696,12 @@ theorem cgoScatteringTransform_eq_novikov {k : ℝ} (hX : MeasurableSet X) {R : 
 
 end Transform
 
-/-! ### Section 6: the closed-form physical capstone -/
+/-! ### Section 6: the Novikov limit formula (given `η`) -/
 
-/-- **CLOSED-FORM PHYSICAL DIFFRACTION TOMOGRAPHY IN 3D (Novikov form).** Passive bounded
-`η ∈ L^∞(X)`, `k > 0`, box `L > 2R`. For every frequency `ξ`:
+/-- **NOVIKOV LIMIT FORMULA FOR PHYSICAL DIFFRACTION TOMOGRAPHY IN 3D.** Not a reconstruction from
+measured data: the Novikov solutions `V_s` are defined by an equation whose coefficients contain
+`η`, so clause 3 is a limit formula **given `η`** and clause 4 is a uniqueness statement. Passive
+bounded `η ∈ L^∞(X)`, `k > 0`, box `L > 2R`. For every frequency `ξ`:
 
 1. for every `s` above the threshold, Novikov's volume equation `V = e^{iζ₂·x} + Q_{ζ₂}(η U₀ V)`
    has exactly one solution `V_s ∈ L²(X)`;
@@ -706,7 +711,7 @@ end Transform
 4. two passive contrasts with the same plane-wave far fields at `k` have the same `t_η`;
 5. the data themselves are pairings of the same operator `U₀`:
    `A(ω; θ) = (k² / 4π) ∫_X e^{-ik⟨y,ω⟩} η (U₀ e^{ik⟨·,θ⟩})`. -/
-theorem physical_diffraction_tomography_closedForm_3D {k : ℝ} (hk : 0 < k)
+theorem physical_diffraction_tomography_novikovLimit_3D {k : ℝ} (hk : 0 < k)
     (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R) (hXsub : X ⊆ closedBall (0 : R3) R) {L : ℝ}
     (hL : 0 < L) (hRL : 2 * R < L) (η : LInfR3 X) (hp : IsPassive η) (ξ : R3) :
     (∀ (s : ℝ) (hs : 0 < s), L * k ^ 2 * ‖η‖ / (2 * Real.pi) < s →
