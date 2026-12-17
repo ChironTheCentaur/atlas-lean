@@ -55,7 +55,7 @@ namespace MathlibExt.Geometry.JaswalSlices.Hi
 open MathlibExt.Geometry.JaswalSlices
 
 /-- The block `wslack` (the slack of the `W` row, `1 × 1`; no test uses it). -/
-def wslack : List (List ℤ) := [[1245712118097587279646821418175795496]]
+def wslack : List (List ℤ) := [[622856059048793639823410709087897748]]
 
 /-- The free integers of the certificate, by name, zigzag-encoded (`2z ↦ z`, `2z + 1 ↦ -z - 1`). -/
 def freeNum : List (String × ℕ) := [
