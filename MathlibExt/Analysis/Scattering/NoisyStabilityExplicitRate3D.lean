@@ -560,7 +560,8 @@ theorem noisyPlaneWaveStabilityRate {k : ℝ} (hk : 0 < k) (hX : MeasurableSet X
   intro M Λ α S_H γ hM hΛ hα hSH hγ
   exact norm_sub_le_rate_of_noisy_farField hk hX hR hXsub hRL hM hΛ hα hSH hγ
 
-/-- **Physical closed-form diffraction tomography in 3D with an explicit noisy-data rate.**
+/-- **Physical diffraction tomography in 3D with an explicit noisy-data stability rate** (a
+stability estimate, not a reconstruction from noisy data).
 Clauses 1-6 are those of `physical_diffraction_tomography_3D_noisy`; clause 7 is
 `NoisyPlaneWaveStabilityRate`. -/
 theorem physical_diffraction_tomography_3D_rate {k : ℝ} (hk : 0 < k) (hX : MeasurableSet X)
@@ -581,7 +582,7 @@ theorem physical_diffraction_tomography_3D_rate {k : ℝ} (hk : 0 < k) (hX : Mea
       SamePlaneWaveData k hX hR hXsub η₁ η₂ → ∀ (ξ : R3) (s : ℝ),
         cgoScatteringTransform hX hR hXsub k η₁ ξ s hRL =
           cgoScatteringTransform hX hR hXsub k η₂ ξ s hRL) ∧
-    -- 4. Closed-form Fourier inversion of the CGO transform, with explicit rate
+    -- 4. Fourier limit of the (η-built) CGO transform, with explicit rate
     (∀ (η : LInfR3 X) (ξ : R3),
       Tendsto (fun s : ℝ => ((k ^ 2 : ℝ) : ℂ)⁻¹ * cgoScatteringTransform hX hR hXsub k η ξ s hRL)
         atTop (𝓝 (𝓕 (contrastExt X η) ((2 * Real.pi)⁻¹ • ξ))) ∧
