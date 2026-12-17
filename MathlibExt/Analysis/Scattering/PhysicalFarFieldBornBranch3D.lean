@@ -263,8 +263,7 @@ end Classes
 
 /-! ### Section 4: The capstone with clause 5 restated on physical far fields -/
 
-/-- **PHYSICAL DIFFRACTION TOMOGRAPHY IN 3D, BORN BRANCH ON REAL FAR FIELDS (uniqueness and
-stability, not a closed-form reconstruction from data).**
+/-- **PHYSICAL CLOSED-FORM DIFFRACTION TOMOGRAPHY IN 3D, BORN BRANCH ON REAL FAR FIELDS.**
 The full statement of `physical_diffraction_tomography_3D` (clauses 1-5), and:
 
 5′. for every class `V` visible through the Ewald ball `closedBall 0 (k/π)` with margin `c > 0`

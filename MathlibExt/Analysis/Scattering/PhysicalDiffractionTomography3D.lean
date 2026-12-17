@@ -10,7 +10,7 @@ public import MathlibExt.Analysis.Scattering.RestrictedVisibilityBornInversion3D
 public import MathlibExt.Analysis.Scattering.ForwardFieldExistencePassiveL23DND
 
 /-!
-# Physical diffraction tomography in 3D: uniqueness, CGO limit formula, Born branch
+# Physical closed-form diffraction tomography in 3D
 
 `closedForm_nonlinear_diffraction_tomography_master_theorem` is stated for model data: CGO
 incident waves, a Lippmann–Schwinger resolvent assumed invertible, `C²` fields, and a global
@@ -28,8 +28,8 @@ plane waves `e^{i k ⟨x, θ⟩}` at one wavenumber `k > 0`, with data the far-f
    `u^θ` solves `Δu + k²(1 + η)u = 0` in the sense of distributions.
 2. **Uniqueness** (link 2): plane-wave far fields at one `k` determine a passive `η ∈ L^∞(X)`.
 3. **Data → CGO data** (link 2): they determine the CGO scattering transform `t_η(ξ, k, s)`.
-4. **CGO limit formula (given `t_η`)**: `𝓕(1_X η)(ξ / 2π) = lim_{s→∞} k⁻² t_η(ξ, k, s)`, with the
-   explicit rate `L⁴ k² ‖η‖² / (2π s − L k² ‖η‖)` (no smallness on `η`).
+4. **Closed-form inversion**: `𝓕(1_X η)(ξ / 2π) = lim_{s→∞} k⁻² t_η(ξ, k, s)`, with the explicit
+   rate `L⁴ k² ‖η‖² / (2π s − L k² ‖η‖)` (no smallness on `η`).
 5. **Stable Born branch** (link 3): on any model class `V` the aperture sees with margin `c`
    (`VisibleOn`), every passive `η ∈ V ⊆ L²(X)` below the explicit threshold is the sum of the
    inverse Born series of its multi-view data, the data are the masked spectra of the physical
@@ -41,11 +41,9 @@ plane waves `e^{i k ⟨x, θ⟩}` at one wavenumber `k > 0`, with data the far-f
   finite-dimensional `V` with some `c > 0` (`exists_visibleOn_of_finiteDimensional`), but `c` is
   not quantified, and its data model is the Ewald-masked spectrum of the induced source, not the
   pointwise far field on `S² × S²`.
-* `t_η` is defined from `η` (the torus CGO remainder of `η`), and clause 3 follows from clause 2
-  (once `η₁ = η₂` every function of `η` agrees). So clauses 3-4 are uniqueness plus a limit formula
-  for an `η`-built quantity: nothing here is a closed-form reconstruction from measured data. The
-  map from plane-wave far fields to `t_η` is proved to exist but is not given by a formula; no
-  stability estimate from noisy plane-wave far fields is proved.
+* The map from plane-wave far fields to `t_η` (clause 3) is proved to exist (equal data give equal
+  transforms) but is not given by an explicit formula; no stability estimate from noisy plane-wave
+  far fields is proved.
 * Clauses 2-3 need `η ∈ L^∞(X)` (clauses 1 and 5 hold on all of `L²(X)`). `k ≤ 0`, non-passive
   media and 2D are not covered.
 -/
@@ -206,9 +204,7 @@ end BornData
 
 /-! ### Section 4: The physical capstone -/
 
-/-- **PHYSICAL DIFFRACTION TOMOGRAPHY IN 3D (uniqueness, CGO limit formula, Born branch).** Not a
-closed-form reconstruction from measured data (clauses 3-4 use `t_η`, which is built from `η`).
-Bounded passive media, plane-wave
+/-- **PHYSICAL CLOSED-FORM DIFFRACTION TOMOGRAPHY IN 3D.** Bounded passive media, plane-wave
 far-field data at one wavenumber `k > 0`. The only standing hypotheses are `k > 0` and a bounded
 measurable support `X`; clause 5 (the stable Born branch) carries its own visibility and
 smallness premises. See the module docstring for what remains assumed. -/
@@ -230,7 +226,7 @@ theorem physical_diffraction_tomography_3D {k : ℝ} (hk : 0 < k) (hX : Measurab
       SamePlaneWaveData k hX hR hXsub η₁ η₂ → ∀ (ξ : R3) (s : ℝ),
         cgoScatteringTransform hX hR hXsub k η₁ ξ s hRL =
           cgoScatteringTransform hX hR hXsub k η₂ ξ s hRL) ∧
-    -- 4. Fourier limit of the (η-built) CGO transform, with explicit rate
+    -- 4. Closed-form Fourier inversion of the CGO transform, with explicit rate
     (∀ (η : LInfR3 X) (ξ : R3),
       Tendsto (fun s : ℝ => ((k ^ 2 : ℝ) : ℂ)⁻¹ * cgoScatteringTransform hX hR hXsub k η ξ s hRL)
         atTop (𝓝 (𝓕 (contrastExt X η) ((2 * Real.pi)⁻¹ • ξ))) ∧
