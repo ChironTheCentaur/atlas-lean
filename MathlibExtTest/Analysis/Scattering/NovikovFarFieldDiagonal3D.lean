@@ -50,11 +50,11 @@ info: 'MathlibExt.Analysis.Scattering.NovikovFarFieldDiagonal3D.tendsto_farField
 #print axioms tendsto_farFieldSum_of_approx
 
 /--
-info: 'MathlibExt.Analysis.Scattering.NovikovFarFieldDiagonal3D.physical_diffraction_tomography_farFieldDiagonal_3D' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.NovikovFarFieldDiagonal3D.exists_contrastDependent_farFieldSums_tendsto_fourier_3D' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms physical_diffraction_tomography_farFieldDiagonal_3D
+#print axioms exists_contrastDependent_farFieldSums_tendsto_fourier_3D
 
 end MathlibExtTest.Analysis.Scattering.NovikovFarFieldDiagonal3D
