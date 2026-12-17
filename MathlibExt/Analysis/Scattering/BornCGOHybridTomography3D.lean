@@ -310,6 +310,11 @@ scattering transform `((k₀²)⁻¹ t_η(ξ, k₀, s))` target the **exact same
    𝓕 (contrastExt X η)`;
 3. Pointwise `s → ∞` convergence of `(k₀²)⁻¹ t_η(2π ζ, k₀, s)` to `𝓕 (contrastExt X η) ζ` for
    every `ζ ∈ ℝ³`. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem born_cgo_exact_fourier_agreement {ι : Type*} [Fintype ι] (k : ι → ℝ) (θ : ι → R3)
     (hθ : ∀ j, ‖θ j‖ = 1) {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3)
     (hY : ∀ j, MeasurableSet (Y j)) {R : ℝ} (hR : 0 < R)
@@ -356,6 +361,11 @@ On the Born–FUP overlap ball, for ANY contrast `η ∈ L^∞(X) ∩ H^α(ℝ³
 (at logarithmic depths `O(log(1/δ_B))`) and the purely finite bandlimited 3D Faddeev–Hähner CGO
 reconstruction `η_CGO` (at direct noise level `δ_C ∈ (0, 1]`) agree in `L²(ℝ³)` up to the explicit
 sum of their optimal rates `C_opt * δ_B + C_CGO_dir * δ_C ^ (2α / (2α + 3))`. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem born_cgo_noisy_overlap_direct_consistency {ι : Type*} [Fintype ι] (k : ι → ℝ)
     (θ : ι → R3) {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3)
     (hY : ∀ j, MeasurableSet (Y j)) {R : ℝ} (hR : 0 < R)
@@ -428,6 +438,11 @@ On the Born–FUP overlap ball, the purely finite doubly-truncated multi-angle I
 reconstruction (`O(δ_B)`) and the purely finite double-logarithmic-depth bandlimited CGO
 reconstruction under exponentially-amplified exterior noise `δ_C * exp(c R s)`
 (`O((log(1/δ_C))^{-(2α/(2α+3))})`) agree in `L²(ℝ³)` up to the explicit sum of both rates. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem born_cgo_noisy_overlap_alessandrini_consistency {ι : Type*} [Fintype ι] (k : ι → ℝ)
     (θ : ι → R3) {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3)
     (hY : ∀ j, MeasurableSet (Y j)) {R : ℝ} (hR : 0 < R)
@@ -504,6 +519,11 @@ theorem born_cgo_noisy_overlap_alessandrini_consistency {ι : Type*} [Fintype ι
    `η ∈ L^∞(X)` (injectivity via exact closed-form Inverse Born Series left inversion);
 2. On **all** of `L^∞(X)` (zero contrast restriction), high-`s` 3D Faddeev–Hähner CGO scattering
    data uniquely identifies `η`. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem born_cgo_joint_uniqueness {ι : Type*} [Fintype ι] (k : ι → ℝ) (θ : ι → R3)
     (hθ : ∀ j, ‖θ j‖ = 1) {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3)
     (hY : ∀ j, MeasurableSet (Y j)) {R : ℝ} (hR : 0 < R)
@@ -560,6 +580,11 @@ wavenumber `k₀ ≠ 0`, and every torus box `L > 2 R`:
     √(R / (2π)) * ‖lInfToSupportedL2 η‖`, yet the closed-form 3D Faddeev–Hähner CGO backbone above
     still recovers `η` globally with explicit `O(s⁻¹)` rate, finite-`N` geometric truncation, and
     Alessandrini logarithmic stability. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem global_two_regime_closedForm_3D_tomography {ι : Type*} [Fintype ι] (k : ι → ℝ)
     (θ : ι → R3) (hθ : ∀ j, ‖θ j‖ = 1) {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3)
     (hY : ∀ j, MeasurableSet (Y j)) {R : ℝ} (hR : 0 < R)
@@ -920,6 +945,9 @@ private theorem exists_scaled_smooth_ball_pair (k : Fin 2 → ℝ) (hk0 : k 0 �
     mul_nonneg haw_pos.le hS₀_nn, mul_nonneg has_pos.le hS₀_nn,
     hweak_born, hsob_int_w, hsob_le_w, hstrong_beyond, hsob_int_s, hsob_le_s⟩
 
+-- Discharges `hnorm` itself on super-Ewald (FUP) masks, where it holds, so the deprecated
+-- carrier is used legitimately; the deprecation (atlas-lean PR #728) is about Ewald apertures.
+set_option linter.deprecated false in
 /-- **Constructive Smooth `C_c^∞(X)` Two-View Super-Ewald Regime-Separation Pair:**
 For **EVERY** two-view illumination pair `(k, θ)` with `k 0 ≠ 0` and `‖θ j‖ = 1`, **EVERY**
 Sobolev smoothness order `α_s > 0`, and **EVERY** arbitrarily large Born-violation threshold
@@ -1022,6 +1050,11 @@ Simultaneously certifies under standard Lean axioms only:
    3D scatterer ball `X`, produces nonzero `H^α` contrasts `(η_weak, η_strong)` witnessing both
    the Born–CGO overlap regime and the strong-contrast beyond-Born CGO regime beyond any prescribed
    threshold `B > 0`. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem global_hybrid_closedForm_3D_tomography_capstone {ι : Type*} [Fintype ι] (k : ι → ℝ)
     (θ : ι → R3) (hθ : ∀ j, ‖θ j‖ = 1) {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3)
     (hY : ∀ j, MeasurableSet (Y j)) {R : ℝ} (hR : 0 < R)

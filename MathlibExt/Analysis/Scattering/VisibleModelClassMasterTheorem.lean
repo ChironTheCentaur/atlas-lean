@@ -320,6 +320,11 @@ theorem master_theorem_of_visibleOn (ν : ℝ) (hν : 0 < ν) (k : ι → ℝ) (
 /-- **The original hypothesis is a special case.** Under the global contraction
 `‖P_X P_{jointMask Y}‖ ≤ α < 1` of the original master theorem, the conclusion holds on the full
 class `V = SupportedL2 X` with margin `1 - α`, at the original smallness threshold. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem master_theorem_of_fup (ν : ℝ) (hν : 0 < ν) (k : ι → ℝ) (θ : ι → R3)
     (hθ : ∀ j, ‖θ j‖ = 1) {X3 : Set R3} (hX3 : MeasurableSet X3) (Y : ι → Set R3)
     (hY : ∀ j, MeasurableSet (Y j)) {R3_rad : ℝ} (hR3 : 0 < R3_rad)

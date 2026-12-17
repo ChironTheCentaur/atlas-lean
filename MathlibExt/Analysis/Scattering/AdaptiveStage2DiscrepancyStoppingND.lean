@@ -587,6 +587,11 @@ BOTH Stage 1 AND Stage 2!) simultaneously for EVERY unknown `α > 0` and `S_H �
 3. Strictly-in-patch discrete Stage-1 sampling inside `[φ₁, φ₂] × [θ₁, θ₂]` with polylogarithmic
    count `≤ C_tot · (log(1 / δ))^{(8 + d) / 5}` (`ZERO` continuous integrals/measurability!);
 4. **A posteriori optimal linear accuracy `‖recon_stop - η_*‖ ≤ 4 κ (1 + 5 κ M_D) δ_gn`!** -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem oracleFree_patchTwoStage_morozov_ND {d : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι]
     (hd : 3 ≤ d) (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R : ℝ}
     (hαr0 : 0 < α_r) (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R)
@@ -794,6 +799,11 @@ def oracleFreeFullSphereTwoStageReconND {d : ℕ} {ι : Type*} [Fintype ι]
 ZERO `α`, ZERO `S_H`, ZERO `ρ₀` in BOTH Stage 1 AND Stage 2, polylogarithmic
 `O((log(1 / δ))^{1 + d / 2})` Stage-1 samples, finite logarithmic halting `t_stop ≤ t₀`, and
 a posteriori optimal linear accuracy `‖recon_stop - η_*‖ ≤ 4 κ (1 + 5 κ M_D) δ_gn`! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem oracleFree_fullSphereTwoStage_morozov_ND {d : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι]
     (hd : 3 ≤ d) (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R : ℝ}
     (hαr0 : 0 < α_r) (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R)
@@ -1073,6 +1083,11 @@ simultaneously certifies:
 2. `Helmholtz3DOracleFreePatchMorozovGuarantee`: finite logarithmic halting `t_stop ≤ t₀`, strict
    finite-dimensional membership in `V_{K(t_stop)}`, strictly-in-patch `O((log(1/δ))^{11/5})`
    Stage-1 sampling, AND explicit numeric floor **`≤ 4 κ (1 + 20 κ) δ_gn`**! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem helmholtz3D_oracleFree_patchMorozov_recon {ι : Type*} [Fintype ι] [Nonempty ι]
     (k_v : ι → ℝ) (θ_v : ι → R3) (hθ : ∀ j, ‖θ_v j‖ = 1)
     {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3) (hY : ∀ j, MeasurableSet (Y j))
@@ -1231,6 +1246,11 @@ derives the multi-view spatial–spectral contraction `‖P_X P_{⋂ Y_j}‖ ≤
 Pillar #6B Cohen FUP (`ν`-porous `X` and `jointMask Y`) and certifies simultaneously
 `Helmholtz3DPhysicalWavefieldCert` + `Helmholtz3DOracleFreePatchMorozovGuarantee` (`≤ 4 κ (1 + 20 κ)
 δ_gn`, ZERO `α`, ZERO `S_H`, ZERO `ρ₀` in BOTH Stage 1 AND Stage 2)! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem helmholtz3D_fup_oracleFree_patchMorozov_superResolution (ν : ℝ) (hν : 0 < ν) :
     ∃ (β C h₀ : ℝ), 0 < β ∧ 0 < C ∧ 0 < h₀ ∧ h₀ ≤ 1 / 100 ∧
       ∀ {ι : Type*} [Fintype ι] [Nonempty ι] (h : ℝ) (X : Set R3) (Y : ι → Set R3)
