@@ -795,14 +795,16 @@ theorem stepL2_nonneg {ρ Cχ C'χ Q : ℝ} (hρ : 0 ≤ ρ) (hCχ : 0 ≤ Cχ) 
   exact sobConst_nonneg hρ (by positivity) (mul_nonneg (by positivity)
     (cutDerivConst_nonneg 0 one_le_two hCχ hC'χ zero_le_one))
 
-/-- **Uniqueness for bounded potentials in 2D** (DT link 5, rung R5): if `q₁, q₂` are bounded
-and measurable, agree outside `D_ρ`, and the exterior data of `q₁` are contained in those of
-`q₂` (every `L²` weak solution for `q₁` agrees outside a compact subset of `D_ρ` with one for
-`q₂`), then `q₁ = q₂` almost everywhere. -/
-theorem ae_eq_of_exteriorDataSubset_of_bounded {ρ : ℝ} (hρ : 0 < ρ) {q₁ q₂ : ℂ → ℂ}
+/-- **Uniqueness for bounded potentials in 2D, orthogonality form** (DT link 5, rung R6b): if
+`q₁, q₂` are bounded and measurable, agree outside `D_ρ`, and `∫_{D_ρ} (q₁ - q₂) u₁ u₂ = 0` for
+every pair of `L²` weak solutions of `(Δ + qⱼ) uⱼ = 0` on `D_ρ`, then `q₁ = q₂` almost
+everywhere. (The proof of rung R5 with the weak Alessandrini identity factored out.) -/
+theorem ae_eq_of_orthogonal_of_bounded {ρ : ℝ} (hρ : 0 < ρ) {q₁ q₂ : ℂ → ℂ}
     (hq₁ : Measurable q₁) (hq₂ : Measurable q₂) {Q : ℝ≥0} (hQ₁ : ∀ z, ‖q₁ z‖ ≤ Q)
     (hQ₂ : ∀ z, ‖q₂ z‖ ≤ Q) (hs : ∀ z ∉ disc ρ, q₁ z = q₂ z)
-    (hdata : BukhgeimCauchyData2D.ExteriorDataSubset ρ q₁ q₂) : q₁ =ᵐ[volume] q₂ := by
+    (horth : ∀ u₁ u₂ : ℂ → ℂ, BukhgeimUniqueness2D.IsWeakSol ρ q₁ u₁ →
+      BukhgeimUniqueness2D.IsWeakSol ρ q₂ u₂ → ∫ z, (q₁ z - q₂ z) * u₁ z * u₂ z ∂μD ρ = 0) :
+    q₁ =ᵐ[volume] q₂ := by
   obtain ⟨C'χ, hC'χ⟩ := exists_bound_dz_cutχ ρ hρ
   have hC'χ0 : 0 ≤ C'χ := (norm_nonneg _).trans (hC'χ 0)
   have hχ := contDiff_cutχ ρ hρ
@@ -888,9 +890,7 @@ theorem ae_eq_of_exteriorDataSubset_of_bounded {ρ : ℝ} (hρ : 0 < ρ) {q₁ q
       have e : (fun z => conj (q₂c z)) = q₂ := funext fun z => Complex.conj_conj _
       rw [e] at h
       exact h
-    obtain ⟨v, hv, K, hK, hKs, hvu⟩ := hdata u₁ hu₁
-    have h0 := BukhgeimCauchyData2D.integral_sub_mul_mul_eq_zero
-      ⟨hq₁, ⟨Q, hQ₁⟩⟩ ⟨hq₂, ⟨Q, hQ₂⟩⟩ hu₁ hu₂ hv hK hKs hvu
+    have h0 := horth u₁ u₂ hu₁ hu₂
     have hpt : ∀ z, g z * chirp a (z.1 - z₀.1) (z.2 - z₀.2) *
         (1 + conj (E a z₀ (toC z)) * Rf a z₀ (toC z)) = f (toC z) * (u₁ (toC z) * u₂ (toC z)) := by
       intro z
@@ -1032,6 +1032,19 @@ theorem ae_eq_of_exteriorDataSubset_of_bounded {ρ : ℝ} (hρ : 0 < ρ) {q₁ q
             (L * (π * a / 2) ^ (-(6 / 11 : ℝ))) := by
         gcongr
       linarith
+
+/-- **Uniqueness for bounded potentials in 2D** (DT link 5, rung R5): if `q₁, q₂` are bounded
+and measurable, agree outside `D_ρ`, and the exterior data of `q₁` are contained in those of
+`q₂` (every `L²` weak solution for `q₁` agrees outside a compact subset of `D_ρ` with one for
+`q₂`), then `q₁ = q₂` almost everywhere. -/
+theorem ae_eq_of_exteriorDataSubset_of_bounded {ρ : ℝ} (hρ : 0 < ρ) {q₁ q₂ : ℂ → ℂ}
+    (hq₁ : Measurable q₁) (hq₂ : Measurable q₂) {Q : ℝ≥0} (hQ₁ : ∀ z, ‖q₁ z‖ ≤ Q)
+    (hQ₂ : ∀ z, ‖q₂ z‖ ≤ Q) (hs : ∀ z ∉ disc ρ, q₁ z = q₂ z)
+    (hdata : BukhgeimCauchyData2D.ExteriorDataSubset ρ q₁ q₂) : q₁ =ᵐ[volume] q₂ := by
+  refine ae_eq_of_orthogonal_of_bounded hρ hq₁ hq₂ hQ₁ hQ₂ hs fun u₁ u₂ hu₁ hu₂ => ?_
+  obtain ⟨v, hv, K, hK, hKs, hvu⟩ := hdata u₁ hu₁
+  exact BukhgeimCauchyData2D.integral_sub_mul_mul_eq_zero
+    ⟨hq₁, ⟨Q, hQ₁⟩⟩ ⟨hq₂, ⟨Q, hQ₂⟩⟩ hu₁ hu₂ hv hK hKs hvu
 
 /-- **2D diffraction-tomography uniqueness from exterior data, bounded contrasts** (rung R5).
 If `η₁, η₂` are bounded, measurable and vanish outside `D_ρ`, `k ≠ 0`, and the exterior data of

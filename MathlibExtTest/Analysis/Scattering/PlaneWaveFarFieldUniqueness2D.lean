@@ -230,3 +230,106 @@ info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.planeWave_fa
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.planeWave_farField_uniqueness2D
 
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isBddc_memLp' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isBddc_memLp
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isBddc_mono' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isBddc_mono
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.exists_nnreal_bound_isBddc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.exists_nnreal_bound_isBddc
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.contrastLp_ae_eq_of_isBddc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.contrastLp_ae_eq_of_isBddc
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.contrastLp_bdd_of_isBddc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.contrastLp_bdd_of_isBddc
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.contrastLp_passive_of_isBddc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.contrastLp_passive_of_isBddc
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.indicator_contrastLp_ae_eq_of_isBddc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.indicator_contrastLp_ae_eq_of_isBddc
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isBddPot_helmholtzPot_of_isBddc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isBddPot_helmholtzPot_of_isBddc
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isBddc_of_isLipc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isBddc_of_isLipc
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_mul_weakSol_eq_zero_of_isBddc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_mul_weakSol_eq_zero_of_isBddc
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_sub_mul_weakSol_eq_zero_of_isBddc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_sub_mul_weakSol_eq_zero_of_isBddc
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.planeWave_farField_uniqueness2D_of_isUnit_of_isBddc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.planeWave_farField_uniqueness2D_of_isUnit_of_isBddc
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.planeWave_farField_uniqueness2D_of_isBddc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.planeWave_farField_uniqueness2D_of_isBddc

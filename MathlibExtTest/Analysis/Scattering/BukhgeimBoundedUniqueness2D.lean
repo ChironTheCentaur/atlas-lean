@@ -480,3 +480,11 @@ info: 'MathlibExt.Analysis.Scattering.BukhgeimBoundedUniqueness2D.ae_eq_of_exter
 #print axioms MathlibExt.Analysis.Scattering.BukhgeimBoundedUniqueness2D.ae_eq_of_exteriorData_helmholtz_of_bounded
 
 end MathlibExtTest.Analysis.Scattering.BukhgeimBoundedUniqueness2D
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BukhgeimBoundedUniqueness2D.ae_eq_of_orthogonal_of_bounded' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.BukhgeimBoundedUniqueness2D.ae_eq_of_orthogonal_of_bounded
