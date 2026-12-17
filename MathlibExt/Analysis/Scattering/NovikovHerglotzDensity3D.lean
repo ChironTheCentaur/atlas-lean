@@ -891,13 +891,17 @@ theorem cgoScatteringTransform_approx_farFieldData {k : ℝ} (hk : 0 < k)
       < 4 * Real.pi * (ε / (4 * Real.pi)) := mul_lt_mul_of_pos_left h hpi
     _ = ε := by field_simp
 
-/-- **CLOSED-FORM PHYSICAL DIFFRACTION TOMOGRAPHY, FAR-FIELD FORM (3D).** Passive bounded
+/-- **CONTRAST-DEPENDENT FAR-FIELD APPROXIMATION OF THE CGO DATUM (3D).** Not a reconstruction
+formula: the directions `T, S` and weights `d, g` are chosen **after** `η` (they approximate the
+Novikov solution `V_s`, which depends on `η`); with `η` known, one term suffices whenever some
+far field of `η` is nonzero. η-free (explicit) weights for the plane-wave part of `V_s` are in
+`NovikovExplicitWeightsDecomposition3D`. Passive bounded
 `η ∈ L^∞(X)`, `k > 0`, box `L > 2R`. For every frequency `ξ` and every `s` above the Novikov
 threshold, the Novikov solution `V_s` exists and is unique, and the CGO datum `t_η(ξ, k, s)` (whose
-`s → ∞` limit is `𝓕(1_X η)(ξ/2π)`, `physical_diffraction_tomography_closedForm_3D`) is, to any
+`s → ∞` limit is `𝓕(1_X η)(ξ/2π)`, `physical_diffraction_tomography_novikovLimit_3D`) is, to any
 accuracy `ε > 0`, a finite linear combination `4π ∑_i ∑_j d_i g_j A(-θ'_i; θ_j)` of the measured
 plane-wave far fields with unit directions. -/
-theorem physical_diffraction_tomography_farFieldLimit_3D {k : ℝ} (hk : 0 < k)
+theorem exists_contrastDependent_farFieldSum_approx_cgoTransform_3D {k : ℝ} (hk : 0 < k)
     (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R) (hXsub : X ⊆ closedBall (0 : R3) R) {L : ℝ}
     (hL : 0 < L) (hRL : 2 * R < L) (η : LInfR3 X) (hp : IsPassive η) (ξ : R3) {s : ℝ}
     (hs : 0 < s) (hsbig : L * k ^ 2 * ‖η‖ / (2 * Real.pi) < s) {ε : ℝ} (hε : 0 < ε) :
