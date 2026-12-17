@@ -13,17 +13,17 @@ public import MathlibExt.Geometry.SpherePackingDimensionFour.WeightedFlags.Integ
 /-!
 # The integral test on a packed tensor of lower bounds
 
-A tensor of Bernstein coefficients in `(η, ·)` is packed into one natural number: `n + 1` slabs of
-`K` lanes of `w` bits, lane `i * K + c` holding entry `(i, c)` (index `i` of `η`, column `c`)
-plus a bias `β`. The lanes are lower bounds: `lane − β ≤ S · dᵢ` for the true *normalized*
+A tensor of Bernstein coefficients in `(η, ·)` is packed into one natural number in lanes of `w`
+bits, the index `i ≤ n` of `η` running fastest: lane `(n + 1) * c + i` holds entry `i` of column
+`c < K`, plus a bias `β`. The lanes are lower bounds: `lane − β ≤ S · dᵢ` for the true *normalized*
 coefficients `dᵢ` of `g(η) = Σᵢ C(n,i) dᵢ ηⁱ(1−η)ⁿ⁻ⁱ`, as rounded-down de Casteljau steps
 produce them (`MathlibExt.RingTheory.Polynomial.PackedDeCasteljau`).
 
 * `laneAt w x i` reads lane `i`; `lanesDC` reads the first `k` lanes by repeated halving, so the
   kernel does `O(log k)` big operations per lane instead of one shift of the whole number
   (`lanesDC_eq`).
-* `columns` cuts the packed tensor into slabs and transposes them into the `K` columns
-  (`getD_columns`).
+* `columns` cuts the packed tensor into its `K` columns and each column into its entries, both by
+  halving (`getD_columns`).
 * `unnorm n β col` is the integer column `C(n,i) (laneᵢ − β)` in Jaswal's unnormalized basis,
   and `colPass` is the test of `boxMissed` on it: all coefficients nonnegative, or `bound ≥ 0`.
   `colPassW` is the same test with the weights of `bound` given (`colPassW_weight`).
@@ -91,56 +91,33 @@ theorem lanesDC_eq : ∀ (fuel w k x : ℕ), lanesDC fuel w k x = (List.range k)
 
 /-! ## Columns -/
 
-/-- The `n + 1` slabs of `K` lanes of a packed tensor. -/
-def slabs (w K n P : ℕ) : List (List ℕ) :=
-  (List.range (n + 1)).map fun i => lanesDC 20 w K (P >>> (w * (K * i)))
+/-- Lane `i` of lane `c` of width `w * m` is lane `m * c + i` of width `w`, for `i < m`. -/
+theorem laneAt_laneAt {w m c i : ℕ} (x : ℕ) (hi : i < m) :
+    laneAt w (laneAt (w * m) x c) i = laneAt w x (m * c + i) := by
+  unfold laneAt
+  rw [show (2 : ℕ) ^ (w * m) = 2 ^ (w * m) from rfl]
+  have := laneAt_mod (w := w) (h := m) (i := i) (x >>> (w * m * c)) hi
+  unfold laneAt at this
+  rw [this, ← Nat.shiftRight_add]
+  congr 2
+  ring
 
-/-- The `K` columns of a packed tensor: column `c` lists lane `i * K + c` for `i ≤ n`. -/
+/-- The `K` columns of a packed tensor whose `η` index runs fastest: column `c` is lane `c` of
+width `w * (n + 1)`, and its entry `i` is lane `(n + 1) * c + i`. Both cuts are by halving. -/
 def columns (w K n P : ℕ) : List (List ℕ) :=
-  (slabs w K n P).foldr (List.zipWith List.cons) (List.replicate K [])
-
-theorem foldr_zipWith_cons {K : ℕ} : ∀ (L : List (List ℕ)), (∀ s ∈ L, s.length = K) →
-    (L.foldr (List.zipWith List.cons) (List.replicate K [])).length = K ∧
-    ∀ c < K, (L.foldr (List.zipWith List.cons) (List.replicate K [])).getD c [] =
-      L.map fun s => s.getD c 0
-  | [], _ => by
-    refine ⟨by simp, fun c hc => ?_⟩
-    simp [List.getD_eq_getElem?_getD, hc]
-  | s :: L, h => by
-    obtain ⟨ih1, ih2⟩ := foldr_zipWith_cons L fun t ht => h t (List.mem_cons_of_mem _ ht)
-    have hs : s.length = K := h s List.mem_cons_self
-    refine ⟨by simp [List.length_zipWith, ih1, hs], fun c hc => ?_⟩
-    rw [List.foldr_cons, List.map_cons, ← ih2 c hc]
-    have h1 : c < (List.zipWith List.cons s
-        (L.foldr (List.zipWith List.cons) (List.replicate K []))).length := by
-      simp [List.length_zipWith, ih1, hs, hc]
-    rw [List.getD_eq_getElem _ _ h1, List.getElem_zipWith,
-      List.getD_eq_getElem _ _ (by omega), List.getD_eq_getElem _ _ (by omega)]
-
-theorem getD_columns (w K n P : ℕ) {c : ℕ} (hc : c < K) :
-    (columns w K n P).getD c [] = (List.range (n + 1)).map fun i => laneAt w P (i * K + c) := by
-  unfold columns
-  rw [(foldr_zipWith_cons (slabs w K n P) ?_).2 c hc]
-  · unfold slabs
-    rw [List.map_map]
-    apply List.map_congr_left
-    intro i _
-    simp only [Function.comp, lanesDC_eq]
-    rw [List.getD_eq_getElem _ _ (by simpa using hc), List.getElem_map, List.getElem_range,
-      laneAt_shiftRight]
-    congr 1
-    ring
-  · intro s hs
-    simp only [slabs, List.mem_map] at hs
-    obtain ⟨i, _, rfl⟩ := hs
-    simp [lanesDC_eq]
+  (lanesDC 20 (w * (n + 1)) K P).map (lanesDC 20 w (n + 1))
 
 theorem length_columns (w K n P : ℕ) : (columns w K n P).length = K := by
-  refine (foldr_zipWith_cons _ ?_).1
-  intro s hs
-  simp only [slabs, List.mem_map] at hs
-  obtain ⟨i, _, rfl⟩ := hs
-  simp [lanesDC_eq]
+  simp [columns, lanesDC_eq]
+
+theorem getD_columns (w K n P : ℕ) {c : ℕ} (hc : c < K) :
+    (columns w K n P).getD c [] =
+      (List.range (n + 1)).map fun i => laneAt w P ((n + 1) * c + i) := by
+  rw [List.getD_eq_getElem _ _ (by rw [length_columns]; exact hc)]
+  simp only [columns, lanesDC_eq, List.getElem_map, List.getElem_range]
+  apply List.map_congr_left
+  intro i hi
+  exact laneAt_laneAt P (List.mem_range.mp hi)
 
 /-! ## The test of one column and of a leaf -/
 
@@ -233,12 +210,12 @@ theorem colPass_sound (n : ℕ) (β : ℤ) (col : List ℕ) (θ : ℚ) (hθ0 : 0
   rw [intervalIntegral.integral_const_mul] at hint
   exact nonneg_of_mul_nonneg_right (hbv.trans hint) hS
 
-/-- **Soundness of the packed leaf test.** If `leafPass` holds and every lane `i * K + c`, less
-the bias `β`, is at most `S · d c i` (`S > 0`), then for every column `c < K` and every
+/-- **Soundness of the packed leaf test.** If `leafPass` holds and every lane `(n + 1) * c + i`,
+less the bias `β`, is at most `S · d c i` (`S > 0`), then for every column `c < K` and every
 continuous `η` with `0 ≤ η(ω) ≤ 1 − θω²`, `∫₀¹ Σᵢ C(n,i) (d c i) η(ω)ⁱ(1−η(ω))ⁿ⁻ⁱ dω ≥ 0`. -/
 theorem leafPass_sound {w K n : ℕ} {β : ℤ} {θ : ℚ} {P : ℕ} (h : leafPass w K n β θ P = true)
     (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) {S : ℝ} (hS : 0 < S) {d : ℕ → ℕ → ℝ}
-    (hd : ∀ c < K, ∀ i ≤ n, (((laneAt w P (i * K + c) : ℤ) - β : ℤ) : ℝ) ≤ S * d c i)
+    (hd : ∀ c < K, ∀ i ≤ n, (((laneAt w P ((n + 1) * c + i) : ℤ) - β : ℤ) : ℝ) ≤ S * d c i)
     {c : ℕ} (hc : c < K) {η : ℝ → ℝ} (hηc : Continuous η)
     (hη : ∀ ω, 0 ≤ ω → ω ≤ 1 → 0 ≤ η ω ∧ η ω ≤ 1 - (θ : ℝ) * ω ^ 2) :
     0 ≤ ∫ ω in (0 : ℝ)..1, bnorm n (d c) (η ω) := by
@@ -250,7 +227,7 @@ theorem leafPass_sound {w K n : ℕ} {β : ℤ} {θ : ℚ} {P : ℕ} (h : leafPa
     rw [← colPassW_weight]
     exact List.all_eq_true.mp h col hmem
   refine colPass_sound n β col θ hθ0 hθ1 hp hS (fun i hi => ?_) hηc hη
-  have : col.getD i 0 = laneAt w P (i * K + c) := by
+  have : col.getD i 0 = laneAt w P ((n + 1) * c + i) := by
     rw [hcol, getD_columns w K n P hc, List.getD_eq_getElem _ _ (by simp; omega),
       List.getElem_map, List.getElem_range]
   rw [this]
