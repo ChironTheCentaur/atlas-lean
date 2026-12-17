@@ -654,6 +654,11 @@ Unifies in 3D:
 3. Physical `S²` far-field ↔ pole-free entire `S²_ℂ` complex null-shell continuation + limited-
    aperture `S²` global uniqueness + Herglotz Helmholtz PDE (`ScatteringAmplitudeToCGO3D`);
 4. Exact 3D Far-Field ↔ 6-Face `∂Q_L` Boundary-DtN Duality identity (`Section 1`). -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem nonlinear_diffraction_tomography_3D_unified_pillar {ι : Type*} [Fintype ι]
     (k : ι → ℝ) (θ : ι → R3) (hθ : ∀ j, ‖θ j‖ = 1) {X : Set R3} (hX : MeasurableSet X)
     (Y : ι → Set R3) (hY : ∀ j, MeasurableSet (Y j)) {R : ℝ} (hR : 0 < R)
