@@ -18,17 +18,13 @@ namespace MathlibExtTest.Analysis.Scattering.NoisyDataPair3D
 open MathlibExt.Analysis.Scattering.NoisyDataPair3D
 
 /--
-info: 'MathlibExt.Analysis.Scattering.NoisyDataPair3D.qMass_nonneg' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.NoisyDataPair3D.qMass_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms qMass_nonneg
 
 /--
-info: 'MathlibExt.Analysis.Scattering.NoisyDataPair3D.qMass_le' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.NoisyDataPair3D.qMass_le' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms qMass_le
