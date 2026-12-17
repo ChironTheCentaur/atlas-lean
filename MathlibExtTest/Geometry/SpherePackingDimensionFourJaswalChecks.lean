@@ -1,0 +1,121 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+
+module
+
+public import WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks
+
+/-!
+# Jaswal 2026 dimension-four bridge, discharged checks: axiom guards
+
+Every theorem of `WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks` depends on the
+standard axioms only.
+-/
+
+@[expose] public section
+
+namespace MathlibExtTest.Geometry.SpherePackingDimensionFourJaswalChecks
+
+open WantedExt.Geometry.SpherePackingDimensionFourJaswal
+open WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks
+
+/-- The capstone with the open fields as hypothesis follows from the unconditional statements. -/
+example (C : JaswalCheckProps) (h : Theorem11 ∧ Theorem12) : JaswalOpen C → Theorem11 ∧ Theorem12 :=
+  ((jaswalCapstone_iff C).1 fun _ => h)
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.tri9'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms tri9
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.tri10'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms tri10
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.tri11'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms tri11
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.lines'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lines
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.exclusions'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exclusions
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.tammes8'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms tammes8
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.jaswalHypotheses_of_open'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms jaswalHypotheses_of_open
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.jaswalOpen_of_hypotheses'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms jaswalOpen_of_hypotheses
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.jaswalHypotheses_iff_open'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms jaswalHypotheses_iff_open
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.jaswalCapstone_iff'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms jaswalCapstone_iff
+
+end MathlibExtTest.Geometry.SpherePackingDimensionFourJaswalChecks
