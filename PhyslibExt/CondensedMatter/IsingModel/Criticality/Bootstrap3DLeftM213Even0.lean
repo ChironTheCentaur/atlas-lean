@@ -1,0 +1,503 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM213Core
+
+/-!
+# Mixed Even Continuum Chunk 0 for `[0.5045, 0.5060] x [1.1275, 1.1400]` (`P46-C2b-7`)
+
+Even spins `ℓ ∈ [0..0]` for `lm213` (`Λ = 9`).
+-/
+
+@[expose] public section
+
+namespace StatMech
+namespace Ising
+namespace Criticality
+namespace Bootstrap3D
+
+open Bootstrap
+
+private theorem lm213_ev0_0 :
+    lm213_evBoxOk 0 ⟨48, 49, 16, 19, 5, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_1 :
+    lm213_evBoxOk 0 ⟨49, 50, 16, 19, 5, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_2 :
+    lm213_evBoxOk 0 ⟨50, 51, 16, 19, 5, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_3 :
+    lm213_evBoxOk 0 ⟨51, 52, 16, 19, 6, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_4 :
+    lm213_evBoxOk 0 ⟨104, 105, 32, 19, 6, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_5 :
+    lm213_evBoxOk 0 ⟨105, 106, 32, 19, 6, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_6 :
+    lm213_evBoxOk 0 ⟨106, 107, 32, 19, 6, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_7 :
+    lm213_evBoxOk 0 ⟨107, 108, 32, 19, 7, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_8 :
+    lm213_evBoxOk 0 ⟨108, 109, 32, 19, 7, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_9 :
+    lm213_evBoxOk 0 ⟨109, 110, 32, 19, 7, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_10 :
+    lm213_evBoxOk 0 ⟨110, 111, 32, 19, 6, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_11 :
+    lm213_evBoxOk 0 ⟨111, 112, 32, 19, 6, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_12 :
+    lm213_evBoxOk 0 ⟨56, 57, 16, 19, 7, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_13 :
+    lm213_evBoxOk 0 ⟨57, 58, 16, 19, 5, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_14 :
+    lm213_evBoxOk 0 ⟨58, 59, 16, 19, 5, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_15 :
+    lm213_evBoxOk 0 ⟨59, 60, 16, 19, 5, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_16 :
+    lm213_evBoxOk 0 ⟨60, 61, 16, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_17 :
+    lm213_evBoxOk 0 ⟨61, 63, 16, 19, 5, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_18 :
+    lm213_evBoxOk 0 ⟨63, 65, 16, 19, 5, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_19 :
+    lm213_evBoxOk 0 ⟨65, 67, 16, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_20 :
+    lm213_evBoxOk 0 ⟨67, 69, 16, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_21 :
+    lm213_evBoxOk 0 ⟨69, 71, 16, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_22 :
+    lm213_evBoxOk 0 ⟨71, 73, 16, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_23 :
+    lm213_evBoxOk 0 ⟨73, 75, 16, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_24 :
+    lm213_evBoxOk 0 ⟨75, 77, 16, 18, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_25 :
+    lm213_evBoxOk 0 ⟨77, 79, 16, 18, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_26 :
+    lm213_evBoxOk 0 ⟨79, 81, 16, 18, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_27 :
+    lm213_evBoxOk 0 ⟨81, 83, 16, 18, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_28 :
+    lm213_evBoxOk 0 ⟨83, 85, 16, 18, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_29 :
+    lm213_evBoxOk 0 ⟨85, 87, 16, 18, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_30 :
+    lm213_evBoxOk 0 ⟨87, 89, 16, 18, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_31 :
+    lm213_evBoxOk 0 ⟨89, 91, 16, 18, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_32 :
+    lm213_evBoxOk 0 ⟨91, 93, 16, 18, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_33 :
+    lm213_evBoxOk 0 ⟨93, 95, 16, 18, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_34 :
+    lm213_evBoxOk 0 ⟨95, 97, 16, 18, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_35 :
+    lm213_evBoxOk 0 ⟨97, 99, 16, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_36 :
+    lm213_evBoxOk 0 ⟨99, 101, 16, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_37 :
+    lm213_evBoxOk 0 ⟨101, 103, 16, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_38 :
+    lm213_evBoxOk 0 ⟨103, 105, 16, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_39 :
+    lm213_evBoxOk 0 ⟨105, 107, 16, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_40 :
+    lm213_evBoxOk 0 ⟨107, 109, 16, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_41 :
+    lm213_evBoxOk 0 ⟨109, 111, 16, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_42 :
+    lm213_evBoxOk 0 ⟨111, 113, 16, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_43 :
+    lm213_evBoxOk 0 ⟨113, 115, 16, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_44 :
+    lm213_evBoxOk 0 ⟨115, 117, 16, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_45 :
+    lm213_evBoxOk 0 ⟨117, 119, 16, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_46 :
+    lm213_evBoxOk 0 ⟨119, 121, 16, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_47 :
+    lm213_evBoxOk 0 ⟨121, 123, 16, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_48 :
+    lm213_evBoxOk 0 ⟨123, 125, 16, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_49 :
+    lm213_evBoxOk 0 ⟨125, 127, 16, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_50 :
+    lm213_evBoxOk 0 ⟨127, 129, 16, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_51 :
+    lm213_evBoxOk 0 ⟨129, 133, 16, 16, 5, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_52 :
+    lm213_evBoxOk 0 ⟨133, 137, 16, 16, 5, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_53 :
+    lm213_evBoxOk 0 ⟨137, 141, 16, 16, 4, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_54 :
+    lm213_evBoxOk 0 ⟨141, 145, 16, 16, 4, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_55 :
+    lm213_evBoxOk 0 ⟨145, 149, 16, 16, 4, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_56 :
+    lm213_evBoxOk 0 ⟨149, 153, 16, 16, 4, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_57 :
+    lm213_evBoxOk 0 ⟨153, 157, 16, 16, 4, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_58 :
+    lm213_evBoxOk 0 ⟨157, 161, 16, 16, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_59 :
+    lm213_evBoxOk 0 ⟨161, 165, 16, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_60 :
+    lm213_evBoxOk 0 ⟨165, 169, 16, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_61 :
+    lm213_evBoxOk 0 ⟨169, 173, 16, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_62 :
+    lm213_evBoxOk 0 ⟨173, 177, 16, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_63 :
+    lm213_evBoxOk 0 ⟨177, 181, 16, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_64 :
+    lm213_evBoxOk 0 ⟨181, 185, 16, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_65 :
+    lm213_evBoxOk 0 ⟨185, 189, 16, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_66 :
+    lm213_evBoxOk 0 ⟨189, 193, 16, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_67 :
+    lm213_evBoxOk 0 ⟨193, 197, 16, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_68 :
+    lm213_evBoxOk 0 ⟨197, 201, 16, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_69 :
+    lm213_evBoxOk 0 ⟨201, 205, 16, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_70 :
+    lm213_evBoxOk 0 ⟨205, 209, 16, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_71 :
+    lm213_evBoxOk 0 ⟨209, 213, 16, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_72 :
+    lm213_evBoxOk 0 ⟨213, 217, 16, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_73 :
+    lm213_evBoxOk 0 ⟨217, 221, 16, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_74 :
+    lm213_evBoxOk 0 ⟨221, 225, 16, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_75 :
+    lm213_evBoxOk 0 ⟨225, 229, 16, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_76 :
+    lm213_evBoxOk 0 ⟨229, 237, 16, 13, 5, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_77 :
+    lm213_evBoxOk 0 ⟨237, 245, 16, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_78 :
+    lm213_evBoxOk 0 ⟨245, 253, 16, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_79 :
+    lm213_evBoxOk 0 ⟨253, 261, 16, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_80 :
+    lm213_evBoxOk 0 ⟨261, 269, 16, 12, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_81 :
+    lm213_evBoxOk 0 ⟨269, 277, 16, 12, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_82 :
+    lm213_evBoxOk 0 ⟨277, 285, 16, 12, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_83 :
+    lm213_evBoxOk 0 ⟨285, 293, 16, 12, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_84 :
+    lm213_evBoxOk 0 ⟨293, 301, 16, 11, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_85 :
+    lm213_evBoxOk 0 ⟨301, 309, 16, 11, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_86 :
+    lm213_evBoxOk 0 ⟨309, 317, 16, 11, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_87 :
+    lm213_evBoxOk 0 ⟨317, 325, 16, 11, 2, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_88 :
+    lm213_evBoxOk 0 ⟨325, 333, 16, 10, 2, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_89 :
+    lm213_evBoxOk 0 ⟨333, 341, 16, 10, 2, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_90 :
+    lm213_evBoxOk 0 ⟨341, 349, 16, 10, 2, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_91 :
+    lm213_evBoxOk 0 ⟨349, 357, 16, 10, 2, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_92 :
+    lm213_evBoxOk 0 ⟨357, 365, 16, 9, 2, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_93 :
+    lm213_evBoxOk 0 ⟨365, 373, 16, 9, 2, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_94 :
+    lm213_evBoxOk 0 ⟨373, 389, 16, 9, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_95 :
+    lm213_evBoxOk 0 ⟨389, 405, 16, 8, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_96 :
+    lm213_evBoxOk 0 ⟨405, 421, 16, 8, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_97 :
+    lm213_evBoxOk 0 ⟨421, 437, 16, 7, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_98 :
+    lm213_evBoxOk 0 ⟨437, 453, 16, 7, 3, 1⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_99 :
+    lm213_evBoxOk 0 ⟨453, 469, 16, 6, 4, 0⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_100 :
+    lm213_evBoxOk 0 ⟨469, 485, 16, 6, 3, 0⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_101 :
+    lm213_evBoxOk 0 ⟨485, 501, 16, 5, 3, 0⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_102 :
+    lm213_evBoxOk 0 ⟨501, 517, 16, 5, 3, 0⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_103 :
+    lm213_evBoxOk 0 ⟨517, 533, 16, 4, 3, 0⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_104 :
+    lm213_evBoxOk 0 ⟨533, 549, 16, 4, 3, 0⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_105 :
+    lm213_evBoxOk 0 ⟨549, 565, 16, 3, 3, 0⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_106 :
+    lm213_evBoxOk 0 ⟨565, 581, 16, 3, 3, 0⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_107 :
+    lm213_evBoxOk 0 ⟨581, 597, 16, 2, 2, 0⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_108 :
+    lm213_evBoxOk 0 ⟨597, 613, 16, 2, 2, 0⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_109 :
+    lm213_evBoxOk 0 ⟨613, 640, 16, 1, 1, 0⟩ = true := by
+  decide +kernel
+private theorem lm213_ev0_ok_s0 {rest : List EvenFastBox}
+    (hr :
+      checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm213_m11 lm213_m12 lm213_m22
+      lm213_m11Col lm213_m12Col lm213_m22Col
+      lm213_hsI lm213_hσI lm213_heI
+      0 40 1
+      165 16 rest = true) :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm213_m11 lm213_m12 lm213_m22
+      lm213_m11Col lm213_m12Col lm213_m22Col
+      lm213_hsI lm213_hσI lm213_heI
+      0 40 1
+      3 1 (lm213_ev0_boxes_c0 ++ rest) = true :=
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_0 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_1 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_2 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_3 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_4 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_5 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_6 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_7 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_8 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_9 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_10 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_11 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_12 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_13 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_14 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_15 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_16 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_17 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_18 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_19 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_20 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_21 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_22 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_23 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_24 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_25 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_26 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_27 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_28 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_29 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_30 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_31 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_32 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_33 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_34 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_35 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_36 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_37 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_38 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_39 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_40 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_41 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_42 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_43 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_44 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_45 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_46 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_47 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_48 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_49 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_50 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_51 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_52 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_53 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_54 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_55 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_56 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_57 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_58 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_59 <|
+  hr
+private theorem lm213_ev0_ok_last :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm213_m11 lm213_m12 lm213_m22
+      lm213_m11Col lm213_m12Col lm213_m22Col
+      lm213_hsI lm213_hσI lm213_heI
+      0 40 1
+      165 16 lm213_ev0_boxes_c1 = true :=
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_60 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_61 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_62 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_63 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_64 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_65 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_66 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_67 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_68 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_69 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_70 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_71 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_72 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_73 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_74 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_75 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_76 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_77 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_78 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_79 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_80 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_81 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_82 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_83 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_84 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_85 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_86 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_87 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_88 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_89 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_90 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_91 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_92 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_93 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_94 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_95 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_96 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_97 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_98 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_99 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_100 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_101 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_102 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_103 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_104 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_105 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_106 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_107 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_108 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) lm213_ev0_109 <|
+  checkEvenSpinBoxesFast_nil (by decide)
+theorem lm213_ev0_ok :
+    checkEvenSpinBoxesFast s25_scale 9 s25_sqrt2I
+      lm213_m11 lm213_m12 lm213_m22
+      lm213_m11Col lm213_m12Col lm213_m22Col
+      lm213_hsI lm213_hσI lm213_heI
+      0 40 1
+      3 1 lm213_ev0_boxes = true :=
+  lm213_ev0_ok_s0 <|
+  lm213_ev0_ok_last
+
+
+end Bootstrap3D
+end Criticality
+end Ising
+end StatMech

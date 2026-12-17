@@ -1,0 +1,693 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM5B08aCore
+
+/-!
+# Mixed Even Chunk 4 for `[0.509,0.5105]x[1.28,1.2825]` (`P46-C2b-7`)
+
+Even spins `ℓ ∈ [8..8]` for `m5b_08a` (`Λ = 11`).
+-/
+
+@[expose] public section
+
+namespace StatMech
+namespace Ising
+namespace Criticality
+namespace Bootstrap3D
+
+open Bootstrap
+
+private theorem m5b_08a_ev8_0 :
+    m5b_08a_evBoxOk 8 ⟨288, 289, 32, 20, 7, 2⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_1 :
+    m5b_08a_evBoxOk 8 ⟨289, 290, 32, 20, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_2 :
+    m5b_08a_evBoxOk 8 ⟨290, 291, 32, 20, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_3 :
+    m5b_08a_evBoxOk 8 ⟨291, 292, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_4 :
+    m5b_08a_evBoxOk 8 ⟨292, 293, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_5 :
+    m5b_08a_evBoxOk 8 ⟨293, 294, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_6 :
+    m5b_08a_evBoxOk 8 ⟨294, 295, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_7 :
+    m5b_08a_evBoxOk 8 ⟨295, 296, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_8 :
+    m5b_08a_evBoxOk 8 ⟨296, 297, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_9 :
+    m5b_08a_evBoxOk 8 ⟨297, 298, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_10 :
+    m5b_08a_evBoxOk 8 ⟨298, 299, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_11 :
+    m5b_08a_evBoxOk 8 ⟨299, 300, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_12 :
+    m5b_08a_evBoxOk 8 ⟨300, 301, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_13 :
+    m5b_08a_evBoxOk 8 ⟨301, 302, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_14 :
+    m5b_08a_evBoxOk 8 ⟨302, 303, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_15 :
+    m5b_08a_evBoxOk 8 ⟨303, 304, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_16 :
+    m5b_08a_evBoxOk 8 ⟨304, 305, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_17 :
+    m5b_08a_evBoxOk 8 ⟨305, 306, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_18 :
+    m5b_08a_evBoxOk 8 ⟨306, 307, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_19 :
+    m5b_08a_evBoxOk 8 ⟨307, 308, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_20 :
+    m5b_08a_evBoxOk 8 ⟨308, 309, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_21 :
+    m5b_08a_evBoxOk 8 ⟨309, 310, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_22 :
+    m5b_08a_evBoxOk 8 ⟨310, 311, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_23 :
+    m5b_08a_evBoxOk 8 ⟨311, 312, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_24 :
+    m5b_08a_evBoxOk 8 ⟨312, 313, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_25 :
+    m5b_08a_evBoxOk 8 ⟨313, 314, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_26 :
+    m5b_08a_evBoxOk 8 ⟨314, 315, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_27 :
+    m5b_08a_evBoxOk 8 ⟨315, 316, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_28 :
+    m5b_08a_evBoxOk 8 ⟨316, 317, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_29 :
+    m5b_08a_evBoxOk 8 ⟨317, 318, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_30 :
+    m5b_08a_evBoxOk 8 ⟨318, 319, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_31 :
+    m5b_08a_evBoxOk 8 ⟨319, 320, 32, 20, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_32 :
+    m5b_08a_evBoxOk 8 ⟨320, 321, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_33 :
+    m5b_08a_evBoxOk 8 ⟨321, 322, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_34 :
+    m5b_08a_evBoxOk 8 ⟨322, 323, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_35 :
+    m5b_08a_evBoxOk 8 ⟨323, 324, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_36 :
+    m5b_08a_evBoxOk 8 ⟨324, 325, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_37 :
+    m5b_08a_evBoxOk 8 ⟨325, 326, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_38 :
+    m5b_08a_evBoxOk 8 ⟨326, 327, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_39 :
+    m5b_08a_evBoxOk 8 ⟨327, 328, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_40 :
+    m5b_08a_evBoxOk 8 ⟨328, 329, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_41 :
+    m5b_08a_evBoxOk 8 ⟨329, 331, 32, 19, 6, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_42 :
+    m5b_08a_evBoxOk 8 ⟨331, 333, 32, 19, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_43 :
+    m5b_08a_evBoxOk 8 ⟨333, 335, 32, 19, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_44 :
+    m5b_08a_evBoxOk 8 ⟨335, 337, 32, 19, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_45 :
+    m5b_08a_evBoxOk 8 ⟨337, 339, 32, 19, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_46 :
+    m5b_08a_evBoxOk 8 ⟨339, 341, 32, 19, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_47 :
+    m5b_08a_evBoxOk 8 ⟨341, 343, 32, 19, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_48 :
+    m5b_08a_evBoxOk 8 ⟨343, 345, 32, 19, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_49 :
+    m5b_08a_evBoxOk 8 ⟨345, 347, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_50 :
+    m5b_08a_evBoxOk 8 ⟨347, 349, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_51 :
+    m5b_08a_evBoxOk 8 ⟨349, 351, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_52 :
+    m5b_08a_evBoxOk 8 ⟨351, 353, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_53 :
+    m5b_08a_evBoxOk 8 ⟨353, 355, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_54 :
+    m5b_08a_evBoxOk 8 ⟨355, 357, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_55 :
+    m5b_08a_evBoxOk 8 ⟨357, 359, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_56 :
+    m5b_08a_evBoxOk 8 ⟨359, 361, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_57 :
+    m5b_08a_evBoxOk 8 ⟨361, 363, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_58 :
+    m5b_08a_evBoxOk 8 ⟨363, 365, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_59 :
+    m5b_08a_evBoxOk 8 ⟨365, 367, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_60 :
+    m5b_08a_evBoxOk 8 ⟨367, 369, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_61 :
+    m5b_08a_evBoxOk 8 ⟨369, 371, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_62 :
+    m5b_08a_evBoxOk 8 ⟨371, 373, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_63 :
+    m5b_08a_evBoxOk 8 ⟨373, 375, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_64 :
+    m5b_08a_evBoxOk 8 ⟨375, 377, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_65 :
+    m5b_08a_evBoxOk 8 ⟨377, 379, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_66 :
+    m5b_08a_evBoxOk 8 ⟨379, 381, 32, 19, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_67 :
+    m5b_08a_evBoxOk 8 ⟨381, 385, 32, 19, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_68 :
+    m5b_08a_evBoxOk 8 ⟨385, 389, 32, 18, 5, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_69 :
+    m5b_08a_evBoxOk 8 ⟨389, 393, 32, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_70 :
+    m5b_08a_evBoxOk 8 ⟨393, 397, 32, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_71 :
+    m5b_08a_evBoxOk 8 ⟨397, 401, 32, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_72 :
+    m5b_08a_evBoxOk 8 ⟨401, 405, 32, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_73 :
+    m5b_08a_evBoxOk 8 ⟨405, 409, 32, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_74 :
+    m5b_08a_evBoxOk 8 ⟨409, 413, 32, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_75 :
+    m5b_08a_evBoxOk 8 ⟨413, 417, 32, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_76 :
+    m5b_08a_evBoxOk 8 ⟨417, 421, 32, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_77 :
+    m5b_08a_evBoxOk 8 ⟨421, 425, 32, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_78 :
+    m5b_08a_evBoxOk 8 ⟨425, 429, 32, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_79 :
+    m5b_08a_evBoxOk 8 ⟨429, 433, 32, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_80 :
+    m5b_08a_evBoxOk 8 ⟨433, 437, 32, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_81 :
+    m5b_08a_evBoxOk 8 ⟨437, 441, 32, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_82 :
+    m5b_08a_evBoxOk 8 ⟨441, 445, 32, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_83 :
+    m5b_08a_evBoxOk 8 ⟨445, 449, 32, 18, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_84 :
+    m5b_08a_evBoxOk 8 ⟨449, 453, 32, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_85 :
+    m5b_08a_evBoxOk 8 ⟨453, 457, 32, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_86 :
+    m5b_08a_evBoxOk 8 ⟨457, 461, 32, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_87 :
+    m5b_08a_evBoxOk 8 ⟨461, 465, 32, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_88 :
+    m5b_08a_evBoxOk 8 ⟨465, 469, 32, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_89 :
+    m5b_08a_evBoxOk 8 ⟨469, 473, 32, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_90 :
+    m5b_08a_evBoxOk 8 ⟨473, 477, 32, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_91 :
+    m5b_08a_evBoxOk 8 ⟨477, 481, 32, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_92 :
+    m5b_08a_evBoxOk 8 ⟨481, 485, 32, 17, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_93 :
+    m5b_08a_evBoxOk 8 ⟨485, 489, 32, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_94 :
+    m5b_08a_evBoxOk 8 ⟨489, 493, 32, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_95 :
+    m5b_08a_evBoxOk 8 ⟨493, 497, 32, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_96 :
+    m5b_08a_evBoxOk 8 ⟨497, 501, 32, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_97 :
+    m5b_08a_evBoxOk 8 ⟨501, 505, 32, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_98 :
+    m5b_08a_evBoxOk 8 ⟨505, 509, 32, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_99 :
+    m5b_08a_evBoxOk 8 ⟨509, 513, 32, 17, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_100 :
+    m5b_08a_evBoxOk 8 ⟨513, 517, 32, 16, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_101 :
+    m5b_08a_evBoxOk 8 ⟨517, 525, 32, 16, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_102 :
+    m5b_08a_evBoxOk 8 ⟨525, 533, 32, 16, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_103 :
+    m5b_08a_evBoxOk 8 ⟨533, 541, 32, 16, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_104 :
+    m5b_08a_evBoxOk 8 ⟨541, 549, 32, 16, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_105 :
+    m5b_08a_evBoxOk 8 ⟨549, 557, 32, 16, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_106 :
+    m5b_08a_evBoxOk 8 ⟨557, 565, 32, 16, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_107 :
+    m5b_08a_evBoxOk 8 ⟨565, 573, 32, 16, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_108 :
+    m5b_08a_evBoxOk 8 ⟨573, 581, 32, 16, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_109 :
+    m5b_08a_evBoxOk 8 ⟨581, 589, 32, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_110 :
+    m5b_08a_evBoxOk 8 ⟨589, 597, 32, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_111 :
+    m5b_08a_evBoxOk 8 ⟨597, 605, 32, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_112 :
+    m5b_08a_evBoxOk 8 ⟨605, 613, 32, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_113 :
+    m5b_08a_evBoxOk 8 ⟨613, 621, 32, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_114 :
+    m5b_08a_evBoxOk 8 ⟨621, 629, 32, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_115 :
+    m5b_08a_evBoxOk 8 ⟨629, 637, 32, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_116 :
+    m5b_08a_evBoxOk 8 ⟨637, 645, 32, 15, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_117 :
+    m5b_08a_evBoxOk 8 ⟨645, 653, 32, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_118 :
+    m5b_08a_evBoxOk 8 ⟨653, 661, 32, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_119 :
+    m5b_08a_evBoxOk 8 ⟨661, 677, 32, 14, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_120 :
+    m5b_08a_evBoxOk 8 ⟨677, 693, 32, 14, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_121 :
+    m5b_08a_evBoxOk 8 ⟨693, 709, 32, 14, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_122 :
+    m5b_08a_evBoxOk 8 ⟨709, 725, 32, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_123 :
+    m5b_08a_evBoxOk 8 ⟨725, 741, 32, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_124 :
+    m5b_08a_evBoxOk 8 ⟨741, 757, 32, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_125 :
+    m5b_08a_evBoxOk 8 ⟨757, 773, 32, 13, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_126 :
+    m5b_08a_evBoxOk 8 ⟨773, 789, 32, 12, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_127 :
+    m5b_08a_evBoxOk 8 ⟨789, 805, 32, 12, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_128 :
+    m5b_08a_evBoxOk 8 ⟨805, 821, 32, 12, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_129 :
+    m5b_08a_evBoxOk 8 ⟨821, 837, 32, 12, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_130 :
+    m5b_08a_evBoxOk 8 ⟨837, 853, 32, 11, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_131 :
+    m5b_08a_evBoxOk 8 ⟨853, 869, 32, 11, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_132 :
+    m5b_08a_evBoxOk 8 ⟨869, 885, 32, 11, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_133 :
+    m5b_08a_evBoxOk 8 ⟨885, 901, 32, 11, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_134 :
+    m5b_08a_evBoxOk 8 ⟨901, 917, 32, 10, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_135 :
+    m5b_08a_evBoxOk 8 ⟨917, 933, 32, 10, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_136 :
+    m5b_08a_evBoxOk 8 ⟨933, 965, 32, 10, 4, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_137 :
+    m5b_08a_evBoxOk 8 ⟨965, 997, 32, 9, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_138 :
+    m5b_08a_evBoxOk 8 ⟨997, 1029, 32, 9, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_139 :
+    m5b_08a_evBoxOk 8 ⟨1029, 1061, 32, 8, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_140 :
+    m5b_08a_evBoxOk 8 ⟨1061, 1093, 32, 8, 3, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_141 :
+    m5b_08a_evBoxOk 8 ⟨1093, 1125, 32, 7, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_142 :
+    m5b_08a_evBoxOk 8 ⟨1125, 1157, 32, 7, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_143 :
+    m5b_08a_evBoxOk 8 ⟨1157, 1189, 32, 6, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_144 :
+    m5b_08a_evBoxOk 8 ⟨1189, 1221, 32, 6, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_145 :
+    m5b_08a_evBoxOk 8 ⟨1221, 1253, 32, 5, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_146 :
+    m5b_08a_evBoxOk 8 ⟨1253, 1285, 32, 5, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_147 :
+    m5b_08a_evBoxOk 8 ⟨1285, 1317, 32, 4, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_148 :
+    m5b_08a_evBoxOk 8 ⟨1317, 1349, 32, 4, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_149 :
+    m5b_08a_evBoxOk 8 ⟨1349, 1381, 32, 3, 3, 0⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_150 :
+    m5b_08a_evBoxOk 8 ⟨1381, 1413, 32, 3, 2, 0⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_151 :
+    m5b_08a_evBoxOk 8 ⟨1413, 1445, 32, 2, 2, 0⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_152 :
+    m5b_08a_evBoxOk 8 ⟨1445, 1477, 32, 2, 2, 0⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_153 :
+    m5b_08a_evBoxOk 8 ⟨1477, 1536, 32, 1, 1, 1⟩ = true := by
+  decide +kernel
+private theorem m5b_08a_ev8_ok_s0 {rest : List EvenFastBox}
+    (hr : checkEvenSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m5b_08a_m11 m5b_08a_m12 m5b_08a_m22
+      m5b_08a_m11Col m5b_08a_m12Col m5b_08a_m22Col
+      m5b_08a_hsI m5b_08a_hσI m5b_08a_heI
+      8 48 1
+      367 32 rest = true) :
+    checkEvenSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m5b_08a_m11 m5b_08a_m12 m5b_08a_m22
+      m5b_08a_m11Col m5b_08a_m12Col m5b_08a_m22Col
+      m5b_08a_hsI m5b_08a_hσI m5b_08a_heI
+      8 48 1
+      9 1 (m5b_08a_ev8_boxes_c0 ++ rest) = true :=
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_0 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_1 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_2 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_3 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_4 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_5 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_6 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_7 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_8 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_9 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_10 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_11 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_12 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_13 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_14 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_15 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_16 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_17 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_18 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_19 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_20 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_21 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_22 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_23 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_24 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_25 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_26 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_27 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_28 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_29 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_30 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_31 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_32 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_33 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_34 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_35 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_36 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_37 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_38 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_39 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_40 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_41 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_42 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_43 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_44 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_45 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_46 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_47 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_48 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_49 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_50 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_51 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_52 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_53 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_54 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_55 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_56 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_57 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_58 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_59 <|
+  hr
+private theorem m5b_08a_ev8_ok_s1 {rest : List EvenFastBox}
+    (hr : checkEvenSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m5b_08a_m11 m5b_08a_m12 m5b_08a_m22
+      m5b_08a_m11Col m5b_08a_m12Col m5b_08a_m22Col
+      m5b_08a_hsI m5b_08a_hσI m5b_08a_heI
+      8 48 1
+      677 32 rest = true) :
+    checkEvenSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m5b_08a_m11 m5b_08a_m12 m5b_08a_m22
+      m5b_08a_m11Col m5b_08a_m12Col m5b_08a_m22Col
+      m5b_08a_hsI m5b_08a_hσI m5b_08a_heI
+      8 48 1
+      367 32 (m5b_08a_ev8_boxes_c1 ++ rest) = true :=
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_60 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_61 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_62 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_63 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_64 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_65 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_66 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_67 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_68 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_69 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_70 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_71 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_72 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_73 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_74 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_75 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_76 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_77 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_78 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_79 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_80 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_81 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_82 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_83 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_84 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_85 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_86 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_87 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_88 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_89 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_90 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_91 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_92 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_93 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_94 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_95 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_96 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_97 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_98 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_99 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_100 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_101 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_102 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_103 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_104 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_105 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_106 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_107 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_108 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_109 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_110 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_111 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_112 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_113 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_114 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_115 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_116 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_117 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_118 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_119 <|
+  hr
+private theorem m5b_08a_ev8_ok_last :
+    checkEvenSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m5b_08a_m11 m5b_08a_m12 m5b_08a_m22
+      m5b_08a_m11Col m5b_08a_m12Col m5b_08a_m22Col
+      m5b_08a_hsI m5b_08a_hσI m5b_08a_heI
+      8 48 1
+      677 32 m5b_08a_ev8_boxes_c2 = true :=
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_120 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_121 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_122 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_123 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_124 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_125 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_126 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_127 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_128 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_129 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_130 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_131 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_132 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_133 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_134 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_135 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_136 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_137 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_138 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_139 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_140 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_141 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_142 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_143 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_144 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_145 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_146 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_147 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_148 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_149 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_150 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_151 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_152 <|
+  checkEvenSpinBoxesFast_cons (by decide) (by decide) m5b_08a_ev8_153 <|
+  checkEvenSpinBoxesFast_nil (by decide)
+theorem m5b_08a_ev8_ok :
+    checkEvenSpinBoxesFast s35_scale 11 s35_sqrt2I
+      m5b_08a_m11 m5b_08a_m12 m5b_08a_m22
+      m5b_08a_m11Col m5b_08a_m12Col m5b_08a_m22Col
+      m5b_08a_hsI m5b_08a_hσI m5b_08a_heI
+      8 48 1
+      9 1 m5b_08a_ev8_boxes = true :=
+  m5b_08a_ev8_ok_s0 <|
+  m5b_08a_ev8_ok_s1 <|
+  m5b_08a_ev8_ok_last
+
+
+end Bootstrap3D
+end Criticality
+end Ising
+end StatMech
