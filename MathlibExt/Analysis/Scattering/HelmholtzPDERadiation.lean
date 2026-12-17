@@ -2203,6 +2203,11 @@ arbitrary-contrast beyond-Born global 3D CGO regime on bounded 3D scatterers `X 
      `𝓕 (contrastExt X η_arb) ((2 π)⁻¹ • ξ)` at exact `O(s⁻¹)` rate for every `ξ ∈ ℝ³`, AND
   2. `η_arb` is **globally uniquely determined** among all `L^∞(X)` contrasts by its high-`s`
      CGO scattering transform. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem closedForm_nonlinear_diffraction_tomography_3D_capstone {ι : Type*} [Fintype ι]
     (k : ι → ℝ) (θ : ι → R3) (hθ : ∀ j, ‖θ j‖ = 1) {X : Set R3} (hX : MeasurableSet X)
     (Y : ι → Set R3) (hY : ∀ j, MeasurableSet (Y j)) {R : ℝ} (hR : 0 < R)
