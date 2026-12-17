@@ -278,4 +278,239 @@ theorem fld_sum {w n : ℕ} (hw : 0 < w) (g : ℕ → ℕ) :
       rw [h1]; simpa [sum_range_succ] using hs i hi
     exact ⟨fun i => by rw [sum_range_succ, h3, h1, sum_range_succ], by rw [sum_range_succ]; exact h4⟩
 
+/-! ### Positions along an axis -/
+
+theorem decomp (n st i : ℕ) : i = st * (n * (i / st / n) + i / st % n) + i % st := by
+  conv_lhs => rw [← Nat.div_add_mod i st, ← Nat.div_add_mod (i / st) n]
+
+theorem div_mod_of_eq {n st v p t : ℕ} (hst : 0 < st) (hp : p < n) (ht : t < st) :
+    (st * (n * v + p) + t) / st % n = p ∧ (st * (n * v + p) + t) / st / n = v := by
+  have hn : 0 < n := by omega
+  rw [Nat.mul_add_div hst, Nat.div_eq_of_lt ht, add_zero, Nat.mul_add_mod, Nat.mod_eq_of_lt hp,
+    Nat.mul_add_div hn, Nat.div_eq_of_lt hp, add_zero]
+  exact ⟨rfl, rfl⟩
+
+/-- A field at position `0`, moved up by `j` positions, lands at position `j`. -/
+theorem shift_pos {n st o i j : ℕ} (hst : 0 < st) (hj : j < n) (hji : st * j ≤ i)
+    (hi : i - st * j < o * (n * st)) (h0 : (i - st * j) / st % n = 0) :
+    i < o * (n * st) ∧ i / st % n = j := by
+  have e := decomp n st (i - st * j)
+  rw [h0] at e
+  set v := (i - st * j) / st / n
+  set t := (i - st * j) % st
+  have ht : t < st := Nat.mod_lt _ hst
+  have hie : i = st * (n * v + j) + t := by
+    have : i = (i - st * j) + st * j := by omega
+    rw [this, e]; ring
+  refine ⟨?_, by rw [hie]; exact (div_mod_of_eq hst hj ht).1⟩
+  have hv : v < o := by
+    by_contra hv
+    have : st * (n * o) ≤ st * (n * v) := Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (by omega))
+    have : st * (n * v + 0) + t < o * (n * st) := by rw [← e]; exact hi
+    nlinarith
+  calc i = st * (n * v + j) + t := hie
+    _ < st * (n * v + j) + st := by omega
+    _ = st * (n * v + j + 1) := by ring
+    _ ≤ st * (n * v + n) := Nat.mul_le_mul_left _ (by omega)
+    _ = st * (n * (v + 1)) := by ring
+    _ ≤ st * (n * o) := Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hv)
+    _ = o * (n * st) := by ring
+
+/-- A field at position `p`, moved down by `p` positions, lands at position `0`. -/
+theorem unshift_pos {n st o i : ℕ} (hst : 0 < st) (hn : 0 < n) (hi : i < o * (n * st)) :
+    st * (i / st % n) ≤ i ∧ i - st * (i / st % n) < o * (n * st) ∧
+      (i - st * (i / st % n)) / st % n = 0 := by
+  have e := decomp n st i
+  set v := i / st / n
+  set p := i / st % n
+  set t := i % st
+  have ht : t < st := Nat.mod_lt _ hst
+  have he : i - st * p = st * (n * v + 0) + t := by
+    have : i = st * (n * v + 0) + t + st * p := by rw [e]; ring
+    omega
+  refine ⟨?_, by omega, by rw [he]; exact (div_mod_of_eq hst hn ht).1⟩
+  have : st * p ≤ st * (n * v + p) := Nat.mul_le_mul_left _ (by omega)
+  omega
+
+/-! ### The layout -/
+
+namespace Cfg
+
+variable (c : Cfg)
+
+/-- The position along axis `a` of field `i`. -/
+def pos (a i : ℕ) : ℕ := i / c.stride a % c.size a
+
+/-- The layout conditions under which the engine is sound. -/
+def Good : Prop :=
+  0 < c.n0 ∧ 0 < c.n1 ∧ 0 < c.n2 ∧ c.O = 2 ^ c.B ∧
+    c.B + c.n0 + 2 ≤ c.W ∧ c.B + c.n1 + 2 ≤ c.W ∧ c.B + c.n2 + 2 ≤ c.W
+
+instance : Decidable c.Good := by unfold Good; infer_instance
+
+/-- The invariant of packed numbers: `N` fields, each at most `2 ^ (B + 1)`. -/
+def Ok (x : ℕ) : Prop := x < 2 ^ (c.W * c.N) ∧ ∀ i, fld c.W x i ≤ 2 ^ (c.B + 1)
+
+variable {c}
+
+theorem Good.size_pos (h : c.Good) (a : ℕ) : 0 < c.size a := by
+  obtain ⟨h0, h1, h2, -⟩ := h
+  unfold size; split_ifs <;> assumption
+
+theorem Good.stride_pos (h : c.Good) (a : ℕ) : 0 < c.stride a := by
+  obtain ⟨h0, h1, h2, -⟩ := h
+  unfold stride; split_ifs <;> positivity
+
+theorem Good.W_size (h : c.Good) (a : ℕ) : c.B + c.size a + 2 ≤ c.W := by
+  obtain ⟨-, -, -, -, h0, h1, h2⟩ := h
+  unfold size; split_ifs <;> assumption
+
+theorem Good.W_pos (h : c.Good) : 0 < c.W := by have := h.W_size 0; omega
+
+theorem N_eq (a : ℕ) : c.N = c.N / (c.size a * c.stride a) * (c.size a * c.stride a) := by
+  refine (Nat.div_mul_cancel ?_).symm
+  unfold N size stride
+  split_ifs
+  · exact ⟨1, by ring⟩
+  · exact ⟨c.n0, by ring⟩
+  · exact ⟨c.n0 * c.n1, by ring⟩
+
+theorem size_ax (a : ℕ) : c.size a = c.deg (ax a) + 1 ∨ c.size a = 0 := by
+  unfold size deg ax
+  split_ifs <;> simp <;> omega
+
+theorem Good.size_ax (h : c.Good) (a : ℕ) : c.size a = c.deg (ax a) + 1 := by
+  have := h.size_pos a
+  rcases Cfg.size_ax (c := c) a with h' | h' <;> omega
+
+theorem Good.idx_lt (h : c.Good) {k : Fin 3 → ℕ} (hk : c.Valid k) : c.idx k < c.N := by
+  obtain ⟨h0, h1, h2, -⟩ := h
+  have k0 : k 0 + 1 ≤ c.n0 := by have := hk 0; simp [deg] at this; omega
+  have k1 : k 1 + 1 ≤ c.n1 := by have := hk 1; simp [deg] at this; omega
+  have k2 : k 2 + 1 ≤ c.n2 := by have := hk 2; simp [deg] at this; omega
+  unfold idx N
+  calc (k 0 * c.n1 + k 1) * c.n2 + k 2 < (k 0 * c.n1 + k 1) * c.n2 + c.n2 := by omega
+    _ = (k 0 * c.n1 + (k 1 + 1)) * c.n2 := by ring
+    _ ≤ (k 0 * c.n1 + c.n1) * c.n2 := Nat.mul_le_mul_right _ (by omega)
+    _ = (k 0 + 1) * c.n1 * c.n2 := by ring
+    _ ≤ c.n0 * c.n1 * c.n2 := Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ k0)
+
+theorem Good.pos_idx (h : c.Good) {k : Fin 3 → ℕ} (hk : c.Valid k) (a : ℕ) :
+    c.pos a (c.idx k) = k (ax a) := by
+  have k0 : k 0 < c.n0 := by have := hk 0; have := h.1; simp [deg] at *; omega
+  have k1 : k 1 < c.n1 := by have := hk 1; have := h.2.1; simp [deg] at *; omega
+  have k2 : k 2 < c.n2 := by have := hk 2; have := h.2.2.1; simp [deg] at *; omega
+  have hn1 : 0 < c.n1 := h.2.1
+  have hn2 : 0 < c.n2 := h.2.2.1
+  unfold pos idx stride size ax
+  split_ifs with ha hb
+  · have : (k 0 * c.n1 + k 1) * c.n2 + k 2 = c.n1 * c.n2 * (k 0) + (k 1 * c.n2 + k 2) := by ring
+    have hr : k 1 * c.n2 + k 2 < c.n1 * c.n2 := by
+      calc k 1 * c.n2 + k 2 < k 1 * c.n2 + c.n2 := by omega
+        _ = (k 1 + 1) * c.n2 := by ring
+        _ ≤ c.n1 * c.n2 := Nat.mul_le_mul_right _ k1
+    rw [this, Nat.mul_add_div (by positivity), Nat.div_eq_of_lt hr, add_zero, Nat.mod_eq_of_lt k0]
+  · rw [show (k 0 * c.n1 + k 1) * c.n2 + k 2 = c.n2 * (c.n1 * k 0 + k 1) + k 2 by ring,
+      Nat.mul_add_div hn2, Nat.div_eq_of_lt k2, add_zero, Nat.mul_add_mod, Nat.mod_eq_of_lt k1]
+  · rw [Nat.div_one, add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt k2]
+
+theorem idx_update (k : Fin 3 → ℕ) (a m : ℕ) :
+    c.idx (Function.update k (ax a) m) + c.stride a * k (ax a) = c.idx k + c.stride a * m := by
+  unfold idx stride ax
+  split_ifs <;> simp [Function.update] <;> ring
+
+theorem div_eq_iff_mul {t st j : ℕ} (hst : 0 < st) : t / st = j ↔ st * j ≤ t ∧ t < st * j + st := by
+  constructor
+  · rintro rfl
+    have e1 := Nat.div_add_mod t st
+    have e2 := Nat.mod_lt t hst
+    omega
+  · rintro ⟨h1, h2⟩
+    exact Nat.div_eq_of_lt_le (by rw [mul_comm]; exact h1) (by rw [add_mul, one_mul, mul_comm]; exact h2)
+
+theorem Good.fld_mask (h : c.Good) {a j k : ℕ} (hj : j < c.size a) (i : ℕ) :
+    fld c.W (c.mask a j k) i = if i < c.N ∧ c.pos a i = j then 2 ^ (c.W - k) - 1 else 0 := by
+  have hn := h.size_pos a
+  have hst := h.stride_pos a
+  have hw := h.W_pos
+  have hN := N_eq (c := c) a
+  set n := c.size a
+  set st := c.stride a
+  set o := c.N / (n * st)
+  set v := 2 ^ (c.W - k) - 1
+  have hv : v < 2 ^ c.W := lt_of_lt_of_le (Nat.sub_lt (by positivity) one_pos)
+    (Nat.pow_le_pow_right (by norm_num) (Nat.sub_le _ _))
+  set Y := (rep st c.W * v) <<< (c.W * st * j)
+  have hY0 : rep st c.W * v = pk c.W (fun _ => v) st := by
+    rw [rep_eq_pk hw, mul_comm, mul_pk, mul_one]
+  have hYf : ∀ t, fld c.W Y t = if st * j ≤ t ∧ t < st * j + st then v else 0 := by
+    intro t
+    simp only [Y]
+    rw [show c.W * st * j = c.W * (st * j) by ring, hY0, fld_shiftLeft, fld_pk (fun _ _ => hv)]
+    split_ifs <;> first | rfl | (exfalso; omega)
+  have hjn : st * j + st ≤ n * st := by nlinarith
+  have hYlt : Y < 2 ^ (c.W * (n * st)) := lt_of_fld hw fun t ht => by
+    rw [hYf]; split_ifs with h'
+    · exfalso; omega
+    · rfl
+  have hm : c.mask a j k = pk (c.W * (n * st)) (fun _ => Y) o := by
+    show rep o (c.W * n * st) * Y = _
+    rw [mul_assoc c.W, rep_eq_pk (by positivity), mul_comm, mul_pk, mul_one]
+  have hL : 0 < n * st := by positivity
+  rw [fld_coarse hL, hm, fld_pk (fun _ _ => hYlt)]
+  have hc1 : i / (n * st) < o ↔ i < c.N := by
+    rw [Nat.div_lt_iff_lt_mul hL]; conv_rhs => rw [hN]
+  have hc2 : (st * j ≤ i % (n * st) ∧ i % (n * st) < st * j + st) ↔ c.pos a i = j := by
+    rw [← div_eq_iff_mul hst, mul_comm n st, Nat.mod_mul_right_div_self]; rfl
+  by_cases h1 : i < c.N
+  · have h1' : i / (n * st) < o := hc1.2 h1
+    simp only [h1', ↓reduceIte]
+    rw [hYf]
+    by_cases h2 : c.pos a i = j
+    · simp [h1, h2, hc2.2 h2]
+    · have : ¬ (st * j ≤ i % (n * st) ∧ i % (n * st) < st * j + st) := fun h' => h2 (hc2.1 h')
+      simp [this, h2]
+  · have h1' : ¬ i / (n * st) < o := fun h' => h1 (hc1.1 h')
+    simp [h1', h1, fld]
+
+theorem Good.fld_R_mul (h : c.Good) {v : ℕ} (hv : v < 2 ^ c.W) :
+    (∀ i, fld c.W (c.R * v) i = if i < c.N then v else 0) ∧ c.R * v < 2 ^ (c.W * c.N) := by
+  have e : c.R * v = pk c.W (fun _ => v) c.N := by
+    rw [R, rep_eq_pk h.W_pos, mul_comm, mul_pk, mul_one]
+  rw [e]
+  exact ⟨fld_pk fun _ _ => hv, pk_lt fun _ _ => hv⟩
+
+theorem Good.fld_part (h : c.Good) {a j k : ℕ} (hj : j < c.size a) (hk : k ≤ c.W) (up : Bool)
+    {q : ℕ} (hq : q < 2 ^ (c.W * c.N)) (hqb : ∀ i, fld c.W q i + (2 ^ k - 1) < 2 ^ c.W) :
+    (∀ i, fld c.W (part c a j k up q) i =
+      if i < c.N ∧ c.pos a i = j then (fld c.W q i + (if up then 2 ^ k - 1 else 0)) / 2 ^ k
+      else 0) ∧ part c a j k up q < 2 ^ (c.W * c.N) := by
+  have hw := h.W_pos
+  have hkv : 2 ^ k - 1 < 2 ^ c.W := lt_of_le_of_lt (Nat.le_add_left _ _) (hqb 0)
+  obtain ⟨hR, hRlt⟩ := h.fld_R_mul hkv
+  set q' := if up then q + c.R * (2 ^ k - 1) else q with hq'
+  have hq'f : ∀ i < c.N, fld c.W q' i = fld c.W q i + (if up then 2 ^ k - 1 else 0) := by
+    intro i hi
+    cases up
+    · simp [q']
+    · obtain ⟨h1, -⟩ := fld_add hw hq hRlt fun i hi => by
+        simpa only [hR, hi, ↓reduceIte] using hqb i
+      simp [q', h1, hR, hi]
+  have hf : ∀ i, fld c.W (part c a j k up q) i =
+      if i < c.N ∧ c.pos a i = j then (fld c.W q i + (if up then 2 ^ k - 1 else 0)) / 2 ^ k
+      else 0 := by
+    intro i
+    simp only [part, ← hq', fld_land, h.fld_mask hj]
+    by_cases hc : i < c.N ∧ c.pos a i = j
+    · simp only [hc, and_self, ↓reduceIte]
+      rw [fld_shiftRight_small hk, hq'f i hc.1]
+    · simp only [hc, ↓reduceIte, Nat.and_zero]
+  refine ⟨hf, lt_of_fld hw fun i hi => ?_⟩
+  rw [hf]
+  simp only [ite_eq_right_iff]
+  intro h'
+  omega
+
+end Cfg
+
 end PackedBernstein
