@@ -14,6 +14,10 @@ public import WantedExt.Geometry.SpherePackingDensityFourWanted
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.CheckDefs
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.TriChecks
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.LineCertDefs
+public import MathlibExt.Geometry.SpherePackingDimensionFour.WeightedFlags.IntegralTest
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.ClassACheck
+public import MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.Defs
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.BoxData
 
 /-!
 # Sphere packing in dimension four (Jaswal 2026): definitions bridge and Wanted capstone
@@ -42,19 +46,24 @@ file restates what is needed of it and joins it to `SpherePackingDensityFourWant
   `SpherePackingDensityFourWanted` (`upperBound_dLOV2014_of`).
 * **(c) Hypotheses and capstone, statement only.** `JaswalHypotheses C` has one field per field
   of the package's `Hypotheses.CertificateChecks` (34) and the two `Radial.TammesValues` facts.
-  The two Tammes facts are restated verbatim (`Tammes7`, `Tammes8`). Nine of the 34 checks are
-  restated verbatim, with the package's own definitions, ported token for token into `MathlibExt`:
-  the four reduction checks `D4Packing.Reduction.NearCheck`, `MixedACheck`, `MixedBCheck`,
-  `ThirtyThreeCheck` (`…/Reduction/CheckDefs.lean`), the three grid tests
-  `D4Packing.Bridge.TriM9Check`, `TriM10Check`, `TriM11Check` (`…/Stability/TriChecks.lean`) and
-  `D4Packing.Bridge.LineRowsCheck`, `ExclChecks` (`…/Stability/LineCertDefs.lean`). The other 25
-  are NOT restated: their definitions (e.g. `Capture.CapADataCheck`, `CasePairs.Cert2624F2`) pull
-  in thousands of lines of the package. They are carried as the named propositions of
-  `C : JaswalCheckProps`, each field's docstring citing its `HYPOTHESES.md` row.
-  `JaswalCapstone C` is `JaswalHypotheses C → Theorem11 ∧ Theorem12`; it is the package's
-  conditional theorem when `C` holds the package's propositions for the 25 fields, and for every
+  The two Tammes facts are restated verbatim (`Tammes7`, `Tammes8`). Fourteen of the 34 checks
+  are restated verbatim, with the package's own definitions, ported token for token into
+  `MathlibExt`: the four reduction checks `D4Packing.Reduction.NearCheck`, `MixedACheck`,
+  `MixedBCheck`, `ThirtyThreeCheck` (`…/Reduction/CheckDefs.lean`), the three grid tests
+  `D4Packing.Bridge.TriM9Check`, `TriM10Check`, `TriM11Check` (`…/Stability/TriChecks.lean`),
+  `D4Packing.Bridge.LineRowsCheck`, `ExclChecks` (`…/Stability/LineCertDefs.lean`), the scalar
+  sign test `D4Packing.Scalar.Ineq25Check` (`…/WeightedFlags/IntegralTest.lean`), the class A
+  capture check `SpherePackingDimensionFour.Capture.CapADataCheck` (`…/Capture/ClassACheck.lean`),
+  the two rounding-search covers `C26CoverCheck`, `C18CoverCheck` (`…/RoundingSearch/Defs.lean`)
+  and the box check `D4Packing.Bridge.BoxesCheck` (`…/Stability/BoxData.lean`). The other 20 are
+  NOT restated: their definitions (e.g. `Capture.Files.CapBDataCheck`, `SliceFileCoeff`,
+  `CasePairs.Cert2624F2`) pull in thousands of lines of the package. They are carried as the
+  named propositions of `C : JaswalCheckProps`, each field's docstring citing its `HYPOTHESES.md`
+  row. `JaswalCapstone C` is `JaswalHypotheses C → Theorem11 ∧ Theorem12`; it is the package's
+  conditional theorem when `C` holds the package's propositions for the 20 fields, and for every
   `C` it follows from the unconditional `Theorem11 ∧ Theorem12`. `JaswalOpen C` lists what is not
-  yet proved in ATLAS: the 25 fields of `C`, the four reduction checks and `Tammes7`. The other
+  yet proved in ATLAS: the 20 fields of `C`, the nine restated checks `near`, `mixedA`, `mixedB`,
+  `thirtyThree`, `scalar`, `captureA`, `cover26`, `cover18`, `boxes`, and `Tammes7`. The other
   five restated checks (`tri9`, `tri10`, `tri11`, `lines`, `exclusions`) and `Tammes8` are
   proved, and `SpherePackingDimensionFourJaswalChecks` reduces `JaswalHypotheses C` to
   `JaswalOpen C`.
@@ -520,28 +529,14 @@ def Tammes8 : Prop :=
   ∀ p : Fin 8 → EuclideanSpace ℝ (Fin 3), (∀ i, ‖p i‖ = 1) →
     ∃ i j, i ≠ j ∧ (0.2612 : ℝ) ≤ inner ℝ (p i) (p j)
 
-/-- **The 25 certificate checks of the package not restated here, as named propositions.** One
+/-- **The 20 certificate checks of the package not restated here, as named propositions.** One
 field per field of `D4Packing.Hypotheses.CertificateChecks` whose definition is not yet ported:
-`scalar`, 8 of the 13 of `pole` (`captureA`, `captureB`, `cover26`, `cover18`, `boxes`, `lo`,
-`hi`, `top`) and the 16 of `cases`. Their meaning is given in the docstrings, from
-`HYPOTHESES.md` (see the module docstring). -/
+4 of the 13 of `pole` (`captureB`, `lo`, `hi`, `top`) and the 16 of `cases`. Their meaning is
+given in the docstrings, from `HYPOTHESES.md` (see the module docstring). -/
 structure JaswalCheckProps where
-  /-- `a.scalar`: `Dep.ineq25Test 42 = true`, the Bernstein sign test of (2.5) at order 42
-  (`HYPOTHESES.md` row `scalar`; paper (2.5), Section A.5). -/
-  scalar : Prop
-  /-- `a.pole.captureA`: the 48 cell identities and 3 ladder rows of the range
-  `t_σ(W) ≤ 49/100` pass `CheckAC` (row `captureA`; Proposition 5.3, Section D.6). -/
-  captureA : Prop
   /-- `a.pole.captureB`: rational data on the three intervals of `49/100 ≤ t_σ(W) ≤ 3/4` (row
   `captureB`). -/
   captureB : Prop
-  /-- `a.pole.cover26`: rounding-search certificate at `E₀ = 13/50`, cap `891/1024`, 28 patterns
-  (row `cover26`; Lemma D.6). -/
-  cover26 : Prop
-  /-- `a.pole.cover18`: the same at `E₀ = 18/100`, 4 patterns (row `cover18`; Lemma D.6). -/
-  cover18 : Prop
-  /-- `a.pole.boxes`: the 132 boxes of Section D.5 (c), bound `1.1184144` (row `boxes`). -/
-  boxes : Prop
   /-- `a.pole.lo`: `data/slices/lo.txt` decodes to a level-two certificate, `φ = 17/5`,
   `V_CERT ≤ 2` (row `lo`; Proposition 5.7). -/
   lo : Prop
@@ -583,12 +578,12 @@ structure JaswalCheckProps where
   c2624 : Prop
 
 /-- **The hypotheses of the package's main theorems.** The 34 certificate checks (the package's
-`a : Hypotheses.CertificateChecks`): 9 restated verbatim with the package's definitions, the other
-25 as the propositions of `C`; and the two Tammes values (the package's
+`a : Hypotheses.CertificateChecks`): 14 restated verbatim with the package's definitions, the
+other 20 as the propositions of `C`; and the two Tammes values (the package's
 `b : Radial.TammesValues`, restated verbatim). -/
 structure JaswalHypotheses (C : JaswalCheckProps) : Prop where
-  /-- `HYPOTHESES.md` row `scalar`. -/
-  scalar : C.scalar
+  /-- `HYPOTHESES.md` row `scalar`, restated verbatim (`Ineq25Check`). -/
+  scalar : D4Packing.Scalar.Ineq25Check
   /-- `HYPOTHESES.md` row `reduction.near`, restated verbatim (`NearCheck`). -/
   near : D4Packing.Reduction.NearCheck
   /-- `HYPOTHESES.md` row `reduction.mixedA`, restated verbatim (`MixedACheck`). -/
@@ -597,22 +592,22 @@ structure JaswalHypotheses (C : JaswalCheckProps) : Prop where
   mixedB : D4Packing.Reduction.MixedBCheck
   /-- `HYPOTHESES.md` row `reduction.thirtyThree`, restated verbatim (`ThirtyThreeCheck`). -/
   thirtyThree : D4Packing.Reduction.ThirtyThreeCheck
-  /-- `HYPOTHESES.md` row `captureA`. -/
-  captureA : C.captureA
+  /-- `HYPOTHESES.md` row `captureA`, restated verbatim (`CapADataCheck`). -/
+  captureA : SpherePackingDimensionFour.Capture.CapADataCheck
   /-- `HYPOTHESES.md` row `captureB`. -/
   captureB : C.captureB
-  /-- `HYPOTHESES.md` row `cover26`. -/
-  cover26 : C.cover26
-  /-- `HYPOTHESES.md` row `cover18`. -/
-  cover18 : C.cover18
+  /-- `HYPOTHESES.md` row `cover26`, restated verbatim (`C26CoverCheck`). -/
+  cover26 : MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C26CoverCheck
+  /-- `HYPOTHESES.md` row `cover18`, restated verbatim (`C18CoverCheck`). -/
+  cover18 : MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C18CoverCheck
   /-- `HYPOTHESES.md` row `tri9`, restated verbatim (`TriM9Check`). -/
   tri9 : D4Packing.Bridge.TriM9Check
   /-- `HYPOTHESES.md` row `tri10`, restated verbatim (`TriM10Check`). -/
   tri10 : D4Packing.Bridge.TriM10Check
   /-- `HYPOTHESES.md` row `tri11`, restated verbatim (`TriM11Check`). -/
   tri11 : D4Packing.Bridge.TriM11Check
-  /-- `HYPOTHESES.md` row `boxes`. -/
-  boxes : C.boxes
+  /-- `HYPOTHESES.md` row `boxes`, restated verbatim (`BoxesCheck`). -/
+  boxes : D4Packing.Bridge.BoxesCheck
   /-- `HYPOTHESES.md` row `lines`, restated verbatim (`LineRowsCheck`). -/
   lines : D4Packing.Bridge.LineRowsCheck
   /-- `HYPOTHESES.md` row `exclusions`, restated verbatim (`ExclChecks`). -/
@@ -661,7 +656,7 @@ structure JaswalHypotheses (C : JaswalCheckProps) : Prop where
   tammes8 : Tammes8
 
 /-- **Statement of the conditional capstone (Jaswal 2026), not proved here.** The hypotheses of
-the package imply Theorems 1.1 and 1.2. With `C` the package's 25 propositions this is the
+the package imply Theorems 1.1 and 1.2. With `C` the package's 20 propositions this is the
 package's `theorem_1_1` and `theorem_1_2`; for every `C` it follows from the unconditional
 `Theorem11 ∧ Theorem12`.
 
@@ -670,13 +665,13 @@ def JaswalCapstone (C : JaswalCheckProps) : Prop :=
   JaswalHypotheses C → Theorem11 ∧ Theorem12
 
 /-- **What of the hypotheses is still open in ATLAS.** The fields of `JaswalHypotheses C` that
-are not proved: the 25 propositions of `C`, the four restated reduction checks and `Tammes7`. The
+are not proved: the 20 propositions of `C`, nine restated checks and `Tammes7`. The
 five proved checks (`tri9`, `tri10`, `tri11`, `lines`, `exclusions`) and `Tammes8` are left out;
 `SpherePackingDimensionFourJaswalChecks.jaswalHypotheses_iff_open` shows
 `JaswalHypotheses C ↔ JaswalOpen C`. -/
 structure JaswalOpen (C : JaswalCheckProps) : Prop where
-  /-- `HYPOTHESES.md` row `scalar`. -/
-  scalar : C.scalar
+  /-- `HYPOTHESES.md` row `scalar`, restated verbatim (`Ineq25Check`). -/
+  scalar : D4Packing.Scalar.Ineq25Check
   /-- `HYPOTHESES.md` row `reduction.near`, restated verbatim (`NearCheck`). -/
   near : D4Packing.Reduction.NearCheck
   /-- `HYPOTHESES.md` row `reduction.mixedA`, restated verbatim (`MixedACheck`). -/
@@ -685,16 +680,16 @@ structure JaswalOpen (C : JaswalCheckProps) : Prop where
   mixedB : D4Packing.Reduction.MixedBCheck
   /-- `HYPOTHESES.md` row `reduction.thirtyThree`, restated verbatim (`ThirtyThreeCheck`). -/
   thirtyThree : D4Packing.Reduction.ThirtyThreeCheck
-  /-- `HYPOTHESES.md` row `captureA`. -/
-  captureA : C.captureA
+  /-- `HYPOTHESES.md` row `captureA`, restated verbatim (`CapADataCheck`). -/
+  captureA : SpherePackingDimensionFour.Capture.CapADataCheck
   /-- `HYPOTHESES.md` row `captureB`. -/
   captureB : C.captureB
-  /-- `HYPOTHESES.md` row `cover26`. -/
-  cover26 : C.cover26
-  /-- `HYPOTHESES.md` row `cover18`. -/
-  cover18 : C.cover18
-  /-- `HYPOTHESES.md` row `boxes`. -/
-  boxes : C.boxes
+  /-- `HYPOTHESES.md` row `cover26`, restated verbatim (`C26CoverCheck`). -/
+  cover26 : MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C26CoverCheck
+  /-- `HYPOTHESES.md` row `cover18`, restated verbatim (`C18CoverCheck`). -/
+  cover18 : MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C18CoverCheck
+  /-- `HYPOTHESES.md` row `boxes`, restated verbatim (`BoxesCheck`). -/
+  boxes : D4Packing.Bridge.BoxesCheck
   /-- `HYPOTHESES.md` row `lo`. -/
   lo : C.lo
   /-- `HYPOTHESES.md` row `hi`. -/

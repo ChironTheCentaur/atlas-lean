@@ -35,8 +35,8 @@ Bachoc–Vallentin three-point certificate on `S²`):
 | `tammes8` | `Tammes8` | `MathlibExt.Geometry.BachocVallentin.tammes8` |
 
 This file wires them in: `jaswalHypotheses_iff_open` shows that `JaswalHypotheses C` is exactly
-`JaswalOpen C`, the 30 fields still open (the 25 propositions of `C`, the four restated reduction
-checks and `Tammes7`), and `jaswalCapstone_iff` restates the conditional capstone
+`JaswalOpen C`, the 30 fields still open (the 20 propositions of `C`, nine restated checks and
+`Tammes7`), and `jaswalCapstone_iff` restates the conditional capstone
 with `JaswalOpen C` as its hypothesis. Nothing here proves an open field.
 -/
 
