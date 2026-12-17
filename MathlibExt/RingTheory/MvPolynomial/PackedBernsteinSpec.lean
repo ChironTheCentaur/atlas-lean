@@ -753,11 +753,11 @@ theorem Good.decode_right (h : c.Good) {x : ℕ} (hx : c.Ok x) (a : ℕ) {s : �
       rw [show c.idx k + c.stride a * l = c.idx (Function.update k (ax a) (k (ax a) + l)) by omega]
   simp only [decode, field_eq, hl, hd, Int.cast_sub, Int.cast_natCast]
 
-theorem deCasteljau_decode (x : ℕ) (f : ℕ → ℕ) (p : ℕ) :
-    bernsteinPolynomial.deCasteljau (1 / 2) (fun j => (((fld c.W x (f j) : ℤ) - c.O : ℤ) : ℝ)) p =
-      (dcs (fun l => fld c.W x (f l)) p : ℝ) / 2 ^ p - c.O := by
-  simp only [Int.cast_sub, Int.cast_natCast]
-  rw [deCasteljau_sub_const (1 / 2) (c.O : ℝ) (fun j => (fld c.W x (f j) : ℝ)), dcs_cast,
+theorem deCasteljau_decode (x : ℕ) (f : ℕ → Fin 3 → ℕ) (p : ℕ) :
+    bernsteinPolynomial.deCasteljau (1 / 2) (fun j => (c.decode x (f j) : ℝ)) p =
+      (dcs (fun l => fld c.W x (c.idx (f l))) p : ℝ) / 2 ^ p - c.O := by
+  simp only [decode, field_eq, Int.cast_sub, Int.cast_natCast]
+  rw [deCasteljau_sub_const (1 / 2) (c.O : ℝ) (fun j => (fld c.W x (c.idx (f j)) : ℝ)), dcs_cast,
     mul_div_cancel_left₀ _ (by positivity)]
 
 theorem land_two_pow {v m : ℕ} (hv : v < 2 ^ (m + 1)) :
@@ -825,6 +825,95 @@ theorem Good.leafG (h : c.Good) (y : ℕ) (hy : c.Ok y) (hG : leafG c y = true) 
   · simp only [decode, field_eq]
     have : fld c.W 0 (c.idx k) = 0 := by simp [fld]
     omega
+
+theorem Good.leafM (h : c.Good) (x y num den : ℕ) (hx : c.Ok x) (hy : c.Ok y)
+    (hM : leafM c x y num den = true) :
+    0 < den ∧ ∀ k, c.Valid k → (num : ℤ) * c.decode y k ≤ den * c.decode x k := by
+  simp only [PackedBernstein.leafM, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hM
+  obtain ⟨⟨hden, hT⟩, hg⟩ := hM
+  refine ⟨hden, fun k hk => ?_⟩
+  have hi := h.idx_lt hk
+  have hw := h.W_pos
+  obtain ⟨hW1, hB⟩ := h.W1
+  have hO : c.O = 2 ^ c.B := h.2.2.2.1
+  set P := 2 ^ c.B with hP
+  set K := 2 ^ (c.B + 2) with hK_def
+  have hK : K = 4 * P := by rw [hK_def, hP, pow_add]; ring
+  have hP2 : 2 ^ (c.B + 1) = 2 * P := by rw [hP, pow_succ]; ring
+  set T := den * c.O + num * (K - c.O) with hT_def
+  set v := 2 ^ (c.W - 1) - T with hv_def
+  have hpw : 2 ^ c.W = 2 * 2 ^ (c.W - 1) := by
+    rw [← pow_succ', hW1]
+  set F : ℕ → ℕ := fun i => den * fld c.W x i + num * (K - fld c.W y i) + v with hF
+  have hyK : ∀ i, fld c.W y i ≤ K := fun i => by have := hy.2 i; omega
+  have hOK : c.O ≤ K := by omega
+  have hFlt : ∀ i, F i < 2 ^ c.W := fun i => by
+    have h1 : den * fld c.W x i ≤ 2 * (den * P) := by
+      calc den * fld c.W x i ≤ den * (2 * P) := Nat.mul_le_mul_left _ (hP2 ▸ hx.2 i)
+        _ = 2 * (den * P) := by ring
+    have h2 : num * (K - fld c.W y i) ≤ 4 * (num * P) := by
+      calc num * (K - fld c.W y i) ≤ num * K := Nat.mul_le_mul_left _ (Nat.sub_le _ _)
+        _ = 4 * (num * P) := by rw [hK]; ring
+    have h3 : T = den * P + 3 * (num * P) := by
+      rw [hT_def, hO, hK, show 4 * P - P = 3 * P by omega]; ring
+    simp only [F, v]
+    omega
+  have eR : ∀ u, c.R * u = pk c.W (fun _ => u) c.N := fun u => by
+    rw [R, rep_eq_pk hw, mul_comm, mul_pk, mul_one]
+  have ex := eq_pk hw hx.1
+  have ey := eq_pk hw hy.1
+  have eRK : c.R * K - y = pk c.W (fun i => K - fld c.W y i) c.N := by
+    have : y + pk c.W (fun i => K - fld c.W y i) c.N = c.R * K := by
+      calc y + pk c.W (fun i => K - fld c.W y i) c.N
+          = pk c.W (fld c.W y) c.N + pk c.W (fun i => K - fld c.W y i) c.N := by rw [← ey]
+        _ = pk c.W (fun i => fld c.W y i + (K - fld c.W y i)) c.N := pk_add _ _ _ _
+        _ = pk c.W (fun _ => K) c.N := by
+          congr 1; funext i; exact Nat.add_sub_cancel' (hyK i)
+        _ = c.R * K := (eR K).symm
+    omega
+  have hX : den * x + num * (c.R * K - y) + c.R * v = pk c.W F c.N := by
+    rw [eRK, eR v]
+    conv_lhs => rw [ex]
+    rw [mul_pk, mul_pk, pk_add, pk_add]
+  have := congrArg (fun z => fld c.W z (c.idx k)) hg
+  simp only [fld_land, h.fld_guard, hi, ↓reduceIte, hX, fld_pk (fun i _ => hFlt i)] at this
+  rw [land_two_pow (by rw [hW1]; exact hFlt _)] at this
+  split_ifs at this with hge
+  · have hle : den * c.O + num * (K - c.O) ≤
+        den * fld c.W x (c.idx k) + num * (K - fld c.W y (c.idx k)) := by
+      simp only [F, v] at hge; omega
+    zify [hOK, hyK (c.idx k)] at hle
+    simp only [decode, field_eq]
+    nlinarith [hle]
+  · exact absurd this.symm (pow_ne_zero _ two_ne_zero)
+
+/-- **The decode contract holds** for every layout satisfying the decidable condition
+`Cfg.Good`, with the invariant `Cfg.Ok`. -/
+theorem Good.spec (h : c.Good) : Spec c c.Ok where
+  halve_ok x a s up hx := h.halve_ok hx a s up
+  left_lo x a k hx hk := by
+    rw [h.decode_left hx a false hk, deCasteljau_decode]
+    simp only [Bool.false_eq_true, ↓reduceIte, add_zero]
+    linarith [floor_le_real (dcs (fun l => fld c.W x (c.idx (Function.update k (ax a) l))) (k (ax a)))
+      (k (ax a))]
+  right_lo x a k hx hk := by
+    rw [h.decode_right hx a one_ne_zero false hk, deCasteljau_decode]
+    simp only [Bool.false_eq_true, ↓reduceIte, add_zero]
+    linarith [floor_le_real (dcs (fun l => fld c.W x (c.idx (Function.update k (ax a)
+      (k (ax a) + l)))) (c.deg (ax a) - k (ax a))) (c.deg (ax a) - k (ax a))]
+  left_up x a k hx hk := by
+    rw [h.decode_left hx a true hk, deCasteljau_decode]
+    simp only [↓reduceIte]
+    linarith [real_le_ceil (dcs (fun l => fld c.W x (c.idx (Function.update k (ax a) l))) (k (ax a)))
+      (k (ax a))]
+  right_up x a k hx hk := by
+    rw [h.decode_right hx a one_ne_zero true hk, deCasteljau_decode]
+    simp only [↓reduceIte]
+    linarith [real_le_ceil (dcs (fun l => fld c.W x (c.idx (Function.update k (ax a)
+      (k (ax a) + l)))) (c.deg (ax a) - k (ax a))) (c.deg (ax a) - k (ax a))]
+  leafP x hx hP k hk := h.leafP x hx hP k hk
+  leafG y hy hG k hk := h.leafG y hy hG k hk
+  leafM x y num den hx hy hM := h.leafM x y num den hx hy hM
 
 end Cfg
 
