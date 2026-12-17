@@ -38,3 +38,10 @@ info: 'MathlibExt.Analysis.Scattering.GlobalNonlinearDiffractionTomography2DHelm
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.GlobalNonlinearDiffractionTomography2DHelmholtz.closedForm_nonlinear_diffraction_tomography_master_theorem_with_2D_helmholtz
 
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalNonlinearDiffractionTomography2DHelmholtz.nonlinear_diffraction_tomography_2D_helmholtz_pillar_bounded' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.GlobalNonlinearDiffractionTomography2DHelmholtz.nonlinear_diffraction_tomography_2D_helmholtz_pillar_bounded

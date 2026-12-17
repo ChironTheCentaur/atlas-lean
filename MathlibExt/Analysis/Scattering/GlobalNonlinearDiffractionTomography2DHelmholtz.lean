@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.GlobalNonlinearDiffractionTomography
 public import MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D
+public import MathlibExt.Analysis.Scattering.BukhgeimBoundedUniqueness2D
 
 /-!
 # The Diffraction Tomography Master Theorem with a 2D Helmholtz Pillar (DT link 5, rung R6)
@@ -28,16 +29,23 @@ advertises all dimensions `d ≥ 2`, but its only `d = 2` pillar is the quasicon
     Bukhgeim's quadratic-phase CGO route);
   - (H4) equal plane-wave far fields `A(θ'; θ)` on `S¹ × S¹` determine a passive `C¹_c` contrast
     (`PlaneWaveFarFieldUniqueness2D`), with no non-resonance hypothesis.
+* `nonlinear_diffraction_tomography_2D_helmholtz_pillar_bounded` (rung R6b): (H1), (H2) as above,
+  and (H3), (H4) for **bounded measurable** contrasts vanishing outside `D_ρ` (`IsBddc`, no
+  regularity), with conclusion `η₁ = η₂` almost everywhere (`BukhgeimBoundedUniqueness2D`).
 * `closedForm_nonlinear_diffraction_tomography_master_theorem_with_2D_helmholtz`: the master
   theorem's statement, copied verbatim (same binders, same four pillars), conjoined with the 2D
   Helmholtz pillar at an extra wavenumber `k2 > 0`. The original master theorem is untouched.
 
 ## Scope
 
-The 2D Helmholtz pillar is single-frequency, full aperture, and for uniqueness needs Lipschitz
-contrasts with compact support (`nonlinear_diffraction_tomography_2D_helmholtz_pillar_lipschitz`,
-rung L1; the original pillar states the `C¹_c` case); no stability estimate and no `L^∞` contrast
-uniqueness in 2D.
+The 2D Helmholtz pillar is single-frequency and full aperture. Uniqueness holds for bounded
+measurable contrasts vanishing outside `D_ρ`, up to a null set
+(`nonlinear_diffraction_tomography_2D_helmholtz_pillar_bounded`, rung R6b); the Lipschitz
+(`..._pillar_lipschitz`, rung L1) and `C¹_c` (original) pillars state pointwise equality for their
+classes. No stability estimate in 2D. The companion master theorem below copies the original master
+theorem's Born-branch norm hypothesis verbatim; for a nonzero contrast that hypothesis needs a
+masked spectrum (some `Y j = ∅`), not real-aperture far-field data, so the bounded pillar is stated
+on its own and is not conjoined into a new master statement.
 -/
 
 @[expose] public section
@@ -150,6 +158,46 @@ theorem nonlinear_diffraction_tomography_2D_helmholtz_pillar_lipschitz {k2 : ℝ
     fun hρ _ _ h₁ h₂ hd => eq_of_exteriorData_helmholtz_of_isLipc hρ hk2.ne' h₁ h₂ hd,
     fun hρ _ _ h₁ h₂ hp₁ hp₂ hff =>
       planeWave_farField_uniqueness2D_of_isLipc hk2 hρ h₁ h₂ hp₁ hp₂ hff⟩
+
+/-- **Pillar A3 for bounded contrasts (rung R6b):** as
+`nonlinear_diffraction_tomography_2D_helmholtz_pillar`, with exterior-data and plane-wave far-field
+uniqueness for (passive) bounded measurable contrasts vanishing outside `D_ρ` (`IsBddc`), a class
+containing the Lipschitz and `C¹_c` ones (`isBddc_of_isLipc`). The conclusion is equality almost
+everywhere, the strongest possible for a class of measurable functions. -/
+theorem nonlinear_diffraction_tomography_2D_helmholtz_pillar_bounded {k2 : ℝ} (hk2 : 0 < k2) :
+    -- (H1) Forward problem: unique LS solvability for every bounded passive L² contrast
+    (∀ {X : Set R2} (hX : MeasurableSet X) {R : ℝ} (hXsub : X ⊆ Metric.closedBall (0 : R2) R),
+      0 ≤ R → ∀ (η : Lp ℂ 2 (volX X)) {B : ℝ},
+        (∀ᵐ y ∂volX X, ‖(η : R2 → ℂ) y‖ ≤ B) → (∀ᵐ y ∂volX X, 0 ≤ ((η : R2 → ℂ) y).im) →
+        IsUnit (1 - lsOp2D hk2 hX hXsub η) ∧
+        ∀ f : Lp ℂ 2 (volX X), ∃! u : Lp ℂ 2 (volX X), u - lsOp2D hk2 hX hXsub η u = f) ∧
+    -- (H2) 2D Rellich: a volume potential with zero far field on S¹ vanishes outside
+    (∀ {s : R2 → ℂ}, Integrable s → MemLp s 2 → ∀ {R : ℝ}, 0 ≤ R → (∀ y : R2, R < ‖y‖ → s y = 0) →
+      (∀ θ : R2, ‖θ‖ = 1 → HankelGreen2D.farField2D k2 s θ = 0) →
+      ∀ x : R2, R < ‖x‖ → HankelGreen2D.volumePotential2D k2 s x = 0) ∧
+    -- (H3) Exterior (Cauchy) data uniqueness for bounded contrasts, almost everywhere
+    (∀ {ρ : ℝ}, 0 < ρ → ∀ {η₁ η₂ : ℂ → ℂ}, IsBddc ρ η₁ → IsBddc ρ η₂ →
+      ExteriorDataSubset ρ (helmholtzPot k2 η₁) (helmholtzPot k2 η₂) → η₁ =ᵐ[volume] η₂) ∧
+    -- (H4) Plane-wave far-field uniqueness on S¹ × S¹, passive bounded contrasts, a.e.
+    (∀ {ρ : ℝ} (_hρ : 0 < ρ) {η₁ η₂ : ℂ → ℂ}, IsBddc ρ η₁ → IsBddc ρ η₂ →
+      (∀ z, 0 ≤ (η₁ z).im) → (∀ z, 0 ≤ (η₂ z).im) →
+      (∀ θ θ' : R2, ‖θ‖ = 1 → ‖θ'‖ = 1 →
+        lsFarField2D k2 (contrastLp ρ η₁) (totalField2D hk2 (measurableSet_ballX ρ)
+          (ballX_subset ρ) (contrastLp ρ η₁) (incidentPlaneWave2D (ballX_subset ρ) k2 θ)) θ' =
+        lsFarField2D k2 (contrastLp ρ η₂) (totalField2D hk2 (measurableSet_ballX ρ)
+          (ballX_subset ρ) (contrastLp ρ η₂) (incidentPlaneWave2D (ballX_subset ρ) k2 θ)) θ') →
+      η₁ =ᵐ[volume] η₂) := by
+  refine ⟨fun hX _ hXsub hR η _ hB hp =>
+      ⟨PassiveNonResonance2D.isUnit_one_sub_lsOp2D_of_passive hk2 hX hXsub hR η hB hp,
+        PassiveNonResonance2D.existsUnique_lippmannSchwinger2D_of_passive hk2 hX hXsub hR η hB hp⟩,
+    fun hs hs2 _ hR hsupp hff x hx =>
+      RellichVolumePotential2D.rellich_volumePotential2D hk2 hs hs2 hR hsupp hff hx,
+    fun hρ _ _ h₁ h₂ hd => ?_,
+    fun hρ _ _ h₁ h₂ hp₁ hp₂ hff =>
+      planeWave_farField_uniqueness2D_of_isBddc hk2 hρ h₁ h₂ hp₁ hp₂ hff⟩
+  obtain ⟨M, hM₁, hM₂⟩ := exists_nnreal_bound_isBddc h₁ h₂
+  exact BukhgeimBoundedUniqueness2D.ae_eq_of_exteriorData_helmholtz_of_bounded hρ hk2.ne'
+    h₁.measurable h₂.measurable hM₁ hM₂ h₁.eq_zero h₂.eq_zero hd
 
 /-! ### Companion master theorem -/
 
