@@ -64,7 +64,7 @@ Known mathematics (analytic continuation of the far field with a three-lines bou
 Isaev–Novikov for the full-aperture log rate); no novelty is claimed. Conditional stability: both
 data are exact far fields of passive contrasts in the a-priori class (`‖ηⱼ‖_∞ ≤ M`, `H^α` bound);
 a measured `A` within `δ` of the far field of `η` on the caps reduces to this by the triangle
-inequality. The constants are explicit but very poor: `κ = 2^{-N}` with `N ≈ 32π/ε`, and `C`
+inequality. The constants are explicit but very poor: `κ = 2^{-N}` with `N = ⌈16π/ε⌉` for `ε ≤ 1`, and `C`
 inherits the doubly exponential `Λ(k, R, M)`. The rate is for the inverse problem, not for the
 map `capReconstruction` itself (Taylor continuation from a point is not stable). No instability
 witness (optimality of the logarithm) is proved here.
