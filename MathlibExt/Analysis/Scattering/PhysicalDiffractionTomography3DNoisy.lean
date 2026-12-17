@@ -12,7 +12,7 @@ public import MathlibExt.Analysis.Scattering.NoisyDualRungeRate3D
 # Physical 3D diffraction tomography with noisy plane-wave stability (capstone clause 6)
 
 Rung R5 of the noisy plane-wave stability line. `physical_diffraction_tomography_3D` proves
-forward solvability, uniqueness, the data → CGO map, closed-form inversion and the stable Born
+forward solvability, uniqueness, the data → CGO map, the CGO limit formula and the stable Born
 branch for passive media probed by plane waves at one `k > 0`, and lists among its open items that
 "no stability estimate from noisy plane-wave far fields is proved". This file adds that estimate as
 clause 6.
@@ -97,7 +97,7 @@ theorem noisyPlaneWaveStability {k : ℝ} (hk : 0 < k) (hX : MeasurableSet X) {R
   intro M Cs Λ F₂ α S_H hCs hΛ hF₂ hα hSH t ht
   exact exists_noisy_farField_stability hk hX hR hXsub hRL hCs hΛ hF₂ hα hSH ht
 
-/-- **Physical closed-form diffraction tomography in 3D with noisy-data stability.** Clauses 1-5
+/-- **Physical diffraction tomography in 3D with noisy-data stability.** Clauses 1-5
 are those of `physical_diffraction_tomography_3D`; clause 6 is `NoisyPlaneWaveStability`. -/
 theorem physical_diffraction_tomography_3D_noisy {k : ℝ} (hk : 0 < k) (hX : MeasurableSet X)
     {R : ℝ} (hR : 0 < R) (hXsub : X ⊆ closedBall (0 : R3) R) {L : ℝ} (hRL : 2 * R < L) :
@@ -117,7 +117,7 @@ theorem physical_diffraction_tomography_3D_noisy {k : ℝ} (hk : 0 < k) (hX : Me
       SamePlaneWaveData k hX hR hXsub η₁ η₂ → ∀ (ξ : R3) (s : ℝ),
         cgoScatteringTransform hX hR hXsub k η₁ ξ s hRL =
           cgoScatteringTransform hX hR hXsub k η₂ ξ s hRL) ∧
-    -- 4. Closed-form Fourier inversion of the CGO transform, with explicit rate
+    -- 4. Fourier limit of the (η-built) CGO transform, with explicit rate
     (∀ (η : LInfR3 X) (ξ : R3),
       Tendsto (fun s : ℝ => ((k ^ 2 : ℝ) : ℂ)⁻¹ * cgoScatteringTransform hX hR hXsub k η ξ s hRL)
         atTop (𝓝 (𝓕 (contrastExt X η) ((2 * Real.pi)⁻¹ • ξ))) ∧
