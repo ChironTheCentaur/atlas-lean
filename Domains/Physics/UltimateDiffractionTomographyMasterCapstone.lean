@@ -605,6 +605,11 @@ Single machine-verified theorem under standard Lean axioms ONLY
    (`exists_zeroHyp_twoPhase_undamped_witness_with_optical_reciprocity_extinction`) uniting Step
    47's arbitrary-`B` Two-Phase Vacuum-to-Undamped Witness with Step 48's exact reciprocity,
    Generalized Optical Theorem, and strict non-invisibility (`0 < Im A_∞(θ; θ)`)! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem atlas_ultimate_diffractionTomography_master_capstone
     -- Bridge 2 spectral / quasiconformal / disorder parameters
     {α_amo coupling : ℝ} (hα_amo : Irrational α_amo) (hc_amo : |coupling| = 1) (θ_amo : ℝ)
