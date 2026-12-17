@@ -511,6 +511,168 @@ theorem Good.fld_part (h : c.Good) {a j k : ℕ} (hj : j < c.size a) (hk : k ≤
   intro h'
   omega
 
+theorem div_le_of_le {D r m M : ℕ} (hD : D ≤ 2 ^ m * M) (hr : r ≤ 2 ^ m - 1) :
+    (D + r) / 2 ^ m ≤ M := by
+  have h1 := Nat.one_le_two_pow (n := m)
+  have e : (M + 1) * 2 ^ m = 2 ^ m * M + 2 ^ m := by ring
+  have : D + r < (M + 1) * 2 ^ m := by omega
+  exact Nat.le_of_lt_succ ((Nat.div_lt_iff_lt_mul (by positivity)).2 this)
+
+/-- One rounded part of a halving: the fields at position `p` of the `m`-th pairwise sum,
+divided by `2 ^ m`. -/
+theorem Good.fld_T (h : c.Good) {x : ℕ} (hx : c.Ok x) {a p m : ℕ} (up : Bool)
+    (hp : p < c.size a) (hm : m < c.size a) :
+    (∀ i, fld c.W (part c a p m up ((step (c.W * c.stride a))^[m] x)) i =
+      if i < c.N ∧ c.pos a i = p then
+        (dcs (fun l => fld c.W x (i + c.stride a * l)) m + (if up then 2 ^ m - 1 else 0)) / 2 ^ m
+      else 0) ∧
+    part c a p m up ((step (c.W * c.stride a))^[m] x) < 2 ^ (c.W * c.N) ∧
+    ∀ i, fld c.W (part c a p m up ((step (c.W * c.stride a))^[m] x)) i ≤ 2 ^ (c.B + 1) := by
+  have hw := h.W_pos
+  have hWs := h.W_size a
+  have hM : 2 ^ m * 2 ^ (c.B + 1) + 2 ^ m ≤ 2 ^ c.W := by
+    have e1 : 2 ^ m ≤ 2 ^ (m + c.B + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+    have e2 : 2 ^ (m + c.B + 1) * 2 ≤ 2 ^ c.W := by
+      rw [← pow_succ]; exact Nat.pow_le_pow_right (by norm_num) (by omega)
+    have e3 : 2 ^ m * 2 ^ (c.B + 1) = 2 ^ (m + c.B + 1) := by rw [← pow_add]; ring_nf
+    omega
+  have hpos : 0 < 2 ^ m := by positivity
+  obtain ⟨hQ, hQf⟩ := fld_step_iterate (n := c.N) (st := c.stride a) hw m x (2 ^ (c.B + 1))
+    hx.1 hx.2 (by omega)
+  have hD : ∀ i, dcs (fun l => fld c.W x (i + c.stride a * l)) m ≤ 2 ^ m * 2 ^ (c.B + 1) :=
+    fun i => dcs_le (fun l => hx.2 _) m
+  obtain ⟨hTf, hTlt⟩ := h.fld_part hp (k := m) (by omega) up hQ fun i => by
+    rw [hQf]; have := hD i; omega
+  refine ⟨fun i => by rw [hTf, hQf], hTlt, fun i => ?_⟩
+  rw [hTf, hQf]
+  by_cases hc : i < c.N ∧ c.pos a i = p
+  · simp only [hc, and_self, ↓reduceIte]
+    exact div_le_of_le (hD i) (by cases up <;> simp)
+  · simp only [hc, ↓reduceIte, Nat.zero_le]
+
+/-- A sum of packed numbers of which, at each field, at most the term `P i` is nonzero. -/
+theorem fld_sum_single {w N n K : ℕ} (hw : 0 < w) (hK : K < 2 ^ w) (g V P : ℕ → ℕ)
+    (hP : ∀ i, P i < n) (hV : ∀ i < N, V i ≤ K)
+    (hg : ∀ j < n, ∀ i, fld w (g j) i = if j = P i ∧ i < N then V i else 0) :
+    (∀ i, fld w (∑ j ∈ range n, g j) i = if i < N then V i else 0) ∧
+      ∑ j ∈ range n, g j < 2 ^ (w * N) := by
+  have hs : ∀ i, ∑ j ∈ range n, fld w (g j) i = if i < N then V i else 0 := fun i => by
+    rw [sum_congr rfl fun j hj => hg j (mem_range.1 hj) i]
+    simp only [ite_and]
+    rw [sum_ite_eq' (range n) (P i)]
+    simp only [mem_range, hP i, ↓reduceIte]
+  have hglt : ∀ j < n, g j < 2 ^ (w * N) := fun j hj => lt_of_fld hw fun i hi => by
+    rw [hg j hj]; simp only [ite_eq_right_iff, and_imp]; intro _ h'; omega
+  obtain ⟨h1, h2⟩ := fld_sum (n := N) hw g n hglt fun i hi => by
+    rw [hs]; simp only [hi, ↓reduceIte]; exact lt_of_le_of_lt (hV i hi) hK
+  exact ⟨fun i => by rw [h1, hs], h2⟩
+
+theorem Good.B_lt (h : c.Good) : 2 ^ (c.B + 1) < 2 ^ c.W :=
+  Nat.pow_lt_pow_right (by norm_num) (by have := h.W_size 0; omega)
+
+/-- The left half along axis `a`: field `i`, at position `p`, is the rounded `p`-th de Casteljau
+sum of the fields at positions `0, …, p` of its row. -/
+theorem Good.fld_halve_left (h : c.Good) {x : ℕ} (hx : c.Ok x) (a : ℕ) (up : Bool) :
+    (∀ i, fld c.W (halve c a 0 up x) i =
+      if i < c.N then
+        (dcs (fun l => fld c.W x (i - c.stride a * c.pos a i + c.stride a * l)) (c.pos a i) +
+          (if up then 2 ^ c.pos a i - 1 else 0)) / 2 ^ c.pos a i
+      else 0) ∧ c.Ok (halve c a 0 up x) := by
+  have hw := h.W_pos
+  have hn := h.size_pos a
+  have hst := h.stride_pos a
+  have hN := N_eq (c := c) a
+  set n := c.size a with hn_def
+  set st := c.stride a with hst_def
+  set o := c.N / (n * st)
+  set V : ℕ → ℕ := fun i =>
+    (dcs (fun l => fld c.W x (i - st * c.pos a i + st * l)) (c.pos a i) +
+      (if up then 2 ^ c.pos a i - 1 else 0)) / 2 ^ c.pos a i with hV_def
+  set g : ℕ → ℕ := fun j => part c a 0 j up ((step (c.W * st))^[j] x) <<< (c.W * st * j)
+  have hhalve : halve c a 0 up x = ∑ j ∈ range n, g j := by
+    simp only [halve, ↓reduceIte]
+    rw [foldl_range_add, Nat.sub_add_cancel hn]
+    exact sum_congr rfl fun j hj => by
+      rw [getD_sums _ _ _ _ (by have := mem_range.1 hj; omega)]
+  have hpos : ∀ i, c.pos a i < n := fun i => Nat.mod_lt _ hn
+  have hclaim : ∀ j < n, ∀ i, fld c.W (g j) i = if j = c.pos a i ∧ i < c.N then V i else 0 := by
+    intro j hj i
+    obtain ⟨hT, -, -⟩ := h.fld_T hx (a := a) (p := 0) (m := j) up hn hj
+    simp only [g]
+    rw [show c.W * st * j = c.W * (st * j) by ring, fld_shiftLeft, hT]
+    by_cases hc : st * j ≤ i ∧ i - st * j < c.N ∧ c.pos a (i - st * j) = 0
+    · obtain ⟨h1, h2⟩ := shift_pos (o := o) hst hj hc.1 (hN ▸ hc.2.1) hc.2.2
+      rw [← hN] at h1
+      have hpi : c.pos a i = j := h2
+      simp only [hc, and_self, ↓reduceIte, hpi, h1, V]
+      rfl
+    · have : ¬ (j = c.pos a i ∧ i < c.N) := by
+        rintro ⟨rfl, hi⟩
+        obtain ⟨h1, h2, h3⟩ := unshift_pos (o := o) hst hn (hN ▸ hi)
+        exact hc ⟨h1, hN ▸ h2, h3⟩
+      simp only [this, ↓reduceIte]
+      split_ifs with h1 h2 <;> first | rfl | exact absurd ⟨h1, h2⟩ hc
+  have hVle : ∀ i < c.N, V i ≤ 2 ^ (c.B + 1) := fun i _ =>
+    div_le_of_le (dcs_le (fun l => hx.2 _) _) (by cases up <;> simp)
+  obtain ⟨h1, h2⟩ := fld_sum_single hw h.B_lt g V (c.pos a) hpos hVle hclaim
+  refine ⟨fun i => by rw [hhalve, h1], ?_⟩
+  refine ⟨by rw [hhalve]; exact h2, fun i => ?_⟩
+  rw [hhalve, h1]
+  split_ifs with hi
+  · exact hVle i hi
+  · exact Nat.zero_le _
+
+/-- The right half along axis `a` (any `side ≠ 0`): field `i`, at position `p`, is the rounded
+`(d - p)`-th de Casteljau sum of the fields at positions `p, …, d` of its row. -/
+theorem Good.fld_halve_right (h : c.Good) {x : ℕ} (hx : c.Ok x) (a : ℕ) {s : ℕ} (hs : s ≠ 0)
+    (up : Bool) :
+    (∀ i, fld c.W (halve c a s up x) i =
+      if i < c.N then
+        (dcs (fun l => fld c.W x (i + c.stride a * l)) (c.size a - 1 - c.pos a i) +
+          (if up then 2 ^ (c.size a - 1 - c.pos a i) - 1 else 0)) / 2 ^ (c.size a - 1 - c.pos a i)
+      else 0) ∧ c.Ok (halve c a s up x) := by
+  have hw := h.W_pos
+  have hn := h.size_pos a
+  set n := c.size a with hn_def
+  set st := c.stride a with hst_def
+  set d := n - 1
+  set V : ℕ → ℕ := fun i =>
+    (dcs (fun l => fld c.W x (i + st * l)) (d - c.pos a i) +
+      (if up then 2 ^ (d - c.pos a i) - 1 else 0)) / 2 ^ (d - c.pos a i) with hV_def
+  set g : ℕ → ℕ := fun j => part c a j (d - j) up ((step (c.W * st))^[d - j] x)
+  have hhalve : halve c a s up x = ∑ j ∈ range n, g j := by
+    simp only [halve, hs, ↓reduceIte]
+    rw [foldl_range_add, Nat.sub_add_cancel hn]
+    exact sum_congr rfl fun j hj => by
+      rw [getD_sums _ _ _ _ (by omega)]
+  have hpos : ∀ i, c.pos a i < n := fun i => Nat.mod_lt _ hn
+  have hclaim : ∀ j < n, ∀ i, fld c.W (g j) i = if j = c.pos a i ∧ i < c.N then V i else 0 := by
+    intro j hj i
+    obtain ⟨hT, -, -⟩ := h.fld_T hx (a := a) (p := j) (m := d - j) up hj (by omega)
+    simp only [g]
+    rw [hT]
+    by_cases hc : j = c.pos a i ∧ i < c.N
+    · obtain ⟨rfl, hi⟩ := hc
+      simp only [hi, and_self, ↓reduceIte, V]
+      rfl
+    · have : ¬ (i < c.N ∧ c.pos a i = j) := fun h' => hc ⟨h'.2.symm, h'.1⟩
+      simp only [this, hc, ↓reduceIte]
+  have hVle : ∀ i < c.N, V i ≤ 2 ^ (c.B + 1) := fun i _ =>
+    div_le_of_le (dcs_le (fun l => hx.2 _) _) (by cases up <;> simp)
+  obtain ⟨h1, h2⟩ := fld_sum_single hw h.B_lt g V (c.pos a) hpos hVle hclaim
+  refine ⟨fun i => by rw [hhalve, h1], ?_⟩
+  refine ⟨by rw [hhalve]; exact h2, fun i => ?_⟩
+  rw [hhalve, h1]
+  split_ifs with hi
+  · exact hVle i hi
+  · exact Nat.zero_le _
+
+theorem Good.halve_ok (h : c.Good) {x : ℕ} (hx : c.Ok x) (a s : ℕ) (up : Bool) :
+    c.Ok (halve c a s up x) := by
+  rcases Nat.eq_zero_or_pos s with rfl | hs
+  · exact (h.fld_halve_left hx a up).2
+  · exact (h.fld_halve_right hx a (by omega) up).2
+
 end Cfg
 
 end PackedBernstein
