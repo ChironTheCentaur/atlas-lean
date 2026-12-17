@@ -74,6 +74,15 @@ depends on axioms: [propext,
 #print axioms exclusions
 
 /--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.tammes8'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms tammes8
+
+/--
 info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.jaswalHypotheses_of_open'
 depends on axioms: [propext,
  Classical.choice,

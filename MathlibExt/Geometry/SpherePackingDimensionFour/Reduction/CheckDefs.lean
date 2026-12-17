@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import MathlibExt.Geometry.SpherePackingDimensionFour.WeightDefs
 
 /-!
 # The reduction checks of Section 3: the certificate definitions (Jaswal 2026)
@@ -17,7 +18,8 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 Source: M. Jaswal, *The sphere packing problem in dimension 4* (2026), doi:10.5281/zenodo.25255648,
 Section 3 and Appendix B; Lean package doi:10.5281/zenodo.25255650, files
 `D4Packing/Basic/Weight.lean`, `D4Packing/Counts/Defs.lean`, `D4Packing/Reduction/Defs.lean` and
-`D4Packing/Reduction/Checks.lean`.
+`D4Packing/Reduction/Checks.lean`. The weights `G` and `K₁` of `D4Packing/Basic/Weight.lean` are
+in `MathlibExt.Geometry.SpherePackingDimensionFour.WeightDefs`.
 
 This module restates, token for token, the definitions behind four of the package's 34 certificate
 hypotheses (`Hypotheses.ReductionChecks.near`, `.mixedA`, `.mixedB` and `.thirtyThree`,
@@ -30,7 +32,7 @@ and triple tests). Only definitions are taken; none of these checks is proved he
 package's theorems (Lemma 2.1, Propositions 3.5 to 3.8 from the checks) are not ported.
 
 Changes from the package: the file imports the Mathlib modules it needs instead of `Mathlib`, and
-the definitions of the four package files are cut into one file, in their order, each under its
+the definitions of the three package files are cut into one file, in their order, each under its
 package namespace with that file's `open` line. Nothing else changes: `tools/fidelity.py` of the
 BB1-R2 job compares every definition with the package token by token.
 
@@ -40,20 +42,6 @@ NOTICE: Copyright (c) 2026 Manvir Jaswal, Apache License 2.0. Docstrings are the
 @[expose] public section
 
 set_option autoImplicit false
-
-namespace D4Packing.PackingBounds
-
-open Real Set
-
-/-- Washburn's weight `G(s) = ((2.64 - s)₊/0.64)²`. -/
-noncomputable def G (s : ℝ) : ℝ := (max (2.64 - s) 0 / 0.64) ^ 2
-
-/-- The weight `K₁` of (1.1), with `δ = s - 2`; the decimals are exact. -/
-noncomputable def K1 (s : ℝ) : ℝ :=
-  max 0 (G s * (1 - 0.53 * (s - 2) - 0.157 * (s - 2) ^ 2)
-    - (s - 2) * (0.0054 + 0.013 * G s ^ 3 + 0.13 * ((s - 2) - 0.34) ^ 2))
-
-end D4Packing.PackingBounds
 
 namespace D4Packing.PackingBounds
 
