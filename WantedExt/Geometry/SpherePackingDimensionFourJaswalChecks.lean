@@ -70,8 +70,13 @@ theorem tammes8 : Tammes8 := MathlibExt.Geometry.BachocVallentin.tammes8
 /-- The open fields and the six discharged facts give the hypotheses of the package. -/
 theorem jaswalHypotheses_of_open {C : JaswalCheckProps} (h : JaswalOpen C) :
     JaswalHypotheses C :=
-  { h with tri9 := tri9, tri10 := tri10, tri11 := tri11, lines := lines,
-    exclusions := exclusions, tammes8 := tammes8 }
+  { h with
+    tri9 := tri9
+    tri10 := tri10
+    tri11 := tri11
+    lines := lines
+    exclusions := exclusions
+    tammes8 := tammes8 }
 
 /-- The hypotheses of the package give its open fields (forgetting the six discharged facts). -/
 theorem jaswalOpen_of_hypotheses {C : JaswalCheckProps} (h : JaswalHypotheses C) :

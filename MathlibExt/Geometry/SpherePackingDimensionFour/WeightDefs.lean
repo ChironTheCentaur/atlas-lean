@@ -5,7 +5,7 @@ Authors: Manvir Jaswal
 -/
 module
 
-public import Mathlib.Data.Real.Basic
+public import Mathlib.Basic.Real.Basic
 
 /-!
 # The weights `G` and `K₁` (Jaswal 2026): definitions
@@ -17,7 +17,7 @@ Washburn's weight `G` and the weight `K₁` of (1.1), restated token for token: 
 definitions, so that the certificate checks that use them (`…/Reduction/CheckDefs.lean`) and a
 port of the rest of `D4Packing/Basic/Weight.lean` (Lemma 2.1, `δ₀`, `ζ`) can share one copy.
 
-Changes from the package: the file imports `Mathlib.Data.Real.Basic` instead of `Mathlib`.
+Changes from the package: the file imports `Mathlib.Basic.Real.Basic` instead of `Mathlib`.
 
 NOTICE: Copyright (c) 2026 Manvir Jaswal, Apache License 2.0. Docstrings are the package's.
 -/
