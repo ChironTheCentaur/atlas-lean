@@ -11,7 +11,7 @@ module
 public import MathlibExt.Geometry.SpherePackingDensityFourThreePointCert
 
 /-!
-# Sharp four-dimensional sphere-packing three-point certificate: API and axiom checks
+# Four-dimensional sphere-packing three-point certificate: API and axiom checks
 
 Verifies the headline theorem signatures (`threePointCert4_sharp`,
 `spherePackingDensity4_le_threePoint`, `centerDensity4_le_threePoint`, and
