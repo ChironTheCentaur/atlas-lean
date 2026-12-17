@@ -25,7 +25,6 @@ sign is re-checked here by kernel evaluation.
 set_option autoImplicit false
 set_option linter.style.longLine false
 set_option maxRecDepth 100000
-set_option maxHeartbeats 0
 
 namespace MathlibExt.Geometry.BachocVallentin.PolyCheck.Tammes8
 
