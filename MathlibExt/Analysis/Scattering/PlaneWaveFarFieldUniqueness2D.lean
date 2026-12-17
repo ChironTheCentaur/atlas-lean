@@ -63,6 +63,7 @@ open MathlibExt.Analysis.Scattering.RungeDensity2D
 open MathlibExt.Analysis.Scattering.BukhgeimCauchyTransform2D
 open MathlibExt.Analysis.Scattering.BukhgeimUniqueness2D
 open MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D
+open MathlibExt.Analysis.Scattering.BukhgeimLipschitzDecay2D
 
 namespace MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D
 
@@ -330,45 +331,45 @@ integrable, which never happens for `C¹_c` contrasts). -/
 @[irreducible] def contrastLp (ρ : ℝ) (η : ℂ → ℂ) : Lp ℂ 2 (volX (ballX ρ)) :=
   open Classical in if h : MemLp (η ∘ toR2.symm) 2 (volX (ballX ρ)) then h.toLp _ else 0
 
-theorem isC1c_exists_bound {η : ℂ → ℂ} (h : IsC1c ρ η) : ∃ B, ∀ z, ‖η z‖ ≤ B :=
-  h.contDiff.continuous.bounded_above_of_compact_support h.hasCompactSupport
+theorem isLipc_exists_bound {η : ℂ → ℂ} (h : IsLipc ρ η) : ∃ B, ∀ z, ‖η z‖ ≤ B :=
+  h.exists_bound
 
-theorem isC1c_memLp {η : ℂ → ℂ} (h : IsC1c ρ η) : MemLp (η ∘ toR2.symm) 2 (volX (ballX ρ)) := by
+theorem isLipc_memLp {η : ℂ → ℂ} (h : IsLipc ρ η) : MemLp (η ∘ toR2.symm) 2 (volX (ballX ρ)) := by
   have := isFiniteMeasure_volX (ballX_subset ρ)
-  obtain ⟨B, hB⟩ := isC1c_exists_bound h
-  exact MemLp.of_bound (h.contDiff.continuous.comp toR2.symm.continuous).aestronglyMeasurable B
+  obtain ⟨B, hB⟩ := isLipc_exists_bound h
+  exact MemLp.of_bound (h.continuous.comp toR2.symm.continuous).aestronglyMeasurable B
     (Eventually.of_forall fun x => hB _)
 
-theorem contrastLp_ae_eq {η : ℂ → ℂ} (h : IsC1c ρ η) :
+theorem contrastLp_ae_eq {η : ℂ → ℂ} (h : IsLipc ρ η) :
     (contrastLp ρ η : R2 → ℂ) =ᵐ[volX (ballX ρ)] η ∘ toR2.symm := by
   rw [contrastLp]
   split_ifs with h'
   · exact MemLp.coeFn_toLp _
-  · exact absurd (isC1c_memLp h) h'
+  · exact absurd (isLipc_memLp h) h'
 
-theorem isC1c_eq_zero {η : ℂ → ℂ} (h : IsC1c ρ η) {z : ℂ} (hz : z ∉ disc ρ) : η z = 0 :=
+theorem isLipc_eq_zero {η : ℂ → ℂ} (h : IsLipc ρ η) {z : ℂ} (hz : z ∉ disc ρ) : η z = 0 :=
   image_eq_zero_of_notMem_tsupport fun h' => hz (h.tsupport_subset h')
 
-theorem isC1c_mono {η : ℂ → ℂ} (h : IsC1c ρ η) {ρ' : ℝ} (hρ : ρ ≤ ρ') : IsC1c ρ' η :=
-  ⟨h.contDiff, h.hasCompactSupport, h.tsupport_subset.trans (Metric.ball_subset_ball hρ)⟩
+theorem isLipc_mono {η : ℂ → ℂ} (h : IsLipc ρ η) {ρ' : ℝ} (hρ : ρ ≤ ρ') : IsLipc ρ' η :=
+  h.mono hρ
 
-theorem contrastLp_bdd {η : ℂ → ℂ} (h : IsC1c ρ η) {B : ℝ} (hB : ∀ z, ‖η z‖ ≤ B) :
+theorem contrastLp_bdd {η : ℂ → ℂ} (h : IsLipc ρ η) {B : ℝ} (hB : ∀ z, ‖η z‖ ≤ B) :
     ∀ᵐ y ∂volX (ballX ρ), ‖(contrastLp ρ η : R2 → ℂ) y‖ ≤ B := by
   filter_upwards [contrastLp_ae_eq h] with y hy
   rw [hy]; exact hB _
 
-theorem contrastLp_passive {η : ℂ → ℂ} (h : IsC1c ρ η) (hp : ∀ z, 0 ≤ (η z).im) :
+theorem contrastLp_passive {η : ℂ → ℂ} (h : IsLipc ρ η) (hp : ∀ z, 0 ≤ (η z).im) :
     ∀ᵐ y ∂volX (ballX ρ), 0 ≤ ((contrastLp ρ η : R2 → ℂ) y).im := by
   filter_upwards [contrastLp_ae_eq h] with y hy
   rw [hy]; exact hp _
 
 /-- On all of `ℝ²`, `1_X η_{L²} = η ∘ toR2⁻¹` a.e. (`η` vanishes off `D_ρ`). -/
-theorem indicator_contrastLp_ae_eq {η : ℂ → ℂ} (h : IsC1c ρ η) :
+theorem indicator_contrastLp_ae_eq {η : ℂ → ℂ} (h : IsLipc ρ η) :
     (ballX ρ).indicator (contrastLp ρ η : R2 → ℂ) =ᵐ[volume] η ∘ toR2.symm := by
   filter_upwards [(ae_restrict_iff' (measurableSet_ballX ρ)).1 (contrastLp_ae_eq h)] with x hx
   by_cases hxX : x ∈ ballX ρ
   · rw [Set.indicator_of_mem hxX, hx hxX]
-  · rw [Set.indicator_of_notMem hxX, Function.comp_apply, isC1c_eq_zero h]
+  · rw [Set.indicator_of_notMem hxX, Function.comp_apply, isLipc_eq_zero h]
     intro hd
     apply hxX
     have : ‖toR2.symm x‖ < ρ := by simpa using hd
@@ -393,14 +394,14 @@ include hk in
 `L²(closedBall 0 ρ)`. If `g ∈ L²(closedBall 0 ρ)` is orthogonal to every plane-wave total field,
 then `∫_X g v = 0` for every `L²` distributional solution `v` of `(Δ + k²(1 + η)) v = 0` on the
 larger disc `D_{ρ+1}` (read in `ℝ²` through `toR2`). -/
-theorem integral_mul_weakSol_eq_zero (hρ : 0 < ρ) {η : ℂ → ℂ} (hη : IsC1c ρ η)
+theorem integral_mul_weakSol_eq_zero (hρ : 0 < ρ) {η : ℂ → ℂ} (hη : IsLipc ρ η)
     (hU : IsUnit (1 - lsOp2D hk (measurableSet_ballX ρ) (ballX_subset ρ) (contrastLp ρ η)))
     (g : Lp ℂ 2 (volX (ballX ρ)))
     (horth : ∀ d : R2, ‖d‖ = 1 → ∫ x in ballX ρ, g x * totalField2D hk (measurableSet_ballX ρ)
       (ballX_subset ρ) (contrastLp ρ η) (incidentPlaneWave2D (ballX_subset ρ) k d) x = 0)
     {v : ℂ → ℂ} (hv : IsWeakSol (ρ + 1) (helmholtzPot k η) v) :
     ∫ x in ballX ρ, g x * v (toR2.symm x) = 0 := by
-  obtain ⟨B, hB⟩ := isC1c_exists_bound hη
+  obtain ⟨B, hB⟩ := isLipc_exists_bound hη
   obtain ⟨w, hw2, hw0, hweak⟩ := dualRunge2D hk (measurableSet_ballX ρ) (ballX_subset ρ) hρ.le
     (contrastLp_bdd hη hB)
     hU g horth
@@ -498,8 +499,8 @@ include hk in
 /-- **Orthogonality for all weak solutions.** Under the hypotheses of the far-field theorem,
 `∫_{closedBall 0 ρ} (η₁ - η₂) v₁ v₂ = 0` for every pair of `L²` distributional solutions of
 `(Δ + k²(1 + ηⱼ)) vⱼ = 0` on `D_{ρ+1}` (read in `ℝ²`). -/
-theorem integral_sub_mul_weakSol_eq_zero (hρ : 0 < ρ) {η₁ η₂ : ℂ → ℂ} (h₁ : IsC1c ρ η₁)
-    (h₂ : IsC1c ρ η₂)
+theorem integral_sub_mul_weakSol_eq_zero (hρ : 0 < ρ) {η₁ η₂ : ℂ → ℂ} (h₁ : IsLipc ρ η₁)
+    (h₂ : IsLipc ρ η₂)
     (hU₁ : IsUnit (1 - lsOp2D hk (measurableSet_ballX ρ) (ballX_subset ρ) (contrastLp ρ η₁)))
     (hU₂ : IsUnit (1 - lsOp2D hk (measurableSet_ballX ρ) (ballX_subset ρ) (contrastLp ρ η₂)))
     (hff : ∀ θ θ' : R2, ‖θ‖ = 1 → ‖θ'‖ = 1 →
@@ -516,12 +517,12 @@ theorem integral_sub_mul_weakSol_eq_zero (hρ : 0 < ρ) {η₁ η₂ : ℂ → �
   set T₁ := totalField2D hk hX hXsub (contrastLp ρ η₁)
   set T₂ := totalField2D hk hX hXsub (contrastLp ρ η₂)
   set inc := incidentPlaneWave2D hXsub k
-  obtain ⟨B₁, hB₁⟩ := isC1c_exists_bound h₁
-  obtain ⟨B₂, hB₂⟩ := isC1c_exists_bound h₂
+  obtain ⟨B₁, hB₁⟩ := isLipc_exists_bound h₁
+  obtain ⟨B₂, hB₂⟩ := isLipc_exists_bound h₂
   set δ : R2 → ℂ := fun x => η₁ (toR2.symm x) - η₂ (toR2.symm x) with hδ_def
   have hδm : ∀ {μ : Measure R2}, AEStronglyMeasurable δ μ := fun {μ} =>
-    ((h₁.contDiff.continuous.comp toR2.symm.continuous).sub
-      (h₂.contDiff.continuous.comp toR2.symm.continuous)).aestronglyMeasurable
+    ((h₁.continuous.comp toR2.symm.continuous).sub
+      (h₂.continuous.comp toR2.symm.continuous)).aestronglyMeasurable
   have hδC : ∀ x, ‖δ x‖ ≤ B₁ + B₂ := fun x => (norm_sub_le _ _).trans (add_le_add (hB₁ _) (hB₂ _))
   have hδae : ∀ᵐ x ∂volX (ballX ρ),
       (contrastLp ρ η₁ : R2 → ℂ) x - (contrastLp ρ η₂ : R2 → ℂ) x = δ x := by
@@ -563,11 +564,12 @@ theorem integral_sub_mul_weakSol_eq_zero (hρ : 0 < ρ) {η₁ η₂ : ℂ → �
 
 include hk in
 /-- **2D diffraction-tomography uniqueness from plane-wave far fields (non-resonant form).** Let
-`k > 0`, `ρ > 0`, and let `η₁, η₂ ∈ C¹_c(D_ρ)` be complex contrasts with `1 - V_k ηⱼ` invertible on
+`k > 0`, `ρ > 0`, and let `η₁, η₂` be Lipschitz contrasts with compact support in `D_ρ`, with
+`1 - V_k ηⱼ` invertible on
 `L²(closedBall 0 ρ)`. If the far fields of the plane-wave total fields agree,
 `A₁(θ', θ) = A₂(θ', θ)` for all `θ, θ' ∈ S¹`, then `η₁ = η₂`. -/
-theorem planeWave_farField_uniqueness2D_of_isUnit (hρ : 0 < ρ) {η₁ η₂ : ℂ → ℂ}
-    (h₁ : IsC1c ρ η₁) (h₂ : IsC1c ρ η₂)
+theorem planeWave_farField_uniqueness2D_of_isUnit_of_isLipc (hρ : 0 < ρ) {η₁ η₂ : ℂ → ℂ}
+    (h₁ : IsLipc ρ η₁) (h₂ : IsLipc ρ η₂)
     (hU₁ : IsUnit (1 - lsOp2D hk (measurableSet_ballX ρ) (ballX_subset ρ) (contrastLp ρ η₁)))
     (hU₂ : IsUnit (1 - lsOp2D hk (measurableSet_ballX ρ) (ballX_subset ρ) (contrastLp ρ η₂)))
     (hff : ∀ θ θ' : R2, ‖θ‖ = 1 → ‖θ'‖ = 1 →
@@ -577,23 +579,24 @@ theorem planeWave_farField_uniqueness2D_of_isUnit (hρ : 0 < ρ) {η₁ η₂ : 
         (contrastLp ρ η₂) (incidentPlaneWave2D (ballX_subset ρ) k θ)) θ') :
     η₁ = η₂ := by
   have hρ1 : 0 < ρ + 1 := by linarith
-  have h₁' := isC1c_mono h₁ (le_of_lt (lt_add_one ρ))
-  have h₂' := isC1c_mono h₂ (le_of_lt (lt_add_one ρ))
+  have h₁' := isLipc_mono h₁ (le_of_lt (lt_add_one ρ))
+  have h₂' := isLipc_mono h₂ (le_of_lt (lt_add_one ρ))
   have hρR : ρ + 1 ≤ ρ + 1 + 2 := by linarith
   have hdiff : ∀ z, cutPot (ρ + 1) hρ1 k η₁ z - cutPot (ρ + 1) hρ1 k η₂ z =
       ((k : ℂ) ^ 2) * (η₁ z - η₂ z) := fun z => by
     by_cases hz : z ∈ disc (ρ + 1)
     · rw [cutPot_eq hρ1 k η₁ hz, cutPot_eq hρ1 k η₂ hz, helmholtzPot, helmholtzPot]; ring
     · have hz' : z ∉ disc ρ := fun h => hz (Metric.ball_subset_ball (by linarith) h)
-      simp [cutPot, helmholtzPot, isC1c_eq_zero h₁ hz', isC1c_eq_zero h₂ hz']
-  have hV := bukhgeim_uniqueness (by linarith) (isC1c_cutPot hρ1 k h₁') (isC1c_cutPot hρ1 k h₂')
+      simp [cutPot, helmholtzPot, isLipc_eq_zero h₁ hz', isLipc_eq_zero h₂ hz']
+  have hV := bukhgeim_uniqueness_of_isLipc (by linarith) (isLipc_cutPot hρ1 k h₁')
+    (isLipc_cutPot hρ1 k h₂')
     fun u₁ u₂ hu₁ hu₂ => by
       have hu₁' := isWeakSol_restrict hρR hu₁ fun z hz => cutPot_eq hρ1 k η₁ hz
       have hu₂' := isWeakSol_restrict hρR hu₂ fun z hz => cutPot_eq hρ1 k η₂ hz
       have h0 := integral_sub_mul_weakSol_eq_zero hk hρ h₁ h₂ hU₁ hU₂ hff hu₁' hu₂'
       have hvan : ∀ z, z ∉ disc ρ → (cutPot (ρ + 1) hρ1 k η₁ z - cutPot (ρ + 1) hρ1 k η₂ z) *
           u₁ z * u₂ z = 0 := fun z hz => by
-        rw [hdiff, isC1c_eq_zero h₁ hz, isC1c_eq_zero h₂ hz]; ring
+        rw [hdiff, isLipc_eq_zero h₁ hz, isLipc_eq_zero h₂ hz]; ring
       rw [integral_μD_eq_integral fun z hz => hvan z fun h =>
           hz (Metric.ball_subset_ball (by linarith) h)]
       simp_rw [hdiff]
@@ -609,7 +612,7 @@ theorem planeWave_farField_uniqueness2D_of_isUnit (hρ : 0 < ρ) {η₁ η₂ : 
             rw [Metric.mem_ball, dist_zero_right] at h
             rw [ballX, Metric.mem_closedBall, dist_zero_right, norm_toR2]
             exact h.le)
-          simp [Set.indicator_of_notMem hz, isC1c_eq_zero h₁ hz', isC1c_eq_zero h₂ hz']
+          simp [Set.indicator_of_notMem hz, isLipc_eq_zero h₁ hz', isLipc_eq_zero h₂ hz']
       rw [e, h0, mul_zero]
   funext z
   by_cases hz : z ∈ disc (ρ + 1)
@@ -617,15 +620,54 @@ theorem planeWave_farField_uniqueness2D_of_isUnit (hρ : 0 < ρ) {η₁ η₂ : 
     rw [cutPot_eq hρ1 k η₁ hz, cutPot_eq hρ1 k η₂ hz, helmholtzPot, helmholtzPot] at h
     have hk2 : (k : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (Complex.ofReal_ne_zero.2 hk.ne')
     exact add_left_cancel (mul_left_cancel₀ hk2 h)
-  · rw [isC1c_eq_zero h₁' hz, isC1c_eq_zero h₂' hz]
+  · rw [isLipc_eq_zero h₁' hz, isLipc_eq_zero h₂' hz]
+
+include hk in
+/-- **2D diffraction-tomography uniqueness from plane-wave far fields (DT link 5, T5b).** Let
+`k > 0`, `ρ > 0`, and let `η₁, η₂` be passive Lipschitz contrasts with compact support in `D_ρ`
+(`Im ηⱼ ≥ 0`). If the far
+fields of the plane-wave total fields at the single wavenumber `k` agree,
+`A₁(θ', θ) = A₂(θ', θ)` for all incident directions `θ ∈ S¹` and observation directions
+`θ' ∈ S¹`, then `η₁ = η₂`. No other hypothesis: forward invertibility at every `k > 0` comes from
+the passive energy identity (`isUnit_one_sub_lsOp2D_of_passive`). -/
+theorem planeWave_farField_uniqueness2D_of_isLipc (hρ : 0 < ρ) {η₁ η₂ : ℂ → ℂ}
+    (h₁ : IsLipc ρ η₁) (h₂ : IsLipc ρ η₂) (hp₁ : ∀ z, 0 ≤ (η₁ z).im) (hp₂ : ∀ z, 0 ≤ (η₂ z).im)
+    (hff : ∀ θ θ' : R2, ‖θ‖ = 1 → ‖θ'‖ = 1 →
+      lsFarField2D k (contrastLp ρ η₁) (totalField2D hk (measurableSet_ballX ρ) (ballX_subset ρ)
+        (contrastLp ρ η₁) (incidentPlaneWave2D (ballX_subset ρ) k θ)) θ' =
+      lsFarField2D k (contrastLp ρ η₂) (totalField2D hk (measurableSet_ballX ρ) (ballX_subset ρ)
+        (contrastLp ρ η₂) (incidentPlaneWave2D (ballX_subset ρ) k θ)) θ') :
+    η₁ = η₂ := by
+  obtain ⟨B₁, hB₁⟩ := isLipc_exists_bound h₁
+  obtain ⟨B₂, hB₂⟩ := isLipc_exists_bound h₂
+  exact planeWave_farField_uniqueness2D_of_isUnit_of_isLipc hk hρ h₁ h₂
+    (PassiveNonResonance2D.isUnit_one_sub_lsOp2D_of_passive hk (measurableSet_ballX ρ)
+      (ballX_subset ρ) hρ.le _ (contrastLp_bdd h₁ hB₁) (contrastLp_passive h₁ hp₁))
+    (PassiveNonResonance2D.isUnit_one_sub_lsOp2D_of_passive hk (measurableSet_ballX ρ)
+      (ballX_subset ρ) hρ.le _ (contrastLp_bdd h₂ hB₂) (contrastLp_passive h₂ hp₂)) hff
+
+
+include hk in
+/-- Non-resonant form for `C¹_c` contrasts (rung R5f); see
+`planeWave_farField_uniqueness2D_of_isUnit_of_isLipc` for Lipschitz contrasts. -/
+theorem planeWave_farField_uniqueness2D_of_isUnit (hρ : 0 < ρ) {η₁ η₂ : ℂ → ℂ}
+    (h₁ : IsC1c ρ η₁) (h₂ : IsC1c ρ η₂)
+    (hU₁ : IsUnit (1 - lsOp2D hk (measurableSet_ballX ρ) (ballX_subset ρ) (contrastLp ρ η₁)))
+    (hU₂ : IsUnit (1 - lsOp2D hk (measurableSet_ballX ρ) (ballX_subset ρ) (contrastLp ρ η₂)))
+    (hff : ∀ θ θ' : R2, ‖θ‖ = 1 → ‖θ'‖ = 1 →
+      lsFarField2D k (contrastLp ρ η₁) (totalField2D hk (measurableSet_ballX ρ) (ballX_subset ρ)
+        (contrastLp ρ η₁) (incidentPlaneWave2D (ballX_subset ρ) k θ)) θ' =
+      lsFarField2D k (contrastLp ρ η₂) (totalField2D hk (measurableSet_ballX ρ) (ballX_subset ρ)
+        (contrastLp ρ η₂) (incidentPlaneWave2D (ballX_subset ρ) k θ)) θ') :
+    η₁ = η₂ :=
+  planeWave_farField_uniqueness2D_of_isUnit_of_isLipc hk hρ h₁.isLipc h₂.isLipc hU₁ hU₂ hff
 
 include hk in
 /-- **2D diffraction-tomography uniqueness from plane-wave far fields (DT link 5, T5b).** Let
 `k > 0`, `ρ > 0`, and let `η₁, η₂ ∈ C¹_c(D_ρ)` be passive contrasts (`Im ηⱼ ≥ 0`). If the far
 fields of the plane-wave total fields at the single wavenumber `k` agree,
 `A₁(θ', θ) = A₂(θ', θ)` for all incident directions `θ ∈ S¹` and observation directions
-`θ' ∈ S¹`, then `η₁ = η₂`. No other hypothesis: forward invertibility at every `k > 0` comes from
-the passive energy identity (`isUnit_one_sub_lsOp2D_of_passive`). -/
+`θ' ∈ S¹`, then `η₁ = η₂`. The Lipschitz form is `planeWave_farField_uniqueness2D_of_isLipc`. -/
 theorem planeWave_farField_uniqueness2D (hρ : 0 < ρ) {η₁ η₂ : ℂ → ℂ}
     (h₁ : IsC1c ρ η₁) (h₂ : IsC1c ρ η₂) (hp₁ : ∀ z, 0 ≤ (η₁ z).im) (hp₂ : ∀ z, 0 ≤ (η₂ z).im)
     (hff : ∀ θ θ' : R2, ‖θ‖ = 1 → ‖θ'‖ = 1 →
@@ -633,14 +675,8 @@ theorem planeWave_farField_uniqueness2D (hρ : 0 < ρ) {η₁ η₂ : ℂ → �
         (contrastLp ρ η₁) (incidentPlaneWave2D (ballX_subset ρ) k θ)) θ' =
       lsFarField2D k (contrastLp ρ η₂) (totalField2D hk (measurableSet_ballX ρ) (ballX_subset ρ)
         (contrastLp ρ η₂) (incidentPlaneWave2D (ballX_subset ρ) k θ)) θ') :
-    η₁ = η₂ := by
-  obtain ⟨B₁, hB₁⟩ := isC1c_exists_bound h₁
-  obtain ⟨B₂, hB₂⟩ := isC1c_exists_bound h₂
-  exact planeWave_farField_uniqueness2D_of_isUnit hk hρ h₁ h₂
-    (PassiveNonResonance2D.isUnit_one_sub_lsOp2D_of_passive hk (measurableSet_ballX ρ)
-      (ballX_subset ρ) hρ.le _ (contrastLp_bdd h₁ hB₁) (contrastLp_passive h₁ hp₁))
-    (PassiveNonResonance2D.isUnit_one_sub_lsOp2D_of_passive hk (measurableSet_ballX ρ)
-      (ballX_subset ρ) hρ.le _ (contrastLp_bdd h₂ hB₂) (contrastLp_passive h₂ hp₂)) hff
+    η₁ = η₂ :=
+  planeWave_farField_uniqueness2D_of_isLipc hk hρ h₁.isLipc h₂.isLipc hp₁ hp₂ hff
 
 end Uniqueness
 

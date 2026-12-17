@@ -34,8 +34,10 @@ advertises all dimensions `d ≥ 2`, but its only `d = 2` pillar is the quasicon
 
 ## Scope
 
-The 2D Helmholtz pillar is single-frequency, full aperture, and for uniqueness needs `C¹_c`
-contrasts (Bukhgeim's smooth case); no stability estimate and no `L^∞` contrast uniqueness in 2D.
+The 2D Helmholtz pillar is single-frequency, full aperture, and for uniqueness needs Lipschitz
+contrasts with compact support (`nonlinear_diffraction_tomography_2D_helmholtz_pillar_lipschitz`,
+rung L1; the original pillar states the `C¹_c` case); no stability estimate and no `L^∞` contrast
+uniqueness in 2D.
 -/
 
 @[expose] public section
@@ -75,6 +77,7 @@ open MathlibExt.Analysis.Scattering.LippmannSchwingerFredholm2D
 open MathlibExt.Analysis.Scattering.BukhgeimUniqueness2D
 open MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D
 open MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D
+open MathlibExt.Analysis.Scattering.BukhgeimLipschitzDecay2D
 
 /-! ### The 2D Helmholtz pillar -/
 
@@ -111,6 +114,42 @@ theorem nonlinear_diffraction_tomography_2D_helmholtz_pillar {k2 : ℝ} (hk2 : 0
       RellichVolumePotential2D.rellich_volumePotential2D hk2 hs hs2 hR hsupp hff hx,
     fun hρ _ _ h₁ h₂ hd => eq_of_exteriorData_helmholtz hρ hk2.ne' h₁ h₂ hd,
     fun hρ _ _ h₁ h₂ hp₁ hp₂ hff => planeWave_farField_uniqueness2D hk2 hρ h₁ h₂ hp₁ hp₂ hff⟩
+
+/-- **Pillar A3 for Lipschitz contrasts (rung L1):** as
+`nonlinear_diffraction_tomography_2D_helmholtz_pillar`, with exterior-data and plane-wave far-field
+uniqueness for (passive) Lipschitz contrasts with compact support in `D_ρ`, a class containing
+`C¹_c(D_ρ)` (`IsC1c.isLipc`). -/
+theorem nonlinear_diffraction_tomography_2D_helmholtz_pillar_lipschitz {k2 : ℝ} (hk2 : 0 < k2) :
+    -- (H1) Forward problem: unique LS solvability for every bounded passive L² contrast
+    (∀ {X : Set R2} (hX : MeasurableSet X) {R : ℝ} (hXsub : X ⊆ Metric.closedBall (0 : R2) R),
+      0 ≤ R → ∀ (η : Lp ℂ 2 (volX X)) {B : ℝ},
+        (∀ᵐ y ∂volX X, ‖(η : R2 → ℂ) y‖ ≤ B) → (∀ᵐ y ∂volX X, 0 ≤ ((η : R2 → ℂ) y).im) →
+        IsUnit (1 - lsOp2D hk2 hX hXsub η) ∧
+        ∀ f : Lp ℂ 2 (volX X), ∃! u : Lp ℂ 2 (volX X), u - lsOp2D hk2 hX hXsub η u = f) ∧
+    -- (H2) 2D Rellich: a volume potential with zero far field on S¹ vanishes outside
+    (∀ {s : R2 → ℂ}, Integrable s → MemLp s 2 → ∀ {R : ℝ}, 0 ≤ R → (∀ y : R2, R < ‖y‖ → s y = 0) →
+      (∀ θ : R2, ‖θ‖ = 1 → HankelGreen2D.farField2D k2 s θ = 0) →
+      ∀ x : R2, R < ‖x‖ → HankelGreen2D.volumePotential2D k2 s x = 0) ∧
+    -- (H3) Exterior (Cauchy) data uniqueness for Lipschitz contrasts (Bukhgeim + weak Alessandrini)
+    (∀ {ρ : ℝ}, 0 < ρ → ∀ {η₁ η₂ : ℂ → ℂ}, IsLipc ρ η₁ → IsLipc ρ η₂ →
+      ExteriorDataSubset ρ (helmholtzPot k2 η₁) (helmholtzPot k2 η₂) → η₁ = η₂) ∧
+    -- (H4) Plane-wave far-field uniqueness on S¹ × S¹ for passive Lipschitz contrasts
+    (∀ {ρ : ℝ} (_hρ : 0 < ρ) {η₁ η₂ : ℂ → ℂ}, IsLipc ρ η₁ → IsLipc ρ η₂ →
+      (∀ z, 0 ≤ (η₁ z).im) → (∀ z, 0 ≤ (η₂ z).im) →
+      (∀ θ θ' : R2, ‖θ‖ = 1 → ‖θ'‖ = 1 →
+        lsFarField2D k2 (contrastLp ρ η₁) (totalField2D hk2 (measurableSet_ballX ρ)
+          (ballX_subset ρ) (contrastLp ρ η₁) (incidentPlaneWave2D (ballX_subset ρ) k2 θ)) θ' =
+        lsFarField2D k2 (contrastLp ρ η₂) (totalField2D hk2 (measurableSet_ballX ρ)
+          (ballX_subset ρ) (contrastLp ρ η₂) (incidentPlaneWave2D (ballX_subset ρ) k2 θ)) θ') →
+      η₁ = η₂) := by
+  refine ⟨fun hX _ hXsub hR η _ hB hp =>
+      ⟨PassiveNonResonance2D.isUnit_one_sub_lsOp2D_of_passive hk2 hX hXsub hR η hB hp,
+        PassiveNonResonance2D.existsUnique_lippmannSchwinger2D_of_passive hk2 hX hXsub hR η hB hp⟩,
+    fun hs hs2 _ hR hsupp hff x hx =>
+      RellichVolumePotential2D.rellich_volumePotential2D hk2 hs hs2 hR hsupp hff hx,
+    fun hρ _ _ h₁ h₂ hd => eq_of_exteriorData_helmholtz_of_isLipc hρ hk2.ne' h₁ h₂ hd,
+    fun hρ _ _ h₁ h₂ hp₁ hp₂ hff =>
+      planeWave_farField_uniqueness2D_of_isLipc hk2 hρ h₁ h₂ hp₁ hp₂ hff⟩
 
 /-! ### Companion master theorem -/
 

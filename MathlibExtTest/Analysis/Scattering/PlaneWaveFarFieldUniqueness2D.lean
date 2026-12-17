@@ -14,152 +14,219 @@ public import MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D
 Every theorem of `PlaneWaveFarFieldUniqueness2D` uses only the standard axioms.
 -/
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_mul_mollify_weak_eq' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_mul_mollify_weak_eq' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_mul_mollify_weak_eq
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_mul_weak_eq' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_mul_weak_eq' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_mul_weak_eq
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_mul_eq_zero_of_veryWeak' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_mul_eq_zero_of_veryWeak' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_mul_eq_zero_of_veryWeak
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.measurePreserving_toR2' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.measurePreserving_toR2' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.measurePreserving_toR2
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_comp_toR2' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_comp_toR2' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_comp_toR2
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.norm_toR2' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.norm_toR2' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.norm_toR2
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.norm_toR2_symm' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.norm_toR2_symm' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.norm_toR2_symm
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.laplacian_comp_linearIsometryEquiv' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.laplacian_comp_linearIsometryEquiv' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.laplacian_comp_linearIsometryEquiv
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.measurableSet_ballX' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.measurableSet_ballX' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.measurableSet_ballX
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.ballX_subset' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.ballX_subset' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.ballX_subset
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isC1c_exists_bound' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isLipc_exists_bound' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
-#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isC1c_exists_bound
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isLipc_exists_bound
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isC1c_memLp' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isLipc_memLp' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
-#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isC1c_memLp
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isLipc_memLp
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.contrastLp_ae_eq' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.contrastLp_ae_eq' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.contrastLp_ae_eq
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isC1c_eq_zero' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isLipc_eq_zero' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
-#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isC1c_eq_zero
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isLipc_eq_zero
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isC1c_mono' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isLipc_mono' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
-#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isC1c_mono
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.isLipc_mono
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.contrastLp_bdd' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.contrastLp_bdd' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.contrastLp_bdd
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.contrastLp_passive' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.contrastLp_passive' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.contrastLp_passive
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.indicator_contrastLp_ae_eq' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.indicator_contrastLp_ae_eq' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.indicator_contrastLp_ae_eq
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_μD_eq_integral' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_μD_eq_integral' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_μD_eq_integral
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_mul_weakSol_eq_zero' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_mul_weakSol_eq_zero' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_mul_weakSol_eq_zero
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.memLp_bdd_mul' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.memLp_bdd_mul' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.memLp_bdd_mul
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.memLp_weakSol_comp' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.memLp_weakSol_comp' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.memLp_weakSol_comp
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_sub_mul_weakSol_eq_zero' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_sub_mul_weakSol_eq_zero' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.integral_sub_mul_weakSol_eq_zero
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.planeWave_farField_uniqueness2D_of_isUnit' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.planeWave_farField_uniqueness2D_of_isUnit_of_isLipc' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.planeWave_farField_uniqueness2D_of_isUnit_of_isLipc
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.planeWave_farField_uniqueness2D_of_isLipc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.planeWave_farField_uniqueness2D_of_isLipc
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.planeWave_farField_uniqueness2D_of_isUnit' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.planeWave_farField_uniqueness2D_of_isUnit
 
-/-- info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.planeWave_farField_uniqueness2D' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.planeWave_farField_uniqueness2D' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D.planeWave_farField_uniqueness2D
+

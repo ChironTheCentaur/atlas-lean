@@ -24,6 +24,14 @@ namespace MathlibExtTest.Analysis.Scattering.BukhgeimUniqueness2D
 open MathlibExt.Analysis.Scattering.BukhgeimUniqueness2D
 
 /--
+info: 'MathlibExt.Analysis.Scattering.BukhgeimUniqueness2D.IsC1c.isLipc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.BukhgeimUniqueness2D.IsC1c.isLipc
+
+/--
 info: 'MathlibExt.Analysis.Scattering.BukhgeimUniqueness2D.eLpNorm_annulus_le' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
@@ -230,6 +238,30 @@ info: 'MathlibExt.Analysis.Scattering.BukhgeimUniqueness2D.cgoExp_mul_conj_cgoEx
 -/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.BukhgeimUniqueness2D.cgoExp_mul_conj_cgoExp
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BukhgeimUniqueness2D.exists_nnreal_bound_of_isLipc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.BukhgeimUniqueness2D.exists_nnreal_bound_of_isLipc
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BukhgeimUniqueness2D.eq_of_cgo_orthogonal_of_isLipc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.BukhgeimUniqueness2D.eq_of_cgo_orthogonal_of_isLipc
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BukhgeimUniqueness2D.bukhgeim_uniqueness_of_isLipc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.BukhgeimUniqueness2D.bukhgeim_uniqueness_of_isLipc
 
 /--
 info: 'MathlibExt.Analysis.Scattering.BukhgeimUniqueness2D.exists_nnreal_bound' depends on axioms: [propext,

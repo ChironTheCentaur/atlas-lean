@@ -11,7 +11,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.SmoothApprox
 public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
-public import MathlibExt.Analysis.Scattering.BukhgeimRemainderDecay2D
+public import MathlibExt.Analysis.Scattering.BukhgeimLipschitzDecay2D
 
 /-!
 # Bukhgeim Uniqueness in Two Dimensions (DT closure link 5, rung 3b)
@@ -37,6 +37,9 @@ This file closes the argument.
   `|∫ (V₁ - V₂) u₁ u₂ - ∫ (V₁ - V₂) e^{2iτψ}| ≤ D |τ|^{-12/11}`, uniformly in `z₀`.
 * `eq_zero_of_moment_le`: moments `O(τ^{-12/11}) = o(1/τ)` for all centres give `q = 0`
   (translation to rung 1's `bukhgeimMoment` on `ℝ²`, chirp `a = 2τ/π`).
+* Rung L1: the remainder, pairing and moment lemmas take Lipschitz potentials (`IsLipc`, via
+  `BukhgeimLipschitzDecay2D`); `bukhgeim_uniqueness_of_isLipc` and `eq_of_cgo_orthogonal_of_isLipc`
+  are the Lipschitz headlines, and the `C¹_c` ones below are corollaries.
 * **`bukhgeim_uniqueness`**: for `V₁, V₂ ∈ C¹_c(D_ρ)`, if `∫_{D_ρ} (V₁ - V₂) u₁ u₂ = 0` for all
   `L²(D_ρ)` distributional solutions of `(Δ + V_j) u_j = 0`, then `V₁ = V₂`.
   `eq_of_cgo_orthogonal` is the same with orthogonality assumed only for the CGO pairs and
@@ -66,6 +69,7 @@ open MathlibExt.Analysis.Scattering.BukhgeimCGOResolvent2D
 open MathlibExt.Analysis.Scattering.BukhgeimCauchyTransform2D
 open MathlibExt.Analysis.Scattering.BukhgeimCGOWeakPDE2D
 open MathlibExt.Analysis.Scattering.BukhgeimRemainderDecay2D
+open MathlibExt.Analysis.Scattering.BukhgeimLipschitzDecay2D
 
 namespace MathlibExt.Analysis.Scattering.BukhgeimUniqueness2D
 
@@ -74,6 +78,10 @@ structure IsC1c (ρ : ℝ) (f : ℂ → ℂ) : Prop where
   contDiff : ContDiff ℝ 1 f
   hasCompactSupport : HasCompactSupport f
   tsupport_subset : tsupport f ⊆ disc ρ
+
+/-- `C¹_c(D_ρ) ⊆ Lip_c(D_ρ)`: rungs 3b-6 hold for Lipschitz potentials (rung L1). -/
+theorem IsC1c.isLipc {ρ : ℝ} {f : ℂ → ℂ} (h : IsC1c ρ f) : IsLipc ρ f :=
+  isLipc_of_contDiff h.contDiff h.hasCompactSupport h.tsupport_subset
 
 section Density
 
@@ -281,17 +289,16 @@ theorem isC1c_conj {f : ℂ → ℂ} (hf : IsC1c ρ f) : IsC1c ρ (fun z => conj
     hf.hasCompactSupport.mono' ((subset_tsupport _).trans hs), hs.trans hf.tsupport_subset⟩
 
 include hV hVM in
-/-- **First Bukhgeim step** `‖∂⁻¹ B_τ (f + r)‖ = O(|τ|^{-6/11})` for `V ∈ C¹_c(D_ρ)`,
+/-- **First Bukhgeim step** `‖∂⁻¹ B_τ (f + r)‖ = O(|τ|^{-6/11})` for `V ∈ Lip_c(D_ρ)`,
 `f =ᵐ 1`, uniformly in `z₀`: the `B_τ f` part by rung-3a decay, the `B_τ r` part by
 `‖∂⁻¹‖ ≤ 4ρ`, `‖B_τ‖ ≤ M`. -/
-theorem exists_norm_dInv_potentialOp_le (hρ : 0 < ρ) (hVc : IsC1c ρ V) :
+theorem exists_norm_dInv_potentialOp_le (hρ : 0 < ρ) (hVc : IsLipc ρ V) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ τ : ℝ, 1 ≤ |τ| → ∀ z₀ : ℂ, ∀ f : Lp ℂ 2 (μD ρ),
       f =ᵐ[μD ρ] (fun _ => (1 : ℂ)) → ∀ r : Lp ℂ 2 (μD ρ),
       ‖dInv ρ (potentialOp ρ z₀ hV hVM τ (f + r))‖ ≤
         K * |τ| ^ (-(6 / 11 : ℝ)) + 4 * ρ * M * ‖r‖ := by
-  have hW := isC1c_smul hVc (-(1 / 4 : ℂ))
-  obtain ⟨K, hK0, hK⟩ := exists_norm_dInv_phase_le hρ hW.contDiff hW.hasCompactSupport
-    hW.tsupport_subset
+  have hW := isLipc_const_mul hVc (-(1 / 4 : ℂ))
+  obtain ⟨K, hK0, hK⟩ := exists_norm_dInv_phase_le_of_isLipc hρ hW
   refine ⟨K, hK0, fun τ hτ z₀ f hf r => ?_⟩
   have hB1 : potentialOp ρ z₀ hV hVM τ f =ᵐ[μD ρ]
       fun ζ => bukhgeimPhase z₀ τ ζ * (-(1 / 4 : ℂ) * V ζ) := by
@@ -313,11 +320,11 @@ theorem exists_norm_dInv_potentialOp_le (hρ : 0 < ρ) (hVc : IsC1c ρ V) :
   exact (norm_add_le _ _).trans (add_le_add e1 e2)
 
 include hV hVM in
-/-- **Remainder decay (rung 3b).** For `V ∈ C¹_c(D_ρ)` there are `C, T` such that for every
+/-- **Remainder decay (rung 3b).** For `V ∈ Lip_c(D_ρ)` there are `C, T` such that for every
 centre `z₀` and every `|τ| ≥ T` (either sign): `‖S_τ‖ ≤ 1/2`, the remainder equation
 `r = S_τ(1 + r)` has a solution, and every solution satisfies `‖r‖ ≤ C |τ|^{-6/11}` and
 `‖∂⁻¹ B_τ (1 + r)‖ ≤ C |τ|^{-6/11}`. -/
-theorem exists_remainder_decay (hρ : 0 < ρ) (hVc : IsC1c ρ V) :
+theorem exists_remainder_decay (hρ : 0 < ρ) (hVc : IsLipc ρ V) :
     ∃ C T : ℝ, 0 ≤ C ∧ 1 ≤ T ∧ ∀ τ : ℝ, T ≤ |τ| → ∀ z₀ : ℂ,
       ‖cgoOp hV hVM ρ z₀ τ‖ ≤ 1 / 2 ∧
       (∃ r : Lp ℂ 2 (μD ρ), r = cgoOp hV hVM ρ z₀ τ (oneLp ρ + r)) ∧
@@ -381,22 +388,22 @@ theorem norm_integral_mul_le {a b : ℂ → ℂ} (ha : MemLp a 2 (μD ρ)) (hb :
   rw [← ofReal_norm] at h1
   exact (ENNReal.ofReal_le_iff_le_toReal hne).1 h1
 
-/-- **Duality for the linear remainder term.** For `p ∈ C¹_c(D_ρ)` there is `K` with
+/-- **Duality for the linear remainder term.** For `p ∈ Lip_c(D_ρ)` there is `K` with
 `|∫ p e^{2iσψ} A_σ g| ≤ K |σ|^{-6/11} ‖g‖` for all `|σ| ≥ 1`, all centres and all `g ∈ L²(D_ρ)`:
 `∫ p e^{2iσψ} ∂̄⁻¹(e^{-2iσψ} g) = -∫ g e^{-2iσψ} ∂̄⁻¹(e^{2iσψ} p)` (Fubini and
 `cauchyKernel_swap`), then Cauchy–Schwarz and the rung-3a decay of `∂̄⁻¹(e^{2iσψ} p)`. -/
 theorem exists_norm_integral_phase_mul_twistedDbarInv_le (hρ : 0 < ρ) {p : ℂ → ℂ}
-    (hp : IsC1c ρ p) :
+    (hp : IsLipc ρ p) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ σ : ℝ, 1 ≤ |σ| → ∀ z₀ : ℂ, ∀ g : Lp ℂ 2 (μD ρ),
       ‖∫ z, p z * bukhgeimPhase z₀ σ z * twistedDbarInv ρ z₀ σ g z ∂μD ρ‖ ≤
         K * |σ| ^ (-(6 / 11 : ℝ)) * ‖g‖ := by
   obtain ⟨K, hK0, hK⟩ :=
-    exists_eLpNorm_cauchyT_phase_le hρ hp.contDiff hp.hasCompactSupport hp.tsupport_subset
-  obtain ⟨P, hP⟩ := hp.contDiff.continuous.bounded_above_of_compact_support hp.hasCompactSupport
+    exists_eLpNorm_cauchyT_phase_le_of_isLipc hρ hp
+  obtain ⟨P, hP⟩ := hp.continuous.bounded_above_of_compact_support hp.hasCompactSupport
   refine ⟨K, hK0, fun σ hσ z₀ g => ?_⟩
   set w : ℂ → ℂ := fun z => bukhgeimPhase z₀ σ z * p z with hw
   have hwm : Measurable w :=
-    (measurable_bukhgeimPhase z₀ σ).mul hp.contDiff.continuous.measurable
+    (measurable_bukhgeimPhase z₀ σ).mul hp.continuous.measurable
   have hwb : ∀ z, ‖w z‖ ≤ P := fun z => by
     rw [hw, norm_mul, norm_bukhgeimPhase, one_mul]; exact hP z
   have hk := isCauchyType_twistedKernel z₀ σ
@@ -464,14 +471,14 @@ theorem eLpNorm_conj_lp (r : Lp ℂ 2 (μD ρ)) :
   eLpNorm_congr_norm_ae (memLp_conj_lp r).aestronglyMeasurable (Lp.aestronglyMeasurable r)
     (Eventually.of_forall fun z => by simp)
 
-/-- **The `o(1/τ)` remainder pairing (rung 3b).** Let `V₁, V₂ ∈ C¹_c(D_ρ)`, `q = V₁ - V₂`. Let
+/-- **The `o(1/τ)` remainder pairing (rung 3b).** Let `V₁, V₂ ∈ Lip_c(D_ρ)`, `q = V₁ - V₂`. Let
 `r₁` solve Bukhgeim's remainder equation for `V₁` at `(z₀, τ)` and `r₂` the one for `V̄₂` at
 `(z₀, -τ)`, so that `u₁ = e^{τ(z-z₀)²}(1 + r₁)` and `u₂ = conj(e^{-τ(z-z₀)²}(1 + r₂))` solve
 `(Δ + V_j) u_j = 0` and `u₁ u₂ = e^{2iτψ}(1 + r₁)(1 + r̄₂)`. Then the pairing differs from the
 Bukhgeim moment `∫ q e^{2iτψ}` by at most `D |τ|^{-12/11}`, uniformly in `z₀`: the linear terms by
 duality (`exists_norm_integral_phase_mul_twistedDbarInv_le`) against
 `‖∂⁻¹ B (1 + r)‖ = O(|τ|^{-6/11})`, the quadratic one by `‖q‖_∞ ‖r₁‖ ‖r₂‖`. -/
-theorem exists_pairing_sub_moment_le (hρ : 0 < ρ) (h₁ : IsC1c ρ V₁) (h₂ : IsC1c ρ V₂)
+theorem exists_pairing_sub_moment_le (hρ : 0 < ρ) (h₁ : IsLipc ρ V₁) (h₂ : IsLipc ρ V₂)
     (hV₁ : Measurable V₁) {M₁ : ℝ≥0} (hM₁ : ∀ z, ‖V₁ z‖ ≤ M₁)
     (hW : Measurable (fun z => conj (V₂ z))) {M₂ : ℝ≥0} (hM₂ : ∀ z, ‖conj (V₂ z)‖ ≤ M₂) :
     ∃ D T : ℝ, 0 ≤ D ∧ 1 ≤ T ∧ ∀ τ : ℝ, T ≤ |τ| → ∀ z₀ : ℂ, ∀ r₁ r₂ : Lp ℂ 2 (μD ρ),
@@ -479,12 +486,12 @@ theorem exists_pairing_sub_moment_le (hρ : 0 < ρ) (h₁ : IsC1c ρ V₁) (h₂
       ‖∫ z, (V₁ z - V₂ z) * bukhgeimPhase z₀ τ z * ((1 + r₁ z) * (1 + conj (r₂ z))) ∂μD ρ -
         ∫ z, (V₁ z - V₂ z) * bukhgeimPhase z₀ τ z ∂μD ρ‖ ≤ D * |τ| ^ (-(12 / 11 : ℝ)) := by
   set q : ℂ → ℂ := fun z => V₁ z - V₂ z with hq
-  have hqc : IsC1c ρ q := isC1c_sub h₁ h₂
+  have hqc : IsLipc ρ q := isLipc_sub h₁ h₂
   obtain ⟨C₁, T₁, hC₁, hT₁, hR₁⟩ := exists_remainder_decay hV₁ hM₁ hρ h₁
-  obtain ⟨C₂, T₂, hC₂, hT₂, hR₂⟩ := exists_remainder_decay hW hM₂ hρ (isC1c_conj h₂)
+  obtain ⟨C₂, T₂, hC₂, hT₂, hR₂⟩ := exists_remainder_decay hW hM₂ hρ (isLipc_conj h₂)
   obtain ⟨Ka, hKa0, hKa⟩ := exists_norm_integral_phase_mul_twistedDbarInv_le hρ hqc
-  obtain ⟨Kb, hKb0, hKb⟩ := exists_norm_integral_phase_mul_twistedDbarInv_le hρ (isC1c_conj hqc)
-  obtain ⟨Q, hQ⟩ := hqc.contDiff.continuous.bounded_above_of_compact_support hqc.hasCompactSupport
+  obtain ⟨Kb, hKb0, hKb⟩ := exists_norm_integral_phase_mul_twistedDbarInv_le hρ (isLipc_conj hqc)
+  obtain ⟨Q, hQ⟩ := hqc.continuous.bounded_above_of_compact_support hqc.hasCompactSupport
   have hQ0 : 0 ≤ Q := (norm_nonneg _).trans (hQ 0)
   refine ⟨Ka * C₁ + Kb * C₂ + Q * C₁ * C₂, max T₁ T₂, by positivity,
     hT₁.trans (le_max_left _ _), fun τ hτ z₀ r₁ r₂ hr₁ hr₂ => ?_⟩
@@ -509,7 +516,7 @@ theorem exists_pairing_sub_moment_le (hρ : 0 < ρ) (h₁ : IsC1c ρ V₁) (h₂
     exact h
   -- the bounded weight `q Φ`
   set w : ℂ → ℂ := fun z => q z * Φ z with hw
-  have hwm : Measurable w := hqc.contDiff.continuous.measurable.mul (measurable_bukhgeimPhase _ _)
+  have hwm : Measurable w := hqc.continuous.measurable.mul (measurable_bukhgeimPhase _ _)
   have hwb : ∀ z, ‖w z‖ ≤ Q := fun z => by
     rw [hw, norm_mul, hΦ, norm_bukhgeimPhase, mul_one]; exact hQ z
   have hwbN : ∀ z, ‖w z‖ ≤ Q.toNNReal := fun z => (hwb z).trans (Real.le_coe_toNNReal Q)
@@ -606,15 +613,15 @@ theorem bukhgeimMoment_eq_integral (q : ℂ → ℂ) (a : ℝ) (z₀ : ℝ × �
   congr 2
   field_simp
 
-/-- **From an `O(τ^{-12/11})` moment bound to `q = 0`.** If `q ∈ C¹_c(D_ρ)` and
+/-- **From an `O(τ^{-12/11})` moment bound to `q = 0`.** If `q ∈ Lip_c(D_ρ)` and
 `|∫_{D_ρ} q e^{2iτψ_{z₀}}| ≤ D τ^{-12/11}` for all `τ ≥ T` and all centres, then `q = 0`: the
 moments are `o(1/a)` and rung 1's `ae_eq_zero_of_bukhgeimMoment_isLittleO` applies. -/
-theorem eq_zero_of_moment_le {q : ℂ → ℂ} (hq : IsC1c ρ q) {D T : ℝ}
+theorem eq_zero_of_moment_le {q : ℂ → ℂ} (hq : IsLipc ρ q) {D T : ℝ}
     (h : ∀ τ : ℝ, T ≤ τ → ∀ z₀ : ℂ,
       ‖∫ z, q z * bukhgeimPhase z₀ τ z ∂μD ρ‖ ≤ D * τ ^ (-(12 / 11 : ℝ))) : q = 0 := by
   have hmp := (Complex.volume_preserving_equiv_real_prod).symm
   set q' : ℝ × ℝ → ℂ := fun p => q (Complex.measurableEquivRealProd.symm p) with hq'
-  have hqi : Integrable q := hq.contDiff.continuous.integrable_of_hasCompactSupport
+  have hqi : Integrable q := hq.continuous.integrable_of_hasCompactSupport
     hq.hasCompactSupport
   have hq'i : Integrable q' :=
     (hmp.integrable_comp_emb Complex.measurableEquivRealProd.symm.measurableEmbedding).2 hqi
@@ -623,7 +630,7 @@ theorem eq_zero_of_moment_le {q : ℂ → ℂ} (hq : IsC1c ρ q) {D T : ℝ}
       ((Complex.continuous_ofReal.comp continuous_snd).mul
         (continuous_const : Continuous fun _ : ℝ × ℝ => Complex.I))).congr fun p => by
       apply Complex.ext <;> simp
-  have hq'c : Continuous q' := hq.contDiff.continuous.comp hcs
+  have hq'c : Continuous q' := hq.continuous.comp hcs
   have hzero : ∀ z ∉ disc ρ, q z = 0 := fun z hz =>
     image_eq_zero_of_notMem_tsupport fun h => hz (hq.tsupport_subset h)
   have hpi : 0 < π / 2 := by positivity
@@ -717,16 +724,18 @@ end WeakSolutions
 section Headline
 variable {ρ : ℝ} {V₁ V₂ : ℂ → ℂ}
 
-theorem exists_nnreal_bound {V : ℂ → ℂ} (h : IsC1c ρ V) : ∃ M : ℝ≥0, ∀ z, ‖V z‖ ≤ M := by
-  obtain ⟨C, hC⟩ := h.contDiff.continuous.bounded_above_of_compact_support h.hasCompactSupport
+theorem exists_nnreal_bound_of_isLipc {V : ℂ → ℂ} (h : IsLipc ρ V) :
+    ∃ M : ℝ≥0, ∀ z, ‖V z‖ ≤ M := by
+  obtain ⟨C, hC⟩ := h.continuous.bounded_above_of_compact_support h.hasCompactSupport
   exact ⟨C.toNNReal, fun z => (hC z).trans (Real.le_coe_toNNReal C)⟩
 
-/-- **Bukhgeim's uniqueness theorem, CGO form.** For `V₁, V₂ ∈ C¹_c(D_ρ)`: if
+/-- **Bukhgeim's uniqueness theorem, CGO form, Lipschitz potentials** (rung L1). For `V₁, V₂`
+Lipschitz with compact support in `D_ρ`: if
 `∫_{D_ρ} (V₁ - V₂) u₁ u₂ = 0` for every pair of Bukhgeim CGO solutions
 `u₁ = e^{τ(z-z₀)²}(1 + r₁)` of `(Δ + V₁)u = 0` and `u₂ = conj(e^{-τ(z-z₀)²}(1 + r₂))` of
 `(Δ + V₂)u = 0` (`r₁`, `r₂` solutions of the remainder equations), for all centres `z₀` and all
 large `τ > 0`, then `V₁ = V₂`. -/
-theorem eq_of_cgo_orthogonal (hρ : 0 < ρ) (h₁ : IsC1c ρ V₁) (h₂ : IsC1c ρ V₂)
+theorem eq_of_cgo_orthogonal_of_isLipc (hρ : 0 < ρ) (h₁ : IsLipc ρ V₁) (h₂ : IsLipc ρ V₂)
     (hV₁ : Measurable V₁) {M₁ : ℝ≥0} (hM₁ : ∀ z, ‖V₁ z‖ ≤ M₁)
     (hW : Measurable (fun z => conj (V₂ z))) {M₂ : ℝ≥0} (hM₂ : ∀ z, ‖conj (V₂ z)‖ ≤ M₂)
     (horth : ∃ T₀ : ℝ, ∀ τ : ℝ, T₀ ≤ τ → ∀ z₀ : ℂ, ∀ r₁ r₂ : Lp ℂ 2 (μD ρ),
@@ -737,10 +746,10 @@ theorem eq_of_cgo_orthogonal (hρ : 0 < ρ) (h₁ : IsC1c ρ V₁) (h₂ : IsC1c
   obtain ⟨T₀, hT₀⟩ := horth
   obtain ⟨D, T, -, hT, hP⟩ := exists_pairing_sub_moment_le hρ h₁ h₂ hV₁ hM₁ hW hM₂
   obtain ⟨C₁, T₁, -, hT₁, hR₁⟩ := exists_remainder_decay hV₁ hM₁ hρ h₁
-  obtain ⟨C₂, T₂, -, hT₂, hR₂⟩ := exists_remainder_decay hW hM₂ hρ (isC1c_conj h₂)
+  obtain ⟨C₂, T₂, -, hT₂, hR₂⟩ := exists_remainder_decay hW hM₂ hρ (isLipc_conj h₂)
   set T' : ℝ := max (max T T₀) (max T₁ T₂) with hT'
   have hT'1 : 1 ≤ T' := hT.trans ((le_max_left _ _).trans (le_max_left _ _))
-  have hq := eq_zero_of_moment_le (isC1c_sub h₁ h₂) (D := D) (T := T')
+  have hq := eq_zero_of_moment_le (isLipc_sub h₁ h₂) (D := D) (T := T')
     fun τ hτ z₀ => by
       have hτ0 : 0 < τ := by linarith
       have habs : |τ| = τ := abs_of_pos hτ0
@@ -765,22 +774,51 @@ theorem eq_of_cgo_orthogonal (hρ : 0 < ρ) (h₁ : IsC1c ρ V₁) (h₂ : IsC1c
   funext z
   simpa [sub_eq_zero] using congrFun hq z
 
-/-- **Bukhgeim's uniqueness theorem in two dimensions** (Bukhgeim 2008, `C¹` potentials). Let
-`V₁, V₂ ∈ C¹_c(D_ρ)` (complex-valued, `C¹` with compact support in the open disc `D_ρ`). If
+/-- **Bukhgeim's uniqueness theorem in two dimensions, Lipschitz potentials** (rung L1). Let
+`V₁, V₂ : ℂ → ℂ` be Lipschitz with compact support in the open disc `D_ρ`. If
 `∫_{D_ρ} (V₁ - V₂) u₁ u₂ = 0` for all `u₁, u₂ ∈ L²(D_ρ)` that solve `(Δ + V₁) u₁ = 0` and
-`(Δ + V₂) u₂ = 0` in `D_ρ` in the sense of distributions, then `V₁ = V₂`. (The orthogonality is
-what equal Cauchy data give through Alessandrini's identity; that step is rung 4.) -/
-theorem bukhgeim_uniqueness (hρ : 0 < ρ) (h₁ : IsC1c ρ V₁) (h₂ : IsC1c ρ V₂)
+`(Δ + V₂) u₂ = 0` in `D_ρ` in the sense of distributions, then `V₁ = V₂`. The only change from
+the `C¹` case is the oscillatory decay, from `BukhgeimLipschitzDecay2D`. -/
+theorem bukhgeim_uniqueness_of_isLipc (hρ : 0 < ρ) (h₁ : IsLipc ρ V₁) (h₂ : IsLipc ρ V₂)
     (horth : ∀ u₁ u₂ : ℂ → ℂ, IsWeakSol ρ V₁ u₁ → IsWeakSol ρ V₂ u₂ →
       ∫ z, (V₁ z - V₂ z) * u₁ z * u₂ z ∂μD ρ = 0) :
     V₁ = V₂ := by
-  obtain ⟨M₁, hM₁⟩ := exists_nnreal_bound h₁
-  obtain ⟨M₂, hM₂⟩ := exists_nnreal_bound (isC1c_conj h₂)
-  have hV₁ : Measurable V₁ := h₁.contDiff.continuous.measurable
-  have hW : Measurable (fun z => conj (V₂ z)) := (isC1c_conj h₂).contDiff.continuous.measurable
-  refine eq_of_cgo_orthogonal hρ h₁ h₂ hV₁ hM₁ hW hM₂ ⟨0, fun τ _ z₀ r₁ r₂ hr₁ hr₂ => ?_⟩
+  obtain ⟨M₁, hM₁⟩ := exists_nnreal_bound_of_isLipc h₁
+  obtain ⟨M₂, hM₂⟩ := exists_nnreal_bound_of_isLipc (isLipc_conj h₂)
+  have hV₁ : Measurable V₁ := h₁.continuous.measurable
+  have hW : Measurable (fun z => conj (V₂ z)) := (isLipc_conj h₂).continuous.measurable
+  refine eq_of_cgo_orthogonal_of_isLipc hρ h₁ h₂ hV₁ hM₁ hW hM₂
+    ⟨0, fun τ _ z₀ r₁ r₂ hr₁ hr₂ => ?_⟩
   exact horth _ _ (isWeakSol_cgoExp hV₁ hM₁ z₀ τ hr₁)
     (isWeakSol_conj (isWeakSol_cgoExp hW hM₂ z₀ (-τ) hr₂))
+
+
+/-- `C¹_c` bound (kept for rungs 4-6). -/
+theorem exists_nnreal_bound {V : ℂ → ℂ} (h : IsC1c ρ V) : ∃ M : ℝ≥0, ∀ z, ‖V z‖ ≤ M :=
+  exists_nnreal_bound_of_isLipc h.isLipc
+
+/-- **Bukhgeim's uniqueness theorem, CGO form** (`C¹_c` potentials; the Lipschitz form is
+`eq_of_cgo_orthogonal_of_isLipc`). -/
+theorem eq_of_cgo_orthogonal (hρ : 0 < ρ) (h₁ : IsC1c ρ V₁) (h₂ : IsC1c ρ V₂)
+    (hV₁ : Measurable V₁) {M₁ : ℝ≥0} (hM₁ : ∀ z, ‖V₁ z‖ ≤ M₁)
+    (hW : Measurable (fun z => conj (V₂ z))) {M₂ : ℝ≥0} (hM₂ : ∀ z, ‖conj (V₂ z)‖ ≤ M₂)
+    (horth : ∃ T₀ : ℝ, ∀ τ : ℝ, T₀ ≤ τ → ∀ z₀ : ℂ, ∀ r₁ r₂ : Lp ℂ 2 (μD ρ),
+      r₁ = cgoOp hV₁ hM₁ ρ z₀ τ (oneLp ρ + r₁) → r₂ = cgoOp hW hM₂ ρ z₀ (-τ) (oneLp ρ + r₂) →
+      ∫ z, (V₁ z - V₂ z) * (cgoExp z₀ τ z * (1 + r₁ z)) *
+        conj (cgoExp z₀ (-τ) z * (1 + r₂ z)) ∂μD ρ = 0) :
+    V₁ = V₂ :=
+  eq_of_cgo_orthogonal_of_isLipc hρ h₁.isLipc h₂.isLipc hV₁ hM₁ hW hM₂ horth
+
+/-- **Bukhgeim's uniqueness theorem in two dimensions** (Bukhgeim 2008, `C¹` potentials). Let
+`V₁, V₂ ∈ C¹_c(D_ρ)` (complex-valued, `C¹` with compact support in the open disc `D_ρ`). If
+`∫_{D_ρ} (V₁ - V₂) u₁ u₂ = 0` for all `u₁, u₂ ∈ L²(D_ρ)` that solve `(Δ + V₁) u₁ = 0` and
+`(Δ + V₂) u₂ = 0` in `D_ρ` in the sense of distributions, then `V₁ = V₂`. The Lipschitz form is
+`bukhgeim_uniqueness_of_isLipc`. -/
+theorem bukhgeim_uniqueness (hρ : 0 < ρ) (h₁ : IsC1c ρ V₁) (h₂ : IsC1c ρ V₂)
+    (horth : ∀ u₁ u₂ : ℂ → ℂ, IsWeakSol ρ V₁ u₁ → IsWeakSol ρ V₂ u₂ →
+      ∫ z, (V₁ z - V₂ z) * u₁ z * u₂ z ∂μD ρ = 0) :
+    V₁ = V₂ :=
+  bukhgeim_uniqueness_of_isLipc hρ h₁.isLipc h₂.isLipc horth
 
 end Headline
 

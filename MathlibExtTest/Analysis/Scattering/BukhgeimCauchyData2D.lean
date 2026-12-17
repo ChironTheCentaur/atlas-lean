@@ -376,12 +376,28 @@ info: 'MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D.exteriorDataSubset_se
 #print axioms MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D.exteriorDataSubset_self
 
 /--
+info: 'MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D.isBddPot_of_isLipc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D.isBddPot_of_isLipc
+
+/--
 info: 'MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D.isBddPot_of_isC1c' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D.isBddPot_of_isC1c
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D.eq_of_exteriorDataSubset_of_isLipc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D.eq_of_exteriorDataSubset_of_isLipc
 
 /--
 info: 'MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D.eq_of_exteriorDataSubset' depends on axioms: [propext,
@@ -422,6 +438,30 @@ info: 'MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D.cutPot_eq' depends on
 -/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D.cutPot_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D.lipschitzWith_helmholtzPot' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D.lipschitzWith_helmholtzPot
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D.isLipc_cutPot' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D.isLipc_cutPot
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D.eq_of_exteriorData_helmholtz_of_isLipc' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D.eq_of_exteriorData_helmholtz_of_isLipc
 
 /--
 info: 'MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D.isC1c_cutPot' depends on axioms: [propext,

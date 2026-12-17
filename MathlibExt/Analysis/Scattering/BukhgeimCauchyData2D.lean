@@ -64,6 +64,7 @@ open scoped ComplexConjugate ENNReal NNReal Laplacian Convolution
 open MathlibExt.Analysis.Scattering.BukhgeimCauchyTransform2D
 open MathlibExt.Analysis.Scattering.BukhgeimRemainderDecay2D
 open MathlibExt.Analysis.Scattering.BukhgeimUniqueness2D
+open MathlibExt.Analysis.Scattering.BukhgeimLipschitzDecay2D
 
 namespace MathlibExt.Analysis.Scattering.BukhgeimCauchyData2D
 
@@ -748,19 +749,28 @@ def ExteriorDataSubset (ρ : ℝ) (q₁ q₂ : ℂ → ℂ) : Prop :=
 theorem exteriorDataSubset_self (q : ℂ → ℂ) : ExteriorDataSubset ρ q q := fun u hu =>
   ⟨u, hu, ∅, isCompact_empty, empty_subset _, Eventually.of_forall fun _ _ => rfl⟩
 
+theorem isBddPot_of_isLipc {V : ℂ → ℂ} (h : IsLipc ρ V) : IsBddPot V :=
+  ⟨h.continuous.measurable, h.exists_bound⟩
+
 theorem isBddPot_of_isC1c {V : ℂ → ℂ} (h : IsC1c ρ V) : IsBddPot V :=
-  ⟨h.contDiff.continuous.measurable,
-    h.contDiff.continuous.bounded_above_of_compact_support h.hasCompactSupport⟩
+  isBddPot_of_isLipc h.isLipc
+
+/-- **Calderón-type uniqueness in 2D for Lipschitz potentials** (rung L1): if `V₁, V₂` are
+Lipschitz with compact support in `D_ρ` and the exterior data of `V₁` are contained in those of
+`V₂`, then `V₁ = V₂`. -/
+theorem eq_of_exteriorDataSubset_of_isLipc (hρ : 0 < ρ) {V₁ V₂ : ℂ → ℂ} (h₁ : IsLipc ρ V₁)
+    (h₂ : IsLipc ρ V₂) (hdata : ExteriorDataSubset ρ V₁ V₂) : V₁ = V₂ := by
+  refine bukhgeim_uniqueness_of_isLipc hρ h₁ h₂ fun u₁ u₂ hu₁ hu₂ => ?_
+  obtain ⟨v, hv, K, hK, hKs, hvu⟩ := hdata u₁ hu₁
+  exact integral_sub_mul_mul_eq_zero (isBddPot_of_isLipc h₁) (isBddPot_of_isLipc h₂) hu₁ hu₂ hv
+    hK hKs hvu
 
 /-- **Calderón-type uniqueness in 2D for `C¹_c` potentials** (Bukhgeim 2008 + the weak
 Alessandrini identity): if `V₁, V₂ ∈ C¹_c(D_ρ)` and the exterior data of `V₁` are contained in
 those of `V₂`, then `V₁ = V₂`. -/
 theorem eq_of_exteriorDataSubset (hρ : 0 < ρ) {V₁ V₂ : ℂ → ℂ} (h₁ : IsC1c ρ V₁)
-    (h₂ : IsC1c ρ V₂) (hdata : ExteriorDataSubset ρ V₁ V₂) : V₁ = V₂ := by
-  refine bukhgeim_uniqueness hρ h₁ h₂ fun u₁ u₂ hu₁ hu₂ => ?_
-  obtain ⟨v, hv, K, hK, hKs, hvu⟩ := hdata u₁ hu₁
-  exact integral_sub_mul_mul_eq_zero (isBddPot_of_isC1c h₁) (isBddPot_of_isC1c h₂) hu₁ hu₂ hv
-    hK hKs hvu
+    (h₂ : IsC1c ρ V₂) (hdata : ExteriorDataSubset ρ V₁ V₂) : V₁ = V₂ :=
+  eq_of_exteriorDataSubset_of_isLipc hρ h₁.isLipc h₂.isLipc hdata
 
 theorem integral_μD_eq_of_vanish {R : ℝ} (hρR : ρ ≤ R) {F : ℂ → ℂ}
     (hF : ∀ z ∉ disc ρ, F z = 0) : ∫ z, F z ∂μD R = ∫ z, F z ∂μD ρ := by
@@ -802,10 +812,10 @@ def cutoff (ρ : ℝ) (hρ : 0 < ρ) : ContDiffBump (0 : ℂ) := ⟨ρ, ρ + 1, 
 def cutPot (ρ : ℝ) (hρ : 0 < ρ) (k : ℝ) (η : ℂ → ℂ) (z : ℂ) : ℂ :=
   ((cutoff ρ hρ z : ℝ) : ℂ) * helmholtzPot k η z
 
-theorem isBddPot_helmholtzPot {k : ℝ} {η : ℂ → ℂ} (h : IsC1c ρ η) :
+theorem isBddPot_helmholtzPot {k : ℝ} {η : ℂ → ℂ} (h : IsLipc ρ η) :
     IsBddPot (helmholtzPot k η) := by
-  obtain ⟨C, hC⟩ := h.contDiff.continuous.bounded_above_of_compact_support h.hasCompactSupport
-  refine ⟨(measurable_const.mul (measurable_const.add h.contDiff.continuous.measurable)),
+  obtain ⟨C, hC⟩ := h.exists_bound
+  refine ⟨(measurable_const.mul (measurable_const.add h.continuous.measurable)),
     ⟨‖(k : ℂ) ^ 2‖ * (1 + C), fun z => ?_⟩⟩
   simp only [helmholtzPot, norm_mul]
   exact mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (by simpa using hC z)) (norm_nonneg _)
@@ -814,6 +824,64 @@ theorem cutPot_eq (hρ : 0 < ρ) (k : ℝ) (η : ℂ → ℂ) {z : ℂ} (hz : z 
     cutPot ρ hρ k η z = helmholtzPot k η z := by
   rw [cutPot, (cutoff ρ hρ).one_of_mem_closedBall (Metric.ball_subset_closedBall hz)]
   simp
+
+theorem lipschitzWith_helmholtzPot (k : ℝ) {η : ℂ → ℂ} {C : ℝ≥0} (h : LipschitzWith C η) :
+    LipschitzWith (‖(k : ℂ) ^ 2‖₊ * C) (helmholtzPot k η) :=
+  LipschitzWith.of_dist_le_mul fun x y => by
+    rw [dist_eq_norm, helmholtzPot, helmholtzPot, ← mul_sub, add_sub_add_left_eq_sub, norm_mul,
+      NNReal.coe_mul, coe_nnNorm, mul_assoc, ← dist_eq_norm]
+    exact mul_le_mul_of_nonneg_left (h.dist_le_mul x y) (norm_nonneg _)
+
+/-- The cut-off potential of a Lipschitz contrast is Lipschitz with compact support in
+`D_{ρ+2}`. -/
+theorem isLipc_cutPot (hρ : 0 < ρ) (k : ℝ) {η : ℂ → ℂ} (h : IsLipc ρ η) :
+    IsLipc (ρ + 2) (cutPot ρ hρ k η) := by
+  have hχ : HasCompactSupport (fun z => ((cutoff ρ hρ z : ℝ) : ℂ)) :=
+    HasCompactSupport.comp_left (g := Complex.ofReal) (cutoff ρ hρ).hasCompactSupport
+      Complex.ofReal_zero
+  have hχs : tsupport (fun z => ((cutoff ρ hρ z : ℝ) : ℂ)) ⊆ Metric.closedBall 0 (ρ + 1) := by
+    have h1 := tsupport_comp_subset (g := Complex.ofReal) Complex.ofReal_zero (cutoff ρ hρ)
+    rw [(cutoff ρ hρ).tsupport_eq] at h1
+    exact h1
+  have hχd : ContDiff ℝ 1 (fun z => ((cutoff ρ hρ z : ℝ) : ℂ)) :=
+    Complex.ofRealCLM.contDiff.comp (cutoff ρ hρ).contDiff
+  obtain ⟨Cχ, hCχ⟩ := hχd.lipschitzWith_of_hasCompactSupport hχ one_ne_zero
+  obtain ⟨Aχ, hAχ⟩ := hχd.continuous.bounded_above_of_compact_support hχ
+  obtain ⟨Cη, hCη⟩ := h.lipschitz
+  have hB := isBddPot_helmholtzPot (k := k) h
+  obtain ⟨B, hBb⟩ := hB.2
+  obtain ⟨C, hC⟩ := exists_lipschitzWith_mul hCχ (lipschitzWith_helmholtzPot k hCη) hAχ hBb
+  refine ⟨⟨C, hC⟩, hχ.mul_right, ?_⟩
+  refine (tsupport_mul_subset_left.trans hχs).trans ?_
+  exact Metric.closedBall_subset_ball (by linarith)
+
+/-- **2D diffraction-tomography uniqueness from exterior data, Lipschitz contrasts** (rung L1).
+As `eq_of_exteriorData_helmholtz`, for `η₁, η₂` Lipschitz with compact support in `D_ρ`. -/
+theorem eq_of_exteriorData_helmholtz_of_isLipc (hρ : 0 < ρ) {k : ℝ} (hk : k ≠ 0)
+    {η₁ η₂ : ℂ → ℂ} (h₁ : IsLipc ρ η₁) (h₂ : IsLipc ρ η₂)
+    (hdata : ExteriorDataSubset ρ (helmholtzPot k η₁) (helmholtzPot k η₂)) : η₁ = η₂ := by
+  have hρR : ρ ≤ ρ + 2 := by linarith
+  have hzero : ∀ {η : ℂ → ℂ}, IsLipc ρ η → ∀ z ∉ disc ρ, η z = 0 := fun h z hz =>
+    h.eq_zero_of_notMem hz
+  have hV := bukhgeim_uniqueness_of_isLipc (by linarith) (isLipc_cutPot hρ k h₁)
+    (isLipc_cutPot hρ k h₂) fun u₁ u₂ hu₁ hu₂ => by
+      have hu₁' := isWeakSol_restrict hρR hu₁ fun z hz => cutPot_eq hρ k η₁ hz
+      have hu₂' := isWeakSol_restrict hρR hu₂ fun z hz => cutPot_eq hρ k η₂ hz
+      obtain ⟨v, hv, K, hK, hKs, hvu⟩ := hdata u₁ hu₁'
+      have h0 := integral_sub_mul_mul_eq_zero (isBddPot_helmholtzPot h₁)
+        (isBddPot_helmholtzPot h₂) hu₁' hu₂' hv hK hKs hvu
+      rw [integral_μD_eq_of_vanish hρR fun z hz => ?_]
+      · rw [← h0]
+        exact setIntegral_congr_fun Metric.isOpen_ball.measurableSet fun z hz => by
+          simp only [cutPot_eq hρ k _ hz]
+      · simp [cutPot, helmholtzPot, hzero h₁ z hz, hzero h₂ z hz]
+  funext z
+  by_cases hz : z ∈ disc ρ
+  · have h := congrFun hV z
+    rw [cutPot_eq hρ k η₁ hz, cutPot_eq hρ k η₂ hz, helmholtzPot, helmholtzPot] at h
+    have hk2 : (k : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (Complex.ofReal_ne_zero.2 hk)
+    exact add_left_cancel (mul_left_cancel₀ hk2 h)
+  · rw [hzero h₁ z hz, hzero h₂ z hz]
 
 theorem isC1c_cutPot (hρ : 0 < ρ) (k : ℝ) {η : ℂ → ℂ} (h : IsC1c ρ η) :
     IsC1c (ρ + 2) (cutPot ρ hρ k η) := by
@@ -842,29 +910,8 @@ Proof: cut off to `Ṽⱼ = χ k² (1 + ηⱼ) ∈ C¹_c(D_{ρ+2})` with `χ = 1
 `∫ (Ṽ₁ - Ṽ₂) u₁ u₂ = 0`; Bukhgeim's theorem (`bukhgeim_uniqueness`) gives `Ṽ₁ = Ṽ₂`. -/
 theorem eq_of_exteriorData_helmholtz (hρ : 0 < ρ) {k : ℝ} (hk : k ≠ 0) {η₁ η₂ : ℂ → ℂ}
     (h₁ : IsC1c ρ η₁) (h₂ : IsC1c ρ η₂)
-    (hdata : ExteriorDataSubset ρ (helmholtzPot k η₁) (helmholtzPot k η₂)) : η₁ = η₂ := by
-  have hρR : ρ ≤ ρ + 2 := by linarith
-  have hzero : ∀ {η : ℂ → ℂ}, IsC1c ρ η → ∀ z ∉ disc ρ, η z = 0 := fun h z hz =>
-    image_eq_zero_of_notMem_tsupport fun h' => hz (h.tsupport_subset h')
-  have hV := bukhgeim_uniqueness (by linarith) (isC1c_cutPot hρ k h₁) (isC1c_cutPot hρ k h₂)
-    fun u₁ u₂ hu₁ hu₂ => by
-      have hu₁' := isWeakSol_restrict hρR hu₁ fun z hz => cutPot_eq hρ k η₁ hz
-      have hu₂' := isWeakSol_restrict hρR hu₂ fun z hz => cutPot_eq hρ k η₂ hz
-      obtain ⟨v, hv, K, hK, hKs, hvu⟩ := hdata u₁ hu₁'
-      have h0 := integral_sub_mul_mul_eq_zero (isBddPot_helmholtzPot h₁)
-        (isBddPot_helmholtzPot h₂) hu₁' hu₂' hv hK hKs hvu
-      rw [integral_μD_eq_of_vanish hρR fun z hz => ?_]
-      · rw [← h0]
-        exact setIntegral_congr_fun Metric.isOpen_ball.measurableSet fun z hz => by
-          simp only [cutPot_eq hρ k _ hz]
-      · simp [cutPot, helmholtzPot, hzero h₁ z hz, hzero h₂ z hz]
-  funext z
-  by_cases hz : z ∈ disc ρ
-  · have h := congrFun hV z
-    rw [cutPot_eq hρ k η₁ hz, cutPot_eq hρ k η₂ hz, helmholtzPot, helmholtzPot] at h
-    have hk2 : (k : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (Complex.ofReal_ne_zero.2 hk)
-    exact add_left_cancel (mul_left_cancel₀ hk2 h)
-  · rw [hzero h₁ z hz, hzero h₂ z hz]
+    (hdata : ExteriorDataSubset ρ (helmholtzPot k η₁) (helmholtzPot k η₂)) : η₁ = η₂ :=
+  eq_of_exteriorData_helmholtz_of_isLipc hρ hk h₁.isLipc h₂.isLipc hdata
 
 end DT
 

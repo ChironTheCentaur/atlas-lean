@@ -14,14 +14,27 @@ public import MathlibExt.Analysis.Scattering.GlobalNonlinearDiffractionTomograph
 Every theorem of `GlobalNonlinearDiffractionTomography2DHelmholtz` uses only the standard axioms.
 -/
 
-/-- info: 'MathlibExt.Analysis.Scattering.GlobalNonlinearDiffractionTomography2DHelmholtz.nonlinear_diffraction_tomography_2D_helmholtz_pillar' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalNonlinearDiffractionTomography2DHelmholtz.nonlinear_diffraction_tomography_2D_helmholtz_pillar' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.GlobalNonlinearDiffractionTomography2DHelmholtz.nonlinear_diffraction_tomography_2D_helmholtz_pillar
 
-/-- info: 'MathlibExt.Analysis.Scattering.GlobalNonlinearDiffractionTomography2DHelmholtz.closedForm_nonlinear_diffraction_tomography_master_theorem_with_2D_helmholtz' depends on axioms: [propext,
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalNonlinearDiffractionTomography2DHelmholtz.nonlinear_diffraction_tomography_2D_helmholtz_pillar_lipschitz' depends on axioms: [propext,
  Classical.choice,
- Quot.sound] -/
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.GlobalNonlinearDiffractionTomography2DHelmholtz.nonlinear_diffraction_tomography_2D_helmholtz_pillar_lipschitz
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalNonlinearDiffractionTomography2DHelmholtz.closedForm_nonlinear_diffraction_tomography_master_theorem_with_2D_helmholtz' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.GlobalNonlinearDiffractionTomography2DHelmholtz.closedForm_nonlinear_diffraction_tomography_master_theorem_with_2D_helmholtz
+
