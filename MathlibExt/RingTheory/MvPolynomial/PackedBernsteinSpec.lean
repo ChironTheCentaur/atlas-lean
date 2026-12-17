@@ -220,6 +220,15 @@ theorem dcs_cast (g : ℕ → ℕ) (j : ℕ) :
     simp only [dcs, bernsteinPolynomial.deCasteljau, Nat.cast_add, ih, pow_succ]
     ring
 
+theorem dcs_congr : ∀ (g g' : ℕ → ℕ) (n : ℕ), (∀ l ≤ n, g l = g' l) → dcs g n = dcs g' n := by
+  intro g g' n
+  induction n generalizing g g' with
+  | zero => intro hg; exact hg 0 le_rfl
+  | succ n ih =>
+    intro hg
+    simp only [dcs]
+    rw [ih g g' fun l hl => hg l (by omega), ih _ _ fun l hl => hg (l + 1) (by omega)]
+
 /-- One packed pairwise-sum step. -/
 def step (s x : ℕ) : ℕ := x + (x >>> s)
 
@@ -672,6 +681,150 @@ theorem Good.halve_ok (h : c.Good) {x : ℕ} (hx : c.Ok x) (a s : ℕ) (up : Boo
   rcases Nat.eq_zero_or_pos s with rfl | hs
   · exact (h.fld_halve_left hx a up).2
   · exact (h.fld_halve_right hx a (by omega) up).2
+
+/-! ### Decoding -/
+
+theorem field_eq (x i : ℕ) : c.field x i = fld c.W x i := rfl
+
+theorem deCasteljau_const (t b : ℝ) (n : ℕ) :
+    bernsteinPolynomial.deCasteljau t (fun _ => b) n = b := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [bernsteinPolynomial.deCasteljau] at ih ⊢
+    rw [ih]; ring
+
+theorem deCasteljau_sub_const (t b : ℝ) (g : ℕ → ℝ) (n : ℕ) :
+    bernsteinPolynomial.deCasteljau t (fun j => g j - b) n =
+      bernsteinPolynomial.deCasteljau t g n - b := by
+  have := bernsteinPolynomial.deCasteljau_add t g (fun _ => -b) n
+  rw [deCasteljau_const] at this
+  simp only [← sub_eq_add_neg] at this
+  rw [this]
+
+theorem floor_le_real (D p : ℕ) : ((D / 2 ^ p : ℕ) : ℝ) ≤ (D : ℝ) / 2 ^ p := by
+  rw [le_div_iff₀ (by positivity)]
+  have : (D / 2 ^ p) * 2 ^ p ≤ D := Nat.div_mul_le_self _ _
+  exact_mod_cast this
+
+theorem real_le_ceil (D p : ℕ) : (D : ℝ) / 2 ^ p ≤ (((D + (2 ^ p - 1)) / 2 ^ p : ℕ) : ℝ) := by
+  have hp : 0 < 2 ^ p := by positivity
+  have e1 := Nat.div_add_mod (D + (2 ^ p - 1)) (2 ^ p)
+  have e2 := Nat.mod_lt (D + (2 ^ p - 1)) hp
+  have hD : D ≤ 2 ^ p * ((D + (2 ^ p - 1)) / 2 ^ p) := by omega
+  rw [div_le_iff₀ (by positivity)]
+  have : (D : ℝ) ≤ ((2 ^ p * ((D + (2 ^ p - 1)) / 2 ^ p) : ℕ) : ℝ) := by exact_mod_cast hD
+  push_cast at this
+  linarith
+
+/-- The decoded left half at a valid index is the rounded de Casteljau step. -/
+theorem Good.decode_left (h : c.Good) {x : ℕ} (hx : c.Ok x) (a : ℕ) (up : Bool)
+    {k : Fin 3 → ℕ} (hk : c.Valid k) :
+    (c.decode (halve c a 0 up x) k : ℝ) =
+      (((dcs (fun l => fld c.W x (c.idx (Function.update k (ax a) l))) (k (ax a)) +
+        (if up then 2 ^ k (ax a) - 1 else 0)) / 2 ^ k (ax a) : ℕ) : ℝ) - c.O := by
+  have hl := (h.fld_halve_left hx a up).1 (c.idx k)
+  simp only [h.idx_lt hk, ↓reduceIte, h.pos_idx hk a] at hl
+  have hfun : ∀ l ≤ k (ax a), c.idx k - c.stride a * k (ax a) + c.stride a * l =
+      c.idx (Function.update k (ax a) l) := fun l _ => by
+    have e1 := idx_update (c := c) k a l
+    have e2 := idx_update (c := c) k a 0
+    omega
+  have hd : dcs (fun l => fld c.W x (c.idx k - c.stride a * k (ax a) + c.stride a * l))
+      (k (ax a)) = dcs (fun l => fld c.W x (c.idx (Function.update k (ax a) l))) (k (ax a)) := by
+    exact dcs_congr _ _ _ fun l hl => by rw [hfun l hl]
+  simp only [decode, field_eq, hl, hd, Int.cast_sub, Int.cast_natCast]
+
+/-- The decoded right half at a valid index is the rounded de Casteljau step. -/
+theorem Good.decode_right (h : c.Good) {x : ℕ} (hx : c.Ok x) (a : ℕ) {s : ℕ} (hs : s ≠ 0)
+    (up : Bool) {k : Fin 3 → ℕ} (hk : c.Valid k) :
+    (c.decode (halve c a s up x) k : ℝ) =
+      (((dcs (fun l => fld c.W x (c.idx (Function.update k (ax a) (k (ax a) + l))))
+          (c.deg (ax a) - k (ax a)) + (if up then 2 ^ (c.deg (ax a) - k (ax a)) - 1 else 0)) /
+        2 ^ (c.deg (ax a) - k (ax a)) : ℕ) : ℝ) - c.O := by
+  have hl := (h.fld_halve_right hx a hs up).1 (c.idx k)
+  simp only [h.idx_lt hk, ↓reduceIte, h.pos_idx hk a, h.size_ax a, Nat.add_sub_cancel] at hl
+  have hd : dcs (fun l => fld c.W x (c.idx k + c.stride a * l)) (c.deg (ax a) - k (ax a)) =
+      dcs (fun l => fld c.W x (c.idx (Function.update k (ax a) (k (ax a) + l))))
+        (c.deg (ax a) - k (ax a)) :=
+    dcs_congr _ _ _ fun l _ => by
+      have e1 := idx_update (c := c) k a (k (ax a) + l)
+      rw [mul_add] at e1
+      rw [show c.idx k + c.stride a * l = c.idx (Function.update k (ax a) (k (ax a) + l)) by omega]
+  simp only [decode, field_eq, hl, hd, Int.cast_sub, Int.cast_natCast]
+
+theorem deCasteljau_decode (x : ℕ) (f : ℕ → ℕ) (p : ℕ) :
+    bernsteinPolynomial.deCasteljau (1 / 2) (fun j => (((fld c.W x (f j) : ℤ) - c.O : ℤ) : ℝ)) p =
+      (dcs (fun l => fld c.W x (f l)) p : ℝ) / 2 ^ p - c.O := by
+  simp only [Int.cast_sub, Int.cast_natCast]
+  rw [deCasteljau_sub_const (1 / 2) (c.O : ℝ) (fun j => (fld c.W x (f j) : ℝ)), dcs_cast,
+    mul_div_cancel_left₀ _ (by positivity)]
+
+theorem land_two_pow {v m : ℕ} (hv : v < 2 ^ (m + 1)) :
+    v &&& 2 ^ m = if 2 ^ m ≤ v then 2 ^ m else 0 := by
+  apply Nat.eq_of_testBit_eq
+  intro r
+  rw [Nat.testBit_land, Nat.testBit_two_pow]
+  split_ifs with h
+  · rw [Nat.testBit_two_pow]
+    by_cases hr : m = r
+    · subst hr; simp [Nat.testBit_of_two_pow_le_and_two_pow_add_one_gt h hv]
+    · simp [hr]
+  · by_cases hr : m = r
+    · subst hr; simp [Nat.testBit_lt_two_pow (show v < 2 ^ m by omega)]
+    · simp [hr]
+
+theorem Good.W1 (h : c.Good) : c.W - 1 + 1 = c.W ∧ c.B + 1 ≤ c.W - 1 := by
+  have := h.W_size 0; have := h.size_pos 0; omega
+
+theorem Good.fld_guard (h : c.Good) (i : ℕ) :
+    fld c.W c.guard i = if i < c.N then 2 ^ (c.W - 1) else 0 := by
+  rw [guard, Nat.shiftLeft_eq]
+  exact (h.fld_R_mul (Nat.pow_lt_pow_right (by norm_num) (by have := h.W_pos; omega))).1 i
+
+/-- The common first step of `leafP` and `leafG`. -/
+theorem Good.fld_lift (h : c.Good) {x : ℕ} (hx : c.Ok x) {i : ℕ} (hi : i < c.N) :
+    fld c.W (x + c.R * (2 ^ (c.W - 1) - c.O)) i = fld c.W x i + (2 ^ (c.W - 1) - c.O) ∧
+      fld c.W x i + (2 ^ (c.W - 1) - c.O) < 2 ^ (c.W - 1 + 1) ∧ c.O ≤ 2 ^ (c.W - 1) := by
+  obtain ⟨hW1, hB⟩ := h.W1
+  have hO : c.O = 2 ^ c.B := h.2.2.2.1
+  have hB1 : 2 ^ (c.B + 1) ≤ 2 ^ (c.W - 1) := Nat.pow_le_pow_right (by norm_num) hB
+  have hB0 : 2 ^ c.B < 2 ^ (c.B + 1) := Nat.pow_lt_pow_right (by norm_num) (by omega)
+  have hpw : 2 ^ (c.W - 1 + 1) = 2 * 2 ^ (c.W - 1) := by rw [pow_succ]; ring
+  have hW2 : 2 ^ c.W = 2 * 2 ^ (c.W - 1) := by rw [← hpw, hW1]
+  have hv : 2 ^ (c.W - 1) - c.O < 2 ^ c.W := by omega
+  obtain ⟨hR, hRlt⟩ := h.fld_R_mul hv
+  have hb : ∀ i, fld c.W x i + (2 ^ (c.W - 1) - c.O) < 2 ^ (c.W - 1 + 1) := fun i => by
+    have := hx.2 i; rw [hpw]; omega
+  obtain ⟨h1, -⟩ := fld_add h.W_pos hx.1 hRlt fun i hi => by
+    simpa only [hR, hi, ↓reduceIte, hW1] using hb i
+  refine ⟨by rw [h1, hR]; simp [hi], hb i, by omega⟩
+
+theorem Good.leafP (h : c.Good) (x : ℕ) (hx : c.Ok x) (hP : leafP c x = true) (k : Fin 3 → ℕ)
+    (hk : c.Valid k) : 0 ≤ c.decode x k := by
+  have hi := h.idx_lt hk
+  obtain ⟨e, hlt, hO⟩ := h.fld_lift hx hi
+  simp only [PackedBernstein.leafP, beq_iff_eq] at hP
+  have := congrArg (fun z => fld c.W z (c.idx k)) hP
+  simp only [fld_land, h.fld_guard, hi, ↓reduceIte, e, land_two_pow hlt] at this
+  split_ifs at this with hge
+  · simp only [decode, field_eq]; omega
+  · exact absurd this.symm (pow_ne_zero _ two_ne_zero)
+
+theorem Good.leafG (h : c.Good) (y : ℕ) (hy : c.Ok y) (hG : leafG c y = true) (k : Fin 3 → ℕ)
+    (hk : c.Valid k) : c.decode y k < 0 := by
+  have hi := h.idx_lt hk
+  obtain ⟨e, hlt, hO⟩ := h.fld_lift hy hi
+  simp only [PackedBernstein.leafG, beq_iff_eq] at hG
+  have := congrArg (fun z => fld c.W z (c.idx k)) hG
+  simp only [fld_land, h.fld_guard, hi, ↓reduceIte, e, land_two_pow hlt] at this
+  split_ifs at this with hge
+  · have h0 : fld c.W 0 (c.idx k) = 0 := by simp [fld]
+    rw [h0] at this
+    exact absurd this (pow_ne_zero _ two_ne_zero)
+  · simp only [decode, field_eq]
+    have : fld c.W 0 (c.idx k) = 0 := by simp [fld]
+    omega
 
 end Cfg
 
