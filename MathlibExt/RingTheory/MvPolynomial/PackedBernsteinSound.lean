@@ -18,7 +18,7 @@ public import MathlibExt.RingTheory.MvPolynomial.BernsteinSubdivision
 level of real Bernstein nets, assuming the arithmetic contract `PackedBernstein.Spec` of the packed
 operations: halving decodes to a rounded-down (or rounded-up) de Casteljau step at `1 / 2`, and the
 three leaf tests decode to the coefficient inequalities they are meant to test. `Spec` is a
-hypothesis here, not an axiom; proving it from the bit arithmetic is separate work.
+hypothesis here; `PackedBernsteinSpec` proves it for every layout meeting `Cfg.Good`.
 
 Main result, `PackedBernstein.check_sound`: if `check c t x y = true`, the decoded fields of `x` are
 lower bounds of real control coefficients `cp` and those of `y` upper bounds of `cg` (degrees

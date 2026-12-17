@@ -14,9 +14,10 @@ module
 This module is a computable checker meant to be run by `decide +kernel`. It decides sign tests of
 the form "`P ≤ 0` on the unit box, where `G ≥ 0`" from rounded Bernstein data and a subdivision
 tree.
-**It has no soundness theorem yet**: `check c t x y = true` is a fact about the computation, and
-the link to `MvPolynomial` evaluation (through `MathlibExt.RingTheory.MvPolynomial.Bernstein`,
-`BernsteinBounds` and `BernsteinSubdivision`) is future work.
+Its soundness, `PackedBernstein.check_sound_of_good` in `PackedBernsteinSpec` (through
+`PackedBernsteinSound`), is stated with `MvPolynomial.bernsteinExpansion`: for a layout meeting
+`Cfg.Good` and root data meeting `Cfg.Ok`, an accepted tree gives the sign statement on the unit
+cube for every pair of real nets that the decoded roots bound.
 
 ## Encoding
 

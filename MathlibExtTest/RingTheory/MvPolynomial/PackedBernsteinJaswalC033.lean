@@ -13,8 +13,9 @@ public import MathlibExt.RingTheory.MvPolynomial.PackedBernstein
 /-!
 # Kernel kill test of the packed Bernstein engine: Jaswal chart C033
 
-A benchmark, not a mathematical statement: `PackedBernstein` has no soundness theorem yet, so the
-theorems below say only that the computation accepts this data.
+A kernel benchmark: the theorems below say that the computation accepts this data. The test module
+`PackedBernsteinSound` turns that, by `PackedBernstein.check_sound_of_good`, into a statement about
+the decoded root nets.
 
 Data: chart 033 of the sign tests that the deposit checker `checker/marked/marked.py` runs on
 `certificates/pairs/27-25/two_class.json` of M. Jaswal, *The sphere packing problem in dimension 4*,

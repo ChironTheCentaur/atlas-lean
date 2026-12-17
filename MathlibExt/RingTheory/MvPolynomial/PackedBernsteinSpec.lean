@@ -14,6 +14,21 @@ public import Mathlib.Data.Nat.Bitwise
 
 /-!
 # The decode contract of the packed Bernstein engine
+
+`PackedBernsteinSound` proves `PackedBernstein.check` sound given `Spec c Ok`, the contract that
+the packed operations decode to rounded de Casteljau steps and to the leaf inequalities. This
+module proves that contract, `Cfg.Good.spec : Spec c c.Ok`, for every layout meeting the decidable
+condition `Cfg.Good` (offset `O = 2 ^ B`, nonempty axes, `B + nᵢ + 2 ≤ W`), with the invariant
+`Cfg.Ok` (the number has `N` fields, each at most `2 ^ (B + 1)`), and combines both into
+`check_sound_of_good`.
+
+The proof reads a natural number through its fields `fld w x i` of width `w`. Sums of packed
+numbers whose fields do not overflow add field by field (`fld_add`, `fld_sum`); shifts move fields
+(`fld_shiftRight`, `fld_shiftLeft`); a shift by `k < w` followed by the mask keeps
+`⌊field / 2 ^ k⌋` (`fld_shiftRight_small`); the `j`-th packed pairwise sum holds the integer de
+Casteljau sums `dcs` (`fld_step_iterate`), and `dcs` is `2 ^ j` times `deCasteljau (1 / 2)`
+(`dcs_cast`). The leaf tests read the guard bit of each field (`land_two_pow`).
+`Cfg.okB` decides `Cfg.Ok` for given root data.
 -/
 
 @[expose] public section
@@ -126,7 +141,8 @@ theorem lt_of_fld {w x n : ℕ} (hw : 0 < w) (h : ∀ i, n ≤ i → fld w x i =
     Nat.zero_testBit] at this
   exact this
 
-theorem pk_add (w : ℕ) (f g : ℕ → ℕ) (n : ℕ) : pk w f n + pk w g n = pk w (fun i => f i + g i) n := by
+theorem pk_add (w : ℕ) (f g : ℕ → ℕ) (n : ℕ) :
+    pk w f n + pk w g n = pk w (fun i => f i + g i) n := by
   simp only [pk, ← sum_add_distrib, add_mul]
 
 theorem mul_pk (w v : ℕ) (f : ℕ → ℕ) (n : ℕ) : v * pk w f n = pk w (fun i => v * f i) n := by
@@ -285,7 +301,8 @@ theorem fld_sum {w n : ℕ} (hw : 0 < w) (g : ℕ → ℕ) :
       lt_of_le_of_lt (by rw [sum_range_succ]; omega) (hs i hi)
     obtain ⟨h3, h4⟩ := fld_add hw h2 (hg m (by omega)) fun i hi => by
       rw [h1]; simpa [sum_range_succ] using hs i hi
-    exact ⟨fun i => by rw [sum_range_succ, h3, h1, sum_range_succ], by rw [sum_range_succ]; exact h4⟩
+    exact ⟨fun i => by rw [sum_range_succ, h3, h1, sum_range_succ],
+      by rw [sum_range_succ]; exact h4⟩
 
 /-! ### Positions along an axis -/
 
@@ -435,7 +452,8 @@ theorem div_eq_iff_mul {t st j : ℕ} (hst : 0 < st) : t / st = j ↔ st * j ≤
     have e2 := Nat.mod_lt t hst
     omega
   · rintro ⟨h1, h2⟩
-    exact Nat.div_eq_of_lt_le (by rw [mul_comm]; exact h1) (by rw [add_mul, one_mul, mul_comm]; exact h2)
+    exact Nat.div_eq_of_lt_le (by rw [mul_comm]; exact h1)
+      (by rw [add_mul, one_mul, mul_comm]; exact h2)
 
 theorem Good.fld_mask (h : c.Good) {a j k : ℕ} (hj : j < c.size a) (i : ℕ) :
     fld c.W (c.mask a j k) i = if i < c.N ∧ c.pos a i = j then 2 ^ (c.W - k) - 1 else 0 := by
@@ -463,7 +481,7 @@ theorem Good.fld_mask (h : c.Good) {a j k : ℕ} (hj : j < c.size a) (i : ℕ) :
     · exfalso; omega
     · rfl
   have hm : c.mask a j k = pk (c.W * (n * st)) (fun _ => Y) o := by
-    show rep o (c.W * n * st) * Y = _
+    change rep o (c.W * n * st) * Y = _
     rw [mul_assoc c.W, rep_eq_pk (by positivity), mul_comm, mul_pk, mul_one]
   have hL : 0 < n * st := by positivity
   rw [fld_coarse hL, hm, fld_pk (fun _ _ => hYlt)]
@@ -894,7 +912,8 @@ theorem Good.spec (h : c.Good) : Spec c c.Ok where
   left_lo x a k hx hk := by
     rw [h.decode_left hx a false hk, deCasteljau_decode]
     simp only [Bool.false_eq_true, ↓reduceIte, add_zero]
-    linarith [floor_le_real (dcs (fun l => fld c.W x (c.idx (Function.update k (ax a) l))) (k (ax a)))
+    linarith [floor_le_real
+      (dcs (fun l => fld c.W x (c.idx (Function.update k (ax a) l))) (k (ax a)))
       (k (ax a))]
   right_lo x a k hx hk := by
     rw [h.decode_right hx a one_ne_zero false hk, deCasteljau_decode]
@@ -904,7 +923,8 @@ theorem Good.spec (h : c.Good) : Spec c c.Ok where
   left_up x a k hx hk := by
     rw [h.decode_left hx a true hk, deCasteljau_decode]
     simp only [↓reduceIte]
-    linarith [real_le_ceil (dcs (fun l => fld c.W x (c.idx (Function.update k (ax a) l))) (k (ax a)))
+    linarith [real_le_ceil
+      (dcs (fun l => fld c.W x (c.idx (Function.update k (ax a) l))) (k (ax a)))
       (k (ax a))]
   right_up x a k hx hk := by
     rw [h.decode_right hx a one_ne_zero true hk, deCasteljau_decode]
@@ -915,6 +935,30 @@ theorem Good.spec (h : c.Good) : Spec c c.Ok where
   leafG y hy hG k hk := h.leafG y hy hG k hk
   leafM x y num den hx hy hM := h.leafM x y num den hx hy hM
 
+/-- A decidable test of `Cfg.Ok`: the number fits in `N` fields, each at most `2 ^ (B + 1)`. -/
+def okB (x : ℕ) : Bool :=
+  decide (x < 2 ^ (c.W * c.N)) && (List.range c.N).all fun i => decide (fld c.W x i ≤ 2 ^ (c.B + 1))
+
+theorem okB_spec {x : ℕ} (h : c.okB x = true) : c.Ok x := by
+  simp only [okB, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range] at h
+  refine ⟨h.1, fun i => ?_⟩
+  by_cases hi : i < c.N
+  · exact h.2 i hi
+  · rw [fld_eq_zero h.1 (by omega)]; exact Nat.zero_le _
+
 end Cfg
+
+/-- **Soundness of the packed engine.** For a layout satisfying `Cfg.Good` and root data
+satisfying `Cfg.Ok`: if `check c t x y = true`, the decoded fields of `x` are lower bounds of the
+real control coefficients `cp` and those of `y` upper bounds of `cg`, then on the closed unit cube
+the Bernstein expansion of `cp` is `≥ 0` wherever that of `cg` is `≥ 0`. -/
+theorem check_sound_of_good {c : Cfg} (h : c.Good) (t : Tree) {x y : ℕ} (hx : c.Ok x)
+    (hy : c.Ok y) (cp cg : (Fin 3 → ℕ) → ℝ)
+    (hp : ∀ k, c.Valid k → (c.decode x k : ℝ) ≤ cp k)
+    (hg : ∀ k, c.Valid k → cg k ≤ (c.decode y k : ℝ)) (hc : check c t x y = true)
+    (z : Fin 3 → ℝ) (hz : ∀ i, z i ∈ Set.Icc 0 1)
+    (hz0 : 0 ≤ MvPolynomial.eval z (MvPolynomial.bernsteinExpansion c.deg cg)) :
+    0 ≤ MvPolynomial.eval z (MvPolynomial.bernsteinExpansion c.deg cp) :=
+  check_sound h.spec t x y cp cg hx hy hp hg hc z hz hz0
 
 end PackedBernstein
