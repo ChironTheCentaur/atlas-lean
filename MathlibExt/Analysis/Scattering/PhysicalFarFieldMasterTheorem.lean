@@ -36,6 +36,9 @@ This file states the master theorem with neither:
 * `physical_master_theorem_with_2D_helmholtz`: the conclusion together with the 2D Helmholtz
   pillar for Lipschitz contrasts (`nonlinear_diffraction_tomography_2D_helmholtz_pillar_lipschitz`)
   at an independent wavenumber `k2 > 0`. Replaces the deprecated 2D companion.
+* `physical_master_theorem_with_2D_bounded`: the same with the 2D pillar for bounded measurable
+  passive contrasts (`nonlinear_diffraction_tomography_2D_helmholtz_pillar_bounded`, conclusion
+  `η₁ = η₂` almost everywhere), which contains the Lipschitz class.
 
 ## Scope
 
@@ -306,5 +309,25 @@ theorem physical_master_theorem_with_2D_helmholtz
     type_of% (nonlinear_diffraction_tomography_2D_helmholtz_pillar_lipschitz hk2) :=
   ⟨physical_master_theorem ν hν hk hX3 hR3 hX3sub hRL3 hd hXd hRd hXdsub hRLd hM hB hαs hc hδb,
     nonlinear_diffraction_tomography_2D_helmholtz_pillar_lipschitz hk2⟩
+
+/-- **MASTER THEOREM WITH THE BOUNDED-CONTRAST 2D HELMHOLTZ PILLAR, PHYSICAL FAR-FIELD FORM.** The
+conclusion of `physical_master_theorem`, together with Pillar 5 for bounded measurable contrasts
+(`nonlinear_diffraction_tomography_2D_helmholtz_pillar_bounded`: forward problem for bounded passive
+`L²` contrasts, 2D Rellich, and exterior-data and plane-wave far-field uniqueness on `S¹ × S¹` for
+passive bounded measurable contrasts vanishing outside `D_ρ`, almost everywhere) at an independent
+wavenumber `k2 > 0`. No `hnorm`, no masked spectra. -/
+theorem physical_master_theorem_with_2D_bounded
+    (ν : ℝ) (hν : 0 < ν) {k : ℝ} (hk : 0 < k) {X3 : Set R3} (hX3 : MeasurableSet X3)
+    {R3_rad : ℝ} (hR3 : 0 < R3_rad) (hX3sub : X3 ⊆ Metric.closedBall (0 : R3) R3_rad)
+    {L3 : ℝ} (hRL3 : 2 * R3_rad < L3) {m : ℕ} (hd : 3 ≤ m + 1) {Xd : Set (Rd (m + 1))}
+    (hXd : MeasurableSet Xd) {Rd_rad : ℝ} (hRd : 0 < Rd_rad)
+    (hXdsub : Xd ⊆ Metric.closedBall (0 : Rd (m + 1)) Rd_rad) {Ld : ℝ}
+    (hRLd : 2 * Rd_rad < Ld) {M B α_s c δb : ℝ} (hM : 0 ≤ M) (hB : 0 < B) (hαs : 0 < α_s)
+    (hc : 0 < c) (hδb : 0 < δb)
+    {k2 : ℝ} (hk2 : 0 < k2) :
+    PhysicalMasterConclusion ν M B α_s k hX3 hR3 hX3sub hRL3 hd hXd hRd hXdsub hRLd δb ∧
+    type_of% (nonlinear_diffraction_tomography_2D_helmholtz_pillar_bounded hk2) :=
+  ⟨physical_master_theorem ν hν hk hX3 hR3 hX3sub hRL3 hd hXd hRd hXdsub hRLd hM hB hαs hc hδb,
+    nonlinear_diffraction_tomography_2D_helmholtz_pillar_bounded hk2⟩
 
 end MathlibExt.Analysis.Scattering.PhysicalFarFieldMasterTheorem

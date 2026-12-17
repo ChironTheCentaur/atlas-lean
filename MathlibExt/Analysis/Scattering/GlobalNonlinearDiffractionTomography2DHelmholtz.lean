@@ -44,8 +44,9 @@ measurable contrasts vanishing outside `D_ρ`, up to a null set
 (`..._pillar_lipschitz`, rung L1) and `C¹_c` (original) pillars state pointwise equality for their
 classes. No stability estimate in 2D. The companion master theorem below copies the original master
 theorem's Born-branch norm hypothesis verbatim; for a nonzero contrast that hypothesis needs a
-masked spectrum (some `Y j = ∅`), not real-aperture far-field data, so the bounded pillar is stated
-on its own and is not conjoined into a new master statement.
+masked spectrum (some `Y j = ∅`), not real-aperture far-field data, so it is deprecated (atlas-lean
+PR #728); the bounded pillar is conjoined instead with the physical far-field master theorem,
+`PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_bounded`.
 -/
 
 @[expose] public section
