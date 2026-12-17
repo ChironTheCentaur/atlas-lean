@@ -31,7 +31,7 @@ Property C needs, and with it proves Property C itself.
 2. **Ramm's Property C (`rammPropertyC_holds`):** for every pair of non-resonant bounded contrasts
    at `k > 0`, `RammPropertyC` holds. Applying item 1 twice moves the orthogonality from
    `u₂^ω u₁^θ` to `w₂ w₁`; `eq_zero_of_cgoProducts_orthogonal` then gives `f = 0`.
-3. **Unconditional plane-wave uniqueness (`planeWave_farField_uniqueness`,
+3. **Plane-wave uniqueness without a Property C hypothesis (`planeWave_farField_uniqueness`,
    `planeWave_farField_determines_cgo_data_uncond`):** two bounded contrasts, non-resonant at one
    `k > 0`, with equal plane-wave far fields on `S² × S²` coincide, hence have equal CGO data.
 
@@ -611,9 +611,73 @@ theorem helmholtzVolumeRaw_transposeH_ae (hR : 0 < R)
   rw [← helmholtzVolumeBilin_apply, helmholtzVolumeBilin_transposeH hR hXsub η hunit g] at h1
   exact h1.symm
 
-set_option maxHeartbeats 1000000 in
--- Long proof threading many `Lp` coercions through local abbreviations; elaboration of the
--- whole term needs more than the default budget (it times out in `whnf` at 200000).
+/-- Integrating `h = g + η U` against a bounded `u` on `X`. -/
+theorem integral_transposeH_mul (hR : 0 < R) (hXsub : X ⊆ Metric.closedBall (0 : R3) R)
+    (η g : SupportedL2 X hX) (u : LInfR3 X) :
+    ∫ y in X, (transposeH k hR hXsub η g : L2R 3) y * u y =
+      (∫ y in X, (g : L2R 3) y * u y) +
+        ∫ y in X, transposeU k hR hXsub η g y * ((η : L2R 3) y * u y) := by
+  set! T := helmholtzVolumeBilin k hX hR hXsub η with hT
+  set! U := transposeU k hR hXsub η g with hU
+  set! h := transposeH k hR hXsub η g with hh
+  have hXfin : volume X ≠ ⊤ :=
+    (lt_of_le_of_lt (measure_mono hXsub) measure_closedBall_lt_top).ne
+  refine Eq.trans ?_ (integral_add (integrable_eta_mul_u_X hXfin g u).1
+    (integrable_lInf_mul_eta_mul hXsub U η u))
+  refine integral_congr_ae ?_
+  filter_upwards [ae_restrict_of_ae (transposeH_coeFn hR hXsub η g), ae_restrict_mem hX]
+    with y h1 hyX
+  rw [show (h : L2R 3) y = _ from h1, Set.indicator_of_mem hyX]
+  ring
+
+/-- The two-contrast volume symmetry moves `G η` from `u` onto `h`, where it gives `U`. -/
+theorem integral_transposeH_mul_bilin (hR : 0 < R) (hXsub : X ⊆ Metric.closedBall (0 : R3) R)
+    (η : SupportedL2 X hX) (hunit : IsUnit (1 - helmholtzVolumeBilin k hX hR hXsub η))
+    (g : SupportedL2 X hX) (u : LInfR3 X) :
+    ∫ y in X, (transposeH k hR hXsub η g : L2R 3) y * helmholtzVolumeBilin k hX hR hXsub η u y =
+      ∫ y in X, transposeU k hR hXsub η g y * ((η : L2R 3) y * u y) := by
+  set! T := helmholtzVolumeBilin k hX hR hXsub η with hT
+  set! U := transposeU k hR hXsub η g with hU
+  set! h := transposeH k hR hXsub η g with hh
+  have hsym := integral_dampedAbsorptionVolumeRaw_symm_two k 0 k hR hXsub h η (oneX X) u
+  simp only [dampedAbsorptionVolumeRaw_zero] at hsym
+  have hTu : (T u : R3 → ℂ) =ᵐ[(volume : Measure R3).restrict X] helmholtzVolumeRaw k η u := by
+    rw [hT, helmholtzVolumeBilin_apply]
+    exact helmholtzVolumeOp_coeFn k hX hR hXsub η u
+  calc ∫ y in X, (h : L2R 3) y * T u y
+      = ∫ y in X, helmholtzVolumeRaw k η u y * ((h : L2R 3) y * oneX X y) := by
+        refine integral_congr_ae ?_
+        filter_upwards [hTu, oneX_coeFn X] with y h1 h2
+        rw [h1, h2]; ring
+    _ = ∫ y in X, helmholtzVolumeRaw k h (oneX X) y * ((η : L2R 3) y * u y) := hsym
+    _ = ∫ y in X, U y * ((η : L2R 3) y * u y) := by
+        refine integral_congr_ae ?_
+        filter_upwards [helmholtzVolumeRaw_transposeH_ae hR hXsub η hunit g] with y h1
+        rw [h1]
+
+/-- The far-field kernel against `h` on `X` splits along `u - G η u = e` (the total field `u` of
+the plane wave from `-ω`). -/
+theorem integral_farFieldKernel_mul_oneX (hR : 0 < R)
+    (hXsub : X ⊆ Metric.closedBall (0 : R3) R) (η : SupportedL2 X hX)
+    (hunit : IsUnit (1 - helmholtzVolumeBilin k hX hR hXsub η)) (h : SupportedL2 X hX)
+    (ω : R3) :
+    ∫ y in X, Complex.exp (-(Complex.I * (k : ℂ) * (⟪y, ω⟫ : ℂ))) * ((h : L2R 3) y * oneX X y) =
+      ∫ y in X, ((h : L2R 3) y * totalField k hX hR hXsub η (-ω) y -
+        (h : L2R 3) y *
+          helmholtzVolumeBilin k hX hR hXsub η (totalField k hX hR hXsub η (-ω)) y) := by
+  set! T := helmholtzVolumeBilin k hX hR hXsub η with hT
+  set! u := totalField k hX hR hXsub η (-ω) with hu
+  set! e := incidentPlaneWave k (-ω) X with he
+  have hue : u - T u = e := lsResolvent_spec hR hXsub η hunit e
+  refine integral_congr_ae ?_
+  filter_upwards [oneX_coeFn X, incidentPlaneWave_coeFn k (-ω) X, Lp.coeFn_sub u (T u)]
+    with y h1 h2 h3
+  have h4 : (e : R3 → ℂ) y = u y - T u y := by
+    rw [← hue, h3, Pi.sub_apply]
+  rw [← mul_sub, ← h4, h2, h1, planeWaveFun, inner_neg_right]
+  push_cast
+  ring_nf
+
 /-- **Orthogonality to total fields kills the far field of `G h`:** if `∫_X g u^θ = 0` for every
 unit `θ`, the far field of the volume potential of the transposed solution `h` vanishes. -/
 theorem farField_transposeH_eq_zero (hR : 0 < R) (hXsub : X ⊆ Metric.closedBall (0 : R3) R)
@@ -622,55 +686,18 @@ theorem farField_transposeH_eq_zero (hR : 0 < R) (hXsub : X ⊆ Metric.closedBal
     (horth : ∀ θ : R3, ‖θ‖ = 1 → ∫ y in X, (g : L2R 3) y * totalField k hX hR hXsub η θ y = 0)
     (ω : R3) (hω : ‖ω‖ = 1) :
     farFieldAmplitude3D k (transposeH k hR hXsub η g) (oneX X) ω = 0 := by
-  set T := helmholtzVolumeBilin k hX hR hXsub η with hT
-  set U := transposeU k hR hXsub η g with hU
-  set h := transposeH k hR hXsub η g with hh
-  set u := totalField k hX hR hXsub η (-ω) with hu
-  set e := incidentPlaneWave k (-ω) X with he
   have hXfin : volume X ≠ ⊤ :=
     (lt_of_le_of_lt (measure_mono hXsub) measure_closedBall_lt_top).ne
-  have hue : u - T u = e := lsResolvent_spec hR hXsub η hunit e
-  have hstep1 : ∫ y in X, Complex.exp (-(Complex.I * (k : ℂ) * (⟪y, ω⟫ : ℂ))) *
-        ((h : L2R 3) y * oneX X y) =
-      ∫ y in X, ((h : L2R 3) y * u y - (h : L2R 3) y * T u y) := by
-    refine integral_congr_ae ?_
-    filter_upwards [oneX_coeFn X, incidentPlaneWave_coeFn k (-ω) X, Lp.coeFn_sub u (T u)]
-      with y h1 h2 h3
-    have h4 : (e : R3 → ℂ) y = u y - T u y := by
-      rw [← hue, h3, Pi.sub_apply]
-    rw [← mul_sub, ← h4, h2, h1, planeWaveFun, inner_neg_right]
-    push_cast
-    ring_nf
-  have hint1 := (integrable_eta_mul_u_X hXfin h u).1
-  have hint2 := (integrable_eta_mul_u_X hXfin h (T u)).1
-  have hstep2 : ∫ y in X, (h : L2R 3) y * u y =
-      (∫ y in X, (g : L2R 3) y * u y) + ∫ y in X, U y * ((η : L2R 3) y * u y) := by
-    refine Eq.trans ?_ (integral_add (integrable_eta_mul_u_X hXfin g u).1
-      (integrable_lInf_mul_eta_mul hXsub U η u))
-    refine integral_congr_ae ?_
-    filter_upwards [ae_restrict_of_ae (transposeH_coeFn hR hXsub η g), ae_restrict_mem hX]
-      with y h1 hyX
-    rw [show (h : L2R 3) y = _ from h1, Set.indicator_of_mem hyX]
-    ring
-  have hstep3 : ∫ y in X, (h : L2R 3) y * T u y = ∫ y in X, U y * ((η : L2R 3) y * u y) := by
-    have hsym := integral_dampedAbsorptionVolumeRaw_symm_two k 0 k hR hXsub h η (oneX X) u
-    simp only [dampedAbsorptionVolumeRaw_zero] at hsym
-    have hTu : (T u : R3 → ℂ) =ᵐ[(volume : Measure R3).restrict X] helmholtzVolumeRaw k η u := by
-      rw [hT, helmholtzVolumeBilin_apply]
-      exact helmholtzVolumeOp_coeFn k hX hR hXsub η u
-    calc ∫ y in X, (h : L2R 3) y * T u y
-        = ∫ y in X, helmholtzVolumeRaw k η u y * ((h : L2R 3) y * oneX X y) := by
-          refine integral_congr_ae ?_
-          filter_upwards [hTu, oneX_coeFn X] with y h1 h2
-          rw [h1, h2]; ring
-      _ = ∫ y in X, helmholtzVolumeRaw k h (oneX X) y * ((η : L2R 3) y * u y) := hsym
-      _ = ∫ y in X, U y * ((η : L2R 3) y * u y) := by
-          refine integral_congr_ae ?_
-          filter_upwards [helmholtzVolumeRaw_transposeH_ae hR hXsub η hunit g] with y h1
-          rw [h1]
-  have hg0 : ∫ y in X, (g : L2R 3) y * u y = 0 := horth (-ω) (by rw [norm_neg, hω])
+  have h1 := integral_farFieldKernel_mul_oneX hR hXsub η hunit (transposeH k hR hXsub η g) ω
+  have hint1 := (integrable_eta_mul_u_X hXfin (transposeH k hR hXsub η g)
+    (totalField k hX hR hXsub η (-ω))).1
+  have hint2 := (integrable_eta_mul_u_X hXfin (transposeH k hR hXsub η g)
+    (helmholtzVolumeBilin k hX hR hXsub η (totalField k hX hR hXsub η (-ω)))).1
+  have h2 := integral_transposeH_mul (k := k) hR hXsub η g (totalField k hX hR hXsub η (-ω))
+  have h3 := integral_transposeH_mul_bilin hR hXsub η hunit g (totalField k hX hR hXsub η (-ω))
+  have hg0 := horth (-ω) (by rw [norm_neg, hω])
   unfold farFieldAmplitude3D
-  rw [hstep1, integral_sub hint1 hint2, hstep2, hstep3, hg0]
+  rw [h1, integral_sub hint1 hint2, h2, h3, hg0]
   ring
 
 end Transpose
@@ -745,9 +772,275 @@ end DualRunge
 
 section Core
 
-set_option maxHeartbeats 1000000 in
--- Long proof threading many `Lp` coercions through local abbreviations; elaboration of the
--- whole term needs more than the default budget (it times out in `whnf` at 200000).
+/-- Torus pull-back of `1_X F e^{iζ·x} e^{iπ⟨b₂,x⟩/L}`: the left factor of the Parseval chain. -/
+def cgoPairA (X : Set R3) (F : R3 → ℂ) (ζ : ComplexVec3) (b : OrthonormalBasis (Fin 3) ℝ R3)
+    (L : ℝ) (τ : UnitAddTorus (Fin 3)) : ℂ :=
+  X.indicator (fun y => F y * cgoPlaneWave ζ y * halfPhase b L y) (torusToBox b L τ)
+
+/-- Torus pull-back of `W e^{iζ·x} e^{iπ⟨b₂,x⟩/L} / k²`: the right factor of the Parseval
+chain. -/
+def cgoPairK (k : ℝ) (W : R3 → ℂ) (ζ : ComplexVec3) (b : OrthonormalBasis (Fin 3) ℝ R3)
+    (L : ℝ) (τ : UnitAddTorus (Fin 3)) : ℂ :=
+  W (torusToBox b L τ) * cgoPlaneWave ζ (torusToBox b L τ) * halfPhase b L (torusToBox b L τ) /
+    (k : ℂ) ^ 2
+
+/-- **Step 1 of the dual Runge lemma:** if the volume potential `W = G h` vanishes outside the
+ball, then `h` is orthogonal on `X` to the plane wave `e^{iζ·x}` for every `ζ · ζ = k²`. -/
+theorem integral_mul_cgoPlaneWave_eq_zero_of_volumeRaw {k : ℝ} (hk : 0 < k) {X : Set R3}
+    {hX : MeasurableSet X} {R : ℝ} (hR : 0 < R) (hXsub : X ⊆ Metric.closedBall (0 : R3) R)
+    (h : SupportedL2 X hX)
+    (hW0 : ∀ x : R3, R < ‖x‖ → helmholtzVolumeRaw k h (oneX X) x = 0)
+    {ζ : ComplexVec3} (hζ : cdot ζ ζ = (k : ℂ) ^ 2) :
+    ∫ y in X, (h : L2R 3) y * cgoPlaneWave ζ y = 0 := by
+  have hk2 : ((k : ℂ) ^ 2) ≠ 0 := pow_ne_zero 2 (Complex.ofReal_ne_zero.mpr hk.ne')
+  have hP := eigen_pairing_volumeRaw k hR hXsub h (oneX X) hW0 (contDiff_cgoPlaneWave ζ) 0
+    (fun x => by
+      have := laplacian_cgoPlaneWave ζ x
+      rw [hζ] at this
+      linear_combination this)
+  rw [zero_mul] at hP
+  have h2 : ∫ y in X, ((h : L2R 3) y * oneX X y) * cgoPlaneWave ζ y = 0 :=
+    (mul_eq_zero.mp hP.symm).resolve_left hk2
+  rw [← h2]
+  refine integral_congr_ae ?_
+  filter_upwards [oneX_coeFn X] with y hy
+  rw [hy, mul_one]
+
+theorem memLp_cgoPairA {X : Set R3} (hX : MeasurableSet X) {R : ℝ}
+    (hXsub : X ⊆ Metric.closedBall (0 : R3) R) {F : R3 → ℂ} (hF : MemLp F 2 volume)
+    (ζ : ComplexVec3) (b : OrthonormalBasis (Fin 3) ℝ R3) {L : ℝ} (hL : 0 < L) :
+    MemLp (cgoPairA X F ζ b L) 2 torusMeasure3 := by
+  set CE : ℝ := Real.exp (‖ζ.im‖ * R) with hCE
+  have hCE0 : 0 ≤ CE := (Real.exp_pos _).le
+  have hE0bd : ∀ x : R3, ‖x‖ ≤ R → ‖cgoPlaneWave ζ x‖ ≤ CE := fun x hx =>
+    (norm_cgoPlaneWave_le ζ x).trans
+      (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hx (norm_nonneg _)))
+  obtain ⟨FA, hFA⟩ : ∃ FA : R3 → ℂ,
+      FA = X.indicator (fun y => F y * cgoPlaneWave ζ y * halfPhase b L y) :=
+    ⟨_, rfl⟩
+  have hFAmem : MemLp FA 2 volume := by
+    have hmeas : AEStronglyMeasurable FA volume := by
+      rw [hFA, aestronglyMeasurable_indicator_iff hX]
+      exact (hF.aestronglyMeasurable.restrict.mul
+        (continuous_cgoPlaneWave ζ).aestronglyMeasurable).mul
+        (measurable_halfPhase b L).aestronglyMeasurable
+    refine (hF.const_mul (CE : ℂ)).of_le hmeas (Eventually.of_forall fun y => ?_)
+    by_cases hy : y ∈ X
+    · have hyR : ‖y‖ ≤ R := by simpa [Metric.mem_closedBall, dist_zero_right] using hXsub hy
+      rw [hFA, Set.indicator_of_mem hy, norm_mul, norm_mul, norm_halfPhase, mul_one, norm_mul,
+        Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hCE0, mul_comm CE]
+      exact mul_le_mul_of_nonneg_left (hE0bd y hyR) (norm_nonneg _)
+    · rw [hFA, Set.indicator_of_notMem hy, norm_zero]; positivity
+  have hA : cgoPairA X F ζ b L = fun τ => FA (torusToBox b L τ) := by rw [hFA]; rfl
+  rw [hA]
+  exact memLp_comp_torusToBox hL (hFAmem.restrict _)
+
+theorem memLp_cgoPairK (k : ℝ) {X : Set R3} {hX : MeasurableSet X} {R : ℝ} (hR : 0 < R)
+    (hXsub : X ⊆ Metric.closedBall (0 : R3) R) (h : SupportedL2 X hX)
+    (hW0 : ∀ x : R3, R < ‖x‖ → helmholtzVolumeRaw k h (oneX X) x = 0)
+    (ζ : ComplexVec3) (b : OrthonormalBasis (Fin 3) ℝ R3) {L : ℝ} (hL : 0 < L) :
+    MemLp (cgoPairK k (helmholtzVolumeRaw k h (oneX X)) ζ b L) 2 torusMeasure3 := by
+  set W : R3 → ℂ := helmholtzVolumeRaw k h (oneX X) with hWdef
+  set CE : ℝ := Real.exp (‖ζ.im‖ * R) with hCE
+  have hE0bd : ∀ x : R3, ‖x‖ ≤ R → ‖cgoPlaneWave ζ x‖ ≤ CE := fun x hx =>
+    (norm_cgoPlaneWave_le ζ x).trans
+      (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hx (norm_nonneg _)))
+  set CW : ℝ := k ^ 2 * (Real.sqrt (R / (2 * Real.pi)) * ‖h‖ * ‖oneX X‖) with hCW
+  have hCW0 : 0 ≤ CW := by positivity
+  have hWbd : ∀ x : R3, ‖W x‖ ≤ CW := by
+    intro x
+    by_cases hx : ‖x‖ ≤ R
+    · exact helmholtzVolumeRaw_norm_le_of_norm_le k hR hXsub h (oneX X) hx
+    · rw [hW0 x (lt_of_not_ge hx), norm_zero]; exact hCW0
+  have hWmeas : AEStronglyMeasurable W volume :=
+    aestronglyMeasurable_helmholtzVolumeRaw_volume k h (oneX X)
+  obtain ⟨FK, hFK⟩ : ∃ FK : R3 → ℂ,
+      FK = fun y => W y * cgoPlaneWave ζ y * halfPhase b L y / (k : ℂ) ^ 2 := ⟨_, rfl⟩
+  have hFKmeas : AEStronglyMeasurable FK volume := by
+    rw [hFK]
+    exact aestronglyMeasurable_div_const'
+      ((hWmeas.mul (continuous_cgoPlaneWave ζ).aestronglyMeasurable).mul
+        (measurable_halfPhase b L).aestronglyMeasurable) _
+  have hFKbd : ∀ x, ‖FK x‖ ≤ CW * CE / k ^ 2 := by
+    intro x
+    simp only [hFK]
+    rw [norm_div, norm_mul, norm_mul, norm_halfPhase, mul_one, norm_pow, Complex.norm_real,
+      Real.norm_eq_abs, sq_abs]
+    refine div_le_div_of_nonneg_right ?_ (by positivity)
+    by_cases hx : ‖x‖ ≤ R
+    · exact mul_le_mul (hWbd x) (hE0bd x hx) (norm_nonneg _) hCW0
+    · rw [hW0 x (lt_of_not_ge hx), norm_zero, zero_mul]; positivity
+  have hK : cgoPairK k W ζ b L = fun τ => FK (torusToBox b L τ) := by rw [hFK]; rfl
+  rw [hK]
+  exact MemLp.of_bound
+    (hFKmeas.comp_quasiMeasurePreserving (quasiMeasurePreserving_torusToBox hL))
+    (CW * CE / k ^ 2) (Eventually.of_forall fun τ => hFKbd _)
+
+/-- **Mode relation of the Parseval chain:** the `n`-th torus Fourier coefficient of the left
+factor is `λ_n` times that of the right factor (the test identity for `E_n = e^{iζ·x} φ_n`). -/
+theorem mFourier_cgoPairA {k : ℝ} (hk : 0 < k) {X : Set R3} {hX : MeasurableSet X} {R : ℝ}
+    (hR : 0 < R) (hXsub : X ⊆ Metric.closedBall (0 : R3) R) (h : SupportedL2 X hX)
+    (hW0 : ∀ x : R3, R < ‖x‖ → helmholtzVolumeRaw k h (oneX X) x = 0)
+    {ζ : ComplexVec3} (hζ : cdot ζ ζ = (k : ℂ) ^ 2) (b : OrthonormalBasis (Fin 3) ℝ R3) {L : ℝ}
+    (hL : 0 < L) (hRL : 2 * R < L) (n : Fin 3 → ℤ) :
+    ∫ τ, UnitAddTorus.mFourier n τ * cgoPairA X (h : L2R 3) ζ b L τ ∂torusMeasure3 =
+      faddeevEigG ζ b L n * ∫ τ, UnitAddTorus.mFourier n τ *
+        cgoPairK k (helmholtzVolumeRaw k h (oneX X)) ζ b L τ ∂torusMeasure3 := by
+  set W : R3 → ℂ := helmholtzVolumeRaw k h (oneX X) with hWdef
+  have hk2 : ((k : ℂ) ^ 2) ≠ 0 := pow_ne_zero 2 (Complex.ofReal_ne_zero.mpr hk.ne')
+  have hXbox : X ⊆ boxSet b L := hXsub.trans (closedBall_subset_boxSet hRL b)
+  have hballbox : Metric.closedBall (0 : R3) R ⊆ boxSet b L := closedBall_subset_boxSet hRL b
+  have hWmeas : AEStronglyMeasurable W volume :=
+    aestronglyMeasurable_helmholtzVolumeRaw_volume k h (oneX X)
+  obtain ⟨En, hEn⟩ : ∃ En : R3 → ℂ, En = fun y => cgoPlaneWave ζ y * shiftedMode b L n y :=
+    ⟨_, rfl⟩
+  have hEnc : Continuous En := by
+    rw [hEn]; exact (contDiff_cgoPlaneWave_mul_shiftedMode ζ b L n).continuous
+  have hAn : ∫ τ, UnitAddTorus.mFourier n τ * cgoPairA X (h : L2R 3) ζ b L τ ∂torusMeasure3 =
+      (L ^ 3)⁻¹ • ∫ y in X, (h : L2R 3) y * En y := by
+    have hpt : ∀ τ, UnitAddTorus.mFourier n τ * cgoPairA X (h : L2R 3) ζ b L τ =
+        X.indicator (fun y => (h : L2R 3) y * En y) (torusToBox b L τ) := by
+      intro τ
+      by_cases hx : torusToBox b L τ ∈ X
+      · simp only [cgoPairA, hEn, Set.indicator_of_mem hx, shiftedMode_torusToBox hL]
+        ring
+      · simp only [cgoPairA, Set.indicator_of_notMem hx, mul_zero]
+    simp_rw [hpt]
+    rw [integral_torusToBox b hL (f := X.indicator (fun y => (h : L2R 3) y * En y))
+        (aestronglyMeasurable_indicator_box hX hXbox
+        ((Lp.aestronglyMeasurable (h : L2R 3)).restrict.mul hEnc.aestronglyMeasurable)),
+      setIntegral_indicator hX, Set.inter_eq_right.mpr hXbox]
+  have hKn : ∫ τ, UnitAddTorus.mFourier n τ * cgoPairK k W ζ b L τ ∂torusMeasure3 =
+      (L ^ 3)⁻¹ • ((∫ y, W y * En y) / (k : ℂ) ^ 2) := by
+    have hpt : ∀ τ, UnitAddTorus.mFourier n τ * cgoPairK k W ζ b L τ =
+        (fun y => W y * En y / (k : ℂ) ^ 2) (torusToBox b L τ) := by
+      intro τ
+      simp only [cgoPairK, hEn, shiftedMode_torusToBox hL]
+      ring
+    simp_rw [hpt]
+    rw [integral_torusToBox b hL (f := fun y => W y * En y / (k : ℂ) ^ 2)
+        (aestronglyMeasurable_div_const' (hWmeas.mul hEnc.aestronglyMeasurable) _).restrict,
+      setIntegral_eq_integral_of_forall_compl_eq_zero (fun x hx => by
+        have hxR : R < ‖x‖ := by
+          by_contra hcon
+          exact hx (hballbox (by
+            rw [Metric.mem_closedBall, dist_zero_right]; exact not_lt.mp hcon))
+        rw [hW0 x hxR, zero_mul, zero_div]),
+      integral_div]
+  have hP := eigen_pairing_volumeRaw k hR hXsub h (oneX X) hW0
+    (contDiff_cgoPlaneWave_mul_shiftedMode ζ b L n) (faddeevEigG ζ b L n)
+    (fun x => helmholtz_planeWave_mul_shiftedModeG ζ b hζ L n x)
+  have hone : ∫ y in X, ((h : L2R 3) y * oneX X y) * En y = ∫ y in X, (h : L2R 3) y * En y := by
+    refine integral_congr_ae ?_
+    filter_upwards [oneX_coeFn X] with y hy
+    rw [hy, mul_one]
+  simp only [hEn] at hone hAn hKn
+  rw [hone] at hP
+  have hI : ∫ y in X, (h : L2R 3) y * (cgoPlaneWave ζ y * shiftedMode b L n y) =
+      faddeevEigG ζ b L n * (∫ y, W y * (cgoPlaneWave ζ y * shiftedMode b L n y)) /
+        (k : ℂ) ^ 2 := by
+    rw [eq_div_iff hk2, hWdef]
+    linear_combination -hP
+  rw [hAn, hKn, Complex.real_smul, Complex.real_smul, hI]
+  ring
+
+/-- The left side of the Parseval chain, moved from `X` to the torus. -/
+theorem integral_mul_cgoTail_eq_torus {X : Set R3} (hX : MeasurableSet X) {R : ℝ}
+    (hXsub : X ⊆ Metric.closedBall (0 : R3) R) {F : R3 → ℂ} (hF : AEStronglyMeasurable F volume)
+    (ζ : ComplexVec3) (b : OrthonormalBasis (Fin 3) ℝ R3) {L : ℝ} (hL : 0 < L)
+    (hRL : 2 * R < L) (r : L2Torus3) :
+    ∫ y in X, F y * (cgoPlaneWave ζ y * (halfPhase b L y * r (boxToTorus b L y))) =
+      ((L ^ 3 : ℝ) : ℂ) * ∫ τ, cgoPairA X F ζ b L τ * r τ ∂torusMeasure3 := by
+  have hXbox : X ⊆ boxSet b L := hXsub.trans (closedBall_subset_boxSet hRL b)
+  have hL3 : ((L ^ 3 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (pow_pos hL 3).ne'
+  have hrX := memLp_comp_boxToTorus_restrict hL hXbox r
+  have hpt : ∀ τ, cgoPairA X F ζ b L τ * r τ = X.indicator (fun y => F y * (cgoPlaneWave ζ y *
+      (halfPhase b L y * r (boxToTorus b L y)))) (torusToBox b L τ) := by
+    intro τ
+    by_cases hx : torusToBox b L τ ∈ X
+    · simp only [cgoPairA, Set.indicator_of_mem hx, boxToTorus_torusToBox hL]
+      ring
+    · simp only [cgoPairA, Set.indicator_of_notMem hx, zero_mul]
+  simp_rw [hpt]
+  rw [integral_torusToBox b hL (f := X.indicator (fun y => F y * (cgoPlaneWave ζ y *
+      (halfPhase b L y * r (boxToTorus b L y))))) (aestronglyMeasurable_indicator_box hX hXbox
+      (hF.restrict.mul
+        ((continuous_cgoPlaneWave ζ).aestronglyMeasurable.mul
+          ((measurable_halfPhase b L).aestronglyMeasurable.mul hrX.aestronglyMeasurable)))),
+    setIntegral_indicator hX, Set.inter_eq_right.mpr hXbox, Complex.real_smul,
+    ← mul_assoc, Complex.ofReal_inv, mul_inv_cancel₀ hL3, one_mul]
+
+/-- The right side of the Parseval chain, moved from the torus back to `X`. -/
+theorem integral_cgoPairK_mul_contrast {k : ℝ} (hk : 0 < k) {X : Set R3} (hX : MeasurableSet X)
+    {R : ℝ} (hXsub : X ⊆ Metric.closedBall (0 : R3) R) (η : LInfR3 X) {W : R3 → ℂ}
+    (hWmeas : AEStronglyMeasurable W volume) (ζ : ComplexVec3)
+    (b : OrthonormalBasis (Fin 3) ℝ R3) {L : ℝ} (hL : 0 < L) (hRL : 2 * R < L) (r : L2Torus3) :
+    ∫ τ, cgoPairK k W ζ b L τ *
+        (torusContrastMulCLM k hX η b hL r + torusSource k hX η b hL) τ ∂torusMeasure3 =
+      ((L ^ 3)⁻¹ : ℝ) • ∫ y in X, η y * W y * cgoWaveR ζ b L r y := by
+  have hk0 : (k : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hk.ne'
+  have hXbox : X ⊆ boxSet b L := hXsub.trans (closedBall_subset_boxSet hRL b)
+  have hwL2 : MemLp (cgoWaveR ζ b L r) 2 ((volume : Measure R3).restrict X) :=
+    memLp_cgoWaveR hX hXsub ζ hL hRL r
+  set Mr : L2Torus3 := torusContrastMulCLM k hX η b hL r with hMr
+  set src : L2Torus3 := torusSource k hX η b hL with hsrc
+  have hsrc_ae : (src : UnitAddTorus (Fin 3) → ℂ) =ᵐ[torusMeasure3] fun τ =>
+      conj (halfPhase b L (torusToBox b L τ)) * torusContrastFun k η b L τ := by
+    rw [hsrc]; unfold torusSource; exact MemLp.coeFn_toLp _
+  have hpt : ∀ᵐ τ ∂torusMeasure3, cgoPairK k W ζ b L τ * (Mr + src) τ =
+      X.indicator (fun y => η y * W y * cgoWaveR ζ b L r y) (torusToBox b L τ) := by
+    filter_upwards [Lp.coeFn_add Mr src, torusContrastMulCLM_coeFn k hX η b hL r, hsrc_ae]
+      with τ h1 h2 h3
+    rw [h1, Pi.add_apply, hMr, h2, h3]
+    by_cases hx : torusToBox b L τ ∈ X
+    · have hpc : halfPhase b L (torusToBox b L τ) *
+          conj (halfPhase b L (torusToBox b L τ)) = 1 := by
+        rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, norm_halfPhase]; simp
+      simp only [cgoPairK, torusContrastFun, Set.indicator_of_mem hx, cgoWaveR,
+        boxToTorus_torusToBox hL]
+      push_cast
+      field_simp
+      linear_combination (W (torusToBox b L τ) * cgoPlaneWave ζ (torusToBox b L τ) *
+        η (torusToBox b L τ)) * hpc
+    · simp only [torusContrastFun, Set.indicator_of_notMem hx]
+      ring
+  rw [integral_congr_ae hpt, integral_torusToBox b hL
+    (f := X.indicator (fun y => η y * W y * cgoWaveR ζ b L r y))
+    (aestronglyMeasurable_indicator_box hX hXbox
+      (((Lp.aestronglyMeasurable η).mul hWmeas.restrict).mul hwL2.aestronglyMeasurable)),
+    setIntegral_indicator hX, Set.inter_eq_right.mpr hXbox]
+
+/-- **Step 2 of the dual Runge lemma (the Parseval chain):** if `G h` vanishes outside the ball,
+`∫_X h e^{iζ·x} e^{iπ⟨b₂,x⟩/L} r = ∫_X η (G h) w` for the CGO remainder `r` and wave `w` of `η`. -/
+theorem integral_mul_cgoTail_eq {k : ℝ} (hk : 0 < k) {X : Set R3} {hX : MeasurableSet X}
+    {R : ℝ} (hR : 0 < R) (hXsub : X ⊆ Metric.closedBall (0 : R3) R) (η : LInfR3 X)
+    (h : SupportedL2 X hX) (hW0 : ∀ x : R3, R < ‖x‖ → helmholtzVolumeRaw k h (oneX X) x = 0)
+    {ζ : ComplexVec3} (hζ : cdot ζ ζ = (k : ℂ) ^ 2) {b : OrthonormalBasis (Fin 3) ℝ R3} {c : ℝ}
+    (hadm : FaddeevAdmissible ζ b c) {L : ℝ} (hL : 0 < L) (hRL : 2 * R < L)
+    (hc : L * k ^ 2 * ‖η‖ / (2 * Real.pi) < c) :
+    ∫ y in X, (h : L2R 3) y * (cgoPlaneWave ζ y *
+        (halfPhase b L y * cgoRemainderG ζ b k hX η hadm hL (boxToTorus b L y))) =
+      ∫ y in X, η y * helmholtzVolumeRaw k h (oneX X) y *
+        cgoWaveR ζ b L (cgoRemainderG ζ b k hX η hadm hL) y := by
+  have hL3 : ((L ^ 3 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (pow_pos hL 3).ne'
+  have hfix : cgoRemainderG ζ b k hX η hadm hL = faddeevTorusOpG ζ b hadm hL
+      (torusContrastMulCLM k hX η b hL (cgoRemainderG ζ b k hX η hadm hL) +
+        torusSource k hX η b hL) := by
+    have hsol := cgoRemainderG_solves ζ b k hX η hadm hL hc
+    rw [map_add, ← hsol]
+    abel
+  have hPars := integral_mul_faddeevTorusOpG hadm hL
+    (memLp_cgoPairA hX hXsub (Lp.memLp (h : L2R 3)) ζ b hL)
+    (memLp_cgoPairK k hR hXsub h hW0 ζ b hL)
+    (fun n => mFourier_cgoPairA hk hR hXsub h hW0 hζ b hL hRL n)
+    (torusContrastMulCLM k hX η b hL (cgoRemainderG ζ b k hX η hadm hL) +
+      torusSource k hX η b hL)
+  rw [← hfix] at hPars
+  rw [integral_mul_cgoTail_eq_torus hX hXsub (Lp.aestronglyMeasurable (h : L2R 3)) ζ b hL hRL,
+    hPars, integral_cgoPairK_mul_contrast hk hX hXsub η
+      (aestronglyMeasurable_helmholtzVolumeRaw_volume k h (oneX X)) ζ b hL hRL,
+    Complex.real_smul, ← mul_assoc, Complex.ofReal_inv, mul_inv_cancel₀ hL3, one_mul]
+
 /-- **Dual Runge density for Faddeev–Hähner CGO waves (3D).** Let `η ∈ L^∞(X)` be non-resonant
 at `k > 0`. If `g ∈ L²(X)` is orthogonal to the total fields `u^θ = (1 - G η)⁻¹ e^{ik⟨·,θ⟩}` of
 all unit plane waves, then `g` is orthogonal to the CGO wave
@@ -763,22 +1056,17 @@ theorem integral_mul_cgoWaveR_eq_zero {k : ℝ} (hk : 0 < k) {X : Set R3} {hX : 
     (hadm : FaddeevAdmissible ζ b c) {L : ℝ} (hL : 0 < L) (hRL : 2 * R < L)
     (hc : L * k ^ 2 * ‖η‖ / (2 * Real.pi) < c) :
     ∫ y in X, (g : L2R 3) y * cgoWaveR ζ b L (cgoRemainderG ζ b k hX η hadm hL) y = 0 := by
-  set ηs := lInfToSupportedL2 hX hR hXsub η with hηs
-  set U := transposeU k hR hXsub ηs g with hU
-  set h := transposeH k hR hXsub ηs g with hh
-  set W : R3 → ℂ := helmholtzVolumeRaw k h (oneX X) with hWdef
-  set r := cgoRemainderG ζ b k hX η hadm hL with hr
-  set wR : R3 → ℂ := cgoWaveR ζ b L r with hwR
-  set μX : Measure R3 := (volume : Measure R3).restrict X with hμX
-  set μ := torusMeasure3
-  have hk0 : (k : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hk.ne'
-  have hk2 : ((k : ℂ) ^ 2) ≠ 0 := pow_ne_zero 2 hk0
+  set! ηs := lInfToSupportedL2 hX hR hXsub η with hηs
+  set! U := transposeU k hR hXsub ηs g with hU
+  set! h := transposeH k hR hXsub ηs g with hh
+  set! W : R3 → ℂ := helmholtzVolumeRaw k h (oneX X) with hWdef
+  set! r := cgoRemainderG ζ b k hX η hadm hL with hr
+  set! wR : R3 → ℂ := cgoWaveR ζ b L r with hwR
+  set! μX : Measure R3 := (volume : Measure R3).restrict X with hμX
   have hXfin : volume X ≠ ⊤ :=
     (lt_of_le_of_lt (measure_mono hXsub) measure_closedBall_lt_top).ne
   have : IsFiniteMeasure μX := isFiniteMeasure_restrict.mpr hXfin
   have hXbox : X ⊆ boxSet b L := hXsub.trans (closedBall_subset_boxSet hRL b)
-  have hballbox : Metric.closedBall (0 : R3) R ⊆ boxSet b L := closedBall_subset_boxSet hRL b
-  have hL3 : ((L ^ 3 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (pow_pos hL 3).ne'
   -- Rellich: `W` vanishes outside the ball; on `X` it is `U`
   have hW0 : ∀ x : R3, R < ‖x‖ → W x = 0 := fun x hx =>
     helmholtzVolumeRaw_eq_zero_of_farField_eq_zero hk hR.le hXsub h (oneX X)
@@ -792,21 +1080,7 @@ theorem integral_mul_cgoWaveR_eq_zero {k : ℝ} (hk : 0 < k) {X : Set R3} {hX : 
     filter_upwards [ae_restrict_of_ae (transposeH_coeFn hR hXsub ηs g), ae_restrict_mem hX, hηX]
       with y h1 hyX h2
     rw [h1, Set.indicator_of_mem hyX, h2]
-  -- bounds
-  set CE : ℝ := Real.exp (‖ζ.im‖ * R) with hCE
-  have hCE0 : 0 ≤ CE := (Real.exp_pos _).le
-  have hE0bd : ∀ x : R3, ‖x‖ ≤ R → ‖cgoPlaneWave ζ x‖ ≤ CE := fun x hx =>
-    (norm_cgoPlaneWave_le ζ x).trans
-      (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hx (norm_nonneg _)))
-  set CW : ℝ := k ^ 2 * (Real.sqrt (R / (2 * Real.pi)) * ‖h‖ * ‖oneX X‖) with hCW
-  have hCW0 : 0 ≤ CW := by positivity
-  have hWbd : ∀ x : R3, ‖W x‖ ≤ CW := by
-    intro x
-    by_cases hx : ‖x‖ ≤ R
-    · exact helmholtzVolumeRaw_norm_le_of_norm_le k hR hXsub h (oneX X) hx
-    · rw [hW0 x (lt_of_not_ge hx), norm_zero]; exact hCW0
-  have hWmeas : AEStronglyMeasurable W volume :=
-    aestronglyMeasurable_helmholtzVolumeRaw_volume k h (oneX X)
+  set! CE : ℝ := Real.exp (‖ζ.im‖ * R) with hCE
   have hE0meas : Continuous (cgoPlaneWave ζ) := continuous_cgoPlaneWave ζ
   have hpmeas : Measurable (halfPhase b L) := measurable_halfPhase b L
   have hrX := memLp_comp_boxToTorus_restrict hL hXbox r
@@ -816,173 +1090,12 @@ theorem integral_mul_cgoWaveR_eq_zero {k : ℝ} (hk : 0 < k) {X : Set R3} {hX : 
     filter_upwards [ae_restrict_mem hX] with y hy
     exact norm_cgoPlaneWave_le_of_mem hXsub ζ hy
   -- Step 1: `∫_X h e^{iζ·x} = 0`
-  have hI1 : ∫ y in X, (h : L2R 3) y * cgoPlaneWave ζ y = 0 := by
-    have hP := eigen_pairing_volumeRaw k hR hXsub h (oneX X) hW0 (contDiff_cgoPlaneWave ζ) 0
-      (fun x => by
-        have := laplacian_cgoPlaneWave ζ x
-        rw [hζ] at this
-        linear_combination this)
-    rw [zero_mul] at hP
-    have h2 : ∫ y in X, ((h : L2R 3) y * oneX X y) * cgoPlaneWave ζ y = 0 :=
-      (mul_eq_zero.mp hP.symm).resolve_left hk2
-    rw [← h2]
-    refine integral_congr_ae ?_
-    filter_upwards [oneX_coeFn X] with y hy
-    rw [hy, mul_one]
+  have hI1 : ∫ y in X, (h : L2R 3) y * cgoPlaneWave ζ y = 0 :=
+    integral_mul_cgoPlaneWave_eq_zero_of_volumeRaw hk hR hXsub h hW0 hζ
   -- Step 2: the Parseval chain `∫_X h e^{iζ·x} φ r = ∫_X η W w`
-  obtain ⟨FA, hFA⟩ : ∃ FA : R3 → ℂ,
-      FA = X.indicator (fun y => (h : L2R 3) y * cgoPlaneWave ζ y * halfPhase b L y) :=
-    ⟨_, rfl⟩
-  obtain ⟨A, hA⟩ : ∃ A : UnitAddTorus (Fin 3) → ℂ, A = fun τ => FA (torusToBox b L τ) :=
-    ⟨_, rfl⟩
-  obtain ⟨FK, hFK⟩ : ∃ FK : R3 → ℂ,
-      FK = fun y => W y * cgoPlaneWave ζ y * halfPhase b L y / (k : ℂ) ^ 2 := ⟨_, rfl⟩
-  obtain ⟨K, hK⟩ : ∃ K : UnitAddTorus (Fin 3) → ℂ, K = fun τ => FK (torusToBox b L τ) :=
-    ⟨_, rfl⟩
-  have hFAmem : MemLp FA 2 volume := by
-    have hmeas : AEStronglyMeasurable FA volume := by
-      rw [hFA, aestronglyMeasurable_indicator_iff hX]
-      exact ((Lp.aestronglyMeasurable (h : L2R 3)).restrict.mul
-        hE0meas.aestronglyMeasurable).mul hpmeas.aestronglyMeasurable
-    refine ((Lp.memLp (h : L2R 3)).const_mul (CE : ℂ)).of_le hmeas
-      (Eventually.of_forall fun y => ?_)
-    by_cases hy : y ∈ X
-    · have hyR : ‖y‖ ≤ R := by simpa [Metric.mem_closedBall, dist_zero_right] using hXsub hy
-      rw [hFA, Set.indicator_of_mem hy, norm_mul, norm_mul, norm_halfPhase, mul_one, norm_mul,
-        Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hCE0, mul_comm CE]
-      exact mul_le_mul_of_nonneg_left (hE0bd y hyR) (norm_nonneg _)
-    · rw [hFA, Set.indicator_of_notMem hy, norm_zero]; positivity
-  have hAmem : MemLp A 2 μ := by
-    rw [hA]; exact memLp_comp_torusToBox hL (hFAmem.restrict _)
-  have hFKmeas : AEStronglyMeasurable FK volume := by
-    rw [hFK]
-    exact aestronglyMeasurable_div_const'
-      ((hWmeas.mul hE0meas.aestronglyMeasurable).mul hpmeas.aestronglyMeasurable) _
-  have hFKbd : ∀ x, ‖FK x‖ ≤ CW * CE / k ^ 2 := by
-    intro x
-    simp only [hFK]
-    rw [norm_div, norm_mul, norm_mul, norm_halfPhase, mul_one, norm_pow, Complex.norm_real,
-      Real.norm_eq_abs, sq_abs]
-    refine div_le_div_of_nonneg_right ?_ (by positivity)
-    by_cases hx : ‖x‖ ≤ R
-    · exact mul_le_mul (hWbd x) (hE0bd x hx) (norm_nonneg _) hCW0
-    · rw [hW0 x (lt_of_not_ge hx), norm_zero, zero_mul]; positivity
-  have hKmem : MemLp K 2 μ := by
-    rw [hK]
-    exact MemLp.of_bound
-      (hFKmeas.comp_quasiMeasurePreserving (quasiMeasurePreserving_torusToBox hL))
-      (CW * CE / k ^ 2) (Eventually.of_forall fun τ => hFKbd _)
-  have hmode : ∀ n, ∫ τ, UnitAddTorus.mFourier n τ * A τ ∂μ =
-      faddeevEigG ζ b L n * ∫ τ, UnitAddTorus.mFourier n τ * K τ ∂μ := by
-    intro n
-    obtain ⟨En, hEn⟩ : ∃ En : R3 → ℂ, En = fun y => cgoPlaneWave ζ y * shiftedMode b L n y :=
-      ⟨_, rfl⟩
-    have hEnc : Continuous En := by
-      rw [hEn]; exact (contDiff_cgoPlaneWave_mul_shiftedMode ζ b L n).continuous
-    have hAn : ∫ τ, UnitAddTorus.mFourier n τ * A τ ∂μ =
-        (L ^ 3)⁻¹ • ∫ y in X, (h : L2R 3) y * En y := by
-      have hpt : ∀ τ, UnitAddTorus.mFourier n τ * A τ =
-          X.indicator (fun y => (h : L2R 3) y * En y) (torusToBox b L τ) := by
-        intro τ
-        by_cases hx : torusToBox b L τ ∈ X
-        · simp only [hA, hFA, hEn, Set.indicator_of_mem hx, shiftedMode_torusToBox hL]
-          ring
-        · simp only [hA, hFA, Set.indicator_of_notMem hx, mul_zero]
-      simp_rw [hpt]
-      rw [integral_torusToBox b hL (f := X.indicator (fun y => (h : L2R 3) y * En y))
-          (aestronglyMeasurable_indicator_box hX hXbox
-          ((Lp.aestronglyMeasurable (h : L2R 3)).restrict.mul hEnc.aestronglyMeasurable)),
-        setIntegral_indicator hX, Set.inter_eq_right.mpr hXbox]
-    have hKn : ∫ τ, UnitAddTorus.mFourier n τ * K τ ∂μ =
-        (L ^ 3)⁻¹ • ((∫ y, W y * En y) / (k : ℂ) ^ 2) := by
-      have hpt : ∀ τ, UnitAddTorus.mFourier n τ * K τ =
-          (fun y => W y * En y / (k : ℂ) ^ 2) (torusToBox b L τ) := by
-        intro τ
-        simp only [hK, hFK, hEn, shiftedMode_torusToBox hL]
-        ring
-      simp_rw [hpt]
-      rw [integral_torusToBox b hL (f := fun y => W y * En y / (k : ℂ) ^ 2)
-          (aestronglyMeasurable_div_const' (hWmeas.mul hEnc.aestronglyMeasurable) _).restrict,
-        setIntegral_eq_integral_of_forall_compl_eq_zero (fun x hx => by
-          have hxR : R < ‖x‖ := by
-            by_contra hcon
-            exact hx (hballbox (by
-              rw [Metric.mem_closedBall, dist_zero_right]; exact not_lt.mp hcon))
-          rw [hW0 x hxR, zero_mul, zero_div]),
-        integral_div]
-    have hP := eigen_pairing_volumeRaw k hR hXsub h (oneX X) hW0
-      (contDiff_cgoPlaneWave_mul_shiftedMode ζ b L n) (faddeevEigG ζ b L n)
-      (fun x => helmholtz_planeWave_mul_shiftedModeG ζ b hζ L n x)
-    have hone : ∫ y in X, ((h : L2R 3) y * oneX X y) * En y = ∫ y in X, (h : L2R 3) y * En y := by
-      refine integral_congr_ae ?_
-      filter_upwards [oneX_coeFn X] with y hy
-      rw [hy, mul_one]
-    simp only [hEn] at hone hAn hKn
-    rw [hone] at hP
-    have hI : ∫ y in X, (h : L2R 3) y * (cgoPlaneWave ζ y * shiftedMode b L n y) =
-        faddeevEigG ζ b L n * (∫ y, W y * (cgoPlaneWave ζ y * shiftedMode b L n y)) /
-          (k : ℂ) ^ 2 := by
-      rw [eq_div_iff hk2, hWdef]
-      linear_combination -hP
-    rw [hAn, hKn, Complex.real_smul, Complex.real_smul, hI]
-    ring
-  -- fixed-point equation of the remainder
-  set Mr : L2Torus3 := torusContrastMulCLM k hX η b hL r with hMr
-  set src : L2Torus3 := torusSource k hX η b hL with hsrc
-  have hfix : r = faddeevTorusOpG ζ b hadm hL (Mr + src) := by
-    have hsol := cgoRemainderG_solves ζ b k hX η hadm hL hc
-    rw [map_add, ← hsol]
-    abel
-  have hPars := integral_mul_faddeevTorusOpG hadm hL hAmem hKmem hmode (Mr + src)
-  rw [← hfix] at hPars
-  have hsrc_ae : (src : UnitAddTorus (Fin 3) → ℂ) =ᵐ[μ] fun τ =>
-      conj (halfPhase b L (torusToBox b L τ)) * torusContrastFun k η b L τ := by
-    rw [hsrc]; unfold torusSource; exact MemLp.coeFn_toLp _
-  have hLHS : ∫ y in X, (h : L2R 3) y * (cgoPlaneWave ζ y *
-        (halfPhase b L y * r (boxToTorus b L y))) =
-      ((L ^ 3 : ℝ) : ℂ) * ∫ τ, A τ * r τ ∂μ := by
-    have hpt : ∀ τ, A τ * r τ = X.indicator (fun y => (h : L2R 3) y * (cgoPlaneWave ζ y *
-        (halfPhase b L y * r (boxToTorus b L y)))) (torusToBox b L τ) := by
-      intro τ
-      by_cases hx : torusToBox b L τ ∈ X
-      · simp only [hA, hFA, Set.indicator_of_mem hx, boxToTorus_torusToBox hL]
-        ring
-      · simp only [hA, hFA, Set.indicator_of_notMem hx, zero_mul]
-    simp_rw [hpt]
-    rw [integral_torusToBox b hL (f := X.indicator (fun y => (h : L2R 3) y * (cgoPlaneWave ζ y *
-        (halfPhase b L y * r (boxToTorus b L y))))) (aestronglyMeasurable_indicator_box hX hXbox
-        ((Lp.aestronglyMeasurable (h : L2R 3)).restrict.mul
-          (hE0meas.aestronglyMeasurable.mul
-            (hpmeas.aestronglyMeasurable.mul hrX.aestronglyMeasurable)))),
-      setIntegral_indicator hX, Set.inter_eq_right.mpr hXbox, Complex.real_smul,
-      ← mul_assoc, Complex.ofReal_inv, mul_inv_cancel₀ hL3, one_mul]
-  have hRHS : ∫ τ, K τ * (Mr + src) τ ∂μ =
-      ((L ^ 3)⁻¹ : ℝ) • ∫ y in X, η y * W y * wR y := by
-    have hpt : ∀ᵐ τ ∂μ, K τ * (Mr + src) τ =
-        X.indicator (fun y => η y * W y * wR y) (torusToBox b L τ) := by
-      filter_upwards [Lp.coeFn_add Mr src, torusContrastMulCLM_coeFn k hX η b hL r, hsrc_ae]
-        with τ h1 h2 h3
-      rw [h1, Pi.add_apply, hMr, h2, h3]
-      by_cases hx : torusToBox b L τ ∈ X
-      · have hpc : halfPhase b L (torusToBox b L τ) *
-            conj (halfPhase b L (torusToBox b L τ)) = 1 := by
-          rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, norm_halfPhase]; simp
-        simp only [hK, hFK, torusContrastFun, Set.indicator_of_mem hx, hwR, cgoWaveR,
-          boxToTorus_torusToBox hL]
-        push_cast
-        field_simp
-        linear_combination (W (torusToBox b L τ) * cgoPlaneWave ζ (torusToBox b L τ) *
-          η (torusToBox b L τ)) * hpc
-      · simp only [torusContrastFun, Set.indicator_of_notMem hx]
-        ring
-    rw [integral_congr_ae hpt, integral_torusToBox b hL
-      (f := X.indicator (fun y => η y * W y * wR y)) (aestronglyMeasurable_indicator_box hX
-        hXbox (((Lp.aestronglyMeasurable η).mul hWmeas.restrict).mul hwL2.aestronglyMeasurable)),
-      setIntegral_indicator hX, Set.inter_eq_right.mpr hXbox]
   have hI2 : ∫ y in X, (h : L2R 3) y * (cgoPlaneWave ζ y *
-        (halfPhase b L y * r (boxToTorus b L y))) = ∫ y in X, η y * W y * wR y := by
-    rw [hLHS, hPars, hRHS, Complex.real_smul, ← mul_assoc, Complex.ofReal_inv, mul_inv_cancel₀ hL3,
-      one_mul]
+        (halfPhase b L y * r (boxToTorus b L y))) = ∫ y in X, η y * W y * wR y :=
+    integral_mul_cgoTail_eq hk hR hXsub η h hW0 hζ hadm hL hRL hc
   -- Step 3: assemble
   have hE0L2 : MemLp (cgoPlaneWave ζ) 2 μX :=
     MemLp.of_bound hE0meas.aestronglyMeasurable CE hE0X
@@ -993,10 +1106,6 @@ theorem integral_mul_cgoWaveR_eq_zero {k : ℝ} (hk : 0 < k) {X : Set R3} {hX : 
       (‖η‖ * ‖U‖) ?_
     filter_upwards [hηbd, hUbd] with y h1 h2
     rw [norm_mul]; exact mul_le_mul h1 h2 (norm_nonneg _) (norm_nonneg _)
-  have hηW : MemLp (fun y => η y * W y) 2 μX := by
-    refine MemLp.of_bound ((Lp.aestronglyMeasurable η).mul hWmeas.restrict) (‖η‖ * CW) ?_
-    filter_upwards [hηbd] with y h1
-    rw [norm_mul]; exact mul_le_mul h1 (hWbd y) (norm_nonneg _) (norm_nonneg _)
   have hphr : MemLp (fun y => cgoPlaneWave ζ y * (halfPhase b L y * r (boxToTorus b L y))) 2 μX :=
     memLp_mul_of_bound (memLp_mul_of_bound hrX hpmeas.aestronglyMeasurable
       (Eventually.of_forall fun x => (norm_halfPhase b L x).le))
@@ -1031,7 +1140,7 @@ theorem integral_mul_cgoWaveR_eq_zero {k : ℝ} (hk : 0 < k) {X : Set R3} {hX : 
 
 end Core
 
-/-! ### Section 8: Ramm's Property C and unconditional plane-wave uniqueness -/
+/-! ### Section 8: Ramm's Property C and plane-wave uniqueness without a Property C hypothesis -/
 
 section PropertyC
 
@@ -1042,9 +1151,61 @@ theorem memLp_indicator_of_restrict (hX : MeasurableSet X) {F : R3 → ℂ}
     MemLp (X.indicator F) 2 (volume : Measure R3) :=
   (memLp_indicator_iff_restrict hX.nullMeasurableSet).mpr hF
 
-set_option maxHeartbeats 1000000 in
--- Long proof threading many `Lp` coercions through local abbreviations; elaboration of the
--- whole term needs more than the default budget (it times out in `whnf` at 200000).
+/-- **Step A of Property C:** orthogonality of `f u₂^ω` to all total fields `u₁^θ` passes to
+the CGO wave `w₁` of `η₁` (the dual Runge lemma applied to `g = f u₂^ω`). -/
+theorem integral_mul_totalField_mul_cgoWaveR_eq_zero {k : ℝ} (hk : 0 < k)
+    (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R) (hXsub : X ⊆ Metric.closedBall (0 : R3) R)
+    (η₁ η₂ : LInfR3 X)
+    (hunit₁ : IsUnit (1 - helmholtzVolumeBilin k hX hR hXsub (lInfToSupportedL2 hX hR hXsub η₁)))
+    (f : LInfR3 X)
+    (hf : ∀ θ ω : R3, ‖θ‖ = 1 → ‖ω‖ = 1 →
+      ∫ y in X, totalField k hX hR hXsub (lInfToSupportedL2 hX hR hXsub η₂) ω y *
+        (((lInfToSupportedL2 hX hR hXsub f : SupportedL2 X hX) : L2R 3) y *
+          totalField k hX hR hXsub (lInfToSupportedL2 hX hR hXsub η₁) θ y) = 0)
+    {ω : R3} (hω : ‖ω‖ = 1) {ζ : ComplexVec3} (hζ : cdot ζ ζ = (k : ℂ) ^ 2)
+    {b : OrthonormalBasis (Fin 3) ℝ R3} {c : ℝ} (hadm : FaddeevAdmissible ζ b c) {L : ℝ}
+    (hL : 0 < L) (hRL : 2 * R < L) (hc : L * k ^ 2 * ‖η₁‖ / (2 * Real.pi) < c) :
+    ∫ y in X, f y * totalField k hX hR hXsub (lInfToSupportedL2 hX hR hXsub η₂) ω y *
+      cgoWaveR ζ b L (cgoRemainderG ζ b k hX η₁ hadm hL) y = 0 := by
+  have hXfin : volume X ≠ ⊤ :=
+    (lt_of_le_of_lt (measure_mono hXsub) measure_closedBall_lt_top).ne
+  have : IsFiniteMeasure ((volume : Measure R3).restrict X) := isFiniteMeasure_restrict.mpr hXfin
+  have hfX : ∀ᵐ y ∂((volume : Measure R3).restrict X),
+      ((lInfToSupportedL2 hX hR hXsub f : SupportedL2 X hX) : L2R 3) y = f y := by
+    filter_upwards [ae_restrict_of_ae (contrastExtL2_coeFn hX hR hXsub f), ae_restrict_mem hX]
+      with y h1 hyX
+    rw [lInfToSupportedL2_coe, h1, contrastExt, Set.indicator_of_mem hyX]
+  have hfbd : ∀ᵐ y ∂((volume : Measure R3).restrict X), ‖f y‖ ≤ ‖f‖ :=
+    ae_norm_le_LInfR3_norm f
+  have hmem : MemLp (fun y => f y *
+      totalField k hX hR hXsub (lInfToSupportedL2 hX hR hXsub η₂) ω y) 2
+      ((volume : Measure R3).restrict X) := by
+    refine MemLp.of_bound ((Lp.aestronglyMeasurable f).mul
+      (Lp.aestronglyMeasurable (totalField k hX hR hXsub (lInfToSupportedL2 hX hR hXsub η₂) ω)))
+      (‖f‖ * ‖totalField k hX hR hXsub (lInfToSupportedL2 hX hR hXsub η₂) ω‖) ?_
+    filter_upwards [hfbd, ae_norm_le_LInfR3_norm
+        (totalField k hX hR hXsub (lInfToSupportedL2 hX hR hXsub η₂) ω)] with y h1 h2
+    rw [norm_mul]; exact mul_le_mul h1 h2 (norm_nonneg _) (norm_nonneg _)
+  obtain ⟨gω, hgωdef⟩ : ∃ gω : SupportedL2 X hX,
+      gω = supportedOf hX _ (memLp_indicator_of_restrict hX hmem)
+        (indicator_notMem_eq_zero _) := ⟨_, rfl⟩
+  have hgω : ∀ᵐ y ∂((volume : Measure R3).restrict X),
+      (gω : L2R 3) y = f y * totalField k hX hR hXsub (lInfToSupportedL2 hX hR hXsub η₂) ω y := by
+    filter_upwards [ae_restrict_of_ae (supportedOf_coeFn hX _
+      (memLp_indicator_of_restrict hX hmem) (indicator_notMem_eq_zero _)), ae_restrict_mem hX]
+      with y h1 hyX
+    rw [hgωdef, h1, Set.indicator_of_mem hyX]
+  have hcore := integral_mul_cgoWaveR_eq_zero hk hR hXsub η₁ hunit₁ gω
+    (fun θ hθ => by
+      refine Eq.trans (integral_congr_ae ?_) (hf θ ω hθ hω)
+      filter_upwards [hgω, hfX] with y h1 h2
+      rw [h1, h2]; ring)
+    hζ hadm hL hRL hc
+  rw [← hcore]
+  refine integral_congr_ae ?_
+  filter_upwards [hgω] with y h1
+  rw [h1]
+
 /-- **Ramm's Property C (3D), proved.** For bounded contrasts `η₁, η₂ ∈ L^∞(X)`, both
 non-resonant at `k > 0`, the products `u₂^ω u₁^θ` of physical total fields are complete:
 a bounded `f` with `∫_X u₂^ω f u₁^θ = 0` for all `θ, ω ∈ S²` vanishes. -/
@@ -1055,7 +1216,7 @@ theorem rammPropertyC_holds {k : ℝ} (hk : 0 < k) (hX : MeasurableSet X) {R : �
     RammPropertyC k hX hR hXsub (lInfToSupportedL2 hX hR hXsub η₁)
       (lInfToSupportedL2 hX hR hXsub η₂) := by
   intro f hf
-  set L : ℝ := 2 * R + 1 with hLdef
+  set! L : ℝ := 2 * R + 1 with hLdef
   have hRL : 2 * R < L := by rw [hLdef]; linarith
   have hL : 0 < L := by rw [hLdef]; linarith
   have hXfin : volume X ≠ ⊤ :=
@@ -1063,11 +1224,6 @@ theorem rammPropertyC_holds {k : ℝ} (hk : 0 < k) (hX : MeasurableSet X) {R : �
   have : IsFiniteMeasure ((volume : Measure R3).restrict X) := isFiniteMeasure_restrict.mpr hXfin
   have hXbox : ∀ b : OrthonormalBasis (Fin 3) ℝ R3, X ⊆ boxSet b L := fun b =>
     hXsub.trans (closedBall_subset_boxSet hRL b)
-  have hfX : ∀ᵐ y ∂((volume : Measure R3).restrict X),
-      ((lInfToSupportedL2 hX hR hXsub f : SupportedL2 X hX) : L2R 3) y = f y := by
-    filter_upwards [ae_restrict_of_ae (contrastExtL2_coeFn hX hR hXsub f), ae_restrict_mem hX]
-      with y h1 hyX
-    rw [lInfToSupportedL2_coe, h1, contrastExt, Set.indicator_of_mem hyX]
   have hfbd : ∀ᵐ y ∂((volume : Measure R3).restrict X), ‖f y‖ ≤ ‖f‖ :=
     ae_norm_le_LInfR3_norm f
   refine eq_zero_of_cgoProducts_orthogonal hX hR hXsub k η₁ η₂ f hRL fun ξ => ?_
@@ -1089,37 +1245,10 @@ theorem rammPropertyC_holds {k : ℝ} (hk : 0 < k) (hX : MeasurableSet X) {R : �
   -- Step A: for each `ω`, move orthogonality from `u₁^θ` to `w₁`
   have hA : ∀ ω : R3, ‖ω‖ = 1 →
       ∫ y in X, f y * totalField k hX hR hXsub (lInfToSupportedL2 hX hR hXsub η₂) ω y *
-        w₁ y = 0 := by
-    intro ω hω
-    have hmem : MemLp (fun y => f y *
-        totalField k hX hR hXsub (lInfToSupportedL2 hX hR hXsub η₂) ω y) 2
-        ((volume : Measure R3).restrict X) := by
-      refine MemLp.of_bound ((Lp.aestronglyMeasurable f).mul
-        (Lp.aestronglyMeasurable (totalField k hX hR hXsub (lInfToSupportedL2 hX hR hXsub η₂) ω)))
-        (‖f‖ * ‖totalField k hX hR hXsub (lInfToSupportedL2 hX hR hXsub η₂) ω‖) ?_
-      filter_upwards [hfbd, ae_norm_le_LInfR3_norm
-          (totalField k hX hR hXsub (lInfToSupportedL2 hX hR hXsub η₂) ω)] with y h1 h2
-      rw [norm_mul]; exact mul_le_mul h1 h2 (norm_nonneg _) (norm_nonneg _)
-    obtain ⟨gω, hgωdef⟩ : ∃ gω : SupportedL2 X hX,
-        gω = supportedOf hX _ (memLp_indicator_of_restrict hX hmem)
-          (indicator_notMem_eq_zero _) := ⟨_, rfl⟩
-    have hgω : ∀ᵐ y ∂((volume : Measure R3).restrict X),
-        (gω : L2R 3) y = f y * totalField k hX hR hXsub (lInfToSupportedL2 hX hR hXsub η₂) ω y := by
-      filter_upwards [ae_restrict_of_ae (supportedOf_coeFn hX _
-        (memLp_indicator_of_restrict hX hmem) (indicator_notMem_eq_zero _)), ae_restrict_mem hX]
-        with y h1 hyX
-      rw [hgωdef, h1, Set.indicator_of_mem hyX]
-    have hcore := integral_mul_cgoWaveR_eq_zero hk hR hXsub η₁ hunit₁ gω
-      (fun θ hθ => by
-        rw [← hf θ ω hθ hω]
-        refine integral_congr_ae ?_
-        filter_upwards [hgω, hfX] with y h1 h2
-        rw [h1, h2]; ring)
+        w₁ y = 0 := fun ω hω => by
+    rw [hw₁, hr₁]
+    exact integral_mul_totalField_mul_cgoWaveR_eq_zero hk hX hR hXsub η₁ η₂ hunit₁ f hf hω
       (cdot_cgoVec2_self ξ k s) (admissible_cgoVec2 ξ k hs) hL hRL hs₁
-    rw [hw₁, hr₁, ← hcore]
-    refine integral_congr_ae ?_
-    filter_upwards [hgω] with y h1
-    rw [h1]
   -- Step B: move orthogonality from `u₂^ω` to `w₂`
   have hmemB : MemLp (fun y => f y * w₁ y) 2 ((volume : Measure R3).restrict X) :=
     memLp_mul_of_bound hw₁L2 (Lp.aestronglyMeasurable f) hfbd
@@ -1163,9 +1292,9 @@ theorem rammPropertyC_holds {k : ℝ} (hk : 0 < k) (hX : MeasurableSet X) {R : �
         hw₁L2.aestronglyMeasurable)),
     setIntegral_indicator hX, Set.inter_eq_right.mpr (hXbox (cgoFrame ξ)), hfw, smul_zero, mul_zero]
 
-/-- **Unconditional physical plane-wave far-field uniqueness (3D):** two bounded contrasts on
-`X`, both non-resonant at one `k > 0`, with equal plane-wave far-field patterns `A(ω; θ)` for all
-`θ, ω ∈ S²`, coincide. -/
+/-- **Physical plane-wave far-field uniqueness (3D), no Property C hypothesis:** two bounded
+contrasts on `X`, both non-resonant at one `k > 0` (an explicit hypothesis here), with equal
+plane-wave far-field patterns `A(ω; θ)` for all `θ, ω ∈ S²`, coincide. -/
 theorem planeWave_farField_uniqueness {k : ℝ} (hk : 0 < k) (hX : MeasurableSet X) {R : ℝ}
     (hR : 0 < R) (hXsub : X ⊆ Metric.closedBall (0 : R3) R) (η₁ η₂ : LInfR3 X)
     (hunit₁ : IsUnit (1 - helmholtzVolumeBilin k hX hR hXsub (lInfToSupportedL2 hX hR hXsub η₁)))
@@ -1179,8 +1308,8 @@ theorem planeWave_farField_uniqueness {k : ℝ} (hk : 0 < k) (hX : MeasurableSet
   planeWave_farField_uniqueness_of_propertyC hk.ne' hX hR hXsub η₁ η₂ hunit₁ hunit₂
     (rammPropertyC_holds hk hX hR hXsub η₁ η₂ hunit₁ hunit₂) hdata
 
-/-- **Physical plane-wave far fields determine the CGO data of the master theorem (3D),
-unconditionally** (no Property C hypothesis). -/
+/-- **Physical plane-wave far fields determine the CGO data of the master theorem (3D)**, with
+no Property C hypothesis (non-resonance `IsUnit (1 - G η)` of both contrasts is still assumed). -/
 theorem planeWave_farField_determines_cgo_data_uncond {k : ℝ} (hk : 0 < k)
     (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R) (hXsub : X ⊆ Metric.closedBall (0 : R3) R)
     (η₁ η₂ : LInfR3 X)
