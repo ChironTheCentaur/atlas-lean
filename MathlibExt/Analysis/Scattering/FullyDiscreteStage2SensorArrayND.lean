@@ -776,6 +776,11 @@ def finiteArrayOracleFreeReconND {d : ℕ} {ι : Type*} [Fintype ι]
 BOTH Stage 1 (`A_noisy` strictly inside `[φ₁, φ₂] × [θ₁, θ₂]`) AND Stage 2 (`F_meas` on
 `latticeCubeND d K_s`) take ONLY finite complex lookup tables — ZERO continuous function inputs,
 ZERO continuous integrals, ZERO measurability on data, ZERO `Ring.inverse`, ZERO `(α, S_H, ρ₀)`! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem finiteArray_oracleFree_patchMorozov_ND {d : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι]
     (hd : 3 ≤ d) (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R : ℝ}
     (hαr0 : 0 < α_r) (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R)
@@ -911,6 +916,11 @@ classical exterior PDE + `O(r⁻²)` far-field + outgoing Sommerfeld radiation),
 Stage-1 sampling, finite-cube Stage-2 sensor synthesis from `F_meas`, guaranteed logarithmic
 halting `t_stop ≤ t₀`, strict finite-dim membership in `V_{K(t_stop)}`, AND explicit numeric
 accuracy **`≤ 4 κ (1 + 20 κ) δ_gn`**! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem helmholtz3D_finiteArray_oracleFree_patchMorozov_recon {ι : Type*} [Fintype ι] [Nonempty ι]
     (k_v : ι → ℝ) (θ_v : ι → R3) (hθ : ∀ j, ‖θ_v j‖ = 1)
     {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3) (hY : ∀ j, MeasurableSet (Y j))
@@ -1019,6 +1029,11 @@ simultaneously certifies `Helmholtz3DPhysicalWavefieldCert`, finite halting `t_s
 finite-dim membership in `V_{K(t_stop)}`, and explicit numeric accuracy
 **`‖recon_stop - η_*‖ ≤ 4 κ (1 + 20 κ) δ_gn`** whenever `stage2LepskiiConstND 3 L β S_meas *
 ε_s^{2β/(2β+3)} ≤ δ_gn`! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem helmholtz3D_tripleAdaptive_finiteArray_recon {ι : Type*} [Fintype ι] [Nonempty ι]
     (k_v : ι → ℝ) (θ_v : ι → R3) (hθ : ∀ j, ‖θ_v j‖ = 1)
     {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3) (hY : ∀ j, MeasurableSet (Y j))
