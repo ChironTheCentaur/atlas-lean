@@ -175,6 +175,11 @@ def TwoStageDFTGaussNewtonBasin {d : ℕ} {ι : Type*} [Fintype ι] (hd : 3 ≤ 
 
 /-- Existence of a strictly positive Gauss–Newton basin `R_b > 0` and warm-start threshold
 `δ_warm > 0` for `TwoStageDFTGaussNewtonBasin` in every `d ≥ 3`. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem exists_twoStageDFTGaussNewtonBasin_ND {d : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι]
     (hd : 3 ≤ d) (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R L : ℝ} (hαr0 : 0 < α_r)
     (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R) (hRL : 2 * R < L) {X : Set (Rd d)}
@@ -205,6 +210,11 @@ multi-angle sensor array `[Fintype ι] [Nonempty ι]`:
   17) + zero-noise convergence;
 - **(E)** Sharp Mandache minimax optimality lower bound ruling out any Hölder reconstruction
   (Step 8). -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem closedForm_diffraction_tomography_complete_algorithmic_pipeline_ND
     {d : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] (hd : 3 ≤ d)
     (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R : ℝ}
@@ -409,6 +419,11 @@ def DynamicTwoStageDFTGaussNewtonTracking {m : ℕ} {S ι : Type*} [Fintype ι]
 /-- **Trajectory-Level Two-Stage 2D DFT → Banach Gauss–Newton Tracking Bridge:**
 every convergent trajectory `x(t) → ceq` with `ContinuousAt Φ ceq`, `‖Φ ceq‖ < M_η`, and
 `‖lInfToSupportedL2ND (Φ ceq)‖ < R_b / 2` satisfies `DynamicTwoStageDFTGaussNewtonTracking`. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem dynamicTwoStageDFTGaussNewtonTracking_of_tendsto {m : ℕ} {S ι : Type*}
     [Fintype ι] (hd : 3 ≤ m + 1) (k_v : ι → ℝ) (θ_v : ι → Rd (m + 1))
     {α_r R L : ℝ} (hαr0 : 0 < α_r) (hαrd : 2 * α_r < ((m + 1 : ℕ) : ℝ))
@@ -451,6 +466,11 @@ network `N` obeying Pillar #2's projected face criterion admits a unique positiv
 `ceq`, and whenever a continuous refractive-index coupling `Φ` puts `Φ(ceq)` strictly inside
 `‖Φ(ceq)‖ < M_η` and `‖lInfToSupportedL2ND (Φ(ceq))‖ < R_b / 2`, EVERY live trajectory `x(t)`
 converges to `ceq` AND enjoys `DynamicTwoStageDFTGaussNewtonTracking`! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem crnt_gac_to_twoStage_dft_gaussNewton_of_fup_ND {m : ℕ} {ι : Type*}
     [Fintype ι] [Nonempty ι] (hd : 3 ≤ m + 1)
     {X : Set (Rd (m + 1))} (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R)
@@ -501,6 +521,11 @@ theorem crnt_gac_to_twoStage_dft_gaussNewton_of_fup_ND {m : ℕ} {ι : Type*}
 Two-Stage 2D DFT → Banach Gauss–Newton):**
 couples Cohen's all-dimension Fractal Uncertainty Principle directly into
 `crnt_gac_to_twoStage_dft_gaussNewton_of_fup_ND` on every porous geometry `(X, Y)`. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem crnt_highDim_gac_to_twoStage_dft_gaussNewton_ND {m : ℕ} (hd : 3 ≤ m + 1)
     (ν : ℝ) (hν : 0 < ν) :
     ∃ (β C h₀ : ℝ), 0 < β ∧ 0 < C ∧ 0 < h₀ ∧ h₀ ≤ 1 / 100 ∧
@@ -582,6 +607,11 @@ Single machine-verified theorem under standard Lean axioms ONLY
    - Sharp Mandache minimax optimality lower bound ruling out any Hölder reconstruction.
 3. **(Live High-Dim CRNT × Cohen FUP × End-to-End Two-Stage 2D DFT → Banach Gauss–Newton
    Biochemical Trajectory Tracking):** `crnt_highDim_gac_to_twoStage_dft_gaussNewton_ND`. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem atlas_closedForm_nonlinear_diffraction_tomography_master_theorem
     -- Bridge 2 spectral / quasiconformal / disorder parameters
     {α_amo coupling : ℝ} (hα_amo : Irrational α_amo) (hc_amo : |coupling| = 1) (θ_amo : ℝ)
