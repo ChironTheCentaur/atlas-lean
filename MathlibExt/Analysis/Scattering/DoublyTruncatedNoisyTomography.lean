@@ -1052,6 +1052,11 @@ theorem helmholtz3D_doublyTruncated_noisy_optimal_rate (k : ℝ) (θ : R3) {X Y 
 Optimal-Rate Recovery:**
 Instantiates the optimal `O(δ)` linear-in-noise logarithmic-depth doubly-truncated recovery theorem
 directly onto `multiAngleHelmholtz3DSystem` with `multiAnglePapoulisGerchbergTruncCLM`. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem multiAngle_helmholtz3D_doublyTruncated_noisy_optimal_rate {ι : Type*} [Fintype ι]
     (k : ι → ℝ) (θ : ι → R3) {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3)
     (hY : ∀ j, MeasurableSet (Y j)) {R : ℝ} (hR : 0 < R)
@@ -1105,6 +1110,9 @@ theorem multiAngle_helmholtz3D_doublyTruncated_noisy_optimal_rate {ι : Type*} [
   exact exists_optimal_linear_rate_doublyTruncated_schedule S hκ hα0 hα1 hκ hρ0 hρ1 K
     (multiAnglePapoulisGerchbergTruncCLM hX Y hY) hleft hK hKM hKerr hη_sys
 
+-- Discharges `hnorm` itself on super-Ewald (FUP) masks, where it holds, so the deprecated
+-- carrier is used legitimately; the deprecation (atlas-lean PR #728) is about Ewald apertures.
+set_option linter.deprecated false in
 /-- **Zero-Abstract-Hypothesis Pillar #6B Cohen FUP + Multi-Angle 3D Helmholtz Doubly-Truncated
 Noisy Optimal-Rate Theorem:**
 Composes Pillar #6B Cohen FUP on the joint mask `⋂ j, Y j` directly into the logarithmic-depth

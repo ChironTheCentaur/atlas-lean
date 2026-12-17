@@ -24,15 +24,21 @@ diagonal: with `ε(s) = k²/s` the far-field sums themselves converge to `𝓕(1
    `‖farFieldSum - 𝓕(1_X η)(ξ/2π)‖ ≤ L⁴ k² ‖η‖² / (2πs - L k² ‖η‖) + e / k²`.
 3. `tendsto_farFieldSum_of_approx`: any families of far-field sums that approximate `t_η(·, k, s)`
    with an error `e(s) → 0` converge to `𝓕(1_X η)(ξ/2π)` as `s → ∞`.
-4. `physical_diffraction_tomography_farFieldDiagonal_3D` (passive bounded `η`, `k > 0`): there
-   are families `T(s), S(s), d(s), g(s)` of unit directions and weights whose far-field sums satisfy
-   the explicit bound `L⁴ k² ‖η‖² / (2πs - L k² ‖η‖) + 1/s` for every `s` above the threshold and
-   converge to `𝓕(1_X η)(ξ/2π)`.
+4. `exists_contrastDependent_farFieldSums_tendsto_fourier_3D` (passive bounded `η`, `k > 0`):
+   for each `η` there are families `T(s), S(s), d(s), g(s)` of unit directions and weights whose
+   far-field sums satisfy the explicit bound `L⁴ k² ‖η‖² / (2πs - L k² ‖η‖) + 1/s` for every
+   `s` above the threshold and converge to `𝓕(1_X η)(ξ/2π)`.
 
 ## Scope
 
-The directions and weights exist (Hilbert density, `NovikovHerglotzDensity3D`); no formula for
-them is given. The bound is explicit in `s`; the number of directions needed is not quantified.
+The directions and weights exist (Hilbert density, `NovikovHerglotzDensity3D`) and are chosen
+**after `η`**; no formula for them is given. This is **not** a closed-form reconstruction: with
+`η` known, one pair of directions and a constant weight already give the target exactly
+(`NovikovExplicitWeightsDecomposition3D.exists_exact_farFieldSum_of_uniqueness`). The statement
+therefore carries no more than uniqueness. The η-free (explicit,
+Jacobi–Anger) weights and the exact gap they leave (the Novikov correction term, Tier B) are in
+`NovikovExplicitWeightsDecomposition3D`. The bound is explicit in `s`; the number of directions
+needed is not quantified.
 -/
 
 @[expose] public section
@@ -144,13 +150,15 @@ theorem tendsto_farFieldSum_of_approx {k : ℝ} (hk : 0 < k) (hX : MeasurableSet
   exact norm_farFieldSum_sub_fourier_le hk hX hR hXsub η ξ hs hRL hsb (T s) (S s) (d s) (g s)
     (happrox s hs hsb)
 
-/-- **CLOSED-FORM PHYSICAL DIFFRACTION TOMOGRAPHY, DIAGONAL FAR-FIELD LIMIT (3D).** Passive
+/-- **CONTRAST-DEPENDENT FAR-FIELD SUMS CONVERGING TO `𝓕(1_X η)` (3D).** Not a closed-form
+reconstruction: the families `T, S, d, g` are quantified **after** `η` and may depend on it (see
+the module docstring: given `η`, the conclusion follows from uniqueness alone). Passive
 bounded `η ∈ L^∞(X)`, `k > 0`, box `L > 2R`. For every frequency `ξ` there are finite sets of unit
 directions `T(s), S(s)` and weights `d(s), g(s)` such that the far-field sums
 `(4π/k²) ∑_{i ∈ T(s)} ∑_{j ∈ S(s)} d_i(s) g_j(s) A(-θ'_i; θ_j)` of the measured plane-wave far
 fields are within `L⁴ k² ‖η‖² / (2πs - L k² ‖η‖) + 1/s` of `𝓕(1_X η)(ξ/2π)` for every `s` above
 the Novikov threshold, and converge to it as `s → ∞`. -/
-theorem physical_diffraction_tomography_farFieldDiagonal_3D {k : ℝ} (hk : 0 < k)
+theorem exists_contrastDependent_farFieldSums_tendsto_fourier_3D {k : ℝ} (hk : 0 < k)
     (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R) (hXsub : X ⊆ closedBall (0 : R3) R) {L : ℝ}
     (hL : 0 < L) (hRL : 2 * R < L) (η : LInfR3 X) (hp : IsPassive η) (ξ : R3) :
     ∃ (T S : ℝ → Finset (sphere (0 : R3) 1)) (d g : ℝ → sphere (0 : R3) 1 → ℂ),
@@ -168,8 +176,9 @@ theorem physical_diffraction_tomography_farFieldDiagonal_3D {k : ℝ} (hk : 0 < 
         k ^ 2 / s := by
     intro s
     by_cases hgood : 0 < s ∧ L * k ^ 2 * ‖η‖ / (2 * Real.pi) < s
-    · obtain ⟨T, S, d, g, h⟩ := physical_diffraction_tomography_farFieldLimit_3D hk hX hR hXsub
-        hL hRL η hp ξ hgood.1 hgood.2 (div_pos hk2 hgood.1)
+    · obtain ⟨T, S, d, g, h⟩ :=
+        exists_contrastDependent_farFieldSum_approx_cgoTransform_3D hk hX hR hXsub hL hRL η hp
+          ξ hgood.1 hgood.2 (div_pos hk2 hgood.1)
       exact ⟨T, S, d, g, fun _ _ => h.le⟩
     · exact ⟨∅, ∅, 0, 0, fun hs hsb => absurd ⟨hs, hsb⟩ hgood⟩
   choose T S d g hTS using key
