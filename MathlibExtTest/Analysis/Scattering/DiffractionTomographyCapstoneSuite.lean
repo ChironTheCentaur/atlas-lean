@@ -36,10 +36,10 @@ reconstruction on `S² × S²` (#805), explicit resolvent bound and explicit noi
 noisy complex-wave pairings (#809), limited-aperture uniqueness (#810), uniform resonance-free
 band (#795), physical box duality for bounded and `L²` contrasts (#784), damped and real-`k`
 non-resonance for passive media (#785), and plane-wave uniqueness from Property C (#783) with
-its passive corollary (#750). Added with the version-2 master closure: the master closures
-(#817 and version 2), the explicit noise threshold (#814), data-only reconstruction for active
-and `L²` contrasts (#818), limited-aperture data-only reconstruction (#812), and the uniform noisy
-pairings and face tails (#811).
+its passive corollary (#750). Added with the version-2 master closure: both master closures
+(#817 and version 2) and every theorem they cite, the explicit noise threshold (#814),
+data-only reconstruction for active and `L²` contrasts (#818), limited-aperture data-only
+reconstruction (#812), and the uniform noisy pairings and face tails (#811).
 -/
 
 @[expose] public section
@@ -100,7 +100,13 @@ theorem capstoneSuite :
     type_of% @NoisyFacePairBounds3D.norm_noisyPair_uniformCut_sub_cwPair_le ∧
     type_of% @NoisyFacePairBounds3D.tendsto_uniformPairBound ∧
     type_of% @NoisyFacePairBounds3D.norm_faceIntegral_tail_le ∧
-    type_of% @NoisyFacePairBounds3D.tendsto_faceTailBound :=
+    type_of% @NoisyFacePairBounds3D.tendsto_faceTailBound ∧
+    type_of% @ForwardFieldGenericFrequencyL23DND.planeWave_farField_uniqueness_generic_L2 ∧
+    type_of% @ForwardFieldUniformBandL23DND.exists_uniform_resonanceFree_band ∧
+    type_of% @PhysicalFieldRegularity3D.farField_cgo_eq_neg_inv_fourPi_boxBoundaryFlux_3D_physical ∧
+    type_of% @PhysicalFieldRegularityL23D.farField_cgo_eq_neg_inv_fourPi_boxBoundaryFlux_3D_L2 ∧
+    type_of%
+      @PassiveDampedNonResonance3DND.isUnit_one_sub_dampedHelmholtzVolumeBilin3D_of_passive :=
   ⟨@PhysicalFarFieldMasterTheorem.physical_master_theorem,
     @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_helmholtz,
     @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_bounded,
@@ -139,7 +145,12 @@ theorem capstoneSuite :
     @NoisyFacePairBounds3D.norm_noisyPair_uniformCut_sub_cwPair_le,
     @NoisyFacePairBounds3D.tendsto_uniformPairBound,
     @NoisyFacePairBounds3D.norm_faceIntegral_tail_le,
-    @NoisyFacePairBounds3D.tendsto_faceTailBound⟩
+    @NoisyFacePairBounds3D.tendsto_faceTailBound,
+    @ForwardFieldGenericFrequencyL23DND.planeWave_farField_uniqueness_generic_L2,
+    @ForwardFieldUniformBandL23DND.exists_uniform_resonanceFree_band,
+    @PhysicalFieldRegularity3D.farField_cgo_eq_neg_inv_fourPi_boxBoundaryFlux_3D_physical,
+    @PhysicalFieldRegularityL23D.farField_cgo_eq_neg_inv_fourPi_boxBoundaryFlux_3D_L2,
+    @PassiveDampedNonResonance3DND.isUnit_one_sub_dampedHelmholtzVolumeBilin3D_of_passive⟩
 
 /--
 info: 'MathlibExtTest.Analysis.Scattering.DiffractionTomographyCapstoneSuite.capstoneSuite' depends on axioms: [propext,
@@ -198,6 +209,11 @@ example : True := by
   have _h37 := @NoisyFacePairBounds3D.tendsto_uniformPairBound
   have _h38 := @NoisyFacePairBounds3D.norm_faceIntegral_tail_le
   have _h39 := @NoisyFacePairBounds3D.tendsto_faceTailBound
+  have _h40 := @ForwardFieldGenericFrequencyL23DND.planeWave_farField_uniqueness_generic_L2
+  have _h41 := @ForwardFieldUniformBandL23DND.exists_uniform_resonanceFree_band
+  have _h42 := @PhysicalFieldRegularity3D.farField_cgo_eq_neg_inv_fourPi_boxBoundaryFlux_3D_physical
+  have _h43 := @PhysicalFieldRegularityL23D.farField_cgo_eq_neg_inv_fourPi_boxBoundaryFlux_3D_L2
+  have _h44 := @PassiveDampedNonResonance3DND.isUnit_one_sub_dampedHelmholtzVolumeBilin3D_of_passive
   trivial
 
 /-! ### Control: the probe fires on the deprecated `hnorm` master theorem -/
