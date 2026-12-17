@@ -242,6 +242,11 @@ simultaneously certifies:
 2. Literal 3D outgoing Helmholtz PDE `Helmholtz3DPhysicalWavefieldCert` +
    `Helmholtz3DSpatialArrayTripleAdaptiveGuarantee` (`≤ 4 κ (1 + 20 κ) δ_gn`) on a
    regularity-independent basin `R_b3 > 0`! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem spatialArray_grand_package {d : ℕ} (hd : 3 ≤ d) {Rd_rad Ld : ℝ}
     (hRd : 0 < Rd_rad) (hRLd : 2 * Rd_rad < Ld)
     {ι3 : Type*} [Fintype ι3] [Nonempty ι3] (k3 : ι3 → ℝ) (θ3 : ι3 → R3)
@@ -612,6 +617,11 @@ Single machine-verified theorem under standard Lean axioms ONLY
 5. **(V) NEW Pillar #2 Beyond-Born High-Dim CRNT Biochemical Tracking (`ZERO Born smallness`!):**
    tracks arbitrarily strong non-resonant complex-balanced CRNT biochemical equilibria via
    all-time CGO observability + beyond-Born DBIM! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem atlas_beyondBorn_spatialArray_grand_master_capstone
     -- Bridge 2 spectral / quasiconformal / disorder parameters
     {α_amo coupling : ℝ} (hα_amo : Irrational α_amo) (hc_amo : |coupling| = 1) (θ_amo : ℝ)
