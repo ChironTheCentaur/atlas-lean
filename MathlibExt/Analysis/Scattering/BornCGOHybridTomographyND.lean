@@ -1117,6 +1117,11 @@ def IsInBornRegimeND {d : ℕ} {ι : Type*} [Fintype ι] (k : ι → ℝ) {α_r 
 
 /-- **Exact Closed-Form Recovery & Optimal `O(δ)` Linear Noisy Stability for Multi-Angle `d`-Dim
 Riesz–Helmholtz Tomography (`∀ d ≥ 1`, `0 < α_r < d / 2`):** -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem multiAngle_rieszND_exact_and_noisy_optimal_rate {d : ℕ} {ι : Type*} [Fintype ι]
     (hd : 1 ≤ d) (k : ι → ℝ) (θ : ι → Rd d) {α_r R : ℝ} (hαr0 : 0 < α_r)
     (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R) {X : Set (Rd d)} (hX : MeasurableSet X)
@@ -1190,6 +1195,11 @@ section HybridOverlapAndTwoRegimeND
 For EVERY contrast `η ∈ L^∞(X)` inside `IsInBornRegimeND`, the multi-angle FUP Inverse Born Series
 and the high-`s` `d`-dim Faddeev–Hähner CGO scattering transform recover the exact same contrast in
 `L²(ℝᵈ)` and Fourier space! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem born_cgo_exact_fourier_agreement_ND {d : ℕ} {ι : Type*} [Fintype ι] (hd : 3 ≤ d)
     (k : ι → ℝ) (θ : ι → Rd d) {α_r R : ℝ} (hαr0 : 0 < α_r) (hαrd : 2 * α_r < (d : ℝ))
     (hR : 0 < R) {X : Set (Rd d)} (hX : MeasurableSet X) (Y : ι → Set (Rd d))
@@ -1233,6 +1243,11 @@ theorem born_cgo_exact_fourier_agreement_ND {d : ℕ} {ι : Type*} [Fintype ι] 
 On the Born–FUP overlap ball, the finite doubly-truncated Born estimator (`O(δ_B)`) and the finite
 bandlimited `d`-dim CGO estimator (`O(δ_C^{2α_s/(2α_s+d)})`) agree in `L²(ℝᵈ)` up to the sum of
 their optimal rates! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem born_cgo_noisy_overlap_direct_consistency_ND {d : ℕ} {ι : Type*} [Fintype ι] (hd : 3 ≤ d)
     (k : ι → ℝ) (θ : ι → Rd d) {α_r R : ℝ} (hαr0 : 0 < α_r) (hαrd : 2 * α_r < (d : ℝ))
     (hR : 0 < R) {X : Set (Rd d)} (hX : MeasurableSet X) (Y : ι → Set (Rd d))
@@ -1307,6 +1322,11 @@ theorem born_cgo_noisy_overlap_direct_consistency_ND {d : ℕ} {ι : Type*} [Fin
 On the Born–FUP overlap ball, the finite doubly-truncated Born estimator (`O(δ_B)`) and the
 double-log-depth bandlimited `d`-dim CGO estimator under exponentially-amplified exterior noise
 (`O((log(1/δ_C))^{-(2α_s/(2α_s+d))})`) agree in `L²(ℝᵈ)` up to the sum of both rates! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem born_cgo_noisy_overlap_alessandrini_consistency_ND {d : ℕ} {ι : Type*} [Fintype ι]
     (hd : 3 ≤ d) (k : ι → ℝ) (θ : ι → Rd d) {α_r R : ℝ} (hαr0 : 0 < α_r)
     (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R) {X : Set (Rd d)} (hX : MeasurableSet X)
@@ -1381,6 +1401,11 @@ theorem born_cgo_noisy_overlap_alessandrini_consistency_ND {d : ℕ} {ι : Type*
             (Real.log (1 / δ_C)) ^ (-(2 * α_s / (2 * α_s + (d : ℝ)))) := add_le_add hB hC
 
 /-- **Joint Born & Global CGO Uniqueness on `L^∞(X ⊂ ℝᵈ)` (`∀ d ≥ 3`):** -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem born_cgo_joint_uniqueness_ND {d : ℕ} {ι : Type*} [Fintype ι] (hd : 3 ≤ d)
     (k : ι → ℝ) (θ : ι → Rd d) {α_r R : ℝ} (hαr0 : 0 < α_r) (hαrd : 2 * α_r < (d : ℝ))
     (hR : 0 < R) {X : Set (Rd d)} (hX : MeasurableSet X) (Y : ι → Set (Rd d))
@@ -1415,6 +1440,11 @@ theorem born_cgo_joint_uniqueness_ND {d : ℕ} {ι : Type*} [Fintype ι] (hd : 3
 (`∀ d ≥ 3`):** covers EVERY bounded contrast `η ∈ L^∞(X)` (`‖η‖ ∈ [0, ∞)` completely unrestricted)
 with universal global CGO recovery, Sylvester–Uhlmann uniqueness, Alessandrini Fourier stability,
 and exact regime dichotomy between optimal-linear Born–FUP overlap and beyond-Born CGO! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem global_two_regime_closedForm_ND_tomography {d : ℕ} {ι : Type*} [Fintype ι] (hd : 3 ≤ d)
     (k : ι → ℝ) (θ : ι → Rd d) {α_r R : ℝ} (hαr0 : 0 < α_r) (hαrd : 2 * α_r < (d : ℝ))
     (hR : 0 < R) {X : Set (Rd d)} (hX : MeasurableSet X) (Y : ι → Set (Rd d))
@@ -1652,6 +1682,9 @@ private theorem exists_scale_below_and_above_ND {M u τ B : ℝ} (hM : 0 < M) (h
   · have h2 : M * ((max B τ + 1) / (M * u) * u) = max B τ + 1 := by field_simp [hM.ne', hu.ne']
     linarith
 
+-- Discharges `hnorm` itself on super-Ewald (FUP) masks, where it holds, so the deprecated
+-- carrier is used legitimately; the deprecation (atlas-lean PR #728) is about Ewald apertures.
+set_option linter.deprecated false in
 /-- **Constructive Smooth `C_c^∞(B_r ⊂ ℝᵈ)` Two-View Super-Ewald Regime-Separation Pair
 (`∀ d ≥ 3`):** on the exact same positive-volume `d`-dim porous ball `X = closedBall 0 r ⊂ [-1,1]ᵈ`,
 produces TWO nonzero smooth `H^{α_s}(ℝᵈ)` contrasts `(η_weak, η_strong)` such that `η_weak` lies
@@ -1779,6 +1812,11 @@ For EVERY spatial dimension `d ≥ 3`, simultaneously certifies under standard L
    `(η_weak, η_strong)` beyond ANY prescribed Born-violation threshold `B > 0`;
 4. Impossibility of ANY polynomial Hölder rate `O(δ^γ)` on `C_c^∞(B_R)` physical `S^{d-1} × S^{d-1}`
    far-field data (Mandache optimality of the logarithmic CGO rate in every dimension `d ≥ 3`). -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem global_hybrid_closedForm_ND_tomography_capstone {d : ℕ} {ι : Type*} [Fintype ι]
     (hd : 3 ≤ d) (k : ι → ℝ) (θ : ι → Rd d) {α_r R : ℝ} (hαr0 : 0 < α_r)
     (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R) {X : Set (Rd d)} (hX : MeasurableSet X)
