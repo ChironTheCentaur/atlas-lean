@@ -1186,6 +1186,11 @@ scatterer `X ⊆ closedBall 0 R` (`L > 2 R`), and EVERY non-empty real detector 
    no reconstruction operator can achieve Hölder stability `C δ^γ` (`γ > 0`).
 3. **(Sub-Born FUP Super-Resolution — Doubly-Exponential `O((1/2)^{2^n - 1})` Gauss–Newton &
    Optimal Linear `O(δ)` Noise Floor):** concrete all-`d ≥ 3` Riesz–Helmholtz quadratic solver. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem limited_aperture_global_nonlinear_tomography_capstone_ND {d : ℕ} {ι : Type*} [Fintype ι]
     (hd : 3 ≤ d) (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R : ℝ} (hαr0 : 0 < α_r)
     (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R) {X : Set (Rd d)} (hX : MeasurableSet X)
