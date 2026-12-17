@@ -27,8 +27,8 @@ smallness threshold the forward operator is a Neumann-series contraction).
 * **`physical_diffraction_tomography_3D_generic_L2`**: clauses 0-5 for arbitrary `L²` contrasts:
   (0) the real resonant frequencies of every `η` are countable; (1) unique total field solving the
   Helmholtz equation in the distributional sense, (2) plane-wave uniqueness and (3) equality of the
-  `L²` CGO scattering transforms, each at non-resonant `k`; (4) closed-form Fourier inversion
-  with an `O(1/s)` rate; (5) stable Born branch on a visible model class.
+  `L²` CGO scattering transforms, each at non-resonant `k`; (4) Fourier limit of the
+  (η-built) CGO transform with an `O(1/s)` rate; (5) stable Born branch on a visible model class.
 * `physical_born_branch_voxelClass_generic`, `physical_born_branch_voxelClass_of_ewald_generic`:
   clause 5 on voxel classes with margin `(2/π)³`, without passivity.
 * `physical_planeWave_uniqueness_3D_band_L2`: multi-frequency form of clauses 2-3 with no hypothesis
@@ -181,7 +181,7 @@ theorem physical_diffraction_tomography_3D_generic_L2 {k : ℝ} (hk : 0 < k)
       SamePlaneWaveDataL2 k hX hR hXsub η₁ η₂ → ∀ (ξ : R3) (s : ℝ),
         cgoScatteringTransformL2 hX hR k (η₁ : L2R 3) ξ s hRL =
           cgoScatteringTransformL2 hX hR k (η₂ : L2R 3) ξ s hRL) ∧
-    -- 4. Closed-form Fourier inversion with an O(1/s) rate
+    -- 4. Fourier limit of the (η-built) CGO transform with an O(1/s) rate
     (∀ (η : SupportedL2 X hX) (ξ : R3),
       Tendsto (fun s : ℝ =>
           ((k ^ 2 : ℝ) : ℂ)⁻¹ * cgoScatteringTransformL2 hX hR k (η : L2R 3) ξ s hRL)
