@@ -9,7 +9,7 @@ public import MathlibExt.Analysis.Scattering.NovikovKernelL2ProductForm3D
 public import MathlibExt.Analysis.Scattering.NovikovExplicitWeightsDecomposition3D
 
 /-!
-# Novikov's `h`-equation in complex-wave pairings, with unique solvability (NB-3d)
+# A Novikov-type `h`-equation in complex-wave pairings, with unique solvability (NB-3d)
 
 Let `η ∈ L^∞(X)`, `X ⊆ B̄(0, R)`, with `1 - G₀ η` invertible, `U₀` the physical forward map,
 and `V` the solution of Novikov's volume equation `V = e^{iζ·x} + Q_ζ(η U₀ V)`
@@ -34,8 +34,10 @@ waves are exponentials `e^{ℓᵢ,ξ(x)} = e^{iμᵢ(ξ)·x}` with `μᵢ(ξ) = 
   `∫_X ū Q_ζ(η F) = Σᵢ ∫ K_i(ξ) ⟨u, e^{iμᵢ(ξ)·}⟩ (k² ∫_X e^{-iμᵢ(ξ)·y} η F) dξ`.
 * `wavePair_eq_of_novikovEq`: **the pairing equation**: for the Novikov solution and every `μ'`,
   `wavePair μ' V = cwPair μ' ζ + Σᵢ ∫ K_i(ξ) cwPair μ' μᵢ(ξ) · k² wavePair (-μᵢ(ξ)) V dξ`.
-* `HEquation`: Novikov's `h`-equation for an unknown `h : Fin 6 → ℝ² → ℂ` with coefficients given
-  as functions (`A₀`, `B`), and `GrowthClass` (`|h i ξ| ≤ C e^{R t(ξ)}` a.e., measurable).
+* `HEquation`: the `h`-equation (Novikov-type; not math-ph/0505033 eq. (2.20), which lives on
+  the real sphere with a step-function kernel) for an unknown `h : Fin 6 → ℝ² → ℂ` with
+  coefficients given as functions (`A₀`, `B`), and `GrowthClass` (`|h i ξ| ≤ C e^{R t(ξ)}` a.e.,
+  measurable).
 * `hEquation_hSol`: `hSol i ξ = wavePair (-μᵢ(ξ)) V` solves the `h`-equation whose coefficients are
   the complex-wave pairings, and lies in the growth class.
 * `hSol_unique`: **unique solvability**: every solution in the growth class equals `hSol` a.e.
@@ -487,15 +489,15 @@ theorem faceK_integrable {k : ℝ} (hk : 0 < k) (h : FaddeevAdmissible ζ b c) {
 
 end Kernel
 
-/-! ### Section 5: the pairing equation and Novikov's `h`-equation -/
+/-! ### Section 5: the pairing equation and the Novikov-type `h`-equation -/
 
 section HEquation
 
 variable {R : ℝ} {ζ : ComplexVec3} {b : OrthonormalBasis (Fin 3) ℝ R3} {c : ℝ}
 
-/-- **Novikov's `h`-equation** for an unknown `h : Fin 6 → ℝ² → ℂ` (`h i ξ` stands for the pairing
-of the unknown field with the face wave `e^{-iμᵢ(ξ)·}`), with densities `K`, free term `A₀` and
-coefficients `B`, all given as functions:
+/-- **The Novikov-type `h`-equation** for an unknown `h : Fin 6 → ℝ² → ℂ` (`h i ξ` stands for
+the pairing of the unknown field with the face wave `e^{-iμᵢ(ξ)·}`), with densities `K`, free term
+`A₀` and coefficients `B`, all given as functions:
 `h j ξ' = A₀ j ξ' + Σᵢ ∫ K i ξ · B j ξ' i ξ · k² h i ξ dξ` for every `j` and a.e. `ξ'`. -/
 def HEquation (k : ℝ) (K A₀ : Fin 6 → R2 → ℂ) (B : Fin 6 → R2 → Fin 6 → R2 → ℂ)
     (h : Fin 6 → R2 → ℂ) : Prop :=

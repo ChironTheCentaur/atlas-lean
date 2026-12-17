@@ -30,16 +30,25 @@ reconstruction map that takes **only** `A` as input.
   **Its type mentions no contrast and no domain `X`**: inputs are `(k, R, L, a, χ)`, the data `A`,
   `ξ₀` and `s`.
 * `dataReconstruction k R hL a χ A ξ₀ = lim_{s → ∞} dataCGO k R hL a χ A ξ₀ s`.
+* `dataReconstruction_congr`: the map reads `A` only at pairs of **unit** vectors, so it is a
+  function of the restriction of `A` to `S² × S²` (`qDir_unit`).
 
 ## Main results
 
 * `dataCGO_eq`: for passive bounded `η` and `s` above `L k² ‖η‖ / 2π`,
   `dataCGO … (farFieldData η) ξ₀ s = (k²)⁻¹ t_η(ξ₀, k, s)`.
 * `norm_dataCGO_sub_fourier_le`: `‖dataCGO … - 𝓕(1_X η)(ξ₀/2π)‖ ≤ L⁴ k² ‖η‖² / (2πs - L k² ‖η‖)`.
+  The rate is in `s` only, for exact data: the threshold and the constant involve `‖η‖_∞` (the
+  bound is increasing in `‖η‖`, so an a-priori bound `M ≥ ‖η‖` may replace it above `M`'s
+  threshold), and the inner limits (`N → ∞` in `dataPair`, the continuation of `A` to complex
+  directions, which is exponentially unstable) carry no rate.
 * `physical_diffraction_tomography_dataOnly_3D`: **for every passive `η ∈ L^∞(X)`, `X ⊆ B̄(0, R)`,
   and every `ξ₀`, `dataReconstruction k R hL a χ (farFieldData η) ξ₀ = 𝓕(1_X η)(ξ₀/2π)`**, and the
   `s`-family converges with that rate. The parameters `(L, a, r, χ)` are fixed before `η`
   (any cutoff with the stated support conditions); none of them depends on `η`.
+* `physical_diffraction_tomography_dataOnly_sphere_3D`: the same identity for **every**
+  `A : ℝ³ → ℝ³ → ℂ` that agrees with the far-field pattern of `η` on `S² × S²`, i.e. the
+  reconstruction is a function of the measurable data alone.
 
 ## Scope
 
@@ -48,8 +57,15 @@ The reconstruction map is a definite function of the data, but not an algorithm:
 solvable in the growth class above the threshold, the value does not depend on the choice. Noise is
 not treated: the data are exact far fields of a passive bounded contrast. The class is passive
 `L^∞` contrasts supported in a known ball, at one fixed `k > 0`. This formalizes Novikov's
-data-only route (Novikov 2005, math-ph/0505033, eq. (2.20) in a different normalisation, with
-Hähner's periodic Faddeev operator here); it is not new mathematics.
+data-only route in a variant of our own: the strategy (a linear integral equation, with
+coefficients read off the far field, for a Faddeev-type amplitude, then `|Im ζ| → ∞`) is
+Novikov's, but the equation here is not Novikov 2005 (math-ph/0505033) eq. (2.20). That equation
+lives on the real sphere `S²_{√E}` with a step-function kernel and the 2005 reconstruction is
+approximate as `E → ∞`; ours lives on six cube faces `× ℝ²`, with the face densities of Hähner's
+periodic `G_ζ - Φ_k` as kernel, complex-direction coefficients, and is exact at fixed `k`. The
+result (exact reconstruction of `𝓕(1_X η)` at one fixed energy from far-field data) is known; it
+is not new mathematics. Normalisation: `𝓕(1_X η)(ξ₀/2π) = ∫ e^{-iξ₀·x} η(x) dx`, which is
+`(2π)³ v̂(-ξ₀)` in Novikov's convention `v̂(p) = (2π)⁻³ ∫ e^{ipx} v(x) dx`.
 -/
 
 @[expose] public section
@@ -354,8 +370,9 @@ theorem tendsto_rate (L k e : ℝ) :
   exact (tendsto_const_nhds (x := L ^ 4 * k ^ 2 * e ^ 2)).div_atTop h1
 
 /-- **PHYSICAL DIFFRACTION TOMOGRAPHY IN 3D FROM FAR-FIELD DATA ONLY.** Fix `k > 0`, a radius
-`R > 0`, a box `L > 4R`, and a cutoff `χ` (smooth, supported in `B(0, r)`, `r < L/2`, equal to `1`
-on `(-a, a)³`, `a > 2R`); none of them depends on the contrast. Then for **every** measurable
+`R > 0`, a box `L`, and a cutoff `χ` (smooth, supported in `B(0, r)`, `r < L/2`, equal to `1`
+on `(-a, a)³`, `a > 2R`); none of them depends on the contrast. (Since `(-a, a)³ ⊆ B(0, r)`,
+these force `L > 2√3 a > 4√3 R`; the hypothesis `4R < L` is implied.) Then for **every** measurable
 `X ⊆ B̄(0, R)`, every passive `η ∈ L^∞(X)` and every `ξ₀ ∈ ℝ³`:
 
 1. `dataCGO k R hL a χ A_η ξ₀ s → 𝓕(1_X η)(ξ₀/2π)` as `s → ∞`, where `A_η = farFieldData η` is
@@ -364,7 +381,9 @@ on `(-a, a)³`, `a > 2R`); none of them depends on the contrast. Then for **ever
 2. `dataReconstruction k R hL a χ A_η ξ₀ = 𝓕(1_X η)(ξ₀/2π)`.
 
 `dataCGO` and `dataReconstruction` take the far-field pattern `A : ℝ³ → ℝ³ → ℂ` as their only
-contrast-related input. -/
+contrast-related input, and read it only on `S² × S²`
+(`physical_diffraction_tomography_dataOnly_sphere_3D`). The rate in 1. is in `s` only, for exact
+data; its threshold and constant involve `‖η‖_∞` (an a-priori bound may replace it). -/
 theorem physical_diffraction_tomography_dataOnly_3D {k : ℝ} (hk : 0 < k) (hR : 0 < R) {L : ℝ}
     (hL : 0 < L) (hRL : 4 * R < L) {r : ℝ} (hr : 0 < r) (hrL : r < L / 2) {χ : R3 → ℂ}
     (hχ : ContDiff ℝ (↑(⊤ : ℕ∞)) χ) (hχc : HasCompactSupport χ) (hχs : tsupport χ ⊆ ball 0 r)
@@ -395,5 +414,88 @@ theorem physical_diffraction_tomography_dataOnly_3D {k : ℝ} (hk : 0 < k) (hR :
   exact ⟨hlim, hrate, hlim.limUnder_eq⟩
 
 end Capstone
+
+/-! ### Section 4: the map reads the data only on `S² × S²` -/
+
+section Sphere
+
+/-- Every quadrature direction is a unit vector. -/
+theorem qDir_unit {k : ℝ} (hk : 0 < k) {μ : ComplexVec3} (hμ : cdot μ μ = (k : ℂ) ^ 2)
+    (N j : ℕ) : ‖qDir k μ N j‖ = 1 := by
+  unfold qDir
+  split_ifs with him
+  · have h := norm_re_sq_sub_norm_im_sq hμ
+    rw [him, norm_zero] at h
+    have hre : ‖μ.re‖ = k := by
+      have := norm_nonneg μ.re
+      nlinarith [sq_nonneg (‖μ.re‖ - k), sq_nonneg (‖μ.re‖ + k)]
+    rw [norm_smul, hre, Real.norm_eq_abs, abs_inv, abs_of_pos hk, inv_mul_cancel₀ hk.ne']
+  · exact norm_quadDir hk hμ him (2 * N + 1) j
+
+theorem dataSum_congr {k : ℝ} (hk : 0 < k) {A A' : R3 → R3 → ℂ}
+    (hA : ∀ ω θ : R3, ‖ω‖ = 1 → ‖θ‖ = 1 → A ω θ = A' ω θ)
+    {μ' μ : ComplexVec3} (hμ' : cdot μ' μ' = (k : ℂ) ^ 2) (hμ : cdot μ μ = (k : ℂ) ^ 2)
+    (N : ℕ) : dataSum k μ' μ N A = dataSum k μ' μ N A' := by
+  unfold dataSum
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  rw [hA _ _ (by rw [norm_neg]; exact qDir_unit hk hμ' N i) (qDir_unit hk hμ N j)]
+
+theorem dataPair_congr {k : ℝ} (hk : 0 < k) {A A' : R3 → R3 → ℂ}
+    (hA : ∀ ω θ : R3, ‖ω‖ = 1 → ‖θ‖ = 1 → A ω θ = A' ω θ)
+    {μ' μ : ComplexVec3} (hμ' : cdot μ' μ' = (k : ℂ) ^ 2) (hμ : cdot μ μ = (k : ℂ) ^ 2) :
+    dataPair k A μ' μ = dataPair k A' μ' μ := by
+  unfold dataPair
+  congr 2
+  funext N
+  exact dataSum_congr hk hA hμ' hμ N
+
+theorem dataCGO_congr {k R : ℝ} (hk : 0 < k) {L : ℝ} (hL : 0 < L) (a : ℝ) (χ : R3 → ℂ)
+    {A A' : R3 → R3 → ℂ} (hA : ∀ ω θ : R3, ‖ω‖ = 1 → ‖θ‖ = 1 → A ω θ = A' ω θ)
+    (ξ₀ : R3) (s : ℝ) : dataCGO k R hL a χ A ξ₀ s = dataCGO k R hL a χ A' ξ₀ s := by
+  by_cases hs : 0 < s
+  · have h1 : dataA₀ k A (cgoVec2 ξ₀ k s) = dataA₀ k A' (cgoVec2 ξ₀ k s) :=
+      funext fun j => funext fun ξ' =>
+        dataPair_congr hk hA (cdot_negVec_faceVec k _ ξ') (cdot_cgoVec2_self ξ₀ k s)
+    have h2 : dataB k A = dataB k A' :=
+      funext fun j => funext fun ξ' => funext fun i => funext fun ξ =>
+        dataPair_congr hk hA (cdot_negVec_faceVec k _ ξ') (cdot_faceVec_self k _ ξ)
+    have h3 := dataPair_congr hk hA (cdot_cgoVec1Neg_self ξ₀ k s) (cdot_cgoVec2_self ξ₀ k s)
+    have h4 : (fun i ξ => dataPair k A (cgoVec1Neg ξ₀ k s) (faceVec k (faceIso i) ξ)) =
+        (fun i ξ => dataPair k A' (cgoVec1Neg ξ₀ k s) (faceVec k (faceIso i) ξ)) :=
+      funext fun i => funext fun ξ =>
+        dataPair_congr hk hA (cdot_cgoVec1Neg_self ξ₀ k s) (cdot_faceVec_self k _ ξ)
+    rw [dataCGO, dataCGO, dite_eq_left_of_eq_true (eq_true hs),
+      dite_eq_left_of_eq_true (eq_true hs), h1, h2, h3, h4]
+  · rw [dataCGO, dataCGO, dite_eq_right_of_eq_false (eq_false hs),
+      dite_eq_right_of_eq_false (eq_false hs)]
+
+/-- **The reconstruction is a function of the data on `S² × S²`.** -/
+theorem dataReconstruction_congr {k R : ℝ} (hk : 0 < k) {L : ℝ} (hL : 0 < L) (a : ℝ)
+    (χ : R3 → ℂ) {A A' : R3 → R3 → ℂ}
+    (hA : ∀ ω θ : R3, ‖ω‖ = 1 → ‖θ‖ = 1 → A ω θ = A' ω θ) (ξ₀ : R3) :
+    dataReconstruction k R hL a χ A ξ₀ = dataReconstruction k R hL a χ A' ξ₀ := by
+  have h : dataCGO k R hL a χ A ξ₀ = dataCGO k R hL a χ A' ξ₀ :=
+    funext fun s => dataCGO_congr hk hL a χ hA ξ₀ s
+  unfold dataReconstruction
+  rw [h]
+
+/-- **Reconstruction from the measurable data.** For every `A : ℝ³ → ℝ³ → ℂ` that agrees with the
+far-field pattern of a passive `η ∈ L^∞(X)` on `S² × S²` (no other values of `A` are used),
+`dataReconstruction k R hL a χ A ξ₀ = 𝓕(1_X η)(ξ₀/2π)`. -/
+theorem physical_diffraction_tomography_dataOnly_sphere_3D {R k : ℝ} (hk : 0 < k) (hR : 0 < R)
+    {L : ℝ} (hL : 0 < L) (hRL : 4 * R < L) {r : ℝ} (hr : 0 < r) (hrL : r < L / 2)
+    {χ : R3 → ℂ} (hχ : ContDiff ℝ (↑(⊤ : ℕ∞)) χ) (hχc : HasCompactSupport χ)
+    (hχs : tsupport χ ⊆ ball 0 r) {a : ℝ} (hχa : ∀ y ∈ openCube a, χ y = 1) (hRa : 2 * R < a)
+    (hX : MeasurableSet X) (hXsub : X ⊆ closedBall (0 : R3) R) (η : LInfR3 X)
+    (hp : IsPassive η) (A : R3 → R3 → ℂ)
+    (hA : ∀ ω θ : R3, ‖ω‖ = 1 → ‖θ‖ = 1 → A ω θ = farFieldData k hX hR hXsub η ω θ)
+    (ξ₀ : R3) :
+    dataReconstruction k R hL a χ A ξ₀ =
+      FourierTransform.fourier (contrastExt X η) ((2 * Real.pi)⁻¹ • ξ₀) := by
+  rw [dataReconstruction_congr hk hL a χ hA ξ₀]
+  exact (physical_diffraction_tomography_dataOnly_3D hk hR hL hRL hr hrL hχ hχc hχs hχa hRa hX
+    hXsub η hp ξ₀).2.2
+
+end Sphere
 
 end MathlibExt.Analysis.Scattering.NovikovDataOnlyReconstruction3D
