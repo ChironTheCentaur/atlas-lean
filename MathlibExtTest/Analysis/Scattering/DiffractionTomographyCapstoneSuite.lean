@@ -1,0 +1,139 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+
+module
+
+public import MathlibExt.Analysis.Scattering.PhysicalFarFieldMasterTheorem
+public import MathlibExt.Analysis.Scattering.NovikovDataOnlyReconstruction3D
+public import MathlibExt.Analysis.Scattering.ExplicitResolventBound3D
+public import MathlibExt.Analysis.Scattering.NoisyDataPair3D
+public import MathlibExt.Analysis.Scattering.LimitedApertureFarField3D
+public import MathlibExt.Analysis.Scattering.ForwardFieldUniformBandL23DND
+public import MathlibExt.Analysis.Scattering.PhysicalFieldRegularity3D
+public import MathlibExt.Analysis.Scattering.PhysicalFieldRegularityL23D
+public import MathlibExt.Analysis.Scattering.PassiveDampedNonResonance3DND
+public import MathlibExt.Analysis.Scattering.RungeDensityPropertyC3D
+public import MathlibExt.Analysis.Scattering.PlaneWaveUniquenessPassive3D
+
+/-!
+# Diffraction tomography capstone suite: integration test
+
+Imports the physical diffraction tomography capstones together in one environment and checks:
+
+* every capstone statement elaborates next to the others (one conjunction `capstoneSuite`, so a
+  name clash, a broken import or a changed statement shape fails here);
+* the whole suite uses only the standard axioms (one `#print axioms`);
+* none of the capstones is deprecated: referring to each emits no warning. The control
+  `closedForm_nonlinear_diffraction_tomography_master_theorem` (deprecated in #801 because its
+  `hnorm` hypothesis is false for every bounded aperture, #728) shows the probe does fire.
+
+Capstones: physical far-field master theorem with the 2D pillars (#801), data-only
+reconstruction on `S² × S²` (#805), explicit resolvent bound and explicit noisy rate (#808),
+noisy complex-wave pairings (#809), limited-aperture uniqueness (#810), uniform resonance-free
+band (#795), physical box duality for bounded and `L²` contrasts (#784), damped and real-`k`
+non-resonance for passive media (#785), and plane-wave uniqueness from Property C (#783) with
+its passive corollary (#750).
+-/
+
+@[expose] public section
+
+namespace MathlibExtTest.Analysis.Scattering.DiffractionTomographyCapstoneSuite
+
+open MathlibExt.Analysis.Scattering
+open GlobalNonlinearDiffractionTomography
+  (closedForm_nonlinear_diffraction_tomography_master_theorem)
+
+/-- All capstones, stated together. -/
+theorem capstoneSuite :
+    type_of% @PhysicalFarFieldMasterTheorem.physical_master_theorem ∧
+    type_of% @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_helmholtz ∧
+    type_of% @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_bounded ∧
+    type_of% @NovikovDataOnlyReconstruction3D.physical_diffraction_tomography_dataOnly_sphere_3D ∧
+    type_of% @ExplicitResolventBound3D.explicitResolventBoundPassive ∧
+    type_of% @ExplicitResolventBound3D.physical_diffraction_tomography_3D_rate_explicit ∧
+    type_of% @NoisyDataPair3D.norm_noisyPair_noisyCut_sub_cwPair_le ∧
+    type_of% @NoisyDataPair3D.tendsto_noisyPairBound ∧
+    type_of% @LimitedApertureFarField3D.limitedAperture_uniqueness_of_passive ∧
+    type_of% @ForwardFieldUniformBandL23DND.planeWave_farField_uniqueness_uniform_band ∧
+    type_of% @ForwardFieldUniformBandL23DND.planeWave_farField_uniqueness_near ∧
+    type_of% @PhysicalFieldRegularity3D.farField_cgo_eq_of_matching_box_cauchy_data_3D_physical ∧
+    type_of%
+      @PhysicalFieldRegularity3D.norm_farField_cgo_sub_le_of_box_cauchy_perturbation_3D_physical ∧
+    type_of% @PhysicalFieldRegularityL23D.farField_cgo_eq_of_matching_box_cauchy_data_3D_L2 ∧
+    type_of%
+      @PhysicalFieldRegularityL23D.norm_farField_cgo_sub_le_of_box_cauchy_perturbation_3D_L2 ∧
+    type_of% @PassiveDampedNonResonance3DND.not_mem_lsResonanceSet_of_passive ∧
+    type_of% @PassiveDampedNonResonance3DND.not_mem_lsResonanceSet_of_passive_real ∧
+    type_of% @RungeDensityPropertyC3D.rammPropertyC_holds ∧
+    type_of% @RungeDensityPropertyC3D.planeWave_farField_uniqueness ∧
+    type_of% @PlaneWaveUniquenessPassive3D.planeWave_farField_uniqueness_of_passive :=
+  ⟨@PhysicalFarFieldMasterTheorem.physical_master_theorem,
+    @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_helmholtz,
+    @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_bounded,
+    @NovikovDataOnlyReconstruction3D.physical_diffraction_tomography_dataOnly_sphere_3D,
+    @ExplicitResolventBound3D.explicitResolventBoundPassive,
+    @ExplicitResolventBound3D.physical_diffraction_tomography_3D_rate_explicit,
+    @NoisyDataPair3D.norm_noisyPair_noisyCut_sub_cwPair_le,
+    @NoisyDataPair3D.tendsto_noisyPairBound,
+    @LimitedApertureFarField3D.limitedAperture_uniqueness_of_passive,
+    @ForwardFieldUniformBandL23DND.planeWave_farField_uniqueness_uniform_band,
+    @ForwardFieldUniformBandL23DND.planeWave_farField_uniqueness_near,
+    @PhysicalFieldRegularity3D.farField_cgo_eq_of_matching_box_cauchy_data_3D_physical,
+    @PhysicalFieldRegularity3D.norm_farField_cgo_sub_le_of_box_cauchy_perturbation_3D_physical,
+    @PhysicalFieldRegularityL23D.farField_cgo_eq_of_matching_box_cauchy_data_3D_L2,
+    @PhysicalFieldRegularityL23D.norm_farField_cgo_sub_le_of_box_cauchy_perturbation_3D_L2,
+    @PassiveDampedNonResonance3DND.not_mem_lsResonanceSet_of_passive,
+    @PassiveDampedNonResonance3DND.not_mem_lsResonanceSet_of_passive_real,
+    @RungeDensityPropertyC3D.rammPropertyC_holds,
+    @RungeDensityPropertyC3D.planeWave_farField_uniqueness,
+    @PlaneWaveUniquenessPassive3D.planeWave_farField_uniqueness_of_passive⟩
+
+/--
+info: 'MathlibExtTest.Analysis.Scattering.DiffractionTomographyCapstoneSuite.capstoneSuite' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms capstoneSuite
+
+/-! ### No capstone is deprecated -/
+
+#guard_msgs in
+example : True := by
+  have _h01 := @PhysicalFarFieldMasterTheorem.physical_master_theorem
+  have _h02 := @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_helmholtz
+  have _h03 := @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_bounded
+  have _h04 := @NovikovDataOnlyReconstruction3D.physical_diffraction_tomography_dataOnly_sphere_3D
+  have _h05 := @ExplicitResolventBound3D.explicitResolventBoundPassive
+  have _h06 := @ExplicitResolventBound3D.physical_diffraction_tomography_3D_rate_explicit
+  have _h07 := @NoisyDataPair3D.norm_noisyPair_noisyCut_sub_cwPair_le
+  have _h08 := @NoisyDataPair3D.tendsto_noisyPairBound
+  have _h09 := @LimitedApertureFarField3D.limitedAperture_uniqueness_of_passive
+  have _h10 := @ForwardFieldUniformBandL23DND.planeWave_farField_uniqueness_uniform_band
+  have _h11 := @ForwardFieldUniformBandL23DND.planeWave_farField_uniqueness_near
+  have _h12 := @PhysicalFieldRegularity3D.farField_cgo_eq_of_matching_box_cauchy_data_3D_physical
+  have _h13 :=
+    @PhysicalFieldRegularity3D.norm_farField_cgo_sub_le_of_box_cauchy_perturbation_3D_physical
+  have _h14 := @PhysicalFieldRegularityL23D.farField_cgo_eq_of_matching_box_cauchy_data_3D_L2
+  have _h15 :=
+    @PhysicalFieldRegularityL23D.norm_farField_cgo_sub_le_of_box_cauchy_perturbation_3D_L2
+  have _h16 := @PassiveDampedNonResonance3DND.not_mem_lsResonanceSet_of_passive
+  have _h17 := @PassiveDampedNonResonance3DND.not_mem_lsResonanceSet_of_passive_real
+  have _h18 := @RungeDensityPropertyC3D.rammPropertyC_holds
+  have _h19 := @RungeDensityPropertyC3D.planeWave_farField_uniqueness
+  have _h20 := @PlaneWaveUniquenessPassive3D.planeWave_farField_uniqueness_of_passive
+  trivial
+
+/-! ### Control: the probe fires on the deprecated `hnorm` master theorem -/
+
+/-- has been deprecated: hypothesis hnorm -/
+#guard_msgs (substring := true) in
+example : True := by
+  have _h :=
+    @closedForm_nonlinear_diffraction_tomography_master_theorem.{0}
+  trivial
+
+end MathlibExtTest.Analysis.Scattering.DiffractionTomographyCapstoneSuite
