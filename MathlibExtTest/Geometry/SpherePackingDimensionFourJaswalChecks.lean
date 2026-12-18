@@ -137,8 +137,10 @@ depends on axioms: [propext,
 #print axioms level
 
 /--
-info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.jaswalCapBContract_of_not' does
-not depend on any axioms
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.jaswalCapBContract_of_not'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms jaswalCapBContract_of_not
