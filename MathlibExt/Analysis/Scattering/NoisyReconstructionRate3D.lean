@@ -53,7 +53,8 @@ The rate is conditional on the admissible set being non-empty. Showing that the 
 (restricted to the ball) is admissible needs an a-priori bound `G` on the true `h` and
 measurability of the noisy coefficients in the face variable (data `A` measurable); and the
 choice `s(δ), Ξ(δ), G(δ), ε(δ)` with `ω(δ) → 0` needs the face constants as explicit functions of
-`s`. Both are left to the next rung.
+`s`. Both are left to the next rung. (`NoisyReconstructionAdmissible3D` discharges the first:
+the noisy coefficients `B̃` are read only on the rows `|ξ'| ≤ Ξ`, where the noise bound holds.)
 -/
 
 @[expose] public section
@@ -439,9 +440,12 @@ def noisyRecon (k Ξ G ε : ℝ) (K A₀' : Fin 6 → R2 → ℂ) (B' : Fin 6 �
 def noisyA₀ (k : ℝ) (A : R3 → R3 → ℂ) (ξ₀ : R3) (s : ℝ) (N : ℕ) : Fin 6 → R2 → ℂ :=
   fun j ξ' => noisyPair k A (negVec (faceVec k (faceIso j) ξ')) (cgoVec2 ξ₀ k s) N
 
-/-- Noisy coefficients `B̃ j ξ' i ξ = noisyPair(-μⱼ(ξ'), μᵢ(ξ))` at cut `N`. -/
-def noisyB (k : ℝ) (A : R3 → R3 → ℂ) (N : ℕ) : Fin 6 → R2 → Fin 6 → R2 → ℂ :=
-  fun j ξ' i ξ => noisyPair k A (negVec (faceVec k (faceIso j) ξ')) (faceVec k (faceIso i) ξ) N
+open Classical in
+/-- Noisy coefficients `B̃ j ξ' i ξ = noisyPair(-μⱼ(ξ'), μᵢ(ξ))` at cut `N`, read only for rows
+`|ξ'| ≤ Ξ` (the truncated equation never uses the other rows; outside the ball the row is `0`). -/
+def noisyB (k Ξ : ℝ) (A : R3 → R3 → ℂ) (N : ℕ) : Fin 6 → R2 → Fin 6 → R2 → ℂ :=
+  fun j ξ' i ξ => if ξ' ∈ closedBall (0 : R2) Ξ then
+    noisyPair k A (negVec (faceVec k (faceIso j) ξ')) (faceVec k (faceIso i) ξ) N else 0
 
 /-- Noisy face pairings `P̃ i ξ = noisyPair(-ζ₁, μᵢ(ξ))` at cut `N`. -/
 def noisyFaceP (k : ℝ) (A : R3 → R3 → ℂ) (ξ₀ : R3) (s : ℝ) (N : ℕ) : Fin 6 → R2 → ℂ :=
@@ -453,7 +457,7 @@ It depends on the data and the parameters only. -/
 def dataRecon (k a : ℝ) {L : ℝ} (hL : 0 < L) (χ : R3 → ℂ) (ξ₀ : R3) {s : ℝ} (hs : 0 < s)
     (Ξ G ε : ℝ) (N : ℕ) (A : R3 → R3 → ℂ) : ℂ :=
   noisyRecon k Ξ G ε (fun i => faceK k a i (admissible_cgoVec2 ξ₀ k hs) hL χ)
-    (noisyA₀ k A ξ₀ s N) (noisyB k A N)
+    (noisyA₀ k A ξ₀ s N) (noisyB k Ξ A N)
     (noisyPair k A (cgoVec1Neg ξ₀ k s) (cgoVec2 ξ₀ k s) N) (noisyFaceP k A ξ₀ s N)
 
 /-- The NS-1/NS-2 noise level of every coefficient at the uniform cut `N_S(δ)`, with the
@@ -658,7 +662,7 @@ theorem norm_dataRecon_sub_fourier_le {k : ℝ} (hk : 0 < k) (hX : MeasurableSet
     (hA : ∀ ω θ : R3, ‖ω‖ = 1 → ‖θ‖ = 1 → ‖A ω θ - farFieldData k hX hR hXsub η ω θ‖ ≤ δ)
     (hex : ∃ g, NoisyAdmissible k Ξ G ε (fun i => faceK k a i (admissible_cgoVec2 ξ₀ k hs) hL χ)
       (noisyA₀ k A ξ₀ s (uniformCut k (dirBound k Ξ ξ₀ s) δ))
-      (noisyB k A (uniformCut k (dirBound k Ξ ξ₀ s) δ))
+      (noisyB k Ξ A (uniformCut k (dirBound k Ξ ξ₀ s) δ))
       (noisyFaceP k A ξ₀ s (uniformCut k (dirBound k Ξ ξ₀ s) δ)) g) :
     ‖dataRecon k a hL χ ξ₀ hs Ξ G ε (uniformCut k (dirBound k Ξ ξ₀ s) δ) A -
         𝓕 (contrastExt X η) ((2 * Real.pi)⁻¹ • ξ₀)‖ ≤
@@ -696,8 +700,9 @@ theorem norm_dataRecon_sub_fourier_le {k : ℝ} (hk : 0 < k) (hX : MeasurableSet
       (cgoSize_cgoVec2_le_dirBound hk.le hΞ0 ξ₀ hs.le) hδ hδ1 hA
   have hεB : ∀ j, ∀ ξ' ∈ closedBall (0 : R2) Ξ, ∀ i, ∀ ξ ∈ closedBall (0 : R2) Ξ,
       ‖pairB k hX hR hXsub η j ξ' i ξ -
-        noisyB k A (uniformCut k (dirBound k Ξ ξ₀ s) δ) j ξ' i ξ‖ ≤
+        noisyB k Ξ A (uniformCut k (dirBound k Ξ ξ₀ s) δ) j ξ' i ξ‖ ≤
         noiseErr k R hR M X (dirBound k Ξ ξ₀ s) δ := fun j ξ' hξ' i ξ hξ => by
+    simp only [noisyB, hξ', ↓reduceIte]
     rw [norm_sub_rev]
     exact norm_noisyPair_sub_le_noiseErr hk hX hR hXsub hM η hp hηM
       (by rw [cdot_negVec_self]; exact cdot_faceVec_self k (faceIso j) ξ') (cdot_faceVec_self k _ ξ)
