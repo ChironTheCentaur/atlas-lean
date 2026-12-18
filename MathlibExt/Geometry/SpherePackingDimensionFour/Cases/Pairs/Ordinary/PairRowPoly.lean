@@ -335,4 +335,22 @@ theorem pairCharts_row (fd : FormData C) (S : System C ι) (M : MoveData C) (p :
   exact pairCharts_of (rowEnc_of fd D p.1 p.2 Lz hz) _
     (fun y a b => by rw [rowP_eq fd S M p hD]; ring) hok
 
+/-- **Smaller mark boxes.** The chart conditions on `[0, h₁'] × [0, h₂']` give those on any
+`[0, h₁] × [0, h₂]` inside it (the statement's `ū ≤` the file's rounded-up `h'`). -/
+theorem pairCharts_mono {h1 h2 h1' h2' c0 w1 w2 L : ℝ} {R : ℝ → ℝ → ℝ → ℝ} (A B1 B2 : ℝ → ℝ)
+    (hR : ∀ y a b, R y a b = A y + B1 y * a + B2 y * b)
+    (H : Charts.PairCharts h1' h2' c0 w1 w2 L R) (h10 : 0 ≤ h1) (h20 : 0 ≤ h2) (hle1 : h1 ≤ h1')
+    (hle2 : h2 ≤ h2') : Charts.PairCharts h1 h2 c0 w1 w2 L R := by
+  have full : ∀ y a b, 0 ≤ a → a ≤ h1 → 0 ≤ b → b ≤ h2 → -1 ≤ y → y ≤ c0 + w1 * a + w2 * b →
+      R y a b ≤ L := fun y a b ha0 ha1 hb0 hb1 hy0 hy1 =>
+    Charts.pair_le h1' h2' c0 w1 w2 L R A B1 B2 hR H.1 H.2.1 H.2.2 y a b ha0 (ha1.trans hle1) hb0
+      (hb1.trans hle2) hy0 hy1
+  refine ⟨fun a b ha hb y hy0 hy1 => ?_, fun a b ha0 ha1 hb h => ?_, fun a b ha hb0 hb1 h => ?_⟩
+  · rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
+      exact full _ _ _ (by linarith) (by linarith) (by linarith) (by linarith) hy0 hy1
+  · rcases hb with rfl | rfl <;>
+      exact full _ _ _ ha0 ha1 (by linarith) (by linarith) h le_rfl
+  · rcases ha with rfl | rfl <;>
+      exact full _ _ _ (by linarith) (by linarith) hb0 hb1 h le_rfl
+
 end D4Packing.CasePairs.Ordinary
