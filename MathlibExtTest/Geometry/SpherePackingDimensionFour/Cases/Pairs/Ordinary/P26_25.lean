@@ -13,8 +13,8 @@ public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ordinar
 /-!
 # Tests for the pair rows of the deposit file `pairs/26-25`
 
-The pair types of the file are `(0, 0)` and `(0, 1)`, and both chart theorems use the standard
-axioms only.
+The pair types of the file are `(0, 0)` and `(0, 1)`, and both chart theorems use only the
+standard axioms.
 -/
 
 set_option autoImplicit false
