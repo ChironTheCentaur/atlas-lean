@@ -208,12 +208,13 @@ theorem extreme_chart [Finite σ] (h : m → ℝ) (b : σ → ℝ)
     exact this
 
 /-- **Charts suffice**: a function affine in the marks that is at most `L` on every chart is at
-most `L` wherever the marks are allowed. -/
+most `L` wherever the marks are allowed; `Gx` is a condition on the cosines alone (the Gram
+determinant of a triple). -/
 theorem le_of_charts [Finite σ] (h : m → ℝ) (b : σ → ℝ)
     (w : σ → m → ℝ) (f : (σ → ℝ) → (m → ℝ) → ℝ) (A : (σ → ℝ) → ℝ) (B : (σ → ℝ) → m → ℝ)
-    (hf : ∀ x u, f x u = A x + ∑ a, B x a * u a) (L : ℝ)
-    (hch : ∀ F J, J.card = nfree F → ∀ p ∈ chart h b w F J, f p.1 p.2 ≤ L)
-    (x : σ → ℝ) (u : m → ℝ) (hu : u ∈ Feas h b w x) : f x u ≤ L := by
+    (hf : ∀ x u, f x u = A x + ∑ a, B x a * u a) (L : ℝ) (Gx : (σ → ℝ) → Prop)
+    (hch : ∀ F J, J.card = nfree F → ∀ p ∈ chart h b w F J, Gx p.1 → f p.1 p.2 ≤ L)
+    (x : σ → ℝ) (hx : Gx x) (u : m → ℝ) (hu : u ∈ Feas h b w x) : f x u ≤ L := by
   set S := {v : m → ℝ | f x v ≤ L} with hS
   have hSc : IsClosed S := by
     have : S = {v : m → ℝ | A x + ∑ a, B x a * v a ≤ L} := by ext v; simp [hS, hf]
@@ -239,7 +240,7 @@ theorem le_of_charts [Finite σ] (h : m → ℝ) (b : σ → ℝ)
     linarith
   have hext : (Feas h b w x).extremePoints ℝ ⊆ S := fun v hv => by
     obtain ⟨F, J, hJ, hp⟩ := extreme_chart h b w x v hv
-    exact hch F J hJ (x, v) hp
+    exact hch F J hJ (x, v) hp hx
   have hK := closure_convexHull_extremePoints (isCompact_feas h b w x) (convex_feas h b w x)
   have : Feas h b w x ⊆ S := by
     rw [← hK]
@@ -266,11 +267,12 @@ theorem pair_le (h1 h2 c0 w1 w2 L : ℝ) (R : ℝ → ℝ → ℝ → ℝ) (A B1
     simp [cap, Fin.sum_univ_two, add_assoc]
   have key := le_of_charts (σ := Fin 1) ![h1, h2] (fun _ => c0) (fun _ => ![w1, w2])
     (fun x u => R (x 0) (u 0) (u 1)) (fun x => A (x 0)) (fun x => ![B1 (x 0), B2 (x 0)])
-    (fun x u => by simp [hR, Fin.sum_univ_two, add_assoc]) L ?_ (fun _ => y) ![a, b]
+    (fun x u => by simp [hR, Fin.sum_univ_two, add_assoc]) L (fun _ => True) ?_ (fun _ => y)
+    trivial ![a, b]
     ⟨fun i => by fin_cases i <;> simp [*],
       fun e => ⟨hy0, by rw [Subsingleton.elim e 0, hcap]; simpa⟩⟩
   · simpa using key
-  intro F J hJ p hp
+  intro F J hJ p hp _
   obtain ⟨⟨hbox, hcp⟩, hF0, hF1, hJt⟩ := hp
   have b0 := hbox 0
   have b1 := hbox 1
@@ -331,5 +333,54 @@ theorem le_of_unit_mark (h L : ℝ) (g : ℝ → ℝ) (hg : ∀ s, 0 ≤ s → s
   · have : a = h * (a / h) := by field_simp
     rw [this]
     exact hg _ (div_nonneg ha0 hh.le) ((div_le_one hh).mpr ha1)
+
+/-! ## Triples: the charts in three variables, with the Gram determinant -/
+
+/-- The caps of the sides `01`, `02`, `12` of a triple as rows of slopes on the marks. -/
+def triW (w01 w10 w02 w20 w12 w21 : ℝ) : Fin 3 → Fin 3 → ℝ :=
+  ![![w01, w10, 0], ![w02, 0, w20], ![0, w12, w21]]
+
+/-- The Gram determinant of three cosines. -/
+def gram (x : Fin 3 → ℝ) : ℝ :=
+  1 + 2 * x 0 * x 1 * x 2 - x 0 ^ 2 - x 1 ^ 2 - x 2 ^ 2
+
+/-- **The triple charts.** A triple row affine in its marks is at most `L` on the set of the
+marks in their boxes, each cosine between `−1` and its cap and the Gram determinant nonnegative,
+once it is at most `L` on every chart where the Gram determinant is nonnegative. -/
+theorem triple_le (h0 h1 h2 b01 b02 b12 w01 w10 w02 w20 w12 w21 L : ℝ)
+    (R : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ) (A B0 B1 B2 : ℝ → ℝ → ℝ → ℝ)
+    (hR : ∀ X Y Z a b d, R X Y Z a b d = A X Y Z + B0 X Y Z * a + B1 X Y Z * b + B2 X Y Z * d)
+    (hch : ∀ F J, J.card = nfree F →
+      ∀ p ∈ chart ![h0, h1, h2] ![b01, b02, b12] (triW w01 w10 w02 w20 w12 w21) F J,
+        0 ≤ gram p.1 → R (p.1 0) (p.1 1) (p.1 2) (p.2 0) (p.2 1) (p.2 2) ≤ L)
+    (X Y Z a b d : ℝ) (ha : 0 ≤ a ∧ a ≤ h0) (hb : 0 ≤ b ∧ b ≤ h1) (hd : 0 ≤ d ∧ d ≤ h2)
+    (hX : -1 ≤ X ∧ X ≤ b01 + w01 * a + w10 * b) (hY : -1 ≤ Y ∧ Y ≤ b02 + w02 * a + w20 * d)
+    (hZ : -1 ≤ Z ∧ Z ≤ b12 + w12 * b + w21 * d)
+    (hg : 0 ≤ 1 + 2 * X * Y * Z - X ^ 2 - Y ^ 2 - Z ^ 2) : R X Y Z a b d ≤ L := by
+  have key := le_of_charts ![h0, h1, h2] ![b01, b02, b12] (triW w01 w10 w02 w20 w12 w21)
+    (fun x u => R (x 0) (x 1) (x 2) (u 0) (u 1) (u 2)) (fun x => A (x 0) (x 1) (x 2))
+    (fun x => ![B0 (x 0) (x 1) (x 2), B1 (x 0) (x 1) (x 2), B2 (x 0) (x 1) (x 2)])
+    (fun x u => by simp [hR, Fin.sum_univ_three, add_assoc]) L (fun x => 0 ≤ gram x)
+    (fun F J hJ p hp hgp => hch F J hJ p hp hgp) ![X, Y, Z] (by simpa [gram] using hg) ![a, b, d]
+    ⟨fun i => by fin_cases i <;> simp [*], fun e => by
+      fin_cases e <;> simp [cap, triW, Fin.sum_univ_three, *] <;> linarith⟩
+  simpa using key
+
+/-- The chart conditions of `pair_le`: the four corners with every cosine up to the cap, and the
+four edges with the cosine at its cap. -/
+def PairCharts (h1 h2 c0 w1 w2 L : ℝ) (R : ℝ → ℝ → ℝ → ℝ) : Prop :=
+  (∀ a b, (a = 0 ∨ a = h1) → (b = 0 ∨ b = h2) → ∀ y, -1 ≤ y → y ≤ c0 + w1 * a + w2 * b →
+      R y a b ≤ L) ∧
+    (∀ a b, 0 ≤ a → a ≤ h1 → (b = 0 ∨ b = h2) → -1 ≤ c0 + w1 * a + w2 * b →
+      R (c0 + w1 * a + w2 * b) a b ≤ L) ∧
+    ∀ a b, (a = 0 ∨ a = h1) → 0 ≤ b → b ≤ h2 → -1 ≤ c0 + w1 * a + w2 * b →
+      R (c0 + w1 * a + w2 * b) a b ≤ L
+
+/-- The chart conditions of `triple_le`. -/
+def TripleCharts (h0 h1 h2 b01 b02 b12 w01 w10 w02 w20 w12 w21 L : ℝ)
+    (R : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ) : Prop :=
+  ∀ F J, J.card = nfree F →
+    ∀ p ∈ chart ![h0, h1, h2] ![b01, b02, b12] (triW w01 w10 w02 w20 w12 w21) F J,
+      0 ≤ gram p.1 → R (p.1 0) (p.1 1) (p.1 2) (p.2 0) (p.2 1) (p.2 2) ≤ L
 
 end D4Packing.MarkedBridge.Charts
