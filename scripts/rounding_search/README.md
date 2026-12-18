@@ -17,8 +17,10 @@ Generators for the kernel-checked cover checks `C18CoverCheck` and `C26CoverChec
 
 Measured: c18 is 99 modules (7.4 MB source, about 0.4 GB build output), about 7 CPU-hours, peak
 about 5 GB per worker. c26 is 692 modules (106 MB source); expect about 80 CPU-hours and about 6 GB
-of build output. The c26 modules are not committed (CI would build them); generate them with
-`make_cover.sh`.
+of build output. The c26 modules are committed under `scripts/rounding_search/C26/`, outside every Lake library,
+so the default and CI builds never compile them (Sky, 12-18). `stage_c26.sh` copies them to their
+module path under `MathlibExtTest` (checking both copies against `C26.SHA256SUMS`) for a kernel
+run; `make_cover.sh c26` regenerates the same bytes from the deposit.
 
 ## c26 gate (`gate_c26.py`, BB5c-R4)
 

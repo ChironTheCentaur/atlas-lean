@@ -6,9 +6,10 @@ Fails closed; prints VERDICT PASS|FAIL, or PART <steps> PASS|FAIL when STEPS res
 rest anywhere; both parts print the sha256 of every production file and twin and of the c26 module
 concatenation, which must agree).
 
-c26 modules are NOT committed (README): the bytes checked are the generated working-tree files,
-bound in step 6 to the committed scripts/rounding_search/C26.SHA256SUMS and to a fresh
-regeneration; deposit files bound by the committed DEPOSIT_C26.SHA256SUMS.
+c26 modules are committed at scripts/rounding_search/C26 (outside every Lake library, so CI does
+not build them) and staged to MathlibExtTest/.../C26 by stage_c26.sh (or make_cover.sh); the bytes
+checked are the staged files, bound in step 6 to the committed copy, to C26.SHA256SUMS and to a
+fresh regeneration; deposit files bound by the committed DEPOSIT_C26.SHA256SUMS.
 
 Production modules: LinearAlgebra/Matrix/SymmetricEliminationBorder.lean and
 RoundingSearch/{FastCount,FastLevel,FastData}.lean; test twins of the first three; the generated
@@ -330,6 +331,14 @@ if "6" in STEPS:
               f"{set(sums) == set(tree)}; hashes equal {sums == tree}")
         if sums != tree:
             fail("working-tree modules differ from the committed SHA256SUMS")
+        kept = os.path.join(GEN, UP)
+        kfiles = sorted(os.listdir(kept)) if os.path.isdir(kept) else []
+        same_k = kfiles == sorted(tree) and all(
+            open(os.path.join(kept, c), "rb").read() == orig[os.path.join(CMP, c)] for c in tree)
+        print(f"[6] committed copy scripts/rounding_search/{UP}: {len(kfiles)} files; "
+              f"identical to the working tree {same_k}")
+        if not same_k:
+            fail("committed copy differs from the working-tree modules")
         f = os.path.join(CMP, "Step09_0.lean")
         pl = orig[f].replace(b"0x", b"0x1", 1)
         caught = pl != open(os.path.join(cdir_fresh, "Step09_0.lean"), "rb").read()
