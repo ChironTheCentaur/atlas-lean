@@ -995,10 +995,27 @@ theorem blocks_ok : checkBlocks (28495927 / 39062500) cvB1 cvB2 cvB3 15 bs = tru
 theorem recs_ok : checkRecs cvA bs (mkRecs cvA bs) = true := by
   decide +kernel
 
+theorem tabs_ok :
+    (stdSteps.all NStep.ok && capOK (28495927 / 39062500)
+        (ofL (narrowRun (29 / 100) (3 / 10) (1 / 50) (1 / 25)
+          stdSteps).2 10)
+      && decide (Gs.length = 12) && Gs.all (fun g => decide (g.length = 260)) && decide (0 < 260)
+      && (List.finRange 12).all (fun i =>
+        rankOK (ofL (narrowRun (29 / 100) (3 / 10) (1 / 50) (1 / 25) stdSteps).1 i)
+          (ofL (narrowRun (29 / 100) (3 / 10) (1 / 50) (1 / 25) stdSteps).2 i)
+          (2 * (11 - (i : ℤ))) (onv i) (mkRecs cvA bs) (Gs.getD i []) 260)) = true := by
+  decide +kernel
+
+theorem dp_ok :
+    decide ((7923264378 : ℤ) ≤ dpVal (⌊((29 / 100) : ℚ) * 2000⌋ - 12)
+      ⌊((3 / 10) : ℚ) * 2000⌋.toNat 260 Gs) = true := by
+  decide +kernel
+
 theorem ranks_ok :
     checkRanks (29 / 100) (3 / 10) (1 / 50) (1 / 25) (28495927 / 39062500) onv (mkRecs cvA bs)
     stdSteps Gs 260 7923264378 = true := by
-  decide +kernel
+  rw [checkRanks, Bool.and_eq_true]
+  exact ⟨tabs_ok, dp_ok⟩
 
 theorem check_ok :
     check (29 / 100) (3 / 10) (1 / 50) (1 / 25) (28495927 / 39062500) cvA cvB1 cvB2 cvB3 onv 15 bs
