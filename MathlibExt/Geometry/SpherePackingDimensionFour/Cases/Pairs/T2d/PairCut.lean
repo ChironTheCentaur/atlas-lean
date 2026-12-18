@@ -85,9 +85,11 @@ theorem pairBound_cutZ {P : PairRowZ} {N : ℕ} {A B1 B2 : ℝ → ℝ} {L : ℝ
       [E - H1]) vA = true)
     (kB : coverChk (chartQ P [-(E ^ 2), Bb * E + W1 * (E - H2) + W2 * H2 + E ^ 2] (E ^ 2) N E
       [E - H2] [H2]) vB = true)
-    (k1 : coverChk (chartQ P [Bb * E + W1 * 0 + W2 * 0, W1 * H1 + W2 * 0] (E ^ 2) N E [0, H1] [0, 0])
+    (k1 : coverChk (chartQ P [Bb * E + W1 * 0 + W2 * 0, W1 * H1 + W2 * 0] (E ^ 2) N E [0, H1]
+      [0, 0])
       g1 = true)
-    (k2 : coverChk (chartQ P [Bb * E + W1 * 0 + W2 * 0, W1 * 0 + W2 * H2] (E ^ 2) N E [0, 0] [0, H2])
+    (k2 : coverChk (chartQ P [Bb * E + W1 * 0 + W2 * 0, W1 * 0 + W2 * H2] (E ^ 2) N E [0, 0]
+      [0, H2])
       g2 = true)
     (k3 : coverChk (chartQ P [Bb * E + W1 * H1 + W2 * 0, W1 * 0 + W2 * (E - H1)] (E ^ 2) N E
       [H1, 0] [0, E - H1]) g3 = true)
@@ -151,7 +153,8 @@ theorem pairBound_flatZ {P : PairRowZ} {N : ℕ} {A B1 B2 : ℝ → ℝ} {L : �
       v00 = true)
     (k10 : coverChk (chartQ P [-(E ^ 2), Bb * E + W1 * H1 + W2 * 0 + E ^ 2] (E ^ 2) N E [H1] [0])
       v10 = true)
-    (k1 : coverChk (chartQ P [Bb * E + W1 * 0 + W2 * 0, W1 * H1 + W2 * 0] (E ^ 2) N E [0, H1] [0, 0])
+    (k1 : coverChk (chartQ P [Bb * E + W1 * 0 + W2 * 0, W1 * H1 + W2 * 0] (E ^ 2) N E [0, H1]
+      [0, 0])
       g1 = true) :
     Charts.PairBound ((H1 : ℝ) / E) 0 ((Bb : ℝ) / E) ((W1 : ℝ) / E) ((W2 : ℝ) / E) L R := by
   have hER : (0 : ℝ) < E := by exact_mod_cast hE
