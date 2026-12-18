@@ -17,7 +17,7 @@ public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.ClassAPackS
 The full engine matrix `NH 0 24 Z C E` (`ClassAFastTiles`) is, entry by entry, `K` times the matrix
 `RM Bst P D` of `γ − t + ŝG − Q` for the decoded row data `D = E.dec.toD`, as soon as the scaled
 constants fit the row (`PZ.fits`, the scale factors of `SC`) and every `Z̃` is a symmetric
-`24 × 24` table (`engine_eq_RM`).
+`24 × 24` table (`NM_eq`).
 
 The proof reads the columns of the sparse vectors as vectors over `Ix` (`vQ`): a key `< 367` is
 a coordinate vector, a key `367 + 3j + a` is the row `(j, a)` of `2·Bst`; the forms `fsp Z n` are
