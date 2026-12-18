@@ -1,0 +1,682 @@
+/-
+Copyright (c) 2024 Sidharth Hariharan, Gareth Ma (the definitions of sphere packings and their
+density, transcribed from Sphere-Packing-Lean); Copyright (c) 2026 Manvir Jaswal (the statements of
+Theorems 1.1, 1.2 and Corollary 1.3 and the hypotheses of the dimension-four package).
+Released under Apache 2.0 license; see the NOTICE section of the module docstring.
+-/
+
+module
+
+public import MathlibExt.Geometry.PeriodicApproximation
+public import Mathlib.Algebra.Module.ZLattice.Basic
+public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+public import WantedExt.Geometry.SpherePackingDensityFourWanted
+
+/-!
+# Sphere packing in dimension four (Jaswal 2026): definitions bridge and Wanted capstone
+
+Source: M. Jaswal, *The sphere packing problem in dimension 4* (2026),
+doi:10.5281/zenodo.25255648; Lean and certificate packages doi:10.5281/zenodo.25255650
+(Apache-2.0), files `D4Packing/Basic/Defs.lean`, `D4Packing/Basic/DensityStatement.lean`,
+`D4Packing/Main.lean`, `D4Packing/Hypotheses/*.lean`, `D4Packing/Engine/Radial/Tammes.lean` and
+`HYPOTHESES.md`. See also K. Li, arXiv:2612.02146 (2026).
+
+The package is not a `module` and is pinned to Lean 4.35, so it cannot be imported here. This
+file restates what is needed of it and joins it to `SpherePackingDensityFourWanted`.
+
+* **(a) Definitions bridge.** `SpherePacking`, `PeriodicSpherePacking`, `SpherePacking.density`,
+  `SpherePackingConstant` and `D4set` are the package's definitions, restated. The package's
+  density is centred at `0` with open balls; the ATLAS `upperDensity` takes the supremum over
+  all observation centres with closed balls, so the two differ packing by packing. What is proved:
+  `toPacking` / `ofPacking` identify the two kinds of packing; `density_le_upperDensity` (every
+  packing); `upperDensity_le_density_of_isPeriodic` (periodic packings, by moving the observation
+  centre into a fundamental cell); and, with `periodicApproximation_wanted`, the constants agree:
+  `spherePackingConstant_four_eq : SpherePackingConstant 4 = spherePackingDensity4`.
+* **(b) Wanted targets.** `Theorem11`, `SpherePackingConstantFour`, `Theorem12` and
+  `Corollary13` are the statements of `D4Packing/Main.lean`, as `Prop` definitions (not proved
+  here). `spherePackingDensity4_eq_of` turns `SpherePackingConstantFour` into
+  `spherePackingDensity4 = π²/16`, which implies the Wanted bounds of
+  `SpherePackingDensityFourWanted` (`upperBound_dLOV2014_of`).
+* **(c) Hypotheses and capstone, statement only.** `JaswalHypotheses C` has one field per field
+  of the package's `Hypotheses.CertificateChecks` (34) and the two `Radial.TammesValues` facts.
+  The two Tammes facts are restated verbatim (`Tammes7`, `Tammes8`). The 34 certificate checks are
+  NOT restated: their definitions (e.g. `Reduction.NearCheck`, `Capture.CapADataCheck`,
+  `CasePairs.Cert2624F2`) pull in thousands of lines of the package. They are carried as the
+  named propositions of `C : JaswalCheckProps`, each field's docstring citing its
+  `HYPOTHESES.md` row. `JaswalCapstone C` is `JaswalHypotheses C → Theorem11 ∧ Theorem12`; it is
+  the package's conditional theorem when `C` holds the package's propositions, and for every `C`
+  it follows from the unconditional `Theorem11 ∧ Theorem12`.
+
+NOTICE: the definitions of part (a) are those of Sphere-Packing-Lean
+(https://github.com/thefundamentaltheor3m/Sphere-Packing-Lean, commit 9cc76ab7, file
+`SpherePacking/Basic/SpherePacking.lean`), by S. Hariharan and G. Ma, as transcribed in the
+package by M. Jaswal; the statements of parts (b) and (c) are M. Jaswal's. Both under the
+Apache License 2.0. Changes: names are put in this file's namespace, `LinearMap.intCast` and
+`Submodule.evenLatticeInt` / `evenLattice` become `intCastLinearMap`, `evenLatticeInt`,
+`evenLattice`, and docstrings are ours.
+-/
+
+@[expose] public section
+
+set_option autoImplicit false
+
+open Filter MeasureTheory Metric
+open scoped ENNReal
+open MathlibExt.Geometry.SpherePackingDensityFourWanted
+
+noncomputable section
+
+namespace WantedExt.Geometry.SpherePackingDimensionFourJaswal
+
+/-! ## (a) The package's definitions -/
+
+section Definitions
+
+/-- **Sphere packing (package definition).** A set of centres in `ℝ^d` at mutual distances at
+least `separation > 0`; its balls have radius `separation / 2`.
+
+Source: Jaswal package `D4Packing/Basic/Defs.lean`, from Sphere-Packing-Lean. -/
+structure SpherePacking (d : ℕ) where
+  centers : Set (EuclideanSpace ℝ (Fin d))
+  separation : ℝ
+  separation_pos : 0 < separation := by positivity
+  centers_dist : Pairwise (separation ≤ dist · · : centers → centers → Prop)
+
+/-- **Periodic sphere packing (package definition).** A sphere packing whose set of centres is
+invariant under translation by a lattice of `ℝ^d` (a discrete subgroup of full rank).
+
+Source: Jaswal package `D4Packing/Basic/Defs.lean`, from Sphere-Packing-Lean. -/
+structure PeriodicSpherePacking (d : ℕ) extends SpherePacking d where
+  lattice : Submodule ℤ (EuclideanSpace ℝ (Fin d))
+  lattice_action : ∀ ⦃x y⦄, x ∈ lattice → y ∈ centers → x + y ∈ centers
+  lattice_discrete : DiscreteTopology lattice := by infer_instance
+  lattice_isZLattice : IsZLattice ℝ lattice := by infer_instance
+
+variable {d : ℕ}
+
+/-- The union of the open balls of radius `separation / 2` about the centres. -/
+abbrev SpherePacking.balls (S : SpherePacking d) : Set (EuclideanSpace ℝ (Fin d)) :=
+  ⋃ x : S.centers, ball (x : EuclideanSpace ℝ (Fin d)) (S.separation / 2)
+
+/-- The fraction of the open ball `B(0, R)` covered by the balls of the packing. -/
+def SpherePacking.finiteDensity (S : SpherePacking d) (R : ℝ) : ℝ≥0∞ :=
+  volume (S.balls ∩ ball 0 R) / (volume (ball (0 : EuclideanSpace ℝ (Fin d)) R))
+
+/-- **Density (package definition).** `limsup_{R → ∞}` of the finite density, observation ball
+centred at `0`: the upper density of the paper. -/
+def SpherePacking.density (S : SpherePacking d) : ℝ≥0∞ :=
+  limsup S.finiteDensity atTop
+
+/-- The supremum of the densities of all periodic packings in `ℝ^d`. -/
+def PeriodicSpherePackingConstant (d : ℕ) : ℝ≥0∞ :=
+  ⨆ S : PeriodicSpherePacking d, S.density
+
+/-- **Sphere packing constant (package definition).** The supremum of the densities of all
+packings in `ℝ^d`. -/
+def SpherePackingConstant (d : ℕ) : ℝ≥0∞ :=
+  ⨆ S : SpherePacking d, S.density
+
+/-- The coordinatewise cast `(ι → ℤ) → (ι → R)` as a `ℤ`-linear map (package
+`LinearMap.intCast`). -/
+@[simps]
+def intCastLinearMap {ι : Type*} (R : Type*) [Ring R] : (ι → ℤ) →ₗ[ℤ] (ι → R) where
+  toFun f := fun i ↦ Int.cast (f i)
+  map_add' f g := by ext i; simp
+  map_smul' c f := by ext i; simp
+
+/-- `evenLatticeInt n = {v ∈ ℤⁿ : Σ vᵢ even}` (package `Submodule.evenLatticeInt`). -/
+def evenLatticeInt (n : ℕ) : Submodule ℤ (Fin n → ℤ) where
+  carrier := {v | ∑ i, v i ≡ 0 [PMOD 2]}
+  add_mem' := by
+    intro a b ha hb
+    simp only [Set.mem_ofPred_eq, Pi.add_apply, Finset.sum_add_distrib] at *
+    simpa using ha.add hb
+  zero_mem' := by simp
+  smul_mem' := by
+    intro c a ha
+    simp only [Set.mem_ofPred_eq, Pi.smul_apply, smul_eq_mul] at *
+    have := (ha.zsmul (z := c)).of_zsmul
+    simpa [Finset.mul_sum] using this
+
+/-- The vectors of `ℤⁿ` with even coordinate sum, as vectors with entries in `R` (package
+`Submodule.evenLattice`). -/
+def evenLattice (R : Type*) (n : ℕ) [Ring R] : Submodule ℤ (Fin n → R) :=
+  (evenLatticeInt n).map (intCastLinearMap R)
+
+/-- **The point set `√2 D₄`** `= {√2 v : v ∈ ℤ⁴, v₁ + v₂ + v₃ + v₄ even}` (package
+`D4set`). -/
+def D4set : Set (EuclideanSpace ℝ (Fin 4)) :=
+  {x | ∃ v ∈ evenLattice ℝ 4, x = √2 • (WithLp.equiv 2 (Fin 4 → ℝ)).symm v}
+
+end Definitions
+
+/-! ## (a) The bridge to `SpherePackingDensityFourWanted` -/
+
+section Bridge
+
+/-- The ATLAS packing with the same centres and radius `separation / 2`. -/
+def toPacking (S : SpherePacking 4) : Packing where
+  radius := S.separation / 2
+  radius_pos := half_pos S.separation_pos
+  centers := S.centers
+  interior_disjoint := by
+    intro x hx y hy hne
+    refine Set.disjoint_left.2 fun v hvx hvy => ?_
+    have h := S.centers_dist (i := ⟨x, hx⟩) (j := ⟨y, hy⟩)
+      (fun h => hne (congrArg Subtype.val h))
+    rw [mem_ball] at hvx hvy
+    have : dist x y < S.separation := by
+      calc dist x y ≤ dist v x + dist v y := dist_triangle_left x y v
+        _ < S.separation / 2 + S.separation / 2 := add_lt_add hvx hvy
+        _ = S.separation := by ring
+    exact absurd h (not_le.2 this)
+
+/-- Distinct centres of an ATLAS packing are at distance at least twice the radius. -/
+theorem two_mul_radius_le_dist (P : Packing) {x y : Space} (hx : x ∈ P.centers)
+    (hy : y ∈ P.centers) (hne : x ≠ y) : 2 * P.radius ≤ dist x y := by
+  by_contra h
+  push Not at h
+  have hd := P.interior_disjoint hx hy hne
+  set m : Space := midpoint ℝ x y
+  have hmx : dist m x = dist x y / 2 := by
+    rw [dist_comm, dist_left_midpoint]; simp; ring
+  have hmy : dist m y = dist x y / 2 := by
+    rw [dist_comm, dist_right_midpoint]; simp; ring
+  have h1 : m ∈ ball x P.radius := by rw [mem_ball, hmx]; linarith
+  have h2 : m ∈ ball y P.radius := by rw [mem_ball, hmy]; linarith
+  exact Set.disjoint_left.1 hd h1 h2
+
+/-- The package packing with the same centres and separation `2 · radius`. -/
+def ofPacking (P : Packing) : SpherePacking 4 where
+  centers := P.centers
+  separation := 2 * P.radius
+  separation_pos := by have := P.radius_pos; positivity
+  centers_dist := fun i j hij =>
+    two_mul_radius_le_dist P i.2 j.2 (fun h => hij (Subtype.ext h))
+
+@[simp] theorem toPacking_centers (S : SpherePacking 4) : (toPacking S).centers = S.centers := rfl
+
+@[simp] theorem toPacking_radius (S : SpherePacking 4) :
+    (toPacking S).radius = S.separation / 2 := rfl
+
+@[simp] theorem ofPacking_centers (P : Packing) : (ofPacking P).centers = P.centers := rfl
+
+@[simp] theorem ofPacking_separation (P : Packing) :
+    (ofPacking P).separation = 2 * P.radius := rfl
+
+/-- The open balls of the package packing lie in the closed balls of the ATLAS packing. -/
+theorem balls_subset_packingRegion (S : SpherePacking 4) :
+    S.balls ⊆ packingRegion (toPacking S) := by
+  intro v hv
+  simp only [Set.mem_iUnion] at hv
+  obtain ⟨c, hc⟩ := hv
+  exact Set.mem_biUnion c.2 (ball_subset_closedBall hc)
+
+/-- The closed balls of an ATLAS packing differ from the open balls of the package packing by
+a null set, inside any set `A`. -/
+theorem volume_packingRegion_inter_le (P : Packing) (A : Set Space) :
+    volume (packingRegion P ∩ A) ≤ volume ((ofPacking P).balls ∩ A) := by
+  have hsub : packingRegion P ∩ A ⊆
+      ((ofPacking P).balls ∩ A) ∪ ⋃ c ∈ P.centers, sphere c P.radius := by
+    rintro v ⟨hv, hA⟩
+    obtain ⟨c, hc, hvc⟩ := Set.mem_iUnion₂.1 hv
+    rcases (mem_closedBall.1 hvc).lt_or_eq with hlt | heq
+    · refine Or.inl ⟨?_, hA⟩
+      refine Set.mem_iUnion.2 ⟨⟨c, hc⟩, ?_⟩
+      change v ∈ ball c (2 * P.radius / 2)
+      rw [mem_ball]; linarith
+    · exact Or.inr (Set.mem_biUnion hc (mem_sphere.2 heq))
+  have hnull : volume (⋃ c ∈ P.centers, sphere c P.radius) = 0 :=
+    (measure_biUnion_null_iff (centers_countable P)).2 fun c _ => Measure.addHaar_sphere _ c _
+  calc volume (packingRegion P ∩ A)
+      ≤ volume (((ofPacking P).balls ∩ A) ∪ ⋃ c ∈ P.centers, sphere c P.radius) :=
+        measure_mono hsub
+    _ ≤ volume ((ofPacking P).balls ∩ A) + volume (⋃ c ∈ P.centers, sphere c P.radius) :=
+        measure_union_le _ _
+    _ = volume ((ofPacking P).balls ∩ A) := by rw [hnull, add_zero]
+
+/-- Positive radii tend to infinity with their values. -/
+theorem tendsto_val_atTop : Tendsto (fun R : PositiveRadius => (R : ℝ)) atTop atTop :=
+  tendsto_atTop_atTop.2 fun x => ⟨⟨max x 1, by positivity⟩, fun R hR =>
+    (le_max_left x 1).trans (Subtype.coe_le_coe.2 hR)⟩
+
+/-- `atTop` on `ℝ` is the image of `atTop` on the positive radii. -/
+theorem atTop_le_map_val :
+    (atTop : Filter ℝ) ≤ map (fun R : PositiveRadius => (R : ℝ)) atTop := by
+  intro s hs
+  rw [mem_map, mem_atTop_sets] at hs
+  obtain ⟨R₀, h⟩ := hs
+  exact mem_atTop_sets.2 ⟨R₀.1, fun x hx => h ⟨x, R₀.2.trans_le hx⟩ hx⟩
+
+/-- **Package density ≤ ATLAS upper density.** The package's density (observation ball centred at
+`0`) is at most the ATLAS upper density (supremum over all observation centres). -/
+theorem density_le_upperDensity (S : SpherePacking 4) :
+    S.density ≤ upperDensity (toPacking S) := by
+  have hpt : ∀ R : PositiveRadius,
+      S.finiteDensity R ≤ centeredRadiusDensity (toPacking S) R := fun R =>
+    calc S.finiteDensity R
+        ≤ finiteRadiusDensity (toPacking S) 0 R :=
+          ENNReal.div_le_div_right
+            (measure_mono (Set.inter_subset_inter_left _ (balls_subset_packingRegion S))) _
+      _ ≤ centeredRadiusDensity (toPacking S) R :=
+          le_iSup (fun p => finiteRadiusDensity (toPacking S) p R) 0
+  calc S.density = limsup S.finiteDensity atTop := rfl
+    _ ≤ limsup S.finiteDensity (map (fun R : PositiveRadius => (R : ℝ)) atTop) :=
+        limsup_le_limsup_of_le atTop_le_map_val
+    _ = limsup (fun R : PositiveRadius => S.finiteDensity R) atTop :=
+        (limsup_comp S.finiteDensity (fun R : PositiveRadius => (R : ℝ)) atTop).symm
+    _ ≤ limsup (centeredRadiusDensity (toPacking S)) atTop :=
+        limsup_le_limsup (Eventually.of_forall hpt)
+    _ = upperDensity (toPacking S) := rfl
+
+/-- The package's sphere packing constant in `ℝ⁴` is at most `Δ₄`. -/
+theorem spherePackingConstant_four_le : SpherePackingConstant 4 ≤ spherePackingDensity4 :=
+  iSup_le fun S => (density_le_upperDensity S).trans (le_iSup upperDensity (toPacking S))
+
+section Periodic
+
+variable (P : Packing) (b : Module.Basis (Fin 4) ℝ Space) (offsets : Finset Space)
+  (hP : P.centers = ⋃ c ∈ offsets,
+    (fun w : Space => c + w) '' (Submodule.span ℤ (Set.range b) : Set Space))
+include hP
+
+/-- The centres of a periodic packing are invariant under its lattice. -/
+theorem add_mem_centers {x w : Space} (hx : x ∈ P.centers)
+    (hw : w ∈ Submodule.span ℤ (Set.range b)) : x + w ∈ P.centers := by
+  rw [hP] at hx ⊢
+  obtain ⟨c, hc, v, hv, rfl⟩ := Set.mem_iUnion₂.1 hx |>.imp fun c => Exists.imp fun _ h => h
+  · exact Set.mem_iUnion₂.2 ⟨c, hc, v + w, Submodule.add_mem _ hv hw, by simp [add_assoc]⟩
+
+/-- The region of a periodic packing is invariant under its lattice. -/
+theorem preimage_add_packingRegion {w : Space} (hw : w ∈ Submodule.span ℤ (Set.range b)) :
+    (fun y => y + w) ⁻¹' packingRegion P = packingRegion P := by
+  ext y
+  simp only [Set.mem_preimage, packingRegion, packedBall, Set.mem_iUnion, mem_closedBall,
+    exists_prop]
+  constructor
+  · rintro ⟨c, hc, h⟩
+    refine ⟨c + -w, add_mem_centers P b offsets hP hc (Submodule.neg_mem _ hw), ?_⟩
+    rwa [show y = (y + w) + -w by abel, dist_add_right]
+  · rintro ⟨c, hc, h⟩
+    exact ⟨c + w, add_mem_centers P b offsets hP hc hw, by rwa [dist_add_right]⟩
+
+/-- **Moving the observation centre into a fundamental cell.** There is `D ≥ 0` with
+`vol(U ∩ B(p, R)) ≤ vol(U ∩ B(0, R + D))` for every `p` and `R`. -/
+theorem exists_volume_inter_ball_le :
+    ∃ D : ℝ, 0 ≤ D ∧ ∀ (p : Space) (R : ℝ),
+      volume (packingRegion P ∩ ball p R) ≤ volume (packingRegion P ∩ ball 0 (R + D)) := by
+  obtain ⟨D, hD⟩ := isBounded_iff_forall_norm_le.1 (ZSpan.fundamentalDomain_isBounded b)
+  refine ⟨max D 0, le_max_right _ _, fun p R => ?_⟩
+  set w : Space := (ZSpan.floor b p : Space)
+  have hw : w ∈ Submodule.span ℤ (Set.range b) := (ZSpan.floor b p).2
+  have hpw : ‖p - w‖ ≤ max D 0 :=
+    (hD _ (ZSpan.fract_mem_fundamentalDomain b p)).trans (le_max_left _ _)
+  have hpre : (fun y => y + w) ⁻¹' (packingRegion P ∩ ball p R) =
+      packingRegion P ∩ ball (p - w) R := by
+    rw [Set.preimage_inter, preimage_add_packingRegion P b offsets hP hw]
+    congr 1
+    ext y
+    simp only [Set.mem_preimage, mem_ball]
+    rw [show p = (p - w) + w by abel, dist_add_right]
+    simp
+  calc volume (packingRegion P ∩ ball p R)
+      = volume ((fun y => y + w) ⁻¹' (packingRegion P ∩ ball p R)) :=
+        (measure_preimage_add_right _ _ _).symm
+    _ = volume (packingRegion P ∩ ball (p - w) R) := by rw [hpre]
+    _ ≤ volume (packingRegion P ∩ ball 0 (R + max D 0)) := by
+        refine measure_mono (Set.inter_subset_inter_right _ fun y hy => ?_)
+        rw [mem_ball] at hy ⊢
+        calc dist y 0 ≤ dist y (p - w) + dist (p - w) 0 := dist_triangle _ _ _
+          _ < R + max D 0 := by rw [dist_zero_right]; linarith
+
+end Periodic
+
+/-- The volume ratio `vol B(0, R + D) / vol B(0, R) = ((R + D) / R)⁴`. -/
+theorem volume_ball_div_volume_ball {R D : ℝ} (hR : 0 < R) (hD : 0 ≤ D) :
+    volume (ball (0 : Space) (R + D)) / volume (ball (0 : Space) R) =
+      ENNReal.ofReal (((R + D) / R) ^ 4) := by
+  have hV : 0 < (volume (ball (0 : Space) 1)).toReal :=
+    ENNReal.toReal_pos (Metric.measure_ball_pos volume 0 one_pos).ne' measure_ball_ne_top
+  rw [MathlibExt.Geometry.PeriodicApproximation.volume_ball_eq 0 (by linarith),
+    MathlibExt.Geometry.PeriodicApproximation.volume_ball_eq 0 hR.le,
+    ← ENNReal.ofReal_div_of_pos (by positivity)]
+  congr 1
+  field_simp
+
+/-- **ATLAS upper density ≤ package density, for periodic packings.** For a periodic packing the
+supremum over observation centres costs nothing in the limit: every centre can be moved into a
+bounded fundamental cell, and `((R + D) / R)⁴ → 1`. -/
+theorem upperDensity_le_density_of_isPeriodic (P : Packing) (hP : P.IsPeriodic) :
+    upperDensity P ≤ (ofPacking P).density := by
+  obtain ⟨b, offsets, hPc⟩ := hP
+  obtain ⟨D, hD, hvol⟩ := exists_volume_inter_ball_le P b offsets hPc
+  have : Nonempty PositiveRadius := ⟨⟨1, one_pos⟩⟩
+  set F : PositiveRadius → ℝ≥0∞ := fun R => finiteRadiusDensity P 0 R
+  set s : PositiveRadius → PositiveRadius := fun R => ⟨R + D, by have := R.2; linarith⟩
+  set c : PositiveRadius → ℝ≥0∞ := fun R => ENNReal.ofReal (((R + D) / R) ^ 4)
+  have hpt : ∀ R : PositiveRadius, centeredRadiusDensity P R ≤ (F ∘ s) R * c R := by
+    intro R
+    refine iSup_le fun p => ?_
+    have hR := R.2
+    have hb0 : volume (ball (0 : Space) (R + D)) ≠ 0 :=
+      (Metric.measure_ball_pos volume 0 (by linarith)).ne'
+    have hbt : volume (ball (0 : Space) (R + D)) ≠ ⊤ := measure_ball_ne_top
+    calc finiteRadiusDensity P p R
+        = volume (packingRegion P ∩ ball p R) / volume (ball (0 : Space) R) := by
+          rw [finiteRadiusDensity, Measure.addHaar_ball_center]
+      _ ≤ volume (packingRegion P ∩ ball 0 (R + D)) / volume (ball (0 : Space) R) :=
+          ENNReal.div_le_div_right (hvol p R) _
+      _ = (volume (packingRegion P ∩ ball 0 (R + D)) / volume (ball (0 : Space) (R + D))) *
+            (volume (ball (0 : Space) (R + D)) / volume (ball (0 : Space) R)) := by
+          simp only [div_eq_mul_inv, mul_assoc]
+          rw [← mul_assoc (volume (ball (0 : Space) (R + D)))⁻¹,
+            ENNReal.inv_mul_cancel hb0 hbt, one_mul]
+      _ = (F ∘ s) R * c R := by
+          rw [volume_ball_div_volume_ball hR hD]; rfl
+  have hc : Tendsto c atTop (nhds 1) := by
+    have h : Tendsto (fun R : PositiveRadius => ((R + D) / R : ℝ) ^ 4) atTop (nhds 1) := by
+      have h1 : Tendsto (fun R : PositiveRadius => (1 + D / R : ℝ) ^ 4) atTop (nhds 1) := by
+        simpa using (((tendsto_const_nhds (x := D)).div_atTop tendsto_val_atTop).const_add
+          1).pow 4
+      refine h1.congr fun R => ?_
+      have := R.2
+      congr 1
+      field_simp
+    simpa using ENNReal.tendsto_ofReal h
+  have hs : Tendsto s atTop atTop :=
+    tendsto_atTop_atTop.2 fun R₀ => ⟨R₀, fun R hR => Subtype.coe_le_coe.1 (by
+      change (R₀ : ℝ) ≤ R + D
+      have := Subtype.coe_le_coe.2 hR
+      linarith)⟩
+  have hFs : limsup (F ∘ s) atTop ≤ limsup F atTop := by
+    rw [limsup_comp]; exact limsup_le_limsup_of_le hs
+  have hF : limsup F atTop ≤ (ofPacking P).density := by
+    calc limsup F atTop
+        ≤ limsup (fun R : PositiveRadius => (ofPacking P).finiteDensity R) atTop :=
+          limsup_le_limsup (Eventually.of_forall fun R =>
+            ENNReal.div_le_div_right (volume_packingRegion_inter_le P _) _)
+      _ = limsup (ofPacking P).finiteDensity (map (fun R : PositiveRadius => (R : ℝ)) atTop) :=
+          limsup_comp (ofPacking P).finiteDensity (fun R : PositiveRadius => (R : ℝ)) atTop
+      _ ≤ limsup (ofPacking P).finiteDensity atTop := limsup_le_limsup_of_le tendsto_val_atTop
+      _ = (ofPacking P).density := rfl
+  calc upperDensity P = limsup (centeredRadiusDensity P) atTop := rfl
+    _ ≤ limsup ((F ∘ s) * c) atTop := limsup_le_limsup (Eventually.of_forall hpt)
+    _ ≤ limsup (F ∘ s) atTop * limsup c atTop :=
+        ENNReal.limsup_mul_le' (Or.inr (by rw [hc.limsup_eq]; exact ENNReal.one_ne_top))
+          (Or.inr (by rw [hc.limsup_eq]; exact one_ne_zero))
+    _ = limsup (F ∘ s) atTop := by rw [hc.limsup_eq, mul_one]
+    _ ≤ (ofPacking P).density := hFs.trans hF
+
+/-- **The two sphere packing constants of `ℝ⁴` agree.** The package's `SpherePackingConstant 4`
+(densities centred at `0`) equals the ATLAS `Δ₄` (densities with the supremum over observation
+centres). Uses `periodicApproximation_wanted` (CE2003 Appendix A, proved in ATLAS). -/
+theorem spherePackingConstant_four_eq : SpherePackingConstant 4 = spherePackingDensity4 := by
+  refine le_antisymm spherePackingConstant_four_le (ENNReal.le_of_forall_pos_le_add ?_)
+  intro ε hε _
+  obtain ⟨P, hPer, hP⟩ := periodicApproximation_wanted (ε : ℝ) (by exact_mod_cast hε)
+  calc spherePackingDensity4 ≤ upperDensity P + ENNReal.ofReal ε := hP
+    _ ≤ (ofPacking P).density + ε := by
+        rw [ENNReal.ofReal_coe_nnreal]
+        exact add_le_add_left (upperDensity_le_density_of_isPeriodic P hPer) _
+    _ ≤ SpherePackingConstant 4 + ε :=
+        add_le_add_left (le_iSup (fun S : SpherePacking 4 => S.density) (ofPacking P)) _
+
+end Bridge
+
+/-! ## (b) The statements of the paper, as Wanted targets -/
+
+section Statements
+
+/-- `ℝ⁴`, the package's `E4`. -/
+abbrev E4 := EuclideanSpace ℝ (Fin 4)
+
+/-- **Statement of Theorem 1.1 (Jaswal 2026).** Every packing of unit balls in `ℝ⁴` has upper
+density at most `π²/16`, and the lattice packing `√2 D₄` attains this bound.
+
+Source: Jaswal package `D4Packing/Main.lean`, `theorem_1_1`, written out as there. -/
+def Theorem11 : Prop :=
+  (∀ S : SpherePacking 4, S.separation = 2 →
+      S.density ≤ ENNReal.ofReal (Real.pi ^ 2 / 16)) ∧
+    ∃ S : SpherePacking 4, S.centers = D4set ∧ S.separation = 2 ∧
+      S.density = ENNReal.ofReal (Real.pi ^ 2 / 16)
+
+/-- **Statement of Theorem 1.1 for balls of any radius (Jaswal 2026).** The sphere packing
+constant of `ℝ⁴` is `π²/16`.
+
+Source: Jaswal package `D4Packing/Main.lean`, `spherePackingConstant_four`. -/
+def SpherePackingConstantFour : Prop :=
+  SpherePackingConstant 4 = ENNReal.ofReal (Real.pi ^ 2 / 16)
+
+/-- **Statement of Theorem 1.2 (Jaswal 2026).** A periodic packing of unit balls in `ℝ⁴` with
+density exactly `π²/16` is a translate of `T(√2 D₄)` for a rotation `T` of `ℝ⁴`.
+
+Source: Jaswal package `D4Packing/Main.lean`, `theorem_1_2`. -/
+def Theorem12 : Prop :=
+  ∀ S : PeriodicSpherePacking 4, S.separation = 2 →
+    S.density = ENNReal.ofReal (Real.pi ^ 2 / 16) →
+    ∃ (C : E4) (T : E4 ≃ₗᵢ[ℝ] E4), LinearMap.det T.toLinearEquiv.toLinearMap = 1 ∧
+      S.centers = (fun v => C + T v) '' D4set
+
+/-- **Statement of Corollary 1.3 (Jaswal 2026).** A nonempty packing of unit balls in `ℝ⁴` in
+which every ball touches exactly `24` others is a translate of `T(√2 D₄)` for a rotation `T`.
+
+Source: Jaswal package `D4Packing/Main.lean`, `corollary_1_3`. -/
+def Corollary13 : Prop :=
+  ∀ X : Set E4, X.Nonempty → (∀ x ∈ X, ∀ y ∈ X, x ≠ y → 2 ≤ dist x y) →
+    (∀ p ∈ X, {y ∈ X | dist p y = 2}.ncard = 24) →
+    ∃ (C : E4) (T : E4 ≃ₗᵢ[ℝ] E4), LinearMap.det T.toLinearEquiv.toLinearMap = 1 ∧
+      X = (fun v => C + T v) '' D4set
+
+/-- **The package's constant statement is the ATLAS exact value.** -/
+theorem spherePackingConstantFour_iff :
+    SpherePackingConstantFour ↔ spherePackingDensity4 = ENNReal.ofReal (Real.pi ^ 2 / 16) := by
+  rw [SpherePackingConstantFour, spherePackingConstant_four_eq]
+
+/-- From the package's constant statement, `Δ₄ = π²/16` in ATLAS terms. -/
+theorem spherePackingDensity4_eq_of (h : SpherePackingConstantFour) :
+    spherePackingDensity4 = ENNReal.ofReal (Real.pi ^ 2 / 16) :=
+  spherePackingConstantFour_iff.1 h
+
+/-- From the package's constant statement, the de Laat–Oliveira–Vallentin bound of
+`SpherePackingDensityFourWanted` (`π²/16 ≤ (π²/2) · 0.130587`). -/
+theorem upperBound_dLOV2014_of (h : SpherePackingConstantFour) : upperBound_dLOV2014 := by
+  rw [upperBound_dLOV2014, spherePackingDensity4_eq_of h]
+  exact ENNReal.ofReal_le_ofReal (by nlinarith [Real.pi_pos])
+
+end Statements
+
+/-! ## (c) The hypotheses of the package and the conditional capstone (statement only) -/
+
+section Hypotheses
+
+/-- **Tammes value for 7 points (`b.1`).** Among any 7 points of `S²`, two have cosine at least
+`0.210`.
+
+Source: Jaswal package `D4Packing/Engine/Radial/Tammes.lean` (`TammesValues`, first conjunct);
+`HYPOTHESES.md`, row `b.1`; K. Schütte and B. L. van der Waerden, Math. Ann. 123 (1951), 96–124,
+§§7–8, 11. -/
+def Tammes7 : Prop :=
+  ∀ p : Fin 7 → EuclideanSpace ℝ (Fin 3), (∀ i, ‖p i‖ = 1) →
+    ∃ i j, i ≠ j ∧ (0.210 : ℝ) ≤ inner ℝ (p i) (p j)
+
+/-- **Tammes value for 8 points (`b.2`).** Among any 8 points of `S²`, two have cosine at least
+`0.2612`.
+
+Source: Jaswal package `D4Packing/Engine/Radial/Tammes.lean` (`TammesValues`, second conjunct);
+`HYPOTHESES.md`, row `b.2`; Schütte–van der Waerden 1951. -/
+def Tammes8 : Prop :=
+  ∀ p : Fin 8 → EuclideanSpace ℝ (Fin 3), (∀ i, ‖p i‖ = 1) →
+    ∃ i j, i ≠ j ∧ (0.2612 : ℝ) ≤ inner ℝ (p i) (p j)
+
+/-- **The 34 certificate checks of the package, as named propositions.** One field per field of
+`D4Packing.Hypotheses.CertificateChecks` (`scalar`, the 4 of `reduction`, the 13 of `pole`, the
+16 of `cases`). Their meaning is given in the docstrings, from `HYPOTHESES.md`; their Lean
+definitions are not restated here (see the module docstring). -/
+structure JaswalCheckProps where
+  /-- `a.scalar`: `Dep.ineq25Test 42 = true`, the Bernstein sign test of (2.5) at order 42
+  (`HYPOTHESES.md` row `scalar`; paper (2.5), Section A.5). -/
+  scalar : Prop
+  /-- `a.reduction.near`: radial data for the five rows `(m, R)` of Proposition 3.5 with the
+  inequalities of Lemma 3.4 and `c + m·max{β₀, β₁} < 24` (row `reduction.near`). -/
+  near : Prop
+  /-- `a.reduction.mixedA`: Proposition 3.7 (a) for `(|𝒵|, R) = (25, 1.021), (26, 1.070),
+  (27, 1.100)` (row `reduction.mixedA`). -/
+  mixedA : Prop
+  /-- `a.reduction.mixedB`: Proposition 3.7 (b) for the five rows `(|𝒵|, n₀, 1.32)` (row
+  `reduction.mixedB`). -/
+  mixedB : Prop
+  /-- `a.reduction.thirtyThree`: Proposition 3.8, radial data with `c < 37.09697` and the two
+  quadruples `(μ, α, λ, β)` (row `reduction.thirtyThree`). -/
+  thirtyThree : Prop
+  /-- `a.pole.captureA`: the 48 cell identities and 3 ladder rows of the range
+  `t_σ(W) ≤ 49/100` pass `CheckAC` (row `captureA`; Proposition 5.3, Section D.6). -/
+  captureA : Prop
+  /-- `a.pole.captureB`: rational data on the three intervals of `49/100 ≤ t_σ(W) ≤ 3/4` (row
+  `captureB`). -/
+  captureB : Prop
+  /-- `a.pole.cover26`: rounding-search certificate at `E₀ = 13/50`, cap `891/1024`, 28 patterns
+  (row `cover26`; Lemma D.6). -/
+  cover26 : Prop
+  /-- `a.pole.cover18`: the same at `E₀ = 18/100`, 4 patterns (row `cover18`; Lemma D.6). -/
+  cover18 : Prop
+  /-- `a.pole.tri9`: grid test of (D.3) for `m = 9`, `n = 6`, bound `1.5991602` (row `tri9`). -/
+  tri9 : Prop
+  /-- `a.pole.tri10`: the same for `m = 10`, `n = 4`, bound `1.4082434` (row `tri10`). -/
+  tri10 : Prop
+  /-- `a.pole.tri11`: the same for `m = 11`, `n = 2`, bound `1.0769207` (row `tri11`). -/
+  tri11 : Prop
+  /-- `a.pole.boxes`: the 132 boxes of Section D.5 (c), bound `1.1184144` (row `boxes`). -/
+  boxes : Prop
+  /-- `a.pole.lines`: the line-table rows of Section D.6 (row `lines`). -/
+  lines : Prop
+  /-- `a.pole.exclusions`: the six gaps by exclusion at `R² = 3/4` (row `exclusions`). -/
+  exclusions : Prop
+  /-- `a.pole.lo`: `data/slices/lo.txt` decodes to a level-two certificate, `φ = 17/5`,
+  `V_CERT ≤ 2` (row `lo`; Proposition 5.7). -/
+  lo : Prop
+  /-- `a.pole.hi`: the same for `hi.txt`, `φ = 89/10`, `V_CERT ≤ 25/2` (row `hi`). -/
+  hi : Prop
+  /-- `a.pole.top`: the same for `top.txt`, `φ = 154/5`, `V_CERT ≤ 150` (row `top`). -/
+  top : Prop
+  /-- `a.cases.c2302`: marked certificate of Lemma 6.6 (row `c2302`). -/
+  c2302 : Prop
+  /-- `a.cases.c241`: the first 24 slices of Table 2, Lemma 6.7 (a) (row `c241`). -/
+  c241 : Prop
+  /-- `a.cases.c25i`: Proposition 6.10 row (i) (row `c25i`). -/
+  c25i : Prop
+  /-- `a.cases.c2725`: the pair (27,25), Proposition 6.1 (row `c2725`). -/
+  c2725 : Prop
+  /-- `a.cases.c2724`: the ten windows of Proposition 6.2 (row `c2724`). -/
+  c2724 : Prop
+  /-- `a.cases.ladder21`: Lemma E.1 (a) (row `ladder21`). -/
+  ladder21 : Prop
+  /-- `a.cases.ladder22`: Lemma E.1 (b) (row `ladder22`). -/
+  ladder22 : Prop
+  /-- `a.cases.c22`: the three systems of Section E.4 (row `c22`). -/
+  c22 : Prop
+  /-- `a.cases.steps23`: Lemma E.1 (c), Table 3 (row `steps23`). -/
+  steps23 : Prop
+  /-- `a.cases.ordinary`: the 23 ordinary pairs of Table 1, Section 6.1 (row `ordinary`). -/
+  ordinary : Prop
+  /-- `a.cases.c2824`: the six certificates of the pair (28,24) (row `c2824`). -/
+  c2824 : Prop
+  /-- `a.cases.c2720`: the two certificates of the pair (27,20), Section E.3 (row `c2720`). -/
+  c2720 : Prop
+  /-- `a.cases.c2820`: the three certificates of the pair (28,20), Table 5 (row `c2820`). -/
+  c2820 : Prop
+  /-- `a.cases.radial`: Proposition E.4 for the pair (31,21) (row `radial`). -/
+  radial : Prop
+  /-- `a.cases.level`: Proposition E.5 for the pair (29,20) (row `level`). -/
+  level : Prop
+  /-- `a.cases.c2624`: Table 4 and the last 15 slices of Table 2, Section E.2 (row `c2624`). -/
+  c2624 : Prop
+
+/-- **The hypotheses of the package's main theorems.** The 34 certificate checks of `C` (the
+package's `a : Hypotheses.CertificateChecks`) and the two Tammes values (the package's
+`b : Radial.TammesValues`, restated verbatim). -/
+structure JaswalHypotheses (C : JaswalCheckProps) : Prop where
+  /-- `HYPOTHESES.md` row `scalar`. -/
+  scalar : C.scalar
+  /-- `HYPOTHESES.md` row `reduction.near`. -/
+  near : C.near
+  /-- `HYPOTHESES.md` row `reduction.mixedA`. -/
+  mixedA : C.mixedA
+  /-- `HYPOTHESES.md` row `reduction.mixedB`. -/
+  mixedB : C.mixedB
+  /-- `HYPOTHESES.md` row `reduction.thirtyThree`. -/
+  thirtyThree : C.thirtyThree
+  /-- `HYPOTHESES.md` row `captureA`. -/
+  captureA : C.captureA
+  /-- `HYPOTHESES.md` row `captureB`. -/
+  captureB : C.captureB
+  /-- `HYPOTHESES.md` row `cover26`. -/
+  cover26 : C.cover26
+  /-- `HYPOTHESES.md` row `cover18`. -/
+  cover18 : C.cover18
+  /-- `HYPOTHESES.md` row `tri9`. -/
+  tri9 : C.tri9
+  /-- `HYPOTHESES.md` row `tri10`. -/
+  tri10 : C.tri10
+  /-- `HYPOTHESES.md` row `tri11`. -/
+  tri11 : C.tri11
+  /-- `HYPOTHESES.md` row `boxes`. -/
+  boxes : C.boxes
+  /-- `HYPOTHESES.md` row `lines`. -/
+  lines : C.lines
+  /-- `HYPOTHESES.md` row `exclusions`. -/
+  exclusions : C.exclusions
+  /-- `HYPOTHESES.md` row `lo`. -/
+  lo : C.lo
+  /-- `HYPOTHESES.md` row `hi`. -/
+  hi : C.hi
+  /-- `HYPOTHESES.md` row `top`. -/
+  top : C.top
+  /-- `HYPOTHESES.md` row `c2302`. -/
+  c2302 : C.c2302
+  /-- `HYPOTHESES.md` row `c241`. -/
+  c241 : C.c241
+  /-- `HYPOTHESES.md` row `c25i`. -/
+  c25i : C.c25i
+  /-- `HYPOTHESES.md` row `c2725`. -/
+  c2725 : C.c2725
+  /-- `HYPOTHESES.md` row `c2724`. -/
+  c2724 : C.c2724
+  /-- `HYPOTHESES.md` row `ladder21`. -/
+  ladder21 : C.ladder21
+  /-- `HYPOTHESES.md` row `ladder22`. -/
+  ladder22 : C.ladder22
+  /-- `HYPOTHESES.md` row `c22`. -/
+  c22 : C.c22
+  /-- `HYPOTHESES.md` row `steps23`. -/
+  steps23 : C.steps23
+  /-- `HYPOTHESES.md` row `ordinary`. -/
+  ordinary : C.ordinary
+  /-- `HYPOTHESES.md` row `c2824`. -/
+  c2824 : C.c2824
+  /-- `HYPOTHESES.md` row `c2720`. -/
+  c2720 : C.c2720
+  /-- `HYPOTHESES.md` row `c2820`. -/
+  c2820 : C.c2820
+  /-- `HYPOTHESES.md` row `radial`. -/
+  radial : C.radial
+  /-- `HYPOTHESES.md` row `level`. -/
+  level : C.level
+  /-- `HYPOTHESES.md` row `c2624`. -/
+  c2624 : C.c2624
+  /-- `HYPOTHESES.md` row `b.1`, restated verbatim. -/
+  tammes7 : Tammes7
+  /-- `HYPOTHESES.md` row `b.2`, restated verbatim. -/
+  tammes8 : Tammes8
+
+/-- **Statement of the conditional capstone (Jaswal 2026), not proved here.** The hypotheses of
+the package imply Theorems 1.1 and 1.2. With `C` the package's 34 propositions this is the
+package's `theorem_1_1` and `theorem_1_2`; for every `C` it follows from the unconditional
+`Theorem11 ∧ Theorem12`.
+
+Source: Jaswal package `D4Packing/Main.lean`, `theorem_1_1` and `theorem_1_2`. -/
+def JaswalCapstone (C : JaswalCheckProps) : Prop :=
+  JaswalHypotheses C → Theorem11 ∧ Theorem12
+
+end Hypotheses
+
+end WantedExt.Geometry.SpherePackingDimensionFourJaswal
