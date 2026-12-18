@@ -55,7 +55,8 @@ inductive QE where
 namespace QE
 
 /-- The variable `i` (indices past `2` stand for `2`, as in `Ex`). -/
-noncomputable def zv (z : Fin 3 → ℝ) (i : ℕ) : ℝ := if i = 0 then z 0 else if i = 1 then z 1 else z 2
+noncomputable def zv (z : Fin 3 → ℝ) (i : ℕ) : ℝ :=
+  if i = 0 then z 0 else if i = 1 then z 1 else z 2
 
 /-- The value at `z`. -/
 noncomputable def ev (z : Fin 3 → ℝ) : QE → ℝ
@@ -187,7 +188,8 @@ def fidx (F : Fin 3 → Option Bool) (a : Fin 3) : ℕ :=
   ((List.finRange 3).filter fun b => decide (b < a ∧ F b = none)).length
 
 /-- The number of free marks. -/
-def nf (F : Fin 3 → Option Bool) : ℕ := ((List.finRange 3).filter fun b => decide (F b = none)).length
+def nf (F : Fin 3 → Option Bool) : ℕ :=
+  ((List.finRange 3).filter fun b => decide (F b = none)).length
 
 /-- The variable of a side `e` not in `J`: after the free marks, in order. -/
 def sidx (F : Fin 3 → Option Bool) (J : Finset (Fin 3)) (e : Fin 3) : ℕ :=
@@ -534,7 +536,8 @@ def sideQ (t : Fin c × Fin c × Fin c) (e : Fin 3) (y a b cc : QE) : QE :=
 
 /-- The moved piece: `L` minus the moved terms of the row `t`. -/
 def movedQ (t : Fin c × Fin c × Fin c) (L : ℚ) (X Y Z A B D : QE) : QE :=
-  sumL [.q L, .mul (.q (margQ T t t.1 / cntCQ t t.1)) A, .mul (.q (margQ T t t.2.1 / cntCQ t t.2.1)) B,
+  sumL [.q L, .mul (.q (margQ T t t.1 / cntCQ t t.1)) A,
+    .mul (.q (margQ T t t.2.1 / cntCQ t t.2.1)) B,
     .mul (.q (margQ T t t.2.2 / cntCQ t t.2.2)) D, sideQ T t 0 X A B D, sideQ T t 1 Y A D B,
     sideQ T t 2 Z B D A]
 
@@ -553,7 +556,8 @@ theorem ev_bilQ (α : Fin 2) (r : Fin c) (k : ℕ) (s t : Fin c) (X Y : QE) :
     (bilQ T α r k s t X Y).ev z =
       ∑ t1 : Fin (D4Packing.Engine.blen (T.fd.deg α r s) k),
         ∑ t2 : Fin (D4Packing.Engine.blen (T.fd.deg α r t) k),
-          X.ev z ^ (t1 : ℕ) * (Y.ev z ^ (t2 : ℕ) * (T.fd.F α r k (some (s, t1)) (some (t, t2)) : ℝ)) := by
+          X.ev z ^ (t1 : ℕ) *
+            (Y.ev z ^ (t2 : ℕ) * (T.fd.F α r k (some (s, t1)) (some (t, t2)) : ℝ)) := by
   unfold bilQ
   rw [ev_horner_ofFn]
   refine sum_congr rfl fun t1 _ => ?_
@@ -567,7 +571,8 @@ theorem ev_G3Q (hh : ∀ r, S.h r = ubar r) (α : Fin 2) (r s t : Fin c) (X Y Z 
       ∑ k ∈ range (T.fd.nr α r), om S α r (a.ev z) *
         ((∑ t1 : Fin (D4Packing.Engine.blen (T.fd.deg α r s) k),
           ∑ t2 : Fin (D4Packing.Engine.blen (T.fd.deg α r t) k),
-            X.ev z ^ (t1 : ℕ) * (Y.ev z ^ (t2 : ℕ) * (T.fd.F α r k (some (s, t1)) (some (t, t2)) : ℝ)))
+            X.ev z ^ (t1 : ℕ) *
+              (Y.ev z ^ (t2 : ℕ) * (T.fd.F α r k (some (s, t1)) (some (t, t2)) : ℝ)))
           * D4Packing.Engine.Hk k (X.ev z) (Y.ev z) (Z.ev z)) := by
   unfold G3Q
   rw [ev_sumL, List.map_map, list_range_sum]
