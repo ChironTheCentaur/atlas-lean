@@ -47,16 +47,32 @@ theorem testE_of_fast (S s Pk den bL off offT : ℕ) (cv : List NP) (P : RowPQ) 
   have ha := ixToNat_lt a
   have hb := ixToNat_lt b
   have hN := NM_eq P Z C E hf
-  show symM _ a b = ((ddOf S s Pk den bL off Ml V).Az (ixToNat a) (ixToNat b) : ℚ) /
+  change symM _ a b = ((ddOf S s Pk den bL off Ml V).Az (ixToNat a) (ixToNat b) : ℚ) /
     ((ddOf S s Pk den bL off Ml V).den : ℚ)
   rw [ddOf_Az S s Pk den bL off Ml V hS hs hl _ _ ha hb, hd _ ha _ hb, hd _ hb _ ha]
   push_cast
   rw [NH_NM, NH_NM, hN]
   simp only [symM, Matrix.smul_apply, Matrix.add_apply, Matrix.transpose_apply, smul_eq_mul]
-  show _ = _ / ((den : ℕ) : ℚ)
+  change _ = _ / ((den : ℕ) : ℚ)
   rw [hden]
   push_cast
   field_simp
+
+/-- The six tiles, from the six checks. -/
+lemma tiles6_all (S off : ℕ) (cv : List NP) (Z : PZ) (C : SC) (E : RowEnc) (Ml : List ℕ)
+    (h0 : tileOK S off 0 3 cv Z C E Ml = true) (h1 : tileOK S off 3 6 cv Z C E Ml = true)
+    (h2 : tileOK S off 6 9 cv Z C E Ml = true) (h3 : tileOK S off 9 12 cv Z C E Ml = true)
+    (h4 : tileOK S off 12 16 cv Z C E Ml = true) (h5 : tileOK S off 16 24 cv Z C E Ml = true) :
+    ∀ t ∈ tiles6, tileOK S off t.1 t.2 cv Z C E Ml = true := by
+  intro t ht
+  unfold tiles6 at ht
+  rcases List.mem_cons.1 ht with rfl | ht; · exact h0
+  rcases List.mem_cons.1 ht with rfl | ht; · exact h1
+  rcases List.mem_cons.1 ht with rfl | ht; · exact h2
+  rcases List.mem_cons.1 ht with rfl | ht; · exact h3
+  rcases List.mem_cons.1 ht with rfl | ht; · exact h4
+  rcases List.mem_cons.1 ht with rfl | ht; · exact h5
+  exact absurd ht List.not_mem_nil
 
 /-- **`CheckAC` from the fast engine**: `TestE` from the tiles and the dominance check, the side
 fields from `sideOK` and the elimination of every `Z̃`. -/

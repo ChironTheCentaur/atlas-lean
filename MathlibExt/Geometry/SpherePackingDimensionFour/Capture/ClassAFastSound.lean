@@ -143,7 +143,8 @@ lemma leafV_zero (d j : ℕ) : leafV (Acc.zero d) j = 0 := by
     · rw [← List.getD_eq_getElem?_getD]; exact ih _
 
 lemma getD_append' (a b : List NP) (j : ℕ) :
-    (a ++ b).getD j (0, 0) = if j < a.length then a.getD j (0, 0) else b.getD (j - a.length) (0, 0) := by
+    (a ++ b).getD j (0, 0) =
+      if j < a.length then a.getD j (0, 0) else b.getD (j - a.length) (0, 0) := by
   simp only [List.getD_eq_getElem?_getD]
   split_ifs with h
   · rw [List.getElem?_append_left h]
@@ -256,7 +257,8 @@ lemma pv_listSum {α : Type*} (S : ℕ) (l : List α) (f : α → ℕ → ℤ) :
   | nil => simp [pv]
   | cons a as ih => simp only [List.map_cons, List.sum_cons]; rw [pv_add, ih]
 
-lemma pv_single (S k : ℕ) (hk : k < 367) : pv S (fun b => if b = k then 1 else 0) = 2 ^ (S * k) := by
+lemma pv_single (S k : ℕ) (hk : k < 367) :
+    pv S (fun b => if b = k then 1 else 0) = 2 ^ (S * k) := by
   simp only [pv, ite_mul, one_mul, zero_mul, sum_ite_eq', mem_range, hk, ite_true]
 
 /-- A list sum of indicator columns, packed. -/
@@ -404,7 +406,8 @@ lemma svV_eq_hits (u : SV) (i : ℕ) :
           (ys.map fun z => if 367 + x.1 = z.1 % 512 then z.2 else 0).sum else 0) := by
       intro x
       by_cases h1 : i = 1 + x.2.1 <;> by_cases h2 : 367 + x.1 = y.1 % 512 <;>
-        simp [h1, h2, eq_comm] <;> ring
+        simp [h1, h2, eq_comm]
+      ring
     rw [List.map_congr_left fun x _ => this x, List.sum_map_add, List.sum_map_mul_left]
     split_ifs <;> ring
 
@@ -549,7 +552,8 @@ lemma segRow_spec (S : ℕ) (zs ss : List ℕ) (acc : NP) (d : ℕ) :
         · subst h1
           have := ih ss acc z
           have hb : (1 : ℕ).beq 0 = false := rfl
-          simp only [segRow, hb, Nat.beq_refl, Bool.cond_true, Bool.cond_false, diagOf, ite_true, segP]
+          simp only [segRow, hb, Nat.beq_refl, Bool.cond_true, Bool.cond_false, diagOf, ite_true,
+              segP]
           refine ⟨this.1, ?_⟩; rw [this.2]; simp
         · have hb0 : s.beq 0 = false := nbeq_false h0
           have hb1 : s.beq 1 = false := nbeq_false h1

@@ -215,7 +215,8 @@ lemma vQ_utau (c : ℤ) (k j : Fin 24) :
   have e0 := e 0; have e1 := e 1; have e2 := e 2
   simp only [Fin.val_zero, Fin.val_one, Fin.val_two] at e0 e1 e2
   funext x
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, yL, Pi.mul_apply, Algebra.algebraMap_eq_smul_one,
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, yL, Pi.mul_apply,
+      Algebra.algebraMap_eq_smul_one,
     Pi.smul_apply, Pi.one_apply, mul_one]
   push_cast
   rw [e0, e1, e2]; ring
@@ -544,7 +545,8 @@ lemma slotL_getD (k : ℕ) (hk : k < g0Tab.length) : slotL.getD k [] = slotOf (g
 
 /-- **The `Z̃` vector** of a term is `d_Z` times its `zval` vector. -/
 theorem zvec_eq (E : RowEnc) (z : ℕ × ℕ × ℕ) (hk : z.2.1 < g0Tab.length)
-    (hlen : (E.zt.getD z.2.2 []).length = 24 ∧ ∀ i < 24, ((E.zt.getD z.2.2 []).getD i []).length = 24)
+    (hlen : (E.zt.getD z.2.2 []).length = 24 ∧
+      ∀ i < 24, ((E.zt.getD z.2.2 []).getD i []).length = 24)
     (hsym : ∀ i < 24, ∀ j < 24,
       ((E.zt.getD z.2.2 []).getD i []).getD j 0 = ((E.zt.getD z.2.2 []).getD j []).getD i 0)
     (hdZ : (E.dZ : ℚ) ≠ 0) :

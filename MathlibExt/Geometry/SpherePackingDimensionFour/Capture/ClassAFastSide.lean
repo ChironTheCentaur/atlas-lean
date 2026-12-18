@@ -113,7 +113,8 @@ theorem psdN_sound : ∀ (n : ℕ) (L : List (List ℚ)) (A : Matrix (Fin n) (Fi
       have z0 : ∀ j : Fin (n + 1), A 0 j = 0 := fun j => by
         have hj : (j : ℕ) < r0.length := by omega
         have := hzr _ (List.getElem_mem hj)
-        rw [← hA 0 j, Fin.val_zero, ent_cons_zero, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj]
+        rw [← hA 0 j, Fin.val_zero, ent_cons_zero, List.getD_eq_getElem?_getD,
+            List.getElem?_eq_getElem hj]
         simpa using this
       obtain ⟨M', d', hd', hM'⟩ := psdN_sound n (rs.map List.tail) (fun i j => A i.succ j.succ)
         (by simp [hl']) (fun r h => by
@@ -263,12 +264,16 @@ theorem side_of_fast (P : RowPQ) (E : RowEnc) (sig : Bool)
     obtain ⟨y, hy, rfl⟩ := hw
     exact mkQ_nonneg _ _ (hcs y hy)
 
-/-- The `Z̃` terms are well formed: permutation index in range, `24 × 24` tables, symmetric codes. -/
+/-- A `24 × 24` table with symmetric codes. -/
+def symTabB (t : List (List ℕ)) : Bool :=
+  t.length == 24 && (List.range 24).all fun i => (t.getD i []).length == 24 &&
+    (List.range 24).all fun j => (t.getD i []).getD j 0 == (t.getD j []).getD i 0
+
+/-- The `Z̃` terms are well formed: permutation and table indices in range, every table `24 × 24`
+with symmetric codes. -/
 def zsB (E : RowEnc) : Bool :=
-  E.zs.all fun z => decide (z.2.1 < g0Tab.length) && (E.zt.getD z.2.2 []).length == 24 &&
-    (List.range 24).all fun i => ((E.zt.getD z.2.2 []).getD i []).length == 24 &&
-      (List.range 24).all fun j =>
-        ((E.zt.getD z.2.2 []).getD i []).getD j 0 == ((E.zt.getD z.2.2 []).getD j []).getD i 0
+  E.zs.all (fun z => decide (z.2.1 < g0Tab.length) && decide (z.2.2 < E.zt.length)) &&
+    E.zt.all symTabB
 
 lemma zsB_spec (E : RowEnc) (h : zsB E = true) :
     (∀ z ∈ E.zs, z.2.1 < g0Tab.length) ∧
@@ -276,10 +281,15 @@ lemma zsB_spec (E : RowEnc) (h : zsB E = true) :
       ∀ i < 24, ((E.zt.getD z.2.2 []).getD i []).length = 24) ∧
     (∀ z ∈ E.zs, ∀ i < 24, ∀ j < 24,
       ((E.zt.getD z.2.2 []).getD i []).getD j 0 = ((E.zt.getD z.2.2 []).getD j []).getD i 0) := by
-  simp only [zsB, List.all_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq,
-    List.mem_range] at h
-  exact ⟨fun z hz => (h z hz).1.1, fun z hz => ⟨(h z hz).1.2, fun i hi => ((h z hz).2 i hi).1⟩,
-    fun z hz i hi j hj => ((h z hz).2 i hi).2 j hj⟩
+  simp only [zsB, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h
+  obtain ⟨hz, ht⟩ := h
+  have hm : ∀ z ∈ E.zs, symTabB (E.zt.getD z.2.2 []) = true := fun z hz' => by
+    have hl := (hz z hz').2
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hl, Option.getD_some]
+    exact ht _ (List.getElem_mem hl)
+  simp only [symTabB, Bool.and_eq_true, List.all_eq_true, beq_iff_eq, List.mem_range] at hm
+  exact ⟨fun z hz' => (hz z hz').1, fun z hz' => ⟨(hm z hz').1, fun i hi => ((hm z hz').2 i hi).1⟩,
+    fun z hz' i hi j hj => ((hm z hz').2 i hi).2 j hj⟩
 
 end FastEng
 

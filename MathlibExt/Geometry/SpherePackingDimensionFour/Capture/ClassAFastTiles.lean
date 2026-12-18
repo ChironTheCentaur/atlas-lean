@@ -16,8 +16,8 @@ public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.ClassAFastS
 `NH lo hi Z C E i b` is the integer matrix the engine computes with the `Z̃` terms restricted to the
 target rows `lo ≤ p < hi` (`rowsOfH_pv`: row `i` of `rowsOfH` packs row `i` of `NH`). Every entry
 of every such matrix is bounded by `engBnd C Z E`, a number computed from the encoding alone
-(`NH_abs`). When `engBnd < 2^(S-1)`, a passing tile reads the entries of `NH lo hi` off the digits of
-the stored matrix on the columns of the tile (`tile_digits`); on those columns `NH lo hi` agrees
+(`NH_abs`). When `engBnd < 2^(S-1)`, a passing tile reads the entries of `NH lo hi` off the digits
+of the stored matrix on the columns of the tile (`tile_digits`); on those columns `NH lo hi` agrees
 with the full matrix `NH 0 24` (`NH_restrict`); and the six tiles cover all `367` columns. So the
 signed digits of the stored rows are the entries of the full engine matrix (`engine_digits`).
 -/
@@ -286,7 +286,8 @@ lemma zF_abs (lo hi : ℕ) (rs ss : List (List ℕ)) (ps : List ℕ) (b : ℕ) :
         · refine (abs_add_le _ _).trans ?_
           rw [hr, Nat.cast_add]
           refine add_le_add (segF_abs r s _ b) ?_
-          rw [abs_zzI]; have := diagOf_le r s 0; simp at this; exact_mod_cast this
+          rw [abs_zzI]; have := diagOf_le r s 0
+          simp only [Nat.zero_div, zero_add] at this; exact_mod_cast this
         · rw [add_zero, hr, Nat.cast_add]
           exact (segF_abs r s _ b).trans (le_add_of_nonneg_right (Int.natCast_nonneg _))
         · rw [abs_zero]; exact Int.natCast_nonneg _
@@ -333,7 +334,7 @@ theorem rowsOfH_pv (S lo hi : ℕ) (cv : List NP) (hcv : cv = cvTab S) (Z : PZ) 
   rw [(rowsOfH_row S lo hi cv Z C E).2 i hi3]
   unfold NH
   rw [pv_add, pv_add, pv_listSum, pv_listSum, pv_listSum]
-  congr 1; congr 1
+  refine congrArg₂ (· + ·) (congrArg₂ (· + ·) ?_ ?_) ?_
   · refine congrArg List.sum (List.map_congr_left fun g hg => ?_)
     rw [pv_smul, svPk_val S cv hcv _ fun x hx => by
       have := (otherGrps_keys C E g hg).2 x hx; omega]
@@ -364,7 +365,8 @@ lemma rowsAgree_spec (S off : ℕ) (cs : List (ℕ × ℕ)) :
   | [], _ :: _, h => by simp [rowsAgree] at h
   | _ :: _, [], h => by simp [rowsAgree] at h
 
-lemma mod_div_mod (A N m S : ℕ) (h : m + S ≤ N) : A % 2 ^ N / 2 ^ m % 2 ^ S = A / 2 ^ m % 2 ^ S := by
+lemma mod_div_mod (A N m S : ℕ) (h : m + S ≤ N) :
+    A % 2 ^ N / 2 ^ m % 2 ^ S = A / 2 ^ m % 2 ^ S := by
   have e : 2 ^ N = 2 ^ m * 2 ^ (N - m) := by rw [← pow_add]; congr 1; omega
   rw [e, Nat.mod_mul_right_div_self]
   exact Nat.mod_mod_of_dvd _ (pow_dvd_pow 2 (by omega))
