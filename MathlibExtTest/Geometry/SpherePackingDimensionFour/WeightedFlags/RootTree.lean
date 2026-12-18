@@ -25,7 +25,8 @@ example : (LeafTree.leaf 4096 0).cornersOK = true := by decide +kernel
 -- Negative controls: at the corner `ξ = B = 0`, a cut below `1` and any `θ > 0` fail.
 example : (LeafTree.leaf 4095 0).cornersOK = false := by decide +kernel
 example : (LeafTree.leaf 4096 (1 / 1024)).cornersOK = false := by decide +kernel
-example : (LeafTree.node (.leaf 4096 0) (.leaf 4096 (1 / 1024))).cornersOK = false := by decide +kernel
+example : (LeafTree.node (.leaf 4096 0) (.leaf 4096 (1 / 1024))).cornersOK = false := by
+  decide +kernel
 
 /--
 info: 'D4Packing.Scalar.Dep.Root.evZ_eq_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
