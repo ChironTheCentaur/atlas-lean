@@ -1,0 +1,62 @@
+/-
+Copyright (c) 2026 Manvir Jaswal. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Manvir Jaswal
+
+Ported to ATLAS from `D4Packing/Cases/Pairs/LemmaE1c/M4.lean` of the package
+`sphere-packing-dimension-4-lean` (doi:10.5281/zenodo.25255650, Apache-2.0), release `v1` of
+the deposit (`Downloads.zip` sha256 `48ee4eb0…9580`). Modifications: the file is made a
+`module` with its imports renamed to their ATLAS paths, `maxHeartbeats` options are removed and
+long lines are wrapped; any other change is listed in the PR's `patches/`.
+-/
+
+module
+
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.LemmaE1c.M4Band0
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.LemmaE1c.M4Band1
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.LemmaE1c.M4Band2
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.LemmaE1c.M4Band3
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.LemmaE1c.M4Band4
+
+@[expose] public section
+
+set_option autoImplicit false
+
+/-!
+# Lemma E.1 (c), `m = 4`: the vertex comparison
+
+The theorem `Vertex23Check 2 2.520 0.510426 0.0195` (rung `k = 2`, `m = 4` outer points) of the
+proof of
+Lemma E.1 (c), assembled from the bands `M4Band0.lean`, …, `M4Band4.lean`; written by a program.
+The `2` in its names is the rung `k = m − 2`.
+-/
+
+namespace D4Packing.CasePairs
+namespace V23
+
+open D4Packing.PackingBounds Real D4Packing.Cases
+
+/-- **The vertex comparison of Lemma E.1 (c), rung 2, as a theorem.** -/
+theorem vertex23_2 : Vertex23Check 2 2.520 0.510426 0.0195 := by
+  have eR : (2.520 : ℝ) = ((2520 : ℕ) : ℝ) / 1000 := by norm_num
+  have ed : (0.510426 : ℝ) = ((510426 : ℕ) : ℝ) / 1000000 := by norm_num
+  have ee : (0.0195 : ℝ) = ((39 / 2000 : ℚ) : ℝ) := by norm_num
+  refine ⟨by norm_num, fun j hj hband x hx => ?_⟩
+  rw [eR, ed] at hx
+  rw [ee]
+  have hpos : 0 < 1 - K1 2.11525 := by rw [K1_P' (by norm_num) (by norm_num)]; norm_num [P]
+  have hj : j < 5 := by
+    by_contra h; push Not at h
+    have h3 : ((5 : ℕ) : ℝ) ≤ j := by exact_mod_cast h
+    have key : ((5 : ℕ) : ℝ) * (1 - K1 2.11525) > ((2 : ℕ) + 2 : ℝ) * K1 2.115246 - 1 + 0.1 := by
+      rw [K1_P' (by norm_num) (by norm_num), K1_P' (by norm_num) (by norm_num)]; norm_num [P]
+    nlinarith [mul_le_mul_of_nonneg_right h3 hpos.le]
+  interval_cases j
+  · exact band_2_0 x hx
+  · exact band_2_1 x hx
+  · exact band_2_2 x hx
+  · exact band_2_3 x hx
+  · exact band_2_4 x hx
+
+end V23
+end D4Packing.CasePairs
