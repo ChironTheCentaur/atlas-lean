@@ -83,7 +83,9 @@ theorem fM_nonpos {s : ℝ} (h1 : -607 / 1000 ≤ s) (h2 : s ≤ 0) : fM s ≤ 0
   · exact key 2 (by simp) (by norm_num; linarith) (by norm_num; linarith)
   · exact key 3 (by simp) (by norm_num; linarith) (by norm_num; linarith)
 
-theorem Gc_nonneg (x t : ℝ) : 0 ≤ Gc x t := by
+/-- A copy of `D4Packing.Reduction.Gc_nonneg` (port, `…/Reduction/Radial.lean`), primed so that
+both modules can be imported together. -/
+theorem Gc_nonneg' (x t : ℝ) : 0 ≤ Gc x t := by
   unfold Gc
   split_ifs
   · positivity
@@ -315,7 +317,9 @@ def nearRC (q : ℕ) (hs : List ℤ) (En Ed β : ℤ) : List ℤ :=
   IPoly.add [64 * En ^ (hs.length - 1) * β] (IPoly.add (IPoly.smul (-64) (haList hs En Ed))
     (IPoly.smul (-(q * En ^ (hs.length - 1))) [1089, -1650, 625]))
 
-theorem g_eq {h : ℝ} (h2 : h ≤ 1.32) : g h = ((33 - 25 * h) / 8) ^ 2 := by
+/-- A copy of `D4Packing.Reduction.g_eq` (port, `…/Reduction/Mixed.lean`), primed so that both
+modules can be imported together. -/
+theorem g_eq' {h : ℝ} (h2 : h ≤ 1.32) : g h = ((33 - 25 * h) / 8) ^ 2 := by
   have e : max (2.64 - 2 * h) 0 = 2.64 - 2 * h := max_eq_left (by linarith)
   simp only [g, G, e]
   ring
@@ -349,7 +353,7 @@ theorem near_one_of {q : ℕ} (hq : 0 < q) {mats : List (List (List ℤ))} (hp :
     field_simp
     ring
   rw [e] at A
-  rw [onePt, g_eq h2]
+  rw [onePt, g_eq' h2]
   linarith
 
 /-! ### Lemma 3.4's hypotheses from kernel-checked tests -/
@@ -413,8 +417,8 @@ theorem radialCapTests_of {q : ℕ} (hq : 0 < q) {mats : List (List (List ℤ))}
   have Hd := Hnn (k ^ 2 - 1) (by nlinarith) (by nlinarith)
   have hC : 0 ≤ capCredit (fun a => (hPoly hs q En Ed).eval a) h k t := by
     unfold capCredit
-    have := Gc_nonneg (k - 1) t
-    have := Gc_nonneg (h - 1) t
+    have := Gc_nonneg' (k - 1) t
+    have := Gc_nonneg' (h - 1) t
     positivity
   have h4 : 0 < h ^ 4 * k ^ 4 := by positivity
   have hq' : (0 : ℝ) < q := by exact_mod_cast hq

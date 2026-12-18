@@ -7,28 +7,19 @@ Authors: Manvir Jaswal
 module
 
 public import Mathlib
+public import MathlibExt.Geometry.SpherePackingDimensionFour.MarkedBound.TwoClass.Kernels
 
 /-!
 # The residuals of (D.3): definitions
 
 Ported from M. Jaswal, *The sphere packing problem in dimension 4* (2026), Lean package
-(doi:10.5281/zenodo.25255650, Apache-2.0): `D4Packing/Marked/TwoClass/Kernels.lean` (`Uk`),
-`D4Packing/Bridge/Defs.lean` (`hfun`, `Zk`) and `D4Packing/Bridge/FirstFamily.lean`
-(`mixR`). The definitions are unchanged; only the ones the grid test of (D.3) uses are here.
+(doi:10.5281/zenodo.25255650, Apache-2.0): `D4Packing/Bridge/Defs.lean` (`hfun`, `Zk`) and
+`D4Packing/Bridge/FirstFamily.lean` (`mixR`). The definitions are unchanged; only the ones the grid
+test of (D.3) uses are here. `D4Packing.TwoClass.Uk` (`D4Packing/Marked/TwoClass/Kernels.lean`) is
+imported from its port in `MarkedBound/TwoClass/Kernels.lean`.
 -/
 
 @[expose] public section
-
-namespace D4Packing.TwoClass
-
-/-- The Chebyshev polynomials of the second kind: `U_0 = 1`, `U_1 = 2x`,
-`U_{k+2} = 2x U_{k+1} − U_k`. -/
-def Uk : ℕ → ℝ → ℝ
-  | 0, _ => 1
-  | 1, x => 2 * x
-  | k + 2, x => 2 * x * Uk (k + 1) x - Uk k x
-
-end D4Packing.TwoClass
 
 namespace D4Packing.Bridge
 noncomputable section
