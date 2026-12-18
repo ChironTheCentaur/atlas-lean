@@ -19,6 +19,7 @@ public import MathlibExt.Analysis.Scattering.RungeDensityPropertyC3D
 public import MathlibExt.Analysis.Scattering.PlaneWaveUniquenessPassive3D
 public import MathlibExt.Analysis.Scattering.PhysicalDiffractionTomographyMasterClosureV2
 public import MathlibExt.Analysis.Scattering.PhysicalDiffractionTomographyMasterClosureV3
+public import MathlibExt.Analysis.Scattering.PhysicalDiffractionTomographyMasterClosureV4
 
 /-!
 # Diffraction tomography capstone suite: integration test
@@ -43,7 +44,10 @@ data-only reconstruction for active and `L²` contrasts (#818), limited-aperture
 reconstruction (#812), and the uniform noisy pairings and face tails (#811). Added with the
 version-3 grand master closure: that closure and the theorems it adds, the explicit 2D noisy
 log stability (#854), the 3D noisy data-only reconstruction rate and its limit (#849), and
-limited-aperture log stability (#827).
+limited-aperture log stability (#827). Added with the version-4 grand master closure: that
+closure and the theorems it adds, noisy data-only reconstruction from caps (#858) and for active
+contrasts on a uniform band (#860), 2D limited-aperture uniqueness and log stability (#861), and
+the Born branch from caps with the cap-data instability witnesses (#863).
 -/
 
 @[expose] public section
@@ -59,6 +63,8 @@ open PhysicalDiffractionTomographyMasterClosureV2
   (physical_diffraction_tomography_master_closure_v2)
 open PhysicalDiffractionTomographyMasterClosureV3
   (physical_diffraction_tomography_master_closure_v3)
+open PhysicalDiffractionTomographyMasterClosureV4
+  (physical_diffraction_tomography_master_closure_v4)
 
 /-- All capstones, stated together. -/
 theorem capstoneSuite :
@@ -118,7 +124,16 @@ theorem capstoneSuite :
       @NoisyPlaneWaveExplicitConstant2D.integral_norm_sq_sub_le_log_rate_explicit_const ∧
     type_of% @NoisyReconstructionChoice3D.norm_dataRecon_sub_fourier_le_omega ∧
     type_of% @NoisyReconstructionChoice3D.tendsto_omega ∧
-    type_of% @LimitedApertureStability3D.norm_sub_le_rate_of_caps :=
+    type_of% @LimitedApertureStability3D.norm_sub_le_rate_of_caps ∧
+    type_of% @physical_diffraction_tomography_master_closure_v4 ∧
+    type_of% @NoisyDataOnlyLimitedAperture3D.noisyCapRecon_congr ∧
+    type_of% @NoisyDataOnlyLimitedAperture3D.norm_noisyCapRecon_sub_fourier_le ∧
+    type_of% @NoisyDataOnlyLimitedAperture3D.tendsto_capOmega ∧
+    type_of% @NoisyDataOnlyActiveBand3D.norm_dataRecon_sub_fourier_le_omega_activeBand ∧
+    type_of% @NoisyDataOnlyActiveBand3D.noisy_dataOnly_activeBand_3D ∧
+    type_of% @LimitedAperture2DUniquenessAndStability.limitedAperture_uniqueness2D_of_isBddc ∧
+    type_of% @LimitedAperture2DUniquenessAndStability.integral_norm_sq_sub_le_log_of_arcs ∧
+    type_of% @LimitedApertureBornAndInstability3D.limitedAperture_born_and_instability_3D :=
   ⟨@PhysicalFarFieldMasterTheorem.physical_master_theorem,
     @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_helmholtz,
     @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_bounded,
@@ -167,7 +182,16 @@ theorem capstoneSuite :
     @NoisyPlaneWaveExplicitConstant2D.integral_norm_sq_sub_le_log_rate_explicit_const,
     @NoisyReconstructionChoice3D.norm_dataRecon_sub_fourier_le_omega,
     @NoisyReconstructionChoice3D.tendsto_omega,
-    @LimitedApertureStability3D.norm_sub_le_rate_of_caps⟩
+    @LimitedApertureStability3D.norm_sub_le_rate_of_caps,
+    @physical_diffraction_tomography_master_closure_v4,
+    @NoisyDataOnlyLimitedAperture3D.noisyCapRecon_congr,
+    @NoisyDataOnlyLimitedAperture3D.norm_noisyCapRecon_sub_fourier_le,
+    @NoisyDataOnlyLimitedAperture3D.tendsto_capOmega,
+    @NoisyDataOnlyActiveBand3D.norm_dataRecon_sub_fourier_le_omega_activeBand,
+    @NoisyDataOnlyActiveBand3D.noisy_dataOnly_activeBand_3D,
+    @LimitedAperture2DUniquenessAndStability.limitedAperture_uniqueness2D_of_isBddc,
+    @LimitedAperture2DUniquenessAndStability.integral_norm_sq_sub_le_log_of_arcs,
+    @LimitedApertureBornAndInstability3D.limitedAperture_born_and_instability_3D⟩
 
 /--
 info: 'MathlibExtTest.Analysis.Scattering.DiffractionTomographyCapstoneSuite.capstoneSuite' depends on axioms: [propext,
@@ -236,6 +260,15 @@ example : True := by
   have _h47 := @NoisyReconstructionChoice3D.norm_dataRecon_sub_fourier_le_omega
   have _h48 := @NoisyReconstructionChoice3D.tendsto_omega
   have _h49 := @LimitedApertureStability3D.norm_sub_le_rate_of_caps
+  have _h50 := @physical_diffraction_tomography_master_closure_v4
+  have _h51 := @NoisyDataOnlyLimitedAperture3D.noisyCapRecon_congr
+  have _h52 := @NoisyDataOnlyLimitedAperture3D.norm_noisyCapRecon_sub_fourier_le
+  have _h53 := @NoisyDataOnlyLimitedAperture3D.tendsto_capOmega
+  have _h54 := @NoisyDataOnlyActiveBand3D.norm_dataRecon_sub_fourier_le_omega_activeBand
+  have _h55 := @NoisyDataOnlyActiveBand3D.noisy_dataOnly_activeBand_3D
+  have _h56 := @LimitedAperture2DUniquenessAndStability.limitedAperture_uniqueness2D_of_isBddc
+  have _h57 := @LimitedAperture2DUniquenessAndStability.integral_norm_sq_sub_le_log_of_arcs
+  have _h58 := @LimitedApertureBornAndInstability3D.limitedAperture_born_and_instability_3D
   trivial
 
 /-! ### Control: the probe fires on the deprecated `hnorm` master theorem -/
