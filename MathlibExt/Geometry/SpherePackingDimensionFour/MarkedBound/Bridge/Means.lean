@@ -206,6 +206,53 @@ theorem sum_cls_u [Fintype C] (cls : ι → C) (u : ι → ℝ) (f : C → ℝ) 
   unfold ucl; simp_rw [sum_mul]; rw [sum_comm]
   exact sum_congr rfl fun i _ => by simp
 
+theorem meanP_sum {α : Type} (S : System C ι) (s0 : Finset α) (f : α → ℝ → ℝ → ℝ → ℝ)
+    (r s : C) (x : ι → E4) (u : ι → ℝ) :
+    meanP S (fun y a b => ∑ q ∈ s0, f q y a b) r s x u = ∑ q ∈ s0, meanP S (f q) r s x u := by
+  unfold meanP; rw [sum_comm, sum_div]
+
+/-- The edge split: on marks of sum `1`, `g (1 − a − b)` is the sum over the classes `q` of
+`g (U_q − [r = q] a − [s = q] b)`. -/
+theorem meanP_edge_split [Fintype C] (S : System C ι) (g : ℝ → ℝ → ℝ → ℝ) (r s : C)
+    (x : ι → E4) (u : ι → ℝ) (hu : ∑ i, u i = 1) :
+    meanP S (fun y a b => g y a b * (1 - a - b)) r s x u =
+      ∑ q, meanP S (fun y a b => g y a b * (ucl S.cls u q - (if r = q then a else 0)
+        - (if s = q then b else 0))) r s x u := by
+  rw [← meanP_sum]
+  unfold meanP
+  congr 1
+  refine sum_congr rfl fun p _ => ?_
+  dsimp only
+  rw [← mul_sum, sum_sub_distrib, sum_sub_distrib, sum_ucl, hu, sum_ite_eq, sum_ite_eq]
+  simp
+
+/-- A class with no third point for the pairs of type `(r, s)` gives nothing. -/
+theorem meanP_edge_zero (S : System C ι) (g : ℝ → ℝ → ℝ → ℝ) (r s q : C) (x : ι → E4)
+    (u : ι → ℝ) (hk : ncl S.cls q - ind (r = q) - ind (s = q) = 0) :
+    meanP S (fun y a b => g y a b * (ucl S.cls u q - (if r = q then a else 0)
+      - (if s = q then b else 0))) r s x u = 0 := by
+  unfold meanP
+  rw [sum_eq_zero, zero_div]
+  intro p hp
+  unfold System.pairTuples at hp
+  simp only [mem_filter, mem_univ, true_and] at hp
+  obtain ⟨hne, hr, hs⟩ := hp
+  have hji : p.2 ≠ p.1 := Ne.symm hne
+  have h1 := ucl_erase2 S.cls u q hji
+  have h0 := ncl_erase2 S.cls q hji
+  rw [hr, hs, hk] at h0
+  have hz : ∀ l ∈ (univ.erase p.1).erase p.2, (if S.cls l = q then (1 : ℝ) else 0) = 0 :=
+    (sum_eq_zero_iff_of_nonneg fun l _ => by split_ifs <;> norm_num).mp h0
+  have hz' : ∑ l ∈ (univ.erase p.1).erase p.2, (if S.cls l = q then u l else 0) = 0 := by
+    refine sum_eq_zero fun l hl => ?_
+    have := hz l hl
+    split_ifs at this ⊢ with h
+    · norm_num at this
+    · rfl
+  rw [hz', hr, hs] at h1
+  dsimp only
+  rw [← h1, mul_zero]
+
 namespace FormData
 
 variable (fd : FormData C)
