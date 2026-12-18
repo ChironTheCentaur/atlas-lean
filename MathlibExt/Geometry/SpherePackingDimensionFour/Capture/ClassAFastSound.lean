@@ -10,6 +10,7 @@ module
 
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.ClassAFastEng
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.ClassATestE
+public import Mathlib.Tactic.LinearCombination
 
 /-!
 # Soundness of the fast class A engine: the dominance rows
@@ -487,6 +488,222 @@ theorem rowsOfH_row (S lo hi : ℕ) (cv : List NP) (Z : PZ) (C : SC) (E : RowEnc
     intro x; split_ifs <;> ring
   rw [List.map_congr_left fun x _ => this x, List.sum_map_add, List.sum_map_add]
   ring
+
+/-! ### The weights of the products -/
+
+lemma nbeq_false {a b : ℕ} (h : a ≠ b) : a.beq b = false := by
+  cases hh : a.beq b
+  · rfl
+  · exact absurd (Nat.eq_of_beq_eq_true hh) h
+
+lemma prodW_val (S : ℕ) (cv : List NP) (Z : PZ) (q : ℕ) (l : List (ℕ × ℕ)) (acc : NP) :
+    (prodW S cv Z q l acc).val =
+      acc.val + (l.map fun x => -(zzI x.2 * q) * (svPk S cv (fsp Z x.1)).val).sum := by
+  induction l generalizing acc with
+  | nil => simp [prodW]
+  | cons x xs ih =>
+    obtain ⟨b, m⟩ := x
+    simp only [prodW, List.map_cons, List.sum_cons]
+    rw [ih]
+    by_cases hm : m % 2 = 0
+    · have hb : (m % 2).beq 0 = true := by rw [hm]; rfl
+      rw [show zzI m = ((m / 2 : ℕ) : ℤ) by simp [zzI, hm]]
+      simp only [hb, cond_true, NP.val]; push_cast; ring
+    · have hb : (m % 2).beq 0 = false := nbeq_false hm
+      rw [show zzI m = -((m / 2 : ℕ) : ℤ) by simp [zzI, hm]]
+      simp only [hb, cond_false, NP.val]; push_cast; ring
+
+/-! ### The weights of the `Z̃` terms -/
+
+/-- The diagonal code of a `Z̃` row: the entry at slot `1` (the last one), else `d`. -/
+def diagOf : List ℕ → List ℕ → ℕ → ℕ
+  | z :: zs, s :: ss, d => if s = 1 then diagOf zs ss z else diagOf zs ss d
+  | _, _, d => d
+
+/-- The segment of a `Z̃` row, as a number: `∑ 2 zzI(z) 2^(S (s - 2))` over slots `s ≥ 2`. -/
+def segP (S : ℕ) : List ℕ → List ℕ → ℤ
+  | z :: zs, s :: ss => (if 2 ≤ s then zzI z * 2 ^ (S * (s - 2) + 1) else 0) + segP S zs ss
+  | _, _ => 0
+
+/-- The segment of a `Z̃` row, as columns, starting at column `base`. -/
+def segF : List ℕ → List ℕ → ℕ → ℕ → ℤ
+  | z :: zs, s :: ss, base, b =>
+    (if 2 ≤ s ∧ b = base + (s - 2) then 2 * zzI z else 0) + segF zs ss base b
+  | _, _, _, _ => 0
+
+lemma segRow_spec (S : ℕ) (zs ss : List ℕ) (acc : NP) (d : ℕ) :
+    (segRow S zs ss acc d).2 = diagOf zs ss d ∧
+      (segRow S zs ss acc d).1.val = acc.val + segP S zs ss := by
+  induction zs generalizing ss acc d with
+  | nil => cases ss <;> simp [segRow, diagOf, segP]
+  | cons z zs ih =>
+    cases ss with
+    | nil => simp [segRow, diagOf, segP]
+    | cons s ss =>
+      by_cases h0 : s = 0
+      · subst h0
+        have := ih ss acc d
+        simp only [segRow, Nat.beq_refl, cond_true, diagOf, segP]
+        refine ⟨this.1, ?_⟩; rw [this.2]; simp
+      · by_cases h1 : s = 1
+        · subst h1
+          have := ih ss acc z
+          have hb : (1 : ℕ).beq 0 = false := rfl
+          simp only [segRow, hb, Nat.beq_refl, cond_true, cond_false, diagOf, ite_true, segP]
+          refine ⟨this.1, ?_⟩; rw [this.2]; simp
+        · have hb0 : s.beq 0 = false := nbeq_false h0
+          have hb1 : s.beq 1 = false := nbeq_false h1
+          have h2 : 2 ≤ s := by omega
+          simp only [segRow, hb0, hb1, cond_false, diagOf, h1, ite_false, segP, h2, ite_true]
+          by_cases hz : z % 2 = 0
+          · have hzb : (z % 2).beq 0 = true := by rw [hz]; rfl
+            have := ih ss ((acc.1 + (z >>> 1) <<< (S * (s - 2) + 1), acc.2)) d
+            simp only [hzb, cond_true]
+            refine ⟨this.1, ?_⟩; rw [this.2]
+            simp only [NP.val, zzI, hz, ite_true, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow,
+              pow_one]
+            push_cast; ring
+          · have hzb : (z % 2).beq 0 = false := nbeq_false hz
+            have := ih ss ((acc.1, acc.2 + (z >>> 1) <<< (S * (s - 2) + 1))) d
+            simp only [hzb, cond_false]
+            refine ⟨this.1, ?_⟩; rw [this.2]
+            simp only [NP.val, zzI, hz, ite_false, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow,
+              pow_one]
+            push_cast; ring
+
+lemma pv_segF (S : ℕ) (zs ss : List ℕ) (base : ℕ)
+    (hpos : ∀ s ∈ ss, 2 ≤ s → base + (s - 2) < 367) :
+    pv S (segF zs ss base) = segP S zs ss * 2 ^ (S * base) := by
+  induction zs generalizing ss with
+  | nil => cases ss <;> simp [segF, segP, pv]
+  | cons z zs ih =>
+    cases ss with
+    | nil => simp [segF, segP, pv]
+    | cons s ss =>
+      have e : segF (z :: zs) (s :: ss) base = fun b =>
+          (if 2 ≤ s ∧ b = base + (s - 2) then 2 * zzI z else 0) + segF zs ss base b := rfl
+      rw [e, pv_add, ih ss fun s' hs' => hpos s' (by simp [hs']), segP]
+      by_cases h2 : 2 ≤ s
+      · have hp := hpos s (by simp) h2
+        have : (fun b => if 2 ≤ s ∧ b = base + (s - 2) then 2 * zzI z else 0) =
+            fun b => (2 * zzI z) * (if b = base + (s - 2) then 1 else 0) := by
+          funext b; simp [h2]
+        rw [this, pv_smul, pv_single S _ hp, if_pos h2, pow_succ, Nat.mul_add, pow_add]
+        ring
+      · have : (fun b => if 2 ≤ s ∧ b = base + (s - 2) then 2 * zzI z else 0) = fun _ => 0 := by
+          funext b; simp [h2]
+        rw [this, if_neg h2]; simp [pv]
+
+/-- The `Z̃` rows of target rows `[lo, hi)`, as columns. -/
+def zF (lo hi : ℕ) : List (List ℕ) → List (List ℕ) → List ℕ → ℕ → ℤ
+  | r :: rs, s :: ss, p :: ps, b =>
+    (if lo ≤ p ∧ p < hi then segF r s (rowBase p) b + (if b = 67 + p then zzI (diagOf r s 0)
+      else 0) else 0) + zF lo hi rs ss ps b
+  | _, _, _, _ => 0
+
+/-- The segment part of `zRowsH`. -/
+def zA (S lo hi : ℕ) : List (List ℕ) → List (List ℕ) → List ℕ → ℤ
+  | r :: rs, s :: ss, p :: ps =>
+    (if lo ≤ p ∧ p < hi then segP S r s * 2 ^ (S * rowBase p) else 0) + zA S lo hi rs ss ps
+  | _, _, _ => 0
+
+/-- The diagonal part of `zRowsH`. -/
+def zD (S lo hi : ℕ) : List (List ℕ) → List (List ℕ) → List ℕ → ℤ
+  | r :: rs, s :: ss, p :: ps =>
+    (if lo ≤ p ∧ p < hi then zzI (diagOf r s 0) * 2 ^ (S * p) else 0) + zD S lo hi rs ss ps
+  | _, _, _ => 0
+
+lemma zRowsH_spec (S lo hi : ℕ) (rs ss : List (List ℕ)) (ps : List ℕ) (acc dg : NP) :
+    (zRowsH S lo hi rs ss ps acc dg).1.val = acc.val + zA S lo hi rs ss ps ∧
+      (zRowsH S lo hi rs ss ps acc dg).2.val = dg.val + zD S lo hi rs ss ps := by
+  induction rs generalizing ss ps acc dg with
+  | nil => simp [zRowsH, zA, zD]
+  | cons r rs ih =>
+    cases ss with
+    | nil => simp [zRowsH, zA, zD]
+    | cons s ss =>
+      cases ps with
+      | nil => simp [zRowsH, zA, zD]
+      | cons p ps =>
+        by_cases hin : lo ≤ p ∧ p < hi
+        · have hb1 : Nat.blt p lo = false := by
+            rw [← Bool.not_eq_true, Nat.blt_eq]; omega
+          have hb2 : Nat.blt p hi = true := by rw [Nat.blt_eq]; exact hin.2
+          obtain ⟨g1, g2⟩ := segRow_spec S r s (0, 0) 0
+          simp only [zRowsH, hb1, hb2, Bool.not_true, Bool.or_false, cond_false, zA, zD, hin,
+            and_self, ite_true]
+          rw [(ih ss ps _ _).1, (ih ss ps _ _).2]
+          refine ⟨?_, ?_⟩
+          · simp only [NP.val, Nat.shiftLeft_eq] at g2 ⊢
+            push_cast
+            have : ((segRow S r s (0, 0) 0).1.1 : ℤ) - (segRow S r s (0, 0) 0).1.2 =
+                segP S r s := by rw [g2]; simp
+            linear_combination (2 : ℤ) ^ (S * rowBase p) * this
+          · rw [g1]
+            by_cases hd : diagOf r s 0 % 2 = 0
+            · have hdb : (diagOf r s 0 % 2).beq 0 = true := by rw [hd]; rfl
+              rw [show zzI (diagOf r s 0) = ((diagOf r s 0 / 2 : ℕ) : ℤ) by simp [zzI, hd]]
+              simp only [hdb, cond_true, NP.val, Nat.shiftLeft_eq]; push_cast; ring
+            · have hdb : (diagOf r s 0 % 2).beq 0 = false := nbeq_false hd
+              rw [show zzI (diagOf r s 0) = -((diagOf r s 0 / 2 : ℕ) : ℤ) by simp [zzI, hd]]
+              simp only [hdb, cond_false, NP.val, Nat.shiftLeft_eq]; push_cast; ring
+        · have hb : (Nat.blt p lo || !Nat.blt p hi) = true := by
+            by_cases h : p < lo
+            · have : Nat.blt p lo = true := by rw [Nat.blt_eq]; exact h
+              rw [this, Bool.true_or]
+            · have : Nat.blt p hi = false := by rw [← Bool.not_eq_true, Nat.blt_eq]; omega
+              rw [this, Bool.not_false, Bool.or_true]
+          simp only [zRowsH, hb, cond_true, zA, zD, hin, ite_false, zero_add]
+          exact ih ss ps acc dg
+
+/-- The rows of a `Z̃` term stay inside the columns of their target row: the diagonal is
+`67 + p` and the segment is `[rowBase p, rowBase (p + 1))`, with `p < 24`. -/
+def RowsIn : List (List ℕ) → List ℕ → Prop
+  | s :: ss, p :: ps => (p < 24 ∧ ∀ x ∈ s, 2 ≤ x → rowBase p + (x - 2) < rowBase (p + 1)) ∧
+      RowsIn ss ps
+  | _, _ => True
+
+lemma rowBase_le : ∀ a < 24, rowBase (a + 1) ≤ 367 := by decide
+
+lemma pv_zF (S lo hi : ℕ) (rs ss : List (List ℕ)) (ps : List ℕ) (hin : RowsIn ss ps) :
+    pv S (zF lo hi rs ss ps) = zA S lo hi rs ss ps + zD S lo hi rs ss ps * 2 ^ (S * 67) := by
+  induction rs generalizing ss ps with
+  | nil => simp [zF, zA, zD, pv]
+  | cons r rs ih =>
+    cases ss with
+    | nil => simp [zF, zA, zD, pv]
+    | cons s ss =>
+      cases ps with
+      | nil => simp [zF, zA, zD, pv]
+      | cons p ps =>
+        obtain ⟨⟨hp, hs⟩, hrest⟩ := hin
+        have e : zF lo hi (r :: rs) (s :: ss) (p :: ps) = fun b =>
+            (if lo ≤ p ∧ p < hi then segF r s (rowBase p) b + (if b = 67 + p then
+              zzI (diagOf r s 0) else 0) else 0) + zF lo hi rs ss ps b := rfl
+        rw [e, pv_add, ih ss ps hrest, zA, zD]
+        by_cases hpq : lo ≤ p ∧ p < hi
+        · simp only [hpq, and_self, ite_true]
+          rw [pv_add, pv_segF S r s (rowBase p)
+            (fun x hx h2 => by have := hs x hx h2; have := rowBase_le p hp; omega)]
+          have : (fun b => if b = 67 + p then zzI (diagOf r s 0) else 0) =
+              fun b => zzI (diagOf r s 0) * (if b = 67 + p then 1 else 0) := by
+            funext b; split_ifs <;> simp
+          rw [this, pv_smul, pv_single S _ (by omega), mul_add, pow_add]
+          ring
+        · simp only [hpq, ite_false]
+          simp [pv]
+
+/-- **The weight of a `Z̃` term.** -/
+lemma zWH_val (S q lo hi : ℕ) (E : RowEnc) (z : ℕ × ℕ × ℕ)
+    (hin : RowsIn (slotL.getD z.2.1 []) (g0Tab.getD z.2.1 [])) :
+    (zWH S q lo hi E z).val = pv S (fun b => -(q : ℤ) *
+      zF lo hi (E.zt.getD z.2.2 []) (slotL.getD z.2.1 []) (g0Tab.getD z.2.1 []) b) := by
+  rw [pv_smul, pv_zF S lo hi _ _ _ hin]
+  obtain ⟨h1, h2⟩ := zRowsH_spec S lo hi (E.zt.getD z.2.2 []) (slotL.getD z.2.1 [])
+    (g0Tab.getD z.2.1 []) (0, 0) (0, 0)
+  simp only [zWH, NP.val, Nat.shiftLeft_eq] at h1 h2 ⊢
+  push_cast at h1 h2 ⊢
+  linear_combination (-(q : ℤ)) * h1 + (-(q : ℤ) * 2 ^ (S * 67)) * h2
 
 end FastEng
 
