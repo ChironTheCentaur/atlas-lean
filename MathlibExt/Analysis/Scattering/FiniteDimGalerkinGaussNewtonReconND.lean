@@ -1115,6 +1115,11 @@ discretization + noise admissibility threshold:
 4. **Explicit `O(log(1 / floor))` Iteration Complexity:**
    for `n ≥ ⌈log₂(ρ₀ / floor)⌉`,
    `‖η_n - η_*‖ ≤ 3 (1 + 2 κ M_D) L^α S_H / (K₂ + 1)^α + 6 κ δ_gn`! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem twoStage_finiteDimGalerkin_diffraction_tomography_ND {d : ℕ} {ι : Type*} [Fintype ι]
     [Nonempty ι] (hd : 3 ≤ d) (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R : ℝ}
     (hαr0 : 0 < α_r) (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R)
@@ -1270,6 +1275,11 @@ choosing the explicit noise-balanced Galerkin resolution `K₂* = galerkinNoiseB
 ANY polynomial matrix-inversion order `N_mat ≥ 1`, and `n ≥ ⌈log₂(ρ₀ / (2 κ δ_gn))⌉` iterations
 recovers the nonlinear scatterer strictly inside `V_{K₂*}` to the **pure optimal linear noise floor
 `‖η_n - η_*‖ ≤ 10 κ δ_gn`** whenever `0 < δ_gn` and `8 κ δ_gn ≤ R_b / 2`! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem twoStage_finiteDimGalerkin_optimal_linear_floor_ND {d : ℕ} {ι : Type*} [Fintype ι]
     [Nonempty ι] (hd : 3 ≤ d) (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R : ℝ}
     (hαr0 : 0 < α_r) (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R)

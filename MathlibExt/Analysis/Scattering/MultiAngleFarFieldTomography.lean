@@ -1429,6 +1429,11 @@ and for EVERY `L²` scatterer contrast `η ∈ SupportedL2 X hX` below the expli
    outgoing Sommerfeld radiation condition `r (∂_r uˢ_j(rω) - i k_j uˢ_j(rω)) → 0`;
 4. AND the `O(n²)` closed-form Inverse Born Series `S.invBornTerm K_multi (S.forwardMap η)`
    converges absolutely and recovers `η` identically from the multi-view scattering data alone! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem multiAngle_helmholtz3D_closedForm_of_jointContraction {ι : Type*} [Fintype ι]
     (k : ι → ℝ) (θ : ι → R3) {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3)
     (hY : ∀ j, MeasurableSet (Y j)) {R : ℝ} (hR : 0 < R)
@@ -1518,6 +1523,9 @@ theorem multiAngle_helmholtz3D_closedForm_of_jointContraction {ι : Type*} [Fint
   · intro j ω hω
     exact tendsto_sommerfeld_radiation_3D (k j) hR hXsub η (S.totalField η j) hω
 
+-- Discharges `hnorm` itself on super-Ewald (FUP) masks, where it holds, so the deprecated
+-- carrier is used legitimately; the deprecation (atlas-lean PR #728) is about Ewald apertures.
+set_option linter.deprecated false in
 /-- **Zero-Abstract-Hypothesis Multi-Angle / Multi-Frequency 3D Outgoing Helmholtz Super-Resolution
 Theorem (Pillar #6B Cohen FUP on Joint Mask `⋂ j, Y j` × Rung 1 Inverse Born × Rung 6 Far-Field
 & Sommerfeld Radiation):**
@@ -1664,6 +1672,11 @@ def NonzeroMultiAngleHelmholtz3DWitness {ι : Type*} [Fintype ι] (k : ι → �
         atTop (𝓝 0)) ∧
     HasSum (S.invBornTerm K_multi (S.forwardMap η₀)) η₀
 
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem nonzeroMultiAngleHelmholtz3DWitness_of_jointContraction {ι : Type*} [Fintype ι]
     (k : ι → ℝ) (θ : ι → R3) {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3)
     (hY : ∀ j, MeasurableSet (Y j)) (hXcube : X ⊆ cube (-1) 1)
@@ -1685,6 +1698,9 @@ theorem nonzeroMultiAngleHelmholtz3DWitness_of_jointContraction {ι : Type*} [Fi
   obtain ⟨hPDE, hFF, hSomm, hSum⟩ := hK_rec η₀ hη₀_bd
   exact ⟨η₀, K_multi, hη₀_ne, hη₀_pos, hK_left, hPDE, hFF, hSomm, hSum⟩
 
+-- Discharges `hnorm` itself on super-Ewald (FUP) masks, where it holds, so the deprecated
+-- carrier is used legitimately; the deprecation (atlas-lean PR #728) is about Ewald apertures.
+set_option linter.deprecated false in
 /-- **Constructive Non-Vacuous Two-View Blind-Cone Super-Ewald 3D Helmholtz Recovery Witness:**
 For **EVERY** wavenumber pair `k : Fin 2 → ℝ` and **EVERY** illumination pair `θ : Fin 2 → ℝ³`,
 letting `Y := twoViewBlindMask (maxWavenumber k)`:

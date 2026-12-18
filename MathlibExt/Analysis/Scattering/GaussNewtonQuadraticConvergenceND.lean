@@ -615,6 +615,11 @@ for ANY FUP-regularized 3D scatterer (`‖P_X P_Y‖ ≤ α_fup < 1`), there exi
 positive quadratic basin `R_b > 0` such that EVERY contrast `η_*` with `‖η_*‖ ≤ R_b / 2` is
 recovered from `η₀ = 0` by `lsGaussNewtonIter` with doubly-exponential speed `O((1/2)^{2^n - 1})`
 on clean data and optimal linear `O(δ)` stability on noisy data! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem multiAngle_helmholtz3D_gaussNewton_quadratic_convergence {ι : Type*} [Fintype ι]
     (k : ι → ℝ) (θ : ι → R3) {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3)
     (hY : ∀ j, MeasurableSet (Y j)) {R : ℝ} (hR : 0 < R)
@@ -648,6 +653,11 @@ Gauss–Newton Solver:**
 for EVERY dimension `d ≥ 1`, Riesz index `0 < α_r < d / 2`, and FUP-regularized multi-angle
 geometry (`‖P_X P_Y‖ ≤ α_fup < 1`), produces an explicit strictly positive quadratic basin `R_b > 0`
 with doubly-exponential `O((1/2)^{2^n - 1})` clean convergence and optimal `O(δ)` noisy floor! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem multiAngle_rieszND_gaussNewton_quadratic_convergence {d : ℕ} {ι : Type*} [Fintype ι]
     (hd : 1 ≤ d) (k : ι → ℝ) (θ : ι → Rd d) {α_r R : ℝ} (hαr0 : 0 < α_r)
     (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R) {X : Set (Rd d)} (hX : MeasurableSet X)
@@ -751,6 +761,11 @@ Unites across EVERY spatial dimension `d ≥ 3` under standard Lean axioms only:
 3. **(Sharp Lower Bounds — No Hölder Stability & Unbounded Physical Condition Number):**
    Mandache impossibility of any Hölder reconstruction (`Step 8`) and unbounded physical
    `S^{d-1} × S^{d-1}` Born condition number (`Step 11`). -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem gaussNewton_and_global_realSphere_tomography_capstone_ND {d : ℕ} {ι : Type*} [Fintype ι]
     (hd : 3 ≤ d) (k_v : ι → ℝ) (θ : ι → Rd d) {α_r R : ℝ} (hαr0 : 0 < α_r)
     (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R) {X : Set (Rd d)} (hX : MeasurableSet X)

@@ -385,6 +385,11 @@ discrete real-sphere measurements `A_noisy` (ZERO integrability hypotheses!):
    `4 κ δ_gn ≤ R_b / 2` (`κ := √|ι| (1 - α_fup)⁻¹`):
    - `‖η_n - η_star‖ ≤ (1 / 2)^n · ρ₀ + 4 κ δ_gn` for all `n : ℕ`, AND
    - whenever `0 < δ_gn` and `n ≥ ⌈log₂(ρ₀ / (κ δ_gn))⌉`, **`‖η_n - η_star‖ ≤ 5 κ δ_gn`**! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem twoStage_dft_to_gaussNewton_endToEnd_ND {d : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι]
     (hd : 3 ≤ d) (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R : ℝ}
     (hαr0 : 0 < α_r) (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R)
@@ -487,6 +492,11 @@ unifies in every spatial dimension `d ≥ 3`:
    stability from any nonempty rectangular patch `[φ₁, φ₂] × [θ₁, θ₂] ⊂ S^{d-1}`.
 4. **Sharp Lower Bounds (Steps 8 & 11):** Mandache impossibility of any Hölder reconstruction AND
    unbounded physical `S^{d-1} × S^{d-1}` far-field condition number. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem twoStage_global_nonlinear_diffraction_tomography_capstone_ND {d : ℕ} {ι : Type*}
     [Fintype ι] [Nonempty ι] (hd : 3 ≤ d) (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R : ℝ}
     (hαr0 : 0 < α_r) (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R)

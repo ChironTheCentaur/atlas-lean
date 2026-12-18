@@ -205,6 +205,11 @@ def AdaptiveTwoStageGalerkinBasin {d : ℕ} {ι : Type*} [Fintype ι] (hd : 3 �
 
 /-- Existence of a strictly positive, regularity-independent Galerkin contraction basin `R_b > 0`
 for `AdaptiveTwoStageGalerkinBasin` in every spatial dimension `d ≥ 3`. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem exists_adaptiveTwoStageGalerkinBasin_ND {d : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι]
     (hd : 3 ≤ d) (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R L : ℝ} (hαr0 : 0 < α_r)
     (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R) (hRL : 2 * R < L) {X : Set (Rd d)}
@@ -277,6 +282,11 @@ array `[Fintype ι] [Nonempty ι]`, and every nonempty real detector patch
   Stage 2 (`AdaptiveTwoStageGalerkinBasin`) + Oracle Zero-Noise `L²` Convergence:**
   ONE SINGLE data-driven reconstructor knowing NEITHER `α` NOR `S_H`, using ZERO continuous
   integrals, ZERO measurability on `A_noisy`, and ZERO `Ring.inverse`! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem fullyDiscrete_adaptive_diffraction_tomography_pipeline_ND
     {d : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] (hd : 3 ≤ d)
     (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R : ℝ}
@@ -506,6 +516,11 @@ def DynamicAdaptiveGalerkinTracking {m : ℕ} {S ι : Type*} [Fintype ι]
 /-- **Trajectory-Level Regularity-Blind Adaptive Lepskii → Finite-Dimensional Galerkin Bridge:**
 every convergent trajectory `x(t) → ceq` with `ContinuousAt Φ ceq`, `‖Φ ceq‖ < M_η`, and
 `‖lInfToSupportedL2ND (Φ ceq)‖ < R_b / 2` satisfies `DynamicAdaptiveGalerkinTracking`. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem dynamicAdaptiveGalerkinTracking_of_tendsto {m : ℕ} {S ι : Type*}
     [Fintype ι] (hd : 3 ≤ m + 1) (k_v : ι → ℝ) (θ_v : ι → Rd (m + 1))
     {α_r R L : ℝ} (hαr0 : 0 < α_r) (hαrd : 2 * α_r < ((m + 1 : ℕ) : ℝ))
@@ -546,6 +561,11 @@ for ANY FUP-regularized geometry `(X, Y)` with nonempty finite sensor array `[Fi
 high-dimensional complex-balanced reaction network obeying Pillar #2's projected face criterion
 admits a unique positive equilibrium `ceq`, and every trajectory `x(t)` converges to `ceq` while
 enjoying `DynamicAdaptiveGalerkinTracking`! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem crnt_gac_to_adaptive_galerkin_of_fup_ND {m : ℕ} {ι : Type*}
     [Fintype ι] [Nonempty ι] (hd : 3 ≤ m + 1)
     {X : Set (Rd (m + 1))} (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R)
@@ -597,6 +617,11 @@ theorem crnt_gac_to_adaptive_galerkin_of_fup_ND {m : ℕ} {ι : Type*}
 Blind Adaptive Lepskii → 100% Finite-Dimensional Galerkin):**
 couples Cohen's all-dimension Fractal Uncertainty Principle directly into
 `crnt_gac_to_adaptive_galerkin_of_fup_ND` on every porous geometry `(X, Y)`. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem crnt_highDim_gac_to_adaptive_galerkin_ND {m : ℕ} (hd : 3 ≤ m + 1)
     (ν : ℝ) (hν : 0 < ν) :
     ∃ (β C h₀ : ℝ), 0 < β ∧ 0 < C ∧ 0 < h₀ ∧ h₀ ≤ 1 / 100 ∧
@@ -680,6 +705,11 @@ Single machine-verified theorem under standard Lean axioms ONLY
      (`AdaptiveTwoStageGalerkinBasin`, hitting `≤ 10 κ δ_gn`) + oracle zero-noise convergence;
 3. **(III) Live High-Dim CRNT × Cohen FUP × Regularity-Blind Adaptive Lepskii → Finite-Dimensional
    Galerkin Trajectory Tracking (`crnt_highDim_gac_to_adaptive_galerkin_ND`).** -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem atlas_fullyDiscrete_adaptive_diffraction_tomography_capstone
     -- Bridge 2 spectral / quasiconformal / disorder parameters
     {α_amo coupling : ℝ} (hα_amo : Irrational α_amo) (hc_amo : |coupling| = 1) (θ_amo : ℝ)

@@ -1150,6 +1150,11 @@ measurability** on `A_noisy`, and automatically warm-starts Stage 2's 100% finit
 `N_mat`-term polynomial Galerkin Gauss–Newton (`ZERO Ring.inverse`) inside `V_{K₂}` for EVERY
 `K₂ ≥ adaptiveMaxLatticeOrderND d R k L δ` (also regularity-blind!), hitting the optimal linear
 + Galerkin discretization floor in `O(log(1 / floor))` finite-dimensional steps! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem twoStage_adaptiveLepskii_to_finiteDimGalerkin_ND {d : ℕ} {ι : Type*} [Fintype ι]
     [Nonempty ι] (hd : 3 ≤ d) (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R : ℝ}
     (hαr0 : 0 < α_r) (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R)
@@ -1306,6 +1311,11 @@ simultaneously for EVERY unknown `α > 0` and `S_H ≥ 0`, Stage 1 (ZERO `α`, Z
 integrals, ZERO measurability) + Stage 2 (100% finite-dimensional `N_mat`-term polynomial Galerkin
 Gauss–Newton, ZERO `Ring.inverse`) achieves `‖η_n - η_*‖ ≤ 10 κ δ_gn` in
 `⌈log₂(ρ₀ / (2 κ δ_gn))⌉` iterations whenever `0 < δ_gn` and `8 κ δ_gn ≤ R_b / 2`! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem twoStage_adaptiveLepskii_optimal_linear_floor_ND {d : ℕ} {ι : Type*} [Fintype ι]
     [Nonempty ι] (hd : 3 ≤ d) (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R : ℝ}
     (hαr0 : 0 < α_r) (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R)

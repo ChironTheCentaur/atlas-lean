@@ -1319,6 +1319,11 @@ nodes (ZERO full-sphere coverage, ZERO integrability hypotheses!), Stage 1 autom
 inside Stage 2's Gauss–Newton basin below explicit `δ_patch_warm > 0`, where Stage 2 achieves:
 - **Clean doubly-exponential recovery** `≤ ρ₀ · (1 / 2)^{2^n - 1} → 0`, AND
 - **Noisy optimal linear recovery `≤ 5 κ δ_gn`** in `⌈log₂(ρ₀ / (κ δ_gn))⌉` iterations! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem twoStage_limitedAperture_patch_to_gaussNewton_endToEnd_ND {d : ℕ} {ι : Type*}
     [Fintype ι] [Nonempty ι] (hd : 3 ≤ d) (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R : ℝ}
     (hαr0 : 0 < α_r) (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R)

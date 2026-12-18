@@ -247,6 +247,11 @@ def OracleFreeTripleAdaptiveBasinND {d : ℕ} {ι : Type*} [Fintype ι] (hd : 3 
 constructs a strictly positive basin `R_b > 0` depending only on system geometry `(X, Y, k_v, θ_v)`
 such that every scatterer `η` with `‖η‖ ≤ M_η` and `‖η_*‖ ≤ R_b / 2` satisfies
 `OracleFreeTripleAdaptiveBasinND`! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem exists_oracleFreeTripleAdaptiveBasin_ND {d : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι]
     (hd : 3 ≤ d) (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R L : ℝ} (hαr0 : 0 < α_r)
     (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R) (hRL : 2 * R < L) {X : Set (Rd d)}
@@ -369,6 +374,11 @@ simultaneously certifies for any multi-view 3D outgoing Helmholtz system:
 2. For EVERY two-view illumination pair `(k_v2, θ_v2)` and EVERY `L₂ > 2`, `M₂ > 0`, `α₂ > 0`,
    the constructive non-vacuous smooth `C_c^∞` blind-cone super-Ewald witness `η₀ ≠ 0` satisfying
    `Helmholtz3DPhysicalWavefieldCert` and `Helmholtz3DPatchAdaptiveOptimalGuarantee`! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem helmholtz3D_ultimate_tripleAdaptive_package {ι : Type*} [Fintype ι] [Nonempty ι]
     (k_v : ι → ℝ) (θ_v : ι → R3) (hθ : ∀ j, ‖θ_v j‖ = 1)
     {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3) (hY : ∀ j, MeasurableSet (Y j))
@@ -434,6 +444,11 @@ simultaneously certifies:
 2. Step 27 regularity-blind Stage-2 Lepskii sensor minimax polynomial convergence (`∀ β', S_meas'`);
 3. `exists_oracleFreeTripleAdaptiveBasin_ND`: all-dimension 100% finite-array-in → finite-dim-out,
    triple-adaptive, 100% oracle-free solver! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem oracleFree_finiteArray_pipeline_Steps24_27_ND {d : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι]
     (hd : 3 ≤ d) (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R : ℝ}
     (hαr0 : 0 < α_r) (hαrd : 2 * α_r < (d : ℝ)) (hR : 0 < R)
@@ -540,6 +555,11 @@ def DynamicOracleFreeTripleAdaptiveTracking {m : ℕ} {S ι : Type*} [Fintype ι
       hk₀ hφ hθ hM_η R_b (Φ (x t)))
 
 /-- **Trajectory-Level 100% Oracle-Free Triple-Adaptive Finite-Array Bridge.** -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem dynamicOracleFreeTripleAdaptiveTracking_of_tendsto {m : ℕ} {S ι : Type*}
     [Fintype ι] (hd : 3 ≤ m + 1) (k_v : ι → ℝ) (θ_v : ι → Rd (m + 1))
     {α_r R L : ℝ} (hαr0 : 0 < α_r) (hαrd : 2 * α_r < ((m + 1 : ℕ) : ℝ))
@@ -576,6 +596,11 @@ theorem dynamicOracleFreeTripleAdaptiveTracking_of_tendsto {m : ℕ} {S ι : Typ
 
 /-- **Fixed-Geometry Pillar #2 (High-Dim CRNT GAC) × Steps 24–27 (100% Oracle-Free Triple-Adaptive
 Finite-Array Solver) Bridge (`∀ d = m + 1 ≥ 3`).** -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem crnt_gac_to_oracleFree_tripleAdaptive_of_fup_ND {m : ℕ} {ι : Type*}
     [Fintype ι] [Nonempty ι] (hd : 3 ≤ m + 1)
     {X : Set (Rd (m + 1))} (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R)
@@ -628,6 +653,11 @@ theorem crnt_gac_to_oracleFree_tripleAdaptive_of_fup_ND {m : ℕ} {ι : Type*}
 (100% Finite-Array, Limited-Aperture, Triple-Adaptive Oracle-Free Solver):**
 couples Cohen's all-dimension Fractal Uncertainty Principle directly into
 `crnt_gac_to_oracleFree_tripleAdaptive_of_fup_ND` on every porous geometry `(X, Y)`! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem crnt_highDim_gac_to_oracleFree_tripleAdaptive_ND {m : ℕ} (hd : 3 ≤ m + 1)
     (ν : ℝ) (hν : 0 < ν) :
     ∃ (β C h₀ : ℝ), 0 < β ∧ 0 < C ∧ 0 < h₀ ∧ h₀ ≤ 1 / 100 ∧
@@ -710,6 +740,11 @@ Single machine-verified theorem under standard Lean axioms ONLY
    - Constructive non-vacuous smooth `C_c^∞` two-view blind-cone super-Ewald witness (`η₀ ≠ 0`)!
 4. **(IV) Live High-Dim CRNT × Cohen FUP × 100% Oracle-Free Triple-Adaptive Finite-Array
    Biochemical Trajectory Tracking (`crnt_highDim_gac_to_oracleFree_tripleAdaptive_ND`).** -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem atlas_ultimate_oracleFree_diffraction_tomography_capstone
     -- Bridge 2 spectral / quasiconformal / disorder parameters
     {α_amo coupling : ℝ} (hα_amo : Irrational α_amo) (hc_amo : |coupling| = 1) (θ_amo : ℝ)

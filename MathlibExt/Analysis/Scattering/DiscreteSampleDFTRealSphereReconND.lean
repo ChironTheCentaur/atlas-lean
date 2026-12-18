@@ -1200,6 +1200,11 @@ unifies:
 2. **Arbitrary Limited-Aperture Real-Patch Logarithmic Stability (Step 14).**
 3. **Sub-Born Doubly-Exponential Gauss–Newton Refinement & `O(δ)` Noisy Floor (Step 13).**
 4. **Sharp Mandache No-Hölder Optimality Lower Bound (Step 8).** -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem discrete_dft_realSphere_nonlinear_tomography_capstone_ND {d : ℕ}
     {ι : Type*} [Fintype ι] (hd : 3 ≤ d)
     (k_v : ι → ℝ) (θ_v : ι → Rd d) {α_r R : ℝ} (hαr0 : 0 < α_r) (hαrd : 2 * α_r < (d : ℝ))

@@ -246,6 +246,11 @@ simultaneously certifies for EVERY unknown `α > 0`, `S_H ≥ 0`, EVERY `K₂ �
    ρ₀ ≤ R_b / 2` (ZERO `α`, ZERO `S_H`, ZERO integrals, ZERO measurability!);
 4. Uniform all-`n` contraction to explicit physical floor `2 (1 + 8 κ) ε_{K₂} + 4 κ δ_gn` and
    `O(log(1 / floor))` hitting `3 (1 + 8 κ) ε_{K₂} + 6 κ δ_gn`! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem helmholtz3D_adaptiveLepskii_galerkin_recon {ι : Type*} [Fintype ι] [Nonempty ι]
     (k_v : ι → ℝ) (θ_v : ι → R3) (hθ : ∀ j, ‖θ_v j‖ = 1)
     {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3) (hY : ∀ j, MeasurableSet (Y j))
@@ -403,6 +408,11 @@ GALERKIN HITTING THE PURE OPTIMAL LINEAR FLOOR `≤ 10 κ δ_gn`:**
 choosing `K₂* = adaptiveGalerkinNoiseBalancedOrderND 3 R k₀ L α S_H κ 4 δ δ_gn` (explicit physical
 constant `1 + 8 κ`!) recovers `η_*` strictly inside `V_{K₂*}` to `≤ 10 κ δ_gn` in
 `⌈log₂(ρ₀ / (2 κ δ_gn))⌉` finite-dimensional polynomial Galerkin steps! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem helmholtz3D_adaptiveLepskii_optimal_linear_floor {ι : Type*} [Fintype ι] [Nonempty ι]
     (k_v : ι → ℝ) (θ_v : ι → R3) (hθ : ∀ j, ‖θ_v j‖ = 1)
     {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3) (hY : ∀ j, MeasurableSet (Y j))
@@ -517,6 +527,11 @@ def helmholtz3DPatchAdaptiveGalerkinRecon {ι : Type*} [Fintype ι] (k_v : ι �
 /-- **END-TO-END LITERAL 3D HELMHOLTZ PDE + 100% LIMITED-APERTURE PATCH `[φ₁, φ₂] × [θ₁, θ₂]`
 REGULARITY-BLIND LEPSKII → 100% FINITE-DIMENSIONAL GALERKIN THEOREM:**
 simultaneously certifies ALL FOUR realism properties + `Helmholtz3DPhysicalWavefieldCert`! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem helmholtz3D_patchAdaptiveLepskii_galerkin_recon {ι : Type*} [Fintype ι] [Nonempty ι]
     (k_v : ι → ℝ) (θ_v : ι → R3) (hθ : ∀ j, ‖θ_v j‖ = 1)
     {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3) (hY : ∀ j, MeasurableSet (Y j))
@@ -689,6 +704,11 @@ theorem helmholtz3D_patchAdaptiveLepskii_galerkin_recon {ι : Type*} [Fintype ι
 simultaneously certifies `Helmholtz3DPhysicalWavefieldCert`, strictly-in-patch sampling inside
 `[φ₁, φ₂] × [θ₁, θ₂]`, `finrank ℂ V_{K₂*} ≤ (2 K₂* + 1)³`, and `‖recon n - η_*‖ ≤ 10 κ δ_gn` in
 `⌈log₂(ρ₀ / (2 κ δ_gn))⌉` finite-dimensional polynomial Galerkin steps! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem helmholtz3D_patchAdaptiveLepskii_optimal_linear_floor {ι : Type*} [Fintype ι] [Nonempty ι]
     (k_v : ι → ℝ) (θ_v : ι → R3) (hθ : ∀ j, ‖θ_v j‖ = 1)
     {X : Set R3} (hX : MeasurableSet X) (Y : ι → Set R3) (hY : ∀ j, MeasurableSet (Y j))
@@ -1124,6 +1144,11 @@ theorem exists_smooth_periodicSobolev_ball_witness_3D {r M_η R_b α L : ℝ}
 APERTURE REGULARITY-BLIND FINITE-DIMENSIONAL GALERKIN SUPER-RESOLUTION:**
 individual view masks `Y j` may be unbounded; ONLY `jointMask Y = ⋂ j, Y j` needs `ν`-line-porosity
 in `[-h⁻¹, h⁻¹]³`! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem helmholtz3D_fup_patchAdaptive_galerkin_superResolution (ν : ℝ) (hν : 0 < ν) :
     ∃ (β C h₀ : ℝ), 0 < β ∧ 0 < C ∧ 0 < h₀ ∧ h₀ ≤ 1 / 100 ∧
       ∀ {ι : Type*} [Fintype ι] [Nonempty ι] (h : ℝ) (X : Set R3) (Y : ι → Set R3)
@@ -1320,6 +1345,9 @@ def Helmholtz3DPatchAdaptiveOptimalGuarantee {ι : Type*} [Fintype ι]
     (∀ n : ℕ, Nat.ceil (Real.log (ρ₀ / (2 * κ * δ_gn)) / Real.log 2) ≤ n →
       ‖recon n - η_star‖ ≤ 10 * κ * δ_gn)
 
+-- Discharges `hnorm` itself on super-Ewald (FUP) masks, where it holds, so the deprecated
+-- carrier is used legitimately; the deprecation (atlas-lean PR #728) is about Ewald apertures.
+set_option linter.deprecated false in
 /-- **CONSTRUCTIVE NON-VACUOUS TWO-VIEW BLIND-CONE SUPER-EWALD 3D HELMHOLTZ CAPSTONE:**
 for EVERY two-view illumination pair `(k_v, θ_v)` (`‖θ_v j‖ = 1`), EVERY nonzero CGO wavenumber
 `k₀ ≠ 0`, EVERY arbitrary detector patch `[φ₁, φ₂] × [θ₁, θ₂] ⊂ S²`, EVERY `M_η > 0`, EVERY

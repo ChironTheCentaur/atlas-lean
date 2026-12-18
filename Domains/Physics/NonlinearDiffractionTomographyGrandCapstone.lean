@@ -216,6 +216,11 @@ Whenever a trajectory `x(t) → ceq`, a contrast coupling `Φ : (S → ℝ) → 
 continuous at `ceq`, and `Φ ceq` lies strictly inside `IsInBornRegimeND`, the trajectory enjoys
 exact all-time global `S^{d-1}_ℂ` CGO recovery AND asymptotic optimal-linear multi-angle Born–FUP
 tracking (`DynamicHybridNDTracking`). -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem dynamicHybridNDTracking_of_tendsto {m : ℕ} {S ι : Type*} [Fintype ι] (hd : 3 ≤ m + 1)
     (k : ι → ℝ) (θ : ι → Rd (m + 1)) {α_r R L : ℝ} (hαr0 : 0 < α_r)
     (hαrd : 2 * α_r < ((m + 1 : ℕ) : ℝ))
@@ -308,6 +313,11 @@ there exists a unique positive complex-balanced equilibrium `ceq` in the stoichi
 `x₀` such that whenever `Φ ceq` lies inside `IsInBornRegimeND`, **every** positive mass-action
 trajectory `x(t)` converges globally to `ceq` AND undergoes exact **all-time arbitrary-contrast
 `d`-dim CGO + asymptotic optimal-linear Born–FUP tracking** (`DynamicHybridNDTracking`)! -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem crnt_highDim_gac_to_hybridND_tomography {m : ℕ} (hd : 3 ≤ m + 1) (ν : ℝ) (hν : 0 < ν) :
     ∃ (β C h₀ : ℝ), 0 < β ∧ 0 < C ∧ 0 < h₀ ∧ h₀ ≤ 1 / 100 ∧
       ∀ (h : ℝ) (X : Set (Rd (m + 1))) (hX : MeasurableSet X),
@@ -365,6 +375,11 @@ theorem crnt_highDim_gac_to_hybridND_tomography {m : ℕ} (hd : 3 ≤ m + 1) (ν
 /-- Specialization of `crnt_highDim_gac_to_hybridND_tomography` to 4D stoichiometric subspaces
 (`finrank ℝ N.stoichiometricSubspace ≤ 4`), requiring the face criterion only on codimension-three
 faces. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem crnt_finrank_le_four_to_hybridND_tomography {m : ℕ} {S ρ_net ι : Type*}
     [Fintype S] [Fintype ρ_net] [Fintype ι] (hd : 3 ≤ m + 1) (N : ReactionNetwork S ρ_net)
     (hdim : Module.finrank ℝ N.stoichiometricSubspace ≤ 4)
@@ -428,6 +443,11 @@ Packages in a single verified theorem all four crowning theorems of Track A:
    (`MandacheLogStabilityOptimalityND`):** matching upper bound + impossibility of ANY Hölder rate
    + explicit logarithmic minimax lower bounds for exterior evanescent probes and physical `S^{d-1}`
    far-field data. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem complete_nonlinear_diffraction_tomography_spine_bundle
     (ν : ℝ) (hν : 0 < ν)
     -- 3D multi-angle parameters
@@ -583,6 +603,11 @@ Quot.sound]` only) simultaneously certifying:
      hierarchy + all-`d ≥ 3` physical `S^{d-1} ↔ S^{d-1}_ℂ` & `2d`-face `∂Q_L` DtN duality +
      all-`d ≥ 3` hybrid Born–CGO & smooth super-Ewald separation + all-`d ≥ 3` Alessandrini–
      Mandache minimax optimality of logarithmic stability. -/
+@[deprecated "takes the refuted hypothesis ‖P_X P_{jointMask Y}‖ ≤ α < 1, false for every \
+  bounded (Ewald) aperture and support of positive volume: \
+  RealApertureFUPObstruction.born_branch_fup_hypothesis_false_of_ewald (atlas-lean PR #728). \
+  Use PhysicalFarFieldMasterTheorem.physical_master_theorem or \
+  VisibleModelClassMasterTheorem.master_theorem_of_visibleOn." (since := "2026-12-17")]
 theorem atlas_six_pillars_closedForm_nonlinear_diffraction_tomography_grand_capstone
     -- Bridge 2 spectral / quasiconformal / disorder parameters
     {α_amo coupling : ℝ} (hα_amo : Irrational α_amo) (hc_amo : |coupling| = 1) (θ_amo : ℝ)
