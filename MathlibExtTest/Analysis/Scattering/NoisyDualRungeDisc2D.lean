@@ -381,3 +381,19 @@ info: 'MathlibExt.Analysis.Scattering.NoisyDualRungeDisc2D.tendsto_noisyPairingB
 -/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.NoisyDualRungeDisc2D.tendsto_noisyPairingBound
+
+/--
+info: 'MathlibExt.Analysis.Scattering.NoisyDualRungeDisc2D.shellM₁2D_le_elem' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.NoisyDualRungeDisc2D.shellM₁2D_le_elem
+
+/--
+info: 'MathlibExt.Analysis.Scattering.NoisyDualRungeDisc2D.shellM₂2D_le_elem' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.NoisyDualRungeDisc2D.shellM₂2D_le_elem
