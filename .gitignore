@@ -14,3 +14,6 @@ v2-modules.txt
 .venv/
 __pycache__/
 *.pyc
+
+# BB5a-R5 generated class A row modules (regenerate with the R5 tools; ~6 MB each)
+MathlibExt/Geometry/SpherePackingDimensionFour/Capture/RowsA/
