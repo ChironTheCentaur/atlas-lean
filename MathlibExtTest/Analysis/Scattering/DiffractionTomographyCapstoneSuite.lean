@@ -17,6 +17,7 @@ public import MathlibExt.Analysis.Scattering.PhysicalFieldRegularityL23D
 public import MathlibExt.Analysis.Scattering.PassiveDampedNonResonance3DND
 public import MathlibExt.Analysis.Scattering.RungeDensityPropertyC3D
 public import MathlibExt.Analysis.Scattering.PlaneWaveUniquenessPassive3D
+public import MathlibExt.Analysis.Scattering.PhysicalDiffractionTomographyMasterClosureV2
 
 /-!
 # Diffraction tomography capstone suite: integration test
@@ -35,7 +36,10 @@ reconstruction on `S² × S²` (#805), explicit resolvent bound and explicit noi
 noisy complex-wave pairings (#809), limited-aperture uniqueness (#810), uniform resonance-free
 band (#795), physical box duality for bounded and `L²` contrasts (#784), damped and real-`k`
 non-resonance for passive media (#785), and plane-wave uniqueness from Property C (#783) with
-its passive corollary (#750).
+its passive corollary (#750). Added with the version-2 master closure: both master closures
+(#817 and version 2) and every theorem they cite, the explicit noise threshold (#814),
+data-only reconstruction for active and `L²` contrasts (#818), limited-aperture data-only
+reconstruction (#812), and the uniform noisy pairings and face tails (#811).
 -/
 
 @[expose] public section
@@ -45,6 +49,10 @@ namespace MathlibExtTest.Analysis.Scattering.DiffractionTomographyCapstoneSuite
 open MathlibExt.Analysis.Scattering
 open GlobalNonlinearDiffractionTomography
   (closedForm_nonlinear_diffraction_tomography_master_theorem)
+open PhysicalDiffractionTomographyMasterClosure3D2D
+  (physical_diffraction_tomography_master_closure_3D_2D)
+open PhysicalDiffractionTomographyMasterClosureV2
+  (physical_diffraction_tomography_master_closure_v2)
 
 /-- All capstones, stated together. -/
 theorem capstoneSuite :
@@ -69,7 +77,36 @@ theorem capstoneSuite :
     type_of% @PassiveDampedNonResonance3DND.not_mem_lsResonanceSet_of_passive_real ∧
     type_of% @RungeDensityPropertyC3D.rammPropertyC_holds ∧
     type_of% @RungeDensityPropertyC3D.planeWave_farField_uniqueness ∧
-    type_of% @PlaneWaveUniquenessPassive3D.planeWave_farField_uniqueness_of_passive :=
+    type_of% @PlaneWaveUniquenessPassive3D.planeWave_farField_uniqueness_of_passive ∧
+    type_of% @physical_diffraction_tomography_master_closure_3D_2D ∧
+    type_of% @physical_diffraction_tomography_master_closure_v2 ∧
+    type_of% @ExplicitNoisyStabilityThreshold3D.physical_diffraction_tomography_3D_rate_threshold ∧
+    type_of%
+      @ExplicitNoisyStabilityThreshold3D.norm_sub_le_rate_of_noisy_farField_explicitThreshold ∧
+    type_of% @ExplicitNoisyStabilityThreshold3D.explicitNoiseThreshold_pos ∧
+    type_of% @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_active_3D ∧
+    type_of%
+      @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_active_sphere_3D ∧
+    type_of% @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_generic_3D ∧
+    type_of% @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_uniformBand_3D ∧
+    type_of%
+      @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_uniformBand_LInf_3D ∧
+    type_of% @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_L2_3D ∧
+    type_of% @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_L2_generic_3D ∧
+    type_of%
+      @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_L2_uniformBand_3D ∧
+    type_of% @LimitedApertureReconstruction3D.limitedAperture_dataOnly_reconstruction_3D ∧
+    type_of% @LimitedApertureReconstruction3D.capReconstruction_congr ∧
+    type_of% @NoisyFacePairBounds3D.norm_noisyPair_uniformCut_sub_cwPair_le ∧
+    type_of% @NoisyFacePairBounds3D.tendsto_uniformPairBound ∧
+    type_of% @NoisyFacePairBounds3D.norm_faceIntegral_tail_le ∧
+    type_of% @NoisyFacePairBounds3D.tendsto_faceTailBound ∧
+    type_of% @ForwardFieldGenericFrequencyL23DND.planeWave_farField_uniqueness_generic_L2 ∧
+    type_of% @ForwardFieldUniformBandL23DND.exists_uniform_resonanceFree_band ∧
+    type_of% @PhysicalFieldRegularity3D.farField_cgo_eq_neg_inv_fourPi_boxBoundaryFlux_3D_physical ∧
+    type_of% @PhysicalFieldRegularityL23D.farField_cgo_eq_neg_inv_fourPi_boxBoundaryFlux_3D_L2 ∧
+    type_of%
+      @PassiveDampedNonResonance3DND.isUnit_one_sub_dampedHelmholtzVolumeBilin3D_of_passive :=
   ⟨@PhysicalFarFieldMasterTheorem.physical_master_theorem,
     @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_helmholtz,
     @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_bounded,
@@ -89,7 +126,31 @@ theorem capstoneSuite :
     @PassiveDampedNonResonance3DND.not_mem_lsResonanceSet_of_passive_real,
     @RungeDensityPropertyC3D.rammPropertyC_holds,
     @RungeDensityPropertyC3D.planeWave_farField_uniqueness,
-    @PlaneWaveUniquenessPassive3D.planeWave_farField_uniqueness_of_passive⟩
+    @PlaneWaveUniquenessPassive3D.planeWave_farField_uniqueness_of_passive,
+    @physical_diffraction_tomography_master_closure_3D_2D,
+    @physical_diffraction_tomography_master_closure_v2,
+    @ExplicitNoisyStabilityThreshold3D.physical_diffraction_tomography_3D_rate_threshold,
+    @ExplicitNoisyStabilityThreshold3D.norm_sub_le_rate_of_noisy_farField_explicitThreshold,
+    @ExplicitNoisyStabilityThreshold3D.explicitNoiseThreshold_pos,
+    @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_active_3D,
+    @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_active_sphere_3D,
+    @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_generic_3D,
+    @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_uniformBand_3D,
+    @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_uniformBand_LInf_3D,
+    @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_L2_3D,
+    @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_L2_generic_3D,
+    @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_L2_uniformBand_3D,
+    @LimitedApertureReconstruction3D.limitedAperture_dataOnly_reconstruction_3D,
+    @LimitedApertureReconstruction3D.capReconstruction_congr,
+    @NoisyFacePairBounds3D.norm_noisyPair_uniformCut_sub_cwPair_le,
+    @NoisyFacePairBounds3D.tendsto_uniformPairBound,
+    @NoisyFacePairBounds3D.norm_faceIntegral_tail_le,
+    @NoisyFacePairBounds3D.tendsto_faceTailBound,
+    @ForwardFieldGenericFrequencyL23DND.planeWave_farField_uniqueness_generic_L2,
+    @ForwardFieldUniformBandL23DND.exists_uniform_resonanceFree_band,
+    @PhysicalFieldRegularity3D.farField_cgo_eq_neg_inv_fourPi_boxBoundaryFlux_3D_physical,
+    @PhysicalFieldRegularityL23D.farField_cgo_eq_neg_inv_fourPi_boxBoundaryFlux_3D_L2,
+    @PassiveDampedNonResonance3DND.isUnit_one_sub_dampedHelmholtzVolumeBilin3D_of_passive⟩
 
 /--
 info: 'MathlibExtTest.Analysis.Scattering.DiffractionTomographyCapstoneSuite.capstoneSuite' depends on axioms: [propext,
@@ -125,6 +186,34 @@ example : True := by
   have _h18 := @RungeDensityPropertyC3D.rammPropertyC_holds
   have _h19 := @RungeDensityPropertyC3D.planeWave_farField_uniqueness
   have _h20 := @PlaneWaveUniquenessPassive3D.planeWave_farField_uniqueness_of_passive
+  have _h21 := @physical_diffraction_tomography_master_closure_3D_2D
+  have _h22 := @physical_diffraction_tomography_master_closure_v2
+  have _h23 := @ExplicitNoisyStabilityThreshold3D.physical_diffraction_tomography_3D_rate_threshold
+  have _h24 :=
+    @ExplicitNoisyStabilityThreshold3D.norm_sub_le_rate_of_noisy_farField_explicitThreshold
+  have _h25 := @ExplicitNoisyStabilityThreshold3D.explicitNoiseThreshold_pos
+  have _h26 := @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_active_3D
+  have _h27 :=
+    @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_active_sphere_3D
+  have _h28 := @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_generic_3D
+  have _h29 := @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_uniformBand_3D
+  have _h30 :=
+    @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_uniformBand_LInf_3D
+  have _h31 := @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_L2_3D
+  have _h32 := @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_L2_generic_3D
+  have _h33 :=
+    @NovikovDataOnlyActiveAndL23D.physical_diffraction_tomography_dataOnly_L2_uniformBand_3D
+  have _h34 := @LimitedApertureReconstruction3D.limitedAperture_dataOnly_reconstruction_3D
+  have _h35 := @LimitedApertureReconstruction3D.capReconstruction_congr
+  have _h36 := @NoisyFacePairBounds3D.norm_noisyPair_uniformCut_sub_cwPair_le
+  have _h37 := @NoisyFacePairBounds3D.tendsto_uniformPairBound
+  have _h38 := @NoisyFacePairBounds3D.norm_faceIntegral_tail_le
+  have _h39 := @NoisyFacePairBounds3D.tendsto_faceTailBound
+  have _h40 := @ForwardFieldGenericFrequencyL23DND.planeWave_farField_uniqueness_generic_L2
+  have _h41 := @ForwardFieldUniformBandL23DND.exists_uniform_resonanceFree_band
+  have _h42 := @PhysicalFieldRegularity3D.farField_cgo_eq_neg_inv_fourPi_boxBoundaryFlux_3D_physical
+  have _h43 := @PhysicalFieldRegularityL23D.farField_cgo_eq_neg_inv_fourPi_boxBoundaryFlux_3D_L2
+  have _h44 := @PassiveDampedNonResonance3DND.isUnit_one_sub_dampedHelmholtzVolumeBilin3D_of_passive
   trivial
 
 /-! ### Control: the probe fires on the deprecated `hnorm` master theorem -/
