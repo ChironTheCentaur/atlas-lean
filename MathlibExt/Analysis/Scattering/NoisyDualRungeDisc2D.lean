@@ -8,6 +8,7 @@ module
 public import MathlibExt.Analysis.Scattering.NoisyPlaneWaveStability2D
 public import MathlibExt.Analysis.Scattering.HelmholtzVolumeGradientBound2D
 public import MathlibExt.Analysis.Scattering.CutoffTestIdentity2D
+public import MathlibExt.Analysis.Scattering.SmoothRadialCutoff2D
 
 /-!
 # Noisy dual Runge density on a disc in 2D (rung AB4-R3)
@@ -84,6 +85,7 @@ open MathlibExt.Analysis.Scattering.PlaneWaveFarFieldUniqueness2D
 open MathlibExt.Analysis.Scattering.NoisyPlaneWaveStability2D
 open MathlibExt.Analysis.Scattering.HelmholtzVolumeGradientBound2D
 open MathlibExt.Analysis.Scattering.CutoffTestIdentity2D
+open MathlibExt.Analysis.Scattering.SmoothRadialCutoff2D
 
 namespace MathlibExt.Analysis.Scattering.NoisyDualRungeDisc2D
 
@@ -313,29 +315,26 @@ variable {ρ : ℝ}
 def shellBump2D (hρ : 0 < ρ) : ContDiffBump (0 : R2) :=
   ⟨ρ + 1 / 4, ρ + 1 / 2, by linarith, by linarith⟩
 
-/-- The complex cutoff `χ`. -/
-def shellCutoff2D (hρ : 0 < ρ) : R2 → ℂ := fun x => ((shellBump2D hρ x : ℝ) : ℂ)
+/-- The complex cutoff `χ`, built from the explicit `C^∞` radial cutoff `elemShellCutoff2D` so
+that `shellM₁2D` and `shellM₂2D` admit elementary closed-form upper bounds. -/
+def shellCutoff2D (_hρ : 0 < ρ) : R2 → ℂ := elemShellCutoff2D ρ
 
 theorem contDiff_shellCutoff2D (hρ : 0 < ρ) : ContDiff ℝ (⊤ : ℕ∞) (shellCutoff2D hρ) :=
-  Complex.ofRealCLM.contDiff.comp (shellBump2D hρ).contDiff
+  contDiff_elemShellCutoff2D ρ
 
 theorem shellCutoff2D_eq_one (hρ : 0 < ρ) (x : R2) (hx : ‖x‖ < ρ + 1 / 4) :
-    shellCutoff2D hρ x = 1 := by
-  rw [shellCutoff2D, (shellBump2D hρ).one_of_mem_closedBall, Complex.ofReal_one]
-  rw [mem_closedBall, dist_zero_right]; exact hx.le
+    shellCutoff2D hρ x = 1 :=
+  elemShellCutoff2D_eq_one hρ x hx.le
 
 theorem shellCutoff2D_eq_zero (hρ : 0 < ρ) (x : R2) (hx : ρ + 1 / 2 < ‖x‖) :
-    shellCutoff2D hρ x = 0 := by
-  rw [shellCutoff2D, (shellBump2D hρ).zero_of_le_dist, Complex.ofReal_zero]
-  rw [dist_zero_right]; exact hx.le
+    shellCutoff2D hρ x = 0 :=
+  elemShellCutoff2D_eq_zero hρ x hx.le
 
-theorem norm_shellCutoff2D_le (hρ : 0 < ρ) (x : R2) : ‖shellCutoff2D hρ x‖ ≤ 1 := by
-  rw [shellCutoff2D, Complex.norm_real, Real.norm_of_nonneg (shellBump2D hρ).nonneg]
-  exact (shellBump2D hρ).le_one
+theorem norm_shellCutoff2D_le (hρ : 0 < ρ) (x : R2) : ‖shellCutoff2D hρ x‖ ≤ 1 :=
+  norm_elemShellCutoff2D_le ρ x
 
 theorem hasCompactSupport_shellCutoff2D (hρ : 0 < ρ) : HasCompactSupport (shellCutoff2D hρ) :=
-  HasCompactSupport.intro (isCompact_closedBall (0 : R2) (ρ + 1 / 2)) fun x hx =>
-    shellCutoff2D_eq_zero hρ x (by rw [mem_closedBall_zero_iff, not_le] at hx; exact hx)
+  hasCompactSupport_elemShellCutoff2D hρ
 
 /-- `M₁ = sup ‖Dχ‖`. -/
 def shellM₁2D (hρ : 0 < ρ) : ℝ := ⨆ x, ‖fderiv ℝ (shellCutoff2D hρ) x‖
@@ -367,6 +366,14 @@ theorem shellM₁2D_nonneg (hρ : 0 < ρ) : 0 ≤ shellM₁2D hρ :=
 
 theorem shellM₂2D_nonneg (hρ : 0 < ρ) : 0 ≤ shellM₂2D hρ :=
   (norm_nonneg _).trans (norm_laplacian_shellCutoff2D_le hρ 0)
+
+/-- Elementary closed-form upper bound for `shellM₁2D`. -/
+theorem shellM₁2D_le_elem (hρ : 0 < ρ) : shellM₁2D hρ ≤ elemShellM₁2D ρ :=
+  ciSup_le (norm_fderiv_elemShellCutoff2D_le hρ)
+
+/-- Elementary closed-form upper bound for `shellM₂2D`. -/
+theorem shellM₂2D_le_elem (hρ : 0 < ρ) : shellM₂2D hρ ≤ elemShellM₂2D ρ :=
+  ciSup_le (norm_laplacian_elemShellCutoff2D_le hρ)
 
 /-- The commutator is measurable when `W` is. -/
 theorem aestronglyMeasurable_cutoffCommutator {χ W : R2 → ℂ} (hχ2 : ContDiff ℝ 2 χ)
