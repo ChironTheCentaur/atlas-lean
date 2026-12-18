@@ -8,49 +8,57 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-import MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.ThirtyThree
+import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.Certificate
 
 /-! Axiom audit of
-`MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.ThirtyThree`:
+`MathlibExt.Geometry.SpherePackingDimensionFour.Capture.Certificate`:
 every theorem uses only the standard axioms `propext`, `Classical.choice` and
 `Quot.sound`. -/
 
 /--
 info:
-'D4Packing.Reduction.Config.of_finset_half'
+'D4Packing.Capture.s2_const'
 depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms D4Packing.Reduction.Config.of_finset_half
+#print axioms D4Packing.Capture.s2_const
 
 /--
 info:
-'D4Packing.Reduction.radial33'
+'D4Packing.Capture.s3_const'
 depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms D4Packing.Reduction.radial33
+#print axioms D4Packing.Capture.s3_const
 
 /--
 info:
-'D4Packing.Reduction.g_lower'
+'D4Packing.Capture.s4_const'
 depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms D4Packing.Reduction.g_lower
+#print axioms D4Packing.Capture.s4_const
 
 /--
 info:
-'D4Packing.Reduction.prop_33_of'
+'D4Packing.Capture.sum_all_inner'
 depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms D4Packing.Reduction.prop_33_of
+#print axioms D4Packing.Capture.sum_all_inner
 
 /--
 info:
-'D4Packing.Reduction.prop_33'
+'D4Packing.Capture.slice_of_check'
 depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms D4Packing.Reduction.prop_33
+#print axioms D4Packing.Capture.slice_of_check
+
+/--
+info:
+'D4Packing.Capture.prop_slices_vcert_of_checks'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.prop_slices_vcert_of_checks
