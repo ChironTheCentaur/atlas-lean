@@ -244,4 +244,57 @@ theorem SplitT.mem_leaves : ∀ (t : SplitT) (b : QBox) (z : Fin 3 → ℝ), b.m
         · simp only [Function.update_of_ne hi]; exact hz i
       exact ⟨p, Or.inr hp, hpz⟩
 
+/-! ### The tests of case (b), assembled -/
+
+/-- **The tests of case (b), assembled** from semidefiniteness, `hs ≥ 0`, the two kernel-checked
+one-point tests (`β₀` on an axis containing `[1, 1.057624]`, `β₁` on one containing
+`[1.057623, R]`), the pair test (given `H(a), H(d) ≥ 0`) and the triple test, `R = Rn / Rd`. -/
+theorem mixedB_tests_of {q : ℕ} (hq : 0 < q) {mats : List (List (List ℤ))}
+    (hp : mats.length ≤ 11) (hl : 1 ≤ (mats.getD 0 []).length)
+    (hpsd : (radialOfInt q mats).PSD) {U : List (List (List ℤ))} {P fq hs : List ℤ} {d N : ℕ}
+    {Rn Rd En Ed : ℤ} (hRd : 0 < Rd) (hG : 0 < Gn Rn Rd) (hR1 : 1 ≤ (Rn : ℝ) / Rd)
+    (hR2 : (Rn : ℝ) / Rd ≤ 1.32) (hEn : 0 < En) (hEd : 0 < Ed)
+    (hE : (Ed : ℝ) * (((Rn : ℝ) / Rd) ^ 2 - 1) = En)
+    (hhs : hs.all (fun v => decide (0 ≤ v)) = true)
+    (hpsdT : (tripleOfInt q d ((Rn : ℝ) / Rd) U).PSD) {β0 β1 : ℤ} {axI axO : Axis}
+    (hI : oneOK (onePoly q mats (mixS q hs En Rn Rd 64) (mixS q hs En Rn Rd 64)
+      (mixRC q U fq hs En Ed Rn Rd N 64 gL β0)) axI = true)
+    (hO : oneOK (onePoly q mats (mixS q hs En Rn Rd 64) (mixS q hs En Rn Rd 64)
+      (mixRC q U fq hs En Ed Rn Rd N 64 gL β1)) axO = true)
+    (haxI : ∀ h : ℝ, 1 ≤ h → h ≤ 132203 / 125000 → h ∈ Set.Icc axI.lo axI.hi)
+    (haxO : ∀ h : ℝ, 1057623 / 1000000 ≤ h → h ≤ (Rn : ℝ) / Rd → h ∈ Set.Icc axO.lo axO.hi)
+    (hpair : ∀ h k t : ℝ, 1 ≤ h → h ≤ (Rn : ℝ) / Rd → 1 ≤ k → k ≤ (Rn : ℝ) / Rd → -1 ≤ t →
+      t ≤ (1 + (h ^ 2 - 1) + (k ^ 2 - 1)) / (2 * h * k) →
+      0 ≤ (hPoly hs q En Ed).eval (h ^ 2 - 1) → 0 ≤ (hPoly hs q En Ed).eval (k ^ 2 - 1) →
+      (radialOfInt q mats).K (h ^ 2 - 1) (k ^ 2 - 1) t +
+        mixedExtra (tripleOfInt q d ((Rn : ℝ) / Rd) U) (Sfun q P ((Rn : ℝ) / Rd))
+          (Ffun q (fq.getD 0 0) (fq.getD 1 0)) (Ffun q (fq.getD 2 0) (fq.getD 3 0)) g
+          (tauf ((Rn : ℝ) / Rd)) (xif ((Rn : ℝ) / Rd)) 24 h k t ≤
+        capCredit (fun a => (hPoly hs q En Ed).eval a) h k t + 1 / 10 ^ 6)
+    (htriple : ∀ x y z, -1 ≤ x → x ≤ 1 - 1 / (2 * ((Rn : ℝ) / Rd) ^ 2) → -1 ≤ y →
+      y ≤ 1 - 1 / (2 * ((Rn : ℝ) / Rd) ^ 2) → -1 ≤ z → z ≤ 1 - 1 / (2 * ((Rn : ℝ) / Rd) ^ 2) →
+      0 ≤ 1 + 2 * x * y * z - x ^ 2 - y ^ 2 - z ^ 2 →
+      (tripleOfInt q d ((Rn : ℝ) / Rd) U).C x y z + (tripleOfInt q d ((Rn : ℝ) / Rd) U).C x z y +
+        (tripleOfInt q d ((Rn : ℝ) / Rd) U).C y z x ≤
+        Sfun q P ((Rn : ℝ) / Rd) x + Sfun q P ((Rn : ℝ) / Rd) y + Sfun q P ((Rn : ℝ) / Rd) z) :
+    MixedTests (radialOfInt q mats) (tripleOfInt q d ((Rn : ℝ) / Rd) U)
+      (fun a => (hPoly hs q En Ed).eval a) (Sfun q P ((Rn : ℝ) / Rd))
+      (Ffun q (fq.getD 0 0) (fq.getD 1 0)) (Ffun q (fq.getD 2 0) (fq.getD 3 0)) g
+      (tauf ((Rn : ℝ) / Rd)) (xif ((Rn : ℝ) / Rd)) ((Rn : ℝ) / Rd) N 24 (Lf N ((Rn : ℝ) / Rd))
+      (1 / 10 ^ 6) ((β0 : ℝ) / q) ((β1 : ℝ) / q) := by
+  have hEd' : (0 : ℝ) < Ed := by exact_mod_cast hEd
+  have Hnn : ∀ a : ℝ, 0 ≤ a → a ≤ ((Rn : ℝ) / Rd) ^ 2 - 1 → 0 ≤ (hPoly hs q En Ed).eval a := by
+    intro a ha0 ha
+    refine hPoly_nonneg hhs q hEn hEd ha0 ?_
+    rw [← hE]; exact mul_le_mul_of_nonneg_left ha hEd'.le
+  refine ⟨hpsd, hpsdT, Hnn, fun h h1 h2 => ⟨fun hw => ?_, fun hw => ?_⟩,
+    fun h k t h1 h2 k1 k2 t1 t2 => hpair h k t h1 h2 k1 k2 t1 t2
+      (Hnn _ (by nlinarith) (by nlinarith)) (Hnn _ (by nlinarith) (by nlinarith)), htriple⟩
+  · exact mixed_one_of hq hp hl U fq hEn hRd rfl hG hR2 N d (by norm_num) hI
+      (by rw [ev_gL (by linarith)]; push_cast; ring)
+      (haxI h h1 (by linarith [near_rw_lt])) h1 (by linarith) _ _
+  · exact mixed_one_of hq hp hl U fq hEn hRd rfl hG hR2 N d (by norm_num) hO
+      (by rw [ev_gL (by linarith)]; push_cast; ring)
+      (haxO h (by linarith [near_lt_rw]) h2) h1 (by linarith) _ _
+
 end D4Packing.Reduction
