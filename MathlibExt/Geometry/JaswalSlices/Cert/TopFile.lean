@@ -37,7 +37,7 @@ set_option autoImplicit false
 
 namespace MathlibExt.Geometry.JaswalSlices.Top
 
-open MathlibExt.Geometry.JaswalSlices
+open MathlibExt.Geometry.JaswalSlices D4Packing.Capture.Files
 
 /-- The four `CELL` lines of `top.txt`, all fields. -/
 def cellsRaw : List (RTok × RTok × List RTok) := [

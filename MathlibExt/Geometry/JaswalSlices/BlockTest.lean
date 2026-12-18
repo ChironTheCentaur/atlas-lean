@@ -6,18 +6,12 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -/
 
-/-
-The definitions `offAbs`, `DomTest`, `symMat` and `BlockPD` are ported from
-`D4Packing/Capture/CoeffTests.lean` and `D4Packing/Capture/SquareSums.lean` of M. Jaswal, "The
-sphere packing problem in dimension 4" (2026), Lean package, doi:10.5281/zenodo.25255650,
-copyright (c) 2026 Manvir Jaswal, released under the Apache License 2.0; they are token-identical
-to the source (checked by script). The theorems are new.
--/
 
 module
 
 public import Mathlib.Analysis.Matrix.LDL
-public import MathlibExt.Geometry.JaswalSlices.Decode
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.CoeffTests
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.SquareSums
 public import MathlibExt.LinearAlgebra.Matrix.UpperRowsPosDef
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Algebra.Order.Floor
@@ -48,25 +42,7 @@ open Finset Matrix Filter Topology
 
 namespace MathlibExt.Geometry.JaswalSlices
 
-/-- The off-diagonal absolute row sum. -/
-def offAbs {ι : Type*} [Fintype ι] [DecidableEq ι] {R : Type*} [Ring R] [LinearOrder R]
-    [IsOrderedRing R] (D : Matrix (ι) (ι) R)
-    (i : ι) : R :=
-  ∑ j, if j = i then 0 else |D i j|
-
-/-- The test of positive definiteness of Section D.6: an integer lower-triangular matrix `U` with
-nonzero diagonal for which `UMUᵗ` is strictly diagonally dominant with positive diagonal. -/
-def DomTest {n : ℕ} (M : Matrix (Fin n) (Fin n) ℚ) : Prop :=
-  ∃ U : Matrix (Fin n) (Fin n) ℤ, (∀ i j, i < j → U i j = 0) ∧ (∀ i, U i i ≠ 0) ∧
-    ∀ i, offAbs (U.map (Int.cast : ℤ → ℚ) * M * (U.map (Int.cast : ℤ → ℚ))ᵀ) i <
-      (U.map (Int.cast : ℤ → ℚ) * M * (U.map (Int.cast : ℤ → ℚ))ᵀ) i i
-
-/-- A stored block as a rational symmetric matrix of size `n`. -/
-def symMat (B : Array (Array Int)) (n : Nat) : Matrix (Fin n) (Fin n) ℚ :=
-    fun i j => (symEntry B i j : ℚ)
-
-/-- The test of positive definiteness of a stored block of size `n`. -/
-def BlockPD (B : Array (Array Int)) (n : Nat) : Prop := DomTest (symMat B n)
+open D4Packing.Capture.Files
 
 /-! ### `DomTest` from positive definiteness -/
 

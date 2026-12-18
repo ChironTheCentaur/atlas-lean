@@ -6,17 +6,10 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -/
 
-/-
-The instance `saMv` and the definitions from `pevP1` to `WeightOK` are ported from
-`D4Packing/Capture/Naturality.lean` and `D4Packing/Capture/Weights.lean` of M. Jaswal, "The sphere
-packing problem in dimension 4" (2026), Lean package, doi:10.5281/zenodo.25255650, copyright (c)
-2026 Manvir Jaswal, released under the Apache License 2.0; they are token-identical to the source
-(checked by script). The lemmas are new.
--/
 
 module
 
-public import MathlibExt.Geometry.JaswalSlices.Decode
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.Weights
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
@@ -40,59 +33,9 @@ set_option autoImplicit false
 
 namespace MathlibExt.Geometry.JaswalSlices
 
+open D4Packing.Capture.Files
+
 open MvPolynomial SA Matrix
-
-/-- Polynomials over `ℚ` as scalars of the certificates, with the constants from `ℚ`. -/
-noncomputable instance saMv {σ : Type} : SA (MvPolynomial σ ℚ) := ⟨MvPolynomial.C⟩
-
-local notation "aQ" => (1003 / 2000 : ℚ)
-
-/-- The weight of a part of family 1 as a polynomial in one variable. -/
-noncomputable def pevP1 (w : SPoly) : MvPolynomial (Fin 1) ℚ := pev w [X 0]
-/-- The weight of a part of family 3 as a polynomial in the three inner products. -/
-noncomputable def pevP3 (w : SPoly) : MvPolynomial (Fin 3) ℚ := pev w [X 0, X 1, X 2]
-/-- The weight of a part of family 4 as a polynomial in the six inner products. -/
-noncomputable def pevP4 (w : SPoly) : MvPolynomial (Fin 6) ℚ := pev w [X 0, X 1, X 2, X 3, X 4, X 5]
-
-/-- `[[1,a,b],[a,1,c],[b,c,1]]`. -/
-def tri3 {R : Type*} [One R] (a b c : R) : Matrix (Fin 3) (Fin 3) R := !![1, a, b; a, 1, c; b, c, 1]
-
-/-- The `3 × 3` matrix `T` with the variables as entries. -/
-noncomputable def T3P : Matrix (Fin 3) (Fin 3) (MvPolynomial (Fin 3) ℚ) := tri3 (X 0) (X 1) (X 2)
-
-/-- The `4 × 4` matrix `T` with the variables as entries. -/
-noncomputable def T4P : Matrix (Fin 4) (Fin 4) (MvPolynomial (Fin 6) ℚ) :=
-  !![1, X 0, X 1, X 2; X 0, 1, X 3, X 4; X 1, X 3, 1, X 5; X 2, X 4, X 5, 1]
-
-/-- The edge factor `(x + 1)(a − x)`. -/
-noncomputable def edgeF {σ : Type} (i : σ) : MvPolynomial σ ℚ := (X i + 1) * (C aQ - X i)
-
-/-- The allowed weights of family 1. -/
-noncomputable def allowed1 : List (MvPolynomial (Fin 1) ℚ) := [1]
-
-/-- The allowed weights of family 3. -/
-noncomputable def allowed3 : List (MvPolynomial (Fin 3) ℚ) :=
-  [1, T3P.det] ++ (List.range 3).map fun c =>
-    Multiset.esymm (↑[(edgeF 0 : MvPolynomial (Fin 3) ℚ), edgeF 1,
-        edgeF 2] : Multiset (MvPolynomial (Fin 3) ℚ)) (c + 1)
-
-/-- The four `3 × 3` principal minors of `T`. -/
-noncomputable def minors4 : List (MvPolynomial (Fin 6) ℚ) :=
-  [(tri3 (X 0) (X 1) (X 3)).det, (tri3 (X 0) (X 2) (X 4)).det, (tri3 (X 1) (X 2) (X 5)).det,
-    (tri3 (X 3) (X 4) (X 5)).det]
-
-/-- The allowed weights of family 4. -/
-noncomputable def allowed4 : List (MvPolynomial (Fin 6) ℚ) :=
-  [1, T4P.det] ++
-    (List.range 6).map (fun c => Multiset.esymm
-      (↑[(edgeF 0 : MvPolynomial (Fin 6) ℚ), edgeF 1, edgeF 2, edgeF 3, edgeF 4,
-          edgeF 5] : Multiset (MvPolynomial (Fin 6) ℚ)) (c + 1)) ++
-    (List.range 4).map (fun c => Multiset.esymm (↑minors4 : Multiset (MvPolynomial (Fin 6) ℚ))
-      (c + 1))
-
-/-- An accepted weight: `0` or a nonnegative multiple of an allowed weight. -/
-def WeightOK {σ : Type} (allowed : List (MvPolynomial σ ℚ)) (P : MvPolynomial σ ℚ) : Prop :=
-  P = 0 ∨ ∃ c : ℚ, 0 ≤ c ∧ ∃ g ∈ allowed, P = C c * g
 
 /-! ### Stored multiples of a reference polynomial -/
 

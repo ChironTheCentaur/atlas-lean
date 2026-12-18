@@ -54,7 +54,7 @@ set_option autoImplicit false
 
 namespace MathlibExt.Geometry.JaswalSlices.ProgText
 
-open MathlibExt.Geometry.JaswalSlices
+open MathlibExt.Geometry.JaswalSlices D4Packing.Capture.Files
 
 /-- The multipliers: name, family and packed parts. -/
 noncomputable def multCodes :

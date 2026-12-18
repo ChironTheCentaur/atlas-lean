@@ -40,6 +40,8 @@ set_option autoImplicit false
 
 namespace MathlibExt.Geometry.JaswalSlices
 
+open D4Packing.Capture.Files
+
 /-- The families and weights of the multipliers of the program file. -/
 def progWeights : List (ℕ × List SPoly) := [
   (1, [unpackS 1 ProgW.w0_0]),

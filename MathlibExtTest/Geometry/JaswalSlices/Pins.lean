@@ -27,7 +27,7 @@ set_option autoImplicit false
 
 namespace MathlibExtTest.Geometry.JaswalSlices.Pins
 
-open MathlibExt.Geometry.JaswalSlices
+open MathlibExt.Geometry.JaswalSlices D4Packing.Capture.Files D4Packing.SlicePolynomials
 
 example {n : ℕ} (M : Matrix (Fin n) (Fin n) ℚ) (hM : (M.map (Rat.cast : ℚ → ℝ)).PosDef) :
     DomTest M := domTest_of_posDef M hM

@@ -29,6 +29,8 @@ set_option autoImplicit false
 
 namespace MathlibExt.Geometry.JaswalSlices
 
+open D4Packing.Capture.Files
+
 open MvPolynomial SA Matrix
 
 /-! ### Packed file polynomials -/

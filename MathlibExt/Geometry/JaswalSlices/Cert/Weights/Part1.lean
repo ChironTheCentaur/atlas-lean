@@ -35,7 +35,7 @@ set_option Elab.async false
 
 namespace MathlibExt.Geometry.JaswalSlices.ProgW
 
-open MathlibExt.Geometry.JaswalSlices
+open MathlibExt.Geometry.JaswalSlices D4Packing.Capture.Files
 
 /-- Part 0 of multiplier 0 (`sos1`, family 1). -/
 def w0_0 : List ℕ :=

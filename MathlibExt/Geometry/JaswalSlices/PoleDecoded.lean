@@ -37,6 +37,8 @@ set_option autoImplicit false
 
 namespace MathlibExt.Geometry.JaswalSlices
 
+open D4Packing.Capture.Files D4Packing.SlicePolynomials
+
 /-- The fields of Jaswal's `SliceCoeffCheck p c` other than `vb`, in its order and wording. -/
 structure SliceFieldsNoVb (p : Prog) (c : Cert) : Prop where
   /-- The four cells of the pairs are the standard ones. -/

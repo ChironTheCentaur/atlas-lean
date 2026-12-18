@@ -52,7 +52,7 @@ set_option autoImplicit false
 
 namespace MathlibExt.Geometry.JaswalSlices.Top
 
-open MathlibExt.Geometry.JaswalSlices
+open MathlibExt.Geometry.JaswalSlices D4Packing.Capture.Files D4Packing.SlicePolynomials
 
 /-- The block `wslack` (the slack of the `W` row, `1 × 1`; no test uses it). -/
 def wslack : List (List ℤ) := [[510489790521488505285321229831872072]]

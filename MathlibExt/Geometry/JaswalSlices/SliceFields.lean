@@ -6,17 +6,12 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -/
 
-/-
-The definitions `cellsStd` (from `D4Packing/Capture/FileCheck.lean`) and `lamList`, `allowedW`,
-`tupsRule`, `lamS`, `lenL` (from `D4Packing/SliceKernel/Certificates/{Zonal,Rule}.lean`) are ported
-from M. Jaswal, "The sphere packing problem in dimension 4" (2026), Lean package,
-doi:10.5281/zenodo.25255650, copyright (c) 2026 Manvir Jaswal, released under the Apache License
-2.0; they are token-identical to the source (checked by script). The lemmas are new.
--/
 
 module
 
 public import MathlibExt.Geometry.JaswalSlices.BlockTest
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.FileCheck
+public import MathlibExt.Geometry.SpherePackingDimensionFour.SliceKernel.Certificates.Rule
 public import Mathlib.Data.Finset.Basic
 
 /-!
@@ -41,31 +36,7 @@ set_option autoImplicit false
 
 namespace MathlibExt.Geometry.JaswalSlices
 
-/-- The four cells `[−1, −3/4]`, `[−3/4, −1/4]`, `[−1/4, 1/4]`, `[1/4, a]` of the sums of squares on
-pairs. -/
-def cellsStd : List (ℚ × ℚ) := [(-1, -3/4), (-3/4, -1/4), (-1/4, 1/4), (1/4, 1003/2000)]
-
-/-- The kernel signatures `λ = (λ₁, λ₂)`: `λ₁ ≥ λ₂ ≥ 0`, `λ₁ + λ₂ ≤ 14`, except `λ₁ = λ₂` odd;
-increasing. -/
-def lamList : List (ℕ × ℕ) :=
-  (List.range 15).flatMap fun l1 =>
-    ((List.range (l1 + 1)).filter fun l2 => decide (l1 + l2 ≤ 14) && !(l1 == l2 && l1 % 2 == 1)).map
-      fun l2 => (l1, l2)
-
-/-- The allowed `w` of a signature: `0 ≤ w ≤ λ₁ − λ₂` with `λ₂ + w` even. -/
-def allowedW (l1 l2 : ℕ) : List ℕ := (List.range (l1 - l2 + 1)).filter fun w => (l2 + w) % 2 == 0
-
-/-- The index tuples of a signature, in row order: `(0,0,0)` if `λ = (0,0)`; `(1,0,0)` if `λ₂ = 0`;
-`(2, j, w)` for `j = 0..⌊(16 − λ₁ − λ₂)/2⌋` and allowed `w`, `j` outer. -/
-def tupsRule (l1 l2 : ℕ) : List (ℕ × ℕ × ℕ) :=
-  (if l1 = 0 ∧ l2 = 0 then [(0, 0, 0)] else []) ++ (if l2 = 0 then [(1, 0, 0)] else []) ++
-    (List.range ((16 - l1 - l2) / 2 + 1)).flatMap fun j => (allowedW l1 l2).map fun w => (2, j, w)
-
-/-- The kernel signatures other than `(0,0)`. -/
-def lamS : Finset (ℕ × ℕ) := lamList.toFinset.erase (0, 0)
-
-/-- The number of index tuples of a signature. -/
-abbrev lenL (l : ℕ × ℕ) : ℕ := (tupsRule l.1 l.2).length
+open D4Packing.Capture.Files D4Packing.SlicePolynomials
 
 /-- A natural number written in chunks of 60 decimal digits, most significant first (so that a long
 literal fits the line length). -/

@@ -37,6 +37,8 @@ set_option autoImplicit false
 
 namespace MathlibExt.Geometry.JaswalSlices
 
+open D4Packing.Capture.Files D4Packing.SlicePolynomials
+
 /-- The multipliers of the program file: name and the vector length of each part. -/
 def progShape : List (String × List ℕ) := [
   ("sos1", [1]), ("sos3 1 1", [41]), ("sos3 1 2", [16]), ("sos3 1 3", [54, 54]), ("sos3 2 1", [31]),

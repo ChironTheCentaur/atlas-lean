@@ -26,6 +26,8 @@ set_option autoImplicit false
 
 namespace MathlibExt.Geometry.JaswalSlices
 
+open D4Packing.Capture.Files
+
 /-- A line of space-separated fields. -/
 def lineS (ts : List String) : String := " ".intercalate ts
 

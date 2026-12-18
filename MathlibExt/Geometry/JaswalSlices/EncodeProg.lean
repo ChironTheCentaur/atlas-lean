@@ -26,6 +26,8 @@ set_option autoImplicit false
 
 namespace MathlibExt.Geometry.JaswalSlices
 
+open D4Packing.Capture.Files
+
 /-! ### Segments of the lines of a file -/
 
 /-- The lines `xs` stand in `L` from index `i` on. -/

@@ -23,7 +23,7 @@ set_option autoImplicit false
 
 namespace MathlibExtTest.Geometry.JaswalSlices.Pins4
 
-open MathlibExt.Geometry.JaswalSlices
+open MathlibExt.Geometry.JaswalSlices D4Packing.Capture.Files D4Packing.SlicePolynomials
 
 example (r : RawCert) (hr : r.WF) : decodeCert r.render = some r.toCert := decodeCert_render r hr
 example (P : RawProg) (hP : P.WF) : decodeProg P.render = some P.toProg := decodeProg_render P hP

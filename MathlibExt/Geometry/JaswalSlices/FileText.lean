@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-public import MathlibExt.Geometry.JaswalSlices.Decode
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.Decode
 public import Batteries.Data.String.Lemmas
 import all Init.Data.String.Legacy
 import all Init.Data.ToString.Extra
@@ -19,12 +19,12 @@ public import Std.Data.String.ToNat
 /-!
 # Text lemmas for the decoder of Jaswal's certificate files
 
-Lemmas on the legacy `String.splitOn` (by byte positions), which the decoder `JaswalSlices.Decode`
-(ported from M. Jaswal's `D4Packing/Capture/Decode.lean`) uses to cut a file into lines and a line
-into fields: for a one-character separator it is `List.splitOn` on the characters
-(`String.splitOn_single`); joining with the separator and splitting again is the identity when no
-piece contains it. Also `toInt?`/`toNat?` of `toString`, and `fileLines (joinLines ls) = ls` for
-lines that are not empty, not comments and have no newline.
+Lemmas on the legacy `String.splitOn` (by byte positions), which Jaswal's decoder
+(`D4Packing.Capture.Files`, ported in `SpherePackingDimensionFour.Capture.Decode`) uses to cut
+a file into lines and a line into fields: for a one-character separator it is `List.splitOn` on
+the characters (`String.splitOn_single`); joining with the separator and splitting again is the
+identity when no piece contains it. Also `toInt?`/`toNat?` of `toString`, and
+`fileLines (joinLines ls) = ls` for lines that are not empty, not comments and have no newline.
 -/
 
 @[expose] public section
@@ -157,6 +157,8 @@ end String
 
 namespace MathlibExt.Geometry.JaswalSlices
 
+open D4Packing.Capture.Files
+
 /-- A line of a file can be read: it has no newline, it is not empty, and it is not a comment. -/
 def LineOK (l : String) : Prop :=
   '\n' ∉ l.toList ∧ l.toList ≠ [] ∧ l.toList.head? ≠ some '#'
@@ -214,6 +216,8 @@ theorem List.mem_of_mem_splitOnP {α : Type} {p : α → Bool} :
         exact ⟨List.mem_cons_of_mem _ this.1, this.2⟩
 
 namespace MathlibExt.Geometry.JaswalSlices
+
+open D4Packing.Capture.Files
 
 theorem toks_eq (s : String) : toks s = (s.toList.splitOn ' ').map String.ofList :=
   String.splitOn_single ' ' s
