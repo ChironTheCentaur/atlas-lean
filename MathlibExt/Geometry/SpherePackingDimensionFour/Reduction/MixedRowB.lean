@@ -124,10 +124,11 @@ theorem ev_pairCrS {q : ℕ} (hq : 0 < q) {mats : List (List (List ℤ))} (hp : 
     (Dt : List Term) (cy cx : Bool) {h k t X : ℝ} (hh : 0 < h) (hk : 0 < k)
     (hD : Terms.ev Dt ![h, k, t] = Θ * X) :
     Terms.ev (pairCrS q mats hs En Ed Θ Dt cy cx) ![h, k, t] =
-      Θ * ((q * (En : ℝ) ^ (hs.length - 1) * (10 ^ 9 * 500 * 3381840)) * (h ^ 4 * k ^ 4) * (-((radialOfInt q mats).K (h ^ 2 - 1)
-        (k ^ 2 - 1) t + X) + ((if cy then (hPoly hs q En Ed).eval (h ^ 2 - 1) * fM (t + D (k - 1))
-          else 0) + (if cx then (hPoly hs q En Ed).eval (k ^ 2 - 1) * fM (t + D (h - 1))
-          else 0)) / 12.2)) := by
+      Θ * ((q * (En : ℝ) ^ (hs.length - 1) * (10 ^ 9 * 500 * 3381840)) * (h ^ 4 * k ^ 4) *
+        (-((radialOfInt q mats).K (h ^ 2 - 1) (k ^ 2 - 1) t + X) +
+          ((if cy then (hPoly hs q En Ed).eval (h ^ 2 - 1) * fM (t + D (k - 1)) else 0) +
+            (if cx then (hPoly hs q En Ed).eval (k ^ 2 - 1) * fM (t + D (h - 1)) else 0)) /
+            12.2)) := by
   rw [pairCrS, Terms.ev_append, Terms.ev_smul, Terms.ev_smul, Terms.ev_append,
     ev_mixPair hq hp hl Θ Dt hh hk hD]
   cases cy <;> cases cx <;>
@@ -218,6 +219,13 @@ abbrev QBox := Fin 3 → ℚ × ℚ
 /-- `z` lies in the box. -/
 def QBox.mem (b : QBox) (z : Fin 3 → ℝ) : Prop := ∀ i, ((b i).1 : ℝ) ≤ z i ∧ z i ≤ (b i).2
 
+theorem QBox.mem_of {a0 b0 a1 b1 a2 b2 : ℚ} {h k t : ℝ} (z0 : (a0 : ℝ) ≤ h ∧ h ≤ b0)
+    (z1 : (a1 : ℝ) ≤ k ∧ k ≤ b1) (z2 : (a2 : ℝ) ≤ t ∧ t ≤ b2) :
+    QBox.mem ![(a0, b0), (a1, b1), (a2, b2)] ![h, k, t] := by
+  intro i
+  fin_cases i
+  exacts [z0, z1, z2]
+
 /-- The charts of a cut tree on a box, with their boxes. -/
 def SplitT.leaves : SplitT → QBox → List (ℕ × QBox)
   | .leaf i, b => [(i, b)]
@@ -244,10 +252,41 @@ theorem SplitT.mem_leaves : ∀ (t : SplitT) (b : QBox) (z : Fin 3 → ℝ), b.m
         · simp only [Function.update_of_ne hi]; exact hz i
       exact ⟨p, Or.inr hp, hpz⟩
 
+/-- **A chart of the cap-credit piece of case (b)**: on a box `b` (in `h, k, t`) where the
+chart's credits are allowed, the kernel-checked acceptance of `pairCrS` gives
+`𝒦 + Δ ≤ ` the cap credits `+ ε`. -/
+theorem pairB_credit_chart {q : ℕ} (hq : 0 < q) {mats : List (List (List ℤ))}
+    (hp : mats.length ≤ 11) (hl : 1 ≤ (mats.getD 0 []).length) {hs : List ℤ} {En Ed : ℤ}
+    (hEn : 0 < En) (U : List (List (List ℤ))) (P fq : List ℤ) (d : ℕ) {Rn Rd : ℤ} (hRd : 0 < Rd)
+    (hG : 0 < Gn Rn Rd) (hR2 : (Rn : ℝ) / Rd ≤ 1.32) {qe : ℤ} (hqe : (qe : ℝ) * 10 ^ 6 = q)
+    {fl : List Bool} {lo hi : ℚ} (hsk : sokQ fl ((Rn : ℚ) / Rd) lo hi = true) {cy cx : Bool}
+    {c : Cfg} {tr : Tree} {x y kp kg FP FG : ℕ} {axH axK axT : Axis} {b : QBox}
+    (acc : Terms.accepts c tr x y kp kg FP FG axH axK axT
+      (pairCrS q mats hs En Ed (thetaB q d P Rn Rd) (deltaB U P fq d Rn Rd fl qe) cy cx) [] =
+        true)
+    (cH : axCovers axH (b 0).1 (b 0).2 = true) (cK : axCovers axK (b 1).1 (b 1).2 = true)
+    (cT : axCovers axT (b 2).1 (b 2).2 = true) (hy : cy = true → capOK (b 1).2 (b 2).2 = true)
+    (hx : cx = true → capOK (b 0).2 (b 2).2 = true) {h k t : ℝ} (hz : b.mem ![h, k, t])
+    (h1 : 1 ≤ h) (h2 : h ≤ 1.32) (k1 : 1 ≤ k) (k2 : k ≤ 1.32) (t1 : (lo : ℝ) ≤ t) (t2 : t ≤ hi)
+    (Ha : 0 ≤ (hPoly hs q En Ed).eval (h ^ 2 - 1)) (Hd : 0 ≤ (hPoly hs q En Ed).eval (k ^ 2 - 1)) :
+    (radialOfInt q mats).K (h ^ 2 - 1) (k ^ 2 - 1) t +
+      mixedExtra (tripleOfInt q d ((Rn : ℝ) / Rd) U) (Sfun q P ((Rn : ℝ) / Rd))
+        (Ffun q (fq.getD 0 0) (fq.getD 1 0)) (Ffun q (fq.getD 2 0) (fq.getD 3 0)) g
+        (tauf ((Rn : ℝ) / Rd)) (xif ((Rn : ℝ) / Rd)) 24 h k t ≤
+      capCredit (fun a => (hPoly hs q En Ed).eval a) h k t + 1 / 10 ^ 6 := by
+  have z0 : ((b 0).1 : ℝ) ≤ h ∧ h ≤ (b 0).2 := hz 0
+  have z1 : ((b 1).1 : ℝ) ≤ k ∧ k ≤ (b 1).2 := hz 1
+  have z2 : ((b 2).1 : ℝ) ≤ t ∧ t ≤ (b 2).2 := hz 2
+  have := pair_credit_box hq hp hl hEn (thetaB_pos hq d P hRd hG) acc hy hx
+    (mem_of_axCovers cH z0.1 z0.2) (mem_of_axCovers cK z1.1 z1.2) (mem_of_axCovers cT z2.1 z2.2)
+    h1 z0.2 k1 z1.2 z2.2 Ha Hd
+    (ev_deltaB hq U P fq d hRd rfl hG hR2 hqe h2 k2 (sok_ofR hsk t1 t2))
+  linarith
+
 /-! ### The tests of case (b), assembled -/
 
 /-- **The tests of case (b), assembled** from semidefiniteness, `hs ≥ 0`, the two kernel-checked
-one-point tests (`β₀` on an axis containing `[1, 1.057624]`, `β₁` on one containing
+one-point tests (`β₀` on an axis containing `[1, 1.057624]`, `β₁` on axes covering
 `[1.057623, R]`), the pair test (given `H(a), H(d) ≥ 0`) and the triple test, `R = Rn / Rd`. -/
 theorem mixedB_tests_of {q : ℕ} (hq : 0 < q) {mats : List (List (List ℤ))}
     (hp : mats.length ≤ 11) (hl : 1 ≤ (mats.getD 0 []).length)
@@ -256,13 +295,13 @@ theorem mixedB_tests_of {q : ℕ} (hq : 0 < q) {mats : List (List (List ℤ))}
     (hR2 : (Rn : ℝ) / Rd ≤ 1.32) (hEn : 0 < En) (hEd : 0 < Ed)
     (hE : (Ed : ℝ) * (((Rn : ℝ) / Rd) ^ 2 - 1) = En)
     (hhs : hs.all (fun v => decide (0 ≤ v)) = true)
-    (hpsdT : (tripleOfInt q d ((Rn : ℝ) / Rd) U).PSD) {β0 β1 : ℤ} {axI axO : Axis}
+    (hpsdT : (tripleOfInt q d ((Rn : ℝ) / Rd) U).PSD) {β0 β1 : ℤ} {axI : Axis}
     (hI : oneOK (onePoly q mats (mixS q hs En Rn Rd 64) (mixS q hs En Rn Rd 64)
       (mixRC q U fq hs En Ed Rn Rd N 64 gL β0)) axI = true)
-    (hO : oneOK (onePoly q mats (mixS q hs En Rn Rd 64) (mixS q hs En Rn Rd 64)
-      (mixRC q U fq hs En Ed Rn Rd N 64 gL β1)) axO = true)
     (haxI : ∀ h : ℝ, 1 ≤ h → h ≤ 132203 / 125000 → h ∈ Set.Icc axI.lo axI.hi)
-    (haxO : ∀ h : ℝ, 1057623 / 1000000 ≤ h → h ≤ (Rn : ℝ) / Rd → h ∈ Set.Icc axO.lo axO.hi)
+    (hO : ∀ h : ℝ, 1057623 / 1000000 ≤ h → h ≤ (Rn : ℝ) / Rd → ∃ axO : Axis,
+      oneOK (onePoly q mats (mixS q hs En Rn Rd 64) (mixS q hs En Rn Rd 64)
+        (mixRC q U fq hs En Ed Rn Rd N 64 gL β1)) axO = true ∧ h ∈ Set.Icc axO.lo axO.hi)
     (hpair : ∀ h k t : ℝ, 1 ≤ h → h ≤ (Rn : ℝ) / Rd → 1 ≤ k → k ≤ (Rn : ℝ) / Rd → -1 ≤ t →
       t ≤ (1 + (h ^ 2 - 1) + (k ^ 2 - 1)) / (2 * h * k) →
       0 ≤ (hPoly hs q En Ed).eval (h ^ 2 - 1) → 0 ≤ (hPoly hs q En Ed).eval (k ^ 2 - 1) →
@@ -293,8 +332,8 @@ theorem mixedB_tests_of {q : ℕ} (hq : 0 < q) {mats : List (List (List ℤ))}
   · exact mixed_one_of hq hp hl U fq hEn hRd rfl hG hR2 N d (by norm_num) hI
       (by rw [ev_gL (by linarith)]; push_cast; ring)
       (haxI h h1 (by linarith [near_rw_lt])) h1 (by linarith) _ _
-  · exact mixed_one_of hq hp hl U fq hEn hRd rfl hG hR2 N d (by norm_num) hO
-      (by rw [ev_gL (by linarith)]; push_cast; ring)
-      (haxO h (by linarith [near_lt_rw]) h2) h1 (by linarith) _ _
+  · obtain ⟨axO, hO1, hO2⟩ := hO h (by linarith [near_lt_rw]) h2
+    exact mixed_one_of hq hp hl U fq hEn hRd rfl hG hR2 N d (by norm_num) hO1
+      (by rw [ev_gL (by linarith)]; push_cast; ring) hO2 h1 (by linarith) _ _
 
 end D4Packing.Reduction
