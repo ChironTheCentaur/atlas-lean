@@ -115,14 +115,14 @@ theorem mul_exp_le_abs {C K K' t : ℝ} (ht : 0 ≤ t) (hK : K ≤ K') :
         mul_le_mul_of_nonneg_right (le_abs_self C) (Real.exp_pos _).le
     _ ≤ |C| * Real.exp (K' * t) := mul_le_mul_of_nonneg_left h1 (abs_nonneg C)
 
-theorem ExpQ.const {c : ℝ} (hc : 0 ≤ c) : ExpQ fun _ => c :=
+theorem expQ_const {c : ℝ} (hc : 0 ≤ c) : ExpQ fun _ => c :=
   ⟨c, 0, Eventually.of_forall fun t => ⟨hc, by simp⟩⟩
 
-theorem ExpQ.exp_affine (α β : ℝ) : ExpQ fun t => Real.exp (α * t + β) :=
+theorem expQ_exp_affine (α β : ℝ) : ExpQ fun t => Real.exp (α * t + β) :=
   ⟨Real.exp β, α, Eventually.of_forall fun t =>
     ⟨(Real.exp_pos _).le, le_of_eq (by rw [← Real.exp_add, add_comm])⟩⟩
 
-theorem ExpQ.add {f g : ℝ → ℝ} (hf : ExpQ f) (hg : ExpQ g) : ExpQ fun t => f t + g t := by
+theorem expQ_add {f g : ℝ → ℝ} (hf : ExpQ f) (hg : ExpQ g) : ExpQ fun t => f t + g t := by
   obtain ⟨C1, K1, h1⟩ := hf
   obtain ⟨C2, K2, h2⟩ := hg
   refine ⟨|C1| + |C2|, |K1| + |K2|, ?_⟩
@@ -134,7 +134,7 @@ theorem ExpQ.add {f g : ℝ → ℝ} (hf : ExpQ f) (hg : ExpQ g) : ExpQ fun t =>
     linarith [le_abs_self K2, abs_nonneg K1])
   linarith [a.2, b.2]
 
-theorem ExpQ.mul {f g : ℝ → ℝ} (hf : ExpQ f) (hg : ExpQ g) : ExpQ fun t => f t * g t := by
+theorem expQ_mul {f g : ℝ → ℝ} (hf : ExpQ f) (hg : ExpQ g) : ExpQ fun t => f t * g t := by
   obtain ⟨C1, K1, h1⟩ := hf
   obtain ⟨C2, K2, h2⟩ := hg
   refine ⟨|C1| * |C2|, |K1| + |K2|, ?_⟩
@@ -147,13 +147,13 @@ theorem ExpQ.mul {f g : ℝ → ℝ} (hf : ExpQ f) (hg : ExpQ g) : ExpQ fun t =>
     _ = |C1| * |C2| * Real.exp ((|K1| + |K2|) * t) := by
         rw [add_mul, Real.exp_add]; ring
 
-theorem ExpQ.mono {f g : ℝ → ℝ} (hg : ExpQ g) (hfg : ∀ᶠ t in atTop, 0 ≤ f t ∧ f t ≤ g t) :
+theorem expQ_mono {f g : ℝ → ℝ} (hg : ExpQ g) (hfg : ∀ᶠ t in atTop, 0 ≤ f t ∧ f t ≤ g t) :
     ExpQ f := by
   obtain ⟨C, K, h⟩ := hg
   exact ⟨C, K, by filter_upwards [h, hfg] with t a b using ⟨b.1, b.2.trans a.2⟩⟩
 
 /-- **An exponential-type function times `e^{-γ t²}` tends to `0`.** -/
-theorem ExpQ.tendsto_mul_exp_neg_sq {f : ℝ → ℝ} (hf : ExpQ f) {γ : ℝ} (hγ : 0 < γ) :
+theorem expQ_tendsto_mul_exp_neg_sq {f : ℝ → ℝ} (hf : ExpQ f) {γ : ℝ} (hγ : 0 < γ) :
     Tendsto (fun t => f t * Real.exp (-(γ * t ^ 2))) atTop (𝓝 0) := by
   obtain ⟨C, K, h⟩ := hf
   have hlim : Tendsto (fun t => |C| * Real.exp (-t)) atTop (𝓝 0) := by
@@ -479,7 +479,7 @@ theorem omegaSX_nonneg {k : ℝ} (hk : 0 < k) {a R : ℝ} (hR : 0 < R) {M : ℝ}
 theorem expQ_exp_im_cgoVec (R : ℝ) (hR : 0 ≤ R) (ξ₀ : R3) (_k : ℝ)
     (f : ℝ → ComplexVec3) (hf : ∀ t, 0 ≤ t → ‖(f t).im‖ ≤ t + ‖ξ₀‖ / 2) :
     ExpQ fun t => Real.exp (‖(f t).im‖ * R) := by
-  refine (ExpQ.exp_affine R (R * (‖ξ₀‖ / 2))).mono ?_
+  refine expQ_mono (expQ_exp_affine R (R * (‖ξ₀‖ / 2))) ?_
   filter_upwards [eventually_ge_atTop 0] with t ht
   refine ⟨(Real.exp_pos _).le, Real.exp_le_exp.mpr ?_⟩
   have := mul_le_mul_of_nonneg_right (hf t ht) hR
@@ -495,8 +495,8 @@ theorem expQ_e2 (R : ℝ) (hR : 0 ≤ R) (ξ₀ : R3) (k : ℝ) :
 
 theorem expQ_invConst {k : ℝ} {R : ℝ} (hR : 0 ≤ R) {M : ℝ} (hM : 0 ≤ M) {L : ℝ} (hL : 0 < L)
     (ξ₀ : R3) : ExpQ fun t => invConst R (cgoVec2 ξ₀ k t) (faddeevQM k L t M) := by
-  have h := (ExpQ.const (zero_le_one' ℝ)).add (ExpQ.exp_affine (2 * R) (R * ‖ξ₀‖))
-  refine h.mono ?_
+  have h := expQ_add (expQ_const (zero_le_one' ℝ)) (expQ_exp_affine (2 * R) (R * ‖ξ₀‖))
+  refine expQ_mono h ?_
   filter_upwards [eventually_gt_atTop 0, eventually_ge_atTop (L * k ^ 2 * M / Real.pi)]
     with t ht htM
   have hπ := Real.pi_pos
@@ -524,12 +524,13 @@ theorem expQ_kerMassS {k : ℝ} (hk : 0 ≤ k) (ξ₀ : R3) {L r a : ℝ} (hL : 
   have hπ := Real.pi_pos
   have hZ := kernelZ_nonneg
   have hV : 0 ≤ (volume (ball (0 : R3) r)).toReal / (4 * Real.pi * a) := by positivity
-  have h1 := ExpQ.exp_affine r (r * (‖ξ₀‖ / 2))
-  have h2 := (ExpQ.const (by positivity : 0 ≤ 4 * L ^ 2 / Real.pi ^ 2)).add
-    (((ExpQ.const (by positivity : 0 ≤ 4 * L ^ 3 / Real.pi ^ 3)).mul
-      (ExpQ.exp_affine 4 (2 * (‖ξ₀‖ + k)))).add (ExpQ.const (by positivity : 0 ≤ L / Real.pi)))
-  have h3 := ((h1.mul h2).mul (ExpQ.const hZ)).add (ExpQ.const hV)
-  refine h3.mono ?_
+  have h1 := expQ_exp_affine r (r * (‖ξ₀‖ / 2))
+  have h2a := expQ_mul (expQ_const (by positivity : 0 ≤ 4 * L ^ 3 / Real.pi ^ 3))
+    (expQ_exp_affine 4 (2 * (‖ξ₀‖ + k)))
+  have h2 := expQ_add (expQ_const (by positivity : 0 ≤ 4 * L ^ 2 / Real.pi ^ 2))
+    (expQ_add h2a (expQ_const (by positivity : 0 ≤ L / Real.pi)))
+  have h3 := expQ_add (expQ_mul (expQ_mul h1 h2) (expQ_const hZ)) (expQ_const hV)
+  refine expQ_mono h3 ?_
   filter_upwards [eventually_ge_atTop 1] with t ht
   have ht0 : 0 < t := by linarith
   refine ⟨kerMassS_nonneg hk ξ₀ hL ha ht0, ?_⟩
@@ -562,8 +563,9 @@ theorem expQ_trueHConst (R : ℝ) (hR : 0 ≤ R) (L : ℝ) {M : ℝ} (hM : 0 ≤
     (ξ₀ : R3) (k : ℝ) : ExpQ fun t => trueHConst R L M X (cgoVec2 ξ₀ k t) := by
   have hv := sqrtVol_nonneg X
   have hc : 0 ≤ (volume X).toReal ^ (1 / 2 : ℝ) + Real.sqrt (L ^ 3) := by positivity
-  have h := ((ExpQ.const (mul_nonneg hM hv)).mul (expQ_e2 R hR ξ₀ k)).mul (ExpQ.const hc)
-  refine h.mono (Eventually.of_forall fun t => ⟨trueHConst_nonneg R L hM X _, le_of_eq ?_⟩)
+  have h := expQ_mul (expQ_mul (expQ_const (mul_nonneg hM hv)) (expQ_e2 R hR ξ₀ k))
+    (expQ_const hc)
+  refine expQ_mono h (Eventually.of_forall fun t => ⟨trueHConst_nonneg R L hM X _, le_of_eq ?_⟩)
   unfold trueHConst cgoWaveConst
   ring
 
@@ -577,9 +579,9 @@ theorem expQ_faceMassS {k : ℝ} (hk : 0 < k) (ξ₀ : R3) {L r a R Cχ : ℝ} (
   have hc : 0 ≤ (1 + 6 * |k|) * (∫ ξ : R2, helmholtzBoundRadial k (a - 2 * R) ‖ξ‖) +
       24 * Real.pi * ((2 / (a - 2 * R) + k) / (2 * Real.pi)) *
         (∫ ξ : R2, helmholtzBoundRadial k ((a - 2 * R) / 2) ‖ξ‖) := by positivity
-  have h := ((ExpQ.const (by norm_num : (0 : ℝ) ≤ 6)).mul ((ExpQ.const hCχ).mul
-    (expQ_kerMassS hk.le ξ₀ hL hr ha))).mul (ExpQ.const hc)
-  refine h.mono ?_
+  have h := expQ_mul (expQ_mul (expQ_const (by norm_num : (0 : ℝ) ≤ 6)) (expQ_mul
+    (expQ_const hCχ) (expQ_kerMassS hk.le ξ₀ hL hr ha))) (expQ_const hc)
+  refine expQ_mono h ?_
   filter_upwards [eventually_gt_atTop 0] with t ht
   have := kerMassS_nonneg hk.le ξ₀ (r := r) hL ha ht
   refine ⟨by unfold faceMassS; positivity, le_of_eq ?_⟩
@@ -594,9 +596,9 @@ theorem expQ_faceTailPre {k : ℝ} (hk : 0 < k) (ξ₀ : R3) {L r a R Cχ : ℝ}
   have I3 := integral_helmholtzBoundRadial_nonneg k ((a - 2 * R) / 4)
   have hc : 0 ≤ ((1 + 6 * |k|) + 24 * Real.pi * ((2 / (a - 2 * R) + k) / (2 * Real.pi))) *
       ∫ ξ : R2, helmholtzBoundRadial k ((a - 2 * R) / 4) ‖ξ‖ := by positivity
-  have h := ((ExpQ.const (by norm_num : (0 : ℝ) ≤ 6)).mul ((ExpQ.const hCχ).mul
-    (expQ_kerMassS hk.le ξ₀ hL hr ha))).mul (ExpQ.const hc)
-  refine h.mono ?_
+  have h := expQ_mul (expQ_mul (expQ_const (by norm_num : (0 : ℝ) ≤ 6)) (expQ_mul
+    (expQ_const hCχ) (expQ_kerMassS hk.le ξ₀ hL hr ha))) (expQ_const hc)
+  refine expQ_mono h ?_
   filter_upwards [eventually_gt_atTop 0] with t ht
   have := kerMassS_nonneg hk.le ξ₀ (r := r) hL ha ht
   refine ⟨by unfold faceTailPre; positivity, le_of_eq ?_⟩
@@ -609,13 +611,13 @@ theorem expQ_noiseCoeff {k : ℝ} (hk : 0 < k) {a R : ℝ} (hR : 0 < R) {M : ℝ
   have hCh := expQ_trueHConst R hR.le L hM X ξ₀ k
   have hF := expQ_faceMassS hk ξ₀ hL hr hRa hR.le hCχ
   have hk2 : (0 : ℝ) ≤ k ^ 2 := sq_nonneg k
-  have hChF := ((ExpQ.const hk2).mul hCh).mul hF
-  have h := ((ExpQ.const zero_le_one).add hChF).add
-    (((ExpQ.const hM).mul ((ExpQ.const hv).mul (expQ_e1 R hR.le ξ₀ k))).mul
-      ((expQ_invConst (k := k) hR.le hM hL ξ₀).mul ((ExpQ.const (mul_nonneg hk2 hv)).mul
-        (((ExpQ.const (by norm_num : (0 : ℝ) ≤ 3)).add
-          ((ExpQ.const (by norm_num : (0 : ℝ) ≤ 2)).mul hChF)).mul hF))))
-  exact h
+  have hChF := expQ_mul (expQ_mul (expQ_const hk2) hCh) hF
+  have hE1 := expQ_mul (expQ_const hM) (expQ_mul (expQ_const hv) (expQ_e1 R hR.le ξ₀ k))
+  have hIn := expQ_mul (expQ_add (expQ_const (by norm_num : (0 : ℝ) ≤ 3))
+    (expQ_mul (expQ_const (by norm_num : (0 : ℝ) ≤ 2)) hChF)) hF
+  have hI := expQ_mul (expQ_invConst (k := k) hR.le hM hL ξ₀)
+    (expQ_mul (expQ_const (mul_nonneg hk2 hv)) hIn)
+  exact expQ_add (expQ_add (expQ_const zero_le_one) hChF) (expQ_mul hE1 hI)
 
 theorem expQ_tailCoeff {k : ℝ} (hk : 0 < k) {a R : ℝ} (hR : 0 < R) {M : ℝ} (hM : 0 ≤ M)
     (X : Set R3) {L : ℝ} (hL : 0 < L) {r : ℝ} (hr : 0 ≤ r) {Cχ : ℝ} (hCχ : 0 ≤ Cχ) (ξ₀ : R3)
@@ -626,14 +628,14 @@ theorem expQ_tailCoeff {k : ℝ} (hk : 0 < k) {a R : ℝ} (hR : 0 < R) {M : ℝ}
   have hF := expQ_faceMassS hk ξ₀ hL hr hRa hR.le hCχ
   have hTp := expQ_faceTailPre hk ξ₀ hL hr hRa hR.le hCχ
   have hk2 : (0 : ℝ) ≤ k ^ 2 := sq_nonneg k
-  have hChF := ((ExpQ.const hk2).mul hCh).mul hF
-  have h := ((ExpQ.const hM).mul ((ExpQ.const hv).mul (expQ_e1 R hR.le ξ₀ k))).mul
-    ((expQ_invConst (k := k) hR.le hM hL ξ₀).mul ((ExpQ.const (mul_nonneg hk2 hv)).mul
-      ((((ExpQ.const (by positivity : (0 : ℝ) ≤ k ^ 2 * M * physTotalBound k hR M X *
-          sqrtVol X ^ 2)).mul hCh).mul hTp).mul hF |>.add
-        (((ExpQ.const (mul_nonneg hM hv)).mul ((ExpQ.const hΛ).mul ((ExpQ.const hv).mul
-          ((expQ_e2 R hR.le ξ₀ k).add hChF)))).mul hTp))))
-  exact h
+  have hChF := expQ_mul (expQ_mul (expQ_const hk2) hCh) hF
+  have hE1 := expQ_mul (expQ_const hM) (expQ_mul (expQ_const hv) (expQ_e1 R hR.le ξ₀ k))
+  have hA := expQ_mul (expQ_mul (expQ_mul (expQ_const (by positivity : (0 : ℝ) ≤
+    k ^ 2 * M * physTotalBound k hR M X * sqrtVol X ^ 2)) hCh) hTp) hF
+  have hB := expQ_mul (expQ_mul (expQ_const (mul_nonneg hM hv)) (expQ_mul (expQ_const hΛ)
+    (expQ_mul (expQ_const hv) (expQ_add (expQ_e2 R hR.le ξ₀ k) hChF)))) hTp
+  exact expQ_mul hE1 (expQ_mul (expQ_invConst (k := k) hR.le hM hL ξ₀)
+    (expQ_mul (expQ_const (mul_nonneg hk2 hv)) (expQ_add hA hB)))
 
 /-! #### The noise part -/
 
@@ -874,7 +876,7 @@ theorem tendsto_omega {k : ℝ} (hk : 0 < k) {a R : ℝ} (hR : 0 < R) {M : ℝ} 
   have ht := tendsto_choiceT
   obtain ⟨C, K, hΨ⟩ := expQ_noiseCoeff hk hR hM X hL hr hCχ ξ₀ hRa
   have hN := (tendsto_noiseErr_choice_mul_exp hk hR hM X ξ₀ (2 * Real.pi * R + |K|)).const_mul |C|
-  have hT := ((expQ_tailCoeff hk hR hM X hL hr hCχ ξ₀ hRa).tendsto_mul_exp_neg_sq
+  have hT := (expQ_tendsto_mul_exp_neg_sq (expQ_tailCoeff hk hR hM X hL hr hCχ ξ₀ hRa)
     (tailRate_pos h10)).comp ht
   have hE : Tendsto (fun t => L ^ 4 * k ^ 2 * M ^ 2 / (2 * Real.pi * t - L * k ^ 2 * M)) atTop
       (𝓝 0) :=

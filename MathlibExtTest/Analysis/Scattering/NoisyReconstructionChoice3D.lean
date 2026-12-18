@@ -17,6 +17,7 @@ namespace MathlibExtTest.Analysis.Scattering.NoisyReconstructionChoice3D
 
 open MathlibExt.Analysis.Scattering.NoisyReconstructionChoice3D
 
+
 /--
 info: 'MathlibExt.Analysis.Scattering.NoisyReconstructionChoice3D.mul_exp_le_abs' depends on axioms: [propext,
  Classical.choice,
@@ -26,52 +27,52 @@ info: 'MathlibExt.Analysis.Scattering.NoisyReconstructionChoice3D.mul_exp_le_abs
 #print axioms mul_exp_le_abs
 
 /--
-info: 'MathlibExt.Analysis.Scattering.NoisyReconstructionChoice3D.ExpQ.const' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.NoisyReconstructionChoice3D.expQ_const' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms ExpQ.const
+#print axioms expQ_const
 
 /--
-info: 'MathlibExt.Analysis.Scattering.NoisyReconstructionChoice3D.ExpQ.exp_affine' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.NoisyReconstructionChoice3D.expQ_exp_affine' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms ExpQ.exp_affine
+#print axioms expQ_exp_affine
 
 /--
-info: 'MathlibExt.Analysis.Scattering.NoisyReconstructionChoice3D.ExpQ.add' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.NoisyReconstructionChoice3D.expQ_add' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms ExpQ.add
+#print axioms expQ_add
 
 /--
-info: 'MathlibExt.Analysis.Scattering.NoisyReconstructionChoice3D.ExpQ.mul' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.NoisyReconstructionChoice3D.expQ_mul' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms ExpQ.mul
+#print axioms expQ_mul
 
 /--
-info: 'MathlibExt.Analysis.Scattering.NoisyReconstructionChoice3D.ExpQ.mono' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.NoisyReconstructionChoice3D.expQ_mono' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms ExpQ.mono
+#print axioms expQ_mono
 
 /--
-info: 'MathlibExt.Analysis.Scattering.NoisyReconstructionChoice3D.ExpQ.tendsto_mul_exp_neg_sq' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.NoisyReconstructionChoice3D.expQ_tendsto_mul_exp_neg_sq' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms ExpQ.tendsto_mul_exp_neg_sq
+#print axioms expQ_tendsto_mul_exp_neg_sq
 
 /--
 info: 'MathlibExt.Analysis.Scattering.NoisyReconstructionChoice3D.sq_le_exp_two_mul' depends on axioms: [propext,
