@@ -9,6 +9,7 @@ LICENSE file in the root directory of this source tree.
 module
 
 import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.Files
+meta import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.Files
 
 /-! Axiom audit of
 `MathlibExt.Geometry.SpherePackingDimensionFour.Capture.Files`:
