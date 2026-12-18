@@ -13,6 +13,7 @@ long lines are wrapped; any other change is listed in the PR's `patches/`.
 module
 
 public import Mathlib
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.BoxDefsThms
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.BoxDefs
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.LemmaD2
 

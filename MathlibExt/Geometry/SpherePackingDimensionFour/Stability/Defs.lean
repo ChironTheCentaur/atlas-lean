@@ -7,13 +7,16 @@ Ported to ATLAS from `D4Packing/Bridge/Defs.lean` of the package
 `sphere-packing-dimension-4-lean` (doi:10.5281/zenodo.25255650, Apache-2.0), release `v1` of
 the deposit (`Downloads.zip` sha256 `48ee4eb0…9580`). Modifications: the file is made a
 `module` with its imports renamed to their ATLAS paths, `maxHeartbeats` options are removed and
-long lines are wrapped; any other change is listed in the PR's `patches/`.
+long lines are wrapped; any other change is listed in the PR's `patches/`. Definitions that
+the proofs of the certificate checks already ported (token for token) are imported from there.
 -/
 
 module
 
 public import Mathlib
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Positivity.Zonal.Final
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.LineCertDefs
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.MixDefs
 
 @[expose] public section
 
@@ -36,14 +39,6 @@ noncomputable section
 /-- `ℝ⁴` with its Euclidean inner product. -/
 abbrev E4 := EuclideanSpace ℝ (Fin 4)
 
-/-- `𝓗(t) = (4096/81) [(t+1)(t+½)t(t−½)]²` (Section 5.1), which vanishes exactly at the inner
-products `−1, −½, 0, ½` of the roots. -/
-def hfun (t : ℝ) : ℝ := 4096 / 81 * ((t + 1) * (t + 1 / 2) * t * (t - 1 / 2)) ^ 2
-
-/-- `Z_k = U_k/(k+1)`, `U_k` the Chebyshev polynomial of the second kind (Section 4.1); here
-`D4Packing.TwoClass.Uk` is `U_0 = 1`, `U_1 = 2t`, `U_{k+2} = 2t U_{k+1} − U_k`. -/
-def Zk (k : ℕ) (t : ℝ) : ℝ := D4Packing.TwoClass.Uk k t / ((k : ℝ) + 1)
-
 /-- A `(4,24,a)` code: a list `W = (w_1, …, w_24)` of unit vectors of `ℝ⁴` with
 `x_ij = ⟨w_i, w_j⟩ ≤ a` for `i ≠ j` (Section 5.1). -/
 structure IsCode (a : ℝ) (W : Fin 24 → E4) : Prop where
@@ -61,13 +56,6 @@ def pairSum (g : ℝ → ℝ) (W : Fin 24 → E4) : ℝ := psum fun i j => g (in
 /-- The energy `𝓕(W) = Σ_{i<j} 𝓗(x_ij)` (Section 5.1). -/
 def Fen (W : Fin 24 → E4) : ℝ := pairSum hfun W
 
-/-- Twice the coordinates of the 24 roots of D₄ scaled to norm 1: indices `0..7` are `±e_c` (index
-`2c` is `+e_c`, `2c+1` is `−e_c`); indices `8..23` are `(±½, ±½, ±½, ±½)`, coordinate `c` negative
-when bit `c` of `index − 8` is set. -/
-def root2 (r : Fin 24) (c : Fin 4) : ℤ :=
-  if r.val < 8 then (if r.val / 2 = c.val then (if r.val % 2 = 0 then 2 else -2) else 0)
-  else (if (r.val - 8) / 2 ^ c.val % 2 = 0 then 1 else -1)
-
 /-- The roots `u_1, …, u_24` of D₄ scaled to norm 1. -/
 def root (r : Fin 24) : E4 := WithLp.toLp 2 fun c => (root2 r c : ℝ) / 2
 
@@ -76,11 +64,6 @@ def Adjacent (r s : Fin 24) : Prop := inner ℝ (root r) (root s) = (1 / 2 : ℝ
 
 /-- Two roots are opposite if their inner product is `−1`. -/
 def Opposite (r s : Fin 24) : Prop := inner ℝ (root r) (root s) = (-1 : ℝ)
-
-/-- The index of `−u_r`. -/
-def negIdx (r : Fin 24) : Fin 24 :=
-  if h : r.val < 8 then ⟨if r.val % 2 = 0 then r.val + 1 else r.val - 1, by split_ifs <;> omega⟩
-  else ⟨31 - r.val, by omega⟩
 
 /-- `O(4)`: the linear isometries of ℝ⁴ onto itself. -/
 abbrev O4 := E4 ≃ₗᵢ[ℝ] E4

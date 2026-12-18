@@ -2,25 +2,11 @@
 Copyright (c) 2026 Manvir Jaswal. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Manvir Jaswal
-
-Ported to ATLAS from `D4Packing/Bridge/GridCell.lean` of the package
-`sphere-packing-dimension-4-lean` (doi:10.5281/zenodo.25255650, Apache-2.0), release `v1` of
-the deposit (`Downloads.zip` sha256 `48ee4eb0…9580`). Modifications: the file is made a
-`module` with its imports renamed to their ATLAS paths, `maxHeartbeats` options are removed and
-long lines are wrapped; any other change is listed in the PR's `patches/`.
 -/
 
 module
 
 public import Mathlib
-public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.Defs
-
-@[expose] public section
-
-set_option autoImplicit false
-
--- Style linters off for this verbatim port (listed in the PR):
-set_option linter.style.show false
 
 /-!
 # The grid bound of Section D.6
@@ -29,7 +15,13 @@ The bound of Section D.6 ("Bounds on 𝓕") for a polynomial `g` with rational c
 `[i/D, (i + 1)/D]` of `[−1, 1]`, with `D = ω`: the minimum of `g` on the cell is at least its least
 end value minus `max |g″|/(8ω²)`, with `max |g″|` bounded by the sum of the absolute values of the
 Chebyshev coefficients of `g″`. The end values are rounded down to integer multiples of `10⁻⁹`.
+
+Ported from M. Jaswal's Lean package (doi:10.5281/zenodo.25255650, Apache-2.0),
+`D4Packing/Bridge/GridCell.lean`, unchanged except for the module system and one `show` written
+as `change`.
 -/
+
+@[expose] public section
 
 namespace D4Packing.Bridge
 open Polynomial
@@ -86,7 +78,7 @@ theorem interp_bound (q : ℝ[X]) (M lo hi x : ℝ) (hM0 : 0 ≤ M)
     · exact ψ.differentiable.differentiableOn
     · rw [e1]; exact (derivative ψ).differentiable.differentiableOn
     · intro t ht
-      show deriv (deriv fun t => ψ.eval t) t ≤ 0
+      change deriv (deriv fun t => ψ.eval t) t ≤ 0
       rw [e1, Polynomial.deriv, hd2]
       linarith [hM t ht.1 ht.2]
   rcases eq_or_lt_of_le (hx.trans hx') with hEq | hlt

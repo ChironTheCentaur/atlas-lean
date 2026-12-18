@@ -2,27 +2,13 @@
 Copyright (c) 2026 Manvir Jaswal. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Manvir Jaswal
-
-Ported to ATLAS from `D4Packing/Bridge/GridTri.lean` of the package
-`sphere-packing-dimension-4-lean` (doi:10.5281/zenodo.25255650, Apache-2.0), release `v1` of
-the deposit (`Downloads.zip` sha256 `48ee4eb0…9580`). Modifications: the file is made a
-`module` with its imports renamed to their ATLAS paths, `maxHeartbeats` options are removed and
-long lines are wrapped; any other change is listed in the PR's `patches/`.
 -/
 
 module
 
-public import Mathlib
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.GridCell
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.TriDefs
-
-@[expose] public section
-
-set_option autoImplicit false
-
--- Style linters off for this verbatim port (listed in the PR):
-set_option linter.style.openClassical false
-set_option linter.style.show false
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.MixDefs
 
 /-!
 # The grid test of the minima of (D.3)
@@ -31,12 +17,18 @@ The minima of (D.3) are checked on a grid of width `1/ω` (Section D.6, "Bounds 
 of `y` for given cells of `p` and `x` is enclosed by integer arithmetic (`Compat`), and each
 residual is bounded below on each cell by the grid bound. `TriGridCheck` is this finite test, and
 `tri_grid_sound` proves that it gives the minima of (D.3) in the form `TriangleMin`.
+
+Ported from M. Jaswal's Lean package (doi:10.5281/zenodo.25255650, Apache-2.0),
+`D4Packing/Bridge/GridTri.lean`, unchanged except for the module system, `show` written as `change`
+where it changes the goal, and `open Classical` replaced by `classical` in the one proof that
+needs it.
 -/
+
+@[expose] public section
 
 namespace D4Packing.Bridge
 open Polynomial Finset
 noncomputable section
-open Classical
 
 /-! ### The polynomials -/
 
@@ -55,14 +47,14 @@ theorem Uk_eq_eval (t : ℝ) :
         D4Packing.TwoClass.Uk (k + 1) t = (Chebyshev.U ℝ ((k : ℤ) + 1)).eval t
   | 0 => by
     refine ⟨?_, ?_⟩
-    · show (1 : ℝ) = _
+    · change (1 : ℝ) = _
       simp
-    · show 2 * t = _
+    · change 2 * t = _
       simp
   | k + 1 => by
     obtain ⟨h0, h1⟩ := Uk_eq_eval t k
     refine ⟨by push_cast; exact h1, ?_⟩
-    show 2 * t * D4Packing.TwoClass.Uk (k + 1) t - D4Packing.TwoClass.Uk k t = _
+    change 2 * t * D4Packing.TwoClass.Uk (k + 1) t - D4Packing.TwoClass.Uk k t = _
     have e : (((k + 1 : ℕ) : ℤ) + 1) = (k : ℤ) + 2 := by push_cast; ring
     rw [e, Chebyshev.U_add_two, h0, h1]
     simp
@@ -274,6 +266,7 @@ theorem tri_grid_sound {T : ℕ} {kk : Fin T → ℕ} {vv ww : Fin T → ℚ} {m
       (mixR T kk (fun s => (ww s : ℝ)) fun s => (vv s : ℝ))
       (mixR T kk (fun s => (ww s : ℝ)) fun s => (vv s : ℝ) ^ 2)
       (-(∑ s, (ww s : ℝ) * (2 * (m : ℝ) + (n : ℝ) * (vv s : ℝ) ^ 2))) m n B := by
+  classical
   obtain ⟨MA, MC, MD, hA, hC, hDD, hall⟩ := h
   have hDr : (0 : ℝ) < D := by exact_mod_cast hD
   set PA := mixP T kk ww fun _ => 1 with hPA
@@ -354,7 +347,7 @@ theorem tri_grid_sound {T : ℕ} {kk : Fin T → ℕ} {vv ww : Fin T → ℚ} {m
       refine ⟨?_, c1, c2⟩
       simp only [Finset.mem_product, Finset.mem_Ico]
       exact ⟨⟨hpp1, hpp2⟩, ⟨hX1, hX2⟩, ⟨hY1, hY2⟩, ⟨hX'1, hX'2⟩, hY'1, hY'2⟩
-    · show LA pp + ((m : ℝ) - 1) * (LA X + LA Y) + (n : ℝ) * (LC X' + LC Y') ≤ _
+    · change LA pp + ((m : ℝ) - 1) * (LA X + LA Y) + (n : ℝ) * (LC X' + LC Y') ≤ _
       exact add_le_add (add_le_add hppA (mul_le_mul_of_nonneg_left (add_le_add hXA hYA) hm'))
         (mul_le_mul_of_nonneg_left (add_le_add hX'C hY'C) hn')
   -- the set 𝖣: the least lower value over the cells of `[−c_*, a]`
