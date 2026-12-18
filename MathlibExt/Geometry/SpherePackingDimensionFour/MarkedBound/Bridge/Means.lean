@@ -195,4 +195,47 @@ theorem meanP_snd (S : System C ι) (r s : C) (x : ι → E4) (u : ι → ℝ)
 theorem sum_ucl [Fintype C] (cls : ι → C) (u : ι → ℝ) : ∑ q, ucl cls u q = ∑ i, u i := by
   unfold ucl; rw [sum_comm]; exact sum_congr rfl fun i _ => by simp
 
+/-- A sum over the points of a function of their class is a sum over the classes. -/
+theorem sum_cls [Fintype C] (cls : ι → C) (f : C → ℝ) : ∑ i, f (cls i) = ∑ q, ncl cls q * f q := by
+  unfold ncl; simp_rw [sum_mul]; rw [sum_comm]
+  exact sum_congr rfl fun i _ => by simp
+
+/-- A sum over the points of their mark times a function of their class. -/
+theorem sum_cls_u [Fintype C] (cls : ι → C) (u : ι → ℝ) (f : C → ℝ) :
+    ∑ i, u i * f (cls i) = ∑ q, ucl cls u q * f q := by
+  unfold ucl; simp_rw [sum_mul]; rw [sum_comm]
+  exact sum_congr rfl fun i _ => by simp
+
+namespace FormData
+
+variable (fd : FormData C)
+
+omit [Fintype ι] in
+/-- The one-point part is affine in the mark. -/
+theorem G1_affine (S : System C ι) (r : C) (a : ℝ) :
+    fd.G1 S r a = fd.G1 S r 0 + a * (fd.G1 S r 1 - fd.G1 S r 0) := by
+  have key : ∀ a, fd.G1 S r a =
+      (∑ k ∈ range fd.K, (fd.Q (k + 1) (r, false) (r, false) : ℝ)
+        + ∑ α : Fin 2, ∑ k ∈ range (fd.nr α r),
+          (if k = 0 then (if α = 0 then 1 else 0) * (fd.F α r 0 none none : ℝ) else 0))
+      + a * (∑ k ∈ range fd.K, ((fd.Q (k + 1) (r, true) (r, true) : ℝ)
+          - fd.Q (k + 1) (r, false) (r, false))
+        + ∑ α : Fin 2, ∑ k ∈ range (fd.nr α r),
+          (if k = 0 then (if α = 0 then -1 / S.h r else 1) * (fd.F α r 0 none none : ℝ)
+            else 0)) := by
+    intro a
+    unfold G1 om
+    rw [mul_add, mul_sum, mul_sum]
+    simp_rw [mul_sum]
+    rw [add_add_add_comm, ← sum_add_distrib, ← sum_add_distrib]
+    congr 1
+    · exact sum_congr rfl fun k _ => by ring
+    · refine sum_congr rfl fun α _ => ?_
+      rw [← sum_add_distrib]
+      refine sum_congr rfl fun k _ => ?_
+      split_ifs <;> ring
+  rw [key a, key 0, key 1]; ring
+
+end FormData
+
 end D4Packing.MarkedBridge
