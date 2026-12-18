@@ -1,0 +1,604 @@
+@leadBlock_schurStep : ∀ {K : Type u_1} [inst : Field K] {n : ℕ} (S : Matrix (Fin (n + 2)) (Fin (n + 2)) K),
+  leadBlock (schurStep S) = schurStep (leadBlock S)
+@schurStep_mul_tail : ∀ {K : Type u_1} [inst : Field K] {n : ℕ} (B X : Matrix (Fin (n + 1)) (Fin (n + 1)) K) (d : K),
+  B 0 0 ≠ 0 → B * X = d • 1 → schurStep B * X.submatrix Fin.succ Fin.succ = d • 1
+@mul_eq_smul_one_comm : ∀ {K : Type u_1} [inst : Field K] {n : ℕ} {B X : Matrix (Fin n) (Fin n) K} {d : K},
+  d ≠ 0 → B * X = d • 1 → X * B = d • 1
+@borderNum_schurStep : ∀ {K : Type u_1} [inst : Field K] {n : ℕ} (S : Matrix (Fin (n + 2)) (Fin (n + 2)) K),
+  (∀ (i j : Fin (n + 2)), S i j = S j i) →
+    ∀ (X : Matrix (Fin (n + 1)) (Fin (n + 1)) K) {d : K},
+      d ≠ 0 →
+        S 0 0 ≠ 0 →
+          leadBlock S * X = d • 1 → borderNum (schurStep S) (X.submatrix Fin.succ Fin.succ) d = borderNum S X d
+@schurStep_symm : ∀ {K : Type u_1} [inst : Field K] {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) K),
+  (∀ (i j : Fin (n + 1)), A i j = A j i) → ∀ (i j : Fin n), schurStep A i j = schurStep A j i
+@ldlPivots_border : ∀ {K : Type u_1} [inst : Field K] [inst_1 : DecidableEq K] {n : ℕ}
+  (S : Matrix (Fin (n + 1)) (Fin (n + 1)) K),
+  (∀ (i j : Fin (n + 1)), S i j = S j i) →
+    ∀ {p : Fin n → K} (X : Matrix (Fin n) (Fin n) K) {d : K},
+      d ≠ 0 →
+        ldlPivots (leadBlock S) = some p →
+          leadBlock S * X = d • 1 → borderNum S X d ≠ 0 → ldlPivots S = some (Fin.snoc p (borderNum S X d / d))
+def MathlibExt.LinearAlgebra.Matrix.SymmetricEliminationInertia.leadBlock.{u_1} : {K : Type u_1} →
+  {n : ℕ} → Matrix (Fin (n + 1)) (Fin (n + 1)) K → Matrix (Fin n) (Fin n) K :=
+fun {K} {n} S => S.submatrix Fin.castSucc Fin.castSucc
+def MathlibExt.LinearAlgebra.Matrix.SymmetricEliminationInertia.borderRow.{u_1} : {K : Type u_1} →
+  {n : ℕ} → Matrix (Fin (n + 1)) (Fin (n + 1)) K → Fin n → K :=
+fun {K} {n} S i => S (Fin.last n) i.castSucc
+def MathlibExt.LinearAlgebra.Matrix.SymmetricEliminationInertia.borderNum.{u_1} : {K : Type u_1} →
+  [Field K] → {n : ℕ} → Matrix (Fin (n + 1)) (Fin (n + 1)) K → Matrix (Fin n) (Fin n) K → K → K :=
+fun {K} [Field K] {n} S X d => S (Fin.last n) (Fin.last n) * d - borderRow S ⬝ᵥ X.mulVec (borderRow S)
+mulL_eq : ∀ (s y : ℤ), mulL s y = s * y
+vget_vadd : ∀ (u v : List ℤ) (i : ℕ), vget (vadd u v) i = vget u i + vget v i
+vget_vscale : ∀ (s : ℤ) (v : List ℤ) (i : ℕ), vget (vscale s v) i = s * vget v i
+vget_comb : ∀ (c : List ℤ) (X : List (List ℤ)) (j : ℕ),
+  vget (comb c X) j = ∑ l ∈ Finset.range c.length, vget c l * mget X l j
+dot_eq : ∀ (u v : List ℤ), dot u v = ∑ l ∈ Finset.range u.length, vget u l * vget v l
+ipos_iff : ∀ (x : ℤ), ipos x = true ↔ 0 < x
+izero_iff : ∀ (x : ℤ), izero x = true ↔ x = 0
+@countPos_snoc : ∀ {n : ℕ} (p : Fin n → ℚ) (x : ℚ), countPos (Fin.snoc p x) = countPos p + if 0 < x then 1 else 0
+@vget_eq_zero : ∀ {v : List ℤ} {l : ℕ}, v.length ≤ l → vget v l = 0
+@sum_range_vget : ∀ {v : List ℤ} {n : ℕ},
+  v.length ≤ n → ∀ (g : ℕ → ℤ), ∑ l ∈ Finset.range v.length, vget v l * g l = ∑ l ∈ Finset.range n, vget v l * g l
+dot_comb_eq : ∀ (n : ℕ) (v : List ℤ),
+  v.length ≤ n →
+    ∀ (X : List (List ℤ)), ↑(dot v (comb v X)) = (fun i => ↑(vget v ↑i)) ⬝ᵥ (lmat n X).mulVec fun i => ↑(vget v ↑i)
+ldlPivots_of_borderCount : ∀ (f : ℕ → ℕ → ℤ) (a : ℤ) (e n : ℕ) (s : CState),
+  CInv f a e n s →
+    ∀ (S : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ),
+      (∀ (i j : Fin (n + 1)), S i j = S j i) →
+        leadBlock S = fmat f n - (↑a / 2 ^ e) • 1 →
+          ∀ (v : List ℤ),
+            v.length ≤ n →
+              (∀ (i : Fin n), borderRow S i = ↑(vget v ↑i)) →
+                ∀ (c : ℤ),
+                  S (Fin.last n) (Fin.last n) = ↑c - ↑a / 2 ^ e →
+                    ∀ {r : ℕ},
+                      borderCount (4 ^ e) (2 ^ e * c - a) s v = some r → ∃ p, ldlPivots S = some p ∧ countPos p = r
+vget_rowF : ∀ (f : ℕ → ℕ → ℤ) {i n l : ℕ}, l < n → vget (rowF f i n) l = f i l
+length_rowF : ∀ (f : ℕ → ℕ → ℤ) (i n : ℕ), (rowF f i n).length = n
+@bord_identity : ∀ {n : ℕ} (M : Matrix (Fin n) (Fin n) ℚ),
+  (∀ (i j : Fin n), M i j = M j i) →
+    ∀ (X : Matrix (Fin n) (Fin n) ℚ) (δ : ℚ),
+      δ ≠ 0 →
+        M * X = δ • 1 →
+          ∀ (u w : Fin n → ℚ),
+            (∀ (j : Fin n), w j = ∑ l, u l * X l j) →
+              ∀ (c q : ℚ),
+                q = c * δ - ∑ l, u l * w l →
+                  ∀ (M' X' : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ),
+                    (∀ (i j : Fin n), M' i.castSucc j.castSucc = M i j) →
+                      (∀ (i : Fin n), M' i.castSucc (Fin.last n) = u i) →
+                        (∀ (j : Fin n), M' (Fin.last n) j.castSucc = u j) →
+                          M' (Fin.last n) (Fin.last n) = c →
+                            (∀ (i j : Fin n), X' i.castSucc j.castSucc = (q * X i j + w i * w j) / δ) →
+                              (∀ (i : Fin n), X' i.castSucc (Fin.last n) = -w i) →
+                                (∀ (j : Fin n), X' (Fin.last n) j.castSucc = -w j) →
+                                  X' (Fin.last n) (Fin.last n) = δ → M' * X' = q • 1
+exRow_sound : ∀ (Q d wi : ℤ) (ws r' r : List ℤ),
+  exRow Q d wi r' r ws = true →
+    (∀ j < ws.length, d * vget r' j = Q * vget r j + wi * vget ws j) ∧ vget r' ws.length = -wi
+exRows_sound : ∀ (Q d : ℤ) (w ws : List ℤ) (X' X : List (List ℤ)),
+  exRows Q d w X' X ws = true →
+    (∀ i < ws.length, ∀ j < w.length, d * mget X' i j = Q * mget X i j + vget ws i * vget w j) ∧
+      (∀ i < ws.length, mget X' i w.length = -vget ws i) ∧ X'.getD ws.length [] = vscale (-1) w ++ [d]
+leadBlock_fmat : ∀ (f : ℕ → ℕ → ℤ) (t : ℚ) (n : ℕ), leadBlock (fmat f (n + 1) - t • 1) = fmat f n - t • 1
+cinv_zero : ∀ (f : ℕ → ℕ → ℤ) (a : ℤ) (e : ℕ), CInv f a e 0 { X := [], d := 1, cnt := 0 }
+length_vscale : ∀ (s : ℤ) (v : List ℤ), (vscale s v).length = v.length
+@vget_append_left : ∀ {u : List ℤ} (v : List ℤ) {j : ℕ}, j < u.length → vget (u ++ v) j = vget u j
+vget_append_right_zero : ∀ (u : List ℤ) (x : ℤ), vget (u ++ [x]) u.length = x
+vget_padZ : ∀ (n : ℕ) (w : List ℤ) (j : ℕ), vget (padZ n w) j = vget w j
+length_padZ : ∀ (n : ℕ) (w : List ℤ), (padZ n w).length = max n w.length
+bordStep_sound : ∀ (f : ℕ → ℕ → ℤ) (a : ℤ) (e n : ℕ) (s : CState),
+  CInv f a e n s →
+    (∀ (i j : ℕ), i ≤ n → j ≤ n → f i j = f j i) →
+      ∀ (X' : List (List ℤ)),
+        (padZ n (vscale (2 ^ e) (comb (rowF f n n) s.X))).length = n →
+          exRows (borderQ (4 ^ e) (2 ^ e * f n n - a) s (rowF f n n)) s.d
+                (padZ n (vscale (2 ^ e) (comb (rowF f n n) s.X))) X' s.X
+                (padZ n (vscale (2 ^ e) (comb (rowF f n n) s.X))) =
+              true →
+            (fmat f (n + 1) - (↑a / 2 ^ e) • 1) * lmat (n + 1) X' =
+              (↑(borderQ (4 ^ e) (2 ^ e * f n n - a) s (rowF f n n)) / 2 ^ e) • 1
+chainStep_sound : ∀ (f : ℕ → ℕ → ℤ) (a : ℤ) (e n : ℕ) (s : CState),
+  CInv f a e n s →
+    (∀ (i j : ℕ), i ≤ n → j ≤ n → f i j = f j i) →
+      ∀ {s' : CState}, chainStep f a (2 ^ e) (4 ^ e) n s = some s' → CInv f a e (n + 1) s'
+chainFrom_sound : ∀ (f : ℕ → ℕ → ℤ) (a : ℤ) (e fuel n : ℕ) (s : CState),
+  CInv f a e n s →
+    (∀ (i j : ℕ), i < n + fuel → j < n + fuel → f i j = f j i) →
+      ∀ (i : ℕ) (st : CState), (chainFrom f a (2 ^ e) (4 ^ e) fuel n s)[i]? = some st → CInv f a e (n + i + 1) st
+chain_sound : ∀ (f : ℕ → ℕ → ℤ) (a : ℤ) (e N : ℕ),
+  (∀ (i j : ℕ), i < N → j < N → f i j = f j i) →
+    ∀ {m : ℕ} {st : CState}, (chain f a e N)[m]? = some st → CInv f a e (m + 1) st
+extZ_symm : ∀ (P : M12) (kk : Fin 12) (r : Fin 12 → ℤ),
+  (∀ (i j : Fin 12), ↑i < ↑kk → ↑j < ↑kk → P i j = P j i) → ∀ (i j : Fin 12), extZ P kk r i j = extZ P kk r j i
+countAbove_of_borderCount : ∀ (P : M12) (kk : Fin 12) {m : ℕ},
+  m < ↑kk →
+    ∀ (ρ : List ℤ),
+      ρ.length = m + 1 →
+        ∀ (a : ℤ) (e : ℕ) {st : CState},
+          (∀ (i j : Fin 12), ↑i < ↑kk → ↑j < ↑kk → P i j = P j i) →
+            CInv (ent P) a e (m + 1) st →
+              ∀ {r : ℕ},
+                borderCount (4 ^ e) (2 ^ e * 2 - a) st ρ = some r →
+                  countAbove (blockZ (extZ P kk (vecOfList ρ)) (pre m kk)) (↑a / 2 ^ e) = some r
+lookEnd_mem : ∀ (ends : List REnd) (l : ℕ) (b : Bool) (t : ℚ), lookEnd ends l = some (b, t) → (l, b, t) ∈ ends
+@endsOK_mem : ∀ {n : ℕ} (j : ℕ) (ends : List REnd),
+  endsOK n j ends = true → ∀ x ∈ ends, j ≤ x.1 ∧ x.1 < n ∧ sideOK x = true
+@lookEnd_none : ∀ {n : ℕ} (j : ℕ) (ends : List REnd), endsOK n j ends = true → ∀ l < j, lookEnd ends l = none
+@rawTerm_loF_hiF : ∀ {n : ℕ} {g : ℚ},
+  0 ≤ g →
+    ∀ (j : ℕ) (ends : List REnd),
+      endsOK n j ends = true → ∀ (l : Fin n), rawTerm (↑l) (loF g ends l) (hiF g ends l) = termOf ends ↑l
+@sum_termOf : ∀ {n : ℕ} (j : ℕ) (ends : List REnd), endsOK n j ends = true → ∑ l, termOf ends ↑l = sumSq ends
+@rawLow_loF_hiF : ∀ {n : ℕ} {g : ℚ},
+  0 ≤ g → ∀ (ends : List REnd), endsOK n 0 ends = true → rawLow (loF g ends) (hiF g ends) = sumSq ends
+@eigEncl_of_ends : ∀ {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ),
+  (∀ (i j : Fin n), T i j = T j i) →
+    ∀ (ends : List REnd), (∀ x ∈ ends, EndCert T x) → EigEncl T (loF (↑(rowBound T)) ends) (hiF (↑(rowBound T)) ends)
+@rawPhiGt_of_ends : ∀ {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ),
+  (∀ (i j : Fin n), T i j = T j i) →
+    ∀ (ends : List REnd), endsOK n 0 ends = true → (∀ x ∈ ends, EndCert T x) → ∀ {b : ℚ}, b < sumSq ends → RawPhiGt T b
+ent_symm : ∀ (P : M12) (kk : Fin 12),
+  (∀ (i j : Fin 12), ↑i < ↑kk → ↑j < ↑kk → P i j = P j i) → ∀ (i j : ℕ), i < ↑kk → j < ↑kk → ent P i j = ent P j i
+blockZ_extZ_symm : ∀ (P : M12) (kk : Fin 12) (r : Fin 12 → ℤ) {n : ℕ} (σ : Fin n → Fin 12),
+  (∀ (i j : Fin 12), ↑i < ↑kk → ↑j < ↑kk → P i j = P j i) →
+    ∀ (i j : Fin n), blockZ (extZ P kk r) σ i j = blockZ (extZ P kk r) σ j i
+endCert_of_endChk : ∀ (P : M12) (kk : Fin 12) {m : ℕ},
+  m < ↑kk →
+    ∀ (ρ : List ℤ),
+      ρ.length = m + 1 →
+        (∀ (i j : Fin 12), ↑i < ↑kk → ↑j < ↑kk → P i j = P j i) →
+          ∀ (grid : List (ℤ × ℕ)) (x : CEnd),
+            endChk (gridChains P (↑kk) grid) m ρ x = true →
+              EndCert (blockZ (extZ P kk (vecOfList ρ)) (pre m kk)) (resolve (gridChains P (↑kk) grid) x)
+rawPhiGt_of_discFast : ∀ (P : M12) (kk : Fin 12) {m : ℕ},
+  m < ↑kk →
+    ∀ (ρ : List ℤ),
+      ρ.length = m + 1 →
+        (∀ (i j : Fin 12), ↑i < ↑kk → ↑j < ↑kk → P i j = P j i) →
+          ∀ (grid : List (ℤ × ℕ)) (ends : List CEnd) (b : ℚ),
+            discFast (gridChains P (↑kk) grid) m ρ ends b = true →
+              RawPhiGt (blockZ (extZ P kk (vecOfList ρ)) (pre m kk)) b
+@countAbove_of_cinv : ∀ {n : ℕ} (T : Matrix (Fin n) (Fin n) ℤ) (f : ℕ → ℕ → ℤ),
+  (∀ (i j : Fin n), T i j = f ↑i ↑j) →
+    ∀ (a : ℤ) (e : ℕ) {st : CState}, CInv f a e n st → countAbove T (↑a / 2 ^ e) = some st.cnt
+@lagGt_of_lagFast : ∀ {m q : ℕ} {b : ℚ} {U : M12} {c : LagFast},
+  m < 12 →
+    (∀ (i j : Fin 12), ↑i ≤ m → ↑j ≤ m → U i j = U j i) → lagFast m q b U c = true → LagGt (blockZ U (lev (m + 1))) b
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.vget : List ℤ → ℕ → ℤ :=
+fun v i => v.getD i 0
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.mget : List (List ℤ) → ℕ → ℕ → ℤ :=
+fun X i j => vget (X.getD i []) j
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.mulL : ℤ → ℤ → ℤ :=
+fun s y =>
+  match s with
+  | Int.ofNat 0 => 0
+  | Int.ofNat 1 => y
+  | Int.negSucc 0 => y.neg
+  | x => s.mul y
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.vadd : List ℤ → List ℤ → List ℤ :=
+fun x x_1 => List.brecOn (motive := fun x => List ℤ → List ℤ) x vadd._f x_1
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.vscale : ℤ → List ℤ → List ℤ :=
+fun s x => List.brecOn x (vscale._f s)
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.comb : List ℤ → List (List ℤ) → List ℤ :=
+fun x x_1 => List.brecOn (motive := fun x => List (List ℤ) → List ℤ) x comb._f x_1
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.dot : List ℤ → List ℤ → ℤ :=
+fun x x_1 => List.brecOn (motive := fun x => List ℤ → ℤ) x dot._f x_1
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.ipos : ℤ → Bool :=
+fun x =>
+  match x with
+  | Int.ofNat n.succ => true
+  | x => false
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.izero : ℤ → Bool :=
+fun x =>
+  match x with
+  | Int.ofNat 0 => true
+  | x => false
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.lmat : (n : ℕ) →
+  List (List ℤ) → Matrix (Fin n) (Fin n) ℚ :=
+fun n X => Matrix.of fun i j => ↑(mget X ↑i ↑j)
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.fmat : (ℕ → ℕ → ℤ) →
+  (n : ℕ) → Matrix (Fin n) (Fin n) ℚ :=
+fun f n => Matrix.of fun i j => ↑(f ↑i ↑j)
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.countPos : {n : ℕ} → (Fin n → ℚ) → ℕ :=
+fun {n} p => {i | 0 < p i}.card
+structure MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.CState : Type
+number of parameters: 0
+fields:
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.CState.X : List (List ℤ)
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.CState.d : ℤ
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.CState.cnt : ℕ
+constructor:
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.CState.mk (X : List (List ℤ)) (d : ℤ) (cnt : ℕ) : CState
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.borderQ : ℤ → ℤ → CState → List ℤ → ℤ :=
+fun pe2 cc s v => (cc.mul s.d).sub (pe2.mul (dot v (comb v s.X)))
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.borderCount : ℤ → ℤ → CState → List ℤ → Option ℕ :=
+fun pe2 cc s v =>
+  have Q := borderQ pe2 cc s v;
+  if izero Q = true then none else some (if (ipos Q == ipos s.d) = true then s.cnt + 1 else s.cnt)
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.CInv : (ℕ → ℕ → ℤ) → ℤ → ℕ → ℕ → CState → Prop :=
+fun f a e n s =>
+  (∃ p, ldlPivots (fmat f n - (↑a / 2 ^ e) • 1) = some p ∧ countPos p = s.cnt) ∧
+    (fmat f n - (↑a / 2 ^ e) • 1) * lmat n s.X = (↑s.d / 2 ^ e) • 1 ∧ s.d ≠ 0
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.rowF : (ℕ → ℕ → ℤ) → ℕ → ℕ → List ℤ :=
+fun f i n => List.map (f i) (List.range n)
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.bordRow : ℤ → ℤ → ℤ → List ℤ → List ℤ → List ℤ :=
+fun Q d wi x x_1 => List.brecOn (motive := fun x => List ℤ → List ℤ) x (bordRow._f Q d wi) x_1
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.bordRows : ℤ →
+  ℤ → List ℤ → List (List ℤ) → List ℤ → List (List ℤ) :=
+fun Q d w x x_1 => List.brecOn (motive := fun x => List ℤ → List (List ℤ)) x (bordRows._f Q d w) x_1
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.padZ : ℕ → List ℤ → List ℤ :=
+fun n w => w ++ List.replicate (n - w.length) 0
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.bordX : ℤ →
+  ℤ → List ℤ → List (List ℤ) → List (List ℤ) :=
+fun Q d w X => bordRows Q d w X w ++ [vscale (-1) w ++ [d]]
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.exRow : ℤ → ℤ → ℤ → List ℤ → List ℤ → List ℤ → Bool :=
+fun Q d wi x x_1 x_2 => List.brecOn (motive := fun x => List ℤ → List ℤ → Bool) x (exRow._f Q d wi) x_1 x_2
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.exRows : ℤ →
+  ℤ → List ℤ → List (List ℤ) → List (List ℤ) → List ℤ → Bool :=
+fun Q d w x x_1 x_2 => List.brecOn (motive := fun x => List (List ℤ) → List ℤ → Bool) x (exRows._f Q d w) x_1 x_2
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.chainStep : (ℕ → ℕ → ℤ) →
+  ℤ → ℤ → ℤ → ℕ → CState → Option CState :=
+fun f a pe pe2 n s =>
+  match borderCount pe2 ((pe.mul (f n n)).sub a) s (rowF f n n) with
+  | none => none
+  | some c =>
+    have Q := borderQ pe2 ((pe.mul (f n n)).sub a) s (rowF f n n);
+    have w := padZ n (vscale pe (comb (rowF f n n) s.X));
+    have X := bordX Q s.d w s.X;
+    if (w.length == n && exRows Q s.d w X s.X w) = true then some { X := X, d := Q, cnt := c } else none
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.chainFrom : (ℕ → ℕ → ℤ) →
+  ℤ → ℤ → ℤ → ℕ → ℕ → CState → List CState :=
+fun f a pe pe2 x x_1 x_2 => Nat.brecOn (motive := fun x => ℕ → CState → List CState) x (chainFrom._f f a pe pe2) x_1 x_2
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.chain : (ℕ → ℕ → ℤ) → ℤ → ℕ → ℕ → List CState :=
+fun f a e N => chainFrom f a (2 ^ e) (4 ^ e) N 0 { X := [], d := 1, cnt := 0 }
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.ent : M12 → ℕ → ℕ → ℤ :=
+fun P i j => P ⟨i % 12, ⋯⟩ ⟨j % 12, ⋯⟩
+@[reducible] def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.REnd : Type :=
+ℕ × Bool × ℚ
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.lookEnd : List REnd → ℕ → Option (Bool × ℚ) :=
+fun x x_1 => List.brecOn (motive := fun x => ℕ → Option (Bool × ℚ)) x lookEnd._f x_1
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.sideOK : REnd → Bool :=
+fun x => if x.2.1 = true then decide (x.2.2 < 0) else decide (4 ≤ x.1) && decide (0 < x.2.2)
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.endsOK : ℕ → ℕ → List REnd → Bool :=
+fun n x x_1 => List.brecOn (motive := fun x => ℕ → Bool) x_1 (endsOK._f n) x
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.sumSq : List REnd → ℚ :=
+fun ends => (List.map (fun x => x.2.2 ^ 2) ends).sum
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.loF : {n : ℕ} → ℚ → List REnd → Fin n → ℚ :=
+fun {n} g ends l =>
+  match lookEnd ends ↑l with
+  | some (false, t) => t
+  | x => -g
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.hiF : {n : ℕ} → ℚ → List REnd → Fin n → ℚ :=
+fun {n} g ends l =>
+  match lookEnd ends ↑l with
+  | some (true, t) => t
+  | x => g
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.termOf : List REnd → ℕ → ℚ :=
+fun ends l =>
+  match lookEnd ends l with
+  | some (fst, t) => t ^ 2
+  | none => 0
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.EndCert : {n : ℕ} →
+  Matrix (Fin n) (Fin n) ℤ → REnd → Prop :=
+fun {n} T x => ∃ c, countAbove T x.2.2 = some c ∧ if x.2.1 = true then c ≤ x.1 else x.1 < c
+@[reducible] def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.GChain : Type :=
+ℤ × ℕ × List CState
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.gridChains : M12 → ℕ → List (ℤ × ℕ) → List GChain :=
+fun P K grid => List.map (fun x => (x.1, x.2, chain (ent P) x.1 x.2 K)) grid
+@[reducible] def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.CEnd : Type :=
+ℕ × Bool × ℕ
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.endChk : List GChain → ℕ → List ℤ → CEnd → Bool :=
+fun G m ρ x =>
+  match G[x.2.2]? with
+  | some (a, e, ch) =>
+    match ch[m]? with
+    | some st =>
+      match borderCount (4 ^ e) (2 ^ e * 2 - a) st ρ with
+      | some c => if x.2.1 = true then decide (c ≤ x.1) else decide (x.1 < c)
+      | none => false
+    | none => false
+  | none => false
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.resolve : List GChain → CEnd → REnd :=
+fun G x =>
+  match G[x.2.2]? with
+  | some (a, e, snd) => (x.1, x.2.1, ↑a / 2 ^ e)
+  | none => (x.1, x.2.1, 0)
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.discFast : List GChain →
+  ℕ → List ℤ → List CEnd → ℚ → Bool :=
+fun G m ρ ends b =>
+  ends.all (endChk G m ρ) && endsOK (m + 2) 0 (List.map (resolve G) ends) &&
+    decide (b < sumSq (List.map (resolve G) ends))
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.lagF : ℕ → M12 → List (List ℤ) → ℕ → ℕ → ℤ :=
+fun q U y i j => 2 ^ q * ent U i j - mget y i j
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.lagChains : ℕ →
+  ℕ → M12 → List (List ℤ) → List (ℤ × ℕ) → List GChain :=
+fun n q U y grid => List.map (fun x => (x.1, x.2, chain (lagF q U y) x.1 x.2 n)) grid
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.lagEndChk : List GChain → ℕ → CEnd → Bool :=
+fun G m x =>
+  match G[x.2.2]? with
+  | some (fst, fst_1, ch) =>
+    match ch[m]? with
+    | some st => if x.2.1 = true then decide (st.cnt ≤ x.1) else decide (x.1 < st.cnt)
+    | none => false
+  | none => false
+structure MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.LagFast : Type
+number of parameters: 0
+fields:
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.LagFast.y : List (List ℤ)
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.LagFast.grid : List (ℤ × ℕ)
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.LagFast.ends : List CEnd
+constructor:
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.LagFast.mk (y : List (List ℤ)) (grid : List (ℤ × ℕ))
+    (ends : List CEnd) : LagFast
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.lagFast : ℕ → ℕ → ℚ → M12 → LagFast → Bool :=
+fun m q b U c =>
+  have n := m + 1;
+  have G := lagChains n q U c.y c.grid;
+  have E := List.map (resolve G) c.ends;
+  decide ((sqOfLists n c.y).transpose = sqOfLists n c.y) && c.ends.all (lagEndChk G m) && endsOK n 0 E &&
+    decide
+      (b <
+        sumSq E / (2 * 4 ^ (q + 1)) +
+            (∑ i,
+                ∑ j,
+                  if i = j ∨ sqOfLists n c.y i j = 0 then 0
+                  else
+                    ↑(sqOfLists n c.y i j) *
+                      (↑(blockZ U (lev n) i j) / 2 - endB (blockZ U (lev n) i j) (sqOfLists n c.y i j))) /
+              (2 * 2 ^ q) -
+          (∑ i, ∑ j, ↑(sqOfLists n c.y i j) ^ 2) / (8 * 4 ^ q))
+@processCandsG_sound : ∀ {α : Type} (ok : List ℤ → α → Bool) (cands : List (List ℤ)) (bs : List Bool) (cs : List α)
+  (out : List (List ℤ) × List Bool × List α),
+  processCandsG ok cands bs cs = some out → ∀ ρ ∈ cands, ρ ∈ out.1 ∨ ∃ c, ok ρ c = true
+@runStagesG_sound : ∀ {α : Type} (ok : ℕ → List ℤ → α → Bool) {k : ℕ} {r : Fin 12 → ℤ},
+  RowOK k r →
+    k ≤ 12 →
+      ∀ (f m : ℕ) (rows : List (List ℤ)) (bs : List Bool) (cs : List α) (out : List (List ℤ) × List Bool × List α),
+        runStagesG ok f m rows bs cs = some out →
+          m + f ≤ k →
+            pref r m ∈ rows → pref r (m + f) ∈ out.1 ∨ ∃ m', m ≤ m' ∧ m' < m + f ∧ ∃ c, ok m' (pref r (m' + 1)) c = true
+@lookupU_mem : ∀ {UB : List (List (M12 × Bool))} {c : ChildRef} {x : M12 × Bool}, lookupU UB c = some x → x ∈ UB.flatten
+@parentGood_of_parentFast : ∀ {E0 : ℚ} {k : ℕ} {hk : k < 12} {UB : List (List (M12 × Bool))} {P : M12}
+  {pc : ParentFast}, parentFast E0 k hk UB P pc = true → ParentGood E0 k hk UB P
+@parentGood_of_allPairs : ∀ {E0 : ℚ} {k : ℕ} {hk : k < 12} {UB : List (List (M12 × Bool))} {Ps : List M12}
+  {pcs : List ParentFast}, allPairs (parentFast E0 k hk UB) Ps pcs = true → ∀ P ∈ Ps, ParentGood E0 k hk UB P
+@rawPhiGt_of_discOK : ∀ {E0 : ℚ} {k : ℕ} {hk : k < 12} {P : M12},
+  validB k P = true →
+    ∀ {grid : List (ℤ × ℕ)} {m : ℕ},
+      m < k →
+        ∀ {r : Fin 12 → ℤ} {c : List CEnd},
+          discT E0 k P grid m (pref r (m + 1)) c = true →
+            RawPhiGt (blockZ (extZ P ⟨k, hk⟩ r) (pre m ⟨k, hk⟩)) (8 * beta E0 (k + 1))
+@pieceGood_of_pieceFast : ∀ {E0 : ℚ} {k : ℕ} {hk : k < 12} {UB : List (List (M12 × Bool))} {P : M12} {m0 : ℕ}
+  {R : List (List ℤ)} {pc : ParentFast}, pieceFast E0 k hk UB P m0 R pc = true → PieceGood E0 k hk UB P m0 R
+@parentGood_of_split : ∀ {E0 : ℚ} {k : ℕ} {hk : k < 12} {UB : List (List (M12 × Bool))} {P : M12} {m0 : ℕ}
+  {pc : ParentFast} {Rs : List (List (List ℤ))},
+  headFast E0 k P m0 pc Rs = true → (∀ R ∈ Rs, PieceGood E0 k hk UB P m0 R) → ParentGood E0 k hk UB P
+@forall_take_one : ∀ {α : Type} {p : α → Prop} (l : List α) (s : ℕ) (d : α),
+  p ((List.drop s l).headD d) → ∀ x ∈ List.take 1 (List.drop s l), p x
+@lagGood_of_matFast : ∀ {E0 : ℚ} {m q : ℕ},
+  m < 12 →
+    ∀ {B : List (M12 × Bool)} {cs : List (Option LagFast)},
+      allPairs (matFast E0 m q) B cs = true → LagGood E0 (m + 1) [B]
+lagGood_nil : ∀ (E0 : ℚ) (n : ℕ), LagGood E0 n []
+@lagGood_append : ∀ {E0 : ℚ} {n : ℕ} {A B : List (List (M12 × Bool))},
+  LagGood E0 n A → LagGood E0 n B → LagGood E0 n (A ++ B)
+@lagGood_cons : ∀ {E0 : ℚ} {n : ℕ} {B : List (M12 × Bool)} {A : List (List (M12 × Bool))},
+  LagGood E0 n [B] → LagGood E0 n A → LagGood E0 n (B :: A)
+@lagGood_flatten : ∀ {E0 : ℚ} {n : ℕ} {Cs : List (List (List (M12 × Bool)))},
+  (∀ C ∈ Cs, LagGood E0 n C) → LagGood E0 n Cs.flatten
+@lagGood_piece : ∀ {E0 : ℚ} {n : ℕ} {B : List (M12 × Bool)} (o c : ℕ),
+  LagGood E0 n [List.take c (List.drop o B)] → LagGood E0 n [List.drop (o + c) B] → LagGood E0 n [List.drop o B]
+@lagGood_drop_length : ∀ {E0 : ℚ} {n : ℕ} {B : List (M12 × Bool)} (o : ℕ), B.length ≤ o → LagGood E0 n [List.drop o B]
+@lagGood_of_drop_zero : ∀ {E0 : ℚ} {n : ℕ} {B : List (M12 × Bool)}, LagGood E0 n [List.drop 0 B] → LagGood E0 n [B]
+@forall_aliveB_append : ∀ {p : M12 → Prop} {A B : List (List (M12 × Bool))},
+  (∀ P ∈ aliveB A, p P) → (∀ P ∈ aliveB B, p P) → ∀ P ∈ aliveB (A ++ B), p P
+@forall_slice_split : ∀ {α : Type} {p : α → Prop} (l : List α) (s n m : ℕ),
+  m ≤ n →
+    (∀ x ∈ List.take m (List.drop s l), p x) →
+      (∀ x ∈ List.take (n - m) (List.drop (s + m) l), p x) → ∀ x ∈ List.take n (List.drop s l), p x
+@forall_of_slice : ∀ {α : Type} {p : α → Prop} (l : List α) (n : ℕ),
+  l.length ≤ n → (∀ x ∈ List.take n (List.drop 0 l), p x) → ∀ x ∈ l, p x
+@coverCheck_of_good : ∀ {N : ℕ} (Ls : Fin N → Fin 12 → Fin 12 → ℤ) (E0 : ℚ) (R : ℕ → List M12)
+  (UB : ℕ → List (List (M12 × Bool))),
+  (∃ P ∈ R 1, Valid 1 P) →
+    (∀ (k : ℕ), 1 ≤ k → k < 12 → R (k + 1) = aliveB (UB (k + 1))) →
+      (∀ (k : ℕ), 1 ≤ k → ∀ (hk : k < 12), ∀ P ∈ R k, ParentGood E0 k hk (UB (k + 1)) P) →
+        (∀ (k : ℕ), 1 ≤ k → k < 12 → LagGood E0 (k + 1) (UB (k + 1))) →
+          (∀ P ∈ R 12,
+              ∃ c p d, (∀ (i : Fin 12), d i = 1 ∨ d i = -1) ∧ ∀ (i j : Fin 12), Ls c i j * d i * d j = P (p i) (p j)) →
+            CoverCheck Ls E0
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.processCandsG : {α : Type} →
+  (List ℤ → α → Bool) → List (List ℤ) → List Bool → List α → Option (List (List ℤ) × List Bool × List α) :=
+fun {α} ok x x_1 x_2 =>
+  List.brecOn (motive := fun x => List Bool → List α → Option (List (List ℤ) × List Bool × List α)) x
+    (processCandsG._f ok) x_1 x_2
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.runStagesG : {α : Type} →
+  (ℕ → List ℤ → α → Bool) → ℕ → ℕ → List (List ℤ) → List Bool → List α → Option (List (List ℤ) × List Bool × List α) :=
+fun {α} ok x x_1 x_2 x_3 x_4 =>
+  Nat.brecOn (motive := fun x => ℕ → List (List ℤ) → List Bool → List α → Option (List (List ℤ) × List Bool × List α)) x
+    (runStagesG._f ok) x_1 x_2 x_3 x_4
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.ParentGood : ℚ →
+  (k : ℕ) → k < 12 → List (List (M12 × Bool)) → M12 → Prop :=
+fun E0 k hk UB P =>
+  ∀ (r : Fin 12 → ℤ),
+    RowOK k r →
+      (∃ m < k, RawPhiGt (blockZ (extZ P ⟨k, hk⟩ r) (pre m ⟨k, hk⟩)) (8 * beta E0 (k + 1))) ∨
+        ∃ x ∈ UB.flatten, SignedPerm (k + 1) (extZ P ⟨k, hk⟩ r) x.1
+@[reducible] def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.ChildRef : Type :=
+ℕ × ℕ × List ℕ × List ℤ
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.lookupU : List (List (M12 × Bool)) →
+  ChildRef → Option (M12 × Bool) :=
+fun UB c => UB[c.1]?.bind fun B => B[c.2.1]?
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.childFast : ℕ →
+  List (List (M12 × Bool)) → M12 → Fin 12 → List ℤ → ChildRef → Bool :=
+fun k UB P kk ρ c =>
+  match lookupU UB c with
+  | some x => signedPermB (k + 1) (extZ P kk (vecOfList ρ)) x.1 c.2.2.1 c.2.2.2
+  | none => false
+structure MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.ParentFast : Type
+number of parameters: 0
+fields:
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.ParentFast.grid : List (ℤ × ℕ)
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.ParentFast.bits : List Bool
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.ParentFast.disc : List (List CEnd)
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.ParentFast.child : List ChildRef
+constructor:
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.ParentFast.mk (grid : List (ℤ × ℕ)) (bits : List Bool)
+    (disc : List (List CEnd)) (child : List ChildRef) : ParentFast
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.parentFast : ℚ →
+  (k : ℕ) → k < 12 → List (List (M12 × Bool)) → M12 → ParentFast → Bool :=
+fun E0 k hk UB P pc =>
+  validB k P &&
+    match
+      runStagesG (fun m ρ ends => discFast (gridChains P k pc.grid) m ρ ends (8 * beta E0 (k + 1))) k 0 [[]] pc.bits
+        pc.disc with
+    | some x => x.2.1.isEmpty && x.2.2.isEmpty && allPairs (childFast k UB P ⟨k, hk⟩) x.1 pc.child
+    | none => false
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.discT : ℚ →
+  ℕ → M12 → List (ℤ × ℕ) → ℕ → List ℤ → List CEnd → Bool :=
+fun E0 k P grid m ρ ends => discFast (gridChains P k grid) m ρ ends (8 * beta E0 (k + 1))
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.headRows : ℕ → ParentFast → List (List ℤ) :=
+fun m0 pc =>
+  match runStagesG (fun x x_1 x_2 => true) m0 0 [[]] pc.bits pc.disc with
+  | some x => x.1
+  | none => []
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.headFast : ℚ →
+  ℕ → M12 → ℕ → ParentFast → List (List (List ℤ)) → Bool :=
+fun E0 k P m0 pc Rs =>
+  validB k P && decide (m0 ≤ k) &&
+    match runStagesG (discT E0 k P pc.grid) m0 0 [[]] pc.bits pc.disc with
+    | some x => x.2.1.isEmpty && x.2.2.isEmpty && x.1 == Rs.flatten
+    | none => false
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.PieceGood : ℚ →
+  (k : ℕ) → k < 12 → List (List (M12 × Bool)) → M12 → ℕ → List (List ℤ) → Prop :=
+fun E0 k hk UB P m0 R =>
+  ∀ (r : Fin 12 → ℤ),
+    RowOK k r →
+      pref r m0 ∈ R →
+        (∃ m < k, RawPhiGt (blockZ (extZ P ⟨k, hk⟩ r) (pre m ⟨k, hk⟩)) (8 * beta E0 (k + 1))) ∨
+          ∃ x ∈ UB.flatten, SignedPerm (k + 1) (extZ P ⟨k, hk⟩ r) x.1
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.pieceFast : ℚ →
+  (k : ℕ) → k < 12 → List (List (M12 × Bool)) → M12 → ℕ → List (List ℤ) → ParentFast → Bool :=
+fun E0 k hk UB P m0 R pc =>
+  validB k P && decide (m0 ≤ k) &&
+    match runStagesG (discT E0 k P pc.grid) (k - m0) m0 R pc.bits pc.disc with
+    | some x => x.2.1.isEmpty && x.2.2.isEmpty && allPairs (childFast k UB P ⟨k, hk⟩) x.1 pc.child
+    | none => false
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.LagGood : ℚ → ℕ → List (List (M12 × Bool)) → Prop :=
+fun E0 n UB => ∀ x ∈ UB.flatten, Valid n x.1 ∧ (x.2 = false → LagGt (blockZ x.1 (lev n)) (beta E0 n))
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.matFast : ℚ →
+  ℕ → ℕ → M12 × Bool → Option LagFast → Bool :=
+fun E0 m q x c =>
+  validB (m + 1) x.1 &&
+    (x.2 ||
+      match c with
+      | some c => lagFast m q (beta E0 (m + 1)) x.1 c
+      | none => false)
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.aliveB : List (List (M12 × Bool)) → List M12 :=
+fun UB => aliveU UB.flatten
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.letter : ℕ → ℤ :=
+fun d => if d = 3 then -1 else ↑d
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.decodeM : ℕ → ℕ → M12 :=
+fun n c => Matrix.of fun i j => if ↑i < n ∧ ↑j < n then letter (c / 4 ^ (↑i * n + ↑j) % 4) else 0
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.decodeBlock : ℕ → List ℕ → List (M12 × Bool) :=
+fun n cs => List.map (fun c => (decodeM n (c / 2), c % 2 == 1)) cs
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.wordBits : ℕ :=
+376
+structure MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.Rd : Type
+number of parameters: 0
+fields:
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.Rd.cur : ℕ
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.Rd.av : ℕ
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.Rd.rest : List ℕ
+constructor:
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.Rd.mk (cur av : ℕ) (rest : List ℕ) : Rd
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.rd : ℕ → Rd → ℕ × Rd :=
+fun w s =>
+  if w ≤ s.av then (s.cur % 2 ^ w, { cur := s.cur / 2 ^ w, av := s.av - w, rest := s.rest })
+  else
+    match s.rest with
+    | c :: cs => (c % 2 ^ w, { cur := c / 2 ^ w, av := wordBits - w, rest := cs })
+    | [] => (0, { cur := 0, av := 0, rest := [] })
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.unzig : ℕ → ℤ :=
+fun z => if z % 2 = 0 then ↑(z / 2) else -↑((z + 1) / 2)
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.rdList : {α : Type} →
+  (Rd → α × Rd) → ℕ → Rd → List α × Rd :=
+fun {α} f x x_1 => Nat.brecOn (motive := fun x => Rd → List α × Rd) x (rdList._f f) x_1
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.rdGrid : ℕ → Rd → (ℤ × ℕ) × Rd :=
+fun wa s =>
+  have a := rd wa s;
+  have e := rd 6 a.2;
+  ((unzig a.1, e.1), e.2)
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.rdEnd : ℕ → Rd → CEnd × Rd :=
+fun wg s =>
+  have l := rd 4 s;
+  have b := rd 1 l.2;
+  have g := rd wg b.2;
+  ((l.1, b.1 == 1, g.1), g.2)
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.rdEnds : ℕ → Rd → List CEnd × Rd :=
+fun wg s =>
+  have n := rd 4 s;
+  rdList (rdEnd wg) n.1 n.2
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.rdGridList : Rd → List (ℤ × ℕ) × Rd :=
+fun s =>
+  have wa := rd 6 s;
+  have n := rd 16 wa.2;
+  rdList (rdGrid wa.1) n.1 n.2
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.rdChild : ℕ → ℕ → ℕ → Rd → ChildRef × Rd :=
+fun n wb wo s =>
+  have b := rd wb s;
+  have o := rd wo b.2;
+  have p := rdList (rd 4) n o.2;
+  have g := rdList (rd 1) n p.2;
+  ((b.1, o.1, p.1, List.map (fun x => if x = 1 then -1 else 1) g.1), g.2)
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.decodeParent : ℕ → List ℕ → ParentFast :=
+fun n ws =>
+  have s := { cur := 0, av := 0, rest := ws };
+  have G := rdGridList s;
+  have nb := rd 24 G.2;
+  have bs := rdList (rd 1) nb.1 nb.2;
+  have nd := rd 24 bs.2;
+  have wg := rd 5 nd.2;
+  have ds := rdList (rdEnds wg.1) nd.1 wg.2;
+  have nc := rd 24 ds.2;
+  have wb := rd 5 nc.2;
+  have wo := rd 5 wb.2;
+  have cs := rdList (rdChild n wb.1 wo.1) nc.1 wo.2;
+  { grid := G.1, bits := List.map (fun x => x == 1) bs.1, disc := ds.1, child := cs.1 }
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.rdYEntry : ℕ → Rd → ℤ × Rd :=
+fun wy s =>
+  have f := rd 1 s;
+  if f.1 = 1 then
+    have v := rd wy f.2;
+    (unzig v.1, v.2)
+  else (0, f.2)
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.rdLag : ℕ → Rd → Option LagFast × Rd :=
+fun n s =>
+  have f := rd 1 s;
+  if f.1 = 1 then
+    have wy := rd 6 f.2;
+    have y := rdList (rdList (rdYEntry wy.1) n) n wy.2;
+    have G := rdGridList y.2;
+    have wg := rd 5 G.2;
+    have E := rdEnds wg.1 wg.2;
+    (some { y := y.1, grid := G.1, ends := E.1 }, E.2)
+  else (none, f.2)
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.decodeLags : ℕ → List ℕ → List (Option LagFast) :=
+fun n ws =>
+  have s := { cur := 0, av := 0, rest := ws };
+  have c := rd 16 s;
+  (rdList (rdLag n) c.1 c.2).1
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C26CoverCheck : Prop :=
+CoverCheck class2 (13 / 50)
+def MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.CoverCheck : {ι : Type} →
+  (ι → Fin 12 → Fin 12 → ℤ) → ℚ → Prop :=
+fun {ι} Ls E0 =>
+  ∃ R,
+    (∃ P ∈ R 1, Valid 1 P) ∧
+      StepOK E0 R ∧
+        ∀ P ∈ R 12,
+          ∃ c p d, (∀ (i : Fin 12), d i = 1 ∨ d i = -1) ∧ ∀ (i j : Fin 12), Ls c i j * d i * d j = P (p i) (p j)
