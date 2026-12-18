@@ -47,7 +47,7 @@ Bachoc–Vallentin three-point certificate on `S²`):
 | `tammes8` | `Tammes8` | `MathlibExt.Geometry.BachocVallentin.tammes8` |
 
 This file wires them in: `jaswalHypotheses_iff_open` shows that `JaswalHypotheses C` is exactly
-`JaswalOpen C`, the 24 fields still open (`C.captureB`, 22 restated checks and `Tammes7`), and
+`JaswalOpen C`, the 24 fields still open (`captureB`, 22 restated checks and `Tammes7`), and
 `jaswalCapstone_iff` restates the conditional capstone with `JaswalOpen C` as its hypothesis.
 Nothing here proves an open field.
 -/
@@ -99,6 +99,12 @@ theorem radial : D4Packing.CasePairs.RadCert3121 := D4Packing.CasePairs.Radial31
 
 /-- **`HYPOTHESES.md` row `cases.level`, discharged.** Proposition E.5 for the pair (29,20). -/
 theorem level : D4Packing.CasePairs.LevelCert2920 := D4Packing.CasePairs.Level2920.levelCert2920
+
+/-- **Jaswal's branch of `captureB` needs no contract.** When the other class B certificate
+`C.capBOrbit` is refuted (e.g. `False`, the package's case), `JaswalCapBContract C` holds. -/
+theorem jaswalCapBContract_of_not {C : JaswalCheckProps} (h : ¬ C.capBOrbit) :
+    JaswalCapBContract C :=
+  fun hO => (h hO).elim
 
 /-- The open fields and the twelve discharged facts give the hypotheses of the package. -/
 theorem jaswalHypotheses_of_open {C : JaswalCheckProps} (h : JaswalOpen C) :

@@ -20,6 +20,7 @@ public import MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.Defs
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.BoxData
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.FileCheck
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.Files
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.CaptureDataOrbit
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.ExplicitCertificates
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Theorem612
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Assembly
@@ -53,29 +54,32 @@ file restates what is needed of it and joins it to `SpherePackingDensityFourWant
   `SpherePackingDensityFourWanted` (`upperBound_dLOV2014_of`).
 * **(c) Hypotheses and capstone, statement only.** `JaswalHypotheses C` has one field per field
   of the package's `Hypotheses.CertificateChecks` (34) and the two `Radial.TammesValues` facts.
-  The two Tammes facts are restated verbatim (`Tammes7`, `Tammes8`). Thirty-three of the 34
-  checks are restated verbatim, with the package's own definitions, ported token for token into
-  `MathlibExt`: the four reduction checks `D4Packing.Reduction.NearCheck`, `MixedACheck`,
-  `MixedBCheck`, `ThirtyThreeCheck` (`…/Reduction/CheckDefs.lean`), the three grid tests
-  `D4Packing.Bridge.TriM9Check`, `TriM10Check`, `TriM11Check` (`…/Stability/TriChecks.lean`),
-  `D4Packing.Bridge.LineRowsCheck`, `ExclChecks` (`…/Stability/LineCertDefs.lean`), the scalar
-  sign test `D4Packing.Scalar.Ineq25Check` (`…/WeightedFlags/IntegralTest.lean`), the class A
-  capture check `SpherePackingDimensionFour.Capture.CapADataCheck` (`…/Capture/ClassACheck.lean`),
-  the two rounding-search covers `C26CoverCheck`, `C18CoverCheck` (`…/RoundingSearch/Defs.lean`),
-  the box check `D4Packing.Bridge.BoxesCheck` (`…/Stability/BoxData.lean`), the three slice-file
-  checks `lo`, `hi`, `top` (`Capture.Files.SliceFileCoeff` on the package's `data/slices` files,
-  `…/Capture/FileCheck.lean`, `…/Capture/Files.lean`) and the 16 case certificates
+  The two Tammes facts are restated verbatim (`Tammes7`, `Tammes8`). All 34 checks are restated
+  with the package's own definitions, ported token for token into `MathlibExt`: the four reduction
+  checks `D4Packing.Reduction.NearCheck`, `MixedACheck`, `MixedBCheck`, `ThirtyThreeCheck`
+  (`…/Reduction/CheckDefs.lean`), the three grid tests `D4Packing.Bridge.TriM9Check`,
+  `TriM10Check`, `TriM11Check` (`…/Stability/TriChecks.lean`), `D4Packing.Bridge.LineRowsCheck`,
+  `ExclChecks` (`…/Stability/LineCertDefs.lean`), the scalar sign test
+  `D4Packing.Scalar.Ineq25Check` (`…/WeightedFlags/IntegralTest.lean`), the class A capture check
+  `SpherePackingDimensionFour.Capture.CapADataCheck` (`…/Capture/ClassACheck.lean`), the two
+  rounding-search covers `C26CoverCheck`, `C18CoverCheck` (`…/RoundingSearch/Defs.lean`), the box
+  check `D4Packing.Bridge.BoxesCheck` (`…/Stability/BoxData.lean`), the three slice-file checks
+  `lo`, `hi`, `top` (`Capture.Files.SliceFileCoeff` on the package's `data/slices` files,
+  `…/Capture/FileCheck.lean`, `…/Capture/Files.lean`), the 16 case certificates
   (`CasePairsData.Cert2302F` … `Cert2624F2`, `CasePairs.RadCert3121`, `LevelCert2920`,
-  `…/Cases/Pairs/`). The class B capture check `captureB` (`Capture.CapBDataCheck`, whose
-  closure is not ported) is NOT restated: it is carried as the one named proposition of
-  `C : JaswalCheckProps`, its docstring citing its `HYPOTHESES.md` row. `JaswalCapstone C` is
+  `…/Cases/Pairs/`) and the class B capture check `Capture.Files.CapBDataCheck`
+  (`…/Capture/CaptureData.lean`). By Sky's directive of 2026-12-18 the field `captureB` is the
+  disjunction `CapBDataCheck ∨ C.capBOrbit`: Jaswal's literal check, or another certificate
+  `C.capBOrbit` of the class B rows (to be `CapBOrbitDataCheck`), which counts only through the
+  explicit open contract `JaswalCapBContract C` (`Capture.Files.CapBOrbitSound C.capBOrbit`); with
+  `C.capBOrbit = False` the field is the package's. `JaswalCapstone C` is
   `JaswalHypotheses C → Theorem11 ∧ Theorem12`; it is the package's conditional theorem when
-  `C.captureB` is the package's `CapBDataCheck`, and for every `C` it follows from the
-  unconditional `Theorem11 ∧ Theorem12`. `JaswalOpen C` lists what is not yet proved in ATLAS:
-  `C.captureB`, the 22 restated checks `mixedA`, `mixedB`, `scalar`, `captureA`, `cover26`,
-  `lo`, `hi`, `top` and 14 of the 16 case certificates, and `Tammes7`. The other eleven restated
-  checks (`tri9`, `tri10`, `tri11`, `lines`, `exclusions`, `boxes`, `cover18`, `near`,
-  `thirtyThree`, `radial`, `level`) and `Tammes8` are proved, and
+  `C.capBOrbit` is `False` (and follows from it whenever `JaswalCapBContract C` holds), and for
+  every `C` it follows from the unconditional `Theorem11 ∧ Theorem12`. `JaswalOpen C` lists what
+  is not yet proved in ATLAS: `captureB`, the 22 restated checks `mixedA`, `mixedB`, `scalar`,
+  `captureA`, `cover26`, `lo`, `hi`, `top` and 14 of the 16 case certificates, and `Tammes7`. The
+  other eleven restated checks (`tri9`, `tri10`, `tri11`, `lines`, `exclusions`, `boxes`,
+  `cover18`, `near`, `thirtyThree`, `radial`, `level`) and `Tammes8` are proved, and
   `SpherePackingDimensionFourJaswalChecks` reduces `JaswalHypotheses C` to `JaswalOpen C`.
 
 NOTICE: the definitions of part (a) are those of Sphere-Packing-Lean
@@ -539,18 +543,17 @@ def Tammes8 : Prop :=
   ∀ p : Fin 8 → EuclideanSpace ℝ (Fin 3), (∀ i, ‖p i‖ = 1) →
     ∃ i j, i ≠ j ∧ (0.2612 : ℝ) ≤ inner ℝ (p i) (p j)
 
-/-- **The certificate check of the package not restated here, as a named proposition.** One
-field per field of `D4Packing.Hypotheses.CertificateChecks` whose definition is not yet ported:
-`captureB` of `pole`. Its meaning is given in the docstring, from `HYPOTHESES.md` (see the module
-docstring). -/
+/-- **The second branch of `captureB`.** By Sky's directive of 2026-12-18, the class B capture
+check may be met by Jaswal's literal `CapBDataCheck` or by another certificate of the class B
+rows; `capBOrbit` is that other certificate (to be the `CapBOrbitDataCheck` of
+`Capture/MidRangeOrbit.lean`). It enters only through the open contract `JaswalCapBContract`. -/
 structure JaswalCheckProps where
-  /-- `a.pole.captureB`: rational data on the three intervals of `49/100 ≤ t_σ(W) ≤ 3/4` (row
-  `captureB`). -/
-  captureB : Prop
+  /-- The other class B certificate (Sky's directive; not a field of the package). -/
+  capBOrbit : Prop
 
 /-- **The hypotheses of the package's main theorems.** The 34 certificate checks (the package's
-`a : Hypotheses.CertificateChecks`): 33 restated verbatim with the package's definitions, the
-other one (`captureB`) as the proposition of `C`; and the two Tammes values (the package's
+`a : Hypotheses.CertificateChecks`), restated with the package's definitions, `captureB` as
+`CapBDataCheck ∨ C.capBOrbit` (Sky's directive); and the two Tammes values (the package's
 `b : Radial.TammesValues`, restated verbatim). -/
 structure JaswalHypotheses (C : JaswalCheckProps) : Prop where
   /-- `HYPOTHESES.md` row `scalar`, restated verbatim (`Ineq25Check`). -/
@@ -565,8 +568,9 @@ structure JaswalHypotheses (C : JaswalCheckProps) : Prop where
   thirtyThree : D4Packing.Reduction.ThirtyThreeCheck
   /-- `HYPOTHESES.md` row `captureA`, restated verbatim (`CapADataCheck`). -/
   captureA : SpherePackingDimensionFour.Capture.CapADataCheck
-  /-- `HYPOTHESES.md` row `captureB`. -/
-  captureB : C.captureB
+  /-- `HYPOTHESES.md` row `captureB`: Jaswal's `CapBDataCheck`, or the other certificate
+  `C.capBOrbit` (Sky's directive; it counts through `JaswalCapBContract C`). -/
+  captureB : D4Packing.Capture.Files.CapBDataCheck ∨ C.capBOrbit
   /-- `HYPOTHESES.md` row `cover26`, restated verbatim (`C26CoverCheck`). -/
   cover26 : MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C26CoverCheck
   /-- `HYPOTHESES.md` row `cover18`, restated verbatim (`C18CoverCheck`). -/
@@ -633,16 +637,24 @@ structure JaswalHypotheses (C : JaswalCheckProps) : Prop where
   tammes8 : Tammes8
 
 /-- **Statement of the conditional capstone (Jaswal 2026), not proved here.** The hypotheses of
-the package imply Theorems 1.1 and 1.2. With `C.captureB` the package's `CapBDataCheck` this is
-the package's `theorem_1_1` and `theorem_1_2`; for every `C` it follows from the unconditional
+the package imply Theorems 1.1 and 1.2. With `C.capBOrbit = False` this is the package's
+`theorem_1_1` and `theorem_1_2`; for every `C` it follows from the unconditional
 `Theorem11 ∧ Theorem12`.
 
 Source: Jaswal package `D4Packing/Main.lean`, `theorem_1_1` and `theorem_1_2`. -/
 def JaswalCapstone (C : JaswalCheckProps) : Prop :=
   JaswalHypotheses C → Theorem11 ∧ Theorem12
 
+/-- **The open contract of the second `captureB` branch (Sky's directive of 2026-12-18), not
+proved here.** The other class B certificate `C.capBOrbit` gives data passing Jaswal's own check
+`CheckB` on `[49/100, 1521/2500]`, `[1521/2500, 289/400]` and `[289/400, 3/4]`
+(`Capture.Files.CapBOrbitSound`). It stays a visible hypothesis until the module defining
+`CapBOrbitDataCheck` proves it; it holds trivially when `C.capBOrbit` is `False`. -/
+def JaswalCapBContract (C : JaswalCheckProps) : Prop :=
+  D4Packing.Capture.Files.CapBOrbitSound C.capBOrbit
+
 /-- **What of the hypotheses is still open in ATLAS.** The fields of `JaswalHypotheses C` that
-are not proved: `C.captureB`, 22 restated checks and `Tammes7`. The eleven proved checks (`tri9`,
+are not proved: `captureB`, 22 restated checks and `Tammes7`. The eleven proved checks (`tri9`,
 `tri10`, `tri11`, `lines`, `exclusions`, `boxes`, `cover18`, `near`, `thirtyThree`, `radial`,
 `level`) and `Tammes8` are left out;
 `SpherePackingDimensionFourJaswalChecks.jaswalHypotheses_iff_open` shows
@@ -656,8 +668,9 @@ structure JaswalOpen (C : JaswalCheckProps) : Prop where
   mixedB : D4Packing.Reduction.MixedBCheck
   /-- `HYPOTHESES.md` row `captureA`, restated verbatim (`CapADataCheck`). -/
   captureA : SpherePackingDimensionFour.Capture.CapADataCheck
-  /-- `HYPOTHESES.md` row `captureB`. -/
-  captureB : C.captureB
+  /-- `HYPOTHESES.md` row `captureB`: Jaswal's `CapBDataCheck`, or the other certificate
+  `C.capBOrbit` (Sky's directive; it counts through `JaswalCapBContract C`). -/
+  captureB : D4Packing.Capture.Files.CapBDataCheck ∨ C.capBOrbit
   /-- `HYPOTHESES.md` row `cover26`, restated verbatim (`C26CoverCheck`). -/
   cover26 : MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C26CoverCheck
   /-- `HYPOTHESES.md` row `lo`, restated verbatim (`SliceFileCoeff`). -/
