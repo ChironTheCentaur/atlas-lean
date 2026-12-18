@@ -20,6 +20,7 @@ public import MathlibExt.Analysis.Scattering.PlaneWaveUniquenessPassive3D
 public import MathlibExt.Analysis.Scattering.PhysicalDiffractionTomographyMasterClosureV2
 public import MathlibExt.Analysis.Scattering.PhysicalDiffractionTomographyMasterClosureV3
 public import MathlibExt.Analysis.Scattering.PhysicalDiffractionTomographyMasterClosureV4
+public import MathlibExt.Analysis.Scattering.PhysicalDiffractionTomographyTrueClosure
 
 /-!
 # Diffraction tomography capstone suite: integration test
@@ -47,7 +48,13 @@ log stability (#854), the 3D noisy data-only reconstruction rate and its limit (
 limited-aperture log stability (#827). Added with the version-4 grand master closure: that
 closure and the theorems it adds, noisy data-only reconstruction from caps (#858) and for active
 contrasts on a uniform band (#860), 2D limited-aperture uniqueness and log stability (#861), and
-the Born branch from caps with the cap-data instability witnesses (#863).
+the Born branch from caps with the cap-data instability witnesses (#863). Added with the Track AF
+true closure: that closure and the Track AF headlines it cites, weighted-`L²` admissibility
+(#879), the choice-free Tikhonov solver (#883), choice-free spatial `L²(ℝ³)` inversion (#885),
+choice-free cap continuation (#884) and limited-aperture reconstruction (#886), elementary 2D
+constants (#874), 2D data-only reconstruction (#873), abstract, 3D and 2D nonlinear Mandache
+optimality (#870, #875, #876), active non-resonant media (#877) and Sobolev-scaling stability
+exponents (#881).
 -/
 
 @[expose] public section
@@ -65,6 +72,8 @@ open PhysicalDiffractionTomographyMasterClosureV3
   (physical_diffraction_tomography_master_closure_v3)
 open PhysicalDiffractionTomographyMasterClosureV4
   (physical_diffraction_tomography_master_closure_v4)
+open PhysicalDiffractionTomographyTrueClosure
+  (physical_diffraction_tomography_true_closure)
 
 /-- All capstones, stated together. -/
 theorem capstoneSuite :
@@ -133,7 +142,46 @@ theorem capstoneSuite :
     type_of% @NoisyDataOnlyActiveBand3D.noisy_dataOnly_activeBand_3D ∧
     type_of% @LimitedAperture2DUniquenessAndStability.limitedAperture_uniqueness2D_of_isBddc ∧
     type_of% @LimitedAperture2DUniquenessAndStability.integral_norm_sq_sub_le_log_of_arcs ∧
-    type_of% @LimitedApertureBornAndInstability3D.limitedAperture_born_and_instability_3D :=
+    type_of% @LimitedApertureBornAndInstability3D.limitedAperture_born_and_instability_3D ∧
+    type_of% @physical_diffraction_tomography_true_closure ∧
+    type_of% @NoisyReconstructionL2Admissible3D.norm_dataReconL2_sub_fourier_le_omega ∧
+    type_of% @NoisyReconstructionL2Admissible3D.tendsto_dataReconL2_sub_fourier ∧
+    type_of% @NoisyReconstructionChoiceFree3D.exists_norm_dataReconChoiceFree_sub_fourier_le ∧
+    type_of% @NoisyReconstructionChoiceFree3D.tendsto_dataReconChoiceFree_sub_fourier ∧
+    type_of% @SpatialL2ContrastInversion3D.tendsto_spatialReconChoiceFree_sub ∧
+    type_of% @SpatialL2ContrastInversion3D.tendsto_eLpNorm_spatialReconChoiceFree_sub ∧
+    type_of% @ChoiceFreeCapContinuation3D.capContinueChoiceFree_congr ∧
+    type_of% @ChoiceFreeCapContinuation3D.capContinue_capstone ∧
+    type_of% @ChoiceFreeLimitedApertureRecon3D.capSpatialReconChoiceFree_congr ∧
+    type_of% @ChoiceFreeLimitedApertureRecon3D.choiceFree_limitedAperture_capstone ∧
+    type_of% @ElementaryConstants2D.norm_lsResolvent2D_le_elem ∧
+    type_of% @NoisyDualRungeDisc2D.shellM₁2D_le_elem ∧
+    type_of% @NoisyDualRungeDisc2D.shellM₂2D_le_elem ∧
+    type_of% @ElementaryConstants2D.integral_norm_sq_sub_le_log_rate_elementary ∧
+    type_of% @ElementaryConstants2D.integral_norm_sq_sub_le_log_of_arcs_elementary ∧
+    type_of% @NoisyDataReconstruction2D.integral_norm_sq_recon2D_sub_le ∧
+    type_of% @NoisyDataReconstruction2D.integral_norm_sq_recon2DArcs_sub_le ∧
+    type_of% @NoisyDataReconstruction2D.tendsto_reconRate ∧
+    type_of% @MandacheMetricEntropyOptimality.mandache_entropy_log_minimax_lower_bound ∧
+    type_of% @MandacheMetricEntropyOptimality.mandache_entropy_rules_out_every_holder_rate ∧
+    type_of% @NonlinearMandacheOptimality3D.nonlinear_mandache_log_lower_bound_3D ∧
+    type_of% @NonlinearMandacheOptimality3D.nonlinear_no_holder_from_directions_3D ∧
+    type_of% @NonlinearMandacheOptimality3D.nonlinear_no_holder_reconstruction_3D ∧
+    type_of% @MandacheNonlinearOptimality2D.mandache2D_log_lower_bound ∧
+    type_of% @MandacheNonlinearOptimality2D.mandache2D_no_holder ∧
+    type_of% @MandacheNonlinearOptimality2D.mandache2D_arcs_log_lower_bound ∧
+    type_of% @MandacheNonlinearOptimality2D.mandache2D_arcs_no_holder ∧
+    type_of% @MandacheNonlinearOptimality2D.logType_sharp2D ∧
+    type_of% @ActiveNonResonantStabilityRecon3D.noisy_dataOnly_active_3D ∧
+    type_of% @ActiveNonResonantStabilityRecon3D.noisy_dataOnly_active_ball ∧
+    type_of% @ActiveNonResonantStabilityRecon3D.noisy_dataOnly_damped_3D ∧
+    type_of% @SobolevScalingStabilityExponent.integral_weighted_fourier_sub_le_full2D ∧
+    type_of% @SobolevScalingStabilityExponent.integral_weighted_fourier_sub_le_arcs2D ∧
+    type_of% @SobolevScalingStabilityExponent.integral_weighted_fourier_sub_le_full3D ∧
+    type_of% @SobolevScalingStabilityExponent.sobolevLogStabilityBound_full2D ∧
+    type_of% @SobolevScalingStabilityExponent.sobolevLogStabilityBound_arcs2D ∧
+    type_of% @SobolevScalingStabilityExponent.sobolevLogStabilityBound_full3D ∧
+    type_of% @SobolevScalingStabilityExponent.sobolevLogStabilityBound_caps3D :=
   ⟨@PhysicalFarFieldMasterTheorem.physical_master_theorem,
     @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_helmholtz,
     @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_bounded,
@@ -191,7 +239,46 @@ theorem capstoneSuite :
     @NoisyDataOnlyActiveBand3D.noisy_dataOnly_activeBand_3D,
     @LimitedAperture2DUniquenessAndStability.limitedAperture_uniqueness2D_of_isBddc,
     @LimitedAperture2DUniquenessAndStability.integral_norm_sq_sub_le_log_of_arcs,
-    @LimitedApertureBornAndInstability3D.limitedAperture_born_and_instability_3D⟩
+    @LimitedApertureBornAndInstability3D.limitedAperture_born_and_instability_3D,
+    @physical_diffraction_tomography_true_closure,
+    @NoisyReconstructionL2Admissible3D.norm_dataReconL2_sub_fourier_le_omega,
+    @NoisyReconstructionL2Admissible3D.tendsto_dataReconL2_sub_fourier,
+    @NoisyReconstructionChoiceFree3D.exists_norm_dataReconChoiceFree_sub_fourier_le,
+    @NoisyReconstructionChoiceFree3D.tendsto_dataReconChoiceFree_sub_fourier,
+    @SpatialL2ContrastInversion3D.tendsto_spatialReconChoiceFree_sub,
+    @SpatialL2ContrastInversion3D.tendsto_eLpNorm_spatialReconChoiceFree_sub,
+    @ChoiceFreeCapContinuation3D.capContinueChoiceFree_congr,
+    @ChoiceFreeCapContinuation3D.capContinue_capstone,
+    @ChoiceFreeLimitedApertureRecon3D.capSpatialReconChoiceFree_congr,
+    @ChoiceFreeLimitedApertureRecon3D.choiceFree_limitedAperture_capstone,
+    @ElementaryConstants2D.norm_lsResolvent2D_le_elem,
+    @NoisyDualRungeDisc2D.shellM₁2D_le_elem,
+    @NoisyDualRungeDisc2D.shellM₂2D_le_elem,
+    @ElementaryConstants2D.integral_norm_sq_sub_le_log_rate_elementary,
+    @ElementaryConstants2D.integral_norm_sq_sub_le_log_of_arcs_elementary,
+    @NoisyDataReconstruction2D.integral_norm_sq_recon2D_sub_le,
+    @NoisyDataReconstruction2D.integral_norm_sq_recon2DArcs_sub_le,
+    @NoisyDataReconstruction2D.tendsto_reconRate,
+    @MandacheMetricEntropyOptimality.mandache_entropy_log_minimax_lower_bound,
+    @MandacheMetricEntropyOptimality.mandache_entropy_rules_out_every_holder_rate,
+    @NonlinearMandacheOptimality3D.nonlinear_mandache_log_lower_bound_3D,
+    @NonlinearMandacheOptimality3D.nonlinear_no_holder_from_directions_3D,
+    @NonlinearMandacheOptimality3D.nonlinear_no_holder_reconstruction_3D,
+    @MandacheNonlinearOptimality2D.mandache2D_log_lower_bound,
+    @MandacheNonlinearOptimality2D.mandache2D_no_holder,
+    @MandacheNonlinearOptimality2D.mandache2D_arcs_log_lower_bound,
+    @MandacheNonlinearOptimality2D.mandache2D_arcs_no_holder,
+    @MandacheNonlinearOptimality2D.logType_sharp2D,
+    @ActiveNonResonantStabilityRecon3D.noisy_dataOnly_active_3D,
+    @ActiveNonResonantStabilityRecon3D.noisy_dataOnly_active_ball,
+    @ActiveNonResonantStabilityRecon3D.noisy_dataOnly_damped_3D,
+    @SobolevScalingStabilityExponent.integral_weighted_fourier_sub_le_full2D,
+    @SobolevScalingStabilityExponent.integral_weighted_fourier_sub_le_arcs2D,
+    @SobolevScalingStabilityExponent.integral_weighted_fourier_sub_le_full3D,
+    @SobolevScalingStabilityExponent.sobolevLogStabilityBound_full2D,
+    @SobolevScalingStabilityExponent.sobolevLogStabilityBound_arcs2D,
+    @SobolevScalingStabilityExponent.sobolevLogStabilityBound_full3D,
+    @SobolevScalingStabilityExponent.sobolevLogStabilityBound_caps3D⟩
 
 /--
 info: 'MathlibExtTest.Analysis.Scattering.DiffractionTomographyCapstoneSuite.capstoneSuite' depends on axioms: [propext,
@@ -269,6 +356,46 @@ example : True := by
   have _h56 := @LimitedAperture2DUniquenessAndStability.limitedAperture_uniqueness2D_of_isBddc
   have _h57 := @LimitedAperture2DUniquenessAndStability.integral_norm_sq_sub_le_log_of_arcs
   have _h58 := @LimitedApertureBornAndInstability3D.limitedAperture_born_and_instability_3D
+  have _h59 := @physical_diffraction_tomography_true_closure.{0, 0}
+  have _h60 := @NoisyReconstructionL2Admissible3D.norm_dataReconL2_sub_fourier_le_omega
+  have _h61 := @NoisyReconstructionL2Admissible3D.tendsto_dataReconL2_sub_fourier
+  have _h62 := @NoisyReconstructionChoiceFree3D.exists_norm_dataReconChoiceFree_sub_fourier_le
+  have _h63 := @NoisyReconstructionChoiceFree3D.tendsto_dataReconChoiceFree_sub_fourier
+  have _h64 := @SpatialL2ContrastInversion3D.tendsto_spatialReconChoiceFree_sub
+  have _h65 := @SpatialL2ContrastInversion3D.tendsto_eLpNorm_spatialReconChoiceFree_sub
+  have _h66 := @ChoiceFreeCapContinuation3D.capContinueChoiceFree_congr
+  have _h67 := @ChoiceFreeCapContinuation3D.capContinue_capstone
+  have _h68 := @ChoiceFreeLimitedApertureRecon3D.capSpatialReconChoiceFree_congr
+  have _h69 := @ChoiceFreeLimitedApertureRecon3D.choiceFree_limitedAperture_capstone
+  have _h70 := @ElementaryConstants2D.norm_lsResolvent2D_le_elem
+  have _h71 := @NoisyDualRungeDisc2D.shellM₁2D_le_elem
+  have _h72 := @NoisyDualRungeDisc2D.shellM₂2D_le_elem
+  have _h73 := @ElementaryConstants2D.integral_norm_sq_sub_le_log_rate_elementary
+  have _h74 := @ElementaryConstants2D.integral_norm_sq_sub_le_log_of_arcs_elementary
+  have _h75 := @NoisyDataReconstruction2D.integral_norm_sq_recon2D_sub_le
+  have _h76 := @NoisyDataReconstruction2D.integral_norm_sq_recon2DArcs_sub_le
+  have _h77 := @NoisyDataReconstruction2D.tendsto_reconRate
+  have _h78 := @MandacheMetricEntropyOptimality.mandache_entropy_log_minimax_lower_bound.{0, 0}
+  have _h79 :=
+    @MandacheMetricEntropyOptimality.mandache_entropy_rules_out_every_holder_rate.{0, 0}
+  have _h80 := @NonlinearMandacheOptimality3D.nonlinear_mandache_log_lower_bound_3D
+  have _h81 := @NonlinearMandacheOptimality3D.nonlinear_no_holder_from_directions_3D
+  have _h82 := @NonlinearMandacheOptimality3D.nonlinear_no_holder_reconstruction_3D
+  have _h83 := @MandacheNonlinearOptimality2D.mandache2D_log_lower_bound
+  have _h84 := @MandacheNonlinearOptimality2D.mandache2D_no_holder
+  have _h85 := @MandacheNonlinearOptimality2D.mandache2D_arcs_log_lower_bound
+  have _h86 := @MandacheNonlinearOptimality2D.mandache2D_arcs_no_holder
+  have _h87 := @MandacheNonlinearOptimality2D.logType_sharp2D
+  have _h88 := @ActiveNonResonantStabilityRecon3D.noisy_dataOnly_active_3D
+  have _h89 := @ActiveNonResonantStabilityRecon3D.noisy_dataOnly_active_ball
+  have _h90 := @ActiveNonResonantStabilityRecon3D.noisy_dataOnly_damped_3D
+  have _h91 := @SobolevScalingStabilityExponent.integral_weighted_fourier_sub_le_full2D
+  have _h92 := @SobolevScalingStabilityExponent.integral_weighted_fourier_sub_le_arcs2D
+  have _h93 := @SobolevScalingStabilityExponent.integral_weighted_fourier_sub_le_full3D
+  have _h94 := @SobolevScalingStabilityExponent.sobolevLogStabilityBound_full2D
+  have _h95 := @SobolevScalingStabilityExponent.sobolevLogStabilityBound_arcs2D
+  have _h96 := @SobolevScalingStabilityExponent.sobolevLogStabilityBound_full3D
+  have _h97 := @SobolevScalingStabilityExponent.sobolevLogStabilityBound_caps3D
   trivial
 
 /-! ### Control: the probe fires on the deprecated `hnorm` master theorem -/
