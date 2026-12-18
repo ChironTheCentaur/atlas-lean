@@ -40,11 +40,11 @@ theorem sum3_perm (H : ι → ι → ι → ℝ) {σ : Fin 3 × Fin 3 × Fin 3} 
   · rfl
   · exact (sum3_swap23 H).symm
   · exact (sum3_swap12 H).symm
-  · show sum3 (fun i j l => H j l i) = _
+  · change sum3 (fun i j l => H j l i) = _
     rw [sum3_swap12 (fun i j l => H j l i), sum3_swap23 (fun i j l => H i l j)]
-  · show sum3 (fun i j l => H l i j) = _
+  · change sum3 (fun i j l => H l i j) = _
     rw [sum3_swap23 (fun i j l => H l i j), sum3_swap12 (fun i j l => H j i l)]
-  · show sum3 (fun i j l => H l j i) = _
+  · change sum3 (fun i j l => H l j i) = _
     rw [sum3_swap12 (fun i j l => H l j i), sum3_swap23 (fun i j l => H l i j),
       sum3_swap12 (fun i j l => H j i l)]
 

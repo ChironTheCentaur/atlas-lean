@@ -138,8 +138,7 @@ theorem pt_weight (a b r s : C) (g : C → C → ℝ) :
       simp only [ind, h2, h3, and_self, ↓reduceIte]; ring
     · by_cases h2 : b = r ∧ a = s
       · obtain ⟨rfl, rfl⟩ := h2
-        have h3 : ¬ (a = b ∧ b = a) := fun e => hrs e.2
-        simp only [ind, h1, h3, and_self, ↓reduceIte]; ring
+        simp only [ind, h1, and_self, ↓reduceIte]; ring
       · have h3 : ¬ (a = s ∧ b = r) := fun e => h2 ⟨e.2, e.1⟩
         simp only [ind, h1, h2, h3, ↓reduceIte]; ring
 

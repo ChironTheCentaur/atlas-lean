@@ -95,7 +95,8 @@ theorem sum_idxA_eA {D : C → ℤ} {k : ℕ} (g : D4Packing.Engine.IdxA C D k �
 /-! ## The parts of `Υ` -/
 
 /-- The weight `ω_α` at a mark `a` of class `r`: `1 − a/ū_r` for `α = 0`, `a` for `α = 1`. -/
-noncomputable def om (S : System C ι) (α : Fin 2) (r : C) (a : ℝ) : ℝ := if α = 0 then 1 - a / S.h r else a
+noncomputable def om (S : System C ι) (α : Fin 2) (r : C) (a : ℝ) : ℝ :=
+  if α = 0 then 1 - a / S.h r else a
 
 
 namespace FormData
@@ -104,7 +105,8 @@ variable (fd : FormData C) (S : System C ι)
 
 /-- The one-point part of `Υ` at a point of class `r` with mark `a`. -/
 noncomputable def G1 (r : C) (a : ℝ) : ℝ :=
-  ∑ k ∈ range fd.K, (a * fd.Q (k + 1) (r, true) (r, true) + (1 - a) * fd.Q (k + 1) (r, false) (r, false))
+  ∑ k ∈ range fd.K, (a * fd.Q (k + 1) (r, true) (r, true)
+      + (1 - a) * fd.Q (k + 1) (r, false) (r, false))
   + ∑ α : Fin 2, ∑ k ∈ range (fd.nr α r),
       if k = 0 then om S α r a * fd.F α r 0 none none else 0
 
