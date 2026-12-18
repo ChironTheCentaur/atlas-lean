@@ -595,6 +595,102 @@ lemma zs_part (P : RowPQ) (Z : PZ) (C : SC) (E : RowEnc) (hf : RowFits P Z C E) 
   push_cast
   ring
 
+/-! #### The metric and the constant terms -/
+
+lemma o_const (c : ℤ) : vecMulVec (vQ [(0, 1)]) (vQ [(0, c)]) = (c : ℚ) • vecMulVec e0 e0 := by
+  simp only [vQ_cons, vQ_nil, add_zero, kQ_e0, Int.cast_one, one_smul, vecMulVec_smul]
+
+lemma o_tg (K : ℕ) : vecMulVec (vQ (tgSV 1)) (vQ [(0, -(K : ℤ))]) =
+    -(K : ℚ) • vecMulVec (TG (yL Bst)) e0 := by
+  simp only [vQ_tg, vQ_cons, vQ_nil, add_zero, kQ_e0, Int.cast_one, one_smul, vecMulVec_smul]
+  push_cast; rfl
+
+lemma o_al (c : ℤ) : ((List.range 24).map fun r => vecMulVec (vQ [(67 + r, 1)])
+    (vQ [(67 + r, c)])).sum = (c : ℚ) • ∑ r, vecMulVec (alV r) (alV r) := by
+  rw [listRange_sum_fin, smul_sum]
+  refine sum_congr rfl fun r _ => ?_
+  simp only [vQ_cons, vQ_nil, add_zero, kQ_al, Int.cast_one, one_smul, vecMulVec_smul]
+
+lemma sum_range_three_mul {M : Type*} [AddCommMonoid M] (n : ℕ) (f : ℕ → M) :
+    ∑ k ∈ range (3 * n), f k = ∑ j ∈ range n, (f (3 * j) + f (3 * j + 1) + f (3 * j + 2)) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [show 3 * (n + 1) = 3 * n + 1 + 1 + 1 by ring, sum_range_succ, sum_range_succ,
+      sum_range_succ, ih, sum_range_succ]
+    simp only [add_assoc]
+
+lemma o_cv (c : ℤ) : ((List.range 72).map fun k => vecMulVec (vQ [(367 + k, 1)])
+    (vQ [(367 + k, c)])).sum = (4 * c : ℚ) • ∑ r, ∑ a, vecMulVec (cV Bst r a) (cV Bst r a) := by
+  rw [listRange_sum, show 72 = 3 * 24 by rfl, sum_range_three_mul, ← Fin.sum_univ_eq_sum_range,
+    smul_sum]
+  refine sum_congr rfl fun r _ => ?_
+  rw [Fin.sum_univ_three]
+  have h := kQ_cv r
+  have h0 := h 0; have h1 := h 1; have h2 := h 2
+  simp only [Fin.val_zero, Fin.val_one, Fin.val_two, add_zero] at h0 h1 h2
+  simp only [vQ_cons, vQ_nil, add_zero, Int.cast_one, ← add_assoc, h0, h1, h2,
+    smul_add, vecMulVec_smul, smul_vecMulVec, smul_smul]
+  rw [show (c : ℚ) * 2 * (1 * 2) = 4 * c by ring]
+
+lemma kQ_apply (k : ℕ) (hk : k < 367) (a : Ix) : kQ k a = if ixToNat a = k then 1 else 0 := by
+  simp only [kQ, keyV_coord k _ hk]; split_ifs <;> simp
+
+lemma ixToNat_inj {a b : Ix} (h : ixToNat a = ixToNat b) : a = b := by
+  rw [← ixOfNat_ixToNat a, h, ixOfNat_ixToNat]
+
+lemma o_pairs (c : ℤ) : ((List.range 276).map fun p => vecMulVec (vQ [(91 + p, 1)])
+    (vQ [(91 + p, c)])).sum =
+    (c : ℚ) • ∑ i, ∑ j, if i < j then vecMulVec (xV i j) (xV i j) else 0 := by
+  ext a b
+  rw [listRange_sum, Matrix.sum_apply, Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul]
+  have hL : ∀ p ∈ range 276, vecMulVec (vQ [(91 + p, 1)]) (vQ [(91 + p, c)]) a b =
+      (c : ℚ) * ((if ixToNat a = 91 + p then 1 else 0) * (if ixToNat b = 91 + p then 1 else 0)) :=
+    fun p hp => by
+      have hp' : 91 + p < 367 := by have := mem_range.1 hp; omega
+      simp only [vQ_cons, vQ_nil, add_zero, vecMulVec_apply, Pi.smul_apply,
+        smul_eq_mul, kQ_apply _ hp', Int.cast_one, one_mul]
+      ring
+  rw [sum_congr rfl hL, ← mul_sum]
+  congr 1
+  simp only [Matrix.sum_apply]
+  have nonpair : ∀ a : Ix, ixToNat a < 91 → (∀ i j : Fin 24, ∀ h : i < j,
+      a ≠ some (.inr (.inr ⟨(i, j), h⟩))) →
+      ∑ p ∈ range 276, (if ixToNat a = 91 + p then (1 : ℚ) else 0) *
+        (if ixToNat b = 91 + p then 1 else 0) =
+      ∑ i, ∑ j, if i < j then vecMulVec (xV i j) (xV i j) a b else 0 := by
+    intro a ha hne
+    rw [sum_eq_zero fun p _ => by rw [ite_eq_right (by omega), zero_mul]]
+    refine (sum_eq_zero fun i _ => sum_eq_zero fun j _ => ?_).symm
+    split_ifs with h
+    · simp only [vecMulVec_apply, xV, h, dite_true]
+      rw [Pi.single_eq_of_ne (hne i j h), zero_mul]
+    · rfl
+  rcases a with _ | (f | (r | ⟨⟨i0, j0⟩, h0⟩))
+  · exact nonpair _ (by simp [ixToNat]) fun i j h => by simp
+  · exact nonpair _ (by simp only [ixToNat]; omega) fun i j h => by simp
+  · exact nonpair _ (by simp only [ixToNat]; omega) fun i j h => by simp
+  · set A : Ix := some (Sum.inr (Sum.inr ⟨(i0, j0), h0⟩)) with hA
+    have hAn : ixToNat A = 91 + pairIdx i0 j0 := rfl
+    have hlt : pairIdx i0 j0 < 276 := by have := ixToNat_lt A; omega
+    rw [sum_eq_single (pairIdx i0 j0)
+      (fun p _ hp => by rw [hAn, ite_eq_right (by omega), zero_mul])
+      (fun h => absurd (mem_range.2 hlt) h), hAn, ite_eq_left rfl, one_mul]
+    rw [sum_eq_single i0 (fun i _ hi => sum_eq_zero fun j _ => ?_) (by simp),
+      sum_eq_single j0 (fun j _ hj => ?_) (by simp), ite_eq_left h0]
+    · simp only [vecMulVec_apply, xV, h0, dite_true, Pi.single_apply, hA, ite_true, one_mul]
+      by_cases hb : b = A
+      · rw [ite_eq_left hb, ite_eq_left (by rw [hb, hAn])]
+      · rw [ite_eq_right hb, ite_eq_right (fun h' => hb (ixToNat_inj (h'.trans hAn.symm)))]
+    · split_ifs with h
+      · simp only [vecMulVec_apply, xV, h, dite_true, Pi.single_apply, hA]
+        rw [ite_eq_right (by simp; omega), zero_mul]
+      · rfl
+    · split_ifs with h
+      · simp only [vecMulVec_apply, xV, h, dite_true, Pi.single_apply, hA]
+        rw [ite_eq_right (by simp; omega), zero_mul]
+      · rfl
+
 end FastEng
 
 end SpherePackingDimensionFour.Capture
