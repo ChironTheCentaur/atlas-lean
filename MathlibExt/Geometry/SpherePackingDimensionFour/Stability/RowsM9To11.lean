@@ -14,6 +14,7 @@ module
 
 public import Mathlib
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.Checks
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.FirstFamily
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.Cases
 
 @[expose] public section
