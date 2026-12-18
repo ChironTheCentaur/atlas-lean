@@ -1,0 +1,60 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+
+module
+
+public import MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.FastData
+
+/-! Level 12 of the search (generated from `level_12.npz` by BB5c R3 `gen_r3.py`). -/
+
+@[expose] public section
+
+namespace MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C18
+
+open MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch
+
+def U12_b0 : List ℕ := [
+  0x10eeb825baa82f0f9e9a5b8e8ef03a9ba42a8be123aa0ac2bbba1001eaa400aba10a00a04,
+  0x12887fac238fa9269ba2d82ba8729ea38c2ea6893ab822cabbbbb01ebea41feaa10aaaa05,
+  0x16227fbc08aaa16bbe89da09a2f098a8a5a6238f623a83c89bb8321b868c1ae8210a2a804,
+  0x12a82aac2f83a92a86aac3b82a96e826bc3e86e96e883bc2886e928b87ac0e82a90aa8005,
+  0x10aa7fa4aa2aab0b83aa4a86aab1b82aa4e821bb6e9a0fc29a1a929ae1ac1ba0a90aaa004,
+  0x10a2ffa4a2aaab3883aada3821f2ee8a2c06aa89683a39c29a68929a9e2c1b8a290aa2804,
+  0x1282aaadbab82f6ae823c6be8696ee8afc03aaa906abb8428ee812887bac082ea90a82804,
+  0x12a82aac2f83a92a86aac3b82a96e826bc3e86e96e883bca886eb28b87ac0e82a90aa8004,
+  0x12a82aac2bb8292ee82ac783aa9286a3ec3e86e96e8b83da8e86f2883fac086aa90aa8004,
+  0x12a87faca3b82b0f83aa4a86a8b6e823bc3e87a96e9a1bc2be0e9298e7ac19a2a90aa8204,
+  0x10af8ba4aa8eab2be02ac06faa9382ba8c7e9b992e81e6ca8a26b02e6fa41a6aa10aa8084,
+  0x127fa7ad9e8ba72ba6b8ca8abeb06e9ea43a9ba16a089bd8222ef03bba841eaa010aa0284,
+  0x12a1e7acaa06ab0ee82a5ba822f0fe83a5be98ef0a99ba4a80beb23e1eac1a0aa10aa0084,
+  0x102aeba42baea17eaaabcbe80bb3e80bac07aef903baf846aaa812ae86ec1a87a90a82a84,
+  0x13fa87ac1aaa390bba984eea9eb0788ae4382ba16822fbc203be921aa02c98a8030a02804,
+  0x1282aaacf889ab3a2626c3be8792fa88ac18aa696228b9c88a7e3209e88c8e2a230a82804,
+  0x11a2a7a4e9f9bb09e2ae42a8a297ee283cba2fbb200fbac0062e16989a1c9ea00b0aaa004,
+  0x12a639aca822ab21ae2acf802237e2987ca881fb3a0a9ac038839683889c9a0a0b0aa0204,
+  0x12e2b9ac8aa2ab6a0e39dfa282f2e88aec802a6b1a0a385a3889f683a0bc9a280b0a82204,
+  0x11ba27a4ee99bb0e82ae5a28baf61a0fbda002876e2823da2638f69889bc9ea00b0aa0a04,
+  0x16788fbc2a22a13ebe9ac8389bb382038da1a89f08a2a25e29e0f23b886c9aa6830a02a84,
+  0x12a22aacb8e22b1e8a8a4a98a7b23e89ada022a7788e0bc888f9b20a980c28a8a10a22024,
+  0x1288aaaca3e2ab2a9822d87ba8f2a6828dfe8e8f21ae6ec809e6328a3e0c2a6b890aa0824,
+  0x12bf81ac0fae291bba285eea3bf02e9ee43a9fa16a82ebc0a3ae90a6ba84b80aab0aa02a5,
+  0x13bbba0dbbba1f0a0faa4a1bbeb0e1aaa5a1be0f0aaa1a4abee0b0aba0a4a1feab00aaaa4,
+  0x16ee0abdba0aaf0ea1ba5aa1aef1ba1ba5ba00bf0fa0aa5baa1ef0aa0ba4abe1eb0aa0aa5,
+  0x12be0eaca0aaab0ee0aa5ba0b8f0fa19a5ba02ef0a03ba4a0a1eb01a0aa40aa0012aa000c,
+  0x12a838ac9b9e2b63a229ce9e8e36a282fc6827a968888fda1e62f206e82c0828812a8200c,
+  0x129e2eaca69e2b39e682ca78b9b29a3e2de2838f39a9e6ca2e79b29f8a2c08a3892a28a0c,
+  0x10b8eea4b9baab3a1e2adfe09ff0aa00e4bfae6b0e3a6a5a2f8ef09b8fa48a260b2a82a0c,
+  0x102eeaa43baaa10befaa5fea0ef0e63ae5a62fef189bfa588aa1f02bbe048b80a32a8a08c,
+  0x12f86aace2f82b1ee69e4ea699b2b823ec1ba2a91ebfa84a8e1fb289e3ac28a6a92a0a82c]
+def UB12_c0 : List (List (M12 × Bool)) := [
+  decodeBlock 12 U12_b0]
+def UBC12 : List (List (List (M12 × Bool))) := [
+  UB12_c0]
+def UB12 : List (List (M12 × Bool)) := UBC12.flatten
+
+end MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C18

@@ -4,7 +4,7 @@
 Usage: python3 -I mkmods_r3.py GENDIR TAG E0NUM E0DEN CERTDIR ROOTDIR MODPREFIX
   GENDIR/TAG_L{kk}_{U,par,lag}.txt, _meta.json for kk = 2..12 (gen_r3.py), CERTDIR/final.npz and
   CERTDIR/TAG_classes.bin; ROOTDIR/MODPREFIX/ receives the modules, e.g.
-  ROOTDIR = repo, MODPREFIX = MathlibExtTest/Geometry/SpherePackingDimensionFour/RoundingSearch/C18.
+  ROOTDIR = repo, MODPREFIX = MathlibExt/Geometry/SpherePackingDimensionFour/RoundingSearch/C18.
 Environment: R3_MAXBITS (candidate bits per slice theorem, default 800), R3_MODBITS (candidate
 bits per parent module, default 40000), R3_LAGB (blocks per Lagrangian module, default 2),
 R3_LAGPIECE (certificate bits per Lagrangian piece theorem, default 6000). A parent that gen_r3.py

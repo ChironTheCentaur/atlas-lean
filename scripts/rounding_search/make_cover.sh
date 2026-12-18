@@ -6,9 +6,13 @@
 # Run from the repository root. Needs python3 with numpy. WORKERS > 0 builds with runmods_r3.py.
 set -euo pipefail
 TAG=$1; CERT=$2; WORKERS=${3:-0}
-case $TAG in c18) EN=18; ED=100; UP=C18;; c26) EN=13; ED=50; UP=C26;; *) echo "TAG?"; exit 2;; esac
+case $TAG in
+  c18) EN=18; ED=100; UP=C18; LIB=MathlibExt;;
+  c26) EN=13; ED=50; UP=C26; LIB=MathlibExtTest;;
+  *) echo "TAG?"; exit 2;;
+esac
 HERE=$(cd "$(dirname "$0")" && pwd)
-MP=MathlibExtTest/Geometry/SpherePackingDimensionFour/RoundingSearch/$UP
+MP=$LIB/Geometry/SpherePackingDimensionFour/RoundingSearch/$UP
 GEN=$(mktemp -d)
 for k in 2 3 4 5 6 7 8 9 10 11 12; do
   python3 -I "$HERE/gen_r3.py" "$CERT" $EN $ED $k "$GEN" ${TAG}_L$(printf %02d $k) | tail -c 300

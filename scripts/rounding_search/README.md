@@ -19,3 +19,8 @@ Measured: c18 is 99 modules (7.4 MB source, about 0.4 GB build output), about 7 
 about 5 GB per worker. c26 is 692 modules (106 MB source); expect about 80 CPU-hours and about 6 GB
 of build output. The c26 modules are not committed (CI would build them); generate them with
 `make_cover.sh`.
+
+The c18 modules live in the library, at
+`MathlibExt/Geometry/SpherePackingDimensionFour/RoundingSearch/C18` (moved there from
+`MathlibExtTest` so that the Jaswal bridge in `WantedExt` can use `C18.cover`); `make_cover.sh c18`
+writes them there. The c26 modules go to the `MathlibExtTest` path.
