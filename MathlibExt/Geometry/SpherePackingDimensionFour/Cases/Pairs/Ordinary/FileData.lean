@@ -36,6 +36,11 @@ namespace D4Packing.CasePairs.Ordinary
 open Finset D4Packing.MarkedBridge D4Packing.Marked
 open scoped Classical
 
+/-- An integer from its sign and its base-`2²⁵⁶` digits, most significant first. -/
+def zc (neg : Bool) (l : List ℕ) : ℤ :=
+  let v : ℤ := (l.foldl (fun acc d => acc * 2 ^ 256 + d) 0 : ℕ)
+  if neg then -v else v
+
 /-- The tables of a deposit file with `c` classes. -/
 structure FileTab (c : ℕ) where
   /-- The class sizes. -/
@@ -196,6 +201,30 @@ theorem spec {ι : Type} [Fintype ι] (S : System (Fin c) ι) (ubar : Fin c → 
       List.map_congr_left fun t _ => T.flow_ind hok t p y a b
     rw [this, sum_flow]
     rfl
+
+/-- **The chart conditions of a pair row of the file** on the statement's box `[0, ū]²`, from the
+kernel checks `rowZOK` and `chartsOK` (on the file's box `[0, H/E]²`, `ū ≤ H/E`). -/
+theorem pairCharts {ι : Type} [Fintype ι] (S : System (Fin c) ι) (ubar : Fin c → ℚ)
+    (hh : ∀ r, S.h r = ubar r) (hn : ∀ r, ncl S.cls r = T.n.getD r 0)
+    (hok : T.flowKeysOK = true) (p : Fin c × Fin c) {q N : ℕ} {Lz : ℤ}
+    (hz : rowZOK T.fd (T.rowData ubar p) p.1 p.2 q N) {Bb W1 W2 H1 H2 E : ℤ} {cv : ChartCovers}
+    (hc : chartsOK (rowZ T.fd (T.rowData ubar p) p.1 p.2 q Lz) N Bb W1 W2 H1 H2 E cv = true)
+    (hu1 : 0 ≤ ubar p.1 ∧ ubar p.1 ≤ (H1 : ℚ) / E) (hu2 : 0 ≤ ubar p.2 ∧ ubar p.2 ≤ (H2 : ℚ) / E) :
+    Charts.PairCharts (S.h p.1) (S.h p.2) ((Bb : ℝ) / E) ((W1 : ℝ) / E) ((W2 : ℝ) / E)
+      ((Lz : ℝ) / q) (rowP S T.fd T.md p) := by
+  have hR := rowP_eq T.fd S T.md p (T.spec S ubar hh hn hok p)
+  have H := pairCharts_of (rowEnc_of T.fd (T.rowData ubar p) p.1 p.2 Lz hz) (rowP S T.fd T.md p)
+    (fun y a b => by rw [hR]; ring) hc
+  have cast : ∀ (x : ℚ) (H : ℤ), (0 ≤ x ∧ x ≤ (H : ℚ) / E) → 0 ≤ (x : ℝ) ∧ (x : ℝ) ≤ (H : ℝ) / E :=
+    fun x H h => ⟨by exact_mod_cast h.1, by
+      have h2 : ((x : ℚ) : ℝ) ≤ (((H : ℚ) / E : ℚ) : ℝ) := Rat.cast_le.mpr h.2
+      simpa using h2⟩
+  rw [hh, hh]
+  exact pairCharts_mono (fun y => QPoly.ev (rowA T.fd (T.rowData ubar p) p.1 p.2) y)
+    (fun y => QPoly.ev (rowB1 T.fd (T.rowData ubar p) p.1 p.2) y)
+    (fun y => QPoly.ev (rowB2 T.fd (T.rowData ubar p) p.1 p.2) y)
+    (fun y a b => by rw [hR]; ring) H (cast _ _ hu1).1 (cast _ _ hu2).1
+    (cast _ _ hu1).2 (cast _ _ hu2).2
 
 end FileTab
 

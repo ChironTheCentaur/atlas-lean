@@ -47,6 +47,7 @@ structure PairRowZ where
   q : ℤ
   /-- Numerator of the bound. -/
   Lz : ℤ
+deriving DecidableEq
 
 /-- `E dᴺ q (L − R)` on a chart `y = u/d`, `a = u_a/E`, `b = u_b/E`, as an integer polynomial. -/
 def chartQ (P : PairRowZ) (u : List ℤ) (d : ℤ) (N : ℕ) (E : ℤ) (ua ub : List ℤ) : List ℤ :=
