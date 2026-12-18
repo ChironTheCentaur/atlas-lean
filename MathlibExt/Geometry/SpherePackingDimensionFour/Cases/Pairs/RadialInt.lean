@@ -160,7 +160,7 @@ theorem ev_blockT {r l : Fin 2} {k : ℕ} (hk : k ≤ 11) (hq : 0 < D.q) (ξ ξ'
     Matrix.tail_cons, ev_shp, ev_Ulist, Int.cast_mul, Int.cast_neg, cast_lcm_div hk]
   simp only [RadData.cert, Zk, alphaV, dotProduct, mulVec, Fintype.sum_prod_type, Fin.sum_univ_two,
     Matrix.submatrix_apply, Matrix.of_apply, idx1, Nat.add_sub_cancel]
-  fin_cases r <;> fin_cases l <;> simp [Fin.sum_univ_three] <;> rw [e] <;> field_simp <;> ring
+  fin_cases r <;> fin_cases l <;> simp [Fin.sum_univ_three, e] <;> field_simp <;> ring
 
 /-- The `M₀` part of the pair row. -/
 theorem ev_m0T {r l : Fin 2} (hq : 0 < D.q) (ξ ξ' x : ℝ) :
@@ -209,7 +209,8 @@ def hP (lo w : List ℤ) (r : ℕ) : List ℤ := [lo.getD r 0, w.getD r 0]
 
 /-- `10¹² (h² + h'² − 1 − 2hh'x)` with `10⁶ h = lo_r + w_r ξ`, `10⁶ h' = lo_l + w_l ξ'`. -/
 def sepT (lo w : List ℤ) (r l : ℕ) : List Term :=
-  [(1, IPoly.mul (hP lo w r) (hP lo w r), [1], [1]), (1, [1], IPoly.mul (hP lo w l) (hP lo w l), [1]),
+  [(1, IPoly.mul (hP lo w r) (hP lo w r), [1], [1]),
+    (1, [1], IPoly.mul (hP lo w l) (hP lo w l), [1]),
     (-1000000000000, [1], [1], [1]), (-2, hP lo w r, hP lo w l, [0, 1])]
 
 theorem ev_sepT (lo w : List ℤ) (r l : ℕ) (ξ ξ' x : ℝ) :
@@ -272,7 +273,8 @@ theorem ev_oneM0 {r : Fin 2} (hq : 0 < D.q) (ξ : ℝ) :
       (((List.range 2).flatMap fun a => (List.range 2).map fun b => (a, b)).foldr
         (fun p acc => IPoly.add (IPoly.smul (gm D.M0 (1 + 2 * r + p.1) (1 + 2 * r + p.2))
           (IPoly.mul (shp r (p.1 + 1)) (shp r (p.2 + 1)))) acc) [])) ξ =
-      D.q * (2 * (eV 2 ⬝ᵥ (D.cert.M0 *ᵥ betaV 2 r ξ)) + betaV 2 r ξ ⬝ᵥ (D.cert.M0 *ᵥ betaV 2 r ξ)) := by
+      D.q * (2 * (eV 2 ⬝ᵥ (D.cert.M0 *ᵥ betaV 2 r ξ)) +
+        betaV 2 r ξ ⬝ᵥ (D.cert.M0 *ᵥ betaV 2 r ξ)) := by
   have hqR : (D.q : ℝ) ≠ 0 := by exact_mod_cast hq.ne'
   rw [IPoly.ev_add, IPoly.ev_add, ev_foldr_add]
   simp only [range_two, List.flatMap_cons, List.flatMap_nil, List.map_cons, List.map_nil,
@@ -283,7 +285,8 @@ theorem ev_oneM0 {r : Fin 2} (hq : 0 < D.q) (ξ : ℝ) :
   fin_cases r <;> simp <;> field_simp <;> ring
 
 theorem ev_oneE {C : RadClasses} {r : Fin 2} (hq : 0 < D.q) (i : ℕ) (ξ : ℝ) :
-    IPoly.ev (oneE D C.n0 C.n1 r) ξ = D.q * (rowD C D.cert (fun _ => 0) r i ξ + D.cert.bstar i) := by
+    IPoly.ev (oneE D C.n0 C.n1 r) ξ =
+      D.q * (rowD C D.cert (fun _ => 0) r i ξ + D.cert.bstar i) := by
   have hqR : (D.q : ℝ) ≠ 0 := by exact_mod_cast hq.ne'
   rw [oneE, IPoly.ev_add, IPoly.ev_add, ev_oneM0 D hq, ev_oneK D hq, IPoly.ev_add,
     IPoly.ev_smul, IPoly.ev_smul]
@@ -303,7 +306,8 @@ def qP (n0 n1 r i : ℕ) (Pp : List ℤ) (Dp : ℕ) : List ℤ :=
 with `K` replaced by `0` and by `Pp/Dp` give `R_r(ξ) ≤ 0`. -/
 theorem rowD_nonpos {C : RadClasses} {r : Fin 2} (hq : 0 < D.q) (i : ℕ) {Pp : List ℤ} {Dp : ℕ}
     (hDp : 0 < Dp) {a : Axis} {K : ℝ → ℝ} {ξ : ℝ}
-    (h0 : D4Packing.Reduction.oneOK (q0 D C.n0 C.n1 r i) a = true) (hP : D4Packing.Reduction.oneOK (qP D C.n0 C.n1 r i Pp Dp) a = true)
+    (h0 : D4Packing.Reduction.oneOK (q0 D C.n0 C.n1 r i) a = true)
+    (hP : D4Packing.Reduction.oneOK (qP D C.n0 C.n1 r i Pp Dp) a = true)
     (hξ : ξ ∈ Set.Icc a.lo a.hi) (hK : K (2 * C.hOf r ξ) = max 0 (IPoly.ev Pp ξ / Dp)) :
     rowD C D.cert K r i ξ ≤ 0 := by
   have hqR : (0 : ℝ) < D.q := by exact_mod_cast hq
