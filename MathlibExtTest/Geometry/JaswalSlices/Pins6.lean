@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-public import MathlibExt.Geometry.JaswalSlices.PoleVb
+public import MathlibExt.Geometry.JaswalSlices.PoleFiles
 
 /-!
 # Statement pins of the BB4-R6 results (`vb`)
@@ -45,5 +45,13 @@ example (h2 : eps2 ProgText.progRaw.toProg Top.cert ≤ Top.eps2B)
     (h3 : eps3 ProgText.progRaw.toProg Top.cert ≤ Top.eps3B)
     (h4 : eps4 ProgText.progRaw.toProg Top.cert ≤ Top.eps4B) :
     SliceFileCoeff ProgText.fileText Top.fileText (154 / 5) 150 := pole_top_vb h2 h3 h4
+
+example (h2 : eps2 ProgText.progRaw.toProg Lo.cert ≤ Lo.eps2B)
+    (h3 : eps3 ProgText.progRaw.toProg Lo.cert ≤ Lo.eps3B)
+    (h4 : eps4 ProgText.progRaw.toProg Lo.cert ≤ Lo.eps4B) :
+    SliceFileCoeff fileProg fileCertLo (17 / 5) 2 := pole_files_lo h2 h3 h4
+example : fileProg = ProgText.fileText := rfl
+example : fileCertHi = Hi.fileText := rfl
+example : fileCertTop = Top.fileText := rfl
 
 end MathlibExtTest.Geometry.JaswalSlices.Pins6
