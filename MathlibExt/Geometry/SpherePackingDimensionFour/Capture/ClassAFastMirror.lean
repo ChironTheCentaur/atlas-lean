@@ -723,6 +723,95 @@ lemma uu4_eq (i j : Fin 24) : (uu4N i j : ℚ) = 4 * uuQ i j := by
   rw [show uu4N i j = uu4 i j from uuN_spec i j]
   simp only [uu4, uuQ, Fin.sum_univ_four]; push_cast; ring
 
+lemma o_lk (C : SC) (E : RowEnc) (hK : (C.K : ℚ) = 16 * C.qL * E.dL) (hdL : (E.dL : ℚ) ≠ 0) :
+    ((E.lk.flatMap fun l => let i := l.1 % 24; let j := l.2.1 % 24; let z := zzI l.2.2 * C.qL
+      if i = j then
+        ([(67 + i, 1)], [(0, -(16 * z)), (67 + i, 4 * z)]) ::
+          (List.range 3).map fun a => ([(367 + 3 * i + a, 1)], [(367 + 3 * i + a, 4 * z)])
+      else
+        [([(xPosN i j, 1)], [(0, -(16 * z))]), ([(67 + j, 1)], utauSV (-z) j i),
+          ([(67 + i, 1)], utauSV (-z) i j ++ [(67 + j, z * uu4N i j)])] ++
+        (List.range 3).map fun a => ([(367 + 3 * i + a, 1)],
+          (List.range 3).map fun b => (367 + 3 * j + b, z * ff4N i a j b))).map
+        fun g => vecMulVec (vQ g.1) (vQ g.2)).sum =
+    -(C.K : ℚ) • (E.dec.toD.links.map fun l => l.2.2 • linkM Bst l.1 l.2.1).sum := by
+  simp only [RowEnc.dec, RowDataG.toD, lsum_flatMap, List.map_map, Function.comp_def, lsum_smul]
+  refine congrArg List.sum (List.map_congr_left fun l _ => ?_)
+  have hz : (C.K : ℚ) * mkQ l.2.2 E.dL = 16 * ((zzI l.2.2 * C.qL : ℤ) : ℚ) := by
+    simp only [mkQ, hK]; push_cast; field_simp
+  rw [smul_smul, neg_mul, hz]
+  have ai : kQ (67 + l.1 % 24) = alV (fin24 l.1) := kQ_al (fin24 l.1)
+  have aj : kQ (67 + l.2.1 % 24) = alV (fin24 l.2.1) := kQ_al (fin24 l.2.1)
+  have ci : ∀ a : Fin 3, kQ (367 + 3 * (l.1 % 24) + (a : ℕ)) = (2 : ℚ) • cV Bst (fin24 l.1) a :=
+    kQ_cv (fin24 l.1)
+  have cj : ∀ a : Fin 3, kQ (367 + 3 * (l.2.1 % 24) + (a : ℕ)) =
+      (2 : ℚ) • cV Bst (fin24 l.2.1) a := kQ_cv (fin24 l.2.1)
+  set z : ℤ := zzI l.2.2 * C.qL with hzd
+  by_cases h : l.1 % 24 = l.2.1 % 24
+  · have hF : fin24 l.1 = fin24 l.2.1 := Fin.ext h
+    simp only [h, ↓reduceIte, linkM, hF, List.map_cons, List.sum_cons, listRange_sum_fin,
+      List.map_map, Function.comp_def,
+      Fin.sum_univ_three, vQ_cons, vQ_nil, add_zero, aj, cj, kQ_e0, Int.cast_one, one_smul]
+    ext a b
+    simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.sub_apply, vecMulVec_apply,
+      smul_eq_mul, Pi.add_apply, Pi.smul_apply]
+    push_cast
+    ring
+  · have hF : fin24 l.1 ≠ fin24 l.2.1 := fun e => h (congrArg Fin.val e)
+    have u1 : vQ (utauSV (-z) (l.2.1 % 24) (l.1 % 24)) =
+        (8 * (-z : ℤ) : ℚ) • utauG (yL Bst) (fin24 l.2.1) (fin24 l.1) :=
+      vQ_utau (-z) (fin24 l.2.1) (fin24 l.1)
+    have u2 : vQ (utauSV (-z) (l.1 % 24) (l.2.1 % 24)) =
+        (8 * (-z : ℤ) : ℚ) • utauG (yL Bst) (fin24 l.1) (fin24 l.2.1) :=
+      vQ_utau (-z) (fin24 l.1) (fin24 l.2.1)
+    have xx : kQ (xPosN (l.1 % 24) (l.2.1 % 24)) = XvG (yL Bst) (fin24 l.1) (fin24 l.2.1) :=
+      kQ_xPos (fin24 l.1) (fin24 l.2.1)
+    have uu : (uu4N (l.1 % 24) (l.2.1 % 24) : ℚ) = 4 * uuQ (fin24 l.1) (fin24 l.2.1) :=
+      uu4_eq (fin24 l.1) (fin24 l.2.1)
+    have ff : ∀ a b : Fin 3, (ff4N (l.1 % 24) a (l.2.1 % 24) b : ℚ) =
+        4 * ffQ (fin24 l.1) a (fin24 l.2.1) b := fun a b => ff4_eq (fin24 l.1) a (fin24 l.2.1) b
+    simp only [h, ↓reduceIte, linkM, hF, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, List.map_append, List.sum_append, listRange_sum_fin, vQ_map, vQ_append,
+      List.map_map, Function.comp_def,
+      Fin.sum_univ_three, vQ_cons, vQ_nil, add_zero, ai, aj, ci, cj, kQ_e0, xx, u1, u2,
+      Int.cast_one, one_smul]
+    ext a b
+    simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.sub_apply, vecMulVec_apply,
+      smul_eq_mul, Pi.add_apply, Pi.smul_apply]
+    push_cast
+    simp only [uu, ff, Fin.isValue]
+    ring
+
+/-! #### The engine matrix is `K · RM` -/
+
+/-- **Mirror**: the matrix of the engine's groups is `K` times the matrix of `γ − t + ŝG − Q`. -/
+theorem NM_eq (P : RowPQ) (Z : PZ) (C : SC) (E : RowEnc) (hf : RowFits P Z C E) :
+    NM Z C E = (C.K : ℚ) • RM Bst P E.dec.toD := by
+  have hK0 : (0 : ℚ) < C.K := by exact_mod_cast hf.K_pos
+  have hdC : (E.dC : ℚ) ≠ 0 := by
+    intro h
+    have e : (C.qC : ℚ) * E.dC = C.K := by exact_mod_cast hf.qC
+    rw [h, mul_zero] at e; linarith
+  have hdL : (E.dL : ℚ) ≠ 0 := by
+    intro h
+    have e : 16 * (C.qL : ℚ) * E.dL = C.K := by exact_mod_cast hf.qL
+    rw [h, mul_zero] at e; linarith
+  have hqC : (C.K : ℚ) = C.qC * E.dC := by exact_mod_cast hf.qC.symm
+  have hqL : (C.K : ℚ) = 16 * C.qL * E.dL := by exact_mod_cast hf.qL.symm
+  unfold NM
+  rw [prods_part P Z C E hf, zs_part P Z C E hf]
+  simp only [otherGrps, List.map_cons, List.sum_cons, List.map_append, List.sum_append]
+  rw [o_cs C E hqC hdC, o_lk C E hqL hdL]
+  simp only [List.map_map, Function.comp_def]
+  rw [o_const, o_tg, o_cv, o_al, o_pairs]
+  unfold RM GM QdM
+  have zG := hf.zG; have zS := hf.zS; have zS4 := hf.zS4
+  ext a b
+  simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
+  push_cast
+  rw [zG, zS, zS4]
+  ring
+
 end FastEng
 
 end SpherePackingDimensionFour.Capture
