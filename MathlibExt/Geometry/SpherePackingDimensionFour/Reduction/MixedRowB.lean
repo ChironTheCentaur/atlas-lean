@@ -205,4 +205,43 @@ theorem pair_credit_box {q : ℕ} (hq : 0 < q) {mats : List (List (List ℤ))}
   simp only [capCredit]
   linarith
 
+/-! ### A box cut at midpoints into charts -/
+
+/-- A tree of midpoint cuts: a leaf is a chart, a node cuts an axis at its midpoint. -/
+inductive SplitT
+  | leaf (i : ℕ)
+  | node (v : Fin 3) (l r : SplitT)
+
+/-- A box with rational ends. -/
+abbrev QBox := Fin 3 → ℚ × ℚ
+
+/-- `z` lies in the box. -/
+def QBox.mem (b : QBox) (z : Fin 3 → ℝ) : Prop := ∀ i, ((b i).1 : ℝ) ≤ z i ∧ z i ≤ (b i).2
+
+/-- The charts of a cut tree on a box, with their boxes. -/
+def SplitT.leaves : SplitT → QBox → List (ℕ × QBox)
+  | .leaf i, b => [(i, b)]
+  | .node v l r, b =>
+      SplitT.leaves l (Function.update b v ((b v).1, ((b v).1 + (b v).2) / 2)) ++
+        SplitT.leaves r (Function.update b v (((b v).1 + (b v).2) / 2, (b v).2))
+
+theorem SplitT.mem_leaves : ∀ (t : SplitT) (b : QBox) (z : Fin 3 → ℝ), b.mem z →
+    ∃ p ∈ t.leaves b, p.2.mem z
+  | .leaf i, b, z, hz => ⟨(i, b), by simp [SplitT.leaves], hz⟩
+  | .node v l r, b, z, hz => by
+    simp only [SplitT.leaves, List.mem_append]
+    rcases le_total (z v) ((((b v).1 + (b v).2) / 2 : ℚ) : ℝ) with hm | hm
+    · obtain ⟨p, hp, hpz⟩ := SplitT.mem_leaves l
+        (Function.update b v ((b v).1, ((b v).1 + (b v).2) / 2)) z fun i => by
+        rcases eq_or_ne i v with rfl | hi
+        · simp only [Function.update_self]; exact ⟨(hz i).1, hm⟩
+        · simp only [Function.update_of_ne hi]; exact hz i
+      exact ⟨p, Or.inl hp, hpz⟩
+    · obtain ⟨p, hp, hpz⟩ := SplitT.mem_leaves r
+        (Function.update b v (((b v).1 + (b v).2) / 2, (b v).2)) z fun i => by
+        rcases eq_or_ne i v with rfl | hi
+        · simp only [Function.update_self]; exact ⟨hm, (hz i).2⟩
+        · simp only [Function.update_of_ne hi]; exact hz i
+      exact ⟨p, Or.inr hp, hpz⟩
+
 end D4Packing.Reduction
