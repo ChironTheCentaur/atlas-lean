@@ -1,0 +1,249 @@
+/-
+Copyright (c) 2026 ATLAS contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Mathlib
+
+@[expose] public section
+
+set_option autoImplicit false
+
+/-!
+# The marked-certificate bridge: charts of a row's set
+
+A row `f(x, u)` affine in the marks `u` is bounded on the set
+`{u ∈ ∏_a [0, h_a], −1 ≤ x_e ≤ cap_e(u)}`, `cap_e(u) = b_e + Σ_a w_{e,a} u_a`, as soon as it is
+bounded on every chart `(F, J)`: `F` puts each mark at `0`, at `h_a` or leaves it free, `J` is a
+set of sides with as many elements as there are free marks, and the chart is the part of the set
+where the marks are as `F` says and the cosines of `J` equal their caps. The proof: for fixed
+cosines the marks form a compact convex set, so by Krein–Milman it is enough to bound `f` at its
+extreme points, and at an extreme point at least as many caps are tight as there are free marks
+(otherwise a direction that keeps the tight constraints moves the point both ways).
+-/
+
+namespace D4Packing.MarkedBridge.Charts
+
+open Finset
+
+variable {m σ : Type} [Fintype m]
+
+/-- The cap `b_e + Σ_a w_{e,a} u_a` of the side `e`. -/
+def cap (b : σ → ℝ) (w : σ → m → ℝ) (u : m → ℝ) (e : σ) : ℝ := b e + ∑ a, w e a * u a
+
+/-- The marks allowed at the cosines `x`: in the box, and every cosine between `−1` and its cap. -/
+def Feas (h : m → ℝ) (b : σ → ℝ) (w : σ → m → ℝ) (x : σ → ℝ) : Set (m → ℝ) :=
+  {u | (∀ a, 0 ≤ u a ∧ u a ≤ h a) ∧ ∀ e, -1 ≤ x e ∧ x e ≤ cap b w u e}
+
+/-- The chart `(F, J)`: `F a = some false` puts the mark at `0`, `some true` at `h_a`, `none`
+leaves it free; the cosines of `J` equal their caps. -/
+def chart (h : m → ℝ) (b : σ → ℝ) (w : σ → m → ℝ) (F : m → Option Bool) (J : Finset σ) :
+    Set ((σ → ℝ) × (m → ℝ)) :=
+  {p | p.2 ∈ Feas h b w p.1 ∧ (∀ a, F a = some false → p.2 a = 0) ∧
+    (∀ a, F a = some true → p.2 a = h a) ∧ ∀ e ∈ J, p.1 e = cap b w p.2 e}
+
+/-- The number of free marks of `F`. -/
+def nfree (F : m → Option Bool) : ℕ := (univ.filter fun a => F a = none).card
+
+theorem convex_feas (h : m → ℝ) (b : σ → ℝ) (w : σ → m → ℝ) (x : σ → ℝ) :
+    Convex ℝ (Feas h b w x) := by
+  intro u hu v hv s t hs ht hst
+  refine ⟨fun a => ?_, fun e => ⟨(hu.2 e).1, ?_⟩⟩
+  · obtain ⟨h1, h2⟩ := hu.1 a
+    obtain ⟨h3, h4⟩ := hv.1 a
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    constructor
+    · positivity
+    · nlinarith
+  · have e1 := (hu.2 e).2
+    have e2 := (hv.2 e).2
+    unfold cap at *
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, mul_add, sum_add_distrib]
+    have h1 : ∑ a, w e a * (s * u a) = s * ∑ a, w e a * u a := by
+      rw [mul_sum]; exact sum_congr rfl fun a _ => by ring
+    have h2 : ∑ a, w e a * (t * v a) = t * ∑ a, w e a * v a := by
+      rw [mul_sum]; exact sum_congr rfl fun a _ => by ring
+    rw [h1, h2]
+    have h5 := mul_le_mul_of_nonneg_left e1 hs
+    have h6 := mul_le_mul_of_nonneg_left e2 ht
+    have h7 : x e = s * x e + t * x e := by rw [← add_mul, hst, one_mul]
+    have h8 : b e = s * b e + t * b e := by rw [← add_mul, hst, one_mul]
+    linarith
+
+theorem isCompact_feas (h : m → ℝ) (b : σ → ℝ) (w : σ → m → ℝ) (x : σ → ℝ) :
+    IsCompact (Feas h b w x) := by
+  have e : Feas h b w x = (⋂ a, {u : m → ℝ | 0 ≤ u a ∧ u a ≤ h a}) ∩
+      ⋂ e, {u : m → ℝ | -1 ≤ x e ∧ x e ≤ cap b w u e} := by
+    ext u; simp [Feas]
+  have hc : IsClosed (Feas h b w x) := by
+    rw [e]
+    refine IsClosed.inter (isClosed_iInter fun a => ?_) (isClosed_iInter fun e => ?_)
+    · exact (isClosed_le continuous_const (continuous_apply a)).inter
+        (isClosed_le (continuous_apply a) continuous_const)
+    · refine (isClosed_le (continuous_const : Continuous fun _ : m → ℝ => (-1 : ℝ))
+        (continuous_const : Continuous fun _ : m → ℝ => x e)).inter
+        (isClosed_le (continuous_const : Continuous fun _ : m → ℝ => x e) ?_)
+      unfold cap
+      exact continuous_const.add (continuous_finsetSum _
+        fun a _ => continuous_const.mul (continuous_apply a))
+  refine (isCompact_univ_pi fun a => isCompact_Icc (a := (0 : ℝ)) (b := h a)).of_isClosed_subset
+    hc fun u hu => ?_
+  simp only [Set.mem_pi, Set.mem_univ, Set.mem_Icc, forall_const]
+  exact hu.1
+
+/-- Fewer equations than free marks: a nonzero direction on the free marks along which the caps of
+`T` do not move. -/
+theorem exists_dir (w : σ → m → ℝ) (Fr : Finset m) (T : Finset σ)
+    (hlt : T.card < Fr.card) :
+    ∃ d : m → ℝ, d ≠ 0 ∧ (∀ a, a ∉ Fr → d a = 0) ∧ ∀ e ∈ T, ∑ a, w e a * d a = 0 := by
+  classical
+  let M : Matrix T Fr ℝ := fun e a => w e.1 a.1
+  have hk : LinearMap.ker M.mulVecLin ≠ ⊥ := by
+    apply LinearMap.ker_ne_bot_of_finrank_lt
+    simpa [Module.finrank_fintype_fun_eq_card] using hlt
+  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hk
+  let d : m → ℝ := fun a => if ha : a ∈ Fr then v ⟨a, ha⟩ else 0
+  have hsum : ∀ e, ∑ a, w e a * d a = ∑ a : Fr, w e a.1 * v a := by
+    intro e
+    rw [← sum_subset (subset_univ Fr) (fun a _ ha => by simp [d, ha]), ← sum_coe_sort Fr]
+    exact sum_congr rfl fun a _ => by simp [d, a.2]
+  refine ⟨d, fun h0 => hv0 ?_, fun a ha => by simp [d, ha], fun e he => ?_⟩
+  · funext a
+    have := congrFun h0 a.1
+    simpa [d, a.2] using this
+  · rw [hsum]
+    have := congrFun (LinearMap.mem_ker.mp hv) ⟨e, he⟩
+    rw [Matrix.mulVecLin_apply] at this
+    simpa [Matrix.mulVec, dotProduct, M] using this
+
+omit [Fintype m] in
+theorem cap_add_smul [Fintype m] (b : σ → ℝ) (w : σ → m → ℝ) (u d : m → ℝ) (ε : ℝ) (e : σ) :
+    cap b w (u + ε • d) e = cap b w u e + ε * ∑ a, w e a * d a := by
+  unfold cap
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, mul_add, sum_add_distrib, mul_sum]
+  rw [add_assoc]
+  congr 2
+  exact sum_congr rfl fun a _ => by ring
+
+/-- At an extreme point of the marks allowed at `x`, at least as many caps are tight as there are
+free marks, so the point lies in a chart. -/
+theorem extreme_chart [Finite σ] (h : m → ℝ) (b : σ → ℝ)
+    (w : σ → m → ℝ) (x : σ → ℝ) (u : m → ℝ) (hu : u ∈ (Feas h b w x).extremePoints ℝ) :
+    ∃ F J, J.card = nfree F ∧ (x, u) ∈ chart h b w F J := by
+  classical
+  have := Fintype.ofFinite σ
+  have huF : u ∈ Feas h b w x := hu.1
+  set Fr := univ.filter (fun a => u a ≠ 0 ∧ u a ≠ h a) with hFr
+  set T := univ.filter (fun e => x e = cap b w u e) with hT
+  let F : m → Option Bool := fun a => if u a = 0 then some false else
+    if u a = h a then some true else none
+  have hnf : nfree F = Fr.card := by
+    unfold nfree
+    congr 1
+    ext a
+    simp only [hFr, mem_filter, mem_univ, true_and, F]
+    split_ifs <;> simp_all
+  have hle : Fr.card ≤ T.card := by
+    by_contra hlt
+    replace hlt := not_le.mp hlt
+    obtain ⟨d, hd0, hdF, hdT⟩ := exists_dir w Fr T hlt
+    have hev : ∀ᶠ ε in nhds (0 : ℝ), u + ε • d ∈ Feas h b w x := by
+      have hm : ∀ a, ∀ᶠ ε in nhds (0 : ℝ), 0 ≤ u a + ε * d a ∧ u a + ε * d a ≤ h a := by
+        intro a
+        by_cases ha : a ∈ Fr
+        · simp only [hFr, mem_filter, mem_univ, true_and] at ha
+          have h0 : 0 < u a := lt_of_le_of_ne (huF.1 a).1 (Ne.symm ha.1)
+          have h1 : u a < h a := lt_of_le_of_ne (huF.1 a).2 ha.2
+          have hc : ContinuousAt (fun ε : ℝ => u a + ε * d a) 0 := by fun_prop
+          have e1 := hc.eventually_lt continuousAt_const (show u a + 0 * d a < h a by simpa)
+          have e2 := (continuousAt_const (y := (0 : ℝ))).eventually_lt hc
+            (show (0 : ℝ) < u a + 0 * d a by simpa)
+          filter_upwards [e1, e2] with ε h1 h2 using ⟨h2.le, h1.le⟩
+        · refine Filter.Eventually.of_forall fun ε => ?_
+          rw [hdF a ha, mul_zero, add_zero]
+          exact huF.1 a
+      have hs : ∀ e, ∀ᶠ ε in nhds (0 : ℝ), x e ≤ cap b w u e + ε * ∑ a, w e a * d a := by
+        intro e
+        by_cases he : e ∈ T
+        · refine Filter.Eventually.of_forall fun ε => ?_
+          rw [hdT e he, mul_zero, add_zero]
+          exact (huF.2 e).2
+        · simp only [hT, mem_filter, mem_univ, true_and] at he
+          have h1 : x e < cap b w u e := lt_of_le_of_ne (huF.2 e).2 he
+          have hc : ContinuousAt (fun ε : ℝ => cap b w u e + ε * ∑ a, w e a * d a) 0 := by
+            fun_prop
+          filter_upwards [(continuousAt_const (y := x e)).eventually_lt hc
+            (show x e < cap b w u e + 0 * ∑ a, w e a * d a by simpa)] with ε hε using hε.le
+      filter_upwards [Filter.eventually_all.mpr hm, Filter.eventually_all.mpr hs] with ε h1 h2
+      refine ⟨fun a => ?_, fun e => ⟨(huF.2 e).1, ?_⟩⟩
+      · simpa only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] using h1 a
+      · rw [cap_add_smul]; exact h2 e
+    obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.mp hev
+    have hp : u + (δ / 2) • d ∈ Feas h b w x :=
+      hball (by rw [Real.dist_eq, sub_zero, abs_of_pos (by positivity)]; linarith)
+    have hn : u + (-(δ / 2)) • d ∈ Feas h b w x :=
+      hball (by rw [Real.dist_eq, sub_zero, abs_neg, abs_of_pos (by positivity)]; linarith)
+    have hseg : u ∈ openSegment ℝ (u + (δ / 2) • d) (u + (-(δ / 2)) • d) := by
+      refine ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, ?_⟩
+      funext a
+      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      ring
+    have := (mem_extremePoints_iff_left.mp hu).2 _ hp _ hn hseg
+    apply hd0
+    have h2 : (δ / 2) • d = 0 := by
+      have := congrArg (fun v => v - u) this
+      simpa using this
+    rcases smul_eq_zero.mp h2 with h3 | h3
+    · linarith
+    · exact h3
+  obtain ⟨J, hJT, hJ⟩ := exists_subset_card_eq (hnf ▸ hle : nfree F ≤ T.card)
+  refine ⟨F, J, hJ, huF, fun a ha => ?_, fun a ha => ?_, fun e he => ?_⟩
+  · simp only [F] at ha
+    split_ifs at ha with h1 h2 <;> first | exact h1 | simp at ha
+  · simp only [F] at ha
+    split_ifs at ha with h1 h2 <;> first | exact h2 | simp at ha
+  · have := hJT he
+    simp only [hT, mem_filter, mem_univ, true_and] at this
+    exact this
+
+/-- **Charts suffice**: a function affine in the marks that is at most `L` on every chart is at
+most `L` wherever the marks are allowed. -/
+theorem le_of_charts [Finite σ] (h : m → ℝ) (b : σ → ℝ)
+    (w : σ → m → ℝ) (f : (σ → ℝ) → (m → ℝ) → ℝ) (A : (σ → ℝ) → ℝ) (B : (σ → ℝ) → m → ℝ)
+    (hf : ∀ x u, f x u = A x + ∑ a, B x a * u a) (L : ℝ)
+    (hch : ∀ F J, J.card = nfree F → ∀ p ∈ chart h b w F J, f p.1 p.2 ≤ L)
+    (x : σ → ℝ) (u : m → ℝ) (hu : u ∈ Feas h b w x) : f x u ≤ L := by
+  set S := {v : m → ℝ | f x v ≤ L} with hS
+  have hSc : IsClosed S := by
+    have : S = {v : m → ℝ | A x + ∑ a, B x a * v a ≤ L} := by ext v; simp [hS, hf]
+    rw [this]
+    exact isClosed_le (continuous_const.add (continuous_finsetSum _
+      fun a _ => continuous_const.mul (continuous_apply a))) continuous_const
+  have hSv : Convex ℝ S := by
+    intro v1 h1 v2 h2 s t hs ht hst
+    simp only [hS, Set.mem_ofPred_eq, hf] at h1 h2 ⊢
+    have e : A x + ∑ a, B x a * (s • v1 + t • v2) a =
+        s * (A x + ∑ a, B x a * v1 a) + t * (A x + ∑ a, B x a * v2 a) := by
+      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, mul_add, sum_add_distrib, mul_sum]
+      have e2 : ∑ a, B x a * (s * v1 a) = ∑ a, s * (B x a * v1 a) :=
+        sum_congr rfl fun a _ => by ring
+      have e3 : ∑ a, B x a * (t * v2 a) = ∑ a, t * (B x a * v2 a) :=
+        sum_congr rfl fun a _ => by ring
+      rw [e2, e3, ← mul_sum, ← mul_sum]
+      linear_combination (-(A x)) * hst
+    rw [e]
+    have := mul_le_mul_of_nonneg_left h1 hs
+    have := mul_le_mul_of_nonneg_left h2 ht
+    have hL : L = s * L + t * L := by rw [← add_mul, hst, one_mul]
+    linarith
+  have hext : (Feas h b w x).extremePoints ℝ ⊆ S := fun v hv => by
+    obtain ⟨F, J, hJ, hp⟩ := extreme_chart h b w x v hv
+    exact hch F J hJ (x, v) hp
+  have hK := closure_convexHull_extremePoints (isCompact_feas h b w x) (convex_feas h b w x)
+  have : Feas h b w x ⊆ S := by
+    rw [← hK]
+    exact closure_minimal (convexHull_min hext hSv) hSc
+  exact this hu
+
+end D4Packing.MarkedBridge.Charts
