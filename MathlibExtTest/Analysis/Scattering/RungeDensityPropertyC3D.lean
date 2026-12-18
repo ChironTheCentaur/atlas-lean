@@ -378,4 +378,92 @@ info: 'MathlibExt.Analysis.Scattering.RungeDensityPropertyC3D.planeWave_farField
 #guard_msgs in
 #print axioms planeWave_farField_determines_cgo_data_uncond
 
+/--
+info: 'MathlibExt.Analysis.Scattering.RungeDensityPropertyC3D.integral_cgoPairK_mul_contrast' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_cgoPairK_mul_contrast
+
+/--
+info: 'MathlibExt.Analysis.Scattering.RungeDensityPropertyC3D.integral_farFieldKernel_mul_oneX' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_farFieldKernel_mul_oneX
+
+/--
+info: 'MathlibExt.Analysis.Scattering.RungeDensityPropertyC3D.integral_mul_cgoPlaneWave_eq_zero_of_volumeRaw' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_mul_cgoPlaneWave_eq_zero_of_volumeRaw
+
+/--
+info: 'MathlibExt.Analysis.Scattering.RungeDensityPropertyC3D.integral_mul_cgoTail_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_mul_cgoTail_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.RungeDensityPropertyC3D.integral_mul_cgoTail_eq_torus' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_mul_cgoTail_eq_torus
+
+/--
+info: 'MathlibExt.Analysis.Scattering.RungeDensityPropertyC3D.integral_mul_totalField_mul_cgoWaveR_eq_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_mul_totalField_mul_cgoWaveR_eq_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.RungeDensityPropertyC3D.integral_transposeH_mul' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_transposeH_mul
+
+/--
+info: 'MathlibExt.Analysis.Scattering.RungeDensityPropertyC3D.integral_transposeH_mul_bilin' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_transposeH_mul_bilin
+
+/--
+info: 'MathlibExt.Analysis.Scattering.RungeDensityPropertyC3D.mFourier_cgoPairA' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms mFourier_cgoPairA
+
+/--
+info: 'MathlibExt.Analysis.Scattering.RungeDensityPropertyC3D.memLp_cgoPairA' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms memLp_cgoPairA
+
+/--
+info: 'MathlibExt.Analysis.Scattering.RungeDensityPropertyC3D.memLp_cgoPairK' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms memLp_cgoPairK
+
 end MathlibExtTest.Analysis.Scattering.RungeDensityPropertyC3D
