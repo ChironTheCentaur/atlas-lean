@@ -246,4 +246,90 @@ theorem le_of_charts [Finite σ] (h : m → ℝ) (b : σ → ℝ)
     exact closure_minimal (convexHull_min hext hSv) hSc
   exact this hu
 
+/-! ## Pairs: eight charts in one variable -/
+
+/-- **The pair charts.** A pair row affine in its marks is at most `L` on
+`{a ∈ [0, h₁], b ∈ [0, h₂], −1 ≤ y ≤ c₀ + w₁ a + w₂ b}` once it is at most `L` at the four corners
+of the marks (every cosine up to the cap) and on the four edges with the cosine at its cap. -/
+theorem pair_le (h1 h2 c0 w1 w2 L : ℝ) (R : ℝ → ℝ → ℝ → ℝ) (A B1 B2 : ℝ → ℝ)
+    (hR : ∀ y a b, R y a b = A y + B1 y * a + B2 y * b)
+    (hV : ∀ a b, (a = 0 ∨ a = h1) → (b = 0 ∨ b = h2) → ∀ y, -1 ≤ y → y ≤ c0 + w1 * a + w2 * b →
+      R y a b ≤ L)
+    (hA : ∀ a b, 0 ≤ a → a ≤ h1 → (b = 0 ∨ b = h2) → -1 ≤ c0 + w1 * a + w2 * b →
+      R (c0 + w1 * a + w2 * b) a b ≤ L)
+    (hB : ∀ a b, (a = 0 ∨ a = h1) → 0 ≤ b → b ≤ h2 → -1 ≤ c0 + w1 * a + w2 * b →
+      R (c0 + w1 * a + w2 * b) a b ≤ L)
+    (y a b : ℝ) (ha0 : 0 ≤ a) (ha1 : a ≤ h1) (hb0 : 0 ≤ b) (hb1 : b ≤ h2) (hy0 : -1 ≤ y)
+    (hy1 : y ≤ c0 + w1 * a + w2 * b) : R y a b ≤ L := by
+  have hcap : ∀ u : Fin 2 → ℝ, cap (fun _ : Fin 1 => c0) (fun _ => ![w1, w2]) u 0 =
+      c0 + w1 * u 0 + w2 * u 1 := fun u => by
+    simp [cap, Fin.sum_univ_two, add_assoc]
+  have key := le_of_charts (σ := Fin 1) ![h1, h2] (fun _ => c0) (fun _ => ![w1, w2])
+    (fun x u => R (x 0) (u 0) (u 1)) (fun x => A (x 0)) (fun x => ![B1 (x 0), B2 (x 0)])
+    (fun x u => by simp [hR, Fin.sum_univ_two, add_assoc]) L ?_ (fun _ => y) ![a, b]
+    ⟨fun i => by fin_cases i <;> simp [*],
+      fun e => ⟨hy0, by rw [Subsingleton.elim e 0, hcap]; simpa⟩⟩
+  · simpa using key
+  intro F J hJ p hp
+  obtain ⟨⟨hbox, hcp⟩, hF0, hF1, hJt⟩ := hp
+  have b0 := hbox 0
+  have b1 := hbox 1
+  have c := hcp 0
+  rw [hcap] at c
+  simp only [Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one] at b0 b1
+  have fix0 : F 0 ≠ none → p.2 0 = 0 ∨ p.2 0 = h1 := fun hn => by
+    rcases ho : F 0 with _ | (_ | _)
+    · exact absurd ho hn
+    · exact Or.inl (hF0 0 ho)
+    · exact Or.inr (by simpa using hF1 0 ho)
+  have fix1 : F 1 ≠ none → p.2 1 = 0 ∨ p.2 1 = h2 := fun hn => by
+    rcases ho : F 1 with _ | (_ | _)
+    · exact absurd ho hn
+    · exact Or.inl (hF0 1 ho)
+    · exact Or.inr (by simpa using hF1 1 ho)
+  have hnf : nfree F = (if F 0 = none then 1 else 0) + (if F 1 = none then 1 else 0) := by
+    unfold nfree
+    rw [Finset.card_filter, Fin.sum_univ_two]
+  have hJle : J.card ≤ 1 := by simpa using Finset.card_le_univ J
+  by_cases n0 : F 0 = none <;> by_cases n1 : F 1 = none
+  · simp only [n0, n1, ↓reduceIte] at hnf; omega
+  · simp only [n0, n1, ↓reduceIte] at hnf
+    have hJ0 : (0 : Fin 1) ∈ J := by
+      obtain ⟨e, he⟩ := Finset.card_pos.mp (by omega : 0 < J.card)
+      rwa [Subsingleton.elim e 0] at he
+    have hx := hJt 0 hJ0
+    rw [hcap] at hx
+    rw [hx]
+    exact hA _ _ b0.1 b0.2 (fix1 n1) (hx ▸ c.1)
+  · simp only [n0, n1, ↓reduceIte] at hnf
+    have hJ0 : (0 : Fin 1) ∈ J := by
+      obtain ⟨e, he⟩ := Finset.card_pos.mp (by omega : 0 < J.card)
+      rwa [Subsingleton.elim e 0] at he
+    have hx := hJt 0 hJ0
+    rw [hcap] at hx
+    rw [hx]
+    exact hB _ _ (fix0 n0) b1.1 b1.2 (hx ▸ c.1)
+  · exact hV _ _ (fix0 n0) (fix1 n1) _ c.1 c.2
+
+/-- A free cosine runs over `[−1, c]` as `−1 + t (c + 1)`, `t ∈ [0, 1]`. -/
+theorem le_of_unit (c L : ℝ) (g : ℝ → ℝ) (hg : ∀ t, 0 ≤ t → t ≤ 1 → g (-1 + t * (c + 1)) ≤ L)
+    (y : ℝ) (hy0 : -1 ≤ y) (hy1 : y ≤ c) : g y ≤ L := by
+  rcases eq_or_lt_of_le (show -1 ≤ c from hy0.trans hy1) with hc | hc
+  · have : y = -1 + 0 * (c + 1) := by linarith
+    rw [this]; exact hg 0 le_rfl zero_le_one
+  · have hpos : 0 < c + 1 := by linarith
+    have : y = -1 + (y + 1) / (c + 1) * (c + 1) := by field_simp; ring
+    rw [this]
+    exact hg _ (div_nonneg (by linarith) hpos.le) ((div_le_one hpos).mpr (by linarith))
+
+/-- A free mark runs over `[0, h]` as `h s`, `s ∈ [0, 1]`. -/
+theorem le_of_unit_mark (h L : ℝ) (g : ℝ → ℝ) (hg : ∀ s, 0 ≤ s → s ≤ 1 → g (h * s) ≤ L)
+    (a : ℝ) (ha0 : 0 ≤ a) (ha1 : a ≤ h) : g a ≤ L := by
+  rcases eq_or_lt_of_le (ha0.trans ha1) with hh | hh
+  · have : a = h * 0 := by rw [mul_zero]; linarith
+    rw [this]; exact hg 0 le_rfl zero_le_one
+  · have : a = h * (a / h) := by field_simp
+    rw [this]
+    exact hg _ (div_nonneg ha0 hh.le) ((div_le_one hh).mpr ha1)
+
 end D4Packing.MarkedBridge.Charts
