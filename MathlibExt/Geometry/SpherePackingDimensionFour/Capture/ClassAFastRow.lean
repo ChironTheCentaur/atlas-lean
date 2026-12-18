@@ -10,6 +10,7 @@ module
 
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.ClassAFastMirror
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.ClassATestE
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.ClassAFastSide
 
 /-!
 # Soundness of the fast class A engine: one row
@@ -56,6 +57,22 @@ theorem testE_of_fast (S s Pk den bL off offT : ℕ) (cv : List NP) (P : RowPQ) 
   rw [hden]
   push_cast
   field_simp
+
+/-- **`CheckAC` from the fast engine**: `TestE` from the tiles and the dominance check, the side
+fields from `sideOK` and the elimination of every `Z̃`. -/
+theorem checkAC_of_fast (S s Pk den bL off offT : ℕ) (cv : List NP) (P : RowPQ) (Z : PZ)
+    (C : SC) (E : RowEnc) (Ml V : List ℕ) (hf : RowFits P Z C E) (hS : 0 < S) (hs : S < s)
+    (hcv : cv = cvTab S) (hoff : offT = offs S 367) (hB : engBnd Z C E < 2 ^ (S - 1))
+    (ht : ∀ t ∈ tiles6, tileOK S offT t.1 t.2 cv Z C E Ml = true) (hden : den = 2 * C.K)
+    (hg : (ddOf S s Pk den bL off Ml V).globOK = true)
+    (hc : ∀ k < 367, (ddOf S s Pk den bL off Ml V).colOK k = true)
+    (hr : ∀ i < 367, (ddOf S s Pk den bL off Ml V).rowOK i = true) (sig : Bool)
+    (hP : P.toReal ∈ Set.range cellP ∪ {ladder1, ladder2, ladder3})
+    (hsig : sig = true → P.toReal.sigma_max ≠ 0) (hside : sideOK sig E = true)
+    (hpsd : ∀ k < E.zt.length, psdN 24 (ztQ E k) = true) : CheckAC P E.dec.toD := by
+  obtain ⟨h1, h2, h3, h4, h5⟩ := side_of_fast P E sig hP hsig hside hf.zsym hpsd
+  exact ⟨h1, h2, h3, h4, h5, testE_of_fast S s Pk den bL off offT cv P Z C E Ml V hf hS hs hcv
+    hoff hB ht hden hg hc hr⟩
 
 end FastEng
 
