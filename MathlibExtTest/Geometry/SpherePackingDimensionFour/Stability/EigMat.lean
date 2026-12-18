@@ -8,49 +8,49 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-import MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.ThirtyThree
+import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.EigMat
 
 /-! Axiom audit of
-`MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.ThirtyThree`:
+`MathlibExt.Geometry.SpherePackingDimensionFour.Stability.EigMat`:
 every theorem uses only the standard axioms `propext`, `Classical.choice` and
 `Quot.sound`. -/
 
 /--
 info:
-'D4Packing.Reduction.Config.of_finset_half'
+'D4Packing.Bridge.sum_norm_sq_basis'
 depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms D4Packing.Reduction.Config.of_finset_half
+#print axioms D4Packing.Bridge.sum_norm_sq_basis
 
 /--
 info:
-'D4Packing.Reduction.radial33'
+'D4Packing.Bridge.sum_sq_eig_eq'
 depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms D4Packing.Reduction.radial33
+#print axioms D4Packing.Bridge.sum_sq_eig_eq
 
 /--
 info:
-'D4Packing.Reduction.g_lower'
+'D4Packing.Bridge.toEuclideanLin_basisFun'
 depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms D4Packing.Reduction.g_lower
+#print axioms D4Packing.Bridge.toEuclideanLin_basisFun
 
 /--
 info:
-'D4Packing.Reduction.prop_33_of'
+'D4Packing.Bridge.sum_sq_eigM'
 depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms D4Packing.Reduction.prop_33_of
+#print axioms D4Packing.Bridge.sum_sq_eigM
 
 /--
 info:
-'D4Packing.Reduction.prop_33'
+'D4Packing.Bridge.dist_psd_rank_ge'
 depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms D4Packing.Reduction.prop_33
+#print axioms D4Packing.Bridge.dist_psd_rank_ge

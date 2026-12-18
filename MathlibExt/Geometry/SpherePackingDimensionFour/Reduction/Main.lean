@@ -15,7 +15,7 @@ module
 public import Mathlib
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.Contract
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.Bern
-public import MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.ThirtyThree
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.ThirtyThreeProp
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.Pos
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.CapLemma
 
