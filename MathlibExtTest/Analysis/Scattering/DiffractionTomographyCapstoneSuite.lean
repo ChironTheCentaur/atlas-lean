@@ -18,6 +18,7 @@ public import MathlibExt.Analysis.Scattering.PassiveDampedNonResonance3DND
 public import MathlibExt.Analysis.Scattering.RungeDensityPropertyC3D
 public import MathlibExt.Analysis.Scattering.PlaneWaveUniquenessPassive3D
 public import MathlibExt.Analysis.Scattering.PhysicalDiffractionTomographyMasterClosureV2
+public import MathlibExt.Analysis.Scattering.PhysicalDiffractionTomographyMasterClosureV3
 
 /-!
 # Diffraction tomography capstone suite: integration test
@@ -39,7 +40,10 @@ non-resonance for passive media (#785), and plane-wave uniqueness from Property 
 its passive corollary (#750). Added with the version-2 master closure: both master closures
 (#817 and version 2) and every theorem they cite, the explicit noise threshold (#814),
 data-only reconstruction for active and `L²` contrasts (#818), limited-aperture data-only
-reconstruction (#812), and the uniform noisy pairings and face tails (#811).
+reconstruction (#812), and the uniform noisy pairings and face tails (#811). Added with the
+version-3 grand master closure: that closure and the theorems it adds, the explicit 2D noisy
+log stability (#854), the 3D noisy data-only reconstruction rate and its limit (#849), and
+limited-aperture log stability (#827).
 -/
 
 @[expose] public section
@@ -53,6 +57,8 @@ open PhysicalDiffractionTomographyMasterClosure3D2D
   (physical_diffraction_tomography_master_closure_3D_2D)
 open PhysicalDiffractionTomographyMasterClosureV2
   (physical_diffraction_tomography_master_closure_v2)
+open PhysicalDiffractionTomographyMasterClosureV3
+  (physical_diffraction_tomography_master_closure_v3)
 
 /-- All capstones, stated together. -/
 theorem capstoneSuite :
@@ -106,7 +112,13 @@ theorem capstoneSuite :
     type_of% @PhysicalFieldRegularity3D.farField_cgo_eq_neg_inv_fourPi_boxBoundaryFlux_3D_physical ∧
     type_of% @PhysicalFieldRegularityL23D.farField_cgo_eq_neg_inv_fourPi_boxBoundaryFlux_3D_L2 ∧
     type_of%
-      @PassiveDampedNonResonance3DND.isUnit_one_sub_dampedHelmholtzVolumeBilin3D_of_passive :=
+      @PassiveDampedNonResonance3DND.isUnit_one_sub_dampedHelmholtzVolumeBilin3D_of_passive ∧
+    type_of% @physical_diffraction_tomography_master_closure_v3 ∧
+    type_of%
+      @NoisyPlaneWaveExplicitConstant2D.integral_norm_sq_sub_le_log_rate_explicit_const ∧
+    type_of% @NoisyReconstructionChoice3D.norm_dataRecon_sub_fourier_le_omega ∧
+    type_of% @NoisyReconstructionChoice3D.tendsto_omega ∧
+    type_of% @LimitedApertureStability3D.norm_sub_le_rate_of_caps :=
   ⟨@PhysicalFarFieldMasterTheorem.physical_master_theorem,
     @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_helmholtz,
     @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_bounded,
@@ -150,7 +162,12 @@ theorem capstoneSuite :
     @ForwardFieldUniformBandL23DND.exists_uniform_resonanceFree_band,
     @PhysicalFieldRegularity3D.farField_cgo_eq_neg_inv_fourPi_boxBoundaryFlux_3D_physical,
     @PhysicalFieldRegularityL23D.farField_cgo_eq_neg_inv_fourPi_boxBoundaryFlux_3D_L2,
-    @PassiveDampedNonResonance3DND.isUnit_one_sub_dampedHelmholtzVolumeBilin3D_of_passive⟩
+    @PassiveDampedNonResonance3DND.isUnit_one_sub_dampedHelmholtzVolumeBilin3D_of_passive,
+    @physical_diffraction_tomography_master_closure_v3,
+    @NoisyPlaneWaveExplicitConstant2D.integral_norm_sq_sub_le_log_rate_explicit_const,
+    @NoisyReconstructionChoice3D.norm_dataRecon_sub_fourier_le_omega,
+    @NoisyReconstructionChoice3D.tendsto_omega,
+    @LimitedApertureStability3D.norm_sub_le_rate_of_caps⟩
 
 /--
 info: 'MathlibExtTest.Analysis.Scattering.DiffractionTomographyCapstoneSuite.capstoneSuite' depends on axioms: [propext,
@@ -214,6 +231,11 @@ example : True := by
   have _h42 := @PhysicalFieldRegularity3D.farField_cgo_eq_neg_inv_fourPi_boxBoundaryFlux_3D_physical
   have _h43 := @PhysicalFieldRegularityL23D.farField_cgo_eq_neg_inv_fourPi_boxBoundaryFlux_3D_L2
   have _h44 := @PassiveDampedNonResonance3DND.isUnit_one_sub_dampedHelmholtzVolumeBilin3D_of_passive
+  have _h45 := @physical_diffraction_tomography_master_closure_v3
+  have _h46 := @NoisyPlaneWaveExplicitConstant2D.integral_norm_sq_sub_le_log_rate_explicit_const
+  have _h47 := @NoisyReconstructionChoice3D.norm_dataRecon_sub_fourier_le_omega
+  have _h48 := @NoisyReconstructionChoice3D.tendsto_omega
+  have _h49 := @LimitedApertureStability3D.norm_sub_le_rate_of_caps
   trivial
 
 /-! ### Control: the probe fires on the deprecated `hnorm` master theorem -/
