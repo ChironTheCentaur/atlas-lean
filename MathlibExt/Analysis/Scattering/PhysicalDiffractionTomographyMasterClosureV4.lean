@@ -96,8 +96,8 @@ and hypotheses as `physical_diffraction_tomography_master_closure_v3`. Clause 1 
 version-3 closure; clauses 2-4 are noisy data-only reconstruction from caps (#858); clauses 5-6
 are noisy data-only reconstruction for active contrasts on a uniform band (#860); clauses 7-8 are
 2D limited-aperture uniqueness and log stability (#861); clause 9 is the Born branch from caps
-with the cap-data instability witnesses (#863). Each clause is the statement of the landed
-theorem it cites, specialised to this configuration. -/
+with the cap-data instability witnesses (#863). Each clause is the statement of the
+landed theorem it cites, specialised to this configuration. -/
 theorem physical_diffraction_tomography_master_closure_v4
     (ν : ℝ) (hν : 0 < ν) {k : ℝ} (hk : 0 < k) {X3 : Set R3} (hX3 : MeasurableSet X3)
     {R3_rad : ℝ} (hR3 : 0 < R3_rad) (hX3sub : X3 ⊆ Metric.closedBall (0 : R3) R3_rad)
