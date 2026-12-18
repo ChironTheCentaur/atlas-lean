@@ -103,10 +103,8 @@ theorem poleCls_one {i : Fin 25} (h : poleCls 24 i = 1) : i = 24 := by
   unfold poleCls at h
   split_ifs at h with hi
   · exact absurd h (by decide)
-  · apply Fin.ext
-    have := i.isLt
-    show i.val = 24
-    omega
+  · have := i.isLt
+    exact Fin.ext (by simp; omega)
 
 /-- **The type conditions of the pole files**, for any system with the classes `poleCls 24`. -/
 theorem layout_pole (S : System (Fin 2) (Fin 25)) (hc : S.cls = poleCls 24) :
