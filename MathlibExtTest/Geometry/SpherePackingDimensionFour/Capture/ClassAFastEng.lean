@@ -11,19 +11,22 @@ module
 import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.ClassAFastEng
 
 /--
-info: 'SpherePackingDimensionFour.Capture.FastEng.upto_succ' depends on axioms: [propext, Quot.sound]
+info: 'SpherePackingDimensionFour.Capture.FastEng.upto_succ' depends on axioms:
+  [propext, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms SpherePackingDimensionFour.Capture.FastEng.upto_succ
 
 /--
-info: 'SpherePackingDimensionFour.Capture.FastEng.upto_zero' depends on axioms: [propext]
+info: 'SpherePackingDimensionFour.Capture.FastEng.upto_zero' depends on axioms:
+  [propext]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms SpherePackingDimensionFour.Capture.FastEng.upto_zero
 
 /--
-info: 'SpherePackingDimensionFour.Capture.FastEng.all_of_upto' depends on axioms: [propext, Quot.sound]
+info: 'SpherePackingDimensionFour.Capture.FastEng.all_of_upto' depends on axioms:
+  [propext, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms SpherePackingDimensionFour.Capture.FastEng.all_of_upto
