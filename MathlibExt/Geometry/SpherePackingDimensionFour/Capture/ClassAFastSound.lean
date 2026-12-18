@@ -311,7 +311,7 @@ lemma cvTab_getD (S m : ℕ) : ((cvTab S).getD m (0, 0)).val = (cvPk S m).val :=
     refine List.sum_eq_zero fun y hy => ?_
     obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hy
     have := (b2S_range x hx).1
-    rw [if_neg (by omega)]
+    rw [ite_eq_right (by omega)]
 
 lemma pv_keyV (S k : ℕ) (hk : k < 512) :
     pv S (keyV k) = if k < 367 then 2 ^ (S * k) else (cvPk S (k - 367)).val := by
@@ -326,12 +326,12 @@ lemma pv_keyV (S k : ℕ) (hk : k < 512) :
   split_ifs with h
   · rw [pv_single S k h]
     have : (b2S.map fun x => if 367 + x.1 = k then zzI x.2.2 * 2 ^ (S * (1 + x.2.1)) else 0) =
-        b2S.map fun _ => 0 := List.map_congr_left fun x _ => by rw [if_neg (by omega)]
+        b2S.map fun _ => 0 := List.map_congr_left fun x _ => by rw [ite_eq_right (by omega)]
     rw [this]; simp
   · have h0 : pv S (fun b => if b = k then 1 else 0) = 0 := by
       simp only [pv]
       refine sum_eq_zero fun b hb => ?_
-      rw [if_neg (by have := mem_range.1 hb; omega)]; simp
+      rw [ite_eq_right (by have := mem_range.1 hb; omega)]; simp
     rw [h0, zero_add]
     refine congrArg List.sum (List.map_congr_left fun x _ => ?_)
     exact if_congr ⟨fun h' => by omega, fun h' => by omega⟩ rfl rfl
@@ -342,13 +342,13 @@ lemma keyPk_val (S : ℕ) (cv : List NP) (hcv : cv = cvTab S) (k : ℕ) (c : ℤ
   unfold keyPk
   by_cases h : k < 367
   · have hb : Nat.blt k 367 = true := by rw [Nat.blt_eq]; exact h
-    rw [hb, Bool.cond_true, if_pos h]
+    rw [hb, Bool.cond_true, ite_eq_left h]
     cases c with
     | ofNat a => simp [NP.val, Nat.shiftLeft_eq]
     | negSucc a => simp [NP.val, Nat.shiftLeft_eq, Int.negSucc_eq]; ring
   · have hb : Nat.blt k 367 = false := by
       rw [← Bool.not_eq_true, Nat.blt_eq]; exact h
-    rw [hb, Bool.cond_false, if_neg h, val_smulZ, hcv, cvTab_getD]
+    rw [hb, Bool.cond_false, ite_eq_right h, val_smulZ, hcv, cvTab_getD]
 
 lemma svV_cons (x : ℕ × ℤ) (xs : SV) : svV (x :: xs) = fun b => x.2 * keyV x.1 b + svV xs b := by
   funext b; simp [svV]
@@ -508,10 +508,10 @@ lemma prodW_val (S : ℕ) (cv : List NP) (Z : PZ) (q : ℕ) (l : List (ℕ × �
     by_cases hm : m % 2 = 0
     · have hb : (m % 2).beq 0 = true := by rw [hm]; rfl
       rw [show zzI m = ((m / 2 : ℕ) : ℤ) by simp [zzI, hm]]
-      simp only [hb, cond_true, NP.val]; push_cast; ring
+      simp only [hb, Bool.cond_true, NP.val]; push_cast; ring
     · have hb : (m % 2).beq 0 = false := nbeq_false hm
       rw [show zzI m = -((m / 2 : ℕ) : ℤ) by simp [zzI, hm]]
-      simp only [hb, cond_false, NP.val]; push_cast; ring
+      simp only [hb, Bool.cond_false, NP.val]; push_cast; ring
 
 /-! ### The weights of the `Z̃` terms -/
 
@@ -543,29 +543,29 @@ lemma segRow_spec (S : ℕ) (zs ss : List ℕ) (acc : NP) (d : ℕ) :
       by_cases h0 : s = 0
       · subst h0
         have := ih ss acc d
-        simp only [segRow, Nat.beq_refl, cond_true, diagOf, segP]
+        simp only [segRow, Nat.beq_refl, Bool.cond_true, diagOf, segP]
         refine ⟨this.1, ?_⟩; rw [this.2]; simp
       · by_cases h1 : s = 1
         · subst h1
           have := ih ss acc z
           have hb : (1 : ℕ).beq 0 = false := rfl
-          simp only [segRow, hb, Nat.beq_refl, cond_true, cond_false, diagOf, ite_true, segP]
+          simp only [segRow, hb, Nat.beq_refl, Bool.cond_true, Bool.cond_false, diagOf, ite_true, segP]
           refine ⟨this.1, ?_⟩; rw [this.2]; simp
         · have hb0 : s.beq 0 = false := nbeq_false h0
           have hb1 : s.beq 1 = false := nbeq_false h1
           have h2 : 2 ≤ s := by omega
-          simp only [segRow, hb0, hb1, cond_false, diagOf, h1, ite_false, segP, h2, ite_true]
+          simp only [segRow, hb0, hb1, Bool.cond_false, diagOf, h1, ite_false, segP, h2, ite_true]
           by_cases hz : z % 2 = 0
           · have hzb : (z % 2).beq 0 = true := by rw [hz]; rfl
             have := ih ss ((acc.1 + (z >>> 1) <<< (S * (s - 2) + 1), acc.2)) d
-            simp only [hzb, cond_true]
+            simp only [hzb, Bool.cond_true]
             refine ⟨this.1, ?_⟩; rw [this.2]
             simp only [NP.val, zzI, hz, ite_true, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow,
               pow_one]
             push_cast; ring
           · have hzb : (z % 2).beq 0 = false := nbeq_false hz
             have := ih ss ((acc.1, acc.2 + (z >>> 1) <<< (S * (s - 2) + 1))) d
-            simp only [hzb, cond_false]
+            simp only [hzb, Bool.cond_false]
             refine ⟨this.1, ?_⟩; rw [this.2]
             simp only [NP.val, zzI, hz, ite_false, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow,
               pow_one]
@@ -588,11 +588,11 @@ lemma pv_segF (S : ℕ) (zs ss : List ℕ) (base : ℕ)
         have : (fun b => if 2 ≤ s ∧ b = base + (s - 2) then 2 * zzI z else 0) =
             fun b => (2 * zzI z) * (if b = base + (s - 2) then 1 else 0) := by
           funext b; simp [h2]
-        rw [this, pv_smul, pv_single S _ hp, if_pos h2, pow_succ, Nat.mul_add, pow_add]
+        rw [this, pv_smul, pv_single S _ hp, ite_eq_left h2, pow_succ, Nat.mul_add, pow_add]
         ring
       · have : (fun b => if 2 ≤ s ∧ b = base + (s - 2) then 2 * zzI z else 0) = fun _ => 0 := by
           funext b; simp [h2]
-        rw [this, if_neg h2]; simp [pv]
+        rw [this, ite_eq_right h2]; simp [pv]
 
 /-- The `Z̃` rows of target rows `[lo, hi)`, as columns. -/
 def zF (lo hi : ℕ) : List (List ℕ) → List (List ℕ) → List ℕ → ℕ → ℤ
@@ -630,7 +630,7 @@ lemma zRowsH_spec (S lo hi : ℕ) (rs ss : List (List ℕ)) (ps : List ℕ) (acc
             rw [← Bool.not_eq_true, Nat.blt_eq]; omega
           have hb2 : Nat.blt p hi = true := by rw [Nat.blt_eq]; exact hin.2
           obtain ⟨g1, g2⟩ := segRow_spec S r s (0, 0) 0
-          simp only [zRowsH, hb1, hb2, Bool.not_true, Bool.or_false, cond_false, zA, zD, hin,
+          simp only [zRowsH, hb1, hb2, Bool.not_true, Bool.or_false, Bool.cond_false, zA, zD, hin,
             and_self, ite_true]
           rw [(ih ss ps _ _).1, (ih ss ps _ _).2]
           refine ⟨?_, ?_⟩
@@ -643,17 +643,17 @@ lemma zRowsH_spec (S lo hi : ℕ) (rs ss : List (List ℕ)) (ps : List ℕ) (acc
             by_cases hd : diagOf r s 0 % 2 = 0
             · have hdb : (diagOf r s 0 % 2).beq 0 = true := by rw [hd]; rfl
               rw [show zzI (diagOf r s 0) = ((diagOf r s 0 / 2 : ℕ) : ℤ) by simp [zzI, hd]]
-              simp only [hdb, cond_true, NP.val, Nat.shiftLeft_eq]; push_cast; ring
+              simp only [hdb, Bool.cond_true, NP.val, Nat.shiftLeft_eq]; push_cast; ring
             · have hdb : (diagOf r s 0 % 2).beq 0 = false := nbeq_false hd
               rw [show zzI (diagOf r s 0) = -((diagOf r s 0 / 2 : ℕ) : ℤ) by simp [zzI, hd]]
-              simp only [hdb, cond_false, NP.val, Nat.shiftLeft_eq]; push_cast; ring
+              simp only [hdb, Bool.cond_false, NP.val, Nat.shiftLeft_eq]; push_cast; ring
         · have hb : (Nat.blt p lo || !Nat.blt p hi) = true := by
             by_cases h : p < lo
             · have : Nat.blt p lo = true := by rw [Nat.blt_eq]; exact h
               rw [this, Bool.true_or]
             · have : Nat.blt p hi = false := by rw [← Bool.not_eq_true, Nat.blt_eq]; omega
               rw [this, Bool.not_false, Bool.or_true]
-          simp only [zRowsH, hb, cond_true, zA, zD, hin, ite_false, zero_add]
+          simp only [zRowsH, hb, Bool.cond_true, zA, zD, hin, ite_false, zero_add]
           exact ih ss ps acc dg
 
 /-- The rows of a `Z̃` term stay inside the columns of their target row: the diagonal is
