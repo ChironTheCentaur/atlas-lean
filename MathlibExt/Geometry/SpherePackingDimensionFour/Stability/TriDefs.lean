@@ -2,22 +2,11 @@
 Copyright (c) 2026 Manvir Jaswal. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Manvir Jaswal
-
-Ported to ATLAS from `D4Packing/Bridge/TriDefs.lean` of the package
-`sphere-packing-dimension-4-lean` (doi:10.5281/zenodo.25255650, Apache-2.0), release `v1` of
-the deposit (`Downloads.zip` sha256 `48ee4eb0…9580`). Modifications: the file is made a
-`module` with its imports renamed to their ATLAS paths, `maxHeartbeats` options are removed and
-long lines are wrapped; any other change is listed in the PR's `patches/`.
 -/
 
 module
 
 public import Mathlib
-public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.FirstFamily
-
-@[expose] public section
-
-set_option autoImplicit false
 
 /-!
 # The multipliers of (D.3) for `m = 9, 10, 11`
@@ -25,7 +14,12 @@ set_option autoImplicit false
 The multipliers of the certificates of (D.3) for `m = 9, 10, 11`, where term `s` is
 `w_s ‖F_𝖬 + v_s F_𝖴‖²` at degree `k_s` and `w_s` is an integer multiple of `10⁻⁹`; and
 `TriangleMin`, the statement that the minima in (D.3) give a bound `B`.
+
+Ported from M. Jaswal's Lean package (doi:10.5281/zenodo.25255650, Apache-2.0),
+`D4Packing/Bridge/TriDefs.lean`, unchanged except for the module system and line wrapping.
 -/
+
+@[expose] public section
 
 namespace D4Packing.Bridge
 noncomputable section

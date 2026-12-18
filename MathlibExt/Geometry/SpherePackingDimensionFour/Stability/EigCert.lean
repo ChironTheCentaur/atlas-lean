@@ -7,7 +7,8 @@ Ported to ATLAS from `D4Packing/Bridge/EigCert.lean` of the package
 `sphere-packing-dimension-4-lean` (doi:10.5281/zenodo.25255650, Apache-2.0), release `v1` of
 the deposit (`Downloads.zip` sha256 `48ee4eb0…9580`). Modifications: the file is made a
 `module` with its imports renamed to their ATLAS paths, `maxHeartbeats` options are removed and
-long lines are wrapped; any other change is listed in the PR's `patches/`.
+long lines are wrapped; any other change is listed in the PR's `patches/`. Definitions that
+the proofs of the certificate checks already ported (token for token) are imported from there.
 -/
 
 module
@@ -15,6 +16,7 @@ module
 public import Mathlib
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.EigMat
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.Lagrange
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.LineCertDefs
 
 @[expose] public section
 
@@ -280,14 +282,6 @@ end op
 
 variable {n : ℕ}
 
-/-- `(Ẑᵗ A Ẑ)_ab = Σ_i Σ_l Ẑ_ia A_il Ẑ_lb`. -/
-def congrM {K : Type*} [CommRing K] (Z A : Matrix (Fin n) (Fin n) K) (a b : Fin n) : K :=
-  ∑ i, ∑ l, Z i a * A i l * Z l b
-
-/-- `(Ẑᵗ Ẑ)_ab`. -/
-def gramCol {K : Type*} [CommRing K] (Z : Matrix (Fin n) (Fin n) K) (a b : Fin n) : K :=
-  ∑ i, Z i a * Z i b
-
 /-- The column `a` of a matrix as a vector. -/
 def colV (Z : Matrix (Fin n) (Fin n) ℝ) (a : Fin n) : EuclideanSpace ℝ (Fin n) :=
   WithLp.toLp 2 fun i => Z i a
@@ -456,23 +450,6 @@ theorem dlow_ge_of_enclosure (A : Matrix (Fin 12) (Fin 12) ℝ) (hA : A.IsHermit
       have : |d k| - δ ≤ |eigM A hA k| := by linarith
       nlinarith [abs_nonneg (eigM A hA k)]
   linarith
-
-/-- The eigenvalue certificate for an integer symmetric matrix `T` and a rational `tot`, as the
-deposit's functions `phi_low` (`check_lines.py`) and `rawphi_low` (`checker.py`) test it: there are
-an integer matrix `Z` (the eigenvectors scaled by `2^60`), rationals `e, f, R` and an order `σ` of
-the columns with `(e·2^120)² ≥ Σ_{a≠b} (ZᵗTZ)_ab²`, `(f·2^120)² ≥ Σ_{a,b} ((ZᵗZ)_ab − 2^120 δ_ab)²`,
-`f < 1`, `R` at least every absolute row sum of `T`, the diagonal `c_k = (ZᵗTZ)_σ(k)σ(k) / 2^120` in
-decreasing order, and `tot ≤ Σ_{k<4} max(−c_k − δ, 0)² + Σ_{k≥4} max(|c_k| − δ, 0)²` with
-`δ = e + R f`. -/
-def PhiCert (T : Matrix (Fin 12) (Fin 12) ℤ) (tot : ℚ) : Prop :=
-  ∃ (Z : Matrix (Fin 12) (Fin 12) ℤ) (σ : Equiv.Perm (Fin 12)) (e f R : ℚ),
-    0 ≤ e ∧ 0 ≤ f ∧ f < 1
-    ∧ ((∑ a, ∑ b, (if a = b then 0 else congrM Z T a b) ^ 2 : ℤ) : ℚ) ≤ (e * 2 ^ 120) ^ 2
-    ∧ ((∑ a, ∑ b, (gramCol Z a b - if a = b then 2 ^ 120 else 0) ^ 2 : ℤ) : ℚ) ≤ (f * 2 ^ 120) ^ 2
-    ∧ (∀ i, ((∑ j, |T i j| : ℤ) : ℚ) ≤ R)
-    ∧ (∀ a b : Fin 12, a ≤ b → congrM Z T (σ b) (σ b) ≤ congrM Z T (σ a) (σ a))
-    ∧ tot ≤ ∑ k : Fin 12, (max ((if (k : ℕ) < 4 then -((congrM Z T (σ k) (σ k) : ℤ) : ℚ) / 2 ^ 120
-        else |((congrM Z T (σ k) (σ k) : ℤ) : ℚ) / 2 ^ 120|) - (e + R * f)) 0) ^ 2
 
 /-- The lower bound for `𝒟` from an eigenvalue certificate: if `A = T/D` with `D > 0`, then
 `tot/(2D²) ≤ 𝒟(A)` (through its eigenvalue bound `Dlow` at rank 4). -/

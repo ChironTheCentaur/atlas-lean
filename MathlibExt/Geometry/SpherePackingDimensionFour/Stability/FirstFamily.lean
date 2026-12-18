@@ -7,13 +7,15 @@ Ported to ATLAS from `D4Packing/Bridge/FirstFamily.lean` of the package
 `sphere-packing-dimension-4-lean` (doi:10.5281/zenodo.25255650, Apache-2.0), release `v1` of
 the deposit (`Downloads.zip` sha256 `48ee4eb0…9580`). Modifications: the file is made a
 `module` with its imports renamed to their ATLAS paths, `maxHeartbeats` options are removed and
-long lines are wrapped; any other change is listed in the PR's `patches/`.
+long lines are wrapped; any other change is listed in the PR's `patches/`. Definitions that
+the proofs of the certificate checks already ported (token for token) are imported from there.
 -/
 
 module
 
 public import Mathlib
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.Triangle
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.MixDefs
 
 @[expose] public section
 
@@ -59,11 +61,6 @@ theorem quad_test (k : ℕ) (hk : 1 ≤ k) (W : Fin 24 → E4) (hW : ∀ i, ‖W
     rw [inner_self_of_unit (hW i), Zk_one]; ring
   rw [hs, hd] at h0
   linarith
-
-/-- The residual `𝓗 − 2 Σ_s w_s c_s Z_{k_s}` that the terms `w_s ‖F_𝖬 + v_s F_𝖴‖²` of degrees
-`k_s` leave on a set of pairs: `c_s = 1` on 𝖠 and 𝖡, `c_s = v_s` on 𝖢, `c_s = v_s²` on 𝖣. -/
-def mixR (T : ℕ) (kk : Fin T → ℕ) (ww cc : Fin T → ℝ) (t : ℝ) : ℝ :=
-  hfun t - 2 * ∑ s, ww s * cc s * Zk (kk s) t
 
 /-- The step of Section D.2 before (D.3), for the first family of (D.2): subtracting
 `w_s ‖F_𝖬 + v_s F_𝖴‖²` (`w_s ≥ 0`, `k_s ≥ 1`) leaves `𝓕 ≥ C₀ + Σ_𝖷 Σ_{pairs in 𝖷} r_𝖷` with
