@@ -126,4 +126,128 @@ theorem pairs_of_triple (S : System C ι) (r s t : C) (h : (S.tripleTuples r s t
   refine ⟨⟨(p.1, p.2.1), ?_⟩, ⟨(p.1, p.2.2), ?_⟩, ⟨(p.2.1, p.2.2), ?_⟩⟩ <;>
     simp [System.pairTuples, *]
 
+/-- The mean of the part of the side `e` of the triple rows of type `t`: flow and edge as means
+over the pairs of the side's type. -/
+noncomputable def sideMean (M : MoveData C) (S : System C ι) (t : C × C × C) (e : Fin 3)
+    (x : ι → E4) (u : ι → ℝ) : ℝ :=
+  (meanP S (M.flow t (sideT t e)) (sideT t e).1 (sideT t e).2 x u
+    + meanP S (fun y a b => M.edge (sideT t e) y * (ucl S.cls u (thirdT t e)
+        - (if (sideT t e).1 = thirdT t e then a else 0)
+        - (if (sideT t e).2 = thirdT t e then b else 0))) (sideT t e).1 (sideT t e).2 x u)
+    / cntS t (sideT t e)
+
+/-- Mean of `k g(y, a, b) c` with `k` the number of third points. -/
+theorem edge_aux (S : System C ι) (g : ℝ → ℝ) (p : C × C) (q : C) (x : ι → E4) (u : ι → ℝ)
+    (k : ℝ) (hk0 : k ≠ 0) :
+    meanP S (fun y a b => k * g y * (ucl S.cls u q - (if p.1 = q then a else 0)
+        - (if p.2 = q then b else 0))) p.1 p.2 x u / k =
+      meanP S (fun y a b => g y * (ucl S.cls u q - (if p.1 = q then a else 0)
+        - (if p.2 = q then b else 0))) p.1 p.2 x u := by
+  have e : (fun y a b => k * g y * (ucl S.cls u q - (if p.1 = q then a else 0)
+      - (if p.2 = q then b else 0))) = fun y a b => k * (g y * (ucl S.cls u q
+        - (if p.1 = q then a else 0) - (if p.2 = q then b else 0))) := by
+    funext y a b; ring
+  rw [e, meanP_const_mul]
+  field_simp
+
+theorem meanT_side0 (M : MoveData C) (S : System C ι) (t : C × C × C) (x : ι → E4) (u : ι → ℝ)
+    (ht : (S.tripleTuples t.1 t.2.1 t.2.2).Nonempty) :
+    meanT S (fun X _ _ A B D => M.sideTerm S t 0 X A B D) t.1 t.2.1 t.2.2 x u =
+      sideMean M S t 0 x u := by
+  have hk : ((S.tripleTuples t.1 t.2.1 t.2.2).card : ℝ) ≠ 0 := by
+    exact_mod_cast (card_pos.mpr ht).ne'
+  have hk2 := hk
+  rw [card_tripleTuples] at hk2
+  have hn := right_ne_zero_of_mul hk2
+  unfold MoveData.sideTerm sideMean
+  simp only [sideT, thirdT, Matrix.cons_val_zero]
+  rw [meanT_div, meanT_add, meanT_side01 S (M.flow t (t.1, t.2.1)) _ _ _ x u hk,
+    meanT_edge01 S (fun y _ _ => (ncl S.cls t.2.2 - ind (t.1 = t.2.2) - ind (t.2.1 = t.2.2))
+      * M.edge (t.1, t.2.1) y) _ _ _ x u hk]
+  congr 1
+  congr 1
+  exact edge_aux S (M.edge (t.1, t.2.1)) (t.1, t.2.1) t.2.2 x u _ hn
+
+theorem card_triple02 (S : System C ι) (r s t : C) :
+    ((S.tripleTuples r s t).card : ℝ) =
+      ((S.pairTuples r t).card : ℝ) * (ncl S.cls s - ind (r = s) - ind (t = s)) := by
+  have h := sum_triple02 S r s t (fun _ _ => (1 : ℝ)) (fun _ => (1 : ℝ))
+  simp only [mul_one, one_mul, sum_const, nsmul_eq_mul] at h
+  rw [h, ucl_one]; simp [ind]
+
+theorem card_triple12 (S : System C ι) (r s t : C) :
+    ((S.tripleTuples r s t).card : ℝ) =
+      ((S.pairTuples s t).card : ℝ) * (ncl S.cls r - ind (s = r) - ind (t = r)) := by
+  have h := sum_triple12 S r s t (fun _ _ => (1 : ℝ)) (fun _ => (1 : ℝ))
+  simp only [mul_one, one_mul, sum_const, nsmul_eq_mul] at h
+  rw [h, ucl_one]; simp [ind]
+
+theorem meanT_side1 (M : MoveData C) (S : System C ι) (t : C × C × C) (x : ι → E4) (u : ι → ℝ)
+    (ht : (S.tripleTuples t.1 t.2.1 t.2.2).Nonempty) :
+    meanT S (fun _ Y _ A B D => M.sideTerm S t 1 Y A D B) t.1 t.2.1 t.2.2 x u =
+      sideMean M S t 1 x u := by
+  have hk : ((S.tripleTuples t.1 t.2.1 t.2.2).card : ℝ) ≠ 0 := by
+    exact_mod_cast (card_pos.mpr ht).ne'
+  have hn : ncl S.cls t.2.1 - ind (t.1 = t.2.1) - ind (t.2.2 = t.2.1) ≠ 0 := by
+    have h2 := hk
+    rw [card_triple02] at h2
+    exact right_ne_zero_of_mul h2
+  unfold MoveData.sideTerm sideMean
+  simp only [sideT, thirdT, Matrix.cons_val_one, Matrix.cons_val_zero]
+  rw [meanT_div, meanT_add, meanT_side02 S (M.flow t (t.1, t.2.2)) _ _ _ x u hk,
+    meanT_edge02 S (fun y _ _ => (ncl S.cls t.2.1 - ind (t.1 = t.2.1) - ind (t.2.2 = t.2.1))
+      * M.edge (t.1, t.2.2) y) _ _ _ x u hk]
+  congr 1
+  congr 1
+  exact edge_aux S (M.edge (t.1, t.2.2)) (t.1, t.2.2) t.2.1 x u _ hn
+
+theorem meanT_side2 (M : MoveData C) (S : System C ι) (t : C × C × C) (x : ι → E4) (u : ι → ℝ)
+    (ht : (S.tripleTuples t.1 t.2.1 t.2.2).Nonempty) :
+    meanT S (fun _ _ Z A B D => M.sideTerm S t 2 Z B D A) t.1 t.2.1 t.2.2 x u =
+      sideMean M S t 2 x u := by
+  have hk : ((S.tripleTuples t.1 t.2.1 t.2.2).card : ℝ) ≠ 0 := by
+    exact_mod_cast (card_pos.mpr ht).ne'
+  have hn : ncl S.cls t.1 - ind (t.2.1 = t.1) - ind (t.2.2 = t.1) ≠ 0 := by
+    have h2 := hk
+    rw [card_triple12] at h2
+    exact right_ne_zero_of_mul h2
+  unfold MoveData.sideTerm sideMean
+  simp only [sideT, thirdT, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
+  rw [meanT_div, meanT_add, meanT_side12 S (M.flow t (t.2.1, t.2.2)) _ _ _ x u hk,
+    meanT_edge12 S (fun y _ _ => (ncl S.cls t.1 - ind (t.2.1 = t.1) - ind (t.2.2 = t.1))
+      * M.edge (t.2.1, t.2.2) y) _ _ _ x u hk]
+  congr 1
+  congr 1
+  exact edge_aux S (M.edge (t.2.1, t.2.2)) (t.2.1, t.2.2) t.1 x u _ hn
+/-- The mean of the moved terms of the triple rows of type `t`. -/
+theorem meanT_movT (M : MoveData C) (S : System C ι) (t : C × C × C) (x : ι → E4) (u : ι → ℝ)
+    (ht : (S.tripleTuples t.1 t.2.1 t.2.2).Nonempty) :
+    meanT S (M.movT S t) t.1 t.2.1 t.2.2 x u =
+      -(M.marg t t.1 / cntC t t.1 * (ucl S.cls u t.1 / ncl S.cls t.1)
+        + M.marg t t.2.1 / cntC t t.2.1 * (ucl S.cls u t.2.1 / ncl S.cls t.2.1)
+        + M.marg t t.2.2 / cntC t t.2.2 * (ucl S.cls u t.2.2 / ncl S.cls t.2.2))
+      - (sideMean M S t 0 x u + sideMean M S t 1 x u + sideMean M S t 2 x u) := by
+  have hk : ((S.tripleTuples t.1 t.2.1 t.2.2).card : ℝ) ≠ 0 := by
+    exact_mod_cast (card_pos.mpr ht).ne'
+  obtain ⟨h01, h02, _⟩ := pairs_of_triple S _ _ _ ht
+  have k01 : ((S.pairTuples t.1 t.2.1).card : ℝ) ≠ 0 := by exact_mod_cast (card_pos.mpr h01).ne'
+  have k02 : ((S.pairTuples t.1 t.2.2).card : ℝ) ≠ 0 := by exact_mod_cast (card_pos.mpr h02).ne'
+  have eA : meanT S (fun _ _ _ A _ _ => A) t.1 t.2.1 t.2.2 x u =
+      ucl S.cls u t.1 / ncl S.cls t.1 := by
+    rw [← meanP_fst S _ _ x u k01]
+    exact meanT_side01 S (fun _ a _ => a) _ _ _ x u hk
+  have eB : meanT S (fun _ _ _ _ B _ => B) t.1 t.2.1 t.2.2 x u =
+      ucl S.cls u t.2.1 / ncl S.cls t.2.1 := by
+    rw [← meanP_snd S _ _ x u k01]
+    exact meanT_side01 S (fun _ _ b => b) _ _ _ x u hk
+  have eD : meanT S (fun _ _ _ _ _ D => D) t.1 t.2.1 t.2.2 x u =
+      ucl S.cls u t.2.2 / ncl S.cls t.2.2 := by
+    rw [← meanP_snd S _ _ x u k02]
+    exact meanT_side02 S (fun _ _ d => d) _ _ _ x u hk
+  unfold MoveData.movT
+  rw [meanT_sub, meanT_neg, meanT_add, meanT_add, meanT_add, meanT_add,
+    meanT_const_mul S _ (fun _ _ _ A _ _ => A), meanT_const_mul S _ (fun _ _ _ _ B _ => B),
+    meanT_const_mul S _ (fun _ _ _ _ _ D => D), eA, eB, eD,
+    meanT_side0 M S t x u ht, meanT_side1 M S t x u ht, meanT_side2 M S t x u ht]
+
 end D4Packing.MarkedBridge
