@@ -691,6 +691,38 @@ lemma o_pairs (c : ℤ) : ((List.range 276).map fun p => vecMulVec (vQ [(91 + p,
         rw [ite_eq_right (by simp; omega), zero_mul]
       · rfl
 
+/-! #### The Cauchy–Schwarz terms and the relations -/
+
+lemma o_cs (C : SC) (E : RowEnc) (hK : (C.K : ℚ) = C.qC * E.dC) (hdC : (E.dC : ℚ) ≠ 0) :
+    ((E.cs.flatMap fun w => let i := w.1 % 24; let j := w.2.1 % 24; let c := zzI w.2.2 * C.qC
+      [([(67 + i, 1)], [(67 + j, -c)]), ([(xPosN i j, 1)], [(xPosN i j, c)])]).map
+        fun g => vecMulVec (vQ g.1) (vQ g.2)).sum =
+    -(C.K : ℚ) • (E.dec.toD.cs.map fun w => w.2.2 • (vecMulVec (alV w.1) (alV w.2.1) -
+      vecMulVec (XvG (yL Bst) w.1 w.2.1) (XvG (yL Bst) w.1 w.2.1))).sum := by
+  simp only [RowEnc.dec, RowDataG.toD, lsum_flatMap, List.map_map, Function.comp_def, lsum_smul]
+  refine congrArg List.sum (List.map_congr_left fun w _ => ?_)
+  have ai : kQ (67 + w.1 % 24) = alV (fin24 w.1) := kQ_al (fin24 w.1)
+  have aj : kQ (67 + w.2.1 % 24) = alV (fin24 w.2.1) := kQ_al (fin24 w.2.1)
+  have xx : kQ (xPosN (w.1 % 24) (w.2.1 % 24)) = XvG (yL Bst) (fin24 w.1) (fin24 w.2.1) :=
+    kQ_xPos (fin24 w.1) (fin24 w.2.1)
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, vQ_cons, vQ_nil,
+    ai, aj, xx, Int.cast_one, one_smul, vecMulVec_smul]
+  ext a b
+  simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.sub_apply, vecMulVec_apply, smul_eq_mul,
+    mkQ, hK]
+  push_cast
+  field_simp
+  ring
+
+lemma ff4_eq (i : Fin 24) (a : Fin 3) (j : Fin 24) (b : Fin 3) :
+    (ff4N i a j b : ℚ) = 4 * ffQ i a j b := by
+  rw [show ff4N i a j b = ff4 i a j b from ffN_spec i a j b]
+  simp only [ff4, ffQ, Fin.sum_univ_four]; push_cast; ring
+
+lemma uu4_eq (i j : Fin 24) : (uu4N i j : ℚ) = 4 * uuQ i j := by
+  rw [show uu4N i j = uu4 i j from uuN_spec i j]
+  simp only [uu4, uuQ, Fin.sum_univ_four]; push_cast; ring
+
 end FastEng
 
 end SpherePackingDimensionFour.Capture
