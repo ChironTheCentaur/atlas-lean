@@ -72,11 +72,11 @@ file restates what is needed of it and joins it to `SpherePackingDensityFourWant
   `JaswalHypotheses C → Theorem11 ∧ Theorem12`; it is the package's conditional theorem when
   `C.captureB` is the package's `CapBDataCheck`, and for every `C` it follows from the
   unconditional `Theorem11 ∧ Theorem12`. `JaswalOpen C` lists what is not yet proved in ATLAS:
-  `C.captureB`, the 24 restated checks `mixedA`, `mixedB`, `scalar`, `captureA`, `cover26`,
-  `lo`, `hi`, `top` and the 16 case certificates, and `Tammes7`. The other nine restated checks
-  (`tri9`, `tri10`, `tri11`, `lines`, `exclusions`, `boxes`, `cover18`, `near`, `thirtyThree`)
-  and `Tammes8` are proved, and `SpherePackingDimensionFourJaswalChecks` reduces
-  `JaswalHypotheses C` to `JaswalOpen C`.
+  `C.captureB`, the 22 restated checks `mixedA`, `mixedB`, `scalar`, `captureA`, `cover26`,
+  `lo`, `hi`, `top` and 14 of the 16 case certificates, and `Tammes7`. The other eleven restated
+  checks (`tri9`, `tri10`, `tri11`, `lines`, `exclusions`, `boxes`, `cover18`, `near`,
+  `thirtyThree`, `radial`, `level`) and `Tammes8` are proved, and
+  `SpherePackingDimensionFourJaswalChecks` reduces `JaswalHypotheses C` to `JaswalOpen C`.
 
 NOTICE: the definitions of part (a) are those of Sphere-Packing-Lean
 (https://github.com/thefundamentaltheor3m/Sphere-Packing-Lean, commit 9cc76ab7, file
@@ -642,9 +642,9 @@ def JaswalCapstone (C : JaswalCheckProps) : Prop :=
   JaswalHypotheses C → Theorem11 ∧ Theorem12
 
 /-- **What of the hypotheses is still open in ATLAS.** The fields of `JaswalHypotheses C` that
-are not proved: `C.captureB`, 24 restated checks and `Tammes7`. The nine proved checks (`tri9`,
-`tri10`, `tri11`, `lines`, `exclusions`, `boxes`, `cover18`, `near`, `thirtyThree`) and `Tammes8`
-are left out;
+are not proved: `C.captureB`, 22 restated checks and `Tammes7`. The eleven proved checks (`tri9`,
+`tri10`, `tri11`, `lines`, `exclusions`, `boxes`, `cover18`, `near`, `thirtyThree`, `radial`,
+`level`) and `Tammes8` are left out;
 `SpherePackingDimensionFourJaswalChecks.jaswalHypotheses_iff_open` shows
 `JaswalHypotheses C ↔ JaswalOpen C`. -/
 structure JaswalOpen (C : JaswalCheckProps) : Prop where
@@ -698,10 +698,6 @@ structure JaswalOpen (C : JaswalCheckProps) : Prop where
   c2720 : D4Packing.CasePairsData.Cert2720F
   /-- `HYPOTHESES.md` row `c2820`, restated verbatim (`Cert2820F`). -/
   c2820 : D4Packing.CasePairsData.Cert2820F
-  /-- `HYPOTHESES.md` row `radial`, restated verbatim (`RadCert3121`). -/
-  radial : D4Packing.CasePairs.RadCert3121
-  /-- `HYPOTHESES.md` row `level`, restated verbatim (`LevelCert2920`). -/
-  level : D4Packing.CasePairs.LevelCert2920
   /-- `HYPOTHESES.md` row `c2624`, restated verbatim (`Cert2624F2`). -/
   c2624 : D4Packing.CasePairsData.Cert2624F2
   /-- `HYPOTHESES.md` row `b.1`, restated verbatim. -/

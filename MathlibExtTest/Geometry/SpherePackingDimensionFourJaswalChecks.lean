@@ -119,6 +119,24 @@ depends on axioms: [propext,
 #print axioms thirtyThree
 
 /--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.radial'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms radial
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.level'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms level
+
+/--
 info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.jaswalHypotheses_of_open'
 depends on axioms: [propext,
  Classical.choice,
