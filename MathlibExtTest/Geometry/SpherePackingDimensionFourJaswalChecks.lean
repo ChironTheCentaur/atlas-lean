@@ -83,6 +83,42 @@ depends on axioms: [propext,
 #print axioms tammes8
 
 /--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.boxes'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms boxes
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.cover18'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms cover18
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.near'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms near
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.thirtyThree'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms thirtyThree
+
+/--
 info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.jaswalHypotheses_of_open'
 depends on axioms: [propext,
  Classical.choice,

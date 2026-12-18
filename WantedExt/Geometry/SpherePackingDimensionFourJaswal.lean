@@ -18,6 +18,13 @@ public import MathlibExt.Geometry.SpherePackingDimensionFour.WeightedFlags.Integ
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.ClassACheck
 public import MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.Defs
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.BoxData
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.FileCheck
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.Files
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.ExplicitCertificates
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Theorem612
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Assembly
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.FromCertificates
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Pair2624Explicit
 
 /-!
 # Sphere packing in dimension four (Jaswal 2026): definitions bridge and Wanted capstone
@@ -46,27 +53,30 @@ file restates what is needed of it and joins it to `SpherePackingDensityFourWant
   `SpherePackingDensityFourWanted` (`upperBound_dLOV2014_of`).
 * **(c) Hypotheses and capstone, statement only.** `JaswalHypotheses C` has one field per field
   of the package's `Hypotheses.CertificateChecks` (34) and the two `Radial.TammesValues` facts.
-  The two Tammes facts are restated verbatim (`Tammes7`, `Tammes8`). Fourteen of the 34 checks
-  are restated verbatim, with the package's own definitions, ported token for token into
+  The two Tammes facts are restated verbatim (`Tammes7`, `Tammes8`). Thirty-three of the 34
+  checks are restated verbatim, with the package's own definitions, ported token for token into
   `MathlibExt`: the four reduction checks `D4Packing.Reduction.NearCheck`, `MixedACheck`,
   `MixedBCheck`, `ThirtyThreeCheck` (`…/Reduction/CheckDefs.lean`), the three grid tests
   `D4Packing.Bridge.TriM9Check`, `TriM10Check`, `TriM11Check` (`…/Stability/TriChecks.lean`),
   `D4Packing.Bridge.LineRowsCheck`, `ExclChecks` (`…/Stability/LineCertDefs.lean`), the scalar
   sign test `D4Packing.Scalar.Ineq25Check` (`…/WeightedFlags/IntegralTest.lean`), the class A
   capture check `SpherePackingDimensionFour.Capture.CapADataCheck` (`…/Capture/ClassACheck.lean`),
-  the two rounding-search covers `C26CoverCheck`, `C18CoverCheck` (`…/RoundingSearch/Defs.lean`)
-  and the box check `D4Packing.Bridge.BoxesCheck` (`…/Stability/BoxData.lean`). The other 20 are
-  NOT restated: their definitions (e.g. `Capture.Files.CapBDataCheck`, `SliceFileCoeff`,
-  `CasePairs.Cert2624F2`) pull in thousands of lines of the package. They are carried as the
-  named propositions of `C : JaswalCheckProps`, each field's docstring citing its `HYPOTHESES.md`
-  row. `JaswalCapstone C` is `JaswalHypotheses C → Theorem11 ∧ Theorem12`; it is the package's
-  conditional theorem when `C` holds the package's propositions for the 20 fields, and for every
-  `C` it follows from the unconditional `Theorem11 ∧ Theorem12`. `JaswalOpen C` lists what is not
-  yet proved in ATLAS: the 20 fields of `C`, the nine restated checks `near`, `mixedA`, `mixedB`,
-  `thirtyThree`, `scalar`, `captureA`, `cover26`, `cover18`, `boxes`, and `Tammes7`. The other
-  five restated checks (`tri9`, `tri10`, `tri11`, `lines`, `exclusions`) and `Tammes8` are
-  proved, and `SpherePackingDimensionFourJaswalChecks` reduces `JaswalHypotheses C` to
-  `JaswalOpen C`.
+  the two rounding-search covers `C26CoverCheck`, `C18CoverCheck` (`…/RoundingSearch/Defs.lean`),
+  the box check `D4Packing.Bridge.BoxesCheck` (`…/Stability/BoxData.lean`), the three slice-file
+  checks `lo`, `hi`, `top` (`Capture.Files.SliceFileCoeff` on the package's `data/slices` files,
+  `…/Capture/FileCheck.lean`, `…/Capture/Files.lean`) and the 16 case certificates
+  (`CasePairsData.Cert2302F` … `Cert2624F2`, `CasePairs.RadCert3121`, `LevelCert2920`,
+  `…/Cases/Pairs/`). The class B capture check `captureB` (`Capture.CapBDataCheck`, whose
+  closure is not ported) is NOT restated: it is carried as the one named proposition of
+  `C : JaswalCheckProps`, its docstring citing its `HYPOTHESES.md` row. `JaswalCapstone C` is
+  `JaswalHypotheses C → Theorem11 ∧ Theorem12`; it is the package's conditional theorem when
+  `C.captureB` is the package's `CapBDataCheck`, and for every `C` it follows from the
+  unconditional `Theorem11 ∧ Theorem12`. `JaswalOpen C` lists what is not yet proved in ATLAS:
+  `C.captureB`, the 24 restated checks `mixedA`, `mixedB`, `scalar`, `captureA`, `cover26`,
+  `lo`, `hi`, `top` and the 16 case certificates, and `Tammes7`. The other nine restated checks
+  (`tri9`, `tri10`, `tri11`, `lines`, `exclusions`, `boxes`, `cover18`, `near`, `thirtyThree`)
+  and `Tammes8` are proved, and `SpherePackingDimensionFourJaswalChecks` reduces
+  `JaswalHypotheses C` to `JaswalOpen C`.
 
 NOTICE: the definitions of part (a) are those of Sphere-Packing-Lean
 (https://github.com/thefundamentaltheor3m/Sphere-Packing-Lean, commit 9cc76ab7, file
@@ -529,57 +539,18 @@ def Tammes8 : Prop :=
   ∀ p : Fin 8 → EuclideanSpace ℝ (Fin 3), (∀ i, ‖p i‖ = 1) →
     ∃ i j, i ≠ j ∧ (0.2612 : ℝ) ≤ inner ℝ (p i) (p j)
 
-/-- **The 20 certificate checks of the package not restated here, as named propositions.** One
+/-- **The certificate check of the package not restated here, as a named proposition.** One
 field per field of `D4Packing.Hypotheses.CertificateChecks` whose definition is not yet ported:
-4 of the 13 of `pole` (`captureB`, `lo`, `hi`, `top`) and the 16 of `cases`. Their meaning is
-given in the docstrings, from `HYPOTHESES.md` (see the module docstring). -/
+`captureB` of `pole`. Its meaning is given in the docstring, from `HYPOTHESES.md` (see the module
+docstring). -/
 structure JaswalCheckProps where
   /-- `a.pole.captureB`: rational data on the three intervals of `49/100 ≤ t_σ(W) ≤ 3/4` (row
   `captureB`). -/
   captureB : Prop
-  /-- `a.pole.lo`: `data/slices/lo.txt` decodes to a level-two certificate, `φ = 17/5`,
-  `V_CERT ≤ 2` (row `lo`; Proposition 5.7). -/
-  lo : Prop
-  /-- `a.pole.hi`: the same for `hi.txt`, `φ = 89/10`, `V_CERT ≤ 25/2` (row `hi`). -/
-  hi : Prop
-  /-- `a.pole.top`: the same for `top.txt`, `φ = 154/5`, `V_CERT ≤ 150` (row `top`). -/
-  top : Prop
-  /-- `a.cases.c2302`: marked certificate of Lemma 6.6 (row `c2302`). -/
-  c2302 : Prop
-  /-- `a.cases.c241`: the first 24 slices of Table 2, Lemma 6.7 (a) (row `c241`). -/
-  c241 : Prop
-  /-- `a.cases.c25i`: Proposition 6.10 row (i) (row `c25i`). -/
-  c25i : Prop
-  /-- `a.cases.c2725`: the pair (27,25), Proposition 6.1 (row `c2725`). -/
-  c2725 : Prop
-  /-- `a.cases.c2724`: the ten windows of Proposition 6.2 (row `c2724`). -/
-  c2724 : Prop
-  /-- `a.cases.ladder21`: Lemma E.1 (a) (row `ladder21`). -/
-  ladder21 : Prop
-  /-- `a.cases.ladder22`: Lemma E.1 (b) (row `ladder22`). -/
-  ladder22 : Prop
-  /-- `a.cases.c22`: the three systems of Section E.4 (row `c22`). -/
-  c22 : Prop
-  /-- `a.cases.steps23`: Lemma E.1 (c), Table 3 (row `steps23`). -/
-  steps23 : Prop
-  /-- `a.cases.ordinary`: the 23 ordinary pairs of Table 1, Section 6.1 (row `ordinary`). -/
-  ordinary : Prop
-  /-- `a.cases.c2824`: the six certificates of the pair (28,24) (row `c2824`). -/
-  c2824 : Prop
-  /-- `a.cases.c2720`: the two certificates of the pair (27,20), Section E.3 (row `c2720`). -/
-  c2720 : Prop
-  /-- `a.cases.c2820`: the three certificates of the pair (28,20), Table 5 (row `c2820`). -/
-  c2820 : Prop
-  /-- `a.cases.radial`: Proposition E.4 for the pair (31,21) (row `radial`). -/
-  radial : Prop
-  /-- `a.cases.level`: Proposition E.5 for the pair (29,20) (row `level`). -/
-  level : Prop
-  /-- `a.cases.c2624`: Table 4 and the last 15 slices of Table 2, Section E.2 (row `c2624`). -/
-  c2624 : Prop
 
 /-- **The hypotheses of the package's main theorems.** The 34 certificate checks (the package's
-`a : Hypotheses.CertificateChecks`): 14 restated verbatim with the package's definitions, the
-other 20 as the propositions of `C`; and the two Tammes values (the package's
+`a : Hypotheses.CertificateChecks`): 33 restated verbatim with the package's definitions, the
+other one (`captureB`) as the proposition of `C`; and the two Tammes values (the package's
 `b : Radial.TammesValues`, restated verbatim). -/
 structure JaswalHypotheses (C : JaswalCheckProps) : Prop where
   /-- `HYPOTHESES.md` row `scalar`, restated verbatim (`Ineq25Check`). -/
@@ -612,52 +583,58 @@ structure JaswalHypotheses (C : JaswalCheckProps) : Prop where
   lines : D4Packing.Bridge.LineRowsCheck
   /-- `HYPOTHESES.md` row `exclusions`, restated verbatim (`ExclChecks`). -/
   exclusions : D4Packing.Bridge.ExclChecks
-  /-- `HYPOTHESES.md` row `lo`. -/
-  lo : C.lo
-  /-- `HYPOTHESES.md` row `hi`. -/
-  hi : C.hi
-  /-- `HYPOTHESES.md` row `top`. -/
-  top : C.top
-  /-- `HYPOTHESES.md` row `c2302`. -/
-  c2302 : C.c2302
-  /-- `HYPOTHESES.md` row `c241`. -/
-  c241 : C.c241
-  /-- `HYPOTHESES.md` row `c25i`. -/
-  c25i : C.c25i
-  /-- `HYPOTHESES.md` row `c2725`. -/
-  c2725 : C.c2725
-  /-- `HYPOTHESES.md` row `c2724`. -/
-  c2724 : C.c2724
-  /-- `HYPOTHESES.md` row `ladder21`. -/
-  ladder21 : C.ladder21
-  /-- `HYPOTHESES.md` row `ladder22`. -/
-  ladder22 : C.ladder22
-  /-- `HYPOTHESES.md` row `c22`. -/
-  c22 : C.c22
-  /-- `HYPOTHESES.md` row `steps23`. -/
-  steps23 : C.steps23
-  /-- `HYPOTHESES.md` row `ordinary`. -/
-  ordinary : C.ordinary
-  /-- `HYPOTHESES.md` row `c2824`. -/
-  c2824 : C.c2824
-  /-- `HYPOTHESES.md` row `c2720`. -/
-  c2720 : C.c2720
-  /-- `HYPOTHESES.md` row `c2820`. -/
-  c2820 : C.c2820
-  /-- `HYPOTHESES.md` row `radial`. -/
-  radial : C.radial
-  /-- `HYPOTHESES.md` row `level`. -/
-  level : C.level
-  /-- `HYPOTHESES.md` row `c2624`. -/
-  c2624 : C.c2624
+  /-- `HYPOTHESES.md` row `lo`, restated verbatim (`SliceFileCoeff`). -/
+  lo :
+    D4Packing.Capture.Files.SliceFileCoeff D4Packing.Capture.Files.fileProg
+      D4Packing.Capture.Files.fileCertLo (17 / 5) 2
+  /-- `HYPOTHESES.md` row `hi`, restated verbatim (`SliceFileCoeff`). -/
+  hi :
+    D4Packing.Capture.Files.SliceFileCoeff D4Packing.Capture.Files.fileProg
+      D4Packing.Capture.Files.fileCertHi (89 / 10) (25 / 2)
+  /-- `HYPOTHESES.md` row `top`, restated verbatim (`SliceFileCoeff`). -/
+  top :
+    D4Packing.Capture.Files.SliceFileCoeff D4Packing.Capture.Files.fileProg
+      D4Packing.Capture.Files.fileCertTop (154 / 5) 150
+  /-- `HYPOTHESES.md` row `c2302`, restated verbatim (`Cert2302F`). -/
+  c2302 : D4Packing.CasePairsData.Cert2302F
+  /-- `HYPOTHESES.md` row `c241`, restated verbatim (`Cert241F`). -/
+  c241 : D4Packing.CasePairsData.Cert241F
+  /-- `HYPOTHESES.md` row `c25i`, restated verbatim (`Cert25iF`). -/
+  c25i : D4Packing.CasePairsData.Cert25iF
+  /-- `HYPOTHESES.md` row `c2725`, restated verbatim (`Cert2725F`). -/
+  c2725 : D4Packing.CasePairsData.Cert2725F
+  /-- `HYPOTHESES.md` row `c2724`, restated verbatim (`Cert2724F`). -/
+  c2724 : D4Packing.CasePairsData.Cert2724F
+  /-- `HYPOTHESES.md` row `ladder21`, restated verbatim (`CertLadder21F`). -/
+  ladder21 : D4Packing.CasePairsData.CertLadder21F
+  /-- `HYPOTHESES.md` row `ladder22`, restated verbatim (`CertLadder22F`). -/
+  ladder22 : D4Packing.CasePairsData.CertLadder22F
+  /-- `HYPOTHESES.md` row `c22`, restated verbatim (`Cert22F`). -/
+  c22 : D4Packing.CasePairsData.Cert22F
+  /-- `HYPOTHESES.md` row `steps23`, restated verbatim (`Cert23StepsF`). -/
+  steps23 : D4Packing.CasePairsData.Cert23StepsF
+  /-- `HYPOTHESES.md` row `ordinary`, restated verbatim (`CertStdF`). -/
+  ordinary : ∀ n N, (n, N) ∈ D4Packing.CasePairs.stdPairs → D4Packing.CasePairsData.CertStdF n N
+  /-- `HYPOTHESES.md` row `c2824`, restated verbatim (`Cert2824F`). -/
+  c2824 : D4Packing.CasePairsData.Cert2824F
+  /-- `HYPOTHESES.md` row `c2720`, restated verbatim (`Cert2720F`). -/
+  c2720 : D4Packing.CasePairsData.Cert2720F
+  /-- `HYPOTHESES.md` row `c2820`, restated verbatim (`Cert2820F`). -/
+  c2820 : D4Packing.CasePairsData.Cert2820F
+  /-- `HYPOTHESES.md` row `radial`, restated verbatim (`RadCert3121`). -/
+  radial : D4Packing.CasePairs.RadCert3121
+  /-- `HYPOTHESES.md` row `level`, restated verbatim (`LevelCert2920`). -/
+  level : D4Packing.CasePairs.LevelCert2920
+  /-- `HYPOTHESES.md` row `c2624`, restated verbatim (`Cert2624F2`). -/
+  c2624 : D4Packing.CasePairsData.Cert2624F2
   /-- `HYPOTHESES.md` row `b.1`, restated verbatim. -/
   tammes7 : Tammes7
   /-- `HYPOTHESES.md` row `b.2`, restated verbatim. -/
   tammes8 : Tammes8
 
 /-- **Statement of the conditional capstone (Jaswal 2026), not proved here.** The hypotheses of
-the package imply Theorems 1.1 and 1.2. With `C` the package's 20 propositions this is the
-package's `theorem_1_1` and `theorem_1_2`; for every `C` it follows from the unconditional
+the package imply Theorems 1.1 and 1.2. With `C.captureB` the package's `CapBDataCheck` this is
+the package's `theorem_1_1` and `theorem_1_2`; for every `C` it follows from the unconditional
 `Theorem11 ∧ Theorem12`.
 
 Source: Jaswal package `D4Packing/Main.lean`, `theorem_1_1` and `theorem_1_2`. -/
@@ -665,69 +642,68 @@ def JaswalCapstone (C : JaswalCheckProps) : Prop :=
   JaswalHypotheses C → Theorem11 ∧ Theorem12
 
 /-- **What of the hypotheses is still open in ATLAS.** The fields of `JaswalHypotheses C` that
-are not proved: the 20 propositions of `C`, nine restated checks and `Tammes7`. The
-five proved checks (`tri9`, `tri10`, `tri11`, `lines`, `exclusions`) and `Tammes8` are left out;
+are not proved: `C.captureB`, 24 restated checks and `Tammes7`. The nine proved checks (`tri9`,
+`tri10`, `tri11`, `lines`, `exclusions`, `boxes`, `cover18`, `near`, `thirtyThree`) and `Tammes8`
+are left out;
 `SpherePackingDimensionFourJaswalChecks.jaswalHypotheses_iff_open` shows
 `JaswalHypotheses C ↔ JaswalOpen C`. -/
 structure JaswalOpen (C : JaswalCheckProps) : Prop where
   /-- `HYPOTHESES.md` row `scalar`, restated verbatim (`Ineq25Check`). -/
   scalar : D4Packing.Scalar.Ineq25Check
-  /-- `HYPOTHESES.md` row `reduction.near`, restated verbatim (`NearCheck`). -/
-  near : D4Packing.Reduction.NearCheck
   /-- `HYPOTHESES.md` row `reduction.mixedA`, restated verbatim (`MixedACheck`). -/
   mixedA : D4Packing.Reduction.MixedACheck
   /-- `HYPOTHESES.md` row `reduction.mixedB`, restated verbatim (`MixedBCheck`). -/
   mixedB : D4Packing.Reduction.MixedBCheck
-  /-- `HYPOTHESES.md` row `reduction.thirtyThree`, restated verbatim (`ThirtyThreeCheck`). -/
-  thirtyThree : D4Packing.Reduction.ThirtyThreeCheck
   /-- `HYPOTHESES.md` row `captureA`, restated verbatim (`CapADataCheck`). -/
   captureA : SpherePackingDimensionFour.Capture.CapADataCheck
   /-- `HYPOTHESES.md` row `captureB`. -/
   captureB : C.captureB
   /-- `HYPOTHESES.md` row `cover26`, restated verbatim (`C26CoverCheck`). -/
   cover26 : MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C26CoverCheck
-  /-- `HYPOTHESES.md` row `cover18`, restated verbatim (`C18CoverCheck`). -/
-  cover18 : MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C18CoverCheck
-  /-- `HYPOTHESES.md` row `boxes`, restated verbatim (`BoxesCheck`). -/
-  boxes : D4Packing.Bridge.BoxesCheck
-  /-- `HYPOTHESES.md` row `lo`. -/
-  lo : C.lo
-  /-- `HYPOTHESES.md` row `hi`. -/
-  hi : C.hi
-  /-- `HYPOTHESES.md` row `top`. -/
-  top : C.top
-  /-- `HYPOTHESES.md` row `c2302`. -/
-  c2302 : C.c2302
-  /-- `HYPOTHESES.md` row `c241`. -/
-  c241 : C.c241
-  /-- `HYPOTHESES.md` row `c25i`. -/
-  c25i : C.c25i
-  /-- `HYPOTHESES.md` row `c2725`. -/
-  c2725 : C.c2725
-  /-- `HYPOTHESES.md` row `c2724`. -/
-  c2724 : C.c2724
-  /-- `HYPOTHESES.md` row `ladder21`. -/
-  ladder21 : C.ladder21
-  /-- `HYPOTHESES.md` row `ladder22`. -/
-  ladder22 : C.ladder22
-  /-- `HYPOTHESES.md` row `c22`. -/
-  c22 : C.c22
-  /-- `HYPOTHESES.md` row `steps23`. -/
-  steps23 : C.steps23
-  /-- `HYPOTHESES.md` row `ordinary`. -/
-  ordinary : C.ordinary
-  /-- `HYPOTHESES.md` row `c2824`. -/
-  c2824 : C.c2824
-  /-- `HYPOTHESES.md` row `c2720`. -/
-  c2720 : C.c2720
-  /-- `HYPOTHESES.md` row `c2820`. -/
-  c2820 : C.c2820
-  /-- `HYPOTHESES.md` row `radial`. -/
-  radial : C.radial
-  /-- `HYPOTHESES.md` row `level`. -/
-  level : C.level
-  /-- `HYPOTHESES.md` row `c2624`. -/
-  c2624 : C.c2624
+  /-- `HYPOTHESES.md` row `lo`, restated verbatim (`SliceFileCoeff`). -/
+  lo :
+    D4Packing.Capture.Files.SliceFileCoeff D4Packing.Capture.Files.fileProg
+      D4Packing.Capture.Files.fileCertLo (17 / 5) 2
+  /-- `HYPOTHESES.md` row `hi`, restated verbatim (`SliceFileCoeff`). -/
+  hi :
+    D4Packing.Capture.Files.SliceFileCoeff D4Packing.Capture.Files.fileProg
+      D4Packing.Capture.Files.fileCertHi (89 / 10) (25 / 2)
+  /-- `HYPOTHESES.md` row `top`, restated verbatim (`SliceFileCoeff`). -/
+  top :
+    D4Packing.Capture.Files.SliceFileCoeff D4Packing.Capture.Files.fileProg
+      D4Packing.Capture.Files.fileCertTop (154 / 5) 150
+  /-- `HYPOTHESES.md` row `c2302`, restated verbatim (`Cert2302F`). -/
+  c2302 : D4Packing.CasePairsData.Cert2302F
+  /-- `HYPOTHESES.md` row `c241`, restated verbatim (`Cert241F`). -/
+  c241 : D4Packing.CasePairsData.Cert241F
+  /-- `HYPOTHESES.md` row `c25i`, restated verbatim (`Cert25iF`). -/
+  c25i : D4Packing.CasePairsData.Cert25iF
+  /-- `HYPOTHESES.md` row `c2725`, restated verbatim (`Cert2725F`). -/
+  c2725 : D4Packing.CasePairsData.Cert2725F
+  /-- `HYPOTHESES.md` row `c2724`, restated verbatim (`Cert2724F`). -/
+  c2724 : D4Packing.CasePairsData.Cert2724F
+  /-- `HYPOTHESES.md` row `ladder21`, restated verbatim (`CertLadder21F`). -/
+  ladder21 : D4Packing.CasePairsData.CertLadder21F
+  /-- `HYPOTHESES.md` row `ladder22`, restated verbatim (`CertLadder22F`). -/
+  ladder22 : D4Packing.CasePairsData.CertLadder22F
+  /-- `HYPOTHESES.md` row `c22`, restated verbatim (`Cert22F`). -/
+  c22 : D4Packing.CasePairsData.Cert22F
+  /-- `HYPOTHESES.md` row `steps23`, restated verbatim (`Cert23StepsF`). -/
+  steps23 : D4Packing.CasePairsData.Cert23StepsF
+  /-- `HYPOTHESES.md` row `ordinary`, restated verbatim (`CertStdF`). -/
+  ordinary : ∀ n N, (n, N) ∈ D4Packing.CasePairs.stdPairs → D4Packing.CasePairsData.CertStdF n N
+  /-- `HYPOTHESES.md` row `c2824`, restated verbatim (`Cert2824F`). -/
+  c2824 : D4Packing.CasePairsData.Cert2824F
+  /-- `HYPOTHESES.md` row `c2720`, restated verbatim (`Cert2720F`). -/
+  c2720 : D4Packing.CasePairsData.Cert2720F
+  /-- `HYPOTHESES.md` row `c2820`, restated verbatim (`Cert2820F`). -/
+  c2820 : D4Packing.CasePairsData.Cert2820F
+  /-- `HYPOTHESES.md` row `radial`, restated verbatim (`RadCert3121`). -/
+  radial : D4Packing.CasePairs.RadCert3121
+  /-- `HYPOTHESES.md` row `level`, restated verbatim (`LevelCert2920`). -/
+  level : D4Packing.CasePairs.LevelCert2920
+  /-- `HYPOTHESES.md` row `c2624`, restated verbatim (`Cert2624F2`). -/
+  c2624 : D4Packing.CasePairsData.Cert2624F2
   /-- `HYPOTHESES.md` row `b.1`, restated verbatim. -/
   tammes7 : Tammes7
 
