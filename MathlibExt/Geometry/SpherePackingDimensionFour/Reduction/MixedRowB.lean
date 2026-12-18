@@ -123,8 +123,8 @@ theorem ev_pairCrS {q : ℕ} (hq : 0 < q) {mats : List (List (List ℤ))} (hp : 
     (hl : 1 ≤ (mats.getD 0 []).length) (hs : List ℤ) {En : ℤ} (hEn : 0 < En) (Ed Θ : ℤ)
     (Dt : List Term) (cy cx : Bool) {h k t X : ℝ} (hh : 0 < h) (hk : 0 < k)
     (hD : Terms.ev Dt ![h, k, t] = Θ * X) :
-    Terms.ev (pairCrS q mats hs En Ed Θ Dt cy cx) ![h, k, t] = Θ * ((q * (En : ℝ) ^ (hs.length - 1) *
-      (10 ^ 9 * 500 * 3381840)) * (h ^ 4 * k ^ 4) * (-((radialOfInt q mats).K (h ^ 2 - 1)
+    Terms.ev (pairCrS q mats hs En Ed Θ Dt cy cx) ![h, k, t] =
+      Θ * ((q * (En : ℝ) ^ (hs.length - 1) * (10 ^ 9 * 500 * 3381840)) * (h ^ 4 * k ^ 4) * (-((radialOfInt q mats).K (h ^ 2 - 1)
         (k ^ 2 - 1) t + X) + ((if cy then (hPoly hs q En Ed).eval (h ^ 2 - 1) * fM (t + D (k - 1))
           else 0) + (if cx then (hPoly hs q En Ed).eval (k ^ 2 - 1) * fM (t + D (h - 1))
           else 0)) / 12.2)) := by
