@@ -8,10 +8,10 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-import MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.ThirtyThree
+import MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.ThirtyThreeProp
 
 /-! Axiom audit of
-`MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.ThirtyThree`:
+`MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.ThirtyThreeProp`:
 every theorem uses only the standard axioms `propext`, `Classical.choice` and
 `Quot.sound`. -/
 
