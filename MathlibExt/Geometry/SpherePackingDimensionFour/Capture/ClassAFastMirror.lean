@@ -284,6 +284,317 @@ theorem vQ_fsp (Z : PZ) (P : RowPQ) (hZ : Z.fits P) (n : ℕ) :
     | (rw [← hsm]; push_cast; ring)
     | ring
 
+/-! ### The `Z̃` vectors -/
+
+lemma getD_cons_succ' {α : Type*} (x : α) (xs : List α) (i : ℕ) (d : α) :
+    (x :: xs).getD (i + 1) d = xs.getD i d := by simp
+
+lemma getD_cons_zero' {α : Type*} (x : α) (xs : List α) (d : α) : (x :: xs).getD 0 d = x := by
+  simp
+
+lemma zF_sum (lo hi b : ℕ) : ∀ (n : ℕ) (rs ss : List (List ℕ)) (ps : List ℕ),
+    rs.length = n → ss.length = n → ps.length = n →
+    zF lo hi rs ss ps b = ∑ i ∈ range n, (if lo ≤ ps.getD i 0 ∧ ps.getD i 0 < hi then
+      segF (rs.getD i []) (ss.getD i []) (rowBase (ps.getD i 0)) b +
+        (if b = 67 + ps.getD i 0 then zzI (diagOf (rs.getD i []) (ss.getD i []) 0) else 0)
+      else 0)
+  | 0, [], [], [], _, _, _ => rfl
+  | n + 1, r :: rs, s :: ss, p :: ps, h1, h2, h3 => by
+    simp only [List.length_cons, Nat.add_right_cancel_iff] at h1 h2 h3
+    rw [sum_range_succ', zF, zF_sum lo hi b n rs ss ps h1 h2 h3]
+    simp only [getD_cons_succ', getD_cons_zero']
+    ring
+
+lemma segF_sum (base b : ℕ) : ∀ (n : ℕ) (zs ss : List ℕ), zs.length = n → ss.length = n →
+    segF zs ss base b = ∑ j ∈ range n, (if 2 ≤ ss.getD j 0 ∧ b = base + (ss.getD j 0 - 2) then
+      2 * zzI (zs.getD j 0) else 0)
+  | 0, [], [], _, _ => rfl
+  | n + 1, z :: zs, s :: ss, h1, h2 => by
+    simp only [List.length_cons, Nat.add_right_cancel_iff] at h1 h2
+    rw [sum_range_succ', segF, segF_sum base b n zs ss h1 h2]
+    simp only [getD_cons_succ', getD_cons_zero']
+    ring
+
+lemma diagOf_none : ∀ (zs ss : List ℕ) (d : ℕ), (∀ s ∈ ss, s ≠ 1) → diagOf zs ss d = d
+  | [], _, _, _ => by cases ‹List ℕ› <;> rfl
+  | _ :: _, [], _, _ => rfl
+  | z :: zs, s :: ss, d, h => by
+    rw [diagOf, ite_eq_right (h s (by simp))]
+    exact diagOf_none zs ss d fun s' hs' => h s' (by simp [hs'])
+
+lemma diagOf_unique : ∀ (n : ℕ) (zs ss : List ℕ) (d i : ℕ), zs.length = n → ss.length = n →
+    i < n → (∀ j < n, ss.getD j 0 = 1 ↔ j = i) → diagOf zs ss d = zs.getD i 0
+  | 0, _, _, _, _, _, _, hi, _ => absurd hi (Nat.not_lt_zero _)
+  | n + 1, z :: zs, s :: ss, d, i, h1, h2, hi, hu => by
+    simp only [List.length_cons, Nat.add_right_cancel_iff] at h1 h2
+    rcases i with _ | i
+    · have hs : s = 1 := by simpa using (hu 0 (by omega)).2 rfl
+      rw [diagOf, ite_eq_left hs, getD_cons_zero']
+      refine diagOf_none zs ss z fun s' hs' he => ?_
+      obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hs'
+      have := (hu (j + 1) (by omega)).1 (by simpa [List.getD_eq_getElem?_getD, hj] using he)
+      omega
+    · have hs : s ≠ 1 := fun he => by
+        have := (hu 0 (by omega)).1 (by simpa using he); omega
+      rw [diagOf, ite_eq_right hs, getD_cons_succ']
+      exact diagOf_unique n zs ss d i h1 h2 (by omega) fun j hj => by
+        have := hu (j + 1) (by omega); simp only [getD_cons_succ'] at this; omega
+  | n + 1, [], _, _, _, h1, _, _, _ => by simp at h1
+  | n + 1, _ :: _, [], _, _, _, h2, _, _ => by simp at h2
+
+/-- The permutations: `24` labels `< 24`, without repetition. -/
+lemma g0Tab_ok : ∀ k < g0Tab.length, (g0Tab.getD k []).length = 24 ∧
+    (∀ i < 24, (g0Tab.getD k []).getD i 0 < 24) ∧
+    ∀ i < 24, ∀ j < 24, (g0Tab.getD k []).getD i 0 = (g0Tab.getD k []).getD j 0 → i = j := by
+  decide +kernel
+
+lemma xPos_slot : ∀ a < 24, ∀ c < 24, a < c → rowBase a + (c - a + 1 - 2) = xPosN a c := by
+  decide +kernel
+
+lemma xPosN_symm (a c : ℕ) : xPosN a c = xPosN c a := by
+  unfold xPosN; split_ifs <;> omega
+
+lemma xPosN_diag (a : ℕ) : xPosN a a = 67 + a := by simp [xPosN]
+
+lemma slotOf_len (pl : List ℕ) : (slotOf pl).length = 24 := by simp [slotOf]
+
+lemma slotOf_row (pl : List ℕ) (i : ℕ) (hi : i < 24) : ((slotOf pl).getD i []).length = 24 ∧
+    ∀ j < 24, ((slotOf pl).getD i []).getD j 0 = if j = i then 1 else
+      if pl.getD i 0 < pl.getD j 0 then pl.getD j 0 - pl.getD i 0 + 1 else 0 := by
+  simp only [slotOf, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi,
+    Option.map_some, Option.getD_some, List.length_map, List.length_range, true_and]
+  intro j hj
+  simp only [List.getElem?_range hj, Option.map_some, Option.getD_some]
+
+/-- **The `Z̃` columns.** For a permutation of the table and a symmetric `24 × 24` table of codes,
+the engine's `Z̃` columns are `∑ᵢⱼ Z̃ᵢⱼ [b = X_{pᵢ pⱼ}]`. -/
+theorem zF_full (pl : List ℕ) (hl : pl.length = 24) (hp : ∀ i < 24, pl.getD i 0 < 24)
+    (hinj : ∀ i < 24, ∀ j < 24, pl.getD i 0 = pl.getD j 0 → i = j)
+    (rs : List (List ℕ)) (hr : rs.length = 24) (hr2 : ∀ i < 24, (rs.getD i []).length = 24)
+    (hsym : ∀ i < 24, ∀ j < 24, (rs.getD i []).getD j 0 = (rs.getD j []).getD i 0) (b : ℕ) :
+    zF 0 24 rs (slotOf pl) pl b = ∑ i ∈ range 24, ∑ j ∈ range 24,
+      zzI ((rs.getD i []).getD j 0) * (if b = xPosN (pl.getD i 0) (pl.getD j 0) then 1 else 0) := by
+  set R : ℕ → ℕ → ℤ := fun i j => zzI ((rs.getD i []).getD j 0) with hR
+  set X : ℕ → ℕ → ℤ := fun i j => if b = xPosN (pl.getD i 0) (pl.getD j 0) then 1 else 0 with hX
+  have hRs : ∀ i < 24, ∀ j < 24, R j i = R i j := fun i hi j hj => by simp only [hR, hsym j hj i hi]
+  have hXs : ∀ i j, X j i = X i j := fun i j => by simp only [hX, xPosN_symm]
+  rw [zF_sum 0 24 b 24 rs (slotOf pl) pl hr (slotOf_len pl) hl]
+  have hrow : ∀ i ∈ range 24, (if 0 ≤ pl.getD i 0 ∧ pl.getD i 0 < 24 then
+      segF (rs.getD i []) ((slotOf pl).getD i []) (rowBase (pl.getD i 0)) b +
+        (if b = 67 + pl.getD i 0 then zzI (diagOf (rs.getD i []) ((slotOf pl).getD i []) 0)
+          else 0) else 0) =
+      R i i * X i i + ∑ j ∈ range 24, (if pl.getD i 0 < pl.getD j 0 then 2 * (R i j * X i j)
+        else 0) := by
+    intro i hi
+    have hi' := mem_range.1 hi
+    obtain ⟨hsl, hsv⟩ := slotOf_row pl i hi'
+    rw [ite_eq_left ⟨Nat.zero_le _, hp i hi'⟩, segF_sum _ b 24 _ _ (hr2 i hi') hsl,
+      diagOf_unique 24 _ _ 0 i (hr2 i hi') hsl hi' fun j hj => by
+        rw [hsv j hj]
+        by_cases hji : j = i
+        · simp [hji]
+        · rw [ite_eq_right hji]
+          refine ⟨fun h => ?_, fun h => absurd h hji⟩
+          split_ifs at h
+          omega]
+    rw [add_comm]
+    congr 1
+    · simp only [hR, hX, xPosN_diag]; split_ifs <;> ring
+    · refine sum_congr rfl fun j hj => ?_
+      have hj' := mem_range.1 hj
+      rw [hsv j hj']
+      by_cases hji : j = i
+      · subst hji; simp
+      · rw [ite_eq_right hji]
+        by_cases hlt : pl.getD i 0 < pl.getD j 0
+        · rw [ite_eq_left hlt, ite_eq_left hlt,
+            xPos_slot _ (hp i hi') _ (hp j hj') hlt]
+          simp only [hR, hX]
+          split_ifs <;> omega
+        · rw [ite_eq_right hlt, ite_eq_right hlt]; simp
+  rw [sum_congr rfl hrow, sum_add_distrib]
+  -- split the full double sum into the diagonal and the two triangles
+  have hsplit : ∀ i ∈ range 24, ∑ j ∈ range 24, R i j * X i j = R i i * X i i +
+      ∑ j ∈ range 24, (if pl.getD i 0 < pl.getD j 0 then R i j * X i j else 0) +
+      ∑ j ∈ range 24, (if pl.getD j 0 < pl.getD i 0 then R i j * X i j else 0) := by
+    intro i hi
+    have hi' := mem_range.1 hi
+    have : ∀ j ∈ range 24, R i j * X i j = (if j = i then R i j * X i j else 0) +
+        ((if pl.getD i 0 < pl.getD j 0 then R i j * X i j else 0) +
+          (if pl.getD j 0 < pl.getD i 0 then R i j * X i j else 0)) := by
+      intro j hj
+      have hj' := mem_range.1 hj
+      by_cases hji : j = i
+      · subst hji; simp
+      · have hne : pl.getD i 0 ≠ pl.getD j 0 := fun h => hji (hinj i hi' j hj' h).symm
+        rcases lt_or_gt_of_ne hne with h | h
+        · rw [ite_eq_right hji, ite_eq_left h, ite_eq_right (not_lt.2 h.le)]; ring
+        · rw [ite_eq_right hji, ite_eq_left h, ite_eq_right (not_lt.2 h.le)]; ring
+    rw [sum_congr rfl this, sum_add_distrib, sum_add_distrib, sum_ite_eq' (range 24) i,
+      ite_eq_left hi, add_assoc]
+  rw [sum_congr rfl hsplit, sum_add_distrib, sum_add_distrib]
+  have hswap : ∑ i ∈ range 24, ∑ j ∈ range 24,
+      (if pl.getD j 0 < pl.getD i 0 then R i j * X i j else 0) =
+      ∑ i ∈ range 24, ∑ j ∈ range 24,
+        (if pl.getD i 0 < pl.getD j 0 then R i j * X i j else 0) := by
+    rw [sum_comm]
+    refine sum_congr rfl fun i hi => sum_congr rfl fun j hj => ?_
+    rw [hRs i (mem_range.1 hi) j (mem_range.1 hj), hXs]
+  rw [hswap, add_assoc]
+  congr 1
+  rw [← sum_add_distrib]
+  refine sum_congr rfl fun i _ => ?_
+  rw [← sum_add_distrib]
+  refine sum_congr rfl fun j _ => ?_
+  split_ifs <;> ring
+
+/-! ### Matching the groups with the terms of `RM` -/
+
+/-- The scaled data fit the row: the constants of `PZ`, the scale `K` and the factors of `SC`,
+and every `Z̃` term reads a symmetric `24 × 24` table through a permutation of the table. -/
+structure RowFits (P : RowPQ) (Z : PZ) (C : SC) (E : RowEnc) : Prop where
+  pz : Z.fits P
+  K_pos : 0 < C.K
+  zG : (C.zG : ℚ) = C.K * P.gamma
+  zS : (C.zS : ℚ) = C.K * P.s
+  zS4 : 4 * (C.zS4 : ℚ) = C.K * P.s
+  qP : C.qP * E.dP * (8 * Z.k8) ^ 2 = C.K
+  qZ : C.qZ * E.dZ * (8 * Z.k8) = C.K
+  qC : C.qC * E.dC = C.K
+  qL : 16 * C.qL * E.dL = C.K
+  perm : ∀ z ∈ E.zs, z.2.1 < g0Tab.length
+  zlen : ∀ z ∈ E.zs, (E.zt.getD z.2.2 []).length = 24 ∧
+    ∀ i < 24, ((E.zt.getD z.2.2 []).getD i []).length = 24
+  zsym : ∀ z ∈ E.zs, ∀ i < 24, ∀ j < 24,
+    ((E.zt.getD z.2.2 []).getD i []).getD j 0 = ((E.zt.getD z.2.2 []).getD j []).getD i 0
+
+lemma lsum_apply {α : Type*} (l : List α) (f : α → Matrix Ix Ix ℚ) (a b : Ix) :
+    (l.map f).sum a b = (l.map fun x => f x a b).sum := by
+  induction l with
+  | nil => simp
+  | cons x xs ih => simp [ih]
+
+lemma vsum_apply {α : Type*} (l : List α) (f : α → Ix → ℚ) (a : Ix) :
+    (l.map f).sum a = (l.map fun x => f x a).sum := by
+  induction l with
+  | nil => simp
+  | cons x xs ih => simp [ih]
+
+lemma lsum_flatMap {α β M : Type*} [AddCommMonoid M] (l : List α) (g : α → List β) (f : β → M) :
+    ((l.flatMap g).map f).sum = (l.map fun a => ((g a).map f).sum).sum := by
+  induction l with
+  | nil => simp
+  | cons x xs ih => simp [List.flatMap_cons, ih]
+
+lemma lsum_smul {α : Type*} (c : ℚ) (l : List α) (f : α → Matrix Ix Ix ℚ) :
+    c • (l.map f).sum = (l.map fun x => c • f x).sum := by
+  induction l with
+  | nil => simp
+  | cons x xs ih => simp [smul_add, ih]
+
+/-- The matrix of the engine's groups, over `Ix`. -/
+noncomputable def NM (Z : PZ) (C : SC) (E : RowEnc) : Matrix Ix Ix ℚ :=
+  ((otherGrps C E).map fun g => vecMulVec (vQ g.1) (vQ g.2)).sum +
+  (E.pg.map fun g => vecMulVec (vQ (fsp Z g.1))
+    ((g.2.map fun x => ((-(zzI x.2 * C.qP) : ℤ) : ℚ) • vQ (fsp Z x.1)).sum)).sum +
+  (E.zs.map fun z => vecMulVec (vQ (fsp Z z.1))
+    (fun b => -(C.qZ : ℚ) * (zFull E 0 24 z (ixToNat b) : ℚ))).sum
+
+lemma NH_NM (Z : PZ) (C : SC) (E : RowEnc) (a b : Ix) :
+    (NH 0 24 Z C E (ixToNat a) (ixToNat b) : ℚ) = NM Z C E a b := by
+  unfold NH NM
+  simp only [Matrix.add_apply, lsum_apply, vecMulVec_apply, vsum_apply, Pi.smul_apply,
+    smul_eq_mul, vQ, Int.cast_add, Int.cast_list_sum, List.map_map, Function.comp_def,
+    Int.cast_mul, Int.cast_neg, Int.cast_natCast]
+
+lemma prods_part (P : RowPQ) (Z : PZ) (C : SC) (E : RowEnc) (hf : RowFits P Z C E) :
+    (E.pg.map fun g => vecMulVec (vQ (fsp Z g.1))
+      ((g.2.map fun x => ((-(zzI x.2 * C.qP) : ℤ) : ℚ) • vQ (fsp Z x.1)).sum)).sum =
+    -(C.K : ℚ) • (E.dec.toD.prods.map fun x =>
+      x.2.2 • vecMulVec (fV Bst P x.1) (fV Bst P x.2.1)).sum := by
+  have hK : (C.K : ℚ) = C.qP * E.dP * (8 * Z.k8) ^ 2 := by exact_mod_cast hf.qP.symm
+  have hdP : (E.dP : ℚ) ≠ 0 := by
+    intro h
+    have : (0 : ℚ) < C.K := by exact_mod_cast hf.K_pos
+    rw [hK, h] at this; simp at this
+  simp only [RowEnc.dec, RowDataG.toD, lsum_flatMap, List.map_map, Function.comp_def,
+    lsum_smul]
+  refine congrArg List.sum (List.map_congr_left fun g _ => ?_)
+  ext a b
+  simp only [vecMulVec_apply, vsum_apply, lsum_apply, Pi.smul_apply, smul_eq_mul,
+    vQ_fsp Z P hf.pz]
+  rw [← List.sum_map_mul_left]
+  refine congrArg List.sum (List.map_congr_left fun x _ => ?_)
+  simp only [mkQ, Matrix.smul_apply, vecMulVec_apply, smul_eq_mul]
+  push_cast
+  rw [hK]
+  field_simp
+
+lemma keyV_coord (k B : ℕ) (hk : k < 367) : keyV k B = if B = k then 1 else 0 := by
+  unfold keyV
+  rw [Nat.mod_eq_of_lt (by omega : k < 512)]
+  have h0 : (b2S.map fun x => if 1 + x.2.1 = B ∧ 367 + x.1 = k then zzI x.2.2 else 0) =
+      b2S.map fun _ => 0 := List.map_congr_left fun x _ => by rw [ite_eq_right (by omega)]
+  rw [h0]; simp
+
+lemma slotL_getD (k : ℕ) (hk : k < g0Tab.length) : slotL.getD k [] = slotOf (g0Tab.getD k []) := by
+  rw [slotL_eq, slotTab]
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem hk,
+    Option.map_some, Option.getD_some]
+
+/-- **The `Z̃` vector** of a term is `d_Z` times its `zval` vector. -/
+theorem zvec_eq (E : RowEnc) (z : ℕ × ℕ × ℕ) (hk : z.2.1 < g0Tab.length)
+    (hlen : (E.zt.getD z.2.2 []).length = 24 ∧ ∀ i < 24, ((E.zt.getD z.2.2 []).getD i []).length = 24)
+    (hsym : ∀ i < 24, ∀ j < 24,
+      ((E.zt.getD z.2.2 []).getD i []).getD j 0 = ((E.zt.getD z.2.2 []).getD j []).getD i 0)
+    (hdZ : (E.dZ : ℚ) ≠ 0) :
+    (fun b => (zFull E 0 24 z (ixToNat b) : ℚ)) =
+      (E.dZ : ℚ) • zvalG (yL Bst) (g0P z.2.1) (E.zf z.2.2) := by
+  obtain ⟨hl, hp, hinj⟩ := g0Tab_ok z.2.1 hk
+  funext b
+  unfold zFull
+  rw [slotL_getD z.2.1 hk, zF_full _ hl hp hinj _ hlen.1 hlen.2 hsym]
+  simp only [zvalG, Pi.smul_apply, smul_eq_mul, Finset.sum_apply, Pi.mul_apply,
+    Algebra.algebraMap_eq_smul_one, Pi.smul_apply, Pi.one_apply, mul_one]
+  rw [mul_sum]
+  push_cast
+  rw [← Fin.sum_univ_eq_sum_range (fun i => ∑ j ∈ range 24, (zzI (((E.zt.getD z.2.2 []).getD i
+    []).getD j 0) : ℚ) * (if ixToNat b = xPosN ((g0Tab.getD z.2.1 []).getD i 0)
+      ((g0Tab.getD z.2.1 []).getD j 0) then 1 else 0))]
+  refine sum_congr rfl fun i _ => ?_
+  rw [← Fin.sum_univ_eq_sum_range (fun j => (zzI (((E.zt.getD z.2.2 []).getD i
+    []).getD j 0) : ℚ) * (if ixToNat b = xPosN ((g0Tab.getD z.2.1 []).getD i 0)
+      ((g0Tab.getD z.2.1 []).getD j 0) then 1 else 0)), mul_sum]
+  refine sum_congr rfl fun j _ => ?_
+  have e : ∀ m : Fin 24, ((g0P z.2.1 m : Fin 24) : ℕ) = (g0Tab.getD z.2.1 []).getD m 0 :=
+    fun m => Nat.mod_eq_of_lt (hp m m.2)
+  rw [← kQ_xPos, kQ, keyV_coord _ _ (xPosN_lt (g0P z.2.1 i).2 (g0P z.2.1 j).2), e, e]
+  simp only [RowEnc.zf, mkQ]
+  field_simp
+  push_cast
+  ring
+
+lemma zs_part (P : RowPQ) (Z : PZ) (C : SC) (E : RowEnc) (hf : RowFits P Z C E) :
+    (E.zs.map fun z => vecMulVec (vQ (fsp Z z.1))
+      (fun b => -(C.qZ : ℚ) * (zFull E 0 24 z (ixToNat b) : ℚ))).sum =
+    -(C.K : ℚ) • (E.dec.toD.zs.map fun z =>
+      vecMulVec (fV Bst P z.1) (zvalG (yL Bst) z.2.1 z.2.2)).sum := by
+  have hK : (C.K : ℚ) = C.qZ * E.dZ * (8 * Z.k8) := by exact_mod_cast hf.qZ.symm
+  have hdZ : (E.dZ : ℚ) ≠ 0 := by
+    intro h
+    have : (0 : ℚ) < C.K := by exact_mod_cast hf.K_pos
+    rw [hK, h] at this; simp at this
+  simp only [RowEnc.dec, RowDataG.toD, List.map_map, Function.comp_def, lsum_smul]
+  refine congrArg List.sum (List.map_congr_left fun z hz => ?_)
+  have hv : (fun b => -(C.qZ : ℚ) * (zFull E 0 24 z (ixToNat b) : ℚ)) =
+      (-(C.qZ : ℚ)) • fun b => (zFull E 0 24 z (ixToNat b) : ℚ) := by
+    funext b; simp
+  rw [hv, zvec_eq E z (hf.perm z hz) (hf.zlen z hz) (hf.zsym z hz) hdZ, vQ_fsp Z P hf.pz,
+    smul_vecMulVec, vecMulVec_smul, vecMulVec_smul, smul_smul, smul_smul, hK]
+  congr 1
+  push_cast
+  ring
+
 end FastEng
 
 end SpherePackingDimensionFour.Capture
