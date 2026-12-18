@@ -23,7 +23,10 @@ cap is `2 − a − b`.
 * `PairChartsCut`, `pair_le_cut`: the chart conditions (vertices of the cut box with every cosine
   up to the cap, its boundary with the cosine at the cap) and the bound they give.
 * `pairChartsCut_of_pieces`: for `h₁, h₂ ≤ 1 < h₁ + h₂`, the conditions from five vertex charts
-  and five edge charts.
+  and five edge charts; `pairChartsCut_flat` for `h₂ = 0`.
+* `PairBound`, `TripleBound`: the bounds of a row on its domain (`pairD`, `tripleD`), the form in
+  which `rowsBounded_bound` takes them, with `pairBound_of_charts`, `pairBound_of_cut`,
+  `tripleBound_of_charts` and `mono`.
 -/
 
 namespace D4Packing.MarkedBridge.Charts
@@ -229,5 +232,32 @@ theorem pairChartsCut_flat {h1 c0 w1 w2 L : ℝ} {R : ℝ → ℝ → ℝ → �
   · have hb : b = 0 := le_antisymm hb1 hb0
     exact e1.at (a / h1) (by positivity) ((div_le_one p1).2 ha1) a b (by field_simp; ring)
       (by simp [hb])
+
+/-- The bound of a triple row on its domain: marks in the box with `a + b + d ≤ 1`, cosines between
+`−1` and their caps, Gram determinant `≥ 0`. -/
+def TripleBound (h0 h1 h2 b01 b02 b12 w01 w10 w02 w20 w12 w21 L : ℝ)
+    (R : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ) : Prop :=
+  ∀ X Y Z a b d, 0 ≤ a → a ≤ h0 → 0 ≤ b → b ≤ h1 → 0 ≤ d → d ≤ h2 → a + b + d ≤ 1 →
+    -1 ≤ X → X ≤ b01 + w01 * a + w10 * b → -1 ≤ Y → Y ≤ b02 + w02 * a + w20 * d →
+    -1 ≤ Z → Z ≤ b12 + w12 * b + w21 * d → 0 ≤ 1 + 2 * X * Y * Z - X ^ 2 - Y ^ 2 - Z ^ 2 →
+    R X Y Z a b d ≤ L
+
+theorem tripleBound_of_charts {h0 h1 h2 b01 b02 b12 w01 w10 w02 w20 w12 w21 L : ℝ}
+    {R : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ} (A B0 B1 B2 : ℝ → ℝ → ℝ → ℝ)
+    (hR : ∀ X Y Z a b d, R X Y Z a b d = A X Y Z + B0 X Y Z * a + B1 X Y Z * b + B2 X Y Z * d)
+    (hC : TripleCharts h0 h1 h2 b01 b02 b12 w01 w10 w02 w20 w12 w21 L R) :
+    TripleBound h0 h1 h2 b01 b02 b12 w01 w10 w02 w20 w12 w21 L R :=
+  fun X Y Z a b d ha0 ha1 hb0 hb1 hd0 hd1 _ hX0 hX1 hY0 hY1 hZ0 hZ1 hg =>
+    triple_le _ _ _ _ _ _ _ _ _ _ _ _ _ R A B0 B1 B2 hR hC X Y Z a b d ⟨ha0, ha1⟩ ⟨hb0, hb1⟩
+      ⟨hd0, hd1⟩ ⟨hX0, hX1⟩ ⟨hY0, hY1⟩ ⟨hZ0, hZ1⟩ hg
+
+/-- A smaller box for a triple row. -/
+theorem TripleBound.mono {h0 h1 h2 h0' h1' h2' b01 b02 b12 w01 w10 w02 w20 w12 w21 L : ℝ}
+    {R : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ}
+    (hB : TripleBound h0' h1' h2' b01 b02 b12 w01 w10 w02 w20 w12 w21 L R) (e0 : h0 ≤ h0')
+    (e1 : h1 ≤ h1') (e2 : h2 ≤ h2') :
+    TripleBound h0 h1 h2 b01 b02 b12 w01 w10 w02 w20 w12 w21 L R :=
+  fun X Y Z a b d ha0 ha1 hb0 hb1 hd0 hd1 =>
+    hB X Y Z a b d ha0 (ha1.trans e0) hb0 (hb1.trans e1) hd0 (hd1.trans e2)
 
 end D4Packing.MarkedBridge.Charts

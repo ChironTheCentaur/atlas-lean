@@ -6,6 +6,7 @@ module
 
 public import MathlibExt.Geometry.SpherePackingDimensionFour.MarkedBound.Bridge.Zero
 public import MathlibExt.Geometry.SpherePackingDimensionFour.MarkedBound.Bridge.Bounds
+public import MathlibExt.Geometry.SpherePackingDimensionFour.MarkedBound.Bridge.CutCharts
 
 @[expose] public section
 
@@ -26,8 +27,9 @@ meets `IsCertificateF`, `RowIdentity` and `DomainsContain` (for example the thre
 * `sum_pairTuples_pole`: the pairs of type `(s, p)` are the `(i, *)` with `i` of class `s`.
 * `pairMean_countRow`: the mean of the new row.
 * `markedData_count`: `MarkedData` for `Υ + count`, `C + c₀ J̄` and the new rows.
+* `rowsBounded_bound`: `RowsBounded` from `PairBound` and `TripleBound` of every row.
 * `rowsBounded_count`: `RowsBounded` for the rows of a certificate given by data with a count
-  `k [q < x]` on the pair rows of type `(s, p)`, from `PairCharts` of the row up to the cosine `q`
+  `k [q < x]` on the pair rows of type `(s, p)`, from `PairBound` of the row up to the cosine `q`
   with bound `L` and on the whole cap with bound `L + k`.
 -/
 
@@ -159,56 +161,67 @@ theorem markedData_count [Fintype C] (S : System C ι) (Υ : (ι → E4) → (ι
     rw [hL]; linarith
 
 
-/-- **The row bounds with a count on the pair rows of type `(s, p)`.** `rowsBounded_of`, where the
-rows of type `(s, p)` carry `−k [q < x]`: for them the chart conditions are asked with the
-cap `q` and bound `L` (where the count is `0`) and with the file's cap and bound `L + k`. -/
-theorem rowsBounded_count [Fintype C] (S : System C ι) (fd : FormData C) (M : MoveData C)
-    (b w : C → C → ℝ) (Lp : C × C → ℝ) (Lt : C × C × C → ℝ) (hfl : ∀ t p, AffP (M.flow t p))
+/-- **`RowsBounded` from the bounds of the rows on their domains** (`PairBound`, `TripleBound`). -/
+theorem rowsBounded_bound (S : System C ι) (fd : FormData C) (M : MoveData C)
+    (b w : C → C → ℝ) (Lp : C × C → ℝ) (Lt : C × C × C → ℝ)
+    (hP : ∀ p ∈ M.ps, Charts.PairBound (S.h p.1) (S.h p.2) (b p.1 p.2) (w p.1 p.2) (w p.2 p.1)
+      (Lp p) (rowP S fd M p))
+    (hT : ∀ t ∈ M.ts, Charts.TripleBound (S.h t.1) (S.h t.2.1) (S.h t.2.2) (b t.1 t.2.1)
+      (b t.1 t.2.2) (b t.2.1 t.2.2) (w t.1 t.2.1) (w t.2.1 t.1) (w t.1 t.2.2) (w t.2.2 t.1)
+      (w t.2.1 t.2.2) (w t.2.2 t.2.1) (Lt t) (rowT S fd M t)) :
+    RowsBounded (pairRows S fd M (pairD S.h (capA b w)) Lp)
+      (tripleRows S fd M (tripleD S.h (capA b w)) Lt) := by
+  constructor
+  · intro ρ hρ d hd
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hρ
+    obtain ⟨⟨ha0, ha1⟩, ⟨hb0, hb1⟩, hab, hy0, hy1⟩ := hd
+    exact hP p hp _ _ _ ha0 ha1 hb0 hb1 hab hy0 hy1
+  · intro ρ hρ d hd
+    obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hρ
+    obtain ⟨⟨ha0, ha1⟩, ⟨hb0, hb1⟩, ⟨hd0, hd1⟩, hs, ⟨hX0, hX1⟩, ⟨hY0, hY1⟩, ⟨hZ0, hZ1⟩, hg⟩ := hd
+    exact hT t ht _ _ _ _ _ _ ha0 ha1 hb0 hb1 hd0 hd1 hs hX0 hX1 hY0 hY1 hZ0 hZ1 hg
+
+/-- **`RowsBounded` with a count** `k [q < x]` on the pair rows of type `(s, p)`: the row of that
+type bounded by `L` up to the cosine `q` (caps `q`, slopes `0`) and by `L + k` on its whole
+domain; every other row bounded on its domain. -/
+theorem rowsBounded_count (S : System C ι) (fd : FormData C) (M : MoveData C)
+    (b w : C → C → ℝ) (Lp : C × C → ℝ) (Lt : C × C × C → ℝ)
     (s p : C) (k q : ℝ)
-    (hP : ∀ p' ∈ M.ps, p' ≠ (s, p) → Charts.PairCharts (S.h p'.1) (S.h p'.2) (b p'.1 p'.2)
+    (hP : ∀ p' ∈ M.ps, p' ≠ (s, p) → Charts.PairBound (S.h p'.1) (S.h p'.2) (b p'.1 p'.2)
       (w p'.1 p'.2) (w p'.2 p'.1) (Lp p') (rowP S fd M p'))
-    (hPq : Charts.PairCharts (S.h s) (S.h p) q 0 0 (Lp (s, p)) (rowP S fd M (s, p)))
-    (hPk : Charts.PairCharts (S.h s) (S.h p) (b s p) (w s p) (w p s) (Lp (s, p) + k)
+    (hPq : Charts.PairBound (S.h s) (S.h p) q 0 0 (Lp (s, p)) (rowP S fd M (s, p)))
+    (hPk : Charts.PairBound (S.h s) (S.h p) (b s p) (w s p) (w p s) (Lp (s, p) + k)
       (rowP S fd M (s, p)))
-    (hT : ∀ t ∈ M.ts, Charts.TripleCharts (S.h t.1) (S.h t.2.1) (S.h t.2.2) (b t.1 t.2.1)
+    (hT : ∀ t ∈ M.ts, Charts.TripleBound (S.h t.1) (S.h t.2.1) (S.h t.2.2) (b t.1 t.2.1)
       (b t.1 t.2.2) (b t.2.1 t.2.2) (w t.1 t.2.1) (w t.2.1 t.1) (w t.1 t.2.2) (w t.2.2 t.1)
       (w t.2.1 t.2.2) (w t.2.2 t.2.1) (Lt t) (rowT S fd M t)) :
     RowsBounded (addCount (pairRows S fd M (pairD S.h (capA b w)) Lp) s p k (Jb q))
       (tripleRows S fd M (tripleD S.h (capA b w)) Lt) := by
-  constructor
-  · intro ρ hρ d hd
-    obtain ⟨ρ0, hρ0, rfl⟩ := List.mem_map.mp hρ
-    obtain ⟨p', hp', rfl⟩ := List.mem_map.mp hρ0
-    obtain ⟨A, B1, B2, hR⟩ := AffP.add (mainP_affP S (fd.G2 S) (fd.G2_affP S) p'.1 p'.2)
-      (movP_affP M hfl p')
-    by_cases hm : p'.1 = s ∧ p'.2 = p
-    · have e : p' = (s, p) := Prod.ext hm.1 hm.2
-      subst e
-      simp only [and_self, ↓reduceIte, countRow] at hd ⊢
-      obtain ⟨⟨ha0, ha1⟩, ⟨hb0, hb1⟩, -, hy0, hy1⟩ := hd
-      unfold Jb
-      split_ifs with hq
-      · obtain ⟨hV, hA, hB⟩ := hPk
-        have := pair_le _ _ _ _ _ _ (rowP S fd M (s, p)) A B1 B2 hR hV hA hB _ _ _ ha0 ha1 hb0
-          hb1 hy0 hy1
-        simp only [rowP] at this
-        linarith
-      · obtain ⟨hV, hA, hB⟩ := hPq
-        have := pair_le _ _ _ _ _ _ (rowP S fd M (s, p)) A B1 B2 hR hV hA hB _ _ _ ha0 ha1 hb0
-          hb1 hy0 (by linarith)
-        simp only [rowP] at this
-        linarith
-    · simp only [hm, ↓reduceIte] at hd ⊢
-      have hne : p' ≠ (s, p) := fun e => hm (by rw [e]; exact ⟨rfl, rfl⟩)
-      obtain ⟨hV, hA, hB⟩ := hP p' hp' hne
-      obtain ⟨⟨ha0, ha1⟩, ⟨hb0, hb1⟩, -, hy0, hy1⟩ := hd
-      exact pair_le _ _ _ _ _ _ (rowP S fd M p') A B1 B2 hR hV hA hB _ _ _ ha0 ha1 hb0 hb1 hy0 hy1
-  · intro ρ hρ d hd
-    obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hρ
-    obtain ⟨A, B0, B1, B2, hR⟩ := AffT.add (mainT_affT S (fd.G3 S) (fd.G3_aff S) t.1 t.2.1 t.2.2)
-      (movT_affT M S hfl t)
-    obtain ⟨ha, hb, hd', -, hX, hY, hZ, hg⟩ := hd
-    exact triple_le _ _ _ _ _ _ _ _ _ _ _ _ _ (rowT S fd M t) A B0 B1 B2 hR (hT t ht) _ _ _ _ _ _
-      ha hb hd' hX hY hZ hg
+  have H := rowsBounded_bound S fd M b w (Function.update Lp (s, p) (Lp (s, p) + k)) Lt
+    (fun p' hp' => by
+      by_cases e : p' = (s, p)
+      · subst e; simpa using hPk
+      · simpa [Function.update_of_ne e] using hP p' hp' e) hT
+  refine ⟨?_, H.2⟩
+  intro ρ hρ d hd
+  obtain ⟨ρ0, hρ0, rfl⟩ := List.mem_map.mp hρ
+  obtain ⟨p', hp', rfl⟩ := List.mem_map.mp hρ0
+  by_cases hm : p'.1 = s ∧ p'.2 = p
+  · have e : p' = (s, p) := Prod.ext hm.1 hm.2
+    subst e
+    simp only [and_self, ↓reduceIte, countRow] at hd ⊢
+    obtain ⟨⟨ha0, ha1⟩, ⟨hb0, hb1⟩, hab, hy0, hy1⟩ := hd
+    unfold Jb
+    split_ifs with hq
+    · have := hPk _ _ _ ha0 ha1 hb0 hb1 hab hy0 hy1
+      simp only [rowP] at this
+      linarith
+    · have := hPq _ _ _ ha0 ha1 hb0 hb1 hab hy0 (by linarith)
+      simp only [rowP] at this
+      linarith
+  · simp only [hm, ↓reduceIte] at hd ⊢
+    have hne : p' ≠ (s, p) := fun e => hm (by rw [e]; exact ⟨rfl, rfl⟩)
+    obtain ⟨⟨ha0, ha1⟩, ⟨hb0, hb1⟩, hab, hy0, hy1⟩ := hd
+    exact hP p' hp' hne _ _ _ ha0 ha1 hb0 hb1 hab hy0 hy1
 
 end D4Packing.MarkedBridge
