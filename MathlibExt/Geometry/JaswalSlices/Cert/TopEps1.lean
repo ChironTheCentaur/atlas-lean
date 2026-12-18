@@ -49,4 +49,40 @@ theorem r1Q_abs : |r1Q ProgText.progRaw.toProg cert| = eps1 := by
 theorem l1_r1P_eq : l1 (r1P ProgText.progRaw.toProg cert) = eps1 := by
   rw [l1_r1P _ _ ProgText.famConst1, r1Q_abs]
 
+/-- `ε̄₂` of `top.txt` as Jaswal's checker computes it (not checked in Lean). -/
+def eps2B : ℚ :=
+  (24165159895828594335791292761272843084269880626518315684049771744042705466466684 * 10 ^ 16 +
+    4161494598583337) /
+  (11085522167821773946967757697585642829280757447563811842033600579578077114708927 * 10 ^ 42 +
+    800686419036823158466144527777797872025600)
+
+/-- `ε̄₃` of `top.txt` as Jaswal's checker computes it (not checked in Lean). -/
+def eps3B : ℚ :=
+  (15317536985155411105700040464873807210680771706670996846192319286833184421657214 * 10 ^ 17 +
+    95420598663156151) /
+  (32531975067745337524274235120971153139616257277162639678525390872987611289130782 * 10 ^ 39 +
+    434053658494560954432708673536000000000)
+
+/-- `ε̄₄` of `top.txt` as Jaswal's checker computes it (not checked in Lean). -/
+def eps4B : ℚ :=
+  (16695112349064305908491276353272588008028406881662366318338917595375766427523398 * 10 ^ 26 +
+    19624702110091474011770233) /
+  (16265987533872668762137117560485576569808128638581319839262695436493805644565391 * 10 ^ 48 +
+    217026829247280477216354336768000000000000000000)
+
+/-- With `eps1` checked, the bound `vb` holds once `ε̄₂, ε̄₃, ε̄₄` are at most the checker's
+values. -/
+theorem vb_of (h2 : eps2 ProgText.progRaw.toProg cert ≤ eps2B)
+    (h3 : eps3 ProgText.progRaw.toProg cert ≤ eps3B)
+    (h4 : eps4 ProgText.progRaw.toProg cert ≤ eps4B) :
+    -48 * cert.toQ.b 0 + 24 * l1 (r1P ProgText.progRaw.toProg cert) +
+        276 * eps2 ProgText.progRaw.toProg cert + 2024 * eps3 ProgText.progRaw.toProg cert +
+        10626 * eps4 ProgText.progRaw.toProg cert ≤ cert.vcert := by
+  have hb : -48 * cert.toQ.b 0 + 24 * eps1 + 276 * eps2B + 2024 * eps3B + 10626 * eps4B ≤
+      cert.vcert := by
+    rw [qAgree.b]
+    decide +kernel
+  rw [l1_r1P_eq]
+  linarith
+
 end MathlibExt.Geometry.JaswalSlices.Top

@@ -49,4 +49,40 @@ theorem r1Q_abs : |r1Q ProgText.progRaw.toProg cert| = eps1 := by
 theorem l1_r1P_eq : l1 (r1P ProgText.progRaw.toProg cert) = eps1 := by
   rw [l1_r1P _ _ ProgText.famConst1, r1Q_abs]
 
+/-- `ε̄₂` of `lo.txt` as Jaswal's checker computes it (not checked in Lean). -/
+def eps2B : ℚ :=
+  (11531890131378712794745234705726253922603146706050925506903439504128599489407147 * 10 ^ 18 +
+    169071742989796547) /
+  (19510519015366322146663253547750731379534133107712308841979137020057415721887712 * 10 ^ 43 +
+    9292080975048087589004143688889242547650560)
+
+/-- `ε̄₃` of `lo.txt` as Jaswal's checker computes it (not checked in Lean). -/
+def eps3B : ℚ :=
+  (17620367658155000142299279159716479727028722465229642380700197428015312420824393 * 10 ^ 17 +
+    13077289834736649) /
+  (32531975067745337524274235120971153139616257277162639678525390872987611289130782 * 10 ^ 39 +
+    434053658494560954432708673536000000000)
+
+/-- `ε̄₄` of `lo.txt` as Jaswal's checker computes it (not checked in Lean). -/
+def eps4B : ℚ :=
+  (17660755252272609423642264721780042872793834971335446407076224229507379180067997 * 10 ^ 27 +
+    36323117975410398777516771) /
+  (34700773405595026692559184129035896682257341095640148990427083597853452041739501 * 10 ^ 49 +
+    2629905690608650180615559184384000000000000000000)
+
+/-- With `eps1` checked, the bound `vb` holds once `ε̄₂, ε̄₃, ε̄₄` are at most the checker's
+values. -/
+theorem vb_of (h2 : eps2 ProgText.progRaw.toProg cert ≤ eps2B)
+    (h3 : eps3 ProgText.progRaw.toProg cert ≤ eps3B)
+    (h4 : eps4 ProgText.progRaw.toProg cert ≤ eps4B) :
+    -48 * cert.toQ.b 0 + 24 * l1 (r1P ProgText.progRaw.toProg cert) +
+        276 * eps2 ProgText.progRaw.toProg cert + 2024 * eps3 ProgText.progRaw.toProg cert +
+        10626 * eps4 ProgText.progRaw.toProg cert ≤ cert.vcert := by
+  have hb : -48 * cert.toQ.b 0 + 24 * eps1 + 276 * eps2B + 2024 * eps3B + 10626 * eps4B ≤
+      cert.vcert := by
+    rw [qAgree.b]
+    decide +kernel
+  rw [l1_r1P_eq]
+  linarith
+
 end MathlibExt.Geometry.JaswalSlices.Lo

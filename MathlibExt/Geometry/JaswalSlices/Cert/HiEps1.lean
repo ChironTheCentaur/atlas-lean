@@ -49,4 +49,40 @@ theorem r1Q_abs : |r1Q ProgText.progRaw.toProg cert| = eps1 := by
 theorem l1_r1P_eq : l1 (r1P ProgText.progRaw.toProg cert) = eps1 := by
   rw [l1_r1P _ _ ProgText.famConst1, r1Q_abs]
 
+/-- `ε̄₂` of `hi.txt` as Jaswal's checker computes it (not checked in Lean). -/
+def eps2B : ℚ :=
+  (17491330714011457009291698924925731249867653036956790245750620714460538926807284 * 10 ^ 17 +
+    48351324434482733) /
+  (15484538901084382656081947260119628078995343736279610192046934142902710890387073 * 10 ^ 42 +
+    753339759924451395952709816578511313305600)
+
+/-- `ε̄₃` of `hi.txt` as Jaswal's checker computes it (not checked in Lean). -/
+def eps3B : ℚ :=
+  (42450902191356180899201753094010982330457475629934042321052113273007472322637791 * 10 ^ 14 +
+    53913853577031) /
+  (11916474383789500924642576967388700783742218782843457757701608378383740398949004 * 10 ^ 37 +
+    5545984097049673825760837632000000000)
+
+/-- `ε̄₄` of `hi.txt` as Jaswal's checker computes it (not checked in Lean). -/
+def eps4B : ℚ :=
+  (50228409822364765041572336902420243199751569604935738782465146397016669550553239 * 10 ^ 27 +
+    602989619225996460943677001) /
+  (69401546811190053385118368258071793364514682191280297980854167195706904083479002 * 10 ^ 49 +
+    5259811381217300361231118368768000000000000000000)
+
+/-- With `eps1` checked, the bound `vb` holds once `ε̄₂, ε̄₃, ε̄₄` are at most the checker's
+values. -/
+theorem vb_of (h2 : eps2 ProgText.progRaw.toProg cert ≤ eps2B)
+    (h3 : eps3 ProgText.progRaw.toProg cert ≤ eps3B)
+    (h4 : eps4 ProgText.progRaw.toProg cert ≤ eps4B) :
+    -48 * cert.toQ.b 0 + 24 * l1 (r1P ProgText.progRaw.toProg cert) +
+        276 * eps2 ProgText.progRaw.toProg cert + 2024 * eps3 ProgText.progRaw.toProg cert +
+        10626 * eps4 ProgText.progRaw.toProg cert ≤ cert.vcert := by
+  have hb : -48 * cert.toQ.b 0 + 24 * eps1 + 276 * eps2B + 2024 * eps3B + 10626 * eps4B ≤
+      cert.vcert := by
+    rw [qAgree.b]
+    decide +kernel
+  rw [l1_r1P_eq]
+  linarith
+
 end MathlibExt.Geometry.JaswalSlices.Hi
