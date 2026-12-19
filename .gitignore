@@ -14,3 +14,11 @@ v2-modules.txt
 .venv/
 __pycache__/
 *.pyc
+
+# BB7-T1b mixed row modules (committed under scripts/mixed_rows; staged here by stage_mixed_rows.sh)
+MathlibExt/Geometry/SpherePackingDimensionFour/Reduction/MixedA2[5-7]/
+MathlibExt/Geometry/SpherePackingDimensionFour/Reduction/MixedB[23][0-9]/
+MathlibExt/Geometry/SpherePackingDimensionFour/Reduction/Mixed.lean
+MathlibExt/Geometry/SpherePackingDimensionFour/Reduction/MixedB.lean
+MathlibExtTest/Geometry/SpherePackingDimensionFour/Reduction/Mixed.lean
+MathlibExtTest/Geometry/SpherePackingDimensionFour/Reduction/MixedB.lean
