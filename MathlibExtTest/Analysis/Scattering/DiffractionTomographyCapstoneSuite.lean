@@ -21,6 +21,9 @@ public import MathlibExt.Analysis.Scattering.PhysicalDiffractionTomographyMaster
 public import MathlibExt.Analysis.Scattering.PhysicalDiffractionTomographyMasterClosureV3
 public import MathlibExt.Analysis.Scattering.PhysicalDiffractionTomographyMasterClosureV4
 public import MathlibExt.Analysis.Scattering.PhysicalDiffractionTomographyTrueClosure
+public import MathlibExt.Analysis.Scattering.ElementaryWiring2D
+public import MathlibExt.Analysis.Scattering.SmoothRadialCutoff3D
+public import MathlibExt.Analysis.Scattering.ElementaryConstants3D
 
 /-!
 # Diffraction tomography capstone suite: integration test
@@ -54,7 +57,10 @@ true closure: that closure and the Track AF headlines it cites, weighted-`L²` a
 choice-free cap continuation (#884) and limited-aperture reconstruction (#886), elementary 2D
 constants (#874), 2D data-only reconstruction (#873), abstract, 3D and 2D nonlinear Mandache
 optimality (#870, #875, #876), active non-resonant media (#877) and Sobolev-scaling stability
-exponents (#881).
+exponents (#881). Added with the Track AG fold into the true closure: the Track AG headlines it
+cites, elementary 2D constants in the data-only reconstruction, Mandache and Sobolev bounds
+(#892), elementary 3D cutoff and resolvent bounds with the elementary explicit 3D capstone
+(#894), and the explicit CGO frame (#893).
 -/
 
 @[expose] public section
@@ -181,7 +187,27 @@ theorem capstoneSuite :
     type_of% @SobolevScalingStabilityExponent.sobolevLogStabilityBound_full2D ∧
     type_of% @SobolevScalingStabilityExponent.sobolevLogStabilityBound_arcs2D ∧
     type_of% @SobolevScalingStabilityExponent.sobolevLogStabilityBound_full3D ∧
-    type_of% @SobolevScalingStabilityExponent.sobolevLogStabilityBound_caps3D :=
+    type_of% @SobolevScalingStabilityExponent.sobolevLogStabilityBound_caps3D ∧
+    type_of% @ElementaryWiring2D.integral_norm_sq_recon2D_sub_le_elementary ∧
+    type_of% @ElementaryWiring2D.integral_norm_sq_recon2DArcs_sub_le_elementary ∧
+    type_of% @ElementaryWiring2D.norm_contrastLp_recon2D_sub_sq_le_elementary ∧
+    type_of% @ElementaryWiring2D.norm_contrastLp_recon2DArcs_sub_sq_le_elementary ∧
+    type_of% @ElementaryWiring2D.logType_sharp2D_elementary ∧
+    type_of% @ElementaryWiring2D.logType_sharp2D_arcs_elementary ∧
+    type_of% @ElementaryWiring2D.integral_weighted_fourier_sub_le_full2D_elementary ∧
+    type_of% @ElementaryWiring2D.integral_weighted_fourier_sub_le_arcs2D_elementary ∧
+    type_of% @ElementaryWiring2D.sobolevLogStabilityBound_full2D_elementary ∧
+    type_of% @ElementaryWiring2D.sobolevLogStabilityBound_arcs2D_elementary ∧
+    type_of% @NoisyDualRunge3D.shellM₁_le_elem ∧
+    type_of% @NoisyDualRunge3D.shellM₂_le_elem ∧
+    type_of% @ElementaryConstants3D.explicitResolventBound_le_elem ∧
+    type_of% @ElementaryConstants3D.norm_lsResolvent_le_elem_3D ∧
+    type_of% @ElementaryConstants3D.physical_diffraction_tomography_3D_rate_elementary ∧
+    type_of% @FaddeevCGOInversion3D.cgoFrame_zero ∧
+    type_of% @FaddeevCGOInversion3D.cgoFrame_of_ne_zero ∧
+    type_of% @FaddeevCGOInversion3D.cgoFrame_inner_zero ∧
+    type_of% @FaddeevCGOInversion3D.cgoFrame_inner_one ∧
+    type_of% @FaddeevCGOInversion3D.cgoFrame_inner_two :=
   ⟨@PhysicalFarFieldMasterTheorem.physical_master_theorem,
     @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_helmholtz,
     @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_bounded,
@@ -278,7 +304,27 @@ theorem capstoneSuite :
     @SobolevScalingStabilityExponent.sobolevLogStabilityBound_full2D,
     @SobolevScalingStabilityExponent.sobolevLogStabilityBound_arcs2D,
     @SobolevScalingStabilityExponent.sobolevLogStabilityBound_full3D,
-    @SobolevScalingStabilityExponent.sobolevLogStabilityBound_caps3D⟩
+    @SobolevScalingStabilityExponent.sobolevLogStabilityBound_caps3D,
+    @ElementaryWiring2D.integral_norm_sq_recon2D_sub_le_elementary,
+    @ElementaryWiring2D.integral_norm_sq_recon2DArcs_sub_le_elementary,
+    @ElementaryWiring2D.norm_contrastLp_recon2D_sub_sq_le_elementary,
+    @ElementaryWiring2D.norm_contrastLp_recon2DArcs_sub_sq_le_elementary,
+    @ElementaryWiring2D.logType_sharp2D_elementary,
+    @ElementaryWiring2D.logType_sharp2D_arcs_elementary,
+    @ElementaryWiring2D.integral_weighted_fourier_sub_le_full2D_elementary,
+    @ElementaryWiring2D.integral_weighted_fourier_sub_le_arcs2D_elementary,
+    @ElementaryWiring2D.sobolevLogStabilityBound_full2D_elementary,
+    @ElementaryWiring2D.sobolevLogStabilityBound_arcs2D_elementary,
+    @NoisyDualRunge3D.shellM₁_le_elem,
+    @NoisyDualRunge3D.shellM₂_le_elem,
+    @ElementaryConstants3D.explicitResolventBound_le_elem,
+    @ElementaryConstants3D.norm_lsResolvent_le_elem_3D,
+    @ElementaryConstants3D.physical_diffraction_tomography_3D_rate_elementary,
+    @FaddeevCGOInversion3D.cgoFrame_zero,
+    @FaddeevCGOInversion3D.cgoFrame_of_ne_zero,
+    @FaddeevCGOInversion3D.cgoFrame_inner_zero,
+    @FaddeevCGOInversion3D.cgoFrame_inner_one,
+    @FaddeevCGOInversion3D.cgoFrame_inner_two⟩
 
 /--
 info: 'MathlibExtTest.Analysis.Scattering.DiffractionTomographyCapstoneSuite.capstoneSuite' depends on axioms: [propext,
@@ -396,6 +442,26 @@ example : True := by
   have _h95 := @SobolevScalingStabilityExponent.sobolevLogStabilityBound_arcs2D
   have _h96 := @SobolevScalingStabilityExponent.sobolevLogStabilityBound_full3D
   have _h97 := @SobolevScalingStabilityExponent.sobolevLogStabilityBound_caps3D
+  have _h98 := @ElementaryWiring2D.integral_norm_sq_recon2D_sub_le_elementary
+  have _h99 := @ElementaryWiring2D.integral_norm_sq_recon2DArcs_sub_le_elementary
+  have _h100 := @ElementaryWiring2D.norm_contrastLp_recon2D_sub_sq_le_elementary
+  have _h101 := @ElementaryWiring2D.norm_contrastLp_recon2DArcs_sub_sq_le_elementary
+  have _h102 := @ElementaryWiring2D.logType_sharp2D_elementary
+  have _h103 := @ElementaryWiring2D.logType_sharp2D_arcs_elementary
+  have _h104 := @ElementaryWiring2D.integral_weighted_fourier_sub_le_full2D_elementary
+  have _h105 := @ElementaryWiring2D.integral_weighted_fourier_sub_le_arcs2D_elementary
+  have _h106 := @ElementaryWiring2D.sobolevLogStabilityBound_full2D_elementary
+  have _h107 := @ElementaryWiring2D.sobolevLogStabilityBound_arcs2D_elementary
+  have _h108 := @NoisyDualRunge3D.shellM₁_le_elem
+  have _h109 := @NoisyDualRunge3D.shellM₂_le_elem
+  have _h110 := @ElementaryConstants3D.explicitResolventBound_le_elem
+  have _h111 := @ElementaryConstants3D.norm_lsResolvent_le_elem_3D
+  have _h112 := @ElementaryConstants3D.physical_diffraction_tomography_3D_rate_elementary
+  have _h113 := @FaddeevCGOInversion3D.cgoFrame_zero
+  have _h114 := @FaddeevCGOInversion3D.cgoFrame_of_ne_zero
+  have _h115 := @FaddeevCGOInversion3D.cgoFrame_inner_zero
+  have _h116 := @FaddeevCGOInversion3D.cgoFrame_inner_one
+  have _h117 := @FaddeevCGOInversion3D.cgoFrame_inner_two
   trivial
 
 /-! ### Control: the probe fires on the deprecated `hnorm` master theorem -/
