@@ -20,22 +20,29 @@ public import MathlibExt.Analysis.Scattering.NonlinearMandacheOptimality3D
 public import MathlibExt.Analysis.Scattering.MandacheNonlinearOptimality2D
 public import MathlibExt.Analysis.Scattering.ActiveNonResonantStabilityRecon3D
 public import MathlibExt.Analysis.Scattering.SobolevScalingStabilityExponent
+public import MathlibExt.Analysis.Scattering.ElementaryWiring2D
+public import MathlibExt.Analysis.Scattering.SmoothRadialCutoff3D
+public import MathlibExt.Analysis.Scattering.NoisyDualRunge3D
+public import MathlibExt.Analysis.Scattering.ElementaryConstants3D
+public import MathlibExt.Analysis.Scattering.FaddeevCGOInversion3D
 
 /-!
-# True closure of physical diffraction tomography: version 4 and Track AF
+# True closure of physical diffraction tomography: version 4, Track AF and Track AG
 
 `PhysicalDiffractionTomographyMasterClosureV4` (#865) joined the physical diffraction tomography
 results through Track AD into one capstone. The twelve rungs of Track AF (thirteen modules) have
-landed since (#870, #873-#877, #879, #881, #883-#886); this module folds their headline results
-in. It is pure assembly, built the same way as version 4: every clause is
-`type_of% (theorem applied to the shared configuration)`, so it cannot drift from the theorem it
-cites, and the proof is the list of those theorems.
+landed since (#870, #873-#877, #879, #881, #883-#886), and then the three rungs of Track AG
+(#892-#894); this module folds their headline results in. It is pure assembly, built the same
+way as version 4: every clause is `type_of% (theorem applied to the shared configuration)`, so
+it cannot drift from the theorem it cites, and the proof is the list of those theorems.
 
 The shared configuration and the hypotheses are exactly those of the version-4 closure
 (`physical_diffraction_tomography_master_closure_v4`). The 3D clauses are specialised to
 `k, X3, R3_rad` (and to the box side `L3` where the cited result takes one), the 2D clauses to
 the wavenumber `k2`; every other parameter of a cited result stays quantified in its clause. The
-two abstract AF5a clauses are stated at the universe levels `u, v` of this declaration.
+AG2 cutoff clauses take `R3_rad` as their radius `R`, and the AG3 frame clauses take no
+configuration parameter. The two abstract AF5a clauses are stated at the universe levels
+`u, v` of this declaration.
 
 ## Clauses
 
@@ -153,29 +160,83 @@ Sobolev-scaling stability exponents (#881, AF7, `SobolevScalingStabilityExponent
     `rateExponent α γ`.
 39. `sobolevLogStabilityBound_caps3D`: the same from two open caps.
 
+Elementary 2D constants wired downstream (#892, AG1, `ElementaryWiring2D`, at `k2`):
+
+40. `integral_norm_sq_recon2D_sub_le_elementary`: clause 17 with the closed forms:
+    `3δ ≤ elemNoiseLevel2D k2 ρ (2M)` gives
+    `∫ |recon2D δ A - η|² ≤ elemStabilityConst2D k2 ρ (2L) (2M) (log (3δ)⁻¹)^{-1/22}`.
+41. `integral_norm_sq_recon2DArcs_sub_le_elementary`: clause 18 with the closed forms
+    `elemArcNoiseLevel2D`, `elemArcStabilityConst2D`.
+42. `norm_contrastLp_recon2D_sub_sq_le_elementary`: the bound of clause 40 for the `L²(D_ρ)`
+    distance of the `contrastLp` classes.
+43. `norm_contrastLp_recon2DArcs_sub_sq_le_elementary`: the same from two open arcs.
+44. `logType_sharp2D_elementary`: clause 29 with `elemStabilityConst2D` and `elemNoiseLevel2D`
+    in the upper bound.
+45. `logType_sharp2D_arcs_elementary`: the open-arc form, with the elementary open-arc upper
+    bound and the full-aperture Mandache pair as the lower bound.
+46. `integral_weighted_fourier_sub_le_full2D_elementary`: clause 33 with the constant
+    `elemStabilityConst2D k2 ρ L M + (2 S_H)²` and noise level `elemNoiseLevel2D k2 ρ M`.
+47. `integral_weighted_fourier_sub_le_arcs2D_elementary`: clause 34 with the closed forms.
+48. `sobolevLogStabilityBound_full2D_elementary`: clause 36 with constant
+    `√(elemStabilityConst2D k2 ρ L M)` and noise level `elemNoiseLevel2D k2 ρ M`.
+49. `sobolevLogStabilityBound_arcs2D_elementary`: clause 37 with the closed forms.
+
+Elementary 3D cutoff and resolvent constants (#894, AG2, `SmoothRadialCutoff3D`,
+`NoisyDualRunge3D`, `ElementaryConstants3D`):
+
+50. `NoisyDualRunge3D.shellM₁_le_elem`: the 3D dual Runge cutoff is now the explicit `C^∞`
+    radial cutoff, and its gradient supremum `shellM₁ hR3 hd` is at most
+    `elemShellM₁3D (R3_rad + d) d`.
+51. `NoisyDualRunge3D.shellM₂_le_elem`: its Laplacian supremum `shellM₂ hR3 hd` is at most
+    `elemShellM₂3D (R3_rad + d) d`.
+52. `explicitResolventBound_le_elem`: `explicitResolventBound k hR3 M ≤
+    elemResolventBound3D k R3_rad M` for `M ≥ 0`, a closed form built from rational arithmetic,
+    `π`, `√`, `exp`, `log`, real powers, `max`, `min` and `|·|`.
+53. `norm_lsResolvent_le_elem_3D`: `‖(1 - V_k η)⁻¹‖ ≤ elemResolventBound3D k R3_rad M` for
+    passive `η` with `‖η‖_∞ ≤ M`.
+54. `physical_diffraction_tomography_3D_rate_elementary`: the explicit 3D capstone at
+    `(k, X3, R3_rad, L3)`, with its clause 9 in the elementary form
+    `Λ = elemResolventBound3D k R3_rad M`.
+
+Explicit CGO frame (#893, AG3, `FaddeevCGOInversion3D`):
+
+55. `cgoFrame_zero`: `cgoFrame 0` is the standard basis.
+56. `cgoFrame_of_ne_zero`: for `ξ ≠ 0`, `cgoFrame ξ` is the explicit frame
+    `(u₀, u₁, u₀ × u₁)` with `u₀ = cgoUnit ξ` and `u₁ = cgoPerp ξ`; no choice operator selects it.
+57. `cgoFrame_inner_zero`: `⟪ξ, cgoFrame ξ 0⟫ = ‖ξ‖`.
+58. `cgoFrame_inner_one`: `⟪ξ, cgoFrame ξ 1⟫ = 0`.
+59. `cgoFrame_inner_two`: `⟪ξ, cgoFrame ξ 2⟫ = 0`.
+
 ## Scope
 
 Nothing here is new mathematics and nothing is proved beyond the cited theorems. The conclusion
 uses no Fourier-uncertainty norm hypothesis and no masked spectra, and it cites no deprecated
 declaration (the module builds with zero warnings). What the cited theorems leave open stays
-open. Clause 1 keeps every limitation listed in the version-4 closure. From Track AF:
+open. Clause 1 keeps every limitation listed in the version-4 closure.
+
+Track AG closes three gaps: the 2D closed-form constants of AF4a now reach the data-only
+reconstruction, the Mandache upper bound and the Sobolev-scaling bounds (AG1, clauses 40-49);
+the 3D shell cutoff suprema and the 3D resolvent bound have closed forms (AG2, clauses 50-53,
+and clause 9 of the capstone in clause 54); and the CGO frame `cgoFrame ξ₀` is an explicit
+algebraic construction, not a choice from an existence proof (AG3, clauses 55-59). What remains
+open, from Track AF:
 
 * clauses 2-3 (AF1a) hold in the face-weighted space `L²(B_Ξ, w_i dξ)`, not in the Lebesgue
   space `L²(B_Ξ)`, which the upstream bounds on `K_i` do not control; `dataReconL2` still
   selects its `h`-solution by choice;
 * clauses 4-7 and 10-11 (AF1b, AF2, AF3b): the grid size `n₀` comes from uniform continuity and
   depends on `η`, and "all small `δ`" is not explicit, so there is no rate in `n` or in `δ`; the
-  `H^α` bound is a hypothesis; "choice-free" means no data-dependent selection: the definitions
-  still reach a choice operator through Mathlib's foundations and through the CGO frame
-  `cgoFrame ξ₀`, which depends only on `ξ₀`;
+  `H^α` bound is a hypothesis; "choice-free" means no data-dependent selection: since AG3 the
+  CGO frame `cgoFrame ξ₀` is explicit, but the definitions still reach a choice operator
+  through Mathlib's foundations;
 * clauses 8-9 (AF3a): the fit is an exhaustive search over an explicit net, not a practical
   solver, and `capContinueRate` is a very slow Hölder-type rate with exponent `κ₁κ₂`;
 * clauses 12-16 (AF4a): the closed forms are upper bounds for the named constants of #854 and
   #861, with no claim of sharpness; the exponent stays `1/22`;
 * clauses 17-19 (AF4b): the class needs strict interior support `ρ₀ < ρ`; the bound uses the
-  named constants `explicitStabilityConst2D`, `arcStabilityConst2D` at `(2L, 2M)`, and composing
-  it with the AF4a closed forms is not done; the first-fit search over the enumerated family is
-  not claimed to be efficient;
+  named constants `explicitStabilityConst2D`, `arcStabilityConst2D` at `(2L, 2M)` (clauses 40-43
+  compose it with the AF4a closed forms); the first-fit search over the enumerated family is not
+  claimed to be efficient;
 * clauses 22-24 (AF5b): the class is a `Cᵐ` ball, not an `H^α` ball; the exponent `-7m/3` is not
   sharp; `bumpConst m` is not explicit;
 * clauses 25-29 (AF5c): the covering uses Taylor (monomial) modes, entropy exponent `5`; the
@@ -189,6 +250,26 @@ open. Clause 1 keeps every limitation listed in the version-4 closure. From Trac
 * clauses 33-39 (AF7): the 2D `L²` exponent is the fixed Bukhgeim exponent `1/22` (`1/44` for
   the norm) for every `α`; only the `Ḣ^s` exponents scale with `α`; the 3D limited-aperture
   `Ḣ^s` form is not stated.
+
+From Track AG:
+
+* clauses 40-49 (AG1): only the constants and noise levels change, with no claim of sharpness;
+  every exponent stays as upstream (`1/22` for `∫ |η₁ - η₂|²`, `1/44` for the `L²` norm, the
+  fixed Bukhgeim exponent of AF7). `recon2D` and `recon2DArcs` are unchanged: they still need
+  `ρ₀ < ρ`, their candidates lie in the class at `(2L, 2M)`, and their grid width still
+  contains the forward constant `fwdConst` (a lintegral), which fixes the net but enters neither
+  the rate nor the noise level. The Mandache lower-bound constants `mandacheConst2D`,
+  `mandacheC₄`, `mandacheNoise2D` are not made elementary, the exponent gap of AF5c stays, and
+  the lower-bound pair of clause 45 is the full-aperture pair, not an arc-specific one. The
+  Sobolev bounds keep the interpolation term `(2 S_H)²`;
+* clauses 50-54 (AG2): the closed forms are upper bounds, with no claim of sharpness. In clause
+  54 only the resolvent constant `Λ` of clause 9 is elementary; its clauses 1-8 are unchanged
+  and keep the existential thresholds and constants (`∃ δ₀ C_opt`, the `δ₀` of
+  `NoisyPlaneWaveStabilityRatePassive`) and the noisy dual Runge modulus
+  `noisyDualRungeModulus`, which still contains the infimum `dualRungeModulus`, the source-mass
+  constant `sourceMassConst` and the CGO shell integral `cgoShellMass`;
+* clauses 55-59 (AG3) remove the choice from the frame only; they give no rate in `n` or `δ`
+  for clauses 4-7 and 10-11.
 -/
 
 @[expose] public section
@@ -213,8 +294,11 @@ the choice-free Tikhonov solver (AF1b, #883), spatial `L²(ℝ³)` inversion (AF
 continuation (AF3a, #884), limited-aperture reconstruction (AF3b, #886), elementary 2D
 constants (AF4a, #874), 2D data-only reconstruction (AF4b, #873), abstract, 3D and 2D Mandache
 optimality (AF5a-c, #870, #875, #876), active non-resonant media (AF6, #877) and
-Sobolev-scaling exponents (AF7, #881). Each clause is the statement of the landed result it
-cites, specialised to this configuration. -/
+Sobolev-scaling exponents (AF7, #881). Clauses 40-59 are the headline results of Track AG:
+elementary 2D constants in the reconstruction, Mandache and Sobolev bounds (AG1, #892),
+elementary 3D cutoff and resolvent bounds (AG2, #894) and the explicit CGO frame (AG3, #893).
+Each clause is the statement of the landed result it cites, specialised to this
+configuration. -/
 theorem physical_diffraction_tomography_true_closure
     (ν : ℝ) (hν : 0 < ν) {k : ℝ} (hk : 0 < k) {X3 : Set R3} (hX3 : MeasurableSet X3)
     {R3_rad : ℝ} (hR3 : 0 < R3_rad) (hX3sub : X3 ⊆ Metric.closedBall (0 : R3) R3_rad)
@@ -353,7 +437,63 @@ theorem physical_diffraction_tomography_true_closure
     -- 39. AF7: 3D log-type L² bound, two open caps (#881)
     type_of%
       (@SobolevScalingStabilityExponent.sobolevLogStabilityBound_caps3D
-        X3 k hk hX3 R3_rad hR3 hX3sub L3 hRL3) :=
+        X3 k hk hX3 R3_rad hR3 hX3sub L3 hRL3) ∧
+    -- 40. AG1: 2D data-only reconstruction, full aperture, elementary constants (#892)
+    (∀ {ρ ρ₀ : ℝ}, type_of%
+      (@ElementaryWiring2D.integral_norm_sq_recon2D_sub_le_elementary k2 ρ ρ₀ hk2)) ∧
+    -- 41. AG1: 2D data-only reconstruction, two open arcs, elementary constants (#892)
+    (∀ {ρ ρ₀ : ℝ}, type_of%
+      (@ElementaryWiring2D.integral_norm_sq_recon2DArcs_sub_le_elementary k2 ρ ρ₀ hk2)) ∧
+    -- 42. AG1: the full-aperture reconstruction error in L²(D_ρ), elementary constants (#892)
+    (∀ {ρ ρ₀ : ℝ}, type_of%
+      (@ElementaryWiring2D.norm_contrastLp_recon2D_sub_sq_le_elementary k2 ρ ρ₀ hk2)) ∧
+    -- 43. AG1: the open-arc reconstruction error in L²(D_ρ), elementary constants (#892)
+    (∀ {ρ ρ₀ : ℝ}, type_of%
+      (@ElementaryWiring2D.norm_contrastLp_recon2DArcs_sub_sq_le_elementary k2 ρ ρ₀ hk2)) ∧
+    -- 44. AG1: 2D log stability is optimal in type, elementary upper constants (#892)
+    (∀ {ρ : ℝ}, type_of%
+      (@ElementaryWiring2D.logType_sharp2D_elementary k2 ρ hk2)) ∧
+    -- 45. AG1: the same from two open arcs (#892)
+    (∀ {ρ : ℝ}, type_of%
+      (@ElementaryWiring2D.logType_sharp2D_arcs_elementary k2 ρ hk2)) ∧
+    -- 46. AG1: 2D Ḣ^s stability, full aperture, elementary constants (#892)
+    (∀ {ρ : ℝ} {L M : NNReal} {α S_H : ℝ} {η₁ η₂ : ℂ → ℂ}, type_of%
+      (@ElementaryWiring2D.integral_weighted_fourier_sub_le_full2D_elementary
+        k2 ρ L M α S_H η₁ η₂ hk2)) ∧
+    -- 47. AG1: 2D Ḣ^s stability, two open arcs, elementary constants (#892)
+    (∀ {ρ : ℝ} {L M : NNReal} {α S_H : ℝ} {η₁ η₂ : ℂ → ℂ}, type_of%
+      (@ElementaryWiring2D.integral_weighted_fourier_sub_le_arcs2D_elementary
+        k2 ρ L M α S_H η₁ η₂ hk2)) ∧
+    -- 48. AG1: 2D log-type L² bound, full aperture, elementary constants (#892)
+    (∀ {ρ : ℝ}, type_of%
+      (@ElementaryWiring2D.sobolevLogStabilityBound_full2D_elementary k2 ρ hk2)) ∧
+    -- 49. AG1: 2D log-type L² bound, two open arcs, elementary constants (#892)
+    (∀ {ρ : ℝ}, type_of%
+      (@ElementaryWiring2D.sobolevLogStabilityBound_arcs2D_elementary k2 ρ hk2)) ∧
+    -- 50. AG2: elementary bound on the 3D cutoff gradient supremum (#894)
+    (∀ {d : ℝ}, type_of% (@NoisyDualRunge3D.shellM₁_le_elem R3_rad d hR3)) ∧
+    -- 51. AG2: elementary bound on the 3D cutoff Laplacian supremum (#894)
+    (∀ {d : ℝ}, type_of% (@NoisyDualRunge3D.shellM₂_le_elem R3_rad d hR3)) ∧
+    -- 52. AG2: the explicit 3D resolvent bound is at most its elementary closed form (#894)
+    (∀ {M : ℝ}, type_of%
+      (@ElementaryConstants3D.explicitResolventBound_le_elem k R3_rad M hk hR3)) ∧
+    -- 53. AG2: elementary 3D resolvent bound for passive contrasts (#894)
+    type_of%
+      (@ElementaryConstants3D.norm_lsResolvent_le_elem_3D X3 k hk hX3 R3_rad hR3 hX3sub) ∧
+    -- 54. AG2: the explicit 3D capstone with an elementary resolvent bound (#894)
+    type_of%
+      (@ElementaryConstants3D.physical_diffraction_tomography_3D_rate_elementary
+        X3 k hk hX3 R3_rad hR3 hX3sub L3 hRL3) ∧
+    -- 55. AG3: the CGO frame at ξ = 0 is the standard basis (#893)
+    type_of% @FaddeevCGOInversion3D.cgoFrame_zero ∧
+    -- 56. AG3: the CGO frame at ξ ≠ 0 is the explicit algebraic frame (#893)
+    type_of% @FaddeevCGOInversion3D.cgoFrame_of_ne_zero ∧
+    -- 57. AG3: the first frame vector is aligned with ξ (#893)
+    type_of% @FaddeevCGOInversion3D.cgoFrame_inner_zero ∧
+    -- 58. AG3: the second frame vector is orthogonal to ξ (#893)
+    type_of% @FaddeevCGOInversion3D.cgoFrame_inner_one ∧
+    -- 59. AG3: the third frame vector is orthogonal to ξ (#893)
+    type_of% @FaddeevCGOInversion3D.cgoFrame_inner_two :=
   ⟨physical_diffraction_tomography_master_closure_v4
       ν hν hk hX3 hR3 hX3sub hRL3 hd hXd hRd hXdsub hRLd hM hB hαs hc hδb hk2,
     @NoisyReconstructionL2Admissible3D.norm_dataReconL2_sub_fourier_le_omega
@@ -417,6 +557,35 @@ theorem physical_diffraction_tomography_true_closure
     @SobolevScalingStabilityExponent.sobolevLogStabilityBound_full3D
       X3 k hk hX3 R3_rad hR3 hX3sub L3 hRL3,
     @SobolevScalingStabilityExponent.sobolevLogStabilityBound_caps3D
-      X3 k hk hX3 R3_rad hR3 hX3sub L3 hRL3⟩
+      X3 k hk hX3 R3_rad hR3 hX3sub L3 hRL3,
+    fun {ρ ρ₀} =>
+      @ElementaryWiring2D.integral_norm_sq_recon2D_sub_le_elementary k2 ρ ρ₀ hk2,
+    fun {ρ ρ₀} =>
+      @ElementaryWiring2D.integral_norm_sq_recon2DArcs_sub_le_elementary k2 ρ ρ₀ hk2,
+    fun {ρ ρ₀} =>
+      @ElementaryWiring2D.norm_contrastLp_recon2D_sub_sq_le_elementary k2 ρ ρ₀ hk2,
+    fun {ρ ρ₀} =>
+      @ElementaryWiring2D.norm_contrastLp_recon2DArcs_sub_sq_le_elementary k2 ρ ρ₀ hk2,
+    fun {ρ} => @ElementaryWiring2D.logType_sharp2D_elementary k2 ρ hk2,
+    fun {ρ} => @ElementaryWiring2D.logType_sharp2D_arcs_elementary k2 ρ hk2,
+    fun {ρ L M α S_H η₁ η₂} =>
+      @ElementaryWiring2D.integral_weighted_fourier_sub_le_full2D_elementary
+        k2 ρ L M α S_H η₁ η₂ hk2,
+    fun {ρ L M α S_H η₁ η₂} =>
+      @ElementaryWiring2D.integral_weighted_fourier_sub_le_arcs2D_elementary
+        k2 ρ L M α S_H η₁ η₂ hk2,
+    fun {ρ} => @ElementaryWiring2D.sobolevLogStabilityBound_full2D_elementary k2 ρ hk2,
+    fun {ρ} => @ElementaryWiring2D.sobolevLogStabilityBound_arcs2D_elementary k2 ρ hk2,
+    fun {d} => @NoisyDualRunge3D.shellM₁_le_elem R3_rad d hR3,
+    fun {d} => @NoisyDualRunge3D.shellM₂_le_elem R3_rad d hR3,
+    fun {M} => @ElementaryConstants3D.explicitResolventBound_le_elem k R3_rad M hk hR3,
+    @ElementaryConstants3D.norm_lsResolvent_le_elem_3D X3 k hk hX3 R3_rad hR3 hX3sub,
+    @ElementaryConstants3D.physical_diffraction_tomography_3D_rate_elementary
+      X3 k hk hX3 R3_rad hR3 hX3sub L3 hRL3,
+    @FaddeevCGOInversion3D.cgoFrame_zero,
+    @FaddeevCGOInversion3D.cgoFrame_of_ne_zero,
+    @FaddeevCGOInversion3D.cgoFrame_inner_zero,
+    @FaddeevCGOInversion3D.cgoFrame_inner_one,
+    @FaddeevCGOInversion3D.cgoFrame_inner_two⟩
 
 end MathlibExt.Analysis.Scattering.PhysicalDiffractionTomographyTrueClosure
