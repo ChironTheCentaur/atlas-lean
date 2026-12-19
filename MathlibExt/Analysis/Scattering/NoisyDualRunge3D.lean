@@ -8,6 +8,7 @@ module
 public import MathlibExt.Analysis.Scattering.CutoffTestIdentity3D
 public import MathlibExt.Analysis.Scattering.NoisyTransposedNearField3D
 public import MathlibExt.Analysis.Scattering.NoisyPlaneWaveStability3D
+public import MathlibExt.Analysis.Scattering.SmoothRadialCutoff3D
 
 /-!
 # Noisy dual Runge density (3D)
@@ -41,6 +42,9 @@ coefficient of a fixed function, so it passes through Parseval as `∫ P r`.
 * `noisyDualRunge` (R3c): `NoisyDualRunge` holds with the explicit modulus
   `noisyDualRungeModulus` (the infimum over spectral cuts `K ≥ k/π` of the shell bound), and
   `tendsto_noisyDualRungeModulus`: that modulus tends to `0` as `ε → 0`.
+* `shellM₁_le_elem`, `shellM₂_le_elem` (rung `AG2`): the cutoff `χ` is the explicit `C^∞`
+  radial cutoff of `SmoothRadialCutoff3D` (no `ContDiffBump`), so `sup ‖Dχ‖` and `sup ‖Δχ‖`
+  have the elementary closed-form bounds `elemShellM₁3D (R + d) d`, `elemShellM₂3D (R + d) d`.
 
 ## Not in this file
 
@@ -1014,9 +1018,12 @@ theorem shellGap_pos {R L : ℝ} (hRL : 2 * R < L) : 0 < (L - 2 * R) / 8 := by
   have : 0 < L - 2 * R := by linarith
   positivity
 
-/-- The bump of the cutoff: `1` on `‖x‖ ≤ R + d`, supported in `‖x‖ < R + 2d`. -/
-def shellBump {R d : ℝ} (hR : 0 < R) (hd : 0 < d) : ContDiffBump (0 : R3) :=
-  ⟨R + d, R + 2 * d, by linarith, by linarith⟩
+/-- The profile of the cutoff: the explicit `C^∞` radial cutoff
+`SmoothRadialCutoff3D.smoothRadialCutoff3D (R + d) d`, `1` on `‖x‖ ≤ R + d` and `0` on
+`‖x‖ ≥ R + 2d`. It carries the `ContDiffBump` API (`nonneg`, `le_one`, `contDiff`, ...) but no
+abstract bump function, so its derivative bounds are elementary (rung `AG2`). -/
+def shellBump {R d : ℝ} (hR : 0 < R) (hd : 0 < d) : SmoothRadialCutoff3D.RadialCutoff3D :=
+  ⟨R + d, d, by linarith, hd⟩
 
 /-- The complex cutoff `χ` of rung R3b. -/
 def shellCutoff {R d : ℝ} (hR : 0 < R) (hd : 0 < d) : R3 → ℂ :=
@@ -1034,7 +1041,7 @@ theorem shellCutoff_eq_one {R d : ℝ} (hR : 0 < R) (hd : 0 < d) (x : R3) (hx : 
 theorem shellCutoff_eq_zero {R d : ℝ} (hR : 0 < R) (hd : 0 < d) (x : R3)
     (hx : R + 2 * d < ‖x‖) : shellCutoff hR hd x = 0 := by
   rw [shellCutoff, (shellBump hR hd).zero_of_le_dist, Complex.ofReal_zero]
-  rw [dist_zero_right]; exact hx.le
+  rw [dist_zero_right]; change R + d + d ≤ ‖x‖; linarith
 
 theorem hasCompactSupport_shellCutoff {R d : ℝ} (hR : 0 < R) (hd : 0 < d) :
     HasCompactSupport (shellCutoff hR hd) :=
@@ -1067,6 +1074,24 @@ theorem norm_laplacian_shellCutoff_le {R d : ℝ} (hR : 0 < R) (hd : 0 < d) (x :
         (fun z hz => shellCutoff_eq_zero hR hd z hz)
         (by rw [mem_closedBall_zero_iff, not_le] at hy; exact hy)
   exact le_ciSup (hc.norm.bddAbove_range_of_hasCompactSupport hs.norm) x
+
+theorem shellCutoff_eq_smoothRadialCutoff3DC {R d : ℝ} (hR : 0 < R) (hd : 0 < d) :
+    shellCutoff hR hd = SmoothRadialCutoff3D.smoothRadialCutoff3DC (R + d) d :=
+  rfl
+
+/-- **Elementary bound on `M₁`** (rung `AG2`): `sup ‖Dχ‖ ≤ elemShellM₁3D (R + d) d`. -/
+theorem shellM₁_le_elem {R d : ℝ} (hR : 0 < R) (hd : 0 < d) :
+    shellM₁ hR hd ≤ SmoothRadialCutoff3D.elemShellM₁3D (R + d) d :=
+  ciSup_le fun x => by
+    rw [shellCutoff_eq_smoothRadialCutoff3DC]
+    exact SmoothRadialCutoff3D.norm_fderiv_smoothRadialCutoff3DC_le (by linarith) hd x
+
+/-- **Elementary bound on `M₂`** (rung `AG2`): `sup ‖Δχ‖ ≤ elemShellM₂3D (R + d) d`. -/
+theorem shellM₂_le_elem {R d : ℝ} (hR : 0 < R) (hd : 0 < d) :
+    shellM₂ hR hd ≤ SmoothRadialCutoff3D.elemShellM₂3D (R + d) d :=
+  ciSup_le fun x => by
+    rw [shellCutoff_eq_smoothRadialCutoff3DC]
+    exact SmoothRadialCutoff3D.norm_laplacian_smoothRadialCutoff3DC_le (by linarith) hd x
 
 theorem sourceMassConst_nonneg (k : ℝ) {X : Set R3} (hX : MeasurableSet X) {R : ℝ}
     (hR : 0 < R) (hXsub : X ⊆ Metric.closedBall (0 : R3) R) (η : SupportedL2 X hX) :
