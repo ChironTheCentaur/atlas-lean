@@ -28,6 +28,40 @@ namespace D4Packing.CasePairs.Ordinary.PP2_379_2_385
 
 open D4Packing.MarkedBridge D4Packing.Marked D4Packing.CasePairs.Ordinary.T2dP2_379_2_385
 
+/-! ### Splitting a long cover check
+
+A long cover is checked in consecutive runs of its pieces, one kernel check per run, so that no
+single check outlasts the default heartbeat budget. -/
+
+/-- `coverOK` on `ws₁ ++ ws₂`: the pieces of `ws₁` from `u`, then those of `ws₂` from
+`u + Σ ws₁`. -/
+private theorem coverOK_append_aux {Q : List ℤ} {d : ℤ} {N : ℕ} :
+    ∀ (ws₁ ws₂ : List ℤ) (u : ℤ), coverOK Q d N u ws₁ = true →
+      coverOK Q d N (u + ws₁.sum) ws₂ = true → coverOK Q d N u (ws₁ ++ ws₂) = true
+  | [], _, _, h, _ => by simp [coverOK] at h
+  | [_], [], _, _, h => by simp [coverOK] at h
+  | [w], w' :: ws, u, h₁, h₂ => by
+    simp only [coverOK, List.sum_cons, List.sum_nil, add_zero] at h₁ h₂
+    simp only [List.singleton_append, coverOK, h₁, h₂, Bool.and_self]
+  | w :: w' :: ws, ws₂, u, h₁, h₂ => by
+    simp only [coverOK, Bool.and_eq_true] at h₁
+    simp only [List.cons_append, coverOK, Bool.and_eq_true]
+    refine ⟨h₁.1, ?_⟩
+    have := coverOK_append_aux (w' :: ws) ws₂ (u + w) h₁.2 (by simpa [add_assoc] using h₂)
+    simpa using this
+
+/-- Two consecutive runs of pieces give one run; `v` is where the second run starts. -/
+private theorem coverOK_append {Q : List ℤ} {d : ℤ} {N : ℕ} {ws₁ ws₂ : List ℤ} {u v : ℤ}
+    (hv : u + ws₁.sum = v) (h₁ : coverOK Q d N u ws₁ = true)
+    (h₂ : coverOK Q d N v ws₂ = true) : coverOK Q d N u (ws₁ ++ ws₂) = true :=
+  coverOK_append_aux ws₁ ws₂ u h₁ (hv ▸ h₂)
+
+/-- `coverChk` from its total, the sum of its pieces and the run of all its pieces from `0`. -/
+private theorem coverChk_of {Q : List ℤ} {D : ℤ} {M : ℕ} {ws : List ℤ}
+    (hD : 0 < D ∧ ws.sum = D) (h : coverOK Q D M 0 ws = true) :
+    coverChk Q (D, M, ws) = true := by
+  simp [coverChk, hD.1, hD.2, h]
+
 theorem keys : tab.flowKeysOK = true := by
   decide +kernel
 
@@ -229,55 +263,272 @@ theorem e_0_0 : rowZ tab.fd (tab.rowData ubar ((0 : Fin 2), (0 : Fin 2))) ((0 : 
       (0 : Fin 2)).1 ((0 : Fin 2), (0 : Fin 2)).2 4219365150 lz_0_0 = rz_0_0 := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
+/-- The chart polynomial of `k00_0_0`. -/
+private def q_k00_0_0 : List ℤ :=
+  chartQ rz_0_0 [-((1000000 : ℤ) ^ 2), (500000 : ℤ) * (1000000 : ℤ) + (13911 : ℤ) * 0 +
+    (13911 : ℤ) * 0 + (1000000 : ℤ) ^ 2] ((1000000 : ℤ) ^ 2) 28 (1000000 : ℤ) [0] [0]
+
+private theorem k00_0_0_1 : coverOK q_k00_0_0 1024 28 0 [1, 1, 2] = true := by
+  decide +kernel
+
+private theorem k00_0_0_2 : coverOK q_k00_0_0 1024 28 4 [4, 8, 16] = true := by
+  decide +kernel
+
+private theorem k00_0_0_3 : coverOK q_k00_0_0 1024 28 32 [4, 4, 8] = true := by
+  decide +kernel
+
+private theorem k00_0_0_4 : coverOK q_k00_0_0 1024 28 48 [16, 32, 16] = true := by
+  decide +kernel
+
+private theorem k00_0_0_5 : coverOK q_k00_0_0 1024 28 112 [16, 32, 16] = true := by
+  decide +kernel
+
+private theorem k00_0_0_6 : coverOK q_k00_0_0 1024 28 176 [16, 64, 64] = true := by
+  decide +kernel
+
+private theorem k00_0_0_7 : coverOK q_k00_0_0 1024 28 320 [64, 128, 128] = true := by
+  decide +kernel
+
+private theorem k00_0_0_8 : coverOK q_k00_0_0 1024 28 640 [64, 64, 32] = true := by
+  decide +kernel
+
+private theorem k00_0_0_9 : coverOK q_k00_0_0 1024 28 800 [32, 64, 64] = true := by
+  decide +kernel
+
+private theorem k00_0_0_10 : coverOK q_k00_0_0 1024 28 960 [32, 8, 2] = true := by
+  decide +kernel
+
+private theorem k00_0_0_11 : coverOK q_k00_0_0 1024 28 1002 [2, 4, 16] = true := by
+  decide +kernel
+
 theorem k00_0_0 : coverChk (chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
       (500000 : ℤ) * (1000000 : ℤ) + (13911 : ℤ) * 0 + (13911 : ℤ) * 0 + (1000000 : ℤ) ^ 2]
       ((1000000 : ℤ) ^ 2) 28 (1000000 : ℤ) [0] [0])
     (1024, 28, [1, 1, 2, 4, 8, 16, 4, 4, 8, 16, 32, 16, 16, 32, 16, 16, 64, 64, 64, 128, 128, 64,
       64, 32, 32, 64, 64, 32, 8, 2, 2, 4, 16]) = true := by
+  have h := coverOK_append (by decide) k00_0_0_1 <|
+    coverOK_append (by decide) k00_0_0_2 <|
+    coverOK_append (by decide) k00_0_0_3 <|
+    coverOK_append (by decide) k00_0_0_4 <|
+    coverOK_append (by decide) k00_0_0_5 <|
+    coverOK_append (by decide) k00_0_0_6 <|
+    coverOK_append (by decide) k00_0_0_7 <|
+    coverOK_append (by decide) k00_0_0_8 <|
+    coverOK_append (by decide) k00_0_0_9 <|
+    coverOK_append (by decide) k00_0_0_10 k00_0_0_11
+  exact coverChk_of (by decide) h
+
+/-- The chart polynomial of `k10_0_0`. -/
+private def q_k10_0_0 : List ℤ :=
+  chartQ rz_0_0 [-((1000000 : ℤ) ^ 2), (500000 : ℤ) * (1000000 : ℤ) + (13911 : ℤ) * (1000000 : ℤ) +
+    (13911 : ℤ) * 0 + (1000000 : ℤ) ^ 2] ((1000000 : ℤ) ^ 2) 28 (1000000 : ℤ) [(1000000 : ℤ)] [0]
+
+private theorem k10_0_0_1 : coverOK q_k10_0_0 256 28 0 [1, 1, 2] = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
+private theorem k10_0_0_2 : coverOK q_k10_0_0 256 28 4 [4, 2, 2] = true := by
+  decide +kernel
+
+private theorem k10_0_0_3 : coverOK q_k10_0_0 256 28 12 [4, 8, 4] = true := by
+  decide +kernel
+
+private theorem k10_0_0_4 : coverOK q_k10_0_0 256 28 28 [4, 8, 8] = true := by
+  decide +kernel
+
+private theorem k10_0_0_5 : coverOK q_k10_0_0 256 28 48 [16, 16, 16] = true := by
+  decide +kernel
+
+private theorem k10_0_0_6 : coverOK q_k10_0_0 256 28 96 [32, 32, 32] = true := by
+  decide +kernel
+
+private theorem k10_0_0_7 : coverOK q_k10_0_0 256 28 192 [8, 4, 4] = true := by
+  decide +kernel
+
+private theorem k10_0_0_8 : coverOK q_k10_0_0 256 28 208 [16, 16, 2] = true := by
+  decide +kernel
+
+private theorem k10_0_0_9 : coverOK q_k10_0_0 256 28 242 [1, 1] = true := by
+  decide +kernel
+
+private theorem k10_0_0_10 : coverOK q_k10_0_0 256 28 244 [4, 8] = true := by
+  decide +kernel
+
 theorem k10_0_0 : coverChk (chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
       (500000 : ℤ) * (1000000 : ℤ) + (13911 : ℤ) * (1000000 : ℤ) + (13911 : ℤ) * 0 + (1000000 : ℤ)
       ^ 2] ((1000000 : ℤ) ^ 2) 28 (1000000 : ℤ) [(1000000 : ℤ)] [0])
     (256, 28, [1, 1, 2, 4, 2, 2, 4, 8, 4, 4, 8, 8, 16, 16, 16, 32, 32, 32, 8, 4, 4, 16, 16, 2, 1,
       1, 4, 8]) = true := by
+  have h := coverOK_append (by decide) k10_0_0_1 <|
+    coverOK_append (by decide) k10_0_0_2 <|
+    coverOK_append (by decide) k10_0_0_3 <|
+    coverOK_append (by decide) k10_0_0_4 <|
+    coverOK_append (by decide) k10_0_0_5 <|
+    coverOK_append (by decide) k10_0_0_6 <|
+    coverOK_append (by decide) k10_0_0_7 <|
+    coverOK_append (by decide) k10_0_0_8 <|
+    coverOK_append (by decide) k10_0_0_9 k10_0_0_10
+  exact coverChk_of (by decide) h
+
+/-- The chart polynomial of `k01_0_0`. -/
+private def q_k01_0_0 : List ℤ :=
+  chartQ rz_0_0 [-((1000000 : ℤ) ^ 2), (500000 : ℤ) * (1000000 : ℤ) + (13911 : ℤ) * 0 +
+    (13911 : ℤ) * (1000000 : ℤ) +
+    (1000000 : ℤ) ^ 2] ((1000000 : ℤ) ^ 2) 28 (1000000 : ℤ) [0] [(1000000 : ℤ)]
+
+private theorem k01_0_0_1 : coverOK q_k01_0_0 256 28 0 [1, 1, 2] = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
+private theorem k01_0_0_2 : coverOK q_k01_0_0 256 28 4 [4, 2, 2] = true := by
+  decide +kernel
+
+private theorem k01_0_0_3 : coverOK q_k01_0_0 256 28 12 [4, 8, 4] = true := by
+  decide +kernel
+
+private theorem k01_0_0_4 : coverOK q_k01_0_0 256 28 28 [4, 8, 8] = true := by
+  decide +kernel
+
+private theorem k01_0_0_5 : coverOK q_k01_0_0 256 28 48 [16, 16, 16] = true := by
+  decide +kernel
+
+private theorem k01_0_0_6 : coverOK q_k01_0_0 256 28 96 [32, 32, 32] = true := by
+  decide +kernel
+
+private theorem k01_0_0_7 : coverOK q_k01_0_0 256 28 192 [8, 4, 4] = true := by
+  decide +kernel
+
+private theorem k01_0_0_8 : coverOK q_k01_0_0 256 28 208 [16, 16, 2] = true := by
+  decide +kernel
+
+private theorem k01_0_0_9 : coverOK q_k01_0_0 256 28 242 [1, 1] = true := by
+  decide +kernel
+
+private theorem k01_0_0_10 : coverOK q_k01_0_0 256 28 244 [4, 8] = true := by
+  decide +kernel
+
 theorem k01_0_0 : coverChk (chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
       (500000 : ℤ) * (1000000 : ℤ) + (13911 : ℤ) * 0 + (13911 : ℤ) * (1000000 : ℤ) + (1000000 : ℤ)
       ^ 2] ((1000000 : ℤ) ^ 2) 28 (1000000 : ℤ) [0] [(1000000 : ℤ)])
     (256, 28, [1, 1, 2, 4, 2, 2, 4, 8, 4, 4, 8, 8, 16, 16, 16, 32, 32, 32, 8, 4, 4, 16, 16, 2, 1,
       1, 4, 8]) = true := by
+  have h := coverOK_append (by decide) k01_0_0_1 <|
+    coverOK_append (by decide) k01_0_0_2 <|
+    coverOK_append (by decide) k01_0_0_3 <|
+    coverOK_append (by decide) k01_0_0_4 <|
+    coverOK_append (by decide) k01_0_0_5 <|
+    coverOK_append (by decide) k01_0_0_6 <|
+    coverOK_append (by decide) k01_0_0_7 <|
+    coverOK_append (by decide) k01_0_0_8 <|
+    coverOK_append (by decide) k01_0_0_9 k01_0_0_10
+  exact coverChk_of (by decide) h
+
+/-- The chart polynomial of `kA_0_0`. -/
+private def q_kA_0_0 : List ℤ :=
+  chartQ rz_0_0 [-((1000000 : ℤ) ^ 2), (500000 : ℤ) * (1000000 : ℤ) + (13911 : ℤ) * (1000000 : ℤ) +
+    (13911 : ℤ) * ((1000000 : ℤ) - (1000000 : ℤ)) +
+    (1000000 : ℤ) ^ 2] ((1000000 : ℤ) ^ 2) 28 (1000000 : ℤ) [(1000000 : ℤ)] [((1000000 : ℤ) -
+    (1000000 : ℤ))]
+
+private theorem kA_0_0_1 : coverOK q_kA_0_0 256 28 0 [1, 1, 2] = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
+private theorem kA_0_0_2 : coverOK q_kA_0_0 256 28 4 [4, 2, 2] = true := by
+  decide +kernel
+
+private theorem kA_0_0_3 : coverOK q_kA_0_0 256 28 12 [4, 8, 4] = true := by
+  decide +kernel
+
+private theorem kA_0_0_4 : coverOK q_kA_0_0 256 28 28 [4, 8, 8] = true := by
+  decide +kernel
+
+private theorem kA_0_0_5 : coverOK q_kA_0_0 256 28 48 [16, 16, 16] = true := by
+  decide +kernel
+
+private theorem kA_0_0_6 : coverOK q_kA_0_0 256 28 96 [32, 32, 32] = true := by
+  decide +kernel
+
+private theorem kA_0_0_7 : coverOK q_kA_0_0 256 28 192 [8, 4, 4] = true := by
+  decide +kernel
+
+private theorem kA_0_0_8 : coverOK q_kA_0_0 256 28 208 [16, 16, 2] = true := by
+  decide +kernel
+
+private theorem kA_0_0_9 : coverOK q_kA_0_0 256 28 242 [1, 1] = true := by
+  decide +kernel
+
+private theorem kA_0_0_10 : coverOK q_kA_0_0 256 28 244 [4, 8] = true := by
+  decide +kernel
+
 theorem kA_0_0 : coverChk (chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
       (500000 : ℤ) * (1000000 : ℤ) + (13911 : ℤ) * (1000000 : ℤ) + (13911 : ℤ) * ((1000000 : ℤ) -
       (1000000 : ℤ)) + (1000000 : ℤ) ^ 2] ((1000000 : ℤ) ^ 2) 28 (1000000 : ℤ) [(1000000 : ℤ)]
       [((1000000 : ℤ) - (1000000 : ℤ))])
     (256, 28, [1, 1, 2, 4, 2, 2, 4, 8, 4, 4, 8, 8, 16, 16, 16, 32, 32, 32, 8, 4, 4, 16, 16, 2, 1,
       1, 4, 8]) = true := by
+  have h := coverOK_append (by decide) kA_0_0_1 <|
+    coverOK_append (by decide) kA_0_0_2 <|
+    coverOK_append (by decide) kA_0_0_3 <|
+    coverOK_append (by decide) kA_0_0_4 <|
+    coverOK_append (by decide) kA_0_0_5 <|
+    coverOK_append (by decide) kA_0_0_6 <|
+    coverOK_append (by decide) kA_0_0_7 <|
+    coverOK_append (by decide) kA_0_0_8 <|
+    coverOK_append (by decide) kA_0_0_9 kA_0_0_10
+  exact coverChk_of (by decide) h
+
+/-- The chart polynomial of `kB_0_0`. -/
+private def q_kB_0_0 : List ℤ :=
+  chartQ rz_0_0 [-((1000000 : ℤ) ^ 2), (500000 : ℤ) * (1000000 : ℤ) + (13911 : ℤ) * ((1000000 : ℤ) -
+    (1000000 : ℤ)) + (13911 : ℤ) * (1000000 : ℤ) +
+    (1000000 : ℤ) ^ 2] ((1000000 : ℤ) ^ 2) 28 (1000000 : ℤ) [((1000000 : ℤ) -
+    (1000000 : ℤ))] [(1000000 : ℤ)]
+
+private theorem kB_0_0_1 : coverOK q_kB_0_0 256 28 0 [1, 1, 2] = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
+private theorem kB_0_0_2 : coverOK q_kB_0_0 256 28 4 [4, 2, 2] = true := by
+  decide +kernel
+
+private theorem kB_0_0_3 : coverOK q_kB_0_0 256 28 12 [4, 8, 4] = true := by
+  decide +kernel
+
+private theorem kB_0_0_4 : coverOK q_kB_0_0 256 28 28 [4, 8, 8] = true := by
+  decide +kernel
+
+private theorem kB_0_0_5 : coverOK q_kB_0_0 256 28 48 [16, 16, 16] = true := by
+  decide +kernel
+
+private theorem kB_0_0_6 : coverOK q_kB_0_0 256 28 96 [32, 32, 32] = true := by
+  decide +kernel
+
+private theorem kB_0_0_7 : coverOK q_kB_0_0 256 28 192 [8, 4, 4] = true := by
+  decide +kernel
+
+private theorem kB_0_0_8 : coverOK q_kB_0_0 256 28 208 [16, 16, 2] = true := by
+  decide +kernel
+
+private theorem kB_0_0_9 : coverOK q_kB_0_0 256 28 242 [1, 1] = true := by
+  decide +kernel
+
+private theorem kB_0_0_10 : coverOK q_kB_0_0 256 28 244 [4, 8] = true := by
+  decide +kernel
+
 theorem kB_0_0 : coverChk (chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
       (500000 : ℤ) * (1000000 : ℤ) + (13911 : ℤ) * ((1000000 : ℤ) - (1000000 : ℤ)) + (13911 : ℤ) *
       (1000000 : ℤ) + (1000000 : ℤ) ^ 2] ((1000000 : ℤ) ^ 2) 28 (1000000 : ℤ) [((1000000 : ℤ) -
       (1000000 : ℤ))] [(1000000 : ℤ)])
     (256, 28, [1, 1, 2, 4, 2, 2, 4, 8, 4, 4, 8, 8, 16, 16, 16, 32, 32, 32, 8, 4, 4, 16, 16, 2, 1,
       1, 4, 8]) = true := by
-  decide +kernel
+  have h := coverOK_append (by decide) kB_0_0_1 <|
+    coverOK_append (by decide) kB_0_0_2 <|
+    coverOK_append (by decide) kB_0_0_3 <|
+    coverOK_append (by decide) kB_0_0_4 <|
+    coverOK_append (by decide) kB_0_0_5 <|
+    coverOK_append (by decide) kB_0_0_6 <|
+    coverOK_append (by decide) kB_0_0_7 <|
+    coverOK_append (by decide) kB_0_0_8 <|
+    coverOK_append (by decide) kB_0_0_9 kB_0_0_10
+  exact coverChk_of (by decide) h
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
 theorem k1_0_0 : coverChk (chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (13911 : ℤ) * 0 + (13911
       : ℤ) * 0,
       (13911 : ℤ) * (1000000 : ℤ) + (13911 : ℤ) * 0] ((1000000 : ℤ) ^ 2) 28 (1000000 : ℤ) [0,
@@ -285,8 +536,6 @@ theorem k1_0_0 : coverChk (chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (13
     (16, 29, [8, 4, 1, 1, 2]) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
 theorem k2_0_0 : coverChk (chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (13911 : ℤ) * 0 + (13911
       : ℤ) * 0,
       (13911 : ℤ) * 0 + (13911 : ℤ) * (1000000 : ℤ)] ((1000000 : ℤ) ^ 2) 28 (1000000 : ℤ) [0,
@@ -294,8 +543,6 @@ theorem k2_0_0 : coverChk (chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (13
     (16, 29, [8, 4, 1, 1, 2]) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
 theorem k3_0_0 : coverChk (chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (13911 : ℤ) * (1000000 :
       ℤ) + (13911 : ℤ) * 0,
       (13911 : ℤ) * 0 + (13911 : ℤ) * ((1000000 : ℤ) - (1000000 : ℤ))] ((1000000 : ℤ) ^ 2) 28
@@ -303,8 +550,6 @@ theorem k3_0_0 : coverChk (chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (13
     (1, 29, [1]) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
 theorem k4_0_0 : coverChk (chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (13911 : ℤ) * 0 + (13911
       : ℤ) * (1000000 : ℤ),
       (13911 : ℤ) * ((1000000 : ℤ) - (1000000 : ℤ)) + (13911 : ℤ) * 0] ((1000000 : ℤ) ^ 2) 28
@@ -312,8 +557,6 @@ theorem k4_0_0 : coverChk (chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (13
     (1, 29, [1]) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
 theorem k5_0_0 : coverChk (chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (13911 : ℤ) * ((1000000 :
       ℤ) - (1000000 : ℤ)) + (13911 : ℤ) * (1000000 : ℤ),
       (13911 : ℤ) * ((1000000 : ℤ) + (1000000 : ℤ) - (1000000 : ℤ)) + (13911 : ℤ) * -((1000000 :
@@ -536,25 +779,95 @@ theorem e_0_1_q : rowZ tab.fd (tab.rowData ubar ((0 : Fin 2), (1 : Fin 2))) ((0 
       (1 : Fin 2)).1 ((0 : Fin 2), (1 : Fin 2)).2 48522699225 lz_0_1_q = rz_0_1_q := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
+/-- The chart polynomial of `k00_0_1_q`. -/
+private def q_k00_0_1_q : List ℤ :=
+  chartQ rz_0_1_q [-((1000000 : ℤ) ^ 2), (585009 : ℤ) * (1000000 : ℤ) + (0 : ℤ) * 0 + (0 : ℤ) * 0 +
+    (1000000 : ℤ) ^ 2] ((1000000 : ℤ) ^ 2) 28 (1000000 : ℤ) [0] [0]
+
+private theorem k00_0_1_q_1 : coverOK q_k00_0_1_q 64 28 0 [8, 8, 8] = true := by
+  decide +kernel
+
+private theorem k00_0_1_q_2 : coverOK q_k00_0_1_q 64 28 24 [8, 8, 4] = true := by
+  decide +kernel
+
+private theorem k00_0_1_q_3 : coverOK q_k00_0_1_q 64 28 44 [4, 2, 1] = true := by
+  decide +kernel
+
+private theorem k00_0_1_q_4 : coverOK q_k00_0_1_q 64 28 51 [1, 4, 8] = true := by
+  decide +kernel
+
 theorem k00_0_1_q : coverChk (chartQ rz_0_1_q [-((1000000 : ℤ) ^ 2),
       (585009 : ℤ) * (1000000 : ℤ) + (0 : ℤ) * 0 + (0 : ℤ) * 0 + (1000000 : ℤ) ^ 2] ((1000000 : ℤ)
       ^ 2) 28 (1000000 : ℤ) [0] [0])
     (64, 28, [8, 8, 8, 8, 8, 4, 4, 2, 1, 1, 4, 8]) = true := by
+  have h := coverOK_append (by decide) k00_0_1_q_1 <|
+    coverOK_append (by decide) k00_0_1_q_2 <|
+    coverOK_append (by decide) k00_0_1_q_3 k00_0_1_q_4
+  exact coverChk_of (by decide) h
+
+/-- The chart polynomial of `k10_0_1_q`. -/
+private def q_k10_0_1_q : List ℤ :=
+  chartQ rz_0_1_q [-((1000000 : ℤ) ^ 2), (585009 : ℤ) * (1000000 : ℤ) + (0 : ℤ) * (1000000 : ℤ) +
+    (0 : ℤ) * 0 + (1000000 : ℤ) ^ 2] ((1000000 : ℤ) ^ 2) 28 (1000000 : ℤ) [(1000000 : ℤ)] [0]
+
+private theorem k10_0_1_q_1 : coverOK q_k10_0_1_q 512 28 0 [8, 4, 2] = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
+private theorem k10_0_1_q_2 : coverOK q_k10_0_1_q 512 28 14 [2, 16, 16] = true := by
+  decide +kernel
+
+private theorem k10_0_1_q_3 : coverOK q_k10_0_1_q 512 28 48 [4, 2, 2] = true := by
+  decide +kernel
+
+private theorem k10_0_1_q_4 : coverOK q_k10_0_1_q 512 28 56 [8, 32, 16] = true := by
+  decide +kernel
+
+private theorem k10_0_1_q_5 : coverOK q_k10_0_1_q 512 28 112 [4, 4, 8] = true := by
+  decide +kernel
+
+private theorem k10_0_1_q_6 : coverOK q_k10_0_1_q 512 28 128 [64, 8, 8] = true := by
+  decide +kernel
+
+private theorem k10_0_1_q_7 : coverOK q_k10_0_1_q 512 28 208 [16, 32, 16] = true := by
+  decide +kernel
+
+private theorem k10_0_1_q_8 : coverOK q_k10_0_1_q 512 28 272 [8, 8, 32] = true := by
+  decide +kernel
+
+private theorem k10_0_1_q_9 : coverOK q_k10_0_1_q 512 28 320 [32, 4, 4] = true := by
+  decide +kernel
+
+private theorem k10_0_1_q_10 : coverOK q_k10_0_1_q 512 28 360 [8, 16, 64] = true := by
+  decide +kernel
+
+private theorem k10_0_1_q_11 : coverOK q_k10_0_1_q 512 28 448 [32, 4, 1] = true := by
+  decide +kernel
+
+private theorem k10_0_1_q_12 : coverOK q_k10_0_1_q 512 28 485 [1, 2] = true := by
+  decide +kernel
+
+private theorem k10_0_1_q_13 : coverOK q_k10_0_1_q 512 28 488 [8, 16] = true := by
+  decide +kernel
+
 theorem k10_0_1_q : coverChk (chartQ rz_0_1_q [-((1000000 : ℤ) ^ 2),
       (585009 : ℤ) * (1000000 : ℤ) + (0 : ℤ) * (1000000 : ℤ) + (0 : ℤ) * 0 + (1000000 : ℤ) ^ 2]
       ((1000000 : ℤ) ^ 2) 28 (1000000 : ℤ) [(1000000 : ℤ)] [0])
     (512, 28, [8, 4, 2, 2, 16, 16, 4, 2, 2, 8, 32, 16, 4, 4, 8, 64, 8, 8, 16, 32, 16, 8, 8, 32,
       32, 4, 4, 8, 16, 64, 32, 4, 1, 1, 2, 8, 16]) = true := by
-  decide +kernel
+  have h := coverOK_append (by decide) k10_0_1_q_1 <|
+    coverOK_append (by decide) k10_0_1_q_2 <|
+    coverOK_append (by decide) k10_0_1_q_3 <|
+    coverOK_append (by decide) k10_0_1_q_4 <|
+    coverOK_append (by decide) k10_0_1_q_5 <|
+    coverOK_append (by decide) k10_0_1_q_6 <|
+    coverOK_append (by decide) k10_0_1_q_7 <|
+    coverOK_append (by decide) k10_0_1_q_8 <|
+    coverOK_append (by decide) k10_0_1_q_9 <|
+    coverOK_append (by decide) k10_0_1_q_10 <|
+    coverOK_append (by decide) k10_0_1_q_11 <|
+    coverOK_append (by decide) k10_0_1_q_12 k10_0_1_q_13
+  exact coverChk_of (by decide) h
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
 theorem k1_0_1_q : coverChk (chartQ rz_0_1_q [(585009 : ℤ) * (1000000 : ℤ) + (0 : ℤ) * 0 + (0 : ℤ)
       * 0, (0 : ℤ) * (1000000 : ℤ) + (0 : ℤ) * 0] ((1000000 : ℤ) ^ 2) 28 (1000000 : ℤ) [0,
       (1000000 : ℤ)] [0, 0])
@@ -771,24 +1084,18 @@ theorem e_0_1_k : rowZ tab.fd (tab.rowData ubar ((0 : Fin 2), (1 : Fin 2))) ((0 
       (1 : Fin 2)).1 ((0 : Fin 2), (1 : Fin 2)).2 48522699225 lz_0_1_k = rz_0_1_k := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
 theorem k00_0_1_k : coverChk (chartQ rz_0_1_k [-((1000000 : ℤ) ^ 2),
       (596250 : ℤ) * (1000000 : ℤ) + (6876 : ℤ) * 0 + (0 : ℤ) * 0 + (1000000 : ℤ) ^ 2] ((1000000 :
       ℤ) ^ 2) 28 (1000000 : ℤ) [0] [0])
     (2, 28, [1, 1]) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
 theorem k10_0_1_k : coverChk (chartQ rz_0_1_k [-((1000000 : ℤ) ^ 2),
       (596250 : ℤ) * (1000000 : ℤ) + (6876 : ℤ) * (1000000 : ℤ) + (0 : ℤ) * 0 + (1000000 : ℤ) ^ 2]
       ((1000000 : ℤ) ^ 2) 28 (1000000 : ℤ) [(1000000 : ℤ)] [0])
     (4, 28, [1, 1, 2]) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
 theorem k1_0_1_k : coverChk (chartQ rz_0_1_k [(596250 : ℤ) * (1000000 : ℤ) + (6876 : ℤ) * 0 + (0 :
       ℤ) * 0, (6876 : ℤ) * (1000000 : ℤ) + (0 : ℤ) * 0] ((1000000 : ℤ) ^ 2) 28 (1000000 : ℤ) [0,
       (1000000 : ℤ)] [0, 0])
