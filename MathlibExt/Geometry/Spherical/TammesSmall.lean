@@ -8,6 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 module
 
+public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7
 public import MathlibExt.Geometry.Spherical.BachocVallentinTammes8
 
 import Mathlib.Tactic.NormNum
@@ -19,14 +20,17 @@ import Mathlib.Tactic.NormNum
 has at most `U` points and `U < N`, then among any `N` unit vectors two (distinct indices) have
 inner product at least `s`.
 
+* `tammes7`: among any `7` points of `S²`, two have cosine at least `0.210`, from the exact
+  kernel-checked certificate `A(3, 21/100) ≤ 6` (`PolyCheck.Tammes7.circleCert`, degree 12,
+  bound `6.99833…`).
 * `tammes8`: among any `8` points of `S²`, two have cosine at least `0.2612`, from the exact
   kernel-checked certificate `A(3, 653/2500) ≤ 7` (`PolyCheck.Tammes8.circleCert`). The optimal
   value is `(2√2 - 1)/7 = 0.26120387…` (Schütte–van der Waerden 1951); the three-point bound is
   sharp there (Dostert–de Laat–Moustrou, Cohn–de Laat–Leijenhorst), so the certificate uses the
   slack `3.9 · 10⁻⁶` between `0.2612` and the optimum.
 
-The statement of `tammes8` is the second conjunct of `TammesValues` in M. Jaswal's package
-(`D4Packing/Engine/Radial/Tammes.lean`, doi:10.5281/zenodo.25255650).
+The statements of `tammes7` and `tammes8` are the two conjuncts of `TammesValues` in M. Jaswal's
+package (`D4Packing/Engine/Radial/Tammes.lean`, doi:10.5281/zenodo.25255650).
 -/
 
 @[expose] public section
@@ -62,6 +66,22 @@ theorem exists_le_inner_of_sphericalCodeBound {E : Type*} [NormedAddCommGroup E]
 /-- `EuclideanSpace ℝ (Fin 3)` has dimension `3`. -/
 theorem finrank_euclideanSpace_three : Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 3 :=
   finrank_euclideanSpace_fin
+
+/-- **`A(3, 0.210) ≤ 6`.** -/
+theorem sphericalCodeBound_three_tammes7 :
+    SphericalCodeBound (EuclideanSpace ℝ (Fin 3)) (0.210 : ℝ) 6 := by
+  have h := sphericalCodeBound_of_circleCert2 finrank_euclideanSpace_three
+    PolyCheck.Tammes7.circleCert
+  convert h using 2
+  norm_num
+
+/-- **Tammes value for 7 points.** Among any 7 points of `S²`, two have cosine at least
+`0.210`. -/
+theorem tammes7 :
+    ∀ p : Fin 7 → EuclideanSpace ℝ (Fin 3), (∀ i, ‖p i‖ = 1) →
+      ∃ i j, i ≠ j ∧ (0.210 : ℝ) ≤ inner ℝ (p i) (p j) :=
+  fun p hp => exists_le_inner_of_sphericalCodeBound (by norm_num) (by norm_num)
+    sphericalCodeBound_three_tammes7 p hp
 
 /-- **`A(3, 0.2612) ≤ 7`.** -/
 theorem sphericalCodeBound_three_tammes8 :
