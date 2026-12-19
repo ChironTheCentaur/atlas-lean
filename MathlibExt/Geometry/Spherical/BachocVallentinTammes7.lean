@@ -51,7 +51,7 @@ open Flat
 theorem g_k0 (u v t : ℝ) : eval (sumAll (kAux2 0 [GF0])) u v t = eval KG0 u v t := by
   have h := eval_eq_zero_of_isZero g_p0 u v t
   have hr := g_rl0 u v t
-  show eval (sumAll [mulP (bfP GF0 (powsP GF0.length false) (powsP GF0.length true)) (chebRP 0)]) u v t = _
+  change eval (sumAll [mulP (bfP GF0 (powsP GF0.length false) (powsP GF0.length true)) (chebRP 0)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 0).1, ← hr]
   push_cast at h
@@ -61,7 +61,7 @@ theorem g_k0 (u v t : ℝ) : eval (sumAll (kAux2 0 [GF0])) u v t = eval KG0 u v 
 theorem g_k1 (u v t : ℝ) : eval (sumAll (kAux2 1 [GF1])) u v t = eval KG1 u v t := by
   have h := eval_eq_zero_of_isZero g_p1 u v t
   have hr := g_rl1 u v t
-  show eval (sumAll [mulP (bfP GF1 (powsP GF1.length false) (powsP GF1.length true)) (chebRP 1)]) u v t = _
+  change eval (sumAll [mulP (bfP GF1 (powsP GF1.length false) (powsP GF1.length true)) (chebRP 1)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 1).1, ← hr]
   push_cast at h
@@ -71,7 +71,7 @@ theorem g_k1 (u v t : ℝ) : eval (sumAll (kAux2 1 [GF1])) u v t = eval KG1 u v 
 theorem g_k2 (u v t : ℝ) : eval (sumAll (kAux2 2 [GF2])) u v t = eval KG2 u v t := by
   have h := eval_eq_zero_of_isZero g_p2 u v t
   have hr := g_rl2 u v t
-  show eval (sumAll [mulP (bfP GF2 (powsP GF2.length false) (powsP GF2.length true)) (chebRP 2)]) u v t = _
+  change eval (sumAll [mulP (bfP GF2 (powsP GF2.length false) (powsP GF2.length true)) (chebRP 2)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 2).1, ← hr]
   push_cast at h
@@ -81,7 +81,7 @@ theorem g_k2 (u v t : ℝ) : eval (sumAll (kAux2 2 [GF2])) u v t = eval KG2 u v 
 theorem g_k3 (u v t : ℝ) : eval (sumAll (kAux2 3 [GF3])) u v t = eval KG3 u v t := by
   have h := eval_eq_zero_of_isZero g_p3 u v t
   have hr := g_rl3 u v t
-  show eval (sumAll [mulP (bfP GF3 (powsP GF3.length false) (powsP GF3.length true)) (chebRP 3)]) u v t = _
+  change eval (sumAll [mulP (bfP GF3 (powsP GF3.length false) (powsP GF3.length true)) (chebRP 3)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 3).1, ← hr]
   push_cast at h
@@ -91,7 +91,7 @@ theorem g_k3 (u v t : ℝ) : eval (sumAll (kAux2 3 [GF3])) u v t = eval KG3 u v 
 theorem g_k4 (u v t : ℝ) : eval (sumAll (kAux2 4 [GF4])) u v t = eval KG4 u v t := by
   have h := eval_eq_zero_of_isZero g_p4 u v t
   have hr := g_rl4 u v t
-  show eval (sumAll [mulP (bfP GF4 (powsP GF4.length false) (powsP GF4.length true)) (chebRP 4)]) u v t = _
+  change eval (sumAll [mulP (bfP GF4 (powsP GF4.length false) (powsP GF4.length true)) (chebRP 4)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 4).1, ← hr]
   push_cast at h
@@ -101,7 +101,7 @@ theorem g_k4 (u v t : ℝ) : eval (sumAll (kAux2 4 [GF4])) u v t = eval KG4 u v 
 theorem g_k5 (u v t : ℝ) : eval (sumAll (kAux2 5 [GF5])) u v t = eval KG5 u v t := by
   have h := eval_eq_zero_of_isZero g_p5 u v t
   have hr := g_rl5 u v t
-  show eval (sumAll [mulP (bfP GF5 (powsP GF5.length false) (powsP GF5.length true)) (chebRP 5)]) u v t = _
+  change eval (sumAll [mulP (bfP GF5 (powsP GF5.length false) (powsP GF5.length true)) (chebRP 5)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 5).1, ← hr]
   push_cast at h
@@ -111,7 +111,7 @@ theorem g_k5 (u v t : ℝ) : eval (sumAll (kAux2 5 [GF5])) u v t = eval KG5 u v 
 theorem g_k6 (u v t : ℝ) : eval (sumAll (kAux2 6 [GF6])) u v t = eval KG6 u v t := by
   have h := eval_eq_zero_of_isZero g_p6 u v t
   have hr := g_rl6 u v t
-  show eval (sumAll [mulP (bfP GF6 (powsP GF6.length false) (powsP GF6.length true)) (chebRP 6)]) u v t = _
+  change eval (sumAll [mulP (bfP GF6 (powsP GF6.length false) (powsP GF6.length true)) (chebRP 6)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 6).1, ← hr]
   push_cast at h
@@ -121,7 +121,7 @@ theorem g_k6 (u v t : ℝ) : eval (sumAll (kAux2 6 [GF6])) u v t = eval KG6 u v 
 theorem g_k7 (u v t : ℝ) : eval (sumAll (kAux2 7 [GF7])) u v t = eval KG7 u v t := by
   have h := eval_eq_zero_of_isZero g_p7 u v t
   have hr := g_rl7 u v t
-  show eval (sumAll [mulP (bfP GF7 (powsP GF7.length false) (powsP GF7.length true)) (chebRP 7)]) u v t = _
+  change eval (sumAll [mulP (bfP GF7 (powsP GF7.length false) (powsP GF7.length true)) (chebRP 7)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 7).1, ← hr]
   push_cast at h
@@ -131,7 +131,7 @@ theorem g_k7 (u v t : ℝ) : eval (sumAll (kAux2 7 [GF7])) u v t = eval KG7 u v 
 theorem g_k8 (u v t : ℝ) : eval (sumAll (kAux2 8 [GF8])) u v t = eval KG8 u v t := by
   have h := eval_eq_zero_of_isZero g_p8 u v t
   have hr := g_rl8 u v t
-  show eval (sumAll [mulP (bfP GF8 (powsP GF8.length false) (powsP GF8.length true)) (chebRP 8)]) u v t = _
+  change eval (sumAll [mulP (bfP GF8 (powsP GF8.length false) (powsP GF8.length true)) (chebRP 8)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 8).1, ← hr]
   push_cast at h
@@ -141,7 +141,7 @@ theorem g_k8 (u v t : ℝ) : eval (sumAll (kAux2 8 [GF8])) u v t = eval KG8 u v 
 theorem g_k9 (u v t : ℝ) : eval (sumAll (kAux2 9 [GF9])) u v t = eval KG9 u v t := by
   have h := eval_eq_zero_of_isZero g_p9 u v t
   have hr := g_rl9 u v t
-  show eval (sumAll [mulP (bfP GF9 (powsP GF9.length false) (powsP GF9.length true)) (chebRP 9)]) u v t = _
+  change eval (sumAll [mulP (bfP GF9 (powsP GF9.length false) (powsP GF9.length true)) (chebRP 9)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 9).1, ← hr]
   push_cast at h
@@ -151,7 +151,7 @@ theorem g_k9 (u v t : ℝ) : eval (sumAll (kAux2 9 [GF9])) u v t = eval KG9 u v 
 theorem g_k10 (u v t : ℝ) : eval (sumAll (kAux2 10 [GF10])) u v t = eval KG10 u v t := by
   have h := eval_eq_zero_of_isZero g_p10 u v t
   have hr := g_rl10 u v t
-  show eval (sumAll [mulP (bfP GF10 (powsP GF10.length false) (powsP GF10.length true)) (chebRP 10)]) u v t = _
+  change eval (sumAll [mulP (bfP GF10 (powsP GF10.length false) (powsP GF10.length true)) (chebRP 10)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 10).1, ← hr]
   push_cast at h
@@ -161,7 +161,7 @@ theorem g_k10 (u v t : ℝ) : eval (sumAll (kAux2 10 [GF10])) u v t = eval KG10 
 theorem g_k11 (u v t : ℝ) : eval (sumAll (kAux2 11 [GF11])) u v t = eval KG11 u v t := by
   have h := eval_eq_zero_of_isZero g_p11 u v t
   have hr := g_rl11 u v t
-  show eval (sumAll [mulP (bfP GF11 (powsP GF11.length false) (powsP GF11.length true)) (chebRP 11)]) u v t = _
+  change eval (sumAll [mulP (bfP GF11 (powsP GF11.length false) (powsP GF11.length true)) (chebRP 11)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 11).1, ← hr]
   push_cast at h
@@ -171,7 +171,7 @@ theorem g_k11 (u v t : ℝ) : eval (sumAll (kAux2 11 [GF11])) u v t = eval KG11 
 theorem g_k12 (u v t : ℝ) : eval (sumAll (kAux2 12 [GF12])) u v t = eval KG12 u v t := by
   have h := eval_eq_zero_of_isZero g_p12 u v t
   have hr := g_rl12 u v t
-  show eval (sumAll [mulP (bfP GF12 (powsP GF12.length false) (powsP GF12.length true)) (chebRP 12)]) u v t = _
+  change eval (sumAll [mulP (bfP GF12 (powsP GF12.length false) (powsP GF12.length true)) (chebRP 12)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 12).1, ← hr]
   push_cast at h
@@ -181,7 +181,7 @@ theorem g_k12 (u v t : ℝ) : eval (sumAll (kAux2 12 [GF12])) u v t = eval KG12 
 theorem g_k13 (u v t : ℝ) : eval (sumAll (kAux2 13 [GF13])) u v t = eval KG13 u v t := by
   have h := eval_eq_zero_of_isZero g_p13 u v t
   have hr := g_rl13 u v t
-  show eval (sumAll [mulP (bfP GF13 (powsP GF13.length false) (powsP GF13.length true)) (chebRP 13)]) u v t = _
+  change eval (sumAll [mulP (bfP GF13 (powsP GF13.length false) (powsP GF13.length true)) (chebRP 13)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 13).1, ← hr]
   push_cast at h
@@ -191,7 +191,7 @@ theorem g_k13 (u v t : ℝ) : eval (sumAll (kAux2 13 [GF13])) u v t = eval KG13 
 theorem g_k14 (u v t : ℝ) : eval (sumAll (kAux2 14 [GF14])) u v t = eval KG14 u v t := by
   have h := eval_eq_zero_of_isZero g_p14 u v t
   have hr := g_rl14 u v t
-  show eval (sumAll [mulP (bfP GF14 (powsP GF14.length false) (powsP GF14.length true)) (chebRP 14)]) u v t = _
+  change eval (sumAll [mulP (bfP GF14 (powsP GF14.length false) (powsP GF14.length true)) (chebRP 14)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 14).1, ← hr]
   push_cast at h
@@ -201,7 +201,7 @@ theorem g_k14 (u v t : ℝ) : eval (sumAll (kAux2 14 [GF14])) u v t = eval KG14 
 theorem g_k15 (u v t : ℝ) : eval (sumAll (kAux2 15 [GF15])) u v t = eval KG15 u v t := by
   have h := eval_eq_zero_of_isZero g_p15 u v t
   have hr := g_rl15 u v t
-  show eval (sumAll [mulP (bfP GF15 (powsP GF15.length false) (powsP GF15.length true)) (chebRP 15)]) u v t = _
+  change eval (sumAll [mulP (bfP GF15 (powsP GF15.length false) (powsP GF15.length true)) (chebRP 15)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 15).1, ← hr]
   push_cast at h
@@ -211,7 +211,7 @@ theorem g_k15 (u v t : ℝ) : eval (sumAll (kAux2 15 [GF15])) u v t = eval KG15 
 theorem g_k16 (u v t : ℝ) : eval (sumAll (kAux2 16 [GF16])) u v t = eval KG16 u v t := by
   have h := eval_eq_zero_of_isZero g_p16 u v t
   have hr := g_rl16 u v t
-  show eval (sumAll [mulP (bfP GF16 (powsP GF16.length false) (powsP GF16.length true)) (chebRP 16)]) u v t = _
+  change eval (sumAll [mulP (bfP GF16 (powsP GF16.length false) (powsP GF16.length true)) (chebRP 16)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 16).1, ← hr]
   push_cast at h
@@ -221,7 +221,7 @@ theorem g_k16 (u v t : ℝ) : eval (sumAll (kAux2 16 [GF16])) u v t = eval KG16 
 theorem g_k17 (u v t : ℝ) : eval (sumAll (kAux2 17 [GF17])) u v t = eval KG17 u v t := by
   have h := eval_eq_zero_of_isZero g_p17 u v t
   have hr := g_rl17 u v t
-  show eval (sumAll [mulP (bfP GF17 (powsP GF17.length false) (powsP GF17.length true)) (chebRP 17)]) u v t = _
+  change eval (sumAll [mulP (bfP GF17 (powsP GF17.length false) (powsP GF17.length true)) (chebRP 17)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 17).1, ← hr]
   push_cast at h
@@ -231,7 +231,7 @@ theorem g_k17 (u v t : ℝ) : eval (sumAll (kAux2 17 [GF17])) u v t = eval KG17 
 theorem g_k18 (u v t : ℝ) : eval (sumAll (kAux2 18 [GF18])) u v t = eval KG18 u v t := by
   have h := eval_eq_zero_of_isZero g_p18 u v t
   have hr := g_rl18 u v t
-  show eval (sumAll [mulP (bfP GF18 (powsP GF18.length false) (powsP GF18.length true)) (chebRP 18)]) u v t = _
+  change eval (sumAll [mulP (bfP GF18 (powsP GF18.length false) (powsP GF18.length true)) (chebRP 18)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 18).1, ← hr]
   push_cast at h
@@ -241,7 +241,7 @@ theorem g_k18 (u v t : ℝ) : eval (sumAll (kAux2 18 [GF18])) u v t = eval KG18 
 theorem g_k19 (u v t : ℝ) : eval (sumAll (kAux2 19 [GF19])) u v t = eval KG19 u v t := by
   have h := eval_eq_zero_of_isZero g_p19 u v t
   have hr := g_rl19 u v t
-  show eval (sumAll [mulP (bfP GF19 (powsP GF19.length false) (powsP GF19.length true)) (chebRP 19)]) u v t = _
+  change eval (sumAll [mulP (bfP GF19 (powsP GF19.length false) (powsP GF19.length true)) (chebRP 19)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 19).1, ← hr]
   push_cast at h
@@ -251,7 +251,7 @@ theorem g_k19 (u v t : ℝ) : eval (sumAll (kAux2 19 [GF19])) u v t = eval KG19 
 theorem g_k20 (u v t : ℝ) : eval (sumAll (kAux2 20 [GF20])) u v t = eval KG20 u v t := by
   have h := eval_eq_zero_of_isZero g_p20 u v t
   have hr := g_rl20 u v t
-  show eval (sumAll [mulP (bfP GF20 (powsP GF20.length false) (powsP GF20.length true)) (chebRP 20)]) u v t = _
+  change eval (sumAll [mulP (bfP GF20 (powsP GF20.length false) (powsP GF20.length true)) (chebRP 20)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 20).1, ← hr]
   push_cast at h
@@ -261,7 +261,7 @@ theorem g_k20 (u v t : ℝ) : eval (sumAll (kAux2 20 [GF20])) u v t = eval KG20 
 theorem g_k21 (u v t : ℝ) : eval (sumAll (kAux2 21 [GF21])) u v t = eval KG21 u v t := by
   have h := eval_eq_zero_of_isZero g_p21 u v t
   have hr := g_rl21 u v t
-  show eval (sumAll [mulP (bfP GF21 (powsP GF21.length false) (powsP GF21.length true)) (chebRP 21)]) u v t = _
+  change eval (sumAll [mulP (bfP GF21 (powsP GF21.length false) (powsP GF21.length true)) (chebRP 21)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 21).1, ← hr]
   push_cast at h
@@ -271,7 +271,7 @@ theorem g_k21 (u v t : ℝ) : eval (sumAll (kAux2 21 [GF21])) u v t = eval KG21 
 theorem g_k22 (u v t : ℝ) : eval (sumAll (kAux2 22 [GF22])) u v t = eval KG22 u v t := by
   have h := eval_eq_zero_of_isZero g_p22 u v t
   have hr := g_rl22 u v t
-  show eval (sumAll [mulP (bfP GF22 (powsP GF22.length false) (powsP GF22.length true)) (chebRP 22)]) u v t = _
+  change eval (sumAll [mulP (bfP GF22 (powsP GF22.length false) (powsP GF22.length true)) (chebRP 22)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 22).1, ← hr]
   push_cast at h
@@ -281,7 +281,7 @@ theorem g_k22 (u v t : ℝ) : eval (sumAll (kAux2 22 [GF22])) u v t = eval KG22 
 theorem g_k23 (u v t : ℝ) : eval (sumAll (kAux2 23 [GF23])) u v t = eval KG23 u v t := by
   have h := eval_eq_zero_of_isZero g_p23 u v t
   have hr := g_rl23 u v t
-  show eval (sumAll [mulP (bfP GF23 (powsP GF23.length false) (powsP GF23.length true)) (chebRP 23)]) u v t = _
+  change eval (sumAll [mulP (bfP GF23 (powsP GF23.length false) (powsP GF23.length true)) (chebRP 23)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 23).1, ← hr]
   push_cast at h
@@ -291,7 +291,7 @@ theorem g_k23 (u v t : ℝ) : eval (sumAll (kAux2 23 [GF23])) u v t = eval KG23 
 theorem g_k24 (u v t : ℝ) : eval (sumAll (kAux2 24 [GF24])) u v t = eval KG24 u v t := by
   have h := eval_eq_zero_of_isZero g_p24 u v t
   have hr := g_rl24 u v t
-  show eval (sumAll [mulP (bfP GF24 (powsP GF24.length false) (powsP GF24.length true)) (chebRP 24)]) u v t = _
+  change eval (sumAll [mulP (bfP GF24 (powsP GF24.length false) (powsP GF24.length true)) (chebRP 24)]) u v t = _
   simp only [eval_sumAll, eval_scale, eval_mulP, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h ⊢
   rw [chebRP, (eval_chebRPair tauP prodP u v t 24).1, ← hr]
   push_cast at h
