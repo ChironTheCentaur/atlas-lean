@@ -54,8 +54,8 @@ file restates what is needed of it and joins it to `SpherePackingDensityFourWant
   `JaswalCapstone C` is `JaswalHypotheses C → Theorem11 ∧ Theorem12`; it is the package's
   conditional theorem when `C` holds the package's propositions for the 25 fields, and for every
   `C` it follows from the unconditional `Theorem11 ∧ Theorem12`. `JaswalOpen C` lists what is not
-  yet proved in ATLAS: the 25 fields of `C`, the four reduction checks and `Tammes7`. The other
-  five restated checks (`tri9`, `tri10`, `tri11`, `lines`, `exclusions`) and `Tammes8` are
+  yet proved in ATLAS: the 25 fields of `C` and the four reduction checks. The other five
+  restated checks (`tri9`, `tri10`, `tri11`, `lines`, `exclusions`) and both Tammes values are
   proved, and `SpherePackingDimensionFourJaswalChecks` reduces `JaswalHypotheses C` to
   `JaswalOpen C`.
 
@@ -670,8 +670,8 @@ def JaswalCapstone (C : JaswalCheckProps) : Prop :=
   JaswalHypotheses C → Theorem11 ∧ Theorem12
 
 /-- **What of the hypotheses is still open in ATLAS.** The fields of `JaswalHypotheses C` that
-are not proved: the 25 propositions of `C`, the four restated reduction checks and `Tammes7`. The
-five proved checks (`tri9`, `tri10`, `tri11`, `lines`, `exclusions`) and `Tammes8` are left out;
+are not proved: the 25 propositions of `C` and the four restated reduction checks. The five
+proved checks (`tri9`, `tri10`, `tri11`, `lines`, `exclusions`) and both Tammes values are left out;
 `SpherePackingDimensionFourJaswalChecks.jaswalHypotheses_iff_open` shows
 `JaswalHypotheses C ↔ JaswalOpen C`. -/
 structure JaswalOpen (C : JaswalCheckProps) : Prop where
@@ -733,8 +733,6 @@ structure JaswalOpen (C : JaswalCheckProps) : Prop where
   level : C.level
   /-- `HYPOTHESES.md` row `c2624`. -/
   c2624 : C.c2624
-  /-- `HYPOTHESES.md` row `b.1`, restated verbatim. -/
-  tammes7 : Tammes7
 
 end Hypotheses
 
