@@ -10,24 +10,15 @@ module
 
 public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Blk1
 public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Blk2
-public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd00
-public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd01
-public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd02
-public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd03
-public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd04
-public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd05
-public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd06
-public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd07
-public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd08
-public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd09
-public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd10
-public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd11
-public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd12
-public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd13
-public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd14
-public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd15
-public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd16
-public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd17
+public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Flat00
+public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Flat01
+public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Flat02
+public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Flat03
+public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Flat04
+public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Flat05
+public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Flat06
+public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Flat07
+public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Flat08
 public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7Tri
 public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7TwoF
 public import MathlibExt.Geometry.Spherical.BachocVallentinTammes7TwoP0
@@ -54,6 +45,8 @@ set_option maxRecDepth 100000
 set_option Elab.async false
 
 namespace MathlibExt.Geometry.BachocVallentin.PolyCheck.Tammes7
+
+open Flat
 
 theorem g_k0 (u v t : ℝ) : eval (sumAll (kAux2 0 [GF0])) u v t = eval KG0 u v t := by
   have h := eval_eq_zero_of_isZero g_p0 u v t
@@ -351,68 +344,68 @@ theorem g_eq (u v t : ℝ) : eval data.gCheckP2 u v t = 0 := by
 
 
 theorem psd_GF0 : PSDForm GF0 :=
-  psdZ_sound GF0_Z 348449143727040986586495598010130648530944 6277101735386680763835789423207666416102355444464034512896 (GF0W0 ++ (GF0W1 ++ GF0W2))
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ GF0_c0 (ldlCheckZ_append _ _ _ _ GF0_c1 GF0_c2)))
+  Flat.psdN_sound GF0Num 348449143727040986586495598010130648530944 6277101735386680763835789423207666416102355444464034512896 _ _ (by decide) (by decide)
+    (GF0_f0)
 
 
 theorem psd_GF1 : PSDForm GF1 :=
-  psdZ_sound GF1_Z 87112285931760246646623899502532662132736 1329227995784915872903807060280344576 (GF1W0 ++ (GF1W1 ++ GF1W2))
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ GF1_c0 (ldlCheckZ_append _ _ _ _ GF1_c1 GF1_c2)))
+  Flat.psdN_sound GF1Num 87112285931760246646623899502532662132736 1329227995784915872903807060280344576 _ _ (by decide) (by decide)
+    (GF1_f0)
 
 
 theorem psd_GF2 : PSDForm GF2 :=
-  psdZ_sound GF2_Z 43556142965880123323311949751266331066368 1329227995784915872903807060280344576 (GF2W0 ++ (GF2W1 ++ GF2W2))
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ GF2_c0 (ldlCheckZ_append _ _ _ _ GF2_c1 GF2_c2)))
+  Flat.psdN_sound GF2Num 43556142965880123323311949751266331066368 1329227995784915872903807060280344576 _ _ (by decide) (by decide)
+    (GF2_f0)
 
 
 theorem psd_GF3 : PSDForm GF3 :=
-  psdZ_sound GF3_Z 87112285931760246646623899502532662132736 1329227995784915872903807060280344576 (GF3W0 ++ (GF3W1 ++ GF3W2))
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ GF3_c0 (ldlCheckZ_append _ _ _ _ GF3_c1 GF3_c2)))
+  Flat.psdN_sound GF3Num 87112285931760246646623899502532662132736 1329227995784915872903807060280344576 _ _ (by decide) (by decide)
+    (GF3_f0)
 
 
 theorem psd_GF4 : PSDForm GF4 :=
-  psdZ_sound GF4_Z 87112285931760246646623899502532662132736 1329227995784915872903807060280344576 (GF4W0 ++ (GF4W1 ++ GF4W2))
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ GF4_c0 (ldlCheckZ_append _ _ _ _ GF4_c1 GF4_c2)))
+  Flat.psdN_sound GF4Num 87112285931760246646623899502532662132736 1329227995784915872903807060280344576 _ _ (by decide) (by decide)
+    (GF4_f0)
 
 
 theorem psd_GF5 : PSDForm GF5 :=
-  psdZ_sound GF5_Z 87112285931760246646623899502532662132736 1329227995784915872903807060280344576 (GF5W0 ++ GF5W1)
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ GF5_c0 GF5_c1))
+  Flat.psdN_sound GF5Num 87112285931760246646623899502532662132736 1329227995784915872903807060280344576 _ _ (by decide) (by decide)
+    (GF5_f0)
 
 
 theorem psd_GF6 : PSDForm GF6 :=
-  psdZ_sound GF6_Z 43556142965880123323311949751266331066368 1329227995784915872903807060280344576 (GF6W0 ++ GF6W1)
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ GF6_c0 GF6_c1))
+  Flat.psdN_sound GF6Num 43556142965880123323311949751266331066368 1329227995784915872903807060280344576 _ _ (by decide) (by decide)
+    (GF6_f0)
 
 
 theorem psd_GF7 : PSDForm GF7 :=
-  psdZ_sound GF7_Z 87112285931760246646623899502532662132736 1329227995784915872903807060280344576 (GF7W0 ++ GF7W1)
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ GF7_c0 GF7_c1))
+  Flat.psdN_sound GF7Num 87112285931760246646623899502532662132736 1329227995784915872903807060280344576 _ _ (by decide) (by decide)
+    (GF7_f0)
 
 
 theorem psd_GF8 : PSDForm GF8 :=
-  psdZ_sound GF8_Z 696898287454081973172991196020261297061888 1329227995784915872903807060280344576 (GF8W0 ++ GF8W1)
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ GF8_c0 GF8_c1))
+  Flat.psdN_sound GF8Num 696898287454081973172991196020261297061888 1329227995784915872903807060280344576 _ _ (by decide) (by decide)
+    (GF8_f0)
 
 
 theorem psd_GF9 : PSDForm GF9 :=
-  psdZ_sound GF9_Z 174224571863520493293247799005065324265472 1329227995784915872903807060280344576 (GF9W0 ++ GF9W1)
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ GF9_c0 GF9_c1))
+  Flat.psdN_sound GF9Num 174224571863520493293247799005065324265472 1329227995784915872903807060280344576 _ _ (by decide) (by decide)
+    (GF9_f0)
 
 
 theorem psd_GF10 : PSDForm GF10 :=
-  psdZ_sound GF10_Z 87112285931760246646623899502532662132736 1329227995784915872903807060280344576 (GF10W0 ++ GF10W1)
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ GF10_c0 GF10_c1))
+  Flat.psdN_sound GF10Num 87112285931760246646623899502532662132736 1329227995784915872903807060280344576 _ _ (by decide) (by decide)
+    (GF10_f0)
 
 
 theorem psd_GF11 : PSDForm GF11 :=
-  psdZ_sound GF11_Z 174224571863520493293247799005065324265472 1329227995784915872903807060280344576 (GF11W0 ++ GF11W1)
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ GF11_c0 GF11_c1))
+  Flat.psdN_sound GF11Num 174224571863520493293247799005065324265472 1329227995784915872903807060280344576 _ _ (by decide) (by decide)
+    (GF11_f0)
 
 
 theorem psd_GF12 : PSDForm GF12 :=
-  psdZ_sound GF12_Z 174224571863520493293247799005065324265472 1329227995784915872903807060280344576 (GF12W0 ++ GF12W1)
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ GF12_c0 GF12_c1))
+  Flat.psdN_sound GF12Num 174224571863520493293247799005065324265472 1329227995784915872903807060280344576 _ _ (by decide) (by decide)
+    (GF12_f0)
 
 
 theorem psd_GF13 : PSDForm GF13 :=
@@ -464,8 +457,8 @@ theorem psd_GF24 : PSDForm GF24 :=
 
 
 theorem psd_F0 : PSDForm F0 :=
-  psdZ_sound F0_Z 686057274227797159255933961436894405119180800 1329227995784915872903807060280344576 (F0W0 ++ F0W1)
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ F0_c0 F0_c1))
+  Flat.psdN_sound F0Num 686057274227797159255933961436894405119180800 1329227995784915872903807060280344576 _ _ (by decide) (by decide)
+    (F0_f0)
 
 
 theorem psd_F1 : PSDForm F1 :=
@@ -517,8 +510,8 @@ theorem psd_F12 : PSDForm F12 :=
 
 
 theorem psd_T0 : PSDForm T0 :=
-  psdZ_sound T0_Z 343028637113898579627966980718447202559590400 1329227995784915872903807060280344576 (T0W0 ++ T0W1)
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ T0_c0 T0_c1))
+  Flat.psdN_sound T0Num 343028637113898579627966980718447202559590400 1329227995784915872903807060280344576 _ _ (by decide) (by decide)
+    (T0_f0)
 
 
 theorem psd_T1 : PSDForm T1 :=
@@ -526,43 +519,89 @@ theorem psd_T1 : PSDForm T1 :=
 
 
 theorem psd_S0_0 : PSDForm S0_0 :=
-  psdZ_sound S0_0_Z 36226183729152741100776964678615000280746670807428839009415394610275942400000000000000 6277101735386680763835789423207666416102355444464034512896 (S0_0W0 ++ (S0_0W1 ++ (S0_0W2 ++ (S0_0W3 ++ (S0_0W4 ++ (S0_0W5 ++ (S0_0W6 ++ (S0_0W7 ++ (S0_0W8 ++ (S0_0W9 ++ S0_0W10))))))))))
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ S0_0_c0 (ldlCheckZ_append _ _ _ _ S0_0_c1 (ldlCheckZ_append _ _ _ _ S0_0_c2 (ldlCheckZ_append _ _ _ _ S0_0_c3 (ldlCheckZ_append _ _ _ _ S0_0_c4 (ldlCheckZ_append _ _ _ _ S0_0_c5 (ldlCheckZ_append _ _ _ _ S0_0_c6 (ldlCheckZ_append _ _ _ _ S0_0_c7 (ldlCheckZ_append _ _ _ _ S0_0_c8 (ldlCheckZ_append _ _ _ _ S0_0_c9 S0_0_c10)))))))))))
+  Flat.psdN_sound S0_0Num 36226183729152741100776964678615000280746670807428839009415394610275942400000000000000 6277101735386680763835789423207666416102355444464034512896 _ _ (by decide) (by decide)
+    (chkN_of_runN _ _ _ _ _ _ _ _ S0_0_f0
+      (chkN_of_runN _ _ _ _ _ _ _ _ S0_0_f1
+      (S0_0_f2)))
 
 
 theorem psd_S0_1 : PSDForm S0_1 :=
-  psdZ_sound S0_1_Z 1877707451588064800966991622963200 6277101735386680763835789423207666416102355444464034512896 (S0_1W0 ++ (S0_1W1 ++ (S0_1W2 ++ (S0_1W3 ++ (S0_1W4 ++ S0_1W5)))))
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ S0_1_c0 (ldlCheckZ_append _ _ _ _ S0_1_c1 (ldlCheckZ_append _ _ _ _ S0_1_c2 (ldlCheckZ_append _ _ _ _ S0_1_c3 (ldlCheckZ_append _ _ _ _ S0_1_c4 S0_1_c5))))))
+  Flat.psdN_sound S0_1Num 1877707451588064800966991622963200 6277101735386680763835789423207666416102355444464034512896 _ _ (by decide) (by decide)
+    (S0_1_f0)
 
 
 theorem psd_S0_2 : PSDForm S0_2 :=
-  psdZ_sound S0_2_Z 79228162514264337593543950336 6277101735386680763835789423207666416102355444464034512896 (S0_2W0 ++ (S0_2W1 ++ (S0_2W2 ++ (S0_2W3 ++ (S0_2W4 ++ (S0_2W5 ++ (S0_2W6 ++ (S0_2W7 ++ (S0_2W8 ++ (S0_2W9 ++ (S0_2W10 ++ (S0_2W11 ++ (S0_2W12 ++ (S0_2W13 ++ S0_2W14))))))))))))))
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ S0_2_c0 (ldlCheckZ_append _ _ _ _ S0_2_c1 (ldlCheckZ_append _ _ _ _ S0_2_c2 (ldlCheckZ_append _ _ _ _ S0_2_c3 (ldlCheckZ_append _ _ _ _ S0_2_c4 (ldlCheckZ_append _ _ _ _ S0_2_c5 (ldlCheckZ_append _ _ _ _ S0_2_c6 (ldlCheckZ_append _ _ _ _ S0_2_c7 (ldlCheckZ_append _ _ _ _ S0_2_c8 (ldlCheckZ_append _ _ _ _ S0_2_c9 (ldlCheckZ_append _ _ _ _ S0_2_c10 (ldlCheckZ_append _ _ _ _ S0_2_c11 (ldlCheckZ_append _ _ _ _ S0_2_c12 (ldlCheckZ_append _ _ _ _ S0_2_c13 S0_2_c14)))))))))))))))
+  Flat.psdN_sound S0_2Num 79228162514264337593543950336 6277101735386680763835789423207666416102355444464034512896 _ _ (by decide) (by decide)
+    (chkN_of_runN _ _ _ _ _ _ _ _ S0_2_f0
+      (chkN_of_runN _ _ _ _ _ _ _ _ S0_2_f1
+      (chkN_of_runN _ _ _ _ _ _ _ _ S0_2_f2
+      (chkN_of_runN _ _ _ _ _ _ _ _ S0_2_f3
+      (chkN_of_runN _ _ _ _ _ _ _ _ S0_2_f4
+      (chkN_of_runN _ _ _ _ _ _ _ _ S0_2_f5
+      (chkN_of_runN _ _ _ _ _ _ _ _ S0_2_f6
+      (chkN_of_runN _ _ _ _ _ _ _ _ S0_2_f7
+      (chkN_of_runN _ _ _ _ _ _ _ _ S0_2_f8
+      (S0_2_f9))))))))))
 
 
 theorem psd_Su_0 : PSDForm Su_0 :=
-  psdZ_sound Su_0_Z 859595029412607166383244422814230665189998309933056000000000000 6277101735386680763835789423207666416102355444464034512896 (Su_0W0 ++ (Su_0W1 ++ (Su_0W2 ++ (Su_0W3 ++ (Su_0W4 ++ (Su_0W5 ++ (Su_0W6 ++ (Su_0W7 ++ (Su_0W8 ++ (Su_0W9 ++ (Su_0W10 ++ (Su_0W11 ++ (Su_0W12 ++ (Su_0W13 ++ (Su_0W14 ++ (Su_0W15 ++ (Su_0W16 ++ (Su_0W17 ++ (Su_0W18 ++ (Su_0W19 ++ Su_0W20))))))))))))))))))))
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ Su_0_c0 (ldlCheckZ_append _ _ _ _ Su_0_c1 (ldlCheckZ_append _ _ _ _ Su_0_c2 (ldlCheckZ_append _ _ _ _ Su_0_c3 (ldlCheckZ_append _ _ _ _ Su_0_c4 (ldlCheckZ_append _ _ _ _ Su_0_c5 (ldlCheckZ_append _ _ _ _ Su_0_c6 (ldlCheckZ_append _ _ _ _ Su_0_c7 (ldlCheckZ_append _ _ _ _ Su_0_c8 (ldlCheckZ_append _ _ _ _ Su_0_c9 (ldlCheckZ_append _ _ _ _ Su_0_c10 (ldlCheckZ_append _ _ _ _ Su_0_c11 (ldlCheckZ_append _ _ _ _ Su_0_c12 (ldlCheckZ_append _ _ _ _ Su_0_c13 (ldlCheckZ_append _ _ _ _ Su_0_c14 (ldlCheckZ_append _ _ _ _ Su_0_c15 (ldlCheckZ_append _ _ _ _ Su_0_c16 (ldlCheckZ_append _ _ _ _ Su_0_c17 (ldlCheckZ_append _ _ _ _ Su_0_c18 (ldlCheckZ_append _ _ _ _ Su_0_c19 Su_0_c20)))))))))))))))))))))
+  Flat.psdN_sound Su_0Num 859595029412607166383244422814230665189998309933056000000000000 6277101735386680763835789423207666416102355444464034512896 _ _ (by decide) (by decide)
+    (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f0
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f1
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f2
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f3
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f4
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f5
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f6
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f7
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f8
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f9
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f10
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f11
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f12
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f13
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f14
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f15
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f16
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f17
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f18
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f19
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f20
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_0_f21
+      (Su_0_f22)))))))))))))))))))))))
 
 
 theorem psd_Su_1 : PSDForm Su_1 :=
-  psdZ_sound Su_1_Z 79228162514264337593543950336 6277101735386680763835789423207666416102355444464034512896 (Su_1W0 ++ (Su_1W1 ++ (Su_1W2 ++ (Su_1W3 ++ (Su_1W4 ++ (Su_1W5 ++ (Su_1W6 ++ (Su_1W7 ++ (Su_1W8 ++ (Su_1W9 ++ (Su_1W10 ++ (Su_1W11 ++ (Su_1W12 ++ (Su_1W13 ++ (Su_1W14 ++ (Su_1W15 ++ Su_1W16))))))))))))))))
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ Su_1_c0 (ldlCheckZ_append _ _ _ _ Su_1_c1 (ldlCheckZ_append _ _ _ _ Su_1_c2 (ldlCheckZ_append _ _ _ _ Su_1_c3 (ldlCheckZ_append _ _ _ _ Su_1_c4 (ldlCheckZ_append _ _ _ _ Su_1_c5 (ldlCheckZ_append _ _ _ _ Su_1_c6 (ldlCheckZ_append _ _ _ _ Su_1_c7 (ldlCheckZ_append _ _ _ _ Su_1_c8 (ldlCheckZ_append _ _ _ _ Su_1_c9 (ldlCheckZ_append _ _ _ _ Su_1_c10 (ldlCheckZ_append _ _ _ _ Su_1_c11 (ldlCheckZ_append _ _ _ _ Su_1_c12 (ldlCheckZ_append _ _ _ _ Su_1_c13 (ldlCheckZ_append _ _ _ _ Su_1_c14 (ldlCheckZ_append _ _ _ _ Su_1_c15 Su_1_c16)))))))))))))))))
+  Flat.psdN_sound Su_1Num 79228162514264337593543950336 6277101735386680763835789423207666416102355444464034512896 _ _ (by decide) (by decide)
+    (chkN_of_runN _ _ _ _ _ _ _ _ Su_1_f0
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_1_f1
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_1_f2
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_1_f3
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_1_f4
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_1_f5
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_1_f6
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_1_f7
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_1_f8
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_1_f9
+      (chkN_of_runN _ _ _ _ _ _ _ _ Su_1_f10
+      (Su_1_f11))))))))))))
 
 
 theorem psd_Sg_0 : PSDForm Sg_0 :=
-  psdZ_sound Sg_0_Z 44562368558689304639100131695898551910400 6277101735386680763835789423207666416102355444464034512896 (Sg_0W0 ++ (Sg_0W1 ++ (Sg_0W2 ++ (Sg_0W3 ++ (Sg_0W4 ++ (Sg_0W5 ++ Sg_0W6))))))
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ Sg_0_c0 (ldlCheckZ_append _ _ _ _ Sg_0_c1 (ldlCheckZ_append _ _ _ _ Sg_0_c2 (ldlCheckZ_append _ _ _ _ Sg_0_c3 (ldlCheckZ_append _ _ _ _ Sg_0_c4 (ldlCheckZ_append _ _ _ _ Sg_0_c5 Sg_0_c6)))))))
+  Flat.psdN_sound Sg_0Num 44562368558689304639100131695898551910400 6277101735386680763835789423207666416102355444464034512896 _ _ (by decide) (by decide)
+    (Sg_0_f0)
 
 
 theorem psd_Sg_1 : PSDForm Sg_1 :=
-  psdZ_sound Sg_1_Z 79228162514264337593543950336 6277101735386680763835789423207666416102355444464034512896 (Sg_1W0 ++ (Sg_1W1 ++ (Sg_1W2 ++ Sg_1W3)))
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ Sg_1_c0 (ldlCheckZ_append _ _ _ _ Sg_1_c1 (ldlCheckZ_append _ _ _ _ Sg_1_c2 Sg_1_c3))))
+  Flat.psdN_sound Sg_1Num 79228162514264337593543950336 6277101735386680763835789423207666416102355444464034512896 _ _ (by decide) (by decide)
+    (Sg_1_f0)
 
 
 theorem psd_Sg_2 : PSDForm Sg_2 :=
-  psdZ_sound Sg_2_Z 79228162514264337593543950336 6277101735386680763835789423207666416102355444464034512896 (Sg_2W0 ++ (Sg_2W1 ++ (Sg_2W2 ++ (Sg_2W3 ++ (Sg_2W4 ++ (Sg_2W5 ++ (Sg_2W6 ++ (Sg_2W7 ++ (Sg_2W8 ++ Sg_2W9)))))))))
-    (psdZ_of_check (by decide) (ldlCheckZ_append _ _ _ _ Sg_2_c0 (ldlCheckZ_append _ _ _ _ Sg_2_c1 (ldlCheckZ_append _ _ _ _ Sg_2_c2 (ldlCheckZ_append _ _ _ _ Sg_2_c3 (ldlCheckZ_append _ _ _ _ Sg_2_c4 (ldlCheckZ_append _ _ _ _ Sg_2_c5 (ldlCheckZ_append _ _ _ _ Sg_2_c6 (ldlCheckZ_append _ _ _ _ Sg_2_c7 (ldlCheckZ_append _ _ _ _ Sg_2_c8 Sg_2_c9))))))))))
+  Flat.psdN_sound Sg_2Num 79228162514264337593543950336 6277101735386680763835789423207666416102355444464034512896 _ _ (by decide) (by decide)
+    (chkN_of_runN _ _ _ _ _ _ _ _ Sg_2_f0
+      (chkN_of_runN _ _ _ _ _ _ _ _ Sg_2_f1
+      (Sg_2_f2)))
 
 
 
