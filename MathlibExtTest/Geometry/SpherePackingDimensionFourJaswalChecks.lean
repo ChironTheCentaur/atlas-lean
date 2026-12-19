@@ -83,6 +83,69 @@ depends on axioms: [propext,
 #print axioms tammes8
 
 /--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.boxes'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms boxes
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.cover18'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms cover18
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.near'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms near
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.thirtyThree'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms thirtyThree
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.radial'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms radial
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.level'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms level
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.jaswalCapBContract_of_not'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms jaswalCapBContract_of_not
+
+/--
 info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.jaswalHypotheses_of_open'
 depends on axioms: [propext,
  Classical.choice,
