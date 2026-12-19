@@ -28,7 +28,8 @@ Complex Geometrical Optics (CGO) solutions of `(Δ + k²(1 + η)) u = 0` on boun
    `helmholtz_cgoPlaneWave_cgoVec1`, `helmholtz_cgoPlaneWave_cgoVec2`, `faddeevDiffOp_shiftedMode`,
    `helmholtz_cgoPlaneWave_mul_shiftedMode`):**
    - For any frequency `ξ ∈ ℝ³`, wavenumber `k ∈ ℝ`, and exponential growth parameter `s ∈ ℝ`,
-     constructs an orthonormal frame `b = cgoFrame ξ` with `b 1 ⊥ ξ`, `b 2 ⊥ ξ`, and complex
+     constructs an explicit, choice-free orthonormal frame `b = cgoFrame ξ` (normalized `ξ`, a
+     projected coordinate axis, and their cross product) with `b 1 ⊥ ξ`, `b 2 ⊥ ξ`, and complex
      wavevectors
      `ζ₁ = (1/2) ξ + √(s² + k²) e₁ + i √(s² + ‖ξ‖² / 4) e₂`,
      `ζ₂ = -(1/2) ξ + √(s² + k²) e₁ + i √(s² + ‖ξ‖² / 4) e₂`.
@@ -160,45 +161,227 @@ theorem sum_sq_evalR_orthonormalBasis (ζ : ComplexVec3) (b : OrthonormalBasis (
   push_cast
   ring
 
-theorem exists_cgoFrame (ξ : R3) :
-    ∃ b : OrthonormalBasis (Fin 3) ℝ R3,
-      ⟪ξ, b 0⟫ = ‖ξ‖ ∧ ⟪ξ, b 1⟫ = 0 ∧ ⟪ξ, b 2⟫ = 0 := by
+/-! #### Explicit choice-free orthonormal frame in `ℝ³`
+
+The CGO frame below is built by explicit algebra: normalize `ξ`, project a fixed coordinate axis
+onto `ξ^⊥` and normalize, then complete with the cross product. No definition in this block
+selects a witness from an existence proof; the frame is packaged through an explicit linear
+isometry `R3 ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 3)` and `OrthonormalBasis.ofRepr`. -/
+
+/-- Explicit cross product `a × b` on `R3 = EuclideanSpace ℝ (Fin 3)`. -/
+def cross3 (a b : R3) : R3 :=
+  WithLp.toLp 2 ![a 1 * b 2 - a 2 * b 1, a 2 * b 0 - a 0 * b 2, a 0 * b 1 - a 1 * b 0]
+
+theorem inner_eq_coords3 (a b : R3) : ⟪a, b⟫ = a 0 * b 0 + a 1 * b 1 + a 2 * b 2 := by
+  simp only [PiLp.inner_apply, Fin.sum_univ_three, RCLike.inner_apply, conj_trivial]
+  ring
+
+theorem inner_cross3_left (a b : R3) : ⟪a, cross3 a b⟫ = 0 := by
+  rw [inner_eq_coords3]
+  simp [cross3]
+  ring
+
+theorem inner_cross3_right (a b : R3) : ⟪b, cross3 a b⟫ = 0 := by
+  rw [inner_eq_coords3]
+  simp [cross3]
+  ring
+
+/-- Lagrange's identity `‖a × b‖² = ‖a‖² ‖b‖² - ⟪a, b⟫²`, in inner-product form. -/
+theorem inner_cross3_self (a b : R3) :
+    ⟪cross3 a b, cross3 a b⟫ = ⟪a, a⟫ * ⟪b, b⟫ - ⟪a, b⟫ ^ 2 := by
+  simp only [inner_eq_coords3]
+  simp [cross3]
+  ring
+
+/-- Cramer-type expansion of any `x : R3` against the triple `(a, b, a × b)`, scaled by the
+Gram determinant `⟪a, a⟫ ⟪b, b⟫ - ⟪a, b⟫²`. -/
+theorem cross3_gram_smul (a b x : R3) :
+    (⟪a, a⟫ * ⟪b, b⟫ - ⟪a, b⟫ ^ 2) • x =
+      (⟪b, b⟫ * ⟪a, x⟫ - ⟪a, b⟫ * ⟪b, x⟫) • a + (⟪a, a⟫ * ⟪b, x⟫ - ⟪a, b⟫ * ⟪a, x⟫) • b +
+        ⟪cross3 a b, x⟫ • cross3 a b := by
+  simp only [inner_eq_coords3]
+  ext i
+  fin_cases i <;> simp [cross3] <;> ring
+
+/-- Completeness of the explicit frame `(a, b, a × b)` for an orthonormal pair `a, b`. -/
+theorem pairFrame_expansion (a b : R3) (ha : ⟪a, a⟫ = 1) (hb : ⟪b, b⟫ = 1)
+    (hab : ⟪a, b⟫ = 0) (x : R3) :
+    x = ⟪a, x⟫ • a + ⟪b, x⟫ • b + ⟪cross3 a b, x⟫ • cross3 a b := by
+  have h := cross3_gram_smul a b x
+  rw [ha, hb, hab] at h
+  simpa using h
+
+/-- Parseval identity for the explicit frame `(a, b, a × b)`. -/
+theorem inner_self_eq_pairFrame_sq (a b : R3) (ha : ⟪a, a⟫ = 1) (hb : ⟪b, b⟫ = 1)
+    (hab : ⟪a, b⟫ = 0) (x : R3) :
+    ⟪x, x⟫ = ⟪a, x⟫ ^ 2 + ⟪b, x⟫ ^ 2 + ⟪cross3 a b, x⟫ ^ 2 := by
+  have h : ⟪x, x⟫ = ⟪x, ⟪a, x⟫ • a + ⟪b, x⟫ • b + ⟪cross3 a b, x⟫ • cross3 a b⟫ :=
+    congrArg (fun y => ⟪x, y⟫) (pairFrame_expansion a b ha hb hab x)
+  rw [h, inner_add_right, inner_add_right, real_inner_smul_right, real_inner_smul_right,
+    real_inner_smul_right, real_inner_comm x a, real_inner_comm x b, real_inner_comm x]
+  ring
+
+/-- Explicit coordinate isometry of the frame `(a, b, a × b)` for an orthonormal pair `a, b`:
+`x ↦ (⟪a, x⟫, ⟪b, x⟫, ⟪a × b, x⟫)` with inverse `c ↦ c₀ a + c₁ b + c₂ (a × b)`. -/
+def pairFrameRepr (a b : R3) (ha : ⟪a, a⟫ = 1) (hb : ⟪b, b⟫ = 1) (hab : ⟪a, b⟫ = 0) :
+    R3 ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 3) where
+  toFun x := WithLp.toLp 2 ![⟪a, x⟫, ⟪b, x⟫, ⟪cross3 a b, x⟫]
+  invFun c := c 0 • a + c 1 • b + c 2 • cross3 a b
+  map_add' x y := by
+    ext i
+    fin_cases i <;> simp [inner_add_right]
+  map_smul' t x := by
+    ext i
+    fin_cases i <;> simp [real_inner_smul_right]
+  left_inv x := (pairFrame_expansion a b ha hb hab x).symm
+  right_inv c := by
+    have hc1 := inner_cross3_left a b
+    have hc2 := inner_cross3_right a b
+    have hcc := inner_cross3_self a b
+    rw [ha, hb, hab] at hcc
+    rw [real_inner_self_eq_norm_sq] at ha hb hcc
+    ext i
+    fin_cases i <;>
+      simp [inner_add_right, real_inner_smul_right, ha, hb, hab, hc1, hc2, hcc,
+        real_inner_comm a b, real_inner_comm a (cross3 a b), real_inner_comm b (cross3 a b)]
+  norm_map' x := by
+    change ‖WithLp.toLp 2 ![⟪a, x⟫, ⟪b, x⟫, ⟪cross3 a b, x⟫]‖ = ‖x‖
+    rw [norm_eq_sqrt_real_inner, norm_eq_sqrt_real_inner,
+      inner_self_eq_pairFrame_sq a b ha hb hab x, inner_eq_coords3]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons]
+    ring_nf
+
+theorem pairFrameRepr_symm_apply (a b : R3) (ha : ⟪a, a⟫ = 1) (hb : ⟪b, b⟫ = 1)
+    (hab : ⟪a, b⟫ = 0) (c : EuclideanSpace ℝ (Fin 3)) :
+    (pairFrameRepr a b ha hb hab).symm c = c 0 • a + c 1 • b + c 2 • cross3 a b := rfl
+
+/-- Explicit orthonormal basis `(a, b, a × b)` of `R3` for an orthonormal pair `a, b`. -/
+def pairFrame (a b : R3) (ha : ⟪a, a⟫ = 1) (hb : ⟪b, b⟫ = 1) (hab : ⟪a, b⟫ = 0) :
+    OrthonormalBasis (Fin 3) ℝ R3 :=
+  OrthonormalBasis.ofRepr (pairFrameRepr a b ha hb hab)
+
+theorem pairFrame_apply_zero (a b : R3) (ha : ⟪a, a⟫ = 1) (hb : ⟪b, b⟫ = 1)
+    (hab : ⟪a, b⟫ = 0) : pairFrame a b ha hb hab 0 = a := by
+  simp [pairFrame, pairFrameRepr_symm_apply]
+
+theorem pairFrame_apply_one (a b : R3) (ha : ⟪a, a⟫ = 1) (hb : ⟪b, b⟫ = 1)
+    (hab : ⟪a, b⟫ = 0) : pairFrame a b ha hb hab 1 = b := by
+  simp [pairFrame, pairFrameRepr_symm_apply]
+
+theorem pairFrame_apply_two (a b : R3) (ha : ⟪a, a⟫ = 1) (hb : ⟪b, b⟫ = 1)
+    (hab : ⟪a, b⟫ = 0) : pairFrame a b ha hb hab 2 = cross3 a b := by
+  simp [pairFrame, pairFrameRepr_symm_apply]
+
+/-- Unit vector `u₀ = ‖ξ‖⁻¹ • ξ` along `ξ` (equal to `0` when `ξ = 0`). -/
+def cgoUnit (ξ : R3) : R3 := ‖ξ‖⁻¹ • ξ
+
+/-- Deterministic reference axis: `e₀` if `|u₀ 0| ≤ 1 / 2`, else `e₁`. Either way the axis is
+not parallel to `u₀`. -/
+def cgoRefAxis (ξ : R3) : R3 :=
+  if |cgoUnit ξ 0| ≤ 1 / 2 then EuclideanSpace.single 0 1 else EuclideanSpace.single 1 1
+
+/-- Projection `v₁ = e - ⟪e, u₀⟫ • u₀` of the reference axis `e` onto `u₀^⊥`. -/
+def cgoPerpRaw (ξ : R3) : R3 := cgoRefAxis ξ - ⟪cgoRefAxis ξ, cgoUnit ξ⟫ • cgoUnit ξ
+
+/-- Unit vector `u₁ = ‖v₁‖⁻¹ • v₁` orthogonal to `u₀`. -/
+def cgoPerp (ξ : R3) : R3 := ‖cgoPerpRaw ξ‖⁻¹ • cgoPerpRaw ξ
+
+theorem inner_cgoUnit_self {ξ : R3} (hξ : ξ ≠ 0) : ⟪cgoUnit ξ, cgoUnit ξ⟫ = 1 := by
+  rw [real_inner_self_eq_norm_sq, cgoUnit, norm_smul, norm_inv, norm_norm,
+    inv_mul_cancel₀ (norm_ne_zero_iff.mpr hξ), one_pow]
+
+theorem inner_cgoRefAxis_self (ξ : R3) : ⟪cgoRefAxis ξ, cgoRefAxis ξ⟫ = 1 := by
+  unfold cgoRefAxis
+  split_ifs <;> simp
+
+theorem inner_cgoRefAxis_cgoUnit_sq_lt_one {ξ : R3} (hξ : ξ ≠ 0) :
+    ⟪cgoRefAxis ξ, cgoUnit ξ⟫ ^ 2 < 1 := by
+  have hu := inner_cgoUnit_self hξ
+  rw [inner_eq_coords3] at hu
+  unfold cgoRefAxis
+  split_ifs with h
+  · rw [EuclideanSpace.inner_single_left, map_one, one_mul]
+    obtain ⟨h1, h2⟩ := abs_le.mp h
+    nlinarith
+  · rw [EuclideanSpace.inner_single_left, map_one, one_mul]
+    have h' : (1 / 2 : ℝ) ^ 2 < cgoUnit ξ 0 ^ 2 := by
+      rw [← sq_abs (cgoUnit ξ 0)]
+      exact pow_lt_pow_left₀ (not_le.mp h) (by norm_num) two_ne_zero
+    nlinarith [sq_nonneg (cgoUnit ξ 2)]
+
+theorem inner_cgoPerpRaw_self {ξ : R3} (hξ : ξ ≠ 0) :
+    ⟪cgoPerpRaw ξ, cgoPerpRaw ξ⟫ = 1 - ⟪cgoRefAxis ξ, cgoUnit ξ⟫ ^ 2 := by
+  unfold cgoPerpRaw
+  rw [inner_sub_left, inner_sub_right, inner_sub_right, real_inner_smul_left,
+    real_inner_smul_right, real_inner_smul_left, real_inner_smul_right, inner_cgoRefAxis_self,
+    inner_cgoUnit_self hξ, real_inner_comm (cgoUnit ξ) (cgoRefAxis ξ)]
+  ring
+
+theorem norm_cgoPerpRaw_pos {ξ : R3} (hξ : ξ ≠ 0) : 0 < ‖cgoPerpRaw ξ‖ := by
+  have h := inner_cgoPerpRaw_self hξ
+  have hlt := inner_cgoRefAxis_cgoUnit_sq_lt_one hξ
+  rw [real_inner_self_eq_norm_sq] at h
+  have hsq : 0 < ‖cgoPerpRaw ξ‖ ^ 2 := by linarith
+  exact lt_of_le_of_ne (norm_nonneg _) (fun h0 => by rw [← h0] at hsq; simp at hsq)
+
+theorem inner_cgoPerp_self {ξ : R3} (hξ : ξ ≠ 0) : ⟪cgoPerp ξ, cgoPerp ξ⟫ = 1 := by
+  have hpos := norm_cgoPerpRaw_pos hξ
+  rw [real_inner_self_eq_norm_sq, cgoPerp, norm_smul, norm_inv, norm_norm,
+    inv_mul_cancel₀ hpos.ne', one_pow]
+
+theorem inner_cgoUnit_cgoPerp {ξ : R3} (hξ : ξ ≠ 0) : ⟪cgoUnit ξ, cgoPerp ξ⟫ = 0 := by
+  rw [cgoPerp, real_inner_smul_right, cgoPerpRaw, inner_sub_right, real_inner_smul_right,
+    inner_cgoUnit_self hξ, real_inner_comm (cgoUnit ξ) (cgoRefAxis ξ)]
+  ring
+
+theorem inner_eq_norm_mul_inner_cgoUnit (ξ w : R3) : ⟪ξ, w⟫ = ‖ξ‖ * ⟪cgoUnit ξ, w⟫ := by
   by_cases hξ : ξ = 0
-  · refine ⟨EuclideanSpace.basisFun (Fin 3) ℝ, ?_, ?_, ?_⟩ <;> simp [hξ]
-  · have hnorm_pos : 0 < ‖ξ‖ := norm_pos_iff.mpr hξ
-    let v : Fin 3 → R3 := fun _ => ‖ξ‖⁻¹ • ξ
-    have hv : Orthonormal ℝ (({(0 : Fin 3)} : Set (Fin 3)).domRestrict v) := by
-      rw [orthonormal_iff_ite]
-      rintro ⟨i, hi⟩ ⟨j, hj⟩
-      simp only [Set.mem_singleton_iff] at hi hj
-      subst hi; subst hj
-      simp only [Set.domRestrict_apply, ↓reduceIte, v, real_inner_self_eq_norm_sq]
-      rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hnorm_pos.ne', one_pow]
-    have hcard : Module.finrank ℝ R3 = Fintype.card (Fin 3) := by
-      rw [finrank_euclideanSpace_fin, Fintype.card_fin]
-    obtain ⟨b, hb⟩ := hv.exists_orthonormalBasis_extension_of_card_eq hcard
-    have hb0 : b 0 = ‖ξ‖⁻¹ • ξ := hb 0 (Set.mem_singleton 0)
-    have hξeq : ξ = ‖ξ‖ • b 0 := by
-      rw [hb0, smul_smul, mul_inv_cancel₀ hnorm_pos.ne', one_smul]
-    refine ⟨b, ?_, ?_, ?_⟩
-    · rw [hb0, real_inner_smul_right, real_inner_self_eq_norm_sq]
-      field_simp [hnorm_pos.ne']
-    · rw [hξeq, real_inner_smul_left, b.orthonormal.2 (by decide : (0 : Fin 3) ≠ 1), mul_zero]
-    · rw [hξeq, real_inner_smul_left, b.orthonormal.2 (by decide : (0 : Fin 3) ≠ 2), mul_zero]
+  · simp [hξ]
+  · rw [cgoUnit, real_inner_smul_left, ← mul_assoc, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hξ),
+      one_mul]
 
 /-- **3D CGO Orthonormal Frame** adapted to a target frequency `ξ : R3`:
-`b 0` aligns with `ξ` (`⟪ξ, b 0⟫ = ‖ξ‖`) and `b 1, b 2` span the orthogonal plane `ξ^⊥`. -/
+`b 0` aligns with `ξ` (`⟪ξ, b 0⟫ = ‖ξ‖`) and `b 1, b 2` span the orthogonal plane `ξ^⊥`.
+
+The frame is explicit and choice-free: for `ξ = 0` it is the standard basis, and for `ξ ≠ 0` it
+is `(u₀, u₁, u₀ × u₁)` with `u₀ = cgoUnit ξ` and `u₁ = cgoPerp ξ` (see `pairFrame`). -/
 def cgoFrame (ξ : R3) : OrthonormalBasis (Fin 3) ℝ R3 :=
-  Classical.choose (exists_cgoFrame ξ)
+  if hξ : ξ = 0 then EuclideanSpace.basisFun (Fin 3) ℝ
+  else pairFrame (cgoUnit ξ) (cgoPerp ξ) (inner_cgoUnit_self hξ) (inner_cgoPerp_self hξ)
+    (inner_cgoUnit_cgoPerp hξ)
 
-theorem cgoFrame_inner_zero (ξ : R3) : ⟪ξ, cgoFrame ξ 0⟫ = ‖ξ‖ :=
-  (Classical.choose_spec (exists_cgoFrame ξ)).1
+theorem cgoFrame_zero : cgoFrame 0 = EuclideanSpace.basisFun (Fin 3) ℝ := dite_eq_left rfl
 
-theorem cgoFrame_inner_one (ξ : R3) : ⟪ξ, cgoFrame ξ 1⟫ = 0 :=
-  (Classical.choose_spec (exists_cgoFrame ξ)).2.1
+theorem cgoFrame_of_ne_zero {ξ : R3} (hξ : ξ ≠ 0) :
+    cgoFrame ξ = pairFrame (cgoUnit ξ) (cgoPerp ξ) (inner_cgoUnit_self hξ)
+      (inner_cgoPerp_self hξ) (inner_cgoUnit_cgoPerp hξ) := dite_eq_right hξ
 
-theorem cgoFrame_inner_two (ξ : R3) : ⟪ξ, cgoFrame ξ 2⟫ = 0 :=
-  (Classical.choose_spec (exists_cgoFrame ξ)).2.2
+theorem cgoFrame_inner_zero (ξ : R3) : ⟪ξ, cgoFrame ξ 0⟫ = ‖ξ‖ := by
+  by_cases hξ : ξ = 0
+  · subst hξ
+    simp
+  · rw [cgoFrame_of_ne_zero hξ, pairFrame_apply_zero, inner_eq_norm_mul_inner_cgoUnit,
+      inner_cgoUnit_self hξ, mul_one]
+
+theorem cgoFrame_inner_one (ξ : R3) : ⟪ξ, cgoFrame ξ 1⟫ = 0 := by
+  by_cases hξ : ξ = 0
+  · subst hξ
+    simp
+  · rw [cgoFrame_of_ne_zero hξ, pairFrame_apply_one, inner_eq_norm_mul_inner_cgoUnit,
+      inner_cgoUnit_cgoPerp hξ, mul_zero]
+
+theorem cgoFrame_inner_two (ξ : R3) : ⟪ξ, cgoFrame ξ 2⟫ = 0 := by
+  by_cases hξ : ξ = 0
+  · subst hξ
+    simp
+  · rw [cgoFrame_of_ne_zero hξ, pairFrame_apply_two, inner_eq_norm_mul_inner_cgoUnit,
+      inner_cross3_left, mul_zero]
+
+theorem exists_cgoFrame (ξ : R3) :
+    ∃ b : OrthonormalBasis (Fin 3) ℝ R3,
+      ⟪ξ, b 0⟫ = ‖ξ‖ ∧ ⟪ξ, b 1⟫ = 0 ∧ ⟪ξ, b 2⟫ = 0 :=
+  ⟨cgoFrame ξ, cgoFrame_inner_zero ξ, cgoFrame_inner_one ξ, cgoFrame_inner_two ξ⟩
 
 /-- Real CGO propagation amplitude `α(k, s) = √(s² + k²)`. -/
 def cgoAlpha (k s : ℝ) : ℝ := Real.sqrt (s ^ 2 + k ^ 2)
