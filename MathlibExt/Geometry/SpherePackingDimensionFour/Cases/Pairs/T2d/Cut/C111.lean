@@ -17,7 +17,6 @@ the chart's marks (`TripleCut.Cover`), by the same choices as case splits.
 @[expose] public section
 
 set_option autoImplicit false
-set_option linter.style.longLine false
 set_option maxHeartbeats 4000000
 
 namespace D4Packing.CasePairs.T2dCut.C111
@@ -77,7 +76,12 @@ theorem cov_c00h_jn : Cover hA ![some false, some false, some true] ∅ cells_c0
   obtain ⟨b2, b2'⟩ := b2
   have f0 : u 0 = 0 := h0 0 rfl
   have f1 : u 1 = 0 := h0 1 rfl
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨c00h_jn_0, by simp [cells_c00h_jn], ?_⟩
   simp only [InCell, Aff.ev, c00h_jn_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -218,7 +222,12 @@ theorem cov_c0h0_jn : Cover hA ![some false, some true, some false] ∅ cells_c0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
   have f0 : u 0 = 0 := h0 0 rfl
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have f2 : u 2 = 0 := h0 2 rfl
   clear hb h0 h1 hc
   refine ⟨c0h0_jn_0, by simp [cells_c0h0_jn], ?_⟩
@@ -242,8 +251,18 @@ theorem cov_c0hh_jn : Cover hA ![some false, some true, some true] ∅ cells_c0h
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
   have f0 : u 0 = 0 := h0 0 rfl
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   exfalso; linarith
 
@@ -267,7 +286,12 @@ theorem cov_c0hm_j0 : Cover hA ![some false, some true, none] {0} cells_c0hm_j0 
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
   have f0 : u 0 = 0 := h0 0 rfl
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨c0hm_j0_0, by simp [cells_c0hm_j0], ?_⟩
   simp only [InCell, Aff.ev, c0hm_j0_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -295,7 +319,12 @@ theorem cov_c0hm_j1 : Cover hA ![some false, some true, none] {1} cells_c0hm_j1 
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
   have f0 : u 0 = 0 := h0 0 rfl
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨c0hm_j1_0, by simp [cells_c0hm_j1], ?_⟩
   simp only [InCell, Aff.ev, c0hm_j1_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -323,7 +352,12 @@ theorem cov_c0hm_j2 : Cover hA ![some false, some true, none] {2} cells_c0hm_j2 
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
   have f0 : u 0 = 0 := h0 0 rfl
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨c0hm_j2_0, by simp [cells_c0hm_j2], ?_⟩
   simp only [InCell, Aff.ev, c0hm_j2_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -351,7 +385,12 @@ theorem cov_c0hm_j3 : Cover hA ![some false, some true, none] {3} cells_c0hm_j3 
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
   have f0 : u 0 = 0 := h0 0 rfl
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have hc' := hc (by decide)
   clear hb h0 h1 hc
   refine ⟨c0hm_j3_0, by simp [cells_c0hm_j3], ?_⟩
@@ -493,7 +532,12 @@ theorem cov_c0mh_j0 : Cover hA ![some false, none, some true] {0} cells_c0mh_j0 
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
   have f0 : u 0 = 0 := h0 0 rfl
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨c0mh_j0_0, by simp [cells_c0mh_j0], ?_⟩
   simp only [InCell, Aff.ev, c0mh_j0_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -521,7 +565,12 @@ theorem cov_c0mh_j1 : Cover hA ![some false, none, some true] {1} cells_c0mh_j1 
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
   have f0 : u 0 = 0 := h0 0 rfl
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨c0mh_j1_0, by simp [cells_c0mh_j1], ?_⟩
   simp only [InCell, Aff.ev, c0mh_j1_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -549,7 +598,12 @@ theorem cov_c0mh_j2 : Cover hA ![some false, none, some true] {2} cells_c0mh_j2 
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
   have f0 : u 0 = 0 := h0 0 rfl
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨c0mh_j2_0, by simp [cells_c0mh_j2], ?_⟩
   simp only [InCell, Aff.ev, c0mh_j2_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -577,7 +631,12 @@ theorem cov_c0mh_j3 : Cover hA ![some false, none, some true] {3} cells_c0mh_j3 
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
   have f0 : u 0 = 0 := h0 0 rfl
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have hc' := hc (by decide)
   clear hb h0 h1 hc
   refine ⟨c0mh_j3_0, by simp [cells_c0mh_j3], ?_⟩
@@ -770,7 +829,12 @@ theorem cov_ch00_jn : Cover hA ![some true, some false, some false] ∅ cells_ch
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have f1 : u 1 = 0 := h0 1 rfl
   have f2 : u 2 = 0 := h0 2 rfl
   clear hb h0 h1 hc
@@ -794,9 +858,19 @@ theorem cov_ch0h_jn : Cover hA ![some true, some false, some true] ∅ cells_ch0
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have f1 : u 1 = 0 := h0 1 rfl
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   exfalso; linarith
 
@@ -819,7 +893,12 @@ theorem cov_ch0m_j0 : Cover hA ![some true, some false, none] {0} cells_ch0m_j0 
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have f1 : u 1 = 0 := h0 1 rfl
   clear hb h0 h1 hc
   refine ⟨ch0m_j0_0, by simp [cells_ch0m_j0], ?_⟩
@@ -847,7 +926,12 @@ theorem cov_ch0m_j1 : Cover hA ![some true, some false, none] {1} cells_ch0m_j1 
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have f1 : u 1 = 0 := h0 1 rfl
   clear hb h0 h1 hc
   refine ⟨ch0m_j1_0, by simp [cells_ch0m_j1], ?_⟩
@@ -875,7 +959,12 @@ theorem cov_ch0m_j2 : Cover hA ![some true, some false, none] {2} cells_ch0m_j2 
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have f1 : u 1 = 0 := h0 1 rfl
   clear hb h0 h1 hc
   refine ⟨ch0m_j2_0, by simp [cells_ch0m_j2], ?_⟩
@@ -903,7 +992,12 @@ theorem cov_ch0m_j3 : Cover hA ![some true, some false, none] {3} cells_ch0m_j3 
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have f1 : u 1 = 0 := h0 1 rfl
   have hc' := hc (by decide)
   clear hb h0 h1 hc
@@ -927,8 +1021,18 @@ theorem cov_chh0_jn : Cover hA ![some true, some true, some false] ∅ cells_chh
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have f2 : u 2 = 0 := h0 2 rfl
   clear hb h0 h1 hc
   exfalso; linarith
@@ -947,9 +1051,24 @@ theorem cov_chhh_jn : Cover hA ![some true, some true, some true] ∅ cells_chhh
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   exfalso; linarith
 
@@ -967,8 +1086,18 @@ theorem cov_chhm_j0 : Cover hA ![some true, some true, none] {0} cells_chhm_j0 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   exfalso; linarith
 
@@ -986,8 +1115,18 @@ theorem cov_chhm_j1 : Cover hA ![some true, some true, none] {1} cells_chhm_j1 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   exfalso; linarith
 
@@ -1005,8 +1144,18 @@ theorem cov_chhm_j2 : Cover hA ![some true, some true, none] {2} cells_chhm_j2 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   exfalso; linarith
 
@@ -1024,8 +1173,18 @@ theorem cov_chhm_j3 : Cover hA ![some true, some true, none] {3} cells_chhm_j3 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have hc' := hc (by decide)
   clear hb h0 h1 hc
   exfalso; linarith
@@ -1049,7 +1208,12 @@ theorem cov_chm0_j0 : Cover hA ![some true, none, some false] {0} cells_chm0_j0 
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have f2 : u 2 = 0 := h0 2 rfl
   clear hb h0 h1 hc
   refine ⟨chm0_j0_0, by simp [cells_chm0_j0], ?_⟩
@@ -1077,7 +1241,12 @@ theorem cov_chm0_j1 : Cover hA ![some true, none, some false] {1} cells_chm0_j1 
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have f2 : u 2 = 0 := h0 2 rfl
   clear hb h0 h1 hc
   refine ⟨chm0_j1_0, by simp [cells_chm0_j1], ?_⟩
@@ -1105,7 +1274,12 @@ theorem cov_chm0_j2 : Cover hA ![some true, none, some false] {2} cells_chm0_j2 
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have f2 : u 2 = 0 := h0 2 rfl
   clear hb h0 h1 hc
   refine ⟨chm0_j2_0, by simp [cells_chm0_j2], ?_⟩
@@ -1133,7 +1307,12 @@ theorem cov_chm0_j3 : Cover hA ![some true, none, some false] {3} cells_chm0_j3 
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have f2 : u 2 = 0 := h0 2 rfl
   have hc' := hc (by decide)
   clear hb h0 h1 hc
@@ -1157,8 +1336,18 @@ theorem cov_chmh_j0 : Cover hA ![some true, none, some true] {0} cells_chmh_j0 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   exfalso; linarith
 
@@ -1176,8 +1365,18 @@ theorem cov_chmh_j1 : Cover hA ![some true, none, some true] {1} cells_chmh_j1 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   exfalso; linarith
 
@@ -1195,8 +1394,18 @@ theorem cov_chmh_j2 : Cover hA ![some true, none, some true] {2} cells_chmh_j2 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   exfalso; linarith
 
@@ -1214,8 +1423,18 @@ theorem cov_chmh_j3 : Cover hA ![some true, none, some true] {3} cells_chmh_j3 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have hc' := hc (by decide)
   clear hb h0 h1 hc
   exfalso; linarith
@@ -1239,7 +1458,12 @@ theorem cov_chmm_j01 : Cover hA ![some true, none, none] {0, 1} cells_chmm_j01 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨chmm_j01_0, by simp [cells_chmm_j01], ?_⟩
   simp only [InCell, Aff.ev, chmm_j01_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -1266,7 +1490,12 @@ theorem cov_chmm_j02 : Cover hA ![some true, none, none] {0, 2} cells_chmm_j02 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨chmm_j02_0, by simp [cells_chmm_j02], ?_⟩
   simp only [InCell, Aff.ev, chmm_j02_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -1293,7 +1522,12 @@ theorem cov_chmm_j03 : Cover hA ![some true, none, none] {0, 3} cells_chmm_j03 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have hc' := hc (by decide)
   clear hb h0 h1 hc
   refine ⟨chmm_j03_0, by simp [cells_chmm_j03], ?_⟩
@@ -1321,7 +1555,12 @@ theorem cov_chmm_j12 : Cover hA ![some true, none, none] {1, 2} cells_chmm_j12 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨chmm_j12_0, by simp [cells_chmm_j12], ?_⟩
   simp only [InCell, Aff.ev, chmm_j12_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -1348,7 +1587,12 @@ theorem cov_chmm_j13 : Cover hA ![some true, none, none] {1, 3} cells_chmm_j13 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have hc' := hc (by decide)
   clear hb h0 h1 hc
   refine ⟨chmm_j13_0, by simp [cells_chmm_j13], ?_⟩
@@ -1376,7 +1620,12 @@ theorem cov_chmm_j23 : Cover hA ![some true, none, none] {2, 3} cells_chmm_j23 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f0 : u 0 = (1 : ℝ) := by have := h1 0 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f0 : u 0 = (1 : ℝ) := by
+    have := h1 0 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have hc' := hc (by decide)
   clear hb h0 h1 hc
   refine ⟨chmm_j23_0, by simp [cells_chmm_j23], ?_⟩
@@ -1518,7 +1767,12 @@ theorem cov_cm0h_j0 : Cover hA ![none, some false, some true] {0} cells_cm0h_j0 
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
   have f1 : u 1 = 0 := h0 1 rfl
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨cm0h_j0_0, by simp [cells_cm0h_j0], ?_⟩
   simp only [InCell, Aff.ev, cm0h_j0_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -1546,7 +1800,12 @@ theorem cov_cm0h_j1 : Cover hA ![none, some false, some true] {1} cells_cm0h_j1 
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
   have f1 : u 1 = 0 := h0 1 rfl
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨cm0h_j1_0, by simp [cells_cm0h_j1], ?_⟩
   simp only [InCell, Aff.ev, cm0h_j1_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -1574,7 +1833,12 @@ theorem cov_cm0h_j2 : Cover hA ![none, some false, some true] {2} cells_cm0h_j2 
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
   have f1 : u 1 = 0 := h0 1 rfl
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨cm0h_j2_0, by simp [cells_cm0h_j2], ?_⟩
   simp only [InCell, Aff.ev, cm0h_j2_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -1602,7 +1866,12 @@ theorem cov_cm0h_j3 : Cover hA ![none, some false, some true] {3} cells_cm0h_j3 
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
   have f1 : u 1 = 0 := h0 1 rfl
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have hc' := hc (by decide)
   clear hb h0 h1 hc
   refine ⟨cm0h_j3_0, by simp [cells_cm0h_j3], ?_⟩
@@ -1795,7 +2064,12 @@ theorem cov_cmh0_j0 : Cover hA ![none, some true, some false] {0} cells_cmh0_j0 
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have f2 : u 2 = 0 := h0 2 rfl
   clear hb h0 h1 hc
   refine ⟨cmh0_j0_0, by simp [cells_cmh0_j0], ?_⟩
@@ -1823,7 +2097,12 @@ theorem cov_cmh0_j1 : Cover hA ![none, some true, some false] {1} cells_cmh0_j1 
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have f2 : u 2 = 0 := h0 2 rfl
   clear hb h0 h1 hc
   refine ⟨cmh0_j1_0, by simp [cells_cmh0_j1], ?_⟩
@@ -1851,7 +2130,12 @@ theorem cov_cmh0_j2 : Cover hA ![none, some true, some false] {2} cells_cmh0_j2 
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have f2 : u 2 = 0 := h0 2 rfl
   clear hb h0 h1 hc
   refine ⟨cmh0_j2_0, by simp [cells_cmh0_j2], ?_⟩
@@ -1879,7 +2163,12 @@ theorem cov_cmh0_j3 : Cover hA ![none, some true, some false] {3} cells_cmh0_j3 
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have f2 : u 2 = 0 := h0 2 rfl
   have hc' := hc (by decide)
   clear hb h0 h1 hc
@@ -1903,8 +2192,18 @@ theorem cov_cmhh_j0 : Cover hA ![none, some true, some true] {0} cells_cmhh_j0 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   exfalso; linarith
 
@@ -1922,8 +2221,18 @@ theorem cov_cmhh_j1 : Cover hA ![none, some true, some true] {1} cells_cmhh_j1 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   exfalso; linarith
 
@@ -1941,8 +2250,18 @@ theorem cov_cmhh_j2 : Cover hA ![none, some true, some true] {2} cells_cmhh_j2 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   exfalso; linarith
 
@@ -1960,8 +2279,18 @@ theorem cov_cmhh_j3 : Cover hA ![none, some true, some true] {3} cells_cmhh_j3 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have hc' := hc (by decide)
   clear hb h0 h1 hc
   exfalso; linarith
@@ -1985,7 +2314,12 @@ theorem cov_cmhm_j01 : Cover hA ![none, some true, none] {0, 1} cells_cmhm_j01 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨cmhm_j01_0, by simp [cells_cmhm_j01], ?_⟩
   simp only [InCell, Aff.ev, cmhm_j01_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -2012,7 +2346,12 @@ theorem cov_cmhm_j02 : Cover hA ![none, some true, none] {0, 2} cells_cmhm_j02 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨cmhm_j02_0, by simp [cells_cmhm_j02], ?_⟩
   simp only [InCell, Aff.ev, cmhm_j02_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -2039,7 +2378,12 @@ theorem cov_cmhm_j03 : Cover hA ![none, some true, none] {0, 3} cells_cmhm_j03 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have hc' := hc (by decide)
   clear hb h0 h1 hc
   refine ⟨cmhm_j03_0, by simp [cells_cmhm_j03], ?_⟩
@@ -2067,7 +2411,12 @@ theorem cov_cmhm_j12 : Cover hA ![none, some true, none] {1, 2} cells_cmhm_j12 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨cmhm_j12_0, by simp [cells_cmhm_j12], ?_⟩
   simp only [InCell, Aff.ev, cmhm_j12_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -2094,7 +2443,12 @@ theorem cov_cmhm_j13 : Cover hA ![none, some true, none] {1, 3} cells_cmhm_j13 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have hc' := hc (by decide)
   clear hb h0 h1 hc
   refine ⟨cmhm_j13_0, by simp [cells_cmhm_j13], ?_⟩
@@ -2122,7 +2476,12 @@ theorem cov_cmhm_j23 : Cover hA ![none, some true, none] {2, 3} cells_cmhm_j23 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f1 : u 1 = (1 : ℝ) := by have := h1 1 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f1 : u 1 = (1 : ℝ) := by
+    have := h1 1 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have hc' := hc (by decide)
   clear hb h0 h1 hc
   refine ⟨cmhm_j23_0, by simp [cells_cmhm_j23], ?_⟩
@@ -2315,7 +2674,12 @@ theorem cov_cmmh_j01 : Cover hA ![none, none, some true] {0, 1} cells_cmmh_j01 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨cmmh_j01_0, by simp [cells_cmmh_j01], ?_⟩
   simp only [InCell, Aff.ev, cmmh_j01_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -2342,7 +2706,12 @@ theorem cov_cmmh_j02 : Cover hA ![none, none, some true] {0, 2} cells_cmmh_j02 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨cmmh_j02_0, by simp [cells_cmmh_j02], ?_⟩
   simp only [InCell, Aff.ev, cmmh_j02_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -2369,7 +2738,12 @@ theorem cov_cmmh_j03 : Cover hA ![none, none, some true] {0, 3} cells_cmmh_j03 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have hc' := hc (by decide)
   clear hb h0 h1 hc
   refine ⟨cmmh_j03_0, by simp [cells_cmmh_j03], ?_⟩
@@ -2397,7 +2771,12 @@ theorem cov_cmmh_j12 : Cover hA ![none, none, some true] {1, 2} cells_cmmh_j12 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   clear hb h0 h1 hc
   refine ⟨cmmh_j12_0, by simp [cells_cmmh_j12], ?_⟩
   simp only [InCell, Aff.ev, cmmh_j12_0, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -2424,7 +2803,12 @@ theorem cov_cmmh_j13 : Cover hA ![none, none, some true] {1, 3} cells_cmmh_j13 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have hc' := hc (by decide)
   clear hb h0 h1 hc
   refine ⟨cmmh_j13_0, by simp [cells_cmmh_j13], ?_⟩
@@ -2452,7 +2836,12 @@ theorem cov_cmmh_j23 : Cover hA ![none, none, some true] {2, 3} cells_cmmh_j23 :
   obtain ⟨b0, b0'⟩ := b0
   obtain ⟨b1, b1'⟩ := b1
   obtain ⟨b2, b2'⟩ := b2
-  have f2 : u 2 = (1 : ℝ) := by have := h1 2 rfl; simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at this; push_cast at this; linarith
+  have f2 : u 2 = (1 : ℝ) := by
+    have := h1 2 rfl
+    simp only [hA, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at this
+    push_cast at this
+    linarith
   have hc' := hc (by decide)
   clear hb h0 h1 hc
   refine ⟨cmmh_j23_0, by simp [cells_cmmh_j23], ?_⟩
@@ -2677,6 +3066,21 @@ theorem hfit : ∀ q ∈ tab, ∀ c ∈ q.2.2, c.fits q.2.1 = true := by
 theorem hcov : ∀ q ∈ tab, Cover hA q.1 q.2.1 q.2.2 := by
   simp only [tab, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true,
     and_true]
-  exact ⟨cov_c000_jn, cov_c00h_jn, cov_c00m_j0, cov_c00m_j1, cov_c00m_j2, cov_c00m_j3, cov_c0h0_jn, cov_c0hh_jn, cov_c0hm_j0, cov_c0hm_j1, cov_c0hm_j2, cov_c0hm_j3, cov_c0m0_j0, cov_c0m0_j1, cov_c0m0_j2, cov_c0m0_j3, cov_c0mh_j0, cov_c0mh_j1, cov_c0mh_j2, cov_c0mh_j3, cov_c0mm_j01, cov_c0mm_j02, cov_c0mm_j03, cov_c0mm_j12, cov_c0mm_j13, cov_c0mm_j23, cov_ch00_jn, cov_ch0h_jn, cov_ch0m_j0, cov_ch0m_j1, cov_ch0m_j2, cov_ch0m_j3, cov_chh0_jn, cov_chhh_jn, cov_chhm_j0, cov_chhm_j1, cov_chhm_j2, cov_chhm_j3, cov_chm0_j0, cov_chm0_j1, cov_chm0_j2, cov_chm0_j3, cov_chmh_j0, cov_chmh_j1, cov_chmh_j2, cov_chmh_j3, cov_chmm_j01, cov_chmm_j02, cov_chmm_j03, cov_chmm_j12, cov_chmm_j13, cov_chmm_j23, cov_cm00_j0, cov_cm00_j1, cov_cm00_j2, cov_cm00_j3, cov_cm0h_j0, cov_cm0h_j1, cov_cm0h_j2, cov_cm0h_j3, cov_cm0m_j01, cov_cm0m_j02, cov_cm0m_j03, cov_cm0m_j12, cov_cm0m_j13, cov_cm0m_j23, cov_cmh0_j0, cov_cmh0_j1, cov_cmh0_j2, cov_cmh0_j3, cov_cmhh_j0, cov_cmhh_j1, cov_cmhh_j2, cov_cmhh_j3, cov_cmhm_j01, cov_cmhm_j02, cov_cmhm_j03, cov_cmhm_j12, cov_cmhm_j13, cov_cmhm_j23, cov_cmm0_j01, cov_cmm0_j02, cov_cmm0_j03, cov_cmm0_j12, cov_cmm0_j13, cov_cmm0_j23, cov_cmmh_j01, cov_cmmh_j02, cov_cmmh_j03, cov_cmmh_j12, cov_cmmh_j13, cov_cmmh_j23, cov_cmmm_j012, cov_cmmm_j013, cov_cmmm_j023, cov_cmmm_j123⟩
+  exact ⟨
+    cov_c000_jn, cov_c00h_jn, cov_c00m_j0, cov_c00m_j1, cov_c00m_j2, cov_c00m_j3, cov_c0h0_jn,
+    cov_c0hh_jn, cov_c0hm_j0, cov_c0hm_j1, cov_c0hm_j2, cov_c0hm_j3, cov_c0m0_j0, cov_c0m0_j1,
+    cov_c0m0_j2, cov_c0m0_j3, cov_c0mh_j0, cov_c0mh_j1, cov_c0mh_j2, cov_c0mh_j3, cov_c0mm_j01,
+    cov_c0mm_j02, cov_c0mm_j03, cov_c0mm_j12, cov_c0mm_j13, cov_c0mm_j23, cov_ch00_jn, cov_ch0h_jn,
+    cov_ch0m_j0, cov_ch0m_j1, cov_ch0m_j2, cov_ch0m_j3, cov_chh0_jn, cov_chhh_jn, cov_chhm_j0,
+    cov_chhm_j1, cov_chhm_j2, cov_chhm_j3, cov_chm0_j0, cov_chm0_j1, cov_chm0_j2, cov_chm0_j3,
+    cov_chmh_j0, cov_chmh_j1, cov_chmh_j2, cov_chmh_j3, cov_chmm_j01, cov_chmm_j02, cov_chmm_j03,
+    cov_chmm_j12, cov_chmm_j13, cov_chmm_j23, cov_cm00_j0, cov_cm00_j1, cov_cm00_j2, cov_cm00_j3,
+    cov_cm0h_j0, cov_cm0h_j1, cov_cm0h_j2, cov_cm0h_j3, cov_cm0m_j01, cov_cm0m_j02, cov_cm0m_j03,
+    cov_cm0m_j12, cov_cm0m_j13, cov_cm0m_j23, cov_cmh0_j0, cov_cmh0_j1, cov_cmh0_j2, cov_cmh0_j3,
+    cov_cmhh_j0, cov_cmhh_j1, cov_cmhh_j2, cov_cmhh_j3, cov_cmhm_j01, cov_cmhm_j02, cov_cmhm_j03,
+    cov_cmhm_j12, cov_cmhm_j13, cov_cmhm_j23, cov_cmm0_j01, cov_cmm0_j02, cov_cmm0_j03,
+    cov_cmm0_j12, cov_cmm0_j13, cov_cmm0_j23, cov_cmmh_j01, cov_cmmh_j02, cov_cmmh_j03,
+    cov_cmmh_j12, cov_cmmh_j13, cov_cmmh_j23, cov_cmmm_j012, cov_cmmm_j013, cov_cmmm_j023,
+    cov_cmmm_j123⟩
 
 end D4Packing.CasePairs.T2dCut.C111
