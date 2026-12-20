@@ -24,6 +24,8 @@ public import MathlibExt.Analysis.Scattering.PhysicalDiffractionTomographyTrueCl
 public import MathlibExt.Analysis.Scattering.ElementaryWiring2D
 public import MathlibExt.Analysis.Scattering.SmoothRadialCutoff3D
 public import MathlibExt.Analysis.Scattering.ElementaryConstants3D
+public import MathlibExt.Analysis.Scattering.ElementaryWiring3D
+public import MathlibExt.Analysis.Scattering.ElementaryMandacheAndRecon
 
 /-!
 # Diffraction tomography capstone suite: integration test
@@ -60,7 +62,8 @@ optimality (#870, #875, #876), active non-resonant media (#877) and Sobolev-scal
 exponents (#881). Added with the Track AG fold into the true closure: the Track AG headlines it
 cites, elementary 2D constants in the data-only reconstruction, Mandache and Sobolev bounds
 (#892), elementary 3D cutoff and resolvent bounds with the elementary explicit 3D capstone
-(#894), and the explicit CGO frame (#893).
+(#894), and the explicit CGO frame (#893), elementary 3D constants wired downstream
+(#899, AG5), and elementary 2D forward/Mandache and zero-existential 3D Mandache (#900, AG6).
 -/
 
 @[expose] public section
@@ -207,7 +210,31 @@ theorem capstoneSuite :
     type_of% @FaddeevCGOInversion3D.cgoFrame_of_ne_zero ∧
     type_of% @FaddeevCGOInversion3D.cgoFrame_inner_zero ∧
     type_of% @FaddeevCGOInversion3D.cgoFrame_inner_one ∧
-    type_of% @FaddeevCGOInversion3D.cgoFrame_inner_two :=
+    type_of% @FaddeevCGOInversion3D.cgoFrame_inner_two ∧
+    type_of% @ElementaryWiring3D.elemNoiseThreshold3D_le_explicit ∧
+    type_of% @ElementaryWiring3D.norm_sub_le_rate_of_noisy_farField_elemThreshold ∧
+    type_of% @ElementaryWiring3D.norm_farFieldData_sub_le_elemCapRate ∧
+    type_of% @ElementaryWiring3D.norm_sub_le_rate_of_caps_elem ∧
+    type_of% @ElementaryWiring3D.integral_weighted_fourier_sub_le_full3D_elementary ∧
+    type_of% @ElementaryWiring3D.integral_weighted_fourier_sub_le_caps3D_elementary ∧
+    type_of% @ElementaryWiring3D.sobolevLogStabilityBound_full3D_elementary ∧
+    type_of% @ElementaryWiring3D.sobolevLogStabilityBound_caps3D_elementary ∧
+    type_of% @ElementaryWiring3D.norm_capContinueChoiceFree_sub_le_elementary ∧
+    type_of% @ElementaryWiring3D.tendsto_elemCapContinueRate3D ∧
+    type_of% @ElementaryWiring3D.norm_noisyCapRecon_sub_fourier_le_elemThreshold ∧
+    type_of% @ElementaryWiring3D.physical_diffraction_tomography_3D_closed_form ∧
+    type_of% @ElementaryMandacheAndRecon.fwdConst_le_elem ∧
+    type_of% @ElementaryMandacheAndRecon.norm_ffData_sub_le_elemFwd ∧
+    type_of% @ElementaryMandacheAndRecon.integral_norm_sq_elemRecon2D_sub_le ∧
+    type_of% @ElementaryMandacheAndRecon.integral_norm_sq_elemRecon2DArcs_sub_le ∧
+    type_of% @ElementaryMandacheAndRecon.mandache2D_log_lower_bound_elementary ∧
+    type_of% @ElementaryMandacheAndRecon.mandache2D_arcs_log_lower_bound_elementary ∧
+    type_of% @ElementaryMandacheAndRecon.logType_sharp2D_full_elementary ∧
+    type_of% @ElementaryMandacheAndRecon.logType_sharp2D_arcs_full_elementary ∧
+    type_of% @ElementaryMandacheAndRecon.norm_iteratedFDeriv_elemPolyBump3D_le ∧
+    type_of% @ElementaryMandacheAndRecon.nonlinear_mandache_log_lower_bound_3D_closed_form ∧
+    type_of% @ElementaryMandacheAndRecon.nonlinear_no_holder_from_directions_3D_closed_form ∧
+    type_of% @ElementaryMandacheAndRecon.nonlinear_no_holder_reconstruction_3D_closed_form :=
   ⟨@PhysicalFarFieldMasterTheorem.physical_master_theorem,
     @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_helmholtz,
     @PhysicalFarFieldMasterTheorem.physical_master_theorem_with_2D_bounded,
@@ -324,7 +351,31 @@ theorem capstoneSuite :
     @FaddeevCGOInversion3D.cgoFrame_of_ne_zero,
     @FaddeevCGOInversion3D.cgoFrame_inner_zero,
     @FaddeevCGOInversion3D.cgoFrame_inner_one,
-    @FaddeevCGOInversion3D.cgoFrame_inner_two⟩
+    @FaddeevCGOInversion3D.cgoFrame_inner_two,
+    @ElementaryWiring3D.elemNoiseThreshold3D_le_explicit,
+    @ElementaryWiring3D.norm_sub_le_rate_of_noisy_farField_elemThreshold,
+    @ElementaryWiring3D.norm_farFieldData_sub_le_elemCapRate,
+    @ElementaryWiring3D.norm_sub_le_rate_of_caps_elem,
+    @ElementaryWiring3D.integral_weighted_fourier_sub_le_full3D_elementary,
+    @ElementaryWiring3D.integral_weighted_fourier_sub_le_caps3D_elementary,
+    @ElementaryWiring3D.sobolevLogStabilityBound_full3D_elementary,
+    @ElementaryWiring3D.sobolevLogStabilityBound_caps3D_elementary,
+    @ElementaryWiring3D.norm_capContinueChoiceFree_sub_le_elementary,
+    @ElementaryWiring3D.tendsto_elemCapContinueRate3D,
+    @ElementaryWiring3D.norm_noisyCapRecon_sub_fourier_le_elemThreshold,
+    @ElementaryWiring3D.physical_diffraction_tomography_3D_closed_form,
+    @ElementaryMandacheAndRecon.fwdConst_le_elem,
+    @ElementaryMandacheAndRecon.norm_ffData_sub_le_elemFwd,
+    @ElementaryMandacheAndRecon.integral_norm_sq_elemRecon2D_sub_le,
+    @ElementaryMandacheAndRecon.integral_norm_sq_elemRecon2DArcs_sub_le,
+    @ElementaryMandacheAndRecon.mandache2D_log_lower_bound_elementary,
+    @ElementaryMandacheAndRecon.mandache2D_arcs_log_lower_bound_elementary,
+    @ElementaryMandacheAndRecon.logType_sharp2D_full_elementary,
+    @ElementaryMandacheAndRecon.logType_sharp2D_arcs_full_elementary,
+    @ElementaryMandacheAndRecon.norm_iteratedFDeriv_elemPolyBump3D_le,
+    @ElementaryMandacheAndRecon.nonlinear_mandache_log_lower_bound_3D_closed_form,
+    @ElementaryMandacheAndRecon.nonlinear_no_holder_from_directions_3D_closed_form,
+    @ElementaryMandacheAndRecon.nonlinear_no_holder_reconstruction_3D_closed_form⟩
 
 /--
 info: 'MathlibExtTest.Analysis.Scattering.DiffractionTomographyCapstoneSuite.capstoneSuite' depends on axioms: [propext,
@@ -462,6 +513,30 @@ example : True := by
   have _h115 := @FaddeevCGOInversion3D.cgoFrame_inner_zero
   have _h116 := @FaddeevCGOInversion3D.cgoFrame_inner_one
   have _h117 := @FaddeevCGOInversion3D.cgoFrame_inner_two
+  have _h118 := @ElementaryWiring3D.elemNoiseThreshold3D_le_explicit
+  have _h119 := @ElementaryWiring3D.norm_sub_le_rate_of_noisy_farField_elemThreshold
+  have _h120 := @ElementaryWiring3D.norm_farFieldData_sub_le_elemCapRate
+  have _h121 := @ElementaryWiring3D.norm_sub_le_rate_of_caps_elem
+  have _h122 := @ElementaryWiring3D.integral_weighted_fourier_sub_le_full3D_elementary
+  have _h123 := @ElementaryWiring3D.integral_weighted_fourier_sub_le_caps3D_elementary
+  have _h124 := @ElementaryWiring3D.sobolevLogStabilityBound_full3D_elementary
+  have _h125 := @ElementaryWiring3D.sobolevLogStabilityBound_caps3D_elementary
+  have _h126 := @ElementaryWiring3D.norm_capContinueChoiceFree_sub_le_elementary
+  have _h127 := @ElementaryWiring3D.tendsto_elemCapContinueRate3D
+  have _h128 := @ElementaryWiring3D.norm_noisyCapRecon_sub_fourier_le_elemThreshold
+  have _h129 := @ElementaryWiring3D.physical_diffraction_tomography_3D_closed_form
+  have _h130 := @ElementaryMandacheAndRecon.fwdConst_le_elem
+  have _h131 := @ElementaryMandacheAndRecon.norm_ffData_sub_le_elemFwd
+  have _h132 := @ElementaryMandacheAndRecon.integral_norm_sq_elemRecon2D_sub_le
+  have _h133 := @ElementaryMandacheAndRecon.integral_norm_sq_elemRecon2DArcs_sub_le
+  have _h134 := @ElementaryMandacheAndRecon.mandache2D_log_lower_bound_elementary
+  have _h135 := @ElementaryMandacheAndRecon.mandache2D_arcs_log_lower_bound_elementary
+  have _h136 := @ElementaryMandacheAndRecon.logType_sharp2D_full_elementary
+  have _h137 := @ElementaryMandacheAndRecon.logType_sharp2D_arcs_full_elementary
+  have _h138 := @ElementaryMandacheAndRecon.norm_iteratedFDeriv_elemPolyBump3D_le
+  have _h139 := @ElementaryMandacheAndRecon.nonlinear_mandache_log_lower_bound_3D_closed_form
+  have _h140 := @ElementaryMandacheAndRecon.nonlinear_no_holder_from_directions_3D_closed_form
+  have _h141 := @ElementaryMandacheAndRecon.nonlinear_no_holder_reconstruction_3D_closed_form
   trivial
 
 /-! ### Control: the probe fires on the deprecated `hnorm` master theorem -/
