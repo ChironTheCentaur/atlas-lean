@@ -1,0 +1,120 @@
+2026-12-18T14:57:28Z KEEPALIVE launching run7.sh
+2026-12-18T14:58:21Z RUN start pid=65765 head=c4c90d92e77d2727836d10b7ec6b0d6c1595e1ee dirty=0
+2026-12-18T14:58:21Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Data start
+2026-12-18T15:02:03Z KEEPALIVE launching run7.sh
+2026-12-18T15:02:47Z RUN start pid=66302 head=c4c90d92e77d2727836d10b7ec6b0d6c1595e1ee dirty=0
+2026-12-18T15:02:47Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Data start
+2026-12-18T15:24:53Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Data exit=0 seconds=1326
+2026-12-18T15:24:54Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd00 start
+2026-12-18T15:25:17Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd01 start
+2026-12-18T15:25:41Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd02 start
+2026-12-18T15:26:01Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd03 start
+2026-12-18T15:26:24Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd04 start
+2026-12-18T15:26:44Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd05 start
+2026-12-18T17:13:25Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd04 exit=0 seconds=6421
+2026-12-18T17:13:29Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd06 start
+2026-12-18T20:12:57Z GATE start, new workers wait while Windows free RAM < 4096 MB
+2026-12-18T21:39:05Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd00 exit=0 seconds=22451
+2026-12-18T21:39:13Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd07 start
+2026-12-19T00:11:01Z GATE HOLD free=2849 MB
+2026-12-19T00:19:13Z GATE RELEASE free=4462 MB
+2026-12-19T03:13:47Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd01 exit=0 seconds=42510
+2026-12-19T03:13:51Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd08 start
+2026-12-19T04:09:50Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd03 exit=0 seconds=45829
+2026-12-19T04:09:54Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd09 start
+2026-12-19T05:42:28Z GATE HOLD free=4071 MB
+2026-12-19T05:42:42Z GATE RELEASE free=4260 MB
+2026-12-19T05:46:47Z GATE HOLD free=3802 MB
+2026-12-19T05:47:18Z GATE RELEASE free=4154 MB
+2026-12-19T05:52:54Z GATE HOLD free=4054 MB
+2026-12-19T05:53:11Z GATE RELEASE free=4117 MB
+2026-12-19T05:54:27Z GATE HOLD free=4026 MB
+2026-12-19T07:27:57Z GATE RELEASE free=4158 MB
+2026-12-19T07:28:11Z GATE HOLD free=4058 MB
+2026-12-19T07:29:13Z GATE RELEASE free=4264 MB
+2026-12-19T07:29:27Z GATE HOLD free=3833 MB
+2026-12-19T07:35:23Z GATE RELEASE free=4203 MB
+2026-12-19T07:36:39Z GATE HOLD free=3952 MB
+2026-12-19T08:39:18Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd02 exit=0 seconds=62017
+2026-12-19T08:39:29Z GATE RELEASE free=4713 MB
+2026-12-19T08:39:29Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd10 start
+2026-12-19T09:15:15Z GATE HOLD free=4077 MB
+2026-12-19T09:15:29Z GATE RELEASE free=4323 MB
+2026-12-19T09:25:44Z GATE HOLD free=4058 MB
+2026-12-19T09:25:58Z GATE RELEASE free=4140 MB
+2026-12-19T09:27:45Z GATE HOLD free=4026 MB
+2026-12-19T16:46:57Z GATE RELEASE free=6920 MB
+2026-12-19T21:56:59Z GATE HOLD free=3686 MB
+2026-12-19T22:03:24Z GATE RELEASE free=5329 MB
+2026-12-19T22:37:56Z GATE HOLD free=3516 MB
+2026-12-19T22:38:10Z GATE RELEASE free=4972 MB
+2026-12-19T22:38:20Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd09 exit=0 seconds=66506
+2026-12-19T22:38:33Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd11 start
+2026-12-19T23:25:27Z GATE HOLD free=4077 MB
+2026-12-19T23:25:45Z GATE RELEASE free=4110 MB
+2026-12-19T23:26:16Z GATE HOLD free=4094 MB
+2026-12-19T23:58:11Z GATE RELEASE free=5190 MB
+2026-12-20T00:41:53Z GATE HOLD free=3623 MB
+2026-12-20T00:46:44Z GATE RELEASE free=4787 MB
+2026-12-20T01:05:53Z GATE HOLD free=4081 MB
+2026-12-20T01:07:26Z GATE RELEASE free=4109 MB
+2026-12-20T01:07:58Z GATE HOLD free=4007 MB
+2026-12-20T01:40:49Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd07 exit=0 seconds=100896
+2026-12-20T01:40:53Z GATE RELEASE free=4560 MB
+2026-12-20T01:40:53Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd12 start
+2026-12-20T01:48:15Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd08 exit=0 seconds=81264
+2026-12-20T01:48:16Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd13 start
+2026-12-20T03:03:26Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd06 exit=0 seconds=121797
+2026-12-20T03:03:31Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd14 start
+2026-12-20T05:02:00Z GATE ended, scheduler resumed
+2026-12-20T05:02:02Z GATE start, new workers wait while Windows free RAM < 4096 MB or VM claims are pending
+2026-12-20T05:02:02Z GATE HOLD VM claims
+2026-12-20T05:11:19Z FETCH MathlibExt.Geometry.Spherical.BachocVallentinTammes7TwoR installed from the VM, lake accepts it
+2026-12-20T05:22:28Z FETCH MathlibExt.Geometry.Spherical.BachocVallentinTammes7Blk1 installed from the VM, lake accepts it
+2026-12-20T05:22:31Z FETCH MathlibExt.Geometry.Spherical.BachocVallentinTammes7Blk2 installed from the VM, lake accepts it
+2026-12-20T05:22:33Z FETCH MathlibExt.Geometry.Spherical.BachocVallentinTammes7Tri installed from the VM, lake accepts it
+2026-12-20T05:22:35Z FETCH MathlibExt.Geometry.Spherical.BachocVallentinTammes7TwoP0 installed from the VM, lake accepts it
+2026-12-20T05:22:37Z FETCH MathlibExt.Geometry.Spherical.BachocVallentinTammes7TwoP1 installed from the VM, lake accepts it
+2026-12-20T05:22:40Z FETCH MathlibExt.Geometry.Spherical.BachocVallentinTammes7TwoP2 installed from the VM, lake accepts it
+2026-12-20T05:22:42Z FETCH MathlibExt.Geometry.Spherical.BachocVallentinTammes7TwoF installed from the VM, lake accepts it
+2026-12-20T07:01:24Z FETCH MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd17 installed from the VM, lake accepts it
+2026-12-20T08:11:20Z FETCH MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd16 installed from the VM, lake accepts it
+2026-12-20T08:40:33Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd05 exit=0 seconds=148429
+2026-12-20T11:14:51Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd10 exit=0 seconds=95722
+2026-12-20T11:29:16Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd12 exit=0 seconds=35303
+2026-12-20T12:41:37Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd11 exit=0 seconds=50584
+2026-12-20T13:21:19Z FETCH MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd15 installed from the VM, lake accepts it
+2026-12-20T13:21:26Z GATE RELEASE free=24646 MB
+2026-12-20T13:21:26Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd15 start
+2026-12-20T13:21:28Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd15 exit=0 seconds=2
+2026-12-20T13:21:50Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd16 start
+2026-12-20T13:21:52Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd16 exit=0 seconds=2
+2026-12-20T13:22:10Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd17 start
+2026-12-20T13:22:12Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd17 exit=0 seconds=2
+2026-12-20T13:22:33Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Blk1 start
+2026-12-20T13:22:35Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Blk1 exit=0 seconds=2
+2026-12-20T13:22:57Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Blk2 start
+2026-12-20T13:22:59Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Blk2 exit=0 seconds=2
+2026-12-20T13:23:17Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Tri start
+2026-12-20T13:23:19Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Tri exit=0 seconds=2
+2026-12-20T13:23:40Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7TwoR start
+2026-12-20T13:23:42Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7TwoR exit=0 seconds=2
+2026-12-20T16:13:34Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd13 exit=0 seconds=51918
+2026-12-20T22:00:32Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7Psd14 exit=0 seconds=68221
+2026-12-20T22:00:32Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7TwoP0 start
+2026-12-20T22:00:49Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7TwoP0 exit=0 seconds=17
+2026-12-20T22:00:49Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7TwoP1 start
+2026-12-20T22:00:51Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7TwoP1 exit=0 seconds=2
+2026-12-20T22:00:51Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7TwoP2 start
+2026-12-20T22:00:53Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7TwoP2 exit=0 seconds=2
+2026-12-20T22:00:53Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7TwoF start
+2026-12-20T22:00:55Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7TwoF exit=0 seconds=2
+2026-12-20T22:00:55Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7 start
+2026-12-20T22:03:15Z MathlibExt.Geometry.Spherical.BachocVallentinTammes7 exit=0 seconds=140
+2026-12-20T22:03:15Z MathlibExt.Geometry.Spherical.TammesSmall start
+2026-12-20T22:14:47Z MathlibExt.Geometry.Spherical.TammesSmall exit=0 seconds=692
+2026-12-20T22:17:00Z AXIOMS lean-exit=0
+'MathlibExt.Geometry.BachocVallentin.tammes7' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-20T22:17:00Z AXIOMS verdict=STANDARD_ONLY
+2026-12-20T22:17:00Z ALLDONE
+2026-12-20T22:17:10Z GATE ended, scheduler resumed
