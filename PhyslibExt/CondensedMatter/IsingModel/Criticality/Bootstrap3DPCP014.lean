@@ -1,0 +1,49 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Ev0
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Ev1
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Ev2
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Ev3
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Ev4
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Ev5
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Ev6
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Ev7
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Ev8
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Ev9
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Ev10
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Ev11
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Ev12
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Ev13
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Ev14
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Ev15
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Ev16
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od0
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od1
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od2
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od3
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od4
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od5
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od6
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od7
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od8
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od9
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od10
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od11
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od12
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od13
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od14
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od15
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od16
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od17
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od18
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP014Od19
+
+/-!
+# Parent Continuum segments for `[103/200,517/1000]x[129/100,13/10]`
+-/

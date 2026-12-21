@@ -1,0 +1,623 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DParentContinuumCert
+import all PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM7A26bbaaCore
+
+/-!
+# Tile-level gap boxes for `m7a_26bbaa` (windows the parent `pcp008` could not cover)
+-/
+
+@[expose] public section
+
+namespace StatMech
+namespace Ising
+namespace Criticality
+namespace Bootstrap3D
+
+open Bootstrap
+
+
+private theorem m7a_26bbaa_gEvenSeg (ℓ : ℕ) (aN : ℤ) (aD : ℕ) (haD : 0 < aD) (bN : ℤ) (bD : ℕ)
+    (hbD : 0 < bD) (boxes : List EvenFastBox) (hne : boxes.isEmpty = false)
+    (h : checkEvenSegFast s35_scale 11 s35_sqrt2I m7a_26bbaa_m11 m7a_26bbaa_m12 m7a_26bbaa_m22
+      m7a_26bbaa_m11Col m7a_26bbaa_m12Col m7a_26bbaa_m22Col
+      m7a_26bbaa_hsI m7a_26bbaa_hσI m7a_26bbaa_heI
+      ℓ 48 1 bN bD aN aD boxes = true) :
+    OnRect 4114 4117 9940 9950 8000
+      (EvenSegSem 11 (by decide) 10000000000000000000000000 m7a_26bbaa_alpha
+        48 1 ℓ aN aD bN bD) :=
+  evenSegOn_of_check_list (by decide) (by decide) s35_sqrt2I_mem (by decide) m7a_26bbaa_alpha
+    e11s35_eqTableW e11s35_eqTableW_encloses
+    m7a_26bbaa_m11 m7a_26bbaa_m12 m7a_26bbaa_m22
+    m7a_26bbaa_m11Col m7a_26bbaa_m12Col m7a_26bbaa_m22Col
+    (by decide) (by decide) (by decide) m7a_26bbaa_mat_ok
+    m7a_26bbaa_m11Col_ok m7a_26bbaa_m12Col_ok m7a_26bbaa_m22Col_ok
+    (by decide) (by decide) ℓ aN aD haD bN bD hbD boxes hne h
+
+private theorem m7a_26bbaa_gOddSeg (ℓ : ℕ) (aN : ℤ) (aD : ℕ) (haD : 0 < aD) (bN : ℤ) (bD : ℕ)
+    (hbD : 0 < bD) (boxes : List OddFastBox) (hne : boxes.isEmpty = false)
+    (h : checkOddSegFast s35_scale 11 s35_sqrt2I m7a_26bbaa_pPos m7a_26bbaa_pNeg
+      m7a_26bbaa_pPosCol m7a_26bbaa_pNegCol
+      4114 4117 9940 9950 8000 ℓ 48 1 bN bD aN aD boxes = true) :
+    OnRect 4114 4117 9940 9950 8000
+      (OddSegSem 11 (by decide) 10000000000000000000000000 m7a_26bbaa_alpha
+        48 1 ℓ aN aD bN bD) := by
+  have hδ0M : m7a_26bbaa_δ0I.Mem s35_scale
+      (((9940 + 9950 - (4114 + 4117) : ℤ) : ℝ) / ((2 * 8000 : ℕ) : ℝ)) :=
+    SInterval.mem_ofRat (by decide) _ (by decide)
+  have hhδM : m7a_26bbaa_hδI.Mem s35_scale
+      (((9950 - 9940 + (4117 - 4114) : ℤ) : ℝ) / ((2 * 8000 : ℕ) : ℝ)) :=
+    SInterval.mem_ofRat (by decide) _ (by decide)
+  have hpmT := checkPmTableC3_encloses (by decide) hδ0M hhδM e11s35_radTaylor_encloses
+    m7a_26bbaa_pmT_ok
+  have hst := checkStripC3_encloses (by decide) hδ0M hhδM e11s35_radTaylor_encloses
+    m7a_26bbaa_strip_ok
+  have hddT := checkDdTableC3_encloses (by decide) hδ0M hhδM hst m7a_26bbaa_ddT_ok
+  have hrpT := checkRpTableC3_encloses (by decide) hδ0M hhδM hddT m7a_26bbaa_rpT_ok
+  exact oddSegOn_of_check_list (by decide) (by decide) s35_sqrt2I_mem (by decide) m7a_26bbaa_alpha
+    (by decide) (by decide) (by decide) hpmT hrpT m7a_26bbaa_psi_ok
+    m7a_26bbaa_pPosCol_ok m7a_26bbaa_pNegCol_ok
+    (by decide) ℓ aN aD haD bN bD hbD boxes hne h
+private theorem m7a_26bbaa_od0_g0_0 :
+    m7a_26bbaa_odBoxOk 0
+      ⟨96, 97, 32, 45, 11, 1, false⟩ = true := by
+  decide +kernel
+private def m7a_26bbaa_od0_g0_boxes : List OddFastBox :=
+  [⟨96, 97, 32, 45, 11, 1, false⟩]
+private theorem m7a_26bbaa_od0_g0_ok :
+    checkOddSegFast s35_scale 11 s35_sqrt2I
+      m7a_26bbaa_pPos m7a_26bbaa_pNeg m7a_26bbaa_pPosCol m7a_26bbaa_pNegCol
+      4114 4117 9940 9950 8000 0 48 1 97 32 96 32 m7a_26bbaa_od0_g0_boxes = true :=
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od0_g0_0 <|
+  checkOddSegFast_nil (by decide)
+
+private theorem m7a_26bbaa_od0_g0 :
+    OnRect 4114 4117 9940 9950 8000
+      (OddSegSem 11 (by decide) 10000000000000000000000000 m7a_26bbaa_alpha 48 1 0
+        96 32 97 32) :=
+  m7a_26bbaa_gOddSeg 0 96 32 (by decide) 97 32 (by decide)
+    m7a_26bbaa_od0_g0_boxes rfl m7a_26bbaa_od0_g0_ok
+
+private theorem m7a_26bbaa_od1_g0_0 :
+    m7a_26bbaa_odBoxOk 1
+      ⟨128, 131, 64, 46, 14, 4, true⟩ = true := by
+  decide +kernel
+private def m7a_26bbaa_od1_g0_boxes : List OddFastBox :=
+  [⟨128, 131, 64, 46, 14, 4, true⟩]
+private theorem m7a_26bbaa_od1_g0_ok :
+    checkOddSegFast s35_scale 11 s35_sqrt2I
+      m7a_26bbaa_pPos m7a_26bbaa_pNeg m7a_26bbaa_pPosCol m7a_26bbaa_pNegCol
+      4114 4117 9940 9950 8000 1 48 1 131 64 128 64 m7a_26bbaa_od1_g0_boxes = true :=
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od1_g0_0 <|
+  checkOddSegFast_nil (by decide)
+
+private theorem m7a_26bbaa_od1_g0 :
+    OnRect 4114 4117 9940 9950 8000
+      (OddSegSem 11 (by decide) 10000000000000000000000000 m7a_26bbaa_alpha 48 1 1
+        128 64 131 64) :=
+  m7a_26bbaa_gOddSeg 1 128 64 (by decide) 131 64 (by decide)
+    m7a_26bbaa_od1_g0_boxes rfl m7a_26bbaa_od1_g0_ok
+
+private theorem m7a_26bbaa_od2_g0_0 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3329, 3361, 1024, 45, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_1 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3361, 3393, 1024, 45, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_2 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3393, 3425, 1024, 45, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_3 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3425, 3457, 1024, 45, 15, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_4 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3457, 3473, 1024, 45, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_5 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3473, 3489, 1024, 45, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_6 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3489, 3505, 1024, 45, 14, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_7 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3505, 3521, 1024, 45, 15, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_8 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3521, 3537, 1024, 45, 15, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_9 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3537, 3553, 1024, 45, 16, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_10 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3553, 3569, 1024, 45, 15, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_11 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3569, 3585, 1024, 45, 15, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_12 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3585, 3593, 1024, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_13 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3593, 3601, 1024, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_14 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3601, 3609, 1024, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_15 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3609, 3625, 1024, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_16 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3625, 3641, 1024, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_17 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3641, 3657, 1024, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_18 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3657, 3673, 1024, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_19 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3673, 3689, 1024, 45, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_20 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3689, 3705, 1024, 45, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_21 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3705, 3721, 1024, 45, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_22 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3721, 3737, 1024, 45, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_23 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3737, 3769, 1024, 45, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_24 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3769, 3801, 1024, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_25 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3801, 3833, 1024, 45, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_26 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3833, 3865, 1024, 45, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_27 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3865, 3897, 1024, 45, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_28 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3897, 3929, 1024, 45, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_29 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3929, 3961, 1024, 45, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_30 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3961, 3993, 1024, 45, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_31 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨3993, 4025, 1024, 45, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_32 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4025, 4057, 1024, 45, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_33 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4057, 4089, 1024, 45, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_34 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4089, 4121, 1024, 45, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_35 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4121, 4153, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_36 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4153, 4185, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_37 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4185, 4217, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_38 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4217, 4249, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_39 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4249, 4281, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_40 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4281, 4313, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_41 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4313, 4345, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_42 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4345, 4377, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_43 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4377, 4409, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_44 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4409, 4441, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_45 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4441, 4473, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_46 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4473, 4505, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_47 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4505, 4537, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_48 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4537, 4569, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_49 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4569, 4601, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_50 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4601, 4633, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_51 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4633, 4665, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_52 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4665, 4697, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_53 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4697, 4729, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_54 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4729, 4761, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_55 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4761, 4793, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_56 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4793, 4825, 1024, 44, 10, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od2_g0_57 :
+    m7a_26bbaa_odBoxOk 2
+      ⟨4825, 4881, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private def m7a_26bbaa_od2_g0_boxes : List OddFastBox :=
+  [⟨3329, 3361, 1024, 45, 12, 1, true⟩, ⟨3361, 3393, 1024, 45, 12, 1, true⟩,
+   ⟨3393, 3425, 1024, 45, 13, 1, true⟩, ⟨3425, 3457, 1024, 45, 15, 1, true⟩,
+   ⟨3457, 3473, 1024, 45, 13, 1, true⟩, ⟨3473, 3489, 1024, 45, 13, 1, true⟩,
+   ⟨3489, 3505, 1024, 45, 14, 1, true⟩, ⟨3505, 3521, 1024, 45, 15, 1, true⟩,
+   ⟨3521, 3537, 1024, 45, 15, 1, true⟩, ⟨3537, 3553, 1024, 45, 16, 1, true⟩,
+   ⟨3553, 3569, 1024, 45, 15, 1, true⟩, ⟨3569, 3585, 1024, 45, 15, 1, true⟩,
+   ⟨3585, 3593, 1024, 45, 13, 1, false⟩, ⟨3593, 3601, 1024, 45, 13, 1, false⟩,
+   ⟨3601, 3609, 1024, 45, 13, 1, false⟩, ⟨3609, 3625, 1024, 45, 15, 1, false⟩,
+   ⟨3625, 3641, 1024, 45, 13, 1, false⟩, ⟨3641, 3657, 1024, 45, 13, 1, false⟩,
+   ⟨3657, 3673, 1024, 45, 13, 1, false⟩, ⟨3673, 3689, 1024, 45, 12, 1, false⟩,
+   ⟨3689, 3705, 1024, 45, 12, 1, false⟩, ⟨3705, 3721, 1024, 45, 12, 1, false⟩,
+   ⟨3721, 3737, 1024, 45, 12, 1, false⟩, ⟨3737, 3769, 1024, 45, 14, 1, false⟩,
+   ⟨3769, 3801, 1024, 45, 13, 1, false⟩, ⟨3801, 3833, 1024, 45, 12, 1, false⟩,
+   ⟨3833, 3865, 1024, 45, 12, 1, false⟩, ⟨3865, 3897, 1024, 45, 12, 1, false⟩,
+   ⟨3897, 3929, 1024, 45, 11, 1, false⟩, ⟨3929, 3961, 1024, 45, 11, 1, false⟩,
+   ⟨3961, 3993, 1024, 45, 11, 1, false⟩, ⟨3993, 4025, 1024, 45, 11, 1, false⟩,
+   ⟨4025, 4057, 1024, 45, 11, 1, false⟩, ⟨4057, 4089, 1024, 45, 11, 1, false⟩,
+   ⟨4089, 4121, 1024, 45, 11, 1, false⟩, ⟨4121, 4153, 1024, 44, 11, 1, false⟩,
+   ⟨4153, 4185, 1024, 44, 11, 1, false⟩, ⟨4185, 4217, 1024, 44, 11, 1, false⟩,
+   ⟨4217, 4249, 1024, 44, 11, 1, false⟩, ⟨4249, 4281, 1024, 44, 11, 1, false⟩,
+   ⟨4281, 4313, 1024, 44, 11, 1, false⟩, ⟨4313, 4345, 1024, 44, 11, 1, false⟩,
+   ⟨4345, 4377, 1024, 44, 11, 1, false⟩, ⟨4377, 4409, 1024, 44, 11, 1, false⟩,
+   ⟨4409, 4441, 1024, 44, 11, 1, false⟩, ⟨4441, 4473, 1024, 44, 11, 1, false⟩,
+   ⟨4473, 4505, 1024, 44, 11, 1, false⟩, ⟨4505, 4537, 1024, 44, 11, 1, false⟩,
+   ⟨4537, 4569, 1024, 44, 11, 1, false⟩, ⟨4569, 4601, 1024, 44, 11, 1, false⟩,
+   ⟨4601, 4633, 1024, 44, 11, 1, false⟩, ⟨4633, 4665, 1024, 44, 11, 1, false⟩,
+   ⟨4665, 4697, 1024, 44, 11, 1, false⟩, ⟨4697, 4729, 1024, 44, 11, 1, false⟩,
+   ⟨4729, 4761, 1024, 44, 11, 1, false⟩, ⟨4761, 4793, 1024, 44, 11, 1, false⟩,
+   ⟨4793, 4825, 1024, 44, 10, 1, false⟩, ⟨4825, 4881, 1024, 44, 11, 1, false⟩]
+private theorem m7a_26bbaa_od2_g0_ok :
+    checkOddSegFast s35_scale 11 s35_sqrt2I
+      m7a_26bbaa_pPos m7a_26bbaa_pNeg m7a_26bbaa_pPosCol m7a_26bbaa_pNegCol
+      4114 4117 9940 9950 8000 2 48 1 4881 1024 3329 1024 m7a_26bbaa_od2_g0_boxes = true :=
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_0 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_1 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_2 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_3 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_4 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_5 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_6 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_7 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_8 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_9 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_10 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_11 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_12 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_13 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_14 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_15 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_16 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_17 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_18 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_19 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_20 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_21 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_22 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_23 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_24 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_25 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_26 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_27 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_28 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_29 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_30 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_31 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_32 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_33 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_34 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_35 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_36 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_37 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_38 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_39 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_40 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_41 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_42 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_43 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_44 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_45 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_46 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_47 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_48 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_49 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_50 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_51 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_52 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_53 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_54 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_55 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_56 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od2_g0_57 <|
+  checkOddSegFast_nil (by decide)
+
+private theorem m7a_26bbaa_od2_g0 :
+    OnRect 4114 4117 9940 9950 8000
+      (OddSegSem 11 (by decide) 10000000000000000000000000 m7a_26bbaa_alpha 48 1 2
+        3329 1024 4881 1024) :=
+  m7a_26bbaa_gOddSeg 2 3329 1024 (by decide) 4881 1024 (by decide)
+    m7a_26bbaa_od2_g0_boxes rfl m7a_26bbaa_od2_g0_ok
+
+private theorem m7a_26bbaa_od3_g0_0 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4293, 4325, 1024, 44, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_1 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4325, 4357, 1024, 44, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_2 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4357, 4389, 1024, 44, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_3 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4389, 4421, 1024, 44, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_4 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4421, 4453, 1024, 44, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_5 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4453, 4485, 1024, 44, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_6 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4485, 4517, 1024, 44, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_7 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4517, 4549, 1024, 44, 14, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_8 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4549, 4581, 1024, 44, 14, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_9 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4581, 4613, 1024, 44, 16, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_10 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4613, 4629, 1024, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_11 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4629, 4645, 1024, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_12 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4645, 4661, 1024, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_13 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4661, 4677, 1024, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_14 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4677, 4693, 1024, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_15 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4693, 4709, 1024, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_16 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4709, 4725, 1024, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_17 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4725, 4741, 1024, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_18 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4741, 4757, 1024, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_19 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4757, 4773, 1024, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_20 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4773, 4789, 1024, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_21 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4789, 4805, 1024, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_22 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4805, 4837, 1024, 44, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_23 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4837, 4869, 1024, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_24 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4869, 4901, 1024, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_25 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4901, 4933, 1024, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_26 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4933, 4965, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_27 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4965, 4997, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_28 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨4997, 5029, 1024, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7a_26bbaa_od3_g0_29 :
+    m7a_26bbaa_odBoxOk 3
+      ⟨5029, 5077, 1024, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private def m7a_26bbaa_od3_g0_boxes : List OddFastBox :=
+  [⟨4293, 4325, 1024, 44, 12, 1, true⟩, ⟨4325, 4357, 1024, 44, 12, 1, true⟩,
+   ⟨4357, 4389, 1024, 44, 12, 1, true⟩, ⟨4389, 4421, 1024, 44, 12, 1, true⟩,
+   ⟨4421, 4453, 1024, 44, 12, 1, true⟩, ⟨4453, 4485, 1024, 44, 13, 1, true⟩,
+   ⟨4485, 4517, 1024, 44, 13, 1, true⟩, ⟨4517, 4549, 1024, 44, 14, 1, true⟩,
+   ⟨4549, 4581, 1024, 44, 14, 1, true⟩, ⟨4581, 4613, 1024, 44, 16, 1, true⟩,
+   ⟨4613, 4629, 1024, 44, 13, 1, false⟩, ⟨4629, 4645, 1024, 44, 13, 1, false⟩,
+   ⟨4645, 4661, 1024, 44, 13, 1, false⟩, ⟨4661, 4677, 1024, 44, 13, 1, false⟩,
+   ⟨4677, 4693, 1024, 44, 13, 1, false⟩, ⟨4693, 4709, 1024, 44, 12, 1, false⟩,
+   ⟨4709, 4725, 1024, 44, 12, 1, false⟩, ⟨4725, 4741, 1024, 44, 12, 1, false⟩,
+   ⟨4741, 4757, 1024, 44, 12, 1, false⟩, ⟨4757, 4773, 1024, 44, 12, 1, false⟩,
+   ⟨4773, 4789, 1024, 44, 12, 1, false⟩, ⟨4789, 4805, 1024, 44, 12, 1, false⟩,
+   ⟨4805, 4837, 1024, 44, 14, 1, false⟩, ⟨4837, 4869, 1024, 44, 12, 1, false⟩,
+   ⟨4869, 4901, 1024, 44, 12, 1, false⟩, ⟨4901, 4933, 1024, 44, 12, 1, false⟩,
+   ⟨4933, 4965, 1024, 44, 11, 1, false⟩, ⟨4965, 4997, 1024, 44, 11, 1, false⟩,
+   ⟨4997, 5029, 1024, 44, 11, 1, false⟩, ⟨5029, 5077, 1024, 44, 12, 1, false⟩]
+private theorem m7a_26bbaa_od3_g0_ok :
+    checkOddSegFast s35_scale 11 s35_sqrt2I
+      m7a_26bbaa_pPos m7a_26bbaa_pNeg m7a_26bbaa_pPosCol m7a_26bbaa_pNegCol
+      4114 4117 9940 9950 8000 3 48 1 5077 1024 4293 1024 m7a_26bbaa_od3_g0_boxes = true :=
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_0 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_1 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_2 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_3 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_4 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_5 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_6 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_7 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_8 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_9 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_10 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_11 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_12 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_13 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_14 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_15 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_16 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_17 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_18 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_19 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_20 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_21 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_22 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_23 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_24 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_25 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_26 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_27 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_28 <|
+  checkOddSegFast_cons (by decide) (by decide) m7a_26bbaa_od3_g0_29 <|
+  checkOddSegFast_nil (by decide)
+
+private theorem m7a_26bbaa_od3_g0 :
+    OnRect 4114 4117 9940 9950 8000
+      (OddSegSem 11 (by decide) 10000000000000000000000000 m7a_26bbaa_alpha 48 1 3
+        4293 1024 5077 1024) :=
+  m7a_26bbaa_gOddSeg 3 4293 1024 (by decide) 5077 1024 (by decide)
+    m7a_26bbaa_od3_g0_boxes rfl m7a_26bbaa_od3_g0_ok
+
+
+end Bootstrap3D
+end Criticality
+end Ising
+end StatMech

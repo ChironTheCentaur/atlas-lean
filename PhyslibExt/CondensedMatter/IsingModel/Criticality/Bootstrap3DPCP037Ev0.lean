@@ -1,0 +1,1128 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP037Core
+
+/-!
+# Parent Even Continuum Chunk 0 for `[517/1000,324/625]x[1311/1000,33/25]`
+-/
+
+@[expose] public section
+
+namespace StatMech
+namespace Ising
+namespace Criticality
+namespace Bootstrap3D
+
+open Bootstrap
+
+theorem pcp037_ev0_s0_0 :
+    pcp037_evBoxOk 0
+      ⟨193, 195, 64, 23, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_1 :
+    pcp037_evBoxOk 0
+      ⟨195, 199, 64, 23, 7, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_2 :
+    pcp037_evBoxOk 0
+      ⟨199, 203, 64, 23, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_3 :
+    pcp037_evBoxOk 0
+      ⟨203, 207, 64, 23, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_4 :
+    pcp037_evBoxOk 0
+      ⟨207, 211, 64, 23, 7, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_5 :
+    pcp037_evBoxOk 0
+      ⟨211, 213, 64, 23, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_6 :
+    pcp037_evBoxOk 0
+      ⟨213, 215, 64, 23, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_7 :
+    pcp037_evBoxOk 0
+      ⟨215, 217, 64, 23, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_8 :
+    pcp037_evBoxOk 0
+      ⟨217, 219, 64, 23, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_9 :
+    pcp037_evBoxOk 0
+      ⟨219, 221, 64, 23, 7, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_10 :
+    pcp037_evBoxOk 0
+      ⟨221, 223, 64, 23, 8, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_11 :
+    pcp037_evBoxOk 0
+      ⟨223, 224, 64, 23, 7, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_12 :
+    pcp037_evBoxOk 0
+      ⟨224, 225, 64, 23, 7, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_13 :
+    pcp037_evBoxOk 0
+      ⟨225, 226, 64, 23, 7, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_14 :
+    pcp037_evBoxOk 0
+      ⟨226, 227, 64, 23, 7, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_15 :
+    pcp037_evBoxOk 0
+      ⟨227, 228, 64, 23, 7, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_16 :
+    pcp037_evBoxOk 0
+      ⟨228, 229, 64, 23, 7, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_17 :
+    pcp037_evBoxOk 0
+      ⟨229, 230, 64, 23, 7, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_18 :
+    pcp037_evBoxOk 0
+      ⟨230, 231, 64, 23, 7, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_19 :
+    pcp037_evBoxOk 0
+      ⟨231, 232, 64, 23, 7, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_20 :
+    pcp037_evBoxOk 0
+      ⟨232, 233, 64, 23, 7, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_21 :
+    pcp037_evBoxOk 0
+      ⟨233, 235, 64, 23, 7, 2⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_22 :
+    pcp037_evBoxOk 0
+      ⟨235, 237, 64, 23, 7, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_23 :
+    pcp037_evBoxOk 0
+      ⟨237, 239, 64, 23, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_24 :
+    pcp037_evBoxOk 0
+      ⟨239, 241, 64, 23, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_25 :
+    pcp037_evBoxOk 0
+      ⟨241, 243, 64, 23, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_26 :
+    pcp037_evBoxOk 0
+      ⟨243, 245, 64, 23, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_27 :
+    pcp037_evBoxOk 0
+      ⟨245, 249, 64, 23, 8, 2⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_28 :
+    pcp037_evBoxOk 0
+      ⟨249, 253, 64, 23, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_29 :
+    pcp037_evBoxOk 0
+      ⟨253, 257, 64, 23, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_30 :
+    pcp037_evBoxOk 0
+      ⟨257, 261, 64, 22, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_31 :
+    pcp037_evBoxOk 0
+      ⟨261, 265, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_32 :
+    pcp037_evBoxOk 0
+      ⟨265, 269, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_33 :
+    pcp037_evBoxOk 0
+      ⟨269, 273, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_34 :
+    pcp037_evBoxOk 0
+      ⟨273, 277, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_35 :
+    pcp037_evBoxOk 0
+      ⟨277, 281, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_36 :
+    pcp037_evBoxOk 0
+      ⟨281, 285, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_37 :
+    pcp037_evBoxOk 0
+      ⟨285, 289, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_38 :
+    pcp037_evBoxOk 0
+      ⟨289, 293, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_39 :
+    pcp037_evBoxOk 0
+      ⟨293, 297, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_40 :
+    pcp037_evBoxOk 0
+      ⟨297, 301, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_41 :
+    pcp037_evBoxOk 0
+      ⟨301, 305, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_42 :
+    pcp037_evBoxOk 0
+      ⟨305, 309, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_43 :
+    pcp037_evBoxOk 0
+      ⟨309, 317, 64, 22, 7, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_44 :
+    pcp037_evBoxOk 0
+      ⟨317, 325, 64, 22, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_45 :
+    pcp037_evBoxOk 0
+      ⟨325, 333, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_46 :
+    pcp037_evBoxOk 0
+      ⟨333, 341, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_47 :
+    pcp037_evBoxOk 0
+      ⟨341, 349, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_48 :
+    pcp037_evBoxOk 0
+      ⟨349, 357, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_49 :
+    pcp037_evBoxOk 0
+      ⟨357, 365, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_50 :
+    pcp037_evBoxOk 0
+      ⟨365, 373, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_51 :
+    pcp037_evBoxOk 0
+      ⟨373, 381, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_52 :
+    pcp037_evBoxOk 0
+      ⟨381, 389, 64, 22, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_53 :
+    pcp037_evBoxOk 0
+      ⟨389, 397, 64, 21, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_54 :
+    pcp037_evBoxOk 0
+      ⟨397, 405, 64, 21, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_55 :
+    pcp037_evBoxOk 0
+      ⟨405, 413, 64, 21, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_56 :
+    pcp037_evBoxOk 0
+      ⟨413, 421, 64, 21, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_57 :
+    pcp037_evBoxOk 0
+      ⟨421, 429, 64, 21, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_58 :
+    pcp037_evBoxOk 0
+      ⟨429, 437, 64, 21, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_59 :
+    pcp037_evBoxOk 0
+      ⟨437, 445, 64, 21, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_60 :
+    pcp037_evBoxOk 0
+      ⟨445, 453, 64, 21, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_61 :
+    pcp037_evBoxOk 0
+      ⟨453, 461, 64, 21, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_62 :
+    pcp037_evBoxOk 0
+      ⟨461, 465, 64, 21, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_63 :
+    pcp037_evBoxOk 0
+      ⟨465, 469, 64, 21, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_64 :
+    pcp037_evBoxOk 0
+      ⟨469, 473, 64, 21, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_65 :
+    pcp037_evBoxOk 0
+      ⟨473, 477, 64, 21, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_66 :
+    pcp037_evBoxOk 0
+      ⟨477, 481, 64, 21, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_67 :
+    pcp037_evBoxOk 0
+      ⟨481, 485, 64, 21, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_68 :
+    pcp037_evBoxOk 0
+      ⟨485, 489, 64, 21, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_69 :
+    pcp037_evBoxOk 0
+      ⟨489, 493, 64, 21, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_70 :
+    pcp037_evBoxOk 0
+      ⟨493, 497, 64, 21, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_71 :
+    pcp037_evBoxOk 0
+      ⟨497, 501, 64, 21, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_72 :
+    pcp037_evBoxOk 0
+      ⟨501, 505, 64, 21, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_73 :
+    pcp037_evBoxOk 0
+      ⟨505, 509, 64, 21, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_74 :
+    pcp037_evBoxOk 0
+      ⟨509, 513, 64, 21, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_75 :
+    pcp037_evBoxOk 0
+      ⟨513, 517, 64, 20, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_76 :
+    pcp037_evBoxOk 0
+      ⟨517, 521, 64, 20, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_77 :
+    pcp037_evBoxOk 0
+      ⟨521, 525, 64, 20, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_78 :
+    pcp037_evBoxOk 0
+      ⟨525, 529, 64, 20, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_79 :
+    pcp037_evBoxOk 0
+      ⟨529, 533, 64, 20, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_80 :
+    pcp037_evBoxOk 0
+      ⟨533, 537, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_81 :
+    pcp037_evBoxOk 0
+      ⟨537, 541, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_82 :
+    pcp037_evBoxOk 0
+      ⟨541, 545, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_83 :
+    pcp037_evBoxOk 0
+      ⟨545, 549, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_84 :
+    pcp037_evBoxOk 0
+      ⟨549, 553, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_85 :
+    pcp037_evBoxOk 0
+      ⟨553, 557, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_86 :
+    pcp037_evBoxOk 0
+      ⟨557, 561, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_87 :
+    pcp037_evBoxOk 0
+      ⟨561, 565, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_88 :
+    pcp037_evBoxOk 0
+      ⟨565, 569, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_89 :
+    pcp037_evBoxOk 0
+      ⟨569, 573, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_90 :
+    pcp037_evBoxOk 0
+      ⟨573, 577, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_91 :
+    pcp037_evBoxOk 0
+      ⟨577, 581, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_92 :
+    pcp037_evBoxOk 0
+      ⟨581, 585, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_93 :
+    pcp037_evBoxOk 0
+      ⟨585, 589, 64, 20, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_94 :
+    pcp037_evBoxOk 0
+      ⟨589, 593, 64, 20, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_95 :
+    pcp037_evBoxOk 0
+      ⟨593, 597, 64, 20, 6, 2⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_96 :
+    pcp037_evBoxOk 0
+      ⟨597, 599, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_97 :
+    pcp037_evBoxOk 0
+      ⟨599, 601, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_98 :
+    pcp037_evBoxOk 0
+      ⟨601, 603, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_99 :
+    pcp037_evBoxOk 0
+      ⟨603, 605, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_100 :
+    pcp037_evBoxOk 0
+      ⟨605, 607, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_101 :
+    pcp037_evBoxOk 0
+      ⟨607, 609, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_102 :
+    pcp037_evBoxOk 0
+      ⟨609, 611, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_103 :
+    pcp037_evBoxOk 0
+      ⟨611, 613, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_104 :
+    pcp037_evBoxOk 0
+      ⟨613, 617, 64, 20, 6, 2⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_105 :
+    pcp037_evBoxOk 0
+      ⟨617, 621, 64, 20, 6, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_106 :
+    pcp037_evBoxOk 0
+      ⟨621, 625, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_107 :
+    pcp037_evBoxOk 0
+      ⟨625, 629, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_108 :
+    pcp037_evBoxOk 0
+      ⟨629, 633, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_109 :
+    pcp037_evBoxOk 0
+      ⟨633, 637, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_110 :
+    pcp037_evBoxOk 0
+      ⟨637, 641, 64, 20, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_111 :
+    pcp037_evBoxOk 0
+      ⟨641, 645, 64, 19, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_112 :
+    pcp037_evBoxOk 0
+      ⟨645, 649, 64, 19, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_113 :
+    pcp037_evBoxOk 0
+      ⟨649, 653, 64, 19, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_114 :
+    pcp037_evBoxOk 0
+      ⟨653, 657, 64, 19, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_115 :
+    pcp037_evBoxOk 0
+      ⟨657, 661, 64, 19, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_116 :
+    pcp037_evBoxOk 0
+      ⟨661, 665, 64, 19, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_117 :
+    pcp037_evBoxOk 0
+      ⟨665, 669, 64, 19, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_118 :
+    pcp037_evBoxOk 0
+      ⟨669, 673, 64, 19, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_119 :
+    pcp037_evBoxOk 0
+      ⟨673, 677, 64, 19, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_120 :
+    pcp037_evBoxOk 0
+      ⟨677, 681, 64, 19, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_121 :
+    pcp037_evBoxOk 0
+      ⟨681, 689, 64, 19, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_122 :
+    pcp037_evBoxOk 0
+      ⟨689, 697, 64, 19, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_123 :
+    pcp037_evBoxOk 0
+      ⟨697, 705, 64, 19, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_124 :
+    pcp037_evBoxOk 0
+      ⟨705, 713, 64, 19, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_125 :
+    pcp037_evBoxOk 0
+      ⟨713, 721, 64, 19, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_126 :
+    pcp037_evBoxOk 0
+      ⟨721, 729, 64, 19, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_127 :
+    pcp037_evBoxOk 0
+      ⟨729, 737, 64, 19, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_128 :
+    pcp037_evBoxOk 0
+      ⟨737, 745, 64, 19, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_129 :
+    pcp037_evBoxOk 0
+      ⟨745, 753, 64, 19, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_130 :
+    pcp037_evBoxOk 0
+      ⟨753, 761, 64, 19, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_131 :
+    pcp037_evBoxOk 0
+      ⟨761, 769, 64, 19, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_132 :
+    pcp037_evBoxOk 0
+      ⟨769, 777, 64, 18, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_133 :
+    pcp037_evBoxOk 0
+      ⟨777, 785, 64, 18, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_134 :
+    pcp037_evBoxOk 0
+      ⟨785, 793, 64, 18, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_135 :
+    pcp037_evBoxOk 0
+      ⟨793, 801, 64, 18, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_136 :
+    pcp037_evBoxOk 0
+      ⟨801, 817, 64, 18, 5, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_137 :
+    pcp037_evBoxOk 0
+      ⟨817, 833, 64, 18, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_138 :
+    pcp037_evBoxOk 0
+      ⟨833, 849, 64, 18, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_139 :
+    pcp037_evBoxOk 0
+      ⟨849, 865, 64, 18, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_140 :
+    pcp037_evBoxOk 0
+      ⟨865, 881, 64, 18, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_141 :
+    pcp037_evBoxOk 0
+      ⟨881, 897, 64, 18, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_142 :
+    pcp037_evBoxOk 0
+      ⟨897, 913, 64, 17, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_143 :
+    pcp037_evBoxOk 0
+      ⟨913, 929, 64, 17, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_144 :
+    pcp037_evBoxOk 0
+      ⟨929, 945, 64, 17, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_145 :
+    pcp037_evBoxOk 0
+      ⟨945, 961, 64, 17, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_146 :
+    pcp037_evBoxOk 0
+      ⟨961, 977, 64, 17, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_147 :
+    pcp037_evBoxOk 0
+      ⟨977, 993, 64, 17, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_148 :
+    pcp037_evBoxOk 0
+      ⟨993, 1009, 64, 17, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_149 :
+    pcp037_evBoxOk 0
+      ⟨1009, 1025, 64, 17, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_150 :
+    pcp037_evBoxOk 0
+      ⟨1025, 1041, 64, 16, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_151 :
+    pcp037_evBoxOk 0
+      ⟨1041, 1057, 64, 16, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_152 :
+    pcp037_evBoxOk 0
+      ⟨1057, 1073, 64, 16, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_153 :
+    pcp037_evBoxOk 0
+      ⟨1073, 1105, 64, 16, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_154 :
+    pcp037_evBoxOk 0
+      ⟨1105, 1137, 64, 16, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_155 :
+    pcp037_evBoxOk 0
+      ⟨1137, 1169, 64, 16, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_156 :
+    pcp037_evBoxOk 0
+      ⟨1169, 1201, 64, 15, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_157 :
+    pcp037_evBoxOk 0
+      ⟨1201, 1233, 64, 15, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_158 :
+    pcp037_evBoxOk 0
+      ⟨1233, 1265, 64, 15, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_159 :
+    pcp037_evBoxOk 0
+      ⟨1265, 1297, 64, 15, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_160 :
+    pcp037_evBoxOk 0
+      ⟨1297, 1329, 64, 14, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_161 :
+    pcp037_evBoxOk 0
+      ⟨1329, 1361, 64, 14, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_162 :
+    pcp037_evBoxOk 0
+      ⟨1361, 1393, 64, 14, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_163 :
+    pcp037_evBoxOk 0
+      ⟨1393, 1425, 64, 14, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_164 :
+    pcp037_evBoxOk 0
+      ⟨1425, 1457, 64, 13, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_165 :
+    pcp037_evBoxOk 0
+      ⟨1457, 1489, 64, 13, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_166 :
+    pcp037_evBoxOk 0
+      ⟨1489, 1521, 64, 13, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_167 :
+    pcp037_evBoxOk 0
+      ⟨1521, 1553, 64, 13, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_168 :
+    pcp037_evBoxOk 0
+      ⟨1553, 1585, 64, 12, 2, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_169 :
+    pcp037_evBoxOk 0
+      ⟨1585, 1617, 64, 12, 2, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_170 :
+    pcp037_evBoxOk 0
+      ⟨1617, 1649, 64, 12, 2, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_171 :
+    pcp037_evBoxOk 0
+      ⟨1649, 1713, 64, 12, 4, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_172 :
+    pcp037_evBoxOk 0
+      ⟨1713, 1777, 64, 11, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_173 :
+    pcp037_evBoxOk 0
+      ⟨1777, 1841, 64, 11, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_174 :
+    pcp037_evBoxOk 0
+      ⟨1841, 1905, 64, 10, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_175 :
+    pcp037_evBoxOk 0
+      ⟨1905, 1969, 64, 10, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_176 :
+    pcp037_evBoxOk 0
+      ⟨1969, 2033, 64, 9, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_177 :
+    pcp037_evBoxOk 0
+      ⟨2033, 2097, 64, 9, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_178 :
+    pcp037_evBoxOk 0
+      ⟨2097, 2161, 64, 8, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_179 :
+    pcp037_evBoxOk 0
+      ⟨2161, 2225, 64, 8, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_180 :
+    pcp037_evBoxOk 0
+      ⟨2225, 2289, 64, 7, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_181 :
+    pcp037_evBoxOk 0
+      ⟨2289, 2353, 64, 7, 3, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_182 :
+    pcp037_evBoxOk 0
+      ⟨2353, 2417, 64, 6, 4, 0⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_183 :
+    pcp037_evBoxOk 0
+      ⟨2417, 2481, 64, 6, 3, 0⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_184 :
+    pcp037_evBoxOk 0
+      ⟨2481, 2545, 64, 5, 3, 0⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_185 :
+    pcp037_evBoxOk 0
+      ⟨2545, 2609, 64, 5, 3, 0⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_186 :
+    pcp037_evBoxOk 0
+      ⟨2609, 2673, 64, 4, 3, 0⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_187 :
+    pcp037_evBoxOk 0
+      ⟨2673, 2737, 64, 4, 3, 0⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_188 :
+    pcp037_evBoxOk 0
+      ⟨2737, 2801, 64, 3, 3, 0⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_189 :
+    pcp037_evBoxOk 0
+      ⟨2801, 2865, 64, 3, 2, 0⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_190 :
+    pcp037_evBoxOk 0
+      ⟨2865, 2993, 64, 2, 2, 1⟩ = true := by
+  decide +kernel
+theorem pcp037_ev0_s0_191 :
+    pcp037_evBoxOk 0
+      ⟨2993, 3072, 64, 1, 1, 0⟩ = true := by
+  decide +kernel
+def pcp037_ev0_s0_boxes_c0 : List EvenFastBox :=
+  [⟨193, 195, 64, 23, 6, 1⟩, ⟨195, 199, 64, 23, 7, 1⟩, ⟨199, 203, 64, 23, 6, 1⟩,
+   ⟨203, 207, 64, 23, 6, 1⟩, ⟨207, 211, 64, 23, 7, 1⟩, ⟨211, 213, 64, 23, 6, 1⟩,
+   ⟨213, 215, 64, 23, 6, 1⟩, ⟨215, 217, 64, 23, 6, 1⟩, ⟨217, 219, 64, 23, 6, 1⟩,
+   ⟨219, 221, 64, 23, 7, 1⟩, ⟨221, 223, 64, 23, 8, 1⟩, ⟨223, 224, 64, 23, 7, 1⟩,
+   ⟨224, 225, 64, 23, 7, 1⟩, ⟨225, 226, 64, 23, 7, 1⟩, ⟨226, 227, 64, 23, 7, 1⟩,
+   ⟨227, 228, 64, 23, 7, 1⟩, ⟨228, 229, 64, 23, 7, 1⟩, ⟨229, 230, 64, 23, 7, 1⟩,
+   ⟨230, 231, 64, 23, 7, 1⟩, ⟨231, 232, 64, 23, 7, 1⟩, ⟨232, 233, 64, 23, 7, 1⟩,
+   ⟨233, 235, 64, 23, 7, 2⟩, ⟨235, 237, 64, 23, 7, 1⟩, ⟨237, 239, 64, 23, 6, 1⟩,
+   ⟨239, 241, 64, 23, 6, 1⟩, ⟨241, 243, 64, 23, 6, 1⟩, ⟨243, 245, 64, 23, 6, 1⟩,
+   ⟨245, 249, 64, 23, 8, 2⟩, ⟨249, 253, 64, 23, 6, 1⟩, ⟨253, 257, 64, 23, 6, 1⟩,
+   ⟨257, 261, 64, 22, 6, 1⟩, ⟨261, 265, 64, 22, 5, 1⟩, ⟨265, 269, 64, 22, 5, 1⟩,
+   ⟨269, 273, 64, 22, 5, 1⟩, ⟨273, 277, 64, 22, 5, 1⟩, ⟨277, 281, 64, 22, 5, 1⟩,
+   ⟨281, 285, 64, 22, 5, 1⟩, ⟨285, 289, 64, 22, 5, 1⟩, ⟨289, 293, 64, 22, 5, 1⟩,
+   ⟨293, 297, 64, 22, 5, 1⟩, ⟨297, 301, 64, 22, 5, 1⟩, ⟨301, 305, 64, 22, 5, 1⟩,
+   ⟨305, 309, 64, 22, 5, 1⟩, ⟨309, 317, 64, 22, 7, 1⟩, ⟨317, 325, 64, 22, 6, 1⟩,
+   ⟨325, 333, 64, 22, 5, 1⟩, ⟨333, 341, 64, 22, 5, 1⟩, ⟨341, 349, 64, 22, 5, 1⟩,
+   ⟨349, 357, 64, 22, 5, 1⟩, ⟨357, 365, 64, 22, 5, 1⟩, ⟨365, 373, 64, 22, 5, 1⟩,
+   ⟨373, 381, 64, 22, 5, 1⟩, ⟨381, 389, 64, 22, 5, 1⟩, ⟨389, 397, 64, 21, 5, 1⟩,
+   ⟨397, 405, 64, 21, 5, 1⟩, ⟨405, 413, 64, 21, 5, 1⟩, ⟨413, 421, 64, 21, 5, 1⟩,
+   ⟨421, 429, 64, 21, 5, 1⟩, ⟨429, 437, 64, 21, 5, 1⟩, ⟨437, 445, 64, 21, 5, 1⟩]
+def pcp037_ev0_s0_boxes_c1 : List EvenFastBox :=
+  [⟨445, 453, 64, 21, 5, 1⟩, ⟨453, 461, 64, 21, 6, 1⟩, ⟨461, 465, 64, 21, 4, 1⟩,
+   ⟨465, 469, 64, 21, 4, 1⟩, ⟨469, 473, 64, 21, 4, 1⟩, ⟨473, 477, 64, 21, 4, 1⟩,
+   ⟨477, 481, 64, 21, 4, 1⟩, ⟨481, 485, 64, 21, 4, 1⟩, ⟨485, 489, 64, 21, 4, 1⟩,
+   ⟨489, 493, 64, 21, 4, 1⟩, ⟨493, 497, 64, 21, 4, 1⟩, ⟨497, 501, 64, 21, 4, 1⟩,
+   ⟨501, 505, 64, 21, 4, 1⟩, ⟨505, 509, 64, 21, 4, 1⟩, ⟨509, 513, 64, 21, 4, 1⟩,
+   ⟨513, 517, 64, 20, 4, 1⟩, ⟨517, 521, 64, 20, 4, 1⟩, ⟨521, 525, 64, 20, 4, 1⟩,
+   ⟨525, 529, 64, 20, 4, 1⟩, ⟨529, 533, 64, 20, 4, 1⟩, ⟨533, 537, 64, 20, 5, 1⟩,
+   ⟨537, 541, 64, 20, 5, 1⟩, ⟨541, 545, 64, 20, 5, 1⟩, ⟨545, 549, 64, 20, 5, 1⟩,
+   ⟨549, 553, 64, 20, 5, 1⟩, ⟨553, 557, 64, 20, 5, 1⟩, ⟨557, 561, 64, 20, 5, 1⟩,
+   ⟨561, 565, 64, 20, 5, 1⟩, ⟨565, 569, 64, 20, 5, 1⟩, ⟨569, 573, 64, 20, 5, 1⟩,
+   ⟨573, 577, 64, 20, 5, 1⟩, ⟨577, 581, 64, 20, 5, 1⟩, ⟨581, 585, 64, 20, 5, 1⟩,
+   ⟨585, 589, 64, 20, 6, 1⟩, ⟨589, 593, 64, 20, 6, 1⟩, ⟨593, 597, 64, 20, 6, 2⟩,
+   ⟨597, 599, 64, 20, 5, 1⟩, ⟨599, 601, 64, 20, 5, 1⟩, ⟨601, 603, 64, 20, 5, 1⟩,
+   ⟨603, 605, 64, 20, 5, 1⟩, ⟨605, 607, 64, 20, 5, 1⟩, ⟨607, 609, 64, 20, 5, 1⟩,
+   ⟨609, 611, 64, 20, 5, 1⟩, ⟨611, 613, 64, 20, 5, 1⟩, ⟨613, 617, 64, 20, 6, 2⟩,
+   ⟨617, 621, 64, 20, 6, 1⟩, ⟨621, 625, 64, 20, 5, 1⟩, ⟨625, 629, 64, 20, 5, 1⟩,
+   ⟨629, 633, 64, 20, 5, 1⟩, ⟨633, 637, 64, 20, 5, 1⟩, ⟨637, 641, 64, 20, 5, 1⟩,
+   ⟨641, 645, 64, 19, 5, 1⟩, ⟨645, 649, 64, 19, 5, 1⟩, ⟨649, 653, 64, 19, 4, 1⟩,
+   ⟨653, 657, 64, 19, 4, 1⟩, ⟨657, 661, 64, 19, 4, 1⟩, ⟨661, 665, 64, 19, 4, 1⟩,
+   ⟨665, 669, 64, 19, 4, 1⟩, ⟨669, 673, 64, 19, 4, 1⟩, ⟨673, 677, 64, 19, 4, 1⟩]
+def pcp037_ev0_s0_boxes_c2 : List EvenFastBox :=
+  [⟨677, 681, 64, 19, 4, 1⟩, ⟨681, 689, 64, 19, 5, 1⟩, ⟨689, 697, 64, 19, 5, 1⟩,
+   ⟨697, 705, 64, 19, 4, 1⟩, ⟨705, 713, 64, 19, 4, 1⟩, ⟨713, 721, 64, 19, 4, 1⟩,
+   ⟨721, 729, 64, 19, 4, 1⟩, ⟨729, 737, 64, 19, 4, 1⟩, ⟨737, 745, 64, 19, 4, 1⟩,
+   ⟨745, 753, 64, 19, 4, 1⟩, ⟨753, 761, 64, 19, 4, 1⟩, ⟨761, 769, 64, 19, 4, 1⟩,
+   ⟨769, 777, 64, 18, 3, 1⟩, ⟨777, 785, 64, 18, 3, 1⟩, ⟨785, 793, 64, 18, 3, 1⟩,
+   ⟨793, 801, 64, 18, 3, 1⟩, ⟨801, 817, 64, 18, 5, 1⟩, ⟨817, 833, 64, 18, 4, 1⟩,
+   ⟨833, 849, 64, 18, 4, 1⟩, ⟨849, 865, 64, 18, 4, 1⟩, ⟨865, 881, 64, 18, 3, 1⟩,
+   ⟨881, 897, 64, 18, 3, 1⟩, ⟨897, 913, 64, 17, 3, 1⟩, ⟨913, 929, 64, 17, 3, 1⟩,
+   ⟨929, 945, 64, 17, 3, 1⟩, ⟨945, 961, 64, 17, 3, 1⟩, ⟨961, 977, 64, 17, 3, 1⟩,
+   ⟨977, 993, 64, 17, 3, 1⟩, ⟨993, 1009, 64, 17, 3, 1⟩, ⟨1009, 1025, 64, 17, 3, 1⟩,
+   ⟨1025, 1041, 64, 16, 3, 1⟩, ⟨1041, 1057, 64, 16, 3, 1⟩, ⟨1057, 1073, 64, 16, 3, 1⟩,
+   ⟨1073, 1105, 64, 16, 4, 1⟩, ⟨1105, 1137, 64, 16, 4, 1⟩, ⟨1137, 1169, 64, 16, 3, 1⟩,
+   ⟨1169, 1201, 64, 15, 3, 1⟩, ⟨1201, 1233, 64, 15, 3, 1⟩, ⟨1233, 1265, 64, 15, 3, 1⟩,
+   ⟨1265, 1297, 64, 15, 3, 1⟩, ⟨1297, 1329, 64, 14, 3, 1⟩, ⟨1329, 1361, 64, 14, 3, 1⟩,
+   ⟨1361, 1393, 64, 14, 3, 1⟩, ⟨1393, 1425, 64, 14, 3, 1⟩, ⟨1425, 1457, 64, 13, 3, 1⟩,
+   ⟨1457, 1489, 64, 13, 3, 1⟩, ⟨1489, 1521, 64, 13, 3, 1⟩, ⟨1521, 1553, 64, 13, 3, 1⟩,
+   ⟨1553, 1585, 64, 12, 2, 1⟩, ⟨1585, 1617, 64, 12, 2, 1⟩, ⟨1617, 1649, 64, 12, 2, 1⟩,
+   ⟨1649, 1713, 64, 12, 4, 1⟩, ⟨1713, 1777, 64, 11, 3, 1⟩, ⟨1777, 1841, 64, 11, 3, 1⟩,
+   ⟨1841, 1905, 64, 10, 3, 1⟩, ⟨1905, 1969, 64, 10, 3, 1⟩, ⟨1969, 2033, 64, 9, 3, 1⟩,
+   ⟨2033, 2097, 64, 9, 3, 1⟩, ⟨2097, 2161, 64, 8, 3, 1⟩, ⟨2161, 2225, 64, 8, 3, 1⟩]
+def pcp037_ev0_s0_boxes_c3 : List EvenFastBox :=
+  [⟨2225, 2289, 64, 7, 3, 1⟩, ⟨2289, 2353, 64, 7, 3, 1⟩, ⟨2353, 2417, 64, 6, 4, 0⟩,
+   ⟨2417, 2481, 64, 6, 3, 0⟩, ⟨2481, 2545, 64, 5, 3, 0⟩, ⟨2545, 2609, 64, 5, 3, 0⟩,
+   ⟨2609, 2673, 64, 4, 3, 0⟩, ⟨2673, 2737, 64, 4, 3, 0⟩, ⟨2737, 2801, 64, 3, 3, 0⟩,
+   ⟨2801, 2865, 64, 3, 2, 0⟩, ⟨2865, 2993, 64, 2, 2, 1⟩, ⟨2993, 3072, 64, 1, 1, 0⟩]
+def pcp037_ev0_s0_boxes : List EvenFastBox :=
+  pcp037_ev0_s0_boxes_c0 ++ pcp037_ev0_s0_boxes_c1 ++ pcp037_ev0_s0_boxes_c2 ++
+  pcp037_ev0_s0_boxes_c3
+private theorem pcp037_ev0_s0_ok_s0 {rest : List EvenFastBox}
+    (hr : checkEvenSegFast s35_scale 11 s35_sqrt2I
+      pcp037_m11 pcp037_m12 pcp037_m22
+      pcp037_m11Col pcp037_m12Col pcp037_m22Col
+      pcp037_hsI pcp037_hσI pcp037_heI
+      0 48 1 3072 64
+      445 64 rest = true) :
+    checkEvenSegFast s35_scale 11 s35_sqrt2I
+      pcp037_m11 pcp037_m12 pcp037_m22
+      pcp037_m11Col pcp037_m12Col pcp037_m22Col
+      pcp037_hsI pcp037_hσI pcp037_heI
+      0 48 1 3072 64
+      193 64 (pcp037_ev0_s0_boxes_c0 ++ rest) = true :=
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_0 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_1 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_2 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_3 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_4 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_5 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_6 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_7 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_8 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_9 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_10 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_11 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_12 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_13 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_14 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_15 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_16 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_17 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_18 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_19 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_20 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_21 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_22 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_23 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_24 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_25 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_26 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_27 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_28 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_29 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_30 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_31 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_32 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_33 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_34 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_35 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_36 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_37 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_38 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_39 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_40 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_41 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_42 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_43 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_44 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_45 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_46 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_47 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_48 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_49 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_50 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_51 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_52 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_53 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_54 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_55 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_56 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_57 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_58 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_59 <|
+  hr
+private theorem pcp037_ev0_s0_ok_s1 {rest : List EvenFastBox}
+    (hr : checkEvenSegFast s35_scale 11 s35_sqrt2I
+      pcp037_m11 pcp037_m12 pcp037_m22
+      pcp037_m11Col pcp037_m12Col pcp037_m22Col
+      pcp037_hsI pcp037_hσI pcp037_heI
+      0 48 1 3072 64
+      677 64 rest = true) :
+    checkEvenSegFast s35_scale 11 s35_sqrt2I
+      pcp037_m11 pcp037_m12 pcp037_m22
+      pcp037_m11Col pcp037_m12Col pcp037_m22Col
+      pcp037_hsI pcp037_hσI pcp037_heI
+      0 48 1 3072 64
+      445 64 (pcp037_ev0_s0_boxes_c1 ++ rest) = true :=
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_60 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_61 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_62 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_63 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_64 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_65 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_66 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_67 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_68 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_69 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_70 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_71 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_72 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_73 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_74 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_75 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_76 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_77 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_78 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_79 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_80 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_81 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_82 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_83 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_84 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_85 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_86 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_87 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_88 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_89 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_90 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_91 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_92 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_93 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_94 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_95 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_96 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_97 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_98 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_99 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_100 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_101 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_102 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_103 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_104 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_105 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_106 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_107 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_108 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_109 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_110 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_111 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_112 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_113 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_114 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_115 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_116 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_117 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_118 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_119 <|
+  hr
+private theorem pcp037_ev0_s0_ok_s2 {rest : List EvenFastBox}
+    (hr : checkEvenSegFast s35_scale 11 s35_sqrt2I
+      pcp037_m11 pcp037_m12 pcp037_m22
+      pcp037_m11Col pcp037_m12Col pcp037_m22Col
+      pcp037_hsI pcp037_hσI pcp037_heI
+      0 48 1 3072 64
+      2225 64 rest = true) :
+    checkEvenSegFast s35_scale 11 s35_sqrt2I
+      pcp037_m11 pcp037_m12 pcp037_m22
+      pcp037_m11Col pcp037_m12Col pcp037_m22Col
+      pcp037_hsI pcp037_hσI pcp037_heI
+      0 48 1 3072 64
+      677 64 (pcp037_ev0_s0_boxes_c2 ++ rest) = true :=
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_120 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_121 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_122 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_123 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_124 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_125 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_126 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_127 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_128 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_129 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_130 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_131 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_132 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_133 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_134 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_135 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_136 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_137 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_138 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_139 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_140 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_141 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_142 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_143 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_144 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_145 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_146 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_147 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_148 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_149 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_150 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_151 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_152 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_153 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_154 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_155 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_156 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_157 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_158 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_159 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_160 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_161 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_162 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_163 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_164 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_165 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_166 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_167 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_168 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_169 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_170 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_171 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_172 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_173 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_174 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_175 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_176 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_177 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_178 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_179 <|
+  hr
+private theorem pcp037_ev0_s0_ok_last :
+    checkEvenSegFast s35_scale 11 s35_sqrt2I
+      pcp037_m11 pcp037_m12 pcp037_m22
+      pcp037_m11Col pcp037_m12Col pcp037_m22Col
+      pcp037_hsI pcp037_hσI pcp037_heI
+      0 48 1 3072 64
+      2225 64 pcp037_ev0_s0_boxes_c3 = true :=
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_180 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_181 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_182 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_183 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_184 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_185 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_186 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_187 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_188 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_189 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_190 <|
+  checkEvenSegFast_cons (by decide) (by decide) pcp037_ev0_s0_191 <|
+  checkEvenSegFast_nil (by decide)
+theorem pcp037_ev0_s0_ok :
+    checkEvenSegFast s35_scale 11 s35_sqrt2I
+      pcp037_m11 pcp037_m12 pcp037_m22
+      pcp037_m11Col pcp037_m12Col pcp037_m22Col
+      pcp037_hsI pcp037_hσI pcp037_heI
+      0 48 1 3072 64
+      193 64 pcp037_ev0_s0_boxes = true :=
+  pcp037_ev0_s0_ok_s0 <|
+  pcp037_ev0_s0_ok_s1 <|
+  pcp037_ev0_s0_ok_s2 <|
+  pcp037_ev0_s0_ok_last
+
+theorem pcp037_ev0_s0 :
+    OnRect 2585 2592 6555 6600 5000
+      (EvenSegSem 11 (by decide) 10000000000000000000000000 pcp037_alpha 48 1 0
+        193 64 3072 64) :=
+  pcp037_evenSeg 0 193 64 (by decide) 3072 64 (by decide)
+    pcp037_ev0_s0_boxes rfl pcp037_ev0_s0_ok
+
+
+end Bootstrap3D
+end Criticality
+end Ising
+end StatMech
