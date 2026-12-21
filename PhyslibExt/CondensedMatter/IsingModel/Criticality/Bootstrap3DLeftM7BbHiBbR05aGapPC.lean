@@ -1,0 +1,1504 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DParentContinuumCert
+import all PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DLeftM7BbHiBbR05aCore
+
+/-!
+# Tile-level gap boxes for `m7hbbr_05a` (windows the parent `pcp027` could not cover)
+-/
+
+@[expose] public section
+
+namespace StatMech
+namespace Ising
+namespace Criticality
+namespace Bootstrap3D
+
+open Bootstrap
+
+
+private theorem m7hbbr_05a_gEvenSeg (ℓ : ℕ) (aN : ℤ) (aD : ℕ) (haD : 0 < aD) (bN : ℤ) (bD : ℕ)
+    (hbD : 0 < bD) (boxes : List EvenFastBox) (hne : boxes.isEmpty = false)
+    (h : checkEvenSegFast s35_scale 11 s35_sqrt2I m7hbbr_05a_m11 m7hbbr_05a_m12 m7hbbr_05a_m22
+      m7hbbr_05a_m11Col m7hbbr_05a_m12Col m7hbbr_05a_m22Col
+      m7hbbr_05a_hsI m7hbbr_05a_hσI m7hbbr_05a_heI
+      ℓ 48 1 bN bD aN aD boxes = true) :
+    OnRect 16456 16468 44025 44070 32000
+      (EvenSegSem 11 (by decide) 10000000000000000000000000 m7hbbr_05a_alpha
+        48 1 ℓ aN aD bN bD) :=
+  evenSegOn_of_check_list (by decide) (by decide) s35_sqrt2I_mem (by decide) m7hbbr_05a_alpha
+    e11s35_eqTableW e11s35_eqTableW_encloses
+    m7hbbr_05a_m11 m7hbbr_05a_m12 m7hbbr_05a_m22
+    m7hbbr_05a_m11Col m7hbbr_05a_m12Col m7hbbr_05a_m22Col
+    (by decide) (by decide) (by decide) m7hbbr_05a_mat_ok
+    m7hbbr_05a_m11Col_ok m7hbbr_05a_m12Col_ok m7hbbr_05a_m22Col_ok
+    (by decide) (by decide) ℓ aN aD haD bN bD hbD boxes hne h
+
+private theorem m7hbbr_05a_gOddSeg (ℓ : ℕ) (aN : ℤ) (aD : ℕ) (haD : 0 < aD) (bN : ℤ) (bD : ℕ)
+    (hbD : 0 < bD) (boxes : List OddFastBox) (hne : boxes.isEmpty = false)
+    (h : checkOddSegFast s35_scale 11 s35_sqrt2I m7hbbr_05a_pPos m7hbbr_05a_pNeg
+      m7hbbr_05a_pPosCol m7hbbr_05a_pNegCol
+      16456 16468 44025 44070 32000 ℓ 48 1 bN bD aN aD boxes = true) :
+    OnRect 16456 16468 44025 44070 32000
+      (OddSegSem 11 (by decide) 10000000000000000000000000 m7hbbr_05a_alpha
+        48 1 ℓ aN aD bN bD) := by
+  have hδ0M : m7hbbr_05a_δ0I.Mem s35_scale
+      (((44025 + 44070 - (16456 + 16468) : ℤ) : ℝ) / ((2 * 32000 : ℕ) : ℝ)) :=
+    SInterval.mem_ofRat (by decide) _ (by decide)
+  have hhδM : m7hbbr_05a_hδI.Mem s35_scale
+      (((44070 - 44025 + (16468 - 16456) : ℤ) : ℝ) / ((2 * 32000 : ℕ) : ℝ)) :=
+    SInterval.mem_ofRat (by decide) _ (by decide)
+  have hpmT := checkPmTableC3_encloses (by decide) hδ0M hhδM e11s35_radTaylor_encloses
+    m7hbbr_05a_pmT_ok
+  have hst := checkStripC3_encloses (by decide) hδ0M hhδM e11s35_radTaylor_encloses
+    m7hbbr_05a_strip_ok
+  have hddT := checkDdTableC3_encloses (by decide) hδ0M hhδM hst m7hbbr_05a_ddT_ok
+  have hrpT := checkRpTableC3_encloses (by decide) hδ0M hhδM hddT m7hbbr_05a_rpT_ok
+  exact oddSegOn_of_check_list (by decide) (by decide) s35_sqrt2I_mem (by decide) m7hbbr_05a_alpha
+    (by decide) (by decide) (by decide) hpmT hrpT m7hbbr_05a_psi_ok
+    m7hbbr_05a_pPosCol_ok m7hbbr_05a_pNegCol_ok
+    (by decide) ℓ aN aD haD bN bD hbD boxes hne h
+private theorem m7hbbr_05a_ev2_g0_0 :
+    m7hbbr_05a_evBoxOk 2
+      ⟨708, 709, 128, 22, 7, 1⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_ev2_g0_1 :
+    m7hbbr_05a_evBoxOk 2
+      ⟨709, 710, 128, 22, 7, 1⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_ev2_g0_2 :
+    m7hbbr_05a_evBoxOk 2
+      ⟨710, 711, 128, 22, 7, 1⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_ev2_g0_3 :
+    m7hbbr_05a_evBoxOk 2
+      ⟨711, 712, 128, 22, 7, 1⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_ev2_g0_4 :
+    m7hbbr_05a_evBoxOk 2
+      ⟨712, 713, 128, 22, 7, 1⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_ev2_g0_5 :
+    m7hbbr_05a_evBoxOk 2
+      ⟨713, 714, 128, 22, 7, 1⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_ev2_g0_6 :
+    m7hbbr_05a_evBoxOk 2
+      ⟨714, 715, 128, 22, 7, 1⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_ev2_g0_7 :
+    m7hbbr_05a_evBoxOk 2
+      ⟨715, 716, 128, 22, 7, 1⟩ = true := by
+  decide +kernel
+private def m7hbbr_05a_ev2_g0_boxes : List EvenFastBox :=
+  [⟨708, 709, 128, 22, 7, 1⟩, ⟨709, 710, 128, 22, 7, 1⟩, ⟨710, 711, 128, 22, 7, 1⟩,
+   ⟨711, 712, 128, 22, 7, 1⟩, ⟨712, 713, 128, 22, 7, 1⟩, ⟨713, 714, 128, 22, 7, 1⟩,
+   ⟨714, 715, 128, 22, 7, 1⟩, ⟨715, 716, 128, 22, 7, 1⟩]
+private theorem m7hbbr_05a_ev2_g0_ok :
+    checkEvenSegFast s35_scale 11 s35_sqrt2I
+      m7hbbr_05a_m11 m7hbbr_05a_m12 m7hbbr_05a_m22
+      m7hbbr_05a_m11Col m7hbbr_05a_m12Col m7hbbr_05a_m22Col
+      m7hbbr_05a_hsI m7hbbr_05a_hσI m7hbbr_05a_heI
+      2 48 1 716 128 708 128 m7hbbr_05a_ev2_g0_boxes = true :=
+  checkEvenSegFast_cons (by decide) (by decide) m7hbbr_05a_ev2_g0_0 <|
+  checkEvenSegFast_cons (by decide) (by decide) m7hbbr_05a_ev2_g0_1 <|
+  checkEvenSegFast_cons (by decide) (by decide) m7hbbr_05a_ev2_g0_2 <|
+  checkEvenSegFast_cons (by decide) (by decide) m7hbbr_05a_ev2_g0_3 <|
+  checkEvenSegFast_cons (by decide) (by decide) m7hbbr_05a_ev2_g0_4 <|
+  checkEvenSegFast_cons (by decide) (by decide) m7hbbr_05a_ev2_g0_5 <|
+  checkEvenSegFast_cons (by decide) (by decide) m7hbbr_05a_ev2_g0_6 <|
+  checkEvenSegFast_cons (by decide) (by decide) m7hbbr_05a_ev2_g0_7 <|
+  checkEvenSegFast_nil (by decide)
+
+private theorem m7hbbr_05a_ev2_g0 :
+    OnRect 16456 16468 44025 44070 32000
+      (EvenSegSem 11 (by decide) 10000000000000000000000000 m7hbbr_05a_alpha 48 1 2
+        708 128 716 128) :=
+  m7hbbr_05a_gEvenSeg 2 708 128 (by decide) 716 128 (by decide)
+    m7hbbr_05a_ev2_g0_boxes rfl m7hbbr_05a_ev2_g0_ok
+
+private theorem m7hbbr_05a_ev6_g0_0 :
+    m7hbbr_05a_evBoxOk 6
+      ⟨896, 897, 128, 21, 7, 1⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_ev6_g0_1 :
+    m7hbbr_05a_evBoxOk 6
+      ⟨897, 898, 128, 21, 6, 1⟩ = true := by
+  decide +kernel
+private def m7hbbr_05a_ev6_g0_boxes : List EvenFastBox :=
+  [⟨896, 897, 128, 21, 7, 1⟩, ⟨897, 898, 128, 21, 6, 1⟩]
+private theorem m7hbbr_05a_ev6_g0_ok :
+    checkEvenSegFast s35_scale 11 s35_sqrt2I
+      m7hbbr_05a_m11 m7hbbr_05a_m12 m7hbbr_05a_m22
+      m7hbbr_05a_m11Col m7hbbr_05a_m12Col m7hbbr_05a_m22Col
+      m7hbbr_05a_hsI m7hbbr_05a_hσI m7hbbr_05a_heI
+      6 48 1 898 128 896 128 m7hbbr_05a_ev6_g0_boxes = true :=
+  checkEvenSegFast_cons (by decide) (by decide) m7hbbr_05a_ev6_g0_0 <|
+  checkEvenSegFast_cons (by decide) (by decide) m7hbbr_05a_ev6_g0_1 <|
+  checkEvenSegFast_nil (by decide)
+
+private theorem m7hbbr_05a_ev6_g0 :
+    OnRect 16456 16468 44025 44070 32000
+      (EvenSegSem 11 (by decide) 10000000000000000000000000 m7hbbr_05a_alpha 48 1 6
+        896 128 898 128) :=
+  m7hbbr_05a_gEvenSeg 6 896 128 (by decide) 898 128 (by decide)
+    m7hbbr_05a_ev6_g0_boxes rfl m7hbbr_05a_ev6_g0_ok
+
+private theorem m7hbbr_05a_od1_g0_0 :
+    m7hbbr_05a_odBoxOk 1
+      ⟨3425, 3450, 1024, 45, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od1_g0_1 :
+    m7hbbr_05a_odBoxOk 1
+      ⟨3450, 3475, 1024, 45, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od1_g0_2 :
+    m7hbbr_05a_odBoxOk 1
+      ⟨3475, 3500, 1024, 45, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od1_g0_3 :
+    m7hbbr_05a_odBoxOk 1
+      ⟨3500, 3525, 1024, 45, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od1_g0_4 :
+    m7hbbr_05a_odBoxOk 1
+      ⟨3525, 3550, 1024, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od1_g0_5 :
+    m7hbbr_05a_odBoxOk 1
+      ⟨3550, 3575, 1024, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od1_g0_6 :
+    m7hbbr_05a_odBoxOk 1
+      ⟨3575, 3600, 1024, 45, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od1_g0_7 :
+    m7hbbr_05a_odBoxOk 1
+      ⟨3600, 3625, 1024, 45, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od1_g0_8 :
+    m7hbbr_05a_odBoxOk 1
+      ⟨3625, 3650, 1024, 45, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od1_g0_9 :
+    m7hbbr_05a_odBoxOk 1
+      ⟨3650, 3675, 1024, 45, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od1_g0_10 :
+    m7hbbr_05a_odBoxOk 1
+      ⟨3675, 3700, 1024, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od1_g0_11 :
+    m7hbbr_05a_odBoxOk 1
+      ⟨3700, 3725, 1024, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od1_g0_12 :
+    m7hbbr_05a_odBoxOk 1
+      ⟨3725, 3750, 1024, 45, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od1_g0_13 :
+    m7hbbr_05a_odBoxOk 1
+      ⟨3750, 3775, 1024, 45, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od1_g0_14 :
+    m7hbbr_05a_odBoxOk 1
+      ⟨3775, 3800, 1024, 45, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od1_g0_15 :
+    m7hbbr_05a_odBoxOk 1
+      ⟨3800, 3825, 1024, 45, 11, 1, false⟩ = true := by
+  decide +kernel
+private def m7hbbr_05a_od1_g0_boxes : List OddFastBox :=
+  [⟨3425, 3450, 1024, 45, 12, 1, false⟩, ⟨3450, 3475, 1024, 45, 12, 1, false⟩,
+   ⟨3475, 3500, 1024, 45, 12, 1, false⟩, ⟨3500, 3525, 1024, 45, 12, 1, false⟩,
+   ⟨3525, 3550, 1024, 45, 13, 1, false⟩, ⟨3550, 3575, 1024, 45, 13, 1, false⟩,
+   ⟨3575, 3600, 1024, 45, 14, 1, false⟩, ⟨3600, 3625, 1024, 45, 14, 1, false⟩,
+   ⟨3625, 3650, 1024, 45, 14, 1, false⟩, ⟨3650, 3675, 1024, 45, 14, 1, false⟩,
+   ⟨3675, 3700, 1024, 45, 13, 1, false⟩, ⟨3700, 3725, 1024, 45, 13, 1, false⟩,
+   ⟨3725, 3750, 1024, 45, 12, 1, false⟩, ⟨3750, 3775, 1024, 45, 12, 1, false⟩,
+   ⟨3775, 3800, 1024, 45, 12, 1, false⟩, ⟨3800, 3825, 1024, 45, 11, 1, false⟩]
+private theorem m7hbbr_05a_od1_g0_ok :
+    checkOddSegFast s35_scale 11 s35_sqrt2I
+      m7hbbr_05a_pPos m7hbbr_05a_pNeg m7hbbr_05a_pPosCol m7hbbr_05a_pNegCol
+      16456 16468 44025 44070 32000 1 48 1 3825 1024 3425 1024 m7hbbr_05a_od1_g0_boxes = true :=
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od1_g0_0 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od1_g0_1 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od1_g0_2 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od1_g0_3 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od1_g0_4 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od1_g0_5 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od1_g0_6 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od1_g0_7 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od1_g0_8 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od1_g0_9 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od1_g0_10 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od1_g0_11 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od1_g0_12 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od1_g0_13 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od1_g0_14 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od1_g0_15 <|
+  checkOddSegFast_nil (by decide)
+
+private theorem m7hbbr_05a_od1_g0 :
+    OnRect 16456 16468 44025 44070 32000
+      (OddSegSem 11 (by decide) 10000000000000000000000000 m7hbbr_05a_alpha 48 1 1
+        3425 1024 3825 1024) :=
+  m7hbbr_05a_gOddSeg 1 3425 1024 (by decide) 3825 1024 (by decide)
+    m7hbbr_05a_od1_g0_boxes rfl m7hbbr_05a_od1_g0_ok
+
+private theorem m7hbbr_05a_od2_g0_0 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1645, 1661, 512, 45, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_1 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1661, 1677, 512, 45, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_2 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1677, 1693, 512, 45, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_3 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1693, 1709, 512, 45, 14, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_4 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1709, 1725, 512, 45, 15, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_5 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1725, 1741, 512, 45, 15, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_6 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1741, 1757, 512, 45, 15, 4, true⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_7 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1757, 1765, 512, 45, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_8 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1765, 1773, 512, 45, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_9 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1773, 1781, 512, 45, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_10 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1781, 1789, 512, 45, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_11 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1789, 1797, 512, 45, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_12 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1797, 1801, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_13 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1801, 1805, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_14 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1805, 1809, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_15 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1809, 1813, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_16 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1813, 1817, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_17 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1817, 1821, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_18 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1821, 1825, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_19 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1825, 1829, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_20 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1829, 1833, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_21 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1833, 1837, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_22 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1837, 1841, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_23 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1841, 1845, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_24 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1845, 1849, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_25 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1849, 1853, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_26 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1853, 1857, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_27 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1857, 1861, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_28 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1861, 1865, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_29 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1865, 1869, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_30 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1869, 1873, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_31 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1873, 1877, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_32 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1877, 1881, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_33 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1881, 1885, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_34 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1885, 1889, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_35 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1889, 1893, 512, 45, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_36 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1893, 1901, 512, 45, 16, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_37 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1901, 1909, 512, 45, 16, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_38 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1909, 1917, 512, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_39 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1917, 1925, 512, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_40 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1925, 1933, 512, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_41 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1933, 1941, 512, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_42 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1941, 1949, 512, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_43 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1949, 1957, 512, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_44 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1957, 1965, 512, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_45 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1965, 1973, 512, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_46 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1973, 1981, 512, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_47 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1981, 1989, 512, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_48 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1989, 1997, 512, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_49 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨1997, 2005, 512, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_50 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2005, 2013, 512, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_51 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2013, 2021, 512, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_52 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2021, 2029, 512, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_53 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2029, 2037, 512, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_54 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2037, 2045, 512, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_55 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2045, 2053, 512, 45, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_56 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2053, 2061, 512, 44, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_57 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2061, 2069, 512, 44, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_58 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2069, 2077, 512, 44, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_59 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2077, 2085, 512, 44, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_60 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2085, 2093, 512, 44, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_61 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2093, 2101, 512, 44, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_62 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2101, 2109, 512, 44, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_63 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2109, 2117, 512, 44, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_64 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2117, 2125, 512, 44, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_65 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2125, 2133, 512, 44, 16, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_66 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2133, 2141, 512, 44, 16, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_67 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2141, 2149, 512, 44, 16, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_68 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2149, 2153, 512, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_69 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2153, 2157, 512, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_70 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2157, 2161, 512, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_71 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2161, 2169, 512, 44, 16, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_72 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2169, 2177, 512, 44, 16, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_73 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2177, 2185, 512, 44, 16, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_74 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2185, 2193, 512, 44, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_75 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2193, 2201, 512, 44, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_76 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2201, 2209, 512, 44, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_77 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2209, 2217, 512, 44, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_78 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2217, 2225, 512, 44, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_79 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2225, 2233, 512, 44, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_80 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2233, 2241, 512, 44, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_81 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2241, 2249, 512, 44, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_82 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2249, 2257, 512, 44, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_83 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2257, 2265, 512, 44, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_84 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2265, 2273, 512, 44, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_85 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2273, 2281, 512, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_86 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2281, 2289, 512, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_87 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2289, 2297, 512, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_88 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2297, 2305, 512, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_89 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2305, 2313, 512, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_90 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2313, 2321, 512, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_91 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2321, 2329, 512, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_92 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2329, 2337, 512, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_93 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2337, 2345, 512, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_94 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2345, 2353, 512, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_95 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2353, 2361, 512, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_96 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2361, 2369, 512, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_97 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2369, 2377, 512, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_98 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2377, 2385, 512, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_99 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2385, 2393, 512, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_100 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2393, 2401, 512, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_101 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2401, 2409, 512, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_102 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2409, 2425, 512, 44, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_103 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2425, 2441, 512, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_104 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2441, 2457, 512, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_105 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2457, 2473, 512, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_106 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2473, 2489, 512, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_107 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2489, 2505, 512, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_108 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2505, 2521, 512, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_109 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2521, 2537, 512, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_110 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2537, 2553, 512, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_111 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2553, 2567, 512, 44, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od2_g0_112 :
+    m7hbbr_05a_odBoxOk 2
+      ⟨2567, 2581, 512, 43, 11, 1, false⟩ = true := by
+  decide +kernel
+private def m7hbbr_05a_od2_g0_boxes_c0 : List OddFastBox :=
+  [⟨1645, 1661, 512, 45, 13, 1, true⟩, ⟨1661, 1677, 512, 45, 13, 1, true⟩,
+   ⟨1677, 1693, 512, 45, 13, 1, true⟩, ⟨1693, 1709, 512, 45, 14, 1, true⟩,
+   ⟨1709, 1725, 512, 45, 15, 1, true⟩, ⟨1725, 1741, 512, 45, 15, 1, true⟩,
+   ⟨1741, 1757, 512, 45, 15, 4, true⟩, ⟨1757, 1765, 512, 45, 13, 1, true⟩,
+   ⟨1765, 1773, 512, 45, 13, 1, true⟩, ⟨1773, 1781, 512, 45, 13, 1, true⟩,
+   ⟨1781, 1789, 512, 45, 13, 1, true⟩, ⟨1789, 1797, 512, 45, 13, 1, true⟩,
+   ⟨1797, 1801, 512, 45, 13, 1, false⟩, ⟨1801, 1805, 512, 45, 13, 1, false⟩,
+   ⟨1805, 1809, 512, 45, 13, 1, false⟩, ⟨1809, 1813, 512, 45, 13, 1, false⟩,
+   ⟨1813, 1817, 512, 45, 13, 1, false⟩, ⟨1817, 1821, 512, 45, 13, 1, false⟩,
+   ⟨1821, 1825, 512, 45, 13, 1, false⟩, ⟨1825, 1829, 512, 45, 13, 1, false⟩,
+   ⟨1829, 1833, 512, 45, 13, 1, false⟩, ⟨1833, 1837, 512, 45, 13, 1, false⟩,
+   ⟨1837, 1841, 512, 45, 13, 1, false⟩, ⟨1841, 1845, 512, 45, 13, 1, false⟩,
+   ⟨1845, 1849, 512, 45, 13, 1, false⟩, ⟨1849, 1853, 512, 45, 13, 1, false⟩,
+   ⟨1853, 1857, 512, 45, 13, 1, false⟩, ⟨1857, 1861, 512, 45, 13, 1, false⟩,
+   ⟨1861, 1865, 512, 45, 13, 1, false⟩, ⟨1865, 1869, 512, 45, 13, 1, false⟩,
+   ⟨1869, 1873, 512, 45, 13, 1, false⟩, ⟨1873, 1877, 512, 45, 13, 1, false⟩,
+   ⟨1877, 1881, 512, 45, 13, 1, false⟩, ⟨1881, 1885, 512, 45, 13, 1, false⟩,
+   ⟨1885, 1889, 512, 45, 13, 1, false⟩, ⟨1889, 1893, 512, 45, 13, 1, false⟩,
+   ⟨1893, 1901, 512, 45, 16, 1, false⟩, ⟨1901, 1909, 512, 45, 16, 1, false⟩,
+   ⟨1909, 1917, 512, 45, 15, 1, false⟩, ⟨1917, 1925, 512, 45, 15, 1, false⟩,
+   ⟨1925, 1933, 512, 45, 15, 1, false⟩, ⟨1933, 1941, 512, 45, 15, 1, false⟩,
+   ⟨1941, 1949, 512, 45, 15, 1, false⟩, ⟨1949, 1957, 512, 45, 15, 1, false⟩,
+   ⟨1957, 1965, 512, 45, 15, 1, false⟩, ⟨1965, 1973, 512, 45, 15, 1, false⟩,
+   ⟨1973, 1981, 512, 45, 15, 1, false⟩, ⟨1981, 1989, 512, 45, 15, 1, false⟩,
+   ⟨1989, 1997, 512, 45, 15, 1, false⟩, ⟨1997, 2005, 512, 45, 15, 1, false⟩,
+   ⟨2005, 2013, 512, 45, 15, 1, false⟩, ⟨2013, 2021, 512, 45, 15, 1, false⟩,
+   ⟨2021, 2029, 512, 45, 15, 1, false⟩, ⟨2029, 2037, 512, 45, 15, 1, false⟩,
+   ⟨2037, 2045, 512, 45, 15, 1, false⟩, ⟨2045, 2053, 512, 45, 15, 1, false⟩,
+   ⟨2053, 2061, 512, 44, 15, 1, false⟩, ⟨2061, 2069, 512, 44, 15, 1, false⟩,
+   ⟨2069, 2077, 512, 44, 15, 1, false⟩, ⟨2077, 2085, 512, 44, 15, 1, false⟩]
+private def m7hbbr_05a_od2_g0_boxes_c1 : List OddFastBox :=
+  [⟨2085, 2093, 512, 44, 15, 1, false⟩, ⟨2093, 2101, 512, 44, 15, 1, false⟩,
+   ⟨2101, 2109, 512, 44, 15, 1, false⟩, ⟨2109, 2117, 512, 44, 15, 1, false⟩,
+   ⟨2117, 2125, 512, 44, 15, 1, false⟩, ⟨2125, 2133, 512, 44, 16, 1, false⟩,
+   ⟨2133, 2141, 512, 44, 16, 1, false⟩, ⟨2141, 2149, 512, 44, 16, 1, false⟩,
+   ⟨2149, 2153, 512, 44, 13, 1, false⟩, ⟨2153, 2157, 512, 44, 13, 1, false⟩,
+   ⟨2157, 2161, 512, 44, 13, 1, false⟩, ⟨2161, 2169, 512, 44, 16, 1, false⟩,
+   ⟨2169, 2177, 512, 44, 16, 1, false⟩, ⟨2177, 2185, 512, 44, 16, 1, false⟩,
+   ⟨2185, 2193, 512, 44, 15, 1, false⟩, ⟨2193, 2201, 512, 44, 15, 1, false⟩,
+   ⟨2201, 2209, 512, 44, 15, 1, false⟩, ⟨2209, 2217, 512, 44, 15, 1, false⟩,
+   ⟨2217, 2225, 512, 44, 15, 1, false⟩, ⟨2225, 2233, 512, 44, 15, 1, false⟩,
+   ⟨2233, 2241, 512, 44, 14, 1, false⟩, ⟨2241, 2249, 512, 44, 14, 1, false⟩,
+   ⟨2249, 2257, 512, 44, 14, 1, false⟩, ⟨2257, 2265, 512, 44, 14, 1, false⟩,
+   ⟨2265, 2273, 512, 44, 14, 1, false⟩, ⟨2273, 2281, 512, 44, 13, 1, false⟩,
+   ⟨2281, 2289, 512, 44, 13, 1, false⟩, ⟨2289, 2297, 512, 44, 13, 1, false⟩,
+   ⟨2297, 2305, 512, 44, 13, 1, false⟩, ⟨2305, 2313, 512, 44, 13, 1, false⟩,
+   ⟨2313, 2321, 512, 44, 13, 1, false⟩, ⟨2321, 2329, 512, 44, 13, 1, false⟩,
+   ⟨2329, 2337, 512, 44, 13, 1, false⟩, ⟨2337, 2345, 512, 44, 13, 1, false⟩,
+   ⟨2345, 2353, 512, 44, 13, 1, false⟩, ⟨2353, 2361, 512, 44, 13, 1, false⟩,
+   ⟨2361, 2369, 512, 44, 12, 1, false⟩, ⟨2369, 2377, 512, 44, 12, 1, false⟩,
+   ⟨2377, 2385, 512, 44, 12, 1, false⟩, ⟨2385, 2393, 512, 44, 12, 1, false⟩,
+   ⟨2393, 2401, 512, 44, 12, 1, false⟩, ⟨2401, 2409, 512, 44, 12, 1, false⟩,
+   ⟨2409, 2425, 512, 44, 14, 1, false⟩, ⟨2425, 2441, 512, 44, 13, 1, false⟩,
+   ⟨2441, 2457, 512, 44, 13, 1, false⟩, ⟨2457, 2473, 512, 44, 13, 1, false⟩,
+   ⟨2473, 2489, 512, 44, 13, 1, false⟩, ⟨2489, 2505, 512, 44, 12, 1, false⟩,
+   ⟨2505, 2521, 512, 44, 12, 1, false⟩, ⟨2521, 2537, 512, 44, 12, 1, false⟩,
+   ⟨2537, 2553, 512, 44, 12, 1, false⟩, ⟨2553, 2567, 512, 44, 11, 1, false⟩,
+   ⟨2567, 2581, 512, 43, 11, 1, false⟩]
+private def m7hbbr_05a_od2_g0_boxes : List OddFastBox :=
+  m7hbbr_05a_od2_g0_boxes_c0 ++ m7hbbr_05a_od2_g0_boxes_c1
+private theorem m7hbbr_05a_od2_g0_ok_s0 {rest : List OddFastBox}
+    (hr : checkOddSegFast s35_scale 11 s35_sqrt2I
+      m7hbbr_05a_pPos m7hbbr_05a_pNeg m7hbbr_05a_pPosCol m7hbbr_05a_pNegCol
+      16456 16468 44025 44070 32000 2 48 1 2581 512
+      2085 512 rest = true) :
+    checkOddSegFast s35_scale 11 s35_sqrt2I
+      m7hbbr_05a_pPos m7hbbr_05a_pNeg m7hbbr_05a_pPosCol m7hbbr_05a_pNegCol
+      16456 16468 44025 44070 32000 2 48 1 2581 512
+      1645 512 (m7hbbr_05a_od2_g0_boxes_c0 ++ rest) = true :=
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_0 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_1 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_2 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_3 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_4 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_5 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_6 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_7 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_8 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_9 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_10 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_11 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_12 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_13 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_14 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_15 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_16 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_17 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_18 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_19 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_20 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_21 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_22 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_23 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_24 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_25 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_26 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_27 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_28 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_29 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_30 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_31 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_32 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_33 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_34 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_35 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_36 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_37 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_38 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_39 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_40 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_41 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_42 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_43 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_44 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_45 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_46 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_47 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_48 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_49 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_50 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_51 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_52 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_53 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_54 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_55 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_56 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_57 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_58 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_59 <|
+  hr
+private theorem m7hbbr_05a_od2_g0_ok_last :
+    checkOddSegFast s35_scale 11 s35_sqrt2I
+      m7hbbr_05a_pPos m7hbbr_05a_pNeg m7hbbr_05a_pPosCol m7hbbr_05a_pNegCol
+      16456 16468 44025 44070 32000 2 48 1 2581 512
+      2085 512 m7hbbr_05a_od2_g0_boxes_c1 = true :=
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_60 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_61 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_62 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_63 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_64 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_65 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_66 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_67 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_68 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_69 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_70 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_71 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_72 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_73 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_74 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_75 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_76 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_77 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_78 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_79 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_80 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_81 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_82 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_83 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_84 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_85 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_86 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_87 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_88 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_89 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_90 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_91 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_92 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_93 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_94 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_95 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_96 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_97 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_98 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_99 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_100 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_101 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_102 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_103 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_104 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_105 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_106 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_107 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_108 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_109 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_110 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_111 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od2_g0_112 <|
+  checkOddSegFast_nil (by decide)
+private theorem m7hbbr_05a_od2_g0_ok :
+    checkOddSegFast s35_scale 11 s35_sqrt2I
+      m7hbbr_05a_pPos m7hbbr_05a_pNeg m7hbbr_05a_pPosCol m7hbbr_05a_pNegCol
+      16456 16468 44025 44070 32000 2 48 1 2581 512
+      1645 512 m7hbbr_05a_od2_g0_boxes = true :=
+  m7hbbr_05a_od2_g0_ok_s0 <|
+  m7hbbr_05a_od2_g0_ok_last
+
+private theorem m7hbbr_05a_od2_g0 :
+    OnRect 16456 16468 44025 44070 32000
+      (OddSegSem 11 (by decide) 10000000000000000000000000 m7hbbr_05a_alpha 48 1 2
+        1645 512 2581 512) :=
+  m7hbbr_05a_gOddSeg 2 1645 512 (by decide) 2581 512 (by decide)
+    m7hbbr_05a_od2_g0_boxes rfl m7hbbr_05a_od2_g0_ok
+
+private theorem m7hbbr_05a_od3_g0_0 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨256, 257, 64, 44, 12, 1, true⟩ = true := by
+  decide +kernel
+private def m7hbbr_05a_od3_g0_boxes : List OddFastBox :=
+  [⟨256, 257, 64, 44, 12, 1, true⟩]
+private theorem m7hbbr_05a_od3_g0_ok :
+    checkOddSegFast s35_scale 11 s35_sqrt2I
+      m7hbbr_05a_pPos m7hbbr_05a_pNeg m7hbbr_05a_pPosCol m7hbbr_05a_pNegCol
+      16456 16468 44025 44070 32000 3 48 1 257 64 256 64 m7hbbr_05a_od3_g0_boxes = true :=
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g0_0 <|
+  checkOddSegFast_nil (by decide)
+
+private theorem m7hbbr_05a_od3_g0 :
+    OnRect 16456 16468 44025 44070 32000
+      (OddSegSem 11 (by decide) 10000000000000000000000000 m7hbbr_05a_alpha 48 1 3
+        256 64 257 64) :=
+  m7hbbr_05a_gOddSeg 3 256 64 (by decide) 257 64 (by decide)
+    m7hbbr_05a_od3_g0_boxes rfl m7hbbr_05a_od3_g0_ok
+
+private theorem m7hbbr_05a_od3_g1_0 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4519, 4543, 1024, 44, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_1 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4543, 4567, 1024, 44, 12, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_2 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4567, 4591, 1024, 44, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_3 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4591, 4615, 1024, 44, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_4 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4615, 4627, 1024, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_5 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4627, 4639, 1024, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_6 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4639, 4651, 1024, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_7 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4651, 4663, 1024, 44, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_8 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4663, 4675, 1024, 44, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_9 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4675, 4687, 1024, 44, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_10 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4687, 4699, 1024, 44, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_11 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4699, 4711, 1024, 44, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_12 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4711, 4723, 1024, 44, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_13 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4723, 4735, 1024, 44, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_14 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4735, 4747, 1024, 44, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_15 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4747, 4759, 1024, 44, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_16 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4759, 4771, 1024, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_17 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4771, 4783, 1024, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_18 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4783, 4795, 1024, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_19 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4795, 4807, 1024, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_20 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4807, 4831, 1024, 44, 15, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_21 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4831, 4855, 1024, 44, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_22 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4855, 4879, 1024, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od3_g1_23 :
+    m7hbbr_05a_odBoxOk 3
+      ⟨4879, 4903, 1024, 44, 12, 1, false⟩ = true := by
+  decide +kernel
+private def m7hbbr_05a_od3_g1_boxes : List OddFastBox :=
+  [⟨4519, 4543, 1024, 44, 12, 1, true⟩, ⟨4543, 4567, 1024, 44, 12, 1, true⟩,
+   ⟨4567, 4591, 1024, 44, 13, 1, true⟩, ⟨4591, 4615, 1024, 44, 13, 1, true⟩,
+   ⟨4615, 4627, 1024, 44, 13, 1, false⟩, ⟨4627, 4639, 1024, 44, 13, 1, false⟩,
+   ⟨4639, 4651, 1024, 44, 13, 1, false⟩, ⟨4651, 4663, 1024, 44, 14, 1, false⟩,
+   ⟨4663, 4675, 1024, 44, 14, 1, false⟩, ⟨4675, 4687, 1024, 44, 14, 1, false⟩,
+   ⟨4687, 4699, 1024, 44, 14, 1, false⟩, ⟨4699, 4711, 1024, 44, 15, 1, false⟩,
+   ⟨4711, 4723, 1024, 44, 14, 1, false⟩, ⟨4723, 4735, 1024, 44, 14, 1, false⟩,
+   ⟨4735, 4747, 1024, 44, 14, 1, false⟩, ⟨4747, 4759, 1024, 44, 14, 1, false⟩,
+   ⟨4759, 4771, 1024, 44, 13, 1, false⟩, ⟨4771, 4783, 1024, 44, 13, 1, false⟩,
+   ⟨4783, 4795, 1024, 44, 13, 1, false⟩, ⟨4795, 4807, 1024, 44, 12, 1, false⟩,
+   ⟨4807, 4831, 1024, 44, 15, 1, false⟩, ⟨4831, 4855, 1024, 44, 13, 1, false⟩,
+   ⟨4855, 4879, 1024, 44, 12, 1, false⟩, ⟨4879, 4903, 1024, 44, 12, 1, false⟩]
+private theorem m7hbbr_05a_od3_g1_ok :
+    checkOddSegFast s35_scale 11 s35_sqrt2I
+      m7hbbr_05a_pPos m7hbbr_05a_pNeg m7hbbr_05a_pPosCol m7hbbr_05a_pNegCol
+      16456 16468 44025 44070 32000 3 48 1 4903 1024 4519 1024 m7hbbr_05a_od3_g1_boxes = true :=
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_0 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_1 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_2 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_3 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_4 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_5 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_6 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_7 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_8 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_9 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_10 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_11 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_12 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_13 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_14 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_15 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_16 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_17 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_18 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_19 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_20 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_21 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_22 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od3_g1_23 <|
+  checkOddSegFast_nil (by decide)
+
+private theorem m7hbbr_05a_od3_g1 :
+    OnRect 16456 16468 44025 44070 32000
+      (OddSegSem 11 (by decide) 10000000000000000000000000 m7hbbr_05a_alpha 48 1 3
+        4519 1024 4903 1024) :=
+  m7hbbr_05a_gOddSeg 3 4519 1024 (by decide) 4903 1024 (by decide)
+    m7hbbr_05a_od3_g1_boxes rfl m7hbbr_05a_od3_g1_ok
+
+private theorem m7hbbr_05a_od4_g0_0 :
+    m7hbbr_05a_odBoxOk 4
+      ⟨3052, 3063, 512, 43, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od4_g0_1 :
+    m7hbbr_05a_odBoxOk 4
+      ⟨3063, 3074, 512, 43, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od4_g0_2 :
+    m7hbbr_05a_odBoxOk 4
+      ⟨3074, 3085, 512, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od4_g0_3 :
+    m7hbbr_05a_odBoxOk 4
+      ⟨3085, 3096, 512, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od4_g0_4 :
+    m7hbbr_05a_odBoxOk 4
+      ⟨3096, 3107, 512, 42, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od4_g0_5 :
+    m7hbbr_05a_odBoxOk 4
+      ⟨3107, 3118, 512, 42, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od4_g0_6 :
+    m7hbbr_05a_odBoxOk 4
+      ⟨3118, 3129, 512, 42, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od4_g0_7 :
+    m7hbbr_05a_odBoxOk 4
+      ⟨3129, 3140, 512, 42, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od4_g0_8 :
+    m7hbbr_05a_odBoxOk 4
+      ⟨3140, 3151, 512, 42, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od4_g0_9 :
+    m7hbbr_05a_odBoxOk 4
+      ⟨3151, 3162, 512, 42, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od4_g0_10 :
+    m7hbbr_05a_odBoxOk 4
+      ⟨3162, 3173, 512, 42, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od4_g0_11 :
+    m7hbbr_05a_odBoxOk 4
+      ⟨3173, 3184, 512, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od4_g0_12 :
+    m7hbbr_05a_odBoxOk 4
+      ⟨3184, 3195, 512, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od4_g0_13 :
+    m7hbbr_05a_odBoxOk 4
+      ⟨3195, 3206, 512, 42, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od4_g0_14 :
+    m7hbbr_05a_odBoxOk 4
+      ⟨3206, 3217, 512, 42, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od4_g0_15 :
+    m7hbbr_05a_odBoxOk 4
+      ⟨3217, 3228, 512, 42, 11, 1, false⟩ = true := by
+  decide +kernel
+private def m7hbbr_05a_od4_g0_boxes : List OddFastBox :=
+  [⟨3052, 3063, 512, 43, 11, 1, false⟩, ⟨3063, 3074, 512, 43, 12, 1, false⟩,
+   ⟨3074, 3085, 512, 42, 12, 1, false⟩, ⟨3085, 3096, 512, 42, 12, 1, false⟩,
+   ⟨3096, 3107, 512, 42, 13, 1, false⟩, ⟨3107, 3118, 512, 42, 14, 1, false⟩,
+   ⟨3118, 3129, 512, 42, 14, 1, false⟩, ⟨3129, 3140, 512, 42, 14, 1, false⟩,
+   ⟨3140, 3151, 512, 42, 14, 1, false⟩, ⟨3151, 3162, 512, 42, 13, 1, false⟩,
+   ⟨3162, 3173, 512, 42, 13, 1, false⟩, ⟨3173, 3184, 512, 42, 12, 1, false⟩,
+   ⟨3184, 3195, 512, 42, 12, 1, false⟩, ⟨3195, 3206, 512, 42, 11, 1, false⟩,
+   ⟨3206, 3217, 512, 42, 11, 1, false⟩, ⟨3217, 3228, 512, 42, 11, 1, false⟩]
+private theorem m7hbbr_05a_od4_g0_ok :
+    checkOddSegFast s35_scale 11 s35_sqrt2I
+      m7hbbr_05a_pPos m7hbbr_05a_pNeg m7hbbr_05a_pPosCol m7hbbr_05a_pNegCol
+      16456 16468 44025 44070 32000 4 48 1 3228 512 3052 512 m7hbbr_05a_od4_g0_boxes = true :=
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od4_g0_0 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od4_g0_1 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od4_g0_2 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od4_g0_3 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od4_g0_4 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od4_g0_5 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od4_g0_6 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od4_g0_7 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od4_g0_8 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od4_g0_9 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od4_g0_10 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od4_g0_11 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od4_g0_12 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od4_g0_13 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od4_g0_14 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od4_g0_15 <|
+  checkOddSegFast_nil (by decide)
+
+private theorem m7hbbr_05a_od4_g0 :
+    OnRect 16456 16468 44025 44070 32000
+      (OddSegSem 11 (by decide) 10000000000000000000000000 m7hbbr_05a_alpha 48 1 4
+        3052 512 3228 512) :=
+  m7hbbr_05a_gOddSeg 4 3052 512 (by decide) 3228 512 (by decide)
+    m7hbbr_05a_od4_g0_boxes rfl m7hbbr_05a_od4_g0_ok
+
+private theorem m7hbbr_05a_od5_g0_0 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨6621, 6650, 1024, 42, 13, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_1 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13300, 13329, 2048, 42, 11, 1, true⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_2 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13329, 13358, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_3 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13358, 13387, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_4 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13387, 13416, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_5 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13416, 13445, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_6 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13445, 13474, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_7 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13474, 13503, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_8 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13503, 13532, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_9 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13532, 13561, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_10 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13561, 13590, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_11 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13590, 13619, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_12 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13619, 13648, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_13 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13648, 13677, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_14 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13677, 13706, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_15 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13706, 13735, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_16 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13735, 13764, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_17 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13764, 13793, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_18 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13793, 13822, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_19 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13822, 13851, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_20 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13851, 13880, 2048, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_21 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13880, 13909, 2048, 42, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_22 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13909, 13938, 2048, 42, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_23 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13938, 13967, 2048, 42, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_24 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13967, 13996, 2048, 42, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_25 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨13996, 14025, 2048, 42, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_26 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨14025, 14054, 2048, 42, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_27 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨7027, 7056, 1024, 42, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od5_g0_28 :
+    m7hbbr_05a_odBoxOk 5
+      ⟨7056, 7085, 1024, 42, 12, 1, false⟩ = true := by
+  decide +kernel
+private def m7hbbr_05a_od5_g0_boxes : List OddFastBox :=
+  [⟨6621, 6650, 1024, 42, 13, 1, true⟩, ⟨13300, 13329, 2048, 42, 11, 1, true⟩,
+   ⟨13329, 13358, 2048, 42, 12, 1, false⟩, ⟨13358, 13387, 2048, 42, 12, 1, false⟩,
+   ⟨13387, 13416, 2048, 42, 12, 1, false⟩, ⟨13416, 13445, 2048, 42, 12, 1, false⟩,
+   ⟨13445, 13474, 2048, 42, 12, 1, false⟩, ⟨13474, 13503, 2048, 42, 12, 1, false⟩,
+   ⟨13503, 13532, 2048, 42, 12, 1, false⟩, ⟨13532, 13561, 2048, 42, 12, 1, false⟩,
+   ⟨13561, 13590, 2048, 42, 12, 1, false⟩, ⟨13590, 13619, 2048, 42, 12, 1, false⟩,
+   ⟨13619, 13648, 2048, 42, 12, 1, false⟩, ⟨13648, 13677, 2048, 42, 12, 1, false⟩,
+   ⟨13677, 13706, 2048, 42, 12, 1, false⟩, ⟨13706, 13735, 2048, 42, 12, 1, false⟩,
+   ⟨13735, 13764, 2048, 42, 12, 1, false⟩, ⟨13764, 13793, 2048, 42, 12, 1, false⟩,
+   ⟨13793, 13822, 2048, 42, 12, 1, false⟩, ⟨13822, 13851, 2048, 42, 12, 1, false⟩,
+   ⟨13851, 13880, 2048, 42, 12, 1, false⟩, ⟨13880, 13909, 2048, 42, 11, 1, false⟩,
+   ⟨13909, 13938, 2048, 42, 11, 1, false⟩, ⟨13938, 13967, 2048, 42, 11, 1, false⟩,
+   ⟨13967, 13996, 2048, 42, 11, 1, false⟩, ⟨13996, 14025, 2048, 42, 11, 1, false⟩,
+   ⟨14025, 14054, 2048, 42, 11, 1, false⟩, ⟨7027, 7056, 1024, 42, 13, 1, false⟩,
+   ⟨7056, 7085, 1024, 42, 12, 1, false⟩]
+private theorem m7hbbr_05a_od5_g0_ok :
+    checkOddSegFast s35_scale 11 s35_sqrt2I
+      m7hbbr_05a_pPos m7hbbr_05a_pNeg m7hbbr_05a_pPosCol m7hbbr_05a_pNegCol
+      16456 16468 44025 44070 32000 5 48 1 7085 1024 6621 1024 m7hbbr_05a_od5_g0_boxes = true :=
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_0 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_1 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_2 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_3 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_4 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_5 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_6 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_7 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_8 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_9 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_10 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_11 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_12 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_13 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_14 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_15 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_16 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_17 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_18 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_19 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_20 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_21 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_22 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_23 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_24 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_25 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_26 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_27 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od5_g0_28 <|
+  checkOddSegFast_nil (by decide)
+
+private theorem m7hbbr_05a_od5_g0 :
+    OnRect 16456 16468 44025 44070 32000
+      (OddSegSem 11 (by decide) 10000000000000000000000000 m7hbbr_05a_alpha 48 1 5
+        6621 1024 7085 1024) :=
+  m7hbbr_05a_gOddSeg 5 6621 1024 (by decide) 7085 1024 (by decide)
+    m7hbbr_05a_od5_g0_boxes rfl m7hbbr_05a_od5_g0_ok
+
+private theorem m7hbbr_05a_od6_g0_0 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨7768, 7789, 1024, 41, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_1 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨7789, 7810, 1024, 41, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_2 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨7810, 7831, 1024, 41, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_3 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨15662, 15683, 2048, 41, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_4 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨15683, 15704, 2048, 41, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_5 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨15704, 15725, 2048, 41, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_6 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨15725, 15746, 2048, 41, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_7 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨15746, 15767, 2048, 41, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_8 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨15767, 15788, 2048, 41, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_9 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨15788, 15809, 2048, 41, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_10 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨15809, 15830, 2048, 41, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_11 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨15830, 15851, 2048, 41, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_12 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨15851, 15872, 2048, 41, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_13 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨15872, 15893, 2048, 41, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_14 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨15893, 15914, 2048, 41, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_15 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨15914, 15935, 2048, 41, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_16 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨15935, 15956, 2048, 41, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_17 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨15956, 15977, 2048, 41, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_18 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨15977, 15998, 2048, 41, 11, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_19 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨7999, 8020, 1024, 41, 14, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_20 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨8020, 8041, 1024, 41, 13, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_21 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨8041, 8062, 1024, 41, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_22 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨8062, 8083, 1024, 41, 12, 1, false⟩ = true := by
+  decide +kernel
+private theorem m7hbbr_05a_od6_g0_23 :
+    m7hbbr_05a_odBoxOk 6
+      ⟨8083, 8104, 1024, 41, 11, 1, false⟩ = true := by
+  decide +kernel
+private def m7hbbr_05a_od6_g0_boxes : List OddFastBox :=
+  [⟨7768, 7789, 1024, 41, 12, 1, false⟩, ⟨7789, 7810, 1024, 41, 12, 1, false⟩,
+   ⟨7810, 7831, 1024, 41, 14, 1, false⟩, ⟨15662, 15683, 2048, 41, 11, 1, false⟩,
+   ⟨15683, 15704, 2048, 41, 11, 1, false⟩, ⟨15704, 15725, 2048, 41, 11, 1, false⟩,
+   ⟨15725, 15746, 2048, 41, 11, 1, false⟩, ⟨15746, 15767, 2048, 41, 11, 1, false⟩,
+   ⟨15767, 15788, 2048, 41, 11, 1, false⟩, ⟨15788, 15809, 2048, 41, 11, 1, false⟩,
+   ⟨15809, 15830, 2048, 41, 11, 1, false⟩, ⟨15830, 15851, 2048, 41, 11, 1, false⟩,
+   ⟨15851, 15872, 2048, 41, 11, 1, false⟩, ⟨15872, 15893, 2048, 41, 11, 1, false⟩,
+   ⟨15893, 15914, 2048, 41, 11, 1, false⟩, ⟨15914, 15935, 2048, 41, 11, 1, false⟩,
+   ⟨15935, 15956, 2048, 41, 11, 1, false⟩, ⟨15956, 15977, 2048, 41, 11, 1, false⟩,
+   ⟨15977, 15998, 2048, 41, 11, 1, false⟩, ⟨7999, 8020, 1024, 41, 14, 1, false⟩,
+   ⟨8020, 8041, 1024, 41, 13, 1, false⟩, ⟨8041, 8062, 1024, 41, 12, 1, false⟩,
+   ⟨8062, 8083, 1024, 41, 12, 1, false⟩, ⟨8083, 8104, 1024, 41, 11, 1, false⟩]
+private theorem m7hbbr_05a_od6_g0_ok :
+    checkOddSegFast s35_scale 11 s35_sqrt2I
+      m7hbbr_05a_pPos m7hbbr_05a_pNeg m7hbbr_05a_pPosCol m7hbbr_05a_pNegCol
+      16456 16468 44025 44070 32000 6 48 1 8104 1024 7768 1024 m7hbbr_05a_od6_g0_boxes = true :=
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_0 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_1 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_2 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_3 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_4 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_5 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_6 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_7 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_8 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_9 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_10 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_11 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_12 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_13 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_14 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_15 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_16 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_17 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_18 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_19 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_20 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_21 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_22 <|
+  checkOddSegFast_cons (by decide) (by decide) m7hbbr_05a_od6_g0_23 <|
+  checkOddSegFast_nil (by decide)
+
+private theorem m7hbbr_05a_od6_g0 :
+    OnRect 16456 16468 44025 44070 32000
+      (OddSegSem 11 (by decide) 10000000000000000000000000 m7hbbr_05a_alpha 48 1 6
+        7768 1024 8104 1024) :=
+  m7hbbr_05a_gOddSeg 6 7768 1024 (by decide) 8104 1024 (by decide)
+    m7hbbr_05a_od6_g0_boxes rfl m7hbbr_05a_od6_g0_ok
+
+
+end Bootstrap3D
+end Criticality
+end Ising
+end StatMech

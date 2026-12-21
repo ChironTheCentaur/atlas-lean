@@ -1,0 +1,563 @@
+/-
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+This source code is licensed under the license found in the
+LICENSE file in the root directory of this source tree.
+-/
+module
+public import PhyslibExt.CondensedMatter.IsingModel.Criticality.Bootstrap3DPCP019Core
+
+/-!
+# Parent Odd Continuum Chunk 12 for `[1027/2000,103/200]x[517/400,521/400]`
+-/
+
+@[expose] public section
+
+namespace StatMech
+namespace Ising
+namespace Criticality
+namespace Bootstrap3D
+
+open Bootstrap
+
+theorem pcp019_od12_s0_0 :
+    pcp019_odBoxOk 12
+      ⟨104, 105, 8, 35, 7, 1, true⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_1 :
+    pcp019_odBoxOk 12
+      ⟨105, 107, 8, 35, 10, 4, true⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_2 :
+    pcp019_odBoxOk 12
+      ⟨107, 109, 8, 35, 8, 1, true⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_3 :
+    pcp019_odBoxOk 12
+      ⟨109, 111, 8, 35, 7, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_4 :
+    pcp019_odBoxOk 12
+      ⟨111, 113, 8, 35, 7, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_5 :
+    pcp019_odBoxOk 12
+      ⟨113, 115, 8, 34, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_6 :
+    pcp019_odBoxOk 12
+      ⟨115, 117, 8, 34, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_7 :
+    pcp019_odBoxOk 12
+      ⟨117, 119, 8, 34, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_8 :
+    pcp019_odBoxOk 12
+      ⟨119, 121, 8, 34, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_9 :
+    pcp019_odBoxOk 12
+      ⟨121, 123, 8, 33, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_10 :
+    pcp019_odBoxOk 12
+      ⟨123, 125, 8, 33, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_11 :
+    pcp019_odBoxOk 12
+      ⟨125, 127, 8, 33, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_12 :
+    pcp019_odBoxOk 12
+      ⟨127, 129, 8, 33, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_13 :
+    pcp019_odBoxOk 12
+      ⟨129, 131, 8, 32, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_14 :
+    pcp019_odBoxOk 12
+      ⟨131, 133, 8, 32, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_15 :
+    pcp019_odBoxOk 12
+      ⟨133, 135, 8, 32, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_16 :
+    pcp019_odBoxOk 12
+      ⟨135, 139, 8, 32, 7, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_17 :
+    pcp019_odBoxOk 12
+      ⟨139, 143, 8, 31, 7, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_18 :
+    pcp019_odBoxOk 12
+      ⟨143, 147, 8, 31, 7, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_19 :
+    pcp019_odBoxOk 12
+      ⟨147, 151, 8, 30, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_20 :
+    pcp019_odBoxOk 12
+      ⟨151, 155, 8, 30, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_21 :
+    pcp019_odBoxOk 12
+      ⟨155, 159, 8, 29, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_22 :
+    pcp019_odBoxOk 12
+      ⟨159, 163, 8, 29, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_23 :
+    pcp019_odBoxOk 12
+      ⟨163, 167, 8, 28, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_24 :
+    pcp019_odBoxOk 12
+      ⟨167, 171, 8, 28, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_25 :
+    pcp019_odBoxOk 12
+      ⟨171, 175, 8, 27, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_26 :
+    pcp019_odBoxOk 12
+      ⟨175, 179, 8, 27, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_27 :
+    pcp019_odBoxOk 12
+      ⟨179, 183, 8, 26, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_28 :
+    pcp019_odBoxOk 12
+      ⟨183, 187, 8, 26, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_29 :
+    pcp019_odBoxOk 12
+      ⟨187, 191, 8, 25, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_30 :
+    pcp019_odBoxOk 12
+      ⟨191, 195, 8, 25, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_31 :
+    pcp019_odBoxOk 12
+      ⟨195, 199, 8, 24, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_32 :
+    pcp019_odBoxOk 12
+      ⟨199, 203, 8, 24, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_33 :
+    pcp019_odBoxOk 12
+      ⟨203, 207, 8, 23, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_34 :
+    pcp019_odBoxOk 12
+      ⟨207, 215, 8, 23, 7, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_35 :
+    pcp019_odBoxOk 12
+      ⟨215, 223, 8, 22, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_36 :
+    pcp019_odBoxOk 12
+      ⟨223, 231, 8, 21, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_37 :
+    pcp019_odBoxOk 12
+      ⟨231, 239, 8, 20, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_38 :
+    pcp019_odBoxOk 12
+      ⟨239, 247, 8, 19, 6, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_39 :
+    pcp019_odBoxOk 12
+      ⟨247, 255, 8, 18, 5, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_40 :
+    pcp019_odBoxOk 12
+      ⟨255, 263, 8, 17, 5, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_41 :
+    pcp019_odBoxOk 12
+      ⟨263, 271, 8, 16, 5, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_42 :
+    pcp019_odBoxOk 12
+      ⟨271, 279, 8, 15, 5, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_43 :
+    pcp019_odBoxOk 12
+      ⟨279, 287, 8, 14, 5, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_44 :
+    pcp019_odBoxOk 12
+      ⟨287, 295, 8, 13, 4, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_45 :
+    pcp019_odBoxOk 12
+      ⟨295, 303, 8, 12, 4, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_46 :
+    pcp019_odBoxOk 12
+      ⟨303, 319, 8, 11, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_47 :
+    pcp019_odBoxOk 12
+      ⟨319, 335, 8, 9, 6, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_48 :
+    pcp019_odBoxOk 12
+      ⟨335, 351, 8, 7, 5, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_49 :
+    pcp019_odBoxOk 12
+      ⟨351, 367, 8, 5, 5, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od12_s0_50 :
+    pcp019_odBoxOk 12
+      ⟨367, 384, 8, 3, 3, 0, false⟩ = true := by
+  decide +kernel
+def pcp019_od12_s0_boxes : List OddFastBox :=
+  [⟨104, 105, 8, 35, 7, 1, true⟩, ⟨105, 107, 8, 35, 10, 4, true⟩, ⟨107, 109, 8, 35, 8, 1, true⟩,
+   ⟨109, 111, 8, 35, 7, 1, false⟩, ⟨111, 113, 8, 35, 7, 1, false⟩, ⟨113, 115, 8, 34, 6, 1, false⟩,
+   ⟨115, 117, 8, 34, 6, 1, false⟩, ⟨117, 119, 8, 34, 6, 1, false⟩, ⟨119, 121, 8, 34, 6, 1, false⟩,
+   ⟨121, 123, 8, 33, 6, 1, false⟩, ⟨123, 125, 8, 33, 5, 1, false⟩, ⟨125, 127, 8, 33, 5, 1, false⟩,
+   ⟨127, 129, 8, 33, 5, 1, false⟩, ⟨129, 131, 8, 32, 5, 1, false⟩, ⟨131, 133, 8, 32, 5, 1, false⟩,
+   ⟨133, 135, 8, 32, 5, 1, false⟩, ⟨135, 139, 8, 32, 7, 1, false⟩, ⟨139, 143, 8, 31, 7, 1, false⟩,
+   ⟨143, 147, 8, 31, 7, 1, false⟩, ⟨147, 151, 8, 30, 6, 1, false⟩, ⟨151, 155, 8, 30, 6, 1, false⟩,
+   ⟨155, 159, 8, 29, 6, 1, false⟩, ⟨159, 163, 8, 29, 5, 1, false⟩, ⟨163, 167, 8, 28, 5, 1, false⟩,
+   ⟨167, 171, 8, 28, 5, 1, false⟩, ⟨171, 175, 8, 27, 5, 1, false⟩, ⟨175, 179, 8, 27, 5, 1, false⟩,
+   ⟨179, 183, 8, 26, 5, 1, false⟩, ⟨183, 187, 8, 26, 5, 1, false⟩, ⟨187, 191, 8, 25, 5, 1, false⟩,
+   ⟨191, 195, 8, 25, 5, 1, false⟩, ⟨195, 199, 8, 24, 5, 1, false⟩, ⟨199, 203, 8, 24, 5, 1, false⟩,
+   ⟨203, 207, 8, 23, 5, 1, false⟩, ⟨207, 215, 8, 23, 7, 1, false⟩, ⟨215, 223, 8, 22, 6, 1, false⟩,
+   ⟨223, 231, 8, 21, 5, 1, false⟩, ⟨231, 239, 8, 20, 5, 1, false⟩, ⟨239, 247, 8, 19, 6, 0, false⟩,
+   ⟨247, 255, 8, 18, 5, 0, false⟩, ⟨255, 263, 8, 17, 5, 0, false⟩, ⟨263, 271, 8, 16, 5, 0, false⟩,
+   ⟨271, 279, 8, 15, 5, 0, false⟩, ⟨279, 287, 8, 14, 5, 0, false⟩, ⟨287, 295, 8, 13, 4, 0, false⟩,
+   ⟨295, 303, 8, 12, 4, 0, false⟩, ⟨303, 319, 8, 11, 6, 1, false⟩, ⟨319, 335, 8, 9, 6, 0, false⟩,
+   ⟨335, 351, 8, 7, 5, 0, false⟩, ⟨351, 367, 8, 5, 5, 0, false⟩, ⟨367, 384, 8, 3, 3, 0, false⟩]
+theorem pcp019_od12_s0_ok :
+    checkOddSegFast s35_scale 11 s35_sqrt2I
+      pcp019_pPos pcp019_pNeg pcp019_pPosCol pcp019_pNegCol
+      1027 1030 2585 2605 2000 12 48 1 384 8 104 8 pcp019_od12_s0_boxes = true :=
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_0 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_1 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_2 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_3 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_4 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_5 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_6 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_7 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_8 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_9 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_10 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_11 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_12 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_13 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_14 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_15 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_16 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_17 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_18 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_19 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_20 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_21 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_22 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_23 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_24 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_25 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_26 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_27 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_28 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_29 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_30 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_31 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_32 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_33 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_34 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_35 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_36 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_37 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_38 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_39 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_40 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_41 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_42 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_43 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_44 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_45 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_46 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_47 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_48 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_49 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od12_s0_50 <|
+  checkOddSegFast_nil (by decide)
+
+theorem pcp019_od12_s0 :
+    OnRect 1027 1030 2585 2605 2000
+      (OddSegSem 11 (by decide) 10000000000000000000000000 pcp019_alpha 48 1 12
+        104 8 384 8) :=
+  pcp019_oddSeg 12 104 8 (by decide) 384 8 (by decide)
+    pcp019_od12_s0_boxes rfl pcp019_od12_s0_ok
+
+theorem pcp019_od13_s0_0 :
+    pcp019_odBoxOk 13
+      ⟨56, 57, 4, 34, 8, 1, true⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_1 :
+    pcp019_odBoxOk 13
+      ⟨57, 58, 4, 34, 7, 1, true⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_2 :
+    pcp019_odBoxOk 13
+      ⟨58, 59, 4, 34, 7, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_3 :
+    pcp019_odBoxOk 13
+      ⟨59, 60, 4, 34, 7, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_4 :
+    pcp019_odBoxOk 13
+      ⟨60, 61, 4, 33, 7, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_5 :
+    pcp019_odBoxOk 13
+      ⟨61, 62, 4, 33, 7, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_6 :
+    pcp019_odBoxOk 13
+      ⟨62, 63, 4, 33, 8, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_7 :
+    pcp019_odBoxOk 13
+      ⟨63, 64, 4, 33, 8, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_8 :
+    pcp019_odBoxOk 13
+      ⟨64, 65, 4, 32, 7, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_9 :
+    pcp019_odBoxOk 13
+      ⟨65, 66, 4, 32, 7, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_10 :
+    pcp019_odBoxOk 13
+      ⟨66, 67, 4, 32, 7, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_11 :
+    pcp019_odBoxOk 13
+      ⟨67, 68, 4, 32, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_12 :
+    pcp019_odBoxOk 13
+      ⟨68, 69, 4, 31, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_13 :
+    pcp019_odBoxOk 13
+      ⟨69, 70, 4, 31, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_14 :
+    pcp019_odBoxOk 13
+      ⟨70, 71, 4, 31, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_15 :
+    pcp019_odBoxOk 13
+      ⟨71, 72, 4, 31, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_16 :
+    pcp019_odBoxOk 13
+      ⟨72, 73, 4, 30, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_17 :
+    pcp019_odBoxOk 13
+      ⟨73, 75, 4, 30, 7, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_18 :
+    pcp019_odBoxOk 13
+      ⟨75, 77, 4, 30, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_19 :
+    pcp019_odBoxOk 13
+      ⟨77, 79, 4, 29, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_20 :
+    pcp019_odBoxOk 13
+      ⟨79, 81, 4, 29, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_21 :
+    pcp019_odBoxOk 13
+      ⟨81, 83, 4, 28, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_22 :
+    pcp019_odBoxOk 13
+      ⟨83, 85, 4, 28, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_23 :
+    pcp019_odBoxOk 13
+      ⟨85, 87, 4, 27, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_24 :
+    pcp019_odBoxOk 13
+      ⟨87, 89, 4, 27, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_25 :
+    pcp019_odBoxOk 13
+      ⟨89, 91, 4, 26, 5, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_26 :
+    pcp019_odBoxOk 13
+      ⟨91, 95, 4, 26, 9, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_27 :
+    pcp019_odBoxOk 13
+      ⟨95, 99, 4, 25, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_28 :
+    pcp019_odBoxOk 13
+      ⟨99, 103, 4, 24, 6, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_29 :
+    pcp019_odBoxOk 13
+      ⟨103, 107, 4, 23, 6, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_30 :
+    pcp019_odBoxOk 13
+      ⟨107, 111, 4, 22, 6, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_31 :
+    pcp019_odBoxOk 13
+      ⟨111, 115, 4, 21, 5, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_32 :
+    pcp019_odBoxOk 13
+      ⟨115, 119, 4, 20, 5, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_33 :
+    pcp019_odBoxOk 13
+      ⟨119, 123, 4, 19, 5, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_34 :
+    pcp019_odBoxOk 13
+      ⟨123, 127, 4, 18, 5, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_35 :
+    pcp019_odBoxOk 13
+      ⟨127, 131, 4, 17, 4, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_36 :
+    pcp019_odBoxOk 13
+      ⟨131, 135, 4, 16, 4, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_37 :
+    pcp019_odBoxOk 13
+      ⟨135, 143, 4, 15, 7, 1, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_38 :
+    pcp019_odBoxOk 13
+      ⟨143, 151, 4, 13, 6, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_39 :
+    pcp019_odBoxOk 13
+      ⟨151, 159, 4, 11, 6, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_40 :
+    pcp019_odBoxOk 13
+      ⟨159, 167, 4, 9, 5, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_41 :
+    pcp019_odBoxOk 13
+      ⟨167, 175, 4, 7, 5, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_42 :
+    pcp019_odBoxOk 13
+      ⟨175, 183, 4, 5, 4, 0, false⟩ = true := by
+  decide +kernel
+theorem pcp019_od13_s0_43 :
+    pcp019_odBoxOk 13
+      ⟨183, 192, 4, 3, 3, 0, false⟩ = true := by
+  decide +kernel
+def pcp019_od13_s0_boxes : List OddFastBox :=
+  [⟨56, 57, 4, 34, 8, 1, true⟩, ⟨57, 58, 4, 34, 7, 1, true⟩, ⟨58, 59, 4, 34, 7, 1, false⟩,
+   ⟨59, 60, 4, 34, 7, 1, false⟩, ⟨60, 61, 4, 33, 7, 1, false⟩, ⟨61, 62, 4, 33, 7, 1, false⟩,
+   ⟨62, 63, 4, 33, 8, 1, false⟩, ⟨63, 64, 4, 33, 8, 1, false⟩, ⟨64, 65, 4, 32, 7, 1, false⟩,
+   ⟨65, 66, 4, 32, 7, 1, false⟩, ⟨66, 67, 4, 32, 7, 1, false⟩, ⟨67, 68, 4, 32, 6, 1, false⟩,
+   ⟨68, 69, 4, 31, 6, 1, false⟩, ⟨69, 70, 4, 31, 6, 1, false⟩, ⟨70, 71, 4, 31, 6, 1, false⟩,
+   ⟨71, 72, 4, 31, 5, 1, false⟩, ⟨72, 73, 4, 30, 5, 1, false⟩, ⟨73, 75, 4, 30, 7, 1, false⟩,
+   ⟨75, 77, 4, 30, 6, 1, false⟩, ⟨77, 79, 4, 29, 6, 1, false⟩, ⟨79, 81, 4, 29, 6, 1, false⟩,
+   ⟨81, 83, 4, 28, 5, 1, false⟩, ⟨83, 85, 4, 28, 5, 1, false⟩, ⟨85, 87, 4, 27, 5, 1, false⟩,
+   ⟨87, 89, 4, 27, 5, 1, false⟩, ⟨89, 91, 4, 26, 5, 1, false⟩, ⟨91, 95, 4, 26, 9, 1, false⟩,
+   ⟨95, 99, 4, 25, 6, 1, false⟩, ⟨99, 103, 4, 24, 6, 1, false⟩, ⟨103, 107, 4, 23, 6, 0, false⟩,
+   ⟨107, 111, 4, 22, 6, 0, false⟩, ⟨111, 115, 4, 21, 5, 0, false⟩, ⟨115, 119, 4, 20, 5, 0, false⟩,
+   ⟨119, 123, 4, 19, 5, 0, false⟩, ⟨123, 127, 4, 18, 5, 0, false⟩, ⟨127, 131, 4, 17, 4, 0, false⟩,
+   ⟨131, 135, 4, 16, 4, 0, false⟩, ⟨135, 143, 4, 15, 7, 1, false⟩, ⟨143, 151, 4, 13, 6, 0, false⟩,
+   ⟨151, 159, 4, 11, 6, 0, false⟩, ⟨159, 167, 4, 9, 5, 0, false⟩, ⟨167, 175, 4, 7, 5, 0, false⟩,
+   ⟨175, 183, 4, 5, 4, 0, false⟩, ⟨183, 192, 4, 3, 3, 0, false⟩]
+theorem pcp019_od13_s0_ok :
+    checkOddSegFast s35_scale 11 s35_sqrt2I
+      pcp019_pPos pcp019_pNeg pcp019_pPosCol pcp019_pNegCol
+      1027 1030 2585 2605 2000 13 48 1 192 4 56 4 pcp019_od13_s0_boxes = true :=
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_0 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_1 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_2 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_3 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_4 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_5 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_6 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_7 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_8 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_9 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_10 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_11 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_12 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_13 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_14 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_15 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_16 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_17 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_18 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_19 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_20 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_21 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_22 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_23 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_24 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_25 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_26 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_27 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_28 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_29 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_30 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_31 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_32 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_33 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_34 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_35 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_36 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_37 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_38 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_39 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_40 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_41 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_42 <|
+  checkOddSegFast_cons (by decide) (by decide) pcp019_od13_s0_43 <|
+  checkOddSegFast_nil (by decide)
+
+theorem pcp019_od13_s0 :
+    OnRect 1027 1030 2585 2605 2000
+      (OddSegSem 11 (by decide) 10000000000000000000000000 pcp019_alpha 48 1 13
+        56 4 192 4) :=
+  pcp019_oddSeg 13 56 4 (by decide) 192 4 (by decide)
+    pcp019_od13_s0_boxes rfl pcp019_od13_s0_ok
+
+
+end Bootstrap3D
+end Criticality
+end Ising
+end StatMech
