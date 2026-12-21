@@ -1,0 +1,2 @@
+import MathlibExt.Geometry.Spherical.TammesSmall
+#print axioms MathlibExt.Geometry.BachocVallentin.tammes7
