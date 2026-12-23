@@ -955,6 +955,46 @@ theorem lintegral_norm_three_ne_top {a : R3 → R3} (ha : Measurable a) (ha3 : e
   rw [h', ENNReal.top_rpow_of_pos (by norm_num)] at h
   exact h rfl
 
+/-- `‖habT‖₃³` as the cubed `L³` norm of a convolution with a kernel of the family `habKFam`. -/
+theorem eLpNorm_habT_rpow_eq (F : HabFrame) (j : Fin 3) (k k' m : ℕ) (τ : ℝ) (U : Rot)
+    {f : R3 → ℂ} (hf : Measurable f) (hfr : ∫⁻ x, ‖f x‖ₑ ^ (3 : ℝ) ≠ ⊤) :
+    eLpNorm (habT (max τ 1) (F.map (rotU U)) k' m j f) 3 volume ^ (3 : ℝ) =
+      ∫⁻ x, ‖habConv (habKFam F j ((k, k', m), (τ, U))) f x‖ₑ ^ 3 := by
+  have hτ0 : 0 < max τ 1 := lt_of_lt_of_le one_pos (le_max_right _ _)
+  have hm : AEStronglyMeasurable (habT (max τ 1) (F.map (rotU U)) k' m j f) volume :=
+    aestronglyMeasurable_habTrans (integrable_habOpKer (integrable_habDKer
+      (habLam_pos hτ0 k') j) habH.integrable).1 (measurable_habOpShift _) hf
+  rw [eLpNorm_three_eq hm, ← ENNReal.rpow_mul]; norm_num
+  exact lintegral_congr_ae ((habT_ae_eq_habConv hτ0 (F.map (rotU U)) k' m j hf
+    (by norm_num) hfr).mono fun x hx => by simp only; rw [hx]; rfl)
+
+/-- `A_k` is jointly measurable in `(τ, U)`, as `HabThm53`-type assemblies require. -/
+theorem measurable_habA (β : ℝ) (F : HabFrame) {a : R3 → R3} (ha : Measurable a)
+    (ha3 : eLpNorm a 3 volume ≠ ⊤) (k : ℕ) : Measurable (Function.uncurry (habA β F a k)) := by
+  set f : Fin 3 → R3 → ℂ := fun j x => ((a x j : ℝ) : ℂ)
+  have hfm : ∀ j, Measurable (f j) := fun j =>
+    Complex.measurable_ofReal.comp ((EuclideanSpace.proj j).continuous.measurable.comp ha)
+  have hfr : ∀ j, ∫⁻ x, ‖f j x‖ₑ ^ (3 : ℝ) ≠ ⊤ := fun j => by
+    have e : ∀ x, ‖f j x‖ₑ ^ (3 : ℝ) = ‖f j x‖ₑ ^ (3 : ℕ) := fun x => by
+      exact_mod_cast ENNReal.rpow_natCast _ 3
+    simp_rw [e]
+    exact ne_top_of_le_ne_top (lintegral_norm_three_ne_top ha ha3) (lintegral_coord_le j)
+  have hH : ∀ j, Measurable fun i : HabIdx =>
+      ∫⁻ x, ‖habConv (habKFam F j i) (f j) x‖ₑ ^ 3 := fun j =>
+    ((stronglyMeasurable_habConv_param (measurable_habKFam F j) (hfm j)).measurable.eNorm.pow_const
+      3).lintegral_prod_right'
+  change Measurable fun q : ℝ × Rot => habA β F a k q.1 q.2
+  refine Measurable.iSup fun k' => Measurable.iSup fun m => Measurable.iSup fun j => ?_
+  refine measurable_const.mul ?_
+  have e : (fun q : ℝ × Rot => eLpNorm (habT (max q.1 1) (F.map (rotU q.2)) k' m j
+      (fun x => ((a x j : ℝ) : ℂ))) 3 volume) = fun q =>
+      (∫⁻ x, ‖habConv (habKFam F j ((k, k', m), q)) (f j) x‖ₑ ^ 3) ^ (1 / 3 : ℝ) := by
+    funext q
+    rw [← eLpNorm_habT_rpow_eq F j k k' m q.1 q.2 (hfm j) (hfr j), ← ENNReal.rpow_mul]
+    norm_num; rfl
+  rw [e]
+  exact ((hH j).comp (measurable_const.prodMk measurable_id)).pow_const _
+
 /-- **Haberman's (23) for `A`**: `∑_k (k+1)⁻¹ 2^{-k} ∫_{2^k}^{2^{k+1}} ∫ρ A_k(τ,U)³ ≤ 3 C_β ‖a‖₃³`.
 This is the last clause of `HabThm53T` with `p = 3`. -/
 theorem habA_23 {β : ℝ} (hβ : 0 < β) (F : HabFrame) {a : R3 → R3} (ha : Measurable a)
