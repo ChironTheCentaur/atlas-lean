@@ -43,8 +43,10 @@ over `[M, 2M]`, as in `habXdotAvg_eq_rot`.
    part; the low/compact-support split needs **mollification** of `a` in `L³` and the Lemma 5.2
    constant `27648/(πM)` summed over the mollified pieces. Not formalized.
 2. **(22)** from **Lemma 4.2** (the bilinear estimate, Lemma 4.2 thread, branch
-   `claude/project-thread-x04eyw`): the shape agreed is the `iSup` over `(k, m, j)` of
-   `(λ/τ)^β · max(1, (λ/ν)^{1/3}) · ‖T^j_{λ,ν} a‖₃` with `β < 17/24`. Its `A_M(U)` is that `iSup`.
+   `claude/project-thread-x04eyw`, `HabermanLemma42LowLow3D.lean`): for `0 ≤ β < 17/24`, a
+   bound `S` on `(λ/τ)^β · max(1, (λ/ν)^{1/3}) · ‖habT τ F k m j a_j‖₃` for all `(k, m, j)` gives
+   `‖∫ habLL τ F G a u v‖ ≤ C β · S · X_F(u)^{1/2} X_G(v)^{1/2}`. With `F := U F₀`, `C β² · S²`
+   (for the smallest `S`) is the multiplier ratio, i.e. `C_M + A_M(U)` after splitting `a`.
 3. **(23)** from **Lemma 5.1** (`habLemma51_of_endpoints`, `lintegral_rot_dir_sq_le`, done here in
    fibred form) plus the **Littlewood–Paley square function** in `L³` on `ℝ³` (absent from
    Mathlib) to sum the dyadic pieces, and the **`L²` convolution theorem** `𝓕(K ∗ f) = 𝓕K · 𝓕f`
