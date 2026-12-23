@@ -26,10 +26,10 @@ conductivities with jump discontinuities.
 2. **Runge density and layer peeling.** `h1_h10_ibp` and `mem_H10Box3_of_free_ibp` characterise
    `H¹₀(Q_L)` by integration by parts against free smooth fields. This gives extension by zero
    between cubes, `runge_orthogonality_3D_H1` and `runge_density_harm_inner_cube_3D_H1`: weak
-   solutions on `Q_{L₂}` with `C²` data are `H¹` limits of restrictions of weak solutions on `Q_{L₁}`
-   when the shell between the cubes is a known constant. `layer_peeling_dtn_reduction_3D_H1`
-   transfers equality of DtN forms from `Q_{L₁}` to `Q_{L₂}` for arbitrary measurable elliptic
-   matrix fields inside.
+   solutions on `Q_{L₂}` with `C²` data are `H¹` limits of restrictions of weak solutions on
+   `Q_{L₁}` when the shell between the cubes is a known constant.
+   `layer_peeling_dtn_reduction_3D_H1` transfers equality of DtN forms from `Q_{L₁}` to `Q_{L₂}` for
+   arbitrary measurable elliptic matrix fields inside.
 3. **Layered uniqueness.** `peel_unknown_shell_3D_H1` and `layered_shells_peeling_3D_H1` recover
    unknown shell constants one by one. `nonmonotone_nested_cube_layered_calderon_3D_H1` recovers all
    values on any finite number of nested cubes, with no ordering or smallness.
@@ -1831,14 +1831,14 @@ theorem isMeasurableAnisoElliptic_one {L : ℝ} :
   isMeasurableAnisoElliptic_isoMat3 aestronglyMeasurable_const
     (Eventually.of_forall fun _ => by norm_num)
 
-theorem threeLayerCond_core {L : ℝ} (hL : 0 < L) {x : R3} (hx : ∀ k : Fin 3, |x k| < L / 8) :
+theorem threeLayerCond_core {L : ℝ} {x : R3} (hx : ∀ k : Fin 3, |x k| < L / 8) :
     threeLayerCond L x = 1 / 2 := by
   have h : ∀ k, -(L / 8) < x k ∧ x k < L / 8 := fun k => abs_lt.mp (hx k)
   rw [threeLayerCond_apply, ite_eq_left (mem_boxSetND_b3.2 fun k => by
       constructor <;> linarith [(h k).1, (h k).2]),
     ite_eq_left (mem_boxSetND_b3.2 fun k => by constructor <;> linarith [(h k).1, (h k).2])]
 
-theorem threeLayerCond_middle {L : ℝ} (hL : 0 < L) {x : R3} (hx : ∀ k : Fin 3, |x k| < L / 4)
+theorem threeLayerCond_middle {L : ℝ} {x : R3} (hx : ∀ k : Fin 3, |x k| < L / 4)
     (hx0 : L / 8 < x 0) : threeLayerCond L x = 3 := by
   have h : ∀ k, -(L / 4) < x k ∧ x k < L / 4 := fun k => abs_lt.mp (hx k)
   rw [threeLayerCond_apply, ite_eq_left (mem_boxSetND_b3.2 fun k => by
@@ -1849,9 +1849,9 @@ theorem threeLayerCond_middle {L : ℝ} (hL : 0 < L) {x : R3} (hx : ∀ k : Fin 
 `2`. -/
 theorem not_continuous_threeLayerCond {L : ℝ} (hL : 0 < L) : ¬ Continuous (threeLayerCond L) := by
   intro hc
-  have h1 : threeLayerCond L 0 = 1 / 2 := threeLayerCond_core hL fun k => by simpa using hL
+  have h1 : threeLayerCond L 0 = 1 / 2 := threeLayerCond_core fun k => by simpa using hL
   have h2 : threeLayerCond L (EuclideanSpace.single (0 : Fin 3) (3 * L / 16)) = 3 := by
-    refine threeLayerCond_middle hL (fun k => ?_) ?_
+    refine threeLayerCond_middle (fun k => ?_) ?_
     · fin_cases k
       · simp only [Fin.zero_eta, PiLp.single_apply, ite_true]
         rw [abs_of_pos (by positivity)]; linarith
@@ -1886,7 +1886,7 @@ theorem threeLayerCond_not_monotone {L : ℝ} (hL : 0 < L) :
     refine μBox3_pos_of_isOpen (L := L) (hcube (L / 8)) ⟨0, fun k => by simpa using hL⟩
       (fun x hx => hin (by linarith) hx) (measure_mono_null (fun x hx => ?_) (ae_iff.mp h))
     change ¬ 1 ≤ threeLayerCond L x
-    rw [threeLayerCond_core hL hx]; norm_num
+    rw [threeLayerCond_core hx]; norm_num
   · intro h
     refine μBox3_pos_of_isOpen (L := L)
       ((hcube (L / 4)).inter (isOpen_lt continuous_const (hc 0) : IsOpen {x : R3 | L / 8 < x 0}))
@@ -1900,7 +1900,7 @@ theorem threeLayerCond_not_monotone {L : ℝ} (hL : 0 < L) :
     · change L / 8 < (EuclideanSpace.single (0 : Fin 3) (3 * L / 16) : R3) 0
       simp; linarith
     · change ¬ threeLayerCond L x ≤ 1
-      rw [threeLayerCond_middle hL hx.1 hx.2]; norm_num
+      rw [threeLayerCond_middle hx.1 hx.2]; norm_num
 
 /-- The constant conductivity `1` as a (trivially) layered one. -/
 theorem nestedCubeCond_one (n : ℕ) (ℓ : ℕ → ℝ) : nestedCubeCond n (fun _ => 1) ℓ = fun _ => 1 := by
