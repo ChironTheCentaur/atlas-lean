@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.Contracting
 public import Mathlib.Analysis.InnerProductSpace.Orthogonal
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
+public import MathlibExt.Analysis.Scattering.WeakGradZeroR3
 
 /-!
 # Haberman's `W^{1,3}` Calderón theorem in `ℝ³`: wiring (AH93, CONDITIONAL)
@@ -542,5 +543,28 @@ theorem haberman_w13_calderon_3D_conditional {EqualData : Prop} (hdata : EqualDa
     γ₁ =ᵐ[volume] γ₂ :=
   hlog (ae_eq_of_alessandrini hGpos hi₁ hi₂
     (hB (haberman_fourier_eq_conditional ha₁ ha₁' ha₂ ha₂' hG (hM hdata))))
+
+/-- **AH93 capstone, `hlog` discharged (CONDITIONAL).** As `haberman_w13_calderon_3D_conditional`,
+with `γ_i = exp (2 f_i)` (so `f_i = ½ log γ_i`, integrable because `γ_i = 1` outside a ball) and
+`a_i` the weak gradient of `f_i`. The step "equal gradients give equal conductivities" is now
+proved (`WeakGradZeroR3.ae_eq_exp_of_hasWeakGrad`); the remaining named hypotheses are
+`HabermanGoodFrames` (AH81 Thm 5.3), `HabermanCGOModel` and `HabermanAlessandriniBridge`. -/
+theorem haberman_w13_calderon_3D_of_weakGrad_conditional {EqualData : Prop} (hdata : EqualData)
+    {γ₁ γ₂ f₁ f₂ : R3 → ℝ} {a₁ a₂ : R3 → R3} {G h : R3 → ℝ}
+    (hγ₁ : ∀ x, γ₁ x = Real.exp (2 * f₁ x)) (hγ₂ : ∀ x, γ₂ x = Real.exp (2 * f₂ x))
+    (hf₁ : Integrable f₁) (hf₂ : Integrable f₂)
+    (hw₁ : WeakGradZeroR3.HasWeakGrad f₁ a₁) (hw₂ : WeakGradZeroR3.HasWeakGrad f₂ a₂)
+    (ha₁ : Integrable a₁) (ha₁' : Integrable fun x => ‖a₁ x‖ ^ 2)
+    (ha₂ : Integrable a₂) (ha₂' : Integrable fun x => ‖a₂ x‖ ^ 2)
+    (hGpos : ∀ x, 0 < G x)
+    (hi₁ : Integrable fun x => ‖a₁ x‖ ^ 2 * (G x * h x) -
+      inner ℝ (G x • (h x • (a₁ x + a₂ x) + (a₁ x - a₂ x))) (a₁ x))
+    (hi₂ : Integrable fun x => ‖a₂ x‖ ^ 2 * (G x * h x) -
+      inner ℝ (G x • (h x • (a₁ x + a₂ x) + (a₁ x - a₂ x))) (a₂ x))
+    (hG : HabermanGoodFrames a₁ a₂) (hM : EqualData → HabermanCGOModel a₁ a₂)
+    (hB : HabermanAlessandriniBridge a₁ a₂ G h) :
+    γ₁ =ᵐ[volume] γ₂ :=
+  haberman_w13_calderon_3D_conditional hdata ha₁ ha₁' ha₂ ha₂' hGpos hi₁ hi₂ hG hM hB
+    (WeakGradZeroR3.ae_eq_exp_of_hasWeakGrad hγ₁ hγ₂ hf₁ hf₂ hw₁ hw₂)
 
 end MathlibExt.Analysis.Scattering.HabermanW13Calderon3D

@@ -167,3 +167,12 @@ example : HabermanGoodFrames 0 0 := habermanGoodFrames_zero
 
 example (a : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3)) : HabermanCGOModel a a :=
   habermanCGOModel_self a
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanW13Calderon3D.haberman_w13_calderon_3D_of_weakGrad_conditional' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms haberman_w13_calderon_3D_of_weakGrad_conditional
+
