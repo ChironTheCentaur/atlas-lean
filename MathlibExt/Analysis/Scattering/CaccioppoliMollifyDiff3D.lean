@@ -579,4 +579,54 @@ theorem tendsto_gradient_mollify_cauchy {V : Set Rd} (hV : IsOpen V) {a : Fin d 
       S volume := integrable_finsetSum _ fun i _ ↦ c3 i
   rw [integral_add c12 c3', integral_add c1 c2, integral_finsetSum _ fun i _ ↦ c3 i]
 
+lemma mollify_const_mul (ε : ℝ) (c : ℂ) (f : Rd → ℂ) (z : Rd) :
+    mollify ε (fun y ↦ c * f y) z = c * mollify ε f z := by
+  rw [mollify_apply, mollify_apply, ← integral_const_mul]
+  exact integral_congr_ae (Eventually.of_forall fun _ ↦ by ring)
+
+lemma friedrichsComm_const_mul (ε : ℝ) (a : Rd → ℝ) (e : Rd) (c : ℂ) (s : Rd → ℂ) (x : Rd) :
+    friedrichsComm ε a e (fun y ↦ c * s y) x = c * friedrichsComm ε a e s x := by
+  unfold friedrichsComm
+  rw [← integral_const_mul]
+  exact integral_congr_ae (Eventually.of_forall fun _ ↦ by ring)
+
+lemma mollFlux_const_mul (ε : ℝ) (a : Fin d → Rd → ℝ) (c : ℂ) (s : Rd → ℂ) (H : Fin d → Rd → ℂ)
+    (i : Fin d) (z : Rd) :
+    mollFlux ε a (fun y ↦ c * s y) (fun j y ↦ c * H j y) i z = c * mollFlux ε a s H i z := by
+  have h : (fun y ↦ (fderiv ℝ (a i) y (ev i) : ℂ) * (c * s y)) =
+      fun y ↦ c * ((fderiv ℝ (a i) y (ev i) : ℂ) * s y) := funext fun _ ↦ by ring
+  simp only [mollFlux, friedrichsComm_const_mul, mollify_const_mul, h]
+  ring
+
+lemma isVeryWeakSol_const_mul {V : Set Rd} {a : Fin d → Rd → ℝ} {s G : Rd → ℂ}
+    {H : Fin d → Rd → ℂ} (hsol : IsVeryWeakSol V a s G H) (c : ℂ) :
+    IsVeryWeakSol V a (fun y ↦ c * s y) (fun y ↦ c * G y) (fun j y ↦ c * H j y) := by
+  intro φ hφ hφc hφV
+  simp_rw [mul_assoc, integral_const_mul]
+  rw [hsol φ hφ hφc hφV, ← Finset.mul_sum]
+  ring
+
+/-- **Imaginary part** of `tendsto_gradient_mollify_cauchy`, by applying it to `-i s`. -/
+theorem tendsto_gradient_mollify_cauchy_im {V : Set Rd} (hV : IsOpen V) {a : Fin d → Rd → ℝ}
+    (ha : ∀ i, ContDiff ℝ 1 (a i)) {A : ℝ} {K : NNReal} (hA : 0 ≤ A) (hAg : ∀ i x, |a i x| ≤ A)
+    (hK : ∀ i x, ‖fderiv ℝ (a i) x‖₊ ≤ K) {s G : Rd → ℂ} {H : Fin d → Rd → ℂ}
+    (hsol : IsVeryWeakSol V a s G H) (hs : MemLp s 2 volume) (hG : MemLp G 2 volume)
+    (hH : ∀ i, MemLp (H i) 2 volume)
+    {η : Rd → ℝ} (hη1 : ContDiff ℝ 1 η) (hηc : HasCompactSupport η) (hηV : tsupport η ⊆ V)
+    {l M : ℝ} (hl : 0 < l) (hM : 0 ≤ M)
+    (ha_ell : ∀ x ∈ tsupport η, ∀ i, l ≤ a i x)
+    (hη : ∀ x ∈ tsupport η, |η x| ≤ 1) (hDη : ∀ x ∈ tsupport η, ‖gradient η x‖ ≤ M) :
+    Tendsto (fun p : ℝ × ℝ ↦ ∫ x in tsupport η, η x ^ 2 *
+        ‖gradient (fun y ↦ (mollify p.1 s y - mollify p.2 s y).im) x‖ ^ 2)
+      (𝓝[>] 0 ×ˢ 𝓝[>] 0) (𝓝 0) := by
+  have h := tendsto_gradient_mollify_cauchy hV ha hA hAg hK
+    (isVeryWeakSol_const_mul hsol (-Complex.I)) (hs.const_mul _) (hG.const_mul _)
+    (fun i ↦ (hH i).const_mul _) hη1 hηc hηV hl hM ha_ell hη hDη
+  have hfun : ∀ p : ℝ × ℝ, (fun y ↦ (mollify p.1 (fun y ↦ -Complex.I * s y) y -
+      mollify p.2 (fun y ↦ -Complex.I * s y) y).re) =
+      fun y ↦ (mollify p.1 s y - mollify p.2 s y).im := fun p ↦ funext fun y ↦ by
+    rw [mollify_const_mul, mollify_const_mul, ← mul_sub]
+    simp
+  simpa only [hfun] using h
+
 end MathlibExt.Analysis.Scattering.CaccioppoliMollifyDiff3D

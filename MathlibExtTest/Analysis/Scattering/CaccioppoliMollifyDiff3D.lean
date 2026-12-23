@@ -75,6 +75,30 @@ info: 'MathlibExt.Analysis.Scattering.CaccioppoliMollifyDiff3D.tendsto_gradient_
 #guard_msgs in
 #print axioms tendsto_gradient_mollify_cauchy
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CaccioppoliMollifyDiff3D.mollFlux_const_mul' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms mollFlux_const_mul
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaccioppoliMollifyDiff3D.isVeryWeakSol_const_mul' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms isVeryWeakSol_const_mul
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaccioppoliMollifyDiff3D.tendsto_gradient_mollify_cauchy_im' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms tendsto_gradient_mollify_cauchy_im
+
 /-- On `ℝ³`, with `ε = δ / 2`: the energy estimate for `Re(J_{1/2} s - J_{1/4} s)`. -/
 example {V : Set (EuclideanSpace ℝ (Fin 3))} {a : Fin 3 → EuclideanSpace ℝ (Fin 3) → ℝ}
     (ha : ∀ i, ContDiff ℝ 1 (a i)) {s G : EuclideanSpace ℝ (Fin 3) → ℂ}
