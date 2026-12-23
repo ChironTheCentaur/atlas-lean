@@ -128,3 +128,19 @@ info: 'MathlibExt.Analysis.Scattering.CaroRogersMultiplierAnd1DCarleman3D.crConv
 -/
 #guard_msgs in
 #print axioms crConvexCarleman_transverse_sum
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersMultiplierAnd1DCarleman3D.crConvexCarlemanY1_1D' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms crConvexCarlemanY1_1D
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersMultiplierAnd1DCarleman3D.crConvexCarlemanY1_transverse_sum' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms crConvexCarlemanY1_transverse_sum

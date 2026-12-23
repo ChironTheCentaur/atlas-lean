@@ -35,13 +35,19 @@ in the shifted periodic Fourier-series setting of `AH60` (`LipschitzCalderon3DHa
   `φ = τ x₂ + M x₂²/2`, `2 M R ≤ τ`, and `w ∈ C²` with `w = w' = 0` at `±R`,
   `M τ² ‖w‖² + 4 M ‖w'‖² + ‖S w‖² + ‖A w‖² ≤ ‖e^{φ}(-∂² + μ)(e^{-φ} w)‖²` on `[-R, R]`;
   `crConvexCarleman_transverse_sum` sums it over transverse Fourier modes.
+* `crConvexCarlemanY1_1D`, `crConvexCarlemanY1_transverse_sum`: Caro–Rogers **Proposition 4.1**
+  (step 1 of Theorem 2) per transverse mode and summed, `‖u‖²_{Y¹} ≤ 16 R² ‖e^{φ}(-Δ)(e^{-φ}u)‖²`
+  with the `Y¹` symbol read in physical space, for `1 ≤ M`, `1 ≤ R`, `2 M R ≤ τ`.
 
 ## Scope (what is NOT proved here)
 
 * Caro–Rogers **Theorem 2** in its `Y^{1/2} ← Y^{-1/2}` form
-  (`‖u‖_{Y^{1/2}} ≤ C R ‖e^{φ}(-Δ)(e^{-φ}u)‖_{Y^{-1/2}}`) is not proved: the `1D` estimate here is
-  the `L²`-level (`Y^1 ← Y^0`) convex-weight Carleman inequality, and the transverse Plancherel
-  step linking `crConvexCarleman_transverse_sum` to `3D` functions is not formalised.
+  (`‖u‖_{Y^{1/2}} ≤ C R ‖e^{φ}(-Δ)(e^{-φ}u)‖_{Y^{-1/2}}`) is not proved. Its step 2 (Lemmas
+  4.2–4.6: the commutator `[e^{φ}(-Δ)e^{-φ}, m(D)^{-1/2}]`, pseudo-locality of `m(D)^{-1/2}` via
+  `∂^d_{ξ₂} m^{-1/2}` for `d ≥ 7`) needs the Fourier transform on `ℝ` in `x₂`; the convex weight is
+  not periodic, so the lattice `Y^{±1/2}` norms of Section 1 do not carry it.
+* The identification of the per-mode sums with `3D` functions (transverse Plancherel) is left as
+  the reading of `crConvexCarlemanY1_transverse_sum`; no `3D` function space is built.
 * Lemma 2.1 enters only through its symbol step: the first-order bound on `⟨T^* q u, v⟩` is a
   hypothesis of `crBilinear_bound`, not derived from a concrete `γ`.
 * The multiplication lemma is for trigonometric polynomials `f(x₂)`; its instantiation on
@@ -741,6 +747,121 @@ theorem crConvexCarleman_transverse_sum {ι : Type*} (S : Finset ι) {τ M R : �
   have hA : 0 ≤ ∫ x in (-R)..R, crAntiPart τ M (w i) x ^ 2 :=
     integral_nonneg (by linarith) fun x _ => sq_nonneg _
   linarith
+
+/-- The **Caro–Rogers Proposition 4.1** at one transverse mode (`Y¹` level): with the
+`Y¹` symbol read in physical space, `M⁻¹ ‖(-∂² + μ - τ²) w‖² + M⁻¹ τ² ‖w'‖² + M τ² ‖w‖²`, the
+convex-weight conjugate controls it with constant `16 R²`, for `1 ≤ M`, `1 ≤ R`, `2 M R ≤ τ`. -/
+theorem crConvexCarlemanY1_1D {τ M μ R : ℝ} (hM : 1 ≤ M) (hR : 1 ≤ R) (hτ : 2 * M * R ≤ τ)
+    {w : ℝ → ℝ} (hw : ContDiff ℝ 2 w)
+    (hR0 : w (-R) = 0) (hR1 : w R = 0) (hd0 : deriv w (-R) = 0) (hd1 : deriv w R = 0) :
+    M⁻¹ * (∫ x in (-R)..R, (-deriv (deriv w) x + (μ - τ ^ 2) * w x) ^ 2) +
+        M⁻¹ * τ ^ 2 * (∫ x in (-R)..R, deriv w x ^ 2) + M * τ ^ 2 * (∫ x in (-R)..R, w x ^ 2) ≤
+      16 * R ^ 2 * ∫ x in (-R)..R, crConjOp τ M μ w x ^ 2 := by
+  have hM0 : 0 ≤ M := by linarith
+  have hR0' : 0 ≤ R := by linarith
+  have hτ1 : 2 ≤ τ := by nlinarith
+  have hτ0 : 0 ≤ τ := by linarith
+  have hC := crConvexCarleman1D (μ := μ) hM0 hR0' hτ hw hR0 hR1 hd0 hd1
+  have h2 : ContDiff ℝ (1 + 1) w := hw.of_le (by norm_num)
+  obtain ⟨-, -, hd1c⟩ := contDiff_succ_iff_deriv.mp h2
+  have cw : Continuous w := hw.continuous
+  have cd : Continuous (deriv w) := hd1c.continuous
+  have cdd : Continuous (deriv (deriv w)) := by
+    have h1 : ContDiff ℝ (0 + 1) (deriv w) := hd1c.of_le (by norm_num)
+    exact (contDiff_succ_iff_deriv.mp h1).2.2.continuous
+  have ii : ∀ f : ℝ → ℝ, Continuous f → IntervalIntegrable f volume (-R) R :=
+    fun f hf => hf.intervalIntegrable _ _
+  have hle : -R ≤ R := by linarith
+  -- pointwise bounds on `[-R, R]`
+  have hlow : ∀ x ∈ Set.Icc (-R) R, τ / 2 ≤ crPhiDeriv τ M x := by
+    intro x hx; unfold crPhiDeriv
+    have : -(M * R) ≤ M * x := by nlinarith [hx.1]
+    linarith
+  have hL : ∀ x ∈ Set.Icc (-R) R, (-deriv (deriv w) x + (μ - τ ^ 2) * w x) ^ 2 ≤
+      2 * crSymPart τ M μ w x ^ 2 + 25 / 2 * M ^ 2 * R ^ 2 * τ ^ 2 * w x ^ 2 := by
+    intro x hx
+    have hx1 : |M * x| ≤ M * R := by
+      rw [abs_le]; constructor <;> nlinarith [hx.1, hx.2]
+    have hx2 : |2 * τ + M * x| ≤ 5 / 2 * τ := by
+      rw [abs_le]; constructor <;> nlinarith [hx.1, hx.2]
+    have hb : (crPhiDeriv τ M x ^ 2 - τ ^ 2) ^ 2 ≤ 25 / 4 * M ^ 2 * R ^ 2 * τ ^ 2 := by
+      have he : crPhiDeriv τ M x ^ 2 - τ ^ 2 = (M * x) * (2 * τ + M * x) := by
+        unfold crPhiDeriv; ring
+      rw [he, mul_pow]
+      have a1 : (M * x) ^ 2 ≤ (M * R) ^ 2 := by
+        rw [← sq_abs (M * x)]; exact pow_le_pow_left₀ (abs_nonneg _) hx1 2
+      have a2 : (2 * τ + M * x) ^ 2 ≤ (5 / 2 * τ) ^ 2 := by
+        rw [← sq_abs (2 * τ + M * x)]; exact pow_le_pow_left₀ (abs_nonneg _) hx2 2
+      nlinarith [sq_nonneg (M * x), sq_nonneg (2 * τ + M * x), sq_nonneg (M * R)]
+    have he : -deriv (deriv w) x + (μ - τ ^ 2) * w x =
+        crSymPart τ M μ w x + (crPhiDeriv τ M x ^ 2 - τ ^ 2) * w x := by
+      unfold crSymPart; ring
+    rw [he]
+    nlinarith [sq_nonneg (crSymPart τ M μ w x - (crPhiDeriv τ M x ^ 2 - τ ^ 2) * w x),
+      mul_le_mul_of_nonneg_right hb (sq_nonneg (w x)), sq_nonneg (w x)]
+  have hD : ∀ x ∈ Set.Icc (-R) R,
+      τ ^ 2 * deriv w x ^ 2 ≤ 2 * crAntiPart τ M w x ^ 2 + 2 * M ^ 2 * w x ^ 2 := by
+    intro x hx
+    have h1 := hlow x hx
+    have : τ ^ 2 ≤ 4 * crPhiDeriv τ M x ^ 2 := by nlinarith
+    have he : 2 * crPhiDeriv τ M x * deriv w x = crAntiPart τ M w x - M * w x := by
+      unfold crAntiPart; ring
+    have h3 : (2 * crPhiDeriv τ M x * deriv w x) ^ 2 ≤
+        2 * crAntiPart τ M w x ^ 2 + 2 * M ^ 2 * w x ^ 2 := by
+      rw [he]; nlinarith [sq_nonneg (crAntiPart τ M w x + M * w x)]
+    nlinarith [mul_le_mul_of_nonneg_right this (sq_nonneg (deriv w x))]
+  have cS : Continuous (crSymPart τ M μ w) := by unfold crSymPart crPhiDeriv; fun_prop
+  have cA : Continuous (crAntiPart τ M w) := by unfold crAntiPart crPhiDeriv; fun_prop
+  have iL := integral_mono_on hle (ii _ (by fun_prop)) (ii _ (by fun_prop)) hL
+  have iD := integral_mono_on hle (ii _ (by fun_prop)) (ii _ (by fun_prop)) hD
+  rw [integral_add (ii _ (by fun_prop)) (ii _ (by fun_prop)),
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul] at iL
+  rw [integral_add (ii _ (by fun_prop)) (ii _ (by fun_prop)),
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul] at iD
+  set IL := ∫ x in (-R)..R, (-deriv (deriv w) x + (μ - τ ^ 2) * w x) ^ 2
+  set ID := ∫ x in (-R)..R, deriv w x ^ 2
+  set IW := ∫ x in (-R)..R, w x ^ 2
+  set IS := ∫ x in (-R)..R, crSymPart τ M μ w x ^ 2
+  set IA := ∫ x in (-R)..R, crAntiPart τ M w x ^ 2
+  set IP := ∫ x in (-R)..R, crConjOp τ M μ w x ^ 2
+  have pW : 0 ≤ IW := integral_nonneg hle fun x _ => sq_nonneg _
+  have pD : 0 ≤ ID := integral_nonneg hle fun x _ => sq_nonneg _
+  have pS : 0 ≤ IS := integral_nonneg hle fun x _ => sq_nonneg _
+  have pA : 0 ≤ IA := integral_nonneg hle fun x _ => sq_nonneg _
+  have hMp : 0 < M := by linarith
+  -- multiply through by `M`
+  have key : IL + τ ^ 2 * ID + M ^ 2 * τ ^ 2 * IW ≤ M * (16 * R ^ 2 * IP) := by
+    have e1 : M ^ 2 * IW ≤ M ^ 2 * τ ^ 2 * IW := by
+      have : (1 : ℝ) ≤ τ ^ 2 := by nlinarith
+      nlinarith [mul_nonneg (sq_nonneg M) pW]
+    have hR2 : (1 : ℝ) ≤ R ^ 2 := by nlinarith
+    have hMτW : 0 ≤ M * τ ^ 2 * IW := by positivity
+    have hP : M * τ ^ 2 * IW + IS + IA ≤ IP := by nlinarith [mul_nonneg hM0 pD]
+    nlinarith [mul_le_mul_of_nonneg_left hP hM0, mul_le_mul_of_nonneg_left hR2 hMτW,
+      mul_nonneg hM0 pS, mul_nonneg hM0 pA, mul_le_mul_of_nonneg_left hR2 (mul_nonneg hM0 pS),
+      mul_le_mul_of_nonneg_left hR2 (mul_nonneg hM0 pA)]
+  have : M⁻¹ * IL + M⁻¹ * τ ^ 2 * ID + M * τ ^ 2 * IW =
+      M⁻¹ * (IL + τ ^ 2 * ID + M ^ 2 * τ ^ 2 * IW) := by field_simp
+  rw [this]
+  calc M⁻¹ * (IL + τ ^ 2 * ID + M ^ 2 * τ ^ 2 * IW) ≤ M⁻¹ * (M * (16 * R ^ 2 * IP)) :=
+        mul_le_mul_of_nonneg_left key (by positivity)
+    _ = 16 * R ^ 2 * IP := by field_simp
+
+/-- **Proposition 4.1, transverse sum**: the `Y¹`-level estimate summed over finitely many
+transverse modes `μᵢ = |ξ'ᵢ|²`, i.e. the per-mode Plancherel form of
+`‖u‖²_{Y¹} ≤ 16 R² ‖e^{φ}(-Δ)(e^{-φ} u)‖²_{L²}` for `u = ∑ᵢ e^{i ξ'ᵢ · x'} wᵢ(x₂)`. -/
+theorem crConvexCarlemanY1_transverse_sum {ι : Type*} (S : Finset ι) {τ M R : ℝ}
+    (hM : 1 ≤ M) (hR : 1 ≤ R) (hτ : 2 * M * R ≤ τ) (μ : ι → ℝ) (w : ι → ℝ → ℝ)
+    (hw : ∀ i ∈ S, ContDiff ℝ 2 (w i)) (hR0 : ∀ i ∈ S, w i (-R) = 0) (hR1 : ∀ i ∈ S, w i R = 0)
+    (hd0 : ∀ i ∈ S, deriv (w i) (-R) = 0) (hd1 : ∀ i ∈ S, deriv (w i) R = 0) :
+    ∑ i ∈ S, (M⁻¹ * (∫ x in (-R)..R, (-deriv (deriv (w i)) x + (μ i - τ ^ 2) * w i x) ^ 2) +
+        M⁻¹ * τ ^ 2 * (∫ x in (-R)..R, deriv (w i) x ^ 2) +
+        M * τ ^ 2 * (∫ x in (-R)..R, w i x ^ 2)) ≤
+      16 * R ^ 2 * ∑ i ∈ S, ∫ x in (-R)..R, crConjOp τ M (μ i) (w i) x ^ 2 := by
+  rw [Finset.mul_sum]
+  exact Finset.sum_le_sum fun i hi => crConvexCarlemanY1_1D hM hR hτ (hw i hi) (hR0 i hi)
+    (hR1 i hi) (hd0 i hi) (hd1 i hi)
 
 end Carleman1D
 
