@@ -61,9 +61,11 @@ def PestovAdmissible (Ω : Set (Ed 3)) (u : Phase 3 → ℝ) : Prop :=
   ContDiff ℝ 2 u ∧ HasCompactSupport u ∧ (∀ x ∈ frontier Ω, ∀ ξ, u (x, ξ) = 0) ∧
     ∃ a > 0, ∀ x ξ, ‖ξ‖ < a → u (x, ξ) = 0
 
-/-- Liouville-weighted `L²` norm squared over `Ω × ℝ³`. -/
+/-- Liouville-weighted `L²` norm squared over `Ω × ℝ³`, with the cone weight `|ξ|²` (on the
+sphere `|ξ| = r` the cone operators `X`, `∇ᵥ` are `r` times their unit-sphere versions, so
+`∫ e^{3μ}|ξ|² g²` is the cone form of the `L²(SM)` norm of a degree-raising image `g = X u`). -/
 def wNormSq (μ : Ed 3 → ℝ) (Ω : Set (Ed 3)) (g : Phase 3 → ℝ) : ℝ :=
-  ∫ p in Ω ×ˢ univ, Real.exp (3 * μ p.1) * g p ^ 2
+  ∫ p in Ω ×ˢ univ, Real.exp (3 * μ p.1) * nsq p.2 * g p ^ 2
 
 /-- `X₊ u_k`: mode `k + 1` of `X` applied to mode `k`. -/
 def modeXplus (μ : Ed 3 → ℝ) (proj : ℕ → (Phase 3 → ℝ) → Phase 3 → ℝ) (k : ℕ)
@@ -120,7 +122,8 @@ def ModeInjective (μ : Ed 3 → ℝ) (proj : ℕ → (Phase 3 → ℝ) → Phas
 
 lemma wNormSq_nonneg (μ : Ed 3 → ℝ) (Ω : Set (Ed 3)) (g : Phase 3 → ℝ) :
     0 ≤ wNormSq μ Ω g :=
-  integral_nonneg fun _ => mul_nonneg (Real.exp_pos _).le (sq_nonneg _)
+  integral_nonneg fun p => mul_nonneg (mul_nonneg (Real.exp_pos _).le
+    (Finset.sum_nonneg fun i _ => sq_nonneg (p.2 i))) (sq_nonneg _)
 
 lemma wNormSq_congr {μ : Ed 3 → ℝ} {Ω : Set (Ed 3)} (hΩ : MeasurableSet Ω)
     {g h : Phase 3 → ℝ} (hgh : ∀ p ∈ Ω ×ˢ (univ : Set (Ed 3)), g p = -h p) :
@@ -144,21 +147,46 @@ lemma wNormSq_eq_zero {μ : Ed 3 → ℝ} (hμ : Continuous μ) {Ω : Set (Ed 3)
     {g : Phase 3 → ℝ} (hg : Continuous g) (hgc : HasCompactSupport g) (h0 : wNormSq μ Ω g = 0) :
     ∀ p ∈ Ω ×ˢ (univ : Set (Ed 3)), g p = 0 := by
   have hU : IsOpen (Ω ×ˢ (univ : Set (Ed 3))) := hΩ.prod isOpen_univ
-  set G : Phase 3 → ℝ := fun p => Real.exp (3 * μ p.1) * g p ^ 2 with hG
+  have hn : Continuous (fun p : Phase 3 => nsq p.2) := by
+    simp only [nsq, Fin.sum_univ_three]
+    exact (((contDiff_snd_apply' 0 (n := 0)).continuous.pow 2).add
+      ((contDiff_snd_apply' 1 (n := 0)).continuous.pow 2)).add
+      ((contDiff_snd_apply' 2 (n := 0)).continuous.pow 2)
+  have hn0 : ∀ ξ : Ed 3, 0 ≤ nsq ξ := fun ξ => Finset.sum_nonneg fun i _ => sq_nonneg (ξ i)
+  set G : Phase 3 → ℝ := fun p => Real.exp (3 * μ p.1) * nsq p.2 * g p ^ 2 with hG
   have hGc : Continuous G :=
-    (Real.continuous_exp.comp (continuous_const.mul (hμ.comp continuous_fst))).mul (hg.pow 2)
+    ((Real.continuous_exp.comp (continuous_const.mul (hμ.comp continuous_fst))).mul hn).mul
+      (hg.pow 2)
   have hGs : HasCompactSupport G := by
-    have : G = fun p => Real.exp (3 * μ p.1) * (g p * g p) := by funext p; simp [hG, sq]
+    have : G = fun p => Real.exp (3 * μ p.1) * nsq p.2 * (g p * g p) := by funext p; simp [hG, sq]
     rw [this]; exact (hgc.mul_right).mul_left
   have hae : G =ᵐ[volume.restrict (Ω ×ˢ univ)] 0 :=
     (setIntegral_eq_zero_iff_of_nonneg_ae (Filter.Eventually.of_forall fun p =>
-      mul_nonneg (Real.exp_pos _).le (sq_nonneg _))
+      mul_nonneg (mul_nonneg (Real.exp_pos _).le (hn0 _)) (sq_nonneg _))
       (hGc.integrable_of_hasCompactSupport hGs).integrableOn).1 h0
   have hG0 : EqOn G 0 (Ω ×ˢ univ) :=
     Measure.eqOn_open_of_ae_eq hae hU hGc.continuousOn continuousOn_const
+  have hz : ∀ p ∈ Ω ×ˢ (univ : Set (Ed 3)), nsq p.2 ≠ 0 → g p = 0 := fun p hp hξ => by
+    have := (mul_eq_zero.mp (hG0 hp)).resolve_left (mul_ne_zero (Real.exp_pos _).ne' hξ)
+    exact pow_eq_zero_iff two_ne_zero |>.mp this
   intro p hp
-  have := (mul_eq_zero.mp (hG0 hp)).resolve_left (Real.exp_pos _).ne'
-  exact pow_eq_zero_iff two_ne_zero |>.mp this
+  by_cases hξ : nsq p.2 = 0
+  · -- `ξ = 0`: approach along `t e₀`, where the weight is positive
+    have h0' : p.2 = 0 := by
+      have hs := (Finset.sum_eq_zero_iff_of_nonneg (fun i _ => sq_nonneg (p.2 i))).mp hξ
+      ext i; exact pow_eq_zero_iff two_ne_zero |>.mp (hs i (Finset.mem_univ _))
+    set e : Ed 3 := EuclideanSpace.single 0 1
+    have hc : Continuous (fun t : ℝ => g (p.1, t • e)) :=
+      hg.comp (continuous_const.prodMk (continuous_id.smul continuous_const))
+    have hlim : Tendsto (fun t : ℝ => g (p.1, t • e)) (𝓝[≠] 0) (𝓝 (g (p.1, (0 : ℝ) • e))) :=
+      (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+    have hev : (fun _ : ℝ => (0 : ℝ)) =ᶠ[𝓝[≠] 0] fun t : ℝ => g (p.1, t • e) :=
+      eventually_nhdsWithin_of_forall fun t ht => (hz (p.1, t • e) ⟨hp.1, mem_univ _⟩ (by
+        simpa [e, nsq, PiLp.single_apply] using ht)).symm
+    have := tendsto_nhds_unique hlim (tendsto_const_nhds.congr' hev)
+    rw [zero_smul] at this
+    rw [show p = (p.1, 0) from Prod.ext rfl h0']; exact this
+  · exact hz p hp hξ
 
 /-- **Degree-2 step of tensor tomography for `e^{2μ}δ`, `K ≤ 0` (CONDITIONAL).**
 If `Ω` is open and convex, `u ∈ C²` is compactly supported with `u = 0` on `∂Ω × ℝ³` and for
