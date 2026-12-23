@@ -82,7 +82,7 @@ lemma contDiffAt_kelvinLinWeight {p v x : R3} (hx : x ≠ p) {n : WithTop ℕ∞
     ContDiffAt ℝ n (kelvinLinWeight p v) x := by
   have hs : ‖x - p‖ ^ 2 ≠ 0 := by
     have : 0 < ‖x - p‖ := norm_pos_iff.2 (sub_ne_zero.2 hx); positivity
-  show ContDiffAt ℝ n (fun y => ⟪y - p, v⟫ / ‖y - p‖ ^ 2) x
+  change ContDiffAt ℝ n (fun y => ⟪y - p, v⟫ / ‖y - p‖ ^ 2) x
   have h1 : ContDiffAt ℝ n (fun y : R3 => ⟪y - p, v⟫) x :=
     (contDiffAt_id.sub contDiffAt_const).inner ℝ contDiffAt_const
   have h2 : ContDiffAt ℝ n (fun y : R3 => ‖y - p‖ ^ 2) x :=
