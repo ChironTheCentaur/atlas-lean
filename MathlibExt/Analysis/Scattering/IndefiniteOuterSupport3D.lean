@@ -23,15 +23,22 @@ background (`σ₀ = 1`) lift of `g`.
   on a set of positive measure.
 * `twoSidedTest_null_of_signed`: hence a passing test set `C` leaves no contrast in any such
   one-signed region: `μ(O ∩ {σ ≠ 1}) = 0`.
+* `twoSidedTest_outer_support`: for `D` open with `σ ≠ 1` a.e. on `D` and `σ = 1` a.e. off it,
+  under *sign separation* (`SignSeparated`: near each point of the outer boundary of `D` the
+  contrast has one sign), a passing closed `C ∌ p` has `out(D) ⊆ out(C)`.
+* `twoSidedTest_iff_outer_support`: for closed `C ∌ p` with connected complement, the test passes
+  for some `α` iff `C` contains the outer support of `D`.
+* `signSeparated_of_disjoint_closure`: sign separation holds when the positive and negative parts
+  have disjoint closures.
 
 ## Scope
 
 The opposite-sign part of the inclusion is handled as in the literature: the region `O` is
 chosen to avoid it, so that on `O` the integrand of the monotonicity inequality has one sign, and
-only the energy off `O` has to be small (localized potentials). Garde and Staboulis (2017,
-Def. 2.5) assume that every neighbourhood of a boundary point of the outer support contains a ball
-meeting the boundary on which only one sign occurs; deriving `out(D) ⊆ C` from that assumption is
-not done here.
+only the energy off `O` has to be small (localized potentials). Our sign separation asks for a
+one-signed neighbourhood of each outer boundary point. Garde and Staboulis (2017, Def. 2.5) ask
+only for one-signed balls near each such point that meet the boundary, which allows the two signs
+to touch on the outer boundary; that weaker form is not covered here.
 
 ## Attribution
 
@@ -439,5 +446,193 @@ theorem twoSidedTest_null_of_signed {L c_min C_max α : ℝ} (hL : 0 < L) (hc_mi
         change σ x ≤ 1 - 1 / ((k : ℝ) + 1)
         linarith⟩)
     · exact Or.inl ⟨h, hx.2⟩
+
+/-! ## 5. The outer support: topology -/
+
+/-- The *outer region* of a set `D` seen from `p`: the component of `ℝ³ \ D̄` through `p`. Its
+complement is the outer support of `D`. -/
+noncomputable def outerRegionOf (D : Set R3) (p : R3) : Set R3 :=
+  connectedComponentIn (closure D)ᶜ p
+
+/-- **Sign separation on the outer boundary**: near each boundary point of the outer region the
+contrast `σ - 1` has one sign a.e. (the two signs do not touch on the outer boundary). -/
+def SignSeparated (σ : R3 → ℝ) (μ : Measure R3) (O : Set R3) : Prop :=
+  ∀ x ∈ frontier O, ∃ ε > 0,
+    (∀ᵐ z ∂μ, z ∈ ball x ε → 1 ≤ σ z) ∨ (∀ᵐ z ∂μ, z ∈ ball x ε → σ z ≤ 1)
+
+/-- **Sign separation holds when the two signs have disjoint closures.** If `σ ≥ 1` a.e. off
+`D⁻`, `σ ≤ 1` a.e. off `D⁺`, and `D̄⁺ ∩ D̄⁻ = ∅`, then `σ` is sign separated around every set. -/
+theorem signSeparated_of_disjoint_closure {σ : R3 → ℝ} {μ : Measure R3} {Dp Dm : Set R3}
+    (hdisj : Disjoint (closure Dp) (closure Dm)) (hp : ∀ᵐ z ∂μ, z ∉ Dm → 1 ≤ σ z)
+    (hm : ∀ᵐ z ∂μ, z ∉ Dp → σ z ≤ 1) (O : Set R3) : SignSeparated σ μ O := by
+  intro x _
+  by_cases hx : x ∈ closure Dm
+  · have hxp : x ∉ closure Dp := fun h => Set.disjoint_left.mp hdisj h hx
+    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp isClosed_closure.isOpen_compl x hxp
+    refine ⟨ε, hε, Or.inr ?_⟩
+    filter_upwards [hm] with z hz hzB
+    exact hz fun h => hball hzB (subset_closure h)
+  · obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp isClosed_closure.isOpen_compl x hx
+    refine ⟨ε, hε, Or.inl ?_⟩
+    filter_upwards [hp] with z hz hzB
+    exact hz fun h => hball hzB (subset_closure h)
+
+/-- A connected open set meeting `D` and a point `p ∉ D̄` contains a point of the outer boundary of
+`D` whose neighbourhoods meet the outer region inside it. Here: if `W` is open and preconnected,
+`p ∈ W \ D̄`, and `W` meets `D`, there is `x ∈ W ∩ D̄ ∩ frontier (outerRegionOf D p)` lying in the
+closure of `V`, the component of `W \ D̄` through `p`. -/
+lemma exists_outer_boundary_point {D W : Set R3} {p z : R3} (hW : IsOpen W)
+    (hWc : IsPreconnected W) (hpW : p ∈ W) (hpD : p ∉ closure D) (hzW : z ∈ W) (hzD : z ∈ D) :
+    ∃ x ∈ W, x ∈ closure D ∧ x ∈ frontier (outerRegionOf D p) ∧
+      x ∈ closure (connectedComponentIn ((closure D)ᶜ ∩ W) p) := by
+  set U : Set R3 := (closure D)ᶜ ∩ W with hU
+  have hUo : IsOpen U := isClosed_closure.isOpen_compl.inter hW
+  set V := connectedComponentIn U p with hV
+  have hVo : IsOpen V := hUo.connectedComponentIn
+  have hpU : p ∈ U := ⟨hpD, hpW⟩
+  have hpV : p ∈ V := mem_connectedComponentIn hpU
+  have hVU : V ⊆ U := connectedComponentIn_subset _ _
+  -- `W` meets the frontier of `V`
+  have hfr : (W ∩ (closure V \ V)).Nonempty := by
+    by_contra hne
+    rw [not_nonempty_iff_eq_empty] at hne
+    have hsub : W ⊆ V ∪ (closure V)ᶜ := by
+      intro y hy
+      by_cases hyV : y ∈ V
+      · exact Or.inl hyV
+      · refine Or.inr fun hyc => ?_
+        have : y ∈ W ∩ (closure V \ V) := ⟨hy, hyc, hyV⟩
+        rw [hne] at this; exact this
+    have hWV := hWc.subset_left_of_subset_union hVo isClosed_closure.isOpen_compl
+      (Set.disjoint_left.mpr fun y hy hyc => hyc (subset_closure hy)) hsub ⟨p, hpW, hpV⟩
+    exact (hVU (hWV hzW)).1 (subset_closure hzD)
+  obtain ⟨x, hxW, hxcl, hxV⟩ := hfr
+  -- `x ∈ D̄`, otherwise `x ∈ U` and its component meets `V`
+  have hxD : x ∈ closure D := by
+    by_contra hxD
+    have hxU : x ∈ U := ⟨hxD, hxW⟩
+    have hCo : IsOpen (connectedComponentIn U x) := hUo.connectedComponentIn
+    obtain ⟨y, hyC, hyV⟩ := mem_closure_iff.mp hxcl _ hCo (mem_connectedComponentIn hxU)
+    have h1 : connectedComponentIn U x = connectedComponentIn U y := connectedComponentIn_eq hyC
+    have h2 : connectedComponentIn U p = connectedComponentIn U y := connectedComponentIn_eq hyV
+    exact hxV (by rw [hV, h2, ← h1]; exact mem_connectedComponentIn hxU)
+  refine ⟨x, hxW, hxD, ?_, hxcl⟩
+  have hOo : IsOpen (outerRegionOf D p) := isClosed_closure.isOpen_compl.connectedComponentIn
+  rw [hOo.frontier_eq]
+  refine ⟨closure_mono ?_ hxcl, fun hxO => (connectedComponentIn_subset _ _ hxO : x ∈ _) hxD⟩
+  exact isPreconnected_connectedComponentIn.subset_connectedComponentIn hpV
+    (fun y hy => (hVU hy).1)
+
+/-- **Outer-support detection for mixed contrast (3D, weak `H¹` DtN).** Let `D ⊆ Q_L` be open,
+`σ ≠ 1` a.e. on `D` and `σ = 1` a.e. off `D`, `p` outside the closed cube, and assume sign
+separation on the outer boundary of `D`. If the two-sided test passes for a closed set `C ∌ p`
+(any `α`), then the outer region of `C` lies in the outer region of `D`: `out(D) ⊆ out(C)`. -/
+theorem twoSidedTest_outer_support {L c_min C_max α : ℝ} (hL : 0 < L) (hc_min : 0 < c_min)
+    (hc : c_min ≤ 1) (hC : 1 ≤ C_max) {σ : R3 → ℝ} (hσm : Measurable σ)
+    (hσb : ∀ᵐ x ∂(μBox3 L), c_min ≤ σ x ∧ σ x ≤ C_max)
+    (hEσ : IsMeasurableAnisoElliptic L c_min C_max (isoMat3 σ))
+    {D : Set R3} (hDo : IsOpen D) (hDQ : D ⊆ boxSetND b3 L)
+    (hon : ∀ᵐ x ∂(μBox3 L), x ∈ D → σ x ≠ 1) (hoff : ∀ᵐ x ∂(μBox3 L), x ∉ D → σ x = 1)
+    {p : R3} (hp : p ∉ closedBox3 L) (hsep : SignSeparated σ (μBox3 L) (outerRegionOf D p))
+    {C : Set R3} (hCc : IsClosed C) (hpC : p ∉ C)
+    (htest : TwoSidedTestPasses hL hc_min (isMeasurableAnisoElliptic_one hc hC) hEσ C α) :
+    connectedComponentIn Cᶜ p ⊆ outerRegionOf D p := by
+  set W := connectedComponentIn Cᶜ p with hWdef
+  have hWo : IsOpen W := hCc.isOpen_compl.connectedComponentIn
+  have hWc : IsPreconnected W := isPreconnected_connectedComponentIn
+  have hpW : p ∈ W := mem_connectedComponentIn hpC
+  have hDcl : closure D ⊆ closedBox3 L :=
+    closure_minimal (hDQ.trans (boxSetND_subset_closedBox3 L)) (isCompact_closedBox3 L).isClosed
+  have hpD : p ∉ closure D := fun h => hp (hDcl h)
+  -- `W` avoids `D`
+  have hWD : ∀ z ∈ W, z ∉ D := by
+    intro z hzW hzD
+    obtain ⟨x, hxW, hxD, hxfr, hxV⟩ := exists_outer_boundary_point hWo hWc hpW hpD hzW hzD
+    set V := connectedComponentIn ((closure D)ᶜ ∩ W) p
+    obtain ⟨ε, hε, hsign⟩ := hsep x hxfr
+    obtain ⟨η, hη, hηW⟩ := Metric.isOpen_iff.mp hWo x hxW
+    set ρ := min ε η
+    have hρ : 0 < ρ := lt_min hε hη
+    set B := ball x ρ
+    have hBε : B ⊆ ball x ε := ball_subset_ball (min_le_left _ _)
+    have hBW : B ⊆ W := (ball_subset_ball (min_le_right _ _)).trans hηW
+    have hVo : IsOpen V := (isClosed_closure.isOpen_compl.inter hWo).connectedComponentIn
+    have hVsub : V ⊆ (closure D)ᶜ ∩ W := connectedComponentIn_subset _ _
+    have hpV : p ∈ V := mem_connectedComponentIn ⟨hpD, hpW⟩
+    obtain ⟨y, hyB, hyV⟩ := mem_closure_iff.mp hxV B isOpen_ball (mem_ball_self hρ)
+    set O := V ∪ B
+    have hOo : IsOpen O := hVo.union isOpen_ball
+    have hOc : IsPreconnected O :=
+      isPreconnected_connectedComponentIn.union' ⟨y, hyV, hyB⟩ (convex_ball x ρ).isPreconnected
+    have hOout : (O \ closedBox3 L).Nonempty := ⟨p, Or.inl hpV, hp⟩
+    have hCO : ∀ c ∈ C, c ∉ O := by
+      intro c hc hcO
+      have hcW : c ∈ W := hcO.elim (fun h => (hVsub h).2) (fun h => hBW h)
+      exact (connectedComponentIn_subset _ _ hcW : c ∈ Cᶜ) hc
+    have hVone : ∀ᵐ z ∂(μBox3 L), z ∈ V → σ z = 1 := by
+      filter_upwards [hoff] with z hz hzV
+      exact hz fun hzD => (hVsub hzV).1 (subset_closure hzD)
+    have hOsign : (∀ᵐ z ∂(μBox3 L), z ∈ O → 1 ≤ σ z) ∨
+        (∀ᵐ z ∂(μBox3 L), z ∈ O → σ z ≤ 1) := by
+      rcases hsign with hs | hs
+      · refine Or.inl ?_
+        filter_upwards [hs, hVone] with z h1 h2 hzO
+        rcases hzO with hz | hz
+        · rw [h2 hz]
+        · exact h1 (hBε hz)
+      · refine Or.inr ?_
+        filter_upwards [hs, hVone] with z h1 h2 hzO
+        rcases hzO with hz | hz
+        · rw [h2 hz]
+        · exact h1 (hBε hz)
+    have hnull := twoSidedTest_null_of_signed hL hc_min hc hC hσm hσb hEσ hCc.measurableSet
+      htest hOo hOc hOout hCO hOsign
+    -- but `D ∩ B` is a nonempty open set where `σ ≠ 1`
+    obtain ⟨d, hdB, hdD⟩ := mem_closure_iff.mp hxD B isOpen_ball (mem_ball_self hρ)
+    have hpos : 0 < μBox3 L (D ∩ B) := by
+      rw [Measure.restrict_apply (hDo.inter isOpen_ball).measurableSet,
+        Set.inter_eq_left.mpr (Set.inter_subset_left.trans hDQ)]
+      exact (hDo.inter isOpen_ball).measure_pos volume ⟨d, hdD, hdB⟩
+    have hzero : μBox3 L (D ∩ B) = 0 := by
+      have hbad : μBox3 L {z | ¬(z ∈ D → σ z ≠ 1)} = 0 := ae_iff.mp hon
+      refine measure_mono_null (fun z hz => ?_) (measure_union_null hnull hbad)
+      by_cases hσz : σ z = 1
+      · exact Or.inr fun h => h hz.1 hσz
+      · exact Or.inl ⟨hσz, Or.inr hz.2⟩
+    exact hpos.ne' hzero
+  -- hence `W ⊆ ℝ³ \ D̄`, and `W` is a preconnected set through `p` there
+  refine hWc.subset_connectedComponentIn hpW fun z hzW hzD => ?_
+  obtain ⟨d, hdW, hdD⟩ := mem_closure_iff.mp hzD W hWo hzW
+  exact hWD d hdW hdD
+
+/-- **Mixed-contrast shape characterization.** Under the hypotheses of
+`twoSidedTest_outer_support`, for a closed `C ∌ p` with connected complement: the two-sided test
+passes for some `α` iff `C` contains the outer support `(outerRegionOf D p)ᶜ`. -/
+theorem twoSidedTest_iff_outer_support {L c_min C_max : ℝ} (hL : 0 < L) (hc_min : 0 < c_min)
+    (hc : c_min ≤ 1) (hC : 1 ≤ C_max) {σ : R3 → ℝ} (hσm : Measurable σ)
+    (hσb : ∀ᵐ x ∂(μBox3 L), c_min ≤ σ x ∧ σ x ≤ C_max)
+    (hEσ : IsMeasurableAnisoElliptic L c_min C_max (isoMat3 σ))
+    {D : Set R3} (hDo : IsOpen D) (hDQ : D ⊆ boxSetND b3 L)
+    (hon : ∀ᵐ x ∂(μBox3 L), x ∈ D → σ x ≠ 1) (hoff : ∀ᵐ x ∂(μBox3 L), x ∉ D → σ x = 1)
+    {p : R3} (hp : p ∉ closedBox3 L) (hsep : SignSeparated σ (μBox3 L) (outerRegionOf D p))
+    {C : Set R3} (hCc : IsClosed C) (hpC : p ∉ C) (hCconn : IsPreconnected Cᶜ) :
+    (∃ α, TwoSidedTestPasses hL hc_min (isMeasurableAnisoElliptic_one hc hC) hEσ C α) ↔
+      (outerRegionOf D p)ᶜ ⊆ C := by
+  constructor
+  · rintro ⟨α, htest⟩ x hx
+    by_contra hxC
+    have hW : connectedComponentIn Cᶜ p = Cᶜ :=
+      (connectedComponentIn_subset _ _).antisymm
+        (hCconn.subset_connectedComponentIn hpC subset_rfl)
+    have := twoSidedTest_outer_support hL hc_min hc hC hσm hσb hEσ hDo hDQ hon hoff hp hsep hCc
+      hpC htest
+    rw [hW] at this
+    exact hx (this hxC)
+  · intro hsub
+    refine ⟨_, twoSidedTest_passes_of_subset hL hc_min hc hC hσm.aestronglyMeasurable hσb hEσ
+      hCc.measurableSet ?_⟩
+    filter_upwards [hoff] with x hx hxC
+    refine hx fun hxD => hxC (hsub fun hxO => ?_)
+    exact (connectedComponentIn_subset _ _ hxO : x ∈ (closure D)ᶜ) (subset_closure hxD)
 
 end MathlibExt.Analysis.Scattering.IndefiniteOuterSupport3D

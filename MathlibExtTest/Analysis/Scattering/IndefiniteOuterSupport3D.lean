@@ -64,3 +64,35 @@ info: 'MathlibExt.Analysis.Scattering.IndefiniteOuterSupport3D.twoSidedTest_null
 -/
 #guard_msgs in
 #print axioms twoSidedTest_null_of_signed
+
+/--
+info: 'MathlibExt.Analysis.Scattering.IndefiniteOuterSupport3D.signSeparated_of_disjoint_closure' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms signSeparated_of_disjoint_closure
+
+/--
+info: 'MathlibExt.Analysis.Scattering.IndefiniteOuterSupport3D.exists_outer_boundary_point' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_outer_boundary_point
+
+/--
+info: 'MathlibExt.Analysis.Scattering.IndefiniteOuterSupport3D.twoSidedTest_outer_support' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms twoSidedTest_outer_support
+
+/--
+info: 'MathlibExt.Analysis.Scattering.IndefiniteOuterSupport3D.twoSidedTest_iff_outer_support' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms twoSidedTest_iff_outer_support
