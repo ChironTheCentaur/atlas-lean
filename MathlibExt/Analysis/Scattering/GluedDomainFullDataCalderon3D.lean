@@ -40,6 +40,10 @@ completeness theorem is applied to `f = r₁ - r₂`, the Alessandrini integrand
   vacuous.
 * `fullDataStep_of_alessandrini`: when the full-data map only sees regular potentials (both
   sides of a data equality are regular), the original `FullDataStep` of AH91 follows.
+* `gluedRegular_kelvinGlue_wedgeExtend` (rung 1b): the Kelvin-glued even extension of a
+  continuous, globally bounded potential is regular on `G`; hence
+  `tiny_patch_wedge_sphere_calderon_3D_of_alessandrini_continuous`, the AH91 capstone from steps
+  1-3 and `AlessandriniOnGlued` alone, for continuous bounded potentials.
 
 ## Honest scope
 
@@ -347,5 +351,97 @@ theorem tiny_patch_wedge_sphere_calderon_3D_of_alessandrini (hL : 0 < L) (hρ : 
   refine eq_on_notchedCube_of_wedgeExtend_eq hL (fun x hx => ?_)
   have hx' := h4 x (mem_gluedDomain_of_mem_doubled hx) (ne_of_gt hx.2.2.2)
   rwa [kelvinGlue_of_mem_doubled _ hx, kelvinGlue_of_mem_doubled _ hx] at hx'
+
+/-! ## Section 5 — Regularity of the glued potentials (rung 1b) -/
+
+lemma continuous_wedgeFold (L : ℝ) : Continuous (wedgeFold L) := by
+  have hp : ∀ i : Fin 3, Continuous fun x : R3 => x i := fun i =>
+    (EuclideanSpace.proj (𝕜 := ℝ) i).continuous
+  refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i => ?_)
+  by_cases h : i = 0
+  · simp only [h, ite_true]; exact hp 0
+  · simp only [h, ite_false]; exact continuous_const.add ((hp i).add continuous_const).abs
+
+lemma norm_sub_le_of_mem_doubled {x : R3} (hx : x ∈ doubledNotchedBox L ρ c) :
+    ‖x - c‖ ≤ ‖c‖ + 3 * |L| := by
+  have h1 := norm_le_of_mem_doubled hx
+  rw [abs_of_pos (pos_of_mem_doubled hx)]
+  linarith [norm_sub_le x c]
+
+/-- **Rung 1b.** For a continuous, globally bounded potential `q`, the Kelvin-glued even
+extension `kelvinGlue ρ c (wedgeExtend L q)` is regular on `G`: measurable, bounded by
+`M (1 + ((‖c‖ + 3|L|)/ρ)⁴)`, and continuous on `D ∪ K(D)`. -/
+theorem gluedRegular_kelvinGlue_wedgeExtend (hρ : 0 < ρ) {q : R3 → ℝ} (hq : Continuous q)
+    {M : ℝ} (hM : ∀ x, |q x| ≤ M) :
+    GluedRegular L ρ c (kelvinGlue ρ c (wedgeExtend L q)) := by
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0)
+  have hp : Continuous (wedgeExtend L q) := hq.comp (continuous_wedgeFold L)
+  refine ⟨?_, ⟨M * (1 + ((‖c‖ + 3 * |L|) / ρ) ^ 4), fun x hx => ?_⟩, ?_⟩
+  · unfold kelvinGlue
+    refine Measurable.ite (measurableSet_le measurable_const (by fun_prop)) hp.measurable ?_
+    exact ((measurable_const.div (by fun_prop)).pow_const 4).mul
+      (hp.measurable.comp (measurable_kelvin ρ c))
+  · have hb : 0 ≤ ((‖c‖ + 3 * |L|) / ρ) ^ 4 := by positivity
+    by_cases hle : ρ ≤ ‖x - c‖
+    · rw [kelvinGlue_of_le _ hle]
+      have h := hM (wedgeFold L x)
+      have h' : |wedgeExtend L q x| ≤ M := h
+      nlinarith
+    · have hlt := not_le.1 hle
+      rw [kelvinGlue_of_lt _ hlt]
+      rcases hx with hD | hS | ⟨hne, hK⟩
+      · exact absurd hD.2.2.2 (not_lt.2 hlt.le)
+      · exact absurd hS (ne_of_lt hlt)
+      · have hR := norm_sub_le_of_mem_doubled hK
+        rw [norm_kelvin_sub hne] at hR
+        have hpos : 0 < ‖x - c‖ := norm_pos_iff.2 (sub_ne_zero.2 hne)
+        have hfac : ρ / ‖x - c‖ = (ρ ^ 2 / ‖x - c‖) / ρ := by field_simp
+        have h1 : 0 ≤ ρ / ‖x - c‖ := by positivity
+        have h2 : ρ / ‖x - c‖ ≤ (‖c‖ + 3 * |L|) / ρ := by
+          rw [hfac]; exact div_le_div_of_nonneg_right hR hρ.le
+        have h3 : (ρ / ‖x - c‖) ^ 4 ≤ ((‖c‖ + 3 * |L|) / ρ) ^ 4 := pow_le_pow_left₀ h1 h2 4
+        rw [abs_mul, abs_of_nonneg (by positivity)]
+        have hq' := hM (wedgeFold L (kelvin c ρ x))
+        calc (ρ / ‖x - c‖) ^ 4 * |wedgeExtend L q (kelvin c ρ x)|
+            ≤ ((‖c‖ + 3 * |L|) / ρ) ^ 4 * M :=
+              mul_le_mul h3 hq' (abs_nonneg _) hb
+          _ ≤ M * (1 + ((‖c‖ + 3 * |L|) / ρ) ^ 4) := by nlinarith
+  · intro x hx
+    refine ContinuousAt.continuousWithinAt ?_
+    rcases hx with hD | ⟨hne, hK⟩
+    · have hev : kelvinGlue ρ c (wedgeExtend L q) =ᶠ[𝓝 x] wedgeExtend L q := by
+        filter_upwards [(isOpen_doubledNotchedBox L ρ c).mem_nhds hD] with y hy
+        exact kelvinGlue_of_mem_doubled _ hy
+      exact hp.continuousAt.congr hev.symm
+    · have hlt : ‖x - c‖ < ρ := norm_sub_lt_of_kelvin_mem hρ hne hK
+      have hev : kelvinGlue ρ c (wedgeExtend L q) =ᶠ[𝓝 x]
+          fun y => (ρ / ‖y - c‖) ^ 4 * wedgeExtend L q (kelvin c ρ y) := by
+        have hopen : IsOpen {y : R3 | ‖y - c‖ < ρ} := isOpen_lt (by fun_prop) continuous_const
+        filter_upwards [hopen.mem_nhds hlt] with y hy
+        exact kelvinGlue_of_lt _ hy
+      have hxc : ‖x - c‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hne)
+      have hK' : ContinuousAt (kelvin c ρ) x :=
+        (continuousOn_kelvin ρ c).continuousAt (isOpen_compl_singleton.mem_nhds hne)
+      refine ContinuousAt.congr ?_ hev.symm
+      exact ((continuousAt_const.div (continuous_id.sub continuous_const).norm.continuousAt
+        hxc).pow 4).mul (hp.continuousAt.comp hK')
+
+/-- **AH91 (CONDITIONAL on steps 1-3 and the Alessandrini step), continuous potentials.** The
+regularity hypotheses of `tiny_patch_wedge_sphere_calderon_3D_of_alessandrini` are discharged
+for continuous, globally bounded `q₁`, `q₂`. -/
+theorem tiny_patch_wedge_sphere_calderon_3D_of_alessandrini_continuous (hL : 0 < L)
+    (hρ : 0 < ρ) (I : AH91DataInterface L ρ c) (hT : TinyPatchCollarStep I)
+    (hW : WedgeLiftStep I) (hK : KelvinGlueStep I) (hA : AlessandriniOnGlued I)
+    {q₁ q₂ : R3 → ℝ} (hq₁ : Continuous q₁) (hq₂ : Continuous q₂) {M : ℝ}
+    (hM₁ : ∀ x, |q₁ x| ≤ M) (hM₂ : ∀ x, |q₂ x| ≤ M) {U ΓD ΓN : Set R3} (hU : IsOpen U)
+    (hAU : accessibleBdry L ρ c ⊆ U)
+    (hcollar : ∀ x ∈ notchedCube L ρ c ∩ U, q₁ x = 0 ∧ q₂ x = 0)
+    (hD : ΓD ⊆ accessibleBdry L ρ c) (hN : ΓN ⊆ accessibleBdry L ρ c)
+    (hDne : ΓD.Nonempty) (hNne : ΓN.Nonempty)
+    (hdata : I.localData q₁ ΓD ΓN = I.localData q₂ ΓD ΓN) :
+    ∀ x ∈ notchedCube L ρ c, q₁ x = q₂ x :=
+  tiny_patch_wedge_sphere_calderon_3D_of_alessandrini hL hρ I hT hW hK hA hU hAU hcollar hD hN
+    hDne hNne (gluedRegular_kelvinGlue_wedgeExtend hρ hq₁ hM₁)
+    (gluedRegular_kelvinGlue_wedgeExtend hρ hq₂ hM₂) hdata
 
 end MathlibExt.Analysis.Scattering.GluedDomainFullDataCalderon3D

@@ -80,3 +80,19 @@ info: 'MathlibExt.Analysis.Scattering.GluedDomainFullDataCalderon3D.tiny_patch_w
 -/
 #guard_msgs in
 #print axioms tiny_patch_wedge_sphere_calderon_3D_of_alessandrini
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GluedDomainFullDataCalderon3D.gluedRegular_kelvinGlue_wedgeExtend' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms gluedRegular_kelvinGlue_wedgeExtend
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GluedDomainFullDataCalderon3D.tiny_patch_wedge_sphere_calderon_3D_of_alessandrini_continuous' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms tiny_patch_wedge_sphere_calderon_3D_of_alessandrini_continuous
