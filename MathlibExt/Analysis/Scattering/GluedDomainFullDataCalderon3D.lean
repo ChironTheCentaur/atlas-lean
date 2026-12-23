@@ -36,6 +36,9 @@ completeness theorem is applied to `f = r₁ - r₂`, the Alessandrini integrand
   of `r₁ - r₂` to the CGO products of the two potentials.
 * `fullDataStepReg_of_alessandrini`: **rung 1.** `AlessandriniOnGlued` implies full-data
   uniqueness on `G` off the sphere, for regular potentials (`FullDataStepReg`).
+* `AlessandriniFourierOnGlued`, `fullDataStepReg_of_alessandriniFourier`: the same reduction from
+  the Fourier form `𝓕(1_G (r₁ - r₂)) = 0` (the output of a quasimode route), via
+  `eq_zero_of_fourier_contrastExt`.
 * `alessandriniOnGlued_consistent`: the named hypothesis is satisfiable, so the reduction is not
   vacuous.
 * `fullDataStep_of_alessandrini`: when the full-data map only sees regular potentials (both
@@ -326,6 +329,62 @@ theorem alessandriniOnGlued_consistent (L : ℝ) {ρ : ℝ} (hρ : 0 < ρ) (c : 
     (two_mul_gluedRadius_lt L ρ c) hs₁ hs₁
   rw [norm_zero, mul_zero, zero_mul, hF, sub_zero, norm_le_zero_iff] at hb
   exact hb
+
+/-- **Rung 2, Fourier form (named hypothesis).** Equal full data of two regular potentials make
+the Fourier transform of `1_G (r₁ - r₂)` vanish. This is what a quasimode route (as in
+`CalderonEndToEndDtN3D.weak_dtn_to_fourier_3D_H1`) produces directly, without the torus
+remainders of `cgoProductPairing`. -/
+def AlessandriniFourierOnGlued (I : AH91DataInterface L ρ c) : Prop :=
+  ∀ (r₁ r₂ : R3 → ℝ) (h₁ : GluedRegular L ρ c r₁) (h₂ : GluedRegular L ρ c r₂),
+    I.fullData r₁ = I.fullData r₂ →
+    ∀ ζ : R3, FourierTransform.fourier
+      (contrastExt (gluedDomain L ρ c) (toLInf h₁ - toLInf h₂)) ζ = 0
+
+/-- Fourier injectivity on `L^∞(G)`: a contrast on the bounded set `G` whose zero extension has
+vanishing Fourier transform is `0`. -/
+theorem eq_zero_of_fourier_contrastExt (hρ : 0 < ρ) (f : LInfR3 (gluedDomain L ρ c))
+    (hF : ∀ ζ : R3, FourierTransform.fourier (contrastExt (gluedDomain L ρ c) f) ζ = 0) :
+    f = 0 := by
+  have hX := measurableSet_gluedDomain L ρ c
+  have hR := gluedRadius_pos L ρ c
+  have hXsub := gluedDomain_subset_closedBall (L := L) (c := c) hρ
+  have h_int := FaddeevCGOInversion3D.integrable_contrastExt hX hR hXsub f
+  have h_L2 := FaddeevCGOInversion3D.memLp_two_contrastExt hX hR hXsub f
+  have hLp_fourier : (FourierTransform.fourier (h_L2.toLp (contrastExt (gluedDomain L ρ c) f)) :
+      DiffractionTomographyConvergence.L2R 3) = 0 := by
+    apply Lp.ext
+    filter_upwards [NoisyFaddeevCGOInversion3D.fourier_ae_eq_L2_R3 h_int h_L2,
+      Lp.coeFn_zero ℂ 2 (volume : Measure R3)] with ζ h1 h2
+    rw [h2, ← h1, hF ζ]
+    rfl
+  have hLp : h_L2.toLp (contrastExt (gluedDomain L ρ c) f) = 0 :=
+    (Lp.fourierTransformₗᵢ R3 ℂ).injective (by rw [map_zero]; exact hLp_fourier)
+  have hae : contrastExt (gluedDomain L ρ c) f =ᵐ[volume] 0 := by
+    filter_upwards [h_L2.coeFn_toLp, Lp.ext_iff.mp hLp,
+      Lp.coeFn_zero ℂ 2 (volume : Measure R3)] with x hx1 hx2 hx3
+    rw [← hx1, hx2, hx3]
+  apply Lp.ext
+  filter_upwards [ae_restrict_of_ae (μ := (volume : Measure R3)) (s := gluedDomain L ρ c) hae, ae_restrict_mem hX,
+    Lp.coeFn_zero ℂ ⊤ ((volume : Measure R3).restrict (gluedDomain L ρ c))] with x hx hxX h0
+  rw [h0]
+  simpa only [contrastExt, Set.indicator_of_mem hxX] using hx
+
+/-- **Rung 1, Fourier form.** `AlessandriniFourierOnGlued` also implies full-data uniqueness on
+`G` off the sphere, so rung 2 may target either named form. -/
+theorem fullDataStepReg_of_alessandriniFourier (hρ : 0 < ρ) {I : AH91DataInterface L ρ c}
+    (hA : AlessandriniFourierOnGlued I) : FullDataStepReg I := by
+  intro r₁ r₂ h₁ h₂ hd x hx hs
+  have hEq : toLInf h₁ = toLInf h₂ :=
+    sub_eq_zero.mp (eq_zero_of_fourier_contrastExt hρ _ (hA r₁ r₂ h₁ h₂ hd))
+  have hae : (fun y => (r₁ y : ℂ)) =ᵐ[(volume : Measure R3).restrict (gluedDomain L ρ c)]
+      fun y => (r₂ y : ℂ) :=
+    by have h := toLInf_ae h₁; rw [hEq] at h; exact h.symm.trans (toLInf_ae h₂)
+  have hae' : r₁ =ᵐ[(volume : Measure R3).restrict (gluedOpen L ρ c)] r₂ := by
+    have := ae_restrict_of_ae_restrict_of_subset gluedOpen_subset hae
+    filter_upwards [this] with y hy
+    exact_mod_cast hy
+  exact Measure.eqOn_open_of_ae_eq hae' (isOpen_gluedOpen L ρ c) h₁.continuousOn
+    h₂.continuousOn (mem_gluedOpen_of_mem hx hs)
 
 /-! ## Section 4 — The AH91 capstone with step 4 replaced by the Alessandrini step -/
 
