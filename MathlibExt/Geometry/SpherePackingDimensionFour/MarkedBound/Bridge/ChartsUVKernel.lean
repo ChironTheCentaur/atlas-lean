@@ -24,14 +24,14 @@ denominator `q`, the bound `L = L_z / q`, and the box, cap and ceiling over one 
 (`h_i = H_i / E`, `c₀ = C / E`, `w_i = W_i / E`, `κ = K / E²`). A chart is a map of `[0, 1]²` with
 the marks `a = Aa(s, t) / Ea`, `b = Bb(s, t) / Eb` and the cosine `y = U(s, t) / E²`, integer
 polynomials; `uvPoly` is `E^{2N} Ea Eb (L_z − q R)` there as an integer polynomial in `(s, t)`
-(`ev2_uvPoly`), so `chk2` on it gives `R ≤ L` on the chart.
+(`chart_le`), so `chk2` on it gives `R ≤ L` on the chart.
 
-* The corner charts fix the marks at a corner and run the cosine over `[−1, Y / E²]` with
-  `Y ≥ min (E² cap, K)` (`cornerOK`).
-* The cap face is cut into strips `a ∈ [α₀/E, (α₀ + α₁)/E]` (`α₁ > 0`) that follow each other from
-  `0` to `h₁`. Over a strip the second mark runs from `0` to `h₂` (`top = false`) or to the line
-  where the cap meets the ceiling, `b = (K − C E − W₁ E a) / (E W₂)` (`top = true`, `W₂ > 0`); the
-  cosine is at its cap (`stripOK`).
+* A corner fixes the marks and cuts the cosine range `[−1, Y / E²]`, `Y ≥ min (E² cap, K)`, into
+  pieces that follow each other (`cornerOK`).
+* The cap face is cut into strips `a ∈ [α₀/E, (α₀ + α₁)/E]` (`α₁ ≥ 0`) that follow each other from
+  `0` to `h₁`. Over a strip the second mark runs from `0` to `h₂` (`kind = 0`) or to the line where
+  the cap meets the ceiling, `b = (K − C E − W₁ E a) / (E W₂)` (`kind = 1`, `W₂ > 0`), or the strip
+  has no point under the ceiling (`kind ≥ 2`); the cosine is at its cap (`stripOK`).
 
 `pairChartsUVK_of` gives `PairChartsUVK` from `UVRow.ok`, one decidable test.
 -/
@@ -188,15 +188,7 @@ theorem chart_le (hq : 0 < r.q) (hl : r.lenOK = true) (Aa : List (List ℤ)) (Ea
   have h1 := (mul_nonneg_iff_of_pos_left hP).mp h2
   rw [le_div_iff₀ hq']; linarith
 
-/-! ## Corner charts -/
-
-/-- The top of a corner's cosine range, `max (min (E² cap) K) (1 − E²)` (the second term keeps the
-range from being empty). -/
-def cornerY (α β : ℤ) : ℤ := max (min (r.C * r.E + r.W1 * α + r.W2 * β) r.K) (1 - r.E ^ 2)
-
-/-- The corner chart: the marks at `(α / E, β / E)`, the cosine `y = −1 + s (Y + E²) / E²`. -/
-def cornerPoly (α β : ℤ) : List (List ℤ) :=
-  r.chartPoly [[α]] r.E [[β]] r.E [[-r.E ^ 2], [r.cornerY α β + r.E ^ 2]] (r.E ^ 2)
+/-! ## The cap -/
 
 /-- The cap at the marks `(a, b)`. -/
 noncomputable def cap (a b : ℝ) : ℝ := r.C / r.E + r.W1 / r.E * a + r.W2 / r.E * b
@@ -206,8 +198,84 @@ theorem cap_mul (hE : 0 < r.E) (a b : ℝ) :
   have : (r.E : ℝ) ≠ 0 := by exact_mod_cast hE.ne'
   simp only [cap]; field_simp
 
-theorem corner_le (hq : 0 < r.q) (hl : r.lenOK = true) (hE : 0 < r.E) (f : ℕ) (α β : ℤ)
-    (hc : chk2 f true (r.cornerPoly α β) = true) (a b : ℝ) (ha : a = α / r.E) (hb : b = β / r.E)
+/-! ## Strips and tilings -/
+
+/-- A strip of the cap face: the first mark over `[α₀ / E, (α₀ + α₁) / E]`; the second mark up to
+`h₂` (`kind = 0`), up to the line where the cap meets the ceiling (`kind = 1`), or no point of the
+strip under the ceiling (`kind ≥ 2`). `f` is the depth of its Bernstein test. -/
+structure Strip where
+  α0 : ℤ
+  α1 : ℤ
+  kind : ℕ
+  f : ℕ
+
+/-- The parameter of a point of a strip. -/
+noncomputable def sOf (st : Strip) (v : ℝ) : ℝ := if st.α1 = 0 then 0 else (v - st.α0) / st.α1
+
+theorem sOf_spec (st : Strip) (h0 : 0 ≤ st.α1) (v : ℝ) (hv0 : (st.α0 : ℝ) ≤ v)
+    (hv1 : v ≤ st.α0 + st.α1) :
+    0 ≤ sOf st v ∧ sOf st v ≤ 1 ∧ (st.α0 : ℝ) + sOf st v * st.α1 = v := by
+  unfold sOf
+  split_ifs with h
+  · have : (st.α1 : ℝ) = 0 := by exact_mod_cast h
+    refine ⟨le_rfl, zero_le_one, ?_⟩; rw [this] at hv1; linarith
+  · have hp : (0 : ℝ) < st.α1 := by exact_mod_cast lt_of_le_of_ne h0 (Ne.symm h)
+    refine ⟨div_nonneg (by linarith) hp.le, (div_le_one hp).mpr (by linarith), ?_⟩
+    field_simp; ring
+
+/-- The strips follow each other from `x` to `H`. -/
+def tiles : ℤ → List Strip → ℤ → Bool
+  | x, [], H => x == H
+  | x, st :: l, H => (st.α0 == x) && decide (0 ≤ st.α1) && tiles (x + st.α1) l H
+
+theorem tiles_cover : ∀ (l : List Strip) (st0 : Strip) (x H : ℤ), tiles x (st0 :: l) H = true →
+    ∀ v : ℝ, (x : ℝ) ≤ v → v ≤ H → ∃ st ∈ st0 :: l, (st.α0 : ℝ) ≤ v ∧ v ≤ st.α0 + st.α1
+  | l, st0, x, H, h, v, hv0, hv1 => by
+    simp only [tiles, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+    obtain ⟨⟨hx, -⟩, hl⟩ := h
+    by_cases hv : v ≤ st0.α0 + st0.α1
+    · exact ⟨st0, List.mem_cons_self .., by rw [hx]; exact hv0, hv⟩
+    · cases l with
+      | nil =>
+        simp only [tiles, beq_iff_eq] at hl
+        have : ((x + st0.α1 : ℤ) : ℝ) = H := by exact_mod_cast hl
+        push_cast at this; rw [hx] at hv; exact absurd hv1 (by rw [← this]; push Not; linarith)
+      | cons st1 l' =>
+        obtain ⟨st, hm, h⟩ := tiles_cover l' st1 (x + st0.α1) H hl v
+          (by push_cast; rw [hx] at hv; linarith) hv1
+        exact ⟨st, List.mem_cons_of_mem _ hm, h⟩
+
+theorem tiles_nonneg : ∀ (l : List Strip) (st0 : Strip) (x H : ℤ), tiles x (st0 :: l) H = true →
+    ∀ st ∈ st0 :: l, 0 ≤ st.α1
+  | l, st0, x, H, h, st, hm => by
+    simp only [tiles, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+    obtain ⟨⟨-, h0⟩, hl⟩ := h
+    rcases List.mem_cons.mp hm with rfl | hm
+    · exact h0
+    · cases l with
+      | nil => simp at hm
+      | cons st1 l' => exact tiles_nonneg l' st1 _ H hl st hm
+
+/-! ## Corner charts -/
+
+/-- The top of a corner's cosine range, `max (min (E² cap) K) (1 − E²)` (the second term keeps the
+range from being empty). -/
+def cornerY (α β : ℤ) : ℤ := max (min (r.C * r.E + r.W1 * α + r.W2 * β) r.K) (1 - r.E ^ 2)
+
+/-- A corner chart: the marks at `(α / E, β / E)`, the cosine `y = (p₀ + s p₁) / E²` over the piece
+`p` of `[−E², Y]` (its fields `α0`, `α1`; `kind` unused). -/
+def cornerPoly (α β : ℤ) (p : Strip) : List (List ℤ) :=
+  r.chartPoly [[α]] r.E [[β]] r.E [[p.α0], [p.α1]] (r.E ^ 2)
+
+/-- The test of a corner: pieces that tile `[−E², Y]`, each passing at its depth. -/
+def cornerOK (α β : ℤ) (ps : List Strip) : Bool :=
+  (match ps with
+    | [] => false
+    | p0 :: l => tiles (-r.E ^ 2) (p0 :: l) (r.cornerY α β)) &&
+    ps.all (fun p => chk2 p.f true (r.cornerPoly α β p))
+
+theorem corner_le (hq : 0 < r.q) (hl : r.lenOK = true) (hE : 0 < r.E) (α β : ℤ) (ps : List Strip)
+    (hc : r.cornerOK α β ps = true) (a b : ℝ) (ha : a = α / r.E) (hb : b = β / r.E)
     (y : ℝ) (hy0 : -1 ≤ y) (hy1 : y ≤ r.cap a b) (hyk : y ≤ r.K / (r.E : ℝ) ^ 2) :
     r.R y a b ≤ r.Lz / r.q := by
   have hE' : (0 : ℝ) < r.E := by exact_mod_cast hE
@@ -222,34 +290,30 @@ theorem corner_le (hq : 0 < r.q) (hl : r.lenOK = true) (hE : 0 < r.E) (f : ℕ) 
   have hYdef : ((r.cornerY α β : ℤ) : ℝ) =
       max (min ((r.C : ℝ) * r.E + r.W1 * α + r.W2 * β) r.K) (1 - (r.E : ℝ) ^ 2) := by
     simp [cornerY]
-  set Y : ℝ := ((r.cornerY α β : ℤ) : ℝ) with hY
-  have hY1 : y * (r.E : ℝ) ^ 2 ≤ Y := by rw [hYdef]; exact le_max_of_le_left (le_min h1 h2)
-  have hY2 : 1 ≤ Y + (r.E : ℝ) ^ 2 := by
-    have := le_max_right (min ((r.C : ℝ) * r.E + r.W1 * α + r.W2 * β) (r.K : ℝ))
-      (1 - (r.E : ℝ) ^ 2)
-    rw [hYdef]; linarith
-  set s : ℝ := (y + 1) * (r.E : ℝ) ^ 2 / (Y + (r.E : ℝ) ^ 2) with hs
-  have hD : (0 : ℝ) < Y + (r.E : ℝ) ^ 2 := by linarith
-  have hs0 : 0 ≤ s := div_nonneg (by nlinarith) hD.le
-  have hs1 : s ≤ 1 := by rw [div_le_one hD]; nlinarith
-  have := r.chart_le hq hl [[α]] r.E [[β]] r.E [[-r.E ^ 2], [r.cornerY α β + r.E ^ 2]] (r.E ^ 2)
-    hE hE (by positivity) f true hc s 0 hs0 hs1 le_rfl zero_le_one
-  have e1 : ev2 [[-r.E ^ 2], [r.cornerY α β + r.E ^ 2]] s 0 / ((r.E ^ 2 : ℤ) : ℝ) = y := by
-    simp only [ev2, ev1, pv]; push_cast; rw [← hY, hs]; field_simp; ring
-  have e2 : ev2 [[α]] s 0 / (r.E : ℝ) = a := by simp [ev2, ev1, pv, ha]
-  have e3 : ev2 [[β]] s 0 / (r.E : ℝ) = b := by simp [ev2, ev1, pv, hb]
+  have hY1 : y * (r.E : ℝ) ^ 2 ≤ ((r.cornerY α β : ℤ) : ℝ) := by
+    rw [hYdef]; exact le_max_of_le_left (le_min h1 h2)
+  simp only [cornerOK, Bool.and_eq_true, List.all_eq_true] at hc
+  obtain ⟨ht, hs⟩ := hc
+  obtain ⟨p0, l, rfl⟩ : ∃ p0 l, ps = p0 :: l := by
+    cases ps with
+    | nil => simp at ht
+    | cons p0 l => exact ⟨p0, l, rfl⟩
+  have ht' : tiles (-r.E ^ 2) (p0 :: l) (r.cornerY α β) = true := ht
+  obtain ⟨p, hm, hv0, hv1⟩ := tiles_cover l p0 _ _ ht' (y * (r.E : ℝ) ^ 2)
+    (by push_cast; nlinarith) hY1
+  have h0 : 0 ≤ p.α1 := by
+    have := tiles_nonneg l p0 _ _ ht' p hm; exact this
+  obtain ⟨hs0, hs1, hsp⟩ := sOf_spec p h0 _ hv0 hv1
+  have := r.chart_le hq hl [[α]] r.E [[β]] r.E [[p.α0], [p.α1]] (r.E ^ 2)
+    hE hE (by positivity) p.f true (hs p hm) (sOf p (y * (r.E : ℝ) ^ 2)) 0 hs0 hs1 le_rfl
+    zero_le_one
+  have e1 : ev2 [[p.α0], [p.α1]] (sOf p (y * (r.E : ℝ) ^ 2)) 0 / ((r.E ^ 2 : ℤ) : ℝ) = y := by
+    simp only [ev2, ev1, pv]; push_cast; field_simp; linear_combination hsp
+  have e2 : ev2 [[α]] (sOf p (y * (r.E : ℝ) ^ 2)) 0 / (r.E : ℝ) = a := by simp [ev2, ev1, pv, ha]
+  have e3 : ev2 [[β]] (sOf p (y * (r.E : ℝ) ^ 2)) 0 / (r.E : ℝ) = b := by simp [ev2, ev1, pv, hb]
   rwa [e1, e2, e3] at this
 
 /-! ## Cap-face strips -/
-
-/-- A strip of the cap face: the first mark over `[α₀ / E, (α₀ + α₁) / E]`; the second mark up to
-`h₂` (`kind = 0`), up to the line where the cap meets the ceiling (`kind = 1`), or no point of the
-strip under the ceiling (`kind ≥ 2`). `f` is the depth of its Bernstein test. -/
-structure Strip where
-  α0 : ℤ
-  α1 : ℤ
-  kind : ℕ
-  f : ℕ
 
 /-- `E² (κ − cap)` at the strip's left edge and `b = 0`. -/
 def phi0 (st : Strip) : ℤ := r.K - r.C * r.E - r.W1 * st.α0
@@ -269,20 +333,6 @@ def stripOK (st : Strip) : Bool :=
     | 0 => chk2 st.f true (r.strip0Poly st)
     | 1 => decide (0 < r.W2) && chk2 st.f true (r.strip1Poly st)
     | _ => decide (0 < r.W2) && decide (r.phi0 st < 0) && decide (r.phi0 st - r.W1 * st.α1 < 0)
-
-/-- The parameter of a point of a strip. -/
-noncomputable def sOf (st : Strip) (v : ℝ) : ℝ := if st.α1 = 0 then 0 else (v - st.α0) / st.α1
-
-theorem sOf_spec (st : Strip) (h0 : 0 ≤ st.α1) (v : ℝ) (hv0 : (st.α0 : ℝ) ≤ v)
-    (hv1 : v ≤ st.α0 + st.α1) :
-    0 ≤ sOf st v ∧ sOf st v ≤ 1 ∧ (st.α0 : ℝ) + sOf st v * st.α1 = v := by
-  unfold sOf
-  split_ifs with h
-  · have : (st.α1 : ℝ) = 0 := by exact_mod_cast h
-    refine ⟨le_rfl, zero_le_one, ?_⟩; rw [this] at hv1; linarith
-  · have hp : (0 : ℝ) < st.α1 := by exact_mod_cast lt_of_le_of_ne h0 (Ne.symm h)
-    refine ⟨div_nonneg (by linarith) hp.le, (div_le_one hp).mpr (by linarith), ?_⟩
-    field_simp; ring
 
 theorem strip0_le (hq : 0 < r.q) (hl : r.lenOK = true) (hE : 0 < r.E) (hH2 : 0 ≤ r.H2)
     (st : Strip) (h0 : 0 ≤ st.α1) (hc : chk2 st.f true (r.strip0Poly st) = true) (a b : ℝ)
@@ -349,7 +399,7 @@ theorem strip1_le (hq : 0 < r.q) (hl : r.lenOK = true) (hE : 0 < r.E) (hW2 : 0 <
     simp only [ev2, ev1, pv]; push_cast; field_simp; linear_combination ht - t * hφ
   rwa [e1, e2, e3] at this
 
-theorem strip2_false (hE : 0 < r.E) (hW2 : 0 < r.W2) (st : Strip) (h0 : 0 ≤ st.α1)
+theorem strip2_false (hE : 0 < r.E) (hW2 : 0 < r.W2) (st : Strip)
     (hp0 : r.phi0 st < 0) (hp1 : r.phi0 st - r.W1 * st.α1 < 0) (a b : ℝ)
     (ha0 : (st.α0 : ℝ) ≤ a * r.E) (ha1 : a * r.E ≤ st.α0 + st.α1) (hb0 : 0 ≤ b)
     (hk : r.cap a b ≤ r.K / (r.E : ℝ) ^ 2) : False := by
@@ -366,43 +416,22 @@ theorem strip2_false (hE : 0 < r.E) (hW2 : 0 < r.W2) (st : Strip) (h0 : 0 ≤ st
   · nlinarith
   · nlinarith
 
-/-- The strips follow each other from `x` to `H`. -/
-def tiles : ℤ → List Strip → ℤ → Bool
-  | x, [], H => x == H
-  | x, st :: l, H => (st.α0 == x) && decide (0 ≤ st.α1) && tiles (x + st.α1) l H
-
-theorem tiles_cover : ∀ (l : List Strip) (st0 : Strip) (x H : ℤ), tiles x (st0 :: l) H = true →
-    ∀ v : ℝ, (x : ℝ) ≤ v → v ≤ H → ∃ st ∈ st0 :: l, (st.α0 : ℝ) ≤ v ∧ v ≤ st.α0 + st.α1
-  | l, st0, x, H, h, v, hv0, hv1 => by
-    simp only [tiles, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
-    obtain ⟨⟨hx, -⟩, hl⟩ := h
-    by_cases hv : v ≤ st0.α0 + st0.α1
-    · exact ⟨st0, List.mem_cons_self .., by rw [hx]; exact hv0, hv⟩
-    · cases l with
-      | nil =>
-        simp only [tiles, beq_iff_eq] at hl
-        have : ((x + st0.α1 : ℤ) : ℝ) = H := by exact_mod_cast hl
-        push_cast at this; rw [hx] at hv; exact absurd hv1 (by rw [← this]; push Not; linarith)
-      | cons st1 l' =>
-        obtain ⟨st, hm, h⟩ := tiles_cover l' st1 (x + st0.α1) H hl v
-          (by push_cast; rw [hx] at hv; linarith) hv1
-        exact ⟨st, List.mem_cons_of_mem _ hm, h⟩
-
 /-! ## The whole test -/
 
-/-- The test of a row: its denominators and degrees, the four corners at depth `fc`, and strips
-that tile `[0, H₁]` and pass. -/
-def ok (strips : List Strip) (fc : ℕ) : Bool :=
+/-- The test of a row: its denominators and degrees, the four corners (cut into cosine pieces
+`k00`, `k02`, `k10`, `k12`), and cap-face strips that tile `[0, H₁]` and pass. -/
+def ok (k00 k02 k10 k12 strips : List Strip) : Bool :=
   decide (0 < r.q) && decide (0 < r.E) && r.lenOK && decide (0 ≤ r.H1) && decide (0 ≤ r.H2) &&
-    chk2 fc true (r.cornerPoly 0 0) && chk2 fc true (r.cornerPoly 0 r.H2) &&
-    chk2 fc true (r.cornerPoly r.H1 0) && chk2 fc true (r.cornerPoly r.H1 r.H2) &&
+    r.cornerOK 0 0 k00 && r.cornerOK 0 r.H2 k02 && r.cornerOK r.H1 0 k10 &&
+    r.cornerOK r.H1 r.H2 k12 &&
     (match strips with
       | [] => false
       | st0 :: l => tiles 0 (st0 :: l) r.H1) &&
     strips.all r.stripOK
 
 /-- **The pair charts with a `u v` term, from one decidable test.** -/
-theorem pairChartsUVK_of (strips : List Strip) (fc : ℕ) (h : r.ok strips fc = true) :
+theorem pairChartsUVK_of (k00 k02 k10 k12 strips : List Strip)
+    (h : r.ok k00 k02 k10 k12 strips = true) :
     Charts.PairChartsUVK ((r.H1 : ℝ) / r.E) ((r.H2 : ℝ) / r.E) ((r.C : ℝ) / r.E)
       ((r.W1 : ℝ) / r.E) ((r.W2 : ℝ) / r.E) ((r.K : ℝ) / (r.E : ℝ) ^ 2) ((r.Lz : ℝ) / r.q)
       r.R := by
@@ -413,10 +442,10 @@ theorem pairChartsUVK_of (strips : List Strip) (fc : ℕ) (h : r.ok strips fc = 
   · have z : (0 : ℝ) = ((0 : ℤ) : ℝ) / r.E := by simp
     have hy1' : y ≤ r.cap a b := hy1
     rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
-    · exact r.corner_le hq hl hE fc 0 0 c00 _ _ z z y hy0 hy1' hyk
-    · exact r.corner_le hq hl hE fc 0 r.H2 c02 _ _ z rfl y hy0 hy1' hyk
-    · exact r.corner_le hq hl hE fc r.H1 0 c10 _ _ rfl z y hy0 hy1' hyk
-    · exact r.corner_le hq hl hE fc r.H1 r.H2 c12 _ _ rfl rfl y hy0 hy1' hyk
+    · exact r.corner_le hq hl hE 0 0 k00 c00 _ _ z z y hy0 hy1' hyk
+    · exact r.corner_le hq hl hE 0 r.H2 k02 c02 _ _ z rfl y hy0 hy1' hyk
+    · exact r.corner_le hq hl hE r.H1 0 k10 c10 _ _ rfl z y hy0 hy1' hyk
+    · exact r.corner_le hq hl hE r.H1 r.H2 k12 c12 _ _ rfl rfl y hy0 hy1' hyk
   · change r.R (r.cap a b) a b ≤ _
     have hk' : r.cap a b ≤ r.K / (r.E : ℝ) ^ 2 := hk
     obtain ⟨st0, l, rfl⟩ : ∃ st0 l, strips = st0 :: l := by
@@ -440,7 +469,173 @@ theorem pairChartsUVK_of (strips : List Strip) (fc : ℕ) (h : r.ok strips fc = 
       exact r.strip1_le hq hl hE hk2.1 st h0 hk2.2 a b hv0 hv1 hb0 hk'
     | k + 2 =>
       simp only [hst, Bool.and_eq_true, decide_eq_true_eq] at hk2
-      exact (r.strip2_false hE hk2.1.1 st h0 hk2.1.2 hk2.2 a b hv0 hv1 hb0 hk').elim
+      exact (r.strip2_false hE hk2.1.1 st hk2.1.2 hk2.2 a b hv0 hv1 hb0 hk').elim
+
+
+/-! ## The test in pieces
+
+`ok` split into a cheap part (`okBase`: denominators, degrees and the tilings) and one sign test per
+corner piece and per strip, so that each can be its own declaration. -/
+
+/-- The tiling of a piece list, as in `cornerOK`. -/
+def tilesNE (x : ℤ) (ps : List Strip) (H : ℤ) : Bool :=
+  match ps with
+  | [] => false
+  | p0 :: l => tiles x (p0 :: l) H
+
+def okBase (k00 k02 k10 k12 strips : List Strip) : Bool :=
+  decide (0 < r.q) && decide (0 < r.E) && r.lenOK && decide (0 ≤ r.H1) && decide (0 ≤ r.H2) &&
+    tilesNE (-r.E ^ 2) k00 (r.cornerY 0 0) && tilesNE (-r.E ^ 2) k02 (r.cornerY 0 r.H2) &&
+    tilesNE (-r.E ^ 2) k10 (r.cornerY r.H1 0) && tilesNE (-r.E ^ 2) k12 (r.cornerY r.H1 r.H2) &&
+    tilesNE 0 strips r.H1
+
+theorem ok_of_pieces (k00 k02 k10 k12 strips : List Strip)
+    (hb : r.okBase k00 k02 k10 k12 strips = true)
+    (h00 : ∀ p ∈ k00, chk2 p.f true (r.cornerPoly 0 0 p) = true)
+    (h02 : ∀ p ∈ k02, chk2 p.f true (r.cornerPoly 0 r.H2 p) = true)
+    (h10 : ∀ p ∈ k10, chk2 p.f true (r.cornerPoly r.H1 0 p) = true)
+    (h12 : ∀ p ∈ k12, chk2 p.f true (r.cornerPoly r.H1 r.H2 p) = true)
+    (hs : ∀ st ∈ strips, r.stripOK st = true) : r.ok k00 k02 k10 k12 strips = true := by
+  simp only [okBase, Bool.and_eq_true] at hb
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨hq, hE⟩, hl⟩, hH1⟩, hH2⟩, t00⟩, t02⟩, t10⟩, t12⟩, ts⟩ := hb
+  simp only [ok, cornerOK, Bool.and_eq_true, List.all_eq_true]
+  exact ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hq, hE⟩, hl⟩, hH1⟩, hH2⟩, ⟨t00, h00⟩⟩, ⟨t02, h02⟩⟩, ⟨t10, h10⟩⟩, ⟨t12, h12⟩⟩,
+    ts⟩, hs⟩
+
+/-! ## Rounding the row
+
+A row with large coefficients is checked through a rounded row `r'` on the same box and a scale
+`c > 0`: `roundOK r r' c` bounds `R − c R'` by `L − c L'` on `[−1, 1] × [0, h₁] × [0, h₂]` (the coefficient differences in
+absolute value, `|y| ≤ 1` since `κ ≤ 1`), so the charts of `r'` give those of `r`. -/
+
+/-- `Σ |cᵢ|`. -/
+def absSum : List ℤ → ℤ
+  | [] => 0
+  | c :: l => |c| + absSum l
+
+theorem abs_ev1_le (y : ℝ) (hy : |y| ≤ 1) : ∀ p : List ℤ, |ev1 p y| ≤ absSum p
+  | [] => by simp [ev1, pv, absSum]
+  | c :: l => by
+    rw [ev1_cons, absSum]; push_cast
+    have := abs_ev1_le y hy l
+    calc |(c : ℝ) + y * ev1 l y| ≤ |(c : ℝ)| + |y| * |ev1 l y| := by
+          rw [← abs_mul]; exact abs_add_le _ _
+      _ ≤ |(c : ℝ)| + 1 * absSum l := by
+          gcongr
+      _ = _ := by rw [one_mul]
+
+/-- `q' X − q X'` as a coefficient list. -/
+def diffL (q' : ℤ) (X : List ℤ) (q : ℤ) (X' : List ℤ) : List ℤ := radd (rsmul q' X) (rsmul (-q) X')
+
+theorem ev1_diffL (q' q : ℤ) (X X' : List ℤ) (y : ℝ) :
+    ev1 (diffL q' X q X') y = q' * ev1 X y - q * ev1 X' y := by
+  rw [diffL, ev1_addL, ev1_smul, ev1_smul]; push_cast; ring
+
+/-- The rounding test: same box, cap and ceiling, `κ ≤ 1`, and the coefficient differences within
+`L − L'`. -/
+def roundOK (r r' : UVRow) (c : ℤ) : Bool :=
+  decide (r.E = r'.E) && decide (r.H1 = r'.H1) && decide (r.H2 = r'.H2) && decide (r.C = r'.C) &&
+    decide (r.W1 = r'.W1) && decide (r.W2 = r'.W2) && decide (r.K = r'.K) &&
+    decide (0 < r.q) && decide (0 < r'.q) && decide (0 < c) && decide (0 < r.E) && decide (0 ≤ r.H1) &&
+    decide (0 ≤ r.H2) && decide (r.K ≤ r.E ^ 2) &&
+    decide (r.E ^ 2 * absSum (diffL r'.q r.A (c * r.q) r'.A) +
+        r.H1 * r.E * absSum (diffL r'.q r.B1 (c * r.q) r'.B1) +
+        r.H2 * r.E * absSum (diffL r'.q r.B2 (c * r.q) r'.B2) +
+        r.H1 * r.H2 * absSum (diffL r'.q r.W (c * r.q) r'.W) ≤ (r'.q * r.Lz - c * r.q * r'.Lz) * r.E ^ 2)
+
+theorem R_le_of_round (r r' : UVRow) (c : ℤ) (h : roundOK r r' c = true) (y a b : ℝ) (hy : |y| ≤ 1)
+    (ha0 : 0 ≤ a) (ha1 : a ≤ (r.H1 : ℝ) / r.E) (hb0 : 0 ≤ b) (hb1 : b ≤ (r.H2 : ℝ) / r.E)
+    (h' : r'.R y a b ≤ (r'.Lz : ℝ) / r'.q) : r.R y a b ≤ (r.Lz : ℝ) / r.q := by
+  simp only [roundOK, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, hq⟩, hq'⟩, hc⟩, hE⟩, hH1⟩, hH2⟩, -⟩, hS⟩ := h
+  have hqR : (0 : ℝ) < r.q := by exact_mod_cast hq
+  have hqR' : (0 : ℝ) < r'.q := by exact_mod_cast hq'
+  have hER : (0 : ℝ) < r.E := by exact_mod_cast hE
+  have hS' := (Int.cast_le (R := ℝ)).mpr hS
+  push_cast at hS'
+  set SA := ((absSum (diffL r'.q r.A (c * r.q) r'.A) : ℤ) : ℝ)
+  set SB1 := ((absSum (diffL r'.q r.B1 (c * r.q) r'.B1) : ℤ) : ℝ)
+  set SB2 := ((absSum (diffL r'.q r.B2 (c * r.q) r'.B2) : ℤ) : ℝ)
+  set SW := ((absSum (diffL r'.q r.W (c * r.q) r'.W) : ℤ) : ℝ)
+  have eA := abs_ev1_le y hy (diffL r'.q r.A (c * r.q) r'.A)
+  have eB1 := abs_ev1_le y hy (diffL r'.q r.B1 (c * r.q) r'.B1)
+  have eB2 := abs_ev1_le y hy (diffL r'.q r.B2 (c * r.q) r'.B2)
+  have eW := abs_ev1_le y hy (diffL r'.q r.W (c * r.q) r'.W)
+  rw [ev1_diffL] at eA eB1 eB2 eW
+  have ha1' : a * r.E ≤ r.H1 := by rwa [le_div_iff₀ hER] at ha1
+  have hb1' : b * r.E ≤ r.H2 := by rwa [le_div_iff₀ hER] at hb1
+  -- the difference `q q' (R − R')`, bounded term by term
+  have hcR : (0 : ℝ) < c := by exact_mod_cast hc
+  have key : (r'.q : ℝ) * (r.q * r.R y a b) - c * r.q * (r'.q * r'.R y a b) ≤
+      SA + SB1 * a + SB2 * b + SW * (a * b) := by
+    have e1 : (r.q : ℝ) * r.R y a b =
+        ev1 r.A y + ev1 r.B1 y * a + ev1 r.B2 y * b + ev1 r.W y * a * b := by
+      simp only [R]; field_simp
+    have e2 : (r'.q : ℝ) * r'.R y a b =
+        ev1 r'.A y + ev1 r'.B1 y * a + ev1 r'.B2 y * b + ev1 r'.W y * a * b := by
+      simp only [R]; field_simp
+    rw [e1, e2]; push_cast at eA eB1 eB2 eW
+    have t1 := (abs_le.mp eA).2
+    have t2 := mul_le_mul_of_nonneg_right (abs_le.mp eB1).2 ha0
+    have t3 := mul_le_mul_of_nonneg_right (abs_le.mp eB2).2 hb0
+    have t4 := mul_le_mul_of_nonneg_right (abs_le.mp eW).2 (mul_nonneg ha0 hb0)
+    linarith
+  have hSB1 : 0 ≤ SB1 := le_trans (abs_nonneg _) eB1
+  have hSB2 : 0 ≤ SB2 := le_trans (abs_nonneg _) eB2
+  have hSW : 0 ≤ SW := le_trans (abs_nonneg _) eW
+  have u1 : SB1 * a * (r.E : ℝ) ^ 2 ≤ r.H1 * r.E * SB1 := by
+    calc SB1 * a * (r.E : ℝ) ^ 2 = (SB1 * r.E) * (a * r.E) := by ring
+      _ ≤ (SB1 * r.E) * r.H1 := mul_le_mul_of_nonneg_left ha1' (by positivity)
+      _ = _ := by ring
+  have u2 : SB2 * b * (r.E : ℝ) ^ 2 ≤ r.H2 * r.E * SB2 := by
+    calc SB2 * b * (r.E : ℝ) ^ 2 = (SB2 * r.E) * (b * r.E) := by ring
+      _ ≤ (SB2 * r.E) * r.H2 := mul_le_mul_of_nonneg_left hb1' (by positivity)
+      _ = _ := by ring
+  have u3 : SW * (a * b) * (r.E : ℝ) ^ 2 ≤ r.H1 * r.H2 * SW := by
+    have hab := mul_le_mul ha1' hb1' (by positivity) (by exact_mod_cast hH1)
+    calc SW * (a * b) * (r.E : ℝ) ^ 2 = SW * ((a * r.E) * (b * r.E)) := by ring
+      _ ≤ SW * (r.H1 * r.H2) := mul_le_mul_of_nonneg_left hab hSW
+      _ = _ := by ring
+  have bnd : (SA + SB1 * a + SB2 * b + SW * (a * b)) * (r.E : ℝ) ^ 2 ≤
+      (r'.q * r.Lz - c * r.q * r'.Lz) * (r.E : ℝ) ^ 2 := by
+    have : (SA + SB1 * a + SB2 * b + SW * (a * b)) * (r.E : ℝ) ^ 2 =
+        (r.E : ℝ) ^ 2 * SA + SB1 * a * (r.E : ℝ) ^ 2 + SB2 * b * (r.E : ℝ) ^ 2 +
+          SW * (a * b) * (r.E : ℝ) ^ 2 := by ring
+    rw [this]; linarith
+  have bnd' := le_of_mul_le_mul_right bnd (by positivity)
+  have hR' : r'.q * r'.R y a b ≤ r'.Lz := by rwa [le_div_iff₀ hqR', mul_comm] at h'
+  have hR'' := mul_le_mul_of_nonneg_left hR' (mul_pos hcR hqR).le
+  have h3 : (r'.q : ℝ) * (r.q * r.R y a b) ≤ r'.q * r.Lz := by linarith
+  rw [le_div_iff₀ hqR, mul_comm]
+  exact le_of_mul_le_mul_left h3 hqR'
+
+/-- **Charts through a rounded row.** -/
+theorem pairChartsUVK_of_round (r r' : UVRow) (c : ℤ) (h : roundOK r r' c = true)
+    (h' : Charts.PairChartsUVK ((r'.H1 : ℝ) / r'.E) ((r'.H2 : ℝ) / r'.E) ((r'.C : ℝ) / r'.E)
+      ((r'.W1 : ℝ) / r'.E) ((r'.W2 : ℝ) / r'.E) ((r'.K : ℝ) / (r'.E : ℝ) ^ 2)
+      ((r'.Lz : ℝ) / r'.q) r'.R) :
+    Charts.PairChartsUVK ((r.H1 : ℝ) / r.E) ((r.H2 : ℝ) / r.E) ((r.C : ℝ) / r.E)
+      ((r.W1 : ℝ) / r.E) ((r.W2 : ℝ) / r.E) ((r.K : ℝ) / (r.E : ℝ) ^ 2) ((r.Lz : ℝ) / r.q)
+      r.R := by
+  have h0 := h
+  simp only [roundOK, Bool.and_eq_true, decide_eq_true_eq] at h0
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨eE, eH1⟩, eH2⟩, eC⟩, eW1⟩, eW2⟩, eK⟩, -⟩, -⟩, -⟩, hE⟩, hH1⟩, hH2⟩, hK⟩, -⟩ := h0
+  rw [← eE, ← eH1, ← eH2, ← eC, ← eW1, ← eW2, ← eK] at h'
+  have hER : (0 : ℝ) < r.E := by exact_mod_cast hE
+  have hk1 : (r.K : ℝ) / (r.E : ℝ) ^ 2 ≤ 1 := by
+    rw [div_le_one (by positivity)]; exact_mod_cast hK
+  have hh1 : (0 : ℝ) ≤ (r.H1 : ℝ) / r.E := div_nonneg (by exact_mod_cast hH1) hER.le
+  have hh2 : (0 : ℝ) ≤ (r.H2 : ℝ) / r.E := div_nonneg (by exact_mod_cast hH2) hER.le
+  obtain ⟨hV, hF⟩ := h'
+  refine ⟨fun a b ha hb y hy0 hy1 hyk => ?_, fun a b ha0 ha1 hb0 hb1 hc0 hk => ?_⟩
+  · have hab : (0 ≤ a ∧ a ≤ (r.H1 : ℝ) / r.E) ∧ (0 ≤ b ∧ b ≤ (r.H2 : ℝ) / r.E) := by
+      constructor
+      · rcases ha with rfl | rfl <;> constructor <;> linarith
+      · rcases hb with rfl | rfl <;> constructor <;> linarith
+    exact R_le_of_round r r' c h y a b (abs_le.mpr ⟨hy0, by linarith⟩) hab.1.1 hab.1.2 hab.2.1
+      hab.2.2 (hV a b ha hb y hy0 hy1 hyk)
+  · exact R_le_of_round r r' c h _ a b (abs_le.mpr ⟨hc0, by linarith⟩) ha0 ha1 hb0 hb1
+      (hF a b ha0 ha1 hb0 hb1 hc0 hk)
 
 end UVRow
 
