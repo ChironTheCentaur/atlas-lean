@@ -782,7 +782,7 @@ measurable in `U` for each `τ`, whose dyadic `τ, U`-average tends to `0`. It i
 with `Qₙ` the explicit majorant (`habPotQ`) of the `1/(n+1)`-approximant (`exists_habApprox`). -/
 theorem habPot_avg_tendsto {a : R3 → R3} (ha : MemLp a 3) {R : ℝ}
     (hR : ∀ x, R < ‖x‖ → a x = 0) (F : HabFrame) :
-    ∃ P : ℝ → Rot → ℝ≥0∞, (∀ τ, Measurable (P τ)) ∧
+    ∃ P : ℝ → Rot → ℝ≥0∞, (∀ τ, Measurable (P τ)) ∧ Measurable (fun p : ℝ × Rot => P p.1 p.2) ∧
       (∀ τ, 0 < τ → ∀ U, habPotRatio τ (F.map (rotU U)) a ≤ P τ U) ∧
       Tendsto (fun M : ℝ => (ENNReal.ofReal M)⁻¹ *
         ∫⁻ τ in Icc M (2 * M), ∫⁻ U, P τ U ∂rotRho) atTop (𝓝 0) := by
@@ -806,7 +806,8 @@ theorem habPot_avg_tendsto {a : R3 → R3} (ha : MemLp a 3) {R : ℝ}
   set Q : ℕ → ℝ → Rot → ℝ≥0∞ := fun n τ U =>
     habPotQ τ F U (habKA (A n)) (habKB a (A n) C) (a - A n)
   refine ⟨fun τ U => ⨅ n, Q n τ U, fun τ => Measurable.iInf fun n =>
-    measurable_habPotQ τ F _ _ (ha1.sub (hA1 n)), fun τ hτ U => le_iInf fun n =>
+    measurable_habPotQ τ F _ _ (ha1.sub (hA1 n)), Measurable.iInf fun n =>
+    measurable_habPotQ_rot F _ _ (ha1.sub (hA1 n)), fun τ hτ U => le_iInf fun n =>
     habPotRatio_le_habPotQ hτ F U ha1 ha2 (hA1 n) (hAL2 n) (hAh n)
       (fun u => hC hτ (F.map (rotU U)) u), ?_⟩
   -- the bad part tends to `0` with `n`
@@ -889,14 +890,85 @@ theorem habPot_avg_tendsto {a : R3 → R3} (ha : MemLp a 3) {R : ℝ}
 /-- **(21) in `HabThm53`'s exact shape**: dyadic `M = 2^k`, for `τ ∈ [2^k, 2·2^k]`. -/
 theorem habPot_dyadic {a : R3 → R3} (ha : MemLp a 3) {R : ℝ}
     (hR : ∀ x, R < ‖x‖ → a x = 0) (F : HabFrame) :
-    ∃ P : ℝ → Rot → ℝ≥0∞, (∀ τ, Measurable (P τ)) ∧
+    ∃ P : ℝ → Rot → ℝ≥0∞, (∀ τ, Measurable (P τ)) ∧ Measurable (fun p : ℝ × Rot => P p.1 p.2) ∧
       (∀ (k : ℕ) (τ : ℝ), τ ∈ Icc ((2 : ℝ) ^ k) (2 * 2 ^ k) → ∀ U,
         habPotRatio τ (F.map (rotU U)) a ≤ P τ U) ∧
       Tendsto (fun k : ℕ => (ENNReal.ofReal (2 ^ k))⁻¹ *
         ∫⁻ τ in Icc ((2 : ℝ) ^ k) (2 * 2 ^ k), ∫⁻ U, P τ U ∂rotRho) atTop (𝓝 0) := by
-  obtain ⟨P, hPm, hPle, hPt⟩ := habPot_avg_tendsto ha hR F
-  refine ⟨P, hPm, fun k τ hτ U => hPle τ (lt_of_lt_of_le (by positivity) hτ.1) U, ?_⟩
+  obtain ⟨P, hPm, hPj, hPle, hPt⟩ := habPot_avg_tendsto ha hR F
+  refine ⟨P, hPm, hPj, fun k τ hτ U => hPle τ (lt_of_lt_of_le (by positivity) hτ.1) U, ?_⟩
   exact hPt.comp (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)
+
+/-- `(U F)ᶜ = U (Fᶜ)` for the negated frame. -/
+theorem HabFrame.map_neg_eq (U : R3 ≃ₗᵢ[ℝ] R3) (F : HabFrame) : (F.map U).neg = F.neg.map U := by
+  cases F
+  simp only [HabFrame.map, HabFrame.neg, map_neg]
+
+/-- The four potential ratios of `habRatioSum`. -/
+def habPotRatioSum (τ : ℝ) (G : HabFrame) (a₁ a₂ : R3 → R3) : ℝ≥0∞ :=
+  habPotRatio τ G a₁ + habPotRatio τ G.neg a₁ + (habPotRatio τ G a₂ + habPotRatio τ G.neg a₂)
+
+/-- The four multiplier ratios of `habRatioSum`. -/
+def habMulRatioSum (τ : ℝ) (G : HabFrame) (a₁ a₂ : R3 → R3) : ℝ≥0∞ :=
+  habMulRatio τ G a₁ + habMulRatio τ G.neg a₁ + (habMulRatio τ G a₂ + habMulRatio τ G.neg a₂)
+
+theorem habRatioSum_eq (τ : ℝ) (G : HabFrame) (a₁ a₂ : R3 → R3) :
+    habRatioSum τ G a₁ a₂ = habPotRatioSum τ G a₁ a₂ + habMulRatioSum τ G a₁ a₂ := by
+  unfold habRatioSum habPotRatioSum habMulRatioSum
+  ring
+
+/-- **(21) for both potentials and both frames `±ζ`**: the potential half of `HabThm53`. -/
+theorem habPotSum_dyadic {a₁ a₂ : R3 → R3} (ha₁ : MemLp a₁ 3) (ha₂ : MemLp a₂ 3) {R : ℝ}
+    (hR₁ : ∀ x, R < ‖x‖ → a₁ x = 0) (hR₂ : ∀ x, R < ‖x‖ → a₂ x = 0) (F : HabFrame) :
+    ∃ P : ℝ → Rot → ℝ≥0∞, (∀ τ, Measurable (P τ)) ∧ Measurable (fun p : ℝ × Rot => P p.1 p.2) ∧
+      (∀ (k : ℕ) (τ : ℝ), τ ∈ Icc ((2 : ℝ) ^ k) (2 * 2 ^ k) → ∀ U,
+        habPotRatioSum τ (F.map (rotU U)) a₁ a₂ ≤ P τ U) ∧
+      Tendsto (fun k : ℕ => (ENNReal.ofReal (2 ^ k))⁻¹ *
+        ∫⁻ τ in Icc ((2 : ℝ) ^ k) (2 * 2 ^ k), ∫⁻ U, P τ U ∂rotRho) atTop (𝓝 0) := by
+  obtain ⟨P1, -, hP1j, hP1, hT1⟩ := habPot_dyadic ha₁ hR₁ F
+  obtain ⟨P2, -, hP2j, hP2, hT2⟩ := habPot_dyadic ha₁ hR₁ F.neg
+  obtain ⟨P3, -, hP3j, hP3, hT3⟩ := habPot_dyadic ha₂ hR₂ F
+  obtain ⟨P4, -, hP4j, hP4, hT4⟩ := habPot_dyadic ha₂ hR₂ F.neg
+  have hj : Measurable fun p : ℝ × Rot => P1 p.1 p.2 + P2 p.1 p.2 + (P3 p.1 p.2 + P4 p.1 p.2) :=
+    (hP1j.add hP2j).add (hP3j.add hP4j)
+  refine ⟨fun τ U => P1 τ U + P2 τ U + (P3 τ U + P4 τ U), fun τ =>
+    Measurable.comp (g := fun p : ℝ × Rot => P1 p.1 p.2 + P2 p.1 p.2 + (P3 p.1 p.2 + P4 p.1 p.2))
+      (f := Prod.mk τ) hj measurable_prodMk_left, hj, fun k τ hτ U => ?_, ?_⟩
+  · unfold habPotRatioSum
+    rw [HabFrame.map_neg_eq]
+    exact add_le_add (add_le_add (hP1 k τ hτ U) (hP2 k τ hτ U))
+      (add_le_add (hP3 k τ hτ U) (hP4 k τ hτ U))
+  · have hU : ∀ (Q : ℝ → Rot → ℝ≥0∞), Measurable (fun p : ℝ × Rot => Q p.1 p.2) →
+        Measurable fun τ => ∫⁻ U, Q τ U ∂rotRho := fun Q hQ => hQ.lintegral_prod_right'
+    have hUm : ∀ (Q : ℝ → Rot → ℝ≥0∞), Measurable (fun p : ℝ × Rot => Q p.1 p.2) → ∀ τ,
+        Measurable fun U => Q τ U := fun Q hQ τ =>
+      Measurable.comp (g := fun p : ℝ × Rot => Q p.1 p.2) (f := Prod.mk τ) hQ measurable_prodMk_left
+    set av : (ℝ → Rot → ℝ≥0∞) → ℕ → ℝ≥0∞ := fun Q k => (ENNReal.ofReal (2 ^ k))⁻¹ *
+      ∫⁻ τ in Icc ((2 : ℝ) ^ k) (2 * 2 ^ k), ∫⁻ U, Q τ U ∂rotRho with hav
+    have e : ∀ k : ℕ, av (fun τ U => P1 τ U + P2 τ U + (P3 τ U + P4 τ U)) k =
+        av P1 k + av P2 k + (av P3 k + av P4 k) := by
+      intro k
+      simp only [hav]
+      have hin : ∀ τ, ∫⁻ U, (P1 τ U + P2 τ U + (P3 τ U + P4 τ U)) ∂rotRho =
+          ∫⁻ U, P1 τ U ∂rotRho + ∫⁻ U, P2 τ U ∂rotRho +
+            (∫⁻ U, P3 τ U ∂rotRho + ∫⁻ U, P4 τ U ∂rotRho) := by
+        intro τ
+        have m12 : Measurable fun U => P1 τ U + P2 τ U := (hUm P1 hP1j τ).add (hUm P2 hP2j τ)
+        rw [lintegral_add_left m12, lintegral_add_left (hUm P1 hP1j τ),
+          lintegral_add_left (hUm P3 hP3j τ)]
+      simp_rw [hin]
+      have m12 : Measurable fun τ => ∫⁻ U, P1 τ U ∂rotRho + ∫⁻ U, P2 τ U ∂rotRho :=
+        (hU P1 hP1j).add (hU P2 hP2j)
+      rw [lintegral_add_left m12, lintegral_add_left (hU P1 hP1j),
+        lintegral_add_left (hU P3 hP3j)]
+      ring
+    change Tendsto (av (fun τ U => P1 τ U + P2 τ U + (P3 τ U + P4 τ U))) atTop (𝓝 0)
+    have h4 : Tendsto (fun k => av P1 k + av P2 k + (av P3 k + av P4 k)) atTop (𝓝 0) := by
+      have := (hT1.add hT2).add (hT3.add hT4)
+      simp only [add_zero] at this
+      exact this
+    rwa [show av (fun τ U => P1 τ U + P2 τ U + (P3 τ U + P4 τ U)) =
+      fun k => av P1 k + av P2 k + (av P3 k + av P4 k) from funext e]
 
 end Main
 

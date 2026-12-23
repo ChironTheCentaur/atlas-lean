@@ -344,3 +344,27 @@ info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.habPot_dyadic' 
 -/
 #guard_msgs in
 #print axioms habPot_dyadic
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.HabFrame.map_neg_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms HabFrame.map_neg_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.habRatioSum_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habRatioSum_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.habPotSum_dyadic' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habPotSum_dyadic
