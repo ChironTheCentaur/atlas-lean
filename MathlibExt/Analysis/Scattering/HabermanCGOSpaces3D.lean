@@ -457,4 +457,150 @@ theorem habDeltaInv_habDeltaZeta (τ : ℝ) (F : HabFrame) (u : 𝓢(R3, ℂ))
 
 end Phase
 
+/-! ## Section 4: the CGO equation `(Δ_ζ - m_q) ψ = q` by contraction -/
+
+section CGOModel
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
+
+/-- The form `(ψ, w) ↦ B ψ (U w)`. -/
+def habTwist (U : E ≃ₗᵢ[ℂ] E) (B : E →L⋆[ℂ] E →L[ℂ] ℂ) : E →L⋆[ℂ] E →L[ℂ] ℂ :=
+  ((ContinuousLinearMap.compL ℂ E E ℂ).flip U.toLinearIsometry.toContinuousLinearMap).comp B
+
+omit [CompleteSpace E] in
+theorem habTwist_apply (U : E ≃ₗᵢ[ℂ] E) (B : E →L⋆[ℂ] E →L[ℂ] ℂ) (ψ w : E) :
+    habTwist U B ψ w = B ψ (U w) := rfl
+
+/-- The CGO operator `T = Δ_ζ⁻¹ ∘ m_q`: `⟪T ψ, w⟫ = B ψ (U w)`, with `B` the multiplier form
+`B(ψ, w) = ∫ q ψ̄ w` and `U` the phase of `Δ_ζ⁻¹`. -/
+def habCGOOp (U : E ≃ₗᵢ[ℂ] E) (B : E →L⋆[ℂ] E →L[ℂ] ℂ) : E →L[ℂ] E :=
+  InnerProductSpace.continuousLinearMapOfBilin (habTwist U B)
+
+/-- The CGO source `f = Δ_ζ⁻¹ q`: `⟪f, w⟫ = ℓ (U w)`. -/
+def habCGOSrc (U : E ≃ₗᵢ[ℂ] E) (ℓ : StrongDual ℂ E) : E :=
+  (InnerProductSpace.toDual ℂ E).symm (ℓ.comp U.toLinearIsometry.toContinuousLinearMap)
+
+theorem inner_habCGOOp (U : E ≃ₗᵢ[ℂ] E) (B : E →L⋆[ℂ] E →L[ℂ] ℂ) (ψ w : E) :
+    ⟪habCGOOp U B ψ, w⟫_ℂ = B ψ (U w) :=
+  InnerProductSpace.continuousLinearMapOfBilin_apply _ ψ w
+
+theorem inner_habCGOSrc (U : E ≃ₗᵢ[ℂ] E) (ℓ : StrongDual ℂ E) (w : E) :
+    ⟪habCGOSrc U ℓ, w⟫_ℂ = ℓ (U w) := by
+  rw [habCGOSrc, InnerProductSpace.toDual_symm_apply]; rfl
+
+theorem norm_habCGOSrc (U : E ≃ₗᵢ[ℂ] E) (ℓ : StrongDual ℂ E) : ‖habCGOSrc U ℓ‖ = ‖ℓ‖ := by
+  rw [habCGOSrc, LinearIsometryEquiv.norm_map]
+  refine le_antisymm ?_ ?_
+  · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v => ?_
+    simpa using ℓ.le_opNorm (U v)
+  · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v => ?_
+    have := (ℓ.comp U.toLinearIsometry.toContinuousLinearMap).le_opNorm (U.symm v)
+    simpa using this
+
+/-- `‖T‖ ≤ ‖B‖`: `Δ_ζ⁻¹` has norm one. -/
+theorem norm_habCGOOp_le (U : E ≃ₗᵢ[ℂ] E) (B : E →L⋆[ℂ] E →L[ℂ] ℂ) :
+    ‖habCGOOp U B‖ ≤ ‖B‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg B) fun ψ => ?_
+  have h : InnerProductSpace.toDual ℂ E (habCGOOp U B ψ) =
+      (B ψ).comp U.toLinearIsometry.toContinuousLinearMap := by
+    ext w
+    rw [InnerProductSpace.toDual_apply_apply, inner_habCGOOp]; rfl
+  rw [← LinearIsometryEquiv.norm_map (InnerProductSpace.toDual ℂ E), h]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+  calc ‖B ψ‖ * ‖U.toLinearIsometry.toContinuousLinearMap‖ ≤ ‖B ψ‖ * 1 := by
+        gcongr; exact LinearIsometry.norm_toContinuousLinearMap_le _
+    _ = ‖B ψ‖ := mul_one _
+    _ ≤ ‖B‖ * ‖ψ‖ := B.le_opNorm ψ
+
+/-- **The fixed-point equation is the weak CGO equation.** `ψ = f + T ψ` iff for all `w`,
+`⟪ψ, w⟫ = ℓ(U w) + B(ψ, U w)`; on `Ẋ^{1/2}_ζ` with `U = σ` this is
+`(Δ_ζ - m_q) ψ = q` tested against `σ w`. -/
+theorem habCGO_fixed_iff (U : E ≃ₗᵢ[ℂ] E) (B : E →L⋆[ℂ] E →L[ℂ] ℂ) (ℓ : StrongDual ℂ E)
+    (ψ : E) :
+    ψ = habCGOSrc U ℓ + habCGOOp U B ψ ↔ ∀ w, ⟪ψ, w⟫_ℂ = ℓ (U w) + B ψ (U w) := by
+  constructor
+  · rintro h w
+    conv_lhs => rw [h]
+    rw [inner_add_left, inner_habCGOSrc, inner_habCGOOp]
+  · intro h
+    refine ext_inner_right ℂ fun w => ?_
+    rw [h w, inner_add_left, inner_habCGOSrc, inner_habCGOOp]
+
+/-- **Contraction.** If `‖B‖ ≤ 1/2` the CGO equation has a solution with `‖ψ‖ ≤ 2 ‖ℓ‖`. -/
+theorem exists_habCGO_fixed (U : E ≃ₗᵢ[ℂ] E) {B : E →L⋆[ℂ] E →L[ℂ] ℂ} (hB : ‖B‖ ≤ 1 / 2)
+    (ℓ : StrongDual ℂ E) :
+    ∃ ψ : E, ψ = habCGOSrc U ℓ + habCGOOp U B ψ ∧ ‖ψ‖ ≤ 2 * ‖ℓ‖ := by
+  set T := habCGOOp U B
+  set f := habCGOSrc U ℓ
+  have hT : ‖T‖ < 1 := (norm_habCGOOp_le U B).trans_lt (by linarith)
+  let V := Units.oneSub T hT
+  set ψ := (↑V⁻¹ : E →L[ℂ] E) f
+  have hfix : ψ = f + T ψ := by
+    have h1 : ((V : E →L[ℂ] E) * ↑V⁻¹) f = f := by rw [Units.mul_inv]; rfl
+    have h2 : ((V : E →L[ℂ] E) * ↑V⁻¹) f = ψ - T ψ := rfl
+    rw [h2, sub_eq_iff_eq_add] at h1
+    exact h1
+  refine ⟨ψ, hfix, ?_⟩
+  have hTψ : ‖T ψ‖ ≤ 1 / 2 * ‖ψ‖ :=
+    (T.le_opNorm ψ).trans (mul_le_mul_of_nonneg_right
+      ((norm_habCGOOp_le U B).trans hB) (norm_nonneg _))
+  have : ‖ψ‖ ≤ ‖f‖ + 1 / 2 * ‖ψ‖ := by
+    calc ‖ψ‖ = ‖f + T ψ‖ := by rw [← hfix]
+      _ ≤ ‖f‖ + ‖T ψ‖ := norm_add_le _ _
+      _ ≤ _ := by linarith
+  rw [norm_habCGOSrc] at this
+  linarith
+
+/-- Uniqueness: for `‖B‖ < 1` the CGO equation has at most one solution. -/
+theorem habCGO_fixed_unique (U : E ≃ₗᵢ[ℂ] E) {B : E →L⋆[ℂ] E →L[ℂ] ℂ} (hB : ‖B‖ < 1)
+    (ℓ : StrongDual ℂ E) {ψ₁ ψ₂ : E} (h₁ : ψ₁ = habCGOSrc U ℓ + habCGOOp U B ψ₁)
+    (h₂ : ψ₂ = habCGOSrc U ℓ + habCGOOp U B ψ₂) : ψ₁ = ψ₂ := by
+  have hd : ψ₁ - ψ₂ = habCGOOp U B (ψ₁ - ψ₂) := by
+    rw [map_sub]; conv_lhs => rw [h₁, h₂]
+    abel
+  have hle : ‖ψ₁ - ψ₂‖ ≤ ‖B‖ * ‖ψ₁ - ψ₂‖ := by
+    conv_lhs => rw [hd]
+    exact ((habCGOOp U B).le_opNorm _).trans
+      (mul_le_mul_of_nonneg_right (norm_habCGOOp_le U B) (norm_nonneg _))
+  have h0 : ‖ψ₁ - ψ₂‖ = 0 := by
+    by_contra hne
+    have hpos : 0 < ‖ψ₁ - ψ₂‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hne)
+    nlinarith
+  exact sub_eq_zero.mp (norm_eq_zero.mp h0)
+
+end CGOModel
+
+/-! ## Section 5: the CGO equation on `Ẋ^{1/2}_ζ` -/
+
+section CGODot
+
+/-- The CGO operator on `Ẋ^{1/2}_ζ`: `T_ζ = Δ_ζ⁻¹ m_q` for the multiplier form `B`. -/
+def habCGOOpDot (τ : ℝ) (F : HabFrame) (B : HabXDotSp τ F →L⋆[ℂ] HabXDotSp τ F →L[ℂ] ℂ) :
+    HabXDotSp τ F →L[ℂ] HabXDotSp τ F :=
+  habCGOOp (habPhaseDot τ F) B
+
+/-- The CGO source on `Ẋ^{1/2}_ζ`: `f_ζ = Δ_ζ⁻¹ q` for the source functional `ℓ`. -/
+def habCGOSrcDot (τ : ℝ) (F : HabFrame) (ℓ : StrongDual ℂ (HabXDotSp τ F)) : HabXDotSp τ F :=
+  habCGOSrc (habPhaseDot τ F) ℓ
+
+theorem habCGOSrcDot_eq_habDeltaInv (τ : ℝ) (F : HabFrame) (ℓ : StrongDual ℂ (HabXDotSp τ F)) :
+    habCGOSrcDot τ F ℓ = habDeltaInv τ F ℓ := rfl
+
+/-- `T_ζ ψ = Δ_ζ⁻¹ (B ψ ·)`: the CGO operator is `Δ_ζ⁻¹` after the multiplier. -/
+theorem habCGOOpDot_eq_habDeltaInv (τ : ℝ) (F : HabFrame)
+    (B : HabXDotSp τ F →L⋆[ℂ] HabXDotSp τ F →L[ℂ] ℂ) (ψ : HabXDotSp τ F) :
+    habCGOOpDot τ F B ψ = habDeltaInv τ F (B ψ) := by
+  refine ext_inner_right ℂ fun w => ?_
+  rw [habCGOOpDot, inner_habCGOOp, inner_habDeltaInv]
+
+/-- **Haberman's contraction step in `Ẋ^{1/2}_ζ`.** If the multiplier form has norm `≤ 1/2`,
+the CGO equation `ψ = Δ_ζ⁻¹(q + m_q ψ)` has a solution with `‖ψ‖_{Ẋ^{1/2}} ≤ 2‖q‖_{Ẋ^{-1/2}}`. -/
+theorem exists_habCGO_fixed_dot (τ : ℝ) (F : HabFrame)
+    {B : HabXDotSp τ F →L⋆[ℂ] HabXDotSp τ F →L[ℂ] ℂ} (hB : ‖B‖ ≤ 1 / 2)
+    (ℓ : StrongDual ℂ (HabXDotSp τ F)) :
+    ∃ ψ, ψ = habCGOSrcDot τ F ℓ + habCGOOpDot τ F B ψ ∧ ‖ψ‖ ≤ 2 * ‖ℓ‖ :=
+  exists_habCGO_fixed (habPhaseDot τ F) hB ℓ
+
+end CGODot
+
 end MathlibExt.Analysis.Scattering.HabermanCGOSpaces3D
