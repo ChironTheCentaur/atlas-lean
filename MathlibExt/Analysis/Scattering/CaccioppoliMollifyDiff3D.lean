@@ -8,9 +8,9 @@ module
 public import MathlibExt.Analysis.Scattering.VeryWeakDivFormMollify3D
 
 /-!
-# Energy estimate for differences of mollified very weak solutions on `ℝᵈ`
+# Interior `H¹` regularity of very weak solutions on `ℝᵈ`
 
-DKSU rung 2, piece (d), second half. For a very weak solution `s` of `-L s = G - div H`
+DKSU rung 2, piece (d). For a very weak solution `s` of `-L s = G - div H`
 (`VeryWeakDivFormMollify3D.IsVeryWeakSol`, diagonal coefficients `aᵢ`), the mollifications
 `J_ε s` satisfy the weak (energy) form of the equation with data `J_ε G`, `H^ε`
 (`weak_form_mollify`). Applying the Caccioppoli inequality of `BoxMollifierCaccioppoli3D` to the
@@ -19,12 +19,16 @@ real part of `J_ε s - J_δ s` gives
 `∫_S η² ‖∇ Re(J_ε s - J_δ s)‖²`
 `  ≤ C ∫_S (|Re(J_ε s - J_δ s)|² + |Re(J_ε G - J_δ G)|² + Σᵢ |Re(H^ε_i - H^δ_i)|²)`
 
-(`caccioppoli_mollify_diff`), the estimate that makes `∇ J_ε s` Cauchy in `L²_loc`.
+(`caccioppoli_mollify_diff`). For `L²` data the right side tends to `0`
+(`tendsto_gradient_mollify_cauchy`, and `_im` via `-i s`), so `∂ᵢ J_ε s` converges in `L²(C)` on
+compacts `C` where `η = 1` (`exists_tendsto_fderiv_mollify`, by completeness of `L²`,
+`exists_tendsto_integral_sq_of_cauchy`), and the limit is the weak derivative
+(`integral_mul_fderiv_eq_of_tendsto`). Capstone: `exists_weak_gradient_L2`.
 
 ## Honest scope
 
-Real parts only (the imaginary part follows by applying the result to `-i s`). Standard
-analysis, not new mathematics.
+Coefficients `aᵢ` are global `C¹` functions with global bounds (an application cuts them off;
+`J_ε` is local). Standard analysis, not new mathematics.
 -/
 
 @[expose] public section
@@ -628,5 +632,253 @@ theorem tendsto_gradient_mollify_cauchy_im {V : Set Rd} (hV : IsOpen V) {a : Fin
     rw [mollify_const_mul, mollify_const_mul, ← mul_sub]
     simp
   simpa only [hfun] using h
+
+lemma integral_norm_sq_eq_toReal_sq {μ : Measure Rd} {f : Rd → ℂ} (hf : MemLp f 2 μ) :
+    ∫ z, ‖f z‖ ^ 2 ∂μ = (eLpNorm f 2 μ).toReal ^ 2 := by
+  rw [hf.eLpNorm_eq_integral_rpow_norm (by norm_num) (by norm_num)]
+  have hnn : 0 ≤ ∫ z, ‖f z‖ ^ (2 : ℝ) ∂μ :=
+    integral_nonneg fun z ↦ Real.rpow_nonneg (norm_nonneg _) _
+  simp only [ENNReal.toReal_ofNat]
+  rw [ENNReal.toReal_ofReal (Real.rpow_nonneg hnn _), ← Real.rpow_natCast,
+    ← Real.rpow_mul hnn]
+  norm_num
+
+/-- `L²` completeness in integral form: a sequence that is Cauchy for `∫ ‖f m - f n‖²` has an
+`L²` limit. -/
+theorem exists_tendsto_integral_sq_of_cauchy {μ : Measure Rd} {f : ℕ → Rd → ℂ}
+    (hf : ∀ n, MemLp (f n) 2 μ)
+    (hc : Tendsto (fun p : ℕ × ℕ ↦ ∫ x, ‖f p.1 x - f p.2 x‖ ^ 2 ∂μ) atTop (𝓝 0)) :
+    ∃ g : Rd → ℂ, MemLp g 2 μ ∧ Tendsto (fun n ↦ ∫ x, ‖f n x - g x‖ ^ 2 ∂μ) atTop (𝓝 0) := by
+  set F : ℕ → Lp ℂ 2 μ := fun n ↦ (hf n).toLp (f n)
+  have hdist : ∀ m n, dist (F m) (F n) = Real.sqrt (∫ x, ‖f m x - f n x‖ ^ 2 ∂μ) := by
+    intro m n
+    have h := integral_norm_sq_eq_toReal_sq ((hf m).sub (hf n))
+    rw [dist_eq_norm, ← MemLp.toLp_sub, Lp.norm_toLp]
+    rw [show (∫ x, ‖f m x - f n x‖ ^ 2 ∂μ) = ∫ z, ‖(f m - f n) z‖ ^ 2 ∂μ from rfl, h,
+      Real.sqrt_sq ENNReal.toReal_nonneg]
+  have hF : CauchySeq F := by
+    rw [cauchySeq_iff_tendsto_dist_atTop_0]
+    simp only [hdist]
+    have := (Real.continuous_sqrt.tendsto 0).comp hc
+    rwa [Real.sqrt_zero] at this
+  obtain ⟨G, hG⟩ := cauchySeq_tendsto_of_complete hF
+  refine ⟨G, Lp.memLp G, ?_⟩
+  have hG' := (tendsto_iff_norm_sub_tendsto_zero.mp hG).pow 2
+  rw [zero_pow two_ne_zero] at hG'
+  refine hG'.congr fun n ↦ ?_
+  have hmem : MemLp (fun x ↦ f n x - G x) 2 μ := (hf n).sub (Lp.memLp G)
+  rw [integral_norm_sq_eq_toReal_sq hmem, Lp.norm_def]
+  congr 2
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [Lp.coeFn_sub (F n) G, (hf n).coeFn_toLp] with x h1 h2
+  rw [h1, Pi.sub_apply, h2]
+
+lemma fderiv_im_apply {w : Rd → ℂ} {x : Rd} (hw : DifferentiableAt ℝ w x) (e : Rd) :
+    fderiv ℝ (fun y ↦ (w y).im) x e = (fderiv ℝ w x e).im := by
+  have h : HasFDerivAt (fun y ↦ (w y).im) (Complex.imCLM.comp (fderiv ℝ w x)) x :=
+    Complex.imCLM.hasFDerivAt.comp x hw.hasFDerivAt
+  rw [h.fderiv]
+  rfl
+
+lemma sq_fderiv_apply_ev_le {u : Rd → ℝ} (x : Rd) (i : Fin d) :
+    fderiv ℝ u x (ev i) ^ 2 ≤ ‖gradient u x‖ ^ 2 := by
+  rw [norm_sq_eq_sum, ← gradient_apply_ev]
+  exact Finset.single_le_sum (f := fun j ↦ gradient u x j ^ 2) (fun j _ ↦ sq_nonneg _)
+    (Finset.mem_univ i)
+
+lemma continuous_gradient_of_contDiff {u : Rd → ℝ} (hu : ContDiff ℝ 1 u) :
+    Continuous (gradient u) :=
+  (InnerProductSpace.toDual ℝ Rd).symm.continuous.comp (hu.continuous_fderiv one_ne_zero)
+
+lemma memLp_restrict_of_continuous {K : Set Rd} (hK : IsCompact K) {h : Rd → ℂ}
+    (hh : Continuous h) : MemLp h 2 (volume.restrict K) := by
+  have : IsFiniteMeasure (volume.restrict K) := ⟨by simpa using hK.measure_lt_top⟩
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hh.continuousOn
+  exact MemLp.of_bound hh.aestronglyMeasurable C
+    ((ae_restrict_iff' hK.measurableSet).mpr (Eventually.of_forall hC))
+
+/-- **The `L²` limit of `∂ᵢ J_ε s`.** Under the hypotheses of `tendsto_gradient_mollify_cauchy`, on
+a compact `K` where `η = 1`, the derivatives `∂ᵢ J_{1/(n+1)} s` converge in `L²(K)`. -/
+theorem exists_tendsto_fderiv_mollify {V : Set Rd} (hV : IsOpen V) {a : Fin d → Rd → ℝ}
+    (ha : ∀ i, ContDiff ℝ 1 (a i)) {A : ℝ} {K : NNReal} (hA : 0 ≤ A) (hAg : ∀ i x, |a i x| ≤ A)
+    (hK : ∀ i x, ‖fderiv ℝ (a i) x‖₊ ≤ K) {s G : Rd → ℂ} {H : Fin d → Rd → ℂ}
+    (hsol : IsVeryWeakSol V a s G H) (hs : MemLp s 2 volume) (hG : MemLp G 2 volume)
+    (hH : ∀ i, MemLp (H i) 2 volume)
+    {η : Rd → ℝ} (hη1 : ContDiff ℝ 1 η) (hηc : HasCompactSupport η) (hηV : tsupport η ⊆ V)
+    {l M : ℝ} (hl : 0 < l) (hM : 0 ≤ M)
+    (ha_ell : ∀ x ∈ tsupport η, ∀ i, l ≤ a i x)
+    (hη : ∀ x ∈ tsupport η, |η x| ≤ 1) (hDη : ∀ x ∈ tsupport η, ‖gradient η x‖ ≤ M)
+    {C : Set Rd} (hC : IsCompact C) (hηC : ∀ x ∈ C, η x = 1) (i : Fin d) :
+    ∃ g : Rd → ℂ, MemLp g 2 (volume.restrict C) ∧
+      Tendsto (fun n : ℕ ↦ ∫ x in C,
+        ‖fderiv ℝ (mollify (1 / ((n : ℝ) + 1)) s) x (ev i) - g x‖ ^ 2) atTop (𝓝 0) := by
+  set S := tsupport η
+  have hS : IsCompact S := hηc
+  have hCS : C ⊆ S := fun x hx ↦ subset_tsupport η (by simp [hηC x hx])
+  have hsl := hs.locallyIntegrable (by norm_num)
+  set ε : ℕ → ℝ := fun n ↦ 1 / ((n : ℝ) + 1) with hε_def
+  have hεpos : ∀ n, 0 < ε n := fun n ↦ by positivity
+  have hε : Tendsto ε atTop (𝓝[>] 0) := tendsto_nhdsWithin_iff.mpr
+    ⟨tendsto_one_div_add_atTop_nhds_zero_nat, Eventually.of_forall fun n ↦ hεpos n⟩
+  have hpair : Tendsto (fun p : ℕ × ℕ ↦ (ε p.1, ε p.2)) atTop (𝓝[>] 0 ×ˢ 𝓝[>] 0) := by
+    rw [← prod_atTop_atTop_eq]
+    exact hε.prodMap hε
+  have hRe := (tendsto_gradient_mollify_cauchy hV ha hA hAg hK hsol hs hG hH hη1 hηc hηV hl hM
+    ha_ell hη hDη).comp hpair
+  have hIm := (tendsto_gradient_mollify_cauchy_im hV ha hA hAg hK hsol hs hG hH hη1 hηc hηV hl hM
+    ha_ell hη hDη).comp hpair
+  have hJ : ∀ n, ContDiff ℝ 1 (mollify (ε n) s) := fun n ↦ contDiff_mollify (hεpos n) hsl
+  set f : ℕ → Rd → ℂ := fun n x ↦ fderiv ℝ (mollify (ε n) s) x (ev i) with hf_def
+  have hfc : ∀ n, Continuous (f n) := fun n ↦
+    ((hJ n).continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hf : ∀ n, MemLp (f n) 2 (volume.restrict C) := fun n ↦
+    memLp_restrict_of_continuous hC (hfc n)
+  -- the energy bound for each pair
+  have hint : ∀ {u : Rd → ℝ}, ContDiff ℝ 1 u →
+      IntegrableOn (fun x ↦ η x ^ 2 * ‖gradient u x‖ ^ 2) S volume := fun hu ↦
+    (((hη1.continuous.pow 2).mul ((continuous_gradient_of_contDiff hu).norm.pow 2))).continuousOn
+      |>.integrableOn_compact hS
+  have hbound : ∀ p : ℕ × ℕ, ∫ x in C, ‖f p.1 x - f p.2 x‖ ^ 2 ≤
+      (∫ x in S, η x ^ 2 *
+        ‖gradient (fun y ↦ (mollify (ε p.1) s y - mollify (ε p.2) s y).re) x‖ ^ 2) +
+      ∫ x in S, η x ^ 2 *
+        ‖gradient (fun y ↦ (mollify (ε p.1) s y - mollify (ε p.2) s y).im) x‖ ^ 2 := by
+    intro p
+    set w : Rd → ℂ := fun y ↦ mollify (ε p.1) s y - mollify (ε p.2) s y
+    have hw : ContDiff ℝ 1 w := (hJ p.1).sub (hJ p.2)
+    have hwd : ∀ x, DifferentiableAt ℝ w x := fun x ↦ (hw.differentiable one_ne_zero) x
+    have hre : ContDiff ℝ 1 fun y ↦ (w y).re := Complex.reCLM.contDiff.comp hw
+    have him : ContDiff ℝ 1 fun y ↦ (w y).im := Complex.imCLM.contDiff.comp hw
+    have h1 := hint hre
+    have h2 := hint him
+    have hpt : ∀ x ∈ C, ‖f p.1 x - f p.2 x‖ ^ 2 ≤
+        η x ^ 2 * ‖gradient (fun y ↦ (w y).re) x‖ ^ 2 +
+          η x ^ 2 * ‖gradient (fun y ↦ (w y).im) x‖ ^ 2 := by
+      intro x hx
+      have hdw : f p.1 x - f p.2 x = fderiv ℝ w x (ev i) := by
+        simp only [f, w]
+        rw [fderiv_fun_sub ((hJ p.1).differentiable one_ne_zero x)
+          ((hJ p.2).differentiable one_ne_zero x)]
+        rfl
+      rw [hdw, hηC x hx, one_pow, one_mul, one_mul, Complex.sq_norm, Complex.normSq_apply,
+        ← fderiv_re_apply (hwd x), ← fderiv_im_apply (hwd x)]
+      have r1 := sq_fderiv_apply_ev_le (u := fun y ↦ (w y).re) x i
+      have r2 := sq_fderiv_apply_ev_le (u := fun y ↦ (w y).im) x i
+      nlinarith
+    have hfm : IntegrableOn (fun x ↦ ‖f p.1 x - f p.2 x‖ ^ 2) C volume :=
+      (((hfc p.1).sub (hfc p.2)).norm.pow 2).continuousOn.integrableOn_compact hC
+    calc ∫ x in C, ‖f p.1 x - f p.2 x‖ ^ 2
+        ≤ ∫ x in C, (η x ^ 2 * ‖gradient (fun y ↦ (w y).re) x‖ ^ 2 +
+            η x ^ 2 * ‖gradient (fun y ↦ (w y).im) x‖ ^ 2) :=
+          setIntegral_mono_on hfm ((h1.mono_set hCS).add (h2.mono_set hCS)) hC.measurableSet hpt
+      _ = (∫ x in C, η x ^ 2 * ‖gradient (fun y ↦ (w y).re) x‖ ^ 2) +
+            ∫ x in C, η x ^ 2 * ‖gradient (fun y ↦ (w y).im) x‖ ^ 2 :=
+          integral_add (h1.mono_set hCS) (h2.mono_set hCS)
+      _ ≤ _ := add_le_add
+          (setIntegral_mono_set h1 (Eventually.of_forall fun _ ↦ by positivity)
+            (Eventually.of_forall hCS))
+          (setIntegral_mono_set h2 (Eventually.of_forall fun _ ↦ by positivity)
+            (Eventually.of_forall hCS))
+  have hc : Tendsto (fun p : ℕ × ℕ ↦ ∫ x in C, ‖f p.1 x - f p.2 x‖ ^ 2) atTop (𝓝 0) := by
+    have hsum := hRe.add hIm
+    rw [add_zero] at hsum
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum
+      (fun p ↦ setIntegral_nonneg hC.measurableSet fun _ _ ↦ sq_nonneg _) hbound
+  exact exists_tendsto_integral_sq_of_cauchy hf hc
+
+/-- Pairing against a fixed `L²` function is continuous for `L²` convergence. -/
+theorem tendsto_integral_mul_of_tendsto_L2 {μ : Measure Rd} {h : Rd → ℂ} (hh : MemLp h 2 μ)
+    {F : ℕ → Rd → ℂ} {F₀ : Rd → ℂ} (hF : ∀ n, MemLp (F n) 2 μ) (hF₀ : MemLp F₀ 2 μ)
+    (hlim : Tendsto (fun n ↦ ∫ x, ‖F n x - F₀ x‖ ^ 2 ∂μ) atTop (𝓝 0)) :
+    Tendsto (fun n ↦ ∫ x, h x * F n x ∂μ) atTop (𝓝 (∫ x, h x * F₀ x ∂μ)) := by
+  have h2 : ENNReal.ofReal 2 = 2 := by simp
+  have hpq : (2 : ℝ).HolderConjugate 2 := Real.HolderConjugate.two_two
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  have hlim' : Tendsto (fun n ↦ (∫ x, ‖h x‖ ^ (2 : ℝ) ∂μ) ^ (1 / (2 : ℝ)) *
+      (∫ x, ‖F n x - F₀ x‖ ^ (2 : ℝ) ∂μ) ^ (1 / (2 : ℝ))) atTop (𝓝 0) := by
+    simp only [Real.rpow_two]
+    have := ((Real.continuousAt_rpow_const 0 (1 / 2) (Or.inr (by norm_num))).tendsto.comp
+      hlim).const_mul ((∫ x, ‖h x‖ ^ 2 ∂μ) ^ (1 / (2 : ℝ)))
+    simpa [Real.zero_rpow (by norm_num : (1 / 2 : ℝ) ≠ 0)] using this
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim'
+    (fun _ ↦ norm_nonneg _) fun n ↦ ?_
+  have hd : MemLp (fun x ↦ F n x - F₀ x) 2 μ := (hF n).sub hF₀
+  have hi1 : Integrable (fun x ↦ h x * F n x) μ := hh.integrable_mul (hF n)
+  have hi0 : Integrable (fun x ↦ h x * F₀ x) μ := hh.integrable_mul hF₀
+  rw [← integral_sub hi1 hi0]
+  calc ‖∫ x, (h x * F n x - h x * F₀ x) ∂μ‖ ≤ ∫ x, ‖h x‖ * ‖F n x - F₀ x‖ ∂μ := by
+        refine (norm_integral_le_integral_norm _).trans_eq ?_
+        congr 1
+        funext x
+        rw [← mul_sub, norm_mul]
+    _ ≤ _ := integral_mul_norm_le_Lp_mul_Lq hpq (by rwa [h2]) (by rwa [h2])
+
+/-- **The limit is the weak derivative.** If `∂ᵢ J_{1/(n+1)} s → g` in `L²(C)` and `s ∈ L²`, then
+`∫ s ∂ᵢφ = -∫_C g φ` for every real `φ ∈ C¹_c` with `tsupport φ ⊆ C`. -/
+theorem integral_mul_fderiv_eq_of_tendsto {s : Rd → ℂ} (hs : MemLp s 2 volume) {C : Set Rd}
+    (hC : IsCompact C) {g : Rd → ℂ} (hg : MemLp g 2 (volume.restrict C)) (i : Fin d)
+    (hlim : Tendsto (fun n : ℕ ↦ ∫ x in C,
+        ‖fderiv ℝ (mollify (1 / ((n : ℝ) + 1)) s) x (ev i) - g x‖ ^ 2) atTop (𝓝 0))
+    {φ : Rd → ℝ} (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) (hφC : tsupport φ ⊆ C) :
+    ∫ x, s x * (fderiv ℝ φ x (ev i) : ℂ) = -∫ x in C, g x * (φ x : ℂ) := by
+  have hsl := hs.locallyIntegrable (by norm_num)
+  set ε : ℕ → ℝ := fun n ↦ 1 / ((n : ℝ) + 1)
+  have hεpos : ∀ n, 0 < ε n := fun n ↦ by positivity
+  have hε : Tendsto ε atTop (𝓝[>] 0) := tendsto_nhdsWithin_iff.mpr
+    ⟨tendsto_one_div_add_atTop_nhds_zero_nat, Eventually.of_forall fun n ↦ hεpos n⟩
+  have hJ : ∀ n, ContDiff ℝ 1 (mollify (ε n) s) := fun n ↦ contDiff_mollify (hεpos n) hsl
+  have hDφ : Continuous fun x ↦ fderiv ℝ φ x (ev i) :=
+    (hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hDφL : MemLp (fun x ↦ (fderiv ℝ φ x (ev i) : ℂ)) 2 volume :=
+    (Complex.continuous_ofReal.comp hDφ).memLp_of_hasCompactSupport
+      ((hasCompactSupport_fderiv_apply hφc (ev i)).comp_left Complex.ofReal_zero)
+  -- left side: `∫ ∂ᵢφ · J_ε s → ∫ ∂ᵢφ · s`
+  have hL := tendsto_integral_mul_of_tendsto_L2 hDφL
+    (fun n ↦ (memLp_mollify_and_integral_sq_le (hεpos n) hs).1) hs
+    ((tendsto_integral_norm_sq_mollify_sub hs).comp hε)
+  -- right side: `∫_C φ · ∂ᵢ J_ε s → ∫_C φ · g`
+  have hφL : MemLp (fun x ↦ (φ x : ℂ)) 2 (volume.restrict C) :=
+    memLp_restrict_of_continuous hC (Complex.continuous_ofReal.comp hφ.continuous)
+  have hR := tendsto_integral_mul_of_tendsto_L2 hφL
+    (fun n ↦ memLp_restrict_of_continuous hC
+      (((hJ n).continuous_fderiv one_ne_zero).clm_apply continuous_const)) hg hlim
+  have hφ0 : ∀ x, x ∉ C → (φ x : ℂ) = 0 := fun x hx ↦ by
+    simp [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hφC h)]
+  have heq : ∀ n, ∫ x in C, (φ x : ℂ) * fderiv ℝ (mollify (ε n) s) x (ev i) =
+      -∫ x, (fderiv ℝ φ x (ev i) : ℂ) * mollify (ε n) s x := fun n ↦ by
+    rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [hφ0 x hx]]
+    exact integral_ofReal_mul_fderiv hφ hφc (hJ n) (ev i)
+  have hR' : Tendsto (fun n ↦ -∫ x, (fderiv ℝ φ x (ev i) : ℂ) * mollify (ε n) s x) atTop
+      (𝓝 (∫ x in C, (φ x : ℂ) * g x)) := by
+    simpa only [heq] using hR
+  have hlimit := tendsto_nhds_unique hR' hL.neg
+  have e1 : ∫ x, s x * (fderiv ℝ φ x (ev i) : ℂ) = ∫ x, (fderiv ℝ φ x (ev i) : ℂ) * s x := by
+    simp_rw [mul_comm (s _)]
+  have e2 : ∫ x in C, g x * (φ x : ℂ) = ∫ x in C, (φ x : ℂ) * g x := by
+    simp_rw [mul_comm (g _)]
+  rw [e1, e2, hlimit, neg_neg]
+
+/-- **Interior `H¹` regularity of very weak `L²` solutions (DKSU rung 2, piece (d)).** Let
+`s ∈ L²(ℝᵈ)` solve `-Σᵢ ∂ᵢ(aᵢ ∂ᵢ s) = G - div H` very weakly in an open `V`, with `G, Hᵢ ∈ L²`
+and `C¹` coefficients, globally bounded with bounded derivatives, `aᵢ ≥ l > 0` on the support of
+a cutoff `η` with `tsupport η ⊆ V`. Then on every compact `C` where `η = 1`, `s` has a weak
+gradient `g ∈ L²(C)`: `∫ s ∂ᵢφ = -∫_C gᵢ φ` for all real `φ ∈ C¹_c` with `tsupport φ ⊆ C`. -/
+theorem exists_weak_gradient_L2 {V : Set Rd} (hV : IsOpen V) {a : Fin d → Rd → ℝ}
+    (ha : ∀ i, ContDiff ℝ 1 (a i)) {A : ℝ} {K : NNReal} (hA : 0 ≤ A) (hAg : ∀ i x, |a i x| ≤ A)
+    (hK : ∀ i x, ‖fderiv ℝ (a i) x‖₊ ≤ K) {s G : Rd → ℂ} {H : Fin d → Rd → ℂ}
+    (hsol : IsVeryWeakSol V a s G H) (hs : MemLp s 2 volume) (hG : MemLp G 2 volume)
+    (hH : ∀ i, MemLp (H i) 2 volume)
+    {η : Rd → ℝ} (hη1 : ContDiff ℝ 1 η) (hηc : HasCompactSupport η) (hηV : tsupport η ⊆ V)
+    {l M : ℝ} (hl : 0 < l) (hM : 0 ≤ M)
+    (ha_ell : ∀ x ∈ tsupport η, ∀ i, l ≤ a i x)
+    (hη : ∀ x ∈ tsupport η, |η x| ≤ 1) (hDη : ∀ x ∈ tsupport η, ‖gradient η x‖ ≤ M)
+    {C : Set Rd} (hC : IsCompact C) (hηC : ∀ x ∈ C, η x = 1) :
+    ∃ g : Fin d → Rd → ℂ, ∀ i, MemLp (g i) 2 (volume.restrict C) ∧
+      ∀ φ : Rd → ℝ, ContDiff ℝ 1 φ → HasCompactSupport φ → tsupport φ ⊆ C →
+        ∫ x, s x * (fderiv ℝ φ x (ev i) : ℂ) = -∫ x in C, g i x * (φ x : ℂ) := by
+  choose g hg hlim using fun i ↦ exists_tendsto_fderiv_mollify hV ha hA hAg hK hsol hs hG hH hη1
+    hηc hηV hl hM ha_ell hη hDη hC hηC i
+  exact ⟨g, fun i ↦ ⟨hg i, fun φ hφ hφc hφC ↦
+    integral_mul_fderiv_eq_of_tendsto hs hC (hg i) i (hlim i) hφ hφc hφC⟩⟩
 
 end MathlibExt.Analysis.Scattering.CaccioppoliMollifyDiff3D
