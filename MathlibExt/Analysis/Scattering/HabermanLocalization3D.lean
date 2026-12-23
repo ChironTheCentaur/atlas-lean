@@ -761,4 +761,143 @@ theorem lintegral_kernel_dyadic (A f : R3 → ℝ≥0∞) (hf : Measurable f) {M
 
 end Kernel
 
+/-! ## Section 6: the ball bound in `ξ` units, and Schwartz decay -/
+
+section FreqBall
+
+/-- Scaling a ball integral: `∫_{B(c,R)} G = λ³ ∫_{B(c/λ,R/λ)} G(λ·)`. -/
+theorem setLIntegral_closedBall_smul {l : ℝ} (hl : 0 < l) (G : R3 → ℝ≥0∞) (hG : Measurable G)
+    (c : R3) (R : ℝ) :
+    ∫⁻ k in Metric.closedBall c R, G k =
+      ENNReal.ofReal (l ^ 3) * ∫⁻ k in Metric.closedBall (l⁻¹ • c) (R / l), G (l • k) := by
+  set H : R3 → ℝ≥0∞ := (Metric.closedBall c R).indicator G
+  have hHm : Measurable H := hG.indicator Metric.isClosed_closedBall.measurableSet
+  have hmap := Measure.map_addHaar_smul (volume : Measure R3) (r := l) hl.ne'
+  have hcomp : ∫⁻ k, H (l • k) = ENNReal.ofReal |(l ^ 3)⁻¹| * ∫⁻ k, H k := by
+    rw [← lintegral_map hHm (measurable_const_smul l), hmap, finrank_euclideanSpace_fin,
+      lintegral_smul_measure]
+    simp only [abs_inv, smul_eq_mul]
+  have hpt : ∀ k, H (l • k) =
+      (Metric.closedBall (l⁻¹ • c) (R / l)).indicator (fun k ↦ G (l • k)) k := by
+    intro k
+    have hmem : l • k ∈ Metric.closedBall c R ↔ k ∈ Metric.closedBall (l⁻¹ • c) (R / l) := by
+      rw [Metric.mem_closedBall, Metric.mem_closedBall, dist_eq_norm, dist_eq_norm,
+        le_div_iff₀ hl]
+      have : l • k - c = l • (k - l⁻¹ • c) := by
+        rw [smul_sub, smul_smul, mul_inv_cancel₀ hl.ne', one_smul]
+      rw [this, norm_smul, Real.norm_eq_abs, abs_of_pos hl, mul_comm]
+    by_cases h : k ∈ Metric.closedBall (l⁻¹ • c) (R / l)
+    · rw [indicator_of_mem h]; exact indicator_of_mem (hmem.mpr h) _
+    · rw [indicator_of_notMem h]; exact indicator_of_notMem (fun h' ↦ h (hmem.mp h')) _
+  have hl3 : ENNReal.ofReal |(l ^ 3)⁻¹| ≠ 0 := by
+    rw [abs_of_pos (by positivity)]; exact (ENNReal.ofReal_pos.mpr (by positivity)).ne'
+  rw [← lintegral_indicator Metric.isClosed_closedBall.measurableSet,
+    ← lintegral_indicator Metric.isClosed_closedBall.measurableSet]
+  change ∫⁻ k, H k = _
+  have key : ∫⁻ k, H k = (ENNReal.ofReal |(l ^ 3)⁻¹|)⁻¹ * ∫⁻ k, H (l • k) := by
+    rw [hcomp, ← mul_assoc, ENNReal.inv_mul_cancel hl3 ENNReal.ofReal_ne_top, one_mul]
+  rw [key]
+  simp_rw [hpt]
+  congr 1
+  rw [abs_of_pos (by positivity), ENNReal.ofReal_inv_of_pos (by positivity), inv_inv]
+
+theorem measurable_habSym_freq_inv (τ : ℝ) (F : HabFrame) :
+    Measurable fun η : R3 ↦ (‖habSym τ F (freq η)‖ₑ)⁻¹ :=
+  (HabermanCGOSpaces3D.continuous_habSym_freq τ F).measurable.eNorm.inv
+
+/-- **Ball bound in `ξ` units.** For `τ ≥ 1`, `r ≥ 1`, every centre and frame,
+`∫_{B(ξ,r)} |p_ζ(2πη)|⁻¹ dη ≤ 3·10⁸ r³/τ`. -/
+theorem lintegral_closedBall_habSym_freq_inv_le {τ : ℝ} (hτ : 1 ≤ τ) (F : HabFrame) (ξ : R3)
+    {r : ℝ} (hr : 1 ≤ r) :
+    ∫⁻ η in Metric.closedBall ξ r, (‖habSym τ F (freq η)‖ₑ)⁻¹ ≤
+      ENNReal.ofReal (300000000 * r ^ 3 / τ) := by
+  set l : ℝ := 2 * π
+  have hl : 0 < l := by positivity
+  have hl1 : 1 ≤ l := by have := Real.two_le_pi; simp only [l]; linarith
+  have hG : Measurable fun k : R3 ↦ (‖habSym τ F k‖ₑ)⁻¹ := by
+    have : Continuous fun k : R3 ↦ habSym τ F k := by unfold habSym; fun_prop
+    exact this.measurable.eNorm.inv
+  have hs := setLIntegral_closedBall_smul hl _ hG (freq ξ) (l * r)
+  have e1 : l⁻¹ • freq ξ = ξ := by rw [freq, smul_smul, inv_mul_cancel₀ hl.ne', one_smul]
+  have e2 : l * r / l = r := by field_simp
+  rw [e1, e2] at hs
+  have hb := lintegral_closedBall_habSym_inv_le hτ F (freq ξ) (R := l * r) (by nlinarith)
+  rw [hs] at hb
+  have hl3 : ENNReal.ofReal (l ^ 3) ≠ 0 := (ENNReal.ofReal_pos.mpr (by positivity)).ne'
+  have : ∫⁻ η in Metric.closedBall ξ r, (‖habSym τ F (freq η)‖ₑ)⁻¹ =
+      (ENNReal.ofReal (l ^ 3))⁻¹ *
+        (ENNReal.ofReal (l ^ 3) * ∫⁻ η in Metric.closedBall ξ r, (‖habSym τ F (l • η)‖ₑ)⁻¹) := by
+    rw [← mul_assoc, ENNReal.inv_mul_cancel hl3 ENNReal.ofReal_ne_top, one_mul]; rfl
+  rw [this]
+  refine (mul_le_mul_right hb _).trans (le_of_eq ?_)
+  rw [← ENNReal.ofReal_inv_of_pos (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  field_simp
+
+/-- The volume of a dyadic ball, `≤ 6 · 8^j`. -/
+theorem lintegral_closedBall_one_le (ξ : R3) (j : ℕ) :
+    ∫⁻ _ in Metric.closedBall ξ ((2 : ℝ) ^ j), (1 : ℝ≥0∞) ≤ ENNReal.ofReal (6 * 8 ^ j) := by
+  rw [setLIntegral_const, one_mul, EuclideanSpace.volume_closedBall_fin_three,
+    ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have e : ((2 : ℝ) ^ j) ^ 3 = 8 ^ j := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
+  rw [e]
+  have hπ := Real.pi_le_four
+  have : (0 : ℝ) < 8 ^ j := by positivity
+  nlinarith
+
+end FreqBall
+
+section Decay
+
+open SchwartzMap
+open scoped SchwartzMap
+
+/-- The `(1 + ‖ζ‖)⁶` bound of a Schwartz function. -/
+def decayConst (ψ : 𝓢(R3, ℂ)) : ℝ :=
+  2 ^ 6 * (Finset.Iic ((6 : ℕ), (0 : ℕ))).sup (fun m ↦ SchwartzMap.seminorm ℝ m.1 m.2) ψ
+
+theorem decayConst_nonneg (ψ : 𝓢(R3, ℂ)) : 0 ≤ decayConst ψ := by
+  unfold decayConst; positivity
+
+theorem norm_le_decayConst6 (ψ : 𝓢(R3, ℂ)) (ζ : R3) :
+    ‖ψ ζ‖ ≤ decayConst ψ / (1 + ‖ζ‖) ^ 6 := by
+  have h := one_add_le_sup_seminorm_apply (𝕜 := ℝ) (m := ((6 : ℕ), (0 : ℕ))) (k := 6) (n := 0)
+    le_rfl le_rfl ψ ζ
+  rw [norm_iteratedFDeriv_zero] at h
+  rw [le_div_iff₀ (by positivity), mul_comm]
+  exact h
+
+theorem norm_le_decayConst (ψ : 𝓢(R3, ℂ)) (ζ : R3) :
+    ‖ψ ζ‖ ≤ decayConst ψ / (1 + ‖ζ‖) ^ 4 := by
+  have h1 : 1 ≤ 1 + ‖ζ‖ := by linarith [norm_nonneg ζ]
+  have h46 : (1 + ‖ζ‖) ^ 4 ≤ (1 + ‖ζ‖) ^ 6 := pow_le_pow_right₀ h1 (by norm_num)
+  exact (norm_le_decayConst6 ψ ζ).trans
+    (div_le_div_of_nonneg_left (decayConst_nonneg ψ) (by positivity) h46)
+
+theorem enorm_le_decayConst (ψ : 𝓢(R3, ℂ)) (ζ : R3) :
+    ‖ψ ζ‖ₑ ≤ ENNReal.ofReal (decayConst ψ / (1 + ‖ζ‖) ^ 4) := by
+  rw [← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (norm_le_decayConst ψ ζ)
+
+theorem enorm_mul_weight_le_decayConst (ψ : 𝓢(R3, ℂ)) (ζ : R3) :
+    ‖ψ ζ‖ₑ * ENNReal.ofReal (6 * (1 + 2 * π * ‖ζ‖) ^ 2) ≤
+      ENNReal.ofReal (384 * decayConst ψ / (1 + ‖ζ‖) ^ 4) := by
+  rw [← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have h := norm_le_decayConst6 ψ ζ
+  have hπ := Real.pi_le_four
+  have hz := norm_nonneg ζ
+  have hw : (1 + 2 * π * ‖ζ‖) ^ 2 ≤ 64 * (1 + ‖ζ‖) ^ 2 := by
+    have h8 : 1 + 2 * π * ‖ζ‖ ≤ 8 * (1 + ‖ζ‖) := by nlinarith [Real.pi_pos]
+    have h0 : 0 ≤ 1 + 2 * π * ‖ζ‖ := by positivity
+    nlinarith
+  calc ‖ψ ζ‖ * (6 * (1 + 2 * π * ‖ζ‖) ^ 2) ≤ decayConst ψ / (1 + ‖ζ‖) ^ 6 * (6 * (64 *
+        (1 + ‖ζ‖) ^ 2)) :=
+          mul_le_mul h (by gcongr) (by positivity) (div_nonneg (decayConst_nonneg ψ) (by positivity))
+    _ = 384 * decayConst ψ / (1 + ‖ζ‖) ^ 4 := by
+        have : (0 : ℝ) < 1 + ‖ζ‖ := by positivity
+        field_simp; ring
+
+end Decay
+
 end MathlibExt.Analysis.Scattering.HabermanLocalization3D
