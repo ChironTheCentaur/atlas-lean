@@ -212,36 +212,38 @@ theorem inner_repr_crCellLp (b : OrthonormalBasis (Fin 3) ℝ R3) {L : ℝ} (hL 
 
 /-! ## 2. Fourier transforms of `∂` and `L_ζ` on `𝓢(ℝ³)` (Mathlib only) -/
 
+open SchwartzMap in
 theorem fourier_lineDeriv_apply (f : 𝓢(R3, ℂ)) (m p : R3) :
     𝓕 (∂_{m} f) p = (2 * π * Complex.I) * ((⟪p, m⟫ : ℝ) : ℂ) * 𝓕 f p := by
   have h : (fun x : R3 => ⟪x, m⟫).HasTemperateGrowth :=
     ((innerSL ℝ).flip m).hasTemperateGrowth
-  rw [SchwartzMap.fourier_lineDerivOp_eq, SchwartzMap.smul_apply,
+  rw [SchwartzMap.fourier_lineDerivOp_eq, smul_apply,
     SchwartzMap.smulLeftCLM_apply_apply h, smul_eq_mul, Complex.real_smul, ← mul_assoc]
 
+theorem inner_ej (p : R3) (j : Fin 3) : ⟪p, ej j⟫ = p j := by
+  simp [ej, EuclideanSpace.inner_single_right]
+
+open SchwartzMap in
 theorem fourier_crZetaOp_apply (ζ : Fin 3 → ℂ) (u : 𝓢(R3, ℂ)) (p : R3) :
     𝓕 (crZetaOp ζ u) p = crZetaSym ζ p * 𝓕 u p := by
-  have hlap : Δ u = ∑ j : Fin 3, ∂_{ej j} (∂_{ej j} u) :=
-    SchwartzMap.laplacian_eq_sum (EuclideanSpace.basisFun (Fin 3) ℝ) u
-  have hcoord : ∀ j : Fin 3, ⟪p, ej j⟫ = p j := fun j => by
-    simp [ej, PiLp.inner_apply, EuclideanSpace.single_apply]
+  have hlap : Δ u = ∑ j : Fin 3, ∂_{ej j} (∂_{ej j} u) := by
+    simpa [ej, EuclideanSpace.basisFun_apply] using
+      SchwartzMap.laplacian_eq_sum (EuclideanSpace.basisFun (Fin 3) ℝ) u
   unfold crZetaOp
   rw [hlap]
-  simp only [map_add, map_neg, map_sum, map_smul, SchwartzMap.add_apply, SchwartzMap.neg_apply,
-    SchwartzMap.sum_apply, SchwartzMap.smul_apply, smul_eq_mul, fourier_lineDeriv_apply, hcoord]
+  simp only [FourierAdd.fourier_add, FourierTransform.fourier_neg, FourierTransform.fourier_sum,
+    FourierSMul.fourier_smul, add_apply, neg_apply,
+    sum_apply, smul_apply, smul_eq_mul, fourier_lineDeriv_apply, inner_ej]
   unfold crZetaSym
   have hn : ‖(2 * π) • p‖ ^ 2 = ∑ j : Fin 3, ((2 * π) * p j) ^ 2 := by
     rw [EuclideanSpace.norm_sq_eq]
     refine Finset.sum_congr rfl fun j _ => ?_
-    simp [Real.norm_eq_abs, sq_abs]
+    simp [Real.norm_eq_abs, mul_pow]
   rw [hn]
   push_cast
   simp only [Fin.sum_univ_three]
-  linear_combination (𝓕 u p) * (0 : ℂ) + (𝓕 u p) * (-(2 * π * Complex.I) ^ 2 - 4 * π ^ 2) *
-    ((p 0 : ℂ) ^ 2 + (p 1 : ℂ) ^ 2 + (p 2 : ℂ) ^ 2) / 1 * 0 +
-    (𝓕 u p) * ((p 0 : ℂ) ^ 2 + (p 1 : ℂ) ^ 2 + (p 2 : ℂ) ^ 2) * (4 * π ^ 2) *
-      (Complex.I ^ 2 + 1)
-
+  linear_combination (-(4 : ℂ) * π ^ 2 * (𝓕 u p) * ((p 0 : ℂ) ^ 2 + (p 1 : ℂ) ^ 2 + (p 2 : ℂ) ^ 2)) *
+    Complex.I_sq
 
 /-! ## 3. Coefficient vectors of Schwartz functions supported inside the cell -/
 
@@ -634,5 +636,290 @@ theorem inner_crCellVec_crSchrodingerOp3D (ξ : R3) {L s c_min C_max K : ℝ} (h
   push_cast
   simp only [Fin.sum_univ_three, map_add, map_mul, Complex.conj_ofReal]
   ring
+
+
+/-! ## 5. Sampling and moderation in lattice terms (inputs to R8) -/
+
+/-- AH76's lattice frequencies in Mathlib frequency are the R2/R3 lattice points with shift
+`τ / 2π`. -/
+theorem smul_tauFreqVec3D_eq_crLatPt (b : OrthonormalBasis (Fin 3) ℝ R3) {L : ℝ} (hL : 0 < L)
+    (τ : Fin 3 → ℝ) (n : Fin 3 → ℤ) :
+    (2 * π)⁻¹ • tauFreqVec3D b L τ n = crLatPt b L (fun j => (2 * π)⁻¹ * τ j) n := by
+  unfold tauFreqVec3D crLatPt
+  rw [← LinearIsometryEquiv.map_smul, ← WithLp.toLp_smul]
+  congr 2
+  funext j
+  simp only [Pi.smul_apply, smul_eq_mul, tauFreq3D]
+  field_simp
+
+/-- **Moderation of `X_ζ` in Mathlib frequency**, from `crWK_add_le`:
+`X(p) ≤ (12 + 2/s₀)(2π)² (1 + ‖p - η‖)² X(η)`. -/
+theorem crXWeight_moderate {ζ : Fin 3 → ℂ} {s s₀ : ℝ} (hζ : IsCRZeta ζ s) (hs₀ : 0 < s₀)
+    (hs₀s : s₀ ≤ s) (p η : R3) :
+    crXWeight ζ s p ≤ ((12 + 2 / s₀) * (2 * π) ^ 2) * (1 + ‖p - η‖) ^ 2 * crXWeight ζ s η := by
+  rw [crXWeight_eq_crWK, crXWeight_eq_crWK]
+  have h := crWK_add_le hζ hs₀ hs₀s ((2 * π) • η) ((2 * π) • (p - η))
+  rw [← smul_add, add_sub_cancel] at h
+  refine h.trans ?_
+  have hpi : (1 : ℝ) ≤ 2 * π := by linarith [Real.pi_gt_three]
+  have hn : ‖(2 * π) • (p - η)‖ = 2 * π * ‖p - η‖ := by
+    rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+  have hW : 0 ≤ crWK ζ s ((2 * π) • η) := Real.sqrt_nonneg _
+  have hc : 0 ≤ 12 + 2 / s₀ := by positivity
+  have h1 : (1 + 2 * π * ‖p - η‖) ^ 2 ≤ (2 * π) ^ 2 * (1 + ‖p - η‖) ^ 2 := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (by positivity) (by nlinarith [norm_nonneg (p - η)]) 2
+  rw [hn]
+  calc (12 + 2 / s₀) * (1 + 2 * π * ‖p - η‖) ^ 2 * crWK ζ s ((2 * π) • η)
+      ≤ (12 + 2 / s₀) * ((2 * π) ^ 2 * (1 + ‖p - η‖) ^ 2) * crWK ζ s ((2 * π) • η) :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h1 hc) hW
+    _ = _ := by ring
+
+theorem crSampConst_nonneg (ψ : 𝓢(R3, ℂ)) {A : ℝ} (hA : 0 ≤ A) (L : ℝ) :
+    0 ≤ crSampConst ψ A L := by
+  unfold crSampConst crLatM schwartzDecayConst6
+  have h1 : 0 ≤ ∫ z, ‖𝓕 ψ z‖ := integral_nonneg fun z => norm_nonneg _
+  have h2 : 0 ≤ (Finset.Iic ((6 : ℕ), (0 : ℕ))).sup
+      (fun m => SchwartzMap.seminorm ℝ m.1 m.2) (𝓕 ψ) := apply_nonneg _ _
+  have h3 := crIntSum_nonneg
+  positivity
+
+theorem crCutConst_nonneg (ψ : 𝓢(R3, ℂ)) {A : ℝ} (hA : 0 ≤ A) : 0 ≤ crCutConst ψ A := by
+  have h1 : 0 ≤ ∫ z, crKerG (𝓕 ψ) z := integral_nonneg fun z => crKerG_nonneg (𝓕 ψ) z
+  have h2 : 0 ≤ ∫ z, ‖𝓕 ψ z‖ := integral_nonneg fun z => norm_nonneg (𝓕 ψ z)
+  exact mul_nonneg (mul_nonneg hA h2) h1
+
+/-- **Forward sampling for `Ω`.** `‖Ω u‖ ≤ (2L)^{-3} √C_samp ‖u‖_{X^{1/2}_{ζ'}}`. -/
+theorem norm_crCellVec_le (ξ : R3) {s L : ℝ} (hs : 0 < s) (hs_xi : ‖ξ‖ ≤ s) (hL : 0 < L)
+    (θ : ℝ) {σ : ℝ} (hσ : σ ^ 2 = 1) (τ : Fin 3 → ℝ) {r : ℝ} (hrL : r < L) (u : 𝓢(R3, ℂ))
+    (hu : ∀ x : R3, r < ‖x‖ → u x = 0) (ψ : 𝓢(R3, ℂ)) (hψu : ∀ x, ψ x * u x = u x) {A : ℝ}
+    (hA : 0 ≤ A)
+    (hmod : ∀ p η, crXWeight (crLatZeta ξ s θ σ) (cgoBetaND ξ s) p ≤
+      A * (1 + ‖p - η‖) ^ 2 * crXWeight (crLatZeta ξ s θ σ) (cgoBetaND ξ s) η) :
+    ‖crCellVec ξ hs hs_xi hL θ hσ τ hrL u hu‖ ≤
+      ((2 * L) ^ 3)⁻¹ * Real.sqrt (crSampConst ψ A L) *
+        crX (crLatZeta ξ s θ σ) (cgoBetaND ξ s) (1 / 2) u := by
+  set b := rotFrame3D ξ θ
+  set ζ' := crLatZeta ξ s θ σ
+  set β := cgoBetaND ξ s
+  set Ω := crCellVec ξ hs hs_xi hL θ hσ τ hrL u hu
+  set t : Fin 3 → ℝ := fun j => (2 * π)⁻¹ * τ j
+  set c : ℝ := ((2 * L) ^ 3)⁻¹
+  set C := crSampConst ψ A L
+  have hβ : 0 < β := cgoBetaND_pos ξ hs
+  have hc : 0 ≤ c := by positivity
+  have hC : 0 ≤ C := crSampConst_nonneg ψ hA L
+  set Y : (Fin 3 → ℤ) → ℝ := fun n =>
+    crXWeight ζ' β (crLatPt b L t n) * ‖𝓕 u (crLatPt b L t n)‖ ^ 2
+  have hterm : ∀ n, ‖Ω n‖ ^ 2 ≤ c ^ 2 * Y n := fun n => by
+    change ‖(htWeight3D ξ s θ σ L τ n : ℂ) * crCoef b hL τ u.continuous n‖ ^ 2 ≤ _
+    rw [crCoef_schwartz_apply b hL hrL τ u hu n, smul_tauFreqVec3D_eq_crLatPt b hL τ n,
+      norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs, norm_inv, Complex.norm_real,
+      Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ (2 * L) ^ 3), mul_pow, mul_pow, sq_abs]
+    have hw := htWeight3D_sq_le_crXWeight ξ s L θ σ τ n
+    rw [smul_tauFreqVec3D_eq_crLatPt b hL τ n] at hw
+    change _ ≤ c ^ 2 * (crXWeight ζ' β (crLatPt b L t n) * ‖𝓕 u (crLatPt b L t n)‖ ^ 2)
+    have h0 : 0 ≤ ‖𝓕 u (crLatPt b L t n)‖ ^ 2 := sq_nonneg _
+    calc htWeight3D ξ s θ σ L τ n ^ 2 * (((2 * L) ^ 3)⁻¹ ^ 2 * ‖𝓕 u (crLatPt b L t n)‖ ^ 2)
+        ≤ crXWeight ζ' β (crLatPt b L t n) * (c ^ 2 * ‖𝓕 u (crLatPt b L t n)‖ ^ 2) :=
+          mul_le_mul_of_nonneg_right hw (by positivity)
+      _ = _ := by ring
+  have hsum : Summable fun n => ‖Ω n‖ ^ 2 := by
+    simpa using Ω.2.summable (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)
+  have hnorm : ‖Ω‖ ^ 2 = ∑' n, ‖Ω n‖ ^ 2 := by
+    have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num : 0 < (2 : ℝ≥0∞).toReal) Ω
+    simpa using h
+  have hsamp := tsum_crXWeight_sampling_le ψ u hψu ζ' hβ hA hmod b hL t
+  have hE : ENNReal.ofReal (‖Ω‖ ^ 2) ≤
+      ENNReal.ofReal (c ^ 2 * (C * crX ζ' β (1 / 2) u ^ 2)) := by
+    rw [hnorm, ENNReal.ofReal_tsum_of_nonneg (fun n => sq_nonneg _) hsum]
+    calc ∑' n, ENNReal.ofReal (‖Ω n‖ ^ 2)
+        ≤ ∑' n, ENNReal.ofReal (c ^ 2) * ENNReal.ofReal (Y n) :=
+          ENNReal.tsum_le_tsum fun n => by
+            rw [← ENNReal.ofReal_mul (sq_nonneg c)]; exact ENNReal.ofReal_le_ofReal (hterm n)
+      _ = ENNReal.ofReal (c ^ 2) * ∑' n, ENNReal.ofReal (Y n) := ENNReal.tsum_mul_left
+      _ ≤ ENNReal.ofReal (c ^ 2) * (ENNReal.ofReal C * ENNReal.ofReal (crX ζ' β (1 / 2) u ^ 2)) :=
+          mul_le_mul_left' hsamp _
+      _ = _ := by rw [← ENNReal.ofReal_mul hC, ← ENNReal.ofReal_mul (sq_nonneg c)]
+  have hR : ‖Ω‖ ^ 2 ≤ c ^ 2 * (C * crX ζ' β (1 / 2) u ^ 2) :=
+    (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hE
+  have hX : 0 ≤ crX ζ' β (1 / 2) u := norm_nonneg _
+  have hrhs : 0 ≤ c * Real.sqrt C * crX ζ' β (1 / 2) u := by positivity
+  rw [← Real.sqrt_sq (norm_nonneg Ω), ← Real.sqrt_sq hrhs]
+  refine Real.sqrt_le_sqrt (hR.trans_eq ?_)
+  rw [mul_pow, mul_pow, Real.sq_sqrt hC]
+  ring
+
+
+/-! ## 6. The `H¹` error bound between the cube vector and a Schwartz approximant (R5c) -/
+
+/-- **Pullback norm.** An `L²`-torus element that is a.e. `conj(e^{iτ·x}) G(x)`,
+`x = torusToBoxND b (2L) t`, has norm at most `(2L)^{-3/2} ‖G‖_{L²(ℝ³)}`. -/
+theorem norm_le_of_ae_pullback (b : OrthonormalBasis (Fin 3) ℝ R3) {L : ℝ} (hL : 0 < L)
+    (τ : Fin 3 → ℝ) {G : R3 → ℂ} (hG : Measurable G) (X : L2TorusND 3)
+    (hX : (X : UnitAddTorus (Fin 3) → ℂ) =ᵐ[torusMeasureND 3]
+      fun t => conj (tauPhase3D b τ (torusToBoxND b (2 * L) t)) * G (torusToBoxND b (2 * L) t))
+    {ε : ℝ} (hε : 0 ≤ ε) (hGε : eLpNorm G 2 volume ≤ ENNReal.ofReal ε) :
+    ‖X‖ ≤ Real.sqrt (((2 * L) ^ 3)⁻¹) * ε := by
+  have h2L : 0 < 2 * L := by positivity
+  set c : ℝ := ((2 * L) ^ 3)⁻¹
+  have hc : 0 ≤ c := by positivity
+  have h1 : eLpNorm X 2 (torusMeasureND 3) = eLpNorm (G ∘ torusToBoxND b (2 * L)) 2
+      (torusMeasureND 3) := by
+    rw [eLpNorm_congr_ae hX]
+    refine eLpNorm_congr_norm_ae (Eventually.of_forall fun t => ?_)
+    rw [norm_mul, RCLike.norm_conj, norm_tauPhase3D, one_mul, Function.comp_apply]
+  have h2 : eLpNorm (G ∘ torusToBoxND b (2 * L)) 2 (torusMeasureND 3) =
+      ENNReal.ofReal c ^ (1 / (2 : ℝ≥0∞)).toReal •
+        eLpNorm G 2 ((volume : Measure R3).restrict (boxSetND b (2 * L))) := by
+    rw [← eLpNorm_map_measure hG.aestronglyMeasurable
+      (measurable_torusToBoxND b (2 * L)).aemeasurable, map_torusToBoxND_eq b h2L,
+      eLpNorm_smul_measure_of_ne_top (by norm_num) _ _ hG.aestronglyMeasurable]
+  have h3 : eLpNorm G 2 ((volume : Measure R3).restrict (boxSetND b (2 * L))) ≤
+      eLpNorm G 2 volume := eLpNorm_mono_measure _ Measure.restrict_le_self
+  have hpow : ENNReal.ofReal c ^ (1 / (2 : ℝ≥0∞)).toReal = ENNReal.ofReal (Real.sqrt c) := by
+    rw [show (1 / (2 : ℝ≥0∞)).toReal = (1 / 2 : ℝ) by norm_num,
+      ENNReal.ofReal_rpow_of_nonneg hc (by norm_num), Real.sqrt_eq_rpow]
+  have hE : eLpNorm X 2 (torusMeasureND 3) ≤ ENNReal.ofReal (Real.sqrt c * ε) := by
+    rw [h1, h2, hpow, smul_eq_mul, ENNReal.ofReal_mul (Real.sqrt_nonneg _)]
+    exact mul_le_mul_left' (h3.trans hGε) _
+  rw [Lp.norm_def]
+  exact ENNReal.toReal_le_of_le_ofReal (by positivity) hE
+
+/-- The standard cube `boxSetND b3 L` in coordinates. -/
+theorem boxSetND_b3_eq (L : ℝ) :
+    boxSetND b3 L = {x : R3 | ∀ j, x j ∈ Set.Ioc (-L / 2) (L / 2)} := by
+  ext x
+  simp [boxSetND, b3, EuclideanSpace.basisFun_inner]
+
+/-- **`H¹` error bound.** Let `F` be `C¹`, vanishing on the faces of `Q` (AH76's boundary
+condition), and `u ∈ 𝓢` supported in a ball inside the cell. If `‖1_Q F - u‖ ≤ ε` and
+`‖1_Q ∂_{bⱼ}F - ∂_{bⱼ}u‖ ≤ ε` in `L²(ℝ³)`, then the weighted cube vector `ω c_Q(F)` and
+`Ω(u)` differ by at most `(2L)^{-3/2} √(25β² + 6) ε`. -/
+theorem norm_cubeVec_sub_crCellVec_le (ξ : R3) {s L : ℝ} (hs : 0 < s) (hs_xi : ‖ξ‖ ≤ s)
+    (hL : 0 < L) (θ : ℝ) {σ : ℝ} (hσ : σ ^ 2 = 1) (τ : Fin 3 → ℝ) {r : ℝ} (hrL : r < L)
+    {F : R3 → ℂ} (hF : ContDiff ℝ 1 F)
+    (hF_bdry : ∀ (k : Fin 3) (y : Fin 2 → ℝ), y ∈ boxCube 2 L →
+      F (boxPoint b3 k (L / 2) y) = 0 ∧ F (boxPoint b3 k (-L / 2) y) = 0)
+    (u : 𝓢(R3, ℂ)) (hu : ∀ x : R3, r < ‖x‖ → u x = 0) {ε : ℝ} (hε : 0 ≤ ε)
+    (h0 : eLpNorm ((boxSetND b3 L).indicator F - ⇑u) 2 volume ≤ ENNReal.ofReal ε)
+    (h1 : ∀ j : Fin 3, eLpNorm ((boxSetND b3 L).indicator (fun x => fderiv ℝ F x
+      (rotFrame3D ξ θ j)) - fun x => fderiv ℝ u x (rotFrame3D ξ θ j)) 2 volume ≤
+        ENNReal.ofReal ε)
+    (Φ : l2Zd 3)
+    (hΦ : ∀ n, Φ n = (htWeight3D ξ s θ σ L τ n : ℂ) *
+      (UnitAddTorus.mFourierBasis (d := Fin 3)).repr
+        ((memLp_torus_indicator_tau_cr (rotFrame3D ξ θ) hL τ hF.continuous).toLp _) n) :
+    ‖Φ - crCellVec ξ hs hs_xi hL θ hσ τ hrL u hu‖ ≤
+      Real.sqrt (((2 * L) ^ 3)⁻¹) * Real.sqrt (25 * cgoBetaND ξ s ^ 2 + 6) * ε := by
+  set b := rotFrame3D ξ θ
+  set β := cgoBetaND ξ s
+  set B := UnitAddTorus.mFourierBasis (d := Fin 3)
+  set c : ℝ := ((2 * L) ^ 3)⁻¹
+  have hc : 0 ≤ c := by positivity
+  have hdF : ∀ j : Fin 3, Continuous (dirDeriv b j F) := fun j =>
+    (ContinuousLinearMap.apply ℝ ℂ (b j)).continuous.comp (hF.continuous_fderiv one_ne_zero)
+  -- the error elements of `L²(torus)`
+  set X : L2TorusND 3 := (memLp_torus_indicator_tau_cr b hL τ hF.continuous).toLp _ -
+    crCellLp b hL τ u.continuous
+  set Xj : Fin 3 → L2TorusND 3 := fun j =>
+    (memLp_torus_indicator_tau_cr b hL τ (hdF j)).toLp _ -
+      crCellLp b hL τ (∂_{b j} u).continuous
+  have hpull : ∀ {f g : R3 → ℂ} (hf : Continuous f) (hg : Continuous g),
+      (((memLp_torus_indicator_tau_cr b hL τ hf).toLp _ - crCellLp b hL τ hg : L2TorusND 3) :
+        UnitAddTorus (Fin 3) → ℂ) =ᵐ[torusMeasureND 3]
+        fun t => conj (tauPhase3D b τ (torusToBoxND b (2 * L) t)) *
+          ((boxSetND b3 L).indicator f - g) (torusToBoxND b (2 * L) t) := by
+    intro f g hf hg
+    filter_upwards [Lp.coeFn_sub ((memLp_torus_indicator_tau_cr b hL τ hf).toLp _)
+        (crCellLp b hL τ hg), (memLp_torus_indicator_tau_cr b hL τ hf).coeFn_toLp,
+      coeFn_crCellLp b hL τ hg] with t h1 h2 h3
+    rw [h1, Pi.sub_apply, h2, h3]
+    by_cases hm : torusToBoxND b (2 * L) t ∈ boxSetND b3 L
+    · simp only [Pi.sub_apply, Set.indicator_of_mem hm]; ring
+    · simp only [Pi.sub_apply, Set.indicator_of_notMem hm]; ring
+  have hmeas : ∀ {f g : R3 → ℂ}, Continuous f → Continuous g →
+      Measurable ((boxSetND b3 L).indicator f - g) := fun hf hg =>
+    (hf.measurable.indicator (measurableSet_boxSetND b3 L)).sub hg.measurable
+  have hX : ‖X‖ ≤ Real.sqrt c * ε :=
+    norm_le_of_ae_pullback b hL τ (hmeas hF.continuous u.continuous) X
+      (hpull hF.continuous u.continuous) hε h0
+  have hXj : ∀ j, ‖Xj j‖ ≤ Real.sqrt c * ε := fun j => by
+    refine norm_le_of_ae_pullback b hL τ (hmeas (hdF j) (∂_{b j} u).continuous) (Xj j)
+      (hpull (hdF j) (∂_{b j} u).continuous) hε ?_
+    have heq : ((boxSetND b3 L).indicator (dirDeriv b j F) - ⇑(∂_{b j} u)) =
+        ((boxSetND b3 L).indicator (fun x => fderiv ℝ F x (b j)) -
+          fun x => fderiv ℝ u x (b j)) := by
+      funext x
+      simp only [Pi.sub_apply, SchwartzMap.lineDerivOp_apply_eq_fderiv]
+      rfl
+    rw [heq]; exact h1 j
+  -- coefficientwise
+  have hcoef : ∀ n, (Φ - crCellVec ξ hs hs_xi hL θ hσ τ hrL u hu) n =
+      (htWeight3D ξ s θ σ L τ n : ℂ) * B.repr X n := fun n => by
+    rw [lp.coeFn_sub, Pi.sub_apply, hΦ, crCellVec_apply, map_sub, lp.coeFn_sub, Pi.sub_apply]
+    unfold crCoef
+    ring
+  have hcoef_j : ∀ j n, B.repr (Xj j) n =
+      Complex.I * (tauFreq3D L τ n j : ℂ) * B.repr X n := fun j n => by
+    simp only [Xj, X, map_sub, lp.coeFn_sub, Pi.sub_apply]
+    have hA := repr_torus_indicator_tau_dirDeriv_eq_cr b hL τ hF hF_bdry j n
+    have hB := crCoef_lineDeriv b hL hrL τ u hu (b j) n
+    rw [real_inner_comm, inner_tauFreqVec3D] at hB
+    unfold crCoef at hB
+    rw [hA, hB]
+    ring
+  -- Bessel
+  have hsq : ∀ (Y : L2TorusND 3), ‖Y‖ ^ 2 = ∑' n, ‖B.repr Y n‖ ^ 2 := fun Y => by
+    rw [← LinearIsometryEquiv.norm_map B.repr Y]
+    have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num : 0 < (2 : ℝ≥0∞).toReal) (B.repr Y)
+    simpa using h
+  have hsumm : ∀ (Y : L2TorusND 3), Summable fun n => ‖B.repr Y n‖ ^ 2 := fun Y => by
+    simpa using (B.repr Y).2.summable (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)
+  set E := Φ - crCellVec ξ hs hs_xi hL θ hσ τ hrL u hu
+  have hEterm : ∀ n, ‖E n‖ ^ 2 ≤
+      25 * β ^ 2 * ‖B.repr X n‖ ^ 2 + 2 * ∑ j : Fin 3, ‖B.repr (Xj j) n‖ ^ 2 := fun n => by
+    rw [hcoef, norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
+    have hw := htWeight3D_sq_le ξ (L := L) hs hs_xi θ hσ τ n
+    have hj : ∑ j : Fin 3, ‖B.repr (Xj j) n‖ ^ 2 =
+        ‖tauFreqVec3D b L τ n‖ ^ 2 * ‖B.repr X n‖ ^ 2 := by
+      simp_rw [hcoef_j, norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs,
+        mul_pow, sq_abs, ← Finset.sum_mul, norm_sq_tauFreqVec3D]
+    rw [hj]
+    calc htWeight3D ξ s θ σ L τ n ^ 2 * ‖B.repr X n‖ ^ 2
+        ≤ (25 * β ^ 2 + 2 * ‖tauFreqVec3D b L τ n‖ ^ 2) * ‖B.repr X n‖ ^ 2 :=
+          mul_le_mul_of_nonneg_right hw (sq_nonneg _)
+      _ = _ := by ring
+  have hEsq : ‖E‖ ^ 2 = ∑' n, ‖E n‖ ^ 2 := by
+    have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num : 0 < (2 : ℝ≥0∞).toReal) E
+    simpa using h
+  have hrhs_summ : Summable fun n =>
+      25 * β ^ 2 * ‖B.repr X n‖ ^ 2 + 2 * ∑ j : Fin 3, ‖B.repr (Xj j) n‖ ^ 2 :=
+    ((hsumm X).mul_left _).add ((summable_sum fun j _ => hsumm (Xj j)).mul_left 2)
+  have hE_le : ‖E‖ ^ 2 ≤ 25 * β ^ 2 * ‖X‖ ^ 2 + 2 * ∑ j : Fin 3, ‖Xj j‖ ^ 2 := by
+    rw [hEsq, hsq X]
+    simp_rw [hsq]
+    have hsumE : Summable fun n => ‖E n‖ ^ 2 := by
+      simpa using E.2.summable (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)
+    refine (hsumE.tsum_le_tsum hEterm hrhs_summ).trans_eq ?_
+    rw [Summable.tsum_add ((hsumm X).mul_left _) ((summable_sum fun j _ => hsumm (Xj j)).mul_left 2),
+      Summable.tsum_mul_left _ (hsumm X), Summable.tsum_mul_left _ (summable_sum fun j _ => hsumm (Xj j)),
+      Summable.tsum_finsetSum fun j _ => hsumm (Xj j)]
+  have hβ0 : 0 ≤ 25 * β ^ 2 := by positivity
+  have hXsq : ‖X‖ ^ 2 ≤ (Real.sqrt c * ε) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hX 2
+  have hXjsq : ∀ j, ‖Xj j‖ ^ 2 ≤ (Real.sqrt c * ε) ^ 2 := fun j =>
+    pow_le_pow_left₀ (norm_nonneg _) (hXj j) 2
+  have hsum3 : ∑ j : Fin 3, ‖Xj j‖ ^ 2 ≤ 3 * (Real.sqrt c * ε) ^ 2 := by
+    calc ∑ j : Fin 3, ‖Xj j‖ ^ 2 ≤ ∑ _j : Fin 3, (Real.sqrt c * ε) ^ 2 :=
+          Finset.sum_le_sum fun j _ => hXjsq j
+      _ = 3 * (Real.sqrt c * ε) ^ 2 := by simp
+  have hfin : ‖E‖ ^ 2 ≤ (Real.sqrt c * Real.sqrt (25 * β ^ 2 + 6) * ε) ^ 2 := by
+    have hk : (Real.sqrt c * Real.sqrt (25 * β ^ 2 + 6) * ε) ^ 2 =
+        (25 * β ^ 2 + 6) * (Real.sqrt c * ε) ^ 2 := by
+      rw [mul_pow, mul_pow, mul_pow, Real.sq_sqrt (by positivity)]; ring
+    rw [hk]
+    nlinarith [mul_le_mul_of_nonneg_left hXsq hβ0]
+  have hnn : 0 ≤ Real.sqrt c * Real.sqrt (25 * β ^ 2 + 6) * ε := by positivity
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _) hnn (by norm_num)).1 hfin
 
 end MathlibExt.Analysis.Scattering.CaroRogersLatticeDuality3D
