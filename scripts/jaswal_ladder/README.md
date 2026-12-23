@@ -64,3 +64,23 @@ fails at 20000 for every B and closes at 200000 (37,603 boxes, B = 48); its buil
 
 Not in scope: the 5 cut-domain files N22 m3-5, N23 m3-4 (mark caps sum past 1 on some triple; cut
 engine), and N22 m5's marked-root block (`augdeg`, `extra`, lem:root(b)), which #1030 does not cover.
+
+## N22 / N23 pair rows: `FormDataM` (part A, 2026-12-23)
+
+`gen_data.py ... --formdatam` reads the whole file (base fields + `squares`, `discount`, `mass`, `spread`;
+`upper_cos` is a domain field, not a term) and writes `Ladder/DataM/F<N>_<m>.lean`: the file's `FileTab`
+with the home shares carrying the extra one-point slope (`− δ_{k,r} V_k(r,r)` and the moments' `b_r + d_r`),
+and `tabM : FileTabM 2` (`Ladder/FileDataM.lean`) with the mode (`mean` for N22 m6-8 and every N23 file,
+`disc δ` for N22 m9) and the moments as named tables (`square`, `clip`, `mass`, `spreadVar`, `spreadVert`).
+`tabM.fdm : FormDataM` is what `markedData_ofM` takes; `momsOK` (`decide +kernel`, in each module) gives its
+hypothesis `hM` through `FileTabM.moms_nonneg`.
+
+Self-check (exact, in the generator): a mirror of `G2M` (pairs) and `G3` (triples) with these tables equals
+`λ · (rows + upper)` of the deposit's own checker for the kind, `two_class/products.py` `build_rows` (N22) or
+`fixed_steps/lower23.py` `prepare` (N23), on every pair and triple type of all 10 files.
+`selftest_formdatam.sh DEP` plants 8 defects (share slope dropped, mean mode off, a moment's weight doubled,
+discounts zeroed) that must each fail it. `gate_formdatam.sh ATLAS DEP` runs both, checks the committed
+modules are the generator's bytes, builds them, audits axioms by grep, and plants 4 data defects + 1 `sorry`.
+
+Not done here: the pair charts. `G2M` has a `u v` term (mean mode, moments), so `PairRowPoly`'s affine
+`A + a B₁ + b B₂` and `Charts.PairCharts` do not apply as they stand (N22 m9, discount only, stays affine).
