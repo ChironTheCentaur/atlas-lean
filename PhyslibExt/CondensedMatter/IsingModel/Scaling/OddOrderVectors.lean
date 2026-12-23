@@ -258,14 +258,16 @@ noncomputable def offsetCoeff (χ : ℝ × ℝ → ℝ) (W : ℝ × ℝ → ℂ 
   ((1 : ℂ) / 16) • ∫ A in Icc (-2 : ℝ) 2 ×ˢ Icc (-2 : ℝ) 2,
     Complex.exp (-(π * I / 2) * ((i.1 : ℂ) * A.1 + (i.2 : ℂ) * A.2)) • ((χ A : ℂ) • W A z)
 
-/-- **Input (ii): Fourier decay in the offset** (not yet proved; Qiu: "integration by parts in the
-offset", "the same argument applies to rotated derivatives"). Every coefficient is holomorphic on
-`|Re z| < a`, `|Im z| < Y`, continuous on the closure, and `‖W_i(z)‖ ≤ C (1 + |i|)^{-4}` there,
-uniformly in the height. -/
+/-- **Input (ii): Fourier decay in the offset** (Qiu: "integration by parts in the offset", "the
+same argument applies to rotated derivatives"). Every coefficient is holomorphic on `|Re z| < a`,
+`|Im z| < Y`, continuous on the closure, and `‖W_i(z)‖ ≤ C fourierWeight i =
+C ((1 + |i₁|)(1 + |i₂|))^{-2}` there, uniformly in the height. (Restated in 2d-5D-2 from
+`C (1 + |i₁| + |i₂|)^{-4}`, which is stronger than what `ChartPairing` uses and would need
+derivatives of order four; this form needs only the mixed `(2,2)` derivative.) Proved from
+derivative data of the cutoff product in `OffsetFourierDecay.offsetFourierDecay_of_derivs`. -/
 def OffsetFourierDecay (χ : ℝ × ℝ → ℝ) (W : ℝ × ℝ → ℂ → H) (a Y C : ℝ) : Prop :=
   ∀ i : ℤ × ℤ, DiffContOnCl ℂ (offsetCoeff χ W i) (rect a Y) ∧
-    ∀ z : ℂ, |z.re| ≤ a → |z.im| ≤ Y →
-      ‖offsetCoeff χ W i z‖ ≤ C * ((1 + (|(i.1 : ℝ)| + |(i.2 : ℝ)|)) ^ 4)⁻¹
+    ∀ z : ℂ, |z.re| ≤ a → |z.im| ≤ Y → ‖offsetCoeff χ W i z‖ ≤ C * fourierWeight i
 
 /-- **The real-axis input of `lem:cost`** (eq. `(polar)` + `L⁴` representatives, as in 2d-4):
 `‖Q_n^N W_q(x)‖ ≤ C₁ (1 + |q|)^{-4} M^N` for every block `n`. -/
@@ -283,13 +285,13 @@ def RealAxisPairing (Q : ℝ → ℂ) (α : ℝ) (B : H →L[ℂ] H →L[ℂ] �
     ∑' pq : (ℤ × ℤ) × (ℤ × ℤ), B (Wm pq.1 x) (D (pq.1 + pq.2) (Wp pq.2 x)) = Q (α + x)
 
 /-- The chart data of `OddOrder.ChartPairing` built from the two Fourier families. -/
-noncomputable def chartPairingOf {μ a₀ K₀ Y : ℝ} {N : ℕ} {M Cm C₀ C₁ : ℝ} (hCm : 0 ≤ Cm)
-    (hC₀ : 0 ≤ C₀) (hC₁ : 0 ≤ C₁) (hM : 0 ≤ M) (ha₀ : a₀ ≤ π / (2 * μ))
+noncomputable def chartPairingOf {μ a₀ K₀ Y : ℝ} {N : ℕ} {M Cm C₀ C₁ : ℝ} (hC₁ : 0 ≤ C₁)
+    (hM : 0 ≤ M) (ha₀ : a₀ ≤ π / (2 * μ))
     (B : H →L[ℂ] H →L[ℂ] ℂ) (hB : ‖B‖ ≤ 1) (D : ℤ × ℤ → H →L[ℂ] H) (Wm Wp : ℤ × ℤ → ℂ → H)
     (hm : ∀ i, DiffContOnCl ℂ (Wm i) (rect (π / (2 * μ)) Y) ∧ ∀ z : ℂ, |z.re| ≤ π / (2 * μ) →
-      |z.im| ≤ Y → ‖Wm i z‖ ≤ Cm * ((1 + (|(i.1 : ℝ)| + |(i.2 : ℝ)|)) ^ 4)⁻¹)
+      |z.im| ≤ Y → ‖Wm i z‖ ≤ Cm * fourierWeight i)
     (hp : ∀ i, DiffContOnCl ℂ (Wp i) (rect (π / (2 * μ)) Y) ∧ ∀ z : ℂ, |z.re| ≤ π / (2 * μ) →
-      |z.im| ≤ Y → ‖Wp i z‖ ≤ C₀ * ((1 + (|(i.1 : ℝ)| + |(i.2 : ℝ)|)) ^ 4)⁻¹)
+      |z.im| ≤ Y → ‖Wp i z‖ ≤ C₀ * fourierWeight i)
     (hcost : CostRealInput D Wp (π / (2 * μ)) N M C₁) :
     ChartPairing H μ a₀ K₀ Y N M Cm C₀ C₁ where
   B := B
@@ -300,11 +302,9 @@ noncomputable def chartPairingOf {μ a₀ K₀ Y : ℝ} {N : ℕ} {M Cm C₀ C�
   hWm i := (hm i).1.differentiableOn.mono (ChartPairing.rect_subset ha₀)
   norm_Wm i z hz := by
     obtain ⟨hre, him⟩ := ChartPairing.abs_le_of_mem_rect hz
-    exact ((hm i).2 z (hre.trans ha₀) (by linarith)).trans
-      (mul_le_mul_of_nonneg_left (inv_pow_four_le_fourierWeight i) hCm)
+    exact (hm i).2 z (hre.trans ha₀) (by linarith)
   hWp i := (hp i).1
-  norm_Wp i z hre him := ((hp i).2 z hre him).trans
-    (mul_le_mul_of_nonneg_left (inv_pow_four_le_fourierWeight i) hC₀)
+  norm_Wp i z hre him := (hp i).2 z hre him
   cost_real n q x hx := (hcost n q x hx).trans (by
     gcongr
     exact inv_pow_four_le_fourierWeight q)
@@ -322,7 +322,7 @@ theorem eq_one_of_move {Q : ℝ → ℂ} {μ a₀ K₀ : ℝ} (hμ : 0 < μ) (ha
     {N : ℕ → ℕ} (hN : ∀ k, K₀ * Real.exp (μ * Y₀ k) ≤ N k)
     {cs C : ℝ} (hcs : 0 < cs) (hC : 0 < C) {a : ℕ → ℝ} (ha : ∀ k, 0 < a k)
     (hlog : Tendsto (fun k => Real.log (a k) / Y₀ k) atTop (𝓝 0)) {Cm C₀ C₁ : ℝ} (hCm : 0 < Cm)
-    (hC₀ : 0 ≤ C₀) (hC₁ : 0 ≤ C₁)
+    (_hC₀ : 0 ≤ C₀) (hC₁ : 0 ≤ C₁)
     (S : H →L[ℂ] H) (U : ℝ → H →L[ℂ] H) (Vm Vp : ℝ → ℂ → H) (χ : ℝ × ℝ → ℝ)
     (B : ℝ → H →L[ℂ] H →L[ℂ] ℂ) (hB : ∀ α, ‖B α‖ ≤ 1) (D : ℝ → ℕ → ℤ × ℤ → H →L[ℂ] H)
     (hdm : ∀ α k, OffsetFourierDecay χ (moveL S U (Vm α) (cs * Real.exp (-(μ * Y₀ k))))
@@ -341,7 +341,7 @@ theorem eq_one_of_move {Q : ℝ → ℂ} {μ a₀ K₀ : ℝ} (hμ : 0 < μ) (ha
   have hM : ∀ k, 0 ≤ C * (cs * Real.exp (-(μ * Y₀ k))) ^ (-2 : ℤ) * a k := fun k => by
     have := ha k; positivity
   exact eq_one hμ ha₀ ha₀μ hK hY₀2 hY₀ hN hcs hC ha hlog hCm
-    (fun α k => chartPairingOf hCm.le hC₀ hC₁ (hM k) ha₀μ (B α) (hB α) (D α k) _ _
+    (fun α k => chartPairingOf hC₁ (hM k) ha₀μ (B α) (hB α) (D α k) _ _
       (hdm α k) (hdp α k) (hcost α k))
     (fun α hα k x hx => hreal α hα k x hx)
 

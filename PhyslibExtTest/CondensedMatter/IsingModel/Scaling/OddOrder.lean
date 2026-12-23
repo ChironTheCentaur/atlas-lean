@@ -94,7 +94,8 @@ example : ∃ F : ℂ → ℂ, Differentiable ℂ F ∧ (∀ x : ℝ, F x = (fun
     (fun _ => by simp) (fun _ _ _ => 0) ?_ ?_ ?_ ?_
   · intro α k i
     rw [hL]
-    exact ⟨diffContOnCl_const, fun z _ _ => by rw [norm_zero]; positivity⟩
+    exact ⟨diffContOnCl_const, fun z _ _ => by
+      rw [norm_zero]; exact mul_nonneg zero_le_one (fourierWeight_nonneg _)⟩
   · intro α k i
     rw [hR]
     exact ⟨diffContOnCl_const, fun z _ _ => by simp⟩
