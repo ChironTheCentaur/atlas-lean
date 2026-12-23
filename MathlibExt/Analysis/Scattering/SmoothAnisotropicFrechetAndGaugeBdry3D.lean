@@ -130,7 +130,7 @@ theorem dtnPairing_eq {L c C : ℝ} (hL : 0 < L) (hc : 0 < c) {A : AnisoMatR 3}
   have H : ∃ p : ℝ × ℝ, 0 < L ∧ 0 < p.1 ∧ IsMeasurableAnisoElliptic L p.1 p.2 A :=
     ⟨(c, C), hL, hc, hE⟩
   unfold dtnPairing
-  rw [dif_pos H]
+  rw [dite_eq_left H]
   exact weakAnisoDtNPairingMeas_const_indep _ _ _ _ _ g h
 
 /-- An essentially bounded symmetric measurable matrix perturbation on `Q_L`. -/
@@ -163,7 +163,7 @@ theorem isMeasurableAnisoElliptic_add_smul {L c_min C_max M t : ℝ} {A₀ H : A
     (ht : 6 * M * |t| ≤ c_min) :
     IsMeasurableAnisoElliptic L (c_min / 2) (C_max + c_min / 2) (fun x => A₀ x + t • H x) := by
   refine ⟨fun i j => ?_, ?_⟩
-  · simpa [Matrix.add_apply, Matrix.smul_apply] using (hE.1 i j).add ((hH.1 i j).const_mul t)
+  · exact (hE.1 i j).add ((hH.1 i j).const_mul t)
   · filter_upwards [hE.2, hH.2] with x hx hxH
     refine ⟨hx.1.add (hxH.1.smul t), fun v => ?_⟩
     have h0 : 0 ≤ ∑ i : Fin 3, v i ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
@@ -368,8 +368,9 @@ private lemma lift_one_eq_self {L : ℝ} (hL : 0 < L) {v : R3 → ℝ} (hv : Con
       (embH1 L hL v (hv.of_le (by norm_num))) = embH1 L hL v (hv.of_le (by norm_num)) := by
   refine (weakAnisoDirichletLiftMeas_unique hL one_pos (isMeasurableAnisoElliptic_one L)
     (by simp) fun e he => ?_).symm
-  rw [h1AnisoBilin_embH1_eq_neg_div hL one_pos (fun _ _ => contDiff_const) isAnisoElliptic_one
-    hv he, neg_eq_zero]
+  refine (h1AnisoBilin_embH1_eq_neg_div (A := fun _ => 1) hL one_pos (fun _ _ => contDiff_const)
+    isAnisoElliptic_one hv he).trans ?_
+  rw [neg_eq_zero]
   refine setIntegral_eq_zero_of_forall_eq_zero fun x hx => ?_
   have hdiv : divAnisoOpR (fun _ : R3 => (1 : Matrix (Fin 3) (Fin 3) ℝ)) v x =
       ∑ i : Fin 3, fderiv ℝ (fun z => gradVec v z i) x (EuclideanSpace.single i 1) := by
@@ -518,7 +519,7 @@ private lemma matToTensor_memLp {L M : ℝ} {H : AnisoMatR 3} (hH : IsBddSymmPer
     by_cases hx : x ∈ boxSetND b3 L
     · rw [Set.indicator_of_mem hx]
     · rw [Set.indicator_of_notMem hx]; simp [matToTensor, hsupp x hx]
-  rw [hind, memLp_indicator_iff_restrict (measurableSet_boxSetND b3 L)]
+  rw [hind, memLp_indicator_iff_restrict (measurableSet_boxSetND b3 L).nullMeasurableSet]
   refine MemLp.of_bound
     (Complex.continuous_ofReal.comp_aestronglyMeasurable (hH.1 (idx 0) (idx 1))) M ?_
   filter_upwards [hH.2] with x hx
@@ -587,9 +588,10 @@ theorem nonlinear_aniso_dtn_solenoidal_recon_3D_H1 {L M : ℝ} (hL : 0 < L)
     rw [hb2, real_inner_smul_left] at h
     exact (mul_eq_zero.mp h).resolve_left (inv_ne_zero (norm_ne_zero_iff.mpr hξ))
   obtain ⟨-, -, h1, h2⟩ := cgoHarmWave_smooth_and_harmonic (norm_probeOrthDir b r) horth
-  rw [(hasDerivAt_dtnPairingC_one_harmonic hL hM hH (contDiff_cgoHarmWave _ 2)
-    (contDiff_cgoHarmWave _ 2) (fun x _ => h1 x) (fun x _ => h2 x)).deriv]
-  rfl
+  exact congrArg _ (hasDerivAt_dtnPairingC_one_harmonic hL hM hH
+    (u₁ := cgoHarmWave1 ξ (probeOrthDir b r)) (u₂ := cgoHarmWave2 ξ (probeOrthDir b r))
+    (contDiff_cgoHarmWave _ 2) (contDiff_cgoHarmWave _ 2) (fun x _ => h1 x)
+    (fun x _ => h2 x)).deriv
 
 end Bridge
 
@@ -645,11 +647,10 @@ theorem bdryCofactorMat_eq_iff_metric {M N : Matrix (Fin 3) (Fin 3) ℝ} (hM : M
   rw [hadj hMd, hadj hNd, bdryCofactorMat_eq_adjugate hM, bdryCofactorMat_eq_adjugate hN]
   constructor
   · intro h
-    have h00 := congrFun (congrFun h 0) 0
-    have h01 := congrFun (congrFun h 0) 1
-    have h11 := congrFun (congrFun h 1) 1
-    simp at h00 h01 h11
-    exact ⟨h11, h01, h00⟩
+    have h00 : M.adjugate 1 1 = N.adjugate 1 1 := congrFun (congrFun h 0) 0
+    have h01 : -M.adjugate 0 1 = -N.adjugate 0 1 := congrFun (congrFun h 0) 1
+    have h11 : M.adjugate 0 0 = N.adjugate 0 0 := congrFun (congrFun h 1) 1
+    exact ⟨h11, neg_inj.mp h01, h00⟩
   · rintro ⟨h0, h1, h2⟩
     rw [h0, h1, h2]
 
@@ -1510,14 +1511,17 @@ private lemma bdryProbeEnergy_congr {L c C : ℝ} (hL : 0 < L) (hc : 0 < c)
     (contDiff_roughWkbSinBdry L (L / 2) x₀ ξ s).of_le (by norm_num)
   exact congrArg₂ (· + ·) (h _ _ hc2 hc2) (h _ _ hs2 hs2)
 
+private lemma two_le_smooth : (2 : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) :=
+  WithTop.coe_le_coe.mpr (le_top : (2 : ℕ∞) ≤ ⊤)
+
 /-- The weak DtN map is unchanged by a boundary shear. -/
 theorem hasEqualWeakH1AnisoDtN_shearPush {L c C : ℝ} (hL : 0 < L) (hc : 0 < c) {p b : R3}
     {Φ Ψ : R3 → R3} (hS : IsBdryShear L p b Φ Ψ) {A : AnisoMatR 3}
     (hA : ∀ i j : Fin 3, Continuous (fun x => A x i j)) (hE : IsAnisoElliptic c C A)
     (hE' : IsAnisoElliptic c C (shearPush Φ Ψ A)) :
     HasEqualWeakH1AnisoDtN hL hc (continuous_shearPush hS hA) hA hE' hE := by
-  refine hasEqualWeakH1AnisoDtN_pushforward hL hc hA hE (hS.smooth.of_le (by exact_mod_cast le_top))
-    (hS.smooth_inv.of_le (by exact_mod_cast le_top)) ?_ (fun x _ y _ h => ?_)
+  refine hasEqualWeakH1AnisoDtN_pushforward hL hc hA hE (hS.smooth.of_le two_le_smooth)
+    (hS.smooth_inv.of_le two_le_smooth) ?_ (fun x _ y _ h => ?_)
     (fun x _ => hS.left_inv x) (fun x _ => hS.right_inv x) (fun x _ => (hS.det_pos x).ne')
     hS.fix_bdry (fun j y hy => ?_) rfl (continuous_shearPush hS hA) hE'
   · ext y
@@ -1550,8 +1554,12 @@ theorem gauge_free_aniso_bdry_cofactor_recon_3D_H1 {L c C α : ℝ} (hL : 0 < L)
   obtain ⟨Φ, Ψ, hS⟩ := exists_isBdryShear hL hx0 hx1 hb2
   obtain ⟨c', C', hc', hE1, hE2⟩ := exists_isAnisoElliptic_shearPush hS hc hE
   obtain ⟨hm0, hm1⟩ := shearPush_mixed hS hb2 A
-  have h02 : shearPush Φ Ψ A p 0 2 = 0 := by rw [hm0]; simp [hb]; field_simp; ring
-  have h12 : shearPush Φ Ψ A p 1 2 = 0 := by rw [hm1]; simp [hb]; field_simp; ring
+  have h02 : shearPush Φ Ψ A p 0 2 = 0 := by
+    have h : b 0 = -(A p 0 2 / A p 2 2) := by simp [hb]
+    rw [hm0, h]; change A p 0 2 + _ * A p 2 2 = 0; field_simp; ring
+  have h12 : shearPush Φ Ψ A p 1 2 = 0 := by
+    have h : b 1 = -(A p 1 2 / A p 2 2) := by simp [hb]
+    rw [hm1, h]; change A p 1 2 + _ * A p 2 2 = 0; field_simp; ring
   have hlim := tendsto_bdryProbeEnergy_of_mixed_zero hL hc' hα0 hα1 (continuous_shearPush hS hA)
     hE2 hx0 hx1 (isHolderAtOnBox_shearPush hS hα0.le hα1 hhol) h02 h12 hξ
   have hq : bdryCofactorQuad (shearPush Φ Ψ A) p ξ = bdryCofactorQuad A p ξ := by
@@ -1591,8 +1599,8 @@ private lemma bdryCofactor2_eq_of_quad {A₁ A₂ : AnisoMatR 3} {p : R3}
   have h1 := h !₂[1, 0] (fun h => by simpa using congrArg (fun v : R2 => v 0) h)
   have h2 := h !₂[0, 1] (fun h => by simpa using congrArg (fun v : R2 => v 1) h)
   have h3 := h !₂[1, 1] (fun h => by simpa using congrArg (fun v : R2 => v 0) h)
-  simp only [bdryCofactorQuad, PiLp.toLp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-    one_pow, mul_one, mul_zero, zero_mul, add_zero, zero_add, ne_eq, OfNat.ofNat_ne_zero,
+  simp only [bdryCofactorQuad, Matrix.cons_val_zero, Matrix.cons_val_one,
+    one_pow, mul_one, mul_zero, add_zero, zero_add, ne_eq, OfNat.ofNat_ne_zero,
     not_false_eq_true, zero_pow] at h1 h2 h3
   have h4 : bdryCofactor2 A₁ p 0 1 = bdryCofactor2 A₂ p 0 1 := by linarith
   have hs : ∀ A : AnisoMatR 3, bdryCofactor2 A p 1 0 = bdryCofactor2 A p 0 1 := fun A => by
@@ -1682,8 +1690,9 @@ theorem gauge_orbit_bdry_value_nonuniqueness_3D_H1 {L c C : ℝ} (hL : 0 < L) (h
   have h1 := (shearPush_mixed hS hb2 A).1
   rw [h] at h1
   have h2 := elliptic_apply_two_pos hc hE (pt3 x₀ (-L / 2))
-  simp at h1
-  exact h2.ne' h1
+  have h3 : (!₂[1, 0, 0] : R3) 0 = 1 := by simp
+  rw [h3, one_mul] at h1
+  exact h2.ne' (by linarith)
 
 /-- A constant conductivity with nonzero mixed entries and tangential determinant `2`. -/
 def tiltedMat : Matrix (Fin 3) (Fin 3) ℝ := !![2, 0, 1; 0, 1, 1; 1, 1, 3]
