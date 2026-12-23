@@ -104,3 +104,27 @@ info: 'MathlibExt.Analysis.Scattering.CaroRogersLatticeSampling3D.crX_half_mul_l
 -/
 #guard_msgs in
 #print axioms crX_half_mul_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersLatticeSampling3D.crCutoff_mul_crCutoff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms crCutoff_mul_crCutoff
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersLatticeSampling3D.crZetaOp_vanish_of_vanish' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms crZetaOp_vanish_of_vanish
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersLatticeSampling3D.crPair_add_crQForm_eq_of_cutoff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms crPair_add_crQForm_eq_of_cutoff

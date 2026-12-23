@@ -36,7 +36,7 @@ set_option autoImplicit false
 
 namespace MathlibExt.Analysis.Scattering.CaroRogersLatticeSampling3D
 
-open MeasureTheory Real FourierTransform
+open MeasureTheory Real FourierTransform LineDeriv Laplacian ComplexConjugate
 open scoped SchwartzMap ENNReal RealInnerProductSpace
 
 open MathlibExt.Analysis.Scattering.CaroRogersLatticeSum3D
@@ -506,5 +506,105 @@ theorem crX_half_mul_le (ψ v w : 𝓢(R3, ℂ)) (hw : ∀ x, w x = ψ x * v x)
     _ ≤ Real.sqrt (crCutConst ψ A * crX ζ s (1 / 2) v ^ 2) := Real.sqrt_le_sqrt h2
     _ = Real.sqrt (crCutConst ψ A) * crX ζ s (1 / 2) v := by
         rw [Real.sqrt_mul hC, Real.sqrt_sq hv]
+
+/-! ## 7. R5a: smooth cutoffs and locality of the `ℝ³` pairing -/
+
+/-- A smooth radial cutoff `ψ ∈ 𝓢(ℝ³)`, equal to `1` on `closedBall 0 r` and `0` outside
+`ball 0 R` (Mathlib's `ContDiffBump`). -/
+def crCutoff {r R : ℝ} (hr : 0 < r) (hrR : r < R) : 𝓢(R3, ℂ) :=
+  let f : ContDiffBump (0 : R3) := ⟨r, R, hr, hrR⟩
+  HasCompactSupport.toSchwartzMap (f := fun x => ((f x : ℝ) : ℂ))
+    (f.hasCompactSupport.comp_left Complex.ofReal_zero)
+    (Complex.ofRealCLM.contDiff.comp f.contDiff)
+
+theorem crCutoff_apply {r R : ℝ} (hr : 0 < r) (hrR : r < R) (x : R3) :
+    crCutoff hr hrR x = (((⟨r, R, hr, hrR⟩ : ContDiffBump (0 : R3)) x : ℝ) : ℂ) := rfl
+
+theorem crCutoff_eq_one {r R : ℝ} (hr : 0 < r) (hrR : r < R) {x : R3} (hx : ‖x‖ ≤ r) :
+    crCutoff hr hrR x = 1 := by
+  rw [crCutoff_apply, ContDiffBump.one_of_mem_closedBall _ (by simpa using hx)]
+  simp
+
+theorem crCutoff_eq_zero {r R : ℝ} (hr : 0 < r) (hrR : r < R) {x : R3} (hx : R ≤ ‖x‖) :
+    crCutoff hr hrR x = 0 := by
+  rw [crCutoff_apply, ContDiffBump.zero_of_le_dist _ (by simpa using hx)]
+  simp
+
+/-- Two nested cutoffs: if `R₁ ≤ r₂` then `ψ₂ ψ₁ = ψ₁`. -/
+theorem crCutoff_mul_crCutoff {r₁ R₁ r₂ R₂ : ℝ} (hr₁ : 0 < r₁) (h₁ : r₁ < R₁) (hr₂ : 0 < r₂)
+    (h₂ : r₂ < R₂) (h : R₁ ≤ r₂) (x : R3) :
+    crCutoff hr₂ h₂ x * crCutoff hr₁ h₁ x = crCutoff hr₁ h₁ x := by
+  by_cases hx : ‖x‖ ≤ r₂
+  · rw [crCutoff_eq_one hr₂ h₂ hx, one_mul]
+  · rw [crCutoff_eq_zero hr₁ h₁ (by linarith [not_le.1 hx]), mul_zero]
+
+/-- A Schwartz function vanishing outside `closedBall 0 R` has its directional derivatives
+vanishing there too. -/
+theorem lineDeriv_vanish_of_vanish {R : ℝ} {u : 𝓢(R3, ℂ)} (hu : ∀ x : R3, R < ‖x‖ → u x = 0)
+    (m : R3) : ∀ x : R3, R < ‖x‖ → (∂_{m} u) x = 0 := by
+  intro x hx
+  have hev : (u : R3 → ℂ) =ᶠ[nhds x] fun _ => 0 := by
+    filter_upwards [(isOpen_lt continuous_const continuous_norm).mem_nhds hx] with y hy
+    exact hu y hy
+  rw [SchwartzMap.lineDerivOp_apply_eq_fderiv, hev.fderiv_eq]
+  simp
+
+theorem crZetaOp_vanish_of_vanish {R : ℝ} {u : 𝓢(R3, ℂ)} (hu : ∀ x : R3, R < ‖x‖ → u x = 0)
+    (ζ : Fin 3 → ℂ) : ∀ x : R3, R < ‖x‖ → crZetaOp ζ u x = 0 := by
+  intro x hx
+  have hΔ : (Δ u) x = 0 := by
+    rw [SchwartzMap.laplacian_eq_sum (EuclideanSpace.basisFun (Fin 3) ℝ) u]
+    simp only [sum_apply]
+    exact Finset.sum_eq_zero fun i _ =>
+      lineDeriv_vanish_of_vanish (lineDeriv_vanish_of_vanish hu _) _ x hx
+  simp only [crZetaOp, add_apply, neg_apply, hΔ, neg_zero, zero_add,
+    sum_apply, smul_apply]
+  exact Finset.sum_eq_zero fun j _ => by rw [lineDeriv_vanish_of_vanish hu _ x hx, smul_zero]
+
+/-- **Locality of the `ℝ³` pairing.** If `u` vanishes outside `closedBall 0 R`, `ψ = 1` on
+`ball 0 R'` with `R < R'`, and `w = ψ v`, then the pairing `⟨L_ζ u + q u, ·⟩` takes the same
+value at `v` and at `w`. -/
+theorem crPair_add_crQForm_eq_of_cutoff {R R' : ℝ} (hRR' : R < R') {u : 𝓢(R3, ℂ)}
+    (hu : ∀ x : R3, R < ‖x‖ → u x = 0) {ψ v w : 𝓢(R3, ℂ)} (hψ : ∀ x : R3, ‖x‖ < R' → ψ x = 1)
+    (hw : ∀ x, w x = ψ x * v x) (ζ : Fin 3 → ℂ) (a : R3 → Fin 3 → ℝ) :
+    crPair (crZetaOp ζ u) v + crQForm a u v = crPair (crZetaOp ζ u) w + crQForm a u w := by
+  have hvw : ∀ x : R3, ‖x‖ < R' → v x = w x := fun x hx => by rw [hw, hψ x hx, one_mul]
+  have hdvw : ∀ (j : Fin 3) (x : R3), ‖x‖ < R' → (∂_{ej j} v) x = (∂_{ej j} w) x := by
+    intro j x hx
+    have hev : (v : R3 → ℂ) =ᶠ[nhds x] (w : R3 → ℂ) := by
+      filter_upwards [(isOpen_lt continuous_norm continuous_const).mem_nhds hx] with y hy
+      exact hvw y hy
+    rw [SchwartzMap.lineDerivOp_apply_eq_fderiv, SchwartzMap.lineDerivOp_apply_eq_fderiv,
+      hev.fderiv_eq]
+  have hL := crZetaOp_vanish_of_vanish hu ζ
+  have hdu : ∀ (j : Fin 3) (x : R3), R < ‖x‖ → (∂_{ej j} u) x = 0 :=
+    fun j => lineDeriv_vanish_of_vanish hu _
+  -- pointwise: either `‖x‖ < R'` (where `v = w`, `∂v = ∂w`) or `‖x‖ > R` (where `u`, `∂u`, `L u`
+  -- vanish)
+  have hcase : ∀ x : R3, ‖x‖ < R' ∨ R < ‖x‖ := fun x => by
+    by_cases h : ‖x‖ < R'
+    · exact Or.inl h
+    · exact Or.inr (by linarith [not_lt.1 h])
+  have h1 : crPair (crZetaOp ζ u) v = crPair (crZetaOp ζ u) w := by
+    unfold crPair
+    congr 1; funext x
+    rcases hcase x with h | h
+    · rw [hvw x h]
+    · rw [hL x h, zero_mul, zero_mul]
+  have h2 : ∀ x, ((∑ j, a x j ^ 2 : ℝ) : ℂ) * u x * conj (v x) =
+      ((∑ j, a x j ^ 2 : ℝ) : ℂ) * u x * conj (w x) := fun x => by
+    rcases hcase x with h | h
+    · rw [hvw x h]
+    · rw [hu x h, mul_zero, zero_mul, zero_mul]
+  have h3 : ∀ (j : Fin 3) x, ((a x j : ℝ) : ℂ) * (∂_{ej j} u x * conj (v x) +
+        u x * conj (∂_{ej j} v x)) =
+      ((a x j : ℝ) : ℂ) * (∂_{ej j} u x * conj (w x) + u x * conj (∂_{ej j} w x)) := by
+    intro j x
+    rcases hcase x with h | h
+    · rw [hvw x h, hdvw j x h]
+    · rw [hu x h, hdu j x h]; simp
+  unfold crQForm
+  rw [h1]
+  simp_rw [h2, h3]
 
 end MathlibExt.Analysis.Scattering.CaroRogersLatticeSampling3D
