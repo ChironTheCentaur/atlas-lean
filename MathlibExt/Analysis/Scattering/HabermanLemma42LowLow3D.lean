@@ -897,4 +897,162 @@ theorem habPairTerm_le {τ : ℝ} (hτ : 0 < τ) {F G : HabFrame} (hFG : IsNegFr
           have := le_max_right (habLev τ i) (habLev τ i')
           linarith
 
+open Filter Topology
+
+/-! ### Truncating the low region in modulation -/
+
+/-- The low tail `{habMod ≤ λ_J}`, so that `habLow = E_0 ∪ … ∪ E_{J-1} ∪ habTail J`. -/
+def habTail (τ : ℝ) (F : HabFrame) (J : ℕ) : Set R3 := {ξ | habMod τ F (freq ξ) ≤ habLev τ J}
+
+theorem measurableSet_habTail (τ : ℝ) (F : HabFrame) (J : ℕ) : MeasurableSet (habTail τ F J) :=
+  measurableSet_le (continuous_habMod τ F).measurable measurable_const
+
+theorem habTail_zero (τ : ℝ) (F : HabFrame) : habTail τ F 0 = habLow τ F := by
+  ext ξ; simp [habTail, habLow, habLev]
+
+theorem habTail_antitone {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) : Antitone (habTail τ F) :=
+  fun _ _ hij _ h => le_trans h (habLev_antitone hτ hij)
+
+theorem habTail_subset_habLow {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (J : ℕ) :
+    habTail τ F J ⊆ habLow τ F := by
+  rw [← habTail_zero]; exact habTail_antitone hτ F (Nat.zero_le J)
+
+theorem indicator_habLow_eq (τ : ℝ) (F : HabFrame) (g : R3 → ℂ) (J : ℕ) :
+    (habLow τ F).indicator g = ∑ i ∈ Finset.range J, (habShell τ F (habLev τ i)).indicator g +
+      (habTail τ F J).indicator g := by
+  induction J with
+  | zero => simp [habTail_zero]
+  | succ J ih =>
+    rw [ih, Finset.sum_range_succ, add_assoc]
+    congr 1
+    ext ξ
+    simp only [Pi.add_apply, indicator_apply, habTail, habShell, mem_ofPred_eq, habLev_succ]
+    by_cases h1 : habMod τ F (freq ξ) ≤ habLev τ J / 2
+    · have h2 : ¬ (habLev τ J / 2 < habMod τ F (freq ξ) ∧ habMod τ F (freq ξ) ≤ habLev τ J) :=
+        fun h => absurd h.1 (not_lt.2 h1)
+      have h3 : habMod τ F (freq ξ) ≤ habLev τ J := by
+        have : 0 ≤ habMod τ F (freq ξ) := (abs_nonneg _).trans (le_max_left _ _)
+        linarith
+      simp [h1, h3]
+    · by_cases h3 : habMod τ F (freq ξ) ≤ habLev τ J
+      · have h2 : habLev τ J / 2 < habMod τ F (freq ξ) ∧ habMod τ F (freq ξ) ≤ habLev τ J :=
+          ⟨not_le.1 h1, h3⟩
+        simp [h1, h2]
+      · have h2 : ¬ (habLev τ J / 2 < habMod τ F (freq ξ) ∧ habMod τ F (freq ξ) ≤ habLev τ J) :=
+          fun h => h3 h.2
+        simp [h1, h3]
+
+theorem habLowPart_eq_sum (τ : ℝ) (F : HabFrame) (u : 𝓢(R3, ℂ)) (J : ℕ) :
+    habLowPart τ F (𝓕 u : 𝓢(R3, ℂ)) = ∑ i ∈ Finset.range J, habQ τ F (habLev τ i) u +
+      𝓕⁻ ((habTail τ F J).indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) := by
+  have hi : ∀ i ∈ Finset.range J,
+      Integrable ((habShell τ F (habLev τ i)).indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) := fun i _ =>
+    (𝓕 u : 𝓢(R3, ℂ)).integrable.indicator (measurableSet_habShell τ F _)
+  rw [habLowPart, indicator_habLow_eq τ F _ J,
+    fourierInv_add_of_integrable (integrable_finsetSum' _ hi)
+      ((𝓕 u : 𝓢(R3, ℂ)).integrable.indicator (measurableSet_habTail τ F J)),
+    fourierInv_finset_sum _ _ hi]
+  rfl
+
+theorem tendsto_habLev {τ : ℝ} : Tendsto (habLev τ) atTop (𝓝 0) := by
+  have : habLev τ = fun J : ℕ => τ / 8 * (1 / 2) ^ J := by
+    funext J; simp only [habLev, one_div, inv_pow]; field_simp
+  rw [this]
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num)
+    (by norm_num)).const_mul (τ / 8)
+
+/-- The tails shrink to the hyperplane `⟨ξ, e₁⟩ = 0`, so their `L²` mass goes to zero. -/
+theorem tendsto_habTail_two {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (H : 𝓢(R3, ℂ)) :
+    Tendsto (fun J => eLpNorm (𝓕⁻ ((habTail τ F J).indicator ⇑H)) 2 volume) atTop (𝓝 0) := by
+  set ν := volume.withDensity (fun ξ : R3 => ‖H ξ‖ₑ ^ 2)
+  have hsq : ∀ J, eLpNorm (𝓕⁻ ((habTail τ F J).indicator ⇑H)) 2 volume ^ 2 =
+      ν (habTail τ F J) := fun J => by
+    rw [eLpNorm_fourierInv_indicator_two_sq (measurableSet_habTail τ F J),
+      withDensity_apply _ (measurableSet_habTail τ F J)]
+  have hfin : ν univ ≠ ⊤ := by
+    rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
+    exact (lintegral_sq_lt_top H).ne
+  have h1 := tendsto_measure_iInter_atTop (μ := ν)
+    (fun J => (measurableSet_habTail τ F J).nullMeasurableSet) (habTail_antitone hτ F)
+    ⟨0, ne_top_of_le_ne_top hfin (measure_mono (subset_univ _))⟩
+  have h0 : ν (⋂ J, habTail τ F J) = 0 := by
+    refine withDensity_absolutelyContinuous _ _ (measure_mono_null ?_
+      (Measure.addHaar_submodule volume (LinearMap.ker (innerₛₗ ℝ F.e1)) ?_))
+    · intro ξ hξ
+      simp only [mem_iInter, habTail, mem_ofPred_eq] at hξ
+      simp only [SetLike.mem_coe, LinearMap.mem_ker, innerₛₗ_apply_apply]
+      have hb : ∀ J, |inner ℝ F.e1 (freq ξ)| ≤ habLev τ J := fun J =>
+        (le_max_left _ _).trans (hξ J)
+      have h0 : |inner ℝ F.e1 (freq ξ)| ≤ 0 := ge_of_tendsto' tendsto_habLev hb
+      rw [freq, inner_smul_right, abs_mul, abs_of_pos (by positivity)] at h0
+      have := abs_nonneg (inner ℝ F.e1 ξ)
+      have h2 : |inner ℝ F.e1 ξ| = 0 := by nlinarith [Real.pi_gt_three]
+      exact abs_eq_zero.1 h2
+    · intro htop
+      have hm : F.e1 ∈ LinearMap.ker (innerₛₗ ℝ F.e1) := htop ▸ Submodule.mem_top
+      have hn := F.norm_e1
+      rw [LinearMap.mem_ker, innerₛₗ_apply_apply, real_inner_self_eq_norm_sq, hn] at hm
+      norm_num at hm
+  rw [h0] at h1
+  have h2 : Tendsto (fun J => eLpNorm (𝓕⁻ ((habTail τ F J).indicator ⇑H)) 2 volume ^ 2)
+      atTop (𝓝 0) := by
+    simp_rw [hsq]; exact h1
+  have h3 := (ENNReal.continuous_rpow_const (y := (1 / 2 : ℝ))).tendsto 0 |>.comp h2
+  rw [ENNReal.zero_rpow_of_pos (by norm_num)] at h3
+  refine h3.congr fun J => ?_
+  simp only [Function.comp_apply]
+  rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+
+/-- A uniform `L⁶` bound for every low piece. -/
+def habK (τ : ℝ) (H : 𝓢(R3, ℂ)) : ℝ≥0∞ :=
+  1 + habLowConst ^ 2 * (ENNReal.ofReal (51 * τ ^ 2 + τ) * ∫⁻ ξ, ‖H ξ‖ₑ ^ 2)
+
+theorem habK_ne_top (τ : ℝ) (H : 𝓢(R3, ℂ)) : habK τ H ≠ ⊤ :=
+  ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top, ENNReal.mul_ne_top
+    (ENNReal.pow_ne_top habLowConst_ne_top)
+    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (lintegral_sq_lt_top H).ne)⟩
+
+theorem le_one_add_sq (x : ℝ≥0∞) : x ≤ 1 + x ^ 2 := by
+  rcases le_total x 1 with h | h
+  · exact h.trans le_self_add
+  · calc x = x * 1 := (mul_one x).symm
+      _ ≤ x * x := mul_le_mul' le_rfl h
+      _ = x ^ 2 := (sq x).symm
+      _ ≤ 1 + x ^ 2 := le_add_self
+
+theorem habPiece_facts {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {A : Set R3} (hA : MeasurableSet A)
+    (hAl : A ⊆ habLow τ F) (H : 𝓢(R3, ℂ)) :
+    AEStronglyMeasurable (𝓕⁻ (A.indicator ⇑H)) volume ∧
+      eLpNorm (𝓕⁻ (A.indicator ⇑H)) 6 volume ≤ habK τ H ∧
+      eLpNorm (𝓕⁻ (A.indicator ⇑H)) 2 volume ≠ ⊤ := by
+  refine ⟨(continuous_fourierInv_of_integrable (H.integrable.indicator hA)).aestronglyMeasurable,
+    ?_, ?_⟩
+  · refine (le_one_add_sq _).trans (add_le_add le_rfl ?_)
+    refine (eLpNorm_fourierInv_indicator_six_sq_le hτ F hA hAl H).trans ?_
+    gcongr
+    exact Measure.restrict_le_self
+  · have : eLpNorm (𝓕⁻ (A.indicator ⇑H)) 2 volume ^ 2 ≠ ⊤ := by
+      rw [eLpNorm_fourierInv_indicator_two_sq hA]
+      exact ne_top_of_le_ne_top (lintegral_sq_lt_top _).ne (setLIntegral_le_lintegral _ _)
+    exact fun h => this ((congrArg (· ^ 2) h).trans (ENNReal.top_pow two_ne_zero))
+
+theorem lintegral_mul_mul_le {f g h : R3 → ℂ} (hf : AEStronglyMeasurable f volume)
+    (hg : AEStronglyMeasurable g volume) (hh : AEStronglyMeasurable h volume) :
+    ∫⁻ x, ‖f x‖ₑ * (‖g x‖ₑ * ‖h x‖ₑ) ≤
+      eLpNorm f 3 volume * (eLpNorm g 6 volume * eLpNorm h 2 volume) := by
+  calc ∫⁻ x, ‖f x‖ₑ * (‖g x‖ₑ * ‖h x‖ₑ) = ∫⁻ x, ‖f x‖ₑ * ‖g x * h x‖ₑ := by simp_rw [eNorm_mul]
+    _ ≤ eLpNorm f 3 volume * eLpNorm (fun x => g x * h x) (3 / 2) volume :=
+        lintegral_mul_le_three hf (hg.mul hh)
+    _ ≤ _ := mul_le_mul' le_rfl (eLpNorm_mul_le_six_two hg hh)
+
+theorem integrable_mul_mul {f g h : R3 → ℂ} (hf : AEStronglyMeasurable f volume)
+    (hf3 : eLpNorm f 3 volume ≠ ⊤) (hg : AEStronglyMeasurable g volume)
+    (hg6 : eLpNorm g 6 volume ≠ ⊤) (hh : AEStronglyMeasurable h volume)
+    (hh2 : eLpNorm h 2 volume ≠ ⊤) : Integrable (fun x => f x * (g x * h x)) := by
+  refine ⟨hf.mul (hg.mul hh), ?_⟩
+  show ∫⁻ x, ‖f x * (g x * h x)‖ₑ < ⊤
+  simp_rw [eNorm_mul]
+  exact (lintegral_mul_mul_le hf hg hh).trans_lt
+    (ENNReal.mul_lt_top hf3.lt_top (ENNReal.mul_lt_top hg6.lt_top hh2.lt_top))
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
