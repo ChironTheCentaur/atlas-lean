@@ -6,6 +6,7 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.FibreSphericalHarmonicsRegular3D
+public import MathlibExt.Analysis.Scattering.FibreSphericalHarmonicsEigen3D
 
 /-!
 # Decay of the modes `X₊ u_k` (AH84 rung 5, piece H4b)
@@ -411,6 +412,243 @@ theorem dd_ex_fibreProj {u : Phase 3 → ℝ} (hu : ContDiff ℝ 1 u) {a : ℝ} 
     refine HasDerivAt.fun_sum fun b _ => ?_
     exact (hasDerivAt_sphCoef_line hu _ q.1 v ‖q.2‖).mul_const _
   exact h1.unique h2
+
+
+/-! ### The vertical eigen relation for modes -/
+
+lemma dd_sum {ι : Type*} (s : Finset ι) {f : ι → Phase 3 → ℝ} {q : Phase 3}
+    (hf : ∀ b ∈ s, DifferentiableAt ℝ (f b) q) (e : Phase 3) :
+    dd e (fun p => ∑ b ∈ s, f b p) q = ∑ b ∈ s, dd e (f b) q := by
+  unfold dd; rw [fderiv_fun_sum hf]; simp
+
+lemma differentiableAt_evalE_snd (Q : MvPolynomial (Fin 3) ℝ) (q : Phase 3) :
+    DifferentiableAt ℝ (fun p : Phase 3 => evalE Q p.2) q :=
+  ((contDiff_evalE (n := 1) Q).differentiable one_ne_zero _).comp q differentiableAt_snd
+
+lemma dd_evalE_snd (Q : MvPolynomial (Fin 3) ℝ) (k : Fin 3) (q : Phase 3) :
+    dd (eξ k) (fun p : Phase 3 => evalE Q p.2) q = evalE (pderiv k Q) q.2 := by
+  have hd : DifferentiableAt ℝ (evalE Q) q.2 :=
+    (contDiff_evalE (n := 1) Q).differentiable one_ne_zero _
+  have h1 : HasDerivAt (fun t : ℝ => evalE Q (q.2 + t • EuclideanSpace.single k 1))
+      (fderiv ℝ (evalE Q) q.2 (EuclideanSpace.single k 1)) 0 := by
+    have hl : HasDerivAt (fun t : ℝ => q.2 + t • (EuclideanSpace.single k 1 : Ed 3))
+        (EuclideanSpace.single k 1) 0 := by
+      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const
+        (EuclideanSpace.single k 1 : Ed 3)).const_add q.2
+    have : HasFDerivAt (evalE Q) (fderiv ℝ (evalE Q) q.2)
+        (q.2 + (0 : ℝ) • (EuclideanSpace.single k 1 : Ed 3)) := by simpa using hd.hasFDerivAt
+    exact this.comp_hasDerivAt (0 : ℝ) hl
+  have h2 := hasDerivAt_evalE_line Q q.2 (EuclideanSpace.single k 1)
+  have he := h1.unique h2
+  have hc : dd (eξ k) (fun p : Phase 3 => evalE Q p.2) q =
+      fderiv ℝ (evalE Q) q.2 (EuclideanSpace.single k 1) := by
+    have hh := (hd.hasFDerivAt.comp q hasFDerivAt_snd).fderiv
+    unfold dd
+    change fderiv ℝ (evalE Q ∘ Prod.snd) q (eξ k) = _
+    rw [hh]; simp [eξ]
+  rw [hc, he]; simp [PiLp.single_apply]
+
+/-- The `ξ`-derivative of the norm. -/
+lemma dd_eξ_norm {q : Phase 3} (hq : q.2 ≠ 0) (i : Fin 3) :
+    dd (eξ i) (fun p : Phase 3 => ‖p.2‖) q = q.2 i / ‖q.2‖ := by
+  have hn : DifferentiableAt ℝ (fun p : Phase 3 => ‖p.2‖) q :=
+    ((contDiffAt_norm (n := 1) ℝ hq).differentiableAt one_ne_zero).comp q differentiableAt_snd
+  have hsq : dd (eξ i) (fun p : Phase 3 => ‖p.2‖ * ‖p.2‖) q = 2 * q.2 i := by
+    have h := (hasFDerivAt_snd (p := q)).norm_sq
+    have : (fun p : Phase 3 => ‖p.2‖ * ‖p.2‖) = fun p => ‖p.2‖ ^ 2 := funext fun p => by ring
+    unfold dd; rw [this, h.fderiv]
+    simp [eξ, EuclideanSpace.inner_single_right]
+  rw [dd_mul' hn hn] at hsq
+  have h0 : ‖q.2‖ ≠ 0 := norm_ne_zero_iff.mpr hq
+  field_simp
+  linarith
+
+/-- **Radial functions have radial `ξ`-gradient.** -/
+lemma dd_eξ_radial {G : Ed 3 × ℝ → ℝ} {q : Phase 3} (hq : q.2 ≠ 0)
+    (hG : DifferentiableAt ℝ G (q.1, ‖q.2‖)) (i : Fin 3) :
+    dd (eξ i) (fun p : Phase 3 => G (p.1, ‖p.2‖)) q =
+      fderiv ℝ G (q.1, ‖q.2‖) (0, 1) / ‖q.2‖ * q.2 i := by
+  have hn : DifferentiableAt ℝ (fun p : Phase 3 => ‖p.2‖) q :=
+    ((contDiffAt_norm (n := 1) ℝ hq).differentiableAt one_ne_zero).comp q differentiableAt_snd
+  have hpair : HasFDerivAt (fun p : Phase 3 => (p.1, ‖p.2‖))
+      ((ContinuousLinearMap.fst ℝ (Ed 3) (Ed 3)).prod (fderiv ℝ (fun p : Phase 3 => ‖p.2‖) q)) q :=
+    hasFDerivAt_fst.prodMk hn.hasFDerivAt
+  have hc := (hG.hasFDerivAt.comp q hpair).fderiv
+  unfold dd
+  change fderiv ℝ (G ∘ fun p : Phase 3 => (p.1, ‖p.2‖)) q (eξ i) = _
+  rw [hc]
+  have hv : (((ContinuousLinearMap.fst ℝ (Ed 3) (Ed 3)).prod
+      (fderiv ℝ (fun p : Phase 3 => ‖p.2‖) q)) (eξ i) : Ed 3 × ℝ) =
+      (q.2 i / ‖q.2‖) • ((0 : Ed 3), (1 : ℝ)) := by
+    have := dd_eξ_norm hq i
+    unfold dd at this
+    ext
+    · simp [eξ]
+    · simpa [eξ] using this
+  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, hv, map_smul, smul_eq_mul]
+  ring
+
+/-- The polynomial `∇ᵥ Y` (Euler substituted): `|ξ|² ∂ᵢY − k Y ξᵢ`. -/
+def vgradPoly (k : ℕ) (Y : MvPolynomial (Fin 3) ℝ) (i : Fin 3) : MvPolynomial (Fin 3) ℝ :=
+  nsqPoly * pderiv i Y - C (k : ℝ) * Y * X i
+
+lemma sum_X_mul_vgradPoly {k : ℕ} {Y : MvPolynomial (Fin 3) ℝ} (hY : Y.IsHomogeneous k) :
+    ∑ i, X i * (nsqPoly * vgradPoly k Y i) = 0 := by
+  have hE := hY.sum_X_mul_pderiv
+  simp only [vgradPoly, nsqPoly, Fin.sum_univ_three] at hE ⊢
+  rw [nsmul_eq_mul, ← C_eq_natCast] at hE
+  linear_combination (X 0 ^ 2 + X 1 ^ 2 + X 2 ^ 2) ^ 2 * hE
+
+lemma sum_pderiv_vgradPoly {k : ℕ} {Y : MvPolynomial (Fin 3) ℝ} (hY : Y ∈ harmonicPoly k) :
+    ∑ i, pderiv i (nsqPoly * vgradPoly k Y i) = C (-((k : ℝ) * (k + 1))) * (nsqPoly * Y) := by
+  obtain ⟨hh, hl⟩ := mem_harmonicPoly.mp hY
+  have hE := hh.sum_X_mul_pderiv
+  simp only [Fin.sum_univ_three] at hE hl
+  rw [nsmul_eq_mul, ← C_eq_natCast] at hE
+  simp only [vgradPoly, nsqPoly, Fin.sum_univ_three, Derivation.leibniz, Derivation.leibniz_pow,
+    pderiv_X, pderiv_C, smul_eq_mul, map_sub, map_add, Pi.single_apply]
+  simp only [ite_true, Fin.reduceEq, ite_false, nsmul_eq_mul, Nat.cast_ofNat, mul_one, mul_zero,
+    add_zero, zero_add, pow_one, Nat.add_one_sub_one, map_neg, map_mul, map_add, map_one]
+  linear_combination (X 0 ^ 2 + X 1 ^ 2 + X 2 ^ 2) ^ 2 * hl +
+    (4 - C (k : ℝ)) * (X 0 ^ 2 + X 1 ^ 2 + X 2 ^ 2) * hE
+
+
+/-- The radial coefficient of a mode: `sphCoef Y u (x, r) r⁻ᵏ`. -/
+def radCoef (k : ℕ) (Y : MvPolynomial (Fin 3) ℝ) (u : Phase 3 → ℝ) (q : Ed 3 × ℝ) : ℝ :=
+  sphCoef Y u q * (q.2⁻¹) ^ k
+
+lemma fibreProj_eq_sum_radCoef (k : ℕ) {u : Phase 3 → ℝ} (hu : Continuous u) {p : Phase 3}
+    (hp : p.2 ≠ 0) :
+    fibreProj k u p = ∑ b, radCoef k (harmBasis k b) u (p.1, ‖p.2‖) *
+      evalE (harmBasis k b) p.2 := by
+  rw [fibreProj_eq_sum_sphCoef k hu hp]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  rw [evalE_smul_arg (mem_harmonicPoly.mp (harmBasis_mem k b)).1, radCoef]; ring
+
+lemma differentiableAt_radCoef (k : ℕ) {u : Phase 3 → ℝ} (hu : ContDiff ℝ 1 u)
+    (Y : MvPolynomial (Fin 3) ℝ) {q : Ed 3 × ℝ} (hq : q.2 ≠ 0) :
+    DifferentiableAt ℝ (radCoef k Y u) q := by
+  have h1 := ((contDiff_sphCoef hu Y).differentiable one_ne_zero) q
+  have h2 : DifferentiableAt ℝ (fun q : Ed 3 × ℝ => (q.2⁻¹) ^ k) q :=
+    (differentiableAt_snd.inv hq).pow k
+  exact h1.mul h2
+
+lemma differentiableAt_radCoef_comp (k : ℕ) {u : Phase 3 → ℝ} (hu : ContDiff ℝ 1 u)
+    (Y : MvPolynomial (Fin 3) ℝ) {p : Phase 3} (hp : p.2 ≠ 0) :
+    DifferentiableAt ℝ (fun q : Phase 3 => radCoef k Y u (q.1, ‖q.2‖)) p := by
+  have hn : DifferentiableAt ℝ (fun q : Phase 3 => ‖q.2‖) p :=
+    ((contDiffAt_norm (n := 1) ℝ hp).differentiableAt one_ne_zero).comp p differentiableAt_snd
+  exact DifferentiableAt.comp (g := radCoef k Y u) (f := fun q : Phase 3 => (q.1, ‖q.2‖)) p
+    (differentiableAt_radCoef k hu Y (q := (p.1, ‖p.2‖)) (norm_ne_zero_iff.mpr hp))
+    (differentiableAt_fst.prodMk hn)
+
+lemma fibreProj_eventuallyEq (k : ℕ) {u : Phase 3 → ℝ} (hu : Continuous u) {p : Phase 3}
+    (hp : p.2 ≠ 0) :
+    fibreProj k u =ᶠ[𝓝 p] fun q => ∑ b, radCoef k (harmBasis k b) u (q.1, ‖q.2‖) *
+      evalE (harmBasis k b) q.2 := by
+  filter_upwards [(isOpen_ne.preimage continuous_snd).mem_nhds hp] with q hq
+  exact fibreProj_eq_sum_radCoef k hu hq
+
+lemma evalE_vgradPoly {k : ℕ} {Y : MvPolynomial (Fin 3) ℝ} (hY : Y.IsHomogeneous k) (i : Fin 3)
+    (ξ : Ed 3) :
+    evalE (vgradPoly k Y i) ξ =
+      nsq ξ * evalE (pderiv i Y) ξ - (∑ j, ξ j * evalE (pderiv j Y) ξ) * ξ i := by
+  rw [sum_mul_evalE_pderiv hY]
+  simp [vgradPoly, evalE, nsqPoly, nsq, Fin.sum_univ_three]
+
+/-- **`∇ᵥ` of a mode.** Off `ξ = 0`, `vgrad v_k = Σ_b c_b(x, |ξ|) |ξ|⁻ᵏ (∇ᵥ Y_b)(ξ)`. -/
+theorem vgrad_fibreProj (k : ℕ) {u : Phase 3 → ℝ} (hu : ContDiff ℝ 1 u) {p : Phase 3}
+    (hp : p.2 ≠ 0) (i : Fin 3) :
+    vgrad (fibreProj k u) p i = ∑ b, radCoef k (harmBasis k b) u (p.1, ‖p.2‖) *
+      evalE (vgradPoly k (harmBasis k b) i) p.2 := by
+  set G : _ → Ed 3 × ℝ → ℝ := fun b => radCoef k (harmBasis k b) u
+  set D : _ → ℝ := fun b => fderiv ℝ (G b) (p.1, ‖p.2‖) (0, 1) / ‖p.2‖
+  have hdd : ∀ j, dd (eξ j) (fibreProj k u) p = ∑ b, (D b * p.2 j * evalE (harmBasis k b) p.2 +
+      G b (p.1, ‖p.2‖) * evalE (pderiv j (harmBasis k b)) p.2) := by
+    intro j
+    have he := fibreProj_eventuallyEq k hu.continuous hp
+    unfold dd; rw [he.fderiv_eq]; change dd (eξ j) _ p = _
+    rw [dd_sum (f := fun b q => radCoef k (harmBasis k b) u (q.1, ‖q.2‖) *
+      evalE (harmBasis k b) q.2) _ fun b _ => (differentiableAt_radCoef_comp k hu _ hp).mul
+      (differentiableAt_evalE_snd _ p)]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [dd_mul' (differentiableAt_radCoef_comp k hu _ hp) (differentiableAt_evalE_snd _ p),
+      dd_evalE_snd, dd_eξ_radial hp (differentiableAt_radCoef k hu _ (q := (p.1, ‖p.2‖))
+        (norm_ne_zero_iff.mpr hp))]
+  simp only [vgrad, hdd]
+  rw [Finset.mul_sum]
+  simp_rw [Finset.mul_sum]
+  rw [Finset.sum_comm, Finset.sum_mul, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  rw [evalE_vgradPoly (mem_harmonicPoly.mp (harmBasis_mem k b)).1]
+  have hE := sum_mul_evalE_pderiv (mem_harmonicPoly.mp (harmBasis_mem k b)).1 p.2
+  simp only [nsq, Fin.sum_univ_three] at hE ⊢
+  ring
+
+
+lemma projM_vgrad (f : Phase 3 → ℝ) (q : Phase 3) (k : Fin 3) :
+    projM q.2 (vgrad f q) k = nsq q.2 * vgrad f q k := by
+  simp only [projM, vgrad, nsq, Fin.sum_univ_three]; ring
+
+lemma fibreProj_annulus {u : Phase 3 → ℝ} {a : ℝ} (hz : ∀ x ξ, ‖ξ‖ < a → u (x, ξ) = 0) (k : ℕ) :
+    ∀ x ξ, ‖ξ‖ < a → fibreProj k u (x, ξ) = 0 := fun x ξ hξ =>
+  fibreProj_eq_zero_of_sphere k fun s hs => hz _ _ (by
+    rw [norm_smul, mem_sphere_zero_iff_norm.mp hs, Real.norm_of_nonneg (norm_nonneg _),
+      mul_one]; exact hξ)
+
+/-- **Vertical eigen relation for modes.** `divᵥ ∇ᵥ v_k = −k(k+1) |ξ|² v_k` for
+`v_k = fibreProj k u`, `u ∈ C¹` vanishing for `‖ξ‖ < a`. -/
+theorem divV_vgrad_fibreProj {u : Phase 3 → ℝ} (hu : ContDiff ℝ 1 u) {a : ℝ} (ha : 0 < a)
+    (hz : ∀ x ξ, ‖ξ‖ < a → u (x, ξ) = 0) (k : ℕ) (p : Phase 3) :
+    divV (vgrad (fibreProj k u)) p = -((k : ℝ) * (k + 1)) * nsq p.2 * fibreProj k u p := by
+  have hkz := fibreProj_annulus hz k
+  have hfun : ∀ j, (fun q : Phase 3 => projM q.2 (vgrad (fibreProj k u) q) j) =
+      fun q => nsq q.2 * vgrad (fibreProj k u) q j := fun j => funext fun q => projM_vgrad _ q j
+  simp only [divV, hfun]
+  by_cases hpa : ‖p.2‖ < a
+  · have hF : ∀ j, ∀ x ξ, ‖ξ‖ < a → nsq ξ * vgrad (fibreProj k u) (x, ξ) j = 0 := by
+      intro j x ξ hξ
+      simp [vgrad, dd_eq_zero_of_annulus hkz _ (p := (x, ξ)) hξ]
+    rw [Finset.sum_eq_zero fun j _ => dd_eq_zero_of_annulus (hF j) _ hpa,
+      hkz p.1 p.2 hpa]
+    ring
+  have hp : p.2 ≠ 0 := by
+    intro h; rw [h, norm_zero] at hpa; exact hpa ha
+  set Y : _ → MvPolynomial (Fin 3) ℝ := fun b => harmBasis k b
+  set G : _ → Ed 3 × ℝ → ℝ := fun b => radCoef k (Y b) u
+  set D : _ → ℝ := fun b => fderiv ℝ (G b) (p.1, ‖p.2‖) (0, 1) / ‖p.2‖
+  have hev : ∀ j, (fun q : Phase 3 => nsq q.2 * vgrad (fibreProj k u) q j) =ᶠ[𝓝 p]
+      fun q => ∑ b, G b (q.1, ‖q.2‖) * evalE (nsqPoly * vgradPoly k (Y b) j) q.2 := by
+    intro j
+    filter_upwards [(isOpen_ne.preimage continuous_snd).mem_nhds hp] with q hq
+    rw [vgrad_fibreProj k hu hq, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [evalE_mul, evalE_nsqPoly, ← nsq_eq_norm_sq]; ring
+  have hdd : ∀ j, dd (eξ j) (fun q : Phase 3 => nsq q.2 * vgrad (fibreProj k u) q j) p =
+      ∑ b, (D b * p.2 j * evalE (nsqPoly * vgradPoly k (Y b) j) p.2 +
+        G b (p.1, ‖p.2‖) * evalE (pderiv j (nsqPoly * vgradPoly k (Y b) j)) p.2) := by
+    intro j
+    unfold dd; rw [(hev j).fderiv_eq]; change dd (eξ j) _ p = _
+    rw [dd_sum (f := fun b q => G b (q.1, ‖q.2‖) * evalE (nsqPoly * vgradPoly k (Y b) j) q.2) _
+      fun b _ => (differentiableAt_radCoef_comp k hu _ hp).mul (differentiableAt_evalE_snd _ p)]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [dd_mul' (differentiableAt_radCoef_comp k hu _ hp) (differentiableAt_evalE_snd _ p),
+      dd_evalE_snd, dd_eξ_radial hp (differentiableAt_radCoef k hu _ (q := (p.1, ‖p.2‖))
+        (norm_ne_zero_iff.mpr hp))]
+  simp only [hdd]
+  rw [Finset.sum_comm, fibreProj_eq_sum_radCoef k hu.continuous hp, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  have hb := harmBasis_mem k b
+  have h1 := congrArg (fun P => evalE P p.2) (sum_X_mul_vgradPoly (mem_harmonicPoly.mp hb).1)
+  have h2 := congrArg (fun P => evalE P p.2) (sum_pderiv_vgradPoly hb)
+  simp only [evalE_sum, evalE_mul, evalE_X] at h1 h2
+  have h1' : ∑ j, p.2 j * evalE (nsqPoly * vgradPoly k (Y b) j) p.2 = 0 := by
+    simpa [evalE_mul, evalE] using h1
+  rw [Finset.sum_add_distrib, ← Finset.mul_sum]
+  simp_rw [mul_assoc (D b), ← Finset.mul_sum]
+  rw [h1', h2, evalE_nsqPoly, ← nsq_eq_norm_sq]
+  simp [evalE, G, Y]
+  ring
 
 end
 
