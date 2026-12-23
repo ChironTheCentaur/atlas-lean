@@ -270,3 +270,62 @@ example : ¬ ∃ E, HasDerivAt (kelvinOddDeriv 1 (fun t => t - 1) (fun _ => 1)) 
     Filter.Eventually.of_forall fun t => (hasDerivAt_id' t).sub_const 1
   rw [kelvinOddDeriv_hasDerivAt_iff one_pos hf' (hasDerivAt_const 1 (1 : ℝ)) (by norm_num)]
   norm_num
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.norm_sphProj_sub' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms norm_sphProj_sub
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.d2_sphProj' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms d2_sphProj
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.d2_comp_sphProj_eq_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms d2_comp_sphProj_eq_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.laplacian_of_vanish_on_sphere' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms laplacian_of_vanish_on_sphere
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.laplacian_eq_radial_of_vanish_on_sphere' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms laplacian_eq_radial_of_vanish_on_sphere
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.kelvinOdd_secondOrder_of_pde' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms kelvinOdd_secondOrder_of_pde
+
+/-- Non-vacuity of the 3D link: `u(y) = ‖y‖² - 1` is smooth and vanishes on the unit sphere. -/
+example : (1 : ℝ) ^ 2 * Laplacian.laplacian (fun y : R3 => (‖y‖ ^ 2 - 1 : ℝ))
+      (EuclideanSpace.single 0 1) =
+    fderiv ℝ (fderiv ℝ (fun y : R3 => (‖y‖ ^ 2 - 1 : ℝ))) (EuclideanSpace.single 0 1)
+        (EuclideanSpace.single 0 1 - 0) (EuclideanSpace.single 0 1 - 0) +
+      2 * fderiv ℝ (fun y : R3 => (‖y‖ ^ 2 - 1 : ℝ)) (EuclideanSpace.single 0 1)
+        (EuclideanSpace.single 0 1 - 0) := by
+  refine laplacian_of_vanish_on_sphere one_pos (by simp) ?_ ?_
+  · exact (contDiff_norm_sq ℝ).contDiffAt.sub contDiffAt_const
+  · intro y hy; rw [sub_zero] at hy; simp only [hy]; norm_num

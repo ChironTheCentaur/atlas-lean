@@ -55,14 +55,19 @@ Isakov reflection).
    `kelvinOddProfile_hasDerivAt_near` identifying the derivative), i.e. iff the radial part of
    the 3D Laplacian vanishes on the sphere; for a solution of `Δu = q u` with `u = 0` on the
    sphere this is the PDE itself, as in the flat case. Stated along rays (radial profiles).
+5. **3D link.** If `u` is `C²` at a point `x` of the sphere and vanishes on the sphere, then
+   `R² Δu(x) = D²u(x)(w, w) + 2 Du(x) w` with `w = x - x₀` (`laplacian_of_vanish_on_sphere`,
+   via the radial projection onto the sphere), i.e. `Δu = f'' + (2/R) f'` for the ray profile
+   (`laplacian_eq_radial_of_vanish_on_sphere`). Hence `Δu = q u` alone gives second-order
+   gluing of the odd Kelvin reflection along every ray (`kelvinOdd_secondOrder_of_pde`).
 
 ## Honest scope
 
 Proved: Kelvin map algebra (involution, fixes exactly the sphere, swaps inside/outside, distance
 identity), the three corrections above, exact pointwise Laplacian covariance for any `u` that is
 `C²` at `K x` (`x ≠ x₀`, any `R`). NOT proved: full `C²` gluing of the reflected function in `ℝ³`
-(only radial `C¹`, and the radial second-order condition, along rays; the step from `Δu = 0` on
-the sphere to the radial condition, and the tangential/mixed derivatives, are not done), the
+(proved along each ray to second order, from the PDE; the tangential and mixed second
+derivatives of the glued function, hence joint `C²` in `ℝ³`, are not done), the
 limiting-Carleman-weight property of the bipolar weight, a Carleman estimate or uniqueness
 theorem for mixed flat/spherical partial data, and the non-stationary phase setup. Mathlib-only;
 no dependency on the AH70 files.
@@ -885,5 +890,185 @@ theorem brief_kelvin_covariance_false :
   have hn : ‖x - 0‖ = 2 := by simp [x]
   rw [hn] at h1
   norm_num at h1
+
+/-! ## Section 5 — The 3D link: vanishing on the sphere and the radial gluing condition -/
+
+/-- Radial projection onto the sphere `‖y - x₀‖ = R`. -/
+noncomputable def sphProj (x₀ : R3) (R : ℝ) (y : R3) : R3 := x₀ + (R * kAmp x₀ y) • (y - x₀)
+
+lemma contDiffAt_sphProj {x₀ x : R3} (R : ℝ) (hx : x ≠ x₀) {n : WithTop ℕ∞} :
+    ContDiffAt ℝ n (sphProj x₀ R) x :=
+  contDiffAt_const.add
+    ((contDiffAt_const.mul (contDiffAt_kAmp hx)).smul (contDiffAt_id.sub contDiffAt_const))
+
+lemma norm_sphProj_sub {x₀ y : R3} {R : ℝ} (hR : 0 < R) (hy : y ≠ x₀) :
+    ‖sphProj x₀ R y - x₀‖ = R := by
+  have hn : 0 < ‖y - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hy)
+  rw [sphProj, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, kAmp,
+    abs_of_pos (by positivity)]
+  field_simp
+
+lemma sphProj_of_norm {x₀ x : R3} {R : ℝ} (hx : ‖x - x₀‖ = R) (hR : 0 < R) :
+    sphProj x₀ R x = x := by
+  rw [sphProj, kAmp, hx, mul_inv_cancel₀ hR.ne', one_smul, add_sub_cancel]
+
+/-- `DP(y) h = R ρ h - R ρ³ ⟨y - x₀, h⟩ (y - x₀)`. -/
+noncomputable def sphProjD (x₀ : R3) (R : ℝ) (y h : R3) : R3 :=
+  (R * kAmp x₀ y) • h - (R * kAmp x₀ y ^ 3 * ⟪y - x₀, h⟫) • (y - x₀)
+
+lemma fderiv_sphProj_apply {x₀ x : R3} (R : ℝ) (hx : x ≠ x₀) (h : R3) :
+    fderiv ℝ (sphProj x₀ R) x h = sphProjD x₀ R x h := by
+  have H : HasFDerivAt (fun y => x₀ + (R * kAmp x₀ y) • (y - x₀)) _ x :=
+    (((hasFDerivAt_kAmp hx).const_mul R).smul ((hasFDerivAt_id x).sub_const x₀)).const_add x₀
+  rw [show sphProj x₀ R = fun y => x₀ + (R * kAmp x₀ y) • (y - x₀) from rfl, H.fderiv]
+  simp [sphProjD]
+  simp only [inner_sub_right, real_inner_comm h]
+  module
+
+lemma d2_sphProj {x₀ x : R3} (R : ℝ) (hx : x ≠ x₀) (h : R3) :
+    d2 (sphProj x₀ R) x h =
+      (-2 * R * kAmp x₀ x ^ 3 * ⟪x - x₀, h⟫) • h +
+        (3 * R * kAmp x₀ x ^ 5 * ⟪x - x₀, h⟫ ^ 2 - R * kAmp x₀ x ^ 3 * ‖h‖ ^ 2) • (x - x₀) := by
+  have hopen : IsOpen {y : R3 | y ≠ x₀} := isOpen_ne
+  have hev : (fun y => fderiv ℝ (sphProj x₀ R) y h) =ᶠ[𝓝 x] fun y => sphProjD x₀ R y h := by
+    filter_upwards [hopen.mem_nhds hx] with y hy
+    exact fderiv_sphProj_apply R hy h
+  rw [d2, hev.fderiv_eq]
+  have hA := hasFDerivAt_kAmp hx
+  have H : HasFDerivAt (fun y => sphProjD x₀ R y h) _ x :=
+    ((hA.const_mul R).smul_const h).sub
+      ((((hA.pow 3).const_mul R).mul (hasFDerivAt_inner_sub x₀ x h)).smul
+        ((hasFDerivAt_id x).sub_const x₀))
+  rw [H.fderiv]
+  simp
+  simp only [inner_sub_right, real_inner_comm h]
+  module
+
+/-- A function vanishing on the sphere has zero second derivative after radial projection. -/
+lemma d2_comp_sphProj_eq_zero {x₀ x : R3} {R : ℝ} (hR : 0 < R) (hx : x ≠ x₀) {u : R3 → ℝ}
+    (h0 : ∀ y, ‖y - x₀‖ = R → u y = 0) (h : R3) :
+    d2 (fun y => u (sphProj x₀ R y)) x h = 0 := by
+  have hopen : IsOpen {y : R3 | y ≠ x₀} := isOpen_ne
+  have hz : ∀ y, y ≠ x₀ → (fun y => u (sphProj x₀ R y)) =ᶠ[𝓝 y] fun _ => (0 : ℝ) := by
+    intro y hy
+    filter_upwards [hopen.mem_nhds hy] with z hz
+    exact h0 _ (norm_sphProj_sub hR hz)
+  have hev : (fun y => fderiv ℝ (fun y => u (sphProj x₀ R y)) y h) =ᶠ[𝓝 x] fun _ => 0 := by
+    filter_upwards [hopen.mem_nhds hx] with y hy
+    rw [(hz y hy).fderiv_eq]; simp
+  rw [d2, hev.fderiv_eq]; simp
+
+/-- **Laplacian on the sphere of a function vanishing there.** If `u` is `C²` at a point `x` of
+the sphere `‖x - x₀‖ = R` and `u = 0` on the sphere, then with `w = x - x₀`,
+`R² Δu(x) = D²u(x)(w, w) + 2 Du(x) w`: the tangential second derivatives are fixed by the
+normal first derivative. -/
+theorem laplacian_of_vanish_on_sphere {x₀ x : R3} {R : ℝ} (hR : 0 < R) (hx : ‖x - x₀‖ = R)
+    {u : R3 → ℝ} (hu : ContDiffAt ℝ 2 u x) (h0 : ∀ y, ‖y - x₀‖ = R → u y = 0) :
+    R ^ 2 * Laplacian.laplacian u x =
+      fderiv ℝ (fderiv ℝ u) x (x - x₀) (x - x₀) + 2 * fderiv ℝ u x (x - x₀) := by
+  have hxne : x ≠ x₀ := by
+    intro h; rw [h, sub_self, norm_zero] at hx; exact hR.ne' hx.symm
+  have hR0 : R ≠ 0 := hR.ne'
+  set b := EuclideanSpace.basisFun (Fin 3) ℝ
+  have hPx : sphProj x₀ R x = x := sphProj_of_norm hx hR
+  have hu' : ContDiffAt ℝ 2 u (sphProj x₀ R x) := by rw [hPx]; exact hu
+  have hP : ContDiffAt ℝ 2 (sphProj x₀ R) x := contDiffAt_sphProj R hxne
+  have hk : kAmp x₀ x = R⁻¹ := by simp [kAmp, hx]
+  have hnorm : ∀ i, ‖b i‖ = 1 := fun i => b.orthonormal.1 i
+  have hterm : ∀ i, fderiv ℝ (fderiv ℝ u) x (sphProjD x₀ R x (b i)) (sphProjD x₀ R x (b i)) +
+      fderiv ℝ u x (d2 (sphProj x₀ R) x (b i)) = 0 := by
+    intro i
+    have := d2_comp_sphProj_eq_zero hR hxne h0 (b i)
+    rw [d2_comp hu' hP, fderiv_sphProj_apply R hxne, hPx] at this
+    exact this
+  have hD : ∀ i, sphProjD x₀ R x (b i) =
+      (1 : ℝ) • b i - (R⁻¹ ^ 2 * ⟪x - x₀, b i⟫) • (x - x₀) := by
+    intro i
+    rw [sphProjD, hk]
+    congr 2
+    · field_simp
+    · field_simp
+  have hexp : ∀ i, d2 (sphProj x₀ R) x (b i) =
+      ((-2 * R⁻¹ ^ 2) * ⟪x - x₀, b i⟫) • b i +
+        ((3 * R⁻¹ ^ 4) * ⟪x - x₀, b i⟫ ^ 2 - R⁻¹ ^ 2) • (x - x₀) := by
+    intro i
+    rw [d2_sphProj R hxne, hk, hnorm i]
+    congr 2
+    · field_simp
+    · field_simp
+  have hV : ∑ i, d2 (sphProj x₀ R) x (b i) = (-2 * R⁻¹ ^ 2) • (x - x₀) := by
+    rw [Finset.sum_congr rfl (fun i _ => hexp i), Finset.sum_add_distrib, ← Finset.sum_smul]
+    simp_rw [mul_smul]
+    rw [← Finset.smul_sum, ← Finset.smul_sum, sum_inner_smul_basis, Finset.sum_sub_distrib,
+      ← Finset.mul_sum, sum_inner_sq_basis]
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    have hc : 3 * R⁻¹ ^ 4 * R ^ 2 - ((3 : ℕ) : ℝ) * R⁻¹ ^ 2 = 0 := by
+      push_cast; field_simp; ring
+    rw [hx, hc, zero_smul, add_zero, smul_smul]
+  have hsum := Finset.sum_congr rfl (fun i (_ : i ∈ Finset.univ) => hterm i)
+  rw [Finset.sum_add_distrib, Finset.sum_const_zero] at hsum
+  simp only [hD] at hsum
+  rw [sum_bilin_kelvinD b (x - x₀) (fderiv ℝ (fderiv ℝ u) x), ← map_sum, hV, map_smul,
+    smul_eq_mul, hx] at hsum
+  rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ b]
+  simp only [iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
+  field_simp at hsum
+  linear_combination hsum
+
+lemma hasDerivAt_line (x₀ ν : R3) (t : ℝ) : HasDerivAt (fun s : ℝ => x₀ + s • ν) ν t := by
+  simpa using ((hasDerivAt_id t).smul_const ν).const_add x₀
+
+/-- **The 3D link (radial form).** For `u` vanishing on the sphere and `C²` at the point
+`x₀ + R ν` (`‖ν‖ = 1`), the Laplacian there equals the radial operator `f''(R) + (2/R) f'(R)`
+of the ray profile `f(t) = u(x₀ + t ν)`, whose derivative is `f'(t) = Du(x₀ + t ν) ν`. -/
+theorem laplacian_eq_radial_of_vanish_on_sphere {x₀ ν : R3} {R : ℝ} (hR : 0 < R) (hν : ‖ν‖ = 1)
+    {u : R3 → ℝ} (hu : ContDiffAt ℝ 2 u (x₀ + R • ν)) (h0 : ∀ y, ‖y - x₀‖ = R → u y = 0) :
+    (∀ᶠ t in 𝓝 R, HasDerivAt (fun t => u (x₀ + t • ν)) (fderiv ℝ u (x₀ + t • ν) ν) t) ∧
+      HasDerivAt (fun t => fderiv ℝ u (x₀ + t • ν) ν)
+        (fderiv ℝ (fderiv ℝ u) (x₀ + R • ν) ν ν) R ∧
+      Laplacian.laplacian u (x₀ + R • ν) =
+        fderiv ℝ (fderiv ℝ u) (x₀ + R • ν) ν ν + 2 * fderiv ℝ u (x₀ + R • ν) ν / R := by
+  have hc : ContinuousAt (fun s : ℝ => x₀ + s • ν) R := (hasDerivAt_line x₀ ν R).continuousAt
+  refine ⟨?_, ?_, ?_⟩
+  · filter_upwards [hc.eventually (eventually_differentiableAt hu)] with t ht
+    exact ht.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_line x₀ ν t)
+  · have hd : DifferentiableAt ℝ (fderiv ℝ u) (x₀ + R • ν) :=
+      (hu.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+    have H1 : HasDerivAt (fun t : ℝ => fderiv ℝ u (x₀ + t • ν))
+        (fderiv ℝ (fderiv ℝ u) (x₀ + R • ν) ν) R :=
+      hd.hasFDerivAt.comp_hasDerivAt (x := R) (hasDerivAt_line x₀ ν R)
+    have H2 := H1.clm_apply (hasDerivAt_const R ν)
+    simpa using H2
+  · have hx : ‖x₀ + R • ν - x₀‖ = R := by
+      rw [add_sub_cancel_left, norm_smul, hν, Real.norm_eq_abs, abs_of_pos hR, mul_one]
+    have := laplacian_of_vanish_on_sphere hR hx hu h0
+    rw [add_sub_cancel_left, map_smul, map_smul, map_smul, smul_eq_mul, smul_eq_mul,
+      smul_apply, smul_eq_mul] at this
+    have hR0 : R ≠ 0 := hR.ne'
+    calc Laplacian.laplacian u (x₀ + R • ν)
+        = R⁻¹ ^ 2 * (R ^ 2 * Laplacian.laplacian u (x₀ + R • ν)) := by field_simp
+      _ = _ := by rw [this]; field_simp
+
+/-- **Second-order gluing of the odd Kelvin reflection from the PDE.** Let `u` vanish on the
+sphere, be `C²` at `x₀ + R ν`, and satisfy `Δu = q u` there. Then along the ray, the derivative
+of the odd Kelvin-reflected profile is differentiable at the sphere (and it IS the derivative
+of the glued profile near the sphere). -/
+theorem kelvinOdd_secondOrder_of_pde {x₀ ν : R3} {R : ℝ} (hR : 0 < R) (hν : ‖ν‖ = 1)
+    {u q : R3 → ℝ} (hu : ContDiffAt ℝ 2 u (x₀ + R • ν)) (h0 : ∀ y, ‖y - x₀‖ = R → u y = 0)
+    (hpde : Laplacian.laplacian u (x₀ + R • ν) = q (x₀ + R • ν) * u (x₀ + R • ν)) :
+    (∀ᶠ t in 𝓝 R, HasDerivAt (kelvinOddProfile R fun t => u (x₀ + t • ν))
+        (kelvinOddDeriv R (fun t => u (x₀ + t • ν)) (fun t => fderiv ℝ u (x₀ + t • ν) ν) t) t) ∧
+      ∃ E, HasDerivAt
+        (kelvinOddDeriv R (fun t => u (x₀ + t • ν)) (fun t => fderiv ℝ u (x₀ + t • ν) ν)) E R := by
+  obtain ⟨hf', he, hΔ⟩ := laplacian_eq_radial_of_vanish_on_sphere hR hν hu h0
+  have hx : ‖x₀ + R • ν - x₀‖ = R := by
+    rw [add_sub_cancel_left, norm_smul, hν, Real.norm_eq_abs, abs_of_pos hR, mul_one]
+  have hf0 : (fun t => u (x₀ + t • ν)) R = 0 := h0 _ hx
+  refine ⟨kelvinOddProfile_hasDerivAt_near hR hf' hf0, ?_⟩
+  refine (kelvinOddDeriv_hasDerivAt_iff hR hf' he hf0).2 ?_
+  have hz : u (x₀ + R • ν) = 0 := hf0
+  rw [hz, mul_zero] at hpde
+  rw [hpde] at hΔ
+  linarith
 
 end MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D
