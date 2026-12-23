@@ -185,6 +185,38 @@ info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.brief_kelvi
 #guard_msgs in
 #print axioms brief_kelvin_covariance_false
 
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.log_center_kelvin_invariant_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms log_center_kelvin_invariant_iff
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.kelvinLinWeight_kelvin' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms kelvinLinWeight_kelvin
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.deriv_eq_zero_of_inv_sq_invariant' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms deriv_eq_zero_of_inv_sq_invariant
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.kelvinLinWeight_radial_deriv_eq_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms kelvinLinWeight_radial_deriv_eq_zero
+
 /-- Non-vacuity: the covariance applied to the concrete `u(z) = z₀²` at `x = (2, 0, 0)`. -/
 example :
     Laplacian.laplacian

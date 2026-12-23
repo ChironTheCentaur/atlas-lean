@@ -40,7 +40,14 @@ Isakov reflection).
    the pole at the sphere's centre, where the weight is antisymmetric, `φ ∘ K = 2 log R - φ`
    (`log_norm_kelvin_sub_center`), and the convexified KSU weight maps to a convexified KSU
    weight with linear coefficient `-σ - 2 α log R` (`ksuWeight_kelvin_center`).
-3. **Gluing.** The Kelvin-EVEN reflection `(R/t) f(R²/t)` glues `C¹` across the sphere iff the
+3. **Which weight reflects.** The centre-pole log weight is `K`-invariant only on the sphere
+   (`log_center_kelvin_invariant_iff`), so the flat-face reflection argument, which needs the
+   weight unchanged by the reflection, does not transfer to it. The weight that does is the
+   Kelvin transform of a linear weight, `⟨x - p, e⟩ / ‖x - p‖²` with pole `p` on the sphere and
+   `e` tangent there (Isakov 2007; Kenig–Salo 2013, §3.4): it is exactly `K`-invariant
+   (`kelvinLinWeight_kelvin`) and its radial derivative vanishes on the sphere
+   (`kelvinLinWeight_radial_deriv_eq_zero`).
+4. **Gluing.** The Kelvin-EVEN reflection `(R/t) f(R²/t)` glues `C¹` across the sphere iff the
    Robin condition `f'(R) = -f(R)/(2R)` holds (`kelvinEven_hasDerivAt_iff`), not the Neumann
    condition; the Kelvin-ODD reflection glues `C¹` under the Dirichlet condition alone
    (`kelvinOdd_hasDerivAt`). Stated along rays (radial profiles).
@@ -236,6 +243,61 @@ theorem not_exists_const_log_weight_moved_pole {x₀ xs : R3} {R : ℝ} (hR : R 
   have h3 : 0 < Real.log (1 + t) := Real.log_pos (by linarith)
   linarith
 
+
+/-! ## Section 2b — Which weight survives the spherical reflection
+
+With the pole at the centre the weight flips sign (`φ ∘ K = 2 log R - φ`), so it is invariant
+under `K` at no point off the sphere: a CGO growing like `e^{τφ}` reflects to one decaying like
+`e^{-τφ}`, and the flat-face reflection argument (which needs `φ ∘ S = φ`) does not transfer.
+The weight that does transfer is the Kelvin transform of a linear weight, as in Isakov (2007)
+and Kenig–Salo (2013, §3.4): `ψ(x) = ⟨x - p, e⟩ / ‖x - p‖²` with pole `p` ON the sphere and `e`
+tangent to the sphere at `p`. It is exactly `K`-invariant, and its radial derivative vanishes on
+the sphere. -/
+
+/-- The centre-pole log weight is `K`-invariant exactly on the sphere. -/
+theorem log_center_kelvin_invariant_iff {x₀ x : R3} {R : ℝ} (hR : 0 < R) (hx : x ≠ x₀) :
+    Real.log ‖kelvin x₀ R x - x₀‖ = Real.log ‖x - x₀‖ ↔ ‖x - x₀‖ = R := by
+  have ha : 0 < ‖x - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
+  rw [log_norm_kelvin_sub_center hR hx]
+  constructor
+  · intro h
+    have h2 : Real.log ‖x - x₀‖ = Real.log R := by linarith
+    exact Real.log_injOn_pos (Set.mem_Ioi.2 ha) (Set.mem_Ioi.2 hR) h2
+  · intro h; rw [h]; ring
+
+/-- The Kelvin transform of a linear weight: pole `p`, direction `e`. -/
+def kelvinLinWeight (p e x : R3) : ℝ := ⟪x - p, e⟫ / ‖x - p‖ ^ 2
+
+lemma kelvinLinWeight_aux {a c e : R3} {R : ℝ} (hR : 0 < R) (hc : ‖c‖ = R) (he : ⟪c, e⟫ = 0)
+    (ha : 0 < ‖a‖) (hac : 0 < ‖a - c‖) :
+    ⟪(R ^ 2 / ‖a‖ ^ 2) • a - c, e⟫ / ‖(R ^ 2 / ‖a‖ ^ 2) • a - c‖ ^ 2 =
+      ⟪a - c, e⟫ / ‖a - c‖ ^ 2 := by
+  have hnum : ⟪(R ^ 2 / ‖a‖ ^ 2) • a - c, e⟫ = R ^ 2 / ‖a‖ ^ 2 * ⟪a, e⟫ := by
+    rw [inner_sub_left, real_inner_smul_left, he, sub_zero]
+  have hden : ‖(R ^ 2 / ‖a‖ ^ 2) • a - c‖ ^ 2 = R ^ 2 / ‖a‖ ^ 2 * ‖a - c‖ ^ 2 := by
+    rw [@norm_sub_sq_real, norm_sub_sq_real (x := a) (y := c), norm_smul, real_inner_smul_left,
+      hc]
+    simp only [Real.norm_eq_abs]
+    rw [abs_of_nonneg (by positivity)]
+    field_simp
+    ring
+  rw [hnum, hden, inner_sub_left, he, sub_zero]
+  field_simp
+
+/-- **`K`-invariance of the Kelvin-linear weight** with pole on the sphere and tangent
+direction. -/
+theorem kelvinLinWeight_kelvin {x₀ p e x : R3} {R : ℝ} (hR : 0 < R) (hp : ‖p - x₀‖ = R)
+    (he : ⟪p - x₀, e⟫ = 0) (hx : x ≠ x₀) (hxp : x ≠ p) :
+    kelvinLinWeight p e (kelvin x₀ R x) = kelvinLinWeight p e x := by
+  have ha : 0 < ‖x - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
+  have hxp' : x - p = (x - x₀) - (p - x₀) := by abel
+  have hac : 0 < ‖(x - x₀) - (p - x₀)‖ := by
+    rw [← hxp']; exact norm_pos_iff.2 (sub_ne_zero.2 hxp)
+  have hK : kelvin x₀ R x - p = (R ^ 2 / ‖x - x₀‖ ^ 2) • (x - x₀) - (p - x₀) := by
+    simp only [kelvin]; abel
+  unfold kelvinLinWeight
+  rw [hK, kelvinLinWeight_aux hR hp he ha hac, hxp']
+
 /-! ## Section 3 — Radial reflection along rays: normal-derivative flip and gluing -/
 
 /-- `K` acts on the ray `x₀ + t ν` (`‖ν‖ = 1`, `t > 0`) as `t ↦ R² / t`. -/
@@ -331,6 +393,33 @@ theorem kelvinOdd_hasDerivAt {f : ℝ → ℝ} {d R : ℝ} (hR : 0 < R) (hf : Ha
   have := hleft.union hright
   rwa [Set.Iic_union_Ici, hasDerivWithinAt_univ] at this
 
+
+/-- A radial profile that is invariant under `t ↦ R²/t` has zero derivative at the sphere. -/
+theorem deriv_eq_zero_of_inv_sq_invariant {f : ℝ → ℝ} {d R : ℝ} (hR : 0 < R)
+    (hf : HasDerivAt f d R) (hinv : ∀ t, 0 < t → f (R ^ 2 / t) = f t) : d = 0 := by
+  have h1 := hasDerivAt_comp_inv_sq hR hf
+  have hev : (fun t => f (R ^ 2 / t)) =ᶠ[𝓝 R] f := by
+    filter_upwards [Ioi_mem_nhds (half_lt_self hR)] with t ht
+    exact hinv t (lt_trans (half_pos hR) ht)
+  have h2 := h1.congr_of_eventuallyEq hev.symm
+  have := h2.unique hf
+  linarith
+
+
+/-- **Neumann property of the invariant weight.** Along any ray from the centre that misses the
+pole, the radial derivative of the Kelvin-linear weight vanishes on the sphere. -/
+theorem kelvinLinWeight_radial_deriv_eq_zero {x₀ p e ν : R3} {R d : ℝ} (hR : 0 < R)
+    (hp : ‖p - x₀‖ = R) (he : ⟪p - x₀, e⟫ = 0) (hν : ‖ν‖ = 1)
+    (hray : ∀ t : ℝ, 0 < t → x₀ + t • ν ≠ p)
+    (hf : HasDerivAt (fun t => kelvinLinWeight p e (x₀ + t • ν)) d R) : d = 0 := by
+  refine deriv_eq_zero_of_inv_sq_invariant hR hf fun t ht => ?_
+  have hne : x₀ + t • ν ≠ x₀ := by
+    intro h
+    have : t • ν = 0 := by simpa using h
+    rcases smul_eq_zero.1 this with h1 | h1
+    · linarith
+    · simp [h1] at hν
+  rw [← kelvin_ray hν R ht, kelvinLinWeight_kelvin hR hp he hne (hray t ht)]
 
 /-! ## Section 4 — Exact Laplacian / Schrödinger covariance of the Kelvin transform -/
 
