@@ -24,3 +24,35 @@ example {M τ A : ℝ} (hM : 1 ≤ M) (hMτ : M ≤ τ) (hA : 0 ≤ A)
     (u v : 𝓢(EuclideanSpace ℝ (Fin 3), ℂ)) :
     ‖crQForm a u v‖ ≤ 9 * (A + A ^ 2) / Real.sqrt M * crY M τ (1 / 2) u * crY M τ (1 / 2) v :=
   norm_crQForm_le hM hMτ hA a ha haA u v
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersQFormBound3D.norm_crQForm_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms norm_crQForm_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersQFormBound3D.norm_lineDeriv_toL2_le_crY' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms norm_lineDeriv_toL2_le_crY
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersQFormBound3D.norm_toL2_le_beta_crY' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms norm_toL2_le_beta_crY
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersQFormBound3D.norm_freq_pow_four_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms norm_freq_pow_four_le
