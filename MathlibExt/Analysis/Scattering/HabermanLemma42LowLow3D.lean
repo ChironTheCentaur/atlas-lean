@@ -98,7 +98,7 @@ theorem integrable_prod_adjoint {T : Type*} [MeasurableSpace T] {ν : Measure T}
       hwm.comp (measurable_snd.add (hΦ.comp measurable_fst))
     (h1.mul h2.aestronglyMeasurable).mul h3.aestronglyMeasurable
   refine ⟨hm, ?_⟩
-  show ∫⁻ p : T × R3, ‖k p.1 * f p.2 * w (p.2 + Φ p.1)‖ₑ ∂(ν.prod volume) < ⊤
+  change ∫⁻ p : T × R3, ‖k p.1 * f p.2 * w (p.2 + Φ p.1)‖ₑ ∂(ν.prod volume) < ⊤
   rw [lintegral_prod _ hm.aemeasurable.eNorm]
   calc ∫⁻ t, ∫⁻ y, ‖k t * f y * w (y + Φ t)‖ₑ ∂volume ∂ν
       = ∫⁻ t, ‖k t‖ₑ * (∫⁻ y, ‖f y‖ₑ * ‖w (y + Φ t)‖ₑ) ∂ν := by
@@ -130,7 +130,7 @@ theorem integral_habTrans_mul {T : Type*} [MeasurableSpace T] {ν : Measure T} [
       have h3 : Measurable (fun p : T × R3 => w p.2) := hwm.comp measurable_snd
       (h1.mul h2.aestronglyMeasurable).mul h3.aestronglyMeasurable
     refine ⟨hm, ?_⟩
-    show ∫⁻ p : T × R3, ‖k p.1 * f (p.2 - Φ p.1) * w p.2‖ₑ ∂(ν.prod volume) < ⊤
+    change ∫⁻ p : T × R3, ‖k p.1 * f (p.2 - Φ p.1) * w p.2‖ₑ ∂(ν.prod volume) < ⊤
     rw [lintegral_prod _ hm.aemeasurable.eNorm]
     calc ∫⁻ t, ∫⁻ x, ‖k t * f (x - Φ t) * w x‖ₑ ∂volume ∂ν
         = ∫⁻ t, ‖k t‖ₑ * (∫⁻ x, ‖f (x - Φ t)‖ₑ * ‖w x‖ₑ) ∂ν := by
@@ -173,14 +173,16 @@ theorem integral_kernel_fourierInv {T : Type*} [MeasurableSpace T] {ν : Measure
         (𝐞 (inner ℝ p.2 y) : ℂ) * (𝐞 (inner ℝ p.2 (Φ p.1)) : ℂ)) := by
       have he : Continuous (fun r : ℝ => (𝐞 r : ℂ)) := by
         have := Real.continuous_fourierChar; fun_prop
-      have i1 : Measurable (fun p : T × R3 => inner ℝ p.2 y) := continuous_inner.measurable2 measurable_snd measurable_const
+      have i1 : Measurable (fun p : T × R3 => inner ℝ p.2 y) :=
+        continuous_inner.measurable2 measurable_snd measurable_const
       have i2 : Measurable (fun p : T × R3 => inner ℝ p.2 (Φ p.1)) :=
         continuous_inner.measurable2 measurable_snd (hΦ.comp measurable_fst)
       exact (he.measurable.comp i1).mul (he.measurable.comp i2)
     have h2 : AEStronglyMeasurable (fun p : T × R3 => k p.1 * γ p.2) (ν.prod volume) :=
       (hk.mul_prod hγ).aestronglyMeasurable
     have h3 : AEStronglyMeasurable (fun p : T × R3 =>
-        (𝐞 (inner ℝ p.2 y) : ℂ) * (𝐞 (inner ℝ p.2 (Φ p.1)) : ℂ) * (k p.1 * γ p.2)) (ν.prod volume) :=
+        (𝐞 (inner ℝ p.2 y) : ℂ) * (𝐞 (inner ℝ p.2 (Φ p.1)) : ℂ) * (k p.1 * γ p.2))
+          (ν.prod volume) :=
       h1.aestronglyMeasurable.mul h2
     exact h3.congr (Filter.Eventually.of_forall fun p => mul_assoc _ _ _)
   calc ∫ t, k t * 𝓕⁻ γ (y + Φ t) ∂ν
@@ -264,7 +266,8 @@ theorem eLpNorm_habLKer {ε : ℝ} (hε : 0 < ε) (j : Fin 3) :
   rw [e, one_mul]
 
 /-- The dyadic derivative kernel `λ⁻¹ ∂_j (K_λ - K_{λ/2})` (in multiplier form). -/
-def habDKer (lam : ℝ) (j : Fin 3) (x : R3) : ℂ := habLKer lam j x - (1 / 2 : ℂ) * habLKer (lam / 2) j x
+def habDKer (lam : ℝ) (j : Fin 3) (x : R3) : ℂ :=
+  habLKer lam j x - (1 / 2 : ℂ) * habLKer (lam / 2) j x
 
 /-- The product kernel `(t, s) ↦ k(t) h(s)` on `ℝ³ × ℝ`. -/
 def habOpKer (k : R3 → ℂ) (h : ℝ → ℂ) (p : R3 × ℝ) : ℂ := k p.1 * h p.2
@@ -295,7 +298,8 @@ theorem integral_habOpKer_mul (k : R3 → ℂ) (h : ℝ → ℂ) (ω ξ : R3) :
         congr 1; ext p; exact e p
     _ = _ := by
         refine (integral_prod_mul (μ := volume) (ν := volume)
-          (fun t => (𝐞 (inner ℝ t ξ) : ℂ) * k t) (fun s => h s * (𝐞 (s * inner ℝ ξ ω) : ℂ))).trans ?_
+          (fun t => (𝐞 (inner ℝ t ξ) : ℂ) * k t)
+            (fun s => h s * (𝐞 (s * inner ℝ ξ ω) : ℂ))).trans ?_
         rw [Real.fourierInv_eq]
         congr 1
 
@@ -305,8 +309,10 @@ theorem integral_habOpKer_mul (k : R3 → ℂ) (h : ℝ → ℂ) (ω ξ : R3) :
 def habLMul (ε : ℝ) (j : Fin 3) (ξ : R3) : ℂ :=
   (2 * π * Complex.I) * (inner ℝ (ε⁻¹ • ξ) (habE j) : ℝ) * habBump (ε⁻¹ • ξ)
 
-/-- The dyadic derivative multiplier `habLMul λ - ½ habLMul (λ/2)`, supported in `λ/2 ≤ |ξ| ≤ 2λ`. -/
-def habTMul (lam : ℝ) (j : Fin 3) (ξ : R3) : ℂ := habLMul lam j ξ - (1 / 2 : ℂ) * habLMul (lam / 2) j ξ
+/-- The dyadic derivative multiplier `habLMul λ - ½ habLMul (λ/2)`, supported in
+`λ/2 ≤ |ξ| ≤ 2λ`. -/
+def habTMul (lam : ℝ) (j : Fin 3) (ξ : R3) : ℂ :=
+  habLMul lam j ξ - (1 / 2 : ℂ) * habLMul (lam / 2) j ξ
 
 theorem fourierInv_const_mul (c : ℂ) (g : R3 → ℂ) (ξ : R3) :
     𝓕⁻ (fun x => c * g x) ξ = c * 𝓕⁻ g ξ := by
@@ -513,7 +519,8 @@ theorem habEta_mul_eq_sum {τ : ℝ} (hτ : 0 < τ) (ω : R3) (j : Fin 3) {γ : 
   by_cases h0 : γ ξ = 0
   · simp [h0]
   obtain ⟨hξ, hψ⟩ := hsupp ξ h0
-  simp_rw [fourierInv_habDKer (habLam_pos hτ _), fourierInv_habLKer_eq (habLam_pos hτ _), hψ, mul_one]
+  simp_rw [fourierInv_habDKer (habLam_pos hτ _), fourierInv_habLKer_eq (habLam_pos hτ _),
+      hψ, mul_one]
   have e1 : ∀ k, (habLam τ k : ℂ) * (habTMul (habLam τ k) j ξ * γ ξ) =
       (habEta j ξ * habBump ((habLam τ k)⁻¹ • ξ) - habEta j ξ * habBump ((habLam τ (k + 1))⁻¹ • ξ))
         * γ ξ := by
@@ -657,7 +664,8 @@ theorem habShellPair_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (m : ℕ) (j : 
       exact mul_le_mul' le_rfl hr
   set S := ∑' k, ENNReal.ofReal (habLam τ k) * eLpNorm (habT τ F k m j f) 3 volume * W
   have hD : C0 * eLpNorm f 3 volume * W ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.mul_ne_top hC0 hf3) hw
-  have hlim : Filter.Tendsto (fun N => S + ENNReal.ofReal (habLam τ N) * (C0 * eLpNorm f 3 volume * W))
+  have hlim : Filter.Tendsto
+      (fun N => S + ENNReal.ofReal (habLam τ N) * (C0 * eLpNorm f 3 volume * W))
       Filter.atTop (nhds (S + 0)) := by
     refine tendsto_const_nhds.add ?_
     have h0 : Filter.Tendsto (fun N => habLam τ N) Filter.atTop (nhds 0) := by
@@ -764,7 +772,8 @@ theorem habXHat_le_of_low {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {G : R3 → �
 /-- `‖𝓕⁻ (1_A H)‖₂² = ∫_A |H|²`. -/
 theorem eLpNorm_fourierInv_indicator_two_sq {A : Set R3} (hA : MeasurableSet A) (H : 𝓢(R3, ℂ)) :
     eLpNorm (𝓕⁻ (A.indicator H)) 2 volume ^ 2 = ∫⁻ ξ in A, ‖H ξ‖ₑ ^ 2 := by
-  rw [eLpNorm_fourierInv_two_sq (H.integrable.indicator hA) ((H.memLp 2).indicator hA.nullMeasurableSet),
+  rw [eLpNorm_fourierInv_two_sq (H.integrable.indicator hA)
+      ((H.memLp 2).indicator hA.nullMeasurableSet),
     ← lintegral_indicator hA]
   congr 1; ext ξ
   by_cases h : ξ ∈ A <;> simp [h]
@@ -838,7 +847,8 @@ theorem habPairTerm_le {τ : ℝ} (hτ : 0 < τ) {F G : HabFrame} (hFG : IsNegFr
     ‖∫ x, f x * (habQ τ F (habLev τ i) u x * habQ τ G (habLev τ i') (∂_{habE j} v) x +
         habQ τ G (habLev τ i') v x * habQ τ F (habLev τ i) (∂_{habE j} u) x)‖ₑ ≤
       ∑' k, ENNReal.ofReal (habLam τ k) * eLpNorm (habT τ F k (min i i') j f) 3 volume *
-        eLpNorm (fun x => habQ τ F (habLev τ i) u x * habQ τ G (habLev τ i') v x) (3 / 2) volume := by
+        eLpNorm (fun x => habQ τ F (habLev τ i) u x * habQ τ G (habLev τ i') v x)
+          (3 / 2) volume := by
   set L := ContinuousLinearMap.mul ℂ ℂ
   set S := habShell τ F (habLev τ i)
   set S' := habShell τ G (habLev τ i')
@@ -1063,7 +1073,7 @@ theorem integrable_mul_mul {f g h : R3 → ℂ} (hf : AEStronglyMeasurable f vol
     (hg6 : eLpNorm g 6 volume ≠ ⊤) (hh : AEStronglyMeasurable h volume)
     (hh2 : eLpNorm h 2 volume ≠ ⊤) : Integrable (fun x => f x * (g x * h x)) := by
   refine ⟨hf.mul (hg.mul hh), ?_⟩
-  show ∫⁻ x, ‖f x * (g x * h x)‖ₑ < ⊤
+  change ∫⁻ x, ‖f x * (g x * h x)‖ₑ < ⊤
   simp_rw [eNorm_mul]
   exact (lintegral_mul_mul_le hf hg hh).trans_lt
     (ENNReal.mul_lt_top hf3.lt_top (ENNReal.mul_lt_top hg6.lt_top hh2.lt_top))
@@ -1145,8 +1155,10 @@ theorem habLLj_le_of_pairs {τ : ℝ} (hτ : 0 < τ) (F G : HabFrame) (j : Fin 3
       eLpNorm X 6 volume ≠ ⊤ := fun h => ne_top_of_le_ne_top (habK_ne_top _ _) h
   -- integrability of the pieces
   have hpairI : ∀ i i', Integrable (fun x => f x * habPair τ F G j u v i i' x) := fun i i' => by
-    have h1 := integrable_mul_mul hf hf3 (Qf F i u).1 (six (Qf F i u).2.1) (Qf G i' (∂_{habE j} v)).1 (Qf G i' _).2.2
-    have h2 := integrable_mul_mul hf hf3 (Qf G i' v).1 (six (Qf G i' v).2.1) (Qf F i (∂_{habE j} u)).1 (Qf F i _).2.2
+    have h1 := integrable_mul_mul hf hf3 (Qf F i u).1 (six (Qf F i u).2.1)
+      (Qf G i' (∂_{habE j} v)).1 (Qf G i' _).2.2
+    have h2 := integrable_mul_mul hf hf3 (Qf G i' v).1 (six (Qf G i' v).2.1)
+      (Qf F i (∂_{habE j} u)).1 (Qf F i _).2.2
     refine (h1.add h2).congr (Filter.Eventually.of_forall fun x => ?_)
     simp only [Pi.add_apply, habPair, habQ, mul_add]
   have mm := fun {g h : R3 → ℂ} (hg : AEStronglyMeasurable g volume) (hg6 : eLpNorm g 6 volume ≠ ⊤)
