@@ -186,6 +186,102 @@ info: 'MathlibExt.Analysis.Scattering.MultiFaceCornerReflectionCalderon3D.wedge_
 #print axioms wedge_doubled_box_lift
 
 /--
+info: 'MathlibExt.Analysis.Scattering.MultiFaceCornerReflectionCalderon3D.isAnisoElliptic_dblMat' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms isAnisoElliptic_dblMat
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MultiFaceCornerReflectionCalderon3D.setIntegral_dblQuad_comp_dblT' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms setIntegral_dblQuad_comp_dblT
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MultiFaceCornerReflectionCalderon3D.refE_half_sub_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms refE_half_sub_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MultiFaceCornerReflectionCalderon3D.refE_eq_four_mul_quad' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms refE_eq_four_mul_quad
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MultiFaceCornerReflectionCalderon3D.four_mul_isoDtNQuad_le_dblDtNQuad' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms four_mul_isoDtNQuad_le_dblDtNQuad
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MultiFaceCornerReflectionCalderon3D.contDiff_oddExtW' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms contDiff_oddExtW
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MultiFaceCornerReflectionCalderon3D.dblDtNQuad_le_flat' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms dblDtNQuad_le_flat
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MultiFaceCornerReflectionCalderon3D.dblDtNQuad_le_four_mul_isoDtNQuad' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms dblDtNQuad_le_four_mul_isoDtNQuad
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MultiFaceCornerReflectionCalderon3D.dblDtNQuad_eq_four_mul_isoDtNQuad' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms dblDtNQuad_eq_four_mul_isoDtNQuad
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MultiFaceCornerReflectionCalderon3D.dblDtNPairing_eq_four_mul_isoDtNPairing' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms dblDtNPairing_eq_four_mul_isoDtNPairing
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MultiFaceCornerReflectionCalderon3D.vanishesFive_of_dbl' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms vanishesFive_of_dbl
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MultiFaceCornerReflectionCalderon3D.wedge_doubled_box_single_face_dtn_lift' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms wedge_doubled_box_single_face_dtn_lift
+
+/--
 info: 'MathlibExt.Analysis.Scattering.MultiFaceCornerReflectionCalderon3D.multiface_corner_reflection_capstone' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
