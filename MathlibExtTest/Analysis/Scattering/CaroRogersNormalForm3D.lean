@@ -34,3 +34,51 @@ example : ∀ (ζ : Fin 3 → ℂ) (s : ℝ), IsCRZeta ζ s →
 /-- The hypothesis is satisfiable: `ζ = s (e₁ + i e₂)`-type vectors are CGO vectors. -/
 example (s : ℝ) (hs : 0 < s) : IsCRZeta ![(s : ℂ), (s : ℂ) * Complex.I, 0] s := by
   refine ⟨hs, ?_, ?_, ?_⟩ <;> simp [Fin.sum_univ_three]
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersNormalForm3D.exists_crNormalForm' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_crNormalForm
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersNormalForm3D.pTau_eq_crZetaSym' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms pTau_eq_crZetaSym
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersNormalForm3D.crQForm_crT' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms crQForm_crT
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersNormalForm3D.qG_crT' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms qG_crT
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersNormalForm3D.fourier_crT' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms fourier_crT
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersNormalForm3D.crX_eq_crX0' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms crX_eq_crX0
