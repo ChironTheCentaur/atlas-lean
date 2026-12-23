@@ -133,7 +133,8 @@ lemma integrable_polarFn {G : Ed 3 → ℝ} (hG : Integrable G) :
 lemma integral_eq_polar {G : Ed 3 → ℝ} (hG : Integrable G) :
     ∫ ξ, G ξ = ∫ r, (∫ s, G (r.1 • (s : Ed 3)) ∂sphMeas) ∂(Measure.volumeIoiPow 2) := by
   have hmp := measurePreserving_polar
-  calc ∫ ξ, G ξ = ∫ x : ({(0 : Ed 3)}ᶜ : Set (Ed 3)), G x ∂((volume : Measure (Ed 3)).comap (↑)) := by
+  calc ∫ ξ, G ξ
+      = ∫ x : ({(0 : Ed 3)}ᶜ : Set (Ed 3)), G x ∂((volume : Measure (Ed 3)).comap (↑)) := by
         rw [integral_subtype_comap (measurableSet_singleton _).compl G, restrict_compl_singleton]
     _ = ∫ x : ({(0 : Ed 3)}ᶜ : Set (Ed 3)), polarFn G (homeomorphUnitSphereProd (Ed 3) x)
           ∂((volume : Measure (Ed 3)).comap (↑)) := by simp only [polarFn_comp]
@@ -160,7 +161,8 @@ lemma integral_eq_of_sphere {G H : Ed 3 → ℝ} (hG : Integrable G) (hH : Integ
     (integral_le_of_sphere hH hG fun r hr => (h r hr).ge)
 
 /-- Slices of a continuous compactly supported function on phase space. -/
-lemma integrable_slice {F : Phase 3 → ℝ} (hF : Continuous F) (hFc : HasCompactSupport F) (x : Ed 3) :
+lemma integrable_slice {F : Phase 3 → ℝ} (hF : Continuous F) (hFc : HasCompactSupport F)
+    (x : Ed 3) :
     Integrable fun ξ : Ed 3 => F (x, ξ) := by
   refine (hF.comp (Continuous.prodMk_right x)).integrable_of_hasCompactSupport ?_
   refine HasCompactSupport.intro (hFc.isCompact.image continuous_snd) fun ξ hξ => ?_
@@ -731,7 +733,8 @@ theorem vEnergy_eq_neg_integral {w : Ed 3 → ℝ} (hw : ContDiff ℝ 1 w) (m : 
   have hW : ContDiff ℝ 1 W := (hw.comp contDiff_fst).mul ((contDiff_evalE _).comp contDiff_snd)
   have hWd : ∀ k q, dd (eξ k) W q = w q.1 * evalE (pderiv k (nsqPoly ^ m)) q.2 := by
     intro k q
-    rw [hWdef, dd_mul' (f := fun p : Phase 3 => w p.1) (g := fun p : Phase 3 => evalE (nsqPoly ^ m) p.2)
+    rw [hWdef, dd_mul' (f := fun p : Phase 3 => w p.1)
+      (g := fun p : Phase 3 => evalE (nsqPoly ^ m) p.2)
       ((hw1 q.1).comp q differentiableAt_fst) (differentiableAt_evalE_snd _ q),
       dd_eξ_fst hw1, dd_evalE_snd]; ring
   set F : Fin 3 → Phase 3 → ℝ := fun k p => W p * (A p * projM p.2 (vgrad B p) k)
@@ -824,7 +827,7 @@ theorem sum_vEnergy_fibreProj_le {w : Ed 3 → ℝ} (hw : ContDiff ℝ 1 w) (hw0
     rw [vEnergy_fibreProj hw m hu ha hz (hv1 j) (hvc j) k]
     split_ifs with hjk
     · subst hjk
-      show c j * _ = c j * b j
+      change c j * _ = c j * b j
       congr 1
       refine integral_congr_ae (Filter.Eventually.of_forall fun q => ?_)
       simp only [v, φ]
@@ -864,10 +867,133 @@ theorem sum_vEnergy_fibreProj_le {w : Ed 3 → ℝ} (hw : ContDiff ℝ 1 w) (hw0
   simp only [e1, e2, e0, Finset.sum_ite_eq] at h0
   have e3 : ∀ k, vEnergy w m (v k) (v k) = c k * b k := fun k => by
     rw [hEv k k]; simp
-  show ∑ k ∈ s, vEnergy w m (v k) (v k) ≤ _
+  change ∑ k ∈ s, vEnergy w m (v k) (v k) ≤ _
   rw [Finset.sum_congr rfl fun k _ => e3 k]
   rw [Finset.sum_ite_of_true fun j hj => hj] at h0
   linarith
+
+
+/-! ### Assembly: `‖X₊ u_k‖² → 0` -/
+
+lemma sprayZ_eq_vgrad (μ : Ed 3 → ℝ) (v : Phase 3 → ℝ) (q : Phase 3) :
+    sprayZ μ v q = ∑ i, q.2 i * dd (ex i) v q + ∑ j, dμ μ j q.1 * vgrad v q j := by
+  unfold sprayZ vgrad dotμ nsq; simp only [Fin.sum_univ_three]; ring
+
+/-- `(X v)² ≤ 2 e^{-2μ} (|ξ|² Σ (∂ₓᵢ v)² + |∇μ|² |∇ᵥ v|²)`. -/
+lemma geoX_sq_le (μ : Ed 3 → ℝ) (v : Phase 3 → ℝ) (q : Phase 3) :
+    geoX μ v q ^ 2 ≤ 2 * Real.exp (-μ q.1) ^ 2 *
+      (nsq q.2 * ∑ i, dd (ex i) v q ^ 2 + (∑ j, dμ μ j q.1 ^ 2) * ∑ j, vgrad v q j ^ 2) := by
+  have h1 : (∑ i, q.2 i * dd (ex i) v q) ^ 2 ≤ nsq q.2 * ∑ i, dd (ex i) v q ^ 2 := by
+    unfold nsq; exact Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+  have h2 : (∑ j, dμ μ j q.1 * vgrad v q j) ^ 2 ≤
+      (∑ j, dμ μ j q.1 ^ 2) * ∑ j, vgrad v q j ^ 2 := Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+  have h3 : ∀ x y : ℝ, (x + y) ^ 2 ≤ 2 * (x ^ 2 + y ^ 2) := fun x y => by
+    nlinarith [sq_nonneg (x - y)]
+  rw [geoX, sprayZ_eq_vgrad, mul_pow]
+  have h4 := mul_le_mul_of_nonneg_left (add_le_add h1 h2) (sq_nonneg (Real.exp (-μ q.1)))
+  have h5 := mul_le_mul_of_nonneg_left (h3 (∑ i, q.2 i * dd (ex i) v q)
+    (∑ j, dμ μ j q.1 * vgrad v q j)) (sq_nonneg (Real.exp (-μ q.1)))
+  linarith
+
+/-- **H4b (`ModeDecay`).** For `μ ∈ C²`, the cone norms `‖X₊ u_k‖²` of the raising parts of
+the fibre modes of an admissible `u` tend to `0`; in fact they are summable. -/
+theorem modeDecay_fibreProj {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) (Ω : Set (Ed 3)) :
+    ModeDecay μ fibreProj Ω := by
+  intro u hA
+  obtain ⟨hu, huc, -, a, ha, hz⟩ := id hA
+  have hu1 : ContDiff ℝ 1 u := hu.of_le (by norm_num)
+  set T : ℕ → ℝ := fun k => wNormSq μ Ω (modeXplus μ fibreProj k u)
+  have hT0 : ∀ k, 0 ≤ T k := fun k => wNormSq_nonneg _ _ _
+  set dq : Ed 3 → ℝ := fun x => ∑ j, dμ μ j x ^ 2
+  set w : Ed 3 → ℝ := fun x => Real.exp (μ x) * dq x
+  have hdμ : ∀ j, ContDiff ℝ 1 (dμ μ j) := fun j =>
+    (hμ.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
+  have hw : ContDiff ℝ 1 w :=
+    ((hμ.of_le (by norm_num)).exp).mul (ContDiff.sum fun j _ => (hdμ j).pow 2)
+  have hw0 : ∀ x, 0 ≤ w x := fun x =>
+    mul_nonneg (Real.exp_pos _).le (Finset.sum_nonneg fun j _ => sq_nonneg _)
+  have hω : Continuous fun x => Real.exp (μ x) := hμ.continuous.rexp
+  have hω3 : Continuous fun x => Real.exp (3 * μ x) := (hμ.continuous.const_mul 3).rexp
+  have hφ2 : Continuous fun r : ℝ => r ^ 2 := by fun_prop
+  have hφ4 : Continuous fun r : ℝ => (r ^ 2) ^ 2 := by fun_prop
+  set v : ℕ → Phase 3 → ℝ := fun k => fibreProj k u
+  have hv : ∀ k, ContDiff ℝ 2 (v k) := fun k => contDiff_fibreProj hu ha hz k
+  have hv1 : ∀ k, ContDiff ℝ 1 (v k) := fun k => (hv k).of_le (by norm_num)
+  have hvc : ∀ k, HasCompactSupport (v k) := hasCompactSupport_fibreProj huc
+  -- base derivatives of `u`
+  set D : Fin 3 → Phase 3 → ℝ := fun i => dd (ex i) u
+  have hD : ∀ i, Continuous (D i) := fun i => (contDiff_dd hu _).continuous
+  have hDc : ∀ i, HasCompactSupport (D i) := fun i => huc.fderiv_apply (𝕜 := ℝ) _
+  have hDz : ∀ i x ξ, ‖ξ‖ < a → D i (x, ξ) = 0 := fun i x ξ hξ =>
+    dd_eq_zero_of_annulus hz _ hξ
+  set A : Fin 3 → ℕ → ℝ := fun i k =>
+    ∫ q, Real.exp (μ q.1) * (‖q.2‖ ^ 2) ^ 2 * fibreProj k (D i) q ^ 2
+  -- step 1: `T k ≤ ∫ e^{3μ} |ξ|² (X v_k)²`
+  have hTJ : ∀ k, T k ≤
+      ∫ q, Real.exp (3 * μ q.1) * ‖q.2‖ ^ 2 * geoX μ (v k) q ^ 2 := by
+    intro k
+    obtain ⟨hvk, hvkc, -, b, hb, hbz⟩ := pestovAdmissible_fibreProj hA k
+    have hG := contDiff_geoX hμ hvk
+    have hGc := hasCompactSupport_geoX μ hvkc
+    have hGz := geoX_eq_zero_of_annulus μ hbz
+    have hX := modeRegular_fibreProj hμ Ω u hA k
+    have hB := sum_integral_weight_fibreProj_sq_le hω3 (fun x => (Real.exp_pos _).le) hφ2
+      (fun r => sq_nonneg r) {k + 1} hG.continuous hGc hb hGz
+    rw [Finset.sum_singleton] at hB
+    refine le_trans ?_ hB
+    simp only [T, wNormSq, modeXplus, nsq_eq_norm_sq]
+    refine setIntegral_le_integral ?_ (Filter.Eventually.of_forall fun q => by positivity)
+    exact (by fun_prop : Continuous fun q : Phase 3 => Real.exp (3 * μ q.1) * ‖q.2‖ ^ 2).mul
+      (hX.1.pow 2) |>.integrable_of_hasCompactSupport (hasCompactSupport_mul_sq hX.2)
+  -- step 2: `∫ e^{3μ} |ξ|² (X v_k)² ≤ 2 Σᵢ A i k + 2 E(v_k)`
+  have hJR : ∀ k, ∫ q, Real.exp (3 * μ q.1) * ‖q.2‖ ^ 2 * geoX μ (v k) q ^ 2 ≤
+      2 * (∑ i, A i k) + 2 * vEnergy w 1 (v k) (v k) := by
+    intro k
+    obtain ⟨hvk, hvkc, -, b, hb, hbz⟩ := pestovAdmissible_fibreProj hA k
+    have hG := contDiff_geoX hμ hvk
+    have hGc := hasCompactSupport_geoX μ hvkc
+    have hI : ∀ i, Integrable fun q : Phase 3 =>
+        Real.exp (μ q.1) * (‖q.2‖ ^ 2) ^ 2 * fibreProj k (D i) q ^ 2 := fun i =>
+      (by fun_prop : Continuous fun q : Phase 3 => Real.exp (μ q.1) * (‖q.2‖ ^ 2) ^ 2).mul
+        ((continuous_fibreProj (hD i) ha (hDz i) k).pow 2) |>.integrable_of_hasCompactSupport
+        (hasCompactSupport_mul_sq (hasCompactSupport_fibreProj (hDc i) k))
+    have hV := integrable_vEnergy hw.continuous 1 (hv1 k) (hvc k) (hv1 k)
+    have hE : ∀ q : Phase 3, Real.exp (3 * μ q.1) * Real.exp (-μ q.1) ^ 2 = Real.exp (μ q.1) :=
+      fun q => by rw [sq, ← Real.exp_add, ← Real.exp_add]; ring_nf
+    have hR : 2 * (∑ i, A i k) + 2 * vEnergy w 1 (v k) (v k) = ∫ q, (2 * (∑ i,
+        Real.exp (μ q.1) * (‖q.2‖ ^ 2) ^ 2 * fibreProj k (D i) q ^ 2) +
+        2 * (w q.1 * nsq q.2 ^ 1 * ∑ j, vgrad (v k) q j * vgrad (v k) q j)) := by
+      rw [integral_add ((integrable_finsetSum _ fun i _ => hI i).const_mul 2) (hV.const_mul 2),
+        integral_const_mul, integral_const_mul, integral_finsetSum _ fun i _ => hI i]
+      rfl
+    rw [hR]
+    refine integral_mono ((by fun_prop : Continuous fun q : Phase 3 =>
+        Real.exp (3 * μ q.1) * ‖q.2‖ ^ 2).mul (hG.continuous.pow 2)
+        |>.integrable_of_hasCompactSupport (hasCompactSupport_mul_sq hGc))
+      (((integrable_finsetSum _ fun i _ => hI i).const_mul 2).add (hV.const_mul 2))
+      fun q => ?_
+    have hg := geoX_sq_le μ (v k) q
+    simp only [v, dd_ex_fibreProj hu1 ha hz] at hg
+    have hpos : 0 ≤ Real.exp (3 * μ q.1) * ‖q.2‖ ^ 2 := by positivity
+    have key := mul_le_mul_of_nonneg_left hg hpos
+    refine le_trans key (le_of_eq ?_)
+    simp only [w, dq, D, v, nsq_eq_norm_sq, Fin.sum_univ_three]
+    rw [← hE q]
+    ring
+  -- step 3: the partial sums of `T` are bounded
+  have hsum : ∀ N, ∑ k ∈ Finset.range N, T k ≤ 2 * (∑ i, ∫ q, Real.exp (μ q.1) *
+      (‖q.2‖ ^ 2) ^ 2 * D i q ^ 2) + 2 * vEnergy w 1 u u := by
+    intro N
+    refine (Finset.sum_le_sum fun k _ => (hTJ k).trans (hJR k)).trans ?_
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_comm]
+    have h1 : ∑ i, ∑ k ∈ Finset.range N, A i k ≤
+        ∑ i, ∫ q, Real.exp (μ q.1) * (‖q.2‖ ^ 2) ^ 2 * D i q ^ 2 :=
+      Finset.sum_le_sum fun i _ => sum_integral_weight_fibreProj_sq_le hω
+        (fun x => (Real.exp_pos _).le) hφ4 (fun r => by positivity) _ (hD i) (hDc i) ha (hDz i)
+    have h2 : ∑ k ∈ Finset.range N, vEnergy w 1 (v k) (v k) ≤ vEnergy w 1 u u :=
+      sum_vEnergy_fibreProj_le hw hw0 1 _ hu huc ha hz
+    linarith
+  exact (summable_of_sum_range_le hT0 hsum).tendsto_atTop_zero
 
 end
 
