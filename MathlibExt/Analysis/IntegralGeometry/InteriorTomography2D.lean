@@ -60,8 +60,8 @@ The proof here is our own write-up of the radial construction.
 ## Scope
 
 Only the non-uniqueness half of the interior problem is proved here. Uniqueness under a priori
-knowledge of `f` on a subregion (Kudo–Courdurier–Noo–Defrise) and Helgason's support theorem are
-not proved in this module.
+knowledge of `f` on a subregion (Kudo–Courdurier–Noo–Defrise) is not proved. Helgason's support
+theorem is proved separately, in `MathlibExt.Analysis.IntegralGeometry.HelgasonSupport2D`.
 -/
 
 @[expose] public section
