@@ -1684,8 +1684,8 @@ def habLowConst : ℝ≥0∞ :=
 /-- **(13), low frequencies.** If `G` lives in the ball `‖2πξ‖ ≤ 8τ` and `|G| ≤ |H|`, then
 `‖𝓕⁻ G‖₆ ≤ C ‖H‖_{X^{1/2}_ζ}`, by a finite dyadic decomposition in the modulation: (12) on the
 shells, the weight `τ` on a thin bottom piece, and `|p_ζ| ≥ τ²/5` away from the circle. -/
-theorem habLemma33_low {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {G H : R3 → ℂ} (hGc : Continuous G)
-    (hG1 : Integrable G) (hG2 : MemLp G 2) (hGH : ∀ ξ, ‖G ξ‖ ≤ ‖H ξ‖)
+theorem habLemma33_low_of_measurable {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {G H : R3 → ℂ}
+    (hGm : Measurable G) (hG1 : Integrable G) (hG2 : MemLp G 2) (hGH : ∀ ξ, ‖G ξ‖ ≤ ‖H ξ‖)
     (hGB : ∀ ξ, G ξ ≠ 0 → ξ ∈ closedBall (0 : R3) (4 * τ / π)) :
     eLpNorm (𝓕⁻ G) 6 volume ≤ habLowConst * habXHat τ F (1 / 2) H ^ (1 / 2 : ℝ) := by
   set X := habXHat τ F (1 / 2) H
@@ -1710,7 +1710,6 @@ theorem habLemma33_low {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {G H : R3 → �
     rw [this]
     rw [lt_div_iff₀ hτ] at hN
     nlinarith
-  have hGm : Measurable G := hGc.measurable
   set Sb := {ξ | m ξ ≤ L N}
   set Sh : ℕ → Set R3 := fun j => {ξ | L j / 2 < m ξ ∧ m ξ ≤ L j}
   set Sl := {ξ | m ξ ≤ L 0}
@@ -1795,7 +1794,12 @@ theorem habLemma33_low {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {G H : R3 → �
         add_le_add (add_le_add hbot hsum) hmid
     _ = habLowConst * X ^ (1 / 2 : ℝ) := by simp only [habLowConst]; ring
 
-
+/-- `habLemma33_low` for continuous `G` (the form used in `habLemma33_13`). -/
+theorem habLemma33_low {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {G H : R3 → ℂ} (hGc : Continuous G)
+    (hG1 : Integrable G) (hG2 : MemLp G 2) (hGH : ∀ ξ, ‖G ξ‖ ≤ ‖H ξ‖)
+    (hGB : ∀ ξ, G ξ ≠ 0 → ξ ∈ closedBall (0 : R3) (4 * τ / π)) :
+    eLpNorm (𝓕⁻ G) 6 volume ≤ habLowConst * habXHat τ F (1 / 2) H ^ (1 / 2 : ℝ) :=
+  habLemma33_low_of_measurable hτ F hGc.measurable hG1 hG2 hGH hGB
 /-- **(13), high frequencies.** If `v̂` vanishes on `‖2πξ‖ < 4τ` and `|v̂| ≤ |H|`, then
 `‖v‖₆ ≤ C_GNS (2 ‖H‖²_{X^{1/2}_ζ})^{1/2}`: Sobolev, Plancherel for `∇v`, and `|2πξ|² ≤ 2|p_ζ|`. -/
 theorem habLemma33_high {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (v : 𝓢(R3, ℂ)) {H : R3 → ℂ}
