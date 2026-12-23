@@ -1,0 +1,679 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.Laplacian
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.Calculus.Deriv.Inv
+public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import Mathlib.Analysis.Calculus.Deriv.Comp
+public import Mathlib.Analysis.Calculus.Deriv.Add
+
+/-!
+# Spherical Kelvin-Transform Reflection & KSU Log-Weight Symmetry in 3D (AH80)
+
+Kelvin inversion `K(x) = x₀ + R² (x - x₀) / ‖x - x₀‖²` across a sphere `∂B_R(x₀) ⊂ ℝ³`, the
+exact transformation of the Laplacian, the Schrödinger operator and the
+Kenig–Sjöstrand–Uhlmann logarithmic Carleman weight under `K`, and the gluing conditions for the
+even and odd Kelvin reflections across the sphere (Kenig–Salo 2013, spherical case of the
+Isakov reflection).
+
+## Corrections to the AH80 brief (both proved here)
+
+1. **Covariance.** The brief's `-Δ(r⁻¹ (u ∘ K)) = (R / r)⁴ ((-Δ + q)u ∘ K)` (`r = ‖x - x₀‖`)
+   is missing a factor `r⁻¹`. The correct identity is
+   `Δ(r⁻¹ (u ∘ K)) = (R / r)⁴ · r⁻¹ · (Δu ∘ K)` (`laplacian_kelvin_norm`), with Schrödinger form
+   `(-Δ + q̃)(r⁻¹ u∘K) = R⁴ r⁻⁵ ((-Δ + q) u) ∘ K`, `q̃ = (R/r)⁴ (q ∘ K)`
+   (`schrodinger_kelvin`). The brief's form is refuted (`brief_kelvin_covariance_false`).
+2. **Weight.** `log ‖K x - x_*‖ = log ‖x - K x_*‖ - log ‖x - x₀‖ + log ‖x_* - x₀‖`
+   (`log_norm_kelvin_sub_pole`): the reflected weight is a TWO-pole (bipolar) log weight, not a
+   log weight with a moved pole; no constant shift fixes this on any open set
+   (`not_exists_const_log_weight_moved_pole`). The extra term costs the Carleman factor the
+   `τ`-dependent power `‖x - x₀‖^{-τ}` (`exp_mul_log_norm_kelvin_sub_pole`), which the
+   `τ`-independent Kelvin amplitude `r⁻¹` cannot absorb. The reflection argument therefore takes
+   the pole at the sphere's centre, where the weight is antisymmetric, `φ ∘ K = 2 log R - φ`
+   (`log_norm_kelvin_sub_center`), and the convexified KSU weight maps to a convexified KSU
+   weight with linear coefficient `-σ - 2 α log R` (`ksuWeight_kelvin_center`).
+3. **Gluing.** The Kelvin-EVEN reflection `(R/t) f(R²/t)` glues `C¹` across the sphere iff the
+   Robin condition `f'(R) = -f(R)/(2R)` holds (`kelvinEven_hasDerivAt_iff`), not the Neumann
+   condition; the Kelvin-ODD reflection glues `C¹` under the Dirichlet condition alone
+   (`kelvinOdd_hasDerivAt`). Stated along rays (radial profiles).
+
+## Honest scope
+
+Proved: Kelvin map algebra (involution, fixes exactly the sphere, swaps inside/outside, distance
+identity), the three corrections above, exact pointwise Laplacian covariance for any `u` that is
+`C²` at `K x` (`x ≠ x₀`, any `R`). NOT proved: full `C²` gluing of the reflected function in `ℝ³`
+(only radial `C¹` along rays), the limiting-Carleman-weight property of the bipolar weight, a
+Carleman estimate or uniqueness theorem for mixed flat/spherical partial data, and the
+non-stationary phase setup. Mathlib-only; no dependency on the AH70 files.
+-/
+
+set_option autoImplicit false
+
+@[expose] public section
+
+noncomputable section
+
+namespace MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D
+
+open Real Filter Topology
+open scoped RealInnerProductSpace
+
+/-- Euclidean `ℝ³`. -/
+abbrev R3 := EuclideanSpace ℝ (Fin 3)
+
+/-! ## Section 1 — The Kelvin inversion -/
+
+
+/-- Kelvin inversion across `∂B_R(x₀)`. -/
+def kelvin (x₀ : R3) (R : ℝ) (x : R3) : R3 := x₀ + (R ^ 2 / ‖x - x₀‖ ^ 2) • (x - x₀)
+
+lemma kelvin_sub (x₀ : R3) (R : ℝ) (x : R3) :
+    kelvin x₀ R x - x₀ = (R ^ 2 / ‖x - x₀‖ ^ 2) • (x - x₀) := by
+  simp [kelvin]
+
+lemma norm_kelvin_sub {x₀ x : R3} {R : ℝ} (hx : x ≠ x₀) :
+    ‖kelvin x₀ R x - x₀‖ = R ^ 2 / ‖x - x₀‖ := by
+  have h : 0 < ‖x - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
+  rw [kelvin_sub, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+  field_simp
+
+lemma kelvin_ne {x₀ x : R3} {R : ℝ} (hR : R ≠ 0) (hx : x ≠ x₀) : kelvin x₀ R x ≠ x₀ := by
+  intro h
+  have := norm_kelvin_sub (R := R) hx
+  rw [h, sub_self, norm_zero] at this
+  have h' : 0 < ‖x - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
+  have : R ^ 2 / ‖x - x₀‖ ≠ 0 := by positivity
+  simp_all
+
+lemma kelvin_kelvin {x₀ x : R3} {R : ℝ} (hR : R ≠ 0) (hx : x ≠ x₀) :
+    kelvin x₀ R (kelvin x₀ R x) = x := by
+  have h : 0 < ‖x - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
+  have hn := norm_kelvin_sub (R := R) hx
+  rw [kelvin, hn, kelvin_sub, smul_smul]
+  have : R ^ 2 / (R ^ 2 / ‖x - x₀‖) ^ 2 * (R ^ 2 / ‖x - x₀‖ ^ 2) = 1 := by
+    field_simp
+  rw [this, one_smul]; abel
+
+lemma kelvin_eq_self_iff {x₀ x : R3} {R : ℝ} (hR : 0 < R) (hx : x ≠ x₀) :
+    kelvin x₀ R x = x ↔ ‖x - x₀‖ = R := by
+  have h : 0 < ‖x - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
+  have hne : x - x₀ ≠ 0 := sub_ne_zero.2 hx
+  constructor
+  · intro hk
+    have : (R ^ 2 / ‖x - x₀‖ ^ 2) • (x - x₀) = (1 : ℝ) • (x - x₀) := by
+      rw [← kelvin_sub, hk, one_smul]
+    have h1 : R ^ 2 / ‖x - x₀‖ ^ 2 = 1 := smul_left_injective ℝ hne this
+    rw [div_eq_one_iff_eq (by positivity)] at h1
+    nlinarith [sq_nonneg (R - ‖x - x₀‖), sq_nonneg (R + ‖x - x₀‖)]
+  · intro hr
+    rw [kelvin, hr, div_self (by positivity), one_smul]; abel
+
+lemma norm_smul_sub_smul_aux {a b : R3} (R : ℝ) (ha : 0 < ‖a‖) (hb : 0 < ‖b‖) :
+    ‖(R ^ 2 / ‖a‖ ^ 2) • a - (R ^ 2 / ‖b‖ ^ 2) • b‖ = R ^ 2 * ‖a - b‖ / (‖a‖ * ‖b‖) := by
+  have hsq : ‖(R ^ 2 / ‖a‖ ^ 2) • a - (R ^ 2 / ‖b‖ ^ 2) • b‖ ^ 2 =
+      (R ^ 2 * ‖a - b‖ / (‖a‖ * ‖b‖)) ^ 2 := by
+    rw [div_pow, mul_pow, @norm_sub_sq_real, norm_sub_sq_real (x := a) (y := b), norm_smul,
+      norm_smul,
+      real_inner_smul_left, real_inner_smul_right]
+    simp only [Real.norm_eq_abs]
+    rw [abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)]
+    field_simp
+    ring
+  have h0 : 0 ≤ R ^ 2 * ‖a - b‖ / (‖a‖ * ‖b‖) := by positivity
+  rw [← Real.sqrt_sq (norm_nonneg _), hsq, Real.sqrt_sq h0]
+
+/-- The fundamental distance identity of the Kelvin inversion. -/
+lemma norm_kelvin_sub_kelvin {x₀ x y : R3} {R : ℝ} (hx : x ≠ x₀) (hy : y ≠ x₀) :
+    ‖kelvin x₀ R x - kelvin x₀ R y‖ = R ^ 2 * ‖x - y‖ / (‖x - x₀‖ * ‖y - x₀‖) := by
+  have ha : 0 < ‖x - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
+  have hb : 0 < ‖y - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hy)
+  have hk : kelvin x₀ R x - kelvin x₀ R y =
+      (R ^ 2 / ‖x - x₀‖ ^ 2) • (x - x₀) - (R ^ 2 / ‖y - x₀‖ ^ 2) • (y - x₀) := by
+    simp only [kelvin]; abel
+  rw [hk, norm_smul_sub_smul_aux R ha hb, sub_sub_sub_cancel_right]
+
+/-- `K` swaps the open ball and the exterior. -/
+lemma norm_kelvin_sub_lt_of_lt {x₀ x : R3} {R : ℝ} (hR : 0 < R) (hx : x ≠ x₀)
+    (h : R < ‖x - x₀‖) : ‖kelvin x₀ R x - x₀‖ < R := by
+  rw [norm_kelvin_sub hx, div_lt_iff₀ (by linarith)]; nlinarith
+
+lemma lt_norm_kelvin_sub_of_lt {x₀ x : R3} {R : ℝ} (hR : 0 < R) (hx : x ≠ x₀)
+    (h : ‖x - x₀‖ < R) : R < ‖kelvin x₀ R x - x₀‖ := by
+  have h0 : 0 < ‖x - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
+  rw [norm_kelvin_sub hx, lt_div_iff₀ h0]; nlinarith
+
+/-! ## Section 2 — The KSU logarithmic weight under `K` -/
+
+/-- **Corrected weight transformation.** Under `K`, the KSU log weight with pole `x_*` becomes the
+log weight with the inverted pole `K x_*`, MINUS the log weight with pole at the centre `x₀`,
+plus the constant `log ‖x_* - x₀‖`.  (`R` cancels.) -/
+theorem log_norm_kelvin_sub_pole {x₀ xs x : R3} {R : ℝ} (hR : R ≠ 0) (hx : x ≠ x₀)
+    (hxs : xs ≠ x₀) (hxK : x ≠ kelvin x₀ R xs) :
+    Real.log ‖kelvin x₀ R x - xs‖ =
+      Real.log ‖x - kelvin x₀ R xs‖ - Real.log ‖x - x₀‖ + Real.log ‖xs - x₀‖ := by
+  have hKs : kelvin x₀ R xs ≠ x₀ := kelvin_ne hR hxs
+  have ha : 0 < ‖x - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
+  have hb : 0 < ‖xs - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hxs)
+  have hc : 0 < ‖x - kelvin x₀ R xs‖ := norm_pos_iff.2 (sub_ne_zero.2 hxK)
+  have hd := norm_kelvin_sub_kelvin (R := R) hx hKs
+  rw [kelvin_kelvin hR hxs, norm_kelvin_sub hxs] at hd
+  have hR2 : 0 < R ^ 2 := by positivity
+  have he : ‖kelvin x₀ R x - xs‖ = ‖x - kelvin x₀ R xs‖ * ‖xs - x₀‖ / ‖x - x₀‖ := by
+    rw [hd]; field_simp
+  rw [he, Real.log_div (by positivity) ha.ne', Real.log_mul hc.ne' hb.ne']
+  ring
+
+/-- Pole at the centre: the weight is reflection-ANTIsymmetric, `φ ∘ K = 2 log R - φ`. -/
+theorem log_norm_kelvin_sub_center {x₀ x : R3} {R : ℝ} (hR : 0 < R) (hx : x ≠ x₀) :
+    Real.log ‖kelvin x₀ R x - x₀‖ = 2 * Real.log R - Real.log ‖x - x₀‖ := by
+  have ha : 0 < ‖x - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
+  rw [norm_kelvin_sub hx, Real.log_div (by positivity) ha.ne', Real.log_pow]
+  push_cast; ring
+
+/-- The convexified KSU weight `σ log r + (α/2)(log r)²`, `r = ‖x - p‖`. -/
+def ksuWeight (σ α : ℝ) (p x : R3) : ℝ :=
+  σ * Real.log ‖x - p‖ + α / 2 * Real.log ‖x - p‖ ^ 2
+
+/-- With the pole at the centre, `K` maps the convexified KSU weight to a convexified KSU weight
+with the same `α` and new linear coefficient `-σ - 2 α log R` (exactly `-σ` when `R = 1`). -/
+theorem ksuWeight_kelvin_center {x₀ x : R3} {R : ℝ} (hR : 0 < R) (hx : x ≠ x₀) (σ α : ℝ) :
+    ksuWeight σ α x₀ (kelvin x₀ R x) =
+      ksuWeight (-σ - 2 * α * Real.log R) α x₀ x +
+        (2 * σ * Real.log R + 2 * α * Real.log R ^ 2) := by
+  simp only [ksuWeight, log_norm_kelvin_sub_center hR hx]; ring
+
+/-- The Carleman factor picks up the `τ`-DEPENDENT power `‖x - x₀‖^{-τ}`, which cannot be absorbed
+in the (`τ`-independent) Kelvin amplitude `‖x - x₀‖⁻¹`. -/
+theorem exp_mul_log_norm_kelvin_sub_pole {x₀ xs x : R3} {R : ℝ} (hR : R ≠ 0) (hx : x ≠ x₀)
+    (hxs : xs ≠ x₀) (hxK : x ≠ kelvin x₀ R xs) (τ : ℝ) :
+    Real.exp (τ * Real.log ‖kelvin x₀ R x - xs‖) =
+      ‖x - kelvin x₀ R xs‖ ^ τ * ‖xs - x₀‖ ^ τ * ‖x - x₀‖ ^ (-τ) := by
+  have ha : 0 < ‖x - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
+  have hb : 0 < ‖xs - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hxs)
+  have hc : 0 < ‖x - kelvin x₀ R xs‖ := norm_pos_iff.2 (sub_ne_zero.2 hxK)
+  rw [log_norm_kelvin_sub_pole hR hx hxs hxK, Real.rpow_def_of_pos hc, Real.rpow_def_of_pos hb,
+    Real.rpow_def_of_pos ha, ← Real.exp_add, ← Real.exp_add]
+  congr 1; ring
+
+/-- **The brief's form is false.** For an off-centre pole there is NO constant `c` with
+`log ‖K x - x_*‖ = log ‖x - K x_*‖ + c` on any nonempty open set (avoiding `x₀`, `K x_*`). -/
+theorem not_exists_const_log_weight_moved_pole {x₀ xs : R3} {R : ℝ} (hR : R ≠ 0) (hxs : xs ≠ x₀)
+    {U : Set R3} (hU : IsOpen U) (hne : U.Nonempty)
+    (hav : ∀ x ∈ U, x ≠ x₀ ∧ x ≠ kelvin x₀ R xs) :
+    ¬ ∃ c : ℝ, ∀ x ∈ U,
+      Real.log ‖kelvin x₀ R x - xs‖ = Real.log ‖x - kelvin x₀ R xs‖ + c := by
+  rintro ⟨c, hc⟩
+  obtain ⟨p, hp⟩ := hne
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hU p hp
+  have hp0 : 0 < ‖p - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 (hav p hp).1)
+  set t := ε / (2 * ‖p - x₀‖) with ht
+  have htpos : 0 < t := by positivity
+  set q := p + t • (p - x₀) with hq
+  have hqU : q ∈ U := by
+    apply hball
+    rw [Metric.mem_ball, dist_eq_norm, hq, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
+      abs_of_pos htpos, ht]
+    field_simp; linarith
+  have key : ∀ x ∈ U, Real.log ‖x - x₀‖ = Real.log ‖xs - x₀‖ - c := by
+    intro x hx
+    have h1 := hc x hx
+    rw [log_norm_kelvin_sub_pole hR (hav x hx).1 hxs (hav x hx).2] at h1
+    linarith
+  have hqn : ‖q - x₀‖ = (1 + t) * ‖p - x₀‖ := by
+    have : q - x₀ = (1 + t) • (p - x₀) := by rw [hq, add_smul, one_smul]; abel
+    rw [this, norm_smul, Real.norm_eq_abs, abs_of_pos (by linarith)]
+  have h2 := (key q hqU).trans (key p hp).symm
+  rw [hqn, Real.log_mul (by linarith) hp0.ne'] at h2
+  have : Real.log (1 + t) = 0 := by linarith
+  have h3 : 0 < Real.log (1 + t) := Real.log_pos (by linarith)
+  linarith
+
+/-! ## Section 3 — Radial reflection along rays: normal-derivative flip and gluing -/
+
+/-- `K` acts on the ray `x₀ + t ν` (`‖ν‖ = 1`, `t > 0`) as `t ↦ R² / t`. -/
+lemma kelvin_ray {x₀ ν : R3} (hν : ‖ν‖ = 1) (R : ℝ) {t : ℝ} (ht : 0 < t) :
+    kelvin x₀ R (x₀ + t • ν) = x₀ + (R ^ 2 / t) • ν := by
+  rw [kelvin, add_sub_cancel_left, norm_smul, hν, Real.norm_eq_abs, abs_of_pos ht, smul_smul]
+  congr 2; field_simp
+
+/-- Plain reflection `f(R²/t)` reverses the radial derivative at the sphere `t = R`. -/
+lemma hasDerivAt_comp_inv_sq {f : ℝ → ℝ} {d R : ℝ} (hR : 0 < R) (hf : HasDerivAt f d R) :
+    HasDerivAt (fun t => f (R ^ 2 / t)) (-d) R := by
+  have h1 : HasDerivAt (fun t : ℝ => R ^ 2 / t) (-1) R := by
+    have := (hasDerivAt_inv hR.ne').const_mul (R ^ 2)
+    convert this using 1
+    · funext t; rw [div_eq_mul_inv]
+    · field_simp
+  have hRR : R ^ 2 / R = R := by field_simp
+  have h2 : HasDerivAt f d (R ^ 2 / R) := by rwa [hRR]
+  have := h2.comp R h1
+  rw [mul_neg_one] at this
+  exact this
+
+/-- Kelvin (even) reflection `(R/t) f(R²/t)` has radial derivative `-f(R)/R - d` at `t = R`. -/
+lemma hasDerivAt_kelvinEven {f : ℝ → ℝ} {d R : ℝ} (hR : 0 < R) (hf : HasDerivAt f d R) :
+    HasDerivAt (fun t => R / t * f (R ^ 2 / t)) (-f R / R - d) R := by
+  have h1 : HasDerivAt (fun t : ℝ => R / t) (-(R) / R ^ 2) R := by
+    simpa [div_eq_mul_inv] using (hasDerivAt_inv hR.ne').const_mul R
+  have h2 := hasDerivAt_comp_inv_sq hR hf
+  have hRR : R ^ 2 / R = R := by field_simp
+  convert h1.mul h2 using 1
+  rw [hRR]; field_simp; ring
+
+/-- Radial profile of the Kelvin-even reflection of `f` across `t = R`. -/
+def kelvinEvenProfile (R : ℝ) (f : ℝ → ℝ) (t : ℝ) : ℝ :=
+  if t ≤ R then f t else R / t * f (R ^ 2 / t)
+
+/-- Radial profile of the Kelvin-odd reflection of `f` across `t = R`. -/
+def kelvinOddProfile (R : ℝ) (f : ℝ → ℝ) (t : ℝ) : ℝ :=
+  if t ≤ R then f t else -(R / t * f (R ^ 2 / t))
+
+/-- **Gluing for the Kelvin-even reflection.** The glued profile is differentiable at the sphere
+iff the ROBIN condition `f'(R) = -f(R)/(2R)` holds (not the Neumann condition `f'(R) = 0`). -/
+theorem kelvinEven_hasDerivAt_iff {f : ℝ → ℝ} {d R : ℝ} (hR : 0 < R) (hf : HasDerivAt f d R) :
+    (∃ D, HasDerivAt (kelvinEvenProfile R f) D R) ↔ d = -f R / (2 * R) := by
+  have hR2 : R ^ 2 / R = R := by field_simp
+  have hleft : HasDerivWithinAt (kelvinEvenProfile R f) d (Set.Iic R) R := by
+    apply hf.hasDerivWithinAt.congr
+    · intro t ht; simp [kelvinEvenProfile, Set.mem_Iic.1 ht]
+    · simp [kelvinEvenProfile]
+  have hright : HasDerivWithinAt (kelvinEvenProfile R f) (-f R / R - d) (Set.Ici R) R := by
+    apply (hasDerivAt_kelvinEven hR hf).hasDerivWithinAt.congr
+    · intro t ht
+      rcases eq_or_lt_of_le (Set.mem_Ici.1 ht) with h | h
+      · subst h; simp [kelvinEvenProfile, hR2, div_self hR.ne']
+      · simp [kelvinEvenProfile, not_le.2 h]
+    · simp [kelvinEvenProfile, hR2, div_self hR.ne']
+  constructor
+  · rintro ⟨D, hD⟩
+    have e1 : d = D :=
+      (uniqueDiffWithinAt_Iic R).eq_deriv _ hleft hD.hasDerivWithinAt
+    have e2 : -f R / R - d = D :=
+      (uniqueDiffWithinAt_Ici R).eq_deriv _ hright hD.hasDerivWithinAt
+    have h3 : 2 * d = -f R / R := by linarith
+    rw [eq_div_iff (by positivity)]
+    rw [eq_div_iff hR.ne'] at h3
+    linarith
+  · intro hd
+    refine ⟨d, ?_⟩
+    have hright' : HasDerivWithinAt (kelvinEvenProfile R f) d (Set.Ici R) R := by
+      convert hright using 1; rw [hd]; field_simp; ring
+    have := hleft.union hright'
+    rwa [Set.Iic_union_Ici, hasDerivWithinAt_univ] at this
+
+/-- **Gluing for the Kelvin-odd reflection.** Under the Dirichlet condition `f(R) = 0` the glued
+profile is differentiable at the sphere with the SAME derivative `d`, with no further
+condition. -/
+theorem kelvinOdd_hasDerivAt {f : ℝ → ℝ} {d R : ℝ} (hR : 0 < R) (hf : HasDerivAt f d R)
+    (h0 : f R = 0) : HasDerivAt (kelvinOddProfile R f) d R := by
+  have hR2 : R ^ 2 / R = R := by field_simp
+  have hleft : HasDerivWithinAt (kelvinOddProfile R f) d (Set.Iic R) R := by
+    apply hf.hasDerivWithinAt.congr
+    · intro t ht; simp [kelvinOddProfile, Set.mem_Iic.1 ht]
+    · simp [kelvinOddProfile]
+  have hright : HasDerivWithinAt (kelvinOddProfile R f) d (Set.Ici R) R := by
+    have := (hasDerivAt_kelvinEven hR hf).neg.hasDerivWithinAt (s := Set.Ici R)
+    rw [h0] at this
+    apply (this.congr_deriv (by ring)).congr
+    · intro t ht
+      rcases eq_or_lt_of_le (Set.mem_Ici.1 ht) with h | h
+      · subst h; simp [kelvinOddProfile, hR2, h0]
+      · simp [kelvinOddProfile, not_le.2 h]
+    · simp [kelvinOddProfile, hR2, h0]
+  have := hleft.union hright
+  rwa [Set.Iic_union_Ici, hasDerivWithinAt_univ] at this
+
+
+/-! ## Section 4 — Exact Laplacian / Schrödinger covariance of the Kelvin transform -/
+
+section Covariance
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- Second derivative of `f` at `x` in the direction `h`, twice. -/
+def d2 (f : R3 → F) (x h : R3) : F := fderiv ℝ (fun y => fderiv ℝ f y h) x h
+
+lemma differentiableAt_fderiv_apply {f : R3 → F} {x : R3} (hf : ContDiffAt ℝ 2 f x) (h : R3) :
+    DifferentiableAt ℝ (fun y => fderiv ℝ f y h) x :=
+  ((hf.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)).clm_apply
+    (differentiableAt_const h)
+
+lemma iteratedFDeriv_two_diag {f : R3 → F} {x : R3} (hf : ContDiffAt ℝ 2 f x) (h : R3) :
+    iteratedFDeriv ℝ 2 f x ![h, h] = d2 f x h := by
+  rw [iteratedFDeriv_two_apply, d2]
+  have hd : DifferentiableAt ℝ (fderiv ℝ f) x :=
+    (hf.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  rw [fderiv_clm_apply hd (differentiableAt_const h)]
+  simp
+
+lemma eventually_differentiableAt {f : R3 → F} {x : R3} (hf : ContDiffAt ℝ 2 f x) :
+    ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y :=
+  (hf.eventually (by simp)).mono fun _ hy => hy.differentiableAt (by norm_num)
+
+lemma d2_mul {f g : R3 → ℝ} {x : R3} (hf : ContDiffAt ℝ 2 f x) (hg : ContDiffAt ℝ 2 g x)
+    (h : R3) :
+    d2 (fun y => f y * g y) x h =
+      d2 f x h * g x + 2 * (fderiv ℝ f x h * fderiv ℝ g x h) + f x * d2 g x h := by
+  have hev : (fun y => fderiv ℝ (fun y => f y * g y) y h) =ᶠ[𝓝 x]
+      fun y => f y * fderiv ℝ g y h + g y * fderiv ℝ f y h := by
+    filter_upwards [eventually_differentiableAt hf, eventually_differentiableAt hg] with y hfy hgy
+    rw [fderiv_fun_mul hfy hgy]; simp
+  rw [d2, hev.fderiv_eq]
+  have h1 := differentiableAt_fderiv_apply hf h
+  have h2 := differentiableAt_fderiv_apply hg h
+  have hf1 : DifferentiableAt ℝ f x := hf.differentiableAt (by norm_num)
+  have hg1 : DifferentiableAt ℝ g x := hg.differentiableAt (by norm_num)
+  have H : HasFDerivAt (fun y => f y * fderiv ℝ g y h + g y * fderiv ℝ f y h) _ x :=
+    (hf1.hasFDerivAt.mul h2.hasFDerivAt).add (hg1.hasFDerivAt.mul h1.hasFDerivAt)
+  rw [H.fderiv]
+  simp [d2]; ring
+
+lemma d2_comp {u : R3 → ℝ} {K : R3 → R3} {x : R3} (hu : ContDiffAt ℝ 2 u (K x))
+    (hK : ContDiffAt ℝ 2 K x) (h : R3) :
+    d2 (fun y => u (K y)) x h =
+      fderiv ℝ (fderiv ℝ u) (K x) (fderiv ℝ K x h) (fderiv ℝ K x h) +
+        fderiv ℝ u (K x) (d2 K x h) := by
+  have hKc : ContinuousAt K x := hK.continuousAt
+  have hu' : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ u (K y) :=
+    hKc.eventually (eventually_differentiableAt hu)
+  have hev : (fun y => fderiv ℝ (fun y => u (K y)) y h) =ᶠ[𝓝 x]
+      fun y => fderiv ℝ u (K y) (fderiv ℝ K y h) := by
+    filter_upwards [hu', eventually_differentiableAt hK] with y huy hKy
+    rw [show (fun y => u (K y)) = u ∘ K from rfl, fderiv_comp y huy hKy]; rfl
+  rw [d2, hev.fderiv_eq]
+  have hdu : DifferentiableAt ℝ (fderiv ℝ u) (K x) :=
+    (hu.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  have hK1 : DifferentiableAt ℝ K x := hK.differentiableAt (by norm_num)
+  have hc : DifferentiableAt ℝ (fun y => fderiv ℝ u (K y)) x := hdu.comp x hK1
+  rw [fderiv_clm_apply hc (differentiableAt_fderiv_apply hK h)]
+  rw [show (fun y => fderiv ℝ u (K y)) = fderiv ℝ u ∘ K from rfl, fderiv_comp x hdu hK1]
+  simp [d2]; ring
+
+
+/-- The Kelvin amplitude `ρ(x) = ‖x - x₀‖⁻¹`. -/
+def kAmp (x₀ : R3) (y : R3) : ℝ := ‖y - x₀‖⁻¹
+
+lemma kelvin_eq (x₀ : R3) (R : ℝ) :
+    kelvin x₀ R = fun y => x₀ + (R ^ 2 * kAmp x₀ y ^ 2) • (y - x₀) := by
+  funext y; simp [kelvin, kAmp, div_eq_mul_inv, inv_pow]
+
+lemma contDiffAt_kAmp {x₀ x : R3} (hx : x ≠ x₀) {n : WithTop ℕ∞} :
+    ContDiffAt ℝ n (kAmp x₀) x := by
+  have h0 : x - x₀ ≠ 0 := sub_ne_zero.2 hx
+  have h1 : ContDiffAt ℝ n (fun y : R3 => ‖y - x₀‖) x :=
+    (contDiffAt_norm ℝ h0).comp x (contDiffAt_id.sub contDiffAt_const)
+  exact h1.inv (norm_ne_zero_iff.2 h0)
+
+lemma contDiffAt_kelvin {x₀ x : R3} (R : ℝ) (hx : x ≠ x₀) {n : WithTop ℕ∞} :
+    ContDiffAt ℝ n (kelvin x₀ R) x := by
+  rw [kelvin_eq]
+  exact contDiffAt_const.add
+    ((contDiffAt_const.mul ((contDiffAt_kAmp hx).pow 2)).smul (contDiffAt_id.sub contDiffAt_const))
+
+lemma hasFDerivAt_inner_sub (x₀ x h : R3) :
+    HasFDerivAt (fun y : R3 => ⟪y - x₀, h⟫) (innerSL ℝ h) x := by
+  have := ((hasFDerivAt_id x).sub_const x₀).inner ℝ (hasFDerivAt_const h x)
+  exact this.congr_fderiv (by ext k; simp [fderivInnerCLM_apply, real_inner_comm])
+
+lemma hasFDerivAt_kAmp {x₀ x : R3} (hx : x ≠ x₀) :
+    HasFDerivAt (kAmp x₀) ((-kAmp x₀ x ^ 3) • innerSL ℝ (x - x₀)) x := by
+  have h0 : x - x₀ ≠ 0 := sub_ne_zero.2 hx
+  have hn : 0 < ‖x - x₀‖ := norm_pos_iff.2 h0
+  have h1 := ((hasFDerivAt_id x).sub_const x₀).norm_sq
+  have hs := h1.sqrt (by simpa using h0)
+  have hne : Real.sqrt (‖id x - x₀‖ ^ 2) ≠ 0 := by simpa using h0
+  have h2 := (hasDerivAt_inv hne).comp_hasFDerivAt x hs
+  have hf : kAmp x₀ = (fun t : ℝ => t⁻¹) ∘ fun y => Real.sqrt (‖id y - x₀‖ ^ 2) := by
+    funext y; simp [kAmp, Real.sqrt_sq (norm_nonneg _)]
+  rw [hf]
+  refine h2.congr_fderiv ?_
+  ext k
+  simp [Real.sqrt_sq (norm_nonneg _)]
+  field_simp
+
+lemma fderiv_kAmp_apply {x₀ x : R3} (hx : x ≠ x₀) (h : R3) :
+    fderiv ℝ (kAmp x₀) x h = -kAmp x₀ x ^ 3 * ⟪x - x₀, h⟫ := by
+  rw [(hasFDerivAt_kAmp hx).fderiv]
+  simp only [smul_apply, innerSL_apply_apply, smul_eq_mul]
+
+lemma kAmp_sq_mul_norm_sq {x₀ x : R3} (hx : x ≠ x₀) : kAmp x₀ x ^ 2 * ‖x - x₀‖ ^ 2 = 1 := by
+  have hn : 0 < ‖x - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
+  simp [kAmp]; field_simp
+
+lemma d2_kAmp {x₀ x : R3} (hx : x ≠ x₀) (h : R3) :
+    d2 (kAmp x₀) x h = -‖h‖ ^ 2 * kAmp x₀ x ^ 3 + 3 * ⟪x - x₀, h⟫ ^ 2 * kAmp x₀ x ^ 5 := by
+  have hopen : IsOpen {y : R3 | y ≠ x₀} := isOpen_ne
+  have hev : (fun y => fderiv ℝ (kAmp x₀) y h) =ᶠ[𝓝 x]
+      fun y => -kAmp x₀ y ^ 3 * ⟪y - x₀, h⟫ := by
+    filter_upwards [hopen.mem_nhds hx] with y hy
+    exact fderiv_kAmp_apply hy h
+  rw [d2, hev.fderiv_eq]
+  have H : HasFDerivAt (fun y => -kAmp x₀ y ^ 3 * ⟪y - x₀, h⟫) _ x :=
+    (((hasFDerivAt_kAmp hx).pow 3).neg).mul (hasFDerivAt_inner_sub x₀ x h)
+  rw [H.fderiv]
+  simp
+  simp only [inner_sub_right, real_inner_comm h]
+  ring
+
+/-- `DK(x) h = R² ρ² h - 2 R² ρ⁴ ⟨x - x₀, h⟩ (x - x₀)`. -/
+def kelvinD (x₀ : R3) (R : ℝ) (y h : R3) : R3 :=
+  (R ^ 2 * kAmp x₀ y ^ 2) • h - (2 * R ^ 2 * kAmp x₀ y ^ 4 * ⟪y - x₀, h⟫) • (y - x₀)
+
+lemma fderiv_kelvin_apply {x₀ x : R3} (R : ℝ) (hx : x ≠ x₀) (h : R3) :
+    fderiv ℝ (kelvin x₀ R) x h = kelvinD x₀ R x h := by
+  rw [kelvin_eq]
+  have H : HasFDerivAt (fun y => x₀ + (R ^ 2 * kAmp x₀ y ^ 2) • (y - x₀)) _ x :=
+    (((hasFDerivAt_kAmp hx).pow 2).const_mul (R ^ 2)).smul ((hasFDerivAt_id x).sub_const x₀)
+      |>.const_add x₀
+  rw [H.fderiv]
+  simp [kelvinD]
+  simp only [inner_sub_right, real_inner_comm h]
+  module
+
+lemma d2_kelvin {x₀ x : R3} (R : ℝ) (hx : x ≠ x₀) (h : R3) :
+    d2 (kelvin x₀ R) x h =
+      (-4 * R ^ 2 * kAmp x₀ x ^ 4 * ⟪x - x₀, h⟫) • h +
+        (-2 * R ^ 2 * kAmp x₀ x ^ 4 * ‖h‖ ^ 2 + 8 * R ^ 2 * kAmp x₀ x ^ 6 * ⟪x - x₀, h⟫ ^ 2) •
+          (x - x₀) := by
+  have hopen : IsOpen {y : R3 | y ≠ x₀} := isOpen_ne
+  have hev : (fun y => fderiv ℝ (kelvin x₀ R) y h) =ᶠ[𝓝 x] fun y => kelvinD x₀ R y h := by
+    filter_upwards [hopen.mem_nhds hx] with y hy
+    exact fderiv_kelvin_apply R hy h
+  rw [d2, hev.fderiv_eq]
+  have hA := hasFDerivAt_kAmp hx
+  have H : HasFDerivAt (fun y => kelvinD x₀ R y h) _ x :=
+    (((hA.pow 2).const_mul (R ^ 2)).smul_const h).sub
+      ((((hA.pow 4).const_mul (2 * R ^ 2)).mul (hasFDerivAt_inner_sub x₀ x h)).smul
+        ((hasFDerivAt_id x).sub_const x₀))
+  rw [H.fderiv]
+  simp
+  simp only [inner_sub_right, real_inner_comm h]
+  module
+
+end Covariance
+
+section Sums
+variable (b : OrthonormalBasis (Fin 3) ℝ R3) (y : R3)
+
+lemma sum_inner_smul_basis : ∑ i, ⟪y, b i⟫ • b i = y := by
+  conv_rhs => rw [← b.sum_repr' y]
+  simp [real_inner_comm]
+
+lemma sum_inner_sq_basis : ∑ i, ⟪y, b i⟫ ^ 2 = ‖y‖ ^ 2 := by
+  have := b.sum_inner_mul_inner y y
+  rw [real_inner_self_eq_norm_sq] at this
+  rw [← this]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [real_inner_comm (b i) y]; ring
+
+lemma sum_norm_sq_basis : ∑ i, ‖b i‖ ^ 2 = 3 := by
+  simp [b.orthonormal.1]
+
+lemma sum_bilin_kelvinD (B : R3 →L[ℝ] R3 →L[ℝ] ℝ) (c1 c2 : ℝ) :
+    ∑ i, B (c1 • b i - (c2 * ⟪y, b i⟫) • y) (c1 • b i - (c2 * ⟪y, b i⟫) • y) =
+      c1 ^ 2 * ∑ i, B (b i) (b i) - 2 * c1 * c2 * B y y + c2 ^ 2 * ‖y‖ ^ 2 * B y y := by
+  have hB1 : ∑ i, ⟪y, b i⟫ * B (b i) y = B y y := by
+    have := congrArg (fun z => B z y) (sum_inner_smul_basis b y)
+    simpa [map_sum] using this
+  have hB2 : ∑ i, ⟪y, b i⟫ * B y (b i) = B y y := by
+    have := congrArg (fun z => B y z) (sum_inner_smul_basis b y)
+    simpa [map_sum] using this
+  have hterm : ∀ i, B (c1 • b i - (c2 * ⟪y, b i⟫) • y) (c1 • b i - (c2 * ⟪y, b i⟫) • y) =
+      c1 ^ 2 * B (b i) (b i) - c1 * c2 * (⟪y, b i⟫ * B (b i) y) -
+        c1 * c2 * (⟪y, b i⟫ * B y (b i)) + c2 ^ 2 * ⟪y, b i⟫ ^ 2 * B y y := by
+    intro i
+    simp only [map_sub, map_smul, sub_apply, smul_apply,
+      smul_eq_mul]
+    ring
+  simp only [hterm, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+    ← Finset.sum_mul, hB1, hB2, sum_inner_sq_basis]
+  ring
+
+end Sums
+
+/-- **Exact conformal covariance of the Laplacian under the Kelvin inversion (3D).**
+`Δ(‖x - x₀‖⁻¹ · u ∘ K)(x) = R⁴ ‖x - x₀‖⁻⁵ (Δu)(K x)`, i.e.
+`Δ(‖x - x₀‖⁻¹ (u ∘ K)) = (R / ‖x - x₀‖)⁴ · ‖x - x₀‖⁻¹ · (Δu ∘ K)`. -/
+theorem laplacian_kelvin {x₀ x : R3} (R : ℝ) (hx : x ≠ x₀) {u : R3 → ℝ}
+    (hu : ContDiffAt ℝ 2 u (kelvin x₀ R x)) :
+    Laplacian.laplacian (fun y => kAmp x₀ y * u (kelvin x₀ R y)) x =
+      R ^ 4 * kAmp x₀ x ^ 5 * Laplacian.laplacian u (kelvin x₀ R x) := by
+  set b := EuclideanSpace.basisFun (Fin 3) ℝ
+  have hK : ContDiffAt ℝ 2 (kelvin x₀ R) x := contDiffAt_kelvin R hx
+  have hA : ContDiffAt ℝ 2 (kAmp x₀) x := contDiffAt_kAmp hx
+  have huK : ContDiffAt ℝ 2 (fun y => u (kelvin x₀ R y)) x := hu.comp x hK
+  have hv : ContDiffAt ℝ 2 (fun y => kAmp x₀ y * u (kelvin x₀ R y)) x := hA.mul huK
+  rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ b,
+    InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ b]
+  simp only [iteratedFDeriv_two_diag hv, iteratedFDeriv_two_apply, Matrix.cons_val_zero,
+    Matrix.cons_val_one]
+  have hu1 : DifferentiableAt ℝ u (kelvin x₀ R x) := hu.differentiableAt (by norm_num)
+  have hK1 : DifferentiableAt ℝ (kelvin x₀ R) x := hK.differentiableAt (by norm_num)
+  have hDuK : ∀ h, fderiv ℝ (fun y => u (kelvin x₀ R y)) x h =
+      fderiv ℝ u (kelvin x₀ R x) (kelvinD x₀ R x h) := by
+    intro h
+    rw [show (fun y => u (kelvin x₀ R y)) = u ∘ kelvin x₀ R from rfl, fderiv_comp x hu1 hK1]
+    simp [fderiv_kelvin_apply R hx]
+  set ρ := kAmp x₀ x
+  set yv := x - x₀
+  set G := fderiv ℝ u (kelvin x₀ R x)
+  set B := fderiv ℝ (fderiv ℝ u) (kelvin x₀ R x)
+  set U := u (kelvin x₀ R x)
+  have hρy : ρ ^ 2 * ‖yv‖ ^ 2 = 1 := kAmp_sq_mul_norm_sq hx
+  have hterm : ∀ i, d2 (fun y => kAmp x₀ y * u (kelvin x₀ R y)) x (b i) =
+      U * d2 (kAmp x₀) x (b i) +
+        G ((2 * fderiv ℝ (kAmp x₀) x (b i)) • kelvinD x₀ R x (b i) + ρ • d2 (kelvin x₀ R) x (b i)) +
+        ρ * B (kelvinD x₀ R x (b i)) (kelvinD x₀ R x (b i)) := by
+    intro i
+    rw [d2_mul hA huK, d2_comp hu hK, hDuK, fderiv_kelvin_apply R hx]
+    simp only [map_add, map_smul, smul_eq_mul]
+    ring
+  -- scalar part
+  have hS : ∑ i, d2 (kAmp x₀) x (b i) = 0 := by
+    simp only [d2_kAmp hx, Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.mul_sum,
+      Finset.sum_neg_distrib, sum_norm_sq_basis, sum_inner_sq_basis]
+    have : ρ ^ 5 * ‖yv‖ ^ 2 = ρ ^ 3 := by
+      calc ρ ^ 5 * ‖yv‖ ^ 2 = ρ ^ 3 * (ρ ^ 2 * ‖yv‖ ^ 2) := by ring
+        _ = ρ ^ 3 := by rw [hρy, mul_one]
+    linear_combination (3 : ℝ) * this
+  -- vector part
+  have hV : ∑ i, ((2 * fderiv ℝ (kAmp x₀) x (b i)) • kelvinD x₀ R x (b i) +
+      ρ • d2 (kelvin x₀ R) x (b i)) = 0 := by
+    have hnorm : ∀ i, ‖b i‖ = 1 := fun i => b.orthonormal.1 i
+    have hexp : ∀ i, (2 * fderiv ℝ (kAmp x₀) x (b i)) • kelvinD x₀ R x (b i) +
+        ρ • d2 (kelvin x₀ R) x (b i) =
+        ((-2 * R ^ 2 * ρ ^ 5 - 4 * R ^ 2 * ρ ^ 5) * ⟪yv, b i⟫) • b i +
+          ((4 * R ^ 2 * ρ ^ 7 + 8 * R ^ 2 * ρ ^ 7) * ⟪yv, b i⟫ ^ 2 - 2 * R ^ 2 * ρ ^ 5) • yv := by
+      intro i
+      rw [fderiv_kAmp_apply hx, d2_kelvin R hx, kelvinD, hnorm i]
+      module
+    rw [Finset.sum_congr rfl (fun i _ => hexp i), Finset.sum_add_distrib, ← Finset.sum_smul]
+    simp_rw [mul_smul]
+    rw [← Finset.smul_sum, sum_inner_smul_basis, Finset.sum_sub_distrib, ← Finset.mul_sum,
+      sum_inner_sq_basis]
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    rw [← add_smul]
+    have : (-2 * R ^ 2 * ρ ^ 5 - 4 * R ^ 2 * ρ ^ 5) +
+        ((4 * R ^ 2 * ρ ^ 7 + 8 * R ^ 2 * ρ ^ 7) * ‖yv‖ ^ 2 -
+          (3 : ℕ) * (2 * R ^ 2 * ρ ^ 5)) = 0 := by
+      have h7 : ρ ^ 7 * ‖yv‖ ^ 2 = ρ ^ 5 := by
+        calc ρ ^ 7 * ‖yv‖ ^ 2 = ρ ^ 5 * (ρ ^ 2 * ‖yv‖ ^ 2) := by ring
+          _ = ρ ^ 5 := by rw [hρy, mul_one]
+      push_cast
+      linear_combination (12 * R ^ 2) * h7
+    rw [this, zero_smul]
+  -- bilinear part
+  have hK2 : ∀ i, kelvinD x₀ R x (b i) =
+      (R ^ 2 * ρ ^ 2) • b i - (2 * R ^ 2 * ρ ^ 4 * ⟪yv, b i⟫) • yv := fun i => rfl
+  rw [Finset.sum_congr rfl (fun i _ => hterm i), Finset.sum_add_distrib, Finset.sum_add_distrib,
+    ← map_sum, ← Finset.mul_sum, ← Finset.mul_sum, hS, hV, map_zero, mul_zero, zero_add, zero_add]
+  simp only [hK2]
+  rw [sum_bilin_kelvinD b yv B]
+  have h8 : ρ ^ 8 * ‖yv‖ ^ 2 = ρ ^ 6 := by
+    calc ρ ^ 8 * ‖yv‖ ^ 2 = ρ ^ 6 * (ρ ^ 2 * ‖yv‖ ^ 2) := by ring
+      _ = ρ ^ 6 := by rw [hρy, mul_one]
+  linear_combination (4 * R ^ 4 * ρ * B yv yv) * h8
+
+/-- **Schrödinger covariance.** With the transformed potential `q̃ = R⁴ ρ⁴ (q ∘ K)`,
+`(-Δ + q̃)(ρ · u ∘ K) = R⁴ ρ⁵ ((-Δ + q) u) ∘ K`, `ρ = ‖x - x₀‖⁻¹`. -/
+theorem schrodinger_kelvin {x₀ x : R3} (R : ℝ) (hx : x ≠ x₀) {u : R3 → ℝ} (q : R3 → ℝ)
+    (hu : ContDiffAt ℝ 2 u (kelvin x₀ R x)) :
+    -Laplacian.laplacian (fun y => kAmp x₀ y * u (kelvin x₀ R y)) x +
+        (R ^ 4 * kAmp x₀ x ^ 4 * q (kelvin x₀ R x)) * (kAmp x₀ x * u (kelvin x₀ R x)) =
+      R ^ 4 * kAmp x₀ x ^ 5 *
+        (-Laplacian.laplacian u (kelvin x₀ R x) + q (kelvin x₀ R x) * u (kelvin x₀ R x)) := by
+  rw [laplacian_kelvin R hx hu]; ring
+
+/-- The same covariance written with the norm: `Δ(r⁻¹ u∘K) = (R/r)⁴ · r⁻¹ · (Δu)∘K`. -/
+theorem laplacian_kelvin_norm {x₀ x : R3} (R : ℝ) (hx : x ≠ x₀) {u : R3 → ℝ}
+    (hu : ContDiffAt ℝ 2 u (kelvin x₀ R x)) :
+    Laplacian.laplacian (fun y => ‖y - x₀‖⁻¹ * u (kelvin x₀ R y)) x =
+      (R / ‖x - x₀‖) ^ 4 * ‖x - x₀‖⁻¹ * Laplacian.laplacian u (kelvin x₀ R x) := by
+  have := laplacian_kelvin R hx hu
+  simp only [kAmp] at this
+  rw [this]; ring
+
+lemma d2_clm (L : R3 →L[ℝ] ℝ) (x h : R3) : d2 (fun y => L y) x h = 0 := by
+  have : (fun y => fderiv ℝ (fun y => L y) y h) = fun _ => L h := by
+    funext y; rw [show (fun y => L y) = ⇑L from rfl, L.fderiv]
+  rw [d2, this, fderiv_const_apply]; rfl
+
+/-- `Δ (z₀²) = 2`. -/
+lemma laplacian_coord_sq (z : R3) :
+    Laplacian.laplacian (fun w : R3 => w 0 * w 0) z = 2 := by
+  set b := EuclideanSpace.basisFun (Fin 3) ℝ
+  set L : R3 →L[ℝ] ℝ := EuclideanSpace.proj (0 : Fin 3)
+  have hL : ContDiffAt ℝ 2 (fun w : R3 => L w) z := L.contDiff.contDiffAt
+  have hf : (fun w : R3 => w 0 * w 0) = fun w => L w * L w := rfl
+  have hc : ContDiffAt ℝ 2 (fun w : R3 => L w * L w) z := hL.mul hL
+  rw [hf, InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ b]
+  simp only [iteratedFDeriv_two_diag hc, d2_mul hL hL, d2_clm, L.fderiv]
+  simp [b, L]
+
+/-- **The brief's covariance is false**: `-Δ(r⁻¹ u∘K) = (R/r)⁴ ((-Δ u) ∘ K)` fails already for
+`x₀ = 0`, `R = 1`, `u(z) = z₀²` at `x = (2, 0, 0)` (left side `-1/16`, right side `-1/8`). -/
+theorem brief_kelvin_covariance_false :
+    ¬ ∀ (x₀ x : R3) (R : ℝ) (u : R3 → ℝ), x ≠ x₀ → ContDiff ℝ 2 u →
+      -Laplacian.laplacian (fun y => ‖y - x₀‖⁻¹ * u (kelvin x₀ R y)) x =
+        (R / ‖x - x₀‖) ^ 4 * (-Laplacian.laplacian u (kelvin x₀ R x)) := by
+  intro H
+  set x : R3 := EuclideanSpace.single 0 2
+  have hx : x ≠ 0 := by
+    intro h; have := congrArg (fun v : R3 => v 0) h; simp [x] at this
+  have hu : ContDiff ℝ 2 (fun w : R3 => w 0 * w 0) :=
+    ((EuclideanSpace.proj (0 : Fin 3) : R3 →L[ℝ] ℝ).contDiff).mul
+      ((EuclideanSpace.proj (0 : Fin 3) : R3 →L[ℝ] ℝ).contDiff)
+  have h1 := H 0 x 1 _ hx hu
+  rw [laplacian_kelvin_norm 1 hx hu.contDiffAt, laplacian_coord_sq] at h1
+  have hn : ‖x - 0‖ = 2 := by simp [x]
+  rw [hn] at h1
+  norm_num at h1
+
+end MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D
