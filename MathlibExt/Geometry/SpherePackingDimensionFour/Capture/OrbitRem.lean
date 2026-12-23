@@ -958,4 +958,285 @@ theorem rem_of_kernel (T0 T1 : ℝ) (OD : OrbitBData) (hOD : OD.orb = orbW) (D :
               ← Finset.sum_add_distrib]
       _ = 0 := by rw [h, mul_zero]
 
+/-! ### The orbit data of a row from integer data -/
+
+/-- The code of `n` constant slots. -/
+def c96 : ℕ → ℕ
+  | 0 => 0
+  | n + 1 => 96 + 128 * c96 n
+
+lemma evK_c96 (n : ℕ) (z : Fin 96 → ℝ) : evK n (c96 n) z = 1 := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    have h : (96 + 128 * c96 n) % 128 = 96 := by omega
+    have h' : (96 + 128 * c96 n) / 128 = c96 n := by omega
+    simp only [evK, c96, digs, h, h', evL] at ih ⊢
+    simp [ih, yh_96]
+
+lemma rawG_lt {k l : ℕ} (P Q : TPoly) (hP : ∀ t ∈ P, t.1 < 128 ^ k) (hQ : ∀ t ∈ Q, t.1 < 128 ^ l) :
+    ∀ u ∈ rawG k P Q, u.1 < 128 ^ (k + l) := by
+  intro u hu
+  obtain ⟨t, ht, hu⟩ := List.mem_flatMap.1 hu
+  obtain ⟨s, hs, rfl⟩ := List.mem_map.1 hu
+  have h1 := hP t ht; have h2 := hQ s hs
+  have : t.1 + 128 ^ k * s.1 < 128 ^ k + 128 ^ k * s.1 := by omega
+  calc t.1 + 128 ^ k * s.1 < 128 ^ k * (s.1 + 1) := by nlinarith
+    _ ≤ 128 ^ k * 128 ^ l := Nat.mul_le_mul_left _ h2
+    _ = 128 ^ (k + l) := (pow_add _ _ _).symm
+
+/-- A `k`-slot polynomial padded to `4` slots with constants. -/
+def padP (k : ℕ) (P : TPoly) : TPoly := rawG k P [(c96 (4 - k), false, 1)]
+
+lemma evPK_padP {k : ℕ} (hk : k ≤ 4) (P : TPoly) (hP : ∀ t ∈ P, t.1 < 128 ^ k) (z : Fin 96 → ℝ) :
+    evPK 4 (padP k P) z = evPK k P z := by
+  have h := evPK_rawG k (4 - k) P [(c96 (4 - k), false, 1)] hP z
+  rw [Nat.add_sub_cancel' hk] at h
+  rw [padP, h]
+  simp [evPK, sv, evK_c96]
+
+/-- The integer data of a row: `T₀ = ap/aq`, `T₁ = bp/bq`, the common denominator `D`, the S0 weight
+`NS` and tree `QT`, Gram terms `(f, c, L, GP, rs)`, weight terms `(i, j, k, l, w, rs)` and products
+`(f, g, z, rs)`. -/
+structure RowD where
+  ap : ℕ
+  aq : ℕ
+  bp : ℕ
+  bq : ℕ
+  D : ℕ
+  NS : ℕ
+  QT : NT
+  grams : List (BForm × ℕ × List TPoly × TPoly × List ℕ)
+  wts : List ((Fin 24 × Fin 24 × Fin 24 × Fin 24) × ℕ × List ℕ)
+  prods : List (BForm × BForm × ℕ × List ℕ)
+  nuNeg : Bool
+  nuN : ℕ
+
+namespace RowD
+
+variable (R : RowD)
+
+/-- The polynomial of a form, with its slot count and scale. -/
+def fPol : BForm → TPoly
+  | .a => aP R.ap R.aq
+  | .b => bP R.bp R.bq
+  | .cbar => cbP
+  | .cap i j => capP i j
+
+/-- The slots of a form. -/
+def fSl : BForm → ℕ
+  | .a => 1
+  | .b => 1
+  | .cbar => 2
+  | .cap _ _ => 2
+
+/-- The scale of a form. -/
+def fSc : BForm → ℕ
+  | .a => R.aq
+  | .b => R.bq
+  | .cbar => 240000
+  | .cap _ _ => 2500
+
+lemma fSl_le (f : BForm) : fSl f ≤ 2 := by cases f <;> simp [fSl]
+
+lemma capP_lt (i j : Fin 24) : ∀ t ∈ capP i j, t.1 < 128 ^ 2 := by
+  intro t ht
+  simp only [capP, List.mem_cons, List.mem_flatMap, List.mem_finRange, true_and] at ht
+  rcases ht with rfl | ⟨a, b, hu⟩
+  · norm_num
+  · refine rawG_lt (k := 1) (l := 1) _ _ (fun u hu => ?_) (linD_lt (by omega) _) t hu
+    obtain ⟨v, hv, e⟩ := smulP_fst _ _ u hu
+    rw [e]; exact linD_lt (by omega) _ v hv
+
+lemma cbP_lt : ∀ t ∈ cbP, t.1 < 128 ^ 2 := by
+  intro t ht
+  obtain ⟨e, -, h⟩ := List.mem_flatMap.1 ht
+  exact capP_lt _ _ t h
+
+lemma fPol_lt (f : BForm) : ∀ t ∈ R.fPol f, t.1 < 128 ^ fSl f := by
+  cases f with
+  | a => intro t ht; simp only [fPol, aP, List.mem_append, List.mem_map, List.mem_singleton] at ht
+         rcases ht with ⟨i, -, rfl⟩ | rfl <;> simp [fSl] <;> omega
+  | b => intro t ht; simp only [fPol, bP, List.mem_append, List.mem_map, List.mem_singleton] at ht
+         rcases ht with ⟨i, -, rfl⟩ | rfl <;> simp [fSl] <;> omega
+  | cbar => exact cbP_lt
+  | cap i j => exact capP_lt i j
+
+lemma evPK_fPol {T0 T1 : ℝ} (h0 : (R.aq : ℝ) * T0 = R.ap) (h1 : (R.bq : ℝ) * T1 = R.bp)
+    (f : BForm) (x : XB) : evPK (fSl f) (R.fPol f) (Yq x) = R.fSc f * bval T0 T1 x f := by
+  cases f with
+  | a => simp only [fSl, fPol, fSc, evPK_aP, bval]; rw [← h0]; ring
+  | b => simp only [fSl, fPol, fSc, evPK_bP, bval]; rw [← h1]; ring
+  | cbar => simp only [fSl, fPol, fSc, evPK_cbP T0 T1]; push_cast; ring
+  | cap i j => simp only [fSl, fPol, fSc, evPK_capP, bval]; push_cast; ring
+
+/-- The Gram check: linear forms, normal form, and codes of `GP` in two slots. -/
+def gramOK (g : BForm × ℕ × List TPoly × TPoly × List ℕ) : Bool :=
+  g.2.2.1.all lin1 && g.2.2.2.1.all (fun t => Nat.blt t.1 16384) &&
+    eqDZ (acc2 (g.2.2.1.flatMap fun l => rawG 1 l l) (AT.zero 14)) (acc2 g.2.2.2.1 (AT.zero 14))
+
+/-- The groups of the generator terms. -/
+def gG (g : BForm × ℕ × List TPoly × TPoly × List ℕ) : Grp :=
+  (padP (fSl g.1 + 2) (rawG (fSl g.1) (R.fPol g.1) g.2.2.2.1), false, g.2.1, g.2.2.2.2)
+
+def wG (w : (Fin 24 × Fin 24 × Fin 24 × Fin 24) × ℕ × List ℕ) : Grp :=
+  (rawG 2 (capP w.1.1 w.1.2.1) (capP w.1.2.2.1 w.1.2.2.2), false, w.2.1, w.2.2)
+
+def zG (p : BForm × BForm × ℕ × List ℕ) : Grp :=
+  (padP (fSl p.1 + fSl p.2.1) (rawG (fSl p.1) (R.fPol p.1) (R.fPol p.2.1)), false, p.2.2.1, p.2.2.2)
+
+/-- The generator groups. -/
+def LΦ : List Grp := R.grams.map R.gG ++ R.wts.map wG ++ R.prods.map R.zG
+
+/-- The orbit data of the row. -/
+noncomputable def OD : OrbitBData where
+  orb := orbW
+  S := fun x => ((R.NS : ℝ) / R.D) * sqS (qv R.QT) (Yq x)
+  grams := R.grams.map fun g => (g.1, fun x => ((g.2.1 * R.fSc g.1 : ℕ) : ℝ) / R.D * gsq g.2.2.1 (Yq x))
+  wts := R.wts.map fun w => (w.1.1, w.1.2.1, w.1.2.2.1, w.1.2.2.2, (w.2.1 : ℝ) * 2500 ^ 2 / R.D)
+  prods := R.prods.map fun p => (p.1, p.2.1, (p.2.2.1 : ℝ) * R.fSc p.1 * R.fSc p.2.1 / R.D)
+  nu := (sv R.nuNeg R.nuN : ℝ) / R.D
+  R := fun _ _ => 0
+  dhat := fun _ => 0
+  β0 := 0
+  β1 := 0
+  β2 := 0
+
+lemma OD_orb : R.OD.orb = orbW := by unfold OD; dsimp only
+
+/-- The `ν` group. -/
+def nuG (rs : List ℕ) : Grp := ([(c96 4, false, 1)], !R.nuNeg, R.nuN, rs)
+
+lemma grpV_nuG (hD : R.D ≠ 0) (rs : List ℕ) (z : Fin 96 → ℝ) :
+    grpV (R.nuG rs) z = -((R.D : ℝ) * R.OD.nu) := by
+  have hDr : (R.D : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hD
+  simp only [grpV, nuG, OD, evPK, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, evK_c96]
+  field_simp
+  cases R.nuNeg <;> simp [sv]
+
+theorem PhiB_OD {T0 T1 : ℝ} (h0 : (R.aq : ℝ) * T0 = R.ap) (h1 : (R.bq : ℝ) * T1 = R.bp)
+    (hD : R.D ≠ 0) (hsc : ∀ f, R.fSc f ≠ 0) (hg : ∀ g ∈ R.grams, gramOK g = true) (x : XB) :
+    PhiB T0 T1 R.OD.gen x = (1 / (R.D : ℝ)) * ((sv false R.NS : ℝ) * sqS (qv R.QT) (Yq x) +
+      (R.LΦ.map fun g => grpV g (Yq x)).sum) := by
+  have hDr : (R.D : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hD
+  have hscr : ∀ f, (R.fSc f : ℝ) ≠ 0 := fun f => Nat.cast_ne_zero.2 (hsc f)
+  have eG : ∀ g ∈ R.grams, grpV (R.gG g) (Yq x) =
+      (g.2.1 * R.fSc g.1 : ℕ) * (bval T0 T1 x g.1 * gsq g.2.2.1 (Yq x)) := fun g hgm => by
+    have hok := hg g hgm
+    simp only [gramOK, Bool.and_eq_true, List.all_eq_true] at hok
+    have hGP : ∀ t ∈ g.2.2.2.1, t.1 < 128 ^ 2 := fun t ht => by
+      have := hok.1.2 t ht; simp only [bltK, decide_eq_true_iff] at this; simpa using this
+    simp only [grpV, gG, sv, cond_false]
+    rw [evPK_padP (by have := fSl_le g.1; omega) _ (rawG_lt _ _ (R.fPol_lt g.1) hGP),
+      evPK_rawG _ _ _ _ (R.fPol_lt g.1), R.evPK_fPol h0 h1,
+      ← gsq_eq g.2.2.1 (List.all_eq_true.2 hok.1.1) g.2.2.2.1 hok.2]
+    push_cast; ring
+  have eW : ∀ w ∈ R.wts, grpV (wG w) (Yq x) =
+      (w.2.1 : ℝ) * 2500 ^ 2 * (capB x w.1.1 w.1.2.1 * capB x w.1.2.2.1 w.1.2.2.2) := fun w _ => by
+    simp only [grpV, wG, sv, cond_false]
+    have e := evPK_rawG 2 2 (capP w.1.1 w.1.2.1) (capP w.1.2.2.1 w.1.2.2.2) (capP_lt _ _) (Yq x)
+    rw [show (2 + 2 : ℕ) = 4 from rfl] at e
+    rw [e, evPK_capP, evPK_capP]
+    push_cast; ring
+  have eZ : ∀ p ∈ R.prods, grpV (R.zG p) (Yq x) = (p.2.2.1 : ℝ) * R.fSc p.1 * R.fSc p.2.1 *
+      (bval T0 T1 x p.1 * bval T0 T1 x p.2.1) := fun p _ => by
+    simp only [grpV, zG, sv, cond_false]
+    rw [evPK_padP (by have := fSl_le p.1; have := fSl_le p.2.1; omega) _
+        (rawG_lt _ _ (R.fPol_lt p.1) (R.fPol_lt p.2.1)),
+      evPK_rawG _ _ _ _ (R.fPol_lt p.1), R.evPK_fPol h0 h1, R.evPK_fPol h0 h1]
+    push_cast; ring
+  have hGs : (R.grams.map fun g => bval T0 T1 x g.1 *
+      (((g.2.1 * R.fSc g.1 : ℕ) : ℝ) / R.D * gsq g.2.2.1 (Yq x))).sum =
+      (1 / (R.D : ℝ)) * (R.grams.map fun g => grpV (R.gG g) (Yq x)).sum := by
+    rw [← List.sum_map_mul_left]
+    refine congrArg List.sum (List.map_congr_left fun g hgm => ?_)
+    rw [eG g hgm]; field_simp
+  have hWs : (R.wts.map fun w => (w.2.1 : ℝ) * 2500 ^ 2 / R.D *
+      (capB x w.1.1 w.1.2.1 * capB x w.1.2.2.1 w.1.2.2.2)).sum =
+      (1 / (R.D : ℝ)) * (R.wts.map fun w => grpV (wG w) (Yq x)).sum := by
+    rw [← List.sum_map_mul_left]
+    refine congrArg List.sum (List.map_congr_left fun w hw => ?_)
+    rw [eW w hw]; field_simp
+  have hZs : (R.prods.map fun p => (p.2.2.1 : ℝ) * R.fSc p.1 * R.fSc p.2.1 / R.D *
+      (bval T0 T1 x p.1 * bval T0 T1 x p.2.1)).sum =
+      (1 / (R.D : ℝ)) * (R.prods.map fun p => grpV (R.zG p) (Yq x)).sum := by
+    rw [← List.sum_map_mul_left]
+    refine congrArg List.sum (List.map_congr_left fun p hp => ?_)
+    rw [eZ p hp]; have := hscr p.1; have := hscr p.2.1; field_simp
+  simp only [PhiB, OrbitBData.gen, OD, LΦ, List.map_append, List.sum_append, List.map_map,
+    Function.comp_def]
+  rw [hGs, hWs, hZs]
+  simp only [sv, cond_false, Int.cast_natCast]
+  field_simp
+  ring
+
+/-- The side condition of a form, as a Boolean. -/
+def fOK : BForm → Bool
+  | .cap i j => decide (Adj i j)
+  | _ => true
+
+lemma BOK_of_fOK {f : BForm} (h : fOK f = true) : BOK f := by
+  cases f <;> simp_all [fOK, BOK]
+
+lemma sqS_nn (q : ℕ → ℕ → ℤ) (z : Fin 96 → ℝ) : 0 ≤ sqS q z :=
+  Finset.sum_nonneg fun _ _ => sq_nonneg _
+
+lemma gsq_nn (L : List TPoly) (z : Fin 96 → ℝ) : 0 ≤ gsq L z :=
+  List.sum_nonneg fun t ht => by obtain ⟨l, -, rfl⟩ := List.mem_map.1 ht; exact sq_nonneg _
+
+/-- **A class B row from kernel checks.** The S0 Reynolds sum of the tree `QT`, the groups of the
+generator terms, the multipliers, `ρ` and `ν` accumulated from the empty tree, and the final walk, with
+the Boolean side checks, give the orbit certificate of the row, `ρ = rhoOf D Rp`, `L = Σ|ρ|`. -/
+theorem checkB_row {T0 T1 : ℝ} (h0 : (R.aq : ℝ) * T0 = R.ap) (h1 : (R.bq : ℝ) * T1 = R.bp)
+    (hD : R.D ≠ 0) (hsc : ∀ f, R.fSc f ≠ 0)
+    (hg : ∀ g ∈ R.grams, (gramOK g && fOK g.1) = true)
+    (hw : ∀ w ∈ R.wts, (fOK (.cap w.1.1 w.1.2.1) && fOK (.cap w.1.2.2.1 w.1.2.2.2)) = true)
+    (hz : ∀ p ∈ R.prods, (fOK p.1 && fOK p.2.1) = true)
+    (G : List (ℕ × List ℕ)) (V : List (ℕ × ℕ))
+    (hS0 : ∀ z, ∑ k : Fin 1152, sqS (qv R.QT) (famW k z) =
+      ((G.zip V).map fun gv => ((gv.2.1 : ℝ) - gv.2.2) * orbE (dec gv.1.1) z).sum)
+    (MS : List (MulT × List ℕ)) (hMS : ∀ m ∈ MS, mulOK m.1 = true) (Rp : TPoly) (rsR rsN : List ℕ)
+    (RT : NT) {NO : ℕ} (hNO : NO ≤ 8192)
+    (hacc : (accG RT NO (R.LΦ ++ MS.map (fun m => mulG m.1 m.2) ++ [(Rp, false, 1, rsR), R.nuG rsN])
+      (AT.zero 13)).1 = true)
+    (L : List (((ℕ × List ℕ) × (ℕ × ℕ)) × ℕ)) (hLf : L.map Prod.fst = G.zip V) (hL : L.length = NO)
+    (hfin : finW RT (accG RT NO (R.LΦ ++ MS.map (fun m => mulG m.1 m.2) ++
+      [(Rp, false, 1, rsR), R.nuG rsN]) (AT.zero 13)).2 false R.NS L 0 = true)
+    (hemp : R.OD.nu + (((Rp.map fun t => t.2.2).sum : ℚ) / R.D : ℚ) * (1 + T1 + T1 ^ 2) < 0) :
+    CheckBOrbitY T0 T1 R.OD (rhoOf R.D Rp) (((Rp.map fun t => t.2.2).sum : ℚ) / R.D) := by
+  refine { orb_nn := ?_, S_nn := ?_, grams_nn := ?_, grams_ok := ?_, wts_nn := ?_, wts_ok := ?_, prods_nn := ?_, prods_ok := ?_, rem := ?_, deg := ?_, l1 := ?_, empty := ?_ }
+  · rw [R.OD_orb]; exact orbW_nn
+  · exact fun x => mul_nonneg (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)) (sqS_nn _ _)
+  · intro g hgm x
+    obtain ⟨g0, -, rfl⟩ := List.mem_map.1 hgm
+    exact mul_nonneg (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)) (gsq_nn _ _)
+  · intro g hgm
+    obtain ⟨g0, hg0, rfl⟩ := List.mem_map.1 hgm
+    exact BOK_of_fOK (Bool.and_eq_true _ _ ▸ hg g0 hg0).2
+  · intro w hwm
+    obtain ⟨w0, -, rfl⟩ := List.mem_map.1 hwm
+    exact div_nonneg (by positivity) (Nat.cast_nonneg _)
+  · intro w hwm
+    obtain ⟨w0, hw0, rfl⟩ := List.mem_map.1 hwm
+    have h := hw w0 hw0
+    simp only [Bool.and_eq_true] at h
+    exact ⟨BOK_of_fOK h.1, BOK_of_fOK h.2⟩
+  · intro p hpm
+    obtain ⟨p0, -, rfl⟩ := List.mem_map.1 hpm
+    exact div_nonneg (by positivity) (Nat.cast_nonneg _)
+  · intro p hpm
+    obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hpm
+    have h := hz p0 hp0
+    simp only [Bool.and_eq_true] at h
+    exact ⟨BOK_of_fOK h.1, BOK_of_fOK h.2⟩
+  · exact rem_of_kernel T0 T1 R.OD R.OD_orb R.D hD R.QT false R.NS R.LΦ MS hMS Rp rsR (R.nuG rsN)
+      (R.grpV_nuG hD rsN)
+      (R.PhiB_OD h0 h1 hD hsc (fun g hgm => (Bool.and_eq_true _ _ ▸ hg g hgm).1))
+      (identity_of_kernel R.QT G V hS0 RT hNO _ hacc false R.NS L hLf hL hfin)
+  · exact rhoOf_deg R.D Rp
+  · exact (rhoOf_l1 R.D Rp).le
+  · exact_mod_cast hemp
+
+end RowD
+
 end D4Packing.Capture.Files

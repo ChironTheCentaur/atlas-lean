@@ -191,3 +191,43 @@ depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms D4Packing.Capture.Files.rem_of_kernel
+
+/--
+info:
+'D4Packing.Capture.Files.RowD.PhiB_OD'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.RowD.PhiB_OD
+
+/--
+info:
+'D4Packing.Capture.Files.RowD.checkB_row'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.RowD.checkB_row
+
+/--
+info:
+'D4Packing.Capture.Files.RowD.grpV_nuG'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.RowD.grpV_nuG
+
+/--
+info:
+'D4Packing.Capture.Files.evK_c96'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.evK_c96
+
+/--
+info:
+'D4Packing.Capture.Files.evPK_padP'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.evPK_padP
