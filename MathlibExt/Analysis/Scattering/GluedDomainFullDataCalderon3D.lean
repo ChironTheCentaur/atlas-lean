@@ -364,7 +364,8 @@ theorem eq_zero_of_fourier_contrastExt (hρ : 0 < ρ) (f : LInfR3 (gluedDomain L
       Lp.coeFn_zero ℂ 2 (volume : Measure R3)] with x hx1 hx2 hx3
     rw [← hx1, hx2, hx3]
   apply Lp.ext
-  filter_upwards [ae_restrict_of_ae (μ := (volume : Measure R3)) (s := gluedDomain L ρ c) hae, ae_restrict_mem hX,
+  filter_upwards [ae_restrict_of_ae (μ := (volume : Measure R3)) (s := gluedDomain L ρ c) hae,
+    ae_restrict_mem hX,
     Lp.coeFn_zero ℂ ⊤ ((volume : Measure R3).restrict (gluedDomain L ρ c))] with x hx hxX h0
   rw [h0]
   simpa only [contrastExt, Set.indicator_of_mem hxX] using hx
