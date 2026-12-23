@@ -640,3 +640,19 @@ info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.habLemma42_low'
 -/
 #guard_msgs in
 #print axioms habLemma42_low
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.integrable_habLL' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integrable_habLL
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.habLemma42' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habLemma42

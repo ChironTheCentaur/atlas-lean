@@ -1477,4 +1477,77 @@ theorem habLemma42_low {β : ℝ} (hβ : β < 17 / 24) :
     _ = _ := by
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; push_cast; ring
 
+theorem integrable_habLL {τ : ℝ} (hτ : 0 < τ) (F G : HabFrame) {a : R3 → R3} (ha : Measurable a)
+    (ha3 : eLpNorm a 3 volume ≠ ⊤) (u v : 𝓢(R3, ℂ)) :
+    Integrable (fun x => habLL τ F G a u v x) := by
+  have hfm : ∀ j : Fin 3, Measurable fun x => ((a x j : ℝ) : ℂ) := fun j =>
+    Complex.measurable_ofReal.comp ((EuclideanSpace.proj j).continuous.measurable.comp ha)
+  have hf3 : ∀ j : Fin 3, eLpNorm (fun x => ((a x j : ℝ) : ℂ)) 3 volume ≠ ⊤ := fun j =>
+    ne_top_of_le_ne_top ha3 (eLpNorm_mono (hfm j).aestronglyMeasurable (g := a) fun x => by
+      rw [Complex.norm_real]; exact PiLp.norm_apply_le (a x) j)
+  have hLm : ∀ H : HabFrame, MeasurableSet (habLow τ H) := fun H =>
+    habTail_zero τ H ▸ measurableSet_habTail τ H 0
+  have Lf := fun (H : HabFrame) (w : 𝓢(R3, ℂ)) =>
+    habPiece_facts hτ H (hLm H) subset_rfl (𝓕 w : 𝓢(R3, ℂ))
+  have hI : ∀ j : Fin 3, Integrable (fun x => ((a x j : ℝ) : ℂ) * habLLj τ F G j u v x) := by
+    intro j
+    have h1 := integrable_mul_mul (hfm j).aestronglyMeasurable (hf3 j) (Lf F u).1
+      (ne_top_of_le_ne_top (habK_ne_top _ _) (Lf F u).2.1) (Lf G (∂_{habE j} v)).1
+      (Lf G _).2.2
+    have h2 := integrable_mul_mul (hfm j).aestronglyMeasurable (hf3 j) (Lf G v).1
+      (ne_top_of_le_ne_top (habK_ne_top _ _) (Lf G v).2.1) (Lf F (∂_{habE j} u)).1
+      (Lf F _).2.2
+    refine (h1.add h2).congr (Filter.Eventually.of_forall fun x => ?_)
+    simp only [Pi.add_apply, habLLj, habLowPart, mul_add]
+  have e : (fun x => habLL τ F G a u v x) =
+      fun x => ∑ j : Fin 3, ((a x j : ℝ) : ℂ) * habLLj τ F G j u v x := rfl
+  rw [e]
+  exact integrable_finsetSum _ fun j _ => hI j
+
+/-- **Haberman's Lemma 4.2 at `n = 3`** (AH81 rung R4b). For `u` in `X^{1/2}_ζ` (frame `F`), `v` in
+`X^{1/2}_{-ζ}` (frame `G`, `IsNegFrame F G`) and measurable `a ∈ L³`,
+`|∫ ∇(u v) · a| ≤ C (S + ‖a‖₃) ‖u‖_{X^{1/2}_ζ} ‖v‖_{X^{1/2}_{-ζ}}`, where `S` bounds the weighted
+averaged multipliers `T_{k,m,j} a_j` as in `habLemma42_low`. Low/low part: `habLemma42_low`; the
+rest: `habLemma42_split`. `C` depends only on `β < 17/24`. -/
+theorem habLemma42 {β : ℝ} (hβ : β < 17 / 24) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 0 < τ → ∀ {F G : HabFrame}, IsNegFrame F G →
+      ∀ {a : R3 → R3}, Measurable a → eLpNorm a 3 volume ≠ ⊤ →
+      ∀ (u v : 𝓢(R3, ℂ)) (S : ℝ≥0∞),
+      (∀ k m j, ENNReal.ofReal ((habLam τ k / τ) ^ β *
+          max 1 ((habLam τ k / habLev τ m) ^ (1 / 3 : ℝ))) *
+          eLpNorm (habT τ F k m j (fun x => ((a x j : ℝ) : ℂ))) 3 volume ≤ S) →
+      ‖∫ x, fderiv ℝ (fun y => u y * v y) x (a x)‖ₑ ≤
+        C * (S + eLpNorm a 3 volume) * habX τ F (1 / 2) u ^ (1 / 2 : ℝ) *
+          habX τ G (1 / 2) v ^ (1 / 2 : ℝ) := by
+  obtain ⟨C1, hC1, h1⟩ := habLemma42_low hβ
+  obtain ⟨C2, hC2, h2⟩ := habLemma42_split
+  refine ⟨C1 + C2, ENNReal.add_ne_top.2 ⟨hC1, hC2⟩, ?_⟩
+  intro τ hτ F G hFG a ha ha3 u v S hS
+  set X := habX τ F (1 / 2) u ^ (1 / 2 : ℝ)
+  set Y := habX τ G (1 / 2) v ^ (1 / 2 : ℝ)
+  set A := eLpNorm a 3 volume
+  have hg := integrable_habLL hτ F G ha ha3 u v
+  by_cases hI : Integrable (fun x => fderiv ℝ (fun y => u y * v y) x (a x) - habLL τ F G a u v x)
+  · have e : (fun x => fderiv ℝ (fun y => u y * v y) x (a x)) =
+        fun x => habLL τ F G a u v x +
+          (fderiv ℝ (fun y => u y * v y) x (a x) - habLL τ F G a u v x) :=
+      funext fun x => by ring
+    rw [e, integral_add hg hI]
+    calc ‖(∫ x, habLL τ F G a u v x) +
+          ∫ x, (fderiv ℝ (fun y => u y * v y) x (a x) - habLL τ F G a u v x)‖ₑ
+        ≤ ‖∫ x, habLL τ F G a u v x‖ₑ +
+            ∫⁻ x, ‖fderiv ℝ (fun y => u y * v y) x (a x) - habLL τ F G a u v x‖ₑ :=
+          (eNorm_add_le _ _).trans (add_le_add le_rfl (eNorm_integral_le_lintegral_eNorm _))
+      _ ≤ C1 * S * X * Y + C2 * A * X * Y :=
+          add_le_add (h1 hτ hFG ha ha3 u v S hS) (h2 hτ F G ha.aestronglyMeasurable u v)
+      _ ≤ C1 * (S + A) * X * Y + C2 * (S + A) * X * Y := by
+          gcongr
+          · exact le_self_add
+          · exact le_add_self
+      _ = (C1 + C2) * (S + A) * X * Y := by ring
+  · have hf : ¬ Integrable (fun x => fderiv ℝ (fun y => u y * v y) x (a x)) := fun hf =>
+      hI (hf.sub hg)
+    rw [integral_undef hf, eNorm_zero]
+    exact zero_le
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
