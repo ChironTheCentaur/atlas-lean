@@ -437,4 +437,226 @@ theorem habT_fourierInv {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (k m : ℕ) (j 
   simp_rw [e]
   rw [integral_habOpKer_mul, integral_habH_mul, fourierInv_habDKer (habLam_pos hτ k)]
 
+/-! ### One pair of shells: the telescoping in `λ` -/
+
+theorem norm_habBump_le (ξ : R3) : ‖habBump ξ‖ ≤ 1 := by
+  rw [habBump_apply, Complex.norm_real, Real.norm_of_nonneg habBumpR.nonneg]
+  exact habBumpR.le_one
+
+theorem habBump_eq_zero {ξ : R3} (h : 2 ≤ ‖ξ‖) : habBump ξ = 0 := by
+  rw [habBump_apply, habBumpR.zero_of_le_dist (by simpa [habBumpR] using h)]
+  simp
+
+theorem norm_habPsi_le (r : ℝ) : ‖habPsi r‖ ≤ 1 := by
+  rw [habPsi_apply, Complex.norm_real, Real.norm_of_nonneg habBump1R.nonneg]
+  exact habBump1R.le_one
+
+theorem norm_habLMul_le (ε : ℝ) (j : Fin 3) (ξ : R3) : ‖habLMul ε j ξ‖ ≤ 4 * π := by
+  unfold habLMul
+  by_cases h : 2 ≤ ‖ε⁻¹ • ξ‖
+  · rw [habBump_eq_zero h, mul_zero, norm_zero]; positivity
+  · push Not at h
+    have hi : |inner ℝ (ε⁻¹ • ξ) (habE j)| ≤ 2 := by
+      refine (abs_real_inner_le_norm _ _).trans ?_
+      rw [norm_habE, mul_one]; exact h.le
+    rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    have h2 : ‖(2 * π * Complex.I : ℂ)‖ = 2 * π := by
+      simp [abs_of_pos Real.pi_pos]
+    rw [h2]
+    have := norm_habBump_le (ε⁻¹ • ξ)
+    have hp := Real.pi_pos
+    calc 2 * π * |inner ℝ (ε⁻¹ • ξ) (habE j)| * ‖habBump (ε⁻¹ • ξ)‖ ≤ 2 * π * 2 * 1 := by
+          gcongr
+      _ = 4 * π := by ring
+
+theorem fourierInv_habLKer_eq {ε : ℝ} (hε : 0 < ε) (j : Fin 3) (ξ : R3) :
+    𝓕⁻ (habLKer ε j) ξ = habLMul ε j ξ :=
+  fourierInv_habLKer hε j ξ
+
+theorem continuous_habLMul (ε : ℝ) (j : Fin 3) : Continuous (habLMul ε j) := by
+  unfold habLMul
+  have := habBump.continuous
+  fun_prop
+
+/-- `2πi ⟨ξ, e_j⟩`, the symbol of `∂_j`. -/
+def habEta (j : Fin 3) (ξ : R3) : ℂ := (2 * π * Complex.I) * (inner ℝ ξ (habE j) : ℝ)
+
+theorem mul_habLMul {ε : ℝ} (hε : ε ≠ 0) (j : Fin 3) (ξ : R3) :
+    (ε : ℂ) * habLMul ε j ξ = habEta j ξ * habBump (ε⁻¹ • ξ) := by
+  unfold habLMul habEta
+  rw [real_inner_smul_left]
+  have : (ε : ℂ) ≠ 0 := by exact_mod_cast hε
+  push_cast
+  field_simp
+
+/-- The telescoping identity behind the dyadic decomposition: with `ψ = 1` and `‖ξ‖ ≤ τ` on the
+support of `γ`, `η_j γ = Σ_{k<N} λ_k 𝓕⁻κ_k ψ γ + λ_N 𝓕⁻(habLKer λ_N) ψ γ`. -/
+theorem habEta_mul_eq_sum {τ : ℝ} (hτ : 0 < τ) (ω : R3) (j : Fin 3) {γ : R3 → ℂ}
+    (hsupp : ∀ ξ, γ ξ ≠ 0 → ‖ξ‖ ≤ τ ∧ habPsi (inner ℝ ξ ω) = 1) (N : ℕ) (ξ : R3) :
+    habEta j ξ * γ ξ =
+      ∑ k ∈ Finset.range N, (habLam τ k : ℂ) *
+          (𝓕⁻ (habDKer (habLam τ k) j) ξ * habPsi (inner ℝ ξ ω) * γ ξ) +
+        (habLam τ N : ℂ) * (𝓕⁻ (habLKer (habLam τ N) j) ξ * habPsi (inner ℝ ξ ω) * γ ξ) := by
+  by_cases h0 : γ ξ = 0
+  · simp [h0]
+  obtain ⟨hξ, hψ⟩ := hsupp ξ h0
+  simp_rw [fourierInv_habDKer (habLam_pos hτ _), fourierInv_habLKer_eq (habLam_pos hτ _), hψ, mul_one]
+  have e1 : ∀ k, (habLam τ k : ℂ) * (habTMul (habLam τ k) j ξ * γ ξ) =
+      (habEta j ξ * habBump ((habLam τ k)⁻¹ • ξ) - habEta j ξ * habBump ((habLam τ (k + 1))⁻¹ • ξ))
+        * γ ξ := by
+    intro k
+    have h1 := mul_habLMul (habLam_pos hτ k).ne' j ξ
+    have h2 := mul_habLMul (habLam_pos hτ (k + 1)).ne' j ξ
+    rw [habLam_succ] at h2
+    unfold habTMul
+    rw [habLam_succ, ← h1, ← h2]
+    push_cast; ring
+  have e2 : (habLam τ N : ℂ) * (habLMul (habLam τ N) j ξ * γ ξ) =
+      habEta j ξ * habBump ((habLam τ N)⁻¹ • ξ) * γ ξ := by
+    rw [← mul_assoc, mul_habLMul (habLam_pos hτ N).ne']
+  simp_rw [e1, e2, ← Finset.sum_mul]
+  rw [Finset.sum_range_sub' (fun k => habEta j ξ * habBump ((habLam τ k)⁻¹ • ξ)), ← add_mul]
+  have hb : habBump ((habLam τ 0)⁻¹ • ξ) = 1 := by
+    apply habBump_eq_one
+    rw [norm_smul, norm_inv, habLam, pow_zero, div_one, Real.norm_of_nonneg hτ.le]
+    exact inv_mul_le_one_of_le₀ hξ hτ.le
+  rw [hb, mul_one]; ring
+
+theorem norm_habTMul_le (lam : ℝ) (j : Fin 3) (ξ : R3) : ‖habTMul lam j ξ‖ ≤ 6 * π := by
+  unfold habTMul
+  have h1 := norm_habLMul_le lam j ξ
+  have h2 := norm_habLMul_le (lam / 2) j ξ
+  calc ‖habLMul lam j ξ - 1 / 2 * habLMul (lam / 2) j ξ‖
+      ≤ ‖habLMul lam j ξ‖ + ‖(1 / 2 : ℂ)‖ * ‖habLMul (lam / 2) j ξ‖ := by
+        rw [← norm_mul]; exact norm_sub_le _ _
+    _ ≤ 4 * π + 1 / 2 * (4 * π) := by
+        gcongr
+        · simp
+    _ = 6 * π := by ring
+
+/-- Integrability of a multiplier piece `m(ξ) ψ(⟨ξ, ω⟩) γ(ξ)` with `m` continuous and bounded. -/
+theorem integrable_mulPiece {m : R3 → ℂ} (hm : Continuous m) {c : ℝ} (hc : ∀ ξ, ‖m ξ‖ ≤ c)
+    (ω : R3) {γ : R3 → ℂ} (hγ : Integrable γ) :
+    Integrable (fun ξ => m ξ * habPsi (inner ℝ ξ ω) * γ ξ) := by
+  refine hγ.bdd_mul (c := c * 1) ?_ (Filter.Eventually.of_forall fun ξ => ?_)
+  · have := habPsi.continuous
+    exact (hm.mul (this.comp (continuous_id.inner continuous_const))).aestronglyMeasurable
+  · rw [norm_mul]
+    exact mul_le_mul (hc ξ) (norm_habPsi_le _) (norm_nonneg _) ((norm_nonneg _).trans (hc ξ))
+
+/-- **One pair of shells** (steps 3d–3e). If `γ` is integrable, `𝓕⁻ γ ∈ L^{3/2}`, and `γ` lives in
+`‖ξ‖ ≤ τ`, `|⟨ξ, e₁⟩| ≤ ν_m`, then for `f ∈ L³`,
+`|∫ f 𝓕⁻(η_j γ)| ≤ Σ_k λ_k ‖T^j_{λ_k,ν_m} f‖₃ ‖𝓕⁻ γ‖_{3/2}`. -/
+theorem habShellPair_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (m : ℕ) (j : Fin 3) {f : R3 → ℂ}
+    (hf : Measurable f) (hf3 : eLpNorm f 3 volume ≠ ⊤) {γ : R3 → ℂ} (hγ : Integrable γ)
+    (hw : eLpNorm (𝓕⁻ γ) (3 / 2) volume ≠ ⊤)
+    (hsupp : ∀ ξ, γ ξ ≠ 0 → ‖ξ‖ ≤ τ ∧ |inner ℝ ξ F.e1| ≤ habLev τ m) :
+    ‖∫ y, f y * 𝓕⁻ (fun ξ => habEta j ξ * γ ξ) y‖ₑ ≤
+      ∑' k, ENNReal.ofReal (habLam τ k) * eLpNorm (habT τ F k m j f) 3 volume *
+        eLpNorm (𝓕⁻ γ) (3 / 2) volume := by
+  set ω := habDir τ F m
+  set W := eLpNorm (𝓕⁻ γ) (3 / 2) volume
+  have hν := habLev_pos hτ m
+  have hsupp' : ∀ ξ, γ ξ ≠ 0 → ‖ξ‖ ≤ τ ∧ habPsi (inner ℝ ξ ω) = 1 := by
+    intro ξ hξ
+    refine ⟨(hsupp ξ hξ).1, habPsi_eq_one ?_⟩
+    simp only [ω, habDir]
+    rw [inner_smul_right, abs_mul, abs_inv, abs_of_pos hν]
+    exact inv_mul_le_one_of_le₀ (hsupp ξ hξ).2 hν.le
+  set P : ℕ → R3 → ℂ := fun k ξ =>
+    𝓕⁻ (habDKer (habLam τ k) j) ξ * habPsi (inner ℝ ξ ω) * γ ξ
+  set R : ℕ → R3 → ℂ := fun N ξ =>
+    𝓕⁻ (habLKer (habLam τ N) j) ξ * habPsi (inner ℝ ξ ω) * γ ξ
+  have hP : ∀ k, Integrable (P k) := fun k => by
+    have e : P k = fun ξ => habTMul (habLam τ k) j ξ * habPsi (inner ℝ ξ ω) * γ ξ := by
+      ext ξ; simp only [P, fourierInv_habDKer (habLam_pos hτ k)]
+    rw [e]
+    refine integrable_mulPiece ?_ (norm_habTMul_le _ j) ω hγ
+    unfold habTMul; have := continuous_habLMul (habLam τ k) j
+    have := continuous_habLMul (habLam τ k / 2) j; fun_prop
+  have hR : ∀ N, Integrable (R N) := fun N => by
+    have e : R N = fun ξ => habLMul (habLam τ N) j ξ * habPsi (inner ℝ ξ ω) * γ ξ := by
+      ext ξ; simp only [R, fourierInv_habLKer_eq (habLam_pos hτ N)]
+    rw [e]
+    exact integrable_mulPiece (continuous_habLMul _ j) (norm_habLMul_le _ j) ω hγ
+  have hPa : ∀ k, Integrable (fun y => f y * 𝓕⁻ (P k) y) := fun k =>
+    (habAdj (integrable_habDKer (habLam_pos hτ k) j) ω hf hf3 hγ hw).1
+  have hRa : ∀ N, Integrable (fun y => f y * 𝓕⁻ (R N) y) := fun N =>
+    (habAdj (integrable_habLKer (habLam_pos hτ N) j) ω hf hf3 hγ hw).1
+  set C0 : ℝ≥0∞ := (∫⁻ t, ‖(habG j : R3 → ℂ) t‖ₑ) * ∫⁻ s, ‖habH s‖ₑ
+  have hC0 : C0 ≠ ⊤ := ENNReal.mul_ne_top (habG j).integrable.2.ne habH.integrable.2.ne
+  have key : ∀ N, ‖∫ y, f y * 𝓕⁻ (fun ξ => habEta j ξ * γ ξ) y‖ₑ ≤
+      (∑ k ∈ Finset.range N, ENNReal.ofReal (habLam τ k) * eLpNorm (habT τ F k m j f) 3 volume * W)
+        + ENNReal.ofReal (habLam τ N) * (C0 * eLpNorm f 3 volume * W) := by
+    intro N
+    have hfun : (fun ξ => habEta j ξ * γ ξ) =
+        (∑ k ∈ Finset.range N, fun ξ => (habLam τ k : ℂ) * P k ξ) +
+          fun ξ => (habLam τ N : ℂ) * R N ξ := by
+      ext ξ
+      rw [Pi.add_apply, Finset.sum_apply]
+      exact habEta_mul_eq_sum hτ ω j hsupp' N ξ
+    have hint : ∀ k ∈ Finset.range N, Integrable (fun ξ => (habLam τ k : ℂ) * P k ξ) :=
+      fun k _ => (hP k).const_mul _
+    have hF : ∀ y, 𝓕⁻ (fun ξ => habEta j ξ * γ ξ) y =
+        ∑ k ∈ Finset.range N, (habLam τ k : ℂ) * 𝓕⁻ (P k) y + (habLam τ N : ℂ) * 𝓕⁻ (R N) y := by
+      intro y
+      rw [hfun, fourierInv_add_of_integrable (integrable_finsetSum' _ hint) ((hR N).const_mul _),
+        fourierInv_finset_sum _ _ hint, Pi.add_apply, Finset.sum_apply, fourierInv_const_mul]
+      simp only [fourierInv_const_mul]
+    have hI : ∫ y, f y * 𝓕⁻ (fun ξ => habEta j ξ * γ ξ) y =
+        (∑ k ∈ Finset.range N, (habLam τ k : ℂ) * (∫ y, f y * 𝓕⁻ (P k) y)) +
+          (habLam τ N : ℂ) * ∫ y, f y * 𝓕⁻ (R N) y := by
+      have hPa' : ∀ k ∈ Finset.range N,
+          Integrable (fun y => (habLam τ k : ℂ) * (f y * 𝓕⁻ (P k) y)) :=
+        fun k _ => (hPa k).const_mul _
+      calc ∫ y, f y * 𝓕⁻ (fun ξ => habEta j ξ * γ ξ) y
+          = ∫ y, (∑ k ∈ Finset.range N, (habLam τ k : ℂ) * (f y * 𝓕⁻ (P k) y)) +
+              (habLam τ N : ℂ) * (f y * 𝓕⁻ (R N) y) := by
+            congr 1; ext y
+            rw [hF, mul_add, Finset.mul_sum]
+            congr 1
+            · exact Finset.sum_congr rfl fun k _ => by ring
+            · ring
+        _ = (∑ k ∈ Finset.range N, ∫ y, (habLam τ k : ℂ) * (f y * 𝓕⁻ (P k) y)) +
+              ∫ y, (habLam τ N : ℂ) * (f y * 𝓕⁻ (R N) y) := by
+            rw [integral_add (integrable_finsetSum _ hPa') ((hRa N).const_mul _),
+              integral_finsetSum _ hPa']
+        _ = _ := by simp_rw [integral_const_mul]
+    have hk : ∀ k, ‖∫ y, f y * 𝓕⁻ (P k) y‖ₑ ≤ eLpNorm (habT τ F k m j f) 3 volume * W :=
+      fun k => habAdj_le (integrable_habDKer (habLam_pos hτ k) j) ω hf hf3 hγ hw
+    have hr : ‖∫ y, f y * 𝓕⁻ (R N) y‖ₑ ≤ C0 * eLpNorm f 3 volume * W := by
+      refine (habAdj_le (integrable_habLKer (habLam_pos hτ N) j) ω hf hf3 hγ hw).trans ?_
+      refine mul_le_mul' ?_ le_rfl
+      refine (eLpNorm_habTrans_opKer_le (by norm_num) (by norm_num)
+        (continuous_habLKer _ j).measurable ω hf).trans (le_of_eq ?_)
+      have := eLpNorm_habLKer (habLam_pos hτ N) j
+      rw [eLpNorm_one_eq_lintegral_eNorm (continuous_habLKer _ j).aestronglyMeasurable,
+        eLpNorm_one_eq_lintegral_eNorm (habG j).continuous.aestronglyMeasurable] at this
+      rw [this]
+    have hlam : ∀ k, ‖(habLam τ k : ℂ)‖ₑ = ENNReal.ofReal (habLam τ k) := fun k => by
+      rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (habLam_pos hτ k).le]
+    rw [hI]
+    refine (eNorm_add_le _ _).trans (add_le_add ?_ ?_)
+    · refine (eNorm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => ?_)
+      rw [eNorm_mul, hlam, mul_assoc]
+      exact mul_le_mul' le_rfl (hk k)
+    · rw [eNorm_mul, hlam]
+      exact mul_le_mul' le_rfl hr
+  set S := ∑' k, ENNReal.ofReal (habLam τ k) * eLpNorm (habT τ F k m j f) 3 volume * W
+  have hD : C0 * eLpNorm f 3 volume * W ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.mul_ne_top hC0 hf3) hw
+  have hlim : Filter.Tendsto (fun N => S + ENNReal.ofReal (habLam τ N) * (C0 * eLpNorm f 3 volume * W))
+      Filter.atTop (nhds (S + 0)) := by
+    refine tendsto_const_nhds.add ?_
+    have h0 : Filter.Tendsto (fun N => habLam τ N) Filter.atTop (nhds 0) := by
+      have := (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
+        (by norm_num : (1 / 2 : ℝ) < 1)).const_mul τ
+      rw [mul_zero] at this
+      refine this.congr fun N => ?_
+      simp [habLam, div_eq_mul_inv, inv_pow]
+    have h1 := ENNReal.Tendsto.mul_const (ENNReal.tendsto_ofReal h0) (Or.inr hD)
+    simpa using h1
+  rw [add_zero] at hlim
+  refine ge_of_tendsto hlim (Filter.Eventually.of_forall fun N => (key N).trans ?_)
+  exact add_le_add (Summable.sum_le_tsum _ (fun _ _ => zero_le) CompleteLattice.summable) le_rfl
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
