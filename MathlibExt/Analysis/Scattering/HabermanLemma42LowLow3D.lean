@@ -1329,4 +1329,127 @@ theorem habPairs_le {τ lam : ℝ} (hτ : 0 < τ) (hlam : 0 < lam) {F G : HabFra
           ((tsum_le_tsum fun m => tsum_le_tsum fun d => h2 m d).trans
             (habLemma41_negFrame_swap hτ hlam hFG u v))
 
+theorem habLam_geom {τ : ℝ} (hτ : 0 < τ) (k : ℕ) (β : ℝ) :
+    habLam τ k * (τ / habLam τ k) ^ β * ((habLam τ k)⁻¹ * (habLam τ k / τ) ^ (17 / 24 : ℝ)) =
+      ((1 / 2 : ℝ) ^ (17 / 24 - β)) ^ k := by
+  have hl := habLam_pos hτ k
+  have hq : habLam τ k / τ = (1 / 2 : ℝ) ^ k := by
+    unfold habLam; rw [one_div_pow]; field_simp
+  have hq0 : 0 < (1 / 2 : ℝ) ^ k := by positivity
+  have h2 : τ / habLam τ k = ((1 / 2 : ℝ) ^ k)⁻¹ := by rw [← hq, inv_div]
+  have hc : ∀ s : ℝ, ((1 / 2 : ℝ) ^ k) ^ s = ((1 / 2 : ℝ) ^ s) ^ k := fun s => by
+    rw [← Real.rpow_natCast (1 / 2 : ℝ) k, ← Real.rpow_natCast ((1 / 2 : ℝ) ^ s) k,
+      ← Real.rpow_mul (by norm_num), ← Real.rpow_mul (by norm_num), mul_comm]
+  rw [h2, hq, Real.inv_rpow hq0.le]
+  have : habLam τ k * (((1 / 2 : ℝ) ^ k) ^ β)⁻¹ *
+      ((habLam τ k)⁻¹ * ((1 / 2 : ℝ) ^ k) ^ (17 / 24 : ℝ)) =
+      ((1 / 2 : ℝ) ^ k) ^ (17 / 24 : ℝ) / ((1 / 2 : ℝ) ^ k) ^ β := by
+    field_simp
+  rw [this, ← Real.rpow_sub hq0, hc]
+
+/-- The constant of the low/low bound for one coordinate. -/
+def habLLConst (β : ℝ) : ℝ≥0∞ :=
+  2 * ENNReal.ofReal (3 * (1 - (1 / 2 : ℝ) ^ (5 / 24 : ℝ))⁻¹) *
+    (1 - ENNReal.ofReal ((1 / 2 : ℝ) ^ (17 / 24 - β)))⁻¹
+
+theorem habLLConst_ne_top {β : ℝ} (hβ : β < 17 / 24) : habLLConst β ≠ ⊤ := by
+  unfold habLLConst
+  refine ENNReal.mul_ne_top (ENNReal.mul_ne_top (by norm_num) ENNReal.ofReal_ne_top) ?_
+  refine ENNReal.inv_ne_top.2 (tsub_pos_iff_lt.2 ?_).ne'
+  rw [ENNReal.ofReal_lt_one]
+  exact Real.rpow_lt_one (by norm_num) (by norm_num) (by linarith)
+
+/-- **Low/low, one coordinate.** -/
+theorem habLLj_le {β : ℝ} {τ : ℝ} (hτ : 0 < τ) {F G : HabFrame}
+    (hFG : IsNegFrame F G) (j : Fin 3) {f : R3 → ℂ} (hf : Measurable f)
+    (hf3 : eLpNorm f 3 volume ≠ ⊤) (u v : 𝓢(R3, ℂ)) {S : ℝ≥0∞}
+    (hS : ∀ k m, ENNReal.ofReal ((habLam τ k / τ) ^ β *
+        max 1 ((habLam τ k / habLev τ m) ^ (1 / 3 : ℝ))) *
+        eLpNorm (habT τ F k m j f) 3 volume ≤ S) :
+    ‖∫ x, f x * habLLj τ F G j u v x‖ₑ ≤
+      habLLConst β * S * habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ G (1 / 2) v ^ (1 / 2 : ℝ) := by
+  refine habLLj_le_of_pairs hτ F G j hf.aestronglyMeasurable hf3 u v fun J => ?_
+  have hr1 : (1 / 2 : ℝ) ^ (5 / 24 : ℝ) < 1 :=
+    Real.rpow_lt_one (by norm_num) (by norm_num) (by norm_num)
+  have hC0 : 0 ≤ 3 * (1 - (1 / 2 : ℝ) ^ (5 / 24 : ℝ))⁻¹ := by
+    have : 0 < 1 - (1 / 2 : ℝ) ^ (5 / 24 : ℝ) := by linarith
+    positivity
+  calc ∑ i ∈ Finset.range J, ∑ i' ∈ Finset.range J, ‖∫ x, f x * habPair τ F G j u v i i' x‖ₑ
+      ≤ ∑ i ∈ Finset.range J, ∑ i' ∈ Finset.range J, ∑' k,
+          ENNReal.ofReal (habLam τ k * (τ / habLam τ k) ^ β) * S *
+          (ENNReal.ofReal (min 1 ((habLev τ (min i i') / habLam τ k) ^ (1 / 3 : ℝ))) *
+            eLpNorm (fun x => habQ τ F (habLev τ i) u x * habQ τ G (habLev τ i') v x)
+              (3 / 2) volume) :=
+        Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun i' _ =>
+          habPairTerm_le_S hτ hFG i i' j hf hf3 u v hS
+    _ = ∑' k, ENNReal.ofReal (habLam τ k * (τ / habLam τ k) ^ β) * S *
+          ∑ i ∈ Finset.range J, ∑ i' ∈ Finset.range J,
+            ENNReal.ofReal (min 1 ((habLev τ (min i i') / habLam τ k) ^ (1 / 3 : ℝ))) *
+              eLpNorm (fun x => habQ τ F (habLev τ i) u x * habQ τ G (habLev τ i') v x)
+                (3 / 2) volume := by
+        simp_rw [← Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable), Finset.mul_sum]
+    _ ≤ ∑' k, ENNReal.ofReal (habLam τ k * (τ / habLam τ k) ^ β) * S *
+          (2 * (ENNReal.ofReal (3 * (1 - (1 / 2 : ℝ) ^ (5 / 24 : ℝ))⁻¹ *
+            ((habLam τ k)⁻¹ * (habLam τ k / τ) ^ (17 / 24 : ℝ))) *
+            habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ G (1 / 2) v ^ (1 / 2 : ℝ))) :=
+        tsum_le_tsum fun k => mul_le_mul' le_rfl (habPairs_le hτ (habLam_pos hτ k) hFG u v J)
+    _ = ∑' k, (2 * ENNReal.ofReal (3 * (1 - (1 / 2 : ℝ) ^ (5 / 24 : ℝ))⁻¹) * S *
+          (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ G (1 / 2) v ^ (1 / 2 : ℝ))) *
+          ENNReal.ofReal ((1 / 2 : ℝ) ^ (17 / 24 - β)) ^ k := by
+        refine tsum_congr fun k => ?_
+        have hl := habLam_pos hτ k
+        rw [ENNReal.ofReal_mul hC0, ← ENNReal.ofReal_pow (by positivity), ← habLam_geom hτ k β,
+          ENNReal.ofReal_mul (p := habLam τ k * (τ / habLam τ k) ^ β) (by positivity)]
+        ring
+    _ = habLLConst β * S * habX τ F (1 / 2) u ^ (1 / 2 : ℝ) *
+          habX τ G (1 / 2) v ^ (1 / 2 : ℝ) := by
+        rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]; unfold habLLConst; ring
+
+/-- **Haberman's Lemma 4.2, low/low part, at `n = 3`** (AH81 rung R4b-3). For `u` in
+`X^{1/2}_ζ` (frame `F`) and `v` in `X^{1/2}_{-ζ}` (frame `G`, `IsNegFrame F G`), the low/low part
+of `∫ ∇(u v) · a` is bounded by `C S ‖u‖ ‖v‖`, where `S` bounds every averaged multiplier
+`T_{k,m,j} a_j` in `L³` with the weight `(λ_k/τ)^β max(1, (λ_k/ν_m)^{1/3})` of Haberman's (19).
+`C` depends only on `β < 17/24`, not on `τ`, the frames or `a`. -/
+theorem habLemma42_low {β : ℝ} (hβ : β < 17 / 24) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 0 < τ → ∀ {F G : HabFrame}, IsNegFrame F G →
+      ∀ {a : R3 → R3}, Measurable a → eLpNorm a 3 volume ≠ ⊤ →
+      ∀ (u v : 𝓢(R3, ℂ)) (S : ℝ≥0∞),
+      (∀ k m j, ENNReal.ofReal ((habLam τ k / τ) ^ β *
+          max 1 ((habLam τ k / habLev τ m) ^ (1 / 3 : ℝ))) *
+          eLpNorm (habT τ F k m j (fun x => ((a x j : ℝ) : ℂ))) 3 volume ≤ S) →
+      ‖∫ x, habLL τ F G a u v x‖ₑ ≤
+        C * S * habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ G (1 / 2) v ^ (1 / 2 : ℝ) := by
+  refine ⟨3 * habLLConst β, ENNReal.mul_ne_top (by norm_num) (habLLConst_ne_top hβ), ?_⟩
+  intro τ hτ F G hFG a ha ha3 u v S hS
+  have hfm : ∀ j : Fin 3, Measurable fun x => ((a x j : ℝ) : ℂ) := fun j =>
+    Complex.measurable_ofReal.comp ((EuclideanSpace.proj j).continuous.measurable.comp ha)
+  have hf3 : ∀ j : Fin 3, eLpNorm (fun x => ((a x j : ℝ) : ℂ)) 3 volume ≠ ⊤ := fun j =>
+    ne_top_of_le_ne_top ha3 (eLpNorm_mono (hfm j).aestronglyMeasurable (g := a) fun x => by
+      rw [Complex.norm_real]; exact PiLp.norm_apply_le (a x) j)
+  have hLm : ∀ H : HabFrame, MeasurableSet (habLow τ H) := fun H =>
+    habTail_zero τ H ▸ measurableSet_habTail τ H 0
+  have Lf := fun (H : HabFrame) (w : 𝓢(R3, ℂ)) =>
+    habPiece_facts hτ H (hLm H) subset_rfl (𝓕 w : 𝓢(R3, ℂ))
+  have hI : ∀ j : Fin 3, Integrable (fun x => ((a x j : ℝ) : ℂ) * habLLj τ F G j u v x) := by
+    intro j
+    have h1 := integrable_mul_mul (hfm j).aestronglyMeasurable (hf3 j) (Lf F u).1
+      (ne_top_of_le_ne_top (habK_ne_top _ _) (Lf F u).2.1) (Lf G (∂_{habE j} v)).1
+      (Lf G _).2.2
+    have h2 := integrable_mul_mul (hfm j).aestronglyMeasurable (hf3 j) (Lf G v).1
+      (ne_top_of_le_ne_top (habK_ne_top _ _) (Lf G v).2.1) (Lf F (∂_{habE j} u)).1
+      (Lf F _).2.2
+    refine (h1.add h2).congr (Filter.Eventually.of_forall fun x => ?_)
+    simp only [Pi.add_apply, habLLj, habLowPart, mul_add]
+  have e : (fun x => habLL τ F G a u v x) =
+      fun x => ∑ j : Fin 3, ((a x j : ℝ) : ℂ) * habLLj τ F G j u v x := rfl
+  rw [e, integral_finsetSum _ fun j _ => hI j]
+  refine (eNorm_sum_le _ _).trans ?_
+  calc ∑ j : Fin 3, ‖∫ x, ((a x j : ℝ) : ℂ) * habLLj τ F G j u v x‖ₑ
+      ≤ ∑ _j : Fin 3, habLLConst β * S * habX τ F (1 / 2) u ^ (1 / 2 : ℝ) *
+          habX τ G (1 / 2) v ^ (1 / 2 : ℝ) :=
+        Finset.sum_le_sum fun j _ =>
+          habLLj_le hτ hFG j (hfm j) (hf3 j) u v fun k m => hS k m j
+    _ = _ := by
+        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; push_cast; ring
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
