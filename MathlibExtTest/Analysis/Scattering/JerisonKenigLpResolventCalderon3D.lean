@@ -81,3 +81,73 @@ example (q : L32) : ∃ q₁ q₂ : L32, ∃ M : ℝ, q = q₁ + q₂ ∧
 
 /-- With `G = 0` the unique solution is the source itself. -/
 example (q : L32) (f : L6) : f = f + (0 : L65 →L[ℂ] L6) (mulPot q f) := by simp
+
+-- Rung 3a: the explicit Faddeev kernel bound.
+
+/--
+info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.abs_sineIntegral_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms abs_sineIntegral_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.abs_integral_quarter_sin_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms abs_integral_quarter_sin_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.abs_integral_quarter_cos_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms abs_integral_quarter_cos_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.abs_faddeevAvg_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms abs_faddeevAvg_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.abs_faddeevProfile_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms abs_faddeevProfile_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.faddeevProfile_axis' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms faddeevProfile_axis
+
+/--
+info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.norm_faddeevKernel3D_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms norm_faddeevKernel3D_le
+
+/-- Sharpness: on the negative `x₁`-axis, `|g(x)| · |x| = 1/(4π)` exactly, so `1/|x|` is the right
+order and the proved constant `8/π` is within a factor `32` of the truth. -/
+example : |faddeevProfile 1 (-1) 0| * √((-1 : ℝ) ^ 2 + 0 ^ 2) = (4 * Real.pi)⁻¹ := by
+  rw [faddeevProfile_axis (by norm_num)]
+  have : (0 : ℝ) < (4 * Real.pi)⁻¹ := by positivity
+  norm_num [abs_of_pos this]
+
+/-- The bound applied at a concrete point, `τ = 5`, `x = (1, 0, 0)`. -/
+example : ‖faddeevKernel3D 5 (EuclideanSpace.single 0 1)‖ ≤
+    8 / (Real.pi * ‖(EuclideanSpace.single 0 1 : R3)‖) :=
+  norm_faddeevKernel3D_le (by norm_num) _ (by simp)
