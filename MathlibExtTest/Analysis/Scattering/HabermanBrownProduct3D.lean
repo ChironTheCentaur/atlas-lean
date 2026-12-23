@@ -296,3 +296,27 @@ info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.HabWeakSolR.apply_w
 -/
 #guard_msgs in
 #print axioms HabWeakSolR.apply_weak
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.habBrownGapC_eq_zero_L2' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habBrownGapC_eq_zero_L2
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.habermanCGOModel_of_brownL2' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habermanCGOModel_of_brownL2
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.habermanCGOSolutions_of_L2' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habermanCGOSolutions_of_L2
