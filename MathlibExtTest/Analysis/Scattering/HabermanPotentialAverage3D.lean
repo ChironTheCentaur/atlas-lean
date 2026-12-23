@@ -98,12 +98,12 @@ info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.habCompR_sub' d
 #print axioms habCompR_sub
 
 /--
-info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.continuous_habPsi' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.continuous_habPotPsi' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms continuous_habPsi
+#print axioms continuous_habPotPsi
 
 /--
 info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.integral_habCompR_mul_fderiv_eq' depends on axioms: [propext,
@@ -202,20 +202,20 @@ info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.inv_sq_mul_sq_l
 #print axioms inv_sq_mul_sq_le_one
 
 /--
-info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.enorm_habPsi_le' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.enorm_habPotPsi_le' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms enorm_habPsi_le
+#print axioms enorm_habPotPsi_le
 
 /--
-info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.habXdotAvg_habPsi_le' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.habXdotAvg_habPotPsi_le' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms habXdotAvg_habPsi_le
+#print axioms habXdotAvg_habPotPsi_le
 
 /--
 info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.measurable_habXdotHat_rot_U' depends on axioms: [propext,
@@ -282,12 +282,12 @@ info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.lintegral_fouri
 #print axioms lintegral_fourier_sq_ne_top
 
 /--
-info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.lintegral_habPsi_sq_ne_top' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.lintegral_habPotPsi_sq_ne_top' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms lintegral_habPsi_sq_ne_top
+#print axioms lintegral_habPotPsi_sq_ne_top
 
 /--
 info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.habKA_ne_top' depends on axioms: [propext,

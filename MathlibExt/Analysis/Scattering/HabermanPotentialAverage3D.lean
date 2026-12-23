@@ -186,20 +186,20 @@ theorem habCompR_sub (b c : R3 → R3) (j : Fin 3) (x : R3) :
   simp [habCompR]
 
 /-- The Fourier symbol of `∫ bⱼ ∂ⱼu`: `conj(2πi ξⱼ) 𝓕(bⱼ)(ξ)`. -/
-def habPsi (b : R3 → R3) (j : Fin 3) (ξ : R3) : ℂ :=
+def habPotPsi (b : R3 → R3) (j : Fin 3) (ξ : R3) : ℂ :=
   starRingEnd ℂ ((2 * π * Complex.I) * (inner ℝ ξ (EuclideanSpace.single j 1) : ℝ)) *
     𝓕 (fun x => (habCompR b j x : ℂ)) ξ
 
-theorem continuous_habPsi {b : R3 → R3} (hb : Integrable b) (j : Fin 3) :
-    Continuous (habPsi b j) := by
-  unfold habPsi
+theorem continuous_habPotPsi {b : R3 → R3} (hb : Integrable b) (j : Fin 3) :
+    Continuous (habPotPsi b j) := by
+  unfold habPotPsi
   refine Continuous.mul ?_ (continuous_fourier_of_integrable (integrable_habCompR hb j).ofReal)
   fun_prop
 
 theorem integral_habCompR_mul_fderiv_eq {b : R3 → R3} (hb1 : Integrable b) (hb2 : MemLp b 2)
     (u : 𝓢(R3, ℂ)) (j : Fin 3) :
     ∫ x, (habCompR b j x : ℂ) * fderiv ℝ u x (EuclideanSpace.single j 1) =
-      ∫ ξ, starRingEnd ℂ (habPsi b j ξ) * (𝓕 u : 𝓢(R3, ℂ)) ξ :=
+      ∫ ξ, starRingEnd ℂ (habPotPsi b j ξ) * (𝓕 u : 𝓢(R3, ℂ)) ξ :=
   integral_ofReal_mul_fderiv_eq (integrable_habCompR hb1 j) (memLp_habCompR hb2 j) u _
 
 theorem integrable_habCompR_mul_fderiv {b : R3 → R3} (hb1 : Integrable b) (u : 𝓢(R3, ℂ))
@@ -314,9 +314,9 @@ theorem enorm_integral_sq_sub_le {a a' : R3 → R3} (ha : AEStronglyMeasurable a
 part, and the `Ẋ^{-1/2}`-norms of the symbols of `∂ⱼ(a - a')ⱼ`. -/
 def habPotMaj (τ : ℝ) (G : HabFrame) (a a' : R3 → R3) (C : ℝ≥0∞) : ℝ≥0∞ :=
   (habXHat τ G (-(1 / 2)) (𝓕 (fun x => ((‖a' x‖ ^ 2 : ℝ) : ℂ))) +
-      ∑ j, habXHat τ G (-(1 / 2)) (habPsi a' j)) +
+      ∑ j, habXHat τ G (-(1 / 2)) (habPotPsi a' j)) +
     (eLpNorm (a - a') 2 volume * eLpNorm (fun x => ‖a x‖ + ‖a' x‖) 3 volume * C) ^ 2 +
-    ∑ j, habXdotHat τ G (-(1 / 2)) (habPsi (a - a') j)
+    ∑ j, habXdotHat τ G (-(1 / 2)) (habPotPsi (a - a') j)
 
 /-- **The pointwise majorant**: `|⟨q_a, u⟩|² ≤ 8 · habPotMaj · ‖u‖²_{X^{1/2}_ζ}`. -/
 theorem enorm_habPotForm_sq_le {τ : ℝ} (hτ : 0 < τ) (G : HabFrame) {a a' : R3 → R3}
@@ -350,17 +350,17 @@ theorem enorm_habPotForm_sq_le {τ : ℝ} (hτ : 0 < τ) (G : HabFrame) {a a' : 
     rw [integral_ofReal_mul_eq hi hh'2 u]
     exact enorm_integral_conj_mul_sq_le hτ G
       (continuous_fourier_of_integrable hi.ofReal).aemeasurable u
-  have hA : ∀ j, ‖A j‖ₑ ^ 2 ≤ habXHat τ G (-(1 / 2)) (habPsi a' j) * X := by
+  have hA : ∀ j, ‖A j‖ₑ ^ 2 ≤ habXHat τ G (-(1 / 2)) (habPotPsi a' j) * X := by
     intro j
     simp only [hA_def]
     rw [integral_habCompR_mul_fderiv_eq ha'1 ha'2 u j]
-    exact enorm_integral_conj_mul_sq_le hτ G (continuous_habPsi ha'1 j).aemeasurable u
-  have hD : ∀ j, ‖D j‖ₑ ^ 2 ≤ habXdotHat τ G (-(1 / 2)) (habPsi (a - a') j) * X := by
+    exact enorm_integral_conj_mul_sq_le hτ G (continuous_habPotPsi ha'1 j).aemeasurable u
+  have hD : ∀ j, ‖D j‖ₑ ^ 2 ≤ habXdotHat τ G (-(1 / 2)) (habPotPsi (a - a') j) * X := by
     intro j
     simp only [hD_def]
     rw [integral_habCompR_mul_fderiv_eq (ha1.sub ha'1) (ha2.sub ha'2) u j]
     exact (enorm_integral_conj_mul_sq_le hτ G
-      (continuous_habPsi (ha1.sub ha'1) j).aemeasurable u).trans
+      (continuous_habPotPsi (ha1.sub ha'1) j).aemeasurable u).trans
       (mul_le_mul' (habXHat_neg_half_le_habXdotHat _ _ _) le_rfl)
   have h1 : ‖T1‖ₑ ^ 2 ≤ (K * C) ^ 2 * X := by
     have hb := (enorm_integral_sq_sub_le ha1.aestronglyMeasurable ha'1.aestronglyMeasurable u).trans
@@ -374,8 +374,8 @@ theorem enorm_habPotForm_sq_le {τ : ℝ} (hτ : 0 < τ) (G : HabFrame) {a a' : 
       ≤ (‖T0‖ₑ + ‖T1‖ₑ + ∑ j, ‖A j‖ₑ + ∑ j, ‖D j‖ₑ) ^ 2 := pow_le_pow_left₀ zero_le htri 2
     _ ≤ 8 * (‖T0‖ₑ ^ 2 + ‖T1‖ₑ ^ 2 + ∑ j, ‖A j‖ₑ ^ 2 + ∑ j, ‖D j‖ₑ ^ 2) := sq_add_eight_le _ _ _ _
     _ ≤ 8 * (habXHat τ G (-(1 / 2)) (𝓕 (fun x => ((‖a' x‖ ^ 2 : ℝ) : ℂ))) * X + (K * C) ^ 2 * X +
-          ∑ j, habXHat τ G (-(1 / 2)) (habPsi a' j) * X +
-          ∑ j, habXdotHat τ G (-(1 / 2)) (habPsi (a - a') j) * X) := by
+          ∑ j, habXHat τ G (-(1 / 2)) (habPotPsi a' j) * X +
+          ∑ j, habXdotHat τ G (-(1 / 2)) (habPotPsi (a - a') j) * X) := by
         gcongr
         exacts [hA _, hD _]
     _ = 8 * habPotMaj τ G a a' C * X := by
@@ -435,9 +435,9 @@ theorem inv_mul_sq_eq (e : ℝ≥0∞) (he : e ≠ ⊤) : e⁻¹ * e ^ 2 = e := 
 
 theorem inv_sq_mul_sq_le_one (e : ℝ≥0∞) : (e ^ 2)⁻¹ * e ^ 2 ≤ 1 := ENNReal.inv_mul_le_one _
 
-theorem enorm_habPsi_le (b : R3 → R3) (j : Fin 3) (ξ : R3) :
-    ‖habPsi b j ξ‖ₑ ≤ ‖freq ξ‖ₑ * ‖𝓕 (fun x => (habCompR b j x : ℂ)) ξ‖ₑ := by
-  unfold habPsi
+theorem enorm_habPotPsi_le (b : R3 → R3) (j : Fin 3) (ξ : R3) :
+    ‖habPotPsi b j ξ‖ₑ ≤ ‖freq ξ‖ₑ * ‖𝓕 (fun x => (habCompR b j x : ℂ)) ξ‖ₑ := by
+  unfold habPotPsi
   rw [eNorm_mul, RCLike.eNorm_conj]
   gcongr
   rw [← ofReal_norm, ← ofReal_norm]
@@ -454,25 +454,26 @@ theorem enorm_habPsi_le (b : R3 → R3) (j : Fin 3) (ξ : R3) :
   rw [this, mul_one]
   gcongr
 
-/-- **Lemma 5.2 for a derivative symbol**: the `τ, U`-average of `‖habPsi b j‖²_{Ẋ^{-1/2}}` is
+/-- **Lemma 5.2 for a derivative symbol**: the `τ, U`-average of `‖habPotPsi b j‖²_{Ẋ^{-1/2}}` is
 `≤ (221184/π + 2) ‖𝓕 bⱼ‖₂²`, uniformly in `M`. -/
-theorem habXdotAvg_habPsi_le {M : ℝ} (hM : 0 < M) (F : HabFrame) {b : R3 → R3}
+theorem habXdotAvg_habPotPsi_le {M : ℝ} (hM : 0 < M) (F : HabFrame) {b : R3 → R3}
     (hb : Integrable b) (j : Fin 3) :
-    habXdotAvg M F (habPsi b j) ≤ (ENNReal.ofReal (221184 / π) + 2) *
+    habXdotAvg M F (habPotPsi b j) ≤ (ENNReal.ofReal (221184 / π) + 2) *
       ∫⁻ ξ, ‖𝓕 (fun x => (habCompR b j x : ℂ)) ξ‖ₑ ^ 2 := by
   set f := 𝓕 (fun x => (habCompR b j x : ℂ))
-  have hmeas : Measurable (habPsi b j) := (continuous_habPsi hb j).measurable
+  have hmeas : Measurable (habPotPsi b j) := (continuous_habPotPsi hb j).measurable
   refine (habermanLemma52 hM F hmeas).trans ?_
-  have hlow : hdotNegHalfLow (8 * M) (habPsi b j) ≤ ENNReal.ofReal (8 * M) * ∫⁻ ξ, ‖f ξ‖ₑ ^ 2 := by
+  have hlow : hdotNegHalfLow (8 * M) (habPotPsi b j) ≤
+      ENNReal.ofReal (8 * M) * ∫⁻ ξ, ‖f ξ‖ₑ ^ 2 := by
     unfold hdotNegHalfLow
-    calc ∫⁻ ξ in lowSet (8 * M), (‖freq ξ‖ₑ)⁻¹ * ‖habPsi b j ξ‖ₑ ^ 2
+    calc ∫⁻ ξ in lowSet (8 * M), (‖freq ξ‖ₑ)⁻¹ * ‖habPotPsi b j ξ‖ₑ ^ 2
         ≤ ∫⁻ ξ in lowSet (8 * M), ENNReal.ofReal (8 * M) * ‖f ξ‖ₑ ^ 2 := by
           refine setLIntegral_mono (measurable_const.mul
             ((continuous_fourier_of_integrable
               (integrable_habCompR hb j).ofReal).measurable.eNorm.pow_const 2)) fun ξ hξ => ?_
-          calc (‖freq ξ‖ₑ)⁻¹ * ‖habPsi b j ξ‖ₑ ^ 2
+          calc (‖freq ξ‖ₑ)⁻¹ * ‖habPotPsi b j ξ‖ₑ ^ 2
               ≤ (‖freq ξ‖ₑ)⁻¹ * (‖freq ξ‖ₑ * ‖f ξ‖ₑ) ^ 2 := by
-                gcongr; exact enorm_habPsi_le b j ξ
+                gcongr; exact enorm_habPotPsi_le b j ξ
             _ = ‖freq ξ‖ₑ * ‖f ξ‖ₑ ^ 2 := by
                 rw [mul_pow, ← mul_assoc, inv_mul_sq_eq _ eNorm_ne_top]
             _ ≤ ENNReal.ofReal (8 * M) * ‖f ξ‖ₑ ^ 2 := by
@@ -482,17 +483,17 @@ theorem habXdotAvg_habPsi_le {M : ℝ} (hM : 0 < M) (F : HabFrame) {b : R3 → R
       _ ≤ ∫⁻ ξ, ENNReal.ofReal (8 * M) * ‖f ξ‖ₑ ^ 2 := setLIntegral_le_lintegral _ _
       _ = ENNReal.ofReal (8 * M) * ∫⁻ ξ, ‖f ξ‖ₑ ^ 2 :=
           lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
-  have hhigh : hdotNegOneHigh (8 * M) (habPsi b j) ≤ ∫⁻ ξ, ‖f ξ‖ₑ ^ 2 := by
+  have hhigh : hdotNegOneHigh (8 * M) (habPotPsi b j) ≤ ∫⁻ ξ, ‖f ξ‖ₑ ^ 2 := by
     unfold hdotNegOneHigh
     refine (setLIntegral_le_lintegral _ _).trans (lintegral_mono fun ξ => ?_)
-    calc (‖freq ξ‖ₑ ^ 2)⁻¹ * ‖habPsi b j ξ‖ₑ ^ 2
+    calc (‖freq ξ‖ₑ ^ 2)⁻¹ * ‖habPotPsi b j ξ‖ₑ ^ 2
         ≤ (‖freq ξ‖ₑ ^ 2)⁻¹ * (‖freq ξ‖ₑ * ‖f ξ‖ₑ) ^ 2 := by
-          gcongr; exact enorm_habPsi_le b j ξ
+          gcongr; exact enorm_habPotPsi_le b j ξ
       _ = ((‖freq ξ‖ₑ ^ 2)⁻¹ * ‖freq ξ‖ₑ ^ 2) * ‖f ξ‖ₑ ^ 2 := by ring
       _ ≤ 1 * ‖f ξ‖ₑ ^ 2 := by gcongr; exact inv_sq_mul_sq_le_one _
       _ = ‖f ξ‖ₑ ^ 2 := one_mul _
-  calc ENNReal.ofReal (27648 / (π * M)) * hdotNegHalfLow (8 * M) (habPsi b j) +
-        2 * hdotNegOneHigh (8 * M) (habPsi b j)
+  calc ENNReal.ofReal (27648 / (π * M)) * hdotNegHalfLow (8 * M) (habPotPsi b j) +
+        2 * hdotNegOneHigh (8 * M) (habPotPsi b j)
       ≤ ENNReal.ofReal (27648 / (π * M)) * (ENNReal.ofReal (8 * M) * ∫⁻ ξ, ‖f ξ‖ₑ ^ 2) +
         2 * ∫⁻ ξ, ‖f ξ‖ₑ ^ 2 := by gcongr
     _ = (ENNReal.ofReal (221184 / π) + 2) * ∫⁻ ξ, ‖f ξ‖ₑ ^ 2 := by
@@ -510,16 +511,16 @@ theorem measurable_habXdotHat_rot_U (τ : ℝ) (F : HabFrame) {g : R3 → ℂ} (
 part) and the bad field `g = a - a'`. -/
 def habPotQ (τ : ℝ) (F : HabFrame) (U : Rot) (KA KB : ℝ≥0∞) (g : R3 → R3) : ℝ≥0∞ :=
   8 * ((ENNReal.ofReal τ)⁻¹ * KA + KB +
-    ∑ j, habXdotHat τ (F.map (rotU U)) (-(1 / 2)) (habPsi g j))
+    ∑ j, habXdotHat τ (F.map (rotU U)) (-(1 / 2)) (habPotPsi g j))
 
 theorem measurable_habPotQ_rot (F : HabFrame) (KA KB : ℝ≥0∞) {g : R3 → R3} (hg : Integrable g) :
     Measurable fun p : ℝ × Rot => habPotQ p.1 F p.2 KA KB g := by
   have h1 : Measurable fun p : ℝ × Rot => (ENNReal.ofReal p.1)⁻¹ * KA + KB :=
     ((measurable_fst.ennreal_ofReal.inv).mul_const _).add_const _
   have h2 : Measurable fun p : ℝ × Rot =>
-      ∑ j, habXdotHat p.1 (F.map (rotU p.2)) (-(1 / 2)) (habPsi g j) :=
+      ∑ j, habXdotHat p.1 (F.map (rotU p.2)) (-(1 / 2)) (habPotPsi g j) :=
     Finset.measurable_sum _ fun j _ =>
-      measurable_habXdotHat_rot F (continuous_habPsi hg j).measurable
+      measurable_habXdotHat_rot F (continuous_habPotPsi hg j).measurable
   exact measurable_const.mul (h1.add h2)
 
 theorem measurable_habPotQ (τ : ℝ) (F : HabFrame) (KA KB : ℝ≥0∞) {g : R3 → R3}
@@ -535,9 +536,9 @@ theorem avg_habPotQ_le {M : ℝ} (hM : 0 < M) (F : HabFrame) (KA KB : ℝ≥0∞
       8 * ((ENNReal.ofReal M)⁻¹ * KA + KB + (ENNReal.ofReal (221184 / π) + 2) *
         ∑ j, ∫⁻ ξ, ‖𝓕 (fun x => (habCompR g j x : ℂ)) ξ‖ₑ ^ 2) := by
   set hd : Fin 3 → ℝ → Rot → ℝ≥0∞ := fun j τ U =>
-    habXdotHat τ (F.map (rotU U)) (-(1 / 2)) (habPsi g j)
+    habXdotHat τ (F.map (rotU U)) (-(1 / 2)) (habPotPsi g j)
   have hjm : ∀ j, Measurable fun p : ℝ × Rot => hd j p.1 p.2 := fun j =>
-    measurable_habXdotHat_rot F (continuous_habPsi hg j).measurable
+    measurable_habXdotHat_rot F (continuous_habPotPsi hg j).measurable
   set f : ℝ → ℝ≥0∞ := fun τ => (ENNReal.ofReal τ)⁻¹ * KA + KB
   have hf : Measurable f := ((measurable_id.ennreal_ofReal.inv).mul_const _).add_const _
   have h8 : (8 : ℝ≥0∞) ≠ ⊤ := by norm_num
@@ -547,7 +548,7 @@ theorem avg_habPotQ_le {M : ℝ} (hM : 0 < M) (F : HabFrame) (KA KB : ℝ≥0∞
     unfold habPotQ
     rw [lintegral_const_mul' _ _ h8, lintegral_add_left measurable_const, lintegral_const,
       measure_univ, mul_one, lintegral_finsetSum (f := fun j U => hd j τ U) _
-        fun j _ => measurable_habXdotHat_rot_U τ F (continuous_habPsi hg j).measurable]
+        fun j _ => measurable_habXdotHat_rot_U τ F (continuous_habPotPsi hg j).measurable]
   simp_rw [hinner]
   have hHm : ∀ j, Measurable fun τ => ∫⁻ U, hd j τ U ∂rotRho := fun j =>
     (hjm j).lintegral_prod_right'
@@ -567,8 +568,8 @@ theorem avg_habPotQ_le {M : ℝ} (hM : 0 < M) (F : HabFrame) (KA KB : ℝ≥0∞
       (ENNReal.ofReal (221184 / π) + 2) *
         ∫⁻ ξ, ‖𝓕 (fun x => (habCompR g j x : ℂ)) ξ‖ₑ ^ 2 := by
     intro j
-    rw [← habXdotAvg_eq_rot M F (continuous_habPsi hg j).measurable]
-    exact habXdotAvg_habPsi_le hM F hg j
+    rw [← habXdotAvg_eq_rot M F (continuous_habPotPsi hg j).measurable]
+    exact habXdotAvg_habPotPsi_le hM F hg j
   calc (ENNReal.ofReal M)⁻¹ * (8 * ((∫⁻ τ in Icc M (2 * M), f τ) +
         ∑ j, ∫⁻ τ in Icc M (2 * M), ∫⁻ U, hd j τ U ∂rotRho))
       ≤ (ENNReal.ofReal M)⁻¹ * (8 * (((ENNReal.ofReal M)⁻¹ * KA + KB) * ENNReal.ofReal M +
@@ -598,18 +599,18 @@ theorem habXHat_neg_half_le_inv {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (Φ : R
         rw [← mul_assoc, ENNReal.inv_mul_cancel h0 ENNReal.ofReal_ne_top, one_mul]
     _ ≤ _ := by gcongr; exact habXHat_neg_half_le_L2 hτ F Φ
 
-/-- The good-part constant `KA = ‖𝓕|a'|²‖₂² + ∑ⱼ ‖habPsi a' j‖₂²`. -/
+/-- The good-part constant `KA = ‖𝓕|a'|²‖₂² + ∑ⱼ ‖habPotPsi a' j‖₂²`. -/
 def habKA (a' : R3 → R3) : ℝ≥0∞ :=
-  (∫⁻ ξ, ‖𝓕 (fun x => ((‖a' x‖ ^ 2 : ℝ) : ℂ)) ξ‖ₑ ^ 2) + ∑ j, ∫⁻ ξ, ‖habPsi a' j ξ‖ₑ ^ 2
+  (∫⁻ ξ, ‖𝓕 (fun x => ((‖a' x‖ ^ 2 : ℝ) : ℂ)) ξ‖ₑ ^ 2) + ∑ j, ∫⁻ ξ, ‖habPotPsi a' j ξ‖ₑ ^ 2
 
 /-- The Hölder-part constant `KB = (‖a - a'‖₂ ‖|a| + |a'|‖₃ C)²`. -/
-def habKB (a a' : R3 → R3) (C : ℝ≥0∞) : ℝ≥0∞ :=
+def habPotKB (a a' : R3 → R3) (C : ℝ≥0∞) : ℝ≥0∞ :=
   (eLpNorm (a - a') 2 volume * eLpNorm (fun x => ‖a x‖ + ‖a' x‖) 3 volume * C) ^ 2
 
 theorem habPotMaj_le (τ : ℝ) (hτ : 0 < τ) (G : HabFrame) (a a' : R3 → R3) (C : ℝ≥0∞) :
-    habPotMaj τ G a a' C ≤ (ENNReal.ofReal τ)⁻¹ * habKA a' + habKB a a' C +
-      ∑ j, habXdotHat τ G (-(1 / 2)) (habPsi (a - a') j) := by
-  unfold habPotMaj habKA habKB
+    habPotMaj τ G a a' C ≤ (ENNReal.ofReal τ)⁻¹ * habKA a' + habPotKB a a' C +
+      ∑ j, habXdotHat τ G (-(1 / 2)) (habPotPsi (a - a') j) := by
+  unfold habPotMaj habKA habPotKB
   gcongr
   rw [mul_add, Finset.mul_sum]
   exact add_le_add (habXHat_neg_half_le_inv hτ G _)
@@ -622,7 +623,7 @@ theorem habPotRatio_le_habPotQ {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (U : Rot
     (hh'2 : MemLp (fun x => ‖a' x‖ ^ 2) 2) {C : ℝ≥0∞}
     (hC : ∀ u : 𝓢(R3, ℂ),
       eLpNorm (⇑u) 6 volume ≤ C * habX τ (F.map (rotU U)) (1 / 2) u ^ (1 / 2 : ℝ)) :
-    habPotRatio τ (F.map (rotU U)) a ≤ habPotQ τ F U (habKA a') (habKB a a' C) (a - a') :=
+    habPotRatio τ (F.map (rotU U)) a ≤ habPotQ τ F U (habKA a') (habPotKB a a' C) (a - a') :=
   (habPotRatio_le_maj hτ _ ha1 ha2 ha'1 ha'2 hh'2 hC).trans
     (mul_le_mul' le_rfl (habPotMaj_le τ hτ _ a a' C))
 
@@ -633,10 +634,10 @@ theorem lintegral_fourier_sq_ne_top {f : R3 → ℂ} (hf1 : Integrable f) (hf2 :
   rw [← eLpNorm_two_sq_eq h.aestronglyMeasurable]
   exact ENNReal.pow_ne_top h.eLpNorm_ne_top
 
-/-- For a smooth compactly supported `a'`, `‖habPsi a' j‖₂ < ∞` (it is `-𝓕(∂ⱼ a'ⱼ)`). -/
-theorem lintegral_habPsi_sq_ne_top {a' : R3 → R3} (hs : ContDiff ℝ ∞ a')
+/-- For a smooth compactly supported `a'`, `‖habPotPsi a' j‖₂ < ∞` (it is `-𝓕(∂ⱼ a'ⱼ)`). -/
+theorem lintegral_habPotPsi_sq_ne_top {a' : R3 → R3} (hs : ContDiff ℝ ∞ a')
     (hc : HasCompactSupport a') (j : Fin 3) :
-    ∫⁻ ξ, ‖habPsi a' j ξ‖ₑ ^ 2 ≠ ⊤ := by
+    ∫⁻ ξ, ‖habPotPsi a' j ξ‖ₑ ^ 2 ≠ ⊤ := by
   set L : R3 →L[ℝ] ℂ := Complex.ofRealCLM.comp (EuclideanSpace.proj j : R3 →L[ℝ] ℝ)
   have hφs : ContDiff ℝ ∞ (fun x => L (a' x)) := L.contDiff.comp hs
   have hφc : HasCompactSupport (fun x => L (a' x)) := hc.comp_left (g := L) (map_zero L)
@@ -644,12 +645,12 @@ theorem lintegral_habPsi_sq_ne_top {a' : R3 → R3} (hs : ContDiff ℝ ∞ a')
   have hφ : ∀ x, φ x = (habCompR a' j x : ℂ) := fun x => rfl
   set m : R3 := EuclideanSpace.single j 1
   set D : 𝓢(R3, ℂ) := 𝓕 (LineDeriv.lineDerivOp m φ)
-  have hpt : ∀ ξ, ‖habPsi a' j ξ‖ₑ = ‖D ξ‖ₑ := by
+  have hpt : ∀ ξ, ‖habPotPsi a' j ξ‖ₑ = ‖D ξ‖ₑ := by
     intro ξ
     have e1 : D ξ = (2 * π * Complex.I) * (inner ℝ ξ m : ℝ) * (𝓕 φ : 𝓢(R3, ℂ)) ξ :=
       fourier_fderiv_schwartz φ m ξ
     have e2 : (𝓕 φ : 𝓢(R3, ℂ)) ξ = 𝓕 (fun x => (habCompR a' j x : ℂ)) ξ := rfl
-    rw [e1, e2, habPsi]
+    rw [e1, e2, habPotPsi]
     simp only [eNorm_mul, RCLike.eNorm_conj, m]
   simp_rw [hpt]
   rw [← eLpNorm_two_sq_eq D.continuous.aestronglyMeasurable]
@@ -664,7 +665,7 @@ theorem habKA_ne_top {a' : R3 → R3} (hs : ContDiff ℝ ∞ a') (hc : HasCompac
   unfold habKA
   refine ENNReal.add_ne_top.2 ⟨lintegral_fourier_sq_ne_top (hq.integrable_of_hasCompactSupport hqc)
     (hq.memLp_of_hasCompactSupport hqc), ?_⟩
-  exact ENNReal.sum_ne_top.2 fun j _ => lintegral_habPsi_sq_ne_top hs hc j
+  exact ENNReal.sum_ne_top.2 fun j _ => lintegral_habPotPsi_sq_ne_top hs hc j
 
 end Constants
 
@@ -804,7 +805,7 @@ theorem habPot_avg_tendsto {a : R3 → R3} (ha : MemLp a 3) {R : ℝ}
     exact hq.memLp_of_hasCompactSupport
       ((hAc n).comp_left (g := fun v : R3 => ‖v‖ ^ 2) (by simp))
   set Q : ℕ → ℝ → Rot → ℝ≥0∞ := fun n τ U =>
-    habPotQ τ F U (habKA (A n)) (habKB a (A n) C) (a - A n)
+    habPotQ τ F U (habKA (A n)) (habPotKB a (A n) C) (a - A n)
   refine ⟨fun τ U => ⨅ n, Q n τ U, fun τ => Measurable.iInf fun n =>
     measurable_habPotQ τ F _ _ (ha1.sub (hA1 n)), Measurable.iInf fun n =>
     measurable_habPotQ_rot F _ _ (ha1.sub (hA1 n)), fun τ hτ U => le_iInf fun n =>
@@ -852,8 +853,8 @@ theorem habPot_avg_tendsto {a : R3 → R3} (ha : MemLp a 3) {R : ℝ}
           rw [div_le_one (by positivity)]
           have : (0 : ℝ) ≤ n := Nat.cast_nonneg n
           linarith)))
-    have hKB : habKB a (A n) C ≤ (e n * S' * C) ^ 2 := by
-      unfold habKB
+    have hKB : habPotKB a (A n) C ≤ (e n * S' * C) ^ 2 := by
+      unfold habPotKB
       gcongr
       exact hA2 n
     have hsum : cL * ∑ j, ∫⁻ ξ, ‖𝓕 (fun x => (habCompR (a - A n) j x : ℂ)) ξ‖ₑ ^ 2 ≤
@@ -863,7 +864,7 @@ theorem habPot_avg_tendsto {a : R3 → R3} (ha : MemLp a 3) {R : ℝ}
           ≤ ∑ _j : Fin 3, e n ^ 2 := Finset.sum_le_sum fun j _ =>
             (lintegral_fourier_habCompR_sq_le hg1 hg2 j).trans (by gcongr; exact hA2 n)
         _ = 3 * e n ^ 2 := by simp
-    calc 8 * ((ENNReal.ofReal M)⁻¹ * habKA (A n) + habKB a (A n) C + cL *
+    calc 8 * ((ENNReal.ofReal M)⁻¹ * habKA (A n) + habPotKB a (A n) C + cL *
           ∑ j, ∫⁻ ξ, ‖𝓕 (fun x => (habCompR (a - A n) j x : ℂ)) ξ‖ₑ ^ 2)
         ≤ 8 * ((ENNReal.ofReal M)⁻¹ * habKA (A n) + (e n * S' * C) ^ 2 + cL * (3 * e n ^ 2)) := by
           gcongr

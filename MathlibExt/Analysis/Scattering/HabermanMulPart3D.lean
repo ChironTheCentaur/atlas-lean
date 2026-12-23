@@ -232,7 +232,8 @@ theorem enorm_integral_sq_sub_uv_le {a a' : R3 → R3} (ha : AEStronglyMeasurabl
         · exact eLpNorm_smul_le_mul_eLpNorm hk1 hu
         · exact eLpNorm_smul_le_mul_eLpNorm hk2 hv
     _ = _ := by
-        have e1 : eLpNorm k1 3 volume = eLpNorm (a - a') 3 volume := eLpNorm_norm (a - a') (ha.sub ha')
+        have e1 : eLpNorm k1 3 volume = eLpNorm (a - a') 3 volume :=
+          eLpNorm_norm (a - a') (ha.sub ha')
         rw [e1]; ring
 
 end Bilinear
