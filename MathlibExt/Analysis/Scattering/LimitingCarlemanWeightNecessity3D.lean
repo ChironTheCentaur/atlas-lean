@@ -75,11 +75,25 @@ Hypotheses: `∇n = 0`, `|n|_g = 1`, and that points separate elements of `R`
 * `prod_det_cyAt_eq_zero_via_parallel`: the hypotheses are met by the product metric (non-vacuity).
 * `det_cyAt_eq_zero_of_isLCW_unit` (N1 + N3): an LCW with `|dφ|_g = 1` forces `det CY = 0`.
 
-## Not proved here (rungs N4, N5 of the handoff)
+## Rung N5, part 1 (this file): assembly and Nil over any coordinate algebra
 
-`DetCYNecessary` (an LCW of any gradient length forces `det CY = 0`) is still a hypothesis. What
-is missing: conformal invariance of `det CY = 0` (N4, `g̃ = |dφ|² g` has `|dφ|_g̃ = 1`), and a
-function algebra in which `|dφ|²` is invertible, with `PosDef`/`PointsSeparate` for Nil (N5).
+* `det_cyAt_eq_zero_of_isLCW`: an LCW whose `|dφ|²` is a unit forces `det CY = 0`, by passing to
+  `g̃ = |dφ|² g` (`Metric3.rescale`; N1 conformal invariance; N1 + N3 for `g̃`) and back with the
+  hypothesis `CottonDetConformal` (rung N4, proved in a separate file).
+* `detCYNecessary_of_cottonDetConformal`: `DetCYNecessary M` (the hypothesis of
+  `nil_not_isLCW_of_necessity`) holds when, in addition, nonvanishing functions are units
+  (`UnitsOfNonvanishing R`).
+* `nilOn C`: Nil over any algebra with a coordinate function (`Coord3`); `nilOn_det_cyAt`
+  (`det CY = -65536`), `nilOn_posDef`, `nilOn_gSymm`.
+* `nilOn_not_isLCW`: **Nil has no LCW** over any such algebra with commuting derivations,
+  point separation and `UnitsOfNonvanishing`, conditional only on `CottonDetConformal` (N4).
+
+## Not proved here
+
+* `CottonDetConformal` (N4): proved in the Cotton thread's file, which removes it.
+* A concrete algebra meeting the hypotheses of `nilOn_not_isLCW` (smooth functions on `ℝ³`:
+  commuting partials, point separation, `1/u` smooth for nonvanishing `u`). `MvPolynomial` does
+  NOT satisfy `UnitsOfNonvanishing`, so `nilM` itself is not covered.
 -/
 
 @[expose] public section
@@ -895,5 +909,224 @@ theorem det_cyAt_eq_zero_of_isLCW_unit (M : Metric3 R) (hd : M.DCommute) (hg : M
   det_cyAt_eq_zero_of_parallel M hd hg hsep (fun k => M.d k f)
     (fun i j => hsep _ fun ev' => hess2_eq_zero_of_isLCW M hd hg hpos f hunit hL ev' i j)
     hunit ev
+
+/-! ### Rung N5, part 1: assembly (N4 as the hypothesis `CottonDetConformal`) and Nil over any
+coordinate algebra -/
+
+/-- The rescaled metric `g' = u g`, `g'^{-1} = v g^{-1}` (`u v = 1`), same coordinates. -/
+def Metric3.rescale (M : Metric3 R) (u v : R) (huv : u * v = 1) : Metric3 R where
+  d := M.d
+  g := u • M.g
+  ginv := v • M.ginv
+  mul_ginv := by
+    rw [Matrix.smul_mul, Matrix.mul_smul, M.mul_ginv, smul_smul, huv, one_smul]
+
+/-- **The N4 statement consumed here** (conformal invariance of `det CY = 0` in 3D): if the
+rescaled metric has `det CY = 0` at a point, so does the original. Proved in the Cotton thread
+(`CottonConformal3D`); here it is an explicit hypothesis. -/
+def CottonDetConformal (M : Metric3 R) : Prop :=
+  ∀ (M' : Metric3 R) (u v : R), u * v = 1 → M'.d = M.d → (∀ i j, M'.g i j = u * M.g i j) →
+    (∀ i j, M'.ginv i j = v * M.ginv i j) →
+    ∀ ev : R →ₐ[ℝ] ℝ, (cyAt M' ev).det = 0 → (cyAt M ev).det = 0
+
+/-- `|dφ|²_g`. -/
+def gradSq (M : Metric3 R) (f : R) : R := ∑ i, ∑ j, M.ginv i j * M.d i f * M.d j f
+
+/-- **N5 assembly (DKSU/AFGR necessity).** If `φ` is an LCW for `g` and `|dφ|²_g` is a unit of
+`R`, then `det CY(g) = 0` at every point, given the conformal invariance `CottonDetConformal`. -/
+theorem det_cyAt_eq_zero_of_isLCW (M : Metric3 R) (hd : M.DCommute) (hg : M.GSymm)
+    (hpos : M.PosDef) (hsep : M.PointsSeparate) (hN4 : CottonDetConformal M) (f : R)
+    (hL : IsLCW M f) (v : R) (hv : gradSq M f * v = 1) (ev : R →ₐ[ℝ] ℝ) :
+    (cyAt M ev).det = 0 := by
+  set M' := M.rescale (gradSq M f) v hv with hM'
+  have hginv' : ∀ i j, M'.ginv i j = v * M.ginv i j := fun i j => rfl
+  have hg' : ∀ i j, M'.g i j = gradSq M f * M.g i j := fun i j => rfl
+  have hvne : ∀ e : R →ₐ[ℝ] ℝ, e v ≠ 0 := fun e h => by
+    have := congrArg e hv; rw [map_mul, h, mul_zero, map_one] at this; exact zero_ne_one this
+  have hupos : ∀ e : R →ₐ[ℝ] ℝ, 0 < e (gradSq M f) := fun e => by
+    obtain ⟨j, hj⟩ := hL.1 e
+    have hne : (fun i => e (M.d i f)) ≠ 0 := fun h => hj (congrFun h j)
+    have := hpos e _ hne
+    simpa [gradSq, map_sum, map_mul, mul_assoc] using this
+  have hvpos : ∀ e : R →ₐ[ℝ] ℝ, 0 < e v := fun e => by
+    have h1 := congrArg e hv; rw [map_mul, map_one] at h1
+    have := hupos e
+    by_contra h; push Not at h; nlinarith
+  have hL' : IsLCW M' f := (isLCW_conformal_iff M M' v rfl hginv' hvne f).mpr hL
+  have hdc' : M'.DCommute := hd
+  have hgs' : M'.GSymm := fun i j => by rw [hg', hg', hg i j]
+  have hpos' : M'.PosDef := fun e ξ hξ => by
+    have h := mul_pos (hvpos e) (hpos e ξ hξ)
+    have eq : ∑ i, ∑ j, e (M'.ginv i j) * ξ i * ξ j =
+        e v * ∑ i, ∑ j, e (M.ginv i j) * ξ i * ξ j := by
+      simp only [hginv', map_mul, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+    rw [eq]; exact h
+  have hsep' : M'.PointsSeparate := hsep
+  have hunit' : ∑ i, ∑ j, M'.ginv i j * M'.d i f * M'.d j f = 1 := by
+    rw [← hv, mul_comm]
+    simp only [hginv', gradSq, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by
+      simp only [hM', Metric3.rescale]; ring
+  exact hN4 M' _ v hv rfl hg' hginv' ev
+    (det_cyAt_eq_zero_of_isLCW_unit M' hdc' hgs' hpos' hsep' f hunit' hL' ev)
+/-- Commuting coordinate derivations on `R` with a coordinate function `x = x₀`
+(`∂₀ x = 1`, `∂₁ x = ∂₂ x = 0`). -/
+structure Coord3 (R : Type*) [CommRing R] [Algebra ℝ R] where
+  /-- The coordinate derivations. -/
+  d : Fin 3 → Derivation ℝ R R
+  /-- The first coordinate function. -/
+  x : R
+  hx0 : d 0 x = 1
+  hx1 : d 1 x = 0
+  hx2 : d 2 x = 0
+
+@[simp] lemma derivation_ofNat (D : Derivation ℝ R R) (n : ℕ) [n.AtLeastTwo] :
+    D (no_index (OfNat.ofNat n) : R) = 0 := by
+  simpa using D.map_natCast (OfNat.ofNat n : ℕ)
+
+/-- The Nil metric `dx₀² + dx₁² + (dx₂ - x₀ dx₁)²` over any `Coord3`. -/
+def nilOn (C : Coord3 R) : Metric3 R where
+  d := C.d
+  g := !![1, 0, 0; 0, 1 + C.x ^ 2, -C.x; 0, -C.x, 1]
+  ginv := !![1, 0, 0; 0, 1, C.x; 0, C.x, 1 + C.x ^ 2]
+  mul_ginv := by
+    refine Matrix.ext fun i j => ?_
+    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_three] <;> ring
+
+/-- `chr2` table for `nilOn C` (generated, checked by `nil_chr2`). -/
+def nilChr2' (C : Coord3 R) : Fin 3 → Fin 3 → Fin 3 → R :=
+  ![![![0, 0, 0], ![0, (-(2 : R) * C.x), ((1 : R))], ![0, ((1 : R)), 0]], ![![0, (C.x),
+    (-(1 : R))], ![(C.x), 0, 0], ![(-(1 : R)), 0, 0]], ![![0, (C.x ^ 2 - (1 : R)), (-C.x)],
+    ![(C.x ^ 2 - (1 : R)), 0, 0], ![(-C.x), 0, 0]]]
+/-- `ric4` table for `nilOn C` (generated, checked by `nil_ric4`). -/
+def nilRic4' (C : Coord3 R) : Fin 3 → Fin 3 → R :=
+  ![![(-(2 : R)), 0, 0], ![0, ((2 : R) * C.x ^ 2 - (2 : R)), (-(2 : R) * C.x)], ![0,
+    (-(2 : R) * C.x), ((2 : R))]]
+/-- `scal4` table for `nilOn C` (generated, checked by `nil_scal4`). -/
+def nilScal4' (_C : Coord3 R) : R := (-(2 : R))
+/-- `sch16` table for `nilOn C` (generated, checked by `nil_sch16`). -/
+def nilSch16' (C : Coord3 R) : Fin 3 → Fin 3 → R :=
+  ![![(-(6 : R)), 0, 0], ![0, ((10 : R) * C.x ^ 2 - (6 : R)), (-(10 : R) * C.x)], ![0,
+    (-(10 : R) * C.x), ((10 : R))]]
+/-- `cotton32` table for `nilOn C` (generated, checked by `nil_cotton32`). -/
+def nilCotton32' (C : Coord3 R) : Fin 3 → Fin 3 → Fin 3 → R :=
+  ![![![0, 0, 0], ![0, ((48 : R) * C.x), (-(32 : R))], ![0, (-(16 : R)), 0]], ![![0,
+    (-(48 : R) * C.x), ((32 : R))], ![0, 0, 0], ![((16 : R)), 0, 0]], ![![0, ((16 : R)), 0],
+    ![(-(16 : R)), 0, 0], ![0, 0, 0]]]
+/-- `cy64` table for `nilOn C` (generated, checked by `nil_cy64`). -/
+def nilCY64' (C : Coord3 R) : Fin 3 → Fin 3 → R :=
+  ![![((32 : R)), 0, 0], ![0, (-(64 : R) * C.x ^ 2 + (32 : R)), ((64 : R) * C.x)], ![0,
+    ((64 : R) * C.x), (-(64 : R))]]
+
+lemma nilOn_chr2 (C : Coord3 R) : chr2 (nilOn C) = nilChr2' C := by
+  funext k i j
+  fin_cases k <;> fin_cases i <;> fin_cases j <;>
+    simp [chr2, nilOn, nilChr2', Fin.sum_univ_three, Derivation.leibniz_pow, C.hx0, C.hx1,
+      C.hx2] <;> ring
+
+lemma nilOn_ric4 (C : Coord3 R) : ric4 (nilOn C) = nilRic4' C := by
+  funext j k
+  simp only [ric4, nilOn_chr2]
+  fin_cases j <;> fin_cases k <;>
+    simp [nilOn, nilChr2', nilRic4', Fin.sum_univ_three, Derivation.leibniz_pow, C.hx0, C.hx1,
+      C.hx2] <;> ring
+
+lemma nilOn_scal4 (C : Coord3 R) : scal4 (nilOn C) = nilScal4' C := by
+  simp only [scal4, nilOn_ric4]
+  simp [nilOn, nilRic4', nilScal4', Fin.sum_univ_three]
+  ring
+
+lemma nilOn_sch16 (C : Coord3 R) : sch16 (nilOn C) = nilSch16' C := by
+  funext j k
+  simp only [sch16, nilOn_ric4, nilOn_scal4]
+  fin_cases j <;> fin_cases k <;> simp [nilOn, nilRic4', nilScal4', nilSch16'] <;> ring
+
+lemma nilOn_cotton32 (C : Coord3 R) : cotton32 (nilOn C) = nilCotton32' C := by
+  funext i j k
+  simp only [cotton32, covSch32, nilOn_sch16, nilOn_chr2]
+  fin_cases i <;> fin_cases j <;> fin_cases k <;>
+    simp [nilOn, nilChr2', nilSch16', nilCotton32', Fin.sum_univ_three, Derivation.leibniz_pow,
+      C.hx0, C.hx1, C.hx2] <;> ring
+
+lemma nilOn_cy64 (C : Coord3 R) : cy64 (nilOn C) = nilCY64' C := by
+  funext i j
+  simp only [cy64, nilOn_cotton32]
+  fin_cases i <;> fin_cases j <;>
+    simp [nilOn, nilCotton32', nilCY64', levi, Fin.sum_univ_three] <;> ring
+
+/-- Nil over any `Coord3`: `det CY = -65536 ≠ 0` at every point. -/
+theorem nilOn_det_cyAt (C : Coord3 R) (ev : R →ₐ[ℝ] ℝ) : (cyAt (nilOn C) ev).det = -65536 := by
+  have h : cyAt (nilOn C) ev = (64 : ℝ) • !![1 / 2, 0, 0; 0, -ev C.x ^ 2 + 1 / 2, ev C.x;
+      0, ev C.x, -1] := by
+    refine Matrix.ext fun i j => ?_
+    fin_cases i <;> fin_cases j <;> simp [cyAt, nilOn_cy64, nilCY64', map_ofNat] <;> ring
+  rw [h, Matrix.det_fin_three]
+  simp
+  ring
+
+theorem nilOn_gSymm (C : Coord3 R) : (nilOn C).GSymm := by
+  intro i j; fin_cases i <;> fin_cases j <;> rfl
+
+theorem nilOn_posDef (C : Coord3 R) : (nilOn C).PosDef := by
+  intro ev ξ hξ
+  have h : ∃ i, ξ i ≠ 0 := by
+    by_contra h; exact hξ (funext fun i => by by_contra hi; exact h ⟨i, hi⟩)
+  simp only [nilOn, Fin.sum_univ_three]
+  simp only [Fin.isValue, of_apply, cons_val', cons_val_zero, cons_val_fin_one, map_one, one_mul,
+    cons_val_one, map_zero, zero_mul, add_zero, cons_val, zero_add, map_add, map_pow, gt_iff_lt]
+  obtain ⟨i, hi⟩ := h
+  have hq : 0 < ξ 0 ^ 2 + (ξ 1 + ev C.x * ξ 2) ^ 2 + ξ 2 ^ 2 := by
+    fin_cases i
+    · have := pow_pos (abs_pos.mpr hi) 2; simp at this; positivity
+    · by_cases h2 : ξ 2 = 0
+      · simp at hi; have : 0 < ξ 1 ^ 2 := by positivity
+        simp [h2]; nlinarith [sq_nonneg (ξ 0)]
+      · have : 0 < ξ 2 ^ 2 := by positivity
+        nlinarith [sq_nonneg (ξ 0), sq_nonneg (ξ 1 + ev C.x * ξ 2)]
+    · simp at hi; have : 0 < ξ 2 ^ 2 := by positivity
+      nlinarith [sq_nonneg (ξ 0), sq_nonneg (ξ 1 + ev C.x * ξ 2)]
+  nlinarith [hq]
+
+/-- Functions that vanish at no point are invertible (true for smooth functions; false for
+polynomials). -/
+def UnitsOfNonvanishing (R : Type*) [CommRing R] [Algebra ℝ R] : Prop :=
+  ∀ x : R, (∀ ev : R →ₐ[ℝ] ℝ, ev x ≠ 0) → IsUnit x
+
+/-- For an LCW, `|dφ|²` vanishes at no point (positive definiteness + `dφ ≠ 0`). -/
+theorem gradSq_ne_zero_of_isLCW (M : Metric3 R) (hpos : M.PosDef) (f : R) (hL : IsLCW M f)
+    (ev : R →ₐ[ℝ] ℝ) : ev (gradSq M f) ≠ 0 := by
+  obtain ⟨j, hj⟩ := hL.1 ev
+  have hne : (fun i => ev (M.d i f)) ≠ 0 := fun h => hj (congrFun h j)
+  have := hpos ev _ hne
+  have e : ev (gradSq M f) = ∑ i, ∑ j, ev (M.ginv i j) * ev (M.d i f) * ev (M.d j f) := by
+    simp [gradSq, map_sum, map_mul]
+  rw [e]; exact this.ne'
+
+/-- **DKSU/AFGR necessity, assembled**: over a function algebra in which nonvanishing functions
+are invertible, an LCW forces `det CY = 0` at every point (given `CottonDetConformal`, N4). -/
+theorem detCYNecessary_of_cottonDetConformal (M : Metric3 R) (hd : M.DCommute)
+    (hg : M.GSymm) (hpos : M.PosDef) (hsep : M.PointsSeparate) (hunits : UnitsOfNonvanishing R)
+    (hN4 : CottonDetConformal M) : DetCYNecessary M := by
+  intro f hL ev
+  obtain ⟨⟨u, v, huv, -⟩, rfl⟩ := hunits _ (gradSq_ne_zero_of_isLCW M hpos f hL)
+  exact det_cyAt_eq_zero_of_isLCW M hd hg hpos hsep hN4 f hL v huv ev
+
+/-- **Nil has no LCW** over any algebra with commuting coordinate derivations in which points
+separate functions and nonvanishing functions are invertible, conditional only on the 3D
+conformal invariance of `det CY = 0` (`CottonDetConformal`, rung N4). -/
+theorem nilOn_not_isLCW (C : Coord3 R) [Nontrivial R]
+    (hcomm : ∀ i j x, C.d i (C.d j x) = C.d j (C.d i x)) (hsep : (nilOn C).PointsSeparate)
+    (hunits : UnitsOfNonvanishing R) (hN4 : CottonDetConformal (nilOn C)) (f : R) :
+    ¬ IsLCW (nilOn C) f := by
+  intro hL
+  have hev : ∃ ev : R →ₐ[ℝ] ℝ, True := by
+    by_contra h
+    exact one_ne_zero (hsep 1 fun ev => absurd ⟨ev, trivial⟩ h)
+  obtain ⟨ev, -⟩ := hev
+  have h := detCYNecessary_of_cottonDetConformal (nilOn C) hcomm (nilOn_gSymm C)
+    (nilOn_posDef C) hsep hunits hN4 f hL ev
+  rw [nilOn_det_cyAt] at h
+  norm_num at h
 
 end MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D

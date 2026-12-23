@@ -412,3 +412,59 @@ info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.det_cy
 -/
 #guard_msgs in
 #print axioms det_cyAt_eq_zero_of_isLCW_unit
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.det_cyAt_eq_zero_of_isLCW' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms det_cyAt_eq_zero_of_isLCW
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.nilOn_det_cyAt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms nilOn_det_cyAt
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.nilOn_gSymm' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms nilOn_gSymm
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.nilOn_posDef' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms nilOn_posDef
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.gradSq_ne_zero_of_isLCW' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms gradSq_ne_zero_of_isLCW
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.detCYNecessary_of_cottonDetConformal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms detCYNecessary_of_cottonDetConformal
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.nilOn_not_isLCW' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms nilOn_not_isLCW
