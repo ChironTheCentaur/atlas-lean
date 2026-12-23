@@ -666,4 +666,78 @@ theorem habKA_ne_top {a' : R3 → R3} (hs : ContDiff ℝ ∞ a') (hc : HasCompac
 
 end Constants
 
+/-! ## Section 6: smooth compactly supported approximants with support control -/
+
+section Approx
+
+/-- A smooth compactly supported approximant of `a ∈ L³` (supported in `‖x‖ ≤ R`) that is
+`ε`-close in `L³` and `C_R ε`-close in `L²`: approximate in `L³` (`exist_eLpNorm_sub_le`) and
+multiply by a smooth cutoff equal to `1` on the support of `a`. -/
+theorem exists_habApprox {a : R3 → R3} (ha : MemLp a 3) {R : ℝ} (hR : ∀ x, R < ‖x‖ → a x = 0)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ a' : R3 → R3, ContDiff ℝ ∞ a' ∧ HasCompactSupport a' ∧
+      eLpNorm (a - a') 3 volume ≤ ENNReal.ofReal ε ∧
+      eLpNorm (a - a') 2 volume ≤
+        volume (Metric.ball (0 : R3) (|R| + 2)) ^ (1 / 2 - 1 / 3 : ℝ) * ENNReal.ofReal ε := by
+  obtain ⟨φ, hφc, hφs, hφ⟩ := ha.exist_eLpNorm_sub_le (p := 3) (by norm_num) (by norm_num) hε
+  let b : ContDiffBump (0 : R3) := ⟨|R| + 1, |R| + 2, by positivity, by linarith⟩
+  set a' : R3 → R3 := fun x => b x • φ x with ha'_def
+  have hbs : ContDiff ℝ ∞ (⇑b) := b.contDiff
+  have hs : ContDiff ℝ ∞ a' := hbs.smul hφs
+  have hc : HasCompactSupport a' := hφc.smul_left (f := ⇑b)
+  have hkey : ∀ x, a x - a' x = b x • (a x - φ x) := by
+    intro x
+    by_cases hx : ‖x‖ ≤ |R| + 1
+    · have h1 : b x = 1 := b.one_of_mem_closedBall (by simpa using hx)
+      simp [a', h1]
+    · have h0 : a x = 0 := hR x (by have := le_abs_self R; push Not at hx; linarith)
+      simp [a', h0]
+  have hle : ∀ x, ‖(a - a') x‖ ≤ ‖(a - φ) x‖ := by
+    intro x
+    rw [Pi.sub_apply, Pi.sub_apply, hkey x, norm_smul, Real.norm_eq_abs,
+      abs_of_nonneg b.nonneg]
+    exact mul_le_of_le_one_left (norm_nonneg _) b.le_one
+  have hm : AEStronglyMeasurable (a - a') volume :=
+    ha.aestronglyMeasurable.sub hs.continuous.aestronglyMeasurable
+  have h3 : eLpNorm (a - a') 3 volume ≤ ENNReal.ofReal ε :=
+    (eLpNorm_mono hm hle).trans hφ
+  refine ⟨a', hs, hc, h3, ?_⟩
+  set B := Metric.ball (0 : R3) (|R| + 2)
+  have hsupp : Function.support (a - a') ⊆ B := by
+    intro x hx
+    by_contra hxB
+    have hb0 : b x = 0 := by
+      rw [← Function.notMem_support, b.support_eq]; exact hxB
+    exact hx (by rw [Pi.sub_apply, hkey x, hb0, zero_smul])
+  rw [← eLpNorm_restrict_eq_of_support_subset hm hsupp]
+  have h23 := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (μ := volume.restrict B) (p := 2) (q := 3)
+    (by norm_num) hm.restrict
+  rw [Measure.restrict_apply_univ] at h23
+  refine h23.trans ?_
+  rw [mul_comm]
+  have e : (1 / (2 : ℝ≥0∞).toReal - 1 / (3 : ℝ≥0∞).toReal) = (1 / 2 - 1 / 3 : ℝ) := by norm_num
+  rw [e]
+  gcongr
+  exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans h3
+
+/-- `a ∈ L³` with bounded support is in `L¹` and `L²`. -/
+theorem memLp_of_memLp_three_of_support {a : R3 → R3} (ha : MemLp a 3) {R : ℝ}
+    (hR : ∀ x, R < ‖x‖ → a x = 0) {p : ℝ≥0∞} (hp : p ≤ 3) : MemLp a p := by
+  set B := Metric.closedBall (0 : R3) |R|
+  have hsupp : Function.support a ⊆ B := by
+    intro x hx
+    by_contra hxB
+    simp only [B, Metric.mem_closedBall, dist_zero_right, not_le] at hxB
+    exact hx (hR x (lt_of_le_of_lt (le_abs_self R) hxB))
+  have hfin : IsFiniteMeasure (volume.restrict B) := by
+    have : volume B < ⊤ := measure_closedBall_lt_top
+    exact isFiniteMeasure_restrict.2 this.ne
+  have h3 : MemLp a 3 (volume.restrict B) := ha.restrict B
+  have hpB : MemLp a p (volume.restrict B) := h3.mono_exponent hp
+  have h := hpB.eLpNorm_lt_top
+  rw [eLpNorm_restrict_eq_of_support_subset ha.aestronglyMeasurable hsupp] at h
+  exact h
+
+end Approx
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
