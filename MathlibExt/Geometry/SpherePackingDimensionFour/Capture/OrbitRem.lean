@@ -702,4 +702,160 @@ theorem gsq_eq (L : List TPoly) (hL : L.all lin1 = true) (GP : TPoly)
     have := List.all_eq_true.1 hl' t ht; rw [bltK, decide_eq_true_iff] at this; simpa using this)]
   ring
 
+/-! ### The remainder identity from a polynomial identity in `y` -/
+
+/-- The Reynolds weights over the 1152 stored symmetries. -/
+noncomputable def orbW : List (XBSym × ℝ) := reynolds (List.ofFn symW)
+
+lemma orbW_nn : ∀ p ∈ orbW, 0 ≤ p.2 := reynolds_nn _
+
+lemma phiOrb_orbW (T0 T1 : ℝ) (OD : OrbitBData) (hOD : OD.orb = orbW) (x : XB) :
+    PhiOrb T0 T1 OD x = (1 / 1152) * ∑ k : Fin 1152, PhiB T0 T1 OD.gen ((symW k).act x) := by
+  rw [PhiOrb, hOD, orbW, reynolds, List.map_map, List.length_ofFn, List.map_ofFn,
+    List.sum_ofFn, Finset.mul_sum]
+  rfl
+
+/-- **The remainder field from a polynomial identity.** If `PhiB` of the generator data is
+`Φ ∘ Yq`, the multiplier part `Mu` vanishes at `Yq x` on `V ∩ Stat`, and the Reynolds sum of
+`Φ + Mu + ρ − ν` vanishes identically, then `ν − 𝓠 = (1/1152) Σ_k ρ(famW k (Yq x))` on `V ∩ Stat`. -/
+theorem rem_of_identity (T0 T1 : ℝ) (OD : OrbitBData) (hOD : OD.orb = orbW)
+    (rho : List (List (Fin 96) × ℚ)) (Φ Mu : (Fin 96 → ℝ) → ℝ)
+    (hΦ : ∀ x, PhiB T0 T1 OD.gen x = Φ (Yq x))
+    (hMu : ∀ x, OnV x → StatB x → Mu (Yq x) = 0)
+    (hid : ∀ z, ∑ k : Fin 1152, (Φ (famW k z) + Mu (famW k z) + evalRho rho (famW k z) - OD.nu) = 0)
+    (x : XB) (hV : OnV x) (hS : StatB x) :
+    OD.nu - PhiOrb T0 T1 OD x = (1 / 1152) * ∑ k : Fin 1152, evalRho rho (famW k (Yq x)) := by
+  rw [phiOrb_orbW T0 T1 OD hOD]
+  have h1 : ∀ k : Fin 1152, PhiB T0 T1 OD.gen ((symW k).act x) = Φ (famW k (Yq x)) := fun k => by
+    rw [hΦ, Yq_symW]
+  have h2 : ∀ k : Fin 1152, Mu (famW k (Yq x)) = 0 := fun k => by
+    rw [← Yq_symW]; exact hMu _ ((symW k).onV_act hV) ((symW k).statB_act hS)
+  have h := hid (Yq x)
+  simp only [h2, add_zero, Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h
+  simp only [h1]
+  push_cast at h
+  linarith
+
+/-! ### Groups of terms -/
+
+/-- A group of `4`-slot terms with a weight `±N` and its route words. -/
+abbrev Grp := TPoly × Bool × ℕ × List ℕ
+
+/-- Accumulate a list of groups. -/
+def accG (RT : NT) (NO : ℕ) : List Grp → AT → Bool × AT :=
+  fun L => List.rec (motive := fun _ => AT → Bool × AT) (fun acc => (true, acc))
+    (fun g _ ih acc =>
+      let r := accT RT NO g.2.1 g.2.2.1 g.1 g.2.2.2 acc
+      let r' := ih r.2
+      (r.1 && r'.1, r'.2)) L
+
+lemma accT_full (RT : NT) (NO : ℕ) (negw : Bool) (N : ℕ) (P : TPoly) (rs : List ℕ) (acc : AT)
+    (h : acc.Full 13) : (accT RT NO negw N P rs acc).2.Full 13 := by
+  induction P generalizing rs acc with
+  | nil => exact h
+  | cons t P ih =>
+    cases rs with
+    | nil => exact h
+    | cons rw rs => exact ih rs _ (AT.upd_full 13 acc h _ _ _)
+
+lemma accG_full (RT : NT) (NO : ℕ) (L : List Grp) (acc : AT) (h : acc.Full 13) :
+    (accG RT NO L acc).2.Full 13 := by
+  induction L generalizing acc with
+  | nil => exact h
+  | cons g L ih => exact ih _ (accT_full RT NO _ _ _ _ _ h)
+
+/-- The value of a group: `±N · P`. -/
+noncomputable def grpV (g : Grp) (z : Fin 96 → ℝ) : ℝ := (sv g.2.1 g.2.2.1 : ℝ) * evPK 4 g.1 z
+
+theorem fsum_accG (RT : NT) {NO : ℕ} (hNO : NO ≤ 8192) (L : List Grp) (acc : AT) (hacc : acc.Full 13)
+    (h : (accG RT NO L acc).1 = true) (z : Fin 96 → ℝ) :
+    fsum RT NO (accG RT NO L acc).2 z =
+      fsum RT NO acc z + ∑ k : Fin 1152, (L.map fun g => grpV g (famW k z)).sum := by
+  induction L generalizing acc with
+  | nil => simp [accG]
+  | cons g L ih =>
+    have hdef : accG RT NO (g :: L) acc = ((accT RT NO g.2.1 g.2.2.1 g.1 g.2.2.2 acc).1 &&
+        (accG RT NO L (accT RT NO g.2.1 g.2.2.1 g.1 g.2.2.2 acc).2).1,
+        (accG RT NO L (accT RT NO g.2.1 g.2.2.1 g.1 g.2.2.2 acc).2).2) := rfl
+    rw [hdef] at h ⊢
+    simp only [Bool.and_eq_true] at h
+    rw [ih _ (accT_full RT NO _ _ _ _ _ hacc) h.2, fsum_accT RT hNO _ _ _ _ _ hacc h.1,
+      ← sum_evPK_famW]
+    simp only [List.map_cons, List.sum_cons, Finset.sum_add_distrib, grpV, Finset.mul_sum]
+    ring
+
+/-! ### The remainder `ρ` on monomial codes -/
+
+/-- The coordinates of a list of padded indices (the padding `96` dropped). -/
+def toF : List ℕ → List (Fin 96) := List.filterMap fun c => if h : c < 96 then some ⟨c, h⟩ else none
+
+lemma evL_toF (l : List ℕ) (z : Fin 96 → ℝ) : evL l z = evalM (toF l) z := by
+  induction l with
+  | nil => rfl
+  | cons c l ih =>
+    by_cases h : c < 96
+    · simp only [toF, List.filterMap_cons, h, dite_true] at ih ⊢
+      rw [evalM_cons, ← ih]; simp [evL, yh, h]
+    · simp only [toF, List.filterMap_cons, h, dite_false] at ih ⊢
+      rw [← ih]; simp [evL, yh, h]
+
+lemma length_toF (l : List ℕ) : (toF l).length ≤ l.length := List.length_filterMap_le _ _
+
+/-- `ρ` from rep codes with weights `±N / D`. -/
+noncomputable def rhoOf (D : ℕ) (R : TPoly) : List (List (Fin 96) × ℚ) :=
+  R.map fun t => (toF (dec t.1), (sv t.2.1 t.2.2 : ℚ) / D)
+
+lemma evalRho_rhoOf (D : ℕ) (R : TPoly) (z : Fin 96 → ℝ) :
+    evalRho (rhoOf D R) z = (1 / (D : ℝ)) * evPK 4 R z := by
+  rw [evPK, ← List.sum_map_mul_left]
+  simp only [evalRho, rhoOf, List.map_map]
+  refine congrArg List.sum (List.map_congr_left fun t _ => ?_)
+  simp only [Function.comp_apply, evK, ← dec_eq_digs, evL_toF]
+  push_cast; ring
+
+lemma rhoOf_deg (D : ℕ) (R : TPoly) : ∀ p ∈ rhoOf D R, p.1.length ≤ 4 := by
+  intro p hp
+  obtain ⟨t, -, rfl⟩ := List.mem_map.1 hp
+  exact (length_toF _).trans (by simp [dec])
+
+lemma rhoOf_l1 (D : ℕ) (R : TPoly) :
+    ((rhoOf D R).map fun p => |p.2|).sum = ((R.map fun t => t.2.2).sum : ℚ) / D := by
+  simp only [rhoOf, List.map_map]
+  rw [div_eq_mul_inv, ← List.sum_map_mul_right]
+  refine congrArg List.sum (List.map_congr_left fun t _ => ?_)
+  simp only [Function.comp_apply, div_eq_mul_inv]
+  cases t.2.1 <;> simp [sv]
+
+/-! ### Multipliers -/
+
+/-- A multiplier term: a monomial code `r` times `v_i` (kind `false`, `r` with `2` slots) or times the
+stationarity form `(k, l)` (kind `true`, `r` with `3` slots), weight `±N`. -/
+abbrev MulT := Bool × ℕ × ℕ × Bool × ℕ
+
+/-- The `4`-slot polynomial of a multiplier term (`j` codes `i` or `4k + l`). -/
+def mulP (m : MulT) : TPoly :=
+  cond m.1 (rawG 3 [(m.2.1, false, 1)] (sP ⟨m.2.2.1 / 4 % 4, by omega⟩ ⟨m.2.2.1 % 4, by omega⟩))
+    (rawG 2 [(m.2.1, false, 1)] (vP ⟨m.2.2.1 % 24, by omega⟩))
+
+/-- The multiplier terms are well formed: codes in range, `k < l`. -/
+def mulOK (m : MulT) : Bool :=
+  cond m.1 (Nat.blt m.2.1 2097152 && Nat.blt (m.2.2.1 / 4 % 4) (m.2.2.1 % 4)) (Nat.blt m.2.1 16384)
+
+lemma mulP_zero {x : XB} (hV : OnV x) (hS : StatB x) (m : MulT) (hm : mulOK m = true) :
+    evPK 4 (mulP m) (Yq x) = 0 := by
+  rcases m with ⟨b, r, j, s, N⟩
+  cases b
+  · simp only [mulOK, cond_false, bltK, decide_eq_true_iff] at hm
+    simp only [mulP, cond_false]
+    refine (evPK_rawG 2 2 _ _ (by simpa using hm) (Yq x)).trans ?_
+    rw [vP_zero hV, mul_zero]
+  · simp only [mulOK, cond_true, Bool.and_eq_true, bltK, decide_eq_true_iff] at hm
+    simp only [mulP, cond_true]
+    refine (evPK_rawG 3 1 _ _ (by simpa using hm.1) (Yq x)).trans ?_
+    rw [sP_zero hS (Fin.mk_lt_mk.2 hm.2), mul_zero]
+
+/-- The group of a multiplier term (its route words `rs`). -/
+def mulG (m : MulT) (rs : List ℕ) : Grp := (mulP m, m.2.2.2.1, m.2.2.2.2, rs)
+
 end D4Packing.Capture.Files
