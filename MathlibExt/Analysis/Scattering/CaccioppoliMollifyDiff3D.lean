@@ -436,4 +436,147 @@ theorem tendsto_caccioppoli_mollify_diff {V : Set Rd} {a : Fin d → Rd → ℝ}
   exact caccioppoli_mollify_diff ha hsol hs hG hH has hdas hη1 hηc hl hA hM ha_ell ha_bd hη hDη
     h1 h2 h3 h4
 
+/-- If `F ε → f` in `L²` as `ε → 0⁺`, then `∫_S (Re(F ε - F δ))² → 0` as `(ε, δ) → (0⁺, 0⁺)`. -/
+theorem tendsto_setIntegral_re_sq_sub (S : Set Rd) {F : ℝ → Rd → ℂ} {f : Rd → ℂ}
+    (hF : ∀ᶠ ε in 𝓝[>] (0 : ℝ), MemLp (fun x ↦ F ε x - f x) 2 volume)
+    (hlim : Tendsto (fun ε ↦ ∫ x, ‖F ε x - f x‖ ^ 2) (𝓝[>] 0) (𝓝 0)) :
+    Tendsto (fun p : ℝ × ℝ ↦ ∫ x in S, (F p.1 x - F p.2 x).re ^ 2)
+      (𝓝[>] 0 ×ˢ 𝓝[>] 0) (𝓝 0) := by
+  have hlim2 : Tendsto (fun p : ℝ × ℝ ↦ 2 * (∫ x, ‖F p.1 x - f x‖ ^ 2) +
+      2 * ∫ x, ‖F p.2 x - f x‖ ^ 2) (𝓝[>] 0 ×ˢ 𝓝[>] 0) (𝓝 0) := by
+    simpa using ((hlim.comp tendsto_fst).const_mul 2).add ((hlim.comp tendsto_snd).const_mul 2)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim2
+    (Eventually.of_forall fun p ↦ setIntegral_nonneg_of_ae_restrict
+      (Eventually.of_forall fun _ ↦ sq_nonneg _)) ?_
+  filter_upwards [hF.prod_mk hF] with p ⟨h1, h2⟩
+  have hd : MemLp (fun x ↦ F p.1 x - F p.2 x) 2 volume := by
+    convert h1.sub h2 using 1
+    funext x
+    simp
+  have hI1 := h1.norm.integrable_sq
+  have hI2 := h2.norm.integrable_sq
+  have hId := hd.norm.integrable_sq
+  calc ∫ x in S, (F p.1 x - F p.2 x).re ^ 2 ≤ ∫ x in S, ‖F p.1 x - F p.2 x‖ ^ 2 :=
+        integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ sq_nonneg _) hId.integrableOn
+          (Eventually.of_forall fun x ↦ by
+            have h := Complex.abs_re_le_norm (F p.1 x - F p.2 x)
+            nlinarith [abs_nonneg (F p.1 x - F p.2 x).re, sq_abs (F p.1 x - F p.2 x).re])
+    _ ≤ ∫ x, ‖F p.1 x - F p.2 x‖ ^ 2 :=
+        setIntegral_le_integral hId (Eventually.of_forall fun _ ↦ sq_nonneg _)
+    _ ≤ ∫ x, (2 * ‖F p.1 x - f x‖ ^ 2 + 2 * ‖F p.2 x - f x‖ ^ 2) :=
+        integral_mono hId ((hI1.const_mul 2).add (hI2.const_mul 2)) fun x ↦ by
+          have h := norm_sub_sq_le (F p.1 x - f x) (F p.2 x - f x)
+          rwa [sub_sub_sub_cancel_right] at h
+    _ = 2 * (∫ x, ‖F p.1 x - f x‖ ^ 2) + 2 * ∫ x, ‖F p.2 x - f x‖ ^ 2 := by
+        rw [integral_add (hI1.const_mul 2) (hI2.const_mul 2), integral_const_mul,
+          integral_const_mul]
+
+lemma memLp_ofReal_mul_of_bound {b : Rd → ℝ} (hb : Continuous b) {B : ℝ} (hB : ∀ x, |b x| ≤ B)
+    {s : Rd → ℂ} (hs : MemLp s 2 volume) : MemLp (fun y ↦ (b y : ℂ) * s y) 2 volume :=
+  hs.of_le_mul (c := B) ((Complex.continuous_ofReal.comp hb).aestronglyMeasurable.mul
+    hs.aestronglyMeasurable) (Eventually.of_forall fun x ↦ by
+      simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+      exact mul_le_mul_of_nonneg_right (hB x) (norm_nonneg _))
+
+lemma abs_fderiv_apply_ev_le {a : Rd → ℝ} {K : NNReal} (hK : ∀ x, ‖fderiv ℝ a x‖₊ ≤ K)
+    (i : Fin d) (x : Rd) : |fderiv ℝ a x (ev i)| ≤ K := by
+  have h := (fderiv ℝ a x).le_opNorm (ev i)
+  have hev : ‖(ev i : Rd)‖ = 1 := by simp [ev]
+  rw [hev, mul_one] at h
+  rw [← Real.norm_eq_abs]
+  exact h.trans (by exact_mod_cast hK x)
+
+lemma memLp_mollFlux {ε : ℝ} (hε : 0 < ε) {a : Fin d → Rd → ℝ} {K : NNReal}
+    (ha : ∀ i, ContDiff ℝ 1 (a i)) (hK : ∀ i x, ‖fderiv ℝ (a i) x‖₊ ≤ K)
+    {s : Rd → ℂ} {H : Fin d → Rd → ℂ} (hs : MemLp s 2 volume) (hH : ∀ i, MemLp (H i) 2 volume)
+    (i : Fin d) : MemLp (mollFlux ε a s H i) 2 volume := by
+  have hLip : LipschitzWith K (a i) :=
+    lipschitzWith_of_nnNorm_fderiv_le ((ha i).differentiable one_ne_zero) (hK i)
+  have hDa : Continuous fun x ↦ fderiv ℝ (a i) x (ev i) :=
+    ((ha i).continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hb := memLp_ofReal_mul_of_bound hDa (abs_fderiv_apply_ev_le (hK i) i) hs
+  exact (((friedrichsComm_L2_bound hε hLip (ev i) hs).1.add
+    (memLp_mollify_and_integral_sq_le hε (hH i)).1).add
+    (memLp_mollify_and_integral_sq_le hε hb).1)
+
+/-- **`∇ J_ε s` is Cauchy in `L²_loc`** (real part): for a very weak solution `s ∈ L²` with
+`G, Hᵢ ∈ L²`, globally bounded `C¹` coefficients with bounded derivatives, elliptic on the
+support `S` of a cutoff `η` with `S ⊆ V` (open), the weighted gradient energy of
+`Re(J_ε s - J_δ s)` on `S` tends to `0` as `(ε, δ) → (0⁺, 0⁺)`. -/
+theorem tendsto_gradient_mollify_cauchy {V : Set Rd} (hV : IsOpen V) {a : Fin d → Rd → ℝ}
+    (ha : ∀ i, ContDiff ℝ 1 (a i)) {A : ℝ} {K : NNReal} (hA : 0 ≤ A) (hAg : ∀ i x, |a i x| ≤ A)
+    (hK : ∀ i x, ‖fderiv ℝ (a i) x‖₊ ≤ K) {s G : Rd → ℂ} {H : Fin d → Rd → ℂ}
+    (hsol : IsVeryWeakSol V a s G H) (hs : MemLp s 2 volume) (hG : MemLp G 2 volume)
+    (hH : ∀ i, MemLp (H i) 2 volume)
+    {η : Rd → ℝ} (hη1 : ContDiff ℝ 1 η) (hηc : HasCompactSupport η) (hηV : tsupport η ⊆ V)
+    {l M : ℝ} (hl : 0 < l) (hM : 0 ≤ M)
+    (ha_ell : ∀ x ∈ tsupport η, ∀ i, l ≤ a i x)
+    (hη : ∀ x ∈ tsupport η, |η x| ≤ 1) (hDη : ∀ x ∈ tsupport η, ‖gradient η x‖ ≤ M) :
+    Tendsto (fun p : ℝ × ℝ ↦ ∫ x in tsupport η, η x ^ 2 *
+        ‖gradient (fun y ↦ (mollify p.1 s y - mollify p.2 s y).re) x‖ ^ 2)
+      (𝓝[>] 0 ×ˢ 𝓝[>] 0) (𝓝 0) := by
+  set S := tsupport η
+  have hS : IsCompact S := hηc
+  have hsl := hs.locallyIntegrable (by norm_num)
+  have hDa : ∀ i, Continuous fun x ↦ fderiv ℝ (a i) x (ev i) := fun i ↦
+    ((ha i).continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have has : ∀ i, LocallyIntegrable (fun y ↦ (a i y : ℂ) * s y) volume := fun i ↦
+    (memLp_ofReal_mul_of_bound (ha i).continuous (hAg i) hs).locallyIntegrable (by norm_num)
+  have hdas : ∀ i, LocallyIntegrable (fun y ↦ (fderiv ℝ (a i) y (ev i) : ℂ) * s y) volume :=
+    fun i ↦ (memLp_ofReal_mul_of_bound (hDa i) (abs_fderiv_apply_ev_le (hK i) i)
+      hs).locallyIntegrable (by norm_num)
+  have hHl : ∀ i, LocallyIntegrable (H i) volume := fun i ↦ (hH i).locallyIntegrable (by norm_num)
+  have hGl := hG.locallyIntegrable (by norm_num)
+  obtain ⟨r, hr, hrV⟩ := hS.exists_cthickening_subset_open hV hηV
+  have hgt : ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < ε := self_mem_nhdsWithin
+  have hev : ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < ε ∧ ε < r :=
+    hgt.and (nhdsWithin_le_nhds (Iio_mem_nhds hr))
+  have hball : ∀ ε, ε < r → ∀ x ∈ S, closedBall x ε ⊆ V := fun ε hεr x hx ↦
+    (closedBall_subset_cthickening hx ε).trans ((cthickening_mono hεr.le _).trans hrV)
+  have hpos : ∀ᶠ p : ℝ × ℝ in 𝓝[>] 0 ×ˢ 𝓝[>] 0, (0 < p.1 ∧ p.1 < r) ∧ (0 < p.2 ∧ p.2 < r) :=
+    hev.prod_mk hev
+  have hloc : ∀ᶠ p : ℝ × ℝ in 𝓝[>] 0 ×ˢ 𝓝[>] 0, 0 < p.1 ∧ 0 < p.2 ∧
+      (∀ x ∈ S, closedBall x p.1 ⊆ V) ∧ ∀ x ∈ S, closedBall x p.2 ⊆ V :=
+    hpos.mono fun p ⟨⟨h1, h1r⟩, ⟨h2, h2r⟩⟩ ↦ ⟨h1, h2, hball _ h1r, hball _ h2r⟩
+  have hJ : ∀ {f : Rd → ℂ}, MemLp f 2 volume →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), MemLp (fun x ↦ mollify ε f x - f x) 2 volume := fun hf ↦
+    hgt.mono fun ε hε ↦ (memLp_mollify_and_integral_sq_le hε hf).1.sub hf
+  have t1 := tendsto_setIntegral_re_sq_sub S (F := fun ε ↦ mollify ε s) (hJ hs)
+    (tendsto_integral_norm_sq_mollify_sub hs)
+  have t2 := tendsto_setIntegral_re_sq_sub S (F := fun ε ↦ mollify ε G) (hJ hG)
+    (tendsto_integral_norm_sq_mollify_sub hG)
+  have t3 : ∀ i, Tendsto (fun p : ℝ × ℝ ↦
+      ∫ x in S, (mollFlux p.1 a s H i x - mollFlux p.2 a s H i x).re ^ 2)
+      (𝓝[>] 0 ×ˢ 𝓝[>] 0) (𝓝 0) := fun i ↦
+    tendsto_setIntegral_re_sq_sub S (F := fun ε ↦ mollFlux ε a s H i)
+      (hgt.mono fun ε hε ↦ (memLp_mollFlux hε ha hK hs hH i).sub (hH i))
+      (tendsto_mollFlux ha hAg hK hs hH i)
+  have hsum : Tendsto (fun p : ℝ × ℝ ↦
+      (∫ x in S, (mollify p.1 s x - mollify p.2 s x).re ^ 2) +
+        (∫ x in S, (mollify p.1 G x - mollify p.2 G x).re ^ 2) +
+        ∑ i, ∫ x in S, (mollFlux p.1 a s H i x - mollFlux p.2 a s H i x).re ^ 2)
+      (𝓝[>] 0 ×ˢ 𝓝[>] 0) (𝓝 0) := by
+    simpa using (t1.add t2).add (tendsto_finsetSum Finset.univ fun i _ ↦ t3 i)
+  refine tendsto_caccioppoli_mollify_diff ha hsol hsl hGl hHl has hdas hη1 hηc hl hA hM
+    ha_ell (fun x _ i ↦ hAg i x) hη hDη hloc (hsum.congr' ?_)
+  filter_upwards [hpos] with p hp
+  obtain ⟨⟨h1, _⟩, ⟨h2, _⟩⟩ := hp
+  have hc : ∀ {g : Rd → ℂ}, Continuous g → IntegrableOn (fun x ↦ (g x).re ^ 2) S volume :=
+    fun hg ↦ ((Complex.continuous_re.comp hg).pow 2).continuousOn.integrableOn_compact hS
+  have c1 : IntegrableOn (fun x ↦ (mollify p.1 s x - mollify p.2 s x).re ^ 2) S volume :=
+    hc ((contDiff_mollify h1 hsl (n := 0)).continuous.sub
+      (contDiff_mollify h2 hsl (n := 0)).continuous)
+  have c2 : IntegrableOn (fun x ↦ (mollify p.1 G x - mollify p.2 G x).re ^ 2) S volume :=
+    hc ((contDiff_mollify h1 hGl (n := 0)).continuous.sub
+      (contDiff_mollify h2 hGl (n := 0)).continuous)
+  have c3 : ∀ i, IntegrableOn
+      (fun x ↦ (mollFlux p.1 a s H i x - mollFlux p.2 a s H i x).re ^ 2) S volume := fun i ↦
+    hc (((contDiff_mollFlux h1 ha hsl hHl has hdas) i).continuous.sub
+      ((contDiff_mollFlux h2 ha hsl hHl has hdas) i).continuous)
+  have c12 : IntegrableOn (fun x ↦ (mollify p.1 s x - mollify p.2 s x).re ^ 2 +
+      (mollify p.1 G x - mollify p.2 G x).re ^ 2) S volume := c1.add c2
+  have c3' : IntegrableOn (fun x ↦ ∑ i, (mollFlux p.1 a s H i x - mollFlux p.2 a s H i x).re ^ 2)
+      S volume := integrable_finsetSum _ fun i _ ↦ c3 i
+  rw [integral_add c12 c3', integral_add c1 c2, integral_finsetSum _ fun i _ ↦ c3 i]
+
 end MathlibExt.Analysis.Scattering.CaccioppoliMollifyDiff3D
