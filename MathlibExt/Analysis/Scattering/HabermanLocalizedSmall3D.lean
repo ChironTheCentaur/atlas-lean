@@ -6,6 +6,7 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.HabermanLocalization3D
+public import Mathlib.Analysis.Fourier.LpSpace
 
 /-!
 # Localized smallness on `Ẋ^{1/2}_ζ` (Haberman's Lemma 6.2) on `ℝ³` (AH93, CGO rung 2b)
@@ -27,11 +28,16 @@ applied to a Schwartz bump `φ ≡ 1` near `supp a`: `⟨q, u⟩ = ⟨q, φu⟩`
 * `exists_habBilin_ext`: a bilinear form bounded on `Ẋ_F × Ẋ_G` extends to the completions.
 * `exists_habPotDual_dot`, `exists_habPotBilin_dot`: the `ℓ ∈ (Ẋ^{1/2}_F)*` and
   `B : Ẋ^{1/2}_F × Ẋ^{1/2}_{-F} → ℂ` of `HabermanCGOSolutions`, with `‖ℓ‖, ‖B‖ ≤ C ε`.
+* `exists_habRealise`: `u ↦ φu` extends to a bounded `R_φ : Ẋ^{1/2}_ζ → L²(ℝ³)`, uniformly in
+  `τ ≥ 1` and frame (the first step of realising a CGO fixed point as a function).
 
 ## Status
 
-PARTIAL for the CGO rung. Not yet done: the realisation of fixed points as `H¹_loc` weak
-solutions and the gap expansion (`HabermanCGOSolutions`).
+PARTIAL for the CGO rung. Not yet done: compatibility of the `R_φ ψ` for different bumps (one
+`L²_loc` function `ψ`), its `H¹_loc` regularity and weak equation (`HabWeakSolR` for
+`e^{x·ζ}(1+ψ)`), and the gap expansion (`HabermanCGOSolutions`). For the gap, the multiplier
+`B` here pairs `Ẋ_F` with `Ẋ_{F.neg}`; the tilde frames need the plane-wave shift
+`Ẋ_{F̃₂} ≅ Ẋ_{F̃₁.neg}` on top.
 -/
 
 set_option autoImplicit false
@@ -40,7 +46,7 @@ set_option autoImplicit false
 
 namespace MathlibExt.Analysis.Scattering.HabermanLocalizedSmall3D
 
-open MeasureTheory Real Set SchwartzMap
+open MeasureTheory Real Set SchwartzMap FourierTransform
 open scoped ENNReal SchwartzMap
 
 open MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
@@ -316,5 +322,70 @@ theorem exists_habPotBilin_dot {a : R3 → R3} (hac : HasCompactSupport a) (ha :
   exact ⟨B, hB, fun u v => (hBe u v).trans (habPotBilin_apply ha ha2 u v)⟩
 
 end Completion
+
+/-! ## Section 5: localized realisation `Ẋ^{1/2}_ζ → L²` (first step of the `H¹_loc` rung) -/
+
+section Realise
+
+/-- The squared `L²` norm of a Schwartz function. -/
+theorem sq_norm_toLp_volume (g : 𝓢(R3, ℂ)) :
+    ‖g.toLp 2 (volume : Measure R3)‖ ^ 2 = (∫⁻ ξ, ‖g ξ‖ₑ ^ 2).toReal := by
+  rw [SchwartzMap.norm_toLp, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero
+    ENNReal.ofNat_ne_top g.continuous.aestronglyMeasurable]
+  simp only [ENNReal.toReal_ofNat]
+  rw [← ENNReal.toReal_rpow, ← Real.rpow_natCast, ← Real.rpow_mul ENNReal.toReal_nonneg]
+  norm_num
+
+/-- `‖v‖²_{L²} ≤ ‖v‖²_{X^{1/2}_ζ}` for `τ ≥ 1` (Plancherel; the weight is `≥ τ ≥ 1`). -/
+theorem lintegral_fourier_sq_le_habX {τ : ℝ} (hτ : 1 ≤ τ) (F : HabFrame) (v : 𝓢(R3, ℂ)) :
+    ∫⁻ ξ, ‖(𝓕 v : 𝓢(R3, ℂ)) ξ‖ₑ ^ 2 ≤ habX τ F (1 / 2) v := by
+  rw [habX, habXHat_half]
+  refine lintegral_mono fun ξ => ?_
+  calc ‖(𝓕 v : 𝓢(R3, ℂ)) ξ‖ₑ ^ 2 = 1 * ‖(𝓕 v : 𝓢(R3, ℂ)) ξ‖ₑ ^ 2 := (one_mul _).symm
+    _ ≤ _ := by
+      gcongr
+      calc (1 : ℝ≥0∞) = ENNReal.ofReal 1 := ENNReal.ofReal_one.symm
+        _ ≤ ENNReal.ofReal τ := ENNReal.ofReal_le_ofReal hτ
+        _ ≤ _ := le_add_self
+
+/-- **Localized realisation.** For a Schwartz `φ` there is `C` such that for every `τ ≥ 1` and
+frame, `u ↦ φ u ∈ L²(ℝ³)` extends from Schwartz functions to a bounded map
+`R_φ : Ẋ^{1/2}_ζ → L²(ℝ³)` with `‖R_φ‖ ≤ C`. For `ψ` in the completion, `R_φ ψ` is the function
+`φψ`; Lemma 6.1 is what makes it a function at all (`|p_ζ|` vanishes on a circle). -/
+theorem exists_habRealise (φ : 𝓢(R3, ℂ)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ τ : ℝ, 1 ≤ τ → ∀ F : HabFrame,
+      ∃ R : HabXDotSp τ F →L[ℂ] Lp ℂ 2 (volume : Measure R3), ‖R‖ ≤ C ∧
+        ∀ u, R (habEmbedDot τ F u) = (schwartzMul φ u).toLp 2 := by
+  obtain ⟨C, hC0, hC⟩ := habermanLemma61 φ
+  refine ⟨Real.sqrt C, Real.sqrt_nonneg C, fun τ hτ F => ?_⟩
+  set l : 𝓢(R3, ℂ) →ₗ[ℂ] Lp ℂ 2 (volume : Measure R3) :=
+    ((toLpCLM ℂ ℂ 2 (volume : Measure R3)).comp (smulLeftCLM ℂ (⇑φ))).toLinearMap with hl
+  have hlu : ∀ u, l u = (schwartzMul φ u).toLp 2 := fun u => rfl
+  have hb : ∀ u, ‖l u‖ ≤ Real.sqrt C * ‖habEmbedDotL τ F u‖ := by
+    intro u
+    rw [hlu, habEmbedDotL_apply]
+    set v := schwartzMul φ u
+    have hfin := (habX_half_lt_top (by linarith : (0 : ℝ) ≤ τ) F v).ne
+    have h1 : ‖v.toLp 2 (volume : Measure R3)‖ ^ 2 ≤ C * ‖habEmbedDot τ F u‖ ^ 2 := by
+      rw [← Lp.norm_fourier_eq, SchwartzMap.toLp_fourier_eq, sq_norm_toLp_volume,
+        sq_norm_habEmbedDot]
+      have h2 := hC τ hτ F u v (schwartzMul_apply φ u)
+      have hfin2 : ENNReal.ofReal C * habXdot τ F (1 / 2) u ≠ ⊤ :=
+        ENNReal.mul_ne_top ENNReal.ofReal_ne_top (habXdot_half_lt_top τ F u).ne
+      calc (∫⁻ ξ, ‖(𝓕 v : 𝓢(R3, ℂ)) ξ‖ₑ ^ 2).toReal ≤ (habX τ F (1 / 2) v).toReal :=
+            ENNReal.toReal_mono hfin (lintegral_fourier_sq_le_habX hτ F v)
+        _ ≤ (ENNReal.ofReal C * habXdot τ F (1 / 2) u).toReal := ENNReal.toReal_mono hfin2 h2
+        _ = C * (habXdot τ F (1 / 2) u).toReal := by
+          rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hC0]
+    have h3 : ‖v.toLp 2 (volume : Measure R3)‖ ^ 2 ≤
+        (Real.sqrt C * ‖habEmbedDot τ F u‖) ^ 2 := by
+      rw [mul_pow, Real.sq_sqrt hC0]; exact h1
+    exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).mp h3
+  refine ⟨l.extendOfNorm (habEmbedDotL τ F),
+    LinearMap.opNorm_extendOfNorm_le (denseRange_habEmbedDotL τ F) (Real.sqrt_nonneg C) hb,
+    fun u => ?_⟩
+  exact LinearMap.extendOfNorm_eq (denseRange_habEmbedDotL τ F) ⟨_, hb⟩ u
+
+end Realise
 
 end MathlibExt.Analysis.Scattering.HabermanLocalizedSmall3D

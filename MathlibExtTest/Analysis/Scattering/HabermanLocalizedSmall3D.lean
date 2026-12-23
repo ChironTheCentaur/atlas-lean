@@ -152,3 +152,27 @@ info: 'MathlibExt.Analysis.Scattering.HabermanLocalizedSmall3D.exists_habPotBili
 -/
 #guard_msgs in
 #print axioms exists_habPotBilin_dot
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanLocalizedSmall3D.sq_norm_toLp_volume' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms sq_norm_toLp_volume
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanLocalizedSmall3D.lintegral_fourier_sq_le_habX' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms lintegral_fourier_sq_le_habX
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanLocalizedSmall3D.exists_habRealise' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_habRealise
