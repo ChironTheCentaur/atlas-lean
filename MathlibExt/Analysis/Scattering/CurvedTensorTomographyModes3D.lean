@@ -53,9 +53,13 @@ def FibreDegreeLE (m : ℕ) (g : Phase 3 → ℝ) (Ω : Set (Ed 3)) : Prop :=
   ∀ x ∈ Ω, ∀ r : ℝ, ∃ P : MvPolynomial (Fin 3) ℝ, P.totalDegree ≤ m ∧
     ∀ ξ : Ed 3, nsq ξ = r → g (x, ξ) = MvPolynomial.eval (fun i => ξ i) P
 
-/-- The boundary class of the Pestov identity (`pestov_integrated_convex`). -/
+/-- The boundary class of the Pestov identity (`pestov_integrated_convex`), with support in a
+velocity annulus: `u = 0` for `‖ξ‖ < a`, some `a > 0`. The annulus condition makes every fibre
+mode of `u` again `C²` (modes of a `C²` function are in general not `C²` at `ξ = 0`); the rung 4
+solution operator produces such `u`. -/
 def PestovAdmissible (Ω : Set (Ed 3)) (u : Phase 3 → ℝ) : Prop :=
-  ContDiff ℝ 2 u ∧ HasCompactSupport u ∧ ∀ x ∈ frontier Ω, ∀ ξ, u (x, ξ) = 0
+  ContDiff ℝ 2 u ∧ HasCompactSupport u ∧ (∀ x ∈ frontier Ω, ∀ ξ, u (x, ξ) = 0) ∧
+    ∃ a > 0, ∀ x ξ, ‖ξ‖ < a → u (x, ξ) = 0
 
 /-- Liouville-weighted `L²` norm squared over `Ω × ℝ³`. -/
 def wNormSq (μ : Ed 3 → ℝ) (Ω : Set (Ed 3)) (g : Phase 3 → ℝ) : ℝ :=
@@ -157,7 +161,8 @@ lemma wNormSq_eq_zero {μ : Ed 3 → ℝ} (hμ : Continuous μ) {Ω : Set (Ed 3)
   exact pow_eq_zero_iff two_ne_zero |>.mp this
 
 /-- **Degree-2 step of tensor tomography for `e^{2μ}δ`, `K ≤ 0` (CONDITIONAL).**
-If `Ω` is open and convex, `u ∈ C²` is compactly supported with `u = 0` on `∂Ω × ℝ³`, and
+If `Ω` is open and convex, `u ∈ C²` is compactly supported with `u = 0` on `∂Ω × ℝ³` and for
+`‖ξ‖ < a` (some `a > 0`), and
 `X u` has fibre degree `≤ 2` over `Ω`, then `u` has fibre degree `≤ 1` over `Ω`,
 **assuming** the six named mode hypotheses for some family of fibre projections `proj`. -/
 theorem degree_le_one_of_geoX_degree_two {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ)
@@ -168,10 +173,10 @@ theorem degree_le_one_of_geoX_degree_two {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ
     (hDecay : ModeDecay μ proj Ω) (hEst : ModeEstimate μ proj Ω)
     (hInj : ModeInjective μ proj Ω)
     {u : Phase 3 → ℝ} (hu : ContDiff ℝ 2 u) (hc : HasCompactSupport u)
-    (hb : ∀ x ∈ frontier Ω, ∀ ξ, u (x, ξ) = 0)
+    (hb : ∀ x ∈ frontier Ω, ∀ ξ, u (x, ξ) = 0) (ha : ∃ a > 0, ∀ x ξ, ‖ξ‖ < a → u (x, ξ) = 0)
     (hf : FibreDegreeLE 2 (geoX μ u) Ω) :
     FibreDegreeLE 1 u Ω := by
-  have hA : PestovAdmissible Ω u := ⟨hu, hc, hb⟩
+  have hA : PestovAdmissible Ω u := ⟨hu, hc, hb, ha⟩
   have hX : Continuous (geoX μ u) := (contDiff_geoX hμ hu).continuous
   have hf0 := (hDeg _ hX 2).1 hf
   set a : ℕ → ℝ := fun k => wNormSq μ Ω (modeXplus μ proj k u) with ha
