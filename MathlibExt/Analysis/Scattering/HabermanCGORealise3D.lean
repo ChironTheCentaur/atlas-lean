@@ -397,4 +397,71 @@ theorem exists_habH1Realise {τ : ℝ} (hτ : 1 ≤ τ) (F : HabFrame) :
 
 end Realise
 
+/-! ## Section 5: the plane-wave shift on Schwartz functions (CGO step 4b, part 1) -/
+
+section PlaneShift
+
+open MathlibExt.Analysis.Scattering.HabermanW13Calderon3D
+open MathlibExt.Analysis.Scattering.HabermanBrownCGO3D
+
+/-- The plane wave `e_k(x) = e^{-2πi⟨x,k⟩}` has temperate growth. -/
+theorem hasTemperateGrowth_planeWave (k : R3) : (planeWave k).HasTemperateGrowth := by
+  have hlin : (fun x : R3 => (-(2 * π) * inner ℝ x k : ℝ)).HasTemperateGrowth :=
+    ((-(2 * π)) • (innerSL ℝ).flip k).hasTemperateGrowth
+  have h := Complex.hasTemperateGrowth_exp_mul_I.comp hlin
+  convert h using 1
+  funext x
+  simp only [planeWave, Function.comp_apply]
+  congr 1
+  push_cast
+  ring
+
+/-- Multiplication by the plane wave `e_k` on Schwartz functions. -/
+def planeMul (k : R3) : 𝓢(R3, ℂ) →L[ℂ] 𝓢(R3, ℂ) := smulLeftCLM ℂ (planeWave k)
+
+theorem planeMul_apply (k : R3) (u : 𝓢(R3, ℂ)) (x : R3) :
+    planeMul k u x = planeWave k x * u x := by
+  rw [planeMul, smulLeftCLM_apply_apply (hasTemperateGrowth_planeWave k), smul_eq_mul]
+
+theorem planeWave_mul_planeWave (y ξ k : R3) :
+    planeWave y ξ * planeWave k y = planeWave y (ξ + k) := by
+  simp only [planeWave, ← Complex.exp_add, inner_add_left, real_inner_comm y k]
+  congr 1
+  push_cast
+  ring
+
+/-- **Modulation is translation on the Fourier side**: `𝓕(e_k u)(ξ) = 𝓕u(ξ + k)`. -/
+theorem fourier_planeMul (k : R3) (u : 𝓢(R3, ℂ)) (ξ : R3) :
+    (𝓕 (planeMul k u) : 𝓢(R3, ℂ)) ξ = (𝓕 u : 𝓢(R3, ℂ)) (ξ + k) := by
+  rw [fourier_coe, fourier_coe, fourier_eq_planeWave, fourier_eq_planeWave]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)
+  simp only [planeMul_apply, ← mul_assoc, planeWave_mul_planeWave]
+
+variable (T : HabTriple) {τ r : ℝ}
+
+/-- **The plane-wave shift on the embedded Schwartz functions.** `habTildeShift` (translation
+by `(r/π) e₃` on the Fourier side) sends `ι_{-ζ̃₁} u` to `ι_{ζ̃₂} (e_{(r/π) e₃} u)`: on the
+`x` side it is multiplication by `e^{-2ir⟨x, e₃⟩}`. -/
+theorem habTildeShift_habEmbedDot (hτ : 0 < τ) (hr : r ≤ τ) (hr0 : 0 ≤ r) (u : 𝓢(R3, ℂ)) :
+    habTildeShift T hτ hr hr0 (habEmbedDot τ (tildeFrame₁ T hτ hr hr0).neg u) =
+      habEmbedDot τ (tildeFrame₂ T hτ hr hr0) (planeMul ((r / π) • T.e3) u) := by
+  have hmp := measurePreserving_add_habWMeasure ((r / π) • T.e3)
+    (habWDot_tildeFrame₂ T hτ hr hr0)
+  refine Lp.ext ?_
+  have h1 := coeFn_habTildeShift T hτ hr hr0
+    (habEmbedDot τ (tildeFrame₁ T hτ hr hr0).neg u)
+  have h2 : (fun ξ => (habEmbedDot τ (tildeFrame₁ T hτ hr hr0).neg u : R3 → ℂ)
+      (ξ + (r / π) • T.e3)) =ᵐ[habMuDot τ (tildeFrame₂ T hτ hr hr0)]
+      fun ξ => (𝓕 u : 𝓢(R3, ℂ)) (ξ + (r / π) • T.e3) :=
+    hmp.quasiMeasurePreserving.ae_eq_comp
+      ((𝓕 u : 𝓢(R3, ℂ)).coeFn_toLp 2 (habMuDot τ (tildeFrame₁ T hτ hr hr0).neg))
+  have h3 := (𝓕 (planeMul ((r / π) • T.e3) u) : 𝓢(R3, ℂ)).coeFn_toLp 2
+    (habMuDot τ (tildeFrame₂ T hτ hr hr0))
+  filter_upwards [h1, h2, h3] with ξ e1 e2 e3
+  rw [e1, e2]
+  change _ = ((𝓕 (planeMul ((r / π) • T.e3) u) : 𝓢(R3, ℂ)).toLp 2 _ : R3 → ℂ) ξ
+  rw [e3, fourier_planeMul]
+
+end PlaneShift
+
 end MathlibExt.Analysis.Scattering.HabermanCGORealise3D
