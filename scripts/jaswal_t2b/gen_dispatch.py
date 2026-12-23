@@ -17,7 +17,12 @@ from itertools import product
 VAL = ['0', '1', 'n']                       # some false, some true, none
 LEAN = {'0': 'some false', '1': 'some true', 'n': 'none'}
 JS = {0: [()], 1: [(0,), (1,), (2,)], 2: [(0, 1), (0, 2), (1, 2)], 3: [(0, 1, 2)]}
-SWAPS = {'t000': ['01', '12'], 't001': ['01'], 't011': ['12']}
+class _Swaps(dict):
+    def __missing__(self, t):
+        return [w for w, ok in (('01', t[1] == t[2]), ('12', t[2] == t[3])) if ok]
+
+
+SWAPS = _Swaps()   # t = 'tabc': swap 01 needs a == b, swap 12 needs b == c
 
 
 def charts():

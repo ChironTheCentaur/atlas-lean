@@ -11,7 +11,16 @@ Built modules are checkpointed to a per-file tarball in the project folder after
 import hashlib, json, os, queue, subprocess, sys, threading, time
 
 M = sys.argv[1]
-TYPES = sys.argv[2:] or ['t000', 't001', 't011']
+def file_types(m):
+    import re
+    src = open('%s/MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2b/Data/%s.lean' % (
+        os.environ.get('ATLAS', '/home/user/atlas-lean'), m)).read()
+    blk = src[src.index('  ts := ['):]
+    blk = blk[:blk.index(']')]
+    return ['t' + ''.join(x) for x in re.findall(r'\(\((\d) : Fin \d\), \((\d) : Fin \d\), \((\d) : Fin \d\)\)', blk)]
+
+
+TYPES = sys.argv[2:] or file_types(sys.argv[1])
 ATLAS = os.environ.get('ATLAS', '/home/user/atlas-lean')
 WORK = os.environ.get('WORK', '/home/user/work')
 GEN = '/mnt/project-files/board-1215-sidework/JASWAL-FINISH/generators'

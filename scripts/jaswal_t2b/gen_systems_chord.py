@@ -1,8 +1,9 @@
 """T2b/Systems.lean: the statement System of each chord file (as cert2824F_of / cert2724F_of state
 them in Side2824.lean), `hh` (S.h = ubar of the data module) and `hn` (class sizes).
-usage: gen_systems_chord.py SIDE2824.lean FILES.tsv OUT.lean"""
+usage: gen_systems_chord.py SIDE2824.lean FILES.tsv OUT.lean [cls3]   (cls3: only the three-class files, Systems3.lean)"""
 import re, sys
 side, ftsv, out = sys.argv[1:4]
+THREE = len(sys.argv) > 4 and sys.argv[4] == 'cls3'
 s = open(side).read(); i = s.index('theorem cert2824F_of')
 hs = re.findall(r'\(H(\d+) : MarkedCertF (\(cls2 \(n := (\d+)\) (\d+)\)|\(cls3\))\s+(\(f[23] [^\n]*\))\s+(\(chordCap [^\n]*\))\)', s[i:])
 files = [l.split('\t') for l in open(ftsv).read().split('\n') if l]
@@ -17,7 +18,7 @@ module
 
 public import %s.Side2824
 public import %s.T2a.Layout
-%s
+%s%s
 
 /-!
 # The systems of the chord files of `Cert2824F` and `Cert2724F`
@@ -35,7 +36,7 @@ namespace D4Packing.CasePairs.T2b
 
 open D4Packing.CasePairs D4Packing.CasePairsData D4Packing.Cases D4Packing.MarkedBridge
 open D4Packing.CasePairs.T2a
-''' % (P, P, '\n'.join('public import %s.T2b.Data.%s' % (P, f[0]) for f in files))]
+''' % (P, P, ('public import %s.T2b.Layout3\npublic import %s.T2b.Systems\n' % (P, P)) if THREE else '', '\n'.join('public import %s.T2b.Data.%s' % (P, f[0]) for f in files if THREE <= f[0].startswith('F27_24B')))]
 
 
 def mats(cname):
@@ -62,7 +63,9 @@ def mats(cname):
 for (k, cls, n_, N_, h, cap), (m, f, cname) in zip(hs, files):
     bm, wm = mats(cname)
     kk = 3 if cls == '(cls3)' else 2
-    L.append('''/-- The affine caps `b`, `w` of `%s` (as `Side2824.%s` states them). -/
+    if THREE and cls != '(cls3)':
+        continue
+    if not THREE: L.append('''/-- The affine caps `b`, `w` of `%s` (as `Side2824.%s` states them). -/
 noncomputable def b_%s : Fin %d → Fin %d → ℝ :=
   %s
 
@@ -70,7 +73,24 @@ noncomputable def w_%s : Fin %d → Fin %d → ℝ :=
   %s
 ''' % (f, cname, m, kk, kk, bm, m, kk, kk, wm))
     if cls == '(cls3)':
-        continue  # three classes: layout lemma not yet available
+        if not THREE:
+            continue
+        L.append('''/-- The system of `%s` (`%s`). -/
+noncomputable def sys_%s : D4Packing.Marked.System (Fin 3) (Fin 27) :=
+  sysOf cls3 %s
+    %s
+
+theorem hh_%s (r : Fin 3) : sys_%s.h r = (%s.ubar r : ℝ) := by
+  fin_cases r <;> norm_num [sys_%s, sysOf, f3, %s.ubar]
+
+theorem hn_%s (r : Fin 3) : MarkedBridge.ncl sys_%s.cls r = (%s.tab.n.getD r 0 : ℝ) := by
+  obtain ⟨_, _, _, _, _, _, hncl⟩ := layout_cls3 sys_%s rfl
+  rw [hncl r]
+  have hr : %s.tab.n.getD r 0 = if r = 0 then 24 else if r = 1 then 1 else 2 := by
+    fin_cases r <;> rfl
+  rw [hr]; split_ifs <;> simp
+''' % (f, cname, m, h, cap, m, m, m, m, m, m, m, m, m, m))
+        continue
     n_, N_ = int(n_), int(N_)
     L.append('''/-- The system of `%s` (`%s`). -/
 noncomputable def sys_%s : D4Packing.Marked.System (Fin 2) (Fin %d) :=
