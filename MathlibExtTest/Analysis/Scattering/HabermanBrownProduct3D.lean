@@ -240,3 +240,59 @@ info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.HasWeakGrad.apply_C
 -/
 #guard_msgs in
 #print axioms HasWeakGrad.apply_C1
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.habermanBrownIdentityL2_of_R' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habermanBrownIdentityL2_of_R
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.support_molG_subset' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms support_molG_subset
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.tsupport_subset_closedBall_add' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms tsupport_subset_closedBall_add
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.exists_cutoff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_cutoff
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.tendsto_integral_mul_molT' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms tendsto_integral_mul_molT
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.gradient_molT' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms gradient_molT
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.HabWeakSolR.apply_weak' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms HabWeakSolR.apply_weak

@@ -698,4 +698,184 @@ theorem HasWeakGrad.apply_C1 {f : R3 → ℝ} {a : R3 → R3} (hf : LocallyInteg
 
 end C1Tests
 
+/-! ## Section 6: the `L²_loc` Brown interface and weak tests of the equation (P3b) -/
+
+section WeakTests
+
+open ContinuousLinearMap
+open MathlibExt.Analysis.Scattering.HabermanBrownCGO3D
+
+/-- A vector field in `L²_loc`. -/
+def MemL2LocV (w : R3 → R3) : Prop :=
+  ∀ ψ : R3 → ℝ, Continuous ψ → HasCompactSupport ψ → MemLp (fun x => ψ x • w x) 2 volume
+
+/-- A real weak solution of `Δv = q_a v` with `v, ∇v, v a ∈ L²_loc`. Haberman's CGO solutions
+have this from `H¹ ⊂ L⁶` and `a ∈ L³`. -/
+def HabWeakSolL2 (a : R3 → R3) (v : R3 → ℝ) (dv : R3 → R3) : Prop :=
+  HabWeakSolR a v dv ∧ MemL2Loc v ∧ MemL2LocV dv ∧ MemL2LocV fun x => v x • a x
+
+/-- `HabBrownPair` with both solutions in `HabWeakSolL2`. -/
+def HabBrownPairL2 (a₁ a₂ : R3 → R3) (v₁ : R3 → ℝ) (dv₁ : R3 → R3) (v₂ : R3 → ℝ)
+    (dv₂ : R3 → R3) : Prop :=
+  HabBrownPair a₁ a₂ v₁ dv₁ v₂ dv₂ ∧ HabWeakSolL2 a₁ v₁ dv₁ ∧ HabWeakSolL2 a₂ v₂ dv₂
+
+/-- **Brown's identity on `L²_loc` solution pairs** (the form the box data can prove). -/
+def HabermanBrownIdentityL2 (a₁ a₂ : R3 → R3) : Prop :=
+  ∀ v₁ dv₁ v₂ dv₂, HabBrownPairL2 a₁ a₂ v₁ dv₁ v₂ dv₂ → habBrownGap a₁ a₂ v₁ dv₁ v₂ dv₂ = 0
+
+/-- The `#1060` identity implies the `L²_loc` one. -/
+theorem habermanBrownIdentityL2_of_R {a₁ a₂ : R3 → R3} (h : HabermanBrownIdentityR a₁ a₂) :
+    HabermanBrownIdentityL2 a₁ a₂ := fun _ _ _ _ hp => h _ _ _ _ hp.1
+
+theorem support_molG_subset (w : R3 → R3) (n : ℕ) :
+    Function.support (molG (bumpSeq n) w) ⊆ closedBall (0 : R3) 1 + tsupport w := by
+  unfold molG
+  refine (support_convolution_subset (lsmul ℝ ℝ)).trans ?_
+  rw [ContDiffBump.support_normed_eq]
+  exact Set.add_subset_add (ball_subset_closedBall.trans
+    (closedBall_subset_closedBall (bumpSeq_rOut_le_one n))) (subset_tsupport w)
+
+theorem tsupport_subset_closedBall_add (s : Set R3) : s ⊆ closedBall (0 : R3) 1 + s :=
+  fun x hx => by
+    have := Set.add_mem_add (mem_closedBall_self (x := (0 : R3)) zero_le_one) hx
+    simpa using this
+
+/-- A continuous compactly supported cutoff equal to `1` on a compact set. -/
+theorem exists_cutoff {K : Set R3} (hK : IsCompact K) :
+    ∃ χ : R3 → ℝ, Continuous χ ∧ HasCompactSupport χ ∧ ∀ x ∈ K, χ x = 1 := by
+  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall (0 : R3)
+  let b : ContDiffBump (0 : R3) := ⟨max R 1, max R 1 + 1, by positivity, by linarith⟩
+  refine ⟨b, b.continuous, b.hasCompactSupport, fun x hx => b.one_of_mem_closedBall ?_⟩
+  exact closedBall_subset_closedBall (le_max_left _ _) (hR hx)
+
+/-- Dominated convergence for `∫ F (ρₙ ⋆ φ)`, `F ∈ L¹_loc`, `φ` bounded compactly supported. -/
+theorem tendsto_integral_mul_molT {F φ : R3 → ℝ} (hF : LocallyIntegrable F volume)
+    (hφi : Integrable φ volume) {M : ℝ} (hM : ∀ x, |φ x| ≤ M) (hφc : HasCompactSupport φ) :
+    (∀ n, Integrable (fun x => F x * molT (bumpSeq n) φ x) volume) ∧
+      Integrable (fun x => F x * φ x) volume ∧
+      Tendsto (fun n => ∫ x, F x * molT (bumpSeq n) φ x) atTop (𝓝 (∫ x, F x * φ x)) := by
+  set K : Set R3 := closedBall (0 : R3) 1 + tsupport φ
+  have hK : IsCompact K := (isCompact_closedBall 0 1).add hφc
+  have hbd : Integrable (K.indicator fun x => ‖F x‖ * M) volume :=
+    (show IntegrableOn (fun x => ‖F x‖ * M) K volume from
+      (hF.integrableOn_isCompact hK).norm.mul_const _).integrable_indicator hK.measurableSet
+  have hφl : LocallyIntegrable φ volume := hφi.locallyIntegrable
+  have hle : ∀ n x, ‖F x * molT (bumpSeq n) φ x‖ ≤ K.indicator (fun x => ‖F x‖ * M) x := by
+    intro n x
+    by_cases hx : x ∈ K
+    · rw [Set.indicator_of_mem hx, norm_mul, Real.norm_eq_abs (molT _ _ _)]
+      exact mul_le_mul_of_nonneg_left (abs_molT_le hM _ _) (norm_nonneg _)
+    · have h0 : molT (bumpSeq n) φ x = 0 := by
+        by_contra hne; exact hx (support_molT_subset φ n hne)
+      simp [Set.indicator_of_notMem hx, h0]
+  have hle0 : ∀ x, ‖F x * φ x‖ ≤ K.indicator (fun x => ‖F x‖ * M) x := by
+    intro x
+    by_cases hx : x ∈ K
+    · rw [Set.indicator_of_mem hx, norm_mul, Real.norm_eq_abs (φ x)]
+      exact mul_le_mul_of_nonneg_left (hM x) (norm_nonneg _)
+    · have h0 : φ x = 0 := image_eq_zero_of_notMem_tsupport fun h =>
+        hx (tsupport_subset_closedBall_add _ h)
+      simp [Set.indicator_of_notMem hx, h0]
+  have hmeas : ∀ n, AEStronglyMeasurable (fun x => F x * molT (bumpSeq n) φ x) volume :=
+    fun n => hF.aestronglyMeasurable.mul (contDiff_molT _ hφl).continuous.aestronglyMeasurable
+  refine ⟨fun n => hbd.mono' (hmeas n) (Eventually.of_forall (hle n)),
+    hbd.mono' (hF.aestronglyMeasurable.mul hφi.aestronglyMeasurable)
+      (Eventually.of_forall hle0), ?_⟩
+  refine tendsto_integral_of_dominated_convergence _ hmeas hbd
+    (fun n => Eventually.of_forall (hle n)) ?_
+  filter_upwards [ae_tendsto_molT hφl] with x hx
+  exact hx.const_mul _
+
+theorem gradient_molT {φ : R3 → ℝ} {dφ : R3 → R3} (hφl : LocallyIntegrable φ volume)
+    (hdφl : LocallyIntegrable dφ volume) (hw : HasWeakGrad φ dφ) (n : ℕ) (x : R3) :
+    gradient (molT (bumpSeq n) φ) x = molG (bumpSeq n) dφ x := by
+  refine ext_inner_right ℝ fun e => ?_
+  rw [show inner ℝ (gradient (molT (bumpSeq n) φ) x) e = fderiv ℝ (molT (bumpSeq n) φ) x e from
+    InnerProductSpace.toDual_symm_apply]
+  exact fderiv_molT_apply _ hφl hdφl hw x e
+
+/-- **P3b.** The weak equation of `HabWeakSolR` holds for every bounded, integrable, compactly
+supported test `φ` with a compactly supported weak gradient `dφ ∈ L²`, once `∇v, v a ∈ L²_loc`. -/
+theorem HabWeakSolR.apply_weak {a : R3 → R3} {v : R3 → ℝ} {dv : R3 → R3}
+    (hs : HabWeakSolR a v dv) (hdv2 : MemL2LocV dv) (hva : MemL2LocV fun x => v x • a x)
+    {φ : R3 → ℝ} {dφ : R3 → R3} (hφi : Integrable φ volume) {M : ℝ} (hM : ∀ x, |φ x| ≤ M)
+    (hφc : HasCompactSupport φ) (hdφ : MemLp dφ 2 volume) (hdφc : HasCompactSupport dφ)
+    (hw : HasWeakGrad φ dφ) :
+    ∫ x, (inner ℝ (dv x) (dφ x) +
+      (‖a x‖ ^ 2 * (v x * φ x) - inner ℝ (φ x • dv x + v x • dφ x) (a x))) = 0 := by
+  obtain ⟨-, -, -, -, haa, hdva, -, -, heq⟩ := hs
+  have hφl : LocallyIntegrable φ volume := hφi.locallyIntegrable
+  have hdφl : LocallyIntegrable dφ volume := hdφ.locallyIntegrable (by norm_num)
+  set K : Set R3 := closedBall (0 : R3) 1 + tsupport dφ with hK_def
+  have hK : IsCompact K := (isCompact_closedBall 0 1).add hdφc
+  obtain ⟨χ, hχ, hχc, hχK⟩ := exists_cutoff hK
+  set A : R3 → R3 := fun x => χ x • dv x
+  set B : R3 → R3 := fun x => χ x • (v x • a x)
+  have hA : MemLp A 2 volume := hdv2 χ hχ hχc
+  have hB : MemLp B 2 volume := hva χ hχ hχc
+  -- the vector pieces see only `K`
+  have hGK : ∀ n x, x ∉ K → molG (bumpSeq n) dφ x = 0 := fun n x hx => by
+    by_contra hne; exact hx (support_molG_subset dφ n hne)
+  have hdK : ∀ x, x ∉ K → dφ x = 0 := fun x hx =>
+    image_eq_zero_of_notMem_tsupport fun h => hx (tsupport_subset_closedBall_add _ h)
+  have hptA : ∀ (w : R3 → R3), (∀ x, x ∉ K → w x = 0) → ∀ x,
+      inner ℝ (dv x) (w x) = inner ℝ (w x) (A x) := by
+    intro w hw0 x
+    by_cases hx : x ∈ K
+    · simp only [A, hχK x hx, one_smul]; exact real_inner_comm _ _
+    · simp [hw0 x hx]
+  have hptB : ∀ (w : R3 → R3), (∀ x, x ∉ K → w x = 0) → ∀ x,
+      inner ℝ (v x • w x) (a x) = inner ℝ (w x) (B x) := by
+    intro w hw0 x
+    by_cases hx : x ∈ K
+    · simp only [B, hχK x hx, one_smul, real_inner_smul_left, real_inner_smul_right]
+    · simp [hw0 x hx]
+  have hsplit : ∀ (ψ : R3 → ℝ) (w : R3 → R3), (∀ x, x ∉ K → w x = 0) →
+      Integrable (fun x => inner ℝ (w x) (A x)) volume →
+      Integrable (fun x => ‖a x‖ ^ 2 * v x * ψ x) volume →
+      Integrable (fun x => inner ℝ (dv x) (a x) * ψ x) volume →
+      Integrable (fun x => inner ℝ (w x) (B x)) volume →
+      ∫ x, (inner ℝ (dv x) (w x) +
+        (‖a x‖ ^ 2 * (v x * ψ x) - inner ℝ (ψ x • dv x + v x • w x) (a x))) =
+      (∫ x, inner ℝ (w x) (A x)) + (∫ x, ‖a x‖ ^ 2 * v x * ψ x) -
+        (∫ x, inner ℝ (dv x) (a x) * ψ x) - ∫ x, inner ℝ (w x) (B x) := by
+    intro ψ w hw0 h1 h2 h3 h4
+    calc ∫ x, (inner ℝ (dv x) (w x) +
+          (‖a x‖ ^ 2 * (v x * ψ x) - inner ℝ (ψ x • dv x + v x • w x) (a x)))
+        = ∫ x, (inner ℝ (w x) (A x) + ‖a x‖ ^ 2 * v x * ψ x -
+            inner ℝ (dv x) (a x) * ψ x - inner ℝ (w x) (B x)) := by
+          congr 1; funext x
+          rw [inner_add_left, hptB w hw0 x, ← hptA w hw0 x, real_inner_smul_left]; ring
+      _ = _ := by
+          have h12 : Integrable (fun x => inner ℝ (w x) (A x) + ‖a x‖ ^ 2 * v x * ψ x) volume :=
+            h1.add h2
+          have h123 : Integrable (fun x => inner ℝ (w x) (A x) + ‖a x‖ ^ 2 * v x * ψ x -
+              inner ℝ (dv x) (a x) * ψ x) volume := h12.sub h3
+          rw [integral_sub h123 h4, integral_sub h12 h3, integral_add h1 h2]
+  -- the scalar limits
+  obtain ⟨hI2n, hI2, hL2⟩ := tendsto_integral_mul_molT haa hφi hM hφc
+  obtain ⟨hI3n, hI3, hL3⟩ := tendsto_integral_mul_molT hdva hφi hM hφc
+  have hL1 := tendsto_integral_inner_molG hA hdφ
+  have hL4 := tendsto_integral_inner_molG hB hdφ
+  -- the identity for the mollified tests
+  have hid : ∀ᶠ n in atTop, (∫ x, inner ℝ (molG (bumpSeq n) dφ x) (A x)) +
+      (∫ x, ‖a x‖ ^ 2 * v x * molT (bumpSeq n) φ x) -
+      (∫ x, inner ℝ (dv x) (a x) * molT (bumpSeq n) φ x) -
+      (∫ x, inner ℝ (molG (bumpSeq n) dφ x) (B x)) = 0 := by
+    filter_upwards [eventually_memLp_molG hdφ] with n hn
+    have h := heq (molT (bumpSeq n) φ) (contDiff_molT _ hφl) (hasCompactSupport_molT _ hφc)
+    simp only [gradient_molT hφl hdφl hw n] at h
+    rw [hsplit _ _ (hGK n) (integrable_inner_of_memLp hn hA)
+      ((hI2n n).congr (Eventually.of_forall fun x => by ring)) (hI3n n)
+      (integrable_inner_of_memLp hn hB)] at h
+    rw [← h]
+  have hlim := (((hL1.add hL2).sub hL3).sub hL4)
+  have h0 := tendsto_nhds_unique hlim (tendsto_const_nhds.congr' (hid.mono fun n hn => hn.symm))
+  rw [hsplit φ dφ hdK (integrable_inner_of_memLp hdφ hA)
+    (hI2.congr (Eventually.of_forall fun x => by ring)) hI3
+    (integrable_inner_of_memLp hdφ hB)]
+  rw [← h0]
+
+end WeakTests
+
 end MathlibExt.Analysis.Scattering.HabermanBrownProduct3D
