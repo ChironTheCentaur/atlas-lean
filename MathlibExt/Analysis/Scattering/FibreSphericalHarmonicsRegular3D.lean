@@ -183,7 +183,7 @@ theorem modeRegular_fibreProj {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) (Ω 
     ModeRegular μ fibreProj Ω := by
   intro u hA k
   obtain ⟨hv, hvc, -, a, ha, hz⟩ := pestovAdmissible_fibreProj hA k
-  have hG := contDiff_geoX hμ hv
+  have hG := contDiff_geoX hμ (hv.of_le (by norm_num))
   have hGc := hasCompactSupport_geoX μ hvc
   have hGz := geoX_eq_zero_of_annulus μ hz
   exact ⟨(contDiff_fibreProj hG ha hGz (k + 1)).continuous, hasCompactSupport_fibreProj hGc _⟩
