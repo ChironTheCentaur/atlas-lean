@@ -84,3 +84,20 @@ modules are the generator's bytes, builds them, audits axioms by grep, and plant
 
 Not done here: the pair charts. `G2M` has a `u v` term (mean mode, moments), so `PairRowPoly`'s affine
 `A + a B₁ + b B₂` and `Charts.PairCharts` do not apply as they stand (N22 m9, discount only, stays affine).
+
+## Pair charts with a u*v term (`uv/`)
+
+Pair rows of FormDataM files are bilinear in the marks: R(y, a, b) = A(y) + B1(y) a + B2(y) b + W(y) a b.
+`Charts.PairChartsUVK` (MarkedBound/Bridge/ChartsUV.lean) asks R <= L at the four corners for every
+cosine up to min(cap, kappa) and on the cap face under the ceiling kappa; `pair_le_uvK` gives R <= L on
+the whole region. `UVRow.pairChartsUVK_of` (MarkedBound/Bridge/ChartsUVKernel.lean) proves it from one
+decidable test `UVRow.ok` (corner cosine pieces + cap-face strips cut where the cap meets the ceiling,
+each a WeightedFlags `chk2`), and `pairChartsUVK_of_round` carries the charts of a rounded row r' over to
+r (`roundOK r r' c`: R <= c R' + (L - c L') on the box, kappa <= 1).
+
+- `uv/uv_charts.py ROW.json OUT.lean [--ns NS] [--round BITS] [--fmax 6] [--fcmax 1] [--scale M]`:
+  JSON row -> Lean module (one `decide +kernel` per piece; `charts`, and `charts0` for the row as given
+  when rounding). Input format and statement: BB7-T2c/uv/UV_CHARTS_FORMAT.md in the project files.
+- `uv/export_ladder_rows.py DEP N m OUT`: the deposit's own pair rows of a box file as JSON.
+- `uv/driver_uv.py DEP RUNS [N m ...]`: restart-proof build of all box-file pair rows (state.jsonl).
+- `uv/selftest_uv.sh`: 2 controls must pass and 6 plants must fail; prints SELFTEST_UV_OK.
