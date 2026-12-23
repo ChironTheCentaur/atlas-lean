@@ -10,7 +10,7 @@ Input JSON (one row per file; every number an integer or a string "p/q", exact):
 The row is R(y, a, b) = A(y) + B1(y) a + B2(y) b + W(y) a b; the claim is R <= L at
   corners  a in {0, h1}, b in {0, h2}, -1 <= y <= min(c0 + w1 a + w2 b, kappa)
   cap face 0 <= a <= h1, 0 <= b <= h2, y = c0 + w1 a + w2 b <= kappa.
-Usage: uv_charts.py ROW.json OUT.lean [--ns NAMESPACE] [--fmax 14] [--scale M]
+Usage: uv_charts.py ROW.json OUT.lean [--ns NAMESPACE] [--fmax 6] [--fcmax 1] [--scale M] [--round BITS]
 Every Bernstein test below mirrors D4Packing.Scalar.chk2 (WeightedFlags/Bern.lean, Bern2.lean) and
 the integer charts mirror UVRow.cornerPoly / strip0Poly / strip1Poly list op for list op, so the
 kernel decides what this script predicts; the kernel is the check, this script only proposes.
@@ -83,9 +83,12 @@ def chartPoly(r, Aa, Ea, Bb, Eb, U, Ey):
                                     mul2(mul2(Aa, Bb), homU(U, Ey, r['W'], N))))))
 def cornerY(r, al, be):
     E = r['E']; return max(min(r['C'] * E + r['W1'] * al + r['W2'] * be, r['K']), 1 - E ** 2)
-def cornerPoly(r, al, be):
+def cornerPoly(r, al, be, p):
     E = r['E']
-    return chartPoly(r, [[al]], E, [[be]], E, [[-E ** 2], [cornerY(r, al, be) + E ** 2]], E ** 2)
+    return chartPoly(r, [[al]], E, [[be]], E, [[p[0]], [p[1]]], E ** 2)
+def cornerOK(r, al, be, ps):
+    return (len(ps) > 0 and tiles(-r['E'] ** 2, ps, cornerY(r, al, be)) and
+            all(chk2(p[3], True, cornerPoly(r, al, be, p)) for p in ps))
 def phi0(r, st): return r['K'] - r['C'] * r['E'] - r['W1'] * st[0]
 def strip0Poly(r, st):
     E = r['E']; a0, a1 = st[0], st[1]
@@ -106,12 +109,12 @@ def tiles(x, l, H):
         if not (st[0] == x and st[1] >= 0): return False
         x = x + st[1]
     return x == H
-def ok(r, strips, fc):
+def corners(r): return [(0, 0), (0, r['H2']), (r['H1'], 0), (r['H1'], r['H2'])]
+def ok(r, ks, strips):
     N = r['N']
     lenok = all(len(r[k]) <= N + 1 for k in ('A', 'B1', 'B2', 'W'))
     return (r['q'] > 0 and r['E'] > 0 and lenok and r['H1'] >= 0 and r['H2'] >= 0 and
-            all(chk2(fc, True, cornerPoly(r, al, be)) for al, be in
-                [(0, 0), (0, r['H2']), (r['H1'], 0), (r['H1'], r['H2'])]) and
+            all(cornerOK(r, al, be, k) for (al, be), k in zip(corners(r), ks)) and
             len(strips) > 0 and tiles(0, strips, r['H1']) and all(stripOK(r, s) for s in strips))
 
 # ---- input, scaling, search -----------------------------------------------------------------
@@ -152,6 +155,24 @@ def min_depth(test, fmax):
         if test(f): return f
     return None
 
+def plan_corner(r, al, be, fmax, log):
+    """Cut [-E^2, Y] into pieces passing at depth <= fmax (bisecting)."""
+    lo, hi = -r['E'] ** 2, cornerY(r, al, be)
+    todo = [(lo, hi - lo)]; out = []
+    while todo:
+        a0, a1 = todo.pop(0)
+        f = min_depth(lambda f: chk2(f, True, cornerPoly(r, al, be, (a0, a1, 0, f))), fmax)
+        if f is not None:
+            out.append((a0, a1, 0, f)); continue
+        if a1 < 2:
+            log('corner (%d, %d) piece [%d, %d] fails and cannot be split' % (al, be, a0, a0 + a1))
+            return None
+        h = a1 // 2
+        todo[0:0] = [(a0, h), (a0 + h, a1 - h)]
+        if len(out) + len(todo) > 4096:
+            log('corner (%d, %d): over 4096 pieces' % (al, be)); return None
+    return sorted(out)
+
 def plan_strips(r, fmax, log):
     """Cut [0, H1] where the cap meets the ceiling (phi = 0) and where the ceiling line leaves the box
     (phi = W2 H2); bisect a failing strip. Returns the strip list or None."""
@@ -185,32 +206,45 @@ def plan_strips(r, fmax, log):
 
 def lean_int_list(l): return '[' + ', '.join('(%d)' % x if x < 0 else str(x) for x in l) + ']'
 def lean_int(x): return '(%d)' % x if x < 0 else str(x)
+def lean_strip(p): return '⟨%s, %s, %d, %d⟩' % (lean_int(p[0]), lean_int(p[1]), p[2], p[3])
 
-def emit(r, strips, fc, name, ns, src_sha):
-    S = ',\n    '.join('⟨%s, %s, %d, %d⟩' % (lean_int(a), lean_int(b), k, f) for a, b, k, f in strips)
-    return f'''/-
-Copyright (c) 2026 ATLAS contributors. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
--/
-module
+def absSum(l): return sum(abs(c) for c in l)
+def diffL(q1, X, q, X1): return radd(rsmul(q1, X), rsmul(-q, X1))
+def round_row(r, bits, log):
+    """A rounded row r' and scale c on the same box with UVRow.roundOK r r' c (mirrored), or None.
+    R ~ c R' with the largest coefficient of R' about 2^bits."""
+    M = max(abs(c) for k in ('A', 'B1', 'B2', 'W') for c in r[k])
+    k = (M.bit_length() - r['q'].bit_length()) - bits
+    if r['K'] > r['E'] ** 2:
+        log('no rounding: kappa > 1'); return None
+    q1, c = (1, 2 ** k) if k >= 0 else (2 ** (-k), 1)
+    r1 = dict(r); r1['q'] = q1
+    for key in ('A', 'B1', 'B2', 'W'):
+        r1[key] = [int(round(F(x * q1, c * r['q']))) for x in r[key]]
+        while r1[key] and r1[key][-1] == 0: r1[key].pop()
+    E = r['E']; cq = c * r['q']
+    D = (E ** 2 * absSum(diffL(q1, r['A'], cq, r1['A'])) +
+         r['H1'] * E * absSum(diffL(q1, r['B1'], cq, r1['B1'])) +
+         r['H2'] * E * absSum(diffL(q1, r['B2'], cq, r1['B2'])) +
+         r['H1'] * r['H2'] * absSum(diffL(q1, r['W'], cq, r1['W'])))
+    r1['Lz'] = (q1 * r['Lz'] * E ** 2 - D) // (cq * E ** 2)
+    assert roundOK(r, r1, c)
+    log('rounded: q\' = %d, c = 2^%d, L/c - L\' = %.3e (max coef/(cq) %.3e)' % (
+        q1, max(k, 0), float(F(r['Lz'], cq) - F(r1['Lz'], q1)), float(F(M, cq))))
+    return r1, c
+def roundOK(r, r1, c):
+    E = r['E']; cq = c * r['q']
+    return (r['q'] > 0 and r1['q'] > 0 and c > 0 and E > 0 and r['H1'] >= 0 and r['H2'] >= 0 and
+            r['K'] <= E ** 2 and all(r[k] == r1[k] for k in ('E', 'H1', 'H2', 'C', 'W1', 'W2', 'K')) and
+            E ** 2 * absSum(diffL(r1['q'], r['A'], cq, r1['A'])) +
+            r['H1'] * E * absSum(diffL(r1['q'], r['B1'], cq, r1['B1'])) +
+            r['H2'] * E * absSum(diffL(r1['q'], r['B2'], cq, r1['B2'])) +
+            r['H1'] * r['H2'] * absSum(diffL(r1['q'], r['W'], cq, r1['W'])) <=
+            (r1['q'] * r['Lz'] - cq * r1['Lz']) * E ** 2)
 
-public import MathlibExt.Geometry.SpherePackingDimensionFour.MarkedBound.Bridge.ChartsUVKernel
-
-@[expose] public section
-
-/-!
-# Pair charts for the row `{name}` (generated)
-
-Generated by `scripts/jaswal_ladder/uv/uv_charts.py` from a JSON row with sha256 `{src_sha}`.
-`charts` is `Charts.PairChartsUVK` for the row, by one `decide +kernel` on `UVRow.ok`.
--/
-
-namespace {ns}.{name}
-
-open D4Packing.MarkedBridge D4Packing.MarkedBridge.UVK
-
-/-- The row in integers. -/
-def row : UVRow where
+def lean_row(nm, r, doc):
+    return f"""/-- {doc} -/
+def {nm} : UVRow where
   q := {r['q']}
   Lz := {lean_int(r['Lz'])}
   A := {lean_int_list(r['A'])}
@@ -225,46 +259,104 @@ def row : UVRow where
   W1 := {lean_int(r['W1'])}
   W2 := {lean_int(r['W2'])}
   K := {lean_int(r['K'])}
+"""
 
-/-- The cap-face strips. -/
-def strips : List UVRow.Strip :=
-  [{S}]
+def emit(r, r0, cscale, ks, strips, name, ns, src_sha):
+    LS = lambda l: '[' + ',\n    '.join(lean_strip(p) for p in l) + ']'
+    cn = ['00', '02', '10', '12']
+    ca = ['0 0', '0 row.H2', 'row.H1 0', 'row.H1 row.H2']
+    out = [f"""/-
+Copyright (c) 2026 ATLAS contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
 
-theorem ok : row.ok strips {fc} = true := by decide +kernel
+public import MathlibExt.Geometry.SpherePackingDimensionFour.MarkedBound.Bridge.ChartsUVKernel
 
-/-- **The pair charts of the row.** -/
+@[expose] public section
+
+/-!
+# Pair charts for the row `{name}` (generated)
+
+Generated by `scripts/jaswal_ladder/uv/uv_charts.py` from a JSON row with sha256 `{src_sha}`.
+`charts` is `Charts.PairChartsUVK` for `row`{' (the rounded row), and `charts0` for `row0`, the row as given' if r0 else ''}; each sign test is
+its own declaration.
+-/
+
+namespace {ns}.{name}
+
+open D4Packing.MarkedBridge D4Packing.MarkedBridge.UVK D4Packing.Scalar
+"""]
+    if r0: out.append(lean_row('row0', r0, 'The row as given, in integers.'))
+    out.append(lean_row('row', r, 'The row the charts check' + (' (rounded).' if r0 else '.')))
+    for c, k in zip(cn, ks):
+        out.append('def k%s : List UVRow.Strip :=\n  %s\n' % (c, LS(k)))
+    out.append('/-- The cap-face strips. -/\ndef strips : List UVRow.Strip :=\n  %s\n' % LS(strips))
+    out.append('theorem base : row.okBase k00 k02 k10 k12 strips = true := by decide +kernel\n')
+    for c, a, k in zip(cn, ca, ks):
+        for i, p in enumerate(k):
+            out.append('theorem c%s_%d : chk2 %d true (row.cornerPoly %s %s) = true := by decide +kernel'
+                       % (c, i, p[3], a, lean_strip(p)))
+    for i, st in enumerate(strips):
+        out.append('theorem s_%d : row.stripOK %s = true := by decide +kernel' % (i, lean_strip(st)))
+    def cover(lst, nm, facts):
+        pat = ' | '.join(['rfl'] * len(lst))
+        return ('(by intro p hp; simp only [%s, List.mem_cons, List.mem_nil_iff, or_false] at hp\n'
+                '        rcases hp with %s\n        exacts [%s])' % (nm, pat, ', '.join(facts)))
+    args = [cover(k, 'k' + c, ['c%s_%d' % (c, i) for i in range(len(k))]) for c, k in zip(cn, ks)]
+    args.append(cover(strips, 'strips', ['s_%d' % i for i in range(len(strips))]))
+    out.append('\ntheorem ok : row.ok k00 k02 k10 k12 strips = true :=\n  row.ok_of_pieces k00 k02 k10 k12 strips base\n    ' +
+               '\n    '.join(args) + '\n')
+    out.append("""/-- **The pair charts of the row.** -/
 theorem charts : Charts.PairChartsUVK ((row.H1 : ℝ) / row.E) ((row.H2 : ℝ) / row.E)
     ((row.C : ℝ) / row.E) ((row.W1 : ℝ) / row.E) ((row.W2 : ℝ) / row.E)
     ((row.K : ℝ) / (row.E : ℝ) ^ 2) ((row.Lz : ℝ) / row.q) row.R :=
-  row.pairChartsUVK_of strips {fc} ok
+  row.pairChartsUVK_of k00 k02 k10 k12 strips ok
+""")
+    if r0:
+        out.append("""theorem round : UVRow.roundOK row0 row %d = true := by decide +kernel
 
-end {ns}.{name}
-'''
+/-- **The pair charts of the row as given.** -/
+theorem charts0 : Charts.PairChartsUVK ((row0.H1 : ℝ) / row0.E) ((row0.H2 : ℝ) / row0.E)
+    ((row0.C : ℝ) / row0.E) ((row0.W1 : ℝ) / row0.E) ((row0.W2 : ℝ) / row0.E)
+    ((row0.K : ℝ) / (row0.E : ℝ) ^ 2) ((row0.Lz : ℝ) / row0.q) row0.R :=
+  UVRow.pairChartsUVK_of_round row0 row %d round charts
+""" % (cscale, cscale))
+    out.append('end %s.%s\n' % (ns, name))
+    return '\n'.join(out)
 
 def main():
     a = sys.argv[1:]
     src, out = a[0], a[1]
-    ns = 'D4Packing.MarkedBridge.UVK.Gen'; fmax = 14; scale = 1
+    ns = 'D4Packing.MarkedBridge.UVK.Gen'; fmax = 6; fcmax = 1; scale = 1
     if '--ns' in a: ns = a[a.index('--ns') + 1]
     if '--fmax' in a: fmax = int(a[a.index('--fmax') + 1])
+    rbits = int(a[a.index('--round') + 1]) if '--round' in a else 0
+    if '--fcmax' in a: fcmax = int(a[a.index('--fcmax') + 1])
     if '--scale' in a: scale = int(a[a.index('--scale') + 1])
     import hashlib
     raw = open(src, 'rb').read(); sha = hashlib.sha256(raw).hexdigest()
     J = json.loads(raw)
     name = J['name']; assert re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*', name), name
     log = lambda m: print('[%s] %s' % (name, m), file=sys.stderr)
-    r = to_row(J, scale)
-    fc = min_depth(lambda f: all(chk2(f, True, cornerPoly(r, al, be)) for al, be in
-                                 [(0, 0), (0, r['H2']), (r['H1'], 0), (r['H1'], r['H2'])]), fmax)
-    if fc is None:
-        log('a corner fails at depth %d' % fmax); print('UV_FAIL corner %s' % name); sys.exit(2)
+    r = to_row(J, scale); r0 = None; cscale = 1
+    if rbits:
+        rr = round_row(r, rbits, log)
+        if rr is not None: r0, r, cscale = r, rr[0], rr[1]
+    ks = []
+    for al, be in corners(r):
+        k = plan_corner(r, al, be, fcmax, log)
+        if k is None:
+            print('UV_FAIL corner %s' % name); sys.exit(2)
+        ks.append(k)
     strips = plan_strips(r, fmax, log)
     if strips is None:
         print('UV_FAIL face %s' % name); sys.exit(2)
-    assert ok(r, strips, fc)
-    open(out, 'w').write(emit(r, strips, fc, name, ns, sha))
-    print('UV_OK %s corners_depth=%d strips=%d kinds=%s max_strip_depth=%d src_sha256=%s' % (
-        name, fc, len(strips), ''.join(str(s[2]) for s in strips), max(s[3] for s in strips), sha))
+    assert ok(r, ks, strips)
+    open(out, 'w').write(emit(r, r0, cscale, ks, strips, name, ns, sha))
+    print('UV_OK %s corner_pieces=%s strips=%d kinds=%s max_strip_depth=%d src_sha256=%s' % (
+        name, '/'.join(str(len(k)) for k in ks), len(strips), ''.join(str(s[2]) for s in strips),
+        max(s[3] for s in strips), sha))
 
 if __name__ == '__main__':
     main()
