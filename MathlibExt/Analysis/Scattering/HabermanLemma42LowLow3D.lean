@@ -1224,4 +1224,109 @@ theorem habLLj_le_of_pairs {τ : ℝ} (hτ : 0 < τ) (F G : HabFrame) (j : Fin 3
   exact ge_of_tendsto' hlim fun J =>
     (hbound J).trans (add_le_add le_rfl (mul_le_mul' le_rfl (hR J)))
 
+/-! ### Summing the shell pairs with Lemma 4.1 -/
+
+theorem habWeight_inv {τ lam ν β : ℝ} (hτ : 0 < τ) (hlam : 0 < lam) (hν : 0 < ν) :
+    ((lam / τ) ^ β * max 1 ((lam / ν) ^ (1 / 3 : ℝ)))⁻¹ =
+      (τ / lam) ^ β * min 1 ((ν / lam) ^ (1 / 3 : ℝ)) := by
+  rw [mul_inv, ← Real.inv_rpow (div_pos hlam hτ).le, inv_div]
+  congr 1
+  have hx : (ν / lam) ^ (1 / 3 : ℝ) = ((lam / ν) ^ (1 / 3 : ℝ))⁻¹ := by
+    rw [← Real.inv_rpow (div_pos hlam hν).le, inv_div]
+  rw [hx]
+  have hpos : 0 < (lam / ν) ^ (1 / 3 : ℝ) := Real.rpow_pos_of_pos (div_pos hlam hν) _
+  rcases le_total ((lam / ν) ^ (1 / 3 : ℝ)) 1 with h | h
+  · rw [max_eq_left h, min_eq_left ((one_le_inv₀ hpos).2 h), inv_one]
+  · rw [max_eq_right h, min_eq_right (inv_le_one_of_one_le₀ h)]
+
+/-- One pair of shells, with the operator norms of `T` traded for `S` (the weight of (19)). -/
+theorem habPairTerm_le_S {τ : ℝ} (hτ : 0 < τ) {F G : HabFrame} (hFG : IsNegFrame F G)
+    (i i' : ℕ) (j : Fin 3) {f : R3 → ℂ} (hf : Measurable f) (hf3 : eLpNorm f 3 volume ≠ ⊤)
+    (u v : 𝓢(R3, ℂ)) {β : ℝ} {S : ℝ≥0∞}
+    (hS : ∀ k m, ENNReal.ofReal ((habLam τ k / τ) ^ β *
+        max 1 ((habLam τ k / habLev τ m) ^ (1 / 3 : ℝ))) *
+        eLpNorm (habT τ F k m j f) 3 volume ≤ S) :
+    ‖∫ x, f x * habPair τ F G j u v i i' x‖ₑ ≤
+      ∑' k, ENNReal.ofReal (habLam τ k * (τ / habLam τ k) ^ β) * S *
+        (ENNReal.ofReal (min 1 ((habLev τ (min i i') / habLam τ k) ^ (1 / 3 : ℝ))) *
+          eLpNorm (fun x => habQ τ F (habLev τ i) u x * habQ τ G (habLev τ i') v x)
+            (3 / 2) volume) := by
+  refine (habPairTerm_le hτ hFG i i' j hf hf3 u v).trans (tsum_le_tsum fun k => ?_)
+  have hl := habLam_pos hτ k
+  set w := (habLam τ k / τ) ^ β * max 1 ((habLam τ k / habLev τ (min i i')) ^ (1 / 3 : ℝ))
+  have hw : 0 < w := mul_pos (Real.rpow_pos_of_pos (div_pos hl hτ) _)
+    (lt_max_of_lt_left one_pos)
+  have hT : eLpNorm (habT τ F k (min i i') j f) 3 volume ≤ ENNReal.ofReal w⁻¹ * S := by
+    rw [ENNReal.ofReal_inv_of_pos hw]
+    calc eLpNorm (habT τ F k (min i i') j f) 3 volume
+        = (ENNReal.ofReal w)⁻¹ * (ENNReal.ofReal w * eLpNorm (habT τ F k (min i i') j f) 3
+            volume) := by
+          rw [← mul_assoc, ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.2 hw).ne'
+            ENNReal.ofReal_ne_top, one_mul]
+      _ ≤ _ := mul_le_mul' le_rfl (hS k _)
+  rw [habWeight_inv hτ hl (habLev_pos hτ _), ENNReal.ofReal_mul (by positivity)] at hT
+  calc ENNReal.ofReal (habLam τ k) * eLpNorm (habT τ F k (min i i') j f) 3 volume *
+        eLpNorm (fun x => habQ τ F (habLev τ i) u x * habQ τ G (habLev τ i') v x) (3 / 2) volume
+      ≤ ENNReal.ofReal (habLam τ k) * (ENNReal.ofReal ((τ / habLam τ k) ^ β) *
+          ENNReal.ofReal (min 1 ((habLev τ (min i i') / habLam τ k) ^ (1 / 3 : ℝ))) * S) *
+        eLpNorm (fun x => habQ τ F (habLev τ i) u x * habQ τ G (habLev τ i') v x)
+          (3 / 2) volume := mul_le_mul' (mul_le_mul' le_rfl hT) le_rfl
+    _ = _ := by rw [ENNReal.ofReal_mul hl.le]; ring
+
+theorem aestronglyMeasurable_habQ (τ : ℝ) (F : HabFrame) (l : ℝ) (u : 𝓢(R3, ℂ)) :
+    AEStronglyMeasurable (habQ τ F l u) volume :=
+  (continuous_fourierInv_of_integrable ((𝓕 u : 𝓢(R3, ℂ)).integrable.indicator
+    (measurableSet_habShell τ F l))).aestronglyMeasurable
+
+/-- All shell pairs at one scale `λ`, by Lemma 4.1 for `(ζ, -ζ)` in both orders. -/
+theorem habPairs_le {τ lam : ℝ} (hτ : 0 < τ) (hlam : 0 < lam) {F G : HabFrame}
+    (hFG : IsNegFrame F G) (u v : 𝓢(R3, ℂ)) (J : ℕ) :
+    ∑ i ∈ Finset.range J, ∑ i' ∈ Finset.range J,
+        ENNReal.ofReal (min 1 ((habLev τ (min i i') / lam) ^ (1 / 3 : ℝ))) *
+          eLpNorm (fun x => habQ τ F (habLev τ i) u x * habQ τ G (habLev τ i') v x)
+            (3 / 2) volume ≤
+      2 * (ENNReal.ofReal (3 * (1 - (1 / 2 : ℝ) ^ (5 / 24 : ℝ))⁻¹ *
+          (lam⁻¹ * (lam / τ) ^ (17 / 24 : ℝ))) *
+        habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ G (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  set h : ℕ × ℕ → ℝ≥0∞ := fun p =>
+    ENNReal.ofReal (min 1 ((habLev τ (min p.1 p.2) / lam) ^ (1 / 3 : ℝ))) *
+      eLpNorm (fun x => habQ τ F (habLev τ p.1) u x * habQ τ G (habLev τ p.2) v x) (3 / 2) volume
+  set φ : (ℕ × ℕ) ⊕ (ℕ × ℕ) → ℕ × ℕ :=
+    Sum.elim (fun q => (q.1 + q.2, q.1)) (fun q => (q.1, q.1 + q.2))
+  have hφ : Function.Surjective φ := by
+    rintro ⟨i, i'⟩
+    rcases le_total i' i with hi | hi
+    · exact ⟨Sum.inl (i', i - i'), by simp [φ, Nat.add_sub_cancel' hi]⟩
+    · exact ⟨Sum.inr (i, i' - i), by simp [φ, Nat.add_sub_cancel' hi]⟩
+  have h1 : ∀ m d, h (φ (Sum.inl (m, d))) ≤
+      ENNReal.ofReal (min 1 ((habLev τ m / lam) ^ (1 / 3 : ℝ))) *
+        eLpNorm (habQ τ F (habLev τ (m + d)) u) 6 volume *
+        eLpNorm (habQ τ G (habLev τ m) v) 2 volume := fun m d => by
+    simp only [h, φ, Sum.elim_inl, Nat.min_eq_right (Nat.le_add_right m d)]
+    rw [mul_assoc]
+    exact mul_le_mul' le_rfl (eLpNorm_mul_le_six_two (aestronglyMeasurable_habQ _ _ _ _)
+      (aestronglyMeasurable_habQ _ _ _ _))
+  have h2 : ∀ m d, h (φ (Sum.inr (m, d))) ≤
+      ENNReal.ofReal (min 1 ((habLev τ m / lam) ^ (1 / 3 : ℝ))) *
+        eLpNorm (habQ τ G (habLev τ (m + d)) v) 6 volume *
+        eLpNorm (habQ τ F (habLev τ m) u) 2 volume := fun m d => by
+    simp only [h, φ, Sum.elim_inr, Nat.min_eq_left (Nat.le_add_right m d)]
+    rw [mul_assoc, mul_comm (eLpNorm (habQ τ G _ v) 6 volume)]
+    exact mul_le_mul' le_rfl (eLpNorm_mul_le_two_six (aestronglyMeasurable_habQ _ _ _ _)
+      (aestronglyMeasurable_habQ _ _ _ _))
+  calc ∑ i ∈ Finset.range J, ∑ i' ∈ Finset.range J, h (i, i')
+      ≤ ∑' p, h p := by
+        rw [← Finset.sum_product']
+        exact Summable.sum_le_tsum _ (fun _ _ => zero_le) CompleteLattice.summable
+    _ ≤ ∑' q, h (φ q) := tsum_le_tsum_comp_of_surjective hφ h
+    _ = (∑' q, h (φ (Sum.inl q))) + ∑' q, h (φ (Sum.inr q)) :=
+        Summable.tsum_sum CompleteLattice.summable CompleteLattice.summable
+    _ ≤ _ := by
+        rw [tsum_prod', tsum_prod', two_mul]
+        exact add_le_add
+          ((tsum_le_tsum fun m => tsum_le_tsum fun d => h1 m d).trans
+            (habLemma41_negFrame hτ hlam hFG u v))
+          ((tsum_le_tsum fun m => tsum_le_tsum fun d => h2 m d).trans
+            (habLemma41_negFrame_swap hτ hlam hFG u v))
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
