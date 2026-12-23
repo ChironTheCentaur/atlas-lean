@@ -231,3 +231,43 @@ depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms D4Packing.Capture.Files.evPK_padP
+
+/--
+info:
+'D4Packing.Capture.Files.accT_segs'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.accT_segs
+
+/--
+info:
+'D4Packing.Capture.Files.identity_of_segs'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.identity_of_segs
+
+/--
+info:
+'D4Packing.Capture.Files.evPK_flatG'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.evPK_flatG
+
+/--
+info:
+'D4Packing.Capture.Files.AT.eqb_eq'
+depends on axioms: [propext]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.AT.eqb_eq
+
+/--
+info:
+'D4Packing.Capture.Files.accT_append'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.accT_append

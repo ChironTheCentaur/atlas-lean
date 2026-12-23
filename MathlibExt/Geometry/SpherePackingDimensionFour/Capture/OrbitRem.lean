@@ -958,6 +958,109 @@ theorem rem_of_kernel (T0 T1 : ℝ) (OD : OrbitBData) (hOD : OD.orb = orbW) (D :
               ← Finset.sum_add_distrib]
       _ = 0 := by rw [h, mul_zero]
 
+/-! ### Pieces: the accumulation in checkpointed segments over one flat stream -/
+
+/-- Equality of trees, as a Boolean. -/
+def AT.eqb : AT → AT → Bool
+  | .lf p n, .lf p' n' => Nat.beq p p' && Nat.beq n n'
+  | .nd l r, .nd l' r' => AT.eqb l l' && AT.eqb r r'
+  | _, _ => false
+
+lemma AT.eqb_eq : ∀ a b : AT, AT.eqb a b = true → a = b
+  | .lf p n, .lf p' n', h => by
+    simp only [AT.eqb, Bool.and_eq_true, beqK, decide_eq_true_iff] at h; rw [h.1, h.2]
+  | .nd l r, .nd l' r', h => by
+    simp only [AT.eqb, Bool.and_eq_true] at h; rw [AT.eqb_eq l l' h.1, AT.eqb_eq r r' h.2]
+  | .lf _ _, .nd _ _, h => by simp [AT.eqb] at h
+  | .nd _ _, .lf _ _, h => by simp [AT.eqb] at h
+
+/-- One checkpointed segment: `n` members from offset `a` of `P` with route words `rs`, from `A0` to `A1`. -/
+def segOK (RT : NT) (NO : ℕ) (P : TPoly) (a n : ℕ) (rs : List ℕ) (A0 A1 : AT) : Bool :=
+  let r := accT RT NO false 1 ((P.drop a).take n) rs A0
+  r.1 && AT.eqb r.2 A1 && Nat.beq rs.length n && Nat.beq ((P.drop a).take n).length n
+
+lemma accT_append (RT : NT) (NO : ℕ) (negw : Bool) (N : ℕ) (P1 P2 : TPoly) (rs1 rs2 : List ℕ)
+    (hl : rs1.length = P1.length) (A0 : AT) :
+    accT RT NO negw N (P1 ++ P2) (rs1 ++ rs2) A0 =
+      ((accT RT NO negw N P1 rs1 A0).1 && (accT RT NO negw N P2 rs2 (accT RT NO negw N P1 rs1 A0).2).1,
+        (accT RT NO negw N P2 rs2 (accT RT NO negw N P1 rs1 A0).2).2) := by
+  induction P1 generalizing rs1 A0 with
+  | nil =>
+    rw [List.length_eq_zero_iff.1 hl]; simp [accT]
+  | cons t P1 ih =>
+    cases rs1 with
+    | nil => simp at hl
+    | cons rw rs1 =>
+      simp only [List.length_cons, add_left_inj] at hl
+      simp only [List.cons_append]
+      have e : ∀ (Q : TPoly) (rs : List ℕ) (A : AT), accT RT NO negw N (t :: Q) (rw :: rs) A =
+          (routeOK RT NO t.1 rw && (accT RT NO negw N Q rs (A.upd 13 (oOf rw)
+            (xor (xor t.2.1 negw) (sbK (entOf t.1 rw))) (Nat.mul N t.2.2))).1,
+           (accT RT NO negw N Q rs (A.upd 13 (oOf rw)
+            (xor (xor t.2.1 negw) (sbK (entOf t.1 rw))) (Nat.mul N t.2.2))).2) := fun _ _ _ => rfl
+      rw [e, e, ih rs1 hl, Bool.and_assoc]
+
+/-- The segments chain from `A0` at offset `a` to `Af`, covering `P` to its end. -/
+def SegsOK (RT : NT) (NO : ℕ) (P : TPoly) : List (ℕ × List ℕ × AT) → ℕ → AT → AT → Prop
+  | [], a, A0, Af => P.length ≤ a ∧ A0 = Af
+  | (n, rs, A1) :: segs, a, A0, Af => segOK RT NO P a n rs A0 A1 = true ∧ SegsOK RT NO P segs (a + n) A1 Af
+
+theorem accT_segs (RT : NT) (NO : ℕ) (P : TPoly) :
+    ∀ (segs : List (ℕ × List ℕ × AT)) (a : ℕ) (A0 Af : AT), SegsOK RT NO P segs a A0 Af →
+      accT RT NO false 1 (P.drop a) (segs.flatMap fun s => s.2.1) A0 = (true, Af)
+  | [], a, A0, Af, h => by
+    rw [List.drop_eq_nil_of_le h.1, h.2]; rfl
+  | (n, rs, A1) :: segs, a, A0, Af, h => by
+    obtain ⟨h1, h2⟩ := h
+    simp only [segOK, Bool.and_eq_true, beqK, decide_eq_true_iff] at h1
+    obtain ⟨⟨⟨hr, he⟩, hl⟩, ht⟩ := h1
+    have hr' : accT RT NO false 1 ((P.drop a).take n) rs A0 = (true, A1) :=
+      Prod.ext hr (AT.eqb_eq _ _ he)
+    have hlen : rs.length = ((P.drop a).take n).length := by rw [hl, ht]
+    have hP : P.drop a = (P.drop a).take n ++ P.drop (a + n) := by
+      rw [← List.drop_drop, List.take_append_drop]
+    rw [hP, List.flatMap_cons, accT_append RT NO false 1 _ _ _ _ hlen, hr',
+      accT_segs RT NO P segs (a + n) A1 Af h2]
+    rfl
+
+/-- The flat stream of a list of groups: each member with its group's sign and weight folded in. -/
+def flatG (Lg : List Grp) : TPoly :=
+  Lg.flatMap fun g => g.1.map fun t => (t.1, xor t.2.1 g.2.1, g.2.2.1 * t.2.2)
+
+lemma evPK_flatG (Lg : List Grp) (z : Fin 96 → ℝ) :
+    evPK 4 (flatG Lg) z = (Lg.map fun g => grpV g z).sum := by
+  rw [flatG, evPK_flatMap]
+  refine congrArg List.sum (List.map_congr_left fun g _ => ?_)
+  rw [evPK_map, grpV, evPK, ← List.sum_map_mul_left]
+  refine congrArg List.sum (List.map_congr_left fun t _ => ?_)
+  rcases g with ⟨P, s, N, rs⟩
+  rcases t with ⟨c, u, m⟩
+  cases s <;> cases u <;> simp [sv] <;> ring
+
+/-- **The identity from checkpointed kernel data**: as `identity_of_kernel`, with the accumulation of
+the flat stream of the groups given by chained segments ending at the literal tree `Af`. -/
+theorem identity_of_segs (T : NT) (G : List (ℕ × List ℕ)) (V : List (ℕ × ℕ))
+    (hS0 : ∀ z, ∑ k : Fin 1152, sqS (qv T) (famW k z) =
+      ((G.zip V).map fun gv => ((gv.2.1 : ℝ) - gv.2.2) * orbE (dec gv.1.1) z).sum)
+    (RT : NT) {NO : ℕ} (hNO : NO ≤ 8192) (Lg : List Grp) (segs : List (ℕ × List ℕ × AT)) (Af : AT)
+    (hseg : SegsOK RT NO (flatG Lg) segs 0 (AT.zero 13) Af) (negS : Bool) (NS : ℕ)
+    (L : List (((ℕ × List ℕ) × (ℕ × ℕ)) × ℕ)) (hLf : L.map Prod.fst = G.zip V) (hL : L.length = NO)
+    (hfin : finW RT Af negS NS L 0 = true) (z : Fin 96 → ℝ) :
+    (sv negS NS : ℝ) * ∑ k : Fin 1152, sqS (qv T) (famW k z) +
+      ∑ k : Fin 1152, (Lg.map fun g => grpV g (famW k z)).sum = 0 := by
+  have hA := accT_segs RT NO (flatG Lg) segs 0 (AT.zero 13) Af hseg
+  rw [List.drop_zero] at hA
+  have h := final_cancel RT Af negS NS NO L hL hfin z
+  have hf := fsum_accT RT hNO false 1 (flatG Lg) _ (AT.zero 13) (AT.zero_full 13)
+    (by rw [hA]) z
+  rw [hA, fsum_zero, zero_add, ← sum_evPK_famW] at hf
+  simp only [evPK_flatG] at hf
+  rw [hf] at h
+  rw [hS0, ← hLf, List.map_map]
+  simp only [sv, Function.comp_def, one_mul] at h ⊢
+  convert h using 2
+  simp
+
 /-! ### The orbit data of a row from integer data -/
 
 /-- The code of `n` constant slots. -/
@@ -1186,22 +1289,17 @@ lemma gsq_nn (L : List TPoly) (z : Fin 96 → ℝ) : 0 ≤ gsq L z :=
 
 /-- **A class B row from kernel checks.** The S0 Reynolds sum of the tree `QT`, the groups of the
 generator terms, the multipliers, `ρ` and `ν` accumulated from the empty tree, and the final walk, with
-the Boolean side checks, give the orbit certificate of the row, `ρ = rhoOf D Rp`, `L = Σ|ρ|`. -/
+the Boolean side checks, give the orbit certificate of the row, `ρ = rhoOf D Rp`, `L = Σ|ρ|`. The identity
+`hid` comes from `identity_of_kernel` or `identity_of_segs`. -/
 theorem checkB_row {T0 T1 : ℝ} (h0 : (R.aq : ℝ) * T0 = R.ap) (h1 : (R.bq : ℝ) * T1 = R.bp)
     (hD : R.D ≠ 0) (hsc : ∀ f, R.fSc f ≠ 0)
     (hg : ∀ g ∈ R.grams, (gramOK g && fOK g.1) = true)
     (hw : ∀ w ∈ R.wts, (fOK (.cap w.1.1 w.1.2.1) && fOK (.cap w.1.2.2.1 w.1.2.2.2)) = true)
     (hz : ∀ p ∈ R.prods, (fOK p.1 && fOK p.2.1) = true)
-    (G : List (ℕ × List ℕ)) (V : List (ℕ × ℕ))
-    (hS0 : ∀ z, ∑ k : Fin 1152, sqS (qv R.QT) (famW k z) =
-      ((G.zip V).map fun gv => ((gv.2.1 : ℝ) - gv.2.2) * orbE (dec gv.1.1) z).sum)
     (MS : List (MulT × List ℕ)) (hMS : ∀ m ∈ MS, mulOK m.1 = true) (Rp : TPoly) (rsR rsN : List ℕ)
-    (RT : NT) {NO : ℕ} (hNO : NO ≤ 8192)
-    (hacc : (accG RT NO (R.LΦ ++ MS.map (fun m => mulG m.1 m.2) ++ [(Rp, false, 1, rsR), R.nuG rsN])
-      (AT.zero 13)).1 = true)
-    (L : List (((ℕ × List ℕ) × (ℕ × ℕ)) × ℕ)) (hLf : L.map Prod.fst = G.zip V) (hL : L.length = NO)
-    (hfin : finW RT (accG RT NO (R.LΦ ++ MS.map (fun m => mulG m.1 m.2) ++
-      [(Rp, false, 1, rsR), R.nuG rsN]) (AT.zero 13)).2 false R.NS L 0 = true)
+    (hid : ∀ z, (sv false R.NS : ℝ) * ∑ k : Fin 1152, sqS (qv R.QT) (famW k z) +
+      ∑ k : Fin 1152, ((R.LΦ ++ MS.map (fun m => mulG m.1 m.2) ++ [(Rp, false, 1, rsR), R.nuG rsN]).map
+        fun g => grpV g (famW k z)).sum = 0)
     (hemp : R.OD.nu + (((Rp.map fun t => t.2.2).sum : ℚ) / R.D : ℚ) * (1 + T1 + T1 ^ 2) < 0) :
     CheckBOrbitY T0 T1 R.OD (rhoOf R.D Rp) (((Rp.map fun t => t.2.2).sum : ℚ) / R.D) := by
   refine { orb_nn := ?_, S_nn := ?_, grams_nn := ?_, grams_ok := ?_, wts_nn := ?_, wts_ok := ?_, prods_nn := ?_, prods_ok := ?_, rem := ?_, deg := ?_, l1 := ?_, empty := ?_ }
@@ -1232,7 +1330,7 @@ theorem checkB_row {T0 T1 : ℝ} (h0 : (R.aq : ℝ) * T0 = R.ap) (h1 : (R.bq : �
   · exact rem_of_kernel T0 T1 R.OD R.OD_orb R.D hD R.QT false R.NS R.LΦ MS hMS Rp rsR (R.nuG rsN)
       (R.grpV_nuG hD rsN)
       (R.PhiB_OD h0 h1 hD hsc (fun g hgm => (Bool.and_eq_true _ _ ▸ hg g hgm).1))
-      (identity_of_kernel R.QT G V hS0 RT hNO _ hacc false R.NS L hLf hL hfin)
+      hid
   · exact rhoOf_deg R.D Rp
   · exact (rhoOf_l1 R.D Rp).le
   · exact_mod_cast hemp
