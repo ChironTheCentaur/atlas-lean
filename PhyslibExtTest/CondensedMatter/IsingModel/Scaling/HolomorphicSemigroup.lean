@@ -81,4 +81,14 @@ info: 'StatMech.Ising.Scaling.ReflectionSemigroup.nnrpow_eq_hol' depends on axio
 -/
 #guard_msgs (whitespace := lax) in #print axioms nnrpow_eq_hol
 
+/--
+info: 'StatMech.Ising.Scaling.ReflectionSemigroup.norm_iteratedDeriv_hol_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms norm_iteratedDeriv_hol_le
+
+/--
+info: 'StatMech.Ising.Scaling.ReflectionSemigroup.RPSemigroup.norm_iteratedDeriv_Qc_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms RPSemigroup.norm_iteratedDeriv_Qc_le
+
 end PhyslibExtTest.CondensedMatter.IsingModel.Scaling.HolomorphicSemigroup

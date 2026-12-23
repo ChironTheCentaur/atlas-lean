@@ -19,6 +19,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Asymptotics.Lemmas
+public import Mathlib.Analysis.Complex.Liouville
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 
@@ -322,6 +323,30 @@ theorem nnrpow_natCast (b : A) (hb : 0 ≤ b) (n : ℕ) (hn : 0 < n) :
     · rw [CFC.nnrpow_eq_pow, Nat.cast_succ, CFC.nnrpow_add (by exact_mod_cast hpos) one_pos,
         ← CFC.nnrpow_eq_pow, ih hpos, CFC.nnrpow_one b hb, pow_succ]
 
+/-- **Derivative bounds** (Qiu: `‖H^j P(s)‖ ≤ C_j (Re s)^{-j}`,
+with `H^j P(s) = (-1)^j P^{(j)}(s)`):
+by Cauchy's estimate on the circle of radius `Re z / 2`, `‖(d/dz)^j S^z‖ ≤ j! (2 / Re z)^j`. -/
+theorem norm_iteratedDeriv_hol_le (hS : 0 ≤ S) (hS1 : ‖S‖ ≤ 1) {z : ℂ} (hz : 0 < z.re)
+    (j : ℕ) :
+    ‖iteratedDeriv j (hol S) z‖ ≤ j.factorial * (2 / z.re) ^ j := by
+  have hR : 0 < z.re / 2 := by positivity
+  have hsub : Metric.closedBall z (z.re / 2) ⊆ {w : ℂ | 0 < w.re} := by
+    intro w hw
+    rw [Metric.mem_closedBall, dist_eq_norm] at hw
+    have h1 := Complex.abs_re_le_norm (w - z)
+    have h2 := (abs_le.1 h1).1
+    simp only [Complex.sub_re] at h2
+    exact (by linarith : 0 < w.re)
+  have hf : DiffContOnCl ℂ (hol S) (Metric.ball z (z.re / 2)) := by
+    refine DifferentiableOn.diffContOnCl ?_
+    rw [closure_ball z hR.ne']
+    exact (differentiableOn_hol hS hS1).mono hsub
+  have h := Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le j hR hf
+    (C := 1) (fun w hw => norm_hol_le hS hS1 (hsub (Metric.sphere_subset_closedBall hw)))
+  calc ‖iteratedDeriv j (hol S) z‖ ≤ j.factorial * 1 / (z.re / 2) ^ j := h
+    _ = j.factorial * (2 / z.re) ^ j := by
+      rw [mul_one, div_pow, div_pow, div_div_eq_mul_div]; ring
+
 end Generic2
 
 /-! ## The holomorphic reflection-positive semigroup -/
@@ -351,6 +376,11 @@ theorem Qc_add {z w : ℂ} (hz : 0 < z.re) (hw : 0 < w.re) : G.Qc (z + w) = G.Qc
 
 theorem differentiableOn_Qc : DifferentiableOn ℂ G.Qc {z | 0 < z.re} :=
   differentiableOn_hol (G.nonneg_Q 1) (G.norm_Q_le 1)
+
+/-- `‖H^j P(z)‖ ≤ j! (2 / Re z)^j`. -/
+theorem norm_iteratedDeriv_Qc_le {z : ℂ} (hz : 0 < z.re) (j : ℕ) :
+    ‖iteratedDeriv j G.Qc z‖ ≤ j.factorial * (2 / z.re) ^ j :=
+  norm_iteratedDeriv_hol_le (G.nonneg_Q 1) (G.norm_Q_le 1) hz j
 
 theorem Q_inv_nat (n : ℕ) (hn : 0 < n) : G.Q (n : ℝ≥0)⁻¹ = G.Qc (((n : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) := by
   have hn' : (n : ℝ≥0) ≠ 0 := by exact_mod_cast hn.ne'
