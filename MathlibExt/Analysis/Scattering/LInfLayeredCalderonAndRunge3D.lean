@@ -9,7 +9,54 @@ public import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 public import MathlibExt.Analysis.Scattering.SmallPatchCalderonKnownCollar3D
 public import MathlibExt.Analysis.Scattering.NonVacuousAnisotropicCalderon3D
 
-/-! Work in progress. -/
+/-!
+# Layered discontinuous 3D Calderón uniqueness, boundary determination and Runge density (`AH68`)
+
+Weak `H¹(Q_L)` Dirichlet-to-Neumann (DtN) results on the cube for bounded measurable (`L∞`)
+conductivities with jump discontinuities.
+
+## Contents
+
+1. **Boundary value determination.** `linf_bdry_energy_asymp_3D_H1` bounds the DtN energy of the
+   localized boundary quasimodes `roughWkbCos/Sin`, using only that the measurable field `A` is
+   close to a constant matrix `M` a.e. in a small ball around the boundary point `(x₀, -L/2)`
+   (`HasEssBdryLimit`). It gives `linf_local_bdry_value_determination_3D_H1` (isotropic values) and
+   `linf_local_bdry_matrix_determination_3D_H1` (matrices in boundary normal form with unit
+   tangential determinant). Being a.e. constant near the point, or Hölder at the point, suffices.
+2. **Runge density and layer peeling.** `h1_h10_ibp` and `mem_H10Box3_of_free_ibp` characterise
+   `H¹₀(Q_L)` by integration by parts against free smooth fields. This gives extension by zero
+   between cubes, `runge_orthogonality_3D_H1` and `runge_density_harm_inner_cube_3D_H1`: weak
+   solutions on `Q_{L₂}` with `C²` data are `H¹` limits of restrictions of weak solutions on `Q_{L₁}`
+   when the shell between the cubes is a known constant. `layer_peeling_dtn_reduction_3D_H1`
+   transfers equality of DtN forms from `Q_{L₁}` to `Q_{L₂}` for arbitrary measurable elliptic
+   matrix fields inside.
+3. **Layered uniqueness.** `peel_unknown_shell_3D_H1` and `layered_shells_peeling_3D_H1` recover
+   unknown shell constants one by one. `nonmonotone_nested_cube_layered_calderon_3D_H1` recovers all
+   values on any finite number of nested cubes, with no ordering or smallness.
+   `discontinuous_shells_plus_c1_core_calderon_3D_H1` allows an unknown `C¹` core that is an unknown
+   constant near the boundary of the innermost cube.
+4. **Smooth approximation.** `lipschitz_mollification_dtn_convergence_3D_H1` (explicit mollifiers,
+   uniform rate) and `linf_smooth_dtn_approximation_3D_H1` (any bounded measurable conductivity is
+   an a.e. limit of `C^∞` ones with convergent DtN forms).
+5. **Witness.** `threeLayerCond_witness`: values `1, 3, 1/2` on dyadic nested cubes. It is
+   discontinuous, comparable with `1` in neither direction, uniquely solvable for the boundary data
+   `cornerSqTrace L`, and has a DtN form different from that of `1`.
+
+## Attribution and scope
+
+The strategy is classical: boundary determination and layer stripping for piecewise constant and
+piecewise analytic conductivities go back to Druskin (1982) and Kohn–Vogelius (1984, 1985); see also
+Alessandrini–Vessella (2005) for stability in the piecewise constant case. The density step is the
+Runge approximation property of Lax (1956), Malgrange (1956) and Browder (1962). The `C¹` core uses
+the formalized Haberman–Tataru (2013) uniqueness theorem.
+
+The two conductivities share the **same, known** nested concentric cubes `Q_{ℓ k}`, the shells are
+isotropic constants, and the core is either constant, or `C¹` and constant near its boundary.
+Recovery of unknown interfaces is not claimed. The peeling step allows arbitrary measurable cores,
+but it only transfers DtN equality to the inner cube and does not identify such a core. The smooth
+approximation is a statement about the forward map and implies no uniqueness. No theorem here
+addresses uniqueness for general bounded measurable conductivities in three dimensions.
+-/
 
 set_option autoImplicit false
 
@@ -18,13 +65,14 @@ set_option autoImplicit false
 namespace MathlibExt.Analysis.Scattering.LInfLayeredCalderonAndRunge3D
 
 open MeasureTheory Filter Topology Real Matrix
-open scoped BigOperators RealInnerProductSpace ENNReal Matrix
+open scoped BigOperators RealInnerProductSpace ENNReal Matrix Convolution
 open MathlibExt.Analysis.Scattering.HelmholtzVolumeScattering
 open MathlibExt.Analysis.Scattering.ExplicitCornerScattering3D (R2)
 open MathlibExt.Analysis.Scattering.FaddeevCGOInversionND
 open MathlibExt.Analysis.Scattering.BoxGreensAlessandriniDtN
 open MathlibExt.Analysis.Scattering.AnisotropicCalderon3D
-open MathlibExt.Analysis.Scattering.RoughCalderon3D (polyMollifier1D_eq_zero_of_gt)
+open MathlibExt.Analysis.Scattering.RoughCalderon3D
+open MathlibExt.Analysis.Scattering.RoughCalderonUnrestricted3D (contDiff_mollify3D_two)
 open MathlibExt.Analysis.Scattering.RealAnalyticAnisotropicCalderon3D
 open MathlibExt.Analysis.Scattering.RoughAnisotropicCalderon3D
 open MathlibExt.Analysis.Scattering.CalderonEndToEndDtN3D
@@ -33,6 +81,7 @@ open MathlibExt.Analysis.Scattering.BoxSobolevH1DtNMeasurable3D
 open MathlibExt.Analysis.Scattering.NonVacuousPartialDataCalderon3D
 open MathlibExt.Analysis.Scattering.SineSeriesHarmonicSlab3D
 open MathlibExt.Analysis.Scattering.SmallPatchCalderonKnownCollar3D
+open MathlibExt.Analysis.Scattering.LipschitzCalderon3DHabermanTataru
 
 /-! ## Section 0: Free integration by parts characterises `H¹₀(Q_L)` -/
 
@@ -301,7 +350,8 @@ theorem restrLp_coeFn {L₁ L₂ : ℝ} (h : L₂ ≤ L₁) (U : H1Ambient L₁)
 
 theorem memLp_zeroExt {L₂ : ℝ} (L₁ : ℝ) (U : H1Ambient L₂) :
     MemLp ((boxSetND b3 L₂).indicator U) 2 (μBox3 L₁) :=
-  ((memLp_indicator_iff_restrict (measurableSet_boxSetND b3 L₂).nullMeasurableSet).mpr (Lp.memLp U)).restrict _
+  ((memLp_indicator_iff_restrict (measurableSet_boxSetND b3 L₂).nullMeasurableSet).mpr
+    (Lp.memLp U)).restrict _
 
 /-- Extension by zero `L²(Q_{L₂}; ℝ⁴) → L²(Q_{L₁}; ℝ⁴)`. -/
 noncomputable def zeroExtLp {L₂ : ℝ} (L₁ : ℝ) (U : H1Ambient L₂) : H1Ambient L₁ :=
@@ -767,7 +817,9 @@ theorem layer_peeling_dtn_reduction_3D_H1 {L₁ L₂ c c_min C_max : ℝ} (hL₁
     (hA₁ : ∀ᵐ x ∂(μBox3 L₁), x ∉ boxSetND b3 L₂ → A₁ x = c • (1 : Matrix (Fin 3) (Fin 3) ℝ))
     (hA₂ : ∀ᵐ x ∂(μBox3 L₁), x ∉ boxSetND b3 L₂ → A₂ x = c • (1 : Matrix (Fin 3) (Fin 3) ℝ))
     (hdtn : HasEqualWeakH1MeasurableAnisoDtN hL₁ hc_min hE₁ hE₂) :
-    HasEqualWeakH1MeasurableAnisoDtN hL₂ hc_min (isMeasurableAnisoElliptic_restrict hE₁ h.le) (isMeasurableAnisoElliptic_restrict hE₂ h.le) := by
+    HasEqualWeakH1MeasurableAnisoDtN hL₂ hc_min
+      (isMeasurableAnisoElliptic_restrict hE₁ h.le)
+      (isMeasurableAnisoElliptic_restrict hE₂ h.le) := by
   have hF₁ := isMeasurableAnisoElliptic_restrict hE₁ h.le
   have hF₂ := isMeasurableAnisoElliptic_restrict hE₂ h.le
   have hsymm : ∀ u v : H1Box3 L₂, h1AnisoBilin L₂ (fun x => A₁ x - A₂ x) u v =
@@ -856,7 +908,8 @@ theorem hasEssBdryLimit_of_holder {L δ α H : ℝ} {A : AnisoMatR 3} {p : R3}
 theorem abs_dotProduct_mulVec_le_of_small {η : ℝ} (hη : 0 ≤ η) {D : Matrix (Fin 3) (Fin 3) ℝ}
     (hD : ∀ i j : Fin 3, |D i j| ≤ η) (a b : EuclideanSpace ℝ (Fin 3)) :
     |dotProduct a.ofLp (D.mulVec b.ofLp)| ≤ 3 * η * (‖a‖ * ‖b‖) := by
-  have hcoord : ∀ v : EuclideanSpace ℝ (Fin 3), (∑ i : Fin 3, |v i|) ^ 2 ≤ 3 * ‖v‖ ^ 2 := fun v => by
+  have hcoord : ∀ v : EuclideanSpace ℝ (Fin 3),
+      (∑ i : Fin 3, |v i|) ^ 2 ≤ 3 * ‖v‖ ^ 2 := fun v => by
     rw [EuclideanSpace.norm_sq_eq]
     simp only [Fin.sum_univ_three, Real.norm_eq_abs]
     nlinarith [sq_nonneg (|v 0| - |v 1|), sq_nonneg (|v 1| - |v 2|), sq_nonneg (|v 0| - |v 2|)]
@@ -1236,7 +1289,8 @@ theorem linf_bdry_symbol_determination_3D_H1 {L c_min C_max : ℝ} (hL : 0 < L)
     have h2 := linf_bdry_energy_asymp_3D_H1 hL hr₀ hr₀L hs hs1.le hc_min hε.le
       (δ := δ₂) (by linarith [min_le_right δ₁ δ₂]) hE₂ hM₂ (ξ := ξ) (by linarith) (by linarith)
       hcl₂ hn₂.1 hn₂.2 hρ₂ heik₂
-    have hc := hdtn _ _ (contDiff_roughWkbCosBdry L r₀ x₀ ξ s) (contDiff_roughWkbCosBdry L r₀ x₀ ξ s)
+    have hc := hdtn _ _ (contDiff_roughWkbCosBdry L r₀ x₀ ξ s)
+      (contDiff_roughWkbCosBdry L r₀ x₀ ξ s)
     have hs' := hdtn _ _ (contDiff_roughWkbSinBdry L r₀ x₀ ξ s)
       (contDiff_roughWkbSinBdry L r₀ x₀ ξ s)
     dsimp only at h1 h2
@@ -1341,5 +1395,576 @@ theorem linf_local_bdry_matrix_determination_3D_H1 {L c_min C_max : ℝ} (hL : 0
   · exact h22
 
 end BoundaryValue
+
+/-! ## Section 3: Layered discontinuous conductivities, `C¹` cores and smooth approximation -/
+
+section Layered
+
+theorem hasEqualWeakH1MeasurableAnisoDtN_congr_ae {L c_min C_max : ℝ} (hL : 0 < L)
+    (hc_min : 0 < c_min) {A₁ A₂ B₁ B₂ : AnisoMatR 3}
+    (hE₁ : IsMeasurableAnisoElliptic L c_min C_max A₁)
+    (hE₂ : IsMeasurableAnisoElliptic L c_min C_max A₂)
+    (hF₁ : IsMeasurableAnisoElliptic L c_min C_max B₁)
+    (hF₂ : IsMeasurableAnisoElliptic L c_min C_max B₂)
+    (h₁ : A₁ =ᵐ[μBox3 L] B₁) (h₂ : A₂ =ᵐ[μBox3 L] B₂)
+    (hdtn : HasEqualWeakH1MeasurableAnisoDtN hL hc_min hE₁ hE₂) :
+    HasEqualWeakH1MeasurableAnisoDtN hL hc_min hF₁ hF₂ := fun g k hg hk => by
+  have h := hdtn g k hg hk
+  unfold weakAnisoDtNPairingMeas at h ⊢
+  rwa [weakAnisoDirichletLiftMeas_congr_ae_mat hL hc_min hE₁ hF₁ h₁,
+    weakAnisoDirichletLiftMeas_congr_ae_mat hL hc_min hE₂ hF₂ h₂,
+    h1AnisoBilin_congr_ae_mat h₁, h1AnisoBilin_congr_ae_mat h₂] at h
+
+/-- **Peeling one unknown isotropic shell.** On `Q_{L₁} \ Q_{L₂}` the two fields are the unknown
+constants `a₁, a₂`; inside `Q_{L₂}` they are arbitrary bounded measurable elliptic fields. Equal
+Dirichlet-to-Neumann forms on `Q_{L₁}` force `a₁ = a₂` and equal forms on `Q_{L₂}`. -/
+theorem peel_unknown_shell_3D_H1 {L₁ L₂ a₁ a₂ c_min C_max : ℝ} (hL₁ : 0 < L₁)
+    (hL₂ : 0 < L₂) (h : L₂ < L₁) (hc_min : 0 < c_min)
+    (ha₁ : c_min ≤ a₁ ∧ a₁ ≤ C_max) (ha₂ : c_min ≤ a₂ ∧ a₂ ≤ C_max) {A₁ A₂ : AnisoMatR 3}
+    (hE₁ : IsMeasurableAnisoElliptic L₁ c_min C_max A₁)
+    (hE₂ : IsMeasurableAnisoElliptic L₁ c_min C_max A₂)
+    (hA₁ : ∀ᵐ x ∂(μBox3 L₁), x ∉ boxSetND b3 L₂ → A₁ x = a₁ • (1 : Matrix (Fin 3) (Fin 3) ℝ))
+    (hA₂ : ∀ᵐ x ∂(μBox3 L₁), x ∉ boxSetND b3 L₂ → A₂ x = a₂ • (1 : Matrix (Fin 3) (Fin 3) ℝ))
+    (hdtn : HasEqualWeakH1MeasurableAnisoDtN hL₁ hc_min hE₁ hE₂) :
+    a₁ = a₂ ∧ HasEqualWeakH1MeasurableAnisoDtN hL₂ hc_min
+      (isMeasurableAnisoElliptic_restrict hE₁ h.le)
+      (isMeasurableAnisoElliptic_restrict hE₂ h.le) := by
+  have hfar : ∀ x : R3, ‖x - pt3 (0 : R2) (-L₁ / 2)‖ < (L₁ - L₂) / 2 → x ∉ boxSetND b3 L₂ := by
+    intro x hx hxb
+    have h1 := (mem_boxSetND_b3.1 hxb 2).1
+    have h2 := (PiLp.norm_apply_le (x - pt3 (0 : R2) (-L₁ / 2)) 2).trans_lt hx
+    rw [PiLp.sub_apply, pt3_apply_2, Real.norm_eq_abs] at h2
+    linarith [(abs_lt.mp h2).2]
+  have hδ : 0 < (L₁ - L₂) / 2 := by linarith
+  have ha : a₁ = a₂ := linf_local_bdry_value_determination_3D_H1 hL₁ hc_min hE₁ hE₂ ha₁ ha₂
+    (x₀ := 0) (by simpa using hL₁) (by simpa using hL₁)
+    (hasEssBdryLimit_of_ae_eq hδ (hA₁.mono fun x hx hxp => hx (hfar x hxp)))
+    (hasEssBdryLimit_of_ae_eq hδ (hA₂.mono fun x hx hxp => hx (hfar x hxp))) hdtn
+  subst ha
+  exact ⟨rfl, layer_peeling_dtn_reduction_3D_H1 hL₁ hL₂ h hc_min (by linarith [ha₁.1]) hE₁ hE₂
+    hA₁ hA₂ hdtn⟩
+
+open scoped Classical in
+/-- The conductivity with value `a k` on the shell `Q_{ℓ k} \ Q_{ℓ (k+1)}` for `k < n` and equal to
+`core` on the innermost cube `Q_{ℓ n}`. -/
+noncomputable def layeredCond : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → (R3 → ℝ) → R3 → ℝ
+  | 0, _, _, core => core
+  | n + 1, a, ℓ, core => fun x =>
+      if x ∈ boxSetND b3 (ℓ 1) then layeredCond n (fun k => a (k + 1)) (fun k => ℓ (k + 1)) core x
+      else a 0
+
+theorem layeredCond_succ_of_mem {n : ℕ} {a ℓ : ℕ → ℝ} {core : R3 → ℝ} {x : R3}
+    (hx : x ∈ boxSetND b3 (ℓ 1)) : layeredCond (n + 1) a ℓ core x =
+      layeredCond n (fun k => a (k + 1)) (fun k => ℓ (k + 1)) core x := by
+  simp only [layeredCond, ite_eq_left hx]
+
+theorem layeredCond_succ_of_notMem {n : ℕ} {a ℓ : ℕ → ℝ} {core : R3 → ℝ} {x : R3}
+    (hx : x ∉ boxSetND b3 (ℓ 1)) : layeredCond (n + 1) a ℓ core x = a 0 := by
+  simp only [layeredCond, ite_eq_right hx]
+
+theorem layeredCond_congr {n : ℕ} {a b ℓ : ℕ → ℝ} {core : R3 → ℝ} (h : ∀ k < n, a k = b k) :
+    layeredCond n a ℓ core = layeredCond n b ℓ core := by
+  induction n generalizing a b ℓ with
+  | zero => rfl
+  | succ n ih =>
+    simp only [layeredCond]
+    rw [ih (a := fun k => a (k + 1)) (b := fun k => b (k + 1)) fun k hk => h _ (by omega),
+      h 0 (by omega)]
+
+theorem layeredCond_bounds {n : ℕ} {a ℓ : ℕ → ℝ} {core : R3 → ℝ} {c_min C_max : ℝ}
+    (ha : ∀ k < n, c_min ≤ a k ∧ a k ≤ C_max) (hcore : ∀ x, c_min ≤ core x ∧ core x ≤ C_max)
+    (x : R3) : c_min ≤ layeredCond n a ℓ core x ∧ layeredCond n a ℓ core x ≤ C_max := by
+  induction n generalizing a ℓ with
+  | zero => exact hcore x
+  | succ n ih =>
+    by_cases hx : x ∈ boxSetND b3 (ℓ 1)
+    · rw [layeredCond_succ_of_mem hx]
+      exact ih fun k hk => ha _ (by omega)
+    · rw [layeredCond_succ_of_notMem hx]
+      exact ha 0 (by omega)
+
+theorem measurable_layeredCond {n : ℕ} {a ℓ : ℕ → ℝ} {core : R3 → ℝ} (hcore : Measurable core) :
+    Measurable (layeredCond n a ℓ core) := by
+  induction n generalizing a ℓ with
+  | zero => exact hcore
+  | succ n ih =>
+    simp only [layeredCond]
+    exact Measurable.ite (measurableSet_boxSetND b3 _) ih measurable_const
+
+/-- Uniform ellipticity of a layered conductivity on any cube. -/
+theorem isMeasurableAnisoElliptic_layeredCond {L : ℝ} {n : ℕ} {a ℓ : ℕ → ℝ} {core : R3 → ℝ}
+    {c_min C_max : ℝ} (hmeas : Measurable core) (ha : ∀ k < n, c_min ≤ a k ∧ a k ≤ C_max)
+    (hcore : ∀ x, c_min ≤ core x ∧ core x ≤ C_max) :
+    IsMeasurableAnisoElliptic L c_min C_max (isoMat3 (layeredCond n a ℓ core)) :=
+  isMeasurableAnisoElliptic_isoMat3 (measurable_layeredCond hmeas).aestronglyMeasurable
+    (Eventually.of_forall (layeredCond_bounds ha hcore))
+
+/-- **Peeling all shells with arbitrary measurable cores.** Equal Dirichlet-to-Neumann forms on the
+outer cube determine every shell value `a k`, `k < n`, in any order of sizes, and give equal forms
+of the two (possibly different, merely bounded measurable) cores on the innermost cube. -/
+theorem layered_shells_peeling_3D_H1 {n : ℕ} {a b ℓ : ℕ → ℝ} {core₁ core₂ : R3 → ℝ}
+    {c_min C_max : ℝ} (hc_min : 0 < c_min) (hℓ : ∀ k, 0 < ℓ k)
+    (hdec : ∀ k < n, ℓ (k + 1) < ℓ k)
+    (ha : ∀ k < n, c_min ≤ a k ∧ a k ≤ C_max) (hb : ∀ k < n, c_min ≤ b k ∧ b k ≤ C_max)
+    (hm₁ : Measurable core₁) (hm₂ : Measurable core₂)
+    (hcore₁ : ∀ x, c_min ≤ core₁ x ∧ core₁ x ≤ C_max)
+    (hcore₂ : ∀ x, c_min ≤ core₂ x ∧ core₂ x ≤ C_max)
+    (hdtn : HasEqualWeakH1MeasurableAnisoDtN (hℓ 0) hc_min
+      (isMeasurableAnisoElliptic_layeredCond (n := n) (ℓ := ℓ) hm₁ ha hcore₁)
+      (isMeasurableAnisoElliptic_layeredCond (n := n) (ℓ := ℓ) hm₂ hb hcore₂)) :
+    (∀ k < n, a k = b k) ∧
+      HasEqualWeakH1MeasurableAnisoDtN (hℓ n) hc_min
+        (isMeasurableAnisoElliptic_isoMat3 hm₁.aestronglyMeasurable (Eventually.of_forall hcore₁))
+        (isMeasurableAnisoElliptic_isoMat3 hm₂.aestronglyMeasurable
+          (Eventually.of_forall hcore₂)) := by
+  induction n generalizing a b ℓ with
+  | zero => exact ⟨fun k hk => absurd hk (Nat.not_lt_zero k), hdtn⟩
+  | succ n ih =>
+    have hout : ∀ (a' : ℕ → ℝ) (core : R3 → ℝ), ∀ᵐ x ∂(μBox3 (ℓ 0)), x ∉ boxSetND b3 (ℓ 1) →
+        isoMat3 (layeredCond (n + 1) a' ℓ core) x = a' 0 • (1 : Matrix (Fin 3) (Fin 3) ℝ) :=
+      fun a' core => Eventually.of_forall fun x hx => by
+        unfold isoMat3; rw [layeredCond_succ_of_notMem hx]
+    obtain ⟨h0, h1⟩ := peel_unknown_shell_3D_H1 (hℓ 0) (hℓ 1) (hdec 0 (by omega)) hc_min
+      (ha 0 (by omega)) (hb 0 (by omega)) _ _ (hout a core₁) (hout b core₂) hdtn
+    have hin : ∀ (a' : ℕ → ℝ) (core : R3 → ℝ),
+        isoMat3 (layeredCond (n + 1) a' ℓ core) =ᵐ[μBox3 (ℓ 1)]
+          isoMat3 (layeredCond n (fun k => a' (k + 1)) (fun k => ℓ (k + 1)) core) :=
+      fun a' core => by
+        filter_upwards [ae_restrict_mem (measurableSet_boxSetND b3 (ℓ 1))] with x hx
+        unfold isoMat3; rw [layeredCond_succ_of_mem hx]
+    have h2 := ih (a := fun k => a (k + 1)) (b := fun k => b (k + 1)) (ℓ := fun k => ℓ (k + 1))
+      (fun k => hℓ _) (fun k hk => hdec _ (by omega)) (fun k hk => ha _ (by omega))
+      (fun k hk => hb _ (by omega))
+      (hasEqualWeakH1MeasurableAnisoDtN_congr_ae (hℓ 1) hc_min _ _ _ _ (hin a core₁) (hin b core₂)
+        h1)
+    refine ⟨fun k hk => ?_, h2.2⟩
+    rcases k with _ | k
+    · exact h0
+    · exact h2.1 k (by omega)
+
+/-- The piecewise constant conductivity on `n + 1` nested cubes: `a k` on `Q_{ℓ k} \ Q_{ℓ (k+1)}`
+for `k < n` and `a n` on `Q_{ℓ n}`. -/
+noncomputable def nestedCubeCond (n : ℕ) (a ℓ : ℕ → ℝ) : R3 → ℝ :=
+  layeredCond n a ℓ fun _ => a n
+
+theorem isMeasurableAnisoElliptic_nestedCubeCond {L : ℝ} {n : ℕ} {a ℓ : ℕ → ℝ} {c_min C_max : ℝ}
+    (ha : ∀ k ≤ n, c_min ≤ a k ∧ a k ≤ C_max) :
+    IsMeasurableAnisoElliptic L c_min C_max (isoMat3 (nestedCubeCond n a ℓ)) :=
+  isMeasurableAnisoElliptic_layeredCond measurable_const (fun k hk => ha k hk.le)
+    fun _ => ha n le_rfl
+
+/-- **Uniqueness for nonmonotone layered discontinuous conductivities.** Let `γ₁, γ₂` be piecewise
+constant on the same nested cubes `Q_{ℓ 0} ⊃ ⋯ ⊃ Q_{ℓ n}` with arbitrary positive values `a k`,
+`b k` (no ordering, no closeness to a background). If their weak `H¹` Dirichlet-to-Neumann forms on
+`Q_{ℓ 0}` agree, then `a k = b k` for all `k ≤ n` and `γ₁ = γ₂`. -/
+theorem nonmonotone_nested_cube_layered_calderon_3D_H1 {n : ℕ} {a b ℓ : ℕ → ℝ} {c_min C_max : ℝ}
+    (hc_min : 0 < c_min) (hℓ : ∀ k, 0 < ℓ k) (hdec : ∀ k < n, ℓ (k + 1) < ℓ k)
+    (ha : ∀ k ≤ n, c_min ≤ a k ∧ a k ≤ C_max) (hb : ∀ k ≤ n, c_min ≤ b k ∧ b k ≤ C_max)
+    (hdtn : HasEqualWeakH1MeasurableAnisoDtN (hℓ 0) hc_min
+      (isMeasurableAnisoElliptic_nestedCubeCond (n := n) (ℓ := ℓ) ha)
+      (isMeasurableAnisoElliptic_nestedCubeCond (n := n) (ℓ := ℓ) hb)) :
+    (∀ k ≤ n, a k = b k) ∧ nestedCubeCond n a ℓ = nestedCubeCond n b ℓ := by
+  obtain ⟨h1, h2⟩ := layered_shells_peeling_3D_H1 hc_min hℓ hdec (fun k hk => ha k hk.le)
+    (fun k hk => hb k hk.le) measurable_const measurable_const (fun _ => ha n le_rfl)
+    (fun _ => hb n le_rfl) hdtn
+  have hn : a n = b n := linf_local_bdry_value_determination_3D_H1 (hℓ n) hc_min _ _
+    (ha n le_rfl) (hb n le_rfl) (x₀ := 0) (by simpa using hℓ n) (by simpa using hℓ n)
+    (hasEssBdryLimit_of_ae_eq one_pos (Eventually.of_forall fun _ _ => rfl))
+    (hasEssBdryLimit_of_ae_eq one_pos (Eventually.of_forall fun _ _ => rfl)) h2
+  refine ⟨fun k hk => ?_, ?_⟩
+  · rcases hk.lt_or_eq with h | rfl
+    exacts [h1 k h, hn]
+  · unfold nestedCubeCond
+    rw [layeredCond_congr h1, hn]
+
+/-! ### `C¹` cores -/
+
+theorem h1AnisoBilin_const_smul_mat {L κ : ℝ} (A : AnisoMatR 3) (u v : H1Box3 L) :
+    h1AnisoBilin L (fun x => κ • A x) u v = κ * h1AnisoBilin L A u v := by
+  unfold h1AnisoBilin
+  rw [← integral_const_mul]
+  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+  simp only [Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul]
+
+/-- The weak Dirichlet-to-Neumann form is homogeneous of degree one in the conductivity. -/
+theorem weakAnisoDtNPairingMeas_const_smul {L κ c_min C_max c_min' C_max' : ℝ} (hL : 0 < L)
+    (hc_min : 0 < c_min) (hc_min' : 0 < c_min') {A : AnisoMatR 3}
+    (hE : IsMeasurableAnisoElliptic L c_min C_max A)
+    (hE' : IsMeasurableAnisoElliptic L c_min' C_max' (fun x => κ • A x)) (g k : H1Box3 L) :
+    weakAnisoDtNPairingMeas hL hc_min' hE' g k = κ * weakAnisoDtNPairingMeas hL hc_min hE g k := by
+  have hu : weakAnisoDirichletLiftMeas hL hc_min hE g =
+      weakAnisoDirichletLiftMeas hL hc_min' hE' g :=
+    weakAnisoDirichletLiftMeas_unique hL hc_min' hE'
+      (weakAnisoDirichletLiftMeas_sub_mem hL hc_min hE g) fun e he => by
+        rw [h1AnisoBilin_const_smul_mat, weakAnisoDirichletLiftMeas_harmonic hL hc_min hE g e he,
+          mul_zero]
+  unfold weakAnisoDtNPairingMeas
+  rw [← hu, h1AnisoBilin_const_smul_mat]
+
+/-- **`C¹` conductivities constant near the boundary.** Haberman–Tataru uniqueness on a cube when
+the two unknown boundary constants `κ₁, κ₂` are not assumed equal or normalised. -/
+theorem c1_core_calderon_unknown_bdry_const_3D_H1 {R L κ₁ κ₂ c_min C_max : ℝ} (hL : 0 < L)
+    (hR : 0 ≤ R) (hRL : 2 * R < L) (hc_min : 0 < c_min) {γ₁ γ₂ : R3 → ℝ}
+    (hγ₁ : ContDiff ℝ 1 γ₁) (hγ₂ : ContDiff ℝ 1 γ₂)
+    (hsupp₁ : tsupport (fun x => γ₁ x - κ₁) ⊆ Metric.closedBall (0 : R3) R)
+    (hsupp₂ : tsupport (fun x => γ₂ x - κ₂) ⊆ Metric.closedBall (0 : R3) R)
+    (hbnd₁ : ∀ x, c_min ≤ γ₁ x ∧ γ₁ x ≤ C_max) (hbnd₂ : ∀ x, c_min ≤ γ₂ x ∧ γ₂ x ≤ C_max)
+    (hE₁ : IsMeasurableAnisoElliptic L c_min C_max (isoMat3 γ₁))
+    (hE₂ : IsMeasurableAnisoElliptic L c_min C_max (isoMat3 γ₂))
+    (hdtn : HasEqualWeakH1MeasurableAnisoDtN hL hc_min hE₁ hE₂) : γ₁ = γ₂ := by
+  -- Outside the ball the conductivities are the constants `κ₁, κ₂`.
+  have hout : ∀ {γ : R3 → ℝ} {κ : ℝ}, tsupport (fun x => γ x - κ) ⊆ Metric.closedBall (0 : R3) R →
+      ∀ x : R3, ‖x - pt3 (0 : R2) (-L / 2)‖ < L / 2 - R → γ x = κ := fun {γ κ} hs x hx => by
+    by_contra hne
+    have h1 : x ∈ Metric.closedBall (0 : R3) R :=
+      hs (subset_tsupport _ (by simpa [sub_eq_zero] using hne))
+    rw [mem_closedBall_zero_iff] at h1
+    have h2 := PiLp.norm_apply_le (x - pt3 (0 : R2) (-L / 2)) 2
+    have h3 := PiLp.norm_apply_le x 2
+    rw [PiLp.sub_apply, pt3_apply_2, Real.norm_eq_abs] at h2
+    rw [Real.norm_eq_abs] at h3
+    linarith [le_abs_self (x 2 - -L / 2), neg_abs_le (x 2)]
+  have hp : ‖pt3 (0 : R2) (-L / 2) - pt3 (0 : R2) (-L / 2)‖ < L / 2 - R := by
+    rw [sub_self, norm_zero]; linarith
+  have hκ₁ : c_min ≤ κ₁ ∧ κ₁ ≤ C_max := hout hsupp₁ _ hp ▸ hbnd₁ _
+  have hκ₂ : c_min ≤ κ₂ ∧ κ₂ ≤ C_max := hout hsupp₂ _ hp ▸ hbnd₂ _
+  have hκ : κ₁ = κ₂ := linf_local_bdry_value_determination_3D_H1 hL hc_min hE₁ hE₂ hκ₁ hκ₂
+    (x₀ := 0) (by simpa using hL) (by simpa using hL)
+    (hasEssBdryLimit_of_ae_eq (δ := L / 2 - R) (by linarith) (Eventually.of_forall fun x hx => by
+      unfold isoMat3; rw [hout hsupp₁ x hx]))
+    (hasEssBdryLimit_of_ae_eq (δ := L / 2 - R) (by linarith) (Eventually.of_forall fun x hx => by
+      unfold isoMat3; rw [hout hsupp₂ x hx])) hdtn
+  subst hκ
+  have hκpos : 0 < κ₁ := hc_min.trans_le hκ₁.1
+  have hinv : 0 < κ₁⁻¹ := inv_pos.mpr hκpos
+  have hc' : 0 < κ₁⁻¹ * c_min := mul_pos hinv hc_min
+  have hb : ∀ {γ : R3 → ℝ}, (∀ x, c_min ≤ γ x ∧ γ x ≤ C_max) →
+      ∀ x, κ₁⁻¹ * c_min ≤ κ₁⁻¹ * γ x ∧ κ₁⁻¹ * γ x ≤ κ₁⁻¹ * C_max := fun h x =>
+    ⟨mul_le_mul_of_nonneg_left (h x).1 hinv.le, mul_le_mul_of_nonneg_left (h x).2 hinv.le⟩
+  have hsupp : ∀ {γ : R3 → ℝ}, tsupport (fun x => γ x - κ₁) ⊆ Metric.closedBall (0 : R3) R →
+      tsupport (fun x => κ₁⁻¹ * γ x - 1) ⊆ Metric.closedBall (0 : R3) R := fun {γ} h => by
+    refine (closure_mono fun x hx => ?_).trans h
+    rw [Function.mem_support] at hx ⊢
+    intro h0
+    exact hx (by rw [sub_eq_zero.mp h0, inv_mul_cancel₀ hκpos.ne', sub_self])
+  have hmat : ∀ γ : R3 → ℝ, isoMat3 (fun x => κ₁⁻¹ * γ x) = fun x => κ₁⁻¹ • isoMat3 γ x :=
+    fun γ => by funext x; unfold isoMat3; rw [smul_smul]
+  have hc₁ : ContDiff ℝ 1 (fun x => κ₁⁻¹ * γ₁ x) := contDiff_const.mul hγ₁
+  have hc₂ : ContDiff ℝ 1 (fun x => κ₁⁻¹ * γ₂ x) := contDiff_const.mul hγ₂
+  have hHT := haberman_tataru_c1_calderon_3D_H1 hL hR hRL hc' hc₁ hc₂ (hsupp hsupp₁)
+    (hsupp hsupp₂) (hb hbnd₁) (hb hbnd₂) (by
+      rw [← hasEqualWeakH1MeasurableAnisoDtN_iff_continuous]
+      have key : ∀ {B₁ B₂ : AnisoMatR 3}
+          (hF₁ : IsMeasurableAnisoElliptic L (κ₁⁻¹ * c_min) (κ₁⁻¹ * C_max) B₁)
+          (hF₂ : IsMeasurableAnisoElliptic L (κ₁⁻¹ * c_min) (κ₁⁻¹ * C_max) B₂),
+          (B₁ = fun x => κ₁⁻¹ • isoMat3 γ₁ x) → (B₂ = fun x => κ₁⁻¹ • isoMat3 γ₂ x) →
+          HasEqualWeakH1MeasurableAnisoDtN hL hc' hF₁ hF₂ := by
+        rintro _ _ hF₁ hF₂ rfl rfl g k hg hk
+        rw [weakAnisoDtNPairingMeas_const_smul hL hc_min hc' hE₁ hF₁,
+          weakAnisoDtNPairingMeas_const_smul hL hc_min hc' hE₂ hF₂, hdtn g k hg hk]
+      exact key _ _ (hmat γ₁) (hmat γ₂))
+  funext x
+  exact mul_left_cancel₀ hinv.ne' (congrFun hHT x)
+
+/-- **Discontinuous shells with an unknown `C¹` core.** The conductivities take unknown constant
+values `a k`, `b k` on the shells `Q_{ℓ k} \ Q_{ℓ (k+1)}`, `k < n`, and are unknown `C¹` functions
+on `Q_{ℓ n}`, constant (`κ₁`, `κ₂`, unknown) near `∂Q_{ℓ n}`. Jumps of any sign are allowed across
+every interface. Equal Dirichlet-to-Neumann forms on `Q_{ℓ 0}` determine everything. -/
+theorem discontinuous_shells_plus_c1_core_calderon_3D_H1 {n : ℕ} {a b ℓ : ℕ → ℝ}
+    {γ₁ γ₂ : R3 → ℝ} {R κ₁ κ₂ c_min C_max : ℝ} (hc_min : 0 < c_min) (hℓ : ∀ k, 0 < ℓ k)
+    (hdec : ∀ k < n, ℓ (k + 1) < ℓ k)
+    (ha : ∀ k < n, c_min ≤ a k ∧ a k ≤ C_max) (hb : ∀ k < n, c_min ≤ b k ∧ b k ≤ C_max)
+    (hR : 0 ≤ R) (hRL : 2 * R < ℓ n) (hγ₁ : ContDiff ℝ 1 γ₁) (hγ₂ : ContDiff ℝ 1 γ₂)
+    (hsupp₁ : tsupport (fun x => γ₁ x - κ₁) ⊆ Metric.closedBall (0 : R3) R)
+    (hsupp₂ : tsupport (fun x => γ₂ x - κ₂) ⊆ Metric.closedBall (0 : R3) R)
+    (hbnd₁ : ∀ x, c_min ≤ γ₁ x ∧ γ₁ x ≤ C_max) (hbnd₂ : ∀ x, c_min ≤ γ₂ x ∧ γ₂ x ≤ C_max)
+    (hdtn : HasEqualWeakH1MeasurableAnisoDtN (hℓ 0) hc_min
+      (isMeasurableAnisoElliptic_layeredCond (n := n) (ℓ := ℓ) hγ₁.continuous.measurable ha hbnd₁)
+      (isMeasurableAnisoElliptic_layeredCond (n := n) (ℓ := ℓ) hγ₂.continuous.measurable hb
+        hbnd₂)) :
+    (∀ k < n, a k = b k) ∧ γ₁ = γ₂ ∧ layeredCond n a ℓ γ₁ = layeredCond n b ℓ γ₂ := by
+  obtain ⟨h1, h2⟩ := layered_shells_peeling_3D_H1 hc_min hℓ hdec ha hb hγ₁.continuous.measurable
+    hγ₂.continuous.measurable hbnd₁ hbnd₂ hdtn
+  have h3 := c1_core_calderon_unknown_bdry_const_3D_H1 (hℓ n) hR hRL hc_min hγ₁ hγ₂ hsupp₁ hsupp₂
+    hbnd₁ hbnd₂ _ _ h2
+  exact ⟨h1, h3, by rw [h3, layeredCond_congr h1]⟩
+
+/-! ### Smooth approximation of the Dirichlet-to-Neumann form -/
+
+theorem tendsto_isoMat3_apply {γn : ℕ → R3 → ℝ} {γ : R3 → ℝ} {x : R3}
+    (h : Tendsto (fun n => γn n x) atTop (𝓝 (γ x))) (i j : Fin 3) :
+    Tendsto (fun n => isoMat3 (γn n) x i j) atTop (𝓝 (isoMat3 γ x i j)) := by
+  simp only [isoMat3_apply]
+  split_ifs
+  exacts [h, tendsto_const_nhds]
+
+/-- **Mollification limit, Lipschitz case.** For a Lipschitz conductivity the explicit mollifiers
+`mollify3D (1/(n+1)) γ` are `C²`, keep the bounds, converge uniformly at rate `√3 Λ/(n+1)`, and
+their Dirichlet-to-Neumann forms converge to that of `γ`. -/
+theorem lipschitz_mollification_dtn_convergence_3D_H1 {L Λ c_min C_max : ℝ} (hL : 0 < L)
+    (hΛ : 0 ≤ Λ) (hc_min : 0 < c_min) {γ : R3 → ℝ}
+    (hlip : ∀ x y : R3, |γ x - γ y| ≤ Λ * ‖x - y‖) (hbnd : ∀ x, c_min ≤ γ x ∧ γ x ≤ C_max)
+    (hE : IsMeasurableAnisoElliptic L c_min C_max (isoMat3 γ)) :
+    (∀ n : ℕ, ContDiff ℝ 2 (mollify3D (1 / ((n : ℝ) + 1)) γ)) ∧
+    (∀ (n : ℕ) (x : R3), |mollify3D (1 / ((n : ℝ) + 1)) γ x - γ x| ≤
+      Λ * (Real.sqrt 3 * (1 / ((n : ℝ) + 1)))) ∧
+    ∃ hEn : ∀ n : ℕ, IsMeasurableAnisoElliptic L c_min C_max
+        (isoMat3 (mollify3D (1 / ((n : ℝ) + 1)) γ)),
+      ∀ g k : H1Box3 L, Tendsto (fun n => weakAnisoDtNPairingMeas hL hc_min (hEn n) g k) atTop
+        (𝓝 (weakAnisoDtNPairingMeas hL hc_min hE g k)) := by
+  have hcont : Continuous γ := (LipschitzWith.of_dist_le_mul (K := ⟨Λ, hΛ⟩) fun x y => by
+    rw [Real.dist_eq, dist_eq_norm]; exact hlip x y).continuous
+  have hmeas : AEStronglyMeasurable γ volume := hcont.aestronglyMeasurable
+  have hh : ∀ n : ℕ, 0 < 1 / ((n : ℝ) + 1) := fun n => by positivity
+  have hsm : ∀ n : ℕ, ContDiff ℝ 2 (mollify3D (1 / ((n : ℝ) + 1)) γ) := fun n =>
+    (contDiff_mollify3D_two (C_γ := C_max) (hh n) (hc_min.le.trans ((hbnd 0).1.trans (hbnd 0).2))
+      hmeas fun z => abs_le.mpr ⟨by linarith [(hbnd z).1, (hbnd z).2], (hbnd z).2⟩).1
+  have hrate : ∀ (n : ℕ) (x : R3), |mollify3D (1 / ((n : ℝ) + 1)) γ x - γ x| ≤
+      Λ * (Real.sqrt 3 * (1 / ((n : ℝ) + 1))) := fun n x => by
+    have h := abs_mollify3D_sub_le_holder (hh n) one_pos hΛ hmeas
+      (fun x y => by rw [Real.rpow_one]; exact hlip x y) x
+    rwa [Real.rpow_one] at h
+  refine ⟨hsm, hrate, fun n => isMeasurableAnisoElliptic_isoMat3
+    (hsm n).continuous.aestronglyMeasurable
+    (Eventually.of_forall (mollify3D_bounds (hh n) hmeas hbnd)), fun g k => ?_⟩
+  refine tendsto_weakAnisoDtNPairingMeas_of_ae_tendsto hL hc_min _ hE
+    (Eventually.of_forall fun x => tendsto_isoMat3_apply ?_) g k
+  rw [tendsto_iff_dist_tendsto_zero]
+  refine squeeze_zero (fun _ => dist_nonneg) (fun n => hrate n x) ?_
+  simpa using ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul
+    (Real.sqrt 3)).const_mul Λ
+
+/-- **Smooth approximation, `L∞` case.** Every bounded measurable uniformly positive conductivity
+is the a.e. limit of `C^∞` conductivities with the same bounds whose Dirichlet-to-Neumann forms
+converge to its own. This is a density statement for the forward map and carries no uniqueness. -/
+theorem linf_smooth_dtn_approximation_3D_H1 {L c_min C_max : ℝ} (hL : 0 < L)
+    (hc_min : 0 < c_min) {γ : R3 → ℝ} (hmeas : AEStronglyMeasurable γ volume)
+    (hbnd : ∀ x, c_min ≤ γ x ∧ γ x ≤ C_max)
+    (hE : IsMeasurableAnisoElliptic L c_min C_max (isoMat3 γ)) :
+    ∃ γn : ℕ → R3 → ℝ, (∀ n, ContDiff ℝ (⊤ : ℕ∞) (γn n)) ∧
+      (∀ n x, c_min ≤ γn n x ∧ γn n x ≤ C_max) ∧
+      (∀ᵐ x : R3, Tendsto (fun n => γn n x) atTop (𝓝 (γ x))) ∧
+      ∃ hEn : ∀ n, IsMeasurableAnisoElliptic L c_min C_max (isoMat3 (γn n)),
+        ∀ g k : H1Box3 L, Tendsto (fun n => weakAnisoDtNPairingMeas hL hc_min (hEn n) g k) atTop
+          (𝓝 (weakAnisoDtNPairingMeas hL hc_min hE g k)) := by
+  have hC : ∀ x, ‖γ x‖ ≤ C_max := fun x => by
+    rw [Real.norm_eq_abs, abs_le]; constructor <;> linarith [(hbnd x).1, (hbnd x).2]
+  have hloc : LocallyIntegrable γ (volume : Measure R3) :=
+    (memLp_top_of_bound hmeas C_max (Eventually.of_forall hC)).locallyIntegrable le_top
+  let φ : ℕ → ContDiffBump (0 : R3) := fun n =>
+    { rIn := 1 / ((n : ℝ) + 1), rOut := 2 * (1 / ((n : ℝ) + 1)), rIn_pos := by positivity,
+      rIn_lt_rOut := by have : 0 < 1 / ((n : ℝ) + 1) := by positivity
+                        linarith }
+  let γn : ℕ → R3 → ℝ := fun n => (φ n).normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] γ
+  have hsm : ∀ n, ContDiff ℝ (⊤ : ℕ∞) (γn n) := fun n =>
+    (φ n).hasCompactSupport_normed.contDiff_convolution_left _ (φ n).contDiff_normed hloc
+  have hb : ∀ n x, c_min ≤ γn n x ∧ γn n x ≤ C_max := fun n x => by
+    have hφi : Integrable ((φ n).normed volume) (volume : Measure R3) := (φ n).integrable_normed
+    have hφ1 : ∫ t, (φ n).normed volume t = 1 := (φ n).integral_normed
+    have hφ0 : ∀ t, 0 ≤ (φ n).normed volume t := (φ n).nonneg_normed
+    have hshift : AEStronglyMeasurable (fun t => γ (x - t)) (volume : Measure R3) :=
+      hmeas.comp_measurePreserving (Measure.measurePreserving_sub_left volume x)
+    have hprod : Integrable (fun t => (φ n).normed volume t * γ (x - t)) (volume : Measure R3) :=
+      hφi.mul_bdd hshift (Eventually.of_forall fun t => hC (x - t))
+    have heq : γn n x = ∫ t, (φ n).normed volume t * γ (x - t) := rfl
+    rw [heq]
+    constructor
+    · calc c_min = ∫ t, (φ n).normed volume t * c_min := by rw [integral_mul_const, hφ1, one_mul]
+        _ ≤ _ := integral_mono (hφi.mul_const _) hprod fun t =>
+          mul_le_mul_of_nonneg_left (hbnd _).1 (hφ0 t)
+    · calc _ ≤ ∫ t, (φ n).normed volume t * C_max :=
+          integral_mono hprod (hφi.mul_const _) fun t =>
+            mul_le_mul_of_nonneg_left (hbnd _).2 (hφ0 t)
+        _ = C_max := by rw [integral_mul_const, hφ1, one_mul]
+  have hlim : ∀ᵐ x : R3, Tendsto (fun n => γn n x) atTop (𝓝 (γ x)) := by
+    refine ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable (φ := φ) (K := 2) ?_
+      (Eventually.of_forall fun n => le_rfl) hloc
+    simpa only [mul_zero] using
+      (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (2 : ℝ)
+  refine ⟨γn, hsm, hb, hlim, fun n => isMeasurableAnisoElliptic_isoMat3
+    (hsm n).continuous.aestronglyMeasurable (Eventually.of_forall (hb n)), fun g k => ?_⟩
+  exact tendsto_weakAnisoDtNPairingMeas_of_ae_tendsto hL hc_min _ hE
+    ((ae_restrict_of_ae hlim).mono fun x hx => tendsto_isoMat3_apply hx) g k
+
+end Layered
+
+/-! ## Section 4: The discontinuous, nonmonotone three-layer witness and the capstone -/
+
+section Witness
+
+/-- Layer values `1, 3, 1/2`. -/
+noncomputable def witnessVal (k : ℕ) : ℝ := if k = 0 then 1 else if k = 1 then 3 else 1 / 2
+
+/-- Cube sides `L, L/2, L/4, …`. -/
+noncomputable def dyadicSide (L : ℝ) (k : ℕ) : ℝ := L / 2 ^ k
+
+/-- The three-layer conductivity: `1` on `Q_L \ Q_{L/2}`, `3` on `Q_{L/2} \ Q_{L/4}` and `1/2` on
+`Q_{L/4}`. -/
+noncomputable def threeLayerCond (L : ℝ) : R3 → ℝ := nestedCubeCond 2 witnessVal (dyadicSide L)
+
+theorem dyadicSide_pos {L : ℝ} (hL : 0 < L) (k : ℕ) : 0 < dyadicSide L k := by
+  unfold dyadicSide; positivity
+
+theorem dyadicSide_succ_lt {L : ℝ} (hL : 0 < L) (k : ℕ) :
+    dyadicSide L (k + 1) < dyadicSide L k := by
+  have h := dyadicSide_pos hL k
+  have h2 : dyadicSide L (k + 1) = dyadicSide L k / 2 := by
+    unfold dyadicSide; rw [pow_succ, div_mul_eq_div_div]
+  linarith
+
+theorem witnessVal_bounds (k : ℕ) : 1 / 2 ≤ witnessVal k ∧ witnessVal k ≤ 3 := by
+  unfold witnessVal; split_ifs <;> norm_num
+
+open scoped Classical in
+theorem threeLayerCond_apply (L : ℝ) (x : R3) : threeLayerCond L x =
+    if x ∈ boxSetND b3 (L / 2) then if x ∈ boxSetND b3 (L / 4) then 1 / 2 else 3 else 1 := by
+  have h1 : dyadicSide L 1 = L / 2 := by unfold dyadicSide; norm_num
+  have h2 : dyadicSide L 2 = L / 4 := by unfold dyadicSide; norm_num
+  simp [threeLayerCond, nestedCubeCond, layeredCond, h1, h2, witnessVal]
+
+theorem isMeasurableAnisoElliptic_threeLayerCond {L : ℝ} :
+    IsMeasurableAnisoElliptic L (1 / 2) 3 (isoMat3 (threeLayerCond L)) :=
+  isMeasurableAnisoElliptic_nestedCubeCond fun k _ => witnessVal_bounds k
+
+theorem isMeasurableAnisoElliptic_one {L : ℝ} :
+    IsMeasurableAnisoElliptic L (1 / 2) 3 (isoMat3 fun _ => 1) :=
+  isMeasurableAnisoElliptic_isoMat3 aestronglyMeasurable_const
+    (Eventually.of_forall fun _ => by norm_num)
+
+theorem threeLayerCond_core {L : ℝ} (hL : 0 < L) {x : R3} (hx : ∀ k : Fin 3, |x k| < L / 8) :
+    threeLayerCond L x = 1 / 2 := by
+  have h : ∀ k, -(L / 8) < x k ∧ x k < L / 8 := fun k => abs_lt.mp (hx k)
+  rw [threeLayerCond_apply, ite_eq_left (mem_boxSetND_b3.2 fun k => by
+      constructor <;> linarith [(h k).1, (h k).2]),
+    ite_eq_left (mem_boxSetND_b3.2 fun k => by constructor <;> linarith [(h k).1, (h k).2])]
+
+theorem threeLayerCond_middle {L : ℝ} (hL : 0 < L) {x : R3} (hx : ∀ k : Fin 3, |x k| < L / 4)
+    (hx0 : L / 8 < x 0) : threeLayerCond L x = 3 := by
+  have h : ∀ k, -(L / 4) < x k ∧ x k < L / 4 := fun k => abs_lt.mp (hx k)
+  rw [threeLayerCond_apply, ite_eq_left (mem_boxSetND_b3.2 fun k => by
+      constructor <;> linarith [(h k).1, (h k).2]),
+    ite_eq_right fun hb => by linarith [(mem_boxSetND_b3.1 hb 0).2]]
+
+/-- The three-layer conductivity is not continuous: it takes the values `1/2` and `3` but never
+`2`. -/
+theorem not_continuous_threeLayerCond {L : ℝ} (hL : 0 < L) : ¬ Continuous (threeLayerCond L) := by
+  intro hc
+  have h1 : threeLayerCond L 0 = 1 / 2 := threeLayerCond_core hL fun k => by simpa using hL
+  have h2 : threeLayerCond L (EuclideanSpace.single (0 : Fin 3) (3 * L / 16)) = 3 := by
+    refine threeLayerCond_middle hL (fun k => ?_) ?_
+    · fin_cases k
+      · simp only [Fin.zero_eta, PiLp.single_apply, ite_true]
+        rw [abs_of_pos (by positivity)]; linarith
+      · simpa using hL
+      · simpa using hL
+    · simp; linarith
+  obtain ⟨x, hx⟩ := mem_range_of_exists_le_of_exists_ge hc (c := (2 : ℝ))
+    ⟨0, by rw [h1]; norm_num⟩ ⟨_, h2 ▸ (by norm_num : (2 : ℝ) ≤ 3)⟩
+  rw [threeLayerCond_apply] at hx
+  split_ifs at hx <;> norm_num at hx
+
+theorem μBox3_pos_of_isOpen {L : ℝ} {U : Set R3} (hU : IsOpen U) (hne : U.Nonempty)
+    (hsub : U ⊆ boxSetND b3 L) : μBox3 L U ≠ 0 := by
+  rw [Measure.restrict_apply hU.measurableSet, Set.inter_eq_left.mpr hsub]
+  exact (hU.measure_pos volume hne).ne'
+
+/-- The three-layer conductivity is comparable with the background `1` in neither direction, so
+monotonicity-based uniqueness does not apply to it. -/
+theorem threeLayerCond_not_monotone {L : ℝ} (hL : 0 < L) :
+    (¬ ∀ᵐ x ∂(μBox3 L), 1 ≤ threeLayerCond L x) ∧
+      (¬ ∀ᵐ x ∂(μBox3 L), threeLayerCond L x ≤ 1) := by
+  have hc : ∀ k : Fin 3, Continuous fun x : R3 => x k := fun k =>
+    (EuclideanSpace.proj (𝕜 := ℝ) k).continuous
+  have hcube : ∀ r : ℝ, IsOpen {x : R3 | ∀ k : Fin 3, |x k| < r} := fun r => by
+    simp only [Set.ofPred_forall]
+    exact isOpen_iInter_of_finite fun k => isOpen_lt (hc k).abs continuous_const
+  have hin : ∀ {r : ℝ} {x : R3}, r ≤ L / 4 → (∀ k : Fin 3, |x k| < r) → x ∈ boxSetND b3 L :=
+    fun {r x} hr hx => mem_boxSetND_b3.2 fun k => by
+      have := abs_lt.mp (hx k); constructor <;> linarith [this.1, this.2]
+  constructor
+  · intro h
+    refine μBox3_pos_of_isOpen (L := L) (hcube (L / 8)) ⟨0, fun k => by simpa using hL⟩
+      (fun x hx => hin (by linarith) hx) (measure_mono_null (fun x hx => ?_) (ae_iff.mp h))
+    change ¬ 1 ≤ threeLayerCond L x
+    rw [threeLayerCond_core hL hx]; norm_num
+  · intro h
+    refine μBox3_pos_of_isOpen (L := L)
+      ((hcube (L / 4)).inter (isOpen_lt continuous_const (hc 0) : IsOpen {x : R3 | L / 8 < x 0}))
+      ⟨EuclideanSpace.single (0 : Fin 3) (3 * L / 16), fun k => ?_, ?_⟩
+      (fun x hx => hin le_rfl hx.1) (measure_mono_null (fun x hx => ?_) (ae_iff.mp h))
+    · fin_cases k
+      · simp only [Fin.zero_eta, PiLp.single_apply, ite_true]
+        rw [abs_of_pos (by positivity)]; linarith
+      · simpa using hL
+      · simpa using hL
+    · change L / 8 < (EuclideanSpace.single (0 : Fin 3) (3 * L / 16) : R3) 0
+      simp; linarith
+    · change ¬ threeLayerCond L x ≤ 1
+      rw [threeLayerCond_middle hL hx.1 hx.2]; norm_num
+
+/-- The constant conductivity `1` as a (trivially) layered one. -/
+theorem nestedCubeCond_one (n : ℕ) (ℓ : ℕ → ℝ) : nestedCubeCond n (fun _ => 1) ℓ = fun _ => 1 := by
+  funext x
+  have h := layeredCond_bounds (n := n) (a := fun _ => (1 : ℝ)) (ℓ := ℓ) (core := fun _ => 1)
+    (c_min := 1) (C_max := 1) (fun _ _ => ⟨le_rfl, le_rfl⟩) (fun _ => ⟨le_rfl, le_rfl⟩) x
+  exact le_antisymm h.2 h.1
+
+/-- The Dirichlet-to-Neumann form of the three-layer conductivity differs from that of `1`. -/
+theorem threeLayerCond_dtn_ne_one {L : ℝ} (hL : 0 < L) :
+    ¬ HasEqualWeakH1MeasurableAnisoDtN hL (by norm_num : (0 : ℝ) < 1 / 2)
+      (isMeasurableAnisoElliptic_threeLayerCond (L := L)) isMeasurableAnisoElliptic_one := by
+  intro hdtn
+  have h0 : dyadicSide L 0 = L := by unfold dyadicSide; norm_num
+  have h1 : ∀ k ≤ 2, (1 / 2 : ℝ) ≤ (fun _ : ℕ => (1 : ℝ)) k ∧ (fun _ : ℕ => (1 : ℝ)) k ≤ 3 :=
+    fun _ _ => by norm_num
+  have key : ∀ (L' : ℝ) (hL' : 0 < L'), L' = L →
+      HasEqualWeakH1MeasurableAnisoDtN hL' (by norm_num : (0 : ℝ) < 1 / 2)
+        (isMeasurableAnisoElliptic_nestedCubeCond (n := 2) (ℓ := dyadicSide L)
+          fun k _ => witnessVal_bounds k)
+        (isMeasurableAnisoElliptic_nestedCubeCond (n := 2) (ℓ := dyadicSide L) h1) := by
+    rintro _ hL' rfl
+    exact hasEqualWeakH1MeasurableAnisoDtN_congr_ae hL' _ _ _ _ _
+      (Eventually.of_forall fun _ => rfl)
+      (Eventually.of_forall fun x => by rw [nestedCubeCond_one]) hdtn
+  have h := (nonmonotone_nested_cube_layered_calderon_3D_H1 (by norm_num) (dyadicSide_pos hL)
+    (fun k _ => dyadicSide_succ_lt hL k) (fun k _ => witnessVal_bounds k) h1
+    (key _ (dyadicSide_pos hL 0) h0)).1 1 (by norm_num)
+  norm_num [witnessVal] at h
+
+/-- **Three-layer witness.** The conductivity with values `1, 3, 1/2` on nested cubes is
+discontinuous, comparable with `1` in neither direction, has a unique weak solution with the
+Dirichlet data `cornerSqTrace L`, and is distinguished from `1` by its Dirichlet-to-Neumann form. -/
+theorem threeLayerCond_witness {L : ℝ} (hL : 0 < L) :
+    (¬ Continuous (threeLayerCond L)) ∧
+    (¬ ∀ᵐ x ∂(μBox3 L), 1 ≤ threeLayerCond L x) ∧
+    (¬ ∀ᵐ x ∂(μBox3 L), threeLayerCond L x ≤ 1) ∧
+    (∃! u : H1Box3 L,
+      u - embH1 L hL (cornerSqTrace L) ((contDiff_cornerSqTrace L).of_le (by simp)) ∈
+        H10Box3 L hL ∧
+      ∀ e ∈ H10Box3 L hL, h1AnisoBilin L (isoMat3 (threeLayerCond L)) u e = 0) ∧
+    ¬ HasEqualWeakH1MeasurableAnisoDtN hL (by norm_num : (0 : ℝ) < 1 / 2)
+      (isMeasurableAnisoElliptic_threeLayerCond (L := L)) isMeasurableAnisoElliptic_one :=
+  ⟨not_continuous_threeLayerCond hL, (threeLayerCond_not_monotone hL).1,
+    (threeLayerCond_not_monotone hL).2,
+    exists_unique_weakAnisoDirichletLiftMeas hL (by norm_num : (0 : ℝ) < 1 / 2)
+      isMeasurableAnisoElliptic_threeLayerCond _,
+    threeLayerCond_dtn_ne_one hL⟩
+
+/-- **AH68 capstone.** Local boundary determination for bounded measurable coefficients, Runge
+density on an inner cube, uniqueness for nonmonotone layered conductivities, uniqueness for
+discontinuous shells with an unknown `C¹` core, and the three-layer witness. -/
+theorem linf_layered_calderon_and_runge_3D_capstone :
+    type_of% @linf_local_bdry_value_determination_3D_H1 ∧
+    type_of% @runge_density_harm_inner_cube_3D_H1 ∧
+    type_of% @nonmonotone_nested_cube_layered_calderon_3D_H1 ∧
+    type_of% @discontinuous_shells_plus_c1_core_calderon_3D_H1 ∧
+    type_of% @linf_smooth_dtn_approximation_3D_H1 ∧
+    type_of% @threeLayerCond_witness :=
+  ⟨@linf_local_bdry_value_determination_3D_H1, @runge_density_harm_inner_cube_3D_H1,
+    @nonmonotone_nested_cube_layered_calderon_3D_H1,
+    @discontinuous_shells_plus_c1_core_calderon_3D_H1, @linf_smooth_dtn_approximation_3D_H1,
+    @threeLayerCond_witness⟩
+
+end Witness
 
 end MathlibExt.Analysis.Scattering.LInfLayeredCalderonAndRunge3D
