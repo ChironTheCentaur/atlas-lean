@@ -209,7 +209,7 @@ def momL(m):
     if k == 'price1': return 'price1 %s %s %s' % tuple(ql(z) for z in m[1:])
     if k == 'price2': return 'price2 %s %s %s' % tuple(ql(z) for z in m[1:])
     if k == 'comb':
-        return ('Comb.mom ⟨%s⟩' % ', '.join(ql(z) for z in m[1:]))
+        return 'Comb.mom combC'
     raise ValueError(k)
 L = []
 L.append('/-\nCopyright (c) 2026 ATLAS contributors. All rights reserved.\n'
@@ -256,8 +256,47 @@ def momProof(m):
                 '(by fin_cases r <;> norm_num [sys, bentSys, H] <;> rfl) u hu').replace('fin_cases r <;> ', '')
     if k in ('price1', 'price2'):
         return 'exact %s_nonneg %s (by norm_num) (by norm_num [H]) (by norm_num [l]) u hu' % (k, SYSA)
-    raise ValueError('no sign proof emitted for moment kind %s (combined moment: G3d gen_comb.py)' % k)
-if not any(m[0] == 'comb' for m, _ in MOMS):
+    if k == 'comb':
+        return ('exact combined_nonneg H l0 l B W G combC combC_signs.1 combC_signs.2.1 combC_signs.2.2 '
+                '(by norm_num [H, combC]) (by norm_num [H, combC]) (by norm_num [l0, combC]) _ combL '
+                '(by simp [combL]) combC_chain (by norm_num [l0, l]) (by rw [combL_last]; norm_num [H]) u hu')
+    raise ValueError('no sign proof emitted for moment kind %s' % k)
+COMB = [m for m, _ in MOMS if m[0] == 'comb']
+if COMB:
+    # lem:outermoments (b): breakpoints and pieces as BB7-T2f/glue/g3d/gen_comb.py, on the scaled E
+    from math import floor
+    _, E0, E1, E2, E3, E4, h0, h1, l0c = COMB[0]
+    def Gc(k, sig, U):
+        t = 1 - U
+        psi = h1 * U - (U - h1) ** 2 - h1 ** 2 if sig else h1 * U - l0c ** 2 - (U - l0c) ** 2
+        return E0 + E1 * U + E2 * U * (1 - U) + E3 * ((t - k * h0) * ((k + 1) * h0 - t)) + E4 * psi
+    assert E3 >= 0 and E4 >= 0 and E2 + E3 + E4 >= 0, 'combined moment signs'
+    lo, hi = lF + l0c, 2 * h1
+    pts = sorted(q for q in {lo, h1 + l0c, hi} | {1 - j * h0 for j in range(0, floor(1 / h0) + 1)}
+                 if lo <= q <= hi)
+    steps = []
+    for a, b2 in zip(pts, pts[1:]):
+        mid = (a + b2) / 2
+        k, sig = floor((1 - mid) / h0), mid - h1 > l0c
+        for U in (a, b2):
+            assert Gc(k, sig, U) >= 0, ('combined moment chain fails', U)
+        steps.append((k, sig, b2))
+    assert steps and steps[-1][2] == hi
+    CB = []
+    CB.append('/-- The combined moment of the file (`E₀..E₄` scaled by `10^6`, `ū₀`, `ū₁`, `ℓ₀`). -/')
+    CB.append('def combC : Comb := ⟨%s⟩\n' % ', '.join(ql(z) for z in COMB[0][1:]))
+    CB.append('/-- Its breakpoints, from `ℓ₀ + ℓ` to `2 ū₁`. -/')
+    CB.append('def combL : List (ℤ × Bool × ℚ) := [%s]\n'
+             % ', '.join('(%d, %s, %s)' % (k, 'true' if sg else 'false', ql(b2)) for k, sg, b2 in steps))
+    CB.append('theorem combC_signs : 0 ≤ combC.E3 ∧ 0 ≤ combC.E4 ∧ 0 ≤ combC.E2 + combC.E3 + combC.E4 := by\n'
+             '  norm_num [combC]\n')
+    CB.append('theorem combC_chain : combC.Chain %s combL := by\n'
+             '  norm_num [combC, combL, Comb.Chain, Comb.G, Comb.psi]\n' % ql(lo))
+    CB.append('theorem combL_last : Comb.last %s combL = %s := by\n  norm_num [combL, Comb.last]\n'
+             % (ql(lo), ql(hi)))
+    k0 = next(n for n, x in enumerate(L) if x.startswith('/-- The mark moments of the file.'))
+    L[k0:k0] = CB
+if True:
     L.append('/-- **Every mark moment is nonnegative on `𝒰_{ℓ₀,ℓ}`** (the hypothesis `hM` of `parts2_ofM`). -/')
     L.append('theorem moms_nonneg : ∀ m ∈ fdm.moms, ∀ u ∈ sys.U, 0 ≤ m.eval sys u := by')
     L.append('  intro m hm u hu')
