@@ -178,4 +178,14 @@ info: 'StatMech.Ising.Scaling.OddOrder.eq_one_of_move' depends on axioms: [prope
 -/
 #guard_msgs (whitespace := lax) in #print axioms eq_one_of_move
 
+/--
+info: 'StatMech.Ising.Scaling.OddOrder.norm_moveR_le_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms norm_moveR_le_uniform
+
+/--
+info: 'StatMech.Ising.Scaling.OddOrder.norm_moveL_le_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms norm_moveL_le_uniform
+
 end PhyslibExtTest.CondensedMatter.IsingModel.Scaling.OddOrder

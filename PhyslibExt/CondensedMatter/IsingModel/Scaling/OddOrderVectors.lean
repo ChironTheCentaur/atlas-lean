@@ -9,6 +9,7 @@ module
 
 public import PhyslibExt.CondensedMatter.IsingModel.Scaling.OddOrder
 public import PhyslibExt.CondensedMatter.IsingModel.Scaling.StripTail
+public import PhyslibExt.CondensedMatter.IsingModel.Scaling.InverseSemigroupUniform
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 
@@ -219,6 +220,35 @@ theorem norm_moveR_le (hV : StripVector S a C c V) (hU : TangentialShift S U)
     have : (2 - B.1) * h ≤ 3 * h := by nlinarith [neg_abs_le B.1]
     linarith
   exact norm_invSemi_le hb0 hbκ (hV.cutDecay_shift hU ha hc ha₁ ha₁a _ hzre hzim)
+
+/-- **Height-independent size of the right outer vector** (2d-5D-1): for `6h ≤ κ`,
+`‖W⁺(B,z)‖ ≤ C (1 + e^{κ + 3h})` on the closed rectangle (`norm_invSemi_le_uniform`). -/
+theorem norm_moveR_le_uniform (hS : 0 ≤ S) (hS1 : ‖S‖ ≤ 1) (hV : StripVector S a C c V)
+    (hU : TangentialShift S U) (ha : 0 < a) (hc : 0 ≤ c) (ha₁ : 0 ≤ a₁) (ha₁a : a₁ ≤ a)
+    (hh : 0 ≤ h) (hκ : 0 < rectRate a a₁ c Y₀) (h6 : 6 * h ≤ rectRate a a₁ c Y₀) {B : ℝ × ℝ}
+    (hB : |B.1| ≤ 1) {z : ℂ} (hzre : |z.re| ≤ a₁) (hzim : |z.im| ≤ Y₀) :
+    ‖moveR S U V h B z‖ ≤ C * (1 + Real.exp (rectRate a a₁ c Y₀ + 3 * h)) := by
+  have hb0 : 0 ≤ (2 - B.1) * h := mul_nonneg (by linarith [le_abs_self B.1]) hh
+  have hb3 : (2 - B.1) * h ≤ 3 * h := by nlinarith [neg_abs_le B.1]
+  have hC : 0 ≤ C := (norm_nonneg _).trans (hV.hbd 0 (by simp [mem_reProdIm, ha.le]))
+  refine (norm_invSemi_le_uniform hS hS1 hb0 hκ (by linarith)
+    (hV.cutDecay_shift hU ha hc ha₁ ha₁a _ hzre hzim)).trans ?_
+  gcongr
+
+/-- **Height-independent size of the left outer vector** (2d-5D-1). -/
+theorem norm_moveL_le_uniform (hS : 0 ≤ S) (hS1 : ‖S‖ ≤ 1) (hV : StripVector S a C c V)
+    (hU : TangentialShift S U) (ha : 0 < a) (hc : 0 ≤ c) (ha₁ : 0 ≤ a₁) (ha₁a : a₁ ≤ a)
+    (hh : 0 ≤ h) (hκ : 0 < rectRate a a₁ c Y₀) (h6 : 6 * h ≤ rectRate a a₁ c Y₀) {A : ℝ × ℝ}
+    (hA : |A.1| ≤ 1) {z : ℂ} (hzre : |z.re| ≤ a₁) (hzim : |z.im| ≤ Y₀) :
+    ‖moveL S U V h A z‖ ≤ C * (1 + Real.exp (rectRate a a₁ c Y₀ + 3 * h)) := by
+  have hb0 : 0 ≤ (2 + A.1) * h := mul_nonneg (by linarith [neg_abs_le A.1]) hh
+  have hb3 : (2 + A.1) * h ≤ 3 * h := by nlinarith [le_abs_self A.1]
+  have hC : 0 ≤ C := (norm_nonneg _).trans (hV.hbd 0 (by simp [mem_reProdIm, ha.le]))
+  have hre : |(-z).re| ≤ a₁ := by rwa [neg_re, abs_neg]
+  have him : |(-z).im| ≤ Y₀ := by rwa [neg_im, abs_neg]
+  refine (norm_invSemi_le_uniform hS hS1 hb0 hκ (by linarith)
+    (hV.cutDecay_shift hU ha hc ha₁ ha₁a _ hre him)).trans ?_
+  gcongr
 
 /-! ### Fourier coefficients in the offset and the two inputs -/
 
