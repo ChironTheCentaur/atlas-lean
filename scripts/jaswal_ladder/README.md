@@ -43,3 +43,24 @@ model and Lean's `check` disagreed at B = 64 and agreed at B = 48, so a red buil
 
 The chart's final ChartOK glue theorem is stripped (it needs the ladder statement System, not yet
 written). The glue has no `decide`; it is cheap and can be added once the System exists.
+
+## N22 / N23 box files (second PC job, 2026-12-23)
+
+The 8 box-domain files N22 m6-9 and N23 m5-8 carry fields beyond the base form (N22 m6-8: squares,
+upper_cos; N22 m9: discount, upper_cos; N23: mass, spread, squares, upper_cos). These change only the
+pair rows: `check_triple_rows.py DEP` shows that, for every one of the 8, the triple rows of the base
+checker on the base fields equal the triple rows of the deposit's own checker for that kind
+(`two_class/products.py` for N22, `fixed_steps/lower23.py` for N23), with N21 m8 as the control (equal on
+pairs too; the N22/N23 pairs differ, as they must). So `driver_ladder.py` reads such a file's base
+fields (`gen_data.py --triples-only`; the module says so in its docstring) and the triple charts are the
+same FastFEx charts as N21. The pair rows of these files need `FormDataM` (atlas-lean #1030), not done here.
+
+Domain: the files' cosine ceilings `upper_cos` are not used; Lean's `tripleD` with the linear cap
+contains the true domain, so this is sound, and the measured vertex chart closes anyway.
+
+Box cap: `LADDER_MAXBOX` (default 20000) caps the tree search for B > 32. N22 m6 t000_c00 (vertex chart)
+fails at 20000 for every B and closes at 200000 (37,603 boxes, B = 48); its build then needs more than
+13 GB. A FAILed gen is retried when the cap is raised.
+
+Not in scope: the 5 cut-domain files N22 m3-5, N23 m3-4 (mark caps sum past 1 on some triple; cut
+engine), and N22 m5's marked-root block (`augdeg`, `extra`, lem:root(b)), which #1030 does not cover.

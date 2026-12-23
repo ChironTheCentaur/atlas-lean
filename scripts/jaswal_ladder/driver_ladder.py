@@ -40,6 +40,7 @@ RUN = '%s/%s' % (RUNS, NAME)
 os.makedirs(RUN, exist_ok=True); os.makedirs(CDIR, exist_ok=True)
 STATE = RUN + '/state.jsonl'
 BS = (32, 48, 64)
+MAXB = E.get('LADDER_MAXBOX', '20000')   # box cap of the tree search for B > 32
 
 
 def sha(p):
@@ -47,6 +48,14 @@ def sha(p):
 
 
 DSHA = sha('%s/certificates/%s' % (DEP, REL))
+# Files with fields beyond the base form whose extras change only the pair rows (N22 m6-9: squares,
+# upper_cos, discount; N23 m5-8: also mass, spread) get triples-only Data (gen_data.py --triples-only;
+# check_triple_rows.py shows their triple rows are the base form's). Any other extra field is refused.
+BASE = {'b', 'deg', 'edge', 'flow', 'h', 'marg', 'mean', 'n', 'pair', 'root', 'units', 'upper', 'w'}
+PAIRONLY = {'squares', 'upper_cos', 'discount', 'mass', 'spread'}
+_keys = set(json.load(open('%s/certificates/%s' % (DEP, REL))))
+assert BASE <= _keys and _keys <= BASE | PAIRONLY, 'fields %s: not base form + pair-only extras' % sorted(_keys - BASE)
+PREPX = ['--triples-only'] if _keys - BASE else []
 GSHA = sha(GEN + '/gen_chart_fex.py')
 
 
@@ -106,7 +115,7 @@ def gen(t, F, J, cid, plant='', B=32):
            '--data-ns', 'D4Packing.CasePairs.Ladder.' + NAME, '--open', 'D4Packing.CasePairs.Ladder',
            '--sys', 'SYS_NONE', '--deposit', REL, '--sha', DSHA, '--t', tt, '--F', F, '--J', J, '--cid', cid,
            '--out', out, '--ns', 'D4Packing.CasePairs.Ladder.%s.%s_%s%s' % (NAME, T, cid, suf),
-           '--stats', stats, '--mode', 'auto', '--B', str(B), '--max-boxes', '4000' if B == 32 else '20000',
+           '--stats', stats, '--mode', 'auto', '--B', str(B), '--max-boxes', '4000' if B == 32 else MAXB,
            '--probe-cache', '%s/probe_%s_%s' % (RUN, t, cid)] + (['--plant', plant] if plant else [])
     s = time.time()
     r = subprocess.run(cmd, capture_output=True, text=True, cwd=RUN)
@@ -137,7 +146,7 @@ st = state()
 # piece 0: prep
 tab = '%s/%sTab.lean' % (LDIR, NAME)
 if not [r for r in st.get(('prep', NAME), []) if r.get('ok') and r.get('dsha') == DSHA and r.get('tab_sha') == sha(tab)]:
-    rc, wall, peak, out = measured(['bash', KIT + '/prep_file.sh', N, m], KIT)
+    rc, wall, peak, out = measured(['bash', KIT + '/prep_file.sh', N, m] + PREPX, KIT)
     log(step='prep', cid=NAME, ok=rc == 0, dsha=DSHA, tab_sha=sha(tab), wall=wall, peakMB=peak, out=out[-300:])
     if rc: sys.exit('prep failed')
 
@@ -162,7 +171,9 @@ for t in TYPES.split(','):
         if LIMIT is not None and nb >= LIMIT:
             break
         # B ladder 32 -> 48 -> 64: a B is skipped once its gen FAILed or its build was red (recorded in state)
-        tried = {r.get('B') for r in st.get(('gen', key), []) if r.get('status') != 'OK'} | \
+        # a FAILed gen counts only at the same box cap (LADDER_MAXBOX raised -> the B is tried again)
+        tried = {r.get('B') for r in st.get(('gen', key), []) if r.get('status') != 'OK'
+                 and (r.get('B') == 32 or r.get('maxbox', '20000') == MAXB)} | \
                 {r.get('B') for r in st.get(('build', key), []) if not r.get('ok')}
         pend = [r for r in st.get(('gen', key), []) if r.get('sha') and r.get('sha') == sha(path)]
         for B in BS:
@@ -171,7 +182,7 @@ for t in TYPES.split(','):
                 info = dict(status='OK')                       # generated before a restart, not yet built
             else:
                 path, info = gen(t, F, J, cid, B=B)
-                log(step='gen', cid=key, B=B, gsha=GSHA[:16], status=info.get('status'), wall=info['wall'], mode=info.get('mode'),
+                log(step='gen', cid=key, B=B, maxbox=MAXB, gsha=GSHA[:16], status=info.get('status'), wall=info['wall'], mode=info.get('mode'),
                     shape=info.get('shape'), tree=info.get('tree'), sha=sha(path) if info.get('status') == 'OK' else None,
                     err=info.get('err'))
             if info.get('status') != 'OK': continue

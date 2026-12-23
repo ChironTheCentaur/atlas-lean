@@ -1,10 +1,10 @@
 #!/bin/bash
-# prep_file.sh N m : Data + FastTab modules for deposit file ladders/N<N>/m<m>.json (one piece, ~3 min)
+# prep_file.sh N m [--triples-only] : Data + FastTab modules for deposit file ladders/N<N>/m<m>.json (one piece, ~3 min)
 set -e; . $(dirname $0)/env.sh
 N=$1; m=$2; NAME=F${N}_$m
 mkdir -p $LDIR/Data $RUNS/$NAME
 python3 -I $KIT/gen_data.py $DEP/checker/marked $DEP/certificates/ladders/N$N/m$m.json $KIT/sideconds_lad.json $N $m \
-  $LDIR/Data/$NAME.lean $NAME
+  $LDIR/Data/$NAME.lean $NAME $3
 sed -i "s/^namespace D4Packing.CasePairs.Ordinary.$NAME\$/namespace D4Packing.CasePairs.Ladder.$NAME/; s/^end D4Packing.CasePairs.Ordinary.$NAME\$/end D4Packing.CasePairs.Ladder.$NAME/" $LDIR/Data/$NAME.lean
 grep -q "^open D4Packing.CasePairs.Ordinary\$" $LDIR/Data/$NAME.lean || \
   sed -i "s/^namespace D4Packing.CasePairs.Ladder.$NAME\$/namespace D4Packing.CasePairs.Ladder.$NAME\n\nopen D4Packing.CasePairs.Ordinary/" $LDIR/Data/$NAME.lean
