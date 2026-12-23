@@ -516,4 +516,170 @@ theorem tsum_avg_const_mul_ne_top (c : ℝ≥0∞) (hc : c ≠ ⊤) {A : ℕ →
 
 end AvgSum
 
+section Discharge
+
+/-- **The gradient term of Haberman (22)**: Lemma 4.2 summed with Lemma 5.1 over the dyadic
+blocks, for a fixed `g ∈ L³` of bounded support. It is named here and proved in the Lemma 4.2
+thread (`habGradPart`, `HabermanLemma51HabT3D.lean`). -/
+def HabGradPart : Prop :=
+  ∃ K : ℝ≥0∞, K ≠ ⊤ ∧ ∀ (F : HabFrame) {g : R3 → R3}, Measurable g →
+    eLpNorm g 3 volume ≠ ⊤ → ∀ {R : ℝ}, (∀ x, R < ‖x‖ → g x = 0) →
+    ∃ A : ℕ → ℝ → Rot → ℝ≥0∞, (∀ k, Measurable (Function.uncurry (A k))) ∧
+      (∀ (k : ℕ) (τ : ℝ), τ ∈ Icc ((2 : ℝ) ^ k) (2 * 2 ^ k) → ∀ (U : Rot) (u v : 𝓢(R3, ℂ)),
+        ‖∫ x, fderiv ℝ (fun y => u y * v y) x (g x)‖ₑ ^ 2 ≤
+          (A k τ U + K * eLpNorm g 3 volume ^ 2) *
+            (habX τ (F.map (rotU U)) (1 / 2) u * habX τ (F.map (rotU U)).neg (1 / 2) v)) ∧
+      ∑' k : ℕ, ((k : ℝ≥0∞) + 1)⁻¹ * ((ENNReal.ofReal (2 ^ k))⁻¹ *
+        ∫⁻ τ in Icc ((2 : ℝ) ^ k) (2 * 2 ^ k), ∫⁻ U, A k τ U ^ (3 / 2 : ℝ) ∂rotRho) ≠ ⊤
+
+theorem exists_small_radius {L η : ℝ≥0∞} (hL : L ≠ ⊤) (hη : 0 < η) :
+    ∃ r : ℝ, 0 < r ∧ r ≤ 1 ∧ ENNReal.ofReal r ^ 2 * L < η := by
+  have h0 : Tendsto (fun r : ℝ => ENNReal.ofReal r) (𝓝[>] 0) (𝓝 0) := by
+    have : Tendsto (fun r : ℝ => ENNReal.ofReal r) (𝓝[>] 0) (𝓝 (ENNReal.ofReal 0)) :=
+      (ENNReal.continuous_ofReal.tendsto 0).mono_left nhdsWithin_le_nhds
+    simpa using this
+  have ht : Tendsto (fun r : ℝ => ENNReal.ofReal r ^ 2 * L) (𝓝[>] 0) (𝓝 0) := by
+    have := ENNReal.Tendsto.mul_const (ENNReal.Tendsto.pow (n := 2) h0) (Or.inr hL)
+    simpa using this
+  have e1 := (tendsto_order.1 ht).2 η hη
+  have e2 : ∀ᶠ r in 𝓝[>] (0 : ℝ), 0 < r := self_mem_nhdsWithin
+  have e3 : ∀ᶠ r in 𝓝[>] (0 : ℝ), r ≤ 1 :=
+    nhdsWithin_le_nhds (Iic_mem_nhds (by norm_num : (0 : ℝ) < 1))
+  obtain ⟨r, h1, h2, h3⟩ := (e2.and (e3.and e1)).exists
+  exact ⟨r, h1, h2, h3⟩
+
+theorem tendsto_inv_two_pow_sq :
+    Tendsto (fun k : ℕ => (ENNReal.ofReal (2 ^ k))⁻¹ ^ 2) atTop (𝓝 0) := by
+  have h1 : Tendsto (fun k : ℕ => ENNReal.ofReal (2 ^ k)) atTop (𝓝 ⊤) :=
+    ENNReal.tendsto_ofReal_atTop.comp (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)
+  have h2 : Tendsto (fun k : ℕ => (ENNReal.ofReal (2 ^ k))⁻¹) atTop (𝓝 0) :=
+    ENNReal.inv_top ▸ tendsto_inv_iff.2 h1
+  simpa using ENNReal.Tendsto.pow (n := 2) h2
+
+/-- **Both multiplier ratios of one potential** (frames `UF` and `(UF)ᶜ`), from `HabGradPart`:
+for each `η > 0` a constant part that is eventually `≤ η` plus a rotation part with finite
+weighted `L^{3/2}` averages. -/
+theorem habMulPair_eps (hGP : HabGradPart) {a : R3 → R3} (hm : Measurable a) (ha : MemLp a 3)
+    {R : ℝ} (hR : ∀ x, R < ‖x‖ → a x = 0) (F : HabFrame) {η : ℝ≥0∞} (hη : 0 < η) :
+    ∃ (C : ℕ → ℝ≥0∞) (A : ℕ → ℝ → Rot → ℝ≥0∞), (∀ k, Measurable (Function.uncurry (A k))) ∧
+      (∀ (k : ℕ) (τ : ℝ), τ ∈ Icc ((2 : ℝ) ^ k) (2 * 2 ^ k) → ∀ U,
+        habMulRatio τ (F.map (rotU U)) a + habMulRatio τ (F.map (rotU U)).neg a ≤
+          C k + A k τ U) ∧
+      (∀ᶠ k in atTop, C k ≤ η) ∧
+      ∑' k : ℕ, ((k : ℝ≥0∞) + 1)⁻¹ * habAvgK k (fun τ U => A k τ U ^ (3 / 2 : ℝ)) ≠ ⊤ := by
+  obtain ⟨K, hK, hG⟩ := hGP
+  obtain ⟨C6, hC6t, hC6⟩ := habLemma33_13
+  have ha1 : Integrable a :=
+    memLp_one_iff_integrable.1 (memLp_of_memLp_three_of_support ha hR (by norm_num))
+  have ha2 : MemLp a 2 := memLp_of_memLp_three_of_support ha hR (by norm_num)
+  set S := eLpNorm a 3 volume
+  have hSt : S ≠ ⊤ := ha.eLpNorm_ne_top
+  set L : ℝ≥0∞ := 8 * ((2 * S + 1) ^ 2 * (C6 * C6) ^ 2 + K)
+  have hLt : L ≠ ⊤ := by
+    refine ENNReal.mul_ne_top (by norm_num) (ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top
+      (ENNReal.pow_ne_top (ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top (by norm_num) hSt,
+        by norm_num⟩)) (ENNReal.pow_ne_top (ENNReal.mul_ne_top hC6t hC6t)), hK⟩)
+  obtain ⟨r, hr0, hr1, hrη⟩ := exists_small_radius hLt hη
+  obtain ⟨a', hs, hc, hg3, -⟩ := exists_habApprox ha hR hr0
+  set g : R3 → R3 := a - a' with hg_def
+  obtain ⟨R', -, hR'⟩ := hc.exists_pos_le_norm
+  have hgm : Measurable g := hm.sub hs.continuous.measurable
+  have hgt : eLpNorm g 3 volume ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hg3
+  have hgR : ∀ x, max R R' < ‖x‖ → g x = 0 := by
+    intro x hx
+    have h1 := hR x (lt_of_le_of_lt (le_max_left _ _) hx)
+    have h2 := hR' x (le_of_lt (lt_of_le_of_lt (le_max_right _ _) hx))
+    simp [g, h1, h2]
+  obtain ⟨A1, hA1m, hA1, hA1s⟩ := hG F hgm hgt hgR
+  obtain ⟨A2, hA2m, hA2, hA2s⟩ := hG F.neg hgm hgt hgR
+  have hq : Continuous fun x => ((‖a' x‖ ^ 2 : ℝ) : ℂ) :=
+    Complex.continuous_ofReal.comp (hs.continuous.norm.pow 2)
+  have hqc : HasCompactSupport fun x => ((‖a' x‖ ^ 2 : ℝ) : ℂ) :=
+    hc.comp_left (g := fun y : R3 => ((‖y‖ ^ 2 : ℝ) : ℂ)) (by simp)
+  obtain ⟨Bq, hBq⟩ := hq.bounded_above_of_compact_support hqc
+  obtain ⟨Bd, hBd⟩ := (continuous_habDiv hs).bounded_above_of_compact_support
+    (hasCompactSupport_habDiv hc)
+  set T := (eLpNorm g 3 volume * eLpNorm (fun x => ‖a x‖ + ‖a' x‖) 3 volume * (C6 * C6)) ^ 2
+  set c0 : ℝ≥0∞ := 8 * (T + K * eLpNorm g 3 volume ^ 2)
+  set D : ℕ → ℝ≥0∞ := fun k => 8 * ((ENNReal.ofReal Bq ^ 2 + ENNReal.ofReal Bd ^ 2) *
+    (ENNReal.ofReal (2 ^ k))⁻¹ ^ 2)
+  have hAm : ∀ k, Measurable (Function.uncurry fun τ U => 4 * (A1 k τ U + A2 k τ U)) :=
+    fun k => measurable_const.mul ((hA1m k).add (hA2m k))
+  refine ⟨fun k => D k + c0, fun k τ U => 4 * (A1 k τ U + A2 k τ U), hAm,
+    fun k τ hτ U => ?_, ?_, ?_⟩
+  · have hτ0 : 0 < τ := lt_of_lt_of_le (by positivity) hτ.1
+    have hinv : (ENNReal.ofReal τ)⁻¹ ^ 2 ≤ (ENNReal.ofReal (2 ^ k))⁻¹ ^ 2 := by
+      gcongr
+      exact hτ.1
+    have r1 := habMulRatio_le hτ0 (F.map (rotU U)) ha1 ha2 hs hc hBq hBd
+      (fun G' u => hC6 hτ0 G' u) (fun u v => hA1 k τ hτ U u v)
+    have r2 := habMulRatio_le hτ0 (F.neg.map (rotU U)) ha1 ha2 hs hc hBq hBd
+      (fun G' u => hC6 hτ0 G' u) (fun u v => hA2 k τ hτ U u v)
+    rw [HabFrame.map_neg_eq]
+    calc habMulRatio τ (F.map (rotU U)) a + habMulRatio τ (F.neg.map (rotU U)) a
+        ≤ 4 * (ENNReal.ofReal Bq ^ 2 * (ENNReal.ofReal (2 ^ k))⁻¹ ^ 2 + T +
+              ENNReal.ofReal Bd ^ 2 * (ENNReal.ofReal (2 ^ k))⁻¹ ^ 2 +
+              (A1 k τ U + K * eLpNorm g 3 volume ^ 2)) +
+            4 * (ENNReal.ofReal Bq ^ 2 * (ENNReal.ofReal (2 ^ k))⁻¹ ^ 2 + T +
+              ENNReal.ofReal Bd ^ 2 * (ENNReal.ofReal (2 ^ k))⁻¹ ^ 2 +
+              (A2 k τ U + K * eLpNorm g 3 volume ^ 2)) := by
+          refine add_le_add (r1.trans ?_) (r2.trans ?_) <;> gcongr
+      _ = D k + c0 + 4 * (A1 k τ U + A2 k τ U) := by simp only [D, c0]; ring
+  · have hc0 : c0 < η := by
+      have hs3 : eLpNorm (fun x => ‖a x‖ + ‖a' x‖) 3 volume ≤ 2 * S + 1 := by
+        refine (eLpNorm_norm_add_norm_le ha.aestronglyMeasurable
+          hs.continuous.aestronglyMeasurable).trans ?_
+        gcongr
+        exact hg3.trans (by simpa using hr1)
+      calc c0 ≤ 8 * ((ENNReal.ofReal r * (2 * S + 1) * (C6 * C6)) ^ 2 +
+            K * ENNReal.ofReal r ^ 2) := by
+            simp only [c0, T]
+            gcongr
+        _ = ENNReal.ofReal r ^ 2 * L := by simp only [L]; ring
+        _ < η := hrη
+    have hDt : Tendsto D atTop (𝓝 0) := by
+      have := ENNReal.Tendsto.const_mul (a := 8 * (ENNReal.ofReal Bq ^ 2 + ENNReal.ofReal Bd ^ 2))
+        tendsto_inv_two_pow_sq (Or.inr (by finiteness))
+      simp only [mul_zero] at this
+      refine this.congr fun k => ?_
+      simp only [D]; ring
+    have := (hDt.add (tendsto_const_nhds (x := c0)))
+    rw [zero_add] at this
+    exact ((tendsto_order.1 this).2 η hc0).mono fun k hk => hk.le
+  · exact tsum_avg_const_mul_ne_top 4 (by norm_num) (A := fun k τ U => A1 k τ U + A2 k τ U)
+      (fun k => (hA1m k).add (hA2m k)) (tsum_avg_add_ne_top hA1m hA2m hA1s hA2s)
+
+/-- **Haberman's Theorem 5.3 (`η`-form) from the gradient term**, for measurable `L³` potentials
+of bounded support. -/
+theorem habThm53Eps_of_gradPart (hGP : HabGradPart) {a₁ a₂ : R3 → R3} (hm₁ : Measurable a₁)
+    (hm₂ : Measurable a₂) (ha₁ : MemLp a₁ 3) (ha₂ : MemLp a₂ 3) {R : ℝ}
+    (hR₁ : ∀ x, R < ‖x‖ → a₁ x = 0) (hR₂ : ∀ x, R < ‖x‖ → a₂ x = 0) : HabThm53Eps a₁ a₂ := by
+  intro F η hη
+  obtain ⟨P, hPm, -, hP, hPt⟩ := habPotSum_dyadic ha₁ ha₂ hR₁ hR₂ F
+  have hη2 : 0 < η / 2 := ENNReal.half_pos hη.ne'
+  obtain ⟨C1, A1, hA1m, hA1, hC1, hA1s⟩ := habMulPair_eps hGP hm₁ ha₁ hR₁ F hη2
+  obtain ⟨C2, A2, hA2m, hA2, hC2, hA2s⟩ := habMulPair_eps hGP hm₂ ha₂ hR₂ F hη2
+  refine ⟨P, fun k => C1 k + C2 k, fun k τ U => A1 k τ U + A2 k τ U, 3 / 2, by norm_num, hPm,
+    fun k => (hA1m k).add (hA2m k), fun k τ hτ U => ?_, hPt, ?_,
+    tsum_avg_add_ne_top hA1m hA2m hA1s hA2s⟩
+  · rw [habRatioSum_eq]
+    unfold habMulRatioSum
+    calc habPotRatioSum τ (F.map (rotU U)) a₁ a₂ +
+          (habMulRatio τ (F.map (rotU U)) a₁ + habMulRatio τ (F.map (rotU U)).neg a₁ +
+            (habMulRatio τ (F.map (rotU U)) a₂ + habMulRatio τ (F.map (rotU U)).neg a₂))
+        ≤ P τ U + ((C1 k + A1 k τ U) + (C2 k + A2 k τ U)) :=
+          add_le_add (hP k τ hτ U) (add_le_add (hA1 k τ hτ U) (hA2 k τ hτ U))
+      _ = _ := by ring
+  · filter_upwards [hC1, hC2] with k h1 h2
+    exact (add_le_add h1 h2).trans_eq (ENNReal.add_halves η)
+
+/-- **`HabermanGoodFrames` from the gradient term.** -/
+theorem habermanGoodFrames_of_gradPart (hGP : HabGradPart) {a₁ a₂ : R3 → R3}
+    (hm₁ : Measurable a₁) (hm₂ : Measurable a₂) (ha₁ : MemLp a₁ 3) (ha₂ : MemLp a₂ 3) {R : ℝ}
+    (hR₁ : ∀ x, R < ‖x‖ → a₁ x = 0) (hR₂ : ∀ x, R < ‖x‖ → a₂ x = 0) :
+    HabermanGoodFrames a₁ a₂ :=
+  habermanGoodFrames_of_thm53Eps (habThm53Eps_of_gradPart hGP hm₁ hm₂ ha₁ ha₂ hR₁ hR₂)
+
+end Discharge
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
