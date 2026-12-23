@@ -72,3 +72,35 @@ info: 'MathlibExt.Analysis.Scattering.CaroRogersLatticeSampling3D.lintegral_crXW
 -/
 #guard_msgs in
 #print axioms lintegral_crXWeight_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersLatticeSampling3D.fourier_eq_integral_of_eq_mul' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms fourier_eq_integral_of_eq_mul
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersLatticeSampling3D.lintegral_conv_weight_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms lintegral_conv_weight_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersLatticeSampling3D.tsum_crXWeight_sampling_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms tsum_crXWeight_sampling_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersLatticeSampling3D.crX_half_mul_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms crX_half_mul_le

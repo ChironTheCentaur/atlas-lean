@@ -48,35 +48,35 @@ local notation "R3" => EuclideanSpace ℝ (Fin 3)
 
 /-! ## 1. The reproducing identity `û = û ⋆ ψ̂` -/
 
-/-- **Reproducing identity.** If `ψ u = u` then `û(p) = ∫ û(η) ψ̂(p - η) dη`. -/
-theorem fourier_eq_integral_fourier_mul_of_mul_eq (ψ u : 𝓢(R3, ℂ))
-    (hψu : ∀ x, ψ x * u x = u x) (p : R3) :
-    𝓕 u p = ∫ η, 𝓕 u η * 𝓕 ψ (p - η) := by
+/-- **Fourier transform of a product.** If `w = ψ v` pointwise then
+`ŵ(p) = ∫ v̂(η) ψ̂(p - η) dη`. -/
+theorem fourier_eq_integral_of_eq_mul (ψ v w : 𝓢(R3, ℂ)) (hw : ∀ x, w x = ψ x * v x) (p : R3) :
+    𝓕 w p = ∫ η, 𝓕 v η * 𝓕 ψ (p - η) := by
   have key : ∀ a b : ℝ, ((𝐞 (a + b) : Circle) : ℂ) = 𝐞 a * 𝐞 b := fun a b => by
     rw [AddChar.map_add_eq_mul, Circle.coe_mul]
-  have hinv : ∀ x, u x = ∫ η, (𝐞 ⟪η, x⟫ : ℂ) * 𝓕 u η := fun x => by
-    have := congrFun (u.continuous.fourierInv_fourier_eq u.integrable (𝓕 u).integrable) x
+  have hinv : ∀ x, v x = ∫ η, (𝐞 ⟪η, x⟫ : ℂ) * 𝓕 v η := fun x => by
+    have := congrFun (v.continuous.fourierInv_fourier_eq v.integrable (𝓕 v).integrable) x
     rw [← this, Real.fourierInv_eq]
     simp only [Circle.smul_def, smul_eq_mul, SchwartzMap.fourier_coe]
   have hF : Integrable (Function.uncurry fun (x η : R3) =>
-      (𝐞 (-⟪x, p⟫) : ℂ) * ψ x * ((𝐞 ⟪η, x⟫ : ℂ) * 𝓕 u η)) (volume.prod volume) := by
-    have hprod : Integrable (fun z : R3 × R3 => ψ z.1 * 𝓕 u z.2) (volume.prod volume) :=
-      ψ.integrable.mul_prod (𝓕 u).integrable
+      (𝐞 (-⟪x, p⟫) : ℂ) * ψ x * ((𝐞 ⟪η, x⟫ : ℂ) * 𝓕 v η)) (volume.prod volume) := by
+    have hprod : Integrable (fun z : R3 × R3 => ψ z.1 * 𝓕 v z.2) (volume.prod volume) :=
+      ψ.integrable.mul_prod (𝓕 v).integrable
     refine hprod.norm.mono' ?_ (Filter.Eventually.of_forall fun z => ?_)
     · refine Continuous.aestronglyMeasurable ?_
       fun_prop
     · simp [Function.uncurry]
-  calc 𝓕 u p = ∫ x, (𝐞 (-⟪x, p⟫) : ℂ) * u x := by
+  calc 𝓕 w p = ∫ x, (𝐞 (-⟪x, p⟫) : ℂ) * w x := by
         rw [SchwartzMap.fourier_coe, Real.fourier_eq]
         simp only [Circle.smul_def, smul_eq_mul]
-    _ = ∫ x, (𝐞 (-⟪x, p⟫) : ℂ) * ψ x * u x := by simp_rw [mul_assoc, hψu]
-    _ = ∫ x, ∫ η, (𝐞 (-⟪x, p⟫) : ℂ) * ψ x * ((𝐞 ⟪η, x⟫ : ℂ) * 𝓕 u η) := by
+    _ = ∫ x, (𝐞 (-⟪x, p⟫) : ℂ) * ψ x * v x := by simp_rw [mul_assoc, hw]
+    _ = ∫ x, ∫ η, (𝐞 (-⟪x, p⟫) : ℂ) * ψ x * ((𝐞 ⟪η, x⟫ : ℂ) * 𝓕 v η) := by
         refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
         simp only
         rw [hinv x, ← integral_const_mul]
-    _ = ∫ η, ∫ x, (𝐞 (-⟪x, p⟫) : ℂ) * ψ x * ((𝐞 ⟪η, x⟫ : ℂ) * 𝓕 u η) :=
+    _ = ∫ η, ∫ x, (𝐞 (-⟪x, p⟫) : ℂ) * ψ x * ((𝐞 ⟪η, x⟫ : ℂ) * 𝓕 v η) :=
         integral_integral_swap hF
-    _ = ∫ η, 𝓕 u η * 𝓕 ψ (p - η) := by
+    _ = ∫ η, 𝓕 v η * 𝓕 ψ (p - η) := by
         refine integral_congr_ae (Filter.Eventually.of_forall fun η => ?_)
         simp only
         rw [SchwartzMap.fourier_coe ψ, Real.fourier_eq (ψ : R3 → ℂ) (p - η),
@@ -87,6 +87,12 @@ theorem fourier_eq_integral_fourier_mul_of_mul_eq (ψ u : 𝓢(R3, ℂ))
           rw [inner_sub_right, real_inner_comm η x]; ring
         rw [h, key]
         ring
+
+/-- **Reproducing identity.** If `ψ u = u` then `û(p) = ∫ û(η) ψ̂(p - η) dη`. -/
+theorem fourier_eq_integral_fourier_mul_of_mul_eq (ψ u : 𝓢(R3, ℂ))
+    (hψu : ∀ x, ψ x * u x = u x) (p : R3) :
+    𝓕 u p = ∫ η, 𝓕 u η * 𝓕 ψ (p - η) :=
+  fourier_eq_integral_of_eq_mul ψ u u (fun x => (hψu x).symm) p
 
 /-! ## 2. Weighted Cauchy–Schwarz in `ℝ≥0∞` -/
 
@@ -171,6 +177,87 @@ theorem summable_tsum_crKerG_le (K : 𝓢(R3, ℂ)) (b : OrthonormalBasis (Fin 3
 
 /-! ## 4. The sampling estimate -/
 
+/-- **Pointwise weighted bound.** If `F p = ∫ H η K(p - η) dη` and `W` is moderate, then
+`W(p)|F(p)|² ≤ A ∫|K| · ∫ W(η)|H(η)|² G(p - η) dη` with `G = |K|(1 + ‖·‖)²`. -/
+theorem ofReal_weight_mul_sq_le (K : 𝓢(R3, ℂ)) {F H : R3 → ℂ} (hH : Continuous H) {p : R3}
+    (hrep : F p = ∫ η, H η * K (p - η)) {W : R3 → ℝ} (hW : Continuous W)
+    (hWpos : ∀ η, 0 < W η) {A : ℝ} (hA : 0 ≤ A)
+    (hmod : ∀ p η, W p ≤ A * (1 + ‖p - η‖) ^ 2 * W η) :
+    ENNReal.ofReal (W p * ‖F p‖ ^ 2) ≤ ENNReal.ofReal (A * ∫ z, ‖K z‖) *
+      ∫⁻ η, ENNReal.ofReal (W η * ‖H η‖ ^ 2) * ENNReal.ofReal (crKerG K (p - η)) := by
+  set BK : ℝ := ∫ z, ‖K z‖
+  set a : R3 → ℝ≥0∞ := fun η => ENNReal.ofReal ‖H η‖
+  set bb : R3 → ℝ≥0∞ := fun η => ENNReal.ofReal ‖K (p - η)‖
+  set c : R3 → ℝ≥0∞ := fun η => ENNReal.ofReal (W η * (1 + ‖p - η‖) ^ 2)
+  have hc0 : ∀ η, c η ≠ 0 := fun η => by
+    simp only [c, ne_eq, ENNReal.ofReal_eq_zero, not_le]
+    exact mul_pos (hWpos η) (by positivity)
+  have hcT : ∀ η, c η ≠ ∞ := fun η => ENNReal.ofReal_ne_top
+  have ham : AEMeasurable a := (hH.norm.measurable.ennreal_ofReal).aemeasurable
+  have hbm : AEMeasurable bb :=
+    ((K.continuous.comp (continuous_const.sub continuous_id)).norm.measurable.ennreal_ofReal
+      ).aemeasurable
+  have hcm : AEMeasurable c := by
+    refine (Measurable.ennreal_ofReal ?_).aemeasurable
+    exact (hW.mul ((continuous_const.add
+      (continuous_const.sub continuous_id).norm).pow 2)).measurable
+  -- `|F p| ≤ ∫ |F| |K(p - ·)|`
+  have h1 : ENNReal.ofReal ‖F p‖ ≤ ∫⁻ η, a η * bb η := by
+    rw [hrep, ofReal_norm]
+    refine (eNorm_integral_le_lintegral_eNorm _).trans (le_of_eq ?_)
+    refine lintegral_congr fun η => ?_
+    simp only [a, bb, ← ofReal_norm, norm_mul]
+    rw [ENNReal.ofReal_mul (norm_nonneg _)]
+  have hCS := lintegral_mul_sq_le volume ham hbm hcm hc0 hcT
+  -- the second Cauchy–Schwarz factor, weighted by `W p`, is at most `A ∫ |K|`
+  have h2 : ENNReal.ofReal (W p) * ∫⁻ η, bb η * (c η)⁻¹ ≤ ENNReal.ofReal (A * BK) := by
+    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    have hle : ∀ η, ENNReal.ofReal (W p) * (bb η * (c η)⁻¹) ≤
+        ENNReal.ofReal A * ENNReal.ofReal ‖K (p - η)‖ := fun η => by
+      have hcpos : 0 < W η * (1 + ‖p - η‖) ^ 2 := mul_pos (hWpos η) (by positivity)
+      have hratio : W p / (W η * (1 + ‖p - η‖) ^ 2) ≤ A := by
+        rw [div_le_iff₀ hcpos]; linarith [hmod p η]
+      calc ENNReal.ofReal (W p) * (bb η * (c η)⁻¹)
+          = ENNReal.ofReal (W p / (W η * (1 + ‖p - η‖) ^ 2)) * bb η := by
+            simp only [c]
+            rw [ENNReal.ofReal_div_of_pos hcpos, div_eq_mul_inv]
+            ring
+        _ ≤ ENNReal.ofReal A * bb η := by gcongr
+    calc ∫⁻ η, ENNReal.ofReal (W p) * (bb η * (c η)⁻¹)
+        ≤ ∫⁻ η, ENNReal.ofReal A * ENNReal.ofReal ‖K (p - η)‖ := lintegral_mono hle
+      _ = ENNReal.ofReal A * ∫⁻ η, ENNReal.ofReal ‖K (p - η)‖ :=
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+      _ = ENNReal.ofReal A * ENNReal.ofReal BK := by
+          congr 1
+          have hint : Integrable (fun η => ‖K (p - η)‖) :=
+            (K.integrable.comp_sub_left p).norm
+          rw [← ofReal_integral_eq_lintegral_ofReal hint
+            (Filter.Eventually.of_forall fun _ => norm_nonneg _)]
+          congr 1
+          exact integral_sub_left_eq_self (fun z => ‖K z‖) volume p
+      _ = ENNReal.ofReal (A * BK) := (ENNReal.ofReal_mul hA).symm
+  -- the first factor is the claimed integral
+  have h3 : ∫⁻ η, a η ^ 2 * bb η * c η =
+      ∫⁻ η, ENNReal.ofReal (W η * ‖H η‖ ^ 2) * ENNReal.ofReal (crKerG K (p - η)) := by
+    refine lintegral_congr fun η => ?_
+    simp only [a, bb, c, crKerG]
+    have hWη : 0 ≤ W η := (hWpos η).le
+    rw [← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_mul (by positivity),
+      ← ENNReal.ofReal_mul (by positivity),
+      ← ENNReal.ofReal_mul (mul_nonneg hWη (sq_nonneg _))]
+    congr 1
+    ring
+  have hWp : 0 ≤ W p := (hWpos p).le
+  calc ENNReal.ofReal (W p * ‖F p‖ ^ 2)
+      = ENNReal.ofReal (W p) * ENNReal.ofReal ‖F p‖ ^ 2 := by
+        rw [ENNReal.ofReal_mul hWp, ENNReal.ofReal_pow (norm_nonneg _)]
+    _ ≤ ENNReal.ofReal (W p) * (∫⁻ η, a η * bb η) ^ 2 := by gcongr
+    _ ≤ ENNReal.ofReal (W p) *
+          ((∫⁻ η, a η ^ 2 * bb η * c η) * ∫⁻ η, bb η * (c η)⁻¹) := by gcongr
+    _ = (ENNReal.ofReal (W p) * ∫⁻ η, bb η * (c η)⁻¹) * ∫⁻ η, a η ^ 2 * bb η * c η := by ring
+    _ ≤ ENNReal.ofReal (A * BK) * ∫⁻ η, a η ^ 2 * bb η * c η := by gcongr
+    _ = _ := by rw [h3]
+
 /-- **R3, forward sampling (abstract form).** Let `F` be continuous with the reproducing identity
 `F p = ∫ F η K(p - η) dη` for a Schwartz kernel `K`, and let `W > 0` be a continuous weight that is
 moderate: `W p ≤ A (1 + ‖p - η‖)² W η`. Then, over the shifted rotated `2L`-lattice,
@@ -189,82 +276,10 @@ theorem lintegral_sampling_le (K : 𝓢(R3, ℂ)) {F : R3 → ℂ} (hF : Continu
   set BK : ℝ := ∫ z, ‖K z‖
   set CM : ℝ := schwartzDecayConst6 K * crLatM L
   have hBK : 0 ≤ BK := integral_nonneg fun _ => norm_nonneg _
-  -- pointwise bound at a frequency `p`
   have hpt : ∀ p : R3, ENNReal.ofReal (W p * ‖F p‖ ^ 2) ≤
       ENNReal.ofReal (A * BK) *
-        ∫⁻ η, ENNReal.ofReal (W η * ‖F η‖ ^ 2) * ENNReal.ofReal (crKerG K (p - η)) := by
-    intro p
-    set a : R3 → ℝ≥0∞ := fun η => ENNReal.ofReal ‖F η‖
-    set bb : R3 → ℝ≥0∞ := fun η => ENNReal.ofReal ‖K (p - η)‖
-    set c : R3 → ℝ≥0∞ := fun η => ENNReal.ofReal (W η * (1 + ‖p - η‖) ^ 2)
-    have hc0 : ∀ η, c η ≠ 0 := fun η => by
-      simp only [c, ne_eq, ENNReal.ofReal_eq_zero, not_le]
-      exact mul_pos (hWpos η) (by positivity)
-    have hcT : ∀ η, c η ≠ ∞ := fun η => ENNReal.ofReal_ne_top
-    have ham : AEMeasurable a := (hF.norm.measurable.ennreal_ofReal).aemeasurable
-    have hbm : AEMeasurable bb :=
-      ((K.continuous.comp (continuous_const.sub continuous_id)).norm.measurable.ennreal_ofReal
-        ).aemeasurable
-    have hcm : AEMeasurable c := by
-      refine (Measurable.ennreal_ofReal ?_).aemeasurable
-      exact (hW.mul ((continuous_const.add
-        (continuous_const.sub continuous_id).norm).pow 2)).measurable
-    -- `|F p| ≤ ∫ |F| |K(p - ·)|`
-    have h1 : ENNReal.ofReal ‖F p‖ ≤ ∫⁻ η, a η * bb η := by
-      rw [hrep p, ofReal_norm]
-      refine (eNorm_integral_le_lintegral_eNorm _).trans (le_of_eq ?_)
-      refine lintegral_congr fun η => ?_
-      simp only [a, bb, ← ofReal_norm, norm_mul]
-      rw [ENNReal.ofReal_mul (norm_nonneg _)]
-    have hCS := lintegral_mul_sq_le volume ham hbm hcm hc0 hcT
-    -- the second Cauchy–Schwarz factor, weighted by `W p`, is at most `A ∫ |K|`
-    have h2 : ENNReal.ofReal (W p) * ∫⁻ η, bb η * (c η)⁻¹ ≤ ENNReal.ofReal (A * BK) := by
-      rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-      have hle : ∀ η, ENNReal.ofReal (W p) * (bb η * (c η)⁻¹) ≤
-          ENNReal.ofReal A * ENNReal.ofReal ‖K (p - η)‖ := fun η => by
-        have hcpos : 0 < W η * (1 + ‖p - η‖) ^ 2 := mul_pos (hWpos η) (by positivity)
-        have hratio : W p / (W η * (1 + ‖p - η‖) ^ 2) ≤ A := by
-          rw [div_le_iff₀ hcpos]; linarith [hmod p η]
-        calc ENNReal.ofReal (W p) * (bb η * (c η)⁻¹)
-            = ENNReal.ofReal (W p / (W η * (1 + ‖p - η‖) ^ 2)) * bb η := by
-              simp only [c]
-              rw [ENNReal.ofReal_div_of_pos hcpos, div_eq_mul_inv]
-              ring
-          _ ≤ ENNReal.ofReal A * bb η := by gcongr
-      calc ∫⁻ η, ENNReal.ofReal (W p) * (bb η * (c η)⁻¹)
-          ≤ ∫⁻ η, ENNReal.ofReal A * ENNReal.ofReal ‖K (p - η)‖ := lintegral_mono hle
-        _ = ENNReal.ofReal A * ∫⁻ η, ENNReal.ofReal ‖K (p - η)‖ :=
-            lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
-        _ = ENNReal.ofReal A * ENNReal.ofReal BK := by
-            congr 1
-            have hint : Integrable (fun η => ‖K (p - η)‖) :=
-              (K.integrable.comp_sub_left p).norm
-            rw [← ofReal_integral_eq_lintegral_ofReal hint
-              (Filter.Eventually.of_forall fun _ => norm_nonneg _)]
-            congr 1
-            exact integral_sub_left_eq_self (fun z => ‖K z‖) volume p
-        _ = ENNReal.ofReal (A * BK) := (ENNReal.ofReal_mul hA).symm
-    -- the first factor is the claimed integral
-    have h3 : ∫⁻ η, a η ^ 2 * bb η * c η =
-        ∫⁻ η, ENNReal.ofReal (W η * ‖F η‖ ^ 2) * ENNReal.ofReal (crKerG K (p - η)) := by
-      refine lintegral_congr fun η => ?_
-      simp only [a, bb, c, crKerG]
-      have hWη : 0 ≤ W η := (hWpos η).le
-      rw [← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_mul (by positivity),
-        ← ENNReal.ofReal_mul (by positivity),
-        ← ENNReal.ofReal_mul (mul_nonneg hWη (sq_nonneg _))]
-      congr 1
-      ring
-    have hWp : 0 ≤ W p := (hWpos p).le
-    calc ENNReal.ofReal (W p * ‖F p‖ ^ 2)
-        = ENNReal.ofReal (W p) * ENNReal.ofReal ‖F p‖ ^ 2 := by
-          rw [ENNReal.ofReal_mul hWp, ENNReal.ofReal_pow (norm_nonneg _)]
-      _ ≤ ENNReal.ofReal (W p) * (∫⁻ η, a η * bb η) ^ 2 := by gcongr
-      _ ≤ ENNReal.ofReal (W p) *
-            ((∫⁻ η, a η ^ 2 * bb η * c η) * ∫⁻ η, bb η * (c η)⁻¹) := by gcongr
-      _ = (ENNReal.ofReal (W p) * ∫⁻ η, bb η * (c η)⁻¹) * ∫⁻ η, a η ^ 2 * bb η * c η := by ring
-      _ ≤ ENNReal.ofReal (A * BK) * ∫⁻ η, a η ^ 2 * bb η * c η := by gcongr
-      _ = _ := by rw [h3]
+        ∫⁻ η, ENNReal.ofReal (W η * ‖F η‖ ^ 2) * ENNReal.ofReal (crKerG K (p - η)) :=
+    fun p => ofReal_weight_mul_sq_le K hF (hrep p) hW hWpos hA hmod
   -- sum over the lattice (Tonelli) and apply R2
   have hmeas : ∀ n : Fin 3 → ℤ, AEMeasurable (fun η =>
       ENNReal.ofReal (W η * ‖F η‖ ^ 2) * ENNReal.ofReal (crKerG K (crLatPt b L t n - η))) := by
@@ -312,6 +327,55 @@ theorem lintegral_sampling_fourier_le (ψ u : 𝓢(R3, ℂ)) (hψu : ∀ x, ψ x
         ∫⁻ η, ENNReal.ofReal (W η * ‖𝓕 u η‖ ^ 2) :=
   lintegral_sampling_le (𝓕 ψ) (𝓕 u).continuous
     (fourier_eq_integral_fourier_mul_of_mul_eq ψ u hψu) hW hWpos hA hmod b hL t
+
+/-! ## 4b. R4: the weighted `L²` bound for a convolution (cutoff multiplier) -/
+
+theorem integrable_crKerG (K : 𝓢(R3, ℂ)) : Integrable (crKerG K) := by
+  have h0 : Integrable (fun z : R3 => ‖z‖ ^ 0 * ‖K z‖) := K.integrable_pow_mul volume 0
+  have h1 : Integrable (fun z : R3 => ‖z‖ ^ 1 * ‖K z‖) := K.integrable_pow_mul volume 1
+  have h2 : Integrable (fun z : R3 => ‖z‖ ^ 2 * ‖K z‖) := K.integrable_pow_mul volume 2
+  refine ((h0.add (h1.const_mul 2)).add h2).congr (Filter.Eventually.of_forall fun z => ?_)
+  simp only [crKerG, Pi.add_apply]
+  ring
+
+/-- **R4 (abstract form).** If `F p = ∫ H η K(p - η) dη` for all `p` and `W` is moderate, then
+`∫ W |F|² ≤ A · ∫|K| · ∫ G · ∫ W |H|²` with `G = |K| (1 + ‖·‖)²`. -/
+theorem lintegral_conv_weight_le (K : 𝓢(R3, ℂ)) {F H : R3 → ℂ} (hH : Continuous H)
+    (hrep : ∀ p, F p = ∫ η, H η * K (p - η)) {W : R3 → ℝ} (hW : Continuous W)
+    (hWpos : ∀ η, 0 < W η) {A : ℝ} (hA : 0 ≤ A)
+    (hmod : ∀ p η, W p ≤ A * (1 + ‖p - η‖) ^ 2 * W η) :
+    ∫⁻ p, ENNReal.ofReal (W p * ‖F p‖ ^ 2) ≤
+      ENNReal.ofReal (A * (∫ z, ‖K z‖) * ∫ z, crKerG K z) *
+        ∫⁻ η, ENNReal.ofReal (W η * ‖H η‖ ^ 2) := by
+  set BK : ℝ := ∫ z, ‖K z‖
+  set BG : ℝ := ∫ z, crKerG K z
+  have hBK : 0 ≤ BK := integral_nonneg fun _ => norm_nonneg _
+  set f : R3 → ℝ≥0∞ := fun η => ENNReal.ofReal (W η * ‖H η‖ ^ 2)
+  set g : R3 → ℝ≥0∞ := fun z => ENNReal.ofReal (crKerG K z)
+  have hfm : Measurable f := (hW.mul (hH.norm.pow 2)).measurable.ennreal_ofReal
+  have hgm : Measurable g := (continuous_crKerG K).measurable.ennreal_ofReal
+  have hinner : ∀ η, ∫⁻ p, g (p - η) = ENNReal.ofReal BG := fun η => by
+    rw [← ofReal_integral_eq_lintegral_ofReal ((integrable_crKerG K).comp_sub_right η)
+      (Filter.Eventually.of_forall fun _ => crKerG_nonneg K _)]
+    congr 1
+    exact integral_sub_right_eq_self (crKerG K) η
+  have hprod : AEMeasurable (Function.uncurry fun (p η : R3) => f η * g (p - η))
+      (volume.prod volume) := by
+    refine (Measurable.mul (M := ℝ≥0∞) (hfm.comp measurable_snd) ?_).aemeasurable
+    exact hgm.comp (measurable_fst.sub measurable_snd)
+  calc ∫⁻ p, ENNReal.ofReal (W p * ‖F p‖ ^ 2)
+      ≤ ∫⁻ p, ENNReal.ofReal (A * BK) * ∫⁻ η, f η * g (p - η) :=
+        lintegral_mono fun p => ofReal_weight_mul_sq_le K hH (hrep p) hW hWpos hA hmod
+    _ = ENNReal.ofReal (A * BK) * ∫⁻ η, ∫⁻ p, f η * g (p - η) := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_lintegral_swap hprod]
+    _ = ENNReal.ofReal (A * BK) * ∫⁻ η, f η * ENNReal.ofReal BG := by
+        congr 1
+        refine lintegral_congr fun η => ?_
+        rw [lintegral_const_mul' _ _ (by simp [f]), hinner η]
+    _ = ENNReal.ofReal (A * BK * BG) * ∫⁻ η, f η := by
+        rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top,
+          ENNReal.ofReal_mul (mul_nonneg hA hBK)]
+        ring
 
 /-! ## 5. The `X^{1/2}_ζ` norm in Plancherel form -/
 
@@ -384,5 +448,63 @@ theorem lintegral_crXWeight_eq (ζ : Fin 3 → ℂ) {s : ℝ} (hs : 0 < s) (u : 
   simp_rw [crXWeight_mul_norm_sq_eq ζ hs u]
   exact (ofReal_integral_eq_lintegral_ofReal ((h.memLp 2).integrable_norm_pow (by norm_num))
     (Filter.Eventually.of_forall fun _ => by positivity)).symm
+
+/-! ## 6. R3 and R4 for the Caro–Rogers weight `X_ζ` -/
+
+theorem continuous_crZetaSym (ζ : Fin 3 → ℂ) : Continuous (crZetaSym ζ) := by
+  unfold crZetaSym; fun_prop
+
+theorem continuous_crXWeight (ζ : Fin 3 → ℂ) (s : ℝ) : Continuous (crXWeight ζ s) := by
+  unfold crXWeight
+  exact ((Complex.continuous_normSq.comp (continuous_crZetaSym ζ)).add continuous_const).sqrt
+
+theorem crXWeight_pos (ζ : Fin 3 → ℂ) {s : ℝ} (hs : 0 < s) (ξ : R3) : 0 < crXWeight ζ s ξ :=
+  Real.sqrt_pos.2 (by have := Complex.normSq_nonneg (crZetaSym ζ ξ); positivity)
+
+/-- The R3 sampling constant `A · ∫|ψ̂| · C₆(ψ̂) · M(L)`. -/
+def crSampConst (ψ : 𝓢(R3, ℂ)) (A L : ℝ) : ℝ :=
+  A * (∫ z, ‖𝓕 ψ z‖) * (schwartzDecayConst6 (𝓕 ψ) * crLatM L)
+
+/-- The R4 cutoff constant `A · ∫|ψ̂| · ∫ G(ψ̂)`. -/
+def crCutConst (ψ : 𝓢(R3, ℂ)) (A : ℝ) : ℝ :=
+  A * (∫ z, ‖𝓕 ψ z‖) * ∫ z, crKerG (𝓕 ψ) z
+
+/-- **R3 for `X_ζ`.** If `ψ u = u` and `X_ζ` is moderate with constant `A`, then over the shifted
+rotated `2L`-lattice `Σₙ X_ζ(pₙ)|û(pₙ)|² ≤ C · ‖u‖²_{X^{1/2}_ζ}`, `C = crSampConst ψ A L`. -/
+theorem tsum_crXWeight_sampling_le (ψ u : 𝓢(R3, ℂ)) (hψu : ∀ x, ψ x * u x = u x)
+    (ζ : Fin 3 → ℂ) {s : ℝ} (hs : 0 < s) {A : ℝ} (hA : 0 ≤ A)
+    (hmod : ∀ p η, crXWeight ζ s p ≤ A * (1 + ‖p - η‖) ^ 2 * crXWeight ζ s η)
+    (b : OrthonormalBasis (Fin 3) ℝ R3) {L : ℝ} (hL : 0 < L) (t : Fin 3 → ℝ) :
+    ∑' n : Fin 3 → ℤ,
+        ENNReal.ofReal (crXWeight ζ s (crLatPt b L t n) * ‖𝓕 u (crLatPt b L t n)‖ ^ 2) ≤
+      ENNReal.ofReal (crSampConst ψ A L) * ENNReal.ofReal (crX ζ s (1 / 2) u ^ 2) := by
+  rw [← lintegral_crXWeight_eq ζ hs u]
+  exact lintegral_sampling_fourier_le ψ u hψu (continuous_crXWeight ζ s) (crXWeight_pos ζ hs)
+    hA hmod b hL t
+
+/-- **R4, cutoff multiplier for `X^{1/2}_ζ`.** If `w = ψ v` pointwise and `X_ζ` is moderate with
+constant `A`, then `‖w‖_{X^{1/2}_ζ} ≤ √(crCutConst ψ A) · ‖v‖_{X^{1/2}_ζ}`. -/
+theorem crX_half_mul_le (ψ v w : 𝓢(R3, ℂ)) (hw : ∀ x, w x = ψ x * v x)
+    (ζ : Fin 3 → ℂ) {s : ℝ} (hs : 0 < s) {A : ℝ} (hA : 0 ≤ A)
+    (hmod : ∀ p η, crXWeight ζ s p ≤ A * (1 + ‖p - η‖) ^ 2 * crXWeight ζ s η) :
+    crX ζ s (1 / 2) w ≤ Real.sqrt (crCutConst ψ A) * crX ζ s (1 / 2) v := by
+  have h := lintegral_conv_weight_le (𝓕 ψ) (𝓕 v).continuous
+    (fourier_eq_integral_of_eq_mul ψ v w hw) (continuous_crXWeight ζ s) (crXWeight_pos ζ hs)
+    hA hmod
+  have hC : 0 ≤ crCutConst ψ A := by
+    have h1 : 0 ≤ ∫ z, crKerG (𝓕 ψ) z := integral_nonneg fun z => crKerG_nonneg (𝓕 ψ) z
+    have h2 : 0 ≤ ∫ z, ‖𝓕 ψ z‖ := integral_nonneg fun z => norm_nonneg (𝓕 ψ z)
+    exact mul_nonneg (mul_nonneg hA h2) h1
+  rw [lintegral_crXWeight_eq ζ hs w, lintegral_crXWeight_eq ζ hs v,
+    show A * (∫ z, ‖𝓕 ψ z‖) * ∫ z, crKerG (𝓕 ψ) z = crCutConst ψ A from rfl,
+    ← ENNReal.ofReal_mul hC] at h
+  have h2 : crX ζ s (1 / 2) w ^ 2 ≤ crCutConst ψ A * crX ζ s (1 / 2) v ^ 2 :=
+    (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h
+  have hv : 0 ≤ crX ζ s (1 / 2) v := norm_nonneg _
+  have hw0 : 0 ≤ crX ζ s (1 / 2) w := norm_nonneg _
+  calc crX ζ s (1 / 2) w = Real.sqrt (crX ζ s (1 / 2) w ^ 2) := (Real.sqrt_sq hw0).symm
+    _ ≤ Real.sqrt (crCutConst ψ A * crX ζ s (1 / 2) v ^ 2) := Real.sqrt_le_sqrt h2
+    _ = Real.sqrt (crCutConst ψ A) * crX ζ s (1 / 2) v := by
+        rw [Real.sqrt_mul hC, Real.sqrt_sq hv]
 
 end MathlibExt.Analysis.Scattering.CaroRogersLatticeSampling3D
