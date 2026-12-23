@@ -9,6 +9,7 @@ public import MathlibExt.Analysis.Scattering.ConformalSimpleCalibration3D
 public import MathlibExt.Analysis.Scattering.ConformalExpOrigin3D
 public import MathlibExt.Topology.Maps.ProperLocalHomeomorph
 public import Mathlib.Analysis.Convex.Contractible
+public import Mathlib.Analysis.Convex.PathConnected
 
 /-!
 # No Conjugate Points ⇒ the Exponential Map Is a Diffeomorphism (AH66E, rungs E3-E4)
@@ -45,7 +46,7 @@ set_option autoImplicit false
 
 namespace MathlibExt.Analysis.Scattering.ConformalMukhometov3D
 
-open Real Metric Set Filter Topology Function
+open Real Metric Set Filter _root_.Topology Function
 open scoped RealInnerProductSpace
 open MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D
 open MathlibExt.Topology.ProperLocalHomeomorph
@@ -79,7 +80,7 @@ lemma smul_mem_polarDomain {p : Ed d} {U : Set (Ed d)} {v : Ed d}
     r • v ∈ polarDomain hμ hR p U := by
   refine ⟨smul_ne_zero hr.1.ne' hv.1, fun s hs => ?_⟩
   rw [smul_smul]
-  exact hv.2 _ ⟨mul_pos hs.1 hr.1, mul_le_one₀ hs.2 hr.1.le hr.2⟩
+  exact hv.2 _ ⟨mul_pos hs.1 hr.1, by nlinarith [hs.1, hs.2, hr.1, hr.2]⟩
 
 lemma starConvex_expDomain (p : Ed d) (U : Set (Ed d)) :
     StarConvex ℝ 0 (expDomain hμ hR p U) := by
@@ -183,7 +184,7 @@ lemma polarRadius_lt_of_nonTrapping {U : Set (Ed d)} {T : ℝ}
     (hNT : IsNonTrappingOn hμ hR U T) {p : Ed d} (hp : p ∈ U) {v : Ed d}
     (hv : v ∈ polarDomain hμ hR p U) : polarRadius μ p v < T := by
   by_contra hle
-  push_neg at hle
+  push Not at hle
   obtain ⟨t, ht, hout⟩ := hNT p hp (polarDir μ p v) (conformalEnergy_polarDir hv.1)
   have hN := polarRadius_pos (μ := μ) (p := p) hv.1
   have hs : t / polarRadius μ p v ∈ Ioc (0 : ℝ) 1 :=
@@ -248,8 +249,12 @@ lemma exists_hasStrictFDerivAt_expPolar {U : Set (Ed d)} (hconj : NoConjugatePoi
       LinearMap.injective_iff_surjective.2 (by exact hsurj)
     refine ⟨(LinearEquiv.ofBijective (A : Ed d →ₗ[ℝ] Ed d) ⟨hinj, hsurj⟩).toContinuousLinearEquiv,
       ?_⟩
-    have h := (contDiffAt_expPolar hμ hR hv.1).hasStrictFDerivAt le_rfl
-    convert h using 1
+    have hd := contDiffAt_expPolar hμ hR (p := p) hv.1
+    have h := hd.hasStrictFDerivAt (hd.differentiableAt (by norm_num)).hasFDerivAt (by norm_num)
+    have heq : ((LinearEquiv.ofBijective (A : Ed d →ₗ[ℝ] Ed d)
+        ⟨hinj, hsurj⟩).toContinuousLinearEquiv : Ed d →L[ℝ] Ed d) = A := by
+      ext x; rfl
+    rw [heq]; exact h
 
 /-- **`exp_p` is a bijection from `D_p` onto `U`** under no conjugate points, convexity,
 non-trapping and simple connectivity. -/
@@ -258,7 +263,8 @@ theorem bijOn_expPolar_expDomain {U : Set (Ed d)} {T : ℝ} (hUo : IsOpen U)
     (hconv : IsPolarConvexOn hμ hR U) (hNT : IsNonTrappingOn hμ hR U T) {p : Ed d} (hp : p ∈ U)
     (hpR : ‖p‖ ≤ R) : BijOn (expPolar hμ hR p) (expDomain hμ hR p U) U :=
   bijOn_of_hasStrictFDerivAt_of_proper (isOpen_expDomain hμ hR hUo hp hpR)
-    ((starConvex_expDomain hμ hR p U).isPreconnected) ⟨0, mem_insert _ _⟩ hUo hUs
+    ((StarConvex.isPathConnected (starConvex_expDomain hμ hR p U)
+      (mem_insert _ _)).isConnected.isPreconnected) ⟨0, mem_insert _ _⟩ hUo hUs
     (mapsTo_expPolar_expDomain hμ hR hp) (exists_hasStrictFDerivAt_expPolar hμ hR hconj hp hpR)
     (fun _ hKU hK => isCompact_expDomain_inter_preimage hμ hR hconv hNT hp hpR hKU hK)
 
@@ -293,7 +299,8 @@ theorem isSimpleOn_of_noConjugatePoints_of_convex {U : Set (Ed d)} {T : ℝ} (hU
     (hconj : NoConjugatePointsOn hμ hR U) (hconv : IsPolarConvexOn hμ hR U)
     (hNT : IsNonTrappingOn hμ hR U T) : IsSimpleOn hμ hR U := by
   have : ContractibleSpace U := hUc.contractibleSpace hUne
-  exact isSimpleOn_of_noConjugatePoints hμ hR hUo hUb inferInstance hconj hconv hNT
+  exact isSimpleOn_of_noConjugatePoints hμ hR hUo hUb (show SimplyConnectedSpace U from inferInstance)
+    hconj hconv hNT
 
 end ExpDiffeo
 

@@ -82,6 +82,8 @@ lemma fderiv_flowPos_time (p θ : Ed d) (t : ℝ) :
 def bandAt (μ : Ed d → ℝ) (p : Ed d) : Set (Ed d) :=
   {θ | conformalEnergy μ (p, θ) ∈ Ioo (3 / 4 : ℝ) (5 / 4)}
 
+omit hR in
+include hμ in
 lemma isOpen_bandAt (p : Ed d) : IsOpen (bandAt μ p) :=
   isOpen_Ioo.preimage ((contDiff_conformalEnergy hμ).continuous.comp
     (continuous_const.prodMk continuous_id))
@@ -89,8 +91,8 @@ lemma isOpen_bandAt (p : Ed d) : IsOpen (bandAt μ p) :=
 lemma fderiv_flowPos_time_zero {p θ : Ed d} (hp : ‖p‖ ≤ R) (hθ : θ ∈ bandAt μ p) :
     fderiv ℝ (flowPos hμ hR p) (θ, 0) (0, 1) = θ := by
   rw [fderiv_flowPos_time, conformalGeodesicFlow_zero, cutoffField_eq_factor_smul,
-    cutoffFactor_eq_one hR hp (Ioo_subset_Icc_self hθ), one_smul]
-  rfl
+    cutoffFactor_eq_one hR (q := (p, θ)) hp (Ioo_subset_Icc_self hθ), one_smul]
+  simp [conformalSpray]
 
 /-- `F(·, 0) = p` is constant, so its `θ`-derivative vanishes. -/
 lemma fderiv_flowPos_space_zero (p θ b : Ed d) :
@@ -141,7 +143,7 @@ section Uniform
 variable {d : ℕ} {μ : Ed d → ℝ} (hμ : ContDiff ℝ (⊤ : ℕ∞) μ) {R : ℝ} (hR : 0 < R)
 
 /-- The unit `g(p)`-shell `|θ| = e^{-μ(p)}`. -/
-def shellAt (μ : Ed d → ℝ) (p : Ed d) : Set (Ed d) := sphere 0 (Real.exp (-μ p))
+noncomputable def shellAt (μ : Ed d → ℝ) (p : Ed d) : Set (Ed d) := sphere 0 (Real.exp (-μ p))
 
 lemma isCompact_shellAt (p : Ed d) : IsCompact (shellAt μ p) := isCompact_sphere _ _
 
@@ -149,10 +151,10 @@ lemma conformalEnergy_of_mem_shellAt {p θ : Ed d} (hθ : θ ∈ shellAt μ p) :
     conformalEnergy μ (p, θ) = 1 := by
   have h : ‖θ‖ = Real.exp (-μ p) := by simpa [shellAt] using hθ
   simp only [conformalEnergy, h]
-  rw [← Real.exp_nat_mul, ← Real.exp_add]; simp; ring_nf
+  rw [← Real.exp_nat_mul, ← Real.exp_add]; ring_nf; simp
 
 lemma shellAt_subset_bandAt (p : Ed d) : shellAt μ p ⊆ bandAt μ p := fun θ hθ => by
-  simp only [bandAt, mem_setOf_eq, conformalEnergy_of_mem_shellAt hθ]; norm_num
+  simp only [bandAt, mem_ofPred_eq, conformalEnergy_of_mem_shellAt hθ]; norm_num
 
 lemma polarDir_mem_shellAt {p v : Ed d} (hv : v ≠ 0) : polarDir μ p v ∈ shellAt μ p := by
   have h := norm_polarDir_sq (μ := μ) (p := p) hv
@@ -181,13 +183,15 @@ theorem flowPos_uniform {p : Ed d} (hp : ‖p‖ ≤ R) {ε : ℝ} (hε : 0 < ε
   have hF1 : Continuous (fderiv ℝ F) := hC2.continuous_fderiv (by norm_num)
   have hF2c : ContDiff ℝ 1 (fderiv ℝ F) := hC2.fderiv_right (m := 1) (by norm_num)
   have hF2 : Continuous (fderiv ℝ (fderiv ℝ F)) := hF2c.continuous_fderiv (by norm_num)
+  set G2 : Ed d × ℝ → Ed d × ℝ →L[ℝ] Ed d := fun z => fderiv ℝ (fderiv ℝ F) z (0, 1)
+  have hG2 : Continuous G2 := hF2.clm_apply continuous_const
   have hF2d : Differentiable ℝ (fderiv ℝ F) := hF2c.differentiable (by simp)
   set K : Set (Ed d × ℝ) := shellAt μ p ×ˢ Icc 0 1
   have hK : IsCompact K := (isCompact_shellAt p).prod isCompact_Icc
   obtain ⟨δ₁, hδ₁, h₁⟩ := Metric.uniformContinuousOn_iff.1
     (hK.uniformContinuousOn_of_continuous hF1.continuousOn) ε hε
   obtain ⟨δ₂, hδ₂, h₂⟩ := Metric.uniformContinuousOn_iff.1
-    (hK.uniformContinuousOn_of_continuous hF2.continuousOn) ε hε
+    (hK.uniformContinuousOn_of_continuous hG2.continuousOn) ε hε
   set δ := min (min δ₁ δ₂ / 2) 1
   have hδ : 0 < δ := lt_min (by positivity) one_pos
   refine ⟨δ, hδ, fun θ hθ t ht => ?_⟩
@@ -208,7 +212,7 @@ theorem flowPos_uniform {p : Ed d} (hp : ‖p‖ ≤ R) {ε : ℝ} (hε : 0 < ε
     have hlt := h₁ _ hK1 _ hK2 (hd.trans_le (min_le_left _ _))
     rw [dist_eq_norm] at hlt
     have : fderiv ℝ F (θ, s) (0, 1) - θ = (fderiv ℝ F (θ, s) - fderiv ℝ F (θ, 0)) (0, 1) := by
-      rw [ContinuousLinearMap.sub_apply, fderiv_flowPos_time_zero hμ hR hp hθb]
+      rw [sub_apply, fderiv_flowPos_time_zero hμ hR hp hθb]
     rw [this]
     calc _ ≤ ‖fderiv ℝ F (θ, s) - fderiv ℝ F (θ, 0)‖ * ‖(((0 : Ed d), (1 : ℝ)) : Ed d × ℝ)‖ :=
           ContinuousLinearMap.le_opNorm _ _
@@ -226,7 +230,7 @@ theorem flowPos_uniform {p : Ed d} (hp : ‖p‖ ≤ R) {ε : ℝ} (hε : 0 < ε
           (fderiv ℝ (fderiv ℝ F) (θ, s) (0, 1) (b, 0)) s := by
         have := (ContinuousLinearMap.apply ℝ (Ed d) ((b, 0) : Ed d × ℝ)).hasFDerivAt.comp_hasDerivAt
           s h1
-        simpa using this
+        exact this
       have h3 : HasDerivAt (fun s : ℝ => s • b) b s := by
         simpa using (hasDerivAt_id s).smul_const b
       exact h2.sub h3
@@ -238,22 +242,19 @@ theorem flowPos_uniform {p : Ed d} (hp : ‖p‖ ≤ R) {ε : ℝ} (hε : 0 < ε
       have hlt := h₂ _ hK1 _ hK2 (hd.trans_le (min_le_right _ _))
       rw [dist_eq_norm] at hlt
       have : fderiv ℝ (fderiv ℝ F) (θ, s) (0, 1) (b, 0) - b =
-          (fderiv ℝ (fderiv ℝ F) (θ, s) - fderiv ℝ (fderiv ℝ F) (θ, 0)) (0, 1) (b, 0) := by
-        rw [ContinuousLinearMap.sub_apply, ContinuousLinearMap.sub_apply,
-          fderiv2_flowPos_time_space hμ hR hp hθb]
+          (G2 (θ, s) - G2 (θ, 0)) (b, 0) := by
+        rw [sub_apply]
+        simp only [G2]
+        rw [fderiv2_flowPos_time_space hμ hR hp hθb]
       rw [this]
-      calc _ ≤ ‖(fderiv ℝ (fderiv ℝ F) (θ, s) - fderiv ℝ (fderiv ℝ F) (θ, 0)) (0, 1)‖ *
-            ‖((b, (0 : ℝ)) : Ed d × ℝ)‖ := ContinuousLinearMap.le_opNorm _ _
-        _ ≤ ‖fderiv ℝ (fderiv ℝ F) (θ, s) - fderiv ℝ (fderiv ℝ F) (θ, 0)‖ *
-            ‖(((0 : Ed d), (1 : ℝ)) : Ed d × ℝ)‖ * ‖b‖ := by
-          rw [norm_inl]
-          exact mul_le_mul_of_nonneg_right (ContinuousLinearMap.le_opNorm _ _) (norm_nonneg _)
+      calc _ ≤ ‖G2 (θ, s) - G2 (θ, 0)‖ * ‖((b, (0 : ℝ)) : Ed d × ℝ)‖ :=
+            ContinuousLinearMap.le_opNorm _ _
         _ ≤ ε * ‖b‖ := by
-          rw [norm_zero_one, mul_one]
+          rw [norm_inl]
           exact mul_le_mul_of_nonneg_right hlt.le (norm_nonneg _)
     have hmv := norm_image_sub_le_of_norm_deriv_le_segment'
       (fun s _ => (hG s).hasDerivWithinAt) hbound t ⟨ht.1, le_rfl⟩
-    have hG0 : G 0 = 0 := by simp [G, fderiv_flowPos_space_zero]
+    have hG0 : G 0 = 0 := by simpa [G] using fderiv_flowPos_space_zero hμ hR p θ b
     rw [hG0, sub_zero, sub_zero] at hmv
     simpa [G, mul_comm, mul_left_comm, mul_assoc] using hmv
   · set H : ℝ → Ed d := fun s => F (θ, s) - s • θ
@@ -346,7 +347,7 @@ theorem fderiv_expPolar_near_zero {p : Ed d} (hp : ‖p‖ ≤ R) {ε : ℝ} (h�
     have hsplit : fderiv ℝ (expPolar hμ hR p) v b - b =
         (fderiv ℝ (flowPos hμ hR p) (θ, t) (w, 0) - t • w) +
           c • (fderiv ℝ (flowPos hμ hR p) (θ, t) (0, 1) - θ) := by
-      rw [hD]; nth_rewrite 2 [← hid]; rw [smul_sub]; abel
+      rw [hD]; nth_rewrite 1 [← hid]; rw [smul_sub]; abel
     have hc : ‖c‖ ≤ Real.exp (μ p) * ‖b‖ := norm_fderiv_polarRadius_apply_le b
     have htw : t * ‖w‖ ≤ 2 * ‖b‖ := by
       have : t • w = b - c • θ := by rw [← hid]; abel
@@ -370,7 +371,9 @@ theorem fderiv_expPolar_near_zero {p : Ed d} (hp : ‖p‖ ≤ R) {ε : ℝ} (h�
           have : ε * t * ‖w‖ = ε * (t * ‖w‖) := by ring
           rw [this]; gcongr
       _ = ε * (2 + Real.exp (μ p)) * ‖b‖ := by ring
-  · rw [expPolar_eq_flowPos, ← hvt]; exact h3
+  · calc ‖expPolar hμ hR p v - p - v‖ = ‖flowPos hμ hR p (θ, t) - p - t • θ‖ := by
+          rw [hvt]; rfl
+      _ ≤ _ := h3
 
 /-- `D exp_p(0) = id`: `exp_p` is differentiable at the origin with derivative the identity. -/
 theorem hasFDerivAt_expPolar_zero {p : Ed d} (hp : ‖p‖ ≤ R) :
@@ -405,7 +408,7 @@ theorem hasStrictFDerivAt_expPolar_zero {p : Ed d} (hp : ‖p‖ ≤ R) :
   refine hasStrictFDerivAt_of_hasFDerivAt_of_continuousAt (Eventually.of_forall fun v => ?_) ?_
   · by_cases hv : v = 0
     · subst hv; rw [hf'0]; exact hasFDerivAt_expPolar_zero hμ hR hp
-    · simp only [f', hv, if_false]
+    · simp only [f', hv, ite_false]
       exact (hasFDerivAt_expPolar_flowPos hμ hR p hv).differentiableAt.hasFDerivAt
   · rw [Metric.continuousAt_iff]
     intro c hc
@@ -416,7 +419,7 @@ theorem hasStrictFDerivAt_expPolar_zero {p : Ed d} (hp : ‖p‖ ≤ R) :
     rw [hf'0]
     by_cases hv0 : v = 0
     · simp [hv0, f', hc]
-    simp only [f', hv0, if_false, dist_eq_norm]
+    simp only [f', hv0, ite_false, dist_eq_norm]
     have hN : polarRadius μ p v ≤ δ := by
       rw [dist_zero_right, lt_div_iff₀ (Real.exp_pos _)] at hv
       simp only [polarRadius]; linarith [mul_comm (Real.exp (μ p)) ‖v‖]

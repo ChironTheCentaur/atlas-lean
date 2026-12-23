@@ -115,9 +115,9 @@ section Smooth
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V] {f : V → V} {D U : Set V}
 
+omit [NormedSpace ℝ V] [CompleteSpace V] in
 /-- The restriction `D → U` of a continuous map is proper as soon as the preimages `D ∩ f⁻¹ K`
 of compact subsets `K ⊆ U` are compact. -/
-omit [NormedSpace ℝ V] [CompleteSpace V] in
 theorem isProperMap_restrict_of_isCompact {hmaps : MapsTo f D U} (hc : ContinuousOn f D)
     (hK : ∀ K ⊆ U, IsCompact K → IsCompact (D ∩ f ⁻¹' K)) : IsProperMap hmaps.restrict := by
   refine isProperMap_iff_isCompact_preimage.mpr ⟨hc.mapsToRestrict hmaps, fun {K} hKc => ?_⟩
