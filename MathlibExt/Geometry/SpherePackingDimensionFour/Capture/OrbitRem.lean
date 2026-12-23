@@ -591,4 +591,115 @@ theorem evPK_sP (k l : Fin 4) (x : XB) :
 lemma sP_zero {x : XB} (h : StatB x) {k l : Fin 4} (hkl : k < l) : evPK 1 (sP k l) (Yq x) = 0 := by
   rw [evPK_sP]; simp only [sC]; rw [(statB_iff_Yq x).1 h k l hkl, mul_zero]
 
+/-! ### Normal forms of quadratic slot polynomials (for the Gram terms) -/
+
+/-- The sorted `2`-slot code of the first two digits. -/
+def key2 (p : ℕ) : ℕ :=
+  let a := Nat.land p 127; let b := Nat.land (Nat.shiftRight p 7) 127
+  cond (Nat.ble a b) (Nat.add a (Nat.mul 128 b)) (Nat.add b (Nat.mul 128 a))
+
+lemma land127 (p : ℕ) : Nat.land p 127 = p % 128 := by
+  have := Nat.and_two_pow_sub_one_eq_mod p 7; simpa using this
+
+lemma key2_lt (p : ℕ) : key2 p < 2 ^ 14 := by
+  simp only [key2, land127, shrK, bleK, Nat.add_eq, Nat.mul_eq, Bool.cond_decide]
+  split_ifs <;> omega
+
+lemma digs2_pair {x y : ℕ} (hx : x < 128) (hy : y < 128) : digs 2 (x + 128 * y) = [x, y] := by
+  simp only [digs, List.cons.injEq, and_true]; omega
+
+lemma evK_key2 (p : ℕ) (z : Fin 96 → ℝ) : evK 2 (key2 p) z = evK 2 p z := by
+  simp only [key2, land127, shrK, bleK, Nat.add_eq, Nat.mul_eq, Bool.cond_decide,
+    show p / 2 ^ 7 = p / 128 by norm_num]
+  have hx : p % 128 < 128 := Nat.mod_lt _ (by norm_num)
+  have hy : p / 128 % 128 < 128 := Nat.mod_lt _ (by norm_num)
+  have hp : digs 2 p = [p % 128, p / 128 % 128] := rfl
+  split_ifs
+  · rw [evK, evK, digs2_pair hx hy, hp]
+  · rw [evK, evK, digs2_pair hy hx, hp]
+    simp only [evL, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil]; ring
+
+/-- Accumulate a `2`-slot polynomial by sorted code. -/
+def acc2 : TPoly → AT → AT :=
+  fun P => List.rec (motive := fun _ => AT → AT) (fun acc => acc)
+    (fun t _ ih acc => ih (acc.upd 14 (key2 t.1) t.2.1 t.2.2)) P
+
+/-- The value of a depth-14 accumulator as a quadratic polynomial. -/
+noncomputable def g2 (acc : AT) (z : Fin 96 → ℝ) : ℝ :=
+  ∑ u ∈ range (2 ^ 14), (dZ (acc.get 14 u) : ℝ) * evK 2 u z
+
+lemma acc2_full (P : TPoly) (acc : AT) (h : acc.Full 14) : (acc2 P acc).Full 14 := by
+  induction P generalizing acc with
+  | nil => exact h
+  | cons t P ih => exact ih _ (AT.upd_full 14 acc h _ _ _)
+
+theorem g2_acc2 (P : TPoly) (acc : AT) (h : acc.Full 14) (z : Fin 96 → ℝ) :
+    g2 (acc2 P acc) z = g2 acc z + evPK 2 P z := by
+  induction P generalizing acc with
+  | nil => simp [acc2, evPK]
+  | cons t P ih =>
+    show g2 (acc2 P (acc.upd 14 (key2 t.1) t.2.1 t.2.2)) z = _
+    rw [ih _ (AT.upd_full 14 acc h _ _ _), evPK_cons]
+    have hk := key2_lt t.1
+    have : g2 (acc.upd 14 (key2 t.1) t.2.1 t.2.2) z = g2 acc z + sv t.2.1 t.2.2 * evK 2 t.1 z := by
+      unfold g2
+      rw [Finset.sum_congr rfl fun j hj => by
+        rw [AT.get_upd 14 acc h _ j hk (Finset.mem_range.1 hj)]]
+      simp only [Int.cast_add, add_mul, Finset.sum_add_distrib]
+      refine congrArg (_ + ·) ?_
+      have hi : ∀ j, ((if key2 t.1 = j then sv t.2.1 t.2.2 else 0 : ℤ) : ℝ) * evK 2 j z =
+          if key2 t.1 = j then (sv t.2.1 t.2.2 : ℝ) * evK 2 j z else 0 := by
+        intro j; split_ifs <;> simp
+      simp only [hi, Finset.sum_ite_eq, Finset.mem_range, hk, if_true, evK_key2]
+    rw [this]; ring
+
+/-- Leafwise equality of the signed values of two trees. -/
+def eqDZ : AT → AT → Bool
+  | .lf a b, .lf c d => Nat.beq (a + d) (c + b)
+  | .nd l r, .nd l' r' => eqDZ l l' && eqDZ r r'
+  | _, _ => false
+
+lemma eqDZ_get (d : ℕ) (t t' : AT) (h : eqDZ t t' = true) (i : ℕ) :
+    dZ (t.get d i) = dZ (t'.get d i) := by
+  induction d generalizing t t' i with
+  | zero =>
+    cases t <;> cases t' <;> simp only [eqDZ, Bool.false_eq_true] at h
+    · simp only [beqK, decide_eq_true_iff] at h
+      show dZ (_, _) = dZ (_, _)
+      simp only [dZ]; omega
+    · rfl
+  | succ d ih =>
+    cases t <;> cases t' <;> simp only [eqDZ, Bool.false_eq_true, Bool.and_eq_true] at h
+    · simp only [beqK, decide_eq_true_iff] at h
+      show dZ (0, 0) = dZ (0, 0); rfl
+    · show dZ (cond _ _ _) = dZ (cond _ _ _)
+      cases Nat.beq _ _
+      · exact ih _ _ h.2 _
+      · exact ih _ _ h.1 _
+
+/-- `Σ_ℓ (ℓ(ŷ))²` for a list of linear forms. -/
+noncomputable def gsq (L : List TPoly) (z : Fin 96 → ℝ) : ℝ := (L.map fun l => evPK 1 l z ^ 2).sum
+
+/-- The `1`-slot codes of a polynomial are indices `< 128`. -/
+def lin1 (l : TPoly) : Bool := l.all fun t => Nat.blt t.1 128
+
+/-- **Gram normal form.** If the squares of the linear forms and `GP` have the same normal form,
+`Σ_ℓ ℓ² = GP` as functions. -/
+theorem gsq_eq (L : List TPoly) (hL : L.all lin1 = true) (GP : TPoly)
+    (h : eqDZ (acc2 (L.flatMap fun l => rawG 1 l l) (AT.zero 14)) (acc2 GP (AT.zero 14)) = true)
+    (z : Fin 96 → ℝ) : gsq L z = evPK 2 GP z := by
+  have e1 := g2_acc2 (L.flatMap fun l => rawG 1 l l) _ (AT.zero_full 14) z
+  have e2 := g2_acc2 GP _ (AT.zero_full 14) z
+  have e0 : g2 (AT.zero 14) z = 0 := by
+    unfold g2; exact Finset.sum_eq_zero fun u _ => by rw [AT.zero_get]; simp [dZ]
+  have e3 : g2 (acc2 (L.flatMap fun l => rawG 1 l l) (AT.zero 14)) z = g2 (acc2 GP (AT.zero 14)) z := by
+    unfold g2; exact Finset.sum_congr rfl fun u _ => by rw [eqDZ_get 14 _ _ h u]
+  rw [e0, zero_add] at e1 e2
+  rw [← e2, ← e3, e1, evPK_flatMap, gsq]
+  refine congrArg List.sum (List.map_congr_left fun l hl => ?_)
+  have hl' : lin1 l = true := List.all_eq_true.1 hL l hl
+  rw [show (2 : ℕ) = 1 + 1 from rfl, evPK_rawG 1 1 _ _ (fun t ht => by
+    have := List.all_eq_true.1 hl' t ht; rw [bltK, decide_eq_true_iff] at this; simpa using this)]
+  ring
+
 end D4Packing.Capture.Files
