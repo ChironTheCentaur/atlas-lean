@@ -92,3 +92,107 @@ info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.prodM_
 -/
 #guard_msgs in
 #print axioms prodM_gSymm
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.real_core' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms real_core
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.ginv_mul_g' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms ginv_mul_g
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.ginv_symm' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms ginv_symm
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.dMat_ginv' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms dMat_ginv
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.d_ginv' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms d_ginv
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.pbracket_hess' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms pbracket_hess
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.hess2_symm' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms hess2_symm
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.hess2_vecN' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms hess2_vecN
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.symA_conformal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms symA_conformal
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.symB_conformal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms symB_conformal
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.pbracket_conformal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms pbracket_conformal
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.isLCW_conformal_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms isLCW_conformal_iff
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D.hess2_eq_zero_of_isLCW' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms hess2_eq_zero_of_isLCW
