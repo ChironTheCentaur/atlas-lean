@@ -97,3 +97,11 @@ OUTDIR; the parent thread decides how they return.
 * gen_chart_fex.py: `set_option maxHeartbeats 4000000 in` on the FastCut assembly theorem `hchk` (T000_c02 of
   26-25, six subtrees, ran out of the default 200000 heartbeats in elaboration; with the option it elaborates in
   about 40 s). The 22 already-generated modules with subtrees that the PC had not built yet are patched the same way.
+
+## Dispatch (00:00Z)
+
+`gen_dispatch_ord.py ATLAS n N t000,t001,...` writes `T<ttt>.lean` (`bound`, all 63 charts of a type from its
+canonical ones) and `Triples.lean` (`triples : C<n>_<N>.Triples`). For 26-25 they are on the branch and were
+compiled here against statement-only stand-ins of its 52 charts: T000 10 s, T001 7 s, Triples 5 s; `#print axioms
+triples` showed `sorryAx` from the stand-ins, as it must. After the PC has built a file's charts, build that file's
+`Triples` module the same way (`lake env lean -o ...`, or `lake build <module>`).
