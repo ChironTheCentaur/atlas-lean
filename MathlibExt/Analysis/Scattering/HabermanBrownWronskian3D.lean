@@ -153,4 +153,360 @@ theorem habermanCGOModel_of_brownL1 {a₁ a₂ : R3 → R3} (hS : HabermanCGOSol
 
 end Interface
 
+/-! ## Section 2: weak product with a smooth function, weak chain rule, truncations -/
+
+section Chain
+
+open ContinuousLinearMap
+
+theorem inner_gradient_eq_fderiv (χ : R3 → ℝ) (x e : R3) :
+    inner ℝ (gradient χ x) e = fderiv ℝ χ x e := InnerProductSpace.toDual_symm_apply
+
+/-- **Weak product with a smooth function.** `∇(χ f) = χ ∇f + f ∇χ` weakly. -/
+theorem hasWeakGrad_smooth_mul {χ f : R3 → ℝ} {df : R3 → R3}
+    (hχ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ) (hf : LocallyIntegrable f volume)
+    (hdf : LocallyIntegrable df volume) (hfw : HasWeakGrad f df) :
+    HasWeakGrad (fun x => χ x * f x) (fun x => χ x • df x + f x • gradient χ x) := by
+  intro φ hφ hφc e
+  have h := hfw (fun x => χ x * φ x) (hχ.mul hφ) hφc.mul_left e
+  have hfd : ∀ x, fderiv ℝ (fun y => χ y * φ y) x e =
+      χ x * fderiv ℝ φ x e + φ x * fderiv ℝ χ x e := by
+    intro x
+    rw [fderiv_fun_mul (hχ.differentiable (by simp) x) (hφ.differentiable (by simp) x)]
+    simp only [add_apply, smul_apply, smul_eq_mul]
+  simp only [hfd] at h
+  have hc1 := continuous_fderiv_apply hφ e
+  have hc1c := hasCompactSupport_fderiv_apply hφc e
+  have hc2 := continuous_fderiv_apply hχ e
+  have hI1 : Integrable (fun x => (χ x * fderiv ℝ φ x e) • f x) volume :=
+    hf.integrable_smul_left_of_hasCompactSupport (hχ.continuous.mul hc1) hc1c.mul_left
+  have hI2 : Integrable (fun x => (φ x * fderiv ℝ χ x e) • f x) volume :=
+    hf.integrable_smul_left_of_hasCompactSupport (hφ.continuous.mul hc2) hφc.mul_right
+  have hsplit : ∫ x, f x * (χ x * fderiv ℝ φ x e + φ x * fderiv ℝ χ x e) =
+      (∫ x, χ x * f x * fderiv ℝ φ x e) + ∫ x, f x * fderiv ℝ χ x e * φ x := by
+    rw [← integral_add (hI1.congr (Eventually.of_forall fun x => by simp [smul_eq_mul]; ring))
+      (hI2.congr (Eventually.of_forall fun x => by simp [smul_eq_mul]; ring))]
+    congr 1; funext x; ring
+  have hR : ∫ x, inner ℝ (χ x • df x + f x • gradient χ x) e * φ x =
+      (∫ x, inner ℝ (df x) e * (χ x * φ x)) + ∫ x, f x * fderiv ℝ χ x e * φ x := by
+    have hdfI : Integrable (fun x => inner ℝ ((χ x * φ x) • df x) e) volume :=
+      (hdf.integrable_smul_left_of_hasCompactSupport
+        (hχ.continuous.mul hφ.continuous) hφc.mul_left).inner_const e
+    rw [← integral_add (hdfI.congr (Eventually.of_forall fun x => by
+        simp [real_inner_smul_left]; ring))
+      (hI2.congr (Eventually.of_forall fun x => by simp [smul_eq_mul]; ring))]
+    congr 1; funext x
+    rw [inner_add_left, real_inner_smul_left, real_inner_smul_left, inner_gradient_eq_fderiv]
+    ring
+  rw [hR]
+  linarith
+
+/-- **Weak chain rule.** For smooth `S` with `|S| ≤ M`, `|S'| ≤ 1`, and `f, ∇f ∈ L²`,
+`∇(S ∘ f) = S'(f) ∇f` weakly. -/
+theorem hasWeakGrad_comp {S : ℝ → ℝ} (hS : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) S) {M : ℝ}
+    (hSb : ∀ t, |S t| ≤ M) (hS' : ∀ t, |deriv S t| ≤ 1)
+    {f : R3 → ℝ} {df : R3 → R3} (hf : MemLp f 2 volume) (hdf : MemLp df 2 volume)
+    (hfw : HasWeakGrad f df) :
+    HasWeakGrad (fun x => S (f x)) (fun x => deriv S (f x) • df x) := by
+  intro φ hφ hφc e
+  set m : ℕ → R3 → ℝ := fun n => molT (bumpSeq n) f with hm_def
+  set G : ℕ → R3 → R3 := fun n => molG (bumpSeq n) df with hG_def
+  have hfl : LocallyIntegrable f volume := hf.locallyIntegrable (by norm_num)
+  have hdfl : LocallyIntegrable df volume := hdf.locallyIntegrable (by norm_num)
+  have hmc : ∀ n, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (m n) := fun n => contDiff_molT _ hfl
+  have hmd : ∀ n x, fderiv ℝ (m n) x e = inner ℝ (G n x) e := fun n x =>
+    fderiv_molT_apply _ hfl hdfl hfw x e
+  set h : ℕ → R3 → ℝ := fun n x => S (m n x) with hh_def
+  have hhc : ∀ n, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (h n) := fun n => hS.comp (hmc n)
+  have hhd : ∀ n x, fderiv ℝ (h n) x e = deriv S (m n x) * inner ℝ (G n x) e := by
+    intro n x
+    have h1 : HasFDerivAt (m n) (fderiv ℝ (m n) x) x :=
+      ((hmc n).differentiable (by simp) x).hasFDerivAt
+    have h2 : HasFDerivAt (h n) (deriv S (m n x) • fderiv ℝ (m n) x) x :=
+      ((hS.differentiable (by simp) _).hasDerivAt).comp_hasFDerivAt x h1
+    rw [h2.fderiv, smul_apply, smul_eq_mul, hmd]
+  have hφ1 := continuous_fderiv_apply hφ e
+  have hφ1c := hasCompactSupport_fderiv_apply hφc e
+  have hid : ∀ n, ∫ x, h n x * fderiv ℝ φ x e =
+      -∫ x, inner ℝ (G n x) e * (deriv S (m n x) * φ x) := by
+    intro n
+    have hdc : Continuous fun x => fderiv ℝ (h n) x e := continuous_fderiv_apply (hhc n) e
+    rw [integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
+      ((hdc.mul hφ.continuous).integrable_of_hasCompactSupport hφc.mul_left)
+      (((hhc n).continuous.mul hφ1).integrable_of_hasCompactSupport hφ1c.mul_left)
+      (((hhc n).continuous.mul hφ.continuous).integrable_of_hasCompactSupport hφc.mul_left)
+      (fun x _ => (hhc n).differentiable (by simp) x)
+      (fun x _ => hφ.differentiable (by simp) x)]
+    congr 2; funext x; rw [hhd]; ring
+  have hae := ae_tendsto_molT hfl
+  have hSc : Continuous S := hS.continuous
+  have hS'c : Continuous (deriv S) := hS.continuous_deriv (by simp)
+  have hL : Tendsto (fun n => ∫ x, h n x * fderiv ℝ φ x e) atTop
+      (𝓝 (∫ x, S (f x) * fderiv ℝ φ x e)) := by
+    refine tendsto_integral_of_dominated_convergence (fun x => M * |fderiv ℝ φ x e|)
+      (fun n => ((hhc n).continuous.mul hφ1).aestronglyMeasurable) ?_ (fun n => ?_) ?_
+    · have hc1 : HasCompactSupport fun x => |fderiv ℝ φ x e| :=
+        hφ1c.comp_left (g := fun t : ℝ => |t|) abs_zero
+      exact (hφ1.abs.const_mul _).integrable_of_hasCompactSupport hc1.mul_left
+    · refine Eventually.of_forall fun x => ?_
+      rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+      exact mul_le_mul_of_nonneg_right (hSb _) (abs_nonneg _)
+    · filter_upwards [hae] with x hx
+      exact ((hSc.tendsto _).comp hx).mul_const _
+  have hφL : MemLp φ 2 volume := hφ.continuous.memLp_of_hasCompactSupport hφc
+  have hR := tendsto_integral_mul_of_L2
+    (F := fun n x => inner ℝ (G n x) e) (f := fun x => inner ℝ (df x) e)
+    (H := fun n x => deriv S (m n x) * φ x) (h := fun x => deriv S (f x) * φ x)
+    (B := fun x => |φ x|)
+    (fun n => ((continuous_molG hdfl n).inner continuous_const).aestronglyMeasurable)
+    (memLp_inner_const hdf e) (tendsto_lintegral_inner_molG_sub hdf e)
+    (fun n => ((hS'c.comp (hmc n).continuous).mul hφ.continuous).aestronglyMeasurable)
+    hφL.abs
+    (fun n => Eventually.of_forall fun x => by
+      rw [abs_mul]
+      exact mul_le_of_le_one_left (abs_nonneg _) (hS' _))
+    (by
+      filter_upwards [hae] with x hx
+      exact ((hS'c.tendsto _).comp hx).mul_const _)
+  have hlim := tendsto_nhds_unique hL (hR.neg.congr fun n => (hid n).symm)
+  rw [hlim]
+  congr 2; funext x
+  rw [real_inner_smul_left]; ring
+
+/-- The truncations `S_k(t) = (k+1) arctan(t/(k+1))`. -/
+def truncS (k : ℕ) (t : ℝ) : ℝ := ((k : ℝ) + 1) * arctan (t / ((k : ℝ) + 1))
+
+theorem truncS_pos (k : ℕ) : (0 : ℝ) < (k : ℝ) + 1 := by positivity
+
+theorem contDiff_truncS (k : ℕ) : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (truncS k) :=
+  contDiff_const.mul (contDiff_arctan.comp (contDiff_id.div_const _))
+
+theorem hasDerivAt_truncS (k : ℕ) (t : ℝ) :
+    HasDerivAt (truncS k) (1 + (t / ((k : ℝ) + 1)) ^ 2)⁻¹ t := by
+  have h1 : HasDerivAt (fun t : ℝ => t / ((k : ℝ) + 1)) (1 / ((k : ℝ) + 1)) t :=
+    (hasDerivAt_id t).div_const _
+  have h2 := ((hasDerivAt_arctan' (t / ((k : ℝ) + 1))).comp t h1).const_mul ((k : ℝ) + 1)
+  exact h2.congr_deriv (by field_simp [(truncS_pos k).ne'])
+
+theorem deriv_truncS (k : ℕ) (t : ℝ) :
+    deriv (truncS k) t = (1 + (t / ((k : ℝ) + 1)) ^ 2)⁻¹ := (hasDerivAt_truncS k t).deriv
+
+theorem abs_deriv_truncS_le (k : ℕ) (t : ℝ) : |deriv (truncS k) t| ≤ 1 := by
+  rw [deriv_truncS, abs_of_pos (by positivity)]
+  exact inv_le_one_of_one_le₀ (by nlinarith [sq_nonneg (t / ((k : ℝ) + 1))])
+
+theorem abs_truncS_le (k : ℕ) (t : ℝ) : |truncS k t| ≤ |t| := by
+  rw [truncS, abs_mul, abs_of_pos (truncS_pos k)]
+  calc ((k : ℝ) + 1) * |arctan (t / ((k : ℝ) + 1))| ≤ ((k : ℝ) + 1) * |t / ((k : ℝ) + 1)| :=
+        mul_le_mul_of_nonneg_left abs_arctan_le_abs (truncS_pos k).le
+    _ = |t| := by rw [abs_div, abs_of_pos (truncS_pos k)]; field_simp
+
+theorem abs_truncS_le_const (k : ℕ) (t : ℝ) : |truncS k t| ≤ ((k : ℝ) + 1) * (π / 2) := by
+  rw [truncS, abs_mul, abs_of_pos (truncS_pos k)]
+  refine mul_le_mul_of_nonneg_left ?_ (truncS_pos k).le
+  rw [abs_le]
+  exact ⟨(neg_pi_div_two_lt_arctan _).le, (arctan_lt_pi_div_two _).le⟩
+
+theorem tendsto_deriv_truncS (t : ℝ) :
+    Tendsto (fun k : ℕ => deriv (truncS k) t) atTop (𝓝 1) := by
+  simp only [deriv_truncS]
+  have h0 : Tendsto (fun k : ℕ => t / ((k : ℝ) + 1)) atTop (𝓝 0) := by
+    have := (tendsto_natCast_atTop_atTop (R := ℝ)).atTop_add (tendsto_const_nhds (x := (1 : ℝ)))
+    simpa using (tendsto_const_nhds (x := t)).div_atTop this
+  have := ((h0.pow 2).const_add 1).inv₀ (by norm_num)
+  simpa using this
+
+theorem tendsto_truncS (t : ℝ) : Tendsto (fun k : ℕ => truncS k t) atTop (𝓝 t) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp [truncS]
+  have h0 : Tendsto (fun k : ℕ => t / ((k : ℝ) + 1)) atTop (𝓝[≠] 0) := by
+    have hk := (tendsto_natCast_atTop_atTop (R := ℝ)).atTop_add (tendsto_const_nhds (x := (1 : ℝ)))
+    refine tendsto_nhdsWithin_iff.2 ⟨by simpa using (tendsto_const_nhds (x := t)).div_atTop hk,
+      Eventually.of_forall fun k => ?_⟩
+    exact div_ne_zero ht (truncS_pos k).ne'
+  have hs := (hasDerivAt_arctan' (0 : ℝ)).tendsto_slope_zero
+  have := (hs.comp h0).const_mul t
+  simp only [zero_add, arctan_zero, sub_zero, smul_eq_mul, Function.comp_def] at this
+  refine (this.congr fun k => ?_).trans (by simp)
+  simp only [truncS]
+  field_simp [(truncS_pos k).ne', ht]
+
+end Chain
+
+/-! ## Section 3: the weak equation tested with an unbounded function -/
+
+section Unbounded
+
+open ContinuousLinearMap
+
+theorem continuous_gradient_of_contDiff {χ : R3 → ℝ}
+    (hχ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ) : Continuous (gradient χ) :=
+  (InnerProductSpace.toDual ℝ R3).symm.continuous.comp (hχ.continuous_fderiv (by simp))
+
+theorem gradient_of_notMem_tsupport {χ : R3 → ℝ} {x : R3} (hx : x ∉ tsupport χ) :
+    gradient χ x = 0 := by
+  simp [gradient, fderiv_of_notMem_tsupport ℝ hx]
+
+theorem hasCompactSupport_gradient {χ : R3 → ℝ} (hχc : HasCompactSupport χ) :
+    HasCompactSupport (gradient χ) :=
+  hχc.mono' fun x hx => by
+    by_contra h; exact hx (gradient_of_notMem_tsupport h)
+
+theorem gradient_eq_zero_of_eqOn_one {χ : R3 → ℝ} {U : Set R3} (hU : IsOpen U)
+    (hχU : ∀ x ∈ U, χ x = 1) {x : R3} (hx : x ∈ U) : gradient χ x = 0 := by
+  have h : χ =ᶠ[𝓝 x] fun _ => (1 : ℝ) :=
+    Filter.eventually_of_mem (hU.mem_nhds hx) fun y hy => hχU y hy
+  simp [gradient, h.fderiv_eq]
+
+/-- `|⟪w, g⟫| ≤ ‖‖g‖ • w‖`, the bound that puts `⟪w, ∇χ⟫` in `L²` for `w ∈ L²_loc`. -/
+theorem memLp_inner_gradient {w : R3 → R3} (hw : MemL2LocV w)
+    (hwm : AEStronglyMeasurable w volume) {χ : R3 → ℝ}
+    (hχ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ) (hχc : HasCompactSupport χ) :
+    MemLp (fun x => inner ℝ (w x) (gradient χ x)) 2 volume := by
+  have hg := continuous_gradient_of_contDiff hχ
+  have hm := hw (fun x => ‖gradient χ x‖) hg.norm (hasCompactSupport_gradient hχc).norm
+  refine hm.of_le (hwm.inner hg.aestronglyMeasurable) (Eventually.of_forall fun x => ?_)
+  rw [norm_smul, norm_norm, Real.norm_eq_abs, mul_comm]
+  exact abs_real_inner_le_norm _ _
+
+/-- The pointwise algebra of the truncated test: the integrand of the weak equation with test
+`χ s` and gradient `χ s' ∇W + s ∇χ` is `s' P + s Q`. -/
+theorem brown_pointwise (dv dW g a : R3) (v χ s s' : ℝ) :
+    inner ℝ dv (χ • (s' • dW) + s • g) +
+      (‖a‖ ^ 2 * (v * (χ * s)) - inner ℝ ((χ * s) • dv + v • (χ • (s' • dW) + s • g)) a) =
+    s' * (χ * (inner ℝ dv dW - inner ℝ (v • a) dW)) +
+      s * (inner ℝ dv g + ‖a‖ ^ 2 * v * χ - χ * inner ℝ dv a - inner ℝ (v • a) g) := by
+  simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right]
+  rw [real_inner_comm dW a, real_inner_comm g a]
+  ring
+
+theorem brown_pointwise_one (dv dW g a : R3) (v χ s : ℝ) :
+    inner ℝ dv (χ • dW + s • g) +
+      (‖a‖ ^ 2 * (v * (χ * s)) - inner ℝ ((χ * s) • dv + v • (χ • dW + s • g)) a) =
+    (χ * (inner ℝ dv dW - inner ℝ (v • a) dW)) +
+      s * (inner ℝ dv g + ‖a‖ ^ 2 * v * χ - χ * inner ℝ dv a - inner ℝ (v • a) g) := by
+  simpa using brown_pointwise dv dW g a v χ s 1
+
+/-- **The weak equation tested with `χ W`, `W, ∇W ∈ L²` (global form).** -/
+theorem HabWeakSolR.apply_mul_global {a : R3 → R3} {v : R3 → ℝ} {dv : R3 → R3}
+    (hs : HabWeakSolR a v dv) (hdv2 : MemL2LocV dv) (hva : MemL2LocV fun x => v x • a x)
+    {χ : R3 → ℝ} (hχ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ) (hχc : HasCompactSupport χ)
+    {W : R3 → ℝ} {dW : R3 → R3} (hW : MemLp W 2 volume) (hdW : MemLp dW 2 volume)
+    (hWw : HasWeakGrad W dW)
+    (hI1 : Integrable (fun x => W x * (‖a x‖ ^ 2 * v x * χ x)) volume)
+    (hI2 : Integrable (fun x => W x * (χ x * inner ℝ (dv x) (a x))) volume) :
+    Integrable (fun x => inner ℝ (dv x) (χ x • dW x + W x • gradient χ x) +
+        (‖a x‖ ^ 2 * (v x * (χ x * W x)) -
+          inner ℝ ((χ x * W x) • dv x + v x • (χ x • dW x + W x • gradient χ x)) (a x)))
+      volume ∧
+    ∫ x, (inner ℝ (dv x) (χ x • dW x + W x • gradient χ x) +
+        (‖a x‖ ^ 2 * (v x * (χ x * W x)) -
+          inner ℝ ((χ x * W x) • dv x + v x • (χ x • dW x + W x • gradient χ x)) (a x))) = 0 := by
+  have hs' := hs
+  obtain ⟨-, hdvl, -, -, haa, hdva, hval, -, -⟩ := hs'
+  have hg := continuous_gradient_of_contDiff hχ
+  have hgc := hasCompactSupport_gradient hχc
+  obtain ⟨Mχ, hMχ⟩ := hχ.continuous.bounded_above_of_compact_support hχc
+  set P : R3 → ℝ := fun x => χ x * (inner ℝ (dv x) (dW x) - inner ℝ (v x • a x) (dW x))
+  set Q : R3 → ℝ := fun x => inner ℝ (dv x) (gradient χ x) + ‖a x‖ ^ 2 * v x * χ x -
+    χ x * inner ℝ (dv x) (a x) - inner ℝ (v x • a x) (gradient χ x)
+  -- integrability of `P` and `W Q`
+  have hA := hdv2 χ hχ.continuous hχc
+  have hB := hva χ hχ.continuous hχc
+  have hP : Integrable P volume := by
+    refine ((integrable_inner_of_memLp hA hdW).sub (integrable_inner_of_memLp hB hdW)).congr
+      (Eventually.of_forall fun x => ?_)
+    simp only [P, Pi.sub_apply, real_inner_smul_left]; ring
+  have hQ1 := integrable_mul_of_memLp_two hW
+    (memLp_inner_gradient hdv2 hdvl.aestronglyMeasurable hχ hχc)
+  have hQ4 := integrable_mul_of_memLp_two hW
+    (memLp_inner_gradient hva hval.aestronglyMeasurable hχ hχc)
+  have hWQ : Integrable (fun x => W x * Q x) volume := by
+    refine (((hQ1.add hI1).sub hI2).sub hQ4).congr (Eventually.of_forall fun x => ?_)
+    simp only [Q, Pi.add_apply, Pi.sub_apply]; ring
+  -- the truncated tests
+  have hgL : MemLp (gradient χ) 2 volume := hg.memLp_of_hasCompactSupport hgc
+  have hk : ∀ k : ℕ, ∫ x, (inner ℝ (dv x) (χ x • (deriv (truncS k) (W x) • dW x) +
+        truncS k (W x) • gradient χ x) +
+        (‖a x‖ ^ 2 * (v x * (χ x * truncS k (W x))) -
+          inner ℝ ((χ x * truncS k (W x)) • dv x + v x • (χ x • (deriv (truncS k) (W x) • dW x) +
+            truncS k (W x) • gradient χ x)) (a x))) = 0 := by
+    intro k
+    have hSm : AEStronglyMeasurable (fun x => truncS k (W x)) volume :=
+      (contDiff_truncS k).continuous.comp_aestronglyMeasurable hW.aestronglyMeasurable
+    have hSL : MemLp (fun x => truncS k (W x)) 2 volume :=
+      hW.of_le hSm (Eventually.of_forall fun x => by
+        simpa [Real.norm_eq_abs] using abs_truncS_le k (W x))
+    have hdSm : AEStronglyMeasurable (fun x => deriv (truncS k) (W x) • dW x) volume :=
+      (((contDiff_truncS k).continuous_deriv (by simp)).comp_aestronglyMeasurable
+        hW.aestronglyMeasurable).smul hdW.aestronglyMeasurable
+    have hdSL : MemLp (fun x => deriv (truncS k) (W x) • dW x) 2 volume :=
+      hdW.of_le hdSm (Eventually.of_forall fun x => by
+        rw [norm_smul, Real.norm_eq_abs]
+        exact mul_le_of_le_one_left (norm_nonneg _) (abs_deriv_truncS_le k _))
+    have hcw := hasWeakGrad_comp (contDiff_truncS k) (abs_truncS_le_const k)
+      (abs_deriv_truncS_le k) hW hdW hWw
+    have hpw := hasWeakGrad_smooth_mul hχ (hSL.locallyIntegrable (by norm_num))
+      (hdSL.locallyIntegrable (by norm_num)) hcw
+    have hφi : Integrable (fun x => χ x * truncS k (W x)) volume := by
+      simpa [smul_eq_mul] using (hSL.locallyIntegrable (by norm_num)).integrable_smul_left_of_hasCompactSupport
+        hχ.continuous hχc
+    have hφb : ∀ x, |χ x * truncS k (W x)| ≤ Mχ * (((k : ℝ) + 1) * (π / 2)) := fun x => by
+      rw [abs_mul]
+      exact mul_le_mul (by simpa [Real.norm_eq_abs] using hMχ x) (abs_truncS_le_const k _)
+        (abs_nonneg _) ((norm_nonneg _).trans (hMχ x))
+    have hdφL : MemLp (fun x => χ x • (deriv (truncS k) (W x) • dW x) +
+        truncS k (W x) • gradient χ x) 2 volume := by
+      refine MemLp.add ?_ ?_
+      · exact hdSL.of_le_mul (c := Mχ) (hχ.continuous.aestronglyMeasurable.smul hdSm)
+          (Eventually.of_forall fun x => by
+            rw [norm_smul]; exact mul_le_mul_of_nonneg_right (hMχ x) (norm_nonneg _))
+      · exact hgL.of_le_mul (c := ((k : ℝ) + 1) * (π / 2)) (hSm.smul hg.aestronglyMeasurable)
+          (Eventually.of_forall fun x => by
+            rw [norm_smul, Real.norm_eq_abs]
+            exact mul_le_mul_of_nonneg_right (abs_truncS_le_const k _) (norm_nonneg _))
+    have hdφc : HasCompactSupport (fun x => χ x • (deriv (truncS k) (W x) • dW x) +
+        truncS k (W x) • gradient χ x) :=
+      hχc.mono' fun x hx => by
+        by_contra h
+        apply hx
+        simp [image_eq_zero_of_notMem_tsupport h, gradient_of_notMem_tsupport h]
+    exact HabWeakSolR.apply_weak hs hdv2 hva hφi hφb hχc.mul_right hdφL hdφc hpw
+  have hk' : ∀ k : ℕ, ∫ x, (deriv (truncS k) (W x) * P x + truncS k (W x) * Q x) = 0 :=
+    fun k => by
+      rw [← hk k]; congr 1; funext x; exact (brown_pointwise _ _ _ _ _ _ _ _).symm
+  -- dominated convergence `k → ∞`
+  have hQm : AEStronglyMeasurable Q volume :=
+    (((hdvl.aestronglyMeasurable.inner hg.aestronglyMeasurable).add
+      (haa.aestronglyMeasurable.mul hχ.continuous.aestronglyMeasurable)).sub
+      (hχ.continuous.aestronglyMeasurable.mul hdva.aestronglyMeasurable)).sub
+      (hval.aestronglyMeasurable.inner hg.aestronglyMeasurable)
+  have hFm : ∀ k : ℕ, AEStronglyMeasurable
+      (fun x => deriv (truncS k) (W x) * P x + truncS k (W x) * Q x) volume := fun k =>
+    ((((contDiff_truncS k).continuous_deriv (by simp)).comp_aestronglyMeasurable
+      hW.aestronglyMeasurable).mul hP.aestronglyMeasurable).add
+      (((contDiff_truncS k).continuous.comp_aestronglyMeasurable hW.aestronglyMeasurable).mul hQm)
+  have hbound : ∀ k : ℕ, ∀ᵐ x ∂volume,
+      ‖deriv (truncS k) (W x) * P x + truncS k (W x) * Q x‖ ≤ |P x| + |W x * Q x| := fun k =>
+    Eventually.of_forall fun x => by
+      rw [Real.norm_eq_abs]
+      refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+      · rw [abs_mul]; exact mul_le_of_le_one_left (abs_nonneg _) (abs_deriv_truncS_le k _)
+      · rw [abs_mul, abs_mul]; exact mul_le_mul_of_nonneg_right (abs_truncS_le k _) (abs_nonneg _)
+  have hlim : ∀ᵐ x ∂volume, Tendsto
+      (fun k : ℕ => deriv (truncS k) (W x) * P x + truncS k (W x) * Q x) atTop
+      (𝓝 (1 * P x + W x * Q x)) :=
+    Eventually.of_forall fun x =>
+      ((tendsto_deriv_truncS _).mul_const _).add ((tendsto_truncS _).mul_const _)
+  have hT := tendsto_integral_of_dominated_convergence _ hFm (hP.abs.add hWQ.abs) hbound hlim
+  have h0 : ∫ x, (P x + W x * Q x) = 0 := by
+    have := tendsto_nhds_unique hT (tendsto_const_nhds.congr fun k => (hk' k).symm)
+    simpa using this
+  refine ⟨(hP.add hWQ).congr (Eventually.of_forall fun x =>
+    (brown_pointwise_one _ _ _ _ _ _ _).symm), ?_⟩
+  rw [← h0]; congr 1; funext x; exact brown_pointwise_one _ _ _ _ _ _ _
+
+end Unbounded
+
+
 end MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D
