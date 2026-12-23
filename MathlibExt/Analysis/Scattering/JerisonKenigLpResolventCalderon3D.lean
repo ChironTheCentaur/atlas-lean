@@ -17,6 +17,9 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 public import Mathlib.MeasureTheory.Integral.Gamma
 public import MathlibExt.Analysis.PDE.HeatKernel
+public import MathlibExt.Analysis.PDE.HeatSmoothing
+public import Mathlib.Analysis.Calculus.ContDiff.Convolution
+public import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 
 /-!
 # The scale-invariant `L^{6/5} → L^6` frame for `L^{3/2}` potentials in 3D (AH85, rung 1)
@@ -69,6 +72,20 @@ inequality, which needs the Newton potential `u = f ∗ 1/(4π|x|)` with `-Δu =
 from the heat kernel `MathlibExt.Analysis.PDE.HeatKernel.heatKernel`:
 
 * `integral_heatKernel_R3`: `∫₀^∞ heatKernel t x dt = 1/(4π|x|)` for `x ≠ 0`.
+
+## Rung 2, step 1b: the Newton identity on `ℝ³`
+
+With `Φ = newtonKernel3D = 1/(4π|x|)` and `ψ ∈ C_c²(ℝ³)`:
+
+* `laplacian_conv`: `Δ(g ⋆ ψ) = g ⋆ Δψ` for locally integrable `g` (any `ℝⁿ`).
+* `hasDerivAt_heatConvolution_time`: `∂ₜ (K_t ⋆ ψ)(x) = (K_t ⋆ Δψ)(x)` for `t > 0`, from the heat
+  equation of `MathlibExt.Analysis.PDE.HeatSmoothing` and `laplacian_conv`.
+* `tendsto_heatConvolution_zero`, `tendsto_heatConvolution_atTop`: `K_t ⋆ ψ → ψ` as `t → 0⁺`
+  (scaling + dominated convergence) and `→ 0` as `t → ∞`.
+* **`integral_laplacian_mul_newton`**: `∫ Δψ(y) / (4π|x - y|) dy = -ψ(x)` for every `x`
+  (Fubini against `integral_heatKernel_R3`, then the fundamental theorem of calculus on `(0, ∞)`).
+* `locallyIntegrable_newtonKernel3D`, `contDiff_newtonPotential3D`, and
+  **`laplacian_newtonPotential3D`**: `Δ(Φ ⋆ ψ) = -ψ` pointwise.
 -/
 
 @[expose] public section
@@ -843,5 +860,375 @@ theorem integral_heatKernel_R3 {x : R3} (hx : x ≠ 0) :
   exact integral_heat3 (norm_pos_iff.mpr hx)
 
 end NewtonKernel
+
+section NewtonIdentity
+
+open Filter Topology Set MathlibExt.Analysis.PDE.HeatKernel
+open scoped Convolution
+
+variable {n : ℕ}
+local notation "E" => EuclideanSpace ℝ (Fin n)
+
+/-- Directional derivative of a convolution, falling on the compactly supported factor. -/
+theorem fderiv_conv_apply {g ψ : E → ℝ} (hg : LocallyIntegrable g volume)
+    (hψc : HasCompactSupport ψ) (hψ : ContDiff ℝ 1 ψ) (x a : E) :
+    fderiv ℝ (g ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] ψ) x a =
+      (g ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] fun z => fderiv ℝ ψ z a) x := by
+  rw [(HasCompactSupport.hasFDerivAt_convolution_right (ContinuousLinearMap.lsmul ℝ ℝ) hψc hg hψ
+    x).fderiv]
+  exact convolution_precompR_apply _ hg (hψc.fderiv ℝ) (hψ.continuous_fderiv one_ne_zero) x a
+
+/-- `fderiv_conv_apply` as an equality of functions. -/
+theorem fderiv_conv {g ψ : E → ℝ} (hg : LocallyIntegrable g volume)
+    (hψc : HasCompactSupport ψ) (hψ : ContDiff ℝ 1 ψ) (a : E) :
+    (fun x => fderiv ℝ (g ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] ψ) x a) =
+      (g ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] fun z => fderiv ℝ ψ z a) := by
+  funext x; exact fderiv_conv_apply hg hψc hψ x a
+
+/-- The diagonal second derivative as an iterated directional derivative. -/
+theorem iteratedFDeriv_two_diag {F : E → ℝ} (hF : ContDiff ℝ 2 F) (x a : E) :
+    iteratedFDeriv ℝ 2 F x ![a, a] = fderiv ℝ (fun y => fderiv ℝ F y a) x a := by
+  rw [iteratedFDeriv_two_apply]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  have hd : DifferentiableAt ℝ (fderiv ℝ F) x :=
+    ((hF.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero).differentiableAt
+  rw [fderiv_clm_apply hd (differentiableAt_const a)]
+  simp
+
+/-- Diagonal second derivatives commute with convolution by a locally integrable kernel. -/
+theorem iteratedFDeriv_two_conv {g ψ : E → ℝ} (hg : LocallyIntegrable g volume)
+    (hψc : HasCompactSupport ψ) (hψ : ContDiff ℝ 2 ψ) (x a : E) :
+    iteratedFDeriv ℝ 2 (g ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] ψ) x ![a, a] =
+      (g ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] fun z => iteratedFDeriv ℝ 2 ψ z ![a, a]) x := by
+  have hψ1 : ContDiff ℝ 1 ψ := hψ.of_le (by norm_num)
+  have hD : ContDiff ℝ 1 (fun z => fderiv ℝ ψ z a) := by
+    have := hψ.fderiv_right (m := 1) (by norm_num)
+    exact this.clm_apply contDiff_const
+  have hDc : HasCompactSupport (fun z => fderiv ℝ ψ z a) :=
+    (hψc.fderiv ℝ).comp_left (g := fun L : E →L[ℝ] ℝ => L a) (by simp)
+  have hconv2 : ContDiff ℝ 2 (g ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] ψ) :=
+    HasCompactSupport.contDiff_convolution_right (ContinuousLinearMap.lsmul ℝ ℝ) (n := 2) hψc hg hψ
+  rw [iteratedFDeriv_two_diag hconv2, fderiv_conv hg hψc hψ1, fderiv_conv_apply hg hDc hD]
+  congr 1
+  funext z
+  rw [iteratedFDeriv_two_diag hψ]
+
+/-- **The Laplacian commutes with convolution**: `Δ(g ⋆ ψ) = g ⋆ Δψ` for `g` locally integrable
+and `ψ ∈ C_c²`. -/
+theorem laplacian_conv {g ψ : E → ℝ} (hg : LocallyIntegrable g volume)
+    (hψc : HasCompactSupport ψ) (hψ : ContDiff ℝ 2 ψ) (x : E) :
+    Laplacian.laplacian (g ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] ψ) x =
+      (g ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] Laplacian.laplacian ψ) x := by
+  set v := stdOrthonormalBasis ℝ E
+  rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ v,
+    InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ v]
+  simp_rw [iteratedFDeriv_two_conv hg hψc hψ x]
+  have hcont : ∀ i, Continuous (fun z => iteratedFDeriv ℝ 2 ψ z ![v i, v i]) := fun i =>
+    by fun_prop
+  have hsupp : ∀ i, HasCompactSupport (fun z => iteratedFDeriv ℝ 2 ψ z ![v i, v i]) := fun i =>
+    (hψc.iteratedFDeriv 2).comp_left
+      (g := fun L : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) ℝ =>
+      L ![v i, v i]) (by simp)
+  simp only [convolution_def]
+  rw [← MeasureTheory.integral_finsetSum]
+  · congr 1; funext y; simp
+  · intro i _
+    exact (hsupp i).convolutionExists_right (ContinuousLinearMap.lsmul ℝ ℝ) hg (hcont i) x
+
+/-- `heatConvolution` is the convolution `K_t ⋆ g`. -/
+theorem heatConvolution_eq_conv (g : E → ℝ) (t : ℝ) :
+    heatConvolution n g t = (heatKernel E t ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] g) := by
+  funext x
+  rw [← convolution_flip]
+  simp only [heatConvolution, convolution_def, ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.lsmul_apply, smul_eq_mul]
+  simp_rw [mul_comm]
+
+/-- `∂ₜ (K_t ⋆ ψ)(x) = (K_t ⋆ Δψ)(x)` at `t > 0` for `ψ ∈ C_c²`. -/
+theorem hasDerivAt_heatConvolution_time {ψ : E → ℝ} (hψc : HasCompactSupport ψ)
+    (hψ : ContDiff ℝ 2 ψ) {t : ℝ} (ht : 0 < t) (x : E) :
+    HasDerivAt (fun s => heatConvolution n ψ s x)
+      (heatConvolution n (Laplacian.laplacian ψ) t x) t := by
+  have hmeas : AEStronglyMeasurable ψ volume := hψ.continuous.aestronglyMeasurable
+  have hbdd : ∃ M : ℝ, ∀ᵐ y, |ψ y| ≤ M := by
+    obtain ⟨C, hC⟩ := hψc.exists_bound_of_continuous hψ.continuous
+    exact ⟨C, Eventually.of_forall fun y => by simpa [Real.norm_eq_abs] using hC y⟩
+  have hsm := heat_convolution_smooth n hmeas hbdd
+  have hopen : IsOpen (Set.Ioi (0 : ℝ) ×ˢ (Set.univ : Set E)) := isOpen_Ioi.prod isOpen_univ
+  have hdiff : DifferentiableAt ℝ (fun p : ℝ × E => heatConvolution n ψ p.1 p.2) (t, x) :=
+    (hsm.contDiffAt (hopen.mem_nhds (show (t, x) ∈ Set.Ioi (0 : ℝ) ×ˢ (Set.univ : Set E) from
+      ⟨ht, trivial⟩))).differentiableAt (by simp)
+  have hd1 : DifferentiableAt ℝ (fun s => heatConvolution n ψ s x) t :=
+    hdiff.comp t (f := fun s : ℝ => (s, x))
+      ((differentiableAt_id).prodMk (differentiableAt_const x))
+  have heq := heat_convolution_satisfies_heat_equation n hmeas hbdd ht x
+  convert hd1.hasDerivAt using 1
+  rw [heq, heatConvolution_eq_conv, heatConvolution_eq_conv,
+    laplacian_conv (integrable_heatKernel ht).locallyIntegrable hψc hψ]
+
+/-- Parabolic scaling of the heat kernel: `√t^n K_t(√t w) = K_1(w)`. -/
+theorem heatKernel_scale {t : ℝ} (ht : 0 < t) (w : E) :
+    √t ^ n * heatKernel E t (√t • w) = heatKernel E 1 w := by
+  unfold heatKernel
+  rw [finrank_euclideanSpace, Fintype.card_fin, norm_smul, Real.norm_eq_abs,
+    abs_of_nonneg (Real.sqrt_nonneg t), mul_pow, Real.sq_sqrt ht.le, mul_one]
+  have h1 : -(t * ‖w‖ ^ 2) / (4 * t) = -‖w‖ ^ 2 / 4 := by field_simp
+  rw [h1, Real.mul_rpow (by positivity) ht.le]
+  have h2 : √t ^ n * t ^ (-(n : ℝ) / 2) = 1 := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul ht.le, ← Real.rpow_add ht]
+    have : (2⁻¹ * (n : ℝ) + -(n : ℝ) / 2) = 0 := by ring
+    simp [this]
+  calc √t ^ n * ((4 * Real.pi) ^ (-(n : ℝ) / 2) * t ^ (-(n : ℝ) / 2) * Real.exp (-‖w‖ ^ 2 / 4))
+      = (√t ^ n * t ^ (-(n : ℝ) / 2)) *
+          ((4 * Real.pi) ^ (-(n : ℝ) / 2) * Real.exp (-‖w‖ ^ 2 / 4)) := by
+        ring
+    _ = _ := by rw [h2]; simp
+
+/-- `(K_t ⋆ g)(x) = ∫ K_1(w) g(x - √t w) dw`. -/
+theorem heatConvolution_scaled (g : E → ℝ) {t : ℝ} (ht : 0 < t) (x : E) :
+    heatConvolution n g t x = ∫ w, heatKernel E 1 w * g (x - √t • w) := by
+  rw [heatConvolution_eq_conv, convolution_def]
+  simp only [ContinuousLinearMap.lsmul_apply, smul_eq_mul]
+  have hs := MeasureTheory.Measure.integral_comp_smul (volume : Measure E)
+    (fun z => heatKernel E t z * g (x - z)) (√t)
+  rw [finrank_euclideanSpace, Fintype.card_fin] at hs
+  have hpos : 0 < √t ^ n := pow_pos (Real.sqrt_pos.mpr ht) n
+  rw [abs_of_pos (inv_pos.mpr hpos), smul_eq_mul] at hs
+  rw [eq_inv_mul_iff_mul_eq₀ hpos.ne'] at hs
+  rw [← hs, ← integral_const_mul]
+  congr 1; funext w
+  rw [← heatKernel_scale ht w]; ring
+
+/-- `(K_t ⋆ ψ)(x) → ψ(x)` as `t → 0⁺` for continuous compactly supported `ψ`. -/
+theorem tendsto_heatConvolution_zero {ψ : E → ℝ} (hψc : HasCompactSupport ψ)
+    (hψ : Continuous ψ) (x : E) :
+    Tendsto (fun t => heatConvolution n ψ t x) (𝓝[>] 0) (𝓝 (ψ x)) := by
+  obtain ⟨M, hM⟩ := hψc.exists_bound_of_continuous hψ
+  have hev : (fun t => heatConvolution n ψ t x) =ᶠ[𝓝[>] 0]
+      (fun t => ∫ w, heatKernel E 1 w * ψ (x - √t • w)) :=
+    eventually_nhdsWithin_of_forall fun t ht => heatConvolution_scaled ψ ht x
+  rw [tendsto_congr' hev]
+  have hlim : ψ x = ∫ w, heatKernel E 1 w * ψ x := by
+    rw [integral_mul_const, integral_heatKernel one_pos, one_mul]
+  rw [hlim]
+  apply tendsto_integral_filter_of_dominated_convergence (fun w => M * heatKernel E 1 w)
+  · exact Eventually.of_forall fun t =>
+      ((integrable_heatKernel one_pos).aestronglyMeasurable).mul
+        (by fun_prop : Continuous fun w : E => ψ (x - √t • w)).aestronglyMeasurable
+  · refine Eventually.of_forall fun t => Eventually.of_forall fun w => ?_
+    rw [norm_mul, Real.norm_of_nonneg (heatKernel_pos one_pos w).le, mul_comm]
+    exact mul_le_mul_of_nonneg_right (hM _) (heatKernel_pos one_pos w).le
+  · exact (integrable_heatKernel one_pos).const_mul M
+  · refine Eventually.of_forall fun w => ?_
+    apply Filter.Tendsto.const_mul
+    have : Tendsto (fun t : ℝ => x - √t • w) (𝓝[>] 0) (𝓝 x) := by
+      have h0 : Tendsto (fun t : ℝ => √t) (𝓝[>] 0) (𝓝 0) := by
+        have := (Real.continuous_sqrt.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0))
+        simpa using this
+      simpa using tendsto_const_nhds.sub (h0.smul_const w)
+    exact (hψ.tendsto x).comp this
+
+/-- `K_t ≤ (4πt)^{-n/2}`. -/
+theorem heatKernel_le_sup {t : ℝ} (ht : 0 < t) (z : E) :
+    heatKernel E t z ≤ (4 * Real.pi * t) ^ (-(n : ℝ) / 2) := by
+  unfold heatKernel
+  rw [finrank_euclideanSpace, Fintype.card_fin]
+  have h1 : Real.exp (-‖z‖ ^ 2 / (4 * t)) ≤ 1 := by
+    rw [Real.exp_le_one_iff]
+    exact div_nonpos_of_nonpos_of_nonneg (by nlinarith [sq_nonneg ‖z‖]) (by positivity)
+  have h2 : 0 ≤ (4 * Real.pi * t) ^ (-(n : ℝ) / 2) := by positivity
+  calc _ ≤ (4 * Real.pi * t) ^ (-(n : ℝ) / 2) * 1 := mul_le_mul_of_nonneg_left h1 h2
+    _ = _ := mul_one _
+
+/-- `|(K_t ⋆ g)(x)| ≤ (4πt)^{-n/2} ‖g‖₁`. -/
+theorem abs_heatConvolution_le {g : E → ℝ} (hg : Integrable g) {t : ℝ} (ht : 0 < t) (x : E) :
+    |heatConvolution n g t x| ≤ (4 * Real.pi * t) ^ (-(n : ℝ) / 2) * ∫ y, |g y| := by
+  unfold heatConvolution
+  calc |∫ y, g y * heatKernel E t (x - y)| ≤ ∫ y, |g y * heatKernel E t (x - y)| :=
+        abs_integral_le_integral_abs
+    _ ≤ ∫ y, (4 * Real.pi * t) ^ (-(n : ℝ) / 2) * |g y| := by
+        apply integral_mono_of_nonneg (Eventually.of_forall fun y => abs_nonneg _)
+          (hg.abs.const_mul _)
+        refine Eventually.of_forall fun y => ?_
+        simp only
+        rw [abs_mul, abs_of_pos (heatKernel_pos ht _), mul_comm]
+        exact mul_le_mul_of_nonneg_right (heatKernel_le_sup ht _) (abs_nonneg _)
+    _ = _ := integral_const_mul _ _
+
+/-- `(K_t ⋆ g)(x) → 0` as `t → ∞` for integrable `g`, in dimension `n ≥ 1`. -/
+theorem tendsto_heatConvolution_atTop (hn : 0 < n) {g : E → ℝ} (hg : Integrable g) (x : E) :
+    Tendsto (fun t => heatConvolution n g t x) atTop (𝓝 0) := by
+  have hpow : Tendsto (fun t : ℝ => (4 * Real.pi * t) ^ (-(n : ℝ) / 2)) atTop (𝓝 0) := by
+    have h1 : Tendsto (fun t : ℝ => 4 * Real.pi * t) atTop atTop :=
+      tendsto_id.const_mul_atTop (by positivity)
+    have h2 := tendsto_rpow_neg_atTop (y := (n : ℝ) / 2) (by positivity)
+    rw [neg_div]; exact h2.comp h1
+  have hb := hpow.mul_const (∫ y, |g y|)
+  rw [zero_mul] at hb
+  refine squeeze_zero_norm' ?_ hb
+  filter_upwards [eventually_gt_atTop 0] with t ht
+  rw [Real.norm_eq_abs]
+  exact abs_heatConvolution_le hg ht x
+
+
+/-- Joint measurability of `(t, y) ↦ K_t(x - y)`. -/
+theorem measurable_heatKernel_uncurry {n : ℕ} (x : EuclideanSpace ℝ (Fin n)) :
+    Measurable (fun p : ℝ × EuclideanSpace ℝ (Fin n) =>
+      heatKernel (EuclideanSpace ℝ (Fin n)) p.1 (x - p.2)) := by
+  unfold heatKernel
+  fun_prop
+
+/-- `(t, y) ↦ h(y) K_t(x - y)` is integrable on `(0, ∞) × ℝ³` for `h ∈ C_c(ℝ³)`. -/
+theorem integrable_heat_prod {h : R3 → ℝ} (hc : HasCompactSupport h) (hh : Continuous h) (x : R3) :
+    Integrable (fun p : ℝ × R3 => h p.2 * heatKernel R3 p.1 (x - p.2))
+      ((volume.restrict (Ioi (0 : ℝ))).prod volume) := by
+  obtain ⟨M, hM⟩ := hc.exists_bound_of_continuous hh
+  have hmeas : AEStronglyMeasurable (fun p : ℝ × R3 => h p.2 * heatKernel R3 p.1 (x - p.2))
+      ((volume.restrict (Ioi (0 : ℝ))).prod volume) :=
+    ((hh.measurable.comp measurable_snd).mul (measurable_heatKernel_uncurry x)).aestronglyMeasurable
+  rw [integrable_prod_iff hmeas]
+  constructor
+  · refine ae_restrict_of_forall_mem measurableSet_Ioi fun t ht => ?_
+    have hK : Integrable (fun y => heatKernel R3 t (x - y)) :=
+      (integrable_heatKernel ht).comp_sub_left x
+    exact hK.bdd_mul (c := M) hh.aestronglyMeasurable (Eventually.of_forall hM)
+  · have hint1 : Integrable (fun y => |h y|) := (hh.integrable_of_hasCompactSupport hc).abs
+    set C := ∫ y, |h y|
+    have hnorm : ∀ t, 0 < t → ∫ y, ‖h y * heatKernel R3 t (x - y)‖ =
+        heatConvolution 3 (fun y => |h y|) t x := by
+      intro t ht
+      unfold heatConvolution
+      congr 1; funext y
+      rw [Real.norm_eq_abs, abs_mul, abs_of_pos (heatKernel_pos ht _)]
+    have hb1 : ∀ t, 0 < t → ∫ y, ‖h y * heatKernel R3 t (x - y)‖ ≤ M := by
+      intro t ht
+      rw [hnorm t ht]
+      unfold heatConvolution
+      calc ∫ y, |h y| * heatKernel R3 t (x - y) ≤ ∫ y, M * heatKernel R3 t (x - y) := by
+            apply integral_mono_of_nonneg
+              (Eventually.of_forall fun y => mul_nonneg (abs_nonneg _) (heatKernel_pos ht _).le)
+              (((integrable_heatKernel ht).comp_sub_left x).const_mul M)
+            exact Eventually.of_forall fun y =>
+              mul_le_mul_of_nonneg_right (by simpa [Real.norm_eq_abs] using hM y)
+                (heatKernel_pos ht _).le
+        _ = M := by
+            rw [integral_const_mul, integral_sub_left_eq_self (fun y => heatKernel R3 t y),
+              integral_heatKernel ht, mul_one]
+    have hb2 : ∀ t, 0 < t → ∫ y, ‖h y * heatKernel R3 t (x - y)‖ ≤
+        (4 * Real.pi) ^ (-(3 : ℝ) / 2) * C * t ^ (-(3 : ℝ) / 2) := by
+      intro t ht
+      rw [hnorm t ht]
+      have := abs_heatConvolution_le (n := 3) hint1 ht x
+      simp only [abs_abs] at this
+      calc _ ≤ |heatConvolution 3 (fun y => |h y|) t x| := le_abs_self _
+        _ ≤ _ := this
+        _ = _ := by rw [Nat.cast_ofNat, Real.mul_rpow (by positivity) ht.le]; ring
+    have hm2 : AEStronglyMeasurable (fun t : ℝ => ∫ y, ‖h y * heatKernel R3 t (x - y)‖)
+        (volume.restrict (Ioi (0 : ℝ))) := hmeas.norm.integral_prod_right'
+    rw [← Ioc_union_Ioi_eq_Ioi zero_le_one]
+    refine IntegrableOn.union ?_ ?_
+    · have : IntegrableOn (fun _ : ℝ => M) (Ioc 0 1) := integrableOn_const (by simp)
+      refine this.mono' (hm2.mono_set Ioc_subset_Ioi_self) ?_
+      refine ae_restrict_of_forall_mem measurableSet_Ioc fun t ht => ?_
+      rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
+      exact hb1 t ht.1
+    · have : IntegrableOn (fun t : ℝ => (4 * Real.pi) ^ (-(3 : ℝ) / 2) * C * t ^ (-(3 : ℝ) / 2))
+          (Ioi 1) := (integrableOn_Ioi_rpow_of_lt (by norm_num) one_pos).const_mul _
+      refine this.mono' (hm2.mono_set (Ioi_subset_Ioi zero_le_one)) ?_
+      refine ae_restrict_of_forall_mem measurableSet_Ioi fun t ht => ?_
+      rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
+      exact hb2 t (zero_lt_one.trans ht)
+
+/-- Fubini: `∫₀^∞ (K_t ⋆ h)(x) dt = ∫ h(y) / (4π|x - y|) dy`. -/
+theorem integral_heatConvolution_eq_newton {h : R3 → ℝ} (hc : HasCompactSupport h)
+    (hh : Continuous h) (x : R3) :
+    ∫ t in Ioi (0 : ℝ), heatConvolution 3 h t x = ∫ y, h y * (1 / (4 * Real.pi * ‖x - y‖)) := by
+  have hI := integrable_heat_prod hc hh x
+  unfold heatConvolution
+  rw [integral_integral_swap (f := fun t y => h y * heatKernel R3 t (x - y)) hI]
+  apply integral_congr_ae
+  have hne : ∀ᵐ y ∂(volume : Measure R3), y ≠ x := by
+    rw [ae_iff]; simp [measure_singleton]
+  filter_upwards [hne] with y hy
+  rw [integral_const_mul, integral_heatKernel_R3 (sub_ne_zero.mpr hy.symm)]
+
+/-- `t ↦ (K_t ⋆ h)(x)` is integrable on `(0, ∞)` for `h ∈ C_c(ℝ³)`. -/
+theorem integrableOn_heatConvolution {h : R3 → ℝ} (hc : HasCompactSupport h)
+    (hh : Continuous h) (x : R3) :
+    IntegrableOn (fun t => heatConvolution 3 h t x) (Ioi (0 : ℝ)) :=
+  (integrable_heat_prod hc hh x).integral_prod_left
+
+/-- **Newton identity on `ℝ³`.** For `ψ ∈ C_c²(ℝ³)`,
+`∫ Δψ(y) / (4π|x - y|) dy = -ψ(x)`. -/
+theorem integral_laplacian_mul_newton {ψ : R3 → ℝ} (hc : HasCompactSupport ψ)
+    (hψ : ContDiff ℝ 2 ψ) (x : R3) :
+    ∫ y, Laplacian.laplacian ψ y * (1 / (4 * Real.pi * ‖x - y‖)) = -ψ x := by
+  have hΔc : HasCompactSupport (Laplacian.laplacian ψ) := by
+    rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_stdOrthonormalBasis]
+    refine HasCompactSupport.intro hc.isCompact fun y hy => ?_
+    have h0 : iteratedFDeriv ℝ 2 ψ y = 0 := by
+      exact image_eq_zero_of_notMem_tsupport
+        (fun h => hy (tsupport_iteratedFDeriv_subset (n := 2) h))
+    simp [h0]
+  have hΔ : Continuous (Laplacian.laplacian ψ) := by
+    rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_stdOrthonormalBasis]
+    have := hψ.continuous_iteratedFDeriv (m := 2) le_rfl
+    fun_prop
+  rw [← integral_heatConvolution_eq_newton hΔc hΔ x]
+  set F : ℝ → ℝ := fun t => if 0 < t then heatConvolution 3 ψ t x else ψ x with hF
+  have hF0 : F 0 = ψ x := by simp [hF]
+  have hev : ∀ t, 0 < t → F =ᶠ[𝓝 t] fun s => heatConvolution 3 ψ s x := fun t ht =>
+    (eventually_gt_nhds ht).mono fun s hs => by simp [hF, hs]
+  have key := integral_Ioi_of_hasDerivAt_of_tendsto (f := F) (m := 0) (a := 0)
+    (f' := fun t => heatConvolution 3 (Laplacian.laplacian ψ) t x) ?_ ?_
+    (integrableOn_heatConvolution hΔc hΔ x) ?_
+  · rw [key, hF0, zero_sub]
+  · rw [← continuousWithinAt_Ioi_iff_Ici, ContinuousWithinAt, hF0]
+    refine (tendsto_heatConvolution_zero hc hψ.continuous x).congr' ?_
+    exact eventually_nhdsWithin_of_forall fun t ht => by simp [hF, show 0 < t from ht]
+  · intro t ht
+    exact (hasDerivAt_heatConvolution_time hc hψ ht x).congr_of_eventuallyEq (hev t ht)
+  · refine (tendsto_heatConvolution_atTop (by norm_num)
+      (hψ.continuous.integrable_of_hasCompactSupport hc) x).congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with t ht
+    simp [hF, ht]
+
+/-- The Newton kernel `Φ(x) = 1/(4π|x|)` on `ℝ³` (`Φ(0) = 0`). -/
+noncomputable def newtonKernel3D (x : R3) : ℝ := 1 / (4 * Real.pi * ‖x‖)
+
+/-- `1/(4π|x|)` is locally integrable on `ℝ³`. -/
+theorem locallyIntegrable_newtonKernel3D : LocallyIntegrable newtonKernel3D volume := by
+  refine locallyIntegrable_of_norm_le_rpow (C := 1 / (4 * Real.pi)) (α := 1) (by simp)
+    (by simp) (Eventually.of_forall fun x => ?_) ?_
+  · unfold newtonKernel3D
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    · rw [Real.rpow_neg_one, Real.norm_of_nonneg (by positivity)]
+      field_simp
+      rfl
+  · unfold newtonKernel3D
+    exact (measurable_const.div (measurable_const.mul measurable_norm)).aestronglyMeasurable
+
+/-- The Newton potential `Φ ⋆ ψ`. -/
+noncomputable def newtonPotential3D (ψ : R3 → ℝ) : R3 → ℝ :=
+  newtonKernel3D ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] ψ
+
+/-- The Newton potential of a `C_c^k` function is `C^k`. -/
+theorem contDiff_newtonPotential3D {ψ : R3 → ℝ} (hc : HasCompactSupport ψ)
+    {k : ℕ∞} (hψ : ContDiff ℝ k ψ) : ContDiff ℝ k (newtonPotential3D ψ) :=
+  HasCompactSupport.contDiff_convolution_right _ hc locallyIntegrable_newtonKernel3D hψ
+
+/-- **Strong Newton identity on `ℝ³`.** For `ψ ∈ C_c²(ℝ³)`, `Δ(Φ ⋆ ψ) = -ψ`. -/
+theorem laplacian_newtonPotential3D {ψ : R3 → ℝ} (hc : HasCompactSupport ψ)
+    (hψ : ContDiff ℝ 2 ψ) (x : R3) :
+    Laplacian.laplacian (newtonPotential3D ψ) x = -ψ x := by
+  unfold newtonPotential3D
+  rw [laplacian_conv locallyIntegrable_newtonKernel3D hc hψ, ← convolution_flip,
+    ← integral_laplacian_mul_newton hc hψ x]
+  simp only [convolution_def, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply,
+    smul_eq_mul, newtonKernel3D]
+  simp_rw [mul_comm]
+
+end NewtonIdentity
 
 end MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D

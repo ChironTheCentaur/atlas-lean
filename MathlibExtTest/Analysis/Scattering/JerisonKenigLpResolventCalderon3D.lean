@@ -161,3 +161,51 @@ info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.integral
 -/
 #guard_msgs in
 #print axioms integral_heatKernel_R3
+
+/--
+info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.laplacian_conv' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms laplacian_conv
+
+/--
+info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.hasDerivAt_heatConvolution_time' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms hasDerivAt_heatConvolution_time
+
+/--
+info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.tendsto_heatConvolution_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms tendsto_heatConvolution_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.integral_laplacian_mul_newton' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_laplacian_mul_newton
+
+/--
+info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.locallyIntegrable_newtonKernel3D' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms locallyIntegrable_newtonKernel3D
+
+/--
+info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.laplacian_newtonPotential3D' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms laplacian_newtonPotential3D
