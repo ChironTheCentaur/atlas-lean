@@ -279,6 +279,12 @@ structure CEntry where
   /-- the cover tree -/
   tree : CTree
 
+instance : Inhabited Cell := ⟨⟨fun _ => ⟨0, 0, 0⟩, fun _ => ⟨0, 0, 0⟩⟩⟩
+
+instance : Inhabited CTree := ⟨.empty []⟩
+
+instance : Inhabited CEntry := ⟨⟨0, 0, 0, [], default⟩⟩
+
 /-- The tight rows of a chart. -/
 def CEntry.rowsT (n : ℕ) (q : CEntry) : List ℕ := [q.i, q.j, q.k].filter fun m => decide (m < n)
 
@@ -566,6 +572,54 @@ theorem cellOK_of_cutPiecesK {c : ℕ} {ι : Type} [Fintype ι] {P : List ℕ} {
   intro z hz hg
   have hGz := gram_nonneg_of_OKC b w J cl E_G G hGOK z hg
   have hpos := sound_FEx_elev_groups hc hP ps hp hqB gs hgs hgel hgx helev hx hy hG hbG tr hchk
+    z hz hGz
+  have hU : ∀ a, qeOKF P (cutU cl a) = true := by
+    intro a
+    have := hcut
+    simp only [cutOK, List.all_eq_true, List.mem_finRange, true_implies, Bool.and_eq_true] at this
+    exact (this a).1.1.1.1
+  have heq : (ps.map fun q => (q.1.toEx P i2).ev P z).sum =
+      ((splitAll ms (cutPieces P FT ubar t L F b w J cl)).map fun e => (e.toEx P i2).ev P z).sum +
+        ((kapPiecesC P κ t cl).map fun e => (e.toEx P i2).ev P z).sum := by
+    rw [← List.sum_append, ← List.map_append, ← hps, List.map_map]; rfl
+  rw [heq, ev_splitAll P i2 hi2 hilen z ms _ hg3,
+    ev_sum_cutPieces hi2 hilen FT T ubar bQ wQ S hh hn hmatch t ht L F b w J cl hOK hcut z,
+    ev_kapPiecesC P i2 κ t cl hkOK hU z, rowPiecesC, sum_pieces T ubar S z hh hn] at hpos
+  rw [trow_mdK]
+  linarith
+
+/-- `cellOK_of_cutPiecesK` with the elevation in one level. The cut engine's pieces -/
+theorem cellOK_of_cutPiecesK1 {c : ℕ} {ι : Type} [Fintype ι] {P : List ℕ} {i2 : ℕ}
+    (hP : ∀ p ∈ P, 0 < p) (hi2 : P.getD i2 0 = 2) (hilen : i2 < P.length)
+    (FT : FastTab c) (T : FileTab c) (ubar : Fin c → ℚ) (bQ wQ : Fin c → Fin c → ℚ)
+    (κ : Fin c × Fin c × Fin c → Fin c × Fin c → ℚ)
+    (S : System (Fin c) ι)
+    (hh : ∀ r, S.h r = ubar r) (hn : ∀ r, ncl S.cls r = T.n.getD r 0)
+    (hmatch : FT.matches T ubar bQ wQ = true)
+    (t : Fin c × Fin c × Fin c) (ht : t ∈ T.ts) (L : ℚ)
+    (F : Fin 3 → Option Bool) (b : Fin 3 → ℚ) (w : Fin 3 → Fin 3 → ℚ) (J : Finset (Fin 4))
+    (cl : Cell) (hOK : chartFExOK P FT t L F ∅ = true) (hcut : cutOK P ubar t F b w J cl = true)
+    (hkOK : kapOKC P κ t = true)
+    (ms : List ℕ) (hg3 : (cutPieces P FT ubar t L F b w J cl).all g3ok = true)
+    {cfg : Cfg} (hc : cfg.Good) {shL shR extra We x y kg FG : ℕ}
+    (ps : List (FEx × Cfg × List ℕ × ℕ × ℕ))
+    (hps : ps.map Prod.fst =
+      splitAll ms (cutPieces P FT ubar t L F b w J cl) ++ kapPiecesC P κ t cl)
+    (hp : ∀ q ∈ ps,
+      bindFExScaled q.2.1 P i2 q.1 q.2.2.1 q.2.2.2.1 (shL + extra) shR q.2.2.2.2 = true)
+    (hqB : ∀ q ∈ ps, okBFast q.2.1 q.2.2.2.2 = true)
+    (helev : elevSumOK cfg extra We x (ps.map fun q => (q.2.1, q.2.2.2.2)) = true)
+    (hx : okBFast cfg x = true) (hy : okBFast cfg y = true)
+    {E_G : ℕ} {G : List Term} (hGOK : gramTermsOKC b w J cl E_G G = true)
+    (hG : Terms.fits cfg G = true) (hbG : bindUpFast cfg y kg FG (Terms.conv cfg G) = true)
+    (tr : Tree) (hchk : check cfg tr x y = true) :
+    ∀ z : Fin 3 → ℝ, (∀ i, z i ∈ Set.Icc 0 1) →
+      0 ≤ Charts.gram (fun e => (chartXC b w J cl e).ev z) →
+        trow S (T.fd.G3 S) (mdK T κ) t ((chartXC b w J cl 0).ev z) ((chartXC b w J cl 1).ev z)
+          ((chartXC b w J cl 2).ev z) (cl.u0.ev z) (cl.u1.ev z) (cl.u2.ev z) ≤ L := by
+  intro z hz hg
+  have hGz := gram_nonneg_of_OKC b w J cl E_G G hGOK z hg
+  have hpos := sound_FEx_elev_pieces hc hP ps hp hqB helev hx hy hG hbG tr hchk
     z hz hGz
   have hU : ∀ a, qeOKF P (cutU cl a) = true := by
     intro a
