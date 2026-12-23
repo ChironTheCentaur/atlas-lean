@@ -12,9 +12,44 @@ public import Mathlib.Analysis.SpecialFunctions.PolarCoord
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 
 /-!
-# Interior tomography with a known subregion
+# Interior tomography is unique once the object is known on an inner subregion
 
-PARTIAL: work in progress.
+For `f : ℝ × ℝ → ℂ` with `radon f (p, θ) = ∫ f (p cos θ - t sin θ, p sin θ + t cos θ) dt`, we prove
+`interior_recovery_known_subregion`: let `f, g` be smooth with compact support, `D` the open disc
+of radius `a > 0` about `c`, and `Ω ⊆ D` open and nonempty. If `radon f = radon g` on every line
+meeting `D` and `f = g` on `Ω`, then `f = g` on `D`.
+
+Without the a priori knowledge on `Ω` the conclusion fails: interior data alone do not determine
+`f` on `D` (`InteriorTomography2D.interior_problem_not_injective`).
+
+## Source and scope
+
+The theorem is due to H. Kudo, M. Courdurier, F. Noo and M. Defrise, *Tiny a priori knowledge
+solves the interior problem in computed tomography*, Phys. Med. Biol. 53 (2008) 2207-2231, and
+M. Courdurier, F. Noo, M. Defrise and H. Kudo, *Solving the interior problem of computed
+tomography using a priori knowledge*, Inverse Problems 24 (2008) 065001. The latter treats a
+continuously differentiable attenuation with known compact support, data on all lines meeting a
+disc-shaped field of view, and values known on a subregion of it, and concludes uniqueness on the
+whole plane. Our statement is weaker on two counts: `f` and `g` are smooth (not only `C¹`), and the
+conclusion is on the disc `D` only.
+
+The proof is our own and differs from the papers' route (truncated Hilbert transform along chords
+and its analytic continuation):
+
+1. **one-dimensional kernel identity** (`integral_Ioi_mul_fourier1`): for `g` continuous with
+   compact support vanishing on `(-δ, δ)`, `∫_{r > 0} r ĝ(r) dr = -(1 / 4π²) ∫ g(q) q⁻² dq`, by
+   damping with `e^{-ε r}`, Fubini, `∫_{r>0} r e^{-(ε + 2π i q) r} dr = (ε + 2π i q)⁻²`
+   (`integral_Ioi_mul_cexp_neg`) and dominated convergence;
+2. **pointwise inversion** (`eval_zero_eq`, `eval_eq`, `eval_eq_of_disc`): Fourier inversion at a
+   point, polar coordinates and the Fourier slice theorem
+   (`radon_can_be_diagonalized_and_pseudo_inverted`) give, wherever every line within `δ` of `x`
+   carries zero data, `f x = -(1 / 4π²) ∫_{-π}^{π} ∫ radon f (p, θ) (p - ⟨x, nrm θ⟩)⁻² dp dθ`;
+3. **analyticity along lines** (`analyticAt_line`): if the data vanish on lines meeting `D`, the
+   kernel only sees lines with `|p - ⟨c, nrm θ⟩| ≥ a`, so replacing `x` by `x₀ + z v` with `z`
+   complex and small gives a holomorphic function of `z` (differentiation under both integrals);
+   hence `s ↦ f (x₀ + s v)` is real analytic in `D`;
+4. **identity theorem** (`eq_zero_of_radon_eq_zero_of_eqOn`): along the segment from a point of `Ω`
+   to any point of `D`, the restriction of `f - g` vanishes near one end, hence everywhere.
 -/
 
 @[expose] public section
@@ -673,6 +708,129 @@ theorem analyticAt_line (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) (c
   push_cast
   ring_nf
 
+/-! ### Assembly: the identity theorem along segments (rung 3) -/
+
+/-- The parameters of the line `s ↦ o + s v` lying in the open disc form an interval. -/
+theorem ordConnected_disc_line (o v c : ℝ × ℝ) (a : ℝ) :
+    OrdConnected {s : ℝ | nsq (o + s • v - c) < a ^ 2} := by
+  refine ⟨fun s₁ hs₁ s₂ hs₂ s hs => ?_⟩
+  simp only [mem_ofPred_eq] at hs₁ hs₂ ⊢
+  obtain ⟨h1, h2⟩ := hs
+  set q : ℝ → ℝ := fun s => nsq (o + s • v - c)
+  have key : (s₂ - s₁) * q s = (s₂ - s) * q s₁ + (s - s₁) * q s₂ -
+      (s₂ - s₁) * (s - s₁) * (s₂ - s) * nsq v := by
+    simp only [q, nsq, Prod.fst_sub, Prod.snd_sub, Prod.fst_add, Prod.snd_add, Prod.smul_fst,
+      Prod.smul_snd, smul_eq_mul]
+    ring
+  rcases eq_or_lt_of_le (h1.trans h2) with h | h
+  · have : s = s₁ := le_antisymm (h ▸ h2) h1
+    rw [this]; exact hs₁
+  have hv := nsq_nonneg v
+  have hpos : 0 < s₂ - s₁ := sub_pos.2 h
+  have : (s₂ - s₁) * q s < (s₂ - s₁) * a ^ 2 := by
+    rw [key]
+    have e1 : 0 ≤ (s₂ - s₁) * (s - s₁) * (s₂ - s) * nsq v := by
+      have := sub_nonneg.2 h1
+      have := sub_nonneg.2 h2
+      positivity
+    rcases eq_or_lt_of_le h1 with h1' | h1'
+    · subst h1'
+      nlinarith
+    · nlinarith [sub_nonneg.2 h2]
+  exact lt_of_mul_lt_mul_left this hpos.le
+
+/-- **Uniqueness inside the disc from a known subregion, homogeneous form.** If `f` is smooth with
+compact support, `radon f` vanishes on every line meeting the open disc of radius `a` about `c`,
+and `f` vanishes on a nonempty open subset `Ω` of that disc, then `f` vanishes on the disc. -/
+theorem eq_zero_of_radon_eq_zero_of_eqOn (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f)
+    (c : ℝ × ℝ) {a : ℝ} (ha : 0 < a)
+    (hdata : ∀ p θ : ℝ, |p - nd c θ| < a → radon f (p, θ) = 0) {Ω : Set (ℝ × ℝ)}
+    (hΩ : IsOpen Ω) (hΩne : Ω.Nonempty) (hΩD : ∀ x ∈ Ω, nsq (x - c) < a ^ 2)
+    (hzero : ∀ x ∈ Ω, f x = 0) : ∀ y, nsq (y - c) < a ^ 2 → f y = 0 := by
+  intro y hy
+  obtain ⟨o, ho⟩ := hΩne
+  set v := y - o
+  set U : Set ℝ := {s : ℝ | nsq (o + s • v - c) < a ^ 2}
+  set g : ℝ → ℂ := fun s => f (o + s • v)
+  have hU : IsPreconnected U := (ordConnected_disc_line o v c a).isPreconnected
+  have hga : AnalyticOnNhd ℝ g U := by
+    intro s₀ hs₀
+    have h0 := analyticAt_line hf hfc c ha hdata hs₀ v
+    have hsub : AnalyticAt ℝ (fun s : ℝ => s - s₀) s₀ := analyticAt_id.sub analyticAt_const
+    have := h0.comp_of_eq hsub (by simp)
+    refine this.congr (Eventually.of_forall fun s => ?_)
+    simp only [Function.comp_apply, g]
+    congr 1
+    ext <;> simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
+      smul_eq_mul] <;> ring
+  have h0U : (0 : ℝ) ∈ U := by simpa [U] using hΩD o ho
+  have hg0 : g =ᶠ[𝓝 0] 0 := by
+    have hc : Continuous fun s : ℝ => o + s • v := by fun_prop
+    have : ∀ᶠ s in 𝓝 (0 : ℝ), o + s • v ∈ Ω :=
+      hc.continuousAt.preimage_mem_nhds (by simpa using hΩ.mem_nhds ho)
+    filter_upwards [this] with s hs
+    exact hzero _ hs
+  have h1U : (1 : ℝ) ∈ U := by simpa [U, v] using hy
+  have := hga.eqOn_zero_of_preconnected_of_eventuallyEq_zero hU h0U hg0 h1U
+  simpa [g, v] using this
+
+/-- A line meets the open disc of radius `a > 0` about `c` iff its signed distance from `c` is
+less than `a`. -/
+theorem exists_line_mem_disc_iff (c : ℝ × ℝ) {a : ℝ} (ha : 0 < a) (p θ : ℝ) :
+    (∃ t : ℝ, nsq (line p θ t - c) < a ^ 2) ↔ |p - nd c θ| < a := by
+  have h := Real.sin_sq_add_cos_sq θ
+  have e : ∀ t, nsq (line p θ t - c) = (p - nd c θ) ^ 2 +
+      (t - (-c.1 * Real.sin θ + c.2 * Real.cos θ)) ^ 2 := by
+    intro t
+    simp only [nsq, nd, line, Prod.fst_sub, Prod.snd_sub]
+    linear_combination (p ^ 2 + t ^ 2 - c.1 ^ 2 - c.2 ^ 2) * h
+  constructor
+  · rintro ⟨t, ht⟩
+    rw [e] at ht
+    apply abs_lt_of_sq_lt_sq _ ha.le
+    nlinarith [sq_nonneg (t - (-c.1 * Real.sin θ + c.2 * Real.cos θ))]
+  · intro hp
+    refine ⟨-c.1 * Real.sin θ + c.2 * Real.cos θ, ?_⟩
+    rw [e, sub_self, zero_pow two_ne_zero, add_zero, ← sq_abs]
+    exact pow_lt_pow_left₀ hp (abs_nonneg _) two_ne_zero
+
+theorem radon_sub {g : ℝ × ℝ → ℂ} (hf : Continuous f) (hfc : HasCompactSupport f)
+    (hg : Continuous g) (hgc : HasCompactSupport g) (p θ : ℝ) :
+    radon (f - g) (p, θ) = radon f (p, θ) - radon g (p, θ) := by
+  obtain ⟨R, -, hRs⟩ := exists_radius_of_hasCompactSupport hfc
+  obtain ⟨S, -, hSs⟩ := exists_radius_of_hasCompactSupport hgc
+  have hfi := integrable_comp_line hf (fun x hx => image_eq_zero_of_notMem_tsupport (hRs x hx))
+    p θ
+  have hgi := integrable_comp_line hg (fun x hx => image_eq_zero_of_notMem_tsupport (hSs x hx))
+    p θ
+  simp only [radon_eq_integral_line, Pi.sub_apply]
+  exact integral_sub hfi hgi
+
 end Inversion
+
+/-! ### The main theorem -/
+
+/-- **Interior tomography is unique once the object is known on a small inner region.**
+Let `f` and `g` be smooth with compact support on `ℝ²`, let `D` be the open disc of radius
+`a > 0` about `c`, and let `Ω ⊆ D` be open and nonempty. If `radon f` and `radon g` agree on every
+line meeting `D`, and `f = g` on `Ω`, then `f = g` on all of `D`.
+
+This is the planar uniqueness theorem of Kudo, Courdurier, Noo and Defrise (2008), in the class of
+smooth compactly supported functions and with the conclusion on the disc only. -/
+theorem interior_recovery_known_subregion {f g : ℝ × ℝ → ℂ} (hf : ContDiff ℝ ∞ f)
+    (hfc : HasCompactSupport f) (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g)
+    (c : ℝ × ℝ) {a : ℝ} (ha : 0 < a) {Ω : Set (ℝ × ℝ)} (hΩ : IsOpen Ω) (hΩne : Ω.Nonempty)
+    (hΩD : ∀ x ∈ Ω, nsq (x - c) < a ^ 2)
+    (hdata : ∀ p θ : ℝ, (∃ t : ℝ, nsq (line p θ t - c) < a ^ 2) →
+      radon f (p, θ) = radon g (p, θ))
+    (hknown : ∀ x ∈ Ω, f x = g x) :
+    ∀ x, nsq (x - c) < a ^ 2 → f x = g x := by
+  intro x hx
+  have h := eq_zero_of_radon_eq_zero_of_eqOn (f := f - g) (hf.sub hg) (hfc.sub hgc) c ha
+    (fun p θ hp => by
+      rw [radon_sub hf.continuous hfc hg.continuous hgc, sub_eq_zero]
+      exact hdata p θ ((exists_line_mem_disc_iff c ha p θ).2 hp))
+    hΩ hΩne hΩD (fun y hy => by simp [hknown y hy]) x hx
+  simpa [sub_eq_zero] using h
 
 end MathlibExt.Analysis.IntegralGeometry.InteriorRecoveryKnownSubregion2D
