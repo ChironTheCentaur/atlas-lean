@@ -1277,4 +1277,112 @@ theorem lintegral_habT_cube_le_of_support {τ : ℝ} (hτ : 0 < τ) (F : HabFram
           hhm.eNorm.aemeasurable]
     _ = _ := by simp only [mul_assoc]
 
+/-- Outside the window `m ≤ 4(k+1)`, on the block `τ ≤ 2^{k+1}`: `w³ ν² ≤ 2^{-k}`. -/
+theorem habW3_mul_habLev_sq_le {β : ℝ} (hβ : 0 ≤ β) {k k' m : ℕ} (hm : habWin k < m) {τ : ℝ}
+    (hτ0 : 0 < τ) (hτ : τ ≤ 2 * 2 ^ k) : habW3 β k' m * habLev τ m ^ 2 ≤ (1 / 2 : ℝ) ^ k := by
+  have h1 : ((1 / 2 : ℝ) ^ k') ^ (3 * β) ≤ 1 :=
+    Real.rpow_le_one (by positivity) (pow_le_one₀ (by norm_num) (by norm_num)) (by positivity)
+  have hb1 : (1 : ℝ) ≤ 2 ^ m := one_le_pow₀ (by norm_num)
+  have h2 : max 1 (8 * 2 ^ m / 2 ^ k') ≤ 8 * (2 : ℝ) ^ m :=
+    max_le (by linarith) (div_le_self (by positivity) (one_le_pow₀ (by norm_num)))
+  have hW : habW3 β k' m ≤ 8 * 2 ^ m := by
+    unfold habW3
+    calc _ ≤ 1 * (8 * (2 : ℝ) ^ m) := mul_le_mul h1 h2 (by positivity) zero_le_one
+      _ = _ := one_mul _
+  have hν0 : 0 ≤ habLev τ m := by unfold habLev; positivity
+  have hν : habLev τ m ≤ 2 * 2 ^ k / (8 * 2 ^ m) := by
+    unfold habLev; exact div_le_div_of_nonneg_right hτ (by positivity)
+  set a : ℝ := 2 ^ k
+  set b : ℝ := 2 ^ m
+  have ha1 : 1 ≤ a := one_le_pow₀ (by norm_num)
+  have hb : 32 * a ^ 4 ≤ b := by
+    have : (2 : ℝ) ^ (4 * k + 5) ≤ 2 ^ m :=
+      pow_le_pow_right₀ (by norm_num) (by unfold habWin at hm; omega)
+    calc 32 * a ^ 4 = (2 : ℝ) ^ (4 * k + 5) := by simp only [a]; ring
+      _ ≤ b := this
+  have ha3 : a ^ 3 ≤ 32 * a ^ 4 := by nlinarith [pow_pos (by linarith : (0 : ℝ) < a) 3]
+  have hk : (1 / 2 : ℝ) ^ k = 1 / a := by simp only [a, one_div, inv_pow]
+  have hb0 : 0 < b := by positivity
+  calc habW3 β k' m * habLev τ m ^ 2 ≤ (8 * b) * (2 * a / (8 * b)) ^ 2 :=
+        mul_le_mul hW (pow_le_pow_left₀ hν0 hν 2) (by positivity) (by positivity)
+    _ = a ^ 2 / (2 * b) := by field_simp; ring
+    _ ≤ 1 / a := by
+        rw [div_le_div_iff₀ (by positivity) (by positivity)]; nlinarith
+    _ = _ := hk.symm
+
+/-- A bound for `‖habH‖_∞`. -/
+def habHB : ℝ := ‖(habH : 𝓢(ℝ, ℂ)).toBoundedContinuousFunction‖
+
+theorem norm_habH_le (s : ℝ) : ‖habH s‖ ≤ habHB :=
+  ((habH : 𝓢(ℝ, ℂ)).toBoundedContinuousFunction).norm_coe_le_norm s
+
+/-- The tail constant: `(2R)² (2∑‖G_j‖₁)³ ‖h‖_∞² ‖h‖₁ ‖g‖₃³`. -/
+def habNuTailC (R : ℝ) (g : R3 → R3) : ℝ≥0∞ :=
+  ENNReal.ofReal (2 * R) ^ 2 * (2 * habGL1) ^ 3 * ENNReal.ofReal habHB ^ 2 *
+    (∫⁻ s, ‖habH s‖ₑ) * ∫⁻ x, ‖g x‖ₑ ^ 3
+
+/-- The small-`ν` tail of the Lemma 4.2 hypothesis on block `k`: `(2^{-k} habNuTailC)^{1/3}`. -/
+def habNuTail (R : ℝ) (g : R3 → R3) (k : ℕ) : ℝ≥0∞ :=
+  (ENNReal.ofReal ((1 / 2 : ℝ) ^ k) * habNuTailC R g) ^ (1 / 3 : ℝ)
+
+theorem habNuTailC_ne_top {R : ℝ} {g : R3 → R3} (hg : ∫⁻ x, ‖g x‖ₑ ^ 3 ≠ ⊤) :
+    habNuTailC R g ≠ ⊤ := by
+  unfold habNuTailC
+  have := habGL1_ne_top
+  have := lintegral_habH_ne_top
+  finiteness
+
+/-- **The tail**: for `m > 4(k+1)` and `τ` in block `k`, the weighted `‖T a_j‖₃` of Lemma 4.2 is
+`≤ habNuTail R a k` when `a = 0` outside the ball of radius `R ≥ 0`. -/
+theorem habT_tail_le {β : ℝ} (hβ : 0 ≤ β) (F : HabFrame) {g : R3 → R3} (hg : Measurable g)
+    {R : ℝ} (hR0 : 0 ≤ R) (hR : ∀ x, R < ‖x‖ → g x = 0) {k k' m : ℕ} (hm : habWin k < m)
+    {τ : ℝ} (hτ1 : 1 ≤ τ) (hτ : τ ≤ 2 * 2 ^ k) (j : Fin 3) :
+    ENNReal.ofReal (habW β k' m) *
+      eLpNorm (habT τ F k' m j (fun x => ((g x j : ℝ) : ℂ))) 3 volume ≤ habNuTail R g k := by
+  have hτ0 : 0 < τ := by linarith
+  set f : R3 → ℂ := fun x => ((g x j : ℝ) : ℂ)
+  have hfm : Measurable f :=
+    Complex.measurable_ofReal.comp ((EuclideanSpace.proj j).continuous.measurable.comp hg)
+  have hfR : ∀ x, R < ‖x‖ → f x = 0 := fun x hx => by simp [f, hR x hx]
+  have hm' : AEStronglyMeasurable (habT τ F k' m j f) volume :=
+    aestronglyMeasurable_habTrans (integrable_habOpKer (integrable_habDKer
+      (habLam_pos hτ0 k') j) habH.integrable).1 (measurable_habOpShift _) hfm
+  set ν := habLev τ m
+  have hν : 0 < ν := by unfold ν habLev; positivity
+  set L := ∫⁻ t, ‖habDKer (habLam τ k') j t‖ₑ
+  have hL : L ≤ 2 * habGL1 := (lintegral_habDKer_le (habLam_pos hτ0 k') j).trans
+    (mul_le_mul' le_rfl (eLpNorm_habG_le_habGL1 j))
+  have hcube : (ENNReal.ofReal (habW β k' m) *
+      eLpNorm (habT τ F k' m j f) 3 volume) ^ (3 : ℝ) ≤
+      ENNReal.ofReal ((1 / 2 : ℝ) ^ k) * habNuTailC R g := by
+    rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), eLpNorm_three_eq hm', ← ENNReal.rpow_mul,
+      ENNReal.ofReal_rpow_of_nonneg (habW_nonneg β k' m) (by norm_num), habW_rpow_three,
+      show (1 / 3 : ℝ) * 3 = 1 by norm_num, ENNReal.rpow_one]
+    have hT := lintegral_habT_cube_le_of_support hτ0 F k' m j hfm hfR norm_habH_le
+    have e1 : ENNReal.ofReal (2 * R * ν) = ENNReal.ofReal (2 * R) * ENNReal.ofReal ν :=
+      ENNReal.ofReal_mul (by positivity)
+    have e2 : ENNReal.ofReal (habW3 β k' m * ν ^ 2) =
+        ENNReal.ofReal (habW3 β k' m) * ENNReal.ofReal ν ^ 2 := by
+      rw [ENNReal.ofReal_mul (habW3_nonneg β k' m), ENNReal.ofReal_pow hν.le]
+    calc ENNReal.ofReal (habW3 β k' m) * ∫⁻ x, ‖habT τ F k' m j f x‖ₑ ^ 3
+        ≤ ENNReal.ofReal (habW3 β k' m) * ((L * ENNReal.ofReal habHB *
+            ENNReal.ofReal (2 * R * ν)) ^ 2 * (L * ∫⁻ s, ‖habH s‖ₑ) *
+            ∫⁻ x, ‖f x‖ₑ ^ 3) := mul_le_mul' le_rfl hT
+      _ ≤ ENNReal.ofReal (habW3 β k' m) * ((2 * habGL1 * ENNReal.ofReal habHB *
+            ENNReal.ofReal (2 * R * ν)) ^ 2 * (2 * habGL1 * ∫⁻ s, ‖habH s‖ₑ) *
+            ∫⁻ x, ‖g x‖ₑ ^ 3) := by
+          gcongr with x
+          rw [← ofReal_norm, ← ofReal_norm, Complex.norm_real]
+          exact ENNReal.ofReal_le_ofReal (PiLp.norm_apply_le (g x) j)
+      _ = ENNReal.ofReal (habW3 β k' m * ν ^ 2) * habNuTailC R g := by
+          rw [e1, e2]; unfold habNuTailC; ring
+      _ ≤ _ := by
+          gcongr
+          exact habW3_mul_habLev_sq_le hβ hm hτ0 hτ
+  calc ENNReal.ofReal (habW β k' m) * eLpNorm (habT τ F k' m j f) 3 volume
+      = ((ENNReal.ofReal (habW β k' m) *
+          eLpNorm (habT τ F k' m j f) 3 volume) ^ (3 : ℝ)) ^ (1 / 3 : ℝ) := by
+        rw [← ENNReal.rpow_mul]; norm_num
+    _ ≤ _ := ENNReal.rpow_le_rpow hcube (by norm_num)
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
