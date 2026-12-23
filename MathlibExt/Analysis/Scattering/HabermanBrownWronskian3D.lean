@@ -32,9 +32,9 @@ is smooth, `|S_k t| ≤ |t|`, `|S_k t| ≤ kπ/2`, `0 < S_k' ≤ 1`, and `S_k �
 
 ## Interface (agreed with the CGO thread)
 
-`HabBrownPairL1` = `HabBrownPairL2` + local integrability of `‖a_i‖² v₁v₂`, `⟪∇v₁, a₁⟫ v₂`,
-`⟪∇v₂, a₂⟫ v₁`; `HabermanBrownIdentityL1`, `HabermanCGOSolutionsL1`, and
-`habermanCGOModel_of_brownL1`.
+`HabBrownPairX` = `HabBrownPairL2` + the cross products `v₂ a₁, v₁ a₂ ∈ L²_loc` (these give the
+local integrability of `‖a_i‖² v₁v₂`, `⟪∇v₁, a₁⟫ v₂`, `⟪∇v₂, a₂⟫ v₁`: `HabBrownPairX.locInt`);
+`HabermanBrownIdentityX`, `HabermanCGOSolutionsX`, `habermanCGOModel_of_brownX`.
 -/
 
 set_option autoImplicit false
@@ -55,39 +55,38 @@ open Real
 
 local notation "R3" => EuclideanSpace ℝ (Fin 3)
 
-/-! ## Section 1: the `L¹_loc` Brown interface -/
+/-! ## Section 1: the Brown interface with cross products in `L²_loc` -/
 
 section Interface
 
-/-- `HabBrownPairL2` plus the local integrability of the four products that appear when one
-solution's equation is tested with the other. -/
-def HabBrownPairL1 (a₁ a₂ : R3 → R3) (v₁ : R3 → ℝ) (dv₁ : R3 → R3) (v₂ : R3 → ℝ)
+/-- `HabBrownPairL2` plus the cross products `v₂ a₁, v₁ a₂ ∈ L²_loc` (each solution times the
+other potential's gradient field). These appear when one solution's equation is tested with
+the other, or with `(g₁/g₂) v₂`; for Haberman's CGO solutions they follow from `v ∈ L⁶_loc`,
+`a ∈ L³`. -/
+def HabBrownPairX (a₁ a₂ : R3 → R3) (v₁ : R3 → ℝ) (dv₁ : R3 → R3) (v₂ : R3 → ℝ)
     (dv₂ : R3 → R3) : Prop :=
   HabBrownPairL2 a₁ a₂ v₁ dv₁ v₂ dv₂ ∧
-    LocallyIntegrable (fun x => ‖a₁ x‖ ^ 2 * (v₁ x * v₂ x)) volume ∧
-    LocallyIntegrable (fun x => ‖a₂ x‖ ^ 2 * (v₁ x * v₂ x)) volume ∧
-    LocallyIntegrable (fun x => inner ℝ (dv₁ x) (a₁ x) * v₂ x) volume ∧
-    LocallyIntegrable (fun x => inner ℝ (dv₂ x) (a₂ x) * v₁ x) volume
+    MemL2LocV (fun x => v₂ x • a₁ x) ∧ MemL2LocV (fun x => v₁ x • a₂ x)
 
-/-- **Brown's identity on `L¹_loc` solution pairs.** -/
-def HabermanBrownIdentityL1 (a₁ a₂ : R3 → R3) : Prop :=
-  ∀ v₁ dv₁ v₂ dv₂, HabBrownPairL1 a₁ a₂ v₁ dv₁ v₂ dv₂ → habBrownGap a₁ a₂ v₁ dv₁ v₂ dv₂ = 0
+/-- **Brown's identity on `HabBrownPairX` solution pairs.** -/
+def HabermanBrownIdentityX (a₁ a₂ : R3 → R3) : Prop :=
+  ∀ v₁ dv₁ v₂ dv₂, HabBrownPairX a₁ a₂ v₁ dv₁ v₂ dv₂ → habBrownGap a₁ a₂ v₁ dv₁ v₂ dv₂ = 0
 
-/-- The `L²_loc` identity implies the `L¹_loc` one. -/
-theorem habermanBrownIdentityL1_of_L2 {a₁ a₂ : R3 → R3} (h : HabermanBrownIdentityL2 a₁ a₂) :
-    HabermanBrownIdentityL1 a₁ a₂ := fun _ _ _ _ hp => h _ _ _ _ hp.1
+/-- The `L²_loc` identity implies the `HabBrownPairX` one. -/
+theorem habermanBrownIdentityX_of_L2 {a₁ a₂ : R3 → R3} (h : HabermanBrownIdentityL2 a₁ a₂) :
+    HabermanBrownIdentityX a₁ a₂ := fun _ _ _ _ hp => h _ _ _ _ hp.1
 
-/-- Complex form of the `L¹_loc` Brown identity. -/
-theorem habBrownGapC_eq_zero_L1 {a₁ a₂ : R3 → R3} (hB : HabermanBrownIdentityL1 a₁ a₂)
+/-- Complex form of the `HabBrownPairX` Brown identity. -/
+theorem habBrownGapC_eq_zero_X {a₁ a₂ : R3 → R3} (hB : HabermanBrownIdentityX a₁ a₂)
     {v₁r v₁i v₂r v₂i : R3 → ℝ} {dv₁r dv₁i dv₂r dv₂i : R3 → R3}
-    (h₁ : HabBrownPairL1 a₁ a₂ v₁r dv₁r v₂r dv₂r) (h₂ : HabBrownPairL1 a₁ a₂ v₁i dv₁i v₂i dv₂i)
-    (h₃ : HabBrownPairL1 a₁ a₂ v₁r dv₁r v₂i dv₂i) (h₄ : HabBrownPairL1 a₁ a₂ v₁i dv₁i v₂r dv₂r) :
+    (h₁ : HabBrownPairX a₁ a₂ v₁r dv₁r v₂r dv₂r) (h₂ : HabBrownPairX a₁ a₂ v₁i dv₁i v₂i dv₂i)
+    (h₃ : HabBrownPairX a₁ a₂ v₁r dv₁r v₂i dv₂i) (h₄ : HabBrownPairX a₁ a₂ v₁i dv₁i v₂r dv₂r) :
     habBrownGapC a₁ a₂ v₁r dv₁r v₁i dv₁i v₂r dv₂r v₂i dv₂i = 0 := by
   simp [habBrownGapC, hB _ _ _ _ h₁, hB _ _ _ _ h₂, hB _ _ _ _ h₃, hB _ _ _ _ h₄]
 
-/-- **The CGO piece on `L¹_loc` solution pairs** (target of the CGO thread):
-`HabermanCGOSolutionsL2` with every real solution pair in `HabBrownPairL1`. -/
-structure HabermanCGOSolutionsL1 (a₁ a₂ : R3 → R3) : Prop where
+/-- **The CGO piece on `HabBrownPairX` solution pairs** (target of the CGO thread):
+`HabermanCGOSolutionsL2` with every real solution pair in `HabBrownPairX`. -/
+structure HabermanCGOSolutionsX (a₁ a₂ : R3 → R3) : Prop where
   sol : ∀ ρ : ℝ, ∃ C : ℝ, 0 ≤ C ∧ ∀ (τ r ε : ℝ) (T : HabTriple) (hτ : 1 ≤ τ) (hr0 : 0 ≤ r)
     (hr : r ≤ τ), r ≤ ρ → 0 < ε →
     HabSmallAt τ (tildeFrame₁ T (by linarith) hr hr0) a₁ a₂ ε →
@@ -98,14 +97,14 @@ structure HabermanCGOSolutionsL1 (a₁ a₂ : R3 → R3) : Prop where
       ‖L₁‖ ≤ C * ε ∧ ‖L₂‖ ≤ C * ε ∧ ‖B‖ ≤ C * ε ∧
       ∀ ψ₁ ψ₂ : E, ψ₁ = f₁ + T₁ ψ₁ → ψ₂ = f₂ + T₂ ψ₂ →
         ∃ (v₁r v₁i v₂r v₂i : R3 → ℝ) (dv₁r dv₁i dv₂r dv₂i : R3 → R3),
-          HabBrownPairL1 a₁ a₂ v₁r dv₁r v₂r dv₂r ∧ HabBrownPairL1 a₁ a₂ v₁i dv₁i v₂i dv₂i ∧
-          HabBrownPairL1 a₁ a₂ v₁r dv₁r v₂i dv₂i ∧ HabBrownPairL1 a₁ a₂ v₁i dv₁i v₂r dv₂r ∧
+          HabBrownPairX a₁ a₂ v₁r dv₁r v₂r dv₂r ∧ HabBrownPairX a₁ a₂ v₁i dv₁i v₂i dv₂i ∧
+          HabBrownPairX a₁ a₂ v₁r dv₁r v₂i dv₂i ∧ HabBrownPairX a₁ a₂ v₁i dv₁i v₂r dv₂r ∧
           habBrownGapC a₁ a₂ v₁r dv₁r v₁i dv₁i v₂r dv₂r v₂i dv₂i =
             habPotHat a₁ (-(r / π) • T.e3) - habPotHat a₂ (-(r / π) • T.e3) +
               L₁ ψ₁ + L₂ ψ₂ + B ψ₁ ψ₂
 
-/-- The `L¹_loc` CGO piece gives the `L²_loc` one. -/
-theorem habermanCGOSolutionsL2_of_L1 {a₁ a₂ : R3 → R3} (hS : HabermanCGOSolutionsL1 a₁ a₂) :
+/-- The `HabBrownPairX` CGO piece gives the `L²_loc` one. -/
+theorem habermanCGOSolutionsL2_of_X {a₁ a₂ : R3 → R3} (hS : HabermanCGOSolutionsX a₁ a₂) :
     HabermanCGOSolutionsL2 a₁ a₂ := by
   refine ⟨fun ρ => ?_⟩
   obtain ⟨C, hC, hsol⟩ := hS.sol ρ
@@ -117,10 +116,10 @@ theorem habermanCGOSolutionsL2_of_L1 {a₁ a₂ : R3 → R3} (hS : HabermanCGOSo
   obtain ⟨v₁r, v₁i, v₂r, v₂i, dv₁r, dv₁i, dv₂r, dv₂i, p₁, p₂, p₃, p₄, hgap⟩ := hid ψ₁ ψ₂ hψ₁ hψ₂
   exact ⟨v₁r, v₁i, v₂r, v₂i, dv₁r, dv₁i, dv₂r, dv₂i, p₁.1, p₂.1, p₃.1, p₄.1, hgap⟩
 
-/-- `HabermanCGOModel` from the `L¹_loc` Brown identity and the `L¹_loc` CGO piece (proof as
+/-- `HabermanCGOModel` from the `HabBrownPairX` Brown identity and CGO piece (proof as
 `habermanCGOModel_of_brownL2`). -/
-theorem habermanCGOModel_of_brownL1 {a₁ a₂ : R3 → R3} (hS : HabermanCGOSolutionsL1 a₁ a₂)
-    (hB : HabermanBrownIdentityL1 a₁ a₂) : HabermanCGOModel a₁ a₂ := by
+theorem habermanCGOModel_of_brownX {a₁ a₂ : R3 → R3} (hS : HabermanCGOSolutionsX a₁ a₂)
+    (hB : HabermanBrownIdentityX a₁ a₂) : HabermanCGOModel a₁ a₂ := by
   refine ⟨fun ρ => ?_⟩
   obtain ⟨C, hC, hsol⟩ := hS.sol (π * ρ)
   refine ⟨C * (1 + 10 * (2 * (π * |ρ|))), by positivity,
@@ -148,7 +147,7 @@ theorem habermanCGOModel_of_brownL1 {a₁ a₂ : R3 → R3} (hS : HabermanCGOSol
   refine ⟨E, i1, i2, i3, T₁, T₂, f₁, f₂, L₁, L₂, B, h1.trans hCε, h2.trans hCε, h3.trans hCε,
     h4'.trans hCε, h5.trans hCε, h6.trans hCε, h7.trans hCε, fun ψ₁ ψ₂ hψ₁ hψ₂ => ?_⟩
   obtain ⟨v₁r, v₁i, v₂r, v₂i, dv₁r, dv₁i, dv₂r, dv₂i, p₁, p₂, p₃, p₄, hgap⟩ := hid ψ₁ ψ₂ hψ₁ hψ₂
-  rw [habBrownGapC_eq_zero_L1 hB p₁ p₂ p₃ p₄, ← hkT] at hgap
+  rw [habBrownGapC_eq_zero_X hB p₁ p₂ p₃ p₄, ← hkT] at hgap
   exact hgap.symm
 
 end Interface
@@ -588,6 +587,32 @@ theorem HabWeakSolR.apply_mul {a : R3 → R3} {v : R3 → ℝ} {dv : R3 → R3}
 
 end Unbounded
 
+/-- Two `L²_loc` vector fields have a locally integrable inner product. -/
+theorem locallyIntegrable_inner_of_memL2LocV {f g : R3 → R3} (hf : MemL2LocV f)
+    (hg : MemL2LocV g) : LocallyIntegrable (fun x => inner ℝ (f x) (g x)) volume := by
+  rw [locallyIntegrable_iff]
+  intro K hK
+  obtain ⟨χ, hχ, hχc, hχK⟩ := exists_cutoff hK
+  have h := (integrable_inner_of_memLp (hf χ hχ hχc) (hg χ hχ hχc)).integrableOn (s := K)
+  refine h.congr_fun (fun x hx => ?_) hK.measurableSet
+  simp only [hχK x hx, one_smul]
+
+/-- The four local integrability facts used to test one solution with the other. -/
+theorem HabBrownPairX.locInt {a₁ a₂ : R3 → R3} {v₁ v₂ : R3 → ℝ} {dv₁ dv₂ : R3 → R3}
+    (hp : HabBrownPairX a₁ a₂ v₁ dv₁ v₂ dv₂) :
+    LocallyIntegrable (fun x => ‖a₁ x‖ ^ 2 * (v₁ x * v₂ x)) volume ∧
+    LocallyIntegrable (fun x => ‖a₂ x‖ ^ 2 * (v₁ x * v₂ x)) volume ∧
+    LocallyIntegrable (fun x => inner ℝ (dv₁ x) (a₁ x) * v₂ x) volume ∧
+    LocallyIntegrable (fun x => inner ℝ (dv₂ x) (a₂ x) * v₁ x) volume := by
+  obtain ⟨⟨-, ⟨-, -, hdv₁2, hva₁⟩, ⟨-, -, hdv₂2, hva₂⟩⟩, hx₁, hx₂⟩ := hp
+  refine ⟨(locallyIntegrable_inner_of_memL2LocV hva₁ hx₁).congr (Eventually.of_forall fun x => ?_),
+    (locallyIntegrable_inner_of_memL2LocV hx₂ hva₂).congr (Eventually.of_forall fun x => ?_),
+    (locallyIntegrable_inner_of_memL2LocV hdv₁2 hx₁).congr (Eventually.of_forall fun x => ?_),
+    (locallyIntegrable_inner_of_memL2LocV hdv₂2 hx₂).congr (Eventually.of_forall fun x => ?_)⟩
+  all_goals
+    simp only [real_inner_smul_left, real_inner_smul_right, real_inner_self_eq_norm_sq]
+    ring
+
 /-! ## Section 4: Brown's identity, `ℝ³` (Wronskian) form -/
 
 section Wronskian
@@ -616,7 +641,7 @@ theorem brown_wronskian_pointwise (dv₁ dv₂ g a₁ a₂ : R3) (v₁ v₂ χ :
 `χ`, the tested equations of `v₁` (with `χ v₂`) and `v₂` (with `χ v₁`) subtract to
 `Wronskian + ⟨q₁ - q₂, χ v₁ v₂⟩ = 0`. -/
 theorem habBrown_cutoff_identity {a₁ a₂ : R3 → R3} {v₁ v₂ : R3 → ℝ} {dv₁ dv₂ : R3 → R3}
-    (hp : HabBrownPairL1 a₁ a₂ v₁ dv₁ v₂ dv₂) {χ : R3 → ℝ}
+    (hp : HabBrownPairX a₁ a₂ v₁ dv₁ v₂ dv₂) {χ : R3 → ℝ}
     (hχ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ) (hχc : HasCompactSupport χ) :
     Integrable (fun x => v₂ x * inner ℝ (dv₁ x) (gradient χ x) -
         v₁ x * inner ℝ (dv₂ x) (gradient χ x) +
@@ -627,8 +652,8 @@ theorem habBrown_cutoff_identity {a₁ a₂ : R3 → R3} {v₁ v₂ : R3 → ℝ
         ((‖a₁ x‖ ^ 2 - ‖a₂ x‖ ^ 2) * (χ x * (v₁ x * v₂ x)) -
           inner ℝ (χ x • (v₁ x • dv₂ x + v₂ x • dv₁ x) + (v₁ x * v₂ x) • gradient χ x)
             (a₁ x - a₂ x))) = 0 := by
-  obtain ⟨⟨⟨hs₁, hs₂, -⟩, ⟨-, hv₁2, hdv₁2, hva₁⟩, ⟨-, hv₂2, hdv₂2, hva₂⟩⟩, h1a, h2a, h1d, h2d⟩ :=
-    hp
+  obtain ⟨h1a, h2a, h1d, h2d⟩ := hp.locInt
+  obtain ⟨⟨⟨hs₁, hs₂, -⟩, ⟨-, hv₁2, hdv₁2, hva₁⟩, ⟨-, hv₂2, hdv₂2, hva₂⟩⟩, -, -⟩ := hp
   have hw₁ : HasWeakGrad v₁ dv₁ := hs₁.2.2.2.2.2.2.2.1
   have hw₂ : HasWeakGrad v₂ dv₂ := hs₂.2.2.2.2.2.2.2.1
   obtain ⟨hJ1, hE1⟩ :=
@@ -646,7 +671,7 @@ theorem habBrown_cutoff_identity {a₁ a₂ : R3 → R3} {v₁ v₂ : R3 → ℝ
 open set containing the supports of `a₁, a₂`, then `⟨q₁ - q₂, v₁v₂⟩` is minus the collar
 Wronskian of `χ`. -/
 theorem habBrownGap_eq_neg_wronskian {a₁ a₂ : R3 → R3} {v₁ v₂ : R3 → ℝ} {dv₁ dv₂ : R3 → R3}
-    (hp : HabBrownPairL1 a₁ a₂ v₁ dv₁ v₂ dv₂) {χ : R3 → ℝ}
+    (hp : HabBrownPairX a₁ a₂ v₁ dv₁ v₂ dv₂) {χ : R3 → ℝ}
     (hχ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ) (hχc : HasCompactSupport χ) {U : Set R3}
     (hU : IsOpen U) (h₁ : tsupport a₁ ⊆ U) (h₂ : tsupport a₂ ⊆ U) (hχU : ∀ x ∈ U, χ x = 1) :
     habBrownGap a₁ a₂ v₁ dv₁ v₂ dv₂ = -habWronskian χ v₁ dv₁ v₂ dv₂ := by
@@ -690,7 +715,7 @@ theorem habBrownGap_eq_neg_wronskian {a₁ a₂ : R3 → R3} {v₁ v₂ : R3 →
 
 /-- Two different cutoffs give the same collar Wronskian. -/
 theorem habWronskian_indep {a₁ a₂ : R3 → R3} {v₁ v₂ : R3 → ℝ} {dv₁ dv₂ : R3 → R3}
-    (hp : HabBrownPairL1 a₁ a₂ v₁ dv₁ v₂ dv₂) {χ χ' : R3 → ℝ}
+    (hp : HabBrownPairX a₁ a₂ v₁ dv₁ v₂ dv₂) {χ χ' : R3 → ℝ}
     (hχ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ) (hχc : HasCompactSupport χ)
     (hχ' : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ') (hχ'c : HasCompactSupport χ') {U U' : Set R3}
     (hU : IsOpen U) (h₁ : tsupport a₁ ⊆ U) (h₂ : tsupport a₂ ⊆ U) (hχU : ∀ x ∈ U, χ x = 1)
@@ -708,19 +733,19 @@ data). -/
 def HabermanCollarWronskianZero (a₁ a₂ : R3 → R3) : Prop :=
   ∃ χ : R3 → ℝ, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ ∧ HasCompactSupport χ ∧
     ∃ U : Set R3, IsOpen U ∧ tsupport a₁ ⊆ U ∧ tsupport a₂ ⊆ U ∧ (∀ x ∈ U, χ x = 1) ∧
-      ∀ v₁ dv₁ v₂ dv₂, HabBrownPairL1 a₁ a₂ v₁ dv₁ v₂ dv₂ → habWronskian χ v₁ dv₁ v₂ dv₂ = 0
+      ∀ v₁ dv₁ v₂ dv₂, HabBrownPairX a₁ a₂ v₁ dv₁ v₂ dv₂ → habWronskian χ v₁ dv₁ v₂ dv₂ = 0
 
 /-- **P4 (data-free half): Brown's identity from the collar Wronskian.** -/
-theorem habermanBrownIdentityL1_of_wronskian {a₁ a₂ : R3 → R3}
-    (h : HabermanCollarWronskianZero a₁ a₂) : HabermanBrownIdentityL1 a₁ a₂ := by
+theorem habermanBrownIdentityX_of_wronskian {a₁ a₂ : R3 → R3}
+    (h : HabermanCollarWronskianZero a₁ a₂) : HabermanBrownIdentityX a₁ a₂ := by
   obtain ⟨χ, hχ, hχc, U, hU, h₁, h₂, hχU, hW⟩ := h
   intro v₁ dv₁ v₂ dv₂ hp
   rw [habBrownGap_eq_neg_wronskian hp hχ hχc hU h₁ h₂ hχU, hW _ _ _ _ hp, neg_zero]
 
 /-- Conversely, Brown's identity forces every admissible collar Wronskian to vanish, so
 `HabermanCollarWronskianZero` is not stronger than what it is used for. -/
-theorem habWronskian_eq_zero_of_brown {a₁ a₂ : R3 → R3} (hB : HabermanBrownIdentityL1 a₁ a₂)
-    {v₁ v₂ : R3 → ℝ} {dv₁ dv₂ : R3 → R3} (hp : HabBrownPairL1 a₁ a₂ v₁ dv₁ v₂ dv₂)
+theorem habWronskian_eq_zero_of_brown {a₁ a₂ : R3 → R3} (hB : HabermanBrownIdentityX a₁ a₂)
+    {v₁ v₂ : R3 → ℝ} {dv₁ dv₂ : R3 → R3} (hp : HabBrownPairX a₁ a₂ v₁ dv₁ v₂ dv₂)
     {χ : R3 → ℝ} (hχ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ) (hχc : HasCompactSupport χ)
     {U : Set R3} (hU : IsOpen U) (h₁ : tsupport a₁ ⊆ U) (h₂ : tsupport a₂ ⊆ U)
     (hχU : ∀ x ∈ U, χ x = 1) : habWronskian χ v₁ dv₁ v₂ dv₂ = 0 := by
@@ -728,10 +753,10 @@ theorem habWronskian_eq_zero_of_brown {a₁ a₂ : R3 → R3} (hB : HabermanBrow
   rw [hB _ _ _ _ hp] at this
   linarith
 
-/-- `HabermanCGOModel` from the collar Wronskian and the `L¹_loc` CGO piece. -/
-theorem habermanCGOModel_of_wronskian {a₁ a₂ : R3 → R3} (hS : HabermanCGOSolutionsL1 a₁ a₂)
+/-- `HabermanCGOModel` from the collar Wronskian and the `HabBrownPairX` CGO piece. -/
+theorem habermanCGOModel_of_wronskian {a₁ a₂ : R3 → R3} (hS : HabermanCGOSolutionsX a₁ a₂)
     (hW : HabermanCollarWronskianZero a₁ a₂) : HabermanCGOModel a₁ a₂ :=
-  habermanCGOModel_of_brownL1 hS (habermanBrownIdentityL1_of_wronskian hW)
+  habermanCGOModel_of_brownX hS (habermanBrownIdentityX_of_wronskian hW)
 
 end Wronskian
 

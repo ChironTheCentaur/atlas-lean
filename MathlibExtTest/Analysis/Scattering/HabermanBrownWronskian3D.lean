@@ -10,36 +10,36 @@ import MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D
 open MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D
 
 /--
-info: 'MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D.habermanBrownIdentityL1_of_L2' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D.habermanBrownIdentityX_of_L2' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms habermanBrownIdentityL1_of_L2
+#print axioms habermanBrownIdentityX_of_L2
 
 /--
-info: 'MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D.habBrownGapC_eq_zero_L1' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D.habBrownGapC_eq_zero_X' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms habBrownGapC_eq_zero_L1
+#print axioms habBrownGapC_eq_zero_X
 
 /--
-info: 'MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D.habermanCGOSolutionsL2_of_L1' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D.habermanCGOSolutionsL2_of_X' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms habermanCGOSolutionsL2_of_L1
+#print axioms habermanCGOSolutionsL2_of_X
 
 /--
-info: 'MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D.habermanCGOModel_of_brownL1' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D.habermanCGOModel_of_brownX' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms habermanCGOModel_of_brownL1
+#print axioms habermanCGOModel_of_brownX
 
 /--
 info: 'MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D.inner_gradient_eq_fderiv' depends on axioms: [propext,
@@ -218,6 +218,22 @@ info: 'MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D.HabWeakSolR.apply
 #print axioms HabWeakSolR.apply_mul
 
 /--
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D.locallyIntegrable_inner_of_memL2LocV' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms locallyIntegrable_inner_of_memL2LocV
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D.HabBrownPairX.locInt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms HabBrownPairX.locInt
+
+/--
 info: 'MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D.brown_wronskian_pointwise' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
@@ -250,12 +266,12 @@ info: 'MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D.habWronskian_inde
 #print axioms habWronskian_indep
 
 /--
-info: 'MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D.habermanBrownIdentityL1_of_wronskian' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D.habermanBrownIdentityX_of_wronskian' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms habermanBrownIdentityL1_of_wronskian
+#print axioms habermanBrownIdentityX_of_wronskian
 
 /--
 info: 'MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D.habWronskian_eq_zero_of_brown' depends on axioms: [propext,
