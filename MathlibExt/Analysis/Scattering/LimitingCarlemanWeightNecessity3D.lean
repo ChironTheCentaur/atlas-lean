@@ -8,6 +8,10 @@ module
 public import MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.LinearCombination
 
 /-!
 # 3D Limiting Carleman Weights, necessity direction: coordinate Ricci identity (AH83, rung N2)
@@ -416,4 +420,310 @@ theorem hess2_eq_zero_of_isLCW (M : Metric3 R) (hd : M.DCommute) (hg : M.GSymm)
       _ = Gi * (Gm * Hm * Gm) * Gi := by simp only [Matrix.mul_assoc]
       _ = 0 := by rw [hK, Matrix.mul_zero, Matrix.zero_mul]
   simpa [hHm] using congrFun (congrFun hH0 i) j
+/-! ### Rung N3, part 1: curvature of a metric with a parallel unit covector -/
+
+/-- Lowered Christoffel symbols: `g_kp (2Γ)^p_ij = ∂_i g_jk + ∂_j g_ik - ∂_k g_ij`. -/
+theorem chr2_lower (M : Metric3 R) (k i j : Fin 3) :
+    ∑ p, M.g k p * chr2 M p i j =
+      M.d i (M.g j k) + M.d j (M.g i k) - M.d k (M.g i j) := by
+  have hX : ∀ l, (1 : Matrix (Fin 3) (Fin 3) R) k l = ∑ p, M.g k p * M.ginv p l := fun l => by
+    rw [← M.mul_ginv, Matrix.mul_apply]
+  simp only [chr2, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  simp_rw [← mul_assoc, ← Finset.sum_mul, ← hX, Matrix.one_apply, ite_mul, one_mul, zero_mul,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+
+/-- `2 ∇_i T_jk` for a 2-tensor `T`. -/
+def covT2 (d : Fin 3 → Derivation ℝ R R) (Γ : Fin 3 → Fin 3 → Fin 3 → R)
+    (T : Fin 3 → Fin 3 → R) (i j k : Fin 3) : R :=
+  2 * d i (T j k) - ∑ p, (Γ p i j * T p k + Γ p i k * T j p)
+
+/-- `4 ∇_i ∇_a T_jk`. -/
+def covT4 (d : Fin 3 → Derivation ℝ R R) (Γ : Fin 3 → Fin 3 → Fin 3 → R)
+    (T : Fin 3 → Fin 3 → R) (i a j k : Fin 3) : R :=
+  2 * d i (covT2 d Γ T a j k) - ∑ p, (Γ p i a * covT2 d Γ T p j k +
+    Γ p i j * covT2 d Γ T a p k + Γ p i k * covT2 d Γ T a j p)
+
+/-- **Metric compatibility**: `∇g = 0` for the Levi-Civita connection. -/
+theorem covT2_g (M : Metric3 R) (hg : M.GSymm) (i j k : Fin 3) :
+    covT2 M.d (chr2 M) M.g i j k = 0 := by
+  have h1 := chr2_lower M k i j
+  have h2 := chr2_lower M j i k
+  simp only [covT2, Finset.sum_add_distrib]
+  have e1 : ∑ p, chr2 M p i j * M.g p k = ∑ p, M.g k p * chr2 M p i j :=
+    Finset.sum_congr rfl fun p _ => by rw [hg p k, mul_comm]
+  have e2 : ∑ p, chr2 M p i k * M.g j p = ∑ p, M.g j p * chr2 M p i k :=
+    Finset.sum_congr rfl fun p _ => by rw [mul_comm]
+  rw [e1, e2, h1, h2, hg k j]
+  ring
+
+set_option maxHeartbeats 4000000 in
+-- The brute-force `ring` normal form of this coordinate identity is large.
+/-- **Ricci identity for 2-tensors.** -/
+theorem ricci_identity_two (d : Fin 3 → Derivation ℝ R R) (Γ : Fin 3 → Fin 3 → Fin 3 → R)
+    (hd : ∀ i j x, d i (d j x) = d j (d i x)) (hΓ : ∀ p i j, Γ p i j = Γ p j i)
+    (T : Fin 3 → Fin 3 → R) (i a j k : Fin 3) :
+    covT4 d Γ T i a j k - covT4 d Γ T a i j k =
+      -∑ p, (riem4 d Γ p j i a * T p k + riem4 d Γ p k i a * T j p) := by
+  simp only [covT4, covT2, riem4, map_sub, map_add, derivation_two, Derivation.leibniz,
+    smul_eq_mul, Fin.sum_univ_three, hd a i, hΓ 0 a i, hΓ 1 a i, hΓ 2 a i]
+  ring
+
+/-- **First Bianchi identity** (torsion-free). -/
+theorem bianchi_first (d : Fin 3 → Derivation ℝ R R) (Γ : Fin 3 → Fin 3 → Fin 3 → R)
+    (hΓ : ∀ p i j, Γ p i j = Γ p j i) (l k i j : Fin 3) :
+    riem4 d Γ l k i j + riem4 d Γ l i j k + riem4 d Γ l j k i = 0 := by
+  simp only [riem4, Fin.sum_univ_three, hΓ l k i, hΓ l k j, hΓ l j i, hΓ 0 k i, hΓ 1 k i,
+    hΓ 2 k i, hΓ 0 k j, hΓ 1 k j, hΓ 2 k j, hΓ 0 j i, hΓ 1 j i, hΓ 2 j i]
+  ring
+
+/-- Lowered Riemann tensor `4 R_{lkij} = g_lp (4 R^p_{kij})`. -/
+def rlow (M : Metric3 R) (l k i j : Fin 3) : R := ∑ p, M.g l p * riem4 M.d (chr2 M) p k i j
+
+/-- `R_{lkij} = -R_{klij}` (from `∇g = 0` and the 2-tensor Ricci identity). -/
+theorem rlow_antisymm (M : Metric3 R) (hd : M.DCommute) (hg : M.GSymm) (l k i j : Fin 3) :
+    rlow M l k i j = -rlow M k l i j := by
+  have h := ricci_identity_two M.d (chr2 M) hd (chr2_symm M hg) M.g i j l k
+  simp only [covT4, covT2_g M hg, mul_zero, map_zero, Finset.sum_const_zero,
+    sub_self, add_zero] at h
+  simp only [rlow]
+  have e1 : ∑ p, riem4 M.d (chr2 M) p l i j * M.g p k = ∑ p, M.g k p * riem4 M.d (chr2 M) p l i j :=
+    Finset.sum_congr rfl fun p _ => by rw [hg p k, mul_comm]
+  have e2 : ∑ p, riem4 M.d (chr2 M) p k i j * M.g l p = ∑ p, M.g l p * riem4 M.d (chr2 M) p k i j :=
+    Finset.sum_congr rfl fun p _ => by rw [mul_comm]
+  rw [Finset.sum_add_distrib, e1, e2] at h
+  linear_combination h
+
+theorem riem4_antisymm (d : Fin 3 → Derivation ℝ R R) (Γ : Fin 3 → Fin 3 → Fin 3 → R)
+    (l k i j : Fin 3) : riem4 d Γ l k i j = -riem4 d Γ l k j i := by
+  simp only [riem4, Fin.sum_univ_three]; ring
+
+theorem rlow_antisymm' (M : Metric3 R) (l k i j : Fin 3) :
+    rlow M l k i j = -rlow M l k j i := by
+  simp only [rlow, riem4_antisymm M.d (chr2 M) _ k i j, mul_neg, Finset.sum_neg_distrib]
+
+theorem rlow_bianchi (M : Metric3 R) (hg : M.GSymm) (l k i j : Fin 3) :
+    rlow M l k i j + rlow M l i j k + rlow M l j k i = 0 := by
+  simp only [rlow, ← Finset.sum_add_distrib, ← mul_add]
+  simp [bianchi_first M.d (chr2 M) (chr2_symm M hg)]
+
+/-- The raised covector `N^p = g^{pq} n_q`. -/
+def raise (M : Metric3 R) (n : Fin 3 → R) (p : Fin 3) : R := ∑ q, M.ginv p q * n q
+
+theorem sum_g_raise (M : Metric3 R) (hg : M.GSymm) (n : Fin 3 → R) (p : Fin 3) :
+    ∑ l, M.g l p * raise M n l = n p := by
+  calc ∑ l, M.g l p * raise M n l = ∑ q, (∑ l, M.g p l * M.ginv l q) * n q := by
+        simp only [raise, Finset.mul_sum, Finset.sum_mul]
+        rw [Finset.sum_comm]
+        exact Finset.sum_congr rfl fun q _ => Finset.sum_congr rfl fun l _ => by
+          rw [hg l p]; ring
+    _ = ∑ q, (1 : Matrix (Fin 3) (Fin 3) R) p q * n q := by
+        simp only [← Matrix.mul_apply, M.mul_ginv]
+    _ = n p := by simp [Matrix.one_apply]
+
+lemma eq_zero_of_two_mul {x : R} (h : 2 * x = 0) : x = 0 := by
+  have h2 : (2 : R) = algebraMap ℝ R 2 := (map_ofNat (algebraMap ℝ R) 2).symm
+  have : x = algebraMap ℝ R (1 / 2) * (2 * x) := by
+    rw [h2, ← mul_assoc, ← map_mul]; norm_num
+  rw [this, h, mul_zero]
+
+/-- **Parallel covector ⇒ it is null in every slot of the curvature.** -/
+theorem rlow_contract_parallel (M : Metric3 R) (hd : M.DCommute) (hg : M.GSymm)
+    (n : Fin 3 → R) (hn : ∀ j k, cov2 M.d (chr2 M) n j k = 0) :
+    (∀ k i j, ∑ l, raise M n l * rlow M l k i j = 0) ∧
+    (∀ l i j, ∑ k, raise M n k * rlow M l k i j = 0) ∧
+    (∀ l k j, ∑ i, raise M n i * rlow M l k i j = 0) := by
+  have e1 : ∀ k i j, ∑ l, raise M n l * rlow M l k i j = 0 := by
+    intro k i j
+    have h := riem4_chr2_contract_of_parallel M hd hg n hn k i j
+    simp only [rlow, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    rw [← h]
+    refine Finset.sum_congr rfl fun p _ => ?_
+    rw [← sum_g_raise M hg n p, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun l _ => by ring
+  have e2 : ∀ l i j, ∑ k, raise M n k * rlow M l k i j = 0 := by
+    intro l i j
+    simp_rw [rlow_antisymm M hd hg l, mul_neg, Finset.sum_neg_distrib, e1, neg_zero]
+  -- `A l i j = Σ_k N^k R_{lijk}` is antisymmetric in `(l,i)` and symmetric in `(i,j)`
+  set A : Fin 3 → Fin 3 → Fin 3 → R := fun l i j => ∑ k, raise M n k * rlow M l i j k with hA
+  have hanti : ∀ l i j, A l i j = -A i l j := by
+    intro l i j; simp only [hA, rlow_antisymm M hd hg l i, mul_neg, Finset.sum_neg_distrib]
+  have hsym : ∀ l i j, A l i j = A l j i := by
+    intro l i j
+    have hb : ∑ k, raise M n k * (rlow M l k i j + rlow M l i j k + rlow M l j k i) = 0 := by
+      simp [rlow_bianchi M hg]
+    simp only [mul_add, Finset.sum_add_distrib, e2, zero_add] at hb
+    have : ∑ k, raise M n k * rlow M l j k i = -A l j i := by
+      simp only [hA, rlow_antisymm' M l j _ i, mul_neg, Finset.sum_neg_distrib]
+    rw [this] at hb
+    simp only [hA]; linear_combination hb
+  have hA0 : ∀ l i j, A l i j = 0 := by
+    intro l i j
+    apply eq_zero_of_two_mul
+    have := hanti l i j; have := hsym i l j; have := hanti i j l; have := hsym j i l
+    have := hanti j l i; have := hsym l j i
+    linear_combination (hanti l i j) - (hsym i l j) - (hanti i j l) + (hsym j i l) +
+      (hanti j l i) - (hsym l j i)
+  refine ⟨e1, e2, fun l k j => ?_⟩
+  have := hA0 l k j
+  simp only [hA] at this
+  simp_rw [rlow_antisymm' M l k _ j, mul_neg, Finset.sum_neg_distrib, this, neg_zero]
+
+/-- `ric4 k j = g^{pq} R_{qkpj}`. -/
+theorem ric4_eq_rlow (M : Metric3 R) (hg : M.GSymm) (k j : Fin 3) :
+    ric4 M k j = ∑ p, ∑ q, M.ginv p q * rlow M q k p j := by
+  rw [ric4_eq_sum_riem4 M hg]
+  have hX : ∀ p l, (1 : Matrix (Fin 3) (Fin 3) R) p l = ∑ q, M.ginv p q * M.g q l :=
+    fun p l => by rw [← ginv_mul_g M, Matrix.mul_apply]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  simp only [rlow, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  simp_rw [← mul_assoc, ← Finset.sum_mul, ← hX, Matrix.one_apply, ite_mul, one_mul, zero_mul,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+/-! ### Rung N3, part 2: pointwise linear algebra of the curvature shape -/
+
+/-- Canonical components `Q_ab = T_{(a+1)(a+2)(b+1)(b+2)}` of a doubly antisymmetric tensor. -/
+def qOf (T : Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℝ) (a b : Fin 3) : ℝ :=
+  T (a + 1) (a + 2) (b + 1) (b + 2)
+
+/-- A tensor antisymmetric in both index pairs is `ε_{qka} ε_{pjb} Q_ab` (3D). -/
+theorem decomp (T : Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℝ)
+    (h12 : ∀ q k p j, T q k p j = -T k q p j) (h34 : ∀ q k p j, T q k p j = -T q k j p)
+    (q k p j : Fin 3) :
+    T q k p j = ∑ a, ∑ b, (levi q k a : ℝ) * (levi p j b : ℝ) * qOf T a b := by
+  have z12 : ∀ q p j, T q q p j = 0 := fun q p j => by linarith [h12 q q p j]
+  have z34 : ∀ q k p, T q k p p = 0 := fun q k p => by linarith [h34 q k p p]
+  have a12 : ∀ p j, T 1 0 p j = -T 0 1 p j ∧ T 2 0 p j = -T 0 2 p j ∧ T 2 1 p j = -T 1 2 p j :=
+    fun p j => ⟨h12 1 0 p j, h12 2 0 p j, h12 2 1 p j⟩
+  have a34 : ∀ q k, T q k 1 0 = -T q k 0 1 ∧ T q k 2 0 = -T q k 0 2 ∧ T q k 2 1 = -T q k 1 2 :=
+    fun q k => ⟨h34 q k 1 0, h34 q k 2 0, h34 q k 2 1⟩
+  fin_cases q <;> fin_cases k <;> fin_cases p <;> fin_cases j <;>
+    simp [qOf, levi, Fin.sum_univ_three, z12, z34, (a12 _ _).1, (a12 _ _).2.1, (a12 _ _).2.2,
+      (a34 _ _).1, (a34 _ _).2.1, (a34 _ _).2.2]
+
+/-- The cross-product matrix `v ↦ N × v` (up to sign). -/
+def crossJ (N : Fin 3 → ℝ) (k a : Fin 3) : ℝ := ∑ q, N q * (levi q k a : ℝ)
+
+theorem col_cond (T : Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℝ)
+    (h12 : ∀ q k p j, T q k p j = -T k q p j) (h34 : ∀ q k p j, T q k p j = -T q k j p)
+    (N : Fin 3 → ℝ) (h1 : ∀ k p j, ∑ q, N q * T q k p j = 0) (k b : Fin 3) :
+    ∑ a, crossJ N k a * qOf T a b = 0 := by
+  have h := h1 k (b + 1) (b + 2)
+  simp_rw [decomp T h12 h34 _ k (b + 1) (b + 2)] at h
+  rw [← h]
+  fin_cases b <;> simp [crossJ, levi, qOf, Fin.sum_univ_three] <;> ring
+
+theorem row_cond (T : Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℝ)
+    (h12 : ∀ q k p j, T q k p j = -T k q p j) (h34 : ∀ q k p j, T q k p j = -T q k j p)
+    (N : Fin 3 → ℝ) (h3 : ∀ q k j, ∑ p, N p * T q k p j = 0) (a j : Fin 3) :
+    ∑ b, qOf T a b * crossJ N j b = 0 := by
+  have h := h3 (a + 1) (a + 2) j
+  simp_rw [decomp T h12 h34 (a + 1) (a + 2) _ j] at h
+  rw [← h]
+  fin_cases a <;> simp [crossJ, levi, qOf, Fin.sum_univ_three] <;> ring
+
+theorem exists_ne_zero_coord (N : Fin 3 → ℝ) (hN : N ≠ 0) : ∃ i, N i ≠ 0 := by
+  by_contra h
+  exact hN (funext fun i => by by_contra hi; exact h ⟨i, hi⟩)
+
+/-- The kernel of `v ↦ N × v` is `ℝ N`. -/
+theorem cross_kernel (N : Fin 3 → ℝ) (hN : N ≠ 0) (v : Fin 3 → ℝ)
+    (hv : ∀ k, ∑ a, crossJ N k a * v a = 0) : ∃ t, ∀ a, v a = t * N a := by
+  have h0 := hv 0; have h1 := hv 1; have h2 := hv 2
+  simp [crossJ, levi, Fin.sum_univ_three] at h0 h1 h2
+  obtain ⟨i, hi⟩ := exists_ne_zero_coord N hN
+  refine ⟨v i / N i, fun a => ?_⟩
+  fin_cases i <;> fin_cases a <;> simp at hi ⊢ <;> field_simp <;> linarith
+
+theorem q_rank_one (Q : Fin 3 → Fin 3 → ℝ) (N : Fin 3 → ℝ) (hN : N ≠ 0)
+    (hc : ∀ k b, ∑ a, crossJ N k a * Q a b = 0) (hr : ∀ a j, ∑ b, Q a b * crossJ N j b = 0) :
+    ∃ c, ∀ a b, Q a b = c * N a * N b := by
+  choose t ht using fun b => cross_kernel N hN (fun a => Q a b) (fun k => hc k b)
+  choose r hr' using fun a => cross_kernel N hN (fun b => Q a b)
+    (fun k => by simpa [mul_comm] using hr a k)
+  obtain ⟨i, hi⟩ := exists_ne_zero_coord N hN
+  refine ⟨r i / N i, fun a b => ?_⟩
+  have e1 := ht b a; have e2 := ht b i; have e3 := hr' i b
+  rw [e1]
+  have : t b = r i / N i * N b := by
+    field_simp
+    nlinarith [e2, e3]
+  rw [this]; ring
+
+/-- Cofactor identity:
+`det G · Σ G_pq ε_qka ε_pjb N_a N_b = (Nᵀ adj N) adj_kj - (adj N)_k (adj N)_j`. -/
+theorem adj_cross (G : Matrix (Fin 3) (Fin 3) ℝ) (hGs : Gᵀ = G) (N : Fin 3 → ℝ) (k j : Fin 3) :
+    G.det * ∑ p, ∑ q, G p q * ∑ a, ∑ b, (levi q k a : ℝ) * (levi p j b : ℝ) * (N a * N b) =
+      (N ⬝ᵥ G.adjugate *ᵥ N) * G.adjugate k j - (G.adjugate *ᵥ N) k * (G.adjugate *ᵥ N) j := by
+  have s10 : G 1 0 = G 0 1 := by simpa using congrFun (congrFun hGs 0) 1
+  have s20 : G 2 0 = G 0 2 := by simpa using congrFun (congrFun hGs 0) 2
+  have s21 : G 2 1 = G 1 2 := by simpa using congrFun (congrFun hGs 1) 2
+  fin_cases k <;> fin_cases j <;>
+    simp [Matrix.adjugate_fin_three, Matrix.det_fin_three, levi, Fin.sum_univ_three, dotProduct,
+      mulVec, s10, s20, s21] <;> ring
+
+/-- **Pointwise curvature shape.** If a tensor with the antisymmetries of the lowered Riemann
+tensor kills the unit vector `N = G n` in its first and third slots, its contraction (the Ricci
+tensor) is `(scal/2)(g - n⊗n)`. -/
+theorem ric_shape (G Gi : Matrix (Fin 3) (Fin 3) ℝ) (hGiG : Gi * G = 1) (hGs : Gᵀ = G)
+    (T : Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℝ)
+    (h12 : ∀ q k p j, T q k p j = -T k q p j) (h34 : ∀ q k p j, T q k p j = -T q k j p)
+    (n : Fin 3 → ℝ) (hn : n ⬝ᵥ G *ᵥ n = 1)
+    (h1 : ∀ k p j, ∑ q, (G *ᵥ n) q * T q k p j = 0)
+    (h3 : ∀ q k j, ∑ p, (G *ᵥ n) p * T q k p j = 0) (k j : Fin 3) :
+    2 * (∑ p, ∑ q, G p q * T q k p j) =
+      (∑ a, ∑ b, G a b * ∑ p, ∑ q, G p q * T q a p b) * (Gi k j - n k * n j) := by
+  set N := G *ᵥ n with hNdef
+  have hN : N ≠ 0 := by
+    intro h; rw [h, dotProduct_zero] at hn; exact zero_ne_one hn
+  obtain ⟨c, hc⟩ := q_rank_one (qOf T) N hN (col_cond T h12 h34 N h1) (row_cond T h12 h34 N h3)
+  have hGG : G * Gi = 1 := mul_eq_one_comm.mp hGiG
+  have hdet : G.det ≠ 0 := by
+    intro h; have := congrArg Matrix.det hGiG
+    rw [Matrix.det_mul, h, mul_zero, Matrix.det_one] at this; exact zero_ne_one this
+  have hadj : G.adjugate = G.det • Gi := by
+    calc G.adjugate = (Gi * G) * G.adjugate := by rw [hGiG, Matrix.one_mul]
+      _ = G.det • Gi := by rw [Matrix.mul_assoc, Matrix.mul_adjugate, Matrix.mul_smul,
+          Matrix.mul_one]
+  have hGiN : Gi *ᵥ N = n := by rw [hNdef, Matrix.mulVec_mulVec, hGiG, Matrix.one_mulVec]
+  have hNGiN : N ⬝ᵥ Gi *ᵥ N = 1 := by
+    rw [hGiN, hNdef, dotProduct_comm, hn]
+  have hGis : Giᵀ = Gi := by
+    have : Giᵀ * G = 1 := by rw [← hGs, ← Matrix.transpose_mul, hGG, Matrix.transpose_one]
+    calc Giᵀ = Giᵀ * (G * Gi) := by rw [hGG, Matrix.mul_one]
+      _ = Gi := by rw [← Matrix.mul_assoc, this, Matrix.one_mul]
+  -- every Ricci entry is `c · X`
+  have hX : ∀ k j, ∑ p, ∑ q, G p q * T q k p j =
+      c * ∑ p, ∑ q, G p q * ∑ a, ∑ b, (levi q k a : ℝ) * (levi p j b : ℝ) * (N a * N b) := by
+    intro k j
+    simp_rw [decomp T h12 h34 _ k _ j, hc]
+    simp only [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ =>
+      Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+  have hshape : ∀ k j, ∑ p, ∑ q, G p q * T q k p j = c * G.det * (Gi k j - n k * n j) := by
+    intro k j
+    have h := adj_cross G hGs N k j
+    rw [hadj, Matrix.smul_mulVec, dotProduct_smul, hNGiN, hGiN] at h
+    simp only [Matrix.smul_apply, Pi.smul_apply, smul_eq_mul] at h
+    rw [hX k j]
+    have h' : ∑ p, ∑ q, G p q * ∑ a, ∑ b, (levi q k a : ℝ) * (levi p j b : ℝ) * (N a * N b) =
+        G.det * (Gi k j - n k * n j) := by
+      apply mul_left_cancel₀ hdet; rw [h]; ring
+    rw [h']; ring
+  have htr : ∑ a, ∑ b, G a b * Gi a b = 3 := by
+    have hd : ∀ a, ∑ b, Gi a b * G b a = 1 := fun a => by
+      have := congrFun (congrFun hGiG a) a; simpa [Matrix.mul_apply] using this
+    have hs' : ∀ a b, G b a = G a b := fun a b => by
+      simpa using congrFun (congrFun hGs a) b
+    calc ∑ a, ∑ b, G a b * Gi a b = ∑ a, ∑ b, Gi a b * G b a :=
+          Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by rw [hs', mul_comm]
+      _ = 3 := by simp only [hd]; norm_num
+  have hnn : ∑ a, ∑ b, G a b * (n a * n b) = 1 := by
+    rw [← hn, hNdef]; simp only [dotProduct, mulVec, Fin.sum_univ_three]; ring
+  simp_rw [hshape]
+  have : ∑ a, ∑ b, G a b * (c * G.det * (Gi a b - n a * n b)) =
+      c * G.det * (∑ a, ∑ b, G a b * Gi a b - ∑ a, ∑ b, G a b * (n a * n b)) := by
+    simp only [Fin.sum_univ_three]; ring
+  rw [this, htr, hnn]; ring
 end MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D
