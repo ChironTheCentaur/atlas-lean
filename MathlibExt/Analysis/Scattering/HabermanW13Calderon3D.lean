@@ -421,7 +421,7 @@ structure HabermanGoodFrames (a₁ a₂ : R3 → R3) : Prop where
       HabSmallAt τ (F.map U) a₁ a₂ ε
 
 /-- **Piece: the CGO model (Lemma 7.1 of Brown 2003 + Lemmas 3.3, 4.2, 6.1–6.3).** For `k`
-orthogonal to the frame with `‖k‖ ≤ ρ < τ`, smallness at `±ζ` yields a Banach model in which the
+orthogonal to the frame with `‖k‖ ≤ ρ` and `4ρ + 1 ≤ τ`, smallness at `±ζ` yields a Banach model in which the
 CGO equations are `ψ_j = f_j + T_j ψ_j` and the Alessandrini/Brown identity with the CGO solutions
 `e^{x·ζ̃_j}(1 + ψ_j)` reads `q̂₁(k) - q̂₂(k) + L₁ψ₁ + L₂ψ₂ + Bψ₁ψ₂ = 0`; all norms are `≤ C ε` with
 `C` uniform in `τ` and the frame. The fixed modulation `e^{-ix·k}` that moves `ζ₂ = -ζ₁` to
@@ -429,7 +429,7 @@ CGO equations are `ψ_j = f_j + T_j ψ_j` and the Alessandrini/Brown identity wi
 `HabermanGoodFrames`. -/
 structure HabermanCGOModel (a₁ a₂ : R3 → R3) : Prop where
   model : ∀ ρ : ℝ, ∃ C : ℝ, 0 ≤ C ∧ ∀ (τ : ℝ) (F : HabFrame) (k : R3) (ε : ℝ), 0 < ε →
-    ‖k‖ ≤ ρ → ρ < τ → inner ℝ F.e1 k = 0 → inner ℝ F.e2 k = 0 → HabSmallAt τ F a₁ a₂ ε →
+    ‖k‖ ≤ ρ → 4 * ρ + 1 ≤ τ → inner ℝ F.e1 k = 0 → inner ℝ F.e2 k = 0 → HabSmallAt τ F a₁ a₂ ε →
     ∃ (E : Type) (_ : NormedAddCommGroup E) (_ : NormedSpace ℂ E) (_ : CompleteSpace E)
       (T₁ T₂ : E →L[ℂ] E) (f₁ f₂ : E) (L₁ L₂ : E →L[ℂ] ℂ) (B : E →L[ℂ] E →L[ℂ] ℂ),
       ‖T₁‖ ≤ C * ε ∧ ‖T₂‖ ≤ C * ε ∧ ‖f₁‖ ≤ C * ε ∧ ‖f₂‖ ≤ C * ε ∧
@@ -500,7 +500,7 @@ theorem haberman_fourier_eq_conditional {a₁ a₂ : R3 → R3}
     rw [div_le_iff₀ (by linarith)]
     nlinarith
   obtain ⟨τ, hτ, U, hU, hsmall⟩ :=
-    hG.good F ε₀ (η / (‖k‖ + 1)) (‖k‖ + 2) hε₀0 (div_pos hη (by positivity))
+    hG.good F ε₀ (η / (‖k‖ + 1)) (4 * (‖k‖ + 1) + 1) hε₀0 (div_pos hη (by positivity))
   refine ⟨U k, ?_, ?_⟩
   · rw [dist_eq_norm]
     calc ‖U k - k‖ ≤ η / (‖k‖ + 1) * ‖k‖ := hU k
