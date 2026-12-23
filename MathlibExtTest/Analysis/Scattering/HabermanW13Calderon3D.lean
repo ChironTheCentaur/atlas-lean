@@ -176,3 +176,75 @@ info: 'MathlibExt.Analysis.Scattering.HabermanW13Calderon3D.haberman_w13_caldero
 #guard_msgs in
 #print axioms haberman_w13_calderon_3D_of_weakGrad_conditional
 
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanW13Calderon3D.fourier_eq_planeWave' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms fourier_eq_planeWave
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanW13Calderon3D.integrable_fourierSMulRight' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integrable_fourierSMulRight
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanW13Calderon3D.fderiv_fourier_apply' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms fderiv_fourier_apply
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanW13Calderon3D.continuous_planeWave_uncurry' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms continuous_planeWave_uncurry
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanW13Calderon3D.habPotForm_fourier' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habPotForm_fourier
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanW13Calderon3D.habPotForm_fourier_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habPotForm_fourier_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanW13Calderon3D.habPotForm_schwartz_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habPotForm_schwartz_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanW13Calderon3D.habermanAlessandriniBridge_of_density' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habermanAlessandriniBridge_of_density
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanW13Calderon3D.haberman_w13_calderon_3D_of_density_conditional' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms haberman_w13_calderon_3D_of_density_conditional

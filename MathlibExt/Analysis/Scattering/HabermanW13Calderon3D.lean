@@ -12,6 +12,8 @@ public import Mathlib.Analysis.InnerProductSpace.Orthogonal
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
 public import MathlibExt.Analysis.Scattering.WeakGradZeroR3
+public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
+public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 
 /-!
 # Haberman's `W^{1,3}` Calderón theorem in `ℝ³`: wiring (AH93, CONDITIONAL)
@@ -566,5 +568,182 @@ theorem haberman_w13_calderon_3D_of_weakGrad_conditional {EqualData : Prop} (hda
     γ₁ =ᵐ[volume] γ₂ :=
   haberman_w13_calderon_3D_conditional hdata ha₁ ha₁' ha₂ ha₂' hGpos hi₁ hi₂ hG hM hB
     (WeakGradZeroR3.ae_eq_exp_of_hasWeakGrad hγ₁ hγ₂ hf₁ hf₂ hw₁ hw₂)
+
+section FourierBridge
+
+/-! ### Piece 1, Fourier half: `q̂₁ = q̂₂ ⇒ ⟨q₁, φ⟩ = ⟨q₂, φ⟩` on Schwartz tests (proved)
+
+`⟨q_a, 𝓕 χ⟩ = ∫ χ q̂_a` by Fubini, so equal `q̂` give equal forms on every Schwartz test. What
+remains of `HabermanAlessandriniBridge` is the passage from Schwartz tests to the Alessandrini test
+`w = g₁g₂ log(g₁/g₂)` (density in `W^{1,3}` plus the product/chain rule), named
+`HabermanTestDensity`. -/
+
+open scoped FourierTransform
+
+theorem fourier_eq_planeWave (χ : R3 → ℂ) (x : R3) :
+    𝓕 χ x = ∫ k, planeWave k x * χ k := by
+  rw [Real.fourier_eq']
+  refine integral_congr_ae (Eventually.of_forall fun k => ?_)
+  simp only [smul_eq_mul, planeWave]
+  rw [real_inner_comm x k]
+  congr 2
+  push_cast
+  ring
+
+theorem integrable_fourierSMulRight {χ : R3 → ℂ} (hχ : Integrable χ)
+    (hkχ : Integrable fun k => ‖k‖ * ‖χ k‖) :
+    Integrable (VectorFourier.fourierSMulRight (innerSL ℝ) χ) := by
+  refine (hkχ.const_mul (2 * π)).mono' (hχ.aestronglyMeasurable.fourierSMulRight) ?_
+  refine Eventually.of_forall fun k => ?_
+  rw [VectorFourier.norm_fourierSMulRight, innerSL_apply_norm, mul_assoc]
+
+theorem fderiv_fourier_apply {χ : R3 → ℂ} (hχ : Integrable χ)
+    (hkχ : Integrable fun k => ‖k‖ * ‖χ k‖) (x v : R3) :
+    fderiv ℝ (𝓕 χ) x v =
+      ∫ k, (-(2 * π * Complex.I) * ((inner ℝ v k : ℝ) : ℂ)) * planeWave k x * χ k := by
+  rw [Real.fderiv_fourier hχ hkχ,
+    Real.fourier_continuousLinearMap_apply (integrable_fourierSMulRight hχ hkχ),
+    fourier_eq_planeWave]
+  congr 1; funext k
+  rw [VectorFourier.fourierSMulRight_apply, innerSL_apply_apply, real_inner_comm]
+  simp only [smul_eq_mul, Complex.real_smul]
+  ring
+
+theorem continuous_planeWave_uncurry : Continuous fun z : R3 × R3 => planeWave z.2 z.1 := by
+  unfold planeWave
+  fun_prop
+
+/-- **Fourier side of the potential form.** For a Fourier-synthesised test `φ = 𝓕 χ`
+(`χ` and `|k| χ` integrable), `⟨q_a, φ⟩ = ∫ χ(k) q̂_a(k) dk`. -/
+theorem habPotForm_fourier {a : R3 → R3} (ha : Integrable a)
+    (ha2 : Integrable fun x => ‖a x‖ ^ 2) {χ : R3 → ℂ} (hχ : Integrable χ)
+    (hkχ : Integrable fun k => ‖k‖ * ‖χ k‖) :
+    habPotForm a (𝓕 χ) = ∫ k, χ k * habPotHat a k := by
+  set K : R3 → R3 → ℂ := fun x k =>
+    (((‖a x‖ ^ 2 : ℝ) : ℂ) + 2 * π * Complex.I * ((inner ℝ (a x) k : ℝ) : ℂ)) *
+      planeWave k x * χ k with hK
+  have hKint : Integrable (Function.uncurry K) (volume.prod volume) := by
+    have hb : Integrable (fun z : R3 × R3 =>
+        ‖a z.1‖ ^ 2 * ‖χ z.2‖ + 2 * π * (‖a z.1‖ * (‖z.2‖ * ‖χ z.2‖)))
+        (volume.prod volume) :=
+      (ha2.mul_prod hχ.norm).add ((ha.norm.mul_prod hkχ).const_mul (2 * π))
+    refine hb.mono' ?_ (Eventually.of_forall fun z => ?_)
+    · have h1 : AEStronglyMeasurable (fun z : R3 × R3 => a z.1) (volume.prod volume) :=
+        ha.aestronglyMeasurable.comp_fst
+      have h2 : AEStronglyMeasurable (fun z : R3 × R3 => χ z.2) (volume.prod volume) :=
+        hχ.aestronglyMeasurable.comp_snd
+      have h3 : AEStronglyMeasurable (fun z : R3 × R3 => z.2) (volume.prod volume) :=
+        continuous_snd.aestronglyMeasurable
+      refine (((Complex.continuous_ofReal.comp_aestronglyMeasurable
+        ((h1.norm.pow 2))).add (aestronglyMeasurable_const.mul
+          (Complex.continuous_ofReal.comp_aestronglyMeasurable (h1.inner h3)))).mul
+        continuous_planeWave_uncurry.aestronglyMeasurable).mul h2
+    · simp only [Function.uncurry, hK, norm_mul, norm_planeWave, mul_one]
+      calc ‖((‖a z.1‖ ^ 2 : ℝ) : ℂ) + 2 * π * Complex.I * ((inner ℝ (a z.1) z.2 : ℝ) : ℂ)‖ *
+            ‖χ z.2‖
+          ≤ (‖a z.1‖ ^ 2 + 2 * π * (‖a z.1‖ * ‖z.2‖)) * ‖χ z.2‖ := by
+            gcongr
+            refine (norm_add_le _ _).trans ?_
+            gcongr
+            · simp
+            · simp only [norm_mul, Complex.norm_ofNat, Complex.norm_real, Complex.norm_I,
+                mul_one, Real.norm_eq_abs, abs_of_pos pi_pos]
+              gcongr
+              exact abs_real_inner_le_norm _ _
+        _ = _ := by ring
+  have hpt : ∀ x, ((‖a x‖ ^ 2 : ℝ) : ℂ) * 𝓕 χ x - fderiv ℝ (𝓕 χ) x (a x) = ∫ k, K x k := by
+    intro x
+    have hi1 : Integrable fun k => planeWave k x * χ k :=
+      hχ.bdd_mul (c := 1) (continuous_planeWave_left x).aestronglyMeasurable
+        (Eventually.of_forall fun k => (norm_planeWave k x).le)
+    have hi2 : Integrable fun k =>
+        (-(2 * π * Complex.I) * ((inner ℝ (a x) k : ℝ) : ℂ)) * planeWave k x * χ k := by
+      refine (hkχ.const_mul (2 * π * ‖a x‖)).mono' ?_ (Eventually.of_forall fun k => ?_)
+      · refine ((aestronglyMeasurable_const.mul (Complex.continuous_ofReal.comp
+          (continuous_const.inner continuous_id)).aestronglyMeasurable).mul
+          (continuous_planeWave_left x).aestronglyMeasurable).mul hχ.aestronglyMeasurable
+      · simp only [norm_mul, norm_neg, norm_planeWave, mul_one, Complex.norm_ofNat,
+          Complex.norm_real, Complex.norm_I, Real.norm_eq_abs, abs_of_pos pi_pos]
+        calc 2 * π * |inner ℝ (a x) k| * ‖χ k‖ ≤ 2 * π * (‖a x‖ * ‖k‖) * ‖χ k‖ := by
+              gcongr; exact abs_real_inner_le_norm _ _
+          _ = _ := by ring
+    rw [fourier_eq_planeWave, fderiv_fourier_apply hχ hkχ, ← integral_const_mul,
+      ← integral_sub (hi1.const_mul _) hi2]
+    refine integral_congr_ae (Eventually.of_forall fun k => ?_)
+    simp only [hK]
+    ring
+  calc habPotForm a (𝓕 χ) = ∫ x, ∫ k, K x k := integral_congr_ae (Eventually.of_forall hpt)
+    _ = ∫ k, ∫ x, K x k := integral_integral_swap hKint
+    _ = ∫ k, χ k * habPotHat a k := by
+      refine integral_congr_ae (Eventually.of_forall fun k => ?_)
+      simp only [hK, habPotHat]
+      rw [← integral_const_mul]
+      refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+      ring
+
+/-- **Fourier injectivity on synthesised tests.** Equal `q̂` give equal forms on every `𝓕 χ`. -/
+theorem habPotForm_fourier_eq {a₁ a₂ : R3 → R3} (ha₁ : Integrable a₁)
+    (ha₁' : Integrable fun x => ‖a₁ x‖ ^ 2) (ha₂ : Integrable a₂)
+    (ha₂' : Integrable fun x => ‖a₂ x‖ ^ 2) (hq : habPotHat a₁ = habPotHat a₂)
+    {χ : R3 → ℂ} (hχ : Integrable χ) (hkχ : Integrable fun k => ‖k‖ * ‖χ k‖) :
+    habPotForm a₁ (𝓕 χ) = habPotForm a₂ (𝓕 χ) := by
+  rw [habPotForm_fourier ha₁ ha₁' hχ hkχ, habPotForm_fourier ha₂ ha₂' hχ hkχ, hq]
+
+/-- **Fourier injectivity on Schwartz tests.** `q̂₁ = q̂₂` gives `⟨q₁, φ⟩ = ⟨q₂, φ⟩` for every
+Schwartz `φ` (write `φ = 𝓕 (𝓕⁻ φ)`). -/
+theorem habPotForm_schwartz_eq {a₁ a₂ : R3 → R3} (ha₁ : Integrable a₁)
+    (ha₁' : Integrable fun x => ‖a₁ x‖ ^ 2) (ha₂ : Integrable a₂)
+    (ha₂' : Integrable fun x => ‖a₂ x‖ ^ 2) (hq : habPotHat a₁ = habPotHat a₂)
+    (φ : SchwartzMap R3 ℂ) :
+    habPotForm a₁ φ = habPotForm a₂ φ := by
+  set χ : SchwartzMap R3 ℂ := 𝓕⁻ φ
+  have hφ : (φ : R3 → ℂ) = 𝓕 (χ : R3 → ℂ) := by
+    rw [← SchwartzMap.fourier_coe, FourierInvPair.fourier_fourierInv_eq]
+  have hkχ : Integrable fun k => ‖k‖ * ‖χ k‖ := by
+    simpa using χ.integrable_pow_mul volume 1
+  rw [hφ]
+  exact habPotForm_fourier_eq ha₁ ha₁' ha₂ ha₂' hq χ.integrable hkχ
+
+/-- **Piece (remaining half of the bridge): density of Schwartz tests.** Equality of the two
+forms on all Schwartz tests extends to the Alessandrini pair `(w, ∇w) = (G h, G((a₁+a₂)h +
+(a₁-a₂)))`. In Haberman's setting `G = g₁ g₂`, `h = log g₁ - log g₂` are bounded, `∇w ∈ L³` with
+compact support and `a_i ∈ L³`, and this is mollification plus Hölder. -/
+def HabermanTestDensity (a₁ a₂ : R3 → R3) (G h : R3 → ℝ) : Prop :=
+  (∀ φ : SchwartzMap R3 ℂ, habPotForm a₁ φ = habPotForm a₂ φ) →
+    habPotFormR a₁ (fun x => G x * h x)
+        (fun x => G x • (h x • (a₁ x + a₂ x) + (a₁ x - a₂ x))) =
+      habPotFormR a₂ (fun x => G x * h x)
+        (fun x => G x • (h x • (a₁ x + a₂ x) + (a₁ x - a₂ x)))
+
+/-- The bridge follows from the density piece: its Fourier half is `habPotForm_schwartz_eq`. -/
+theorem habermanAlessandriniBridge_of_density {a₁ a₂ : R3 → R3} {G h : R3 → ℝ}
+    (ha₁ : Integrable a₁) (ha₁' : Integrable fun x => ‖a₁ x‖ ^ 2) (ha₂ : Integrable a₂)
+    (ha₂' : Integrable fun x => ‖a₂ x‖ ^ 2) (hD : HabermanTestDensity a₁ a₂ G h) :
+    HabermanAlessandriniBridge a₁ a₂ G h := fun hq =>
+  hD (habPotForm_schwartz_eq ha₁ ha₁' ha₂ ha₂' hq)
+
+/-- **AH93 capstone, pieces 1 (Fourier half) and 2 discharged (CONDITIONAL).** Remaining named
+hypotheses: `HabermanGoodFrames` (AH81 Thm 5.3), `HabermanCGOModel` (Brown + CGO estimates) and
+`HabermanTestDensity` (Schwartz tests to the Alessandrini test). -/
+theorem haberman_w13_calderon_3D_of_density_conditional {EqualData : Prop} (hdata : EqualData)
+    {γ₁ γ₂ f₁ f₂ : R3 → ℝ} {a₁ a₂ : R3 → R3} {G h : R3 → ℝ}
+    (hγ₁ : ∀ x, γ₁ x = Real.exp (2 * f₁ x)) (hγ₂ : ∀ x, γ₂ x = Real.exp (2 * f₂ x))
+    (hf₁ : Integrable f₁) (hf₂ : Integrable f₂)
+    (hw₁ : WeakGradZeroR3.HasWeakGrad f₁ a₁) (hw₂ : WeakGradZeroR3.HasWeakGrad f₂ a₂)
+    (ha₁ : Integrable a₁) (ha₁' : Integrable fun x => ‖a₁ x‖ ^ 2)
+    (ha₂ : Integrable a₂) (ha₂' : Integrable fun x => ‖a₂ x‖ ^ 2)
+    (hGpos : ∀ x, 0 < G x)
+    (hi₁ : Integrable fun x => ‖a₁ x‖ ^ 2 * (G x * h x) -
+      inner ℝ (G x • (h x • (a₁ x + a₂ x) + (a₁ x - a₂ x))) (a₁ x))
+    (hi₂ : Integrable fun x => ‖a₂ x‖ ^ 2 * (G x * h x) -
+      inner ℝ (G x • (h x • (a₁ x + a₂ x) + (a₁ x - a₂ x))) (a₂ x))
+    (hG : HabermanGoodFrames a₁ a₂) (hM : EqualData → HabermanCGOModel a₁ a₂)
+    (hD : HabermanTestDensity a₁ a₂ G h) :
+    γ₁ =ᵐ[volume] γ₂ :=
+  haberman_w13_calderon_3D_of_weakGrad_conditional hdata hγ₁ hγ₂ hf₁ hf₂ hw₁ hw₂
+    ha₁ ha₁' ha₂ ha₂' hGpos hi₁ hi₂ hG hM
+    (habermanAlessandriniBridge_of_density ha₁ ha₁' ha₂ ha₂' hD)
+
+end FourierBridge
 
 end MathlibExt.Analysis.Scattering.HabermanW13Calderon3D
