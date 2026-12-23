@@ -1055,4 +1055,173 @@ theorem integrable_mul_mul {f g h : R3 → ℂ} (hf : AEStronglyMeasurable f vol
   exact (lintegral_mul_mul_le hf hg hh).trans_lt
     (ENNReal.mul_lt_top hf3.lt_top (ENNReal.mul_lt_top hg6.lt_top hh2.lt_top))
 
+/-! ### The low/low term as a limit of finitely many shell pairs -/
+
+/-- `u_μ ∂_j v_ν + v_ν ∂_j u_μ` for one pair of shells. -/
+def habPair (τ : ℝ) (F G : HabFrame) (j : Fin 3) (u v : 𝓢(R3, ℂ)) (i i' : ℕ) (x : R3) : ℂ :=
+  habQ τ F (habLev τ i) u x * habQ τ G (habLev τ i') (∂_{habE j} v) x +
+    habQ τ G (habLev τ i') v x * habQ τ F (habLev τ i) (∂_{habE j} u) x
+
+/-- The low/low integrand of one coordinate `j`. -/
+def habLLj (τ : ℝ) (F G : HabFrame) (j : Fin 3) (u v : 𝓢(R3, ℂ)) (x : R3) : ℂ :=
+  habLowPart τ F (𝓕 u : 𝓢(R3, ℂ)) x * habLowPart τ G (𝓕 (∂_{habE j} v) : 𝓢(R3, ℂ)) x +
+    habLowPart τ G (𝓕 v : 𝓢(R3, ℂ)) x * habLowPart τ F (𝓕 (∂_{habE j} u) : 𝓢(R3, ℂ)) x
+
+/-- The tail piece `𝓕⁻ (1_{habTail J} ŵ)`. -/
+def habTailPart (τ : ℝ) (F : HabFrame) (J : ℕ) (w : 𝓢(R3, ℂ)) : R3 → ℂ :=
+  𝓕⁻ ((habTail τ F J).indicator ⇑(𝓕 w : 𝓢(R3, ℂ)))
+
+/-- What the first `J` shells in each factor leave of the low/low integrand. -/
+def habRem (τ : ℝ) (F G : HabFrame) (j : Fin 3) (u v : 𝓢(R3, ℂ)) (J : ℕ) (x : R3) : ℂ :=
+  habLowPart τ F (𝓕 u : 𝓢(R3, ℂ)) x * habTailPart τ G J (∂_{habE j} v) x +
+    habLowPart τ G (𝓕 (∂_{habE j} v) : 𝓢(R3, ℂ)) x * habTailPart τ F J u x +
+    (-habTailPart τ G J (∂_{habE j} v) x) * habTailPart τ F J u x +
+    habLowPart τ G (𝓕 v : 𝓢(R3, ℂ)) x * habTailPart τ F J (∂_{habE j} u) x +
+    habLowPart τ F (𝓕 (∂_{habE j} u) : 𝓢(R3, ℂ)) x * habTailPart τ G J v x +
+    (-habTailPart τ F J (∂_{habE j} u) x) * habTailPart τ G J v x
+
+theorem habLLj_alg {Lu Ldv Lv Ldu Tu Tdv Tv Tdu a b c d : ℂ} (h1 : Lu = a + Tu)
+    (h2 : Ldv = b + Tdv) (h3 : Lv = c + Tv) (h4 : Ldu = d + Tdu) :
+    Lu * Ldv + Lv * Ldu = (a * b + d * c) + (Lu * Tdv + Ldv * Tu + (-Tdv) * Tu + Lv * Tdu +
+      Ldu * Tv + (-Tdu) * Tv) := by
+  subst h1 h2 h3 h4; ring
+
+theorem habLLj_eq (τ : ℝ) (F G : HabFrame) (j : Fin 3) (u v : 𝓢(R3, ℂ)) (J : ℕ) (x : R3) :
+    habLLj τ F G j u v x = ∑ i ∈ Finset.range J, ∑ i' ∈ Finset.range J, habPair τ F G j u v i i' x +
+      habRem τ F G j u v J x := by
+  have e : ∀ (H : HabFrame) (w : 𝓢(R3, ℂ)), habLowPart τ H (𝓕 w : 𝓢(R3, ℂ)) x =
+      (∑ i ∈ Finset.range J, habQ τ H (habLev τ i) w x) + habTailPart τ H J w x := fun H w => by
+    rw [habLowPart_eq_sum τ H w J, Pi.add_apply, Finset.sum_apply]; rfl
+  have hpair : ∑ i ∈ Finset.range J, ∑ i' ∈ Finset.range J, habPair τ F G j u v i i' x =
+      (∑ i ∈ Finset.range J, habQ τ F (habLev τ i) u x) *
+          (∑ i' ∈ Finset.range J, habQ τ G (habLev τ i') (∂_{habE j} v) x) +
+        (∑ i ∈ Finset.range J, habQ τ F (habLev τ i) (∂_{habE j} u) x) *
+          (∑ i' ∈ Finset.range J, habQ τ G (habLev τ i') v x) := by
+    rw [Finset.sum_mul_sum, Finset.sum_mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i' _ => ?_
+    simp only [habPair]; ring
+  rw [hpair]
+  exact habLLj_alg (e F u) (e G _) (e G v) (e F _)
+
+theorem eLpNorm_neg_mul_le {g h : R3 → ℂ} (hg : AEStronglyMeasurable g volume)
+    (hh : AEStronglyMeasurable h volume) :
+    eLpNorm (fun x => (-g x) * h x) (3 / 2) volume ≤ eLpNorm g 6 volume * eLpNorm h 2 volume := by
+  have := eLpNorm_mul_le_six_two hg.neg hh
+  exact this.trans_eq (by rw [eLpNorm_neg])
+
+/-- **Truncation.** If every finite block of shell pairs is bounded by `P`, so is the low/low
+term: the tails of the low region carry no `L²` mass in the limit. -/
+theorem habLLj_le_of_pairs {τ : ℝ} (hτ : 0 < τ) (F G : HabFrame) (j : Fin 3) {f : R3 → ℂ}
+    (hf : AEStronglyMeasurable f volume) (hf3 : eLpNorm f 3 volume ≠ ⊤) (u v : 𝓢(R3, ℂ))
+    {P : ℝ≥0∞} (hP : ∀ J, ∑ i ∈ Finset.range J, ∑ i' ∈ Finset.range J,
+      ‖∫ x, f x * habPair τ F G j u v i i' x‖ₑ ≤ P) :
+    ‖∫ x, f x * habLLj τ F G j u v x‖ₑ ≤ P := by
+  have hLm : ∀ H : HabFrame, MeasurableSet (habLow τ H) := fun H =>
+    habTail_zero τ H ▸ measurableSet_habTail τ H 0
+  have Lf := fun (H : HabFrame) (w : 𝓢(R3, ℂ)) =>
+    habPiece_facts hτ H (hLm H) subset_rfl (𝓕 w : 𝓢(R3, ℂ))
+  have Tf := fun (H : HabFrame) (J : ℕ) (w : 𝓢(R3, ℂ)) =>
+    habPiece_facts hτ H (measurableSet_habTail τ H J) (habTail_subset_habLow hτ H J)
+      (𝓕 w : 𝓢(R3, ℂ))
+  have Qf := fun (H : HabFrame) (i : ℕ) (w : 𝓢(R3, ℂ)) =>
+    habPiece_facts hτ H (measurableSet_habShell τ H _) (habShell_subset_habLow hτ H i)
+      (𝓕 w : 𝓢(R3, ℂ))
+  have six : ∀ {X : R3 → ℂ} {H : 𝓢(R3, ℂ)}, eLpNorm X 6 volume ≤ habK τ H →
+      eLpNorm X 6 volume ≠ ⊤ := fun h => ne_top_of_le_ne_top (habK_ne_top _ _) h
+  -- integrability of the pieces
+  have hpairI : ∀ i i', Integrable (fun x => f x * habPair τ F G j u v i i' x) := fun i i' => by
+    have h1 := integrable_mul_mul hf hf3 (Qf F i u).1 (six (Qf F i u).2.1) (Qf G i' (∂_{habE j} v)).1 (Qf G i' _).2.2
+    have h2 := integrable_mul_mul hf hf3 (Qf G i' v).1 (six (Qf G i' v).2.1) (Qf F i (∂_{habE j} u)).1 (Qf F i _).2.2
+    refine (h1.add h2).congr (Filter.Eventually.of_forall fun x => ?_)
+    simp only [Pi.add_apply, habPair, habQ, mul_add]
+  have mm := fun {g h : R3 → ℂ} (hg : AEStronglyMeasurable g volume) (hg6 : eLpNorm g 6 volume ≠ ⊤)
+    (hh : AEStronglyMeasurable h volume) (hh2 : eLpNorm h 2 volume ≠ ⊤) =>
+    integrable_mul_mul hf hf3 hg hg6 hh hh2
+  have hRI : ∀ J, Integrable (fun x => f x * habRem τ F G j u v J x) := fun J => by
+    have l1 := mm (Lf F u).1 (six (Lf F u).2.1) (Tf G J (∂_{habE j} v)).1
+      (Tf G J _).2.2
+    have l2 := mm (Lf G (∂_{habE j} v)).1 (six (Lf G _).2.1) (Tf F J u).1
+      (Tf F J u).2.2
+    have l3 := mm (Tf G J (∂_{habE j} v)).1.neg
+      (Eq.trans_ne (eLpNorm_neg _ _ _) (six (Tf G J _).2.1))
+      (Tf F J u).1 (Tf F J u).2.2
+    have l4 := mm (Lf G v).1 (six (Lf G v).2.1) (Tf F J (∂_{habE j} u)).1
+      (Tf F J _).2.2
+    have l5 := mm (Lf F (∂_{habE j} u)).1 (six (Lf F _).2.1) (Tf G J v).1
+      (Tf G J v).2.2
+    have l6 := mm (Tf F J (∂_{habE j} u)).1.neg
+      (Eq.trans_ne (eLpNorm_neg _ _ _) (six (Tf F J _).2.1))
+      (Tf G J v).1 (Tf G J v).2.2
+    refine (((((l1.add l2).add l3).add l4).add l5).add l6).congr
+      (Filter.Eventually.of_forall fun x => ?_)
+    simp only [Pi.add_apply, Pi.neg_apply, habRem, habTailPart, habLowPart]
+    ring
+  have hRm : ∀ J, AEStronglyMeasurable (habRem τ F G j u v J) volume := fun J =>
+    (((((((Lf F u).1.mul (Tf G J (∂_{habE j} v)).1).add ((Lf G (∂_{habE j} v)).1.mul
+      (Tf F J u).1)).add ((Tf G J (∂_{habE j} v)).1.neg.mul (Tf F J u).1)).add
+      ((Lf G v).1.mul (Tf F J (∂_{habE j} u)).1)).add ((Lf F (∂_{habE j} u)).1.mul
+      (Tf G J v).1)).add ((Tf F J (∂_{habE j} u)).1.neg.mul (Tf G J v).1))
+  have hbound : ∀ J, ‖∫ x, f x * habLLj τ F G j u v x‖ₑ ≤
+      P + eLpNorm f 3 volume * eLpNorm (habRem τ F G j u v J) (3 / 2) volume := fun J => by
+    have hpt : (fun x => f x * habLLj τ F G j u v x) = fun x =>
+        ∑ i ∈ Finset.range J, ∑ i' ∈ Finset.range J, f x * habPair τ F G j u v i i' x +
+          f x * habRem τ F G j u v J x := funext fun x => by
+      rw [habLLj_eq τ F G j u v J x, mul_add, Finset.mul_sum]; simp_rw [Finset.mul_sum]
+    have hI : ∀ i, Integrable (fun x => ∑ i' ∈ Finset.range J, f x * habPair τ F G j u v i i' x) :=
+      fun i => integrable_finsetSum _ fun i' _ => hpairI i i'
+    rw [hpt, integral_add (integrable_finsetSum _ fun i _ => hI i) (hRI J),
+      integral_finsetSum _ fun i _ => hI i]
+    simp_rw [integral_finsetSum _ fun i' _ => hpairI _ i']
+    refine (eNorm_add_le _ _).trans (add_le_add ?_ ?_)
+    · exact (eNorm_sum_le _ _).trans ((Finset.sum_le_sum fun i _ => eNorm_sum_le _ _).trans (hP J))
+    · refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
+      simp_rw [eNorm_mul]
+      exact lintegral_mul_le_three hf (hRm J)
+  set Ku := habK τ (𝓕 u : 𝓢(R3, ℂ))
+  set Kv := habK τ (𝓕 v : 𝓢(R3, ℂ))
+  set Kdu := habK τ (𝓕 (∂_{habE j} u) : 𝓢(R3, ℂ))
+  set Kdv := habK τ (𝓕 (∂_{habE j} v) : 𝓢(R3, ℂ))
+  have hp : (1 : ℝ≥0∞) ≤ 3 / 2 := by
+    rw [ENNReal.le_div_iff_mul_le (by norm_num) (by norm_num)]; norm_num
+  have hR : ∀ J, eLpNorm (habRem τ F G j u v J) (3 / 2) volume ≤
+      Ku * eLpNorm (habTailPart τ G J (∂_{habE j} v)) 2 volume +
+        Kdv * eLpNorm (habTailPart τ F J u) 2 volume +
+        Kdv * eLpNorm (habTailPart τ F J u) 2 volume +
+        Kv * eLpNorm (habTailPart τ F J (∂_{habE j} u)) 2 volume +
+        Kdu * eLpNorm (habTailPart τ G J v) 2 volume +
+        Kdu * eLpNorm (habTailPart τ G J v) 2 volume := fun J => by
+    refine le_trans (eLpNorm_add_le hp) (add_le_add ?_
+      ((eLpNorm_neg_mul_le (Tf F J _).1 (Tf G J v).1).trans
+        (mul_le_mul' (Tf F J _).2.1 le_rfl)))
+    refine le_trans (eLpNorm_add_le hp) (add_le_add ?_
+      ((eLpNorm_mul_le_six_two (Lf F _).1 (Tf G J v).1).trans
+        (mul_le_mul' (Lf F _).2.1 le_rfl)))
+    refine le_trans (eLpNorm_add_le hp) (add_le_add ?_
+      ((eLpNorm_mul_le_six_two (Lf G v).1 (Tf F J _).1).trans
+        (mul_le_mul' (Lf G v).2.1 le_rfl)))
+    refine le_trans (eLpNorm_add_le hp) (add_le_add ?_
+      ((eLpNorm_neg_mul_le (Tf G J _).1 (Tf F J u).1).trans
+        (mul_le_mul' (Tf G J _).2.1 le_rfl)))
+    refine le_trans (eLpNorm_add_le hp) (add_le_add ?_ ?_)
+    · exact (eLpNorm_mul_le_six_two (Lf F u).1 (Tf G J _).1).trans
+        (mul_le_mul' (Lf F u).2.1 le_rfl)
+    · exact (eLpNorm_mul_le_six_two (Lf G _).1 (Tf F J u).1).trans
+        (mul_le_mul' (Lf G _).2.1 le_rfl)
+  have T0 : ∀ (K : ℝ≥0∞), K ≠ ⊤ → ∀ {t : ℕ → ℝ≥0∞}, Tendsto t atTop (𝓝 0) →
+      Tendsto (fun J => K * t J) atTop (𝓝 0) := fun K hK t ht => by
+    simpa using ENNReal.Tendsto.const_mul ht (Or.inr hK)
+  have ha := T0 Ku (habK_ne_top τ _) (tendsto_habTail_two hτ G (𝓕 (∂_{habE j} v) : 𝓢(R3, ℂ)))
+  have hb := T0 Kdv (habK_ne_top τ _) (tendsto_habTail_two hτ F (𝓕 u : 𝓢(R3, ℂ)))
+  have hc := T0 Kv (habK_ne_top τ _) (tendsto_habTail_two hτ F (𝓕 (∂_{habE j} u) : 𝓢(R3, ℂ)))
+  have hd := T0 Kdu (habK_ne_top τ _) (tendsto_habTail_two hτ G (𝓕 v : 𝓢(R3, ℂ)))
+  have hs := ((((ha.add hb).add hb).add hc).add hd).add hd
+  simp only [add_zero] at hs
+  have hz := T0 _ hf3 hs
+  have hlim := (tendsto_const_nhds (x := P)).add hz
+  rw [add_zero] at hlim
+  exact ge_of_tendsto' hlim fun J =>
+    (hbound J).trans (add_le_add le_rfl (mul_le_mul' le_rfl (hR J)))
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
