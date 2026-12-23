@@ -329,3 +329,84 @@ example : (1 : ℝ) ^ 2 * Laplacian.laplacian (fun y : R3 => (‖y‖ ^ 2 - 1 : 
   refine laplacian_of_vanish_on_sphere one_pos (by simp) ?_ ?_
   · exact (contDiff_norm_sq ℝ).contDiffAt.sub contDiffAt_const
   · intro y hy; rw [sub_zero] at hy; simp only [hy]; norm_num
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.hasFDerivAt_sphGlue' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms hasFDerivAt_sphGlue
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.contDiffAt_sphGlue' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms contDiffAt_sphGlue
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.fderiv_of_vanish_on_sphere' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms fderiv_of_vanish_on_sphere
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.fderiv_oddKelvin_of_vanish' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms fderiv_oddKelvin_of_vanish
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.d2_oddKelvin_of_vanish' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms d2_oddKelvin_of_vanish
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.bilin_ext_of_diag' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms bilin_ext_of_diag
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.contDiffAt_kelvinOddGlue' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms contDiffAt_kelvinOddGlue
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.laplacian_kAmp' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms laplacian_kAmp
+
+/-- Non-vacuity of full `C²` gluing with nonzero data: `u(y) = 1 - 1/‖y‖` is `C²` off the
+origin, vanishes on the unit sphere and is harmonic there, so its odd Kelvin reflection is
+`C²` off the origin. -/
+example : ∀ x : R3, x ≠ 0 →
+    ContDiffAt ℝ 2 (kelvinOddGlue 0 1 ((fun _ => (1 : ℝ)) - kAmp 0)) x := by
+  refine contDiffAt_kelvinOddGlue one_pos (q := fun _ => 0)
+    (fun y hy => contDiffAt_const.sub (contDiffAt_kAmp hy)) ?_ ?_
+  · intro y hy; rw [sub_zero] at hy; simp [kAmp, hy]
+  · intro y hy
+    have hy0 : y ≠ 0 := by intro h; rw [h] at hy; simp at hy
+    rw [ContDiffAt.laplacian_sub contDiffAt_const (contDiffAt_kAmp hy0), laplacian_kAmp hy0]
+    simp
+
+/-- The data above is not identically zero: `u(2,0,0) = 1/2`. -/
+example : (((fun _ => (1 : ℝ)) - kAmp (0 : R3) : R3 → ℝ)) (EuclideanSpace.single 0 2) = 1 / 2 := by
+  simp [kAmp]; norm_num

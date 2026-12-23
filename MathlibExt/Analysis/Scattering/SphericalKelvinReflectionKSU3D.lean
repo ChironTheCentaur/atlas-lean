@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Add
+public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 
 /-!
 # Spherical Kelvin-Transform Reflection & KSU Log-Weight Symmetry in 3D (AH80)
@@ -60,17 +61,20 @@ Isakov reflection).
    via the radial projection onto the sphere), i.e. `Δu = f'' + (2/R) f'` for the ray profile
    (`laplacian_eq_radial_of_vanish_on_sphere`). Hence `Δu = q u` alone gives second-order
    gluing of the odd Kelvin reflection along every ray (`kelvinOdd_secondOrder_of_pde`).
+6. **Full `C²` gluing.** If `u` is `C²` on `ℝ³ \ {c}`, vanishes on the sphere and satisfies
+   `Δu = q u` there, the odd Kelvin reflection (`u` inside, `-(R/‖y - c‖) u(K y)` outside) is
+   `C²` on `ℝ³ \ {c}` (`contDiffAt_kelvinOddGlue`). The Hessians of the two sides differ on the
+   sphere by exactly `-2 Δu ν ⊗ ν` (`d2_oddKelvin_of_vanish`), so the PDE is what closes the gap.
 
 ## Honest scope
 
 Proved: Kelvin map algebra (involution, fixes exactly the sphere, swaps inside/outside, distance
 identity), the three corrections above, exact pointwise Laplacian covariance for any `u` that is
-`C²` at `K x` (`x ≠ x₀`, any `R`). NOT proved: full `C²` gluing of the reflected function in `ℝ³`
-(proved along each ray to second order, from the PDE; the tangential and mixed second
-derivatives of the glued function, hence joint `C²` in `ℝ³`, are not done), the
-limiting-Carleman-weight property of the bipolar weight, a Carleman estimate or uniqueness
-theorem for mixed flat/spherical partial data, and the non-stationary phase setup. Mathlib-only;
-no dependency on the AH70 files.
+`C²` at `K x` (`x ≠ x₀`, any `R`). Full `C²` gluing of the odd reflection in `ℝ³`
+(item 6; it assumes `u` is `C²` across the sphere, as the flat AH67 gluing lemma does).
+NOT proved: the limiting-Carleman-weight property of the bipolar weight, a Carleman estimate or
+uniqueness theorem for mixed flat/spherical partial data, and the non-stationary phase setup.
+Mathlib-only; no dependency on the AH70 files.
 -/
 
 set_option autoImplicit false
@@ -1070,5 +1074,320 @@ theorem kelvinOdd_secondOrder_of_pde {x₀ ν : R3} {R : ℝ} (hR : 0 < R) (hν 
   rw [hz, mul_zero] at hpde
   rw [hpde] at hΔ
   linarith
+
+/-! ## Section 6 — Full `C²` gluing of the odd Kelvin reflection in `ℝ³` -/
+
+section Glue
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Gluing across the sphere `‖y - c‖ = R`: `f₁` on the closed ball, `f₂` outside. -/
+noncomputable def sphGlue (c : R3) (R : ℝ) (f₁ f₂ : R3 → E) (y : R3) : E :=
+  if ‖y - c‖ ≤ R then f₁ y else f₂ y
+
+lemma continuous_norm_sub (c : R3) : Continuous fun y : R3 => ‖y - c‖ :=
+  (continuous_id.sub continuous_const).norm
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+lemma sphGlue_eventuallyEq_inner {c x : R3} {R : ℝ} (f₁ f₂ : R3 → E) (hx : ‖x - c‖ < R) :
+    sphGlue c R f₁ f₂ =ᶠ[𝓝 x] f₁ := by
+  filter_upwards [(continuous_norm_sub c).continuousAt.eventually (gt_mem_nhds hx)] with y hy
+  simp [sphGlue, hy.le]
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+lemma sphGlue_eventuallyEq_outer {c x : R3} {R : ℝ} (f₁ f₂ : R3 → E) (hx : R < ‖x - c‖) :
+    sphGlue c R f₁ f₂ =ᶠ[𝓝 x] f₂ := by
+  filter_upwards [(continuous_norm_sub c).continuousAt.eventually (lt_mem_nhds hx)] with y hy
+  simp [sphGlue, not_le.2 hy]
+
+/-- Differentiability of a glued function when the two germs share a derivative. -/
+lemma hasFDerivAt_sphGlue {c x : R3} {R : ℝ} {f₁ f₂ : R3 → E} {D : R3 →L[ℝ] E}
+    (h1 : ‖x - c‖ ≤ R → HasFDerivAt f₁ D x) (h2 : R ≤ ‖x - c‖ → HasFDerivAt f₂ D x)
+    (heq : ‖x - c‖ = R → f₁ x = f₂ x) : HasFDerivAt (sphGlue c R f₁ f₂) D x := by
+  rcases lt_trichotomy ‖x - c‖ R with h | h | h
+  · exact (h1 h.le).congr_of_eventuallyEq (sphGlue_eventuallyEq_inner f₁ f₂ h)
+  · have hd1 := h1 h.le
+    have hd2 := h2 h.ge
+    have hFx : sphGlue c R f₁ f₂ x = f₁ x := by simp [sphGlue, h]
+    rw [hasFDerivAt_iff_isLittleO_nhds_zero] at hd1 hd2 ⊢
+    rw [Asymptotics.isLittleO_iff] at hd1 hd2 ⊢
+    intro ε hε
+    filter_upwards [hd1 hε, hd2 hε] with k hk1 hk2
+    by_cases hle : ‖x + k - c‖ ≤ R
+    · rw [show sphGlue c R f₁ f₂ (x + k) = f₁ (x + k) by simp [sphGlue, hle], hFx]; exact hk1
+    · rw [show sphGlue c R f₁ f₂ (x + k) = f₂ (x + k) by simp [sphGlue, hle], hFx, heq h]
+      exact hk2
+  · exact (h2 h.le).congr_of_eventuallyEq (sphGlue_eventuallyEq_outer f₁ f₂ h)
+
+omit [NormedSpace ℝ E] in
+lemma continuousAt_sphGlue {c x : R3} {R : ℝ} {f₁ f₂ : R3 → E}
+    (h1 : ‖x - c‖ ≤ R → ContinuousAt f₁ x) (h2 : R ≤ ‖x - c‖ → ContinuousAt f₂ x)
+    (heq : ‖x - c‖ = R → f₁ x = f₂ x) : ContinuousAt (sphGlue c R f₁ f₂) x := by
+  rcases lt_trichotomy ‖x - c‖ R with h | h | h
+  · exact (h1 h.le).congr (sphGlue_eventuallyEq_inner f₁ f₂ h).symm
+  · have hc1 := h1 h.le
+    have hc2 := h2 h.ge
+    have hFx : sphGlue c R f₁ f₂ x = f₁ x := by simp [sphGlue, h]
+    rw [Metric.continuousAt_iff'] at hc1 hc2 ⊢
+    intro ε hε
+    filter_upwards [hc1 ε hε, hc2 ε hε] with y hy1 hy2
+    rw [hFx]
+    by_cases hle : ‖y - c‖ ≤ R
+    · rw [show sphGlue c R f₁ f₂ y = f₁ y by simp [sphGlue, hle]]; exact hy1
+    · rw [show sphGlue c R f₁ f₂ y = f₂ y by simp [sphGlue, hle], heq h]; exact hy2
+  · exact (h2 h.le).congr (sphGlue_eventuallyEq_outer f₁ f₂ h).symm
+
+end Glue
+
+/-- **`C²` gluing across a sphere.** If `f₁, f₂` are `C²` on an open set `U` and agree on the
+sphere `‖y - c‖ = R` inside `U` to second order (values, first and second derivatives), the
+glued function is `C²` at every point of `U`. -/
+theorem contDiffAt_sphGlue {c : R3} {R : ℝ} {U : Set R3} (hU : IsOpen U) {f₁ f₂ : R3 → ℝ}
+    (hf₁ : ∀ y ∈ U, ContDiffAt ℝ 2 f₁ y) (hf₂ : ∀ y ∈ U, ContDiffAt ℝ 2 f₂ y)
+    (h0 : ∀ y ∈ U, ‖y - c‖ = R → f₁ y = f₂ y)
+    (h1 : ∀ y ∈ U, ‖y - c‖ = R → fderiv ℝ f₁ y = fderiv ℝ f₂ y)
+    (h2 : ∀ y ∈ U, ‖y - c‖ = R → fderiv ℝ (fderiv ℝ f₁) y = fderiv ℝ (fderiv ℝ f₂) y) :
+    ∀ x ∈ U, ContDiffAt ℝ 2 (sphGlue c R f₁ f₂) x := by
+  have hd1 : ∀ y ∈ U, ∀ f : R3 → ℝ, ContDiffAt ℝ 2 f y → HasFDerivAt f (fderiv ℝ f y) y :=
+    fun y _ f hf => (hf.differentiableAt (by norm_num)).hasFDerivAt
+  have hd2 : ∀ y ∈ U, ∀ f : R3 → ℝ, ContDiffAt ℝ 2 f y →
+      HasFDerivAt (fderiv ℝ f) (fderiv ℝ (fderiv ℝ f) y) y :=
+    fun y _ f hf => ((hf.fderiv_right (m := 1) (by norm_num)).differentiableAt
+      (by norm_num)).hasFDerivAt
+  have hc2 : ∀ y ∈ U, ∀ f : R3 → ℝ, ContDiffAt ℝ 2 f y →
+      ContinuousAt (fderiv ℝ (fderiv ℝ f)) y :=
+    fun y _ f hf => ((hf.fderiv_right (m := 1) (by norm_num)).fderiv_right (m := 0)
+      (by norm_num)).continuousAt
+  set F' := sphGlue c R (fderiv ℝ f₁) (fderiv ℝ f₂)
+  set F'' := sphGlue c R (fderiv ℝ (fderiv ℝ f₁)) (fderiv ℝ (fderiv ℝ f₂))
+  have hF : ∀ y ∈ U, HasFDerivAt (sphGlue c R f₁ f₂) (F' y) y := by
+    intro y hy
+    apply hasFDerivAt_sphGlue
+    · intro hle; rw [show F' y = fderiv ℝ f₁ y by simp [F', sphGlue, hle]]
+      exact hd1 y hy f₁ (hf₁ y hy)
+    · intro hge
+      rcases eq_or_lt_of_le hge with he | hlt
+      · rw [show F' y = fderiv ℝ f₁ y by simp [F', sphGlue, he.symm.le], h1 y hy he.symm]
+        exact hd1 y hy f₂ (hf₂ y hy)
+      · rw [show F' y = fderiv ℝ f₂ y by simp [F', sphGlue, not_le.2 hlt]]
+        exact hd1 y hy f₂ (hf₂ y hy)
+    · exact h0 y hy
+  have hF' : ∀ y ∈ U, HasFDerivAt F' (F'' y) y := by
+    intro y hy
+    apply hasFDerivAt_sphGlue
+    · intro hle; rw [show F'' y = fderiv ℝ (fderiv ℝ f₁) y by simp [F'', sphGlue, hle]]
+      exact hd2 y hy f₁ (hf₁ y hy)
+    · intro hge
+      rcases eq_or_lt_of_le hge with he | hlt
+      · rw [show F'' y = fderiv ℝ (fderiv ℝ f₁) y by simp [F'', sphGlue, he.symm.le],
+          h2 y hy he.symm]
+        exact hd2 y hy f₂ (hf₂ y hy)
+      · rw [show F'' y = fderiv ℝ (fderiv ℝ f₂) y by simp [F'', sphGlue, not_le.2 hlt]]
+        exact hd2 y hy f₂ (hf₂ y hy)
+    · exact h1 y hy
+  have hF'' : ContinuousOn F'' U := by
+    intro y hy
+    exact (continuousAt_sphGlue (fun _ => hc2 y hy f₁ (hf₁ y hy))
+      (fun _ => hc2 y hy f₂ (hf₂ y hy)) (h2 y hy)).continuousWithinAt
+  intro x hx
+  have hUx : U ∈ 𝓝 x := hU.mem_nhds hx
+  have key : ContDiffAt ℝ ((1 : ℕ) + 1) (sphGlue c R f₁ f₂) x := by
+    rw [contDiffAt_succ_iff_hasFDerivAt]
+    refine ⟨F', ⟨U, hUx, hF⟩, ?_⟩
+    have : ContDiffAt ℝ ((0 : ℕ) + 1) F' x := by
+      rw [contDiffAt_succ_iff_hasFDerivAt]
+      refine ⟨F'', ⟨U, hUx, hF'⟩, ?_⟩
+      rw [Nat.cast_zero, contDiffAt_zero]
+      exact ⟨U, hUx, hF''⟩
+    simpa using this
+  simpa [one_add_one_eq_two] using key
+
+/-- The odd Kelvin image `-(R/‖y - c‖) u(K y)`. -/
+noncomputable def oddKelvin (c : R3) (R : ℝ) (u : R3 → ℝ) (y : R3) : ℝ :=
+  -R * (kAmp c y * u (kelvin c R y))
+
+lemma ne_of_norm_eq {c x : R3} {R : ℝ} (hR : 0 < R) (hx : ‖x - c‖ = R) : x ≠ c := by
+  intro h; rw [h, sub_self, norm_zero] at hx; exact hR.ne' hx.symm
+
+/-- On the sphere, `Du(x) h = ⟨x - c, h⟩ / R² · Du(x)(x - c)` for `u` vanishing on the sphere. -/
+lemma fderiv_of_vanish_on_sphere {c x : R3} {R : ℝ} (hR : 0 < R) (hx : ‖x - c‖ = R)
+    {u : R3 → ℝ} (hu : DifferentiableAt ℝ u x) (h0 : ∀ y, ‖y - c‖ = R → u y = 0) (h : R3) :
+    fderiv ℝ u x h = R⁻¹ ^ 2 * ⟪x - c, h⟫ * fderiv ℝ u x (x - c) := by
+  have hxne := ne_of_norm_eq hR hx
+  have hPx : sphProj c R x = x := sphProj_of_norm hx hR
+  have hopen : IsOpen {y : R3 | y ≠ c} := isOpen_ne
+  have hz : (fun y => u (sphProj c R y)) =ᶠ[𝓝 x] fun _ => (0 : ℝ) := by
+    filter_upwards [hopen.mem_nhds hxne] with z hz
+    exact h0 _ (norm_sphProj_sub hR hz)
+  have hP1 : DifferentiableAt ℝ (sphProj c R) x :=
+    (contDiffAt_sphProj (n := 1) R hxne).differentiableAt (by norm_num)
+  have hu' : DifferentiableAt ℝ u (sphProj c R x) := by rw [hPx]; exact hu
+  have hd : fderiv ℝ (fun y => u (sphProj c R y)) x h = 0 := by rw [hz.fderiv_eq]; simp
+  rw [show (fun y => u (sphProj c R y)) = u ∘ sphProj c R from rfl, fderiv_comp x hu' hP1,
+    ContinuousLinearMap.comp_apply, fderiv_sphProj_apply R hxne, hPx, sphProjD] at hd
+  have hk : kAmp c x = R⁻¹ := by simp [kAmp, hx]
+  rw [hk, map_sub, map_smul, map_smul, smul_eq_mul, smul_eq_mul] at hd
+  have hR0 : R ≠ 0 := hR.ne'
+  have : R * R⁻¹ = 1 := mul_inv_cancel₀ hR0
+  rw [this, one_mul] at hd
+  have e : R * R⁻¹ ^ 3 = R⁻¹ ^ 2 := by field_simp
+  rw [e] at hd
+  linear_combination hd
+
+lemma d2_const_mul {f : R3 → ℝ} {x : R3} (a : ℝ) (hf : ContDiffAt ℝ 2 f x) (h : R3) :
+    d2 (fun y => a * f y) x h = a * d2 f x h := by
+  have hev : (fun y => fderiv ℝ (fun y => a * f y) y h) =ᶠ[𝓝 x]
+      fun y => a * fderiv ℝ f y h := by
+    filter_upwards [eventually_differentiableAt hf] with y hy
+    rw [fderiv_const_mul hy]; simp
+  rw [d2, hev.fderiv_eq, fderiv_const_mul (differentiableAt_fderiv_apply hf h)]
+  simp [d2]
+
+lemma d2_eq_fderiv_fderiv {f : R3 → ℝ} {x : R3} (hf : ContDiffAt ℝ 2 f x) (h : R3) :
+    d2 f x h = fderiv ℝ (fderiv ℝ f) x h h := by
+  rw [← iteratedFDeriv_two_diag hf, iteratedFDeriv_two_apply]; simp
+
+lemma contDiffAt_oddKelvin {c y : R3} (R : ℝ) (hy : y ≠ c) {u : R3 → ℝ}
+    (hu : ContDiffAt ℝ 2 u (kelvin c R y)) : ContDiffAt ℝ 2 (oddKelvin c R u) y :=
+  contDiffAt_const.mul ((contDiffAt_kAmp hy).mul (hu.comp y (contDiffAt_kelvin R hy)))
+
+/-- **First-order matching on the sphere.** -/
+theorem fderiv_oddKelvin_of_vanish {c x : R3} {R : ℝ} (hR : 0 < R) (hx : ‖x - c‖ = R)
+    {u : R3 → ℝ} (hu : ContDiffAt ℝ 2 u x) (h0 : ∀ y, ‖y - c‖ = R → u y = 0) :
+    fderiv ℝ (oddKelvin c R u) x = fderiv ℝ u x := by
+  have hxne := ne_of_norm_eq hR hx
+  have hKx : kelvin c R x = x := (kelvin_eq_self_iff hR hxne).2 hx
+  have hu' : ContDiffAt ℝ 2 u (kelvin c R x) := by rw [hKx]; exact hu
+  have hu1 : DifferentiableAt ℝ u x := hu.differentiableAt (by norm_num)
+  have hK1 : DifferentiableAt ℝ (kelvin c R) x :=
+    (contDiffAt_kelvin (n := 1) R hxne).differentiableAt (by norm_num)
+  have hA1 : DifferentiableAt ℝ (kAmp c) x :=
+    (contDiffAt_kAmp (n := 1) hxne).differentiableAt (by norm_num)
+  have huK : DifferentiableAt ℝ (fun y => u (kelvin c R y)) x := by
+    have : DifferentiableAt ℝ u (kelvin c R x) := by rw [hKx]; exact hu1
+    exact this.comp x hK1
+  have hk : kAmp c x = R⁻¹ := by simp [kAmp, hx]
+  have hux : u x = 0 := h0 x hx
+  ext h
+  have hDuK : fderiv ℝ (fun y => u (kelvin c R y)) x h = fderiv ℝ u x (kelvinD c R x h) := by
+    rw [show (fun y => u (kelvin c R y)) = u ∘ kelvin c R from rfl,
+      fderiv_comp x (by rw [hKx]; exact hu1) hK1, ContinuousLinearMap.comp_apply,
+      fderiv_kelvin_apply R hxne, hKx]
+  have H : HasFDerivAt (fun y => -R * (kAmp c y * u (kelvin c R y))) _ x :=
+    (hA1.hasFDerivAt.mul huK.hasFDerivAt).const_mul (-R)
+  rw [show oddKelvin c R u = fun y => -R * (kAmp c y * u (kelvin c R y)) from rfl, H.fderiv]
+  simp only [smul_apply, add_apply, smul_eq_mul, hDuK, hKx, hux]
+  rw [kelvinD, hk, map_sub, map_smul, map_smul, smul_eq_mul, smul_eq_mul,
+    fderiv_of_vanish_on_sphere hR hx hu1 h0 h,
+    fderiv_of_vanish_on_sphere hR hx hu1 h0 (x - c), real_inner_self_eq_norm_sq, hx]
+  have hR0 : R ≠ 0 := hR.ne'
+  field_simp
+  ring
+
+/-- **Second-order matching on the sphere.** For `u` `C²` at a sphere point and vanishing on
+the sphere, `D²(odd Kelvin image)(h, h) = D²u(h, h) - 2 Δu ⟨x - c, h⟩² / R²`. -/
+theorem d2_oddKelvin_of_vanish {c x : R3} {R : ℝ} (hR : 0 < R) (hx : ‖x - c‖ = R)
+    {u : R3 → ℝ} (hu : ContDiffAt ℝ 2 u x) (h0 : ∀ y, ‖y - c‖ = R → u y = 0) (h : R3) :
+    d2 (oddKelvin c R u) x h =
+      d2 u x h - 2 * Laplacian.laplacian u x * ⟪x - c, h⟫ ^ 2 / R ^ 2 := by
+  have hxne := ne_of_norm_eq hR hx
+  have hR0 : R ≠ 0 := hR.ne'
+  have hKx : kelvin c R x = x := (kelvin_eq_self_iff hR hxne).2 hx
+  have hu' : ContDiffAt ℝ 2 u (kelvin c R x) := by rw [hKx]; exact hu
+  have hK : ContDiffAt ℝ 2 (kelvin c R) x := contDiffAt_kelvin R hxne
+  have hA : ContDiffAt ℝ 2 (kAmp c) x := contDiffAt_kAmp hxne
+  have huK : ContDiffAt ℝ 2 (fun y => u (kelvin c R y)) x := hu'.comp x hK
+  have hu1 : DifferentiableAt ℝ u x := hu.differentiableAt (by norm_num)
+  have hk : kAmp c x = R⁻¹ := by simp [kAmp, hx]
+  have hux : u x = 0 := h0 x hx
+  have hDuK : ∀ k, fderiv ℝ (fun y => u (kelvin c R y)) x k =
+      fderiv ℝ u x (kelvinD c R x k) := by
+    intro k
+    rw [show (fun y => u (kelvin c R y)) = u ∘ kelvin c R from rfl,
+      fderiv_comp x (by rw [hKx]; exact hu1) (hK.differentiableAt (by norm_num)),
+      ContinuousLinearMap.comp_apply,
+      fderiv_kelvin_apply R hxne, hKx]
+  -- the sphProj identity at `x`
+  have hP : ContDiffAt ℝ 2 (sphProj c R) x := contDiffAt_sphProj R hxne
+  have hPx : sphProj c R x = x := sphProj_of_norm hx hR
+  have hProj := d2_comp_sphProj_eq_zero hR hxne h0 h
+  rw [d2_comp (by rw [hPx]; exact hu) hP, fderiv_sphProj_apply R hxne, hPx,
+    d2_sphProj R hxne] at hProj
+  have hlap := laplacian_of_vanish_on_sphere hR hx hu h0
+  have hG : ∀ z, fderiv ℝ u x z = R⁻¹ ^ 2 * ⟪x - c, z⟫ * fderiv ℝ u x (x - c) :=
+    fun z => fderiv_of_vanish_on_sphere hR hx hu1 h0 z
+  rw [show oddKelvin c R u = fun y => -R * (kAmp c y * u (kelvin c R y)) from rfl,
+    d2_const_mul _ (hA.mul huK), d2_mul hA huK, d2_comp hu' hK, hDuK, hKx, hux,
+    d2_eq_fderiv_fderiv hu, fderiv_kAmp_apply hxne, d2_kelvin R hxne, fderiv_kelvin_apply R hxne,
+    hk]
+  simp only [kelvinD, sphProjD, hk] at hProj ⊢
+  generalize hL : Laplacian.laplacian u x = L at hlap ⊢
+  generalize hB : fderiv ℝ (fderiv ℝ u) x = B at hlap hProj ⊢
+  generalize hw : x - c = w at hx hlap hProj hG ⊢
+  generalize hg : fderiv ℝ u x w = g at hlap hG
+  have hww : ⟪w, w⟫ = R ^ 2 := by rw [real_inner_self_eq_norm_sq, hx]
+  simp only [map_sub, map_smul, smul_eq_mul,
+    sub_apply, smul_apply, hG, inner_add_right, inner_sub_right, inner_smul_right, hww,
+    mul_zero, zero_add] at hProj ⊢
+  linear_combination (norm := skip) (-2 : ℝ) * hProj + (-2 * ⟪w, h⟫ ^ 2 * R⁻¹ ^ 4) * hlap
+  field_simp
+  linear_combination (4 * ⟪w, h⟫ ^ 2) * hlap
+
+/-- Polarization: symmetric bilinear maps agreeing on the diagonal are equal. -/
+lemma bilin_ext_of_diag {B₁ B₂ : R3 →L[ℝ] R3 →L[ℝ] ℝ} (hs₁ : ∀ h k, B₁ h k = B₁ k h)
+    (hs₂ : ∀ h k, B₂ h k = B₂ k h) (hd : ∀ h, B₁ h h = B₂ h h) : B₁ = B₂ := by
+  ext h k
+  have e := hd (h + k)
+  simp only [map_add, add_apply] at e
+  have := hd h
+  have := hd k
+  have := hs₁ h k
+  have := hs₂ h k
+  linarith
+
+/-- The odd Kelvin reflection of `u` across `‖y - c‖ = R`: `u` on the closed ball, the odd
+Kelvin image `-(R/‖y - c‖) u(K y)` outside. -/
+noncomputable def kelvinOddGlue (c : R3) (R : ℝ) (u : R3 → ℝ) : R3 → ℝ :=
+  sphGlue c R u (oddKelvin c R u)
+
+/-- **Full `C²` gluing of the odd Kelvin reflection in `ℝ³`.** Let `u` be `C²` on `ℝ³ \ {c}`,
+vanish on the sphere `‖y - c‖ = R`, and satisfy `Δu = q u` on the sphere. Then the odd Kelvin
+reflection `kelvinOddGlue c R u` is `C²` at every point other than `c`. Off the sphere it solves
+the Schrödinger equation with the Kelvin-transformed potential (`schrodinger_kelvin`). -/
+theorem contDiffAt_kelvinOddGlue {c : R3} {R : ℝ} (hR : 0 < R) {u q : R3 → ℝ}
+    (hu : ∀ y, y ≠ c → ContDiffAt ℝ 2 u y) (h0 : ∀ y, ‖y - c‖ = R → u y = 0)
+    (hpde : ∀ y, ‖y - c‖ = R → Laplacian.laplacian u y = q y * u y) :
+    ∀ x, x ≠ c → ContDiffAt ℝ 2 (kelvinOddGlue c R u) x := by
+  have hsm : minSmoothness ℝ 2 ≤ 2 := by simp [minSmoothness_of_isRCLikeNormedField]
+  have hf₂ : ∀ y ∈ {y : R3 | y ≠ c}, ContDiffAt ℝ 2 (oddKelvin c R u) y := fun y hy =>
+    contDiffAt_oddKelvin R hy (hu _ (kelvin_ne hR.ne' hy))
+  intro x hx
+  refine contDiffAt_sphGlue isOpen_ne (fun y hy => hu y hy) hf₂ ?_ ?_ ?_ x hx
+  · intro y hy hs
+    have hk : kAmp c y = R⁻¹ := by simp [kAmp, hs]
+    have hKy : kelvin c R y = y := (kelvin_eq_self_iff hR hy).2 hs
+    simp [oddKelvin, hk, hKy, h0 y hs]
+  · intro y hy hs
+    exact (fderiv_oddKelvin_of_vanish hR hs (hu y hy) h0).symm
+  · intro y hy hs
+    have hΔ : Laplacian.laplacian u y = 0 := by rw [hpde y hs, h0 y hs, mul_zero]
+    refine bilin_ext_of_diag (ContDiffAt.isSymmSndFDerivAt (hu y hy) hsm)
+      (ContDiffAt.isSymmSndFDerivAt (hf₂ y hy) hsm) fun h => ?_
+    rw [← d2_eq_fderiv_fderiv (hu y hy), ← d2_eq_fderiv_fderiv (hf₂ y hy),
+      d2_oddKelvin_of_vanish hR hs (hu y hy) h0 h, hΔ]
+    ring
+
+/-- The Newtonian kernel `‖x - x₀‖⁻¹` is harmonic away from `x₀`. -/
+theorem laplacian_kAmp {x₀ x : R3} (hx : x ≠ x₀) : Laplacian.laplacian (kAmp x₀) x = 0 := by
+  set b := EuclideanSpace.basisFun (Fin 3) ℝ
+  have hA : ContDiffAt ℝ 2 (kAmp x₀) x := contDiffAt_kAmp hx
+  rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ b]
+  simp only [iteratedFDeriv_two_diag hA, d2_kAmp hx, Finset.sum_add_distrib, ← Finset.sum_mul,
+    ← Finset.mul_sum, Finset.sum_neg_distrib, sum_norm_sq_basis, sum_inner_sq_basis]
+  have hρy := kAmp_sq_mul_norm_sq hx
+  have : kAmp x₀ x ^ 5 * ‖x - x₀‖ ^ 2 = kAmp x₀ x ^ 3 := by
+    calc kAmp x₀ x ^ 5 * ‖x - x₀‖ ^ 2 = kAmp x₀ x ^ 3 * (kAmp x₀ x ^ 2 * ‖x - x₀‖ ^ 2) := by
+          ring
+      _ = kAmp x₀ x ^ 3 := by rw [hρy, mul_one]
+  linear_combination (3 : ℝ) * this
 
 end MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D
