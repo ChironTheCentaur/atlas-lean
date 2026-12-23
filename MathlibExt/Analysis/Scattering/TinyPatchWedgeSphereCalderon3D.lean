@@ -33,8 +33,8 @@ Neumann data read on `Γ_N`) of `q₁` and `q₂` agree, then `q₁ = q₂` on `
   dimension `≥ 3` (Kenig–Salo, arXiv:1302.4218, §8). `AH65` and `AH70` both assume a known
   collar. So the tiny patch can only be bought with a collar near `A`.
 * With that zero collar, harmonic unique continuation in the collar moves localized data on
-  `(Γ_D, Γ_N)` (disjoint is allowed) to full local data on `A` (Ammari–Uhlmann 2004 style). That is the
-  `AH88` + `AH90` step.
+  `(Γ_D, Γ_N)` (disjoint is allowed) to full local data on `A` (Ammari–Uhlmann 2004 style).
+  That is the `AH88` + `AH90` step.
 * The wedge faces and the sphere then carry **zero** collar. Kenig–Salo (arXiv:1211.1054, §3.6)
   and Isakov 2007 treat an inaccessible part inside **one** plane or **one** sphere; neither
   states a union of two planes and a sphere. The union is reached here by reflection: with `c`
