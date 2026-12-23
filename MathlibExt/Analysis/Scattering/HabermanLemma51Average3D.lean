@@ -22,8 +22,9 @@ Here, at `n = 3`, `p = 3`:
 
 * `sph_cap_le`: `σ {ω : |⟨e₁, ω⟩| ≤ b} ≤ 24 b` (Archimedes, as an upper bound).
 * `rotRho_cap_le`: `ρ {U : |⟨U e₁, ξ⟩| ≤ a} ≤ 2a / ‖ξ‖` (via (20), `lintegral_rot_apply`).
-* `lintegral_rot_dir_sq_le` (**the `p = 2` kernel estimate**): if `|ψ| ≤ 1` and `ψ = 0` off `[-2, 2]`,
-  then `∫ |ψ(⟨U e₁, ξ⟩/ν)|² dρ(U) ≤ 4ν / ‖ξ‖`; on the annulus `‖ξ‖ ≥ λ/2` this is `≤ 8ν/λ`.
+* `lintegral_rot_dir_sq_le` (**the `p = 2` kernel estimate**): if `|ψ| ≤ 1` and `ψ = 0` off
+  `[-2, 2]`, then `∫ |ψ(⟨U e₁, ξ⟩/ν)|² dρ(U) ≤ 4ν / ‖ξ‖`; on the annulus
+  `‖ξ‖ ≥ λ/2` this is `≤ 8ν/λ`.
 * `habLemma51_of_endpoints` (**Lemma 5.1, interpolation on `O(3) × ℝ³`**): for an operator family
   `T U` subadditive on `L² + L^∞`, with the averaged `L²` bound
   `∫∫ |T U f|² ≤ M₂² ∫ |f|²` and the uniform bound `|T U f x| ≤ Minf ‖f‖_∞`,
