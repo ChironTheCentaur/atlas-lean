@@ -700,4 +700,252 @@ theorem lintegral_Ann3_dist_le {a b : ℝ} (hb : 0 < b) (hab : 8 * b ≤ a) (p�
 
 end ThinAnnulus
 
+section HabCylinder
+
+open Real
+
+local notation "R3" => EuclideanSpace ℝ (Fin 3)
+
+/-- `‖x‖² - ⟨e, x⟩²`, the squared length of the part of `x` orthogonal to `e` (for `‖e‖ = 1`). -/
+def perpSq (e x : R3) : ℝ := ‖x‖ ^ 2 - inner ℝ e x ^ 2
+
+/-- The thin cylinder-annulus around `0`: `|⟨e,k⟩| ≤ δ` and `(a-δ)² ≤ ‖k_⊥‖² ≤ (a+δ)²`. -/
+def habCyl0 (e : R3) (a δ : ℝ) : Set R3 :=
+  {k | |inner ℝ e k| ≤ δ ∧ (a - δ) ^ 2 ≤ perpSq e k ∧ perpSq e k ≤ (a + δ) ^ 2}
+
+theorem exists_basis_01 {u₁ u₂ : R3} (h₁ : ‖u₁‖ = 1) (h₂ : ‖u₂‖ = 1)
+    (h₁₂ : inner ℝ u₁ u₂ = 0) : ∃ B : OrthonormalBasis (Fin 3) ℝ R3, B 0 = u₁ ∧ B 1 = u₂ := by
+  set v : Fin 3 → R3 := ![u₁, u₂, u₂]
+  have hv : Orthonormal ℝ (({0, 1} : Set (Fin 3)).domRestrict v) := by
+    rw [orthonormal_iff_ite]
+    rintro ⟨i, hi⟩ ⟨j, hj⟩
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hi hj
+    rcases hi with rfl | rfl <;> rcases hj with rfl | rfl <;>
+      simp [Set.domRestrict, v, h₁, h₂, h₁₂, real_inner_comm u₁ u₂]
+  obtain ⟨B, hB⟩ := hv.exists_orthonormalBasis_extension_of_card_eq (by simp)
+  exact ⟨B, hB 0 (by simp), hB 1 (by simp)⟩
+
+theorem exists_basis_0 {e : R3} (he : ‖e‖ = 1) :
+    ∃ B : OrthonormalBasis (Fin 3) ℝ R3, B 0 = e := by
+  set v : Fin 3 → R3 := ![e, e, e]
+  have hv : Orthonormal ℝ (({0} : Set (Fin 3)).domRestrict v) := by
+    rw [orthonormal_iff_ite]
+    rintro ⟨i, hi⟩ ⟨j, hj⟩
+    simp only [Set.mem_singleton_iff] at hi hj
+    subst hi hj
+    simp [Set.domRestrict, v, he]
+  obtain ⟨B, hB⟩ := hv.exists_orthonormalBasis_extension_of_card_eq (by simp)
+  exact ⟨B, hB 0 (by simp)⟩
+
+theorem coordEquiv_sub (B : OrthonormalBasis (Fin 3) ℝ R3) (k w : R3) :
+    coordEquiv B (k - w) = coordEquiv B k - coordEquiv B w := by
+  funext i
+  simp [coordEquiv_apply, inner_sub_right]
+
+theorem perpSq_eq_coord {e : R3} (B : OrthonormalBasis (Fin 3) ℝ R3) (hB : B 0 = e) (k : R3) :
+    perpSq e k = coordEquiv B k 1 ^ 2 + coordEquiv B k 2 ^ 2 := by
+  rw [perpSq, norm_sq_eq_coord B, coordEquiv_apply B k 0, hB]
+  ring
+
+theorem mem_habCyl0_iff {e : R3} {a δ : ℝ} (B : OrthonormalBasis (Fin 3) ℝ R3) (hB : B 0 = e)
+    (k : R3) : k ∈ habCyl0 e a δ ↔ coordEquiv B k ∈ Ann3 a δ := by
+  simp only [habCyl0, Ann3, mem_ofPred_eq, perpSq_eq_coord B hB, coordEquiv_apply B k 0, hB]
+
+theorem indicator_habCyl0 {e : R3} {a δ : ℝ} (B : OrthonormalBasis (Fin 3) ℝ R3) (hB : B 0 = e)
+    (k : R3) : (habCyl0 e a δ).indicator (1 : R3 → ℝ≥0∞) k =
+      (Ann3 a δ).indicator 1 (coordEquiv B k) := by
+  by_cases h : k ∈ habCyl0 e a δ
+  · rw [indicator_of_mem h, indicator_of_mem ((mem_habCyl0_iff B hB k).1 h)]; rfl
+  · rw [indicator_of_notMem h,
+      indicator_of_notMem (fun h' => h ((mem_habCyl0_iff B hB k).2 h'))]
+
+theorem lintegral_comp_coordEquiv (B : OrthonormalBasis (Fin 3) ℝ R3) (F : (Fin 3 → ℝ) → ℝ≥0∞) :
+    ∫⁻ k, F (coordEquiv B k) = ∫⁻ y, F y :=
+  (measurePreserving_coordEquiv B).lintegral_comp_emb (coordEquiv B).measurableEmbedding F
+
+
+theorem measurableSet_habCyl0 (e : R3) (a δ : ℝ) : MeasurableSet (habCyl0 e a δ) := by
+  have hq : Measurable fun k : R3 => perpSq e k := by unfold perpSq; fun_prop
+  have h0 : Measurable fun k : R3 => |inner ℝ e k| := by fun_prop
+  exact (measurableSet_le h0 measurable_const).inter
+    ((measurableSet_le measurable_const hq).inter (measurableSet_le hq measurable_const))
+
+/-- Volume of the thin cylinder-annulus in `ℝ³`. -/
+theorem volume_habCyl0_le {e : R3} (he : ‖e‖ = 1) {a δ : ℝ} (hδ : 0 < δ) (haδ : 8 * δ ≤ a) :
+    ∫⁻ k, (habCyl0 e a δ).indicator 1 k ≤ ENNReal.ofReal (77 * a * δ ^ 2) := by
+  obtain ⟨B, hB⟩ := exists_basis_0 he
+  simp_rw [indicator_habCyl0 B hB]
+  rw [lintegral_comp_coordEquiv B (fun y => (Ann3 a δ).indicator 1 y)]
+  exact volume_Ann3_le hδ haδ
+
+/-- **(P2) in `ℝ³`.** -/
+theorem lintegral_habCyl0_perp_le {e : R3} (he : ‖e‖ = 1) {a δ : ℝ} (hδ : 0 < δ)
+    (haδ : 8 * δ ≤ a) (p : R3) :
+    ∫⁻ s, (habCyl0 e a δ).indicator 1 s * ENNReal.ofReal (√(perpSq e (p - s))) ^ (-(1 / 2) : ℝ) ≤
+      ENNReal.ofReal (300 * δ ^ 2 * √a) := by
+  obtain ⟨B, hB⟩ := exists_basis_0 he
+  have h := lintegral_Ann3_dist_le hδ haδ (coordEquiv B p 1) (coordEquiv B p 2)
+  rw [← lintegral_comp_coordEquiv B] at h
+  refine le_of_eq_of_le ?_ h
+  congr 1; funext s
+  rw [indicator_habCyl0 B hB, perpSq_eq_coord B hB, coordEquiv_sub]
+  rfl
+
+/-- **(P1) in `ℝ³`.** -/
+theorem lintegral_habCyl0_inter_le {e : R3} (he : ‖e‖ = 1) {a δ : ℝ} (hδ : 0 < δ) (haδ : δ ≤ a)
+    (w : R3) (hw : 0 < perpSq e w) :
+    ∫⁻ v, (habCyl0 e a δ).indicator 1 v * (habCyl0 e a δ).indicator 1 (v - w) ≤
+      ENNReal.ofReal (2 * δ) * ENNReal.ofReal (4 * a * δ / √(perpSq e w)) *
+        ENNReal.ofReal (2 * √(4 * a * δ)) := by
+  set ρ := √(perpSq e w) with hρdef
+  have hρ : 0 < ρ := Real.sqrt_pos.2 hw
+  set w' := w - inner ℝ e w • e
+  have hee : inner ℝ e e = (1 : ℝ) := by rw [real_inner_self_eq_norm_sq, he]; norm_num
+  have hw'sq : ‖w'‖ ^ 2 = perpSq e w := by
+    rw [perpSq, ← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq]
+    simp only [w', inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right, hee,
+      real_inner_comm e w, RCLike.conj_to_real]
+    ring
+  have hw'n : ‖w'‖ = ρ := by
+    rw [hρdef, ← hw'sq, Real.sqrt_sq (norm_nonneg _)]
+  set u := ρ⁻¹ • w'
+  have hu : ‖u‖ = 1 := by
+    rw [norm_smul, hw'n, Real.norm_eq_abs, abs_inv, abs_of_pos hρ, inv_mul_cancel₀ hρ.ne']
+  have heu : inner ℝ e u = 0 := by
+    simp only [u, w', inner_smul_right, inner_sub_right, hee]; ring
+  obtain ⟨B, hB0, hB1⟩ := exists_basis_01 he hu heu
+  have hwdec : w = inner ℝ e w • e + ρ • u := by
+    simp only [u, smul_smul, mul_inv_cancel₀ hρ.ne', one_smul, w']; abel
+  have hcw : coordEquiv B w = vec3 (inner ℝ e w) ρ 0 := by
+    have h20 : inner ℝ (B 2) e = (0 : ℝ) := by
+      rw [← hB0]; exact B.orthonormal.2 (by decide)
+    have h21 : inner ℝ (B 2) u = (0 : ℝ) := by
+      rw [← hB1]; exact B.orthonormal.2 (by decide)
+    have huu : inner ℝ u u = (1 : ℝ) := by rw [real_inner_self_eq_norm_sq, hu]; norm_num
+    funext i
+    fin_cases i
+    · simp [coordEquiv_apply, hB0]
+    · simp only [coordEquiv_apply, hB1, Fin.mk_one, vec3_one]
+      conv_lhs => rw [hwdec]
+      rw [inner_add_right, inner_smul_right, inner_smul_right, huu, real_inner_comm e u, heu]
+      ring
+    · simp only [coordEquiv_apply]
+      change inner ℝ (B 2) w = 0
+      rw [hwdec, inner_add_right, inner_smul_right, inner_smul_right, h20, h21]; ring
+  have h := lintegral_Ann3_inter_le hδ haδ (inner ℝ e w) ρ hρ
+  rw [← lintegral_comp_coordEquiv B] at h
+  refine le_of_eq_of_le ?_ h
+  congr 1; funext v
+  rw [indicator_habCyl0 B hB0, indicator_habCyl0 B hB0, coordEquiv_sub, hcw]
+
+
+theorem neg_mem_habCyl0 {e : R3} {a δ : ℝ} {k : R3} : -k ∈ habCyl0 e a δ ↔ k ∈ habCyl0 e a δ := by
+  simp [habCyl0, perpSq, inner_neg_right]
+
+theorem le_rpow_half_mul {x T N : ℝ≥0∞} (hT : x ≤ T) (hN : x ≤ N) :
+    x ≤ (T * N) ^ (1 / 2 : ℝ) := by
+  have hx : x = (x * x) ^ (1 / 2 : ℝ) := by
+    rw [← sq, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+  rw [hx]
+  exact ENNReal.rpow_le_rpow (mul_le_mul' hT hN) (by norm_num)
+
+/-- The pointwise bound on the inner convolution `∫ 1_{C₀}(v) 1_{C₀}(v - w) dv`. -/
+theorem lintegral_habCyl0_inter_le_rpow {e : R3} (he : ‖e‖ = 1) {a δ : ℝ} (hδ : 0 < δ)
+    (haδ : 8 * δ ≤ a) (w : R3) :
+    ∫⁻ v, (habCyl0 e a δ).indicator 1 v * (habCyl0 e a δ).indicator 1 (v - w) ≤
+      (ENNReal.ofReal (77 * a * δ ^ 2) * (ENNReal.ofReal (2 * δ) * ENNReal.ofReal (4 * a * δ) *
+        ENNReal.ofReal (2 * √(4 * a * δ)))) ^ (1 / 2 : ℝ) *
+        ENNReal.ofReal (√(perpSq e w)) ^ (-(1 / 2) : ℝ) := by
+  have ha : 0 < a := by linarith
+  set T := ENNReal.ofReal (77 * a * δ ^ 2)
+  set M := ENNReal.ofReal (2 * δ) * ENNReal.ofReal (4 * a * δ) *
+    ENNReal.ofReal (2 * √(4 * a * δ))
+  have hT0 : T ≠ 0 := by simp only [T, ne_eq, ENNReal.ofReal_eq_zero, not_le]; positivity
+  have hM0 : M ≠ 0 := by
+    simp only [M, mul_ne_zero_iff, ne_eq, ENNReal.ofReal_eq_zero, not_le]
+    refine ⟨⟨by positivity, by positivity⟩, by positivity⟩
+  rcases le_or_gt (perpSq e w) 0 with hw | hw
+  · rw [Real.sqrt_eq_zero'.2 hw, ENNReal.ofReal_zero,
+      ENNReal.zero_rpow_of_neg (by norm_num), ENNReal.mul_top]
+    · exact le_top
+    · exact (ENNReal.rpow_pos (pos_iff_ne_zero.2 (mul_ne_zero hT0 hM0))
+        (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.mul_ne_top
+          (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top)
+          ENNReal.ofReal_ne_top))).ne'
+  · have hρ : 0 < √(perpSq e w) := Real.sqrt_pos.2 hw
+    have hI1 : ∫⁻ v, (habCyl0 e a δ).indicator 1 v * (habCyl0 e a δ).indicator 1 (v - w) ≤ T := by
+      refine (lintegral_mono fun v => ?_).trans (volume_habCyl0_le he hδ haδ)
+      by_cases h : v - w ∈ habCyl0 e a δ
+      · rw [indicator_of_mem h]; simp
+      · rw [indicator_of_notMem h]; simp
+    have hI2 := lintegral_habCyl0_inter_le he hδ (show δ ≤ a by linarith) w hw
+    rw [ENNReal.ofReal_div_of_pos hρ] at hI2
+    have hI2' : ∫⁻ v, (habCyl0 e a δ).indicator 1 v * (habCyl0 e a δ).indicator 1 (v - w) ≤
+        M * (ENNReal.ofReal (√(perpSq e w)))⁻¹ := by
+      refine hI2.trans_eq ?_
+      simp only [M, div_eq_mul_inv]; ring
+    refine (le_rpow_half_mul hI1 hI2').trans_eq ?_
+    rw [← mul_assoc, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ENNReal.inv_rpow,
+      ← ENNReal.rpow_neg]
+
+/-- **Triple self-convolution of the thin cylinder-annulus (rung 3b).** For any centre `c`,
+`sup_η (1_C ⋆ 1_C ⋆ 1_C)(η) ≤ (T M)^{1/2} · 300 δ² √a`, with `T = 77 a δ²` (volume) and
+`M = 2δ · 4aδ · 2√(4aδ)` (two-annuli bound). -/
+theorem tripleConv_habCyl_le {e : R3} (he : ‖e‖ = 1) {a δ : ℝ} (hδ : 0 < δ) (haδ : 8 * δ ≤ a)
+    (c η : R3) :
+    tripleConv ({k | k - c ∈ habCyl0 e a δ}.indicator 1) η ≤
+      (ENNReal.ofReal (77 * a * δ ^ 2) * (ENNReal.ofReal (2 * δ) * ENNReal.ofReal (4 * a * δ) *
+        ENNReal.ofReal (2 * √(4 * a * δ)))) ^ (1 / 2 : ℝ) *
+        ENNReal.ofReal (300 * δ ^ 2 * √a) := by
+  set C0 := habCyl0 e a δ
+  set Kc := (ENNReal.ofReal (77 * a * δ ^ 2) * (ENNReal.ofReal (2 * δ) *
+    ENNReal.ofReal (4 * a * δ) * ENNReal.ofReal (2 * √(4 * a * δ)))) ^ (1 / 2 : ℝ)
+  have hC : ∀ k, {k | k - c ∈ C0}.indicator (1 : R3 → ℝ≥0∞) k = C0.indicator 1 (k - c) := by
+    intro k
+    by_cases h : k - c ∈ C0
+    · rw [indicator_of_mem (show k ∈ {k | k - c ∈ C0} from h), indicator_of_mem h]; rfl
+    · rw [indicator_of_notMem (show k ∉ {k | k - c ∈ C0} from h), indicator_of_notMem h]
+  have hneg : ∀ k, C0.indicator (1 : R3 → ℝ≥0∞) (-k) = C0.indicator 1 k := by
+    intro k
+    by_cases h : k ∈ C0
+    · rw [indicator_of_mem h, indicator_of_mem (neg_mem_habCyl0.2 h)]; rfl
+    · rw [indicator_of_notMem h, indicator_of_notMem (fun h' => h (neg_mem_habCyl0.1 h'))]
+  have hind : ∀ k, C0.indicator (1 : R3 → ℝ≥0∞) k ≠ ⊤ := fun k => by
+    by_cases h : k ∈ C0 <;> simp [h]
+  unfold tripleConv
+  simp_rw [hC]
+  have hinner : ∀ t, ∫⁻ u, C0.indicator 1 (t - c) * C0.indicator 1 (u - c) *
+      C0.indicator 1 (η - t - u - c) ≤
+      C0.indicator 1 (t - c) * (Kc * ENNReal.ofReal (√(perpSq e (η - t - 2 • c))) ^
+        (-(1 / 2) : ℝ)) := by
+    intro t
+    simp_rw [mul_assoc]
+    rw [lintegral_const_mul' _ _ (hind _)]
+    refine mul_le_mul' le_rfl ?_
+    rw [← lintegral_add_right_eq_self (μ := (volume : Measure R3)) _ c]
+    refine le_of_eq_of_le ?_ (lintegral_habCyl0_inter_le_rpow he hδ haδ (η - t - 2 • c))
+    congr 1; funext v
+    rw [add_sub_cancel_right, ← hneg (v - (η - t - 2 • c))]
+    congr 3
+    rw [two_smul]; abel
+  refine (lintegral_mono hinner).trans ?_
+  rw [← lintegral_add_right_eq_self (μ := (volume : Measure R3)) _ c]
+  simp_rw [add_sub_cancel_right]
+  have hrw : ∀ s, C0.indicator (1 : R3 → ℝ≥0∞) s * (Kc * ENNReal.ofReal
+      (√(perpSq e (η - (s + c) - 2 • c))) ^ (-(1 / 2) : ℝ)) =
+      Kc * (C0.indicator 1 s * ENNReal.ofReal (√(perpSq e ((η - 3 • c) - s))) ^
+        (-(1 / 2) : ℝ)) := by
+    intro s
+    rw [show η - (s + c) - 2 • c = (η - 3 • c) - s by
+      rw [succ_nsmul c 2, two_smul]; abel]
+    ring
+  simp_rw [hrw]
+  rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg (by norm_num)
+    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.mul_ne_top
+      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top)
+      ENNReal.ofReal_ne_top)))]
+  exact mul_le_mul' le_rfl (lintegral_habCyl0_perp_le he hδ haδ _)
+
+end HabCylinder
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
