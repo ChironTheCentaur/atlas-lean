@@ -537,15 +537,13 @@ lemma geoX_sphere {μ : Ed 3 → ℝ} {u : Phase 3 → ℝ} (hu : ContDiff ℝ 1
 lemma continuous_fibre_slice {w : Phase 3 → ℝ} (hw : Continuous w) (x : Ed 3) (ρ : ℝ) :
     Continuous fun η : Ed 3 => w (x, ρ • η) := by fun_prop
 
-/-- **Duality on one fibre sphere.** If the modes `j`, `j + 2` of `r` and of every `∂ₓᵢ r` vanish on
-the sphere `|ξ| = ρ` over `x`, then `X r ⟂ Y` there for `Y` harmonic of degree `j + 1`. -/
-theorem integral_geoX_sphere_eq_zero {μ : Ed 3 → ℝ} {r : Phase 3 → ℝ} (hr : ContDiff ℝ 2 r)
-    {j : ℕ} (x : Ed 3) {ρ : ℝ}
-    (h0 : sphProjPoly j (fun η => r (x, ρ • η)) = 0)
-    (h2 : sphProjPoly (j + 2) (fun η => r (x, ρ • η)) = 0)
-    (hd0 : ∀ i, sphProjPoly j (fun η => dd (ex i) r (x, ρ • η)) = 0)
-    (hd2 : ∀ i, sphProjPoly (j + 2) (fun η => dd (ex i) r (x, ρ • η)) = 0)
-    {Y : MvPolynomial (Fin 3) ℝ} (hY : Y ∈ harmonicPoly (j + 1)) :
+/-- **Duality on one fibre sphere, integral form.** `X r ⟂ Y` on the sphere `|ξ| = ρ` over `x` for
+`Y` homogeneous, once `r` is orthogonal to `∂ᵢY`, `ξᵢY` and every `∂ₓᵢ r` to `ξᵢY` there. -/
+theorem integral_geoX_sphere_core {μ : Ed 3 → ℝ} {r : Phase 3 → ℝ} (hr : ContDiff ℝ 2 r)
+    (x : Ed 3) (ρ : ℝ) {D : ℕ} {Y : MvPolynomial (Fin 3) ℝ} (hY : Y.IsHomogeneous D)
+    (eT : ∀ i, ∫ s, dd (ex i) r (x, ρ • (s : Ed 3)) * evalE (X i * Y) s ∂sphMeas = 0)
+    (eU : ∀ l, ∫ s, r (x, ρ • (s : Ed 3)) * evalE (pderiv l Y) s ∂sphMeas = 0)
+    (eV : ∀ l, ∫ s, r (x, ρ • (s : Ed 3)) * evalE (X l * Y) s ∂sphMeas = 0) :
     ∫ s, geoX μ r (x, ρ • (s : Ed 3)) * evalE Y s ∂sphMeas = 0 := by
   have hr1 : ContDiff ℝ 1 r := hr.of_le (by norm_num)
   set h : Ed 3 → ℝ := fun η => r (x, ρ • η) with hdef
@@ -557,8 +555,8 @@ theorem integral_geoX_sphere_eq_zero {μ : Ed 3 → ℝ} {r : Phase 3 → ℝ} (
   set U : Fin 3 → Ed 3 → ℝ := fun l s => h s * evalE (pderiv l Y) s
   set V : Fin 3 → Ed 3 → ℝ := fun l s => h s * evalE (X l * Y) s
   have hpt : ∀ s : sphere (0 : Ed 3) 1, geoX μ r (x, ρ • (s : Ed 3)) * evalE Y s =
-      Real.exp (-μ x) * ρ * ((∑ i, T i s + angPhi c Y h (j + 1) s) -
-        (∑ l, c l * U l s - ((j + 1 : ℕ) + 2 : ℝ) * ∑ l, c l * V l s)) := by
+      Real.exp (-μ x) * ρ * ((∑ i, T i s + angPhi c Y h D s) -
+        (∑ l, c l * U l s - ((D : ℕ) + 2 : ℝ) * ∑ l, c l * V l s)) := by
     intro s
     have hs : ∑ l, (s : Ed 3) l ^ 2 = 1 := by
       have := EuclideanSpace.norm_eq (s : Ed 3)
@@ -578,7 +576,7 @@ theorem integral_geoX_sphere_eq_zero {μ : Ed 3 → ℝ} {r : Phase 3 → ℝ} (
     (integrable_sphere (g := U l) (hh.continuous.mul (continuous_evalE _))).const_mul _
   have iV : ∀ l, Integrable (fun s : sphere (0 : Ed 3) 1 => c l * V l s) sphMeas := fun l =>
     (integrable_sphere (g := V l) (hh.continuous.mul (continuous_evalE _))).const_mul _
-  have hphi : Continuous (angPhi c Y h (j + 1)) := by
+  have hphi : Continuous (angPhi c Y h D) := by
     have hfd : Continuous fun s => fderiv ℝ h s := hh.continuous_fderiv one_ne_zero
     have hi : ∀ l : Fin 3, Continuous fun z : Ed 3 => z l := fun l =>
       (EuclideanSpace.proj (𝕜 := ℝ) l).continuous
@@ -592,26 +590,63 @@ theorem integral_geoX_sphere_eq_zero {μ : Ed 3 → ℝ} {r : Phase 3 → ℝ} (
   have iSU := integrable_finsetSum Finset.univ fun l _ => iU l
   have iSV := integrable_finsetSum Finset.univ fun l _ => iV l
   rw [integral_const_mul,
-    integral_sub (f := fun s : sphere (0 : Ed 3) 1 => ∑ i, T i s + angPhi c Y h (j + 1) s)
+    integral_sub (f := fun s : sphere (0 : Ed 3) 1 => ∑ i, T i s + angPhi c Y h D s)
       (g := fun s : sphere (0 : Ed 3) 1 =>
-        ∑ l, c l * U l s - ((j + 1 : ℕ) + 2 : ℝ) * ∑ l, c l * V l s)
+        ∑ l, c l * U l s - ((D : ℕ) + 2 : ℝ) * ∑ l, c l * V l s)
       (iST.add iP) (iSU.sub (iSV.const_mul _)),
     integral_add (f := fun s : sphere (0 : Ed 3) 1 => ∑ i, T i s)
-      (g := fun s : sphere (0 : Ed 3) 1 => angPhi c Y h (j + 1) s) iST iP,
+      (g := fun s : sphere (0 : Ed 3) 1 => angPhi c Y h D s) iST iP,
     integral_sub (f := fun s : sphere (0 : Ed 3) 1 => ∑ l, c l * U l s)
-      (g := fun s : sphere (0 : Ed 3) 1 => ((j + 1 : ℕ) + 2 : ℝ) * ∑ l, c l * V l s)
+      (g := fun s : sphere (0 : Ed 3) 1 => ((D : ℕ) + 2 : ℝ) * ∑ l, c l * V l s)
       iSU (iSV.const_mul _),
     integral_const_mul, integral_finsetSum _ fun i _ => iT i,
     integral_finsetSum _ fun l _ => iU l, integral_finsetSum _ fun l _ => iV l,
-    integral_sphere_ibp hh (mem_harmonicPoly.mp hY).1 c]
-  have eT : ∀ i, ∫ s, T i s ∂sphMeas = 0 := fun i => by
-    have := integral_mul_X_mul_eq_zero (continuous_fibre_slice (hdc i) x ρ) (hd0 i) (hd2 i) hY i
-    simpa [T] using this
-  have eU : ∀ l, ∫ s, c l * U l s ∂sphMeas = 0 := fun l => by
-    rw [integral_const_mul, integral_mul_pderiv_eq_zero hh.continuous h0 hY l, mul_zero]
-  have eV : ∀ l, ∫ s, c l * V l s ∂sphMeas = 0 := fun l => by
-    rw [integral_const_mul, integral_mul_X_mul_eq_zero hh.continuous h0 h2 hY l, mul_zero]
-  simp [eT, eU, eV]
+    integral_sphere_ibp hh hY c]
+  have eT' : ∀ i, ∫ s, T i s ∂sphMeas = 0 := fun i => by simpa [T] using eT i
+  have eU' : ∀ l, ∫ s, c l * U l s ∂sphMeas = 0 := fun l => by
+    rw [integral_const_mul]; simp [U, hdef, eU l]
+  have eV' : ∀ l, ∫ s, c l * V l s ∂sphMeas = 0 := fun l => by
+    rw [integral_const_mul]; simp [V, hdef, eV l]
+  simp [eT', eU', eV']
+
+/-- **Duality on one fibre sphere.** If the modes `j`, `j + 2` of `r` and of every `∂ₓᵢ r` vanish on
+the sphere `|ξ| = ρ` over `x`, then `X r ⟂ Y` there for `Y` harmonic of degree `j + 1`. -/
+theorem integral_geoX_sphere_eq_zero {μ : Ed 3 → ℝ} {r : Phase 3 → ℝ} (hr : ContDiff ℝ 2 r)
+    {j : ℕ} (x : Ed 3) {ρ : ℝ}
+    (h0 : sphProjPoly j (fun η => r (x, ρ • η)) = 0)
+    (h2 : sphProjPoly (j + 2) (fun η => r (x, ρ • η)) = 0)
+    (hd0 : ∀ i, sphProjPoly j (fun η => dd (ex i) r (x, ρ • η)) = 0)
+    (hd2 : ∀ i, sphProjPoly (j + 2) (fun η => dd (ex i) r (x, ρ • η)) = 0)
+    {Y : MvPolynomial (Fin 3) ℝ} (hY : Y ∈ harmonicPoly (j + 1)) :
+    ∫ s, geoX μ r (x, ρ • (s : Ed 3)) * evalE Y s ∂sphMeas = 0 := by
+  have hdc : ∀ i, Continuous (dd (ex i) r) := fun i =>
+    (hr.continuous_fderiv (by norm_num)).clm_apply continuous_const
+  have hc : Continuous fun η : Ed 3 => r (x, ρ • η) := continuous_fibre_slice hr.continuous x ρ
+  exact integral_geoX_sphere_core hr x ρ (mem_harmonicPoly.mp hY).1
+    (fun i => integral_mul_X_mul_eq_zero (continuous_fibre_slice (hdc i) x ρ) (hd0 i) (hd2 i) hY i)
+    (fun l => integral_mul_pderiv_eq_zero hc h0 hY l)
+    (fun l => integral_mul_X_mul_eq_zero hc h0 h2 hY l)
+
+/-- **Duality in degree `0`.** If mode `1` of `r` and of every `∂ₓᵢ r` vanishes on the sphere, then
+`X r ⟂ Y` there for `Y` constant. -/
+theorem integral_geoX_sphere_eq_zero_zero {μ : Ed 3 → ℝ} {r : Phase 3 → ℝ} (hr : ContDiff ℝ 2 r)
+    (x : Ed 3) {ρ : ℝ}
+    (h1 : sphProjPoly 1 (fun η => r (x, ρ • η)) = 0)
+    (hd1 : ∀ i, sphProjPoly 1 (fun η => dd (ex i) r (x, ρ • η)) = 0)
+    {Y : MvPolynomial (Fin 3) ℝ} (hY : Y ∈ harmonicPoly 0) :
+    ∫ s, geoX μ r (x, ρ • (s : Ed 3)) * evalE Y s ∂sphMeas = 0 := by
+  have hdc : ∀ i, Continuous (dd (ex i) r) := fun i =>
+    (hr.continuous_fderiv (by norm_num)).clm_apply continuous_const
+  have hc : Continuous fun η : Ed 3 => r (x, ρ • η) := continuous_fibre_slice hr.continuous x ρ
+  have hY0 := (mem_harmonicPoly.mp hY).1
+  have hXY : ∀ i, X i * Y ∈ harmonicPoly 1 := fun i => by
+    have hh : (X i * Y).IsHomogeneous 1 := by
+      simpa using (isHomogeneous_X ℝ i).mul hY0
+    exact mem_harmonicPoly_of hh (polyLap_eq_zero_of_lt_two (by norm_num) hh)
+  refine integral_geoX_sphere_core hr x ρ hY0
+    (fun i => integral_mul_eq_zero_of_sphProjPoly (continuous_fibre_slice (hdc i) x ρ) (hd1 i) (hXY i))
+    (fun l => by simp [pderiv_eq_zero_of_isHomogeneous_zero hY0 l, evalE])
+    (fun l => integral_mul_eq_zero_of_sphProjPoly hc h1 (hXY l))
 
 lemma sphProjPoly_sub (k : ℕ) {h h' : Ed 3 → ℝ}
     (hm : MemLp (fun s : sphere (0 : Ed 3) 1 => h s) 2 sphMeas)
@@ -705,6 +740,159 @@ theorem modeSplitX_fibreProj {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) (Ω :
     fibreProj_add _ (hc _ hj) (hc _ hj2),
     fibreProj_geoX_eq_zero hμ hr ha hrz (hmode j (Or.inl rfl)) (hmode (j + 2) (Or.inr rfl)) p]
   ring
+
+/-! ### The pointwise split `X u_k = X₊ u_k + X₋ u_k` -/
+
+/-- **Mode `0` of `X r` vanishes when mode `1` of `r` does.** -/
+theorem fibreProj_zero_geoX_eq_zero {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) {r : Phase 3 → ℝ}
+    (hr : ContDiff ℝ 2 r) {a : ℝ} (ha : 0 < a) (hz : ∀ x ξ, ‖ξ‖ < a → r (x, ξ) = 0)
+    (h1 : ∀ p, fibreProj 1 r p = 0) (p : Phase 3) : fibreProj 0 (geoX μ r) p = 0 := by
+  have hr1 : ContDiff ℝ 1 r := hr.of_le (by norm_num)
+  have hd : ∀ i q, fibreProj 1 (dd (ex i) r) q = 0 := by
+    intro i q
+    rw [← dd_ex_fibreProj hr1 ha hz 1 i q]
+    have : fibreProj 1 r = fun _ => 0 := funext h1
+    simp [this, dd]
+  by_cases hp : p.2 = 0
+  · have := geoX_eq_zero_of_annulus μ hz p.1 0 (by simpa using ha)
+    simp [fibreProj, hp, this]
+  rw [fibreProj_eq_sum_sphCoef 0 (contDiff_geoX hμ hr).continuous hp]
+  refine Finset.sum_eq_zero fun b _ => ?_
+  have hρ : 0 < ‖p.2‖ := norm_pos_iff.mpr hp
+  rw [sphCoef]
+  rw [integral_geoX_sphere_eq_zero_zero hr p.1 (sphProjPoly_eq_zero_of_fibreProj h1 p.1 hρ)
+    (fun i => sphProjPoly_eq_zero_of_fibreProj (hd i) p.1 hρ) (harmBasis_mem _ b), zero_mul]
+
+/-- Two continuous functions with the same spherical-harmonic projections in every degree agree on
+the unit sphere. -/
+lemma eq_on_sphere_of_sphProjPoly {h h' : Ed 3 → ℝ} (hh : Continuous h) (hh' : Continuous h')
+    (he : ∀ m, sphProjPoly m h = sphProjPoly m h') (s : sphere (0 : Ed 3) 1) : h s = h' s := by
+  have hm := memLp_of_continuousOn hh.continuousOn
+  have hm' := memLp_of_continuousOn hh'.continuousOn
+  have hz : ∀ m, sphProjPoly m (h - h') = 0 := fun m => by
+    rw [sphProjPoly_sub m hm hm', he, sub_self]
+  have ht : toL2 (h - h') = 0 := by
+    rw [toL2_eq_sum_of_sphProjPoly_eq_zero (m := 0) (fun k _ => hz k)]
+    simp [hz]
+  have hae := coeFn_toL2 (h := h - h') (memLp_of_continuousOn (hh.sub hh').continuousOn)
+  rw [ht] at hae
+  have h0 : (fun s : sphere (0 : Ed 3) 1 => (h - h') s) =ᵐ[sphMeas] fun _ => (0 : ℝ) :=
+    hae.symm.trans (Lp.coeFn_zero _ _ _)
+  have hc : Continuous fun s : sphere (0 : Ed 3) 1 => (h - h') s :=
+    (hh.sub hh').comp continuous_subtype_val
+  have := congrFun ((hc.ae_eq_iff_eq sphMeas continuous_const).mp h0) s
+  simpa [sub_eq_zero] using this
+
+/-- **`X` maps mode `k` into modes `k ± 1`, pointwise.** For `μ ∈ C²`, `u ∈ C²` vanishing near
+`ξ = 0` and `k ≥ 1`, `X u_k = (X u_k)_{k+1} + (X u_k)_{k-1}` everywhere (PSU (3.1) for one mode). -/
+theorem geoX_fibreProj_eq_add {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) {u : Phase 3 → ℝ}
+    (hu : ContDiff ℝ 2 u) {a : ℝ} (ha : 0 < a) (hz : ∀ x ξ, ‖ξ‖ < a → u (x, ξ) = 0) {k : ℕ}
+    (hk : 1 ≤ k) (p : Phase 3) :
+    geoX μ (fibreProj k u) p = fibreProj (k + 1) (geoX μ (fibreProj k u)) p +
+      fibreProj (k - 1) (geoX μ (fibreProj k u)) p := by
+  obtain ⟨w, hwdef⟩ : ∃ f, f = fibreProj k u := ⟨_, rfl⟩
+  rw [← hwdef]
+  have hw : ContDiff ℝ 2 w := by rw [hwdef]; exact contDiff_fibreProj hu ha hz k
+  have hwz : ∀ x ξ, ‖ξ‖ < a → w (x, ξ) = 0 := by rw [hwdef]; exact fibreProj_annulus hz k
+  have hmw : ∀ m, m ≠ k → ∀ q, fibreProj m w q = 0 := by
+    intro m hm
+    refine fibreProj_eq_zero_of_sphProjPoly (fun x ρ hρ => ?_)
+      (fun x => hwz x 0 (by simpa using ha))
+    rw [hwdef, sphProjPoly_fibreProj m k u x hρ, if_neg hm]
+  obtain ⟨g, hgdef⟩ : ∃ f, f = geoX μ w := ⟨_, rfl⟩
+  rw [← hgdef]
+  have hgc : Continuous g := by rw [hgdef]; exact (contDiff_geoX hμ hw).continuous
+  have hgz : ∀ x ξ, ‖ξ‖ < a → g (x, ξ) = 0 := by
+    rw [hgdef]; exact geoX_eq_zero_of_annulus μ hwz
+  have hmg : ∀ m, m ≠ k + 1 → m ≠ k - 1 → ∀ q, fibreProj m g q = 0 := by
+    intro m h1 h2 q
+    rw [hgdef]
+    rcases m with _ | j
+    · exact fibreProj_zero_geoX_eq_zero hμ hw ha hwz (hmw 1 (by omega)) q
+    · exact fibreProj_geoX_eq_zero hμ hw ha hwz (hmw j (by omega)) (hmw (j + 2) (by omega)) q
+  by_cases hp : p.2 = 0
+  · have e : p = (p.1, p.2) := rfl
+    rw [e, hgz p.1 p.2 (by simpa [hp] using ha), fibreProj_annulus hgz _ p.1 p.2 (by simpa [hp] using ha),
+      fibreProj_annulus hgz _ p.1 p.2 (by simpa [hp] using ha), add_zero]
+  have hρ : 0 < ‖p.2‖ := norm_pos_iff.mpr hp
+  set ρ := ‖p.2‖
+  have hsl : ∀ f : Phase 3 → ℝ, Continuous f → Continuous fun η : Ed 3 => f (p.1, ρ • η) :=
+    fun f hf => continuous_fibre_slice hf p.1 ρ
+  have hA : Continuous (fibreProj (k + 1) g) :=
+    (contDiff_fibreProj (n := 0) (contDiff_zero.mpr hgc) ha hgz _).continuous
+  have hB : Continuous (fibreProj (k - 1) g) :=
+    (contDiff_fibreProj (n := 0) (contDiff_zero.mpr hgc) ha hgz _).continuous
+  have hs : ρ⁻¹ • p.2 ∈ sphere (0 : Ed 3) 1 := by
+    rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hρ.ne']
+  have key := eq_on_sphere_of_sphProjPoly (hsl g hgc)
+    ((hsl _ hA).add (hsl _ hB)) (fun m => ?_) ⟨_, hs⟩
+  · have e : p = (p.1, ρ • (ρ⁻¹ • p.2)) := by
+      rw [smul_smul, mul_inv_cancel₀ hρ.ne', one_smul]
+    rw [e]
+    simpa using key
+  have hmA := memLp_of_continuousOn (hsl _ hA).continuousOn
+  have hmB := memLp_of_continuousOn (hsl _ hB).continuousOn
+  rw [show ((fun η : Ed 3 => fibreProj (k + 1) g (p.1, ρ • η)) +
+      fun η => fibreProj (k - 1) g (p.1, ρ • η)) =
+      (fun η : Ed 3 => fibreProj (k + 1) g (p.1, ρ • η)) +
+      (fun η => fibreProj (k - 1) g (p.1, ρ • η)) from rfl,
+    sphProjPoly_add m hmA hmB, sphProjPoly_fibreProj m (k + 1) g p.1 hρ,
+    sphProjPoly_fibreProj m (k - 1) g p.1 hρ]
+  by_cases h1 : m = k + 1
+  · subst h1; rw [if_pos rfl, if_neg (by omega), add_zero]
+  by_cases h2 : m = k - 1
+  · subst h2; rw [if_neg h1, if_pos rfl, zero_add]
+  rw [if_neg h1, if_neg h2, add_zero, sphProjPoly_eq_zero_of_fibreProj (hmg m h1 h2) p.1 hρ]
+
+/-! ### Regularity and eigen facts for one mode (inputs of the mode estimate) -/
+
+/-- `X` loses one derivative: `μ, u ∈ C³ ⇒ X u ∈ C²`. -/
+lemma contDiff_geoX_three {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 3 μ) {u : Phase 3 → ℝ}
+    (hu : ContDiff ℝ 3 u) : ContDiff ℝ 2 (geoX μ u) := by
+  have h1 : ∀ e, ContDiff ℝ 2 (fun p => dd e u p) := fun e =>
+    (hu.fderiv_right (m := 2) (by norm_num)).clm_apply contDiff_const
+  have h2 : ∀ j, ContDiff ℝ 2 (fun p : Phase 3 => dμ μ j p.1) := fun j =>
+    ((hμ.fderiv_right (m := 2) (by norm_num)).clm_apply contDiff_const).comp contDiff_fst
+  have h3 : ContDiff ℝ 2 (fun p : Phase 3 => μ p.1) := (hμ.of_le (by norm_num)).comp contDiff_fst
+  have h1' := h1; have h2' := h2
+  unfold geoX sprayZ nsq dotμ; simp only [Fin.sum_univ_three]
+  exact (ContDiff.exp h3.neg).mul (by fun_prop)
+
+/-- **Mode facts for the mode estimate.** For `μ ∈ C³` and `u` Pestov-admissible of class `C³`, and
+`k ≥ 1`: `u_k ∈ C³` with compact support, vanishing over `∂Ω`, a vertical eigenfunction of eigenvalue
+`k(k+1)`; `X₊u_k = (X u_k)_{k+1}` and `X₋u_k = (X u_k)_{k-1}` are `C²` with compact support and
+eigenvalues `(k+1)(k+2)`, `(k-1)k`; and `X u_k = X₊u_k + X₋u_k` everywhere. -/
+theorem mode_inputs_fibreProj {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 3 μ) {Ω : Set (Ed 3)}
+    {u : Phase 3 → ℝ} (hA : PestovAdmissible Ω u) (hu3 : ContDiff ℝ 3 u) {k : ℕ} (hk : 1 ≤ k) :
+    ContDiff ℝ 3 (fibreProj k u) ∧ HasCompactSupport (fibreProj k u) ∧
+    (∀ x ∈ frontier Ω, ∀ ξ, fibreProj k u (x, ξ) = 0) ∧
+    (∀ p, divV (vgrad (fibreProj k u)) p = -((k : ℝ) * (k + 1)) * nsq p.2 * fibreProj k u p) ∧
+    ContDiff ℝ 2 (modeXplus μ fibreProj k u) ∧ ContDiff ℝ 2 (modeXminus μ fibreProj k u) ∧
+    HasCompactSupport (modeXplus μ fibreProj k u) ∧
+    HasCompactSupport (modeXminus μ fibreProj k u) ∧
+    (∀ p, divV (vgrad (modeXplus μ fibreProj k u)) p =
+      -(((k : ℝ) + 1) * (k + 2)) * nsq p.2 * modeXplus μ fibreProj k u p) ∧
+    (∀ p, divV (vgrad (modeXminus μ fibreProj k u)) p =
+      -(((k : ℝ) - 1) * k) * nsq p.2 * modeXminus μ fibreProj k u p) ∧
+    ∀ p, geoX μ (fibreProj k u) p = modeXplus μ fibreProj k u p + modeXminus μ fibreProj k u p := by
+  obtain ⟨hu, hc, hb, a, ha, hz⟩ := hA
+  have hw3 : ContDiff ℝ 3 (fibreProj k u) := contDiff_fibreProj hu3 ha hz k
+  have hwz := fibreProj_annulus hz k
+  have hg : ContDiff ℝ 2 (geoX μ (fibreProj k u)) := contDiff_geoX_three hμ hw3
+  have hgz := geoX_eq_zero_of_annulus μ hwz
+  have hg1 : ContDiff ℝ 1 (geoX μ (fibreProj k u)) := hg.of_le (by norm_num)
+  have hgc : HasCompactSupport (geoX μ (fibreProj k u)) :=
+    hasCompactSupport_geoX μ (hasCompactSupport_fibreProj hc k)
+  refine ⟨hw3, hasCompactSupport_fibreProj hc k, ?_, divV_vgrad_fibreProj (hu.of_le (by norm_num))
+    ha hz k, contDiff_fibreProj hg ha hgz _, contDiff_fibreProj hg ha hgz _,
+    hasCompactSupport_fibreProj hgc _, hasCompactSupport_fibreProj hgc _, fun p => ?_, fun p => ?_,
+    geoX_fibreProj_eq_add (hμ.of_le (by norm_num)) hu ha hz hk⟩
+  · intro x hx ξ
+    exact fibreProj_eq_zero_of_sphere k (p := (x, ξ)) fun s _ => hb x hx _
+  · rw [modeXplus, divV_vgrad_fibreProj hg1 ha hgz (k + 1) p]
+    push_cast; ring
+  · rw [modeXminus, divV_vgrad_fibreProj hg1 ha hgz (k - 1) p, Nat.cast_sub hk]
+    push_cast; ring
 
 end
 
