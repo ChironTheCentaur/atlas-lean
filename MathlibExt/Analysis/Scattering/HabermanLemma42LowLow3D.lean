@@ -659,4 +659,132 @@ theorem habShellPair_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (m : ℕ) (j : 
   refine ge_of_tendsto hlim (Filter.Eventually.of_forall fun N => (key N).trans ?_)
   exact add_le_add (Summable.sum_le_tsum _ (fun _ _ => zero_le) CompleteLattice.summable) le_rfl
 
+/-! ### Products of two Fourier integrals: product rule and support -/
+
+theorem habEta_add (j : Fin 3) (ξ η : R3) : habEta j (ξ + η) = habEta j ξ + habEta j η := by
+  unfold habEta; rw [inner_add_left]; push_cast; ring
+
+/-- **Product rule on the Fourier side.** For integrable `α, β` with `η_j α, η_j β` integrable,
+`𝓕⁻α · 𝓕⁻(η_j β) + 𝓕⁻β · 𝓕⁻(η_j α) = 𝓕⁻ (η_j · (α ⋆ β))`. -/
+theorem fourierInv_mul_add_eq {α β : R3 → ℂ} (j : Fin 3) (hα : Integrable α) (hβ : Integrable β)
+    (hα' : Integrable (fun ξ => habEta j ξ * α ξ)) (hβ' : Integrable (fun ξ => habEta j ξ * β ξ))
+    (x : R3) :
+    𝓕⁻ α x * 𝓕⁻ (fun ξ => habEta j ξ * β ξ) x + 𝓕⁻ β x * 𝓕⁻ (fun ξ => habEta j ξ * α ξ) x =
+      𝓕⁻ (fun ξ => habEta j ξ * (α ⋆[ContinuousLinearMap.mul ℂ ℂ] β) ξ) x := by
+  set L := ContinuousLinearMap.mul ℂ ℂ
+  set β' : R3 → ℂ := fun ξ => habEta j ξ * β ξ
+  set α' : R3 → ℂ := fun ξ => habEta j ξ * α ξ
+  rw [← fourierInv_convolution hα hβ', mul_comm (𝓕⁻ β x), ← fourierInv_convolution hα' hβ,
+    ← Pi.add_apply (f := 𝓕⁻ (α ⋆[L] β')), ← fourierInv_add_of_integrable
+      (hα.integrable_convolution L hβ') (hα'.integrable_convolution L hβ)]
+  have hae : (α ⋆[L] β') + (α' ⋆[L] β) =ᵐ[volume] fun ξ => habEta j ξ * (α ⋆[L] β) ξ := by
+    filter_upwards [hα.ae_convolution_exists L hβ', hα'.ae_convolution_exists L hβ,
+      hα.ae_convolution_exists L hβ] with ξ h1 h2 h3
+    rw [Pi.add_apply, convolution_def, convolution_def, convolution_def, ← integral_add h1 h2,
+      ← integral_const_mul]
+    congr 1; ext ζ
+    simp only [L, α', β', ContinuousLinearMap.mul_apply']
+    have := habEta_add j ζ (ξ - ζ)
+    rw [add_sub_cancel] at this
+    rw [this]; ring
+  simp only [Real.fourierInv_eq]
+  exact integral_congr_ae (hae.mono fun ξ h => by dsimp only; rw [h])
+
+/-- Support of a convolution: `(α ⋆ β) ξ ≠ 0 ⇒ ξ = ζ + (ξ - ζ)` with `α ζ ≠ 0`, `β (ξ - ζ) ≠ 0`. -/
+theorem exists_of_convolution_ne_zero {α β : R3 → ℂ} {ξ : R3}
+    (h : (α ⋆[ContinuousLinearMap.mul ℂ ℂ] β) ξ ≠ 0) : ∃ ζ, α ζ ≠ 0 ∧ β (ξ - ζ) ≠ 0 := by
+  by_contra hc
+  simp only [not_exists, not_and, not_not] at hc
+  apply h
+  rw [convolution_def]
+  refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun ζ => ?_)
+  by_cases hA0 : α ζ = 0
+  · simp [hA0]
+  · simp [hc ζ hA0]
+
+/-- Hölder `(6, 2) → 3/2`. -/
+instance habHolder6_2 : ENNReal.HolderTriple (6 : ℝ≥0∞) 2 (3 / 2) := by
+  rw [ENNReal.holderTriple_iff]
+  have h6 : (6 : ℝ≥0∞)⁻¹ = ENNReal.ofReal (1 / 6) := by
+    rw [ENNReal.ofReal_div_of_pos (by norm_num)]; simp
+  have h2 : (2 : ℝ≥0∞)⁻¹ = ENNReal.ofReal (1 / 2) := by
+    rw [ENNReal.ofReal_div_of_pos (by norm_num)]; simp
+  have h32 : (3 / 2 : ℝ≥0∞)⁻¹ = ENNReal.ofReal (2 / 3) := by
+    rw [ENNReal.inv_div (by simp) (by simp), ENNReal.ofReal_div_of_pos (by norm_num)]; simp
+  rw [h6, h2, h32, ← ENNReal.ofReal_add (by norm_num) (by norm_num)]; norm_num
+
+theorem eLpNorm_mul_le_six_two {A B : R3 → ℂ} (hA : AEStronglyMeasurable A volume)
+    (hB : AEStronglyMeasurable B volume) :
+    eLpNorm (fun x => A x * B x) (3 / 2) volume ≤ eLpNorm A 6 volume * eLpNorm B 2 volume :=
+  eLpNorm_smul_le_mul_eLpNorm (p := 6) (q := 2) (r := 3 / 2) hA hB
+
+theorem eLpNorm_mul_le_two_six {A B : R3 → ℂ} (hA : AEStronglyMeasurable A volume)
+    (hB : AEStronglyMeasurable B volume) :
+    eLpNorm (fun x => A x * B x) (3 / 2) volume ≤ eLpNorm A 2 volume * eLpNorm B 6 volume := by
+  have := eLpNorm_mul_le_six_two hB hA
+  simp_rw [mul_comm (B _)] at this
+  rwa [mul_comm (eLpNorm B 6 volume)] at this
+
+/-! ### Low pieces: finiteness of the `L²` and `L⁶` norms -/
+
+/-- On the low region the weight of `X^{1/2}_ζ` is at most `51 τ² + τ`. -/
+theorem habXHat_le_of_low {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {G : R3 → ℂ}
+    (hG : ∀ ξ, G ξ ≠ 0 → ξ ∈ habLow τ F) :
+    habXHat τ F (1 / 2) G ≤ ENNReal.ofReal (51 * τ ^ 2 + τ) * ∫⁻ ξ, ‖G ξ‖ₑ ^ 2 := by
+  rw [habXHat, two_mul_half, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_mono fun ξ => ?_
+  by_cases h0 : G ξ = 0
+  · simp [h0]
+  have hl := norm_le_of_mem_habLow hτ F (hG ξ h0)
+  have hk : ‖freq ξ‖ ≤ 4 * τ := by
+    rw [freq, norm_smul, Real.norm_of_nonneg (by positivity)]
+    nlinarith [Real.pi_lt_four, Real.pi_pos, norm_nonneg ξ]
+  have hp := norm_habSym_le hτ.le F (freq ξ)
+  have hw : ‖habSym τ F (freq ξ)‖ ≤ 51 * τ ^ 2 := by
+    have := norm_nonneg (freq ξ)
+    nlinarith
+  rw [ENNReal.rpow_one]
+  refine mul_le_mul' ?_ le_rfl
+  rw [← ofReal_norm, ← ENNReal.ofReal_add (norm_nonneg _) hτ.le]
+  exact ENNReal.ofReal_le_ofReal (by linarith)
+
+/-- `‖𝓕⁻ (1_A H)‖₂² = ∫_A |H|²`. -/
+theorem eLpNorm_fourierInv_indicator_two_sq {A : Set R3} (hA : MeasurableSet A) (H : 𝓢(R3, ℂ)) :
+    eLpNorm (𝓕⁻ (A.indicator H)) 2 volume ^ 2 = ∫⁻ ξ in A, ‖H ξ‖ₑ ^ 2 := by
+  rw [eLpNorm_fourierInv_two_sq (H.integrable.indicator hA) ((H.memLp 2).indicator hA.nullMeasurableSet),
+    ← lintegral_indicator hA]
+  congr 1; ext ξ
+  by_cases h : ξ ∈ A <;> simp [h]
+
+/-- `‖𝓕⁻ (1_A H)‖₆² ≤ L² (51τ² + τ) ∫_A |H|²` for `A` inside the low region. -/
+theorem eLpNorm_fourierInv_indicator_six_sq_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {A : Set R3}
+    (hA : MeasurableSet A) (hAl : A ⊆ habLow τ F) (H : 𝓢(R3, ℂ)) :
+    eLpNorm (𝓕⁻ (A.indicator H)) 6 volume ^ 2 ≤
+      habLowConst ^ 2 * (ENNReal.ofReal (51 * τ ^ 2 + τ) * ∫⁻ ξ in A, ‖H ξ‖ₑ ^ 2) := by
+  have hsupp : ∀ ξ, A.indicator H ξ ≠ 0 → ξ ∈ A := fun ξ h => by
+    by_contra hc; exact h (indicator_of_notMem hc _)
+  have h6 := habLemma33_low_of_measurable hτ F (H.continuous.measurable.indicator hA)
+    (H.integrable.indicator hA) ((H.memLp 2).indicator hA.nullMeasurableSet) (fun ξ => le_rfl)
+    (fun ξ h0 => by
+      rw [mem_closedBall_zero_iff]
+      refine (norm_le_of_mem_habLow hτ F (hAl (hsupp ξ h0))).trans ?_
+      rw [le_div_iff₀ Real.pi_pos]
+      nlinarith [Real.pi_lt_four])
+  have hX := habXHat_le_of_low hτ F (G := A.indicator H) fun ξ h => hAl (hsupp ξ h)
+  have e : ∫⁻ ξ, ‖A.indicator H ξ‖ₑ ^ 2 = ∫⁻ ξ in A, ‖H ξ‖ₑ ^ 2 := by
+    rw [← lintegral_indicator hA]
+    congr 1; ext ξ
+    by_cases h : ξ ∈ A <;> simp [h]
+  rw [e] at hX
+  calc eLpNorm (𝓕⁻ (A.indicator H)) 6 volume ^ 2
+      ≤ (habLowConst * habXHat τ F (1 / 2) (A.indicator H) ^ (1 / 2 : ℝ)) ^ 2 := by gcongr
+    _ = habLowConst ^ 2 * habXHat τ F (1 / 2) (A.indicator H) := by
+        rw [mul_pow]; congr 1
+        rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+    _ ≤ _ := by gcongr
+
+theorem lintegral_sq_lt_top (H : 𝓢(R3, ℂ)) : ∫⁻ ξ, ‖H ξ‖ₑ ^ 2 < ⊤ := by
+  rw [← eLpNorm_two_pow H.continuous.aestronglyMeasurable]
+  exact ENNReal.pow_lt_top (H.memLp 2).eLpNorm_lt_top
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
