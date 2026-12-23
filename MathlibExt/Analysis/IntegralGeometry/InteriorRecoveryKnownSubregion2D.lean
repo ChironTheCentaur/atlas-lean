@@ -356,7 +356,6 @@ theorem eval_zero_eq (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) {δ :
   exact integral_Ioi_mul_fourier1 (continuous_radon_slice (hf.of_le (by simp)) hfc θ)
     (hasCompactSupport_radon_slice hfc θ) hδ (fun q hq => h q θ hq) hθ
 
-end Inversion
 
 /-! ### The inversion formula at any point of a disc carrying zero data -/
 
@@ -426,5 +425,254 @@ theorem eval_eq_of_disc (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) (c
   calc |p - nd c θ| = |(p - nd x θ) + (nd x θ - nd c θ)| := by ring_nf
     _ ≤ |p - nd x θ| + |nd x θ - nd c θ| := abs_add_le _ _
     _ < a := by linarith
+
+/-! ### Uniform bounds and measurability of the Radon transform -/
+
+/-- The Radon transform of a compactly supported continuous function is bounded and vanishes on
+lines far from the origin. -/
+theorem radon_bounds (hf : Continuous f) (hfc : HasCompactSupport f) :
+    ∃ M L : ℝ, 0 ≤ M ∧ 0 < L ∧ (∀ p θ : ℝ, ‖radon f (p, θ)‖ ≤ M) ∧
+      ∀ p θ : ℝ, L < |p| → radon f (p, θ) = 0 := by
+  obtain ⟨R, hR0, hRs⟩ := exists_radius_of_hasCompactSupport hfc
+  have hR : ∀ x, R < ‖x‖ → f x = 0 := fun x hx => image_eq_zero_of_notMem_tsupport (hRs x hx)
+  obtain ⟨C, hC⟩ := hf.bounded_above_of_compact_support hfc
+  set B : ℝ → ℝ := (Icc (-(2 * R)) (2 * R)).indicator fun _ => max C 0
+  have hBi : Integrable B :=
+    (integrableOn_const (by simp) (by simp)).integrable_indicator measurableSet_Icc
+  have hB0 : 0 ≤ ∫ t, B t := integral_nonneg fun t => by
+    simp only [B]
+    exact indicator_nonneg (fun _ _ => le_max_right _ _) t
+  refine ⟨∫ t, B t, 2 * R, hB0, by positivity, fun p θ => ?_,
+    fun p θ hp => radon_eq_zero_of_lt hR hp θ⟩
+  rw [radon_eq_integral_line]
+  refine norm_integral_le_of_norm_le hBi (Eventually.of_forall fun t => ?_)
+  by_cases ht : t ∈ Icc (-(2 * R)) (2 * R)
+  · simp only [B, indicator_of_mem ht]
+    exact (hC _).trans (le_max_left _ _)
+  · simp only [B, indicator_of_notMem ht]
+    rw [hR _ ?_, norm_zero]
+    have : 2 * R < |t| := by
+      rw [mem_Icc, not_and_or, not_le, not_le] at ht
+      rcases ht with h | h
+      · rw [abs_of_neg (by linarith)]; linarith
+      · rw [abs_of_pos (by linarith)]; linarith
+    linarith [abs_le_two_mul_norm_line p θ t]
+
+theorem measurable_radon (hf : Continuous f) : Measurable (radon f) := by
+  have hc : Continuous fun z : (ℝ × ℝ) × ℝ => f (line z.1.1 z.1.2 z.2) :=
+    hf.comp (by unfold line; fun_prop)
+  exact (hc.stronglyMeasurable.integral_prod_right' (ν := volume)).measurable
+
+/-! ### Analyticity along lines inside the disc -/
+
+/-- The complexified inversion integrand along the line `x₀ + z v`. -/
+noncomputable def ker (f : ℝ × ℝ → ℂ) (x₀ v : ℝ × ℝ) (z : ℂ) (θ p : ℝ) : ℂ :=
+  radon f (p, θ) / ((p : ℂ) - nd x₀ θ - z * nd v θ) ^ 2
+
+/-- Its derivative in `z`. -/
+noncomputable def ker' (f : ℝ × ℝ → ℂ) (x₀ v : ℝ × ℝ) (z : ℂ) (θ p : ℝ) : ℂ :=
+  2 * nd v θ * radon f (p, θ) / ((p : ℂ) - nd x₀ θ - z * nd v θ) ^ 3
+
+theorem hasDerivAt_ker (x₀ v : ℝ × ℝ) (z : ℂ) (θ p : ℝ)
+    (hz : radon f (p, θ) ≠ 0 → (p : ℂ) - nd x₀ θ - z * nd v θ ≠ 0) :
+    HasDerivAt (fun w => ker f x₀ v w θ p) (ker' f x₀ v z θ p) z := by
+  by_cases hr : radon f (p, θ) = 0
+  · simp only [ker, ker', hr, zero_div, mul_zero]
+    exact hasDerivAt_const _ _
+  have hd := hz hr
+  have h1 : HasDerivAt (fun w : ℂ => (p : ℂ) - nd x₀ θ - w * nd v θ) (-(nd v θ : ℂ)) z := by
+    simpa using ((hasDerivAt_id z).mul_const (nd v θ : ℂ)).const_sub ((p : ℂ) - nd x₀ θ)
+  have h3 := (hasDerivAt_const z (radon f (p, θ))).div (h1.pow 2) (pow_ne_zero 2 hd)
+  refine h3.congr_deriv ?_
+  simp only [ker', Pi.pow_apply]
+  generalize (p : ℂ) - nd x₀ θ - z * nd v θ = D at hd ⊢
+  field_simp
+  ring
+
+/-- On lines carrying nonzero data, the complexified denominator stays away from zero. -/
+theorem norm_den_ge (c x₀ v : ℝ × ℝ) {a : ℝ}
+    (hdata : ∀ p θ : ℝ, |p - nd c θ| < a → radon f (p, θ) = 0) {p θ : ℝ}
+    (hr : radon f (p, θ) ≠ 0) {z : ℂ}
+    (hz : ‖z‖ * (Real.sqrt (nsq v) + 1) ≤ (a - Real.sqrt (nsq (x₀ - c))) / 2) :
+    (a - Real.sqrt (nsq (x₀ - c))) / 2 ≤ ‖(p : ℂ) - nd x₀ θ - z * nd v θ‖ := by
+  have hpa : a ≤ |p - nd c θ| := by
+    by_contra h
+    exact hr (hdata p θ (lt_of_not_ge h))
+  have h1 := abs_nd_le (x₀ - c) θ
+  rw [nd_sub] at h1
+  have hw : a - Real.sqrt (nsq (x₀ - c)) ≤ |p - nd x₀ θ| := by
+    have : |p - nd c θ| ≤ |p - nd x₀ θ| + |nd x₀ θ - nd c θ| := by
+      calc |p - nd c θ| = |(p - nd x₀ θ) + (nd x₀ θ - nd c θ)| := by ring_nf
+        _ ≤ _ := abs_add_le _ _
+    linarith
+  have hb : ‖z * (nd v θ : ℂ)‖ ≤ ‖z‖ * (Real.sqrt (nsq v) + 1) := by
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    gcongr
+    linarith [abs_nd_le v θ]
+  have e : (p : ℂ) - nd x₀ θ - z * nd v θ = ((p - nd x₀ θ : ℝ) : ℂ) - z * nd v θ := by
+    push_cast; ring
+  rw [e]
+  have := norm_sub_norm_le ((p - nd x₀ θ : ℝ) : ℂ) (z * nd v θ)
+  rw [Complex.norm_real, Real.norm_eq_abs] at this
+  linarith
+
+/-- **Analyticity along lines inside the disc (rung 2).** Let `f` be smooth with compact
+support, with `radon f` vanishing on every line meeting the open disc of radius `a` about `c`.
+Then for every point `x₀` of that disc and every direction `v`, the function `s ↦ f (x₀ + s v)` is
+real analytic at `s = 0`. -/
+theorem analyticAt_line (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) (c : ℝ × ℝ) {a : ℝ}
+    (ha : 0 < a) (hdata : ∀ p θ : ℝ, |p - nd c θ| < a → radon f (p, θ) = 0) {x₀ : ℝ × ℝ}
+    (hx₀ : nsq (x₀ - c) < a ^ 2) (v : ℝ × ℝ) :
+    AnalyticAt ℝ (fun s : ℝ => f (x₀ + s • v)) 0 := by
+  have hfcont : Continuous f := hf.continuous
+  obtain ⟨M, L, hM0, hL0, hM, hL⟩ := radon_bounds hfcont hfc
+  set m := a - Real.sqrt (nsq (x₀ - c)) with hm_def
+  have hm : 0 < m := by
+    have : Real.sqrt (nsq (x₀ - c)) < a := by rw [Real.sqrt_lt' ha]; exact hx₀
+    linarith
+  set N := Real.sqrt (nsq v) + 1 with hN_def
+  have hN : 0 < N := by positivity
+  set ρ := m / (2 * N) with hρ_def
+  have hρ : 0 < ρ := by positivity
+  have hzρ : ∀ z ∈ Metric.ball (0 : ℂ) ρ, ‖z‖ * N ≤ m / 2 := by
+    intro z hz
+    rw [Metric.mem_ball, dist_zero_right] at hz
+    have : ‖z‖ * N ≤ ρ * N := by gcongr
+    rw [hρ_def] at this
+    calc ‖z‖ * N ≤ m / (2 * N) * N := this
+      _ = m / 2 := by field_simp
+  have hden : ∀ z ∈ Metric.ball (0 : ℂ) ρ, ∀ θ p : ℝ, radon f (p, θ) ≠ 0 →
+      m / 2 ≤ ‖(p : ℂ) - nd x₀ θ - z * nd v θ‖ :=
+    fun z hz θ p hr => norm_den_ge c x₀ v hdata hr (hzρ z hz)
+  -- dominating functions
+  set B' : ℝ → ℝ := (Icc (-L) L).indicator fun _ => 2 * N * M * (2 / m) ^ 3
+  set B0 : ℝ → ℝ := (Icc (-L) L).indicator fun _ => M * (2 / m) ^ 2
+  have hB'i : Integrable B' :=
+    (integrableOn_const (by simp) eNorm_ne_top).integrable_indicator measurableSet_Icc
+  have hB0i : Integrable B0 :=
+    (integrableOn_const (by simp) eNorm_ne_top).integrable_indicator measurableSet_Icc
+  have hmemL : ∀ θ p : ℝ, radon f (p, θ) ≠ 0 → p ∈ Icc (-L) L := by
+    intro θ p hr
+    by_contra h
+    apply hr (hL p θ ?_)
+    rw [mem_Icc, not_and_or, not_le, not_le] at h
+    rcases h with h | h
+    · rw [abs_of_neg (by linarith)]; linarith
+    · rw [abs_of_pos (by linarith)]; linarith
+  have hk' : ∀ z ∈ Metric.ball (0 : ℂ) ρ, ∀ θ p : ℝ, ‖ker' f x₀ v z θ p‖ ≤ B' p := by
+    intro z hz θ p
+    by_cases hr : radon f (p, θ) = 0
+    · simp only [ker', hr, mul_zero, zero_div, norm_zero, B']
+      exact indicator_nonneg (fun _ _ => by positivity) p
+    simp only [B', indicator_of_mem (hmemL θ p hr)]
+    have hd := hden z hz θ p hr
+    have hd0 : 0 < ‖(p : ℂ) - nd x₀ θ - z * nd v θ‖ := lt_of_lt_of_le (by positivity) hd
+    simp only [ker', norm_div, norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs,
+      Complex.norm_ofNat]
+    rw [div_le_iff₀ (by positivity)]
+    have hb : |nd v θ| ≤ N := by linarith [abs_nd_le v θ]
+    have h3 : (m / 2) ^ 3 ≤ ‖(p : ℂ) - nd x₀ θ - z * nd v θ‖ ^ 3 := by gcongr
+    calc 2 * |nd v θ| * ‖radon f (p, θ)‖ ≤ 2 * N * M := by
+          have := hM p θ
+          gcongr
+      _ = 2 * N * M * (2 / m) ^ 3 * (m / 2) ^ 3 := by field_simp
+      _ ≤ _ := by gcongr
+  have hk0 : ∀ z ∈ Metric.ball (0 : ℂ) ρ, ∀ θ p : ℝ, ‖ker f x₀ v z θ p‖ ≤ B0 p := by
+    intro z hz θ p
+    by_cases hr : radon f (p, θ) = 0
+    · simp only [ker, hr, zero_div, norm_zero, B0]
+      exact indicator_nonneg (fun _ _ => by positivity) p
+    simp only [B0, indicator_of_mem (hmemL θ p hr)]
+    have hd := hden z hz θ p hr
+    have hd0 : 0 < ‖(p : ℂ) - nd x₀ θ - z * nd v θ‖ := lt_of_lt_of_le (by positivity) hd
+    simp only [ker, norm_div, norm_pow]
+    rw [div_le_iff₀ (by positivity)]
+    have h2 : (m / 2) ^ 2 ≤ ‖(p : ℂ) - nd x₀ θ - z * nd v θ‖ ^ 2 := by gcongr
+    calc ‖radon f (p, θ)‖ ≤ M := hM p θ
+      _ = M * (2 / m) ^ 2 * (m / 2) ^ 2 := by field_simp
+      _ ≤ _ := by gcongr
+  -- measurability
+  have hmr : Measurable (radon f) := measurable_radon hfcont
+  have hden_meas : ∀ (z : ℂ) (k : ℕ), Measurable fun q : ℝ × ℝ =>
+      ((q.2 : ℂ) - nd x₀ q.1 - z * nd v q.1) ^ k := by
+    intro z k
+    apply Continuous.measurable
+    unfold nd
+    fun_prop
+  have hmk : ∀ z : ℂ, Measurable (Function.uncurry (ker f x₀ v z)) := by
+    intro z
+    exact (hmr.comp measurable_swap).div (hden_meas z 2)
+  have hmk' : ∀ z : ℂ, Measurable (Function.uncurry (ker' f x₀ v z)) := by
+    intro z
+    have h2 : Measurable fun q : ℝ × ℝ => (2 : ℂ) * nd v q.1 := by
+      apply Continuous.measurable
+      unfold nd
+      fun_prop
+    exact (h2.mul (hmr.comp measurable_swap)).div (hden_meas z 3)
+  have hmk_p : ∀ (z : ℂ) (θ : ℝ), AEStronglyMeasurable (ker f x₀ v z θ) volume := fun z θ =>
+    ((hmk z).comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable
+  have hmk'_p : ∀ (z : ℂ) (θ : ℝ), AEStronglyMeasurable (ker' f x₀ v z θ) volume := fun z θ =>
+    ((hmk' z).comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable
+  -- the inner derivative
+  have hinner : ∀ θ : ℝ, ∀ z₀ ∈ Metric.ball (0 : ℂ) ρ,
+      HasDerivAt (fun z => ∫ p : ℝ, ker f x₀ v z θ p) (∫ p : ℝ, ker' f x₀ v z₀ θ p) z₀ := by
+    intro θ z₀ hz₀
+    refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (bound := B')
+      (Metric.isOpen_ball.mem_nhds hz₀) (Eventually.of_forall fun z => hmk_p z θ)
+      ((hB0i.mono' (hmk_p z₀ θ) (Eventually.of_forall fun p => hk0 z₀ hz₀ θ p)))
+      (hmk'_p z₀ θ) (Eventually.of_forall fun p z hz => hk' z hz θ p) hB'i
+      (Eventually.of_forall fun p z hz => hasDerivAt_ker x₀ v z θ p fun hr h0 => ?_)).2
+    have := hden z hz θ p hr
+    rw [h0, norm_zero] at this
+    linarith
+  -- the outer derivative
+  set G : ℂ → ℂ := fun z => ∫ θ in Ioo (-π) π, ∫ p : ℝ, ker f x₀ v z θ p
+  have hmeasθ : ∀ z : ℂ, AEStronglyMeasurable (fun θ => ∫ p : ℝ, ker f x₀ v z θ p)
+      (volume.restrict (Ioo (-π) π)) := fun z =>
+    ((hmk z).stronglyMeasurable.integral_prod_right (ν := volume)).aestronglyMeasurable
+  have hmeasθ' : ∀ z : ℂ, AEStronglyMeasurable (fun θ => ∫ p : ℝ, ker' f x₀ v z θ p)
+      (volume.restrict (Ioo (-π) π)) := fun z =>
+    ((hmk' z).stronglyMeasurable.integral_prod_right (ν := volume)).aestronglyMeasurable
+  have hGd : ∀ z₀ ∈ Metric.ball (0 : ℂ) ρ, HasDerivAt G
+      (∫ θ in Ioo (-π) π, ∫ p : ℝ, ker' f x₀ v z₀ θ p) z₀ := by
+    intro z₀ hz₀
+    have hci : ∀ C : ℝ, Integrable (fun _ : ℝ => C) (volume.restrict (Ioo (-π) π)) :=
+      fun C => integrableOn_const (by simp) eNorm_ne_top
+    refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (bound := fun _ => ∫ p, B' p)
+      (Metric.isOpen_ball.mem_nhds hz₀) (Eventually.of_forall hmeasθ)
+      ((hci (∫ p, B0 p)).mono' (hmeasθ z₀) (Eventually.of_forall fun θ =>
+        norm_integral_le_of_norm_le hB0i (Eventually.of_forall fun p => hk0 z₀ hz₀ θ p)))
+      (hmeasθ' z₀) (Eventually.of_forall fun θ z hz =>
+        norm_integral_le_of_norm_le hB'i (Eventually.of_forall fun p => hk' z hz θ p))
+      (hci _) (Eventually.of_forall fun θ z hz => hinner θ z hz)).2
+  have hGa : AnalyticAt ℂ G 0 := by
+    refine DifferentiableOn.analyticAt (s := Metric.ball (0 : ℂ) ρ) (fun z hz => ?_)
+      (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self hρ))
+    exact (hGd z hz).differentiableAt.differentiableWithinAt
+  -- restriction to real parameters
+  have hRa : AnalyticAt ℝ (fun s : ℝ => -(1 / (4 * (π : ℂ) ^ 2)) * G (s : ℂ)) 0 := by
+    have h1 : AnalyticAt ℝ (fun s : ℝ => G (Complex.ofRealCLM s)) 0 := by
+      have := hGa.restrictScalars (𝕜 := ℝ)
+      rw [← Complex.ofReal_zero] at this
+      exact this.comp (Complex.ofRealCLM.analyticAt 0)
+    exact analyticAt_const.mul h1
+  refine hRa.congr ?_
+  have hcont : Continuous fun s : ℝ => nsq (x₀ + s • v - c) := by
+    unfold nsq
+    fun_prop
+  have hev : ∀ᶠ s in 𝓝 (0 : ℝ), nsq (x₀ + s • v - c) < a ^ 2 := by
+    have := hcont.continuousAt (x := 0) |>.eventually_lt continuousAt_const
+      (show nsq (x₀ + (0 : ℝ) • v - c) < a ^ 2 by simpa using hx₀)
+    exact this
+  filter_upwards [hev] with s hs
+  rw [eval_eq_of_disc hf hfc c ha hdata hs]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioo fun θ _ => ?_
+  refine integral_congr_ae (Eventually.of_forall fun p => ?_)
+  simp only [ker, nd_add_smul]
+  push_cast
+  ring_nf
+
+end Inversion
 
 end MathlibExt.Analysis.IntegralGeometry.InteriorRecoveryKnownSubregion2D
