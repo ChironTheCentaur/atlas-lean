@@ -102,8 +102,8 @@ theorem star_add_Lp (f g : Lp ℂ 2 μ) : star (f + g) = star f + star g := by
 
 theorem star_smul_Lp (c : ℂ) (f : Lp ℂ 2 μ) : star (c • f) = (starRingEnd ℂ c) • star f := by
   refine Lp.ext ?_
-  filter_upwards [Lp.coeFn_star (c • f), Lp.coeFn_smul c f, Lp.coeFn_smul (starRingEnd ℂ c) (star f),
-    Lp.coeFn_star f] with x h1 h2 h3 h4
+  filter_upwards [Lp.coeFn_star (c • f), Lp.coeFn_smul c f,
+    Lp.coeFn_smul (starRingEnd ℂ c) (star f), Lp.coeFn_star f] with x h1 h2 h3 h4
   rw [h1, h3, Pi.star_apply, h2, Pi.smul_apply, Pi.smul_apply, h4, Pi.star_apply, smul_eq_mul,
     smul_eq_mul, star_mul', Complex.star_def]
 
