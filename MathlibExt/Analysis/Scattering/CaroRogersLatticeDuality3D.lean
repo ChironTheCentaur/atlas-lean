@@ -47,6 +47,8 @@ open MathlibExt.Analysis.Scattering.CaroRogersUnrestrictedLipschitz3D
 open MathlibExt.Analysis.Scattering.CaroRogersProp24R3Contract
 open MathlibExt.Analysis.Scattering.CaroRogersLatticeTransfer3D
 open MathlibExt.Analysis.Scattering.CaroRogersLatticeSampling3D
+open MathlibExt.Analysis.Scattering.CaroRogersLatticeSum3D
+open MathlibExt.Analysis.Scattering.BoxGreensAlessandriniDtN
 
 local notation "R3" => EuclideanSpace ℝ (Fin 3)
 
@@ -284,7 +286,6 @@ theorem crCoef_lineDeriv (b : OrthonormalBasis (Fin 3) ℝ R3) {r L : ℝ} (hL :
     exact_mod_cast this.ne'
   push_cast
   field_simp
-  ring
 
 /-- **Lattice symbol.** `c(L_ζ f)_n = p_ζ(pₙ) c(f)_n`. -/
 theorem crCoef_crZetaOp (b : OrthonormalBasis (Fin 3) ℝ R3) {r L : ℝ} (hL : 0 < L)
@@ -466,8 +467,8 @@ theorem inner_crCellVec_crSchrodingerOp3D_cell (ξ : R3) {L s c_min C_max K : �
         (∑ j : Fin 3, -(D_inv (B.repr (M_ab j (B.repr.symm (D_drv j Ωg)))))) +
         D_inv (B.repr (M_a2 (B.repr.symm (D_inv Ωg))))) := by
     unfold crSchrodingerOp3D crPotentialOp3D
-    simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.sum_apply,
-      ContinuousLinearMap.neg_apply, ContinuousLinearMap.comp_apply]
+    simp only [add_apply, sum_apply,
+      neg_apply, ContinuousLinearMap.comp_apply]
     rfl
   -- `D⁻¹ Ω g = c(g)`, `D_j Ω g = c(∂_{b_j} g)`
   have hDinv : D_inv Ωg = crCoef b hL τ g.continuous := by
@@ -508,7 +509,6 @@ theorem inner_crCellVec_crSchrodingerOp3D_cell (ξ : R3) {L s c_min C_max K : �
     rw [crCoef_lineDeriv b hL hrL τ f hf (b j) n, real_inner_comm, inner_tauFreqVec3D]
     simp only [map_mul, map_neg, Complex.conj_ofReal, Complex.conj_I]
     field_simp [hω_ne n]
-    ring
   have hQ2 : ∀ j, inner ℂ Ωf (-(D_inv (B.repr (M_ab j (B.repr.symm (D_drv j Ωg)))))) =
       -inner ℂ (crCoef b hL τ f.continuous)
         (crCoef b hL τ ((ha j).mul (∂_{b j} g).continuous)) := fun j => by
@@ -540,6 +540,7 @@ theorem inner_crCellVec_crSchrodingerOp3D_cell (ξ : R3) {L s c_min C_max K : �
     have : (0 : ℝ) < (2 * L) ^ 3 := by positivity
     exact_mod_cast this.ne'
   rw [← Finset.mul_sum, ← Finset.mul_sum]
+  generalize (((2 * L) ^ 3 : ℝ) : ℂ) = c at hc ⊢
   field_simp
   ring
 
@@ -579,7 +580,7 @@ theorem inner_crCellVec_crSchrodingerOp3D (ξ : R3) {L s c_min C_max K : ℝ} (h
   have hγ_pos : ∀ x, 0 < γ x := fun x => lt_of_lt_of_le hc_min (hbnd x).1
   have hfz := vanish_off_cell b hrL hf
   have hLfz := vanish_off_cell b hrL (crZetaOp_vanish_of_vanish hf (crLatZeta ξ s θ σ))
-  have hdfz : ∀ m, ∀ x, x ∉ Q → (∂_{m} f) x = 0 := fun m =>
+  have hdfz : ∀ m : R3, ∀ x, x ∉ Q → (∂_{m} f) x = 0 := fun m =>
     vanish_off_cell b hrL (lineDeriv_vanish_of_vanish hf m)
   have ha := fun j => continuous_crFrameField b hγ hγ_pos j
   have hint : ∀ {F : R3 → ℂ}, Continuous F → IntegrableOn F Q volume := fun hF =>
@@ -594,21 +595,22 @@ theorem inner_crCellVec_crSchrodingerOp3D (ξ : R3) {L s c_min C_max K : ℝ} (h
   -- the potential terms
   have hB : conj (∫ x, ((∑ j, crLatPot γ x j ^ 2 : ℝ) : ℂ) * f x * conj (g x)) =
       ∫ x in Q, conj (f x) * (crFieldSq γ x * g x) := by
-    rw [← integral_conj]
-    refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by
-      rw [hfz x hx]; simp).symm.trans ?_ |>.symm
-    refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-    simp only [crFieldSq, crLatPot, map_mul, Complex.conj_conj, Complex.conj_ofReal]
-    ring
+    rw [← integral_conj, ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Q)]
+    · refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+      simp only [crFieldSq, crLatPot, map_mul, Complex.conj_conj, Complex.conj_ofReal]
+      push_cast
+      ring
+    · intro x hx
+      rw [hfz x hx]; simp
   have hE : ∀ k : Fin 3, conj (∫ x, ((crLatPot γ x k : ℝ) : ℂ) *
         ((∂_{ej k} f) x * conj (g x) + f x * conj ((∂_{ej k} g) x))) =
       ∫ x in Q, ((crLatPot γ x k : ℝ) : ℂ) *
         (conj ((∂_{ej k} f) x) * g x + conj (f x) * (∂_{ej k} g) x) := fun k => by
-    rw [← integral_conj]
-    refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by
-      rw [hfz x hx, hdfz (ej k) x hx]; simp).symm.trans ?_ |>.symm
-    refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-    simp only [map_mul, map_add, Complex.conj_conj, Complex.conj_ofReal]
+    rw [← integral_conj, ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Q)]
+    · refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+      simp only [map_mul, map_add, Complex.conj_conj, Complex.conj_ofReal]
+    · intro x hx
+      rw [hfz x hx, hdfz (ej k) x hx]; simp
   unfold crQForm
   rw [map_add, map_sub, map_sum, hA, hB]
   simp_rw [hE]
@@ -628,9 +630,10 @@ theorem inner_crCellVec_crSchrodingerOp3D (ξ : R3) {L s c_min C_max K : ℝ} (h
   rw [← integral_finsetSum _ fun k _ => hint (hcont_E k),
     ← integral_finsetSum _ fun j _ => hint (hcont_C j),
     ← integral_finsetSum _ fun j _ => hint (hcont_D j),
-    sub_sub, ← integral_add (integrable_finset_sum _ fun j _ => hint (hcont_C j))
-      (integrable_finset_sum _ fun j _ => hint (hcont_D j))]
-  congr 1
+    sub_sub, ← integral_add (integrable_finsetSum _ fun j _ => hint (hcont_C j))
+      (integrable_finsetSum _ fun j _ => hint (hcont_D j))]
+  rw [add_sub_assoc]
+  congr 2
   refine integral_congr_ae (Eventually.of_forall fun x => ?_)
   simp only [lineDeriv_ej_eq_sum b f, lineDeriv_ej_eq_sum b g, crFrameField, crLatPot]
   push_cast
@@ -735,11 +738,11 @@ theorem norm_crCellVec_le (ξ : R3) {s L : ℝ} (hs : 0 < s) (hs_xi : ‖ξ‖ �
     rw [hnorm, ENNReal.ofReal_tsum_of_nonneg (fun n => sq_nonneg _) hsum]
     calc ∑' n, ENNReal.ofReal (‖Ω n‖ ^ 2)
         ≤ ∑' n, ENNReal.ofReal (c ^ 2) * ENNReal.ofReal (Y n) :=
-          ENNReal.tsum_le_tsum fun n => by
+          tsum_le_tsum fun n => by
             rw [← ENNReal.ofReal_mul (sq_nonneg c)]; exact ENNReal.ofReal_le_ofReal (hterm n)
       _ = ENNReal.ofReal (c ^ 2) * ∑' n, ENNReal.ofReal (Y n) := ENNReal.tsum_mul_left
       _ ≤ ENNReal.ofReal (c ^ 2) * (ENNReal.ofReal C * ENNReal.ofReal (crX ζ' β (1 / 2) u ^ 2)) :=
-          mul_le_mul_left' hsamp _
+          mul_le_mul_right hsamp _
       _ = _ := by rw [← ENNReal.ofReal_mul hC, ← ENNReal.ofReal_mul (sq_nonneg c)]
   have hR : ‖Ω‖ ^ 2 ≤ c ^ 2 * (C * crX ζ' β (1 / 2) u ^ 2) :=
     (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hE
@@ -767,8 +770,12 @@ theorem norm_le_of_ae_pullback (b : OrthonormalBasis (Fin 3) ℝ R3) {L : ℝ} (
   have h1 : eLpNorm X 2 (torusMeasureND 3) = eLpNorm (G ∘ torusToBoxND b (2 * L)) 2
       (torusMeasureND 3) := by
     rw [eLpNorm_congr_ae hX]
-    refine eLpNorm_congr_norm_ae (Eventually.of_forall fun t => ?_)
-    rw [norm_mul, RCLike.norm_conj, norm_tauPhase3D, one_mul, Function.comp_apply]
+    have hT := measurable_torusToBoxND b (2 * L)
+    refine eLpNorm_congr_norm_ae ?_ (hG.comp hT).aestronglyMeasurable
+      (Eventually.of_forall fun t => ?_)
+    · exact ((Complex.continuous_conj.measurable.comp
+        ((measurable_tauPhase3D b τ).comp hT)).mul (hG.comp hT)).aestronglyMeasurable
+    · rw [norm_mul, RCLike.norm_conj, norm_tauPhase3D, one_mul, Function.comp_apply]
   have h2 : eLpNorm (G ∘ torusToBoxND b (2 * L)) 2 (torusMeasureND 3) =
       ENNReal.ofReal c ^ (1 / (2 : ℝ≥0∞)).toReal •
         eLpNorm G 2 ((volume : Measure R3).restrict (boxSetND b (2 * L))) := by
@@ -782,7 +789,7 @@ theorem norm_le_of_ae_pullback (b : OrthonormalBasis (Fin 3) ℝ R3) {L : ℝ} (
       ENNReal.ofReal_rpow_of_nonneg hc (by norm_num), Real.sqrt_eq_rpow]
   have hE : eLpNorm X 2 (torusMeasureND 3) ≤ ENNReal.ofReal (Real.sqrt c * ε) := by
     rw [h1, h2, hpow, smul_eq_mul, ENNReal.ofReal_mul (Real.sqrt_nonneg _)]
-    exact mul_le_mul_left' (h3.trans hGε) _
+    exact mul_le_mul_right (h3.trans hGε) _
   rw [Lp.norm_def]
   exact ENNReal.toReal_le_of_le_ofReal (by positivity) hE
 
@@ -790,7 +797,7 @@ theorem norm_le_of_ae_pullback (b : OrthonormalBasis (Fin 3) ℝ R3) {L : ℝ} (
 theorem boxSetND_b3_eq (L : ℝ) :
     boxSetND b3 L = {x : R3 | ∀ j, x j ∈ Set.Ioc (-L / 2) (L / 2)} := by
   ext x
-  simp [boxSetND, b3, EuclideanSpace.basisFun_inner]
+  simp [boxSetND, b3, EuclideanSpace.inner_single_left]
 
 /-- **`H¹` error bound.** Let `F` be `C¹`, vanishing on the faces of `Q` (AH76's boundary
 condition), and `u ∈ 𝓢` supported in a ball inside the cell. If `‖1_Q F - u‖ ≤ ε` and
@@ -847,7 +854,7 @@ theorem norm_cubeVec_sub_crCellVec_le (ξ : R3) {s L : ℝ} (hs : 0 < s) (hs_xi 
   have hXj : ∀ j, ‖Xj j‖ ≤ Real.sqrt c * ε := fun j => by
     refine norm_le_of_ae_pullback b hL τ (hmeas (hdF j) (∂_{b j} u).continuous) (Xj j)
       (hpull (hdF j) (∂_{b j} u).continuous) hε ?_
-    have heq : ((boxSetND b3 L).indicator (dirDeriv b j F) - ⇑(∂_{b j} u)) =
+    have heq : ((boxSetND b3 L).indicator (dirDeriv b j F) - ⇑(∂_{b j} u : 𝓢(R3, ℂ))) =
         ((boxSetND b3 L).indicator (fun x => fderiv ℝ F x (b j)) -
           fun x => fderiv ℝ u x (b j)) := by
       funext x
@@ -916,7 +923,7 @@ theorem norm_cubeVec_sub_crCellVec_le (ξ : R3) {s L : ℝ} (hs : 0 < s) (hs_xi 
   have hfin : ‖E‖ ^ 2 ≤ (Real.sqrt c * Real.sqrt (25 * β ^ 2 + 6) * ε) ^ 2 := by
     have hk : (Real.sqrt c * Real.sqrt (25 * β ^ 2 + 6) * ε) ^ 2 =
         (25 * β ^ 2 + 6) * (Real.sqrt c * ε) ^ 2 := by
-      rw [mul_pow, mul_pow, mul_pow, Real.sq_sqrt (by positivity)]; ring
+      rw [mul_pow, mul_pow, mul_pow, Real.sq_sqrt hc, Real.sq_sqrt (by positivity)]; ring
     rw [hk]
     nlinarith [mul_le_mul_of_nonneg_left hXsq hβ0]
   have hnn : 0 ≤ Real.sqrt c * Real.sqrt (25 * β ^ 2 + 6) * ε := by positivity
