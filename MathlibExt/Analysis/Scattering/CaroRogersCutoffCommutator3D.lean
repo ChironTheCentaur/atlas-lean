@@ -392,4 +392,133 @@ theorem crSym_diff_le (hM : 1 ≤ M) (hMτ : M ≤ τ) (a : R3) (η : ℝ) :
 
 end Shift
 
+/-! ## Section 5: the `Y¹ ← Y^{1/2}` bound for `[m(D)^{-1/2}, χ(x₂)]` -/
+
+section Main
+
+variable {M τ : ℝ}
+
+/-- The weight `8π|η|(1 + 2π|η|)³` of the cutoff commutator. -/
+def cutW (η : ℝ) : ℝ := 8 * π * |η| * (1 + 2 * π * |η|) ^ 3
+
+/-- The cutoff constant `K(χ) = ∫ |𝓕χ(η)| 8π|η|(1 + 2π|η|)³ dη`. -/
+def cutK (χ : 𝓢(ℝ, ℂ)) : ℝ := ∫ η, ‖𝓕 χ η‖ * cutW η
+
+theorem cutW_nonneg (η : ℝ) : 0 ≤ cutW η := by unfold cutW; positivity
+
+theorem integrable_cutW (ψ : 𝓢(ℝ, ℂ)) : Integrable (fun η ↦ ‖ψ η‖ * cutW η) := by
+  set C : ℝ := 32 * π * (1 + 2 * π) ^ 3
+  have hg : Integrable (fun η : ℝ ↦ C * (‖η‖ ^ 1 * ‖ψ η‖ + ‖η‖ ^ 4 * ‖ψ η‖)) :=
+    ((ψ.integrable_pow_mul volume 1).add (ψ.integrable_pow_mul volume 4)).const_mul C
+  refine hg.mono' ((ψ.continuous.norm.mul (by unfold cutW; fun_prop)).aestronglyMeasurable)
+    (Filter.Eventually.of_forall fun η ↦ ?_)
+  rw [Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) (cutW_nonneg η)), Real.norm_eq_abs]
+  set x := |η|
+  have hx : 0 ≤ x := abs_nonneg η
+  have hp : 0 ≤ ‖ψ η‖ := norm_nonneg _
+  have h1 : 1 + 2 * π * x ≤ (1 + 2 * π) * (1 + x) := by nlinarith [pi_pos]
+  have h2 : (1 + 2 * π * x) ^ 3 ≤ (1 + 2 * π) ^ 3 * (1 + x) ^ 3 := by
+    rw [← mul_pow]; exact pow_le_pow_left₀ (by positivity) h1 3
+  have h3 : (1 + x) ^ 3 ≤ 4 * (1 + x ^ 3) := by nlinarith [sq_nonneg (x - 1), sq_nonneg x]
+  have h4 : x * (1 + x) ^ 3 ≤ 4 * (x + x ^ 4) := by nlinarith
+  have hW : cutW η ≤ C * (x + x ^ 4) := by
+    unfold cutW
+    calc 8 * π * x * (1 + 2 * π * x) ^ 3 ≤ 8 * π * x * ((1 + 2 * π) ^ 3 * (1 + x) ^ 3) := by
+          gcongr
+      _ = 8 * π * (1 + 2 * π) ^ 3 * (x * (1 + x) ^ 3) := by ring
+      _ ≤ 8 * π * (1 + 2 * π) ^ 3 * (4 * (x + x ^ 4)) := by gcongr
+      _ = C * (x + x ^ 4) := by simp only [C]; ring
+  calc ‖ψ η‖ * cutW η ≤ ‖ψ η‖ * (C * (x + x ^ 4)) := mul_le_mul_of_nonneg_left hW hp
+    _ = C * (x ^ 1 * ‖ψ η‖ + x ^ 4 * ‖ψ η‖) := by ring
+
+theorem cutK_nonneg (χ : 𝓢(ℝ, ℂ)) : 0 ≤ cutK χ :=
+  integral_nonneg fun η ↦ mul_nonneg (norm_nonneg _) (cutW_nonneg η)
+
+theorem continuous_crSym (hM : 0 < M) (hτ : 0 < τ) (s : ℝ) : Continuous (crSym M τ s) :=
+  (hasTemperateGrowth_crSym hM hτ s).1.continuous
+
+/-- **Cutoff commutator bound**: for `1 ≤ M ≤ τ` and `χ ∈ 𝓢(ℝ)`,
+`‖[m(D)^{-1/2}, χ(x₂)] u‖_{Y¹} ≤ (K(χ)/M) ‖u‖_{Y^{1/2}}`. -/
+theorem crY_one_cutComm_le (hM : 1 ≤ M) (hMτ : M ≤ τ) (χ : 𝓢(ℝ, ℂ)) (u : 𝓢(R3, ℂ)) :
+    crY M τ 1 (cutComm M τ (-(1 / 2)) χ u) ≤ cutK χ / M * crY M τ (1 / 2) u := by
+  have hM0 : 0 < M := by linarith
+  have hτ : 0 < τ := by linarith
+  set ψ := 𝓕 χ with hψ
+  set v := cutComm M τ (-(1 / 2)) χ u with hv
+  set G : R3 → ℝ := fun ξ ↦ crSym M τ (1 / 2) ξ * ‖𝓕 u ξ‖ with hG_def
+  set kR : ℝ → ℝ := fun η ↦ ‖ψ η‖ * cutW η / M with hkR
+  have hpt : ∀ ξ, ENNReal.ofReal (crSym M τ 1 ξ * ‖𝓕 v ξ‖) ≤
+      ∫⁻ η, ENNReal.ofReal (kR η) * ENNReal.ofReal (G (ξ - η • e2)) := by
+    intro ξ
+    have e : (crSym M τ 1 ξ : ℂ) * 𝓕 v ξ = ∫ η : ℝ, ψ η * (((crSym M τ 1 ξ *
+        (crSym M τ (-(1 / 2)) ξ - crSym M τ (-(1 / 2)) (ξ - η • e2)) : ℝ) : ℂ) *
+          𝓕 u (ξ - η • e2)) := by
+      rw [hv, fourier_cutComm hM0 hτ, ← integral_const_mul]
+      congr 1; funext η; push_cast; ring
+    have hnorm : ENNReal.ofReal (crSym M τ 1 ξ * ‖𝓕 v ξ‖) = ‖(crSym M τ 1 ξ : ℂ) * 𝓕 v ξ‖ₑ := by
+      rw [← ofReal_norm, norm_mul, Complex.norm_real,
+        Real.norm_of_nonneg (crSym_pos hM0 hτ 1 ξ).le]
+    rw [hnorm, e]
+    refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun η ↦ ?_)
+    rw [← ofReal_norm, ← ENNReal.ofReal_mul
+      (div_nonneg (mul_nonneg (norm_nonneg _) (cutW_nonneg η)) hM0.le)]
+    apply ENNReal.ofReal_le_ofReal
+    have hd := crSym_diff_le hM hMτ (ξ - η • e2) η
+    rw [sub_add_cancel] at hd
+    rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_mul,
+      abs_of_pos (crSym_pos hM0 hτ 1 ξ)]
+    have hp := norm_nonneg (ψ η)
+    have hu := norm_nonneg (𝓕 u (ξ - η • e2))
+    calc ‖ψ η‖ * (crSym M τ 1 ξ * |crSym M τ (-(1 / 2)) ξ - crSym M τ (-(1 / 2)) (ξ - η • e2)| *
+          ‖𝓕 u (ξ - η • e2)‖)
+        ≤ ‖ψ η‖ * (8 * π * |η| * (1 + 2 * π * |η|) ^ 3 / M * crSym M τ (1 / 2) (ξ - η • e2) *
+          ‖𝓕 u (ξ - η • e2)‖) := by gcongr
+      _ = kR η * G (ξ - η • e2) := by simp only [hkR, hG_def, cutW]; ring
+  have hk : Measurable fun η ↦ ENNReal.ofReal (kR η) := by
+    refine Measurable.ennreal_ofReal (Continuous.measurable ?_)
+    simp only [hkR, cutW]; exact (ψ.continuous.norm.mul (by fun_prop)).div_const M
+  have hGm : Measurable fun ξ ↦ ENNReal.ofReal (G ξ) := by
+    refine Measurable.ennreal_ofReal (Continuous.measurable ?_)
+    exact (continuous_crSym hM0 hτ _).mul (𝓕 u).continuous.norm
+  have hL : ∫⁻ ξ, ENNReal.ofReal (crSym M τ 1 ξ * ‖𝓕 v ξ‖) ^ 2 ≤
+      (∫⁻ η, ENNReal.ofReal (kR η)) ^ 2 * ∫⁻ ξ, ENNReal.ofReal (G ξ) ^ 2 :=
+    (lintegral_mono fun ξ ↦ pow_le_pow_left₀ zero_le (hpt ξ) 2).trans
+      (lintegral_schur_e2 hk hGm)
+  have c1 : ∫⁻ ξ, ENNReal.ofReal (crSym M τ 1 ξ * ‖𝓕 v ξ‖) ^ 2 =
+      ENNReal.ofReal (crY M τ 1 v ^ 2) := by
+    rw [crY_sq_eq_integral hM0 hτ, ofReal_integral_eq_lintegral_ofReal
+      (integrable_crSym_fourier hM0 hτ 1 v)
+      (Filter.Eventually.of_forall fun ξ ↦ by
+        have := (crSym_pos hM0 hτ (2 * 1) ξ).le; simp only [Pi.zero_apply]; positivity)]
+    congr 1; funext ξ
+    rw [← ENNReal.ofReal_pow (by have := (crSym_pos hM0 hτ 1 ξ).le; positivity)]
+    congr 1
+    rw [show (2 : ℝ) * 1 = 1 + 1 by norm_num, crSym_add hM0 hτ]; ring
+  have c2 : ∫⁻ ξ, ENNReal.ofReal (G ξ) ^ 2 = ENNReal.ofReal (crY M τ (1 / 2) u ^ 2) := by
+    rw [crY_sq_eq_integral hM0 hτ, ofReal_integral_eq_lintegral_ofReal
+      (integrable_crSym_fourier hM0 hτ (1 / 2) u)
+      (Filter.Eventually.of_forall fun ξ ↦ by
+        have := (crSym_pos hM0 hτ (2 * (1 / 2)) ξ).le; simp only [Pi.zero_apply]; positivity)]
+    congr 1; funext ξ
+    rw [← ENNReal.ofReal_pow (by have := (crSym_pos hM0 hτ (1 / 2) ξ).le; simp only [hG_def]; positivity)]
+    congr 1
+    simp only [hG_def]
+    rw [show (2 : ℝ) * (1 / 2) = 1 / 2 + 1 / 2 by norm_num, crSym_add hM0 hτ]; ring
+  have c3 : ∫⁻ η, ENNReal.ofReal (kR η) = ENNReal.ofReal (cutK χ / M) := by
+    rw [← ofReal_integral_eq_lintegral_ofReal ((integrable_cutW ψ).div_const M)
+      (Filter.Eventually.of_forall fun η ↦ by
+        simp only [Pi.zero_apply]; have := cutW_nonneg η; positivity)]
+    congr 1
+    simp only [cutK, hψ]
+    exact integral_div M _
+  rw [c1, c2, c3, ← ENNReal.ofReal_pow (div_nonneg (cutK_nonneg χ) hM0.le),
+    ← ENNReal.ofReal_mul (by have := cutK_nonneg χ; positivity),
+    ENNReal.ofReal_le_ofReal_iff (by have := cutK_nonneg χ; positivity)] at hL
+  have hK : 0 ≤ cutK χ / M * crY M τ (1 / 2) u :=
+    mul_nonneg (div_nonneg (cutK_nonneg χ) hM0.le) (crY_nonneg _ _)
+  refine (pow_le_pow_iff_left₀ (crY_nonneg _ _) hK (by norm_num : (2:ℕ) ≠ 0)).mp ?_
+  rw [mul_pow]; exact hL
+
+end Main
+
 end MathlibExt.Analysis.Scattering.CaroRogersCutoffCommutator3D
