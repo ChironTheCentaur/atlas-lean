@@ -8,6 +8,7 @@ module
 public import MathlibExt.LinearAlgebra.Matrix.AdjugateLinearizedMetric3
 public import MathlibExt.Analysis.Scattering.SmoothAnisotropicFrechetAndGaugeBdry3D
 public import MathlibExt.Analysis.Scattering.NonVacuousDKSUAnisotropicCalderon3D
+public import MathlibExt.Analysis.Scattering.LinearizedNonCTAAnisoCalderon3D
 
 /-!
 # `AH92` wiring: linearized anisotropic uniqueness up to gauge + DKSU conformal closure
@@ -27,7 +28,7 @@ Part 1 (linearized uniqueness at a general background `A₀`, metric `g₀ = adj
 | 1 | data vanish ⇒ ray transform of `dAdj A₀ H` vanishes | `LinDataToRayTransform` | **GAP** |
 | 2 | ray transform of `h` vanishes ⇒ `h = L_V g₀` | `TensorTomographyPotential` | `AH84` |
 | 3 | `dAdj A₀ (condGauge V A₀) = -L_V g₀`; `dAdj A₀` injective | `dAdj_condGauge` | proved |
-| 4 | `condGauge V A₀` is in the kernel | `GaugeInKernel` | `AH79B` |
+| 4 | `condGauge V A₀` is in the kernel | `gaugeInKernel_of_ah79b` | proved (`AH79B`) |
 
 **The gap (step 1) is open for general 3D metrics.** Going from the linearized boundary data to
 the geodesic ray transform needs special solutions of `div (A₀ ∇u) = 0` whose products
@@ -61,6 +62,8 @@ is `DKSUDtNToAttenuatedXRay`: equal DtN maps ⇒ those integrals vanish.
 * `dksu_conformal_closure_of_xray`: **conditional** on `DKSUDtNToAttenuatedXRay`,
   `DKSUConformalClosure` (the `AH58` conclusion with `hxray` removed).
 * `ah92_capstone`: both parts together.
+* `gaugeInKernel_of_ah79b`, `ah92_capstone_of_ah79b`: step 4 swapped in from `AH79B`
+  (`hasDerivAt_dtnPairing_gaugeDir_eq_zero`), via `condGauge_eq_gaugeDir`.
 -/
 
 @[expose] public section
@@ -82,6 +85,8 @@ open MathlibExt.Analysis.Scattering.DKSUAnisotropicCalderon3D
 open MathlibExt.Analysis.Scattering.CurvedBoundaryRigidityPestov
 open MathlibExt.Analysis.Scattering.GeodesicFlowXRayPassage2D
 open MathlibExt.Analysis.Scattering.NonVacuousDKSUAnisotropicCalderon3D
+open MathlibExt.Analysis.Scattering.LinearizedNonCTAAnisoCalderon3D
+  (IsGaugeField gaugeJac gaugeDir hasDerivAt_dtnPairing_gaugeDir_eq_zero)
 
 /-! ## Part 1, step 0: the linearized data at a general background -/
 
@@ -273,5 +278,59 @@ theorem ah92_capstone {L : ℝ} {hL : 0 < L} {A₀ : AnisoMatR 3}
       DKSUConformalClosure :=
   ⟨fun _ hH => linearized_aniso_kernel_eq_gauge_3D hgap htomo hker hneg hdiff hdet hH,
     dksu_conformal_closure_of_xray hxr⟩
+
+/-! ## Swap-in: step 4 from `AH79B` -/
+
+theorem jacMat_eq_gaugeJac {V : R3 → R3} {y : R3} (hV : DifferentiableAt ℝ V y) :
+    jacMat V y = gaugeJac V y := by
+  ext i j
+  have hcomp : HasFDerivAt (fun z => V z i)
+      ((EuclideanSpace.proj (𝕜 := ℝ) i).comp (fderiv ℝ V y)) y :=
+    (EuclideanSpace.proj (𝕜 := ℝ) i).hasFDerivAt.comp y hV.hasFDerivAt
+  simp only [jacMat, gaugeJac, clmToMat, Matrix.of_apply, hcomp.fderiv]
+  rfl
+
+/-- `condGauge` is `AH79B`'s `gaugeDir` for differentiable `V`. -/
+theorem condGauge_eq_gaugeDir {V : R3 → R3} (hV : Differentiable ℝ V) (A₀ : AnisoMatR 3) :
+    condGauge V A₀ = gaugeDir V A₀ := by
+  funext y
+  simp only [condGauge, gaugeDir, jacMat_eq_gaugeJac (hV y)]
+  rfl
+
+theorem isGaugeField_neg {L : ℝ} {V : R3 → R3} {K : Set R3} (hF : IsGaugeField L V K) :
+    IsGaugeField L (fun z => -V z) K :=
+  ⟨hF.smooth.neg, hF.compact, hF.inside, fun x hx => by simp [hF.vanish x hx]⟩
+
+/-- **Step 4, proved by `AH79B`.** At a `C¹` uniformly elliptic background, every gauge direction
+of a `C²` field compactly supported in the open cube has vanishing linearized data. -/
+theorem gaugeInKernel_of_ah79b {L c C : ℝ} (hL : 0 < L) (hc : 0 < c) {A₀ : AnisoMatR 3}
+    (hA : ∀ i j : Fin 3, ContDiff ℝ 1 (fun x => A₀ x i j)) (hE : IsAnisoElliptic c C A₀) :
+    GaugeInKernel L hL A₀ (fun V => ∃ K, IsGaugeField L V K) := by
+  rintro V ⟨K, hF⟩ g h hg hh
+  rw [condGauge_eq_gaugeDir (hF.smooth.differentiable (by norm_num))]
+  exact hasDerivAt_dtnPairing_gaugeDir_eq_zero hL hc hA hE hF hg hh
+
+/-- **`AH92` capstone with `AH79B` swapped in**, CONDITIONAL on the gap, `AH84` (with output class
+the `AH79B` gauge fields) and the DKSU X-ray step. -/
+theorem ah92_capstone_of_ah79b {L c C : ℝ} {hL : 0 < L} (hc : 0 < c) {A₀ : AnisoMatR 3}
+    (hA : ∀ i j : Fin 3, ContDiff ℝ 1 (fun x => A₀ x i j)) (hE : IsAnisoElliptic c C A₀)
+    (hdet : ∀ x, (A₀ x).det ≠ 0)
+    {Hclass : AnisoMatR 3 → Prop} {RT : (R3 → M3) → Prop}
+    (hgap : LinDataToRayTransform L hL A₀ Hclass RT)
+    (htomo : TensorTomographyPotential (fun z => Matrix.adjugate (A₀ z)) Set.univ
+      (fun V => ∃ K, IsGaugeField L V K) RT)
+    (hxr : DKSUDtNToAttenuatedXRay) :
+    (∀ H, Hclass H → (LinDtNVanishesAt L hL A₀ H ↔
+        ∃ V, (∃ K, IsGaugeField L V K) ∧ H = gaugeDir V A₀)) ∧
+      DKSUConformalClosure := by
+  have hcap := ah92_capstone hgap htomo (gaugeInKernel_of_ah79b hL hc hA hE)
+    (fun V ⟨K, hF⟩ => ⟨K, isGaugeField_neg hF⟩)
+    (fun x i j => ((hA i j).differentiable one_ne_zero) x) hdet hxr
+  refine ⟨fun H hH => (hcap.1 H hH).trans ?_, hcap.2⟩
+  constructor
+  · rintro ⟨V, ⟨K, hF⟩, rfl⟩
+    exact ⟨V, ⟨K, hF⟩, condGauge_eq_gaugeDir (hF.smooth.differentiable (by norm_num)) A₀⟩
+  · rintro ⟨V, ⟨K, hF⟩, rfl⟩
+    exact ⟨V, ⟨K, hF⟩, (condGauge_eq_gaugeDir (hF.smooth.differentiable (by norm_num)) A₀).symm⟩
 
 end MathlibExt.Analysis.Scattering.LinearizedAnisoUniquenessFusion3D
