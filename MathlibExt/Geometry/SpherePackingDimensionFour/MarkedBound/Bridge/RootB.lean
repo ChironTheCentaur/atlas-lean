@@ -61,7 +61,7 @@ theorem qB_eq (h : C → ℝ) (D : C → ℤ) (k : ℕ) (cls : ι → C) (x : ι
   · by_cases hj : j = M <;> simp [D4Packing.Engine.qB, pb, pf, hj]
   · by_cases hj : j = M
     · simp [D4Packing.Engine.qB, pb, pf, hj]
-    · simp [D4Packing.Engine.qB, pb, pf, hj]
+    · simp [D4Packing.Engine.qB, pb, hj]
 
 /-- There is no further block for a class with `ū_s ≤ 0`. -/
 theorem pf_zero {h : C → ℝ} (D : C → ℤ) (k : ℕ) (s : C) (y : ℝ) (hs : ¬ 0 < h s) :
@@ -104,7 +104,7 @@ theorem dot_ite (F : Matrix m m ℝ) (b f b' f' : m → ℝ) (P Q : Prop) [Decid
     (b + if P then f else 0) ⬝ᵥ F *ᵥ (b' + if Q then f' else 0) =
       b ⬝ᵥ F *ᵥ b' + (if Q then b ⬝ᵥ F *ᵥ f' else 0)
         + (if P then f ⬝ᵥ F *ᵥ b' + (if Q then f ⬝ᵥ F *ᵥ f' else 0) else 0) := by
-  split_ifs <;> simp [add_dotProduct, dotProduct_add, mulVec_add] <;> ring
+  split_ifs <;> simp [add_dotProduct, dotProduct_add, mulVec_add]; ring
 
 /-- `Ψ^M_i = Ψ_i + L_M`, `Ψ_i` the form with the vectors `b_j` and `L_M` the terms of the further
 block at the marked point `M` (none if `M = i`). -/
