@@ -133,7 +133,8 @@ lemma integrable_polarFn {G : Ed 3 → ℝ} (hG : Integrable G) :
 lemma integral_eq_polar {G : Ed 3 → ℝ} (hG : Integrable G) :
     ∫ ξ, G ξ = ∫ r, (∫ s, G (r.1 • (s : Ed 3)) ∂sphMeas) ∂(Measure.volumeIoiPow 2) := by
   have hmp := measurePreserving_polar
-  calc ∫ ξ, G ξ = ∫ x : ({(0 : Ed 3)}ᶜ : Set (Ed 3)), G x ∂((volume : Measure (Ed 3)).comap (↑)) := by
+  calc ∫ ξ, G ξ
+      = ∫ x : ({(0 : Ed 3)}ᶜ : Set (Ed 3)), G x ∂((volume : Measure (Ed 3)).comap (↑)) := by
         rw [integral_subtype_comap (measurableSet_singleton _).compl G, restrict_compl_singleton]
     _ = ∫ x : ({(0 : Ed 3)}ᶜ : Set (Ed 3)), polarFn G (homeomorphUnitSphereProd (Ed 3) x)
           ∂((volume : Measure (Ed 3)).comap (↑)) := by simp only [polarFn_comp]
@@ -160,7 +161,8 @@ lemma integral_eq_of_sphere {G H : Ed 3 → ℝ} (hG : Integrable G) (hH : Integ
     (integral_le_of_sphere hH hG fun r hr => (h r hr).ge)
 
 /-- Slices of a continuous compactly supported function on phase space. -/
-lemma integrable_slice {F : Phase 3 → ℝ} (hF : Continuous F) (hFc : HasCompactSupport F) (x : Ed 3) :
+lemma integrable_slice {F : Phase 3 → ℝ} (hF : Continuous F) (hFc : HasCompactSupport F)
+    (x : Ed 3) :
     Integrable fun ξ : Ed 3 => F (x, ξ) := by
   refine (hF.comp (Continuous.prodMk_right x)).integrable_of_hasCompactSupport ?_
   refine HasCompactSupport.intro (hFc.isCompact.image continuous_snd) fun ξ hξ => ?_
@@ -649,6 +651,349 @@ theorem divV_vgrad_fibreProj {u : Phase 3 → ℝ} (hu : ContDiff ℝ 1 u) {a : 
   rw [h1', h2, evalE_nsqPoly, ← nsq_eq_norm_sq]
   simp [evalE, G, Y]
   ring
+
+
+/-! ### Vertical integration by parts and the angular energy bound -/
+
+lemma dd_eξ_fst {w : Ed 3 → ℝ} (hw : Differentiable ℝ w) (k : Fin 3) (q : Phase 3) :
+    dd (eξ k) (fun p : Phase 3 => w p.1) q = 0 := by
+  have := ((hw q.1).hasFDerivAt.comp q hasFDerivAt_fst).fderiv
+  unfold dd; change fderiv ℝ (w ∘ Prod.fst) q (eξ k) = 0
+  rw [this]; simp [eξ]
+
+lemma evalE_nsqPoly_pow (m : ℕ) (ξ : Ed 3) : evalE (nsqPoly ^ m) ξ = nsq ξ ^ m := by
+  rw [show evalE (nsqPoly ^ m) ξ = evalE nsqPoly ξ ^ m by simp [evalE], evalE_nsqPoly,
+    nsq_eq_norm_sq]
+
+lemma sum_pderiv_nsqPoly_pow_mul_projM (m : ℕ) (ξ : Ed 3) (Y : Fin 3 → ℝ) :
+    ∑ k, evalE (pderiv k (nsqPoly ^ m)) ξ * projM ξ Y k = 0 := by
+  have h : ∀ k : Fin 3, pderiv k (nsqPoly ^ m) = C (2 * (m : ℝ)) * nsqPoly ^ (m - 1) * X k := by
+    intro k
+    rw [Derivation.leibniz_pow]
+    simp only [nsqPoly, Fin.sum_univ_three]
+    fin_cases k <;> simp [C_mul, map_ofNat C 2] <;> ring
+  simp only [h, evalE_mul, evalE_X, projM, nsq, Fin.sum_univ_three]
+  ring
+
+lemma continuous_vgrad {A : Phase 3 → ℝ} (hA : ContDiff ℝ 1 A) (i : Fin 3) :
+    Continuous fun q => vgrad A q i := by
+  have h : ∀ e, Continuous fun q => dd e A q := fun e =>
+    (hA.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have h0 := h (eξ 0); have h1 := h (eξ 1); have h2 := h (eξ 2)
+  simp only [vgrad, nsq, Fin.sum_univ_three]; fun_prop
+
+lemma vgrad_eq_zero_of_notMem {A : Phase 3 → ℝ} {q : Phase 3} (hq : q ∉ tsupport A) (i : Fin 3) :
+    vgrad A q i = 0 := by
+  simp [vgrad, dd_eq_zero_of_notMem_tsupport hq]
+
+lemma contDiff_projM_vgrad {B : Phase 3 → ℝ} (hB : ContDiff ℝ 2 B) (k : Fin 3) :
+    ContDiff ℝ 1 fun p => projM p.2 (vgrad B p) k := by
+  have h0 := contDiff_vgrad hB 0; have h1 := contDiff_vgrad hB 1; have h2 := contDiff_vgrad hB 2
+  have hs : ∀ i : Fin 3, ContDiff ℝ 1 fun p : Phase 3 => p.2 i := fun i =>
+    ((EuclideanSpace.proj (𝕜 := ℝ) i).contDiff).comp contDiff_snd
+  have hk := hs k; have hs0 := hs 0; have hs1 := hs 1; have hs2 := hs 2
+  have hBk := contDiff_vgrad hB k
+  simp only [projM, nsq, Fin.sum_univ_three]
+  exact ((((hs0.pow 2).add (hs1.pow 2)).add (hs2.pow 2)).mul hBk).sub
+    ((((hs0.mul h0).add (hs1.mul h1)).add (hs2.mul h2)).mul hk)
+
+lemma continuous_divV_vgrad {B : Phase 3 → ℝ} (hB : ContDiff ℝ 2 B) :
+    Continuous (divV (vgrad B)) := by
+  have h : ∀ k, Continuous fun q => dd (eξ k) (fun p => projM p.2 (vgrad B p) k) q := fun k =>
+    ((contDiff_projM_vgrad hB k).continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have : divV (vgrad B) = fun q => ∑ k, dd (eξ k) (fun p => projM p.2 (vgrad B p) k) q := rfl
+  rw [this]; exact continuous_finsetSum _ fun k _ => h k
+
+/-- The weighted vertical energy form `∫ w(x) |ξ|^{2m} ⟨∇ᵥA, ∇ᵥB⟩`. -/
+def vEnergy (w : Ed 3 → ℝ) (m : ℕ) (A B : Phase 3 → ℝ) : ℝ :=
+  ∫ q, w q.1 * nsq q.2 ^ m * ∑ i, vgrad A q i * vgrad B q i
+
+lemma continuous_nsq_snd : Continuous fun q : Phase 3 => nsq q.2 := by
+  simp only [nsq]; fun_prop
+
+lemma integrable_vEnergy {w : Ed 3 → ℝ} (hw : Continuous w) (m : ℕ) {A B : Phase 3 → ℝ}
+    (hA : ContDiff ℝ 1 A) (hAc : HasCompactSupport A) (hB : ContDiff ℝ 1 B) :
+    Integrable fun q : Phase 3 => w q.1 * nsq q.2 ^ m * ∑ i, vgrad A q i * vgrad B q i := by
+  have hc : ∀ i, Continuous fun q => vgrad A q i := continuous_vgrad hA
+  have hc' : ∀ i, Continuous fun q => vgrad B q i := continuous_vgrad hB
+  have hn := continuous_nsq_snd
+  refine Continuous.integrable_of_hasCompactSupport (by fun_prop) ?_
+  refine HasCompactSupport.intro hAc fun q hq => ?_
+  simp [vgrad_eq_zero_of_notMem hq]
+
+/-- **Vertical integration by parts.** `∫ w |ξ|^{2m} ⟨∇ᵥA, ∇ᵥB⟩ = −∫ w |ξ|^{2m} A divᵥ∇ᵥB`
+(the radial weight `|ξ|^{2m}` passes through because `ξ ⟂ projM`). -/
+theorem vEnergy_eq_neg_integral {w : Ed 3 → ℝ} (hw : ContDiff ℝ 1 w) (m : ℕ)
+    {A B : Phase 3 → ℝ} (hA : ContDiff ℝ 1 A) (hAc : HasCompactSupport A) (hB : ContDiff ℝ 2 B) :
+    vEnergy w m A B = -∫ q, w q.1 * nsq q.2 ^ m * (A q * divV (vgrad B) q) := by
+  have hw1 : Differentiable ℝ w := hw.differentiable one_ne_zero
+  have hA1 : Differentiable ℝ A := hA.differentiable one_ne_zero
+  have hP := contDiff_projM_vgrad hB
+  set W : Phase 3 → ℝ := fun p => w p.1 * evalE (nsqPoly ^ m) p.2 with hWdef
+  have hW : ContDiff ℝ 1 W := (hw.comp contDiff_fst).mul ((contDiff_evalE _).comp contDiff_snd)
+  have hWd : ∀ k q, dd (eξ k) W q = w q.1 * evalE (pderiv k (nsqPoly ^ m)) q.2 := by
+    intro k q
+    rw [hWdef, dd_mul' (f := fun p : Phase 3 => w p.1)
+      (g := fun p : Phase 3 => evalE (nsqPoly ^ m) p.2)
+      ((hw1 q.1).comp q differentiableAt_fst) (differentiableAt_evalE_snd _ q),
+      dd_eξ_fst hw1, dd_evalE_snd]; ring
+  set F : Fin 3 → Phase 3 → ℝ := fun k p => W p * (A p * projM p.2 (vgrad B p) k)
+  have hF : ∀ k, ContDiff ℝ 1 (F k) := fun k => hW.mul (hA.mul (hP k))
+  have hFc : ∀ k, HasCompactSupport (F k) := fun k => (hAc.mul_right).mul_left
+  have hpt : ∀ q, ∑ k, dd (eξ k) (F k) q =
+      w q.1 * nsq q.2 ^ m * ∑ i, vgrad A q i * vgrad B q i +
+        w q.1 * nsq q.2 ^ m * (A q * divV (vgrad B) q) := by
+    intro q
+    have h : ∀ k, dd (eξ k) (F k) q = dd (eξ k) W q * (A q * projM q.2 (vgrad B q) k) +
+        W q * (dd (eξ k) A q * projM q.2 (vgrad B q) k +
+          A q * dd (eξ k) (fun p => projM p.2 (vgrad B p) k) q) := by
+      intro k
+      have hd := ((hP k).differentiable one_ne_zero) q
+      rw [dd_mul' (f := W) (g := fun p => A p * projM p.2 (vgrad B p) k)
+        (hW.differentiable one_ne_zero q) ((hA1 q).mul hd),
+        dd_mul' (f := A) (g := fun p => projM p.2 (vgrad B p) k) (hA1 q) hd]
+    simp only [h, Finset.sum_add_distrib, hWd]
+    have h0 := sum_pderiv_nsqPoly_pow_mul_projM m q.2 (vgrad B q)
+    have e0 : ∑ k, w q.1 * evalE (pderiv k (nsqPoly ^ m)) q.2 * (A q * projM q.2 (vgrad B q) k)
+        = w q.1 * A q * ∑ k, evalE (pderiv k (nsqPoly ^ m)) q.2 * projM q.2 (vgrad B q) k := by
+      rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun k _ => by ring
+    rw [e0, h0, mul_zero, zero_add]
+    simp only [hWdef, evalE_nsqPoly_pow, divV, vgrad, projM, nsq, Fin.sum_univ_three]
+    ring
+  have hsum : ∫ q, ∑ k, dd (eξ k) (F k) q = 0 := by
+    rw [integral_finsetSum _ fun k _ => integrable_dd (hF k) (hFc k) _]
+    exact Finset.sum_eq_zero fun k _ => integral_dd_eq_zero (hF k) (hFc k) _
+  simp only [hpt] at hsum
+  have hI2 : Integrable fun q : Phase 3 => w q.1 * nsq q.2 ^ m * (A q * divV (vgrad B) q) := by
+    have := continuous_divV_vgrad hB
+    have hn := continuous_nsq_snd
+    refine Continuous.integrable_of_hasCompactSupport (by fun_prop) ?_
+    exact (hAc.mul_right).mul_left
+  rw [integral_add (integrable_vEnergy hw.continuous m hA hAc (hB.of_le (by norm_num))) hI2]
+    at hsum
+  unfold vEnergy
+  linarith
+
+
+lemma vEnergy_fibreProj {w : Ed 3 → ℝ} (hw : ContDiff ℝ 1 w) (m : ℕ) {u : Phase 3 → ℝ}
+    (hu : ContDiff ℝ 2 u) {a : ℝ} (ha : 0 < a)
+    (hz : ∀ x ξ, ‖ξ‖ < a → u (x, ξ) = 0) {A : Phase 3 → ℝ} (hA : ContDiff ℝ 1 A)
+    (hAc : HasCompactSupport A) (k : ℕ) :
+    vEnergy w m A (fibreProj k u) = ((k : ℝ) * (k + 1)) *
+      ∫ q, w q.1 * (fun r : ℝ => (r ^ 2) ^ (m + 1)) ‖q.2‖ * A q * fibreProj k u q := by
+  rw [vEnergy_eq_neg_integral hw m hA hAc (contDiff_fibreProj hu ha hz k), ← integral_const_mul,
+    ← integral_neg]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun q => ?_)
+  simp only
+  rw [divV_vgrad_fibreProj (hu.of_le (by norm_num)) ha hz k q, nsq_eq_norm_sq]
+  ring
+
+theorem expand_sq_sub_sum (W : ℝ) (a : Fin 3 → ℝ) (s : Finset ℕ) (b : ℕ → Fin 3 → ℝ) :
+    W * ∑ i, (a i - ∑ k ∈ s, b k i) ^ 2 = W * ∑ i, a i * a i - 2 * ∑ k ∈ s, W * ∑ i, a i * b k i
+      + ∑ j ∈ s, ∑ k ∈ s, W * ∑ i, b j i * b k i := by
+  have h1 : ∑ k ∈ s, W * ∑ i, a i * b k i = W * ∑ i, a i * ∑ k ∈ s, b k i := by
+    simp_rw [Finset.mul_sum]; exact Finset.sum_comm
+  have h2 : ∑ j ∈ s, ∑ k ∈ s, W * ∑ i, b j i * b k i =
+      W * ∑ i, (∑ k ∈ s, b k i) * ∑ k ∈ s, b k i := by
+    simp_rw [Finset.mul_sum, Finset.sum_mul, Finset.mul_sum]
+    calc _ = ∑ j ∈ s, ∑ i, ∑ k ∈ s, W * (b j i * b k i) :=
+          Finset.sum_congr rfl fun j _ => Finset.sum_comm
+      _ = ∑ i, ∑ j ∈ s, ∑ k ∈ s, W * (b j i * b k i) := Finset.sum_comm
+      _ = _ := Finset.sum_congr rfl fun i _ => Finset.sum_comm
+  rw [h1, h2]
+  have : ∀ i, (a i - ∑ k ∈ s, b k i) ^ 2 = a i * a i - 2 * (a i * ∑ k ∈ s, b k i)
+      + (∑ k ∈ s, b k i) * ∑ k ∈ s, b k i := fun i => by ring
+  simp only [this, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
+  ring
+
+/-- **Angular Bessel inequality.** `Σ_{k ∈ s} ∫ w |ξ|^{2m} |∇ᵥ v_k|² ≤ ∫ w |ξ|^{2m} |∇ᵥ u|²`. -/
+theorem sum_vEnergy_fibreProj_le {w : Ed 3 → ℝ} (hw : ContDiff ℝ 1 w) (hw0 : ∀ x, 0 ≤ w x)
+    (m : ℕ) (s : Finset ℕ) {u : Phase 3 → ℝ} (hu : ContDiff ℝ 2 u) (huc : HasCompactSupport u)
+    {a : ℝ} (ha : 0 < a) (hz : ∀ x ξ, ‖ξ‖ < a → u (x, ξ) = 0) :
+    ∑ k ∈ s, vEnergy w m (fibreProj k u) (fibreProj k u) ≤ vEnergy w m u u := by
+  set v : ℕ → Phase 3 → ℝ := fun k => fibreProj k u
+  have hv : ∀ k, ContDiff ℝ 2 (v k) := fun k => contDiff_fibreProj hu ha hz k
+  have hv1 : ∀ k, ContDiff ℝ 1 (v k) := fun k => (hv k).of_le (by norm_num)
+  have hvc : ∀ k, HasCompactSupport (v k) := hasCompactSupport_fibreProj huc
+  have hu1 : ContDiff ℝ 1 u := hu.of_le (by norm_num)
+  set φ : ℝ → ℝ := fun r => (r ^ 2) ^ (m + 1)
+  have hφ : Continuous φ := by fun_prop
+  set c : ℕ → ℝ := fun k => (k : ℝ) * (k + 1)
+  set b : ℕ → ℝ := fun k => ∫ q, w q.1 * φ ‖q.2‖ * v k q ^ 2
+  have hEu : ∀ k, vEnergy w m u (v k) = c k * b k := fun k => by
+    rw [vEnergy_fibreProj hw m hu ha hz hu1 huc k,
+      integral_weight_mul_fibreProj hw.continuous hφ k hu.continuous huc ha hz]
+  have hEv : ∀ j k, vEnergy w m (v j) (v k) = if j = k then c k * b k else 0 := fun j k => by
+    rw [vEnergy_fibreProj hw m hu ha hz (hv1 j) (hvc j) k]
+    split_ifs with hjk
+    · subst hjk
+      change c j * _ = c j * b j
+      congr 1
+      refine integral_congr_ae (Filter.Eventually.of_forall fun q => ?_)
+      simp only [v, φ]
+      ring
+    · rw [integral_weight_fibreProj_mul_fibreProj hw.continuous hφ hjk hu.continuous huc ha hz,
+        mul_zero]
+  -- pointwise expansion of `w |ξ|^{2m} |∇ᵥ u − Σ ∇ᵥ v_k|² ≥ 0`
+  set Wt : Phase 3 → ℝ := fun q => w q.1 * nsq q.2 ^ m
+  set e : (Phase 3 → ℝ) → (Phase 3 → ℝ) → Phase 3 → ℝ :=
+    fun A B q => Wt q * ∑ i, vgrad A q i * vgrad B q i
+  have hpt : ∀ q, Wt q * ∑ i, (vgrad u q i - ∑ k ∈ s, vgrad (v k) q i) ^ 2 =
+      e u u q - 2 * ∑ k ∈ s, e u (v k) q + ∑ j ∈ s, ∑ k ∈ s, e (v j) (v k) q := fun q =>
+    expand_sq_sub_sum (Wt q) (vgrad u q) s (fun k => vgrad (v k) q)
+  have hint : ∀ A B, ContDiff ℝ 1 A → HasCompactSupport A → ContDiff ℝ 1 B →
+      Integrable (e A B) := fun A B hA hAc hB =>
+    integrable_vEnergy hw.continuous m hA hAc hB
+  have h0 : 0 ≤ ∫ q, Wt q * ∑ i, (vgrad u q i - ∑ k ∈ s, vgrad (v k) q i) ^ 2 :=
+    integral_nonneg fun q => mul_nonneg (mul_nonneg (hw0 _)
+      (pow_nonneg (Finset.sum_nonneg fun i _ => sq_nonneg _) _))
+      (Finset.sum_nonneg fun i _ => sq_nonneg _)
+  simp only [hpt] at h0
+  have I1 : Integrable fun q => e u u q := hint u u hu1 huc hu1
+  have I2 : Integrable fun q => 2 * ∑ k ∈ s, e u (v k) q :=
+    (integrable_finsetSum s fun k _ => hint _ _ hu1 huc (hv1 k)).const_mul 2
+  have I3 : Integrable fun q => ∑ j ∈ s, ∑ k ∈ s, e (v j) (v k) q :=
+    integrable_finsetSum s fun j _ =>
+      integrable_finsetSum s fun k _ => hint _ _ (hv1 j) (hvc j) (hv1 k)
+  rw [integral_add (f := fun q => e u u q - 2 * ∑ k ∈ s, e u (v k) q) (I1.sub I2) I3,
+    integral_sub I1 I2, integral_const_mul,
+    integral_finsetSum s fun k _ => hint _ _ hu1 huc (hv1 k),
+    integral_finsetSum s fun j _ =>
+      integrable_finsetSum s fun k _ => hint _ _ (hv1 j) (hvc j) (hv1 k)] at h0
+  simp_rw [integral_finsetSum s fun k _ => hint _ _ (hv1 _) (hvc _) (hv1 k)] at h0
+  have e1 : ∀ k, ∫ q, e u (v k) q = c k * b k := hEu
+  have e2 : ∀ j k, ∫ q, e (v j) (v k) q = if j = k then c k * b k else 0 := hEv
+  have e0 : ∫ q, e u u q = vEnergy w m u u := rfl
+  simp only [e1, e2, e0, Finset.sum_ite_eq] at h0
+  have e3 : ∀ k, vEnergy w m (v k) (v k) = c k * b k := fun k => by
+    rw [hEv k k]; simp
+  change ∑ k ∈ s, vEnergy w m (v k) (v k) ≤ _
+  rw [Finset.sum_congr rfl fun k _ => e3 k]
+  rw [Finset.sum_ite_of_true fun j hj => hj] at h0
+  linarith
+
+
+/-! ### Assembly: `‖X₊ u_k‖² → 0` -/
+
+lemma sprayZ_eq_vgrad (μ : Ed 3 → ℝ) (v : Phase 3 → ℝ) (q : Phase 3) :
+    sprayZ μ v q = ∑ i, q.2 i * dd (ex i) v q + ∑ j, dμ μ j q.1 * vgrad v q j := by
+  unfold sprayZ vgrad dotμ nsq; simp only [Fin.sum_univ_three]; ring
+
+/-- `(X v)² ≤ 2 e^{-2μ} (|ξ|² Σ (∂ₓᵢ v)² + |∇μ|² |∇ᵥ v|²)`. -/
+lemma geoX_sq_le (μ : Ed 3 → ℝ) (v : Phase 3 → ℝ) (q : Phase 3) :
+    geoX μ v q ^ 2 ≤ 2 * Real.exp (-μ q.1) ^ 2 *
+      (nsq q.2 * ∑ i, dd (ex i) v q ^ 2 + (∑ j, dμ μ j q.1 ^ 2) * ∑ j, vgrad v q j ^ 2) := by
+  have h1 : (∑ i, q.2 i * dd (ex i) v q) ^ 2 ≤ nsq q.2 * ∑ i, dd (ex i) v q ^ 2 := by
+    unfold nsq; exact Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+  have h2 : (∑ j, dμ μ j q.1 * vgrad v q j) ^ 2 ≤
+      (∑ j, dμ μ j q.1 ^ 2) * ∑ j, vgrad v q j ^ 2 := Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+  have h3 : ∀ x y : ℝ, (x + y) ^ 2 ≤ 2 * (x ^ 2 + y ^ 2) := fun x y => by
+    nlinarith [sq_nonneg (x - y)]
+  rw [geoX, sprayZ_eq_vgrad, mul_pow]
+  have h4 := mul_le_mul_of_nonneg_left (add_le_add h1 h2) (sq_nonneg (Real.exp (-μ q.1)))
+  have h5 := mul_le_mul_of_nonneg_left (h3 (∑ i, q.2 i * dd (ex i) v q)
+    (∑ j, dμ μ j q.1 * vgrad v q j)) (sq_nonneg (Real.exp (-μ q.1)))
+  linarith
+
+/-- **H4b (`ModeDecay`).** For `μ ∈ C²`, the cone norms `‖X₊ u_k‖²` of the raising parts of
+the fibre modes of an admissible `u` tend to `0`; in fact they are summable. -/
+theorem modeDecay_fibreProj {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) (Ω : Set (Ed 3)) :
+    ModeDecay μ fibreProj Ω := by
+  intro u hA
+  obtain ⟨hu, huc, -, a, ha, hz⟩ := id hA
+  have hu1 : ContDiff ℝ 1 u := hu.of_le (by norm_num)
+  set T : ℕ → ℝ := fun k => wNormSq μ Ω (modeXplus μ fibreProj k u)
+  have hT0 : ∀ k, 0 ≤ T k := fun k => wNormSq_nonneg _ _ _
+  set dq : Ed 3 → ℝ := fun x => ∑ j, dμ μ j x ^ 2
+  set w : Ed 3 → ℝ := fun x => Real.exp (μ x) * dq x
+  have hdμ : ∀ j, ContDiff ℝ 1 (dμ μ j) := fun j =>
+    (hμ.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
+  have hw : ContDiff ℝ 1 w :=
+    ((hμ.of_le (by norm_num)).exp).mul (ContDiff.sum fun j _ => (hdμ j).pow 2)
+  have hw0 : ∀ x, 0 ≤ w x := fun x =>
+    mul_nonneg (Real.exp_pos _).le (Finset.sum_nonneg fun j _ => sq_nonneg _)
+  have hω : Continuous fun x => Real.exp (μ x) := hμ.continuous.rexp
+  have hω3 : Continuous fun x => Real.exp (3 * μ x) := (hμ.continuous.const_mul 3).rexp
+  have hφ2 : Continuous fun r : ℝ => r ^ 2 := by fun_prop
+  have hφ4 : Continuous fun r : ℝ => (r ^ 2) ^ 2 := by fun_prop
+  set v : ℕ → Phase 3 → ℝ := fun k => fibreProj k u
+  have hv : ∀ k, ContDiff ℝ 2 (v k) := fun k => contDiff_fibreProj hu ha hz k
+  have hv1 : ∀ k, ContDiff ℝ 1 (v k) := fun k => (hv k).of_le (by norm_num)
+  have hvc : ∀ k, HasCompactSupport (v k) := hasCompactSupport_fibreProj huc
+  -- base derivatives of `u`
+  set D : Fin 3 → Phase 3 → ℝ := fun i => dd (ex i) u
+  have hD : ∀ i, Continuous (D i) := fun i => (contDiff_dd hu _).continuous
+  have hDc : ∀ i, HasCompactSupport (D i) := fun i => huc.fderiv_apply (𝕜 := ℝ) _
+  have hDz : ∀ i x ξ, ‖ξ‖ < a → D i (x, ξ) = 0 := fun i x ξ hξ =>
+    dd_eq_zero_of_annulus hz _ hξ
+  set A : Fin 3 → ℕ → ℝ := fun i k =>
+    ∫ q, Real.exp (μ q.1) * (‖q.2‖ ^ 2) ^ 2 * fibreProj k (D i) q ^ 2
+  -- step 1: `T k ≤ ∫ e^{3μ} |ξ|² (X v_k)²`
+  have hTJ : ∀ k, T k ≤
+      ∫ q, Real.exp (3 * μ q.1) * ‖q.2‖ ^ 2 * geoX μ (v k) q ^ 2 := by
+    intro k
+    obtain ⟨hvk, hvkc, -, b, hb, hbz⟩ := pestovAdmissible_fibreProj hA k
+    have hG := contDiff_geoX hμ hvk
+    have hGc := hasCompactSupport_geoX μ hvkc
+    have hGz := geoX_eq_zero_of_annulus μ hbz
+    have hX := modeRegular_fibreProj hμ Ω u hA k
+    have hB := sum_integral_weight_fibreProj_sq_le hω3 (fun x => (Real.exp_pos _).le) hφ2
+      (fun r => sq_nonneg r) {k + 1} hG.continuous hGc hb hGz
+    rw [Finset.sum_singleton] at hB
+    refine le_trans ?_ hB
+    simp only [T, wNormSq, modeXplus, nsq_eq_norm_sq]
+    refine setIntegral_le_integral ?_ (Filter.Eventually.of_forall fun q => by positivity)
+    exact (by fun_prop : Continuous fun q : Phase 3 => Real.exp (3 * μ q.1) * ‖q.2‖ ^ 2).mul
+      (hX.1.pow 2) |>.integrable_of_hasCompactSupport (hasCompactSupport_mul_sq hX.2)
+  -- step 2: `∫ e^{3μ} |ξ|² (X v_k)² ≤ 2 Σᵢ A i k + 2 E(v_k)`
+  have hJR : ∀ k, ∫ q, Real.exp (3 * μ q.1) * ‖q.2‖ ^ 2 * geoX μ (v k) q ^ 2 ≤
+      2 * (∑ i, A i k) + 2 * vEnergy w 1 (v k) (v k) := by
+    intro k
+    obtain ⟨hvk, hvkc, -, b, hb, hbz⟩ := pestovAdmissible_fibreProj hA k
+    have hG := contDiff_geoX hμ hvk
+    have hGc := hasCompactSupport_geoX μ hvkc
+    have hI : ∀ i, Integrable fun q : Phase 3 =>
+        Real.exp (μ q.1) * (‖q.2‖ ^ 2) ^ 2 * fibreProj k (D i) q ^ 2 := fun i =>
+      (by fun_prop : Continuous fun q : Phase 3 => Real.exp (μ q.1) * (‖q.2‖ ^ 2) ^ 2).mul
+        ((continuous_fibreProj (hD i) ha (hDz i) k).pow 2) |>.integrable_of_hasCompactSupport
+        (hasCompactSupport_mul_sq (hasCompactSupport_fibreProj (hDc i) k))
+    have hV := integrable_vEnergy hw.continuous 1 (hv1 k) (hvc k) (hv1 k)
+    have hE : ∀ q : Phase 3, Real.exp (3 * μ q.1) * Real.exp (-μ q.1) ^ 2 = Real.exp (μ q.1) :=
+      fun q => by rw [sq, ← Real.exp_add, ← Real.exp_add]; ring_nf
+    have hR : 2 * (∑ i, A i k) + 2 * vEnergy w 1 (v k) (v k) = ∫ q, (2 * (∑ i,
+        Real.exp (μ q.1) * (‖q.2‖ ^ 2) ^ 2 * fibreProj k (D i) q ^ 2) +
+        2 * (w q.1 * nsq q.2 ^ 1 * ∑ j, vgrad (v k) q j * vgrad (v k) q j)) := by
+      rw [integral_add ((integrable_finsetSum _ fun i _ => hI i).const_mul 2) (hV.const_mul 2),
+        integral_const_mul, integral_const_mul, integral_finsetSum _ fun i _ => hI i]
+      rfl
+    rw [hR]
+    refine integral_mono ((by fun_prop : Continuous fun q : Phase 3 =>
+        Real.exp (3 * μ q.1) * ‖q.2‖ ^ 2).mul (hG.continuous.pow 2)
+        |>.integrable_of_hasCompactSupport (hasCompactSupport_mul_sq hGc))
+      (((integrable_finsetSum _ fun i _ => hI i).const_mul 2).add (hV.const_mul 2))
+      fun q => ?_
+    have hg := geoX_sq_le μ (v k) q
+    simp only [v, dd_ex_fibreProj hu1 ha hz] at hg
+    have hpos : 0 ≤ Real.exp (3 * μ q.1) * ‖q.2‖ ^ 2 := by positivity
+    have key := mul_le_mul_of_nonneg_left hg hpos
+    refine le_trans key (le_of_eq ?_)
+    simp only [w, dq, D, v, nsq_eq_norm_sq, Fin.sum_univ_three]
+    rw [← hE q]
+    ring
+  -- step 3: the partial sums of `T` are bounded
+  have hsum : ∀ N, ∑ k ∈ Finset.range N, T k ≤ 2 * (∑ i, ∫ q, Real.exp (μ q.1) *
+      (‖q.2‖ ^ 2) ^ 2 * D i q ^ 2) + 2 * vEnergy w 1 u u := by
+    intro N
+    refine (Finset.sum_le_sum fun k _ => (hTJ k).trans (hJR k)).trans ?_
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_comm]
+    have h1 : ∑ i, ∑ k ∈ Finset.range N, A i k ≤
+        ∑ i, ∫ q, Real.exp (μ q.1) * (‖q.2‖ ^ 2) ^ 2 * D i q ^ 2 :=
+      Finset.sum_le_sum fun i _ => sum_integral_weight_fibreProj_sq_le hω
+        (fun x => (Real.exp_pos _).le) hφ4 (fun r => by positivity) _ (hD i) (hDc i) ha (hDz i)
+    have h2 : ∑ k ∈ Finset.range N, vEnergy w 1 (v k) (v k) ≤ vEnergy w 1 u u :=
+      sum_vEnergy_fibreProj_le hw hw0 1 _ hu huc ha hz
+    linarith
+  exact (summable_of_sum_range_le hT0 hsum).tendsto_atTop_zero
 
 end
 
