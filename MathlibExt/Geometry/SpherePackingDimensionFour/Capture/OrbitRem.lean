@@ -858,4 +858,40 @@ lemma mulP_zero {x : XB} (hV : OnV x) (hS : StatB x) (m : MulT) (hm : mulOK m = 
 /-- The group of a multiplier term (its route words `rs`). -/
 def mulG (m : MulT) (rs : List ℕ) : Grp := (mulP m, m.2.2.2.1, m.2.2.2.2, rs)
 
+/-! ### `c̄` as a polynomial -/
+
+/-- The edges `i < j`, `Adj i j`. -/
+def edgeL : List (Fin 24 × Fin 24) :=
+  (List.finRange 24).flatMap fun i =>
+    ((List.finRange 24).filter fun j => decide (i < j ∧ Adj i j)).map fun j => (i, j)
+
+lemma sum_ite_filter (l : List (Fin 24)) (p : Fin 24 → Prop) [DecidablePred p] (f : Fin 24 → ℝ) :
+    (l.map fun j => if p j then f j else 0).sum = ((l.filter fun j => decide (p j)).map f).sum := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    by_cases h : p a
+    · simp [h, ih]
+    · simp [h, ih]
+
+lemma sum_flatMapR {α : Type*} (L : List α) (F : α → List ℝ) :
+    (L.flatMap F).sum = (L.map fun a => (F a).sum).sum := by
+  induction L with
+  | nil => rfl
+  | cons a L ih => simp [List.flatMap_cons, ih]
+
+lemma sum_edgeL (f : Fin 24 → Fin 24 → ℝ) :
+    ∑ i, ∑ j, (if i < j ∧ Adj i j then f i j else 0) = (edgeL.map fun e => f e.1 e.2).sum := by
+  simp only [Fin.sum_univ_def, sum_ite_filter, edgeL, List.map_flatMap, sum_flatMapR,
+    List.map_map]
+  rfl
+
+/-- `c̄ · 2500 · 96` as a `2`-slot polynomial. -/
+def cbP : TPoly := edgeL.flatMap fun e => capP e.1 e.2
+
+theorem evPK_cbP (T0 T1 : ℝ) (x : XB) : evPK 2 cbP (Yq x) = 240000 * bval T0 T1 x .cbar := by
+  rw [cbP, evPK_flatMap, bval, sum_edgeL]
+  simp only [evPK_capP, List.sum_map_mul_left]
+  ring
+
 end D4Packing.Capture.Files
