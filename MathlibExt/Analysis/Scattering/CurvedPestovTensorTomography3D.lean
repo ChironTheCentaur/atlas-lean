@@ -12,9 +12,15 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.Calculus.FDeriv.WithLp
 public import Mathlib.Analysis.Calculus.FDeriv.Pow
 public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
+public import Mathlib.MeasureTheory.Integral.DivergenceTheorem
+public import Mathlib.MeasureTheory.Integral.Prod
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import Mathlib.MeasureTheory.Measure.OpenPos
+public import Mathlib.Analysis.Convex.Basic
 
 /-!
-# Curved 3D Pestov calculus on the unit sphere bundle of `e^{2μ} δ` (AH84, rungs 1-2, PARTIAL)
+# Curved 3D Pestov calculus on the unit sphere bundle of `e^{2μ} δ` (AH84, rungs 1-3, PARTIAL)
 
 Operator layer for the Pestov identity of Paternain–Salo–Uhlmann (Math. Ann. 2015,
 arXiv:1404.7009, Prop. 2.2 and Lemma 2.1) for the conformally Euclidean metric
@@ -52,10 +58,18 @@ to the spheres `|ξ| = r`, so it restricts to `SM`.
 * `geoX_eq_zero_of_pestov` (`m = 0` model): if `curvForm ≤ 0` on orthogonal pairs (`K ≤ 0`),
   `u ∈ C²` is compactly supported and `X u` is constant along the vertical fibres, then `X u = 0`.
 * `curvForm_coord0_nonpos`: the non-flat metric `e^{2x₀}δ` satisfies that curvature hypothesis.
+* `pestov_integrated_convex` (rung 3, boundary form, PSU Remark 2.3): for `Ω ⊆ ℝ³` open and
+  convex and `u ∈ C²` compactly supported with `u = 0` on `∂Ω × ℝ³`,
+  `∫_{Ω×ℝ³} e^{3μ}(|∇ᵥXu|² − |𝐗∇ᵥu|² + curvForm(∇ᵥu) − 2|ξ|²(Xu)²) = 0`.
+  Engine: `setIntegral_fderiv_single_eq_zero` (`∫_Ω ∂ₖ g = 0` for `g ∈ C¹_c` vanishing on `∂Ω`,
+  `Ω` open convex, line-by-line FTC), `setIntegral_dd_ex_eq_zero`, `setIntegral_dd_eξ_eq_zero`.
+* `geoX_eq_zero_of_pestov_convex`: the `m = 0` theorem on a convex domain with `u = 0` on the
+  boundary: `K ≤ 0` and `∇ᵥ X u = 0` over `Ω` give `X u = 0` on `Ω × ℝ³`.
 
 ## NOT YET DONE (PARTIAL; plan in the AH84 handoff)
-* `SM` form via polar coordinates (bridge to #1028's `sphereBundleMeasure`), boundary form
-  (PSU Remark 2.3, `u|∂SM = 0` instead of compact support);
+* `SM` form via polar coordinates (bridge to #1028's `sphereBundleMeasure`);
+* the boundary form assumes `u` is the restriction of a global compactly supported `C²` function;
+  existence and regularity of `u^f` on a strictly convex domain (rung 4) are not attacked;
 * `curvForm` is defined by formula; a bridge to a coordinate Riemann tensor is not attacked;
 * solenoidal injectivity for symmetric 2-tensors under `K ≤ 0` on simple domains: not attacked.
   (For general simple metrics in dimension `≥ 3` this is open; PSU 2015, open questions.)
@@ -975,6 +989,445 @@ theorem curvForm_coord0_nonpos (x ξ : Ed 3) (Y : Fin 3 → ℝ) (hξY : ∑ i, 
     by linarith)]
 
 end PestovIdentity
+
+/-! ### Boundary form on a convex domain (rung 3)
+
+PSU 2015 Remark 2.3 in cone coordinates: the boundary of `SM` is the cone `∂Ω × ℝ³`, and if
+`u = 0` there, every flux in the Pestov identity has zero normal component on it (the `x`-fluxes
+carry a factor `∇ᵥu`, which vanishes when `u(x, ·) ≡ 0`; the `ξ`-fluxes integrate over whole
+fibres). Mathlib's divergence theorem is only on boxes, so the `x`-fluxes are integrated line by
+line: on a convex `Ω` every line meets `Ω` in an open interval, whose frontier has at most two
+points, and the countable-exception fundamental theorem of calculus applies to `1_Ω F`. Only
+convexity is used (strict convexity enters at rung 4, regularity of `u^f`). -/
+
+section PestovBoundary
+
+open MeasureTheory Set
+
+lemma frontier_subset_of_ordConnected {I : Set ℝ} (hI : I.OrdConnected) (ho : IsOpen I) :
+    frontier I ⊆ {sInf I, sSup I} := by
+  intro t ht
+  have hcl : t ∈ closure I := ht.1
+  have htI : t ∉ I := by rw [← ho.interior_eq]; exact ht.2
+  have hne : I.Nonempty := by
+    by_contra h; rw [not_nonempty_iff_eq_empty] at h; simp [h] at hcl
+  by_cases hlow : t ∈ lowerBounds I
+  · left; exact ((isGLB_of_mem_closure hlow hcl).csInf_eq hne).symm
+  · right
+    have hup : t ∈ upperBounds I := by
+      intro b hb
+      by_contra hbt; push Not at hbt
+      apply hlow; intro a ha
+      by_contra hat; push Not at hat
+      exact htI (hI.out ha hb ⟨hat.le, hbt.le⟩)
+    exact ((isLUB_of_mem_closure hup hcl).csSup_eq hne).symm
+
+lemma frontier_countable_of_ordConnected {I : Set ℝ} (hI : I.OrdConnected) (ho : IsOpen I) :
+    (frontier I).Countable :=
+  ((Set.toFinite _).countable).mono (frontier_subset_of_ordConnected hI ho)
+
+/-- 1D core: `∫_I f' = 0` for `I ⊆ ℝ` open, order-connected, `f` C¹ vanishing on `∂I` and
+outside `[-R, R]`. -/
+lemma integral_indicator_deriv_eq_zero {I : Set ℝ} (hI : I.OrdConnected) (ho : IsOpen I)
+    {f f' : ℝ → ℝ} (hd : ∀ t, HasDerivAt f (f' t) t) (hc : Continuous f')
+    (hb : ∀ t ∈ frontier I, f t = 0) {R : ℝ} (hR0 : 0 ≤ R)
+    (hR : ∀ t, R < |t| → f t = 0 ∧ f' t = 0) :
+    ∫ t, I.indicator f' t = 0 := by
+  have hfc : Continuous f := continuous_iff_continuousAt.2 fun t => (hd t).continuousAt
+  have hg : Continuous (I.indicator f) := continuous_indicator hb hfc.continuousOn
+  have hgd : ∀ t ∉ frontier I, HasDerivAt (I.indicator f) (I.indicator f' t) t := by
+    intro t ht
+    by_cases htI : t ∈ I
+    · rw [indicator_of_mem htI]
+      exact (hd t).congr_of_eventuallyEq
+        (Filter.eventually_of_mem (ho.mem_nhds htI) fun s hs => indicator_of_mem hs f)
+    · have hcl : t ∉ closure I := fun h => ht ⟨h, by rw [ho.interior_eq]; exact htI⟩
+      rw [indicator_of_notMem htI]
+      have : I.indicator f =ᶠ[nhds t] fun _ => (0 : ℝ) :=
+        Filter.eventually_of_mem (isClosed_closure.isOpen_compl.mem_nhds hcl)
+          fun s hs => indicator_of_notMem (fun h => hs (subset_closure h)) f
+      exact (hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq this
+  set a := R + 1
+  have hout : ∀ t, t ∉ Icc (-a) a → I.indicator f' t = 0 := by
+    intro t ht
+    have : R < |t| := by
+      simp only [mem_Icc, not_and_or, not_le] at ht
+      rcases ht with h | h
+      · rw [abs_of_neg (by linarith)]; linarith
+      · rw [abs_of_pos (by linarith)]; linarith
+    simp [indicator, (hR t this).2]
+  have hint : IntegrableOn (I.indicator f') (Icc (-a) a) :=
+    (hc.integrableOn_Icc).indicator ho.measurableSet
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hout, integral_Icc_eq_integral_Ioc,
+    ← intervalIntegral.integral_of_le (by linarith)]
+  rw [integral_eq_of_hasDerivAt_off_countable_of_le (I.indicator f) (I.indicator f')
+    (by linarith) (frontier_countable_of_ordConnected hI ho) hg.continuousOn
+    (fun t ht => hgd t ht.2)
+    ((intervalIntegrable_iff_integrableOn_Icc_of_le (by linarith)).2 hint)]
+  have h1 : f a = 0 := (hR a (by rw [abs_of_pos (by linarith)]; linarith)).1
+  have h2 : f (-a) = 0 := (hR (-a) (by rw [abs_neg, abs_of_pos (by linarith)]; linarith)).1
+  simp [indicator, h1, h2]
+
+lemma integral_line_indicator_fderiv_eq_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {Ω : Set E} (hΩo : IsOpen Ω) (hΩc : Convex ℝ Ω) {g : E → ℝ} (hg : ContDiff ℝ 1 g)
+    (hgc : HasCompactSupport g) (hb : ∀ x ∈ frontier Ω, g x = 0) (a w : E) :
+    ∫ t : ℝ, Ω.indicator (fun x => fderiv ℝ g x w) (a + t • w) = 0 := by
+  rcases eq_or_ne w 0 with rfl | hw
+  · simp
+  set l : ℝ → E := fun t => a + t • w with hl
+  have hlc : Continuous l := continuous_const.add (continuous_id.smul continuous_const)
+  set I : Set ℝ := l ⁻¹' Ω
+  have hIo : IsOpen I := hΩo.preimage hlc
+  have hIc : I.OrdConnected := by
+    rw [← convex_iff_ordConnected]
+    intro x hx y hy s r hs hr hsr
+    obtain rfl : r = 1 - s := by linarith
+    have := hΩc hx hy hs hr hsr
+    simp only [I, mem_preimage, hl] at this ⊢
+    convert this using 1
+    simp only [smul_eq_mul]; module
+  have hgd : Differentiable ℝ g := hg.differentiable one_ne_zero
+  have hd : ∀ t, HasDerivAt (fun t => g (l t)) (fderiv ℝ g (l t) w) t := by
+    intro t
+    have h1 : HasDerivAt l w t := by
+      simpa [hl] using ((hasDerivAt_id t).smul_const w).const_add a
+    have := (hgd (l t)).hasFDerivAt.comp_hasDerivAt t h1
+    simpa [Function.comp_def] using this
+  have hc : Continuous fun t => fderiv ℝ g (l t) w :=
+    ((hg.continuous_fderiv one_ne_zero).comp hlc).clm_apply continuous_const
+  have hfr : ∀ t ∈ frontier I, g (l t) = 0 := fun t ht => hb _ (hlc.frontier_preimage_subset Ω ht)
+  obtain ⟨r, hr⟩ := hgc.isCompact.isBounded.subset_closedBall 0
+  have hwpos : 0 < ‖w‖ := norm_pos_iff.2 hw
+  set R := (|r| + ‖a‖) / ‖w‖
+  have hR0 : 0 ≤ R := div_nonneg (by positivity) hwpos.le
+  have hR : ∀ t, R < |t| → g (l t) = 0 ∧ fderiv ℝ g (l t) w = 0 := by
+    intro t ht
+    have hn : |r| < ‖l t‖ := by
+      have h1 : |r| + ‖a‖ < |t| * ‖w‖ := by rwa [div_lt_iff₀ hwpos] at ht
+      have h2 : ‖t • w‖ ≤ ‖l t‖ + ‖a‖ := by
+        have : t • w = l t - a := by simp [hl]
+        rw [this]; exact norm_sub_le _ _
+      rw [norm_smul, Real.norm_eq_abs] at h2
+      linarith
+    have hnot : l t ∉ tsupport g := fun h => by
+      have := hr h; rw [Metric.mem_closedBall, dist_zero_right] at this
+      linarith [le_abs_self r]
+    refine ⟨image_eq_zero_of_notMem_tsupport hnot, ?_⟩
+    have : fderiv ℝ g (l t) = 0 := by
+      by_contra h; exact hnot (support_fderiv_subset (𝕜 := ℝ) h)
+    simp [this]
+  have := integral_indicator_deriv_eq_zero hIc hIo hd hc hfr hR0 hR
+  exact this
+
+
+/-- Divergence-free boundary form on a convex domain: `∫_Ω ∂ₖ g = 0` when `g` is `C¹`, compactly
+supported, and vanishes on `∂Ω` (line-by-line fundamental theorem of calculus). -/
+theorem setIntegral_fderiv_single_eq_zero {Ω : Set (Ed 3)} (hΩo : IsOpen Ω) (hΩc : Convex ℝ Ω)
+    {g : Ed 3 → ℝ} (hg : ContDiff ℝ 1 g) (hgc : HasCompactSupport g)
+    (hb : ∀ x ∈ frontier Ω, g x = 0) (k : Fin 3) :
+    ∫ x in Ω, fderiv ℝ g x (EuclideanSpace.single k 1) = 0 := by
+  set w : Ed 3 := EuclideanSpace.single k 1
+  set F : Ed 3 → ℝ := Ω.indicator (fun x => fderiv ℝ g x w)
+  rw [← integral_indicator hΩo.measurableSet]
+  let e : ℝ × (Fin 2 → ℝ) ≃ᵐ Ed 3 :=
+    (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 => ℝ) k).symm.trans
+      (MeasurableEquiv.toLp 2 (Fin 3 → ℝ))
+  have he : MeasurePreserving e (volume.prod volume) volume :=
+    (volume_preserving_piFinSuccAbove (fun _ : Fin 3 => ℝ) k).symm.trans
+      (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin 3)).symm
+  have hFi : Integrable F := by
+    have hc : Continuous fun x => fderiv ℝ g x w :=
+      (hg.continuous_fderiv one_ne_zero).clm_apply continuous_const
+    exact (hc.integrable_of_hasCompactSupport (hgc.fderiv_apply (𝕜 := ℝ) w)).indicator
+      hΩo.measurableSet
+  rw [← he.integral_comp' F]
+  have hFe : Integrable (fun z => F (e z)) (volume.prod volume) :=
+    (he.integrable_comp_emb e.measurableEmbedding).2 hFi
+  rw [integral_prod_symm _ hFe]
+  have hline : ∀ (t : ℝ) (y : Fin 2 → ℝ), e (t, y) = e (0, y) + t • w := by
+    intro t y
+    ext i
+    rcases Fin.eq_self_or_eq_succAbove k i with rfl | ⟨j, rfl⟩
+    · simp [e, w, MeasurableEquiv.piFinSuccAbove_symm_apply]
+    · simp [e, w, MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.succAbove_ne]
+  refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun y => ?_)
+  have : (fun t => F (e (t, y))) = fun t => F (e (0, y) + t • w) :=
+    funext fun t => by rw [hline t y]
+  simp only [Pi.zero_apply]
+  rw [this]
+  exact integral_line_indicator_fderiv_eq_zero hΩo hΩc hg hgc hb _ w
+
+lemma dd_ex_eq (F : Phase 3 → ℝ) (hF : Differentiable ℝ F) (k : Fin 3) (x ξ : Ed 3) :
+    dd (ex k) F (x, ξ) = fderiv ℝ (fun x' => F (x', ξ)) x (EuclideanSpace.single k 1) := by
+  have h : HasFDerivAt (fun x' : Ed 3 => ((x', ξ) : Phase 3))
+      (ContinuousLinearMap.inl ℝ (Ed 3) (Ed 3)) x :=
+    (hasFDerivAt_id x).prodMk (hasFDerivAt_const ξ x)
+  have := ((hF (x, ξ)).hasFDerivAt.comp x h).fderiv
+  change _ = fderiv ℝ (F ∘ fun x' : Ed 3 => ((x', ξ) : Phase 3)) x _
+  rw [this]; simp [dd, ex]
+
+lemma dd_eξ_eq (F : Phase 3 → ℝ) (hF : Differentiable ℝ F) (k : Fin 3) (x ξ : Ed 3) :
+    dd (eξ k) F (x, ξ) = fderiv ℝ (fun ξ' => F (x, ξ')) ξ (EuclideanSpace.single k 1) := by
+  have h : HasFDerivAt (fun ξ' : Ed 3 => ((x, ξ') : Phase 3))
+      (ContinuousLinearMap.inr ℝ (Ed 3) (Ed 3)) ξ :=
+    (hasFDerivAt_const x ξ).prodMk (hasFDerivAt_id ξ)
+  have := ((hF (x, ξ)).hasFDerivAt.comp ξ h).fderiv
+  change _ = fderiv ℝ (F ∘ fun ξ' : Ed 3 => ((x, ξ') : Phase 3)) ξ _
+  rw [this]; simp [dd, eξ]
+
+lemma restrict_prod_univ (Ω : Set (Ed 3)) :
+    (volume : Measure (Phase 3)).restrict (Ω ×ˢ univ) = (volume.restrict Ω).prod volume := by
+  rw [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
+
+lemma integrable_dd {F : Phase 3 → ℝ} (hF : ContDiff ℝ 1 F) (hc : HasCompactSupport F)
+    (e : Phase 3) :
+    Integrable (fun p => dd e F p) :=
+  ((hF.continuous_fderiv one_ne_zero).clm_apply continuous_const).integrable_of_hasCompactSupport
+    (hc.fderiv_apply (𝕜 := ℝ) e)
+
+lemma integral_fderiv_eq_zero_Ed {g : Ed 3 → ℝ} (hg : ContDiff ℝ 1 g) (hc : HasCompactSupport g)
+    (v : Ed 3) : ∫ x, fderiv ℝ g x v = 0 := by
+  have hcont : Continuous (fun x => fderiv ℝ g x v) :=
+    (hg.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have h := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (μ := volume)
+    (f := fun _ : Ed 3 => (1 : ℝ)) (g := g) (v := v) (by simp)
+    (by simpa using hcont.integrable_of_hasCompactSupport (hc.fderiv_apply (𝕜 := ℝ) v))
+    (by simpa using hg.continuous.integrable_of_hasCompactSupport hc)
+    (fun _ _ => differentiableAt_const _) (fun x _ => (hg.differentiable one_ne_zero) x)
+  simpa using h
+
+/-- `ξ`-divergences integrate to zero over `Ω × ℝ³` (whole fibres, any measurable `Ω`). -/
+theorem setIntegral_dd_eξ_eq_zero {Ω : Set (Ed 3)} {F : Phase 3 → ℝ} (hF : ContDiff ℝ 1 F)
+    (hc : HasCompactSupport F) (k : Fin 3) : ∫ p in Ω ×ˢ univ, dd (eξ k) F p = 0 := by
+  rw [restrict_prod_univ]
+  have hI : Integrable (fun p => dd (eξ k) F p) ((volume.restrict Ω).prod volume) := by
+    rw [← restrict_prod_univ]; exact (integrable_dd hF hc _).restrict
+  rw [integral_prod _ hI]
+  refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun x => ?_)
+  simp only [Pi.zero_apply, dd_eξ_eq F (hF.differentiable one_ne_zero)]
+  have hg : ContDiff ℝ 1 (fun ξ' => F (x, ξ')) := hF.comp (contDiff_const.prodMk contDiff_id)
+  have hgc : HasCompactSupport (fun ξ' => F (x, ξ')) := by
+    have hi : Isometry (fun ξ' : Ed 3 => ((x, ξ') : Phase 3)) := fun a b => by
+      simp [Prod.edist_eq]
+    exact hc.comp_isClosedEmbedding hi.isClosedEmbedding
+  exact integral_fderiv_eq_zero_Ed hg hgc _
+
+/-- `x`-divergences integrate to zero over `Ω × ℝ³` for `Ω` open convex and `F = 0` on `∂Ω × ℝ³`. -/
+theorem setIntegral_dd_ex_eq_zero {Ω : Set (Ed 3)} (hΩo : IsOpen Ω) (hΩc : Convex ℝ Ω)
+    {F : Phase 3 → ℝ} (hF : ContDiff ℝ 1 F) (hc : HasCompactSupport F)
+    (hb : ∀ x ∈ frontier Ω, ∀ ξ, F (x, ξ) = 0) (k : Fin 3) :
+    ∫ p in Ω ×ˢ univ, dd (ex k) F p = 0 := by
+  rw [restrict_prod_univ]
+  have hI : Integrable (fun p => dd (ex k) F p) ((volume.restrict Ω).prod volume) := by
+    rw [← restrict_prod_univ]; exact (integrable_dd hF hc _).restrict
+  rw [integral_prod_symm _ hI]
+  refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun ξ => ?_)
+  simp only [Pi.zero_apply, dd_ex_eq F (hF.differentiable one_ne_zero)]
+  have hg : ContDiff ℝ 1 (fun x' => F (x', ξ)) := hF.comp (contDiff_id.prodMk contDiff_const)
+  have hgc : HasCompactSupport (fun x' => F (x', ξ)) := by
+    have hi : Isometry (fun x' : Ed 3 => ((x', ξ) : Phase 3)) := fun a b => by
+      simp [Prod.edist_eq]
+    exact hc.comp_isClosedEmbedding hi.isClosedEmbedding
+  exact setIntegral_fderiv_single_eq_zero hΩo hΩc hg hgc (fun x hx => hb x hx ξ) k
+
+
+lemma vgrad_eq_zero_of_slice {u : Phase 3 → ℝ} (hu : Differentiable ℝ u) {x : Ed 3}
+    (hx : ∀ ξ, u (x, ξ) = 0) (ξ : Ed 3) (i : Fin 3) : vgrad u (x, ξ) i = 0 := by
+  have h0 : ∀ j, dd (eξ j) u (x, ξ) = 0 := fun j => by
+    rw [dd_eξ_eq u hu]
+    have : (fun ξ' => u (x, ξ')) = fun _ => 0 := funext hx
+    simp [this]
+  simp [vgrad, h0]
+
+lemma setIntegral_sum_dd_ex {Ω : Set (Ed 3)} (hΩo : IsOpen Ω) (hΩc : Convex ℝ Ω)
+    {F : Fin 3 → Phase 3 → ℝ} (hF : ∀ k, ContDiff ℝ 1 (F k)) (hc : ∀ k, HasCompactSupport (F k))
+    (hb : ∀ k, ∀ x ∈ frontier Ω, ∀ ξ, F k (x, ξ) = 0) :
+    Integrable (fun p => ∑ k, dd (ex k) (F k) p) (volume.restrict (Ω ×ˢ univ)) ∧
+      ∫ p in Ω ×ˢ univ, ∑ k, dd (ex k) (F k) p = 0 := by
+  have hI : ∀ k, Integrable (fun p => dd (ex k) (F k) p) (volume.restrict (Ω ×ˢ univ)) :=
+    fun k => (integrable_dd (hF k) (hc k) _).restrict
+  refine ⟨integrable_finsetSum _ fun k _ => hI k, ?_⟩
+  rw [integral_finsetSum _ fun k _ => hI k]
+  exact Finset.sum_eq_zero fun k _ => setIntegral_dd_ex_eq_zero hΩo hΩc (hF k) (hc k) (hb k) k
+
+lemma setIntegral_sum_dd_eξ (Ω : Set (Ed 3))
+    {F : Fin 3 → Phase 3 → ℝ} (hF : ∀ k, ContDiff ℝ 1 (F k)) (hc : ∀ k, HasCompactSupport (F k)) :
+    Integrable (fun p => ∑ k, dd (eξ k) (F k) p) (volume.restrict (Ω ×ˢ univ)) ∧
+      ∫ p in Ω ×ˢ univ, ∑ k, dd (eξ k) (F k) p = 0 := by
+  have hI : ∀ k, Integrable (fun p => dd (eξ k) (F k) p) (volume.restrict (Ω ×ˢ univ)) :=
+    fun k => (integrable_dd (hF k) (hc k) _).restrict
+  refine ⟨integrable_finsetSum _ fun k _ => hI k, ?_⟩
+  rw [integral_finsetSum _ fun k _ => hI k]
+  exact Finset.sum_eq_zero fun k _ => setIntegral_dd_eξ_eq_zero (hF k) (hc k) k
+
+/-- **Boundary form of the Pestov identity** on a convex domain (PSU 2015 Remark 2.3, cone
+coordinates): for `Ω ⊆ ℝ³` open and convex, `μ, u ∈ C²`, `u` compactly supported and
+`u = 0` on `∂Ω × ℝ³` (the cone over `∂SM`),
+`∫_{Ω×ℝ³} e^{3μ}(|∇ᵥXu|² − |𝐗∇ᵥu|² + curvForm(∇ᵥu) − 2|ξ|²(Xu)²) = 0`. -/
+theorem pestov_integrated_convex {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) {Ω : Set (Ed 3)}
+    (hΩo : IsOpen Ω) (hΩc : Convex ℝ Ω) {u : Phase 3 → ℝ}
+    (hu : ContDiff ℝ 2 u) (hc : HasCompactSupport u) (hb : ∀ x ∈ frontier Ω, ∀ ξ, u (x, ξ) = 0) :
+    ∫ p in Ω ×ˢ univ, Real.exp (3 * μ p.1) * (∑ i, vgrad (geoX μ u) p i ^ 2 -
+        ∑ i, covX μ (vgrad u) p i ^ 2 +
+        curvForm μ p.1 p.2 (vgrad u p) - 2 * nsq p.2 * geoX μ u p ^ 2) = 0 := by
+  have hμ1 : Differentiable ℝ μ := hμ.differentiable (by norm_num)
+  have hu1 : Differentiable ℝ u := hu.differentiable (by norm_num)
+  have cX := contDiff_geoX hμ hu
+  have cV := contDiff_vgrad hu
+  have cH := contDiff_hgrad hμ hu
+  have c2 := contDiff_dμ_fst hμ
+  have c3 := contDiff_mu_fst hμ
+  have cE : ∀ c : ℝ, ContDiff ℝ 1 (fun p : Phase 3 => Real.exp (c * μ p.1)) :=
+    fun c => ContDiff.exp (contDiff_const.mul c3)
+  have cEm : ContDiff ℝ 1 (fun p : Phase 3 => Real.exp (-μ p.1)) := ContDiff.exp c3.neg
+  set a : Phase 3 → ℝ := fun p => ∑ i, hgrad μ u p i * vgrad u p i with ha_def
+  set Y1 : Phase 3 → Fin 3 → ℝ := fun p i => geoX μ u p * vgrad u p i with hY1
+  set Y2 : Phase 3 → Fin 3 → ℝ := fun p i => geoX μ u p * hgrad μ u p i with hY2
+  have ca : ContDiff ℝ 1 a := by simp only [ha_def, Fin.sum_univ_three]; fun_prop
+  have cP1 : ∀ k, ContDiff ℝ 1 (fun p => projM p.2 (Y1 p) k) := fun k => by
+    simp only [hY1, projM, nsq, Fin.sum_univ_three]; fun_prop
+  have cP2 : ∀ k, ContDiff ℝ 1 (fun p => projM p.2 (Y2 p) k) := fun k => by
+    simp only [hY2, projM, nsq, Fin.sum_univ_three]; fun_prop
+  have cD : ContDiff ℝ 1 (fun p : Phase 3 => dotμ μ p.1 p.2) := by
+    simp only [dotμ, Fin.sum_univ_three]; fun_prop
+  let A1 : Fin 3 → Phase 3 → ℝ := fun k p => Real.exp (2 * μ p.1) * p.2 k * a p
+  let A2 : Fin 3 → Phase 3 → ℝ := fun k p => Real.exp (2 * μ p.1) *
+    (nsq p.2 * dμ μ k p.1 - dotμ μ p.1 p.2 * p.2 k) * a p
+  let B1 : Fin 3 → Phase 3 → ℝ := fun k p => Real.exp (2 * μ p.1) * projM p.2 (Y1 p) k
+  let B2 : Fin 3 → Phase 3 → ℝ := fun k p =>
+    Real.exp (2 * μ p.1) * dotμ μ p.1 p.2 * projM p.2 (Y1 p) k
+  let C : Fin 3 → Phase 3 → ℝ := fun k p => Real.exp (3 * μ p.1) * projM p.2 (Y2 p) k
+  have hpt : ∀ p, Real.exp (3 * μ p.1) * (∑ i, vgrad (geoX μ u) p i ^ 2 -
+      ∑ i, covX μ (vgrad u) p i ^ 2 + curvForm μ p.1 p.2 (vgrad u p) -
+      2 * nsq p.2 * geoX μ u p ^ 2) =
+      ((∑ k, dd (ex k) (A1 k) p + ∑ k, dd (eξ k) (A2 k) p) -
+        (∑ k, dd (ex k) (B1 k) p - ∑ k, dd (eξ k) (B2 k) p)) + ∑ k, dd (eξ k) (C k) p := by
+    intro p
+    rw [pestov_pointwise hμ hu p, mul_add, mul_sub,
+      weighted_geoX hμ ((ca.differentiable one_ne_zero) p),
+      weighted_divH hμ1 (fun k => ((cEm.mul (cP1 k)).differentiable one_ne_zero) p)
+        (fun k => (((cEm.mul cD).mul (cP1 k)).differentiable one_ne_zero) p),
+      weighted_divV hμ1 (fun k => ((cP2 k).differentiable one_ne_zero) p)]
+  have van := fun p (hp : p ∉ tsupport u) => geoX_vgrad_hgrad_eq_zero (μ := μ) hp
+  have vA1 : ∀ k, HasCompactSupport (A1 k) := fun k => hasCompactSupport_of_vanish hc
+    (fun p hp => by simp [A1, ha_def, (van p hp).2.1, (van p hp).2.2])
+  have vA2 : ∀ k, HasCompactSupport (A2 k) := fun k => hasCompactSupport_of_vanish hc
+    (fun p hp => by simp [A2, ha_def, (van p hp).2.1, (van p hp).2.2])
+  have vB1 : ∀ k, HasCompactSupport (B1 k) := fun k => hasCompactSupport_of_vanish hc
+    (fun p hp => by simp [B1, hY1, projM, (van p hp).1])
+  have vB2 : ∀ k, HasCompactSupport (B2 k) := fun k => hasCompactSupport_of_vanish hc
+    (fun p hp => by simp [B2, hY1, projM, (van p hp).1])
+  have vC : ∀ k, HasCompactSupport (C k) := fun k => hasCompactSupport_of_vanish hc
+    (fun p hp => by simp [C, hY2, projM, (van p hp).1])
+  have bV := fun x (hx : x ∈ frontier Ω) ξ i => vgrad_eq_zero_of_slice hu1 (hb x hx) ξ i
+  have bA1 : ∀ k, ∀ x ∈ frontier Ω, ∀ ξ, A1 k (x, ξ) = 0 := fun k x hx ξ => by
+    simp [A1, ha_def, bV x hx ξ]
+  have bB1 : ∀ k, ∀ x ∈ frontier Ω, ∀ ξ, B1 k (x, ξ) = 0 := fun k x hx ξ => by
+    simp [B1, hY1, projM, bV x hx ξ]
+  have IA1 := setIntegral_sum_dd_ex hΩo hΩc (fun k => by simp only [A1]; fun_prop) vA1 bA1
+  have IA2 := setIntegral_sum_dd_eξ Ω
+    (fun k => by simp only [A2, nsq, dotμ, Fin.sum_univ_three]; fun_prop) vA2
+  have IB1 := setIntegral_sum_dd_ex hΩo hΩc (fun k => (cE 2).mul (cP1 k)) vB1 bB1
+  have IB2 := setIntegral_sum_dd_eξ Ω (fun k => ((cE 2).mul cD).mul (cP1 k)) vB2
+  have IC := setIntegral_sum_dd_eξ Ω (fun k => (cE 3).mul (cP2 k)) vC
+  simp only [hpt]
+  set S1 := fun p => ∑ k, dd (ex k) (A1 k) p
+  set S2 := fun p => ∑ k, dd (eξ k) (A2 k) p
+  set S3 := fun p => ∑ k, dd (ex k) (B1 k) p
+  set S4 := fun p => ∑ k, dd (eξ k) (B2 k) p
+  set S5 := fun p => ∑ k, dd (eξ k) (C k) p
+  change ∫ p in Ω ×ˢ univ, S1 p + S2 p - (S3 p - S4 p) + S5 p = 0
+  rw [integral_add (f := fun p => S1 p + S2 p - (S3 p - S4 p))
+      ((IA1.1.add IA2.1).sub (IB1.1.sub IB2.1)) IC.1,
+    integral_sub (f := fun p => S1 p + S2 p) (g := fun p => S3 p - S4 p)
+      (IA1.1.add IA2.1) (IB1.1.sub IB2.1),
+    integral_add (f := S1) (g := S2) IA1.1 IA2.1, integral_sub (f := S3) (g := S4) IB1.1 IB2.1,
+    IA1.2, IA2.2, IB1.2, IB2.2, IC.2]
+  norm_num
+
+/-- **`m = 0` injectivity on a convex domain** from the boundary form of the Pestov identity:
+if `g = e^{2μ}δ` has `K ≤ 0` (`curvForm ≤ 0` on orthogonal pairs), `Ω` is open and convex, `u ∈ C²`
+is compactly supported with `u = 0` on `∂Ω × ℝ³`, and `X u` is constant along the vertical fibres
+over `Ω` (`∇ᵥ X u = 0` on `Ω × ℝ³`), then `X u = 0` on `Ω × ℝ³`. -/
+theorem geoX_eq_zero_of_pestov_convex {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ)
+    (hK : ∀ x ξ (Y : Fin 3 → ℝ), ∑ i, ξ i * Y i = 0 → curvForm μ x ξ Y ≤ 0)
+    {Ω : Set (Ed 3)} (hΩo : IsOpen Ω) (hΩc : Convex ℝ Ω)
+    {u : Phase 3 → ℝ} (hu : ContDiff ℝ 2 u) (hc : HasCompactSupport u)
+    (hb : ∀ x ∈ frontier Ω, ∀ ξ, u (x, ξ) = 0)
+    (hf : ∀ q : Phase 3, q.1 ∈ Ω → ∀ i, vgrad (geoX μ u) q i = 0) :
+    ∀ q : Phase 3, q.1 ∈ Ω → geoX μ u q = 0 := by
+  have hU : IsOpen (Ω ×ˢ (univ : Set (Ed 3))) := hΩo.prod isOpen_univ
+  have hI := pestov_integrated_convex hμ hΩo hΩc hu hc hb
+  set G : Phase 3 → ℝ := fun p => Real.exp (3 * μ p.1) * (∑ i, covX μ (vgrad u) p i ^ 2 -
+    curvForm μ p.1 p.2 (vgrad u p) + 2 * nsq p.2 * geoX μ u p ^ 2) with hG
+  have hIG : ∫ p in Ω ×ˢ univ, G p = 0 := by
+    have hEq : EqOn (fun p : Phase 3 => Real.exp (3 * μ p.1) * (∑ i, vgrad (geoX μ u) p i ^ 2 -
+        ∑ i, covX μ (vgrad u) p i ^ 2 + curvForm μ p.1 p.2 (vgrad u p) -
+        2 * nsq p.2 * geoX μ u p ^ 2)) (fun p => -G p) (Ω ×ˢ univ) := by
+      intro p hp
+      simp only [hG, hf p hp.1, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+        Finset.sum_const_zero]
+      ring
+    rw [setIntegral_congr_fun hU.measurableSet hEq, integral_neg] at hI
+    linarith
+  have hGnn : ∀ p, 0 ≤ G p := fun p => by
+    have hk := hK p.1 p.2 (vgrad u p) (sum_xi_vgrad u p)
+    have hn : 0 ≤ nsq p.2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+    have : 0 ≤ ∑ i, covX μ (vgrad u) p i ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+    exact mul_nonneg (Real.exp_pos _).le (by nlinarith [sq_nonneg (geoX μ u p)])
+  have hGc : Continuous G := by
+    have h3 : Continuous (fun p : Phase 3 => μ p.1) := (contDiff_mu_fst hμ).continuous
+    have h2 : ∀ j, Continuous (fun p : Phase 3 => dμ μ j p.1) :=
+      fun j => (contDiff_dμ_fst hμ j).continuous
+    have hd2 : ∀ i j, Continuous (fun p : Phase 3 => d2μ μ i j p.1) := fun i j =>
+      ((((hμ.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const).continuous_fderiv
+        one_ne_zero).clm_apply continuous_const).comp continuous_fst
+    have h4 : ∀ i, Continuous (fun p : Phase 3 => p.2 i) :=
+      fun i => (contDiff_snd_apply' i (n := 0)).continuous
+    have hV : ∀ i, Continuous (fun p => vgrad u p i) := fun i => (contDiff_vgrad hu i).continuous
+    have hXV : ∀ i, Continuous (geoX μ (fun p => vgrad u p i)) :=
+      fun i => continuous_geoX_of_C1 hμ (contDiff_vgrad hu i)
+    have hX : Continuous (geoX μ u) := (contDiff_geoX hμ hu).continuous
+    have hE : ∀ c : ℝ, Continuous (fun p : Phase 3 => Real.exp (c * μ p.1)) :=
+      fun c => Real.continuous_exp.comp (continuous_const.mul h3)
+    have hEm : Continuous (fun p : Phase 3 => Real.exp (-μ p.1)) :=
+      Real.continuous_exp.comp h3.neg
+    have hEm2 : Continuous (fun p : Phase 3 => (Real.exp (-μ p.1)) ^ 2) := hEm.pow 2
+    simp only [hG, covX, curvForm, nsq, dotμ, Fin.sum_univ_three]
+    exact (hE 3).mul (by fun_prop)
+  have hGs : HasCompactSupport G := by
+    refine hasCompactSupport_of_vanish hc (fun p hp => ?_)
+    obtain ⟨h1, h2, _⟩ := geoX_vgrad_hgrad_eq_zero (μ := μ) hp
+    have hts : ∀ i, p ∉ tsupport (fun q => vgrad u q i) := fun i h => by
+      have hsub : Function.support (fun q => vgrad u q i) ⊆ tsupport u := fun q hq =>
+        by_contra fun hq' => (Function.mem_support.mp hq)
+          ((geoX_vgrad_hgrad_eq_zero (μ := μ) hq').2.1 i)
+      exact hp (closure_minimal hsub (isClosed_tsupport u) h)
+    have h3 : ∀ i, geoX μ (fun q => vgrad u q i) p = 0 := fun i => by
+      simp [geoX, sprayZ, dd_eq_zero_of_notMem_tsupport (hts i)]
+    simp [hG, covX, curvForm, nsq, h1, h2, h3]
+  have hGi : IntegrableOn G (Ω ×ˢ univ) := (hGc.integrable_of_hasCompactSupport hGs).integrableOn
+  have hae : G =ᵐ[volume.restrict (Ω ×ˢ univ)] 0 :=
+    (setIntegral_eq_zero_iff_of_nonneg_ae (Filter.Eventually.of_forall hGnn) hGi).1 hIG
+  have hG0 : EqOn G 0 (Ω ×ˢ univ) :=
+    Measure.eqOn_open_of_ae_eq hae hU hGc.continuousOn continuousOn_const
+  intro q hqΩ
+  have hq : G q = 0 := hG0 ⟨hqΩ, mem_univ _⟩
+  have hk := hK q.1 q.2 (vgrad u q) (sum_xi_vgrad u q)
+  have hn : 0 ≤ nsq q.2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+  have hc2 : 0 ≤ ∑ i, covX μ (vgrad u) q i ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+  have hz : nsq q.2 * geoX μ u q ^ 2 = 0 := by
+    have h3 := (mul_eq_zero.mp hq).resolve_left (Real.exp_pos _).ne'
+    nlinarith [mul_nonneg hn (sq_nonneg (geoX μ u q))]
+  rcases mul_eq_zero.mp hz with h | h
+  · have h0 : ∀ i, q.2 i = 0 := fun i => by
+      have := (Finset.sum_eq_zero_iff_of_nonneg (fun i _ => sq_nonneg (q.2 i))).mp h i
+        (Finset.mem_univ _)
+      exact pow_eq_zero_iff (two_ne_zero) |>.mp this
+    simp [geoX, sprayZ, dotμ, h, h0]
+  · exact pow_eq_zero_iff two_ne_zero |>.mp h
+
+end PestovBoundary
 
 end
 
