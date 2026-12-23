@@ -37,7 +37,9 @@ def qs (l : List ℚ) : String := toString (l.map fun q => (q.num, q.den))
 r = subprocess.run(['lake', 'env', 'lean', probe], cwd=atlas, capture_output=True, text=True, timeout=3000)
 os.remove(probe)
 assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
-open("/home/user/work/probe/last_tab.txt", "w").write(r.stdout)
+_pd = os.path.join(os.environ.get("WORK", "/home/user/work"), "probe")
+os.makedirs(_pd, exist_ok=True)
+open(os.path.join(_pd, "last_tab.txt"), "w").write(r.stdout)
 blk, edge, flow, marg = {}, {}, {}, {}
 for line in r.stdout.splitlines():
     w = line.split(' ', 1)

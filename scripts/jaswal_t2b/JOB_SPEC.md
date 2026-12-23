@@ -19,8 +19,10 @@ plus one Lean probe), build 3-6 min, 5-8 GB peak per Lean job. Run one Lean job 
 on a bigger machine run one driver per file in parallel, each with its own LEAN_LOCK and ~8 GB headroom.
 
 ## Setup (once)
-- Lean as pinned by the branch (`lean-toolchain`), `lake exe cache get`, then build the shared module
-  `lake build MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Systems`.
+- Lean as pinned by the branch (`lean-toolchain`), `lake exe cache get`, then build the shared modules
+  `lake build MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Systems` (and `...T2b.Systems3` for cls3 files)
+  `MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FExBridge MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastCut`
+  (the Tab and chart probes import both).
 - Deposit: certificates of doi:10.5281/zenodo.25255648 unpacked; set `CERTS=<dir>/certificates`.
 - python3 (stdlib only) for gen_chart_fex / gen_tab_fex; gen_pairs_box needs the deposit's python env (`D4PY`).
 - Env: `ATLAS=<atlas-lean checkout> WORK=<dir with these scripts> GEN=<same dir> RUNS=<persistent dir> LEAN_LOCK=<lock file>`.
