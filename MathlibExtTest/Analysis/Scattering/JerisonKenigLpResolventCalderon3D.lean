@@ -151,3 +151,13 @@ example : |faddeevProfile 1 (-1) 0| * √((-1 : ℝ) ^ 2 + 0 ^ 2) = (4 * Real.pi
 example : ‖faddeevKernel3D 5 (EuclideanSpace.single 0 1)‖ ≤
     8 / (Real.pi * ‖(EuclideanSpace.single 0 1 : R3)‖) :=
   norm_faddeevKernel3D_le (by norm_num) _ (by simp)
+
+-- Rung 2, step S1: heat subordination of the Newton kernel.
+
+/--
+info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.integral_heatKernel_R3' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_heatKernel_R3

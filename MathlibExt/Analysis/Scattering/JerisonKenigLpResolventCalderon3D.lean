@@ -15,6 +15,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+public import Mathlib.MeasureTheory.Integral.Gamma
+public import MathlibExt.Analysis.PDE.HeatKernel
 
 /-!
 # The scale-invariant `L^{6/5} → L^6` frame for `L^{3/2}` potentials in 3D (AH85, rung 1)
@@ -59,6 +61,14 @@ The proof splits the angle at `π/3`; on `[π/3, π/2]` the oscillating term is 
 summation against the bounded sine integral (`abs_sineIntegral_le : |Si y| ≤ 4`).
 That this kernel is a fundamental solution of `Δ_ζ`, and equals `𝓕⁻¹[1/habSym]`, is **not**
 proved here (rungs 3b and 3c): it is cross-checked against the Fourier integral numerically only.
+
+## Rung 2 (started): the Newton kernel by heat subordination
+
+Rung 2 (the `L^{6/5} → L^6` bound for convolution with `1/|x|`) goes through the Sobolev
+inequality, which needs the Newton potential `u = f ∗ 1/(4π|x|)` with `-Δu = f`. That is built
+from the heat kernel `MathlibExt.Analysis.PDE.HeatKernel.heatKernel`:
+
+* `integral_heatKernel_R3`: `∫₀^∞ heatKernel t x dt = 1/(4π|x|)` for `x ≠ 0`.
 -/
 
 @[expose] public section
@@ -772,5 +782,66 @@ theorem norm_faddeevKernel3D_le {τ : ℝ} (hτ : 0 ≤ τ) (x : R3) (hx : x 0 �
   exact abs_faddeevProfile_le hτ hx (Real.sqrt_nonneg _)
 
 end KernelBound
+
+section NewtonKernel
+
+open Real Set
+
+
+/-- The heat kernel profile on `ℝ³`: `H(s, ρ) = (4πs)^{-3/2} e^{-ρ²/(4s)}`. -/
+noncomputable def heat3 (s ρ : ℝ) : ℝ := (4 * π * s) ^ (-(3 / 2 : ℝ)) * exp (-(ρ ^ 2) / (4 * s))
+
+/-- Subordination: `∫₀^∞ H(s, ρ) ds = 1/(4πρ)` for `ρ > 0`. -/
+theorem integral_heat3 {ρ : ℝ} (hρ : 0 < ρ) :
+    ∫ s in Ioi (0 : ℝ), heat3 s ρ = 1 / (4 * π * ρ) := by
+  have h1 := MeasureTheory.integral_comp_rpow_Ioi (fun s => heat3 s ρ) (p := -1) (by norm_num)
+  rw [← h1]
+  have h2 : ∀ x ∈ Ioi (0 : ℝ), (|(-1 : ℝ)| * x ^ ((-1 : ℝ) - 1)) • heat3 (x ^ (-1 : ℝ)) ρ =
+      (4 * π) ^ (-(3 / 2 : ℝ)) * (x ^ (-(1 / 2 : ℝ)) * exp (-(ρ ^ 2 / 4) * x ^ (1 : ℝ))) := by
+    intro x hx
+    have hx : 0 < x := hx
+    unfold heat3
+    rw [smul_eq_mul, Real.rpow_neg_one, abs_neg, abs_one, one_mul, Real.rpow_one,
+      Real.mul_rpow (by positivity) (inv_pos.mpr hx).le, Real.inv_rpow hx.le,
+      ← Real.rpow_neg hx.le, neg_neg]
+    have e2 : -(ρ ^ 2) / (4 * x⁻¹) = -(ρ ^ 2 / 4) * x := by field_simp
+    rw [e2]
+    have e3 : x ^ ((-1 : ℝ) - 1) * x ^ (3 / 2 : ℝ) = x ^ (-(1 / 2 : ℝ)) := by
+      rw [← Real.rpow_add hx]; norm_num
+    rw [← e3]; ring
+  rw [setIntegral_congr_fun measurableSet_Ioi h2, integral_const_mul,
+    integral_rpow_mul_exp_neg_mul_rpow (by norm_num) (by norm_num) (by positivity)]
+  norm_num
+  rw [Gamma_one_half_eq]
+  have a1 : (ρ ^ 2 / 4) ^ (-(1 / 2 : ℝ)) = 2 / ρ := by
+    rw [Real.rpow_neg (by positivity), ← Real.sqrt_eq_rpow, show ρ ^ 2 / 4 = (ρ / 2) ^ 2 by ring,
+      sqrt_sq (by positivity)]
+    field_simp
+  have hs : 0 < √π := sqrt_pos.mpr pi_pos
+  have a2 : (4 * π) ^ (-(3 / 2 : ℝ)) = 1 / (8 * π * √π) := by
+    rw [Real.rpow_neg (by positivity), show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num,
+      Real.rpow_add (by positivity), Real.rpow_one, ← Real.sqrt_eq_rpow, sqrt_mul (by norm_num),
+      show (4 : ℝ) = 2 ^ 2 by norm_num, sqrt_sq (by norm_num)]
+    field_simp
+    ring
+  rw [a1, a2]
+  field_simp
+  norm_num
+
+
+open MathlibExt.Analysis.PDE.HeatKernel in
+theorem heatKernel_R3_eq (t : ℝ) (x : R3) : heatKernel R3 t x = heat3 t ‖x‖ := by
+  unfold heatKernel heat3
+  rw [finrank_euclideanSpace, Fintype.card_fin]
+  norm_num
+
+open MathlibExt.Analysis.PDE.HeatKernel in
+/-- **Heat subordination of the Newton kernel on `ℝ³`**: `∫₀^∞ Φ(t, x) dt = 1/(4π|x|)`. -/
+theorem integral_heatKernel_R3 {x : R3} (hx : x ≠ 0) :
+    ∫ t in Ioi (0 : ℝ), heatKernel R3 t x = 1 / (4 * π * ‖x‖) := by
+  simp_rw [heatKernel_R3_eq]
+  exact integral_heat3 (norm_pos_iff.mpr hx)
+
+end NewtonKernel
 
 end MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D
