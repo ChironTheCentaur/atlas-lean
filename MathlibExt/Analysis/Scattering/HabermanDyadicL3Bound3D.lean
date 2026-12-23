@@ -18,25 +18,29 @@ conductivities with unbounded gradient*, Forum Math. Sigma **3** (2015) e2 (arXi
 
 * `fourier_toLp_of_integrable`: for `u ∈ L¹ ∩ L²` with `𝓕 u ∈ L²`, the `L²` Fourier transform
   (`MeasureTheory.Lp.fourierTransformₗᵢ`) of `u` is the integral Fourier transform `𝓕 u`.
-* `fourier_toLp_convolution` (**Q1**): for `K ∈ L¹ ∩ L²` and `f ∈ L²`,
-  `𝓕 (K ∗ f) = 𝓕 K · 𝓕 f` almost everywhere, with `𝓕` the `L²` transform on the `L²` side.
-  Proved on Schwartz functions (Mathlib's `L¹` convolution theorem) and extended by density
-  (Young's inequality on the left, `|𝓕 K| ≤ ‖K‖₁` on the right).
-* `lintegral_convolution_sq_eq`: `∫ |K ∗ f|² = ∫ |𝓕 K|² |𝓕 f|²`.
+* `habConv K f = K ⋆[mul ℂ ℂ] f` (`habConv_apply`: `∫ K t f(x - t) dt`), `habConvL2` its class in
+  `L²` for `f ∈ L²`, `habMulL2` the multiplier `g ↦ 𝓕 K · g` on `L²`.
+* `fourier_habConvL2_eq` (**Q1**): for a measurable kernel `K ∈ L¹ ∩ L²` and `f ∈ L²`,
+  `𝓕 (K ⋆ f) = 𝓕 K · 𝓕 f` in `L²` (`fourier_habConvL2`: the a.e. form). Proved on Schwartz
+  functions from Mathlib's `L¹` convolution theorem, then extended by density: both sides are
+  `‖K‖₁`-Lipschitz on `L²` (Young on the left, `|𝓕 K| ≤ ‖K‖₁` on the right).
+* `lintegral_habConv_sq_eq` (**Q1, norm form**): `∫ |K ⋆ f|² = ∫ |𝓕 K|² |𝓕 f|²`.
 
 ## Q3: interpolation on `ι × ℝ³`
 
-* `lintegral_convolution_three_le` (**Q3, general form**): for a σ-finite index measure `ρ` on `ι`
-  (counting measure on `ℕ` for the dyadic sum, or `rotRho ⊗ count` on `Rot × ℕ`) and kernels
-  `K i ∈ L¹ ∩ L²`, jointly measurable, with `∫ ρ |𝓕 K_i(ξ)|² ≤ M₂²` for every `ξ`
-  (almost orthogonality) and `‖K_i‖₁ ≤ M∞`,
-  `∫ ρ ∫ |K_i ∗ f|³ ≤ 27 M₂² M∞ ∫ |f|³` for `f ∈ L³`. Interpolation between the `L² → L²(ρ ⊗ dx)`
-  bound (Q1 + Plancherel + Tonelli) and the `L^∞` bound (`|K_i ∗ f| ≤ ‖K_i‖₁ ‖f‖_∞`), via
-  `eLpNorm_three_le_of_two_top`. No Littlewood–Paley square function.
-* `habDyadicKer k`: the dyadic piece `𝓕 (habDyadicKer k) ξ = ψ(ξ / 2^k)`,
-  `ψ = habBump - habBump (2 ·)` (supported in `1/2 ≤ ‖ξ‖ ≤ 2`).
-* `lintegral_dyadic_three_le` (**Q3, dyadic form**): `∑_k ‖P_k f‖₃³ ≤ C ‖f‖₃³` for `f ∈ L³`,
-  `P_k f = habDyadicKer k ∗ f`, `C = 27 · 3 ‖ψ̌‖₁² · ‖ψ̌‖₁`.
+* `lintegral_habConv_sq_le`: almost orthogonality `∫ ρ |𝓕 K_i(ξ)|² ≤ M₂²` for every `ξ` gives
+  `∫ ρ ∫ |K_i ⋆ f|² ≤ M₂² ∫ |f|²` (Q1 + Plancherel + Tonelli).
+* `lintegral_habConv_three_le` (**Q3, general form**): for a σ-finite index measure `ρ` on `ι`
+  (counting measure on `ℕ` for the dyadic sum, or `rotRho.prod count` on `Rot × ℕ`) and a jointly
+  measurable family `K i ∈ L¹ ∩ L²` with that orthogonality bound and `‖K_i‖₁ ≤ M∞`,
+  `∫ ρ ∫ |K_i ⋆ f|³ ≤ 27 M₂² M∞ ∫ |f|³` for `f ∈ L³`, by `eLpNorm_three_le_of_two_top` between the
+  `L² → L²(ρ ⊗ dx)` bound and the `L^∞` bound `|K_i ⋆ f| ≤ ‖K_i‖₁ ‖f‖_∞`
+  (`enorm_habConv_le_top`). No Littlewood–Paley square function.
+* `habLPKer0` (`𝓕 habLPKer0 = habBump - habBump (2 ·)`, vanishing off `1/2 < ‖ξ‖ < 2`) and
+  `habDyadicKer k x = 2^{3k} habLPKer0 (2^k x)`, so `𝓕 (habDyadicKer k) ξ = 𝓕 habLPKer0 (ξ / 2^k)`.
+* `tsum_fourier_habDyadicKer_sq_le`: `∑_k |𝓕 (habDyadicKer k) ξ|² ≤ 2` (at most two `k` see `ξ`).
+* `lintegral_dyadic_three_le` (**Q3, dyadic form**): `∑_k ‖P_k f‖₃³ ≤ 54 ‖habLPKer0‖₁ ‖f‖₃³` for
+  `f ∈ L³`, `P_k f = habDyadicKer k ⋆ f`.
 -/
 
 set_option autoImplicit false
@@ -214,7 +218,8 @@ theorem memLp_fourier_mul {K g : R3 → ℂ} (hK1 : Integrable K) (hg : MemLp g 
     MemLp (fun ξ => 𝓕 K ξ * g ξ) 2 := by
   have hm : AEStronglyMeasurable (fun ξ => 𝓕 K ξ * g ξ) :=
     (continuous_fourier_of_integrable hK1).aestronglyMeasurable.mul hg.aestronglyMeasurable
-  refine memLp_iff.2 ((eLpNorm_fourier_mul_le K hm).trans_lt (ENNReal.mul_lt_top ?_ hg.eLpNorm_lt_top))
+  refine memLp_iff.2 ((eLpNorm_fourier_mul_le K hm).trans_lt
+    (ENNReal.mul_lt_top ?_ hg.eLpNorm_lt_top))
   exact hK1.hasFiniteIntegral
 
 /-! ### Q1: the convolution theorem on `L²` -/
@@ -299,7 +304,8 @@ theorem fourier_habConvL2_eq {K : R3 → ℂ} (hK : Measurable K) (hK1 : Integra
     simp only [SchwartzMap.toLpCLM_apply]
     refine Lp.ext ?_
     filter_upwards [fourier_habConvL2_schwartz hK hK1 φ,
-      (memLp_fourier_mul hK1 (Lp.memLp (𝓕 (φ.toLp 2 volume) : Lp ℂ 2 (volume : Measure R3)))).coeFn_toLp]
+      (memLp_fourier_mul hK1
+        (Lp.memLp (𝓕 (φ.toLp 2 volume) : Lp ℂ 2 (volume : Measure R3)))).coeFn_toLp]
       with ξ h1 h2
     rw [h1]; exact h2.symm
 
@@ -371,7 +377,8 @@ theorem aestronglyMeasurable_habConv_param (ρ : Measure ι) {K : ι → R3 → 
       fun p => habConv (K p.1) (hf.mk f) p.2 :=
     funext fun p => by rw [habConv_congr_ae _ hf.ae_eq_mk]
   rw [e]
-  exact (stronglyMeasurable_habConv_param hK hf.stronglyMeasurable_mk.measurable).aestronglyMeasurable
+  exact (stronglyMeasurable_habConv_param hK
+    hf.stronglyMeasurable_mk.measurable).aestronglyMeasurable
 
 theorem measurable_fourier_param {K : ι → R3 → ℂ} (hK : Measurable (Function.uncurry K)) :
     Measurable (fun p : ι × R3 => 𝓕 (K p.1) p.2) := by
@@ -475,5 +482,174 @@ theorem lintegral_habConv_three_le {ρ : Measure ι} [SigmaFinite ρ] {K : ι �
     _ = 27 * M₂ ^ 2 * Minf * ∫⁻ x, ‖f x‖ₑ ^ 3 := by norm_num
 
 end Interpolation
+
+/-! ### Q3, dyadic form -/
+
+theorem fourier_sub_of_integrable {f g : R3 → ℂ} (hf : Integrable f) (hg : Integrable g)
+    (ξ : R3) : 𝓕 (fun x => f x - g x) ξ = 𝓕 f ξ - 𝓕 g ξ := by
+  rw [Real.fourier_eq, Real.fourier_eq, Real.fourier_eq, ← integral_sub
+    ((Real.fourierIntegral_convergent_iff ξ).2 hf) ((Real.fourierIntegral_convergent_iff ξ).2 hg)]
+  simp_rw [smul_sub]
+
+/-- `∫ |c k(R x)|² = |c|² R⁻³ ∫ |k|²`, so dilates of `L²` functions are in `L²`. -/
+theorem memLp_two_dilate (c : ℂ) {R : ℝ} (hR : 0 < R) {k : R3 → ℂ} (hk : Measurable k)
+    (hk2 : MemLp k 2) : MemLp (fun x => c * k (R • x)) 2 := by
+  have hm : Measurable (fun x : R3 => c * k (R • x)) :=
+    measurable_const.mul (hk.comp (measurable_const_smul R))
+  refine memLp_iff.2 ?_
+  have h : eLpNorm (fun x => c * k (R • x)) 2 volume ^ 2 < ⊤ := by
+    rw [eLpNorm_two_sq_eq hm.aestronglyMeasurable]
+    simp_rw [eNorm_mul, mul_pow]
+    rw [lintegral_const_mul' _ _ (ENNReal.pow_ne_top eNorm_ne_top),
+      lintegral_comp_smul_R3 (fun y => ‖k y‖ₑ ^ 2) (hk.eNorm.pow_const 2) hR,
+      ← eLpNorm_two_sq_eq hk.aestronglyMeasurable]
+    exact ENNReal.mul_lt_top (ENNReal.pow_lt_top eNorm_ne_top.lt_top)
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (ENNReal.pow_lt_top hk2.eLpNorm_lt_top))
+  by_contra hc
+  rw [not_lt, top_le_iff] at hc
+  rw [hc] at h
+  simp at h
+
+/-- The inverse transform `ψ̌` of the annular cutoff `ψ = habBump - habBump (2 ·)`. -/
+def habLPKer0 : R3 → ℂ := fun x => habKer x - (1 / 8 : ℂ) * habKer ((1 / 2 : ℝ) • x)
+
+theorem continuous_habLPKer0 : Continuous habLPKer0 := by
+  unfold habLPKer0
+  have := habKer.continuous
+  fun_prop
+
+theorem integrable_habLPKer0 : Integrable habLPKer0 :=
+  habKer.integrable.sub (integrable_dilate _ (by norm_num) habKer.integrable)
+
+theorem memLp_two_habLPKer0 : MemLp habLPKer0 2 :=
+  (habKer.memLp 2 volume).sub (memLp_two_dilate _ (by norm_num) habKer.continuous.measurable
+    (habKer.memLp 2 volume))
+
+theorem fourier_habLPKer0 (ξ : R3) :
+    𝓕 habLPKer0 ξ = habBump ξ - habBump ((2 : ℝ) • ξ) := by
+  unfold habLPKer0
+  rw [fourier_sub_of_integrable habKer.integrable
+    (integrable_dilate _ (by norm_num) habKer.integrable), fourier_dilate _ (by norm_num),
+    fourier_habKer, fourier_habKer]
+  norm_num
+
+theorem norm_fourier_habLPKer0_le (ξ : R3) : ‖𝓕 habLPKer0 ξ‖ ≤ 1 := by
+  rw [fourier_habLPKer0, habBump_apply, habBump_apply, ← Complex.ofReal_sub, Complex.norm_real,
+    Real.norm_eq_abs, abs_le]
+  have h1 := habBumpR.nonneg' ξ
+  have h2 := habBumpR.le_one (x := ξ)
+  have h3 := habBumpR.nonneg' ((2 : ℝ) • ξ)
+  have h4 := habBumpR.le_one (x := (2 : ℝ) • ξ)
+  constructor <;> linarith
+
+/-- `ψ` vanishes off the annulus `1/2 < ‖ξ‖ < 2`. -/
+theorem fourier_habLPKer0_eq_zero {ξ : R3} (h : ‖ξ‖ ≤ 1 / 2 ∨ 2 ≤ ‖ξ‖) :
+    𝓕 habLPKer0 ξ = 0 := by
+  rw [fourier_habLPKer0]
+  rcases h with h | h
+  · rw [habBump_eq_one (by linarith), habBump_eq_one, sub_self]
+    rw [norm_smul, Real.norm_two]; linarith
+  · have e1 : habBumpR ξ = 0 := habBumpR.zero_of_le_dist (by
+      rw [dist_zero_right]; exact h)
+    have e2 : habBumpR ((2 : ℝ) • ξ) = 0 := habBumpR.zero_of_le_dist (by
+      rw [dist_zero_right, norm_smul, Real.norm_two]
+      change (2 : ℝ) ≤ 2 * ‖ξ‖; linarith)
+    rw [habBump_apply, habBump_apply, e1, e2, sub_self]
+
+/-- **The dyadic Littlewood–Paley kernel** at scale `2^k`: `𝓕 (habDyadicKer k) ξ = ψ(ξ / 2^k)`. -/
+def habDyadicKer (k : ℕ) : R3 → ℂ :=
+  fun x => (((2 : ℝ) ^ k) ^ 3 : ℝ) * habLPKer0 (((2 : ℝ) ^ k) • x)
+
+theorem fourier_habDyadicKer (k : ℕ) (ξ : R3) :
+    𝓕 (habDyadicKer k) ξ = 𝓕 habLPKer0 (((2 : ℝ) ^ k)⁻¹ • ξ) := by
+  unfold habDyadicKer
+  rw [fourier_dilate _ (by positivity)]
+  have : (((2 : ℝ) ^ k) ^ 3 : ℂ) * (((((2 : ℝ) ^ k) ^ 3)⁻¹ : ℝ) : ℂ) = 1 := by
+    push_cast; field_simp
+  rw [show ((((2 : ℝ) ^ k) ^ 3 : ℝ) : ℂ) = (((2 : ℝ) ^ k) ^ 3 : ℂ) by push_cast; rfl, this, one_mul]
+
+theorem continuous_habDyadicKer (k : ℕ) : Continuous (habDyadicKer k) := by
+  unfold habDyadicKer
+  have := continuous_habLPKer0
+  fun_prop
+
+theorem integrable_habDyadicKer (k : ℕ) : Integrable (habDyadicKer k) :=
+  integrable_dilate _ (by positivity) integrable_habLPKer0
+
+theorem memLp_two_habDyadicKer (k : ℕ) : MemLp (habDyadicKer k) 2 :=
+  memLp_two_dilate _ (by positivity) continuous_habLPKer0.measurable memLp_two_habLPKer0
+
+theorem eLpNorm_one_habDyadicKer (k : ℕ) :
+    eLpNorm (habDyadicKer k) 1 volume = eLpNorm habLPKer0 1 volume := by
+  unfold habDyadicKer
+  rw [eLpNorm_one_dilate _ (by positivity) continuous_habLPKer0.measurable]
+  have hR : (0 : ℝ) < ((2 : ℝ) ^ k) ^ 3 := by positivity
+  rw [show ‖((((2 : ℝ) ^ k) ^ 3 : ℝ) : ℂ)‖ₑ = ENNReal.ofReal (((2 : ℝ) ^ k) ^ 3) by
+    rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hR.le],
+    ← ENNReal.ofReal_mul hR.le, mul_inv_cancel₀ hR.ne', ENNReal.ofReal_one, one_mul]
+
+/-- A sequence bounded by `1` and supported where `r < 2^k < 4 r` sums to at most `2`. -/
+theorem tsum_le_two_of_window {a : ℕ → ℝ≥0∞} (ha : ∀ k, a k ≤ 1) {r : ℝ}
+    (hw : ∀ k, a k ≠ 0 → r < (2 : ℝ) ^ k ∧ (2 : ℝ) ^ k < 4 * r) : ∑' k, a k ≤ 2 := by
+  classical
+  by_cases h : ∃ k, a k ≠ 0
+  · set k0 := Nat.find h
+    have hz : ∀ k ∉ ({k0, k0 + 1} : Finset ℕ), a k = 0 := by
+      intro k hk
+      by_contra hne
+      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
+      rcases lt_or_gt_of_ne hk.1 with hlt | hgt
+      · exact Nat.find_min h hlt hne
+      · have hk2 : k0 + 2 ≤ k := by omega
+        have h0 := (hw k0 (Nat.find_spec h)).1
+        have h1 := (hw k hne).2
+        have : (2 : ℝ) ^ (k0 + 2) ≤ 2 ^ k := pow_le_pow_right₀ (by norm_num) hk2
+        rw [pow_add] at this
+        linarith
+    rw [tsum_eq_sum hz, Finset.sum_pair (by omega)]
+    calc a k0 + a (k0 + 1) ≤ 1 + 1 := add_le_add (ha _) (ha _)
+      _ = 2 := one_add_one_eq_two
+  · push Not at h
+    simp [h]
+
+/-- **Almost orthogonality** of the dyadic pieces: `∑_k |ψ(ξ / 2^k)|² ≤ 2`. -/
+theorem tsum_fourier_habDyadicKer_sq_le (ξ : R3) :
+    ∑' k, ‖𝓕 (habDyadicKer k) ξ‖ₑ ^ 2 ≤ 2 := by
+  refine tsum_le_two_of_window (r := ‖ξ‖ / 2) (fun k => ?_) (fun k hk => ?_)
+  · rw [fourier_habDyadicKer]
+    have := norm_fourier_habLPKer0_le (((2 : ℝ) ^ k)⁻¹ • ξ)
+    have h1 : ‖𝓕 habLPKer0 (((2 : ℝ) ^ k)⁻¹ • ξ)‖ₑ ≤ 1 := by
+      rw [← ofReal_norm]; exact ENNReal.ofReal_le_one.2 this
+    simpa using pow_le_one₀ bot_le h1
+  · rw [fourier_habDyadicKer] at hk
+    have hR : (0 : ℝ) < 2 ^ k := by positivity
+    have hn : ‖((2 : ℝ) ^ k)⁻¹ • ξ‖ = ‖ξ‖ / 2 ^ k := by
+      rw [norm_smul, norm_inv, Real.norm_of_nonneg hR.le, inv_mul_eq_div]
+    have hne : ¬ (‖((2 : ℝ) ^ k)⁻¹ • ξ‖ ≤ 1 / 2 ∨ 2 ≤ ‖((2 : ℝ) ^ k)⁻¹ • ξ‖) := fun h' => by
+      apply hk; rw [fourier_habLPKer0_eq_zero h']; simp
+    push Not at hne
+    rw [hn] at hne
+    obtain ⟨h1, h2⟩ := hne
+    rw [lt_div_iff₀ hR] at h1
+    rw [div_lt_iff₀ hR] at h2
+    constructor <;> linarith
+
+/-- **Q3, dyadic form: the `ℓ³(L³)` bound.** For `f ∈ L³`, with `P_k f = habDyadicKer k ⋆ f`
+the Littlewood–Paley piece at frequency `~ 2^k`,
+`∑_k ‖P_k f‖₃³ ≤ 54 ‖ψ̌‖₁ ‖f‖₃³`. -/
+theorem lintegral_dyadic_three_le {f : R3 → ℂ} (hf : MemLp f 3) :
+    ∑' k, ∫⁻ x, ‖habConv (habDyadicKer k) f x‖ₑ ^ 3 ≤
+      54 * eLpNorm habLPKer0 1 volume * ∫⁻ x, ‖f x‖ₑ ^ 3 := by
+  have hK : Measurable (Function.uncurry habDyadicKer) :=
+    measurable_from_prod_countable_right fun k => (continuous_habDyadicKer k).measurable
+  have hM2 : (ENNReal.ofReal (Real.sqrt 2)) ^ 2 = 2 := by
+    rw [← ENNReal.ofReal_pow (Real.sqrt_nonneg _), Real.sq_sqrt (by norm_num)]; norm_num
+  have key := lintegral_habConv_three_le (ρ := Measure.count) hK integrable_habDyadicKer
+    memLp_two_habDyadicKer ENNReal.ofReal_ne_top (eLpNorm_one_ne_top integrable_habLPKer0)
+    (fun ξ => by rw [lintegral_count, hM2]; exact tsum_fourier_habDyadicKer_sq_le ξ)
+    (fun k => (eLpNorm_one_habDyadicKer k).le) hf
+  rw [lintegral_count, hM2] at key
+  calc _ ≤ _ := key
+    _ = 54 * eLpNorm habLPKer0 1 volume * ∫⁻ x, ‖f x‖ₑ ^ 3 := by ring_nf
 
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
