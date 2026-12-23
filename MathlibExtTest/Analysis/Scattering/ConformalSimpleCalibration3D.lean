@@ -58,3 +58,11 @@ info: 'MathlibExt.Analysis.Scattering.ConformalMukhometov3D.mukhometov_conformal
 -/
 #guard_msgs in
 #print axioms mukhometov_conformal_flat_3D_simpleOn
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ConformalMukhometov3D.volume_eq_of_boundary_distances_simpleOn' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms volume_eq_of_boundary_distances_simpleOn

@@ -357,4 +357,23 @@ theorem mukhometov_conformal_flat_3D_simpleOn {μ : Ed 3 → ℝ} (hμ : ContDif
   mukhometov_conformal_flat_3D_simple hμ hR hL hLR (isNonTrapping_mono hμ hR hLL.le hNT)
     (chordsCalibrated_of_isSimpleOn hμ hR hU hLL hK (hNT.band hμ hR (sqrt_three_half hLR'))) hdist
 
+/-- **Boundary distances determine the volume (conformal class, Croke's corollary).** Under the
+hypotheses of `mukhometov_conformal_rigidity_3D_simpleOn`, the two metrics have the same volume
+`∫_{Q_L} e^{3μ}`. In the conformal class this follows from rigidity itself; Croke's corollary for
+general (non-conformal) simple metrics is not formalized here. -/
+theorem volume_eq_of_boundary_distances_simpleOn {μ₁ μ₂ : Ed 3 → ℝ}
+    (hμ₁ : ContDiff ℝ (⊤ : ℕ∞) μ₁) (hμ₂ : ContDiff ℝ (⊤ : ℕ∞) μ₂) {R : ℝ} (hR : 0 < R)
+    {L L' : ℝ} (hL : 0 < L) (hLL : L < L') (hLR : Real.sqrt 3 * (L' / 2) ≤ R) {T₁ T₂ : ℝ}
+    (hNT₁ : IsNonTrapping hμ₁ hR L' T₁) (hNT₂ : IsNonTrapping hμ₂ hR L' T₂)
+    {U₁ U₂ : Set (Ed 3)} (hU₁ : IsSimpleOn hμ₁ hR U₁) (hU₂ : IsSimpleOn hμ₂ hR U₂)
+    (hK₁ : closure (openCube 3 L') ⊆ U₁) (hK₂ : closure (openCube 3 L') ⊆ U₂)
+    (hdist : ∀ p ∈ frontier (openCube 3 L), ∀ p' ∈ frontier (openCube 3 L),
+      riemDist (closure (openCube 3 L)) (expConformalMetric μ₁) p p' =
+        riemDist (closure (openCube 3 L)) (expConformalMetric μ₂) p p') :
+    ∫ x in openCube 3 L, Real.exp (3 * μ₁ x) = ∫ x in openCube 3 L, Real.exp (3 * μ₂ x) := by
+  have h := mukhometov_conformal_rigidity_3D_simpleOn hμ₁ hμ₂ hR hL hLL hLR hNT₁ hNT₂ hU₁ hU₂
+    hK₁ hK₂ hdist
+  refine MeasureTheory.setIntegral_congr_fun (isOpen_openCube L).measurableSet fun x hx => ?_
+  simp only [h x (subset_closure hx)]
+
 end MathlibExt.Analysis.Scattering.ConformalMukhometov3D
