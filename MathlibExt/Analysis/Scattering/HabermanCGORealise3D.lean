@@ -108,7 +108,8 @@ theorem lintegral_fourier_lineDeriv_sq_le {τ : ℝ} (hτ : 1 ≤ τ) (F : HabFr
   have h2 := norm_sq_le_habSym hτ F (freq ξ)
   have hm := norm_nonneg m
   have hD := norm_nonneg ((𝓕 (∂_{m} v) : 𝓢(R3, ℂ)) ξ)
-  have hreal : ‖(𝓕 (∂_{m} v) : 𝓢(R3, ℂ)) ξ‖ ^ 2 ≤ 16 * τ * ‖m‖ ^ 2 * ((‖habSym τ F (freq ξ)‖ + τ) * ‖(𝓕 v : 𝓢(R3, ℂ)) ξ‖ ^ 2) := by
+  have hreal : ‖(𝓕 (∂_{m} v) : 𝓢(R3, ℂ)) ξ‖ ^ 2 ≤
+      16 * τ * ‖m‖ ^ 2 * ((‖habSym τ F (freq ξ)‖ + τ) * ‖(𝓕 v : 𝓢(R3, ℂ)) ξ‖ ^ 2) := by
     calc ‖(𝓕 (∂_{m} v) : 𝓢(R3, ℂ)) ξ‖ ^ 2 ≤ (‖freq ξ‖ * ‖m‖ * ‖(𝓕 v : 𝓢(R3, ℂ)) ξ‖) ^ 2 := by gcongr
       _ = ‖freq ξ‖ ^ 2 * (‖m‖ ^ 2 * ‖(𝓕 v : 𝓢(R3, ℂ)) ξ‖ ^ 2) := by ring
       _ ≤ (16 * τ * (‖habSym τ F (freq ξ)‖ + τ)) * (‖m‖ ^ 2 * ‖(𝓕 v : 𝓢(R3, ℂ)) ξ‖ ^ 2) := by gcongr
@@ -117,7 +118,8 @@ theorem lintegral_fourier_lineDeriv_sq_le {τ : ℝ} (hτ : 1 ≤ τ) (F : HabFr
   calc ‖(𝓕 (∂_{m} v) : 𝓢(R3, ℂ)) ξ‖ₑ ^ 2
       = ENNReal.ofReal (‖(𝓕 (∂_{m} v) : 𝓢(R3, ℂ)) ξ‖ ^ 2) := by
         rw [← ofReal_norm, ENNReal.ofReal_pow hD]
-    _ ≤ ENNReal.ofReal (16 * τ * ‖m‖ ^ 2 * ((‖habSym τ F (freq ξ)‖ + τ) * ‖(𝓕 v : 𝓢(R3, ℂ)) ξ‖ ^ 2)) := ENNReal.ofReal_le_ofReal hreal
+    _ ≤ ENNReal.ofReal (16 * τ * ‖m‖ ^ 2 *
+        ((‖habSym τ F (freq ξ)‖ + τ) * ‖(𝓕 v : 𝓢(R3, ℂ)) ξ‖ ^ 2)) := ENNReal.ofReal_le_ofReal hreal
     _ = _ := by
       rw [ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ 16 * τ * ‖m‖ ^ 2),
         ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ ‖habSym τ F (freq ξ)‖ + τ),
@@ -286,20 +288,24 @@ theorem exists_habH1Realise {τ : ℝ} (hτ : 1 ≤ τ) (F : HabFrame) :
   -- Schwartz agreement
   have hΦu : ∀ u : 𝓢(R3, ℂ), Φ (habEmbedDot τ F u) =ᵐ[volume] ⇑u := by
     intro u
-    filter_upwards [(hRu u).symm ▸ SchwartzMap.coeFn_toLp (schwartzMul habGauss u) 2 volume] with x hx
+    filter_upwards [(hRu u).symm ▸ SchwartzMap.coeFn_toLp (schwartzMul habGauss u) 2 volume]
+      with x hx
     simp only [hΦ, hx, schwartzMul_apply]
     field_simp [hG x]
-  have hDu' : ∀ (m : R3) (u : 𝓢(R3, ℂ)), D m (habEmbedDot τ F u) =ᵐ[volume] ⇑(∂_{m} (schwartzMul habGauss u) : 𝓢(R3, ℂ)) := by
+  have hDu' : ∀ (m : R3) (u : 𝓢(R3, ℂ)),
+      D m (habEmbedDot τ F u) =ᵐ[volume] ⇑(∂_{m} (schwartzMul habGauss u) : 𝓢(R3, ℂ)) := by
     intro m u
     rw [hDu m u]; exact SchwartzMap.coeFn_toLp _ 2 volume
   have hprod : ∀ (m : R3) (u : 𝓢(R3, ℂ)) (x : R3), (∂_{m} (schwartzMul habGauss u) : 𝓢(R3, ℂ)) x =
       habGauss x * (∂_{m} u : 𝓢(R3, ℂ)) x + u x * (∂_{m} habGauss : 𝓢(R3, ℂ)) x := by
     intro m u x
-    have hfun : (⇑(schwartzMul habGauss u)) = fun y => habGauss y * u y := funext (schwartzMul_apply habGauss u)
+    have hfun : (⇑(schwartzMul habGauss u)) = fun y => habGauss y * u y :=
+      funext (schwartzMul_apply habGauss u)
     rw [lineDerivOp_apply_eq_fderiv, lineDerivOp_apply_eq_fderiv, lineDerivOp_apply_eq_fderiv,
       hfun, fderiv_fun_mul (habGauss.differentiableAt) (u.differentiableAt)]
     simp [smul_eq_mul]
-  have hDΦu : ∀ (m : R3) (u : 𝓢(R3, ℂ)), DΦ m (habEmbedDot τ F u) =ᵐ[volume] ⇑(∂_{m} u : 𝓢(R3, ℂ)) := by
+  have hDΦu : ∀ (m : R3) (u : 𝓢(R3, ℂ)),
+      DΦ m (habEmbedDot τ F u) =ᵐ[volume] ⇑(∂_{m} u : 𝓢(R3, ℂ)) := by
     intro m u
     filter_upwards [hΦu u, hDu' m u] with x hx1 hx2
     simp only [hDΦ, hx1, hx2, hprod]
@@ -317,7 +323,8 @@ theorem exists_habH1Realise {τ : ℝ} (hτ : 1 ≤ τ) (F : HabFrame) :
     ring
   · -- `χ DΦ ψ = (χ / habGauss) D ψ - (χ ∂habGauss / G²) R ψ`
     intro m χ hχc hχs
-    have hc2 : Continuous fun x => χ x * (∂_{m} habGauss : 𝓢(R3, ℂ)) x * (habGauss x)⁻¹ := (hχc.mul (hdG m)).mul
+    have hc2 : Continuous fun x => χ x * (∂_{m} habGauss : 𝓢(R3, ℂ)) x * (habGauss x)⁻¹ :=
+      (hχc.mul (hdG m)).mul
       (habGauss.continuous.inv₀ hG)
     have hs2 : HasCompactSupport fun x => χ x * (∂_{m} habGauss : 𝓢(R3, ℂ)) x * (habGauss x)⁻¹ :=
       (hχs.mul_right).mul_right
