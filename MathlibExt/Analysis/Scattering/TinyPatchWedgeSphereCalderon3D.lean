@@ -255,4 +255,67 @@ theorem kelvin_image_eq_conditional (hρ : 0 < ρ) (I : AH91DataInterface L ρ c
     (ne_of_lt (norm_kelvin_sub_lt_of_mem hρ hy))
   rwa [kelvinGlue_inside hρ _ hy, kelvinGlue_inside hρ _ hy] at hK
 
+/-! ## Section 4 — The `AH80` `C²` gluing, mirrored to the outer side
+
+`AH80`'s `contDiffAt_kelvinOddGlue` keeps `u` on the closed ball and puts the odd Kelvin
+reflection outside. In `AH91` the original domain `D` lies **outside** the notch ball, so the
+glue is mirrored: odd Kelvin reflection inside, `u` outside. Since the odd Kelvin reflection is
+an involution off the centre, the mirrored glue is `AH80`'s glue applied to `oddKelvin c R u`.
+This is the regularity half of `KelvinGlueStep`. -/
+
+lemma oddKelvin_oddKelvin {c : R3} {R : ℝ} (hR : 0 < R) (u : R3 → ℝ) {y : R3} (hy : y ≠ c) :
+    oddKelvin c R (oddKelvin c R u) y = u y := by
+  have hr : 0 < ‖y - c‖ := norm_pos_iff.2 (sub_ne_zero.2 hy)
+  have hKy : kelvin c R y ≠ c := kelvin_ne hR.ne' hy
+  simp only [oddKelvin, kAmp]
+  rw [kelvin_kelvin hR.ne' hy, norm_kelvin_sub hy]
+  field_simp
+
+/-- The mirrored glue: odd Kelvin reflection of `u` inside the ball, `u` outside. -/
+def kelvinOddGlueOut (c : R3) (R : ℝ) (u : R3 → ℝ) : R3 → ℝ :=
+  sphGlue c R (oddKelvin c R u) u
+
+lemma kelvinOddGlueOut_eq {c : R3} {R : ℝ} (hR : 0 < R) (u : R3 → ℝ) {y : R3} (hy : y ≠ c) :
+    kelvinOddGlueOut c R u y = kelvinOddGlue c R (oddKelvin c R u) y := by
+  unfold kelvinOddGlueOut kelvinOddGlue sphGlue
+  split_ifs
+  · rfl
+  · exact (oddKelvin_oddKelvin hR u hy).symm
+
+/-- **Mirrored `C²` gluing (from `AH80`).** If `u` is `C²` off the centre, vanishes on the
+sphere and solves `Δu = q u` on it, then the glue of `u` outside with its odd Kelvin reflection
+inside is `C²` off the centre. -/
+theorem contDiffAt_kelvinOddGlueOut {c : R3} {R : ℝ} (hR : 0 < R) {u q : R3 → ℝ}
+    (hu : ∀ y, y ≠ c → ContDiffAt ℝ 2 u y) (h0 : ∀ y, ‖y - c‖ = R → u y = 0)
+    (hpde : ∀ y, ‖y - c‖ = R → Laplacian.laplacian u y = q y * u y) :
+    ∀ x, x ≠ c → ContDiffAt ℝ 2 (kelvinOddGlueOut c R u) x := by
+  have hv : ∀ y, y ≠ c → ContDiffAt ℝ 2 (oddKelvin c R u) y := fun y hy =>
+    contDiffAt_oddKelvin R hy (hu _ (kelvin_ne hR.ne' hy))
+  have hKfix : ∀ y, ‖y - c‖ = R → kelvin c R y = y := fun y hy =>
+    kelvin_eq_self_of_norm_eq hR hy
+  have hv0 : ∀ y, ‖y - c‖ = R → oddKelvin c R u y = 0 := by
+    intro y hy; simp [oddKelvin, hKfix y hy, h0 y hy]
+  have hvpde : ∀ y, ‖y - c‖ = R →
+      Laplacian.laplacian (oddKelvin c R u) y = (0 : R3 → ℝ) y * oddKelvin c R u y := by
+    intro y hy
+    have hyc : y ≠ c := by intro h; rw [h, sub_self, norm_zero] at hy; linarith
+    have hK : ContDiffAt ℝ 2 u (kelvin c R y) := hu _ (kelvin_ne hR.ne' hyc)
+    have hA : ContDiffAt ℝ 2 (fun z => kAmp c z * u (kelvin c R z)) y :=
+      (contDiffAt_kAmp hyc).mul (hK.comp y (contDiffAt_kelvin R hyc))
+    have hsm : (oddKelvin c R u) = (-R) • (fun z => kAmp c z * u (kelvin c R z)) := by
+      funext z; simp [oddKelvin, smul_eq_mul]
+    rw [hsm, InnerProductSpace.laplacian_smul (-R) hA, laplacian_kelvin R hyc hK, hKfix y hy,
+      hpde y hy, h0 y hy]
+    simp
+  intro x hx
+  have hglue := contDiffAt_kelvinOddGlue hR hv hv0 hvpde x hx
+  refine hglue.congr_of_eventuallyEq ?_
+  filter_upwards [isOpen_ne.mem_nhds hx] with y hy
+  exact kelvinOddGlueOut_eq hR u hy
+
+/-- The mirrored glue equals `u` on the doubled notched box. -/
+lemma kelvinOddGlueOut_of_mem_doubled {L ρ : ℝ} {c : R3} (u : R3 → ℝ) {x : R3}
+    (hx : x ∈ doubledNotchedBox L ρ c) : kelvinOddGlueOut c ρ u x = u x := by
+  simp [kelvinOddGlueOut, sphGlue, not_le.2 hx.2.2.2]
+
 end MathlibExt.Analysis.Scattering.TinyPatchWedgeSphereCalderon3D

@@ -56,3 +56,27 @@ info: 'MathlibExt.Analysis.Scattering.TinyPatchWedgeSphereCalderon3D.kelvin_imag
 -/
 #guard_msgs in
 #print axioms kelvin_image_eq_conditional
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TinyPatchWedgeSphereCalderon3D.oddKelvin_oddKelvin' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms oddKelvin_oddKelvin
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TinyPatchWedgeSphereCalderon3D.contDiffAt_kelvinOddGlueOut' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms contDiffAt_kelvinOddGlueOut
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TinyPatchWedgeSphereCalderon3D.kelvinOddGlueOut_of_mem_doubled' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms kelvinOddGlueOut_of_mem_doubled
