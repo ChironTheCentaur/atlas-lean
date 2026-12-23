@@ -11,9 +11,10 @@ public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.Calculus.FDeriv.WithLp
 public import Mathlib.Analysis.Calculus.FDeriv.Pow
+public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 
 /-!
-# Curved 3D Pestov calculus on the unit sphere bundle of `e^{2μ} δ` (AH84, rung 1, PARTIAL)
+# Curved 3D Pestov calculus on the unit sphere bundle of `e^{2μ} δ` (AH84, rungs 1-2, PARTIAL)
 
 Operator layer for the Pestov identity of Paternain–Salo–Uhlmann (Math. Ann. 2015,
 arXiv:1404.7009, Prop. 2.2 and Lemma 2.1) for the conformally Euclidean metric
@@ -40,10 +41,18 @@ to the spheres `|ξ| = r`, so it restricts to `SM`.
 * `geoX_eq_conformalSpray_pushforward`.
 * `comm_covX_hgrad`: `⟨𝐗 ∇ₕ u − ∇ₕ X u, ∇ᵥ u⟩ = curvForm (∇ᵥ u)` (PSU Lemma 2.1, second).
 
+* `geoX_inner`, `divV_smul`, `divH_smul`: Leibniz rules for `X`/`𝐗`, `divᵥ`, `divₕ`.
+* `pestov_pointwise` (rung 2): `|∇ᵥXu|² − |𝐗∇ᵥu|² + curvForm(∇ᵥu) − 2|ξ|²(Xu)²
+  = X⟨∇ₕu,∇ᵥu⟩ − divₕ(Xu ∇ᵥu) + divᵥ(Xu ∇ₕu)` for `μ, u ∈ C²`.
+* `weighted_geoX`, `weighted_divH`, `weighted_divV`: after multiplying by the Liouville weight
+  `e^{3μ}`, each right-hand term is a Euclidean divergence on `ℝ³ × ℝ³` with explicit fluxes.
+* `pestov_integrated` (rung 2): for `μ, u ∈ C²` and `u` compactly supported on `ℝ³ × ℝ³`,
+  `∫ e^{3μ}(|∇ᵥXu|² − |𝐗∇ᵥu|² + curvForm(∇ᵥu) − 2|ξ|²(Xu)²) = 0`
+  (PSU Prop. 2.2 on the cone; no boundary terms).
+
 ## NOT YET DONE (PARTIAL; plan in the AH84 handoff)
-* pointwise Pestov identity (assembly of the three commutators and Leibniz rules for
-  `divV`, `divH`), checked symbolically with sympy, not yet in Lean;
-* integrated Pestov identity, `SM` form via polar coordinates, boundary form (PSU Remark 2.3);
+* `SM` form via polar coordinates (bridge to #1028's `sphereBundleMeasure`), boundary form
+  (PSU Remark 2.3, `u|∂SM = 0` instead of compact support);
 * `curvForm` is defined by formula; a bridge to a coordinate Riemann tensor is not attacked;
 * solenoidal injectivity for symmetric 2-tensors under `K ≤ 0` on simple domains: not attacked.
   (For general simple metrics in dimension `≥ 3` this is open; PSU 2015, open questions.)
@@ -439,6 +448,408 @@ theorem comm_covX_hgrad (hμ : ContDiff ℝ 2 μ) (hu : ContDiff ℝ 2 u) (q : P
   ring
 
 end Pestov
+
+section PestovIdentity
+
+open MeasureTheory
+
+lemma dd_mul' {f g : Phase 3 → ℝ} {q : Phase 3} (hf : DifferentiableAt ℝ f q)
+    (hg : DifferentiableAt ℝ g q) (e : Phase 3) :
+    dd e (fun p => f p * g p) q = dd e f q * g q + f q * dd e g q := by
+  unfold dd; rw [fderiv_fun_mul hf hg]; simp [smul_eq_mul]; ring
+
+lemma dd_add' {f g : Phase 3 → ℝ} {q : Phase 3} (hf : DifferentiableAt ℝ f q)
+    (hg : DifferentiableAt ℝ g q) (e : Phase 3) :
+    dd e (fun p => f p + g p) q = dd e f q + dd e g q := by
+  unfold dd; rw [fderiv_fun_add hf hg]; simp
+
+lemma geoX_mul {μ : Ed 3 → ℝ} {f g : Phase 3 → ℝ} {q : Phase 3} (hf : DifferentiableAt ℝ f q)
+    (hg : DifferentiableAt ℝ g q) :
+    geoX μ (fun p => f p * g p) q = geoX μ f q * g q + f q * geoX μ g q := by
+  simp only [geoX, sprayZ, Fin.sum_univ_three, dd_mul' hf hg]; ring
+
+lemma geoX_add {μ : Ed 3 → ℝ} {f g : Phase 3 → ℝ} {q : Phase 3} (hf : DifferentiableAt ℝ f q)
+    (hg : DifferentiableAt ℝ g q) :
+    geoX μ (fun p => f p + g p) q = geoX μ f q + geoX μ g q := by
+  simp only [geoX, sprayZ, Fin.sum_univ_three, dd_add' hf hg]; ring
+
+/-- Leibniz rule for `X` and `𝐗` on fields orthogonal to `ξ`. -/
+theorem geoX_inner {μ : Ed 3 → ℝ} {A B : Phase 3 → Fin 3 → ℝ} {q : Phase 3}
+    (hA : ∀ i, DifferentiableAt ℝ (fun p => A p i) q)
+    (hB : ∀ i, DifferentiableAt ℝ (fun p => B p i) q)
+    (hAξ : ∑ i, q.2 i * A q i = 0) (hBξ : ∑ i, q.2 i * B q i = 0) :
+    geoX μ (fun p => ∑ i, A p i * B p i) q =
+      ∑ i, covX μ A q i * B q i + ∑ i, A q i * covX μ B q i := by
+  have hAB : ∀ i, DifferentiableAt ℝ (fun p => A p i * B p i) q := fun i => (hA i).mul (hB i)
+  simp only [Fin.sum_univ_three] at hAξ hBξ ⊢
+  rw [geoX_add (f := fun p => A p 0 * B p 0 + A p 1 * B p 1) (g := fun p => A p 2 * B p 2)
+      ((hAB 0).add (hAB 1)) (hAB 2),
+    geoX_add (f := fun p => A p 0 * B p 0) (g := fun p => A p 1 * B p 1) (hAB 0) (hAB 1),
+    geoX_mul (hA 0) (hB 0), geoX_mul (hA 1) (hB 1), geoX_mul (hA 2) (hB 2)]
+  simp only [covX, Fin.sum_univ_three]
+  linear_combination (-(Real.exp (-μ q.1) * (A q 0 * dμ μ 0 q.1 + A q 1 * dμ μ 1 q.1 +
+    A q 2 * dμ μ 2 q.1))) * hBξ - (Real.exp (-μ q.1) * (B q 0 * dμ μ 0 q.1 + B q 1 * dμ μ 1 q.1 +
+    B q 2 * dμ μ 2 q.1)) * hAξ
+
+
+lemma projM_smul (ξ : Ed 3) (b : ℝ) (Y : Fin 3 → ℝ) (k : Fin 3) :
+    projM ξ (fun i => b * Y i) k = b * projM ξ Y k := by
+  simp only [projM, Fin.sum_univ_three]; ring
+
+lemma differentiableAt_projM {Y : Phase 3 → Fin 3 → ℝ} {q : Phase 3}
+    (hY : ∀ i, DifferentiableAt ℝ (fun p => Y p i) q) (k : Fin 3) :
+    DifferentiableAt ℝ (fun p => projM p.2 (Y p) k) q := by
+  have h0 := hY 0; have h1 := hY 1; have h2 := hY 2
+  simp only [projM, nsq, Fin.sum_univ_three]
+  fun_prop
+
+/-- Leibniz rule for the vertical divergence. -/
+theorem divV_smul {b : Phase 3 → ℝ} {Y : Phase 3 → Fin 3 → ℝ} {q : Phase 3}
+    (hb : DifferentiableAt ℝ b q) (hY : ∀ i, DifferentiableAt ℝ (fun p => Y p i) q) :
+    divV (fun p i => b p * Y p i) q = b q * divV Y q + ∑ i, vgrad b q i * Y q i := by
+  have hP := differentiableAt_projM hY
+  simp only [divV, projM_smul, dd_mul' hb (hP _)]
+  simp only [vgrad, projM, nsq, Fin.sum_univ_three]; ring
+
+/-- Leibniz rule for the (Liouville-weighted) horizontal divergence. -/
+theorem divH_smul {μ : Ed 3 → ℝ} (hμ : Differentiable ℝ μ)
+    (hdμ : ∀ j, Differentiable ℝ (dμ μ j))
+    {b : Phase 3 → ℝ} {Y : Phase 3 → Fin 3 → ℝ} {q : Phase 3}
+    (hb : DifferentiableAt ℝ b q) (hY : ∀ i, DifferentiableAt ℝ (fun p => Y p i) q) :
+    divH μ (fun p i => b p * Y p i) q = b q * divH μ Y q + ∑ i, hgrad μ b q i * Y q i := by
+  have hP := differentiableAt_projM hY
+  have hm : DifferentiableAt ℝ (fun p : Phase 3 => μ p.1) q := (hμ q.1).comp q differentiableAt_fst
+  have hE : ∀ k, DifferentiableAt ℝ (fun p : Phase 3 => Real.exp (-μ p.1) * projM p.2 (Y p) k) q :=
+    fun k => (hm.neg.exp).mul (hP k)
+  have hd : ∀ j, DifferentiableAt ℝ (fun p : Phase 3 => dμ μ j p.1) q :=
+    fun j => ((hdμ j) q.1).comp q differentiableAt_fst
+  have hD : DifferentiableAt ℝ (fun p : Phase 3 => dotμ μ p.1 p.2) q := by
+    simp only [dotμ, Fin.sum_univ_three]; fun_prop
+  have hF : ∀ k, DifferentiableAt ℝ (fun p : Phase 3 =>
+      Real.exp (-μ p.1) * dotμ μ p.1 p.2 * projM p.2 (Y p) k) q :=
+    fun k => ((hm.neg.exp).mul hD).mul (hP k)
+  have e1 : ∀ k, (fun p : Phase 3 => Real.exp (-μ p.1) * projM p.2 (fun i => b p * Y p i) k) =
+      fun p => b p * (Real.exp (-μ p.1) * projM p.2 (Y p) k) := fun k => by
+    funext p; rw [projM_smul]; ring
+  have e2 : ∀ k, (fun p : Phase 3 =>
+      Real.exp (-μ p.1) * dotμ μ p.1 p.2 * projM p.2 (fun i => b p * Y p i) k) =
+      fun p => b p * (Real.exp (-μ p.1) * dotμ μ p.1 p.2 * projM p.2 (Y p) k) := fun k => by
+    funext p; rw [projM_smul]; ring
+  simp only [divH, e1, e2]
+  simp only [dd_mul' hb (hE _), dd_mul' hb (hF _), projM_smul]
+  simp only [hgrad, vgrad, projM, nsq, dotμ, Fin.sum_univ_three]; ring
+
+lemma dd_differentiable_of_contDiff {u : Phase 3 → ℝ} (hu : ContDiff ℝ 2 u) (e : Phase 3) :
+    Differentiable ℝ (dd e u) :=
+  ((ContinuousLinearMap.apply ℝ ℝ e).contDiff.comp
+    (hu.fderiv_right (m := 1) (by norm_num))).differentiable one_ne_zero
+
+lemma dμ_differentiable_of_contDiff {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) (j : Fin 3) :
+    Differentiable ℝ (dμ μ j) :=
+  ((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))).contDiff.comp
+    (hμ.fderiv_right (m := 1) (by norm_num))).differentiable one_ne_zero
+
+lemma differentiable_geoX {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) {u : Phase 3 → ℝ}
+    (hu : ContDiff ℝ 2 u) : Differentiable ℝ (geoX μ u) := by
+  have hs := differentiable_sprayZ (dμ_differentiable_of_contDiff hμ)
+    (dd_differentiable_of_contDiff hu)
+  have hm : Differentiable ℝ (fun p : Phase 3 => μ p.1) :=
+    (hμ.differentiable (by norm_num)).comp differentiable_fst
+  exact (hm.neg.exp).mul hs
+
+lemma differentiable_vgrad {u : Phase 3 → ℝ} (hu : ContDiff ℝ 2 u) (i : Fin 3) :
+    Differentiable ℝ (fun p => vgrad u p i) := by
+  have h := dd_differentiable_of_contDiff hu
+  have h' : ∀ e, ∀ p, DifferentiableAt ℝ (fun p => dd e u p) p := fun e p => h e p
+  intro p
+  simp only [vgrad, nsq, Fin.sum_univ_three]; fun_prop
+
+lemma differentiable_hgrad {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) {u : Phase 3 → ℝ}
+    (hu : ContDiff ℝ 2 u) (i : Fin 3) :
+    Differentiable ℝ (fun p => hgrad μ u p i) := by
+  have h := dd_differentiable_of_contDiff hu
+  have h' : ∀ e, Differentiable ℝ (fun p => dd e u p) := h
+  have hm : Differentiable ℝ (fun p : Phase 3 => μ p.1) :=
+    (hμ.differentiable (by norm_num)).comp differentiable_fst
+  have hd : ∀ j, Differentiable ℝ (fun p : Phase 3 => dμ μ j p.1) :=
+    fun j => (dμ_differentiable_of_contDiff hμ j).comp differentiable_fst
+  have hE : Differentiable ℝ (fun p : Phase 3 => Real.exp (-μ p.1)) := hm.neg.exp
+  have hd' : ∀ j, ∀ p, DifferentiableAt ℝ (fun p : Phase 3 => dμ μ j p.1) p := fun j p => hd j p
+  have h'' : ∀ e, ∀ p, DifferentiableAt ℝ (fun p => dd e u p) p := fun e p => h e p
+  intro p
+  simp only [hgrad, vgrad, nsq, dotμ, Fin.sum_univ_three]
+  exact (hE p).mul (by fun_prop)
+
+/-- **Pointwise Pestov identity** for `g = e^{2μ}δ` on `ℝ³` (PSU 2015 Prop. 2.2 before
+integration, `n - 1 = 2`):
+`|∇ᵥXu|² − |𝐗∇ᵥu|² + ⟨R(∇ᵥu,v)v,∇ᵥu⟩ − 2|ξ|²(Xu)²
+  = X⟨∇ₕu,∇ᵥu⟩ − divₕ(Xu ∇ᵥu) + divᵥ(Xu ∇ₕu)`. -/
+theorem pestov_pointwise {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) {u : Phase 3 → ℝ}
+    (hu : ContDiff ℝ 2 u) (q : Phase 3) :
+    ∑ i, vgrad (geoX μ u) q i ^ 2 - ∑ i, covX μ (vgrad u) q i ^ 2 +
+        curvForm μ q.1 q.2 (vgrad u q) - 2 * nsq q.2 * geoX μ u q ^ 2 =
+      geoX μ (fun p => ∑ i, hgrad μ u p i * vgrad u p i) q -
+        divH μ (fun p i => geoX μ u p * vgrad u p i) q +
+        divV (fun p i => geoX μ u p * hgrad μ u p i) q := by
+  have hμ1 : Differentiable ℝ μ := hμ.differentiable (by norm_num)
+  have hdμ := dμ_differentiable_of_contDiff hμ
+  have hX := differentiable_geoX hμ hu q
+  have hV : ∀ i, DifferentiableAt ℝ (fun p => vgrad u p i) q := fun i => differentiable_vgrad hu i q
+  have hH : ∀ i, DifferentiableAt ℝ (fun p => hgrad μ u p i) q :=
+    fun i => differentiable_hgrad hμ hu i q
+  rw [geoX_inner hH hV (sum_xi_hgrad μ u q) (sum_xi_vgrad u q), divH_smul hμ1 hdμ hX hV,
+    divV_smul hX hH]
+  have E1 : ∀ i, vgrad (geoX μ u) q i - covX μ (vgrad u) q i = hgrad μ u q i :=
+    comm_vgrad_geoX hμ1 hdμ hu q
+  have E2 := comm_covX_hgrad hμ hu q
+  have E3 := comm_divV_divH hμ hu q
+  simp only [Fin.sum_univ_three] at E2 ⊢
+  linear_combination (vgrad (geoX μ u) q 0 + covX μ (vgrad u) q 0) * E1 0 +
+    (vgrad (geoX μ u) q 1 + covX μ (vgrad u) q 1) * E1 1 +
+    (vgrad (geoX μ u) q 2 + covX μ (vgrad u) q 2) * E1 2 - E2 - geoX μ u q * E3
+
+instance : (volume : Measure (Phase 3)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
+
+theorem integral_dd_eq_zero {F : Phase 3 → ℝ} (hF : ContDiff ℝ 1 F) (hc : HasCompactSupport F)
+    (e : Phase 3) : ∫ p, dd e F p = 0 := by
+  have hcont : Continuous (fun p => dd e F p) :=
+    (hF.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hI : Integrable (fun p => dd e F p) :=
+    hcont.integrable_of_hasCompactSupport (hc.fderiv_apply (𝕜 := ℝ) e)
+  have h := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (μ := volume)
+    (f := fun _ : Phase 3 => (1 : ℝ)) (g := F) (v := e) (by simp)
+    (by simpa [dd] using hI) (by simpa using hF.continuous.integrable_of_hasCompactSupport hc)
+    (fun _ _ => differentiableAt_const _) (fun x _ => (hF.differentiable one_ne_zero) x)
+  simpa [dd] using h
+
+
+lemma exp_mul_fst_fderiv {μ : Ed 3 → ℝ} (hμ : Differentiable ℝ μ) (c : ℝ) (q e : Phase 3) :
+    fderiv ℝ (fun p : Phase 3 => Real.exp (c * μ p.1)) q e =
+      c * fderiv ℝ μ q.1 e.1 * Real.exp (c * μ q.1) := by
+  have h : HasFDerivAt (fun p : Phase 3 => μ p.1) ((fderiv ℝ μ q.1).comp
+      (ContinuousLinearMap.fst ℝ (Ed 3) (Ed 3))) q := (hμ q.1).hasFDerivAt.comp q hasFDerivAt_fst
+  rw [((h.const_mul c).exp).fderiv]; simp; ring
+
+/-- Lemma A: `e^{3μ} X a` is a Euclidean divergence on `ℝ³ × ℝ³`. -/
+theorem weighted_geoX {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) {a : Phase 3 → ℝ} {q : Phase 3}
+    (ha : DifferentiableAt ℝ a q) :
+    Real.exp (3 * μ q.1) * geoX μ a q =
+      ∑ k, dd (ex k) (fun p => Real.exp (2 * μ p.1) * p.2 k * a p) q +
+      ∑ k, dd (eξ k) (fun p => Real.exp (2 * μ p.1) *
+        (nsq p.2 * dμ μ k p.1 - dotμ μ p.1 p.2 * p.2 k) * a p) q := by
+  have hμ1 : Differentiable ℝ μ := hμ.differentiable (by norm_num)
+  have hdμ : ∀ j, Differentiable ℝ (dμ μ j) := fun j =>
+    ((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))).contDiff.comp
+      (hμ.fderiv_right (m := 1) (by norm_num))).differentiable one_ne_zero
+  have hd : ∀ j, ∀ p, DifferentiableAt ℝ (fun p : Phase 3 => dμ μ j p.1) p :=
+    fun j p => ((hdμ j) p.1).comp p differentiableAt_fst
+  have hμe : ∀ i, fderiv ℝ μ q.1 (EuclideanSpace.single i 1) = dμ μ i q.1 := fun _ => rfl
+  have hE : Real.exp (3 * μ q.1) * Real.exp (-μ q.1) = Real.exp (2 * μ q.1) := by
+    rw [← Real.exp_add]; ring_nf
+  have hfold : ∀ (e : Phase 3), fderiv ℝ a q e = dd e a q := fun _ => rfl
+  set D := q.2 0 * dμ μ 0 q.1 + q.2 1 * dμ μ 1 q.1 + q.2 2 * dμ μ 2 q.1 with hD
+  unfold geoX sprayZ nsq dotμ
+  simp only [dd, Fin.sum_univ_three]
+  simp only [hfold]
+  simp (disch := fun_prop) only [fderiv_fun_add, fderiv_fun_sub, fderiv_fun_mul,
+    fderiv_fun_pow, add_apply, sub_apply, smul_apply, smul_eq_mul,
+    fderiv_snd_apply, fderiv_comp_fst ((hdμ _) _), exp_mul_fst_fderiv hμ1, hfold]
+  simp only [ex_fst, ex_snd, eξ_fst, eξ_snd, map_zero, hμe,
+    PiLp.zero_apply, EuclideanSpace.single, Fin.isValue]
+  simp only [PiLp.single_apply, nsmul_eq_mul, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
+  simp only [Fin.isValue, Fin.reduceEq, ite_true, ite_false,
+    mul_one, mul_zero, add_zero, zero_add]
+  linear_combination (q.2 0 * dd (ex 0) a q + q.2 1 * dd (ex 1) a q + q.2 2 * dd (ex 2) a q +
+    ((q.2 0 ^ 2 + q.2 1 ^ 2 + q.2 2 ^ 2) * dμ μ 0 q.1 - D * q.2 0) * dd (eξ 0) a q +
+    ((q.2 0 ^ 2 + q.2 1 ^ 2 + q.2 2 ^ 2) * dμ μ 1 q.1 - D * q.2 1) * dd (eξ 1) a q +
+    ((q.2 0 ^ 2 + q.2 1 ^ 2 + q.2 2 ^ 2) * dμ μ 2 q.1 - D * q.2 2) * dd (eξ 2) a q) * hE
+
+lemma dd_exp_mul_fst {μ : Ed 3 → ℝ} (hμ : Differentiable ℝ μ) (c : ℝ) (q : Phase 3) (k : Fin 3) :
+    dd (ex k) (fun p : Phase 3 => Real.exp (c * μ p.1)) q = c * dμ μ k q.1 * Real.exp (c * μ q.1) ∧
+    dd (eξ k) (fun p : Phase 3 => Real.exp (c * μ p.1)) q = 0 := by
+  unfold dd; rw [exp_mul_fst_fderiv hμ, exp_mul_fst_fderiv hμ]; simp [dμ]
+
+lemma differentiableAt_exp_mul_fst {μ : Ed 3 → ℝ} (hμ : Differentiable ℝ μ) (c : ℝ) (q : Phase 3) :
+    DifferentiableAt ℝ (fun p : Phase 3 => Real.exp (c * μ p.1)) q := by
+  have : DifferentiableAt ℝ (fun p : Phase 3 => μ p.1) q := (hμ q.1).comp q differentiableAt_fst
+  fun_prop
+
+/-- `e^{3μ} divᵥ Y` is a Euclidean `ξ`-divergence. -/
+theorem weighted_divV {μ : Ed 3 → ℝ} (hμ : Differentiable ℝ μ) {Y : Phase 3 → Fin 3 → ℝ}
+    {q : Phase 3} (hY : ∀ k, DifferentiableAt ℝ (fun p => projM p.2 (Y p) k) q) :
+    Real.exp (3 * μ q.1) * divV Y q =
+      ∑ k, dd (eξ k) (fun p => Real.exp (3 * μ p.1) * projM p.2 (Y p) k) q := by
+  simp only [divV, Finset.mul_sum, dd_mul' (differentiableAt_exp_mul_fst hμ 3 q) (hY _),
+    (dd_exp_mul_fst hμ 3 q _).2]
+  simp
+
+/-- `e^{3μ} divₕ Y` is a Euclidean divergence on `ℝ³ × ℝ³`. -/
+theorem weighted_divH {μ : Ed 3 → ℝ} (hμ : Differentiable ℝ μ) {Y : Phase 3 → Fin 3 → ℝ}
+    {q : Phase 3} (hY : ∀ k, DifferentiableAt ℝ (fun p => Real.exp (-μ p.1) * projM p.2 (Y p) k) q)
+    (hY' : ∀ k, DifferentiableAt ℝ
+      (fun p => Real.exp (-μ p.1) * dotμ μ p.1 p.2 * projM p.2 (Y p) k) q) :
+    Real.exp (3 * μ q.1) * divH μ Y q =
+      ∑ k, dd (ex k) (fun p => Real.exp (2 * μ p.1) * projM p.2 (Y p) k) q -
+      ∑ k, dd (eξ k) (fun p => Real.exp (2 * μ p.1) * dotμ μ p.1 p.2 * projM p.2 (Y p) k) q := by
+  have hE : ∀ x : Ed 3, Real.exp (2 * μ x) = Real.exp (3 * μ x) * Real.exp (-μ x) := fun x => by
+    rw [← Real.exp_add]; ring_nf
+  have e1 : ∀ k, (fun p : Phase 3 => Real.exp (2 * μ p.1) * projM p.2 (Y p) k) =
+      fun p => Real.exp (3 * μ p.1) * (Real.exp (-μ p.1) * projM p.2 (Y p) k) := fun k => by
+    funext p; rw [hE]; ring
+  have e2 : ∀ k, (fun p : Phase 3 => Real.exp (2 * μ p.1) * dotμ μ p.1 p.2 * projM p.2 (Y p) k) =
+      fun p => Real.exp (3 * μ p.1) * (Real.exp (-μ p.1) * dotμ μ p.1 p.2 * projM p.2 (Y p) k) :=
+    fun k => by funext p; rw [hE]; ring
+  simp only [e1, e2]
+  simp only [dd_mul' (differentiableAt_exp_mul_fst hμ 3 q) (hY _),
+    dd_mul' (differentiableAt_exp_mul_fst hμ 3 q) (hY' _),
+    (dd_exp_mul_fst hμ 3 q _).1, (dd_exp_mul_fst hμ 3 q _).2, divH]
+  simp only [Fin.sum_univ_three]; ring
+
+
+@[fun_prop] lemma contDiff_snd_apply' (i : Fin 3) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (fun p : Phase 3 => p.2 i) :=
+  ((PiLp.proj 2 (fun _ : Fin 3 => ℝ) i).comp
+    (ContinuousLinearMap.snd ℝ (Ed 3) (Ed 3))).contDiff
+
+lemma contDiff_dd {u : Phase 3 → ℝ} (hu : ContDiff ℝ 2 u) (e : Phase 3) :
+    ContDiff ℝ 1 (fun p => dd e u p) :=
+  (hu.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
+
+lemma contDiff_dμ_fst {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) (j : Fin 3) :
+    ContDiff ℝ 1 (fun p : Phase 3 => dμ μ j p.1) :=
+  ((hμ.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const).comp contDiff_fst
+
+lemma contDiff_mu_fst {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) :
+    ContDiff ℝ 1 (fun p : Phase 3 => μ p.1) :=
+  (hμ.of_le (by norm_num)).comp contDiff_fst
+
+lemma contDiff_geoX {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) {u : Phase 3 → ℝ} (hu : ContDiff ℝ 2 u) :
+    ContDiff ℝ 1 (geoX μ u) := by
+  have h1 := contDiff_dd hu; have h2 := contDiff_dμ_fst hμ; have h3 := contDiff_mu_fst hμ
+  unfold geoX sprayZ nsq dotμ; simp only [Fin.sum_univ_three]
+  exact (ContDiff.exp h3.neg).mul (by fun_prop)
+
+lemma contDiff_vgrad {u : Phase 3 → ℝ} (hu : ContDiff ℝ 2 u) (i : Fin 3) :
+    ContDiff ℝ 1 (fun p => vgrad u p i) := by
+  have h1 := contDiff_dd hu
+  unfold vgrad nsq; simp only [Fin.sum_univ_three]; fun_prop
+
+lemma contDiff_hgrad {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) {u : Phase 3 → ℝ} (hu : ContDiff ℝ 2 u)
+    (i : Fin 3) : ContDiff ℝ 1 (fun p => hgrad μ u p i) := by
+  have h1 := contDiff_dd hu; have h2 := contDiff_dμ_fst hμ; have h3 := contDiff_mu_fst hμ
+  unfold hgrad vgrad nsq dotμ; simp only [Fin.sum_univ_three]
+  exact (ContDiff.exp h3.neg).mul (by fun_prop)
+
+
+lemma dd_eq_zero_of_notMem_tsupport {u : Phase 3 → ℝ} {p : Phase 3} (hp : p ∉ tsupport u)
+    (e : Phase 3) : dd e u p = 0 := by
+  have : fderiv ℝ u p = 0 := by
+    by_contra h; exact hp (support_fderiv_subset (𝕜 := ℝ) h)
+  simp [dd, this]
+
+lemma integrable_and_integral_sum_dd {F : Fin 3 → Phase 3 → ℝ} (e : Fin 3 → Phase 3)
+    (hF : ∀ k, ContDiff ℝ 1 (F k)) (hc : ∀ k, HasCompactSupport (F k)) :
+    Integrable (fun p => ∑ k, dd (e k) (F k) p) ∧ ∫ p, ∑ k, dd (e k) (F k) p = 0 := by
+  have hI : ∀ k, Integrable (fun p => dd (e k) (F k) p) := fun k =>
+    ((hF k).continuous_fderiv one_ne_zero |>.clm_apply
+      continuous_const).integrable_of_hasCompactSupport
+      ((hc k).fderiv_apply (𝕜 := ℝ) (e k))
+  simp only [Fin.sum_univ_three]
+  refine ⟨((hI 0).add (hI 1)).add (hI 2), ?_⟩
+  rw [integral_add (f := fun p => dd (e 0) (F 0) p + dd (e 1) (F 1) p) ((hI 0).add (hI 1)) (hI 2),
+    integral_add (hI 0) (hI 1),
+    integral_dd_eq_zero (hF 0) (hc 0), integral_dd_eq_zero (hF 1) (hc 1),
+    integral_dd_eq_zero (hF 2) (hc 2)]
+  norm_num
+
+
+lemma geoX_vgrad_hgrad_eq_zero {μ : Ed 3 → ℝ} {u : Phase 3 → ℝ} {p : Phase 3}
+    (hp : p ∉ tsupport u) :
+    geoX μ u p = 0 ∧ (∀ i, vgrad u p i = 0) ∧ (∀ i, hgrad μ u p i = 0) := by
+  have h := dd_eq_zero_of_notMem_tsupport hp
+  refine ⟨by simp [geoX, sprayZ, h], fun i => by simp [vgrad, h],
+    fun i => by simp [hgrad, vgrad, h]⟩
+
+lemma hasCompactSupport_of_vanish {u F : Phase 3 → ℝ} (hc : HasCompactSupport u)
+    (hF : ∀ p, p ∉ tsupport u → F p = 0) : HasCompactSupport F :=
+  hc.mono' (fun p hp => by_contra fun h => hp (hF p h))
+
+/-- **Integrated Pestov identity** on `ℝ³ × ℝ³` for `g = e^{2μ}δ` and compactly supported `u`
+(Liouville weight `e^{3μ}`; PSU 2015 Prop. 2.2, with `n − 1 = 2`). -/
+theorem pestov_integrated {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) {u : Phase 3 → ℝ}
+    (hu : ContDiff ℝ 2 u) (hc : HasCompactSupport u) :
+    ∫ p, Real.exp (3 * μ p.1) * (∑ i, vgrad (geoX μ u) p i ^ 2 - ∑ i, covX μ (vgrad u) p i ^ 2 +
+        curvForm μ p.1 p.2 (vgrad u p) - 2 * nsq p.2 * geoX μ u p ^ 2) = 0 := by
+  have hμ1 : Differentiable ℝ μ := hμ.differentiable (by norm_num)
+  have cX := contDiff_geoX hμ hu
+  have cV := contDiff_vgrad hu
+  have cH := contDiff_hgrad hμ hu
+  have c2 := contDiff_dμ_fst hμ
+  have c3 := contDiff_mu_fst hμ
+  have cE : ∀ c : ℝ, ContDiff ℝ 1 (fun p : Phase 3 => Real.exp (c * μ p.1)) :=
+    fun c => ContDiff.exp (contDiff_const.mul c3)
+  have cEm : ContDiff ℝ 1 (fun p : Phase 3 => Real.exp (-μ p.1)) := ContDiff.exp c3.neg
+  set a : Phase 3 → ℝ := fun p => ∑ i, hgrad μ u p i * vgrad u p i with ha_def
+  set Y1 : Phase 3 → Fin 3 → ℝ := fun p i => geoX μ u p * vgrad u p i with hY1
+  set Y2 : Phase 3 → Fin 3 → ℝ := fun p i => geoX μ u p * hgrad μ u p i with hY2
+  have ca : ContDiff ℝ 1 a := by simp only [ha_def, Fin.sum_univ_three]; fun_prop
+  have cP1 : ∀ k, ContDiff ℝ 1 (fun p => projM p.2 (Y1 p) k) := fun k => by
+    simp only [hY1, projM, nsq, Fin.sum_univ_three]; fun_prop
+  have cP2 : ∀ k, ContDiff ℝ 1 (fun p => projM p.2 (Y2 p) k) := fun k => by
+    simp only [hY2, projM, nsq, Fin.sum_univ_three]; fun_prop
+  have cD : ContDiff ℝ 1 (fun p : Phase 3 => dotμ μ p.1 p.2) := by
+    simp only [dotμ, Fin.sum_univ_three]; fun_prop
+  let A1 : Fin 3 → Phase 3 → ℝ := fun k p => Real.exp (2 * μ p.1) * p.2 k * a p
+  let A2 : Fin 3 → Phase 3 → ℝ := fun k p => Real.exp (2 * μ p.1) *
+    (nsq p.2 * dμ μ k p.1 - dotμ μ p.1 p.2 * p.2 k) * a p
+  let B1 : Fin 3 → Phase 3 → ℝ := fun k p => Real.exp (2 * μ p.1) * projM p.2 (Y1 p) k
+  let B2 : Fin 3 → Phase 3 → ℝ := fun k p =>
+    Real.exp (2 * μ p.1) * dotμ μ p.1 p.2 * projM p.2 (Y1 p) k
+  let C : Fin 3 → Phase 3 → ℝ := fun k p => Real.exp (3 * μ p.1) * projM p.2 (Y2 p) k
+  have hpt : ∀ p, Real.exp (3 * μ p.1) * (∑ i, vgrad (geoX μ u) p i ^ 2 -
+      ∑ i, covX μ (vgrad u) p i ^ 2 + curvForm μ p.1 p.2 (vgrad u p) -
+      2 * nsq p.2 * geoX μ u p ^ 2) =
+      ((∑ k, dd (ex k) (A1 k) p + ∑ k, dd (eξ k) (A2 k) p) -
+        (∑ k, dd (ex k) (B1 k) p - ∑ k, dd (eξ k) (B2 k) p)) + ∑ k, dd (eξ k) (C k) p := by
+    intro p
+    rw [pestov_pointwise hμ hu p, mul_add, mul_sub,
+      weighted_geoX hμ ((ca.differentiable one_ne_zero) p),
+      weighted_divH hμ1 (fun k => ((cEm.mul (cP1 k)).differentiable one_ne_zero) p)
+        (fun k => (((cEm.mul cD).mul (cP1 k)).differentiable one_ne_zero) p),
+      weighted_divV hμ1 (fun k => ((cP2 k).differentiable one_ne_zero) p)]
+  have van := fun p (hp : p ∉ tsupport u) => geoX_vgrad_hgrad_eq_zero (μ := μ) hp
+  have vA1 : ∀ k, HasCompactSupport (A1 k) := fun k => hasCompactSupport_of_vanish hc
+    (fun p hp => by simp [A1, ha_def, (van p hp).2.1, (van p hp).2.2])
+  have vA2 : ∀ k, HasCompactSupport (A2 k) := fun k => hasCompactSupport_of_vanish hc
+    (fun p hp => by simp [A2, ha_def, (van p hp).2.1, (van p hp).2.2])
+  have vB1 : ∀ k, HasCompactSupport (B1 k) := fun k => hasCompactSupport_of_vanish hc
+    (fun p hp => by simp [B1, hY1, projM, (van p hp).1])
+  have vB2 : ∀ k, HasCompactSupport (B2 k) := fun k => hasCompactSupport_of_vanish hc
+    (fun p hp => by simp [B2, hY1, projM, (van p hp).1])
+  have vC : ∀ k, HasCompactSupport (C k) := fun k => hasCompactSupport_of_vanish hc
+    (fun p hp => by simp [C, hY2, projM, (van p hp).1])
+  have IA1 := integrable_and_integral_sum_dd ex (fun k => by simp only [A1]; fun_prop) vA1
+  have IA2 := integrable_and_integral_sum_dd eξ
+    (fun k => by simp only [A2, nsq, dotμ, Fin.sum_univ_three]; fun_prop) vA2
+  have IB1 := integrable_and_integral_sum_dd ex (fun k => (cE 2).mul (cP1 k)) vB1
+  have IB2 := integrable_and_integral_sum_dd eξ (fun k => ((cE 2).mul cD).mul (cP1 k)) vB2
+  have IC := integrable_and_integral_sum_dd eξ (fun k => (cE 3).mul (cP2 k)) vC
+  simp only [hpt]
+  set S1 := fun p => ∑ k, dd (ex k) (A1 k) p
+  set S2 := fun p => ∑ k, dd (eξ k) (A2 k) p
+  set S3 := fun p => ∑ k, dd (ex k) (B1 k) p
+  set S4 := fun p => ∑ k, dd (eξ k) (B2 k) p
+  set S5 := fun p => ∑ k, dd (eξ k) (C k) p
+  change ∫ p, S1 p + S2 p - (S3 p - S4 p) + S5 p = 0
+  rw [integral_add (f := fun p => S1 p + S2 p - (S3 p - S4 p))
+      ((IA1.1.add IA2.1).sub (IB1.1.sub IB2.1)) IC.1,
+    integral_sub (f := fun p => S1 p + S2 p) (g := fun p => S3 p - S4 p)
+      (IA1.1.add IA2.1) (IB1.1.sub IB2.1),
+    integral_add (f := S1) (g := S2) IA1.1 IA2.1, integral_sub (f := S3) (g := S4) IB1.1 IB2.1,
+    IA1.2, IA2.2, IB1.2, IB2.2, IC.2]
+  norm_num
+
+end PestovIdentity
 
 end
 

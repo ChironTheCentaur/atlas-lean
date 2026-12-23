@@ -58,3 +58,82 @@ info: 'MathlibExt.Analysis.Scattering.CurvedPestovTensorTomography3D.sum_xi_hgra
 -/
 #guard_msgs in
 #print axioms sum_xi_hgrad
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedPestovTensorTomography3D.geoX_inner' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms geoX_inner
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedPestovTensorTomography3D.divV_smul' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms divV_smul
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedPestovTensorTomography3D.divH_smul' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms divH_smul
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedPestovTensorTomography3D.pestov_pointwise' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms pestov_pointwise
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedPestovTensorTomography3D.weighted_geoX' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms weighted_geoX
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedPestovTensorTomography3D.weighted_divH' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms weighted_divH
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedPestovTensorTomography3D.weighted_divV' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms weighted_divV
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedPestovTensorTomography3D.integral_dd_eq_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_dd_eq_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedPestovTensorTomography3D.pestov_integrated' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms pestov_integrated
+
+/-- The integrated identity, instantiated at the flat metric (`μ = 0`): a statement check. -/
+example {u : Phase 3 → ℝ} (hu : ContDiff ℝ 2 u) (hc : HasCompactSupport u) :
+    ∫ p, Real.exp (3 * (fun _ : Ed 3 => (0 : ℝ)) p.1) *
+      (∑ i, vgrad (geoX (fun _ => 0) u) p i ^ 2 - ∑ i, covX (fun _ => 0) (vgrad u) p i ^ 2 +
+        curvForm (fun _ => 0) p.1 p.2 (vgrad u p) - 2 * nsq p.2 * geoX (fun _ => 0) u p ^ 2) = 0 :=
+  pestov_integrated contDiff_const hu hc
