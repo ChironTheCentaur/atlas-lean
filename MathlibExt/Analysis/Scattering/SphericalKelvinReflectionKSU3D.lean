@@ -50,16 +50,22 @@ Isakov reflection).
 4. **Gluing.** The Kelvin-EVEN reflection `(R/t) f(R²/t)` glues `C¹` across the sphere iff the
    Robin condition `f'(R) = -f(R)/(2R)` holds (`kelvinEven_hasDerivAt_iff`), not the Neumann
    condition; the Kelvin-ODD reflection glues `C¹` under the Dirichlet condition alone
-   (`kelvinOdd_hasDerivAt`). Stated along rays (radial profiles).
+   (`kelvinOdd_hasDerivAt`). At SECOND order the odd reflection glues iff
+   `f''(R) + (2/R) f'(R) = 0` (`kelvinOddDeriv_hasDerivAt_iff`, with
+   `kelvinOddProfile_hasDerivAt_near` identifying the derivative), i.e. iff the radial part of
+   the 3D Laplacian vanishes on the sphere; for a solution of `Δu = q u` with `u = 0` on the
+   sphere this is the PDE itself, as in the flat case. Stated along rays (radial profiles).
 
 ## Honest scope
 
 Proved: Kelvin map algebra (involution, fixes exactly the sphere, swaps inside/outside, distance
 identity), the three corrections above, exact pointwise Laplacian covariance for any `u` that is
 `C²` at `K x` (`x ≠ x₀`, any `R`). NOT proved: full `C²` gluing of the reflected function in `ℝ³`
-(only radial `C¹` along rays), the limiting-Carleman-weight property of the bipolar weight, a
-Carleman estimate or uniqueness theorem for mixed flat/spherical partial data, and the
-non-stationary phase setup. Mathlib-only; no dependency on the AH70 files.
+(only radial `C¹`, and the radial second-order condition, along rays; the step from `Δu = 0` on
+the sphere to the radial condition, and the tangential/mixed derivatives, are not done), the
+limiting-Carleman-weight property of the bipolar weight, a Carleman estimate or uniqueness
+theorem for mixed flat/spherical partial data, and the non-stationary phase setup. Mathlib-only;
+no dependency on the AH70 files.
 -/
 
 set_option autoImplicit false
@@ -392,6 +398,121 @@ theorem kelvinOdd_hasDerivAt {f : ℝ → ℝ} {d R : ℝ} (hR : 0 < R) (hf : Ha
     · simp [kelvinOddProfile, hR2, h0]
   have := hleft.union hright
   rwa [Set.Iic_union_Ici, hasDerivWithinAt_univ] at this
+
+
+/-- Derivative of the exterior branch `-(R/t) f(R²/t)`. -/
+noncomputable def kelvinOddDeriv (R : ℝ) (f f' : ℝ → ℝ) (t : ℝ) : ℝ :=
+  if t ≤ R then f' t else R / t ^ 2 * f (R ^ 2 / t) + R ^ 3 / t ^ 3 * f' (R ^ 2 / t)
+
+lemma hasDerivAt_sq_div {R t : ℝ} (ht : t ≠ 0) :
+    HasDerivAt (fun s : ℝ => R ^ 2 / s) (-(R ^ 2 / t ^ 2)) t := by
+  have := (hasDerivAt_inv ht).const_mul (R ^ 2)
+  convert this using 1
+  · funext s; rw [div_eq_mul_inv]
+  · field_simp
+
+lemma hasDerivAt_kelvinOdd_ext {f f' : ℝ → ℝ} {R t : ℝ} (ht : t ≠ 0)
+    (hf : HasDerivAt f (f' (R ^ 2 / t)) (R ^ 2 / t)) :
+    HasDerivAt (fun s => -(R / s * f (R ^ 2 / s)))
+      (R / t ^ 2 * f (R ^ 2 / t) + R ^ 3 / t ^ 3 * f' (R ^ 2 / t)) t := by
+  have h1 : HasDerivAt (fun s : ℝ => R / s) (-(R / t ^ 2)) t := by
+    have := (hasDerivAt_inv ht).const_mul R
+    convert this using 1
+    · funext s; rw [div_eq_mul_inv]
+    · field_simp
+  have h2 := hf.comp t (hasDerivAt_sq_div (R := R) ht)
+  convert (h1.mul h2).neg using 1
+  · funext s; simp [Function.comp_def]
+  · simp only [Function.comp_def]; field_simp; ring
+
+lemma hasDerivAt_kelvinOddDeriv_ext {f f' : ℝ → ℝ} {e R : ℝ} (hR : 0 < R)
+    (hf' : ∀ᶠ t in 𝓝 R, HasDerivAt f (f' t) t) (he : HasDerivAt f' e R) (h0 : f R = 0) :
+    HasDerivAt (fun t => R / t ^ 2 * f (R ^ 2 / t) + R ^ 3 / t ^ 3 * f' (R ^ 2 / t))
+      (-e - 4 * f' R / R) R := by
+  have hRR : R ^ 2 / R = R := by field_simp
+  have hs := hasDerivAt_sq_div (R := R) hR.ne'
+  rw [show R ^ 2 / R ^ 2 = (1 : ℝ) by field_simp] at hs
+  have hfR : HasDerivAt f (f' (R ^ 2 / R)) (R ^ 2 / R) := by rw [hRR]; exact hf'.self_of_nhds
+  have heR : HasDerivAt f' e (R ^ 2 / R) := by rw [hRR]; exact he
+  have hA : HasDerivAt (fun t : ℝ => R / t ^ 2) (-(2 * R / R ^ 3)) R := by
+    have := ((hasDerivAt_pow 2 R).inv (by positivity)).const_mul R
+    convert this using 1
+    · funext s; simp [div_eq_mul_inv]
+    · field_simp; ring_nf
+  have hB : HasDerivAt (fun t : ℝ => R ^ 3 / t ^ 3) (-(3 * R ^ 3 / R ^ 4)) R := by
+    have := ((hasDerivAt_pow 3 R).inv (by positivity)).const_mul (R ^ 3)
+    convert this using 1
+    · funext s; simp [div_eq_mul_inv]
+    · field_simp; ring_nf
+  have hF := hfR.comp R hs
+  have hG := heR.comp R hs
+  convert (hA.mul hF).add (hB.mul hG) using 1
+  · funext s; simp [Function.comp_def]
+  · simp only [Function.comp_def]; rw [hRR, h0]; field_simp; ring
+
+/-- **Second-order gluing of the Kelvin-odd reflection (radial).** Under Dirichlet `f(R) = 0`,
+the derivative of the glued profile is differentiable at the sphere iff
+`f''(R) + (2/R) f'(R) = 0`, i.e. iff the radial part of the 3D Laplacian vanishes there. -/
+theorem kelvinOddDeriv_hasDerivAt_iff {f f' : ℝ → ℝ} {e R : ℝ} (hR : 0 < R)
+    (hf' : ∀ᶠ t in 𝓝 R, HasDerivAt f (f' t) t) (he : HasDerivAt f' e R) (h0 : f R = 0) :
+    (∃ E, HasDerivAt (kelvinOddDeriv R f f') E R) ↔ e + 2 * f' R / R = 0 := by
+  have hRR : R ^ 2 / R = R := by field_simp
+  have hleft : HasDerivWithinAt (kelvinOddDeriv R f f') e (Set.Iic R) R := by
+    apply he.hasDerivWithinAt.congr
+    · intro t ht; simp [kelvinOddDeriv, Set.mem_Iic.1 ht]
+    · simp [kelvinOddDeriv]
+  have hval : R / R ^ 2 * f (R ^ 2 / R) + R ^ 3 / R ^ 3 * f' (R ^ 2 / R) = f' R := by
+    rw [hRR, h0]; field_simp; simp
+  have hright : HasDerivWithinAt (kelvinOddDeriv R f f') (-e - 4 * f' R / R) (Set.Ici R) R := by
+    apply (hasDerivAt_kelvinOddDeriv_ext hR hf' he h0).hasDerivWithinAt.congr
+    · intro t ht
+      rcases eq_or_lt_of_le (Set.mem_Ici.1 ht) with h | h
+      · subst h; simp only [kelvinOddDeriv, le_refl, ite_true]; exact hval.symm
+      · simp [kelvinOddDeriv, not_le.2 h]
+    · simp only [kelvinOddDeriv, le_refl, ite_true]; exact hval.symm
+  constructor
+  · rintro ⟨E, hE⟩
+    have e1 := (uniqueDiffWithinAt_Iic R).eq_deriv _ hleft hE.hasDerivWithinAt
+    have e2 := (uniqueDiffWithinAt_Ici R).eq_deriv _ hright hE.hasDerivWithinAt
+    have h4 : 4 * f' R / R = 2 * (2 * f' R / R) := by ring
+    linarith
+  · intro hc
+    refine ⟨e, ?_⟩
+    have hright' : HasDerivWithinAt (kelvinOddDeriv R f f') e (Set.Ici R) R := by
+      convert hright using 1
+      have h4 : 4 * f' R / R = 2 * (2 * f' R / R) := by ring
+      linarith
+    have := hleft.union hright'
+    rwa [Set.Iic_union_Ici, hasDerivWithinAt_univ] at this
+
+/-- `kelvinOddDeriv` IS the derivative of the glued profile near the sphere. -/
+theorem kelvinOddProfile_hasDerivAt_near {f f' : ℝ → ℝ} {R : ℝ} (hR : 0 < R)
+    (hf' : ∀ᶠ t in 𝓝 R, HasDerivAt f (f' t) t) (h0 : f R = 0) :
+    ∀ᶠ t in 𝓝 R, HasDerivAt (kelvinOddProfile R f) (kelvinOddDeriv R f f' t) t := by
+  have hc : ContinuousAt (fun t : ℝ => R ^ 2 / t) R :=
+    continuousAt_const.div continuousAt_id hR.ne'
+  have hRR : R ^ 2 / R = R := by field_simp
+  have hf2 : ∀ᶠ t in 𝓝 R, HasDerivAt f (f' (R ^ 2 / t)) (R ^ 2 / t) := by
+    have hf'' : ∀ᶠ y in 𝓝 (R ^ 2 / R), HasDerivAt f (f' y) y := by rw [hRR]; exact hf'
+    exact hc.eventually hf''
+  filter_upwards [hf', hf2, lt_mem_nhds (half_lt_self hR)] with t h1 h2 ht
+  have htpos : 0 < t := lt_trans (half_pos hR) ht
+  rcases lt_trichotomy t R with h | h | h
+  · have : kelvinOddProfile R f =ᶠ[𝓝 t] f := by
+      filter_upwards [Iio_mem_nhds h] with s hs
+      simp [kelvinOddProfile, le_of_lt (Set.mem_Iio.1 hs)]
+    rw [show kelvinOddDeriv R f f' t = f' t by simp [kelvinOddDeriv, h.le]]
+    exact h1.congr_of_eventuallyEq this
+  · subst h
+    simp only [kelvinOddDeriv, le_refl, ite_true]
+    exact kelvinOdd_hasDerivAt hR h1 h0
+  · have : kelvinOddProfile R f =ᶠ[𝓝 t] fun s => -(R / s * f (R ^ 2 / s)) := by
+      filter_upwards [Ioi_mem_nhds h] with s hs
+      simp [kelvinOddProfile, not_le.2 (Set.mem_Ioi.1 hs)]
+    rw [show kelvinOddDeriv R f f' t =
+        R / t ^ 2 * f (R ^ 2 / t) + R ^ 3 / t ^ 3 * f' (R ^ 2 / t) by
+      simp [kelvinOddDeriv, not_le.2 h]]
+    exact (hasDerivAt_kelvinOdd_ext htpos.ne' h2).congr_of_eventuallyEq this
 
 
 /-- A radial profile that is invariant under `t ↦ R²/t` has zero derivative at the sphere. -/

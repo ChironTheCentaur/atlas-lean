@@ -230,3 +230,43 @@ example :
   rw [laplacian_kelvin_norm 1 hx hu.contDiffAt, laplacian_coord_sq]
   simp
   norm_num
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.kelvinOddDeriv_hasDerivAt_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms kelvinOddDeriv_hasDerivAt_iff
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.kelvinOddProfile_hasDerivAt_near' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms kelvinOddProfile_hasDerivAt_near
+
+/-- Non-vacuity, positive: the radial harmonic `f(t) = 1 - 1/t` (zero on the unit sphere) has a
+second-order-glued odd Kelvin reflection. -/
+example : ∃ E, HasDerivAt (kelvinOddDeriv 1 (fun t => 1 - 1 / t) (fun t => 1 / t ^ 2)) E 1 := by
+  have hf' : ∀ᶠ t in nhds (1 : ℝ), HasDerivAt (fun t : ℝ => 1 - 1 / t) (1 / t ^ 2) t := by
+    filter_upwards [lt_mem_nhds (show (0 : ℝ) < 1 by norm_num)] with t ht
+    have := ((hasDerivAt_inv ht.ne').const_sub 1)
+    convert this using 1
+    · funext s; simp
+    · field_simp
+  have he : HasDerivAt (fun t : ℝ => 1 / t ^ 2) (-2) 1 := by
+    have := (hasDerivAt_pow 2 (1 : ℝ)).inv (by norm_num)
+    convert this using 1
+    · funext s; simp
+    · norm_num
+  exact (kelvinOddDeriv_hasDerivAt_iff one_pos hf' he (by norm_num)).2 (by norm_num)
+
+/-- Non-vacuity, negative: `f(t) = t - 1` vanishes on the sphere but is not radially harmonic
+there, and its odd Kelvin reflection is NOT second-order glued. -/
+example : ¬ ∃ E, HasDerivAt (kelvinOddDeriv 1 (fun t => t - 1) (fun _ => 1)) E 1 := by
+  have hf' : ∀ᶠ t in nhds (1 : ℝ), HasDerivAt (fun t : ℝ => t - 1) 1 t :=
+    Filter.Eventually.of_forall fun t => (hasDerivAt_id' t).sub_const 1
+  rw [kelvinOddDeriv_hasDerivAt_iff one_pos hf' (hasDerivAt_const 1 (1 : ℝ)) (by norm_num)]
+  norm_num
