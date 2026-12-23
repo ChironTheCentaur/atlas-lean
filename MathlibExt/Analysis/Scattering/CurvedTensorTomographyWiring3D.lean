@@ -34,6 +34,10 @@ of `f` on the energy band). In cone coordinates `tensorDatum ∘ sphereLift` is
 ## NOT DONE
 * The six mode hypotheses (pieces H2, H3, H4, E1, E2 of rung 5) are hypotheses here.
 * Rung 6 (degree `≤ 1` ⇒ `f = dˢw` with `w = 0` on `∂Ω`) is not attacked.
+* Built on the rung 5 statements of #1103 @ ff4ad6293e (`PestovAdmissible` asks `C³` and an
+  annulus support in `ξ`; `wNormSq` carries the cone weight `|ξ|²`), so `f` and `φ` are `C³`.
+  `Convex ℝ Ω` is not a hypothesis here: it enters when `ModeEstimate` is instantiated through
+  `modeEstimate_of_inputs` (for the ball, `convex_ball`).
 -/
 
 set_option autoImplicit false
@@ -60,10 +64,10 @@ local notation "E3" => ConformalGeodesicFlow3D.Ed 3
 def tensorDatum (μ : E3 → ℝ) (φ : ℝ → ℝ) (f : Fin 3 → Fin 3 → E3 → ℝ) (p : P3) : ℝ :=
   φ (conformalEnergy μ p) * ∑ i, ∑ j, f i j p.1 * p.2 i * p.2 j
 
-lemma contDiff_tensorDatum {μ : E3 → ℝ} (hμ : ContDiff ℝ (⊤ : ℕ∞) μ) {φ : ℝ → ℝ}
-    (hφ : ContDiff ℝ 2 φ) {f : Fin 3 → Fin 3 → E3 → ℝ} (hf : ∀ i j, ContDiff ℝ 2 (f i j)) :
-    ContDiff ℝ 2 (tensorDatum μ φ f) := by
-  have hc : ∀ i : Fin 3, ContDiff ℝ 2 fun p : P3 => p.2 i := fun i =>
+lemma contDiff_tensorDatum {μ : E3 → ℝ} (hμ : ContDiff ℝ (⊤ : ℕ∞) μ) {n : ℕ} {φ : ℝ → ℝ}
+    (hφ : ContDiff ℝ n φ) {f : Fin 3 → Fin 3 → E3 → ℝ} (hf : ∀ i j, ContDiff ℝ n (f i j)) :
+    ContDiff ℝ n (tensorDatum μ φ f) := by
+  have hc : ∀ i : Fin 3, ContDiff ℝ n fun p : P3 => p.2 i := fun i =>
     (EuclideanSpace.proj (𝕜 := ℝ) i).contDiff.comp contDiff_snd
   exact (hφ.comp (contDiff_conformalEnergy (hμ.of_le (by simp)))).mul
     (ContDiff.sum fun i _ => ContDiff.sum fun j _ =>
@@ -109,8 +113,26 @@ theorem fibreDegreeLE_two_tensorDatum {μ : E3 → ℝ} {φ : ℝ → ℝ} {f : 
     refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
     ring
 
+/-- The transport solution is `Cⁿ` for `Cⁿ` data. -/
+lemma contDiff_transportSolution {μ : E3 → ℝ} (hμ : ContDiff ℝ (⊤ : ℕ∞) μ) {R : ℝ}
+    (hR : 0 < R) (T : ℝ) (n : ℕ) {F : P3 → ℝ} (hF : ContDiff ℝ n F) :
+    ContDiff ℝ n (transportSolution hμ hR T F) :=
+  (((spaceBump hR).contDiff (n := n)).comp contDiff_fst).mul
+    ((CurvedPestovFlowSolution3D.contDiff_flowIntegral hμ hR n T hF).comp
+      (CurvedPestovFlowSolution3D.contDiff_sphereLift (hμ.of_le (by exact_mod_cast le_top))))
+
+/-- The transport solution vanishes near `ξ = 0` (the energy band is away from `0`). -/
+lemma transportSolution_eq_zero_of_norm_lt {μ : E3 → ℝ} (hμ : ContDiff ℝ (⊤ : ℕ∞) μ) {R : ℝ}
+    (hR : 0 < R) (T : ℝ) {F : P3 → ℝ} {a b : ℝ} (ha : 3 / 4 ≤ a)
+    (hfE : ∀ p, F p ≠ 0 → conformalEnergy μ p ∈ Icc a b) (x ξ : E3) (hξ : ‖ξ‖ < 1 / 2) :
+    transportSolution hμ hR T F (x, ξ) = 0 := by
+  have hE : conformalEnergy μ (sphereLift μ (x, ξ)) ∉ Icc a b := by
+    rw [CurvedPestovFlowSolution3D.conformalEnergy_sphereLift]
+    intro h; nlinarith [h.1, norm_nonneg ξ]
+  simp [transportSolution, CurvedPestovFlowSolution3D.flowIntegral_eq_zero_of_energy hμ hR T hfE hE]
+
 /-- **Piece W, conditional on the mode hypotheses.** For `g = e^{2μ}δ` with `K ≤ 0`, a convex
-foliation `Ω = {h < 0}`, `Ω ⊆ closedBall 0 R`, non-trapping by time `T`, a `C²` tensor `f`
+foliation `Ω = {h < 0}`, `Ω ⊆ closedBall 0 R`, non-trapping by time `T`, a `C³` tensor `f`
 supported in `Ω`, an energy cut-off `φ` on `[a, b] ⊆ [3/4, 5/4]`, vanishing ray transform of the
 datum, and the six named mode hypotheses for some `proj`: the transport solution `u` is
 Pestov-admissible, solves `X u = −f`, and has fibre degree `≤ 1` over `Ω`. -/
@@ -122,9 +144,9 @@ theorem degree_le_one_of_xray_tensor {μ : E3 → ℝ} (hμ : ContDiff ℝ (⊤ 
     (proj : ℕ → (P3 → ℝ) → P3 → ℝ) (hDeg : ModeDegree proj Ω) (hSplit : ModeSplitX μ proj Ω)
     (hReg : ModeRegular μ proj Ω) (hDecay : ModeDecay μ proj Ω) (hEst : ModeEstimate μ proj Ω)
     (hInj : ModeInjective μ proj Ω)
-    {φ : ℝ → ℝ} (hφ : ContDiff ℝ 2 φ) {a b : ℝ} (ha : 3 / 4 ≤ a) (hb : b ≤ 5 / 4)
+    {φ : ℝ → ℝ} (hφ : ContDiff ℝ 3 φ) {a b : ℝ} (ha : 3 / 4 ≤ a) (hb : b ≤ 5 / 4)
     (hφE : ∀ t, φ t ≠ 0 → t ∈ Icc a b)
-    {f : Fin 3 → Fin 3 → E3 → ℝ} (hf : ∀ i j, ContDiff ℝ 2 (f i j))
+    {f : Fin 3 → Fin 3 → E3 → ℝ} (hf : ∀ i j, ContDiff ℝ 3 (f i j))
     (hfΩ : ∀ i j x, f i j x ≠ 0 → x ∈ Ω)
     (hI : XRayVanishes hμ hR Ω T (tensorDatum μ φ f)) :
     let u := transportSolution hμ hR T (tensorDatum μ φ f)
@@ -138,12 +160,16 @@ theorem degree_le_one_of_xray_tensor {μ : E3 → ℝ} (hμ : ContDiff ℝ (⊤ 
     obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (right_ne_zero_of_mul hp)
     obtain ⟨j, -, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero hi
     exact hfΩ i j p.1 (left_ne_zero_of_mul (left_ne_zero_of_mul hj))
-  obtain ⟨hu, hc, hb0, hX⟩ := exists_transport_solution_of_convexFoliation hμ hR hh hfol hΩ hΩR
-    hT hNT (contDiff_tensorDatum hμ hφ hf) hI ha hb hfE hfΩ'
+  have hF3 : ContDiff ℝ 3 (tensorDatum μ φ f) := contDiff_tensorDatum hμ hφ hf
+  obtain ⟨-, hc, hb0, hX⟩ := exists_transport_solution_of_convexFoliation hμ hR hh hfol hΩ hΩR
+    hT hNT (hF3.of_le (by norm_num)) hI ha hb hfE hfΩ'
+  have hu : ContDiff ℝ 3 u := contDiff_transportSolution hμ hR T 3 hF3
   have hΩo : IsOpen Ω := hΩ ▸ isOpen_lt hh.continuous continuous_const
-  refine ⟨⟨hu, hc, hb0⟩, hX, ?_⟩
+  have hann : ∃ a > 0, ∀ x ξ, ‖ξ‖ < a → u (x, ξ) = 0 :=
+    ⟨1 / 2, by norm_num, transportSolution_eq_zero_of_norm_lt hμ hR T ha hfE⟩
+  refine ⟨⟨hu, hc, hb0, hann⟩, hX, ?_⟩
   exact degree_le_one_of_geoX_degree_two (hμ.of_le (by simp)) hK hΩo proj hDeg hSplit hReg
-    hDecay hEst hInj hu hc hb0 (fibreDegreeLE_two_tensorDatum hX)
+    hDecay hEst hInj hu hc hb0 hann (fibreDegreeLE_two_tensorDatum hX)
 
 /-- **Piece W on the curved `K ≤ 0` witness** `e^{2εx₀}δ` (`0 ≤ ε`, `ε (R + 1) ≤ 1/6`),
 `Ω = ball 0 ρ ⊆ closedBall 0 R`, `T = 20ρ`: every geometric hypothesis is proved, and only the
@@ -154,9 +180,9 @@ theorem degree_le_one_of_xray_tensor_tilt {R : ℝ} (hR : 0 < R) {ε : ℝ} (hε
     (hSplit : ModeSplitX (tilt ε) proj (ball 0 ρ)) (hReg : ModeRegular (tilt ε) proj (ball 0 ρ))
     (hDecay : ModeDecay (tilt ε) proj (ball 0 ρ)) (hEst : ModeEstimate (tilt ε) proj (ball 0 ρ))
     (hInj : ModeInjective (tilt ε) proj (ball 0 ρ))
-    {φ : ℝ → ℝ} (hφ : ContDiff ℝ 2 φ) {a b : ℝ} (ha : 3 / 4 ≤ a) (hb : b ≤ 5 / 4)
+    {φ : ℝ → ℝ} (hφ : ContDiff ℝ 3 φ) {a b : ℝ} (ha : 3 / 4 ≤ a) (hb : b ≤ 5 / 4)
     (hφE : ∀ t, φ t ≠ 0 → t ∈ Icc a b)
-    {f : Fin 3 → Fin 3 → E3 → ℝ} (hf : ∀ i j, ContDiff ℝ 2 (f i j))
+    {f : Fin 3 → Fin 3 → E3 → ℝ} (hf : ∀ i j, ContDiff ℝ 3 (f i j))
     (hfΩ : ∀ i j x, f i j x ≠ 0 → x ∈ ball (0 : E3) ρ)
     (hI : XRayVanishes (contDiff_tilt ε) hR (ball (0 : E3) ρ) (20 * ρ) (tensorDatum (tilt ε) φ f)) :
     let u := transportSolution (contDiff_tilt ε) hR (20 * ρ) (tensorDatum (tilt ε) φ f)
