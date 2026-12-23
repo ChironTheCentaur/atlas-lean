@@ -342,3 +342,35 @@ info: 'MathlibExt.Analysis.Scattering.HabermanCGOSpaces3D.exists_habCGO_fixed_do
 -/
 #guard_msgs in
 #print axioms exists_habCGO_fixed_dot
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanCGOSpaces3D.habEmbedDotL_apply' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habEmbedDotL_apply
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanCGOSpaces3D.denseRange_habEmbedDotL' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms denseRange_habEmbedDotL
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanCGOSpaces3D.exists_habDual_ext' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_habDual_ext
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanCGOSpaces3D.exists_habSesq_ext' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_habSesq_ext

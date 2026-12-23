@@ -425,7 +425,8 @@ theorem inner_toLp_habDeltaZeta (τ : ℝ) (F : HabFrame) (u w : 𝓢(R3, ℂ)) 
       (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)]
     refine integral_congr_ae (Filter.Eventually.of_forall fun ξ => ?_)
     simp only [fourier_habDeltaZeta, RCLike.inner_apply]
-    rw [ENNReal.toReal_ofReal (show 0 ≤ habWDot τ F ξ from norm_nonneg _), Complex.real_smul, map_mul,
+    rw [ENNReal.toReal_ofReal (show 0 ≤ habWDot τ F ξ from norm_nonneg _), Complex.real_smul,
+      map_mul,
       map_mul, ← habWDot_mul_conj_habPhase]
     ring
   · filter_upwards [coeFn_habPhaseMul (μ := habMuDot τ F) (measurable_habPhase τ F)
@@ -453,7 +454,8 @@ theorem habDeltaInv_habDeltaZeta (τ : ℝ) (F : HabFrame) (u : 𝓢(R3, ℂ))
       inner_toLp_habDeltaZeta]
     rfl
   refine ext_inner_right ℂ fun v => ?_
-  rw [inner_habDeltaInv, hℓ', InnerProductSpace.toDual_apply_apply, LinearIsometryEquiv.inner_map_map]
+  rw [inner_habDeltaInv, hℓ', InnerProductSpace.toDual_apply_apply,
+    LinearIsometryEquiv.inner_map_map]
 
 end Phase
 
@@ -602,5 +604,68 @@ theorem exists_habCGO_fixed_dot (τ : ℝ) (F : HabFrame)
   exists_habCGO_fixed (habPhaseDot τ F) hB ℓ
 
 end CGODot
+
+/-! ## Section 6: from Schwartz-level bounds to the completion -/
+
+section Extension
+
+/-- `u ↦ 𝓕 u ∈ Ẋ^{1/2}_ζ` as a `ℂ`-linear map. -/
+def habEmbedDotL (τ : ℝ) (F : HabFrame) : 𝓢(R3, ℂ) →ₗ[ℂ] HabXDotSp τ F :=
+  ((SchwartzMap.toLpCLM ℂ ℂ 2 (habMuDot τ F)).comp
+    (SchwartzMap.fourierTransformCLM ℂ)).toLinearMap
+
+theorem habEmbedDotL_apply (τ : ℝ) (F : HabFrame) (u : 𝓢(R3, ℂ)) :
+    habEmbedDotL τ F u = habEmbedDot τ F u := rfl
+
+theorem denseRange_habEmbedDotL (τ : ℝ) (F : HabFrame) : DenseRange (habEmbedDotL τ F) := by
+  have : (habEmbedDotL τ F : 𝓢(R3, ℂ) → HabXDotSp τ F) = habEmbedDot τ F := funext fun _ => rfl
+  rw [this]; exact denseRange_habEmbedDot τ F
+
+/-- **Functionals.** A linear functional on Schwartz functions bounded by `c ‖u‖_{Ẋ^{1/2}_ζ}`
+extends to `ℓ ∈ (Ẋ^{1/2}_ζ)*` with `‖ℓ‖ ≤ c` (an element of `Ẋ^{-1/2}_ζ`). -/
+theorem exists_habDual_ext (τ : ℝ) (F : HabFrame) (l : 𝓢(R3, ℂ) →ₗ[ℂ] ℂ) {c : ℝ}
+    (hc : 0 ≤ c) (hl : ∀ u, ‖l u‖ ≤ c * ‖habEmbedDot τ F u‖) :
+    ∃ ℓ : StrongDual ℂ (HabXDotSp τ F), ‖ℓ‖ ≤ c ∧ ∀ u, ℓ (habEmbedDot τ F u) = l u := by
+  refine ⟨l.extendOfNorm (habEmbedDotL τ F),
+    LinearMap.opNorm_extendOfNorm_le (denseRange_habEmbedDotL τ F) hc hl, fun u => ?_⟩
+  exact LinearMap.extendOfNorm_eq (denseRange_habEmbedDotL τ F) ⟨c, hl⟩ u
+
+/-- **Sesquilinear forms.** A form on Schwartz functions, conjugate-linear in the first slot and
+linear in the second, bounded by `c ‖u‖_{Ẋ^{1/2}_ζ} ‖w‖_{Ẋ^{1/2}_ζ}`, extends to a bounded form
+`B` on `Ẋ^{1/2}_ζ` with `‖B‖ ≤ c`; this is how the multiplier `m_q` reaches the completion. -/
+theorem exists_habSesq_ext (τ : ℝ) (F : HabFrame) (b : 𝓢(R3, ℂ) →ₗ⋆[ℂ] 𝓢(R3, ℂ) →ₗ[ℂ] ℂ)
+    {c : ℝ} (hc : 0 ≤ c)
+    (hb : ∀ u w, ‖b u w‖ ≤ c * ‖habEmbedDot τ F u‖ * ‖habEmbedDot τ F w‖) :
+    ∃ B : HabXDotSp τ F →L⋆[ℂ] HabXDotSp τ F →L[ℂ] ℂ, ‖B‖ ≤ c ∧
+      ∀ u w, B (habEmbedDot τ F u) (habEmbedDot τ F w) = b u w := by
+  set ι := habEmbedDotL τ F
+  have hd := denseRange_habEmbedDotL τ F
+  have hbu : ∀ u w, ‖b u w‖ ≤ (c * ‖ι u‖) * ‖ι w‖ := fun u w => hb u w
+  -- extend in the second slot
+  let ext1 : 𝓢(R3, ℂ) → StrongDual ℂ (HabXDotSp τ F) := fun u => (b u).extendOfNorm ι
+  have ext1_eq : ∀ u w, ext1 u (ι w) = b u w := fun u w =>
+    LinearMap.extendOfNorm_eq hd ⟨_, hbu u⟩ w
+  have ext1_norm : ∀ u, ‖ext1 u‖ ≤ c * ‖ι u‖ := fun u =>
+    LinearMap.opNorm_extendOfNorm_le hd (by positivity) (hbu u)
+  have ext1_ext : ∀ u (g : StrongDual ℂ (HabXDotSp τ F)), (∀ w, g (ι w) = b u w) →
+      ext1 u = g := by
+    intro u g hg
+    refine DFunLike.coe_injective (hd.equalizer (ext1 u).continuous g.continuous
+      (funext fun w => ?_))
+    exact (ext1_eq u w).trans (hg w).symm
+  let e1 : 𝓢(R3, ℂ) →ₗ⋆[ℂ] StrongDual ℂ (HabXDotSp τ F) :=
+    { toFun := ext1
+      map_add' := fun u v => (ext1_ext (u + v) _ fun w => by
+        rw [add_apply, ext1_eq, ext1_eq, map_add, LinearMap.add_apply])
+      map_smul' := fun a u => (ext1_ext (a • u) _ fun w => by
+        rw [smul_apply, ext1_eq, LinearMap.map_smulₛₗ, LinearMap.smul_apply]) }
+  have e1_norm : ∀ u, ‖e1 u‖ ≤ c * ‖ι u‖ := ext1_norm
+  refine ⟨e1.extendOfNorm ι, LinearMap.opNorm_extendOfNorm_le hd hc e1_norm, fun u w => ?_⟩
+  have h1 := LinearMap.extendOfNorm_eq (f := e1) hd ⟨c, e1_norm⟩ u
+  change (e1.extendOfNorm ι) (ι u) (ι w) = b u w
+  rw [h1]
+  exact ext1_eq u w
+
+end Extension
 
 end MathlibExt.Analysis.Scattering.HabermanCGOSpaces3D
