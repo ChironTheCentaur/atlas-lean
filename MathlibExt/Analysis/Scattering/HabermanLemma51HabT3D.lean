@@ -806,15 +806,13 @@ theorem habWt_eq (β : ℝ) (k k' m : ℕ) (q : ℝ × Rot) :
   · simp only [habWt, habBlockWt, indicator_of_mem h, Pi.one_apply, mul_one]
   · simp [habWt, indicator_of_notMem h]
 
-/-- **Haberman's (23) for the operators of Lemma 4.2, summed over all dyadic blocks.** For
-`f ∈ L³` and `β > 0`:
-`∑_k ∑_{k'} ∑_m (k+1)⁻¹ 2^{-k} c(k',m)³ 1_{m ≤ N k} ∫_{2^k}^{2^{k+1}} ∫ρ ‖habT τ (U F) k' m j f‖₃³
-  ≤ C_β ‖f‖₃³`. -/
-theorem habLemma51_sum {β : ℝ} (hβ : 0 < β) (F : HabFrame) (j : Fin 3) {f : R3 → ℂ}
+/-- **Haberman's (23), convolution form** (the a.e.-equal `habConv` version of `habT`, measurable
+in all parameters). -/
+theorem habLemma51_sumH {β : ℝ} (hβ : 0 < β) (F : HabFrame) (j : Fin 3) {f : R3 → ℂ}
     (hf : Measurable f) (hf3 : ∫⁻ x, ‖f x‖ₑ ^ 3 ≠ ⊤) :
     ∑' k : ℕ, ∑' k' : ℕ, ∑' m : ℕ, habBlockWt β k k' m *
       ∫⁻ τ in Icc ((2 : ℝ) ^ k) (2 * 2 ^ k), ∫⁻ U,
-        ∫⁻ x, ‖habT τ (F.map (rotU U)) k' m j f x‖ₑ ^ 3 ∂volume ∂rotRho ≤
+        ∫⁻ x, ‖habConv (habKFam F j ((k, k', m), (τ, U))) f x‖ₑ ^ 3 ∂volume ∂rotRho ≤
       habSumConst β * ∫⁻ x, ‖f x‖ₑ ^ 3 := by
   have hfr : ∫⁻ x, ‖f x‖ₑ ^ (3 : ℝ) ≠ ⊤ := by
     have e : ∀ x, ‖f x‖ₑ ^ (3 : ℝ) = ‖f x‖ₑ ^ (3 : ℕ) := fun x => by
@@ -825,7 +823,7 @@ theorem habLemma51_sum {β : ℝ} (hβ : 0 < β) (F : HabFrame) (j : Fin 3) {f :
     rw [eLpNorm_three_eq hf.aestronglyMeasurable]
     exact ENNReal.rpow_lt_top_of_nonneg (by norm_num) hf3
   set K := habKFam F j
-  set H : HabIdx → ℝ≥0∞ := fun i => ∫⁻ x, ‖habConv (K i) f x‖ₑ ^ 3 ∂volume
+  set H : HabIdx → ℝ≥0∞ := fun i => ∫⁻ x, ‖habConv (K i) f x‖ₑ ^ 3 ∂volume with hHdef
   have hH : Measurable H :=
     ((stronglyMeasurable_habConv_param (measurable_habKFam F j) hf).measurable.eNorm.pow_const
       3).lintegral_prod_right'
@@ -871,18 +869,219 @@ theorem habLemma51_sum {β : ℝ} (hβ : 0 < β) (F : HabFrame) (j : Fin 3) {f :
     simp_rw [e]
     rw [lintegral_indicator measurableSet_Icc,
       lintegral_const_mul _ (hm.lintegral_prod_right' (ν := rotRho))]
-  have hblk : ∀ k k' m : ℕ, ∫⁻ τ in Icc ((2 : ℝ) ^ k) (2 * 2 ^ k), ∫⁻ U,
-      ∫⁻ x, ‖habT τ (F.map (rotU U)) k' m j f x‖ₑ ^ 3 ∂volume ∂rotRho =
-      ∫⁻ τ in Icc ((2 : ℝ) ^ k) (2 * 2 ^ k), ∫⁻ U, H ((k, k', m), (τ, U)) ∂rotRho := by
-    intro k k' m
-    refine setLIntegral_congr_fun measurableSet_Icc fun τ hτ => lintegral_congr fun U => ?_
-    have hτ1 : 1 ≤ τ := le_trans (one_le_pow₀ (by norm_num)) hτ.1
-    have hτ0 : 0 < τ := by linarith
-    simp only [H, K, habKFam, max_eq_left hτ1]
-    exact lintegral_congr_ae ((habT_ae_eq_habConv hτ0 (F.map (rotU U)) k' m j hf (by norm_num)
-      hfr).mono fun x hx => by simp only; rw [hx])
-  simp_rw [hblk, ← hL]
+  rw [← hL]
   calc ∫⁻ i, H i ∂habRho23 β ≤ _ := key
     _ = habSumConst β * ∫⁻ x, ‖f x‖ₑ ^ 3 := by rw [habSumConst]
+
+/-- **Haberman's (23) for the operators of Lemma 4.2, summed over all dyadic blocks.** For
+`f ∈ L³` and `β > 0`:
+`∑_k ∑_{k'} ∑_m (k+1)⁻¹ 2^{-k} c(k',m)³ 1_{m ≤ N k} ∫_{2^k}^{2^{k+1}} ∫ρ ‖habT τ (U F) k' m j f‖₃³
+  ≤ C_β ‖f‖₃³`. -/
+theorem habLemma51_sum {β : ℝ} (hβ : 0 < β) (F : HabFrame) (j : Fin 3) {f : R3 → ℂ}
+    (hf : Measurable f) (hf3 : ∫⁻ x, ‖f x‖ₑ ^ 3 ≠ ⊤) :
+    ∑' k : ℕ, ∑' k' : ℕ, ∑' m : ℕ, habBlockWt β k k' m *
+      ∫⁻ τ in Icc ((2 : ℝ) ^ k) (2 * 2 ^ k), ∫⁻ U,
+        ∫⁻ x, ‖habT τ (F.map (rotU U)) k' m j f x‖ₑ ^ 3 ∂volume ∂rotRho ≤
+      habSumConst β * ∫⁻ x, ‖f x‖ₑ ^ 3 := by
+  have hfr : ∫⁻ x, ‖f x‖ₑ ^ (3 : ℝ) ≠ ⊤ := by
+    have e : ∀ x, ‖f x‖ₑ ^ (3 : ℝ) = ‖f x‖ₑ ^ (3 : ℕ) := fun x => by
+      exact_mod_cast ENNReal.rpow_natCast _ 3
+    simp_rw [e]; exact hf3
+  refine le_trans (le_of_eq ?_) (habLemma51_sumH hβ F j hf hf3)
+  congr 1; funext k; congr 1; funext k'; congr 1; funext m; congr 1
+  refine setLIntegral_congr_fun measurableSet_Icc fun τ hτ => lintegral_congr fun U => ?_
+  have hτ1 : 1 ≤ τ := le_trans (one_le_pow₀ (by norm_num)) hτ.1
+  have hτ0 : 0 < τ := by linarith
+  simp only [habKFam, max_eq_left hτ1]
+  exact lintegral_congr_ae ((habT_ae_eq_habConv hτ0 (F.map (rotU U)) k' m j hf (by norm_num)
+    hfr).mono fun x hx => by simp only; rw [hx])
+
+/-! ### The rotation-dependent part `A` of (22) and its (23) -/
+
+/-- **Lemma 4.2's weight** `(λ/τ)^β max(1, (λ/ν)^{1/3})` in `τ`-free form (`habW_eq`). -/
+def habW (β : ℝ) (k m : ℕ) : ℝ :=
+  ((1 / 2 : ℝ) ^ k) ^ β * max 1 ((8 * 2 ^ m / 2 ^ k) ^ (1 / 3 : ℝ))
+
+theorem habW_nonneg (β : ℝ) (k m : ℕ) : 0 ≤ habW β k m := by
+  unfold habW; positivity
+
+theorem habW_eq {τ : ℝ} (hτ : 0 < τ) (β : ℝ) (k m : ℕ) :
+    habW β k m = (habLam τ k / τ) ^ β * max 1 ((habLam τ k / habLev τ m) ^ (1 / 3 : ℝ)) := by
+  have e1 : habLam τ k / τ = (1 / 2 : ℝ) ^ k := by
+    unfold habLam; rw [one_div_pow]; field_simp
+  have e2 : habLam τ k / habLev τ m = 8 * 2 ^ m / 2 ^ k := by
+    unfold habLam habLev; field_simp
+  rw [habW, e1, e2]
+
+theorem habW_rpow_three (β : ℝ) (k m : ℕ) : habW β k m ^ (3 : ℝ) = habW3 β k m := by
+  have hx : (0 : ℝ) ≤ 8 * 2 ^ m / 2 ^ k := by positivity
+  have hy : ((8 * 2 ^ m / 2 ^ k : ℝ) ^ (1 / 3 : ℝ)) ^ (3 : ℝ) = 8 * 2 ^ m / 2 ^ k := by
+    rw [← Real.rpow_mul hx]; norm_num
+  have hmax : (max 1 ((8 * 2 ^ m / 2 ^ k : ℝ) ^ (1 / 3 : ℝ))) ^ (3 : ℝ) =
+      max 1 (8 * 2 ^ m / 2 ^ k) := by
+    rcases le_total 1 ((8 * 2 ^ m / 2 ^ k : ℝ) ^ (1 / 3 : ℝ)) with h | h
+    · rw [max_eq_right h, hy, max_eq_right]
+      rw [← hy]; exact Real.one_le_rpow h (by norm_num)
+    · rw [max_eq_left h, Real.one_rpow, max_eq_left]
+      rw [← hy]
+      exact Real.rpow_le_one (by positivity) h (by norm_num)
+  rw [habW, Real.mul_rpow (by positivity) (by positivity), hmax, ← Real.rpow_mul (by positivity),
+    habW3, mul_comm β 3]
+
+/-- **The rotation-dependent part `A_k(τ, U)` of Haberman's (22)**: the supremum, over the
+Littlewood–Paley scales `k'`, the line scales `m ≤ N k` of block `k` and the coordinates `j`, of
+Lemma 4.2's weighted `‖habT τ (U F) k' m j a_j‖₃` (`max τ 1 = τ` on the blocks). -/
+def habA (β : ℝ) (F : HabFrame) (a : R3 → R3) (k : ℕ) (τ : ℝ) (U : Rot) : ℝ≥0∞ :=
+  ⨆ (k' : ℕ) (m : ℕ) (j : Fin 3),
+    (if m ≤ habWin k then ENNReal.ofReal (habW β k' m) else 0) *
+      eLpNorm (habT (max τ 1) (F.map (rotU U)) k' m j (fun x => ((a x j : ℝ) : ℂ))) 3 volume
+
+theorem lintegral_coord_le {a : R3 → R3} (j : Fin 3) :
+    ∫⁻ x, ‖((a x j : ℝ) : ℂ)‖ₑ ^ 3 ≤ ∫⁻ x, ‖a x‖ₑ ^ 3 := by
+  refine lintegral_mono fun x => pow_le_pow_left₀ bot_le ?_ 3
+  rw [← ofReal_norm, ← ofReal_norm, Complex.norm_real]
+  exact ENNReal.ofReal_le_ofReal (PiLp.norm_apply_le (a x) j)
+
+theorem lintegral_norm_three_ne_top {a : R3 → R3} (ha : Measurable a) (ha3 : eLpNorm a 3 volume ≠ ⊤) :
+    ∫⁻ x, ‖a x‖ₑ ^ 3 ≠ ⊤ := by
+  have h := ha3
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num)] at h
+  rotate_left
+  · exact ha.aestronglyMeasurable
+  have e : ∀ x, ‖a x‖ₑ ^ (ENNReal.toReal 3) = ‖a x‖ₑ ^ (3 : ℕ) := fun x => by
+    rw [show ENNReal.toReal 3 = ((3 : ℕ) : ℝ) by norm_num, ENNReal.rpow_natCast]
+  simp_rw [e] at h
+  intro h'
+  rw [h', ENNReal.top_rpow_of_pos (by norm_num)] at h
+  exact h rfl
+
+/-- **Haberman's (23) for `A`**: `∑_k (k+1)⁻¹ 2^{-k} ∫_{2^k}^{2^{k+1}} ∫ρ A_k(τ,U)³ ≤ 3 C_β ‖a‖₃³`.
+This is the last clause of `HabThm53T` with `p = 3`. -/
+theorem habA_23 {β : ℝ} (hβ : 0 < β) (F : HabFrame) {a : R3 → R3} (ha : Measurable a)
+    (ha3 : eLpNorm a 3 volume ≠ ⊤) :
+    ∑' k : ℕ, ((k : ℝ≥0∞) + 1)⁻¹ * ((ENNReal.ofReal (2 ^ k))⁻¹ *
+      ∫⁻ τ in Icc ((2 : ℝ) ^ k) (2 * 2 ^ k), ∫⁻ U, habA β F a k τ U ^ (3 : ℝ) ∂rotRho) ≤
+      3 * habSumConst β * ∫⁻ x, ‖a x‖ₑ ^ 3 := by
+  set f : Fin 3 → R3 → ℂ := fun j x => ((a x j : ℝ) : ℂ)
+  have hfm : ∀ j, Measurable (f j) := fun j =>
+    Complex.measurable_ofReal.comp ((EuclideanSpace.proj j).continuous.measurable.comp ha)
+  have hA3 := lintegral_norm_three_ne_top ha ha3
+  have hf3 : ∀ j, ∫⁻ x, ‖f j x‖ₑ ^ 3 ≠ ⊤ := fun j =>
+    ne_top_of_le_ne_top hA3 (lintegral_coord_le j)
+  have hfr : ∀ j, ∫⁻ x, ‖f j x‖ₑ ^ (3 : ℝ) ≠ ⊤ := fun j => by
+    have e : ∀ x, ‖f j x‖ₑ ^ (3 : ℝ) = ‖f j x‖ₑ ^ (3 : ℕ) := fun x => by
+      exact_mod_cast ENNReal.rpow_natCast _ 3
+    simp_rw [e]; exact hf3 j
+  set H : Fin 3 → HabIdx → ℝ≥0∞ := fun j i => ∫⁻ x, ‖habConv (habKFam F j i) (f j) x‖ₑ ^ 3
+  have hH : ∀ j, Measurable (H j) := fun j =>
+    ((stronglyMeasurable_habConv_param (measurable_habKFam F j) (hfm j)).measurable.eNorm.pow_const
+      3).lintegral_prod_right'
+  set w3 : ℕ → ℕ → ℕ → ℝ≥0∞ := fun k k' m =>
+    if m ≤ habWin k then ENNReal.ofReal (habW3 β k' m) else 0
+  -- pointwise: `A³ ≤ ∑_j ∑_{k'} ∑_m w³ H`
+  have hpt : ∀ k (τ : ℝ) (U : Rot), habA β F a k τ U ^ (3 : ℝ) ≤
+      ∑ j, ∑' k', ∑' m, w3 k k' m * H j ((k, k', m), (τ, U)) := by
+    intro k τ U
+    set S := ∑ j, ∑' k', ∑' m, w3 k k' m * H j ((k, k', m), (τ, U))
+    have hterm : ∀ k' m j, ((if m ≤ habWin k then ENNReal.ofReal (habW β k' m) else 0) *
+        eLpNorm (habT (max τ 1) (F.map (rotU U)) k' m j (f j)) 3 volume) ^ (3 : ℝ) =
+        w3 k k' m * H j ((k, k', m), (τ, U)) := by
+      intro k' m j
+      have hτ0 : 0 < max τ 1 := lt_of_lt_of_le one_pos (le_max_right _ _)
+      have hm : AEStronglyMeasurable (habT (max τ 1) (F.map (rotU U)) k' m j (f j)) volume :=
+        aestronglyMeasurable_habTrans (integrable_habOpKer (integrable_habDKer
+          (habLam_pos hτ0 k') j) habH.integrable).1 (measurable_habOpShift _) (hfm j)
+      have he : eLpNorm (habT (max τ 1) (F.map (rotU U)) k' m j (f j)) 3 volume ^ (3 : ℝ) =
+          H j ((k, k', m), (τ, U)) := by
+        rw [eLpNorm_three_eq hm, ← ENNReal.rpow_mul]; norm_num
+        exact lintegral_congr_ae ((habT_ae_eq_habConv hτ0 (F.map (rotU U)) k' m j (hfm j)
+          (by norm_num) (hfr j)).mono fun x hx => by simp only; rw [hx]; rfl)
+      rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), he]
+      simp only [w3]
+      split_ifs
+      · rw [ENNReal.ofReal_rpow_of_nonneg (habW_nonneg β k' m) (by norm_num), habW_rpow_three]
+      · simp
+    have hle : habA β F a k τ U ≤ S ^ (1 / 3 : ℝ) := by
+      refine iSup_le fun k' => iSup_le fun m => iSup_le fun j => ?_
+      have h3 : ((if m ≤ habWin k then ENNReal.ofReal (habW β k' m) else 0) *
+          eLpNorm (habT (max τ 1) (F.map (rotU U)) k' m j (f j)) 3 volume) ^ (3 : ℝ) ≤ S := by
+        rw [hterm]
+        calc w3 k k' m * H j ((k, k', m), (τ, U))
+            ≤ ∑' m, w3 k k' m * H j ((k, k', m), (τ, U)) :=
+              le_tsum (fun m => w3 k k' m * H j ((k, k', m), (τ, U))) m
+          _ ≤ ∑' k', ∑' m, w3 k k' m * H j ((k, k', m), (τ, U)) :=
+              le_tsum (fun k' => ∑' m, w3 k k' m * H j ((k, k', m), (τ, U))) k'
+          _ ≤ S := Finset.single_le_sum (f := fun j => ∑' k', ∑' m,
+              w3 k k' m * H j ((k, k', m), (τ, U))) (fun _ _ => bot_le) (Finset.mem_univ j)
+      calc _ = (((if m ≤ habWin k then ENNReal.ofReal (habW β k' m) else 0) *
+            eLpNorm (habT (max τ 1) (F.map (rotU U)) k' m j (f j)) 3 volume) ^ (3 : ℝ)) ^
+              (1 / 3 : ℝ) := by rw [← ENNReal.rpow_mul]; norm_num; rfl
+        _ ≤ S ^ (1 / 3 : ℝ) := ENNReal.rpow_le_rpow h3 (by norm_num)
+    calc habA β F a k τ U ^ (3 : ℝ) ≤ (S ^ (1 / 3 : ℝ)) ^ (3 : ℝ) :=
+          ENNReal.rpow_le_rpow hle (by norm_num)
+      _ = S := by rw [← ENNReal.rpow_mul]; norm_num
+  -- integrate the pointwise bound
+  have hHm : ∀ j k k' m, Measurable (fun q : ℝ × Rot => H j ((k, k', m), q)) := fun j k k' m =>
+    (hH j).comp (measurable_const.prodMk measurable_id)
+  have hU : ∀ j k k' m (τ : ℝ), Measurable (fun U : Rot => H j ((k, k', m), (τ, U))) :=
+    fun j k k' m τ => (hHm j k k' m).comp (measurable_const.prodMk measurable_id)
+  set G : Fin 3 → ℕ → ℕ → ℕ → ℝ → ℝ≥0∞ := fun j k k' m τ =>
+    ∫⁻ U, H j ((k, k', m), (τ, U)) ∂rotRho
+  have hG : ∀ j k k' m, Measurable (G j k k' m) := fun j k k' m =>
+    (hHm j k k' m).lintegral_prod_right'
+  have eU : ∀ k (τ : ℝ), ∫⁻ U, ∑ j, ∑' k', ∑' m, w3 k k' m * H j ((k, k', m), (τ, U))
+      ∂rotRho = ∑ j, ∑' k', ∑' m, w3 k k' m * G j k k' m τ := by
+    intro k τ
+    rw [lintegral_finsetSum _ (fun j _ => Measurable.tsum fun k' =>
+      Measurable.tsum fun m => (hU j k k' m τ).const_mul _)]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [lintegral_tsum fun k' => (Measurable.tsum fun m =>
+      (hU j k k' m τ).const_mul _).aemeasurable]
+    congr 1; funext k'
+    rw [lintegral_tsum fun m => ((hU j k k' m τ).const_mul _).aemeasurable]
+    congr 1; funext m
+    exact lintegral_const_mul _ (hU j k k' m τ)
+  have eT : ∀ k, ∫⁻ τ in Icc ((2 : ℝ) ^ k) (2 * 2 ^ k),
+      ∑ j, ∑' k', ∑' m, w3 k k' m * G j k k' m τ =
+      ∑ j, ∑' k', ∑' m, w3 k k' m * ∫⁻ τ in Icc ((2 : ℝ) ^ k) (2 * 2 ^ k), G j k k' m τ := by
+    intro k
+    rw [lintegral_finsetSum _ (fun j _ => Measurable.tsum fun k' =>
+      Measurable.tsum fun m => (hG j k k' m).const_mul _)]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [lintegral_tsum fun k' => (Measurable.tsum fun m =>
+      (hG j k k' m).const_mul _).aemeasurable]
+    congr 1; funext k'
+    rw [lintegral_tsum fun m => ((hG j k k' m).const_mul _).aemeasurable]
+    congr 1; funext m
+    exact lintegral_const_mul _ (hG j k k' m)
+  calc ∑' k : ℕ, ((k : ℝ≥0∞) + 1)⁻¹ * ((ENNReal.ofReal (2 ^ k))⁻¹ *
+        ∫⁻ τ in Icc ((2 : ℝ) ^ k) (2 * 2 ^ k), ∫⁻ U, habA β F a k τ U ^ (3 : ℝ) ∂rotRho)
+      ≤ ∑' k : ℕ, ((k : ℝ≥0∞) + 1)⁻¹ * ((ENNReal.ofReal (2 ^ k))⁻¹ *
+        ∑ j, ∑' k', ∑' m, w3 k k' m *
+          ∫⁻ τ in Icc ((2 : ℝ) ^ k) (2 * 2 ^ k), G j k k' m τ) := by
+        refine tsum_le_tsum (fun k => ?_)
+        gcongr
+        rw [← eT k]
+        refine lintegral_mono fun τ => ?_
+        rw [← eU k τ]
+        exact lintegral_mono fun U => hpt k τ U
+    _ = ∑ j, ∑' k : ℕ, ∑' k', ∑' m, habBlockWt β k k' m *
+          ∫⁻ τ in Icc ((2 : ℝ) ^ k) (2 * 2 ^ k), G j k k' m τ := by
+        rw [← Summable.tsum_finsetSum (fun j _ => CompleteLattice.summable)]
+        congr 1; funext k
+        rw [Finset.mul_sum, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [← ENNReal.tsum_mul_left, ← ENNReal.tsum_mul_left]
+        congr 1; funext k'
+        rw [← ENNReal.tsum_mul_left, ← ENNReal.tsum_mul_left]
+        congr 1; funext m
+        simp only [habBlockWt, w3, mul_assoc]
+    _ ≤ ∑ j : Fin 3, habSumConst β * ∫⁻ x, ‖a x‖ₑ ^ 3 := by
+        refine Finset.sum_le_sum fun j _ => ?_
+        refine le_trans (habLemma51_sumH hβ F j (hfm j) (hf3 j)) ?_
+        exact mul_le_mul' le_rfl (lintegral_coord_le j)
+    _ = 3 * habSumConst β * ∫⁻ x, ‖a x‖ₑ ^ 3 := by
+        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_assoc]
+        norm_num
 
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
