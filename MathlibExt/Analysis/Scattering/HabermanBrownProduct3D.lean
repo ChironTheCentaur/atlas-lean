@@ -30,6 +30,8 @@ the smooth approximant, and pass to the limit in `L²`.
 * `hasWeakGrad_const_add_mul`: the same for `g = c₀ + g₀`.
 * `hasWeakGrad_inv` (**P2**): `∇(g⁻¹) = -g⁻² ∇g` weakly, for `g = c₀ + g₀ ≥ c > 0`.
 * `hasWeakGrad_inv_mul`: `∇(g⁻¹ v) = g⁻¹ ∇v - v g⁻² ∇g` weakly (P1 + P2 combined).
+* `HasWeakGrad.apply_C1` (**P3a**): a weak gradient may be tested against `C¹` compactly
+  supported functions (the box tests of `H1Box3` are only `C²`, not smooth).
 -/
 
 set_option autoImplicit false
@@ -43,6 +45,7 @@ open scoped ENNReal Convolution
 
 open MathlibExt.Analysis.Scattering.HabermanTestDensity3D
 open MathlibExt.Analysis.Scattering.WeakGradZeroR3
+open Pointwise
 
 local notation "R3" => EuclideanSpace ℝ (Fin 3)
 
@@ -559,5 +562,140 @@ theorem hasWeakGrad_inv_mul {c₀ c : ℝ} {g v : R3 → ℝ} {dg dv : R3 → R3
   exact hmain
 
 end Combined
+
+/-! ## Section 5: weak gradients tested against `C¹` compactly supported functions (P3a) -/
+
+section C1Tests
+
+open ContinuousLinearMap
+
+theorem norm_molG_le {w : R3 → R3} {M : ℝ} (hM : ∀ y, ‖w y‖ ≤ M) (φ : ContDiffBump (0 : R3))
+    (x : R3) : ‖molG φ w x‖ ≤ M := by
+  rw [molG, convolution_def]
+  refine (norm_integral_le_of_norm_le ((φ.integrable_normed (μ := volume)).mul_const M)
+    (Eventually.of_forall fun t => ?_)).trans ?_
+  · simp only [lsmul_apply, norm_smul, Real.norm_eq_abs, abs_of_nonneg (φ.nonneg_normed t)]
+    exact mul_le_mul_of_nonneg_left (hM _) (φ.nonneg_normed t)
+  · rw [integral_mul_const, φ.integral_normed, one_mul]
+
+theorem abs_molT_le {w : R3 → ℝ} {M : ℝ} (hM : ∀ y, |w y| ≤ M) (φ : ContDiffBump (0 : R3))
+    (x : R3) : |molT φ w x| ≤ M := by
+  rw [← Real.norm_eq_abs, molT, convolution_def]
+  refine (norm_integral_le_of_norm_le ((φ.integrable_normed (μ := volume)).mul_const M)
+    (Eventually.of_forall fun t => ?_)).trans ?_
+  · simp only [lsmul_apply, smul_eq_mul, norm_mul, Real.norm_eq_abs,
+      abs_of_nonneg (φ.nonneg_normed t)]
+    exact mul_le_mul_of_nonneg_left (hM _) (φ.nonneg_normed t)
+  · rw [integral_mul_const, φ.integral_normed, one_mul]
+
+theorem bumpSeq_rOut_le_one (n : ℕ) : (bumpSeq n).rOut ≤ 1 := by
+  show 2 / ((n : ℝ) + 2) ≤ 1
+  rw [div_le_one (by positivity)]
+  linarith [n.cast_nonneg (α := ℝ)]
+
+theorem support_molT_subset (w : R3 → ℝ) (n : ℕ) :
+    Function.support (molT (bumpSeq n) w) ⊆ closedBall (0 : R3) 1 + tsupport w := by
+  unfold molT
+  refine (support_convolution_subset (lsmul ℝ ℝ)).trans ?_
+  rw [ContDiffBump.support_normed_eq]
+  exact Set.add_subset_add (ball_subset_closedBall.trans
+    (closedBall_subset_closedBall (bumpSeq_rOut_le_one n))) (subset_tsupport w)
+
+/-- A `C¹` compactly supported function has its gradient as weak gradient. -/
+theorem hasWeakGrad_of_C1 {φ : R3 → ℝ} (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) :
+    HasWeakGrad φ (gradient φ) := by
+  intro g hg hgc v
+  have hd : ∀ x, fderiv ℝ φ x v = inner ℝ (gradient φ x) v := fun x =>
+    InnerProductSpace.toDual_symm_apply.symm
+  have hφ1 : Continuous fun x => fderiv ℝ φ x v :=
+    (hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hg1 := continuous_fderiv_apply hg v
+  rw [integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (μ := volume)
+    ((hφ1.mul hg.continuous).integrable_of_hasCompactSupport hgc.mul_left)
+    ((hφ.continuous.mul hg1).integrable_of_hasCompactSupport hφc.mul_right)
+    ((hφ.continuous.mul hg.continuous).integrable_of_hasCompactSupport hgc.mul_left)
+    (fun x _ => hφ.differentiable one_ne_zero x) (fun x _ => hg.differentiable (by simp) x)]
+  simp only [hd]
+
+/-- **P3a.** A weak gradient may be tested against `C¹` compactly supported functions. -/
+theorem HasWeakGrad.apply_C1 {f : R3 → ℝ} {a : R3 → R3} (hf : LocallyIntegrable f volume)
+    (h : HasWeakGrad f a) (ha : LocallyIntegrable a volume) {φ : R3 → ℝ}
+    (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) (e : R3) :
+    ∫ x, f x * fderiv ℝ φ x e = -∫ x, inner ℝ (a x) e * φ x := by
+  set φn : ℕ → R3 → ℝ := fun n => molT (bumpSeq n) φ with hφn
+  have hφl : LocallyIntegrable φ volume := hφ.continuous.locallyIntegrable (μ := volume)
+  have hdφ : Continuous (gradient φ) :=
+    (InnerProductSpace.toDual ℝ R3).symm.continuous.comp (hφ.continuous_fderiv one_ne_zero)
+  have hw := hasWeakGrad_of_C1 hφ hφc
+  have hsm : ∀ n, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (φn n) := fun n => contDiff_molT _ hφl
+  have hfd : ∀ n x, fderiv ℝ (φn n) x e = inner ℝ (molG (bumpSeq n) (gradient φ) x) e :=
+    fun n x => fderiv_molT_apply _ hφl hdφ.locallyIntegrable hw x e
+  set K : Set R3 := closedBall (0 : R3) 1 + tsupport φ with hK_def
+  have hK : IsCompact K := (isCompact_closedBall 0 1).add hφc
+  have hts : ∀ n, tsupport (φn n) ⊆ K := fun n =>
+    closure_minimal (support_molT_subset φ n) hK.isClosed
+  obtain ⟨Cφ, hCφ⟩ := hφ.continuous.bounded_above_of_compact_support hφc
+  have hgc : HasCompactSupport (gradient φ) :=
+    (hφc.fderiv (𝕜 := ℝ)).comp_left (g := (InnerProductSpace.toDual ℝ R3).symm) (map_zero _)
+  obtain ⟨Cd, hCd⟩ := hdφ.bounded_above_of_compact_support hgc
+  have hfK : IntegrableOn f K volume := hf.integrableOn_isCompact hK
+  have haK : IntegrableOn (fun x => inner ℝ (a x) e) K volume :=
+    (ha.integrableOn_isCompact hK).inner_const e
+  -- left side
+  have hL : Tendsto (fun n => ∫ x, f x * fderiv ℝ (φn n) x e) atTop
+      (𝓝 (∫ x, f x * fderiv ℝ φ x e)) := by
+    refine tendsto_integral_of_dominated_convergence
+      (K.indicator fun x => ‖f x‖ * (Cd * ‖e‖)) (fun n => ?_) ?_ (fun n => ?_) ?_
+    · exact hf.aestronglyMeasurable.mul (continuous_fderiv_apply (hsm n) e).aestronglyMeasurable
+    · exact (show IntegrableOn (fun x => ‖f x‖ * (Cd * ‖e‖)) K volume from
+        hfK.norm.mul_const _).integrable_indicator hK.measurableSet
+    · refine Eventually.of_forall fun x => ?_
+      by_cases hx : x ∈ K
+      · rw [Set.indicator_of_mem hx, norm_mul, hfd]
+        gcongr
+        rw [Real.norm_eq_abs]
+        exact (abs_real_inner_le_norm _ _).trans
+          (mul_le_mul_of_nonneg_right (norm_molG_le hCd _ _) (norm_nonneg _))
+      · have h0 : fderiv ℝ (φn n) x = 0 := by
+          by_contra hne
+          exact hx (hts n (support_fderiv_subset ℝ hne))
+        simp [Set.indicator_of_notMem hx, h0]
+    · refine Eventually.of_forall fun x => ?_
+      have hc := ContDiffBump.convolution_tendsto_right_of_continuous (μ := volume)
+        tendsto_bumpSeq_rOut hdφ x
+      have h2 := hc.inner (𝕜 := ℝ) (tendsto_const_nhds (x := e))
+      have hgx : inner ℝ (gradient φ x) e = fderiv ℝ φ x e :=
+        InnerProductSpace.toDual_symm_apply
+      rw [hgx] at h2
+      have : Tendsto (fun n => fderiv ℝ (φn n) x e) atTop (𝓝 (fderiv ℝ φ x e)) := by
+        simp only [hfd]; exact h2
+      exact this.const_mul _
+  -- right side
+  have hR : Tendsto (fun n => ∫ x, inner ℝ (a x) e * φn n x) atTop
+      (𝓝 (∫ x, inner ℝ (a x) e * φ x)) := by
+    refine tendsto_integral_of_dominated_convergence
+      (K.indicator fun x => ‖inner ℝ (a x) e‖ * Cφ) (fun n => ?_) ?_ (fun n => ?_) ?_
+    · exact (ha.aestronglyMeasurable.inner aestronglyMeasurable_const).mul
+        (hsm n).continuous.aestronglyMeasurable
+    · exact (show IntegrableOn (fun x => ‖inner ℝ (a x) e‖ * Cφ) K volume from
+        haK.norm.mul_const _).integrable_indicator hK.measurableSet
+    · refine Eventually.of_forall fun x => ?_
+      by_cases hx : x ∈ K
+      · rw [Set.indicator_of_mem hx, norm_mul]
+        gcongr
+        rw [Real.norm_eq_abs]
+        exact abs_molT_le (fun y => by rw [← Real.norm_eq_abs]; exact hCφ y) _ _
+      · have h0 : φn n x = 0 := by
+          by_contra hne
+          exact hx (support_molT_subset φ n hne)
+        simp [Set.indicator_of_notMem hx, h0]
+    · refine Eventually.of_forall fun x => ?_
+      exact (ContDiffBump.convolution_tendsto_right_of_continuous (μ := volume)
+        tendsto_bumpSeq_rOut hφ.continuous x).const_mul _
+  have hid : ∀ n, ∫ x, f x * fderiv ℝ (φn n) x e = -∫ x, inner ℝ (a x) e * φn n x := fun n =>
+    h (φn n) (hsm n) (hasCompactSupport_molT _ hφc) e
+  exact tendsto_nhds_unique hL (hR.neg.congr fun n => (hid n).symm)
+
+end C1Tests
 
 end MathlibExt.Analysis.Scattering.HabermanBrownProduct3D

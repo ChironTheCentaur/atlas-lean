@@ -192,3 +192,51 @@ info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.hasWeakGrad_inv_mul
 -/
 #guard_msgs in
 #print axioms hasWeakGrad_inv_mul
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.norm_molG_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms norm_molG_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.abs_molT_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms abs_molT_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.bumpSeq_rOut_le_one' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms bumpSeq_rOut_le_one
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.support_molT_subset' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms support_molT_subset
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.hasWeakGrad_of_C1' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms hasWeakGrad_of_C1
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanBrownProduct3D.HasWeakGrad.apply_C1' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms HasWeakGrad.apply_C1
