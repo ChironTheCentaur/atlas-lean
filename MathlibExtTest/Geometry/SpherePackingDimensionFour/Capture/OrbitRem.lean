@@ -175,3 +175,19 @@ depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms D4Packing.Capture.Files.phiOrb_orbW
+
+/--
+info:
+'D4Packing.Capture.Files.identity_of_kernel'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.identity_of_kernel
+
+/--
+info:
+'D4Packing.Capture.Files.rem_of_kernel'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.rem_of_kernel

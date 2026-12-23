@@ -894,4 +894,68 @@ theorem evPK_cbP (T0 T1 : ℝ) (x : XB) : evPK 2 cbP (Yq x) = 240000 * bval T0 T
   simp only [evPK_capP, List.sum_map_mul_left]
   ring
 
+/-! ### The kernel identity and the remainder field -/
+
+lemma fsum_zero (RT : NT) (NO : ℕ) (z : Fin 96 → ℝ) : fsum RT NO (AT.zero 13) z = 0 := by
+  simp [fsum, AT.zero_get, dZ]
+
+/-- **The identity from kernel data.** The S0 Reynolds sum, the groups accumulated from the empty
+tree, and the final walk give `±N · Σ_k sqS + Σ_k Σ_g g = 0` for every `z`. -/
+theorem identity_of_kernel (T : NT) (G : List (ℕ × List ℕ)) (V : List (ℕ × ℕ))
+    (hS0 : ∀ z, ∑ k : Fin 1152, sqS (qv T) (famW k z) =
+      ((G.zip V).map fun gv => ((gv.2.1 : ℝ) - gv.2.2) * orbE (dec gv.1.1) z).sum)
+    (RT : NT) {NO : ℕ} (hNO : NO ≤ 8192) (Lg : List Grp)
+    (hacc : (accG RT NO Lg (AT.zero 13)).1 = true) (negS : Bool) (NS : ℕ)
+    (L : List (((ℕ × List ℕ) × (ℕ × ℕ)) × ℕ)) (hLf : L.map Prod.fst = G.zip V) (hL : L.length = NO)
+    (hfin : finW RT (accG RT NO Lg (AT.zero 13)).2 negS NS L 0 = true) (z : Fin 96 → ℝ) :
+    (sv negS NS : ℝ) * ∑ k : Fin 1152, sqS (qv T) (famW k z) +
+      ∑ k : Fin 1152, (Lg.map fun g => grpV g (famW k z)).sum = 0 := by
+  have h := final_cancel RT _ negS NS NO L hL hfin z
+  rw [fsum_accG RT hNO Lg _ (AT.zero_full 13) hacc, fsum_zero, zero_add] at h
+  rw [hS0, ← hLf, List.map_map]
+  exact h
+
+lemma grpV_mulG_zero {x : XB} (hV : OnV x) (hS : StatB x) (m : MulT) (rs : List ℕ)
+    (hm : mulOK m = true) : grpV (mulG m rs) (Yq x) = 0 := by
+  simp only [grpV, mulG, mulP_zero hV hS m hm, mul_zero]
+
+/-- **The remainder field from kernel data.** `PhiB` of the generator is `(1/D)(±N sqS + Σ_{LΦ})` at
+`Yq x`, the multipliers are well formed, `ρ = rhoOf D R`, and the `ν` group is the constant
+`−D ν`: then the `rem` field of `CheckBOrbitY` holds. -/
+theorem rem_of_kernel (T0 T1 : ℝ) (OD : OrbitBData) (hOD : OD.orb = orbW) (D : ℕ) (hD : D ≠ 0)
+    (T : NT) (negS : Bool) (NS : ℕ) (LΦ : List Grp) (MS : List (MulT × List ℕ))
+    (hMS : ∀ m ∈ MS, mulOK m.1 = true) (R : TPoly) (rsR : List ℕ) (nuG : Grp)
+    (hnu : ∀ z, grpV nuG z = -((D : ℝ) * OD.nu))
+    (hΦ : ∀ x, PhiB T0 T1 OD.gen x = (1 / (D : ℝ)) * ((sv negS NS : ℝ) * sqS (qv T) (Yq x) +
+      (LΦ.map fun g => grpV g (Yq x)).sum))
+    (hid : ∀ z, (sv negS NS : ℝ) * ∑ k : Fin 1152, sqS (qv T) (famW k z) +
+      ∑ k : Fin 1152, ((LΦ ++ MS.map (fun m => mulG m.1 m.2) ++ [(R, false, 1, rsR), nuG]).map
+        fun g => grpV g (famW k z)).sum = 0)
+    (x : XB) (hV : OnV x) (hS : StatB x) :
+    OD.nu - PhiOrb T0 T1 OD x = (1 / 1152) * ∑ k : Fin 1152, evalRho (rhoOf D R) (famW k (Yq x)) := by
+  have hDr : (D : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hD
+  refine rem_of_identity T0 T1 OD hOD (rhoOf D R)
+    (fun z => (1 / (D : ℝ)) * ((sv negS NS : ℝ) * sqS (qv T) z + (LΦ.map fun g => grpV g z).sum))
+    (fun z => (1 / (D : ℝ)) * ((MS.map fun m => grpV (mulG m.1 m.2) z).sum)) hΦ ?_ ?_ x hV hS
+  · intro y hy hs
+    rw [List.sum_eq_zero (fun a ha => ?_), mul_zero]
+    obtain ⟨m, hm, rfl⟩ := List.mem_map.1 ha
+    exact grpV_mulG_zero hy hs m.1 m.2 (hMS m hm)
+  · intro z
+    have h := hid z
+    have hR : ∀ w, grpV (R, false, 1, rsR) w = evPK 4 R w := fun w => by simp [grpV, sv]
+    calc _ = ∑ k : Fin 1152, (1 / (D : ℝ)) * ((sv negS NS : ℝ) * sqS (qv T) (famW k z) +
+          ((LΦ ++ MS.map (fun m => mulG m.1 m.2) ++ [(R, false, 1, rsR), nuG]).map
+            fun g => grpV g (famW k z)).sum) := Finset.sum_congr rfl fun k _ => by
+            simp only [List.map_append, List.sum_append, List.map_cons, List.sum_cons, List.map_nil,
+              List.sum_nil, List.map_map, Function.comp_def, hnu, hR, evalRho_rhoOf]
+            field_simp
+            ring
+      _ = (1 / (D : ℝ)) * ((sv negS NS : ℝ) * ∑ k : Fin 1152, sqS (qv T) (famW k z) +
+          ∑ k : Fin 1152, ((LΦ ++ MS.map (fun m => mulG m.1 m.2) ++ [(R, false, 1, rsR), nuG]).map
+            fun g => grpV g (famW k z)).sum) := by
+            rw [← Finset.mul_sum, Finset.mul_sum (s := Finset.univ) (a := (sv negS NS : ℝ)),
+              ← Finset.sum_add_distrib]
+      _ = 0 := by rw [h, mul_zero]
+
 end D4Packing.Capture.Files
