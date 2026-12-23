@@ -583,4 +583,87 @@ theorem avg_habPotQ_le {M : ℝ} (hM : 0 < M) (F : HabFrame) (KA KB : ℝ≥0∞
 
 end Average
 
+/-! ## Section 5: from the majorant constant to `Q`, and finiteness of the good part -/
+
+section Constants
+
+/-- `‖Φ‖²_{X^{-1/2}} ≤ τ⁻¹ ‖Φ‖₂²`. -/
+theorem habXHat_neg_half_le_inv {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (Φ : R3 → ℂ) :
+    habXHat τ F (-(1 / 2)) Φ ≤ (ENNReal.ofReal τ)⁻¹ * ∫⁻ ξ, ‖Φ ξ‖ₑ ^ 2 := by
+  have h0 : ENNReal.ofReal τ ≠ 0 := by simpa using hτ
+  calc habXHat τ F (-(1 / 2)) Φ
+      = (ENNReal.ofReal τ)⁻¹ * (ENNReal.ofReal τ * habXHat τ F (-(1 / 2)) Φ) := by
+        rw [← mul_assoc, ENNReal.inv_mul_cancel h0 ENNReal.ofReal_ne_top, one_mul]
+    _ ≤ _ := by gcongr; exact habXHat_neg_half_le_L2 hτ F Φ
+
+/-- The good-part constant `KA = ‖𝓕|a'|²‖₂² + ∑ⱼ ‖habPsi a' j‖₂²`. -/
+def habKA (a' : R3 → R3) : ℝ≥0∞ :=
+  (∫⁻ ξ, ‖𝓕 (fun x => ((‖a' x‖ ^ 2 : ℝ) : ℂ)) ξ‖ₑ ^ 2) + ∑ j, ∫⁻ ξ, ‖habPsi a' j ξ‖ₑ ^ 2
+
+/-- The Hölder-part constant `KB = (‖a - a'‖₂ ‖|a| + |a'|‖₃ C)²`. -/
+def habKB (a a' : R3 → R3) (C : ℝ≥0∞) : ℝ≥0∞ :=
+  (eLpNorm (a - a') 2 volume * eLpNorm (fun x => ‖a x‖ + ‖a' x‖) 3 volume * C) ^ 2
+
+theorem habPotMaj_le (τ : ℝ) (hτ : 0 < τ) (G : HabFrame) (a a' : R3 → R3) (C : ℝ≥0∞) :
+    habPotMaj τ G a a' C ≤ (ENNReal.ofReal τ)⁻¹ * habKA a' + habKB a a' C +
+      ∑ j, habXdotHat τ G (-(1 / 2)) (habPsi (a - a') j) := by
+  unfold habPotMaj habKA habKB
+  gcongr
+  rw [mul_add, Finset.mul_sum]
+  exact add_le_add (habXHat_neg_half_le_inv hτ G _)
+    (Finset.sum_le_sum fun j _ => habXHat_neg_half_le_inv hτ G _)
+
+/-- **(21), pointwise form.** For `τ > 0` and any rotation, the potential ratio of `a` is bounded
+by the explicit measurable majorant `habPotQ` built from an approximant `a'`. -/
+theorem habPotRatio_le_habPotQ {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (U : Rot) {a a' : R3 → R3}
+    (ha1 : Integrable a) (ha2 : MemLp a 2) (ha'1 : Integrable a') (ha'2 : MemLp a' 2)
+    (hh'2 : MemLp (fun x => ‖a' x‖ ^ 2) 2) {C : ℝ≥0∞}
+    (hC : ∀ u : 𝓢(R3, ℂ),
+      eLpNorm (⇑u) 6 volume ≤ C * habX τ (F.map (rotU U)) (1 / 2) u ^ (1 / 2 : ℝ)) :
+    habPotRatio τ (F.map (rotU U)) a ≤ habPotQ τ F U (habKA a') (habKB a a' C) (a - a') :=
+  (habPotRatio_le_maj hτ _ ha1 ha2 ha'1 ha'2 hh'2 hC).trans
+    (mul_le_mul' le_rfl (habPotMaj_le τ hτ _ a a' C))
+
+/-- `∫ |𝓕 f|² < ∞` for `f ∈ L¹ ∩ L²`. -/
+theorem lintegral_fourier_sq_ne_top {f : R3 → ℂ} (hf1 : Integrable f) (hf2 : MemLp f 2) :
+    ∫⁻ ξ, ‖𝓕 f ξ‖ₑ ^ 2 ≠ ⊤ := by
+  have h := FourierPlancherelL1L2.memLp_two_fourier hf1 hf2
+  rw [← eLpNorm_two_sq_eq h.aestronglyMeasurable]
+  exact ENNReal.pow_ne_top h.eLpNorm_ne_top
+
+/-- For a smooth compactly supported `a'`, `‖habPsi a' j‖₂ < ∞` (it is `-𝓕(∂ⱼ a'ⱼ)`). -/
+theorem lintegral_habPsi_sq_ne_top {a' : R3 → R3} (hs : ContDiff ℝ ∞ a')
+    (hc : HasCompactSupport a') (j : Fin 3) :
+    ∫⁻ ξ, ‖habPsi a' j ξ‖ₑ ^ 2 ≠ ⊤ := by
+  set L : R3 →L[ℝ] ℂ := Complex.ofRealCLM.comp (EuclideanSpace.proj j : R3 →L[ℝ] ℝ)
+  have hφs : ContDiff ℝ ∞ (fun x => L (a' x)) := L.contDiff.comp hs
+  have hφc : HasCompactSupport (fun x => L (a' x)) := hc.comp_left (g := L) (map_zero L)
+  set φ : 𝓢(R3, ℂ) := hφc.toSchwartzMap hφs
+  have hφ : ∀ x, φ x = (habCompR a' j x : ℂ) := fun x => rfl
+  set m : R3 := EuclideanSpace.single j 1
+  set D : 𝓢(R3, ℂ) := 𝓕 (LineDeriv.lineDerivOp m φ)
+  have hpt : ∀ ξ, ‖habPsi a' j ξ‖ₑ = ‖D ξ‖ₑ := by
+    intro ξ
+    have e1 : D ξ = (2 * π * Complex.I) * (inner ℝ ξ m : ℝ) * (𝓕 φ : 𝓢(R3, ℂ)) ξ :=
+      fourier_fderiv_schwartz φ m ξ
+    have e2 : (𝓕 φ : 𝓢(R3, ℂ)) ξ = 𝓕 (fun x => (habCompR a' j x : ℂ)) ξ := rfl
+    rw [e1, e2, habPsi]
+    simp only [eNorm_mul, RCLike.eNorm_conj, m]
+  simp_rw [hpt]
+  rw [← eLpNorm_two_sq_eq D.continuous.aestronglyMeasurable]
+  exact ENNReal.pow_ne_top (D.memLp 2).eLpNorm_ne_top
+
+theorem habKA_ne_top {a' : R3 → R3} (hs : ContDiff ℝ ∞ a') (hc : HasCompactSupport a') :
+    habKA a' ≠ ⊤ := by
+  have hcont : Continuous a' := hs.continuous
+  have hq : Continuous fun x => ((‖a' x‖ ^ 2 : ℝ) : ℂ) := by fun_prop
+  have hqc : HasCompactSupport fun x => ((‖a' x‖ ^ 2 : ℝ) : ℂ) :=
+    hc.comp_left (g := fun v : R3 => ((‖v‖ ^ 2 : ℝ) : ℂ)) (by simp)
+  unfold habKA
+  refine ENNReal.add_ne_top.2 ⟨lintegral_fourier_sq_ne_top (hq.integrable_of_hasCompactSupport hqc)
+    (hq.memLp_of_hasCompactSupport hqc), ?_⟩
+  exact ENNReal.sum_ne_top.2 fun j _ => lintegral_habPsi_sq_ne_top hs hc j
+
+end Constants
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
