@@ -12,6 +12,8 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.LinearCombination
+public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+public import Mathlib.Algebra.MvPolynomial.Funext
 
 /-!
 # 3D Limiting Carleman Weights, necessity direction: coordinate Ricci identity (AH83, rung N2)
@@ -55,9 +57,29 @@ derivations commute (`Metric3.DCommute`), and `g` is symmetric (`Metric3.GSymm`)
   `|dφ|_g = 1` and `φ` is an LCW, then `Hess_g φ = 0` at every point. The pointwise linear
   algebra is `real_core`.
 
-## Not proved here (rungs N3, N4, N5 of the handoff)
+## Rung N3 (this file): a parallel unit covector forces `det CY = 0`
 
-The necessity direction itself is still open: `DetCYNecessary` remains a hypothesis.
+Hypotheses: `∇n = 0`, `|n|_g = 1`, and that points separate elements of `R`
+(`Metric3.PointsSeparate`; proved for `R3` in `r3_pointsSeparate`).
+
+* `covT2_g` (`∇g = 0`), `ricci_identity_two`, `bianchi_first`, `rlow_antisymm`: the lowered
+  Riemann tensor `rlow` has the first-pair antisymmetry.
+* `rlow_contract_parallel`: `N = n♯` is null in slots 1, 2 and 3 of `rlow`
+  (slot 3 via first Bianchi: a tensor antisymmetric in one pair and symmetric in another is 0).
+* `ric_shape` (pointwise; `decomp`, `cross_kernel`, `q_rank_one`, `adj_cross`) and
+  `ric4_of_parallel`: `Ric = (scal/2)(g - n⊗n)`.
+* `cotton32_of_parallel`: `32 C_kli = 2 s_k (g_li - 2 n_l n_i) - 2 s_l (g_ki - 2 n_k n_i)` with
+  `s = ∂(4 scal)`; `cy64_mul_raise`: `g^{-1} s` is in the kernel of the Cotton–York matrix
+  (`ε` kills `s ⊗ s`), so `det_cyAt_eq_zero_of_parallel`: `det CY = 0` at every point.
+  The route does not need the contracted Bianchi identity.
+* `prod_det_cyAt_eq_zero_via_parallel`: the hypotheses are met by the product metric (non-vacuity).
+* `det_cyAt_eq_zero_of_isLCW_unit` (N1 + N3): an LCW with `|dφ|_g = 1` forces `det CY = 0`.
+
+## Not proved here (rungs N4, N5 of the handoff)
+
+`DetCYNecessary` (an LCW of any gradient length forces `det CY = 0`) is still a hypothesis. What
+is missing: conformal invariance of `det CY = 0` (N4, `g̃ = |dφ|² g` has `|dφ|_g̃ = 1`), and a
+function algebra in which `|dφ|²` is invertible, with `PosDef`/`PointsSeparate` for Nil (N5).
 -/
 
 @[expose] public section
@@ -726,4 +748,152 @@ theorem ric_shape (G Gi : Matrix (Fin 3) (Fin 3) ℝ) (hGiG : Gi * G = 1) (hGs :
       c * G.det * (∑ a, ∑ b, G a b * Gi a b - ∑ a, ∑ b, G a b * (n a * n b)) := by
     simp only [Fin.sum_univ_three]; ring
   rw [this, htr, hnn]; ring
+/-! ### Rung N3, part 3: Ricci and Cotton tensors, and `det CY = 0` -/
+
+/-- Points separate elements of `R` (true for polynomial and smooth functions). -/
+def Metric3.PointsSeparate (_M : Metric3 R) : Prop :=
+  ∀ x : R, (∀ ev : R →ₐ[ℝ] ℝ, ev x = 0) → x = 0
+
+/-- **Ricci tensor of a metric with a parallel unit covector**: `Ric = (scal/2)(g - n⊗n)`. -/
+theorem ric4_of_parallel (M : Metric3 R) (hd : M.DCommute) (hg : M.GSymm)
+    (hsep : M.PointsSeparate) (n : Fin 3 → R) (hn : ∀ j k, cov2 M.d (chr2 M) n j k = 0)
+    (hunit : ∑ i, ∑ j, M.ginv i j * n i * n j = 1) (k j : Fin 3) :
+    2 * ric4 M k j = scal4 M * (M.g k j - n k * n j) := by
+  obtain ⟨c1, c2, c3⟩ := rlow_contract_parallel M hd hg n hn
+  rw [← sub_eq_zero]
+  apply hsep
+  intro ev
+  have hs := ginv_symm M hg
+  set G : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of fun i j => ev (M.ginv i j) with hG
+  set Gi : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of fun i j => ev (M.g i j) with hGi
+  set T : Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℝ := fun q k p j => ev (rlow M q k p j) with hT
+  set nr : Fin 3 → ℝ := fun i => ev (n i) with hnr
+  have hGiG : Gi * G = 1 := by
+    ext a b
+    have := congrArg ev (congrFun (congrFun M.mul_ginv a) b)
+    simp only [Matrix.mul_apply, map_sum, map_mul] at this
+    simp only [hGi, hG, Matrix.mul_apply, Matrix.of_apply, this]
+    simp only [Matrix.one_apply]; split_ifs <;> simp
+  have hGs : Gᵀ = G := Matrix.ext fun i j => by simp [hG, hs j i]
+  have hraise : ∀ q, (G *ᵥ nr) q = ev (raise M n q) := fun q => by
+    simp [hG, hnr, mulVec, dotProduct, raise, map_sum]
+  have hnn : nr ⬝ᵥ G *ᵥ nr = 1 := by
+    have := congrArg ev hunit
+    simp only [map_sum, map_mul, map_one] at this
+    rw [← this]
+    simp only [hnr, hG, dotProduct, mulVec, Matrix.of_apply, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+  have h := ric_shape G Gi hGiG hGs T
+    (fun q k p j => by simp [hT, rlow_antisymm M hd hg q k])
+    (fun q k p j => by simp [hT, rlow_antisymm' M q k p j]) nr hnn
+    (fun k p j => by
+      simp only [hraise, hT, ← map_mul, ← map_sum]; rw [c1 k p j, map_zero])
+    (fun q k j => by
+      simp only [hraise, hT, ← map_mul, ← map_sum]; rw [c3 q k j, map_zero]) k j
+  have hric : ∀ k j, ev (ric4 M k j) = ∑ p, ∑ q, G p q * T q k p j := fun k j => by
+    simp [ric4_eq_rlow M hg, hG, hT, map_sum]
+  have hscal : ev (scal4 M) = ∑ a, ∑ b, G a b * ∑ p, ∑ q, G p q * T q a p b := by
+    simp only [scal4, map_sum, map_mul, hric]; rfl
+  simp only [map_sub, map_mul, map_ofNat, hric, hscal]
+  rw [h]
+  simp [hGi, hnr]
+
+/-- `2∇_i (σ(g - 2n⊗n))_jk`, expanded. -/
+theorem covT2_sigma (M : Metric3 R) (σ : R) (n : Fin 3 → R) (i j k : Fin 3) :
+    covT2 M.d (chr2 M) (fun j k => σ * (M.g j k - 2 * (n j * n k))) i j k =
+      2 * M.d i σ * (M.g j k - 2 * (n j * n k)) + σ * covT2 M.d (chr2 M) M.g i j k -
+        2 * σ * (cov2 M.d (chr2 M) n i j * n k + n j * cov2 M.d (chr2 M) n i k) := by
+  simp only [covT2, cov2, map_sub, Derivation.leibniz, smul_eq_mul, derivation_two,
+    Fin.sum_univ_three]
+  ring
+
+/-- **Cotton tensor of a metric with a parallel unit covector.** With `s = ∂ scal4`:
+`32 C_kli = 2 s_k (g_li - 2 n_l n_i) - 2 s_l (g_ki - 2 n_k n_i)`. -/
+theorem cotton32_of_parallel (M : Metric3 R) (hd : M.DCommute) (hg : M.GSymm)
+    (hsep : M.PointsSeparate) (n : Fin 3 → R) (hn : ∀ j k, cov2 M.d (chr2 M) n j k = 0)
+    (hunit : ∑ i, ∑ j, M.ginv i j * n i * n j = 1) (k l i : Fin 3) :
+    cotton32 M k l i = 2 * M.d k (scal4 M) * (M.g l i - 2 * (n l * n i)) -
+      2 * M.d l (scal4 M) * (M.g k i - 2 * (n k * n i)) := by
+  have hsch : sch16 M = fun j k => scal4 M * (M.g j k - 2 * (n j * n k)) := by
+    funext j k
+    have := ric4_of_parallel M hd hg hsep n hn hunit j k
+    simp only [sch16]; linear_combination 2 * this
+  have hcov : ∀ i j k, covSch32 M i j k =
+      2 * M.d i (scal4 M) * (M.g j k - 2 * (n j * n k)) := fun i j k => by
+    have e : covSch32 M i j k = covT2 M.d (chr2 M) (sch16 M) i j k := rfl
+    rw [e, hsch, covT2_sigma, covT2_g M hg, hn, hn]; ring
+  simp only [cotton32, hcov]
+
+/-- **`g^{-1} d(scal)` is in the kernel of the Cotton–York matrix.** -/
+theorem cy64_mul_raise (M : Metric3 R) (hd : M.DCommute) (hg : M.GSymm)
+    (hsep : M.PointsSeparate) (n : Fin 3 → R) (hn : ∀ j k, cov2 M.d (chr2 M) n j k = 0)
+    (hunit : ∑ i, ∑ j, M.ginv i j * n i * n j = 1) (i : Fin 3) :
+    ∑ j, cy64 M i j * raise M (fun m => M.d m (scal4 M)) j = 0 := by
+  have hgr := sum_g_raise M hg (fun m => M.d m (scal4 M))
+  have e : ∑ j, cy64 M i j * raise M (fun m => M.d m (scal4 M)) j =
+      ∑ k, ∑ l, ∑ m, (levi k l m : R) * cotton32 M k l i * M.d m (scal4 M) := by
+    simp only [cy64, Finset.sum_mul]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun m _ => ?_
+    rw [← hgr m, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => by ring
+  rw [e]
+  simp only [cotton32_of_parallel M hd hg hsep n hn hunit, Fin.sum_univ_three, levi]
+  simp
+  ring
+
+/-- **N3: a parallel unit covector forces `det CY = 0` at every point.** -/
+theorem det_cyAt_eq_zero_of_parallel (M : Metric3 R) (hd : M.DCommute) (hg : M.GSymm)
+    (hsep : M.PointsSeparate) (n : Fin 3 → R) (hn : ∀ j k, cov2 M.d (chr2 M) n j k = 0)
+    (hunit : ∑ i, ∑ j, M.ginv i j * n i * n j = 1) (ev : R →ₐ[ℝ] ℝ) :
+    (cyAt M ev).det = 0 := by
+  set v : Fin 3 → ℝ := fun j => ev (raise M (fun m => M.d m (scal4 M)) j) with hv
+  have hker : cyAt M ev *ᵥ v = 0 := by
+    funext i
+    have := congrArg ev (cy64_mul_raise M hd hg hsep n hn hunit i)
+    simp only [map_sum, map_mul, map_zero] at this
+    simpa [cyAt, mulVec, dotProduct, hv] using this
+  by_cases h0 : v = 0
+  · -- then `d scal = 0` at the point, so the Cotton tensor vanishes there
+    have hs : ∀ m, ev (M.d m (scal4 M)) = 0 := fun m => by
+      have := congrArg ev (sum_g_raise M hg (fun m => M.d m (scal4 M)) m)
+      simp only [map_sum, map_mul] at this
+      rw [← this]
+      simp [show ∀ l, ev (raise M (fun m => M.d m (scal4 M)) l) = 0 from
+        fun l => congrFun h0 l]
+    have hz : cyAt M ev = 0 := by
+      ext i j
+      simp [cyAt, cy64, map_sum, cotton32_of_parallel M hd hg hsep n hn hunit, hs]
+    rw [hz]; exact Matrix.det_zero
+  · exact Matrix.exists_mulVec_eq_zero_iff.mp ⟨v, h0, hker⟩
+/-! ### The polynomial model separates points; non-vacuity of N3 -/
+
+theorem r3_pointsSeparate (M : Metric3 R3) : M.PointsSeparate := by
+  intro x hx
+  apply MvPolynomial.funext
+  intro v
+  simpa using hx (MvPolynomial.aeval v)
+
+/-- Non-vacuity of N3: the product metric has the parallel unit covector `dx₀`. -/
+theorem prod_parallel_dx0 : ∀ j k, cov2 prodM.d (chr2 prodM) ![1, 0, 0] j k = 0 := by
+  intro j k
+  rw [prod_chr2]
+  fin_cases j <;> fin_cases k <;> simp [cov2, prodChr2, prodM, Fin.sum_univ_three]
+
+theorem prod_det_cyAt_eq_zero_via_parallel (ev : R3 →ₐ[ℝ] ℝ) : (cyAt prodM ev).det = 0 :=
+  det_cyAt_eq_zero_of_parallel prodM prodM_dCommute prodM_gSymm (r3_pointsSeparate prodM)
+    ![1, 0, 0] prod_parallel_dx0 (by simp [prodM, Fin.sum_univ_three]) ev
+/-- **N1 + N3: an LCW with unit gradient forces `det CY = 0` at every point.** -/
+theorem det_cyAt_eq_zero_of_isLCW_unit (M : Metric3 R) (hd : M.DCommute) (hg : M.GSymm)
+    (hpos : M.PosDef) (hsep : M.PointsSeparate) (f : R)
+    (hunit : ∑ i, ∑ j, M.ginv i j * M.d i f * M.d j f = 1) (hL : IsLCW M f)
+    (ev : R →ₐ[ℝ] ℝ) : (cyAt M ev).det = 0 :=
+  det_cyAt_eq_zero_of_parallel M hd hg hsep (fun k => M.d k f)
+    (fun i j => hsep _ fun ev' => hess2_eq_zero_of_isLCW M hd hg hpos f hunit hL ev' i j)
+    hunit ev
+
 end MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D
