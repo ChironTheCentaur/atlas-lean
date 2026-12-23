@@ -396,10 +396,12 @@ section Pieces
 def HabPotSmall (τ : ℝ) (F : HabFrame) (a : R3 → R3) (ε : ℝ≥0∞) : Prop :=
   ∀ u : 𝓢(R3, ℂ), ‖habPotForm a u‖ₑ ^ 2 ≤ ε * habX τ F (1 / 2) u
 
-/-- `‖m_{q_a}‖²_{X^{1/2}_{τ,F} → X^{-1/2}_{τ,F}} ≤ ε`, as a bilinear bound (Haberman (22)). -/
+/-- `‖m_{q_a}‖² ≤ ε` as a bilinear bound (Haberman (22)): the pairing `∫ q u v` (no conjugate)
+pairs `u ∈ X^{1/2}_ζ` with `v ∈ X^{1/2}_{-ζ}`, since `∫ f g = ∫ f̂(ξ) ĝ(-ξ)` and
+`|p_ζ(-ξ)| = |p_{-ζ}(ξ)|`. -/
 def HabMulSmall (τ : ℝ) (F : HabFrame) (a : R3 → R3) (ε : ℝ≥0∞) : Prop :=
   ∀ u v : 𝓢(R3, ℂ),
-    ‖habPotForm a (fun x => u x * v x)‖ₑ ^ 2 ≤ ε * habX τ F (1 / 2) u * habX τ F (1 / 2) v
+    ‖habPotForm a (fun x => u x * v x)‖ₑ ^ 2 ≤ ε * habX τ F (1 / 2) u * habX τ F.neg (1 / 2) v
 
 /-- Both potentials are `ε`-small (norm and multiplier) at `ζ(τ,F)` and at `-ζ(τ,F)`: Haberman's
 `F(τ,U)` before (29). -/
@@ -419,7 +421,9 @@ structure HabermanGoodFrames (a₁ a₂ : R3 → R3) : Prop where
 orthogonal to the frame with `‖k‖ ≤ ρ < τ`, smallness at `±ζ` yields a Banach model in which the
 CGO equations are `ψ_j = f_j + T_j ψ_j` and the Alessandrini/Brown identity with the CGO solutions
 `e^{x·ζ̃_j}(1 + ψ_j)` reads `q̂₁(k) - q̂₂(k) + L₁ψ₁ + L₂ψ₂ + Bψ₁ψ₂ = 0`; all norms are `≤ C ε` with
-`C` uniform in `τ` and the frame. -/
+`C` uniform in `τ` and the frame. The fixed modulation `e^{-ix·k}` that moves `ζ₂ = -ζ₁` to
+`ζ̃₂` (Haberman's Thm 1.1 proof, Lemma 6.3) is absorbed inside this piece, not in
+`HabermanGoodFrames`. -/
 structure HabermanCGOModel (a₁ a₂ : R3 → R3) : Prop where
   model : ∀ ρ : ℝ, ∃ C : ℝ, 0 ≤ C ∧ ∀ (τ : ℝ) (F : HabFrame) (k : R3) (ε : ℝ), 0 < ε →
     ‖k‖ ≤ ρ → ρ < τ → inner ℝ F.e1 k = 0 → inner ℝ F.e2 k = 0 → HabSmallAt τ F a₁ a₂ ε →
