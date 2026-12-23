@@ -40,11 +40,6 @@ def Metric3.conformal (M : Metric3 R) (u v : R) (huv : u * v = 1) : Metric3 R wh
 @[simp] lemma Metric3.conformal_ginv (M : Metric3 R) (u v : R) (huv : u * v = 1) (i j : Fin 3) :
     (M.conformal u v huv).ginv i j = v * M.ginv i j := rfl
 
-lemma derivation_ofNat (D : Derivation ℝ R R) (n : ℕ) [n.AtLeastTwo] :
-    D (OfNat.ofNat n : R) = 0 := by
-  have h := D.map_natCast (OfNat.ofNat n)
-  rwa [Nat.cast_ofNat] at h
-
 /-- `2 (Γ' - Γ)` for `g' = u g`: `v g^{kl} (∂_i u g_jl + ∂_j u g_il - ∂_l u g_ij)`. -/
 def tconf (M : Metric3 R) (u v : R) (k i j : Fin 3) : R :=
   v * ∑ l, M.ginv k l * (M.d i u * M.g j l + M.d j u * M.g i l - M.d l u * M.g i j)
@@ -760,14 +755,8 @@ theorem two_mul_d_ginv_x (M : Metric3 R) (hg : M.GSymm) (i j k : Fin 3) :
 
 /-! ### The Ricci tensor of the rescaled metric -/
 
-/-- `2 ∇_j ∇_k u` (the 2-scaled Hessian of `u`). -/
-def hess2 (M : Metric3 R) (u : R) (j k : Fin 3) : R := cov2 M.d (chr2 M) (fun k => M.d k u) j k
-
 /-- `2 Δu = g^{ab} (2 ∇_a ∇_b u)`. -/
 def lap2 (M : Metric3 R) (u : R) : R := ∑ a, ∑ b, M.ginv a b * hess2 M u a b
-
-/-- `|du|²_g = g^{ab} ∂_a u ∂_b u`. -/
-def gradSq (M : Metric3 R) (u : R) : R := ∑ a, ∑ b, M.ginv a b * M.d a u * M.d b u
 
 set_option maxHeartbeats 40000000 in
 -- The generated `linear_combination` certificates are large.

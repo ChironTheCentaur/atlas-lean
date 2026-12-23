@@ -5,10 +5,24 @@ Authors: ATLAS Formalization Project
 -/
 module
 
-public import MathlibExt.Analysis.Scattering.CurvatureDecomposition3D
+public import MathlibExt.Analysis.Scattering.CottonConformalComponents3D
+public import MathlibExt.Analysis.Scattering.LimitingCarlemanWeightSmooth3D
 
 /-!
 # Conformal invariance of the 3D Cotton tensor (AH83, rung N4)
+
+For `g' = u g` with `u v = 1` (`Metric3.conformal`), over any differential `ℝ`-algebra with
+commuting derivations and symmetric `g`:
+
+* `cotton32_conformal`: `C(g') = C(g)` (Cotton tensor with lower indices);
+* `cy64_conformal`: the densitized Cotton–York tensor scales by `u`;
+* `det_cyAt_conformal`: `det CY(g') = u(p)³ det CY(g)` at every point;
+* `cottonDetConformal`: the statement `CottonDetConformal` used by the necessity assembly;
+* `nil_smooth_not_isLCW`: the Nil metric has no smooth limiting Carleman weight on `ℝ³`
+  (unconditional; [AFGR] Thm 5.3).
+
+The per-component computations are in `CottonConformalRicci3D` (Christoffel symbols, Ricci) and
+`CurvatureDecomposition3D` (3D Weyl = 0, Schouten) and `CottonConformalComponents3D`.
 -/
 
 @[expose] public section
@@ -21,37 +35,81 @@ namespace MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D
 
 variable {R : Type*} [CommRing R] [Algebra ℝ R]
 
-/-- `g^{ab} g_ab = 3`. -/
-theorem trace_ginv_g (M : Metric3 R) (hg : M.GSymm) : ∑ a, ∑ b, M.ginv a b * M.g a b = 3 := by
-  simp only [Fin.sum_univ_three]
-  linear_combination rhoT_diag M 0 + rhoT_diag M 1 + rhoT_diag M 2 + M.ginv 0 1 * hg 0 1
-    + M.ginv 0 2 * hg 0 2 + M.ginv 1 0 * hg 1 0 + M.ginv 1 2 * hg 1 2 + M.ginv 2 0 * hg 2 0
-    + M.ginv 2 1 * hg 2 1
+/-- The Cotton tensor is antisymmetric in its first two indices. -/
+theorem cotton32_antisym (M : Metric3 R) (i j k : Fin 3) :
+    cotton32 M i j k = -cotton32 M j i k := by
+  simp only [cotton32]; ring
 
-/-- **Scalar curvature of `u g`** (4-scaled): `v (scal4 - 4 v (2Δu) + 6 v² |du|²)`. -/
-theorem scal4_conformal (M : Metric3 R) (hd : M.DCommute) (hg : M.GSymm) (u v : R)
-    (huv : u * v = 1) :
-    scal4 (M.conformal u v huv) = v * (scal4 M - 4 * v * lap2 M u + 6 * (v * v) * gradSq M u) := by
-  have htr := trace_ginv_g M hg
-  have hscal : scal4 M = ∑ a, ∑ b, M.ginv a b * ric4 M a b := rfl
-  have hlap : lap2 M u = ∑ a, ∑ b, M.ginv a b * hess2 M u a b := rfl
-  have hgrad : gradSq M u = ∑ a, ∑ b, M.ginv a b * M.d a u * M.d b u := rfl
-  simp only [Fin.sum_univ_three] at htr hscal hlap hgrad
-  simp only [scal4, Metric3.conformal_ginv, ric4_conformal M hd hg u v huv, Fin.sum_univ_three]
-  linear_combination (-v) * hscal + (v * v) * hlap - 3 * (v * v * v) * hgrad -
-    (v * (v * lap2 M u - v * v * gradSq M u)) * htr
+/-- **Conformal invariance of the 3D Cotton tensor** (lower indices): for `g' = u g` with
+`u v = 1`, `C(g') = C(g)`. -/
+theorem cotton32_conformal (M : Metric3 R) (hd : M.DCommute) (hg : M.GSymm) (u v : R)
+    (huv : u * v = 1) (i j k : Fin 3) :
+    cotton32 (M.conformal u v huv) i j k = cotton32 M i j k := by
+  have h01 := cotton32_conformal_01 M hd hg u v huv k
+  have h02 := cotton32_conformal_02 M hd hg u v huv k
+  have h12 := cotton32_conformal_12 M hd hg u v huv k
+  fin_cases i <;> fin_cases j
+  · simp only [cotton32, sub_self]
+  · exact h01
+  · exact h02
+  · rw [cotton32_antisym, cotton32_antisym M]; exact congrArg _ h01
+  · simp only [cotton32, sub_self]
+  · exact h12
+  · rw [cotton32_antisym, cotton32_antisym M]; exact congrArg _ h02
+  · rw [cotton32_antisym, cotton32_antisym M]; exact congrArg _ h12
+  · simp only [cotton32, sub_self]
 
-/-- The change of the (16-scaled) Schouten tensor under `g ↦ u g`:
-`-4 v (2∇²u) + 12 v² du⊗du - 2 v² |du|² g`. -/
-def schA (M : Metric3 R) (u v : R) (j k : Fin 3) : R :=
-  -4 * v * hess2 M u j k + 12 * (v * v) * (M.d j u * M.d k u) - 2 * (v * v) * gradSq M u * M.g j k
+/-- The densitized Cotton–York tensor scales by `u` under `g ↦ u g`. -/
+theorem cy64_conformal (M : Metric3 R) (hd : M.DCommute) (hg : M.GSymm) (u v : R)
+    (huv : u * v = 1) (i j : Fin 3) :
+    cy64 (M.conformal u v huv) i j = u * cy64 M i j := by
+  simp only [cy64, cotton32_conformal M hd hg u v huv, Metric3.conformal_g, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ =>
+    Finset.sum_congr rfl fun _ _ => by ring
 
-/-- **Schouten tensor of `u g`**: `S' = S + schA`. -/
-theorem sch16_conformal (M : Metric3 R) (hd : M.DCommute) (hg : M.GSymm) (u v : R)
-    (huv : u * v = 1) (j k : Fin 3) :
-    sch16 (M.conformal u v huv) j k = sch16 M j k + schA M u v j k := by
-  simp only [sch16, schA, Metric3.conformal_g, ric4_conformal M hd hg u v huv,
-    scal4_conformal M hd hg u v huv]
-  linear_combination (-(scal4 M - 4 * v * lap2 M u + 6 * (v * v) * gradSq M u) * M.g j k) * huv
+/-- `det CY(u g) = u(p)³ det CY(g)` at every point `p`. -/
+theorem det_cyAt_conformal (M : Metric3 R) (hd : M.DCommute) (hg : M.GSymm) (u v : R)
+    (huv : u * v = 1) (ev : R →ₐ[ℝ] ℝ) :
+    (cyAt (M.conformal u v huv) ev).det = ev u ^ 3 * (cyAt M ev).det := by
+  have h : cyAt (M.conformal u v huv) ev = ev u • cyAt M ev := by
+    ext i j
+    simp only [cyAt, Matrix.of_apply, cy64_conformal M hd hg u v huv, map_mul, Matrix.smul_apply,
+      smul_eq_mul]
+  rw [h, Matrix.det_smul, Fintype.card_fin]
+
+/-- `det CY = 0` at a point transfers from `u g` back to `g`. -/
+theorem det_cyAt_eq_zero_of_conformal (M : Metric3 R) (hd : M.DCommute) (hg : M.GSymm)
+    (u v : R) (huv : u * v = 1) (ev : R →ₐ[ℝ] ℝ)
+    (h : (cyAt (M.conformal u v huv) ev).det = 0) : (cyAt M ev).det = 0 := by
+  rw [det_cyAt_conformal M hd hg u v huv ev] at h
+  have hu : ev u ≠ 0 := by
+    intro h0
+    have h1 := congrArg ev huv
+    rw [map_mul, h0, zero_mul, map_one] at h1
+    exact zero_ne_one h1
+  exact (mul_eq_zero.mp h).resolve_left (pow_ne_zero 3 hu)
+
+/-- **Rung N4 of the AH83 necessity proof**: the statement `CottonDetConformal` agreed with
+`LimitingCarlemanWeightNecessity3D`, for every metric with commuting derivations and symmetric
+`g`. -/
+theorem cottonDetConformal (M : Metric3 R) (hd : M.DCommute) (hg : M.GSymm) :
+    CottonDetConformal M := by
+  intro M' u v huv hdd hgg hgi ev h
+  have hM : M' = M.conformal u v huv := by
+    obtain ⟨d', g', gi', _⟩ := M'
+    simp only at hdd hgg hgi
+    subst hdd
+    have e1 : g' = u • M.g := Matrix.ext fun i j => by rw [hgg]; rfl
+    have e2 : gi' = v • M.ginv := Matrix.ext fun i j => by rw [hgi]; rfl
+    subst e1 e2
+    rfl
+  subst hM
+  exact det_cyAt_eq_zero_of_conformal M hd hg u v huv ev h
+
+/-- **The Nil metric admits no smooth limiting Carleman weight on `ℝ³`**, unconditionally:
+`nil_smooth_not_isLCW_of_cotton` with rung N4 discharged by `cottonDetConformal`. -/
+theorem nil_smooth_not_isLCW (f : C3) : ¬ IsLCW (nilOn smoothCoord) f :=
+  nil_smooth_not_isLCW_of_cotton
+    (cottonDetConformal _ (fun i j x => dC_comm i j x) (nilOn_gSymm _)) f
 
 end MathlibExt.Analysis.Scattering.LimitingCarlemanWeightObstruction3D
