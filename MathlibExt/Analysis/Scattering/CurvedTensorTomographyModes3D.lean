@@ -55,10 +55,11 @@ def FibreDegreeLE (m : ℕ) (g : Phase 3 → ℝ) (Ω : Set (Ed 3)) : Prop :=
 
 /-- The boundary class of the Pestov identity (`pestov_integrated_convex`), with support in a
 velocity annulus: `u = 0` for `‖ξ‖ < a`, some `a > 0`. The annulus condition makes every fibre
-mode of `u` again `C²` (modes of a `C²` function are in general not `C²` at `ξ = 0`); the rung 4
-solution operator produces such `u`. -/
+mode of `u` again `C³` (modes of a `C³` function are in general not `C³` at `ξ = 0`); the rung 4
+solution operator produces such `u` (it is `Cⁿ` whenever the datum is). `C³`, not `C²`: the mode
+Pestov identity `pestov_mode` uses the third-order commutator `comm_lapV_geoX`. -/
 def PestovAdmissible (Ω : Set (Ed 3)) (u : Phase 3 → ℝ) : Prop :=
-  ContDiff ℝ 2 u ∧ HasCompactSupport u ∧ (∀ x ∈ frontier Ω, ∀ ξ, u (x, ξ) = 0) ∧
+  ContDiff ℝ 3 u ∧ HasCompactSupport u ∧ (∀ x ∈ frontier Ω, ∀ ξ, u (x, ξ) = 0) ∧
     ∃ a > 0, ∀ x ξ, ‖ξ‖ < a → u (x, ξ) = 0
 
 /-- Liouville-weighted `L²` norm squared over `Ω × ℝ³`, with the cone weight `|ξ|²` (on the
@@ -200,12 +201,12 @@ theorem degree_le_one_of_geoX_degree_two {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ
     (hDeg : ModeDegree proj Ω) (hSplit : ModeSplitX μ proj Ω) (hReg : ModeRegular μ proj Ω)
     (hDecay : ModeDecay μ proj Ω) (hEst : ModeEstimate μ proj Ω)
     (hInj : ModeInjective μ proj Ω)
-    {u : Phase 3 → ℝ} (hu : ContDiff ℝ 2 u) (hc : HasCompactSupport u)
+    {u : Phase 3 → ℝ} (hu : ContDiff ℝ 3 u) (hc : HasCompactSupport u)
     (hb : ∀ x ∈ frontier Ω, ∀ ξ, u (x, ξ) = 0) (ha : ∃ a > 0, ∀ x ξ, ‖ξ‖ < a → u (x, ξ) = 0)
     (hf : FibreDegreeLE 2 (geoX μ u) Ω) :
     FibreDegreeLE 1 u Ω := by
   have hA : PestovAdmissible Ω u := ⟨hu, hc, hb, ha⟩
-  have hX : Continuous (geoX μ u) := (contDiff_geoX hμ hu).continuous
+  have hX : Continuous (geoX μ u) := (contDiff_geoX hμ (hu.of_le (by norm_num))).continuous
   have hf0 := (hDeg _ hX 2).1 hf
   set a : ℕ → ℝ := fun k => wNormSq μ Ω (modeXplus μ proj k u) with ha
   set w : ℕ → ℝ := fun k => 1 + 1 / ((k : ℝ) + 2) with hw
