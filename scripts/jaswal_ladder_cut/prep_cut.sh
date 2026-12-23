@@ -1,13 +1,13 @@
 #!/bin/bash
 # prep_cut.sh N m [--triples-only] : everything a ladder cut file needs before its cells: Data + FastTab (the box kit's
 # prep_file.sh), one cell table per triple type (gen_cells.py at the type's marks ū, Fourier–Motzkin cells + Cover),
-# and the CutTab module; then builds them. One piece, ~10 min.
+# and the CutTab module; then builds them. One piece, ~10 min. Env ROOTB=X_N22_m5 for the root(b) route (N22 m5).
 set -e
 CKIT=$(cd $(dirname $0) && pwd); . $CKIT/../jaswal_ladder/env.sh
 N=$1; m=$2; NAME=F${N}_$m
 bash $CKIT/../jaswal_ladder/prep_file.sh $N $m $3
 CD=$LDIR/Cut/$NAME; mkdir -p $CD
-python3 -I $CKIT/gen_cuttab.py $CKIT/../jaswal_ladder/sideconds_lad.json $N $m $CD/CutTab.lean
+python3 -I $CKIT/gen_cuttab.py $CKIT/../jaswal_ladder/sideconds_lad.json $N $m $CD/CutTab.lean ${ROOTB:+--rootb $ROOTB}
 read u0 u1 < <(python3 -c "
 import json; e=[e for e in json.load(open('$CKIT/../jaswal_ladder/sideconds_lad.json')) if e['pair']==[$N,$m]][0]; print(*e['hLean'])")
 U=($u0 $u1)
