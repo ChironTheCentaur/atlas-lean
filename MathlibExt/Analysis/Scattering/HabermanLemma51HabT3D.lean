@@ -131,7 +131,8 @@ theorem fourier_habLineKer {k : R3 → ℂ} {h : ℝ → ℂ} (hk : Integrable k
     ring
   have hint : Integrable (fun p => habOpKer k h p * (𝐞 (inner ℝ (-ξ) (habOpShift ω p)) : ℂ))
       (volume.prod volume) := by
-    refine (integrable_habOpKer hk hh).mul_bdd (c := 1) ?_ (Filter.Eventually.of_forall fun p => by simp)
+    refine (integrable_habOpKer hk hh).mul_bdd (c := 1) ?_
+      (Filter.Eventually.of_forall fun p => by simp)
     exact (by unfold habOpShift; fun_prop : Continuous fun p : R3 × ℝ =>
       (𝐞 (inner ℝ (-ξ) (habOpShift ω p)) : ℂ)).aestronglyMeasurable
   have hG : Integrable G (volume.prod volume) := by
@@ -402,7 +403,8 @@ theorem habLemma51_habT {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (k m : ℕ) (j 
     (fun U => memLp_two_habTKer hτ _ k m j) (M₂ := M₂) (Minf := Minf) ENNReal.ofReal_ne_top hMinf
     (fun ξ => by rw [hM₂sq]; exact lintegral_rot_fourier_habTKer_le hτ F k m j ξ)
     (fun U => by
-      rw [eLpNorm_one_eq_lintegral_eNorm (stronglyMeasurable_habTKer _ _ k m j).aestronglyMeasurable]
+      rw [eLpNorm_one_eq_lintegral_eNorm
+        (stronglyMeasurable_habTKer _ _ k m j).aestronglyMeasurable]
       exact lintegral_habTKer_le hτ _ k m j) hf3'
   have hae : ∀ U : Rot, ∫⁻ x, ‖habT τ (F.map (rotU U)) k m j f x‖ₑ ^ 3 ∂volume =
       ∫⁻ x, ‖habConv (K U) f x‖ₑ ^ 3 ∂volume := fun U =>
@@ -511,7 +513,8 @@ theorem tsum_le_three_of_window {a : ℕ → ℝ≥0∞} {B : ℝ≥0∞} (ha : 
         rw [pow_add] at this
         linarith
     rw [tsum_eq_sum hz]
-    calc ∑ k ∈ ({k0, k0 + 1, k0 + 2} : Finset ℕ), a k ≤ ∑ _k ∈ ({k0, k0 + 1, k0 + 2} : Finset ℕ), B :=
+    calc ∑ k ∈ ({k0, k0 + 1, k0 + 2} : Finset ℕ), a k
+        ≤ ∑ _k ∈ ({k0, k0 + 1, k0 + 2} : Finset ℕ), B :=
           Finset.sum_le_sum fun k _ => ha k
       _ ≤ 3 * B := by
           rw [Finset.sum_const, nsmul_eq_mul]
@@ -769,7 +772,8 @@ theorem lintegral_habRho23_fourier_le (β : ℝ) (F : HabFrame) (j : Fin 3) (ξ 
           rw [show (fun m : ℕ => ((k : ℝ≥0∞) + 1)⁻¹ * (if m ≤ habWin k then 1 else 0) * A k' *
               win k k') = fun m => (((k : ℝ≥0∞) + 1)⁻¹ * (A k' * win k k')) *
               (if m ≤ habWin k then 1 else 0) from funext fun m => by ring, ENNReal.tsum_mul_left]
-          calc ((k : ℝ≥0∞) + 1)⁻¹ * (A k' * win k k') * ∑' m : ℕ, (if m ≤ habWin k then (1 : ℝ≥0∞) else 0)
+          calc ((k : ℝ≥0∞) + 1)⁻¹ * (A k' * win k k') *
+                ∑' m : ℕ, (if m ≤ habWin k then (1 : ℝ≥0∞) else 0)
               ≤ ((k : ℝ≥0∞) + 1)⁻¹ * (A k' * 1) * ((habWin k : ℝ≥0∞) + 1) := by
                 gcongr
                 · simp only [win]; split_ifs <;> simp
@@ -840,7 +844,8 @@ theorem habLemma51_sumH {β : ℝ} (hβ : 0 < β) (F : HabFrame) (j : Fin 3) {f 
     (fun ξ => by rw [hM₂]; exact lintegral_habRho23_fourier_le β F j ξ)
     (fun i => by
       change eLpNorm (habTKer _ _ _ _ j) 1 volume ≤ _
-      rw [eLpNorm_one_eq_lintegral_eNorm (stronglyMeasurable_habTKer _ _ _ _ j).aestronglyMeasurable]
+      rw [eLpNorm_one_eq_lintegral_eNorm
+        (stronglyMeasurable_habTKer _ _ _ _ j).aestronglyMeasurable]
       refine (lintegral_habTKer_le (hpos i) _ _ _ j).trans ?_
       gcongr; exact eLpNorm_habG_le_habGL1 j) hf3'
   rw [hM₂] at key
@@ -942,7 +947,8 @@ theorem lintegral_coord_le {a : R3 → R3} (j : Fin 3) :
   rw [← ofReal_norm, ← ofReal_norm, Complex.norm_real]
   exact ENNReal.ofReal_le_ofReal (PiLp.norm_apply_le (a x) j)
 
-theorem lintegral_norm_three_ne_top {a : R3 → R3} (ha : Measurable a) (ha3 : eLpNorm a 3 volume ≠ ⊤) :
+theorem lintegral_norm_three_ne_top {a : R3 → R3} (ha : Measurable a)
+    (ha3 : eLpNorm a 3 volume ≠ ⊤) :
     ∫⁻ x, ‖a x‖ₑ ^ 3 ≠ ⊤ := by
   have h := ha3
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num)] at h
