@@ -41,11 +41,15 @@ points are fixed by the flow, `conformalGeodesicFlow_eq_self_of_cutoffField_eq_z
 * Witness (flat metric, `μ = 0`, `h = |x|² − ρ²`, `Ω = ball 0 ρ`, `ρ ≤ R`): `convexFoliation_flat`
   holds for the cut-off flow on all of phase space, `nonTrappingOn_flat` with `T = 6ρ`, and
   `exists_transport_solution_flat_ball` needs only the data hypotheses on `f`.
+* Ball foliation for any `μ`: `convexFoliation_ball` (spheres are a convex foliation as soon as
+  `1 + dμ(x)·x > 0` on `ball 0 (R + 1)`).
+* Curved witness with `K ≤ 0` (`μ = ε x₀`, the metric `e^{2εx₀}δ`, `0 ≤ ε`, `ε (R + 1) ≤ 1/6`):
+  `curvForm_tilt_nonpos` (the rung 2/5 curvature hypothesis), `convexFoliation_tilt`,
+  `nonTrappingOn_tilt` (`T = 20ρ`), and `exists_transport_solution_tilt_ball`.
 
 ## NOT DONE
-* No non-flat witness of `ConvexFoliation` is given here (for `μ ≠ 0` the condition reads
-  `D²h(v,v) + dh(accel) > 0`; e.g. small `‖∇μ‖_{C¹}` with `h = |x|² − ρ²` should work, unproved).
-* `NonTrappingOn` is proved only from the quantitative hypothesis, not from the bare foliation.
+* `NonTrappingOn` is proved only from the quantitative hypothesis, not from the bare foliation
+  (the bare condition constrains `(h ∘ γ)''` only at critical points of `h ∘ γ`).
 -/
 
 set_option autoImplicit false
@@ -435,6 +439,226 @@ theorem exists_transport_solution_flat_ball {ρ : ℝ} (hρ : 0 < ρ) (hρR : ρ
     (contDiff_ballDefining ρ) (convexFoliation_flat hR ρ) (ball_eq_ballDefining hρ)
     (ball_subset_closedBall.trans (closedBall_subset_closedBall hρR)) (by positivity)
     (nonTrappingOn_flat hR hρ hρR) hf hI ha hb hfE hfΩ
+
+/-! ### The ball foliation for a general conformal factor -/
+
+/-- The cut-off factor `χ(x) ψ(E(q))` of the field: `W = cutoffFactor • spray`. -/
+def cutoffFactor (μ : E3 → ℝ) (q : P3) : ℝ :=
+  spaceBump hR q.1 * energyBump (conformalEnergy μ q)
+
+include hμ in
+lemma contDiff_cutoffFactor : ContDiff ℝ 1 (cutoffFactor hR μ) :=
+  (((spaceBump hR).contDiff (n := 1)).comp contDiff_fst).mul
+    ((energyBump.contDiff (n := 1)).comp (contDiff_conformalEnergy (hμ.of_le (by simp))))
+
+lemma cutoffFactor_le_one (q : P3) : cutoffFactor hR μ q ≤ 1 :=
+  (mul_le_mul (spaceBump hR).le_one energyBump.le_one energyBump.nonneg zero_le_one).trans
+    (by norm_num)
+
+lemma foliationRate_ball (ρ : ℝ) :
+    foliationRate μ hR (ballDefining ρ) = fun q => cutoffFactor hR μ q * (2 * inner ℝ q.1 q.2) := by
+  funext q
+  simp only [foliationRate, cutoffField, conformalSpray, fderiv_ballDefining, Prod.smul_fst,
+    inner_smul_right, cutoffFactor]
+  ring
+
+include hμ in
+lemma fderiv_foliationRate_ball (ρ : ℝ) (q w : P3) :
+    fderiv ℝ (foliationRate μ hR (ballDefining ρ)) q w =
+      fderiv ℝ (cutoffFactor hR μ) q w * (2 * inner ℝ q.1 q.2) +
+        cutoffFactor hR μ q * (2 * (inner ℝ q.1 w.2 + inner ℝ w.1 q.2)) := by
+  have hc : HasFDerivAt (cutoffFactor hR μ) (fderiv ℝ (cutoffFactor hR μ) q) q :=
+    ((contDiff_cutoffFactor hμ hR).differentiable one_ne_zero q).hasFDerivAt
+  have hI := (hasFDerivAt_fst (p := q) (𝕜 := ℝ)).inner ℝ (hasFDerivAt_snd (p := q) (𝕜 := ℝ))
+  have h3 : HasFDerivAt (fun q : P3 => cutoffFactor hR μ q * (2 * inner ℝ q.1 q.2)) _ q :=
+    hc.mul (hI.const_mul 2)
+  rw [foliationRate_ball, h3.fderiv]
+  simp [fderivInnerCLM_apply]
+  ring
+
+lemma inner_accel (q : P3) :
+    inner ℝ q.1 (conformalSpray μ q).2 =
+      -2 * fderiv ℝ μ q.1 q.2 * inner ℝ q.1 q.2 + ‖q.2‖ ^ 2 * fderiv ℝ μ q.1 q.1 := by
+  simp only [conformalSpray, inner_add_right, inner_smul_right]
+  rw [real_inner_comm (gradient μ q.1) q.1, inner_gradient]
+
+include hμ in
+/-- **Ball foliation for a curved conformal metric**: if `1 + dμ(x)·x > 0` on `ball 0 (R + 1)`
+(where the cut-off is on), the spheres `|x| = const` are a convex foliation of the cut-off flow. -/
+theorem convexFoliation_ball (ρ : ℝ) (hrad : ∀ x : E3, ‖x‖ < R + 1 → 0 < 1 + fderiv ℝ μ x x) :
+    ConvexFoliation μ hR (ballDefining ρ) := by
+  intro q _ _ hF0 hW
+  rw [foliationRate_ball] at hF0
+  have hWe : cutoffField μ hR q = cutoffFactor hR μ q • conformalSpray μ q := rfl
+  rw [hWe] at hW ⊢
+  have hc : cutoffFactor hR μ q ≠ 0 := fun h0 => hW (by simp [h0])
+  have hv : q.2 ≠ 0 := fun h0 => hW (by simp [conformalSpray, h0])
+  have hx : ‖q.1‖ < R + 1 := by
+    have : spaceBump hR q.1 ≠ 0 := fun h0 => hc (by simp [cutoffFactor, h0])
+    have := (spaceBump hR).support_eq ▸ (Function.mem_support.mpr this)
+    simpa [spaceBump] using this
+  have hxv : inner ℝ q.1 q.2 = 0 := by
+    rcases mul_eq_zero.mp hF0 with h | h
+    · exact absurd h hc
+    · linarith
+  rw [fderiv_foliationRate_ball hμ]
+  simp only [Prod.smul_fst, Prod.smul_snd, inner_smul_right, inner_smul_left, hxv,
+    RCLike.conj_to_real, mul_zero, zero_add]
+  rw [inner_accel, hxv]
+  simp only [conformalSpray, real_inner_self_eq_norm_sq]
+  have hvn : 0 < ‖q.2‖ := norm_pos_iff.mpr hv
+  have h1 := hrad q.1 hx
+  have : 0 < cutoffFactor hR μ q ^ 2 * ‖q.2‖ ^ 2 * (1 + fderiv ℝ μ q.1 q.1) := by positivity
+  nlinarith
+
+/-! ### Curved witness: `μ = ε x₀` (the metric `e^{2εx₀}δ`, curvature `≤ 0`) -/
+
+/-- The tilt `μ(x) = ε x₀`. -/
+def tilt (ε : ℝ) (x : E3) : ℝ := ε * x 0
+
+lemma tilt_eq_clm (ε : ℝ) :
+    tilt ε = ⇑(ε • (EuclideanSpace.proj (0 : Fin 3) : E3 →L[ℝ] ℝ)) := by
+  funext x; simp [tilt]
+
+lemma contDiff_tilt (ε : ℝ) : ContDiff ℝ (⊤ : ℕ∞) (tilt ε) := by
+  rw [tilt_eq_clm]; exact ContinuousLinearMap.contDiff _
+
+lemma fderiv_tilt (ε : ℝ) (x w : E3) : fderiv ℝ (tilt ε) x w = ε * w 0 := by
+  rw [tilt_eq_clm, ContinuousLinearMap.fderiv]; simp
+
+lemma abs_apply_le_norm (x : E3) : |x 0| ≤ ‖x‖ := by
+  simpa [Real.norm_eq_abs] using PiLp.norm_apply_le x 0
+
+/-- `e^{2εx₀}δ` has non-positive sectional curvature: `curvForm ≤ 0` on orthogonal pairs. -/
+theorem curvForm_tilt_nonpos (ε : ℝ) (x ξ : E3) (Y : Fin 3 → ℝ) (hξY : ∑ i, ξ i * Y i = 0) :
+    CurvedPestovTensorTomography3D.curvForm (tilt ε) x ξ Y ≤ 0 := by
+  have hd : ∀ i, CurvedPestovTensorTomography3D.dμ (tilt ε) i x = if i = 0 then ε else 0 := by
+    intro i; simp only [CurvedPestovTensorTomography3D.dμ, fderiv_tilt]
+    by_cases h : i = 0 <;> simp [h, EuclideanSpace.single]
+  have hd2 : ∀ i j, CurvedPestovTensorTomography3D.d2μ (tilt ε) i j x = 0 := by
+    intro i j
+    have : CurvedPestovTensorTomography3D.dμ (tilt ε) j = fun _ => if j = 0 then ε else 0 := by
+      funext y; simp only [CurvedPestovTensorTomography3D.dμ, fderiv_tilt]
+      by_cases h : j = 0 <;> simp [h, EuclideanSpace.single]
+    simp [CurvedPestovTensorTomography3D.d2μ, this]
+  simp only [CurvedPestovTensorTomography3D.curvForm, CurvedPestovTensorTomography3D.dotμ,
+    CurvedPestovTensorTomography3D.nsq, hd2, hd, Fin.sum_univ_three] at hξY ⊢
+  simp only [Fin.isValue, ↓reduceIte, Fin.reduceEq, mul_zero, add_zero, zero_sub,
+    ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow]
+  have hb : ξ 0 ^ 2 * Y 0 ^ 2 ≤ (ξ 1 ^ 2 + ξ 2 ^ 2) * (Y 1 ^ 2 + Y 2 ^ 2) := by
+    have : ξ 0 * Y 0 = -(ξ 1 * Y 1 + ξ 2 * Y 2) := by linarith
+    rw [show ξ 0 ^ 2 * Y 0 ^ 2 = (ξ 0 * Y 0) ^ 2 by ring, this]
+    nlinarith [sq_nonneg (ξ 1 * Y 2 - ξ 2 * Y 1)]
+  have he : 0 ≤ Real.exp (-tilt ε x) ^ 2 * ε ^ 2 := by positivity
+  nlinarith [mul_nonneg he (show 0 ≤ (ξ 1 ^ 2 + ξ 2 ^ 2) * (Y 1 ^ 2 + Y 2 ^ 2) - ξ 0 ^ 2 * Y 0 ^ 2
+    by linarith)]
+
+lemma exp_third_le : Real.exp (1 / 3) ≤ 3 / 2 := by
+  have h3 : Real.exp (1 / 3) ^ 3 = Real.exp 1 := by rw [← Real.exp_nat_mul]; norm_num
+  have he := Real.exp_one_lt_d9
+  by_contra hc; push Not at hc
+  have : (3 / 2 : ℝ) ^ 3 < Real.exp (1 / 3) ^ 3 := pow_lt_pow_left₀ hc (by norm_num) (by norm_num)
+  norm_num at this he; linarith
+
+/-- **Curved convex foliation**: for `0 ≤ ε` with `ε (R + 1) ≤ 1/6`, the spheres are a convex
+foliation of the cut-off flow of `e^{2εx₀}δ`. -/
+theorem convexFoliation_tilt {ε : ℝ} (hε : 0 ≤ ε) (hεR : ε * (R + 1) ≤ 1 / 6) (ρ : ℝ) :
+    ConvexFoliation (tilt ε) hR (ballDefining ρ) := by
+  refine convexFoliation_ball (contDiff_tilt ε) hR ρ fun x hx => ?_
+  rw [fderiv_tilt]
+  have := abs_apply_le_norm x
+  have : ε * |x 0| ≤ ε * (R + 1) := mul_le_mul_of_nonneg_left (by linarith) hε
+  nlinarith [neg_abs_le (x 0), mul_le_mul_of_nonneg_left (neg_abs_le (x 0)) hε]
+
+/-- **Curved non-trapping**: `Ω = ball 0 ρ`, `ρ ≤ R`, `0 ≤ ε`, `ε (R + 1) ≤ 1/6`, `T = 20ρ`. -/
+theorem nonTrappingOn_tilt {ε : ℝ} (hε : 0 ≤ ε) (hεR : ε * (R + 1) ≤ 1 / 6) {ρ : ℝ}
+    (hρ : 0 < ρ) (hρR : ρ ≤ R) :
+    NonTrappingOn (contDiff_tilt ε) hR (ball (0 : E3) ρ) (20 * ρ) := by
+  have hcl : closure (ball (0 : E3) ρ) = closedBall 0 ρ := closure_ball 0 hρ.ne'
+  have hR1 : 0 < R := hR
+  have hone : ∀ q : P3, q.1 ∈ closedBall 0 ρ → conformalEnergy (tilt ε) q ∈ band →
+      cutoffFactor hR (tilt ε) q = 1 := by
+    intro q hq hE
+    have h1 : spaceBump hR q.1 = 1 := (spaceBump hR).one_of_mem_closedBall (by
+      simp only [spaceBump, mem_closedBall, dist_zero_right] at hq ⊢; linarith)
+    simp [cutoffFactor, h1, CurvedPestovFlowSolution3D.energyBump_eq_one_of_mem hE]
+  have hd0 : ∀ q : P3, q.1 ∈ closedBall 0 ρ → conformalEnergy (tilt ε) q ∈ band →
+      fderiv ℝ (cutoffFactor hR (tilt ε)) q = 0 := fun q hq hE =>
+    IsLocalMax.fderiv_eq_zero (Eventually.of_forall fun q' => by
+      rw [hone q hq hE]; exact cutoffFactor_le_one hR q')
+  -- `|εx₀| ≤ 1/6` and `|v|² ∈ [1/2, 15/8]` over `closedBall 0 ρ` on the band
+  have hsmall : ∀ x : E3, ‖x‖ ≤ ρ → |ε * x 0| ≤ 1 / 6 := fun x hx => by
+    rw [abs_mul, abs_of_nonneg hε]
+    have := abs_apply_le_norm x
+    have : ε * |x 0| ≤ ε * (R + 1) := mul_le_mul_of_nonneg_left (by linarith) hε
+    linarith
+  have hv2 : ∀ q : P3, ‖q.1‖ ≤ ρ → conformalEnergy (tilt ε) q ∈ band →
+      1 / 2 ≤ ‖q.2‖ ^ 2 ∧ ‖q.2‖ ^ 2 ≤ 15 / 8 := fun q hq hE => by
+    have hs := abs_le.mp (hsmall q.1 hq)
+    have hup : Real.exp (2 * tilt ε q.1) ≤ 3 / 2 :=
+      (Real.exp_le_exp.mpr (by simp only [tilt]; linarith)).trans exp_third_le
+    have hlo : 2 / 3 ≤ Real.exp (2 * tilt ε q.1) := by
+      have := Real.add_one_le_exp (2 * tilt ε q.1); simp only [tilt] at this ⊢; linarith
+    simp only [band, mem_Icc, conformalEnergy] at hE
+    constructor <;> nlinarith [sq_nonneg ‖q.2‖]
+  refine nonTrappingOn_of_uniform (contDiff_tilt ε) hR (contDiff_ballDefining ρ)
+    (ball_eq_ballDefining hρ) (c := 1 / 2) (B := 4 * ρ) (M := ρ ^ 2)
+    (by positivity) (fun q hq hE => ?_) (fun q hq hE => ?_) (fun x hx => ?_) (by nlinarith)
+  · rw [hcl] at hq
+    have hx : ‖q.1‖ ≤ ρ := by simpa using hq
+    rw [fderiv_foliationRate_ball (contDiff_tilt ε), hd0 q hq hE, hone q hq hE]
+    have hWe : cutoffField (tilt ε) hR q = cutoffFactor hR (tilt ε) q • conformalSpray (tilt ε) q :=
+      rfl
+    rw [hWe, hone q hq hE, one_smul, inner_accel]
+    simp only [zero_apply, zero_mul, one_mul, zero_add, conformalSpray, fderiv_tilt,
+      real_inner_self_eq_norm_sq]
+    obtain ⟨hv1, hv2'⟩ := hv2 q hx hE
+    have hs := abs_le.mp (hsmall q.1 hx)
+    have hxv := abs_real_inner_le_norm q.1 q.2
+    have hv0 := abs_apply_le_norm q.2
+    have hεv : |ε * q.2 0| ≤ ε * ‖q.2‖ := by
+      rw [abs_mul, abs_of_nonneg hε]; exact mul_le_mul_of_nonneg_left hv0 hε
+    have hxv' : |inner ℝ q.1 q.2| ≤ ρ * ‖q.2‖ :=
+      hxv.trans (mul_le_mul_of_nonneg_right hx (norm_nonneg _))
+    have hprod : |ε * q.2 0 * inner ℝ q.1 q.2| ≤ (ε * ‖q.2‖) * (ρ * ‖q.2‖) := by
+      rw [abs_mul]; exact mul_le_mul hεv hxv' (abs_nonneg _) (by positivity)
+    have h4 : ε * ρ ≤ 1 / 6 := by nlinarith [mul_le_mul_of_nonneg_left hρR hε]
+    have h5 : (ε * ‖q.2‖) * (ρ * ‖q.2‖) ≤ ‖q.2‖ ^ 2 / 6 := by
+      have := mul_le_mul_of_nonneg_right h4 (sq_nonneg ‖q.2‖); nlinarith
+    have h1 := neg_abs_le (ε * q.2 0 * inner ℝ q.1 q.2)
+    have h3 : ‖q.2‖ ^ 2 * (5 / 6) ≤ ‖q.2‖ ^ 2 * (1 + ε * q.1 0) :=
+      mul_le_mul_of_nonneg_left (by linarith [hs.1]) (sq_nonneg _)
+    have h6 := le_abs_self (ε * q.2 0 * inner ℝ q.1 q.2)
+    nlinarith
+  · rw [hcl] at hq
+    have hx : ‖q.1‖ ≤ ρ := by simpa using hq
+    rw [foliationRate_ball]
+    simp only [hone q hq hE, one_mul]
+    have hv : ‖q.2‖ ≤ 2 := by nlinarith [(hv2 q hx hE).2, norm_nonneg q.2]
+    have := neg_abs_le (inner ℝ q.1 q.2)
+    have := abs_real_inner_le_norm q.1 q.2
+    nlinarith [norm_nonneg q.1, norm_nonneg q.2]
+  · simp only [ballDefining]; nlinarith [norm_nonneg x]
+
+/-- **Rung 4 fully discharged on a curved metric with `K ≤ 0`**: `μ = ε x₀` with `0 ≤ ε`,
+`ε (R + 1) ≤ 1/6`, `Ω = ball 0 ρ ⊆ closedBall 0 R`, `T = 20ρ`. The metric has `curvForm ≤ 0` on
+orthogonal pairs (`curvForm_tilt_nonpos`), and for `f ∈ C²` supported over the ball in the energy
+band with vanishing X-ray transform, the transport solution is Pestov-admissible and solves
+`X u = −f ∘ sphereLift`. -/
+theorem exists_transport_solution_tilt_ball {ε : ℝ} (hε : 0 ≤ ε) (hεR : ε * (R + 1) ≤ 1 / 6)
+    {ρ : ℝ} (hρ : 0 < ρ) (hρR : ρ ≤ R) {f : P3 → ℝ} (hf : ContDiff ℝ 2 f)
+    (hI : XRayVanishes (contDiff_tilt ε) hR (ball (0 : E3) ρ) (20 * ρ) f)
+    {a b : ℝ} (ha : 3 / 4 ≤ a) (hb : b ≤ 5 / 4)
+    (hfE : ∀ p, f p ≠ 0 → conformalEnergy (tilt ε) p ∈ Icc a b)
+    (hfΩ : ∀ p, f p ≠ 0 → p.1 ∈ ball (0 : E3) ρ) :
+    let u := transportSolution (contDiff_tilt ε) hR (20 * ρ) f
+    ContDiff ℝ 2 u ∧ HasCompactSupport u ∧
+      (∀ x ∈ frontier (ball (0 : E3) ρ), ∀ ξ, u (x, ξ) = 0) ∧
+      ∀ q : P3, q.1 ∈ ball (0 : E3) ρ → geoX (tilt ε) u q = -f (sphereLift (tilt ε) q) :=
+  exists_transport_solution_of_convexFoliation (contDiff_tilt ε) hR
+    (contDiff_ballDefining ρ) (convexFoliation_tilt hR hε hεR ρ) (ball_eq_ballDefining hρ)
+    (ball_subset_closedBall.trans (closedBall_subset_closedBall hρR)) (by positivity)
+    (nonTrappingOn_tilt hR hε hεR hρ hρR) hf hI ha hb hfE hfΩ
 
 end
 

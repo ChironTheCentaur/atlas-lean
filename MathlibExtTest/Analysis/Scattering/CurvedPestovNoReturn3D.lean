@@ -99,3 +99,48 @@ info: 'MathlibExt.Analysis.Scattering.CurvedPestovNoReturn3D.exists_transport_so
 -/
 #guard_msgs in
 #print axioms exists_transport_solution_flat_ball
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedPestovNoReturn3D.convexFoliation_ball' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms convexFoliation_ball
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedPestovNoReturn3D.curvForm_tilt_nonpos' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms curvForm_tilt_nonpos
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedPestovNoReturn3D.convexFoliation_tilt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms convexFoliation_tilt
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedPestovNoReturn3D.nonTrappingOn_tilt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms nonTrappingOn_tilt
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedPestovNoReturn3D.exists_transport_solution_tilt_ball' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_transport_solution_tilt_ball
+
+/-- The curved witness is non-flat: for `ε > 0` the conformal factor `ε x₀` is not constant. -/
+example {ε : ℝ} (hε : 0 < ε) :
+    tilt ε (EuclideanSpace.single 0 1) ≠ tilt ε 0 := by
+  simp [tilt, hε.ne']
