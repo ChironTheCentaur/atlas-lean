@@ -95,3 +95,35 @@ depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms D4Packing.Capture.Files.reyn_sqS
+
+/--
+info:
+'D4Packing.Capture.Files.pieceOK_append'
+depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.pieceOK_append
+
+/--
+info:
+'D4Packing.Capture.Files.gokZ_append'
+depends on axioms: [propext]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.gokZ_append
+
+/--
+info:
+'D4Packing.Capture.Files.leavesK_spec'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.leavesK_spec
+
+/--
+info:
+'D4Packing.Capture.Files.reyn_sqS_of'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.reyn_sqS_of

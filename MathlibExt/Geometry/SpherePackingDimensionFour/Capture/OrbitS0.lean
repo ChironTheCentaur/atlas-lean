@@ -59,7 +59,7 @@ def pN (σ : SPerm 96) (i : ℕ) : ℕ := if h : i < 96 then (σ.p ⟨i, h⟩).v
 def sN (σ : SPerm 96) (i : ℕ) : ℝ := if h : i < 96 then (if σ.neg ⟨i, h⟩ then -1 else 1) else 1
 
 lemma pN_lt (σ : SPerm 96) {i : ℕ} (h : i < 96) : pN σ i < 96 := by
-  simp only [pN, h, dite_cond_eq_true]; exact (σ.p _).2
+  simp only [pN, h, dite_true]; exact (σ.p _).2
 
 lemma pN_le (σ : SPerm 96) {i : ℕ} (h : i ≤ 96) : pN σ i ≤ 96 := by
   rcases Nat.lt_or_eq_of_le h with h | rfl
@@ -73,7 +73,7 @@ lemma yh_act (σ : SPerm 96) (z : Fin 96 → ℝ) (i : ℕ) :
     yh (σ.act z) i = sN σ i * yh z (pN σ i) := by
   by_cases h : i < 96
   · have h' : (σ.p ⟨i, h⟩).val < 96 := (σ.p _).2
-    simp only [yh, sN, pN, h, h', dite_cond_eq_true, SPerm.act]
+    simp only [yh, sN, pN, h, h', dite_true, SPerm.act]
     split_ifs <;> simp
   · simp [yh, sN, pN, h]
 
@@ -127,7 +127,7 @@ lemma pN_comp_of (w j k : Fin 1152) (h : famW w ∘ famW j = famW k) (i : ℕ) :
   by_cases hi : i < 96
   · have hp := p_eq_of_act_eq _ _ hc ⟨i, hi⟩
     simp only [SPerm.comp] at hp
-    simp only [pN, hi, dite_cond_eq_true, (famS w).p ⟨i, hi⟩ |>.2, hp]
+    simp only [pN, hi, dite_true, (famS w).p ⟨i, hi⟩ |>.2, hp]
   · simp [pN, hi]
 
 /-- Index maps of stored elements compose inside the family. -/
@@ -1027,5 +1027,216 @@ theorem reyn_sqS (T : NT) (hT : ∀ u < 4753, LeafOK (NT.get 13 T u))
   simp only [Function.comp_apply]
   rw [hgrp gv.1 (hfst ▸ List.mem_map_of_mem hgv), hval gv hgv]
   push_cast; ring
+
+/-! ### Pieces: the data split into files, checked one piece at a time -/
+
+/-- All groups pass the routing check. -/
+def grpAll : List (ℕ × List ℕ) → Bool :=
+  fun l => List.rec (motive := fun _ => Bool) true (fun g _ ih => grpOK g && ih) l
+
+/-- The reps are strictly increasing, the first `≥ lo` and the last `< hi`. -/
+def repChain : List (ℕ × List ℕ) → ℕ → ℕ → Bool :=
+  fun l => List.rec (motive := fun _ => ℕ → ℕ → Bool) (fun lo hi => Nat.ble lo hi)
+    (fun g _ ih lo hi => Nat.ble lo g.1 && ih (Nat.succ g.1) hi) l
+
+/-- The total number of members. -/
+def mlen : List (ℕ × List ℕ) → ℕ :=
+  fun l => List.rec (motive := fun _ => ℕ) 0 (fun g _ ih => Nat.add g.2.length ih) l
+
+/-- The routing check of one piece with rep bounds `lo ≤ reps < hi` and `n` members. -/
+def pieceOK (G : List (ℕ × List ℕ)) (lo hi n : ℕ) : Bool :=
+  grpAll G && repChain G lo hi && Nat.beq (mlen G) n
+
+/-- The value check of one piece: the value list has the same length and every group matches. -/
+def gokZ (T : NT) : List (ℕ × List ℕ) → List (ℕ × ℕ) → Bool :=
+  fun G => List.rec (motive := fun _ => List (ℕ × ℕ) → Bool)
+    (fun V => List.rec (motive := fun _ => Bool) true (fun _ _ _ => false) V)
+    (fun g _ ih V => List.rec (motive := fun _ => Bool) false
+      (fun v V' _ => (let r := gsum T g.2; Nat.beq (Nat.add r.1 v.2) (Nat.add r.2 v.1)) && ih V') V) G
+
+lemma grpAll_spec (G : List (ℕ × List ℕ)) : grpAll G = true ↔ ∀ g ∈ G, grpOK g = true := by
+  induction G with
+  | nil => simp [grpAll]
+  | cons g G ih =>
+    rw [show grpAll (g :: G) = (grpOK g && grpAll G) from rfl, Bool.and_eq_true, ih]
+    simp
+
+lemma repChain_spec (G : List (ℕ × List ℕ)) (lo hi : ℕ) (h : repChain G lo hi = true) :
+    (G.map Prod.fst).Pairwise (· < ·) ∧ ∀ g ∈ G, lo ≤ g.1 ∧ g.1 < hi := by
+  induction G generalizing lo with
+  | nil => simp
+  | cons g G ih =>
+    rw [show repChain (g :: G) lo hi = (Nat.ble lo g.1 && repChain G (Nat.succ g.1) hi) from rfl,
+      Bool.and_eq_true, bleK, decide_eq_true_iff] at h
+    obtain ⟨h1, h2⟩ := ih _ h.2
+    refine ⟨?_, ?_⟩
+    · rw [List.map_cons, List.pairwise_cons]
+      refine ⟨fun r hr => ?_, h1⟩
+      obtain ⟨g', hg', rfl⟩ := List.mem_map.1 hr
+      have := (h2 g' hg').1; omega
+    · intro g' hg'
+      rcases List.mem_cons.1 hg' with rfl | hg'
+      · refine ⟨h.1, ?_⟩
+        cases G with
+        | nil =>
+          have : Nat.ble (Nat.succ g'.1) hi = true := h.2
+          rw [bleK, decide_eq_true_iff] at this; omega
+        | cons g'' G =>
+          have := (h2 g'' (List.mem_cons_self ..)).1
+          have := (h2 g'' (List.mem_cons_self ..)).2
+          omega
+      · have := h2 g' hg'; omega
+
+lemma repChain_append (G1 G2 : List (ℕ × List ℕ)) (lo mid hi : ℕ) (h1 : repChain G1 lo mid = true)
+    (h2 : repChain G2 mid hi = true) : repChain (G1 ++ G2) lo hi = true := by
+  induction G1 generalizing lo with
+  | nil =>
+    have h1' : Nat.ble lo mid = true := h1
+    rw [bleK, decide_eq_true_iff] at h1'
+    rw [List.nil_append]
+    induction G2 generalizing mid lo with
+    | nil =>
+      have h2' : Nat.ble mid hi = true := h2
+      rw [bleK, decide_eq_true_iff] at h2'
+      show Nat.ble lo hi = true
+      rw [bleK, decide_eq_true_iff]; omega
+    | cons g G2 _ =>
+      rw [show repChain (g :: G2) mid hi = (Nat.ble mid g.1 && repChain G2 (Nat.succ g.1) hi)
+        from rfl, Bool.and_eq_true, bleK, decide_eq_true_iff] at h2
+      rw [show repChain (g :: G2) lo hi = (Nat.ble lo g.1 && repChain G2 (Nat.succ g.1) hi)
+        from rfl, Bool.and_eq_true, bleK, decide_eq_true_iff]
+      exact ⟨by omega, h2.2⟩
+  | cons g G1 ih =>
+    rw [show repChain (g :: G1) lo mid = (Nat.ble lo g.1 && repChain G1 (Nat.succ g.1) mid)
+      from rfl, Bool.and_eq_true] at h1
+    rw [List.cons_append, show repChain (g :: (G1 ++ G2)) lo hi =
+      (Nat.ble lo g.1 && repChain (G1 ++ G2) (Nat.succ g.1) hi) from rfl, Bool.and_eq_true]
+    exact ⟨h1.1, ih _ h1.2⟩
+
+lemma mlen_eq (G : List (ℕ × List ℕ)) : mlen G = (G.map fun g => g.2.length).sum := by
+  induction G with
+  | nil => rfl
+  | cons g G ih =>
+    rw [show mlen (g :: G) = Nat.add g.2.length (mlen G) from rfl, ih, List.map_cons,
+      List.sum_cons]; rfl
+
+theorem pieceOK_append {G1 G2 : List (ℕ × List ℕ)} {lo mid hi n1 n2 : ℕ}
+    (h1 : pieceOK G1 lo mid n1 = true) (h2 : pieceOK G2 mid hi n2 = true) :
+    pieceOK (G1 ++ G2) lo hi (n1 + n2) = true := by
+  simp only [pieceOK, Bool.and_eq_true, beqK, decide_eq_true_iff, grpAll_spec, mlen_eq] at h1 h2 ⊢
+  refine ⟨⟨fun g hg => ?_, repChain_append _ _ _ _ _ h1.1.2 h2.1.2⟩, ?_⟩
+  · rcases List.mem_append.1 hg with hg | hg
+    exacts [h1.1.1 g hg, h2.1.1 g hg]
+  · rw [List.map_append, List.sum_append, h1.2, h2.2]
+
+lemma gokZ_spec (T : NT) (G : List (ℕ × List ℕ)) (V : List (ℕ × ℕ)) (h : gokZ T G V = true) :
+    G.length = V.length ∧ gok T (G.zip V) = true := by
+  induction G generalizing V with
+  | nil =>
+    cases V with
+    | nil => exact ⟨rfl, rfl⟩
+    | cons v V => exact absurd h (by simp [gokZ])
+  | cons g G ih =>
+    cases V with
+    | nil => exact absurd h (by simp [gokZ])
+    | cons v V =>
+      rw [show gokZ T (g :: G) (v :: V) = ((let r := gsum T g.2;
+        Nat.beq (Nat.add r.1 v.2) (Nat.add r.2 v.1)) && gokZ T G V) from rfl,
+        Bool.and_eq_true] at h
+      obtain ⟨h1, h2⟩ := ih V h.2
+      refine ⟨by simp [h1], ?_⟩
+      rw [List.zip_cons_cons, show gok T ((g, v) :: G.zip V) = ((let r := gsum T g.2;
+        Nat.beq (Nat.add r.1 v.2) (Nat.add r.2 v.1)) && gok T (G.zip V)) from rfl,
+        Bool.and_eq_true]
+      exact ⟨h.1, h2⟩
+
+theorem gokZ_append (T : NT) {G1 G2 : List (ℕ × List ℕ)} {V1 V2 : List (ℕ × ℕ)}
+    (h1 : gokZ T G1 V1 = true) (h2 : gokZ T G2 V2 = true) : gokZ T (G1 ++ G2) (V1 ++ V2) = true := by
+  induction G1 generalizing V1 with
+  | nil =>
+    cases V1 with
+    | nil => exact h2
+    | cons v V => exact absurd h1 (by simp [gokZ])
+  | cons g G ih =>
+    cases V1 with
+    | nil => exact absurd h1 (by simp [gokZ])
+    | cons v V =>
+      rw [show gokZ T (g :: G) (v :: V) = ((let r := gsum T g.2;
+        Nat.beq (Nat.add r.1 v.2) (Nat.add r.2 v.1)) && gokZ T G V) from rfl,
+        Bool.and_eq_true] at h1
+      rw [List.cons_append, List.cons_append, show gokZ T (g :: (G ++ G2)) (v :: (V ++ V2)) =
+        ((let r := gsum T g.2; Nat.beq (Nat.add r.1 v.2) (Nat.add r.2 v.1)) &&
+          gokZ T (G ++ G2) (V ++ V2)) from rfl, Bool.and_eq_true]
+      exact ⟨h1.1, ih h1.2⟩
+
+/-! ### The leaf check of a q table -/
+
+/-- `Σ_{j < n} lane_j(X) B^(16 − j)`. -/
+def revK (X : ℕ) : ℕ → ℕ :=
+  fun n => Nat.rec (motive := fun _ => ℕ) 0
+    (fun j ih => Nat.add ih (Nat.mul (laneOf X j) (BB ^ (16 - j)))) n
+
+/-- `Σ_{j < n} lane_j(X)`. -/
+def sumK (X : ℕ) : ℕ → ℕ :=
+  fun n => Nat.rec (motive := fun _ => ℕ) 0 (fun j ih => Nat.add ih (laneOf X j)) n
+
+/-- All lanes `j < n` of `X` are below `2⁴²`. -/
+def lanesK (X : ℕ) : ℕ → Bool :=
+  fun n => Nat.rec (motive := fun _ => Bool) true
+    (fun j ih => ih && Nat.blt (laneOf X j) (2 ^ 42)) n
+
+/-- The kernel leaf check. -/
+def leafK (p : ℕ × ℕ) : Bool :=
+  Nat.blt p.1 (BB ^ 17) && lanesK p.1 17 && Nat.beq (p.2 % M2176) (revK p.1 17) &&
+    Nat.beq (p.2 / M2176) (KC * sumK p.1 17 + KO - 17 * KC * KC / 2)
+
+/-- All leaves `u < n` of a tree pass the leaf check. -/
+def leavesK (T : NT) : ℕ → Bool :=
+  fun n => Nat.rec (motive := fun _ => Bool) true (fun u ih => ih && leafK (NT.get 13 T u)) n
+
+lemma revK_eq (X n : ℕ) : revK X n = ∑ j ∈ range n, laneOf X j * BB ^ (16 - j) := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [Finset.sum_range_succ, ← ih]; rfl
+
+lemma sumK_eq (X n : ℕ) : sumK X n = ∑ j ∈ range n, laneOf X j := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [Finset.sum_range_succ, ← ih]; rfl
+
+lemma lanesK_spec (X n : ℕ) (h : lanesK X n = true) : ∀ j < n, laneOf X j < 2 ^ 42 := by
+  induction n with
+  | zero => intro j hj; omega
+  | succ n ih =>
+    rw [show lanesK X (n + 1) = (lanesK X n && Nat.blt (laneOf X n) (2 ^ 42)) from rfl,
+      Bool.and_eq_true, bltK, decide_eq_true_iff] at h
+    intro j hj
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
+    exacts [ih h.1 j hj, h.2]
+
+lemma leafK_spec (p : ℕ × ℕ) (h : leafK p = true) : LeafOK p := by
+  simp only [leafK, Bool.and_eq_true, bltK, beqK, decide_eq_true_iff, revK_eq, sumK_eq] at h
+  exact ⟨h.1.1.1, lanesK_spec _ _ h.1.1.2, h.1.2, h.2⟩
+
+theorem leavesK_spec (T : NT) (n : ℕ) (h : leavesK T n = true) : ∀ u < n, LeafOK (NT.get 13 T u) := by
+  induction n with
+  | zero => intro u hu; omega
+  | succ n ih =>
+    rw [show leavesK T (n + 1) = (leavesK T n && leafK (NT.get 13 T n)) from rfl,
+      Bool.and_eq_true] at h
+    intro u hu
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hu with hu | rfl
+    exacts [ih h.1 u hu, leafK_spec _ h.2]
+
+/-- **The S0 orbit sum from piece checks.** The routing check `pieceOK` of the whole member list,
+the value check `gokZ` and the leaf check give the Reynolds sum of `Σ_j q_j²`. -/
+theorem reyn_sqS_of (T : NT) (hT : leavesK T 4753 = true) (G : List (ℕ × List ℕ))
+    (V : List (ℕ × ℕ)) {lo hi : ℕ} (hG : pieceOK G lo hi 3921225 = true) (hV : gokZ T G V = true)
+    (z : Fin 96 → ℝ) :
+    ∑ k : Fin 1152, sqS (qv T) (famW k z) =
+      ((G.zip V).map fun gv => ((gv.2.1 : ℝ) - gv.2.2) * orbE (dec gv.1.1) z).sum := by
+  simp only [pieceOK, Bool.and_eq_true, beqK, decide_eq_true_iff, grpAll_spec, mlen_eq] at hG
+  obtain ⟨hl, hz⟩ := gokZ_spec T G V hV
+  exact reyn_sqS T (leavesK_spec T _ hT) G V hl hG.1.1 (repChain_spec G lo hi hG.1.2).1 hG.2 hz z
 
 end D4Packing.Capture.Files
