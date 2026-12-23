@@ -37,6 +37,10 @@ average of plane waves `e^{b·x}` with `b·b = 0`:
   identity `integral_laplacian_mul_newton` of rung 2.
 * `laplacian_conj_mul`: `Δ(e^{-x·ζ} ψ) = e^{-x·ζ} (Δψ - 2ζ·∇ψ)`.
 
+Strong form (section `Resolvent`): **`faddeev_resolvent`**: for `τ ≥ 0` and `f ∈ C_c²(ℝ³, ℂ)`,
+`u = G ⋆ f` satisfies `Δu + 2ζ·∇u = f` at every point (`locallyIntegrable_faddeevKernel3D`,
+`laplacian_convC`, `fderiv_convC_apply`).
+
 That `G = 𝓕⁻¹[1/habSym]` (rung 3c) is **not** proved here.
 -/
 
@@ -753,5 +757,143 @@ theorem integral_faddeevKernel3D_mul_transpose (τ : ℝ) {ψ : R3 → ℂ} (hψ
   simp [hχ, conjCLM_apply]
 
 end Fundamental
+
+section Resolvent
+
+/-! ### Strong form: `(Δ + 2ζ·∇)(G ⋆ f) = f`
+
+`G` is locally integrable (`|G| ≤ 8/(π|x|)` a.e., rung 3a), so `G ⋆ f` is `C²` for `f ∈ C_c²`,
+derivatives fall on `f`, and the distributional identity applied to `y ↦ f(x - y)` gives the
+resolvent identity at every point. -/
+
+open Filter
+open scoped Convolution
+
+local notation "Lc" => ContinuousLinearMap.lsmul ℝ ℂ
+
+theorem fderiv_convC_apply {g ψ : R3 → ℂ} (hg : LocallyIntegrable g volume)
+    (hψc : HasCompactSupport ψ) (hψ : ContDiff ℝ 1 ψ) (x a : R3) :
+    fderiv ℝ (g ⋆[Lc, volume] ψ) x a = (g ⋆[Lc, volume] fun z => fderiv ℝ ψ z a) x := by
+  rw [(HasCompactSupport.hasFDerivAt_convolution_right Lc hψc hg hψ x).fderiv]
+  exact convolution_precompR_apply _ hg (hψc.fderiv ℝ) (hψ.continuous_fderiv one_ne_zero) x a
+
+theorem fderiv_convC {g ψ : R3 → ℂ} (hg : LocallyIntegrable g volume)
+    (hψc : HasCompactSupport ψ) (hψ : ContDiff ℝ 1 ψ) (a : R3) :
+    (fun x => fderiv ℝ (g ⋆[Lc, volume] ψ) x a) = (g ⋆[Lc, volume] fun z => fderiv ℝ ψ z a) := by
+  funext x; exact fderiv_convC_apply hg hψc hψ x a
+
+theorem laplacian_convC {g ψ : R3 → ℂ} (hg : LocallyIntegrable g volume)
+    (hψc : HasCompactSupport ψ) (hψ : ContDiff ℝ 2 ψ) (x : R3) :
+    Laplacian.laplacian (g ⋆[Lc, volume] ψ) x = (g ⋆[Lc, volume] Laplacian.laplacian ψ) x := by
+  have hψ1 : ContDiff ℝ 1 ψ := hψ.of_le (by norm_num)
+  have hconv2 : ContDiff ℝ 2 (g ⋆[Lc, volume] ψ) :=
+    HasCompactSupport.contDiff_convolution_right Lc (n := 2) hψc hg hψ
+  have hD : ∀ i, ContDiff ℝ 1 (fun z => fderiv ℝ ψ z (e3 i)) := fun i =>
+    (hψ.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
+  have hDc : ∀ i, HasCompactSupport (fun z => fderiv ℝ ψ z (e3 i)) := fun i =>
+    (hψc.fderiv ℝ).comp_left (g := fun L : R3 →L[ℝ] ℂ => L (e3 i)) (by simp)
+  have hDD : ∀ i, Continuous fun z => fderiv ℝ (fun z => fderiv ℝ ψ z (e3 i)) z (e3 i) := fun i =>
+    ((hD i).continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hDDc : ∀ i, HasCompactSupport fun z => fderiv ℝ (fun z => fderiv ℝ ψ z (e3 i)) z (e3 i) :=
+    fun i => ((hDc i).fderiv ℝ).comp_left (g := fun L : R3 →L[ℝ] ℂ => L (e3 i)) (by simp)
+  rw [laplacian_eq_sum_e3C hconv2]
+  simp_rw [fderiv_convC hg hψc hψ1, fderiv_convC_apply hg (hDc _) (hD _)]
+  have hl : Laplacian.laplacian ψ =
+      fun z => ∑ i, fderiv ℝ (fun z => fderiv ℝ ψ z (e3 i)) z (e3 i) :=
+    funext (laplacian_eq_sum_e3C hψ)
+  rw [hl]
+  simp only [convolution_def]
+  rw [← MeasureTheory.integral_finsetSum]
+  · congr 1; funext y; simp
+  · intro i _
+    exact (hDDc i).convolutionExists_right Lc hg (hDD i) x
+
+theorem fderiv_reflect {f : R3 → ℂ} (hf : Differentiable ℝ f) (x y v : R3) :
+    fderiv ℝ (fun y => f (x - y)) y v = -fderiv ℝ f (x - y) v := by
+  have h : HasFDerivAt (fun y => f (x - y)) _ y :=
+    ((hf (x - y)).hasFDerivAt.comp y ((hasFDerivAt_id y).const_sub x))
+  rw [h.fderiv]; simp
+
+theorem laplacian_reflect {f : R3 → ℂ} (hf : ContDiff ℝ 2 f) (x y : R3) :
+    Laplacian.laplacian (fun y => f (x - y)) y = Laplacian.laplacian f (x - y) := by
+  have hψ : ContDiff ℝ 2 fun y => f (x - y) := hf.comp (contDiff_const.sub contDiff_id)
+  rw [laplacian_eq_sum_e3C hψ, laplacian_eq_sum_e3C hf]
+  congr 1; funext i
+  have hfd : Differentiable ℝ f := hf.differentiable (by norm_num)
+  have hD : Differentiable ℝ fun z => fderiv ℝ f z (e3 i) :=
+    ((hf.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const).differentiable one_ne_zero
+  have h1 : (fun y => fderiv ℝ (fun y => f (x - y)) y (e3 i)) =
+      fun y => -(fun z => fderiv ℝ f z (e3 i)) (x - y) := by
+    funext y; exact fderiv_reflect hfd x y (e3 i)
+  rw [h1, fderiv_fun_neg, neg_apply, fderiv_reflect hD x y (e3 i), neg_neg]
+
+theorem aestronglyMeasurable_faddeevKernel3D (τ : ℝ) :
+    AEStronglyMeasurable (faddeevKernel3D τ) volume := by
+  have hm : AEStronglyMeasurable (fun x : R3 => Complex.exp (conjCLM τ x) *
+      ((4 * π : ℂ)⁻¹ * faddeevHarm τ x - ((1 / (4 * π * ‖x‖) : ℝ) : ℂ))) volume := by
+    refine ((continuous_cexp_clm _).aestronglyMeasurable).mul ?_
+    refine ((continuous_const.mul (continuous_faddeevHarm τ)).aestronglyMeasurable).sub ?_
+    exact (Complex.measurable_ofReal.comp
+      (measurable_const.div (measurable_const.mul measurable_norm))).aestronglyMeasurable
+  refine hm.congr ?_
+  filter_upwards [ae_coord_ne_zero] with x hx
+  rw [faddeevKernel3D_eq_conj, faddeevConjKernel_eq hx]
+
+theorem locallyIntegrable_faddeevKernel3D {τ : ℝ} (hτ : 0 ≤ τ) :
+    LocallyIntegrable (faddeevKernel3D τ) volume := by
+  refine locallyIntegrable_of_norm_le_rpow (C := 8 / π) (α := 1) (by simp) (by simp) ?_
+    (aestronglyMeasurable_faddeevKernel3D τ)
+  filter_upwards [ae_coord_ne_zero] with x hx
+  rw [Real.rpow_neg_one]
+  refine (norm_faddeevKernel3D_le hτ x hx).trans (le_of_eq ?_)
+  field_simp
+
+/-- **The Faddeev resolvent identity** (AH85, rung 3b, strong form): for `τ ≥ 0` and
+`f ∈ C_c²(ℝ³, ℂ)`, `u = G ⋆ f` solves `Δu + 2ζ·∇u = f`, `ζ·∇ = τ (∂₀ - i ∂₁)`. -/
+theorem faddeev_resolvent {τ : ℝ} (hτ : 0 ≤ τ) {f : R3 → ℂ} (hf : ContDiff ℝ 2 f)
+    (hc : HasCompactSupport f) (x : R3) :
+    Laplacian.laplacian (faddeevKernel3D τ ⋆[Lc, volume] f) x +
+      2 * τ * (fderiv ℝ (faddeevKernel3D τ ⋆[Lc, volume] f) x (e3 0) -
+        Complex.I * fderiv ℝ (faddeevKernel3D τ ⋆[Lc, volume] f) x (e3 1)) = f x := by
+  have hG := locallyIntegrable_faddeevKernel3D hτ
+  have hf1 : ContDiff ℝ 1 f := hf.of_le (by norm_num)
+  have hfd : Differentiable ℝ f := hf.differentiable (by norm_num)
+  have hD : ∀ i, Continuous fun z => fderiv ℝ f z (e3 i) := fun i =>
+    (hf.continuous_fderiv (by norm_num)).clm_apply continuous_const
+  have hDc : ∀ i, HasCompactSupport fun z => fderiv ℝ f z (e3 i) := fun i =>
+    (hc.fderiv ℝ).comp_left (g := fun L : R3 →L[ℝ] ℂ => L (e3 i)) (by simp)
+  have hΔ := continuous_laplacianC hf
+  have hΔc := hasCompactSupport_laplacianC hc
+  rw [laplacian_convC hG hc hf, fderiv_convC_apply hG hc hf1, fderiv_convC_apply hG hc hf1]
+  have e1 := (hΔc.convolutionExists_right Lc hG hΔ x).integrable
+  have e2 := ((hDc 0).convolutionExists_right Lc hG (hD 0) x).integrable
+  have e3' := ((hDc 1).convolutionExists_right Lc hG (hD 1) x).integrable
+  simp only [convolution_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul] at e1 e2 e3' ⊢
+  have hcomb : ∫ a, (faddeevKernel3D τ a * Laplacian.laplacian f (x - a) +
+      2 * τ * (faddeevKernel3D τ a * fderiv ℝ f (x - a) (e3 0) -
+        Complex.I * (faddeevKernel3D τ a * fderiv ℝ f (x - a) (e3 1)))) =
+      (∫ a, faddeevKernel3D τ a * Laplacian.laplacian f (x - a)) +
+        2 * τ * ((∫ a, faddeevKernel3D τ a * fderiv ℝ f (x - a) (e3 0)) -
+          Complex.I * ∫ a, faddeevKernel3D τ a * fderiv ℝ f (x - a) (e3 1)) := by
+    have e4 : Integrable (fun a => 2 * (τ : ℂ) *
+        (faddeevKernel3D τ a * fderiv ℝ f (x - a) (e3 0) -
+          Complex.I * (faddeevKernel3D τ a * fderiv ℝ f (x - a) (e3 1)))) :=
+      (e2.sub (e3'.const_mul Complex.I)).const_mul _
+    have e5 : Integrable (fun a => Complex.I * (faddeevKernel3D τ a * fderiv ℝ f (x - a) (e3 1))) :=
+      e3'.const_mul Complex.I
+    rw [integral_add e1 e4, MeasureTheory.integral_const_mul, integral_sub e2 e5,
+      MeasureTheory.integral_const_mul]
+  rw [← hcomb]
+  set ψ : R3 → ℂ := fun y => f (x - y) with hψ
+  have hψC : ContDiff ℝ 2 ψ := hf.comp (contDiff_const.sub contDiff_id)
+  have hψc : HasCompactSupport ψ := hc.comp_homeomorph (Homeomorph.subLeft x)
+  have key := integral_faddeevKernel3D_mul_transpose τ hψC hψc
+  simp only [hψ, sub_zero] at key
+  rw [← key]
+  congr 1; funext y
+  rw [laplacian_reflect hf, fderiv_reflect hfd, fderiv_reflect hfd]
+  ring
+
+end Resolvent
 
 end MathlibExt.Analysis.Scattering.FaddeevKernelFundamental3D
