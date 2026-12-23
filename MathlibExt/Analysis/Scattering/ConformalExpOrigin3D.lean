@@ -273,4 +273,161 @@ theorem flowPos_uniform {p : Ed d} (hp : ‖p‖ ≤ R) {ε : ℝ} (hε : 0 < ε
 
 end Uniform
 
+
+section Strict
+
+variable {d : ℕ} {μ : Ed d → ℝ} (hμ : ContDiff ℝ (⊤ : ℕ∞) μ) {R : ℝ} (hR : 0 < R)
+
+/-- `v = N(v) θ(v)` differentiated: `N(v) Dθ(v) b + DN(v) b · θ(v) = b`. -/
+lemma polar_fderiv_identity {p v : Ed d} (hv : v ≠ 0) (b : Ed d) :
+    polarRadius μ p v • fderiv ℝ (polarDir μ p) v b +
+      fderiv ℝ (polarRadius μ p) v b • polarDir μ p v = b := by
+  have h := (hasFDerivAt_polarRadius (μ := μ) p hv).smul
+    (differentiableAt_polarDir (μ := μ) p hv).hasFDerivAt
+  have heq : (fun w => polarRadius μ p w • polarDir μ p w) =ᶠ[𝓝 v] id := by
+    filter_upwards [isOpen_ne.mem_nhds hv] with w hw
+    simp only [polarDir, smul_smul, id_eq]
+    rw [mul_inv_cancel₀ (polarRadius_pos hw).ne', one_smul]
+  have := congrArg (fun A : Ed d →L[ℝ] Ed d => A b)
+    ((h.congr_of_eventuallyEq heq.symm).unique (hasFDerivAt_id v))
+  simpa using this
+
+lemma norm_fderiv_polarRadius_apply_le {p v : Ed d} (b : Ed d) :
+    ‖fderiv ℝ (polarRadius μ p) v b‖ ≤ Real.exp (μ p) * ‖b‖ := by
+  have hL : LipschitzWith (Real.exp (μ p)).toNNReal (polarRadius μ p) := by
+    refine LipschitzWith.of_dist_le_mul fun x y => ?_
+    simp only [polarRadius, Real.dist_eq, ← mul_sub, abs_mul, abs_of_pos (Real.exp_pos _),
+      Real.coe_toNNReal _ (Real.exp_pos _).le]
+    exact mul_le_mul_of_nonneg_left (abs_norm_sub_norm_le x y) (Real.exp_pos _).le
+  calc _ ≤ ‖fderiv ℝ (polarRadius μ p) v‖ * ‖b‖ := ContinuousLinearMap.le_opNorm _ _
+    _ ≤ _ := by
+      refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+      have := norm_fderiv_le_of_lipschitz ℝ (x₀ := v) hL
+      rwa [Real.coe_toNNReal _ (Real.exp_pos _).le] at this
+
+lemma hasFDerivAt_expPolar_flowPos (p : Ed d) {v : Ed d} (hv : v ≠ 0) :
+    HasFDerivAt (expPolar hμ hR p)
+      ((fderiv ℝ (flowPos hμ hR p) (polarDir μ p v, polarRadius μ p v)).comp
+        ((fderiv ℝ (polarDir μ p) v).prod (fderiv ℝ (polarRadius μ p) v))) v := by
+  have hψ : HasFDerivAt (fun w => (polarDir μ p w, polarRadius μ p w))
+      ((fderiv ℝ (polarDir μ p) v).prod (fderiv ℝ (polarRadius μ p) v)) v :=
+    (differentiableAt_polarDir (μ := μ) p hv).hasFDerivAt.prodMk
+      (hasFDerivAt_polarRadius (μ := μ) p hv)
+  exact ((differentiable_flowPos hμ hR p) _).hasFDerivAt.comp v hψ
+
+/-- **`D exp_p(v) → id` as `v → 0`**: for every `ε > 0` there is `δ > 0` with
+`‖D expPolar(v) b - b‖ ≤ ε (2 + e^{μ(p)}) ‖b‖` whenever `0 < N(v) ≤ δ`. -/
+theorem fderiv_expPolar_near_zero {p : Ed d} (hp : ‖p‖ ≤ R) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ v : Ed d, v ≠ 0 → polarRadius μ p v ≤ δ →
+      (∀ b : Ed d, ‖fderiv ℝ (expPolar hμ hR p) v b - b‖ ≤ ε * (2 + Real.exp (μ p)) * ‖b‖) ∧
+      ‖expPolar hμ hR p v - p - v‖ ≤ ε * polarRadius μ p v := by
+  obtain ⟨δ, hδ, hU⟩ := flowPos_uniform hμ hR hp hε
+  refine ⟨δ, hδ, fun v hv hN => ?_⟩
+  set θ := polarDir μ p v
+  set t := polarRadius μ p v
+  have hθ : θ ∈ shellAt μ p := polarDir_mem_shellAt hv
+  have hθn : ‖θ‖ = Real.exp (-μ p) := by simpa [shellAt] using hθ
+  have ht : t ∈ Icc 0 δ := ⟨(polarRadius_pos hv).le, hN⟩
+  obtain ⟨h1, h2, h3⟩ := hU θ hθ t ht
+  have hvt : t • θ = v := by
+    simp only [θ, t, polarDir, smul_smul]
+    rw [mul_inv_cancel₀ (polarRadius_pos hv).ne', one_smul]
+  refine ⟨fun b => ?_, ?_⟩
+  · set w := fderiv ℝ (polarDir μ p) v b
+    set c := fderiv ℝ (polarRadius μ p) v b
+    have hid : t • w + c • θ = b := polar_fderiv_identity hv b
+    have hD : fderiv ℝ (expPolar hμ hR p) v b =
+        fderiv ℝ (flowPos hμ hR p) (θ, t) (w, 0) + c • fderiv ℝ (flowPos hμ hR p) (θ, t) (0, 1) := by
+      rw [(hasFDerivAt_expPolar_flowPos hμ hR p hv).fderiv]
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply]
+      rw [← ContinuousLinearMap.map_smul, ← map_add]
+      congr 1
+      ext <;> simp [w, c]
+    have hsplit : fderiv ℝ (expPolar hμ hR p) v b - b =
+        (fderiv ℝ (flowPos hμ hR p) (θ, t) (w, 0) - t • w) +
+          c • (fderiv ℝ (flowPos hμ hR p) (θ, t) (0, 1) - θ) := by
+      rw [hD]; nth_rewrite 2 [← hid]; rw [smul_sub]; abel
+    have hc : ‖c‖ ≤ Real.exp (μ p) * ‖b‖ := norm_fderiv_polarRadius_apply_le b
+    have htw : t * ‖w‖ ≤ 2 * ‖b‖ := by
+      have : t • w = b - c • θ := by rw [← hid]; abel
+      have h' : ‖t • w‖ ≤ ‖b‖ + ‖c‖ * ‖θ‖ := by
+        rw [this]; exact (norm_sub_le _ _).trans (by rw [norm_smul])
+      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg ht.1] at h'
+      have hcθ : ‖c‖ * ‖θ‖ ≤ ‖b‖ := by
+        rw [hθn]
+        calc ‖c‖ * Real.exp (-μ p) ≤ Real.exp (μ p) * ‖b‖ * Real.exp (-μ p) :=
+              mul_le_mul_of_nonneg_right hc (Real.exp_pos _).le
+          _ = ‖b‖ := by rw [mul_comm, ← mul_assoc, ← Real.exp_add]; simp
+      linarith
+    rw [hsplit]
+    calc _ ≤ ‖fderiv ℝ (flowPos hμ hR p) (θ, t) (w, 0) - t • w‖ +
+          ‖c • (fderiv ℝ (flowPos hμ hR p) (θ, t) (0, 1) - θ)‖ := norm_add_le _ _
+      _ ≤ ε * t * ‖w‖ + Real.exp (μ p) * ‖b‖ * ε := by
+          refine add_le_add (h2 w) ?_
+          rw [norm_smul]
+          exact mul_le_mul hc h1 (norm_nonneg _) (by positivity)
+      _ ≤ ε * (2 * ‖b‖) + Real.exp (μ p) * ‖b‖ * ε := by
+          have : ε * t * ‖w‖ = ε * (t * ‖w‖) := by ring
+          rw [this]; gcongr
+      _ = ε * (2 + Real.exp (μ p)) * ‖b‖ := by ring
+  · rw [expPolar_eq_flowPos, ← hvt]; exact h3
+
+/-- `D exp_p(0) = id`: `exp_p` is differentiable at the origin with derivative the identity. -/
+theorem hasFDerivAt_expPolar_zero {p : Ed d} (hp : ‖p‖ ≤ R) :
+    HasFDerivAt (expPolar hμ hR p) (ContinuousLinearMap.id ℝ (Ed d)) 0 := by
+  rw [hasFDerivAt_iff_isLittleO_nhds_zero]
+  refine isLittleO_iff.2 fun c hc => ?_
+  obtain ⟨δ, hδ, hb⟩ := fderiv_expPolar_near_zero hμ hR hp (ε := c / Real.exp (μ p))
+    (div_pos hc (Real.exp_pos _))
+  have hball : ball (0 : Ed d) (δ / Real.exp (μ p)) ∈ 𝓝 0 :=
+    ball_mem_nhds _ (div_pos hδ (Real.exp_pos _))
+  filter_upwards [hball] with h hh
+  rw [zero_add, expPolar_zero, ContinuousLinearMap.id_apply]
+  by_cases h0 : h = 0
+  · simp [h0, expPolar_zero]
+  have hN : polarRadius μ p h ≤ δ := by
+    rw [mem_ball_zero_iff, lt_div_iff₀ (Real.exp_pos _)] at hh
+    simp only [polarRadius]; linarith [mul_comm (Real.exp (μ p)) ‖h‖]
+  have := (hb h h0 hN).2
+  calc _ ≤ c / Real.exp (μ p) * polarRadius μ p h := this
+    _ = c * ‖h‖ := by
+      simp only [polarRadius]; field_simp
+
+/-- **`exp_p` is strictly differentiable at `0` with derivative the identity** (`D exp_p` is
+continuous at `0`). -/
+theorem hasStrictFDerivAt_expPolar_zero {p : Ed d} (hp : ‖p‖ ≤ R) :
+    HasStrictFDerivAt (expPolar hμ hR p) (ContinuousLinearMap.id ℝ (Ed d)) 0 := by
+  classical
+  set f' : Ed d → Ed d →L[ℝ] Ed d := fun v =>
+    if v = 0 then ContinuousLinearMap.id ℝ (Ed d) else fderiv ℝ (expPolar hμ hR p) v
+  have hf'0 : f' 0 = ContinuousLinearMap.id ℝ (Ed d) := by simp [f']
+  rw [← hf'0]
+  refine hasStrictFDerivAt_of_hasFDerivAt_of_continuousAt (Eventually.of_forall fun v => ?_) ?_
+  · by_cases hv : v = 0
+    · subst hv; rw [hf'0]; exact hasFDerivAt_expPolar_zero hμ hR hp
+    · simp only [f', hv, if_false]
+      exact (hasFDerivAt_expPolar_flowPos hμ hR p hv).differentiableAt.hasFDerivAt
+  · rw [Metric.continuousAt_iff]
+    intro c hc
+    set ε := c / (2 * (2 + Real.exp (μ p)))
+    have hε : 0 < ε := div_pos hc (by positivity)
+    obtain ⟨δ, hδ, hb⟩ := fderiv_expPolar_near_zero hμ hR hp hε
+    refine ⟨δ / Real.exp (μ p), div_pos hδ (Real.exp_pos _), fun v hv => ?_⟩
+    rw [hf'0]
+    by_cases hv0 : v = 0
+    · simp [hv0, f', hc]
+    simp only [f', hv0, if_false, dist_eq_norm]
+    have hN : polarRadius μ p v ≤ δ := by
+      rw [dist_zero_right, lt_div_iff₀ (Real.exp_pos _)] at hv
+      simp only [polarRadius]; linarith [mul_comm (Real.exp (μ p)) ‖v‖]
+    have hle : ‖fderiv ℝ (expPolar hμ hR p) v - ContinuousLinearMap.id ℝ (Ed d)‖ ≤
+        ε * (2 + Real.exp (μ p)) :=
+      ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun b => by
+        simpa using (hb v hv0 hN).1 b
+    have : ε * (2 + Real.exp (μ p)) = c / 2 := by
+      simp only [ε]; field_simp
+    linarith
+
+end Strict
+
 end MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D

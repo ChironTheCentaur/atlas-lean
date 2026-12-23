@@ -141,12 +141,15 @@ invertible strict derivative at every point of a nonempty open preconnected set 
 `K ⊆ U`, is a bijection from `D` onto `U`. -/
 theorem bijOn_of_hasStrictFDerivAt_of_proper (hD : IsOpen D) (hDc : IsPreconnected D)
     (hDne : D.Nonempty) (hU : IsOpen U) (hUs : IsSimplyConnected U) (hmaps : MapsTo f D U)
-    (f' : V → V ≃L[ℝ] V) (hf : ∀ v ∈ D, HasStrictFDerivAt f (f' v : V →L[ℝ] V) v)
+    (hf : ∀ v ∈ D, ∃ f' : V ≃L[ℝ] V, HasStrictFDerivAt f (f' : V →L[ℝ] V) v)
     (hK : ∀ K ⊆ U, IsCompact K → IsCompact (D ∩ f ⁻¹' K)) : BijOn f D U := by
   have hl : IsLocalHomeomorphOn f D := fun v hv =>
-    ⟨(hf v hv).toOpenPartialHomeomorph f, (hf v hv).mem_toOpenPartialHomeomorph_source,
-      ((hf v hv).toOpenPartialHomeomorph_coe).symm⟩
-  have hc : ContinuousOn f D := fun v hv => (hf v hv).continuousAt.continuousWithinAt
+    let ⟨_, h⟩ := hf v hv
+    ⟨h.toOpenPartialHomeomorph f, h.mem_toOpenPartialHomeomorph_source,
+      (h.toOpenPartialHomeomorph_coe).symm⟩
+  have hc : ContinuousOn f D := fun v hv =>
+    let ⟨_, h⟩ := hf v hv
+    h.continuousAt.continuousWithinAt
   exact bijOn_of_proper_of_isLocalHomeomorphOn hD hDc hDne hU hUs hmaps hl
     (isProperMap_restrict_of_isCompact hc hK)
 
