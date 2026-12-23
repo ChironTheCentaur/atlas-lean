@@ -4141,6 +4141,7 @@ private theorem hsub_c07_0 :
 private theorem hsub_c07_1 :
     check cfg_c07 sub_c07_1 hx_c07_1 hy_c07_1 = true := by
   decide +kernel
+set_option maxHeartbeats 4000000 in
 private theorem hchk_c07 : check cfg_c07 tr_c07 x_c07 y_c07 = true := by
   refine check_fill (fun p hp => ?_) stub_c07 x_c07 y_c07 hcut_c07
   simp only [HS_c07, List.mem_cons, List.not_mem_nil, or_false] at hp

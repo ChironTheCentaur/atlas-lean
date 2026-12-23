@@ -89,3 +89,11 @@ It builds each file's Tab first (one `lake build` at a time), builds charts alre
 generates the rest. Files whose Tab is not on the branch yet are skipped; `git pull` and rerun the same command
 to pick them up (the driver skips every chart with a `.done` marker). Pushing back: the build outputs stay in
 OUTDIR; the parent thread decides how they return.
+
+## Fixes 23:45Z (from the PC's first run)
+
+* ord_driver.py: `threading.RLock` (the Tab build held the lock while logging: deadlock); the Tab step also
+  builds `T2a.FastCut` and `T2a.FExBridge`, which chart modules import but the Tab closure does not build.
+* gen_chart_fex.py: `set_option maxHeartbeats 4000000 in` on the FastCut assembly theorem `hchk` (T000_c02 of
+  26-25, six subtrees, ran out of the default 200000 heartbeats in elaboration; with the option it elaborates in
+  about 40 s). The 22 already-generated modules with subtrees that the PC had not built yet are patched the same way.

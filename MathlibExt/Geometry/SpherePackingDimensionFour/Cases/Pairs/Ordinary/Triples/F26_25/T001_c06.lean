@@ -2843,6 +2843,7 @@ private theorem hsub_c06_0 :
 private theorem hsub_c06_1 :
     check cfg_c06 sub_c06_1 hx_c06_1 hy_c06_1 = true := by
   decide +kernel
+set_option maxHeartbeats 4000000 in
 private theorem hchk_c06 : check cfg_c06 tr_c06 x_c06 y_c06 = true := by
   refine check_fill (fun p hp => ?_) stub_c06 x_c06 y_c06 hcut_c06
   simp only [HS_c06, List.mem_cons, List.not_mem_nil, or_false] at hp

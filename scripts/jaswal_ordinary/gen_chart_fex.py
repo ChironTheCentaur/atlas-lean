@@ -739,7 +739,8 @@ def cut_emit(src, pre, cfgN, trN, xN, yN, x0, y0):
     for k_ in range(len(HS)):
         T.append('private theorem hsub_%s_%d :\n    check %s sub_%s_%d hx_%s_%d hy_%s_%d = true := by\n'
                  '  decide +kernel' % (pre, k_, cfgN, pre, k_, pre, k_, pre, k_))
-    T.append('private theorem %s : check %s %s %s %s = true := by\n'
+    T.append('set_option maxHeartbeats 4000000 in\n'
+             'private theorem %s : check %s %s %s %s = true := by\n'
              '  refine check_fill (fun p hp => ?_) stub_%s %s %s hcut_%s\n'
              '  simp only [HS_%s, List.mem_cons, List.not_mem_nil, or_false] at hp\n'
              '  rcases hp with %s\n%s\n' % (hn_, cfgN, trN, xN, yN, pre, xN, yN, pre, pre,

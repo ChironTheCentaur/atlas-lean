@@ -26,7 +26,7 @@ DEP = os.environ.get('DEP', os.path.expanduser('~/dep/dl/sphere-packing-dimensio
 ENV = dict(os.environ, PATH=os.path.expanduser('~/.elan/bin') + ':' + os.environ['PATH'])
 PK = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ordinary.Triples'
 NS = 'D4Packing.CasePairs.Ordinary'
-lock = threading.Lock()
+lock = threading.RLock()   # piece() logs while holding it (Tab build)
 
 
 def sha(p):
@@ -59,7 +59,10 @@ def piece(row):
     if not os.path.exists(tabo):
         with lock:                      # one lake build at a time (pulls Data/Files/Pairs/Psd of the file)
             if not os.path.exists(tabo):
-                r = subprocess.run(['lake', 'build', '%s.%s.Tab' % (PK, m)], cwd=ATLAS, env=ENV,
+                r = subprocess.run(['lake', 'build', '%s.%s.Tab' % (PK, m),
+                                    'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastCut',
+                                    'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FExBridge'],
+                                   cwd=ATLAS, env=ENV,
                                    capture_output=True, text=True)
                 log(a.out, step='tab', f=f, rc=r.returncode)
                 if r.returncode != 0: return

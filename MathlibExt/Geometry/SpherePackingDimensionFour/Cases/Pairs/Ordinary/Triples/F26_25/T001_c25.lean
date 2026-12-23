@@ -2849,6 +2849,7 @@ private theorem hsub_c25_0 :
 private theorem hsub_c25_1 :
     check cfg_c25 sub_c25_1 hx_c25_1 hy_c25_1 = true := by
   decide +kernel
+set_option maxHeartbeats 4000000 in
 private theorem hchk_c25 : check cfg_c25 tr_c25 x_c25 y_c25 = true := by
   refine check_fill (fun p hp => ?_) stub_c25 x_c25 y_c25 hcut_c25
   simp only [HS_c25, List.mem_cons, List.not_mem_nil, or_false] at hp

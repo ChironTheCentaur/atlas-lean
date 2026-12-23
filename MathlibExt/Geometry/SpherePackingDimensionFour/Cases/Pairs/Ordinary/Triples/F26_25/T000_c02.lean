@@ -17957,6 +17957,7 @@ private theorem hsub_ch_4 :
 private theorem hsub_ch_5 :
     check cfg sub_ch_5 hx_ch_5 hy_ch_5 = true := by
   decide +kernel
+set_option maxHeartbeats 4000000 in
 private theorem hchk : check cfg tr_ch x_tot y_tot = true := by
   refine check_fill (fun p hp => ?_) stub_ch x_tot y_tot hcut_ch
   simp only [HS_ch, List.mem_cons, List.not_mem_nil, or_false] at hp

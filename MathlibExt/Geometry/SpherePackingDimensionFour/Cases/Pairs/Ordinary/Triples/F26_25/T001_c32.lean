@@ -5279,6 +5279,7 @@ private theorem hsub_c32_0 :
 private theorem hsub_c32_1 :
     check cfg_c32 sub_c32_1 hx_c32_1 hy_c32_1 = true := by
   decide +kernel
+set_option maxHeartbeats 4000000 in
 private theorem hchk_c32 : check cfg_c32 tr_c32 x_c32 y_c32 = true := by
   refine check_fill (fun p hp => ?_) stub_c32 x_c32 y_c32 hcut_c32
   simp only [HS_c32, List.mem_cons, List.not_mem_nil, or_false] at hp
