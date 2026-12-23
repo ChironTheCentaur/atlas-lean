@@ -296,4 +296,408 @@ theorem eLpNorm_fourierInv_six_pow_le {G : E → ℂ} {S : Set E} (hS : Measurab
 
 end TripleConvolution
 
+section ThinAnnulus
+
+open Real
+
+/-! ### One-dimensional sections -/
+
+theorem volume_abs_mem_Icc_le (c d : ℝ) :
+    volume {t : ℝ | c ≤ |t| ∧ |t| ≤ d} ≤ ENNReal.ofReal (2 * (d - c)) := by
+  have hsub : {t : ℝ | c ≤ |t| ∧ |t| ≤ d} ⊆ Icc c d ∪ Icc (-d) (-c) := by
+    intro t ⟨h1, h2⟩
+    rcases le_or_gt 0 t with ht | ht
+    · left; rw [abs_of_nonneg ht] at h1 h2; exact ⟨h1, h2⟩
+    · right; rw [abs_of_neg ht] at h1 h2; constructor <;> linarith
+  calc volume {t : ℝ | c ≤ |t| ∧ |t| ≤ d} ≤ volume (Icc c d ∪ Icc (-d) (-c)) := measure_mono hsub
+    _ ≤ volume (Icc c d) + volume (Icc (-d) (-c)) := measure_union_le _ _
+    _ = ENNReal.ofReal (d - c) + ENNReal.ofReal (-c - -d) := by rw [volume_Icc, volume_Icc]
+    _ = ENNReal.ofReal (2 * (d - c)) := by
+      rw [show -c - -d = d - c by ring]
+      rcases le_or_gt c d with h | h
+      · rw [← ENNReal.ofReal_add (by linarith) (by linarith)]; ring_nf
+      · rw [ENNReal.ofReal_of_nonpos (by linarith), ENNReal.ofReal_of_nonpos (by linarith)]
+        simp
+
+
+/-- The set where `t²` lies in an interval of length `L` has measure at most `2√L`. -/
+theorem volume_sq_mem_le (α L : ℝ) (hL : 0 ≤ L) :
+    volume {t : ℝ | α ≤ t ^ 2 ∧ t ^ 2 ≤ α + L} ≤ ENNReal.ofReal (2 * √L) := by
+  set c := √(max α 0)
+  set d := √(α + L)
+  have hsub : {t : ℝ | α ≤ t ^ 2 ∧ t ^ 2 ≤ α + L} ⊆ {t : ℝ | c ≤ |t| ∧ |t| ≤ d} := by
+    intro t ⟨h1, h2⟩
+    refine ⟨?_, ?_⟩
+    · rw [← Real.sqrt_sq_eq_abs]
+      exact Real.sqrt_le_sqrt (max_le h1 (sq_nonneg t))
+    · rw [← Real.sqrt_sq_eq_abs]
+      exact Real.sqrt_le_sqrt h2
+  refine (measure_mono hsub).trans ((volume_abs_mem_Icc_le c d).trans ?_)
+  apply ENNReal.ofReal_le_ofReal
+  have : d ≤ c + √L := by
+    calc d ≤ √(max α 0 + L) := Real.sqrt_le_sqrt (by linarith [le_max_left α 0])
+      _ ≤ c + √L := by
+        rw [Real.sqrt_le_left (by positivity)]
+        nlinarith [Real.sq_sqrt (le_max_right α 0), Real.sq_sqrt hL, Real.sqrt_nonneg (max α 0),
+          Real.sqrt_nonneg L]
+  linarith
+
+/-- On the "good" part of a thin annulus (`|y| ≤ 4a/5`) the section in `x` is short. -/
+theorem volume_annulus_section_le {a b y : ℝ} (hb : 0 < b) (hab : 8 * b ≤ a)
+    (hy : |y| ≤ 4 * a / 5) :
+    volume {x : ℝ | (a - b) ^ 2 ≤ x ^ 2 + y ^ 2 ∧ x ^ 2 + y ^ 2 ≤ (a + b) ^ 2} ≤
+      ENNReal.ofReal (12 * b) := by
+  set α := (a - b) ^ 2 - y ^ 2
+  have ha : 0 < a := by linarith
+  have hy2 : y ^ 2 ≤ (4 * a / 5) ^ 2 := by
+    rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hy 2
+  have hα : a ^ 2 ≤ 9 * α := by nlinarith
+  have hα0 : 0 ≤ α := by nlinarith
+  set c := √α
+  set d := √(α + 4 * a * b)
+  have hsub : {x : ℝ | (a - b) ^ 2 ≤ x ^ 2 + y ^ 2 ∧ x ^ 2 + y ^ 2 ≤ (a + b) ^ 2} ⊆
+      {t : ℝ | c ≤ |t| ∧ |t| ≤ d} := by
+    intro t ⟨h1, h2⟩
+    refine ⟨?_, ?_⟩
+    · rw [← Real.sqrt_sq_eq_abs]; exact Real.sqrt_le_sqrt (by linarith)
+    · rw [← Real.sqrt_sq_eq_abs]; exact Real.sqrt_le_sqrt (by nlinarith)
+  refine (measure_mono hsub).trans ((volume_abs_mem_Icc_le c d).trans ?_)
+  apply ENNReal.ofReal_le_ofReal
+  have hc : a ≤ 3 * c := by
+    have : √(a ^ 2) ≤ √(9 * α) := Real.sqrt_le_sqrt hα
+    rwa [Real.sqrt_sq ha.le, Real.sqrt_mul (by norm_num), show (9 : ℝ) = 3 ^ 2 by norm_num,
+      Real.sqrt_sq (by norm_num)] at this
+  have hd : d ≤ c + 6 * b := by
+    rw [Real.sqrt_le_left (by positivity)]
+    have hcsq : c ^ 2 = α := Real.sq_sqrt hα0
+    nlinarith [Real.sqrt_nonneg α]
+  linarith
+
+
+/-! ### Coordinates on `Fin 3 → ℝ` -/
+
+/-- The point `(x, y, z)` of `Fin 3 → ℝ`, built so that Tonelli applies in this order. -/
+def vec3 (x y z : ℝ) : Fin 3 → ℝ :=
+  (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 ↦ ℝ) 0).symm
+    (x, (MeasurableEquiv.finTwoArrow (α := ℝ)).symm (y, z))
+
+@[simp] theorem vec3_zero (x y z : ℝ) : vec3 x y z 0 = x := rfl
+@[simp] theorem vec3_one (x y z : ℝ) : vec3 x y z 1 = y := rfl
+@[simp] theorem vec3_two (x y z : ℝ) : vec3 x y z 2 = z := rfl
+
+theorem vec3_sub (x y z x' y' z' : ℝ) :
+    vec3 x y z - vec3 x' y' z' = vec3 (x - x') (y - y') (z - z') := by
+  funext i; fin_cases i <;> rfl
+
+theorem measurable_vec3 : Measurable (fun p : ℝ × ℝ × ℝ => vec3 p.1 p.2.1 p.2.2) := by
+  unfold vec3
+  fun_prop
+
+theorem lintegral_fin3 {F : (Fin 3 → ℝ) → ℝ≥0∞} (hF : Measurable F) :
+    ∫⁻ y, F y = ∫⁻ x, ∫⁻ y, ∫⁻ z, F (vec3 x y z) := by
+  set e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 ↦ ℝ) 0
+  have he := volume_preserving_piFinSuccAbove (fun _ : Fin 3 ↦ ℝ) 0
+  set e2 := MeasurableEquiv.finTwoArrow (α := ℝ)
+  have he2 := volume_preserving_finTwoArrow ℝ
+  rw [← he.symm.lintegral_comp_emb e.symm.measurableEmbedding]
+  rw [show (volume : Measure (ℝ × (Fin 2 → ℝ))) = volume.prod volume from rfl]
+  rw [lintegral_prod (fun a => F (e.symm a)) (hF.comp e.symm.measurable).aemeasurable]
+  congr 1; funext x
+  rw [← he2.symm.lintegral_comp_emb e2.symm.measurableEmbedding]
+  rw [show (volume : Measure (ℝ × ℝ)) = volume.prod volume from rfl]
+  rw [lintegral_prod (fun a => F (e.symm (x, e2.symm a))) ?_]
+  · rfl
+  · exact (hF.comp (e.symm.measurable.comp (measurable_const.prodMk
+      e2.symm.measurable))).aemeasurable
+
+
+/-! ### The thin cylinder-annulus in coordinates -/
+
+/-- `{|y₀| ≤ b, (a-b)² ≤ y₁² + y₂² ≤ (a+b)²}`: the `b`-neighbourhood of a circle of radius `a`
+(times an interval), centred at `0`. -/
+def Ann3 (a b : ℝ) : Set (Fin 3 → ℝ) :=
+  {y | |y 0| ≤ b ∧ (a - b) ^ 2 ≤ y 1 ^ 2 + y 2 ^ 2 ∧ y 1 ^ 2 + y 2 ^ 2 ≤ (a + b) ^ 2}
+
+theorem measurableSet_Ann3 (a b : ℝ) : MeasurableSet (Ann3 a b) := by
+  have hq : Measurable fun y : Fin 3 → ℝ => y 1 ^ 2 + y 2 ^ 2 := by fun_prop
+  have h0 : Measurable fun y : Fin 3 → ℝ => |y 0| := by fun_prop
+  exact (measurableSet_le h0 measurable_const).inter
+    ((measurableSet_le measurable_const hq).inter (measurableSet_le hq measurable_const))
+
+theorem neg_mem_Ann3 {a b : ℝ} {y : Fin 3 → ℝ} : -y ∈ Ann3 a b ↔ y ∈ Ann3 a b := by
+  simp [Ann3, abs_neg]
+
+/-- **Two-annuli bound (P1).** Two thin annuli whose centres are `ρ > 0` apart (in the circle
+plane) meet in a set of measure `≤ 2b · (4ab/ρ) · 4√(ab)`. -/
+theorem lintegral_Ann3_inter_le {a b : ℝ} (hb : 0 < b) (hab : b ≤ a) (s ρ : ℝ) (hρ : 0 < ρ) :
+    ∫⁻ y, (Ann3 a b).indicator 1 y * (Ann3 a b).indicator 1 (y - vec3 s ρ 0) ≤
+      ENNReal.ofReal (2 * b) * ENNReal.ofReal (4 * a * b / ρ) *
+        ENNReal.ofReal (2 * √(4 * a * b)) := by
+  have hm := measurableSet_Ann3 a b
+  rw [lintegral_fin3 (by
+    exact ((measurable_one.indicator hm).mul ((measurable_one.indicator hm).comp
+      (measurable_id.sub_const _))))]
+  set J := Icc (ρ / 2 - 2 * a * b / ρ) (ρ / 2 + 2 * a * b / ρ)
+  set Q : ℝ → Set ℝ := fun y =>
+    {z : ℝ | (a - b) ^ 2 - y ^ 2 ≤ z ^ 2 ∧ z ^ 2 ≤ (a - b) ^ 2 - y ^ 2 + 4 * a * b}
+  have hQm : ∀ y, MeasurableSet (Q y) := fun y =>
+    (measurableSet_le measurable_const (by fun_prop : Measurable fun z : ℝ => z ^ 2)).inter
+      (measurableSet_le (by fun_prop : Measurable fun z : ℝ => z ^ 2) measurable_const)
+  have hind : ∀ (S : Set ℝ) (t : ℝ), S.indicator (1 : ℝ → ℝ≥0∞) t ≠ ⊤ := fun S t => by
+    by_cases h : t ∈ S <;> simp [h]
+  have hpt : ∀ x y z, (Ann3 a b).indicator (1 : (Fin 3 → ℝ) → ℝ≥0∞) (vec3 x y z) *
+      (Ann3 a b).indicator 1 (vec3 x y z - vec3 s ρ 0) ≤
+      ((Icc (-b) b).indicator 1 x * J.indicator 1 y) * (Q y).indicator 1 z := by
+    intro x y z
+    rw [vec3_sub]
+    by_cases h1 : vec3 x y z ∈ Ann3 a b
+    · by_cases h2 : vec3 (x - s) (y - ρ) (z - 0) ∈ Ann3 a b
+      · rw [indicator_of_mem h1, indicator_of_mem h2]
+        obtain ⟨hx, hq1, hq2⟩ := h1
+        obtain ⟨-, hr1, hr2⟩ := h2
+        simp only [vec3_zero, vec3_one, vec3_two, sub_zero] at hx hq1 hq2 hr1 hr2
+        have hxI : x ∈ Icc (-b) b := abs_le.mp hx
+        have hyJ : y ∈ J := by
+          have hlo : -(4 * a * b) ≤ 2 * ρ * y - ρ ^ 2 := by nlinarith
+          have hhi : 2 * ρ * y - ρ ^ 2 ≤ 4 * a * b := by nlinarith
+          have h1 : ρ / 2 - y ≤ 2 * a * b / ρ := by rw [le_div_iff₀ hρ]; nlinarith
+          have h2 : y - ρ / 2 ≤ 2 * a * b / ρ := by rw [le_div_iff₀ hρ]; nlinarith
+          constructor <;> linarith
+        have hz : z ∈ Q y := ⟨by linarith, by nlinarith⟩
+        rw [indicator_of_mem hxI, indicator_of_mem hyJ, indicator_of_mem hz]
+        simp
+      · rw [indicator_of_notMem h2, mul_zero]; exact zero_le
+    · rw [indicator_of_notMem h1, zero_mul]; exact zero_le
+  set K := ENNReal.ofReal (2 * √(4 * a * b))
+  calc ∫⁻ x, ∫⁻ y, ∫⁻ z, (Ann3 a b).indicator 1 (vec3 x y z) *
+          (Ann3 a b).indicator 1 (vec3 x y z - vec3 s ρ 0)
+      ≤ ∫⁻ x, ∫⁻ y, ∫⁻ z, ((Icc (-b) b).indicator 1 x * J.indicator 1 y) *
+          (Q y).indicator 1 z :=
+        lintegral_mono fun x => lintegral_mono fun y => lintegral_mono fun z => hpt x y z
+    _ ≤ ∫⁻ x, ∫⁻ y, ((Icc (-b) b).indicator 1 x * J.indicator 1 y) * K := by
+        refine lintegral_mono fun x => lintegral_mono fun y => ?_
+        rw [lintegral_const_mul' _ _ (ENNReal.mul_ne_top (hind _ _) (hind _ _)),
+          lintegral_indicator_one (hQm y)]
+        exact mul_le_mul' le_rfl (volume_sq_mem_le _ _ (by nlinarith))
+    _ = ENNReal.ofReal (2 * b) * ENNReal.ofReal (4 * a * b / ρ) * K := by
+        have hJ : ∀ x, ∫⁻ y, ((Icc (-b) b).indicator (1 : ℝ → ℝ≥0∞) x * J.indicator 1 y) * K =
+            (Icc (-b) b).indicator 1 x * ENNReal.ofReal (4 * a * b / ρ) * K := by
+          intro x
+          rw [lintegral_mul_const (f := fun y => (Icc (-b) b).indicator (1 : ℝ → ℝ≥0∞) x *
+              J.indicator 1 y) _ (measurable_const.mul
+              (measurable_one.indicator measurableSet_Icc)), lintegral_const_mul' _ _ (hind _ _),
+            lintegral_indicator_one measurableSet_Icc, Real.volume_Icc]
+          congr 3; ring
+        simp_rw [hJ]
+        have hIm : Measurable ((Icc (-b) b).indicator (1 : ℝ → ℝ≥0∞)) :=
+          measurable_one.indicator measurableSet_Icc
+        rw [lintegral_mul_const _ (hIm.mul_const _), lintegral_mul_const _ hIm,
+          lintegral_indicator_one measurableSet_Icc, Real.volume_Icc]
+        congr 3; ring
+
+
+/-- One "good" half of the thin annulus: where `|y₁| ≤ 4a/5`, the `y₂`-sections are `≤ 12b`. -/
+theorem lintegral_Ann3_good_le {a b : ℝ} (hb : 0 < b) (hab : 8 * b ≤ a)
+    {Φ : ℝ → ℝ → ℝ≥0∞} {g : ℝ → ℝ≥0∞}
+    (hg : Measurable g) (hΦg : ∀ y z, Φ y z ≤ g y) :
+    ∫⁻ x, ∫⁻ y, ∫⁻ z, (Ann3 a b).indicator 1 (vec3 x y z) *
+        (Icc (-(4 * a / 5)) (4 * a / 5)).indicator 1 y * Φ y z ≤
+      ENNReal.ofReal (2 * b) * (∫⁻ y in Icc (-(4 * a / 5)) (4 * a / 5), g y) *
+        ENNReal.ofReal (12 * b) := by
+  set I := Icc (-(4 * a / 5)) (4 * a / 5)
+  set Sec : ℝ → Set ℝ := fun y =>
+    {z : ℝ | (a - b) ^ 2 ≤ z ^ 2 + y ^ 2 ∧ z ^ 2 + y ^ 2 ≤ (a + b) ^ 2}
+  have hSm : ∀ y, MeasurableSet (Sec y) := fun y =>
+    (measurableSet_le measurable_const (by fun_prop : Measurable fun z : ℝ => z ^ 2 + y ^ 2)).inter
+      (measurableSet_le (by fun_prop : Measurable fun z : ℝ => z ^ 2 + y ^ 2) measurable_const)
+  have hind : ∀ (S : Set ℝ) (t : ℝ), S.indicator (1 : ℝ → ℝ≥0∞) t ≠ ⊤ := fun S t => by
+    by_cases h : t ∈ S <;> simp [h]
+  have hpt : ∀ x y z, (Ann3 a b).indicator (1 : (Fin 3 → ℝ) → ℝ≥0∞) (vec3 x y z) *
+      I.indicator 1 y * Φ y z ≤
+      ((Icc (-b) b).indicator 1 x * I.indicator g y) * (Sec y).indicator 1 z := by
+    intro x y z
+    by_cases h1 : vec3 x y z ∈ Ann3 a b
+    · by_cases hy : y ∈ I
+      · obtain ⟨hx, hq1, hq2⟩ := id h1
+        simp only [vec3_zero, vec3_one, vec3_two] at hx hq1 hq2
+        have hz : z ∈ Sec y := ⟨by linarith, by linarith⟩
+        rw [indicator_of_mem h1, indicator_of_mem hy, indicator_of_mem hy,
+          indicator_of_mem (abs_le.mp hx), indicator_of_mem hz]
+        simpa using hΦg y z
+      · rw [indicator_of_notMem hy, mul_zero, zero_mul]; exact zero_le
+    · rw [indicator_of_notMem h1, zero_mul, zero_mul]; exact zero_le
+  have hIg : Measurable (I.indicator g) := hg.indicator measurableSet_Icc
+  have hIm : Measurable ((Icc (-b) b).indicator (1 : ℝ → ℝ≥0∞)) :=
+    measurable_one.indicator measurableSet_Icc
+  calc ∫⁻ x, ∫⁻ y, ∫⁻ z, (Ann3 a b).indicator 1 (vec3 x y z) * I.indicator 1 y * Φ y z
+      ≤ ∫⁻ x, ∫⁻ y, ∫⁻ z, ((Icc (-b) b).indicator 1 x * I.indicator g y) *
+          (Sec y).indicator 1 z :=
+        lintegral_mono fun x => lintegral_mono fun y => lintegral_mono fun z => hpt x y z
+    _ ≤ ∫⁻ x, ∫⁻ y, ((Icc (-b) b).indicator 1 x * I.indicator g y) * ENNReal.ofReal (12 * b) := by
+        refine lintegral_mono fun x => lintegral_mono fun y => ?_
+        rw [lintegral_const_mul _ (measurable_one.indicator (hSm y)),
+          lintegral_indicator_one (hSm y)]
+        by_cases hy : y ∈ I
+        · exact mul_le_mul' le_rfl (volume_annulus_section_le hb hab (abs_le.mpr hy))
+        · rw [indicator_of_notMem hy (f := g), mul_zero, zero_mul, zero_mul]
+    _ = ENNReal.ofReal (2 * b) * (∫⁻ y in I, g y) * ENNReal.ofReal (12 * b) := by
+        have hJ : ∀ x, ∫⁻ y, ((Icc (-b) b).indicator (1 : ℝ → ℝ≥0∞) x * I.indicator g y) *
+            ENNReal.ofReal (12 * b) =
+            (Icc (-b) b).indicator 1 x * (∫⁻ y in I, g y) * ENNReal.ofReal (12 * b) := by
+          intro x
+          rw [lintegral_mul_const (f := fun y => (Icc (-b) b).indicator (1 : ℝ → ℝ≥0∞) x *
+              I.indicator g y) _ (measurable_const.mul hIg), lintegral_const_mul' _ _ (hind _ _),
+            lintegral_indicator measurableSet_Icc]
+        simp_rw [hJ]
+        rw [lintegral_mul_const _ (hIm.mul_const _), lintegral_mul_const _ hIm,
+          lintegral_indicator_one measurableSet_Icc, Real.volume_Icc]
+        congr 3; ring
+
+
+theorem vec3_mem_Ann3_swap {a b x y z : ℝ} : vec3 x y z ∈ Ann3 a b ↔ vec3 x z y ∈ Ann3 a b := by
+  simp only [Ann3, mem_ofPred_eq, vec3_zero, vec3_one, vec3_two, add_comm (y ^ 2)]
+
+/-- **Integrals over the thin annulus.** If `Φ(y₁, y₂) ≤ g₁(y₁)` and `Φ(y₁, y₂) ≤ g₂(y₂)`, the
+integral of `Φ` over `Ann3 a b` is controlled by one-dimensional integrals of `g₁`, `g₂` over
+`[-4a/5, 4a/5]` (the annulus is covered by its two good halves). -/
+theorem lintegral_Ann3_le {a b : ℝ} (hb : 0 < b) (hab : 8 * b ≤ a)
+    {Φ : ℝ → ℝ → ℝ≥0∞} (hΦ : Measurable (Function.uncurry Φ)) {g₁ g₂ : ℝ → ℝ≥0∞}
+    (hg₁ : Measurable g₁) (hg₂ : Measurable g₂) (h₁ : ∀ y z, Φ y z ≤ g₁ y)
+    (h₂ : ∀ y z, Φ y z ≤ g₂ z) :
+    ∫⁻ v, (Ann3 a b).indicator 1 v * Φ (v 1) (v 2) ≤
+      ENNReal.ofReal (2 * b) * (∫⁻ y in Icc (-(4 * a / 5)) (4 * a / 5), g₁ y) *
+          ENNReal.ofReal (12 * b) +
+        ENNReal.ofReal (2 * b) * (∫⁻ y in Icc (-(4 * a / 5)) (4 * a / 5), g₂ y) *
+          ENNReal.ofReal (12 * b) := by
+  set I := Icc (-(4 * a / 5)) (4 * a / 5)
+  have hm := measurableSet_Ann3 a b
+  have hA : Measurable ((Ann3 a b).indicator (1 : (Fin 3 → ℝ) → ℝ≥0∞)) :=
+    measurable_one.indicator hm
+  have hIm : Measurable (I.indicator (1 : ℝ → ℝ≥0∞)) := measurable_one.indicator measurableSet_Icc
+  have hΦv : Measurable fun v : Fin 3 → ℝ => Φ (v 1) (v 2) :=
+    hΦ.comp (f := fun v : Fin 3 → ℝ => (v 1, v 2)) (by fun_prop)
+  have hpt : ∀ v, (Ann3 a b).indicator (1 : (Fin 3 → ℝ) → ℝ≥0∞) v * Φ (v 1) (v 2) ≤
+      (Ann3 a b).indicator 1 v * I.indicator 1 (v 1) * Φ (v 1) (v 2) +
+        (Ann3 a b).indicator 1 v * I.indicator 1 (v 2) * Φ (v 1) (v 2) := by
+    intro v
+    by_cases h : v ∈ Ann3 a b
+    · rw [indicator_of_mem h]
+      obtain ⟨-, -, hq⟩ := id h
+      by_cases hy : v 1 ∈ I
+      · rw [indicator_of_mem hy]; simp
+      · by_cases hz : v 2 ∈ I
+        · rw [indicator_of_mem hz]; simp
+        · exfalso
+          have hy' : 4 * a / 5 < |v 1| := lt_of_not_ge fun h => hy (abs_le.mp h)
+          have hz' : 4 * a / 5 < |v 2| := lt_of_not_ge fun h => hz (abs_le.mp h)
+          have ha : 0 < a := by linarith
+          have h1 : (4 * a / 5) ^ 2 < v 1 ^ 2 := by
+            rw [← sq_abs (v 1)]; exact pow_lt_pow_left₀ hy' (by positivity) (by norm_num)
+          have h2 : (4 * a / 5) ^ 2 < v 2 ^ 2 := by
+            rw [← sq_abs (v 2)]; exact pow_lt_pow_left₀ hz' (by positivity) (by norm_num)
+          nlinarith
+    · rw [indicator_of_notMem h, zero_mul]; exact zero_le
+  have hT1 : Measurable fun v : Fin 3 → ℝ =>
+      (Ann3 a b).indicator (1 : (Fin 3 → ℝ) → ℝ≥0∞) v * I.indicator 1 (v 1) * Φ (v 1) (v 2) :=
+    (hA.mul (hIm.comp (measurable_pi_apply 1))).mul hΦv
+  have hT2 : Measurable fun v : Fin 3 → ℝ =>
+      (Ann3 a b).indicator (1 : (Fin 3 → ℝ) → ℝ≥0∞) v * I.indicator 1 (v 2) * Φ (v 1) (v 2) :=
+    (hA.mul (hIm.comp (measurable_pi_apply 2))).mul hΦv
+  refine (lintegral_mono hpt).trans ?_
+  rw [lintegral_add_left hT1]
+  gcongr
+  · rw [lintegral_fin3 hT1]
+    exact lintegral_Ann3_good_le hb hab hg₁ h₁
+  · rw [lintegral_fin3 hT2]
+    have hsw : ∀ x, ∫⁻ y, ∫⁻ z, (Ann3 a b).indicator (1 : (Fin 3 → ℝ) → ℝ≥0∞) (vec3 x y z) *
+        I.indicator 1 (vec3 x y z 2) * Φ (vec3 x y z 1) (vec3 x y z 2) =
+        ∫⁻ z, ∫⁻ y, (Ann3 a b).indicator (1 : (Fin 3 → ℝ) → ℝ≥0∞) (vec3 x z y) *
+          I.indicator 1 z * (fun z y => Φ y z) z y := by
+      intro x
+      have hm2 : Measurable (Function.uncurry fun y z =>
+          (Ann3 a b).indicator (1 : (Fin 3 → ℝ) → ℝ≥0∞) (vec3 x y z) *
+            I.indicator 1 (vec3 x y z 2) * Φ (vec3 x y z 1) (vec3 x y z 2)) :=
+        hT2.comp (measurable_vec3.comp (measurable_const.prodMk measurable_id))
+      rw [lintegral_lintegral_swap hm2.aemeasurable]
+      congr 1; funext z; congr 1; funext y
+      simp only [vec3_one, vec3_two]
+      congr 2
+      by_cases h : vec3 x y z ∈ Ann3 a b
+      · rw [indicator_of_mem h, indicator_of_mem (vec3_mem_Ann3_swap.1 h)]; rfl
+      · rw [indicator_of_notMem h,
+          indicator_of_notMem (fun h' => h (vec3_mem_Ann3_swap.2 h'))]
+    simp_rw [hsw]
+    exact lintegral_Ann3_good_le (Φ := fun z y => Φ y z) hb hab hg₂ (fun z y => h₂ y z)
+
+
+theorem rpow_neg_half_anti {x y : ℝ≥0∞} (h : x ≤ y) :
+    y ^ (-(1 / 2) : ℝ) ≤ x ^ (-(1 / 2) : ℝ) := by
+  rw [ENNReal.rpow_neg, ENNReal.rpow_neg]
+  exact ENNReal.inv_le_inv.2 (ENNReal.rpow_le_rpow h (by norm_num))
+
+/-- **Volume of the thin annulus**, `≤ 2 · 2b · (8a/5) · 12b`. -/
+theorem volume_Ann3_le {a b : ℝ} (hb : 0 < b) (hab : 8 * b ≤ a) :
+    ∫⁻ v, (Ann3 a b).indicator 1 v ≤ ENNReal.ofReal (77 * a * b ^ 2) := by
+  have h := lintegral_Ann3_le (Φ := fun _ _ => 1) hb hab measurable_const measurable_const
+    measurable_const (fun _ _ => le_rfl) (fun _ _ => le_rfl)
+  simp only [mul_one, setLIntegral_const, one_mul, Real.volume_Icc] at h
+  refine h.trans ?_
+  have ha : 0 < a := by linarith
+  have h1 : (0 : ℝ) ≤ 2 * b * (4 * a / 5 - -(4 * a / 5)) := by nlinarith
+  rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul h1,
+    ← ENNReal.ofReal_add (by nlinarith) (by nlinarith)]
+  apply ENNReal.ofReal_le_ofReal
+  nlinarith
+
+/-- **The `|·|^{-1/2}` integral over the thin annulus (P2).** For any point `p`,
+`∫_{Ann3} ((p₁ - y₁)² + (p₂ - y₂)²)^{-1/4} ≤ 2 · 2b · 2(12a/5)^{1/2}/(1/2) · 12b`. -/
+theorem lintegral_Ann3_dist_le {a b : ℝ} (hb : 0 < b) (hab : 8 * b ≤ a) (p₁ p₂ : ℝ) :
+    ∫⁻ v, (Ann3 a b).indicator 1 v *
+        ENNReal.ofReal (√((p₁ - v 1) ^ 2 + (p₂ - v 2) ^ 2)) ^ (-(1 / 2) : ℝ) ≤
+      ENNReal.ofReal (300 * b ^ 2 * √a) := by
+  have ha : 0 < a := by linarith
+  have hR : 0 < 4 * a / 5 := by positivity
+  have h := lintegral_Ann3_le (a := a) (b := b)
+    (Φ := fun y z => ENNReal.ofReal (√((p₁ - y) ^ 2 + (p₂ - z) ^ 2)) ^ (-(1 / 2) : ℝ))
+    (g₁ := fun y => ENNReal.ofReal |y - p₁| ^ (-(1 / 2) : ℝ))
+    (g₂ := fun z => ENNReal.ofReal |z - p₂| ^ (-(1 / 2) : ℝ)) hb hab (by fun_prop)
+    (by fun_prop) (by fun_prop)
+    (fun y z => rpow_neg_half_anti (ENNReal.ofReal_le_ofReal (by
+      rw [abs_sub_comm, ← Real.sqrt_sq_eq_abs]; exact Real.sqrt_le_sqrt (by nlinarith))))
+    (fun y z => rpow_neg_half_anti (ENNReal.ofReal_le_ofReal (by
+      rw [abs_sub_comm, ← Real.sqrt_sq_eq_abs]; exact Real.sqrt_le_sqrt (by nlinarith))))
+  refine h.trans ?_
+  have hI := lintegral_Icc_abs_sub_rpow_neg (α := 1 / 2) (by norm_num) (by norm_num) hR
+  have hI₁ := hI p₁
+  have hI₂ := hI p₂
+  calc ENNReal.ofReal (2 * b) * (∫⁻ y in Icc (-(4 * a / 5)) (4 * a / 5),
+          ENNReal.ofReal |y - p₁| ^ (-(1 / 2) : ℝ)) * ENNReal.ofReal (12 * b) +
+        ENNReal.ofReal (2 * b) * (∫⁻ y in Icc (-(4 * a / 5)) (4 * a / 5),
+          ENNReal.ofReal |y - p₂| ^ (-(1 / 2) : ℝ)) * ENNReal.ofReal (12 * b)
+      ≤ ENNReal.ofReal (2 * b) * (2 * ENNReal.ofReal ((3 * (4 * a / 5)) ^ (1 - 1 / 2 : ℝ) /
+          (1 - 1 / 2 : ℝ))) * ENNReal.ofReal (12 * b) +
+        ENNReal.ofReal (2 * b) * (2 * ENNReal.ofReal ((3 * (4 * a / 5)) ^ (1 - 1 / 2 : ℝ) /
+          (1 - 1 / 2 : ℝ))) * ENNReal.ofReal (12 * b) := by
+        gcongr
+    _ = ENNReal.ofReal (2 * (2 * b * (2 * ((3 * (4 * a / 5)) ^ (1 - 1 / 2 : ℝ) /
+          (1 - 1 / 2))) * (12 * b))) := by
+        rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by simp]
+        rw [← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_mul (by positivity),
+          ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity)
+          (by positivity)]
+        congr 1; ring
+    _ ≤ ENNReal.ofReal (300 * b ^ 2 * √a) := by
+        apply ENNReal.ofReal_le_ofReal
+        have hs : (3 * (4 * a / 5)) ^ (1 - 1 / 2 : ℝ) = √(12 / 5) * √a := by
+          rw [show (1 - 1 / 2 : ℝ) = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow,
+            show 3 * (4 * a / 5) = 12 / 5 * a by ring, Real.sqrt_mul (by norm_num)]
+        have h125 : √(12 / 5) ≤ 31 / 20 := by
+          rw [Real.sqrt_le_left (by norm_num)]; norm_num
+        rw [hs, show (1 - 1 / 2 : ℝ) = 1 / 2 by norm_num]
+        have := Real.sqrt_nonneg a
+        have hb2 : 0 ≤ b ^ 2 * √a := by positivity
+        nlinarith [mul_le_mul_of_nonneg_right h125 hb2]
+
+end ThinAnnulus
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
