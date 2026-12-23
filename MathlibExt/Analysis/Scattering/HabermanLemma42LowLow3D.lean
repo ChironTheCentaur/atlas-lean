@@ -25,7 +25,7 @@ set_option autoImplicit false
 
 namespace MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
 
-open MeasureTheory Set Real FourierTransform ComplexConjugate
+open MeasureTheory Set Real FourierTransform ComplexConjugate LineDeriv
 open scoped ENNReal SchwartzMap Convolution
 
 local notation "R3" => EuclideanSpace ℝ (Fin 3)
@@ -786,5 +786,115 @@ theorem eLpNorm_fourierInv_indicator_six_sq_le {τ : ℝ} (hτ : 0 < τ) (F : Ha
 theorem lintegral_sq_lt_top (H : 𝓢(R3, ℂ)) : ∫⁻ ξ, ‖H ξ‖ₑ ^ 2 < ⊤ := by
   rw [← eLpNorm_two_pow H.continuous.aestronglyMeasurable]
   exact ENNReal.pow_lt_top (H.memLp 2).eLpNorm_lt_top
+
+/-! ### One pair of modulation shells, `u` in the frame of `ζ`, `v` in that of `-ζ` -/
+
+theorem habLev_antitone {τ : ℝ} (hτ : 0 < τ) : Antitone (habLev τ) := by
+  intro i j hij
+  unfold habLev
+  apply div_le_div_of_nonneg_left hτ.le (by positivity)
+  have : (2 : ℝ) ^ i ≤ 2 ^ j := pow_le_pow_right₀ (by norm_num) hij
+  linarith
+
+theorem habShell_subset_habLow {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (i : ℕ) :
+    habShell τ F (habLev τ i) ⊆ habLow τ F := fun ξ h => by
+  have : habLev τ i ≤ τ / 8 := by
+    have := habLev_antitone hτ (Nat.zero_le i)
+    simpa [habLev] using this
+  exact h.2.trans this
+
+theorem abs_inner_le_of_mem_habShell {τ l : ℝ} (F : HabFrame) {ξ : R3} (h : ξ ∈ habShell τ F l) :
+    |inner ℝ ξ F.e1| ≤ l / 2 := by
+  have h1 : |inner ℝ F.e1 (freq ξ)| ≤ l := (le_max_left _ _).trans h.2
+  rw [freq, inner_smul_right, abs_mul, abs_of_pos (by positivity), real_inner_comm] at h1
+  have : 0 ≤ |inner ℝ ξ F.e1| := abs_nonneg _
+  nlinarith [Real.pi_gt_three]
+
+theorem fourier_lineDeriv_indicator (u : 𝓢(R3, ℂ)) (S : Set R3) (j : Fin 3) :
+    S.indicator ⇑(𝓕 (∂_{habE j} u) : 𝓢(R3, ℂ)) =
+      fun ξ => habEta j ξ * S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ)) ξ := by
+  ext ξ
+  by_cases h : ξ ∈ S
+  · rw [indicator_of_mem h, indicator_of_mem h, fourier_lineDeriv_apply, habEta]
+  · rw [indicator_of_notMem h, indicator_of_notMem h, mul_zero]
+
+/-- **One pair of shells for `∫ f (u_μ ∂_j v_ν + v_ν ∂_j u_μ)`.** -/
+theorem habPairTerm_le {τ : ℝ} (hτ : 0 < τ) {F G : HabFrame} (hFG : IsNegFrame F G) (i i' : ℕ)
+    (j : Fin 3) {f : R3 → ℂ} (hf : Measurable f) (hf3 : eLpNorm f 3 volume ≠ ⊤)
+    (u v : 𝓢(R3, ℂ)) :
+    ‖∫ x, f x * (habQ τ F (habLev τ i) u x * habQ τ G (habLev τ i') (∂_{habE j} v) x +
+        habQ τ G (habLev τ i') v x * habQ τ F (habLev τ i) (∂_{habE j} u) x)‖ₑ ≤
+      ∑' k, ENNReal.ofReal (habLam τ k) * eLpNorm (habT τ F k (min i i') j f) 3 volume *
+        eLpNorm (fun x => habQ τ F (habLev τ i) u x * habQ τ G (habLev τ i') v x) (3 / 2) volume := by
+  set L := ContinuousLinearMap.mul ℂ ℂ
+  set S := habShell τ F (habLev τ i)
+  set S' := habShell τ G (habLev τ i')
+  have hS := measurableSet_habShell τ F (habLev τ i)
+  have hS' := measurableSet_habShell τ G (habLev τ i')
+  set α := S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ))
+  set β := S'.indicator ⇑(𝓕 v : 𝓢(R3, ℂ))
+  have hα : Integrable α := (𝓕 u : 𝓢(R3, ℂ)).integrable.indicator hS
+  have hβ : Integrable β := (𝓕 v : 𝓢(R3, ℂ)).integrable.indicator hS'
+  have eα := fourier_lineDeriv_indicator u S j
+  have eβ := fourier_lineDeriv_indicator v S' j
+  have hα' : Integrable (fun ξ => habEta j ξ * α ξ) := by
+    rw [← eα]; exact (𝓕 (∂_{habE j} u) : 𝓢(R3, ℂ)).integrable.indicator hS
+  have hβ' : Integrable (fun ξ => habEta j ξ * β ξ) := by
+    rw [← eβ]; exact (𝓕 (∂_{habE j} v) : 𝓢(R3, ℂ)).integrable.indicator hS'
+  have hQ : ∀ x, habQ τ F (habLev τ i) u x * habQ τ G (habLev τ i') (∂_{habE j} v) x +
+      habQ τ G (habLev τ i') v x * habQ τ F (habLev τ i) (∂_{habE j} u) x =
+      𝓕⁻ (fun ξ => habEta j ξ * (α ⋆[L] β) ξ) x := by
+    intro x
+    simp only [habQ]
+    rw [eα, eβ]
+    exact fourierInv_mul_add_eq j hα hβ hα' hβ' x
+  simp_rw [hQ]
+  have hγ : Integrable (α ⋆[L] β) := hα.integrable_convolution L hβ
+  have hw' : 𝓕⁻ (α ⋆[L] β) = fun x => habQ τ F (habLev τ i) u x * habQ τ G (habLev τ i') v x :=
+    funext fun x => fourierInv_convolution hα hβ x
+  rw [← hw']
+  have hfin : eLpNorm (𝓕⁻ (α ⋆[L] β)) (3 / 2) volume ≠ ⊤ := by
+    rw [hw']
+    refine ne_top_of_le_ne_top ?_ (eLpNorm_mul_le_six_two
+      (continuous_fourierInv_of_integrable hα).aestronglyMeasurable
+      (continuous_fourierInv_of_integrable hβ).aestronglyMeasurable)
+    refine ENNReal.mul_ne_top ?_ ?_
+    · have h6 := eLpNorm_fourierInv_indicator_six_sq_le hτ F hS (habShell_subset_habLow hτ F i)
+        (𝓕 u)
+      have : eLpNorm (𝓕⁻ α) 6 volume ^ 2 ≠ ⊤ := ne_top_of_le_ne_top (ENNReal.mul_ne_top
+        (ENNReal.pow_ne_top habLowConst_ne_top) (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+          (ne_top_of_le_ne_top (lintegral_sq_lt_top _).ne (setLIntegral_le_lintegral _ _)))) h6
+      exact fun h => this ((congrArg (· ^ 2) (h : eLpNorm (𝓕⁻ α) 6 volume = ⊤)).trans
+        (ENNReal.top_pow two_ne_zero))
+    · have h2 := eLpNorm_fourierInv_indicator_two_sq hS' (𝓕 v)
+      have : eLpNorm (𝓕⁻ β) 2 volume ^ 2 ≠ ⊤ := by
+        rw [h2]
+        exact ne_top_of_le_ne_top (lintegral_sq_lt_top _).ne (setLIntegral_le_lintegral _ _)
+      exact fun h => this ((congrArg (· ^ 2) (h : eLpNorm (𝓕⁻ β) 2 volume = ⊤)).trans
+        (ENNReal.top_pow two_ne_zero))
+  refine habShellPair_le hτ F (min i i') j hf hf3 hγ hfin fun ξ hξ => ?_
+  obtain ⟨ζ, h1, h2⟩ := exists_of_convolution_ne_zero hξ
+  have hζ : ζ ∈ S := by by_contra hc; exact h1 (indicator_of_notMem hc _)
+  have hζ' : ξ - ζ ∈ S' := by by_contra hc; exact h2 (indicator_of_notMem hc _)
+  constructor
+  · have a1 := norm_le_of_mem_habLow hτ F (habShell_subset_habLow hτ F i hζ)
+    have a2 := norm_le_of_mem_habLow hτ G (habShell_subset_habLow hτ G i' hζ')
+    calc ‖ξ‖ = ‖ζ + (ξ - ζ)‖ := by rw [add_sub_cancel]
+      _ ≤ ‖ζ‖ + ‖ξ - ζ‖ := norm_add_le _ _
+      _ ≤ τ := by linarith
+  · have a1 := abs_inner_le_of_mem_habShell F hζ
+    have a2 := abs_inner_le_of_mem_habShell G hζ'
+    rw [hFG.1, inner_neg_right, abs_neg] at a2
+    have hm : habLev τ (min i i') = max (habLev τ i) (habLev τ i') :=
+      (habLev_antitone hτ).map_min
+    rw [hm]
+    calc |inner ℝ ξ F.e1| = |inner ℝ ζ F.e1 + inner ℝ (ξ - ζ) F.e1| := by
+          rw [← inner_add_left, add_sub_cancel]
+      _ ≤ |inner ℝ ζ F.e1| + |inner ℝ (ξ - ζ) F.e1| := abs_add_le _ _
+      _ ≤ habLev τ i / 2 + habLev τ i' / 2 := add_le_add a1 a2
+      _ ≤ max (habLev τ i) (habLev τ i') := by
+          have := le_max_left (habLev τ i) (habLev τ i')
+          have := le_max_right (habLev τ i) (habLev τ i')
+          linarith
 
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
