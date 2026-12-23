@@ -133,7 +133,7 @@ theorem ev_g3_blocksB (rb : RootBData (Fin c)) (P : List ℕ) (i2 : ℕ) (hi2 : 
           D4Packing.Engine.Hk k ((x.toEx P i2).ev P z') ((y.toEx P i2).ev P z')
             ((z.toEx P i2).ev P z') := by
   simp only [FEx.toEx]
-  rw [ev_g3Ex P i2 hi2 hilen z' _ _ _ _ (by simpa [blocksB] using hnb)]
+  rw [ev_g3Ex P i2 hi2 hilen z' _ _ _ _ (by simp only [blocksB, List.length_map, List.length_range]; omega)]
   have hlen : (blocksB rb β β' r s t).length = rb.nb r := by simp [blocksB]
   rw [hlen]
   refine sum_congr rfl fun k hk => ?_
