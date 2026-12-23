@@ -338,7 +338,8 @@ theorem fderiv_expPolar_near_zero {p : Ed d} (hp : ‖p‖ ≤ R) {ε : ℝ} (h�
     set c := fderiv ℝ (polarRadius μ p) v b
     have hid : t • w + c • θ = b := polar_fderiv_identity hv b
     have hD : fderiv ℝ (expPolar hμ hR p) v b =
-        fderiv ℝ (flowPos hμ hR p) (θ, t) (w, 0) + c • fderiv ℝ (flowPos hμ hR p) (θ, t) (0, 1) := by
+        fderiv ℝ (flowPos hμ hR p) (θ, t) (w, 0) +
+          c • fderiv ℝ (flowPos hμ hR p) (θ, t) (0, 1) := by
       rw [(hasFDerivAt_expPolar_flowPos hμ hR p hv).fderiv]
       simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply]
       rw [← ContinuousLinearMap.map_smul, ← map_add]

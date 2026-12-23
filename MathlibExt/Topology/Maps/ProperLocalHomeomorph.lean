@@ -113,7 +113,8 @@ end Sets
 
 section Smooth
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V] {f : V → V} {D U : Set V}
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V] {f : V → V}
+  {D U : Set V}
 
 omit [NormedSpace ℝ V] [CompleteSpace V] in
 /-- The restriction `D → U` of a continuous map is proper as soon as the preimages `D ∩ f⁻¹ K`

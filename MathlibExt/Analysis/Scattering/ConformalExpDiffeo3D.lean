@@ -299,7 +299,8 @@ theorem isSimpleOn_of_noConjugatePoints_of_convex {U : Set (Ed d)} {T : ℝ} (hU
     (hconj : NoConjugatePointsOn hμ hR U) (hconv : IsPolarConvexOn hμ hR U)
     (hNT : IsNonTrappingOn hμ hR U T) : IsSimpleOn hμ hR U := by
   have : ContractibleSpace U := hUc.contractibleSpace hUne
-  exact isSimpleOn_of_noConjugatePoints hμ hR hUo hUb (show SimplyConnectedSpace U from inferInstance)
+  exact isSimpleOn_of_noConjugatePoints hμ hR hUo hUb
+    (show SimplyConnectedSpace U from inferInstance)
     hconj hconv hNT
 
 end ExpDiffeo
