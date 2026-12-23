@@ -30,6 +30,8 @@ SYS = DNS + '.Tab.sysC'
 DIR = '%s/MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Ladder/Cut/%s' % (ATL, DATA)
 CELLMOD = '%s.Cut.%s.C%s' % (B, DATA, T)
 CELLNS = 'D4Packing.CasePairs.Ladder.Cut.%s.C%s' % (DATA, T)
+# a root(b) file (N22 m5): its CutTab reads the forms (b) (FExRootB)
+ROOTB = 'FExRootB' in open('%s/CutTab.lean' % DIR).read()
 WORK = '%s/cells/%s_%s' % (os.environ.get('LCUT_WORK', os.path.expanduser('~/lcut-work')), F, T); os.makedirs(WORK, exist_ok=True)
 FM = {'0': 'some false', 'h': 'some true', 'm': 'none'}
 
@@ -69,6 +71,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
                             '--data', DATA, '--cells', CELLMOD, '--cellns', CELLNS, '--cellname', cellname,
                             '--chartJ', chartJ, '--chartF', chartF, '--sys', SYS, '--tidx', str(TIDX),
                             '--tabns', DNS, '--opens', DNS + '.Tab',
+                           ] + (['--rootb'] if ROOTB else []) + [
                             '--stats', '%s/%s.json' % (WORK, base)] + (['--plant', a.plant] if a.plant else []),
                            capture_output=True, text=True)
         tg = time.time() - t0
@@ -79,7 +82,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         subprocess.run(['python3', '-I', GEN + '/split_cell.py', out, sd, mod], check=True, capture_output=True)
         files = sorted(glob.glob(sd + '/*.lean'))
         order = [f for f in files if f.endswith('_D.lean')] + [f for f in files if re.search(r'_P\d+\.lean$', f)] + \
-                [f for f in files if f.endswith('_T.lean')] + [f for f in files if re.search(r'_Q\w+\.lean$', f)] + \
+                [f for f in files if f.endswith('_T.lean')] + [f for f in files if re.search(r'_Q\w*\.lean$', f)] + \
                 [sd + '/' + base + '.lean']
         for f in glob.glob('%s/%s*.lean' % (DIR, base)): os.remove(f)
         for f in order: subprocess.run(['cp', f, DIR + '/'], check=True)

@@ -35,7 +35,9 @@ def mk(name, imports, decls_):
     txt = h + '\n\n'.join(decls_) + '\n' + ns_end
     open('%s/%s.lean' % (outdir, name), 'w').write(txt)
 # piece bindings grouped so each module's kernel work stays under BUDGET (cost ~ grid size * F)
-BUDGET = int(sys.argv[4]) if len(sys.argv) > 4 else 8_000_000
+import os
+# ladder: env LCUT_PBUDGET raises the per-module budget (fewer modules: each costs ~10-20 s of start-up)
+BUDGET = int(sys.argv[4]) if len(sys.argv) > 4 else int(os.environ.get('LCUT_PBUDGET', 8_000_000))
 cost = {}
 for d in D:
     m = re.match(r'def cp_(\d+) : Cfg := ⟨\d+, \d+, \d+, (\d+), (\d+), (\d+)⟩', d)
@@ -63,12 +65,20 @@ mk(base + '_T', [mod + '_D'], T)
 # each remaining `decide +kernel` check (hOK, hcut, hg3, helev, hx, hy, hGOK, hG, hbG) gets its own
 # module too, so the main module only assembles (a 3-sweep cell's main module was killed at 13 GB)
 qm, R2 = [], []
+QG = os.environ.get('LCUT_QGROUP', '') == '1'  # ladder: all those checks in one module `_Q` (each is seconds)
+QD = []
 for d in R:
     m = re.match(r'theorem (\w+) ', d)
     if m and 'decide +kernel' in d and not m.group(1).startswith('hchk'):
-        mk(base + '_Q' + m.group(1), [mod + '_D'], [d])
-        qm.append(mod + '_Q' + m.group(1))
+        if QG:
+            QD.append(d)
+        else:
+            mk(base + '_Q' + m.group(1), [mod + '_D'], [d])
+            qm.append(mod + '_Q' + m.group(1))
     else:
         R2.append(d)
+if QD:
+    mk(base + '_Q', [mod + '_D'], QD)
+    qm.append(mod + '_Q')
 mk(base, pm + [mod + '_T'] + qm, R2)
 print(len(D), [len(g) for g in groups], len(T), len(qm), len(R2))

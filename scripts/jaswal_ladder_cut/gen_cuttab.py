@@ -1,6 +1,10 @@
 """CutTab module of one Jaswal ladder cut file (the cut-cell analogue of T2a/Triples/F27_20_le/CutTab.lean).
 
-usage: gen_cuttab.py SIDECONDS.json N m OUT.lean
+usage: gen_cuttab.py SIDECONDS.json N m OUT.lean [--rootb XMOD]
+
+--rootb XMOD (N22 m5, lem:root(b) form): the forms (b) of the file, read by the ExtraTab module
+RootB/Data/XMOD (atlas-lean #1097), as `rb := XMOD.tab.rb lamS`; the pieces are FExRootB.cutPiecesB (base
+pieces plus those of the forms (b)) and fOK adds FExRootB.rbOK.
 
 Writes `MathlibExt/.../Ladder/Cut/F<N>_<m>/CutTab.lean`. No number is typed: the encoding primes start with the
 numerators of the file's statement marks ū (read from sideconds_lad.json, the same entry gen_data.py checks
@@ -12,6 +16,7 @@ the classes `cls2 N` and the marks `ū` (its caps are 0): a cell's statement doe
 import sys, json
 from fractions import Fraction
 scp, N, m, out = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
+XM = sys.argv[sys.argv.index('--rootb') + 1] if '--rootb' in sys.argv else ''
 ent = [e for e in json.load(open(scp)) if e['pair'] == [N, m]]
 assert len(ent) == 1
 ub = [Fraction(v) for v in ent[0]['hLean']]
@@ -23,6 +28,21 @@ for u in ub:
 rest = [p for p in TABP if p != 2]
 P = head + ['2'] + [str(p) for p in rest if str(p) not in head]
 NAME = 'F%d_%d' % (N, m)
+RBIMP = RBDEF = ''
+CPIECES = 'FExCut.cutPieces P fastTab ubar t (L t) F (bq t) (wq t) J cl'
+RBOK = ''
+if XM:
+    RBIMP = ('public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.RootB.FExRootB\n'
+             'public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.RootB.Data.%s\n' % XM)
+    RBDEF = '''
+/-- The forms (b) of the file (lem:root(b)): its `augdeg` and `extra`, read by `%(XM)s`, at the data
+module's factor `lamS`. -/
+def rb : D4Packing.MarkedBridge.RootBData (Fin 2) := D4Packing.CasePairs.RootB.%(XM)s.tab.rb (lamS : ℤ)
+
+theorem hsym : D4Packing.CasePairs.RootB.FExRootB.FBSym rb := D4Packing.CasePairs.RootB.%(XM)s.tab_sym _
+''' % dict(XM=XM)
+    CPIECES = 'D4Packing.CasePairs.RootB.FExRootB.cutPiecesB P fastTab rb tab.n ubar t (L t) F (bq t) (wq t) J cl'
+    RBOK = ' &&\n    D4Packing.CasePairs.RootB.FExRootB.rbOK rb tab.n t'
 D = 'D4Packing.CasePairs.Ladder.' + NAME
 s = '''/-
 Copyright (c) 2026 ATLAS contributors. All rights reserved.
@@ -41,7 +61,7 @@ public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FExCut
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.Layout
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.EngineBridge
-
+%(RBIMP)s
 /-!
 # Shared data of the cut cells of ladder file `N%(N)d/m%(m)d` (`%(NAME)s`)
 
@@ -91,7 +111,7 @@ theorem hP : ∀ p ∈ P, 0 < p := by decide +kernel
 theorem hi2 : P.getD 2 0 = 2 := by decide +kernel
 
 theorem hilen : 2 < P.length := by decide +kernel
-
+%(RBDEF)s
 /-- The file's `b` between classes `r`, `s` (units `10⁻⁶`). -/
 def bv (r s : Fin 2) : ℚ := ((bF.getD r []).getD s 0 : ℚ) / 1000000
 
@@ -115,7 +135,7 @@ def pieces (t : Fin 2 × Fin 2 × Fin 2) (J : Finset (Fin 4)) (cl : Cell) : List
 /-- The fast pieces of `L − rowT` of the triple `t` on the cell `cl` of the cut chart `(F, J)`. -/
 def cpieces (t : Fin 2 × Fin 2 × Fin 2) (F : Fin 3 → Option Bool) (J : Finset (Fin 4))
     (cl : Cell) : List FEx :=
-  FExCut.cutPieces P fastTab ubar t (L t) F (bq t) (wq t) J cl
+  %(CPIECES)s
 
 /-- The Legendre indices at which the `g3` pieces are split (smaller kernel terms). -/
 def splits : List ℕ := [8, 4, 12, 2, 1, 3, 6, 10]
@@ -129,9 +149,9 @@ def fpieces (t : Fin 2 × Fin 2 × Fin 2) (F : Fin 3 → Option Bool) (J : Finse
 def fOK (t : Fin 2 × Fin 2 × Fin 2) (F : Fin 3 → Option Bool) (J : Finset (Fin 4)) (cl : Cell) :
     Bool :=
   FExBridge.chartFExOK P fastTab t (L t) F ∅ && FExCut.cutOK P ubar t F (bq t) (wq t) J cl &&
-    (cpieces t F J cl).all FExBridge.g3ok
+    (cpieces t F J cl).all FExBridge.g3ok%(RBOK)s
 
 end %(D)s.Tab.CutTab
-''' % dict(NAME=NAME, N=N, m=m, D=D, P=', '.join(P))
+''' % dict(NAME=NAME, N=N, m=m, D=D, P=', '.join(P), RBIMP=RBIMP, RBDEF=RBDEF, CPIECES=CPIECES, RBOK=RBOK)
 open(out, 'w').write(s)
 print('wrote', out, 'P =', P)

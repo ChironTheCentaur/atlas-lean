@@ -39,6 +39,7 @@ ap.add_argument('--chunk', type=int, default=500)
 ap.add_argument('--stats', default='')
 ap.add_argument('--tabns', default='')     # namespace of the data module (default T2a.<data>)
 ap.add_argument('--opens', default='')     # extra namespaces to open (ladder: the data and Tab namespaces)
+ap.add_argument('--rootb', action='store_true')  # ladder N22 m5: rows rowTB, pieces cutPiecesB (CutTab.rb, CutTab.hsym)
 ap.add_argument('--egroup', type=float, default=6e7)  # elevation cost budget per group (n0 n1 n2 F); 0 = one level
 args = ap.parse_args()
 
@@ -599,6 +600,8 @@ L.append('')
 L.append('private theorem hOK : chartFExOK CutTab.P fastTab tt (CutTab.L tt) Fc ∅ = true := by\n  decide +kernel')
 L.append('private theorem hcut : cutOK CutTab.P ubar tt Fc (CutTab.bq tt) (CutTab.wq tt) Jc cl = true := by\n  decide +kernel')
 L.append('private theorem ht : tt ∈ tab.ts := by decide')
+if args.rootb:
+    L.append('private theorem hrb : D4Packing.CasePairs.RootB.FExRootB.rbOK CutTab.rb tab.n tt = true := by\n  decide +kernel')
 L.append('private theorem hg3 : (CutTab.cpieces tt Fc Jc cl).all FExBridge.g3ok = true := by\n  decide +kernel')
 L.append('private theorem hc : cfg.Good := by decide')
 # with_unfolding_all: the elaborator's rfl does not unfold the Rat arithmetic of the ladder pieces (measured on
@@ -662,6 +665,15 @@ else:
   decide +kernel
 ''' % (extra, We)
     CELLTHM, ELEVARGS = 'cellOK_of_cutPieces', 'helev'
+if args.rootb:
+    CELLTHM = 'D4Packing.CasePairs.RootB.FExRootB.' + CELLTHM.replace('cellOK_of_cutPieces', 'cellOK_of_cutPiecesB')
+    CONCL = '''D4Packing.MarkedBridge.rowTB %s ⟨tab.fd, CutTab.rb⟩ tab.md tt
+          ((chartXC (CutTab.bq tt) (CutTab.wq tt) Jc cl 0).ev z) ((chartXC (CutTab.bq tt) (CutTab.wq tt) Jc cl 1).ev z)
+          ((chartXC (CutTab.bq tt) (CutTab.wq tt) Jc cl 2).ev z) (cl.u0.ev z) (cl.u1.ev z) (cl.u2.ev z) ≤ CutTab.L tt''' % args.sys
+    TABARGS, OKARGS = 'fastTab tab CutTab.rb CutTab.hsym ubar bQ wQ', 'hOK hrb hcut'
+else:
+    CONCL = '0 ≤ ((CutTab.pieces tt Jc cl).map (QE.ev z)).sum'
+    TABARGS, OKARGS = 'fastTab tab ubar bQ wQ', 'hOK hcut'
 L.append(HEL + '''private theorem hx : okBFast cfg x_tot = true := by decide +kernel
 private theorem hy : okBFast cfg y_tot = true := by decide +kernel
 private theorem hGOK : gramTermsOKC (CutTab.bq tt) (CutTab.wq tt) Jc cl %d G_ch = true := by
@@ -673,12 +685,12 @@ private theorem hbG : bindUpFast cfg y_tot %d %d (Terms.conv cfg G_ch) = true :=
 
 theorem cell : ∀ z : Fin 3 → ℝ, (∀ i, z i ∈ Set.Icc 0 1) →
     0 ≤ Charts.gram (fun e => (chartXC (CutTab.bq tt) (CutTab.wq tt) Jc cl e).ev z) →
-      0 ≤ ((CutTab.pieces tt Jc cl).map (QE.ev z)).sum :=
-  %s CutTab.hP CutTab.hi2 CutTab.hilen fastTab tab ubar bQ wQ %s hh_sys hn_sys
-    fastTab_matches tt ht (CutTab.L tt) Fc (CutTab.bq tt) (CutTab.wq tt) Jc cl hOK hcut CutTab.splits hg3
+      %s :=
+  %s CutTab.hP CutTab.hi2 CutTab.hilen %s %s hh_sys hn_sys
+    fastTab_matches tt ht (CutTab.L tt) Fc (CutTab.bq tt) (CutTab.wq tt) Jc cl %s CutTab.splits hg3
     hc ps hps
     hp hqB %s hx hy hGOK hG hbG tr_ch hchk
 
 end %s
-''' % (EG, kg, FG, CHK, CELLTHM, args.sys, ELEVARGS, args.mod.replace('MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.', 'D4Packing.CasePairs.')))
+''' % (EG, kg, FG, CHK, CONCL, CELLTHM, TABARGS, args.sys, OKARGS, ELEVARGS, args.mod.replace('MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.', 'D4Packing.CasePairs.')))
 open(args.out, 'w').write('\n'.join(L))
