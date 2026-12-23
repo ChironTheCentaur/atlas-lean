@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.PsdTab
-public import MathlibExt.Geometry.SpherePackingDimensionFour.MarkedBound.Bridge.RootBAssembly
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.RootB.FExRootB
 
 /-!
 # The fields `augdeg` and `extra` of a deposit file
@@ -38,7 +38,7 @@ set_option autoImplicit false
 
 namespace D4Packing.CasePairs.RootB
 
-open D4Packing.MarkedBridge D4Packing.CasePairs
+open D4Packing.MarkedBridge D4Packing.CasePairs D4Packing.CasePairs.RootB
 
 /-- The fields `augdeg` and `extra` of a file with `c` classes. -/
 structure ExtraTab (c : ℕ) where
@@ -75,11 +75,53 @@ def idxB (r k : ℕ) : Option (Bool × Fin c × ℕ) → ℕ
   | some (true, s, t) =>
       if (s : ℕ) = T.fcls ∧ t < T.slen r k c then T.soff r k c + t else (T.mat r k).length
 
-/-- The forms (b) of the file. -/
-def rb : RootBData (Fin c) where
+/-- The forms (b) of the file, every entry multiplied by `lam` (the common factor `lamS` of the
+base `FileTab`, so that `FormDataB` adds the two on one scale). -/
+def rb (lam : ℤ) : RootBData (Fin c) where
   nb r := (T.ext.getD r []).length
   degB r s := T.augOf r s
-  FB r k o o' := ent (T.mat r k) (T.idxB r k o) (T.idxB r k o')
+  FB r k o o' := lam * ent (T.mat r k) (T.idxB r k o) (T.idxB r k o')
+
+/-- Every matrix `F′_{r,k}` of the file is symmetric. -/
+def symOK : Bool :=
+  (List.range T.ext.length).all fun r =>
+    (List.range (T.ext.getD r []).length).all fun k => D4Packing.CasePairs.T2a.FExBridge.matSymOK
+      (T.mat r k)
+
+theorem ent_symm {M : List (List ℤ)} (h : D4Packing.CasePairs.T2a.FExBridge.matSymOK M = true)
+    (i j : ℕ) : ent M i j = ent M j i := by
+  simp only [D4Packing.CasePairs.T2a.FExBridge.matSymOK, List.all_eq_true, List.mem_range,
+    Bool.and_eq_true, beq_iff_eq] at h
+  unfold ent
+  have hnil : ∀ a, M.length ≤ a → M.getD a [] = [] := fun a ha => by
+    simp [List.getD_eq_getElem?_getD, List.getElem?_eq_none ha]
+  have hrow : ∀ a b, a < M.length → M.length ≤ b → (M.getD a []).getD b 0 = 0 := fun a b ha hb => by
+    have : (M.getD a []).length ≤ b := (h a ha).1 ▸ hb
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none this]; rfl
+  by_cases hi : i < M.length <;> by_cases hj : j < M.length
+  · exact (h i hi).2 j hj
+  · rw [hrow i j hi (Nat.le_of_not_lt hj), hnil j (Nat.le_of_not_lt hj)]; rfl
+  · rw [hrow j i hj (Nat.le_of_not_lt hi), hnil i (Nat.le_of_not_lt hi)]; rfl
+  · rw [hnil i (Nat.le_of_not_lt hi), hnil j (Nat.le_of_not_lt hj)]; rfl
+
+/-- **The forms (b) of a file with symmetric matrices are symmetric** (`FBSym`, the hypothesis of
+the cut-engine pieces `FExRootB.cellOK_of_cutPiecesB`). -/
+theorem fbSym (lam : ℤ) (h : T.symOK = true) : FExRootB.FBSym (T.rb lam) := by
+  intro r k a b
+  simp only [rb]
+  congr 1
+  simp only [symOK, List.all_eq_true, List.mem_range] at h
+  by_cases hr : (r : ℕ) < T.ext.length
+  · by_cases hk : k < (T.ext.getD r []).length
+    · exact ent_symm (h r hr k hk) _ _
+    · have : T.mat r k = [] := by
+        unfold mat
+        rw [List.getD_eq_getElem?_getD (l := T.ext.getD r []),
+          List.getElem?_eq_none (Nat.le_of_not_lt hk)]; rfl
+      rw [this]; rfl
+  · have : T.mat r k = [] := by
+      simp [mat, List.getD_eq_getElem?_getD, List.getElem?_eq_none (Nat.le_of_not_lt hr)]
+    rw [this]; rfl
 
 /-- `D′[r,*] ≤ D′[r,fcls]` for every root class (Lemma 4.4 (b) asks the further block of a class
 to have the powers of its block; a shorter one is that block with zero rows and columns). -/
@@ -87,11 +129,16 @@ def augOK : Bool :=
   (List.range T.aug.length).all fun r => decide (T.augOf r c ≤ T.augOf r T.fcls)
 
 /-- **`F′_{r,k}` of a file table is positive semidefinite** on its index set. -/
-theorem fbm_psd {ι : Type} [Fintype ι] (S : D4Packing.Marked.System (Fin c) ι) {r : Fin c}
-    {k m : ℕ} {PL : List ℤ} (hs : shapeOK m (T.mat r k) = true)
+theorem fbm_psd {ι : Type} [Fintype ι] (S : D4Packing.Marked.System (Fin c) ι) {lam : ℤ}
+    (hlam : 0 ≤ lam) {r : Fin c} {k m : ℕ} {PL : List ℤ} (hs : shapeOK m (T.mat r k) = true)
     (h : congOK (matOf (m + 1) PL) (entM (m + 1) (T.mat r k)) = true) :
-    (T.rb.FBm S r k).PosSemidef :=
-  psd_ent hs h fun i => T.idxB r k (keyB i)
+    ((T.rb lam).FBm S r k).PosSemidef := by
+  have h0 := psd_ent hs h fun i : D4Packing.Engine.IdxB (Fin c) S.h ((T.rb lam).degB r) k =>
+    T.idxB r k (keyB i)
+  convert h0.smul (show (0 : ℝ) ≤ lam by exact_mod_cast hlam) using 1
+  ext a b
+  simp only [RootBData.FBm, rb, Int.cast_mul]
+  rfl
 
 end ExtraTab
 
