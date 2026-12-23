@@ -7,9 +7,47 @@ module
 
 public import MathlibExt.Analysis.IntegralGeometry.InteriorTomography2D
 public import Mathlib.Analysis.Calculus.Deriv.Prod
+public import Mathlib.Analysis.Fourier.AddCircle
+public import Mathlib.Analysis.LocallyConvex.Separation
+public import Mathlib.Analysis.Complex.CauchyIntegral
 
 /-!
-# Helgason's support theorem for the planar Radon transform (WIP)
+# Helgason's support theorem for the planar Radon transform
+
+For `f : ℝ × ℝ → ℂ` smooth with compact support, with
+`radon f (p, θ) = ∫ f (p cos θ - t sin θ, p sin θ + t cos θ) dt`, we prove:
+
+* `helgason_support`: if `K` is convex and compact and `radon f` vanishes on every line that
+  does not meet `K`, then `f` vanishes outside `K`;
+* `helgason_disc`: if `radon f` vanishes on every line at distance `> A` from a point `c`, then
+  `f` vanishes outside the closed disc of radius `A` about `c`;
+* `helgason_origin`: the case `c = 0`.
+
+The theorem is due to Helgason (S. Helgason, *The Radon transform on Euclidean spaces, compact
+two-point homogeneous spaces and Grassmann manifolds*, Acta Math. 113 (1965); see also
+S. Helgason, *The Radon Transform*, 2nd ed., Birkhäuser 1999, Thm. I.2.6). The proof here is
+our own write-up of the classical planar argument:
+
+1. **radial case** (`radial_support`): for `f = Φ (|x|²)` the Radon transform is an Abel-type
+   integral of `Φ`, and its vanishing beyond `A²` forces `Φ = 0` there, via the polar identity
+   `∫ Φ (c + |y|²) dy = π ∫_{u > 0} Φ (c + u) du` and differentiation in `c`;
+2. **intertwining** (`radon_dz`): `R (∂_z f) (p, θ) = (1/2) e^{-iθ} ∂_p R f (p, θ)`, so vanishing
+   beyond distance `A` passes to `∂_z f`;
+3. **angular modes** (`mode`): `mode n f x = ∫₀^{2π} e^{-inβ} f (rot_β x) dβ` is smooth with
+   compact support, its Radon transform vanishes beyond `A`, and it has rotation weight `n`;
+   so `∂_z^n (mode n f)` is radial and vanishes outside the disc by step 1;
+4. **exterior identity principle** (`eq_zero_of_dz_eq_zero`): a compactly supported `w` with
+   `∂_z w = 0` outside the disc vanishes there (its conjugate is holomorphic on half-planes
+   avoiding the disc), which walks the vanishing down from `∂_z^n (mode n f)` to `mode n f`;
+5. **Fourier uniqueness** on the circle (`eq_zero_of_fourier`), using `f ↦ conj ∘ f` for negative
+   modes, gives `f = 0` outside the disc; translation and a separating hyperplane give the
+   general convex compact case.
+
+## Scope
+
+Planar case only, for smooth compactly supported complex-valued `f`. Helgason's theorem in its
+usual form assumes only rapid decay of `f` (with all its derivatives); the decay version, and
+the higher-dimensional case, are not covered here.
 -/
 
 @[expose] public section
@@ -384,5 +422,708 @@ theorem radon_dz_eq_zero (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) {
   rw [h1.unique h2, mul_zero]
 
 end Dz
+
+/-- Rotation of the plane by the angle `β`. -/
+noncomputable def rotL (β : ℝ) : ℝ × ℝ →L[ℝ] ℝ × ℝ :=
+  (Real.cos β • ContinuousLinearMap.fst ℝ ℝ ℝ - Real.sin β • ContinuousLinearMap.snd ℝ ℝ ℝ).prod
+    (Real.sin β • ContinuousLinearMap.fst ℝ ℝ ℝ + Real.cos β • ContinuousLinearMap.snd ℝ ℝ ℝ)
+
+theorem rotL_apply (β : ℝ) (x : ℝ × ℝ) :
+    rotL β x = (Real.cos β * x.1 - Real.sin β * x.2, Real.sin β * x.1 + Real.cos β * x.2) := by
+  simp [rotL]
+
+theorem rotL_line (β p θ t : ℝ) : rotL β (line p θ t) = line p (θ + β) t := by
+  simp only [rotL_apply, line, Real.cos_add, Real.sin_add, Prod.mk.injEq]
+  constructor <;> ring
+
+theorem nsq_rotL (β : ℝ) (x : ℝ × ℝ) : nsq (rotL β x) = nsq x := by
+  simp only [rotL_apply, nsq]
+  have := Real.sin_sq_add_cos_sq β
+  linear_combination (x.1 ^ 2 + x.2 ^ 2) * this
+
+theorem rotL_rotL (α β : ℝ) (x : ℝ × ℝ) : rotL α (rotL β x) = rotL (β + α) x := by
+  simp only [rotL_apply, Real.cos_add, Real.sin_add, Prod.mk.injEq]
+  constructor <;> ring
+
+theorem rotL_zero (x : ℝ × ℝ) : rotL 0 x = x := by simp [rotL_apply]
+
+theorem rotL_add_two_pi (β : ℝ) : rotL (β + 2 * π) = rotL β := by
+  ext <;> simp [rotL_apply]
+
+theorem contDiff_rotP : ContDiff ℝ ∞ fun q : ℝ × (ℝ × ℝ) => rotL q.1 q.2 := by
+  simp only [rotL_apply]
+  fun_prop
+
+theorem radon_comp_rotL (f : ℝ × ℝ → ℂ) (β p θ : ℝ) :
+    radon (fun x => f (rotL β x)) (p, θ) = radon f (p, θ + β) := by
+  simp only [radon_eq_integral_line, rotL_line]
+
+theorem dz_comp_rotL {f : ℝ × ℝ → ℂ} (β : ℝ) {x : ℝ × ℝ}
+    (hf : DifferentiableAt ℝ f (rotL β x)) :
+    dz (fun y => f (rotL β y)) x = Complex.exp (β * Complex.I) * dz f (rotL β x) := by
+  have h : fderiv ℝ (fun y => f (rotL β y)) x = (fderiv ℝ f (rotL β x)).comp (rotL β) := by
+    have := fderiv_comp x hf (rotL β).differentiableAt
+    rw [ContinuousLinearMap.fderiv] at this
+    exact this
+  have e1 : rotL β (1, 0) = Real.cos β • ((1 : ℝ), (0 : ℝ)) + Real.sin β • ((0 : ℝ), (1 : ℝ)) := by
+    simp [rotL_apply]
+  have e2 : rotL β (0, 1) =
+      (-Real.sin β) • ((1 : ℝ), (0 : ℝ)) + Real.cos β • ((0 : ℝ), (1 : ℝ)) := by
+    simp [rotL_apply]
+  simp only [dz, h, ContinuousLinearMap.comp_apply, e1, e2, map_add, map_smul,
+    Complex.real_smul, Complex.ofReal_neg]
+  rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
+  linear_combination (1 / 2 : ℂ) * (fderiv ℝ f (rotL β x) (0, 1)) * Real.sin β * Complex.I_sq
+
+/-! ### Angular modes -/
+
+/-- A smooth cutoff equal to `1` on `[0, 2π]`. -/
+noncomputable def angCutoff : ContDiffBump (π : ℝ) where
+  rIn := 4
+  rOut := 5
+  rIn_pos := by norm_num
+  rIn_lt_rOut := by norm_num
+
+theorem angCutoff_eq_one {β : ℝ} (hβ : β ∈ Icc 0 (2 * π)) : angCutoff β = 1 :=
+  angCutoff.one_of_mem_closedBall (by
+    change dist β π ≤ 4
+    rw [Real.dist_eq, abs_le]
+    constructor <;> linarith [hβ.1, hβ.2, Real.pi_le_four])
+
+theorem abs_le_of_angCutoff_ne_zero {β : ℝ} (h : angCutoff β ≠ 0) : |β| ≤ 9 := by
+  have : β ∈ Metric.ball π 5 := by
+    rw [← (show angCutoff.rOut = 5 from rfl), ← angCutoff.support_eq]; exact h
+  rw [Metric.mem_ball, Real.dist_eq, abs_lt] at this
+  rw [abs_le]; constructor <;> linarith [Real.pi_le_four, Real.pi_pos]
+
+/-- The `n`-th angular mode `∫₀^{2π} e^{-inβ} f(rot_β x) dβ`. -/
+noncomputable def mode (n : ℤ) (f : ℝ × ℝ → ℂ) (x : ℝ × ℝ) : ℂ :=
+  ∫ β in (0 : ℝ)..2 * π, Complex.exp (-(n * β * Complex.I)) * f (rotL β x)
+
+/-- The cut-off integrand of the mode, a function of `(β, x)`. -/
+noncomputable def modeKer (n : ℤ) (f : ℝ × ℝ → ℂ) (q : ℝ × (ℝ × ℝ)) : ℂ :=
+  angCutoff q.1 • (Complex.exp (-(n * q.1 * Complex.I)) * f (rotL q.1 q.2))
+
+theorem mode_eq (n : ℤ) (f : ℝ × ℝ → ℂ) (x : ℝ × ℝ) :
+    mode n f x = ∫ β, angCutoff β • modeKer n f (β, x) ∂(volume.restrict (Ioc 0 (2 * π))) := by
+  rw [mode, intervalIntegral.integral_of_le (by positivity)]
+  refine setIntegral_congr_fun measurableSet_Ioc fun β hβ => ?_
+  simp [modeKer, angCutoff_eq_one (Ioc_subset_Icc_self hβ)]
+
+theorem norm_le_of_nsq_le {x : ℝ × ℝ} {r : ℝ} (hr : 0 ≤ r) (h : nsq x ≤ r ^ 2) : ‖x‖ ≤ r := by
+  unfold nsq at h
+  rw [Prod.norm_def, max_le_iff, Real.norm_eq_abs, Real.norm_eq_abs, abs_le, abs_le]
+  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> nlinarith [sq_nonneg x.1, sq_nonneg x.2]
+
+section Modes
+
+variable {f : ℝ × ℝ → ℂ}
+
+theorem continuous_modeKer (hf : Continuous f) (n : ℤ) : Continuous (modeKer n f) := by
+  unfold modeKer
+  have : Continuous fun q : ℝ × (ℝ × ℝ) => rotL q.1 q.2 := contDiff_rotP.continuous
+  have hc : Continuous fun q : ℝ × (ℝ × ℝ) => angCutoff q.1 :=
+    angCutoff.continuous.comp continuous_fst
+  fun_prop
+
+theorem contDiff_modeKer (hf : ContDiff ℝ ∞ f) (n : ℤ) : ContDiff ℝ ∞ (modeKer n f) := by
+  unfold modeKer
+  have h1 : ContDiff ℝ ∞ fun q : ℝ × (ℝ × ℝ) => f (rotL q.1 q.2) := hf.comp contDiff_rotP
+  have h2 : ContDiff ℝ ∞ fun q : ℝ × (ℝ × ℝ) => angCutoff q.1 :=
+    angCutoff.contDiff.comp contDiff_fst
+  have h3 : ContDiff ℝ ∞ fun q : ℝ × (ℝ × ℝ) => Complex.exp (-(n * q.1 * Complex.I)) := by
+    apply Complex.contDiff_exp.comp
+    have : ContDiff ℝ ∞ fun q : ℝ × (ℝ × ℝ) => (q.1 : ℂ) :=
+      Complex.ofRealCLM.contDiff.comp contDiff_fst
+    exact ((contDiff_const.mul this).mul contDiff_const).neg
+  exact h2.smul (h3.mul h1)
+
+theorem modeKer_eq_zero {R : ℝ} (hR : ∀ x, R < ‖x‖ → f x = 0) (hR0 : 0 < R) (n : ℤ)
+    {q : ℝ × (ℝ × ℝ)} (hq : 9 + 2 * R < ‖q‖) : modeKer n f q = 0 := by
+  unfold modeKer
+  by_cases hc : angCutoff q.1 = 0
+  · rw [hc, zero_smul]
+  have h1 := abs_le_of_angCutoff_ne_zero hc
+  have h2 : 2 * R < ‖q.2‖ := by
+    rw [Prod.norm_def] at hq
+    rcases lt_max_iff.mp hq with h | h
+    · rw [Real.norm_eq_abs] at h; linarith
+    · linarith
+  have h3 : 2 * R ^ 2 < nsq q.2 := by
+    by_contra h
+    push Not at h
+    have := norm_le_of_nsq_le (by positivity : (0 : ℝ) ≤ 2 * R) (by nlinarith)
+    linarith
+  rw [eq_zero_of_nsq hR (by rwa [nsq_rotL]), mul_zero, smul_zero]
+
+theorem hasCompactSupport_modeKer (hfc : HasCompactSupport f) (n : ℤ) :
+    HasCompactSupport (modeKer n f) := by
+  obtain ⟨R, hR0, hR⟩ := exists_radius_of_hasCompactSupport hfc
+  have hR' : ∀ x, R < ‖x‖ → f x = 0 := fun x hx => image_eq_zero_of_notMem_tsupport (hR x hx)
+  apply HasCompactSupport.intro (isCompact_closedBall (0 : ℝ × (ℝ × ℝ)) (9 + 2 * R))
+  intro q hq
+  rw [Metric.mem_closedBall, dist_zero_right, not_le] at hq
+  exact modeKer_eq_zero hR' hR0 n hq
+
+theorem contDiff_mode (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) (n : ℤ) :
+    ContDiff ℝ ∞ (mode n f) := by
+  have := contDiff_integral_smul_comp_of_contDiff_of_hasCompactSupport
+    (volume.restrict (Ioc 0 (2 * π))) (fun β : ℝ => β) continuous_id (fun β => angCutoff β)
+    angCutoff.continuous angCutoff.hasCompactSupport (modeKer n f)
+    (contDiff_modeKer hf n) (hasCompactSupport_modeKer hfc n)
+  convert this using 1
+  funext x
+  exact mode_eq n f x
+
+theorem mode_eq_zero_of_nsq {R : ℝ} (hR : ∀ x, R < ‖x‖ → f x = 0) (n : ℤ) {x : ℝ × ℝ}
+    (hx : 2 * R ^ 2 < nsq x) : mode n f x = 0 := by
+  unfold mode
+  have : ∀ β : ℝ, Complex.exp (-(n * β * Complex.I)) * f (rotL β x) = 0 := fun β => by
+    rw [eq_zero_of_nsq hR (by rwa [nsq_rotL]), mul_zero]
+  simp [this]
+
+theorem hasCompactSupport_mode (hfc : HasCompactSupport f) (n : ℤ) :
+    HasCompactSupport (mode n f) := by
+  obtain ⟨R, hR0, hR⟩ := exists_radius_of_hasCompactSupport hfc
+  have hR' : ∀ x, R < ‖x‖ → f x = 0 := fun x hx => image_eq_zero_of_notMem_tsupport (hR x hx)
+  apply HasCompactSupport.intro (isCompact_closedBall (0 : ℝ × ℝ) (2 * R))
+  intro x hx
+  rw [Metric.mem_closedBall, dist_zero_right, not_le] at hx
+  apply mode_eq_zero_of_nsq hR' n
+  rw [Prod.norm_def] at hx
+  unfold nsq
+  rcases lt_max_iff.mp hx with h | h <;> rw [Real.norm_eq_abs] at h <;>
+    nlinarith [sq_abs x.1, sq_abs x.2, abs_nonneg x.1, abs_nonneg x.2, sq_nonneg x.1,
+      sq_nonneg x.2]
+
+end Modes
+
+section ModesRadon
+
+variable {f : ℝ × ℝ → ℂ}
+
+theorem radon_mode_eq_zero (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) {A : ℝ}
+    (h : ∀ p θ : ℝ, A < |p| → radon f (p, θ) = 0) (n : ℤ) :
+    ∀ p θ : ℝ, A < |p| → radon (mode n f) (p, θ) = 0 := by
+  intro p θ hp
+  obtain ⟨R, hR0, hR⟩ := exists_radius_of_hasCompactSupport hfc
+  have hR' : ∀ x, R < ‖x‖ → f x = 0 := fun x hx => image_eq_zero_of_notMem_tsupport (hR x hx)
+  let F : ℝ → ℝ → ℂ := fun t β => angCutoff β • modeKer n f (β, line p θ t)
+  have hFc : Continuous F.uncurry := by
+    have hl : Continuous fun q : ℝ × ℝ => ((q.2, line p θ q.1) : ℝ × (ℝ × ℝ)) := by
+      unfold line; fun_prop
+    exact (angCutoff.continuous.comp continuous_snd).smul
+      ((continuous_modeKer hf.continuous n).comp hl)
+  have hFs : HasCompactSupport F.uncurry := by
+    apply HasCompactSupport.intro (isCompact_closedBall (0 : ℝ × ℝ) (2 * (9 + 2 * R)))
+    intro q hq
+    rw [Metric.mem_closedBall, dist_zero_right, not_le, Prod.norm_def] at hq
+    change angCutoff q.2 • modeKer n f (q.2, line p θ q.1) = 0
+    apply smul_eq_zero_of_right
+    apply modeKer_eq_zero hR' hR0 n
+    rw [Prod.norm_def, lt_max_iff]
+    rcases lt_max_iff.mp hq with h1 | h1
+    · right
+      have := abs_le_two_mul_norm_line p θ q.1
+      rw [Real.norm_eq_abs] at h1
+      linarith
+    · left
+      rw [Real.norm_eq_abs] at h1 ⊢
+      linarith
+  have hswap := integral_integral_swap_of_hasCompactSupport hFc hFs (μ := volume)
+    (ν := volume.restrict (Ioc 0 (2 * π)))
+  have hlhs : radon (mode n f) (p, θ) = ∫ t, ∫ β, F t β ∂(volume.restrict (Ioc 0 (2 * π))) := by
+    rw [radon_eq_integral_line]
+    congr 1; funext t
+    exact mode_eq n f _
+  rw [hlhs, hswap]
+  have : ∀ β, ∫ t, F t β = 0 := by
+    intro β
+    simp only [F, modeKer, rotL_line]
+    rw [integral_smul, integral_smul, integral_const_mul]
+    have := h p (θ + β) hp
+    rw [radon_eq_integral_line] at this
+    rw [this, mul_zero, smul_zero, smul_zero]
+  simp [this]
+
+theorem mode_periodic_integrand (n : ℤ) (f : ℝ × ℝ → ℂ) (x : ℝ × ℝ) :
+    Function.Periodic (fun β : ℝ => Complex.exp (-(n * β * Complex.I)) * f (rotL β x))
+      (2 * π) := by
+  intro β
+  simp only [rotL_add_two_pi]
+  congr 1
+  rw [show -((n : ℂ) * ((β + 2 * π : ℝ) : ℂ) * Complex.I) =
+      -(n * β * Complex.I) + ((-n : ℤ) : ℂ) * (2 * π * Complex.I) by push_cast; ring,
+    Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+
+theorem mode_rotL (n : ℤ) (f : ℝ × ℝ → ℂ) (α : ℝ) (x : ℝ × ℝ) :
+    mode n f (rotL α x) = Complex.exp (n * α * Complex.I) * mode n f x := by
+  unfold mode
+  have h1 : ∀ β : ℝ, Complex.exp (-(n * β * Complex.I)) * f (rotL β (rotL α x)) =
+      Complex.exp (n * α * Complex.I) *
+        (Complex.exp (-(n * ((β + α : ℝ) : ℂ) * Complex.I)) * f (rotL (β + α) x)) := by
+    intro β
+    have he : -((n : ℂ) * (β : ℂ) * Complex.I) =
+        (n : ℂ) * (α : ℂ) * Complex.I + -((n : ℂ) * ((β + α : ℝ) : ℂ) * Complex.I) := by
+      push_cast; ring
+    rw [rotL_rotL, add_comm α β, ← mul_assoc, ← Complex.exp_add, ← he]
+  set g : ℝ → ℂ := fun β => Complex.exp (-(n * (β : ℂ) * Complex.I)) * f (rotL β x) with hg
+  have hper : Function.Periodic g (2 * π) := mode_periodic_integrand n f x
+  have h2 : ∫ β in (0 : ℝ)..2 * π, g (β + α) = ∫ β in (0 : ℝ)..2 * π, g β := by
+    rw [intervalIntegral.integral_comp_add_right g α, zero_add, add_comm (2 * π) α]
+    have := hper.intervalIntegral_add_eq α 0
+    rwa [zero_add] at this
+  calc (∫ β in (0 : ℝ)..2 * π, Complex.exp (-(n * β * Complex.I)) * f (rotL β (rotL α x)))
+      = ∫ β in (0 : ℝ)..2 * π, Complex.exp (n * α * Complex.I) * g (β + α) :=
+        intervalIntegral.integral_congr fun β _ => h1 β
+    _ = Complex.exp (n * α * Complex.I) * ∫ β in (0 : ℝ)..2 * π, g β := by
+        rw [intervalIntegral.integral_const_mul, h2]
+
+end ModesRadon
+
+/-! ### Rotation weights and radial functions -/
+
+section Weights
+
+theorem dz_const_mul {g : ℝ × ℝ → ℂ} {x : ℝ × ℝ} (hg : DifferentiableAt ℝ g x) (c : ℂ) :
+    dz (fun y => c * g y) x = c * dz g x := by
+  simp only [dz, fderiv_const_mul hg c, smul_apply, smul_eq_mul]
+  ring
+
+theorem dz_weight {g : ℝ × ℝ → ℂ} (hg : ContDiff ℝ ∞ g) {k : ℤ}
+    (hw : ∀ α x, g (rotL α x) = Complex.exp (k * α * Complex.I) * g x) :
+    ∀ α x, dz g (rotL α x) = Complex.exp (((k - 1 : ℤ) : ℂ) * α * Complex.I) * dz g x := by
+  intro α x
+  have hd : Differentiable ℝ g := hg.differentiable (by simp)
+  have h1 := dz_comp_rotL α (hd (rotL α x))
+  have h2 : (fun y => g (rotL α y)) = fun y => Complex.exp (k * α * Complex.I) * g y :=
+    funext (hw α)
+  rw [h2, dz_const_mul (hd x)] at h1
+  have h3 : Complex.exp (((k - 1 : ℤ) : ℂ) * α * Complex.I) =
+      Complex.exp (-(α * Complex.I)) * Complex.exp (k * α * Complex.I) := by
+    rw [← Complex.exp_add]; congr 1; push_cast; ring
+  rw [h3, mul_assoc, h1, ← mul_assoc, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero,
+    one_mul]
+
+theorem iterate_dz_weight {g : ℝ × ℝ → ℂ} (hg : ContDiff ℝ ∞ g) {k : ℤ}
+    (hw : ∀ α x, g (rotL α x) = Complex.exp (k * α * Complex.I) * g x) (j : ℕ) :
+    ContDiff ℝ ∞ (dz^[j] g) ∧ ∀ α x, dz^[j] g (rotL α x) =
+      Complex.exp (((k - j : ℤ) : ℂ) * α * Complex.I) * dz^[j] g x := by
+  induction j with
+  | zero => exact ⟨hg, fun α x => by simpa using hw α x⟩
+  | succ j ih =>
+    rw [Function.iterate_succ_apply']
+    refine ⟨contDiff_dz ih.1, ?_⟩
+    have := dz_weight ih.1 ih.2
+    intro α x
+    rw [this α x]
+    congr 3
+    push_cast; ring
+
+theorem eq_radial {G : ℝ × ℝ → ℂ} (hG : ∀ α x, G (rotL α x) = G x) (x : ℝ × ℝ) :
+    G x = G (Real.sqrt (nsq x), 0) := by
+  by_cases hx : x = 0
+  · subst hx; simp [nsq]; rfl
+  set z : ℂ := ⟨x.1, x.2⟩ with hz
+  have hz0 : z ≠ 0 := by
+    intro h
+    apply hx
+    have h1 : x.1 = 0 := by simpa [hz] using congrArg Complex.re h
+    have h2 : x.2 = 0 := by simpa [hz] using congrArg Complex.im h
+    exact Prod.ext h1 h2
+  have hn : ‖z‖ = Real.sqrt (nsq x) := by
+    rw [Complex.norm_def, Complex.normSq_apply, nsq]; congr 1; simp [hz]; ring
+  have hnz : ‖z‖ ≠ 0 := norm_ne_zero_iff.mpr hz0
+  have hr : rotL (Complex.arg z) (Real.sqrt (nsq x), 0) = x := by
+    rw [rotL_apply, Complex.cos_arg hz0, Complex.sin_arg, ← hn]
+    have hnz' : ‖(⟨x.1, x.2⟩ : ℂ)‖ ≠ 0 := hnz
+    ext <;> simp [hz] <;> field_simp
+  rw [← hr, hG]
+  simp [hr]
+
+end Weights
+
+theorem radial_vanish {G : ℝ × ℝ → ℂ} (hG : Continuous G) (hGc : HasCompactSupport G)
+    (hinv : ∀ α x, G (rotL α x) = G x) {A : ℝ} (hA : 0 ≤ A)
+    (h : ∀ p θ : ℝ, A < |p| → radon G (p, θ) = 0) : ∀ x, A ^ 2 < nsq x → G x = 0 := by
+  obtain ⟨R, hR0, hR⟩ := exists_radius_of_hasCompactSupport hGc
+  have hR' : ∀ x, R < ‖x‖ → G x = 0 := fun x hx => image_eq_zero_of_notMem_tsupport (hR x hx)
+  set Φ : ℝ → ℂ := fun s => G (Real.sqrt s, 0) with hΦ
+  have hΦc : Continuous Φ := hG.comp (by fun_prop)
+  have hΦM : ∀ s, R ^ 2 < s → Φ s = 0 := by
+    intro s hs
+    apply hR'
+    rw [Prod.norm_def, norm_zero, Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _),
+      max_eq_left (Real.sqrt_nonneg _)]
+    exact (Real.lt_sqrt hR0.le).mpr hs
+  have hrad : ∀ x, G x = Φ (nsq x) := fun x => eq_radial hinv x
+  have hint : ∀ q, A ^ 2 < q → ∫ t : ℝ, Φ (q + t ^ 2) = 0 := by
+    intro q hq
+    have hq0 : 0 ≤ q := le_trans (sq_nonneg A) hq.le
+    have h1 := h (Real.sqrt q) 0 (by
+      rw [abs_of_nonneg (Real.sqrt_nonneg _)]; exact (Real.lt_sqrt hA).mpr hq)
+    rw [radon_eq_integral_line] at h1
+    simp_rw [hrad, nsq_line, Real.sq_sqrt hq0] at h1
+    exact h1
+  intro x hx
+  rw [hrad]
+  exact radial_support hΦc hΦM hint _ hx
+
+/-! ### Exterior identity principle for `∂_z` -/
+
+section Exterior
+
+open ComplexConjugate
+
+theorem hasDerivAt_conj_comp {w : ℝ × ℝ → ℂ} {z : ℂ}
+    (hw : DifferentiableAt ℝ w (z.re, z.im)) (h : dz w (z.re, z.im) = 0) :
+    DifferentiableAt ℂ (fun u : ℂ => conj (w (u.re, u.im))) z := by
+  set L := fderiv ℝ w (z.re, z.im) with hL
+  have hW : HasFDerivAt (fun u : ℂ => conj (w (u.re, u.im)))
+      ((Complex.conjCLE : ℂ ≃L[ℝ] ℂ).toContinuousLinearMap.comp
+        (L.comp (Complex.equivRealProdCLM : ℂ ≃L[ℝ] ℝ × ℝ).toContinuousLinearMap)) z := by
+    have h1 : HasFDerivAt (fun u : ℂ => w (Complex.equivRealProdCLM u))
+        (L.comp (Complex.equivRealProdCLM : ℂ ≃L[ℝ] ℝ × ℝ).toContinuousLinearMap) z :=
+      hw.hasFDerivAt.comp z (Complex.equivRealProdCLM.hasFDerivAt)
+    exact (Complex.conjCLE.hasFDerivAt).comp z h1
+  have hrel : L (0, 1) = -Complex.I * L (1, 0) := by
+    unfold dz at h
+    rw [← hL] at h
+    have : L (1, 0) = Complex.I * L (0, 1) := by
+      have := h
+      field_simp at this
+      linear_combination this
+    rw [this, ← mul_assoc]
+    simp
+  set a : ℂ := conj (L (1, 0))
+  refine (hasFDerivAt_of_restrictScalars ℝ hW ?_).differentiableAt (f' := a • 1)
+  refine ContinuousLinearMap.ext fun u => ?_
+  have hu : ((u.re, u.im) : ℝ × ℝ) = u.re • ((1 : ℝ), (0 : ℝ)) + u.im • ((0 : ℝ), (1 : ℝ)) := by
+    simp
+  simp only [ContinuousLinearMap.coe_restrictScalars', smul_apply,
+    one_apply_eq_self, ContinuousLinearMap.coe_comp, ContinuousLinearEquiv.coe_coe,
+    Function.comp_apply, Complex.equivRealProdCLM_apply, Complex.conjCLE_apply, hu, map_add,
+    map_smul, hrel, Complex.real_smul, smul_eq_mul, a]
+  simp only [map_mul, Complex.conj_ofReal, map_neg, Complex.conj_I]
+  conv_lhs => rw [← Complex.re_add_im u]
+  ring
+
+theorem eq_zero_of_dz_eq_zero {w : ℝ × ℝ → ℂ} (hw : Differentiable ℝ w)
+    (hwc : HasCompactSupport w) {A : ℝ} (hA : 0 ≤ A)
+    (h : ∀ x, A ^ 2 < nsq x → dz w x = 0) : ∀ x, A ^ 2 < nsq x → w x = 0 := by
+  obtain ⟨R, hR0, hR⟩ := exists_radius_of_hasCompactSupport hwc
+  have hR' : ∀ x, R < ‖x‖ → w x = 0 := fun x hx => image_eq_zero_of_notMem_tsupport (hR x hx)
+  intro x0 hx0
+  set N0 := nsq x0 with hN0
+  have hN0pos : 0 < N0 := lt_of_le_of_lt (sq_nonneg A) hx0
+  have hsq : A < Real.sqrt N0 := (Real.lt_sqrt hA).mpr hx0
+  set W : ℂ → ℂ := fun u => conj (w (u.re, u.im)) with hWdef
+  let ℓ : ℂ → ℝ := fun u => u.re * x0.1 + u.im * x0.2
+  set U : Set ℂ := {u | A * Real.sqrt N0 < ℓ u} with hU
+  have hUsub : ∀ u ∈ U, A ^ 2 < nsq (u.re, u.im) := by
+    intro u hu
+    have hu' : A * Real.sqrt N0 < ℓ u := hu
+    have hcs : (ℓ u) ^ 2 ≤ nsq (u.re, u.im) * N0 := by
+      simp only [ℓ, nsq, hN0]
+      nlinarith [sq_nonneg (u.re * x0.2 - u.im * x0.1)]
+    have h0 : 0 ≤ A * Real.sqrt N0 := by positivity
+    have h1 : (A * Real.sqrt N0) ^ 2 < (ℓ u) ^ 2 := by nlinarith
+    rw [mul_pow, Real.sq_sqrt hN0pos.le] at h1
+    nlinarith
+  have hUopen : IsOpen U := isOpen_lt continuous_const (by fun_prop)
+  have hUconv : Convex ℝ U := by
+    apply convex_halfSpace_gt
+    refine ⟨fun u v => ?_, fun c u => ?_⟩
+    · simp only [ℓ, Complex.add_re, Complex.add_im]; ring
+    · simp only [ℓ, Complex.smul_re, Complex.smul_im, smul_eq_mul]; ring
+  have hdiff : DifferentiableOn ℂ W U := fun u hu =>
+    (hasDerivAt_conj_comp (hw _) (h _ (hUsub u hu))).differentiableWithinAt
+  have han := hdiff.analyticOnNhd hUopen
+  set μ : ℝ := 1 + (2 * R ^ 2 + 1) / N0 with hμ
+  set z1 : ℂ := ⟨μ * x0.1, μ * x0.2⟩ with hz1
+  have hμN : μ * N0 = N0 + 2 * R ^ 2 + 1 := by
+    rw [hμ]; field_simp; ring
+  have hμ1 : 1 ≤ μ := by rw [hμ]; have : 0 ≤ (2 * R ^ 2 + 1) / N0 := by positivity
+                         linarith
+  have hz1U : z1 ∈ U := by
+    change A * Real.sqrt N0 < μ * x0.1 * x0.1 + μ * x0.2 * x0.2
+    have : μ * x0.1 * x0.1 + μ * x0.2 * x0.2 = μ * N0 := by rw [hN0, nsq]; ring
+    rw [this, hμN]
+    have h2 : A * Real.sqrt N0 < Real.sqrt N0 * Real.sqrt N0 :=
+      mul_lt_mul_of_pos_right hsq (Real.sqrt_pos.mpr hN0pos)
+    rw [Real.mul_self_sqrt hN0pos.le] at h2
+    nlinarith
+  have hev : W =ᶠ[𝓝 z1] 0 := by
+    have hV : IsOpen {u : ℂ | 2 * R ^ 2 < nsq (u.re, u.im)} :=
+      isOpen_lt continuous_const (by unfold nsq; fun_prop)
+    have hz1V : z1 ∈ {u : ℂ | 2 * R ^ 2 < nsq (u.re, u.im)} := by
+      change 2 * R ^ 2 < (μ * x0.1) ^ 2 + (μ * x0.2) ^ 2
+      have : (μ * x0.1) ^ 2 + (μ * x0.2) ^ 2 = μ * (μ * N0) := by rw [hN0, nsq]; ring
+      rw [this, hμN]
+      nlinarith
+    filter_upwards [hV.mem_nhds hz1V] with u hu
+    simp only [hWdef, Pi.zero_apply, map_eq_zero]
+    exact eq_zero_of_nsq hR' hu
+  have hz0U : (⟨x0.1, x0.2⟩ : ℂ) ∈ U := by
+    change A * Real.sqrt N0 < x0.1 * x0.1 + x0.2 * x0.2
+    have h2 : A * Real.sqrt N0 < Real.sqrt N0 * Real.sqrt N0 :=
+      mul_lt_mul_of_pos_right hsq (Real.sqrt_pos.mpr hN0pos)
+    rw [Real.mul_self_sqrt hN0pos.le] at h2
+    have : x0.1 * x0.1 + x0.2 * x0.2 = N0 := by rw [hN0, nsq]; ring
+    linarith
+  have := han.eqOn_zero_of_preconnected_of_eventuallyEq_zero hUconv.isPreconnected hz1U hev hz0U
+  simpa [hWdef] using this
+
+end Exterior
+
+
+theorem eq_zero_of_fourier {φ : ℝ → ℂ} (hφ : Continuous φ) (hp : Function.Periodic φ (2 * π))
+    (h : ∀ m : ℤ, ∫ β in (0 : ℝ)..2 * π, Complex.exp (-(m * β * Complex.I)) * φ β = 0)
+    (x : ℝ) : φ x = 0 := by
+  have : Fact (0 < 2 * π) := ⟨by positivity⟩
+  have hpos : (0 : ℝ) < 2 * π := by positivity
+  let F : C(AddCircle (2 * π), ℂ) :=
+    ⟨AddCircle.liftIco (2 * π) 0 φ,
+      AddCircle.liftIco_continuous (by simpa using (hp 0).symm) hφ.continuousOn⟩
+  have hF : ∀ y : ℝ, F y = φ y := by
+    intro y
+    have h1 : ((toIcoMod hpos 0 y : ℝ) : AddCircle (2 * π)) = (y : AddCircle (2 * π)) := by
+      rw [← self_sub_toIcoDiv_zsmul hpos 0 y, AddCircle.coe_sub, AddCircle.coe_zsmul,
+        AddCircle.coe_period, smul_zero, sub_zero]
+    change AddCircle.liftIco (2 * π) 0 φ (y : AddCircle (2 * π)) = φ y
+    rw [← h1, AddCircle.liftIco_coe_apply (by simpa using toIcoMod_mem_Ico hpos 0 y),
+      ← self_sub_toIcoDiv_zsmul hpos 0 y, hp.sub_zsmul_eq]
+  have hc : ∀ m, fourierCoeff F m = 0 := by
+    intro m
+    rw [fourierCoeff_eq_intervalIntegral _ m 0, zero_add]
+    have : ∀ β : ℝ, fourier (-m) (β : AddCircle (2 * π)) • F β
+        = Complex.exp (-(m * β * Complex.I)) * φ β := by
+      intro β
+      rw [fourier_coe_apply, hF, smul_eq_mul]
+      congr 2
+      push_cast
+      field_simp
+    simp_rw [this, h m, smul_zero]
+  have hsum : Summable (fourierCoeff F) := by
+    rw [show fourierCoeff F = 0 from funext hc]; exact summable_zero
+  have := has_pointwise_sum_fourier_series_of_summable hsum x
+  simp only [hc, zero_smul] at this
+  rw [← hF]
+  exact (hasSum_zero.unique this).symm
+
+/-! ### Helgason's support theorem for discs -/
+
+section Assembly
+
+open ComplexConjugate
+
+variable {f : ℝ × ℝ → ℂ}
+
+theorem iterate_dz_radon (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) {A : ℝ}
+    (h : ∀ p θ : ℝ, A < |p| → radon f (p, θ) = 0) (j : ℕ) :
+    ContDiff ℝ ∞ (dz^[j] f) ∧ HasCompactSupport (dz^[j] f) ∧
+      ∀ p θ : ℝ, A < |p| → radon (dz^[j] f) (p, θ) = 0 := by
+  induction j with
+  | zero => exact ⟨hf, hfc, h⟩
+  | succ j ih =>
+    rw [Function.iterate_succ_apply']
+    exact ⟨contDiff_dz ih.1, hasCompactSupport_dz ih.2.1, radon_dz_eq_zero ih.1 ih.2.1 ih.2.2⟩
+
+theorem mode_vanish (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) {A : ℝ} (hA : 0 ≤ A)
+    (h : ∀ p θ : ℝ, A < |p| → radon f (p, θ) = 0) (n : ℕ) :
+    ∀ x, A ^ 2 < nsq x → mode n f x = 0 := by
+  set g := mode n f with hg
+  have hgs : ContDiff ℝ ∞ g := contDiff_mode hf hfc n
+  have hgc : HasCompactSupport g := hasCompactSupport_mode hfc n
+  have hgr := radon_mode_eq_zero hf hfc h n
+  have hgw : ∀ α x, g (rotL α x) = Complex.exp ((n : ℤ) * α * Complex.I) * g x :=
+    fun α x => mode_rotL n f α x
+  have key : ∀ k, k ≤ n → ∀ x, A ^ 2 < nsq x → dz^[n - k] g x = 0 := by
+    intro k
+    induction k with
+    | zero =>
+      intro _
+      have hw := (iterate_dz_weight hgs hgw n).2
+      have hr := iterate_dz_radon hgs hgc hgr n
+      simp only [Nat.sub_zero]
+      refine radial_vanish hr.1.continuous hr.2.1 (fun α x => ?_) hA hr.2.2
+      rw [hw α x]
+      simp
+    | succ k ih =>
+      intro hk x hx
+      have hr := iterate_dz_radon hgs hgc hgr (n - (k + 1))
+      refine eq_zero_of_dz_eq_zero (hr.1.differentiable (by simp)) hr.2.1 hA (fun y hy => ?_) x hx
+      rw [← Function.iterate_succ_apply' dz, show (n - (k + 1)).succ = n - k by omega]
+      exact ih (by omega) y hy
+  intro x hx
+  simpa using key n le_rfl x hx
+
+theorem radon_conj (f : ℝ × ℝ → ℂ) (p θ : ℝ) :
+    radon (fun x => conj (f x)) (p, θ) = conj (radon f (p, θ)) := by
+  simp only [radon_eq_integral_line]
+  exact integral_conj
+
+theorem mode_conj (m : ℤ) (f : ℝ × ℝ → ℂ) (x : ℝ × ℝ) :
+    mode (-m) (fun y => conj (f y)) x = conj (mode m f x) := by
+  unfold mode
+  rw [intervalIntegral.integral_of_le (by positivity),
+    intervalIntegral.integral_of_le (by positivity), ← integral_conj]
+  refine setIntegral_congr_fun measurableSet_Ioc (fun β _ => ?_)
+  have : conj (-((m : ℂ) * (β : ℂ) * Complex.I)) = -(((-m : ℤ) : ℂ) * (β : ℂ) * Complex.I) := by
+    simp only [map_neg, map_mul, map_intCast, Complex.conj_ofReal, Complex.conj_I]
+    push_cast; ring
+  rw [map_mul, ← Complex.exp_conj, this]
+
+/-- **Helgason's support theorem for discs centred at the origin.** If `f` is smooth with
+compact support and its Radon transform vanishes on every line at distance `> A` from the origin,
+then `f` vanishes outside the closed disc of radius `A`. -/
+theorem helgason_origin (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) {A : ℝ}
+    (hA : 0 ≤ A) (h : ∀ p θ : ℝ, A < |p| → radon f (p, θ) = 0) :
+    ∀ x, A ^ 2 < nsq x → f x = 0 := by
+  intro x hx
+  have hcf : ContDiff ℝ ∞ fun y => conj (f y) :=
+    (Complex.conjCLE.toContinuousLinearMap.contDiff).comp hf
+  have hcfc : HasCompactSupport fun y => conj (f y) := hfc.comp_left (map_zero (starRingEnd ℂ))
+  have hch : ∀ p θ : ℝ, A < |p| → radon (fun y => conj (f y)) (p, θ) = 0 := fun p θ hp => by
+    rw [radon_conj, h p θ hp, map_zero]
+  have hrc : Continuous fun β : ℝ => rotL β x := by simp only [rotL_apply]; fun_prop
+  have hφc : Continuous fun β : ℝ => f (rotL β x) := hf.continuous.comp hrc
+  have hφp : Function.Periodic (fun β : ℝ => f (rotL β x)) (2 * π) := fun β => by
+    simp only [rotL_add_two_pi]
+  have hm : ∀ m : ℤ, ∫ β in (0 : ℝ)..2 * π,
+      Complex.exp (-(m * β * Complex.I)) * f (rotL β x) = 0 := by
+    intro m
+    change mode m f x = 0
+    rcases le_or_gt 0 m with hm | hm
+    · have := mode_vanish hf hfc hA h m.toNat x hx
+      rwa [Int.toNat_of_nonneg hm] at this
+    · have := mode_vanish hcf hcfc hA hch (-m).toNat x hx
+      rw [Int.toNat_of_nonneg (by omega), mode_conj] at this
+      simpa using this
+  have := eq_zero_of_fourier hφc hφp hm 0
+  simpa [rotL_zero] using this
+
+end Assembly
+
+/-! ### Discs with any centre and convex compact sets -/
+
+section General
+
+variable {f : ℝ × ℝ → ℂ}
+
+/-- The signed distance from the origin to `c` along the normal `nrm θ`. -/
+theorem line_add (c : ℝ × ℝ) (p θ t : ℝ) :
+    line p θ t + c = line (p + (c.1 * Real.cos θ + c.2 * Real.sin θ)) θ
+      (t + (-c.1 * Real.sin θ + c.2 * Real.cos θ)) := by
+  have h := Real.sin_sq_add_cos_sq θ
+  refine Prod.ext ?_ ?_ <;> simp only [line, Prod.fst_add, Prod.snd_add]
+  · linear_combination (-c.1) * h
+  · linear_combination (-c.2) * h
+
+theorem radon_translate (c : ℝ × ℝ) (p θ : ℝ) :
+    radon (fun y => f (y + c)) (p, θ) =
+      radon f (p + (c.1 * Real.cos θ + c.2 * Real.sin θ), θ) := by
+  simp only [radon_eq_integral_line, line_add]
+  exact integral_add_right_eq_self (fun t => f (line _ θ t)) _
+
+/-- **Helgason's support theorem for discs.** If `f` is smooth with compact support and its Radon
+transform vanishes on every line at distance `> A` from the point `c`, then `f` vanishes outside
+the closed disc of radius `A` about `c`. -/
+theorem helgason_disc (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) (c : ℝ × ℝ) {A : ℝ}
+    (hA : 0 ≤ A)
+    (h : ∀ p θ : ℝ, A < |p - (c.1 * Real.cos θ + c.2 * Real.sin θ)| → radon f (p, θ) = 0) :
+    ∀ x, A ^ 2 < nsq (x - c) → f x = 0 := by
+  have hg : ContDiff ℝ ∞ fun y => f (y + c) := hf.comp (contDiff_id.add contDiff_const)
+  have hgc : HasCompactSupport fun y => f (y + c) := by
+    simpa [Function.comp_def] using hfc.comp_homeomorph (Homeomorph.addRight c)
+  have hgr : ∀ p θ : ℝ, A < |p| → radon (fun y => f (y + c)) (p, θ) = 0 := by
+    intro p θ hp
+    rw [radon_translate]
+    apply h
+    simpa using hp
+  intro x hx
+  have := helgason_origin hg hgc hA hgr (x - c) hx
+  simpa using this
+
+/-- A point outside a convex compact set `K` lies outside some closed disc containing `K`. -/
+theorem exists_disc_of_notMem {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKc : Convex ℝ K)
+    {x : ℝ × ℝ} (hx : x ∉ K) :
+    ∃ c : ℝ × ℝ, ∃ r : ℝ, 0 ≤ r ∧ (∀ y ∈ K, nsq (y - c) ≤ r ^ 2) ∧ r ^ 2 < nsq (x - c) := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨y0, hy0⟩
+  · refine ⟨x + (1, 0), 0, le_rfl, by simp, ?_⟩
+    simp [nsq]
+  obtain ⟨ℓ, u, v, hℓK, huv, hℓx⟩ := geometric_hahn_banach_compact_closed hKc hK
+    (convex_singleton x) isClosed_singleton (Set.disjoint_singleton_right.mpr hx)
+  have hℓx' : v < ℓ x := hℓx x rfl
+  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall x
+  set a1 := ℓ (1, 0)
+  set a2 := ℓ (0, 1)
+  have hℓ : ∀ y : ℝ × ℝ, ℓ y = a1 * y.1 + a2 * y.2 := by
+    intro y
+    have : y = y.1 • ((1 : ℝ), (0 : ℝ)) + y.2 • ((0 : ℝ), (1 : ℝ)) := by simp
+    conv_lhs => rw [this]
+    rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
+    ring
+  set B := 2 * R ^ 2
+  set g := ℓ x - u with hgdef
+  have hg : 0 < g := by linarith
+  set lam := (B + 1) / (2 * g) with hlam
+  have hlg : 2 * lam * g = B + 1 := by rw [hlam]; field_simp
+  set N := a1 ^ 2 + a2 ^ 2
+  set c : ℝ × ℝ := (x.1 - lam * a1, x.2 - lam * a2)
+  have hKbd : ∀ y ∈ K, nsq (y - c) < lam ^ 2 * N - 1 := by
+    intro y hy
+    have h1 : nsq (y - x) ≤ B := by
+      apply nsq_le_of_norm_le
+      have := hR hy
+      rwa [Metric.mem_closedBall, dist_eq_norm] at this
+    have h2 : ℓ y < u := hℓK y hy
+    rw [hℓ] at h2
+    have hlam0 : 0 < lam := by rw [hlam]; positivity
+    have e : nsq (y - c) = nsq (y - x) + 2 * lam * ((a1 * y.1 + a2 * y.2) - (a1 * x.1 + a2 * x.2))
+        + lam ^ 2 * N := by
+      simp only [nsq, c, N, Prod.fst_sub, Prod.snd_sub]; ring
+    rw [e]
+    have : 2 * lam * ((a1 * y.1 + a2 * y.2) - (a1 * x.1 + a2 * x.2)) < -(2 * lam * g) := by
+      rw [hgdef, hℓ x]
+      nlinarith
+    linarith
+  have hpos : 0 ≤ lam ^ 2 * N - 1 := le_trans (nsq_nonneg _) (hKbd y0 hy0).le
+  refine ⟨c, Real.sqrt (lam ^ 2 * N - 1), Real.sqrt_nonneg _, fun y hy => ?_, ?_⟩
+  · rw [Real.sq_sqrt hpos]; exact (hKbd y hy).le
+  · rw [Real.sq_sqrt hpos]
+    have : nsq (x - c) = lam ^ 2 * N := by simp only [nsq, c, N, Prod.fst_sub, Prod.snd_sub]; ring
+    linarith
+
+/-- The squared distance from `c` to a point of the line `(p, θ)`. -/
+theorem nsq_line_sub (c : ℝ × ℝ) (p θ t : ℝ) :
+    (p - (c.1 * Real.cos θ + c.2 * Real.sin θ)) ^ 2 ≤ nsq (line p θ t - c) := by
+  have h := Real.sin_sq_add_cos_sq θ
+  have e : nsq (line p θ t - c) = (p - (c.1 * Real.cos θ + c.2 * Real.sin θ)) ^ 2 +
+      (t - (-c.1 * Real.sin θ + c.2 * Real.cos θ)) ^ 2 := by
+    simp only [nsq, line, Prod.fst_sub, Prod.snd_sub]
+    linear_combination (p ^ 2 + t ^ 2 - c.1 ^ 2 - c.2 ^ 2) * h
+  rw [e]
+  nlinarith [sq_nonneg (t - (-c.1 * Real.sin θ + c.2 * Real.cos θ))]
+
+/-- **Helgason's support theorem in the plane.** Let `f` be smooth with compact support and let
+`K` be a convex compact set. If the Radon transform of `f` vanishes on every line that does not
+meet `K`, then `f` vanishes outside `K`. -/
+theorem helgason_support (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f)
+    {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKc : Convex ℝ K)
+    (h : ∀ p θ : ℝ, (∀ t : ℝ, line p θ t ∉ K) → radon f (p, θ) = 0) :
+    ∀ x, x ∉ K → f x = 0 := by
+  intro x hx
+  obtain ⟨c, r, hr, hKr, hxr⟩ := exists_disc_of_notMem hK hKc hx
+  refine helgason_disc hf hfc c hr (fun p θ hp => h p θ fun t ht => ?_) x hxr
+  have h1 := hKr _ ht
+  have h2 := nsq_line_sub c p θ t
+  have h3 : r ^ 2 < (p - (c.1 * Real.cos θ + c.2 * Real.sin θ)) ^ 2 := by
+    have := abs_nonneg (p - (c.1 * Real.cos θ + c.2 * Real.sin θ))
+    rw [← sq_abs (p - _)]
+    nlinarith
+  linarith
+
+end General
 
 end MathlibExt.Analysis.IntegralGeometry.HelgasonSupport2D

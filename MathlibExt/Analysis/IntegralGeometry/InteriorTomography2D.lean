@@ -379,7 +379,8 @@ theorem hasDerivAt_bump_sq_div (w : ℝ) :
       have := sq_lt_sq' (by linarith [abs_lt.mp this]) (abs_lt.mp this).2
       exact le_of_lt (by simpa using this)
     have h0 : deriv (interiorBump ha1 ha0) ((0 : ℝ) ^ 2) = 0 :=
-      deriv_interiorBump_eq_zero ha1 ha0 (Or.inl (by simp; positivity))
+      deriv_interiorBump_eq_zero ha1 ha0 (Or.inl (by
+        simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow]; positivity))
     rw [h0]
     simp only [mul_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, div_zero,
       sub_zero]
@@ -438,7 +439,8 @@ theorem integral_deriv_interiorBump_sq_pos :
   have h4 : H (2 ^ 2) = 0 := interiorBump_eq_zero ha1 ha0 (Or.inr (by norm_num))
   have h4' : H ((-2) ^ 2) = 0 := interiorBump_eq_zero ha1 ha0 (Or.inr (by norm_num))
   rw [h4, h4', zero_div, zero_div, sub_zero,
-    intervalIntegral.integral_sub (h2c.intervalIntegrable _ _) (hq.intervalIntegrable _ _), intervalIntegral.integral_const_mul, sub_eq_zero] at hftc
+    intervalIntegral.integral_sub (h2c.intervalIntegrable _ _) (hq.intervalIntegrable _ _),
+    intervalIntegral.integral_const_mul, sub_eq_zero] at hftc
   -- positivity of `∫ q`
   set w1 := Real.sqrt ((a ^ 2 + 1) / 2 - (1 - a ^ 2) / 4)
   set w2 := Real.sqrt ((a ^ 2 + 1) / 2 + (1 - a ^ 2) / 4)
