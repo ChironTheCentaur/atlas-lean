@@ -1,0 +1,430 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import MathlibExt.Analysis.IntegralGeometry.HelgasonSupport2D
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+public import Mathlib.Analysis.SpecialFunctions.PolarCoord
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+
+/-!
+# Interior tomography with a known subregion
+
+PARTIAL: work in progress.
+-/
+
+@[expose] public section
+
+set_option autoImplicit false
+
+namespace MathlibExt.Analysis.IntegralGeometry.InteriorRecoveryKnownSubregion2D
+
+open MeasureTheory Set Filter Topology Real
+open scoped ContDiff
+open MathlibExt.Analysis.RadonTransformWanted.Analysis.RadonTransform
+open MathlibExt.Analysis.IntegralGeometry.HelgasonSupport2D
+
+/-! ### A Laplace integral -/
+
+theorem integrableOn_mul_exp_neg {b : ℝ} (hb : 0 < b) :
+    IntegrableOn (fun r : ℝ => r * Real.exp (-b * r)) (Ioi 0) := by
+  have := integrableOn_rpow_mul_exp_neg_mul_rpow (s := 1) (p := 1) (by norm_num) one_pos hb
+  refine this.congr_fun (fun r _ => ?_) measurableSet_Ioi
+  simp
+
+/-- `∫_{r > 0} r e^{-a r} dr = 1 / a²` for `0 < re a`. -/
+theorem integral_Ioi_mul_cexp_neg {a : ℂ} (ha : 0 < a.re) :
+    ∫ r in Ioi (0 : ℝ), (r : ℂ) * Complex.exp (-(a * r)) = 1 / a ^ 2 := by
+  have ha0 : a ≠ 0 := fun h => by simp [h] at ha
+  set F : ℝ → ℂ := fun r => -((r : ℂ) / a + 1 / a ^ 2) * Complex.exp (-(a * r))
+  have hderiv : ∀ r : ℝ, HasDerivAt F ((r : ℂ) * Complex.exp (-(a * r))) r := by
+    intro r
+    have h1 : HasDerivAt (fun r : ℝ => -((r : ℂ) / a + 1 / a ^ 2)) (-(1 / a)) r := by
+      have := ((Complex.ofRealCLM.hasDerivAt (x := r)).div_const a).add_const (1 / a ^ 2)
+      convert this.neg using 1
+      · funext x; simp
+      · simp
+    have h2 : HasDerivAt (fun r : ℝ => Complex.exp (-(a * r)))
+        (Complex.exp (-(a * r)) * (-a)) r := by
+      have := ((Complex.ofRealCLM.hasDerivAt (x := r)).const_mul a).neg.cexp
+      simpa using this
+    convert h1.mul h2 using 1
+    field_simp
+    ring
+  have hnorm : ∀ r : ℝ, ‖(r : ℂ) * Complex.exp (-(a * r))‖ = |r| * Real.exp (-a.re * r) := by
+    intro r
+    rw [norm_mul, Complex.norm_exp, Complex.norm_real, Real.norm_eq_abs]
+    simp
+  have hint : IntegrableOn (fun r : ℝ => (r : ℂ) * Complex.exp (-(a * r))) (Ioi 0) := by
+    refine Integrable.mono' (integrableOn_mul_exp_neg ha) ?_ ?_
+    · exact (by fun_prop : Continuous fun r : ℝ => (r : ℂ) * Complex.exp (-(a * r)))
+        |>.aestronglyMeasurable
+    · refine (ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall fun r hr => ?_)
+      rw [hnorm, abs_of_pos hr]
+  have hlim : Tendsto F atTop (𝓝 0) := by
+    have h1 := tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 1 a.re ha
+    have h0 := tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 0 a.re ha
+    rw [tendsto_zero_iff_norm_tendsto_zero]
+    have hb : Tendsto (fun r : ℝ => (‖1 / a‖ * r + ‖1 / a ^ 2‖) * Real.exp (-a.re * r))
+        atTop (𝓝 0) := by
+      have := (h1.const_mul ‖1 / a‖).add (h0.const_mul ‖1 / a ^ 2‖)
+      simp only [mul_zero, add_zero, Real.rpow_one, Real.rpow_zero] at this
+      refine this.congr' ?_
+      filter_upwards with r
+      ring
+    refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ hb
+    filter_upwards [eventually_ge_atTop 0] with r hr
+    simp only [F, norm_mul, norm_neg, Complex.norm_exp]
+    have : (-(a * r)).re = -a.re * r := by simp
+    rw [this]
+    gcongr
+    refine (norm_add_le _ _).trans ?_
+    rw [div_eq_mul_inv, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hr,
+      one_div, norm_inv]
+    simp [mul_comm]
+  have := integral_Ioi_of_hasDerivAt_of_tendsto (f := F) (a := 0)
+    (hderiv 0).continuousAt.continuousWithinAt (fun r _ => hderiv r) hint hlim
+  rw [this]
+  simp [F]
+
+/-! ### The one-dimensional kernel identity -/
+
+theorem norm_phase (p k : ℝ) :
+    ‖Complex.exp (-(2 * (π : ℂ) * p * k) * Complex.I)‖ = 1 := by
+  have : -(2 * (π : ℂ) * p * k) * Complex.I = ((-(2 * π * p * k) : ℝ) : ℂ) * Complex.I := by
+    push_cast; ring
+  rw [this, Complex.norm_exp_ofReal_mul_I]
+
+/-- `‖ε + 2π q i‖ ≥ 2π |q|`. -/
+theorem norm_add_mul_I_ge (ε q : ℝ) :
+    2 * π * |q| ≤ ‖(ε : ℂ) + 2 * π * q * Complex.I‖ := by
+  have h := Complex.abs_im_le_norm ((ε : ℂ) + 2 * π * q * Complex.I)
+  have him : ((ε : ℂ) + 2 * π * q * Complex.I).im = 2 * π * q := by simp
+  rw [him, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)] at h
+  exact h
+
+/-- **Key one-dimensional identity.** If `g` is continuous with compact support and vanishes on
+`(-δ, δ)`, then `∫_{r > 0} r ĝ(r) dr = -(1 / 4π²) ∫ g(q) / q² dq`. This is the statement that
+the one-sided multiplier `r ↦ r 1_{r > 0}` acts, away from the origin, by the kernel
+`-(1 / 4π²) q⁻²`. -/
+theorem integral_Ioi_mul_fourier1 {g : ℝ → ℂ} (hg : Continuous g) (hgc : HasCompactSupport g)
+    {δ : ℝ} (hδ : 0 < δ) (h0 : ∀ q, |q| < δ → g q = 0)
+    (hint : IntegrableOn (fun r : ℝ => (r : ℂ) * fourier1 g r) (Ioi 0)) :
+    ∫ r in Ioi (0 : ℝ), (r : ℂ) * fourier1 g r =
+      -(1 / (4 * (π : ℂ) ^ 2)) * ∫ q : ℝ, g q / (q : ℂ) ^ 2 := by
+  have hgi : Integrable g := hg.integrable_of_hasCompactSupport hgc
+  set A : ℝ → ℂ := fun ε => ∫ r in Ioi (0 : ℝ),
+    (r : ℂ) * fourier1 g r * (Real.exp (-ε * r) : ℂ)
+  set den : ℝ → ℝ → ℂ := fun ε q => (ε : ℂ) + 2 * π * q * Complex.I
+  -- step 1: regularised integrals tend to the left side
+  have hA1 : Tendsto A (𝓝[>] 0) (𝓝 (∫ r in Ioi (0 : ℝ), (r : ℂ) * fourier1 g r)) := by
+    refine tendsto_integral_filter_of_dominated_convergence
+      (fun r => ‖(r : ℂ) * fourier1 g r‖) ?_ ?_ hint.norm ?_
+    · exact Eventually.of_forall fun ε => hint.aestronglyMeasurable.mul
+        (by fun_prop : Continuous fun r : ℝ => (Real.exp (-ε * r) : ℂ)).aestronglyMeasurable
+    · filter_upwards [self_mem_nhdsWithin] with ε hε
+      refine (ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall fun r hr => ?_)
+      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+      have : Real.exp (-ε * r) ≤ 1 := by
+        rw [Real.exp_le_one_iff]
+        have : 0 < ε * r := mul_pos hε hr
+        linarith
+      calc _ ≤ ‖(r : ℂ) * fourier1 g r‖ * 1 := by gcongr
+        _ = _ := mul_one _
+    · refine Eventually.of_forall fun r => ?_
+      have hc : Continuous fun ε : ℝ => (r : ℂ) * fourier1 g r * (Real.exp (-ε * r) : ℂ) := by
+        fun_prop
+      have := (hc.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
+      simpa using this
+  -- step 2: Fubini and the Laplace integral
+  have hA2 : ∀ ε : ℝ, 0 < ε → A ε = ∫ q : ℝ, g q / den ε q ^ 2 := by
+    intro ε hε
+    set H : ℝ × ℝ → ℂ := fun z => (z.1 : ℂ) * (Real.exp (-ε * z.1) : ℂ) *
+      (Complex.exp (-(2 * π * z.2 * z.1) * Complex.I) * g z.2)
+    have hH : Integrable H ((volume.restrict (Ioi (0 : ℝ))).prod volume) := by
+      have h1 : IntegrableOn (fun r : ℝ => |r| * Real.exp (-ε * r)) (Ioi 0) :=
+        (integrableOn_mul_exp_neg hε).congr_fun
+          (fun r hr => by rw [abs_of_pos (mem_Ioi.mp hr)]) measurableSet_Ioi
+      have hb := h1.mul_prod hgi.norm
+      refine hb.mono' ?_ (Eventually.of_forall fun z => ?_)
+      · exact (by fun_prop : Continuous H).aestronglyMeasurable
+      · simp only [H, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+          abs_of_pos (Real.exp_pos _), norm_phase, one_mul, le_refl]
+    have e1 : A ε = ∫ r in Ioi (0 : ℝ), ∫ p : ℝ, H (r, p) := by
+      refine setIntegral_congr_fun measurableSet_Ioi fun r _ => ?_
+      simp only [H, fourier1]
+      rw [← integral_const_mul, ← integral_mul_const]
+      refine integral_congr_ae (Eventually.of_forall fun p => ?_)
+      simp only
+      ring
+    rw [e1, integral_integral_swap hH]
+    refine integral_congr_ae (Eventually.of_forall fun p => ?_)
+    have hre : 0 < (den ε p).re := by simp [den, hε]
+    have e2 : ∀ r : ℝ, H (r, p) = (r : ℂ) * Complex.exp (-(den ε p * r)) * g p := by
+      intro r
+      simp only [H, den]
+      rw [Complex.ofReal_exp, mul_assoc, ← mul_assoc (Complex.exp _), ← Complex.exp_add]
+      push_cast
+      ring_nf
+    simp only [e2]
+    rw [integral_mul_const, integral_Ioi_mul_cexp_neg hre]
+    ring
+  -- step 3: the kernels converge, dominated away from the origin
+  have hg0 : g 0 = 0 := h0 0 (by simpa using hδ)
+  have hA3 : Tendsto (fun ε => ∫ q : ℝ, g q / den ε q ^ 2) (𝓝[>] 0)
+      (𝓝 (∫ q : ℝ, g q / den 0 q ^ 2)) := by
+    refine tendsto_integral_filter_of_dominated_convergence
+      (fun q => ‖g q‖ * (1 / (2 * π * δ) ^ 2)) ?_ ?_ (hgi.norm.mul_const _) ?_
+    · exact Eventually.of_forall fun ε => (hg.measurable.div
+        (by fun_prop : Continuous fun q : ℝ => den ε q ^ 2).measurable).aestronglyMeasurable
+    · refine Eventually.of_forall fun ε => Eventually.of_forall fun q => ?_
+      by_cases hq : g q = 0
+      · simp [hq]
+      have hqδ : δ ≤ |q| := by
+        by_contra h
+        exact hq (h0 q (lt_of_not_ge h))
+      have hden : 2 * π * δ ≤ ‖den ε q‖ :=
+        (by gcongr : 2 * π * δ ≤ 2 * π * |q|).trans (norm_add_mul_I_ge ε q)
+      have hpos : 0 < 2 * π * δ := by positivity
+      rw [norm_div, norm_pow, div_eq_mul_one_div (‖g q‖)]
+      gcongr
+    · refine Eventually.of_forall fun q => ?_
+      by_cases hq : q = 0
+      · subst hq
+        simp [hg0]
+      have hden : den 0 q ≠ 0 := by
+        intro h
+        have := norm_add_mul_I_ge 0 q
+        simp only [den] at h
+        rw [h, norm_zero] at this
+        have : 0 < 2 * π * |q| := by positivity
+        linarith
+      have hc : ContinuousAt (fun ε : ℝ => g q / den ε q ^ 2) 0 :=
+        ContinuousAt.div continuousAt_const (by fun_prop) (pow_ne_zero 2 hden)
+      exact hc.tendsto.mono_left nhdsWithin_le_nhds
+  have hlim := tendsto_nhds_unique hA1 (hA3.congr' (by
+    filter_upwards [self_mem_nhdsWithin] with ε hε
+    exact (hA2 ε hε).symm))
+  rw [hlim, ← integral_const_mul]
+  refine integral_congr_ae (Eventually.of_forall fun q => ?_)
+  have : den 0 q ^ 2 = -(4 * (π : ℂ) ^ 2) * (q : ℂ) ^ 2 := by
+    simp only [den, Complex.ofReal_zero, zero_add]
+    ring_nf
+    rw [Complex.I_sq]
+    ring
+  dsimp only
+  rw [this]
+  have hπ : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  field_simp
+
+/-! ### Support and regularity of a Radon slice -/
+
+section Slice
+
+variable {f : ℝ × ℝ → ℂ}
+
+/-- The normal coordinate of a point of a line is bounded by twice its sup norm. -/
+theorem abs_p_le_two_mul_norm_line (p θ t : ℝ) : |p| ≤ 2 * ‖line p θ t‖ := by
+  have hp : p = (line p θ t).1 * Real.cos θ + (line p θ t).2 * Real.sin θ := by
+    simp only [line]
+    have := Real.sin_sq_add_cos_sq θ
+    linear_combination (-p) * this
+  have h1 : |(line p θ t).1| ≤ ‖line p θ t‖ := le_max_left _ _
+  have h2 : |(line p θ t).2| ≤ ‖line p θ t‖ := le_max_right _ _
+  calc |p| = |(line p θ t).1 * Real.cos θ + (line p θ t).2 * Real.sin θ| := by rw [← hp]
+    _ ≤ |(line p θ t).1| * |Real.cos θ| + |(line p θ t).2| * |Real.sin θ| := by
+        refine (abs_add_le _ _).trans ?_
+        rw [abs_mul, abs_mul]
+    _ ≤ |(line p θ t).1| * 1 + |(line p θ t).2| * 1 := by
+        gcongr
+        · exact Real.abs_cos_le_one θ
+        · exact Real.abs_sin_le_one θ
+    _ ≤ 2 * ‖line p θ t‖ := by linarith
+
+theorem radon_eq_zero_of_lt {R : ℝ} (hR : ∀ x, R < ‖x‖ → f x = 0) {p : ℝ} (hp : 2 * R < |p|)
+    (θ : ℝ) : radon f (p, θ) = 0 := by
+  rw [radon_eq_integral_line]
+  have : ∀ t, f (line p θ t) = 0 := fun t => hR _ (by linarith [abs_p_le_two_mul_norm_line p θ t])
+  simp [this]
+
+theorem hasCompactSupport_radon_slice (hfc : HasCompactSupport f) (θ : ℝ) :
+    HasCompactSupport fun p => radon f (p, θ) := by
+  obtain ⟨R, -, hRs⟩ := exists_radius_of_hasCompactSupport hfc
+  have hR : ∀ x, R < ‖x‖ → f x = 0 := fun x hx => image_eq_zero_of_notMem_tsupport (hRs x hx)
+  apply HasCompactSupport.intro (isCompact_closedBall (0 : ℝ) (2 * R))
+  intro p hp
+  rw [Metric.mem_closedBall, dist_zero_right, not_le, Real.norm_eq_abs] at hp
+  exact radon_eq_zero_of_lt hR hp θ
+
+theorem continuous_radon_slice (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) (θ : ℝ) :
+    Continuous fun p => radon f (p, θ) :=
+  continuous_iff_continuousAt.2 fun p => (hasDerivAt_radon hf hfc p θ).continuousAt
+
+end Slice
+
+/-! ### Fourier inversion at a point, in polar coordinates -/
+
+section Inversion
+
+variable {f : ℝ × ℝ → ℂ}
+
+open scoped FourierTransform
+open Complex (measurableEquivRealProd equivRealProdCLM volume_preserving_equiv_real_prod
+  measurableEquivRealProd_apply)
+
+theorem fourier2_eq_fourier_comp (f : ℝ × ℝ → ℂ) (z : ℂ) :
+    fourier2 f (measurableEquivRealProd z) = 𝓕 (f ∘ measurableEquivRealProd) z := by
+  rw [fourier2, Real.fourier_eq', ← volume_preserving_equiv_real_prod.integral_comp']
+  refine integral_congr_ae (Filter.Eventually.of_forall fun w => ?_)
+  simp only [Complex.inner, Complex.mul_re, Complex.conj_re, Complex.conj_im,
+    measurableEquivRealProd_apply, Function.comp_apply, smul_eq_mul, Complex.ofReal_mul,
+    Complex.ofReal_sub, Complex.ofReal_neg, Complex.ofReal_ofNat]
+  congr 3
+  ring
+
+/-- **Pointwise Radon inversion at the origin, away from the data near it.** Let `f` be smooth
+with compact support, and suppose `radon f (q, θ) = 0` whenever `|q| < δ` (every line passing
+within `δ` of the origin carries zero data). Then
+`f 0 = -(1 / 4π²) ∫_{-π}^{π} ∫ radon f (q, θ) / q² dq dθ`. -/
+theorem eval_zero_eq (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) {δ : ℝ} (hδ : 0 < δ)
+    (h : ∀ q θ : ℝ, |q| < δ → radon f (q, θ) = 0) :
+    f 0 = -(1 / (4 * (π : ℂ) ^ 2)) *
+      ∫ θ in Ioo (-π) π, ∫ q : ℝ, radon f (q, θ) / (q : ℂ) ^ 2 := by
+  set φ : SchwartzMap (ℝ × ℝ) ℂ := hfc.toSchwartzMap hf
+  set ψ : SchwartzMap ℂ ℂ := SchwartzMap.compCLMOfContinuousLinearEquiv ℂ equivRealProdCLM φ
+  have hψ : (ψ : ℂ → ℂ) = f ∘ measurableEquivRealProd := rfl
+  -- Fourier inversion at `0`
+  have hinv : f 0 = ∫ z : ℂ, 𝓕 (ψ : ℂ → ℂ) z := by
+    have h1 : (𝓕⁻ (𝓕 ψ) : SchwartzMap ℂ ℂ) = ψ := FourierPair.fourierInv_fourier_eq ψ
+    have := congrArg (fun F : SchwartzMap ℂ ℂ => F 0) h1
+    rw [SchwartzMap.fourierInv_coe, Real.fourierInv_eq', SchwartzMap.fourier_coe] at this
+    simp only [inner_zero_right, mul_zero, Complex.ofReal_zero, zero_mul, Complex.exp_zero,
+      one_smul] at this
+    rw [this]
+    rfl
+  -- polar coordinates
+  have hFi : Integrable (𝓕 (ψ : ℂ → ℂ)) := (𝓕 ψ).integrable
+  have hFc : Continuous (𝓕 (ψ : ℂ → ℂ)) := (𝓕 ψ).continuous
+  set G : ℝ × ℝ → ℂ := fun p => p.1 • 𝓕 (ψ : ℂ → ℂ) (Complex.polarCoord.symm p)
+  have hGc : Continuous G := by
+    have : Continuous fun p : ℝ × ℝ => Complex.polarCoord.symm p := by
+      simp only [Complex.polarCoord_symm_apply]
+      fun_prop
+    exact continuous_fst.smul (hFc.comp this)
+  have hGi : IntegrableOn G polarCoord.target := by
+    refine ⟨hGc.aestronglyMeasurable, ?_⟩
+    rw [HasFiniteIntegral]
+    calc ∫⁻ p in polarCoord.target, ‖G p‖ₑ
+        = ∫⁻ p in polarCoord.target,
+            ENNReal.ofReal p.1 • ‖𝓕 (ψ : ℂ → ℂ) (Complex.polarCoord.symm p)‖ₑ := by
+          refine setLIntegral_congr_fun polarCoord.open_target.measurableSet fun p hp => ?_
+          have hp1 : 0 < p.1 := hp.1
+          simp only [G, eNorm_smul, smul_eq_mul]
+          rw [Real.eNorm_eq_ofReal hp1.le]
+      _ = ∫⁻ z, ‖𝓕 (ψ : ℂ → ℂ) z‖ₑ :=
+        Complex.lintegral_comp_polarCoord_symm (fun z => ‖𝓕 (ψ : ℂ → ℂ) z‖ₑ)
+      _ < ⊤ := hFi.hasFiniteIntegral
+  -- the Fourier slice theorem
+  set K : ℝ × ℝ → ℂ := fun p => (p.1 : ℂ) * fourier1 (fun q => radon f (q, p.2)) p.1
+  have hGK : ∀ p, G p = K p := by
+    intro p
+    simp only [G, K, Complex.real_smul]
+    congr 1
+    rw [hψ, ← fourier2_eq_fourier_comp]
+    have he : measurableEquivRealProd (Complex.polarCoord.symm p) =
+        (p.1 * Real.cos p.2, p.1 * Real.sin p.2) := by
+      rw [measurableEquivRealProd_apply]
+      simp [Complex.cos_ofReal_re, Complex.sin_ofReal_re]
+    rw [he]
+    exact ((radon_can_be_diagonalized_and_pseudo_inverted).1 φ p.2 p.1).symm
+  have hKi : IntegrableOn K polarCoord.target := hGi.congr_fun (fun p _ => hGK p)
+    polarCoord.open_target.measurableSet
+  have htarget : polarCoord.target = Ioi (0 : ℝ) ×ˢ Ioo (-π) π := rfl
+  rw [hinv, ← Complex.integral_comp_polarCoord_symm]
+  change ∫ p in polarCoord.target, G p = _
+  simp_rw [hGK]
+  rw [htarget, IntegrableOn] at hKi
+  rw [htarget]
+  rw [Measure.volume_eq_prod, ← Measure.prod_restrict] at hKi ⊢
+  rw [integral_prod_symm K hKi, ← integral_const_mul]
+  refine integral_congr_ae ?_
+  filter_upwards [hKi.prod_left_ae] with θ hθ
+  exact integral_Ioi_mul_fourier1 (continuous_radon_slice (hf.of_le (by simp)) hfc θ)
+    (hasCompactSupport_radon_slice hfc θ) hδ (fun q hq => h q θ hq) hθ
+
+end Inversion
+
+/-! ### The inversion formula at any point of a disc carrying zero data -/
+
+/-- The signed distance along the normal `nrm θ`: `nd x θ = x₁ cos θ + x₂ sin θ`. -/
+noncomputable def nd (x : ℝ × ℝ) (θ : ℝ) : ℝ := x.1 * Real.cos θ + x.2 * Real.sin θ
+
+theorem nd_add_smul (x v : ℝ × ℝ) (s θ : ℝ) : nd (x + s • v) θ = nd x θ + s * nd v θ := by
+  simp only [nd, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+  ring
+
+theorem nd_sub (x y : ℝ × ℝ) (θ : ℝ) : nd (x - y) θ = nd x θ - nd y θ := by
+  simp only [nd, Prod.fst_sub, Prod.snd_sub]
+  ring
+
+theorem abs_nd_le (v : ℝ × ℝ) (θ : ℝ) : |nd v θ| ≤ Real.sqrt (nsq v) := by
+  apply Real.abs_le_sqrt
+  have h := Real.sin_sq_add_cos_sq θ
+  have : nsq v - nd v θ ^ 2 = (-v.1 * Real.sin θ + v.2 * Real.cos θ) ^ 2 := by
+    simp only [nsq, nd]
+    linear_combination (-(v.1 ^ 2 + v.2 ^ 2)) * h
+  nlinarith [sq_nonneg (-v.1 * Real.sin θ + v.2 * Real.cos θ)]
+
+variable {f : ℝ × ℝ → ℂ}
+
+/-- **Pointwise Radon inversion away from the data near a point.** If every line passing
+within `δ` of `x` carries zero data, then
+`f x = -(1 / 4π²) ∫_{-π}^{π} ∫ radon f (p, θ) / (p - ⟨x, nrm θ⟩)² dp dθ`. -/
+theorem eval_eq (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) (x : ℝ × ℝ) {δ : ℝ}
+    (hδ : 0 < δ) (h : ∀ p θ : ℝ, |p - nd x θ| < δ → radon f (p, θ) = 0) :
+    f x = -(1 / (4 * (π : ℂ) ^ 2)) *
+      ∫ θ in Ioo (-π) π, ∫ p : ℝ, radon f (p, θ) / ((p : ℂ) - (nd x θ : ℂ)) ^ 2 := by
+  have hg : ContDiff ℝ ∞ fun y => f (y + x) := hf.comp (contDiff_id.add contDiff_const)
+  have hgc : HasCompactSupport fun y => f (y + x) := by
+    simpa [Function.comp_def] using hfc.comp_homeomorph (Homeomorph.addRight x)
+  have hgr : ∀ q θ : ℝ, |q| < δ → radon (fun y => f (y + x)) (q, θ) = 0 := by
+    intro q θ hq
+    rw [radon_translate]
+    apply h
+    simpa [nd] using hq
+  have := eval_zero_eq hg hgc hδ hgr
+  simp only [zero_add] at this
+  rw [this]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioo fun θ _ => ?_
+  simp only [radon_translate]
+  change ∫ q : ℝ, radon f (q + nd x θ, θ) / (q : ℂ) ^ 2 = _
+  have := integral_sub_right_eq_self (μ := (volume : Measure ℝ))
+    (fun q : ℝ => radon f (q + nd x θ, θ) / (q : ℂ) ^ 2) (nd x θ)
+  rw [← this]
+  refine integral_congr_ae (Eventually.of_forall fun p => ?_)
+  simp only [sub_add_cancel, Complex.ofReal_sub, nd]
+
+/-- **The inversion formula inside a disc carrying zero data.** If `radon f` vanishes on every
+line meeting the open disc of radius `a` about `c`, the formula of `eval_eq` holds at every
+point of that disc. -/
+theorem eval_eq_of_disc (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) (c : ℝ × ℝ) {a : ℝ}
+    (ha : 0 < a) (hdata : ∀ p θ : ℝ, |p - nd c θ| < a → radon f (p, θ) = 0) {x : ℝ × ℝ}
+    (hx : nsq (x - c) < a ^ 2) :
+    f x = -(1 / (4 * (π : ℂ) ^ 2)) *
+      ∫ θ in Ioo (-π) π, ∫ p : ℝ, radon f (p, θ) / ((p : ℂ) - (nd x θ : ℂ)) ^ 2 := by
+  have he : Real.sqrt (nsq (x - c)) < a := by
+    rw [Real.sqrt_lt' ha]
+    exact hx
+  refine eval_eq hf hfc x (sub_pos.2 he) fun p θ hp => hdata p θ ?_
+  have h1 := abs_nd_le (x - c) θ
+  rw [nd_sub] at h1
+  calc |p - nd c θ| = |(p - nd x θ) + (nd x θ - nd c θ)| := by ring_nf
+    _ ≤ |p - nd x θ| + |nd x θ - nd c θ| := abs_add_le _ _
+    _ < a := by linarith
+
+end MathlibExt.Analysis.IntegralGeometry.InteriorRecoveryKnownSubregion2D
