@@ -974,10 +974,18 @@ lemma AT.eqb_eq : ∀ a b : AT, AT.eqb a b = true → a = b
   | .lf _ _, .nd _ _, h => by simp [AT.eqb] at h
   | .nd _ _, .lf _ _, h => by simp [AT.eqb] at h
 
-/-- One checkpointed segment: `n` members from offset `a` of `P` with route words `rs`, from `A0` to `A1`. -/
-def segOK (RT : NT) (NO : ℕ) (P : TPoly) (a n : ℕ) (rs : List ℕ) (A0 A1 : AT) : Bool :=
-  let r := accT RT NO false 1 ((P.drop a).take n) rs A0
-  r.1 && AT.eqb r.2 A1 && Nat.beq rs.length n && Nat.beq ((P.drop a).take n).length n
+/-- The flat stream of a list of groups: each member with its group's sign and weight folded in. -/
+def flatG (Lg : List Grp) : TPoly :=
+  Lg.flatMap fun g => g.1.map fun t => (t.1, xor t.2.1 g.2.1, g.2.2.1 * t.2.2)
+
+lemma flatG_append (A B : List Grp) : flatG (A ++ B) = flatG A ++ flatG B := List.flatMap_append
+
+/-- One checkpointed segment: the groups `gi, …, gi + gn − 1` of `Lg` with route words `rs`, from the
+tree `A0` to the tree `A1`. Only the group list is walked to reach them, never the members before. -/
+def segOK (RT : NT) (NO : ℕ) (Lg : List Grp) (gi gn : ℕ) (rs : List ℕ) (A0 A1 : AT) : Bool :=
+  let P := flatG ((Lg.drop gi).take gn)
+  let r := accT RT NO false 1 P rs A0
+  r.1 && AT.eqb r.2 A1 && Nat.beq rs.length P.length
 
 lemma accT_append (RT : NT) (NO : ℕ) (negw : Bool) (N : ℕ) (P1 P2 : TPoly) (rs1 rs2 : List ℕ)
     (hl : rs1.length = P1.length) (A0 : AT) :
@@ -1000,32 +1008,28 @@ lemma accT_append (RT : NT) (NO : ℕ) (negw : Bool) (N : ℕ) (P1 P2 : TPoly) (
             (xor (xor t.2.1 negw) (sbK (entOf t.1 rw))) (Nat.mul N t.2.2))).2) := fun _ _ _ => rfl
       rw [e, e, ih rs1 hl, Bool.and_assoc]
 
-/-- The segments chain from `A0` at offset `a` to `Af`, covering `P` to its end. -/
-def SegsOK (RT : NT) (NO : ℕ) (P : TPoly) : List (ℕ × List ℕ × AT) → ℕ → AT → AT → Prop
-  | [], a, A0, Af => P.length ≤ a ∧ A0 = Af
-  | (n, rs, A1) :: segs, a, A0, Af => segOK RT NO P a n rs A0 A1 = true ∧ SegsOK RT NO P segs (a + n) A1 Af
+/-- The segments chain from `A0` at group `gi` to `Af`, covering `Lg` to its end. -/
+def SegsOK (RT : NT) (NO : ℕ) (Lg : List Grp) : List (ℕ × List ℕ × AT) → ℕ → AT → AT → Prop
+  | [], gi, A0, Af => Lg.length ≤ gi ∧ A0 = Af
+  | (gn, rs, A1) :: segs, gi, A0, Af =>
+    segOK RT NO Lg gi gn rs A0 A1 = true ∧ SegsOK RT NO Lg segs (gi + gn) A1 Af
 
-theorem accT_segs (RT : NT) (NO : ℕ) (P : TPoly) :
-    ∀ (segs : List (ℕ × List ℕ × AT)) (a : ℕ) (A0 Af : AT), SegsOK RT NO P segs a A0 Af →
-      accT RT NO false 1 (P.drop a) (segs.flatMap fun s => s.2.1) A0 = (true, Af)
-  | [], a, A0, Af, h => by
+theorem accT_segs (RT : NT) (NO : ℕ) (Lg : List Grp) :
+    ∀ (segs : List (ℕ × List ℕ × AT)) (gi : ℕ) (A0 Af : AT), SegsOK RT NO Lg segs gi A0 Af →
+      accT RT NO false 1 (flatG (Lg.drop gi)) (segs.flatMap fun s => s.2.1) A0 = (true, Af)
+  | [], gi, A0, Af, h => by
     rw [List.drop_eq_nil_of_le h.1, h.2]; rfl
-  | (n, rs, A1) :: segs, a, A0, Af, h => by
+  | (gn, rs, A1) :: segs, gi, A0, Af, h => by
     obtain ⟨h1, h2⟩ := h
     simp only [segOK, Bool.and_eq_true, beqK, decide_eq_true_iff] at h1
-    obtain ⟨⟨⟨hr, he⟩, hl⟩, ht⟩ := h1
-    have hr' : accT RT NO false 1 ((P.drop a).take n) rs A0 = (true, A1) :=
+    obtain ⟨⟨hr, he⟩, hl⟩ := h1
+    have hr' : accT RT NO false 1 (flatG ((Lg.drop gi).take gn)) rs A0 = (true, A1) :=
       Prod.ext hr (AT.eqb_eq _ _ he)
-    have hlen : rs.length = ((P.drop a).take n).length := by rw [hl, ht]
-    have hP : P.drop a = (P.drop a).take n ++ P.drop (a + n) := by
+    have hP : Lg.drop gi = (Lg.drop gi).take gn ++ Lg.drop (gi + gn) := by
       rw [← List.drop_drop, List.take_append_drop]
-    rw [hP, List.flatMap_cons, accT_append RT NO false 1 _ _ _ _ hlen, hr',
-      accT_segs RT NO P segs (a + n) A1 Af h2]
+    rw [hP, flatG_append, List.flatMap_cons, accT_append RT NO false 1 _ _ _ _ hl, hr',
+      accT_segs RT NO Lg segs (gi + gn) A1 Af h2]
     rfl
-
-/-- The flat stream of a list of groups: each member with its group's sign and weight folded in. -/
-def flatG (Lg : List Grp) : TPoly :=
-  Lg.flatMap fun g => g.1.map fun t => (t.1, xor t.2.1 g.2.1, g.2.2.1 * t.2.2)
 
 lemma evPK_flatG (Lg : List Grp) (z : Fin 96 → ℝ) :
     evPK 4 (flatG Lg) z = (Lg.map fun g => grpV g z).sum := by
@@ -1043,12 +1047,12 @@ theorem identity_of_segs (T : NT) (G : List (ℕ × List ℕ)) (V : List (ℕ ×
     (hS0 : ∀ z, ∑ k : Fin 1152, sqS (qv T) (famW k z) =
       ((G.zip V).map fun gv => ((gv.2.1 : ℝ) - gv.2.2) * orbE (dec gv.1.1) z).sum)
     (RT : NT) {NO : ℕ} (hNO : NO ≤ 8192) (Lg : List Grp) (segs : List (ℕ × List ℕ × AT)) (Af : AT)
-    (hseg : SegsOK RT NO (flatG Lg) segs 0 (AT.zero 13) Af) (negS : Bool) (NS : ℕ)
+    (hseg : SegsOK RT NO Lg segs 0 (AT.zero 13) Af) (negS : Bool) (NS : ℕ)
     (L : List (((ℕ × List ℕ) × (ℕ × ℕ)) × ℕ)) (hLf : L.map Prod.fst = G.zip V) (hL : L.length = NO)
     (hfin : finW RT Af negS NS L 0 = true) (z : Fin 96 → ℝ) :
     (sv negS NS : ℝ) * ∑ k : Fin 1152, sqS (qv T) (famW k z) +
       ∑ k : Fin 1152, (Lg.map fun g => grpV g (famW k z)).sum = 0 := by
-  have hA := accT_segs RT NO (flatG Lg) segs 0 (AT.zero 13) Af hseg
+  have hA := accT_segs RT NO Lg segs 0 (AT.zero 13) Af hseg
   rw [List.drop_zero] at hA
   have h := final_cancel RT Af negS NS NO L hL hfin z
   have hf := fsum_accT RT hNO false 1 (flatG Lg) _ (AT.zero 13) (AT.zero_full 13)
@@ -1060,6 +1064,34 @@ theorem identity_of_segs (T : NT) (G : List (ℕ × List ℕ)) (V : List (ℕ ×
   simp only [sv, Function.comp_def, one_mul] at h ⊢
   convert h using 2
   simp
+
+/-! ### The Gram normal form in checkpointed chunks of linear forms -/
+
+lemma acc2_append (P Q : TPoly) (A : AT) : acc2 (P ++ Q) A = acc2 Q (acc2 P A) := by
+  induction P generalizing A with
+  | nil => rfl
+  | cons t P ih => exact ih _
+
+/-- One chunk: the squares of the forms `i, …, i + n − 1` of `L` take the tree `B0` to `B1`. -/
+def g2seg (L : List TPoly) (i n : ℕ) (B0 B1 : AT) : Bool :=
+  AT.eqb (acc2 (((L.drop i).take n).flatMap fun l => rawG 1 l l) B0) B1
+
+/-- The chunks chain from `B0` at form `i` to `Bf`, covering `L` to its end. -/
+def G2OK (L : List TPoly) : List (ℕ × AT) → ℕ → AT → AT → Prop
+  | [], i, B0, Bf => L.length ≤ i ∧ B0 = Bf
+  | (n, B1) :: s, i, B0, Bf => g2seg L i n B0 B1 = true ∧ G2OK L s (i + n) B1 Bf
+
+theorem acc2_G2OK (L : List TPoly) :
+    ∀ (s : List (ℕ × AT)) (i : ℕ) (B0 Bf : AT), G2OK L s i B0 Bf →
+      acc2 ((L.drop i).flatMap fun l => rawG 1 l l) B0 = Bf
+  | [], i, B0, Bf, h => by rw [List.drop_eq_nil_of_le h.1, h.2]; rfl
+  | (n, B1) :: s, i, B0, Bf, h => by
+    obtain ⟨h1, h2⟩ := h
+    have e1 := AT.eqb_eq _ _ h1
+    have hP : L.drop i = (L.drop i).take n ++ L.drop (i + n) := by
+      rw [← List.drop_drop, List.take_append_drop]
+    rw [hP, List.flatMap_append, acc2_append, e1]
+    exact acc2_G2OK L s (i + n) B1 Bf h2
 
 /-! ### The orbit data of a row from integer data -/
 
@@ -1097,6 +1129,16 @@ lemma evPK_padP {k : ℕ} (hk : k ≤ 4) (P : TPoly) (hP : ∀ t ∈ P, t.1 < 12
   rw [Nat.add_sub_cancel' hk] at h
   rw [padP, h]
   simp [evPK, sv, evK_c96]
+
+lemma padP_rawG_split (m k : ℕ) (P Q : TPoly) :
+    padP m (rawG k P Q) = P.flatMap fun t => padP m (rawG k [t] Q) := by
+  simp only [padP, rawG, List.flatMap_assoc, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+
+lemma sum_grpV_split (m k : ℕ) (P Q : TPoly) (s : Bool) (N : ℕ) (rs : List ℕ) (z : Fin 96 → ℝ) :
+    ((P.map fun t => ((padP m (rawG k [t] Q), s, N, rs) : Grp)).map fun g => grpV g z).sum =
+      grpV (padP m (rawG k P Q), s, N, rs) z := by
+  rw [padP_rawG_split, grpV, evPK_flatMap, ← List.sum_map_mul_left, List.map_map]
+  rfl
 
 /-- The integer data of a row: `T₀ = ap/aq`, `T₁ = bp/bq`, the common denominator `D`, the S0 weight
 `NS` and tree `QT`, Gram terms `(f, c, L, GP, rs)`, weight terms `(i, j, k, l, w, rs)` and products
@@ -1188,8 +1230,17 @@ def wG (w : (Fin 24 × Fin 24 × Fin 24 × Fin 24) × ℕ × List ℕ) : Grp :=
 def zG (p : BForm × BForm × ℕ × List ℕ) : Grp :=
   (padP (fSl p.1 + fSl p.2.1) (rawG (fSl p.1) (R.fPol p.1) (R.fPol p.2.1)), false, p.2.2.1, p.2.2.2)
 
+/-- A Gram group split by the outer terms of its form (each piece has at most `|GP|` members). -/
+def gGs (g : BForm × ℕ × List TPoly × TPoly × List ℕ) : List Grp :=
+  (R.fPol g.1).map fun t => (padP (fSl g.1 + 2) (rawG (fSl g.1) [t] g.2.2.2.1), false, g.2.1, g.2.2.2.2)
+
+/-- A product group split by the outer terms of its first form. -/
+def zGs (p : BForm × BForm × ℕ × List ℕ) : List Grp :=
+  (R.fPol p.1).map fun t =>
+    (padP (fSl p.1 + fSl p.2.1) (rawG (fSl p.1) [t] (R.fPol p.2.1)), false, p.2.2.1, p.2.2.2)
+
 /-- The generator groups. -/
-def LΦ : List Grp := R.grams.map R.gG ++ R.wts.map wG ++ R.prods.map R.zG
+def LΦ : List Grp := R.grams.flatMap R.gGs ++ R.wts.map wG ++ R.prods.flatMap R.zGs
 
 /-- The orbit data of the row. -/
 noncomputable def OD : OrbitBData where
@@ -1266,8 +1317,12 @@ theorem PhiB_OD {T0 T1 : ℝ} (h0 : (R.aq : ℝ) * T0 = R.ap) (h1 : (R.bq : ℝ)
     rw [← List.sum_map_mul_left]
     refine congrArg List.sum (List.map_congr_left fun p hp => ?_)
     rw [eZ p hp]; have := hscr p.1; have := hscr p.2.1; field_simp
-  simp only [PhiB, OrbitBData.gen, OD, LΦ, List.map_append, List.sum_append, List.map_map,
-    Function.comp_def]
+  have hgs : ∀ g, ((R.gGs g).map fun h => grpV h (Yq x)).sum = grpV (R.gG g) (Yq x) := fun g =>
+    sum_grpV_split _ _ _ _ _ _ _ _
+  have hzs : ∀ p, ((R.zGs p).map fun h => grpV h (Yq x)).sum = grpV (R.zG p) (Yq x) := fun p =>
+    sum_grpV_split _ _ _ _ _ _ _ _
+  simp only [PhiB, OrbitBData.gen, OD, LΦ, List.map_append, List.sum_append, List.map_flatMap,
+    sum_flatMapR, hgs, hzs, List.map_map, Function.comp_def]
   rw [hGs, hWs, hZs]
   simp only [sv, cond_false, Int.cast_natCast]
   field_simp

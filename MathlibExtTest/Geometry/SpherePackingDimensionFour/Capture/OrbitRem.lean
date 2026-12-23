@@ -271,3 +271,43 @@ depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms D4Packing.Capture.Files.accT_append
+
+/--
+info:
+'D4Packing.Capture.Files.acc2_G2OK'
+depends on axioms: [propext]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.acc2_G2OK
+
+/--
+info:
+'D4Packing.Capture.Files.acc2_append'
+depends on axioms: [propext]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.acc2_append
+
+/--
+info:
+'D4Packing.Capture.Files.padP_rawG_split'
+depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.padP_rawG_split
+
+/--
+info:
+'D4Packing.Capture.Files.sum_grpV_split'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.sum_grpV_split
+
+/--
+info:
+'D4Packing.Capture.Files.flatG_append'
+depends on axioms: [propext]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.Files.flatG_append
