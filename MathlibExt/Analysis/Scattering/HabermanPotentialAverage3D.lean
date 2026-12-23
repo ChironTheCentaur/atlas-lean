@@ -302,7 +302,8 @@ theorem enorm_integral_sq_sub_le {a a' : R3 → R3} (ha : AEStronglyMeasurable a
           eLpNorm (⇑u) 6 volume := by
           gcongr
           have := ENNReal.HolderTriple.of 2 3
-          have h := eLpNorm_smul_le_mul_eLpNorm (p := 2) (q := 3) (r := ((2 : ℝ≥0∞)⁻¹ + 3⁻¹)⁻¹) (μ := volume)
+          have h := eLpNorm_smul_le_mul_eLpNorm (p := 2) (q := 3)
+            (r := ((2 : ℝ≥0∞)⁻¹ + 3⁻¹)⁻¹) (μ := volume)
             (ha.sub ha').norm (ha.norm.add ha'.norm)
           rw [eLpNorm_norm] at h
           · exact h
@@ -467,8 +468,8 @@ theorem habXdotAvg_habPsi_le {M : ℝ} (hM : 0 < M) (F : HabFrame) {b : R3 → R
     calc ∫⁻ ξ in lowSet (8 * M), (‖freq ξ‖ₑ)⁻¹ * ‖habPsi b j ξ‖ₑ ^ 2
         ≤ ∫⁻ ξ in lowSet (8 * M), ENNReal.ofReal (8 * M) * ‖f ξ‖ₑ ^ 2 := by
           refine setLIntegral_mono (measurable_const.mul
-            ((continuous_fourier_of_integrable (integrable_habCompR hb j).ofReal).measurable.eNorm.pow_const
-              2)) fun ξ hξ => ?_
+            ((continuous_fourier_of_integrable
+              (integrable_habCompR hb j).ofReal).measurable.eNorm.pow_const 2)) fun ξ hξ => ?_
           calc (‖freq ξ‖ₑ)⁻¹ * ‖habPsi b j ξ‖ₑ ^ 2
               ≤ (‖freq ξ‖ₑ)⁻¹ * (‖freq ξ‖ₑ * ‖f ξ‖ₑ) ^ 2 := by
                 gcongr; exact enorm_habPsi_le b j ξ
@@ -517,7 +518,8 @@ theorem measurable_habPotQ_rot (F : HabFrame) (KA KB : ℝ≥0∞) {g : R3 → R
     ((measurable_fst.ennreal_ofReal.inv).mul_const _).add_const _
   have h2 : Measurable fun p : ℝ × Rot =>
       ∑ j, habXdotHat p.1 (F.map (rotU p.2)) (-(1 / 2)) (habPsi g j) :=
-    Finset.measurable_sum _ fun j _ => measurable_habXdotHat_rot F (continuous_habPsi hg j).measurable
+    Finset.measurable_sum _ fun j _ =>
+      measurable_habXdotHat_rot F (continuous_habPsi hg j).measurable
   exact measurable_const.mul (h1.add h2)
 
 theorem measurable_habPotQ (τ : ℝ) (F : HabFrame) (KA KB : ℝ≥0∞) {g : R3 → R3}
@@ -739,5 +741,163 @@ theorem memLp_of_memLp_three_of_support {a : R3 → R3} (ha : MemLp a 3) {R : �
   exact h
 
 end Approx
+
+/-! ## Section 7: Haberman's (21) in the form of `HabThm53`'s `P` -/
+
+section Main
+
+theorem lintegral_fourier_habCompR_sq_le {g : R3 → R3} (hg1 : Integrable g) (hg2 : MemLp g 2)
+    (j : Fin 3) :
+    ∫⁻ ξ, ‖𝓕 (fun x => (habCompR g j x : ℂ)) ξ‖ₑ ^ 2 ≤ eLpNorm g 2 volume ^ 2 := by
+  have h1 : Integrable fun x => (habCompR g j x : ℂ) := (integrable_habCompR hg1 j).ofReal
+  have h2 : MemLp (fun x => (habCompR g j x : ℂ)) 2 := (memLp_habCompR hg2 j).ofReal
+  rw [← eLpNorm_two_sq_eq (continuous_fourier_of_integrable h1).aestronglyMeasurable,
+    FourierPlancherelL1L2.eLpNorm_two_fourier h1 h2]
+  gcongr
+  refine eLpNorm_mono h2.aestronglyMeasurable fun x => ?_
+  rw [Complex.norm_real]
+  exact PiLp.norm_apply_le (g x) j
+
+theorem eLpNorm_norm_add_norm_le {a a' : R3 → R3} (ha : AEStronglyMeasurable a)
+    (ha' : AEStronglyMeasurable a') :
+    eLpNorm (fun x => ‖a x‖ + ‖a' x‖) 3 volume ≤
+      2 * eLpNorm a 3 volume + eLpNorm (a - a') 3 volume := by
+  have h1 : eLpNorm (fun x => ‖a x‖ + ‖a' x‖) 3 volume ≤
+      eLpNorm a 3 volume + eLpNorm a' 3 volume := by
+    have := eLpNorm_add_le (p := 3) (μ := volume) (f := fun x => ‖a x‖) (g := fun x => ‖a' x‖)
+      (by norm_num)
+    rwa [eLpNorm_norm, eLpNorm_norm] at this
+  have h2 : eLpNorm a' 3 volume ≤ eLpNorm a 3 volume + eLpNorm (a - a') 3 volume := by
+    have e : a' = a - (a - a') := by abel
+    calc eLpNorm a' 3 volume = eLpNorm (a - (a - a')) 3 volume := by rw [← e]
+      _ ≤ _ := eLpNorm_sub_le (by norm_num)
+  calc eLpNorm (fun x => ‖a x‖ + ‖a' x‖) 3 volume
+      ≤ eLpNorm a 3 volume + (eLpNorm a 3 volume + eLpNorm (a - a') 3 volume) :=
+        h1.trans (add_le_add le_rfl h2)
+    _ = 2 * eLpNorm a 3 volume + eLpNorm (a - a') 3 volume := by ring
+
+/-- **Haberman (21), Q2 + Q5.** For `a ∈ L³` vanishing outside a ball and every frame `F`, there is
+a majorant `P τ U` of the potential ratio `habPotRatio τ (F.map (rotU U)) a` (all `τ > 0`),
+measurable in `U` for each `τ`, whose dyadic `τ, U`-average tends to `0`. It is `P = ⨅ₙ Qₙ`
+with `Qₙ` the explicit majorant (`habPotQ`) of the `1/(n+1)`-approximant (`exists_habApprox`). -/
+theorem habPot_avg_tendsto {a : R3 → R3} (ha : MemLp a 3) {R : ℝ}
+    (hR : ∀ x, R < ‖x‖ → a x = 0) (F : HabFrame) :
+    ∃ P : ℝ → Rot → ℝ≥0∞, (∀ τ, Measurable (P τ)) ∧
+      (∀ τ, 0 < τ → ∀ U, habPotRatio τ (F.map (rotU U)) a ≤ P τ U) ∧
+      Tendsto (fun M : ℝ => (ENNReal.ofReal M)⁻¹ *
+        ∫⁻ τ in Icc M (2 * M), ∫⁻ U, P τ U ∂rotRho) atTop (𝓝 0) := by
+  obtain ⟨C, hCt, hC⟩ := habLemma33_13
+  have ha1 : Integrable a :=
+    memLp_one_iff_integrable.1 (memLp_of_memLp_three_of_support ha hR (by norm_num))
+  have ha2 : MemLp a 2 := memLp_of_memLp_three_of_support ha hR (by norm_num)
+  have hap : ∀ n : ℕ, ∃ a' : R3 → R3, ContDiff ℝ ∞ a' ∧ HasCompactSupport a' ∧
+      eLpNorm (a - a') 3 volume ≤ ENNReal.ofReal (1 / ((n : ℝ) + 1)) ∧
+      eLpNorm (a - a') 2 volume ≤ volume (Metric.ball (0 : R3) (|R| + 2)) ^ (1 / 2 - 1 / 3 : ℝ) *
+        ENNReal.ofReal (1 / ((n : ℝ) + 1)) :=
+    fun n => exists_habApprox ha hR (by positivity)
+  choose A hAs hAc hA3 hA2 using hap
+  have hAcont : ∀ n, Continuous (A n) := fun n => (hAs n).continuous
+  have hA1 : ∀ n, Integrable (A n) := fun n => (hAcont n).integrable_of_hasCompactSupport (hAc n)
+  have hAL2 : ∀ n, MemLp (A n) 2 := fun n => (hAcont n).memLp_of_hasCompactSupport (hAc n)
+  have hAh : ∀ n, MemLp (fun x => ‖A n x‖ ^ 2) 2 := fun n => by
+    have hq : Continuous fun x => ‖A n x‖ ^ 2 := by have := hAcont n; fun_prop
+    exact hq.memLp_of_hasCompactSupport
+      ((hAc n).comp_left (g := fun v : R3 => ‖v‖ ^ 2) (by simp))
+  set Q : ℕ → ℝ → Rot → ℝ≥0∞ := fun n τ U =>
+    habPotQ τ F U (habKA (A n)) (habKB a (A n) C) (a - A n)
+  refine ⟨fun τ U => ⨅ n, Q n τ U, fun τ => Measurable.iInf fun n =>
+    measurable_habPotQ τ F _ _ (ha1.sub (hA1 n)), fun τ hτ U => le_iInf fun n =>
+    habPotRatio_le_habPotQ hτ F U ha1 ha2 (hA1 n) (hAL2 n) (hAh n)
+      (fun u => hC hτ (F.map (rotU U)) u), ?_⟩
+  -- the bad part tends to `0` with `n`
+  set V := volume (Metric.ball (0 : R3) (|R| + 2)) ^ (1 / 2 - 1 / 3 : ℝ)
+  have hV : V ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg (by norm_num) measure_ball_lt_top.ne
+  set e : ℕ → ℝ≥0∞ := fun n => V * ENNReal.ofReal (1 / ((n : ℝ) + 1))
+  set S' := 2 * eLpNorm a 3 volume + 1
+  have hS' : S' ≠ ⊤ := ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top (by norm_num)
+    ha.eLpNorm_ne_top, ENNReal.one_ne_top⟩
+  set cL := ENNReal.ofReal (221184 / π) + 2
+  have hcL : cL ≠ ⊤ := ENNReal.add_ne_top.2 ⟨ENNReal.ofReal_ne_top, by norm_num⟩
+  set bad : ℕ → ℝ≥0∞ := fun n => 8 * ((e n * S' * C) ^ 2 + cL * (3 * e n ^ 2))
+  have he : Tendsto e atTop (𝓝 0) := by
+    have h0 : Tendsto (fun n : ℕ => ENNReal.ofReal (1 / ((n : ℝ) + 1))) atTop (𝓝 0) := by
+      have := ENNReal.tendsto_ofReal tendsto_one_div_add_atTop_nhds_zero_nat
+      simpa using this
+    have := ENNReal.Tendsto.const_mul h0 (Or.inr hV)
+    rwa [mul_zero] at this
+  have hbad : Tendsto bad atTop (𝓝 0) := by
+    have h1 : Tendsto (fun n => (e n * S' * C) ^ 2) atTop (𝓝 0) := by
+      have := ENNReal.Tendsto.pow (n := 2)
+        (ENNReal.Tendsto.mul_const (ENNReal.Tendsto.mul_const he (Or.inr hS')) (Or.inr hCt))
+      simpa using this
+    have h2 : Tendsto (fun n => cL * (3 * e n ^ 2)) atTop (𝓝 0) := by
+      have := ENNReal.Tendsto.const_mul (ENNReal.Tendsto.const_mul
+        (ENNReal.Tendsto.pow (n := 2) he) (Or.inr (by norm_num : (3 : ℝ≥0∞) ≠ ⊤))) (Or.inr hcL)
+      simpa using this
+    have := ENNReal.Tendsto.const_mul (h1.add h2) (Or.inr (by norm_num : (8 : ℝ≥0∞) ≠ ⊤))
+    simpa [bad] using this
+  -- the bound for one approximant
+  have hQn : ∀ n, ∀ M : ℝ, 0 < M → (ENNReal.ofReal M)⁻¹ *
+      ∫⁻ τ in Icc M (2 * M), ∫⁻ U, Q n τ U ∂rotRho ≤
+        8 * ((ENNReal.ofReal M)⁻¹ * habKA (A n)) + bad n := by
+    intro n M hM
+    have hg1 : Integrable (a - A n) := ha1.sub (hA1 n)
+    have hg2 : MemLp (a - A n) 2 := ha2.sub (hAL2 n)
+    refine (avg_habPotQ_le hM F _ _ hg1).trans ?_
+    have hgS : eLpNorm (fun x => ‖a x‖ + ‖A n x‖) 3 volume ≤ S' :=
+      (eLpNorm_norm_add_norm_le ha.aestronglyMeasurable (hAcont n).aestronglyMeasurable).trans
+        (add_le_add le_rfl ((hA3 n).trans (by
+          rw [ENNReal.ofReal_le_one]
+          rw [div_le_one (by positivity)]
+          have : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+          linarith)))
+    have hKB : habKB a (A n) C ≤ (e n * S' * C) ^ 2 := by
+      unfold habKB
+      gcongr
+      exact hA2 n
+    have hsum : cL * ∑ j, ∫⁻ ξ, ‖𝓕 (fun x => (habCompR (a - A n) j x : ℂ)) ξ‖ₑ ^ 2 ≤
+        cL * (3 * e n ^ 2) := by
+      gcongr
+      calc ∑ j, ∫⁻ ξ, ‖𝓕 (fun x => (habCompR (a - A n) j x : ℂ)) ξ‖ₑ ^ 2
+          ≤ ∑ _j : Fin 3, e n ^ 2 := Finset.sum_le_sum fun j _ =>
+            (lintegral_fourier_habCompR_sq_le hg1 hg2 j).trans (by gcongr; exact hA2 n)
+        _ = 3 * e n ^ 2 := by simp
+    calc 8 * ((ENNReal.ofReal M)⁻¹ * habKA (A n) + habKB a (A n) C + cL *
+          ∑ j, ∫⁻ ξ, ‖𝓕 (fun x => (habCompR (a - A n) j x : ℂ)) ξ‖ₑ ^ 2)
+        ≤ 8 * ((ENNReal.ofReal M)⁻¹ * habKA (A n) + (e n * S' * C) ^ 2 + cL * (3 * e n ^ 2)) := by
+          gcongr
+      _ = 8 * ((ENNReal.ofReal M)⁻¹ * habKA (A n)) + bad n := by simp only [bad]; ring
+  rw [ENNReal.tendsto_nhds_zero]
+  intro δ hδ
+  have hδ2 : 0 < δ / 2 := ENNReal.half_pos hδ.ne'
+  obtain ⟨n, hn⟩ := (hbad.eventually (eventually_le_nhds hδ2)).exists
+  have hM : Tendsto (fun M : ℝ => 8 * ((ENNReal.ofReal M)⁻¹ * habKA (A n))) atTop (𝓝 0) := by
+    have hinv : Tendsto (fun M : ℝ => (ENNReal.ofReal M)⁻¹) atTop (𝓝 0) := by
+      exact ENNReal.inv_top ▸ tendsto_inv_iff.2 ENNReal.tendsto_ofReal_atTop
+    have := ENNReal.Tendsto.const_mul (ENNReal.Tendsto.mul_const hinv
+      (Or.inr (habKA_ne_top (hAs n) (hAc n)))) (Or.inr (by norm_num : (8 : ℝ≥0∞) ≠ ⊤))
+    simpa using this
+  filter_upwards [hM.eventually (eventually_le_nhds hδ2), eventually_gt_atTop 0] with M hM1 hM0
+  calc (ENNReal.ofReal M)⁻¹ * ∫⁻ τ in Icc M (2 * M), ∫⁻ U, (⨅ n, Q n τ U) ∂rotRho
+      ≤ (ENNReal.ofReal M)⁻¹ * ∫⁻ τ in Icc M (2 * M), ∫⁻ U, Q n τ U ∂rotRho := by
+        gcongr with τ U
+        exact iInf_le _ n
+    _ ≤ 8 * ((ENNReal.ofReal M)⁻¹ * habKA (A n)) + bad n := hQn n M hM0
+    _ ≤ δ / 2 + δ / 2 := add_le_add hM1 hn
+    _ = δ := ENNReal.add_halves δ
+
+/-- **(21) in `HabThm53`'s exact shape**: dyadic `M = 2^k`, for `τ ∈ [2^k, 2·2^k]`. -/
+theorem habPot_dyadic {a : R3 → R3} (ha : MemLp a 3) {R : ℝ}
+    (hR : ∀ x, R < ‖x‖ → a x = 0) (F : HabFrame) :
+    ∃ P : ℝ → Rot → ℝ≥0∞, (∀ τ, Measurable (P τ)) ∧
+      (∀ (k : ℕ) (τ : ℝ), τ ∈ Icc ((2 : ℝ) ^ k) (2 * 2 ^ k) → ∀ U,
+        habPotRatio τ (F.map (rotU U)) a ≤ P τ U) ∧
+      Tendsto (fun k : ℕ => (ENNReal.ofReal (2 ^ k))⁻¹ *
+        ∫⁻ τ in Icc ((2 : ℝ) ^ k) (2 * 2 ^ k), ∫⁻ U, P τ U ∂rotRho) atTop (𝓝 0) := by
+  obtain ⟨P, hPm, hPle, hPt⟩ := habPot_avg_tendsto ha hR F
+  refine ⟨P, hPm, fun k τ hτ U => hPle τ (lt_of_lt_of_le (by positivity) hτ.1) U, ?_⟩
+  exact hPt.comp (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)
+
+end Main
 
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
