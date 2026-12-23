@@ -244,7 +244,8 @@ theorem fourier_crZetaOp_apply (ζ : Fin 3 → ℂ) (u : 𝓢(R3, ℂ)) (p : R3)
   rw [hn]
   push_cast
   simp only [Fin.sum_univ_three]
-  linear_combination (-(4 : ℂ) * π ^ 2 * (𝓕 u p) * ((p 0 : ℂ) ^ 2 + (p 1 : ℂ) ^ 2 + (p 2 : ℂ) ^ 2)) *
+  linear_combination
+    (-(4 : ℂ) * π ^ 2 * (𝓕 u p) * ((p 0 : ℂ) ^ 2 + (p 1 : ℂ) ^ 2 + (p 2 : ℂ) ^ 2)) *
     Complex.I_sq
 
 /-! ## 3. Coefficient vectors of Schwartz functions supported inside the cell -/
@@ -909,8 +910,10 @@ theorem norm_cubeVec_sub_crCellVec_le (ξ : R3) {s L : ℝ} (hs : 0 < s) (hs_xi 
     have hsumE : Summable fun n => ‖E n‖ ^ 2 := by
       simpa using E.2.summable (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)
     refine (hsumE.tsum_le_tsum hEterm hrhs_summ).trans_eq ?_
-    rw [Summable.tsum_add ((hsumm X).mul_left _) ((summable_sum fun j _ => hsumm (Xj j)).mul_left 2),
-      Summable.tsum_mul_left _ (hsumm X), Summable.tsum_mul_left _ (summable_sum fun j _ => hsumm (Xj j)),
+    rw [Summable.tsum_add ((hsumm X).mul_left _)
+        ((summable_sum fun j _ => hsumm (Xj j)).mul_left 2),
+      Summable.tsum_mul_left _ (hsumm X),
+      Summable.tsum_mul_left _ (summable_sum fun j _ => hsumm (Xj j)),
       Summable.tsum_finsetSum fun j _ => hsumm (Xj j)]
   have hβ0 : 0 ≤ 25 * β ^ 2 := by positivity
   have hXsq : ‖X‖ ^ 2 ≤ (Real.sqrt c * ε) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hX 2

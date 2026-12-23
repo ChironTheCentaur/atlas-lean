@@ -47,6 +47,8 @@ open MathlibExt.Analysis.Scattering.CaroRogersLatticeTransfer3D
 open MathlibExt.Analysis.Scattering.CaroRogersLatticeSampling3D
 open MathlibExt.Analysis.Scattering.CaroRogersLatticeDuality3D
 open MathlibExt.Analysis.Scattering.CaroRogersMollifierDensity3D
+open MathlibExt.Analysis.Scattering.BoxGreensAlessandriniDtN
+open MathlibExt.Analysis.Scattering.CalderonLiouvilleEIT
 
 local notation "R3" => EuclideanSpace ℝ (Fin 3)
 
@@ -122,10 +124,10 @@ theorem isCubeVec_of_mem (ξ : R3) {L s c_min C_max : ℝ} (hL : 0 < L) (hs : 0 
   | zero =>
     refine ⟨fun _ => 0, contDiff_const, fun _ _ _ => ⟨rfl, rfl⟩, fun n => ?_⟩
     have h0 : (memLp_torus_indicator_tau_cr b hL τ
-        (contDiff_const (c := (0 : ℂ))).continuous).toLp _ = 0 := by
+        (continuous_const (y := (0 : ℂ)) : Continuous fun _ : R3 => (0 : ℂ))).toLp _ = 0 := by
       apply Lp.ext
       filter_upwards [(memLp_torus_indicator_tau_cr b hL τ
-        (contDiff_const (c := (0 : ℂ))).continuous).coeFn_toLp,
+        (continuous_const (y := (0 : ℂ)) : Continuous fun _ : R3 => (0 : ℂ))).coeFn_toLp,
         Lp.coeFn_zero ℂ 2 (torusMeasureND 3)] with t h1 h2
       rw [h1, h2]; simp
     change (0 : l2Zd 3) n = _
@@ -205,7 +207,7 @@ theorem hasCaroRogersAdjointAPrioriEst_of_R3Est {L c_min C_max K : ℝ} (hL : 0 
   have hc : 0 ≤ c := by positivity
   have hc2L : (((2 * L) ^ 3 : ℝ)) * c = 1 := by
     have : (0 : ℝ) < (2 * L) ^ 3 := by positivity
-    field_simp [c]
+    exact mul_inv_cancel₀ this.ne'
   have hγ_pos : ∀ x, 0 < γ x := fun x => lt_of_lt_of_le hc_min (hbnd x).1
   have hβs : s ≤ β := by
     unfold β cgoBetaND
@@ -309,7 +311,8 @@ theorem hasCaroRogersAdjointAPrioriEst_of_R3Est {L c_min C_max K : ℝ} (hL : 0 
     have hSa : ‖Sa Ωu‖ ≤ ‖Sa Φ‖ + ‖Sa‖ * (Kβ * ε) := by
       have h1 : Sa Ωu = Sa Φ - Sa (Φ - Ωu) := by rw [map_sub]; abel
       rw [h1]
-      refine (norm_sub_le _ _).trans (add_le_add_left ?_ _)
+      refine (norm_sub_le _ _).trans ?_
+      gcongr
       exact (Sa.le_opNorm _).trans (mul_le_mul_of_nonneg_left hE (norm_nonneg _))
     have hΦle : ‖Φ‖ ≤ ‖Ωu‖ + Kβ * ε := by
       have h1 : Φ = Ωu + (Φ - Ωu) := by abel
@@ -336,9 +339,12 @@ theorem hasCaroRogersAdjointAPrioriEst_of_R3Est {L c_min C_max K : ℝ} (hL : 0 
     rw [hK0, zero_mul, mul_zero, add_zero] at h
     linarith
   · have hKpos : 0 < Kβ := lt_of_le_of_ne hKβ (Ne.symm hK0)
-    have hε : 0 < δ / ((crLatC hL C * ‖Sa‖ + 1) * Kβ) := by positivity
+    have hMpos : 0 < crLatC hL C * ‖Sa‖ + 1 := by
+      have := crLatC_nonneg hL hC0; positivity
+    have hε : 0 < δ / ((crLatC hL C * ‖Sa‖ + 1) * Kβ) := div_pos hδ (mul_pos hMpos hKpos)
     have h := key _ hε
     have heq : (crLatC hL C * ‖Sa‖ + 1) * (Kβ * (δ / ((crLatC hL C * ‖Sa‖ + 1) * Kβ))) = δ := by
+      have := hMpos.ne'
       field_simp
     rw [heq] at h
     exact h
