@@ -6,6 +6,8 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.OrbitS0
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.OrbitPoly
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.OrbitCheckY
 
 @[expose] public section
 
@@ -391,5 +393,202 @@ theorem final_cancel (RT : NT) (acc : AT) (negS : Bool) (NS NO : ℕ)
       fsum RT NO acc z = 0 := by
   have := finW_spec RT acc negS NS L 0 h z
   rwa [zero_add, hL, ← Finset.range_eq_Ico] at this
+
+/-! ### Bridges: the forms of the certificate as slot polynomials in `Yq` -/
+
+/-- A signed coefficient from an integer. -/
+def iv (g : ℤ) : Bool × ℕ := (decide (g < 0), g.natAbs)
+
+lemma sv_iv (g : ℤ) : sv (iv g).1 (iv g).2 = g := by
+  unfold sv iv
+  by_cases h : g < 0
+  · simp only [h, decide_true, cond_true]; omega
+  · simp only [h, decide_false, cond_false]; omega
+
+/-- `g · P`. -/
+def smulP (g : ℤ) (P : TPoly) : TPoly := P.map fun t => (t.1, xor (iv g).1 t.2.1, (iv g).2 * t.2.2)
+
+lemma evPK_cons (k : ℕ) (t : ℕ × Bool × ℕ) (P : TPoly) (z : Fin 96 → ℝ) :
+    evPK k (t :: P) z = (sv t.2.1 t.2.2 : ℝ) * evK k t.1 z + evPK k P z := by
+  simp [evPK]
+
+lemma evPK_nil (k : ℕ) (z : Fin 96 → ℝ) : evPK k [] z = 0 := by simp [evPK]
+
+lemma evPK_append (k : ℕ) (P Q : TPoly) (z : Fin 96 → ℝ) :
+    evPK k (P ++ Q) z = evPK k P z + evPK k Q z := by
+  simp [evPK]
+
+lemma evPK_flatMap {α : Type*} (k : ℕ) (L : List α) (F : α → TPoly) (z : Fin 96 → ℝ) :
+    evPK k (L.flatMap F) z = (L.map fun a => evPK k (F a) z).sum := by
+  induction L with
+  | nil => simp [evPK]
+  | cons a L ih => rw [List.flatMap_cons, evPK_append, ih, List.map_cons, List.sum_cons]
+
+lemma evPK_map {α : Type*} (k : ℕ) (L : List α) (F : α → ℕ × Bool × ℕ) (z : Fin 96 → ℝ) :
+    evPK k (L.map F) z = (L.map fun a => (sv (F a).2.1 (F a).2.2 : ℝ) * evK k (F a).1 z).sum := by
+  simp [evPK, List.map_map]; rfl
+
+lemma evPK_smul (k : ℕ) (g : ℤ) (P : TPoly) (z : Fin 96 → ℝ) :
+    evPK k (smulP g P) z = g * evPK k P z := by
+  induction P with
+  | nil => simp [smulP, evPK]
+  | cons t P ih =>
+    simp only [smulP, List.map_cons] at ih ⊢
+    rw [evPK_cons, evPK_cons, ih, sv_xor, sv_iv]; push_cast; ring
+
+lemma evK_one {p : ℕ} (hp : p < 128) (z : Fin 96 → ℝ) : evK 1 p z = yh z p := by
+  simp [evK, digs, evL, Nat.mod_eq_of_lt hp]
+
+lemma yh_val (z : Fin 96 → ℝ) (c : Fin 96) : yh z c.val = z c := by simp [yh]
+
+lemma yh_96 (z : Fin 96 → ℝ) : yh z 96 = 1 := by simp [yh]
+
+/-- `ŷ_c + [d]`. -/
+def linD (c : ℕ) (d : Bool) : TPoly := (c, false, 1) :: cond d [(96, false, 1)] []
+
+lemma evPK_linD {c : ℕ} (hc : c < 128) (d : Bool) (z : Fin 96 → ℝ) :
+    evPK 1 (linD c d) z = yh z c + if d then 1 else 0 := by
+  cases d <;> simp [linD, evPK, sv, evK_one hc, evK_one (show 96 < 128 by norm_num), yh_96]
+
+/-- `q (t − p/q)` for the form `a`: `−2q Σ_i ŷ_{4i} − p`. -/
+def aP (p q : ℕ) : TPoly := (List.finRange 24).map (fun i => (4 * i.val, true, 2 * q)) ++ [(96, true, p)]
+
+/-- `q (p/q − t)` for the form `b`: `p + 2q Σ_i ŷ_{4i}`. -/
+def bP (p q : ℕ) : TPoly := (List.finRange 24).map (fun i => (4 * i.val, false, 2 * q)) ++ [(96, false, p)]
+
+lemma sum_n_Yq (x : XB) : ((List.finRange 24).map fun i : Fin 24 => yh (Yq x) (4 * i.val)).sum =
+    -(tB x) / 2 := by
+  rw [tB_eq_Yq, ← Fin.sum_univ_def]
+  have : ∀ i : Fin 24, yh (Yq x) (4 * i.val) = Yq x (cN i) := fun i => by
+    rw [show 4 * i.val = (cN i).val from rfl, yh_val]
+  simp only [this]; ring
+
+theorem evPK_aP (p q : ℕ) (x : XB) : evPK 1 (aP p q) (Yq x) = q * tB x - p := by
+  rw [aP, evPK_append, evPK_map]
+  have h : ∀ i : Fin 24, (sv true (2 * q) : ℝ) * evK 1 (4 * i.val) (Yq x) =
+      -(2 * q) * yh (Yq x) (4 * i.val) := fun i => by
+    rw [evK_one (by omega)]; simp [sv]
+  simp only [h]
+  rw [List.sum_map_mul_left, sum_n_Yq]
+  simp [evPK, sv, evK_one (show 96 < 128 by norm_num), yh_96]; ring
+
+theorem evPK_bP (p q : ℕ) (x : XB) : evPK 1 (bP p q) (Yq x) = p - q * tB x := by
+  rw [bP, evPK_append, evPK_map]
+  have h : ∀ i : Fin 24, (sv false (2 * q) : ℝ) * evK 1 (4 * i.val) (Yq x) =
+      (2 * q) * yh (Yq x) (4 * i.val) := fun i => by
+    rw [evK_one (by omega)]; simp [sv]
+  simp only [h]
+  rw [List.sum_map_mul_left, sum_n_Yq]
+  simp [evPK, sv, evK_one (show 96 < 128 by norm_num), yh_96]; ring
+
+/-- `⟪w_{i,a}, w_{j,b}⟫` times `4`. -/
+def gW (i : Fin 24) (a : Fin 4) (j : Fin 24) (b : Fin 4) : ℤ := ∑ k, wI i a k * wI j b k
+
+/-- `a = 0` for an index of `Fin 4`, as a bit. -/
+def isZ (a : Fin 4) : Bool := Nat.beq a.val 0
+
+lemma isZ_iff (a : Fin 4) : isZ a = true ↔ a = 0 := by
+  rw [isZ, beqK, decide_eq_true_iff, Fin.ext_iff]; rfl
+
+/-- `2500 c_ij = 1272 − 625 Σ_{a,b} gW (ŷ_{4i+a} + δ_{a0}) (ŷ_{4j+b} + δ_{b0})`. -/
+def capP (i j : Fin 24) : TPoly :=
+  (96 + 128 * 96, false, 1272) :: (List.finRange 4).flatMap fun a => (List.finRange 4).flatMap fun b =>
+    rawG 1 (smulP (-625 * gW i a j b) (linD (4 * i.val + a.val) (isZ a)))
+      (linD (4 * j.val + b.val) (isZ b))
+
+lemma linD_lt {c : ℕ} (hc : c < 128) (d : Bool) : ∀ t ∈ linD c d, t.1 < 128 ^ 1 := by
+  intro t ht
+  cases d <;> simp only [linD, cond_true, cond_false, List.mem_cons, List.not_mem_nil, or_false] at ht <;>
+    rcases ht with rfl | rfl <;> simp_all
+
+lemma smulP_fst (g : ℤ) (P : TPoly) : ∀ t ∈ smulP g P, ∃ u ∈ P, t.1 = u.1 := by
+  intro t ht; obtain ⟨u, hu, rfl⟩ := List.mem_map.1 ht; exact ⟨u, hu, rfl⟩
+
+lemma ite_isZ (a : Fin 4) : (if isZ a = true then (1 : ℝ) else 0) = if a = 0 then 1 else 0 := by
+  simp only [isZ_iff]
+
+theorem evPK_capP (i j : Fin 24) (x : XB) : evPK 2 (capP i j) (Yq x) = 2500 * capB x i j := by
+  have hk : ∀ a b : Fin 4, evPK 2 (rawG 1 (smulP (-625 * gW i a j b) (linD (4 * i.val + a.val) (isZ a)))
+      (linD (4 * j.val + b.val) (isZ b))) (Yq x) =
+      (-625 * gW i a j b : ℤ) * ((Yq x (cI i a) + if a = 0 then 1 else 0) *
+        (Yq x (cI j b) + if b = 0 then 1 else 0)) := by
+    intro a b
+    have ha : 4 * i.val + a.val < 128 := by omega
+    have hb : 4 * j.val + b.val < 128 := by omega
+    rw [show (2 : ℕ) = 1 + 1 from rfl, evPK_rawG 1 1 _ _ (fun t ht => by
+      obtain ⟨u, hu, he⟩ := smulP_fst _ _ t ht; rw [he]; exact linD_lt ha _ u hu), evPK_smul,
+      evPK_linD ha, evPK_linD hb, ite_isZ, ite_isZ]
+    rw [show 4 * i.val + a.val = (cI i a).val from rfl, show 4 * j.val + b.val = (cI j b).val from rfl,
+      yh_val, yh_val]
+    push_cast; ring
+  have hA : ∀ a : Fin 4, evPK 2 ((List.finRange 4).flatMap fun b =>
+      rawG 1 (smulP (-625 * gW i a j b) (linD (4 * i.val + a.val) (isZ a)))
+        (linD (4 * j.val + b.val) (isZ b))) (Yq x) =
+      ∑ b, (-625 * gW i a j b : ℤ) * ((Yq x (cI i a) + if a = 0 then 1 else 0) *
+        (Yq x (cI j b) + if b = 0 then 1 else 0)) := by
+    intro a; rw [evPK_flatMap, Fin.sum_univ_def]; exact congrArg _ (List.map_congr_left fun b _ => hk a b)
+  rw [capP, evPK_cons, evPK_flatMap, List.map_congr_left fun a _ => hA a, ← Fin.sum_univ_def,
+    capB_eq_Yq]
+  have h0 : (sv false 1272 : ℝ) * evK 2 (96 + 128 * 96) (Yq x) = 1272 := by
+    simp [sv, evK, digs, evL, yh_96]
+  simp only at h0 ⊢
+  rw [h0, CAP, mul_sub, Finset.mul_sum]
+  simp only [Finset.mul_sum, gW]
+  push_cast
+  rw [sub_eq_add_neg, ← Finset.sum_neg_distrib]
+  norm_num
+  refine Finset.sum_congr rfl fun a _ => ?_
+  refine Finset.sum_congr rfl fun b _ => ?_
+  rw [← Finset.mul_sum]; ring
+
+/-! ### The multiplier forms -/
+
+/-- `v_i = ŷ_{4i}² + 2 ŷ_{4i} + Σ_a ŷ_{4i+a+1}²`, the equation of `V`. -/
+def vP (i : Fin 24) : TPoly :=
+  rawG 1 (linD (4 * i.val) false) (linD (4 * i.val) false) ++ [(4 * i.val + 128 * 96, false, 2)] ++
+    (List.finRange 3).flatMap fun a =>
+      rawG 1 (linD (4 * i.val + a.val + 1) false) (linD (4 * i.val + a.val + 1) false)
+
+theorem evPK_vP (i : Fin 24) (x : XB) : evPK 2 (vP i) (Yq x) =
+    Yq x (cN i) ^ 2 + 2 * Yq x (cN i) + ∑ a, Yq x (cT i a) ^ 2 := by
+  have h1 : 4 * i.val < 128 := by omega
+  have hsq : ∀ c, c < 128 → evPK 2 (rawG 1 (linD c false) (linD c false)) (Yq x) = yh (Yq x) c ^ 2 := by
+    intro c hc
+    rw [show (2 : ℕ) = 1 + 1 from rfl, evPK_rawG 1 1 _ _ (linD_lt hc _), evPK_linD hc]
+    simp; ring
+  rw [vP, evPK_append, evPK_append, hsq _ h1, evPK_flatMap, ← Fin.sum_univ_def]
+  simp only [fun a : Fin 3 => hsq (4 * i.val + a.val + 1) (by omega)]
+  have h2 : evPK 2 [(4 * i.val + 128 * 96, false, 2)] (Yq x) = 2 * yh (Yq x) (4 * i.val) := by
+    simp only [evPK, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, sv, evK, digs, evL]
+    rw [show (4 * i.val + 128 * 96) % 128 = 4 * i.val by omega,
+      show (4 * i.val + 128 * 96) / 128 % 128 = 96 by omega]
+    simp [yh_96]
+  rw [h2, show 4 * i.val = (cN i).val from rfl, yh_val]
+  congr 1
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [show (cN i).val + a.val + 1 = (cT i a).val from rfl, yh_val]
+
+lemma vP_zero {x : XB} (h : OnV x) (i : Fin 24) : evPK 2 (vP i) (Yq x) = 0 := by
+  rw [evPK_vP]; exact (onV_iff_Yq x).1 h i
+
+/-- The coefficient of `ŷ_{4i+a}` in `4 ×` the stationarity form `(k, l)`. -/
+def sC (k l : Fin 4) (i : Fin 24) (a : Fin 4) : ℤ := wI i a k * ckI i l - wI i a l * ckI i k
+
+/-- `4 ×` the stationarity form `(k, l)`. -/
+def sP (k l : Fin 4) : TPoly :=
+  (List.finRange 24).flatMap fun i => (List.finRange 4).map fun a =>
+    (4 * i.val + a.val, (iv (sC k l i a)).1, (iv (sC k l i a)).2)
+
+theorem evPK_sP (k l : Fin 4) (x : XB) :
+    evPK 1 (sP k l) (Yq x) = 4 * ∑ i, ∑ a, ((sC k l i a : ℤ) : ℝ) / 4 * Yq x (cI i a) := by
+  rw [sP, evPK_flatMap, ← Fin.sum_univ_def, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [evPK_map, ← Fin.sum_univ_def, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [sv_iv, evK_one (by omega), show 4 * i.val + a.val = (cI i a).val from rfl, yh_val]
+  ring
+
+lemma sP_zero {x : XB} (h : StatB x) {k l : Fin 4} (hkl : k < l) : evPK 1 (sP k l) (Yq x) = 0 := by
+  rw [evPK_sP]; simp only [sC]; rw [(statB_iff_Yq x).1 h k l hkl, mul_zero]
 
 end D4Packing.Capture.Files
