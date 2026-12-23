@@ -192,9 +192,14 @@ def plan_strips(r, fmax, log):
         if W2 > 0 and p0 < 0 and p1 < 0:
             out.append((a0, a1, 2, 0)); continue
         kind = 0 if (W2 <= 0 or min(p0, p1) >= W2 * H2) else 1
-        f = min_depth(lambda f: stripOK(r, (a0, a1, kind, f)), fmax)
-        if f is not None:
-            out.append((a0, a1, kind, f)); continue
+        kinds = [kind] if W2 <= 0 else [kind, 1 - kind]
+        found = None
+        for kd in kinds:
+            f = min_depth(lambda f: stripOK(r, (a0, a1, kd, f)), fmax)
+            if f is not None:
+                found = (a0, a1, kd, f); break
+        if found is not None:
+            out.append(found); continue
         if a1 < 2:
             log('strip [%d, %d] kind %d fails at depth %d and cannot be split (use --scale)' %
                 (a0, a0 + a1, kind, fmax))
