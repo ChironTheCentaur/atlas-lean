@@ -30,14 +30,16 @@ applied to a Schwartz bump `φ ≡ 1` near `supp a`: `⟨q, u⟩ = ⟨q, φu⟩`
   `B : Ẋ^{1/2}_F × Ẋ^{1/2}_{-F} → ℂ` of `HabermanCGOSolutions`, with `‖ℓ‖, ‖B‖ ≤ C ε`.
 * `exists_habRealise`: `u ↦ φu` extends to a bounded `R_φ : Ẋ^{1/2}_ζ → L²(ℝ³)`, uniformly in
   `τ ≥ 1` and frame (the first step of realising a CGO fixed point as a function).
+* `habSym_tildeFrame₂`, `habTildeShift`: `p_{ζ̃₂}(l) = p_{-ζ̃₁}(l + 2r e₃)`, so translation by
+  `(r/π) e₃` is a linear isometry `Ẋ^{1/2}_{-ζ̃₁} → Ẋ^{1/2}_{ζ̃₂}` (the plane-wave shift).
 
 ## Status
 
 PARTIAL for the CGO rung. Not yet done: compatibility of the `R_φ ψ` for different bumps (one
 `L²_loc` function `ψ`), its `H¹_loc` regularity and weak equation (`HabWeakSolR` for
 `e^{x·ζ}(1+ψ)`), and the gap expansion (`HabermanCGOSolutions`). For the gap, the multiplier
-`B` here pairs `Ẋ_F` with `Ẋ_{F.neg}`; the tilde frames need the plane-wave shift
-`Ẋ_{F̃₂} ≅ Ẋ_{F̃₁.neg}` on top.
+`B` here pairs `Ẋ_F` with `Ẋ_{F.neg}`; `habTildeShift` transports it to `Ẋ_{F̃₁} × Ẋ_{F̃₂}`, and
+the matching identity on Schwartz functions (`𝓕(e_{s} u) = 𝓕u(· + s)`) is still to be written.
 -/
 
 set_option autoImplicit false
@@ -53,6 +55,7 @@ open MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
 open MathlibExt.Analysis.Scattering.HabermanW13Calderon3D
 open MathlibExt.Analysis.Scattering.HabermanCGOSpaces3D
 open MathlibExt.Analysis.Scattering.HabermanLocalization3D
+open MathlibExt.Analysis.Scattering.HabermanBrownCGO3D
 
 local notation "R3" => EuclideanSpace ℝ (Fin 3)
 
@@ -387,5 +390,76 @@ theorem exists_habRealise (φ : 𝓢(R3, ℂ)) :
   exact LinearMap.extendOfNorm_eq (denseRange_habEmbedDotL τ F) ⟨_, hb⟩ u
 
 end Realise
+
+/-! ## Section 6: the plane-wave shift between the tilde frames -/
+
+section Shift
+
+variable (T : HabTriple) {τ r : ℝ}
+
+/-- `ζ̃₂ = -ζ̃₁ + 2ir e₃` on the symbol side: `p_{ζ̃₂}(l) = p_{-ζ̃₁}(l + 2r e₃)` (`k` units). -/
+theorem habSym_tildeFrame₂ (hτ : 0 < τ) (hr : r ≤ τ) (hr0 : 0 ≤ r) (l : R3) :
+    habSym τ (tildeFrame₂ T hτ hr hr0) l =
+      habSym τ (tildeFrame₁ T hτ hr hr0).neg (l + (2 * r) • T.e3) := by
+  have h13 := T.inner_e1_e3
+  have h23 := T.inner_e2_e3
+  have h33 : inner ℝ T.e3 T.e3 = 1 := by rw [real_inner_self_eq_norm_sq, T.norm_e3]; norm_num
+  have hn : ‖l + (2 * r) • T.e3‖ ^ 2 = ‖l‖ ^ 2 + 2 * (2 * r) * inner ℝ T.e3 l + (2 * r) ^ 2 := by
+    rw [norm_add_sq_real, norm_smul, T.norm_e3, inner_smul_right, real_inner_comm]
+    simp only [Real.norm_eq_abs, mul_one, sq_abs]
+    ring
+  have hτ' : τ ≠ 0 := hτ.ne'
+  simp only [habSym, tildeFrame₁, tildeFrame₂, HabFrame.neg, hn]
+  simp only [inner_add_left, inner_add_right, inner_neg_left, inner_smul_left, inner_smul_right,
+    RCLike.conj_to_real, h13, h23, h33]
+  congr 2
+  · field_simp
+    ring
+  · congr 1
+    ring
+
+
+/-- The same identity for the `Ẋ` weights in `ξ` units: shift by `(r/π) e₃`. -/
+theorem habWDot_tildeFrame₂ (hτ : 0 < τ) (hr : r ≤ τ) (hr0 : 0 ≤ r) (ξ : R3) :
+    habWDot τ (tildeFrame₂ T hτ hr hr0) ξ =
+      habWDot τ (tildeFrame₁ T hτ hr hr0).neg (ξ + (r / π) • T.e3) := by
+  rw [habWDot, habWDot, habSym_tildeFrame₂]
+  congr 3
+  simp only [freq, smul_add, smul_smul]
+  congr 2
+  field_simp
+
+/-- Translation `ξ ↦ ξ + s` carries `W dξ` to `W' dξ` when `W = W' (· + s)`. -/
+theorem measurePreserving_add_habWMeasure {W W' : R3 → ℝ} (s : R3)
+    (h : ∀ ξ, W ξ = W' (ξ + s)) :
+    MeasurePreserving (fun ξ => ξ + s) (habWMeasure W) (habWMeasure W') := by
+  refine ⟨measurable_add_const s, ?_⟩
+  ext A hA
+  rw [Measure.map_apply (measurable_add_const s) hA, habWMeasure, habWMeasure,
+    withDensity_apply _ (measurable_add_const s hA), withDensity_apply _ hA,
+    ← lintegral_indicator hA, ← lintegral_indicator (measurable_add_const s hA)]
+  conv_rhs => rw [← lintegral_add_right_eq_self _ s]
+  refine lintegral_congr fun ξ => ?_
+  by_cases hξ : ξ + s ∈ A
+  · rw [indicator_of_mem hξ, indicator_of_mem (show ξ ∈ (fun ξ => ξ + s) ⁻¹' A from hξ), h]
+  · rw [indicator_of_notMem hξ,
+      indicator_of_notMem (show ξ ∉ (fun ξ => ξ + s) ⁻¹' A from hξ)]
+
+/-- **The plane-wave shift.** Translation by `(r/π) e₃` on the Fourier side is a linear isometry
+`Ẋ^{1/2}_{-ζ̃₁} → Ẋ^{1/2}_{ζ̃₂}` (on the `x` side: multiplication by `e^{-2ir⟨x,e₃⟩}`); with
+`exists_habPotBilin_dot` at `F̃₁` it gives the multiplier pairing `Ẋ_{F̃₁} × Ẋ_{F̃₂}`. -/
+def habTildeShift (hτ : 0 < τ) (hr : r ≤ τ) (hr0 : 0 ≤ r) :
+    HabXDotSp τ (tildeFrame₁ T hτ hr hr0).neg →ₗᵢ[ℂ] HabXDotSp τ (tildeFrame₂ T hτ hr hr0) :=
+  Lp.compMeasurePreservingₗᵢ ℂ (fun ξ => ξ + (r / π) • T.e3)
+    (measurePreserving_add_habWMeasure _
+      (habWDot_tildeFrame₂ T hτ hr hr0))
+
+theorem coeFn_habTildeShift (hτ : 0 < τ) (hr : r ≤ τ) (hr0 : 0 ≤ r)
+    (g : HabXDotSp τ (tildeFrame₁ T hτ hr hr0).neg) :
+    habTildeShift T hτ hr hr0 g =ᵐ[habMuDot τ (tildeFrame₂ T hτ hr hr0)]
+      fun ξ => g (ξ + (r / π) • T.e3) :=
+  Lp.coeFn_compMeasurePreserving _ _
+
+end Shift
 
 end MathlibExt.Analysis.Scattering.HabermanLocalizedSmall3D

@@ -176,3 +176,43 @@ info: 'MathlibExt.Analysis.Scattering.HabermanLocalizedSmall3D.exists_habRealise
 -/
 #guard_msgs in
 #print axioms exists_habRealise
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanLocalizedSmall3D.habSym_tildeFrame₂' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habSym_tildeFrame₂
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanLocalizedSmall3D.habWDot_tildeFrame₂' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habWDot_tildeFrame₂
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanLocalizedSmall3D.measurePreserving_add_habWMeasure' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms measurePreserving_add_habWMeasure
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanLocalizedSmall3D.habTildeShift' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habTildeShift
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanLocalizedSmall3D.coeFn_habTildeShift' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms coeFn_habTildeShift
