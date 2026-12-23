@@ -558,4 +558,331 @@ theorem cgo_fin_quasimode_exists_pot_3D {X : Set R3} (hX : MeasurableSet X)
 
 
 
+/-! ## Section 2: Residual of a smooth function and the bounded Dirichlet solution operator -/
+
+open MathlibExt.Analysis.Scattering.DomainSobolevH1DtN3D
+
+theorem gradVec_gradVec_eq {f : R3 → ℝ} (hf : ContDiff ℝ 2 f) (x : R3) (i : Fin 3) :
+    gradVec (fun y => gradVec f y i) x i =
+      iteratedFDeriv ℝ 2 f x ![EuclideanSpace.single i 1, EuclideanSpace.single i 1] := by
+  rw [iteratedFDeriv_two_apply]
+  simp only [gradVec, Matrix.cons_val_zero, Matrix.cons_val_one]
+  have hd : DifferentiableAt ℝ (fderiv ℝ f) x :=
+    (hf.fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num) x
+  rw [fderiv_clm_apply hd (differentiableAt_const _)]
+  simp
+
+theorem laplacian_eq_sum_gradVec {f : R3 → ℝ} (hf : ContDiff ℝ 2 f) (x : R3) :
+    Δ f x = ∑ i : Fin 3, gradVec (fun y => gradVec f y i) x i := by
+  rw [congr_fun (InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis f
+    (EuclideanSpace.basisFun (Fin 3) ℝ)) x]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [gradVec_gradVec_eq hf x i]
+  simp
+
+theorem contDiff_gradVec_one {f : R3 → ℝ} (hf : ContDiff ℝ 2 f) (i : Fin 3) :
+    ContDiff ℝ 1 (fun y => gradVec f y i) :=
+  (hf.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
+
+theorem continuous_gradVec_of_one {f : R3 → ℝ} (hf : ContDiff ℝ 1 f) (i : Fin 3) :
+    Continuous (fun y => gradVec f y i) :=
+  ((hf.fderiv_right (m := 0) (by norm_num)).clm_apply contDiff_const).continuous
+
+theorem integrable_dom_of_continuous_hasCompactSupport {Ω : Set R3} {g : R3 → ℝ}
+    (hg : Continuous g) (hc : HasCompactSupport g) : Integrable g (μDom Ω) :=
+  (hg.integrable_of_hasCompactSupport hc).restrict
+
+theorem sum_integral_grad_grad_eq {Ω : Set R3} {f e : R3 → ℝ} (hf : ContDiff ℝ 2 f)
+    (he : ContDiff ℝ 2 e) (hT : IsDomTest Ω e) :
+    ∫ x in Ω, ∑ i : Fin 3, gradVec f x i * gradVec e x i = -∫ x in Ω, Δ f x * e x := by
+  have hd1 : ∀ i : Fin 3, ContDiff ℝ 1 (fun y => gradVec f y i) := fun i =>
+    contDiff_gradVec_one hf i
+  have he1 : ∀ i : Fin 3, ContDiff ℝ 1 (fun y => gradVec e y i) := fun i =>
+    contDiff_gradVec_one he i
+  have hgrad_e_cs : ∀ i : Fin 3, HasCompactSupport (fun y => gradVec e y i) := fun i => by
+    exact (hT.1.fderiv ℝ).comp_left (g := fun T : R3 →L[ℝ] ℝ =>
+      T (EuclideanSpace.single i 1)) (by simp)
+  have hI1 : ∀ i : Fin 3, Integrable (fun x => gradVec f x i * gradVec e x i) (μDom Ω) :=
+    fun i => integrable_dom_of_continuous_hasCompactSupport
+      ((hd1 i).continuous.mul (he1 i).continuous) (hgrad_e_cs i).mul_left
+  have hI2 : ∀ i : Fin 3,
+      Integrable (fun x => gradVec (fun y => gradVec f y i) x i * e x) (μDom Ω) :=
+    fun i => integrable_dom_of_continuous_hasCompactSupport
+      ((continuous_gradVec_of_one (hd1 i) i).mul he.continuous)
+      hT.1.mul_left
+  have hibp : ∀ i : Fin 3, ∫ x in Ω, gradVec f x i * gradVec e x i =
+      -∫ x in Ω, gradVec (fun y => gradVec f y i) x i * e x := fun i => by
+    have h := integral_ibp_dom_eq_zero (hd1 i) (he.of_le (by norm_num)) hT i
+    rw [integral_add (hI1 i) (hI2 i)] at h
+    linarith
+  rw [integral_finsetSum _ fun i _ => hI1 i, Finset.sum_congr rfl fun i _ => hibp i,
+    Finset.sum_neg_distrib, ← integral_finsetSum _ fun i _ => hI2 i]
+  congr 1
+  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+  simp only [laplacian_eq_sum_gradVec hf x, Finset.sum_mul]
+
+theorem inner_h1GradLpDom_embH1Dom {Ω : Set R3} {f e : R3 → ℝ} (hf : ContDiff ℝ 1 f)
+    (hm : MemLp (jet4 f) 2 (μDom Ω)) (he : ContDiff ℝ 1 e) (hme : MemLp (jet4 e) 2 (μDom Ω)) :
+    ⟪h1GradLpDom Ω (embH1Dom f hf hm), h1GradLpDom Ω (embH1Dom e he hme)⟫ =
+      ∫ x in Ω, ∑ i : Fin 3, gradVec f x i * gradVec e x i := by
+  rw [MeasureTheory.L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [gradProjCLM.coeFn_compLp (embH1Dom f hf hm).1,
+    gradProjCLM.coeFn_compLp (embH1Dom e he hme).1, hm.coeFn_toLp, hme.coeFn_toLp]
+    with x h1 h2 h3 h4
+  change inner ℝ ((gradProjCLM.compLp (embH1Dom f hf hm).1) x)
+    ((gradProjCLM.compLp (embH1Dom e he hme).1) x) = _
+  rw [h1, h2]
+  change inner ℝ (gradProjCLM ((hm.toLp (jet4 f)) x)) (gradProjCLM ((hme.toLp (jet4 e)) x)) = _
+  rw [h3, h4]
+  simp [gradProjCLM, jet4, PiLp.inner_apply, mul_comm]
+
+theorem schrodFormDom_embH1Dom_test {Ω : Set R3} (Q : Lp ℝ ∞ (μDom Ω)) {q : R3 → ℝ}
+    (hQ : Q =ᵐ[μDom Ω] q) {f e : R3 → ℝ} (hf : ContDiff ℝ 2 f) (hm : MemLp (jet4 f) 2 (μDom Ω))
+    (he : ContDiff ℝ 2 e) (hT : IsDomTest Ω e) :
+    schrodFormDom Ω Q (embH1Dom f (hf.of_le (by norm_num)) hm)
+        (embH1Dom e (he.of_le (by norm_num))
+          (memLp_jet4_of_hasCompactSupport Ω (he.of_le (by norm_num)) hT.1)) =
+      ∫ x in Ω, (-(Δ f x) + q x * f x) * e x := by
+  have hme := memLp_jet4_of_hasCompactSupport Ω (he.of_le (by norm_num)) hT.1
+  rw [schrodFormDom_apply, inner_h1GradLpDom_embH1Dom, sum_integral_grad_grad_eq hf he hT]
+  have hpot : ∫ x, ((embH1Dom f (hf.of_le (by norm_num)) hm).1 x : EuclideanSpace ℝ (Fin 4)) 0 *
+      (Q x * ((embH1Dom e (he.of_le (by norm_num)) hme).1 x : EuclideanSpace ℝ (Fin 4)) 0)
+        ∂(μDom Ω) = ∫ x in Ω, q x * f x * e x := by
+    refine integral_congr_ae ?_
+    filter_upwards [hm.coeFn_toLp, hme.coeFn_toLp, hQ] with x h1 h2 h3
+    change ((hm.toLp (jet4 f)) x : EuclideanSpace ℝ (Fin 4)) 0 *
+      (Q x * ((hme.toLp (jet4 e)) x : EuclideanSpace ℝ (Fin 4)) 0) = _
+    rw [h1, h2, h3]
+    simp [jet4]; ring
+  rw [hpot]
+  have hIΔ : Integrable (fun x => Δ f x * e x) (μDom Ω) := by
+    have hc : Continuous (Δ f) := by
+      rw [funext (laplacian_eq_sum_gradVec hf)]
+      exact continuous_finsetSum _ fun i _ =>
+        continuous_gradVec_of_one (contDiff_gradVec_one hf i) i
+    exact integrable_dom_of_continuous_hasCompactSupport (hc.mul he.continuous) hT.1.mul_left
+  have hIq : Integrable (fun x => q x * f x * e x) (μDom Ω) := by
+    have hfe : Integrable (fun x => f x * e x) (μDom Ω) :=
+      integrable_dom_of_continuous_hasCompactSupport (hf.continuous.mul he.continuous)
+        hT.1.mul_left
+    have hqm : MemLp q ⊤ (μDom Ω) := (Lp.memLp Q).ae_eq hQ
+    have h := hfe.mul_of_top_right hqm
+    refine h.congr (Eventually.of_forall fun x => ?_)
+    simp only [Pi.mul_apply]; ring
+  rw [← integral_neg]
+  change ∫ x, -(Δ f x * e x) ∂(μDom Ω) + ∫ x, q x * f x * e x ∂(μDom Ω) = _
+  have hIn : Integrable (fun x => -(Δ f x * e x)) (μDom Ω) := hIΔ.neg
+  rw [← integral_add hIn hIq]
+  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+  simp only; ring
+
+theorem memLp_two_dom_of_bound {Ω : Set R3} (hΩ : MeasurableSet Ω) (hb : Bornology.IsBounded Ω)
+    {g : R3 → ℝ} (hg : AEStronglyMeasurable g (μDom Ω)) {C : ℝ} (hC : ∀ x ∈ Ω, |g x| ≤ C) :
+    MemLp g 2 (μDom Ω) := by
+  have : IsFiniteMeasure (μDom Ω) := isFiniteMeasure_restrict.mpr hb.measure_lt_top.ne
+  refine (memLp_top_of_bound hg C ?_).mono_exponent le_top
+  filter_upwards [ae_restrict_mem hΩ] with x hx
+  rw [Real.norm_eq_abs]; exact hC x hx
+
+/-- The Schrödinger residual `-Δ f + q f` of a smooth `f`. -/
+noncomputable def schrodResid (q f : R3 → ℝ) (x : R3) : ℝ := -(Δ f x) + q x * f x
+
+theorem continuous_laplacian_of_contDiff {f : R3 → ℝ} (hf : ContDiff ℝ 2 f) :
+    Continuous (Δ f) := by
+  rw [funext (laplacian_eq_sum_gradVec hf)]
+  exact continuous_finsetSum _ fun i _ => continuous_gradVec_of_one (contDiff_gradVec_one hf i) i
+
+theorem memLp_schrodResid {Ω : Set R3} (hΩ : MeasurableSet Ω) (hb : Bornology.IsBounded Ω)
+    {q : R3 → ℝ} (hq : Measurable q) {M : ℝ} (hqM : ∀ x ∈ Ω, |q x| ≤ M) {f : R3 → ℝ}
+    (hf : ContDiff ℝ 2 f) : MemLp (schrodResid q f) 2 (μDom Ω) := by
+  have hK : IsCompact (closure Ω) := hb.isCompact_closure
+  obtain ⟨C₁, hC₁⟩ := hK.exists_bound_of_continuousOn
+    (continuous_laplacian_of_contDiff hf).continuousOn
+  obtain ⟨C₂, hC₂⟩ := hK.exists_bound_of_continuousOn hf.continuous.continuousOn
+  refine memLp_two_dom_of_bound hΩ hb
+    (((continuous_laplacian_of_contDiff hf).measurable.neg.add
+      (hq.mul hf.continuous.measurable)).aestronglyMeasurable) (C := C₁ + M * C₂)
+    fun x hx => ?_
+  have h1 := hC₁ x (subset_closure hx)
+  have h2 := hC₂ x (subset_closure hx)
+  rw [Real.norm_eq_abs] at h1 h2
+  have hM : 0 ≤ M := (abs_nonneg _).trans (hqM x hx)
+  unfold schrodResid
+  calc |-(Δ f x) + q x * f x| ≤ |Δ f x| + |q x| * |f x| := by
+        rw [← abs_mul]; exact (abs_add_le _ _).trans (by rw [abs_neg])
+    _ ≤ C₁ + M * C₂ := add_le_add h1 (mul_le_mul (hqM x hx) h2 (abs_nonneg _) hM)
+
+/-- **Residual identity.** For a smooth `f`, `S_q(f, e) = ⟪-Δ f + q f, e⟫_{L²(Ω)}` for every
+`e ∈ H¹₀(Ω)`. -/
+theorem schrodFormDom_embH1Dom_eq_inner {Ω : Set R3} (hΩ : MeasurableSet Ω)
+    (hb : Bornology.IsBounded Ω) (Q : Lp ℝ ∞ (μDom Ω)) {q : R3 → ℝ} (hQ : Q =ᵐ[μDom Ω] q)
+    (hq : Measurable q) {M : ℝ} (hqM : ∀ x ∈ Ω, |q x| ≤ M) {f : R3 → ℝ} (hf : ContDiff ℝ 2 f)
+    (hm : MemLp (jet4 f) 2 (μDom Ω)) :
+    ∀ e ∈ H10Dom hΩ, schrodFormDom Ω Q (embH1Dom f (hf.of_le (by norm_num)) hm) e =
+      ⟪(memLp_schrodResid hΩ hb hq hqM hf).toLp (schrodResid q f), h1ValLpDom Ω e⟫ := by
+  refine H10Dom_closed_prop hΩ (isClosed_eq (schrodFormDom Ω Q _).continuous
+    (continuous_const.inner (h1ValLpDom Ω).continuous)) fun e he hT => ?_
+  rw [schrodFormDom_embH1Dom_test Q hQ hf hm he hT, MeasureTheory.L2.inner_def]
+  refine integral_congr_ae ?_
+  have hme := memLp_jet4_of_hasCompactSupport Ω (he.of_le (by norm_num)) hT.1
+  filter_upwards [(memLp_schrodResid hΩ hb hq hqM hf).coeFn_toLp,
+    h1ValLpDom_coeFn Ω (embH1Dom e (he.of_le (by norm_num)) hme), hme.coeFn_toLp]
+    with x h1 h2 h3
+  rw [h1, h2]
+  change _ = inner ℝ (schrodResid q f x) (((hme.toLp (jet4 e)) x : EuclideanSpace ℝ (Fin 4)) 0)
+  rw [h3]
+  simp [jet4, schrodResid, mul_comm]
+
+theorem norm_h1ValLpDom_le {Ω : Set R3} (u : H1Dom Ω) : ‖h1ValLpDom Ω u‖ ≤ ‖u‖ := by
+  have h := h1ValNormSqDom_le Ω u
+  unfold h1ValNormSqDom at h
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) (by norm_num)).mp h
+
+/-- **Bounded solution operator.** A well-posed form has a bounded inverse (open mapping): there
+is `C` such that every `F` whose `B`-residual against `H¹₀(Ω)` is `⟪ρ, ·⟫_{L²}` has a correction
+`w ∈ H¹₀(Ω)` with `B (F + w) = 0` on `H¹₀(Ω)` and `‖w‖ ≤ C ‖ρ‖`. -/
+theorem exists_correction_of_wellPosed {Ω : Set R3} {hΩ : MeasurableSet Ω}
+    {B : H1Dom Ω →L[ℝ] H1Dom Ω →L[ℝ] ℝ} (hB : IsDomWellPosedForm hΩ B) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (F : H1Dom Ω) (ρ : Lp ℝ 2 (μDom Ω)),
+      (∀ e ∈ H10Dom hΩ, B F e = ⟪ρ, h1ValLpDom Ω e⟫) →
+        ∃ w ∈ H10Dom hΩ, (∀ e ∈ H10Dom hΩ, B (F + w) e = 0) ∧ ‖w‖ ≤ C * ‖ρ‖ := by
+  let A := (H10Dom hΩ).subtypeL
+  let T : H10Dom hΩ →L[ℝ] StrongDual ℝ (H10Dom hΩ) := B.bilinearComp A A
+  have hT : ∀ w v : H10Dom hΩ, T w v = B w.1 v.1 := fun _ _ => rfl
+  have hsurj : Function.Surjective T := by
+    intro ℓ
+    obtain ⟨w, hw, _⟩ := hB.2 ℓ
+    exact ⟨w, ContinuousLinearMap.ext fun v => (hT w v).trans (hw v)⟩
+  obtain ⟨C, hC, hpre⟩ := ContinuousLinearMap.exists_preimage_norm_le (𝕜 := ℝ) (𝕜' := ℝ)
+    (σ := RingHom.id ℝ) (E := H10Dom hΩ) (F := StrongDual ℝ (H10Dom hΩ)) T hsurj
+  refine ⟨C, hC.le, fun F ρ hF => ?_⟩
+  let ℓ : StrongDual ℝ (H10Dom hΩ) := -((B F).comp A)
+  have hℓ : ‖ℓ‖ ≤ ‖ρ‖ := by
+    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v => ?_
+    have h1 : ℓ v = -⟪ρ, h1ValLpDom Ω v.1⟫ := by
+      change -(B F) v.1 = _
+      rw [hF v.1 v.2]
+    rw [h1, norm_neg]
+    exact (norm_inner_le_norm _ _).trans
+      (mul_le_mul_of_nonneg_left (norm_h1ValLpDom_le v.1) (norm_nonneg _))
+  obtain ⟨w, hTw, hw⟩ := hpre ℓ
+  refine ⟨w.1, w.2, fun e he => ?_, ?_⟩
+  · have h2 := congrArg (fun φ : StrongDual ℝ (H10Dom hΩ) => φ ⟨e, he⟩) hTw
+    simp only [hT] at h2
+    rw [map_add, add_apply, h2]
+    simp [ℓ, A]
+  · exact hw.trans (mul_le_mul_of_nonneg_left hℓ hC.le)
+
+/-- The difference of two Schrödinger forms is the potential pairing. -/
+theorem schrodFormDom_sub_eq (Ω : Set R3) (Q₁ Q₂ : Lp ℝ ∞ (μDom Ω)) (u v : H1Dom Ω) :
+    schrodFormDom Ω Q₁ u v - schrodFormDom Ω Q₂ u v =
+      ⟪h1ValLpDom Ω u, (mulLinfCLM Q₁ - mulLinfCLM Q₂) (h1ValLpDom Ω v)⟫ := by
+  simp only [schrodFormDom, add_apply, pairCLM_apply, ContinuousLinearMap.comp_apply,
+    sub_apply, inner_sub_right]
+  ring
+
+theorem inner_potential_eq_integral {Ω : Set R3} (Q₁ Q₂ : Lp ℝ ∞ (μDom Ω)) {q₁ q₂ : R3 → ℝ}
+    (hQ₁ : Q₁ =ᵐ[μDom Ω] q₁) (hQ₂ : Q₂ =ᵐ[μDom Ω] q₂) {f₁ f₂ : R3 → ℝ}
+    (hf₁ : ContDiff ℝ 1 f₁) (hm₁ : MemLp (jet4 f₁) 2 (μDom Ω))
+    (hf₂ : ContDiff ℝ 1 f₂) (hm₂ : MemLp (jet4 f₂) 2 (μDom Ω)) :
+    ⟪h1ValLpDom Ω (embH1Dom f₁ hf₁ hm₁),
+        (mulLinfCLM Q₁ - mulLinfCLM Q₂) (h1ValLpDom Ω (embH1Dom f₂ hf₂ hm₂))⟫ =
+      ∫ x in Ω, (q₁ x - q₂ x) * f₁ x * f₂ x := by
+  rw [MeasureTheory.L2.inner_def]
+  refine integral_congr_ae ?_
+  set V₂ := h1ValLpDom Ω (embH1Dom f₂ hf₂ hm₂)
+  filter_upwards [h1ValLpDom_coeFn Ω (embH1Dom f₁ hf₁ hm₁), h1ValLpDom_coeFn Ω (embH1Dom f₂ hf₂ hm₂),
+    hm₁.coeFn_toLp, hm₂.coeFn_toLp, hQ₁, hQ₂, mulLinfCLM_coeFn Q₁ V₂, mulLinfCLM_coeFn Q₂ V₂,
+    Lp.coeFn_sub (mulLinfCLM Q₁ V₂) (mulLinfCLM Q₂ V₂)] with x h1 h2 h3 h4 h5 h6 h7 h8 h9
+  change inner ℝ _ (((mulLinfCLM Q₁ V₂ - mulLinfCLM Q₂ V₂ : Lp ℝ 2 (μDom Ω))) x) = _
+  rw [h9, Pi.sub_apply, h7, h8, h5, h6, h1]
+  have hv2 : (V₂ : R3 → ℝ) x = f₂ x := by
+    rw [h2]; change ((hm₂.toLp (jet4 f₂)) x : EuclideanSpace ℝ (Fin 4)) 0 = _; rw [h4]; simp [jet4]
+  rw [hv2]
+  change inner ℝ (((hm₁.toLp (jet4 f₁)) x : EuclideanSpace ℝ (Fin 4)) 0) _ = _
+  rw [h3]
+  simp [jet4]; ring
+
+/-- **Alessandrini estimate for approximate solutions.** Equal weak DtN maps of two well-posed
+Schrödinger forms: for smooth `f₁, f₂` with residuals `ρ₁, ρ₂`,
+`|∫_Ω (q₁ - q₂) f₁ f₂| ≤ K (C₁ ‖ρ₁‖ ‖f₂‖ + C₂ ‖f₁‖ ‖ρ₂‖ + C₁ C₂ ‖ρ₁‖ ‖ρ₂‖)` with constants
+depending only on the two forms. -/
+theorem alessandrini_estimate_schrod {Ω : Set R3} (hΩ : MeasurableSet Ω)
+    (hb : Bornology.IsBounded Ω) {Q₁ Q₂ : Lp ℝ ∞ (μDom Ω)} {q₁ q₂ : R3 → ℝ}
+    (hQ₁ : Q₁ =ᵐ[μDom Ω] q₁) (hQ₂ : Q₂ =ᵐ[μDom Ω] q₂) (hq₁ : Measurable q₁)
+    (hq₂ : Measurable q₂) {M : ℝ} (hqM₁ : ∀ x ∈ Ω, |q₁ x| ≤ M) (hqM₂ : ∀ x ∈ Ω, |q₂ x| ≤ M)
+    (hB₁ : SchrodWellPosedDom hΩ Q₁) (hB₂ : SchrodWellPosedDom hΩ Q₂)
+    (hEq : HasEqualWeakH1DtNDom hB₁ hB₂) :
+    ∃ K C₁ C₂ : ℝ, 0 ≤ K ∧ 0 ≤ C₁ ∧ 0 ≤ C₂ ∧ ∀ (f₁ f₂ : R3 → ℝ) (hf₁ : ContDiff ℝ 2 f₁)
+      (hf₂ : ContDiff ℝ 2 f₂),
+      |∫ x in Ω, (q₁ x - q₂ x) * f₁ x * f₂ x| ≤
+        K * (C₁ * ‖(memLp_schrodResid hΩ hb hq₁ hqM₁ hf₁).toLp (schrodResid q₁ f₁)‖ *
+              ‖h1ValLpDom Ω (embH1Dom f₂ (hf₂.of_le (by norm_num))
+                (memLp_jet4_of_isBounded hb (hf₂.of_le (by norm_num))))‖ +
+          C₂ * ‖h1ValLpDom Ω (embH1Dom f₁ (hf₁.of_le (by norm_num))
+                (memLp_jet4_of_isBounded hb (hf₁.of_le (by norm_num))))‖ *
+              ‖(memLp_schrodResid hΩ hb hq₂ hqM₂ hf₂).toLp (schrodResid q₂ f₂)‖ +
+          C₁ * C₂ * ‖(memLp_schrodResid hΩ hb hq₁ hqM₁ hf₁).toLp (schrodResid q₁ f₁)‖ *
+              ‖(memLp_schrodResid hΩ hb hq₂ hqM₂ hf₂).toLp (schrodResid q₂ f₂)‖) := by
+  obtain ⟨C₁, hC₁, hcorr₁⟩ := exists_correction_of_wellPosed hB₁
+  obtain ⟨C₂, hC₂, hcorr₂⟩ := exists_correction_of_wellPosed hB₂
+  obtain ⟨Mop, hMop⟩ : ∃ Mop : Lp ℝ 2 (μDom Ω) →L[ℝ] Lp ℝ 2 (μDom Ω),
+      Mop = mulLinfCLM Q₁ - mulLinfCLM Q₂ := ⟨_, rfl⟩
+  refine ⟨‖Mop‖, C₁, C₂, norm_nonneg _, hC₁, hC₂, fun f₁ f₂ hf₁ hf₂ => ?_⟩
+  set F₁ := embH1Dom f₁ (hf₁.of_le (by norm_num)) (memLp_jet4_of_isBounded hb (hf₁.of_le (by norm_num)))
+  set F₂ := embH1Dom f₂ (hf₂.of_le (by norm_num)) (memLp_jet4_of_isBounded hb (hf₂.of_le (by norm_num)))
+  set ρ₁ := (memLp_schrodResid hΩ hb hq₁ hqM₁ hf₁).toLp (schrodResid q₁ f₁)
+  set ρ₂ := (memLp_schrodResid hΩ hb hq₂ hqM₂ hf₂).toLp (schrodResid q₂ f₂)
+  obtain ⟨w₁, hw₁, hsol₁, hn₁⟩ := hcorr₁ F₁ ρ₁
+    (schrodFormDom_embH1Dom_eq_inner hΩ hb Q₁ hQ₁ hq₁ hqM₁ hf₁ _)
+  obtain ⟨w₂, hw₂, hsol₂, hn₂⟩ := hcorr₂ F₂ ρ₂
+    (schrodFormDom_embH1Dom_eq_inner hΩ hb Q₂ hQ₂ hq₂ hqM₂ hf₂ _)
+  have hA := alessandrini_solutions_of_hasEqualWeakH1DtNDom hEq hsol₁ hsol₂
+  have h0 : ⟪h1ValLpDom Ω (F₁ + w₁), Mop (h1ValLpDom Ω (F₂ + w₂))⟫ = 0 := by
+    have h := schrodFormDom_sub_eq Ω Q₁ Q₂ (F₁ + w₁) (F₂ + w₂)
+    rw [hA, sub_self, ← hMop] at h
+    exact h.symm
+  rw [map_add, map_add] at h0
+  obtain ⟨a₁, ha₁⟩ : ∃ a, a = h1ValLpDom Ω F₁ := ⟨_, rfl⟩
+  obtain ⟨a₂, ha₂⟩ : ∃ a, a = h1ValLpDom Ω F₂ := ⟨_, rfl⟩
+  obtain ⟨b₁, hb₁e⟩ : ∃ a, a = h1ValLpDom Ω w₁ := ⟨_, rfl⟩
+  obtain ⟨b₂, hb₂e⟩ : ∃ a, a = h1ValLpDom Ω w₂ := ⟨_, rfl⟩
+  rw [← ha₁, ← ha₂, ← hb₁e, ← hb₂e] at h0
+  have hexp : ⟪a₁, Mop a₂⟫ = -(⟪b₁, Mop a₂⟫ + ⟪a₁, Mop b₂⟫ + ⟪b₁, Mop b₂⟫) := by
+    rw [map_add, inner_add_left, inner_add_right, inner_add_right] at h0
+    linarith
+  have hb₁ : ‖b₁‖ ≤ C₁ * ‖ρ₁‖ := by rw [hb₁e]; exact (norm_h1ValLpDom_le w₁).trans hn₁
+  have hb₂ : ‖b₂‖ ≤ C₂ * ‖ρ₂‖ := by rw [hb₂e]; exact (norm_h1ValLpDom_le w₂).trans hn₂
+  have hK : ∀ X Y : Lp ℝ 2 (μDom Ω), |⟪X, Mop Y⟫| ≤ ‖Mop‖ * (‖X‖ * ‖Y‖) := fun X Y => by
+    rw [← Real.norm_eq_abs]
+    calc ‖⟪X, Mop Y⟫‖ ≤ ‖X‖ * ‖Mop Y‖ := norm_inner_le_norm _ _
+      _ ≤ ‖X‖ * (‖Mop‖ * ‖Y‖) := mul_le_mul_of_nonneg_left (Mop.le_opNorm Y) (norm_nonneg _)
+      _ = ‖Mop‖ * (‖X‖ * ‖Y‖) := by ring
+  have hI := inner_potential_eq_integral Q₁ Q₂ hQ₁ hQ₂ (hf₁.of_le (by norm_num))
+    (memLp_jet4_of_isBounded hb (hf₁.of_le (by norm_num))) (hf₂.of_le (by norm_num))
+    (memLp_jet4_of_isBounded hb (hf₂.of_le (by norm_num)))
+  rw [← hMop] at hI
+  rw [← hI]
+  change |⟪h1ValLpDom Ω F₁, Mop (h1ValLpDom Ω F₂)⟫| ≤ _
+  rw [← ha₁, ← ha₂, hexp, abs_neg]
+  have e1 := hK b₁ a₂
+  have e2 := hK a₁ b₂
+  have e3 := hK b₁ b₂
+  have hKn := norm_nonneg Mop
+  have t1 : ‖b₁‖ * ‖a₂‖ ≤ C₁ * ‖ρ₁‖ * ‖a₂‖ := mul_le_mul_of_nonneg_right hb₁ (norm_nonneg _)
+  have t2 : ‖a₁‖ * ‖b₂‖ ≤ C₂ * ‖a₁‖ * ‖ρ₂‖ := by
+    rw [mul_comm C₂, mul_assoc]; exact mul_le_mul_of_nonneg_left hb₂ (norm_nonneg _)
+  have t3 : ‖b₁‖ * ‖b₂‖ ≤ C₁ * C₂ * ‖ρ₁‖ * ‖ρ₂‖ := by
+    calc ‖b₁‖ * ‖b₂‖ ≤ (C₁ * ‖ρ₁‖) * (C₂ * ‖ρ₂‖) :=
+          mul_le_mul hb₁ hb₂ (norm_nonneg _) (by positivity)
+      _ = _ := by ring
+  calc |⟪b₁, Mop a₂⟫ + ⟪a₁, Mop b₂⟫ + ⟪b₁, Mop b₂⟫|
+      ≤ |⟪b₁, Mop a₂⟫| + |⟪a₁, Mop b₂⟫| + |⟪b₁, Mop b₂⟫| := abs_add_three _ _ _
+    _ ≤ ‖Mop‖ * (‖b₁‖ * ‖a₂‖) + ‖Mop‖ * (‖a₁‖ * ‖b₂‖) + ‖Mop‖ * (‖b₁‖ * ‖b₂‖) := by linarith
+    _ ≤ _ := by
+        rw [← mul_add, ← mul_add]
+        exact mul_le_mul_of_nonneg_left (by linarith) hKn
+
+
 end MathlibExt.Analysis.Scattering.GluedDomainAlessandrini3D
