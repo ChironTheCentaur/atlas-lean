@@ -640,4 +640,125 @@ theorem fourier_mul_eq_integral (φ u v : 𝓢(R3, ℂ)) (hv : ∀ x, v x = φ x
 
 end FourierProduct
 
+/-! ## Section 5: weighted Cauchy–Schwarz and the dyadic kernel bound -/
+
+section Kernel
+
+/-- Weighted Cauchy–Schwarz: if `1 ≤ h w` a.e. then `(∫ a g)² ≤ (∫ a h)(∫ a w g²)`. -/
+theorem sq_lintegral_mul_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    (a g h w : α → ℝ≥0∞) (ha : AEMeasurable a μ) (hg : AEMeasurable g μ) (hh : AEMeasurable h μ)
+    (hw : AEMeasurable w μ) (hhw : ∀ᵐ x ∂μ, 1 ≤ h x * w x) :
+    (∫⁻ x, a x * g x ∂μ) ^ 2 ≤ (∫⁻ x, a x * h x ∂μ) * ∫⁻ x, a x * w x * g x ^ 2 ∂μ := by
+  set F : α → ℝ≥0∞ := fun x ↦ (a x * h x) ^ (1 / 2 : ℝ)
+  set G : α → ℝ≥0∞ := fun x ↦ (a x * w x * g x ^ 2) ^ (1 / 2 : ℝ)
+  have hsq : ∀ y : ℝ≥0∞, (y ^ (1 / 2 : ℝ)) ^ (2 : ℝ) = y := fun y ↦ by
+    rw [← ENNReal.rpow_mul]; norm_num
+  have hpt : ∀ᵐ x ∂μ, a x * g x ≤ F x * G x := by
+    filter_upwards [hhw] with x hx
+    simp only [F, G]
+    rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)]
+    have e : (a x * g x) = ((a x * g x) ^ 2) ^ (1 / 2 : ℝ) := by
+      rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+    rw [e]
+    refine ENNReal.rpow_le_rpow ?_ (by norm_num)
+    calc (a x * g x) ^ 2 = (a x * g x) ^ 2 * 1 := (mul_one _).symm
+      _ ≤ (a x * g x) ^ 2 * (h x * w x) := by gcongr
+      _ = a x * h x * (a x * w x * g x ^ 2) := by ring
+  have hF : AEMeasurable F μ := ((ha.mul hh).pow_const _)
+  have hG : AEMeasurable G μ := (((ha.mul hw).mul (hg.pow_const 2)).pow_const _)
+  have hH := ENNReal.lintegral_mul_le_Lp_mul_Lq μ Real.HolderConjugate.two_two hF hG
+  simp only [F, G, hsq, Pi.mul_apply] at hH
+  calc (∫⁻ x, a x * g x ∂μ) ^ 2 ≤ (∫⁻ x, F x * G x ∂μ) ^ 2 := by
+        exact pow_le_pow_left₀ zero_le (lintegral_mono_ae hpt) 2
+    _ ≤ ((∫⁻ x, a x * h x ∂μ) ^ (1 / 2 : ℝ) *
+          (∫⁻ x, a x * w x * g x ^ 2 ∂μ) ^ (1 / 2 : ℝ)) ^ 2 := by gcongr
+    _ = _ := by
+        rw [mul_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
+          ← ENNReal.rpow_mul]
+        norm_num
+
+/-- Every `ζ` lies in a dyadic ball `‖ζ‖ ≤ 2^j` with `2^j ≤ 2(1 + ‖ζ‖)`. -/
+theorem exists_dyadic (ζ : R3) : ∃ j : ℕ, ‖ζ‖ ≤ 2 ^ j ∧ (2 : ℝ) ^ j ≤ 2 * (1 + ‖ζ‖) := by
+  have hex : ∃ j : ℕ, ‖ζ‖ ≤ 2 ^ j :=
+    (pow_unbounded_of_one_lt ‖ζ‖ (by norm_num : (1 : ℝ) < 2)).imp fun _ h ↦ h.le
+  classical
+  refine ⟨Nat.find hex, Nat.find_spec hex, ?_⟩
+  rcases Nat.eq_zero_or_pos (Nat.find hex) with h0 | hpos
+  · rw [h0]; simp; linarith [norm_nonneg ζ]
+  · obtain ⟨i, hi⟩ : ∃ i, Nat.find hex = i + 1 := ⟨_, (Nat.succ_pred_eq_of_pos hpos).symm⟩
+    have hmin := Nat.find_min hex (show i < Nat.find hex by omega)
+    rw [hi, pow_succ]
+    push Not at hmin
+    linarith
+
+/-- **Dyadic kernel bound.** If `A(ζ) ≤ M (1+‖ζ‖)⁻⁴` and `∫_{B(ξ,2^j)} f ≤ K 8^j` for every `j`,
+then `∫ A(ξ - η) f(η) dη ≤ 32 M K`. -/
+theorem lintegral_kernel_dyadic (A f : R3 → ℝ≥0∞) (hf : Measurable f) {M K : ℝ} (hM : 0 ≤ M)
+    (hK : 0 ≤ K) (hA : ∀ ζ, A ζ ≤ ENNReal.ofReal (M / (1 + ‖ζ‖) ^ 4)) (ξ : R3)
+    (hball : ∀ j : ℕ, ∫⁻ η in Metric.closedBall ξ (2 ^ j), f η ≤ ENNReal.ofReal (K * 8 ^ j)) :
+    ∫⁻ η, A (ξ - η) * f η ≤ ENNReal.ofReal (32 * M * K) := by
+  set c : ℕ → ℝ := fun j ↦ 16 * M * (1 / 16) ^ j
+  have hpt : ∀ ζ, A ζ ≤ ∑' j, ENNReal.ofReal (c j) *
+      (Metric.closedBall (0 : R3) (2 ^ j)).indicator 1 ζ := by
+    intro ζ
+    obtain ⟨j, hj1, hj2⟩ := exists_dyadic ζ
+    refine (hA ζ).trans (le_trans ?_ (le_tsum _ j))
+    rw [indicator_of_mem (by rwa [mem_closedBall_zero_iff]), Pi.one_apply, mul_one]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have h1 : 0 < 1 + ‖ζ‖ := by positivity
+    have h2 : ((2 : ℝ) ^ j / 2) ^ 4 ≤ (1 + ‖ζ‖) ^ 4 :=
+      pow_le_pow_left₀ (by positivity) (by linarith) 4
+    rw [div_le_iff₀ (by positivity)]
+    simp only [c]
+    have e : ((2 : ℝ) ^ j / 2) ^ 4 = 16 ^ j / 16 := by
+      rw [div_pow, ← pow_mul, mul_comm j 4, pow_mul]; norm_num
+    rw [e] at h2
+    have e2 : (1 / 16 : ℝ) ^ j * 16 ^ j = 1 := by rw [← mul_pow]; norm_num
+    have h16 : (0 : ℝ) ≤ (1 / 16) ^ j := by positivity
+    nlinarith [mul_le_mul_of_nonneg_left h2 (mul_nonneg hM h16)]
+  have hmeas : ∀ j, Measurable fun η ↦ ENNReal.ofReal (c j) *
+      (Metric.closedBall (0 : R3) (2 ^ j)).indicator 1 (ξ - η) * f η := by
+    intro j
+    refine (measurable_const.mul ?_).mul hf
+    exact (measurable_one.indicator Metric.isClosed_closedBall.measurableSet).comp
+      (measurable_const.sub measurable_id)
+  have hind : ∀ j η, (Metric.closedBall (0 : R3) (2 ^ j)).indicator 1 (ξ - η) * f η =
+      (Metric.closedBall ξ (2 ^ j)).indicator f η := by
+    intro j η
+    by_cases h : η ∈ Metric.closedBall ξ (2 ^ j)
+    · have h' : ξ - η ∈ Metric.closedBall (0 : R3) (2 ^ j) := by
+        rw [mem_closedBall_zero_iff, norm_sub_rev, ← dist_eq_norm]; exact h
+      rw [indicator_of_mem h', indicator_of_mem h, Pi.one_apply, one_mul]
+    · have h' : ξ - η ∉ Metric.closedBall (0 : R3) (2 ^ j) := by
+        rw [mem_closedBall_zero_iff, norm_sub_rev, ← dist_eq_norm]; exact h
+      rw [indicator_of_notMem h', indicator_of_notMem h, zero_mul]
+  calc ∫⁻ η, A (ξ - η) * f η
+      ≤ ∫⁻ η, ∑' j, ENNReal.ofReal (c j) *
+          (Metric.closedBall (0 : R3) (2 ^ j)).indicator 1 (ξ - η) * f η := by
+        refine lintegral_mono fun η ↦ ?_
+        refine (mul_le_mul_left (hpt _) _).trans (le_of_eq ?_)
+        rw [ENNReal.tsum_mul_right]
+    _ = ∑' j, ∫⁻ η, ENNReal.ofReal (c j) *
+          (Metric.closedBall (0 : R3) (2 ^ j)).indicator 1 (ξ - η) * f η :=
+        lintegral_tsum fun j ↦ (hmeas j).aemeasurable
+    _ = ∑' j, ENNReal.ofReal (c j) * ∫⁻ η in Metric.closedBall ξ (2 ^ j), f η := by
+        congr 1; ext j
+        simp_rw [mul_assoc, hind]
+        rw [lintegral_const_mul _ (hf.indicator Metric.isClosed_closedBall.measurableSet),
+          lintegral_indicator Metric.isClosed_closedBall.measurableSet]
+    _ ≤ ∑' j, ENNReal.ofReal (16 * M * K * (1 / 2) ^ j) := by
+        refine tsum_le_tsum fun j ↦ ?_
+        refine (mul_le_mul_right (hball j) _).trans (le_of_eq ?_)
+        rw [← ENNReal.ofReal_mul (by positivity)]
+        congr 1
+        simp only [c]
+        have : (1 / 16 : ℝ) ^ j * 8 ^ j = (1 / 2) ^ j := by rw [← mul_pow]; norm_num
+        linear_combination (16 * M * K) * this
+    _ = ENNReal.ofReal (32 * M * K) := by
+        rw [← ENNReal.ofReal_tsum_of_nonneg (fun j ↦ by positivity)
+          ((summable_geometric_two).mul_left _), tsum_mul_left, tsum_geometric_two]
+        congr 1; ring
+
+end Kernel
+
 end MathlibExt.Analysis.Scattering.HabermanLocalization3D
