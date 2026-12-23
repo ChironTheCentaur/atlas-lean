@@ -1,0 +1,526 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import MathlibExt.Analysis.Scattering.HabermanCGOSpaces3D
+public import MathlibExt.Analysis.Scattering.HabermanLemma52Sphere3D
+
+/-!
+# The HT13 localization lemma (Haberman's Lemma 6.1) on `ℝ³` (AH93, CGO rung 2)
+
+B. Haberman, *Uniqueness in Calderón's problem for conductivities with unbounded gradient*,
+Forum Math. Sigma **3** (2015) e2, arXiv:1410.2201, Lemma 6.1 (from Haberman–Tataru 2013,
+Lemma 2.2): multiplication by a Schwartz function maps `Ẋ^{1/2}_ζ` to `X^{1/2}_ζ`, uniformly in
+`τ ≥ 1` and in the frame.
+
+## Status
+
+PARTIAL. Done:
+* the ball bound for every centre (the main cost):
+  `∫_{B(c,ρ)} |p₁|⁻¹ ≤ C ρ²` for `0 < ρ ≤ 1` and EVERY centre `c` and frame
+  (`lintegral_closedBall_habSym_one_inv_le_any`).
+
+Not yet done: see the file's later sections as they land.
+-/
+
+set_option autoImplicit false
+
+@[expose] public noncomputable section
+
+namespace MathlibExt.Analysis.Scattering.HabermanLocalization3D
+
+open MeasureTheory Real Set
+open scoped ENNReal
+
+open MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
+
+local notation "R3" => EuclideanSpace ℝ (Fin 3)
+
+/-! ## Section 1: boxes with any centre, in coordinates -/
+
+section Boxes
+
+/-- The cube of half-side `ρ` centred at `a`. -/
+def cube (a : Fin 3 → ℝ) (ρ : ℝ) : Set (Fin 3 → ℝ) :=
+  Set.pi univ fun i ↦ Icc (a i - ρ) (a i + ρ)
+
+theorem measurableSet_cube (a : Fin 3 → ℝ) (ρ : ℝ) : MeasurableSet (cube a ρ) :=
+  MeasurableSet.univ_pi fun _ ↦ measurableSet_Icc
+
+/-- Translating a cube to the origin. -/
+theorem lintegral_cube_eq (a : Fin 3 → ℝ) (ρ : ℝ) (f : (Fin 3 → ℝ) → ℝ≥0∞) :
+    ∫⁻ y in cube a ρ, f y = ∫⁻ y in Set.pi univ (fun _ ↦ Icc (-ρ) ρ), f (y + a) := by
+  have hpre : (fun y ↦ y + a) ⁻¹' cube a ρ = Set.pi univ (fun _ ↦ Icc (-ρ) ρ) := by
+    ext y
+    simp only [cube, mem_preimage, mem_pi, mem_univ, forall_const, mem_Icc, Pi.add_apply]
+    constructor
+    · intro h i; exact ⟨by linarith [(h i).1], by linarith [(h i).2]⟩
+    · intro h i; exact ⟨by linarith [(h i).1], by linarith [(h i).2]⟩
+  rw [← hpre]
+  exact ((measurePreserving_add_right (volume : Measure (Fin 3 → ℝ)) a).setLIntegral_comp_preimage_emb
+    (MeasurableEquiv.addRight a).measurableEmbedding f (cube a ρ)).symm
+
+theorem volume_cube (a : Fin 3 → ℝ) {ρ : ℝ} (hρ : 0 ≤ ρ) :
+    volume (cube a ρ) = ENNReal.ofReal (8 * ρ ^ 3) := by
+  have : cube a ρ = Icc (fun i ↦ a i - ρ) (fun i ↦ a i + ρ) := by
+    rw [cube, ← Set.pi_univ_Icc]
+  rw [this, Real.volume_Icc_pi, Fin.prod_univ_three]
+  rw [← ENNReal.ofReal_mul (by linarith), ← ENNReal.ofReal_mul (by nlinarith)]
+  congr 1; ring
+
+/-- `(t/4)^{-1/2} = 2 t^{-1/2}`. -/
+theorem ofReal_div_four_rpow (t : ℝ) (ht : 0 ≤ t) :
+    ENNReal.ofReal (t / 4) ^ (-(1 / 2 : ℝ)) = 2 * ENNReal.ofReal t ^ (-(1 / 2 : ℝ)) := by
+  rw [div_eq_mul_inv, ENNReal.ofReal_mul ht,
+    ENNReal.mul_rpow_of_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top, mul_comm]
+  congr 1
+  rw [ENNReal.ofReal_rpow_of_pos (by norm_num)]
+  have : ((4 : ℝ)⁻¹) ^ (-(1 / 2 : ℝ)) = 2 := by
+    rw [Real.rpow_neg (by norm_num), Real.inv_rpow (by norm_num), inv_inv,
+      ← Real.sqrt_eq_rpow, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  rw [this, ENNReal.ofReal_ofNat]
+
+/-- The one-dimensional integral `∫_{[-ρ,ρ]} |s - c|^{-1/2} ≤ 4√3 √ρ`, as an `ofReal`. -/
+theorem lintegral_Icc_abs_sub_rpow_half {ρ : ℝ} (hρ : 0 < ρ) (c : ℝ) :
+    ∫⁻ s in Icc (-ρ) ρ, ENNReal.ofReal |s - c| ^ (-(1 / 2 : ℝ)) ≤
+      ENNReal.ofReal (4 * √3 * √ρ) := by
+  refine (lintegral_Icc_abs_sub_rpow_neg (by norm_num) (by norm_num) hρ c).trans (le_of_eq ?_)
+  have e2 : (3 * ρ) ^ (1 - 1 / 2 : ℝ) = √3 * √ρ := by
+    rw [← Real.sqrt_mul (by norm_num), Real.sqrt_eq_rpow]; norm_num
+  rw [e2, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by norm_num)]
+  congr 1; ring
+
+/-- The general product estimate on a cube with any centre. -/
+theorem cube_lintegral_le {ρ : ℝ} (hρ : 0 < ρ) (a : Fin 3 → ℝ) (f : (Fin 3 → ℝ) → ℝ≥0∞)
+    (ψ : ℝ → ℝ → ℝ → ℝ≥0∞) {K : ℝ}
+    (hf : ∀ y ∈ cube a ρ, f y ≤ ENNReal.ofReal |y 0| ^ (-(1 / 2 : ℝ)) * ψ (y 0) (y 1) (y 2))
+    (hψm : ∀ x z, Measurable (ψ x z))
+    (hψ : ∀ x z, ∫⁻ s in Icc (-ρ) ρ, ψ x z (s + a 2) ≤ ENNReal.ofReal (K * √ρ)) :
+    ∫⁻ y in cube a ρ, f y ≤ ENNReal.ofReal (8 * √3 * K * ρ ^ 2) := by
+  rw [lintegral_cube_eq]
+  have hb := box_lintegral_le (R := ρ) (fun y ↦ f (y + a))
+    (fun x ↦ ENNReal.ofReal |x - -a 0| ^ (-(1 / 2 : ℝ)))
+    (fun x z s ↦ ψ (x + a 0) (z + a 1) (s + a 2))
+    (A := ENNReal.ofReal (4 * √3 * √ρ)) (B := ENNReal.ofReal (K * √ρ)) ?_ (by fun_prop)
+    (lintegral_Icc_abs_sub_rpow_half hρ _)
+    (fun x z ↦ (hψm _ _).comp (measurable_add_const _)) (fun x _ z _ ↦ hψ _ _)
+  · refine hb.trans (le_of_eq ?_)
+    have hs := Real.sq_sqrt hρ.le
+    rw [← ENNReal.ofReal_mul (by linarith), ← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    rw [show ρ - -ρ = 2 * ρ by ring]
+    linear_combination (8 * √3 * K * ρ) * hs
+  · intro y hy
+    have hya : y + a ∈ cube a ρ := by
+      intro i _
+      have := hy i (mem_univ _)
+      simp only [Pi.add_apply, mem_Icc] at this ⊢
+      constructor <;> linarith [this.1, this.2]
+    have := hf _ hya
+    simpa only [Pi.add_apply, sub_neg_eq_add] using this
+
+end Boxes
+
+/-! ## Section 2: the small-cube bound for `|p₁|⁻¹`, any centre -/
+
+section SmallCube
+
+/-- The `τ = 1` symbol in the coordinates of a basis with `b 0 = e₁`, `b 1 = e₂`. -/
+noncomputable def symStdB (y : Fin 3 → ℝ) : ℂ :=
+  ((-(y 0 ^ 2 + y 1 ^ 2 + y 2 ^ 2) + 2 * y 1 : ℝ) : ℂ) + ((2 * y 0 : ℝ) : ℂ) * Complex.I
+
+theorem norm_sq_symStd (y : Fin 3 → ℝ) :
+    ‖symStd y‖ ^ 2 = (-(y 0 ^ 2 + y 1 ^ 2 + y 2 ^ 2) + 2 * y 2) ^ 2 + (2 * y 0) ^ 2 := by
+  rw [symStd, Complex.sq_norm, Complex.normSq_add_mul_I]
+
+theorem norm_sq_symStdB (y : Fin 3 → ℝ) :
+    ‖symStdB y‖ ^ 2 = (-(y 0 ^ 2 + y 1 ^ 2 + y 2 ^ 2) + 2 * y 1) ^ 2 + (2 * y 0) ^ 2 := by
+  rw [symStdB, Complex.sq_norm, Complex.normSq_add_mul_I]
+
+theorem le_norm_of_sq {n w : ℝ} (h : w ^ 2 ≤ n ^ 2) (hn : 0 ≤ n) : |w| ≤ n :=
+  abs_le_of_sq_le_sq' h hn |> fun h' ↦ abs_le.mpr h'
+
+theorem abs_y0_le_symStd (y : Fin 3 → ℝ) : |y 0| ≤ ‖symStd y‖ :=
+  le_norm_of_sq (by rw [norm_sq_symStd]; nlinarith [sq_nonneg (-(y 0 ^ 2 + y 1 ^ 2 + y 2 ^ 2) +
+    2 * y 2)]) (norm_nonneg _)
+
+theorem abs_y0_le_symStdB (y : Fin 3 → ℝ) : |y 0| ≤ ‖symStdB y‖ :=
+  le_norm_of_sq (by rw [norm_sq_symStdB]; nlinarith [sq_nonneg (-(y 0 ^ 2 + y 1 ^ 2 + y 2 ^ 2) +
+    2 * y 1)]) (norm_nonneg _)
+
+/-- Far from the plane `y 0 = 0`: `∫_{cube} ≤ 8 ρ²`. -/
+theorem lintegral_cube_far {ρ : ℝ} (hρ : 0 < ρ) (a : Fin 3 → ℝ) (g : (Fin 3 → ℝ) → ℂ)
+    (hg : ∀ y, |y 0| ≤ ‖g y‖) (ha : 2 * ρ ≤ |a 0|) :
+    ∫⁻ y in cube a ρ, (ENNReal.ofReal ‖g y‖)⁻¹ ≤ ENNReal.ofReal (8 * ρ ^ 2) := by
+  have hpt : ∀ y ∈ cube a ρ, (ENNReal.ofReal ‖g y‖)⁻¹ ≤ (ENNReal.ofReal ρ)⁻¹ := by
+    intro y hy
+    refine ENNReal.inv_le_inv.mpr (ENNReal.ofReal_le_ofReal ((?_ : ρ ≤ |y 0|).trans (hg y)))
+    have h := hy 0 (mem_univ _)
+    rcases le_or_gt 0 (a 0) with h0 | h0
+    · rw [abs_of_nonneg h0] at ha; rw [abs_of_pos (by linarith [h.1])]; linarith [h.1]
+    · rw [abs_of_neg h0] at ha; rw [abs_of_neg (by linarith [h.2])]; linarith [h.2]
+  refine (setLIntegral_mono measurable_const hpt).trans ?_
+  rw [setLIntegral_const, volume_cube a hρ.le, ← ENNReal.ofReal_inv_of_pos hρ,
+    ← ENNReal.ofReal_mul (by positivity)]
+  refine ENNReal.ofReal_le_ofReal (le_of_eq ?_)
+  field_simp
+
+/-- Case A (the circle crosses the cube transversally to `y 2`). -/
+theorem lintegral_cube_symStd_A {ρ : ℝ} (hρ : 0 < ρ) (hρ20 : ρ ≤ 1 / 20) (a : Fin 3 → ℝ)
+    (ha0 : |a 0| < 2 * ρ) (ha1 : |a 1| ≤ 3 / 4) :
+    ∫⁻ y in cube a ρ, (ENNReal.ofReal ‖symStd y‖)⁻¹ ≤
+      ENNReal.ofReal (8 * √3 * (16 * √3) * ρ ^ 2) := by
+  set c1 : ℝ → ℝ → ℝ := fun x z ↦ 1 - √(1 - x ^ 2 - z ^ 2)
+  set c2 : ℝ → ℝ → ℝ := fun x z ↦ 1 + √(1 - x ^ 2 - z ^ 2)
+  refine cube_lintegral_le hρ a _
+    (fun x z s ↦ 2 * (ENNReal.ofReal |s - c1 x z| ^ (-(1 / 2 : ℝ)) +
+      ENNReal.ofReal |s - c2 x z| ^ (-(1 / 2 : ℝ)))) ?_ (fun x z ↦ by fun_prop) ?_
+  · intro y hy
+    have h0 := hy 0 (mem_univ _)
+    have h1 := hy 1 (mem_univ _)
+    have hy0 : |y 0| ≤ 3 / 20 := by
+      rw [abs_le]; have := abs_lt.mp ha0; constructor <;> linarith [h0.1, h0.2]
+    have hy1 : |y 1| ≤ 4 / 5 := by
+      rw [abs_le]; have := abs_le.mp ha1; constructor <;> linarith [h1.1, h1.2]
+    set D := 1 - y 0 ^ 2 - y 1 ^ 2
+    have hD : 1 / 4 ≤ D := by
+      have a0 := sq_le_sq' (abs_le.mp hy0).1 (abs_le.mp hy0).2
+      have a1 := sq_le_sq' (abs_le.mp hy1).1 (abs_le.mp hy1).2
+      simp only [D]; nlinarith
+    have hsD : 1 / 2 ≤ √D := Real.le_sqrt_of_sq_le (by linarith)
+    have hsq := Real.sq_sqrt (show 0 ≤ D by linarith)
+    set m := min |y 2 - c1 (y 0) (y 1)| |y 2 - c2 (y 0) (y 1)|
+    have hm0 : 0 ≤ m := le_min (abs_nonneg _) (abs_nonneg _)
+    have hmw : m / 4 ≤ ‖symStd y‖ := by
+      have hw := (norm_symStd_ge y).1
+      refine le_trans ?_ hw
+      have hfac : (y 2 - 1) ^ 2 - D = (y 2 - (1 - √D)) * (y 2 - (1 + √D)) := by nlinarith
+      rw [hfac, abs_mul]
+      have hmax : 1 / 2 ≤ max |y 2 - (1 - √D)| |y 2 - (1 + √D)| := by
+        by_contra hc
+        push Not at hc
+        have e1 := (abs_lt.mp (lt_of_le_of_lt (le_max_left _ _) hc))
+        have e2 := (abs_lt.mp (lt_of_le_of_lt (le_max_right _ _) hc))
+        linarith [e1.1, e2.2]
+      rcases le_total |y 2 - (1 - √D)| |y 2 - (1 + √D)| with hle | hle
+      · have hmin : m = |y 2 - (1 - √D)| := min_eq_left hle
+        rw [max_eq_right hle] at hmax
+        rw [hmin]; nlinarith [abs_nonneg (y 2 - (1 - √D))]
+      · have hmin : m = |y 2 - (1 + √D)| := min_eq_right hle
+        rw [max_eq_left hle] at hmax
+        rw [hmin]; nlinarith [abs_nonneg (y 2 - (1 + √D))]
+    have hk := ofReal_inv_le_rpow_mul_rpow (abs_nonneg (y 0)) (abs_y0_le_symStd y) hmw
+      (α := 1 / 2) (by norm_num) (by norm_num)
+    refine hk.trans ?_
+    norm_num only at hk ⊢
+    gcongr
+    rw [ofReal_div_four_rpow m hm0]
+    gcongr
+    rcases min_choice |y 2 - c1 (y 0) (y 1)| |y 2 - c2 (y 0) (y 1)| with h | h <;>
+      simp only [m, h]
+    · exact le_self_add
+    · exact le_add_self
+  · intro x z
+    rw [lintegral_const_mul _ (by fun_prop), lintegral_add_left (by fun_prop)]
+    calc 2 * ((∫⁻ s in Icc (-ρ) ρ, ENNReal.ofReal |s + a 2 - c1 x z| ^ (-(1 / 2 : ℝ))) +
+          ∫⁻ s in Icc (-ρ) ρ, ENNReal.ofReal |s + a 2 - c2 x z| ^ (-(1 / 2 : ℝ)))
+        ≤ 2 * (ENNReal.ofReal (4 * √3 * √ρ) + ENNReal.ofReal (4 * √3 * √ρ)) := by
+          gcongr
+          · simpa only [show ∀ s, s + a 2 - c1 x z = s - (c1 x z - a 2) by intro s; ring] using
+              lintegral_Icc_abs_sub_rpow_half hρ (c1 x z - a 2)
+          · simpa only [show ∀ s, s + a 2 - c2 x z = s - (c2 x z - a 2) by intro s; ring] using
+              lintegral_Icc_abs_sub_rpow_half hρ (c2 x z - a 2)
+      _ = ENNReal.ofReal (16 * √3 * √ρ) := by
+          rw [← ENNReal.ofReal_add (by positivity) (by positivity), ← ENNReal.ofReal_ofNat 2,
+            ← ENNReal.ofReal_mul (by norm_num)]
+          congr 1; ring
+
+theorem abs_re_le_symStdB (y : Fin 3 → ℝ) :
+    |y 2 ^ 2 - (1 - y 0 ^ 2 - (y 1 - 1) ^ 2)| ≤ ‖symStdB y‖ :=
+  le_norm_of_sq (by rw [norm_sq_symStdB]; nlinarith [sq_nonneg (2 * y 0)]) (norm_nonneg _)
+
+/-- The root on the same side as `t`: if `7/10 ≤ |t|` and `t` has the sign of `σ`, then
+`|t - σ√D|/4 ≤ |t² - D|`. -/
+theorem abs_sub_signed_sqrt_le {t D : ℝ} (σ : ℝ) (hσ : σ = 1 ∨ σ = -1) (ht : 7 / 10 ≤ σ * t) :
+    |t - σ * √D| / 4 ≤ |t ^ 2 - D| := by
+  have hσ2 : σ ^ 2 = 1 := by rcases hσ with rfl | rfl <;> norm_num
+  have hs0 := Real.sqrt_nonneg D
+  -- reduce to `σ = 1` by `t ↦ σ t`
+  set u := σ * t with hu
+  have htu : t = σ * u := by rw [hu, ← mul_assoc, ← sq, hσ2, one_mul]
+  have e1 : |t - σ * √D| = |u - √D| := by
+    rw [htu, ← mul_sub, abs_mul]; rcases hσ with rfl | rfl <;> simp
+  have e2 : t ^ 2 - D = u ^ 2 - D := by rw [htu, mul_pow, hσ2, one_mul]
+  rw [e1, e2]
+  rcases le_or_gt 0 D with hD | hD
+  · have hsq := Real.sq_sqrt hD
+    have hfac : u ^ 2 - D = (u - √D) * (u + √D) := by nlinarith
+    rw [hfac, abs_mul, abs_of_pos (by linarith : 0 < u + √D)]
+    nlinarith [abs_nonneg (u - √D)]
+  · rw [Real.sqrt_eq_zero'.mpr hD.le, sub_zero, abs_of_pos (by linarith),
+      abs_of_pos (by nlinarith)]
+    nlinarith
+
+/-- Case B (`y 2` near `±1`: integrate along `y 2`, where the circle is transversal). -/
+theorem lintegral_cube_symStdB_B {ρ : ℝ} (hρ : 0 < ρ) (hρ20 : ρ ≤ 1 / 20) (a : Fin 3 → ℝ)
+    (ha2 : 3 / 4 < |a 2|) :
+    ∫⁻ y in cube a ρ, (ENNReal.ofReal ‖symStdB y‖)⁻¹ ≤
+      ENNReal.ofReal (8 * √3 * (8 * √3) * ρ ^ 2) := by
+  set σ : ℝ := if 0 ≤ a 2 then 1 else -1
+  have hσ : σ = 1 ∨ σ = -1 := by simp only [σ]; split_ifs <;> simp
+  have hσa : 3 / 4 < σ * a 2 := by
+    simp only [σ]; split_ifs with h
+    · rw [abs_of_nonneg h] at ha2; linarith
+    · rw [abs_of_neg (not_le.mp h)] at ha2; linarith
+  set c : ℝ → ℝ → ℝ := fun x z ↦ σ * √(1 - x ^ 2 - (z - 1) ^ 2)
+  refine cube_lintegral_le hρ a _
+    (fun x z s ↦ 2 * ENNReal.ofReal |s - c x z| ^ (-(1 / 2 : ℝ))) ?_ (fun x z ↦ by fun_prop) ?_
+  · intro y hy
+    have h2 := hy 2 (mem_univ _)
+    have hy2 : 7 / 10 ≤ σ * y 2 := by
+      rcases hσ with h | h <;> rw [h] at hσa ⊢ <;> linarith [h2.1, h2.2]
+    have hmw : |y 2 - c (y 0) (y 1)| / 4 ≤ ‖symStdB y‖ :=
+      (abs_sub_signed_sqrt_le σ hσ hy2).trans (abs_re_le_symStdB y)
+    have hk := ofReal_inv_le_rpow_mul_rpow (abs_nonneg (y 0)) (abs_y0_le_symStdB y) hmw
+      (α := 1 / 2) (by norm_num) (by norm_num)
+    refine hk.trans ?_
+    norm_num only at hk ⊢
+    gcongr
+    rw [ofReal_div_four_rpow _ (abs_nonneg _)]
+  · intro x z
+    rw [lintegral_const_mul _ (by fun_prop)]
+    calc 2 * ∫⁻ s in Icc (-ρ) ρ, ENNReal.ofReal |s + a 2 - c x z| ^ (-(1 / 2 : ℝ))
+        ≤ 2 * ENNReal.ofReal (4 * √3 * √ρ) := by
+          gcongr
+          simpa only [show ∀ s, s + a 2 - c x z = s - (c x z - a 2) by intro s; ring] using
+            lintegral_Icc_abs_sub_rpow_half hρ (c x z - a 2)
+      _ = ENNReal.ofReal (8 * √3 * √ρ) := by
+          rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by norm_num)]
+          congr 1; ring
+
+end SmallCube
+
+/-! ## Section 3: the ball bound on `ℝ³`, any centre, any frame -/
+
+section Ball
+
+theorem closedBall_subset_cube (b : OrthonormalBasis (Fin 3) ℝ R3) (c : R3) (ρ : ℝ) :
+    Metric.closedBall c ρ ⊆ coordEquiv b ⁻¹' cube (coordEquiv b c) ρ := by
+  intro k hk i _
+  have h := abs_coord_le b (k - c) i
+  rw [coordEquiv_apply, inner_sub_right, ← coordEquiv_apply, ← coordEquiv_apply] at h
+  have h' := abs_le.mp (h.trans (mem_closedBall_iff_norm.mp hk))
+  exact ⟨by linarith [h'.1], by linarith [h'.2]⟩
+
+/-- Transfer a ball integral of `|p₁|⁻¹` to a cube in the coordinates of `b`. -/
+theorem lintegral_closedBall_le_cube (F : HabFrame) (b : OrthonormalBasis (Fin 3) ℝ R3)
+    (g : (Fin 3 → ℝ) → ℂ) (hg : ∀ k, habSym 1 F k = g (coordEquiv b k)) (c : R3) (ρ : ℝ) :
+    ∫⁻ k in Metric.closedBall c ρ, (‖habSym 1 F k‖ₑ)⁻¹ ≤
+      ∫⁻ y in cube (coordEquiv b c) ρ, (ENNReal.ofReal ‖g y‖)⁻¹ := by
+  calc ∫⁻ k in Metric.closedBall c ρ, (‖habSym 1 F k‖ₑ)⁻¹
+      ≤ ∫⁻ k in coordEquiv b ⁻¹' cube (coordEquiv b c) ρ,
+          (ENNReal.ofReal ‖g (coordEquiv b k)‖)⁻¹ := by
+        refine (lintegral_mono_set (closedBall_subset_cube b c ρ)).trans (le_of_eq ?_)
+        refine setLIntegral_congr_fun (measurableSet_preimage (coordEquiv b).measurable
+          (measurableSet_cube _ _)) fun k _ ↦ ?_
+        rw [hg, ofReal_norm]
+    _ = _ := (measurePreserving_coordEquiv b).setLIntegral_comp_preimage_emb
+          (coordEquiv b).measurableEmbedding (fun y ↦ (ENNReal.ofReal ‖g y‖)⁻¹) _
+
+theorem habSym_one_eq_symStdB (F : HabFrame) (b : OrthonormalBasis (Fin 3) ℝ R3)
+    (h0 : b 0 = F.e1) (h1 : b 1 = F.e2) (k : R3) :
+    habSym 1 F k = symStdB (coordEquiv b k) := by
+  rw [habSym, symStdB, ← norm_sq_eq_coord, coordEquiv_apply, coordEquiv_apply, h0, h1]
+  push_cast; ring
+
+/-- **Ball bound, small radius.** For `0 < ρ ≤ 1/20`, every centre `c` and frame,
+`∫_{B(c,ρ)} |p₁|⁻¹ ≤ 384 ρ²`. -/
+theorem lintegral_closedBall_habSym_one_inv_le_small (F : HabFrame) (c : R3) {ρ : ℝ}
+    (hρ : 0 < ρ) (hρ20 : ρ ≤ 1 / 20) :
+    ∫⁻ k in Metric.closedBall c ρ, (‖habSym 1 F k‖ₑ)⁻¹ ≤ ENNReal.ofReal (384 * ρ ^ 2) := by
+  obtain ⟨b, h0, h2⟩ := F.exists_basis
+  have h3 : (8 : ℝ) * √3 * (16 * √3) = 384 := by
+    have := Real.mul_self_sqrt (show (0 : ℝ) ≤ 3 by norm_num); nlinarith
+  have h3' : (8 : ℝ) * √3 * (8 * √3) = 192 := by
+    have := Real.mul_self_sqrt (show (0 : ℝ) ≤ 3 by norm_num); nlinarith
+  set a := coordEquiv b c
+  rcases le_or_gt (2 * ρ) |a 0| with hfar | hnear
+  · refine (lintegral_closedBall_le_cube F b symStd (habSym_one_eq_symStd F b h0 h2) c ρ).trans
+      ((lintegral_cube_far hρ a symStd abs_y0_le_symStd hfar).trans
+        (ENNReal.ofReal_le_ofReal (by nlinarith)))
+  rcases le_or_gt |a 1| (3 / 4) with hA | hB
+  · refine (lintegral_closedBall_le_cube F b symStd (habSym_one_eq_symStd F b h0 h2) c ρ).trans
+      ((lintegral_cube_symStd_A hρ hρ20 a hnear hA).trans (le_of_eq (by rw [h3])))
+  · set b' := b.reindex (Equiv.swap (1 : Fin 3) 2)
+    have hb' : ∀ i, b' i = b (Equiv.swap (1 : Fin 3) 2 i) := fun i ↦ by
+      simp [b', OrthonormalBasis.reindex_apply]
+    have h0' : b' 0 = F.e1 := by
+      rw [hb', Equiv.swap_apply_of_ne_of_ne (by decide) (by decide)]; exact h0
+    have h1' : b' 1 = F.e2 := by rw [hb', Equiv.swap_apply_left]; exact h2
+    have ha2 : coordEquiv b' c 2 = a 1 := by
+      simp only [a, coordEquiv_apply, hb']; simp
+    refine (lintegral_closedBall_le_cube F b' symStdB (habSym_one_eq_symStdB F b' h0' h1') c
+      ρ).trans ((lintegral_cube_symStdB_B hρ hρ20 _ (by rw [ha2]; exact hB)).trans
+        (ENNReal.ofReal_le_ofReal (by rw [h3']; nlinarith)))
+
+/-- **Ball bound, every centre.** For `0 < ρ ≤ 1`, every centre `c` and frame,
+`∫_{B(c,ρ)} |p₁|⁻¹ ≤ 3·10⁸ ρ²`. -/
+theorem lintegral_closedBall_habSym_one_inv_le_any (F : HabFrame) (c : R3) {ρ : ℝ}
+    (hρ : 0 < ρ) (hρ1 : ρ ≤ 1) :
+    ∫⁻ k in Metric.closedBall c ρ, (‖habSym 1 F k‖ₑ)⁻¹ ≤
+      ENNReal.ofReal (300000000 * ρ ^ 2) := by
+  rcases le_or_gt ρ (1 / 20) with hs | hl
+  · exact (lintegral_closedBall_habSym_one_inv_le_small F c hρ hs).trans
+      (ENNReal.ofReal_le_ofReal (by nlinarith))
+  rcases lt_or_ge ‖c‖ 4 with hc | hc
+  · have hsub : Metric.closedBall c ρ ⊆ Metric.closedBall (0 : R3) 5 := by
+      intro k hk
+      rw [mem_closedBall_zero_iff]
+      have := norm_le_norm_add_norm_sub' k c
+      have := mem_closedBall_iff_norm.mp hk
+      linarith
+    refine (lintegral_mono_set hsub).trans ((lintegral_closedBall_habSym_one_inv_le F
+      (by norm_num) (by norm_num)).trans (ENNReal.ofReal_le_ofReal ?_))
+    nlinarith
+  · have hpt : ∀ k ∈ Metric.closedBall c ρ, (‖habSym 1 F k‖ₑ)⁻¹ ≤ (ENNReal.ofReal 3)⁻¹ := by
+      intro k hk
+      have hk3 : 3 ≤ ‖k‖ := by
+        have := norm_le_norm_add_norm_sub' c k
+        have := mem_closedBall_iff_norm.mp hk
+        rw [norm_sub_rev] at this; linarith
+      have hre := abs_re_le_norm_habSym 1 F k
+      have hi : inner ℝ F.e2 k ≤ ‖k‖ := by
+        have := real_inner_le_norm F.e2 k
+        rwa [F.norm_e2, one_mul] at this
+      have h3 : 3 ≤ ‖habSym 1 F k‖ := by
+        have := neg_abs_le (-‖k‖ ^ 2 + 2 * 1 * inner ℝ F.e2 k)
+        nlinarith
+      rw [← ofReal_norm]
+      exact ENNReal.inv_le_inv.mpr (ENNReal.ofReal_le_ofReal h3)
+    refine (setLIntegral_mono measurable_const hpt).trans ?_
+    rw [setLIntegral_const, EuclideanSpace.volume_closedBall_fin_three,
+      ← ENNReal.ofReal_inv_of_pos (by norm_num), ← ENNReal.ofReal_pow hρ.le,
+      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have hπ := Real.pi_le_four
+    have : ρ ^ 3 ≤ ρ ^ 2 := by nlinarith
+    nlinarith [Real.pi_pos]
+
+/-- Large radius, `τ = 1`: `∫_{B(c,ρ)} |p₁|⁻¹ ≤ 442370 ρ³` for `ρ ≥ 1`. -/
+theorem lintegral_closedBall_habSym_one_inv_le_large (F : HabFrame) (c : R3) {ρ : ℝ}
+    (hρ : 1 ≤ ρ) :
+    ∫⁻ k in Metric.closedBall c ρ, (‖habSym 1 F k‖ₑ)⁻¹ ≤ ENNReal.ofReal (442370 * ρ ^ 3) := by
+  set B := Metric.closedBall c ρ
+  set B4 := Metric.closedBall (0 : R3) 4
+  have hsplit : ∫⁻ k in B, (‖habSym 1 F k‖ₑ)⁻¹ ≤
+      (∫⁻ k in B4, (‖habSym 1 F k‖ₑ)⁻¹) + ∫⁻ k in B \ B4, (‖habSym 1 F k‖ₑ)⁻¹ := by
+    calc ∫⁻ k in B, (‖habSym 1 F k‖ₑ)⁻¹ ≤ ∫⁻ k in B4 ∪ B \ B4, (‖habSym 1 F k‖ₑ)⁻¹ :=
+          lintegral_mono_set (by intro k hk; by_cases h : k ∈ B4 <;> simp [h, hk])
+      _ ≤ _ := lintegral_union_le _ _ _
+  have h1 := lintegral_closedBall_habSym_one_inv_le F (ρ := 4) (by norm_num) (by norm_num)
+  have hpt : ∀ k ∈ B \ B4, (‖habSym 1 F k‖ₑ)⁻¹ ≤ (ENNReal.ofReal 8)⁻¹ := by
+    intro k hk
+    have hk4 : 4 ≤ ‖k‖ := by
+      have := hk.2; rw [Metric.mem_closedBall, dist_zero_right, not_le] at this; linarith
+    have := half_norm_sq_le_norm_habSym (τ := 1) (by norm_num) F (k := k) (by linarith)
+    rw [← ofReal_norm]
+    exact ENNReal.inv_le_inv.mpr (ENNReal.ofReal_le_ofReal (by nlinarith))
+  have h2 : ∫⁻ k in B \ B4, (‖habSym 1 F k‖ₑ)⁻¹ ≤ ENNReal.ofReal (2 * ρ ^ 3) := by
+    refine (setLIntegral_mono measurable_const hpt).trans ?_
+    rw [setLIntegral_const]
+    refine (mul_le_mul_right (measure_mono sdiff_subset) _).trans ?_
+    rw [EuclideanSpace.volume_closedBall_fin_three, ← ENNReal.ofReal_inv_of_pos (by norm_num),
+      ← ENNReal.ofReal_pow (by linarith), ← ENNReal.ofReal_mul (by positivity),
+      ← ENNReal.ofReal_mul (by positivity)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have hπ := Real.pi_le_four
+    nlinarith [Real.pi_pos, pow_pos (show (0 : ℝ) < ρ by linarith) 3]
+  refine hsplit.trans ((add_le_add h1 h2).trans ?_)
+  rw [← ENNReal.ofReal_add (by norm_num) (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have : 1 ≤ ρ ^ 3 := one_le_pow₀ hρ
+  nlinarith
+
+/-- Scaling `k = τ k'`: `∫_{B(c,R)} |p_τ|⁻¹ = τ ∫_{B(c/τ, R/τ)} |p₁|⁻¹`. -/
+theorem lintegral_closedBall_habSym_inv_eq_scale {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (c : R3)
+    (R : ℝ) :
+    ∫⁻ k in Metric.closedBall c R, (‖habSym τ F k‖ₑ)⁻¹ =
+      ENNReal.ofReal τ * ∫⁻ k in Metric.closedBall (τ⁻¹ • c) (R / τ), (‖habSym 1 F k‖ₑ)⁻¹ := by
+  set G : R3 → ℝ≥0∞ := (Metric.closedBall c R).indicator fun k ↦ (‖habSym τ F k‖ₑ)⁻¹
+  have hGm : Measurable G := by
+    refine Measurable.indicator ?_ Metric.isClosed_closedBall.measurableSet
+    have : Continuous fun k : R3 ↦ habSym τ F k := by unfold habSym; fun_prop
+    exact this.measurable.eNorm.inv
+  have hmap := Measure.map_addHaar_smul (volume : Measure R3) (r := τ) hτ.ne'
+  have hsm : Measurable fun k : R3 ↦ τ • k := measurable_const_smul τ
+  have hcomp : ∫⁻ k, G (τ • k) = ENNReal.ofReal |(τ ^ 3)⁻¹| * ∫⁻ k, G k := by
+    rw [← lintegral_map hGm hsm, hmap, finrank_euclideanSpace_fin, lintegral_smul_measure]
+    simp only [abs_inv, smul_eq_mul]
+  have hpt : ∀ k, G (τ • k) = (ENNReal.ofReal (τ ^ 2))⁻¹ *
+      (Metric.closedBall (τ⁻¹ • c) (R / τ)).indicator (fun k ↦ (‖habSym 1 F k‖ₑ)⁻¹) k := by
+    intro k
+    have hmem : τ • k ∈ Metric.closedBall c R ↔ k ∈ Metric.closedBall (τ⁻¹ • c) (R / τ) := by
+      rw [Metric.mem_closedBall, Metric.mem_closedBall, dist_eq_norm, dist_eq_norm,
+        le_div_iff₀ hτ]
+      have : τ • k - c = τ • (k - τ⁻¹ • c) := by
+        rw [smul_sub, smul_smul, mul_inv_cancel₀ hτ.ne', one_smul]
+      rw [this, norm_smul, Real.norm_eq_abs, abs_of_pos hτ, mul_comm]
+    by_cases h : k ∈ Metric.closedBall (τ⁻¹ • c) (R / τ)
+    · rw [indicator_of_mem h, show G (τ • k) = (‖habSym τ F (τ • k)‖ₑ)⁻¹ from
+        indicator_of_mem (hmem.mpr h) _, enorm_habSym_inv_smul hτ]
+    · rw [indicator_of_notMem h, mul_zero]
+      exact indicator_of_notMem (fun h' ↦ h (hmem.mp h')) _
+  have hτ3 : ENNReal.ofReal |(τ ^ 3)⁻¹| ≠ 0 := by
+    rw [abs_of_pos (by positivity)]; exact (ENNReal.ofReal_pos.mpr (by positivity)).ne'
+  have hτ3' : ENNReal.ofReal |(τ ^ 3)⁻¹| ≠ ⊤ := ENNReal.ofReal_ne_top
+  rw [← lintegral_indicator Metric.isClosed_closedBall.measurableSet,
+    ← lintegral_indicator Metric.isClosed_closedBall.measurableSet]
+  change ∫⁻ k, G k = _
+  have key : ∫⁻ k, G k = (ENNReal.ofReal |(τ ^ 3)⁻¹|)⁻¹ * ∫⁻ k, G (τ • k) := by
+    rw [hcomp, ← mul_assoc, ENNReal.inv_mul_cancel hτ3 hτ3', one_mul]
+  rw [key]
+  simp_rw [hpt]
+  rw [lintegral_const_mul _ ((Measurable.indicator (by
+    have : Continuous fun k : R3 ↦ habSym 1 F k := by unfold habSym; fun_prop
+    exact this.measurable.eNorm.inv) Metric.isClosed_closedBall.measurableSet)), ← mul_assoc]
+  congr 1
+  rw [abs_of_pos (by positivity), ENNReal.ofReal_inv_of_pos (by positivity), inv_inv,
+    ← ENNReal.ofReal_inv_of_pos (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  field_simp
+
+/-- **Ball bound for `p_τ`.** For `τ ≥ 1`, `R ≥ 1`, every centre and frame,
+`∫_{B(c,R)} |p_τ|⁻¹ ≤ 3·10⁸ R³ / τ` (Haberman's `∫_{B} |p_ζ|⁻¹ ≲ 1/τ` on unit balls). -/
+theorem lintegral_closedBall_habSym_inv_le {τ : ℝ} (hτ : 1 ≤ τ) (F : HabFrame) (c : R3)
+    {R : ℝ} (hR : 1 ≤ R) :
+    ∫⁻ k in Metric.closedBall c R, (‖habSym τ F k‖ₑ)⁻¹ ≤
+      ENNReal.ofReal (300000000 * R ^ 3 / τ) := by
+  have hτ0 : 0 < τ := by linarith
+  rw [lintegral_closedBall_habSym_inv_eq_scale hτ0]
+  set ρ := R / τ
+  have hρ0 : 0 < ρ := by positivity
+  have hRτ : R = ρ * τ := by simp only [ρ]; field_simp
+  rcases le_or_gt ρ 1 with h1 | h1
+  · refine (mul_le_mul_right (lintegral_closedBall_habSym_one_inv_le_any F _ hρ0 h1) _).trans ?_
+    rw [← ENNReal.ofReal_mul hτ0.le]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [le_div_iff₀ hτ0, hRτ]
+    have : ρ * τ ≥ 1 := by rw [← hRτ]; exact hR
+    have hτ2 : τ ^ 2 ≤ τ ^ 3 := pow_le_pow_right₀ hτ (by norm_num)
+    have : ρ ^ 2 * τ ^ 2 ≤ ρ ^ 3 * τ ^ 3 := by
+      rw [← mul_pow, ← mul_pow]; exact pow_le_pow_right₀ this (by norm_num)
+    nlinarith [sq_nonneg (ρ * τ), mul_pos hρ0 hτ0]
+  · refine (mul_le_mul_right (lintegral_closedBall_habSym_one_inv_le_large F _ h1.le) _).trans ?_
+    rw [← ENNReal.ofReal_mul hτ0.le]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [le_div_iff₀ hτ0, hRτ]
+    have hτ2 : τ ^ 2 ≤ τ ^ 4 := pow_le_pow_right₀ hτ (by norm_num)
+    have hρ3 : 0 < ρ ^ 3 := by positivity
+    nlinarith [mul_le_mul_of_nonneg_left hτ2 hρ3.le]
+
+end Ball
+
+end MathlibExt.Analysis.Scattering.HabermanLocalization3D
