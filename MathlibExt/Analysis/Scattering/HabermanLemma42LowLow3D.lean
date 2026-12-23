@@ -8,15 +8,28 @@ module
 public import MathlibExt.Analysis.Scattering.HabermanLemma42Low3D
 
 /-!
-# Haberman's Lemma 4.2 on `ℝ³`: the low–low term (AH81, rung 4b-3b onward)
+# Haberman's Lemma 4.2 on `ℝ³`: the low–low term (AH81, rung 4b-3)
 
-PARTIAL. On top of `HabermanLemma42Low3D` (rung 4b-3a, same namespace).
+On top of `HabermanLemma42Low3D` (rung 4b-3a, same namespace). Main result:
 
-* `habTrans ν k Φ f x = ∫ k(t) f(x - Φ t) dν(t)`: translation averages (convolutions, line averages
-  and their compositions);
-* `integral_habTrans_mul`: duality, `∫ (habTrans f) w = ∫ f (x ↦ ∫ k(t) w(x + Φ t) dν(t))`;
-* `integral_kernel_fourierInv`: `∫ k(t) 𝓕⁻ γ (y + Φ t) dν(t) = 𝓕⁻ (M γ) y` with
-  `M ξ = ∫ k(t) 𝐞(⟨ξ, Φ t⟩) dν(t)`.
+* `habLemma42_low`: for `β < 17/24` there is `C < ∞` such that for every `τ > 0`, every frame `F`
+  of `ζ` with its negative partner `G` (`IsNegFrame F G`), every measurable `a ∈ L³(ℝ³, ℝ³)` and
+  all Schwartz `u, v`: if every averaged multiplier `T_{k,m,j} a_j` (`habT`) satisfies
+  `(λ_k/τ)^β max(1, (λ_k/ν_m)^{1/3}) ‖T_{k,m,j} a_j‖₃ ≤ S`, then
+  `|∫ habLL| ≤ C S ‖u‖_{X^{1/2}_ζ} ‖v‖_{X^{1/2}_{-ζ}}`.
+
+Route (Haberman 2015, proof of Lemma 4.2, `n = 3`):
+
+* `habTrans`, `integral_habTrans_mul`, `integral_kernel_fourierInv`: translation averages and
+  their duality; `habT` is `T_{k,m,j}` (a difference of Littlewood–Paley derivatives at scale
+  `λ_k = τ/2^k` composed with a line average in direction `e₁` at scale `ν_m`);
+* `habShellPair_le`: the multiplier `2πi ξ_j` is the telescoping sum of `λ_k` times the
+  multipliers of `T_{k,m,j}` on `{‖ξ‖ ≤ τ, |⟨ξ, e₁⟩| ≤ ν_m}`, then duality and Hölder `(3, 3/2)`;
+* `habPairTerm_le`: one pair of modulation shells, through the Fourier product rule
+  (`fourierInv_mul_add_eq`);
+* `habLLj_le_of_pairs`: the low region is the shells plus a tail whose `L²` mass tends to zero;
+* `habPairs_le`: all shell pairs at one scale by Lemma 4.1 in both orders;
+* `habLLj_le`, `habLemma42_low`: the geometric sum over `k`.
 -/
 
 set_option autoImplicit false
