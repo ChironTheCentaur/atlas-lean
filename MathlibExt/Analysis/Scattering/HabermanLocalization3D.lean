@@ -16,14 +16,33 @@ Forum Math. Sigma **3** (2015) e2, arXiv:1410.2201, Lemma 6.1 (from Haberman–T
 Lemma 2.2): multiplication by a Schwartz function maps `Ẋ^{1/2}_ζ` to `X^{1/2}_ζ`, uniformly in
 `τ ≥ 1` and in the frame.
 
+## Main results
+
+* `habermanLemma61`: for every Schwartz `φ` there is `C` with
+  `‖φ u‖²_{X^{1/2}_ζ} ≤ C ‖u‖²_{Ẋ^{1/2}_ζ}` for all `τ ≥ 1`, all frames and Schwartz `u`
+  (Haberman's (26)).
+* `lintegral_closedBall_habSym_one_inv_le_any`: `∫_{B(c,ρ)} |p₁|⁻¹ ≤ 3·10⁸ ρ²` for `0 < ρ ≤ 1`,
+  EVERY centre `c` and frame (the AH81 rung-2 bound had centre `0` only).
+* `lintegral_closedBall_habSym_inv_le`: `∫_{B(c,R)} |p_τ|⁻¹ ≤ 3·10⁸ R³/τ` (`τ, R ≥ 1`), and the
+  same in `ξ` units (`lintegral_closedBall_habSym_freq_inv_le`).
+* `norm_habSym_add_le`: `|p(k)| + τ ≤ 6 (1 + ‖k-l‖)² (|p(l)| + τ)` for `τ ≥ 1`.
+* `fourier_mul_eq_integral`: `𝓕(φu) = 𝓕φ ⋆ 𝓕u` pointwise, for Schwartz functions.
+* `lintegral_kernel_dyadic`, `sq_lintegral_mul_le`: the dyadic kernel bound and a weighted
+  Cauchy–Schwarz inequality.
+
+## Route
+
+Small cubes in the coordinates of an orthonormal basis adapted to the frame (AH81's `symStd`):
+far from the plane `⟨e₁,k⟩ = 0` the bound is trivial; otherwise either the circle `Σ` crosses
+the cube transversally to `e₂` (two separated roots, case A), or the cube sits near the points
+of `Σ` where its tangent is `e₂` and we integrate along the third axis instead (case B, basis
+reindexed by the swap `1 ↔ 2`). The `|y₀|^{-1/2} |·|^{-1/2}` splitting is AH81's.
+
 ## Status
 
-PARTIAL. Done:
-* the ball bound for every centre (the main cost):
-  `∫_{B(c,ρ)} |p₁|⁻¹ ≤ C ρ²` for `0 < ρ ≤ 1` and EVERY centre `c` and frame
-  (`lintegral_closedBall_habSym_one_inv_le_any`).
-
-Not yet done: see the file's later sections as they land.
+PARTIAL for the CGO rung. Done: (26). Not yet done: the dual form (25), Lemma 6.2 (the `m_q`
+bound on `Ẋ^{1/2}`), and the extension of `B`, `ℓ` to the completion for
+`HabermanCGOSolutions` (via `exists_habSesq_ext`, `exists_habDual_ext`).
 -/
 
 set_option autoImplicit false
@@ -60,8 +79,9 @@ theorem lintegral_cube_eq (a : Fin 3 → ℝ) (ρ : ℝ) (f : (Fin 3 → ℝ) �
     · intro h i; exact ⟨by linarith [(h i).1], by linarith [(h i).2]⟩
     · intro h i; exact ⟨by linarith [(h i).1], by linarith [(h i).2]⟩
   rw [← hpre]
-  exact ((measurePreserving_add_right (volume : Measure (Fin 3 → ℝ)) a).setLIntegral_comp_preimage_emb
-    (MeasurableEquiv.addRight a).measurableEmbedding f (cube a ρ)).symm
+  exact ((measurePreserving_add_right (volume : Measure (Fin 3 → ℝ)) a
+    ).setLIntegral_comp_preimage_emb (MeasurableEquiv.addRight a).measurableEmbedding f
+      (cube a ρ)).symm
 
 theorem volume_cube (a : Fin 3 → ℝ) {ρ : ℝ} (hρ : 0 ≤ ρ) :
     volume (cube a ρ) = ENNReal.ofReal (8 * ρ ^ 3) := by
@@ -552,9 +572,11 @@ theorem norm_habSym_add_le (F : HabFrame) {τ : ℝ} (hτ : 1 ≤ τ) (k l : R3)
     have a1 := abs_add_le (-(‖k‖ ^ 2 - ‖l‖ ^ 2)) (2 * τ * inner ℝ F.e2 (k - l))
     rw [abs_neg] at a1
     have a2 : |2 * τ * inner ℝ F.e2 (k - l)| ≤ 2 * τ * d := by
-      rw [abs_mul, abs_of_nonneg (by positivity)]; exact mul_le_mul_of_nonneg_left h2 (by positivity)
+      rw [abs_mul, abs_of_nonneg (by positivity)]
+      exact mul_le_mul_of_nonneg_left h2 (by positivity)
     have a3 : |2 * τ * inner ℝ F.e1 (k - l)| ≤ 2 * τ * d := by
-      rw [abs_mul, abs_of_nonneg (by positivity)]; exact mul_le_mul_of_nonneg_left h1 (by positivity)
+      rw [abs_mul, abs_of_nonneg (by positivity)]
+      exact mul_le_mul_of_nonneg_left h1 (by positivity)
     linarith
   -- `|‖k‖² - ‖l‖²| ≤ d (2‖l‖ + d)`
   have hsq : |‖k‖ ^ 2 - ‖l‖ ^ 2| ≤ d * (2 * ‖l‖ + d) := by
@@ -893,7 +915,8 @@ theorem enorm_mul_weight_le_decayConst (ψ : 𝓢(R3, ℂ)) (ζ : R3) :
     nlinarith
   calc ‖ψ ζ‖ * (6 * (1 + 2 * π * ‖ζ‖) ^ 2) ≤ decayConst ψ / (1 + ‖ζ‖) ^ 6 * (6 * (64 *
         (1 + ‖ζ‖) ^ 2)) :=
-          mul_le_mul h (by gcongr) (by positivity) (div_nonneg (decayConst_nonneg ψ) (by positivity))
+          mul_le_mul h (by gcongr) (by positivity)
+            (div_nonneg (decayConst_nonneg ψ) (by positivity))
     _ = 384 * decayConst ψ / (1 + ‖ζ‖) ^ 4 := by
         have : (0 : ℝ) < 1 + ‖ζ‖ := by positivity
         field_simp; ring
