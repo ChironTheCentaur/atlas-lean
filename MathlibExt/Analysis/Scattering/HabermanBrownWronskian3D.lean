@@ -449,8 +449,9 @@ theorem HabWeakSolR.apply_mul_global {a : R3 → R3} {v : R3 → ℝ} {dv : R3 �
     have hpw := hasWeakGrad_smooth_mul hχ (hSL.locallyIntegrable (by norm_num))
       (hdSL.locallyIntegrable (by norm_num)) hcw
     have hφi : Integrable (fun x => χ x * truncS k (W x)) volume := by
-      simpa [smul_eq_mul] using (hSL.locallyIntegrable (by norm_num)).integrable_smul_left_of_hasCompactSupport
-        hχ.continuous hχc
+      simpa [smul_eq_mul] using
+        (hSL.locallyIntegrable (by norm_num)).integrable_smul_left_of_hasCompactSupport
+          hχ.continuous hχc
     have hφb : ∀ x, |χ x * truncS k (W x)| ≤ Mχ * (((k : ℝ) + 1) * (π / 2)) := fun x => by
       rw [abs_mul]
       exact mul_le_mul (by simpa [Real.norm_eq_abs] using hMχ x) (abs_truncS_le_const k _)
@@ -506,7 +507,233 @@ theorem HabWeakSolR.apply_mul_global {a : R3 → R3} {v : R3 → ℝ} {dv : R3 �
     (brown_pointwise_one _ _ _ _ _ _ _).symm), ?_⟩
   rw [← h0]; congr 1; funext x; exact brown_pointwise_one _ _ _ _ _ _ _
 
+/-- A smooth compactly supported cutoff equal to `1` on an open neighbourhood of a compact set. -/
+theorem exists_smooth_cutoff {K : Set R3} (hK : IsCompact K) :
+    ∃ χ₀ : R3 → ℝ, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ₀ ∧ HasCompactSupport χ₀ ∧
+      ∃ U : Set R3, IsOpen U ∧ K ⊆ U ∧ ∀ x ∈ U, χ₀ x = 1 := by
+  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall (0 : R3)
+  let b : ContDiffBump (0 : R3) := ⟨max R 1 + 1, max R 1 + 2, by positivity, by linarith⟩
+  refine ⟨b, b.contDiff, b.hasCompactSupport, ball 0 (max R 1 + 1), isOpen_ball, ?_,
+    fun x hx => b.one_of_mem_closedBall (ball_subset_closedBall hx)⟩
+  intro x hx
+  have := hR hx
+  rw [mem_closedBall] at this
+  rw [mem_ball]
+  linarith [le_max_left R 1]
+
+/-- **The weak equation tested with the unbounded function `χ w`** (`χ` smooth compactly
+supported; `w, ∇w ∈ L²_loc`; `‖a‖² v w, ⟪∇v, a⟫ w ∈ L¹_loc`). -/
+theorem HabWeakSolR.apply_mul {a : R3 → R3} {v : R3 → ℝ} {dv : R3 → R3}
+    (hs : HabWeakSolR a v dv) (hdv2 : MemL2LocV dv) (hva : MemL2LocV fun x => v x • a x)
+    {χ : R3 → ℝ} (hχ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ) (hχc : HasCompactSupport χ)
+    {w : R3 → ℝ} {dw : R3 → R3} (hwl : LocallyIntegrable w volume)
+    (hdwl : LocallyIntegrable dw volume) (hw2 : MemL2Loc w) (hdw2 : MemL2LocV dw)
+    (hww : HasWeakGrad w dw)
+    (hI1 : LocallyIntegrable (fun x => ‖a x‖ ^ 2 * (v x * w x)) volume)
+    (hI2 : LocallyIntegrable (fun x => inner ℝ (dv x) (a x) * w x) volume) :
+    Integrable (fun x => inner ℝ (dv x) (χ x • dw x + w x • gradient χ x) +
+        (‖a x‖ ^ 2 * (v x * (χ x * w x)) -
+          inner ℝ ((χ x * w x) • dv x + v x • (χ x • dw x + w x • gradient χ x)) (a x)))
+      volume ∧
+    ∫ x, (inner ℝ (dv x) (χ x • dw x + w x • gradient χ x) +
+        (‖a x‖ ^ 2 * (v x * (χ x * w x)) -
+          inner ℝ ((χ x * w x) • dv x + v x • (χ x • dw x + w x • gradient χ x)) (a x))) = 0 := by
+  obtain ⟨χ₀, hχ₀, hχ₀c, U, hU, hKU, hχ₀U⟩ := exists_smooth_cutoff hχc
+  have hg₀ := continuous_gradient_of_contDiff hχ₀
+  set W : R3 → ℝ := fun x => χ₀ x * w x with hW_def
+  set dW : R3 → R3 := fun x => χ₀ x • dw x + w x • gradient χ₀ x with hdW_def
+  have hWw : HasWeakGrad W dW := hasWeakGrad_smooth_mul hχ₀ hwl hdwl hww
+  have hW : MemLp W 2 volume :=
+    (hw2 χ₀ hχ₀.continuous hχ₀c).ae_eq (Eventually.of_forall fun x => mul_comm _ _)
+  have hdW : MemLp dW 2 volume := by
+    refine (hdw2 χ₀ hχ₀.continuous hχ₀c).add ?_
+    have hm := hw2 (fun x => ‖gradient χ₀ x‖) hg₀.norm (hasCompactSupport_gradient hχ₀c).norm
+    refine hm.of_le (hwl.aestronglyMeasurable.smul hg₀.aestronglyMeasurable)
+      (Eventually.of_forall fun x => ?_)
+    rw [norm_smul, norm_mul, norm_norm]
+  -- where `χ ≠ 0` or `∇χ ≠ 0`, `W = w` and `∇W = ∇w`
+  have hcase : ∀ x, (W x = w x ∧ dW x = dw x) ∨ (χ x = 0 ∧ gradient χ x = 0) := by
+    intro x
+    by_cases hx : x ∈ tsupport χ
+    · left
+      have h1 := hχ₀U x (hKU hx)
+      have h2 := gradient_eq_zero_of_eqOn_one hU hχ₀U (hKU hx)
+      simp [W, dW, h1, h2]
+    · exact Or.inr ⟨image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx⟩
+  have hI1' : Integrable (fun x => W x * (‖a x‖ ^ 2 * v x * χ x)) volume := by
+    refine (hI1.integrable_smul_left_of_hasCompactSupport hχ.continuous hχc).congr
+      (Eventually.of_forall fun x => ?_)
+    rcases hcase x with ⟨h1, -⟩ | ⟨h1, -⟩
+    · simp only [smul_eq_mul, h1]; ring
+    · simp [h1]
+  have hI2' : Integrable (fun x => W x * (χ x * inner ℝ (dv x) (a x))) volume := by
+    refine (hI2.integrable_smul_left_of_hasCompactSupport hχ.continuous hχc).congr
+      (Eventually.of_forall fun x => ?_)
+    rcases hcase x with ⟨h1, -⟩ | ⟨h1, -⟩
+    · simp only [smul_eq_mul, h1]; ring
+    · simp [h1]
+  obtain ⟨hint, h0⟩ := HabWeakSolR.apply_mul_global hs hdv2 hva hχ hχc hW hdW hWw hI1' hI2'
+  have hpt : ∀ x, inner ℝ (dv x) (χ x • dW x + W x • gradient χ x) +
+        (‖a x‖ ^ 2 * (v x * (χ x * W x)) -
+          inner ℝ ((χ x * W x) • dv x + v x • (χ x • dW x + W x • gradient χ x)) (a x)) =
+      inner ℝ (dv x) (χ x • dw x + w x • gradient χ x) +
+        (‖a x‖ ^ 2 * (v x * (χ x * w x)) -
+          inner ℝ ((χ x * w x) • dv x + v x • (χ x • dw x + w x • gradient χ x)) (a x)) := by
+    intro x
+    rcases hcase x with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · rw [h1, h2]
+    · simp [h1, h2]
+  refine ⟨hint.congr (Eventually.of_forall hpt), ?_⟩
+  rw [← h0]; congr 1; funext x; exact (hpt x).symm
+
 end Unbounded
+
+/-! ## Section 4: Brown's identity, `ℝ³` (Wronskian) form -/
+
+section Wronskian
+
+/-- The collar Wronskian `∫ (v₂ ⟪∇v₁, ∇χ⟫ - v₁ ⟪∇v₂, ∇χ⟫)`: it sees the solutions only where
+`∇χ ≠ 0`. -/
+def habWronskian (χ : R3 → ℝ) (v₁ : R3 → ℝ) (dv₁ : R3 → R3) (v₂ : R3 → ℝ) (dv₂ : R3 → R3) :
+    ℝ :=
+  ∫ x, (v₂ x * inner ℝ (dv₁ x) (gradient χ x) - v₁ x * inner ℝ (dv₂ x) (gradient χ x))
+
+/-- Pointwise algebra: the difference of the two tested equations. -/
+theorem brown_wronskian_pointwise (dv₁ dv₂ g a₁ a₂ : R3) (v₁ v₂ χ : ℝ) :
+    (inner ℝ dv₁ (χ • dv₂ + v₂ • g) +
+        (‖a₁‖ ^ 2 * (v₁ * (χ * v₂)) - inner ℝ ((χ * v₂) • dv₁ + v₁ • (χ • dv₂ + v₂ • g)) a₁)) -
+      (inner ℝ dv₂ (χ • dv₁ + v₁ • g) +
+        (‖a₂‖ ^ 2 * (v₂ * (χ * v₁)) - inner ℝ ((χ * v₁) • dv₂ + v₂ • (χ • dv₁ + v₁ • g)) a₂)) =
+    v₂ * inner ℝ dv₁ g - v₁ * inner ℝ dv₂ g +
+      ((‖a₁‖ ^ 2 - ‖a₂‖ ^ 2) * (χ * (v₁ * v₂)) -
+        inner ℝ (χ • (v₁ • dv₂ + v₂ • dv₁) + (v₁ * v₂) • g) (a₁ - a₂)) := by
+  simp only [inner_add_left, inner_add_right, inner_sub_right, real_inner_smul_left,
+    real_inner_smul_right]
+  rw [real_inner_comm dv₁ dv₂]
+  ring
+
+/-- **Brown's identity with a cutoff.** For a solution pair and any smooth compactly supported
+`χ`, the tested equations of `v₁` (with `χ v₂`) and `v₂` (with `χ v₁`) subtract to
+`Wronskian + ⟨q₁ - q₂, χ v₁ v₂⟩ = 0`. -/
+theorem habBrown_cutoff_identity {a₁ a₂ : R3 → R3} {v₁ v₂ : R3 → ℝ} {dv₁ dv₂ : R3 → R3}
+    (hp : HabBrownPairL1 a₁ a₂ v₁ dv₁ v₂ dv₂) {χ : R3 → ℝ}
+    (hχ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ) (hχc : HasCompactSupport χ) :
+    Integrable (fun x => v₂ x * inner ℝ (dv₁ x) (gradient χ x) -
+        v₁ x * inner ℝ (dv₂ x) (gradient χ x) +
+        ((‖a₁ x‖ ^ 2 - ‖a₂ x‖ ^ 2) * (χ x * (v₁ x * v₂ x)) -
+          inner ℝ (χ x • (v₁ x • dv₂ x + v₂ x • dv₁ x) + (v₁ x * v₂ x) • gradient χ x)
+            (a₁ x - a₂ x))) volume ∧
+    ∫ x, (v₂ x * inner ℝ (dv₁ x) (gradient χ x) - v₁ x * inner ℝ (dv₂ x) (gradient χ x) +
+        ((‖a₁ x‖ ^ 2 - ‖a₂ x‖ ^ 2) * (χ x * (v₁ x * v₂ x)) -
+          inner ℝ (χ x • (v₁ x • dv₂ x + v₂ x • dv₁ x) + (v₁ x * v₂ x) • gradient χ x)
+            (a₁ x - a₂ x))) = 0 := by
+  obtain ⟨⟨⟨hs₁, hs₂, -⟩, ⟨-, hv₁2, hdv₁2, hva₁⟩, ⟨-, hv₂2, hdv₂2, hva₂⟩⟩, h1a, h2a, h1d, h2d⟩ :=
+    hp
+  have hw₁ : HasWeakGrad v₁ dv₁ := hs₁.2.2.2.2.2.2.2.1
+  have hw₂ : HasWeakGrad v₂ dv₂ := hs₂.2.2.2.2.2.2.2.1
+  obtain ⟨hJ1, hE1⟩ :=
+    HabWeakSolR.apply_mul hs₁ hdv₁2 hva₁ hχ hχc hs₂.1 hs₂.2.1 hv₂2 hdv₂2 hw₂ h1a h1d
+  obtain ⟨hJ2, hE2⟩ := HabWeakSolR.apply_mul hs₂ hdv₂2 hva₂ hχ hχc hs₁.1 hs₁.2.1 hv₁2 hdv₁2 hw₁
+    (h2a.congr (Eventually.of_forall fun x => by ring)) h2d
+  refine ⟨(hJ1.sub hJ2).congr (Eventually.of_forall fun x =>
+    brown_wronskian_pointwise _ _ _ _ _ _ _ _), ?_⟩
+  rw [← sub_zero (0 : ℝ)]
+  nth_rewrite 1 [← hE1]
+  rw [← hE2, ← integral_sub hJ1 hJ2]
+  congr 1; funext x; exact (brown_wronskian_pointwise _ _ _ _ _ _ _ _).symm
+
+/-- **Brown's identity, `ℝ³` form** (Haberman 2015 Lemma 7.1 without the data). If `χ = 1` on an
+open set containing the supports of `a₁, a₂`, then `⟨q₁ - q₂, v₁v₂⟩` is minus the collar
+Wronskian of `χ`. -/
+theorem habBrownGap_eq_neg_wronskian {a₁ a₂ : R3 → R3} {v₁ v₂ : R3 → ℝ} {dv₁ dv₂ : R3 → R3}
+    (hp : HabBrownPairL1 a₁ a₂ v₁ dv₁ v₂ dv₂) {χ : R3 → ℝ}
+    (hχ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ) (hχc : HasCompactSupport χ) {U : Set R3}
+    (hU : IsOpen U) (h₁ : tsupport a₁ ⊆ U) (h₂ : tsupport a₂ ⊆ U) (hχU : ∀ x ∈ U, χ x = 1) :
+    habBrownGap a₁ a₂ v₁ dv₁ v₂ dv₂ = -habWronskian χ v₁ dv₁ v₂ dv₂ := by
+  obtain ⟨hI, h0⟩ := habBrown_cutoff_identity hp hχ hχc
+  have hA := hp.1.1.2.2 a₁ (Or.inl rfl)
+  have hB := hp.1.1.2.2 a₂ (Or.inr rfl)
+  have hK : ∀ x, (‖a₁ x‖ ^ 2 - ‖a₂ x‖ ^ 2) * (χ x * (v₁ x * v₂ x)) -
+      inner ℝ (χ x • (v₁ x • dv₂ x + v₂ x • dv₁ x) + (v₁ x * v₂ x) • gradient χ x)
+        (a₁ x - a₂ x) =
+      (‖a₁ x‖ ^ 2 * (v₁ x * v₂ x) - inner ℝ (v₁ x • dv₂ x + v₂ x • dv₁ x) (a₁ x)) -
+        (‖a₂ x‖ ^ 2 * (v₁ x * v₂ x) - inner ℝ (v₁ x • dv₂ x + v₂ x • dv₁ x) (a₂ x)) := by
+    intro x
+    by_cases hx : x ∈ U
+    · rw [hχU x hx, gradient_eq_zero_of_eqOn_one hU hχU hx, inner_sub_right]
+      simp only [one_smul, smul_zero, add_zero, one_mul]
+      ring
+    · have e1 : a₁ x = 0 := image_eq_zero_of_notMem_tsupport fun h => hx (h₁ h)
+      have e2 : a₂ x = 0 := image_eq_zero_of_notMem_tsupport fun h => hx (h₂ h)
+      simp [e1, e2]
+  have hWr : Integrable (fun x => v₂ x * inner ℝ (dv₁ x) (gradient χ x) -
+      v₁ x * inner ℝ (dv₂ x) (gradient χ x)) volume :=
+    (hI.sub (hA.sub hB)).congr (Eventually.of_forall fun x => by
+      simp only [Pi.sub_apply, hK x]; ring)
+  have hAB : Integrable (fun x =>
+      (‖a₁ x‖ ^ 2 * (v₁ x * v₂ x) - inner ℝ (v₁ x • dv₂ x + v₂ x • dv₁ x) (a₁ x)) -
+        (‖a₂ x‖ ^ 2 * (v₁ x * v₂ x) - inner ℝ (v₁ x • dv₂ x + v₂ x • dv₁ x) (a₂ x))) volume :=
+    hA.sub hB
+  have hsplit := integral_add hWr hAB
+  have hcongr : (∫ x, (v₂ x * inner ℝ (dv₁ x) (gradient χ x) -
+      v₁ x * inner ℝ (dv₂ x) (gradient χ x) +
+        ((‖a₁ x‖ ^ 2 - ‖a₂ x‖ ^ 2) * (χ x * (v₁ x * v₂ x)) -
+          inner ℝ (χ x • (v₁ x • dv₂ x + v₂ x • dv₁ x) + (v₁ x * v₂ x) • gradient χ x)
+            (a₁ x - a₂ x)))) =
+      ∫ x, ((v₂ x * inner ℝ (dv₁ x) (gradient χ x) - v₁ x * inner ℝ (dv₂ x) (gradient χ x)) +
+        ((‖a₁ x‖ ^ 2 * (v₁ x * v₂ x) - inner ℝ (v₁ x • dv₂ x + v₂ x • dv₁ x) (a₁ x)) -
+          (‖a₂ x‖ ^ 2 * (v₁ x * v₂ x) - inner ℝ (v₁ x • dv₂ x + v₂ x • dv₁ x) (a₂ x)))) := by
+    congr 1; funext x; rw [hK x]
+  rw [hcongr, hsplit, integral_sub hA hB] at h0
+  unfold habBrownGap habPotFormR habWronskian
+  linarith
+
+/-- Two different cutoffs give the same collar Wronskian. -/
+theorem habWronskian_indep {a₁ a₂ : R3 → R3} {v₁ v₂ : R3 → ℝ} {dv₁ dv₂ : R3 → R3}
+    (hp : HabBrownPairL1 a₁ a₂ v₁ dv₁ v₂ dv₂) {χ χ' : R3 → ℝ}
+    (hχ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ) (hχc : HasCompactSupport χ)
+    (hχ' : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ') (hχ'c : HasCompactSupport χ') {U U' : Set R3}
+    (hU : IsOpen U) (h₁ : tsupport a₁ ⊆ U) (h₂ : tsupport a₂ ⊆ U) (hχU : ∀ x ∈ U, χ x = 1)
+    (hU' : IsOpen U') (h₁' : tsupport a₁ ⊆ U') (h₂' : tsupport a₂ ⊆ U')
+    (hχU' : ∀ x ∈ U', χ' x = 1) :
+    habWronskian χ v₁ dv₁ v₂ dv₂ = habWronskian χ' v₁ dv₁ v₂ dv₂ := by
+  have e1 := habBrownGap_eq_neg_wronskian hp hχ hχc hU h₁ h₂ hχU
+  have e2 := habBrownGap_eq_neg_wronskian hp hχ' hχ'c hU' h₁' h₂' hχU'
+  linarith
+
+/-- **The data-side interface.** Some cutoff `χ`, equal to `1` near the supports of `a₁, a₂`, has
+a vanishing collar Wronskian on every solution pair. This is what equal boundary data must give
+(Brown's argument: replace `v₂` on the collar by the solution of the `a₁` problem with the same
+data). -/
+def HabermanCollarWronskianZero (a₁ a₂ : R3 → R3) : Prop :=
+  ∃ χ : R3 → ℝ, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ ∧ HasCompactSupport χ ∧
+    ∃ U : Set R3, IsOpen U ∧ tsupport a₁ ⊆ U ∧ tsupport a₂ ⊆ U ∧ (∀ x ∈ U, χ x = 1) ∧
+      ∀ v₁ dv₁ v₂ dv₂, HabBrownPairL1 a₁ a₂ v₁ dv₁ v₂ dv₂ → habWronskian χ v₁ dv₁ v₂ dv₂ = 0
+
+/-- **P4 (data-free half): Brown's identity from the collar Wronskian.** -/
+theorem habermanBrownIdentityL1_of_wronskian {a₁ a₂ : R3 → R3}
+    (h : HabermanCollarWronskianZero a₁ a₂) : HabermanBrownIdentityL1 a₁ a₂ := by
+  obtain ⟨χ, hχ, hχc, U, hU, h₁, h₂, hχU, hW⟩ := h
+  intro v₁ dv₁ v₂ dv₂ hp
+  rw [habBrownGap_eq_neg_wronskian hp hχ hχc hU h₁ h₂ hχU, hW _ _ _ _ hp, neg_zero]
+
+/-- Conversely, Brown's identity forces every admissible collar Wronskian to vanish, so
+`HabermanCollarWronskianZero` is not stronger than what it is used for. -/
+theorem habWronskian_eq_zero_of_brown {a₁ a₂ : R3 → R3} (hB : HabermanBrownIdentityL1 a₁ a₂)
+    {v₁ v₂ : R3 → ℝ} {dv₁ dv₂ : R3 → R3} (hp : HabBrownPairL1 a₁ a₂ v₁ dv₁ v₂ dv₂)
+    {χ : R3 → ℝ} (hχ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ) (hχc : HasCompactSupport χ)
+    {U : Set R3} (hU : IsOpen U) (h₁ : tsupport a₁ ⊆ U) (h₂ : tsupport a₂ ⊆ U)
+    (hχU : ∀ x ∈ U, χ x = 1) : habWronskian χ v₁ dv₁ v₂ dv₂ = 0 := by
+  have := habBrownGap_eq_neg_wronskian hp hχ hχc hU h₁ h₂ hχU
+  rw [hB _ _ _ _ hp] at this
+  linarith
+
+/-- `HabermanCGOModel` from the collar Wronskian and the `L¹_loc` CGO piece. -/
+theorem habermanCGOModel_of_wronskian {a₁ a₂ : R3 → R3} (hS : HabermanCGOSolutionsL1 a₁ a₂)
+    (hW : HabermanCollarWronskianZero a₁ a₂) : HabermanCGOModel a₁ a₂ :=
+  habermanCGOModel_of_brownL1 hS (habermanBrownIdentityL1_of_wronskian hW)
+
+end Wronskian
 
 
 end MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D
