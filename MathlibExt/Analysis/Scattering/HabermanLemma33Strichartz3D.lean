@@ -8,11 +8,13 @@ module
 public import MathlibExt.Analysis.Scattering.HabermanLemma52Sphere3D
 public import Mathlib.Analysis.Fourier.Convolution
 public import Mathlib.Analysis.Real.Pi.Bounds
+public import Mathlib.Analysis.FunctionalSpaces.SobolevInequality
+public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 public import Mathlib.Analysis.Fourier.LpSpace
 public import Mathlib.MeasureTheory.Integral.MeanInequalities
 
 /-!
-# Haberman's Lemma 3.3 on `ℝ³` without Stein–Tomas (AH81, rung 3) — PARTIAL
+# Haberman's Lemma 3.3 on `ℝ³` without Stein–Tomas (AH81, rung 3)
 
 Third layer of B. Haberman, *Uniqueness in Calderón's problem for conductivities with unbounded
 gradient*, Forum Math. Sigma **3** (2015) e2 (arXiv:1410.2201), on top of
@@ -26,15 +28,22 @@ exactly `a = 1/6`, which makes the sums in Lemma 4.1 diverge logarithmically. Th
 
 * `‖Ĝ‖₆⁶ = ‖G ⋆ G ⋆ G‖₂²` (Plancherel, since `6 = 2·3`), and Cauchy–Schwarz inside the
   convolution integral bounds this by `sup (1_S ⋆ 1_S ⋆ 1_S) · ‖G‖₂⁶` when `G` lives on `S`
-  (`eLpNorm_fourier_six_pow_le`, `eLpNorm_fourierInv_six_pow_le`).
-* (planned) Two slicing bounds on the thin cylinder-annulus `E_λ` give
-  `sup 1_{E_λ}^{⋆3} ≲ λ^{17/4} τ^{7/4}`.
+  (`eLpNorm_fourier_six_pow_le`, `eLpNorm_fourierInv_six_pow_le`; rung 3a).
+* Two slicing bounds on the thin cylinder-annulus (`|A ∩ (w + A)| ≲ (aδ)^{3/2} δ / |w_⊥|` and
+  `∫_A |p - s_⊥|^{-1/2} ≲ δ² √a`) give `sup 1_C^{⋆3} ≲ a^{7/4} δ^{17/4}`
+  (`tripleConv_habCyl_le`; rung 3b).
+* On the dyadic modulation shell `l/2 < m ≤ l` one has `|p_ζ| ≥ τ l / 2`, hence
+  **(12)**: `‖g‖₆⁶ ≤ 16 (l/τ)^{5/4} ‖g‖⁶_{X^{1/2}_ζ}` (`habLemma33_12`; rung 3c).
+* **(13)**: `‖u‖₆ ≤ C ‖u‖_{X^{1/2}_ζ}` for Schwartz `u`, `C` independent of `τ` and the frame
+  (`habLemma33_13`; rung 3d). Low frequencies: a finite dyadic decomposition in the modulation,
+  (12) on the shells, the weight `τ` on a thin bottom piece and `|p_ζ| ≥ τ²/5` away from the
+  circle. High frequencies (`|2πξ| ≥ 4τ`, smooth radial cutoff): Mathlib's
+  Gagliardo–Nirenberg–Sobolev inequality, extended from compact support to `C¹ ∩ L²` by a cutoff
+  and Fatou (`eLpNorm_six_le_fderiv`), plus Plancherel for the gradient and `|2πξ|² ≤ 2|p_ζ|`.
 
-## Status: PARTIAL
-
-Done: the `L⁶` triple-convolution bound (rung 3a).
-Not yet done: the annulus geometry (3b), Lemma 3.3 (12) with exponent `5/24` (3c),
-Lemma 3.3 (13) with Sobolev for the high-modulation part (3d).
+The paper's (12) has the sharper gain `(λ/τ)^{1/3}`; `5/24` is what this route gives and what
+Lemma 4.1 at `n = 3` needs. The modulation `habMod` is `max(|⟨e₁,k⟩|, |‖(k - τe₂)_⊥‖ - τ|)`,
+comparable to the paper's `d(ξ, Σ_ζ)`.
 -/
 
 set_option autoImplicit false
@@ -1186,5 +1195,715 @@ theorem habLemma33_12 {τ l : ℝ} (hτ : 0 < τ) (hl : 0 < l) (h8 : 8 * l ≤ �
     _ ≤ _ := mul_le_mul' hKr le_rfl
 
 end HabLemma33Shell
+
+section HabLemma33Full
+
+open Real Metric LineDeriv
+open scoped SchwartzMap
+
+local notation "R3" => EuclideanSpace ℝ (Fin 3)
+
+/-- The generic `L⁶` bound against the `X^{1/2}_ζ` norm: support in `S`, a triple-convolution
+bound `K` for `1_S`, and a lower bound `w` for the weight `|p_ζ| + τ` on the support. -/
+theorem eLpNorm_fourierInv_six_pow_le_habXHat {τ : ℝ} (F : HabFrame) {S : Set R3}
+    (hS : MeasurableSet S) {G : R3 → ℂ} (hGm : Measurable G) (hG1 : Integrable G)
+    (hG2 : MemLp G 2) (hGS : ∀ ξ, ξ ∉ S → G ξ = 0) {K : ℝ≥0∞} (hK : K ≠ ⊤)
+    (hKS : ∀ η, tripleConv (S.indicator 1) η ≤ K) {w : ℝ} (hw : 0 < w)
+    (hpw : ∀ ξ, G ξ ≠ 0 → w ≤ ‖habSym τ F (freq ξ)‖ + τ) :
+    eLpNorm (𝓕⁻ G) 6 volume ^ 6 ≤
+      K * ENNReal.ofReal (1 / w) ^ 3 * habXHat τ F (1 / 2) G ^ 3 := by
+  have step1 := eLpNorm_fourierInv_six_pow_le hS hGm hG1 hG2 hGS hK hKS
+  have hL2 : ∫⁻ ξ, ‖G ξ‖ₑ ^ 2 ≤ ENNReal.ofReal (1 / w) * habXHat τ F (1 / 2) G := by
+    rw [habXHat, two_mul_half, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine lintegral_mono fun ξ => ?_
+    by_cases h0 : G ξ = 0
+    · simp [h0]
+    have hp := hpw ξ h0
+    have h1le : 1 ≤ ENNReal.ofReal (1 / w) *
+        (‖habSym τ F (freq ξ)‖ₑ + ENNReal.ofReal τ) ^ (1 : ℝ) := by
+      rw [ENNReal.rpow_one]
+      calc (1 : ℝ≥0∞) = ENNReal.ofReal 1 := ENNReal.ofReal_one.symm
+        _ ≤ ENNReal.ofReal (1 / w * (‖habSym τ F (freq ξ)‖ + τ)) := by
+            refine ENNReal.ofReal_le_ofReal ?_
+            rw [div_mul_eq_mul_div, le_div_iff₀ hw]; linarith
+        _ ≤ ENNReal.ofReal (1 / w) * (‖habSym τ F (freq ξ)‖ₑ + ENNReal.ofReal τ) := by
+            rw [ENNReal.ofReal_mul (by positivity)]
+            refine mul_le_mul' le_rfl ?_
+            rw [← ofReal_norm]
+            exact ENNReal.ofReal_add_le
+    calc ‖G ξ‖ₑ ^ 2 = 1 * ‖G ξ‖ₑ ^ 2 := (one_mul _).symm
+      _ ≤ _ := by rw [← mul_assoc]; exact mul_le_mul' h1le le_rfl
+  have step2 : eLpNorm G 2 volume ^ 6 ≤
+      ENNReal.ofReal (1 / w) ^ 3 * habXHat τ F (1 / 2) G ^ 3 := by
+    rw [show (6 : ℕ) = 2 * 3 by rfl, pow_mul, eLpNorm_two_pow hGm.aestronglyMeasurable,
+      ← mul_pow]
+    exact pow_le_pow_left₀ zero_le hL2 3
+  calc eLpNorm (𝓕⁻ G) 6 volume ^ 6 ≤ K * eLpNorm G 2 volume ^ 6 := step1
+    _ ≤ K * (ENNReal.ofReal (1 / w) ^ 3 * habXHat τ F (1 / 2) G ^ 3) :=
+        mul_le_mul' le_rfl step2
+    _ = _ := (mul_assoc _ _ _).symm
+
+/-- Away from the characteristic circle (`m > τ/8`), `|p_ζ| ≥ τ²/5`. -/
+theorem habSym_norm_ge_far {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {k : R3}
+    (h : τ / 8 < habMod τ F k) : τ ^ 2 / 5 ≤ ‖habSym τ F k‖ := by
+  set k1 := inner ℝ F.e1 k
+  set P := perpSq F.e1 (k - τ • F.e2)
+  have hP : 0 ≤ P := perpSq_nonneg F.norm_e1 _
+  set r := √P
+  have hr : 0 ≤ r := Real.sqrt_nonneg _
+  have hrr : r ^ 2 = P := Real.sq_sqrt hP
+  by_cases hc : τ / 8 < |k1|
+  · have := Complex.abs_im_le_norm (habSym τ F k)
+    rw [habSym_im, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * τ)] at this
+    nlinarith
+  · replace hc := not_lt.1 hc
+    have hm : τ / 8 < |r - τ| := by
+      rcases lt_max_iff.1 h with h | h
+      · linarith
+      · exact h
+    have := Complex.abs_re_le_norm (habSym τ F k)
+    rw [habSym_re] at this
+    have hk1sq : k1 ^ 2 ≤ τ ^ 2 / 64 := by
+      have := sq_le_sq' (neg_le_of_abs_le hc) (le_of_abs_le hc); nlinarith
+    rcases le_or_gt τ r with hrτ | hrτ
+    · rw [abs_of_nonneg (by linarith)] at hm
+      rw [abs_of_nonpos (by nlinarith)] at this
+      nlinarith
+    · rw [abs_of_neg (by linarith)] at hm
+      rw [abs_of_nonneg (by nlinarith)] at this
+      nlinarith
+
+/-- `1_S ⋆ 1_S ⋆ 1_S ≤ |S|²`. -/
+theorem tripleConv_indicator_le_volume_sq {S : Set R3} (hS : MeasurableSet S) (η : R3) :
+    tripleConv (S.indicator 1) η ≤ volume S ^ 2 := by
+  have h1 : ∀ x : R3, S.indicator (1 : R3 → ℝ≥0∞) x ≤ 1 := fun x => by
+    by_cases h : x ∈ S <;> simp [h]
+  unfold tripleConv
+  calc ∫⁻ t, ∫⁻ u, S.indicator 1 t * S.indicator 1 u * S.indicator 1 (η - t - u)
+      ≤ ∫⁻ t, ∫⁻ u, S.indicator 1 t * S.indicator (1 : R3 → ℝ≥0∞) u := by
+        refine lintegral_mono fun t => lintegral_mono fun u => ?_
+        calc _ ≤ S.indicator 1 t * S.indicator 1 u * 1 := mul_le_mul' le_rfl (h1 _)
+          _ = _ := mul_one _
+    _ = volume S ^ 2 := by
+        simp_rw [lintegral_const_mul' _ _ (ne_top_of_le_ne_top ENNReal.one_ne_top (h1 _))]
+        rw [lintegral_mul_const _ (measurable_one.indicator hS), lintegral_indicator_one hS, sq]
+
+
+open Filter Topology in
+/-- **Sobolev `Ḣ¹ ⊂ L⁶` in `ℝ³` without compact support.** Mathlib's Gagliardo–Nirenberg–Sobolev
+inequality is stated for compactly supported `C¹` functions; a cutoff `χ(x/(n+1))` and Fatou
+extend it to `C¹` functions with `v, ∇v ∈ L²`, with the same constant. -/
+theorem eLpNorm_six_le_fderiv {v : R3 → ℂ} (hv : ContDiff ℝ 1 v) (hv2 : MemLp v 2) :
+    eLpNorm v 6 volume ≤
+      SNormLESNormFDerivOfEqConst ℂ (volume : Measure R3) 2 * eLpNorm (fderiv ℝ v) 2 volume := by
+  set C := SNormLESNormFDerivOfEqConst ℂ (volume : Measure R3) 2
+  let χ : ContDiffBump (0 : R3) := ⟨1, 2, one_pos, one_lt_two⟩
+  have hχ : ContDiff ℝ 1 (⇑χ) := χ.contDiff
+  have hχcs : HasCompactSupport (⇑χ) := χ.hasCompactSupport
+  obtain ⟨M, hM⟩ := (hχcs.fderiv (𝕜 := ℝ)).exists_bound_of_continuous
+    (hχ.continuous_fderiv one_ne_zero)
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
+  set c : ℕ → ℝ := fun n => ((n : ℝ) + 1)⁻¹
+  have hc0 : ∀ n, 0 < c n := fun n => by positivity
+  set g : ℕ → R3 → ℝ := fun n x => χ (c n • x)
+  set w : ℕ → R3 → ℂ := fun n x => g n x • v x
+  have hg : ∀ n, ContDiff ℝ 1 (g n) := fun n => hχ.comp (contDiff_const_smul _)
+  have hgcs : ∀ n, HasCompactSupport (g n) := fun n =>
+    hχcs.comp_isClosedEmbedding (Homeomorph.smulOfNeZero (c n) (hc0 n).ne').isClosedEmbedding
+  have hw : ∀ n, ContDiff ℝ 1 (w n) := fun n => (hg n).smul hv
+  have hwcs : ∀ n, HasCompactSupport (w n) := fun n => (hgcs n).smul_right
+  have hGNS : ∀ n, eLpNorm (w n) 6 volume ≤ C * eLpNorm (fderiv ℝ (w n)) 2 volume := by
+    intro n
+    have := eLpNorm_le_eLpNorm_fderiv_of_eq (F := ℂ) volume (hw n) (hwcs n)
+      (p := 2) (p' := 6) (by norm_num) (by simp) (by simp; norm_num)
+    exact_mod_cast this
+  -- the derivative of the cutoff product
+  have hDg : ∀ n x, ‖fderiv ℝ (g n) x‖ ≤ c n * M := by
+    intro n x
+    have : fderiv ℝ (g n) x = c n • fderiv ℝ (⇑χ) (c n • x) := fderiv_comp_smul _
+    rw [this, norm_smul, Real.norm_eq_abs, abs_of_pos (hc0 n)]
+    exact mul_le_mul_of_nonneg_left (hM _) (hc0 n).le
+  have hg1 : ∀ n x, ‖g n x‖ ≤ 1 := fun n x => by
+    rw [Real.norm_eq_abs, abs_of_nonneg (χ.nonneg)]; exact χ.le_one
+  have hDw : ∀ n x, ‖fderiv ℝ (w n) x‖ ≤ ‖fderiv ℝ v x‖ + c n * M * ‖v x‖ := by
+    intro n x
+    have hd : fderiv ℝ (w n) x = g n x • fderiv ℝ v x + (fderiv ℝ (g n) x).smulRight (v x) :=
+      fderiv_smul (((hg n).differentiable one_ne_zero) x) ((hv.differentiable one_ne_zero) x)
+    rw [hd]
+    refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+    · rw [norm_smul]
+      calc ‖g n x‖ * ‖fderiv ℝ v x‖ ≤ 1 * ‖fderiv ℝ v x‖ :=
+            mul_le_mul_of_nonneg_right (hg1 n x) (norm_nonneg _)
+        _ = _ := one_mul _
+    · rw [ContinuousLinearMap.norm_smulRight_apply]
+      exact mul_le_mul_of_nonneg_right (hDg n x) (norm_nonneg _)
+  have hDvm : AEStronglyMeasurable (fderiv ℝ v) volume :=
+    (hv.continuous_fderiv one_ne_zero).aestronglyMeasurable
+  have hvm : AEStronglyMeasurable v volume := hv.continuous.aestronglyMeasurable
+  have hbound : ∀ n, eLpNorm (fderiv ℝ (w n)) 2 volume ≤
+      eLpNorm (fderiv ℝ v) 2 volume + ENNReal.ofReal (c n * M) * eLpNorm v 2 volume := by
+    intro n
+    calc eLpNorm (fderiv ℝ (w n)) 2 volume
+        ≤ eLpNorm (fun x => ‖fderiv ℝ v x‖ + c n * M * ‖v x‖) 2 volume := by
+          exact eLpNorm_mono ((hw n).continuous_fderiv one_ne_zero).aestronglyMeasurable
+            fun x => ((hDw n x).trans (le_abs_self _)).trans_eq
+            (Real.norm_eq_abs _).symm
+      _ ≤ eLpNorm (fun x => ‖fderiv ℝ v x‖) 2 volume +
+            eLpNorm (fun x => c n * M * ‖v x‖) 2 volume :=
+          eLpNorm_add_le (f := fun x => ‖fderiv ℝ v x‖) (g := fun x => c n * M * ‖v x‖)
+            (by norm_num)
+      _ = _ := by
+          rw [eLpNorm_norm _ hDvm]
+          congr 1
+          rw [show (fun x => c n * M * ‖v x‖) = (c n * M) • (fun x => ‖v x‖) by
+            funext x; simp [smul_eq_mul]]
+          rw [eLpNorm_const_smul, eLpNorm_norm _ hvm, Real.eNorm_eq_ofReal (by positivity)]
+  -- Fatou
+  have hlim : ∀ x, Tendsto (fun n => w n x) atTop (𝓝 (v x)) := by
+    intro x
+    refine tendsto_const_nhds.congr' ?_
+    obtain ⟨N, hN⟩ := exists_nat_ge ‖x‖
+    filter_upwards [eventually_ge_atTop N] with n hn
+    have hcx : c n • x ∈ closedBall (0 : R3) 1 := by
+      rw [mem_closedBall_zero_iff, norm_smul, Real.norm_eq_abs, abs_of_pos (hc0 n)]
+      rw [inv_mul_le_iff₀ (by positivity), mul_one]
+      have : (N : ℝ) ≤ n := by exact_mod_cast hn
+      linarith
+    simp only [w, g, χ.one_of_mem_closedBall hcx, one_smul]
+  have hF := Lp.eLpNorm_lim_le_liminf_eLpNorm (p := 6)
+    (fun n => (hw n).continuous.aestronglyMeasurable) v hvm (ae_of_all _ hlim)
+  have hc_t : Tendsto (fun n => ENNReal.ofReal (c n * M)) atTop (𝓝 0) := by
+    rw [← ENNReal.ofReal_zero]
+    refine ENNReal.tendsto_ofReal ?_
+    have : Tendsto c atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat.congr
+      (fun n => by simp [c, one_div])
+    simpa using this.mul_const M
+  have hv2' : eLpNorm v 2 volume ≠ ⊤ := hv2.eLpNorm_ne_top
+  have hT : Tendsto (fun n => C * (eLpNorm (fderiv ℝ v) 2 volume +
+      ENNReal.ofReal (c n * M) * eLpNorm v 2 volume)) atTop
+      (𝓝 (C * (eLpNorm (fderiv ℝ v) 2 volume + 0 * eLpNorm v 2 volume))) := by
+    refine ENNReal.Tendsto.const_mul ?_ (Or.inr ENNReal.coe_ne_top)
+    exact tendsto_const_nhds.add (ENNReal.Tendsto.mul_const hc_t (Or.inr hv2'))
+  rw [zero_mul, add_zero] at hT
+  calc eLpNorm v 6 volume ≤ atTop.liminf fun n => eLpNorm (w n) 6 volume := hF
+    _ ≤ atTop.liminf fun n => C * (eLpNorm (fderiv ℝ v) 2 volume +
+          ENNReal.ofReal (c n * M) * eLpNorm v 2 volume) :=
+        liminf_le_liminf (Eventually.of_forall fun n =>
+          (hGNS n).trans (mul_le_mul' le_rfl (hbound n)))
+    _ = _ := hT.liminf_eq
+
+
+theorem eLpNorm_two_pow_gen {α Fs : Type*} [MeasurableSpace α] [NormedAddCommGroup Fs]
+    {μ : Measure α} {f : α → Fs} (hf : AEStronglyMeasurable f μ) :
+    eLpNorm f 2 μ ^ 2 = ∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ := by
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hf]
+  simp only [ENNReal.toReal_ofNat]
+  rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  norm_num
+
+/-- `‖L‖² ≤ Σᵢ ‖L eᵢ‖²` for a linear map out of `ℝ³` (standard basis). -/
+theorem norm_sq_clm_le_sum (L : R3 →L[ℝ] ℂ) :
+    ‖L‖ ^ 2 ≤ ∑ i, ‖L (EuclideanSpace.single i 1)‖ ^ 2 := by
+  set A := √(∑ i, ‖L (EuclideanSpace.single i 1)‖ ^ 2)
+  have hA : 0 ≤ A := Real.sqrt_nonneg _
+  have hL : ‖L‖ ≤ A := by
+    refine ContinuousLinearMap.opNorm_le_bound _ hA fun h => ?_
+    have hh : h = ∑ i, h i • EuclideanSpace.single i (1 : ℝ) := by
+      ext j; simp [Pi.single_apply]
+    have hLh : L h = ∑ i, h i • L (EuclideanSpace.single i 1) := by
+      conv_lhs => rw [hh]
+      simp [map_sum]
+    rw [hLh]
+    calc ‖∑ i, h i • L (EuclideanSpace.single i 1)‖
+        ≤ ∑ i, |h i| * ‖L (EuclideanSpace.single i 1)‖ := by
+          refine (norm_sum_le _ _).trans (le_of_eq ?_)
+          simp
+      _ ≤ √(∑ i, |h i| ^ 2) * A := by
+          have := Real.sum_mul_le_sqrt_mul_sqrt Finset.univ (fun i => |h i|)
+            (fun i => ‖L (EuclideanSpace.single i 1)‖)
+          exact this
+      _ = A * ‖h‖ := by
+          rw [mul_comm, EuclideanSpace.norm_eq]
+          simp [sq_abs]
+  calc ‖L‖ ^ 2 ≤ A ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hL 2
+    _ = _ := Real.sq_sqrt (Finset.sum_nonneg fun i _ => sq_nonneg _)
+
+/-- **Plancherel for the gradient**: `‖∇v‖₂² ≤ ∫ |2πξ|² |v̂(ξ)|²`. -/
+theorem eLpNorm_fderiv_sq_le (v : 𝓢(R3, ℂ)) :
+    eLpNorm (fderiv ℝ ⇑v) 2 volume ^ 2 ≤
+      ∫⁻ ξ, ‖freq ξ‖ₑ ^ 2 * ‖(𝓕 v : 𝓢(R3, ℂ)) ξ‖ₑ ^ 2 := by
+  set b : Fin 3 → R3 := fun i => EuclideanSpace.single i 1
+  have hDv : Continuous (fderiv ℝ ⇑v) := (v.smooth ⊤).continuous_fderiv (by simp)
+  rw [eLpNorm_two_pow_gen hDv.aestronglyMeasurable]
+  have hpt : ∀ x, ‖fderiv ℝ (⇑v) x‖ₑ ^ 2 ≤ ∑ i, ‖(∂_{b i} v : 𝓢(R3, ℂ)) x‖ₑ ^ 2 := by
+    intro x
+    have := norm_sq_clm_le_sum (fderiv ℝ (⇑v) x)
+    simp_rw [SchwartzMap.lineDerivOp_apply_eq_fderiv]
+    rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+    simp_rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+    rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ => sq_nonneg _)]
+    exact ENNReal.ofReal_le_ofReal this
+  have hd : ∀ i ξ, (𝓕 (∂_{b i} v) : 𝓢(R3, ℂ)) ξ =
+      (2 * π * Complex.I) • ((inner ℝ ξ (b i) : ℝ) • (𝓕 v : 𝓢(R3, ℂ)) ξ) := by
+    intro i ξ
+    rw [SchwartzMap.fourier_lineDerivOp_eq]
+    simp [SchwartzMap.smulLeftCLM_apply_apply (Function.hasTemperateGrowth_inner_left (b i)),
+      Complex.real_smul]
+  have hPl : ∀ i, ∫⁻ x, ‖(∂_{b i} v : 𝓢(R3, ℂ)) x‖ₑ ^ 2 =
+      ∫⁻ ξ, ‖(𝓕 (∂_{b i} v) : 𝓢(R3, ℂ)) ξ‖ₑ ^ 2 := by
+    intro i
+    set w : 𝓢(R3, ℂ) := ∂_{b i} v
+    rw [← eLpNorm_two_pow w.continuous.aestronglyMeasurable,
+      ← eLpNorm_two_pow (𝓕 w).continuous.aestronglyMeasurable,
+      SchwartzMap.fourier_coe, eLpNorm_fourier_two_eq w.integrable (w.memLp 2)]
+  calc ∫⁻ x, ‖fderiv ℝ (⇑v) x‖ₑ ^ 2 ≤ ∫⁻ x, ∑ i, ‖(∂_{b i} v : 𝓢(R3, ℂ)) x‖ₑ ^ 2 :=
+        lintegral_mono hpt
+    _ = ∑ i, ∫⁻ x, ‖(∂_{b i} v : 𝓢(R3, ℂ)) x‖ₑ ^ 2 :=
+        lintegral_finsetSum _ fun i _ => ((SchwartzMap.continuous _).eNorm.measurable.pow_const 2)
+    _ = ∑ i, ∫⁻ ξ, ‖(𝓕 (∂_{b i} v) : 𝓢(R3, ℂ)) ξ‖ₑ ^ 2 := by simp_rw [hPl]
+    _ = ∫⁻ ξ, ∑ i, ‖(𝓕 (∂_{b i} v) : 𝓢(R3, ℂ)) ξ‖ₑ ^ 2 :=
+        (lintegral_finsetSum _ fun i _ =>
+          ((SchwartzMap.continuous _).eNorm.measurable.pow_const 2)).symm
+    _ = _ := by
+        refine lintegral_congr fun ξ => ?_
+        simp_rw [hd]
+        have hn : ‖freq ξ‖ ^ 2 = ∑ i, (2 * π * ξ i) ^ 2 := by
+          rw [norm_sq_eq_sum]; simp [freq]
+        rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), hn,
+          ENNReal.ofReal_sum_of_nonneg (fun i _ => sq_nonneg _), Finset.sum_mul]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        have hib : inner ℝ ξ (b i) = ξ i := by simp [b, EuclideanSpace.inner_single_right]
+        rw [hib, eNorm_smul, eNorm_smul, mul_pow, mul_pow, ← mul_assoc]
+        congr 1
+        rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+          ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_mul (by positivity)]
+        congr 1
+        simp [abs_of_pos Real.pi_pos, mul_pow]
+
+
+theorem fourierInv_add_of_integrable {f g : R3 → ℂ} (hf : Integrable f) (hg : Integrable g) :
+    𝓕⁻ (f + g) = 𝓕⁻ f + 𝓕⁻ g := by
+  have hL : Continuous fun p : R3 × R3 => (-innerₗ R3) p.1 p.2 := by
+    simp only [LinearMap.neg_apply, innerₗ_apply_apply]; exact continuous_inner.neg
+  exact VectorFourier.fourierIntegral_add Real.continuous_fourierChar hL hf hg
+
+theorem fourierInv_finset_sum {ι : Type*} (s : Finset ι) (f : ι → R3 → ℂ)
+    (hf : ∀ i ∈ s, Integrable (f i)) : 𝓕⁻ (∑ i ∈ s, f i) = ∑ i ∈ s, 𝓕⁻ (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => funext w; simp [Real.fourierInv_eq]
+  | insert i s hi ih =>
+    rw [Finset.sum_insert hi, Finset.sum_insert hi,
+      fourierInv_add_of_integrable (hf i (Finset.mem_insert_self _ _))
+        (integrable_finsetSum' _ fun j hj => hf j (Finset.mem_insert_of_mem hj)),
+      ih fun j hj => hf j (Finset.mem_insert_of_mem hj)]
+
+theorem continuous_fourierInv_of_integrable {f : R3 → ℂ} (hf : Integrable f) :
+    Continuous (𝓕⁻ f) := by
+  rw [Real.fourierInv_eq_fourier_comp_neg]
+  exact continuous_fourier_of_integrable (hf.comp_neg)
+
+theorem le_of_pow_six_le {a B X : ℝ≥0∞} (h : a ^ 6 ≤ B * X ^ 3) :
+    a ≤ B ^ (1 / 6 : ℝ) * X ^ (1 / 2 : ℝ) := by
+  have := ENNReal.rpow_le_rpow h (by norm_num : (0 : ℝ) ≤ 1 / 6)
+  rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
+    ← ENNReal.rpow_natCast X, ← ENNReal.rpow_mul] at this
+  norm_num at this
+  exact this
+
+theorem shell_const_le (j : ℕ) :
+    (16 * (1 / (8 * 2 ^ j)) ^ (5 / 4 : ℝ)) ^ (1 / 6 : ℝ) ≤
+      2 * ((1 / 2 : ℝ) ^ (5 / 24 : ℝ)) ^ j := by
+  have h1 : (1 / (8 * 2 ^ j) : ℝ) ≤ (1 / 2) ^ j := by
+    rw [one_div_pow]
+    exact one_div_le_one_div_of_le (by positivity) (by
+      have : (1 : ℝ) ≤ 8 := by norm_num
+      nlinarith [pow_pos (two_pos : (0 : ℝ) < 2) j])
+  calc (16 * (1 / (8 * 2 ^ j)) ^ (5 / 4 : ℝ)) ^ (1 / 6 : ℝ)
+      ≤ (16 * ((1 / 2 : ℝ) ^ j) ^ (5 / 4 : ℝ)) ^ (1 / 6 : ℝ) := by gcongr
+    _ = 16 ^ (1 / 6 : ℝ) * ((1 / 2 : ℝ) ^ (5 / 24 : ℝ)) ^ j := by
+        rw [Real.mul_rpow (by norm_num) (by positivity), ← Real.rpow_mul (by positivity),
+          ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num), ← Real.rpow_natCast,
+          ← Real.rpow_mul (by norm_num)]
+        congr 2; ring
+    _ ≤ 2 * ((1 / 2 : ℝ) ^ (5 / 24 : ℝ)) ^ j := by
+        gcongr
+        rw [show (2 : ℝ) = (2 ^ (6 : ℝ)) ^ (1 / 6 : ℝ) by
+          rw [← Real.rpow_mul (by norm_num)]; norm_num]
+        exact Real.rpow_le_rpow (by norm_num) (by norm_num) (by norm_num)
+
+theorem shell_sum_le (N : ℕ) :
+    ∑ j ∈ Finset.range N, 2 * ((1 / 2 : ℝ) ^ (5 / 24 : ℝ)) ^ j ≤
+      2 * (1 - (1 / 2 : ℝ) ^ (5 / 24 : ℝ))⁻¹ := by
+  set r : ℝ := (1 / 2 : ℝ) ^ (5 / 24 : ℝ)
+  have hr0 : 0 ≤ r := by positivity
+  have hr1 : r < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) (by norm_num)
+  rw [← Finset.mul_sum, ← tsum_geometric_of_lt_one hr0 hr1]
+  gcongr
+  exact (summable_geometric_of_lt_one hr0 hr1).sum_le_tsum _ (fun j _ => by positivity)
+
+
+/-- The bottom piece `m ≤ μ` (weight only `τ`), for `μ` small against `τ`. -/
+theorem habLemma33_bottom {τ μ : ℝ} (hτ : 0 < τ) (hμ : 0 < μ) (h8 : 8 * μ ≤ τ) (hμ1 : μ ≤ 1)
+    (hμτ : μ ≤ τ ^ 5 / 16) (F : HabFrame) {G : R3 → ℂ} (hGm : Measurable G)
+    (hG1 : Integrable G) (hG2 : MemLp G 2)
+    (hGE : ∀ ξ, G ξ ≠ 0 → habMod τ F (freq ξ) ≤ μ) :
+    eLpNorm (𝓕⁻ G) 6 volume ^ 6 ≤ ENNReal.ofReal 2 * habXHat τ F (1 / 2) G ^ 3 := by
+  have h2π : (0 : ℝ) < 2 * π := by positivity
+  set a := τ / (2 * π) with ha_def
+  set δ := μ / (2 * π) with hδ_def
+  have hδ : 0 < δ := by positivity
+  have haδ : 8 * δ ≤ a := by
+    rw [hδ_def, ha_def, mul_div_assoc']; exact div_le_div_of_nonneg_right h8 h2π.le
+  set S := {ξ : R3 | ξ - a • F.e2 ∈ habCyl0 F.e1 a δ}
+  have hS : MeasurableSet S :=
+    (measurableSet_habCyl0 _ _ _).preimage (by fun_prop : Measurable fun ξ : R3 => ξ - a • F.e2)
+  have hGS : ∀ ξ, ξ ∉ S → G ξ = 0 := by
+    intro ξ hξ
+    by_contra h0
+    apply hξ
+    have hm := sub_mem_habCyl0_of_habMod_le h8 hμ F (hGE ξ h0)
+    rw [freq_sub_smul] at hm
+    have hm' := mem_habCyl0_of_smul h2π hm
+    change ξ - a • F.e2 ∈ habCyl0 F.e1 a δ
+    exact hm'
+  set K := (ENNReal.ofReal (77 * a * δ ^ 2) * (ENNReal.ofReal (2 * δ) *
+    ENNReal.ofReal (4 * a * δ) * ENNReal.ofReal (2 * √(4 * a * δ)))) ^ (1 / 2 : ℝ) *
+    ENNReal.ofReal (300 * δ ^ 2 * √a)
+  have hKr : K = ENNReal.ofReal (√(77 * a * δ ^ 2 * (2 * δ * (4 * a * δ) *
+      (2 * √(4 * a * δ)))) * (300 * δ ^ 2 * √a)) := by
+    simp only [K]
+    rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+      ← ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), ← Real.sqrt_eq_rpow,
+      ← ENNReal.ofReal_mul (by positivity)]
+  have hK : K ≠ ⊤ := by rw [hKr]; exact ENNReal.ofReal_ne_top
+  have step := eLpNorm_fourierInv_six_pow_le_habXHat F hS hGm hG1 hG2 hGS hK
+    (fun η => tripleConv_habCyl_le F.norm_e1 hδ haδ (a • F.e2) η) hτ
+    (fun ξ _ => le_add_of_nonneg_left (norm_nonneg _))
+  refine step.trans (mul_le_mul' ?_ le_rfl)
+  obtain ⟨x, hx, rfl⟩ : ∃ x, 0 < x ∧ τ = x ^ 4 :=
+    ⟨τ ^ (1 / 4 : ℝ), by positivity, by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hτ.le]; norm_num⟩
+  obtain ⟨y, hy, rfl⟩ : ∃ y, 0 < y ∧ μ = y ^ 4 :=
+    ⟨μ ^ (1 / 4 : ℝ), by positivity, by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hμ.le]; norm_num⟩
+  have hc := habConst_le hx hy
+  have hy1 : y ≤ 1 := by
+    by_contra h; push Not at h
+    have : 1 < y ^ 4 := one_lt_pow₀ h (by norm_num)
+    linarith
+  have hyx : y ≤ x ^ 5 / 2 := by
+    have : y ^ 4 ≤ (x ^ 5 / 2) ^ 4 := by
+      rw [div_pow, ← pow_mul]; norm_num; linarith [hμτ, show (x ^ 4) ^ 5 = x ^ 20 by ring]
+    exact (pow_le_pow_iff_left₀ hy.le (by positivity) (by norm_num)).1 this
+  have hy17 : y ^ 17 ≤ x ^ 5 := by
+    have : y ^ 17 ≤ y := pow_le_of_le_one hy.le hy1 (by norm_num)
+    nlinarith [pow_pos hx 5]
+  rw [hKr, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  set Kr := √(77 * (x ^ 4 / (2 * π)) * (y ^ 4 / (2 * π)) ^ 2 * (2 * (y ^ 4 / (2 * π)) *
+        (4 * (x ^ 4 / (2 * π)) * (y ^ 4 / (2 * π))) *
+        (2 * √(4 * (x ^ 4 / (2 * π)) * (y ^ 4 / (2 * π)))))) *
+      (300 * (y ^ 4 / (2 * π)) ^ 2 * √(x ^ 4 / (2 * π)))
+  have hKr0 : 0 ≤ Kr := by positivity
+  have e1 : Kr * (1 / x ^ 4) ^ 3 = Kr * (2 / (x ^ 4 * y ^ 4)) ^ 3 * (y ^ 12 / 8) := by
+    field_simp; ring
+  have e2 : 16 * (y / x) ^ 5 * (y ^ 12 / 8) = 2 * (y ^ 17 / x ^ 5) := by field_simp; ring
+  calc Kr * (1 / x ^ 4) ^ 3 = Kr * (2 / (x ^ 4 * y ^ 4)) ^ 3 * (y ^ 12 / 8) := e1
+    _ ≤ 16 * (y / x) ^ 5 * (y ^ 12 / 8) := by gcongr
+    _ = 2 * (y ^ 17 / x ^ 5) := e2
+    _ ≤ 2 * 1 := by gcongr; rw [div_le_one (by positivity)]; exact hy17
+    _ = 2 := mul_one _
+
+/-- The middle piece: frequencies in the ball `‖2πξ‖ ≤ 8τ`, away from the circle (`m > τ/8`). -/
+theorem habLemma33_mid {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {G : R3 → ℂ} (hGm : Measurable G)
+    (hG1 : Integrable G) (hG2 : MemLp G 2)
+    (hGE : ∀ ξ, G ξ ≠ 0 → ξ ∈ closedBall (0 : R3) (4 * τ / π) ∧ τ / 8 < habMod τ F (freq ξ)) :
+    eLpNorm (𝓕⁻ G) 6 volume ^ 6 ≤ ENNReal.ofReal 20000 * habXHat τ F (1 / 2) G ^ 3 := by
+  have hS : MeasurableSet (closedBall (0 : R3) (4 * τ / π)) := measurableSet_closedBall
+  have hK : volume (closedBall (0 : R3) (4 * τ / π)) ^ 2 ≠ ⊤ := by
+    rw [EuclideanSpace.volume_closedBall_fin_three]
+    exact ENNReal.pow_ne_top (ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)
+      ENNReal.ofReal_ne_top)
+  have step := eLpNorm_fourierInv_six_pow_le_habXHat F hS hGm hG1 hG2
+    (fun ξ hξ => by by_contra h0; exact hξ (hGE ξ h0).1) hK
+    (tripleConv_indicator_le_volume_sq hS) (by positivity : (0 : ℝ) < τ ^ 2 / 5)
+    (fun ξ h0 => (habSym_norm_ge_far hτ F (hGE ξ h0).2).trans (le_add_of_nonneg_right hτ.le))
+  refine step.trans (mul_le_mul' ?_ le_rfl)
+  rw [EuclideanSpace.volume_closedBall_fin_three, ← ENNReal.ofReal_pow (by positivity),
+    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_pow (by positivity),
+    ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hπ : 3 < π := Real.pi_gt_three
+  have hπ0 : 0 < π := Real.pi_pos
+  rw [show ((4 * τ / π) ^ 3 * (π * 4 / 3)) ^ 2 * (1 / (τ ^ 2 / 5)) ^ 3 =
+      8192000 / (9 * π ^ 4) by field_simp; ring, div_le_iff₀ (by positivity)]
+  have : (81 : ℝ) ≤ π ^ 4 := by
+    have := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 3) hπ.le 4; norm_num at this; linarith
+  nlinarith
+
+
+theorem continuous_habMod (τ : ℝ) (F : HabFrame) :
+    Continuous fun ξ : R3 => habMod τ F (freq ξ) := by
+  unfold habMod perpSq freq
+  fun_prop
+
+/-- Peeling dyadic shells off the bottom piece. -/
+theorem indicator_low_eq_sum {m : R3 → ℝ} (G : R3 → ℂ) (L : ℕ → ℝ)
+    (hL : ∀ j, L (j + 1) = L j / 2) (hL0 : ∀ j, 0 ≤ L j) (n : ℕ) :
+    {ξ | m ξ ≤ L 0}.indicator G = {ξ | m ξ ≤ L n}.indicator G +
+      ∑ j ∈ Finset.range n, {ξ | L j / 2 < m ξ ∧ m ξ ≤ L j}.indicator G := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have key : {ξ | m ξ ≤ L n}.indicator G = {ξ | m ξ ≤ L (n + 1)}.indicator G +
+        {ξ | L n / 2 < m ξ ∧ m ξ ≤ L n}.indicator G := by
+      funext ξ
+      simp only [Pi.add_apply, Set.indicator_apply, mem_ofPred_eq, hL n]
+      by_cases h1 : m ξ ≤ L n / 2
+      · have h2 : m ξ ≤ L n := by linarith [hL0 n]
+        simp [h1, h2, not_lt.2 h1]
+      · simp [h1, lt_of_not_ge h1]
+    rw [ih, Finset.sum_range_succ, key]
+    abel
+
+
+theorem habXHat_mono {τ : ℝ} (F : HabFrame) {b : ℝ} {G H : R3 → ℂ} (h : ∀ ξ, ‖G ξ‖ ≤ ‖H ξ‖) :
+    habXHat τ F b G ≤ habXHat τ F b H := by
+  refine lintegral_mono fun ξ => mul_le_mul' le_rfl ?_
+  have : ‖G ξ‖ₑ ≤ ‖H ξ‖ₑ := by
+    rw [← ofReal_norm, ← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (h ξ)
+  exact pow_le_pow_left₀ zero_le this 2
+
+/-- The constant of the low-frequency part of (13). -/
+def habLowConst : ℝ≥0∞ :=
+  ENNReal.ofReal 2 ^ (1 / 6 : ℝ) + ENNReal.ofReal (2 * (1 - (1 / 2 : ℝ) ^ (5 / 24 : ℝ))⁻¹) +
+    ENNReal.ofReal 20000 ^ (1 / 6 : ℝ)
+
+/-- **(13), low frequencies.** If `G` lives in the ball `‖2πξ‖ ≤ 8τ` and `|G| ≤ |H|`, then
+`‖𝓕⁻ G‖₆ ≤ C ‖H‖_{X^{1/2}_ζ}`, by a finite dyadic decomposition in the modulation: (12) on the
+shells, the weight `τ` on a thin bottom piece, and `|p_ζ| ≥ τ²/5` away from the circle. -/
+theorem habLemma33_low {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {G H : R3 → ℂ} (hGc : Continuous G)
+    (hG1 : Integrable G) (hG2 : MemLp G 2) (hGH : ∀ ξ, ‖G ξ‖ ≤ ‖H ξ‖)
+    (hGB : ∀ ξ, G ξ ≠ 0 → ξ ∈ closedBall (0 : R3) (4 * τ / π)) :
+    eLpNorm (𝓕⁻ G) 6 volume ≤ habLowConst * habXHat τ F (1 / 2) H ^ (1 / 2 : ℝ) := by
+  set X := habXHat τ F (1 / 2) H
+  set m : R3 → ℝ := fun ξ => habMod τ F (freq ξ)
+  have hmc : Continuous m := continuous_habMod τ F
+  set L : ℕ → ℝ := fun j => τ / (8 * 2 ^ j)
+  have hL : ∀ j, L (j + 1) = L j / 2 := fun j => by simp only [L]; field_simp; ring
+  have hL0 : ∀ j, 0 < L j := fun j => by positivity
+  have hL8 : ∀ j, 8 * L j ≤ τ := fun j => by
+    simp only [L]
+    rw [mul_div_assoc', div_le_iff₀ (by positivity)]
+    have : (1 : ℝ) ≤ 2 ^ j := one_le_pow₀ (by norm_num)
+    nlinarith
+  -- choose the bottom level
+  set M : ℝ := min 1 (τ ^ 5 / 16)
+  have hM : 0 < M := lt_min one_pos (by positivity)
+  obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one (by positivity : 0 < 8 * M / τ)
+    (by norm_num : (1 / 2 : ℝ) < 1)
+  have hLN : L N ≤ M := by
+    simp only [L]
+    have : τ / (8 * 2 ^ N) = τ / 8 * (1 / 2) ^ N := by rw [one_div_pow]; field_simp
+    rw [this]
+    rw [lt_div_iff₀ hτ] at hN
+    nlinarith
+  have hGm : Measurable G := hGc.measurable
+  set Sb := {ξ | m ξ ≤ L N}
+  set Sh : ℕ → Set R3 := fun j => {ξ | L j / 2 < m ξ ∧ m ξ ≤ L j}
+  set Sl := {ξ | m ξ ≤ L 0}
+  have hSb : MeasurableSet Sb := measurableSet_le hmc.measurable measurable_const
+  have hSh : ∀ j, MeasurableSet (Sh j) := fun j =>
+    (measurableSet_lt measurable_const hmc.measurable).inter
+      (measurableSet_le hmc.measurable measurable_const)
+  have hSl : MeasurableSet Sl := measurableSet_le hmc.measurable measurable_const
+  have hdec : G = Sb.indicator G + ∑ j ∈ Finset.range N, (Sh j).indicator G + Slᶜ.indicator G := by
+    rw [← indicator_low_eq_sum G L hL (fun j => (hL0 j).le) N, indicator_self_add_compl]
+  have hint : ∀ S : Set R3, MeasurableSet S → Integrable (S.indicator G) :=
+    fun S hS => hG1.indicator hS
+  have hFI : 𝓕⁻ G = 𝓕⁻ (Sb.indicator G) + ∑ j ∈ Finset.range N, 𝓕⁻ ((Sh j).indicator G) +
+      𝓕⁻ (Slᶜ.indicator G) := by
+    conv_lhs => rw [hdec]
+    rw [fourierInv_add_of_integrable ((hint _ hSb).add
+        (integrable_finsetSum' _ fun j _ => hint _ (hSh j))) (hint _ hSl.compl),
+      fourierInv_add_of_integrable (hint _ hSb)
+        (integrable_finsetSum' _ fun j _ => hint _ (hSh j)),
+      fourierInv_finset_sum _ _ fun j _ => hint _ (hSh j)]
+  have hXP : ∀ S : Set R3, habXHat τ F (1 / 2) (S.indicator G) ≤ X := fun S =>
+    habXHat_mono F fun ξ => (norm_indicator_le_norm_self G ξ).trans (hGH ξ)
+  have hmeas : ∀ S : Set R3, MeasurableSet S → AEStronglyMeasurable (𝓕⁻ (S.indicator G)) volume :=
+    fun S hS => (continuous_fourierInv_of_integrable (hint S hS)).aestronglyMeasurable
+  -- the three kinds of pieces
+  have hbot : eLpNorm (𝓕⁻ (Sb.indicator G)) 6 volume ≤
+      ENNReal.ofReal 2 ^ (1 / 6 : ℝ) * X ^ (1 / 2 : ℝ) := by
+    have := habLemma33_bottom hτ (hL0 N) (hL8 N) (hLN.trans (min_le_left _ _))
+      (hLN.trans (min_le_right _ _)) F (hGm.indicator hSb) (hint _ hSb)
+      (hG2.indicator hSb.nullMeasurableSet)
+      (fun ξ h => by
+        by_contra hc
+        exact h (indicator_of_notMem (show ξ ∉ Sb from hc) G))
+    refine (le_of_pow_six_le this).trans (mul_le_mul' le_rfl ?_)
+    exact ENNReal.rpow_le_rpow (hXP Sb) (by norm_num)
+  have hshell : ∀ j, eLpNorm (𝓕⁻ ((Sh j).indicator G)) 6 volume ≤
+      ENNReal.ofReal (2 * ((1 / 2 : ℝ) ^ (5 / 24 : ℝ)) ^ j) * X ^ (1 / 2 : ℝ) := by
+    intro j
+    have := habLemma33_12 hτ (hL0 j) (hL8 j) F (hGm.indicator (hSh j)) (hint _ (hSh j))
+      (hG2.indicator (hSh j).nullMeasurableSet) (fun ξ h => by
+        by_contra hc
+        exact h (indicator_of_notMem (show ξ ∉ Sh j from hc) G))
+    refine (le_of_pow_six_le this).trans (mul_le_mul' ?_ ?_)
+    · rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num)]
+      refine ENNReal.ofReal_le_ofReal ?_
+      have hLj : L j / τ = 1 / (8 * 2 ^ j) := by simp only [L]; field_simp
+      rw [hLj]
+      exact shell_const_le j
+    · exact ENNReal.rpow_le_rpow (hXP _) (by norm_num)
+  have hmid : eLpNorm (𝓕⁻ (Slᶜ.indicator G)) 6 volume ≤
+      ENNReal.ofReal 20000 ^ (1 / 6 : ℝ) * X ^ (1 / 2 : ℝ) := by
+    have := habLemma33_mid hτ F (hGm.indicator hSl.compl) (hint _ hSl.compl)
+      (hG2.indicator hSl.compl.nullMeasurableSet) (fun ξ h => by
+        have hξ : ξ ∈ Slᶜ := by
+          by_contra hc; exact h (indicator_of_notMem hc G)
+        rw [indicator_of_mem hξ] at h
+        refine ⟨hGB ξ h, ?_⟩
+        have : ¬ m ξ ≤ L 0 := hξ
+        have hL00 : L 0 = τ / 8 := by simp [L]
+        rw [hL00] at this
+        exact lt_of_not_ge this)
+    refine (le_of_pow_six_le this).trans (mul_le_mul' le_rfl ?_)
+    exact ENNReal.rpow_le_rpow (hXP _) (by norm_num)
+  -- sum up
+  rw [hFI]
+  have hsum : ∑ j ∈ Finset.range N, eLpNorm (𝓕⁻ ((Sh j).indicator G)) 6 volume ≤
+      ENNReal.ofReal (2 * (1 - (1 / 2 : ℝ) ^ (5 / 24 : ℝ))⁻¹) * X ^ (1 / 2 : ℝ) := by
+    refine (Finset.sum_le_sum fun j _ => hshell j).trans ?_
+    rw [← Finset.sum_mul, ← ENNReal.ofReal_sum_of_nonneg (fun j _ => by positivity)]
+    exact mul_le_mul' (ENNReal.ofReal_le_ofReal (shell_sum_le N)) le_rfl
+  calc eLpNorm (𝓕⁻ (Sb.indicator G) + ∑ j ∈ Finset.range N, 𝓕⁻ ((Sh j).indicator G) +
+        𝓕⁻ (Slᶜ.indicator G)) 6 volume
+      ≤ eLpNorm (𝓕⁻ (Sb.indicator G)) 6 volume +
+          ∑ j ∈ Finset.range N, eLpNorm (𝓕⁻ ((Sh j).indicator G)) 6 volume +
+          eLpNorm (𝓕⁻ (Slᶜ.indicator G)) 6 volume := by
+        refine (eLpNorm_add_le (by norm_num)).trans (add_le_add ?_ le_rfl)
+        exact (eLpNorm_add_le (by norm_num)).trans
+          (add_le_add le_rfl (eLpNorm_sum_le (by norm_num)))
+    _ ≤ ENNReal.ofReal 2 ^ (1 / 6 : ℝ) * X ^ (1 / 2 : ℝ) +
+          ENNReal.ofReal (2 * (1 - (1 / 2 : ℝ) ^ (5 / 24 : ℝ))⁻¹) * X ^ (1 / 2 : ℝ) +
+          ENNReal.ofReal 20000 ^ (1 / 6 : ℝ) * X ^ (1 / 2 : ℝ) :=
+        add_le_add (add_le_add hbot hsum) hmid
+    _ = habLowConst * X ^ (1 / 2 : ℝ) := by simp only [habLowConst]; ring
+
+
+/-- **(13), high frequencies.** If `v̂` vanishes on `‖2πξ‖ < 4τ` and `|v̂| ≤ |H|`, then
+`‖v‖₆ ≤ C_GNS (2 ‖H‖²_{X^{1/2}_ζ})^{1/2}`: Sobolev, Plancherel for `∇v`, and `|2πξ|² ≤ 2|p_ζ|`. -/
+theorem habLemma33_high {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (v : 𝓢(R3, ℂ)) {H : R3 → ℂ}
+    (hvH : ∀ ξ, ‖(𝓕 v : 𝓢(R3, ℂ)) ξ‖ ≤ ‖H ξ‖)
+    (hv0 : ∀ ξ, ‖freq ξ‖ < 4 * τ → (𝓕 v : 𝓢(R3, ℂ)) ξ = 0) :
+    eLpNorm (⇑v) 6 volume ≤ SNormLESNormFDerivOfEqConst ℂ (volume : Measure R3) 2 *
+      (2 * habXHat τ F (1 / 2) H) ^ (1 / 2 : ℝ) := by
+  refine (eLpNorm_six_le_fderiv ((v.smooth ⊤).of_le (by simp)) (v.memLp 2)).trans
+    (mul_le_mul' le_rfl ?_)
+  have hD := eLpNorm_fderiv_sq_le v
+  have hI : ∫⁻ ξ, ‖freq ξ‖ₑ ^ 2 * ‖(𝓕 v : 𝓢(R3, ℂ)) ξ‖ₑ ^ 2 ≤ 2 * habXHat τ F (1 / 2) H := by
+    rw [habXHat, two_mul_half, ← lintegral_const_mul' _ _ (by norm_num)]
+    refine lintegral_mono fun ξ => ?_
+    rw [ENNReal.rpow_one]
+    by_cases hk : ‖freq ξ‖ < 4 * τ
+    · simp [hv0 ξ hk]
+    · have hp := half_norm_sq_le_norm_habSym hτ.le F (not_lt.1 hk)
+      have h1 : ‖freq ξ‖ₑ ^ 2 ≤ 2 * (‖habSym τ F (freq ξ)‖ₑ + ENNReal.ofReal τ) := by
+        rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+          ← ENNReal.ofReal_add (norm_nonneg _) hτ.le]
+        calc ENNReal.ofReal (‖freq ξ‖ ^ 2)
+            ≤ ENNReal.ofReal (2 * (‖habSym τ F (freq ξ)‖ + τ)) :=
+              ENNReal.ofReal_le_ofReal (by linarith)
+          _ = _ := by rw [ENNReal.ofReal_mul (by norm_num)]; simp
+      have h2 : ‖(𝓕 v : 𝓢(R3, ℂ)) ξ‖ₑ ^ 2 ≤ ‖H ξ‖ₑ ^ 2 := by
+        have : ‖(𝓕 v : 𝓢(R3, ℂ)) ξ‖ₑ ≤ ‖H ξ‖ₑ := by
+          rw [← ofReal_norm, ← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (hvH ξ)
+        exact pow_le_pow_left₀ zero_le this 2
+      calc _ ≤ 2 * (‖habSym τ F (freq ξ)‖ₑ + ENNReal.ofReal τ) * ‖H ξ‖ₑ ^ 2 :=
+            mul_le_mul' h1 h2
+        _ = _ := by ring
+  have h := hD.trans hI
+  calc eLpNorm (fderiv ℝ ⇑v) 2 volume = (eLpNorm (fderiv ℝ ⇑v) 2 volume ^ 2) ^ (1 / 2 : ℝ) := by
+        rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+    _ ≤ _ := ENNReal.rpow_le_rpow h (by norm_num)
+
+/-- **Haberman's Lemma 3.3 (13) in 3D** (AH81 rung 3d): `‖u‖₆ ≤ C ‖u‖_{X^{1/2}_ζ}` for Schwartz
+`u`, with `C` independent of `τ`, the frame and `u`. -/
+theorem habLemma33_13 : ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 0 < τ → ∀ (F : HabFrame)
+    (u : 𝓢(R3, ℂ)), eLpNorm (⇑u) 6 volume ≤ C * habX τ F (1 / 2) u ^ (1 / 2 : ℝ) := by
+  set CG : ℝ≥0∞ := (SNormLESNormFDerivOfEqConst ℂ (volume : Measure R3) 2 : ℝ≥0∞)
+  refine ⟨CG * 2 ^ (1 / 2 : ℝ) + habLowConst, ?_, ?_⟩
+  · refine ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top ENNReal.coe_ne_top
+      (ENNReal.rpow_ne_top_of_nonneg (by norm_num) (by norm_num)), ?_⟩
+    simp only [habLowConst]
+    refine ENNReal.add_ne_top.2 ⟨ENNReal.add_ne_top.2 ⟨?_, ENNReal.ofReal_ne_top⟩, ?_⟩ <;>
+      exact ENNReal.rpow_ne_top_of_nonneg (by norm_num) ENNReal.ofReal_ne_top
+  intro τ hτ F u
+  set X := habX τ F (1 / 2) u
+  set H : R3 → ℂ := ⇑(𝓕 u : 𝓢(R3, ℂ))
+  have hπ := Real.pi_pos
+  let χ : ContDiffBump (0 : R3) := ⟨2 * τ / π, 4 * τ / π, by positivity, by
+    apply div_lt_div_of_pos_right _ hπ; linarith⟩
+  set g : R3 → ℂ := fun ξ => ((χ ξ : ℝ) : ℂ)
+  have hgs : ContDiff ℝ (⊤ : ℕ∞) g := Complex.ofRealCLM.contDiff.comp χ.contDiff
+  have hgcs : HasCompactSupport g := χ.hasCompactSupport.comp_left Complex.ofReal_zero
+  have hg : g.HasTemperateGrowth := hgcs.hasTemperateGrowth hgs
+  set Gh : 𝓢(R3, ℂ) := SchwartzMap.smulLeftCLM ℂ g (𝓕 u)
+  have hGh : ∀ ξ, Gh ξ = g ξ • H ξ := fun ξ => SchwartzMap.smulLeftCLM_apply_apply hg _ ξ
+  have hg1 : ∀ ξ, ‖g ξ‖ ≤ 1 := fun ξ => by
+    simp only [g, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg χ.nonneg]; exact χ.le_one
+  set ul : 𝓢(R3, ℂ) := 𝓕⁻ Gh
+  set uh : 𝓢(R3, ℂ) := u - ul
+  have hsplit : ⇑u = ⇑uh + ⇑ul := by simp [uh]
+  -- high part
+  have hFuh : ∀ ξ, (𝓕 uh : 𝓢(R3, ℂ)) ξ = (1 - g ξ) • H ξ := by
+    intro ξ
+    simp only [uh, FourierTransform.fourier_sub, ul, FourierInvPair.fourier_fourierInv_eq]
+    rw [sub_apply, hGh, sub_smul, one_smul]
+  have hhigh := habLemma33_high hτ F uh (H := H)
+    (fun ξ => by
+      rw [hFuh, norm_smul]
+      have : ‖1 - g ξ‖ ≤ 1 := by
+        simp only [g, ← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real,
+          Real.norm_eq_abs]
+        rw [abs_of_nonneg (by linarith [χ.le_one (x := ξ)])]; linarith [χ.nonneg (x := ξ)]
+      calc _ ≤ 1 * ‖H ξ‖ := mul_le_mul_of_nonneg_right this (norm_nonneg _)
+        _ = _ := one_mul _)
+    (fun ξ hξ => by
+      rw [hFuh]
+      have hb : ξ ∈ closedBall (0 : R3) χ.rIn := by
+        rw [mem_closedBall_zero_iff]
+        change ‖ξ‖ ≤ 2 * τ / π
+        rw [le_div_iff₀ hπ]
+        have : ‖freq ξ‖ = 2 * π * ‖ξ‖ := by
+          rw [freq, norm_smul, Real.norm_eq_abs, abs_of_pos (by positivity)]
+        nlinarith
+      simp [g, χ.one_of_mem_closedBall hb])
+  -- low part
+  have hlow := habLemma33_low hτ F (G := ⇑Gh) (H := H) Gh.continuous Gh.integrable (Gh.memLp 2)
+    (fun ξ => by
+      rw [hGh, norm_smul]
+      calc _ ≤ 1 * ‖H ξ‖ := mul_le_mul_of_nonneg_right (hg1 ξ) (norm_nonneg _)
+        _ = _ := one_mul _)
+    (fun ξ h => by
+      rw [hGh] at h
+      have hχ : χ ξ ≠ 0 := fun h0 => h (by simp [g, h0])
+      have : ξ ∈ Function.support (⇑χ) := hχ
+      rw [χ.support_eq] at this
+      exact ball_subset_closedBall this)
+  have hul : ⇑ul = 𝓕⁻ ⇑Gh := SchwartzMap.fourierInv_coe Gh
+  calc eLpNorm (⇑u) 6 volume ≤ eLpNorm (⇑uh) 6 volume + eLpNorm (⇑ul) 6 volume := by
+        rw [hsplit]; exact eLpNorm_add_le (by norm_num)
+    _ ≤ CG * (2 * X) ^ (1 / 2 : ℝ) + habLowConst * X ^ (1 / 2 : ℝ) := by
+        rw [hul]; exact add_le_add hhigh hlow
+    _ = (CG * 2 ^ (1 / 2 : ℝ) + habLowConst) * X ^ (1 / 2 : ℝ) := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)]; ring
+
+end HabLemma33Full
 
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
