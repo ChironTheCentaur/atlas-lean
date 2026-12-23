@@ -900,7 +900,8 @@ the fibre modes of an admissible `u` tend to `0`; in fact they are summable. -/
 theorem modeDecay_fibreProj {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) (Ω : Set (Ed 3)) :
     ModeDecay μ fibreProj Ω := by
   intro u hA
-  obtain ⟨hu, huc, -, a, ha, hz⟩ := id hA
+  obtain ⟨hu3, huc, -, a, ha, hz⟩ := id hA
+  have hu : ContDiff ℝ 2 u := hu3.of_le (by norm_num)
   have hu1 : ContDiff ℝ 1 u := hu.of_le (by norm_num)
   set T : ℕ → ℝ := fun k => wNormSq μ Ω (modeXplus μ fibreProj k u)
   have hT0 : ∀ k, 0 ≤ T k := fun k => wNormSq_nonneg _ _ _
@@ -933,7 +934,7 @@ theorem modeDecay_fibreProj {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) (Ω : 
       ∫ q, Real.exp (3 * μ q.1) * ‖q.2‖ ^ 2 * geoX μ (v k) q ^ 2 := by
     intro k
     obtain ⟨hvk, hvkc, -, b, hb, hbz⟩ := pestovAdmissible_fibreProj hA k
-    have hG := contDiff_geoX hμ hvk
+    have hG := contDiff_geoX hμ (hvk.of_le (by norm_num))
     have hGc := hasCompactSupport_geoX μ hvkc
     have hGz := geoX_eq_zero_of_annulus μ hbz
     have hX := modeRegular_fibreProj hμ Ω u hA k
@@ -950,7 +951,7 @@ theorem modeDecay_fibreProj {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) (Ω : 
       2 * (∑ i, A i k) + 2 * vEnergy w 1 (v k) (v k) := by
     intro k
     obtain ⟨hvk, hvkc, -, b, hb, hbz⟩ := pestovAdmissible_fibreProj hA k
-    have hG := contDiff_geoX hμ hvk
+    have hG := contDiff_geoX hμ (hvk.of_le (by norm_num))
     have hGc := hasCompactSupport_geoX μ hvkc
     have hI : ∀ i, Integrable fun q : Phase 3 =>
         Real.exp (μ q.1) * (‖q.2‖ ^ 2) ^ 2 * fibreProj k (D i) q ^ 2 := fun i =>

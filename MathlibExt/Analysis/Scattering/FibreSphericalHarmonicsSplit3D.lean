@@ -51,7 +51,8 @@ lemma pderiv_mem_harmonicPoly {d : ℕ} {Y : MvPolynomial (Fin 3) ℝ} (hY : Y �
     (i : Fin 3) : pderiv i Y ∈ harmonicPoly d := by
   obtain ⟨hh, hl⟩ := mem_harmonicPoly.mp hY
   refine mem_harmonicPoly.mpr ⟨by simpa using hh.pderiv (i := i), ?_⟩
-  have : ∑ l : Fin 3, pderiv l (pderiv l (pderiv i Y)) = pderiv i (∑ l : Fin 3, pderiv l (pderiv l Y)) := by
+  have : ∑ l : Fin 3, pderiv l (pderiv l (pderiv i Y)) =
+      pderiv i (∑ l : Fin 3, pderiv l (pderiv l Y)) := by
     rw [map_sum]
     refine Finset.sum_congr rfl fun l _ => ?_
     rw [pderiv_pderiv_comm l i, pderiv_pderiv_comm l i]
@@ -90,7 +91,8 @@ lemma upPart_mem {d : ℕ} {Y : MvPolynomial (Fin 3) ℝ} (hY : Y ∈ harmonicPo
       convert this using 1; ring
   · have hE := hWh.sum_X_mul_pderiv
     rw [nsmul_eq_mul] at hE
-    have hc : (C (1 / (2 * d + 3 : ℝ)) : MvPolynomial (Fin 3) ℝ) * (6 + 4 * (d : MvPolynomial (Fin 3) ℝ)) = 2 := by
+    have hc : (C (1 / (2 * d + 3 : ℝ)) : MvPolynomial (Fin 3) ℝ) *
+        (6 + 4 * (d : MvPolynomial (Fin 3) ℝ)) = 2 := by
       have h3 : (2 * d + 3 : ℝ) ≠ 0 := by positivity
       have h6 : (6 + 4 * (d : MvPolynomial (Fin 3) ℝ)) = C (6 + 4 * (d : ℝ)) := by
         simp only [map_add, map_mul, map_natCast, map_ofNat]
@@ -106,7 +108,8 @@ lemma upPart_mem {d : ℕ} {Y : MvPolynomial (Fin 3) ℝ} (hY : Y ∈ harmonicPo
     linear_combination (-pderiv i Y) * hc
 
 
-lemma evalE_X_mul_sphere {d : ℕ} (i : Fin 3) (Y : MvPolynomial (Fin 3) ℝ) (s : sphere (0 : Ed 3) 1) :
+lemma evalE_X_mul_sphere {d : ℕ} (i : Fin 3) (Y : MvPolynomial (Fin 3) ℝ)
+    (s : sphere (0 : Ed 3) 1) :
     evalE (X i * Y) s = evalE (upPart d i Y) s + (1 / (2 * d + 3 : ℝ)) * evalE (pderiv i Y) s := by
   have hs : evalE nsqPoly s = 1 := by rw [evalE_nsqPoly, norm_eq_of_mem_sphere]; simp
   simp only [upPart, evalE, map_sub, map_mul, eval_C] at hs ⊢
@@ -336,7 +339,8 @@ lemma continuous_ibpF (hh : Continuous h) : Continuous (ibpF c Y h i) := by
   by_cases hζ : ‖ζ‖ < 1
   · exact continuousAt_const.congr (ibpF_eventually_zero hζ).symm
   have hζ0 : ζ ≠ 0 := by intro h0; rw [h0, norm_zero] at hζ; exact hζ zero_lt_one
-  have hb : Continuous fun z : Ed 3 => radialBump (‖z‖ ^ 2) := radialBump.continuous.comp (by fun_prop)
+  have hb : Continuous fun z : Ed 3 => radialBump (‖z‖ ^ 2) :=
+    radialBump.continuous.comp (by fun_prop)
   exact (hb.continuousAt.mul (continuous_evalE _).continuousAt).mul
     (hh.continuousAt.comp (continuousAt_nrm hζ0))
 
@@ -346,14 +350,16 @@ lemma continuous_ibpG (hh : ContDiff ℝ 1 h) : Continuous (ibpG c Y h i) := by
   by_cases hζ : ‖ζ‖ < 1
   · exact continuousAt_const.congr (ibpG_eventually_zero hζ).symm
   have hζ0 : ζ ≠ 0 := by intro h0; rw [h0, norm_zero] at hζ; exact hζ zero_lt_one
-  have hb : Continuous fun z : Ed 3 => radialBump (‖z‖ ^ 2) := radialBump.continuous.comp (by fun_prop)
+  have hb : Continuous fun z : Ed 3 => radialBump (‖z‖ ^ 2) :=
+    radialBump.continuous.comp (by fun_prop)
   have hb' : Continuous fun z : Ed 3 => deriv (fun t => radialBump t) (‖z‖ ^ 2) :=
     (radialBump.contDiff (n := 1).continuous_deriv le_rfl).comp (by fun_prop)
   have hi : Continuous fun z : Ed 3 => z i := (EuclideanSpace.proj (𝕜 := ℝ) i).continuous
   have hfd : ContinuousAt (fun z => fderiv ℝ h (nrm z)) ζ :=
     (hh.continuous_fderiv one_ne_zero).continuousAt.comp (continuousAt_nrm hζ0)
   unfold ibpG
-  refine ContinuousAt.add (ContinuousAt.mul ?_ (hh.continuous.continuousAt.comp (continuousAt_nrm hζ0)))
+  refine ContinuousAt.add
+    (ContinuousAt.mul ?_ (hh.continuous.continuousAt.comp (continuousAt_nrm hζ0)))
     ?_
   · exact ((hb'.mul (continuous_const.mul hi)).mul (continuous_evalE _)).continuousAt.add
       (hb.mul (continuous_evalE _)).continuousAt
@@ -396,7 +402,8 @@ lemma hasLineDerivAt_ibpF (hh : ContDiff ℝ 1 h) (ζ : Ed 3) :
 lemma integral_ibpG (hh : ContDiff ℝ 1 h) : ∫ ζ, ibpG c Y h i ζ = 0 := by
   have hG := (continuous_ibpG (c := c) (Y := Y) (i := i) hh).integrable_of_hasCompactSupport
     (μ := (volume : Measure (Ed 3))) hasCompactSupport_ibpG
-  have hF := (continuous_ibpF (c := c) (Y := Y) (i := i) hh.continuous).integrable_of_hasCompactSupport
+  have hF := (continuous_ibpF (c := c) (Y := Y) (i := i)
+    hh.continuous).integrable_of_hasCompactSupport
     (μ := (volume : Measure (Ed 3))) hasCompactSupport_ibpF
   have key := integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable
     (μ := (volume : Measure (Ed 3))) (B := ContinuousLinearMap.mul ℝ ℝ)
@@ -451,7 +458,8 @@ lemma sum_ibpG_smul {c : Fin 3 → ℝ} {D : ℕ} {Y : MvPolynomial (Fin 3) ℝ}
     have h0 : ∀ x, evalE (0 : MvPolynomial (Fin 3) ℝ) x = 0 := fun x => by simp [evalE]
     simp only [hp, h0] at hE ⊢
     simp only [Fin.sum_univ_three] at hs2 hE ⊢
-    linear_combination (radialBump (r ^ 2) * r ^ 1 * (evalE Y s * (c 0 * L 0 + c 1 * L 1 + c 2 * L 2))) * hs2 +
+    linear_combination
+      (radialBump (r ^ 2) * r ^ 1 * (evalE Y s * (c 0 * L 0 + c 1 * L 1 + c 2 * L 2))) * hs2 +
       (radialBump (r ^ 2) * r ^ 1 * evalE Y s *
         ((c 0 * (s 0 ^ 2 + s 1 ^ 2 + s 2 ^ 2) - (c 0 * s 0 + c 1 * s 1 + c 2 * s 2) * s 0) *
           (L 0 - s 0 * (s 0 * L 0 + s 1 * L 1 + s 2 * L 2)) +
@@ -644,7 +652,8 @@ theorem integral_geoX_sphere_eq_zero_zero {μ : Ed 3 → ℝ} {r : Phase 3 → �
       simpa using (isHomogeneous_X ℝ i).mul hY0
     exact mem_harmonicPoly_of hh (polyLap_eq_zero_of_lt_two (by norm_num) hh)
   refine integral_geoX_sphere_core hr x ρ hY0
-    (fun i => integral_mul_eq_zero_of_sphProjPoly (continuous_fibre_slice (hdc i) x ρ) (hd1 i) (hXY i))
+    (fun i => integral_mul_eq_zero_of_sphProjPoly (continuous_fibre_slice (hdc i) x ρ) (hd1 i)
+      (hXY i))
     (fun l => by simp [pderiv_eq_zero_of_isHomogeneous_zero hY0 l, evalE])
     (fun l => integral_mul_eq_zero_of_sphProjPoly hc h1 (hXY l))
 
@@ -659,7 +668,8 @@ lemma sphProjPoly_sub (k : ℕ) {h h' : Ed 3 → ℝ}
 /-- A function whose sphere projections of degree `k` vanish for every radius `ρ > 0`, and which
 vanishes at `ξ = 0`, has vanishing mode `k`. -/
 lemma fibreProj_eq_zero_of_sphProjPoly {k : ℕ} {w : Phase 3 → ℝ}
-    (hw : ∀ (x : Ed 3) (ρ : ℝ), 0 < ρ → sphProjPoly k (fun η => w (x, ρ • η)) = 0) (hw0 : ∀ x, w (x, 0) = 0)
+    (hw : ∀ (x : Ed 3) (ρ : ℝ), 0 < ρ → sphProjPoly k (fun η => w (x, ρ • η)) = 0)
+    (hw0 : ∀ x, w (x, 0) = 0)
     (p : Phase 3) : fibreProj k w p = 0 := by
   by_cases hp : p.2 = 0
   · simp [fibreProj, hp, hw0]
@@ -691,12 +701,14 @@ theorem fibreProj_geoX_eq_zero {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) {r 
 
 /-! ### `ModeSplitX` for `fibreProj` -/
 
+-- the proof elaborates many `fibreProj`/`geoX` rewrites in one declaration
 set_option maxHeartbeats 1000000 in
 /-- **`X` shifts modes by one.** For `μ ∈ C²`, mode `j + 1` of `X u` is `X₊ u_j + X₋ u_{j+2}`. -/
 theorem modeSplitX_fibreProj {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) (Ω : Set (Ed 3)) :
     ModeSplitX μ fibreProj Ω := by
   intro u hA j p _
-  obtain ⟨hu, -, -, a, ha, hz⟩ := hA
+  obtain ⟨hu3, -, -, a, ha, hz⟩ := hA
+  have hu : ContDiff ℝ 2 u := hu3.of_le (by norm_num)
   obtain ⟨uj, huj⟩ : ∃ f, f = fibreProj j u := ⟨_, rfl⟩
   obtain ⟨uj2, huj2⟩ : ∃ f, f = fibreProj (j + 2) u := ⟨_, rfl⟩
   have hj : ContDiff ℝ 2 uj := by rw [huj]; exact contDiff_fibreProj hu ha hz j
@@ -812,7 +824,8 @@ theorem geoX_fibreProj_eq_add {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) {u :
     · exact fibreProj_geoX_eq_zero hμ hw ha hwz (hmw j (by omega)) (hmw (j + 2) (by omega)) q
   by_cases hp : p.2 = 0
   · have e : p = (p.1, p.2) := rfl
-    rw [e, hgz p.1 p.2 (by simpa [hp] using ha), fibreProj_annulus hgz _ p.1 p.2 (by simpa [hp] using ha),
+    rw [e, hgz p.1 p.2 (by simpa [hp] using ha),
+      fibreProj_annulus hgz _ p.1 p.2 (by simpa [hp] using ha),
       fibreProj_annulus hgz _ p.1 p.2 (by simpa [hp] using ha), add_zero]
   have hρ : 0 < ‖p.2‖ := norm_pos_iff.mpr hp
   set ρ := ‖p.2‖
@@ -858,12 +871,13 @@ lemma contDiff_geoX_three {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 3 μ) {u : Pha
   unfold geoX sprayZ nsq dotμ; simp only [Fin.sum_univ_three]
   exact (ContDiff.exp h3.neg).mul (by fun_prop)
 
-/-- **Mode facts for the mode estimate.** For `μ ∈ C³` and `u` Pestov-admissible of class `C³`, and
-`k ≥ 1`: `u_k ∈ C³` with compact support, vanishing over `∂Ω`, a vertical eigenfunction of eigenvalue
+/-- **Mode facts for the mode estimate.** For `μ ∈ C³` and `u` Pestov-admissible (class `C³`), and
+`k ≥ 1`: `u_k ∈ C³` with compact support, vanishing over `∂Ω`, a vertical eigenfunction of
+eigenvalue
 `k(k+1)`; `X₊u_k = (X u_k)_{k+1}` and `X₋u_k = (X u_k)_{k-1}` are `C²` with compact support and
 eigenvalues `(k+1)(k+2)`, `(k-1)k`; and `X u_k = X₊u_k + X₋u_k` everywhere. -/
 theorem mode_inputs_fibreProj {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 3 μ) {Ω : Set (Ed 3)}
-    {u : Phase 3 → ℝ} (hA : PestovAdmissible Ω u) (hu3 : ContDiff ℝ 3 u) {k : ℕ} (hk : 1 ≤ k) :
+    {u : Phase 3 → ℝ} (hA : PestovAdmissible Ω u) {k : ℕ} (hk : 1 ≤ k) :
     ContDiff ℝ 3 (fibreProj k u) ∧ HasCompactSupport (fibreProj k u) ∧
     (∀ x ∈ frontier Ω, ∀ ξ, fibreProj k u (x, ξ) = 0) ∧
     (∀ p, divV (vgrad (fibreProj k u)) p = -((k : ℝ) * (k + 1)) * nsq p.2 * fibreProj k u p) ∧
@@ -875,7 +889,8 @@ theorem mode_inputs_fibreProj {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 3 μ) {Ω 
     (∀ p, divV (vgrad (modeXminus μ fibreProj k u)) p =
       -(((k : ℝ) - 1) * k) * nsq p.2 * modeXminus μ fibreProj k u p) ∧
     ∀ p, geoX μ (fibreProj k u) p = modeXplus μ fibreProj k u p + modeXminus μ fibreProj k u p := by
-  obtain ⟨hu, hc, hb, a, ha, hz⟩ := hA
+  obtain ⟨hu3, hc, hb, a, ha, hz⟩ := hA
+  have hu : ContDiff ℝ 2 u := hu3.of_le (by norm_num)
   have hw3 : ContDiff ℝ 3 (fibreProj k u) := contDiff_fibreProj hu3 ha hz k
   have hwz := fibreProj_annulus hz k
   have hg : ContDiff ℝ 2 (geoX μ (fibreProj k u)) := contDiff_geoX_three hμ hw3
