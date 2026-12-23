@@ -900,4 +900,154 @@ theorem enorm_mul_weight_le_decayConst (ψ : 𝓢(R3, ℂ)) (ζ : R3) :
 
 end Decay
 
+/-! ## Section 7: Haberman's Lemma 6.1 -/
+
+section Lemma61
+
+open SchwartzMap FourierTransform
+open scoped SchwartzMap
+
+theorem enorm_habW_le (F : HabFrame) {τ : ℝ} (hτ : 1 ≤ τ) (ξ η : R3) :
+    ‖habSym τ F (freq ξ)‖ₑ + ENNReal.ofReal τ ≤
+      ENNReal.ofReal (6 * (1 + 2 * π * ‖ξ - η‖) ^ 2) *
+        (‖habSym τ F (freq η)‖ₑ + ENNReal.ofReal τ) := by
+  have hτ0 : 0 ≤ τ := by linarith
+  rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_add (norm_nonneg _) hτ0,
+    ← ENNReal.ofReal_add (norm_nonneg _) hτ0, ← ENNReal.ofReal_mul (by positivity)]
+  exact ENNReal.ofReal_le_ofReal (habW_le F hτ ξ η)
+
+/-- The kernel constant: `(|p(ξ)| + τ) ∫ |φ̂(ξ-η)| |p(η)|⁻¹ dη ≤ Λ`, uniformly. -/
+theorem habW_mul_lintegral_le (ψ : 𝓢(R3, ℂ)) (F : HabFrame) {τ : ℝ} (hτ : 1 ≤ τ) (ξ : R3) :
+    (‖habSym τ F (freq ξ)‖ₑ + ENNReal.ofReal τ) *
+        ∫⁻ η, ‖ψ (ξ - η)‖ₑ * (‖habSym τ F (freq η)‖ₑ)⁻¹ ≤
+      ENNReal.ofReal (32 * (384 * decayConst ψ) * (6 + 300000000)) := by
+  have hτ0 : 0 < τ := by linarith
+  set S := decayConst ψ
+  have hS := decayConst_nonneg ψ
+  set a' : R3 → ℝ≥0∞ := fun ζ ↦ ‖ψ ζ‖ₑ * ENNReal.ofReal (6 * (1 + 2 * π * ‖ζ‖) ^ 2)
+  have hψm : Measurable fun ζ ↦ ‖ψ ζ‖ₑ := ψ.continuous.measurable.eNorm
+  have ha'm : Measurable a' := hψm.mul (by fun_prop)
+  have hPm := measurable_habSym_freq_inv τ F
+  have hA : ∀ ζ, a' ζ ≤ ENNReal.ofReal (384 * S / (1 + ‖ζ‖) ^ 4) :=
+    enorm_mul_weight_le_decayConst ψ
+  have hk1 := lintegral_kernel_dyadic a' (fun _ ↦ 1) measurable_const (by positivity)
+    (by norm_num : (0 : ℝ) ≤ 6) hA ξ (lintegral_closedBall_one_le ξ)
+  have hk2 := lintegral_kernel_dyadic a' (fun η ↦ (‖habSym τ F (freq η)‖ₑ)⁻¹) hPm
+    (by positivity) (by positivity : (0 : ℝ) ≤ 300000000 / τ) hA ξ (fun j ↦ by
+      refine (lintegral_closedBall_habSym_freq_inv_le hτ F ξ (one_le_pow₀ (by norm_num))).trans
+        (le_of_eq ?_)
+      congr 1
+      rw [← pow_mul, mul_comm j 3, pow_mul]; norm_num; ring)
+  rw [← lintegral_const_mul' _ _ (ENNReal.add_ne_top.mpr ⟨eNorm_ne_top, ENNReal.ofReal_ne_top⟩)]
+  calc ∫⁻ η, (‖habSym τ F (freq ξ)‖ₑ + ENNReal.ofReal τ) *
+          (‖ψ (ξ - η)‖ₑ * (‖habSym τ F (freq η)‖ₑ)⁻¹)
+      ≤ ∫⁻ η, a' (ξ - η) * 1 + ENNReal.ofReal τ * (a' (ξ - η) * (‖habSym τ F (freq η)‖ₑ)⁻¹) := by
+        refine lintegral_mono fun η ↦ ?_
+        have hW := enorm_habW_le F hτ ξ η
+        have hinv : (‖habSym τ F (freq η)‖ₑ + ENNReal.ofReal τ) * (‖habSym τ F (freq η)‖ₑ)⁻¹ ≤
+            1 + ENNReal.ofReal τ * (‖habSym τ F (freq η)‖ₑ)⁻¹ := by
+          rw [add_mul]; gcongr; exact ENNReal.mul_inv_le_one _
+        calc (‖habSym τ F (freq ξ)‖ₑ + ENNReal.ofReal τ) *
+              (‖ψ (ξ - η)‖ₑ * (‖habSym τ F (freq η)‖ₑ)⁻¹)
+            ≤ ENNReal.ofReal (6 * (1 + 2 * π * ‖ξ - η‖) ^ 2) *
+                (‖habSym τ F (freq η)‖ₑ + ENNReal.ofReal τ) *
+                (‖ψ (ξ - η)‖ₑ * (‖habSym τ F (freq η)‖ₑ)⁻¹) := by gcongr
+          _ = a' (ξ - η) * ((‖habSym τ F (freq η)‖ₑ + ENNReal.ofReal τ) *
+                (‖habSym τ F (freq η)‖ₑ)⁻¹) := by simp only [a']; ring
+          _ ≤ a' (ξ - η) * (1 + ENNReal.ofReal τ * (‖habSym τ F (freq η)‖ₑ)⁻¹) := by gcongr
+          _ = _ := by ring
+    _ = (∫⁻ η, a' (ξ - η) * 1) +
+          ENNReal.ofReal τ * ∫⁻ η, a' (ξ - η) * (‖habSym τ F (freq η)‖ₑ)⁻¹ := by
+        have m1 : Measurable fun η ↦ a' (ξ - η) * 1 :=
+          (ha'm.comp (measurable_const.sub measurable_id)).mul measurable_const
+        rw [lintegral_add_left m1, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    _ ≤ ENNReal.ofReal (32 * (384 * S) * 6) +
+          ENNReal.ofReal τ * ENNReal.ofReal (32 * (384 * S) * (300000000 / τ)) := by
+        gcongr
+    _ = _ := by
+        rw [← ENNReal.ofReal_mul hτ0.le, ← ENNReal.ofReal_add (by positivity) (by positivity)]
+        congr 1
+        field_simp
+
+/-- **Haberman's Lemma 6.1 (26) (Haberman–Tataru 2013, Lemma 2.2).** Multiplication by a
+Schwartz function `φ` is bounded from `Ẋ^{1/2}_ζ` to `X^{1/2}_ζ`, uniformly in `τ ≥ 1` and the
+frame: `‖φ u‖²_{X^{1/2}_ζ} ≤ C_φ ‖u‖²_{Ẋ^{1/2}_ζ}`. -/
+theorem habermanLemma61 (φ : 𝓢(R3, ℂ)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ τ : ℝ, 1 ≤ τ → ∀ (F : HabFrame) (u v : 𝓢(R3, ℂ)),
+      (∀ x, v x = φ x * u x) → habX τ F (1 / 2) v ≤ ENNReal.ofReal C * habXdot τ F (1 / 2) u := by
+  set ψ : 𝓢(R3, ℂ) := 𝓕 φ
+  set S := decayConst ψ
+  have hS := decayConst_nonneg ψ
+  set Λ : ℝ := 32 * (384 * S) * (6 + 300000000)
+  refine ⟨Λ * (32 * S * 6), by positivity, fun τ hτ F u v hv ↦ ?_⟩
+  have hτ0 : 0 ≤ τ := by linarith
+  set a : R3 → ℝ≥0∞ := fun ζ ↦ ‖ψ ζ‖ₑ
+  set g : R3 → ℝ≥0∞ := fun η ↦ ‖(𝓕 u) η‖ₑ
+  set P : R3 → ℝ≥0∞ := fun η ↦ ‖habSym τ F (freq η)‖ₑ
+  have ham : Measurable a := ψ.continuous.measurable.eNorm
+  have hgm : Measurable g := (𝓕 u).continuous.measurable.eNorm
+  have hPm : Measurable P := (HabermanCGOSpaces3D.continuous_habSym_freq τ F).measurable.eNorm
+  have hsub : ∀ ξ : R3, Measurable fun η : R3 ↦ ξ - η := fun ξ ↦ measurable_const.sub measurable_id
+  -- step 1: `|v̂(ξ)| ≤ ∫ a(ξ-η) g(η)`
+  have h1 : ∀ ξ, ‖(𝓕 v) ξ‖ₑ ≤ ∫⁻ η, a (ξ - η) * g η := by
+    intro ξ
+    rw [fourier_mul_eq_integral φ u v hv]
+    refine (eNorm_integral_le_lintegral_eNorm _).trans (le_of_eq ?_)
+    congr 1; ext η; rw [eNorm_mul]
+  -- `P ≠ 0` almost everywhere
+  have hP0 : ∀ᵐ η ∂(volume : Measure R3), 1 ≤ (P η)⁻¹ * P η := by
+    have hnull := volume_habSym_freq_eq_zero hτ0 F
+    have : ∀ᵐ η ∂(volume : Measure R3), habSym τ F (freq η) ≠ 0 := by
+      rw [ae_iff]; simpa using hnull
+    filter_upwards [this] with η hη
+    rw [ENNReal.inv_mul_cancel (by simpa [P] using hη) eNorm_ne_top]
+  -- step 2: the pointwise bound
+  have h2 : ∀ ξ, (P ξ + ENNReal.ofReal τ) ^ (2 * (1 / 2 : ℝ)) * ‖(𝓕 v) ξ‖ₑ ^ (2 : ℕ) ≤
+      ENNReal.ofReal Λ * ∫⁻ η, a (ξ - η) * P η * g η ^ 2 := by
+    intro ξ
+    rw [show (2 : ℝ) * (1 / 2) = 1 by norm_num, ENNReal.rpow_one]
+    have hCS := sq_lintegral_mul_le (μ := volume) (fun η ↦ a (ξ - η)) g (fun η ↦ (P η)⁻¹) P
+      (ham.comp (hsub ξ)).aemeasurable hgm.aemeasurable hPm.inv.aemeasurable hPm.aemeasurable hP0
+    calc (P ξ + ENNReal.ofReal τ) * ‖(𝓕 v) ξ‖ₑ ^ 2
+        ≤ (P ξ + ENNReal.ofReal τ) * (∫⁻ η, a (ξ - η) * g η) ^ 2 := by gcongr; exact h1 ξ
+      _ ≤ (P ξ + ENNReal.ofReal τ) * ((∫⁻ η, a (ξ - η) * (P η)⁻¹) *
+            ∫⁻ η, a (ξ - η) * P η * g η ^ 2) := by gcongr
+      _ = ((P ξ + ENNReal.ofReal τ) * ∫⁻ η, a (ξ - η) * (P η)⁻¹) *
+            ∫⁻ η, a (ξ - η) * P η * g η ^ 2 := by ring
+      _ ≤ ENNReal.ofReal Λ * ∫⁻ η, a (ξ - η) * P η * g η ^ 2 := by
+          gcongr; exact habW_mul_lintegral_le ψ F hτ ξ
+  -- step 3: `∫ a ≤ 32 · S · 6`
+  have ha1 : ∀ η, ∫⁻ ξ, a (ξ - η) ≤ ENNReal.ofReal (32 * S * 6) := by
+    intro η
+    rw [lintegral_sub_right_eq_self a η, ← lintegral_sub_left_eq_self a 0]
+    have := lintegral_kernel_dyadic a (fun _ ↦ 1) measurable_const hS (by norm_num : (0 : ℝ) ≤ 6)
+      (enorm_le_decayConst ψ) 0 (lintegral_closedBall_one_le 0)
+    simpa only [mul_one] using this
+  -- step 4: integrate in `ξ` and swap
+  have hmeas2 : Measurable (Function.uncurry fun ξ η : R3 ↦ a (ξ - η) * P η * g η ^ 2) := by
+    refine ((ham.comp (measurable_fst.sub measurable_snd)).mul (hPm.comp measurable_snd)).mul
+      ((hgm.comp measurable_snd).pow_const 2)
+  calc habX τ F (1 / 2) v
+      = ∫⁻ ξ, (P ξ + ENNReal.ofReal τ) ^ (2 * (1 / 2 : ℝ)) * ‖(𝓕 v) ξ‖ₑ ^ (2 : ℕ) := rfl
+    _ ≤ ∫⁻ ξ, ENNReal.ofReal Λ * ∫⁻ η, a (ξ - η) * P η * g η ^ 2 := lintegral_mono h2
+    _ = ENNReal.ofReal Λ * ∫⁻ η, ∫⁻ ξ, a (ξ - η) * P η * g η ^ 2 := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+          lintegral_lintegral_swap hmeas2.aemeasurable]
+    _ = ENNReal.ofReal Λ * ∫⁻ η, (∫⁻ ξ, a (ξ - η)) * (P η * g η ^ 2) := by
+        congr 1; refine lintegral_congr fun η ↦ ?_
+        rw [← lintegral_mul_const' _ _ (ENNReal.mul_ne_top eNorm_ne_top
+          (ENNReal.pow_ne_top eNorm_ne_top))]
+        congr 1; ext ξ; ring
+    _ ≤ ENNReal.ofReal Λ * ∫⁻ η, ENNReal.ofReal (32 * S * 6) * (P η * g η ^ 2) := by
+        gcongr with η; exact ha1 η
+    _ = ENNReal.ofReal (Λ * (32 * S * 6)) * habXdot τ F (1 / 2) u := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← mul_assoc,
+          ← ENNReal.ofReal_mul (by positivity)]
+        congr 1
+        simp only [habXdot, habXdotHat, P, g]
+        rw [show (2 : ℝ) * (1 / 2) = 1 by norm_num]
+        simp only [ENNReal.rpow_one]
+
+end Lemma61
+
 end MathlibExt.Analysis.Scattering.HabermanLocalization3D
