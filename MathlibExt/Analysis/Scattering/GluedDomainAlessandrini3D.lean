@@ -12,12 +12,24 @@ public import MathlibExt.Analysis.Scattering.DomainSobolevH1DtN3D
 /-!
 # The Alessandrini step on the Kelvin-glued domain (`AH91-F` rung 2)
 
-STATUS: PARTIAL (rung 2a done; rung 2b in progress).
+STATUS: DONE for the Fourier form of rung 2, with well-posedness and the meaning of the abstract
+interface fields `fullWP` / `fullData` as premises (`AH94`: no Rellich in Mathlib, so
+well-posedness of a non-coercive Schrödinger form is assumed, not proved).
 
 * Rung 2a, `cgo_fin_quasimode_exists_pot_3D`: the finite-Fourier CGO quasimodes of
   `CalderonEndToEndDtN3D.cgo_fin_quasimode_exists_3D` (`AH54`) for an arbitrary measurable bounded
   potential `q` supported in `X` (no conductivity, no continuity): `‖Δ v - q v‖_{L²(Q_L)}² ≤ ε`,
   with the same remainder and gradient bounds.
+* Section 2: the residual identity `schrodFormDom_embH1Dom_eq_inner`, the bounded correction
+  `exists_correction_of_wellPosed` (open mapping), and `alessandrini_estimate_schrod`.
+* Section 3, `integral_exp_eq_zero_of_hasEqualWeakH1DtNDom`: on ANY bounded measurable `Ω`, two
+  bounded real potentials with well-posed Dirichlet problems and equal weak DtN pairings satisfy
+  `∫_Ω (q₁ - q₂) e^{-i⟨ξ,x⟩} = 0` for every `ξ` (CGO quasimodes, `H¹₀` corrections, real and
+  imaginary parts, `ε → 0`, then `s → ∞`).
+* Section 4, `alessandriniFourierOnGlued_of_weakDtN`: `AlessandriniFourierOnGlued I` on the glued
+  domain `G`, given that `I.fullWP r` gives `GluedSchrodWP r` and equal `I.fullData` gives
+  `HasEqualWeakH1DtNDom`. `gluedSchrodData` / `GluedSchrodWP` are the concrete `AH94` candidates
+  for those fields (`hasEqualWeakH1DtNDom_of_gluedSchrodData_eq`).
 -/
 
 set_option autoImplicit false
@@ -42,7 +54,7 @@ open MathlibExt.Analysis.Scattering.CalderonEndToEndDtN3D
 
 /-! ## Section 1: Rung 2a, CGO quasimodes for a bounded measurable potential -/
 
-private theorem integrableOn_boxSetND_real_of_continuous {d : ℕ}
+theorem integrableOn_boxSetND_of_continuous {d : ℕ}
     (b : OrthonormalBasis (Fin d) ℝ (Rd d)) (L : ℝ) {f : Rd d → ℝ} (hf : Continuous f) :
     IntegrableOn f (boxSetND b L) volume := by
   have hsub : boxSetND b L ⊆
@@ -278,7 +290,7 @@ theorem cgo_fin_quasimode_exists_pot_3D {X : Set R3} (hX : MeasurableSet X)
     have hint_box : ∀ (b' : OrthonormalBasis (Fin 3) ℝ R3) (L' : ℝ), IntegrableOn (fun x =>
         ‖-(∑ n ∈ F, fh n * shiftedModeND hd3 b (2 * L) n x) -
           q x * (1 + cgoFinRem3D ξ (2 * L) F c x)‖ ^ 2) (boxSetND b' L') volume := fun b' L' =>
-      (integrableOn_boxSetND_real_of_continuous b' L' hDR_cont).mono'
+      (integrableOn_boxSetND_of_continuous b' L' hDR_cont).mono'
         hgR_meas.aestronglyMeasurable (Eventually.of_forall hgR_le)
     have hw_sq : ∀ x ∈ boxSetND b3 L, ‖cgoPlaneWaveND (cgoSignedVec3D ξ s σ) x‖ ^ 2 ≤
         Real.exp (Real.sqrt 3 * L * β) := fun x hx => by
@@ -792,7 +804,8 @@ theorem inner_potential_eq_integral {Ω : Set R3} (Q₁ Q₂ : Lp ℝ ∞ (μDom
   rw [MeasureTheory.L2.inner_def]
   refine integral_congr_ae ?_
   set V₂ := h1ValLpDom Ω (embH1Dom f₂ hf₂ hm₂)
-  filter_upwards [h1ValLpDom_coeFn Ω (embH1Dom f₁ hf₁ hm₁), h1ValLpDom_coeFn Ω (embH1Dom f₂ hf₂ hm₂),
+  filter_upwards [h1ValLpDom_coeFn Ω (embH1Dom f₁ hf₁ hm₁),
+    h1ValLpDom_coeFn Ω (embH1Dom f₂ hf₂ hm₂),
     hm₁.coeFn_toLp, hm₂.coeFn_toLp, hQ₁, hQ₂, mulLinfCLM_coeFn Q₁ V₂, mulLinfCLM_coeFn Q₂ V₂,
     Lp.coeFn_sub (mulLinfCLM Q₁ V₂) (mulLinfCLM Q₂ V₂)] with x h1 h2 h3 h4 h5 h6 h7 h8 h9
   change inner ℝ _ (((mulLinfCLM Q₁ V₂ - mulLinfCLM Q₂ V₂ : Lp ℝ 2 (μDom Ω))) x) = _
@@ -830,8 +843,10 @@ theorem alessandrini_estimate_schrod {Ω : Set R3} (hΩ : MeasurableSet Ω)
   obtain ⟨Mop, hMop⟩ : ∃ Mop : Lp ℝ 2 (μDom Ω) →L[ℝ] Lp ℝ 2 (μDom Ω),
       Mop = mulLinfCLM Q₁ - mulLinfCLM Q₂ := ⟨_, rfl⟩
   refine ⟨‖Mop‖, C₁, C₂, norm_nonneg _, hC₁, hC₂, fun f₁ f₂ hf₁ hf₂ => ?_⟩
-  set F₁ := embH1Dom f₁ (hf₁.of_le (by norm_num)) (memLp_jet4_of_isBounded hb (hf₁.of_le (by norm_num)))
-  set F₂ := embH1Dom f₂ (hf₂.of_le (by norm_num)) (memLp_jet4_of_isBounded hb (hf₂.of_le (by norm_num)))
+  set F₁ := embH1Dom f₁ (hf₁.of_le (by norm_num))
+    (memLp_jet4_of_isBounded hb (hf₁.of_le (by norm_num)))
+  set F₂ := embH1Dom f₂ (hf₂.of_le (by norm_num))
+    (memLp_jet4_of_isBounded hb (hf₂.of_le (by norm_num)))
   set ρ₁ := (memLp_schrodResid hΩ hb hq₁ hqM₁ hf₁).toLp (schrodResid q₁ f₁)
   set ρ₂ := (memLp_schrodResid hΩ hb hq₂ hqM₂ hf₂).toLp (schrodResid q₂ f₂)
   obtain ⟨w₁, hw₁, hsol₁, hn₁⟩ := hcorr₁ F₁ ρ₁
@@ -884,5 +899,624 @@ theorem alessandrini_estimate_schrod {Ω : Set R3} (hΩ : MeasurableSet Ω)
         rw [← mul_add, ← mul_add]
         exact mul_le_mul_of_nonneg_left (by linarith) hKn
 
+
+/-! ## Section 3: CGO pairing and the Fourier identity on a bounded domain -/
+
+theorem norm_sq_toLp_dom {Ω : Set R3} {g : R3 → ℝ} (hg : MemLp g 2 (μDom Ω)) :
+    ‖hg.toLp g‖ ^ 2 = ∫ x in Ω, g x ^ 2 := by
+  rw [← real_inner_self_eq_norm_sq, MeasureTheory.L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hg.coeFn_toLp] with x hx
+  rw [hx]; simp [sq]
+
+theorem integrable_dom_of_bound {Ω : Set R3} (hΩ : MeasurableSet Ω) (hb : Bornology.IsBounded Ω)
+    {E : Type*} [NormedAddCommGroup E] {g : R3 → E} (hg : AEStronglyMeasurable g (μDom Ω))
+    {C : ℝ} (hC : ∀ x ∈ Ω, ‖g x‖ ≤ C) : Integrable g (μDom Ω) := by
+  have : IsFiniteMeasure (μDom Ω) := isFiniteMeasure_restrict.mpr hb.measure_lt_top.ne
+  refine (memLp_top_of_bound hg C ?_).integrable le_top
+  filter_upwards [ae_restrict_mem hΩ] with x hx
+  exact hC x hx
+
+theorem exists_bound_closure {Ω : Set R3} (hb : Bornology.IsBounded Ω) {g : R3 → ℝ}
+    (hg : Continuous g) : ∃ C, ∀ x ∈ Ω, |g x| ≤ C := by
+  obtain ⟨C, hC⟩ := hb.isCompact_closure.exists_bound_of_continuousOn hg.continuousOn
+  exact ⟨C, fun x hx => by simpa [Real.norm_eq_abs] using hC x (subset_closure hx)⟩
+
+/-- A real part (or imaginary part) map: real-linear, `ℝ`-homogeneous, and `1`-Lipschitz. -/
+structure IsRealPart (l : ℂ →L[ℝ] ℝ) : Prop where
+  abs_le : ∀ z : ℂ, |l z| ≤ ‖z‖
+  ofReal_mul : ∀ (r : ℝ) (z : ℂ), l ((r : ℂ) * z) = r * l z
+
+theorem isRealPart_re : IsRealPart Complex.reCLM :=
+  ⟨fun z => Complex.abs_re_le_norm z, fun r z => by simp⟩
+
+theorem isRealPart_im : IsRealPart Complex.imCLM :=
+  ⟨fun z => Complex.abs_im_le_norm z, fun r z => by simp⟩
+
+theorem contDiff_realPart {l : ℂ →L[ℝ] ℝ} {v : R3 → ℂ} (hv : ContDiff ℝ 2 v) :
+    ContDiff ℝ 2 (fun x => l (v x)) := l.contDiff.comp hv
+
+/-- The residual of a real part of a complex quasimode is controlled by the complex residual on a
+box containing `Ω`. -/
+theorem norm_sq_schrodResid_realPart_le {Ω : Set R3} (hΩ : MeasurableSet Ω)
+    (hb : Bornology.IsBounded Ω) {L : ℝ} (hΩbox : Ω ⊆ boxSetND b3 L) {q : R3 → ℝ}
+    (hq : Measurable q) {M : ℝ} (hqM : ∀ x ∈ Ω, |q x| ≤ M) {v : R3 → ℂ} (hv : ContDiff ℝ 2 v)
+    {l : ℂ →L[ℝ] ℝ} (hl : IsRealPart l) :
+    ‖(memLp_schrodResid hΩ hb hq hqM (contDiff_realPart (l := l) hv)).toLp
+        (schrodResid q fun x => l (v x))‖ ^ 2 ≤
+      ∫ x in boxSetND b3 L, ‖Δ v x - Ω.indicator (fun y => (q y : ℂ)) x * v x‖ ^ 2 := by
+  have hM : 0 ≤ M ∨ Ω = ∅ := by
+    rcases Ω.eq_empty_or_nonempty with h | ⟨x, hx⟩
+    · exact Or.inr h
+    · exact Or.inl ((abs_nonneg _).trans (hqM x hx))
+  have hΔ : Continuous (Δ v) := by
+    rw [funext (laplacian_eq_sum_dirDeriv2 b3 v)]
+    exact continuous_finsetSum _ fun j _ => continuous_dirDeriv2 b3 j hv
+  set qt : R3 → ℂ := Ω.indicator (fun y => (q y : ℂ))
+  have hqt_meas : Measurable qt := (Complex.measurable_ofReal.comp hq).indicator hΩ
+  have hqt_le : ∀ x, ‖qt x‖ ≤ max M 0 := fun x => by
+    by_cases hx : x ∈ Ω
+    · simp only [qt, Set.indicator_of_mem hx, Complex.norm_real, Real.norm_eq_abs]
+      exact (hqM x hx).trans (le_max_left _ _)
+    · simp [qt, Set.indicator_of_notMem hx]
+  have hR_meas : Measurable (fun x => ‖Δ v x - qt x * v x‖ ^ 2) :=
+    (hΔ.measurable.sub (hqt_meas.mul hv.continuous.measurable)).norm.pow_const 2
+  have hR_box : IntegrableOn (fun x => ‖Δ v x - qt x * v x‖ ^ 2) (boxSetND b3 L) volume := by
+    have hD : Continuous (fun x => 2 * (‖Δ v x‖ ^ 2 + (max M 0) ^ 2 * ‖v x‖ ^ 2)) :=
+      continuous_const.mul ((hΔ.norm.pow 2).add (continuous_const.mul (hv.continuous.norm.pow 2)))
+    refine (integrableOn_boxSetND_of_continuous b3 L hD).mono'
+      hR_meas.aestronglyMeasurable (Eventually.of_forall fun x => ?_)
+    rw [Real.norm_of_nonneg (sq_nonneg _)]
+    have h1 : ‖Δ v x - qt x * v x‖ ≤ ‖Δ v x‖ + max M 0 * ‖v x‖ := by
+      refine (norm_sub_le _ _).trans (add_le_add le_rfl ?_)
+      rw [norm_mul]; exact mul_le_mul_of_nonneg_right (hqt_le x) (norm_nonneg _)
+    have h2 := pow_le_pow_left₀ (norm_nonneg _) h1 2
+    nlinarith [sq_nonneg (‖Δ v x‖ - max M 0 * ‖v x‖)]
+  rw [norm_sq_toLp_dom]
+  have hpt : ∀ x ∈ Ω, schrodResid q (fun y => l (v y)) x ^ 2 ≤ ‖Δ v x - qt x * v x‖ ^ 2 := by
+    intro x hx
+    have hlap : Δ (fun y => l (v y)) x = l (Δ v x) :=
+      (hv.contDiffAt).laplacian_CLM_comp_left (l := l)
+    have hrep : schrodResid q (fun y => l (v y)) x = -l (Δ v x - qt x * v x) := by
+      unfold schrodResid
+      rw [hlap, map_sub, ← hl.ofReal_mul]
+      simp only [qt, Set.indicator_of_mem hx]; ring
+    rw [hrep, neg_sq, ← sq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg _) (hl.abs_le _) 2
+  calc ∫ x in Ω, schrodResid q (fun y => l (v y)) x ^ 2
+      ≤ ∫ x in Ω, ‖Δ v x - qt x * v x‖ ^ 2 :=
+        setIntegral_mono_on
+          (memLp_schrodResid hΩ hb hq hqM (contDiff_realPart (l := l) hv)).integrable_sq
+          (hR_box.mono_set hΩbox) hΩ hpt
+    _ ≤ ∫ x in boxSetND b3 L, ‖Δ v x - qt x * v x‖ ^ 2 :=
+        setIntegral_mono_set hR_box (Eventually.of_forall fun _ => sq_nonneg _)
+          (Eventually.of_forall hΩbox)
+
+theorem norm_sq_val_realPart_le {Ω : Set R3} (hΩ : MeasurableSet Ω) (hb : Bornology.IsBounded Ω)
+    {v : R3 → ℂ} (hv : ContDiff ℝ 2 v) {l : ℂ →L[ℝ] ℝ} (hl : IsRealPart l) :
+    ‖h1ValLpDom Ω (embH1Dom (fun x => l (v x)) ((contDiff_realPart (l := l) hv).of_le
+        (by norm_num)) (memLp_jet4_of_isBounded hb ((contDiff_realPart (l := l) hv).of_le
+          (by norm_num))))‖ ^ 2 ≤ ∫ x in Ω, ‖v x‖ ^ 2 := by
+  change h1ValNormSqDom Ω _ ≤ _
+  rw [h1ValNormSqDom_embH1Dom]
+  obtain ⟨C, hC⟩ := exists_bound_closure hb (hv.continuous.norm.pow 2)
+  have hI : Integrable (fun x => ‖v x‖ ^ 2) (μDom Ω) :=
+    integrable_dom_of_bound hΩ hb (hv.continuous.norm.pow 2).aestronglyMeasurable
+      (fun x hx => by rw [Real.norm_eq_abs]; exact hC x hx)
+  obtain ⟨C', hC'⟩ := exists_bound_closure hb ((contDiff_realPart (l := l) hv).continuous.pow 2)
+  have hI' : Integrable (fun x => (l (v x)) ^ 2) (μDom Ω) :=
+    integrable_dom_of_bound hΩ hb
+      ((contDiff_realPart (l := l) hv).continuous.pow 2).aestronglyMeasurable
+      (fun x hx => by rw [Real.norm_eq_abs]; exact hC' x hx)
+  refine integral_mono hI' hI fun x => ?_
+  rw [← sq_abs]
+  exact pow_le_pow_left₀ (abs_nonneg _) (hl.abs_le _) 2
+
+theorem le_of_sq_le_sq' {a b : ℝ} (hb : 0 ≤ b) (h : a ^ 2 ≤ b ^ 2) (ha : 0 ≤ a) : a ≤ b :=
+  (pow_le_pow_iff_left₀ ha hb (by norm_num)).mp h
+
+/-- **CGO pairing estimate.** Under equal weak DtN maps, for complex smooth `v₁, v₂` with box
+residuals `≤ r_j²` and `L²(Ω)` masses `≤ S_j²`,
+`‖∫_Ω (q₁ - q₂) v₁ v₂‖ ≤ 4 K (C₁ r₁ S₂ + C₂ S₁ r₂ + C₁ C₂ r₁ r₂)`. -/
+theorem norm_integral_pair_le {Ω : Set R3} (hΩ : MeasurableSet Ω) (hb : Bornology.IsBounded Ω)
+    {L : ℝ} (hΩbox : Ω ⊆ boxSetND b3 L) {Q₁ Q₂ : Lp ℝ ∞ (μDom Ω)} {q₁ q₂ : R3 → ℝ}
+    (hQ₁ : Q₁ =ᵐ[μDom Ω] q₁) (hQ₂ : Q₂ =ᵐ[μDom Ω] q₂) (hq₁ : Measurable q₁)
+    (hq₂ : Measurable q₂) {M : ℝ} (hqM₁ : ∀ x ∈ Ω, |q₁ x| ≤ M) (hqM₂ : ∀ x ∈ Ω, |q₂ x| ≤ M)
+    (hB₁ : SchrodWellPosedDom hΩ Q₁) (hB₂ : SchrodWellPosedDom hΩ Q₂)
+    (hEq : HasEqualWeakH1DtNDom hB₁ hB₂) :
+    ∃ K C₁ C₂ : ℝ, 0 ≤ K ∧ 0 ≤ C₁ ∧ 0 ≤ C₂ ∧ ∀ (v₁ v₂ : R3 → ℂ), ContDiff ℝ 2 v₁ →
+      ContDiff ℝ 2 v₂ → ∀ r₁ r₂ S₁ S₂ : ℝ, 0 ≤ r₁ → 0 ≤ r₂ → 0 ≤ S₁ → 0 ≤ S₂ →
+      ∫ x in boxSetND b3 L, ‖Δ v₁ x - Ω.indicator (fun y => (q₁ y : ℂ)) x * v₁ x‖ ^ 2 ≤ r₁ ^ 2 →
+      ∫ x in boxSetND b3 L, ‖Δ v₂ x - Ω.indicator (fun y => (q₂ y : ℂ)) x * v₂ x‖ ^ 2 ≤ r₂ ^ 2 →
+      ∫ x in Ω, ‖v₁ x‖ ^ 2 ≤ S₁ ^ 2 → ∫ x in Ω, ‖v₂ x‖ ^ 2 ≤ S₂ ^ 2 →
+      ‖∫ x in Ω, ((q₁ x - q₂ x : ℝ) : ℂ) * (v₁ x * v₂ x)‖ ≤
+        4 * K * (C₁ * r₁ * S₂ + C₂ * S₁ * r₂ + C₁ * C₂ * r₁ * r₂) := by
+  obtain ⟨K, C₁, C₂, hK, hC₁, hC₂, hest⟩ :=
+    alessandrini_estimate_schrod hΩ hb hQ₁ hQ₂ hq₁ hq₂ hqM₁ hqM₂ hB₁ hB₂ hEq
+  refine ⟨K, C₁, C₂, hK, hC₁, hC₂, fun v₁ v₂ hv₁ hv₂ r₁ r₂ S₁ S₂ hr₁ hr₂ hS₁ hS₂ hR₁ hR₂ hV₁ hV₂
+    => ?_⟩
+  set B := K * (C₁ * r₁ * S₂ + C₂ * S₁ * r₂ + C₁ * C₂ * r₁ * r₂)
+  have hpair : ∀ (l₁ l₂ : ℂ →L[ℝ] ℝ), IsRealPart l₁ → IsRealPart l₂ →
+      |∫ x in Ω, (q₁ x - q₂ x) * l₁ (v₁ x) * l₂ (v₂ x)| ≤ B := fun l₁ l₂ hl₁ hl₂ => by
+    refine (hest _ _ (contDiff_realPart (l := l₁) hv₁) (contDiff_realPart (l := l₂) hv₂)).trans ?_
+    have e1 := le_of_sq_le_sq' hr₁ ((norm_sq_schrodResid_realPart_le hΩ hb hΩbox hq₁ hqM₁ hv₁
+      hl₁).trans hR₁) (norm_nonneg _)
+    have e2 := le_of_sq_le_sq' hr₂ ((norm_sq_schrodResid_realPart_le hΩ hb hΩbox hq₂ hqM₂ hv₂
+      hl₂).trans hR₂) (norm_nonneg _)
+    have f1 := le_of_sq_le_sq' hS₁ ((norm_sq_val_realPart_le hΩ hb hv₁ hl₁).trans hV₁)
+      (norm_nonneg _)
+    have f2 := le_of_sq_le_sq' hS₂ ((norm_sq_val_realPart_le hΩ hb hv₂ hl₂).trans hV₂)
+      (norm_nonneg _)
+    refine mul_le_mul_of_nonneg_left ?_ hK
+    gcongr
+  -- integrability of the four real products
+  have hint : ∀ (l₁ l₂ : ℂ →L[ℝ] ℝ),
+      Integrable (fun x => (q₁ x - q₂ x) * l₁ (v₁ x) * l₂ (v₂ x)) (μDom Ω) := fun l₁ l₂ => by
+    obtain ⟨A₁, hA₁⟩ := exists_bound_closure hb (contDiff_realPart (l := l₁) hv₁).continuous
+    obtain ⟨A₂, hA₂⟩ := exists_bound_closure hb (contDiff_realPart (l := l₂) hv₂).continuous
+    refine integrable_dom_of_bound hΩ hb (C := (M + M) * A₁ * A₂)
+      (((hq₁.sub hq₂).mul (contDiff_realPart (l := l₁) hv₁).continuous.measurable).mul
+        (contDiff_realPart (l := l₂) hv₂).continuous.measurable).aestronglyMeasurable
+      fun x hx => ?_
+    rw [Real.norm_eq_abs, abs_mul, abs_mul]
+    have hd : |q₁ x - q₂ x| ≤ M + M := (abs_sub _ _).trans (add_le_add (hqM₁ x hx) (hqM₂ x hx))
+    exact mul_le_mul (mul_le_mul hd (hA₁ x hx) (abs_nonneg _)
+      ((abs_nonneg _).trans hd)) (hA₂ x hx) (abs_nonneg _)
+      (mul_nonneg ((abs_nonneg _).trans hd) ((abs_nonneg _).trans (hA₁ x hx)))
+  have hgint : Integrable (fun x => ((q₁ x - q₂ x : ℝ) : ℂ) * (v₁ x * v₂ x)) (μDom Ω) := by
+    obtain ⟨A₁, hA₁⟩ := exists_bound_closure hb hv₁.continuous.norm
+    obtain ⟨A₂, hA₂⟩ := exists_bound_closure hb hv₂.continuous.norm
+    refine integrable_dom_of_bound hΩ hb (C := (M + M) * (A₁ * A₂))
+      ((Complex.measurable_ofReal.comp (hq₁.sub hq₂)).mul
+        (hv₁.continuous.mul hv₂.continuous).measurable).aestronglyMeasurable fun x hx => ?_
+    rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    have hd : |q₁ x - q₂ x| ≤ M + M := (abs_sub _ _).trans (add_le_add (hqM₁ x hx) (hqM₂ x hx))
+    have h1 := hA₁ x hx; have h2 := hA₂ x hx
+    rw [abs_of_nonneg (norm_nonneg _)] at h1 h2
+    exact mul_le_mul hd (mul_le_mul h1 h2 (norm_nonneg _) ((norm_nonneg _).trans h1))
+      (by positivity) ((abs_nonneg _).trans hd)
+  have hre : (∫ x in Ω, ((q₁ x - q₂ x : ℝ) : ℂ) * (v₁ x * v₂ x)).re =
+      (∫ x in Ω, (q₁ x - q₂ x) * Complex.reCLM (v₁ x) * Complex.reCLM (v₂ x)) -
+        ∫ x in Ω, (q₁ x - q₂ x) * Complex.imCLM (v₁ x) * Complex.imCLM (v₂ x) := by
+    have h0 : (∫ x in Ω, ((q₁ x - q₂ x : ℝ) : ℂ) * (v₁ x * v₂ x)).re =
+        ∫ x in Ω, (((q₁ x - q₂ x : ℝ) : ℂ) * (v₁ x * v₂ x)).re := (integral_re hgint).symm
+    rw [h0, ← integral_sub (hint _ _) (hint _ _)]
+    refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+    simp only [Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
+      Complex.reCLM_apply, Complex.imCLM_apply]
+    ring
+  have him : (∫ x in Ω, ((q₁ x - q₂ x : ℝ) : ℂ) * (v₁ x * v₂ x)).im =
+      (∫ x in Ω, (q₁ x - q₂ x) * Complex.reCLM (v₁ x) * Complex.imCLM (v₂ x)) +
+        ∫ x in Ω, (q₁ x - q₂ x) * Complex.imCLM (v₁ x) * Complex.reCLM (v₂ x) := by
+    have h0 : (∫ x in Ω, ((q₁ x - q₂ x : ℝ) : ℂ) * (v₁ x * v₂ x)).im =
+        ∫ x in Ω, (((q₁ x - q₂ x : ℝ) : ℂ) * (v₁ x * v₂ x)).im := (integral_im hgint).symm
+    rw [h0, ← integral_add (hint _ _) (hint _ _)]
+    refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+    simp only [Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
+      Complex.reCLM_apply, Complex.imCLM_apply]
+    ring
+  have p1 := hpair _ _ isRealPart_re isRealPart_re
+  have p2 := hpair _ _ isRealPart_im isRealPart_im
+  have p3 := hpair _ _ isRealPart_re isRealPart_im
+  have p4 := hpair _ _ isRealPart_im isRealPart_re
+  calc ‖∫ x in Ω, ((q₁ x - q₂ x : ℝ) : ℂ) * (v₁ x * v₂ x)‖
+      ≤ |(∫ x in Ω, ((q₁ x - q₂ x : ℝ) : ℂ) * (v₁ x * v₂ x)).re| +
+          |(∫ x in Ω, ((q₁ x - q₂ x : ℝ) : ℂ) * (v₁ x * v₂ x)).im| :=
+        Complex.norm_le_abs_re_add_abs_im _
+    _ ≤ (B + B) + (B + B) := by
+        rw [hre, him]
+        exact add_le_add ((abs_sub _ _).trans (add_le_add p1 p2))
+          ((abs_add_le _ _).trans (add_le_add p3 p4))
+    _ = 4 * K * (C₁ * r₁ * S₂ + C₂ * S₁ * r₂ + C₁ * C₂ * r₁ * r₂) := by ring
+
+theorem integral_norm_sq_box_mono {Ω : Set R3} (_hΩ : MeasurableSet Ω) {L : ℝ}
+    (hΩbox : Ω ⊆ boxSetND b3 L) {ψ : R3 → ℂ} (hψ : Continuous ψ) :
+    ∫ x in Ω, ‖ψ x‖ ^ 2 ≤ ∫ x in boxSetND b3 L, ‖ψ x‖ ^ 2 :=
+  setIntegral_mono_set (integrableOn_boxSetND_of_continuous b3 L (hψ.norm.pow 2))
+    (Eventually.of_forall fun _ => sq_nonneg _) (Eventually.of_forall hΩbox)
+
+/-- `L²(Ω)` mass of a finite-Fourier CGO wave. -/
+theorem integral_norm_sq_cgoFinWave_le {Ω : Set R3} (hΩ : MeasurableSet Ω)
+    (hb : Bornology.IsBounded Ω) {L : ℝ} (hL : 0 < L) (hΩbox : Ω ⊆ boxSetND b3 L) (ξ : R3)
+    {s : ℝ} (hs : 0 < s) {σ : ℝ} (hσ : σ ^ 2 = 1) (F : Finset (Fin 3 → ℤ))
+    (c : (Fin 3 → ℤ) → ℂ) {Ψ : ℝ}
+    (hψ : ∫ x in boxSetND b3 L, ‖cgoFinRem3D ξ (2 * L) F c x‖ ^ 2 ≤ Ψ) :
+    ∫ x in Ω, ‖cgoFinWave3D ξ s (2 * L) σ F c x‖ ^ 2 ≤
+      Real.exp (Real.sqrt 3 * L * cgoBetaND ξ s) * (2 * ((volume Ω).toReal + Ψ)) := by
+  set E := Real.exp (Real.sqrt 3 * L * cgoBetaND ξ s)
+  have hψc : Continuous (cgoFinRem3D ξ (2 * L) F c) :=
+    (contDiff_cgoFinRem3D ξ (2 * L) F c).continuous
+  have hvc : Continuous (cgoFinWave3D ξ s (2 * L) σ F c) :=
+    (contDiff_cgoFinWave3D ξ s (2 * L) σ F c).continuous
+  obtain ⟨A, hA⟩ := exists_bound_closure hb (hvc.norm.pow 2)
+  have hI : Integrable (fun x => ‖cgoFinWave3D ξ s (2 * L) σ F c x‖ ^ 2) (μDom Ω) :=
+    integrable_dom_of_bound hΩ hb (hvc.norm.pow 2).aestronglyMeasurable
+      (fun x hx => by rw [Real.norm_eq_abs]; exact hA x hx)
+  obtain ⟨A', hA'⟩ := exists_bound_closure hb (hψc.norm.pow 2)
+  have hIψ : Integrable (fun x => ‖cgoFinRem3D ξ (2 * L) F c x‖ ^ 2) (μDom Ω) :=
+    integrable_dom_of_bound hΩ hb (hψc.norm.pow 2).aestronglyMeasurable
+      (fun x hx => by rw [Real.norm_eq_abs]; exact hA' x hx)
+  have hfin : volume Ω < ⊤ := hb.measure_lt_top
+  have : IsFiniteMeasure (μDom Ω) := isFiniteMeasure_restrict.mpr hfin.ne
+  have hIb : Integrable (fun x => E * (2 * (1 + ‖cgoFinRem3D ξ (2 * L) F c x‖ ^ 2))) (μDom Ω) :=
+    (((integrable_const (1 : ℝ)).add hIψ).const_mul 2).const_mul E
+  have hpt : ∀ x ∈ Ω, ‖cgoFinWave3D ξ s (2 * L) σ F c x‖ ^ 2 ≤
+      E * (2 * (1 + ‖cgoFinRem3D ξ (2 * L) F c x‖ ^ 2)) := fun x hx => by
+    have hw := norm_cgoSignedPlaneWave_le_on_box ξ hs hL σ hσ (hΩbox hx)
+    have hw2 : ‖cgoPlaneWaveND (cgoSignedVec3D ξ s σ) x‖ ^ 2 ≤ E := by
+      calc ‖cgoPlaneWaveND (cgoSignedVec3D ξ s σ) x‖ ^ 2
+          ≤ (Real.exp ((Real.sqrt 3 / 2) * L * cgoBetaND ξ s)) ^ 2 :=
+            pow_le_pow_left₀ (norm_nonneg _) hw 2
+        _ = E := by rw [← Real.exp_nat_mul]; congr 1; ring
+    unfold cgoFinWave3D
+    rw [norm_mul, mul_pow]
+    have h1 : ‖1 + cgoFinRem3D ξ (2 * L) F c x‖ ^ 2 ≤ 2 * (1 + ‖cgoFinRem3D ξ (2 * L) F c x‖ ^ 2) :=
+      by
+      have := pow_le_pow_left₀ (norm_nonneg _) (norm_add_le (1 : ℂ) (cgoFinRem3D ξ (2 * L) F c x)) 2
+      rw [norm_one] at this
+      nlinarith [sq_nonneg (1 - ‖cgoFinRem3D ξ (2 * L) F c x‖)]
+    exact mul_le_mul hw2 h1 (sq_nonneg _) (Real.exp_pos _).le
+  calc ∫ x in Ω, ‖cgoFinWave3D ξ s (2 * L) σ F c x‖ ^ 2
+      ≤ ∫ x in Ω, E * (2 * (1 + ‖cgoFinRem3D ξ (2 * L) F c x‖ ^ 2)) :=
+        setIntegral_mono_on hI hIb hΩ hpt
+    _ = E * (2 * ((volume Ω).toReal + ∫ x in Ω, ‖cgoFinRem3D ξ (2 * L) F c x‖ ^ 2)) := by
+        rw [integral_const_mul, integral_const_mul, integral_add (integrable_const _) hIψ]
+        simp [Measure.real, Measure.restrict_apply MeasurableSet.univ]
+    _ ≤ E * (2 * ((volume Ω).toReal + Ψ)) := by
+        gcongr
+        exact (integral_norm_sq_box_mono hΩ hΩbox hψc).trans hψ
+
+theorem norm_integral_psi_le {Ω : Set R3} (hΩ : MeasurableSet Ω) (hb : Bornology.IsBounded Ω)
+    {L : ℝ} (hΩbox : Ω ⊆ boxSetND b3 L) {D : R3 → ℝ} (_hD : Measurable D) {M₂ : ℝ}
+    (hM₂ : 0 ≤ M₂) (hDM : ∀ x ∈ Ω, |D x| ≤ M₂) {e : R3 → ℂ} (_he : Continuous e)
+    (he1 : ∀ x, ‖e x‖ = 1) {ψ₁ ψ₂ : R3 → ℂ} (hψ₁ : Continuous ψ₁) (hψ₂ : Continuous ψ₂)
+    {Ψ : ℝ} (h₁ : ∫ x in boxSetND b3 L, ‖ψ₁ x‖ ^ 2 ≤ Ψ)
+    (h₂ : ∫ x in boxSetND b3 L, ‖ψ₂ x‖ ^ 2 ≤ Ψ) {δ : ℝ} (hδ : 0 < δ) :
+    ‖∫ x in Ω, (D x : ℂ) * (e x * (ψ₁ x + ψ₂ x + ψ₁ x * ψ₂ x))‖ ≤
+      M₂ * (δ * (volume Ω).toReal + Ψ / δ + Ψ) := by
+  have : IsFiniteMeasure (μDom Ω) := isFiniteMeasure_restrict.mpr hb.measure_lt_top.ne
+  have hI : ∀ {ψ : R3 → ℂ}, Continuous ψ → Integrable (fun x => ‖ψ x‖ ^ 2) (μDom Ω) :=
+    fun {ψ} hψ => by
+      obtain ⟨A, hA⟩ := exists_bound_closure hb (hψ.norm.pow 2)
+      exact integrable_dom_of_bound hΩ hb (hψ.norm.pow 2).aestronglyMeasurable
+        (fun x hx => by rw [Real.norm_eq_abs]; exact hA x hx)
+  set k := 1 / (2 * δ) + 1 / 2
+  have hg : Integrable (fun x => M₂ * (δ + (‖ψ₁ x‖ ^ 2 + ‖ψ₂ x‖ ^ 2) * k)) (μDom Ω) :=
+    ((integrable_const δ).add (((hI hψ₁).add (hI hψ₂)).mul_const k)).const_mul M₂
+  have hpt : ∀ x ∈ Ω, ‖(D x : ℂ) * (e x * (ψ₁ x + ψ₂ x + ψ₁ x * ψ₂ x))‖ ≤
+      M₂ * (δ + (‖ψ₁ x‖ ^ 2 + ‖ψ₂ x‖ ^ 2) * k) := fun x hx => by
+    rw [norm_mul, norm_mul, he1, one_mul, Complex.norm_real, Real.norm_eq_abs]
+    set a := ‖ψ₁ x‖
+    set b := ‖ψ₂ x‖
+    have hab : ‖ψ₁ x + ψ₂ x + ψ₁ x * ψ₂ x‖ ≤ a + b + a * b := by
+      refine (norm_add_le _ _).trans ?_
+      rw [norm_mul]; exact add_le_add (norm_add_le _ _) le_rfl
+    have hsq : ∀ t : ℝ, t ≤ δ / 2 + t ^ 2 / (2 * δ) := fun t => by
+      have h0 : 0 ≤ (t - δ) ^ 2 / (2 * δ) := by positivity
+      have h1 : (t - δ) ^ 2 / (2 * δ) = t ^ 2 / (2 * δ) - t + δ / 2 := by field_simp; ring
+      linarith
+    have hk : a + b + a * b ≤ δ + (a ^ 2 + b ^ 2) * k := by
+      have e1 := hsq a; have e2 := hsq b
+      have e3 : a * b ≤ (a ^ 2 + b ^ 2) / 2 := by nlinarith [sq_nonneg (a - b)]
+      have e4 : (a ^ 2 + b ^ 2) * k = a ^ 2 / (2 * δ) + b ^ 2 / (2 * δ) + (a ^ 2 + b ^ 2) / 2 := by
+        simp only [k]; ring
+      linarith
+    exact mul_le_mul (hDM x hx) (hab.trans hk) (norm_nonneg _) hM₂
+  calc ‖∫ x in Ω, (D x : ℂ) * (e x * (ψ₁ x + ψ₂ x + ψ₁ x * ψ₂ x))‖
+      ≤ ∫ x in Ω, M₂ * (δ + (‖ψ₁ x‖ ^ 2 + ‖ψ₂ x‖ ^ 2) * k) :=
+        norm_integral_le_of_norm_le hg ((ae_restrict_iff' hΩ).mpr (Eventually.of_forall hpt))
+    _ = M₂ * (δ * (volume Ω).toReal +
+          ((∫ x in Ω, ‖ψ₁ x‖ ^ 2) + ∫ x in Ω, ‖ψ₂ x‖ ^ 2) * k) := by
+        have hI12 : Integrable (fun x => (‖ψ₁ x‖ ^ 2 + ‖ψ₂ x‖ ^ 2) * k) (μDom Ω) :=
+          ((hI hψ₁).add (hI hψ₂)).mul_const k
+        have hI1 : Integrable (fun x => ‖ψ₁ x‖ ^ 2 + ‖ψ₂ x‖ ^ 2) (μDom Ω) := (hI hψ₁).add (hI hψ₂)
+        rw [integral_const_mul]
+        congr 1
+        change ∫ x, (δ + (‖ψ₁ x‖ ^ 2 + ‖ψ₂ x‖ ^ 2) * k) ∂(μDom Ω) = _
+        rw [integral_add (integrable_const δ) hI12, integral_mul_const]
+        change _ + (∫ x, (‖ψ₁ x‖ ^ 2 + ‖ψ₂ x‖ ^ 2) ∂(μDom Ω)) * k = _
+        rw [integral_add (hI hψ₁) (hI hψ₂)]
+        simp [Measure.real, mul_comm, μDom]
+    _ ≤ M₂ * (δ * (volume Ω).toReal + (Ψ + Ψ) * k) := by
+        gcongr
+        · exact (integral_norm_sq_box_mono hΩ hΩbox hψ₁).trans h₁
+        · exact (integral_norm_sq_box_mono hΩ hΩbox hψ₂).trans h₂
+    _ = M₂ * (δ * (volume Ω).toReal + Ψ / δ + Ψ) := by
+        simp only [k]; field_simp; ring
+
+theorem continuous_fourierPhase (ξ : R3) :
+    Continuous (fun x : R3 => Complex.exp (-Complex.I * (⟪ξ, x⟫ : ℂ))) :=
+  Complex.continuous_exp.comp (continuous_const.mul
+    (Complex.continuous_ofReal.comp (continuous_const.inner continuous_id)))
+
+theorem norm_fourierPhase (ξ x : R3) : ‖Complex.exp (-Complex.I * (⟪ξ, x⟫ : ℂ))‖ = 1 := by
+  rw [Complex.norm_exp]; simp
+
+theorem tendsto_cgoRemRatio {L M : ℝ} :
+    Tendsto (fun s : ℝ => L * M / (Real.pi * s - L * M)) atTop (𝓝 0) := by
+  have h : Tendsto (fun s : ℝ => Real.pi * s - L * M) atTop atTop := by
+    simpa [sub_eq_add_neg] using tendsto_atTop_add_const_right _ (-(L * M))
+      (tendsto_id.const_mul_atTop Real.pi_pos)
+  exact tendsto_const_nhds.div_atTop h
+
+/-- **Rung 2b on any bounded domain.** Equal weak DtN maps of two well-posed Schrödinger
+forms on a bounded measurable `Ω ⊆ closedBall 0 R` make the Fourier transform of
+`1_Ω (q₁ - q₂)` vanish at every frequency. -/
+theorem integral_exp_eq_zero_of_hasEqualWeakH1DtNDom {Ω : Set R3} (hΩ : MeasurableSet Ω)
+    {R L : ℝ} (hR : 0 < R) (hΩsub : Ω ⊆ Metric.closedBall (0 : R3) R) (hRL : 2 * R < L)
+    {Q₁ Q₂ : Lp ℝ ∞ (μDom Ω)} {q₁ q₂ : R3 → ℝ}
+    (hQ₁ : Q₁ =ᵐ[μDom Ω] q₁) (hQ₂ : Q₂ =ᵐ[μDom Ω] q₂) (hq₁ : Measurable q₁)
+    (hq₂ : Measurable q₂) {M : ℝ} (hM : 0 ≤ M) (hqM₁ : ∀ x ∈ Ω, |q₁ x| ≤ M)
+    (hqM₂ : ∀ x ∈ Ω, |q₂ x| ≤ M)
+    (hB₁ : SchrodWellPosedDom hΩ Q₁) (hB₂ : SchrodWellPosedDom hΩ Q₂)
+    (hEq : HasEqualWeakH1DtNDom hB₁ hB₂) (ξ : R3) :
+    ∫ x in Ω, ((q₁ x - q₂ x : ℝ) : ℂ) * Complex.exp (-Complex.I * (⟪ξ, x⟫ : ℂ)) = 0 := by
+  have hL : 0 < L := by linarith
+  have hb : Bornology.IsBounded Ω := Metric.isBounded_closedBall.subset hΩsub
+  have hΩbox : Ω ⊆ boxSetND b3 L := fun x hx => closedBall_subset_boxSetND hRL b3 (hΩsub hx)
+  obtain ⟨K, C₁, C₂, hK, hC₁, hC₂, hpair⟩ :=
+    norm_integral_pair_le hΩ hb hΩbox hQ₁ hQ₂ hq₁ hq₂ hqM₁ hqM₂ hB₁ hB₂ hEq
+  set V := (volume Ω).toReal
+  set e : R3 → ℂ := fun x => Complex.exp (-Complex.I * (⟪ξ, x⟫ : ℂ))
+  set I := ‖∫ x in Ω, ((q₁ x - q₂ x : ℝ) : ℂ) * e x‖
+  have hqt_meas : ∀ {q : R3 → ℝ}, Measurable q →
+      Measurable (Ω.indicator (fun y => (q y : ℂ))) := fun hq =>
+    (Complex.measurable_ofReal.comp hq).indicator hΩ
+  have hqt_le : ∀ {q : R3 → ℝ}, (∀ x ∈ Ω, |q x| ≤ M) →
+      ∀ x, ‖Ω.indicator (fun y => (q y : ℂ)) x‖ ≤ M := fun hqM x => by
+    by_cases hx : x ∈ Ω
+    · simp only [Set.indicator_of_mem hx, Complex.norm_real, Real.norm_eq_abs]; exact hqM x hx
+    · simp [Set.indicator_of_notMem hx, hM]
+  have hqt_out : ∀ (q : R3 → ℝ) (x : R3), x ∉ Ω → Ω.indicator (fun y => (q y : ℂ)) x = 0 :=
+    fun _ _ hx => Set.indicator_of_notMem hx _
+  have hD : ∀ x ∈ Ω, |q₁ x - q₂ x| ≤ M + M := fun x hx =>
+    (abs_sub _ _).trans (add_le_add (hqM₁ x hx) (hqM₂ x hx))
+  let ρf : ℝ → ℝ := fun s => L * M / (Real.pi * s - L * M)
+  let A : ℝ → ℝ := fun s =>
+    (M + M) * ((ρf s + s⁻¹) * V + (2 * L) ^ 3 * ρf s + (2 * L) ^ 3 * ρf s ^ 2)
+  have hstep : ∀ s : ℝ, 0 < s → L * M / Real.pi < s → I ≤ A s := by
+    intro s hs hs_big
+    have hden : 0 < Real.pi * s - L * M := by
+      have h1 := (div_lt_iff₀ Real.pi_pos).mp hs_big; linarith
+    have hρ : 0 ≤ ρf s := div_nonneg (mul_nonneg hL.le hM) hden.le
+    set Ψ := (2 * L) ^ 3 * ρf s ^ 2
+    set E := Real.exp (Real.sqrt 3 * L * cgoBetaND ξ s)
+    set S := Real.sqrt (E * (2 * (V + Ψ)))
+    have hS : 0 ≤ S := Real.sqrt_nonneg _
+    have hSsq : S ^ 2 = E * (2 * (V + Ψ)) := Real.sq_sqrt (by positivity)
+    set δ := ρf s + s⁻¹
+    have hδ : 0 < δ := add_pos_of_nonneg_of_pos hρ (inv_pos.mpr hs)
+    have hbound : ∀ ε : ℝ, 0 < ε → I ≤ 4 * K * (C₁ * Real.sqrt ε * S + C₂ * S * Real.sqrt ε +
+        C₁ * C₂ * Real.sqrt ε * Real.sqrt ε) + A s := by
+      intro ε hε
+      obtain ⟨F₁, c₁, hR₁, hψ₁, -⟩ := cgo_fin_quasimode_exists_pot_3D hΩ hR hΩsub hRL hM
+        (hqt_meas hq₁) (hqt_le hqM₁) (hqt_out q₁) ξ hs hs_big 1 (by norm_num) hε
+      obtain ⟨F₂, c₂, hR₂, hψ₂, -⟩ := cgo_fin_quasimode_exists_pot_3D hΩ hR hΩsub hRL hM
+        (hqt_meas hq₂) (hqt_le hqM₂) (hqt_out q₂) ξ hs hs_big (-1) (by norm_num) hε
+      have hv₁ : ContDiff ℝ 2 (cgoFinWave3D ξ s (2 * L) 1 F₁ c₁) :=
+        (contDiff_cgoFinWave3D ξ s (2 * L) 1 F₁ c₁).of_le (by simp)
+      have hv₂ : ContDiff ℝ 2 (cgoFinWave3D ξ s (2 * L) (-1) F₂ c₂) :=
+        (contDiff_cgoFinWave3D ξ s (2 * L) (-1) F₂ c₂).of_le (by simp)
+      have hψ₁c : Continuous (cgoFinRem3D ξ (2 * L) F₁ c₁) :=
+        (contDiff_cgoFinRem3D ξ (2 * L) F₁ c₁).continuous
+      have hψ₂c : Continuous (cgoFinRem3D ξ (2 * L) F₂ c₂) :=
+        (contDiff_cgoFinRem3D ξ (2 * L) F₂ c₂).continuous
+      have hm₁ := integral_norm_sq_cgoFinWave_le hΩ hb hL hΩbox ξ hs (σ := 1) (by norm_num)
+        F₁ c₁ hψ₁
+      have hm₂ := integral_norm_sq_cgoFinWave_le hΩ hb hL hΩbox ξ hs (σ := -1) (by norm_num)
+        F₂ c₂
+        hψ₂
+      rw [← hSsq] at hm₁ hm₂
+      have hP := hpair _ _ hv₁ hv₂ (Real.sqrt ε) (Real.sqrt ε) S S (Real.sqrt_nonneg _)
+        (Real.sqrt_nonneg _) hS hS (by rw [Real.sq_sqrt hε.le]; exact hR₁)
+        (by rw [Real.sq_sqrt hε.le]; exact hR₂) hm₁ hm₂
+      have hpsi := norm_integral_psi_le hΩ hb hΩbox (hq₁.sub hq₂) (by positivity : 0 ≤ M + M)
+        hD (continuous_fourierPhase ξ) (norm_fourierPhase ξ) hψ₁c hψ₂c hψ₁ hψ₂ hδ
+      have hprod : ∀ x, cgoFinWave3D ξ s (2 * L) 1 F₁ c₁ x * cgoFinWave3D ξ s (2 * L) (-1) F₂ c₂ x
+          = e x + e x * (cgoFinRem3D ξ (2 * L) F₁ c₁ x + cgoFinRem3D ξ (2 * L) F₂ c₂ x +
+            cgoFinRem3D ξ (2 * L) F₁ c₁ x * cgoFinRem3D ξ (2 * L) F₂ c₂ x) := fun x => by
+        have h := cgoPlaneWaveND_signed_mul ξ s x
+        simp only [cgoFinWave3D, e]
+        rw [← h]; ring
+      have hint1 : Integrable (fun x => ((q₁ x - q₂ x : ℝ) : ℂ) *
+          (cgoFinWave3D ξ s (2 * L) 1 F₁ c₁ x * cgoFinWave3D ξ s (2 * L) (-1) F₂ c₂ x))
+          (μDom Ω) := by
+        obtain ⟨A₀, hA₀⟩ := exists_bound_closure hb (hv₁.continuous.mul hv₂.continuous).norm
+        refine integrable_dom_of_bound hΩ hb (C := (M + M) * A₀)
+          ((Complex.measurable_ofReal.comp (hq₁.sub hq₂)).mul
+            (hv₁.continuous.mul hv₂.continuous).measurable).aestronglyMeasurable
+          fun x hx => ?_
+        rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+        have h2 := hA₀ x hx
+        rw [abs_of_nonneg (norm_nonneg _)] at h2
+        exact mul_le_mul (hD x hx) h2 (norm_nonneg _) (by positivity)
+      have hint2 : Integrable (fun x => ((q₁ x - q₂ x : ℝ) : ℂ) *
+          (e x * (cgoFinRem3D ξ (2 * L) F₁ c₁ x + cgoFinRem3D ξ (2 * L) F₂ c₂ x +
+            cgoFinRem3D ξ (2 * L) F₁ c₁ x * cgoFinRem3D ξ (2 * L) F₂ c₂ x))) (μDom Ω) := by
+        have hc : Continuous (fun x => e x * (cgoFinRem3D ξ (2 * L) F₁ c₁ x +
+            cgoFinRem3D ξ (2 * L) F₂ c₂ x +
+            cgoFinRem3D ξ (2 * L) F₁ c₁ x * cgoFinRem3D ξ (2 * L) F₂ c₂ x)) :=
+          (continuous_fourierPhase ξ).mul ((hψ₁c.add hψ₂c).add (hψ₁c.mul hψ₂c))
+        obtain ⟨A₀, hA₀⟩ := exists_bound_closure hb hc.norm
+        refine integrable_dom_of_bound hΩ hb (C := (M + M) * A₀)
+          ((Complex.measurable_ofReal.comp (hq₁.sub hq₂)).mul hc.measurable).aestronglyMeasurable
+          fun x hx => ?_
+        rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+        have h2 := hA₀ x hx
+        rw [abs_of_nonneg (norm_nonneg _)] at h2
+        exact mul_le_mul (hD x hx) h2 (norm_nonneg _) (by positivity)
+      have hsplit : ∫ x in Ω, ((q₁ x - q₂ x : ℝ) : ℂ) * e x =
+          (∫ x in Ω, ((q₁ x - q₂ x : ℝ) : ℂ) *
+            (cgoFinWave3D ξ s (2 * L) 1 F₁ c₁ x * cgoFinWave3D ξ s (2 * L) (-1) F₂ c₂ x)) -
+          ∫ x in Ω, ((q₁ x - q₂ x : ℝ) : ℂ) *
+            (e x * (cgoFinRem3D ξ (2 * L) F₁ c₁ x + cgoFinRem3D ξ (2 * L) F₂ c₂ x +
+              cgoFinRem3D ξ (2 * L) F₁ c₁ x * cgoFinRem3D ξ (2 * L) F₂ c₂ x)) := by
+        rw [← integral_sub hint1 hint2]
+        refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+        simp only [hprod]; ring
+      have hΨδ : Ψ / δ ≤ (2 * L) ^ 3 * ρf s := by
+        rw [div_le_iff₀ hδ]
+        have : ρf s ^ 2 ≤ ρf s * δ := by
+          simp only [δ]; nlinarith [inv_pos.mpr hs]
+        calc Ψ = (2 * L) ^ 3 * ρf s ^ 2 := rfl
+          _ ≤ (2 * L) ^ 3 * (ρf s * δ) := by gcongr
+          _ = (2 * L) ^ 3 * ρf s * δ := by ring
+      calc I = ‖(∫ x in Ω, ((q₁ x - q₂ x : ℝ) : ℂ) *
+            (cgoFinWave3D ξ s (2 * L) 1 F₁ c₁ x * cgoFinWave3D ξ s (2 * L) (-1) F₂ c₂ x)) -
+          ∫ x in Ω, ((q₁ x - q₂ x : ℝ) : ℂ) *
+            (e x * (cgoFinRem3D ξ (2 * L) F₁ c₁ x + cgoFinRem3D ξ (2 * L) F₂ c₂ x +
+              cgoFinRem3D ξ (2 * L) F₁ c₁ x * cgoFinRem3D ξ (2 * L) F₂ c₂ x))‖ := by
+            simp only [I]; rw [hsplit]
+        _ ≤ _ := norm_sub_le _ _
+        _ ≤ 4 * K * (C₁ * Real.sqrt ε * S + C₂ * S * Real.sqrt ε +
+              C₁ * C₂ * Real.sqrt ε * Real.sqrt ε) + A s := by
+            refine add_le_add hP (hpsi.trans ?_)
+            simp only [A]
+            have hMM : 0 ≤ M + M := by positivity
+            refine mul_le_mul_of_nonneg_left ?_ hMM
+            linarith
+    have hcont : Continuous (fun ε : ℝ => 4 * K * (C₁ * Real.sqrt ε * S + C₂ * S * Real.sqrt ε +
+        C₁ * C₂ * Real.sqrt ε * Real.sqrt ε) + A s) := by fun_prop
+    have htend := (hcont.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0))
+    simp only [Real.sqrt_zero, mul_zero, zero_mul, add_zero, zero_add] at htend
+    exact ge_of_tendsto htend (eventually_nhdsWithin_of_forall fun ε hε => hbound ε hε)
+  have hA : Tendsto A atTop (𝓝 0) := by
+    have hρ := tendsto_cgoRemRatio (L := L) (M := M)
+    have h := ((((hρ.add tendsto_inv_atTop_zero).mul_const V).add
+      (hρ.const_mul ((2 * L) ^ 3))).add ((hρ.pow 2).const_mul ((2 * L) ^ 3))).const_mul (M + M)
+    simpa using h
+  have hI0 : I ≤ 0 := ge_of_tendsto hA ((eventually_gt_atTop (max (L * M / Real.pi) 0)).mono
+    fun s hs => hstep s ((le_max_right _ _).trans_lt hs) ((le_max_left _ _).trans_lt hs))
+  exact norm_le_zero_iff.mp hI0
+
+/-! ## Section 4: The glued domain `G` and `AlessandriniFourierOnGlued` -/
+
+section Glued
+
+open MathlibExt.Analysis.Scattering.GluedDomainFullDataCalderon3D
+open MathlibExt.Analysis.Scattering.TinyPatchWedgeSphereCalderon3D
+
+variable {L ρ : ℝ} {c : R3}
+
+theorem memLp_real_of_gluedRegular {r : R3 → ℝ} (h : GluedRegular L ρ c r) :
+    MemLp r ⊤ (μDom (gluedDomain L ρ c)) := by
+  obtain ⟨M, hM⟩ := h.bounded
+  refine memLp_top_of_bound h.measurable.aestronglyMeasurable M ?_
+  filter_upwards [ae_restrict_mem (measurableSet_gluedDomain L ρ c)] with x hx
+  rw [Real.norm_eq_abs]; exact hM x hx
+
+/-- The real `L^∞(G)` class of a regular glued potential (the Schrödinger potential of
+`AH94`'s `schrodFormDom`). -/
+noncomputable def toLInfReal {r : R3 → ℝ} (h : GluedRegular L ρ c r) :
+    Lp ℝ ∞ (μDom (gluedDomain L ρ c)) :=
+  (memLp_real_of_gluedRegular h).toLp r
+
+/-- Well-posedness of the Dirichlet problem for `Δ - r` on `G` (`0` is not a Dirichlet
+eigenvalue), the `AH94` form of `fullWP`. -/
+def GluedSchrodWP (r : R3 → ℝ) : Prop :=
+  ∃ h : GluedRegular L ρ c r, SchrodWellPosedDom (measurableSet_gluedDomain L ρ c) (toLInfReal h)
+
+/-- The weak full Cauchy data on `G`: the graph of the weak DtN pairing of `Δ - r`, the `AH94`
+form of `fullData`. -/
+def gluedSchrodData (r : R3 → ℝ) :
+    Set (H1Dom (gluedDomain L ρ c) × H1Dom (gluedDomain L ρ c) × ℝ) :=
+  {p | ∃ hW : GluedSchrodWP (L := L) (ρ := ρ) (c := c) r, p.2.2 = weakDtNPairingDom hW.2 p.1 p.2.1}
+
+/-- Equal weak full data give equal DtN pairings. -/
+theorem hasEqualWeakH1DtNDom_of_gluedSchrodData_eq {r₁ r₂ : R3 → ℝ}
+    (hW₁ : GluedSchrodWP (L := L) (ρ := ρ) (c := c) r₁)
+    (hW₂ : GluedSchrodWP (L := L) (ρ := ρ) (c := c) r₂)
+    (hD : gluedSchrodData (L := L) (ρ := ρ) (c := c) r₁ = gluedSchrodData r₂) :
+    HasEqualWeakH1DtNDom hW₁.2 hW₂.2 := by
+  intro g h
+  have hmem : (g, h, weakDtNPairingDom hW₁.2 g h) ∈ gluedSchrodData (L := L) (ρ := ρ) (c := c) r₂ :=
+    hD ▸ ⟨hW₁, rfl⟩
+  obtain ⟨hW₂', hEq⟩ := hmem
+  have : hW₂' = hW₂ := rfl
+  subst this
+  exact hEq
+
+theorem fourier_contrastExt_eq_integral {r₁ r₂ : R3 → ℝ} (h₁ : GluedRegular L ρ c r₁)
+    (h₂ : GluedRegular L ρ c r₂) (ζ : R3) :
+    FourierTransform.fourier (contrastExt (gluedDomain L ρ c) (toLInf h₁ - toLInf h₂)) ζ =
+      ∫ x in gluedDomain L ρ c, ((r₁ x - r₂ x : ℝ) : ℂ) *
+        Complex.exp (-Complex.I * (⟪(2 * Real.pi) • ζ, x⟫ : ℂ)) := by
+  have hX := measurableSet_gluedDomain L ρ c
+  rw [Real.fourier_eq']
+  have hind : (fun v => Complex.exp (↑(-2 * Real.pi * ⟪v, ζ⟫) * Complex.I) •
+      contrastExt (gluedDomain L ρ c) (toLInf h₁ - toLInf h₂) v) =
+      (gluedDomain L ρ c).indicator (fun v => Complex.exp (↑(-2 * Real.pi * ⟪v, ζ⟫) *
+        Complex.I) • ((toLInf h₁ - toLInf h₂ : LInfR3 (gluedDomain L ρ c)) : R3 → ℂ) v) := by
+    funext v
+    by_cases hv : v ∈ gluedDomain L ρ c
+    · simp [contrastExt, Set.indicator_of_mem hv]
+    · simp [contrastExt, Set.indicator_of_notMem hv]
+  rw [hind, integral_indicator hX]
+  refine integral_congr_ae ?_
+  filter_upwards [Lp.coeFn_sub (toLInf h₁) (toLInf h₂), toLInf_ae h₁, toLInf_ae h₂]
+    with x hs h1 h2
+  rw [hs, Pi.sub_apply, h1, h2, smul_eq_mul, real_inner_smul_left, real_inner_comm]
+  push_cast
+  ring_nf
+
+/-- **Rung 2 (`AH91-F`), Fourier form, for the `AH94` data.** If the interface's `fullWP` is
+well-posedness of `Δ - r` on `G` and equal `fullData` gives equal weak DtN maps on `G`, then
+`AlessandriniFourierOnGlued` holds. -/
+theorem alessandriniFourierOnGlued_of_weakDtN (hρ : 0 < ρ) (I : AH91DataInterface L ρ c)
+    (hWP : ∀ r, GluedRegular L ρ c r → I.fullWP r → GluedSchrodWP (L := L) (ρ := ρ) (c := c) r)
+    (hData : ∀ r₁ r₂ (h₁ : GluedRegular L ρ c r₁) (h₂ : GluedRegular L ρ c r₂)
+      (w₁ : I.fullWP r₁) (w₂ : I.fullWP r₂), I.fullData r₁ = I.fullData r₂ →
+        HasEqualWeakH1DtNDom (hWP r₁ h₁ w₁).2 (hWP r₂ h₂ w₂).2) :
+    AlessandriniFourierOnGlued I := by
+  intro r₁ r₂ h₁ h₂ w₁ w₂ hD ζ
+  have hX := measurableSet_gluedDomain L ρ c
+  obtain ⟨hr₁, hB₁⟩ := hWP r₁ h₁ w₁
+  obtain ⟨hr₂, hB₂⟩ := hWP r₂ h₂ w₂
+  have hEq := hData r₁ r₂ h₁ h₂ w₁ w₂ hD
+  obtain ⟨M₁, hM₁⟩ := h₁.bounded
+  obtain ⟨M₂, hM₂⟩ := h₂.bounded
+  set M := max (max M₁ M₂) 0
+  rw [fourier_contrastExt_eq_integral h₁ h₂ ζ]
+  exact integral_exp_eq_zero_of_hasEqualWeakH1DtNDom hX (gluedRadius_pos L ρ c)
+    (gluedDomain_subset_closedBall hρ) (two_mul_gluedRadius_lt L ρ c)
+    (memLp_real_of_gluedRegular h₁).coeFn_toLp (memLp_real_of_gluedRegular h₂).coeFn_toLp
+    h₁.measurable h₂.measurable
+    (le_max_right _ _)
+    (fun x hx => (hM₁ x hx).trans ((le_max_left _ _).trans (le_max_left _ _)))
+    (fun x hx => (hM₂ x hx).trans ((le_max_right _ _).trans (le_max_left _ _)))
+    hB₁ hB₂ hEq _
+
+/-- `FullDataStepReg` (rung 1 of `AH91-F`) from the weak DtN form of the data. -/
+theorem fullDataStepReg_of_weakDtN (hρ : 0 < ρ) (I : AH91DataInterface L ρ c)
+    (hWP : ∀ r, GluedRegular L ρ c r → I.fullWP r → GluedSchrodWP (L := L) (ρ := ρ) (c := c) r)
+    (hData : ∀ r₁ r₂ (h₁ : GluedRegular L ρ c r₁) (h₂ : GluedRegular L ρ c r₂)
+      (w₁ : I.fullWP r₁) (w₂ : I.fullWP r₂), I.fullData r₁ = I.fullData r₂ →
+        HasEqualWeakH1DtNDom (hWP r₁ h₁ w₁).2 (hWP r₂ h₂ w₂).2) :
+    FullDataStepReg I :=
+  fullDataStepReg_of_alessandriniFourier hρ (alessandriniFourierOnGlued_of_weakDtN hρ I hWP hData)
+
+/-- An `AH91DataInterface` whose full-data fields are the concrete `AH94` ones on `G`
+(`gluedSchrodData`, `GluedSchrodWP`); the local and outer fields are placeholders, unused by the
+full-data step. -/
+noncomputable def gluedWeakInterface (L ρ : ℝ) (c : R3) : AH91DataInterface L ρ c where
+  LocalCarrier := PUnit
+  localData := fun _ _ _ => ∅
+  OuterCarrier := PUnit
+  outerData := fun _ => ∅
+  FullCarrier := H1Dom (gluedDomain L ρ c) × H1Dom (gluedDomain L ρ c) × ℝ
+  fullData := gluedSchrodData (L := L) (ρ := ρ) (c := c)
+  localWP := fun _ => True
+  outerWP := fun _ => True
+  fullWP := GluedSchrodWP (L := L) (ρ := ρ) (c := c)
+
+/-- **Rung 2 with no premises, for the concrete data.** On the glued domain `G` with the weak
+DtN data of `AH94`, two regular potentials with well-posed Dirichlet problems and equal full weak
+data agree on `G` off the cavity sphere. -/
+theorem fullDataStepReg_gluedWeakInterface (hρ : 0 < ρ) :
+    FullDataStepReg (gluedWeakInterface L ρ c) :=
+  fullDataStepReg_of_weakDtN hρ _ (fun _ _ w => w)
+    (fun _ _ _ _ w₁ w₂ hD => hasEqualWeakH1DtNDom_of_gluedSchrodData_eq w₁ w₂ hD)
+
+end Glued
 
 end MathlibExt.Analysis.Scattering.GluedDomainAlessandrini3D
