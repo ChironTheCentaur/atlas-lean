@@ -20,10 +20,11 @@ Let `Ω = Q_L \ B̄_ρ(c)` be the notched cube of `WedgeSphereNotchGeometry3D`, 
 wedge edge `{x 1 = x 2 = -L/2}`. Its boundary splits into the **inaccessible** part (the two
 wedge faces and the quarter-sphere `∂B_ρ(c) ∩ Q̄_L`) and the **accessible** part `A`.
 
-Claim. Let `q₁, q₂` be potentials on `Ω` that agree near `A` only (a known collar on the
-accessible boundary, **no** collar at the wedge faces or the sphere). Let `Γ_D, Γ_N ⊆ A` be
-arbitrary non-empty open patches, possibly tiny and possibly disjoint. If the localized
-Cauchy data (Dirichlet data supported in `Γ_D`, zero on the rest of `∂Ω`, Neumann data read on
+Claim. Let `q₁, q₂` be potentials on `Ω` that vanish near `A` only (a known zero collar on the
+accessible boundary, as in `AH65`/`AH88`; **no** collar at the wedge faces or the sphere). An
+unknown common collar would need unique continuation for `Δ - q`, not in Lean yet.
+Let `Γ_D, Γ_N ⊆ A` be arbitrary non-empty open patches, possibly tiny and possibly disjoint.
+If the localized Cauchy data (Dirichlet data supported in `Γ_D`, zero on the rest of `∂Ω`, Neumann data read on
 `Γ_N`) of `q₁` and `q₂` agree, then `q₁ = q₂` on `Ω`.
 
 ## Why this is the honest fusion (and not "tiny patch, nothing known")
@@ -31,7 +32,7 @@ Cauchy data (Dirichlet data supported in `Γ_D`, zero on the rest of `∂Ω`, Ne
 * Data on an arbitrary small open set with nothing known near the rest of `∂Ω` is **open** in
   dimension `≥ 3` (Kenig–Salo, arXiv:1302.4218, §8). `AH65` and `AH70` both assume a known
   collar. So the tiny patch can only be bought with a collar near `A`.
-* With that collar, unique continuation in the collar moves localized data on `(Γ_D, Γ_N)`
+* With that zero collar, harmonic unique continuation in the collar moves localized data on `(Γ_D, Γ_N)`
   (disjoint is allowed) to full local data on `A` (Ammari–Uhlmann 2004 style). That is the
   `AH88` + `AH90` step.
 * The wedge faces and the sphere then carry **zero** collar. Kenig–Salo (arXiv:1211.1054, §3.6)
@@ -161,12 +162,13 @@ structure AH91DataInterface (L ρ : ℝ) (c : R3) where
 
 variable {L ρ : ℝ} {c : R3}
 
-/-- **Step 1 (`AH88` + `AH90`), named hypothesis.** A collar on the accessible boundary `A`
-(`q₁ = q₂` on `Ω ∩ U`, `U` open, `A ⊆ U`) and equal localized data on non-empty open patches
-`ΓD, ΓN ⊆ A` (possibly disjoint) give equal `(A, A)` data. -/
+/-- **Step 1 (`AH88` + `AH90`), named hypothesis.** A known zero collar on the accessible
+boundary `A` only (`q₁ = q₂ = 0` on `Ω ∩ U`, `U` open, `A ⊆ U`; for conductivities this is
+`γ = 1` near `A`, as in `AH65`/`AH88`, so harmonic unique continuation suffices) and equal
+localized data on non-empty open patches `ΓD, ΓN ⊆ A` (possibly disjoint) give equal `(A, A)` data. -/
 def TinyPatchCollarStep (I : AH91DataInterface L ρ c) : Prop :=
   ∀ (q₁ q₂ : R3 → ℝ) (U ΓD ΓN : Set R3), IsOpen U → accessibleBdry L ρ c ⊆ U →
-    (∀ x ∈ notchedCube L ρ c ∩ U, q₁ x = q₂ x) →
+    (∀ x ∈ notchedCube L ρ c ∩ U, q₁ x = 0 ∧ q₂ x = 0) →
     ΓD ⊆ accessibleBdry L ρ c → ΓN ⊆ accessibleBdry L ρ c →
     ΓD.Nonempty → ΓN.Nonempty →
     I.localData q₁ ΓD ΓN = I.localData q₂ ΓD ΓN →
@@ -228,7 +230,8 @@ the potential on the whole notched cube, with no collar at the wedge faces or th
 theorem tiny_patch_wedge_sphere_calderon_3D_conditional (hL : 0 < L)
     (I : AH91DataInterface L ρ c) (P : AH91Pieces I)
     {q₁ q₂ : R3 → ℝ} {U ΓD ΓN : Set R3} (hU : IsOpen U)
-    (hAU : accessibleBdry L ρ c ⊆ U) (hcollar : ∀ x ∈ notchedCube L ρ c ∩ U, q₁ x = q₂ x)
+    (hAU : accessibleBdry L ρ c ⊆ U)
+    (hcollar : ∀ x ∈ notchedCube L ρ c ∩ U, q₁ x = 0 ∧ q₂ x = 0)
     (hD : ΓD ⊆ accessibleBdry L ρ c) (hN : ΓN ⊆ accessibleBdry L ρ c)
     (hDne : ΓD.Nonempty) (hNne : ΓN.Nonempty)
     (hdata : I.localData q₁ ΓD ΓN = I.localData q₂ ΓD ΓN) :
