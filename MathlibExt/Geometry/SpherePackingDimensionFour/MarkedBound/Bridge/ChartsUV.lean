@@ -162,6 +162,41 @@ theorem pair_le_uv (h1 h2 c0 w1 w2 L : ℝ) (R : ℝ → ℝ → ℝ → ℝ) (A
     · exact face a' b' h0 h1' k0 k1 (by linarith)
   · exact face a' b h0 h1' hb0 hb1 (by linarith)
 
+/-- The chart conditions of `pair_le_uvK`: `PairChartsUV` with a ceiling `κ` on the cosine: the
+corners for every cosine up to `min (cap, κ)`, the cap face where the cap is at most `κ`. -/
+def PairChartsUVK (h1 h2 c0 w1 w2 κ L : ℝ) (R : ℝ → ℝ → ℝ → ℝ) : Prop :=
+  (∀ a b, (a = 0 ∨ a = h1) → (b = 0 ∨ b = h2) → ∀ y, -1 ≤ y → y ≤ c0 + w1 * a + w2 * b →
+      y ≤ κ → R y a b ≤ L) ∧
+    ∀ a b, 0 ≤ a → a ≤ h1 → 0 ≤ b → b ≤ h2 → -1 ≤ c0 + w1 * a + w2 * b →
+      c0 + w1 * a + w2 * b ≤ κ → R (c0 + w1 * a + w2 * b) a b ≤ L
+
+/-- **The pair charts for a row bilinear in its marks, with a ceiling on the cosine.** -/
+theorem pair_le_uvK (h1 h2 c0 w1 w2 κ L : ℝ) (R : ℝ → ℝ → ℝ → ℝ) (A B1 B2 W : ℝ → ℝ)
+    (hR : ∀ y a b, R y a b = A y + B1 y * a + B2 y * b + W y * a * b)
+    (hC : PairChartsUVK h1 h2 c0 w1 w2 κ L R)
+    (y a b : ℝ) (ha0 : 0 ≤ a) (ha1 : a ≤ h1) (hb0 : 0 ≤ b) (hb1 : b ≤ h2) (hy0 : -1 ≤ y)
+    (hy1 : y ≤ c0 + w1 * a + w2 * b) (hyk : y ≤ κ) : R y a b ≤ L := by
+  obtain ⟨hV, hF⟩ := hC
+  have face : ∀ a' b', 0 ≤ a' → a' ≤ h1 → 0 ≤ b' → b' ≤ h2 → c0 + w1 * a' + w2 * b' = y →
+      R y a' b' ≤ L := fun a' b' h0 h1' h2' h3 he => by
+    have := hF a' b' h0 h1' h2' h3 (he ▸ hy0) (he ▸ hyk)
+    rwa [he] at this
+  refine affine_cut_le h1 (c0 + w2 * b) w1 y L (A y + B2 y * b) (B1 y + W y * b)
+    (fun a' => R y a' b) (fun t => by rw [hR]; ring) ?_ a ha0 ha1 (by linarith)
+  intro a' h0 h1' hy' hE
+  have side : (a' = 0 ∨ a' = h1) → R y a' b ≤ L := fun he => by
+    refine affine_cut_le h2 (c0 + w1 * a') w2 y L (A y + B1 y * a') (B2 y + W y * a')
+      (fun b' => R y a' b') (fun t => by rw [hR]; ring) ?_ b hb0 hb1 (by linarith)
+    intro b' k0 k1 ky kE
+    rcases kE with ke | ke | ke
+    · exact hV a' b' he (Or.inl ke) y hy0 (by linarith) hyk
+    · exact hV a' b' he (Or.inr ke) y hy0 (by linarith) hyk
+    · exact face a' b' h0 h1' k0 k1 (by linarith)
+  rcases hE with he | he | he
+  · exact side (Or.inl he)
+  · exact side (Or.inr he)
+  · exact face a' b h0 h1' hb0 hb1 (by linarith)
+
 end Charts
 
 /-! ## The rows of a `FormDataM` certificate -/
