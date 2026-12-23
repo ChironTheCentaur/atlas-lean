@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 public import Mathlib.Analysis.Calculus.ContDiff.Convolution
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
@@ -42,11 +43,16 @@ interior unique continuation (non-convex inclusion detection). Everything is sta
   `laplacian_mollify_eq_zero_of_weaklyHarmonic`: the mollification is classically harmonic at
   every `x` with `closedBall x ε ⊆ V`; real-valued corollary
   `laplacian_re_mollify_eq_zero_of_weaklyHarmonic`.
+* `caccioppoli_ineq`, `caccioppoli_of_contDiff`: interior energy (Caccioppoli) inequality for
+  `div(a ∇u) = G + div H`, `a` elliptic and bounded on a compact `S`, tested with `η² u`:
+  `∫_S η² ‖∇u‖² ≤ (2 C / l) ∫_S (u² + G² + ‖H‖²)`, `C = caccConst l Λ M` explicit.
 
 ## Honest scope
 
 Standard real analysis, not new mathematics. The weak Laplacian test class is real-valued
-`C^∞` with compact support inside `V`. `L²` convergence is for the `ε → 0⁺` filter.
+`C^∞` with compact support inside `V`. `L²` convergence is for the `ε → 0⁺` filter. The
+Caccioppoli inequality is for real `C¹` functions and continuous data; the weak identity is
+assumed only for the single test function `η² u`.
 -/
 
 @[expose] public section
@@ -912,5 +918,234 @@ theorem laplacian_re_mollify_eq_zero_of_weaklyHarmonic {V : Set Rd} (hV : IsOpen
   simp only [Function.comp_def, Complex.reCLM_apply] at h
   rw [h, laplacian_mollify_eq_zero_of_weaklyHarmonicOn hV hu' hweak.ofReal hε hx,
     Complex.zero_re]
+
+
+/-! ### 6. Caccioppoli (interior energy) inequality for `div(a ∇u) = G + div H` -/
+
+section Caccioppoli
+
+open scoped RealInnerProductSpace
+
+lemma young_aux {l a b : ℝ} (hl : 0 < l) : a * b ≤ l / 4 * a ^ 2 + b ^ 2 / l := by
+  have h1 : 0 ≤ (l * a / 2 - b) ^ 2 / l := div_nonneg (sq_nonneg _) hl.le
+  have h2 : (l * a / 2 - b) ^ 2 / l = l / 4 * a ^ 2 + b ^ 2 / l - a * b := by
+    field_simp; ring
+  linarith
+
+/-- Constant of the Caccioppoli inequality. -/
+noncomputable def caccConst (l Λ M : ℝ) : ℝ := 1 + M + 1 / l + 4 * Λ ^ 2 * M ^ 2 / l
+
+/-- Pointwise core of the Caccioppoli inequality: the right-hand side terms of the energy
+identity are bounded by half the energy density plus `C (u² + G² + ‖H‖²)`. -/
+lemma caccioppoli_pointwise {l Λ M : ℝ} (hl : 0 < l) (hΛ : 0 ≤ Λ) (hM : 0 ≤ M)
+    (a : Rd →L[ℝ] Rd) (ha_bd : ‖a‖ ≤ Λ) {η u G : ℝ} {ξ Dη H : Rd} (hη : |η| ≤ 1)
+    (hDη : ‖Dη‖ ≤ M) :
+    G * (η ^ 2 * u) + η ^ 2 * ⟪H, ξ⟫ + 2 * η * u * ⟪H, Dη⟫ - 2 * η * u * ⟪a ξ, Dη⟫ ≤
+      l / 2 * (η ^ 2 * ‖ξ‖ ^ 2) + caccConst l Λ M * (u ^ 2 + G ^ 2 + ‖H‖ ^ 2) := by
+  have hη2 : η ^ 2 ≤ 1 := by
+    have := abs_le.mp hη; nlinarith
+  have hη0 : 0 ≤ |η| := abs_nonneg η
+  have hp : (|η| * ‖ξ‖) ^ 2 = η ^ 2 * ‖ξ‖ ^ 2 := by rw [mul_pow, sq_abs]
+  -- (1)
+  have h1 : G * (η ^ 2 * u) ≤ (G ^ 2 + u ^ 2) / 2 := by
+    have hGu : G * (η ^ 2 * u) ≤ |G| * |u| := by
+      calc G * (η ^ 2 * u) ≤ |G * (η ^ 2 * u)| := le_abs_self _
+        _ = η ^ 2 * (|G| * |u|) := by
+            rw [abs_mul, abs_mul, abs_of_nonneg (sq_nonneg η)]; ring
+        _ ≤ 1 * (|G| * |u|) :=
+            mul_le_mul_of_nonneg_right hη2 (mul_nonneg (abs_nonneg _) (abs_nonneg _))
+        _ = |G| * |u| := one_mul _
+    nlinarith [sq_nonneg (|G| - |u|), sq_abs G, sq_abs u]
+  -- (2)
+  have h2 : η ^ 2 * ⟪H, ξ⟫ ≤ l / 4 * (η ^ 2 * ‖ξ‖ ^ 2) + ‖H‖ ^ 2 / l := by
+    have hi : η ^ 2 * ⟪H, ξ⟫ ≤ (|η| * ‖ξ‖) * (|η| * ‖H‖) := by
+      calc η ^ 2 * ⟪H, ξ⟫ ≤ η ^ 2 * (‖H‖ * ‖ξ‖) :=
+            mul_le_mul_of_nonneg_left (real_inner_le_norm H ξ) (sq_nonneg η)
+        _ = (|η| * ‖ξ‖) * (|η| * ‖H‖) := by rw [← sq_abs η]; ring
+    have hy := young_aux (a := |η| * ‖ξ‖) (b := |η| * ‖H‖) hl
+    have hH : (|η| * ‖H‖) ^ 2 ≤ ‖H‖ ^ 2 := by
+      rw [mul_pow, sq_abs]; nlinarith [sq_nonneg ‖H‖]
+    have hH' : (|η| * ‖H‖) ^ 2 / l ≤ ‖H‖ ^ 2 / l := div_le_div_of_nonneg_right hH hl.le
+    rw [hp] at hy
+    linarith
+  -- (3)
+  have h3 : 2 * η * u * ⟪H, Dη⟫ ≤ M * (u ^ 2 + ‖H‖ ^ 2) := by
+    have hi : 2 * η * u * ⟪H, Dη⟫ ≤ 2 * (|u| * ‖H‖) * M := by
+      calc 2 * η * u * ⟪H, Dη⟫ ≤ |2 * η * u * ⟪H, Dη⟫| := le_abs_self _
+        _ = 2 * |η| * |u| * |⟪H, Dη⟫| := by
+            rw [abs_mul, abs_mul, abs_mul, abs_two]
+        _ ≤ 2 * 1 * |u| * (‖H‖ * M) := by
+            gcongr
+            exact (abs_real_inner_le_norm H Dη).trans
+              (mul_le_mul_of_nonneg_left hDη (norm_nonneg H))
+        _ = 2 * (|u| * ‖H‖) * M := by ring
+    nlinarith [sq_nonneg (|u| - ‖H‖), sq_abs u, mul_nonneg hM (sq_nonneg (|u| - ‖H‖))]
+  -- (4)
+  have h4 : -(2 * η * u * ⟪a ξ, Dη⟫) ≤
+      l / 4 * (η ^ 2 * ‖ξ‖ ^ 2) + 4 * Λ ^ 2 * M ^ 2 * u ^ 2 / l := by
+    have hi : -(2 * η * u * ⟪a ξ, Dη⟫) ≤ (|η| * ‖ξ‖) * (2 * Λ * M * |u|) := by
+      have haξ : ‖a ξ‖ ≤ Λ * ‖ξ‖ :=
+        (a.le_opNorm ξ).trans (mul_le_mul_of_nonneg_right ha_bd (norm_nonneg ξ))
+      calc -(2 * η * u * ⟪a ξ, Dη⟫) ≤ |2 * η * u * ⟪a ξ, Dη⟫| := neg_le_abs _
+        _ = 2 * |η| * |u| * |⟪a ξ, Dη⟫| := by
+            rw [abs_mul, abs_mul, abs_mul, abs_two]
+        _ ≤ 2 * |η| * |u| * ((Λ * ‖ξ‖) * M) := by
+            gcongr
+            exact (abs_real_inner_le_norm _ _).trans
+              (mul_le_mul haξ hDη (norm_nonneg _) (mul_nonneg hΛ (norm_nonneg _)))
+        _ = (|η| * ‖ξ‖) * (2 * Λ * M * |u|) := by ring
+    have hy := young_aux (a := |η| * ‖ξ‖) (b := 2 * Λ * M * |u|) hl
+    have hb : (2 * Λ * M * |u|) ^ 2 = 4 * Λ ^ 2 * M ^ 2 * u ^ 2 := by
+      rw [mul_pow, sq_abs]; ring
+    rw [hp, hb] at hy
+    linarith
+  -- collect
+  have hC1 : 1 / 2 + M + 4 * Λ ^ 2 * M ^ 2 / l ≤ caccConst l Λ M := by
+    unfold caccConst; have : 0 ≤ 1 / l := by positivity
+    linarith
+  have hC2 : 1 / 2 ≤ caccConst l Λ M := by
+    unfold caccConst; have : 0 ≤ 1 / l := by positivity
+    have : 0 ≤ 4 * Λ ^ 2 * M ^ 2 / l := by positivity
+    linarith
+  have hC3 : 1 / l + M ≤ caccConst l Λ M := by
+    unfold caccConst; have : 0 ≤ 4 * Λ ^ 2 * M ^ 2 / l := by positivity
+    linarith
+  have hsum : (G ^ 2 + u ^ 2) / 2 + ‖H‖ ^ 2 / l + M * (u ^ 2 + ‖H‖ ^ 2) +
+      4 * Λ ^ 2 * M ^ 2 * u ^ 2 / l ≤ caccConst l Λ M * (u ^ 2 + G ^ 2 + ‖H‖ ^ 2) := by
+    have e : (G ^ 2 + u ^ 2) / 2 + ‖H‖ ^ 2 / l + M * (u ^ 2 + ‖H‖ ^ 2) +
+        4 * Λ ^ 2 * M ^ 2 * u ^ 2 / l =
+        (1 / 2 + M + 4 * Λ ^ 2 * M ^ 2 / l) * u ^ 2 + 1 / 2 * G ^ 2 +
+          (1 / l + M) * ‖H‖ ^ 2 := by ring
+    rw [e]
+    nlinarith [mul_le_mul_of_nonneg_right hC1 (sq_nonneg u),
+      mul_le_mul_of_nonneg_right hC2 (sq_nonneg G),
+      mul_le_mul_of_nonneg_right hC3 (sq_nonneg ‖H‖)]
+  linarith
+
+/-- **Caccioppoli (interior energy) inequality.** Let `a` be a continuous field of operators on
+`ℝᵈ`, elliptic (`l ‖ξ‖² ≤ ⟪a ξ, ξ⟫`) and bounded (`‖a‖ ≤ Λ`) on a compact `S`, and let
+`η, u, G : ℝᵈ → ℝ`, `Dη, Du, H : ℝᵈ → ℝᵈ` be continuous with `|η| ≤ 1`, `‖Dη‖ ≤ M` on `S`.
+If the weak form of `div(a ∇u) = G + div H` holds on `S` for the test function `η² u`, whose
+gradient is `η² Du + 2 η u Dη`, then
+`∫_S η² ‖Du‖² ≤ (2 C / l) ∫_S (u² + G² + ‖H‖²)` with `C = caccConst l Λ M`.
+The gradient slots `Du, Dη` are arbitrary fields here; `caccioppoli_of_contDiff` plugs in real
+gradients. -/
+theorem caccioppoli_ineq {S : Set Rd} (hS : IsCompact S) {l Λ M : ℝ} (hl : 0 < l)
+    (hΛ : 0 ≤ Λ) (hM : 0 ≤ M) {a : Rd → Rd →L[ℝ] Rd} (ha : Continuous a)
+    (ha_ell : ∀ x ∈ S, ∀ ξ : Rd, l * ‖ξ‖ ^ 2 ≤ ⟪a x ξ, ξ⟫) (ha_bd : ∀ x ∈ S, ‖a x‖ ≤ Λ)
+    {η u G : Rd → ℝ} {Du Dη H : Rd → Rd} (hηc : Continuous η) (huc : Continuous u)
+    (hGc : Continuous G) (hDuc : Continuous Du) (hDηc : Continuous Dη) (hHc : Continuous H)
+    (hη : ∀ x ∈ S, |η x| ≤ 1) (hDη : ∀ x ∈ S, ‖Dη x‖ ≤ M)
+    (hweak : ∫ x in S, ⟪a x (Du x), η x ^ 2 • Du x + (2 * η x * u x) • Dη x⟫ =
+      (∫ x in S, G x * (η x ^ 2 * u x)) +
+        ∫ x in S, ⟪H x, η x ^ 2 • Du x + (2 * η x * u x) • Dη x⟫) :
+    ∫ x in S, η x ^ 2 * ‖Du x‖ ^ 2 ≤
+      (2 * caccConst l Λ M / l) * ∫ x in S, (u x ^ 2 + G x ^ 2 + ‖H x‖ ^ 2) := by
+  have hSm : MeasurableSet S := hS.isClosed.measurableSet
+  have hint : ∀ {f : Rd → ℝ}, Continuous f → IntegrableOn f S volume :=
+    fun hf => hf.continuousOn.integrableOn_compact hS
+  have haDu : Continuous fun x => a x (Du x) := ha.clm_apply hDuc
+  set C := caccConst l Λ M
+  set E : Rd → ℝ := fun x => η x ^ 2 * ⟪a x (Du x), Du x⟫
+  set T : Rd → ℝ := fun x => 2 * η x * u x * ⟪a x (Du x), Dη x⟫
+  set R : Rd → ℝ := fun x => G x * (η x ^ 2 * u x) + η x ^ 2 * ⟪H x, Du x⟫ +
+    2 * η x * u x * ⟪H x, Dη x⟫ - T x
+  set P : Rd → ℝ := fun x => η x ^ 2 * ‖Du x‖ ^ 2
+  set Y : Rd → ℝ := fun x => u x ^ 2 + G x ^ 2 + ‖H x‖ ^ 2
+  have hEc : Continuous E := (hηc.pow 2).mul (haDu.inner hDuc)
+  have hTc : Continuous T :=
+    ((continuous_const.mul hηc).mul huc).mul (haDu.inner hDηc)
+  have hHDu : Continuous fun x => η x ^ 2 * ⟪H x, Du x⟫ := (hηc.pow 2).mul (hHc.inner hDuc)
+  have hHDη : Continuous fun x => 2 * η x * u x * ⟪H x, Dη x⟫ :=
+    ((continuous_const.mul hηc).mul huc).mul (hHc.inner hDηc)
+  have hGu : Continuous fun x => G x * (η x ^ 2 * u x) := hGc.mul ((hηc.pow 2).mul huc)
+  have hRc : Continuous R := ((hGu.add hHDu).add hHDη).sub hTc
+  have hPc : Continuous P := (hηc.pow 2).mul (hDuc.norm.pow 2)
+  have hYc : Continuous Y := ((huc.pow 2).add (hGc.pow 2)).add (hHc.norm.pow 2)
+  -- the weak identity rearranged: `∫ E = ∫ R`
+  have hsplitL : ∀ x, ⟪a x (Du x), η x ^ 2 • Du x + (2 * η x * u x) • Dη x⟫ = E x + T x := by
+    intro x; simp only [E, T, inner_add_right, inner_smul_right]
+  have hsplitH : ∀ x, ⟪H x, η x ^ 2 • Du x + (2 * η x * u x) • Dη x⟫ =
+      η x ^ 2 * ⟪H x, Du x⟫ + 2 * η x * u x * ⟪H x, Dη x⟫ := by
+    intro x; simp only [inner_add_right, inner_smul_right]
+  simp_rw [hsplitL, hsplitH] at hweak
+  rw [integral_add (hint hEc) (hint hTc), integral_add (hint hHDu) (hint hHDη)] at hweak
+  have hER : ∫ x in S, E x = ∫ x in S, R x := by
+    have h1 : ∫ x in S, R x = (∫ x in S, G x * (η x ^ 2 * u x)) +
+        ((∫ x in S, η x ^ 2 * ⟪H x, Du x⟫) + ∫ x in S, 2 * η x * u x * ⟪H x, Dη x⟫) -
+          ∫ x in S, T x := by
+      simp only [R]
+      rw [integral_sub (f := fun x => G x * (η x ^ 2 * u x) + η x ^ 2 * ⟪H x, Du x⟫ +
+          2 * η x * u x * ⟪H x, Dη x⟫) (hint ((hGu.add hHDu).add hHDη))
+          (hint hTc),
+        integral_add (f := fun x => G x * (η x ^ 2 * u x) + η x ^ 2 * ⟪H x, Du x⟫)
+          (hint (hGu.add hHDu)) (hint hHDη),
+        integral_add (hint hGu) (hint hHDu)]
+      ring
+    rw [h1]; linarith
+  -- lower bound by ellipticity, upper bound pointwise
+  have hlow : l * ∫ x in S, P x ≤ ∫ x in S, E x := by
+    rw [← integral_const_mul]
+    refine setIntegral_mono_on ((hint hPc).const_mul l) (hint hEc) hSm fun x hx => ?_
+    simp only [P, E]
+    have := ha_ell x hx (Du x)
+    nlinarith [sq_nonneg (η x)]
+  have hup : ∫ x in S, R x ≤ l / 2 * (∫ x in S, P x) + C * ∫ x in S, Y x := by
+    rw [← integral_const_mul, ← integral_const_mul,
+      ← integral_add ((hint hPc).const_mul _) ((hint hYc).const_mul _)]
+    refine setIntegral_mono_on (hint hRc) (((hint hPc).const_mul _).add
+      ((hint hYc).const_mul _)) hSm fun x hx => ?_
+    simp only [R, T, P, Y]
+    have := caccioppoli_pointwise (ξ := Du x) (H := H x) (G := G x) (u := u x) hl hΛ hM (a x)
+      (ha_bd x hx) (hη x hx) (hDη x hx)
+    linarith
+  have hY0 : 0 ≤ ∫ x in S, Y x :=
+    setIntegral_nonneg hSm fun x _ => by simp only [Y]; positivity
+  have hfin : l / 2 * ∫ x in S, P x ≤ C * ∫ x in S, Y x := by linarith
+  have e : 2 * C / l * ∫ x in S, Y x = (C * ∫ x in S, Y x) / (l / 2) := by
+    field_simp
+  rw [e, le_div_iff₀ (by positivity)]
+  linarith
+
+lemma gradient_sq_mul {η u : Rd → ℝ} {x : Rd} (hη : DifferentiableAt ℝ η x)
+    (hu : DifferentiableAt ℝ u x) :
+    gradient (fun y => η y ^ 2 * u y) x =
+      η x ^ 2 • gradient u x + (2 * η x * u x) • gradient η x := by
+  have h : HasFDerivAt (fun y => η y ^ 2 * u y)
+      (η x ^ 2 • fderiv ℝ u x + (2 * η x * u x) • fderiv ℝ η x) x := by
+    have h1 := (hη.hasFDerivAt.pow 2).mul hu.hasFDerivAt
+    refine h1.congr_fderiv ?_
+    ext v
+    simp only [add_apply, smul_apply, smul_eq_mul]
+    ring
+  rw [gradient, h.fderiv, map_add, map_smul, map_smul]
+  rfl
+
+/-- **Caccioppoli inequality for `C¹` functions:** the weak form of `div(a ∇u) = G + div H` on
+`S`, tested with `η² u`, gives `∫_S η² ‖∇u‖² ≤ (2 C / l) ∫_S (u² + G² + ‖H‖²)`. -/
+theorem caccioppoli_of_contDiff {S : Set Rd} (hS : IsCompact S) {l Λ M : ℝ} (hl : 0 < l)
+    (hΛ : 0 ≤ Λ) (hM : 0 ≤ M) {a : Rd → Rd →L[ℝ] Rd} (ha : Continuous a)
+    (ha_ell : ∀ x ∈ S, ∀ ξ : Rd, l * ‖ξ‖ ^ 2 ≤ ⟪a x ξ, ξ⟫) (ha_bd : ∀ x ∈ S, ‖a x‖ ≤ Λ)
+    {η u G : Rd → ℝ} {H : Rd → Rd} (hη1 : ContDiff ℝ 1 η) (hu1 : ContDiff ℝ 1 u)
+    (hGc : Continuous G) (hHc : Continuous H)
+    (hη : ∀ x ∈ S, |η x| ≤ 1) (hDη : ∀ x ∈ S, ‖gradient η x‖ ≤ M)
+    (hweak : ∫ x in S, ⟪a x (gradient u x), gradient (fun y => η y ^ 2 * u y) x⟫ =
+      (∫ x in S, G x * (η x ^ 2 * u x)) +
+        ∫ x in S, ⟪H x, gradient (fun y => η y ^ 2 * u y) x⟫) :
+    ∫ x in S, η x ^ 2 * ‖gradient u x‖ ^ 2 ≤
+      (2 * caccConst l Λ M / l) * ∫ x in S, (u x ^ 2 + G x ^ 2 + ‖H x‖ ^ 2) := by
+  have hgrad : ∀ {f : Rd → ℝ}, ContDiff ℝ 1 f → Continuous (gradient f) := by
+    intro f hf
+    have : gradient f = fun x => (InnerProductSpace.toDual ℝ Rd).symm (fderiv ℝ f x) := rfl
+    rw [this]
+    exact (InnerProductSpace.toDual ℝ Rd).symm.continuous.comp (hf.continuous_fderiv one_ne_zero)
+  have hprod : ∀ x, gradient (fun y => η y ^ 2 * u y) x =
+      η x ^ 2 • gradient u x + (2 * η x * u x) • gradient η x := fun x =>
+    gradient_sq_mul ((hη1.differentiable one_ne_zero) x) ((hu1.differentiable one_ne_zero) x)
+  simp_rw [hprod] at hweak
+  exact caccioppoli_ineq hS hl hΛ hM ha ha_ell ha_bd hη1.continuous hu1.continuous hGc
+    (hgrad hu1) (hgrad hη1) hHc hη hDη hweak
+
+end Caccioppoli
 
 end MathlibExt.Analysis.Scattering.BoxMollifierCaccioppoli3D

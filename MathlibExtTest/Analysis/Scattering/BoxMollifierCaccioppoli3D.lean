@@ -121,6 +121,30 @@ info: 'MathlibExt.Analysis.Scattering.BoxMollifierCaccioppoli3D.laplacian_re_mol
 #guard_msgs in
 #print axioms laplacian_re_mollify_eq_zero_of_weaklyHarmonic
 
+/--
+info: 'MathlibExt.Analysis.Scattering.BoxMollifierCaccioppoli3D.caccioppoli_pointwise' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms caccioppoli_pointwise
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BoxMollifierCaccioppoli3D.caccioppoli_ineq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms caccioppoli_ineq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BoxMollifierCaccioppoli3D.caccioppoli_of_contDiff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms caccioppoli_of_contDiff
+
 /-- The mollifier on `ℝ³` has unit mass. -/
 example : (∫ z : EuclideanSpace ℝ (Fin 3), moll 1 z) = 1 := integral_moll one_pos
 
