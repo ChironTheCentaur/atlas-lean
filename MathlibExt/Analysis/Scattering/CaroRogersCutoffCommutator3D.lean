@@ -247,7 +247,8 @@ theorem crSymSq_shift_le (hM : 0 < M) (hMτ : M ≤ τ) (k : R3) (t : ℝ) :
       3 * (M⁻¹ * A ^ 2) + 12 * (M⁻¹ * (t ^ 2 * b ^ 2)) + 3 * (M⁻¹ * (t ^ 2) ^ 2) := by
     have := mul_le_mul_of_nonneg_left s1 hMi.le
     linarith
-  have step2 : M⁻¹ * τ ^ 2 * (b + t) ^ 2 ≤ 2 * (M⁻¹ * τ ^ 2 * b ^ 2) + 2 * (M⁻¹ * τ ^ 2 * t ^ 2) := by
+  have step2 :
+      M⁻¹ * τ ^ 2 * (b + t) ^ 2 ≤ 2 * (M⁻¹ * τ ^ 2 * b ^ 2) + 2 * (M⁻¹ * τ ^ 2 * t ^ 2) := by
     have := mul_le_mul_of_nonneg_left s2 (by positivity : (0:ℝ) ≤ M⁻¹ * τ ^ 2)
     linarith
   have f1 : 3 * (M⁻¹ * A ^ 2) ≤ c * (M⁻¹ * A ^ 2) := mul_le_mul_of_nonneg_right c1 hA
@@ -362,7 +363,8 @@ theorem crSym_diff_le (hM : 1 ≤ M) (hMτ : M ≤ τ) (a : R3) (η : ℝ) :
         simp only [f', Real.norm_eq_abs, abs_mul, abs_div, abs_neg, abs_two,
           abs_of_pos p5, abs_of_pos (by positivity : (0:ℝ) < 2 * π)]
         rw [abs_one]
-        calc 1 / 2 / 2 * crSym M τ (-(1 / 2) - 2) (a + t • e2) * (2 * π * |qD M τ (freq (a + t • e2))|)
+        calc 1 / 2 / 2 * crSym M τ (-(1 / 2) - 2) (a + t • e2)
+              * (2 * π * |qD M τ (freq (a + t • e2))|)
             ≤ 1 / 2 / 2 * crSym M τ (-(1 / 2) - 2) (a + t • e2) *
                 (2 * π * (4 / M * crSymSq M τ (freq (a + t • e2)))) := by gcongr
           _ = 2 * π / M * (crSym M τ (-(1 / 2) - 2) (a + t • e2) *
@@ -500,7 +502,8 @@ theorem crY_one_cutComm_le (hM : 1 ≤ M) (hMτ : M ≤ τ) (χ : 𝓢(ℝ, ℂ)
       (Filter.Eventually.of_forall fun ξ ↦ by
         have := (crSym_pos hM0 hτ (2 * (1 / 2)) ξ).le; simp only [Pi.zero_apply]; positivity)]
     congr 1; funext ξ
-    rw [← ENNReal.ofReal_pow (by have := (crSym_pos hM0 hτ (1 / 2) ξ).le; simp only [hG_def]; positivity)]
+    rw [← ENNReal.ofReal_pow (by
+      have := (crSym_pos hM0 hτ (1 / 2) ξ).le; simp only [hG_def]; positivity)]
     congr 1
     simp only [hG_def]
     rw [show (2 : ℝ) * (1 / 2) = 1 / 2 + 1 / 2 by norm_num, crSym_add hM0 hτ]; ring
