@@ -523,4 +523,121 @@ theorem lintegral_closedBall_habSym_inv_le {τ : ℝ} (hτ : 1 ≤ τ) (F : HabF
 
 end Ball
 
+/-! ## Section 4: symbol comparison and the Fourier transform of a product -/
+
+section Symbol
+
+/-- **Symbol comparison** (Haberman–Tataru): for `τ ≥ 1`,
+`|p(k)| + τ ≤ 6 (1 + ‖k - l‖)² (|p(l)| + τ)`. -/
+theorem norm_habSym_add_le (F : HabFrame) {τ : ℝ} (hτ : 1 ≤ τ) (k l : R3) :
+    ‖habSym τ F k‖ + τ ≤ 6 * (1 + ‖k - l‖) ^ 2 * (‖habSym τ F l‖ + τ) := by
+  set d := ‖k - l‖
+  have hd0 : 0 ≤ d := norm_nonneg _
+  have hτ0 : 0 ≤ τ := by linarith
+  -- `|p(k) - p(l)| ≤ |‖k‖² - ‖l‖²| + 4τ d`
+  have hdiff : ‖habSym τ F k - habSym τ F l‖ ≤ |‖k‖ ^ 2 - ‖l‖ ^ 2| + 4 * τ * d := by
+    have er : ∀ a b : ℝ, ((a : ℂ) + (b : ℂ) * Complex.I).re = a := by intro a b; simp
+    have ei : ∀ a b : ℝ, ((a : ℂ) + (b : ℂ) * Complex.I).im = b := by intro a b; simp
+    have hre : (habSym τ F k - habSym τ F l).re =
+        -(‖k‖ ^ 2 - ‖l‖ ^ 2) + 2 * τ * inner ℝ F.e2 (k - l) := by
+      rw [habSym, habSym, Complex.sub_re, er, er, inner_sub_right]; ring
+    have him : (habSym τ F k - habSym τ F l).im = 2 * τ * inner ℝ F.e1 (k - l) := by
+      rw [habSym, habSym, Complex.sub_im, ei, ei, inner_sub_right]; ring
+    have h1 : |inner ℝ F.e1 (k - l)| ≤ d := by
+      have := abs_real_inner_le_norm F.e1 (k - l); rwa [F.norm_e1, one_mul] at this
+    have h2 : |inner ℝ F.e2 (k - l)| ≤ d := by
+      have := abs_real_inner_le_norm F.e2 (k - l); rwa [F.norm_e2, one_mul] at this
+    refine (Complex.norm_le_abs_re_add_abs_im _).trans ?_
+    rw [hre, him]
+    have a1 := abs_add_le (-(‖k‖ ^ 2 - ‖l‖ ^ 2)) (2 * τ * inner ℝ F.e2 (k - l))
+    rw [abs_neg] at a1
+    have a2 : |2 * τ * inner ℝ F.e2 (k - l)| ≤ 2 * τ * d := by
+      rw [abs_mul, abs_of_nonneg (by positivity)]; exact mul_le_mul_of_nonneg_left h2 (by positivity)
+    have a3 : |2 * τ * inner ℝ F.e1 (k - l)| ≤ 2 * τ * d := by
+      rw [abs_mul, abs_of_nonneg (by positivity)]; exact mul_le_mul_of_nonneg_left h1 (by positivity)
+    linarith
+  -- `|‖k‖² - ‖l‖²| ≤ d (2‖l‖ + d)`
+  have hsq : |‖k‖ ^ 2 - ‖l‖ ^ 2| ≤ d * (2 * ‖l‖ + d) := by
+    have h := abs_norm_sub_norm_le k l
+    have hk : ‖k‖ ≤ ‖l‖ + d := by have := norm_le_norm_add_norm_sub' k l; linarith
+    rw [show ‖k‖ ^ 2 - ‖l‖ ^ 2 = (‖k‖ - ‖l‖) * (‖k‖ + ‖l‖) by ring, abs_mul,
+      abs_of_nonneg (by positivity : 0 ≤ ‖k‖ + ‖l‖)]
+    exact mul_le_mul h (by linarith) (by positivity) hd0
+  -- `2 d ‖l‖ ≤ d² + 2|p(l)| + 8τ d`
+  have hl : 2 * d * ‖l‖ ≤ d ^ 2 + 2 * ‖habSym τ F l‖ + 8 * τ * d := by
+    rcases le_or_gt (4 * τ) ‖l‖ with h | h
+    · have := half_norm_sq_le_norm_habSym hτ0 F h
+      nlinarith [sq_nonneg (d - ‖l‖)]
+    · nlinarith [mul_le_mul_of_nonneg_left h.le hd0, norm_nonneg (habSym τ F l), sq_nonneg d]
+  have htri := norm_le_norm_add_norm_sub' (habSym τ F k) (habSym τ F l)
+  have hP0 := norm_nonneg (habSym τ F l)
+  nlinarith [mul_nonneg hd0 hd0, mul_nonneg (mul_nonneg hd0 hd0) (by linarith : 0 ≤ τ - 1),
+    mul_nonneg hd0 hP0, mul_nonneg (mul_nonneg hd0 hd0) hP0]
+
+theorem norm_freq_sub (ξ η : R3) : ‖freq ξ - freq η‖ = 2 * π * ‖ξ - η‖ := by
+  rw [freq, freq, ← smul_sub, norm_smul, Real.norm_eq_abs, abs_of_pos (by positivity)]
+
+/-- The symbol comparison in `ξ` units. -/
+theorem habW_le (F : HabFrame) {τ : ℝ} (hτ : 1 ≤ τ) (ξ η : R3) :
+    ‖habSym τ F (freq ξ)‖ + τ ≤
+      6 * (1 + 2 * π * ‖ξ - η‖) ^ 2 * (‖habSym τ F (freq η)‖ + τ) := by
+  have := norm_habSym_add_le F hτ (freq ξ) (freq η)
+  rwa [norm_freq_sub] at this
+
+end Symbol
+
+section FourierProduct
+
+open FourierTransform SchwartzMap
+open scoped SchwartzMap
+
+/-- `𝓕(φ u)(ξ) = ∫ 𝓕φ(ξ - η) 𝓕u(η) dη` for Schwartz `φ`, `u`. -/
+theorem fourier_mul_eq_integral (φ u v : 𝓢(R3, ℂ)) (hv : ∀ x, v x = φ x * u x) (ξ : R3) :
+    (𝓕 v) ξ = ∫ η, (𝓕 φ) (ξ - η) * (𝓕 u) η := by
+  have hφ : ∀ x, φ x = ∫ η, (𝐞 (inner ℝ η x) : ℂ) * (𝓕 φ) η := by
+    intro x
+    have h := congrArg (fun g : 𝓢(R3, ℂ) ↦ g x)
+      (FourierPair.fourierInv_fourier_eq (E := 𝓢(R3, ℂ)) (F := 𝓢(R3, ℂ)) φ)
+    rw [← h, fourierInv_coe, Real.fourierInv_eq]
+    simp only [Circle.smul_def, smul_eq_mul]
+  have hF : ∀ (w : 𝓢(R3, ℂ)) ζ, (𝓕 w) ζ = ∫ x, (𝐞 (-inner ℝ x ζ) : ℂ) * w x := by
+    intro w ζ; rw [fourier_coe, Real.fourier_eq]; simp only [Circle.smul_def, smul_eq_mul]
+  have hexp : ∀ a b : ℝ, (𝐞 a : ℂ) * (𝐞 b : ℂ) = (𝐞 (a + b) : ℂ) := by
+    intro a b; rw [AddChar.map_add_eq_mul, Circle.coe_mul]
+  set G : R3 → R3 → ℂ := fun x η ↦
+    (𝐞 (-inner ℝ x ξ) : ℂ) * ((𝐞 (inner ℝ η x) : ℂ) * (𝓕 φ) η * u x)
+  have hGint : Integrable (Function.uncurry G) ((volume : Measure R3).prod volume) := by
+    have hb : Integrable (fun p : R3 × R3 ↦ ‖u p.1‖ * ‖(𝓕 φ) p.2‖)
+        ((volume : Measure R3).prod volume) :=
+      u.integrable.norm.mul_prod (𝓕 φ).integrable.norm
+    refine hb.mono' ?_ (Filter.Eventually.of_forall fun p ↦ ?_)
+    · have : Continuous (Function.uncurry G) := by
+        simp only [G, Function.uncurry_def]
+        have h1 := Real.continuous_fourierChar
+        fun_prop
+      exact this.aestronglyMeasurable
+    · obtain ⟨x, η⟩ := p
+      simp only [G, Function.uncurry_apply_pair, norm_mul, Circle.norm_coe, one_mul]
+      rw [mul_comm]
+  calc (𝓕 v) ξ = ∫ x, (𝐞 (-inner ℝ x ξ) : ℂ) * (φ x * u x) := by
+        rw [hF v]; simp only [hv]
+    _ = ∫ x, ∫ η, G x η := by
+        refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
+        simp only [G]
+        rw [hφ x, ← integral_mul_const, ← integral_const_mul]
+    _ = ∫ η, ∫ x, G x η := integral_integral_swap hGint
+    _ = ∫ η, (𝓕 φ) η * (𝓕 u) (ξ - η) := by
+        refine integral_congr_ae (Filter.Eventually.of_forall fun η ↦ ?_)
+        simp only [G]
+        rw [hF u, ← integral_const_mul]
+        congr 1; ext x
+        have : (𝐞 (-inner ℝ x ξ) : ℂ) * (𝐞 (inner ℝ η x) : ℂ) = (𝐞 (-inner ℝ x (ξ - η)) : ℂ) := by
+          rw [hexp]; congr 2; rw [inner_sub_right, real_inner_comm η x]; ring
+        rw [← this]; ring
+    _ = ∫ η, (𝓕 φ) (ξ - η) * (𝓕 u) η := by
+        have := integral_sub_left_eq_self (fun η ↦ (𝓕 φ) (ξ - η) * (𝓕 u) η) volume ξ
+        simpa only [sub_sub_cancel] using this
+
+end FourierProduct
+
 end MathlibExt.Analysis.Scattering.HabermanLocalization3D
