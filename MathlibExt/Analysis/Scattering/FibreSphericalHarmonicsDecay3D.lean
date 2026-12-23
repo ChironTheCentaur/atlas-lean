@@ -771,6 +771,104 @@ theorem vEnergy_eq_neg_integral {w : Ed 3 → ℝ} (hw : ContDiff ℝ 1 w) (m : 
   unfold vEnergy
   linarith
 
+
+lemma vEnergy_fibreProj {w : Ed 3 → ℝ} (hw : ContDiff ℝ 1 w) (m : ℕ) {u : Phase 3 → ℝ}
+    (hu : ContDiff ℝ 2 u) {a : ℝ} (ha : 0 < a)
+    (hz : ∀ x ξ, ‖ξ‖ < a → u (x, ξ) = 0) {A : Phase 3 → ℝ} (hA : ContDiff ℝ 1 A)
+    (hAc : HasCompactSupport A) (k : ℕ) :
+    vEnergy w m A (fibreProj k u) = ((k : ℝ) * (k + 1)) *
+      ∫ q, w q.1 * (fun r : ℝ => (r ^ 2) ^ (m + 1)) ‖q.2‖ * A q * fibreProj k u q := by
+  rw [vEnergy_eq_neg_integral hw m hA hAc (contDiff_fibreProj hu ha hz k), ← integral_const_mul,
+    ← integral_neg]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun q => ?_)
+  simp only
+  rw [divV_vgrad_fibreProj (hu.of_le (by norm_num)) ha hz k q, nsq_eq_norm_sq]
+  ring
+
+theorem expand_sq_sub_sum (W : ℝ) (a : Fin 3 → ℝ) (s : Finset ℕ) (b : ℕ → Fin 3 → ℝ) :
+    W * ∑ i, (a i - ∑ k ∈ s, b k i) ^ 2 = W * ∑ i, a i * a i - 2 * ∑ k ∈ s, W * ∑ i, a i * b k i
+      + ∑ j ∈ s, ∑ k ∈ s, W * ∑ i, b j i * b k i := by
+  have h1 : ∑ k ∈ s, W * ∑ i, a i * b k i = W * ∑ i, a i * ∑ k ∈ s, b k i := by
+    simp_rw [Finset.mul_sum]; exact Finset.sum_comm
+  have h2 : ∑ j ∈ s, ∑ k ∈ s, W * ∑ i, b j i * b k i =
+      W * ∑ i, (∑ k ∈ s, b k i) * ∑ k ∈ s, b k i := by
+    simp_rw [Finset.mul_sum, Finset.sum_mul, Finset.mul_sum]
+    calc _ = ∑ j ∈ s, ∑ i, ∑ k ∈ s, W * (b j i * b k i) :=
+          Finset.sum_congr rfl fun j _ => Finset.sum_comm
+      _ = ∑ i, ∑ j ∈ s, ∑ k ∈ s, W * (b j i * b k i) := Finset.sum_comm
+      _ = _ := Finset.sum_congr rfl fun i _ => Finset.sum_comm
+  rw [h1, h2]
+  have : ∀ i, (a i - ∑ k ∈ s, b k i) ^ 2 = a i * a i - 2 * (a i * ∑ k ∈ s, b k i)
+      + (∑ k ∈ s, b k i) * ∑ k ∈ s, b k i := fun i => by ring
+  simp only [this, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
+  ring
+
+/-- **Angular Bessel inequality.** `Σ_{k ∈ s} ∫ w |ξ|^{2m} |∇ᵥ v_k|² ≤ ∫ w |ξ|^{2m} |∇ᵥ u|²`. -/
+theorem sum_vEnergy_fibreProj_le {w : Ed 3 → ℝ} (hw : ContDiff ℝ 1 w) (hw0 : ∀ x, 0 ≤ w x)
+    (m : ℕ) (s : Finset ℕ) {u : Phase 3 → ℝ} (hu : ContDiff ℝ 2 u) (huc : HasCompactSupport u)
+    {a : ℝ} (ha : 0 < a) (hz : ∀ x ξ, ‖ξ‖ < a → u (x, ξ) = 0) :
+    ∑ k ∈ s, vEnergy w m (fibreProj k u) (fibreProj k u) ≤ vEnergy w m u u := by
+  set v : ℕ → Phase 3 → ℝ := fun k => fibreProj k u
+  have hv : ∀ k, ContDiff ℝ 2 (v k) := fun k => contDiff_fibreProj hu ha hz k
+  have hv1 : ∀ k, ContDiff ℝ 1 (v k) := fun k => (hv k).of_le (by norm_num)
+  have hvc : ∀ k, HasCompactSupport (v k) := hasCompactSupport_fibreProj huc
+  have hu1 : ContDiff ℝ 1 u := hu.of_le (by norm_num)
+  set φ : ℝ → ℝ := fun r => (r ^ 2) ^ (m + 1)
+  have hφ : Continuous φ := by fun_prop
+  set c : ℕ → ℝ := fun k => (k : ℝ) * (k + 1)
+  set b : ℕ → ℝ := fun k => ∫ q, w q.1 * φ ‖q.2‖ * v k q ^ 2
+  have hEu : ∀ k, vEnergy w m u (v k) = c k * b k := fun k => by
+    rw [vEnergy_fibreProj hw m hu ha hz hu1 huc k,
+      integral_weight_mul_fibreProj hw.continuous hφ k hu.continuous huc ha hz]
+  have hEv : ∀ j k, vEnergy w m (v j) (v k) = if j = k then c k * b k else 0 := fun j k => by
+    rw [vEnergy_fibreProj hw m hu ha hz (hv1 j) (hvc j) k]
+    split_ifs with hjk
+    · subst hjk
+      show c j * _ = c j * b j
+      congr 1
+      refine integral_congr_ae (Filter.Eventually.of_forall fun q => ?_)
+      simp only [v, φ]
+      ring
+    · rw [integral_weight_fibreProj_mul_fibreProj hw.continuous hφ hjk hu.continuous huc ha hz,
+        mul_zero]
+  -- pointwise expansion of `w |ξ|^{2m} |∇ᵥ u − Σ ∇ᵥ v_k|² ≥ 0`
+  set Wt : Phase 3 → ℝ := fun q => w q.1 * nsq q.2 ^ m
+  set e : (Phase 3 → ℝ) → (Phase 3 → ℝ) → Phase 3 → ℝ :=
+    fun A B q => Wt q * ∑ i, vgrad A q i * vgrad B q i
+  have hpt : ∀ q, Wt q * ∑ i, (vgrad u q i - ∑ k ∈ s, vgrad (v k) q i) ^ 2 =
+      e u u q - 2 * ∑ k ∈ s, e u (v k) q + ∑ j ∈ s, ∑ k ∈ s, e (v j) (v k) q := fun q =>
+    expand_sq_sub_sum (Wt q) (vgrad u q) s (fun k => vgrad (v k) q)
+  have hint : ∀ A B, ContDiff ℝ 1 A → HasCompactSupport A → ContDiff ℝ 1 B →
+      Integrable (e A B) := fun A B hA hAc hB =>
+    integrable_vEnergy hw.continuous m hA hAc hB
+  have h0 : 0 ≤ ∫ q, Wt q * ∑ i, (vgrad u q i - ∑ k ∈ s, vgrad (v k) q i) ^ 2 :=
+    integral_nonneg fun q => mul_nonneg (mul_nonneg (hw0 _)
+      (pow_nonneg (Finset.sum_nonneg fun i _ => sq_nonneg _) _))
+      (Finset.sum_nonneg fun i _ => sq_nonneg _)
+  simp only [hpt] at h0
+  have I1 : Integrable fun q => e u u q := hint u u hu1 huc hu1
+  have I2 : Integrable fun q => 2 * ∑ k ∈ s, e u (v k) q :=
+    (integrable_finsetSum s fun k _ => hint _ _ hu1 huc (hv1 k)).const_mul 2
+  have I3 : Integrable fun q => ∑ j ∈ s, ∑ k ∈ s, e (v j) (v k) q :=
+    integrable_finsetSum s fun j _ =>
+      integrable_finsetSum s fun k _ => hint _ _ (hv1 j) (hvc j) (hv1 k)
+  rw [integral_add (f := fun q => e u u q - 2 * ∑ k ∈ s, e u (v k) q) (I1.sub I2) I3,
+    integral_sub I1 I2, integral_const_mul,
+    integral_finsetSum s fun k _ => hint _ _ hu1 huc (hv1 k),
+    integral_finsetSum s fun j _ =>
+      integrable_finsetSum s fun k _ => hint _ _ (hv1 j) (hvc j) (hv1 k)] at h0
+  simp_rw [integral_finsetSum s fun k _ => hint _ _ (hv1 _) (hvc _) (hv1 k)] at h0
+  have e1 : ∀ k, ∫ q, e u (v k) q = c k * b k := hEu
+  have e2 : ∀ j k, ∫ q, e (v j) (v k) q = if j = k then c k * b k else 0 := hEv
+  have e0 : ∫ q, e u u q = vEnergy w m u u := rfl
+  simp only [e1, e2, e0, Finset.sum_ite_eq] at h0
+  have e3 : ∀ k, vEnergy w m (v k) (v k) = c k * b k := fun k => by
+    rw [hEv k k]; simp
+  show ∑ k ∈ s, vEnergy w m (v k) (v k) ≤ _
+  rw [Finset.sum_congr rfl fun k _ => e3 k]
+  rw [Finset.sum_ite_of_true fun j hj => hj] at h0
+  linarith
+
 end
 
 end MathlibExt.Analysis.Scattering.CurvedPestovTensorTomography3D
