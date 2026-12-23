@@ -20,6 +20,7 @@ public import Mathlib
 * Control for the factor `(1+‖w‖²)^l` in `norm_iteratedFDeriv_kernelFn_le`: without it the
   instance `X = ℝ`, `ζ = 1`, `u = 1 + x`, `Φ = 1`, `s = 1`, `β = 1`, `l = 1`, `a = 1`,
   `λ = 10⁴`, `x = 0` reads `19999 ≤ 144 e³`.
+* Control for `1/sin(Re z)` in `norm_cot_le`: `‖cot(π/6)‖ = √3 > 1`.
 * Axiom audit of the headlines.
 -/
 
@@ -202,5 +203,39 @@ info: 'StatMech.Ising.Scaling.KernelDerivative.qcU' depends on axioms: [propext,
 info: 'StatMech.Ising.Scaling.KernelDerivative.norm_corrS_le' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in #print axioms norm_corrS_le
+
+/-- Control: `‖cot z‖ ≤ 1` (instead of `1/sin(Re z)`) is false at `z = π/6`. -/
+example : ¬ ‖Complex.cos ((Real.pi / 6 : ℝ) : ℂ) / Complex.sin ((Real.pi / 6 : ℝ) : ℂ)‖ ≤ 1 := by
+  rw [← ofReal_cos, ← ofReal_sin, ← ofReal_div, norm_real, Real.cos_pi_div_six,
+    Real.sin_pi_div_six, Real.norm_eq_abs]
+  have h3 : (1 : ℝ) < Real.sqrt 3 := by
+    rw [show (1 : ℝ) = Real.sqrt 1 by simp]; exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
+  rw [show Real.sqrt 3 / 2 / (1 / 2) = Real.sqrt 3 by ring, abs_of_pos (by linarith)]
+  linarith
+
+/--
+info: 'StatMech.Ising.Scaling.KernelDerivative.norm_cot_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms norm_cot_le
+
+/--
+info: 'StatMech.Ising.Scaling.KernelDerivative.re_cot_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms re_cot_ge
+
+/--
+info: 'StatMech.Ising.Scaling.KernelDerivative.corr_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms corr_support
+
+/--
+info: 'StatMech.Ising.Scaling.KernelDerivative.norm_iteratedFDeriv_cutoff_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms norm_iteratedFDeriv_cutoff_le
+
+/--
+info: 'StatMech.Ising.Scaling.KernelDerivative.kbound_qiu' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms kbound_qiu
 
 end PhyslibExtTest.CondensedMatter.IsingModel.Scaling.KernelDerivative

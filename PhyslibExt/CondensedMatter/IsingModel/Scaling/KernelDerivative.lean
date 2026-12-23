@@ -56,7 +56,14 @@ complex-valued real affine (`s = t - 4h`), `Φ` holomorphic and bounded on `Re s
   (rung 4, same PR stack) on `Fin 4 → ℝ`, so eq. `(kbound)` follows from `kbound`;
 * `qcU`: Qiu's `P(s)U(v)` (`RPSemigroup.Qc s ∘ U`, `‖U‖ ≤ 1`) satisfies the hypotheses on `Φ`;
 * `corrU`, `corrS`, `norm_corrU_le`, `norm_corrS_le`: the linear parts of eq. `(correction)` have
-  norms `≤ 2h` and `≤ 2h(1+‖cot z‖)` (coordinates `x = (A_t, A_y, B_t, B_y)`).
+  norms `≤ 2h` and `≤ 2h(1+‖cot z‖)` (coordinates `x = (A_t, A_y, B_t, B_y)`);
+* `kbound_qiu` (**wiring**): eq. `(kbound)` for Qiu's kernel itself, `F = kernelFn (χ η(u/R)) ...`
+  with `Φ = Qc ∘ U`, `u = v + h(B_y-A_y)`, `s = u cot z - h(B_t-A_t) - 4h`, on the chart
+  `0 < Re z < π/2`, `1 ≤ |Im z| ≤ Y₀`, whenever `32 h ≤ sin(Re z) cos(Re z) e^{-2Y₀} R`. Inputs are
+  only the cutoff data (`χ` on `[-2,2]^4`, `η` on `[1/2,2]`, derivative bounds). The constant is
+  uniform in `R`, `h`, `Y₀`, `Im z` (it sees `Re z` only through `1/sin(Re z)`). Ingredients:
+  `norm_cot_le` (`‖cot z‖ ≤ 1/sin(Re z)`), `re_cot_ge` (`Re cot z ≥ sin x cos x e^{-2|Im z|}`),
+  `corr_support` (`Re s ≥ ρR/4`, `β = 1 + ‖cot z‖` bound), `norm_iteratedFDeriv_cutoff_le`.
 -/
 
 @[expose] public section
@@ -602,5 +609,240 @@ theorem norm_corrS_le {h : ℝ} (hh : 0 ≤ h) (cotz : ℂ) : ‖corrS h cotz‖
     _ = 2 * h * (1 + ‖cotz‖) := by ring
 
 end Correction
+
+section QiuWiring
+
+/-! ## Wiring: eq. `(kbound)` for Qiu's kernel
+
+`cot z` facts on the chart `0 < Re z < π/2`, the support conditions of eq. `(correction)` from
+`32 h ≤ sin x cos x e^{-2Y₀} R` (Qiu: `Re(t-4h) ≥ c R e^{-2Y₀}` after reducing `c_*`), the cutoff
+`χ(A,B) η(u/R)`, and `kbound_qiu`. -/
+
+open KernelGaussian TorusFourierDecay
+
+theorem norm_cos_sq (z : ℂ) : ‖Complex.cos z‖ ^ 2 = Real.cos z.re ^ 2 + Real.sinh z.im ^ 2 := by
+  have hz : z = (z.re : ℂ) + (z.im : ℂ) * I := (re_add_im z).symm
+  rw [hz, cos_add_mul_I, ← ofReal_sin, ← ofReal_cos, ← ofReal_cosh, ← ofReal_sinh,
+    Complex.sq_norm, normSq_apply]
+  simp only [sub_re, sub_im, mul_re, ofReal_re, ofReal_im, I_re, I_im, mul_im]
+  simp only [mul_zero, sub_zero, mul_one, zero_mul, add_zero, zero_sub]
+  have h1 := Real.sin_sq_add_cos_sq z.re
+  have h2 := Real.cosh_sq z.im
+  simp only [re_add_im] at *
+  nlinarith [h1, h2]
+
+/-- `‖cot z‖ ≤ 1 / sin(Re z)` when `sin(Re z) > 0`. -/
+theorem norm_cot_le {z : ℂ} (hx : 0 < Real.sin z.re) :
+    ‖Complex.cos z / Complex.sin z‖ ≤ 1 / Real.sin z.re := by
+  have hs := norm_sin_sq z
+  have hc := norm_cos_sq z
+  have hsin : 0 < ‖Complex.sin z‖ := by
+    have : 0 < ‖Complex.sin z‖ ^ 2 := by rw [hs]; positivity
+    exact lt_of_le_of_ne (norm_nonneg _) (fun h => by rw [← h] at this; norm_num at this)
+  rw [norm_div, div_le_div_iff₀ hsin hx, one_mul]
+  have h1 := Real.sin_sq_add_cos_sq z.re
+  have key : (‖Complex.cos z‖ * Real.sin z.re) ^ 2 ≤ ‖Complex.sin z‖ ^ 2 := by
+    rw [mul_pow, hc, hs]
+    have : Real.sin z.re ^ 2 ≤ 1 := Real.sin_sq_le_one _
+    nlinarith [sq_nonneg (Real.sinh z.im), sq_nonneg (Real.sin z.re), sq_nonneg (Real.cos z.re)]
+  exact (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg _) two_ne_zero).1 key
+
+/-- `Re cot z = sin(Re z) cos(Re z) / ‖sin z‖²`. -/
+theorem re_cot (z : ℂ) :
+    (Complex.cos z / Complex.sin z).re = Real.sin z.re * Real.cos z.re / ‖Complex.sin z‖ ^ 2 := by
+  have hz : z = (z.re : ℂ) + (z.im : ℂ) * I := (re_add_im z).symm
+  rw [div_re, Complex.sq_norm, ← add_div]
+  congr 1
+  rw [hz, sin_add_mul_I, cos_add_mul_I, ← ofReal_sin, ← ofReal_cos, ← ofReal_cosh, ← ofReal_sinh]
+  simp only [add_re, sub_re, add_im, sub_im, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im]
+  simp only [mul_zero, sub_zero, mul_one, zero_mul, add_zero, zero_add, zero_sub]
+  have h2 := Real.cosh_sq z.im
+  simp only [re_add_im] at *
+  linear_combination (Real.sin z.re * Real.cos z.re) * h2
+
+/-- `Re cot z ≥ sin(Re z) cos(Re z) e^{-2|Im z|}`. -/
+theorem re_cot_ge {z : ℂ} (hx : 0 ≤ Real.sin z.re * Real.cos z.re) (hs : Complex.sin z ≠ 0) :
+    Real.sin z.re * Real.cos z.re * Real.exp (-(2 * |z.im|)) ≤
+      (Complex.cos z / Complex.sin z).re := by
+  rw [re_cot]
+  have hp : 0 < ‖Complex.sin z‖ ^ 2 := by positivity
+  rw [le_div_iff₀ hp]
+  have hle := norm_sin_le_exp_abs_im z
+  have h2 : ‖Complex.sin z‖ ^ 2 ≤ Real.exp |z.im| ^ 2 := by gcongr
+  have he : Real.exp (-(2 * |z.im|)) * Real.exp |z.im| ^ 2 = 1 := by
+    rw [← Real.exp_nat_mul, ← Real.exp_add]; simp
+  calc Real.sin z.re * Real.cos z.re * Real.exp (-(2 * |z.im|)) * ‖Complex.sin z‖ ^ 2
+      ≤ Real.sin z.re * Real.cos z.re * Real.exp (-(2 * |z.im|)) * Real.exp |z.im| ^ 2 := by
+        gcongr
+    _ = _ := by rw [mul_assoc, he, mul_one]
+
+
+/-- Real-affine composition of a smooth `η : ℝ → ℂ`. -/
+theorem norm_iteratedFDeriv_comp_affine_real {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {l : ℕ} {η : ℝ → ℂ} (hη : ContDiff ℝ l η) (c : ℝ) (L : X →L[ℝ] ℝ) (x : X) {j : ℕ}
+    (hj : j ≤ l) :
+    ‖iteratedFDeriv ℝ j (fun x => η (c + L x)) x‖ ≤ ‖iteratedFDeriv ℝ j η (c + L x)‖ * ‖L‖ ^ j := by
+  have hg : ContDiff ℝ l (fun y => η (c + y)) := hη.comp (contDiff_const.add contDiff_id)
+  have h := L.iteratedFDeriv_comp_right hg x (i := j) (by exact_mod_cast hj)
+  have hfun : (fun x => η (c + L x)) = (fun y => η (c + y)) ∘ L := rfl
+  rw [hfun, h]
+  refine (ContinuousMultilinearMap.norm_compContinuousLinearMap_le _ _).trans ?_
+  simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  rw [show iteratedFDeriv ℝ j (fun y => η (c + y)) (L x) = iteratedFDeriv ℝ j η (c + L x) from
+    congrFun (iteratedFDeriv_comp_add_left' j c) (L x)]
+
+/-- On the box, with `u ∈ [R/2, 2R]`, `ρ ≤ Re cot z`, `‖cot z‖ ≤ K`, `32 h ≤ ρ R`: the hypotheses of
+`kernelDerivBound_of` on `u = v + L_u`, `s = v cot z - 4h + L_s` hold with `β = 1 + K`. -/
+theorem corr_support {ρ K h R v : ℝ} {cotz : ℂ} (hρ : 0 < ρ) (hρc : ρ ≤ cotz.re)
+    (hK : ‖cotz‖ ≤ K) (hh : 0 ≤ h) (hhR : 32 * h ≤ ρ * R) (hR : 0 < R) {x : Fin 4 → ℝ}
+    (hx : x ∈ torusBox 4) (hu : v + corrU h x ∈ Icc (R / 2) (2 * R)) :
+    0 < (((v : ℂ) * cotz - 4 * h) + corrS h cotz x).re ∧
+      ‖corrU h‖ ≤ (1 + K) * (v + corrU h x) ∧
+      ‖corrS h cotz‖ ≤ (1 + K) * (((v : ℂ) * cotz - 4 * h) + corrS h cotz x).re := by
+  have hx0 : x 0 ∈ Icc (-2 : ℝ) 2 := ⟨hx.1 0, hx.2 0⟩
+  have hx2 : x 2 ∈ Icc (-2 : ℝ) 2 := ⟨hx.1 2, hx.2 2⟩
+  have hre : (((v : ℂ) * cotz - 4 * h) + corrS h cotz x).re =
+      (v + corrU h x) * cotz.re - 4 * h - h * (x 2 - x 0) := by
+    rw [corrS_apply, corrU_apply]
+    simp only [add_re, sub_re, mul_re, ofReal_re, ofReal_im, re_ofNat, im_ofNat]
+    ring
+  have hK0 : ρ ≤ K := hρc.trans ((re_le_norm cotz).trans hK)
+  have hlow : ρ * R / 4 ≤ (((v : ℂ) * cotz - 4 * h) + corrS h cotz x).re := by
+    rw [hre]
+    have h1 : R / 2 * ρ ≤ (v + corrU h x) * cotz.re :=
+      mul_le_mul hu.1 hρc hρ.le (by linarith [hu.1, hR])
+    nlinarith [hx0.1, hx0.2, hx2.1, hx2.2]
+  have hpos : 0 < ρ * R / 4 := by positivity
+  refine ⟨hpos.trans_le hlow, ?_, ?_⟩
+  · calc ‖corrU h‖ ≤ 2 * h := norm_corrU_le hh
+      _ ≤ (1 + K) * (R / 2) := by nlinarith
+      _ ≤ (1 + K) * (v + corrU h x) := by
+          exact mul_le_mul_of_nonneg_left hu.1 (by linarith)
+  · calc ‖corrS h cotz‖ ≤ 2 * h * (1 + K) := (norm_corrS_le hh cotz).trans
+          (by gcongr)
+      _ ≤ (1 + K) * (ρ * R / 4) := by nlinarith
+      _ ≤ _ := mul_le_mul_of_nonneg_left hlow (by linarith)
+
+/-- Qiu's cutoff `χ(A,B) η(u/R)` with `u = v + h(B_y - A_y)`. -/
+noncomputable def cutoff (χ : (Fin 4 → ℝ) → ℂ) (η : ℝ → ℂ) (v h R : ℝ) (x : Fin 4 → ℝ) : ℂ :=
+  χ x * η ((v + corrU h x) / R)
+
+theorem cutoff_eq (χ : (Fin 4 → ℝ) → ℂ) (η : ℝ → ℂ) (v h R : ℝ) :
+    cutoff χ η v h R = fun x => χ x • η (v / R + (R⁻¹ • corrU h) x) := by
+  funext x
+  simp only [cutoff, smul_eq_mul, smul_apply]
+  congr 2
+  ring
+
+theorem contDiff_cutoff {l : ℕ} {χ : (Fin 4 → ℝ) → ℂ} {η : ℝ → ℂ} (hχ : ContDiff ℝ l χ)
+    (hη : ContDiff ℝ l η) (v h R : ℝ) : ContDiff ℝ l (cutoff χ η v h R) := by
+  rw [cutoff_eq]
+  exact hχ.smul (hη.comp (contDiff_const.add (R⁻¹ • corrU h).contDiff))
+
+theorem norm_iteratedFDeriv_cutoff_le {l : ℕ} {χ : (Fin 4 → ℝ) → ℂ} {η : ℝ → ℂ}
+    (hχ : ContDiff ℝ l χ) (hη : ContDiff ℝ l η) {Mχ Mη : ℝ}
+    (hMχ : ∀ i ≤ l, ∀ x, ‖iteratedFDeriv ℝ i χ x‖ ≤ Mχ)
+    (hMη : ∀ i ≤ l, ∀ t, ‖iteratedFDeriv ℝ i η t‖ ≤ Mη) {v h R : ℝ} (hh : 0 ≤ h) (hR : 0 < R)
+    (h2 : 2 * h ≤ R) {i : ℕ} (hi : i ≤ l) (x : Fin 4 → ℝ) :
+    ‖iteratedFDeriv ℝ i (cutoff χ η v h R) x‖ ≤ 2 ^ l * (Mχ * Mη) := by
+  have hL : ‖R⁻¹ • corrU h‖ ≤ 1 := by
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hR.le)]
+    rw [inv_mul_le_iff₀ hR, mul_one]
+    exact (norm_corrU_le hh).trans h2
+  have hg : ContDiff ℝ l (fun x => η (v / R + (R⁻¹ • corrU h) x)) :=
+    hη.comp (contDiff_const.add (R⁻¹ • corrU h).contDiff)
+  rw [cutoff_eq]
+  refine (norm_iteratedFDeriv_smul_le hχ hg x (by exact_mod_cast hi)).trans ?_
+  refine (sum_choose_mul_le (f := fun c => ‖iteratedFDeriv ℝ c χ x‖)
+    (g := fun d => ‖iteratedFDeriv ℝ d (fun x => η (v / R + (R⁻¹ • corrU h) x)) x‖)
+    (fun _ => norm_nonneg _) (fun _ => norm_nonneg _) (A := Mχ) (B := Mη) ?_ ?_).trans ?_
+  · intro c hc; exact hMχ c (hc.trans hi) x
+  · intro d hd
+    refine (norm_iteratedFDeriv_comp_affine_real hη _ _ x (hd.trans hi)).trans ?_
+    have h1 : ‖R⁻¹ • corrU h‖ ^ d ≤ 1 := pow_le_one₀ (norm_nonneg _) hL
+    calc ‖iteratedFDeriv ℝ d η (v / R + (R⁻¹ • corrU h) x)‖ * ‖R⁻¹ • corrU h‖ ^ d
+        ≤ Mη * 1 := mul_le_mul (hMη d (hd.trans hi) _) h1 (by positivity)
+            ((norm_nonneg _).trans (hMη 0 (Nat.zero_le _) 0))
+      _ = Mη := mul_one _
+  · have hA : 0 ≤ Mχ * Mη := mul_nonneg ((norm_nonneg _).trans (hMχ 0 (Nat.zero_le _) x))
+      ((norm_nonneg _).trans (hMη 0 (Nat.zero_le _) 0))
+    exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num) hi) hA
+
+theorem tsupport_cutoff_subset (χ : (Fin 4 → ℝ) → ℂ) (η : ℝ → ℂ) (v h R : ℝ) :
+    tsupport (cutoff χ η v h R) ⊆
+      tsupport χ ∩ {x | (v + corrU h x) / R ∈ tsupport η} := by
+  refine subset_inter (tsupport_mul_subset_left) ?_
+  refine (tsupport_mul_subset_right).trans ?_
+  refine closure_minimal ?_ ((isClosed_tsupport η).preimage (by fun_prop))
+  intro x hx
+  exact subset_tsupport η hx
+
+section Final
+open ReflectionSemigroup UniformSpace
+
+variable {H : Type*} [SeminormedAddCommGroup H] [InnerProductSpace ℂ H] (G : RPSemigroup H)
+
+/-- **Eq. `(kbound)` for Qiu's kernel**, hypothesis-free apart from the cutoff data. -/
+theorem kbound_qiu (U : Completion H →L[ℂ] Completion H) {l : ℕ} {χ : (Fin 4 → ℝ) → ℂ}
+    {η : ℝ → ℂ} (hχ : ContDiff ℝ l χ) (hη : ContDiff ℝ l η) {Mχ Mη : ℝ}
+    (hMχ : ∀ i ≤ l, ∀ x, ‖iteratedFDeriv ℝ i χ x‖ ≤ Mχ)
+    (hMη : ∀ i ≤ l, ∀ t, ‖iteratedFDeriv ℝ i η t‖ ≤ Mη)
+    (hχbox : tsupport χ ⊆ torusBox 4) (hηsupp : tsupport η ⊆ Icc (1 / 2) 2)
+    {σ m : ℝ} (hσ : σ ≠ 0) {z : ℂ} (hx0 : 0 < z.re) (hx1 : z.re < Real.pi / 2)
+    {Y0 : ℝ} (hY : 1 ≤ |z.im|) (hYY : |z.im| ≤ Y0) {v h R : ℝ} (hR : 0 < R) (hh : 0 ≤ h)
+    (hhR : 32 * h ≤ Real.sin z.re * Real.cos z.re * Real.exp (-(2 * Y0)) * R)
+    (n : Fin 4 → ℤ) :
+    ‖torusCoeff (kernelFn (cutoff χ η v h R) ((2 * σ ^ 2)⁻¹) (Complex.log (Complex.sin z) + m) v
+        (corrU h) (fun w => (G.Qc w).comp U)
+        ((v : ℂ) * (Complex.cos z / Complex.sin z) - 4 * h)
+        (corrS h (Complex.cos z / Complex.sin z))) n‖ ≤
+      max 1 (2 * ((4 : ℕ) + 1) / Real.pi) ^ l *
+          (derivConst l (2 ^ l * (Mχ * Mη)) (1 + 1 / Real.sin z.re) ((2 * σ ^ 2)⁻¹) ‖U‖ *
+            weightConst σ m 2 l) /
+          (1 + ∑ i, |(n i : ℝ)|) ^ l *
+        (R⁻¹ * Real.exp (-(Real.log R - |z.im|) ^ 2 / (8 * σ ^ 2))) := by
+  set cotz := Complex.cos z / Complex.sin z
+  have hs : 0 < Real.sin z.re := Real.sin_pos_of_pos_of_lt_pi hx0 (by linarith [Real.pi_pos])
+  have hc : 0 < Real.cos z.re := Real.cos_pos_of_mem_Ioo ⟨by linarith, hx1⟩
+  set ρ := Real.sin z.re * Real.cos z.re * Real.exp (-(2 * Y0))
+  have hρ : 0 < ρ := by positivity
+  have hρc : ρ ≤ cotz.re := by
+    refine le_trans ?_ (re_cot_ge (by positivity) (sin_ne_zero_of_one_le hY))
+    exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith)) (by positivity)
+  have hK : ‖cotz‖ ≤ 1 / Real.sin z.re := norm_cot_le hs
+  have hρ1 : ρ ≤ 1 := by
+    have h1 : Real.sin z.re * Real.cos z.re ≤ 1 := by
+      nlinarith [Real.sin_le_one z.re, Real.cos_le_one z.re]
+    have h2 : Real.exp (-(2 * Y0)) ≤ 1 := Real.exp_le_one_iff.2 (by linarith [abs_nonneg z.im])
+    calc ρ ≤ 1 * 1 := mul_le_mul h1 h2 (by positivity) zero_le_one
+      _ = 1 := one_mul 1
+  have h2R : 2 * h ≤ R := by nlinarith
+  have hU0 : 0 ≤ ‖U‖ := norm_nonneg _
+  have hM0 : 0 ≤ 2 ^ l * (Mχ * Mη) := mul_nonneg (by positivity)
+    (mul_nonneg ((norm_nonneg _).trans (hMχ 0 (Nat.zero_le _) 0))
+      ((norm_nonneg _).trans (hMη 0 (Nat.zero_le _) 0)))
+  have hβ : 0 ≤ 1 + 1 / Real.sin z.re := by positivity
+  have hsupp : ∀ x ∈ tsupport (cutoff χ η v h R),
+      v + corrU h x ∈ Icc (R / 2) (2 * R) ∧ 0 < ((v : ℂ) * cotz - 4 * h + corrS h cotz x).re ∧
+      ‖corrU h‖ ≤ (1 + 1 / Real.sin z.re) * (v + corrU h x) ∧
+      ‖corrS h cotz‖ ≤ (1 + 1 / Real.sin z.re) * ((v : ℂ) * cotz - 4 * h + corrS h cotz x).re := by
+    intro x hx
+    have hx' := tsupport_cutoff_subset χ η v h R hx
+    have hη' := hηsupp hx'.2
+    have hu : v + corrU h x ∈ Icc (R / 2) (2 * R) := by
+      constructor
+      · have := hη'.1; rw [le_div_iff₀ hR] at this; linarith
+      · have := hη'.2; rw [div_le_iff₀ hR] at this; linarith
+    exact ⟨hu, corr_support hρ hρc hK hh hhR hR (hχbox hx'.1) hu⟩
+  have hqc := qcU G U
+  have hkd := kernelDerivBound_of (contDiff_cutoff hχ hη v h R)
+    (fun i hi x => norm_iteratedFDeriv_cutoff_le hχ hη hMχ hMη hh hR h2R hi x)
+    ((tsupport_cutoff_subset χ η v h R).trans (inter_subset_left.trans hχbox))
+    (σ := σ) (m := m) (z := z) (by norm_num : (1 : ℝ) ≤ 2) hR hβ hqc.1 hqc.2 hsupp
+  exact kbound hkd hσ (by norm_num) hR (derivConst_nonneg hM0 hβ hU0) hY n
+
+end Final
+
+end QiuWiring
 
 end StatMech.Ising.Scaling.KernelDerivative
