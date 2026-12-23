@@ -209,3 +209,35 @@ info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.laplacia
 -/
 #guard_msgs in
 #print axioms laplacian_newtonPotential3D
+
+/--
+info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.integral_gradSq_mul' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_gradSq_mul
+
+/--
+info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.abs_newtonPotential3D_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms abs_newtonPotential3D_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.toReal_eLpNorm_cutoff_mul_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms toReal_eLpNorm_cutoff_mul_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D.eLpNorm_newtonPotential3D_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms eLpNorm_newtonPotential3D_le

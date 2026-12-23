@@ -20,6 +20,9 @@ public import MathlibExt.Analysis.PDE.HeatKernel
 public import MathlibExt.Analysis.PDE.HeatSmoothing
 public import Mathlib.Analysis.Calculus.ContDiff.Convolution
 public import Mathlib.Analysis.SpecialFunctions.Pow.Integral
+public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
+public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+public import Mathlib.Analysis.FunctionalSpaces.SobolevInequality
 
 /-!
 # The scale-invariant `L^{6/5} → L^6` frame for `L^{3/2}` potentials in 3D (AH85, rung 1)
@@ -86,6 +89,17 @@ With `Φ = newtonKernel3D = 1/(4π|x|)` and `ψ ∈ C_c²(ℝ³)`:
   (Fubini against `integral_heatKernel_R3`, then the fundamental theorem of calculus on `(0, ∞)`).
 * `locallyIntegrable_newtonKernel3D`, `contDiff_newtonPotential3D`, and
   **`laplacian_newtonPotential3D`**: `Δ(Φ ⋆ ψ) = -ψ` pointwise.
+
+## Rung 2, steps S2-S3: the `L^{6/5} → L⁶` bound on smooth data
+
+* `integral_gradSq_mul`: `∫ |∇(χu)|² = -∫ χ² u Δu + ∫ u² |∇χ|²` (`χ ∈ C_c²`, `u ∈ C²`).
+* `cutoff R = χ(·/R)`, with `|∇χ_R| ≤ D/R` and `∇χ_R = 0` on `B(0, R)`.
+* `abs_newtonPotential3D_le`: `|Φ ⋆ ψ|(x) ≤ ‖ψ‖₁/(2π|x|)` for `|x| ≥ 2ρ`, `supp ψ ⊆ B̄(0, ρ)`;
+  hence `integral_sq_mul_gradSq_cutoff_le`: the cutoff error is `O(1/R)`.
+* `toReal_eLpNorm_cutoff_mul_le`: Mathlib's Gagliardo–Nirenberg–Sobolev inequality
+  (`gnsConst`), the energy identity and Hölder give `‖χ_R u‖₆ ≤ S²‖ψ‖_{6/5} + S √(K/R)`.
+* **`eLpNorm_newtonPotential3D_le`**: `‖Φ ⋆ ψ‖_{L⁶} ≤ S² ‖ψ‖_{L^{6/5}}` for `ψ ∈ C_c²(ℝ³)`
+  (Fatou as `R → ∞`). Extension to all of `L^{6/5}` (density) is the next step.
 -/
 
 @[expose] public section
@@ -1230,5 +1244,483 @@ theorem laplacian_newtonPotential3D {ψ : R3 → ℝ} (hc : HasCompactSupport ψ
   simp_rw [mul_comm]
 
 end NewtonIdentity
+
+section SobolevBound
+
+open Filter Topology Set
+open scoped Convolution NNReal ENNReal
+
+/-- Coordinate basis of `ℝ³`. -/
+noncomputable abbrev e3 : OrthonormalBasis (Fin 3) ℝ R3 := EuclideanSpace.basisFun (Fin 3) ℝ
+
+/-- `|∇v|² = Σᵢ (∂ᵢ v)²`. -/
+noncomputable def gradSq (v : R3 → ℝ) (x : R3) : ℝ := ∑ i, (fderiv ℝ v x (e3 i)) ^ 2
+
+theorem norm_sq_eq_sum (L : R3 →L[ℝ] ℝ) : ‖L‖ ^ 2 = ∑ i, (L (e3 i)) ^ 2 := by
+  have h1 : ‖L‖ = ‖(InnerProductSpace.toDual ℝ R3).symm L‖ :=
+    ((InnerProductSpace.toDual ℝ R3).symm.norm_map L).symm
+  rw [h1, ← real_inner_self_eq_norm_sq, ← e3.sum_inner_mul_inner]
+  congr 1; funext i
+  rw [real_inner_comm ((InnerProductSpace.toDual ℝ R3).symm L) (e3 i),
+    InnerProductSpace.toDual_symm_apply, sq]
+
+theorem norm_fderiv_sq (v : R3 → ℝ) (x : R3) : ‖fderiv ℝ v x‖ ^ 2 = gradSq v x :=
+  norm_sq_eq_sum _
+
+theorem laplacian_eq_sum_e3 {u : R3 → ℝ} (hu : ContDiff ℝ 2 u) (x : R3) :
+    Laplacian.laplacian u x = ∑ i, fderiv ℝ (fun y => fderiv ℝ u y (e3 i)) x (e3 i) := by
+  rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ e3]
+  simp only
+  congr 1; funext i
+  exact iteratedFDeriv_two_diag hu x (e3 i)
+
+theorem fderiv_mul_apply' {χ u : R3 → ℝ} (hχ : Differentiable ℝ χ) (hu : Differentiable ℝ u)
+    (x v : R3) :
+    fderiv ℝ (fun y => χ y * u y) x v = χ x * fderiv ℝ u x v + u x * fderiv ℝ χ x v := by
+  rw [fderiv_fun_mul (hχ x) (hu x)]
+  simp [smul_eq_mul]
+
+/-- **Energy identity with a cutoff.** For `χ ∈ C_c²` and `u ∈ C²` on `ℝ³`,
+`∫ |∇(χu)|² = -∫ χ² u Δu + ∫ u² |∇χ|²`. -/
+theorem integral_gradSq_mul {χ u : R3 → ℝ} (hχ : ContDiff ℝ 2 χ) (hχc : HasCompactSupport χ)
+    (hu : ContDiff ℝ 2 u) :
+    ∫ x, gradSq (fun y => χ y * u y) x =
+      -(∫ x, χ x ^ 2 * u x * Laplacian.laplacian u x) + ∫ x, u x ^ 2 * gradSq χ x := by
+  have hχd : Differentiable ℝ χ := hχ.differentiable (by norm_num)
+  have hud : Differentiable ℝ u := hu.differentiable (by norm_num)
+  have hχ' : Continuous (fderiv ℝ χ) := hχ.continuous_fderiv (by norm_num)
+  have hu' : Continuous (fderiv ℝ u) := hu.continuous_fderiv (by norm_num)
+  set D : Fin 3 → R3 → ℝ := fun i y => fderiv ℝ u y (e3 i) with hD
+  have hDc1 : ∀ i, ContDiff ℝ 1 (D i) := fun i =>
+    (hu.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
+  have hDD : ∀ i, Continuous (fun y => fderiv ℝ (D i) y (e3 i)) := fun i =>
+    ((hDc1 i).continuous_fderiv one_ne_zero).clm_apply continuous_const
+  set f : R3 → ℝ := fun y => χ y * (χ y * u y) with hf
+  have hfC : ContDiff ℝ 2 f := hχ.mul (hχ.mul hu)
+  have hfd : Differentiable ℝ f := hχd.mul (hχd.mul hud)
+  have hf'c : ∀ i, Continuous (fun y => fderiv ℝ f y (e3 i)) := fun i =>
+    (hfC.continuous_fderiv (by norm_num)).clm_apply continuous_const
+  have hfc : HasCompactSupport f := hχc.mul_right
+  have hf' : ∀ y i, fderiv ℝ f y (e3 i) =
+      2 * χ y * fderiv ℝ χ y (e3 i) * u y + χ y ^ 2 * D i y := by
+    intro y i
+    rw [hf, fderiv_mul_apply' (u := fun y => χ y * u y) hχd (hχd.mul hud),
+      fderiv_mul_apply' hχd hud]
+    simp only [hD]; ring
+  -- integration by parts in each coordinate
+  have hibp : ∀ i, ∫ y, f y * fderiv ℝ (D i) y (e3 i) = -∫ y, fderiv ℝ f y (e3 i) * D i y := by
+    intro i
+    refine integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable ?_ ?_ ?_
+      (fun y _ => hfd y) (fun y _ => (hDc1 i).differentiable one_ne_zero y)
+    · refine Continuous.integrable_of_hasCompactSupport ?_ ?_
+      · exact (hf'c i).mul (hDc1 i).continuous
+      · exact (hfc.fderiv ℝ).comp_left (g := fun L : R3 →L[ℝ] ℝ => L (e3 i)) (by simp) |>.mul_right
+    · exact (hfC.continuous.mul (hDD i)).integrable_of_hasCompactSupport hfc.mul_right
+    · exact (hfC.continuous.mul (hDc1 i).continuous).integrable_of_hasCompactSupport hfc.mul_right
+  have hgcs : ∀ i, HasCompactSupport (fun y => fderiv ℝ f y (e3 i)) := fun i =>
+    (hfc.fderiv ℝ).comp_left (g := fun L : R3 →L[ℝ] ℝ => L (e3 i)) (by simp)
+  have hint1 : ∀ i, Integrable (fun y => fderiv ℝ f y (e3 i) * D i y) := fun i =>
+    ((hf'c i).mul (hDc1 i).continuous).integrable_of_hasCompactSupport (hgcs i).mul_right
+  have hgs : ∀ y, y ∉ tsupport χ → gradSq χ y = 0 := by
+    intro y hy
+    have : fderiv ℝ χ y = 0 :=
+      image_eq_zero_of_notMem_tsupport (fun h => hy (tsupport_fderiv_subset ℝ h))
+    simp [gradSq, this]
+  have hint2 : Integrable (fun y => u y ^ 2 * gradSq χ y) := by
+    refine Continuous.integrable_of_hasCompactSupport ?_ ?_
+    · simp only [gradSq]
+      exact (hu.continuous.pow 2).mul (continuous_finsetSum _ fun i _ =>
+        (hχ'.clm_apply continuous_const).pow 2)
+    · refine HasCompactSupport.mul_left ?_
+      exact HasCompactSupport.intro hχc.isCompact fun y hy => hgs y hy
+  have hpt : ∀ y, gradSq (fun y => χ y * u y) y =
+      ∑ i, fderiv ℝ f y (e3 i) * D i y + u y ^ 2 * gradSq χ y := by
+    intro y
+    unfold gradSq
+    simp_rw [fderiv_mul_apply' hχd hud, hf', Finset.mul_sum, ← Finset.sum_add_distrib]
+    congr 1; funext i; simp only [hD]; ring
+  simp_rw [hpt]
+  rw [integral_add (integrable_finsetSum _ fun i _ => hint1 i) hint2,
+    integral_finsetSum _ fun i _ => hint1 i]
+  have hlap : ∀ y, f y * Laplacian.laplacian u y = ∑ i, f y * fderiv ℝ (D i) y (e3 i) := by
+    intro y; rw [laplacian_eq_sum_e3 hu, Finset.mul_sum]
+  have hfeq : ∀ y, χ y ^ 2 * u y * Laplacian.laplacian u y = f y * Laplacian.laplacian u y := by
+    intro y; simp only [hf]; ring
+  have key : ∑ i, ∫ y, fderiv ℝ f y (e3 i) * D i y =
+      -∫ y, χ y ^ 2 * u y * Laplacian.laplacian u y := by
+    simp_rw [hfeq, hlap]
+    rw [integral_finsetSum (f := fun i y => f y * fderiv ℝ (D i) y (e3 i)) _ fun i _ =>
+      (hfC.continuous.mul (hDD i)).integrable_of_hasCompactSupport hfc.mul_right,
+      ← Finset.sum_neg_distrib]
+    congr 1; funext i
+    rw [hibp i, neg_neg]
+  rw [key]
+
+/-- The fixed bump `= 1` on the unit ball, supported in the ball of radius 2. -/
+noncomputable def cutoffBump : ContDiffBump (0 : R3) := ⟨1, 2, by norm_num, by norm_num⟩
+
+/-- The cutoff `χ_R(x) = χ(x/R)`. -/
+noncomputable def cutoff (R : ℝ) (x : R3) : ℝ := cutoffBump (R⁻¹ • x)
+
+theorem contDiff_cutoff (R : ℝ) {k : ℕ∞} : ContDiff ℝ k (cutoff R) :=
+  cutoffBump.contDiff.comp (contDiff_id.const_smul R⁻¹)
+
+theorem cutoff_nonneg (R : ℝ) (x : R3) : 0 ≤ cutoff R x := cutoffBump.nonneg
+
+theorem cutoff_le_one (R : ℝ) (x : R3) : cutoff R x ≤ 1 := cutoffBump.le_one
+
+theorem cutoff_eq_one {R : ℝ} (hR : 0 < R) {x : R3} (hx : ‖x‖ ≤ R) : cutoff R x = 1 := by
+  apply cutoffBump.one_of_mem_closedBall
+  rw [Metric.mem_closedBall, dist_zero_right, norm_smul, Real.norm_eq_abs,
+    abs_of_pos (inv_pos.mpr hR)]
+  change R⁻¹ * ‖x‖ ≤ 1
+  rw [inv_mul_le_iff₀ hR]; linarith
+
+theorem cutoff_eq_zero {R : ℝ} (hR : 0 < R) {x : R3} (hx : 2 * R ≤ ‖x‖) : cutoff R x = 0 := by
+  apply cutoffBump.zero_of_le_dist
+  rw [dist_zero_right, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hR)]
+  change 2 ≤ R⁻¹ * ‖x‖
+  rw [le_inv_mul_iff₀ hR]; linarith
+
+theorem tsupport_cutoff_subset {R : ℝ} (hR : 0 < R) :
+    tsupport (cutoff R) ⊆ Metric.closedBall 0 (2 * R) := by
+  apply closure_minimal _ Metric.isClosed_closedBall
+  intro x hx
+  rw [Metric.mem_closedBall, dist_zero_right]
+  by_contra h
+  exact hx (cutoff_eq_zero hR (by linarith))
+
+theorem hasCompactSupport_cutoff {R : ℝ} (hR : 0 < R) : HasCompactSupport (cutoff R) :=
+  (isCompact_closedBall 0 (2 * R)).of_isClosed_subset (isClosed_tsupport _)
+    (tsupport_cutoff_subset hR)
+
+theorem hasFDerivAt_cutoff (R : ℝ) (x : R3) :
+    HasFDerivAt (cutoff R) ((fderiv ℝ cutoffBump (R⁻¹ • x)).comp
+      (R⁻¹ • ContinuousLinearMap.id ℝ R3)) x := by
+  have h1 : HasFDerivAt (fun y : R3 => R⁻¹ • y) (R⁻¹ • ContinuousLinearMap.id ℝ R3) x :=
+    (hasFDerivAt_id x).const_smul R⁻¹
+  exact ((cutoffBump.contDiff (n := 1)).differentiable one_ne_zero _).hasFDerivAt.comp x h1
+
+/-- A bound for the derivative of the fixed bump. -/
+theorem exists_bound_fderiv_cutoffBump : ∃ D, 0 ≤ D ∧ ∀ y, ‖fderiv ℝ cutoffBump y‖ ≤ D := by
+  obtain ⟨D, hD⟩ := (cutoffBump.hasCompactSupport.fderiv ℝ).exists_bound_of_continuous
+    ((cutoffBump.contDiff (n := 1)).continuous_fderiv one_ne_zero)
+  exact ⟨max D 0, le_max_right _ _, fun y => (hD y).trans (le_max_left _ _)⟩
+
+theorem norm_fderiv_cutoff_le {R : ℝ} (hR : 0 < R) {D : ℝ}
+    (hD : ∀ y, ‖fderiv ℝ cutoffBump y‖ ≤ D) (x : R3) : ‖fderiv ℝ (cutoff R) x‖ ≤ D / R := by
+  rw [(hasFDerivAt_cutoff R x).fderiv]
+  calc _ ≤ ‖fderiv ℝ cutoffBump (R⁻¹ • x)‖ * ‖R⁻¹ • ContinuousLinearMap.id ℝ R3‖ :=
+        ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ D * R⁻¹ := by
+        have h2 : ‖R⁻¹ • ContinuousLinearMap.id ℝ R3‖ ≤ R⁻¹ := by
+          rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hR)]
+          exact mul_le_of_le_one_right (inv_pos.mpr hR).le ContinuousLinearMap.norm_id_le
+        exact mul_le_mul (hD _) h2 (norm_nonneg _) ((norm_nonneg _).trans (hD 0))
+    _ = D / R := by rw [div_eq_mul_inv]
+
+theorem fderiv_cutoff_eq_zero {R : ℝ} (hR : 0 < R) {x : R3} (hx : ‖x‖ < R) :
+    fderiv ℝ (cutoff R) x = 0 := by
+  have hev : cutoff R =ᶠ[𝓝 x] fun _ => (1 : ℝ) := by
+    have : Metric.ball (0 : R3) R ∈ 𝓝 x := Metric.isOpen_ball.mem_nhds (by simpa using hx)
+    filter_upwards [this] with y hy
+    exact cutoff_eq_one hR (le_of_lt (by simpa using hy))
+  rw [hev.fderiv_eq]; exact fderiv_const_apply _
+
+theorem newtonPotential3D_eq (ψ : R3 → ℝ) (x : R3) :
+    newtonPotential3D ψ x = ∫ y, ψ y * newtonKernel3D (x - y) := by
+  unfold newtonPotential3D
+  rw [← convolution_flip]
+  simp only [convolution_def, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply,
+    smul_eq_mul]
+  simp_rw [mul_comm]
+
+/-- Decay of the Newton potential: `|u(x)| ≤ ‖ψ‖₁ / (2π|x|)` once `|x| ≥ 2ρ`,
+where `supp ψ ⊆ B̄(0, ρ)`. -/
+theorem abs_newtonPotential3D_le {ψ : R3 → ℝ} (hψ : Integrable ψ) {ρ : ℝ}
+    (hsupp : ∀ y, ρ < ‖y‖ → ψ y = 0) {x : R3} (hx : 2 * ρ ≤ ‖x‖) (hx0 : 0 < ‖x‖) :
+    |newtonPotential3D ψ x| ≤ (∫ y, |ψ y|) / (2 * Real.pi * ‖x‖) := by
+  rw [newtonPotential3D_eq, ← Real.norm_eq_abs, div_eq_mul_inv, ← integral_mul_const]
+  refine norm_integral_le_of_norm_le (hψ.abs.mul_const _) (Eventually.of_forall fun y => ?_)
+  by_cases hy : ρ < ‖y‖
+  · simp [hsupp y hy]
+  · push Not at hy
+    have hxy : ‖x‖ / 2 ≤ ‖x - y‖ := by
+      have := norm_sub_norm_le x y
+      linarith
+    have hpos : 0 < ‖x - y‖ := lt_of_lt_of_le (by linarith) hxy
+    rw [norm_mul, Real.norm_eq_abs, newtonKernel3D, Real.norm_of_nonneg (by positivity)]
+    apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
+    rw [one_div, inv_le_inv₀ (by positivity) (by positivity)]
+    nlinarith [Real.pi_pos]
+
+theorem gradSq_eq_zero_of_notMem {χ : R3 → ℝ} {x : R3} (hx : x ∉ tsupport χ) : gradSq χ x = 0 := by
+  have : fderiv ℝ χ x = 0 :=
+    image_eq_zero_of_notMem_tsupport (fun h => hx (tsupport_fderiv_subset ℝ h))
+  simp [gradSq, this]
+
+/-- The cutoff error `∫ u² |∇χ_R|²` is `O(1/R)` for the Newton potential. -/
+theorem integral_sq_mul_gradSq_cutoff_le {ψ : R3 → ℝ} (hψ : Integrable ψ) {ρ : ℝ}
+    (hsupp : ∀ y, ρ < ‖y‖ → ψ y = 0) {D : ℝ}
+    (hD : ∀ y, ‖fderiv ℝ cutoffBump y‖ ≤ D) {R : ℝ} (hR : 0 < R) (hρR : 2 * ρ ≤ R) :
+    ∫ x, newtonPotential3D ψ x ^ 2 * gradSq (cutoff R) x ≤
+      ((∫ y, |ψ y|) / (2 * Real.pi)) ^ 2 * D ^ 2 * 8 *
+        (volume (Metric.ball (0 : R3) 1)).toReal / R := by
+  set A := (∫ y, |ψ y|) / (2 * Real.pi)
+  have hA : 0 ≤ A := div_nonneg (integral_nonneg fun _ => abs_nonneg _) (by positivity)
+  set c := A ^ 2 * D ^ 2 / R ^ 4
+  have hpt : ∀ x, newtonPotential3D ψ x ^ 2 * gradSq (cutoff R) x ≤
+      (Metric.closedBall (0 : R3) (2 * R)).indicator (fun _ => c) x := by
+    intro x
+    by_cases hx2 : x ∈ Metric.closedBall (0 : R3) (2 * R)
+    · rw [Set.indicator_of_mem hx2]
+      by_cases hxR : ‖x‖ < R
+      · rw [← norm_fderiv_sq, fderiv_cutoff_eq_zero hR hxR, norm_zero]
+        have : 0 ≤ c := by positivity
+        simpa using this
+      · push Not at hxR
+        have hx0 : 0 < ‖x‖ := lt_of_lt_of_le hR hxR
+        have hu := abs_newtonPotential3D_le hψ hsupp (by linarith) hx0
+        have hu' : |newtonPotential3D ψ x| ≤ A / R := by
+          have e : (∫ y, |ψ y|) / (2 * Real.pi * ‖x‖) = A / ‖x‖ := by
+            simp only [A]; rw [div_div]
+          rw [e] at hu
+          exact hu.trans (div_le_div_of_nonneg_left hA hR hxR)
+        have hg : gradSq (cutoff R) x ≤ (D / R) ^ 2 := by
+          rw [← norm_fderiv_sq]
+          exact pow_le_pow_left₀ (norm_nonneg _) (norm_fderiv_cutoff_le hR hD x) 2
+        have hu2 : newtonPotential3D ψ x ^ 2 ≤ (A / R) ^ 2 := by
+          rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hu' 2
+        calc _ ≤ (A / R) ^ 2 * (D / R) ^ 2 :=
+              mul_le_mul hu2 hg (by rw [gradSq]; positivity) (by positivity)
+          _ = c := by simp only [c]; field_simp
+    · rw [Set.indicator_of_notMem hx2,
+        gradSq_eq_zero_of_notMem (fun h => hx2 (tsupport_cutoff_subset hR h)), mul_zero]
+  have hint : Integrable ((Metric.closedBall (0 : R3) (2 * R)).indicator (fun _ => c)) :=
+    (integrableOn_const measure_closedBall_lt_top.ne).integrable_indicator
+      measurableSet_closedBall
+  calc _ ≤ ∫ x, (Metric.closedBall (0 : R3) (2 * R)).indicator (fun _ => c) x :=
+        integral_mono_of_nonneg (Eventually.of_forall fun x => by
+          have : 0 ≤ gradSq (cutoff R) x := by rw [gradSq]; positivity
+          positivity) hint (Eventually.of_forall hpt)
+    _ = c * (volume (Metric.closedBall (0 : R3) (2 * R))).toReal := by
+        rw [integral_indicator_const _ measurableSet_closedBall, smul_eq_mul, mul_comm]
+        rfl
+    _ = _ := by
+        rw [Measure.addHaar_closedBall _ _ (by positivity), finrank_euclideanSpace,
+          Fintype.card_fin, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)]
+        simp only [c]
+        field_simp
+        ring
+
+instance holderTriple_six_sixFifths_one : ENNReal.HolderTriple 6 (6 / 5) 1 := by
+  refine ⟨?_⟩
+  have h2 : (6 : ℝ≥0∞)⁻¹ = ((1 / 6 : ℝ≥0) : ℝ≥0∞) := by
+    rw [ENNReal.coe_div (by norm_num)]
+    simp
+  have h3 : ((6 : ℝ≥0∞) / 5)⁻¹ = ((5 / 6 : ℝ≥0) : ℝ≥0∞) := by
+    rw [ENNReal.inv_div (by simp) (by simp)]
+    rw [ENNReal.coe_div (by norm_num)]
+    simp
+  rw [h2, h3, ← ENNReal.coe_add, inv_one]
+  rw [← ENNReal.coe_one]
+  congr 1
+  rw [← NNReal.coe_inj]
+  push_cast
+  norm_num
+
+theorem le_add_sqrt_of_sq_le {a B E : ℝ} (hB : 0 ≤ B)
+    (h : a ^ 2 ≤ B * a + E) : a ≤ B + √E := by
+  by_cases hab : a ≤ B
+  · linarith [Real.sqrt_nonneg E]
+  · push Not at hab
+    have h1 : (a - B) ^ 2 ≤ E := by nlinarith
+    have h2 : a - B ≤ √E := Real.le_sqrt_of_sq_le h1
+    linarith
+
+theorem sq_toReal_eLpNorm_two {f : R3 → R3 →L[ℝ] ℝ} (hf : MemLp f 2) :
+    (eLpNorm f 2 volume).toReal ^ 2 = ∫ x, ‖f x‖ ^ 2 := by
+  rw [hf.eLpNorm_eq_integral_rpow_norm (by norm_num) (by norm_num),
+    ENNReal.toReal_ofReal (by positivity)]
+  simp only [ENNReal.toReal_ofNat]
+  have hI : 0 ≤ ∫ x, ‖f x‖ ^ (2 : ℝ) := integral_nonneg fun _ => by positivity
+  rw [← Real.rpow_natCast, ← Real.rpow_mul hI]
+  norm_num
+
+/-- The Gagliardo–Nirenberg–Sobolev constant for `‖u‖₆ ≤ S ‖∇u‖₂` on `ℝ³` (Mathlib). -/
+noncomputable abbrev gnsConst : ℝ≥0 := SNormLESNormFDerivOfEqConst ℝ (volume : Measure R3) 2
+
+theorem eLpNorm_six_le_gns {v : R3 → ℝ} (hv : ContDiff ℝ 1 v) (hvc : HasCompactSupport v) :
+    eLpNorm v 6 volume ≤ gnsConst * eLpNorm (fderiv ℝ v) 2 volume := by
+  have := eLpNorm_le_eLpNorm_fderiv_of_eq (μ := (volume : Measure R3)) (F := ℝ) hv hvc
+    (p := 2) (p' := 6) (by norm_num) (by simp)
+    (by simp only [finrank_euclideanSpace, Fintype.card_fin]; norm_num)
+  simpa using this
+
+/-- The truncated Sobolev bound for the Newton potential, at a fixed cutoff radius `R`. -/
+theorem toReal_eLpNorm_cutoff_mul_le {ψ : R3 → ℝ} (hc : HasCompactSupport ψ)
+    (hψ : ContDiff ℝ 2 ψ) {ρ : ℝ} (hsupp : ∀ y, ρ < ‖y‖ → ψ y = 0) {D : ℝ}
+    (hD : ∀ y, ‖fderiv ℝ cutoffBump y‖ ≤ D) {R : ℝ} (hR : 0 < R) (hρR : 2 * ρ ≤ R) :
+    (eLpNorm (fun x => cutoff R x * newtonPotential3D ψ x) 6 volume).toReal ≤
+      (gnsConst : ℝ) ^ 2 * (eLpNorm ψ (6 / 5) volume).toReal +
+        gnsConst * √(((∫ y, |ψ y|) / (2 * Real.pi)) ^ 2 * D ^ 2 * 8 *
+          (volume (Metric.ball (0 : R3) 1)).toReal / R) := by
+  set u := newtonPotential3D ψ
+  set K := ((∫ y, |ψ y|) / (2 * Real.pi)) ^ 2 * D ^ 2 * 8 *
+    (volume (Metric.ball (0 : R3) 1)).toReal / R
+  set S : ℝ := (gnsConst : ℝ)
+  set P := (eLpNorm ψ (6 / 5) volume).toReal
+  have hu2 : ContDiff ℝ 2 u := contDiff_newtonPotential3D hc hψ
+  set v : R3 → ℝ := fun x => cutoff R x * u x with hv
+  have hvC : ContDiff ℝ 2 v := (contDiff_cutoff R).mul hu2
+  have hvc : HasCompactSupport v := (hasCompactSupport_cutoff hR).mul_right
+  have hfv : MemLp (fderiv ℝ v) 2 :=
+    (hvC.continuous_fderiv (by norm_num)).memLp_of_hasCompactSupport (hvc.fderiv ℝ)
+  have hv6 : MemLp v 6 := hvC.continuous.memLp_of_hasCompactSupport hvc
+  have hψi : Integrable ψ := hψ.continuous.integrable_of_hasCompactSupport hc
+  have hψ65 : MemLp ψ (6 / 5) := hψ.continuous.memLp_of_hasCompactSupport hc
+  set a := (eLpNorm (fderiv ℝ v) 2 volume).toReal
+  set b := (eLpNorm v 6 volume).toReal
+  have hS : 0 ≤ S := NNReal.coe_nonneg _
+  have hP : 0 ≤ P := ENNReal.toReal_nonneg
+  have ha : 0 ≤ a := ENNReal.toReal_nonneg
+  have hb : b ≤ S * a := by
+    have := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hfv.eLpNorm_ne_top)
+      (eLpNorm_six_le_gns (hvC.of_le (by norm_num)) hvc)
+    rwa [ENNReal.toReal_mul, ENNReal.coe_toReal] at this
+  have ha2 : a ^ 2 = (∫ x, cutoff R x ^ 2 * u x * ψ x) +
+      ∫ x, u x ^ 2 * gradSq (cutoff R) x := by
+    rw [sq_toReal_eLpNorm_two hfv]
+    simp_rw [norm_fderiv_sq]
+    rw [integral_gradSq_mul (contDiff_cutoff R) (hasCompactSupport_cutoff hR) hu2,
+      ← integral_neg]
+    have e : ∫ x, -(cutoff R x ^ 2 * u x * Laplacian.laplacian u x) =
+        ∫ x, cutoff R x ^ 2 * u x * ψ x := by
+      congr 1; funext x
+      rw [laplacian_newtonPotential3D hc hψ x]; ring
+    rw [e]
+  have hH : ∫ x, cutoff R x ^ 2 * u x * ψ x ≤ b * P := by
+    have hvψ : MemLp (v • ψ) 1 := hv6.smul hψ65
+    have hcont : Continuous (fun x => |v x| * |ψ x|) :=
+      (continuous_abs.comp hvC.continuous).mul (continuous_abs.comp hψ.continuous)
+    have h1 : ∫ x, cutoff R x ^ 2 * u x * ψ x ≤ ∫ x, |v x| * |ψ x| := by
+      refine integral_mono ?_ ?_ fun x => ?_
+      · refine Continuous.integrable_of_hasCompactSupport ?_ ?_
+        · exact (((contDiff_cutoff R (k := 0)).continuous.pow 2).mul hu2.continuous).mul
+            hψ.continuous
+        · exact hc.mul_left
+      · exact hcont.integrable_of_hasCompactSupport (HasCompactSupport.intro hc.isCompact
+          fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx])
+      · have h0 := cutoff_nonneg R x
+        have h1' := cutoff_le_one R x
+        simp only [hv]
+        rw [abs_mul, abs_of_nonneg h0]
+        calc cutoff R x ^ 2 * u x * ψ x ≤ |cutoff R x ^ 2 * u x * ψ x| := le_abs_self _
+          _ = cutoff R x * (cutoff R x * (|u x| * |ψ x|)) := by
+              rw [abs_mul, abs_mul, abs_of_nonneg (pow_nonneg h0 2)]; ring
+          _ ≤ 1 * (cutoff R x * (|u x| * |ψ x|)) := by
+              apply mul_le_mul_of_nonneg_right h1'; positivity
+          _ = cutoff R x * |u x| * |ψ x| := by ring
+    have h2 : ∫ x, |v x| * |ψ x| = (eLpNorm (v • ψ) 1 volume).toReal := by
+      rw [hvψ.eLpNorm_eq_integral_rpow_norm (by norm_num) (by norm_num),
+        ENNReal.toReal_ofReal (Real.rpow_nonneg (integral_nonneg fun _ => by positivity) _)]
+      simp
+    have h3 : (eLpNorm (v • ψ) 1 volume).toReal ≤ b * P := by
+      have := eLpNorm_smul_le_mul_eLpNorm (p := 6) (q := 6 / 5) (r := 1)
+        hv6.aestronglyMeasurable hψ65.aestronglyMeasurable
+      have h := ENNReal.toReal_mono (ENNReal.mul_ne_top hv6.eLpNorm_ne_top hψ65.eLpNorm_ne_top)
+        this
+      rwa [ENNReal.toReal_mul] at h
+    exact h1.trans (h2.trans_le h3)
+  have hE : ∫ x, u x ^ 2 * gradSq (cutoff R) x ≤ K :=
+    integral_sq_mul_gradSq_cutoff_le hψi hsupp hD hR hρR
+  have hK : 0 ≤ K := le_trans (integral_nonneg fun x => by
+    have : 0 ≤ gradSq (cutoff R) x := by rw [gradSq]; positivity
+    positivity) hE
+  have hq : a ^ 2 ≤ (S * P) * a + K := by
+    have := mul_le_mul_of_nonneg_right hb hP
+    nlinarith [ha2, hH, hE, this]
+  have ha' := le_add_sqrt_of_sq_le (mul_nonneg hS hP) hq
+  calc b ≤ S * a := hb
+    _ ≤ S * (S * P + √K) := mul_le_mul_of_nonneg_left ha' hS
+    _ = S ^ 2 * P + S * √K := by ring
+
+/-- **Rung 2 on smooth data: the Hardy–Littlewood–Sobolev bound for `1/|x|` on `ℝ³`.**
+For `ψ ∈ C_c²(ℝ³)`, the Newton potential `u = ψ ∗ 1/(4π|x|)` satisfies
+`‖u‖_{L⁶} ≤ S² ‖ψ‖_{L^{6/5}}`, with `S` Mathlib's Gagliardo–Nirenberg–Sobolev constant
+for `‖v‖₆ ≤ S ‖∇v‖₂`. -/
+theorem eLpNorm_newtonPotential3D_le {ψ : R3 → ℝ} (hc : HasCompactSupport ψ)
+    (hψ : ContDiff ℝ 2 ψ) :
+    eLpNorm (newtonPotential3D ψ) 6 volume ≤
+      ((gnsConst ^ 2 : ℝ≥0) : ℝ≥0∞) * eLpNorm ψ (6 / 5) volume := by
+  obtain ⟨ρ0, hρ0⟩ := hc.isCompact.isBounded.subset_closedBall 0
+  set ρ := max ρ0 0
+  have hsupp : ∀ y, ρ < ‖y‖ → ψ y = 0 := by
+    intro y hy
+    apply image_eq_zero_of_notMem_tsupport
+    intro h
+    have := hρ0 h
+    rw [Metric.mem_closedBall, dist_zero_right] at this
+    exact absurd (lt_of_le_of_lt (this.trans (le_max_left _ _)) hy) (lt_irrefl _)
+  obtain ⟨D, -, hD⟩ := exists_bound_fderiv_cutoffBump
+  set u := newtonPotential3D ψ
+  have hu : ContDiff ℝ 2 u := contDiff_newtonPotential3D hc hψ
+  set R : ℕ → ℝ := fun n => 2 * ρ + n + 1
+  have hRpos : ∀ n, 0 < R n := fun n => by
+    have : 0 ≤ ρ := le_max_right _ _
+    simp only [R]; positivity
+  have hρR : ∀ n, 2 * ρ ≤ R n := fun n => by simp only [R]; linarith [(n.cast_nonneg : (0:ℝ) ≤ n)]
+  set f : ℕ → R3 → ℝ := fun n x => cutoff (R n) x * u x
+  set S : ℝ := (gnsConst : ℝ)
+  set P := (eLpNorm ψ (6 / 5) volume).toReal
+  set K' := ((∫ y, |ψ y|) / (2 * Real.pi)) ^ 2 * D ^ 2 * 8 *
+    (volume (Metric.ball (0 : R3) 1)).toReal
+  have hbound : ∀ n, eLpNorm (f n) 6 volume ≤ ENNReal.ofReal (S ^ 2 * P + S * √(K' / R n)) := by
+    intro n
+    have hm : MemLp (f n) 6 :=
+      ((contDiff_cutoff (R n) (k := 0)).continuous.mul hu.continuous).memLp_of_hasCompactSupport
+        (hasCompactSupport_cutoff (hRpos n)).mul_right
+    rw [← ENNReal.ofReal_toReal hm.eLpNorm_ne_top]
+    exact ENNReal.ofReal_le_ofReal
+      (toReal_eLpNorm_cutoff_mul_le hc hψ hsupp hD (hRpos n) (hρR n))
+  have hlim : ∀ x, Tendsto (fun n => f n x) atTop (𝓝 (u x)) := by
+    intro x
+    refine tendsto_const_nhds.congr' ?_
+    obtain ⟨N, hN⟩ := exists_nat_ge ‖x‖
+    filter_upwards [eventually_ge_atTop N] with n hn
+    simp only [f]
+    rw [cutoff_eq_one (hRpos n)]
+    · ring
+    · have : 0 ≤ ρ := le_max_right _ _
+      have : (N : ℝ) ≤ n := by exact_mod_cast hn
+      simp only [R]; linarith
+  have hfatou := Lp.eLpNorm_lim_le_liminf_eLpNorm (p := 6) (μ := (volume : Measure R3)) (f := f)
+    (fun n => ((contDiff_cutoff (R n) (k := 0)).continuous.mul hu.continuous).aestronglyMeasurable)
+    u hu.continuous.aestronglyMeasurable (Eventually.of_forall hlim)
+  have hg : Tendsto (fun n => ENNReal.ofReal (S ^ 2 * P + S * √(K' / R n))) atTop
+      (𝓝 (ENNReal.ofReal (S ^ 2 * P))) := by
+    apply ENNReal.tendsto_ofReal
+    have hR : Tendsto R atTop atTop := by
+      simp only [R]
+      exact tendsto_atTop_add_const_right _ 1
+        (tendsto_atTop_add_const_left _ _ tendsto_natCast_atTop_atTop)
+    have h1 : Tendsto (fun n => K' / R n) atTop (𝓝 0) := hR.const_div_atTop K' |>.congr fun _ => rfl
+    have h2 : Tendsto (fun n => √(K' / R n)) atTop (𝓝 0) := by
+      have := (Real.continuous_sqrt.tendsto 0).comp h1
+      rw [Real.sqrt_zero] at this
+      exact this
+    simpa using (h2.const_mul S).const_add (S ^ 2 * P)
+  calc eLpNorm u 6 volume ≤ atTop.liminf fun n => eLpNorm (f n) 6 volume := hfatou
+    _ ≤ atTop.liminf fun n => ENNReal.ofReal (S ^ 2 * P + S * √(K' / R n)) :=
+        Filter.liminf_le_liminf (Eventually.of_forall hbound)
+    _ = ENNReal.ofReal (S ^ 2 * P) := hg.liminf_eq
+    _ = _ := by
+        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_toReal
+          (hψ.continuous.memLp_of_hasCompactSupport hc (p := 6 / 5)).eLpNorm_ne_top]
+        congr 1
+        rw [← ENNReal.ofReal_coe_nnreal]
+        push_cast; rfl
+
+end SobolevBound
 
 end MathlibExt.Analysis.Scattering.JerisonKenigLpResolventCalderon3D
