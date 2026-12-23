@@ -92,7 +92,7 @@ theorem conformalGeodesicFlow_flip (t : ℝ) (q : Phase d) :
       funext s; simp [γ, hσ]
     rw [hγ]
     refine h2.congr_deriv ?_
-    show _ = cutoffField μ hR (velFlip (conformalGeodesicFlow hμ hR (-s) (velFlip q)))
+    change _ = cutoffField μ hR (velFlip (conformalGeodesicFlow hμ hR (-s) (velFlip q)))
     rw [cutoffField_velFlip, ← hσ]
     simp [velFlip]
   have h := odeGlobalFlow_unique hb.choose_spec.choose_spec.1 hb.choose_spec.choose_spec.2
