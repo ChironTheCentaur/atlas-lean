@@ -73,3 +73,14 @@ example (τ b : ℝ) (u : 𝓢(R3, ℂ)) : crX0 τ b u =
 /-- The target: the unchanged contract of `CaroRogersProp24R3Contract`. -/
 example (hL : CRLemma21) (hNF : CRNormalForm) : CaroRogersR3Target :=
   caroRogersR3Target_of hL hNF
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersProp24R3.caroRogersR3Target' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms caroRogersR3Target
+
+/-- The unconditional target, restated as the contract. -/
+example : ∀ R A : ℝ, 0 < R → 0 ≤ A → ∃ C S : ℝ, HasCaroRogersR3Est R A C S := caroRogersR3Target

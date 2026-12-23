@@ -7,12 +7,14 @@ module
 
 public import MathlibExt.Analysis.Scattering.CaroRogersLinearWeight3D
 public import MathlibExt.Analysis.Scattering.CaroRogersQFormBound3D
+public import MathlibExt.Analysis.Scattering.CaroRogersNormalForm3D
 
 /-!
 # Caro–Rogers Proposition 2.4 on `ℝ³`: assembly of `CaroRogersR3Target` (AH78, rung 5)
 
 `caroRogersR3Target_of : CRLemma21 → CRNormalForm → CaroRogersR3Target`, and
-`caroRogersR3Target_of_normalForm : CRNormalForm → CaroRogersR3Target` (`crLemma21` is proved).
+`caroRogersR3Target_of_normalForm : CRNormalForm → CaroRogersR3Target` (`crLemma21` is proved), and
+the unconditional `caroRogersR3Target` (`crNormalForm` is proved).
 The two hypotheses are named statements proved separately (`CaroRogersQFormBound3D.norm_crQForm_le`,
 `CaroRogersNormalForm3D.exists_crNormalForm`):
 
@@ -248,6 +250,14 @@ theorem crLemma21 : CRLemma21 := fun _ _ _ hM hMτ hA a ha haA u v ↦
 /-- **Caro–Rogers Proposition 2.4 on `ℝ³`** from the normal form alone. -/
 theorem caroRogersR3Target_of_normalForm (hNF : CRNormalForm) : CaroRogersR3Target :=
   caroRogersR3Target_of crLemma21 hNF
+
+/-- `CRNormalForm` holds: it is `CaroRogersNormalForm3D.exists_crNormalForm`. -/
+theorem crNormalForm : CRNormalForm := fun _ _ hζ ↦
+  MathlibExt.Analysis.Scattering.CaroRogersNormalForm3D.exists_crNormalForm hζ
+
+/-- **Caro–Rogers Proposition 2.4 on `ℝ³`, unconditional**: `CaroRogersR3Target`. -/
+theorem caroRogersR3Target : CaroRogersR3Target :=
+  caroRogersR3Target_of_normalForm crNormalForm
 
 end Assembly
 
