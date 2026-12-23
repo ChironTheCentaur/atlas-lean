@@ -314,4 +314,149 @@ theorem tendsto_residual_mollify_of_veryWeak {V : Set Rd} (hV : IsOpen V) {a : F
   exact tendsto_setIntegral_residual_mollify ha hAg hK hsol hs hCm hCV (fun i ↦ (hg i).2)
     (fun i ↦ (memLp_indicator_iff_restrict hCm.nullMeasurableSet).mpr (hg i).1) hSm hr hSC
 
+/-! ### Tools for passing to the limit in quasimode identities -/
+
+/-- If `∫ ‖F n - F₀‖² → 0` then `∫ ‖F n‖²` is bounded. -/
+theorem exists_bound_integral_sq_of_tendsto {μ : Measure Rd} {F : ℕ → Rd → ℂ} {F₀ : Rd → ℂ}
+    (hF : ∀ n, MemLp (F n) 2 μ) (hF₀ : MemLp F₀ 2 μ)
+    (hlim : Tendsto (fun n ↦ ∫ x, ‖F n x - F₀ x‖ ^ 2 ∂μ) atTop (𝓝 0)) :
+    ∃ B, ∀ n, ∫ x, ‖F n x‖ ^ 2 ∂μ ≤ B := by
+  obtain ⟨B₀, hB₀⟩ := hlim.bddAbove_range
+  refine ⟨2 * B₀ + 2 * ∫ x, ‖F₀ x‖ ^ 2 ∂μ, fun n ↦ ?_⟩
+  have hd : Integrable (fun x ↦ ‖F n x - F₀ x‖ ^ 2) μ := ((hF n).sub hF₀).norm.integrable_sq
+  have h0 : Integrable (fun x ↦ ‖F₀ x‖ ^ 2) μ := hF₀.norm.integrable_sq
+  calc ∫ x, ‖F n x‖ ^ 2 ∂μ ≤ ∫ x, (2 * ‖F n x - F₀ x‖ ^ 2 + 2 * ‖F₀ x‖ ^ 2) ∂μ := by
+        refine integral_mono (hF n).norm.integrable_sq ((hd.const_mul 2).add (h0.const_mul 2))
+          fun x ↦ ?_
+        have := norm_add_sq_le' (F n x - F₀ x) (F₀ x)
+        simpa using this
+    _ = 2 * (∫ x, ‖F n x - F₀ x‖ ^ 2 ∂μ) + 2 * ∫ x, ‖F₀ x‖ ^ 2 ∂μ := by
+        rw [integral_add (hd.const_mul 2) (h0.const_mul 2), integral_const_mul,
+          integral_const_mul]
+    _ ≤ _ := by gcongr; exact hB₀ ⟨n, rfl⟩
+
+/-- **Limit of a bilinear pairing.** If `F n → F₀` and `G n → G₀` in `L²(μ)` and `W` is bounded,
+then `∫ W (F n) (G n) → ∫ W F₀ G₀`. -/
+theorem tendsto_integral_mul_mul {μ : Measure Rd} {W : Rd → ℂ} {B : ℝ}
+    (hW : AEStronglyMeasurable W μ) (hWB : ∀ x, ‖W x‖ ≤ B)
+    {F G : ℕ → Rd → ℂ} {F₀ G₀ : Rd → ℂ} (hF : ∀ n, MemLp (F n) 2 μ) (hF₀ : MemLp F₀ 2 μ)
+    (hG : ∀ n, MemLp (G n) 2 μ) (hG₀ : MemLp G₀ 2 μ)
+    (hFl : Tendsto (fun n ↦ ∫ x, ‖F n x - F₀ x‖ ^ 2 ∂μ) atTop (𝓝 0))
+    (hGl : Tendsto (fun n ↦ ∫ x, ‖G n x - G₀ x‖ ^ 2 ∂μ) atTop (𝓝 0)) :
+    Tendsto (fun n ↦ ∫ x, W x * F n x * G n x ∂μ) atTop (𝓝 (∫ x, W x * F₀ x * G₀ x ∂μ)) := by
+  have hWm : ∀ {f : Rd → ℂ}, MemLp f 2 μ → MemLp (fun x ↦ W x * f x) 2 μ := fun {f} hf ↦
+    hf.of_le_mul (c := B) (hW.mul hf.aestronglyMeasurable) (Eventually.of_forall fun x ↦ by
+      rw [norm_mul]; exact mul_le_mul_of_nonneg_right (hWB x) (norm_nonneg _))
+  -- second factor moves, first fixed
+  have h1 := tendsto_integral_mul_of_tendsto_L2 (hWm hF₀) hG hG₀ hGl
+  -- first factor moves
+  obtain ⟨BG, hBG⟩ := exists_bound_integral_sq_of_tendsto hG hG₀ hGl
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hWB 0)
+  have hBG0 : 0 ≤ BG := (integral_nonneg fun _ ↦ sq_nonneg _).trans (hBG 0)
+  have hpq : (2 : ℝ).HolderConjugate 2 := Real.HolderConjugate.two_two
+  have h2 : ENNReal.ofReal 2 = 2 := by simp
+  have hup : Tendsto (fun n ↦ (B * Real.sqrt BG) * (∫ x, ‖F n x - F₀ x‖ ^ 2 ∂μ) ^ (1 / (2 : ℝ)))
+      atTop (𝓝 0) := by
+    have := ((Real.continuousAt_rpow_const 0 (1 / 2) (Or.inr (by norm_num))).tendsto.comp
+      hFl).const_mul (B * Real.sqrt BG)
+    simpa [Real.zero_rpow (by norm_num : (1 / 2 : ℝ) ≠ 0)] using this
+  have hdiff : Tendsto (fun n ↦ (∫ x, W x * F n x * G n x ∂μ) - ∫ x, W x * F₀ x * G n x ∂μ)
+      atTop (𝓝 0) := by
+    rw [tendsto_zero_iff_norm_tendsto_zero]
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hup
+      (fun _ ↦ norm_nonneg _) fun n ↦ ?_
+    have hd : MemLp (fun x ↦ W x * (F n x - F₀ x)) 2 μ := hWm ((hF n).sub hF₀)
+    have hi1 : Integrable (fun x ↦ W x * F n x * G n x) μ := (hWm (hF n)).integrable_mul (hG n)
+    have hi0 : Integrable (fun x ↦ W x * F₀ x * G n x) μ := (hWm hF₀).integrable_mul (hG n)
+    rw [← integral_sub hi1 hi0]
+    have hH := integral_mul_norm_le_Lp_mul_Lq (μ := μ) (f := fun x ↦ W x * (F n x - F₀ x))
+      (g := G n) hpq (by rw [h2]; exact hd) (by rw [h2]; exact hG n)
+    have hsq1 : (∫ x, ‖W x * (F n x - F₀ x)‖ ^ (2 : ℝ) ∂μ) ≤
+        B ^ 2 * ∫ x, ‖F n x - F₀ x‖ ^ 2 ∂μ := by
+      simp only [Real.rpow_two]
+      rw [← integral_const_mul]
+      refine integral_mono hd.norm.integrable_sq
+        (((hF n).sub hF₀).norm.integrable_sq.const_mul _) fun x ↦ ?_
+      simp only [norm_mul, mul_pow]
+      gcongr; exact hWB x
+    have hsq2 : (∫ x, ‖G n x‖ ^ (2 : ℝ) ∂μ) ≤ BG := by simpa [Real.rpow_two] using hBG n
+    have hI0 : 0 ≤ ∫ x, ‖F n x - F₀ x‖ ^ 2 ∂μ := integral_nonneg fun _ ↦ sq_nonneg _
+    calc ‖∫ x, (W x * F n x * G n x - W x * F₀ x * G n x) ∂μ‖
+        ≤ ∫ x, ‖W x * (F n x - F₀ x)‖ * ‖G n x‖ ∂μ := by
+          refine (norm_integral_le_integral_norm _).trans_eq ?_
+          congr 1; funext x
+          rw [← norm_mul]; congr 1; ring
+      _ ≤ _ := hH
+      _ ≤ (B ^ 2 * ∫ x, ‖F n x - F₀ x‖ ^ 2 ∂μ) ^ (1 / (2 : ℝ)) * BG ^ (1 / (2 : ℝ)) := by
+          gcongr
+      _ = (B * Real.sqrt BG) * (∫ x, ‖F n x - F₀ x‖ ^ 2 ∂μ) ^ (1 / (2 : ℝ)) := by
+          rw [Real.mul_rpow (by positivity) hI0]
+          simp only [← Real.sqrt_eq_rpow, Real.sqrt_sq hB0]
+          ring
+  have := hdiff.add h1
+  simpa using this
+
+/-- **Multiplier commutator.** For a continuous bounded `W` and `u ∈ L²`,
+`∫ ‖J_ε (W u) - W J_ε u‖² → 0` as `ε → 0⁺`. -/
+theorem tendsto_integral_mollify_mul_sub {W : Rd → ℂ} {B : ℝ} (hW : Continuous W)
+    (hWB : ∀ x, ‖W x‖ ≤ B) {u : Rd → ℂ} (hu : MemLp u 2 volume) :
+    Tendsto (fun ε : ℝ ↦ ∫ x, ‖mollify ε (fun y ↦ W y * u y) x - W x * mollify ε u x‖ ^ 2)
+      (𝓝[>] 0) (𝓝 0) := by
+  have hWu : MemLp (fun y ↦ W y * u y) 2 volume :=
+    hu.of_le_mul (c := B) (hW.aestronglyMeasurable.mul hu.aestronglyMeasurable)
+      (Eventually.of_forall fun x ↦ by
+        rw [norm_mul]; exact mul_le_mul_of_nonneg_right (hWB x) (norm_nonneg _))
+  have h1 := tendsto_integral_norm_sq_mollify_sub hWu
+  have h2 := tendsto_integral_norm_sq_mollify_sub hu
+  have hlim : Tendsto (fun ε : ℝ ↦ 2 * (∫ x, ‖mollify ε (fun y ↦ W y * u y) x - W x * u x‖ ^ 2) +
+      2 * B ^ 2 * ∫ x, ‖mollify ε u x - u x‖ ^ 2) (𝓝[>] 0) (𝓝 0) := by
+    simpa using (h1.const_mul 2).add (h2.const_mul (2 * B ^ 2))
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+    (Eventually.of_forall fun ε ↦ integral_nonneg fun _ ↦ sq_nonneg _) ?_
+  filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
+  have hJ1 := (memLp_mollify_and_integral_sq_le hε hWu).1
+  have hJ2 := (memLp_mollify_and_integral_sq_le hε hu).1
+  have hWJ : MemLp (fun x ↦ W x * mollify ε u x) 2 volume :=
+    hJ2.of_le_mul (c := B) (hW.aestronglyMeasurable.mul hJ2.aestronglyMeasurable)
+      (Eventually.of_forall fun x ↦ by
+        rw [norm_mul]; exact mul_le_mul_of_nonneg_right (hWB x) (norm_nonneg _))
+  have hI1 : Integrable (fun x ↦ ‖mollify ε (fun y ↦ W y * u y) x - W x * u x‖ ^ 2) volume :=
+    (hJ1.sub hWu).norm.integrable_sq
+  have hI2 : Integrable (fun x ↦ ‖mollify ε u x - u x‖ ^ 2) volume :=
+    (hJ2.sub hu).norm.integrable_sq
+  refine (integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ sq_nonneg _)
+    ((hI1.const_mul 2).add (hI2.const_mul (2 * B ^ 2))) (Eventually.of_forall fun x ↦ ?_)).trans_eq
+    (by rw [← integral_const_mul, ← integral_const_mul,
+      ← integral_add (hI1.const_mul 2) (hI2.const_mul _)]; rfl)
+  have hsplit : mollify ε (fun y ↦ W y * u y) x - W x * mollify ε u x =
+      (mollify ε (fun y ↦ W y * u y) x - W x * u x) - W x * (mollify ε u x - u x) := by ring
+  change ‖mollify ε (fun y ↦ W y * u y) x - W x * mollify ε u x‖ ^ 2 ≤
+    2 * ‖mollify ε (fun y ↦ W y * u y) x - W x * u x‖ ^ 2 +
+    2 * B ^ 2 * ‖mollify ε u x - u x‖ ^ 2
+  rw [hsplit]
+  refine (norm_sub_sq_le _ _).trans ?_
+  rw [norm_mul, mul_pow]
+  have hB : ‖W x‖ ^ 2 ≤ B ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hWB x) 2
+  nlinarith [sq_nonneg ‖mollify ε u x - u x‖]
+
+/-- **`L²` bound of the mollified gradient on `C`** along `εₙ = 1/(n+1)`, under the hypotheses of
+piece (d). -/
+theorem exists_bound_integral_fderiv_mollify {V : Set Rd} (hV : IsOpen V) {a : Fin d → Rd → ℝ}
+    (ha : ∀ i, ContDiff ℝ 1 (a i)) {A : ℝ} {K : NNReal} (hA : 0 ≤ A) (hAg : ∀ i x, |a i x| ≤ A)
+    (hK : ∀ i x, ‖fderiv ℝ (a i) x‖₊ ≤ K) {s G : Rd → ℂ} {H : Fin d → Rd → ℂ}
+    (hsol : IsVeryWeakSol V a s G H) (hs : MemLp s 2 volume) (hG : MemLp G 2 volume)
+    (hH : ∀ i, MemLp (H i) 2 volume)
+    {η : Rd → ℝ} (hη1 : ContDiff ℝ 1 η) (hηc : HasCompactSupport η) (hηV : tsupport η ⊆ V)
+    {l M : ℝ} (hl : 0 < l) (hM : 0 ≤ M)
+    (ha_ell : ∀ x ∈ tsupport η, ∀ i, l ≤ a i x)
+    (hη : ∀ x ∈ tsupport η, |η x| ≤ 1) (hDη : ∀ x ∈ tsupport η, ‖gradient η x‖ ≤ M)
+    {C : Set Rd} (hC : IsCompact C) (hηC : ∀ x ∈ C, η x = 1) (i : Fin d) :
+    ∃ B, ∀ n : ℕ, ∫ x in C, ‖fderiv ℝ (mollify (1 / ((n : ℝ) + 1)) s) x (ev i)‖ ^ 2 ≤ B := by
+  obtain ⟨g, hg, hlim⟩ := exists_tendsto_fderiv_mollify hV ha hA hAg hK hsol hs hG hH hη1 hηc
+    hηV hl hM ha_ell hη hDη hC hηC i
+  have hsl := hs.locallyIntegrable (by norm_num)
+  exact exists_bound_integral_sq_of_tendsto (fun n ↦ memLp_restrict_of_continuous hC
+    ((((contDiff_mollify (by positivity) hsl (n := 1)).continuous_fderiv one_ne_zero).clm_apply
+      continuous_const))) hg hlim
+
 end MathlibExt.Analysis.Scattering.MollifiedResidualDivForm3D

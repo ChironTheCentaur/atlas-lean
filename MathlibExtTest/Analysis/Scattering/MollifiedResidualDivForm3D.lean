@@ -59,6 +59,38 @@ info: 'MathlibExt.Analysis.Scattering.MollifiedResidualDivForm3D.tendsto_residua
 #guard_msgs in
 #print axioms tendsto_residual_mollify_of_veryWeak
 
+/--
+info: 'MathlibExt.Analysis.Scattering.MollifiedResidualDivForm3D.exists_bound_integral_sq_of_tendsto' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_bound_integral_sq_of_tendsto
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MollifiedResidualDivForm3D.tendsto_integral_mul_mul' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms tendsto_integral_mul_mul
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MollifiedResidualDivForm3D.tendsto_integral_mollify_mul_sub' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms tendsto_integral_mollify_mul_sub
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MollifiedResidualDivForm3D.exists_bound_integral_fderiv_mollify' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_bound_integral_fderiv_mollify
+
 /-- Dimension-`3` instance of the residual convergence. -/
 example {V : Set (EuclideanSpace ℝ (Fin 3))} {a : Fin 3 → EuclideanSpace ℝ (Fin 3) → ℝ}
     (ha : ∀ i, ContDiff ℝ 1 (a i)) {A : ℝ} {K : NNReal} (hAg : ∀ i x, |a i x| ≤ A)
