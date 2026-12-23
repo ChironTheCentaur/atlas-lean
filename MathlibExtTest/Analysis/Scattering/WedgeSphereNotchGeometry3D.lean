@@ -152,3 +152,11 @@ info: 'MathlibExt.Analysis.Scattering.WedgeSphereNotchGeometry3D.notchedCube_non
 -/
 #guard_msgs in
 #print axioms notchedCube_nonempty
+
+/--
+info: 'MathlibExt.Analysis.Scattering.WedgeSphereNotchGeometry3D.lt_norm_sub_of_mem_openFrontFace' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms lt_norm_sub_of_mem_openFrontFace

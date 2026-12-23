@@ -23,7 +23,9 @@ wedge faces and the quarter-sphere `∂B_ρ(c) ∩ Q̄_L`) and the **accessible*
 Claim. Let `q₁, q₂` be potentials on `Ω` that vanish near `A` only (a known zero collar on the
 accessible boundary, as in `AH65`/`AH88`; **no** collar at the wedge faces or the sphere). An
 unknown common collar would need unique continuation for `Δ - q`, not in Lean yet.
-Let `Γ_D, Γ_N ⊆ A` be arbitrary non-empty open patches, possibly tiny and possibly disjoint.
+Let `Γ_D = A ∩ V_D`, `Γ_N = A ∩ V_N` with `V_D, V_N` open, each meeting the open front face
+(`AH88N`'s first version; other faces later), possibly tiny and possibly disjoint. The notch is
+clear of the accessible faces (`NotchClear3D`).
 If the localized Cauchy data (Dirichlet data supported in `Γ_D`, zero on the rest of `∂Ω`,
 Neumann data read on `Γ_N`) of `q₁` and `q₂` agree, then `q₁ = q₂` on `Ω`.
 
@@ -159,20 +161,32 @@ structure AH91DataInterface (L ρ : ℝ) (c : R3) where
   FullCarrier : Type
   /-- Full Cauchy data on `∂G`. -/
   fullData : (R3 → ℝ) → Set FullCarrier
+  /-- Well-posedness of the Dirichlet problem for a potential on `Ω` (`0` not a Dirichlet
+  eigenvalue); `AH94`'s `SchrodWellPosedDom` on `notchedCubeDom`. -/
+  localWP : (R3 → ℝ) → Prop
+  /-- Well-posedness on the doubled notched box `D` (Dirichlet on `∂D`, including the sphere). -/
+  outerWP : (R3 → ℝ) → Prop
+  /-- Well-posedness on the glued domain `G`. Well-posedness does not pass from `Ω` to `D`
+  for free: `D`'s spectrum also holds the Neumann-on-wedge-face parity classes, so each level
+  keeps its own premise. -/
+  fullWP : (R3 → ℝ) → Prop
 
 variable {L ρ : ℝ} {c : R3}
 
 /-- **Step 1 (`AH88` + `AH90`), named hypothesis.** A known zero collar on the accessible
 boundary `A` only (`q₁ = q₂ = 0` on `Ω ∩ U`, `U` open, `A ⊆ U`; for conductivities this is
 `γ = 1` near `A`, as in `AH65`/`AH88`, so harmonic unique continuation suffices) and equal
-localized data on non-empty open patches `ΓD, ΓN ⊆ A` (possibly disjoint) give equal `(A, A)`
-data. -/
+localized data on patches `A ∩ VD`, `A ∩ VN` (`VD, VN` open, each meeting the open front face,
+possibly disjoint) give equal `(A, A)` data. Patches must be relatively open: with bare
+non-empty subsets a single point would qualify and the step would be false. -/
 def TinyPatchCollarStep (I : AH91DataInterface L ρ c) : Prop :=
-  ∀ (q₁ q₂ : R3 → ℝ) (U ΓD ΓN : Set R3), IsOpen U → accessibleBdry L ρ c ⊆ U →
+  NotchClear3D L ρ c →
+  ∀ (q₁ q₂ : R3 → ℝ) (U VD VN : Set R3), IsOpen U → accessibleBdry L ρ c ⊆ U →
     (∀ x ∈ notchedCube L ρ c ∩ U, q₁ x = 0 ∧ q₂ x = 0) →
-    ΓD ⊆ accessibleBdry L ρ c → ΓN ⊆ accessibleBdry L ρ c →
-    ΓD.Nonempty → ΓN.Nonempty →
-    I.localData q₁ ΓD ΓN = I.localData q₂ ΓD ΓN →
+    I.localWP q₁ → I.localWP q₂ → IsOpen VD → IsOpen VN →
+    (VD ∩ openFrontFace L).Nonempty → (VN ∩ openFrontFace L).Nonempty →
+    I.localData q₁ (accessibleBdry L ρ c ∩ VD) (accessibleBdry L ρ c ∩ VN) =
+      I.localData q₂ (accessibleBdry L ρ c ∩ VD) (accessibleBdry L ρ c ∩ VN) →
     I.localData q₁ (accessibleBdry L ρ c) (accessibleBdry L ρ c) =
       I.localData q₂ (accessibleBdry L ρ c) (accessibleBdry L ρ c)
 
@@ -180,7 +194,8 @@ def TinyPatchCollarStep (I : AH91DataInterface L ρ c) : Prop :=
 `Ω` (zero Dirichlet on the wedge faces) give equal outer data on `D` for the even extensions
 across both wedge faces. -/
 def WedgeLiftStep (I : AH91DataInterface L ρ c) : Prop :=
-  ∀ q₁ q₂ : R3 → ℝ,
+  ∀ q₁ q₂ : R3 → ℝ, I.localWP q₁ → I.localWP q₂ →
+    I.outerWP (wedgeExtend L q₁) → I.outerWP (wedgeExtend L q₂) →
     I.localData q₁ (accessibleBdry L ρ c) (accessibleBdry L ρ c) =
       I.localData q₂ (accessibleBdry L ρ c) (accessibleBdry L ρ c) →
     I.outerData (wedgeExtend L q₁) = I.outerData (wedgeExtend L q₂)
@@ -188,13 +203,15 @@ def WedgeLiftStep (I : AH91DataInterface L ρ c) : Prop :=
 /-- **Step 3 (`AH80` Kelvin reflection), named hypothesis.** Equal outer data on `D` give equal
 full data on the glued domain `G` for the Kelvin-glued potentials. -/
 def KelvinGlueStep (I : AH91DataInterface L ρ c) : Prop :=
-  ∀ p₁ p₂ : R3 → ℝ, I.outerData p₁ = I.outerData p₂ →
+  ∀ p₁ p₂ : R3 → ℝ, I.outerWP p₁ → I.outerWP p₂ →
+    I.fullWP (kelvinGlue ρ c p₁) → I.fullWP (kelvinGlue ρ c p₂) →
+    I.outerData p₁ = I.outerData p₂ →
     I.fullData (kelvinGlue ρ c p₁) = I.fullData (kelvinGlue ρ c p₂)
 
 /-- **Step 4 (full-data uniqueness on `G`), named hypothesis.** Equal full data determine the
 potential on `G` off the sphere (the glued potential may jump across `∂B_ρ(c)`). -/
 def FullDataStep (I : AH91DataInterface L ρ c) : Prop :=
-  ∀ r₁ r₂ : R3 → ℝ, I.fullData r₁ = I.fullData r₂ →
+  ∀ r₁ r₂ : R3 → ℝ, I.fullWP r₁ → I.fullWP r₂ → I.fullData r₁ = I.fullData r₂ →
     ∀ x ∈ gluedDomain L ρ c, ‖x - c‖ ≠ ρ → r₁ x = r₂ x
 
 /-- The four pieces `AH91` waits on, bundled. -/
@@ -210,37 +227,45 @@ the capstone is not vacuously true. The mathematical content lies in the real in
 `AH90` will fix. -/
 theorem ah91Pieces_consistent (L ρ : ℝ) (c : R3) :
     ∃ I : AH91DataInterface L ρ c, AH91Pieces I := by
-  refine ⟨⟨R3 → ℝ, fun q _ _ => {q}, R3 → ℝ, fun p => {p}, R3 → ℝ, fun r => {r}⟩,
+  refine ⟨⟨R3 → ℝ, fun q _ _ => {q}, R3 → ℝ, fun p => {p}, R3 → ℝ, fun r => {r},
+    fun _ => True, fun _ => True, fun _ => True⟩,
     ⟨?_, ?_, ?_, ?_⟩⟩
-  · intro q₁ q₂ _ _ _ _ _ _ _ _ _ _ h; exact h
-  · intro q₁ q₂ h
+  · intro _ q₁ q₂ _ _ _ _ _ _ _ _ _ _ _ _ h; exact h
+  · intro q₁ q₂ _ _ _ _ h
     have : q₁ = q₂ := Set.singleton_eq_singleton_iff.1 h
     simp [this]
-  · intro p₁ p₂ h
+  · intro p₁ p₂ _ _ _ _ h
     have : p₁ = p₂ := Set.singleton_eq_singleton_iff.1 h
     simp [this]
-  · intro r₁ r₂ h x _ _
+  · intro r₁ r₂ _ _ h x _ _
     have : r₁ = r₂ := Set.singleton_eq_singleton_iff.1 h
     rw [this]
 
 /-! ## Section 3 — The conditional capstone -/
 
 /-- **AH91 (CONDITIONAL).** Under the four named steps: a collar on the accessible boundary
-only, and equal localized data on arbitrary non-empty open patches `ΓD, ΓN` of it, determine
+only, and equal localized data on open patches `A ∩ VD`, `A ∩ VN` meeting the front face,
+determine
 the potential on the whole notched cube, with no collar at the wedge faces or the sphere. -/
 theorem tiny_patch_wedge_sphere_calderon_3D_conditional (hL : 0 < L)
     (I : AH91DataInterface L ρ c) (P : AH91Pieces I)
-    {q₁ q₂ : R3 → ℝ} {U ΓD ΓN : Set R3} (hU : IsOpen U)
+    (hcl : NotchClear3D L ρ c)
+    {q₁ q₂ : R3 → ℝ} {U VD VN : Set R3} (hU : IsOpen U)
     (hAU : accessibleBdry L ρ c ⊆ U)
     (hcollar : ∀ x ∈ notchedCube L ρ c ∩ U, q₁ x = 0 ∧ q₂ x = 0)
-    (hD : ΓD ⊆ accessibleBdry L ρ c) (hN : ΓN ⊆ accessibleBdry L ρ c)
-    (hDne : ΓD.Nonempty) (hNne : ΓN.Nonempty)
-    (hdata : I.localData q₁ ΓD ΓN = I.localData q₂ ΓD ΓN) :
+    (hW₁ : I.localWP q₁) (hW₂ : I.localWP q₂)
+    (hO₁ : I.outerWP (wedgeExtend L q₁)) (hO₂ : I.outerWP (wedgeExtend L q₂))
+    (hF₁ : I.fullWP (kelvinGlue ρ c (wedgeExtend L q₁)))
+    (hF₂ : I.fullWP (kelvinGlue ρ c (wedgeExtend L q₂)))
+    (hVD : IsOpen VD) (hVN : IsOpen VN)
+    (hDne : (VD ∩ openFrontFace L).Nonempty) (hNne : (VN ∩ openFrontFace L).Nonempty)
+    (hdata : I.localData q₁ (accessibleBdry L ρ c ∩ VD) (accessibleBdry L ρ c ∩ VN) =
+      I.localData q₂ (accessibleBdry L ρ c ∩ VD) (accessibleBdry L ρ c ∩ VN)) :
     ∀ x ∈ notchedCube L ρ c, q₁ x = q₂ x := by
-  have h1 := P.tinyPatch q₁ q₂ U ΓD ΓN hU hAU hcollar hD hN hDne hNne hdata
-  have h2 := P.wedgeLift q₁ q₂ h1
-  have h3 := P.kelvinGlue _ _ h2
-  have h4 := P.fullData _ _ h3
+  have h1 := P.tinyPatch hcl q₁ q₂ U VD VN hU hAU hcollar hW₁ hW₂ hVD hVN hDne hNne hdata
+  have h2 := P.wedgeLift q₁ q₂ hW₁ hW₂ hO₁ hO₂ h1
+  have h3 := P.kelvinGlue _ _ hO₁ hO₂ hF₁ hF₂ h2
+  have h4 := P.fullData _ _ hF₁ hF₂ h3
   refine eq_on_notchedCube_of_wedgeExtend_eq hL (fun x hx => ?_)
   have hx' := h4 x (mem_gluedDomain_of_mem_doubled hx) (ne_of_gt hx.2.2.2)
   rwa [kelvinGlue_of_mem_doubled _ hx, kelvinGlue_of_mem_doubled _ hx] at hx'
@@ -248,11 +273,12 @@ theorem tiny_patch_wedge_sphere_calderon_3D_conditional (hL : 0 < L)
 /-- The capstone also gives the glued potentials' equality on the Kelvin image `K(D)`, i.e.
 the transformed potentials `(‖y - c‖/ρ)⁴ qₖ` agree there: a consistency check on step 3. -/
 theorem kelvin_image_eq_conditional (hρ : 0 < ρ) (I : AH91DataInterface L ρ c)
-    (P : AH91Pieces I) {p₁ p₂ : R3 → ℝ} (h : I.outerData p₁ = I.outerData p₂) {y : R3}
-    (hy : y ∈ doubledNotchedBox L ρ c) :
+    (P : AH91Pieces I) {p₁ p₂ : R3 → ℝ} (hO₁ : I.outerWP p₁) (hO₂ : I.outerWP p₂)
+    (hF₁ : I.fullWP (kelvinGlue ρ c p₁)) (hF₂ : I.fullWP (kelvinGlue ρ c p₂))
+    (h : I.outerData p₁ = I.outerData p₂) {y : R3} (hy : y ∈ doubledNotchedBox L ρ c) :
     (‖y - c‖ / ρ) ^ 4 * p₁ y = (‖y - c‖ / ρ) ^ 4 * p₂ y := by
-  have hK := P.fullData _ _ (P.kelvinGlue p₁ p₂ h) (kelvin c ρ y) (kelvin_mem_gluedDomain hρ hy)
-    (ne_of_lt (norm_kelvin_sub_lt_of_mem hρ hy))
+  have hK := P.fullData _ _ hF₁ hF₂ (P.kelvinGlue p₁ p₂ hO₁ hO₂ hF₁ hF₂ h) (kelvin c ρ y)
+    (kelvin_mem_gluedDomain hρ hy) (ne_of_lt (norm_kelvin_sub_lt_of_mem hρ hy))
   rwa [kelvinGlue_inside hρ _ hy, kelvinGlue_inside hρ _ hy] at hK
 
 /-! ## Section 4 — The `AH80` `C²` gluing, mirrored to the outer side
