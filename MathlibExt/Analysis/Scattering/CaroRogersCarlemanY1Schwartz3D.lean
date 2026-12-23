@@ -10,7 +10,19 @@ public import MathlibExt.Analysis.Scattering.CaroRogersMultiplierCommutator3D
 /-!
 # Caro–Rogers Proposition 4.1 on `𝓢(ℝ³)` (AH74, multiplier rung 3b)
 
-WIP.
+For the convex Carleman weight `φ(x) = τ x₂ + M x₂² / 2` the conjugated operator
+`P_φ = crPPhi τ M` splits as `A + B` with `A = -Δ - φ'²` symmetric and `B = 2 φ' ∂₂ + M`
+(`φ' = τ + M x₂`). This file proves, for Schwartz functions on `ℝ³`,
+
+* the integration-by-parts identity (`norm_crPPhi_sq`)
+  `‖P_φ w‖² = ‖A w‖² + ‖B w‖² + 4 M ‖∂₂ w‖² + 4 M ‖φ' w‖²`;
+* the Plancherel form of the `Y¹` norm (`crY_one_sq`)
+  `‖w‖²_{Y¹} = M⁻¹ ‖(Δ + τ²) w‖² + M⁻¹ τ² ‖∂₂ w‖² + M τ² ‖w‖²`;
+* Caro–Rogers, arXiv:1411.8001, Proposition 4.1 (`crY_one_le_crPPhi`): if `M, R ≥ 1`,
+  `τ > 2 M R` and `w` vanishes where `|x₂| > R`, then `‖w‖_{Y¹} ≤ √50 · R · ‖P_φ w‖_{L²}`.
+
+The real pairing `rpair f g = ∫ ⟪f x, g x⟫_ℝ` carries all integrations by parts, and every
+`L²` inequality is proved pointwise and then integrated, so no algebra happens inside `Lp`.
 -/
 
 set_option autoImplicit false
