@@ -180,7 +180,8 @@ lemma integral_radial_mul_homogeneous {d : ℕ} {F : MvPolynomial (Fin 3) ℝ}
         refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
         have hx : (x : Ed 3) ≠ 0 := x.2
         have hn : 0 < ‖(x : Ed 3)‖ := norm_pos_iff.mpr hx
-        simp only [g, homeomorphUnitSphereProd_apply_fst_coe, homeomorphUnitSphereProd_apply_snd_coe,
+        simp only [g, homeomorphUnitSphereProd_apply_fst_coe,
+          homeomorphUnitSphereProd_apply_snd_coe,
           evalE_smul_arg hF]
         rw [inv_pow]
         field_simp
@@ -260,7 +261,7 @@ lemma radial_factor_pos (d : ℕ) :
       apply Function.notMem_support.mp
       rw [radialBump.support_eq, mem_ball, Real.dist_eq, not_lt]
       have : (4 : ℝ) < r ^ 2 := by nlinarith [abs_nonneg r, sq_abs r]
-      show (1 / 2 : ℝ) ≤ |r ^ 2 - 5 / 2|
+      change (1 / 2 : ℝ) ≤ |r ^ 2 - 5 / 2|
       rw [abs_of_pos (by linarith)]; linarith
     simp [this]
   rw [setIntegral_pos_iff_support_of_nonneg_ae _ hint.integrableOn]
