@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.HabermanLemma52Sphere3D
 public import Mathlib.Analysis.Fourier.Convolution
+public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.Fourier.LpSpace
 public import Mathlib.MeasureTheory.Integral.MeanInequalities
 
@@ -947,5 +948,243 @@ theorem tripleConv_habCyl_le {e : R3} (he : ‖e‖ = 1) {a δ : ℝ} (hδ : 0 <
   exact mul_le_mul' le_rfl (lintegral_habCyl0_perp_le he hδ haδ _)
 
 end HabCylinder
+
+section HabLemma33Shell
+
+open Real
+
+local notation "R3" => EuclideanSpace ℝ (Fin 3)
+
+theorem perpSq_nonneg {e : R3} (he : ‖e‖ = 1) (x : R3) : 0 ≤ perpSq e x := by
+  have h := abs_real_inner_le_norm e x
+  rw [he, one_mul] at h
+  have h2 : inner ℝ e x ^ 2 ≤ ‖x‖ ^ 2 := by
+    rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) h 2
+  unfold perpSq; linarith
+
+theorem perpSq_smul (e : R3) (c : ℝ) (x : R3) : perpSq e (c • x) = c ^ 2 * perpSq e x := by
+  simp only [perpSq, norm_smul, inner_smul_right, Real.norm_eq_abs, mul_pow, sq_abs]; ring
+
+theorem mem_habCyl0_of_smul {e : R3} {a δ c : ℝ} (hc : 0 < c) {x : R3}
+    (h : c • x ∈ habCyl0 e a δ) : x ∈ habCyl0 e (a / c) (δ / c) := by
+  obtain ⟨h1, h2, h3⟩ := h
+  rw [inner_smul_right, abs_mul, abs_of_pos hc] at h1
+  rw [perpSq_smul] at h2 h3
+  have hc2 : 0 < c ^ 2 := by positivity
+  refine ⟨?_, ?_, ?_⟩
+  · rw [le_div_iff₀ hc]; linarith
+  · rw [show (a / c - δ / c) ^ 2 = (a - δ) ^ 2 / c ^ 2 by field_simp, div_le_iff₀ hc2]
+    linarith
+  · rw [show (a / c + δ / c) ^ 2 = (a + δ) ^ 2 / c ^ 2 by field_simp, le_div_iff₀ hc2]
+    linarith
+
+/-- The modulation `m(k) = max (|⟨e₁,k⟩|, |‖(k - τ e₂)_⊥‖ - τ|)`, comparable to the distance
+from `k` to the characteristic circle `Σ_ζ = {⟨e₁,k⟩ = 0, ‖k - τ e₂‖ = τ}`. -/
+def habMod (τ : ℝ) (F : HabFrame) (k : R3) : ℝ :=
+  max |inner ℝ F.e1 k| |√(perpSq F.e1 (k - τ • F.e2)) - τ|
+
+theorem habSym_re (τ : ℝ) (F : HabFrame) (k : R3) :
+    (habSym τ F k).re = τ ^ 2 - perpSq F.e1 (k - τ • F.e2) - inner ℝ F.e1 k ^ 2 := by
+  have h1 : inner ℝ F.e1 (k - τ • F.e2) = inner ℝ F.e1 k := by
+    rw [inner_sub_right, inner_smul_right, F.inner_e1_e2]; ring
+  have h2 : ‖k - τ • F.e2‖ ^ 2 = ‖k‖ ^ 2 - 2 * τ * inner ℝ F.e2 k + τ ^ 2 := by
+    rw [norm_sub_sq_real, inner_smul_right, norm_smul, F.norm_e2, Real.norm_eq_abs,
+      real_inner_comm]
+    rw [mul_one, sq_abs]; ring
+  simp only [habSym, perpSq, h1, h2, Complex.add_re, Complex.ofReal_re, Complex.mul_re,
+    Complex.ofReal_im, Complex.I_re, Complex.I_im]
+  ring
+
+theorem habSym_im (τ : ℝ) (F : HabFrame) (k : R3) :
+    (habSym τ F k).im = 2 * τ * inner ℝ F.e1 k := by
+  rw [habSym]
+  simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re,
+    Complex.I_re, Complex.I_im]
+  ring
+
+/-- On the dyadic modulation shell `l/2 < m ≤ l` (with `8 l ≤ τ`), `|p_ζ| ≥ τ l / 2`. -/
+theorem habSym_norm_ge {τ l : ℝ} (hτ : 0 < τ) (hl : 0 < l) (h8 : 8 * l ≤ τ) (F : HabFrame)
+    {k : R3} (h1 : l / 2 < habMod τ F k) (h2 : habMod τ F k ≤ l) :
+    τ * l / 2 ≤ ‖habSym τ F k‖ := by
+  set k1 := inner ℝ F.e1 k
+  set P := perpSq F.e1 (k - τ • F.e2)
+  have hP : 0 ≤ P := perpSq_nonneg F.norm_e1 _
+  set r := √P
+  have hr : 0 ≤ r := Real.sqrt_nonneg _
+  have hrr : r ^ 2 = P := Real.sq_sqrt hP
+  have hk1 : |k1| ≤ l := (le_max_left _ _).trans h2
+  have hrt : |r - τ| ≤ l := (le_max_right _ _).trans h2
+  by_cases hc : l / 2 < |k1|
+  · have := Complex.abs_im_le_norm (habSym τ F k)
+    rw [habSym_im, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * τ)] at this
+    nlinarith
+  · replace hc := not_lt.1 hc
+    have hm : l / 2 < |r - τ| := by
+      rcases lt_max_iff.1 h1 with h | h
+      · linarith
+      · exact h
+    have := Complex.abs_re_le_norm (habSym τ F k)
+    rw [habSym_re] at this
+    have hk1sq : k1 ^ 2 ≤ l ^ 2 / 4 := by
+      have := sq_le_sq' (neg_le_of_abs_le hc) (le_of_abs_le hc); nlinarith
+    rcases le_or_gt τ r with hrτ | hrτ
+    · rw [abs_of_nonneg (by linarith)] at hm
+      rw [abs_of_nonpos (by nlinarith)] at this
+      nlinarith
+    · rw [abs_of_neg (by linarith)] at hm
+      rw [abs_of_neg (by linarith)] at hrt
+      rw [abs_of_nonneg (by nlinarith)] at this
+      nlinarith
+
+theorem sub_mem_habCyl0_of_habMod_le {τ l : ℝ} (h8 : 8 * l ≤ τ) (hl : 0 < l)
+    (F : HabFrame) {k : R3} (h : habMod τ F k ≤ l) :
+    k - τ • F.e2 ∈ habCyl0 F.e1 τ l := by
+  have hP : 0 ≤ perpSq F.e1 (k - τ • F.e2) := perpSq_nonneg F.norm_e1 _
+  have hrr := Real.sq_sqrt hP
+  have hr := Real.sqrt_nonneg (perpSq F.e1 (k - τ • F.e2))
+  have hk1 : |inner ℝ F.e1 k| ≤ l := (le_max_left _ _).trans h
+  have hrt := abs_le.1 ((le_max_right _ _).trans h :
+    |√(perpSq F.e1 (k - τ • F.e2)) - τ| ≤ l)
+  refine ⟨?_, ?_, ?_⟩
+  · rwa [inner_sub_right, inner_smul_right, F.inner_e1_e2, mul_zero, sub_zero]
+  · rw [← hrr]; exact pow_le_pow_left₀ (by linarith) (by linarith) 2
+  · rw [← hrr]; exact pow_le_pow_left₀ hr (by linarith) 2
+
+
+/-- The numerical constant of (12): with `a = x⁴/2π`, `δ = y⁴/2π`, the triple-convolution bound
+times `(2/(τ l))³` is at most `16 (y/x)⁵ = 16 (l/τ)^{5/4}`. -/
+theorem habConst_le {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
+    √(77 * (x ^ 4 / (2 * π)) * (y ^ 4 / (2 * π)) ^ 2 * (2 * (y ^ 4 / (2 * π)) *
+        (4 * (x ^ 4 / (2 * π)) * (y ^ 4 / (2 * π))) *
+        (2 * √(4 * (x ^ 4 / (2 * π)) * (y ^ 4 / (2 * π)))))) *
+      (300 * (y ^ 4 / (2 * π)) ^ 2 * √(x ^ 4 / (2 * π))) * (2 / (x ^ 4 * y ^ 4)) ^ 3 ≤
+      16 * (y / x) ^ 5 := by
+  set s := 2 * π with hs
+  have hs6 : 6 < s := by have := Real.pi_gt_three; linarith
+  have hs0 : 0 < s := by linarith
+  have h4 : √(4 * (x ^ 4 / s) * (y ^ 4 / s)) = 2 * x ^ 2 * y ^ 2 / s := by
+    rw [Real.sqrt_eq_iff_mul_self_eq (by positivity) (by positivity)]
+    field_simp; ring
+  rw [h4]
+  have hTM : √(77 * (x ^ 4 / s) * (y ^ 4 / s) ^ 2 * (2 * (y ^ 4 / s) *
+      (4 * (x ^ 4 / s) * (y ^ 4 / s)) * (2 * (2 * x ^ 2 * y ^ 2 / s)))) ≤
+      50 * x ^ 5 * y ^ 9 / s ^ 3 := by
+    rw [Real.sqrt_le_iff]
+    refine ⟨by positivity, ?_⟩
+    rw [show 77 * (x ^ 4 / s) * (y ^ 4 / s) ^ 2 * (2 * (y ^ 4 / s) *
+      (4 * (x ^ 4 / s) * (y ^ 4 / s)) * (2 * (2 * x ^ 2 * y ^ 2 / s))) =
+      2464 * x ^ 10 * y ^ 18 / s ^ 7 by field_simp; ring,
+      show (50 * x ^ 5 * y ^ 9 / s ^ 3) ^ 2 = 2500 * x ^ 10 * y ^ 18 / s ^ 6 by field_simp; ring,
+      div_le_div_iff₀ (by positivity) (by positivity)]
+    have : 0 < x ^ 10 * y ^ 18 * s ^ 6 := by positivity
+    nlinarith
+  have ha : √(x ^ 4 / s) ≤ x ^ 2 := by
+    rw [Real.sqrt_le_iff]
+    refine ⟨by positivity, ?_⟩
+    rw [← pow_mul]
+    exact div_le_self (by positivity) (by linarith)
+  calc _ ≤ (50 * x ^ 5 * y ^ 9 / s ^ 3) * (300 * (y ^ 4 / s) ^ 2 * x ^ 2) *
+        (2 / (x ^ 4 * y ^ 4)) ^ 3 := by gcongr
+    _ = 120000 / s ^ 5 * (y / x) ^ 5 := by field_simp; ring
+    _ ≤ 16 * (y / x) ^ 5 := by
+        gcongr
+        rw [div_le_iff₀ (by positivity)]
+        have : (6 : ℝ) ^ 5 ≤ s ^ 5 := pow_le_pow_left₀ (by norm_num) hs6.le 5
+        nlinarith
+
+
+theorem freq_sub_smul (τ : ℝ) (v ξ : R3) :
+    freq ξ - τ • v = (2 * π) • (ξ - (τ / (2 * π)) • v) := by
+  rw [freq, smul_sub, smul_smul, mul_div_cancel₀ _ (by positivity : (2 * π : ℝ) ≠ 0)]
+
+/-- **Haberman's Lemma 3.3 (12) in 3D, with gain `(l/τ)^{5/24}`** (AH81 rung 3c). If the
+Fourier transform `G = ĝ` lives on the dyadic modulation shell `l/2 < m(2πξ) ≤ l`
+(`8 l ≤ τ`), then `‖g‖₆⁶ ≤ 16 (l/τ)^{5/4} ‖g‖⁶_{X^{1/2}_ζ}`. The paper's gain is `(l/τ)^{1/3}`
+via endpoint Stein–Tomas; any gain above `1/6` suffices for Lemma 4.1, and `5/24` comes from
+the triple-convolution bound `tripleConv_habCyl_le`. -/
+theorem habLemma33_12 {τ l : ℝ} (hτ : 0 < τ) (hl : 0 < l) (h8 : 8 * l ≤ τ) (F : HabFrame)
+    {G : R3 → ℂ} (hGm : Measurable G) (hG1 : Integrable G) (hG2 : MemLp G 2)
+    (hGE : ∀ ξ, G ξ ≠ 0 → l / 2 < habMod τ F (freq ξ) ∧ habMod τ F (freq ξ) ≤ l) :
+    eLpNorm (𝓕⁻ G) 6 volume ^ 6 ≤
+      ENNReal.ofReal (16 * (l / τ) ^ (5 / 4 : ℝ)) * habXHat τ F (1 / 2) G ^ 3 := by
+  have h2π : (0 : ℝ) < 2 * π := by positivity
+  set a := τ / (2 * π) with ha_def
+  set δ := l / (2 * π) with hδ_def
+  have hδ : 0 < δ := by positivity
+  have haδ : 8 * δ ≤ a := by
+    rw [hδ_def, ha_def, mul_div_assoc']; exact div_le_div_of_nonneg_right h8 h2π.le
+  set S := {ξ : R3 | ξ - a • F.e2 ∈ habCyl0 F.e1 a δ}
+  have hS : MeasurableSet S :=
+    (measurableSet_habCyl0 _ _ _).preimage (by fun_prop : Measurable fun ξ : R3 => ξ - a • F.e2)
+  have hGS : ∀ ξ, ξ ∉ S → G ξ = 0 := by
+    intro ξ hξ
+    by_contra h0
+    apply hξ
+    have hm := sub_mem_habCyl0_of_habMod_le h8 hl F (hGE ξ h0).2
+    rw [freq_sub_smul] at hm
+    have hm' := mem_habCyl0_of_smul h2π hm
+    change ξ - a • F.e2 ∈ habCyl0 F.e1 a δ
+    exact hm'
+  set Kc := (ENNReal.ofReal (77 * a * δ ^ 2) * (ENNReal.ofReal (2 * δ) *
+    ENNReal.ofReal (4 * a * δ) * ENNReal.ofReal (2 * √(4 * a * δ)))) ^ (1 / 2 : ℝ)
+  set K := Kc * ENNReal.ofReal (300 * δ ^ 2 * √a)
+  have hK : K ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by norm_num)
+    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.mul_ne_top
+      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top)
+      ENNReal.ofReal_ne_top))) ENNReal.ofReal_ne_top
+  have step1 := eLpNorm_fourierInv_six_pow_le hS hGm hG1 hG2 hGS hK
+    (fun η => tripleConv_habCyl_le F.norm_e1 hδ haδ (a • F.e2) η)
+  -- `‖G‖₂² ≤ (2/(τ l)) ‖G‖²_X` on the shell
+  have hL2 : ∫⁻ ξ, ‖G ξ‖ₑ ^ 2 ≤ ENNReal.ofReal (2 / (τ * l)) * habXHat τ F (1 / 2) G := by
+    rw [habXHat, two_mul_half, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine lintegral_mono fun ξ => ?_
+    by_cases h0 : G ξ = 0
+    · simp [h0]
+    obtain ⟨h1, h2⟩ := hGE ξ h0
+    have hp := habSym_norm_ge hτ hl h8 F h1 h2
+    have h1le : 1 ≤ ENNReal.ofReal (2 / (τ * l)) *
+        (‖habSym τ F (freq ξ)‖ₑ + ENNReal.ofReal τ) ^ (1 : ℝ) := by
+      rw [ENNReal.rpow_one]
+      calc (1 : ℝ≥0∞) = ENNReal.ofReal 1 := ENNReal.ofReal_one.symm
+        _ ≤ ENNReal.ofReal (2 / (τ * l) * ‖habSym τ F (freq ξ)‖) := by
+            refine ENNReal.ofReal_le_ofReal ?_
+            rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]; linarith
+        _ = ENNReal.ofReal (2 / (τ * l)) * ‖habSym τ F (freq ξ)‖ₑ := by
+            rw [ENNReal.ofReal_mul (by positivity), ofReal_norm]
+        _ ≤ _ := mul_le_mul' le_rfl le_self_add
+    calc ‖G ξ‖ₑ ^ 2 = 1 * ‖G ξ‖ₑ ^ 2 := (one_mul _).symm
+      _ ≤ _ := by rw [← mul_assoc]; exact mul_le_mul' h1le le_rfl
+  have step2 : eLpNorm G 2 volume ^ 6 ≤
+      ENNReal.ofReal (2 / (τ * l)) ^ 3 * habXHat τ F (1 / 2) G ^ 3 := by
+    rw [show (6 : ℕ) = 2 * 3 by rfl, pow_mul, eLpNorm_two_pow hGm.aestronglyMeasurable,
+      ← mul_pow]
+    exact pow_le_pow_left₀ zero_le hL2 3
+  -- the constant
+  obtain ⟨x, hx, rfl⟩ : ∃ x, 0 < x ∧ τ = x ^ 4 :=
+    ⟨τ ^ (1 / 4 : ℝ), by positivity, by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hτ.le]; norm_num⟩
+  obtain ⟨y, hy, rfl⟩ : ∃ y, 0 < y ∧ l = y ^ 4 :=
+    ⟨l ^ (1 / 4 : ℝ), by positivity, by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hl.le]; norm_num⟩
+  have hgain : (y ^ 4 / x ^ 4) ^ (5 / 4 : ℝ) = (y / x) ^ 5 := by
+    rw [← div_pow, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]; norm_num
+  have hKr : K * ENNReal.ofReal (2 / (x ^ 4 * y ^ 4)) ^ 3 ≤
+      ENNReal.ofReal (16 * (y ^ 4 / x ^ 4) ^ (5 / 4 : ℝ)) := by
+    rw [hgain]
+    simp only [K, Kc]
+    rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+      ← ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), ← Real.sqrt_eq_rpow,
+      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_pow (by positivity),
+      ← ENNReal.ofReal_mul (by positivity)]
+    exact ENNReal.ofReal_le_ofReal (habConst_le hx hy)
+  calc eLpNorm (𝓕⁻ G) 6 volume ^ 6 ≤ K * eLpNorm G 2 volume ^ 6 := step1
+    _ ≤ K * (ENNReal.ofReal (2 / (x ^ 4 * y ^ 4)) ^ 3 * habXHat (x ^ 4) F (1 / 2) G ^ 3) :=
+        mul_le_mul' le_rfl step2
+    _ = (K * ENNReal.ofReal (2 / (x ^ 4 * y ^ 4)) ^ 3) * habXHat (x ^ 4) F (1 / 2) G ^ 3 :=
+        (mul_assoc _ _ _).symm
+    _ ≤ _ := mul_le_mul' hKr le_rfl
+
+end HabLemma33Shell
 
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
