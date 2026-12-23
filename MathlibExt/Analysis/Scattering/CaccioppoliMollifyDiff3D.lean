@@ -1,0 +1,439 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import MathlibExt.Analysis.Scattering.VeryWeakDivFormMollify3D
+
+/-!
+# Energy estimate for differences of mollified very weak solutions on `ℝᵈ`
+
+DKSU rung 2, piece (d), second half. For a very weak solution `s` of `-L s = G - div H`
+(`VeryWeakDivFormMollify3D.IsVeryWeakSol`, diagonal coefficients `aᵢ`), the mollifications
+`J_ε s` satisfy the weak (energy) form of the equation with data `J_ε G`, `H^ε`
+(`weak_form_mollify`). Applying the Caccioppoli inequality of `BoxMollifierCaccioppoli3D` to the
+real part of `J_ε s - J_δ s` gives
+
+`∫_S η² ‖∇ Re(J_ε s - J_δ s)‖²`
+`  ≤ C ∫_S (|Re(J_ε s - J_δ s)|² + |Re(J_ε G - J_δ G)|² + Σᵢ |Re(H^ε_i - H^δ_i)|²)`
+
+(`caccioppoli_mollify_diff`), the estimate that makes `∇ J_ε s` Cauchy in `L²_loc`.
+
+## Honest scope
+
+Real parts only (the imaginary part follows by applying the result to `-i s`). Standard
+analysis, not new mathematics.
+-/
+
+@[expose] public section
+
+set_option autoImplicit false
+
+namespace MathlibExt.Analysis.Scattering.CaccioppoliMollifyDiff3D
+
+open MeasureTheory Metric Real Set Topology Filter
+open scoped RealInnerProductSpace
+open MathlibExt.Analysis.Scattering.BoxMollifierCaccioppoli3D
+open MathlibExt.Analysis.Scattering.FriedrichsCommutator3D
+open MathlibExt.Analysis.Scattering.VeryWeakDivFormMollify3D
+
+variable {d : ℕ}
+
+/-- `ℝᵈ` as Euclidean space. -/
+local notation "Rd" => EuclideanSpace ℝ (Fin d)
+
+/-! ### 1. Coordinates, gradients and the diagonal coefficient field -/
+
+lemma inner_eq_sum (u v : Rd) : ⟪u, v⟫ = ∑ i, u i * v i := by
+  simp [PiLp.inner_apply, mul_comm]
+
+lemma gradient_apply_ev {φ : Rd → ℝ} (x : Rd) (i : Fin d) :
+    gradient φ x i = fderiv ℝ φ x (ev i) := by
+  have h : ⟪ev i, gradient φ x⟫ = fderiv ℝ φ x (ev i) := by
+    rw [gradient, real_inner_comm, InnerProductSpace.toDual_symm_apply]
+  rw [← h, inner_eq_sum]
+  simp [ev]
+
+lemma norm_sq_eq_sum (u : Rd) : ‖u‖ ^ 2 = ∑ i, u i ^ 2 := by
+  rw [EuclideanSpace.norm_sq_eq]; simp
+
+/-- Coordinate projection onto the line `ℝ eᵢ`. -/
+noncomputable def diagP (i : Fin d) : Rd →L[ℝ] Rd :=
+  (EuclideanSpace.proj i : Rd →L[ℝ] ℝ).smulRight (ev i)
+
+/-- The diagonal coefficient field `diag(a₀ x, …, a_{d-1} x)`. -/
+noncomputable def diagA (a : Fin d → Rd → ℝ) (x : Rd) : Rd →L[ℝ] Rd :=
+  ∑ i, a i x • diagP i
+
+lemma diagA_apply (a : Fin d → Rd → ℝ) (x ξ : Rd) (j : Fin d) :
+    diagA a x ξ j = a j x * ξ j := by
+  simp [diagA, diagP, ev, Pi.single_apply]
+
+lemma continuous_diagA {a : Fin d → Rd → ℝ} (ha : ∀ i, Continuous (a i)) :
+    Continuous (diagA a) :=
+  continuous_finsetSum _ fun i _ ↦ (ha i).smul continuous_const
+
+lemma inner_diagA (a : Fin d → Rd → ℝ) (x ξ ζ : Rd) :
+    ⟪diagA a x ξ, ζ⟫ = ∑ i, a i x * ξ i * ζ i := by
+  rw [inner_eq_sum]
+  simp only [diagA_apply]
+
+lemma diagA_elliptic {a : Fin d → Rd → ℝ} {l : ℝ} {x : Rd} (hl : ∀ i, l ≤ a i x) (ξ : Rd) :
+    l * ‖ξ‖ ^ 2 ≤ ⟪diagA a x ξ, ξ⟫ := by
+  rw [inner_diagA, norm_sq_eq_sum, Finset.mul_sum]
+  exact Finset.sum_le_sum fun i _ ↦ by nlinarith [hl i, sq_nonneg (ξ i)]
+
+lemma norm_diagA_le {a : Fin d → Rd → ℝ} {A : ℝ} (hA0 : 0 ≤ A) {x : Rd}
+    (hA : ∀ i, |a i x| ≤ A) : ‖diagA a x‖ ≤ A := by
+  refine ContinuousLinearMap.opNorm_le_bound _ hA0 fun ξ ↦ ?_
+  have hsq : ‖diagA a x ξ‖ ^ 2 ≤ (A * ‖ξ‖) ^ 2 := by
+    rw [norm_sq_eq_sum, mul_pow, norm_sq_eq_sum, Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ ↦ ?_
+    rw [diagA_apply, mul_pow]
+    have h1 : a i x ^ 2 ≤ A ^ 2 := by
+      have := hA i
+      nlinarith [abs_nonneg (a i x), sq_abs (a i x)]
+    exact mul_le_mul_of_nonneg_right h1 (sq_nonneg _)
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).mp hsq
+
+/-! ### 2. Integration by parts against a real test function -/
+
+lemma integrable_ofReal_mul_of_hasCompactSupport {φ : Rd → ℝ} (hφ : Continuous φ)
+    (hφc : HasCompactSupport φ) {g : Rd → ℂ} (hg : Continuous g) :
+    Integrable (fun x ↦ (φ x : ℂ) * g x) volume :=
+  ((Complex.continuous_ofReal.comp hφ).mul hg).integrable_of_hasCompactSupport
+    ((hφc.comp_left Complex.ofReal_zero).mul_right)
+
+/-- `∫ φ ∂_e F = -∫ (∂_e φ) F` for real `φ ∈ C¹_c` and complex `F ∈ C¹`. -/
+theorem integral_ofReal_mul_fderiv {φ : Rd → ℝ} (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ)
+    {F : Rd → ℂ} (hF : ContDiff ℝ 1 F) (e : Rd) :
+    ∫ x, (φ x : ℂ) * fderiv ℝ F x e = -∫ x, (fderiv ℝ φ x e : ℂ) * F x := by
+  have hDφ : Continuous fun x ↦ fderiv ℝ φ x e :=
+    (hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hDF : Continuous fun x ↦ fderiv ℝ F x e :=
+    (hF.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have h := integral_smul_fderiv_eq_neg_fderiv_smul_of_integrable (μ := volume) (f := φ) (g := F)
+    (v := e) ?_ ?_ ?_ (fun x _ ↦ (hφ.differentiable one_ne_zero) x)
+    (fun x _ ↦ (hF.differentiable one_ne_zero) x)
+  · simpa [Complex.real_smul] using h
+  · simpa [Complex.real_smul] using integrable_ofReal_mul_of_hasCompactSupport hDφ
+      (hasCompactSupport_fderiv_apply hφc e) hF.continuous
+  · simpa [Complex.real_smul] using
+      integrable_ofReal_mul_of_hasCompactSupport hφ.continuous hφc hDF
+  · simpa [Complex.real_smul] using
+      integrable_ofReal_mul_of_hasCompactSupport hφ.continuous hφc hF.continuous
+
+/-! ### 3. The weak (energy) form of the mollified equation -/
+
+lemma contDiff_fderiv_mollify_apply {ε : ℝ} (hε : 0 < ε) {f : Rd → ℂ}
+    (hf : LocallyIntegrable f volume) (e : Rd) :
+    ContDiff ℝ 1 fun z ↦ fderiv ℝ (mollify ε f) z e :=
+  ((contDiff_mollify hε hf (n := 2)).fderiv_right (m := 1) (by norm_num)).clm_apply
+    contDiff_const
+
+lemma contDiff_friedrichsComm {ε : ℝ} (hε : 0 < ε) {a : Rd → ℝ} (ha : ContDiff ℝ 1 a) (e : Rd)
+    {s : Rd → ℂ} (hs : LocallyIntegrable s volume)
+    (has : LocallyIntegrable (fun y ↦ (a y : ℂ) * s y) volume) :
+    ContDiff ℝ 1 (friedrichsComm ε a e s) := by
+  have h : friedrichsComm ε a e s = fun z ↦ (a z : ℂ) * fderiv ℝ (mollify ε s) z e -
+      fderiv ℝ (mollify ε fun y ↦ (a y : ℂ) * s y) z e :=
+    funext fun z ↦ friedrichsComm_eq hε e hs has z
+  rw [h]
+  exact ((Complex.ofRealCLM.contDiff.comp ha).mul (contDiff_fderiv_mollify_apply hε hs e)).sub
+    (contDiff_fderiv_mollify_apply hε has e)
+
+lemma contDiff_mollFlux {ε : ℝ} (hε : 0 < ε) {a : Fin d → Rd → ℝ}
+    (ha : ∀ i, ContDiff ℝ 1 (a i)) {s : Rd → ℂ} {H : Fin d → Rd → ℂ}
+    (hs : LocallyIntegrable s volume) (hH : ∀ i, LocallyIntegrable (H i) volume)
+    (has : ∀ i, LocallyIntegrable (fun y ↦ (a i y : ℂ) * s y) volume)
+    (hdas : ∀ i, LocallyIntegrable (fun y ↦ (fderiv ℝ (a i) y (ev i) : ℂ) * s y) volume)
+    (i : Fin d) : ContDiff ℝ 1 (mollFlux ε a s H i) := by
+  unfold mollFlux
+  exact ((contDiff_friedrichsComm hε (ha i) (ev i) hs (has i)).add
+    (contDiff_mollify hε (hH i))).add (contDiff_mollify hε (hdas i))
+
+/-- **Weak form of the mollified equation:** for a real `C¹` test `φ` with compact support in
+the `ε`-interior of `V`,
+`Σᵢ ∫ ∂ᵢφ · aᵢ ∂ᵢ(J_ε s) = ∫ φ · J_ε G + Σᵢ ∫ ∂ᵢφ · H^ε_i`. -/
+theorem weak_form_mollify {V : Set Rd} {a : Fin d → Rd → ℝ} (ha : ∀ i, ContDiff ℝ 1 (a i))
+    {s G : Rd → ℂ} {H : Fin d → Rd → ℂ} (hsol : IsVeryWeakSol V a s G H)
+    (hs : LocallyIntegrable s volume) (hG : LocallyIntegrable G volume)
+    (hH : ∀ i, LocallyIntegrable (H i) volume)
+    (has : ∀ i, LocallyIntegrable (fun y ↦ (a i y : ℂ) * s y) volume)
+    (hdas : ∀ i, LocallyIntegrable (fun y ↦ (fderiv ℝ (a i) y (ev i) : ℂ) * s y) volume)
+    {ε : ℝ} (hε : 0 < ε) {φ : Rd → ℝ} (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ)
+    (hφV : ∀ x ∈ tsupport φ, closedBall x ε ⊆ V) :
+    ∑ i, ∫ x, (fderiv ℝ φ x (ev i) : ℂ) * ((a i x : ℂ) * fderiv ℝ (mollify ε s) x (ev i)) =
+      (∫ x, (φ x : ℂ) * mollify ε G x) +
+        ∑ i, ∫ x, (fderiv ℝ φ x (ev i) : ℂ) * mollFlux ε a s H i x := by
+  have hF : ∀ i, ContDiff ℝ 1 fun z ↦ (a i z : ℂ) * fderiv ℝ (mollify ε s) z (ev i) := fun i ↦
+    (Complex.ofRealCLM.contDiff.comp (ha i)).mul (contDiff_fderiv_mollify_apply hε hs (ev i))
+  have hM := contDiff_mollFlux hε ha hs hH has hdas
+  have hDc : ∀ {F : Rd → ℂ}, ContDiff ℝ 1 F → ∀ e : Rd, Continuous fun x ↦ fderiv ℝ F x e :=
+    fun hF e ↦ (hF.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hint : ∀ {g : Rd → ℂ}, Continuous g → Integrable (fun x ↦ (φ x : ℂ) * g x) volume :=
+    fun hg ↦ integrable_ofReal_mul_of_hasCompactSupport hφ.continuous hφc hg
+  have hJG : Continuous (mollify ε G) := (contDiff_mollify hε hG (n := 0)).continuous
+  have hpt : ∀ x, (φ x : ℂ) * divAC a (mollify ε s) x =
+      (φ x : ℂ) * (-mollify ε G x + ∑ i, fderiv ℝ (mollFlux ε a s H i) x (ev i)) := by
+    intro x
+    by_cases hx : x ∈ tsupport φ
+    · rw [divAC_mollify_eq ha hsol hs hH has hdas hε (hφV x hx)]
+    · simp [image_eq_zero_of_notMem_tsupport hx]
+  have hL : (∫ x, (φ x : ℂ) * divAC a (mollify ε s) x) =
+      -∑ i, ∫ x, (fderiv ℝ φ x (ev i) : ℂ) * ((a i x : ℂ) * fderiv ℝ (mollify ε s) x (ev i)) := by
+    unfold divAC
+    simp_rw [Finset.mul_sum]
+    rw [integral_finsetSum _ fun i _ ↦ hint (hDc (hF i) (ev i)), ← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl fun i _ ↦ integral_ofReal_mul_fderiv hφ hφc (hF i) (ev i)
+  have hR : (∫ x, (φ x : ℂ) * (-mollify ε G x + ∑ i, fderiv ℝ (mollFlux ε a s H i) x (ev i))) =
+      -(∫ x, (φ x : ℂ) * mollify ε G x) -
+        ∑ i, ∫ x, (fderiv ℝ φ x (ev i) : ℂ) * mollFlux ε a s H i x := by
+    simp_rw [mul_add, mul_neg, Finset.mul_sum]
+    have h1 : Integrable (fun x ↦ -((φ x : ℂ) * mollify ε G x)) volume := (hint hJG).neg
+    have h2 : Integrable (fun x ↦ ∑ i, (φ x : ℂ) * fderiv ℝ (mollFlux ε a s H i) x (ev i))
+        volume := integrable_finsetSum _ fun i _ ↦ hint (hDc (hM i) (ev i))
+    rw [integral_add h1 h2,
+      integral_neg, integral_finsetSum _ fun i _ ↦ hint (hDc (hM i) (ev i)), sub_eq_add_neg,
+      ← Finset.sum_neg_distrib]
+    congr 1
+    exact Finset.sum_congr rfl fun i _ ↦ integral_ofReal_mul_fderiv hφ hφc (hM i) (ev i)
+  have hEq := integral_congr_ae (μ := volume) (Eventually.of_forall hpt)
+  rw [hL, hR] at hEq
+  linear_combination -hEq
+
+/-! ### 4. Caccioppoli for the real part of a difference of mollifications -/
+
+lemma fderiv_re_apply {w : Rd → ℂ} {x : Rd} (hw : DifferentiableAt ℝ w x) (e : Rd) :
+    fderiv ℝ (fun y ↦ (w y).re) x e = (fderiv ℝ w x e).re := by
+  have h : HasFDerivAt (fun y ↦ (w y).re) (Complex.reCLM.comp (fderiv ℝ w x)) x :=
+    Complex.reCLM.hasFDerivAt.comp x hw.hasFDerivAt
+  rw [h.fderiv]
+  rfl
+
+lemma fderiv_eq_zero_of_notMem_tsupport {φ : Rd → ℝ} {x : Rd} (hx : x ∉ tsupport φ) :
+    fderiv ℝ φ x = 0 :=
+  image_eq_zero_of_notMem_tsupport fun h ↦ hx (tsupport_fderiv_subset ℝ h)
+
+/-- **Caccioppoli for differences of mollifications.** Let `s` be a very weak solution of
+`-L s = G - div H` on `V`, `aᵢ ∈ C¹` with `l ≤ aᵢ`, `|aᵢ| ≤ A` on `S = tsupport η`, and let
+`η ∈ C¹_c` with `|η| ≤ 1`, `‖∇η‖ ≤ M`, whose support has its `ε`- and `δ`-balls inside `V`.
+With `u = Re(J_ε s - J_δ s)`, `G' = Re(J_ε G - J_δ G)`, `H'ᵢ = Re(H^ε_i - H^δ_i)`:
+`∫_S η² ‖∇u‖² ≤ (2 C / l) ∫_S (u² + G'² + Σᵢ H'ᵢ²)`, `C = caccConst l A M`. -/
+theorem caccioppoli_mollify_diff {V : Set Rd} {a : Fin d → Rd → ℝ}
+    (ha : ∀ i, ContDiff ℝ 1 (a i)) {s G : Rd → ℂ} {H : Fin d → Rd → ℂ}
+    (hsol : IsVeryWeakSol V a s G H) (hs : LocallyIntegrable s volume)
+    (hG : LocallyIntegrable G volume) (hH : ∀ i, LocallyIntegrable (H i) volume)
+    (has : ∀ i, LocallyIntegrable (fun y ↦ (a i y : ℂ) * s y) volume)
+    (hdas : ∀ i, LocallyIntegrable (fun y ↦ (fderiv ℝ (a i) y (ev i) : ℂ) * s y) volume)
+    {η : Rd → ℝ} (hη1 : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
+    {l A M : ℝ} (hl : 0 < l) (hA : 0 ≤ A) (hM : 0 ≤ M)
+    (ha_ell : ∀ x ∈ tsupport η, ∀ i, l ≤ a i x) (ha_bd : ∀ x ∈ tsupport η, ∀ i, |a i x| ≤ A)
+    (hη : ∀ x ∈ tsupport η, |η x| ≤ 1) (hDη : ∀ x ∈ tsupport η, ‖gradient η x‖ ≤ M)
+    {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) (hεV : ∀ x ∈ tsupport η, closedBall x ε ⊆ V)
+    (hδV : ∀ x ∈ tsupport η, closedBall x δ ⊆ V) :
+    ∫ x in tsupport η, η x ^ 2 *
+        ‖gradient (fun y ↦ (mollify ε s y - mollify δ s y).re) x‖ ^ 2 ≤
+      (2 * caccConst l A M / l) * ∫ x in tsupport η,
+        ((mollify ε s x - mollify δ s x).re ^ 2 + (mollify ε G x - mollify δ G x).re ^ 2 +
+          ∑ i, (mollFlux ε a s H i x - mollFlux δ a s H i x).re ^ 2) := by
+  set S := tsupport η
+  have hS : IsCompact S := hηc
+  set w : Rd → ℂ := fun y ↦ mollify ε s y - mollify δ s y with hw_def
+  set u : Rd → ℝ := fun y ↦ (w y).re with hu_def
+  have hw1 : ContDiff ℝ 1 w := (contDiff_mollify hε hs).sub (contDiff_mollify hδ hs)
+  have hu1 : ContDiff ℝ 1 u := Complex.reCLM.contDiff.comp hw1
+  set φ : Rd → ℝ := fun y ↦ η y ^ 2 * u y with hφ_def
+  have hφ1 : ContDiff ℝ 1 φ := (hη1.pow 2).mul hu1
+  have hsuppφ : Function.support φ ⊆ S := fun x hx ↦ subset_tsupport η fun h0 ↦ hx (by
+    simp [φ, h0])
+  have hφS : tsupport φ ⊆ S := closure_minimal hsuppφ (isClosed_tsupport η)
+  have hφc : HasCompactSupport φ := HasCompactSupport.of_support_subset_isCompact hS hsuppφ
+  have hφε : ∀ x ∈ tsupport φ, closedBall x ε ⊆ V := fun x hx ↦ hεV x (hφS hx)
+  have hφδ : ∀ x ∈ tsupport φ, closedBall x δ ⊆ V := fun x hx ↦ hδV x (hφS hx)
+  have hWε := weak_form_mollify ha hsol hs hG hH has hdas hε hφ1 hφc hφε
+  have hWδ := weak_form_mollify ha hsol hs hG hH has hdas hδ hφ1 hφc hφδ
+  -- continuity and integrability bookkeeping
+  have hDφc : ∀ i : Fin d, Continuous fun x ↦ fderiv ℝ φ x (ev i) := fun i ↦
+    (hφ1.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hDφs : ∀ i : Fin d, HasCompactSupport fun x ↦ fderiv ℝ φ x (ev i) := fun i ↦
+    hasCompactSupport_fderiv_apply hφc (ev i)
+  have hiC : ∀ i : Fin d, ∀ {g : Rd → ℂ}, Continuous g →
+      Integrable (fun x ↦ (fderiv ℝ φ x (ev i) : ℂ) * g x) volume := fun i _ hg ↦
+    integrable_ofReal_mul_of_hasCompactSupport (hDφc i) (hDφs i) hg
+  have hiR : ∀ i : Fin d, ∀ {g : Rd → ℝ}, Continuous g →
+      Integrable (fun x ↦ fderiv ℝ φ x (ev i) * g x) volume := fun i _ hg ↦
+    ((hDφc i).mul hg).integrable_of_hasCompactSupport (hDφs i).mul_right
+  have hφR : ∀ {g : Rd → ℝ}, Continuous g → Integrable (fun x ↦ φ x * g x) volume := fun hg ↦
+    (hφ1.continuous.mul hg).integrable_of_hasCompactSupport hφc.mul_right
+  have hdJ : ∀ {t : ℝ}, 0 < t → ∀ i : Fin d,
+      Continuous fun x ↦ fderiv ℝ (mollify t s) x (ev i) := fun ht i ↦
+    (contDiff_fderiv_mollify_apply ht hs (ev i)).continuous
+  have haC : ∀ i : Fin d, Continuous fun x ↦ (a i x : ℂ) := fun i ↦
+    Complex.continuous_ofReal.comp (ha i).continuous
+  have hMc : ∀ {t : ℝ}, 0 < t → ∀ i, Continuous (mollFlux t a s H i) := fun ht i ↦
+    (contDiff_mollFlux ht ha hs hH has hdas i).continuous
+  have hJG : ∀ {t : ℝ}, 0 < t → Continuous (mollify t G) := fun ht ↦
+    (contDiff_mollify ht hG (n := 0)).continuous
+  have hc1 : ∀ i : Fin d, ∀ {t : ℝ}, 0 < t →
+      Continuous fun x ↦ (a i x : ℂ) * fderiv ℝ (mollify t s) x (ev i) := fun i _ ht ↦
+    (haC i).mul (hdJ ht i)
+  have hc2 : ∀ i : Fin d, Continuous fun x ↦ (a i x : ℂ) *
+      (fderiv ℝ (mollify ε s) x (ev i) - fderiv ℝ (mollify δ s) x (ev i)) := fun i ↦
+    (haC i).mul ((hdJ hε i).sub (hdJ hδ i))
+  have hc3 : Continuous fun x ↦ mollify ε G x - mollify δ G x := (hJG hε).sub (hJG hδ)
+  have hc4 : ∀ i : Fin d, Continuous fun x ↦ mollFlux ε a s H i x - mollFlux δ a s H i x :=
+    fun i ↦ (hMc hε i).sub (hMc hδ i)
+  -- subtract the two weak identities
+  have hC : ∑ i, ∫ x, (fderiv ℝ φ x (ev i) : ℂ) * ((a i x : ℂ) *
+        (fderiv ℝ (mollify ε s) x (ev i) - fderiv ℝ (mollify δ s) x (ev i))) =
+      (∫ x, (φ x : ℂ) * (mollify ε G x - mollify δ G x)) +
+        ∑ i, ∫ x, (fderiv ℝ φ x (ev i) : ℂ) * (mollFlux ε a s H i x - mollFlux δ a s H i x) := by
+    have e1 : ∀ i : Fin d, (∫ x, (fderiv ℝ φ x (ev i) : ℂ) * ((a i x : ℂ) *
+        (fderiv ℝ (mollify ε s) x (ev i) - fderiv ℝ (mollify δ s) x (ev i)))) =
+        (∫ x, (fderiv ℝ φ x (ev i) : ℂ) * ((a i x : ℂ) * fderiv ℝ (mollify ε s) x (ev i))) -
+        ∫ x, (fderiv ℝ φ x (ev i) : ℂ) * ((a i x : ℂ) * fderiv ℝ (mollify δ s) x (ev i)) := by
+      intro i
+      rw [← integral_sub (hiC i (hc1 i hε)) (hiC i (hc1 i hδ))]
+      congr 1; funext x; ring
+    have e2 : (∫ x, (φ x : ℂ) * (mollify ε G x - mollify δ G x)) =
+        (∫ x, (φ x : ℂ) * mollify ε G x) - ∫ x, (φ x : ℂ) * mollify δ G x := by
+      rw [← integral_sub (integrable_ofReal_mul_of_hasCompactSupport hφ1.continuous hφc (hJG hε))
+        (integrable_ofReal_mul_of_hasCompactSupport hφ1.continuous hφc (hJG hδ))]
+      congr 1; funext x; ring
+    have e3 : ∀ i : Fin d, (∫ x, (fderiv ℝ φ x (ev i) : ℂ) *
+        (mollFlux ε a s H i x - mollFlux δ a s H i x)) =
+        (∫ x, (fderiv ℝ φ x (ev i) : ℂ) * mollFlux ε a s H i x) -
+        ∫ x, (fderiv ℝ φ x (ev i) : ℂ) * mollFlux δ a s H i x := by
+      intro i
+      rw [← integral_sub (hiC i (hMc hε i)) (hiC i (hMc hδ i))]
+      congr 1; funext x; ring
+    simp_rw [e1, e3, e2, Finset.sum_sub_distrib]
+    linear_combination hWε - hWδ
+  -- real parts
+  have hDu : ∀ x (i : Fin d), fderiv ℝ u x (ev i) =
+      (fderiv ℝ (mollify ε s) x (ev i) - fderiv ℝ (mollify δ s) x (ev i)).re := by
+    intro x i
+    have hdε := ((contDiff_mollify hε hs (n := 1)).differentiable one_ne_zero) x
+    have hdδ := ((contDiff_mollify hδ hs (n := 1)).differentiable one_ne_zero) x
+    rw [hu_def, fderiv_re_apply ((hw1.differentiable one_ne_zero) x), hw_def,
+      fderiv_fun_sub hdε hdδ]
+    rfl
+  set Gr : Rd → ℝ := fun x ↦ (mollify ε G x - mollify δ G x).re with hGr_def
+  set Hr : Fin d → Rd → ℝ := fun i x ↦ (mollFlux ε a s H i x - mollFlux δ a s H i x).re
+    with hHr_def
+  have hGrc : Continuous Gr := Complex.continuous_re.comp ((hJG hε).sub (hJG hδ))
+  have hHrc : ∀ i, Continuous (Hr i) := fun i ↦
+    Complex.continuous_re.comp ((hMc hε i).sub (hMc hδ i))
+  have hDuc : ∀ i : Fin d, Continuous fun x ↦ fderiv ℝ u x (ev i) := fun i ↦
+    (hu1.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hR : ∑ i, ∫ x, fderiv ℝ φ x (ev i) * (a i x * fderiv ℝ u x (ev i)) =
+      (∫ x, φ x * Gr x) + ∑ i, ∫ x, fderiv ℝ φ x (ev i) * Hr i x := by
+    have h := congrArg Complex.re hC
+    simp only [Complex.re_sum, Complex.add_re] at h
+    have r1 : ∀ i : Fin d, (∫ x, (fderiv ℝ φ x (ev i) : ℂ) * ((a i x : ℂ) *
+        (fderiv ℝ (mollify ε s) x (ev i) - fderiv ℝ (mollify δ s) x (ev i)))).re =
+        ∫ x, fderiv ℝ φ x (ev i) * (a i x * fderiv ℝ u x (ev i)) := by
+      intro i
+      have hre := integral_re (𝕜 := ℂ) (hiC i (hc2 i))
+      simp only [RCLike.re_to_complex] at hre
+      rw [← hre]
+      refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
+      simp only [Complex.re_ofReal_mul, hDu]
+    have r2 : (∫ x, (φ x : ℂ) * (mollify ε G x - mollify δ G x)).re = ∫ x, φ x * Gr x := by
+      have hre := integral_re (𝕜 := ℂ)
+        (integrable_ofReal_mul_of_hasCompactSupport hφ1.continuous hφc hc3)
+      simp only [RCLike.re_to_complex] at hre
+      rw [← hre]
+      refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
+      simp only [Complex.re_ofReal_mul, Gr]
+    have r3 : ∀ i : Fin d, (∫ x, (fderiv ℝ φ x (ev i) : ℂ) *
+        (mollFlux ε a s H i x - mollFlux δ a s H i x)).re =
+        ∫ x, fderiv ℝ φ x (ev i) * Hr i x := by
+      intro i
+      have hre := integral_re (𝕜 := ℂ) (hiC i (hc4 i))
+      simp only [RCLike.re_to_complex] at hre
+      rw [← hre]
+      refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
+      simp only [Complex.re_ofReal_mul, Hr]
+    simp only [r1, r2, r3] at h
+    exact h
+  -- the Caccioppoli weak form
+  set Hv : Rd → Rd := fun x ↦ WithLp.toLp 2 (fun i ↦ Hr i x) with hHv_def
+  have hHvc : Continuous Hv := (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ hHrc i)
+  have hHv_apply : ∀ x i, Hv x i = Hr i x := fun x i ↦ rfl
+  have hzero : ∀ x, x ∉ S → fderiv ℝ φ x = 0 := fun x hx ↦
+    fderiv_eq_zero_of_notMem_tsupport fun h ↦ hx (hφS h)
+  have hφ0 : ∀ x, x ∉ S → φ x = 0 := fun x hx ↦
+    image_eq_zero_of_notMem_tsupport fun h ↦ hx (hφS h)
+  have p1 : ∀ x, ⟪diagA a x (gradient u x), gradient φ x⟫ =
+      ∑ i, fderiv ℝ φ x (ev i) * (a i x * fderiv ℝ u x (ev i)) := by
+    intro x
+    rw [inner_diagA]
+    simp only [gradient_apply_ev]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  have p2 : ∀ x, ⟪Hv x, gradient φ x⟫ = ∑ i, fderiv ℝ φ x (ev i) * Hr i x := by
+    intro x
+    rw [inner_eq_sum]
+    simp only [gradient_apply_ev, hHv_apply]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  have hcDu : ∀ i : Fin d, Continuous fun x ↦ a i x * fderiv ℝ u x (ev i) := fun i ↦
+    (ha i).continuous.mul (hDuc i)
+  have hweak : ∫ x in S, ⟪diagA a x (gradient u x), gradient (fun y ↦ η y ^ 2 * u y) x⟫ =
+      (∫ x in S, Gr x * (η x ^ 2 * u x)) +
+        ∫ x in S, ⟪Hv x, gradient (fun y ↦ η y ^ 2 * u y) x⟫ := by
+    change ∫ x in S, ⟪diagA a x (gradient u x), gradient φ x⟫ =
+      (∫ x in S, Gr x * φ x) + ∫ x in S, ⟪Hv x, gradient φ x⟫
+    simp only [p1, p2]
+    rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [hzero x hx],
+      setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [hφ0 x hx],
+      setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [hzero x hx],
+      integral_finsetSum _ fun i _ ↦ hiR i (hcDu i), integral_finsetSum _ fun i _ ↦ hiR i (hHrc i),
+      hR]
+    congr 1
+    exact integral_congr_ae (Eventually.of_forall fun x ↦ mul_comm _ _)
+  have hmain := caccioppoli_of_contDiff hS hl hA hM (continuous_diagA fun i ↦ (ha i).continuous)
+    (fun x hx ξ ↦ diagA_elliptic (ha_ell x hx) ξ) (fun x hx ↦ norm_diagA_le hA (ha_bd x hx))
+    hη1 hu1 hGrc hHvc hη hDη hweak
+  have hn : ∀ x, ‖Hv x‖ ^ 2 = ∑ i, Hr i x ^ 2 := fun x ↦ by
+    rw [norm_sq_eq_sum]
+  simp only [hn] at hmain
+  exact hmain
+
+/-- The Cauchy step: along any filter on `(ε, δ)` along which the right-hand side of
+`caccioppoli_mollify_diff` tends to `0` and eventually `ε, δ` are small enough for the
+locality hypotheses, the weighted gradient energy of `Re(J_ε s - J_δ s)` tends to `0`. -/
+theorem tendsto_caccioppoli_mollify_diff {V : Set Rd} {a : Fin d → Rd → ℝ}
+    (ha : ∀ i, ContDiff ℝ 1 (a i)) {s G : Rd → ℂ} {H : Fin d → Rd → ℂ}
+    (hsol : IsVeryWeakSol V a s G H) (hs : LocallyIntegrable s volume)
+    (hG : LocallyIntegrable G volume) (hH : ∀ i, LocallyIntegrable (H i) volume)
+    (has : ∀ i, LocallyIntegrable (fun y ↦ (a i y : ℂ) * s y) volume)
+    (hdas : ∀ i, LocallyIntegrable (fun y ↦ (fderiv ℝ (a i) y (ev i) : ℂ) * s y) volume)
+    {η : Rd → ℝ} (hη1 : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
+    {l A M : ℝ} (hl : 0 < l) (hA : 0 ≤ A) (hM : 0 ≤ M)
+    (ha_ell : ∀ x ∈ tsupport η, ∀ i, l ≤ a i x) (ha_bd : ∀ x ∈ tsupport η, ∀ i, |a i x| ≤ A)
+    (hη : ∀ x ∈ tsupport η, |η x| ≤ 1) (hDη : ∀ x ∈ tsupport η, ‖gradient η x‖ ≤ M)
+    {F : Filter (ℝ × ℝ)}
+    (hloc : ∀ᶠ p in F, 0 < p.1 ∧ 0 < p.2 ∧ (∀ x ∈ tsupport η, closedBall x p.1 ⊆ V) ∧
+      ∀ x ∈ tsupport η, closedBall x p.2 ⊆ V)
+    (hrhs : Tendsto (fun p : ℝ × ℝ ↦ ∫ x in tsupport η,
+        ((mollify p.1 s x - mollify p.2 s x).re ^ 2 +
+          (mollify p.1 G x - mollify p.2 G x).re ^ 2 +
+          ∑ i, (mollFlux p.1 a s H i x - mollFlux p.2 a s H i x).re ^ 2)) F (𝓝 0)) :
+    Tendsto (fun p : ℝ × ℝ ↦ ∫ x in tsupport η, η x ^ 2 *
+        ‖gradient (fun y ↦ (mollify p.1 s y - mollify p.2 s y).re) x‖ ^ 2) F (𝓝 0) := by
+  have hlim : Tendsto (fun p : ℝ × ℝ ↦ (2 * caccConst l A M / l) * ∫ x in tsupport η,
+      ((mollify p.1 s x - mollify p.2 s x).re ^ 2 +
+        (mollify p.1 G x - mollify p.2 G x).re ^ 2 +
+        ∑ i, (mollFlux p.1 a s H i x - mollFlux p.2 a s H i x).re ^ 2)) F (𝓝 0) := by
+    simpa using hrhs.const_mul (2 * caccConst l A M / l)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+    (Eventually.of_forall fun p ↦ setIntegral_nonneg (isClosed_tsupport η).measurableSet
+      fun x _ ↦ by positivity) ?_
+  filter_upwards [hloc] with p ⟨h1, h2, h3, h4⟩
+  exact caccioppoli_mollify_diff ha hsol hs hG hH has hdas hη1 hηc hl hA hM ha_ell ha_bd hη hDη
+    h1 h2 h3 h4
+
+end MathlibExt.Analysis.Scattering.CaccioppoliMollifyDiff3D
