@@ -16,19 +16,22 @@ The curved DKSU argument needs approximate solutions `b = e^{i τ Ψ} a` of
 This file proves the exact algebra those Gaussian beams rest on. It does no geometry.
 
 * `ctaLaplacian_beam`: the exact WKB expansion
-  `Δ_g (e^{iτΨ} a) = e^{iτΨ} (Δ_g a + i τ (2 ⟨∇Ψ, ∇a⟩_g + Δ_g Ψ · a) − τ² ⟨∇Ψ, ∇Ψ⟩_g a)`,
+  `Δ_g (e^{iτΨ} a) = e^{iτΨ} (Δ_g a + i τ (2 ⟨∇Ψ, ∇a⟩_g + Δ_g Ψ · a)
+    − τ² ⟨∇Ψ, ∇Ψ⟩_g a)`,
   with the complex bilinear (not Hermitian) pairing `ctaGradPair`.
 * `ctaCarlemanOp_beam`: the same for `P_τ`, sorted by powers of `τ`: the `τ²` coefficient is
-  the eikonal defect `1 − ⟨∇Ψ, ∇Ψ⟩_g + 2 i ∂₀Ψ`, the `τ` coefficient is the transport defect.
+  the eikonal defect `1 − ⟨∇Ψ, ∇Ψ⟩_g + 2 i ∂₀Ψ`, the `τ` coefficient is the transport
+  defect.
 * `ctaCarlemanOp_star` and `ctaCarlemanOp_neg_of_dx0_eq_zero`: `P_τ` is a real operator, and
   for `x₀`-independent `w`, `P_{-τ} w = P_τ w`. Hence `conj (e^{iτψ} α₀)` with `ψ, α₀`
   independent of `x₀` is a beam for `P_{-τ}` with the same residual
   (`ctaCarlemanOp_neg_star_beam`).
-* `beam_mul_star_beam`: `e^{iτΨ} · conj (e^{iτΨ}) = e^{-2 τ Im Ψ}`, the Gaussian weight of the
-  product `b₁ b₂`.
+* `beam_mul_star_beam`: `e^{iτΨ} · conj (e^{iτΨ}) = e^{-2 τ Im Ψ}`, the Gaussian weight of
+  the product `b₁ b₂`.
 * `sqrt_weighted_integral_add_le`, `sqrt_weighted_integral_mul_le`,
   `sqrt_weighted_integral_sub_mul_le`: Minkowski in `L²(Q_L, e^{2μ} dx)` and the bound for the
-  potential term, so `‖(P_τ − q) b‖ ≤ ‖P_τ b‖ + M_q ‖b‖` and the potential costs only `O(1)`.
+  potential term, so `‖(P_τ − q) b‖ ≤ ‖P_τ b‖ + M_q ‖b‖` and the potential costs only
+  `O(1)`.
 -/
 
 set_option autoImplicit false
@@ -82,7 +85,8 @@ lemma dirDeriv_star' {f : R3 → ℂ} {x : R3} (hf : DifferentiableAt ℝ f x) (
 /-! ## The exact WKB expansion of `Δ_g` and `P_τ` -/
 
 /-- Complex bilinear CTA gradient pairing
-`⟨∇f, ∇g⟩_g = ∂₀f ∂₀g + e^{-2μ} (∂₁f ∂₁g + ∂₂f ∂₂g)` (no complex conjugation). -/
+`⟨∇f, ∇g⟩_g = ∂₀f ∂₀g + e^{-2μ} (∂₁f ∂₁g + ∂₂f ∂₂g)`
+(no complex conjugation). -/
 noncomputable def ctaGradPair (μ : R2 → ℝ) (f g : R3 → ℂ) (x : R3) : ℂ :=
   dirDeriv b3 0 f x * dirDeriv b3 0 g x +
     ((Real.exp (-2 * μ (yz2 x)) : ℝ) : ℂ) *
@@ -122,14 +126,16 @@ lemma dirDeriv_beam {τ : ℝ} {Ψ a : R3 → ℂ} (hΨ : ContDiff ℝ 2 Ψ) (ha
   rw [dirDeriv_mul b3 j (differentiable_beamExp hΨ x) hax, dirDeriv_beamExp hΨ j x]; ring
 
 /-- Second derivative of a beam along one direction:
-`∂_j² (e^{iτΨ} a) = e^{iτΨ} (∂_j² a + i τ (2 ∂_jΨ ∂_j a + ∂_j²Ψ a) − τ² (∂_jΨ)² a)`. -/
-lemma dirDeriv_dirDeriv_beam {τ : ℝ} {Ψ a : R3 → ℂ} (hΨ : ContDiff ℝ 2 Ψ) (ha : ContDiff ℝ 2 a)
-    (j : Fin 3) (x : R3) :
+`∂_j² (e^{iτΨ} a) = e^{iτΨ} (∂_j² a + i τ (2 ∂_jΨ ∂_j a + ∂_j²Ψ a)
+  − τ² (∂_jΨ)² a)`. -/
+lemma dirDeriv_dirDeriv_beam {τ : ℝ} {Ψ a : R3 → ℂ} (hΨ : ContDiff ℝ 2 Ψ)
+    (ha : ContDiff ℝ 2 a) (j : Fin 3) (x : R3) :
     dirDeriv b3 j (dirDeriv b3 j (fun y => beamExp τ Ψ y * a y)) x =
       beamExp τ Ψ x *
         (dirDeriv b3 j (dirDeriv b3 j a) x +
           Complex.I * (τ : ℂ) *
-            (2 * dirDeriv b3 j Ψ x * dirDeriv b3 j a x + dirDeriv b3 j (dirDeriv b3 j Ψ) x * a x) -
+            (2 * dirDeriv b3 j Ψ x * dirDeriv b3 j a x +
+              dirDeriv b3 j (dirDeriv b3 j Ψ) x * a x) -
           (τ : ℂ) ^ 2 * dirDeriv b3 j Ψ x ^ 2 * a x) := by
   rw [dirDeriv_beam hΨ ha j]
   have hΨx : DifferentiableAt ℝ Ψ x := hΨ.differentiable (by norm_num) x
@@ -138,7 +144,8 @@ lemma dirDeriv_dirDeriv_beam {τ : ℝ} {Ψ a : R3 → ℂ} (hΨ : ContDiff ℝ 
     (contDiff_dirDeriv_one hΨ j).differentiable one_ne_zero x
   have hda : DifferentiableAt ℝ (dirDeriv b3 j a) x :=
     (contDiff_dirDeriv_one ha j).differentiable one_ne_zero x
-  have hprod : DifferentiableAt ℝ (fun y => Complex.I * (τ : ℂ) * dirDeriv b3 j Ψ y * a y) x :=
+  have hprod :
+      DifferentiableAt ℝ (fun y => Complex.I * (τ : ℂ) * dirDeriv b3 j Ψ y * a y) x :=
     ((differentiableAt_const _).mul hdΨ).mul hax
   have hsumd : DifferentiableAt ℝ
       (fun y => Complex.I * (τ : ℂ) * dirDeriv b3 j Ψ y * a y + dirDeriv b3 j a y) x :=
@@ -163,7 +170,8 @@ lemma dirDeriv_dirDeriv_beam {τ : ℝ} {Ψ a : R3 → ℂ} (hΨ : ContDiff ℝ 
   rw [hE, hsum]; ring_nf; rw [Complex.I_sq]; ring
 
 /-- **Exact WKB expansion of the curved CTA Laplacian on a beam:**
-`Δ_g (e^{iτΨ} a) = e^{iτΨ} (Δ_g a + i τ (2 ⟨∇Ψ, ∇a⟩_g + Δ_g Ψ · a) − τ² ⟨∇Ψ, ∇Ψ⟩_g a)`. -/
+`Δ_g (e^{iτΨ} a) = e^{iτΨ} (Δ_g a + i τ (2 ⟨∇Ψ, ∇a⟩_g + Δ_g Ψ · a)
+  − τ² ⟨∇Ψ, ∇Ψ⟩_g a)`. -/
 theorem ctaLaplacian_beam (μ : R2 → ℝ) {τ : ℝ} {Ψ a : R3 → ℂ} (hΨ : ContDiff ℝ 2 Ψ)
     (ha : ContDiff ℝ 2 a) (x : R3) :
     ctaLaplacian μ (fun y => beamExp τ Ψ y * a y) x =
@@ -180,8 +188,8 @@ theorem ctaLaplacian_beam (μ : R2 → ℝ) {τ : ℝ} {Ψ a : R3 → ℂ} (hΨ 
 `P_τ (e^{iτΨ} a) = e^{iτΨ} (τ² (1 − ⟨∇Ψ, ∇Ψ⟩_g + 2 i ∂₀Ψ) a
   + τ (2 ∂₀ a + i (2 ⟨∇Ψ, ∇a⟩_g + Δ_g Ψ · a)) + Δ_g a)`.
 The `τ²` coefficient is the eikonal defect, the `τ` coefficient the transport defect. -/
-theorem ctaCarlemanOp_beam (μ : R2 → ℝ) {τ : ℝ} {Ψ a : R3 → ℂ} (hΨ : ContDiff ℝ 2 Ψ)
-    (ha : ContDiff ℝ 2 a) (x : R3) :
+theorem ctaCarlemanOp_beam (μ : R2 → ℝ) {τ : ℝ} {Ψ a : R3 → ℂ}
+    (hΨ : ContDiff ℝ 2 Ψ) (ha : ContDiff ℝ 2 a) (x : R3) :
     ctaCarlemanOp μ τ (fun y => beamExp τ Ψ y * a y) x =
       beamExp τ Ψ x *
         ((τ : ℂ) ^ 2 * (1 - ctaGradPair μ Ψ Ψ x + 2 * Complex.I * dirDeriv b3 0 Ψ x) * a x +
@@ -212,7 +220,8 @@ theorem ctaLaplacian_star (μ : R2 → ℝ) {w : R3 → ℂ} (hw : ContDiff ℝ 
   simp only [star_add, star_mul', Complex.star_def, Complex.conj_ofReal]
 
 /-- `P_τ` is a real operator: `P_τ (conj w) = conj (P_τ w)`. -/
-theorem ctaCarlemanOp_star (μ : R2 → ℝ) (τ : ℝ) {w : R3 → ℂ} (hw : ContDiff ℝ 2 w) (x : R3) :
+theorem ctaCarlemanOp_star (μ : R2 → ℝ) (τ : ℝ) {w : R3 → ℂ} (hw : ContDiff ℝ 2 w)
+    (x : R3) :
     ctaCarlemanOp μ τ (fun y => star (w y)) x = star (ctaCarlemanOp μ τ w x) := by
   unfold ctaCarlemanOp
   rw [ctaLaplacian_star μ hw x, dirDeriv_star' (hw.differentiable (by norm_num) x) 0]
@@ -248,7 +257,8 @@ lemma dirDeriv_zero_comp_yz2 {f : R2 → ℂ} (hf : Differentiable ℝ f) (x : R
 
 /-- **Second beam for `P_{-τ}`:** if `ψ, α₀` depend only on the transversal variable, then
 `conj (e^{iτψ} α₀)` is a beam for `P_{-τ}` with residual the conjugate of the `P_τ` residual:
-`P_{-τ} (conj (e^{iτΨ} α₀)) = conj (P_τ (e^{iτΨ} α₀))` for `Ψ = ψ ∘ yz2`, `α₀ = α ∘ yz2`. -/
+`P_{-τ} (conj (e^{iτΨ} α₀)) = conj (P_τ (e^{iτΨ} α₀))` for `Ψ = ψ ∘ yz2` and
+`α₀ = α ∘ yz2`. -/
 theorem ctaCarlemanOp_neg_star_beam (μ : R2 → ℝ) (τ : ℝ) {ψ α : R2 → ℂ}
     (hψ : ContDiff ℝ 2 ψ) (hα : ContDiff ℝ 2 α) (x : R3) :
     ctaCarlemanOp μ (-τ)
@@ -260,11 +270,13 @@ theorem ctaCarlemanOp_neg_star_beam (μ : R2 → ℝ) (τ : ℝ) {ψ α : R2 →
     (contDiff_beamExp hΨ).mul ha
   -- the conjugated beam is again a function of `yz2` alone
   have hfac : (fun y => star (beamExp τ (fun z => ψ (yz2 z)) y * α (yz2 y))) =
-      fun y => (fun q : R2 => star (Complex.exp (Complex.I * (τ : ℂ) * ψ q) * α q)) (yz2 y) := by
+      fun y =>
+        (fun q : R2 => star (Complex.exp (Complex.I * (τ : ℂ) * ψ q) * α q)) (yz2 y) := by
     funext y; rfl
   have hdiff : Differentiable ℝ
       (fun q : R2 => star (Complex.exp (Complex.I * (τ : ℂ) * ψ q) * α q)) := by
-    have h1 : Differentiable ℝ (fun q : R2 => Complex.exp (Complex.I * (τ : ℂ) * ψ q) * α q) :=
+    have h1 :
+        Differentiable ℝ (fun q : R2 => Complex.exp (Complex.I * (τ : ℂ) * ψ q) * α q) :=
       fun q => (((differentiableAt_const _).mul (hψ.differentiable (by norm_num) q)).cexp).mul
         (hα.differentiable (by norm_num) q)
     exact fun q => (Complex.conjCLE.differentiableAt).comp q (h1 q)
@@ -338,7 +350,8 @@ theorem sqrt_weighted_integral_add_le (L : ℝ) {μ : R2 → ℝ} (hμ : Continu
     have hsq : ‖f x + g x‖ ^ 2 ≤ (‖f x‖ + ‖g x‖) ^ 2 := pow_le_pow_left₀ h0 htri 2
     have hEp : 0 ≤ Real.exp (2 * μ (yz2 x)) := (Real.exp_pos _).le
     calc ‖f x + g x‖ ^ 2 * Real.exp (2 * μ (yz2 x))
-        ≤ (‖f x‖ + ‖g x‖) ^ 2 * Real.exp (2 * μ (yz2 x)) := mul_le_mul_of_nonneg_right hsq hEp
+        ≤ (‖f x‖ + ‖g x‖) ^ 2 * Real.exp (2 * μ (yz2 x)) :=
+          mul_le_mul_of_nonneg_right hsq hEp
       _ = nf x ^ 2 + 2 * (nf x * ng x) + ng x ^ 2 := by
           simp only [nf, ng]; rw [exp_two_mul_eq_sq]; ring
   have hint_l : IntegrableOn (fun x => ‖f x + g x‖ ^ 2 * Real.exp (2 * μ (yz2 x)))
@@ -373,7 +386,8 @@ theorem sqrt_weighted_integral_add_le (L : ℝ) {μ : R2 → ℝ} (hμ : Continu
 
 /-- **Potential term in `L²(Q_L, e^{2μ} dx)`:** if `‖q‖ ≤ M` on `Q_L` then
 `‖q b‖ ≤ M ‖b‖`. -/
-theorem sqrt_weighted_integral_mul_le {L M : ℝ} (hM : 0 ≤ M) {μ : R2 → ℝ} (hμ : Continuous μ)
+theorem sqrt_weighted_integral_mul_le {L M : ℝ} (hM : 0 ≤ M) {μ : R2 → ℝ}
+    (hμ : Continuous μ)
     {q b : R3 → ℂ} (hq : Continuous q) (hb : Continuous b)
     (hq_bd : ∀ x ∈ boxSetND b3 L, ‖q x‖ ≤ M) :
     Real.sqrt (∫ x in boxSetND b3 L, ‖q x * b x‖ ^ 2 * Real.exp (2 * μ (yz2 x))) ≤
@@ -402,8 +416,8 @@ theorem sqrt_weighted_integral_mul_le {L M : ℝ} (hM : 0 ≤ M) {μ : R2 → �
         rw [Real.sqrt_mul (sq_nonneg M), Real.sqrt_sq hM]
 
 /-- **The potential costs only `O(1)`:** in `L²(Q_L, e^{2μ} dx)`,
-`‖(P b) − q b‖ ≤ ‖P b‖ + M ‖b‖` whenever `‖q‖ ≤ M` on `Q_L`. With `‖b‖ ≤ B` uniformly, an
-`O(√τ)` bound for `P_τ b` therefore gives the `O(√τ)` bound for `(P_τ − q) b`. -/
+`‖(P b) − q b‖ ≤ ‖P b‖ + M ‖b‖` whenever `‖q‖ ≤ M` on `Q_L`. With `‖b‖ ≤ B` uniformly, an `O(√τ)`
+bound for `P_τ b` therefore gives the `O(√τ)` bound for `(P_τ − q) b`. -/
 theorem sqrt_weighted_integral_sub_mul_le {L M : ℝ} (hM : 0 ≤ M) {μ : R2 → ℝ}
     (hμ : Continuous μ) {Pb q b : R3 → ℂ} (hPb : Continuous Pb) (hq : Continuous q)
     (hb : Continuous b) (hq_bd : ∀ x ∈ boxSetND b3 L, ‖q x‖ ≤ M) :
