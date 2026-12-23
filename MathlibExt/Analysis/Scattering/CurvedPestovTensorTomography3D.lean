@@ -49,6 +49,9 @@ to the spheres `|ξ| = r`, so it restricts to `SM`.
 * `pestov_integrated` (rung 2): for `μ, u ∈ C²` and `u` compactly supported on `ℝ³ × ℝ³`,
   `∫ e^{3μ}(|∇ᵥXu|² − |𝐗∇ᵥu|² + curvForm(∇ᵥu) − 2|ξ|²(Xu)²) = 0`
   (PSU Prop. 2.2 on the cone; no boundary terms).
+* `geoX_eq_zero_of_pestov` (`m = 0` model): if `curvForm ≤ 0` on orthogonal pairs (`K ≤ 0`),
+  `u ∈ C²` is compactly supported and `X u` is constant along the vertical fibres, then `X u = 0`.
+* `curvForm_coord0_nonpos`: the non-flat metric `e^{2x₀}δ` satisfies that curvature hypothesis.
 
 ## NOT YET DONE (PARTIAL; plan in the AH84 handoff)
 * `SM` form via polar coordinates (bridge to #1028's `sphereBundleMeasure`), boundary form
@@ -848,6 +851,128 @@ theorem pestov_integrated {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) {u : Pha
     integral_add (f := S1) (g := S2) IA1.1 IA2.1, integral_sub (f := S3) (g := S4) IB1.1 IB2.1,
     IA1.2, IA2.2, IB1.2, IB2.2, IC.2]
   norm_num
+
+
+lemma continuous_dd {g : Phase 3 → ℝ} (hg : ContDiff ℝ 1 g) (e : Phase 3) :
+    Continuous (fun p => dd e g p) :=
+  (hg.continuous_fderiv one_ne_zero).clm_apply continuous_const
+
+lemma continuous_geoX_of_C1 {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ) {g : Phase 3 → ℝ}
+    (hg : ContDiff ℝ 1 g) : Continuous (geoX μ g) := by
+  have h1 := continuous_dd hg
+  have h2 : ∀ j, Continuous (fun p : Phase 3 => dμ μ j p.1) :=
+    fun j => (contDiff_dμ_fst hμ j).continuous
+  have h3 : Continuous (fun p : Phase 3 => μ p.1) := (contDiff_mu_fst hμ).continuous
+  have h4 : ∀ i, Continuous (fun p : Phase 3 => p.2 i) :=
+    fun i => (contDiff_snd_apply' i (n := 0)).continuous
+  unfold geoX sprayZ nsq dotμ; simp only [Fin.sum_univ_three]
+  exact (Real.continuous_exp.comp h3.neg).mul (by fun_prop)
+
+/-- **`m = 0` injectivity from the Pestov identity** (model case on `ℝ³ × ℝ³`, compact support):
+if `g = e^{2μ}δ` has non-positive sectional curvature (`curvForm ≤ 0` on orthogonal pairs),
+`u ∈ C²` is compactly supported, and `X u = f` with `f` constant along the vertical fibres
+(`∇ᵥ f = 0`, e.g. `f(x, ξ) = f₀(x) ρ(|ξ|)`), then `X u = 0`, so `f = 0`. -/
+theorem geoX_eq_zero_of_pestov {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ 2 μ)
+    (hK : ∀ x ξ (Y : Fin 3 → ℝ), ∑ i, ξ i * Y i = 0 → curvForm μ x ξ Y ≤ 0)
+    {u : Phase 3 → ℝ} (hu : ContDiff ℝ 2 u) (hc : HasCompactSupport u)
+    (hf : ∀ q i, vgrad (geoX μ u) q i = 0) : ∀ q, geoX μ u q = 0 := by
+  have hI := pestov_integrated hμ hu hc
+  simp only [hf, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, Finset.sum_const_zero,
+    zero_sub] at hI
+  set G : Phase 3 → ℝ := fun p => Real.exp (3 * μ p.1) * (∑ i, covX μ (vgrad u) p i ^ 2 -
+    curvForm μ p.1 p.2 (vgrad u p) + 2 * nsq p.2 * geoX μ u p ^ 2) with hG
+  have hIG : ∫ p, G p = 0 := by
+    have : (fun p => G p) = fun p => -(Real.exp (3 * μ p.1) * (-∑ i, covX μ (vgrad u) p i ^ 2 +
+        curvForm μ p.1 p.2 (vgrad u p) - 2 * nsq p.2 * geoX μ u p ^ 2)) := by
+      funext p; simp only [hG]; ring
+    rw [this, integral_neg, hI, neg_zero]
+  have hGnn : ∀ p, 0 ≤ G p := fun p => by
+    have hk := hK p.1 p.2 (vgrad u p) (sum_xi_vgrad u p)
+    have hn : 0 ≤ nsq p.2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+    have : 0 ≤ ∑ i, covX μ (vgrad u) p i ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+    exact mul_nonneg (Real.exp_pos _).le (by nlinarith [sq_nonneg (geoX μ u p)])
+  have hGc : Continuous G := by
+    have h3 : Continuous (fun p : Phase 3 => μ p.1) := (contDiff_mu_fst hμ).continuous
+    have h2 : ∀ j, Continuous (fun p : Phase 3 => dμ μ j p.1) :=
+      fun j => (contDiff_dμ_fst hμ j).continuous
+    have hd2 : ∀ i j, Continuous (fun p : Phase 3 => d2μ μ i j p.1) := fun i j =>
+      ((((hμ.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const).continuous_fderiv
+        one_ne_zero).clm_apply continuous_const).comp continuous_fst
+    have h4 : ∀ i, Continuous (fun p : Phase 3 => p.2 i) :=
+      fun i => (contDiff_snd_apply' i (n := 0)).continuous
+    have hV : ∀ i, Continuous (fun p => vgrad u p i) := fun i => (contDiff_vgrad hu i).continuous
+    have hXV : ∀ i, Continuous (geoX μ (fun p => vgrad u p i)) :=
+      fun i => continuous_geoX_of_C1 hμ (contDiff_vgrad hu i)
+    have hX : Continuous (geoX μ u) := (contDiff_geoX hμ hu).continuous
+    have hE : ∀ c : ℝ, Continuous (fun p : Phase 3 => Real.exp (c * μ p.1)) :=
+      fun c => Real.continuous_exp.comp (continuous_const.mul h3)
+    have hEm : Continuous (fun p : Phase 3 => Real.exp (-μ p.1)) :=
+      Real.continuous_exp.comp h3.neg
+    have hEm2 : Continuous (fun p : Phase 3 => (Real.exp (-μ p.1)) ^ 2) := hEm.pow 2
+    simp only [hG, covX, curvForm, nsq, dotμ, Fin.sum_univ_three]
+    exact (hE 3).mul (by fun_prop)
+  have hGs : HasCompactSupport G := by
+    refine hasCompactSupport_of_vanish hc (fun p hp => ?_)
+    obtain ⟨h1, h2, _⟩ := geoX_vgrad_hgrad_eq_zero (μ := μ) hp
+    have hts : ∀ i, p ∉ tsupport (fun q => vgrad u q i) := fun i h => by
+      have hsub : Function.support (fun q => vgrad u q i) ⊆ tsupport u := fun q hq =>
+        by_contra fun hq' => (Function.mem_support.mp hq)
+          ((geoX_vgrad_hgrad_eq_zero (μ := μ) hq').2.1 i)
+      exact hp (closure_minimal hsub (isClosed_tsupport u) h)
+    have h3 : ∀ i, geoX μ (fun q => vgrad u q i) p = 0 := fun i => by
+      simp [geoX, sprayZ, dd_eq_zero_of_notMem_tsupport (hts i)]
+    simp [hG, covX, curvForm, nsq, h1, h2, h3]
+  have hG0 : ∀ p, G p = 0 := fun p => by
+    by_contra h
+    have := hGc.integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := volume) hGs
+      (fun p => hGnn p) h
+    linarith
+  intro q
+  have hq := hG0 q
+  have hk := hK q.1 q.2 (vgrad u q) (sum_xi_vgrad u q)
+  have hn : 0 ≤ nsq q.2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+  have hc2 : 0 ≤ ∑ i, covX μ (vgrad u) q i ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+  have hz : nsq q.2 * geoX μ u q ^ 2 = 0 := by
+    have h3 := (mul_eq_zero.mp hq).resolve_left (Real.exp_pos _).ne'
+    nlinarith [mul_nonneg hn (sq_nonneg (geoX μ u q))]
+  rcases mul_eq_zero.mp hz with h | h
+  · have h0 : ∀ i, q.2 i = 0 := fun i => by
+      have := (Finset.sum_eq_zero_iff_of_nonneg (fun i _ => sq_nonneg (q.2 i))).mp h i
+        (Finset.mem_univ _)
+      exact pow_eq_zero_iff (two_ne_zero) |>.mp this
+    simp [geoX, sprayZ, dotμ, h, h0]
+  · exact pow_eq_zero_iff two_ne_zero |>.mp h
+
+
+/-- The first coordinate `x ↦ x₀`, so that `e^{2μ}δ = e^{2x₀}δ` (a non-flat witness, `K ≤ 0`). -/
+def coord0 (x : Ed 3) : ℝ := x 0
+
+lemma coord0_eq_clm : coord0 = ⇑(EuclideanSpace.proj (0 : Fin 3) : Ed 3 →L[ℝ] ℝ) := rfl
+
+lemma contDiff_coord0 : ContDiff ℝ 2 coord0 := by
+  rw [coord0_eq_clm]; exact ContinuousLinearMap.contDiff _
+
+lemma dμ_coord0 (i : Fin 3) (x : Ed 3) : dμ coord0 i x = if i = 0 then 1 else 0 := by
+  simp only [dμ, coord0_eq_clm, ContinuousLinearMap.fderiv]
+  by_cases h : i = 0 <;> simp [h, EuclideanSpace.single]
+
+lemma d2μ_coord0 (i j : Fin 3) (x : Ed 3) : d2μ coord0 i j x = 0 := by
+  have : dμ coord0 j = fun _ => if j = 0 then 1 else 0 := funext (dμ_coord0 j)
+  simp [d2μ, this]
+
+/-- `e^{2x₀}δ` has non-positive sectional curvature: `curvForm ≤ 0` on orthogonal pairs. -/
+theorem curvForm_coord0_nonpos (x ξ : Ed 3) (Y : Fin 3 → ℝ) (hξY : ∑ i, ξ i * Y i = 0) :
+    curvForm coord0 x ξ Y ≤ 0 := by
+  simp only [curvForm, dotμ, nsq, d2μ_coord0, dμ_coord0, Fin.sum_univ_three] at hξY ⊢
+  simp only [Fin.isValue, ↓reduceIte, Fin.reduceEq, mul_zero, add_zero, mul_one,
+    one_pow, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow]
+  have hb : ξ 0 ^ 2 * Y 0 ^ 2 ≤ (ξ 1 ^ 2 + ξ 2 ^ 2) * (Y 1 ^ 2 + Y 2 ^ 2) := by
+    have : ξ 0 * Y 0 = -(ξ 1 * Y 1 + ξ 2 * Y 2) := by linarith
+    rw [show ξ 0 ^ 2 * Y 0 ^ 2 = (ξ 0 * Y 0) ^ 2 by ring, this]
+    nlinarith [sq_nonneg (ξ 1 * Y 2 - ξ 2 * Y 1)]
+  have he : 0 ≤ Real.exp (-coord0 x) ^ 2 := sq_nonneg _
+  nlinarith [mul_nonneg he (show 0 ≤ (ξ 1 ^ 2 + ξ 2 ^ 2) * (Y 1 ^ 2 + Y 2 ^ 2) - ξ 0 ^ 2 * Y 0 ^ 2
+    by linarith)]
 
 end PestovIdentity
 

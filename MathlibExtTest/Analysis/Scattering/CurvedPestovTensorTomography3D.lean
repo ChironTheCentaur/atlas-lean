@@ -137,3 +137,24 @@ example {u : Phase 3 → ℝ} (hu : ContDiff ℝ 2 u) (hc : HasCompactSupport u)
       (∑ i, vgrad (geoX (fun _ => 0) u) p i ^ 2 - ∑ i, covX (fun _ => 0) (vgrad u) p i ^ 2 +
         curvForm (fun _ => 0) p.1 p.2 (vgrad u p) - 2 * nsq p.2 * geoX (fun _ => 0) u p ^ 2) = 0 :=
   pestov_integrated contDiff_const hu hc
+
+/-- The `m = 0` theorem is not vacuous on a non-flat metric: it applies to `e^{2x₀}δ`. -/
+example {u : Phase 3 → ℝ} (hu : ContDiff ℝ 2 u) (hc : HasCompactSupport u)
+    (hf : ∀ q i, vgrad (geoX coord0 u) q i = 0) : ∀ q, geoX coord0 u q = 0 :=
+  geoX_eq_zero_of_pestov contDiff_coord0 curvForm_coord0_nonpos hu hc hf
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedPestovTensorTomography3D.geoX_eq_zero_of_pestov' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms geoX_eq_zero_of_pestov
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedPestovTensorTomography3D.curvForm_coord0_nonpos' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms curvForm_coord0_nonpos
