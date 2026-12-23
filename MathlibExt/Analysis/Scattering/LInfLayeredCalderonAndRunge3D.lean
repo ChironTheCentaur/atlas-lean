@@ -24,6 +24,7 @@ open MathlibExt.Analysis.Scattering.ExplicitCornerScattering3D (R2)
 open MathlibExt.Analysis.Scattering.FaddeevCGOInversionND
 open MathlibExt.Analysis.Scattering.BoxGreensAlessandriniDtN
 open MathlibExt.Analysis.Scattering.AnisotropicCalderon3D
+open MathlibExt.Analysis.Scattering.RoughCalderon3D (polyMollifier1D_eq_zero_of_gt)
 open MathlibExt.Analysis.Scattering.RealAnalyticAnisotropicCalderon3D
 open MathlibExt.Analysis.Scattering.RoughAnisotropicCalderon3D
 open MathlibExt.Analysis.Scattering.CalderonEndToEndDtN3D
@@ -453,7 +454,7 @@ theorem ae_val_zero_shell {L₁ L₂ : ℝ} (hL₁ : 0 < L₁) (hL₂ : 0 < L₂
   by_cases hlo : -L₂ / 2 < x k
   · exact hx k true (by simpa using hk hlo)
   · have hlt : x k < -L₂ / 2 := lt_of_le_of_ne (not_lt.mp hlo) (hxne k)
-    exact hx k false (by simp only [Bool.not_false, if_true]; linarith)
+    exact hx k false (by simp only [Bool.not_false, ite_true]; linarith)
 
 /-- For `U ∈ H¹(Q_L)`, vanishing of the value a.e. on an open set inside the open cube forces the
 weak gradient to vanish a.e. there. -/
@@ -816,5 +817,529 @@ theorem layer_peeling_dtn_reduction_3D_H1 {L₁ L₂ c c_min C_max : ℝ} (hL₁
     (runge_density_harm_inner_cube_3D_H1 hL₁ hL₂ h hc_min hc hE₁ hA₁ g hg)
 
 end Runge
+
+/-! ## Section 1: Boundary value determination for `L∞` coefficients -/
+
+section BoundaryValue
+
+/-- `A` has **essential limit** `M` at `p` relative to the cube `Q_L`: for every `ε > 0` the entries
+of `A` are within `ε` of those of `M` a.e. on `Q_L ∩ B(p, δ)` for some `δ > 0`. This holds when `A`
+equals `M` a.e. near `p`, and when `A` is Hölder or merely continuous at `p`; no regularity of `A`
+away from `p` is required. -/
+def HasEssBdryLimit (L : ℝ) (A : AnisoMatR 3) (p : R3) (M : Matrix (Fin 3) (Fin 3) ℝ) : Prop :=
+  ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧
+    ∀ᵐ x ∂(μBox3 L), ‖x - p‖ < δ → ∀ i j : Fin 3, |A x i j - M i j| ≤ ε
+
+theorem hasEssBdryLimit_of_ae_eq {L δ : ℝ} {A : AnisoMatR 3} {p : R3}
+    {M : Matrix (Fin 3) (Fin 3) ℝ} (hδ : 0 < δ)
+    (h : ∀ᵐ x ∂(μBox3 L), ‖x - p‖ < δ → A x = M) : HasEssBdryLimit L A p M := fun ε hε =>
+  ⟨δ, hδ, h.mono fun x hx hxp i j => by rw [hx hxp, sub_self, abs_zero]; exact hε.le⟩
+
+/-- A pointwise Hölder bound at `p` (a.e. near `p` only) gives an essential limit at `p`. -/
+theorem hasEssBdryLimit_of_holder {L δ α H : ℝ} {A : AnisoMatR 3} {p : R3}
+    {M : Matrix (Fin 3) (Fin 3) ℝ} (hδ : 0 < δ) (hα : 0 < α) (hH : 0 ≤ H)
+    (h : ∀ᵐ x ∂(μBox3 L), ‖x - p‖ < δ → ∀ i j : Fin 3, |A x i j - M i j| ≤ H * ‖x - p‖ ^ α) :
+    HasEssBdryLimit L A p M := fun ε hε => by
+  have hH1 : 0 < H + 1 := by linarith
+  refine ⟨min δ ((ε / (H + 1)) ^ (1 / α)), lt_min hδ (Real.rpow_pos_of_pos (by positivity) _),
+    h.mono fun x hx hxp i j => (hx (lt_of_lt_of_le hxp (min_le_left _ _)) i j).trans ?_⟩
+  have h1 : ‖x - p‖ ^ α ≤ ε / (H + 1) := by
+    calc ‖x - p‖ ^ α ≤ ((ε / (H + 1)) ^ (1 / α)) ^ α :=
+          Real.rpow_le_rpow (norm_nonneg _) (hxp.le.trans (min_le_right _ _)) hα.le
+      _ = ε / (H + 1) := by
+          rw [← Real.rpow_mul (by positivity), one_div_mul_cancel hα.ne', Real.rpow_one]
+  calc H * ‖x - p‖ ^ α ≤ (H + 1) * (ε / (H + 1)) :=
+        mul_le_mul (by linarith) h1 (Real.rpow_nonneg (norm_nonneg _) _) hH1.le
+    _ = ε := by field_simp
+
+/-- Pointwise bound for a small perturbation matrix. -/
+theorem abs_dotProduct_mulVec_le_of_small {η : ℝ} (hη : 0 ≤ η) {D : Matrix (Fin 3) (Fin 3) ℝ}
+    (hD : ∀ i j : Fin 3, |D i j| ≤ η) (a b : EuclideanSpace ℝ (Fin 3)) :
+    |dotProduct a.ofLp (D.mulVec b.ofLp)| ≤ 3 * η * (‖a‖ * ‖b‖) := by
+  have hcoord : ∀ v : EuclideanSpace ℝ (Fin 3), (∑ i : Fin 3, |v i|) ^ 2 ≤ 3 * ‖v‖ ^ 2 := fun v => by
+    rw [EuclideanSpace.norm_sq_eq]
+    simp only [Fin.sum_univ_three, Real.norm_eq_abs]
+    nlinarith [sq_nonneg (|v 0| - |v 1|), sq_nonneg (|v 1| - |v 2|), sq_nonneg (|v 0| - |v 2|)]
+  have hsn : ∀ v : EuclideanSpace ℝ (Fin 3), 0 ≤ ∑ i : Fin 3, |v i| := fun v =>
+    Finset.sum_nonneg fun i _ => abs_nonneg _
+  have h1 : |dotProduct a.ofLp (D.mulVec b.ofLp)| ≤
+      η * ((∑ i : Fin 3, |a i|) * ∑ j : Fin 3, |b j|) := by
+    simp only [dotProduct, Matrix.mulVec]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    rw [Finset.sum_mul, Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ => ?_
+    rw [abs_mul]
+    have h2 : |∑ j : Fin 3, D i j * b j| ≤ η * ∑ j : Fin 3, |b j| := by
+      refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+      rw [Finset.mul_sum]
+      refine Finset.sum_le_sum fun j _ => ?_
+      rw [abs_mul]
+      exact mul_le_mul_of_nonneg_right (hD i j) (abs_nonneg _)
+    calc |a i| * |∑ j : Fin 3, D i j * b j| ≤ |a i| * (η * ∑ j : Fin 3, |b j|) :=
+          mul_le_mul_of_nonneg_left h2 (abs_nonneg _)
+      _ = η * (|a i| * ∑ j : Fin 3, |b j|) := by ring
+  have h3 : (∑ i : Fin 3, |a i|) * ∑ j : Fin 3, |b j| ≤ 3 * (‖a‖ * ‖b‖) := by
+    refine abs_le_of_sq_le_sq' ?_ (by positivity) |>.2
+    calc ((∑ i : Fin 3, |a i|) * ∑ j : Fin 3, |b j|) ^ 2 =
+          (∑ i : Fin 3, |a i|) ^ 2 * (∑ j : Fin 3, |b j|) ^ 2 := mul_pow _ _ _
+      _ ≤ (3 * ‖a‖ ^ 2) * (3 * ‖b‖ ^ 2) :=
+          mul_le_mul (hcoord a) (hcoord b) (sq_nonneg _) (by positivity)
+      _ = (3 * (‖a‖ * ‖b‖)) ^ 2 := by ring
+  calc |dotProduct a.ofLp (D.mulVec b.ofLp)| ≤
+        η * ((∑ i : Fin 3, |a i|) * ∑ j : Fin 3, |b j|) := h1
+    _ ≤ η * (3 * (‖a‖ * ‖b‖)) := mul_le_mul_of_nonneg_left h3 hη
+    _ = 3 * η * (‖a‖ * ‖b‖) := by ring
+
+theorem h1GradLp_ae (L : ℝ) (u : H1Box3 L) :
+    ∀ᵐ x ∂(μBox3 L), h1GradLp L u x = gradProjCLM (u.1 x) :=
+  gradProjCLM.coeFn_compLp u.1
+
+/-- `L²` bound for the energy form of a perturbation that is entrywise small wherever the first
+gradient is nonzero. -/
+theorem abs_h1AnisoBilin_le_of_small {L η : ℝ} (hη : 0 ≤ η) {D : AnisoMatR 3} {W e : H1Box3 L}
+    (hD : ∀ᵐ x ∂(μBox3 L), (∀ i j : Fin 3, |D x i j| ≤ η) ∨
+      ∀ j : Fin 3, (W.1 x : EuclideanSpace ℝ (Fin 4)) j.succ = 0) :
+    |h1AnisoBilin L D W e| ≤
+      3 * η * (Real.sqrt (h1GradNormSq L W) * Real.sqrt (h1GradNormSq L e)) := by
+  have hf := (Lp.memLp (h1GradLp L W)).norm
+  have hg := (Lp.memLp (h1GradLp L e)).norm
+  have hint : Integrable (fun x => 3 * η * (‖h1GradLp L W x‖ * ‖h1GradLp L e x‖)) (μBox3 L) :=
+    (hf.integrable_mul hg).const_mul _
+  have hbound : ∀ᵐ x ∂(μBox3 L),
+      ‖dotProduct (fun i : Fin 3 => (W.1 x : EuclideanSpace ℝ (Fin 4)) i.succ)
+        ((D x).mulVec (fun j : Fin 3 => (e.1 x : EuclideanSpace ℝ (Fin 4)) j.succ))‖ ≤
+        3 * η * (‖h1GradLp L W x‖ * ‖h1GradLp L e x‖) := by
+    filter_upwards [hD, h1GradLp_ae L W, h1GradLp_ae L e] with x hx h1 h2
+    rw [Real.norm_eq_abs]
+    rcases hx with hx | hx
+    · rw [h1, h2]
+      exact abs_dotProduct_mulVec_le_of_small hη hx (gradProjCLM (W.1 x)) (gradProjCLM (e.1 x))
+    · rw [show (fun i : Fin 3 => (W.1 x : EuclideanSpace ℝ (Fin 4)) i.succ) = 0 from funext hx,
+        zero_dotProduct, abs_zero]
+      positivity
+  have hCS : ∫ x, ‖h1GradLp L W x‖ * ‖h1GradLp L e x‖ ∂(μBox3 L) ≤
+      ‖h1GradLp L W‖ * ‖h1GradLp L e‖ := by
+    have h1 : ∫ x, ‖h1GradLp L W x‖ * ‖h1GradLp L e x‖ ∂(μBox3 L) = ⟪hf.toLp _, hg.toLp _⟫ := by
+      rw [MeasureTheory.L2.inner_def]
+      refine integral_congr_ae ?_
+      filter_upwards [hf.coeFn_toLp, hg.coeFn_toLp] with x hx hy
+      rw [hx, hy, RCLike.inner_apply, conj_trivial, mul_comm]
+    rw [h1]
+    refine (real_inner_le_norm _ _).trans (le_of_eq ?_)
+    rw [Lp.norm_toLp, Lp.norm_toLp, eLpNorm_norm, eLpNorm_norm, Lp.norm_def, Lp.norm_def]
+    all_goals exact Lp.aestronglyMeasurable _
+  have hsq : ∀ u : H1Box3 L, Real.sqrt (h1GradNormSq L u) = ‖h1GradLp L u‖ := fun u =>
+    Real.sqrt_sq (norm_nonneg _)
+  rw [hsq, hsq, ← Real.norm_eq_abs]
+  refine (norm_integral_le_of_norm_le hint hbound).trans ?_
+  rw [integral_const_mul]
+  exact mul_le_mul_of_nonneg_left hCS (by positivity)
+
+/-- The localized boundary quasimodes vanish outside a small neighbourhood of `(x₀, -L/2)`. -/
+theorem roughWkbEnv_eq_zero_of_far {L r₀ s ρ : ℝ} (hr₀ : 0 < r₀) (hs : 0 < s) {x₀ : R2} {x : R3}
+    (hx : s < |x 0 - x₀ 0| ∨ s < |x 1 - x₀ 1| ∨ r₀ < x 2 + L / 2) :
+    roughWkbEnv L r₀ x₀ s ρ x = 0 := by
+  unfold roughWkbEnv roughTanBump roughNormCut
+  rcases hx with h | h | h
+  · rw [polyMollifier1D_eq_zero_of_gt (t := (x 0 - x₀ 0) / s)
+      (by rwa [abs_div, abs_of_pos hs, one_lt_div hs])]
+    ring
+  · rw [polyMollifier1D_eq_zero_of_gt (t := (x 1 - x₀ 1) / s)
+      (by rwa [abs_div, abs_of_pos hs, one_lt_div hs])]
+    ring
+  · rw [smoothstep7_eq_zero_of_ge_one (v := 2 * (x 2 + L / 2) / r₀ - 1) (by
+      rw [le_sub_iff_add_le, le_div_iff₀ hr₀]; linarith)]
+    ring
+
+theorem isOpen_quasimode_far (L r₀ s : ℝ) (x₀ : R2) :
+    IsOpen {x : R3 | s < |x 0 - x₀ 0| ∨ s < |x 1 - x₀ 1| ∨ r₀ < x 2 + L / 2} := by
+  have hc : ∀ k : Fin 3, Continuous fun x : R3 => x k := fun k =>
+    (EuclideanSpace.proj (𝕜 := ℝ) k).continuous
+  exact (isOpen_lt continuous_const ((hc 0).sub continuous_const).abs).union
+    ((isOpen_lt continuous_const ((hc 1).sub continuous_const).abs).union
+      (isOpen_lt continuous_const ((hc 2).add continuous_const)))
+
+/-- A `C¹` function vanishing on the far set has vanishing embedded gradient a.e. at distance at
+least `δ > 2 s + r₀` from `(x₀, -L/2)`. -/
+theorem embH1_grad_zero_of_far {L r₀ s δ : ℝ} (hL : 0 < L) {x₀ : R2} (hδ : 2 * s + r₀ < δ)
+    {w : R3 → ℝ} (hw : ContDiff ℝ 1 w)
+    (hw0 : ∀ x : R3, (s < |x 0 - x₀ 0| ∨ s < |x 1 - x₀ 1| ∨ r₀ < x 2 + L / 2) → w x = 0) :
+    ∀ᵐ x ∂(μBox3 L), ‖x - pt3 x₀ (-L / 2)‖ < δ ∨
+      ∀ j : Fin 3, ((embH1 L hL w hw).1 x : EuclideanSpace ℝ (Fin 4)) j.succ = 0 := by
+  filter_upwards [embH1_coeFn hL hw, ae_restrict_mem (measurableSet_boxSetND b3 L)] with x hx hxb
+  by_cases hfar : s < |x 0 - x₀ 0| ∨ s < |x 1 - x₀ 1| ∨ r₀ < x 2 + L / 2
+  · right
+    intro j
+    rw [hx, jet4_succ_apply]
+    have hev : w =ᶠ[𝓝 x] (0 : R3 → ℝ) :=
+      Filter.eventually_of_mem ((isOpen_quasimode_far L r₀ s x₀).mem_nhds hfar) hw0
+    unfold gradVec
+    rw [hev.fderiv_eq]; simp
+  · left
+    push Not at hfar
+    obtain ⟨h0, h1, h2⟩ := hfar
+    have hb2 := (mem_boxSetND_b3.1 hxb 2).1
+    have hs0 : 0 ≤ s := (abs_nonneg _).trans h0
+    have hr0 : 0 ≤ r₀ := by linarith
+    refine lt_of_le_of_lt ?_ hδ
+    refine abs_le_of_sq_le_sq' ?_ (by positivity) |>.2
+    rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_three]
+    simp only [PiLp.sub_apply, pt3_apply_0, pt3_apply_1, pt3_apply_2, Real.norm_eq_abs, sq_abs]
+    have e0 : (x 0 - x₀ 0) ^ 2 ≤ s ^ 2 := by rw [← sq_abs]; gcongr
+    have e1 : (x 1 - x₀ 1) ^ 2 ≤ s ^ 2 := by rw [← sq_abs]; gcongr
+    have e2 : (x 2 - -L / 2) ^ 2 ≤ r₀ ^ 2 := by
+      have : 0 ≤ x 2 - -L / 2 := by linarith
+      have h' : x 2 - -L / 2 ≤ r₀ := by linarith
+      gcongr
+    nlinarith [mul_nonneg hs0 hr0, mul_nonneg hs0 hs0]
+
+/-- Explicit error function in the boundary energy asymptotic. -/
+noncomputable def bdryErr (c_min K C P ε s : ℝ) : ℝ :=
+  C * s ^ 2 + 3 * ε * ((K + C * s ^ 2) / c_min) +
+    (2 / c_min) * (3 * ε * Real.sqrt ((K + C * s ^ 2) / c_min) + P * s) ^ 2
+
+/-- **Boundary energy asymptotic for measurable coefficients.** Only closeness of `A` to the
+constant matrix `M` a.e. in a small ball around the boundary point is used. -/
+theorem linf_bdry_energy_asymp_3D_H1 {L r₀ s δ ε c_min C_max : ℝ}
+    (hL : 0 < L) (hr₀ : 0 < r₀) (hr₀L : r₀ < L) (hs : 0 < s) (hs1 : s ≤ 1) (hc_min : 0 < c_min)
+    (hε : 0 ≤ ε) (hδ : 2 * s + r₀ < δ)
+    {A : AnisoMatR 3} (hE : IsMeasurableAnisoElliptic L c_min C_max A)
+    {M : Matrix (Fin 3) (Fin 3) ℝ} (hM : IsAnisoElliptic c_min C_max (fun _ : R3 => M))
+    {x₀ ξ : R2} (hx0 : |x₀ 0| + s < L / 2) (hx1 : |x₀ 1| + s < L / 2)
+    (hclose : ∀ᵐ x ∂(μBox3 L), ‖x - pt3 x₀ (-L / 2)‖ < δ → ∀ i j : Fin 3, |A x i j - M i j| ≤ ε)
+    (hM02 : M 0 2 = 0) (hM12 : M 1 2 = 0) {ρ : ℝ} (hρ : 0 < ρ)
+    (heik : M 2 2 * ρ ^ 2 = M 0 0 * ξ 0 ^ 2 + 2 * M 0 1 * ξ 0 * ξ 1 + M 1 1 * ξ 1 ^ 2) :
+    let Q₀ := M 0 0 * ξ 0 ^ 2 + 2 * M 0 1 * ξ 0 * ξ 1 + M 1 1 * ξ 1 ^ 2
+    let gc := embH1 L hL (roughWkbCosBdry L r₀ x₀ ξ s)
+      ((contDiff_roughWkbCosBdry L r₀ x₀ ξ s).of_le (by norm_num))
+    let gs := embH1 L hL (roughWkbSinBdry L r₀ x₀ ξ s)
+      ((contDiff_roughWkbSinBdry L r₀ x₀ ξ s).of_le (by norm_num))
+    |weakAnisoDtNPairingMeas hL hc_min hE gc gc + weakAnisoDtNPairingMeas hL hc_min hE gs gs -
+      roughTanMass * Real.sqrt (M 2 2 * Q₀)| ≤
+      bdryErr c_min (roughTanMass * Real.sqrt (M 2 2 * Q₀)) (roughConstErrC r₀ C_max ρ)
+        (roughPdeHinvC L r₀ C_max ρ ‖ξ‖) ε s := by
+  intro Q₀ gc gs
+  have hsym := (hM 0).1
+  have hell := (hM 0).2
+  have hEM : IsMeasurableAnisoElliptic L c_min C_max (fun _ => M) :=
+    isMeasurableAnisoElliptic_const hsym hell
+  have hC_nn : 0 ≤ C_max := hc_min.le.trans (c_min_le_C_max_of_measurable hL hE)
+  let wc := roughWkbCos L r₀ x₀ ξ s ρ
+  let ws := roughWkbSin L r₀ x₀ ξ s ρ
+  have hwc1 : ContDiff ℝ 1 wc := (contDiff_roughWkbCos L r₀ x₀ ξ s ρ).of_le (by norm_num)
+  have hws1 : ContDiff ℝ 1 ws := (contDiff_roughWkbSin L r₀ x₀ ξ s ρ).of_le (by norm_num)
+  let Wc : H1Box3 L := embH1 L hL wc hwc1
+  let Ws : H1Box3 L := embH1 L hL ws hws1
+  obtain ⟨htr_wc, htr_ws⟩ := roughWkb_bdry_trace_indep hL hr₀ hr₀L hs hx0 hx1 (ξ := ξ) (ρ := ρ)
+  have htr_c : Wc - gc ∈ H10Box3 L hL :=
+    embH1_sub_mem_H10Box3_of_sameBdryTrace hL (contDiff_roughWkbCos L r₀ x₀ ξ s ρ)
+      (contDiff_roughWkbCosBdry L r₀ x₀ ξ s) htr_wc
+  have htr_s : Ws - gs ∈ H10Box3 L hL :=
+    embH1_sub_mem_H10Box3_of_sameBdryTrace hL (contDiff_roughWkbSin L r₀ x₀ ξ s ρ)
+      (contDiff_roughWkbSinBdry L r₀ x₀ ξ s) htr_ws
+  let uc : H1Box3 L := weakAnisoDirichletLiftMeas hL hc_min hE gc
+  let us : H1Box3 L := weakAnisoDirichletLiftMeas hL hc_min hE gs
+  obtain ⟨hgap_c, hwe_c⟩ := weak_aniso_dirichlet_energy_gap_H1_meas hL hc_min hE htr_c
+  obtain ⟨hgap_s, hwe_s⟩ := weak_aniso_dirichlet_energy_gap_H1_meas hL hc_min hE htr_s
+  have hec_mem : Wc - uc ∈ H10Box3 L hL := by
+    have : Wc - uc = (Wc - gc) - (uc - gc) := by abel
+    rw [this]
+    exact (H10Box3 L hL).sub_mem htr_c (weakAnisoDirichletLiftMeas_sub_mem hL hc_min hE gc)
+  have hes_mem : Ws - us ∈ H10Box3 L hL := by
+    have : Ws - us = (Ws - gs) - (us - gs) := by abel
+    rw [this]
+    exact (H10Box3 L hL).sub_mem htr_s (weakAnisoDirichletLiftMeas_sub_mem hL hc_min hE gs)
+  set K : ℝ := roughTanMass * Real.sqrt (M 2 2 * Q₀)
+  set C : ℝ := roughConstErrC r₀ C_max ρ
+  set P : ℝ := roughPdeHinvC L r₀ C_max ρ ‖ξ‖
+  have hP : 0 ≤ P := roughPdeHinvC_nonneg hL hr₀ hC_nn hρ (norm_nonneg ξ)
+  have hconst : |h1AnisoBilin L (fun _ => M) Wc Wc + h1AnisoBilin L (fun _ => M) Ws Ws - K| ≤
+      C * s ^ 2 := by
+    rw [h1AnisoBilin_embH1 hL, h1AnisoBilin_embH1 hL]
+    exact roughWkbPair_const_energy_asymp hL hr₀ hr₀L hs hs1 hc_min hsym hell hM02 hM12 hx0 hx1
+      hρ heik
+  set N : ℝ := (K + C * s ^ 2) / c_min
+  have hN : h1GradNormSq L Wc + h1GradNormSq L Ws ≤ N := by
+    have h1 := h1AnisoBilin_ge_elliptic_meas hL hc_min hEM Wc
+    have h2 := h1AnisoBilin_ge_elliptic_meas hL hc_min hEM Ws
+    have h3 := (abs_le.mp hconst).2
+    rw [le_div_iff₀ hc_min]
+    linarith
+  have hnc : 0 ≤ h1GradNormSq L Wc := sq_nonneg _
+  have hns : 0 ≤ h1GradNormSq L Ws := sq_nonneg _
+  have hsmall : ∀ {w : R3 → ℝ} (hw : ContDiff ℝ 1 w),
+      (∀ x : R3, (s < |x 0 - x₀ 0| ∨ s < |x 1 - x₀ 1| ∨ r₀ < x 2 + L / 2) → w x = 0) →
+      ∀ e : H1Box3 L, |h1AnisoBilin L A (embH1 L hL w hw) e -
+        h1AnisoBilin L (fun _ => M) (embH1 L hL w hw) e| ≤
+        3 * ε * (Real.sqrt (h1GradNormSq L (embH1 L hL w hw)) *
+          Real.sqrt (h1GradNormSq L e)) := fun {w} hw hw0 e => by
+    rw [← h1AnisoBilin_sub_mat_meas hL hc_min hE hEM]
+    refine abs_h1AnisoBilin_le_of_small hε ?_
+    filter_upwards [hclose, embH1_grad_zero_of_far hL hδ hw hw0] with x h1 h2
+    exact h2.imp (fun h i j => h1 h i j) id
+  have hfar_c : ∀ x : R3, (s < |x 0 - x₀ 0| ∨ s < |x 1 - x₀ 1| ∨ r₀ < x 2 + L / 2) → wc x = 0 :=
+    fun x hx => by
+      change roughWkbEnv L r₀ x₀ s ρ x * _ = 0
+      rw [roughWkbEnv_eq_zero_of_far hr₀ hs hx, zero_mul]
+  have hfar_s : ∀ x : R3, (s < |x 0 - x₀ 0| ∨ s < |x 1 - x₀ 1| ∨ r₀ < x 2 + L / 2) → ws x = 0 :=
+    fun x hx => by
+      change roughWkbEnv L r₀ x₀ s ρ x * _ = 0
+      rw [roughWkbEnv_eq_zero_of_far hr₀ hs hx, zero_mul]
+  -- Energy of the lift defect.
+  have hgap_bound : ∀ (W e : H1Box3 L), h1GradNormSq L W ≤ N →
+      h1AnisoBilin L A e e = h1AnisoBilin L A W e →
+      |h1AnisoBilin L A W e - h1AnisoBilin L (fun _ => M) W e| ≤
+        3 * ε * (Real.sqrt (h1GradNormSq L W) * Real.sqrt (h1GradNormSq L e)) →
+      |h1AnisoBilin L (fun _ => M) W e| ≤ P * s * Real.sqrt (h1GradNormSq L e) →
+      0 ≤ h1AnisoBilin L A e e ∧
+        h1AnisoBilin L A e e ≤ (1 / c_min) * (3 * ε * Real.sqrt N + P * s) ^ 2 := by
+    intro W e hWN heq_we h1 h2
+    set G := Real.sqrt (h1GradNormSq L e)
+    have hG0 : 0 ≤ G := Real.sqrt_nonneg _
+    have hcoer : c_min * G ^ 2 ≤ h1AnisoBilin L A e e := by
+      rw [show G ^ 2 = h1GradNormSq L e from Real.sq_sqrt (sq_nonneg _)]
+      exact h1AnisoBilin_ge_elliptic_meas hL hc_min hE e
+    have hnn : 0 ≤ h1AnisoBilin L A e e := le_trans (by positivity) hcoer
+    set B := 3 * ε * Real.sqrt N + P * s
+    have hB : 0 ≤ B := by positivity
+    have hWs : Real.sqrt (h1GradNormSq L W) ≤ Real.sqrt N := Real.sqrt_le_sqrt hWN
+    have hle : h1AnisoBilin L A e e ≤ B * G := by
+      have h3 := (abs_le.mp h1).2
+      have h4 := (abs_le.mp h2).2
+      have h5 : 3 * ε * (Real.sqrt (h1GradNormSq L W) * G) ≤ 3 * ε * (Real.sqrt N * G) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hWs hG0) (by positivity)
+      rw [heq_we]
+      calc h1AnisoBilin L A W e ≤ 3 * ε * (Real.sqrt N * G) + P * s * G := by linarith
+        _ = B * G := by ring
+    have hG_le : G ≤ B / c_min := by
+      rw [le_div_iff₀ hc_min]
+      rcases hG0.eq_or_lt with h0 | hpos
+      · rw [← h0, zero_mul]; exact hB
+      · nlinarith
+    refine ⟨hnn, hle.trans ?_⟩
+    calc B * G ≤ B * (B / c_min) := mul_le_mul_of_nonneg_left hG_le hB
+      _ = (1 / c_min) * B ^ 2 := by ring
+  have hbp_c := (roughWkb_const_pde_Hinv_bound_H10 (ξ := ξ) (wc := Wc) (ws := Ws)
+    hL hr₀ hs hs1 hc_min hρ hsym hell hM02 hM12 hx0 hx1 heik rfl rfl hec_mem).1
+  have hbp_s := (roughWkb_const_pde_Hinv_bound_H10 (ξ := ξ) (wc := Wc) (ws := Ws)
+    hL hr₀ hs hs1 hc_min hρ hsym hell hM02 hM12 hx0 hx1 heik rfl rfl hes_mem).2
+  obtain ⟨hgc_nn, hgc_le⟩ := hgap_bound Wc (Wc - uc) (by linarith) hwe_c
+    (hsmall hwc1 hfar_c _) hbp_c
+  obtain ⟨hgs_nn, hgs_le⟩ := hgap_bound Ws (Ws - us) (by linarith) hwe_s
+    (hsmall hws1 hfar_s _) hbp_s
+  have hdc := hsmall hwc1 hfar_c Wc
+  have hds := hsmall hws1 hfar_s Ws
+  rw [Real.mul_self_sqrt hnc] at hdc
+  rw [Real.mul_self_sqrt hns] at hds
+  have h3N : 3 * ε * h1GradNormSq L Wc + 3 * ε * h1GradNormSq L Ws ≤ 3 * ε * N := by
+    rw [← mul_add]; exact mul_le_mul_of_nonneg_left hN (by positivity)
+  have hdc' := abs_le.mp hdc
+  have hds' := abs_le.mp hds
+  have hco' := abs_le.mp hconst
+  have hsq2 : (2 / c_min) * (3 * ε * Real.sqrt N + P * s) ^ 2 =
+      (1 / c_min) * (3 * ε * Real.sqrt N + P * s) ^ 2 +
+        (1 / c_min) * (3 * ε * Real.sqrt N + P * s) ^ 2 := by ring
+  change _ ≤ C * s ^ 2 + 3 * ε * N + (2 / c_min) * (3 * ε * Real.sqrt N + P * s) ^ 2
+  rw [hsq2, abs_le]
+  have hsq_nn : 0 ≤ (1 / c_min) * (3 * ε * Real.sqrt N + P * s) ^ 2 := by positivity
+  constructor
+  · linarith [hdc'.1, hdc'.2, hds'.1, hds'.2, hco'.1, hco'.2]
+  · linarith [hdc'.1, hdc'.2, hds'.1, hds'.2, hco'.1, hco'.2]
+
+/-- **Boundary symbol determination for `L∞` coefficients.** If two measurable elliptic fields have
+equal Dirichlet-to-Neumann forms and essential limits `M₁, M₂` at `(x₀, -L/2)` in boundary normal
+form (`M 0 2 = M 1 2 = 0`), then the boundary symbols `M_{22} ⟨M' ξ, ξ⟩` agree. -/
+theorem linf_bdry_symbol_determination_3D_H1 {L c_min C_max : ℝ} (hL : 0 < L)
+    (hc_min : 0 < c_min) {A₁ A₂ : AnisoMatR 3}
+    (hE₁ : IsMeasurableAnisoElliptic L c_min C_max A₁)
+    (hE₂ : IsMeasurableAnisoElliptic L c_min C_max A₂)
+    {M₁ M₂ : Matrix (Fin 3) (Fin 3) ℝ}
+    (hM₁ : IsAnisoElliptic c_min C_max (fun _ : R3 => M₁))
+    (hM₂ : IsAnisoElliptic c_min C_max (fun _ : R3 => M₂))
+    {x₀ : R2} (hx0 : |x₀ 0| < L / 2) (hx1 : |x₀ 1| < L / 2)
+    (hlim₁ : HasEssBdryLimit L A₁ (pt3 x₀ (-L / 2)) M₁)
+    (hlim₂ : HasEssBdryLimit L A₂ (pt3 x₀ (-L / 2)) M₂)
+    (hn₁ : M₁ 0 2 = 0 ∧ M₁ 1 2 = 0) (hn₂ : M₂ 0 2 = 0 ∧ M₂ 1 2 = 0)
+    (hdtn : HasEqualWeakH1MeasurableAnisoDtN hL hc_min hE₁ hE₂) {ξ : R2} (hξ : ξ ≠ 0) :
+    M₁ 2 2 * (M₁ 0 0 * ξ 0 ^ 2 + 2 * M₁ 0 1 * ξ 0 * ξ 1 + M₁ 1 1 * ξ 1 ^ 2) =
+      M₂ 2 2 * (M₂ 0 0 * ξ 0 ^ 2 + 2 * M₂ 0 1 * ξ 0 * ξ 1 + M₂ 1 1 * ξ 1 ^ 2) := by
+  have h22_pos : ∀ {M : Matrix (Fin 3) (Fin 3) ℝ},
+      IsAnisoElliptic c_min C_max (fun _ : R3 => M) → 0 < M 2 2 := fun hM => by
+    have h := ((hM 0).2 ![0, 0, 1]).1
+    simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three] at h; linarith
+  have hQ_pos : ∀ {M : Matrix (Fin 3) (Fin 3) ℝ},
+      IsAnisoElliptic c_min C_max (fun _ : R3 => M) →
+      0 < M 0 0 * ξ 0 ^ 2 + 2 * M 0 1 * ξ 0 * ξ 1 + M 1 1 * ξ 1 ^ 2 := fun {M} hM => by
+    have hsym10 : M 1 0 = M 0 1 := by
+      have := congrFun (congrFun (hM 0).1 0) 1; simpa [Matrix.transpose_apply] using this
+    have h := ((hM 0).2 ![ξ 0, ξ 1, 0]).1
+    have hdot : dotProduct ![ξ 0, ξ 1, 0] (M.mulVec ![ξ 0, ξ 1, 0]) =
+        M 0 0 * ξ 0 ^ 2 + 2 * M 0 1 * ξ 0 * ξ 1 + M 1 1 * ξ 1 ^ 2 := by
+      simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, hsym10]; ring
+    have hsum : 0 < ∑ i : Fin 3, (![ξ 0, ξ 1, 0] : Fin 3 → ℝ) i ^ 2 := by
+      have heq : ∑ i : Fin 3, (![ξ 0, ξ 1, 0] : Fin 3 → ℝ) i ^ 2 = ξ 0 ^ 2 + ξ 1 ^ 2 := by
+        simp [Fin.sum_univ_three]
+      rw [heq]
+      by_contra hle; push Not at hle
+      have h0 : ξ 0 = 0 := by nlinarith [sq_nonneg (ξ 0), sq_nonneg (ξ 1)]
+      have h1 : ξ 1 = 0 := by nlinarith [sq_nonneg (ξ 0), sq_nonneg (ξ 1)]
+      exact hξ (by ext j; fin_cases j; exacts [h0, h1])
+    dsimp only at h
+    rw [hdot] at h; nlinarith
+  set Q₁ := M₁ 0 0 * ξ 0 ^ 2 + 2 * M₁ 0 1 * ξ 0 * ξ 1 + M₁ 1 1 * ξ 1 ^ 2
+  set Q₂ := M₂ 0 0 * ξ 0 ^ 2 + 2 * M₂ 0 1 * ξ 0 * ξ 1 + M₂ 1 1 * ξ 1 ^ 2
+  have hQ₁ : 0 < Q₁ := hQ_pos hM₁
+  have hQ₂ : 0 < Q₂ := hQ_pos hM₂
+  have h1_22 : 0 < M₁ 2 2 := h22_pos hM₁
+  have h2_22 : 0 < M₂ 2 2 := h22_pos hM₂
+  set ρ₁ := Real.sqrt (Q₁ / M₁ 2 2)
+  set ρ₂ := Real.sqrt (Q₂ / M₂ 2 2)
+  have hρ₁ : 0 < ρ₁ := Real.sqrt_pos.mpr (div_pos hQ₁ h1_22)
+  have hρ₂ : 0 < ρ₂ := Real.sqrt_pos.mpr (div_pos hQ₂ h2_22)
+  have heik₁ : M₁ 2 2 * ρ₁ ^ 2 = Q₁ := by
+    rw [Real.sq_sqrt (div_nonneg hQ₁.le h1_22.le)]; field_simp
+  have heik₂ : M₂ 2 2 * ρ₂ ^ 2 = Q₂ := by
+    rw [Real.sq_sqrt (div_nonneg hQ₂.le h2_22.le)]; field_simp
+  set K₁ := roughTanMass * Real.sqrt (M₁ 2 2 * Q₁)
+  set K₂ := roughTanMass * Real.sqrt (M₂ 2 2 * Q₂)
+  -- For fixed `ε`, let `s → 0`.
+  have hε_bound : ∀ ε : ℝ, 0 < ε → |K₁ - K₂| ≤
+      bdryErr c_min K₁ 0 0 ε 0 + bdryErr c_min K₂ 0 0 ε 0 := fun ε hε => by
+    obtain ⟨δ₁, hδ₁, hcl₁⟩ := hlim₁ ε hε
+    obtain ⟨δ₂, hδ₂, hcl₂⟩ := hlim₂ ε hε
+    set δ := min δ₁ δ₂
+    have hδ : 0 < δ := lt_min hδ₁ hδ₂
+    set r₀ := min (L / 2) (δ / 2)
+    have hr₀ : 0 < r₀ := lt_min (by linarith) (by linarith)
+    have hr₀L : r₀ < L := lt_of_le_of_lt (min_le_left _ _) (by linarith)
+    have hr₀δ : r₀ ≤ δ / 2 := min_le_right _ _
+    set C₁ := roughConstErrC r₀ C_max ρ₁
+    set C₂ := roughConstErrC r₀ C_max ρ₂
+    set P₁ := roughPdeHinvC L r₀ C_max ρ₁ ‖ξ‖
+    set P₂ := roughPdeHinvC L r₀ C_max ρ₂ ‖ξ‖
+    set F : ℝ → ℝ := fun s => bdryErr c_min K₁ C₁ P₁ ε s + bdryErr c_min K₂ C₂ P₂ ε s
+    have hFc : Continuous F := by
+      dsimp only [F]; unfold bdryErr; fun_prop
+    have hF0 : F 0 = bdryErr c_min K₁ 0 0 ε 0 + bdryErr c_min K₂ 0 0 ε 0 := by
+      dsimp only [F]; unfold bdryErr; simp
+    rw [← hF0]
+    have htend : Tendsto F (𝓝[>] 0) (𝓝 (F 0)) := hFc.continuousAt.mono_left nhdsWithin_le_nhds
+    refine ge_of_tendsto htend ?_
+    have hsmall : ∀ t : ℝ, 0 < t → ∀ᶠ s in 𝓝[>] (0 : ℝ), s < t := fun t ht =>
+      nhdsWithin_le_nhds (Iio_mem_nhds ht)
+    filter_upwards [self_mem_nhdsWithin, hsmall 1 one_pos, hsmall _ (sub_pos.mpr hx0),
+      hsmall _ (sub_pos.mpr hx1), hsmall (δ / 4) (by linarith)] with s hs0 hs1 hsx0 hsx1 hsδ
+    have hs : 0 < s := hs0
+    have h1 := linf_bdry_energy_asymp_3D_H1 hL hr₀ hr₀L hs hs1.le hc_min hε.le
+      (δ := δ₁) (by linarith [min_le_left δ₁ δ₂]) hE₁ hM₁ (ξ := ξ) (by linarith) (by linarith)
+      hcl₁ hn₁.1 hn₁.2 hρ₁ heik₁
+    have h2 := linf_bdry_energy_asymp_3D_H1 hL hr₀ hr₀L hs hs1.le hc_min hε.le
+      (δ := δ₂) (by linarith [min_le_right δ₁ δ₂]) hE₂ hM₂ (ξ := ξ) (by linarith) (by linarith)
+      hcl₂ hn₂.1 hn₂.2 hρ₂ heik₂
+    have hc := hdtn _ _ (contDiff_roughWkbCosBdry L r₀ x₀ ξ s) (contDiff_roughWkbCosBdry L r₀ x₀ ξ s)
+    have hs' := hdtn _ _ (contDiff_roughWkbSinBdry L r₀ x₀ ξ s)
+      (contDiff_roughWkbSinBdry L r₀ x₀ ξ s)
+    dsimp only at h1 h2
+    rw [hc, hs'] at h1
+    have h1' := abs_le.mp h1
+    have h2' := abs_le.mp h2
+    change |K₁ - K₂| ≤ bdryErr c_min K₁ C₁ P₁ ε s + bdryErr c_min K₂ C₂ P₂ ε s
+    rw [abs_le]
+    constructor <;> linarith [h1'.1, h1'.2, h2'.1, h2'.2]
+  -- Now let `ε → 0`.
+  have hK : |K₁ - K₂| ≤ 0 := by
+    set F : ℝ → ℝ := fun ε => bdryErr c_min K₁ 0 0 ε 0 + bdryErr c_min K₂ 0 0 ε 0
+    have hFc : Continuous F := by
+      dsimp only [F]; unfold bdryErr; fun_prop
+    have hF0 : F 0 = 0 := by dsimp only [F]; unfold bdryErr; simp
+    rw [← hF0]
+    exact ge_of_tendsto (hFc.continuousAt.mono_left nhdsWithin_le_nhds : Tendsto F (𝓝[>] 0) _)
+      (by filter_upwards [self_mem_nhdsWithin] with ε hε using hε_bound ε hε)
+  have hKeq : K₁ = K₂ := sub_eq_zero.mp (abs_nonpos_iff.mp hK)
+  have hsqrt := mul_left_cancel₀ roughTanMass_pos.ne' hKeq
+  have hsq : Real.sqrt (M₁ 2 2 * Q₁) ^ 2 = Real.sqrt (M₂ 2 2 * Q₂) ^ 2 := by rw [hsqrt]
+  rwa [Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)] at hsq
+
+/-- **Isotropic boundary value determination for `L∞` conductivities.** If two bounded measurable
+conductivities have equal Dirichlet-to-Neumann forms and essential limits `a₁, a₂` at the boundary
+point `(x₀, -L/2)` (for instance, are a.e. equal to `a₁, a₂` near it), then `a₁ = a₂`. -/
+theorem linf_local_bdry_value_determination_3D_H1 {L c_min C_max a₁ a₂ : ℝ} (hL : 0 < L)
+    (hc_min : 0 < c_min) {A₁ A₂ : AnisoMatR 3}
+    (hE₁ : IsMeasurableAnisoElliptic L c_min C_max A₁)
+    (hE₂ : IsMeasurableAnisoElliptic L c_min C_max A₂)
+    (ha₁ : c_min ≤ a₁ ∧ a₁ ≤ C_max) (ha₂ : c_min ≤ a₂ ∧ a₂ ≤ C_max)
+    {x₀ : R2} (hx0 : |x₀ 0| < L / 2) (hx1 : |x₀ 1| < L / 2)
+    (hlim₁ : HasEssBdryLimit L A₁ (pt3 x₀ (-L / 2)) (a₁ • (1 : Matrix (Fin 3) (Fin 3) ℝ)))
+    (hlim₂ : HasEssBdryLimit L A₂ (pt3 x₀ (-L / 2)) (a₂ • (1 : Matrix (Fin 3) (Fin 3) ℝ)))
+    (hdtn : HasEqualWeakH1MeasurableAnisoDtN hL hc_min hE₁ hE₂) : a₁ = a₂ := by
+  have hM : ∀ a : ℝ, c_min ≤ a ∧ a ≤ C_max →
+      IsAnisoElliptic c_min C_max (fun _ : R3 => a • (1 : Matrix (Fin 3) (Fin 3) ℝ)) := fun a ha =>
+    isAnisoElliptic_isoMat3 (γ := fun _ => a) fun _ => ha
+  have h := linf_bdry_symbol_determination_3D_H1 hL hc_min hE₁ hE₂ (hM a₁ ha₁) (hM a₂ ha₂) hx0 hx1
+    hlim₁ hlim₂ (by simp) (by simp) hdtn (ξ := WithLp.toLp 2 ![1, 0])
+    (fun h => by have := congrArg (fun v : R2 => v 0) h; norm_num at this)
+  have hsq : a₁ * a₁ = a₂ * a₂ := by simpa using h
+  nlinarith [ha₁.1, ha₂.1]
+
+/-- **Anisotropic boundary value determination in boundary normal gauge.** If moreover the
+essential limits are normalised by `M 0 2 = M 1 2 = 0` and unit tangential determinant, the full
+matrices agree. -/
+theorem linf_local_bdry_matrix_determination_3D_H1 {L c_min C_max : ℝ} (hL : 0 < L)
+    (hc_min : 0 < c_min) {A₁ A₂ : AnisoMatR 3}
+    (hE₁ : IsMeasurableAnisoElliptic L c_min C_max A₁)
+    (hE₂ : IsMeasurableAnisoElliptic L c_min C_max A₂)
+    {M₁ M₂ : Matrix (Fin 3) (Fin 3) ℝ}
+    (hM₁ : IsAnisoElliptic c_min C_max (fun _ : R3 => M₁))
+    (hM₂ : IsAnisoElliptic c_min C_max (fun _ : R3 => M₂))
+    {x₀ : R2} (hx0 : |x₀ 0| < L / 2) (hx1 : |x₀ 1| < L / 2)
+    (hlim₁ : HasEssBdryLimit L A₁ (pt3 x₀ (-L / 2)) M₁)
+    (hlim₂ : HasEssBdryLimit L A₂ (pt3 x₀ (-L / 2)) M₂)
+    (hn₁ : M₁ 0 2 = 0 ∧ M₁ 1 2 = 0 ∧ M₁ 0 0 * M₁ 1 1 - M₁ 0 1 ^ 2 = 1)
+    (hn₂ : M₂ 0 2 = 0 ∧ M₂ 1 2 = 0 ∧ M₂ 0 0 * M₂ 1 1 - M₂ 0 1 ^ 2 = 1)
+    (hdtn : HasEqualWeakH1MeasurableAnisoDtN hL hc_min hE₁ hE₂) : M₁ = M₂ := by
+  have hQ := fun {ξ : R2} (hξ : ξ ≠ 0) => linf_bdry_symbol_determination_3D_H1 hL hc_min hE₁ hE₂
+    hM₁ hM₂ hx0 hx1 hlim₁ hlim₂ ⟨hn₁.1, hn₁.2.1⟩ ⟨hn₂.1, hn₂.2.1⟩ hdtn hξ
+  have h22_pos : ∀ {M : Matrix (Fin 3) (Fin 3) ℝ},
+      IsAnisoElliptic c_min C_max (fun _ : R3 => M) → 0 < M 2 2 := fun hM => by
+    have h := ((hM 0).2 ![0, 0, 1]).1
+    simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three] at h; linarith
+  have h1_22 := h22_pos hM₁
+  have h2_22 := h22_pos hM₂
+  have h00 : M₁ 2 2 * M₁ 0 0 = M₂ 2 2 * M₂ 0 0 := by
+    simpa using hQ (ξ := WithLp.toLp 2 ![1, 0]) (fun h => by
+      have := congrArg (fun v : R2 => v 0) h; norm_num at this)
+  have h11 : M₁ 2 2 * M₁ 1 1 = M₂ 2 2 * M₂ 1 1 := by
+    simpa using hQ (ξ := WithLp.toLp 2 ![0, 1]) (fun h => by
+      have := congrArg (fun v : R2 => v 1) h; norm_num at this)
+  have h01 : M₁ 2 2 * M₁ 0 1 = M₂ 2 2 * M₂ 0 1 := by
+    have h := hQ (ξ := WithLp.toLp 2 ![1, 1]) (fun h => by
+      have := congrArg (fun v : R2 => v 0) h; norm_num at this)
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, one_pow, mul_one] at h
+    linarith
+  have h22_sq : M₁ 2 2 ^ 2 = M₂ 2 2 ^ 2 := by
+    calc M₁ 2 2 ^ 2 = M₁ 2 2 ^ 2 * (M₁ 0 0 * M₁ 1 1 - M₁ 0 1 ^ 2) := by rw [hn₁.2.2, mul_one]
+      _ = (M₁ 2 2 * M₁ 0 0) * (M₁ 2 2 * M₁ 1 1) - (M₁ 2 2 * M₁ 0 1) ^ 2 := by ring
+      _ = (M₂ 2 2 * M₂ 0 0) * (M₂ 2 2 * M₂ 1 1) - (M₂ 2 2 * M₂ 0 1) ^ 2 := by rw [h00, h11, h01]
+      _ = M₂ 2 2 ^ 2 * (M₂ 0 0 * M₂ 1 1 - M₂ 0 1 ^ 2) := by ring
+      _ = M₂ 2 2 ^ 2 := by rw [hn₂.2.2, mul_one]
+  have h22 : M₁ 2 2 = M₂ 2 2 := by nlinarith
+  have he00 : M₁ 0 0 = M₂ 0 0 := mul_left_cancel₀ h1_22.ne' (h22 ▸ h00)
+  have he11 : M₁ 1 1 = M₂ 1 1 := mul_left_cancel₀ h1_22.ne' (h22 ▸ h11)
+  have he01 : M₁ 0 1 = M₂ 0 1 := mul_left_cancel₀ h1_22.ne' (h22 ▸ h01)
+  have hs₁ : ∀ i j, M₁ j i = M₁ i j := fun i j => congrFun (congrFun (hM₁ 0).1 i) j
+  have hs₂ : ∀ i j, M₂ j i = M₂ i j := fun i j => congrFun (congrFun (hM₂ 0).1 i) j
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk]
+  · exact he00
+  · exact he01
+  · rw [hn₁.1, hn₂.1]
+  · rw [hs₁ 0 1, hs₂ 0 1]; exact he01
+  · exact he11
+  · rw [hn₁.2.1, hn₂.2.1]
+  · rw [hs₁ 0 2, hs₂ 0 2, hn₁.1, hn₂.1]
+  · rw [hs₁ 1 2, hs₂ 1 2, hn₁.2.1, hn₂.2.1]
+  · exact h22
+
+end BoundaryValue
 
 end MathlibExt.Analysis.Scattering.LInfLayeredCalderonAndRunge3D
