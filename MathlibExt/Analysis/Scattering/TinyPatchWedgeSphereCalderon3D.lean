@@ -23,7 +23,9 @@ wedge faces and the quarter-sphere `∂B_ρ(c) ∩ Q̄_L`) and the **accessible*
 Claim. Let `q₁, q₂` be potentials on `Ω` that vanish near `A` only (a known zero collar on the
 accessible boundary, as in `AH65`/`AH88`; **no** collar at the wedge faces or the sphere). An
 unknown common collar would need unique continuation for `Δ - q`, not in Lean yet.
-Let `Γ_D, Γ_N ⊆ A` be arbitrary non-empty open patches, possibly tiny and possibly disjoint.
+Let `Γ_D = A ∩ V_D`, `Γ_N = A ∩ V_N` with `V_D, V_N` open, each meeting the open front face
+(`AH88N`'s first version; other faces later), possibly tiny and possibly disjoint. The notch is
+clear of the accessible faces (`NotchClear3D`).
 If the localized Cauchy data (Dirichlet data supported in `Γ_D`, zero on the rest of `∂Ω`,
 Neumann data read on `Γ_N`) of `q₁` and `q₂` agree, then `q₁ = q₂` on `Ω`.
 
@@ -165,14 +167,17 @@ variable {L ρ : ℝ} {c : R3}
 /-- **Step 1 (`AH88` + `AH90`), named hypothesis.** A known zero collar on the accessible
 boundary `A` only (`q₁ = q₂ = 0` on `Ω ∩ U`, `U` open, `A ⊆ U`; for conductivities this is
 `γ = 1` near `A`, as in `AH65`/`AH88`, so harmonic unique continuation suffices) and equal
-localized data on non-empty open patches `ΓD, ΓN ⊆ A` (possibly disjoint) give equal `(A, A)`
-data. -/
+localized data on patches `A ∩ VD`, `A ∩ VN` (`VD, VN` open, each meeting the open front face,
+possibly disjoint) give equal `(A, A)` data. Patches must be relatively open: with bare
+non-empty subsets a single point would qualify and the step would be false. -/
 def TinyPatchCollarStep (I : AH91DataInterface L ρ c) : Prop :=
-  ∀ (q₁ q₂ : R3 → ℝ) (U ΓD ΓN : Set R3), IsOpen U → accessibleBdry L ρ c ⊆ U →
+  NotchClear3D L ρ c →
+  ∀ (q₁ q₂ : R3 → ℝ) (U VD VN : Set R3), IsOpen U → accessibleBdry L ρ c ⊆ U →
     (∀ x ∈ notchedCube L ρ c ∩ U, q₁ x = 0 ∧ q₂ x = 0) →
-    ΓD ⊆ accessibleBdry L ρ c → ΓN ⊆ accessibleBdry L ρ c →
-    ΓD.Nonempty → ΓN.Nonempty →
-    I.localData q₁ ΓD ΓN = I.localData q₂ ΓD ΓN →
+    IsOpen VD → IsOpen VN →
+    (VD ∩ openFrontFace L).Nonempty → (VN ∩ openFrontFace L).Nonempty →
+    I.localData q₁ (accessibleBdry L ρ c ∩ VD) (accessibleBdry L ρ c ∩ VN) =
+      I.localData q₂ (accessibleBdry L ρ c ∩ VD) (accessibleBdry L ρ c ∩ VN) →
     I.localData q₁ (accessibleBdry L ρ c) (accessibleBdry L ρ c) =
       I.localData q₂ (accessibleBdry L ρ c) (accessibleBdry L ρ c)
 
@@ -212,7 +217,7 @@ theorem ah91Pieces_consistent (L ρ : ℝ) (c : R3) :
     ∃ I : AH91DataInterface L ρ c, AH91Pieces I := by
   refine ⟨⟨R3 → ℝ, fun q _ _ => {q}, R3 → ℝ, fun p => {p}, R3 → ℝ, fun r => {r}⟩,
     ⟨?_, ?_, ?_, ?_⟩⟩
-  · intro q₁ q₂ _ _ _ _ _ _ _ _ _ _ h; exact h
+  · intro _ q₁ q₂ _ _ _ _ _ _ _ _ _ _ h; exact h
   · intro q₁ q₂ h
     have : q₁ = q₂ := Set.singleton_eq_singleton_iff.1 h
     simp [this]
@@ -226,18 +231,20 @@ theorem ah91Pieces_consistent (L ρ : ℝ) (c : R3) :
 /-! ## Section 3 — The conditional capstone -/
 
 /-- **AH91 (CONDITIONAL).** Under the four named steps: a collar on the accessible boundary
-only, and equal localized data on arbitrary non-empty open patches `ΓD, ΓN` of it, determine
+only, and equal localized data on open patches `A ∩ VD`, `A ∩ VN` meeting the front face, determine
 the potential on the whole notched cube, with no collar at the wedge faces or the sphere. -/
 theorem tiny_patch_wedge_sphere_calderon_3D_conditional (hL : 0 < L)
     (I : AH91DataInterface L ρ c) (P : AH91Pieces I)
-    {q₁ q₂ : R3 → ℝ} {U ΓD ΓN : Set R3} (hU : IsOpen U)
+    (hcl : NotchClear3D L ρ c)
+    {q₁ q₂ : R3 → ℝ} {U VD VN : Set R3} (hU : IsOpen U)
     (hAU : accessibleBdry L ρ c ⊆ U)
     (hcollar : ∀ x ∈ notchedCube L ρ c ∩ U, q₁ x = 0 ∧ q₂ x = 0)
-    (hD : ΓD ⊆ accessibleBdry L ρ c) (hN : ΓN ⊆ accessibleBdry L ρ c)
-    (hDne : ΓD.Nonempty) (hNne : ΓN.Nonempty)
-    (hdata : I.localData q₁ ΓD ΓN = I.localData q₂ ΓD ΓN) :
+    (hVD : IsOpen VD) (hVN : IsOpen VN)
+    (hDne : (VD ∩ openFrontFace L).Nonempty) (hNne : (VN ∩ openFrontFace L).Nonempty)
+    (hdata : I.localData q₁ (accessibleBdry L ρ c ∩ VD) (accessibleBdry L ρ c ∩ VN) =
+      I.localData q₂ (accessibleBdry L ρ c ∩ VD) (accessibleBdry L ρ c ∩ VN)) :
     ∀ x ∈ notchedCube L ρ c, q₁ x = q₂ x := by
-  have h1 := P.tinyPatch q₁ q₂ U ΓD ΓN hU hAU hcollar hD hN hDne hNne hdata
+  have h1 := P.tinyPatch hcl q₁ q₂ U VD VN hU hAU hcollar hVD hVN hDne hNne hdata
   have h2 := P.wedgeLift q₁ q₂ h1
   have h3 := P.kelvinGlue _ _ h2
   have h4 := P.fullData _ _ h3

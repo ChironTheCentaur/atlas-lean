@@ -197,6 +197,26 @@ def accessibleBdry (L ρ : ℝ) (c : R3) : Set R3 :=
   {x | (∀ i : Fin 3, -L / 2 ≤ x i ∧ x i ≤ L / 2) ∧
     (x 0 = L / 2 ∨ x 0 = -L / 2 ∨ x 1 = L / 2 ∨ x 2 = L / 2) ∧ ρ < ‖x - c‖}
 
+/-- The open front face `{x 0 = L/2} × (-L/2, L/2)²` (the face `AH88W` patches must meet). -/
+def openFrontFace (L : ℝ) : Set R3 :=
+  {x | x 0 = L / 2 ∧ -L / 2 < x 1 ∧ x 1 < L / 2 ∧ -L / 2 < x 2 ∧ x 2 < L / 2}
+
+/-- **Notch placement** (agreed with `AH88N`): with `c` on the wedge edge, the closed notch ball
+misses the four closed accessible faces. -/
+def NotchClear3D (L ρ : ℝ) (c : R3) : Prop :=
+  0 < ρ ∧ |c 0| + ρ < L / 2 ∧ ρ < L
+
+/-- A front-face point is outside the notch ball when the notch is clear. -/
+lemma lt_norm_sub_of_mem_openFrontFace {L ρ : ℝ} {c x : R3} (hcl : NotchClear3D L ρ c)
+    (hx : x ∈ openFrontFace L) : ρ < ‖x - c‖ := by
+  have h0 : |(x - c) 0| ≤ ‖x - c‖ := by
+    simpa using PiLp.norm_apply_le (p := 2) (x - c) 0
+  have hx0 : (x - c) 0 = L / 2 - c 0 := by simp [hx.1]
+  rw [hx0] at h0
+  have := le_abs_self (c 0)
+  have : L / 2 - c 0 ≤ |L / 2 - c 0| := le_abs_self _
+  linarith [hcl.2.1]
+
 lemma notchedCube_subset_doubledNotchedBox {L ρ : ℝ} (hL : 0 < L) (c : R3) :
     notchedCube L ρ c ⊆ doubledNotchedBox L ρ c := by
   rintro x ⟨hx, hr⟩
