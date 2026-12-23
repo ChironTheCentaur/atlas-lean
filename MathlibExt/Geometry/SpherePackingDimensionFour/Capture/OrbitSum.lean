@@ -109,6 +109,57 @@ theorem sum_orbit_eq_zero {ι κ : Type*} [DecidableEq κ] (G : Finset (E → E)
   rw [sum_orbit G T c s m ρ O w hw hm y]
   exact Finset.sum_eq_zero fun o _ => by rw [h0 o, zero_mul]
 
+/-! ### Families closed under left composition -/
+
+/-- `a` permutes the family `G` by left composition: `a ∘ G k = G (π k)` for a permutation `π`
+of the indices. Unlike `LeftPerm`, the family may repeat maps. -/
+def FamPerm {N : ℕ} (G : Fin N → E → E) (a : E → E) : Prop :=
+  ∃ π : Equiv.Perm (Fin N), ∀ k, a ∘ G k = G (π k)
+
+lemma FamPerm.comp {N : ℕ} {G : Fin N → E → E} {a a' : E → E} (h : FamPerm G a)
+    (h' : FamPerm G a') : FamPerm G (a ∘ a') := by
+  obtain ⟨π, hπ⟩ := h
+  obtain ⟨π', hπ'⟩ := h'
+  refine ⟨π'.trans π, fun k => ?_⟩
+  rw [Function.comp_assoc, hπ' k, hπ]
+  rfl
+
+lemma famPerm_id {N : ℕ} (G : Fin N → E → E) : FamPerm G id :=
+  ⟨Equiv.refl _, fun _ => rfl⟩
+
+/-- Reindexing a family: `Σ_k f(a (G_k y)) = Σ_k f(G_k y)` when `a` permutes it. -/
+theorem sum_fam_comp_left {N : ℕ} {G : Fin N → E → E} {a : E → E} (ha : FamPerm G a)
+    (f : E → ℝ) (y : E) : ∑ k, f (a (G k y)) = ∑ k, f (G k y) := by
+  obtain ⟨π, hπ⟩ := ha
+  have : ∀ k, f (a (G k y)) = f (G (π k) y) := fun k => by rw [← hπ k]; rfl
+  rw [Finset.sum_congr rfl fun k _ => this k]
+  exact Equiv.sum_comp π (fun j => f (G j y))
+
+/-- **Orbit sums over a family.** As `sum_orbit`, for a family `G` closed under the witnesses. -/
+theorem sum_orbit_fam {ι κ : Type*} [DecidableEq κ] {N : ℕ} (G : Fin N → E → E)
+    (T : Finset ι) (c s : ι → ℝ) (m : ι → E → ℝ) (ρ : κ → E → ℝ) (O : ι → κ)
+    (w : ι → E → E) (hw : ∀ k ∈ T, FamPerm G (w k))
+    (hm : ∀ k ∈ T, ∀ z, m k z = s k * ρ (O k) (w k z)) (y : E) :
+    ∑ g, ∑ k ∈ T, c k * m k (G g y) =
+      ∑ o ∈ T.image O, (∑ k ∈ T with O k = o, c k * s k) * ∑ g, ρ o (G g y) := by
+  rw [Finset.sum_comm]
+  have hk : ∀ k ∈ T, ∑ g, c k * m k (G g y) = c k * s k * ∑ g, ρ (O k) (G g y) := by
+    intro k hkT
+    have : ∀ g ∈ (Finset.univ : Finset (Fin N)),
+        c k * m k (G g y) = c k * s k * ρ (O k) (w k (G g y)) := by
+      intro g _
+      rw [hm k hkT, mul_assoc]
+    rw [Finset.sum_congr rfl this, ← Finset.mul_sum]
+    congr 1
+    exact sum_fam_comp_left (hw k hkT) (ρ (O k)) y
+  rw [Finset.sum_congr rfl hk]
+  rw [← Finset.sum_fiberwise_of_maps_to (g := O) (t := T.image O)
+    (fun k hk => Finset.mem_image_of_mem O hk)]
+  refine Finset.sum_congr rfl fun o _ => ?_
+  rw [Finset.sum_mul]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  rw [(Finset.mem_filter.1 hk).2]
+
 /-! ### Signed permutations of coordinates -/
 
 /-- A signed permutation of `n` coordinates, as data: `(σ·y)_c = ± y_{p c}`, with sign `−` when
@@ -147,6 +198,39 @@ lemma act_injective (σ : SPerm n) (hp : Function.Surjective σ.p) : Function.In
   split_ifs at this
   · exact neg_inj.1 this
   · exact this
+
+/-- The identity. -/
+def id' : SPerm n := ⟨id, fun _ => false⟩
+
+lemma act_id' (y : Fin n → ℝ) : (id' : SPerm n).act y = y := by
+  funext c
+  simp [act, id']
+
+/-- A signed permutation from two codes: `p c` is the `c`-th `w`-bit field of `P` (reduced mod
+`n`) and the sign of `c` is bit `c` of `S`. Kernel evaluation uses only `Nat` arithmetic. -/
+def ofCode (n : ℕ) [NeZero n] (w P S : ℕ) : SPerm n :=
+  ⟨fun c => Fin.ofNat n ((P >>> (w * c.val)) % 2 ^ w), fun c => S.testBit c.val⟩
+
+/-- A table `I` of indices below `N` with inverse `J`, and `t ∘ F k = F (I k)`: then `t` permutes
+the family `k ↦ (F k).act`. All hypotheses are bounded `Nat` statements that `decide` checks
+(entrywise, since the derived `DecidableEq` of `SPerm` does not reduce in the kernel). -/
+theorem famPerm_of_table {N : ℕ} [NeZero N] (F : ℕ → SPerm n) (t : SPerm n) (I J : ℕ → ℕ)
+    (hI : ∀ k < N, I k < N) (hJ : ∀ k < N, J k < N) (hJI : ∀ k < N, J (I k) = k)
+    (hIJ : ∀ k < N, I (J k) = k)
+    (h : ∀ k < N, ∀ c,
+      (t.comp (F k)).p c = (F (I k)).p c ∧ (t.comp (F k)).neg c = (F (I k)).neg c) :
+    FamPerm (fun k : Fin N => (F k).act) t.act := by
+  let π : Equiv.Perm (Fin N) :=
+    { toFun := fun k => ⟨I k, hI k k.2⟩
+      invFun := fun k => ⟨J k, hJ k k.2⟩
+      left_inv := fun k => Fin.ext (hJI k k.2)
+      right_inv := fun k => Fin.ext (hIJ k k.2) }
+  refine ⟨π, fun k => ?_⟩
+  funext y
+  change t.act ((F k).act y) = (F (I k)).act y
+  rw [act_comp]
+  funext c
+  simp only [act, (h k k.2 c).1, (h k k.2 c).2]
 
 /-- The finite set of maps of a list of signed permutations. -/
 noncomputable def toFinset (L : List (SPerm n)) : Finset ((Fin n → ℝ) → (Fin n → ℝ)) := by

@@ -98,6 +98,54 @@ depends on axioms: [propext, Classical.choice, Quot.sound]
 #guard_msgs (whitespace := lax) in
 #print axioms D4Packing.Capture.OrbitSum.SPerm.leftPerm_of_closed
 
+/--
+info:
+'D4Packing.Capture.OrbitSum.FamPerm.comp'
+depends on axioms: [Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.OrbitSum.FamPerm.comp
+
+/--
+info:
+'D4Packing.Capture.OrbitSum.famPerm_id'
+depends on axioms: [Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.OrbitSum.famPerm_id
+
+/--
+info:
+'D4Packing.Capture.OrbitSum.sum_fam_comp_left'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.OrbitSum.sum_fam_comp_left
+
+/--
+info:
+'D4Packing.Capture.OrbitSum.sum_orbit_fam'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.OrbitSum.sum_orbit_fam
+
+/--
+info:
+'D4Packing.Capture.OrbitSum.SPerm.act_id''
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.OrbitSum.SPerm.act_id'
+
+/--
+info:
+'D4Packing.Capture.OrbitSum.SPerm.famPerm_of_table'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms D4Packing.Capture.OrbitSum.SPerm.famPerm_of_table
+
 namespace MathlibExtTest.Geometry.SpherePackingDimensionFour.Capture.OrbitSum
 
 open D4Packing.Capture.OrbitSum
