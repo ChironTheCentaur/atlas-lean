@@ -7,6 +7,11 @@ module
 
 public import MathlibExt.Analysis.Scattering.CurvedPestovNoReturn3D
 public import MathlibExt.Analysis.Scattering.CurvedTensorTomographyModes3D
+public import MathlibExt.Analysis.Scattering.CurvedPestovModeInputs3D
+public import MathlibExt.Analysis.Scattering.FibreSphericalHarmonicsDecay3D
+public import MathlibExt.Analysis.Scattering.FibreSphericalHarmonicsDegree3D
+public import MathlibExt.Analysis.Scattering.FibreSphericalHarmonicsRegular3D
+public import MathlibExt.Analysis.Scattering.FibreSphericalHarmonicsSplit3D
 
 /-!
 # Wiring of curved 3D 2-tensor tomography (AH84, piece W, CONDITIONAL on the mode hypotheses)
@@ -30,9 +35,13 @@ of `f` on the energy band). In cone coordinates `tensorDatum ∘ sphereLift` is
   `X u = −f`, and has fibre degree `≤ 1` over `Ω`.
 * `degree_le_one_of_xray_tensor_tilt`: the same on the curved `K ≤ 0` witness `e^{2εx₀}δ`,
   `Ω = ball 0 ρ`, where every geometric hypothesis is proved; only the mode hypotheses remain.
+* `degree_le_one_of_xray_tensor_fibreProj`, `degree_le_one_of_xray_tensor_tilt_fibreProj`: with
+  `proj = fibreProj` and five of the six mode hypotheses discharged by the rung 5 pieces
+  (`modeDegree_fibreProj`, `modeSplitX_fibreProj`, `modeRegular_fibreProj`, `modeDecay_fibreProj`,
+  `modeEstimate_fibreProj`); only `ModeInjective μ fibreProj Ω` (piece E2) remains.
 
 ## NOT DONE
-* The six mode hypotheses (pieces H2, H3, H4, E1, E2 of rung 5) are hypotheses here.
+* `ModeInjective μ fibreProj Ω` (piece E2) is a hypothesis.
 * Rung 6 (degree `≤ 1` ⇒ `f = dˢw` with `w = 0` on `∂Ω`) is not attacked.
 * Built on the rung 5 statements of #1103 @ ff4ad6293e (`PestovAdmissible` asks `C³` and an
   annulus support in `ξ`; `wNormSq` carries the cone weight `|ξ|²`), so `f` and `φ` are `C³`.
@@ -50,7 +59,8 @@ open Real Metric Set Filter Topology
 open MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D
 open MathlibExt.Analysis.Scattering.CurvedPestovTensorTomography3D (geoX sphereLift curvForm nsq
   FibreDegreeLE PestovAdmissible ModeDegree ModeSplitX ModeRegular ModeDecay ModeEstimate
-  ModeInjective degree_le_one_of_geoX_degree_two)
+  ModeInjective degree_le_one_of_geoX_degree_two fibreProj modeDegree_fibreProj
+  modeSplitX_fibreProj modeRegular_fibreProj modeDecay_fibreProj modeEstimate_fibreProj)
 open MathlibExt.Analysis.Scattering.CurvedPestovFlowSolution3D (band NonTrappingOn XRayVanishes
   transportSolution)
 open MathlibExt.Analysis.Scattering.CurvedPestovNoReturn3D
@@ -195,6 +205,50 @@ theorem degree_le_one_of_xray_tensor_tilt {R : ℝ} (hR : 0 < R) {ε : ℝ} (hε
     (ball_subset_closedBall.trans (closedBall_subset_closedBall hρR)) (by positivity)
     (nonTrappingOn_tilt hR hε hεR hρ hρR) proj hDeg hSplit hReg hDecay hEst hInj hφ ha hb hφE
     hf hfΩ hI
+
+/-- **Piece W with `proj = fibreProj`**: five mode hypotheses discharged, only `ModeInjective`
+(piece E2) remains; `Ω` convex (used by `modeEstimate_fibreProj`). -/
+theorem degree_le_one_of_xray_tensor_fibreProj {μ : E3 → ℝ} (hμ : ContDiff ℝ (⊤ : ℕ∞) μ)
+    (hK : ∀ x ξ (Y : Fin 3 → ℝ), ∑ i, ξ i * Y i = 0 → curvForm μ x ξ Y ≤ 0)
+    {R : ℝ} (hR : 0 < R) {h : E3 → ℝ} (hh : ContDiff ℝ 2 h) (hfol : ConvexFoliation μ hR h)
+    {Ω : Set E3} (hΩ : Ω = {x | h x < 0}) (hΩc : Convex ℝ Ω) (hΩR : Ω ⊆ closedBall 0 R) {T : ℝ}
+    (hT : 0 ≤ T) (hNT : NonTrappingOn hμ hR Ω T) (hInj : ModeInjective μ fibreProj Ω)
+    {φ : ℝ → ℝ} (hφ : ContDiff ℝ 3 φ) {a b : ℝ} (ha : 3 / 4 ≤ a) (hb : b ≤ 5 / 4)
+    (hφE : ∀ t, φ t ≠ 0 → t ∈ Icc a b)
+    {f : Fin 3 → Fin 3 → E3 → ℝ} (hf : ∀ i j, ContDiff ℝ 3 (f i j))
+    (hfΩ : ∀ i j x, f i j x ≠ 0 → x ∈ Ω)
+    (hI : XRayVanishes hμ hR Ω T (tensorDatum μ φ f)) :
+    let u := transportSolution hμ hR T (tensorDatum μ φ f)
+    PestovAdmissible Ω u ∧
+      (∀ q : P3, q.1 ∈ Ω → geoX μ u q = -tensorDatum μ φ f (sphereLift μ q)) ∧
+      FibreDegreeLE 1 u Ω := by
+  have hμ3 : ContDiff ℝ 3 μ := hμ.of_le (by simp)
+  have hμ2 : ContDiff ℝ 2 μ := hμ.of_le (by simp)
+  have hΩo : IsOpen Ω := hΩ ▸ isOpen_lt hh.continuous continuous_const
+  exact degree_le_one_of_xray_tensor hμ hK hR hh hfol hΩ hΩR hT hNT fibreProj
+    (modeDegree_fibreProj Ω) (modeSplitX_fibreProj hμ2 Ω) (modeRegular_fibreProj hμ2 Ω)
+    (modeDecay_fibreProj hμ2 Ω) (modeEstimate_fibreProj hμ3 hΩo hΩc) hInj hφ ha hb hφE hf hfΩ hI
+
+/-- **Piece W on the curved `K ≤ 0` witness with `proj = fibreProj`**: `e^{2εx₀}δ`,
+`Ω = ball 0 ρ`; every geometric hypothesis and five mode hypotheses are proved, and only
+`ModeInjective (tilt ε) fibreProj (ball 0 ρ)` (piece E2) remains. -/
+theorem degree_le_one_of_xray_tensor_tilt_fibreProj {R : ℝ} (hR : 0 < R) {ε : ℝ} (hε : 0 ≤ ε)
+    (hεR : ε * (R + 1) ≤ 1 / 6) {ρ : ℝ} (hρ : 0 < ρ) (hρR : ρ ≤ R)
+    (hInj : ModeInjective (tilt ε) fibreProj (ball 0 ρ))
+    {φ : ℝ → ℝ} (hφ : ContDiff ℝ 3 φ) {a b : ℝ} (ha : 3 / 4 ≤ a) (hb : b ≤ 5 / 4)
+    (hφE : ∀ t, φ t ≠ 0 → t ∈ Icc a b)
+    {f : Fin 3 → Fin 3 → E3 → ℝ} (hf : ∀ i j, ContDiff ℝ 3 (f i j))
+    (hfΩ : ∀ i j x, f i j x ≠ 0 → x ∈ ball (0 : E3) ρ)
+    (hI : XRayVanishes (contDiff_tilt ε) hR (ball (0 : E3) ρ) (20 * ρ) (tensorDatum (tilt ε) φ f)) :
+    let u := transportSolution (contDiff_tilt ε) hR (20 * ρ) (tensorDatum (tilt ε) φ f)
+    PestovAdmissible (ball 0 ρ) u ∧
+      (∀ q : P3, q.1 ∈ ball (0 : E3) ρ →
+        geoX (tilt ε) u q = -tensorDatum (tilt ε) φ f (sphereLift (tilt ε) q)) ∧
+      FibreDegreeLE 1 u (ball 0 ρ) :=
+  degree_le_one_of_xray_tensor_fibreProj (contDiff_tilt ε) (curvForm_tilt_nonpos ε) hR
+    (contDiff_ballDefining ρ) (convexFoliation_tilt hR hε hεR ρ) (ball_eq_ballDefining hρ)
+    (convex_ball 0 ρ) (ball_subset_closedBall.trans (closedBall_subset_closedBall hρR))
+    (by positivity) (nonTrappingOn_tilt hR hε hεR hρ hρR) hInj hφ ha hb hφE hf hfΩ hI
 
 end
 
