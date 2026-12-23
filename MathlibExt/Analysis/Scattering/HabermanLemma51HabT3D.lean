@@ -1124,4 +1124,157 @@ theorem habA_23 {β : ℝ} (hβ : 0 < β) (F : HabFrame) {a : R3 → R3} (ha : M
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_assoc]
         norm_num
 
+/-! ### The small-`ν` tail: compact support gains `ν^{2/3}` -/
+
+/-- Weighted Hölder `(2/3, 1/3)` for a function vanishing off `E`:
+`(∫ w g)³ ≤ (∫_E w)² ∫ w g³`. -/
+theorem lintegral_mul_cube_le {T : Type*} [MeasurableSpace T] (μ : Measure T) {w g : T → ℝ≥0∞}
+    (hw : Measurable w) (hg : Measurable g) {E : Set T} (hE : MeasurableSet E)
+    (hgE : ∀ p ∉ E, g p = 0) :
+    (∫⁻ p, w p * g p ∂μ) ^ 3 ≤ (∫⁻ p in E, w p ∂μ) ^ 2 * ∫⁻ p, w p * g p ^ 3 ∂μ := by
+  set ν := μ.withDensity w
+  have e1 : ∫⁻ p, w p * g p ∂μ = ∫⁻ p, (E.indicator (1 : T → ℝ≥0∞) * g) p ∂ν := by
+    rw [lintegral_withDensity_eq_lintegral_mul _ hw ((measurable_one.indicator hE).mul hg)]
+    refine lintegral_congr fun p => ?_
+    by_cases hp : p ∈ E
+    · simp [hp]
+    · simp [hp, hgE p hp]
+  have e2 : ∫⁻ p, E.indicator 1 p ^ (3 / 2 : ℝ) ∂ν = ∫⁻ p in E, w p ∂μ := by
+    have : (fun p => E.indicator (1 : T → ℝ≥0∞) p ^ (3 / 2 : ℝ)) = E.indicator 1 := by
+      funext p; by_cases hp : p ∈ E <;> simp [hp]
+    rw [this, lintegral_indicator hE, Pi.one_def, setLIntegral_one, withDensity_apply _ hE]
+  have e3 : ∫⁻ p, g p ^ (3 : ℝ) ∂ν = ∫⁻ p, w p * g p ^ 3 ∂μ := by
+    rw [lintegral_withDensity_eq_lintegral_mul _ hw (hg.pow_const _)]
+    refine lintegral_congr fun p => ?_
+    simp only [Pi.mul_apply]
+    rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num, ENNReal.rpow_natCast]
+  have hH := ENNReal.lintegral_mul_le_Lp_mul_Lq ν (p := 3 / 2) (q := 3)
+    ⟨by norm_num, by norm_num, by norm_num⟩ (measurable_one.indicator hE).aemeasurable
+    hg.aemeasurable
+  rw [e2, e3, ← e1] at hH
+  calc (∫⁻ p, w p * g p ∂μ) ^ 3
+      ≤ ((∫⁻ p in E, w p ∂μ) ^ (1 / (3 / 2 : ℝ)) *
+          (∫⁻ p, w p * g p ^ 3 ∂μ) ^ (1 / (3 : ℝ))) ^ 3 := pow_le_pow_left₀ bot_le hH 3
+    _ = (∫⁻ p in E, w p ∂μ) ^ 2 * ∫⁻ p, w p * g p ^ 3 ∂μ := by
+        rw [mul_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
+          ← ENNReal.rpow_mul]
+        norm_num
+
+theorem volume_line_ball_le (y ω : R3) (hω : ω ≠ 0) (R : ℝ) :
+    volume {s : ℝ | ‖y - s • ω‖ ≤ R} ≤ ENNReal.ofReal (2 * R / ‖ω‖) := by
+  have hn : 0 < ‖ω‖ := norm_pos_iff.2 hω
+  set c := inner ℝ y ω / ‖ω‖ ^ 2
+  have hsub : {s : ℝ | ‖y - s • ω‖ ≤ R} ⊆ Icc (c - R / ‖ω‖) (c + R / ‖ω‖) := by
+    intro s hs
+    have h1 : |inner ℝ (y - s • ω) ω| ≤ R * ‖ω‖ :=
+      (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hs hn.le)
+    have h2 : inner ℝ (y - s • ω) ω = (c - s) * ‖ω‖ ^ 2 := by
+      rw [inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
+      simp only [c]; field_simp
+    rw [h2, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < ‖ω‖ ^ 2)] at h1
+    have h3 : |c - s| ≤ R / ‖ω‖ := by
+      rw [le_div_iff₀ hn]; nlinarith [abs_nonneg (c - s)]
+    constructor <;> linarith [abs_le.1 h3]
+  calc volume {s : ℝ | ‖y - s • ω‖ ≤ R} ≤ volume (Icc (c - R / ‖ω‖) (c + R / ‖ω‖)) :=
+        measure_mono hsub
+    _ = ENNReal.ofReal (2 * R / ‖ω‖) := by rw [Real.volume_Icc]; congr 1; ring
+
+theorem norm_habDir {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (m : ℕ) :
+    ‖habDir τ F m‖ = (habLev τ m)⁻¹ := by
+  have hν : 0 < habLev τ m := by unfold habLev; positivity
+  rw [habDir, norm_smul, F.norm_e1, mul_one, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hν)]
+
+/-- **Compact support gains `ν^{2/3}`**: if `f = 0` off the ball of radius `R`, then
+`‖T f‖₃³ ≤ (‖κ‖₁ B · 2Rν)² ‖κ‖₁ ‖h‖₁ ‖f‖₃³`, where `B ≥ sup |h|`. -/
+theorem lintegral_habT_cube_le_of_support {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (k m : ℕ)
+    (j : Fin 3) {f : R3 → ℂ} (hf : Measurable f) {R : ℝ} (hR : ∀ x, R < ‖x‖ → f x = 0)
+    {B : ℝ} (hB : ∀ s, ‖habH s‖ ≤ B) :
+    ∫⁻ x, ‖habT τ F k m j f x‖ₑ ^ 3 ≤
+      ((∫⁻ t, ‖habDKer (habLam τ k) j t‖ₑ) * ENNReal.ofReal B *
+        ENNReal.ofReal (2 * R * habLev τ m)) ^ 2 *
+      ((∫⁻ t, ‖habDKer (habLam τ k) j t‖ₑ) * ∫⁻ s, ‖habH s‖ₑ) * ∫⁻ x, ‖f x‖ₑ ^ 3 := by
+  set K := habDKer (habLam τ k) j
+  set ω := habDir τ F m
+  set L := ∫⁻ t, ‖K t‖ₑ
+  set Cst := L * ENNReal.ofReal B * ENNReal.ofReal (2 * R * habLev τ m)
+  have hν : 0 < habLev τ m := by unfold habLev; positivity
+  have hω : ‖ω‖ = (habLev τ m)⁻¹ := norm_habDir hτ F m
+  have hω0 : ω ≠ 0 := norm_pos_iff.1 (by rw [hω]; positivity)
+  have hKm : Measurable K := measurable_habDKer (habLam τ k) j
+  have hhm : Measurable fun s : ℝ => habH s := habH.continuous.measurable
+  set w : R3 × ℝ → ℝ≥0∞ := fun p => ‖K p.1‖ₑ * ‖habH p.2‖ₑ
+  have hw : Measurable w := (hKm.comp measurable_fst).eNorm.mul (hhm.comp measurable_snd).eNorm
+  have hΦ : Measurable (habOpShift ω) := measurable_habOpShift ω
+  -- pointwise
+  have hpt : ∀ x, ‖habT τ F k m j f x‖ₑ ^ 3 ≤
+      Cst ^ 2 * ∫⁻ p, w p * ‖f (x - habOpShift ω p)‖ₑ ^ 3 ∂(volume.prod volume) := by
+    intro x
+    set E : Set (R3 × ℝ) := {p | ‖x - habOpShift ω p‖ ≤ R}
+    have hE : MeasurableSet E :=
+      measurableSet_le ((measurable_const.sub hΦ).norm) measurable_const
+    have h1 : ‖habT τ F k m j f x‖ₑ ≤
+        ∫⁻ p, w p * ‖f (x - habOpShift ω p)‖ₑ ∂(volume.prod volume) := by
+      refine (eNorm_integral_le_lintegral_eNorm _).trans (le_of_eq (lintegral_congr fun p => ?_))
+      simp only [habOpKer, w, eNorm_mul]; rfl
+    have h2 := lintegral_mul_cube_le (volume.prod volume) hw
+      ((hf.comp (measurable_const.sub hΦ)).eNorm) hE (g := fun p => ‖f (x - habOpShift ω p)‖ₑ)
+      (fun p hp => by
+        simp only [E, mem_ofPred_eq, not_le] at hp
+        simp [hR _ hp])
+    have h3 : ∫⁻ p in E, w p ∂(volume.prod volume) ≤ Cst := by
+      rw [← lintegral_indicator hE, lintegral_prod _ (hw.indicator hE).aemeasurable]
+      calc ∫⁻ t, ∫⁻ s, E.indicator w (t, s)
+          ≤ ∫⁻ t, ‖K t‖ₑ * (ENNReal.ofReal B * ENNReal.ofReal (2 * R * habLev τ m)) := by
+            refine lintegral_mono fun t => ?_
+            set S : Set ℝ := {s | ‖(x - t) - s • ω‖ ≤ R}
+            have hS : MeasurableSet S := measurableSet_le
+              ((measurable_const.sub (measurable_id.smul_const ω)).norm) measurable_const
+            calc ∫⁻ s, E.indicator w (t, s)
+                ≤ ∫⁻ s, ‖K t‖ₑ * S.indicator (fun _ => ENNReal.ofReal B) s := by
+                  refine lintegral_mono fun s => ?_
+                  by_cases hs : (t, s) ∈ E
+                  · have hs' : s ∈ S := by
+                      simp only [E, S, mem_ofPred_eq, habOpShift] at hs ⊢
+                      rwa [sub_add_eq_sub_sub] at hs
+                    rw [indicator_of_mem hs, indicator_of_mem hs']
+                    refine mul_le_mul' le_rfl ?_
+                    rw [← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (hB s)
+                  · rw [indicator_of_notMem hs]; exact bot_le
+              _ = ‖K t‖ₑ * (ENNReal.ofReal B * volume S) := by
+                  rw [lintegral_const_mul _ (measurable_const.indicator hS),
+                    lintegral_indicator_const hS]
+              _ ≤ _ := by
+                  gcongr
+                  refine (volume_line_ball_le (x - t) ω hω0 R).trans (le_of_eq ?_)
+                  rw [hω, div_inv_eq_mul]
+        _ = Cst := by rw [lintegral_mul_const _ hKm.eNorm]; simp only [Cst, L, mul_assoc]
+    calc ‖habT τ F k m j f x‖ₑ ^ 3
+        ≤ (∫⁻ p, w p * ‖f (x - habOpShift ω p)‖ₑ ∂(volume.prod volume)) ^ 3 :=
+          pow_le_pow_left₀ bot_le h1 3
+      _ ≤ _ := h2
+      _ ≤ _ := by gcongr
+  have hJ : Measurable (Function.uncurry fun (x : R3) (p : R3 × ℝ) =>
+      w p * ‖f (x - habOpShift ω p)‖ₑ ^ 3) :=
+    (hw.comp measurable_snd).mul
+      ((hf.comp (measurable_fst.sub (hΦ.comp measurable_snd))).eNorm.pow_const 3)
+  calc ∫⁻ x, ‖habT τ F k m j f x‖ₑ ^ 3
+      ≤ ∫⁻ x, Cst ^ 2 * ∫⁻ p, w p * ‖f (x - habOpShift ω p)‖ₑ ^ 3 ∂(volume.prod volume) :=
+        lintegral_mono hpt
+    _ = Cst ^ 2 * ∫⁻ p, w p * (∫⁻ x, ‖f (x - habOpShift ω p)‖ₑ ^ 3) ∂(volume.prod volume) := by
+        have hJ' : Measurable fun x =>
+            ∫⁻ p, w p * ‖f (x - habOpShift ω p)‖ₑ ^ 3 ∂(volume.prod volume) :=
+          hJ.lintegral_prod_right'
+        rw [lintegral_const_mul _ hJ', lintegral_lintegral_swap hJ.aemeasurable]
+        congr 1
+        refine lintegral_congr fun p => ?_
+        exact lintegral_const_mul _ ((hf.comp (measurable_id.sub_const _)).eNorm.pow_const 3)
+    _ = Cst ^ 2 * ((L * ∫⁻ s, ‖habH s‖ₑ) * ∫⁻ x, ‖f x‖ₑ ^ 3) := by
+        congr 1
+        have e : ∀ p : R3 × ℝ, ∫⁻ x, ‖f (x - habOpShift ω p)‖ₑ ^ 3 = ∫⁻ x, ‖f x‖ₑ ^ 3 :=
+          fun p => lintegral_sub_right_eq_self (fun x => ‖f x‖ₑ ^ 3) _
+        simp_rw [e]
+        rw [lintegral_mul_const _ hw, lintegral_prod_mul hKm.eNorm.aemeasurable
+          hhm.eNorm.aemeasurable]
+    _ = _ := by simp only [mul_assoc]
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
