@@ -46,6 +46,14 @@ info: 'MathlibExt.Analysis.Scattering.CaroRogersProp24R3.caroRogersR3Target_of' 
 #guard_msgs in
 #print axioms caroRogersR3Target_of
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CaroRogersProp24R3.caroRogersR3Target_of_normalForm' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms caroRogersR3Target_of_normalForm
+
 /-- `CRNormalForm` is verbatim the agreed normal-form statement (R5_INTERFACE.md). -/
 example : CRNormalForm ↔ ∀ (ζ : Fin 3 → ℂ) (s : ℝ), IsCRZeta ζ s →
     ∃ T : 𝓢(R3, ℂ) → 𝓢(R3, ℂ), Function.Surjective T ∧
