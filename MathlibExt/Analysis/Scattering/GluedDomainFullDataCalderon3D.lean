@@ -251,7 +251,7 @@ potentials make `r₁ - r₂` orthogonal on `G` to the products `u₂ u₁` of t
 `ξ` and all large `s`. -/
 def AlessandriniOnGlued (I : AH91DataInterface L ρ c) : Prop :=
   ∀ (r₁ r₂ : R3 → ℝ) (h₁ : GluedRegular L ρ c r₁) (h₂ : GluedRegular L ρ c r₂),
-    I.fullData r₁ = I.fullData r₂ →
+    I.fullWP r₁ → I.fullWP r₂ → I.fullData r₁ = I.fullData r₂ →
     ∀ ξ : R3, ∀ᶠ s in atTop,
       cgoProductPairing (measurableSet_gluedDomain L ρ c) (gluedRadius_pos L ρ c) 1
         (schrEta h₁) (schrEta h₂) (toLInf h₁ - toLInf h₂) ξ s (two_mul_gluedRadius_lt L ρ c) = 0
@@ -259,24 +259,26 @@ def AlessandriniOnGlued (I : AH91DataInterface L ρ c) : Prop :=
 /-- Full-data uniqueness on `G` off the sphere, for regular potentials. -/
 def FullDataStepReg (I : AH91DataInterface L ρ c) : Prop :=
   ∀ r₁ r₂ : R3 → ℝ, GluedRegular L ρ c r₁ → GluedRegular L ρ c r₂ →
-    I.fullData r₁ = I.fullData r₂ → ∀ x ∈ gluedDomain L ρ c, ‖x - c‖ ≠ ρ → r₁ x = r₂ x
+    I.fullWP r₁ → I.fullWP r₂ → I.fullData r₁ = I.fullData r₂ →
+    ∀ x ∈ gluedDomain L ρ c, ‖x - c‖ ≠ ρ → r₁ x = r₂ x
 
 /-- The `L^∞(G)` classes agree under the Alessandrini step (a.e. uniqueness on `G`, no
 continuity used). -/
 theorem toLInf_eq_of_alessandrini (hρ : 0 < ρ) {I : AH91DataInterface L ρ c}
     (hA : AlessandriniOnGlued I) {r₁ r₂ : R3 → ℝ} (h₁ : GluedRegular L ρ c r₁)
-    (h₂ : GluedRegular L ρ c r₂) (hd : I.fullData r₁ = I.fullData r₂) :
+    (h₂ : GluedRegular L ρ c r₂) (hw₁ : I.fullWP r₁) (hw₂ : I.fullWP r₂)
+    (hd : I.fullData r₁ = I.fullData r₂) :
     toLInf h₁ = toLInf h₂ :=
   sub_eq_zero.mp <| eq_zero_of_cgoProducts_orthogonal (measurableSet_gluedDomain L ρ c)
     (gluedRadius_pos L ρ c) (gluedDomain_subset_closedBall hρ) 1 (schrEta h₁) (schrEta h₂) _
-    (two_mul_gluedRadius_lt L ρ c) (hA r₁ r₂ h₁ h₂ hd)
+    (two_mul_gluedRadius_lt L ρ c) (hA r₁ r₂ h₁ h₂ hw₁ hw₂ hd)
 
 /-- **AH91-F rung 1.** The Alessandrini step on `G` implies full-data uniqueness on `G` off the
 sphere, via Sylvester–Uhlmann completeness of CGO products. -/
 theorem fullDataStepReg_of_alessandrini (hρ : 0 < ρ) {I : AH91DataInterface L ρ c}
     (hA : AlessandriniOnGlued I) : FullDataStepReg I := by
-  intro r₁ r₂ h₁ h₂ hd x hx hs
-  have hEq := toLInf_eq_of_alessandrini hρ hA h₁ h₂ hd
+  intro r₁ r₂ h₁ h₂ hw₁ hw₂ hd x hx hs
+  have hEq := toLInf_eq_of_alessandrini hρ hA h₁ h₂ hw₁ hw₂ hd
   have hae : (fun y => (r₁ y : ℂ)) =ᵐ[(volume : Measure R3).restrict (gluedDomain L ρ c)]
       fun y => (r₂ y : ℂ) :=
     by have h := toLInf_ae h₁; rw [hEq] at h; exact h.symm.trans (toLInf_ae h₂)
@@ -287,22 +289,20 @@ theorem fullDataStepReg_of_alessandrini (hρ : 0 < ρ) {I : AH91DataInterface L 
   exact Measure.eqOn_open_of_ae_eq hae' (isOpen_gluedOpen L ρ c) h₁.continuousOn
     h₂.continuousOn (mem_gluedOpen_of_mem hx hs)
 
-/-- If both sides of every full-data equality are regular potentials (the data map is only
-defined on regular potentials), the original AH91 `FullDataStep` follows from the Alessandrini
-step. -/
+/-- If every potential that is well-posed on `G` is regular (`fullWP` carries the regularity),
+the original AH91 `FullDataStep` follows from the Alessandrini step. -/
 theorem fullDataStep_of_alessandrini (hρ : 0 < ρ) {I : AH91DataInterface L ρ c}
-    (hA : AlessandriniOnGlued I)
-    (hreg : ∀ r₁ r₂ : R3 → ℝ, I.fullData r₁ = I.fullData r₂ →
-      GluedRegular L ρ c r₁ ∧ GluedRegular L ρ c r₂) :
-    FullDataStep I := fun r₁ r₂ hd =>
-  fullDataStepReg_of_alessandrini hρ hA r₁ r₂ (hreg r₁ r₂ hd).1 (hreg r₁ r₂ hd).2 hd
+    (hA : AlessandriniOnGlued I) (hreg : ∀ r : R3 → ℝ, I.fullWP r → GluedRegular L ρ c r) :
+    FullDataStep I := fun r₁ r₂ hw₁ hw₂ hd =>
+  fullDataStepReg_of_alessandrini hρ hA r₁ r₂ (hreg r₁ hw₁) (hreg r₂ hw₂) hw₁ hw₂ hd
 
 /-- **Consistency.** `AlessandriniOnGlued` is satisfiable (by the interface whose full data set
 is the potential itself), so the reduction is not vacuous. -/
 theorem alessandriniOnGlued_consistent (L : ℝ) {ρ : ℝ} (hρ : 0 < ρ) (c : R3) :
     ∃ I : AH91DataInterface L ρ c, AlessandriniOnGlued I := by
-  refine ⟨⟨R3 → ℝ, fun q _ _ => {q}, R3 → ℝ, fun p => {p}, R3 → ℝ, fun r => {r}⟩, ?_⟩
-  intro r₁ r₂ h₁ h₂ hd ξ
+  refine ⟨⟨R3 → ℝ, fun q _ _ => {q}, R3 → ℝ, fun p => {p}, R3 → ℝ, fun r => {r},
+    fun _ => True, fun _ => True, fun _ => True⟩, ?_⟩
+  intro r₁ r₂ h₁ h₂ _ _ hd ξ
   have hr : r₁ = r₂ := Set.singleton_eq_singleton_iff.1 hd
   subst hr
   rw [sub_self]
@@ -336,7 +336,7 @@ the Fourier transform of `1_G (r₁ - r₂)` vanish. This is what a quasimode ro
 remainders of `cgoProductPairing`. -/
 def AlessandriniFourierOnGlued (I : AH91DataInterface L ρ c) : Prop :=
   ∀ (r₁ r₂ : R3 → ℝ) (h₁ : GluedRegular L ρ c r₁) (h₂ : GluedRegular L ρ c r₂),
-    I.fullData r₁ = I.fullData r₂ →
+    I.fullWP r₁ → I.fullWP r₂ → I.fullData r₁ = I.fullData r₂ →
     ∀ ζ : R3, FourierTransform.fourier
       (contrastExt (gluedDomain L ρ c) (toLInf h₁ - toLInf h₂)) ζ = 0
 
@@ -374,9 +374,9 @@ theorem eq_zero_of_fourier_contrastExt (hρ : 0 < ρ) (f : LInfR3 (gluedDomain L
 `G` off the sphere, so rung 2 may target either named form. -/
 theorem fullDataStepReg_of_alessandriniFourier (hρ : 0 < ρ) {I : AH91DataInterface L ρ c}
     (hA : AlessandriniFourierOnGlued I) : FullDataStepReg I := by
-  intro r₁ r₂ h₁ h₂ hd x hx hs
+  intro r₁ r₂ h₁ h₂ hw₁ hw₂ hd x hx hs
   have hEq : toLInf h₁ = toLInf h₂ :=
-    sub_eq_zero.mp (eq_zero_of_fourier_contrastExt hρ _ (hA r₁ r₂ h₁ h₂ hd))
+    sub_eq_zero.mp (eq_zero_of_fourier_contrastExt hρ _ (hA r₁ r₂ h₁ h₂ hw₁ hw₂ hd))
   have hae : (fun y => (r₁ y : ℂ)) =ᵐ[(volume : Measure R3).restrict (gluedDomain L ρ c)]
       fun y => (r₂ y : ℂ) :=
     by have h := toLInf_ae h₁; rw [hEq] at h; exact h.symm.trans (toLInf_ae h₂)
@@ -395,19 +395,25 @@ only `AlessandriniOnGlued` remains of step 4, plus regularity (measurable, bound
 continuous off the sphere) of the two glued potentials. -/
 theorem tiny_patch_wedge_sphere_calderon_3D_of_alessandrini (hL : 0 < L) (hρ : 0 < ρ)
     (I : AH91DataInterface L ρ c) (hT : TinyPatchCollarStep I) (hW : WedgeLiftStep I)
-    (hK : KelvinGlueStep I) (hA : AlessandriniOnGlued I)
-    {q₁ q₂ : R3 → ℝ} {U ΓD ΓN : Set R3} (hU : IsOpen U)
+    (hK : KelvinGlueStep I) (hA : AlessandriniOnGlued I) (hcl : NotchClear3D L ρ c)
+    {q₁ q₂ : R3 → ℝ} {U VD VN : Set R3} (hU : IsOpen U)
     (hAU : accessibleBdry L ρ c ⊆ U)
     (hcollar : ∀ x ∈ notchedCube L ρ c ∩ U, q₁ x = 0 ∧ q₂ x = 0)
-    (hD : ΓD ⊆ accessibleBdry L ρ c) (hN : ΓN ⊆ accessibleBdry L ρ c)
-    (hDne : ΓD.Nonempty) (hNne : ΓN.Nonempty)
+    (hW₁ : I.localWP q₁) (hW₂ : I.localWP q₂)
+    (hO₁ : I.outerWP (wedgeExtend L q₁)) (hO₂ : I.outerWP (wedgeExtend L q₂))
+    (hF₁ : I.fullWP (kelvinGlue ρ c (wedgeExtend L q₁)))
+    (hF₂ : I.fullWP (kelvinGlue ρ c (wedgeExtend L q₂)))
     (hreg₁ : GluedRegular L ρ c (kelvinGlue ρ c (wedgeExtend L q₁)))
     (hreg₂ : GluedRegular L ρ c (kelvinGlue ρ c (wedgeExtend L q₂)))
-    (hdata : I.localData q₁ ΓD ΓN = I.localData q₂ ΓD ΓN) :
+    (hVD : IsOpen VD) (hVN : IsOpen VN)
+    (hDne : (VD ∩ openFrontFace L).Nonempty) (hNne : (VN ∩ openFrontFace L).Nonempty)
+    (hdata : I.localData q₁ (accessibleBdry L ρ c ∩ VD) (accessibleBdry L ρ c ∩ VN) =
+      I.localData q₂ (accessibleBdry L ρ c ∩ VD) (accessibleBdry L ρ c ∩ VN)) :
     ∀ x ∈ notchedCube L ρ c, q₁ x = q₂ x := by
-  have h1 := hT q₁ q₂ U ΓD ΓN hU hAU hcollar hD hN hDne hNne hdata
-  have h3 := hK _ _ (hW q₁ q₂ h1)
-  have h4 := fullDataStepReg_of_alessandrini hρ hA _ _ hreg₁ hreg₂ h3
+  have h1 := hT hcl q₁ q₂ U VD VN hU hAU hcollar hW₁ hW₂ hVD hVN hDne hNne hdata
+  have h2 := hW q₁ q₂ hW₁ hW₂ hO₁ hO₂ h1
+  have h3 := hK _ _ hO₁ hO₂ hF₁ hF₂ h2
+  have h4 := fullDataStepReg_of_alessandrini hρ hA _ _ hreg₁ hreg₂ hF₁ hF₂ h3
   refine eq_on_notchedCube_of_wedgeExtend_eq hL (fun x hx => ?_)
   have hx' := h4 x (mem_gluedDomain_of_mem_doubled hx) (ne_of_gt hx.2.2.2)
   rwa [kelvinGlue_of_mem_doubled _ hx, kelvinGlue_of_mem_doubled _ hx] at hx'
@@ -492,16 +498,22 @@ for continuous, globally bounded `q₁`, `q₂`. -/
 theorem tiny_patch_wedge_sphere_calderon_3D_of_alessandrini_continuous (hL : 0 < L)
     (hρ : 0 < ρ) (I : AH91DataInterface L ρ c) (hT : TinyPatchCollarStep I)
     (hW : WedgeLiftStep I) (hK : KelvinGlueStep I) (hA : AlessandriniOnGlued I)
+    (hcl : NotchClear3D L ρ c)
     {q₁ q₂ : R3 → ℝ} (hq₁ : Continuous q₁) (hq₂ : Continuous q₂) {M : ℝ}
-    (hM₁ : ∀ x, |q₁ x| ≤ M) (hM₂ : ∀ x, |q₂ x| ≤ M) {U ΓD ΓN : Set R3} (hU : IsOpen U)
+    (hM₁ : ∀ x, |q₁ x| ≤ M) (hM₂ : ∀ x, |q₂ x| ≤ M) {U VD VN : Set R3} (hU : IsOpen U)
     (hAU : accessibleBdry L ρ c ⊆ U)
     (hcollar : ∀ x ∈ notchedCube L ρ c ∩ U, q₁ x = 0 ∧ q₂ x = 0)
-    (hD : ΓD ⊆ accessibleBdry L ρ c) (hN : ΓN ⊆ accessibleBdry L ρ c)
-    (hDne : ΓD.Nonempty) (hNne : ΓN.Nonempty)
-    (hdata : I.localData q₁ ΓD ΓN = I.localData q₂ ΓD ΓN) :
+    (hW₁ : I.localWP q₁) (hW₂ : I.localWP q₂)
+    (hO₁ : I.outerWP (wedgeExtend L q₁)) (hO₂ : I.outerWP (wedgeExtend L q₂))
+    (hF₁ : I.fullWP (kelvinGlue ρ c (wedgeExtend L q₁)))
+    (hF₂ : I.fullWP (kelvinGlue ρ c (wedgeExtend L q₂)))
+    (hVD : IsOpen VD) (hVN : IsOpen VN)
+    (hDne : (VD ∩ openFrontFace L).Nonempty) (hNne : (VN ∩ openFrontFace L).Nonempty)
+    (hdata : I.localData q₁ (accessibleBdry L ρ c ∩ VD) (accessibleBdry L ρ c ∩ VN) =
+      I.localData q₂ (accessibleBdry L ρ c ∩ VD) (accessibleBdry L ρ c ∩ VN)) :
     ∀ x ∈ notchedCube L ρ c, q₁ x = q₂ x :=
-  tiny_patch_wedge_sphere_calderon_3D_of_alessandrini hL hρ I hT hW hK hA hU hAU hcollar hD hN
-    hDne hNne (gluedRegular_kelvinGlue_wedgeExtend hρ hq₁ hM₁)
-    (gluedRegular_kelvinGlue_wedgeExtend hρ hq₂ hM₂) hdata
+  tiny_patch_wedge_sphere_calderon_3D_of_alessandrini hL hρ I hT hW hK hA hcl hU hAU hcollar
+    hW₁ hW₂ hO₁ hO₂ hF₁ hF₂ (gluedRegular_kelvinGlue_wedgeExtend hρ hq₁ hM₁)
+    (gluedRegular_kelvinGlue_wedgeExtend hρ hq₂ hM₂) hVD hVN hDne hNne hdata
 
 end MathlibExt.Analysis.Scattering.GluedDomainFullDataCalderon3D
