@@ -6,6 +6,7 @@ module
 
 public import Mathlib
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Pair2624Explicit
+public import MathlibExt.Geometry.SpherePackingDimensionFour.MarkedBound.Bridge.MeanData
 
 /-!
 # The counts of the slices 2.430-2.445 of the pair (26,24) as pair rows (G3e)
@@ -23,6 +24,8 @@ for the two outer points as poles (`lem:poleterms`). Here:
 * `poleCountOK_bent`, `countCoef_bent`, `termB_bent`, `termC_bent`: the terms `countBS` /
   `countCS` of `IsTermF2` for `bentSys` with either outer point as pole, from `b₀₀ = ½`, `γ₀₀ ≥ 0`,
   the pole cosines `< 1` and the mark sum `Σ_{inner} u_i ≤ 1 − ℓ₀ − ℓ` (`ufl_inner_sum`).
+* `parts2_ofM`: `Parts2` for the rows of G3b's `markedData_ofM`, without their bounds, so that the
+  counts can be added before `RowsBounded` is asked.
 * `Jlin`, `countRowA_le`: the deposit's rows use `J = 1 − u/v'` uncut; the cut `J = (1 − u/v')₊`
   of `Jc` is larger, so a bound on the uncut row bounds the cut one.
 -/
@@ -54,10 +57,12 @@ noncomputable def addCountA (P : List (PairRow C)) (s p : C) (K N : ℝ) (c : �
     (J : ℝ → ℝ → ℝ) : List (PairRow C) :=
   P.map fun ρ => if ρ.r = s ∧ ρ.s = p then countRowA K N c J ρ else ρ
 
-/-- The pairs of type `(s, p)`, `s ≠ p`, are the `(i, j)` with `i` of class `s`, `j` of class `p`. -/
+/-- The pairs of type `(s, p)`, `s ≠ p`, are the `(i, j)` with `i` of class `s`, `j` of class
+    `p`. -/
 theorem sum_pairTuples_ne (S : System C ι) {s p : C} (hsp : s ≠ p) (f : ι → ι → ℝ) :
     ∑ q ∈ S.pairTuples s p, f q.1 q.2 =
-      ∑ j ∈ univ.filter (fun j => S.cls j = p), ∑ i ∈ univ.filter (fun i => S.cls i = s), f i j := by
+      ∑ j ∈ univ.filter (fun j => S.cls j = p), ∑ i ∈ univ.filter (fun i => S.cls i = s), f i j
+          := by
   rw [Finset.sum_comm, ← Finset.sum_product']
   apply Finset.sum_congr
   · ext ⟨i, j⟩
@@ -119,6 +124,35 @@ theorem Parts2.toData2 {S : System C ι} {Υ : (ι → E4) → (ι → ℝ) → 
     (hR : RowsBounded P T) (hN : BoundNegative c P T) : MarkedData2 S Υ c P T :=
   ⟨h.1, h.2.1, h.2.2, hR, hN⟩
 
+open D4Packing.MarkedBridge in
+/-- **`Parts2` from G3b's data** (`markedData_ofM` without `RowsBounded` and `BoundNegative`). -/
+theorem parts2_ofM (S : System C ι) (hS : S.MarksOK) (D : FormDataM C) (M : MoveData C)
+    (cap : C → C → ℝ → ℝ → ℝ) (Lp : C × C → ℝ) (Lt : C × C × C → ℝ) (c : ℝ)
+    (hpos : ∀ r, 0 < S.h r)
+    (hQ : ∀ k < D.fd.K, (D.fd.Qfull (k + 1)).PosSemidef)
+    (hF : ∀ α r k, k < D.fd.nr α r → (D.fd.Fm α r k).PosSemidef)
+    (hD : ∀ δ, D.mode = .disc δ →
+      CapsS3 S ∧ ∀ k < D.fd.K, S.DiscountOK (k + 1) fun r => (δ (k + 1) r : ℝ))
+    (hM : ∀ m ∈ D.moms, ∀ u ∈ S.U, 0 ≤ m.eval S u)
+    (hβ : ∀ r s a b, 0 ≤ a → a ≤ S.h r → 0 ≤ b → b ≤ S.h s → S.β r s a b ≤ cap r s a b)
+    (hP : ∀ p ∈ M.ps, (S.pairTuples p.1 p.2).Nonempty)
+    (hT : ∀ t ∈ M.ts, (S.tripleTuples t.1 t.2.1 t.2.2).Nonempty)
+    (hWP : ∀ i j, i ≠ j → wP M.ps (S.cls i) (S.cls j) = 1)
+    (hWT : ∀ i j l, i ≠ j → i ≠ l → j ≠ l → wT M.ts (S.cls i) (S.cls j) (S.cls l) = 1)
+    (hside : ∀ t ∈ M.ts, ∀ e, (M.ps.map fun p => ind (sideT t e = p)).sum = 1)
+    (hW : ∀ p ∈ M.ps, ∀ q, MarkedBridge.ncl S.cls q - ind (p.1 = q) - ind (p.2 = q) = 0 ∨ wE
+        M.ts p q = 1)
+    (hc : c + M.lam = D.c0 + ∑ q, MarkedBridge.ncl S.cls q * D.G1M S q 0)
+    (hS1 : ∀ q, MarkedBridge.ncl S.cls q ≠ 0 →
+      (shC M q - mgC M q) / MarkedBridge.ncl S.cls q = D.G1M S q 1 - D.G1M S q 0 + M.lam) :
+    Parts2 S (D.ups S) c (pairRowsG S (D.G2M S) M (pairD S.h cap) Lp)
+      (tripleRowsG S (D.fd.G3 S) M (tripleD S.h cap) Lt) := by
+  obtain ⟨ts, hts, hsum⟩ := D.isCertificateF S hpos hQ hF hD hM
+  exact ⟨⟨ts, fun t ht => .base (hts t ht), hsum⟩,
+    rowIdentity_of_decomp S (D.decomp S hpos) (D.affine1_G1M S) M _ Lp _ Lt c hP hT hWP hWT
+      hside hW hc hS1,
+    domainsContain_G S hS _ _ M cap Lp Lt hβ⟩
+
 theorem lsum_add_ite {α : Type} (P : List α) (f : α → ℝ) (g : α → Prop) [DecidablePred g]
     (X : ℝ) :
     (P.map fun a => f a + (if g a then (1 : ℝ) else 0) * X).sum =
@@ -157,7 +191,7 @@ theorem count_step (S : System C ι) {Υ : (ι → E4) → (ι → ℝ) → ℝ}
       exact hterm j (mem_filter.1 (mem_toList.1 hj)).2
   · intro x u
     rw [List.map_append, List.sum_append, ← hΥ, List.map_map]
-    show Υ x u + _ = Υ x u + _
+    change Υ x u + _ = Υ x u + _
     congr 1
     simp only [Function.comp_def]
     rw [Finset.sum_map_toList]
@@ -180,7 +214,7 @@ theorem count_step (S : System C ι) {Υ : (ι → E4) → (ι → ℝ) → ℝ}
         rw [h1, h2] at e
         rw [e]; ring
       · ring
-    show Υ x u + _ = _
+    change Υ x u + _ = _
     rw [hI.2.2 x u hx hu, hmap, lsum_add_ite, hone]
     ring
   · intro ρ' hρ'
@@ -245,7 +279,7 @@ theorem counts_steps (S : System C ι) {s p : C} (hsp : s ≠ p) (Kf : ℝ → �
     convert H2 using 2
     rename_i x u
     simp only [countsSum, List.map_cons, List.sum_cons]
-    ring
+    ring_nf
 
 end generic
 
@@ -280,9 +314,9 @@ theorem poleCountOK_bent {pole : Fin 26} (hp : cls26 pole = 1) (hb : b 0 0 = 1 /
     (hcos : b 0 1 + w 0 1 * h 0 + w 1 0 * h 1 < 1) :
     PoleCountOK (bentSys h ℓ0 ℓ b w γ) pole 0 (w 0 0) := by
   refine ⟨?_, hw, ?_, ?_⟩
-  · show cls26 pole ≠ 0; rw [hp]; decide
+  · change cls26 pole ≠ 0; rw [hp]; decide
   · intro a a' _ _ _ _
-    show bentRHS (b 0 0) (w 0 0 * a + w 0 0 * a') (γ 0 0) _ ≤ _
+    change bentRHS (b 0 0) (w 0 0 * a + w 0 0 * a') (γ 0 0) _ ≤ _
     unfold bentRHS
     rw [hb]
     nlinarith [le_max_right (w 0 0 * a + w 0 0 * a' - tb h w 0 0) 0,
@@ -291,7 +325,7 @@ theorem poleCountOK_bent {pole : Fin 26} (hp : cls26 pole = 1) (hb : b 0 0 = 1 /
     have hc : (bentSys h ℓ0 ℓ b w γ).cls pole = 1 := hp
     rw [hc] at hb1 ⊢
     have hb1' : a' ≤ h 1 := hb1
-    show bentRHS (b 0 1) (w 0 1 * a + w 1 0 * a') (γ 0 1) _ < 1
+    change bentRHS (b 0 1) (w 0 1 * a + w 1 0 * a') (γ 0 1) _ < 1
     unfold bentRHS
     have ha1' : a ≤ h 0 := ha1
     nlinarith [mul_nonneg hγ1 (le_max_right (w 0 1 * a + w 1 0 * a' - tb h w 0 1) 0),
@@ -329,9 +363,11 @@ theorem termB_bent {pole : Fin 26} (hp : cls26 pole = 1) (hb : b 0 0 = 1 / 2)
     IsTermF2 (bentSys h ℓ0 ℓ b w γ)
       ((bentSys h ℓ0 ℓ b w γ).Count pole 0 (m : ℝ) (Jb q) (fun t => α + β * t)) :=
   .countBS pole 0 (w 0 0) (poleCountOK_bent hp hb hγ hw hγ1 hw01 hw10 hcos) _
-    (countCoef_bent hp α β h0 h1) q m (1 - ℓ0 - ℓ) hS hS1 (fun u hu => by convert inner_sum_bent h ℓ0 ℓ b w γ u hu) hct
+    (countCoef_bent hp α β h0 h1) q m (1 - ℓ0 - ℓ) hS hS1
+    (fun u hu => by convert inner_sum_bent h ℓ0 ℓ b w γ u hu) hct
 
-/-- The count of Lemma C.5 (a) (`v' > 0`, `J = [x > q'](1 − u/v')₊`, `J̄ = 6`) with an outer pole. -/
+/-- The count of Lemma C.5 (a) (`v' > 0`, `J = [x > q'](1 − u/v')₊`, `J̄ = 6`) with an outer
+    pole. -/
 theorem termC_bent {pole : Fin 26} (hp : cls26 pole = 1) (hb : b 0 0 = 1 / 2)
     (hγ : 0 ≤ γ 0 0) (hw : 0 < w 0 0) (hγ1 : 0 ≤ γ 0 1) (hw01 : 0 ≤ w 0 1) (hw10 : 0 ≤ w 1 0)
     (hcos : b 0 1 + w 0 1 * h 0 + w 1 0 * h 1 < 1) (hS : 0 < 1 - ℓ0 - ℓ) (hS1 : 1 - ℓ0 - ℓ ≤ 1)
@@ -341,7 +377,8 @@ theorem termC_bent {pole : Fin 26} (hp : cls26 pole = 1) (hb : b 0 0 = 1 / 2)
     IsTermF2 (bentSys h ℓ0 ℓ b w γ)
       ((bentSys h ℓ0 ℓ b w γ).Count pole 0 6 (Jc q v) (fun t => α + β * t)) :=
   .countCS pole 0 (w 0 0) (poleCountOK_bent hp hb hγ hw hγ1 hw01 hw10 hcos) _
-    (countCoef_bent hp α β h0 h1) q v (1 - ℓ0 - ℓ) hS hS1 (fun u hu => by convert inner_sum_bent h ℓ0 ℓ b w γ u hu) hv h7 h6
+    (countCoef_bent hp α β h0 h1) q v (1 - ℓ0 - ℓ) hS hS1
+    (fun u hu => by convert inner_sum_bent h ℓ0 ℓ b w γ u hu) hv h7 h6
 
 /-- The class sizes of (26,24): 24 inner points, 48 pairs of type `(0, 1)`. -/
 theorem card_inner_nat : (univ.filter (fun i : Fin 26 => cls26 i = 0)).card = 24 := by decide
@@ -356,19 +393,20 @@ theorem bent_cls (i : Fin 26) : (bentSys h ℓ0 ℓ b w γ).cls i = cls26 i := r
 theorem card_bent0 :
     ((univ.filter (fun i => (bentSys h ℓ0 ℓ b w γ).cls i = 0)).card : ℝ) = 24 := by
   have e : (univ.filter (fun i => (bentSys h ℓ0 ℓ b w γ).cls i = 0)).card = 24 := by
-    convert card_inner_nat using 3 <;> rfl
+    convert card_inner_nat using 3; rfl
   rw [e]; norm_num
 
 theorem card_bent1 :
     ((univ.filter (fun i => (bentSys h ℓ0 ℓ b w γ).cls i = 1)).card : ℝ) = 2 := by
   have e : (univ.filter (fun i => (bentSys h ℓ0 ℓ b w γ).cls i = 1)).card = 2 := by
-    convert card_outer_nat using 3 <;> rfl
+    convert card_outer_nat using 3; rfl
   rw [e]; norm_num
 
 theorem card_pairs01 :
     (((bentSys h ℓ0 ℓ b w γ).pairTuples 0 1).card : ℝ) = 48 := by
   rw [card_pairTuples_ne _ (by decide : (0 : Fin 2) ≠ 1)]
-  have e := congrArg₂ (· * ·) (card_bent0 (h := h) (ℓ0 := ℓ0) (ℓ := ℓ) (b := b) (w := w) (γ := γ)) (card_bent1 (h := h) (ℓ0 := ℓ0) (ℓ := ℓ) (b := b) (w := w) (γ := γ))
+  have e := congrArg₂ (· * ·) (card_bent0 (h := h) (ℓ0 := ℓ0) (ℓ := ℓ) (b := b) (w := w) (γ := γ))
+    (card_bent1 (h := h) (ℓ0 := ℓ0) (ℓ := ℓ) (b := b) (w := w) (γ := γ))
   rw [show (48 : ℝ) = 24 * 2 by norm_num, ← e]
 
 /-- `n₀ K = N J̄` with `K = 2 J̄`. -/

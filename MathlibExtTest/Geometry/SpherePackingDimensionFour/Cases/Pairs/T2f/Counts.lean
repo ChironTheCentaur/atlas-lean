@@ -233,6 +233,14 @@ end D4Packing.CasePairs.T2f.CountsTest
 #guard_msgs in
 #print axioms D4Packing.CasePairs.T2f.Counts.counts_steps
 
+/-- info: 'D4Packing.CasePairs.T2f.Counts.parts2_ofM' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms D4Packing.CasePairs.T2f.Counts.parts2_ofM
+
+/-- info: 'D4Packing.CasePairs.T2f.Counts.countRowA_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms D4Packing.CasePairs.T2f.Counts.countRowA_le
+
 /-- info: 'D4Packing.CasePairs.T2f.Counts.poleCountOK_bent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms D4Packing.CasePairs.T2f.Counts.poleCountOK_bent
