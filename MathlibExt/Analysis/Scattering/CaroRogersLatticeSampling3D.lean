@@ -348,7 +348,8 @@ theorem crXWeight_rpow_eq (ζ : Fin 3 → ℂ) (s b : ℝ) (ξ : R3) :
 
 theorem hasTemperateGrowth_crXWeightC (ζ : Fin 3 → ℂ) {s : ℝ} (hs : 0 < s) (b : ℝ) :
     (fun ξ : R3 => ((crXWeight ζ s ξ ^ b : ℝ) : ℂ)).HasTemperateGrowth := by
-  have h := hasTemperateGrowth_rpow_of_pos_le (hasTemperateGrowth_crXSq ζ s) (pow_pos hs 2) (le_crXSq ζ s) (b / 2)
+  have h := hasTemperateGrowth_rpow_of_pos_le (hasTemperateGrowth_crXSq ζ s) (pow_pos hs 2)
+    (le_crXSq ζ s) (b / 2)
   simp_rw [crXWeight_rpow_eq]
   fun_prop
 
