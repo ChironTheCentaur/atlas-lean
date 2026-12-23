@@ -24,16 +24,16 @@ Claim. Let `q₁, q₂` be potentials on `Ω` that vanish near `A` only (a known
 accessible boundary, as in `AH65`/`AH88`; **no** collar at the wedge faces or the sphere). An
 unknown common collar would need unique continuation for `Δ - q`, not in Lean yet.
 Let `Γ_D, Γ_N ⊆ A` be arbitrary non-empty open patches, possibly tiny and possibly disjoint.
-If the localized Cauchy data (Dirichlet data supported in `Γ_D`, zero on the rest of `∂Ω`, Neumann data read on
-`Γ_N`) of `q₁` and `q₂` agree, then `q₁ = q₂` on `Ω`.
+If the localized Cauchy data (Dirichlet data supported in `Γ_D`, zero on the rest of `∂Ω`,
+Neumann data read on `Γ_N`) of `q₁` and `q₂` agree, then `q₁ = q₂` on `Ω`.
 
 ## Why this is the honest fusion (and not "tiny patch, nothing known")
 
 * Data on an arbitrary small open set with nothing known near the rest of `∂Ω` is **open** in
   dimension `≥ 3` (Kenig–Salo, arXiv:1302.4218, §8). `AH65` and `AH70` both assume a known
   collar. So the tiny patch can only be bought with a collar near `A`.
-* With that zero collar, harmonic unique continuation in the collar moves localized data on `(Γ_D, Γ_N)`
-  (disjoint is allowed) to full local data on `A` (Ammari–Uhlmann 2004 style). That is the
+* With that zero collar, harmonic unique continuation in the collar moves localized data on
+  `(Γ_D, Γ_N)` (disjoint is allowed) to full local data on `A` (Ammari–Uhlmann 2004 style). That is the
   `AH88` + `AH90` step.
 * The wedge faces and the sphere then carry **zero** collar. Kenig–Salo (arXiv:1211.1054, §3.6)
   and Isakov 2007 treat an inaccessible part inside **one** plane or **one** sphere; neither
@@ -165,7 +165,8 @@ variable {L ρ : ℝ} {c : R3}
 /-- **Step 1 (`AH88` + `AH90`), named hypothesis.** A known zero collar on the accessible
 boundary `A` only (`q₁ = q₂ = 0` on `Ω ∩ U`, `U` open, `A ⊆ U`; for conductivities this is
 `γ = 1` near `A`, as in `AH65`/`AH88`, so harmonic unique continuation suffices) and equal
-localized data on non-empty open patches `ΓD, ΓN ⊆ A` (possibly disjoint) give equal `(A, A)` data. -/
+localized data on non-empty open patches `ΓD, ΓN ⊆ A` (possibly disjoint) give equal `(A, A)`
+data. -/
 def TinyPatchCollarStep (I : AH91DataInterface L ρ c) : Prop :=
   ∀ (q₁ q₂ : R3 → ℝ) (U ΓD ΓN : Set R3), IsOpen U → accessibleBdry L ρ c ⊆ U →
     (∀ x ∈ notchedCube L ρ c ∩ U, q₁ x = 0 ∧ q₂ x = 0) →
