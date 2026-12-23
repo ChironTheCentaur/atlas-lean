@@ -392,4 +392,195 @@ theorem habPotRatio_le_maj {τ : ℝ} (hτ : 0 < τ) (G : HabFrame) {a a' : R3 �
 
 end Majorant
 
+/-! ## Section 4: measurability in `(τ, U)` and the averaged bound -/
+
+section Average
+
+
+/-- `(τ, U) ↦ ‖g‖²_{Ẋ^{-1/2}_{ζ(τ, UF)}}` is measurable (this is Q5 for the potential part). -/
+theorem measurable_habXdotHat_rot (F : HabFrame) {g : R3 → ℂ} (hg : Measurable g) :
+    Measurable fun p : ℝ × Rot => habXdotHat p.1 (F.map (rotU p.2)) (-(1 / 2)) g := by
+  simp_rw [habXdotHat_neg_half]
+  have hpt : ∀ (τ : ℝ) (U : Rot) (ξ : R3), habSym τ (F.map (rotU U)) (freq ξ) =
+      habSym τ F ((rotU U).symm (freq ξ)) := by
+    intro τ U ξ
+    conv_lhs => rw [← (rotU U).apply_symm_apply (freq ξ)]
+    exact habSym_map τ (rotU U) F _
+  simp_rw [hpt]
+  have hc : Continuous fun q : (ℝ × Rot) × R3 =>
+      habSym q.1.1 F (((star q.1.2 : Rot) : R3 →L[ℝ] R3) (freq q.2)) := by
+    have h1 : Continuous fun q : (ℝ × Rot) × R3 =>
+        ((star q.1.2 : Rot) : R3 →L[ℝ] R3) (freq q.2) := by
+      refine Continuous.clm_apply ?_ ?_
+      · exact continuous_subtype_val.comp (continuous_star.comp
+          (continuous_snd.comp continuous_fst))
+      · unfold freq; fun_prop
+    have h0 : Continuous fun q : (ℝ × Rot) × R3 => q.1.1 := continuous_fst.fst
+    unfold habSym
+    refine Continuous.add (Complex.continuous_ofReal.comp ?_)
+      ((Complex.continuous_ofReal.comp ?_).mul continuous_const)
+    · exact (h1.norm.pow 2).neg.add ((continuous_const.mul h0).mul (continuous_const.inner h1))
+    · exact (continuous_const.mul h0).mul (continuous_const.inner h1)
+  have hmeas : Measurable fun q : (ℝ × Rot) × R3 =>
+      (‖habSym q.1.1 F ((rotU q.1.2).symm (freq q.2))‖ₑ)⁻¹ * ‖g q.2‖ₑ ^ 2 :=
+    (hc.measurable.eNorm.inv).mul ((hg.comp measurable_snd).eNorm.pow_const 2)
+  exact hmeas.lintegral_prod_right'
+
+/-- `e⁻¹ e² = e` in `ℝ≥0∞` for finite `e` (also at `e = 0`). -/
+theorem inv_mul_sq_eq (e : ℝ≥0∞) (he : e ≠ ⊤) : e⁻¹ * e ^ 2 = e := by
+  rcases eq_or_ne e 0 with h | h
+  · simp [h]
+  · rw [pow_two, ← mul_assoc, ENNReal.inv_mul_cancel h he, one_mul]
+
+theorem inv_sq_mul_sq_le_one (e : ℝ≥0∞) : (e ^ 2)⁻¹ * e ^ 2 ≤ 1 := ENNReal.inv_mul_le_one _
+
+theorem enorm_habPsi_le (b : R3 → R3) (j : Fin 3) (ξ : R3) :
+    ‖habPsi b j ξ‖ₑ ≤ ‖freq ξ‖ₑ * ‖𝓕 (fun x => (habCompR b j x : ℂ)) ξ‖ₑ := by
+  unfold habPsi
+  rw [eNorm_mul, RCLike.eNorm_conj]
+  gcongr
+  rw [← ofReal_norm, ← ofReal_norm]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hj : |ξ j| ≤ ‖ξ‖ := by
+    have := PiLp.norm_apply_le ξ j
+    simpa [Real.norm_eq_abs] using this
+  have hin : inner ℝ ξ (EuclideanSpace.single j (1 : ℝ)) = ξ j := by
+    simp [EuclideanSpace.inner_single_right]
+  rw [hin, norm_mul, norm_mul, norm_mul, Complex.norm_real, Complex.norm_I, Complex.norm_real,
+    Complex.norm_ofNat, Real.norm_eq_abs, Real.norm_eq_abs, freq, norm_smul, Real.norm_eq_abs,
+    abs_of_pos Real.pi_pos]
+  have : |(2 : ℝ) * π| = 2 * π := abs_of_pos (by positivity)
+  rw [this, mul_one]
+  gcongr
+
+/-- **Lemma 5.2 for a derivative symbol**: the `τ, U`-average of `‖habPsi b j‖²_{Ẋ^{-1/2}}` is
+`≤ (221184/π + 2) ‖𝓕 bⱼ‖₂²`, uniformly in `M`. -/
+theorem habXdotAvg_habPsi_le {M : ℝ} (hM : 0 < M) (F : HabFrame) {b : R3 → R3}
+    (hb : Integrable b) (j : Fin 3) :
+    habXdotAvg M F (habPsi b j) ≤ (ENNReal.ofReal (221184 / π) + 2) *
+      ∫⁻ ξ, ‖𝓕 (fun x => (habCompR b j x : ℂ)) ξ‖ₑ ^ 2 := by
+  set f := 𝓕 (fun x => (habCompR b j x : ℂ))
+  have hmeas : Measurable (habPsi b j) := (continuous_habPsi hb j).measurable
+  refine (habermanLemma52 hM F hmeas).trans ?_
+  have hlow : hdotNegHalfLow (8 * M) (habPsi b j) ≤ ENNReal.ofReal (8 * M) * ∫⁻ ξ, ‖f ξ‖ₑ ^ 2 := by
+    unfold hdotNegHalfLow
+    calc ∫⁻ ξ in lowSet (8 * M), (‖freq ξ‖ₑ)⁻¹ * ‖habPsi b j ξ‖ₑ ^ 2
+        ≤ ∫⁻ ξ in lowSet (8 * M), ENNReal.ofReal (8 * M) * ‖f ξ‖ₑ ^ 2 := by
+          refine setLIntegral_mono (measurable_const.mul
+            ((continuous_fourier_of_integrable (integrable_habCompR hb j).ofReal).measurable.eNorm.pow_const
+              2)) fun ξ hξ => ?_
+          calc (‖freq ξ‖ₑ)⁻¹ * ‖habPsi b j ξ‖ₑ ^ 2
+              ≤ (‖freq ξ‖ₑ)⁻¹ * (‖freq ξ‖ₑ * ‖f ξ‖ₑ) ^ 2 := by
+                gcongr; exact enorm_habPsi_le b j ξ
+            _ = ‖freq ξ‖ₑ * ‖f ξ‖ₑ ^ 2 := by
+                rw [mul_pow, ← mul_assoc, inv_mul_sq_eq _ eNorm_ne_top]
+            _ ≤ ENNReal.ofReal (8 * M) * ‖f ξ‖ₑ ^ 2 := by
+                gcongr
+                rw [← ofReal_norm]
+                exact ENNReal.ofReal_le_ofReal (le_of_lt hξ)
+      _ ≤ ∫⁻ ξ, ENNReal.ofReal (8 * M) * ‖f ξ‖ₑ ^ 2 := setLIntegral_le_lintegral _ _
+      _ = ENNReal.ofReal (8 * M) * ∫⁻ ξ, ‖f ξ‖ₑ ^ 2 :=
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+  have hhigh : hdotNegOneHigh (8 * M) (habPsi b j) ≤ ∫⁻ ξ, ‖f ξ‖ₑ ^ 2 := by
+    unfold hdotNegOneHigh
+    refine (setLIntegral_le_lintegral _ _).trans (lintegral_mono fun ξ => ?_)
+    calc (‖freq ξ‖ₑ ^ 2)⁻¹ * ‖habPsi b j ξ‖ₑ ^ 2
+        ≤ (‖freq ξ‖ₑ ^ 2)⁻¹ * (‖freq ξ‖ₑ * ‖f ξ‖ₑ) ^ 2 := by
+          gcongr; exact enorm_habPsi_le b j ξ
+      _ = ((‖freq ξ‖ₑ ^ 2)⁻¹ * ‖freq ξ‖ₑ ^ 2) * ‖f ξ‖ₑ ^ 2 := by ring
+      _ ≤ 1 * ‖f ξ‖ₑ ^ 2 := by gcongr; exact inv_sq_mul_sq_le_one _
+      _ = ‖f ξ‖ₑ ^ 2 := one_mul _
+  calc ENNReal.ofReal (27648 / (π * M)) * hdotNegHalfLow (8 * M) (habPsi b j) +
+        2 * hdotNegOneHigh (8 * M) (habPsi b j)
+      ≤ ENNReal.ofReal (27648 / (π * M)) * (ENNReal.ofReal (8 * M) * ∫⁻ ξ, ‖f ξ‖ₑ ^ 2) +
+        2 * ∫⁻ ξ, ‖f ξ‖ₑ ^ 2 := by gcongr
+    _ = (ENNReal.ofReal (221184 / π) + 2) * ∫⁻ ξ, ‖f ξ‖ₑ ^ 2 := by
+        rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+        have : 27648 / (π * M) * (8 * M) = 221184 / π := by
+          field_simp; ring
+        rw [this, add_mul]
+
+theorem measurable_habXdotHat_rot_U (τ : ℝ) (F : HabFrame) {g : R3 → ℂ} (hg : Measurable g) :
+    Measurable fun U : Rot => habXdotHat τ (F.map (rotU U)) (-(1 / 2)) g :=
+  Measurable.comp (g := fun p : ℝ × Rot => habXdotHat p.1 (F.map (rotU p.2)) (-(1 / 2)) g)
+    (f := Prod.mk τ) (measurable_habXdotHat_rot F hg) measurable_prodMk_left
+
+/-- The explicit majorant `Q(τ, U)` attached to the constants `KA` (good part), `KB` (Hölder
+part) and the bad field `g = a - a'`. -/
+def habPotQ (τ : ℝ) (F : HabFrame) (U : Rot) (KA KB : ℝ≥0∞) (g : R3 → R3) : ℝ≥0∞ :=
+  8 * ((ENNReal.ofReal τ)⁻¹ * KA + KB +
+    ∑ j, habXdotHat τ (F.map (rotU U)) (-(1 / 2)) (habPsi g j))
+
+theorem measurable_habPotQ_rot (F : HabFrame) (KA KB : ℝ≥0∞) {g : R3 → R3} (hg : Integrable g) :
+    Measurable fun p : ℝ × Rot => habPotQ p.1 F p.2 KA KB g := by
+  have h1 : Measurable fun p : ℝ × Rot => (ENNReal.ofReal p.1)⁻¹ * KA + KB :=
+    ((measurable_fst.ennreal_ofReal.inv).mul_const _).add_const _
+  have h2 : Measurable fun p : ℝ × Rot =>
+      ∑ j, habXdotHat p.1 (F.map (rotU p.2)) (-(1 / 2)) (habPsi g j) :=
+    Finset.measurable_sum _ fun j _ => measurable_habXdotHat_rot F (continuous_habPsi hg j).measurable
+  exact measurable_const.mul (h1.add h2)
+
+theorem measurable_habPotQ (τ : ℝ) (F : HabFrame) (KA KB : ℝ≥0∞) {g : R3 → R3}
+    (hg : Integrable g) : Measurable fun U => habPotQ τ F U KA KB g :=
+  Measurable.comp (g := fun p : ℝ × Rot => habPotQ p.1 F p.2 KA KB g) (f := Prod.mk τ)
+    (measurable_habPotQ_rot F KA KB hg) measurable_prodMk_left
+
+/-- **The averaged bound for `Q`**: the dyadic `τ, U`-average of `Q` is
+`≤ 8 (M⁻¹ KA + KB + (221184/π + 2) ∑ⱼ ‖𝓕 gⱼ‖₂²)`. -/
+theorem avg_habPotQ_le {M : ℝ} (hM : 0 < M) (F : HabFrame) (KA KB : ℝ≥0∞) {g : R3 → R3}
+    (hg : Integrable g) :
+    (ENNReal.ofReal M)⁻¹ * ∫⁻ τ in Icc M (2 * M), ∫⁻ U, habPotQ τ F U KA KB g ∂rotRho ≤
+      8 * ((ENNReal.ofReal M)⁻¹ * KA + KB + (ENNReal.ofReal (221184 / π) + 2) *
+        ∑ j, ∫⁻ ξ, ‖𝓕 (fun x => (habCompR g j x : ℂ)) ξ‖ₑ ^ 2) := by
+  set hd : Fin 3 → ℝ → Rot → ℝ≥0∞ := fun j τ U =>
+    habXdotHat τ (F.map (rotU U)) (-(1 / 2)) (habPsi g j)
+  have hjm : ∀ j, Measurable fun p : ℝ × Rot => hd j p.1 p.2 := fun j =>
+    measurable_habXdotHat_rot F (continuous_habPsi hg j).measurable
+  set f : ℝ → ℝ≥0∞ := fun τ => (ENNReal.ofReal τ)⁻¹ * KA + KB
+  have hf : Measurable f := ((measurable_id.ennreal_ofReal.inv).mul_const _).add_const _
+  have h8 : (8 : ℝ≥0∞) ≠ ⊤ := by norm_num
+  have hinner : ∀ τ, ∫⁻ U, habPotQ τ F U KA KB g ∂rotRho =
+      8 * (f τ + ∑ j, ∫⁻ U, hd j τ U ∂rotRho) := by
+    intro τ
+    unfold habPotQ
+    rw [lintegral_const_mul' _ _ h8, lintegral_add_left measurable_const, lintegral_const,
+      measure_univ, mul_one, lintegral_finsetSum (f := fun j U => hd j τ U) _
+        fun j _ => measurable_habXdotHat_rot_U τ F (continuous_habPsi hg j).measurable]
+  simp_rw [hinner]
+  have hHm : ∀ j, Measurable fun τ => ∫⁻ U, hd j τ U ∂rotRho := fun j =>
+    (hjm j).lintegral_prod_right'
+  rw [lintegral_const_mul' _ _ h8, lintegral_add_left hf,
+    lintegral_finsetSum _ fun j _ => hHm j]
+  have hfI : ∫⁻ τ in Icc M (2 * M), f τ ≤
+      ((ENNReal.ofReal M)⁻¹ * KA + KB) * ENNReal.ofReal M := by
+    calc ∫⁻ τ in Icc M (2 * M), f τ
+        ≤ ∫⁻ τ in Icc M (2 * M), ((ENNReal.ofReal M)⁻¹ * KA + KB) :=
+          setLIntegral_mono measurable_const fun τ hτ => by
+            simp only [f]
+            gcongr
+            exact hτ.1
+      _ = _ := by rw [setLIntegral_const, volume_Icc_two_mul]
+  have hM0 : ENNReal.ofReal M ≠ 0 := by simpa using hM
+  have havg : ∀ j, (ENNReal.ofReal M)⁻¹ * ∫⁻ τ in Icc M (2 * M), ∫⁻ U, hd j τ U ∂rotRho ≤
+      (ENNReal.ofReal (221184 / π) + 2) *
+        ∫⁻ ξ, ‖𝓕 (fun x => (habCompR g j x : ℂ)) ξ‖ₑ ^ 2 := by
+    intro j
+    rw [← habXdotAvg_eq_rot M F (continuous_habPsi hg j).measurable]
+    exact habXdotAvg_habPsi_le hM F hg j
+  calc (ENNReal.ofReal M)⁻¹ * (8 * ((∫⁻ τ in Icc M (2 * M), f τ) +
+        ∑ j, ∫⁻ τ in Icc M (2 * M), ∫⁻ U, hd j τ U ∂rotRho))
+      ≤ (ENNReal.ofReal M)⁻¹ * (8 * (((ENNReal.ofReal M)⁻¹ * KA + KB) * ENNReal.ofReal M +
+        ∑ j, ∫⁻ τ in Icc M (2 * M), ∫⁻ U, hd j τ U ∂rotRho)) :=
+        mul_le_mul' le_rfl (mul_le_mul' le_rfl (add_le_add hfI le_rfl))
+    _ = 8 * (((ENNReal.ofReal M)⁻¹ * KA + KB) * (ENNReal.ofReal M * (ENNReal.ofReal M)⁻¹) +
+        ∑ j, (ENNReal.ofReal M)⁻¹ * ∫⁻ τ in Icc M (2 * M), ∫⁻ U, hd j τ U ∂rotRho) := by
+        rw [← Finset.mul_sum]; ring
+    _ ≤ 8 * (((ENNReal.ofReal M)⁻¹ * KA + KB) * 1 + ∑ j, (ENNReal.ofReal (221184 / π) + 2) *
+        ∫⁻ ξ, ‖𝓕 (fun x => (habCompR g j x : ℂ)) ξ‖ₑ ^ 2) := by
+        rw [ENNReal.mul_inv_cancel hM0 ENNReal.ofReal_ne_top]
+        exact mul_le_mul' le_rfl (add_le_add le_rfl (Finset.sum_le_sum fun j _ => havg j))
+    _ = _ := by rw [mul_one, ← Finset.mul_sum]
+
+end Average
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
