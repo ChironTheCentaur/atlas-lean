@@ -6,12 +6,30 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.HabermanW13DtNLink3D
-public import MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D
+public import MathlibExt.Analysis.Scattering.HabermanBrownConductivity3D
 
 /-!
 # AH93 data link D2: Brown's `u = γ^{-1/2} v` in `H¹(Q_L)` and the box Alessandrini zero
 
-PARTIAL (work in progress).
+Haberman 2015 Lemma 7.1 (after Brown 2003) compares the two potentials through the solutions
+`u_i = γ_i^{-1/2} v_i` of the conductivity equations. This file supplies the box half:
+
+* `hasWeakGrad_indicator_box`: for `e ∈ C²` vanishing on `∂Q_L`, `1_Q e` has weak gradient
+  `1_Q ∇e` on `ℝ³` (box integration by parts from `embH1`).
+* `toH1Box3` (P3c): a function with `u, ∇u ∈ L²_loc` and a weak gradient on `ℝ³` restricts to an
+  element of `H1Box3 L` with jet `(u, ∇u)`; `box_ibp_of_hasWeakGrad` is the identity it needs
+  (weak product rule with `1_Q φ`, then a smooth cutoff equal to `1` near the box).
+* `isWeakHarmonicMeas_toH1Box3` (P4a): `∫_Q γ ⟪∇u, ∇e⟫ = 0` on the `C²` generators of `H¹₀`
+  gives weak harmonicity (closure by continuity of the energy form).
+* `HabCond.brownU`, `box_conductivity`: for `g = c₀ + g₀` (`HabCond`, D1) and a solution
+  `v` of `Δv = q_a v`, `u = g⁻¹ v` has gradient `g⁻¹(∇v - v a)` and is weakly `g²`-harmonic in
+  the box (D1's `habWeakSolR_conductivity` with the test `1_Q e`).
+* `habermanCollarWronskianZero_of_boxZero`: with `g₀₁ = g₀₂` and `a₁ = a₂ = 0` off a compact
+  `K ⊆ Q_L`, `HabermanBoxAlessandriniZero` (#1078) gives `HabermanCollarWronskianZero` (#1112),
+  through D1's `habWronskian_eq_neg_conductivity`.
+* `habermanCollarWronskianZero_of_equalDtN`, `habermanCGOModel_of_equalDtN`: the same from equal
+  weak `H¹(Q_L)` DtN data, conditional only on `BoxC2Dense` (#1078) and, for the CGO model,
+  `HabermanCGOSolutionsX`.
 -/
 
 set_option autoImplicit false
@@ -31,6 +49,7 @@ open MathlibExt.Analysis.Scattering.WeakGradZeroR3
 open MathlibExt.Analysis.Scattering.HabermanBrownProduct3D
 open MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D
 open MathlibExt.Analysis.Scattering.HabermanBrownCGO3D
+open MathlibExt.Analysis.Scattering.HabermanBrownConductivity3D
 open MathlibExt.Analysis.Scattering.FaddeevCGOInversionND
 open MathlibExt.Analysis.Scattering.RoughAnisotropicCalderon3D
 open MathlibExt.Analysis.Scattering.RealAnalyticAnisotropicCalderon3D
@@ -336,7 +355,8 @@ theorem isWeakHarmonicMeas_toH1Box3 {L c_min C_max : ℝ} (hL : 0 < L) (hc_min :
     (hcond : ∀ e : R3 → ℝ, ContDiff ℝ 2 e → VanishesBoxBdryR L e →
       ∫ x in boxSetND b3 L, γ x * inner ℝ (du x) (gradient e x) = 0) :
     IsWeakHarmonicMeas L hL (isoMat3 γ) (toH1Box3 L hL hu hdu hw hum hdum) := by
-  have hpre : ∀ E ∈ h10Pre L hL, h1AnisoBilin L (isoMat3 γ) (toH1Box3 L hL hu hdu hw hum hdum) E = 0 := by
+  have hpre : ∀ E ∈ h10Pre L hL,
+      h1AnisoBilin L (isoMat3 γ) (toH1Box3 L hL hu hdu hw hum hdum) E = 0 := by
     rintro _ ⟨e, he, hb, rfl⟩
     rw [← hcond e he hb]
     unfold h1AnisoBilin
@@ -346,45 +366,40 @@ theorem isWeakHarmonicMeas_toH1Box3 {L c_min C_max : ℝ} (hL : 0 < L) (hc_min :
     change dotProduct _ ((γ x • (1 : Matrix (Fin 3) (Fin 3) ℝ)).mulVec _) = _
     rw [dot_iso_mulVec, inner_eq_sum_gradVec]
     simp only [h1, h2]
-  have hcl : IsClosed {E : H1Box3 L | h1AnisoBilin L (isoMat3 γ) (toH1Box3 L hL hu hdu hw hum hdum) E = 0} :=
+  have hcl : IsClosed
+      {E : H1Box3 L | h1AnisoBilin L (isoMat3 γ) (toH1Box3 L hL hu hdu hw hum hdum) E = 0} :=
     isClosed_eq (continuous_h1AnisoBilin_right_meas hL hc_min hE _) continuous_const
   intro E hEm
   have hsub : (h10Pre L hL : Set (H1Box3 L)) ⊆
-      {E : H1Box3 L | h1AnisoBilin L (isoMat3 γ) (toH1Box3 L hL hu hdu hw hum hdum) E = 0} := fun E hE' => hpre E hE'
+      {E : H1Box3 L | h1AnisoBilin L (isoMat3 γ) (toH1Box3 L hL hu hdu hw hum hdum) E = 0} :=
+    fun E hE' => hpre E hE'
   have hmem : E ∈ closure (h10Pre L hL : Set (H1Box3 L)) := by
     rw [← Submodule.topologicalClosure_coe]; exact hEm
   exact hcl.closure_subset_iff.2 hsub hmem
 
 /-! ## Section 4: Brown's `u = g⁻¹ v` -/
 
-/-- Placeholder for D1's `HabCond` (to be replaced by the import). -/
-structure HabCond (c₀ c C : ℝ) (g₀ : R3 → ℝ) (dg₀ : R3 → R3) (a : R3 → R3) : Prop where
-  c0 : c₀ ≠ 0
-  pos : 0 < c
-  mem : MemLp g₀ 2 volume
-  dmem : MemLp dg₀ 2 volume
-  wg : HasWeakGrad g₀ dg₀
-  low : ∀ x, c ≤ c₀ + g₀ x
-  up : ∀ x, c₀ + g₀ x ≤ C
-  ha : ∀ x, a x = (c₀ + g₀ x)⁻¹ • dg₀ x
-
 section BrownU
 
 variable {c₀ c C : ℝ} {g₀ : R3 → ℝ} {dg₀ : R3 → R3} {a : R3 → R3}
 
-theorem HabCond.g_pos (hG : HabCond c₀ c C g₀ dg₀ a) (x : R3) : 0 < c₀ + g₀ x :=
+theorem _root_.MathlibExt.Analysis.Scattering.HabermanBrownConductivity3D.HabCond.g_pos
+    (hG : HabCond c₀ c C g₀ dg₀ a) (x : R3) : 0 < c₀ + g₀ x :=
   lt_of_lt_of_le hG.pos (hG.low x)
 
-theorem HabCond.abs_inv_le (hG : HabCond c₀ c C g₀ dg₀ a) (x : R3) :
+theorem _root_.MathlibExt.Analysis.Scattering.HabermanBrownConductivity3D.HabCond.abs_inv_le
+    (hG : HabCond c₀ c C g₀ dg₀ a) (x : R3) :
     ‖(c₀ + g₀ x)⁻¹‖ ≤ c⁻¹ := by
   rw [Real.norm_eq_abs, abs_inv, abs_of_pos (hG.g_pos x)]
   exact inv_anti₀ hG.pos (hG.low x)
 
-theorem HabCond.aesm_g (hG : HabCond c₀ c C g₀ dg₀ a) :
+theorem _root_.MathlibExt.Analysis.Scattering.HabermanBrownConductivity3D.HabCond.aesm_g
+    (hG : HabCond c₀ c C g₀ dg₀ a) :
     AEStronglyMeasurable (fun x => c₀ + g₀ x) volume :=
   aestronglyMeasurable_const.add hG.mem.aestronglyMeasurable
 
-theorem HabCond.aesm_inv (hG : HabCond c₀ c C g₀ dg₀ a) :
+theorem _root_.MathlibExt.Analysis.Scattering.HabermanBrownConductivity3D.HabCond.aesm_inv
+    (hG : HabCond c₀ c C g₀ dg₀ a) :
     AEStronglyMeasurable (fun x => (c₀ + g₀ x)⁻¹) volume :=
   hG.aesm_g.inv₀
 
@@ -393,7 +408,8 @@ noncomputable def brownD (a : R3 → R3) (v : R3 → ℝ) (dv : R3 → R3) (x : 
   dv x - v x • a x
 
 /-- The gradient of `g⁻¹ v` is `g⁻¹ (∇v - v a)`. -/
-theorem HabCond.grad_inv_mul_eq (hG : HabCond c₀ c C g₀ dg₀ a) (v : R3 → ℝ) (dv : R3 → R3)
+theorem _root_.MathlibExt.Analysis.Scattering.HabermanBrownConductivity3D.HabCond.grad_inv_mul_eq
+    (hG : HabCond c₀ c C g₀ dg₀ a) (v : R3 → ℝ) (dv : R3 → R3)
     (x : R3) :
     (c₀ + g₀ x)⁻¹ • dv x - (v x * ((c₀ + g₀ x) ^ 2)⁻¹) • dg₀ x =
       (c₀ + g₀ x)⁻¹ • brownD a v dv x := by
@@ -402,7 +418,8 @@ theorem HabCond.grad_inv_mul_eq (hG : HabCond c₀ c C g₀ dg₀ a) (v : R3 →
   congr 2
   field_simp
 
-theorem HabCond.memL2Loc_inv_mul (hG : HabCond c₀ c C g₀ dg₀ a) {v : R3 → ℝ}
+theorem _root_.MathlibExt.Analysis.Scattering.HabermanBrownConductivity3D.HabCond.memL2Loc_inv_mul
+    (hG : HabCond c₀ c C g₀ dg₀ a) {v : R3 → ℝ}
     (hv : MemL2Loc v) : MemL2Loc fun x => (c₀ + g₀ x)⁻¹ * v x := by
   intro ψ hψ hψc
   refine (hv ψ hψ hψc).of_le_mul (c := c⁻¹)
@@ -412,7 +429,8 @@ theorem HabCond.memL2Loc_inv_mul (hG : HabCond c₀ c C g₀ dg₀ a) {v : R3 �
   rw [show (c₀ + g₀ x)⁻¹ * v x * ψ x = (c₀ + g₀ x)⁻¹ * (v x * ψ x) by ring, norm_mul]
   exact mul_le_mul_of_nonneg_right (hG.abs_inv_le x) (norm_nonneg _)
 
-theorem HabCond.memL2LocV_D (hG : HabCond c₀ c C g₀ dg₀ a) {v : R3 → ℝ} {dv : R3 → R3}
+theorem _root_.MathlibExt.Analysis.Scattering.HabermanBrownConductivity3D.HabCond.memL2LocV_D
+    (hG : HabCond c₀ c C g₀ dg₀ a) {v : R3 → ℝ} {dv : R3 → R3}
     (hdv : MemL2LocV dv) (hva : MemL2LocV fun x => v x • a x) :
     MemL2LocV fun x => (c₀ + g₀ x)⁻¹ • brownD a v dv x := by
   intro ψ hψ hψc
@@ -429,7 +447,8 @@ theorem HabCond.memL2LocV_D (hG : HabCond c₀ c C g₀ dg₀ a) {v : R3 → ℝ
   exact mul_le_mul_of_nonneg_right (hG.abs_inv_le x) (norm_nonneg _)
 
 /-- The ingredients of `toH1Box3` for Brown's `u = g⁻¹ v`. -/
-theorem HabCond.brownU (hG : HabCond c₀ c C g₀ dg₀ a) {v : R3 → ℝ} {dv : R3 → R3}
+theorem _root_.MathlibExt.Analysis.Scattering.HabermanBrownConductivity3D.HabCond.brownU
+    (hG : HabCond c₀ c C g₀ dg₀ a) {v : R3 → ℝ} {dv : R3 → R3}
     (hs : HabWeakSolL2 a v dv) :
     MemL2Loc (fun x => (c₀ + g₀ x)⁻¹ * v x) ∧
       MemL2LocV (fun x => (c₀ + g₀ x)⁻¹ • brownD a v dv x) ∧
@@ -454,7 +473,8 @@ theorem HabCond.brownU (hG : HabCond c₀ c C g₀ dg₀ a) {v : R3 → ℝ} {dv
   congr 2; funext x; dsimp only; rw [hG.grad_inv_mul_eq v dv x]
 
 /-- `γ = g²` is a bounded measurable elliptic conductivity on the box. -/
-theorem HabCond.elliptic (hG : HabCond c₀ c C g₀ dg₀ a) (L : ℝ) :
+theorem _root_.MathlibExt.Analysis.Scattering.HabermanBrownConductivity3D.HabCond.elliptic
+    (hG : HabCond c₀ c C g₀ dg₀ a) (L : ℝ) :
     IsMeasurableAnisoElliptic L (c ^ 2) (C ^ 2) (isoMat3 fun x => (c₀ + g₀ x) ^ 2) := by
   refine ⟨fun i j => ?_, Eventually.of_forall fun x => ⟨?_, fun w => ⟨?_, ?_⟩⟩⟩
   · simp only [isoMat3_apply]
@@ -483,22 +503,14 @@ section DataLink
 
 variable {c₀ c C : ℝ}
 
-/-- D1 (i), as used here (TEMPORARY local hypothesis shape, replaced by D1's theorem). -/
-def CondFormD1 (c₀ c C : ℝ) : Prop :=
-  ∀ (g₀ : R3 → ℝ) (dg₀ a : R3 → R3) (v : R3 → ℝ) (dv : R3 → R3),
-    HabCond c₀ c C g₀ dg₀ a → HabWeakSolL2 a v dv → ∀ (ψ : R3 → ℝ) (dψ : R3 → R3),
-      Integrable ψ volume → (∃ M, ∀ x, |ψ x| ≤ M) → HasCompactSupport ψ →
-      MemLp dψ 2 volume → HasCompactSupport dψ → HasWeakGrad ψ dψ →
-      ∫ x, (c₀ + g₀ x) * inner ℝ (dv x - v x • a x) (dψ x) = 0
-
 /-- The conductivity identity on the box for `u = g⁻¹ v`. -/
-theorem box_conductivity {L : ℝ} (hL : 0 < L) (D1 : CondFormD1 c₀ c C) {g₀ : R3 → ℝ}
+theorem box_conductivity {L : ℝ} (hL : 0 < L) {g₀ : R3 → ℝ}
     {dg₀ a : R3 → R3} (hG : HabCond c₀ c C g₀ dg₀ a) {v : R3 → ℝ} {dv : R3 → R3}
     (hs : HabWeakSolL2 a v dv) (e : R3 → ℝ) (he : ContDiff ℝ 2 e) (hb : VanishesBoxBdryR L e) :
     ∫ x in boxSetND b3 L, (c₀ + g₀ x) ^ 2 *
       inner ℝ ((c₀ + g₀ x)⁻¹ • brownD a v dv x) (gradient e x) = 0 := by
-  obtain ⟨hψi, hM, hψc, hdψ, hdψc, hψw⟩ := indicator_box_test hL he hb
-  have h := D1 g₀ dg₀ a v dv hG hs _ _ hψi hM hψc hdψ hdψc hψw
+  obtain ⟨hψi, ⟨M, hM⟩, hψc, hdψ, hdψc, hψw⟩ := indicator_box_test hL he hb
+  have h := habWeakSolR_conductivity hs.1 hs.2.2.1 hs.2.2.2 hG hψi hM hψc hdψ hdψc hψw
   rw [← h, ← integral_indicator (measurableSet_boxSetND b3 L)]
   congr 1; funext x
   by_cases hx : x ∈ boxSetND b3 L
@@ -516,19 +528,9 @@ noncomputable def brownF (c₀ : ℝ) (g₀₁ g₀₂ : R3 → ℝ) (a₁ a₂ 
 theorem sum_mul_eq_inner (w z : R3) : ∑ i : Fin 3, w i * z i = inner ℝ w z := by
   simp [PiLp.inner_apply, mul_comm]
 
-/-- D1 (ii), as used here (TEMPORARY local hypothesis shape, replaced by D1's theorem). -/
-def BrownCondD1 (c₀ c C : ℝ) : Prop :=
-  ∀ (g₀₁ g₀₂ : R3 → ℝ) (dg₀₁ dg₀₂ a₁ a₂ : R3 → R3) (v₁ : R3 → ℝ) (dv₁ : R3 → R3)
-    (v₂ : R3 → ℝ) (dv₂ : R3 → R3), HabBrownPairX a₁ a₂ v₁ dv₁ v₂ dv₂ →
-    HabCond c₀ c C g₀₁ dg₀₁ a₁ → HabCond c₀ c C g₀₂ dg₀₂ a₂ → ∀ χ : R3 → ℝ,
-    ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ → HasCompactSupport χ → ∀ U : Set R3, IsOpen U →
-    tsupport a₁ ⊆ U → tsupport a₂ ⊆ U → (∀ x ∈ U, χ x = 1) → (∀ x ∉ U, g₀₁ x = g₀₂ x) →
-    -habWronskian χ v₁ dv₁ v₂ dv₂ = ∫ x, brownF c₀ g₀₁ g₀₂ a₁ a₂ v₁ dv₁ v₂ dv₂ x
-
 /-- **AH93 data link D2.** Brown's `u_i = g_i⁻¹ v_i` are weakly `γ_i`-harmonic elements of
 `H¹(Q_L)` (`γ_i = g_i²`), so the box Alessandrini zero kills the collar Wronskian. -/
 theorem habermanCollarWronskianZero_of_boxZero {L : ℝ} (hL : 0 < L)
-    (D1i : CondFormD1 c₀ c C) (D1ii : BrownCondD1 c₀ c C)
     {g₀₁ g₀₂ : R3 → ℝ} {dg₀₁ dg₀₂ a₁ a₂ : R3 → R3}
     (hG₁ : HabCond c₀ c C g₀₁ dg₀₁ a₁) (hG₂ : HabCond c₀ c C g₀₂ dg₀₂ a₂)
     {K : Set R3} (hK : IsCompact K) (hKQ : K ⊆ boxSetND b3 L)
@@ -545,9 +547,9 @@ theorem habermanCollarWronskianZero_of_boxZero {L : ℝ} (hL : 0 < L)
   obtain ⟨hu₂, hdu₂, hw₂, hum₂, hdum₂⟩ := hG₂.brownU hs₂
   have hc2 : 0 < c ^ 2 := pow_pos hG₁.pos 2
   have H₁ := isWeakHarmonicMeas_toH1Box3 hL hc2 (hG₁.elliptic L) hu₁ hdu₁ hw₁ hum₁ hdum₁
-    (box_conductivity hL D1i hG₁ hs₁)
+    (box_conductivity hL hG₁ hs₁)
   have H₂ := isWeakHarmonicMeas_toH1Box3 hL hc2 (hG₂.elliptic L) hu₂ hdu₂ hw₂ hum₂ hdum₂
-    (box_conductivity hL D1i hG₂ hs₂)
+    (box_conductivity hL hG₂ hs₂)
   have hZ' := hZ _ _ H₁ H₂
   rw [h1AnisoBilin_isoMat3_sub] at hZ'
   have hbox : ∫ x in boxSetND b3 L, brownF c₀ g₀₁ g₀₂ a₁ a₂ v₁ dv₁ v₂ dv₂ x = 0 := by
@@ -566,14 +568,14 @@ theorem habermanCollarWronskianZero_of_boxZero {L : ℝ} (hL : 0 < L)
     intro x hx
     have hxK : x ∉ K := fun h => hx (hKQ h)
     rw [brownF, hg x hxK, sub_self, zero_mul]
-  have := D1ii g₀₁ g₀₂ dg₀₁ dg₀₂ a₁ a₂ v₁ dv₁ v₂ dv₂ hp hG₁ hG₂ χ hχ hχc U hU (h₁.trans hKU)
+  have := habWronskian_eq_neg_conductivity hp hG₁ hG₂ hχ hχc hU (h₁.trans hKU)
     (h₂.trans hKU) hχU (fun x hx => hg x fun h => hx (hKU h))
+  unfold brownF at hall
   linarith
 
 /-- **AH93 data link from equal DtN data** (conditional on `BoxC2Dense` from #1078 and D1's two
 identities). -/
 theorem habermanCollarWronskianZero_of_equalDtN {L : ℝ} (hL : 0 < L)
-    (D1i : CondFormD1 c₀ c C) (D1ii : BrownCondD1 c₀ c C)
     {g₀₁ g₀₂ : R3 → ℝ} {dg₀₁ dg₀₂ a₁ a₂ : R3 → R3}
     (hG₁ : HabCond c₀ c C g₀₁ dg₀₁ a₁) (hG₂ : HabCond c₀ c C g₀₂ dg₀₂ a₂)
     {K : Set R3} (hK : IsCompact K) (hKQ : K ⊆ boxSetND b3 L)
@@ -581,12 +583,11 @@ theorem habermanCollarWronskianZero_of_equalDtN {L : ℝ} (hL : 0 < L)
     (hdtn : HasEqualWeakH1MeasurableAnisoDtN hL (pow_pos hG₁.pos 2) (hG₁.elliptic L)
       (hG₂.elliptic L))
     (hD : BoxC2Dense L hL) : HabermanCollarWronskianZero a₁ a₂ :=
-  habermanCollarWronskianZero_of_boxZero hL D1i D1ii hG₁ hG₂ hK hKQ h₁ h₂ hg
+  habermanCollarWronskianZero_of_boxZero hL hG₁ hG₂ hK hKQ h₁ h₂ hg
     (habermanBoxAlessandriniZero_of_equalDtN hL (pow_pos hG₁.pos 2) hdtn hD)
 
 /-- **AH93: `HabermanCGOModel` from equal DtN data and the CGO solutions.** -/
 theorem habermanCGOModel_of_equalDtN {L : ℝ} (hL : 0 < L)
-    (D1i : CondFormD1 c₀ c C) (D1ii : BrownCondD1 c₀ c C)
     {g₀₁ g₀₂ : R3 → ℝ} {dg₀₁ dg₀₂ a₁ a₂ : R3 → R3}
     (hG₁ : HabCond c₀ c C g₀₁ dg₀₁ a₁) (hG₂ : HabCond c₀ c C g₀₂ dg₀₂ a₂)
     {K : Set R3} (hK : IsCompact K) (hKQ : K ⊆ boxSetND b3 L)
@@ -596,7 +597,18 @@ theorem habermanCGOModel_of_equalDtN {L : ℝ} (hL : 0 < L)
     (hD : BoxC2Dense L hL) (hS : HabermanCGOSolutionsX a₁ a₂) :
     MathlibExt.Analysis.Scattering.HabermanW13Calderon3D.HabermanCGOModel a₁ a₂ :=
   habermanCGOModel_of_wronskian hS
-    (habermanCollarWronskianZero_of_equalDtN hL D1i D1ii hG₁ hG₂ hK hKQ h₁ h₂ hg hdtn hD)
+    (habermanCollarWronskianZero_of_equalDtN hL hG₁ hG₂ hK hKQ h₁ h₂ hg hdtn hD)
+
+/-- Non-vacuity: the constant conductivity `g = 1` satisfies `HabCond`. -/
+theorem habCond_one : HabCond 1 1 1 (fun _ => 0) (fun _ => 0) (fun _ => 0) where
+  c0 := one_ne_zero
+  pos := one_pos
+  mem := MemLp.zero
+  dmem := MemLp.zero
+  wg := fun _ _ _ _ => by simp
+  low := fun _ => by norm_num
+  up := fun _ => by norm_num
+  ha := fun _ => by simp
 
 end DataLink
 
