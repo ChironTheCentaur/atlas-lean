@@ -9,6 +9,7 @@ module
 
 public import PhyslibExt.CondensedMatter.IsingModel.Scaling.AngularPinned
 public import PhyslibExt.CondensedMatter.IsingModel.Scaling.SeparatedDensityHolds
+public import PhyslibExt.CondensedMatter.IsingModel.Scaling.AngularPeriod
 
 /-!
 # The 3D Ising rotation-invariance theorem with only the pinned inputs left
@@ -17,6 +18,11 @@ public import PhyslibExt.CondensedMatter.IsingModel.Scaling.SeparatedDensityHold
 unconditional `separatedDensity_zero_holds` (#1198). `momentRotInv_ising3` is
 `momentRotInv_all_pinned` with this density plugged in: its only hypotheses are the pinned
 angular inputs `PinnedInputs` in every coordinate plane.
+
+`PinnedOpen` lists the pinned inputs that are still open (the periods `perOdd`, `perEven` are
+proved, #1218); `pinnedInputs_of_open` assembles `PinnedInputs` from them, so the field statements
+are checked against `AngularInputs` by the kernel. `momentRotInv_ising3_open` is the headline
+with only the open inputs as hypotheses.
 -/
 
 @[expose] public section
@@ -51,5 +57,42 @@ theorem momentRotInv_ising3
     (A : ∀ (i j : Fin 3) (hij : i ≠ j), PinnedInputs two_lt_three isingSepDensity hij) :
     ∀ k, MomentRotInv two_lt_three k :=
   momentRotInv_all_pinned two_lt_three isingSepDensity isSepDensity_isingSepDensity A
+
+/-- **The pinned inputs still open** in the plane `(i, j)`, for the 3D Ising density. -/
+structure PinnedOpen {i j : Fin 3} (hij : i ≠ j) : Prop where
+  eqOne : ∀ m : ℕ, RotInvariantSep (isingMoment two_lt_three) (coordRot hij).rot (m + m) →
+    ∀ c : OddConfig 3 m i j,
+    ∃ F : ℂ → ℂ, Differentiable ℂ F ∧ (∀ x : ℝ, F x = oddQ hij isingSepDensity m c x) ∧
+      ∃ Y : ℕ → ℝ, Filter.Tendsto Y Filter.atTop Filter.atTop ∧ ContourGrowth F (2 * qiuμ) Y
+  eqTwo : ∀ m : ℕ, RotInvariantSep (isingMoment two_lt_three) (coordRot hij).rot (m + m) →
+    ∀ c : TwoConfig 3 m i j,
+    ∃ F : ℂ → ℂ, Differentiable ℂ F ∧ (∀ x : ℝ, F x = evenQ hij isingSepDensity m c x) ∧
+      ∃ Y : ℕ → ℝ, Filter.Tendsto Y Filter.atTop Filter.atTop ∧ ContourGrowth F (4 * qiuμ) Y
+  extConst : ∀ m : ℕ,
+    (∀ c : OddConfig 3 m i j, ∀ x : ℝ,
+      oddQ hij isingSepDensity m c x = oddQ hij isingSepDensity m c 0) →
+    RotInvariantSep (isingMoment two_lt_three) (coordRot hij).rot (2 * m + 1)
+  extBand : ∀ m : ℕ, (∀ c : TwoConfig 3 m i j, ∃ c0 c4 cm4 : ℂ, ∀ x : ℝ,
+      evenQ hij isingSepDensity m c x =
+        c0 + c4 * Complex.exp (4 * Complex.I * x) + cm4 * Complex.exp (-4 * Complex.I * x)) →
+    BandSep (isingMoment two_lt_three) (coordRot hij) (2 * m + 2)
+  mirror : ∀ m : ℕ, BandSep (isingMoment two_lt_three) (coordRot hij) (2 * m + 2) →
+    MirrorData (isingMoment two_lt_three) (coordRot hij) (2 * m + 2)
+
+/-- The open inputs plus the proved periods (#1218) are the pinned inputs. -/
+theorem pinnedInputs_of_open {i j : Fin 3} {hij : i ≠ j} (P : PinnedOpen hij) :
+    PinnedInputs two_lt_three isingSepDensity hij where
+  eqOne := P.eqOne
+  eqTwo := P.eqTwo
+  perOdd := perOdd_holds hij two_lt_three isSepDensity_isingSepDensity
+  perEven := perEven_holds hij two_lt_three isSepDensity_isingSepDensity
+  extConst := P.extConst
+  extBand := P.extBand
+  mirror := P.mirror
+
+/-- **Rotation invariance of the 3D Ising limit** from the inputs that are still open. -/
+theorem momentRotInv_ising3_open (P : ∀ (i j : Fin 3) (hij : i ≠ j), PinnedOpen hij) :
+    ∀ k, MomentRotInv two_lt_three k :=
+  momentRotInv_ising3 fun i j hij => pinnedInputs_of_open (P i j hij)
 
 end StatMech.Ising.Scaling.AngularInduction
