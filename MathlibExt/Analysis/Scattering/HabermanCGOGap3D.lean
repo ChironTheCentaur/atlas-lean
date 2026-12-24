@@ -678,4 +678,147 @@ theorem integrable_habGapTerm_one {a : R3 → R3} (ha : Integrable a)
 
 end Interface
 
+/-! ## Section 9: the gap expansion and `HabermanCGOSolutionsX` -/
+
+section Expansion
+
+variable (T : HabTriple) {τ r : ℝ}
+
+/-- **The gap expansion for one potential**: `⟨q_a, v₁v₂⟩ = q̂_a(k) + λ(e_kψ₁) + μ(e_kψ₂) +
+B(ψ₁, e_kψ₂)`, with `λ`, `μ` the extensions of `⟨q_a, ·⟩` at `-ζ̃₂`, `-ζ̃₁` and `B` that of
+`⟨q_a, · ·⟩` at `ζ̃₁`. -/
+theorem integral_habPairIntegrandC_tilde {a : R3 → R3} (hI : HabPotIntegralForms a)
+    (ha : Integrable a) (ha2 : Integrable fun x => ‖a x‖ ^ 2) (hτ : 1 ≤ τ) (hτ0 : 0 < τ)
+    (hr : r ≤ τ) (hr0 : 0 ≤ r)
+    {Φ₁ : HabXDotSp τ (tildeFrame₁ T hτ0 hr hr0) → R3 → ℂ}
+    {DΦ₁ : R3 → HabXDotSp τ (tildeFrame₁ T hτ0 hr hr0) → R3 → ℂ}
+    {Φ₂ : HabXDotSp τ (tildeFrame₂ T hτ0 hr hr0) → R3 → ℂ}
+    {DΦ₂ : R3 → HabXDotSp τ (tildeFrame₂ T hτ0 hr hr0) → R3 → ℂ}
+    {Ψ₁ : HabXDotSp τ (tildeFrame₁ T hτ0 hr hr0).neg → R3 → ℂ}
+    {DΨ₁ : R3 → HabXDotSp τ (tildeFrame₁ T hτ0 hr hr0).neg → R3 → ℂ}
+    {Ψ₂ : HabXDotSp τ (tildeFrame₂ T hτ0 hr hr0).neg → R3 → ℂ}
+    {DΨ₂ : R3 → HabXDotSp τ (tildeFrame₂ T hτ0 hr hr0).neg → R3 → ℂ}
+    (R₁ : HabRealise6 τ (tildeFrame₁ T hτ0 hr hr0) Φ₁ DΦ₁) (R₂ : HabRealise6 τ (tildeFrame₂ T hτ0 hr hr0) Φ₂ DΦ₂)
+    (R₁n : HabRealise6 τ (tildeFrame₁ T hτ0 hr hr0).neg Ψ₁ DΨ₁) (R₂n : HabRealise6 τ (tildeFrame₂ T hτ0 hr hr0).neg Ψ₂ DΨ₂)
+    (lam : StrongDual ℂ (HabXDotSp τ (tildeFrame₂ T hτ0 hr hr0).neg))
+    (hlam : ∀ u, lam (habEmbedDot τ (tildeFrame₂ T hτ0 hr hr0).neg u) = habPotForm a u)
+    (μ : StrongDual ℂ (HabXDotSp τ (tildeFrame₁ T hτ0 hr hr0).neg))
+    (hμ : ∀ u, μ (habEmbedDot τ (tildeFrame₁ T hτ0 hr hr0).neg u) = habPotForm a u)
+    (B : HabXDotSp τ (tildeFrame₁ T hτ0 hr hr0) →L[ℂ]
+      HabXDotSp τ (tildeFrame₁ T hτ0 hr hr0).neg →L[ℂ] ℂ)
+    (hB : ∀ u v, B (habEmbedDot τ (tildeFrame₁ T hτ0 hr hr0) u) (habEmbedDot τ (tildeFrame₁ T hτ0 hr hr0).neg v) = habPotForm a fun x => u x * v x)
+    (φ₁ : HabXDotSp τ (tildeFrame₁ T hτ0 hr hr0)) (φ₂ : HabXDotSp τ (tildeFrame₂ T hτ0 hr hr0)) :
+    ∫ x, habPairIntegrandC a (habCGOV τ (tildeFrame₁ T hτ0 hr hr0) (Φ₁ φ₁)) (habCGODV τ (tildeFrame₁ T hτ0 hr hr0) (Φ₁ φ₁) fun n => DΦ₁ n φ₁)
+        (habCGOV τ (tildeFrame₂ T hτ0 hr hr0) (Φ₂ φ₂)) (habCGODV τ (tildeFrame₂ T hτ0 hr hr0) (Φ₂ φ₂) fun n => DΦ₂ n φ₂) x =
+      habPotHat a (habGapK T r) + lam (habShift₁₂ T hτ0 hr hr0 φ₁) +
+        μ (habShift₂₁ T hτ0 hr hr0 φ₂) + B φ₁ (habShift₂₁ T hτ0 hr hr0 φ₂) := by
+  obtain ⟨i1, e1⟩ := habGapTerm_lin T hI hτ R₁ R₂n (habWDot_tildeFrame₂_neg T hτ0 hr hr0) lam hlam φ₁
+  obtain ⟨i2, e2⟩ := habGapTerm_lin T hI hτ R₂ R₁n (habWDot_tildeFrame₁_neg T hτ0 hr hr0) μ hμ φ₂
+  obtain ⟨i3, e3⟩ := habGapTerm_bil T hI hτ R₁ R₂ R₁n (habWDot_tildeFrame₁_neg T hτ0 hr hr0) B hB
+    φ₁ φ₂
+  have i0 := integrable_habGapTerm_one T (r := r) ha ha2
+  simp_rw [habPairIntegrandC_tilde T hτ0 hr hr0]
+  have s3 := integral_add ((i0.add i1).add i2) i3
+  have s2 := integral_add (i0.add i1) i2
+  have s1 := integral_add i0 i1
+  simp only [Pi.add_apply] at s1 s2 s3
+  rw [s3, s2, s1, integral_habGapTerm_one, habShift₁₂, habShift₂₁, e1, e2, e3]
+
+/-- **`HabermanCGOSolutionsX` from rung B.** For compactly supported `a_i` with `a_i, |a_i|²`
+integrable and `a_i ∈ L³`, the weak-solution facts and the integral forms of rung B give
+Haberman's CGO model: `E = Ẋ_{ζ̃₁} × Ẋ_{ζ̃₂}`, `T_j = Δ_{ζ̃_j}⁻¹ m_{q_j}`, `f_j = Δ_{ζ̃_j}⁻¹ q_j`,
+`L₁ = (lam₁ - lam₂)(e_k ·)`, `L₂ = (μ₁ - μ₂)(e_k ·)`, `B = (B₁ - B₂)(·, e_k ·)`, all `≤ Cε`. -/
+theorem habermanCGOSolutionsX_of_forms {a₁ a₂ : R3 → R3} (hac₁ : HasCompactSupport a₁)
+    (hac₂ : HasCompactSupport a₂) (ha₁ : Integrable a₁) (ha₂ : Integrable a₂)
+    (h2₁ : Integrable fun x => ‖a₁ x‖ ^ 2) (h2₂ : Integrable fun x => ‖a₂ x‖ ^ 2)
+    (h3₁ : MemLp a₁ 3 volume) (h3₂ : MemLp a₂ 3 volume)
+    (hW₁ : HabCGOWeakSolFacts a₁) (hW₂ : HabCGOWeakSolFacts a₂)
+    (hI₁ : HabPotIntegralForms a₁) (hI₂ : HabPotIntegralForms a₂) :
+    HabermanCGOSolutionsX a₁ a₂ := by
+  obtain ⟨Cl₁, hCl₁, hl₁⟩ := exists_habPotDual_dot hac₁ ha₁ h2₁
+  obtain ⟨Cl₂, hCl₂, hl₂⟩ := exists_habPotDual_dot hac₂ ha₂ h2₂
+  obtain ⟨Cb₁, hCb₁, hb₁⟩ := exists_habPotBilin_dot hac₁ ha₁ h2₁
+  obtain ⟨Cb₂, hCb₂, hb₂⟩ := exists_habPotBilin_dot hac₂ ha₂ h2₂
+  refine habermanCGOSolutionsX_of_factors fun ρ => ⟨Cl₁ + Cl₂ + Cb₁ + Cb₂, by positivity,
+    fun τ r ε T hτ hr0 hr _ hε hs₁ hs₂ => ?_⟩
+  have hτ0 : 0 < τ := by linarith
+  have hε0 : 0 ≤ ε := hε.le
+  -- smallness at the four frames
+  obtain ⟨ℓ₁, hℓ₁n, hℓ₁⟩ := hl₁ τ hτ _ ε hε0 (hs₁ a₁ (Or.inl rfl) _ (Or.inl rfl)).1
+  obtain ⟨B₁, hB₁n, hB₁⟩ := hb₁ τ hτ _ ε hε0 (hs₁ a₁ (Or.inl rfl) _ (Or.inl rfl)).2
+  obtain ⟨ℓ₂, hℓ₂n, hℓ₂⟩ := hl₂ τ hτ _ ε hε0 (hs₂ a₂ (Or.inr rfl) _ (Or.inl rfl)).1
+  obtain ⟨B₂, hB₂n, hB₂⟩ := hb₂ τ hτ _ ε hε0 (hs₂ a₂ (Or.inr rfl) _ (Or.inl rfl)).2
+  obtain ⟨lam₁, hlam₁n, hlam₁⟩ := hl₁ τ hτ _ ε hε0 (hs₂ a₁ (Or.inl rfl) _ (Or.inr rfl)).1
+  obtain ⟨lam₂, hlam₂n, hlam₂⟩ := hl₂ τ hτ _ ε hε0 (hs₂ a₂ (Or.inr rfl) _ (Or.inr rfl)).1
+  obtain ⟨μ₁, hμ₁n, hμ₁⟩ := hl₁ τ hτ _ ε hε0 (hs₁ a₁ (Or.inl rfl) _ (Or.inr rfl)).1
+  obtain ⟨μ₂, hμ₂n, hμ₂⟩ := hl₂ τ hτ _ ε hε0 (hs₁ a₂ (Or.inr rfl) _ (Or.inr rfl)).1
+  obtain ⟨B₂', hB₂'n, hB₂'⟩ := hb₂ τ hτ _ ε hε0 (hs₁ a₂ (Or.inr rfl) _ (Or.inl rfl)).2
+  have le₁ : ∀ c : ℝ, c ≤ Cl₁ + Cl₂ + Cb₁ + Cb₂ → c * ε ≤ (Cl₁ + Cl₂ + Cb₁ + Cb₂) * ε :=
+    fun c hc => mul_le_mul_of_nonneg_right hc hε0
+  let S₁₂ := (habShift₁₂ T hτ0 hr hr0).toContinuousLinearMap
+  let S₂₁ := (habShift₂₁ T hτ0 hr hr0).toContinuousLinearMap
+  have hS₁₂ : ‖S₁₂‖ ≤ 1 := LinearIsometry.norm_toContinuousLinearMap_le _
+  have hS₂₁ : ‖S₂₁‖ ≤ 1 := LinearIsometry.norm_toContinuousLinearMap_le _
+  refine ⟨_, inferInstance, inferInstance, inferInstance, _, inferInstance, inferInstance,
+    inferInstance, habCGOOpDot τ _ (habSesqOfBilinP τ _ B₁),
+    habCGOOpDot τ _ (habSesqOfBilinP τ _ B₂), habCGOSrcDot τ _ ℓ₁, habCGOSrcDot τ _ ℓ₂,
+    (lam₁ - lam₂).comp S₁₂, (μ₁ - μ₂).comp S₂₁, ((B₁ - B₂').flip.comp S₂₁).flip, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_⟩
+  · exact (norm_habCGOOp_le _ _).trans ((norm_habSesqOfBilinP_le τ _ B₁).trans
+      (hB₁n.trans (le₁ _ (by linarith))))
+  · exact (norm_habCGOOp_le _ _).trans ((norm_habSesqOfBilinP_le τ _ B₂).trans
+      (hB₂n.trans (le₁ _ (by linarith))))
+  · rw [habCGOSrcDot, norm_habCGOSrc]; exact hℓ₁n.trans (le₁ _ (by linarith))
+  · rw [habCGOSrcDot, norm_habCGOSrc]; exact hℓ₂n.trans (le₁ _ (by linarith))
+  · refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    calc ‖lam₁ - lam₂‖ * ‖S₁₂‖ ≤ (Cl₁ * ε + Cl₂ * ε) * 1 := by
+          gcongr; exact (norm_sub_le _ _).trans (add_le_add hlam₁n hlam₂n)
+      _ ≤ _ := by rw [mul_one, ← add_mul]; exact le₁ _ (by linarith)
+  · refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    calc ‖μ₁ - μ₂‖ * ‖S₂₁‖ ≤ (Cl₁ * ε + Cl₂ * ε) * 1 := by
+          gcongr; exact (norm_sub_le _ _).trans (add_le_add hμ₁n hμ₂n)
+      _ ≤ _ := by rw [mul_one, ← add_mul]; exact le₁ _ (by linarith)
+  · rw [ContinuousLinearMap.opNorm_flip]
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    rw [ContinuousLinearMap.opNorm_flip]
+    calc ‖B₁ - B₂'‖ * ‖S₂₁‖ ≤ (Cb₁ * ε + Cb₂ * ε) * 1 := by
+          gcongr; have := norm_sub_le B₁ B₂'; linarith
+      _ ≤ _ := by rw [mul_one, ← add_mul]; exact le₁ _ (by linarith)
+  · intro φ₁ φ₂ e₁ e₂
+    obtain ⟨Φ₁, DΦ₁, R₁⟩ := exists_habRealise6 hτ (tildeFrame₁ T hτ0 hr hr0)
+    obtain ⟨Φ₂, DΦ₂, R₂⟩ := exists_habRealise6 hτ (tildeFrame₂ T hτ0 hr hr0)
+    obtain ⟨Ψ₁, DΨ₁, R₁n⟩ := exists_habRealise6 hτ (tildeFrame₁ T hτ0 hr hr0).neg
+    obtain ⟨Ψ₂, DΨ₂, R₂n⟩ := exists_habRealise6 hτ (tildeFrame₂ T hτ0 hr hr0).neg
+    have id₁ : ∀ θ : 𝓢(R3, ℂ), ⟪habPhaseDot τ _ φ₁, habEmbedDot τ _ θ⟫_ℂ =
+        habPotForm a₁ θ + B₁ (habEmbedDot τ _ θ) (habConjDot τ _ φ₁) := fun θ => by
+      rw [habCGO_identityP_of_fixed τ _ B₁ ℓ₁ φ₁ e₁, hℓ₁]
+    have id₂ : ∀ θ : 𝓢(R3, ℂ), ⟪habPhaseDot τ _ φ₂, habEmbedDot τ _ θ⟫_ℂ =
+        habPotForm a₂ θ + B₂ (habEmbedDot τ _ θ) (habConjDot τ _ φ₂) := fun θ => by
+      rw [habCGO_identityP_of_fixed τ _ B₂ ℓ₂ φ₂ e₂, hℓ₂]
+    obtain ⟨S₁r, S₁i⟩ := hW₁ τ hτ _ Φ₁ DΦ₁ R₁ B₁ hB₁ φ₁ id₁
+    obtain ⟨S₂r, S₂i⟩ := hW₂ τ hτ _ Φ₂ DΦ₂ R₂ B₂ hB₂ φ₂ id₂
+    have mk : ∀ {v dv w dw}, HabCGOSolFacts a₁ v dv → HabCGOSolFacts a₂ w dw →
+        HabBrownPairX a₁ a₂ v dv w dw := fun Sa Sb =>
+      habBrownPairX_of hac₁ hac₂ Sa.1 Sb.1 Sa.2.1 Sa.2.2.1 Sb.2.1 Sb.2.2.1 (Sa.2.2.2 a₁ h3₁)
+        (Sa.2.2.2 a₂ h3₂) (Sb.2.2.2 a₁ h3₁) (Sb.2.2.2 a₂ h3₂)
+    have p₁ := mk S₁r S₂r
+    have p₂ := mk S₁i S₂i
+    have p₃ := mk S₁r S₂i
+    have p₄ := mk S₁i S₂r
+    refine ⟨_, _, _, _, _, _, _, _, p₁, p₂, p₃, p₄, ?_⟩
+    have hgap := habBrownGapC_eq_integral (a₁ := a₁) (a₂ := a₂)
+      (habCGOV τ _ (Φ₁ φ₁)) (habCGODV τ _ (Φ₁ φ₁) fun n => DΦ₁ n φ₁)
+      (habCGOV τ _ (Φ₂ φ₂)) (habCGODV τ _ (Φ₂ φ₂) fun n => DΦ₂ n φ₂)
+      (fun a ha => ⟨p₁.1.1.2.2 a ha, p₂.1.1.2.2 a ha, p₃.1.1.2.2 a ha, p₄.1.1.2.2 a ha⟩)
+    refine hgap.trans ?_
+    rw [integral_habPairIntegrandC_tilde T hI₁ ha₁ h2₁ hτ hτ0 hr hr0 R₁ R₂ R₁n R₂n lam₁ hlam₁ μ₁ hμ₁
+        B₁ hB₁ φ₁ φ₂,
+      integral_habPairIntegrandC_tilde T hI₂ ha₂ h2₂ hτ hτ0 hr hr0 R₁ R₂ R₁n R₂n lam₂ hlam₂ μ₂ hμ₂
+        B₂' hB₂' φ₁ φ₂]
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply,
+      sub_apply, LinearIsometry.coe_toContinuousLinearMap, S₁₂, S₂₁, habGapK]
+    ring
+
+end Expansion
+
 end MathlibExt.Analysis.Scattering.HabermanCGOGap3D
