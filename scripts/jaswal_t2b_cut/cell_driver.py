@@ -6,14 +6,14 @@ every module) and mods/<cid>.tgz to STATE. A failed cell leaves <cid>.fail with 
 A restart loses at most the cell in flight. Cells already done elsewhere are unpacked into the checkout and skipped.
 
 usage: cell_driver.py FILE TYPE [--shard K/N] [--only CID,..] [--plant leaf|field] [--big skip|only|all] [--restore]
-  --shard K/N  the cells with index = K mod N (disjoint by construction: give each container its own K)
+  --shard K/N  (drivers in ONE container need no shards: they lock cells) the cells with index = K mod N (disjoint by construction: give each container its own K)
   --big        three-sweep (mmm_j012) cells: skip them, run only them, or run all (default). They need more than
                14 GB; when the file has a SideTab (`--side`), its boxes replace them and they are never run
   --side       run the boxes of SideTab (all sides tight, in the sums of marks) in place of the cells
   --gen        only dump and search (price a file before building it); writes nothing to STATE
   --restore    only unpack the finished cells into the checkout
 Env: ATLAS (checkout), T2BCUT_STATE (persistent dir), T2BCUT_WORK (scratch), T2BCUT_GENARGS (';'-separated rungs)."""
-import sys, os, re, glob, subprocess, hashlib, json, time, argparse, shutil
+import sys, os, re, glob, subprocess, hashlib, json, time, argparse, shutil, fcntl
 ap = argparse.ArgumentParser(); ap.add_argument('file'); ap.add_argument('typ')
 ap.add_argument('--shard', default='0/1'); ap.add_argument('--only', default=''); ap.add_argument('--plant', default='')
 ap.add_argument('--big', choices=['skip', 'only', 'all'], default='all'); ap.add_argument('--restore', action='store_true')
@@ -53,7 +53,7 @@ def dump(cid):
     KEY = DIR + ('/SideTab.lean' if a.side else '/C%s.lean' % T)
     if os.path.exists(f) and sha(KEY) == open(f + '.sha').read(): return f
     src = open(GEN + ('/DumpSide.lean.in' if a.side else '/DumpCell.lean.in')).read()
-    for k, v in dict(DATAMOD=F, CELLIMPORT='%s.C%s' % (B, T), CELLNS='%s.C%s' % (CNS, T), TYPEIDX=str(TIDX)).items():
+    for k, v in dict(DATAMOD=F, CELLIMPORT='%s.C%s' % (B, T), CELLNS='%s.C%s' % (CNS, T), TYPEIDX=str(TIDX), TYPENAME=T).items():
         src = src.replace(k, v)
     open('%s/Dump_%s.lean' % (WORK, cid), 'w').write(src)
     r = subprocess.run(['python3', '-I', GEN + '/memslot.py', '6', '--', 'lake', 'env', 'lean', '--run', '%s/Dump_%s.lean' % (WORK, cid)],
@@ -78,6 +78,11 @@ for i, cid in enumerate(cells()):
         subprocess.run(['tar', 'xzf', '%s/mods/%s.tgz' % (STATE, tag), '-C', DIR, '--skip-old-files'], check=True)
         print(tag, 'already done, restored', flush=True); continue
     if a.restore: continue
+    if not a.gen:   # several drivers of one container may share a list: a cell is taken by a lock on WORK
+        lk = open('%s/%s.lock' % (WORK, tag), 'a')
+        try: fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError: print(tag, 'taken by another driver', flush=True); continue
+        if os.path.exists('%s/%s.done' % (STATE, tag)): continue
     if a.side: Fs, Js, k = 'mmm', 'n', cid[-1]
     else: m = re.match(r'T(\d{3})_([0hm]{3})_j(n|\d+)_c(\d+)$', cid); Fs, Js, k = m.group(2), m.group(3), m.group(4)
     base = 'K' + tag[1:]; mod = '%s.%s' % (B, base); out = '%s/%s.lean' % (WORK, base)

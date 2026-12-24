@@ -37,7 +37,7 @@ def main : IO Unit := do
   h.putStrLn s!"P\t{PP}"
   for i in ([0, 1, 2, 3] : List (Fin 4)) do
     if true then
-      let cid := s!"T000_side_c{i.val}"
+      let cid := s!"TTYPENAME_side_c{i.val}"
       let g ← gi.get
       gi.set (g + 1)
       if (only.isNone && lo ≤ g && g < hi) || only == some cid then

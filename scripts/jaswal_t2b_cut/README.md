@@ -50,3 +50,6 @@ whose box row fails somewhere (find where with `scan.py DEPOSIT REL SEED TYPE`, 
 2. `... cells` writes `Cut/FILE/C<TYPE>.lean`; build it; then `cell_driver.py FILE TYPE` proves the cells.
 3. `... emit` writes `Triples/FILE/T<TYPE>.lean` with `bound` in the statement of `gen_dispatch.py`.
    Test it first with `OUT=/tmp/x.lean ... emit --stub` (every chart and cell a `sorry`).
+4. If `mmm_j012` is a cut chart (F27_24C type 001), pass `--side` to all three and write `SideTab.lean`, `Side.lean` as in
+   `Cut/F27_24C`: in `u0 + u1`, `u0 + k u2`, `u1 + k u2` (`k = w10 / w01`) every cosine depends on one variable. Then
+   `cell_driver.py FILE TYPE --side`.

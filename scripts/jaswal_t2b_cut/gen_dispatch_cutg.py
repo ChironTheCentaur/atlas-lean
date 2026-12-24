@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Cut route for a triple type of any classes (T2a.CutMixGen): cells to prove, box charts to reuse, dispatch theorem.
 
-usage: gen_dispatch_cutg.py FILE TYPE CERTS plan|cells|emit [--cutbox F_J,..] [--stub]
+usage: gen_dispatch_cutg.py FILE TYPE CERTS plan|cells|emit [--cutbox F_J,..] [--side] [--stub]
   plan   print the canonical box charts (numbered as in jaswal_t2b/gen_dispatch.py) and the cut charts
   cells  write Cut/FILE/C<TYPE>.lean (gen_cells.py on the cut charts)
   emit   write Triples/FILE/T<TYPE>.lean: `bound`, with the statement of gen_dispatch.py
   --cutbox  charts without the cut (e.g. hhm_j1) that are false on the mark box (scan.py): they are cut too
+  --side    the cut chart mmm_j012 (all marks free, all sides tight) is Cut/FILE/Side.lean, not cells
   --stub    every chart and cell is a sorry (to test the dispatch first); written to stdout path OUT=...
 
 A chart (F, J) of the cut domain (3 in J: the marks add up to 1) is: empty when its marks at the caps already pass 1, or
@@ -14,7 +15,7 @@ import sys, os, re, json, hashlib, subprocess
 from itertools import product, combinations
 from fractions import Fraction as Q
 GEN = os.path.dirname(os.path.abspath(__file__))
-A = sys.argv[1:]; stub = '--stub' in A; A = [x for x in A if x != '--stub']
+A = sys.argv[1:]; stub, side = '--stub' in A, '--side' in A; A = [x for x in A if x not in ('--stub', '--side')]
 cutbox = []
 if '--cutbox' in A: i = A.index('--cutbox'); cutbox = [x for x in A[i + 1].split(',') if x]; del A[i:i + 2]
 F_, T_, CERTS, what = A
@@ -69,6 +70,8 @@ def kind(c):
 for c in allc: assert kind(c) == kind(rep[c])
 boxes = sorted({bidx[rep[c]] for c in allc if kind(c) == 'box'})
 cuts = sorted({rep[c] for c in allc if kind(c) == 'cut'}, key=order.get)
+SIDE = (('m',) * 3, (0, 1, 2)); assert side == (SIDE in cuts), 'mmm_j012: pass --side exactly when it is a cut chart'
+if side: cuts.remove(SIDE)
 if what == 'plan':
     print('mark box', *hA, 'swaps', SW); print('box charts', len(boxes), ' '.join('c%02d' % i for i in boxes))
     print('cut charts', len(cuts), ' '.join(map(nm, cuts)), '| empty', sum(kind(c) in ('gt', 'lt') for c in allc), 'of', len(allc)); sys.exit()
@@ -83,6 +86,7 @@ cells = {m[0]: [x.strip() for x in m[1].split(',') if x.strip()] for m in
 assert set(cells) == {nm(c) for c in cuts}, 'cells file does not match the plan: rerun `cells`'
 D = dict(F=F_, T=T_, dep=rel, sha=SHA, nb=len(boxes), nc=len(cuts), ncell=sum(map(len, cells.values())))
 imp = ['%s.T2a.CutMixGen' % PK, '%s.T2b.Cut.%s.C%s' % (PK, F_, T_), '%s.T2b.Cut.%s.CutTab' % (PK, F_)]
+if side and not stub: imp += ['%s.T2b.Cut.%s.Side' % (PK, F_)]
 if not stub:
     imp += ['%s.T2b.Triples.%s.T%s_c%02d' % (PK, F_, T_, i) for i in boxes]
     imp += ['%s.T2b.Cut.%s.K%s_%s' % (PK, F_, T_, re.sub(r'_(\d+)$', r'_c\1', x[1:])) for c in cuts for x in cells[nm(c)]]
@@ -184,6 +188,9 @@ for c in cuts:
              '    C%s.cov_%s (by decide +kernel) ?_\n'
              '  simp only [C%s.cells_%s, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true,\n'
              '    and_true]\n  exact %s\n' % (n, fl(c[0]), jl(c[1]), F_, F_, F_, T_, T_, T_, n, T_, n, pr[0] if len(pr) == 1 else '⟨%s⟩' % ', '.join(pr)))
+if side:
+    L.append('theorem cut_cmmm_j012 : OK ![none, none, none] {0, 1, 2} := by\n  unfold OK; rw [← L_eq]\n  exact %s\n' % (
+        'sorry' if stub else 'Side.cut_mmm_j012 (by decide +kernel) (by decide +kernel) (by decide +kernel)'))
 L.append('/-! ## Dispatch -/\n\ntheorem all (F : Fin 3 → Option Bool) (J : Finset (Fin 4)) (hJ : J.card = nfree F) : OK F J := by')
 L += ['  have hF%d : F %d = some false ∨ F %d = some true ∨ F %d = none := by\n'
       '    cases F %d with | none => simp | some b => cases b <;> simp' % ((i,) * 5) for i in range(3)]
