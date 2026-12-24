@@ -492,9 +492,9 @@ theorem eq_two_of_evenSlabAverage {Q : ℝ → ℂ} {μ a₀ cs c C C₀ C₁ K�
     (hWp : ∀ α k j, OffsetFourierDecay χ (Wp α k j) (π / (2 * μ)) (Y₀ k) C₀)
     (hcutm : ∀ α k j, CutoffReal χ (Wm α k j) cχ a₀)
     (hcutp : ∀ α k j, CutoffReal χ (Wp α k j) cχ a₀)
-    (hcm : ∀ α k j, CostRealInput (blockOp ρ (Dm α k j)) (offsetCoeff χ (Wm α k j))
+    (hcm : ∀ α k j, CostRealInputW (blockOp ρ (Dm α k j)) (offsetCoeff χ (Wm α k j))
       (π / (2 * μ)) (N k) (costM C cs μ (Y₀ k) (a k) j) C₁)
-    (hcp : ∀ α k j, CostRealInput (blockOp ρ (Dp α k j)) (offsetCoeff χ (Wp α k j))
+    (hcp : ∀ α k j, CostRealInputW (blockOp ρ (Dp α k j)) (offsetCoeff χ (Wp α k j))
       (π / (2 * μ)) (N k) (costM C cs μ (Y₀ k) (a k) j) C₁)
     (K : ℝ → ℕ → ℤ → (Fin 4 → ℤ) → ℂ → ℝ → H →L[ℂ] H)
     (hKz : ∀ α k j n, ∀ v ∈ Icc ((2 : ℝ) ^ j / 4) (3 * (2 : ℝ) ^ j),

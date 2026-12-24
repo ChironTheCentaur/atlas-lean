@@ -38,6 +38,11 @@ shape of eq. `(kbound)`, and so discharges the cost field of `EvenOrder.DyadicCh
   (`h_j` from eq. `(heven)`) form a `DyadicChart` with `K_b = (11/4) K₀ C₄ S`.
 * `eq_two_of_blocks`: `EvenOrder.eq_two` with the cost field discharged: eq. `(two)` from block
   data at every frame, height and scale, plus the real-axis identity (hypothesis `hreal`).
+* `BlockHypW`, `BlockHypW.blockFn_holo`, `BlockHypW.norm_blockFn_le`, `dyadicChart_of_blocksW`,
+  `eq_two_of_blocksW`: the same with `s = 0` and edge bounds `A w(i)`, `B w(j)` for any summable
+  weight `w ≥ 0` (constant `sumConstW w l = (∑ w)² ∑ wJ^{-l}`, from
+  `KernelSum.fourSum_le_of_weights`). This is the form eq. `(cost)` takes with the offset Fourier
+  weight `fourierWeight` of 2d-5D.
 
 Following Qiu's proof (credit: Z. Qiu).
 -/
@@ -369,5 +374,207 @@ theorem eq_two_of_blocks {Q : ℝ → ℂ} {μ a₀ cs c K C₄ r s : ℝ} {l : 
   exact eq_two (K := 11 / 4 * K * C₄ * sumConst r s l) hμ ha₀ hcs hc (by positivity) hY₀2 hY₀
     ha hlog (fun α k => dyadicChart_of_blocks (K₀ := K * a k) (Bf α k) (af α k) (bf α k) (Kf α k)
       (A α k) (Bc α k) (H α k) (hAB α k) hcs (le_of_eq (by ring))) hreal
+
+/-! ### The block cost with summable outer weights (`s = 0`)
+
+Qiu's eq. `(cost)` bounds the edge vectors uniformly in the block index (`s = 0`). With `s = 0`
+the four-index sum needs only a summable weight on the outer indices, so the edge bounds may be
+stated with any such weight; eq. `(two)` uses the offset Fourier weight `fourierWeight` of
+2d-5D. -/
+
+/-- The constant of `fourSum_le_of_weights`: `(∑ w)² ∑ wJ^{-l}`. -/
+noncomputable def sumConstW (w : (Fin 2 → ℤ) → ℝ) (l : ℕ) : ℝ :=
+  (∑' m : Fin 2 → ℤ, w m) ^ 2 *
+    ∑' x : (Fin 2 → ℤ) × (Fin 2 → ℤ), wJ x.1 x.2 ^ (-(l : ℝ))
+
+/-- The hypotheses of the block cost at one dyadic scale `R`, with edge bounds `A w(i)`, `B w(j)`
+for a summable weight `w` (Qiu `sec:two`, `s = 0`). -/
+structure BlockHypW (U : Set ℂ) (B : E →L[ℂ] E →L[ℂ] ℂ)
+    (a b : (Fin 2 → ℤ) → (Fin 2 → ℤ) → ℂ → E) (K : (Fin 4 → ℤ) → ℂ → ℝ → E →L[ℂ] E)
+    (R c A Bc C₄ : ℝ) (w : (Fin 2 → ℤ) → ℝ) (l : ℕ) : Prop where
+  hB : ‖B‖ ≤ 1
+  hR : 0 < R
+  hA : 0 ≤ A
+  hBc : 0 ≤ Bc
+  hC : 0 ≤ C₄
+  hc : 0 ≤ c
+  hw0 : ∀ m, 0 ≤ w m
+  hw : Summable w
+  hl : 4 < l
+  ha : ∀ i p, DifferentiableOn ℂ (a i p) U
+  hb : ∀ j q, DifferentiableOn ℂ (b j q) U
+  hKz : ∀ n, ∀ v ∈ Icc (R / 4) (3 * R), DifferentiableOn ℂ (fun z => K n z v) U
+  hKv : ∀ n, ∀ z ∈ U, ContinuousOn (K n z) (Icc (R / 4) (3 * R))
+  norm_a : ∀ i p, ∀ z ∈ U, ‖a i p z‖ ≤ A * w i
+  norm_b : ∀ j q, ∀ z ∈ U, ‖b j q z‖ ≤ Bc * w j
+  norm_K : ∀ n, ∀ z ∈ U, ∀ v ∈ Icc (R / 4) (3 * R), ‖K n z v‖ ≤
+    C₄ / (1 + ∑ i, |(n i : ℝ)|) ^ l * (R⁻¹ * Real.exp (-c * (Real.log R - |z.im|) ^ 2))
+
+namespace BlockHypW
+
+variable {U : Set ℂ} {B : E →L[ℂ] E →L[ℂ] ℂ} {a b : (Fin 2 → ℤ) → (Fin 2 → ℤ) → ℂ → E}
+  {K : (Fin 4 → ℤ) → ℂ → ℝ → E →L[ℂ] E} {R c A Bc C₄ : ℝ} {w : (Fin 2 → ℤ) → ℝ} {l : ℕ}
+
+theorem summable_and_le (H : BlockHypW U B a b K R c A Bc C₄ w l) {z : ℂ} (hz : z ∈ U)
+    {v : ℝ} (hv : v ∈ Icc (R / 4) (3 * R)) :
+    Summable (fun x : Idx => ‖term B a b K x z v‖) ∧
+      ∑' x : Idx, ‖term B a b K x z v‖ ≤ A * Bc *
+        (C₄ * (R⁻¹ * Real.exp (-c * (Real.log R - |z.im|) ^ 2))) * sumConstW w l := by
+  have hg : 0 ≤ R⁻¹ * Real.exp (-c * (Real.log R - |z.im|) ^ 2) :=
+    mul_nonneg (inv_nonneg.mpr H.hR.le) (Real.exp_pos _).le
+  obtain ⟨h1, h2⟩ := fourSum_le_of_weights_kbound (X := fun i p => ‖a i p z‖)
+    (Y := fun j q => ‖b j q z‖) (K₄ := fun n => K n z v)
+    (C₄ := C₄ * (R⁻¹ * Real.exp (-c * (Real.log R - |z.im|) ^ 2))) H.hw0 H.hw H.hA H.hBc
+    (mul_nonneg H.hC hg) H.hl
+    (fun i p => by rw [abs_norm]; exact H.norm_a i p z hz)
+    (fun j q => by rw [abs_norm]; exact H.norm_b j q z hz)
+    (fun n => (H.norm_K n z hz v hv).trans_eq (by ring))
+  have hle : ∀ x : Idx, ‖term B a b K x z v‖ ≤
+      |‖a x.1.1 x.2.1 z‖ * ‖K (Fin.append x.2.1 x.2.2) z v‖ * ‖b x.1.2 x.2.2 z‖| := fun x =>
+    (norm_term_le H.hB a b K x z v).trans (le_abs_self _)
+  have hs : Summable (fun x : Idx => ‖term B a b K x z v‖) :=
+    h1.of_nonneg_of_le (fun _ => norm_nonneg _) hle
+  refine ⟨hs, (Summable.tsum_le_tsum hle hs h1).trans (h2.trans_eq ?_)⟩
+  unfold sumConstW; ring
+
+theorem summable_majorant (H : BlockHypW U B a b K R c A Bc C₄ w l) :
+    ∃ m : Idx → ℝ, Summable m ∧ (∑' x, m x ≤ A * Bc * (C₄ * R⁻¹) * sumConstW w l) ∧
+      ∀ x, ∀ z ∈ U, ∀ v ∈ Icc (R / 4) (3 * R), ‖term B a b K x z v‖ ≤ m x := by
+  set X : (Fin 2 → ℤ) → (Fin 2 → ℤ) → ℝ := fun i _ => A * w i
+  set Y : (Fin 2 → ℤ) → (Fin 2 → ℤ) → ℝ := fun j _ => Bc * w j
+  set K' : (Fin 4 → ℤ) → ℝ := fun n => C₄ * R⁻¹ / (1 + ∑ i, |(n i : ℝ)|) ^ l
+  have hX0 : ∀ i p, 0 ≤ X i p := fun i _ => mul_nonneg H.hA (H.hw0 i)
+  have hY0 : ∀ j q, 0 ≤ Y j q := fun j _ => mul_nonneg H.hBc (H.hw0 j)
+  have hK0 : ∀ n, 0 ≤ K' n := fun n => by
+    have := H.hC; have := H.hR; simp only [K']; positivity
+  obtain ⟨h1, h2⟩ := fourSum_le_of_weights_kbound (X := X) (Y := Y) (K₄ := K') (C₄ := C₄ * R⁻¹)
+    H.hw0 H.hw H.hA H.hBc (mul_nonneg H.hC (inv_nonneg.mpr H.hR.le)) H.hl
+    (fun i p => (abs_of_nonneg (hX0 i p)).le.trans_eq rfl)
+    (fun j q => (abs_of_nonneg (hY0 j q)).le.trans_eq rfl)
+    (fun n => (Real.norm_of_nonneg (hK0 n)).le)
+  refine ⟨_, h1, h2.trans_eq (by unfold sumConstW; ring), fun x z hz v hv => ?_⟩
+  refine (norm_term_le H.hB a b K x z v).trans ?_
+  rw [Real.norm_of_nonneg (hK0 _), abs_of_nonneg (mul_nonneg (mul_nonneg (hX0 x.1.1 x.2.1) (hK0 _))
+    (hY0 x.1.2 x.2.2))]
+  have hexp : Real.exp (-c * (Real.log R - |z.im|) ^ 2) ≤ 1 :=
+    Real.exp_le_one_iff.mpr (by nlinarith [H.hc, sq_nonneg (Real.log R - |z.im|)])
+  have hKle : ‖K (Fin.append x.2.1 x.2.2) z v‖ ≤ K' (Fin.append x.2.1 x.2.2) := by
+    refine (H.norm_K _ z hz v hv).trans ?_
+    simp only [K']
+    have hd : 0 ≤ C₄ / (1 + ∑ i, |((Fin.append x.2.1 x.2.2 : Fin 4 → ℤ) i : ℝ)|) ^ l := by
+      have := H.hC; positivity
+    calc C₄ / (1 + ∑ i, |((Fin.append x.2.1 x.2.2 : Fin 4 → ℤ) i : ℝ)|) ^ l *
+          (R⁻¹ * Real.exp (-c * (Real.log R - |z.im|) ^ 2))
+        ≤ C₄ / (1 + ∑ i, |((Fin.append x.2.1 x.2.2 : Fin 4 → ℤ) i : ℝ)|) ^ l * (R⁻¹ * 1) := by
+          gcongr
+          exact inv_nonneg.mpr H.hR.le
+      _ = _ := by ring
+  exact mul_le_mul (mul_le_mul (H.norm_a _ _ z hz) hKle (norm_nonneg _) (hX0 x.1.1 x.2.1))
+    (H.norm_b _ _ z hz) (norm_nonneg _) (mul_nonneg (hX0 x.1.1 x.2.1) (hK0 _))
+
+/-- **The block is holomorphic** on `U` (weighted form). -/
+theorem blockFn_holo (H : BlockHypW U B a b K R c A Bc C₄ w l) (hU : IsOpen U) :
+    DifferentiableOn ℂ (blockFn B a b K R) U := by
+  obtain ⟨m, hm, hmle, hmb⟩ := H.summable_majorant
+  have htz : ∀ x, ∀ v ∈ Icc (R / 4) (3 * R), DifferentiableOn ℂ (fun z => term B a b K x z v) U :=
+    fun x v hv => (B.differentiable.comp_differentiableOn (H.ha _ _)).clm_apply
+      ((H.hKz _ v hv).clm_apply (H.hb _ _))
+  have htv : ∀ x, ∀ z ∈ U, ContinuousOn (term B a b K x z) (Icc (R / 4) (3 * R)) :=
+    fun x z hz => (B (a x.1.1 x.2.1 z)).continuous.comp_continuousOn
+      ((H.hKv _ z hz).clm_apply continuousOn_const)
+  refine differentiableOn_setIntegral_of_bound hU (M := ∑' x, m x)
+    (fun z hz => continuousOn_tsum (fun x => htv x z hz) hm (fun x v hv => hmb x z hz v hv))
+    (fun v hv => differentiableOn_tsum_of_summable_norm hm (fun x => htz x v hv) hU
+      (fun x z hz => hmb x z hz v hv))
+    (fun v hv z hz => ?_)
+  have hs : Summable (fun x => ‖term B a b K x z v‖) :=
+    hm.of_nonneg_of_le (fun _ => norm_nonneg _) (fun x => hmb x z hz v hv)
+  exact (norm_tsum_le_tsum_norm hs).trans
+    (Summable.tsum_le_tsum (fun x => hmb x z hz v hv) hs hm)
+
+/-- **The per-block cost** (weighted form): `‖G(z)‖ ≤ (11/4) A B C₄ S_w e^{-c(log R - |Im z|)²}`. -/
+theorem norm_blockFn_le (H : BlockHypW U B a b K R c A Bc C₄ w l) {z : ℂ} (hz : z ∈ U) :
+    ‖blockFn B a b K R z‖ ≤ 11 / 4 * (A * Bc * C₄ * sumConstW w l) *
+      Real.exp (-c * (Real.log R - |z.im|) ^ 2) := by
+  unfold blockFn
+  have hR := H.hR
+  have hle : ∀ v ∈ Icc (R / 4) (3 * R), ‖∑' x : Idx, term B a b K x z v‖ ≤
+      A * Bc * (C₄ * (R⁻¹ * Real.exp (-c * (Real.log R - |z.im|) ^ 2))) * sumConstW w l :=
+    fun v hv => (norm_tsum_le_tsum_norm (H.summable_and_le hz hv).1).trans
+      (H.summable_and_le hz hv).2
+  refine (norm_setIntegral_le_of_norm_le_const (by simp) hle).trans_eq ?_
+  rw [Real.volume_real_Icc_of_le (by linarith)]
+  field_simp
+  ring
+
+end BlockHypW
+
+theorem sumConstW_nonneg (w : (Fin 2 → ℤ) → ℝ) (l : ℕ) :
+    0 ≤ sumConstW w l := by
+  unfold sumConstW
+  exact mul_nonneg (sq_nonneg _) (tsum_nonneg fun x => Real.rpow_nonneg (wJ_pos x.1 x.2).le _)
+
+theorem sumConstW_pos {w : (Fin 2 → ℤ) → ℝ} (hw0 : ∀ m, 0 ≤ w m) (hw : Summable w)
+    (hw1 : 0 < w 0) {l : ℕ} (hl : 4 < l) : 0 < sumConstW w l := by
+  have h1 : 0 < ∑' m : Fin 2 → ℤ, w m := hw.tsum_pos hw0 0 hw1
+  have h2 : 0 < ∑' x : (Fin 2 → ℤ) × (Fin 2 → ℤ), wJ x.1 x.2 ^ (-(l : ℝ)) :=
+    (summable_wJ_rpow (t := (l : ℝ)) (by exact_mod_cast hl)).tsum_pos
+      (fun x => Real.rpow_nonneg (wJ_pos x.1 x.2).le _) 0 (Real.rpow_pos_of_pos (wJ_pos _ _) _)
+  unfold sumConstW
+  positivity
+
+/-- **`dyadicChart_of_blocks`, weighted form**: blocks at every dyadic scale with weighted edge
+bounds and `A_j B_j ≤ K₀ h_j^{-4}` form a `DyadicChart` with `K_b = (11/4) K₀ C₄ S_w`. -/
+noncomputable def dyadicChart_of_blocksW {a₀ μ cs c Y₀ K₀ C₄ Kb : ℝ} {w : (Fin 2 → ℤ) → ℝ}
+    {l : ℕ} (Bf : ℤ → E →L[ℂ] E →L[ℂ] ℂ) (af bf : ℤ → (Fin 2 → ℤ) → (Fin 2 → ℤ) → ℂ → E)
+    (Kf : ℤ → (Fin 4 → ℤ) → ℂ → ℝ → E →L[ℂ] E) (A Bc : ℤ → ℝ)
+    (H : ∀ j, BlockHypW (rect a₀ (Y₀ - 1)) (Bf j) (af j) (bf j) (Kf j) ((2 : ℝ) ^ j) c (A j)
+      (Bc j) C₄ w l)
+    (hAB : ∀ j, A j * Bc j ≤ K₀ * (hEven cs μ (Y₀ - 2) ((2 : ℝ) ^ j))⁻¹ ^ 4)
+    (hcs : 0 < cs) (hKb : 11 / 4 * K₀ * C₄ * sumConstW w l ≤ Kb) :
+    DyadicChart a₀ μ cs c Kb Y₀ where
+  G := fun j => blockFn (Bf j) (af j) (bf j) (Kf j) ((2 : ℝ) ^ j)
+  hG := fun j => (H j).blockFn_holo (isOpen_Ioo.reProdIm isOpen_Ioo)
+  norm_G := fun j z hz => by
+    refine ((H j).norm_blockFn_le hz).trans ?_
+    have hS : 0 ≤ sumConstW w l := sumConstW_nonneg w l
+    have hC := (H j).hC
+    have he := (Real.exp_pos (-c * (Real.log ((2 : ℝ) ^ j) - |z.im|) ^ 2)).le
+    calc 11 / 4 * (A j * Bc j * C₄ * sumConstW w l) *
+          Real.exp (-c * (Real.log ((2 : ℝ) ^ j) - |z.im|) ^ 2)
+        = 11 / 4 * (A j * Bc j) * (C₄ * sumConstW w l) *
+          Real.exp (-c * (Real.log ((2 : ℝ) ^ j) - |z.im|) ^ 2) := by ring
+      _ ≤ 11 / 4 * (K₀ * (hEven cs μ (Y₀ - 2) ((2 : ℝ) ^ j))⁻¹ ^ 4) * (C₄ * sumConstW w l) *
+          Real.exp (-c * (Real.log ((2 : ℝ) ^ j) - |z.im|) ^ 2) := by
+          refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
+            (mul_le_mul_of_nonneg_left (hAB j) (by norm_num)) (mul_nonneg hC hS)) he
+      _ = 11 / 4 * K₀ * C₄ * sumConstW w l * (hEven cs μ (Y₀ - 2) ((2 : ℝ) ^ j))⁻¹ ^ 4 *
+          Real.exp (-c * (Real.log ((2 : ℝ) ^ j) - |z.im|) ^ 2) := by ring
+      _ ≤ _ := by
+          have := hEven_pos (μ := μ) (Y := Y₀ - 2) hcs (zpow_pos two_pos j)
+          gcongr
+
+/-- **Eq. `(two)` from weighted block data** (Qiu `sec:two`, `s = 0`): `eq_two_of_blocks` with
+edge bounds `A w(i)`, `B w(j)` for one summable weight `w ≥ 0` with `w 0 > 0`. -/
+theorem eq_two_of_blocksW {Q : ℝ → ℂ} {μ a₀ cs c K C₄ : ℝ} {w : (Fin 2 → ℤ) → ℝ} {l : ℕ}
+    (hμ : 1 ≤ μ) (ha₀ : Real.pi / 8 < a₀) (hcs : 0 < cs) (hc : 0 < c) (hK : 0 < K)
+    (hC₄ : 0 < C₄) (hw0 : ∀ m, 0 ≤ w m) (hw : Summable w) (hw1 : 0 < w 0) (hl : 4 < l)
+    {Y₀ : ℕ → ℝ} (hY₀2 : ∀ k, 2 ≤ Y₀ k) (hY₀ : Tendsto Y₀ atTop atTop)
+    {a : ℕ → ℝ} (ha : ∀ k, 0 < a k) (hlog : Tendsto (fun k => Real.log (a k) / Y₀ k) atTop (𝓝 0))
+    (Bf : ℝ → ℕ → ℤ → E →L[ℂ] E →L[ℂ] ℂ) (af bf : ℝ → ℕ → ℤ → (Fin 2 → ℤ) → (Fin 2 → ℤ) → ℂ → E)
+    (Kf : ℝ → ℕ → ℤ → (Fin 4 → ℤ) → ℂ → ℝ → E →L[ℂ] E) (A Bc : ℝ → ℕ → ℤ → ℝ)
+    (H : ∀ α k j, BlockHypW (rect a₀ (Y₀ k - 1)) (Bf α k j) (af α k j) (bf α k j) (Kf α k j)
+      ((2 : ℝ) ^ j) c (A α k j) (Bc α k j) C₄ w l)
+    (hAB : ∀ α k j, A α k j * Bc α k j ≤
+      K * a k * (hEven cs μ (Y₀ k - 2) ((2 : ℝ) ^ j))⁻¹ ^ 4)
+    (hreal : ∀ α ∈ OddOrder.frames, ∀ k, ∀ x ∈ Ioo (-a₀) a₀,
+      ∑' j : ℤ, blockFn (Bf α k j) (af α k j) (bf α k j) (Kf α k j) ((2 : ℝ) ^ j) x = Q (α + x)) :
+    ∃ F : ℂ → ℂ, Differentiable ℂ F ∧ (∀ x : ℝ, F x = Q x) ∧
+      ∃ ε : ℕ → ℝ, Tendsto ε atTop (𝓝 0) ∧ ∀ᶠ k in atTop, ∀ θ : ℂ, |θ.im| = Y₀ k - 2 →
+        ‖F θ‖ ≤ Real.exp ((4 * μ + ε k) * (Y₀ k - 2)) := by
+  have hS := sumConstW_pos hw0 hw hw1 hl
+  exact eq_two (K := 11 / 4 * K * C₄ * sumConstW w l) hμ ha₀ hcs hc (by positivity) hY₀2 hY₀
+    ha hlog (fun α k => dyadicChart_of_blocksW (K₀ := K * a k) (Bf α k) (af α k) (bf α k)
+      (Kf α k) (A α k) (Bc α k) (H α k) (hAB α k) hcs (le_of_eq (by ring))) hreal
 
 end StatMech.Ising.Scaling.BlockCost

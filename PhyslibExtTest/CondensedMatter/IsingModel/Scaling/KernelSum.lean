@@ -92,4 +92,14 @@ info: 'StatMech.Ising.Scaling.KernelSum.fourSum_le_of_kbound' depends on axioms:
 -/
 #guard_msgs (whitespace := lax) in #print axioms fourSum_le_of_kbound
 
+/--
+info: 'StatMech.Ising.Scaling.KernelSum.fourSum_le_of_weights' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.KernelSum.fourSum_le_of_weights
+
+/--
+info: 'StatMech.Ising.Scaling.KernelSum.fourSum_le_of_weights_kbound' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.KernelSum.fourSum_le_of_weights_kbound
+
 end PhyslibExtTest.CondensedMatter.IsingModel.Scaling.KernelSum
