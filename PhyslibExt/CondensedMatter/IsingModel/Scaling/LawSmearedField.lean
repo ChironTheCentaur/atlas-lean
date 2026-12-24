@@ -24,9 +24,9 @@ family coordinates `x_j` exist, so a smeared field of an arbitrary continuous te
   `|∑ c_i f_{a i}| ≤ ε` on the cube `[-A, A]^d` (the lattice field is linear and reads its test
   only on its cube, `latticeField_moment_le`, then Fatou along the weak limit);
 * `eLpNorm_combo_le`: the same as an `Lᵖ` bound `‖∑ c_i x_{a i}‖_p ≤ K A p · ε`;
-* `smeared hT hA g`: for a box-dense family, the smeared field of a continuous test `g` supported in
-  the closed positive half: the a.e. limit of `x_{j_n}` along family tests `f_{j_n} → g` uniformly
-  on the cube;
+* `smeared hT hA g`: for a supported-dense family (`IsSuppDense`), the smeared field of a continuous
+  test `g` supported in its cube `[-A, A]^d` and in the closed positive half: the a.e. limit of
+  `x_{j_n}` along family tests `f_{j_n} → g` uniformly on the cube;
 * `eLpNorm_sub_smeared_le`: **its characterisation**: `‖x_j - X(g)‖_p ≤ K A p · ε` for every family
   index `j` of radius `A` with `|f_j - g| ≤ ε` on the cube;
 * `memLp_smeared`: `X(g)` has every finite moment.
@@ -189,31 +189,44 @@ theorem memLp_eval (j : ℕ) (p : ℕ) :
 
 variable {Rs : LatticeReflection.SiteReflection d} {ρ : RealReflection Rs} {T hd}
 
+/-- **A supported-dense test family**: every continuous test supported in `[-A, A]^d` and in the
+closed positive half is a uniform limit (on all of `ℝ^d`) of family tests of box radius `A` that are
+supported in their box and in the positive half. -/
+def IsSuppDense (T : TestFamily d) (ρ : RealReflection Rs) : Prop :=
+  ∀ A : ℕ, 1 ≤ A → ∀ g : (Fin d → ℝ) → ℝ, Continuous g → (∀ z, g z ≠ 0 → 0 ≤ ρ.L z) →
+    SupportedIn (A : ℝ) g → ∀ ε : ℝ, 0 < ε → ∃ j, T.A j = A ∧
+      (∀ z, T.f j z ≠ 0 → 0 ≤ ρ.L z) ∧ SupportedIn (A : ℝ) (T.f j) ∧ ∀ z, |T.f j z - g z| ≤ ε
+
 /-- The approximating family indices: `T.A j = A`, positive-half support, and `|f_j - g| ≤ 2^{-n}`
 on the cube. -/
-theorem exists_fieldIdx (hT : T.IsBoxDense ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
-    (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z) (n : ℕ) :
+theorem exists_fieldIdx (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
+    (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z)
+    (hsupp : SupportedIn (A : ℝ) g) (n : ℕ) :
     ∃ j, T.A j = A ∧ (∀ z, T.f j z ≠ 0 → 0 ≤ ρ.L z) ∧
       ∀ z ∈ Law.cube d A, |T.f j z - g z| ≤ (1 / 2 : ℝ) ^ n :=
-  hT A hA g hg hs _ (by positivity)
+  let ⟨j, h1, h2, _, h3⟩ := hT A hA g hg hs hsupp _ (by positivity)
+  ⟨j, h1, h2, fun z _ => h3 z⟩
 
 /-- The `n`-th approximating index. -/
-noncomputable def fieldIdx (hT : T.IsBoxDense ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
-    (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z) (n : ℕ) : ℕ :=
-  (exists_fieldIdx hT hA hg hs n).choose
+noncomputable def fieldIdx (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
+    (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z)
+    (hsupp : SupportedIn (A : ℝ) g) (n : ℕ) : ℕ :=
+  (exists_fieldIdx hT hA hg hs hsupp n).choose
 
-theorem fieldIdx_spec (hT : T.IsBoxDense ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
-    (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z) (n : ℕ) :
-    T.A (fieldIdx hT hA hg hs n) = A ∧
-      (∀ z, T.f (fieldIdx hT hA hg hs n) z ≠ 0 → 0 ≤ ρ.L z) ∧
-      ∀ z ∈ Law.cube d A, |T.f (fieldIdx hT hA hg hs n) z - g z| ≤ (1 / 2 : ℝ) ^ n :=
-  (exists_fieldIdx hT hA hg hs n).choose_spec
+theorem fieldIdx_spec (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
+    (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z)
+    (hsupp : SupportedIn (A : ℝ) g) (n : ℕ) :
+    T.A (fieldIdx hT hA hg hs hsupp n) = A ∧
+      (∀ z, T.f (fieldIdx hT hA hg hs hsupp n) z ≠ 0 → 0 ≤ ρ.L z) ∧
+      ∀ z ∈ Law.cube d A, |T.f (fieldIdx hT hA hg hs hsupp n) z - g z| ≤ (1 / 2 : ℝ) ^ n :=
+  (exists_fieldIdx hT hA hg hs hsupp n).choose_spec
 
 /-- **The smeared field** `X(g)` on the limit law: the pointwise limit of `x_{j_n}` (it exists
 almost everywhere, `tendsto_smeared`). -/
-noncomputable def smeared (hT : T.IsBoxDense ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
-    (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z) (x : ℕ → ℝ) : ℝ :=
-  limUnder atTop fun n => x (fieldIdx hT hA hg hs n)
+noncomputable def smeared (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
+    (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z)
+    (hsupp : SupportedIn (A : ℝ) g) (x : ℕ → ℝ) : ℝ :=
+  limUnder atTop fun n => x (fieldIdx hT hA hg hs hsupp n)
 
 theorem sub_le_two_pow {g a b : ℝ} {n m : ℕ} (hn : |a - g| ≤ (1 / 2 : ℝ) ^ n)
     (hm : |b - g| ≤ (1 / 2 : ℝ) ^ m) {N : ℕ} (hNn : N ≤ n) (hNm : N ≤ m) :
@@ -224,12 +237,14 @@ theorem sub_le_two_pow {g a b : ℝ} {n m : ℕ} (hn : |a - g| ≤ (1 / 2 : ℝ)
   rw [abs_sub_comm g b] at this
   linarith
 
-theorem tendsto_smeared (hT : T.IsBoxDense ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
-    (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z) :
+theorem tendsto_smeared (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
+    (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z)
+    (hsupp : SupportedIn (A : ℝ) g) :
     ∀ᵐ x ∂(isingLaw T hd : Measure (ℕ → ℝ)),
-      Tendsto (fun n => x (fieldIdx hT hA hg hs n)) atTop (𝓝 (smeared hT hA hg hs x)) := by
-  set j := fieldIdx hT hA hg hs
-  have hj := fieldIdx_spec hT hA hg hs
+      Tendsto (fun n => x (fieldIdx hT hA hg hs hsupp n)) atTop
+        (𝓝 (smeared hT hA hg hs hsupp x)) := by
+  set j := fieldIdx hT hA hg hs hsupp
+  have hj := fieldIdx_spec hT hA hg hs hsupp
   set B : ℕ → ℝ≥0∞ := fun N => ENNReal.ofReal (momK d A 1 * (4 * (1 / 2 : ℝ) ^ N))
   have hB : ∑' i, B i ≠ ∞ := by
     have hsum : Summable fun N : ℕ => momK d A 1 * (4 * (1 / 2 : ℝ) ^ N) :=
@@ -257,30 +272,32 @@ theorem tendsto_smeared (hT : T.IsBoxDense ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fi
   filter_upwards [h] with x ⟨l, hl⟩
   exact hl.trans (by rw [smeared, hl.limUnder_eq])
 
-theorem aestronglyMeasurable_smeared (hT : T.IsBoxDense ρ) {A : ℕ} (hA : 1 ≤ A)
-    {g : (Fin d → ℝ) → ℝ} (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z) :
-    AEStronglyMeasurable (smeared hT hA hg hs) (isingLaw T hd : Measure (ℕ → ℝ)) :=
+theorem aestronglyMeasurable_smeared (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A)
+    {g : (Fin d → ℝ) → ℝ} (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z)
+    (hsupp : SupportedIn (A : ℝ) g) :
+    AEStronglyMeasurable (smeared hT hA hg hs hsupp) (isingLaw T hd : Measure (ℕ → ℝ)) :=
   aestronglyMeasurable_of_tendsto_ae _
-    (fun n => (contEval (fieldIdx hT hA hg hs n)).aestronglyMeasurable)
-    (tendsto_smeared hT hA hg hs)
+    (fun n => (contEval (fieldIdx hT hA hg hs hsupp n)).aestronglyMeasurable)
+    (tendsto_smeared hT hA hg hs hsupp)
 
 /-- **The characterisation of the smeared field**: `‖x_j - X(g)‖_p ≤ K A p ε` for every family
 index `j` of box radius `A` with `|f_j - g| ≤ ε` on the cube. -/
-theorem eLpNorm_sub_smeared_le (hT : T.IsBoxDense ρ) {A : ℕ} (hA : 1 ≤ A)
-    {g : (Fin d → ℝ) → ℝ} (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z) {i : ℕ}
+theorem eLpNorm_sub_smeared_le (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A)
+    {g : (Fin d → ℝ) → ℝ} (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z)
+    (hsupp : SupportedIn (A : ℝ) g) {i : ℕ}
     (hi : T.A i = A) {ε : ℝ} (hε : 0 ≤ ε) (hsmall : ∀ z ∈ Law.cube d A, |T.f i z - g z| ≤ ε)
     {p : ℕ} (hp : 1 ≤ p) :
-    eLpNorm (fun x => x i - smeared hT hA hg hs x) p (isingLaw T hd : Measure (ℕ → ℝ)) ≤
+    eLpNorm (fun x => x i - smeared hT hA hg hs hsupp x) p (isingLaw T hd : Measure (ℕ → ℝ)) ≤
       ENNReal.ofReal (momK d A p * ε) := by
-  set j := fieldIdx hT hA hg hs
-  have hj := fieldIdx_spec hT hA hg hs
+  set j := fieldIdx hT hA hg hs hsupp
+  have hj := fieldIdx_spec hT hA hg hs hsupp
   have hlim : ∀ᵐ x ∂(isingLaw T hd : Measure (ℕ → ℝ)),
-      Tendsto (fun n => x i - x (j n)) atTop (𝓝 (x i - smeared hT hA hg hs x)) :=
-    (tendsto_smeared hT hA hg hs).mono fun x hx => tendsto_const_nhds.sub hx
+      Tendsto (fun n => x i - x (j n)) atTop (𝓝 (x i - smeared hT hA hg hs hsupp x)) :=
+    (tendsto_smeared hT hA hg hs hsupp).mono fun x hx => tendsto_const_nhds.sub hx
   refine (eLpNorm_lim_le_liminf_eLpNorm (p := p)
     (fun n => ((contEval i).sub (contEval (j n))).aestronglyMeasurable) _
     (((contEval i).aestronglyMeasurable).sub
-      (aestronglyMeasurable_smeared hT hA hg hs))
+      (aestronglyMeasurable_smeared hT hA hg hs hsupp))
     hlim).trans ?_
   have hK := momK_nonneg d A p
   have hbd : ∀ n, eLpNorm (fun x : ℕ → ℝ => x i - x (j n)) p (isingLaw T hd : Measure (ℕ → ℝ)) ≤
@@ -304,20 +321,22 @@ theorem eLpNorm_sub_smeared_le (hT : T.IsBoxDense ρ) {A : ℕ} (hA : 1 ≤ A)
     _ = ENNReal.ofReal (momK d A p * ε) := htend.liminf_eq
 
 /-- The smeared field has every finite moment. -/
-theorem memLp_smeared (hT : T.IsBoxDense ρ) {A : ℕ} (hA : 1 ≤ A)
-    {g : (Fin d → ℝ) → ℝ} (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z) (p : ℕ) :
-    MemLp (smeared hT hA hg hs) p (isingLaw T hd : Measure (ℕ → ℝ)) := by
+theorem memLp_smeared (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A)
+    {g : (Fin d → ℝ) → ℝ} (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z)
+    (hsupp : SupportedIn (A : ℝ) g) (p : ℕ) :
+    MemLp (smeared hT hA hg hs hsupp) p (isingLaw T hd : Measure (ℕ → ℝ)) := by
   rcases Nat.eq_zero_or_pos p with rfl | hp
   · simp only [Nat.cast_zero]
-    exact memLp_zero_iff_aestronglyMeasurable.2 (aestronglyMeasurable_smeared hT hA hg hs)
-  set i := fieldIdx hT hA hg hs 0
-  have hi := fieldIdx_spec hT hA hg hs 0
-  have h1 : MemLp (fun x => x i - smeared hT hA hg hs x) p (isingLaw T hd : Measure (ℕ → ℝ)) :=
-    memLp_iff.2 ((eLpNorm_sub_smeared_le hT hA hg hs hi.1 (by positivity) hi.2.2 hp).trans_lt
+    exact memLp_zero_iff_aestronglyMeasurable.2 (aestronglyMeasurable_smeared hT hA hg hs hsupp)
+  set i := fieldIdx hT hA hg hs hsupp 0
+  have hi := fieldIdx_spec hT hA hg hs hsupp 0
+  have h1 : MemLp (fun x => x i - smeared hT hA hg hs hsupp x) p
+      (isingLaw T hd : Measure (ℕ → ℝ)) :=
+    memLp_iff.2 ((eLpNorm_sub_smeared_le hT hA hg hs hsupp hi.1 (by positivity) hi.2.2 hp).trans_lt
         ENNReal.ofReal_lt_top)
   have h2 := (memLp_eval T hd i p).sub h1
-  have he : ((fun x : ℕ → ℝ => x i) - fun x => x i - smeared hT hA hg hs x) =
-      smeared hT hA hg hs := by
+  have he : ((fun x : ℕ → ℝ => x i) - fun x => x i - smeared hT hA hg hs hsupp x) =
+      smeared hT hA hg hs hsupp := by
     funext x; simp
   rwa [he] at h2
 
