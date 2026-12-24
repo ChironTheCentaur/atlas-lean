@@ -143,4 +143,108 @@ theorem eLpNorm_moll_le (φ : ContDiffBump (0 : R3)) {u : R3 → ℝ}
   rw [eLpNorm_two_eq _ hcm, eLpNorm_two_eq _ hm.aestronglyMeasurable]
   exact ENNReal.rpow_le_rpow (lintegral_sq_moll_le φ hm) (by norm_num)
 
+/-! ## Uniform bounds on a compact set give `L²` bounds -/
+
+theorem eLpNorm_le_of_bound {g : R3 → ℝ} {K : Set R3} (hK : IsCompact K)
+    (hg : AEStronglyMeasurable g) (hz : ∀ x ∉ K, g x = 0) {C : ℝ} (hC : ∀ x, |g x| ≤ C) :
+    eLpNorm g 2 volume ≤ volume K ^ (2 : ℝ≥0∞).toReal⁻¹ * ENNReal.ofReal C := by
+  have hind : K.indicator g = g := by
+    funext x
+    by_cases hx : x ∈ K
+    · simp [hx]
+    · simp [hx, hz x hx]
+  rw [← hind, eLpNorm_indicator_eq_eLpNorm_restrict hK.measurableSet.nullMeasurableSet]
+  refine (eLpNorm_le_of_ae_bound (C := C) hg.restrict
+    (Eventually.of_forall fun x => by simpa [Real.norm_eq_abs] using hC x)).trans ?_
+  simp
+
+theorem exists_bound_small {K : Set R3} (hK : IsCompact K) {η : ℝ} (hη : 0 < η) :
+    ∃ C > 0, volume K ^ (2 : ℝ≥0∞).toReal⁻¹ * ENNReal.ofReal C ≤ ENNReal.ofReal η := by
+  set A : ℝ≥0∞ := volume K ^ (2 : ℝ≥0∞).toReal⁻¹
+  have hA : A ≠ (⊤ : ℝ≥0∞) := ENNReal.rpow_ne_top_of_nonneg (by norm_num) hK.measure_lt_top.ne
+  set M : ℝ := A.toReal
+  have hM : 0 ≤ M := ENNReal.toReal_nonneg
+  refine ⟨η / (M + 1), by positivity, ?_⟩
+  rw [← ENNReal.ofReal_toReal hA, ← ENNReal.ofReal_mul hM]
+  refine ENNReal.ofReal_le_ofReal ?_
+  rw [mul_div_assoc', div_le_iff₀ (by positivity)]
+  nlinarith
+
+/-! ## Mollification converges in `L²` -/
+
+theorem convolutionExistsAt_moll (φ : ContDiffBump (0 : R3)) {u : R3 → ℝ}
+    (hu : LocallyIntegrable u volume) (x : R3) :
+    ConvolutionExistsAt (φ.normed volume) u x (ContinuousLinearMap.lsmul ℝ ℝ) volume :=
+  (φ.hasCompactSupport_normed (μ := volume)).convolutionExists_left _
+    (φ.continuous_normed (μ := volume)) hu x
+
+theorem moll_sub (φ : ContDiffBump (0 : R3)) {u v : R3 → ℝ} (hu : LocallyIntegrable u volume)
+    (hv : LocallyIntegrable v volume) : moll φ (u - v) = moll φ u - moll φ v := by
+  funext x
+  have h1 := convolutionExistsAt_moll φ hu x
+  have h2 := convolutionExistsAt_moll φ hv x
+  simp only [moll, convolution_def, Pi.sub_apply, map_sub] at h1 h2 ⊢
+  exact integral_sub h1 h2
+
+theorem moll_eq_zero_of_far (φ : ContDiffBump (0 : R3)) {u : R3 → ℝ} {x : R3}
+    (hx : ∀ y ∈ Function.support u, φ.rOut ≤ dist x y) : moll φ u x = 0 := by
+  by_contra h
+  obtain ⟨a, ha, b, hb, rfl⟩ := support_convolution_subset (ContinuousLinearMap.lsmul ℝ ℝ)
+    (f := φ.normed volume) (g := u) (μ := volume) h
+  rw [φ.support_normed_eq, mem_ball, dist_zero_right] at ha
+  have := hx b hb
+  rw [dist_eq_norm, add_sub_cancel_right] at this
+  linarith
+
+/-- **Mollification converges in `L²`.** -/
+theorem exists_moll_close {u : R3 → ℝ} (hu : MemLp u 2 volume) {η : ℝ} (hη : 0 < η) :
+    ∃ r > 0, ∀ φ : ContDiffBump (0 : R3), φ.rOut ≤ r →
+      eLpNorm (moll φ u - u) 2 volume ≤ ENNReal.ofReal η := by
+  have hη3 : 0 < η / 3 := by positivity
+  obtain ⟨c, hcs, hcu, hcc, hcm⟩ := hu.exists_hasCompactSupport_eLpNorm_sub_le
+    ENNReal.ofNat_ne_top (ε := ENNReal.ofReal (η / 3)) (by simpa using hη3)
+  set K := cthickening 1 (tsupport c)
+  have hK : IsCompact K := hcs.isCompact.cthickening
+  obtain ⟨C, hC, hCK⟩ := exists_bound_small hK hη3
+  obtain ⟨δ, hδ, hδc⟩ := Metric.uniformContinuous_iff.1
+    (hcs.uniformContinuous_of_continuous hcc) C hC
+  refine ⟨min (δ / 2) 1, by positivity, fun φ hφ => ?_⟩
+  have hr1 : φ.rOut ≤ 1 := hφ.trans (min_le_right _ _)
+  have hrδ : φ.rOut < δ := hφ.trans_lt ((min_le_left _ _).trans_lt (by linarith))
+  have huL := hu.locallyIntegrable (by norm_num : (1 : ℝ≥0∞) ≤ 2)
+  have hcL := hcm.locallyIntegrable (by norm_num : (1 : ℝ≥0∞) ≤ 2)
+  -- the continuous part
+  have hcpt : eLpNorm (moll φ c - c) 2 volume ≤ ENNReal.ofReal (η / 3) := by
+    refine (eLpNorm_le_of_bound hK ?_ (fun x hx => ?_) (fun x => ?_)).trans hCK
+    · exact ((φ.hasCompactSupport_normed (μ := volume)).continuous_convolution_left _
+        (φ.continuous_normed (μ := volume)) hcL).aestronglyMeasurable.sub
+        hcc.aestronglyMeasurable
+    · have hcx : c x = 0 := image_eq_zero_of_notMem_tsupport
+        (fun h => hx (self_subset_cthickening _ h))
+      have hm : moll φ c x = 0 := moll_eq_zero_of_far φ fun y hy => by
+        by_contra hlt
+        have hlt' := lt_of_not_ge hlt
+        exact hx (mem_cthickening_of_dist_le x y 1 _ (subset_tsupport _ hy) (by linarith))
+      simp [hcx, hm]
+    · have := ContDiffBump.dist_normed_convolution_le (φ := φ) (μ := volume) (x₀ := x)
+        hcc.aestronglyMeasurable (fun y hy => (hδc (lt_of_lt_of_le (mem_ball.1 hy) hrδ.le)).le)
+      simpa [moll, Real.dist_eq] using this
+  have hsplit : moll φ u - u = moll φ (u - c) + (moll φ c - c) + (c - u) := by
+    rw [moll_sub φ huL hcL]
+    abel
+  rw [hsplit]
+  have hm1 : eLpNorm (moll φ (u - c)) 2 volume ≤ ENNReal.ofReal (η / 3) :=
+    (eLpNorm_moll_le φ (hu.aestronglyMeasurable.sub hcc.aestronglyMeasurable)).trans hcu
+  have hm3 : eLpNorm (c - u) 2 volume ≤ ENNReal.ofReal (η / 3) := by
+    rwa [eLpNorm_sub_comm]
+  calc eLpNorm (moll φ (u - c) + (moll φ c - c) + (c - u)) 2 volume
+      ≤ eLpNorm (moll φ (u - c)) 2 volume + eLpNorm (moll φ c - c) 2 volume +
+          eLpNorm (c - u) 2 volume :=
+        (eLpNorm_add_le (p := 2) (by norm_num)).trans
+          (add_le_add_left (eLpNorm_add_le (p := 2) (by norm_num)) _)
+    _ ≤ ENNReal.ofReal (η / 3) + ENNReal.ofReal (η / 3) + ENNReal.ofReal (η / 3) := by gcongr
+    _ = ENNReal.ofReal η := by
+      rw [← ENNReal.ofReal_add hη3.le hη3.le, ← ENNReal.ofReal_add (by positivity) hη3.le]
+      ring_nf
+
 end MathlibExt.Analysis.Scattering.ShrinkSmoothFourierGauge3D
