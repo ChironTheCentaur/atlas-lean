@@ -856,7 +856,7 @@ theorem habCGOV_weakEq (hR : HabRealise6 τ F Φ DΦ) {a : R3 → R3} (ha : Inte
     refine (intA2 ha2' hχ.continuous hχc).sub ?_
     refine (integrable_finsetSum Finset.univ fun m _ => intAm ha m (hdc m) (hdcs m)).congr
       (Eventually.of_forall fun x => ?_)
-    simp only [Finset.sum_apply]
+    beta_reduce
     rw [clm_apply_eq_sum (fderiv ℝ χ x) (a x)]
   have iP1 := (pair_L6 hR ham ha2 ha3 hχ.continuous hχc).2 ψ
   have iP2 : ∀ m, Integrable fun x => ((a x m : ℝ) : ℂ) * fderiv ℝ χ x (unitE m) * Φ ψ x :=
@@ -1047,5 +1047,261 @@ theorem part_cross (hR : HabRealise6 τ F Φ DΦ) (ψ : HabXDotSp τ F) {b : R3 
   rw [e]; exact this
 
 end Part
+
+/-! ## Section 9: `HabWeakSolR` for a real part `ℓ v` -/
+
+section Loc
+
+theorem integrable_inner_L2 {u w : R3 → R3} (hu : MemLp u 2 volume) (hw : MemLp w 2 volume) :
+    Integrable fun x => inner ℝ (u x) (w x) := by
+  refine (L2.integrable_inner (hu.toLp u) (hw.toLp w)).congr ?_
+  filter_upwards [hu.coeFn_toLp, hw.coeFn_toLp] with x h1 h2
+  rw [h1, h2]
+
+theorem integrableOn_of_memLp {E : Type*} [NormedAddCommGroup E] {f : R3 → E} {p : ℝ≥0∞}
+    (hp : 1 ≤ p) (hf : MemLp f p volume) {K : Set R3} (hK : IsCompact K) :
+    IntegrableOn f K volume := by
+  have : IsFiniteMeasure (volume.restrict K) := ⟨by simpa using hK.measure_lt_top⟩
+  exact (hf.restrict K).integrable hp
+
+theorem locInt_of_cut {E : Type*} [NormedAddCommGroup E] {f : R3 → E}
+    (h : ∀ χ : R3 → ℝ, Continuous χ → HasCompactSupport χ → ∀ K : Set R3, IsCompact K →
+      (∀ x ∈ K, χ x = 1) → IntegrableOn f K volume) : LocallyIntegrable f volume := by
+  refine locallyIntegrable_iff.2 fun K hK => ?_
+  obtain ⟨χ, h1, -, hc, -⟩ := exists_continuous_one_zero_of_isCompact hK isClosed_empty
+    (Set.disjoint_empty K)
+  exact h χ χ.continuous hc K hK fun x hx => h1 hx
+
+theorem fderiv_ofReal_comp {g : R3 → ℝ} {x : R3} (hg : DifferentiableAt ℝ g x) :
+    fderiv ℝ (fun y => (g y : ℂ)) x = Complex.ofRealCLM.comp (fderiv ℝ g x) :=
+  (Complex.ofRealCLM.hasFDerivAt.comp x hg.hasFDerivAt).fderiv
+
+theorem gradient_apply_eq (φ : R3 → ℝ) (x : R3) (m : Fin 3) :
+    gradient φ x m = fderiv ℝ φ x (unitE m) := by
+  have h := InnerProductSpace.toDual_symm_apply (𝕜 := ℝ) (E := R3) (x := unitE m)
+    (y := fderiv ℝ φ x)
+  rw [← h, unitE, EuclideanSpace.inner_single_right]
+  simp [gradient]
+
+variable {τ : ℝ} {F : HabFrame} {Φ : HabXDotSp τ F → R3 → ℂ} {DΦ : R3 → HabXDotSp τ F → R3 → ℂ}
+variable (ℓ : ℂ →L[ℝ] ℝ)
+
+theorem intV (hR : HabRealise6 τ F Φ DΦ) (ψ : HabXDotSp τ F) {c : R3 → ℂ} (hc : Continuous c)
+    (hcs : HasCompactSupport c) : Integrable fun x => habCGOV τ F (Φ ψ) x * c x := by
+  have hcE : Continuous fun x => c x * habCGOExp τ F x := hc.mul (contDiff_habCGOExp τ F).continuous
+  have h1 := intF hR ψ hcE hcs.mul_right
+  have h0 : Integrable fun x => c x * habCGOExp τ F x :=
+    hcE.integrable_of_hasCompactSupport hcs.mul_right
+  refine (h0.add h1).congr (Eventually.of_forall fun x => ?_)
+  simp only [Pi.add_apply, habCGOV]; ring
+
+theorem intDV (hR : HabRealise6 τ F Φ DΦ) (ψ : HabXDotSp τ F) {c : R3 → ℂ} (hc : Continuous c)
+    (hcs : HasCompactSupport c) (m : Fin 3) :
+    Integrable fun x => habCGODV τ F (Φ ψ) (fun n => DΦ n ψ) x m * c x := by
+  have hcE : Continuous fun x => c x * habCGOExp τ F x := hc.mul (contDiff_habCGOExp τ F).continuous
+  have h1 := intD hR ψ (unitE m) hcE hcs.mul_right
+  have h2 := (intV hR ψ hc hcs).const_mul (habZeta τ F m)
+  refine (h1.add h2).congr (Eventually.of_forall fun x => ?_)
+  simp only [Pi.add_apply, habCGODV, habCGOV]; ring
+
+/-- The real weak gradient, coordinate `m`. -/
+theorem part_weakGrad_coord (hR : HabRealise6 τ F Φ DΦ) (ψ : HabXDotSp τ F) {g : R3 → ℝ}
+    (hg : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) g) (hgc : HasCompactSupport g) (m : Fin 3) :
+    Integrable (fun x => partV ℓ τ F (Φ ψ) x * fderiv ℝ g x (unitE m)) ∧
+    Integrable (fun x => partDV ℓ τ F (Φ ψ) (fun n => DΦ n ψ) x m * g x) ∧
+    ∫ x, partV ℓ τ F (Φ ψ) x * fderiv ℝ g x (unitE m) =
+      -∫ x, partDV ℓ τ F (Φ ψ) (fun n => DΦ n ψ) x m * g x := by
+  set φ : R3 → ℂ := fun y => (g y : ℂ) with hφdef
+  have hφ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) φ := Complex.ofRealCLM.contDiff.comp hg
+  have hφc : HasCompactSupport φ := hgc.comp_left Complex.ofReal_zero
+  have hdφ : ∀ x, fderiv ℝ φ x (unitE m) = ((fderiv ℝ g x (unitE m) : ℝ) : ℂ) := fun x => by
+    rw [hφdef, fderiv_ofReal_comp (hg.differentiable (by simp) x)]; rfl
+  have hw := habCGOV_weakGrad hR ψ hφ hφc m
+  have i1 := intV hR ψ (continuous_fderiv_apply hφ (unitE m))
+    (hasCompactSupport_fderiv_apply hφc (unitE m))
+  have i2 := intDV hR ψ hφ.continuous hφc m
+  have e1 : ∀ x, partV ℓ τ F (Φ ψ) x * fderiv ℝ g x (unitE m) =
+      ℓ (habCGOV τ F (Φ ψ) x * fderiv ℝ φ x (unitE m)) := fun x => by
+    rw [hdφ, part_mul_real]; rfl
+  have e2 : ∀ x, partDV ℓ τ F (Φ ψ) (fun n => DΦ n ψ) x m * g x =
+      ℓ (habCGODV τ F (Φ ψ) (fun n => DΦ n ψ) x m * φ x) := fun x => by
+    rw [part_mul_real]; rfl
+  refine ⟨(ℓ.integrable_comp i1).congr (Eventually.of_forall fun x => (e1 x).symm),
+    (ℓ.integrable_comp i2).congr (Eventually.of_forall fun x => (e2 x).symm), ?_⟩
+  rw [integral_congr_ae (Eventually.of_forall e1), integral_congr_ae (Eventually.of_forall e2),
+    ℓ.integral_comp_comm i1, ℓ.integral_comp_comm i2, hw, map_neg]
+
+/-- **The real weak gradient**: `ℓ ∇v` is the weak gradient of `ℓ v`. -/
+theorem part_hasWeakGrad (hR : HabRealise6 τ F Φ DΦ) (ψ : HabXDotSp τ F) :
+    WeakGradZeroR3.HasWeakGrad (partV ℓ τ F (Φ ψ)) (partDV ℓ τ F (Φ ψ) (fun n => DΦ n ψ)) := by
+  intro g hg hgc w
+  have hc := fun m => part_weakGrad_coord ℓ hR ψ hg hgc m
+  have eL : ∀ x, partV ℓ τ F (Φ ψ) x * fderiv ℝ g x w =
+      ∑ m, w m * (partV ℓ τ F (Φ ψ) x * fderiv ℝ g x (unitE m)) := fun x => by
+    rw [real_clm_apply_eq_sum (fderiv ℝ g x) w, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun m _ => by ring
+  have eR : ∀ x, inner ℝ (partDV ℓ τ F (Φ ψ) (fun n => DΦ n ψ) x) w * g x =
+      ∑ m, w m * (partDV ℓ τ F (Φ ψ) (fun n => DΦ n ψ) x m * g x) := fun x => by
+    rw [real_inner_eq_sum, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun m _ => by ring
+  rw [integral_congr_ae (Eventually.of_forall eL), integral_congr_ae (Eventually.of_forall eR),
+    integral_finsetSum _ fun m _ => (hc m).1.const_mul _,
+    integral_finsetSum _ fun m _ => (hc m).2.1.const_mul _, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  rw [integral_const_mul, integral_const_mul, (hc m).2.2, mul_neg]
+
+/-- **The real weak equation** for `ℓ v`, from the complex one. -/
+theorem part_weakEq (hR : HabRealise6 τ F Φ DΦ) {a : R3 → R3} (ha : Integrable a)
+    (ha2' : Integrable fun x => ‖a x‖ ^ 2) (ha3 : MemLp a 3 volume)
+    {B : HabXDotSp τ F →L[ℂ] HabXDotSp τ F.neg →L[ℂ] ℂ}
+    (hB : ∀ u v, B (habEmbedDot τ F u) (habEmbedDot τ F.neg v) = habPotForm a (fun x => u x * v x))
+    (ψ : HabXDotSp τ F)
+    (hψ : ∀ θ : 𝓢(R3, ℂ), ⟪habPhaseDot τ F ψ, habEmbedDot τ F θ⟫_ℂ =
+      habPotForm a θ + B (habEmbedDot τ F θ) (habConjDot τ F ψ))
+    {φ : R3 → ℝ} (hφ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) φ) (hφc : HasCompactSupport φ) :
+    ∫ x, (inner ℝ (partDV ℓ τ F (Φ ψ) (fun n => DΦ n ψ) x) (gradient φ x) +
+      (‖a x‖ ^ 2 * (partV ℓ τ F (Φ ψ) x * φ x) -
+        inner ℝ (φ x • partDV ℓ τ F (Φ ψ) (fun n => DΦ n ψ) x +
+          partV ℓ τ F (Φ ψ) x • gradient φ x) (a x))) = 0 := by
+  set φC : R3 → ℂ := fun y => (φ y : ℂ) with hφdef
+  have hφC : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) φC := Complex.ofRealCLM.contDiff.comp hφ
+  have hφCc : HasCompactSupport φC := hφc.comp_left Complex.ofReal_zero
+  have hdφ : ∀ x m, fderiv ℝ φC x (unitE m) = ((fderiv ℝ φ x (unitE m) : ℝ) : ℂ) := fun x m => by
+    rw [hφdef, fderiv_ofReal_comp (hφ.differentiable (by simp) x)]; rfl
+  obtain ⟨hint, h0⟩ := habCGOV_weakEq hR ha ha2' ha3 hB ψ hψ hφC hφCc
+  have e : ∀ x, (inner ℝ (partDV ℓ τ F (Φ ψ) (fun n => DΦ n ψ) x) (gradient φ x) +
+      (‖a x‖ ^ 2 * (partV ℓ τ F (Φ ψ) x * φ x) -
+        inner ℝ (φ x • partDV ℓ τ F (Φ ψ) (fun n => DΦ n ψ) x +
+          partV ℓ τ F (Φ ψ) x • gradient φ x) (a x))) =
+      ℓ (habWeakIntegrand τ F a (Φ ψ) (fun n => DΦ n ψ) φC x) := fun x => by
+    simp only [habWeakIntegrand, hdφ]
+    simp only [map_add, map_sub, part_mul_real, part_real_mul,
+      real_inner_eq_sum, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, gradient_apply_eq,
+      partDV_apply, partV, hφdef, Fin.sum_univ_three]
+  rw [integral_congr_ae (Eventually.of_forall e), ℓ.integral_comp_comm hint, h0, map_zero]
+
+/-- **All the per-solution facts for `ℓ v`**: the real weak solution, and the `L²_loc`, `L⁶_loc`
+and cross facts (in the shapes of `MemL2Loc`, `MemL2LocV`). -/
+theorem part_weakSol (hR : HabRealise6 τ F Φ DΦ) {a : R3 → R3} (ha : Integrable a)
+    (ha2' : Integrable fun x => ‖a x‖ ^ 2) (ha3 : MemLp a 3 volume)
+    {B : HabXDotSp τ F →L[ℂ] HabXDotSp τ F.neg →L[ℂ] ℂ}
+    (hB : ∀ u v, B (habEmbedDot τ F u) (habEmbedDot τ F.neg v) = habPotForm a (fun x => u x * v x))
+    (ψ : HabXDotSp τ F)
+    (hψ : ∀ θ : 𝓢(R3, ℂ), ⟪habPhaseDot τ F ψ, habEmbedDot τ F θ⟫_ℂ =
+      habPotForm a θ + B (habEmbedDot τ F θ) (habConjDot τ F ψ)) :
+    HabWeakSolR a (partV ℓ τ F (Φ ψ)) (partDV ℓ τ F (Φ ψ) (fun n => DΦ n ψ)) ∧
+    (∀ χ : R3 → ℝ, Continuous χ → HasCompactSupport χ →
+      MemLp (fun x => partV ℓ τ F (Φ ψ) x * χ x) 2 volume) ∧
+    (∀ χ : R3 → ℝ, Continuous χ → HasCompactSupport χ →
+      MemLp (fun x => χ x • partDV ℓ τ F (Φ ψ) (fun n => DΦ n ψ) x) 2 volume) ∧
+    (∀ b : R3 → R3, MemLp b 3 volume → ∀ χ : R3 → ℝ, Continuous χ → HasCompactSupport χ →
+      MemLp (fun x => χ x • (partV ℓ τ F (Φ ψ) x • b x)) 2 volume) ∧
+    (∀ χ : R3 → ℝ, Continuous χ → HasCompactSupport χ →
+      MemLp (fun x => partV ℓ τ F (Φ ψ) x * χ x) 6 volume) := by
+  have ha2 : MemLp a 2 volume :=
+    (memLp_two_iff_integrable_sq_norm ha.aestronglyMeasurable).mpr ha2'
+  have h12 : (1 : ℝ≥0∞) ≤ 2 := by norm_num
+  have l1 : LocallyIntegrable (partV ℓ τ F (Φ ψ)) volume := locInt_of_cut fun χ hχ hχc K hK h1 => by
+    refine (integrableOn_of_memLp h12 (part_memLp ℓ hR ψ hχ hχc).1 hK).congr_fun
+      (fun x hx => ?_) hK.measurableSet
+    simp only [h1 x hx, mul_one]
+  have l2 : LocallyIntegrable (partDV ℓ τ F (Φ ψ) (fun n => DΦ n ψ)) volume := locInt_of_cut fun χ hχ hχc K hK h1 => by
+    refine (integrableOn_of_memLp h12 (part_memLp ℓ hR ψ hχ hχc).2.2 hK).congr_fun
+      (fun x hx => ?_) hK.measurableSet
+    simp only [h1 x hx, one_smul]
+  have l3 : LocallyIntegrable (fun x => partV ℓ τ F (Φ ψ) x ^ 2) volume := locInt_of_cut fun χ hχ hχc K hK h1 => by
+    refine ((part_memLp ℓ hR ψ hχ hχc).1.integrable_sq).integrableOn.congr_fun
+      (fun x hx => ?_) hK.measurableSet
+    simp only [h1 x hx, mul_one]
+  have l4 : LocallyIntegrable (fun x => ‖partDV ℓ τ F (Φ ψ) (fun n => DΦ n ψ) x‖ ^ 2) volume :=
+    locInt_of_cut fun χ hχ hχc K hK h1 => by
+    have hd := (part_memLp ℓ hR ψ hχ hχc).2.2
+    refine ((memLp_two_iff_integrable_sq_norm hd.aestronglyMeasurable).1 hd).integrableOn.congr_fun
+      (fun x hx => ?_) hK.measurableSet
+    simp only [h1 x hx, one_smul]
+  have l5 : LocallyIntegrable (fun x => ‖a x‖ ^ 2 * partV ℓ τ F (Φ ψ) x) volume :=
+    locInt_of_cut fun χ hχ hχc K hK h1 => by
+    have h6 := (part_memLp ℓ hR ψ hχ hχc).2.1
+    refine (integrable_inner_L2 ha2 (memLp_two_smul_of_six h6 ha3)).integrableOn.congr_fun
+      (fun x hx => ?_) hK.measurableSet
+    simp only [real_inner_smul_right, real_inner_self_eq_norm_sq, h1 x hx, mul_one]
+    ring
+  have l6 : LocallyIntegrable (fun x => inner ℝ (partDV ℓ τ F (Φ ψ) (fun n => DΦ n ψ) x) (a x)) volume :=
+    locInt_of_cut fun χ hχ hχc K hK h1 => by
+    refine (integrable_inner_L2 (part_memLp ℓ hR ψ hχ hχc).2.2 ha2).integrableOn.congr_fun
+      (fun x hx => ?_) hK.measurableSet
+    simp only [h1 x hx, one_smul]
+  have l7 : LocallyIntegrable (fun x => partV ℓ τ F (Φ ψ) x • a x) volume :=
+    locInt_of_cut fun χ hχ hχc K hK h1 => by
+    have h6 := (part_memLp ℓ hR ψ hχ hχc).2.1
+    refine (integrableOn_of_memLp h12 (memLp_two_smul_of_six h6 ha3) hK).congr_fun
+      (fun x hx => ?_) hK.measurableSet
+    simp only [h1 x hx, mul_one]
+  refine ⟨⟨l1, l2, l3, l4, l5, l6, l7, part_hasWeakGrad ℓ hR ψ,
+      fun φ hφ hφc => part_weakEq ℓ hR ha ha2' ha3 hB ψ hψ hφ hφc⟩,
+    fun χ hχ hχc => (part_memLp ℓ hR ψ hχ hχc).1,
+    fun χ hχ hχc => (part_memLp ℓ hR ψ hχ hχc).2.2,
+    fun b hb χ hχ hχc => part_cross ℓ hR ψ hb hχ hχc,
+    fun χ hχ hχc => (part_memLp ℓ hR ψ hχ hχc).2.1⟩
+
+end Loc
+
+/-! ## Section 10: the real and imaginary parts -/
+
+section ReIm
+
+variable {τ : ℝ} {F : HabFrame} {Φ : HabXDotSp τ F → R3 → ℂ} {DΦ : R3 → HabXDotSp τ F → R3 → ℂ}
+
+theorem partV_re (f : R3 → ℂ) : partV Complex.reCLM τ F f = habCGOvr τ F f := by
+  funext x; simp [partV, habCGOvr]
+
+theorem partV_im (f : R3 → ℂ) : partV Complex.imCLM τ F f = habCGOvi τ F f := by
+  funext x; simp [partV, habCGOvi]
+
+theorem partDV_re (f : R3 → ℂ) (df : R3 → R3 → ℂ) :
+    partDV Complex.reCLM τ F f df = habCGOdvr τ F f df := by
+  funext x; exact PiLp.ext fun m => by simp [partDV_apply, habCGOdvr, reVec_apply]
+
+theorem partDV_im (f : R3 → ℂ) (df : R3 → R3 → ℂ) :
+    partDV Complex.imCLM τ F f df = habCGOdvi τ F f df := by
+  funext x; exact PiLp.ext fun m => by simp [partDV_apply, habCGOdvi, imVec_apply]
+
+/-- **Rung B: the CGO solutions are real weak solutions.** If `ψ` satisfies the CGO identity
+(`+` sign, as produced by `exists_habCGO_solP`), then both `Re` and `Im` of
+`v = e^{x·ζ}(1 + Φψ)`, with gradients `Re ∇v` and `Im ∇v`, are real weak `H¹_loc` solutions of
+`Δv = q_a v` (`HabWeakSolR`), with `v χ ∈ L²`, `χ ∇v ∈ L²`, `χ v b ∈ L²` for `b ∈ L³`, and
+`v χ ∈ L⁶`, for every continuous compactly supported real `χ`. -/
+theorem habCGO_weakSol {a : R3 → R3} (ha : Integrable a) (ha2' : Integrable fun x => ‖a x‖ ^ 2)
+    (ha3 : MemLp a 3 volume) (hR : HabRealise6 τ F Φ DΦ)
+    {B : HabXDotSp τ F →L[ℂ] HabXDotSp τ F.neg →L[ℂ] ℂ}
+    (hB : ∀ u v, B (habEmbedDot τ F u) (habEmbedDot τ F.neg v) = habPotForm a (fun x => u x * v x))
+    (ψ : HabXDotSp τ F)
+    (hψ : ∀ θ : 𝓢(R3, ℂ), ⟪habPhaseDot τ F ψ, habEmbedDot τ F θ⟫_ℂ =
+      habPotForm a θ + B (habEmbedDot τ F θ) (habConjDot τ F ψ)) :
+    (HabWeakSolR a (habCGOvr τ F (Φ ψ)) (habCGOdvr τ F (Φ ψ) fun n => DΦ n ψ) ∧
+      (∀ χ : R3 → ℝ, Continuous χ → HasCompactSupport χ →
+        MemLp (fun x => habCGOvr τ F (Φ ψ) x * χ x) 2 volume) ∧
+      (∀ χ : R3 → ℝ, Continuous χ → HasCompactSupport χ →
+        MemLp (fun x => χ x • habCGOdvr τ F (Φ ψ) (fun n => DΦ n ψ) x) 2 volume) ∧
+      (∀ b : R3 → R3, MemLp b 3 volume → ∀ χ : R3 → ℝ, Continuous χ → HasCompactSupport χ →
+        MemLp (fun x => χ x • (habCGOvr τ F (Φ ψ) x • b x)) 2 volume) ∧
+      (∀ χ : R3 → ℝ, Continuous χ → HasCompactSupport χ →
+        MemLp (fun x => habCGOvr τ F (Φ ψ) x * χ x) 6 volume)) ∧
+    (HabWeakSolR a (habCGOvi τ F (Φ ψ)) (habCGOdvi τ F (Φ ψ) fun n => DΦ n ψ) ∧
+      (∀ χ : R3 → ℝ, Continuous χ → HasCompactSupport χ →
+        MemLp (fun x => habCGOvi τ F (Φ ψ) x * χ x) 2 volume) ∧
+      (∀ χ : R3 → ℝ, Continuous χ → HasCompactSupport χ →
+        MemLp (fun x => χ x • habCGOdvi τ F (Φ ψ) (fun n => DΦ n ψ) x) 2 volume) ∧
+      (∀ b : R3 → R3, MemLp b 3 volume → ∀ χ : R3 → ℝ, Continuous χ → HasCompactSupport χ →
+        MemLp (fun x => χ x • (habCGOvi τ F (Φ ψ) x • b x)) 2 volume) ∧
+      (∀ χ : R3 → ℝ, Continuous χ → HasCompactSupport χ →
+        MemLp (fun x => habCGOvi τ F (Φ ψ) x * χ x) 6 volume)) := by
+  have hr := part_weakSol Complex.reCLM hR ha ha2' ha3 hB ψ hψ
+  have hi := part_weakSol Complex.imCLM hR ha ha2' ha3 hB ψ hψ
+  rw [partV_re, partDV_re] at hr
+  rw [partV_im, partDV_im] at hi
+  exact ⟨hr, hi⟩
+
+end ReIm
 
 end MathlibExt.Analysis.Scattering.HabermanCGOWeakSol3D
