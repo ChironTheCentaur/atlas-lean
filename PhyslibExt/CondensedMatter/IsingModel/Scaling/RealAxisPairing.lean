@@ -321,16 +321,9 @@ omit [CompleteSpace H] in
 theorem summable_offsetCoeff_of_decay {χ : ℝ × ℝ → ℝ} {W : ℝ × ℝ → ℂ → H} {a Y C : ℝ}
     (hd : OffsetFourierDecay χ W a Y C) (hY : 0 ≤ Y) {x : ℝ} (hx : |x| ≤ a) :
     Summable fun p => ‖offsetCoeff χ W p x‖ := by
-  have hb : ∀ p, ‖offsetCoeff χ W p x‖ ≤ C * ((1 + (|(p.1 : ℝ)| + |(p.2 : ℝ)|)) ^ 4)⁻¹ :=
+  have hb : ∀ p, ‖offsetCoeff χ W p x‖ ≤ C * fourierWeight p :=
     fun p => (hd p).2 x (by simpa using hx) (by simpa using hY)
-  have hC : 0 ≤ C := by
-    have := hb 0
-    simp only [Prod.fst_zero, Prod.snd_zero, Int.cast_zero, abs_zero, add_zero, one_pow,
-      inv_one, mul_one] at this
-    exact (norm_nonneg _).trans this
-  refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun p => (hb p).trans ?_)
-    (summable_fourierWeight.mul_left C)
-  exact mul_le_mul_of_nonneg_left (inv_pow_four_le_fourierWeight p) hC
+  exact Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hb (summable_fourierWeight.mul_left C)
 
 /-- SUPERSEDED, not on the route (see the module note).
 **Input (iv) of eq. `(one)`** (`OddOrder.RealAxisPairing`) from the averaged representative
