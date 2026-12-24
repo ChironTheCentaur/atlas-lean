@@ -10,10 +10,11 @@ public import MathlibExt.Analysis.Scattering.NonVacuousDKSUAnisotropicCalderon3D
 /-!
 # Injectivity of the small-parameter attenuated X-ray transform on a product (`AH103`, part 3)
 
-`eq_zero_of_attenuated_xray`: on a non-positively curved, convex, uniformly escaping `(ℝ², e^{2μ}δ)`,
-a `C³` function `dq` on `ℝ³`, zero outside the `x'`-square of side `L`, vanishes on `Q_L` as soon as
-the attenuated geodesic X-ray transforms of its `x₀`-Fourier transforms vanish for `|λ| < 1/T`.
-The proof is steps 3 and 4 of `nonvacuous_dksu_curved_anisotropic_calderon_3D_H1` for a general `dq`.
+`eq_zero_of_attenuated_xray`: on a non-positively curved, convex, uniformly escaping
+`(ℝ², e^{2μ}δ)`, a `C³` function `dq` on `ℝ³`, zero outside the `x'`-square of side `L`, vanishes
+on `Q_L` as soon as the attenuated geodesic X-ray transforms of its `x₀`-Fourier transforms vanish
+for `|λ| < 1/T`. The proof is steps 3 and 4 of
+`nonvacuous_dksu_curved_anisotropic_calderon_3D_H1` for a general `dq`.
 -/
 
 @[expose] public section
@@ -193,7 +194,7 @@ theorem eq_zero_of_attenuated_xray {L T : ℝ} (hL : 0 < L)
         (Complex.continuous_ofReal.comp (continuous_const.mul continuous_snd)))).mul
           (hdq_c3.continuous.comp hmk)
     exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' harg _ _
-  -- Step 1: 2D Pestov attenuated X-ray injectivity kills partialFourierX0 dq lam y for |lam| < 1 / T!
+  -- Step 1: Pestov attenuated X-ray injectivity kills `partialFourierX0` for `|lam| < 1 / T`
   have hpf0 : ∀ lam : ℝ, |lam| < 1 / T → ∀ y : R2,
       y 0 ∈ Set.Icc (-L / 2) (L / 2) → y 1 ∈ Set.Icc (-L / 2) (L / 2) →
       partialFourierX0 L dq lam y = 0 := fun lam hlam y hy0 hy1 => by

@@ -171,6 +171,11 @@ noncomputable abbrev toC (f : R3 → ℝ) : R3 → ℂ := fun x => (f x : ℂ)
 lemma contDiff_toC {n : WithTop ℕ∞} (hf : ContDiff ℝ n f) : ContDiff ℝ n (toC f) :=
   Complex.ofRealCLM.contDiff.comp hf
 
+lemma continuous_expTwo (hμ : Continuous μ) :
+    Continuous (fun x : R3 => ((Real.exp (2 * μ (yz2 x)) : ℝ) : ℂ)) :=
+  Complex.continuous_ofReal.comp
+    (Real.continuous_exp.comp (continuous_const.mul (hμ.comp contDiff_yz2.continuous)))
+
 lemma toC_eventually_zero (hRL : 2 * R < L) (hs : tsupport f ⊆ closedBall (0 : R3) R) {x : R3}
     (hx : ∃ i : Fin 3, |⟪b3 i, x⟫| = L / 2) : toC f =ᶠ[𝓝 x] fun _ => 0 := by
   have hn : x ∉ tsupport f := fun h => notMem_closedBall_of_face hRL hx (hs h)
@@ -216,15 +221,15 @@ theorem two_mul_integral_conformal (hL : 0 < L) (hRL : 2 * R < L) (hμ : ContDif
   have hF : ContDiff ℝ 2 F := contDiff_toC hf
   have hM : ∀ i j : Fin 3, ContDiff ℝ 2 (fun x => M x i j) :=
     contDiff_anisoRealToC (contDiff_ctaAnisoMatR_unit hμ)
-  have hMs : ∀ x (i j : Fin 3), M x i j = M x j i := fun x i j => by
-    simp only [hMdef, anisoRealToC]; rw [(ctaAnisoMatR_unit_isSymm μ x).apply i j]
+  have hMs : ∀ x (i j : Fin 3), M x i j = M x j i := fun x i j =>
+    congrArg (fun r : ℝ => (r : ℂ)) ((ctaAnisoMatR_unit_isSymm μ x).apply j i)
   have hF0 := fun (x : R3) hx => toC_eventually_zero (f := f) hRL hs (x := x) hx
   have g1 := box_aniso_greens_first_identity_ND b3 hL hM (hv₁.mul hv₂) hF
   have g2 := box_aniso_greens_first_identity_ND b3 hL hM (hF.mul hv₂) hv₁
   have g3 := box_aniso_greens_first_identity_ND b3 hL hM (hF.mul hv₁) hv₂
   rw [flux_eq_zero_of_right hL hF0] at g1
   rw [flux_eq_zero_of_left hL fun x hx => by
-    simp only [Pi.mul_apply]; rw [(hF0 x hx).self_of_nhds, zero_mul]] at g2 g3
+    rw [show F x = 0 from (hF0 x hx).self_of_nhds, zero_mul]] at g2 g3
   have hdiv : ∀ {v : R3 → ℂ}, ContDiff ℝ 2 v → ∀ x, divAnisoOpND b3 M v x =
       ((Real.exp (2 * μ (yz2 x)) : ℝ) : ℂ) * ctaLaplacian μ v x := fun hv x =>
     divAnisoOpND_cta_unit_eq (hμ.of_le (by norm_num)) hv x
@@ -235,7 +240,8 @@ theorem two_mul_integral_conformal (hL : 0 < L) (hRL : 2 * R < L) (hμ : ContDif
     exact integrableOn_boxSetND_of_continuous b3 L
       ((hw.continuous.mul (continuous_divAnisoOpND hM hu)).add
         (continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ =>
-          ((hM i j).continuous.mul (continuous_dirDeriv b3 i hw)).mul (continuous_dirDeriv b3 j hu)))
+          ((hM i j).continuous.mul (continuous_dirDeriv b3 i hw)).mul
+            (continuous_dirDeriv b3 j hu)))
   have key := integral_sub ((hcont (hF.mul hv₂) hv₁).add (hcont (hF.mul hv₁) hv₂))
     (hcont (hv₁.mul hv₂) hF)
   have key2 := integral_add (hcont (hF.mul hv₂) hv₁) (hcont (hF.mul hv₁) hv₂)
@@ -244,10 +250,10 @@ theorem two_mul_integral_conformal (hL : 0 < L) (hRL : 2 * R < L) (hμ : ContDif
   rw [← integral_const_mul, ← sub_eq_zero, ← integral_sub]
   · refine Eq.trans (integral_congr_ae (Eventually.of_forall fun x => ?_)) (key.trans (by simp))
     have hd : ∀ {a b : R3 → ℂ}, ContDiff ℝ 2 a → ContDiff ℝ 2 b → ∀ i,
-        dirDeriv b3 i (a * b) x = dirDeriv b3 i a x * b x + a x * dirDeriv b3 i b x :=
+        dirDeriv b3 i (fun y => a y * b y) x = dirDeriv b3 i a x * b x + a x * dirDeriv b3 i b x :=
       fun ha hb i => dirDeriv_mul_of_diff i (ha.differentiable (by norm_num) x)
         (hb.differentiable (by norm_num) x)
-    simp only [Pi.mul_apply, hd hF hv₁, hd hF hv₂, hd hv₁ hv₂, hdiv hF, hdiv hv₁, hdiv hv₂,
+    simp only [hd hF hv₁, hd hF hv₂, hd hv₁ hv₂, hdiv hF, hdiv hv₁, hdiv hv₂,
       Fin.sum_univ_three]
     rw [hMs x 1 0, hMs x 2 0, hMs x 2 1]
     ring
@@ -256,7 +262,7 @@ theorem two_mul_integral_conformal (hL : 0 < L) (hRL : 2 * R < L) (hμ : ContDif
       ((hM i j).continuous.mul (continuous_dirDeriv b3 i hv₁)).mul (continuous_dirDeriv b3 j hv₂))
   · have hl := fun {v : R3 → ℂ} (hv : ContDiff ℝ 2 v) => continuous_ctaLaplacian hμ.continuous hv
     exact integrableOn_boxSetND_of_continuous b3 L
-      ((Complex.continuous_ofReal.comp (continuous_expμ hμ.continuous)).mul
+      ((continuous_expTwo hμ.continuous).mul
         ((((hl hF).mul hv₁.continuous).mul hv₂.continuous).sub
           (hF.continuous.mul ((hv₁.continuous.mul (hl hv₂)).add (hv₂.continuous.mul (hl hv₁))))))
 
@@ -487,11 +493,11 @@ theorem integral_laplacian_mul_eq_zero (hL : 0 < L) (hRL : 2 * R < L) (hc : 0 < 
       Tendsto (fun n => ∫ x in Q, ‖P (v n) x - (fun _ => (0 : ℂ)) x‖ ^ 2) atTop (𝓝 0) :=
     fun h => by simpa using h
   have hc1 := tendsto_integral_mul_mul (μ := volume.restrict Q) (W := toC f) (B := Bf)
-    hF.continuous.aestronglyMeasurable hBf (F := u₁) (G := fun _ => (0 : ℂ))
+    hF.continuous.aestronglyMeasurable hBf (F := v₁) (F₀ := u₁) (G₀ := fun _ => (0 : ℂ))
     (fun n => (hm₁ n).restrict Q) (hu₁.restrict Q)
     (fun n => memLp_box_of_continuous hL (hPc (hv₂ n))) MemLp.zero hl₁ (hz hr₂)
   have hc2 := tendsto_integral_mul_mul (μ := volume.restrict Q) (W := toC f) (B := Bf)
-    hF.continuous.aestronglyMeasurable hBf (F := u₂) (G := fun _ => (0 : ℂ))
+    hF.continuous.aestronglyMeasurable hBf (F := v₂) (F₀ := u₂) (G₀ := fun _ => (0 : ℂ))
     (fun n => (hm₂ n).restrict Q) (hu₂.restrict Q)
     (fun n => memLp_box_of_continuous hL (hPc (hv₁ n))) MemLp.zero hl₂ (hz hr₁)
   have hc3 := tendsto_integral_mul_mul (μ := volume.restrict Q) (W := P (toC f)) (B := BP)
@@ -506,11 +512,11 @@ theorem integral_laplacian_mul_eq_zero (hL : 0 < L) (hRL : 2 * R < L) (hc : 0 < 
     rw [two_mul_integral_conformal hL hRL hμ hf hs (hv₁ n) (hv₂ n), ← integral_add,
       ← integral_add]
     · refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-      simp only [Pi.add_apply]
+      beta_reduce
       rw [hPe hF, hPe (hv₁ n), hPe (hv₂ n)]; ring
     · have hl := fun {v : R3 → ℂ} (hv : ContDiff ℝ 2 v) => continuous_ctaLaplacian hμ.continuous hv
       exact integrableOn_boxSetND_of_continuous b3 L
-        ((Complex.continuous_ofReal.comp (continuous_expμ hμ.continuous)).mul
+        ((continuous_expTwo hμ.continuous).mul
           ((((hl hF).mul (hv₁ n).continuous).mul (hv₂ n).continuous).sub
             (hF.continuous.mul (((hv₁ n).continuous.mul (hl (hv₂ n))).add
               ((hv₂ n).continuous.mul (hl (hv₁ n)))))))
@@ -607,7 +613,8 @@ theorem leading_limit_eq_zero (hL : 0 < L) (hRL : 2 * R < L) (hc : 0 < c_min)
     hdq.continuousOn
   have hevτ : ∀ᶠ τ : ℝ in atTop, 1 ≤ τ := eventually_ge_atTop 1
   refine cgo_pair_limit_L2 (M := max M 0) (C_r := L * C) hL (le_max_right _ _) hB (by positivity)
-    hμ.continuous hdq (fun x hx => (hM x (boxSetND_subset_closedBall hL hx)).trans (le_max_left _ _))
+    hμ.continuous hdq
+    (fun x hx => (hM x (boxSetND_subset_closedBall hL hx)).trans (le_max_left _ _))
     (b₁ := b₁) (b₂ := b₂) (r₁ := r₁) (r₂ := r₂) ?_ ?_ ?_ ?_ hlead
   · filter_upwards [hevτ] with τ hτ1
     obtain ⟨m₁, m₂, -⟩ := hr τ hτ1

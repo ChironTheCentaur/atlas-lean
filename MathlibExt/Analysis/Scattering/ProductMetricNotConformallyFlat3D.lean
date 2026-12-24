@@ -213,9 +213,11 @@ lemma q_values (hx : x ∈ U) :
     have := H k 0 0; simp only [ite_true] at this
     change _ = pd k s x at this; linarith
   have a11 : ∀ k, q G k 1 1 x = (pd k s x * E x + s x * pd k E x) / 2 := fun k => by
-    have := H k 1 1; simp at this; rw [hsE] at this; linarith
+    have := H k 1 1; simp only [reduceIte, Fin.isValue, one_ne_zero] at this
+    rw [hsE] at this; linarith
   have a22 : ∀ k, q G k 2 2 x = (pd k s x * E x + s x * pd k E x) / 2 := fun k => by
-    have := H k 2 2; simp at this; rw [hsE] at this; linarith
+    have := H k 2 2; simp only [reduceIte, Fin.isValue, Fin.reduceEq] at this
+    rw [hsE] at this; linarith
   have a01 : ∀ k, q G k 0 1 x + q G k 1 0 x = 0 := fun k => by
     have := H k 0 1; simpa [pd_const] using this
   have a02 : ∀ k, q G k 0 2 x + q G k 2 0 x = 0 := fun k => by
@@ -408,7 +410,8 @@ lemma pd_rho (hx : x ∈ U) (i : Fin 3) : 2 * s x * pd i (rho s) x + rho s x * p
   linear_combination h1
 
 lemma pd_pd_rho (hx : x ∈ U) (i j : Fin 3) : 2 * pd j s x * pd i (rho s) x +
-    2 * s x * pd j (pd i (rho s)) x + pd j (rho s) x * pd i s x + rho s x * pd j (pd i s) x = 0 := by
+    2 * s x * pd j (pd i (rho s)) x + pd j (rho s) x * pd i s x +
+      rho s x * pd j (pd i s) x = 0 := by
   have hr := (contDiffAt_rho h hx).differentiableAt (by norm_num)
   have hs := (h.smooth_s x hx).differentiableAt (by norm_num)
   have hr1 := (contDiffAt_pd (n := 1) i
@@ -418,7 +421,8 @@ lemma pd_pd_rho (hx : x ∈ U) (i j : Fin 3) : 2 * pd j s x * pd i (rho s) x +
   have h1 := pd_congr h.isOpen (f := fun y => 2 * (s y * pd i (rho s) y) + rho s y * pd i s y)
     (g := fun _ => 0) (fun y hy => by simp only; linarith [pd_rho h hy i]) j hx
   rw [pd_const, pd_add j (f := fun y => 2 * (s y * pd i (rho s) y))
-    (g := fun y => rho s y * pd i s y) ((hs.mul hr1).const_mul 2) (hr.mul hs1), pd_half_mul j hs hr1, pd_mul j hr hs1] at h1
+    (g := fun y => rho s y * pd i s y) ((hs.mul hr1).const_mul 2) (hr.mul hs1),
+    pd_half_mul j hs hr1, pd_mul j hr hs1] at h1
   linarith
 
 /-- Second derivatives of the chart components in terms of `s, E`. -/
@@ -463,7 +467,8 @@ lemma rho_mul_eqs {w : E3 → ℝ} (hw : ContDiff ℝ 3 w) (hx : x ∈ U)
   have hEp := (h.E_pos x hx).ne'
   have hw0 : ∀ y, DifferentiableAt ℝ w y := fun y => hw.differentiable (by norm_num) y
   have hw1 : ∀ i y, DifferentiableAt ℝ (pd i w) y := fun i y =>
-    (contDiffAt_pd (n := 1) i (by exact_mod_cast hw.contDiffAt.of_le (by norm_num))).differentiableAt
+    (contDiffAt_pd (n := 1) i
+      (by exact_mod_cast hw.contDiffAt.of_le (by norm_num))).differentiableAt
       (by norm_num)
   have hr1 := fun i => (contDiffAt_pd (n := 1) i
     (by exact_mod_cast contDiffAt_rho h hx)).differentiableAt (by norm_num)

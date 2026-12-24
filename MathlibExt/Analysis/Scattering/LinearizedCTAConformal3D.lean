@@ -235,7 +235,7 @@ lemma ctaAnisoMatR_eq_smul (c : R3 → ℝ) (x : R3) :
   simp [ctaAnisoMatR, ctaUnit]
 
 lemma elliptic_conformal (hE : IsAnisoElliptic c_min C_max (ctaUnit μ)) {c : R3 → ℝ} {a b : ℝ}
-    (ha : 0 ≤ a) (hc : 0 ≤ c_min) (hac : ∀ x, a ≤ c x) (hcb : ∀ x, c x ≤ b) (hC : 0 ≤ C_max) :
+    (ha : 0 ≤ a) (hc : 0 ≤ c_min) (hac : ∀ x, a ≤ c x) (hcb : ∀ x, c x ≤ b) :
     IsAnisoElliptic (a * c_min) (b * C_max) (ctaAnisoMatR μ c) := fun x => by
   rw [ctaAnisoMatR_eq_smul]
   refine ⟨(hE x).1.smul _, fun v => ?_⟩
@@ -270,9 +270,6 @@ theorem linearized_conformal_injective (hL : 0 < L) (hRL : 2 * R < L) (hc : 0 < 
     (hf : ContDiff ℝ 5 f) (hs : tsupport f ⊆ closedBall (0 : R3) R)
     (hdata : HasZeroLinearizedConformalData hL μ f) : ∀ x, f x = 0 := by
   have hμ2 : ContDiff ℝ 2 μ := hμ.of_le (by norm_num)
-  have hC : 0 < C_max := by
-    have h1 := ((hE₀ 0).2 ![1, 0, 0]).1; have h2 := ((hE₀ 0).2 ![1, 0, 0]).2
-    simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three] at h1 h2; linarith
   obtain ⟨B, hB⟩ := hf.continuous.bounded_above_of_compact_support
     (HasCompactSupport.intro (isCompact_closedBall (0 : R3) R) fun x hx =>
       image_eq_zero_of_notMem_tsupport fun h => hx (hs h))
@@ -287,15 +284,16 @@ theorem linearized_conformal_injective (hL : 0 < L) (hRL : 2 * R < L) (hc : 0 < 
   have hE' : IsAnisoElliptic (1 / 2 * c_min) (3 / 2 * C_max)
       (ctaAnisoMatR μ (fun x => 1 + t * f x)) :=
     elliptic_conformal hE₀ (by norm_num) hc.le (fun x => by linarith [(abs_le.mp (htB x)).1])
-      (fun x => by linarith [(abs_le.mp (htB x)).2]) hC.le
+      (fun x => by linarith [(abs_le.mp (htB x)).2])
   have hE : IsAnisoElliptic (1 / 2 * c_min) (3 / 2 * C_max) (ctaUnit μ) :=
-    elliptic_conformal hE₀ (by norm_num) hc.le (fun _ => by norm_num) (fun _ => by norm_num) hC.le
+    elliptic_conformal hE₀ (by norm_num) hc.le (fun _ => by norm_num) (fun _ => by norm_num)
   have hc' : 0 < 1 / 2 * c_min := by positivity
   have hAc : ∀ i j : Fin 3, Continuous (fun x => ctaUnit μ x i j) :=
     fun i j => (contDiff_ctaAnisoMatR_unit hμ2 i j).continuous
   have hAc' : ∀ i j : Fin 3, Continuous (fun x => ctaAnisoMatR μ (fun x => 1 + t * f x) x i j) :=
     fun i j => (contDiff_ctaAnisoMatR (n := 0) (contDiff_zero.mpr hμ.continuous)
-      (contDiff_zero.mpr (continuous_const.add (continuous_const.mul hf.continuous))) i j).continuous
+      (contDiff_zero.mpr (continuous_const.add (continuous_const.mul hf.continuous)))
+      i j).continuous
   have hEm := isMeasurableAnisoElliptic_of_continuous (L := L) hAc hE
   have hEm' := isMeasurableAnisoElliptic_of_continuous (L := L) hAc' hE'
   -- the perturbation `f A₀`
