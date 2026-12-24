@@ -24,7 +24,7 @@ carries an arbitrary planar profile `ρ` and an arbitrary test `f`. The block id
 * `integral_planar_swap`: `(∫ ζ) ∫ ρ f K(perp) = ∫ ζ(L, Y) F(perp) K(perp)` for an even weight `ζ`,
   `F v = ∫ A, ρ(A) f(v + A₁ e + A₂ u)`: only the planar average of `ρ f` enters the line value;
 * `lineProfile`: the resulting `QiuProfile` (`ρ₀ = cρ`, `f₀ = (∫ cρ)⁻¹ F(perp) cφ`), and
-  `lineMoment_eq_lineProfile`: the line-centre moment in the form of `hQ`.
+  `integral_lineTest`: the line-centre moment in the form of `hQ`.
 
 Credit: Qiu, arXiv:2612.26587 (`sec:odd`).
 -/

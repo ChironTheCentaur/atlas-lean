@@ -248,7 +248,8 @@ theorem exists_oddMargin {a₀ : ℝ} (ha : a₀ + π / 128 < π / 2) :
       obtain ⟨hz1, hz2⟩ := c.gp.sub l hz
       rw [one_mul]
       exact planeRot_height_pos (by linarith) hz1 hz2)
-  have hback : ∀ (x : ℝ) (y : Fin d → ℝ), planeRot i j x (planeRot i j (-x) y) = y := fun x y => by
+  have hback : ∀ (x : ℝ) (y : Fin d → ℝ),
+      planeRot i j x (planeRot i j (-x) y) = y := fun x y => by
     rw [planeRot_add hij, add_neg_cancel, planeRot_zero]
   refine ⟨min η₁ η₂, lt_min h1 h2, fun x hx l => ⟨fun y hy => ?_, fun y hy => ?_⟩⟩
   · have := hm x hx l _ (mem_tsupport_oddL c hij hy)
@@ -261,7 +262,8 @@ theorem exists_oddMargin {a₀ : ℝ} (ha : a₀ + π / 128 < π / 2) :
 include hij in
 /-- The rotated outer supports stay in one cube at every angle. -/
 theorem exists_oddCube : ∃ B : ℝ, 0 ≤ B ∧ ∀ x l,
-    (∀ y ∈ tsupport (oddL c x l), ∀ k, |y k| ≤ B) ∧ ∀ y ∈ tsupport (oddR c x l), ∀ k, |y k| ≤ B := by
+    (∀ y ∈ tsupport (oddL c x l), ∀ k, |y k| ≤ B) ∧
+      ∀ y ∈ tsupport (oddR c x l), ∀ k, |y k| ≤ B := by
   have h : ∀ g : Fin m → (Fin d → ℝ) → ℝ, (∀ l, HasCompactSupport (g l)) →
       ∃ B : ℝ, 0 ≤ B ∧ ∀ l, ∀ z ∈ tsupport (g l), ∀ k, |z k| ≤ B := fun g hg => by
     choose R hR using fun l => (hg l).isCompact.isBounded.exists_norm_le
@@ -559,29 +561,32 @@ theorem exists_hdata_odd (hsm : ∀ l, ContDiff ℝ ∞ (c.gm.g l))
     split_ifs <;> simp
   · funext l
     simp only [ChartMirror.real, coordReal, AngularInduction.coordFrame, Pi.single_apply]
-    split_ifs with h1 h2 <;> simp
-    exact absurd (h1.symm.trans h2) hij
+    split_ifs with h1 h2
+    · exact absurd (h1.symm.trans h2) hij
+    all_goals simp
   · obtain ⟨h1, h2⟩ := cρ_supp hp
     exact ⟨by linarith, by linarith⟩
   · rw [zero_add]
     exact oddQ_eq c hij ha hS.1 hx'
 
 /-- **Eq. `(one)` for `oddQ` from strip vectors**: for a smooth odd configuration, if strip-vector
-inputs exist for arbitrarily small scale constants `cs`, then `oddQ` extends to an entire function
+inputs exist for arbitrarily small scale constants `cs`, at heights `Y₀` that may depend on `cs`,
+then `oddQ` extends to an entire function
 with contour growth of rate `2μ`. The frames are covered by the chart at `0`
 (`eq_one_qiuAt_quarter`, `perOdd_holds`). -/
 theorem eq_one_oddQ (hsm : ∀ l, ContDiff ℝ ∞ (c.gm.g l)) (hsp : ∀ l, ContDiff ℝ ∞ (c.gp.g l))
     {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ} (hS : ∀ n, IsSepDensity hd'.out n (S n))
     (hSc : ContDiffOn ℝ 8 (S (m + (1 + m))) (sepSet d _)) {μc a₀ : ℝ} (hμ : 0 < μc)
     (ha₀ : π / 4 < a₀) (ha₀μ : a₀ < π / (2 * μc)) (ha : a₀ + π / 128 < π / 2)
-    {Y₀ : ℕ → ℝ} (hY₀4 : ∀ k, 4 ≤ Y₀ k) (hY₀ : Tendsto Y₀ atTop atTop) (hY : ∀ k, 0 ≤ Y₀ k)
-    (hstrip : ∀ cs₀ : ℝ, 0 < cs₀ → ∃ (cs : ℝ) (hcs : 0 < cs) (hcs8 : cs ≤ 1 / 8) (Cm C₀ C₁ : ℝ)
-      (WL WR : ℕ → ℝ × ℝ → ℂ → lawE (oddF c hij hμ hcs hcs8 hY)), cs ≤ cs₀ ∧ 0 < Cm ∧ 0 ≤ C₁ ∧
+    (hstrip : ∀ cs₀ : ℝ, 0 < cs₀ → ∃ (cs : ℝ) (hcs : 0 < cs) (hcs8 : cs ≤ 1 / 8) (Y₀ : ℕ → ℝ)
+      (hY : ∀ k, 0 ≤ Y₀ k) (Cm C₀ C₁ : ℝ)
+      (WL WR : ℕ → ℝ × ℝ → ℂ → lawE (oddF c hij hμ hcs hcs8 hY)), cs ≤ cs₀ ∧
+        (∀ k, 4 ≤ Y₀ k) ∧ Tendsto Y₀ atTop atTop ∧ 0 < Cm ∧ 0 ≤ C₁ ∧
         OddStripInputs c hij hsm hsp hμ hcs hcs8 hY a₀ Cm C₀ C₁ WL WR) :
     ∃ F : ℂ → ℂ, Differentiable ℂ F ∧ (∀ x : ℝ, F x = oddQ hij S m c x) ∧
       ∃ Y : ℕ → ℝ, Tendsto Y atTop atTop ∧ ContourGrowth F (2 * μc) Y := by
   obtain ⟨cs₀, hcs₀, hdata⟩ := exists_hdata_odd c hij hsm hsp ha (hS _) hSc
-  obtain ⟨cs, hcs, hcs8, Cm, C₀, C₁, WL, WR, hle, hCm, hC₁, H⟩ := hstrip cs₀ hcs₀
+  obtain ⟨cs, hcs, hcs8, Y₀, hY, Cm, C₀, C₁, WL, WR, hle, hY₀4, hY₀, hCm, hC₁, H⟩ := hstrip cs₀ hcs₀
   have hπ := Real.pi_pos
   have hcos : 0 < Real.cos (μc * a₀) := by
     refine Real.cos_pos_of_mem_Ioo ⟨?_, ?_⟩
@@ -609,24 +614,22 @@ end Odd
 /-- The angle radius used for `μ = 6/5`: `π/4 < 3π/8 < π/(2μ) = 5π/12`. -/
 noncomputable def oddAngle : ℝ := 3 * π / 8
 
-/-- **`PinnedEq.eqOne` for smooth configurations from strip vectors** (`d = 3`, `μ = 6/5`, heights
-`Y₀ k = k + 4`): nothing is assumed on the density, the block identity or the outer bounds. -/
+/-- **`PinnedEq.eqOne` for smooth configurations from strip vectors** (`d = 3`, `μ = 6/5`):
+nothing is assumed on the density, the block identity or the outer bounds. -/
 theorem eqOne_of_stripInputs {i j : Fin 3} (hij : i ≠ j) {m : ℕ}
     (c : OddConfig 3 m i j) (hsm : ∀ l, ContDiff ℝ ∞ (c.gm.g l))
     (hsp : ∀ l, ContDiff ℝ ∞ (c.gp.g l)) (hμ : 0 < qiuμ)
-    (hY : ∀ k : ℕ, 0 ≤ (k : ℝ) + 4)
-    (hstrip : ∀ cs₀ : ℝ, 0 < cs₀ → ∃ (cs : ℝ) (hcs : 0 < cs) (hcs8 : cs ≤ 1 / 8) (Cm C₀ C₁ : ℝ)
-      (WL WR : ℕ → ℝ × ℝ → ℂ → lawE (oddF c hij hμ hcs hcs8 hY)), cs ≤ cs₀ ∧ 0 < Cm ∧ 0 ≤ C₁ ∧
+    (hstrip : ∀ cs₀ : ℝ, 0 < cs₀ → ∃ (cs : ℝ) (hcs : 0 < cs) (hcs8 : cs ≤ 1 / 8) (Y₀ : ℕ → ℝ)
+      (hY : ∀ k, 0 ≤ Y₀ k) (Cm C₀ C₁ : ℝ)
+      (WL WR : ℕ → ℝ × ℝ → ℂ → lawE (oddF c hij hμ hcs hcs8 hY)), cs ≤ cs₀ ∧
+        (∀ k, 4 ≤ Y₀ k) ∧ Tendsto Y₀ atTop atTop ∧ 0 < Cm ∧ 0 ≤ C₁ ∧
         OddStripInputs c hij hsm hsp hμ hcs hcs8 hY oddAngle Cm C₀ C₁ WL WR) :
     ∃ F : ℂ → ℂ, Differentiable ℂ F ∧
       (∀ x : ℝ, F x = oddQ hij AngularInduction.isingSepDensity m c x) ∧
       ∃ Y : ℕ → ℝ, Tendsto Y atTop atTop ∧ ContourGrowth F (2 * qiuμ) Y := by
   have hπ := Real.pi_pos
   have hS := AngularInduction.isSepDensity_isingSepDensity
-  refine eq_one_oddQ c hij hsm hsp hS (contDiffOn_of_isSepDensity (hS _)) hμ ?_ ?_ ?_
-    (fun k => by have : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-                 linarith)
-    (tendsto_atTop_add_const_right _ 4 tendsto_natCast_atTop_atTop) hY hstrip
+  refine eq_one_oddQ c hij hsm hsp hS (contDiffOn_of_isSepDensity (hS _)) hμ ?_ ?_ ?_ hstrip
   · unfold oddAngle; linarith
   · unfold oddAngle qiuμ; rw [lt_div_iff₀ (by norm_num)]; linarith
   · unfold oddAngle; linarith
