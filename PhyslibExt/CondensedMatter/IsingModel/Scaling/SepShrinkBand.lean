@@ -369,14 +369,14 @@ theorem evenShift_eq_zero_of_base {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin
       twoTests P c.gm.g c.gp.g c.ρ c.fm c.fp 0 l z ≠ 0 → dist z (X₀ l) < s := by
     intro l z hz
     rcases two_cases l with ⟨a, rfl⟩ | rfl | rfl | ⟨a, rfl⟩
-    · rw [twoTests_gm] at hz; exact tent_ne_zero_iff.1 hz
+    · rw [twoTests_gm] at hz; exact stent_ne_zero_iff.1 hz
     · rw [twoTests_c₁] at hz; exact tent_ne_zero_iff.1 (right_ne_zero_of_mul hz)
     · rw [twoTests_c₂] at hz; exact tent_ne_zero_iff.1 (right_ne_zero_of_mul hz)
-    · rw [hP, twoTests_zero_gp] at hz; exact tent_ne_zero_iff.1 hz
+    · rw [hP, twoTests_zero_gp] at hz; exact stent_ne_zero_iff.1 hz
   have hfac0 : ∀ l, 0 < twoTests P c.gm.g c.gp.g c.ρ c.fm c.fp 0 l (X₀ l) := by
     intro l
     rcases two_cases l with ⟨a, rfl⟩ | rfl | rfl | ⟨a, rfl⟩
-    · rw [twoTests_gm]; simp only [c, tentGroup, tent_self]; exact lt_max_of_lt_right hs0
+    · rw [twoTests_gm]; simp only [c, tentGroup]; exact stent_self_pos _ hs0
     · rw [twoTests_c₁]
       simp only [c, tent_self]
       rw [hLY _ (by simpa [hX₀] using h1i) (by simpa [hX₀] using h1j)]
@@ -385,15 +385,15 @@ theorem evenShift_eq_zero_of_base {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin
       simp only [c, tent_self]
       rw [hLY _ (by simp [hX₀, hr₀]) (by simp [hX₀, h2j, Ne.symm hij])]
       exact mul_pos (lt_max_of_lt_right hs0) (lt_max_of_lt_right hs0)
-    · rw [hP, twoTests_zero_gp]; simp only [c, tentGroup, tent_self]
-      exact lt_max_of_lt_right hs0
+    · rw [hP, twoTests_zero_gp]; simp only [c, tentGroup]
+      exact stent_self_pos _ hs0
   have hfac_nn : ∀ l z, 0 ≤ twoTests P c.gm.g c.gp.g c.ρ c.fm c.fp 0 l z := by
     intro l z
     rcases two_cases l with ⟨a, rfl⟩ | rfl | rfl | ⟨a, rfl⟩
-    · rw [twoTests_gm]; exact tent_nonneg _ _ _
+    · rw [twoTests_gm]; exact stent_nonneg _ _ _
     · rw [twoTests_c₁]; exact mul_nonneg (le_max_left _ _) (tent_nonneg _ _ _)
     · rw [twoTests_c₂]; exact mul_nonneg (le_max_left _ _) (tent_nonneg _ _ _)
-    · rw [hP, twoTests_zero_gp]; exact tent_nonneg _ _ _
+    · rw [hP, twoTests_zero_gp]; exact stent_nonneg _ _ _
   have hTX : 0 < twoProd hij c X₀ := Finset.prod_pos fun l _ => hfac0 l
   have hTs : tsupport (twoProd hij c) ⊆ closedBall X₀ s := by
     refine closure_minimal (fun x hx => ?_) isClosed_closedBall

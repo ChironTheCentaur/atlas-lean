@@ -11,6 +11,7 @@ public import PhyslibExt.CondensedMatter.IsingModel.Scaling.RotationBridgeIsing
 public import PhyslibExt.CondensedMatter.IsingModel.Scaling.LawSepDensity
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 
 /-!
 # The pinned angular inputs (Qiu `sec:odd`, `sec:two`)
@@ -44,7 +45,7 @@ fixed, for `M = isingMoment hd`, the coordinate plane `(i, j)` and a separated d
 namespace StatMech.Ising.Scaling.AngularInduction
 
 open Matrix Filter Topology MeasureTheory Set
-open scoped Real
+open scoped Real ContDiff
 open StatMech.Ising.Scaling.Transfer StatMech.Ising.Scaling.LatticeReflection
 open StatMech.Ising.Scaling.Law.SepBlock
 
@@ -100,13 +101,53 @@ theorem coordFrame_perp {i j : Fin d} (hij : i ≠ j) (z : Fin d → ℝ) :
     · subst hj; simp [Ne.symm hij]
     · simp [hi, hj]
 
+/-! ## Smooth tents -/
+
+/-- A smooth bump at `p` of radius `r` (a `ContDiffBump` with inner radius `r / 2`): nonnegative,
+nonzero exactly on the open ball, and `0` when `r ≤ 0`. The smooth counterpart of `tent`. -/
+noncomputable def stent (p : Fin d → ℝ) (r : ℝ) : (Fin d → ℝ) → ℝ :=
+  if h : 0 < r then ⇑(⟨r / 2, r, half_pos h, half_lt_self h⟩ : ContDiffBump p) else 0
+
+theorem contDiff_stent (p : Fin d → ℝ) (r : ℝ) : ContDiff ℝ ∞ (stent p r) := by
+  unfold stent; split_ifs
+  · exact ContDiffBump.contDiff _
+  · exact contDiff_const
+
+theorem continuous_stent (p : Fin d → ℝ) (r : ℝ) : Continuous (stent p r) :=
+  (contDiff_stent p r).continuous
+
+theorem stent_nonneg (p : Fin d → ℝ) (r : ℝ) (y : Fin d → ℝ) : 0 ≤ stent p r y := by
+  unfold stent; split_ifs
+  · exact ContDiffBump.nonneg _
+  · exact le_rfl
+
+theorem stent_ne_zero_iff {p : Fin d → ℝ} {r : ℝ} {y : Fin d → ℝ} :
+    stent p r y ≠ 0 ↔ dist y p < r := by
+  unfold stent; split_ifs with h
+  · rw [← Function.mem_support, ContDiffBump.support_eq, Metric.mem_ball]
+  · simp only [Pi.zero_apply, ne_eq, not_true_eq_false, false_iff, not_lt]
+    exact (not_lt.1 h).trans dist_nonneg
+
+theorem tsupport_stent_subset (p : Fin d → ℝ) (r : ℝ) :
+    tsupport (stent p r) ⊆ Metric.closedBall p r :=
+  closure_minimal (fun _ hy => le_of_lt (stent_ne_zero_iff.1 hy)) Metric.isClosed_closedBall
+
+theorem hasCompactSupport_stent (p : Fin d → ℝ) (r : ℝ) : HasCompactSupport (stent p r) :=
+  (isCompact_closedBall _ _).of_isClosed_subset (isClosed_tsupport _) (tsupport_stent_subset p r)
+
+theorem stent_self_pos (p : Fin d → ℝ) {r : ℝ} (hr : 0 < r) : 0 < stent p r p :=
+  lt_of_le_of_ne (stent_nonneg p r p)
+    (Ne.symm (stent_ne_zero_iff.2 (by rw [dist_self]; exact hr)))
+
 /-! ## Configurations -/
 
-/-- An outer group of `m` tests in the open set `U`: continuous, compactly supported, closed
+/-- An outer group of `m` tests in the open set `U`: smooth (`C^∞`, which Qiu's estimates need:
+the strip-vector decay comes from derivatives of the outer tests), compactly supported, closed
 supports in `U`, pairwise disjoint closed supports. -/
 structure GroupData (d m : ℕ) (U : Set (Fin d → ℝ)) where
   /-- The tests. -/
   g : Fin m → (Fin d → ℝ) → ℝ
+  smooth : ∀ l, ContDiff ℝ ∞ (g l)
   cont : ∀ l, Continuous (g l)
   cpt : ∀ l, HasCompactSupport (g l)
   sub : ∀ l, tsupport (g l) ⊆ U
@@ -207,14 +248,14 @@ def EvenQBounded {i j : Fin d} (hij : i ≠ j) (S : (n : ℕ) → (Fin n → Fin
 
 /-! ## Non-vacuity: configurations with nonzero tests exist at every order -/
 
-/-- The tent of radius `1` at `c • e_i`. -/
+/-- The smooth tent of radius `1` at `c • e_i`. -/
 noncomputable def axisTent (i : Fin d) (c : ℝ) : (Fin d → ℝ) → ℝ :=
-  tent (c • Pi.single i 1) 1
+  stent (c • Pi.single i 1) 1
 
 theorem tsupport_axisTent (i : Fin d) (c : ℝ) :
     tsupport (axisTent i c) ⊆ Metric.closedBall (c • Pi.single i 1) 1 := by
   refine closure_minimal (fun y hy => ?_) Metric.isClosed_closedBall
-  exact le_of_lt (tent_ne_zero_iff.1 hy)
+  exact le_of_lt (stent_ne_zero_iff.1 hy)
 
 theorem hasCompactSupport_axisTent (i : Fin d) (c : ℝ) : HasCompactSupport (axisTent i c) :=
   (isCompact_closedBall _ _).of_isClosed_subset (isClosed_tsupport _) (tsupport_axisTent i c)
@@ -222,7 +263,7 @@ theorem hasCompactSupport_axisTent (i : Fin d) (c : ℝ) : HasCompactSupport (ax
 theorem axisTent_ne_zero (i : Fin d) (c : ℝ) : axisTent i c ≠ 0 := by
   intro h
   have := congrFun h (c • Pi.single i 1)
-  simp [axisTent, tent] at this
+  exact (stent_self_pos (c • Pi.single i 1) one_pos).ne' this
 
 theorem coord_of_mem_ball {i j : Fin d} (hij : i ≠ j) {c : ℝ} {z : Fin d → ℝ}
     (hz : z ∈ Metric.closedBall (c • Pi.single i 1 : Fin d → ℝ) 1) :
@@ -240,7 +281,8 @@ noncomputable def axisGroup {i j : Fin d} (hij : i ≠ j) (m : ℕ) (s : ℝ) (U
       Metric.closedBall ((s * (100 * ((l : ℝ) + 1))) • Pi.single i 1 : Fin d → ℝ) 1 ⊆ U)
     (hs : s = 1 ∨ s = -1) : GroupData d m U where
   g l := axisTent i (s * (100 * ((l : ℝ) + 1)))
-  cont l := continuous_tent _ _
+  smooth l := contDiff_stent _ _
+  cont l := continuous_stent _ _
   cpt l := hasCompactSupport_axisTent _ _
   sub l := (tsupport_axisTent _ _).trans (hU l)
   sep l l' hll' := by

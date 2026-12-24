@@ -97,16 +97,17 @@ theorem hasCompactSupport_tent (p : Fin d → ℝ) (r : ℝ) : HasCompactSupport
 
 theorem tent_self (p : Fin d → ℝ) (r : ℝ) : tent p r p = max 0 r := by simp [tent]
 
-/-- A group of tents of radius `r` at the points `p l`. -/
+/-- A group of smooth tents of radius `r` at the points `p l`. -/
 noncomputable def tentGroup {n : ℕ} (U : Set (Fin d → ℝ)) (p : Fin n → Fin d → ℝ) (r : ℝ)
     (hU : ∀ l, closedBall (p l) r ⊆ U) (hsep : ∀ l l', l ≠ l' → r + r < dist (p l) (p l')) :
     GroupData d n U where
-  g l := tent (p l) r
-  cont l := continuous_tent _ _
-  cpt l := hasCompactSupport_tent _ _
-  sub l := (tsupport_tent_subset _ _).trans (hU l)
+  g l := stent (p l) r
+  smooth l := contDiff_stent _ _
+  cont l := continuous_stent _ _
+  cpt l := hasCompactSupport_stent _ _
+  sub l := (tsupport_stent_subset _ _).trans (hU l)
   sep l l' hll' := ((closedBall_disjoint_closedBall (hsep l l' hll')).mono
-    (tsupport_tent_subset _ _) (tsupport_tent_subset _ _))
+    (tsupport_stent_subset _ _) (tsupport_stent_subset _ _))
 
 /-- The planar tent `q ↦ max 0 (r - dist q 0)` on `ℝ × ℝ`. -/
 noncomputable def planarTent (r : ℝ) (q : ℝ × ℝ) : ℝ := max 0 (r - dist q 0)
@@ -378,29 +379,29 @@ theorem rot_invariant_of_oddQ_const {hd : 2 < d} {S : (n : ℕ) → (Fin n → F
       f_cpt := hasCompactSupport_tent _ _ }
   set T := lineProd (AngularInduction.coordFrame hij) c.gm.g c.gp.g c.ρ c.f with hT
   have hTc : Continuous T :=
-    continuous_finsetProd _ fun l _ => (continuous_lineTests (fun a => continuous_tent _ _)
-      (fun a => continuous_tent _ _) (continuous_planarTent r) (continuous_tent _ _) l).comp
+    continuous_finsetProd _ fun l _ => (continuous_lineTests (fun a => continuous_stent _ _)
+      (fun a => continuous_stent _ _) (continuous_planarTent r) (continuous_tent _ _) l).comp
       (continuous_apply l)
   have hT0 : ∀ x, 0 ≤ T x := fun x => Finset.prod_nonneg fun l _ =>
-    lineTests_nonneg (fun a z => tent_nonneg _ _ _) (fun a z => tent_nonneg _ _ _)
+    lineTests_nonneg (fun a z => stent_nonneg _ _ _) (fun a z => stent_nonneg _ _ _)
       (fun q => le_max_left _ _) (fun z => tent_nonneg _ _ _) l (x l)
   -- each factor: nonzero only within `r` of `X₀ l`, positive at `X₀ l`
   have hfac : ∀ l (z : Fin d → ℝ),
       lineTests (AngularInduction.coordFrame hij) c.gm.g c.gp.g c.ρ c.f l z ≠ 0 → dist z (X₀ l) < r := by
     intro l
     refine Fin.addCases (fun a => ?_) (fun b => ?_) l
-    · intro z hz; simp only [lineTests, Fin.append_left] at hz; exact tent_ne_zero_iff.1 hz
+    · intro z hz; simp only [lineTests, Fin.append_left] at hz; exact stent_ne_zero_iff.1 hz
     refine Fin.addCases (fun e => ?_) (fun a => ?_) b
     · intro z hz
       simp only [lineTests, Fin.append_left, Fin.append_right] at hz
       have := tent_ne_zero_iff.1 (right_ne_zero_of_mul hz)
       rwa [show Fin.natAdd m (Fin.castAdd m e) = centreIdx m m by
         rw [Subsingleton.elim e 0]; rfl]
-    · intro z hz; simp only [lineTests, Fin.append_right] at hz; exact tent_ne_zero_iff.1 hz
+    · intro z hz; simp only [lineTests, Fin.append_right] at hz; exact stent_ne_zero_iff.1 hz
   have hfac0 : ∀ l, 0 < lineTests (AngularInduction.coordFrame hij) c.gm.g c.gp.g c.ρ c.f l (X₀ l) := by
     intro l
     refine Fin.addCases (fun a => ?_) (fun b => ?_) l
-    · simp only [lineTests, Fin.append_left, c, tentGroup, tent_self]; exact lt_max_of_lt_right hr0
+    · simp only [lineTests, Fin.append_left, c, tentGroup]; exact stent_self_pos _ hr0
     refine Fin.addCases (fun e => ?_) (fun a => ?_) b
     · have he : Fin.natAdd m (Fin.castAdd m e) = centreIdx m m := by
         rw [Subsingleton.elim e 0]; rfl
@@ -411,7 +412,7 @@ theorem rot_invariant_of_oddQ_const {hd : 2 < d} {S : (n : ℕ) → (Fin n → F
       rw [hL, hY]
       simp only [planarTent, Prod.mk_zero_zero, dist_self, sub_zero]
       exact mul_pos (lt_max_of_lt_right hr0) (lt_max_of_lt_right hr0)
-    · simp only [lineTests, Fin.append_right, c, tentGroup, tent_self]; exact lt_max_of_lt_right hr0
+    · simp only [lineTests, Fin.append_right, c, tentGroup]; exact stent_self_pos _ hr0
   have hTX : 0 < T X₀ := Finset.prod_pos fun l _ => hfac0 l
   have hTs : tsupport T ⊆ closedBall X₀ r := by
     refine closure_minimal (fun x hx => ?_) isClosed_closedBall
