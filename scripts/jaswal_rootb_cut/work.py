@@ -36,6 +36,12 @@ for arg in sys.argv[4:]:
                 if c['cid'].startswith('cmmm') or c['cid'] == 'c000_jn':
                     for k in range(c['ncells']):
                         units.append((F, T, 'T%s_%s_%s_c%d' % (T, c['cid'][1:4], c['cid'].split('_')[1], k), None))
+            # plus every cell a cloud worker handed over with a .big marker (two-sweep cells OOM in 15 GB)
+            have = set(u[2] for u in units if u[0] == F and u[1] == T)
+            for b in sorted(glob.glob('%s/cells/%s/%s/T*.big' % (ROOT, F, T))):
+                cid = os.path.basename(b)[:-4]
+                if cid not in have:
+                    units.append((F, T, cid, None))
             continue
         for lo in range(0, n, CH):
             units.append((F, T, lo, min(lo + CH, n)))

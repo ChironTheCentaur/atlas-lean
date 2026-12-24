@@ -49,6 +49,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         if a.only and cid != a.only: continue
         tag = cid + ('_' + a.plant if a.plant else '')
         if os.path.exists('%s/%s.done' % (STATE, tag)) and not a.only: continue
+        if os.path.exists('%s/%s.big' % (STATE, tag)) and a.big != 'only' and not a.only: continue
         if n >= a.limit: sys.exit(0)
         n += 1
         m = re.match(r'T(\d{3})_([0hm]{3})_j(n|\d+)_c(\d+)$', cid)
@@ -79,7 +80,10 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
             open('%s/%s.fail' % (STATE, tag), 'w').write('GEN\n' + r.stdout[-3000:] + r.stderr[-3000:]); continue
         sd = '%s/split_%s' % (WORK, base); os.makedirs(sd, exist_ok=True)
         for f in glob.glob(sd + '/*.lean'): os.remove(f)
-        subprocess.run(['python3', '-I', GEN + '/split_cell.py', out, sd, mod], check=True, capture_output=True)
+        heavy = Fs.count('m') >= 2
+        # two-sweep cells: one module per decide check and smaller piece groups, to keep single modules small
+        senv = dict(os.environ, R2820_QGROUP='0', R2820_PBUDGET='8000000') if heavy else os.environ
+        subprocess.run(['python3', '-I', GEN + '/split_cell.py', out, sd, mod], check=True, capture_output=True, env=senv)
         files = sorted(glob.glob(sd + '/*.lean'))
         order = [f for f in files if f.endswith('_D.lean')] + [f for f in files if re.search(r'_P\d+\.lean$', f)] + \
                 [f for f in files if re.search(r'_T\d*\.lean$', f)] + [f for f in files if re.search(r'_Q\w*\.lean$', f)] + \
@@ -98,5 +102,10 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
             subprocess.run(['tar', 'czf', '%s/mods/%s.tgz' % (STATE, tag), '-C', DIR] + [os.path.basename(f) for f in order], check=True)
             json.dump(rec, open('%s/%s.done' % (STATE, tag), 'w'))
         else:
-            open('%s/%s.fail' % (STATE, tag), 'w').write(json.dumps(rec) + '\n' + rb.stdout[-4000:])
+            if heavy and 'code 137' in rb.stdout and not a.only and a.big != 'only':
+                # out of memory alone in the container: hand the cell to the PC (work.py `only` mode picks up .big)
+                open('%s/%s.big' % (STATE, tag), 'w').write('OOM in a 15 GB container\n' + json.dumps(rec) + '\n' + rb.stdout[-2000:])
+                if os.path.exists('%s/%s.fail' % (STATE, tag)): os.remove('%s/%s.fail' % (STATE, tag))
+            else:
+                open('%s/%s.fail' % (STATE, tag), 'w').write(json.dumps(rec) + '\n' + rb.stdout[-4000:])
         print(tag, 'OK' if ok else 'FAIL', round(time.time() - t0), 's', rec['stats'], flush=True)
