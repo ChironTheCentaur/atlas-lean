@@ -22,6 +22,10 @@ stale() {   # 0 if the claim at $1 may be taken over
   if [ -n "$t" ]; then [ $(( $(date +%s) - t )) -gt 1800 ]; return; fi
   [ -n "$(find $1 -maxdepth 0 -mmin +30 2>/dev/null)" ]
 }
+CUR=''
+# Stopping a stream with SIGTERM/SIGINT (pkill -f run_queue.sh) releases the pair it holds at once.
+trap '[ -n "$CUR" ] && [ "$(owner $CUR)" = "$LCUT_OWNER" ] && { echo "released 0" > $CUR/hb.$$ && mv -f $CUR/hb.$$ $CUR/hb; echo "RELEASED $CUR"; }; kill $HB 2>/dev/null; exit 143' TERM INT
+HB=''
 for F in "$@"; do for T in 000 001 011 111; do
   P=$CL/${F}_$T
   [ -e $LCUT_SAVE/${F}_$T.complete ] && continue
@@ -32,6 +36,7 @@ for F in "$@"; do for T in 000 001 011 111; do
     echo "STALE CLAIM TAKEN $F $T"
   fi
   echo "CLAIM $F $T $LCUT_OWNER $(date -u +%FT%TZ)"
+  CUR=$P
   ( while sleep 120; do [ "$(owner $P)" = "$LCUT_OWNER" ] || exit; hbw $P; done ) & HB=$!
   export LCUT_WORK=$LCUT_ROOT/work-${F}_$T LCUT_CLAIM=$P
   if bash $KIT/dump_driver.sh $F $T 24; then
@@ -40,6 +45,6 @@ for F in "$@"; do for T in 000 001 011 111; do
   else
     echo "DUMP FAIL $F $T"
   fi
-  kill $HB 2>/dev/null
+  kill $HB 2>/dev/null; CUR=''
 done; done
 echo QUEUEDONE
