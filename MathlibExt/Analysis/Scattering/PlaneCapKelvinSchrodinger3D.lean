@@ -23,14 +23,15 @@ evenly as a `C⁰` function (AH95b) and needs no hidden-face condition. This fil
 of that route that do not depend on AH95b:
 
 * `inversion_eq_kelvin`, `invFactor_eq_kAmp`: the `#1151` inversion is the Kelvin map of
-  `SphericalKelvinReflectionKSU3D` (copied verbatim from #1008, branch `claude/project-thread-kre8js`
-  @ `6ee83a1b1`), and `invFactor = λ²` with `λ = |r| · kAmp p`.
+  `SphericalKelvinReflectionKSU3D` (copied verbatim from #1008, branch
+  `claude/project-thread-kre8js` @ `6ee83a1b1`), and `invFactor = λ²` with `λ = |r| · kAmp p`.
 * `sqrt_invCond`: `√γ̃ = λ · (√γ ∘ K)` — the transformed conductivity's square root IS the Kelvin
   transform of `√γ`.
 * `liouvillePot_invCond`: **Schrödinger–Kelvin covariance** `q_{γ̃} = λ⁴ · (q_γ ∘ K)`, i.e. the
   board's `q̃ = λ⁴ (q ∘ K)` is exactly the Liouville potential of #1151's `γ̃`.
 * `harmonicAt_kAmp`: `λ` is harmonic off the pole.
-* `liouvillePot_invCond_eq_zero`: `γ = 1` near `K y` gives `q_{γ̃}(y) = 0` although `γ̃(y) = λ² ≠ 1`.
+* `liouvillePot_invCond_eq_zero`: `γ = 1` near `K y` gives `q_{γ̃}(y) = 0` although
+  `γ̃(y) = λ² ≠ 1`.
 * cube frame: `capHatPot = q_{γ̂}` for #1151's `C²` extension `γ̂ = capHatCond`; it is continuous
   on `ℝ³` (`continuous_capHatPot`) and vanishes on the closed-cube collar when `γ = 1` on the
   physical collar (`capHatPot_eq_zero_of_collar`) — the input shape of AH95b's theorem.
@@ -319,9 +320,9 @@ theorem continuous_capHatPot {L : ℝ} (hL : 0 < L) {p : E3} {r : ℝ} (hr : r �
   refine (continuous_laplacian_of_contDiff hs).div ?_ fun z => (Real.sqrt_pos.mpr (hpos' z)).ne'
   exact hc.continuous.sqrt
 
-/-- The open physical collar (cube frame): `M` of the points of `ball 0 L` strictly inside one of
-the four accessible `δ`-collars. It contains the closed collar `L/2 − δ' ≤ …` of the closed cube for
-every `δ' < δ`, and points just beyond the hidden faces (where `γ` is still given, as `γ : ℝ³ → ℝ`). -/
+/-- The open collar (cube frame): the points of `ball 0 L` strictly inside one of the four
+accessible `δ`-collars. Its image under `M` is where `γ = 1` is assumed; it also contains points
+just beyond the hidden faces (where `γ : ℝ³ → ℝ` is still defined). -/
 def openCollar (L δ : ℝ) : Set E3 :=
   {z | z ∈ ball (0 : E3) L ∧ (L / 2 - δ < |z 0| ∨ L / 2 - δ < z 1 ∨ L / 2 - δ < z 2)}
 
@@ -393,7 +394,7 @@ theorem witnessBump_eq_zero_of_mem_openCollar {L δ : ℝ} (hδL : δ < L / 2) {
     (hz : z ∈ openCollar L δ) : witnessBump hδL z = 0 := by
   refine (witnessBump hδL).zero_of_le_dist ?_
   rw [dist_zero_right]
-  show L / 2 - δ ≤ ‖z‖
+  change L / 2 - δ ≤ ‖z‖
   rcases hz.2 with h | h | h
   · linarith [abs_coord_le_norm z 0]
   · linarith [abs_coord_le_norm z 1, le_abs_self (z 1)]
@@ -419,7 +420,7 @@ theorem unitCollarWitness_collar {L δ : ℝ} (hδL : δ < L / 2) {p : E3} {r : 
 theorem unitCollarWitness_centre {L δ : ℝ} (hδL : δ < L / 2) {p : E3} {r : ℝ} (hr : r ≠ 0)
     (b : E3) : unitCollarWitness hδL p r b (planeCapMap p r b 0) = 2 := by
   rw [unitCollarWitness_planeCapMap hδL hr, (witnessBump hδL).one_of_mem_closedBall
-    (by rw [mem_closedBall, dist_self]; show (0 : ℝ) ≤ (L / 2 - δ) / 2; linarith)]
+    (by rw [mem_closedBall, dist_self]; change (0 : ℝ) ≤ (L / 2 - δ) / 2; linarith)]
   norm_num
 
 /-- The witness is `C²` on all of `ℝ³` (it vanishes near the pole, where `M⁻¹` is singular). -/
@@ -441,7 +442,7 @@ theorem contDiff_unitCollarWitness {L δ : ℝ} (hL : 0 < L) (hδ : 0 < δ) (hδ
     refine (witnessBump hδL).zero_of_le_dist ?_
     rw [dist_zero_right, planeCapMapInv]
     by_cases hyx : y = x
-    · subst hyx; rw [inversion_self]; show L / 2 - δ ≤ ‖y - b‖; linarith
+    · subst hyx; rw [inversion_self]; change L / 2 - δ ≤ ‖y - b‖; linarith
     · have hd : 0 < dist y x := dist_pos.mpr hyx
       have hdε : dist y x < ε := hy
       have hfar : ‖x - b‖ + L ≤ dist (inversion x r y) x := by
@@ -452,7 +453,7 @@ theorem contDiff_unitCollarWitness {L δ : ℝ} (hL : 0 < L) (hδ : 0 < δ) (hδ
         rw [dist_eq_norm]
         calc ‖inversion x r y - x‖ = ‖(inversion x r y - b) - (x - b)‖ := by congr 1; abel
           _ ≤ _ := norm_sub_le _ _
-      show L / 2 - δ ≤ ‖inversion x r y - b‖
+      change L / 2 - δ ≤ ‖inversion x r y - b‖
       linarith
   · exact (witnessBump hδL).contDiff.contDiffAt.comp x (contDiffAt_planeCapMapInv hx)
 
