@@ -654,11 +654,13 @@ CHK = '\n'.join(CL)
 alts = ' | '.join(['rfl'] * npc)
 L.append('''
 private theorem hp : ∀ q ∈ ps,
-    bindFExScaled q.2.1 CutTab.P 2 q.1 q.2.2.1 q.2.2.2.1 (%d + %d) %d q.2.2.2.2 = true :=
-  %s
+    bindFExScaled q.2.1 CutTab.P 2 q.1 q.2.2.1 q.2.2.2.1 (%d + %d) %d q.2.2.2.2 = true := by
+  dsimp only [ps]; with_reducible exact (
+  %s)
 
-private theorem hqB : ∀ q ∈ ps, okBFast q.2.1 q.2.2.2.2 = true :=
-  %s
+private theorem hqB : ∀ q ∈ ps, okBFast q.2.1 q.2.2.2.2 = true := by
+  dsimp only [ps]; with_reducible exact (
+  %s)
 ''' % (shL, extra, shR, memchain('hp', npc), memchain('hqB', npc)))
 if GR:
     ga = ' | '.join(['rfl'] * len(GR))
@@ -666,21 +668,20 @@ if GR:
         L.append('private theorem hgel_%d : elevSumOK cfg %d %d xg_%d qg_%d = true := by\n  decide +kernel'
                  % (i, extra, Weg[i], i, i))
         L.append('private theorem hgx_%d : okBFast cfg xg_%d = true := by decide +kernel' % (i, i))
-    L.append('''private theorem hgs : (gs.map fun g => g.2.2).flatten = ps.map fun q => (q.2.1, q.2.2.2.2) := by
-  rfl
+    qgs = ', '.join('qg_%d' % i for i in range(len(GR)))
+    # simp only / reducible chains (ported back from the ladder kit 6d8470963): main module 127 s -> 9 s there
+    L.append('''set_option linter.unusedSimpArgs false in
+private theorem hgs : (gs.map fun g => g.2.2).flatten = ps.map fun q => (q.2.1, q.2.2.2.2) := by
+  simp only [gs, ps, %s, List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil,
+    List.cons_append, List.nil_append]
 private theorem hgel : ∀ g ∈ gs, elevSumOK cfg %d g.1 g.2.1 g.2.2 = true := by
-  intro g hg
-  simp only [gs, List.mem_cons, List.not_mem_nil, or_false] at hg
-  rcases hg with %s
-%s
+  dsimp only [gs]; with_reducible exact (
+  %s)
 private theorem hgx : ∀ g ∈ gs, okBFast cfg g.2.1 = true := by
-  intro g hg
-  simp only [gs, List.mem_cons, List.not_mem_nil, or_false] at hg
-  rcases hg with %s
-%s
+  dsimp only [gs]; with_reducible exact (
+  %s)
 private theorem helev : elevSumOK cfg 0 %d x_tot (gs.map fun g => (cfg, g.2.1)) = true := by
-  decide +kernel''' % (extra, ga, '\n'.join('  · exact hgel_%d' % i for i in range(len(GR))), ga,
-                       '\n'.join('  · exact hgx_%d' % i for i in range(len(GR))), Wout))
+  decide +kernel''' % (qgs, extra, memchain('hgel', len(GR)), memchain('hgx', len(GR)), Wout))
     HEL = ''
     CELLTHM, ELEVARGS = 'cellOK_of_cutPiecesB_groups', 'gs hgs hgel hgx helev'
 else:

@@ -35,7 +35,7 @@ def mk(name, imports, decls_):
     txt = h + '\n\n'.join(decls_) + '\n' + ns_end
     open('%s/%s.lean' % (outdir, name), 'w').write(txt)
 # piece bindings grouped so each module's kernel work stays under BUDGET (cost ~ grid size * F)
-BUDGET = int(sys.argv[4]) if len(sys.argv) > 4 else 8_000_000
+BUDGET = int(sys.argv[4]) if len(sys.argv) > 4 else int(os.environ.get('R2820_PBUDGET', '24000000'))
 cost = {}
 for d in D:
     m = re.match(r'def cp_(\d+) : Cfg := ⟨\d+, \d+, \d+, (\d+), (\d+), (\d+)⟩', d)
@@ -59,7 +59,14 @@ for g, js in enumerate(groups):
     sel = [d for d in P if re.match(r'theorem (hp|hqB)_(%s) ' % '|'.join(map(str, js)), d)]
     mk(base + '_P%d' % g, [mod + '_D'], sel)
     pm.append(mod + '_P%d' % g)
-mk(base + '_T', [mod + '_D'], T)
+# tree leaf chunks: R2820_TGROUP chunk checks per module (default 12, ~6k boxes): a 17.8k-box tree in one module
+# peaked at 11.2 GB
+TG = int(os.environ.get('R2820_TGROUP', '12'))
+tm = []
+for g in range(0, max(len(T), 1), TG):
+    nm = base + '_T' + ('' if len(T) <= TG else str(g // TG))
+    mk(nm, [mod + '_D'], T[g:g + TG])
+    tm.append(mod + nm[len(base):])
 # each remaining `decide +kernel` check (hOK, hcut, hg3, helev, hx, hy, hGOK, hG, hbG) gets its own
 # module too, so the main module only assembles (a 3-sweep cell's main module was killed at 13 GB)
 # R2820_QGROUP (default 1): all of them in one module _Q (saves ~15 s of start-up per check; peak ~ the largest)
@@ -78,5 +85,5 @@ for d in R:
 if Qd:
     mk(base + '_Q', [mod + '_D'], Qd)
     qm.append(mod + '_Q')
-mk(base, pm + [mod + '_T'] + qm, R2)
+mk(base, pm + tm + qm, R2)
 print(len(D), [len(g) for g in groups], len(T), len(qm), len(R2))
