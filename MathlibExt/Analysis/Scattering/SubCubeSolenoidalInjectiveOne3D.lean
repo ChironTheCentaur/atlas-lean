@@ -12,15 +12,14 @@ public import MathlibExt.Analysis.Scattering.ShrinkSmoothFourierGauge3D
 /-!
 # Symmetric solenoidal injectivity on the sub-cube at `A₀ = 1` (`AH79B` rung 4d)
 
-## A correction to rung 4a's hypothesis
+## The symmetry hypothesis
 
-`SubCubeSolenoidalInjective` (rung 4a, `InteriorGaugeKernelSubCube3D`) quantifies over ALL
-`S ∈ L²(Q_{L'})^{3×3}`, not only symmetric ones. As stated it fails for every background:
-for `φ` smooth with compact support in the open sub-cube, `Aᵢⱼ = εᵢⱼₖ ∂ₖφ` is antisymmetric, hence
-orthogonal to every (symmetric) gauge direction, and its data vanish because
-`Σᵢⱼ Aᵢⱼ ∂ᵢu ∂ⱼv = ∇φ · (∇u × ∇v)` and `div(∇u × ∇v) = 0` (paper argument; not formalized here).
-This file therefore works with `SubCubeSymSolenoidalInjective`, which adds the hypothesis that
-`S` is a.e. symmetric, and proves it at `A₀ = 1` from the smoothing step.
+Solenoidal injectivity without a symmetry hypothesis fails for every background: for `φ` smooth
+with compact support in the open sub-cube, `Aᵢⱼ = εᵢⱼₖ ∂ₖφ` is orthogonal to every (symmetric)
+gauge direction and has vanishing data (`SubCubeSolenoidalCounterexample3D`). This file works with
+`SubCubeSymSolenoidalInjective`, which asks for a.e. symmetric `S`, and proves it at `A₀ = 1` from
+the smoothing step. Rung 4a's `SubCubeSolenoidalInjective` now carries the same hypothesis; the two
+Props agree by definition (`subCubeSymSolenoidalInjective_iff`).
 
 ## Route
 `S ⊥ gaugeClosure`, symmetric, zero data ⇒ (rung 4b) the zero extension `F` of `S` has the Fourier
@@ -30,7 +29,7 @@ fields `T` supported in smaller closed cubes ⇒ (rung 4c-1) each `T` is a gauge
 
 ## Main results
 
-* `SubCubeSymSolenoidalInjective`: the corrected hypothesis (any `C¹` background).
+* `SubCubeSymSolenoidalInjective`: the hypothesis for symmetric fields (any `C¹` background).
 * `subCubeSymSolenoidalInjective_one` (**capstone**): it holds at `A₀ = 1` for every
   `0 < L' < L`.
 * `subCube_sym_kernel_eq_gaugeClosure_one`, `subCube_sym_kernel_eq_symTr_h10Jac`: for an a.e.
@@ -62,18 +61,25 @@ open MathlibExt.Analysis.Scattering.SubCubeFourierGauge3D
 open MathlibExt.Analysis.Scattering.FourierGaugePotential3D
 open MathlibExt.Analysis.Scattering.ShrinkSmoothFourierGauge3D
 
-/-! ## The corrected hypothesis -/
+/-! ## The hypothesis -/
 
 /-- **Symmetric solenoidal injectivity on the sub-cube**: an a.e. symmetric `L²(Q_{L'})`
 perturbation orthogonal to all weak gauge directions whose linearized data vanish for all `C²`
-boundary data is `0`. This is rung 4a's `SubCubeSolenoidalInjective` with the symmetry hypothesis
-that the antisymmetric counterexample `εᵢⱼₖ ∂ₖφ` shows to be necessary. -/
+boundary data is `0`. The antisymmetric counterexample `εᵢⱼₖ ∂ₖφ` shows that the symmetry
+hypothesis is necessary. -/
 def SubCubeSymSolenoidalInjective (L' : ℝ) {L c C : ℝ} (hL : 0 < L) (hc : 0 < c)
     {A₀ : AnisoMatR 3} (hA : ∀ i j, ContDiff ℝ 1 fun x => A₀ x i j)
     (hE : IsAnisoElliptic c C A₀) : Prop :=
   ∀ S ∈ (gaugeClosure L' A₀)ᗮ, (∀ᵐ x ∂(μBox3 L'), (ofE9 (S x))ᵀ = ofE9 (S x)) →
     (∀ (g h : R3 → ℝ) (hg : ContDiff ℝ 2 g) (hh : ContDiff ℝ 2 h),
       ⟪S, liftData L' hL hc hA hE hg hh⟫_ℝ = 0) → S = 0
+
+/-- The Prop here and rung 4a's (corrected) `SubCubeSolenoidalInjective` are the same. -/
+theorem subCubeSymSolenoidalInjective_iff {L' L c C : ℝ} (hL : 0 < L) (hc : 0 < c)
+    {A₀ : AnisoMatR 3} (hA : ∀ i j, ContDiff ℝ 1 fun x => A₀ x i j)
+    (hE : IsAnisoElliptic c C A₀) :
+    SubCubeSymSolenoidalInjective L' hL hc hA hE ↔ SubCubeSolenoidalInjective L' hL hc hA hE :=
+  Iff.rfl
 
 /-! ## The zero extension of the symmetric part as a matrix field -/
 
