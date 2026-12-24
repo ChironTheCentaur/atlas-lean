@@ -63,7 +63,8 @@ def quadPt (A' A'' : ℝ × ℝ) : Fin 4 → ℝ := ![A'.1, A'.2, A''.1, A''.2]
 
 theorem continuous_quadPt : Continuous fun A : (ℝ × ℝ) × (ℝ × ℝ) => quadPt A.1 A.2 := by
   refine continuous_pi fun i => ?_
-  fin_cases i <;> simp [quadPt] <;> fun_prop
+  fin_cases i <;> simp only [quadPt, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
+    Matrix.cons_val] <;> fun_prop
 
 /-- **The diagonal character is the block phase**: `torusChar (-n) (quadPt a a) = e_{p+q}(a)`. -/
 theorem torusChar_neg_quadPt (n : Fin 4 → ℤ) (a : ℝ × ℝ) :
