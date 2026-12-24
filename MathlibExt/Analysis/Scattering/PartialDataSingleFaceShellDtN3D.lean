@@ -24,6 +24,10 @@ and `w = u₁ - u₂ ∈ H¹₀(Q_L)`.
   `∇w` on the shell `supp ∇ψ` enter.
 * `weak_caccioppoli`, `weakAnisoDirichletLift_sub_caccioppoli`: for a cutoff `ζ` with `|ζ| ≤ 1`,
   `|∂ⱼζ| ≤ K`, and `ζ = 0`, `∇ζ = 0` off the collar, `∫ ζ² |∇w|² ≤ 4 ∫ w² |∇ζ|²`.
+* `weakAnisoDirichletLift_grad_le`, `weakAnisoDirichletLift_val_le`: `H¹` energy bounds for
+  the lift.
+* `abs_weakAnisoDtNPairing_sub_le_shell`: if moreover `ζ = 1` where `∇ψ ≠ 0`,
+  `|⟨Λ₁ g, h⟩ - ⟨Λ₂ g, h⟩| ≤ 6 Kψ (1 + L) (1 + C_max / c_min) (‖ζ w‖ + ‖w ∇ζ‖) ‖h‖_{H¹}`.
 
 No smoothness of `w` is used: everything is at the level of `H¹` elements.
 
@@ -331,5 +335,295 @@ theorem weakAnisoDirichletLift_sub_caccioppoli {L c_min C_max : ℝ} (hL : 0 < L
   rw [h1AnisoBilin_eq_one_of_grad _ _ (hgr fun x h ↦ Or.inl h)] at e₁
   rw [h1AnisoBilin_eq_one_of_grad _ _ (hgr fun x h ↦ Or.inr h)] at e₂
   rw [← h1AnisoBilin_one_sub_left, e₁, e₂, sub_zero]
+
+/-! ### Energy bounds and the shell estimate -/
+
+/-- Cauchy–Schwarz on `L²` functions, in the `√` form. -/
+theorem integral_abs_mul_le_sqrt {α : Type*} [MeasurableSpace α] (μ : Measure α) {f g : α → ℝ}
+    (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    ∫ x, |f x| * |g x| ∂μ ≤ Real.sqrt (∫ x, f x ^ 2 ∂μ) * Real.sqrt (∫ x, g x ^ 2 ∂μ) := by
+  have h := integral_mul_le_Lp_mul_Lq_of_nonneg (μ := μ) Real.HolderConjugate.two_two
+    (f := fun x => |f x|) (g := fun x => |g x|) (Eventually.of_forall fun x => abs_nonneg _)
+    (Eventually.of_forall fun x => abs_nonneg _)
+    (by rw [ENNReal.ofReal_ofNat]; simpa [Real.norm_eq_abs] using hf.norm)
+    (by rw [ENNReal.ofReal_ofNat]; simpa [Real.norm_eq_abs] using hg.norm)
+  simp only [Real.rpow_two, sq_abs] at h
+  rwa [← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow] at h
+
+theorem integrable_sq_of_memLp {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ}
+    (hf : MemLp f 2 μ) : Integrable (fun x => f x ^ 2) μ :=
+  (memLp_two_iff_integrable_sq hf.aestronglyMeasurable).1 hf
+
+theorem h1ValNormSq_eq_h1c (L : ℝ) (u : H1Box3 L) :
+    h1ValNormSq L u = ∫ x, h1c u 0 x ^ 2 ∂(μBox3 L) := by
+  unfold h1ValNormSq
+  rw [← real_inner_self_eq_norm_sq, MeasureTheory.L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [valProjCLM.coeFn_compLp u.1] with x hx
+  change inner ℝ ((valProjCLM.compLp u.1) x) ((valProjCLM.compLp u.1) x) = _
+  rw [hx]
+  simp [valProjCLM, sq]
+
+theorem h1GradNormSq_eq_h1c (L : ℝ) (u : H1Box3 L) :
+    h1GradNormSq L u = ∫ x, ∑ j : Fin 3, h1c u j.succ x ^ 2 ∂(μBox3 L) := by
+  unfold h1GradNormSq
+  rw [← real_inner_self_eq_norm_sq, MeasureTheory.L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [gradProjCLM.coeFn_compLp u.1] with x hx
+  change inner ℝ ((gradProjCLM.compLp u.1) x) ((gradProjCLM.compLp u.1) x) = _
+  rw [hx, real_inner_self_eq_norm_sq, EuclideanSpace.norm_sq_eq]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp [gradProjCLM, Real.norm_eq_abs, sq_abs]
+
+theorem integral_h1c_succ_sq_le (L : ℝ) (u : H1Box3 L) (j : Fin 3) :
+    ∫ x, h1c u j.succ x ^ 2 ∂(μBox3 L) ≤ h1GradNormSq L u := by
+  rw [h1GradNormSq_eq_h1c]
+  refine integral_mono (integrable_sq_of_memLp (memLp_h1c L u j.succ))
+    (integrable_finsetSum _ fun (i : Fin 3) _ ↦ integrable_sq_of_memLp (memLp_h1c L u i.succ))
+    fun x ↦ ?_
+  exact Finset.single_le_sum (f := fun i : Fin 3 => h1c u i.succ x ^ 2)
+    (fun i _ ↦ sq_nonneg _) (Finset.mem_univ j)
+
+theorem sqrt_h1ValNormSq (L : ℝ) (u : H1Box3 L) :
+    Real.sqrt (h1ValNormSq L u) = ‖h1ValLp L u‖ := Real.sqrt_sq (norm_nonneg _)
+
+theorem sqrt_h1GradNormSq (L : ℝ) (u : H1Box3 L) :
+    Real.sqrt (h1GradNormSq L u) = ‖h1GradLp L u‖ := Real.sqrt_sq (norm_nonneg _)
+
+/-- **Gradient energy bound for the lift**: `‖∇u_g‖ ≤ (C_max / c_min) ‖∇g‖`. -/
+theorem weakAnisoDirichletLift_grad_le {L c_min C_max : ℝ} (hL : 0 < L) (hc_min : 0 < c_min)
+    {A : AnisoMatR 3} (hA : ∀ i j : Fin 3, Continuous (fun x => A x i j))
+    (hE : IsAnisoElliptic c_min C_max A) (g : H1Box3 L) :
+    Real.sqrt (h1GradNormSq L (weakAnisoDirichletLift hL hc_min hA hE g)) ≤
+      C_max / c_min * Real.sqrt (h1GradNormSq L g) := by
+  set ug := weakAnisoDirichletLift hL hc_min hA hE g
+  have hB : h1AnisoBilin L A ug ug = h1AnisoBilin L A ug g := by
+    have := weakAnisoDirichletLift_harmonic hL hc_min hA hE g (ug - g)
+      (weakAnisoDirichletLift_sub_mem hL hc_min hA hE g)
+    rw [h1AnisoBilin_sub_right hc_min hA hE] at this; linarith
+  have hlo := h1AnisoBilin_ge_elliptic hc_min hA hE ug
+  have hup := (le_abs_self _).trans (abs_h1AnisoBilin_le hc_min hA hE ug g)
+  have hCnn : 0 ≤ C_max := by
+    have h1 := ((hE 0).2 ![1, 0, 0]).1; have h2 := ((hE 0).2 ![1, 0, 0]).2
+    simp [Fin.sum_univ_three] at h1 h2; linarith
+  set G1 := Real.sqrt (h1GradNormSq L ug)
+  set G0 := Real.sqrt (h1GradNormSq L g)
+  have hG1 : 0 ≤ G1 := Real.sqrt_nonneg _
+  have hG0 : 0 ≤ G0 := Real.sqrt_nonneg _
+  have hsq : h1GradNormSq L ug = G1 ^ 2 :=
+    (Real.sq_sqrt (by unfold h1GradNormSq; positivity)).symm
+  rw [hsq, hB] at hlo
+  rw [div_mul_eq_mul_div, le_div_iff₀ hc_min]
+  rcases hG1.eq_or_lt with h0 | hpos
+  · rw [← h0, zero_mul]; positivity
+  · nlinarith
+
+/-- **Value bound for the lift**: `‖u_g‖ ≤ ‖g‖ + L (1 + C_max / c_min) ‖∇g‖` (Poincaré on
+`u_g - g ∈ H¹₀`). -/
+theorem weakAnisoDirichletLift_val_le {L c_min C_max : ℝ} (hL : 0 < L) (hc_min : 0 < c_min)
+    {A : AnisoMatR 3} (hA : ∀ i j : Fin 3, Continuous (fun x => A x i j))
+    (hE : IsAnisoElliptic c_min C_max A) (g : H1Box3 L) :
+    Real.sqrt (h1ValNormSq L (weakAnisoDirichletLift hL hc_min hA hE g)) ≤
+      Real.sqrt (h1ValNormSq L g) + L * (1 + C_max / c_min) * Real.sqrt (h1GradNormSq L g) := by
+  have hgr := weakAnisoDirichletLift_grad_le hL hc_min hA hE g
+  set ug := weakAnisoDirichletLift hL hc_min hA hE g
+  have he := weakAnisoDirichletLift_sub_mem hL hc_min hA hE g
+  have hP := h10_poincare_ineq hL he
+  rw [sqrt_h1GradNormSq, sqrt_h1GradNormSq] at hgr
+  rw [sqrt_h1ValNormSq, sqrt_h1ValNormSq, sqrt_h1GradNormSq]
+  unfold h1ValNormSq h1GradNormSq at hP
+  have hve : ‖h1ValLp L (ug - g)‖ ≤ L * ‖h1GradLp L (ug - g)‖ := by
+    have h2 : ‖h1ValLp L (ug - g)‖ ^ 2 ≤ (L * ‖h1GradLp L (ug - g)‖) ^ 2 := by
+      nlinarith [sq_nonneg (‖h1GradLp L (ug - g)‖), sq_nonneg L]
+    exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 h2
+  have hge : ‖h1GradLp L (ug - g)‖ ≤ ‖h1GradLp L ug‖ + ‖h1GradLp L g‖ := by
+    rw [map_sub]; exact norm_sub_le _ _
+  have hvu : ‖h1ValLp L ug‖ ≤ ‖h1ValLp L g‖ + ‖h1ValLp L (ug - g)‖ := by
+    rw [map_sub]
+    calc ‖h1ValLp L ug‖ = ‖h1ValLp L g + (h1ValLp L ug - h1ValLp L g)‖ := by abel_nf
+      _ ≤ _ := norm_add_le _ _
+  have hCc : 0 ≤ C_max / c_min := by
+    have := (norm_nonneg (h1GradLp L ug)).trans hgr
+    by_contra hneg
+    push Not at hneg
+    have hg0 : ‖h1GradLp L g‖ = 0 := by
+      nlinarith [norm_nonneg (h1GradLp L g), norm_nonneg (h1GradLp L ug)]
+    have : C_max / c_min * ‖h1GradLp L g‖ = 0 := by rw [hg0, mul_zero]
+    have h1 := ((hE 0).2 ![1, 0, 0]).1; have h2 := ((hE 0).2 ![1, 0, 0]).2
+    simp [Fin.sum_univ_three] at h1 h2
+    exact absurd (div_nonneg (by linarith) hc_min.le) (not_le.2 hneg)
+  have := mul_le_mul_of_nonneg_left (hge.trans (add_le_add_left hgr _)) hL.le
+  nlinarith [norm_nonneg (h1GradLp L g)]
+
+/-- **Abstract shell estimate.** `ψ` has `|∂ⱼψ| ≤ Kψ` and `ζ = 1` wherever `∇ψ ≠ 0`, `|ζ| ≤ 1`;
+if `w` obeys the Caccioppoli bound for `ζ`, the shell integral of `shell` is at most
+`3 Kψ (‖ζ w‖ ‖∇v‖ + 2 ‖v‖ ‖w ∇ζ‖)`. -/
+theorem abs_shell_integral_le (L : ℝ) {ψ ζ : R3 → ℝ} (hζ : ContDiff ℝ 2 ζ) {Kψ : ℝ}
+    (hKψ : ∀ x j, |gradVec ψ x j| ≤ Kψ) (hζ1 : ∀ x, |ζ x| ≤ 1)
+    (hψζ : ∀ x j, gradVec ψ x j ≠ 0 → ζ x = 1) (w v : H1Box3 L)
+    (hcacc : ∫ x, ζ x ^ 2 * ∑ j : Fin 3, h1c w j.succ x ^ 2 ∂(μBox3 L) ≤
+      4 * ∫ x, h1c w 0 x ^ 2 * ∑ j : Fin 3, gradVec ζ x j ^ 2 ∂(μBox3 L)) :
+    |∫ x, (h1c w 0 x * ∑ j : Fin 3, h1c v j.succ x * gradVec ψ x j -
+        h1c v 0 x * ∑ j : Fin 3, h1c w j.succ x * gradVec ψ x j) ∂(μBox3 L)| ≤
+      3 * Kψ * (Real.sqrt (∫ x, (ζ x * h1c w 0 x) ^ 2 ∂(μBox3 L)) *
+          Real.sqrt (h1GradNormSq L v) +
+        2 * Real.sqrt (h1ValNormSq L v) *
+          Real.sqrt (∫ x, h1c w 0 x ^ 2 * ∑ j : Fin 3, gradVec ζ x j ^ 2 ∂(μBox3 L))) := by
+  have hK0 : 0 ≤ Kψ := (abs_nonneg _).trans (hKψ 0 0)
+  have hζc : Continuous ζ := hζ.continuous
+  have hmζ : ∀ k, MemLp (fun x => ζ x * h1c w k x) 2 (μBox3 L) := fun k ↦
+    (memLp_h1c L w k).of_le (hζc.aestronglyMeasurable.mul (memLp_h1c L w k).aestronglyMeasurable)
+      (Eventually.of_forall fun x ↦ by
+        rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul]
+        exact mul_le_of_le_one_left (abs_nonneg _) (hζ1 x))
+  -- pointwise bound
+  set F : R3 → ℝ := fun x => ∑ j : Fin 3, (|ζ x * h1c w 0 x| * |h1c v j.succ x| +
+    |h1c v 0 x| * |ζ x * h1c w j.succ x|)
+  have hpt : ∀ x, |h1c w 0 x * ∑ j : Fin 3, h1c v j.succ x * gradVec ψ x j -
+      h1c v 0 x * ∑ j : Fin 3, h1c w j.succ x * gradVec ψ x j| ≤ Kψ * F x := by
+    intro x
+    have hj : ∀ j : Fin 3, |h1c w 0 x * (h1c v j.succ x * gradVec ψ x j) -
+        h1c v 0 x * (h1c w j.succ x * gradVec ψ x j)| ≤
+        Kψ * (|ζ x * h1c w 0 x| * |h1c v j.succ x| + |h1c v 0 x| * |ζ x * h1c w j.succ x|) := by
+      intro j
+      by_cases hz : gradVec ψ x j = 0
+      · simp only [hz, mul_zero, sub_zero, abs_zero]; positivity
+      · rw [hψζ x j hz, one_mul, one_mul]
+        calc _ = |gradVec ψ x j| * |h1c w 0 x * h1c v j.succ x - h1c v 0 x * h1c w j.succ x| := by
+                rw [← abs_mul]; ring_nf
+          _ ≤ Kψ * (|h1c w 0 x| * |h1c v j.succ x| + |h1c v 0 x| * |h1c w j.succ x|) := by
+                refine mul_le_mul (hKψ x j) ?_ (abs_nonneg _) hK0
+                rw [← abs_mul, ← abs_mul]; exact abs_sub _ _
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, Finset.mul_sum]
+    exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ hj j)
+  have hFi : Integrable F (μBox3 L) :=
+    integrable_finsetSum _ fun j _ ↦
+      ((hmζ 0).abs.integrable_mul (memLp_h1c L v j.succ).abs).add
+        ((memLp_h1c L v 0).abs.integrable_mul (hmζ j.succ).abs)
+  have hint : |∫ x, (h1c w 0 x * ∑ j : Fin 3, h1c v j.succ x * gradVec ψ x j -
+        h1c v 0 x * ∑ j : Fin 3, h1c w j.succ x * gradVec ψ x j) ∂(μBox3 L)| ≤
+      Kψ * ∫ x, F x ∂(μBox3 L) := by
+    rw [← integral_const_mul]
+    exact (abs_integral_le_integral_abs).trans (integral_mono_of_nonneg
+      (Eventually.of_forall fun x ↦ abs_nonneg _) (hFi.const_mul _) (Eventually.of_forall hpt))
+  -- Cauchy–Schwarz term by term
+  set A := Real.sqrt (∫ x, (ζ x * h1c w 0 x) ^ 2 ∂(μBox3 L))
+  set G := Real.sqrt (h1GradNormSq L v)
+  set V := Real.sqrt (h1ValNormSq L v)
+  set Q := Real.sqrt (∫ x, h1c w 0 x ^ 2 * ∑ j : Fin 3, gradVec ζ x j ^ 2 ∂(μBox3 L))
+  have h1 : ∀ j : Fin 3, ∫ x, |ζ x * h1c w 0 x| * |h1c v j.succ x| ∂(μBox3 L) ≤ A * G := by
+    intro j
+    refine (integral_abs_mul_le_sqrt _ (hmζ 0) (memLp_h1c L v j.succ)).trans ?_
+    exact mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (integral_h1c_succ_sq_le L v j))
+      (Real.sqrt_nonneg _)
+  have h2 : ∀ j : Fin 3, ∫ x, |h1c v 0 x| * |ζ x * h1c w j.succ x| ∂(μBox3 L) ≤ V * (2 * Q) := by
+    intro j
+    refine (integral_abs_mul_le_sqrt _ (memLp_h1c L v 0) (hmζ j.succ)).trans ?_
+    rw [← h1ValNormSq_eq_h1c]
+    refine mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _)
+    have hle : ∫ x, (ζ x * h1c w j.succ x) ^ 2 ∂(μBox3 L) ≤
+        ∫ x, ζ x ^ 2 * ∑ i : Fin 3, h1c w i.succ x ^ 2 ∂(μBox3 L) := by
+      refine integral_mono (integrable_sq_of_memLp (hmζ j.succ)) ?_ fun x ↦ ?_
+      · have : (fun x => ζ x ^ 2 * ∑ i : Fin 3, h1c w i.succ x ^ 2) =
+            fun x => ∑ i : Fin 3, (ζ x * h1c w i.succ x) ^ 2 := by
+          funext x; rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by ring
+        rw [this]
+        exact integrable_finsetSum _ fun i _ ↦ integrable_sq_of_memLp (hmζ i.succ)
+      · rw [mul_pow, Finset.mul_sum]
+        exact Finset.single_le_sum (f := fun i : Fin 3 => ζ x ^ 2 * h1c w i.succ x ^ 2)
+          (fun i _ ↦ mul_nonneg (sq_nonneg _) (sq_nonneg _)) (Finset.mem_univ j)
+    calc Real.sqrt _ ≤ Real.sqrt (4 * (Q ^ 2)) := by
+          refine Real.sqrt_le_sqrt (hle.trans (hcacc.trans_eq ?_))
+          rw [Real.sq_sqrt (integral_nonneg fun x ↦ mul_nonneg (sq_nonneg _)
+            (Finset.sum_nonneg fun i _ ↦ sq_nonneg _))]
+      _ = 2 * Q := by
+          rw [Real.sqrt_mul (by norm_num), Real.sqrt_sq (Real.sqrt_nonneg _),
+            show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  have hsum : ∫ x, F x ∂(μBox3 L) ≤ 3 * (A * G + 2 * V * Q) := by
+    rw [integral_finsetSum _ fun j _ ↦ ((hmζ 0).abs.integrable_mul
+      (memLp_h1c L v j.succ).abs).add ((memLp_h1c L v 0).abs.integrable_mul (hmζ j.succ).abs)]
+    calc _ = ∑ j : Fin 3, (∫ x, |ζ x * h1c w 0 x| * |h1c v j.succ x| ∂(μBox3 L) +
+          ∫ x, |h1c v 0 x| * |ζ x * h1c w j.succ x| ∂(μBox3 L)) :=
+          Finset.sum_congr rfl fun j _ ↦ integral_add
+            ((hmζ 0).abs.integrable_mul (memLp_h1c L v j.succ).abs)
+            ((memLp_h1c L v 0).abs.integrable_mul (hmζ j.succ).abs)
+      _ ≤ ∑ _j : Fin 3, (A * G + V * (2 * Q)) :=
+          Finset.sum_le_sum fun j _ ↦ add_le_add (h1 j) (h2 j)
+      _ = 3 * (A * G + 2 * V * Q) := by simp; ring
+  calc _ ≤ Kψ * ∫ x, F x ∂(μBox3 L) := hint
+    _ ≤ Kψ * (3 * (A * G + 2 * V * Q)) := mul_le_mul_of_nonneg_left hsum hK0
+    _ = _ := by ring
+
+/-- **Shell estimate for the DtN difference (link 1, final form).** With the cutoffs `ψ`
+(`ψ = 1`, `∇ψ = 0` off the collar, `0` on `∂Q_L`, `|∂ⱼψ| ≤ Kψ`) and `ζ` (`ζ = 0`, `∇ζ = 0` off
+the collar, `|ζ| ≤ 1`, `|∂ⱼζ| ≤ Kζ`, `ζ = 1` where `∇ψ ≠ 0`), for `g ∈ H¹` and `h ∈ C²`:
+`|⟨Λ₁ g, h⟩ - ⟨Λ₂ g, h⟩| ≤ 6 Kψ (1 + L) (1 + C_max / c_min) (‖ζ w‖ + ‖w ∇ζ‖) ‖h‖_{H¹}`,
+`w = u₁ - u₂`. Both `w`-norms live on `supp ζ`, inside the collar. -/
+theorem abs_weakAnisoDtNPairing_sub_le_shell {L c_min C_max : ℝ} (hL : 0 < L)
+    (hc_min : 0 < c_min) {A₁ A₂ : AnisoMatR 3}
+    (hA₁ : ∀ i j : Fin 3, Continuous (fun x => A₁ x i j)) (hE₁ : IsAnisoElliptic c_min C_max A₁)
+    (hA₂ : ∀ i j : Fin 3, Continuous (fun x => A₂ x i j)) (hE₂ : IsAnisoElliptic c_min C_max A₂)
+    {ψ ζ : R3 → ℝ} (hψ : ContDiff ℝ 2 ψ) (hψb : VanishesBoxBdryR L ψ)
+    (hψA : ∀ x, (A₁ x ≠ 1 ∨ A₂ x ≠ 1) → ψ x = 1 ∧ ∀ j : Fin 3, gradVec ψ x j = 0)
+    {Kψ : ℝ} (hKψ : ∀ x j, |gradVec ψ x j| ≤ Kψ)
+    (hζ : ContDiff ℝ 2 ζ) {Kζ : ℝ} (hζ1 : ∀ x, |ζ x| ≤ 1) (hKζ : ∀ x j, |gradVec ζ x j| ≤ Kζ)
+    (hζA : ∀ x, (A₁ x ≠ 1 ∨ A₂ x ≠ 1) → ζ x = 0 ∧ ∀ j : Fin 3, gradVec ζ x j = 0)
+    (hψζ : ∀ x j, gradVec ψ x j ≠ 0 → ζ x = 1)
+    (g : H1Box3 L) {h : R3 → ℝ} (hh : ContDiff ℝ 2 h) :
+    |weakAnisoDtNPairing hL hc_min hA₁ hE₁ g (embH1 L hL h (hh.of_le (by norm_num))) -
+        weakAnisoDtNPairing hL hc_min hA₂ hE₂ g (embH1 L hL h (hh.of_le (by norm_num)))| ≤
+      6 * Kψ * (1 + L) * (1 + C_max / c_min) *
+        (Real.sqrt (∫ x, (ζ x * h1c (weakAnisoDirichletLift hL hc_min hA₁ hE₁ g -
+            weakAnisoDirichletLift hL hc_min hA₂ hE₂ g) 0 x) ^ 2 ∂(μBox3 L)) +
+          Real.sqrt (∫ x, h1c (weakAnisoDirichletLift hL hc_min hA₁ hE₁ g -
+            weakAnisoDirichletLift hL hc_min hA₂ hE₂ g) 0 x ^ 2 *
+              ∑ j : Fin 3, gradVec ζ x j ^ 2 ∂(μBox3 L))) *
+        Real.sqrt (h1ValNormSq L (embH1 L hL h (hh.of_le (by norm_num))) +
+          h1GradNormSq L (embH1 L hL h (hh.of_le (by norm_num)))) := by
+  rw [weakAnisoDtNPairing_sub_eq_shell hL hc_min hA₁ hE₁ hA₂ hE₂ hψ hψb hψA g hh]
+  set e := embH1 L hL h (hh.of_le (by norm_num))
+  set w := weakAnisoDirichletLift hL hc_min hA₁ hE₁ g - weakAnisoDirichletLift hL hc_min hA₂ hE₂ g
+  set v := weakAnisoDirichletLift hL hc_min hA₂ hE₂ e
+  have hb := abs_shell_integral_le L hζ hKψ hζ1 hψζ w v
+    (weakAnisoDirichletLift_sub_caccioppoli hL hc_min hA₁ hE₁ hA₂ hE₂ g hζ hζ1 hKζ hζA)
+  have hgv := weakAnisoDirichletLift_grad_le hL hc_min hA₂ hE₂ e
+  have hvv := weakAnisoDirichletLift_val_le hL hc_min hA₂ hE₂ e
+  set Aw := Real.sqrt (∫ x, (ζ x * h1c w 0 x) ^ 2 ∂(μBox3 L))
+  set Qw := Real.sqrt (∫ x, h1c w 0 x ^ 2 * ∑ j : Fin 3, gradVec ζ x j ^ 2 ∂(μBox3 L))
+  set N := Real.sqrt (h1ValNormSq L e + h1GradNormSq L e)
+  have hV0 : 0 ≤ h1ValNormSq L e := by unfold h1ValNormSq; positivity
+  have hG0 : 0 ≤ h1GradNormSq L e := by unfold h1GradNormSq; positivity
+  have hVN : Real.sqrt (h1ValNormSq L e) ≤ N := Real.sqrt_le_sqrt (by linarith)
+  have hGN : Real.sqrt (h1GradNormSq L e) ≤ N := Real.sqrt_le_sqrt (by linarith)
+  have hK0 : 0 ≤ Kψ := (abs_nonneg _).trans (hKψ 0 0)
+  have hCc : 0 ≤ C_max / c_min := by
+    have h1 := ((hE₁ 0).2 ![1, 0, 0]).1; have h2 := ((hE₁ 0).2 ![1, 0, 0]).2
+    simp [Fin.sum_univ_three] at h1 h2
+    exact div_nonneg (by linarith) hc_min.le
+  have hA0 : 0 ≤ Aw := Real.sqrt_nonneg _
+  have hQ0 : 0 ≤ Qw := Real.sqrt_nonneg _
+  have hN0 : 0 ≤ N := Real.sqrt_nonneg _
+  have hGv0 : 0 ≤ Real.sqrt (h1GradNormSq L v) := Real.sqrt_nonneg _
+  have hVv0 : 0 ≤ Real.sqrt (h1ValNormSq L v) := Real.sqrt_nonneg _
+  -- `‖∇v‖ ≤ (C/c) N`, `‖v‖ ≤ (1 + L (1 + C/c)) N`
+  have hG' : Real.sqrt (h1GradNormSq L v) ≤ C_max / c_min * N :=
+    hgv.trans (mul_le_mul_of_nonneg_left hGN hCc)
+  have hV' : Real.sqrt (h1ValNormSq L v) ≤ (1 + L * (1 + C_max / c_min)) * N := by
+    have := mul_le_mul_of_nonneg_left hGN (by positivity : 0 ≤ L * (1 + C_max / c_min))
+    nlinarith
+  refine hb.trans ?_
+  have hX : Aw * Real.sqrt (h1GradNormSq L v) + 2 * Real.sqrt (h1ValNormSq L v) * Qw ≤
+      2 * (1 + L) * (1 + C_max / c_min) * (Aw + Qw) * N := by
+    have e1 : Aw * Real.sqrt (h1GradNormSq L v) ≤ Aw * (C_max / c_min * N) :=
+      mul_le_mul_of_nonneg_left hG' hA0
+    have e2 : Real.sqrt (h1ValNormSq L v) * Qw ≤ (1 + L * (1 + C_max / c_min)) * N * Qw :=
+      mul_le_mul_of_nonneg_right hV' hQ0
+    nlinarith [mul_nonneg hA0 hN0, mul_nonneg hQ0 hN0, mul_nonneg (mul_nonneg hA0 hN0) hCc,
+      mul_nonneg (mul_nonneg hA0 hN0) hL.le, mul_nonneg (mul_nonneg (mul_nonneg hA0 hN0) hCc) hL.le,
+      mul_nonneg (mul_nonneg hQ0 hN0) hL.le, mul_nonneg (mul_nonneg hQ0 hN0) hCc]
+  calc 3 * Kψ * (Aw * Real.sqrt (h1GradNormSq L v) + 2 * Real.sqrt (h1ValNormSq L v) * Qw)
+      ≤ 3 * Kψ * (2 * (1 + L) * (1 + C_max / c_min) * (Aw + Qw) * N) :=
+        mul_le_mul_of_nonneg_left hX (by positivity)
+    _ = _ := by ring
 
 end MathlibExt.Analysis.Scattering.PartialDataSingleFaceShellDtN3D

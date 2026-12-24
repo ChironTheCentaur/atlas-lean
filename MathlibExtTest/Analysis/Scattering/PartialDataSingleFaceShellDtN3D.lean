@@ -112,3 +112,91 @@ info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceShellDtN3D.weakAnisoD
 -/
 #guard_msgs in
 #print axioms weakAnisoDirichletLift_sub_caccioppoli
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceShellDtN3D.integral_abs_mul_le_sqrt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_abs_mul_le_sqrt
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceShellDtN3D.integrable_sq_of_memLp' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integrable_sq_of_memLp
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceShellDtN3D.h1ValNormSq_eq_h1c' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms h1ValNormSq_eq_h1c
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceShellDtN3D.h1GradNormSq_eq_h1c' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms h1GradNormSq_eq_h1c
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceShellDtN3D.integral_h1c_succ_sq_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_h1c_succ_sq_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceShellDtN3D.sqrt_h1ValNormSq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms sqrt_h1ValNormSq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceShellDtN3D.sqrt_h1GradNormSq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms sqrt_h1GradNormSq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceShellDtN3D.weakAnisoDirichletLift_grad_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms weakAnisoDirichletLift_grad_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceShellDtN3D.weakAnisoDirichletLift_val_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms weakAnisoDirichletLift_val_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceShellDtN3D.abs_shell_integral_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms abs_shell_integral_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceShellDtN3D.abs_weakAnisoDtNPairing_sub_le_shell' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms abs_weakAnisoDtNPairing_sub_le_shell
