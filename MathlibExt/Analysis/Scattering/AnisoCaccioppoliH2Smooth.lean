@@ -118,13 +118,15 @@ theorem key_ineq (M : E →L[ℝ] E) (X Z P : E) (a s : ℝ) {c Λ : ℝ} (hc : 
   have hnZ : 0 ≤ nZ := norm_nonneg _
   have hnP : 0 ≤ nP := norm_nonneg _
   -- three Young inequalities
-  have y1 : |2 * a * s * ⟪M X, Z⟫| ≤ c / 4 * (a ^ 2 * nX ^ 2) + 4 * Λ ^ 2 / c * (s ^ 2 * nZ ^ 2) := by
+  have y1 : |2 * a * s * ⟪M X, Z⟫|
+      ≤ c / 4 * (a ^ 2 * nX ^ 2) + 4 * Λ ^ 2 / c * (s ^ 2 * nZ ^ 2) := by
     have hb : |2 * a * s * ⟪M X, Z⟫| ≤ 2 * Λ * (|a| * nX) * (|s| * nZ) := by
       rw [abs_mul, abs_mul, abs_mul, abs_two]
       have := mul_le_mul_of_nonneg_left i1 (by positivity : (0 : ℝ) ≤ 2 * |a| * |s|)
       nlinarith [this]
     have hsq : 0 ≤ (c * (|a| * nX) - 4 * Λ * (|s| * nZ)) ^ 2 := sq_nonneg _
-    have e1 : c / 4 * (a ^ 2 * nX ^ 2) + 4 * Λ ^ 2 / c * (s ^ 2 * nZ ^ 2) - 2 * Λ * (|a| * nX) * (|s| * nZ)
+    have e1 : c / 4 * (a ^ 2 * nX ^ 2) + 4 * Λ ^ 2 / c * (s ^ 2 * nZ ^ 2)
+          - 2 * Λ * (|a| * nX) * (|s| * nZ)
         = (c * (|a| * nX) - 4 * Λ * (|s| * nZ)) ^ 2 / (4 * c) := by
       field_simp; rw [← sq_abs a, ← sq_abs s]; ring
     have : 0 ≤ (c * (|a| * nX) - 4 * Λ * (|s| * nZ)) ^ 2 / (4 * c) := by positivity
@@ -153,8 +155,128 @@ theorem key_ineq (M : E →L[ℝ] E) (X Z P : E) (a s : ℝ) {c Λ : ℝ} (hc : 
   have l2 := neg_abs_le (a ^ 2 * ⟪P, X⟫)
   have l3 := neg_abs_le (2 * a * s * ⟪P, Z⟫)
   have : 1 / c * (a ^ 2 * nP ^ 2) + a ^ 2 * nP ^ 2 = (1 / c + 1) * (a ^ 2 * nP ^ 2) := by ring
-  have : 4 * Λ ^ 2 / c * (s ^ 2 * nZ ^ 2) + s ^ 2 * nZ ^ 2 = (4 * Λ ^ 2 / c + 1) * (s ^ 2 * nZ ^ 2) := by
+  have : 4 * Λ ^ 2 / c * (s ^ 2 * nZ ^ 2) + s ^ 2 * nZ ^ 2
+      = (4 * Λ ^ 2 / c + 1) * (s ^ 2 * nZ ^ 2) := by
     ring
+  linarith
+
+omit [InnerProductSpace ℝ E] [CompleteSpace E] in
+theorem hasCompactSupport_of_zero {β : Type*} [Zero β] {g : E → β} {F : E → ℝ}
+    (hg : HasCompactSupport g) (h : ∀ x, g x = 0 → F x = 0) : HasCompactSupport F :=
+  hg.mono fun x hx hgx => hx (h x hgx)
+
+/-- **Interior `H²` Caccioppoli estimate (smooth form).** Let `w` be `C³`, `A : E → (E →L E)` and
+`R : E → E` be `C¹`, with `c ‖ξ‖² ≤ ⟪A x ξ, ξ⟫` and `‖A x‖ ≤ Λ`, and suppose
+`∫ ⟪A ∇w - R, ∇φ⟫ = 0` for every `C¹` compactly supported `φ` with `tsupport φ ⊆ K`. Then for a
+`C²` cutoff `ζ` with compact support in `K` and every direction `e`,
+`c/2 ∫ ζ² ‖∇(∂_e w)‖² ≤ (4Λ²/c + 1) ∫ (∂_e w)² ‖∇ζ‖² + (1/c + 1) ∫ ζ² ‖(∂_e A)∇w - ∂_e R‖²`. -/
+theorem caccioppoli_h2_dir [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (μ : Measure E) [μ.IsAddHaarMeasure]
+    {w ζ : E → ℝ} {A : E → E →L[ℝ] E} {R : E → E} {K : Set E} {c Λ : ℝ}
+    (hw : ContDiff ℝ 3 w) (hζ : ContDiff ℝ 2 ζ) (hζc : HasCompactSupport ζ)
+    (hA : ContDiff ℝ 1 A) (hR : ContDiff ℝ 1 R) (hc : 0 < c)
+    (hell : ∀ x ξ, c * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫) (hΛ : ∀ x, ‖A x‖ ≤ Λ) (hK : tsupport ζ ⊆ K)
+    (hweak : ∀ φ : E → ℝ, ContDiff ℝ 1 φ → HasCompactSupport φ → tsupport φ ⊆ K →
+      ∫ x, ⟪A x (∇ w x) - R x, ∇ φ x⟫ ∂μ = 0)
+    (e : E) :
+    c / 2 * ∫ x, ζ x ^ 2 * ‖∇ (fun y => fderiv ℝ w y e) x‖ ^ 2 ∂μ
+      ≤ (4 * Λ ^ 2 / c + 1) * ∫ x, (fderiv ℝ w x e) ^ 2 * ‖∇ ζ x‖ ^ 2 ∂μ
+        + (1 / c + 1) * ∫ x, ζ x ^ 2 * ‖fderiv ℝ A x e (∇ w x) - fderiv ℝ R x e‖ ^ 2 ∂μ := by
+  set we : E → ℝ := fun y => fderiv ℝ w y e with hwe_def
+  have hwe : ContDiff ℝ 2 we := (hw.fderiv_right (m := 2) (by norm_num)).clm_apply contDiff_const
+  set ψ : E → ℝ := fun y => ζ y ^ 2 * we y with hψ_def
+  have hψ : ContDiff ℝ 2 ψ := (hζ.pow 2).mul hwe
+  have hψc : HasCompactSupport ψ :=
+    hasCompactSupport_of_zero hζc fun x hx => by simp [hψ_def, hx]
+  have hψK : tsupport ψ ⊆ tsupport ζ :=
+    closure_mono fun x hx hζx => hx (by simp [hψ_def, hζx])
+  set φ : E → ℝ := fun y => fderiv ℝ ψ y e with hφ_def
+  have hφ : ContDiff ℝ 1 φ := (hψ.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
+  have hφc : HasCompactSupport φ := hψc.fderiv_apply (𝕜 := ℝ) e
+  have hφK : tsupport φ ⊆ K := ((tsupport_fderiv_apply_subset ℝ e).trans hψK).trans hK
+  have hgw : ContDiff ℝ 2 (∇ w) := contDiff_gradient (n := 2) (hw.of_le (by norm_num))
+  set Q : E → E := fun x => A x (∇ w x) - R x with hQ_def
+  have hQ : ContDiff ℝ 1 Q := (hA.clm_apply (hgw.of_le (by norm_num))).sub hR
+  have hgψ : ContDiff ℝ 1 (∇ ψ) := contDiff_gradient (n := 1) (hψ.of_le (by norm_num))
+  have hgψc : HasCompactSupport (∇ ψ) := hasCompactSupport_gradient hψc
+  -- the weak equation tested with `φ = ∂_e ψ`, then one integration by parts along `e`
+  have h0 := hweak φ hφ hφc hφK
+  have hgφ : ∀ x, ∇ φ x = fderiv ℝ (∇ ψ) x e := fun x => (fderiv_gradient_apply hψ x e).symm
+  simp_rw [hgφ] at h0
+  have hIBP : ∫ x, ⟪Q x, fderiv ℝ (∇ ψ) x e⟫ ∂μ = - ∫ x, ⟪fderiv ℝ Q x e, ∇ ψ x⟫ ∂μ := by
+    have hcQ := hQ.continuous
+    have hcdQ : Continuous fun x => fderiv ℝ Q x e :=
+      (hQ.continuous_fderiv one_ne_zero).clm_apply continuous_const
+    have hcgψ := hgψ.continuous
+    have hcdgψ : Continuous fun x => fderiv ℝ (∇ ψ) x e :=
+      (hgψ.continuous_fderiv one_ne_zero).clm_apply continuous_const
+    have := integral_bilinear_fderiv_right_eq_neg_left_of_integrable (μ := μ)
+      (B := innerSL ℝ (E := E)) (f := Q) (g := ∇ ψ) (v := e) ?_ ?_ ?_
+      (fun x _ => (hQ.differentiable one_ne_zero) x) (fun x _ => (hgψ.differentiable one_ne_zero) x)
+    · exact this
+    · refine Continuous.integrable_of_hasCompactSupport (by fun_prop)
+        (hasCompactSupport_of_zero hgψc fun x hx => by simp [hx])
+    · refine Continuous.integrable_of_hasCompactSupport (by fun_prop)
+        (hasCompactSupport_of_zero (hgψc.fderiv_apply (𝕜 := ℝ) e) fun x hx => by simp [hx])
+    · refine Continuous.integrable_of_hasCompactSupport (by fun_prop)
+        (hasCompactSupport_of_zero hgψc fun x hx => by simp [hx])
+  have h1 : ∫ x, ⟪fderiv ℝ Q x e, ∇ ψ x⟫ ∂μ = 0 := by
+    have := hIBP.symm.trans h0; linarith
+  -- pointwise expansions
+  set P : E → E := fun x => fderiv ℝ A x e (∇ w x) - fderiv ℝ R x e with hP_def
+  have hdQ : ∀ x, fderiv ℝ Q x e = A x (∇ we x) + P x := by
+    intro x
+    have hA' := (hA.differentiable one_ne_zero x).hasFDerivAt
+    have hg' := ((hgw.differentiable (by norm_num)) x).hasFDerivAt
+    have hR' := (hR.differentiable one_ne_zero x).hasFDerivAt
+    have h : HasFDerivAt Q _ x := (hA'.clm_apply hg').sub hR'
+    rw [h.fderiv]
+    simp only [sub_apply, add_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.flip_apply, hP_def]
+    rw [fderiv_gradient_apply (hw.of_le (by norm_num)) x e]
+    abel
+  have hgψx : ∀ x, ∇ ψ x = (ζ x ^ 2) • ∇ we x + (2 * ζ x * we x) • ∇ ζ x := fun x =>
+    gradient_sq_mul (hζ.differentiable (by norm_num)) (hwe.differentiable (by norm_num)) x
+  -- continuity and integrability of the three right-hand integrands
+  have hcgwe : Continuous (∇ we) :=
+    (contDiff_gradient (n := 1) (hwe.of_le (by norm_num))).continuous
+  have hcgζ : Continuous (∇ ζ) := (contDiff_gradient (n := 1) (hζ.of_le (by norm_num))).continuous
+  have hcP : Continuous P := by
+    have h1 : Continuous fun x => fderiv ℝ A x e :=
+      (hA.continuous_fderiv one_ne_zero).clm_apply continuous_const
+    have h2 : Continuous fun x => fderiv ℝ R x e :=
+      (hR.continuous_fderiv one_ne_zero).clm_apply continuous_const
+    exact (h1.clm_apply hgw.continuous).sub h2
+  have hζ0 := hζ.continuous
+  have hwe0 := hwe.continuous
+  have i1 : Integrable (fun x => ζ x ^ 2 * ‖∇ we x‖ ^ 2) μ :=
+    Continuous.integrable_of_hasCompactSupport (by fun_prop)
+      (hasCompactSupport_of_zero hζc fun x hx => by simp [hx])
+  have i2 : Integrable (fun x => we x ^ 2 * ‖∇ ζ x‖ ^ 2) μ :=
+    Continuous.integrable_of_hasCompactSupport (by fun_prop)
+      (hasCompactSupport_of_zero (hasCompactSupport_gradient hζc) fun x hx => by simp [hx])
+  have i3 : Integrable (fun x => ζ x ^ 2 * ‖P x‖ ^ 2) μ :=
+    Continuous.integrable_of_hasCompactSupport (by fun_prop)
+      (hasCompactSupport_of_zero hζc fun x hx => by simp [hx])
+  have i0 : Integrable (fun x => ⟪fderiv ℝ Q x e, ∇ ψ x⟫) μ := by
+    have hcdQ : Continuous fun x => fderiv ℝ Q x e :=
+      (hQ.continuous_fderiv one_ne_zero).clm_apply continuous_const
+    exact Continuous.integrable_of_hasCompactSupport (hcdQ.inner hgψ.continuous)
+      (hasCompactSupport_of_zero hgψc fun x hx => by simp [hx])
+  -- integrate the pointwise Young bound
+  have hpt : ∀ x, c / 2 * (ζ x ^ 2 * ‖∇ we x‖ ^ 2) - (4 * Λ ^ 2 / c + 1) * (we x ^ 2 * ‖∇ ζ x‖ ^ 2)
+      - (1 / c + 1) * (ζ x ^ 2 * ‖P x‖ ^ 2) ≤ ⟪fderiv ℝ Q x e, ∇ ψ x⟫ := by
+    intro x
+    rw [hdQ x, hgψx x]
+    exact key_ineq (A x) (∇ we x) (∇ ζ x) (P x) (ζ x) (we x) hc (hell x _) (hΛ x)
+  have I12 : Integrable (fun x => c / 2 * (ζ x ^ 2 * ‖∇ we x‖ ^ 2)
+      - (4 * Λ ^ 2 / c + 1) * (we x ^ 2 * ‖∇ ζ x‖ ^ 2)) μ := (i1.const_mul _).sub (i2.const_mul _)
+  have I : Integrable (fun x => c / 2 * (ζ x ^ 2 * ‖∇ we x‖ ^ 2)
+      - (4 * Λ ^ 2 / c + 1) * (we x ^ 2 * ‖∇ ζ x‖ ^ 2) - (1 / c + 1) * (ζ x ^ 2 * ‖P x‖ ^ 2)) μ :=
+    I12.sub (i3.const_mul _)
+  have hint := integral_mono I i0 hpt
+  rw [h1, integral_sub I12 (i3.const_mul _), integral_sub (i1.const_mul _) (i2.const_mul _),
+    integral_const_mul, integral_const_mul, integral_const_mul] at hint
   linarith
 
 end
