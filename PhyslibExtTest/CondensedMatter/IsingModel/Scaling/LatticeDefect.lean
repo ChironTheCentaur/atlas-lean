@@ -20,7 +20,7 @@ open StatMech.Lattice MeasureTheory Metric Filter
 theorem three_gt_two : 2 < 3 := by norm_num
 
 /-- `eq:defect` in Qiu's setting `d = 3`. -/
-example {k : ℕ} (hraw : RawDiffBound 3 k) (hrot : MomentRotInv three_gt_two k)
+example [MomentScales 3] {k : ℕ} (hraw : RawDiffBound 3 k) (hrot : MomentRotInv three_gt_two k)
     {K : Set (Fin k → Fin 3 → ℝ)} (hK : IsCompact K)
     (hKd : ∀ x ∈ K, Pairwise fun i i' => x i ≠ x i') (R : ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ m in atTop, ∀ X Y : Fin k → Site 3, ∀ O : Matrix (Fin 3) (Fin 3) ℝ, IsOrth O →
@@ -36,7 +36,7 @@ example (n : ℕ) (X Y : Fin 1 → Site 3) : normCorr 3 n 1 X = normCorr 3 n 1 Y
 
 /-- Statement pin: `MomentRotInv` asks only for tests whose supports are `δ`-separated, `δ > 0`
 (Qiu `thm:sep` gives no more). -/
-example (k : ℕ) : MomentRotInv three_gt_two k =
+example [MomentScales 3] (k : ℕ) : MomentRotInv three_gt_two k =
     ∀ O : Matrix (Fin 3) (Fin 3) ℝ, IsOrth O → ∀ A A' : Fin k → ℕ, (∀ i, 1 ≤ A i) →
       (∀ i, 1 ≤ A' i) → ∀ t : Fin k → (Fin 3 → ℝ) → ℝ, (∀ i, Continuous (t i)) →
       (∃ δ > 0, ∀ i i', i ≠ i' → ∀ y y', t i y ≠ 0 → t i' y' ≠ 0 → δ ≤ dist y y') →

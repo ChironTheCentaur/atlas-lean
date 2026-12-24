@@ -54,7 +54,7 @@ variable {d : ℕ}
 section Moments
 
 /-- **The limit moment does not depend on the box radii** once every test fits in its box. -/
-theorem isingMoment_congr_radius (hd : 2 < d) {k : ℕ} {A A' : Fin k → ℕ}
+theorem isingMoment_congr_radius [MomentScales d] (hd : 2 < d) {k : ℕ} {A A' : Fin k → ℕ}
     {f : Fin k → (Fin d → ℝ) → ℝ} (hf : ∀ i, Continuous (f i)) (hA : ∀ i, 1 ≤ A i)
     (hA' : ∀ i, 1 ≤ A' i) (hs : ∀ i, SupportedIn (A i : ℝ) (f i))
     (hs' : ∀ i, SupportedIn (A' i : ℝ) (f i)) :
@@ -69,7 +69,7 @@ theorem isingMoment_congr_radius (hd : 2 < d) {k : ℕ} {A A' : Fin k → ℕ}
 /-- **Real-translation invariance of the limit moments** (Qiu `sec:odd`, stationarity), with box
 radii chosen freely on both sides: tests supported in `[-B, B]^d`, any real shift `y` with
 `|y_j| ≤ C`. -/
-theorem isingMoment_translate (hd : 2 < d) {k : ℕ} {f : Fin k → (Fin d → ℝ) → ℝ}
+theorem isingMoment_translate [MomentScales d] (hd : 2 < d) {k : ℕ} {f : Fin k → (Fin d → ℝ) → ℝ}
     (hf : ∀ i, Continuous (f i)) {B C : ℝ} (hB : 0 ≤ B) (hC : 0 ≤ C)
     (hsupp : ∀ i, SupportedIn B (f i)) (y : Fin d → ℝ) (hy : ∀ j, |y j| ≤ C)
     {A A' : Fin k → ℕ} (hA : ∀ i, 1 ≤ A i) (hA' : ∀ i, 1 ≤ A' i)
@@ -99,7 +99,7 @@ theorem isingMoment_translate (hd : 2 < d) {k : ℕ} {f : Fin k → (Fin d → �
     isingMoment_congr_radius hd hf hR1 hA hsR hs]
 
 /-- **Sup-norm Lipschitz bound for the limit moments** (`latticeMoment_sub_le` in the limit). -/
-theorem isingMoment_sub_le (hd : 2 < d) {k : ℕ} (A : Fin k → ℕ) (hA : ∀ i, 1 ≤ A i)
+theorem isingMoment_sub_le [MomentScales d] (hd : 2 < d) {k : ℕ} (A : Fin k → ℕ) (hA : ∀ i, 1 ≤ A i)
     {f g : Fin k → (Fin d → ℝ) → ℝ} (hf : ∀ i, Continuous (f i)) (hg : ∀ i, Continuous (g i))
     {M ε : ℝ} (hε : 0 < ε) (hfM : ∀ i y, |f i y| ≤ M) (hgM : ∀ i y, |g i y| ≤ M)
     (hfg : ∀ i y, |f i y - g i y| ≤ ε) :
@@ -111,7 +111,8 @@ theorem isingMoment_sub_le (hd : 2 < d) {k : ℕ} (A : Fin k → ℕ) (hA : ∀ 
 
 /-- Uniform convergence of the tests (common bound, common radii) gives convergence of the limit
 moments. -/
-theorem tendsto_isingMoment_of_unif (hd : 2 < d) {k : ℕ} (A : Fin k → ℕ) (hA : ∀ i, 1 ≤ A i)
+theorem tendsto_isingMoment_of_unif [MomentScales d]
+    (hd : 2 < d) {k : ℕ} (A : Fin k → ℕ) (hA : ∀ i, 1 ≤ A i)
     {F : ℕ → Fin k → (Fin d → ℝ) → ℝ} {G : Fin k → (Fin d → ℝ) → ℝ}
     (hF : ∀ n i, Continuous (F n i)) (hG : ∀ i, Continuous (G i)) {M : ℝ}
     (hFM : ∀ n i y, |F n i y| ≤ M) (hGM : ∀ i y, |G i y| ≤ M)
@@ -135,6 +136,8 @@ end Moments
 /-! ## Step 1: the form across the slab on the law is a limit moment -/
 
 section Monomial
+
+variable [MomentScales d]
 
 variable (T : TestFamily d) (hd : 2 < d) (θ σ : ℕ → ℕ)
   (hΘ : MeasurePreserving (lawRefl θ) (isingLaw T hd : Measure (ℕ → ℝ)) (isingLaw T hd))

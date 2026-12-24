@@ -21,11 +21,15 @@ Z. Qiu, arXiv:2612.26587, `sec:regularity` (here via the lattice route of `sec:r
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 namespace StatMech.Ising.Scaling.SepDensity
 
 /-- **The separated density at order zero holds** for the critical 3D Ising limit, every `k`:
 some `S`, continuous on `𝒞_k`, gives `M_k^A(t) = ∫ S ∏ t` on every separated product test. -/
-theorem separatedDensity_zero_holds (k : ℕ) : SeparatedDensity (by norm_num : 2 < 3) 0 k :=
+theorem separatedDensity_zero_holds [MomentScales 3]
+    (k : ℕ) : SeparatedDensity (by norm_num : 2 < 3) 0 k :=
   separatedDensity_zero_of_hcutDecay (CutDecay.hcutDecay_holds k)
 
 end StatMech.Ising.Scaling.SepDensity

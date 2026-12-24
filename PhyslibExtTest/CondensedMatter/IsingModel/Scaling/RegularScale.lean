@@ -13,7 +13,7 @@ public import Mathlib
 /-!
 # Tests for `Scaling.RegularScale`
 
-Axiom audit of 2 declarations (standard axioms only), and spread scales on `ℤ³` written out.
+Axiom audit of 3 declarations (standard axioms only), and spread scales on `ℤ³` written out.
 -/
 
 @[expose] public section
@@ -29,6 +29,11 @@ info: 'StatMech.Ising.Scaling.Transfer.exists_spreadScale' depends on axioms: [p
 info: 'StatMech.Ising.Scaling.Transfer.exists_subseq_ising_moments_tendsto_spread' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Transfer.exists_subseq_ising_moments_tendsto_spread
+
+/--
+info: 'StatMech.Ising.Scaling.Transfer.exists_subseq_ising_moments_tendsto_comp' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Transfer.exists_subseq_ising_moments_tendsto_comp
 
 open StatMech.Ising.Scaling in
 /-- Spread scales on `ℤ³`, written out: the critical box sum doubles between `n` and `4 n` for

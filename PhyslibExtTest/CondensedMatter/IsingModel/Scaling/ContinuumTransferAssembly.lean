@@ -17,11 +17,11 @@ namespace PhyslibExtTest.CondensedMatter.IsingModel.Scaling.ContinuumTransferAss
 open StatMech StatMech.Ising StatMech.Ising.Scaling StatMech.Ising.Scaling.Transfer
 
 /-- The critical `ℤ³` limit moments form a continuum moment field. -/
-example : ContinuumMomentField 3 (isingMoment (d := 3) (by norm_num)) :=
+example [MomentScales 3] : ContinuumMomentField 3 (isingMoment (d := 3) (by norm_num)) :=
   isingMoment_continuumMomentField (by norm_num)
 
 /-- The two-point limit moment on `ℤ³` is invariant under swapping the first two coordinates. -/
-example {A : Fin 2 → ℕ} (hA : ∀ i, 1 ≤ A i) {f : Fin 2 → (Fin 3 → ℝ) → ℝ}
+example [MomentScales 3] {A : Fin 2 → ℕ} (hA : ∀ i, 1 ≤ A i) {f : Fin 2 → (Fin 3 → ℝ) → ℝ}
     (hf : ∀ i, Continuous (f i)) :
     isingMoment (d := 3) (by norm_num) 2 A
         (fun i => f i ∘ signedPermR (Equiv.swap 0 1) (fun _ => 1)) =

@@ -92,11 +92,11 @@ namespace SlabBlockData
 
 variable (D : SlabBlockData base c)
 
-theorem β_apply (n : ℤ × ℤ) (x : ℕ → ℝ) :
+theorem β_apply [MomentScales d] (n : ℤ × ℤ) (x : ℕ → ℝ) :
     D.β n x = (x (D.rIdx n) : ℂ) + Complex.I * (x (D.sIdx n) : ℂ) := by
   simp [SlabBlockData.β, SlabBlockData.toContBlocks, restr]
 
-theorem continuous_β (n : ℤ × ℤ) : Continuous (D.β n) := by
+theorem continuous_β [MomentScales d] (n : ℤ × ℤ) : Continuous (D.β n) := by
   rw [show D.β n = fun x => (x (D.rIdx n) : ℂ) + Complex.I * (x (D.sIdx n) : ℂ) from
     funext (D.β_apply n)]
   exact (Complex.continuous_ofReal.comp (continuous_apply _)).add
@@ -104,7 +104,8 @@ theorem continuous_β (n : ℤ × ℤ) : Continuous (D.β n) := by
 
 /-- **The blocks are uniformly in `Lʳ`**, `‖B_n‖_r ≤ polarConst d A₀ r Bd` (`eLpNorm_β_le` is
 `r = 2`; `r = 4` is the `K₄` of `polar_law_trunc`). -/
-theorem eLpNorm_β_le_r {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd) {r : ℕ} (hr : 1 ≤ r)
+theorem eLpNorm_β_le_r [MomentScales d]
+    {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd) {r : ℕ} (hr : 1 ≤ r)
     (n : ℤ × ℤ) (hAr : (base (D.re n)).A ≤ A₀) (hAs : (base (D.im n)).A ≤ A₀)
     (hBr : ∀ z, |(base (D.re n)).f z| ≤ Bd) (hBs : ∀ z, |(base (D.im n)).f z| ≤ Bd) :
     eLpNorm (D.β n) r (isingLaw (suppFamily (sumBase base)) hd'.out : Measure (ℕ → ℝ)) ≤
@@ -134,10 +135,10 @@ theorem eLpNorm_β_le_r {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 �
 /-! ## The tail of a block and its eq. `(polar)` -/
 
 /-- **The tail of block `n` above level `L + 1`**: `B_n 1{‖B_n‖ > L + 1}`. -/
-noncomputable def tail (L : ℕ) (n : ℤ × ℤ) : (ℕ → ℝ) → ℂ :=
+noncomputable def tail [MomentScales d] (L : ℕ) (n : ℤ × ℤ) : (ℕ → ℝ) → ℂ :=
   {x | (L : ℝ) + 1 < ‖D.β n x‖}.indicator (D.β n)
 
-theorem norm_tail (L : ℕ) (n : ℤ × ℤ) (x : ℕ → ℝ) :
+theorem norm_tail [MomentScales d] (L : ℕ) (n : ℤ × ℤ) (x : ℕ → ℝ) :
     ‖D.tail L n x‖ = {x | (L : ℝ) + 1 < ‖D.β n x‖}.indicator (fun x => ‖D.β n x‖) x := by
   unfold tail
   by_cases h : (L : ℝ) + 1 < ‖D.β n x‖
@@ -146,7 +147,7 @@ theorem norm_tail (L : ℕ) (n : ℤ × ℤ) (x : ℕ → ℝ) :
   · rw [indicator_of_notMem (show x ∉ {x | (L : ℝ) + 1 < ‖D.β n x‖} from h),
       indicator_of_notMem (show x ∉ {x | (L : ℝ) + 1 < ‖D.β n x‖} from h), norm_zero]
 
-theorem aestronglyMeasurable_tail (L : ℕ) (n : ℤ × ℤ) :
+theorem aestronglyMeasurable_tail [MomentScales d] (L : ℕ) (n : ℤ × ℤ) :
     AEStronglyMeasurable (D.tail L n)
       (isingLaw (suppFamily (sumBase base)) hd'.out : Measure (ℕ → ℝ)) :=
   (D.continuous_β n).aestronglyMeasurable.indicator
@@ -155,7 +156,7 @@ theorem aestronglyMeasurable_tail (L : ℕ) (n : ℤ × ℤ) :
 /-- **eq. `(polar)` for the tail chain** (`polar_law_trunc`): the chain of the tail `B 1{‖B‖ > L+1}`
 against the untruncated reflected blocks has `‖·‖₂ ≤ (M₄ δ_L)^{2N}`, `M₄ = polarConst d
 (chainBox A₀ N) 4 Bd`, `δ_L = truncRate d A₀ Bd N L`. -/
-theorem polar_tail {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd) (n : ℤ × ℤ)
+theorem polar_tail [MomentScales d] {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd) (n : ℤ × ℤ)
     (hAr : (base (D.re n)).A ≤ A₀) (hAs : (base (D.im n)).A ≤ A₀)
     (hBr : ∀ z, |(base (D.re n)).f z| ≤ Bd) (hBs : ∀ z, |(base (D.im n)).f z| ≤ Bd)
     (N : ℕ) (hN : 1 ≤ N) (L : ℕ) :
@@ -196,7 +197,7 @@ variable {μc C₁ M : ℝ} {N : ℕ}
 /-- **`hcost` of `lawChartPairing` at every truncation level** (Qiu, `lem:cost`, real side):
 the truncated block is dominated by the untruncated one (`norm_truncBlocks_le`), whose chain obeys
 eq. `(polar)` (`polar_slabBlocks`) at a cost `≤ M`. -/
-theorem lawCost {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd)
+theorem lawCost [MomentScales d] {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd)
     (hAr : ∀ n, (base (D.re n)).A ≤ A₀) (hAs : ∀ n, (base (D.im n)).A ≤ A₀)
     (hBr : ∀ n z, |(base (D.re n)).f z| ≤ Bd) (hBs : ∀ n z, |(base (D.im n)).f z| ≤ Bd)
     (hN : 1 ≤ N) (hC₁ : 0 ≤ C₁) (hM2 : polarConst d (D.chainBox A₀ N) 2 Bd ≤ M)
@@ -231,7 +232,7 @@ theorem lawCost {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd)
 `lem:cost`): for `L ≤ L'`, `b_{L'} - b_L` is dominated by the tail `B 1{‖B‖ > L+1}`
 (`norm_truncC_sub_le`) and `b'_{L'} - b'_L` by `B'`, so `cost_of_polar_sub` with `polar_tail`
 gives `‖|D_{L'} - D_L|^N W_q(x)‖ ≤ C₁ w(q) (M δ_L)^N`. -/
-theorem lawCostSub {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd)
+theorem lawCostSub [MomentScales d] {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd)
     (hAr : ∀ n, (base (D.re n)).A ≤ A₀) (hAs : ∀ n, (base (D.im n)).A ≤ A₀)
     (hBr : ∀ n z, |(base (D.re n)).f z| ≤ Bd) (hBs : ∀ n z, |(base (D.im n)).f z| ≤ Bd)
     (hN : 1 ≤ N) (hC₁ : 0 ≤ C₁) (hM4 : polarConst d (D.chainBox A₀ N) 4 Bd ≤ M)
@@ -309,7 +310,7 @@ theorem lawCostSub {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd)
 
 /-- **`hcauchy` of `eq_one_of_truncations` for `lawChartPairing`** (T2 on the law): the chart
 functions of the truncated slab blocks are uniformly Cauchy in the level on the rectangle. -/
-theorem lawCharts_cauchy {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd)
+theorem lawCharts_cauchy [MomentScales d] {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd)
     (hAr : ∀ n, (base (D.re n)).A ≤ A₀) (hAs : ∀ n, (base (D.im n)).A ≤ A₀)
     (hBr : ∀ n z, |(base (D.re n)).f z| ≤ Bd) (hBs : ∀ n z, |(base (D.im n)).f z| ≤ Bd)
     (hN : 1 ≤ N) (hC₁ : 0 ≤ C₁) (hM4 : polarConst d (D.chainBox A₀ N) 4 Bd ≤ M)
@@ -364,7 +365,7 @@ countable base and one chart mirror for all frames `α` and heights `k`). `hcauc
 representatives `hrep`, and per real-axis point `hdata` (`L⁴` representatives `A`, `C` of the
 real-axis coefficients and Qiu's separated block identity). The conclusion is verbatim that of
 `eq_one_of_truncations`. -/
-theorem eq_one_law
+theorem eq_one_law [MomentScales d]
     {Q : ℝ → ℂ} {μc a₀ K₀ : ℝ} (hμ : 0 < μc) (ha₀ : π / 8 < a₀) (ha₀μ : a₀ ≤ π / (2 * μc))
     (hK : 1 ≤ K₀ * Real.cos (μc * a₀) * (1 - Real.exp (-(2 * μc))))
     {Y₀ : ℕ → ℝ} (hY₀2 : ∀ k, 2 ≤ Y₀ k) (hY₀ : Tendsto Y₀ atTop atTop)

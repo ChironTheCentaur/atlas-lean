@@ -34,6 +34,9 @@ Following Qiu's proof (credit: Z. Qiu).
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 namespace StatMech.Ising.Scaling.Law.TwoSep
 
 open MeasureTheory Filter Topology Set Function
@@ -163,7 +166,7 @@ structure IsQiuBlock (M : MirrorFrame c hij Fr) (S : SideData 3) (s : ℤˣ) (h 
 /-- **`IsQiuPair` for Qiu's outer vectors.** At a real angle `x`, for blocks of the two sides
 (`IsQiuBlock`), smooth outer tests and outer vectors that at `x` are the chart vectors of the moved
 tests, there are edge data and edge tests in Qiu's position. -/
-theorem exists_isQiuPair (hT : IsSuppDense (suppFamily (sumBase base)) c.real)
+theorem exists_isQiuPair [MomentScales 3] (hT : IsSuppDense (suppFamily (sumBase base)) c.real)
     (M : MirrorFrame c hij Fr) (cfg : TwoConfig 3 n i j) (hgm : ∀ l, ContDiff ℝ ∞ (cfg.gm.g l))
     (hgp : ∀ l, ContDiff ℝ ∞ (cfg.gp.g l)) {r : ℝ} (hr : r < 1) (P : PlanarDensity r)
     (X : OffsetCut r) {Dm Dp : SlabBlockData base c} {h : ℝ} (hh : 0 ≤ h)
@@ -248,7 +251,8 @@ are a bound `hs` of the slab scales and boxes `Rm`, `Rp` such that at every real
 chart interval, for blocks of scales `h k ≤ hs`, `32 h k ≤ sin b cos a₀ 2^k`, and outer vectors that
 at `x` are the chart vectors of the moved outer tests, `TwoSepIdentity` holds as soon as the
 four-index sums converge. -/
-theorem twoSepIdentity_evenQ_of_offW (hT : IsSuppDense (suppFamily (sumBase base)) c.real)
+theorem twoSepIdentity_evenQ_of_offW [MomentScales 3]
+    (hT : IsSuppDense (suppFamily (sumBase base)) c.real)
     (M : MirrorFrame c hij Fr) (cfg : TwoConfig 3 n i j) (hgm : ∀ l, ContDiff ℝ ∞ (cfg.gm.g l))
     (hgp : ∀ l, ContDiff ℝ ∞ (cfg.gp.g l)) {S : (n : ℕ) → (Fin n → Fin 3 → ℝ) → ℝ}
     (hS : ∀ n, IsSepDensity (by norm_num : 2 < 3) n (S n))

@@ -158,7 +158,7 @@ theorem f_orbitσ_trG (v : Fin d → ℚ) (j : ℕ) (z : Fin d → ℝ) :
 /-- **The translated approximation**: through `σ = orbitσ B (trG v)` the tests of the same
 monomials are `T.f j (· - realVec v)`, so they converge to `G i (· - realVec v)`, in the boxes
 `R i + N` for `‖realVec v‖ ≤ N`. -/
-noncomputable def translate (v : Fin d → ℚ) {N : ℕ} (hN : ‖realVec v‖ ≤ N)
+noncomputable def translate [MomentScales d] (v : Fin d → ℚ) {N : ℕ} (hN : ‖realVec v‖ ≤ N)
     {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
     {f : Lp ℂ p (isingLaw (suppFamily base) hd'.out : Measure (ℕ → ℝ))}
     {G : Fin k → (Fin d → ℝ) → ℝ} {R : Fin k → ℕ}
@@ -182,7 +182,7 @@ noncomputable def translate (v : Fin d → ℚ) {N : ℕ} (hN : ‖realVec v‖ 
   unif ε hε := (a.unif ε hε).mono fun n hn i z => by
     rw [f_orbitσ_trG]; exact hn i _
 
-theorem translate_Mb (v : Fin d → ℚ) {N : ℕ} (hN : ‖realVec v‖ ≤ N)
+theorem translate_Mb [MomentScales d] (v : Fin d → ℚ) {N : ℕ} (hN : ‖realVec v‖ ≤ N)
     {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
     {f : Lp ℂ p (isingLaw (suppFamily base) hd'.out : Measure (ℕ → ℝ))}
     {G : Fin k → (Fin d → ℝ) → ℝ} {R : Fin k → ℕ}
@@ -192,7 +192,7 @@ theorem translate_Mb (v : Fin d → ℚ) {N : ℕ} (hN : ‖realVec v‖ ≤ N)
 end MonoApproxT
 
 /-- Change the limit tests of an approximation along an equality. -/
-def _root_.StatMech.Ising.Scaling.LawL4.MonoApprox.congrG
+def _root_.StatMech.Ising.Scaling.LawL4.MonoApprox.congrG [MomentScales d]
     {T : TestFamily d} {hd : 2 < d} {ι : ℕ → ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {k : ℕ} {f : Lp ℂ p (isingLaw T hd : Measure (ℕ → ℝ))} {G G' : Fin k → (Fin d → ℝ) → ℝ}
     {R : Fin k → ℕ} (a : MonoApprox T hd ι f G R) (e : G = G') : MonoApprox T hd ι f G' R :=

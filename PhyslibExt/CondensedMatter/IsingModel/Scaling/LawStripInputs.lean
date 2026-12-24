@@ -135,7 +135,8 @@ section Vec
 variable [hd : Fact (2 < d)] {T : TestFamily d} {c : ChartMirror d}
 
 /-- `w` is the offset coefficient `q` of the products of smeared fields of the offset tests. -/
-def IsOffRep (T : TestFamily d) (c : ChartMirror d) {k : ℕ} (G0 : Fin k → (Fin d → ℝ) → ℝ)
+def IsOffRep [MomentScales d]
+    (T : TestFamily d) (c : ChartMirror d) {k : ℕ} (G0 : Fin k → (Fin d → ℝ) → ℝ)
     (e₀ a b : Fin d → ℝ) (R : Fin k → ℕ) (χ : ℝ × ℝ → ℝ) (q : ℤ × ℤ) (w : (ℕ → ℝ) → ℂ) : Prop :=
   ∃ (hT : IsSuppDense T c.real) (hR : ∀ i, 1 ≤ R i) (hG : ∀ i, ContDiff ℝ ∞ (G0 i))
     (hB : OffsetBox c.real G0 e₀ a b R),
@@ -144,7 +145,8 @@ def IsOffRep (T : TestFamily d) (c : ChartMirror d) {k : ℕ} (G0 : Fin k → (F
         Lp ℂ 4 (isingLaw T hd.out : Measure (ℕ → ℝ))) : (ℕ → ℝ) → ℂ)
 
 /-- The representative property of the rotated tests `f ∘ R_x` with step `s` and sign `σ`. -/
-def IsRotRep (T : TestFamily d) (S : ChartSetup c) (B : ℕ) {k : ℕ} (f : Fin k → (Fin d → ℝ) → ℝ)
+def IsRotRep [MomentScales d]
+    (T : TestFamily d) (S : ChartSetup c) (B : ℕ) {k : ℕ} (f : Fin k → (Fin d → ℝ) → ℝ)
     (s σ : ℝ) (χ : ℝ × ℝ → ℝ) (x : ℝ) (q : ℤ × ℤ) (w : (ℕ → ℝ) → ℂ) : Prop :=
   IsOffRep T c (fun i => f i ∘ S.C.rot x) ((2 * s) • S.F.n) ((s * σ) • S.F.n) (-(s • S.F.m))
     (fun _ => stripBox S.F B) χ q w
@@ -152,7 +154,8 @@ def IsRotRep (T : TestFamily d) (S : ChartSetup c) (B : ℕ) {k : ℕ} (f : Fin 
 /-- **The vector inputs of eq. `(one)`** for a family of coefficients `W` on `|Re z| ≤ a`,
 `|Im z| ≤ Y`, with constant `D`: holomorphy, quadratic decay, and `L⁴` half-space representatives
 on the real axis satisfying `P`. -/
-structure VectorInput (FT : FamilyReflection T c.real) (W : ℤ × ℤ → ℂ → lawE FT) (a Y D : ℝ)
+structure VectorInput [MomentScales d]
+    (FT : FamilyReflection T c.real) (W : ℤ × ℤ → ℂ → lawE FT) (a Y D : ℝ)
     (P : ℝ → ℤ × ℤ → ((ℕ → ℝ) → ℂ) → Prop) : Prop where
   hol : ∀ q, DiffContOnCl ℂ (W q) (rect a Y)
   bound : ∀ q, ∀ z : ℂ, |z.re| ≤ a → |z.im| ≤ Y → ‖W q z‖ ≤ D * fourierWeight q
@@ -167,7 +170,8 @@ structure VectorInput (FT : FamilyReflection T c.real) (W : ℤ × ℤ → ℂ �
 theorem fourierWeight_nonneg' (q : ℤ × ℤ) : 0 ≤ fourierWeight q := by
   unfold fourierWeight; positivity
 
-theorem VectorInput.mono {FT : FamilyReflection T c.real} {W : ℤ × ℤ → ℂ → lawE FT} {a Y D D' : ℝ}
+theorem VectorInput.mono [MomentScales d]
+    {FT : FamilyReflection T c.real} {W : ℤ × ℤ → ℂ → lawE FT} {a Y D D' : ℝ}
     {P : ℝ → ℤ × ℤ → ((ℕ → ℝ) → ℂ) → Prop} (h : VectorInput FT W a Y D P) (hD : D ≤ D') :
     VectorInput FT W a Y D' P where
   hol := h.hol
@@ -182,13 +186,15 @@ variable (FT : FamilyReflection T c.real) (hT : IsSuppDense T c.real) (S : Chart
   {B : ℕ} {ε r : ℝ} {k : ℕ} {f : Fin k → (Fin d → ℝ) → ℝ}
 
 /-- **The right outer coefficients** of eq. `(one)`: offset coefficients of `moveR`, in the law. -/
-noncomputable def outR (aV : ℝ) (hε : 0 < ε) (h : RotTest S.C B ε r f) (χ : ℝ × ℝ → ℝ)
+noncomputable def outR [MomentScales d]
+    (aV : ℝ) (hε : 0 < ε) (h : RotTest S.C B ε r f) (χ : ℝ × ℝ → ℝ)
     (s : ℝ) (q : ℤ × ℤ) (z : ℂ) : lawE FT :=
   offsetCoeff χ (fun A z => chartToLawEₗᵢ FT hT
     (moveR (isingS S.F) (isingU S.F) (chartV (isingMoment hd.out) aV hε h) s A z)) q z
 
 /-- **The left outer coefficients** of eq. `(one)`: offset coefficients of `moveL`, in the law. -/
-noncomputable def outL (aV : ℝ) (hε : 0 < ε) (h : RotTest S.C B ε r f) (χ : ℝ × ℝ → ℝ)
+noncomputable def outL [MomentScales d]
+    (aV : ℝ) (hε : 0 < ε) (h : RotTest S.C B ε r f) (χ : ℝ × ℝ → ℝ)
     (s : ℝ) (q : ℤ × ℤ) (z : ℂ) : lawE FT :=
   offsetCoeff χ (fun A z => chartToLawEₗᵢ FT hT
     (moveL (isingS S.F) (isingU S.F) (chartV (isingMoment hd.out) aV hε h) s A z)) q z
@@ -225,7 +231,7 @@ variable [hd : Fact (2 < d)] {c : ChartMirror d} (S : ChartSetup c)
 `D` such that for every test family, step `s` and height `Y` in the window
 (`8 s ≤ rectRate a a₁ δ Y`, `s e^Y ≤ 1`, `4 s ℓ ≤ ε`) both outer families satisfy `VectorInput`.
 Hypotheses: the test conditions `RotTest` and rotation invariance at order `2k`. -/
-theorem exists_vectorInput (hε : 0 < ε) (h : RotTest S.C B ε r f)
+theorem exists_vectorInput [MomentScales d] (hε : 0 < ε) (h : RotTest S.C B ε r f)
     (hrot : RotInvariantSep (isingMoment hd.out) S.C.rot (k + k)) {δ : ℝ} (hδ : 0 < δ)
     (hδε : δ * S.ℓ ≤ ε) {a aV : ℝ} (ha : 0 < a) (har : a < aV) (haV : aV < r)
     {c₁ c₂ : ℕ → ℝ → ℝ}
@@ -334,7 +340,8 @@ right tests `fR i`, a rate `μ ≥ 1` with `π / (2μ) < aV < r` and steps `s_k 
 test family and all heights `Y₀ k ≥ Ym` both outer families satisfy `VectorInput` on
 `|Re z| ≤ π/(2μ)`, `|Im z| ≤ Y₀ k`. The left tests are rotated by `-x` and the right tests by
 `x`. -/
-theorem exists_vectorInputs_heights (S : ChartSetup c) {ι : Type*} [Finite ι] {B : ℕ}
+theorem exists_vectorInputs_heights [MomentScales d]
+    (S : ChartSetup c) {ι : Type*} [Finite ι] {B : ℕ}
     {ε r aV : ℝ} (hε : 0 < ε) {kL kR : ι → ℕ} {fL : ∀ i, Fin (kL i) → (Fin d → ℝ) → ℝ}
     {fR : ∀ i, Fin (kR i) → (Fin d → ℝ) → ℝ} (hL : ∀ i, RotTest S.C B ε r (fL i))
     (hR : ∀ i, RotTest S.C B ε r (fR i))
@@ -397,7 +404,8 @@ tests `fR i` for the finitely many classes `i = cl α` of frames, step `s_k = h_
 inputs `hm`, `hp`, `hrep` and the representatives of `hdata` are proved. Hypotheses left:
 the tests (`RotTest`), rotation invariance at the orders `2 kL`, `2 kR`, heights above the
 threshold `Ym`, and the block identity for the representatives `IsRotRep`. -/
-theorem eq_one_of_chart_tests (S : ChartSetup c) {ι : Type*} [Finite ι] (cl : ℝ → ι) {B : ℕ}
+theorem eq_one_of_chart_tests [MomentScales d]
+    (S : ChartSetup c) {ι : Type*} [Finite ι] (cl : ℝ → ι) {B : ℕ}
     {ε r aV : ℝ} (hε : 0 < ε) {kL kR : ι → ℕ} {fL : ∀ i, Fin (kL i) → (Fin d → ℝ) → ℝ}
     {fR : ∀ i, Fin (kR i) → (Fin d → ℝ) → ℝ} (hL : ∀ i, RotTest S.C B ε r (fL i))
     (hR : ∀ i, RotTest S.C B ε r (fR i))

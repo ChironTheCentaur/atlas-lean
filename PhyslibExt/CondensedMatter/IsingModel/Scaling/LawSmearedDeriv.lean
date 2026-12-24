@@ -84,11 +84,12 @@ open BoxTest
 
 variable {A : ℕ}
 
-theorem aestronglyMeasurable_X (hT : IsSuppDense T ρ) (hA : 1 ≤ A) (g : BoxTest ρ A) :
+theorem aestronglyMeasurable_X [MomentScales d]
+    (hT : IsSuppDense T ρ) (hA : 1 ≤ A) (g : BoxTest ρ A) :
     AEStronglyMeasurable (g.X hT hA) (isingLaw T hd : Measure (ℕ → ℝ)) :=
   aestronglyMeasurable_smeared hT hA g.cont g.half g.supp
 
-theorem memLp_X (hT : IsSuppDense T ρ) (hA : 1 ≤ A) (g : BoxTest ρ A) (p : ℕ) :
+theorem memLp_X [MomentScales d] (hT : IsSuppDense T ρ) (hA : 1 ≤ A) (g : BoxTest ρ A) (p : ℕ) :
     MemLp (g.X hT hA) p (isingLaw T hd : Measure (ℕ → ℝ)) :=
   memLp_smeared hT hA g.cont g.half g.supp p
 
@@ -108,7 +109,8 @@ theorem exists_eps_double_le {K S : ℝ} (hK : 0 ≤ K) (hS : 0 ≤ S) {η : ℝ
 
 /-- **The sup-norm bound for combinations of smeared fields**:
 `‖∑ c_i X(g_i)‖_p ≤ K A p · δ` once `|∑ c_i g_i| ≤ δ` on the cube `[-A, A]^d`. -/
-theorem eLpNorm_sum_X_le (hT : IsSuppDense T ρ) (hA : 1 ≤ A) {m : ℕ} (c : Fin m → ℝ)
+theorem eLpNorm_sum_X_le [MomentScales d]
+    (hT : IsSuppDense T ρ) (hA : 1 ≤ A) {m : ℕ} (c : Fin m → ℝ)
     (g : Fin m → BoxTest ρ A) {δ : ℝ} (hδ : 0 ≤ δ)
     (hsmall : ∀ z ∈ Law.cube d A, |∑ i, c i * (g i).f z| ≤ δ) {p : ℕ} (hp : 1 ≤ p) :
     eLpNorm (fun x => ∑ i, c i * (g i).X hT hA x) p (isingLaw T hd : Measure (ℕ → ℝ)) ≤
@@ -182,7 +184,8 @@ theorem eLpNorm_sum_X_le (hT : IsSuppDense T ρ) (hA : 1 ≤ A) {m : ℕ} (c : F
 
 /-- Two smeared fields whose tests agree on the cube agree almost everywhere; more generally
 `∑ c_i X(g_i) = 0` a.e. once `∑ c_i g_i = 0` on the cube. -/
-theorem sum_X_ae_eq_zero (hT : IsSuppDense T ρ) (hA : 1 ≤ A) {m : ℕ} (c : Fin m → ℝ)
+theorem sum_X_ae_eq_zero [MomentScales d]
+    (hT : IsSuppDense T ρ) (hA : 1 ≤ A) {m : ℕ} (c : Fin m → ℝ)
     (g : Fin m → BoxTest ρ A) (h0 : ∀ z ∈ Law.cube d A, ∑ i, c i * (g i).f z = 0) :
     (fun x => ∑ i, c i * (g i).X hT hA x) =ᵐ[(isingLaw T hd : Measure (ℕ → ℝ))] 0 := by
   have h := eLpNorm_sum_X_le (hd := hd) hT hA c g le_rfl (fun z hz => by rw [h0 z hz, abs_zero])
@@ -191,7 +194,8 @@ theorem sum_X_ae_eq_zero (hT : IsSuppDense T ρ) (hA : 1 ≤ A) {m : ℕ} (c : F
   exact (eLpNorm_eq_zero_iff one_ne_zero).1 (by simpa using h)
 
 /-- **Linearity of the smeared field**: `X(g + c g') = X(g) + c X(g')` almost everywhere. -/
-theorem X_add_smul_ae (hT : IsSuppDense T ρ) (hA : 1 ≤ A) (g g' : BoxTest ρ A) (c : ℝ) :
+theorem X_add_smul_ae [MomentScales d]
+    (hT : IsSuppDense T ρ) (hA : 1 ≤ A) (g g' : BoxTest ρ A) (c : ℝ) :
     (g.add (g'.smul c)).X hT hA =ᵐ[(isingLaw T hd : Measure (ℕ → ℝ))]
       fun x => g.X hT hA x + c * g'.X hT hA x := by
   have h := sum_X_ae_eq_zero (hd := hd) hT hA ![1, -1, -c] ![g.add (g'.smul c), g, g']
@@ -204,17 +208,19 @@ theorem X_add_smul_ae (hT : IsSuppDense T ρ) (hA : 1 ≤ A) (g g' : BoxTest ρ 
 /-! ## Derivatives in the tests -/
 
 /-- The smeared field of an admissible test as an element of `Lᵖ`. -/
-noncomputable def BoxTest.toLp (hT : IsSuppDense T ρ) (hA : 1 ≤ A) (p : ℕ) (g : BoxTest ρ A) :
+noncomputable def BoxTest.toLp [MomentScales d]
+    (hT : IsSuppDense T ρ) (hA : 1 ≤ A) (p : ℕ) (g : BoxTest ρ A) :
     Lp ℝ p (isingLaw T hd : Measure (ℕ → ℝ)) :=
   (memLp_X hT hA g p).toLp _
 
-theorem BoxTest.coeFn_toLp (hT : IsSuppDense T ρ) (hA : 1 ≤ A) (p : ℕ) (g : BoxTest ρ A) :
+theorem BoxTest.coeFn_toLp [MomentScales d]
+    (hT : IsSuppDense T ρ) (hA : 1 ≤ A) (p : ℕ) (g : BoxTest ρ A) :
     (g.toLp (hd := hd) hT hA p : (ℕ → ℝ) → ℝ) =ᵐ[(isingLaw T hd : Measure (ℕ → ℝ))]
       g.X hT hA :=
   MemLp.coeFn_toLp _
 
 /-- **Lipschitz bound in `Lᵖ`**: `‖X(g) - X(g')‖_p ≤ K A p · sup_{[-A,A]^d} |g - g'|`. -/
-theorem BoxTest.norm_toLp_sub_le (hT : IsSuppDense T ρ) (hA : 1 ≤ A) {p : ℕ}
+theorem BoxTest.norm_toLp_sub_le [MomentScales d] (hT : IsSuppDense T ρ) (hA : 1 ≤ A) {p : ℕ}
     [Fact (1 ≤ (p : ℝ≥0∞))] (g g' : BoxTest ρ A) {δ : ℝ} (hδ : 0 ≤ δ)
     (hgg : ∀ z ∈ Law.cube d A, |g.f z - g'.f z| ≤ δ) :
     ‖g.toLp (hd := hd) hT hA p - g'.toLp hT hA p‖ ≤ momK d A p * δ := by
@@ -235,7 +241,7 @@ theorem BoxTest.norm_toLp_sub_le (hT : IsSuppDense T ρ) (hA : 1 ≤ A) {p : ℕ
 /-- **Differentiating the test**: if `G s` is differentiable at `t` in the sup norm on the cube,
 with derivative `G' t`, then `s ↦ X(G s)` is differentiable at `t` in `Lᵖ`, with derivative
 `X(G' t)`. -/
-theorem BoxTest.hasDerivAt_toLp (hT : IsSuppDense T ρ) (hA : 1 ≤ A) {p : ℕ}
+theorem BoxTest.hasDerivAt_toLp [MomentScales d] (hT : IsSuppDense T ρ) (hA : 1 ≤ A) {p : ℕ}
     [Fact (1 ≤ (p : ℝ≥0∞))] {G : ℝ → BoxTest ρ A} {G' : BoxTest ρ A} {t : ℝ}
     (hG : ∀ ε > 0, ∀ᶠ s in 𝓝 t, ∀ z ∈ Law.cube d A,
       |(G s).f z - (G t).f z - (s - t) * G'.f z| ≤ ε * |s - t|) :

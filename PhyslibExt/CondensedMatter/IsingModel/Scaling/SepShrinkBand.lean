@@ -44,7 +44,7 @@ variable {d : ℕ}
 noncomputable def shift1 (F : ℝ → ℝ) (θ : ℝ) : ℝ :=
   F (θ + 3 * 1) - shiftCoeff 1 * F (θ + 2 * 1) + shiftCoeff 1 * F (θ + 1) - F θ
 
-theorem continuous_evenQr_exp {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
+theorem continuous_evenQr_exp [MomentScales d] {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
     (hS : ∀ n, IsSepDensity hd n (S n)) {i j : Fin d} (hij : i ≠ j) (m : ℕ)
     (c : TwoConfig d m i j) (θ : ℝ) :
     Continuous fun u => evenQr hij S m c (Real.exp u) θ :=
@@ -53,7 +53,7 @@ theorem continuous_evenQr_exp {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d �
 /-- **The shift identity of `r ↦ Q_r(θ)`**: if `evenQ` has band form for every two-centre
 configuration and `Q_r` is bounded in `r`, then `Q_r` satisfies the step-`1` shift identity at
 every `r > 0`. -/
-theorem evenQr_shift_eq_zero {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
+theorem evenQr_shift_eq_zero [MomentScales d] {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
     (hS : ∀ n, IsSepDensity hd n (S n)) {i j : Fin d} (hij : i ≠ j) (hB : EvenQBounded hij S)
     (m : ℕ) (hband : ∀ c : TwoConfig d m i j, ∃ c0 c4 cm4 : ℂ, ∀ x : ℝ,
       evenQ hij S m c x = c0 + c4 * exp (4 * I * x) + cm4 * exp (-4 * I * x))
@@ -154,7 +154,7 @@ theorem evenShift_slotRot {i j : Fin d} (hij : i ≠ j) {n : ℕ} (S' : (Fin n �
   rw [show θ + 3 * 1 + φ = θ + φ + 3 * 1 by ring, show θ + 2 * 1 + φ = θ + φ + 2 * 1 by ring,
     show θ + 1 + φ = θ + φ + 1 by ring]
 
-theorem evenShift_translate {hd : 2 < d} {n : ℕ} {S' : (Fin n → Fin d → ℝ) → ℝ}
+theorem evenShift_translate [MomentScales d] {hd : 2 < d} {n : ℕ} {S' : (Fin n → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd n S') {i j : Fin d} (hij : i ≠ j) (θ : ℝ) (p : Fin d → ℝ)
     {y : Fin n → Fin d → ℝ} (hy : y ∈ sepSet d n) :
     evenShift hij S' θ (fun l => y l + p) = evenShift hij S' θ y := by
@@ -166,7 +166,8 @@ theorem evenShift_translate {hd : 2 < d} {n : ℕ} {S' : (Fin n → Fin d → �
   simp only [evenShift, h]
 
 /-- The integrand of `Q_r` at angle `θ` is integrable. -/
-theorem integrable_twoIntegrand {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
+theorem integrable_twoIntegrand [MomentScales d]
+    {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
     (hS : ∀ n, IsSepDensity hd n (S n)) {i j : Fin d} (hij : i ≠ j) {m : ℕ}
     (c : TwoConfig d m i j) {r : ℝ} (hr : 0 < r) (θ : ℝ) :
     Integrable fun x => S _ (slotRot hij θ (twoΨ hij m r x)) * twoProd hij c x := by
@@ -182,7 +183,7 @@ theorem integrable_twoIntegrand {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d
   simp [twoProd_eq_zero hij c hx]
 
 /-- The shift combination of `Q_r` as one integral against the test product. -/
-theorem integral_evenShift {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
+theorem integral_evenShift [MomentScales d] {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
     (hS : ∀ n, IsSepDensity hd n (S n)) {i j : Fin d} (hij : i ≠ j) {m : ℕ}
     (c : TwoConfig d m i j) {r : ℝ} (hr : 0 < r) (θ : ℝ) :
     ∫ x, evenShift hij (S _) θ (twoΨ hij m r x) * twoProd hij c x =
@@ -282,7 +283,8 @@ theorem twoΨ_evenPre {i j : Fin d} (hij : i ≠ j) {m : ℕ} {y : Fin (m + (2 +
 
 /-- **Shrinking to points (even order)**: band-form `evenQ` and `EvenQBounded` give the shift
 identity of the separated density at every point of the base set. -/
-theorem evenShift_eq_zero_of_base {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
+theorem evenShift_eq_zero_of_base [MomentScales d]
+    {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
     (hS : ∀ n, IsSepDensity hd n (S n)) {i j : Fin d} (hij : i ≠ j) (hB : EvenQBounded hij S)
     (m : ℕ) (hband : ∀ c : TwoConfig d m i j, ∃ c0 c4 cm4 : ℂ, ∀ x : ℝ,
       evenQ hij S m c x = c0 + c4 * exp (4 * I * x) + cm4 * exp (-4 * I * x))
@@ -528,7 +530,7 @@ theorem evenZ_mem_base {i j : Fin d} (hij : i ≠ j) {m : ℕ} {y : Fin (m + (2 
   · rw [hc1]; exact coordFrame_perp_j hij _
 
 /-- **The shift identity on the even open set.** -/
-theorem evenShift_on_evenU {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
+theorem evenShift_on_evenU [MomentScales d] {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
     (hS : ∀ n, IsSepDensity hd n (S n)) {i j : Fin d} (hij : i ≠ j) (hB : EvenQBounded hij S)
     (m : ℕ) (hband : ∀ c : TwoConfig d m i j, ∃ c0 c4 cm4 : ℂ, ∀ x : ℝ,
       evenQ hij S m c x = c0 + c4 * exp (4 * I * x) + cm4 * exp (-4 * I * x))
@@ -618,7 +620,7 @@ theorem evenU_nonempty (hd : 2 < d) {i j : Fin d} (hij : i ≠ j) (m : ℕ) :
 /-- **`extBand` of the pinned inputs** (#1202 @ 810a8df4f9), exactly as stated there, from the
 real analyticity of the separated densities on `sepSet` (`han`) and the uniform bound
 `EvenQBounded` (named hypothesis). -/
-theorem extBand_pinned (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
+theorem extBand_pinned [MomentScales d] (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
     (hS : ∀ n, IsSepDensity hd n (S n)) (han : ∀ n, AnalyticOnNhd ℝ (S n) (sepSet d n))
     {i j : Fin d} (hij : i ≠ j) (hB : EvenQBounded hij S) :
     ∀ m : ℕ, (∀ c : TwoConfig d m i j, ∃ c0 c4 cm4 : ℂ, ∀ x : ℝ,

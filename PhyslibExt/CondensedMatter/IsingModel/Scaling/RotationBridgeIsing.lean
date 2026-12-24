@@ -26,12 +26,13 @@ open StatMech.Ising.Scaling.Transfer
 variable {d : ℕ}
 
 /-- **The bridge for the Ising limit.** -/
-theorem momentRotInv_of_momentRotInvSep (hd : 2 < d) {k : ℕ}
+theorem momentRotInv_of_momentRotInvSep [MomentScales d] (hd : 2 < d) {k : ℕ}
     (hS : MomentRotInvSep (isingMoment hd) k) : MomentRotInv hd k :=
   fun O hO => momentRotInv_of_sep (tendsto_isingSubseq hd) (isMomentLimit_isingMoment hd) hS O hO
 
 /-- All orders at once. -/
-theorem momentRotInv_all (hd : 2 < d) (hS : ∀ k, MomentRotInvSep (isingMoment hd) k) :
+theorem momentRotInv_all [MomentScales d]
+    (hd : 2 < d) (hS : ∀ k, MomentRotInvSep (isingMoment hd) k) :
     ∀ k, MomentRotInv hd k :=
   fun k => momentRotInv_of_momentRotInvSep hd (hS k)
 

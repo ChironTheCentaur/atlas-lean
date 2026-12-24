@@ -32,6 +32,9 @@ hypothesis beyond the band form that the field itself assumes.
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 namespace StatMech.Ising.Scaling.AngularInduction
 
 open MeasureTheory Set Filter Metric Topology
@@ -45,7 +48,8 @@ variable {d : ℕ}
 /-! ## Permutation symmetry of the density -/
 
 /-- The limit moments are symmetric under permutations of the slots. -/
-theorem isingMoment_perm (hd : 2 < d) {k : ℕ} (A : Fin k → ℕ) (f : Fin k → (Fin d → ℝ) → ℝ)
+theorem isingMoment_perm [MomentScales d]
+    (hd : 2 < d) {k : ℕ} (A : Fin k → ℕ) (f : Fin k → (Fin d → ℝ) → ℝ)
     (σ : Equiv.Perm (Fin k)) : isingMoment hd k (A ∘ σ) (f ∘ σ) = isingMoment hd k A f := by
   simp only [isingMoment, fieldMoment_perm]
 
@@ -54,7 +58,8 @@ theorem perm_mem_sepSet {k : ℕ} (σ : Equiv.Perm (Fin k)) {x : Fin k → Fin d
   fun _ _ hab e => hx (σ.injective.ne hab) e
 
 /-- **Permutation symmetry of a separated density**: `S (x ∘ σ) = S x` on `sepSet`. -/
-theorem _root_.StatMech.Ising.Scaling.Law.SepBlock.IsSepDensity.perm {hd : 2 < d} {k : ℕ}
+theorem _root_.StatMech.Ising.Scaling.Law.SepBlock.IsSepDensity.perm [MomentScales d]
+    {hd : 2 < d} {k : ℕ}
     {S : (Fin k → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd k S) (σ : Equiv.Perm (Fin k)) {x : Fin k → Fin d → ℝ}
     (hx : x ∈ sepSet d k) : S (x ∘ σ) = S x := by
@@ -110,7 +115,8 @@ variable {i j : Fin d} {p : ℕ}
 
 /-- At a configuration with distinct `i`-coordinates the density is rotation invariant: sort the
 points by `x_i`, translate the middle gap to `x_i = 0`, and apply rung R4. -/
-theorem rot_eq_of_generic (hd : 2 < d) (hij : i ≠ j) {S : (Fin (p + p) → Fin d → ℝ) → ℝ}
+theorem rot_eq_of_generic [MomentScales d]
+    (hd : 2 < d) (hij : i ≠ j) {S : (Fin (p + p) → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd (p + p) S) (hsm : ContDiffOn ℝ ∞ S (sepSet d (p + p)))
     (hb : BandSep (isingMoment hd) (coordRot hij) (p + p)) (hp : 0 < p)
     {x : Fin (p + p) → Fin d → ℝ} (hx : x ∈ sepSet d (p + p))
@@ -184,7 +190,8 @@ theorem rot_eq_of_generic (hd : 2 < d) (hij : i ≠ j) {S : (Fin (p + p) → Fin
 
 /-- **Rung R5**: the density is invariant under the rotations of the plane `(i, j)` at every
 separated configuration (order `p + p`, `p ≥ 1`, `S` smooth on `sepSet`, band form). -/
-theorem rot_eq_density (hd : 2 < d) (hij : i ≠ j) {S : (Fin (p + p) → Fin d → ℝ) → ℝ}
+theorem rot_eq_density [MomentScales d]
+    (hd : 2 < d) (hij : i ≠ j) {S : (Fin (p + p) → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd (p + p) S) (hsm : ContDiffOn ℝ ∞ S (sepSet d (p + p)))
     (hb : BandSep (isingMoment hd) (coordRot hij) (p + p)) (hp : 0 < p)
     {x : Fin (p + p) → Fin d → ℝ} (hx : x ∈ sepSet d (p + p)) (θ : ℝ) :
@@ -277,7 +284,8 @@ variable {i j : Fin d} {p : ℕ}
 
 /-- **Two-mirror data at order `p + p`** (rungs R5 + R6, any `d > 2`): for a separated density
 smooth on the separated configurations, the band form at order `p + p` gives `MirrorData`. -/
-theorem mirrorData_of_band (hd : 2 < d) (hij : i ≠ j) {S : (Fin (p + p) → Fin d → ℝ) → ℝ}
+theorem mirrorData_of_band [MomentScales d]
+    (hd : 2 < d) (hij : i ≠ j) {S : (Fin (p + p) → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd (p + p) S) (hsm : ContDiffOn ℝ ∞ S (sepSet d (p + p)))
     (hb : BandSep (isingMoment hd) (coordRot hij) (p + p)) (hp : 0 < p) :
     MirrorData (isingMoment hd) (coordRot hij) (p + p) := by
@@ -321,7 +329,7 @@ end data
 /-! ## The 3D Ising limit -/
 
 /-- **The `mirror` field of `AngularFinal.PinnedOpen`** for the 3D Ising density. -/
-theorem mirror_ising {i j : Fin 3} (hij : i ≠ j) :
+theorem mirror_ising [MomentScales 3] {i j : Fin 3} (hij : i ≠ j) :
     ∀ m : ℕ, BandSep (isingMoment two_lt_three) (coordRot hij) (2 * m + 2) →
       MirrorData (isingMoment two_lt_three) (coordRot hij) (2 * m + 2) := by
   intro m hb

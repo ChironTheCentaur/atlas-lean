@@ -332,7 +332,8 @@ theorem oddΦ_of_base {i j : Fin d} (hij : i ≠ j) {m : ℕ} {x : Fin (m + (1 +
 
 /-- **Shrinking to points (odd order)**: if `oddQ` is constant for every configuration, the
 separated density is rotation invariant at every point of the base set. -/
-theorem rot_invariant_of_oddQ_const {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
+theorem rot_invariant_of_oddQ_const [MomentScales d]
+    {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
     (hS : ∀ n, IsSepDensity hd n (S n)) {i j : Fin d} (hij : i ≠ j) (m : ℕ)
     (hQ : ∀ c : OddConfig d m i j, ∀ x : ℝ, oddQ hij S m c x = oddQ hij S m c 0) (θ : ℝ)
     {X₀ : Fin (m + (1 + m)) → Fin d → ℝ} (hX₀ : X₀ ∈ oddBase hij m) :
@@ -500,7 +501,7 @@ theorem oddU_nonempty {i j : Fin d} (hij : i ≠ j) (m : ℕ) : (oddU hij m).Non
     have := tanδ_pos; nlinarith
 
 /-- **Invariance on the odd open set**: from constant `oddQ`, `S ∘ R_θ = S` on `oddU`. -/
-theorem rot_invariant_on_oddU {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
+theorem rot_invariant_on_oddU [MomentScales d] {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
     (hS : ∀ n, IsSepDensity hd n (S n)) {i j : Fin d} (hij : i ≠ j) (m : ℕ)
     (hQ : ∀ c : OddConfig d m i j, ∀ x : ℝ, oddQ hij S m c x = oddQ hij S m c 0) (θ : ℝ)
     {x : Fin (m + (1 + m)) → Fin d → ℝ} (hx : x ∈ oddU hij m) :
@@ -524,7 +525,7 @@ theorem rot_invariant_on_oddU {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d �
 
 /-- **`extConst` of the pinned inputs** (#1202 @ 0caff0f46e), exactly as stated there, from the
 real analyticity of the separated densities on `sepSet` (named hypothesis `han`). -/
-theorem extConst_pinned (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
+theorem extConst_pinned [MomentScales d] (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
     (hS : ∀ n, IsSepDensity hd n (S n)) (han : ∀ n, AnalyticOnNhd ℝ (S n) (sepSet d n))
     {i j : Fin d} (hij : i ≠ j) :
     ∀ m : ℕ, (∀ c : OddConfig d m i j, ∀ x : ℝ, oddQ hij S m c x = oddQ hij S m c 0) →

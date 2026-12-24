@@ -30,22 +30,25 @@ noncomputable abbrev F0 : ShiftFrame (coordReal (0 : Fin 3)) :=
 noncomputable abbrev F1 : ShiftFrame (diagReal (by decide : (0 : Fin 3) ≠ 1)) :=
   diagFrame (by decide : (0 : Fin 3) ≠ 1)
 
+-- which scales is a parameter; a global instance would fix one choice
+set_option linter.concreteInstances false in
 /-- The finite combinations of monomials of the coordinate frame. -/
-abbrev E0 := KernelSpace (cKernel (isingMoment (d := 3) Fact.out) (coordReal (0 : Fin 3)))
+abbrev E0 [MomentScales 3] :=
+  KernelSpace (cKernel (isingMoment (d := 3) Fact.out) (coordReal (0 : Fin 3)))
 
 /-- The time shift of the coordinate frame is symmetric for the reflection form. -/
-example (t : ℝ≥0) : IsSymm (timeShift F0 (isingMoment (d := 3) Fact.out) t) :=
+example [MomentScales 3] (t : ℝ≥0) : IsSymm (timeShift F0 (isingMoment (d := 3) Fact.out) t) :=
   isSymm_timeShift F0 _ (by norm_num) (tendsto_isingSubseq _) (isMomentLimit_isingMoment _) t
 
 /-- The tangential shift of the diagonal frame is isometric. -/
-example (y : ℝ) (x : KernelSpace (cKernel (isingMoment (d := 3) Fact.out)
+example [MomentScales 3] (y : ℝ) (x : KernelSpace (cKernel (isingMoment (d := 3) Fact.out)
     (diagReal (by decide : (0 : Fin 3) ≠ 1)))) :
     ‖tanShift F1 (isingMoment (d := 3) Fact.out) y x‖ = ‖x‖ :=
   norm_tanShift F1 _ (by norm_num) (tendsto_isingSubseq _) (isMomentLimit_isingMoment _) y x
 
 /-- From the two analytic inputs, the transfer operator of the coordinate frame is a positive
 contraction commuting with the tangential contractions. -/
-example
+example [MomentScales 3]
     (hbdd : ∀ x : E0, ∃ C, ∀ t, ‖timeShift F0 (isingMoment (d := 3) Fact.out) t x‖ ≤ C)
     (hcont : ∀ x : E0, Tendsto (fun t => (timeShift F0 (isingMoment (d := 3) Fact.out) t x : E0))
       (𝓝 0) (𝓝 x)) (y : ℝ) :

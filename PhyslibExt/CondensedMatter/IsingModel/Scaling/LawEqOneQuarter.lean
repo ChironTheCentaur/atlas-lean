@@ -87,7 +87,7 @@ variable {B₀ : Type*} [Countable B₀] {c : ChartMirror d} [hd' : Fact (2 < d)
 /-- **Eq. `(one)` for Qiu's blocks from the single chart at `0`** (one chart mirror): `Q` has
 period `π/2` and `π/4 < a₀ ≤ π/(2μ)`. Inputs: strip vectors `Wm k`, `Wp k` with `hm`, `hp`, the
 `L⁴` representatives `hrep`, and `hdata` at `α = 0`. -/
-theorem eq_one_qiuAt_quarter
+theorem eq_one_qiuAt_quarter [MomentScales d]
     {Q : ℝ → ℂ} (hQper : ∀ x, Q (x + π / 2) = Q x) {μc a₀ K₀ : ℝ} (hμ : 0 < μc)
     (ha₀ : π / 4 < a₀) (ha₀μ : a₀ ≤ π / (2 * μc))
     (hK : 1 ≤ K₀ * Real.cos (μc * a₀) * (1 - Real.exp (-(2 * μc))))

@@ -96,7 +96,7 @@ theorem posIdx_supp : ∀ j ∈ posIdx T ρ, ∀ z, T.f j z ≠ 0 → 0 ≤ ρ.L
 variable {hd : 2 < d} {P : Set ℕ}
 
 /-- `star (cyl g) = cyl (star g)`. -/
-theorem star_cylL2 (g : (↥P → ℝ) →ᵇ ℂ) :
+theorem star_cylL2 [MomentScales d] (g : (↥P → ℝ) →ᵇ ℂ) :
     star (cylL2 (T := T) P hd g) = cylL2 (T := T) P hd (star g) := by
   refine Lp.ext ?_
   filter_upwards [Lp.coeFn_star (cylL2 (T := T) P hd g), coeFn_cylL2 (T := T) P hd g,
@@ -105,7 +105,8 @@ theorem star_cylL2 (g : (↥P → ℝ) →ᵇ ℂ) :
   rfl
 
 /-- **The half-space variables are closed under complex conjugation.** -/
-theorem star_mem_halfV : ∀ a ∈ halfV (T := T) P hd, star a ∈ halfV (T := T) P hd := by
+theorem star_mem_halfV [MomentScales d]
+    : ∀ a ∈ halfV (T := T) P hd, star a ∈ halfV (T := T) P hd := by
   have hcl : IsClosed ((fun a : Lp ℂ 2 (isingLaw T hd : Measure (ℕ → ℝ)) => star a) ⁻¹'
       (halfV (T := T) P hd : Set _)) :=
     (Submodule.isClosed_topologicalClosure _).preimage continuous_star_Lp
@@ -138,7 +139,7 @@ noncomputable def clipCyl {k : ℕ} (j : Fin k → ℕ) (hj : ∀ i, j i ∈ P) 
 
 /-- The truncation error of the clipped monomial is dominated by `(2/R) Σ_i |x_{j i}|^{k+1}`, an
 `L²` function of the law. -/
-theorem memLp_clipErrBound {k : ℕ} (j : Fin k → ℕ) :
+theorem memLp_clipErrBound [MomentScales d] {k : ℕ} (j : Fin k → ℕ) :
     MemLp (fun x : ℕ → ℝ => ∑ i, |x (j i)| ^ (k + 1)) 2 (isingLaw T hd : Measure (ℕ → ℝ)) := by
   refine memLp_finsetSum _ (f := fun i (x : ℕ → ℝ) => |x (j i)| ^ (k + 1)) fun i _ => ?_
   have hc : Continuous fun x : ℕ → ℝ => |x (j i)| ^ (k + 1) :=
@@ -150,7 +151,7 @@ theorem memLp_clipErrBound {k : ℕ} (j : Fin k → ℕ) :
   rw [Real.rpow_natCast, ← pow_mul, mul_comm]
 
 /-- **Every family monomial with indices in `P` is a half-space variable.** -/
-theorem monoFun_mem_halfV {k : ℕ} (j : Fin k → ℕ) (hj : ∀ i, j i ∈ P) :
+theorem monoFun_mem_halfV [MomentScales d] {k : ℕ} (j : Fin k → ℕ) (hj : ∀ i, j i ∈ P) :
     (memLp_monoFun (T := T) hd j).toLp _ ∈ halfV (T := T) P hd := by
   set μ : Measure (ℕ → ℝ) := (isingLaw T hd : Measure (ℕ → ℝ))
   set m := (memLp_monoFun (T := T) hd j).toLp _
@@ -196,23 +197,24 @@ section Space
 
 variable [hd' : Fact (2 < d)] {c : ChartMirror d} (F : FamilyReflection T c.real)
 
-instance factPosHalfV : Fact ((∀ x, reflL2 (lawRefl F.θ) (measurePreserving_lawRefl hd'.out F)
+instance factPosHalfV [MomentScales d]
+    : Fact ((∀ x, reflL2 (lawRefl F.θ) (measurePreserving_lawRefl hd'.out F)
       (reflL2 (lawRefl F.θ) (measurePreserving_lawRefl hd'.out F) x) = x) ∧
     IsRP (reflL2 (lawRefl F.θ) (measurePreserving_lawRefl hd'.out F))
       (halfV (T := T) (posIdx T c.real) hd'.out)) :=
   fact_halfV F posIdx_supp
 
 /-- **The reflection space of the half-space variables of the limit law.** -/
-abbrev lawE : Type :=
+abbrev lawE [MomentScales d] : Type :=
   Completion (OSVec (reflL2 (lawRefl F.θ) (measurePreserving_lawRefl hd'.out F))
     (halfV (T := T) (posIdx T c.real) hd'.out))
 
 /-- The pairing `𝓑` on `lawE F`. -/
-noncomputable def lawPair : lawE F →L[ℂ] lawE F →L[ℂ] ℂ :=
+noncomputable def lawPair [MomentScales d] : lawE F →L[ℂ] lawE F →L[ℂ] ℂ :=
   lawB (lawRefl F.θ) (measurePreserving_lawRefl hd'.out F) star_mem_halfV
 
 /-- **The span of the family monomials lies in the half-space variables.** -/
-theorem lawSpan_le_halfV :
+theorem lawSpan_le_halfV [MomentScales d] :
     lawSpan (T := T) (c := c) ≤ halfV (T := T) (posIdx T c.real) hd'.out := by
   change LinearMap.range (Finsupp.linearCombination ℂ (lawVec (T := T) (c := c))) ≤ _
   rw [Finsupp.range_linearCombination, Submodule.span_le]
@@ -220,7 +222,7 @@ theorem lawSpan_le_halfV :
   exact monoFun_mem_halfV a.j fun i z hz => a.supp i z hz
 
 /-- The inclusion of local vectors `lawSpan → halfV` (same reflection), linear. -/
-noncomputable def inclLoc :
+noncomputable def inclLoc [MomentScales d] :
     OSVec (lawReflL2 hd'.out F) (lawSpan (T := T) (c := c)) →ₗ[ℂ]
       OSVec (reflL2 (lawRefl F.θ) (measurePreserving_lawRefl hd'.out F))
         (halfV (T := T) (posIdx T c.real) hd'.out) where
@@ -228,23 +230,25 @@ noncomputable def inclLoc :
   map_add' _ _ := ext' rfl
   map_smul' _ _ := ext' rfl
 
-theorem inner_inclLoc (a b : OSVec (lawReflL2 hd'.out F) (lawSpan (T := T) (c := c))) :
+theorem inner_inclLoc [MomentScales d]
+    (a b : OSVec (lawReflL2 hd'.out F) (lawSpan (T := T) (c := c))) :
     ⟪inclLoc F a, inclLoc F b⟫ = ⟪a, b⟫ := by
   rw [inner_def, inner_def]
   rfl
 
 /-- **The inclusion of reflection spaces** `lawSpan → halfV`, a linear isometry. -/
-noncomputable def inclₗᵢ :
+noncomputable def inclₗᵢ [MomentScales d] :
     Completion (OSVec (lawReflL2 hd'.out F) (lawSpan (T := T) (c := c))) →ₗᵢ[ℂ] lawE F :=
   completionₗᵢ (inclLoc F) (inner_inclLoc F)
 
 /-- **The moment OS space of #1114/#1127 embeds isometrically into the law's half-space
 reflection space** (D1's isomorphism, then the inclusion). -/
-noncomputable def toLawEₗᵢ (hT : T.IsBoxDense c.real) : isingOS d c →ₗᵢ[ℂ] lawE F :=
+noncomputable def toLawEₗᵢ [MomentScales d]
+    (hT : T.IsBoxDense c.real) : isingOS d c →ₗᵢ[ℂ] lawE F :=
   (inclₗᵢ F).comp (isingOSLawₗᵢₑ F hT).toLinearIsometry
 
 /-- On family monomials: `[a] ↦ [∏ X(f (j i))]`. -/
-theorem toLawEₗᵢ_isingVec (hT : T.IsBoxDense c.real) (a : FamMono T c.real) :
+theorem toLawEₗᵢ_isingVec [MomentScales d] (hT : T.IsBoxDense c.real) (a : FamMono T c.real) :
     toLawEₗᵢ F hT (isingVec c a.toPos) =
       ((mk (monoL2 hd'.out a) (lawSpan_le_halfV ⟨KernelSpace.kvec a, gramMap_kvec _ a⟩) :
         OSVec (reflL2 (lawRefl F.θ) (measurePreserving_lawRefl hd'.out F))
@@ -262,12 +266,12 @@ section Blocks
 variable [hd' : Fact (2 < d)] {c : ChartMirror d} (F : FamilyReflection T c.real)
 
 /-- The `L^∞` class of a bounded continuous cylinder function of the half-space coordinates. -/
-noncomputable def cylLinf (φ : (↥(posIdx T c.real) → ℝ) →ᵇ ℂ) :
+noncomputable def cylLinf [MomentScales d] (φ : (↥(posIdx T c.real) → ℝ) →ᵇ ℂ) :
     Lp ℂ ∞ (isingLaw T hd'.out : Measure (ℕ → ℝ)) :=
   BoundedContinuousFunction.toLp ∞ (isingLaw T hd'.out : Measure (ℕ → ℝ)) ℂ
     (cylBCF (posIdx T c.real) φ)
 
-theorem coeFn_cylLinf (φ : (↥(posIdx T c.real) → ℝ) →ᵇ ℂ) :
+theorem coeFn_cylLinf [MomentScales d] (φ : (↥(posIdx T c.real) → ℝ) →ᵇ ℂ) :
     (cylLinf (T := T) (c := c) φ : (ℕ → ℝ) → ℂ) =ᵐ[(isingLaw T hd'.out : Measure (ℕ → ℝ))]
       fun x => φ (restr (posIdx T c.real) x) :=
   (BoundedContinuousFunction.coeFn_toLp _ _ _ _).trans (Eventually.of_forall fun _ => rfl)
@@ -276,7 +280,7 @@ theorem coeFn_cylLinf (φ : (↥(posIdx T c.real) → ℝ) →ᵇ ℂ) :
 function `φ n` of the half-space coordinates, its reflected conjugate `φ' n`, and index shifts
 `σ n`, `π n` mapping the half-space indices into themselves, measure-preserving, with
 `π (θ (σ j)) = θ j` (Qiu, `lem:slab`: the slab sits between the mirror and its shift). -/
-structure CylBlocks where
+structure CylBlocks [MomentScales d] where
   φ : ℤ × ℤ → (↥(posIdx T c.real) → ℝ) →ᵇ ℂ
   φ' : ℤ × ℤ → (↥(posIdx T c.real) → ℝ) →ᵇ ℂ
   σ : ℤ × ℤ → ℕ → ℕ
@@ -293,7 +297,7 @@ structure CylBlocks where
 
 /-- **The slab data of cylinder blocks** (`LawPairing.SlabData` on the law): `b n = [φ n]`,
 `τ n = x ↦ x ∘ σ n`, `b' n = [φ' n]`, `τ' n = x ↦ x ∘ π n`. -/
-noncomputable def slabDataLaw (G : CylBlocks F) :
+noncomputable def slabDataLaw [MomentScales d] (G : CylBlocks F) :
     SlabData (lawRefl F.θ) (measurePreserving_lawRefl hd'.out F)
       (halfV (T := T) (posIdx T c.real) hd'.out) where
   b n := cylLinf (G.φ n)
@@ -324,7 +328,7 @@ noncomputable def truncBCF {L : ℝ} (hL : 0 < L) (g : (↥(posIdx T c.real) →
     ((continuous_truncC hL).comp hg) L fun _ => norm_truncC_le_level hL _
 
 /-- The continuous (unbounded) middle blocks with their reflected conjugates and index shifts. -/
-structure ContBlocks where
+structure ContBlocks [MomentScales d] where
   blk : ℤ × ℤ → (↥(posIdx T c.real) → ℝ) → ℂ
   blk' : ℤ × ℤ → (↥(posIdx T c.real) → ℝ) → ℂ
   hblk : ∀ n, Continuous (blk n)
@@ -343,7 +347,8 @@ structure ContBlocks where
 
 /-- **The truncated blocks at level `L`** (`b_L = truncC L ∘ B`, Qiu's `B 1{|h²B| ≤ L}` made
 continuous). -/
-noncomputable def truncBlocks (B : ContBlocks F) {L : ℝ} (hL : 0 < L) : CylBlocks F where
+noncomputable def truncBlocks [MomentScales d]
+    (B : ContBlocks F) {L : ℝ} (hL : 0 < L) : CylBlocks F where
   φ n := truncBCF hL (B.blk n) (B.hblk n)
   φ' n := truncBCF hL (B.blk' n) (B.hblk' n)
   σ := B.σ
@@ -359,7 +364,7 @@ noncomputable def truncBlocks (B : ContBlocks F) {L : ℝ} (hL : 0 < L) : CylBlo
 
 /-- **Domination by the untruncated block**: `‖b_L(ω)‖ ≤ ‖B(ω)‖` a.e. (the `hb` of
 `cost_real_of_polar` with `β = B`). -/
-theorem norm_truncBlocks_le (B : ContBlocks F) {L : ℝ} (hL : 0 < L) (n : ℤ × ℤ) :
+theorem norm_truncBlocks_le [MomentScales d] (B : ContBlocks F) {L : ℝ} (hL : 0 < L) (n : ℤ × ℤ) :
     ∀ᵐ x ∂(isingLaw T hd'.out : Measure (ℕ → ℝ)),
       ‖(slabDataLaw F (truncBlocks F B hL)).b n x‖ ≤ ‖B.blk n (restr (posIdx T c.real) x)‖ := by
   filter_upwards [coeFn_cylLinf (T := T) (c := c) ((truncBlocks F B hL).φ n)] with x h
@@ -368,7 +373,7 @@ theorem norm_truncBlocks_le (B : ContBlocks F) {L : ℝ} (hL : 0 < L) (n : ℤ �
   exact norm_truncC_le hL _
 
 /-- The same for the reflected conjugates. -/
-theorem norm_truncBlocks_le' (B : ContBlocks F) {L : ℝ} (hL : 0 < L) (n : ℤ × ℤ) :
+theorem norm_truncBlocks_le' [MomentScales d] (B : ContBlocks F) {L : ℝ} (hL : 0 < L) (n : ℤ × ℤ) :
     ∀ᵐ x ∂(isingLaw T hd'.out : Measure (ℕ → ℝ)),
       ‖(slabDataLaw F (truncBlocks F B hL)).b' n x‖ ≤ ‖B.blk' n (restr (posIdx T c.real) x)‖ := by
   filter_upwards [coeFn_cylLinf (T := T) (c := c) ((truncBlocks F B hL).φ' n)] with x h

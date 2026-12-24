@@ -106,7 +106,8 @@ example {d k₁ k₂ k₃ : ℕ} {χ : ℝ × ℝ → ℝ} (hχ : ContDiff ℝ 8
   outerKernelRegular_of_translate hχ hc hχs hS hδ hG0m hG0p hτm hτp hGm hGp hsep
 
 /-- Pinned statement: every separated density of the 3D limit is smooth on `sepSet`. -/
-example {k : ℕ} {S : (Fin k → Fin 3 → ℝ) → ℝ} (hS : IsSepDensity (by norm_num : 2 < 3) k S)
+example [StatMech.Ising.Scaling.MomentScales 3]
+    {k : ℕ} {S : (Fin k → Fin 3 → ℝ) → ℝ} (hS : IsSepDensity (by norm_num : 2 < 3) k S)
     {n : WithTop ℕ∞} : ContDiffOn ℝ n S (sepSet 3 k) :=
   contDiffOn_of_isSepDensity hS
 

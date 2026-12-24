@@ -344,7 +344,7 @@ theorem lawRefl_comp (a b : ℕ → ℕ) : lawRefl (a ∘ b) = lawRefl b ∘ law
 
 /-- **Invariance passes from generators to the group**: if `Γ = closure S` and every generator
 preserves the limit law, every element of `Γ` does. -/
-theorem measurePreserving_orbitσ (hd : 2 < d) {S : Set (Equiv.Perm (Fin d → ℝ))}
+theorem measurePreserving_orbitσ [MomentScales d] (hd : 2 < d) {S : Set (Equiv.Perm (Fin d → ℝ))}
     (hS : Γ = Subgroup.closure S)
     (hgen : ∀ g : Γ, (g : Equiv.Perm (Fin d → ℝ)) ∈ S →
       MeasurePreserving (lawRefl (orbitσ B g)) (isingLaw (orbitFamily base hΓ) hd : Measure _)
@@ -442,7 +442,8 @@ theorem continuous_shiftErr (v : Fin d → ℝ) (j n : ℕ) : Continuous (shiftE
   (continuous_latticeField _ _ _).sub (continuous_latticeField _ _ _)
 
 /-- **The lattice approximation of a real shift is small in `L²`.** -/
-theorem tendsto_integral_shiftErr (hA : ∀ j, SupportedIn (T.A j : ℝ) (T.f j)) (j : ℕ) :
+theorem tendsto_integral_shiftErr [MomentScales d]
+    (hA : ∀ j, SupportedIn (T.A j : ℝ) (T.f j)) (j : ℕ) :
     Tendsto (fun k => ∫ ω, shiftErr T v j (lawSubseq T hd k) ω ^ 2 ∂(critFree d)) atTop (𝓝 0) := by
   set C := fieldMomentBound d (T.A j + (⌈‖v‖⌉₊ + 1)) 2 1
   have huc := uniformContinuous_of_supportedIn (hA j) (T.cont j)
@@ -495,7 +496,7 @@ theorem norm_le_ceil_add_one {n : ℕ} (hn : 1 ≤ n) :
   linarith
 
 /-- **Finite marginals of a shifted family have the same law.** -/
-theorem map_restrict_eq_of_shift (hf : ∀ j, T.f (π j) = fun z => T.f j (z - v))
+theorem map_restrict_eq_of_shift [MomentScales d] (hf : ∀ j, T.f (π j) = fun z => T.f j (z - v))
     (hA : ∀ j, SupportedIn (T.A j : ℝ) (T.f j)) (I : Finset ℕ) :
     (isingLaw T hd : Measure (ℕ → ℝ)).map (fun x (i : I) => x (π i)) =
       (isingLaw T hd : Measure (ℕ → ℝ)).map (fun x (i : I) => x i) := by
@@ -597,7 +598,8 @@ theorem map_restrict_eq_of_shift (hf : ∀ j, T.f (π j) = fun z => T.f j (z - v
 
 /-- **A real shift of a family of supported tests preserves the limit law.** An index map `π` with
 `f (π j) = f j (· - v)` preserves `isingLaw`, for any real `v` (not only lattice shifts). -/
-theorem measurePreserving_lawRefl_of_shift (hf : ∀ j, T.f (π j) = fun z => T.f j (z - v))
+theorem measurePreserving_lawRefl_of_shift [MomentScales d]
+    (hf : ∀ j, T.f (π j) = fun z => T.f j (z - v))
     (hA : ∀ j, SupportedIn (T.A j : ℝ) (T.f j)) :
     MeasurePreserving (lawRefl π) (isingLaw T hd : Measure (ℕ → ℝ)) (isingLaw T hd) := by
   refine ⟨(continuous_lawRefl π).measurable, ?_⟩
@@ -647,7 +649,7 @@ theorem orbitFamily_supportedIn (hbase : ∀ b, SupportedIn ((base b).A : ℝ) (
     exact absurd rfl hy
 
 /-- A real translation in `Γ` preserves the limit law of an orbit family of supported tests. -/
-theorem measurePreserving_orbitσ_transl (hd : 2 < d)
+theorem measurePreserving_orbitσ_transl [MomentScales d] (hd : 2 < d)
     (hbase : ∀ b, SupportedIn ((base b).A : ℝ) (base b).f) (v : Fin d → ℝ) (hv : transl v ∈ Γ) :
     MeasurePreserving (lawRefl (orbitσ B ⟨transl v, hv⟩))
       (isingLaw (orbitFamily base hΓ) hd : Measure (ℕ → ℝ)) (isingLaw (orbitFamily base hΓ) hd) :=
@@ -695,7 +697,8 @@ theorem exists_index_suppBase (base : B → SuppBase d) (b : B) :
 /-- **The whole symmetry group preserves the limit law of the supported family**: mirrors
 exactly, rational translations through `measurePreserving_lawRefl_of_shift`, hence every
 composite, e.g. every mid-plane reflection `transl v * mirrorElt c`. -/
-theorem measurePreserving_suppσ (hd : 2 < d) (base : B → SuppBase d) (g : symGroup d) :
+theorem measurePreserving_suppσ [MomentScales d]
+    (hd : 2 < d) (base : B → SuppBase d) (g : symGroup d) :
     MeasurePreserving (lawRefl (orbitσ B g)) (isingLaw (suppFamily base) hd : Measure (ℕ → ℝ))
       (isingLaw (suppFamily base) hd) := by
   refine measurePreserving_orbitσ (Γ := symGroup d) _ _ hd (S := symGens d) rfl (fun g hg => ?_) g
@@ -721,7 +724,8 @@ theorem exists_index_boxBase (base : B → OrbitBase d) (b : B) :
   exists_index_base (Γ := mirrorGroup d) base _ b
 
 /-- The mirror group preserves the limit law of the box family. -/
-theorem measurePreserving_boxσ (hd : 2 < d) (base : B → OrbitBase d) (g : mirrorGroup d) :
+theorem measurePreserving_boxσ [MomentScales d]
+    (hd : 2 < d) (base : B → OrbitBase d) (g : mirrorGroup d) :
     MeasurePreserving (lawRefl (orbitσ B g)) (isingLaw (boxFamily base) hd : Measure (ℕ → ℝ))
       (isingLaw (boxFamily base) hd) := by
   refine measurePreserving_orbitσ (Γ := mirrorGroup d) _ _ hd (S := mirrorGens d) rfl

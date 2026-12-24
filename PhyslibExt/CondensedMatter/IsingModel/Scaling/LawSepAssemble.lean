@@ -135,7 +135,8 @@ variable [hd' : Fact (2 < d)] {T : TestFamily d} {c : ChartMirror d}
 /-- **The outer half-space vectors**: for a strip vector `W` equal to the model offset vector where
 `pχ ≠ 0`, the offset coefficients are classes of half-space vectors, a.e. the `L⁴` coefficients of
 `offU`, with `L⁴` norm `≤ M fourierWeight q` for some `M ≥ 0`. -/
-theorem exists_offRep_bound {k : ℕ} {G0 : Fin k → (Fin d → ℝ) → ℝ} {e₀ a b : Fin d → ℝ}
+theorem exists_offRep_bound [MomentScales d]
+    {k : ℕ} {G0 : Fin k → (Fin d → ℝ) → ℝ} {e₀ a b : Fin d → ℝ}
     {R : Fin k → ℕ} (F : FamilyReflection T c.real) (hT : IsSuppDense T c.real)
     (hR : ∀ i, 1 ≤ R i) (hG : ∀ i, ContDiff ℝ ∞ (G0 i)) (hGc : ∀ i, HasCompactSupport (G0 i))
     (hB : OffsetBox c.real G0 e₀ a b R) {W : ℝ × ℝ → ℂ → lawE F} {z : ℂ}
@@ -171,7 +172,8 @@ variable {B₀ : Type*} [Countable B₀]
 /-- **`hdata` at one height**: the half-space vectors `A`, `C'` of the strip vectors `Wl`, `Wr` at
 `z`, their `L⁴` bounds, and `SepBlockIdentity` for Qiu's block of height `k`. The left base tests
 `G0L` are the left outer tests reflected by the chart mirror; `S` is the separated density. -/
-theorem exists_hdata_point (base₀ : B₀ → SuppBase d) (P : ℕ → QiuProfile d) (E : QiuNormal c)
+theorem exists_hdata_point [MomentScales d]
+    (base₀ : B₀ → SuppBase d) (P : ℕ → QiuProfile d) (E : QiuNormal c)
     (v : ℕ → Fin d → ℚ) (hv : ∀ k, realVec (v k) = (4 * (P k).h) • E.e) (k : ℕ)
     (hT : IsSuppDense (suppFamily (sumBase (qiuTowerBase base₀ P E))) c.real)
     -- the planar frame over the mirror, and the profile

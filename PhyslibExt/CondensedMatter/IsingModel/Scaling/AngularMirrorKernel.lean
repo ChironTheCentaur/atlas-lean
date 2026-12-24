@@ -159,7 +159,8 @@ noncomputable def tentMono (ρ : RealReflection R) (a : Fin p → Fin d → ℝ)
 
 /-- The kernel of two tent monomials is the integral of the density against the tents at the
 joint configuration. -/
-theorem osKernel_tentMono (hd : 2 < d) (h : SignedMirror ρ) {S : (Fin (p + p) → Fin d → ℝ) → ℝ}
+theorem osKernel_tentMono [MomentScales d]
+    (hd : 2 < d) (h : SignedMirror ρ) {S : (Fin (p + p) → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd (p + p) S) {a b : Fin p → Fin d → ℝ} {r : ℝ} (hr : 0 < r)
     (ha : ∀ l z, tent (a l) r z ≠ 0 → 0 ≤ ρ.L z) (hb : ∀ l z, tent (b l) r z ≠ 0 → 0 ≤ ρ.L z)
     (hsep : ∀ m m', m ≠ m' → 3 * r < dist (mirrorConf ρ a b m) (mirrorConf ρ a b m')) :
@@ -210,7 +211,7 @@ theorem eventually_sep {k : ℕ} {x₀ : Fin k → Fin d → ℝ} (hx₀ : x₀ 
 /-- **Reflection positivity of the separated density at points**: for a signed-permutation mirror
 the kernel `(a, b) ↦ S(τ a, b)` on lists of `p` distinct points of the open half-space is symmetric
 and positive semidefinite. -/
-theorem isPSDKernel_mirror (hd : 2 < d) (h : SignedMirror ρ)
+theorem isPSDKernel_mirror [MomentScales d] (hd : 2 < d) (h : SignedMirror ρ)
     {S : (Fin (p + p) → Fin d → ℝ) → ℝ} (hS : IsSepDensity hd (p + p) S) :
     IsPSDKernel fun a b : HalfConf ρ p => S (mirrorConf ρ a.1 b.1) := by
   have hos : IsPSDKernel (osKernel (isingMoment hd) ρ) :=
@@ -383,7 +384,8 @@ theorem mirrorK_eq_rot (hij : i ≠ j) (S : (Fin (p + p) → Fin d → ℝ) → 
 variable {S : (Fin (p + p) → Fin d → ℝ) → ℝ}
 
 /-- **`K_0` is positive semidefinite** on (list, angle) pairs, complex weights. -/
-theorem mirrorK_zero_nonneg (hd : 2 < d) (hij : i ≠ j) (hS : IsSepDensity hd (p + p) S) {r : ℝ}
+theorem mirrorK_zero_nonneg [MomentScales d]
+    (hd : 2 < d) (hij : i ≠ j) (hS : IsSepDensity hd (p + p) S) {r : ℝ}
     (n : ℕ) (g : Fin n → RotConf i j r p × Ioo (-r) r) (c : Fin n → ℂ) :
     0 ≤ ∑ a, ∑ b, conj (c a) * c b *
       ((mirrorK i j S 0 (g a).1 (g a).2 (g b).1 (g b).2 : ℝ) : ℂ) := by
@@ -393,7 +395,8 @@ theorem mirrorK_zero_nonneg (hd : 2 < d) (hij : i ≠ j) (hS : IsSepDensity hd (
 
 /-- **`K_{π/4}` is positive semidefinite** on (list, angle) pairs, complex weights: reflection
 positivity in the anti-diagonal mirror. -/
-theorem mirrorK_quarter_nonneg (hd : 2 < d) (hij : i ≠ j) (hS : IsSepDensity hd (p + p) S) {r : ℝ}
+theorem mirrorK_quarter_nonneg [MomentScales d]
+    (hd : 2 < d) (hij : i ≠ j) (hS : IsSepDensity hd (p + p) S) {r : ℝ}
     (n : ℕ) (g : Fin n → RotConf i j r p × Ioo (-r) r) (c : Fin n → ℂ) :
     0 ≤ ∑ a, ∑ b, conj (c a) * c b *
       ((mirrorK i j S (π / 4) (g a).1 (g a).2 (g b).1 (g b).2 : ℝ) : ℂ) := by
@@ -423,7 +426,8 @@ theorem exp_quarter_shift (θ : ℝ) :
 
 /-- **The half-sum depends on `x + y` only**: under the band form at order `2p`,
 `½ (K_0 + K_{π/4})((A, x), (B, y)) = mirrorG A B (x + y)`. -/
-theorem mirrorK_add_quarter (hd : 2 < d) (hij : i ≠ j) (hS : IsSepDensity hd (p + p) S)
+theorem mirrorK_add_quarter [MomentScales d]
+    (hd : 2 < d) (hij : i ≠ j) (hS : IsSepDensity hd (p + p) S)
     (hb : BandSep (isingMoment hd) (coordRot hij) (p + p)) {r : ℝ} {A B : Fin p → Fin d → ℝ}
     (hA : A ∈ RotConf i j r p) (hB : B ∈ RotConf i j r p) {x y : ℝ} (hx : |x| < r) (hy : |y| < r) :
     (((mirrorK i j S 0 A x B y + mirrorK i j S (π / 4) A x B y) / 2 : ℝ) : ℂ) =
@@ -448,7 +452,7 @@ theorem mirrorK_add_quarter (hd : 2 < d) (hij : i ≠ j) (hS : IsSepDensity hd (
 
 /-- **The half-sum kernel is positive semidefinite**, in the shape consumed by the smooth Gram
 realization: `G A B (x + y)` on (list, angle) pairs. -/
-theorem mirrorG_nonneg (hd : 2 < d) (hij : i ≠ j) (hS : IsSepDensity hd (p + p) S)
+theorem mirrorG_nonneg [MomentScales d] (hd : 2 < d) (hij : i ≠ j) (hS : IsSepDensity hd (p + p) S)
     (hb : BandSep (isingMoment hd) (coordRot hij) (p + p)) {r : ℝ}
     (n : ℕ) (g : Fin n → RotConf i j r p × Ioo (-r) r) (c : Fin n → ℂ) :
     0 ≤ ∑ a, ∑ b, conj (c a) * c b *

@@ -59,7 +59,8 @@ variable {hd : 2 < d}
 one vector): if `Gm a = G0m (· - c a)`, `Gp a = G0p (· - c a)` and every configuration where the
 outer tests do not vanish lies in the cut-off box, then
 `K(a, a, z) = sepKernel S G0m G0p (z - c a)`. -/
-theorem outerKernel_diag_eq {k₁ k₂ k₃ : ℕ} {S : (Fin (k₁ + (k₂ + k₃)) → Fin d → ℝ) → ℝ}
+theorem outerKernel_diag_eq [MomentScales d]
+    {k₁ k₂ k₃ : ℕ} {S : (Fin (k₁ + (k₂ + k₃)) → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd _ S) {δ R : ℝ} (hδ : 0 < δ)
     {Gm : ℝ × ℝ → Fin k₁ → (Fin d → ℝ) → ℝ} {Gp : ℝ × ℝ → Fin k₃ → (Fin d → ℝ) → ℝ}
     {G0m : Fin k₁ → (Fin d → ℝ) → ℝ} {G0p : Fin k₃ → (Fin d → ℝ) → ℝ}
@@ -103,7 +104,8 @@ theorem outerKernel_diag_eq {k₁ k₂ k₃ : ℕ} {S : (Fin (k₁ + (k₂ + k�
 /-- **The diagonal kernel identity from the separation of the full test list**: at a middle point
 `z` where the middle tests do not vanish, the box condition of `outerKernel_diag_eq` follows
 from the separation and supports of `offsetTests Gm Gb Gp a a`. -/
-theorem outerKernel_diag_eq_of_sep {k₁ k₂ k₃ : ℕ} {S : (Fin (k₁ + (k₂ + k₃)) → Fin d → ℝ) → ℝ}
+theorem outerKernel_diag_eq_of_sep [MomentScales d]
+    {k₁ k₂ k₃ : ℕ} {S : (Fin (k₁ + (k₂ + k₃)) → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd _ S) {δ R : ℝ} (hδ : 0 < δ) (hR : 0 ≤ R)
     {Gm : ℝ × ℝ → Fin k₁ → (Fin d → ℝ) → ℝ} {Gp : ℝ × ℝ → Fin k₃ → (Fin d → ℝ) → ℝ}
     {G0m : Fin k₁ → (Fin d → ℝ) → ℝ} {G0p : Fin k₃ → (Fin d → ℝ) → ℝ}
@@ -125,7 +127,7 @@ theorem outerKernel_diag_eq_of_sep {k₁ k₂ k₃ : ℕ} {S : (Fin (k₁ + (k�
 /-- **The resummed block value with the translated kernel** (`hasSum_triForm_block`'s right
 side): where the middle weight `μ` and the cut-off `χ(α z)` do not vanish, the diagonal kernel is
 the fixed separated kernel at the centre moved back by `c (α z)`. -/
-theorem integral_block_value_eq {χ : ℝ × ℝ → ℝ} {k₁ k₂ k₃ : ℕ}
+theorem integral_block_value_eq [MomentScales d] {χ : ℝ × ℝ → ℝ} {k₁ k₂ k₃ : ℕ}
     {S : (Fin (k₁ + (k₂ + k₃)) → Fin d → ℝ) → ℝ} (hS : IsSepDensity hd _ S) {δ R : ℝ}
     (hδ : 0 < δ) (hR : 0 ≤ R)
     {Gm : ℝ × ℝ → Fin k₁ → (Fin d → ℝ) → ℝ} {Gp : ℝ × ℝ → Fin k₃ → (Fin d → ℝ) → ℝ}
@@ -179,7 +181,8 @@ variable {T : TestFamily d} [hd' : Fact (2 < d)] {c : ChartMirror d}
 reflection `σ` for every height (as `SlabBlockData.toContBlocks` does), the outer representatives
 `A p`, `C q` and the blocks are a.e. the `L⁴`, `L²` classes `a p`, `cc q`, `g n`, and the block
 terms `triForm (a p) (cc q) (g (p + q))` sum to `Q (α + x)`, then `SepBlockIdentity` holds. -/
-theorem sepBlockIdentity_of_hasSum {Q : ℝ → ℂ} {α x : ℝ} (B : ContBlocks F) {σ : ℕ → ℕ}
+theorem sepBlockIdentity_of_hasSum [MomentScales d]
+    {Q : ℝ → ℂ} {α x : ℝ} (B : ContBlocks F) {σ : ℕ → ℕ}
     (hBσ : ∀ n, B.σ n = σ)
     (hτ : MeasurePreserving (lawRefl σ) (isingLaw T hd'.out : Measure (ℕ → ℝ))
       (isingLaw T hd'.out))
@@ -213,7 +216,8 @@ translates `G0m`, `G0p` by `blockShift` sum to the `h`-independent line value
 `Q` with that value at `α + x`. The named inputs are those of `hasSum_triForm_block`
 (representations, approximations, separation, `OuterKernelRegular`) and the planar conditions on
 `ρ`, `χ`, `f`. -/
-theorem sepBlockIdentity_of_sep {Q : ℝ → ℂ} {α x : ℝ} (B : ContBlocks F) {σ : ℕ → ℕ}
+theorem sepBlockIdentity_of_sep [MomentScales d]
+    {Q : ℝ → ℂ} {α x : ℝ} (B : ContBlocks F) {σ : ℕ → ℕ}
     (hBσ : ∀ n, B.σ n = σ)
     (hτ : MeasurePreserving (lawRefl σ) (isingLaw T hd'.out : Measure (ℕ → ℝ))
       (isingLaw T hd'.out))

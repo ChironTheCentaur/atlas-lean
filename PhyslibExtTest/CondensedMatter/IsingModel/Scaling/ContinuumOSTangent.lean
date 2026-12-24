@@ -19,11 +19,13 @@ open StatMech.Ising.Scaling.Transfer StatMech.Ising.Scaling.OddOrder
 open StatMech.Ising.Scaling.MirrorSum
 
 /-- Strong continuity holds for every vector of the coordinate-mirror OS space, unconditionally. -/
-example (w : isingSum false) : Continuous fun y : ℝ => isingSumUi y false w :=
+example [StatMech.Ising.Scaling.MomentScales 3]
+    (w : isingSum false) : Continuous fun y : ℝ => isingSumUi y false w :=
   continuous_isingSumUi_apply false w
 
 /-- The derivative law in the diagonal frame of `ℤ³` (normal `e₀ - e₁`, tangent `e₀ + e₁`). -/
-example {k B : ℕ} {f g : Fin k → (Fin 3 → ℝ) → ℝ} (hf : ∀ j, GoodT _ B (f j))
+example [StatMech.Ising.Scaling.MomentScales 3]
+    {k B : ℕ} {f g : Fin k → (Fin 3 → ℝ) → ℝ} (hf : ∀ j, GoodT _ B (f j))
     (hg : ∀ j, GoodT _ B (g j))
     (hfg : ∀ j z (s : ℝ), HasDerivAt (fun s : ℝ => f j (z + s • diagF3.m))
       (g j (z + s • diagF3.m)) s) (y₀ : ℝ) :

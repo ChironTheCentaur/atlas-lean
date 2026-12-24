@@ -57,7 +57,8 @@ theorem supportedIn_comp_tau (c : ChartMirror d) {A : ℕ} {g : (Fin d → ℝ) 
   exact h2
 
 /-- **The limit moment does not depend on the boxes** as long as every test is supported in both. -/
-theorem isingMoment_box_eq (hd : 2 < d) {k : ℕ} {A A' : Fin k → ℕ} (h1 : ∀ i, 1 ≤ A i)
+theorem isingMoment_box_eq [MomentScales d]
+    (hd : 2 < d) {k : ℕ} {A A' : Fin k → ℕ} (h1 : ∀ i, 1 ≤ A i)
     (h1' : ∀ i, 1 ≤ A' i) {f : Fin k → (Fin d → ℝ) → ℝ} (hf : ∀ i, Continuous (f i))
     (hs : ∀ i, SupportedIn (A i : ℝ) (f i)) (hs' : ∀ i, SupportedIn (A' i : ℝ) (f i)) :
     isingMoment hd k A f = isingMoment hd k A' f := by
@@ -78,7 +79,7 @@ section Vec
 variable [hd : Fact (2 < d)] (c : ChartMirror d)
 
 /-- **Re-boxing a supported monomial does not change its `isingOS` vector.** -/
-theorem isingVec_withBoxes (p : PosMono c.real) (hp : p.IsSupp) (A' : Fin p.k → ℕ)
+theorem isingVec_withBoxes [MomentScales d] (p : PosMono c.real) (hp : p.IsSupp) (A' : Fin p.k → ℕ)
     (h1' : ∀ i, 1 ≤ A' i) (hs' : ∀ i, SupportedIn (A' i : ℝ) (p.f i)) :
     isingVec c (p.withBoxes A' h1') = isingVec c p := by
   set q := p.withBoxes A' h1'
@@ -142,13 +143,13 @@ noncomputable def FamMono.toCMono (a : FamMono T c.real) (ha : a.toPos.IsSupp) :
   CMono.of (fun i => T.f (a.j i)) (a.goodTests ha)
 
 /-- **The vector of a chart monomial of family tests is the family vector**, whatever the boxes. -/
-theorem isingVec_of_famTests (a : FamMono T c.real) (ha : a.toPos.IsSupp)
+theorem isingVec_of_famTests [MomentScales d] (a : FamMono T c.real) (ha : a.toPos.IsSupp)
     (h : GoodTests c.real (fun i => T.f (a.j i))) :
     isingVec c (CMono.of (fun i => T.f (a.j i)) h).toPos = isingVec c a.toPos :=
   isingVec_withBoxes c a.toPos ha (fun _ => (CMono.of _ h).box) (fun _ => (CMono.of _ h).one_le_box)
     (CMono.of _ h).supportedIn_box
 
-theorem cToIsingOSₗᵢ_toCMono (a : FamMono T c.real) (ha : a.toPos.IsSupp) :
+theorem cToIsingOSₗᵢ_toCMono [MomentScales d] (a : FamMono T c.real) (ha : a.toPos.IsSupp) :
     cToIsingOSₗᵢ c (hvec (a.toCMono ha)) = isingVec c a.toPos := by
   rw [cToIsingOSₗᵢ_hvec]
   exact isingVec_of_famTests a ha _
@@ -157,7 +158,8 @@ variable (F : FamilyReflection T c.real)
 
 /-- **The chart map on a chart monomial of family tests**: `[∏ X(f (j i))]` (canonical box of the
 chart monomial, family boxes on the right). -/
-theorem chartToLawEₗᵢ_hvec_famTests (hT : LawL4.IsSuppDense T c.real) (a : FamMono T c.real)
+theorem chartToLawEₗᵢ_hvec_famTests [MomentScales d]
+    (hT : LawL4.IsSuppDense T c.real) (a : FamMono T c.real)
     (ha : a.toPos.IsSupp) (h : GoodTests c.real (fun i => T.f (a.j i))) :
     chartToLawEₗᵢ F hT (hvec (CMono.of (fun i => T.f (a.j i)) h)) =
       ((OSVec.mk (monoL2 hd.out a) (lawSpan_le_halfV ⟨KernelSpace.kvec a, gramMap_kvec _ a⟩) :
@@ -171,7 +173,8 @@ theorem chartToLawEₗᵢ_hvec_famTests (hT : LawL4.IsSuppDense T c.real) (a : F
   rw [e]
   exact toLawSuppₗᵢ_isingVec F hT a ha
 
-theorem chartToLawEₗᵢ_toCMono (hT : LawL4.IsSuppDense T c.real) (a : FamMono T c.real)
+theorem chartToLawEₗᵢ_toCMono [MomentScales d]
+    (hT : LawL4.IsSuppDense T c.real) (a : FamMono T c.real)
     (ha : a.toPos.IsSupp) :
     chartToLawEₗᵢ F hT (hvec (a.toCMono ha)) =
       ((OSVec.mk (monoL2 hd.out a) (lawSpan_le_halfV ⟨KernelSpace.kvec a, gramMap_kvec _ a⟩) :

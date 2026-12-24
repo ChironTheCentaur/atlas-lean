@@ -33,6 +33,9 @@ Following Qiu's proof (credit: Z. Qiu).
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 namespace StatMech.Ising.Scaling.Law.SepBlock
 
 open MeasureTheory Filter Topology Set
@@ -53,7 +56,7 @@ variable {d : ℕ} {i j : Fin d}
 
 /-- The model offset vector depends only on the tests and the offset directions, not on the
 boxes. -/
-theorem offW_congr [hd : Fact (2 < d)] {T : TestFamily d} {c : ChartMirror d}
+theorem offW_congr [MomentScales d] [hd : Fact (2 < d)] {T : TestFamily d} {c : ChartMirror d}
     (F : FamilyReflection T c.real) (hT : IsSuppDense T c.real) {k : ℕ}
     {G G' : Fin k → (Fin d → ℝ) → ℝ} {e₀ a b e₀' a' b' : Fin d → ℝ} {R R' : Fin k → ℕ}
     (hG : ∀ l, ContDiff ℝ ∞ (G l)) (hG' : ∀ l, ContDiff ℝ ∞ (G' l))
@@ -118,7 +121,7 @@ variable [hd' : Fact (2 < d)]
 /-- **The strip-vector inputs hold** for every smooth odd configuration, scale constant
 `cs ≤ 1/8` and rate `μ ≥ 1` with `π/(2μ) < π/2 - π/128`, at the heights `k + Y'` for some
 threshold `Y' ≥ 4`. The only hypothesis is rotation invariance at order `m + m`. -/
-theorem exists_oddStripInputs (hsm : ∀ l, ContDiff ℝ ∞ (c.gm.g l))
+theorem exists_oddStripInputs [MomentScales d] (hsm : ∀ l, ContDiff ℝ ∞ (c.gm.g l))
     (hsp : ∀ l, ContDiff ℝ ∞ (c.gp.g l))
     (hrot : RotInvariantSep (isingMoment hd'.out) (coordRot hij).rot (m + m))
     {μc cs a₀ : ℝ} (hμ : 0 < μc) (hμ1 : 1 ≤ μc) (hμr : π / (2 * μc) + π / 128 < π / 2)
@@ -188,7 +191,7 @@ end Odd
 
 /-- **Eq. `(one)`: the field `PinnedEq.eqOne`** (`d = 3`, `μ = 6/5`), for every odd configuration.
 The only hypothesis is rotation invariance at order `m + m`, the induction hypothesis. -/
-theorem eqOne_ising {i j : Fin 3} (hij : i ≠ j) (m : ℕ)
+theorem eqOne_ising [MomentScales 3] {i j : Fin 3} (hij : i ≠ j) (m : ℕ)
     (hrot : RotInvariantSep (isingMoment two_lt_three) (coordRot hij).rot (m + m))
     (c : OddConfig 3 m i j) :
     ∃ F : ℂ → ℂ, Differentiable ℂ F ∧
@@ -207,7 +210,7 @@ theorem eqOne_ising {i j : Fin 3} (hij : i ≠ j) (m : ℕ)
 
 /-- **Rotation invariance of the 3D Ising limit from eq.(two) alone**: `momentRotInv_ising3_eq`
 with the field `PinnedEq.eqOne` supplied by `eqOne_ising`. -/
-theorem momentRotInv_ising3_two
+theorem momentRotInv_ising3_two [MomentScales 3]
     (h2 : ∀ (i j : Fin 3) (hij : i ≠ j) (m : ℕ),
       RotInvariantSep (isingMoment two_lt_three) (coordRot hij).rot (m + m) →
       ∀ c : TwoConfig 3 m i j, ∃ F : ℂ → ℂ, Differentiable ℂ F ∧

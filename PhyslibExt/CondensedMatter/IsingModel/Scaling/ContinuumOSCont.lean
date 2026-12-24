@@ -304,14 +304,14 @@ theorem transferS_spec (hd : 2 < d) {φ : ℕ → ℕ} (hφ : Tendsto φ atTop a
     ⟨commute_transferS_tanU F M hd hφ hM _ _ y, norm_tanU_apply_le F M hd hφ hM y⟩⟩
 
 /-- The transfer operator of the critical Ising continuum limit in a frame. -/
-noncomputable def isingS [hd : Fact (2 < d)] (F : ShiftFrame ρ)
+noncomputable def isingS [MomentScales d] [hd : Fact (2 < d)] (F : ShiftFrame ρ)
     [Fact (IsPSDKernel (cKernel (isingMoment hd.out) ρ))] :
     KernelHilbert (cKernel (isingMoment hd.out) ρ) →L[ℂ]
       KernelHilbert (cKernel (isingMoment hd.out) ρ) :=
   transferS _ (osSemigroup' F _ hd.out (tendsto_isingSubseq _) (isMomentLimit_isingMoment _))
 
 /-- The tangential translations of the critical Ising continuum limit in a frame. -/
-noncomputable def isingU [hd : Fact (2 < d)] (F : ShiftFrame ρ)
+noncomputable def isingU [MomentScales d] [hd : Fact (2 < d)] (F : ShiftFrame ρ)
     [Fact (IsPSDKernel (cKernel (isingMoment hd.out) ρ))] (y : ℝ) :
     KernelHilbert (cKernel (isingMoment hd.out) ρ) →L[ℂ]
       KernelHilbert (cKernel (isingMoment hd.out) ρ) :=
@@ -319,7 +319,7 @@ noncomputable def isingU [hd : Fact (2 < d)] (F : ShiftFrame ρ)
 
 /-- **The operator inputs `S`, `U` of `eq_one_of_tests` for the critical Ising continuum limit**:
 `0 ≤ S`, `‖S‖ ≤ 1`, `S` commutes with every `U(y)`, and every `U(y)` is a contraction. -/
-theorem isingS_isingU_spec [hd : Fact (2 < d)] (F : ShiftFrame ρ)
+theorem isingS_isingU_spec [MomentScales d] [hd : Fact (2 < d)] (F : ShiftFrame ρ)
     [Fact (IsPSDKernel (cKernel (isingMoment hd.out) ρ))] :
     0 ≤ isingS F ∧ ‖isingS F‖ ≤ 1 ∧ (∀ y, Commute (isingS F) (isingU F y)) ∧
       ∀ y w, ‖isingU F y w‖ ≤ ‖w‖ := by

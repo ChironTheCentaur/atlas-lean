@@ -65,7 +65,7 @@ info: 'StatMech.Ising.Scaling.AngularInduction.mirror_ising' depends on axioms: 
 #guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.AngularInduction.mirror_ising
 
 /-- The `mirror` field of `PinnedOpen`, with exactly the pinned type. -/
-example {i j : Fin 3} (hij : i ≠ j) :
+example [StatMech.Ising.Scaling.MomentScales 3] {i j : Fin 3} (hij : i ≠ j) :
     ∀ m : ℕ, BandSep (isingMoment two_lt_three) (coordRot hij) (2 * m + 2) →
       MirrorData (isingMoment two_lt_three) (coordRot hij) (2 * m + 2) :=
   mirror_ising hij

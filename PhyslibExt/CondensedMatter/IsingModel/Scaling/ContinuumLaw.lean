@@ -175,7 +175,7 @@ theorem isTight_latticeLaw (T : TestFamily d) (hd : 2 < d) {S : Set (Measure (�
     _ = δ j := ENNReal.ofReal_coe_nnreal
 
 /-- Some subsequence of `isingSubseq` has weakly convergent lattice laws (Prokhorov). -/
-theorem exists_tendsto_latticeLaw (T : TestFamily d) (hd : 2 < d) :
+theorem exists_tendsto_latticeLaw [MomentScales d] (T : TestFamily d) (hd : 2 < d) :
     ∃ μ : ProbabilityMeasure (ℕ → ℝ), ∃ ψ : ℕ → ℕ, StrictMono ψ ∧
       Tendsto (fun n => latticeLaw T (isingSubseq hd (ψ n + 2))) atTop (𝓝 μ) := by
   set x : ℕ → ProbabilityMeasure (ℕ → ℝ) := fun m => latticeLaw T (isingSubseq hd (m + 2))
@@ -191,40 +191,45 @@ theorem exists_tendsto_latticeLaw (T : TestFamily d) (hd : 2 < d) :
   exact ⟨μ, ψ, hψ, hlim⟩
 
 /-- **The limit law** of the critical Ising field on the test family `T`. -/
-noncomputable def isingLaw (T : TestFamily d) (hd : 2 < d) : ProbabilityMeasure (ℕ → ℝ) :=
+noncomputable def isingLaw [MomentScales d]
+    (T : TestFamily d) (hd : 2 < d) : ProbabilityMeasure (ℕ → ℝ) :=
   (exists_tendsto_latticeLaw T hd).choose
 
 /-- The extraction index of the limit law inside `isingSubseq`. -/
-noncomputable def lawIndex (T : TestFamily d) (hd : 2 < d) : ℕ → ℕ :=
+noncomputable def lawIndex [MomentScales d] (T : TestFamily d) (hd : 2 < d) : ℕ → ℕ :=
   (exists_tendsto_latticeLaw T hd).choose_spec.choose
 
 /-- The scales along which the lattice laws converge to `isingLaw`: a subsequence of
 `isingSubseq`. -/
-noncomputable def lawSubseq (T : TestFamily d) (hd : 2 < d) (n : ℕ) : ℕ :=
+noncomputable def lawSubseq [MomentScales d] (T : TestFamily d) (hd : 2 < d) (n : ℕ) : ℕ :=
   isingSubseq hd (lawIndex T hd n + 2)
 
-theorem strictMono_lawIndex (T : TestFamily d) (hd : 2 < d) : StrictMono (lawIndex T hd) :=
+theorem strictMono_lawIndex [MomentScales d]
+    (T : TestFamily d) (hd : 2 < d) : StrictMono (lawIndex T hd) :=
   (exists_tendsto_latticeLaw T hd).choose_spec.choose_spec.1
 
-theorem tendsto_lawSubseq (T : TestFamily d) (hd : 2 < d) :
+theorem tendsto_lawSubseq [MomentScales d] (T : TestFamily d) (hd : 2 < d) :
     Tendsto (fun n => latticeLaw T (lawSubseq T hd n)) atTop (𝓝 (isingLaw T hd)) :=
   (exists_tendsto_latticeLaw T hd).choose_spec.choose_spec.2
 
-theorem strictMono_lawSubseq (T : TestFamily d) (hd : 2 < d) : StrictMono (lawSubseq T hd) :=
+theorem strictMono_lawSubseq [MomentScales d]
+    (T : TestFamily d) (hd : 2 < d) : StrictMono (lawSubseq T hd) :=
   (strictMono_isingSubseq hd).comp fun _ _ h => by
     have := strictMono_lawIndex T hd h; omega
 
-theorem two_le_lawSubseq (T : TestFamily d) (hd : 2 < d) (n : ℕ) : 2 ≤ lawSubseq T hd n :=
+theorem two_le_lawSubseq [MomentScales d]
+    (T : TestFamily d) (hd : 2 < d) (n : ℕ) : 2 ≤ lawSubseq T hd n :=
   le_trans (by omega : 2 ≤ lawIndex T hd n + 2) ((strictMono_isingSubseq hd).id_le _)
 
-theorem tendsto_lawSubseq_atTop (T : TestFamily d) (hd : 2 < d) :
+theorem tendsto_lawSubseq_atTop [MomentScales d] (T : TestFamily d) (hd : 2 < d) :
     Tendsto (lawSubseq T hd) atTop atTop :=
   (strictMono_lawSubseq T hd).tendsto_atTop
 
 /-! ## Moments of the limit law -/
 
 /-- **Fatou for the limit law**: absolute moments of a coordinate obey the lattice bound. -/
-theorem lintegral_abs_rpow_le (T : TestFamily d) (hd : 2 < d) (j : ℕ) {p : ℝ} (hp : 0 < p) :
+theorem lintegral_abs_rpow_le [MomentScales d]
+    (T : TestFamily d) (hd : 2 < d) (j : ℕ) {p : ℝ} (hp : 0 < p) :
     ∫⁻ x, ENNReal.ofReal (|x j| ^ p) ∂(isingLaw T hd : Measure (ℕ → ℝ)) ≤
       ENNReal.ofReal (T.momBound j p) := by
   have hcont : Continuous fun x : ℕ → ℝ => |x j| ^ p :=
@@ -241,7 +246,8 @@ theorem lintegral_abs_rpow_le (T : TestFamily d) (hd : 2 < d) (j : ℕ) {p : ℝ
     (integral_abs_rpow_latticeLaw_le T hd (two_le_lawSubseq T hd n) j hp)
 
 /-- Every absolute moment of every coordinate is finite under the limit law. -/
-theorem integrable_abs_rpow (T : TestFamily d) (hd : 2 < d) (j : ℕ) {p : ℝ} (hp : 0 < p) :
+theorem integrable_abs_rpow [MomentScales d]
+    (T : TestFamily d) (hd : 2 < d) (j : ℕ) {p : ℝ} (hp : 0 < p) :
     Integrable (fun x : ℕ → ℝ => |x j| ^ p) (isingLaw T hd : Measure (ℕ → ℝ)) := by
   have hcont : Continuous fun x : ℕ → ℝ => |x j| ^ p :=
     (continuous_apply j).abs.rpow_const fun _ => Or.inr hp.le
@@ -249,7 +255,8 @@ theorem integrable_abs_rpow (T : TestFamily d) (hd : 2 < d) (j : ℕ) {p : ℝ} 
   rw [hasFiniteIntegral_iff_ofReal (Eventually.of_forall fun x => by positivity)]
   exact (lintegral_abs_rpow_le T hd j hp).trans_lt ENNReal.ofReal_lt_top
 
-theorem integral_abs_rpow_le (T : TestFamily d) (hd : 2 < d) (j : ℕ) {p : ℝ} (hp : 0 < p) :
+theorem integral_abs_rpow_le [MomentScales d]
+    (T : TestFamily d) (hd : 2 < d) (j : ℕ) {p : ℝ} (hp : 0 < p) :
     ∫ x, |x j| ^ p ∂(isingLaw T hd : Measure (ℕ → ℝ)) ≤ T.momBound j p := by
   rw [integral_eq_lintegral_of_nonneg_ae (Eventually.of_forall fun x => by positivity)
     ((continuous_apply j).abs.rpow_const fun _ => Or.inr hp.le).aestronglyMeasurable]
@@ -392,7 +399,8 @@ theorem abs_pow_le_one_add (t : ℝ) (k : ℕ) : |t| ^ k ≤ 1 + |t| ^ (k + 1) :
   · exact (pow_le_pow_right₀ h (Nat.le_succ k)).trans (le_add_of_nonneg_left zero_le_one)
 
 /-- Every monomial in the coordinates is integrable under the limit law. -/
-theorem integrable_prod_eval (T : TestFamily d) (hd : 2 < d) {k : ℕ} (j : Fin k → ℕ) :
+theorem integrable_prod_eval [MomentScales d]
+    (T : TestFamily d) (hd : 2 < d) {k : ℕ} (j : Fin k → ℕ) :
     Integrable (fun x : ℕ → ℝ => ∏ i, x (j i)) (isingLaw T hd : Measure (ℕ → ℝ)) := by
   have hp : (0 : ℝ) < ((k + 1 : ℕ) : ℝ) := by positivity
   refine Integrable.mono'
@@ -407,7 +415,8 @@ theorem integrable_prod_eval (T : TestFamily d) (hd : 2 < d) {k : ℕ} (j : Fin 
   exact abs_pow_le_one_add _ _
 
 /-- **The mixed moments of the limit law are the limit moments** `isingMoment` of the stack. -/
-theorem integral_prod_eval (T : TestFamily d) (hd : 2 < d) {k : ℕ} (j : Fin k → ℕ) :
+theorem integral_prod_eval [MomentScales d]
+    (T : TestFamily d) (hd : 2 < d) {k : ℕ} (j : Fin k → ℕ) :
     ∫ x, ∏ i, x (j i) ∂(isingLaw T hd : Measure (ℕ → ℝ)) =
       isingMoment hd k (fun i => T.A (j i)) (fun i => T.f (j i)) := by
   have hg : Continuous fun x : ℕ → ℝ => ∏ i, x (j i) :=
@@ -454,7 +463,8 @@ theorem integral_prod_eval (T : TestFamily d) (hd : 2 < d) {k : ℕ} (j : Fin k 
 /-! ## Exact lattice properties pass to the limit law -/
 
 /-- A closed set carrying every lattice law (`n ≥ 2`) carries the limit law. -/
-theorem ae_mem_of_isClosed (T : TestFamily d) (hd : 2 < d) {F : Set (ℕ → ℝ)} (hF : IsClosed F)
+theorem ae_mem_of_isClosed [MomentScales d]
+    (T : TestFamily d) (hd : 2 < d) {F : Set (ℕ → ℝ)} (hF : IsClosed F)
     (h : ∀ n, 2 ≤ n → ∀ ω, latticeVec T n ω ∈ F) :
     ∀ᵐ x ∂(isingLaw T hd : Measure (ℕ → ℝ)), x ∈ F := by
   have hone : ∀ n, (latticeLaw T (lawSubseq T hd n) : Measure (ℕ → ℝ)) F = 1 := by
@@ -472,7 +482,7 @@ theorem ae_mem_of_isClosed (T : TestFamily d) (hd : 2 < d) {F : Set (ℕ → ℝ
 
 /-- **The limit field is linear a.e.**: if `f j = f j₁ + c f j₂` on a common box, then
 `x j = x j₁ + c x j₂` almost surely under the limit law. -/
-theorem ae_eval_eq_add (T : TestFamily d) (hd : 2 < d) {j j₁ j₂ : ℕ} {c : ℝ}
+theorem ae_eval_eq_add [MomentScales d] (T : TestFamily d) (hd : 2 < d) {j j₁ j₂ : ℕ} {c : ℝ}
     (hA₁ : T.A j₁ = T.A j) (hA₂ : T.A j₂ = T.A j) (hf : T.f j = T.f j₁ + c • T.f j₂) :
     ∀ᵐ x ∂(isingLaw T hd : Measure (ℕ → ℝ)), x j = x j₁ + c * x j₂ := by
   refine ae_mem_of_isClosed T hd (F := {x | x j = x j₁ + c * x j₂})
@@ -483,7 +493,7 @@ theorem ae_eval_eq_add (T : TestFamily d) (hd : 2 < d) {j j₁ j₂ : ℕ} {c : 
 
 /-- **Exact lattice symmetries pass to the limit law**: a continuous map of `ℕ → ℝ` preserving
 every lattice law (`n ≥ 2`) preserves the limit law. -/
-theorem isingLaw_map_eq (T : TestFamily d) (hd : 2 < d) {Θ : (ℕ → ℝ) → (ℕ → ℝ)}
+theorem isingLaw_map_eq [MomentScales d] (T : TestFamily d) (hd : 2 < d) {Θ : (ℕ → ℝ) → (ℕ → ℝ)}
     (hΘ : Continuous Θ) (h : ∀ n, 2 ≤ n → (latticeLaw T n).map Θ = latticeLaw T n) :
     (isingLaw T hd).map Θ = isingLaw T hd := by
   have hlim := ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _
@@ -491,7 +501,7 @@ theorem isingLaw_map_eq (T : TestFamily d) (hd : 2 < d) {Θ : (ℕ → ℝ) → 
   refine tendsto_nhds_unique (hlim.congr fun n => ?_) (tendsto_lawSubseq T hd)
   exact h _ (two_le_lawSubseq T hd n)
 
-theorem measurePreserving_of_latticeLaw (T : TestFamily d) (hd : 2 < d)
+theorem measurePreserving_of_latticeLaw [MomentScales d] (T : TestFamily d) (hd : 2 < d)
     {Θ : (ℕ → ℝ) → (ℕ → ℝ)} (hΘ : Continuous Θ)
     (h : ∀ n, 2 ≤ n → (latticeLaw T n).map Θ = latticeLaw T n) :
     MeasurePreserving Θ (isingLaw T hd : Measure (ℕ → ℝ)) (isingLaw T hd : Measure (ℕ → ℝ)) := by

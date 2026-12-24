@@ -82,7 +82,7 @@ example : GaussianMomentBound 3 ↔
 
 /-- The density family covered: any family of separated densities in the sense of
 `IsSepDensity` (the pinned definition, unchanged). -/
-example (hG : GaussianMomentBound 3) (S' : (n : ℕ) → (Fin n → Fin 3 → ℝ) → ℝ)
+example [MomentScales 3] (hG : GaussianMomentBound 3) (S' : (n : ℕ) → (Fin n → Fin 3 → ℝ) → ℝ)
     (hS : ∀ n, IsSepDensity (by norm_num : 2 < 3) n (S' n)) : SepUniformBound S' :=
   sepUniformBound_of_isSepDensity hG S' hS
 

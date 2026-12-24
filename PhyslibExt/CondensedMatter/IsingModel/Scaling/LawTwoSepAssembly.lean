@@ -33,6 +33,9 @@ Following Qiu's proof (credit: Z. Qiu).
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 namespace StatMech.Ising.Scaling.Law.TwoSep
 
 open MeasureTheory Set Function Filter Topology
@@ -118,7 +121,8 @@ theorem gap_pos {b a₀ x h R v : ℝ} (hb : 0 < b) (ha₀ : a₀ < π / 2) (hx 
 
 section Shift
 
-variable {d n : ℕ} {i j : Fin d} {T : TestFamily d} [hd' : Fact (2 < d)] {c : ChartMirror d}
+variable {d n : ℕ}
+    [MomentScales d] {i j : Fin d} {T : TestFamily d} [hd' : Fact (2 < d)] {c : ChartMirror d}
   {χm χp : ℝ × ℝ → ℝ} {gm gp : ℤ × ℤ → ℝ × ℝ → LawSlab.halfV (T := T) (posIdx T c.real) hd'.out}
   {Em : EdgeTests (T := T) (c := c) χm gm n} {Ep : EdgeTests (T := T) (c := c) χp gp n}
   {hij : i ≠ j} {cfg : TwoConfig d n i j} {Fr : ShiftFrame c.real} {h θ : ℝ}
@@ -138,7 +142,7 @@ theorem gapShift_relative
   rw [gap, corrU_apply]
   module
 
-omit hd' in
+omit hd' [MomentScales d] in
 /-- The relative translation in polar form, in a frame at angle `x` of the configuration. -/
 theorem relative_eq_polar {P : PlanarFrame d} {x : ℝ} (hs : Real.sin x ≠ 0)
     (hframe : planeRot i j θ P.e = Real.cos x • Fr.n + Real.sin x • Fr.m) (u : ℝ) :
@@ -232,7 +236,8 @@ position**: both sides are `IsQiuSide`, the coefficients `Wm`, `Wp` are the offs
 the moved outer vectors, the smooth cut-offs `χm`, `χp`, `χ` multiply to the Gaussian normalisation
 where the planar density lives, and `h` is small against the separation `δ` of the configuration
 and against the scale `R`. -/
-structure IsQiuPair (cfg : TwoConfig 3 n i j) (hij : i ≠ j) (Fr : ShiftFrame c.real)
+structure IsQiuPair [MomentScales 3]
+    (cfg : TwoConfig 3 n i j) (hij : i ≠ j) (Fr : ShiftFrame c.real)
     {Dm Dp : SlabBlockData base c} {χm χp : ℝ × ℝ → ℝ}
     {Wfm Wfp : ℝ × ℝ → ℂ → lawRS (suppRefl (sumBase base) c)} {x : ℝ}
     (Hm : EdgeData Dm.toTruncBlocks χm Wfm x) (Hp : EdgeData Dp.toTruncBlocks χp Wfp x)
@@ -265,7 +270,8 @@ structure IsQiuPair (cfg : TwoConfig 3 n i j) (hij : i ≠ j) (Fr : ShiftFrame c
 `∑_{a,b,p,q}` of the slab pairings, integrated over `v`, is `∫ η₀(u/R) b_x(u) Q_{u/sin x}(α+x) du`.
 The configuration kernel of the pairing is regular because separated densities are smooth, and on
 the diagonal it is `Q_r` by translation invariance. -/
-theorem blockFn_qiu_eq_qgProfile (hT : IsSuppDense (suppFamily (sumBase base)) c.real)
+theorem blockFn_qiu_eq_qgProfile [MomentScales 3]
+    (hT : IsSuppDense (suppFamily (sumBase base)) c.real)
     {hij : i ≠ j} {cfg : TwoConfig 3 n i j} {Fr : ShiftFrame c.real}
     {S : (n : ℕ) → (Fin n → Fin 3 → ℝ) → ℝ} (hS : ∀ n, IsSepDensity (by norm_num : 2 < 3) n (S n))
     (hperp : Disjoint ((coordFrame hij).perp '' tsupport cfg.fm)
@@ -507,7 +513,8 @@ theorem blockFn_qiu_eq_qgProfile (hT : IsSuppDense (suppFamily (sumBase base)) c
 of the configuration such that at every real angle `x` of the chart the four-index sum of the slab
 pairings over all dyadic blocks is `Q_g(α + x)`, for any edge data in Qiu's position with `h` small
 against `δ` and the scale. -/
-theorem twoSepIdentity_evenQ_qiu (hT : IsSuppDense (suppFamily (sumBase base)) c.real)
+theorem twoSepIdentity_evenQ_qiu [MomentScales 3]
+    (hT : IsSuppDense (suppFamily (sumBase base)) c.real)
     (hij : i ≠ j) (cfg : TwoConfig 3 n i j) (Fr : ShiftFrame c.real)
     {S : (n : ℕ) → (Fin n → Fin 3 → ℝ) → ℝ} (hS : ∀ n, IsSepDensity (by norm_num : 2 < 3) n (S n))
     (hperp : Disjoint ((coordFrame hij).perp '' tsupport cfg.fm)
@@ -548,7 +555,8 @@ theorem twoSepIdentity_evenQ_qiu (hT : IsSuppDense (suppFamily (sumBase base)) c
 hypotheses of `eq_two_law` at that scale: `lem:cost` for the two block families (`Polar`, `RealL4`,
 `CoeffDecay`), blocks in `L⁴`, and `h` small against `R` at the height `Y₀`. The kernel data
 (semigroup, tangential shift, cut-offs) are discharged. -/
-theorem summable_term_of_isQiuPair (hT : IsSuppDense (suppFamily (sumBase base)) c.real)
+theorem summable_term_of_isQiuPair [MomentScales 3]
+    (hT : IsSuppDense (suppFamily (sumBase base)) c.real)
     {hij : i ≠ j} {cfg : TwoConfig 3 n i j} {Fr : ShiftFrame c.real}
     {Dm Dp : SlabBlockData base c} {χm χp : ℝ × ℝ → ℝ}
     {Wfm Wfp : ℝ × ℝ → ℂ → lawRS (suppRefl (sumBase base) c)} {x : ℝ}
