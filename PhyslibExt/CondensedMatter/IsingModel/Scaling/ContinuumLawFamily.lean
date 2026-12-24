@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
 -/
 module
 
-public import PhyslibExt.CondensedMatter.IsingModel.Scaling.ContinuumLawOS
+public import PhyslibExt.CondensedMatter.IsingModel.Scaling.ContinuumLawDense
 
 /-!
 # Concrete Test Families for the Limit Law, and Their Symmetries
@@ -36,8 +36,12 @@ translations). `ContinuumLaw` builds the limit law `isingLaw T` on `ℕ → ℝ`
   projective limits, identifies the two laws.
 * `suppFamily base`, `measurePreserving_suppσ`: cube-supported base tests, the whole `symGroup`
   preserves the law. `boxFamily`: arbitrary bounded continuous base tests, `mirrorGroup` preserves
-  the law. Default bases: `boxPolyBase` (rational polynomials of the cube clamp, times a half-space
-  cutoff) and `suppPolyBase` (also an edge cutoff and a phase `cos`/`sin (π k · z)`).
+  the law. Default bases: `boxPolyBase` (rational polynomials of the cube clamp `cubeClamp`, times
+  a half-space cutoff `optCut`) and `suppPolyBase` (also an edge cutoff and a phase
+  `cos`/`sin (π k · z)`).
+* `dense_range_polyC`: rational polynomials are dense in `C(cube d A, ℝ)` (Stone–Weierstrass, then
+  rational coefficients), so `isBoxDense_boxPoly c`: the polynomial box family meets the hypothesis
+  `IsBoxDense` of the density rung `ContinuumLawDense` for every chart mirror.
 -/
 
 @[expose] public section
@@ -86,12 +90,6 @@ theorem _root_.StatMech.Ising.Scaling.Transfer.ChartMirror.exists_signedPerm (c 
   cases c with
   | coord i => exact ⟨_, _, coordReal_tau_eq i⟩
   | diag i j hij => exact ⟨_, _, diagReal_tau_eq hij⟩
-
-theorem _root_.StatMech.Ising.Scaling.Transfer.ChartMirror.continuous_L (c : ChartMirror d) :
-    Continuous c.real.L := by
-  cases c with
-  | coord i => exact continuous_apply i
-  | diag i j hij => exact (continuous_apply i).sub (continuous_apply j)
 
 instance : Countable (ChartMirror d) := by
   refine Function.Injective.countable (f := fun c : ChartMirror d => match c with
@@ -735,52 +733,37 @@ theorem measurePreserving_boxσ (hd : 2 < d) (base : B → OrbitBase d) (g : mir
 
 /-! ## Default bases -/
 
-/-- The clamp of `ℝ^d` onto the cube `[-A, A]^d`. -/
-noncomputable def clampBox (A : ℕ) (z : Fin d → ℝ) : Fin d → ℝ :=
-  fun i => max (-(A : ℝ)) (min A (z i))
-
-theorem continuous_clampBox (A : ℕ) : Continuous (clampBox (d := d) A) :=
-  continuous_pi fun i => continuous_const.max (continuous_const.min (continuous_apply i))
-
-theorem norm_clampBox_le (A : ℕ) (z : Fin d → ℝ) : ‖clampBox A z‖ ≤ A := by
+theorem norm_cubeClamp_le (A : ℕ) (z : Fin d → ℝ) : ‖cubeClamp A z‖ ≤ A := by
   refine (pi_norm_le_iff_of_nonneg (Nat.cast_nonneg _)).2 fun i => ?_
   rw [Real.norm_eq_abs, abs_le]
-  simp only [clampBox]
+  simp only [cubeClamp]
   constructor
   · exact le_max_left _ _
   · exact max_le (by linarith [(Nat.cast_nonneg A : (0 : ℝ) ≤ A)]) (min_le_left _ _)
 
-theorem clampBox_of_mem {A : ℕ} {z : Fin d → ℝ} (hz : ∀ i, |z i| ≤ A) : clampBox A z = z := by
-  funext i
-  have := abs_le.1 (hz i)
-  simp only [clampBox]
-  rw [min_eq_right this.2, max_eq_right this.1]
-
-/-- The half-space cutoff `min(1, m max(L_c z, 0))` of a chart mirror (`1` for `none`). -/
-noncomputable def halfCut : Option (ChartMirror d × ℕ) → (Fin d → ℝ) → ℝ
+/-- The optional half-space cutoff `halfCut m (L_c z)` of a chart mirror (`1` for `none`). -/
+noncomputable def optCut : Option (ChartMirror d × ℕ) → (Fin d → ℝ) → ℝ
   | none => fun _ => 1
-  | some (c, m) => fun z => min 1 ((m : ℝ) * max (c.real.L z) 0)
+  | some (c, m) => fun z => halfCut m (c.real.L z)
 
-theorem continuous_halfCut (cut : Option (ChartMirror d × ℕ)) : Continuous (halfCut cut) := by
+theorem continuous_optCut (cut : Option (ChartMirror d × ℕ)) : Continuous (optCut cut) := by
   rcases cut with _ | ⟨c, m⟩
   · exact continuous_const
-  · exact continuous_const.min (continuous_const.mul (c.continuous_L.max continuous_const))
+  · exact (continuous_halfCut m).comp c.continuous_L
 
-theorem abs_halfCut_le (cut : Option (ChartMirror d × ℕ)) (z : Fin d → ℝ) :
-    |halfCut cut z| ≤ 1 := by
+theorem abs_optCut_le (cut : Option (ChartMirror d × ℕ)) (z : Fin d → ℝ) :
+    |optCut cut z| ≤ 1 := by
   rcases cut with _ | ⟨c, m⟩
-  · simp [halfCut]
-  · simp only [halfCut]
-    have h0 : 0 ≤ min 1 ((m : ℝ) * max (c.real.L z) 0) :=
-      le_min zero_le_one (mul_nonneg (Nat.cast_nonneg _) (le_max_right _ _))
-    rw [abs_of_nonneg h0]; exact min_le_left _ _
+  · simp [optCut]
+  · simp only [optCut]
+    rw [abs_of_nonneg (halfCut_nonneg m _)]; exact halfCut_le_one m _
 
 /-- The cutoff of `c` vanishes on the negative side of the mirror. -/
-theorem halfCut_supp (c : ChartMirror d) (m : ℕ) {z : Fin d → ℝ}
-    (hz : halfCut (some (c, m)) z ≠ 0) : 0 ≤ c.real.L z := by
+theorem optCut_supp (c : ChartMirror d) (m : ℕ) {z : Fin d → ℝ}
+    (hz : optCut (some (c, m)) z ≠ 0) : 0 ≤ c.real.L z := by
   by_contra h
   apply hz
-  simp only [halfCut]
+  simp only [optCut, halfCut]
   rw [max_eq_right (le_of_lt (not_le.1 h)), mul_zero, min_eq_right zero_le_one]
 
 /-- A rational polynomial evaluated at a real point. -/
@@ -793,13 +776,13 @@ theorem continuous_polyEval (P : MvPolynomial (Fin d) ℚ) : Continuous (polyEva
 instance : Countable (MvPolynomial (Fin d) ℚ) :=
   inferInstanceAs (Countable (AddMonoidAlgebra ℚ (Fin d →₀ ℕ)))
 
-theorem exists_bound_polyEval_clampBox (P : MvPolynomial (Fin d) ℚ) (A : ℕ) :
-    ∃ M, ∀ z, |polyEval P (clampBox A z)| ≤ M := by
+theorem exists_bound_polyEval_cubeClamp (P : MvPolynomial (Fin d) ℚ) (A : ℕ) :
+    ∃ M, ∀ z, |polyEval P (cubeClamp A z)| ≤ M := by
   obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : Fin d → ℝ) A).exists_bound_of_continuousOn
     (continuous_polyEval P).continuousOn
   refine ⟨M, fun z => ?_⟩
-  have := hM (clampBox A z) (by
-    rw [Metric.mem_closedBall, dist_zero_right]; exact norm_clampBox_le A z)
+  have := hM (cubeClamp A z) (by
+    rw [Metric.mem_closedBall, dist_zero_right]; exact norm_cubeClamp_le A z)
   rwa [Real.norm_eq_abs] at this
 
 /-- The data of a polynomial box test: radius `a + 1`, polynomial, half-space cutoff. -/
@@ -808,23 +791,23 @@ abbrev BoxPolyData (d : ℕ) := ℕ × MvPolynomial (Fin d) ℚ × Option (Chart
 /-- The polynomial box test `P(clamp_A z) · halfCut`. -/
 noncomputable def boxPolyTest (A : ℕ) (P : MvPolynomial (Fin d) ℚ)
     (cut : Option (ChartMirror d × ℕ)) (z : Fin d → ℝ) : ℝ :=
-  polyEval P (clampBox A z) * halfCut cut z
+  polyEval P (cubeClamp A z) * optCut cut z
 
 theorem continuous_boxPolyTest (A : ℕ) (P : MvPolynomial (Fin d) ℚ)
     (cut : Option (ChartMirror d × ℕ)) : Continuous (boxPolyTest A P cut) :=
-  ((continuous_polyEval P).comp (continuous_clampBox A)).mul (continuous_halfCut cut)
+  ((continuous_polyEval P).comp (continuous_cubeClamp A)).mul (continuous_optCut cut)
 
 theorem exists_bound_boxPolyTest (A : ℕ) (P : MvPolynomial (Fin d) ℚ)
     (cut : Option (ChartMirror d × ℕ)) : ∃ M, ∀ z, |boxPolyTest A P cut z| ≤ M := by
-  obtain ⟨M, hM⟩ := exists_bound_polyEval_clampBox P A
+  obtain ⟨M, hM⟩ := exists_bound_polyEval_cubeClamp P A
   refine ⟨M, fun z => ?_⟩
   rw [boxPolyTest, abs_mul]
   have h0 : 0 ≤ M := (abs_nonneg _).trans (hM z)
-  calc |polyEval P (clampBox A z)| * |halfCut cut z| ≤ M * 1 :=
-        mul_le_mul (hM z) (abs_halfCut_le cut z) (abs_nonneg _) h0
+  calc |polyEval P (cubeClamp A z)| * |optCut cut z| ≤ M * 1 :=
+        mul_le_mul (hM z) (abs_optCut_le cut z) (abs_nonneg _) h0
     _ = M := mul_one M
 
-/-- **The polynomial box base**: `(a, P, cut) ↦ P(clamp_{a+1} z) · halfCut cut z`, radius
+/-- **The polynomial box base**: `(a, P, cut) ↦ P(clamp_{a+1} z) · optCut cut z`, radius
 `a + 1`. -/
 noncomputable def boxPolyBase (b : BoxPolyData d) : OrbitBase d where
   A := b.1 + 1
@@ -914,5 +897,88 @@ noncomputable def suppPolyBase (b : SuppPolyData d) : SuppBase d where
             (abs_phase_le _ z) (abs_nonneg _) (by positivity)
       _ = M := by ring
   supp := supportedIn_suppPolyTest _ _ _ _ _
+
+/-! ## Rational polynomials are dense on the cube; the box family is box-dense -/
+
+/-- A rational polynomial as a continuous function on the cube. -/
+noncomputable def polyC (A : ℕ) (P : MvPolynomial (Fin d) ℚ) : C(cube d A, ℝ) :=
+  ⟨fun z => polyEval P z.1, (continuous_polyEval P).comp continuous_subtype_val⟩
+
+theorem polyC_apply (A : ℕ) (P : MvPolynomial (Fin d) ℚ) (z : cube d A) :
+    polyC A P z = polyEval P z.1 := rfl
+
+theorem polyC_add (A : ℕ) (P Q : MvPolynomial (Fin d) ℚ) :
+    polyC A (P + Q) = polyC A P + polyC A Q := by
+  ext z; simp [polyC_apply, polyEval]
+
+theorem polyC_mul (A : ℕ) (P Q : MvPolynomial (Fin d) ℚ) :
+    polyC A (P * Q) = polyC A P * polyC A Q := by
+  ext z; simp [polyC_apply, polyEval]
+
+/-- The `i`-th coordinate on the cube. -/
+def cubeCoord (A : ℕ) (i : Fin d) : C(cube d A, ℝ) :=
+  ⟨fun z => z.1 i, (continuous_apply i).comp continuous_subtype_val⟩
+
+theorem polyC_X (A : ℕ) (i : Fin d) : polyC A (MvPolynomial.X i) = cubeCoord A i := by
+  ext z; simp [polyC_apply, polyEval, cubeCoord]
+
+theorem polyC_C (A : ℕ) (q : ℚ) : polyC A (MvPolynomial.C q) = (q : ℝ) • (1 : C(cube d A, ℝ)) := by
+  ext z; simp [polyC_apply, polyEval]
+
+/-- **Rational polynomials are dense in `C(cube d A, ℝ)`** (Stone–Weierstrass, then rational
+coefficients: the closure of the rational polynomials is a real subalgebra). -/
+theorem dense_range_polyC (A : ℕ) : Dense (Set.range (polyC (d := d) A)) := by
+  have : CompactSpace (cube d A) := isCompact_iff_compactSpace.mp (isCompact_cube A)
+  set K := closure (Set.range (polyC (d := d) A))
+  have hadd : ∀ f ∈ K, ∀ g ∈ K, f + g ∈ K := fun f hf g hg =>
+    map_mem_closure₂ continuous_add hf hg fun _ ⟨P, hP⟩ _ ⟨Q, hQ⟩ =>
+      ⟨P + Q, by rw [polyC_add, hP, hQ]⟩
+  have hmul : ∀ f ∈ K, ∀ g ∈ K, f * g ∈ K := fun f hf g hg =>
+    map_mem_closure₂ continuous_mul hf hg fun _ ⟨P, hP⟩ _ ⟨Q, hQ⟩ =>
+      ⟨P * Q, by rw [polyC_mul, hP, hQ]⟩
+  have hconst : ∀ r : ℝ, algebraMap ℝ C(cube d A, ℝ) r ∈ K := by
+    intro r
+    rw [Algebra.algebraMap_eq_smul_one]
+    have hr : r ∈ closure (Set.range ((↑) : ℚ → ℝ)) := Rat.denseRange_cast r
+    exact map_mem_closure (f := fun t : ℝ => t • (1 : C(cube d A, ℝ)))
+      (continuous_id.smul continuous_const) hr fun _ ⟨q, hq⟩ =>
+      ⟨MvPolynomial.C q, by rw [polyC_C, hq]⟩
+  set S : Subalgebra ℝ C(cube d A, ℝ) := Algebra.adjoin ℝ (Set.range (cubeCoord A))
+  have hSK : (S : Set C(cube d A, ℝ)) ⊆ K := by
+    intro f hf
+    induction hf using Algebra.adjoin_induction with
+    | mem x hx =>
+      obtain ⟨i, rfl⟩ := hx
+      exact subset_closure ⟨MvPolynomial.X i, polyC_X A i⟩
+    | algebraMap r => exact hconst r
+    | add x y _ _ hx hy => exact hadd x hx y hy
+    | mul x y _ _ hx hy => exact hmul x hx y hy
+  have hsep : S.SeparatesPoints := by
+    intro x y hxy
+    have : ∃ i, x.1 i ≠ y.1 i := by
+      by_contra h
+      exact hxy (Subtype.ext (funext fun i => not_not.1 fun hi => h ⟨i, hi⟩))
+    obtain ⟨i, hi⟩ := this
+    exact ⟨_, ⟨cubeCoord A i, Algebra.subset_adjoin ⟨i, rfl⟩, rfl⟩, hi⟩
+  have htop := ContinuousMap.subalgebra_topologicalClosure_eq_top_of_separatesPoints S hsep
+  have hcl : closure (S : Set C(cube d A, ℝ)) ⊆ K := closure_minimal hSK isClosed_closure
+  rw [dense_iff_closure_eq]
+  refine Set.eq_univ_of_forall fun f => hcl ?_
+  rw [← Subalgebra.topologicalClosure_coe, htop]
+  trivial
+
+theorem boxPolyTest_eq_cutTest (c : ChartMirror d) (A m : ℕ) (P : MvPolynomial (Fin d) ℚ)
+    (z : Fin d → ℝ) : boxPolyTest A P (some (c, m)) z = cutTest c A m (polyC A P) z := rfl
+
+/-- **The polynomial box family is box-dense for every chart mirror**: every continuous test with
+half-space support is a uniform limit on each cube of family tests with the same support. This is
+the hypothesis of the density rung (`ContinuumLawDense`), so the whole `isingOS` of each mirror is
+the closure of this family's monomials. -/
+theorem isBoxDense_boxPoly (c : ChartMirror d) :
+    (boxFamily (boxPolyBase (d := d))).IsBoxDense c.real := by
+  refine isBoxDense_of_cutTests c (fun A => Set.range (polyC A)) dense_range_polyC ?_
+  rintro A hA m _ ⟨P, rfl⟩
+  obtain ⟨j, hj1, hj2⟩ := exists_index_boxPoly hA P (some (c, m))
+  exact ⟨j, hj1, fun z => by rw [hj2]; rfl⟩
 
 end StatMech.Ising.Scaling.Law

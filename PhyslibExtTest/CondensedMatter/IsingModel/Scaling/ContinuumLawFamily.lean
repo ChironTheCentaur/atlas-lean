@@ -12,7 +12,7 @@ public import PhyslibExt.CondensedMatter.IsingModel.Scaling.ContinuumLawFamily
 /-! Tests for `ContinuumLawFamily`: on `ℤ³`, the mid-plane reflection about `x₀ = 1/2` and the
 half-integer shift preserve the limit law of the polynomial supported family; the symmetry group
 acts on indices with the exact group law; every polynomial box test is an index; axiom audit of the
-headlines. -/
+headlines. The polynomial box family is box-dense (the density rung's hypothesis). -/
 
 namespace PhyslibExtTest.CondensedMatter.IsingModel.Scaling.ContinuumLawFamily
 
@@ -71,6 +71,21 @@ example : ∃ j, (boxFamily (boxPolyBase (d := 3))).A j = 2 ∧
     (boxFamily (boxPolyBase (d := 3))).f j =
       boxPolyTest 2 (MvPolynomial.X (0 : Fin 3) ^ 2) (some (ChartMirror.coord 0, 5)) :=
   exists_index_boxPoly (by norm_num) _ _
+
+/-- The polynomial box family is box-dense for the diagonal mirror `x₀ = x₁` of `ℤ³`. -/
+example : (boxFamily (boxPolyBase (d := 3))).IsBoxDense
+    (ChartMirror.diag (0 : Fin 3) 1 (by decide)).real :=
+  isBoxDense_boxPoly _
+
+/--
+info: 'StatMech.Ising.Scaling.Law.isBoxDense_boxPoly' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms isBoxDense_boxPoly
+
+/--
+info: 'StatMech.Ising.Scaling.Law.dense_range_polyC' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms dense_range_polyC
 
 /--
 info: 'StatMech.Ising.Scaling.Law.measurePreserving_lawRefl_of_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
