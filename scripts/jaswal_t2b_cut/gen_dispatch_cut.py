@@ -63,6 +63,8 @@ def steps(c, tgt, word, card, kind):
     return L
 
 
+SIDE = os.path.exists('%s/%s/T2b/Cut/%s/Side.lean' % (ATL, PK.replace('.', '/'), F_))   # all-tight chart from Side.lean
+J012 = (('m', 'm', 'm'), (0, 1, 2))
 used_box, used_cut = set(), set()
 
 
@@ -109,8 +111,9 @@ imp = ['%s.T2a.CutMix' % PK, '%s.T2b.Cut.%s.C000' % (PK, F_), '%s.T2b.Cut.%s.Cut
 if not stub:
     imp += ['%s.T2b.Triples.%s.T000_c%02d' % (PK, F_, i) for i, _ in sorted(used_box)]
     imp += ['%s.T2b.Cut.%s.K000_%s_j%s_c%s' % ((PK, F_) + re.match(r'c([hm0]{3})_j(\d+)_(\d+)$', cl).groups())
-            for c in sorted(used_cut) for cl in cut[c][1]]
-D = dict(F=F_, T='Tab.t000', dep=dep, sha=sha, nb=len(used_box), nc=len(used_cut), ncell=sum(len(cut[c][1]) for c in used_cut))
+            for c in sorted(used_cut) if not (SIDE and c == J012) for cl in cut[c][1]]
+    if SIDE: imp.append('%s.T2b.Cut.%s.Side' % (PK, F_))
+D = dict(F=F_, T='Tab.t000', dep=dep, sha=sha, nb=len(used_box), nc=len(used_cut), ncell=sum(4 if SIDE and c == J012 else len(cut[c][1]) for c in used_cut))
 L = ['''/-
 Copyright (c) 2026 ATLAS contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -201,6 +204,10 @@ theorem cut_of {F : Fin 3 → Option Bool} {J : Finset (Fin 4)}
 ''' % D)
 for c in sorted(used_cut):
     n, cl = cut[c]
+    if SIDE and c == J012 and not stub:
+        L.append('theorem cut_%s : CutOK (fun _ => hR) (fun _ => bR) (fun _ _ => wR) (Tab.L000 : ℝ) row\n    %s %s := by\n'
+                 '  rw [← L_eq]; exact Side.cut_mmm_j012\n' % (n, fl(c[0]), jl(c[1])))
+        continue
     pr = []
     for i, x in enumerate(cl):
         pr.append('sorry' if stub else 'K000_%s_j%s_c%s.cell' % re.match(r'c([hm0]{3})_j(\d+)_(\d+)$', x).groups())

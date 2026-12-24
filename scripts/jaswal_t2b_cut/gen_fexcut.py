@@ -41,6 +41,7 @@ ap.add_argument('--stats', default='')
 ap.add_argument('--tabns', default='')     # namespace of the data module (default T2a.<data>)
 ap.add_argument('--opens', default='')     # extra namespaces to open (ladder: the data and Tab namespaces)
 ap.add_argument('--rootb', action='store_true')  # ladder N22 m5: rows rowTB, pieces cutPiecesB (CutTab.rb, CutTab.hsym)
+ap.add_argument('--side', type=int, default=-1)  # box index of SideTab: marks and cosines free, inequality 0 <= gg i
 ap.add_argument('--egroup', type=float, default=6e7)  # elevation cost budget per group (n0 n1 n2 F); 0 = one level
 args = ap.parse_args()
 
@@ -71,6 +72,8 @@ with (gzip.open(args.dump, 'rt') if args.dump.endswith('.gz') else open(args.dum
             pieces[int(idx)] = [int(v) for v in body.split(' ')]
         elif kind == 'X':
             X[int(idx)] = body
+        elif kind == 'G':
+            GSIDE = body
 assert pieces, 'cell %s not in dump' % args.cid
 assert okline == 'true', 'fOK fails for %s' % args.cid
 npc = len(pieces)
@@ -172,9 +175,9 @@ for j in range(npc):
     PD.append(dict(dg=dg, ks=ks, F=F, num=num, den=den))
 
 # root shape: max piece sizes, and at least the Gram's degrees
-gx = [parse(X[e]) for e in range(3)]
 one = {(0, 0, 0): Fraction(1)}
-gram = padd(padd(one, pmul({(0, 0, 0): Fraction(2)}, pmul(gx[0], pmul(gx[1], gx[2])))),
+gx = [parse(X[e]) if args.side < 0 else {} for e in range(3)]
+gram = parse(GSIDE) if args.side >= 0 else padd(padd(one, pmul({(0, 0, 0): Fraction(2)}, pmul(gx[0], pmul(gx[1], gx[2])))),
             pmul({(0, 0, 0): Fraction(-1)}, padd(pmul(gx[0], gx[0]), padd(pmul(gx[1], gx[1]), pmul(gx[2], gx[2])))))
 EG, gI = to_int(gram)
 shape = [max(p['dg'][a] for p in PD) + 1 for a in range(3)]
@@ -585,11 +588,14 @@ open D4Packing.CasePairs.T2a D4Packing.CasePairs.T2a.FastFEx
 open D4Packing.CasePairs.T2a.FastFExPieces D4Packing.CasePairs.T2a.FExBridge
 open D4Packing.CasePairs.T2a.FExCut %s
 ''' % (args.mod.rsplit('.', 1)[0], args.cells, args.cid, args.data, args.mod.replace('MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.', 'D4Packing.CasePairs.'), (TabNS + ' ' + args.opens).strip()))
-L.append('private def cl : Cell := %s.%s' % (args.cellns, args.cellname))
-L.append('private def Jc : Finset (Fin 4) := %s' % args.chartJ)
+SD = args.side >= 0
+if SD: L.append('private def ii : Fin 4 := %d' % args.side)
+else: L.append('private def cl : Cell := %s.%s' % (args.cellns, args.cellname))
+if not SD: L.append('private def Jc : Finset (Fin 4) := %s' % args.chartJ)
 L.append('private def tt : Fin 2 × Fin 2 × Fin 2 := %s.tab.ts.getD %d (0, 0, 0)' % (TabNS, args.tidx))
-L.append('private def Fc : Fin 3 → Option Bool := %s' % args.chartF)
-L.append('private def pcs : List FEx := CutTab.fpieces tt Fc Jc cl')
+if not SD: L.append('private def Fc : Fin 3 → Option Bool := %s' % args.chartF)
+PCS = 'SideTab.fpieces ii' if SD else 'CutTab.fpieces tt Fc Jc cl'
+L.append('private def pcs : List FEx := ' + PCS)
 L.append('private def cfg : Cfg := ⟨%d, %d, %d, %d, %d, %d⟩' % (WR, OR, Br, shape[0], shape[1], shape[2]))
 for j, p in enumerate(PD):
     n = [d + 1 for d in p['dg']]
@@ -633,16 +639,18 @@ for path, t, parent, side, ax, internal in reversed(SPL):
         L.append('private def t_%s : Tree :=\n  %s' % (path, wrap(tlean(t))))
 L.append('private def tr_ch : Tree := t_r')
 L.append('')
-L.append('private theorem hOK : chartFExOK CutTab.P fastTab tt (CutTab.L tt) Fc ∅ = true := by\n  decide +kernel')
-L.append('private theorem hcut : cutOK CutTab.P ubar tt Fc (CutTab.bq tt) (CutTab.wq tt) Jc cl = true := by\n  decide +kernel')
+L.append('private theorem hOK : chartFExOK CutTab.P fastTab tt (CutTab.L tt) %s ∅ = true := by\n  decide +kernel' % ('(fun _ => none)' if SD else 'Fc'))
+L.append('private theorem hs : FExSide.sideOK CutTab.P ubar tt (SideTab.U (SideTab.bx ii)) (SideTab.X (SideTab.bx ii)) = true := by\n  decide +kernel' if SD else
+         'private theorem hcut : cutOK CutTab.P ubar tt Fc (CutTab.bq tt) (CutTab.wq tt) Jc cl = true := by\n  decide +kernel')
 L.append('private theorem ht : tt ∈ tab.ts := by decide')
 if args.rootb:
     L.append('private theorem hrb : D4Packing.CasePairs.RootB.FExRootB.rbOK CutTab.rb tab.n tt = true := by\n  decide +kernel')
-L.append('private theorem hg3 : (CutTab.cpieces tt Fc Jc cl).all FExBridge.g3ok = true := by\n  decide +kernel')
+L.append('private theorem hg3 : (SideTab.spieces ii).all FExBridge.g3ok = true := by\n  decide +kernel' if SD else
+         'private theorem hg3 : (CutTab.cpieces tt Fc Jc cl).all FExBridge.g3ok = true := by\n  decide +kernel')
 L.append('private theorem hc : cfg.Good := by decide')
 # decide +kernel with FEx's DecidableEq (FExDecEq): the kernel evaluates both sides; the elaborator's
 # with_unfolding_all rfl took 19 s of the main module on N22 m4 T000_00m_j0_c0.
-L.append('private theorem hps : ps.map Prod.fst = CutTab.fpieces tt Fc Jc cl := by\n  decide +kernel')
+L.append('private theorem hps : ps.map Prod.fst = %s := by\n  decide +kernel' % PCS)
 for j, p in enumerate(PD):
     L.append('private theorem hp_%d :\n    bindFExScaled cp_%d CutTab.P 2 (pcs.getD %d (.c 0 [])) ks_%d %d\n      (%d + %d) %d x_%d = true := by\n  decide +kernel'
              % (j, j, j, j, p['F'], shL, extra, shR, j))
@@ -703,7 +711,29 @@ if args.rootb:
 else:
     CONCL = '0 ≤ ((CutTab.pieces tt Jc cl).map (QE.ev z)).sum'
     TABARGS, OKARGS = 'fastTab tab ubar bQ wQ', 'hOK hcut'
-L.append(HEL + '''private theorem hx : okBFast cfg x_tot = true := by decide +kernel
+MODNS = args.mod.replace('MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.', 'D4Packing.CasePairs.')
+if SD: L.append(HEL + '''private theorem hx : okBFast cfg x_tot = true := by decide +kernel
+private theorem hy : okBFast cfg y_tot = true := by decide +kernel
+private theorem hGOK : FExSide.termsOK (SideTab.gg ii) %d G_ch = true := by
+  decide +kernel
+private theorem hG : Terms.fits cfg G_ch = true := by decide +kernel
+private theorem hbG : bindUpFast cfg y_tot %d %d (Terms.conv cfg G_ch) = true := by
+  decide +kernel
+%s
+
+theorem cell : ∀ z : Fin 3 → ℝ, (∀ i, z i ∈ Set.Icc 0 1) → 0 ≤ (SideTab.gg ii).ev z →
+    rowT %s tab.fd tab.md tt ((SideTab.X (SideTab.bx ii) 0).ev z)
+      ((SideTab.X (SideTab.bx ii) 1).ev z) ((SideTab.X (SideTab.bx ii) 2).ev z)
+      ((SideTab.U (SideTab.bx ii) 0).ev z) ((SideTab.U (SideTab.bx ii) 1).ev z)
+      ((SideTab.U (SideTab.bx ii) 2).ev z) ≤ (CutTab.L tt : ℝ) :=
+  FExSide.row_le_of_piecesUX%s CutTab.hP CutTab.hi2 CutTab.hilen %s %s hh_sys hn_sys
+    fastTab_matches tt ht (CutTab.L tt) (SideTab.U (SideTab.bx ii)) (SideTab.X (SideTab.bx ii))
+    (SideTab.gg ii) hOK hs SideTab.splits hg3 hc ps hps
+    hp hqB %s hx hy hGOK hG hbG tr_ch hchk
+
+end %s
+''' % (EG, kg, FG, CHK, args.sys, '_groups' if GR else '', TABARGS, args.sys, ELEVARGS, MODNS))
+else: L.append(HEL + '''private theorem hx : okBFast cfg x_tot = true := by decide +kernel
 private theorem hy : okBFast cfg y_tot = true := by decide +kernel
 private theorem hGOK : gramTermsOKC (CutTab.bq tt) (CutTab.wq tt) Jc cl %d G_ch = true := by
   decide +kernel

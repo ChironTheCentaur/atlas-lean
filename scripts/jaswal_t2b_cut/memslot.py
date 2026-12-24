@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Container-wide memory slots for the Lean builds of several cell workers (FIFO, so big requests don't starve).
-usage: memslot.py GB -- CMD...   waits until the running jobs' reserved GB + GB <= T2BCUT_MEMBUDGET (default 15) and no
+usage: memslot.py GB -- CMD...   waits until the running jobs' reserved GB + GB <= T2BCUT_MEMBUDGET (default 14) and no
 earlier waiter is still queued, runs CMD, releases. State: /tmp/t2bcut_mem.json under an fcntl lock; entries of dead
 pids are dropped, so a killed job frees its slot. Exit status is CMD's."""
 import sys, os, json, time, fcntl, subprocess
 i = sys.argv.index('--')
 gb, cmd = float(sys.argv[1]), sys.argv[i + 1:]
-BUD = float(os.environ.get('T2BCUT_MEMBUDGET', '15'))
+BUD = float(os.environ.get('T2BCUT_MEMBUDGET', '14'))
 ST, LK = '/tmp/t2bcut_mem.json', '/tmp/t2bcut_mem.lock'
 me = os.getpid()
 

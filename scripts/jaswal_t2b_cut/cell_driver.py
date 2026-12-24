@@ -7,13 +7,16 @@ A restart loses at most the cell in flight. Cells already done elsewhere are unp
 
 usage: cell_driver.py FILE TYPE [--shard K/N] [--only CID,..] [--plant leaf|field] [--big skip|only|all] [--restore]
   --shard K/N  the cells with index = K mod N (disjoint by construction: give each container its own K)
-  --big        three-sweep (mmm_j012) cells: skip them, run only them, or run all (default)
+  --big        three-sweep (mmm_j012) cells: skip them, run only them, or run all (default). They need more than
+               14 GB; when the file has a SideTab (`--side`), its boxes replace them and they are never run
+  --side       run the boxes of SideTab (all sides tight, in the sums of marks) in place of the cells
   --restore    only unpack the finished cells into the checkout
 Env: ATLAS (checkout), T2BCUT_STATE (persistent dir), T2BCUT_WORK (scratch), T2BCUT_GENARGS (';'-separated rungs)."""
 import sys, os, re, glob, subprocess, hashlib, json, time, argparse, shutil
 ap = argparse.ArgumentParser(); ap.add_argument('file'); ap.add_argument('typ')
 ap.add_argument('--shard', default='0/1'); ap.add_argument('--only', default=''); ap.add_argument('--plant', default='')
 ap.add_argument('--big', choices=['skip', 'only', 'all'], default='all'); ap.add_argument('--restore', action='store_true')
+ap.add_argument('--side', action='store_true')
 a = ap.parse_args()
 F, T = a.file, a.typ
 TIDX = {'000': 0, '001': 1, '011': 2, '111': 3}[T]
@@ -35,6 +38,7 @@ def sha(p): return hashlib.sha256(open(p, 'rb').read()).hexdigest()
 
 
 def cells():
+    if a.side: return ['T%s_side_c%d' % (T, i) for i in range(4)]
     src = open('%s/C%s.lean' % (DIR, T)).read()
     return ['T%s_%s_c%s' % (T, m.group(1), m.group(2)) for m in re.finditer(r'^def c([0hm]{3}_j(?:n|\d+))_(\d+) : Cell', src, re.M)]
 
@@ -42,8 +46,9 @@ def cells():
 def dump(cid):
     """the cell's exact Bernstein data, printed by Lean; kept until the cell is done"""
     f = '%s/%s.tsv' % (WORK, cid)
-    if os.path.exists(f) and sha(DIR + '/C%s.lean' % T) == open(f + '.sha').read(): return f
-    src = open(GEN + '/DumpCell.lean.in').read()
+    KEY = DIR + ('/SideTab.lean' if a.side else '/C%s.lean' % T)
+    if os.path.exists(f) and sha(KEY) == open(f + '.sha').read(): return f
+    src = open(GEN + ('/DumpSide.lean.in' if a.side else '/DumpCell.lean.in')).read()
     for k, v in dict(DATAMOD=F, CELLIMPORT='%s.C%s' % (B, T), CELLNS='%s.C%s' % (CNS, T), TYPEIDX=str(TIDX)).items():
         src = src.replace(k, v)
     open('%s/Dump_%s.lean' % (WORK, cid), 'w').write(src)
@@ -51,7 +56,7 @@ def dump(cid):
                        cwd=ATL, env=dict(ENV, DUMP_ONLY=cid, DUMP_OUT=f + '.part'), capture_output=True, text=True)
     if r.returncode or not subprocess.run(['tail', '-c', '40', f + '.part'], capture_output=True, text=True).stdout.count('END'):
         raise RuntimeError('DUMP rc=%d\n%s' % (r.returncode, (r.stdout + r.stderr)[-2000:]))
-    os.replace(f + '.part', f); open(f + '.sha', 'w').write(sha(DIR + '/C%s.lean' % T))
+    os.replace(f + '.part', f); open(f + '.sha', 'w').write(sha(KEY))
     return f
 
 
@@ -69,7 +74,8 @@ for i, cid in enumerate(cells()):
         subprocess.run(['tar', 'xzf', '%s/mods/%s.tgz' % (STATE, tag), '-C', DIR, '--skip-old-files'], check=True)
         print(tag, 'already done, restored', flush=True); continue
     if a.restore: continue
-    m = re.match(r'T(\d{3})_([0hm]{3})_j(n|\d+)_c(\d+)$', cid); Fs, Js, k = m.group(2), m.group(3), m.group(4)
+    if a.side: Fs, Js, k = 'mmm', 'n', cid[-1]
+    else: m = re.match(r'T(\d{3})_([0hm]{3})_j(n|\d+)_c(\d+)$', cid); Fs, Js, k = m.group(2), m.group(3), m.group(4)
     base = 'K' + tag[1:]; mod = '%s.%s' % (B, base); out = '%s/%s.lean' % (WORK, base)
     t0 = time.time()
     try: df = dump(cid)
@@ -77,7 +83,7 @@ for i, cid in enumerate(cells()):
     t1 = time.time()
     for rung in RUNGS:
         r = subprocess.run(['python3', '-I', GEN + '/gen_fexcut.py', df, cid, out, '--mod', mod, '--data', F,
-                            '--cells', '%s.C%s' % (B, T), '--cellns', '%s.C%s' % (CNS, T), '--cellname', 'c%s_j%s_%s' % (Fs, Js, k),
+                            '--cells', '%s.SideTab' % B if a.side else '%s.C%s' % (B, T), '--side', k if a.side else '-1', '--cellns', '%s.C%s' % (CNS, T), '--cellname', 'c%s_j%s_%s' % (Fs, Js, k),
                             '--chartJ', '∅' if Js == 'n' else '{%s}' % ', '.join(Js), '--chartF', '![%s]' % ', '.join(FM[c] for c in Fs),
                             '--sys', 'D4Packing.CasePairs.T2b.sys_' + F, '--tidx', str(TIDX), '--tabns', 'D4Packing.CasePairs.T2b.' + F,
                             '--opens', 'D4Packing.CasePairs.T2b.Triples.%s.Tab %s' % (F, CNS), '--stats', '%s/%s.json' % (WORK, base)] +
@@ -88,7 +94,7 @@ for i, cid in enumerate(cells()):
     t2 = time.time()
     sd = '%s/split_%s' % (WORK, base); shutil.rmtree(sd, ignore_errors=True); os.makedirs(sd)
     st = json.load(open('%s/%s.json' % (WORK, base)))['stats']
-    env = dict(ENV, T2BCUT_HEAVY='1' if Fs.count('m') >= 2 else '0', T2BCUT_TCHUNK='150')
+    env = dict(ENV, T2BCUT_HEAVY='1' if Fs.count('m') >= 2 and not a.side else '0', T2BCUT_TCHUNK='150')
     if big: env['T2BCUT_QGROUP'] = '0'
     subprocess.run(['python3', '-I', GEN + '/split_cell.py', out, sd, mod], check=True, capture_output=True, env=env)
     key = lambda f: (0 if f.endswith('_D.lean') else 1 if re.search(r'_P\d+\.lean$', f) else 2 if re.search(r'_T\d*\.lean$', f)

@@ -2,7 +2,7 @@
 # Build the given modules one at a time (one Lean process at a time), report wall + peak RSS each.
 cd ${ATLAS:-/home/user/atlas-lean}; export PATH=$HOME/.elan/bin:$PATH
 # Several workers share one container: every module reserves memory in a FIFO, container-wide pool (memslot.py,
-# T2BCUT_MEMBUDGET GB, default 15), sized per module kind below (two-sweep cells: T2BCUT_HEAVY=1). Free-memory waits alone let two
+# T2BCUT_MEMBUDGET GB, default 14), sized per module kind below (two-sweep cells: T2BCUT_HEAVY=1). Free-memory waits alone let two
 # growing modules OOM-kill each other. A retry after an OOM kill reserves the whole pool (15).
 GEN=$(dirname "$(readlink -f "$0")")
 for M in "$@"; do
@@ -15,6 +15,8 @@ for M in "$@"; do
     else
       case $M in *_D|*_P[0-9]*|*_Q*) G=5 ;; *_T|*_T[0-9]*) G=6 ;; *) G=3 ;; esac
     fi
+    # three-sweep cells (28^3 pieces): the data module peaks above 9 GB
+    case $M in *_mmm_j012_c*_D|*_mmm_j012_c*_P[0-9]*) G=11 ;; esac
     [ $try = 2 ] && G=15   # after an OOM kill: retry alone in the container
     python3 -I $GEN/memslot.py $G -- lake build $M > /tmp/bs_$$.log 2>&1 & L=$!
     while kill -0 $L 2>/dev/null; do sleep 3; for p in $(pgrep -f "bin/lean .*$f"); do r=$(ps -o rss= -p $p 2>/dev/null); [ -n "$r" ] && [ $r -gt $mx ] && mx=$r; done; done
