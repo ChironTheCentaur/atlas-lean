@@ -38,4 +38,9 @@ example : 0 < jetConst 2 1 ∧ 0 < jetConst 3 1 :=
 example : (0 : Matrix (Fin 2) (Fin 2) ℝ) = 0 :=
   eq_zero_of_quadForm_eq_zero (Matrix.isSymm_zero) (fun w => by simp)
 
+/-- The line `1/10 - 2 (t - 1)` vanishes within `0` of `1 + (1/10)/2`. -/
+example : ∃ t, |t - (1 + (1 / 10 : ℝ) / 2)| ≤ 0 / 2 ∧ (1 / 10 - 2 * (t - 1) : ℝ) = 0 :=
+  exists_zero_near_of_approx_linear (v := fun t => 1 / 10 - 2 * (t - 1)) (r := 1) two_pos le_rfl
+    (by norm_num [abs_of_pos]) (by fun_prop) (fun t _ => by simp)
+
 end MathlibExtTest.Analysis.ODE.ReturnTimeCrossing

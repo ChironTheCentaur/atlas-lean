@@ -26,6 +26,8 @@ transversal zero at `τ₀ = 2/κ`. If two metrics agree to order `k - 1` at the
 * `exists_zero_mem_Icc_of_transversal`, `pos_of_lt_of_transversal`: a function `ε`-close to one
   with a transversal zero at `τ₀` (slope at least `m`) has a zero within `ε / m` of `τ₀`, and no
   zero before `τ₀ - ε / m`. This converts a trajectory estimate into a return-time estimate.
+* `exists_zero_near_of_approx_linear`: the first-order form: a function within `ε` of the line
+  `a - s (t - τ₀)` vanishes within `ε / s` of `τ₀ + a / s`.
 * `jetConst_pos`: the constant `c_k(κ) = (k/2) ∫₀^{2/κ} (2/κ - s)(s - κ s²/2)^{k-1} ds` is
   positive for `κ > 0`, `k ≥ 1`, so a vanishing leading term forces `R(w, w) = 0`.
 * `eq_zero_of_quadForm_eq_zero`: a symmetric `2 × 2` matrix whose quadratic form vanishes is `0`
@@ -114,6 +116,26 @@ theorem jetConst_pos {k : ℕ} (hk : 1 ≤ k) {κ : ℝ} (hκ : 0 < κ) : 0 < je
       rw [this]
       exact mul_pos hs.1 (by linarith)
     exact mul_pos hs1 (pow_pos hs2 _)
+
+/-- **Zero of an approximately linear function.** If `v` is within `ε` of the line
+`a - s (t - τ₀)` (slope `-s < 0`) on `[τ₀ - r, τ₀ + r]`, with the window large enough, then `v`
+vanishes within `ε / s` of the line's zero `τ₀ + a / s`. This is the first-order form used for the
+return time: `a = δ p(τ₀)` is the linear response, so the return time moves by `δ p(τ₀) / s`. -/
+theorem exists_zero_near_of_approx_linear {v : ℝ → ℝ} {τ₀ s a ε r : ℝ} (hs : 0 < s)
+    (hε : 0 ≤ ε) (hr : |a| / s + ε / s ≤ r) (hv : ContinuousOn v (Icc (τ₀ - r) (τ₀ + r)))
+    (h : ∀ t ∈ Icc (τ₀ - r) (τ₀ + r), |v t - (a - s * (t - τ₀))| ≤ ε) :
+    ∃ t, |t - (τ₀ + a / s)| ≤ ε / s ∧ v t = 0 := by
+  have hlin : ∀ t : ℝ, a - s * (t - τ₀) = s * (τ₀ + a / s - t) := by
+    intro t; field_simp; ring
+  have haa : -(|a| / s) ≤ a / s ∧ a / s ≤ |a| / s := by
+    constructor
+    · rw [← neg_div]; exact div_le_div_of_nonneg_right (neg_abs_le a) hs.le
+    · exact div_le_div_of_nonneg_right (le_abs_self a) hs.le
+  obtain ⟨t, ht, hvt⟩ := exists_zero_mem_Icc_of_transversal (u := fun t => s * (τ₀ + a / s - t))
+    (v := v) (a := τ₀ - r) (b := τ₀ + r) (τ₀ := τ₀ + a / s) hs hε (by linarith [haa.1])
+    (by linarith [haa.2]) hv (fun t ht => by rw [← hlin]; exact h t ht)
+    (fun t _ => le_rfl) (fun t _ => le_rfl)
+  exact ⟨t, abs_sub_le_iff.mpr ⟨by linarith [ht.2], by linarith [ht.1]⟩, hvt⟩
 
 /-- Polarization for `2 × 2` symmetric matrices: if `wᵀ R w = 0` for every `w`, then `R = 0`. -/
 theorem eq_zero_of_quadForm_eq_zero {R : Matrix (Fin 2) (Fin 2) ℝ} (hR : R.IsSymm)
