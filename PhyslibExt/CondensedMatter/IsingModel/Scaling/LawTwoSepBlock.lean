@@ -22,6 +22,7 @@ three-dimensional spin models*, arXiv:2612.26587, `angle.tex`, `sec:two`): the a
 * `qiuPos`: the planar position of Qiu's block test, `(± t/h, y/h)` about the centre `2h e` of the
   slab, with section `y ↦ h(± y₁ e + y₂ u)`; `qiuShifted_phase`: **Qiu's block test is
   `ρ(pos) · h⁻² f · e^{iπ n·pos/2}`**, the `phase` input of `EdgeTests`;
+* `offsetTranslate_slab`: the outer tests past the slab are planar translates of base tests;
 * `EdgeTests.ofQiu`: the edge vectors of Qiu's blocks as `EdgeTests`, no open phase input;
 * `pairFn_qiu_eq_integral`: **`hrep` for Qiu's kernel** with the transfer operators of the law;
 * `blockFn_qiu_eq_integral`: `blockFn_eq_integral_of_edgeData` with `hrep` discharged and `hdiag`
@@ -119,6 +120,19 @@ theorem qiuPos_pos (Pl : PlanarFrame d) {h : ℝ} (hh : h ≠ 0) (s : ℤˣ) (z 
       AddHom.coe_mk, Pi.add_apply, Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_fin_one]
     field_simp
     ring
+
+/-- **The outer tests past the slab**: offset translates (`IsOffsetTranslate`, sign `-s`) moved by
+the slab shift `4h e` are the base tests moved by `2h e` plus the section of the planar position,
+the `hGm`, `hGp` shape of `pairKer_diag`. -/
+theorem offsetTranslate_slab (Pl : PlanarFrame d) {h : ℝ} (hh : h ≠ 0) (s : ℤˣ) {k : ℕ}
+    {G : ℝ × ℝ → Fin k → (Fin d → ℝ) → ℝ} {G0 : Fin k → (Fin d → ℝ) → ℝ}
+    (hG : IsOffsetTranslate G G0 h (-((s : ℤ) : ℝ)) Pl.e Pl.u) (y : Fin 2 → ℝ) (i : Fin k)
+    (z : Fin d → ℝ) :
+    G (toPair y) i (z - (4 * h) • Pl.e) = G0 i (z - (2 * h) • Pl.e - (qiuPos Pl hh s).D y) := by
+  rw [hG, qiuPos_D]
+  congr 1
+  simp only [toPair]
+  module
 
 variable {c : ChartMirror d} (P : QiuProfile d) (E : QiuNormal c)
 
