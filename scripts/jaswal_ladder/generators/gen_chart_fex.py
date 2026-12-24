@@ -33,6 +33,8 @@ ap.add_argument('--extra', type=int, default=16)
 ap.add_argument('--depth', type=int, default=40)
 ap.add_argument('--cut', type=int, default=300)
 ap.add_argument('--part-bytes', type=int, default=2500000)  # split cut subtrees into chained modules of ~this size
+ap.add_argument('--split-base', type=int, default=0)  # 1: a pieces-mode chart keeps only its last check; the rest goes to a module <chart>_b0
+ap.add_argument('--split-nodes', type=int, default=40)  # ... and that check in subtrees of at most this many nodes
 ap.add_argument('--cut2', type=int, default=100)      # second-level pieces of the stub: <= this many nodes
 ap.add_argument('--cut2-min', type=int, default=200)  # ... made only when the stub has more nodes than this
 ap.add_argument('--plant', default='')
@@ -680,7 +682,7 @@ HS2 = []
 
 def nnodes(u):
     if u[0] == 'L': return nnodes(u[2])
-    return 1 + nnodes(u[1]) + nnodes(u[2]) if isinstance(u, list) and u[0] not in ('M', 'H') else 0
+    return 1 + nnodes(u[1]) + nnodes(u[2]) if isinstance(u, list) and u[0] not in ('M', 'H', 'H2') else 0
 
 
 def cut2(u, xx, yy, root):
@@ -1180,6 +1182,54 @@ if PARTS:
     for prel, pmod, ptxt in PARTS:
         open(os.path.join(a.atlas, prel + ''), 'w').write(ptxt)
     stats['parts'] = len(PARTS)
+if a.split_base and '\nprivate theorem hchk :' in src:
+    # the kernel keeps gigabytes from the earlier checks, on top of which the last one would run
+    i = src.index('\nopen '); j = src.index('\nprivate '); k = src.index('\nprivate theorem hchk :')
+    end = '\nend %s\n' % a.ns
+    assert src.endswith(end) and i < j < k
+    bimp = os.path.relpath(a.out, a.atlas)[:-len('.lean')].replace('/', '.') + '_b0'
+    base = src[:k].replace('\nprivate ', '\n') + '\n' + end
+    imp = [l for l in src[:i].split('\n') if l.startswith('public import ')]
+    src = src[:src.index(imp[0])] + '\n'.join(imp) + '\npublic import ' + bimp + src[src.index(imp[-1]) + len(imp[-1]):j] + '\n' + src[k:]
+    open(a.out[:-len('.lean')] + '_b0.lean', 'w').write(base)
+    stats['split_base'] = 1
+    if TOP and tree[0] != 'L':
+        # ... and the last check itself, one chained module <chart>_d<i> per subtree of at most a.split_nodes nodes
+        # (CeilSplit.checkC_node puts them together; the halved nets are given as numbers)
+        head = src[:src.index('\nprivate theorem hchk :')]; stem = a.out[:-len('.lean')]; smod = bimp[:-len('_b0')]
+        assert head.count('public import ' + bimp) == 1
+        extra_ = 'public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.CeilSplit\n'
+        ds, top_ = [], []
+
+        def nets(i, xx, ys):
+            return 'noncomputable def dx_%d : ℕ :=\n%s\n' % (i, chunks(xx)) + ''.join(
+                'noncomputable def dy_%d_%d : ℕ :=\n%s\n' % (i, e, chunks(q)) for e, q in enumerate(ys)) + \
+                'noncomputable def dys_%d : List ℕ := [%s]\n' % (i, ', '.join('dy_%d_%d' % (i, e) for e in range(len(ys))))
+
+        def split(u, xx, ys, i):
+            """the check of subtree number i (0: the root), its children numbered 2 i + 1, 2 i + 2"""
+            if i and (u[0] == 'L' or nnodes(u) <= a.split_nodes):
+                ds.append(nets(i, xx, ys) + 'noncomputable def dt_%d : CTree :=\n  %s\n' % (i, wrap(lt(u), 98, '    ')) +
+                          'theorem hd_%d : checkC cfg HS_tr_ch dt_%d dx_%d dys_%d = true := by\n  decide +kernel\n' % (i, i, i, i))
+                return
+            for sd in (0, 1): split(u[1 + sd], halve(xx, u[0], sd, False), [halve(q, u[0], sd, True) for q in ys], 2 * i + 1 + sd)
+            X, Y = ('dx_%d' % i, 'dys_%d' % i) if i else ('x_tot', '(cons.map Con.y)')
+            l_, r_ = 2 * i + 1, 2 * i + 2
+            top_.append((nets(i, xx, ys) if i else '') +
+                        'noncomputable def dt_%d : CTree := .node %d dt_%d dt_%d\n' % (i, u[0], l_, r_) +
+                        'theorem hd_%d : checkC cfg HS_tr_ch dt_%d %s %s = true :=\n' % (i, i, X, Y) +
+                        '  checkC_node (xl := dx_%d) (yl := dys_%d) (xr := dx_%d) (yr := dys_%d) (by decide +kernel)\n'
+                        '    (by decide +kernel) (by decide +kernel) (by decide +kernel) hd_%d hd_%d\n' % (l_, l_, r_, r_, l_, r_))
+        split(tree, x, YS, 0)
+        tail = src[src.index('\ntheorem %s ' % c):]
+        assert tail.count('hS_tr_ch stub_tr_ch hchk\n') == 1
+        prev = bimp
+        for i, d in enumerate(ds):
+            open('%s_d%d.lean' % (stem, i), 'w').write(head.replace('public import ' + bimp, extra_ + 'public import ' + prev) + '\n' + d + end)
+            prev = '%s_d%d' % (smod, i)
+        src = head.replace('public import ' + bimp, extra_ + 'public import ' + prev) + '\n' + '\n'.join(top_) + \
+            tail.replace('hS_tr_ch stub_tr_ch hchk\n', 'hS_tr_ch dt_0 hd_0\n')
+        stats['split_top'] = len(ds)
 open(a.out, 'w').write(src)
 stats['status'] = 'OK'
 stats['bytes'] = len(src)

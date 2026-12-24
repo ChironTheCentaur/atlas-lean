@@ -14,6 +14,8 @@ name, imp, ns, out = sys.argv[1:5]
 os.makedirs(out, exist_ok=True)
 SWAPS['t111'] = SWAPS['t000']
 DN = 'D4Packing.CasePairs.Ladder.' + name
+SYMF = os.path.normpath(out) + 'Sym.lean'      # the dispatch lemmas of a file whose Tab lacks them (mksym.py)
+SYM = ['public import %sSym' % imp] if os.path.exists(SYMF) else []
 CEIL = 'def kapQ' in open(os.path.normpath(out) + 'Tab.lean').read()      # charts under the file's cosine ceilings (T2a.CeilChart)
 LP = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder'
 HEAD = '''/-
@@ -63,7 +65,7 @@ for t in TYPES:
     T, L_, ts = t.upper(), 'L' + t[1:], 'Tab.' + t
     C, res = plan(t)
     canon = sorted({r[0] for r in res.values()})
-    o = [HEAD % ('\n'.join('public import %s.%s_c%02d' % (imp, T, k) for k in canon),
+    o = [HEAD % ('\n'.join(SYM + ['public import %s.%s_c%02d' % (imp, T, k) for k in canon]),
                  'The triple row `%s` of ladder file `%s`: all 63 charts from %d canonical ones' % (t, name, len(canon)),
                  '%s.%s' % (ns, T), DN)]
     o.append('theorem charts %s :\n%s := by\n  apply tripleCharts%s_of_chartOK' % (SYS, stmt(lambda x: '(ubar %s : ℝ)' % x, ts, '(Tab.%s : ℝ)' % L_), 'K' * CEIL))

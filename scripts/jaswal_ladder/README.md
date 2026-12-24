@@ -105,6 +105,11 @@ plus the chart itself; the four other charts checked below come out byte-identic
 | `--selftest` (leaf, field, gram) | 3 of 3 red |
 | `--selftest-split` (forced parts; plants in a part, a stub piece, the top stub) | clean chart builds, 3 of 3 red |
 
+A chart that runs out of memory even alone (N22 m6 and m7: t000_c35, two moving marks and four ceilings) is written once more
+by `run_file.sh`'s last pass with `--split-base 1`: the box search in part modules, the checks before the last one in `<chart>_b0`,
+and the last check, subtree by subtree, in `<chart>_d<i>` (`T2a/CeilSplit.lean`, `checkC_node`). N22 m6 t000_c35 goes from more than
+12.9 GB (killed) to 8.0 GB in the final modules and about 10 GB in `_b0`; it has standard axioms only, and a flipped leaf in `_d0` is red.
+
 One command runs a whole file, with restart, claim and save:
 
     export DEP=/path/to/sphere-packing-dimension-4-data RUNS=$HOME/runs SAVE=/folder/that/outlives/the/container
@@ -117,7 +122,9 @@ restores state and finished charts from `$SAVE`. The box cap defaults to 200,000
 Each chart ends in a public theorem `cNN` (`ChartOK`, or `ChartK` for a file with ceilings) for every system `S` with the file's mark bounds and class sizes
 (`hh`, `hn`), stated on `DataM/<F>`, the data module of the pair rows and scalars (#1234). When all 104 charts of a file are
 built, `gen_triples.py` writes the four dispatches and `Tri.triples`: `TripleChartsK` under `Tab.kapQ` (without ceilings: `TripleCharts`) for every
-triple row of the file. `run_file.sh` builds it and checks its axioms. `gen_triples.py` was tested on N22 m6 with placeholder charts.
+triple row of the file. `run_file.sh` builds it and checks its axioms. It then saves the whole file as one
+archive (`save_all.sh`, read back before the partial ones go). N22 m6 is done (2026-12-24): 104 charts and `Tri.triples`,
+standard axioms only.
 The older `Data/F22_6` and `Data/F23_5` (triples only) are gone: they defined the same names as `DataM`.
 ## N22 / N23 pair rows: `FormDataM` (part A, 2026-12-23)
 

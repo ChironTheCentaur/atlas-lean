@@ -1,6 +1,6 @@
 #!/bin/bash
 # run_file.sh N m [workers] : one box file end to end in this container, restart-proof.
-#   claims the file in $SAVE/claims, runs the driver with 1, 2 or 3 workers (split by chart type), then retries, alone,
+#   claims the file in $SAVE/claims, runs the driver with 1, 2 or 3 workers (they share the charts, each starting from another type), then retries, alone,
 #   the charts a worker lost for memory, and releases the claim. Rerun the same command after a restart.
 # Env: DEP, SAVE (a folder that outlives the container); LADDER_MAXBOX (default here 200000).
 . $(dirname $0)/env.sh
@@ -28,13 +28,13 @@ $D --limit 0 > $RUNS/$NAME/prep.log 2>&1 || { tail -3 $RUNS/$NAME/prep.log; exit
 (cd $ATLAS && lake build $LPKG.${NAME}Tab ${LPKG%.Ladder}.T2a.FExBridge ${LPKG%.Ladder}.T2a.CeilChart ${LPKG%.Ladder}.T2a.FastCut) >> $RUNS/$NAME/prep.log 2>&1 \
   || { tail -3 $RUNS/$NAME/prep.log; exit 1; }
 if [ $W = 3 ]; then
-  $D --types t000 >> $RUNS/$NAME/w1.log 2>&1 & A=$!
-  $D --types t001 >> $RUNS/$NAME/w2.log 2>&1 & B=$!
-  $D --types t111,t011 >> $RUNS/$NAME/w3.log 2>&1 & G=$!
+  $D --types t000,t001,t011,t111 >> $RUNS/$NAME/w1.log 2>&1 & A=$!
+  $D --types t001,t000,t011,t111 >> $RUNS/$NAME/w2.log 2>&1 & B=$!
+  $D --types t111,t011,t001,t000 >> $RUNS/$NAME/w3.log 2>&1 & G=$!
   wait $A $B $G
 elif [ $W = 2 ]; then
-  $D --types t000,t001 >> $RUNS/$NAME/w1.log 2>&1 & A=$!
-  $D --types t111,t011 >> $RUNS/$NAME/w2.log 2>&1 & B=$!
+  $D --types t000,t001,t011,t111 >> $RUNS/$NAME/w1.log 2>&1 & A=$!
+  $D --types t111,t011,t001,t000 >> $RUNS/$NAME/w2.log 2>&1 & B=$!
   wait $A $B
 else
   $D >> $RUNS/$NAME/w1.log 2>&1
@@ -45,12 +45,13 @@ if ! tail -1 $RUNS/$NAME/last.log | grep -q '"missing": \[\]'; then echo "FILE_P
 # all 104 charts are built: the file's theorem `triples`, its axioms checked, and saved
 cd $ATLAS
 python3 -I $KIT/gen_triples.py $NAME $LPKG.$NAME D4Packing.CasePairs.Ladder.$NAME $LDIR/$NAME || exit 1
-for f in $LDIR/$NAME/T???_c??.lean; do lake build $LPKG.$NAME.$(basename $f .lean) > $RUNS/$NAME/tri.log 2>&1 || { echo "TRIPLES_FAIL $f"; exit 1; }; done  # one at a time (memory); no-ops here
+mods=$(cd $LDIR/$NAME && ls T???_c??.lean | sed "s/\.lean\$//; s/^/$LPKG.$NAME./")
+# all charts are up to date after the runs above, in one call; if not, they are built one at a time (memory)
+lake build --no-build $mods > $RUNS/$NAME/tri.log 2>&1 || for f in $LDIR/$NAME/T???_c??.lean; do lake build $LPKG.$NAME.$(basename $f .lean) > $RUNS/$NAME/tri.log 2>&1 || { echo "TRIPLES_FAIL $f"; exit 1; }; done  # one at a time (memory); no-ops here
 lake build $LPKG.$NAME.Tri > $RUNS/$NAME/tri.log 2>&1 || { echo "TRIPLES_FAIL Tri"; exit 1; }
 printf 'import %s.%s.Tri\n#print axioms D4Packing.CasePairs.Ladder.%s.Tri.triples\n' $LPKG $NAME $NAME > $RUNS/$NAME/Ax.lean
 lake env lean $RUNS/$NAME/Ax.lean > $RUNS/$NAME/axioms.txt 2>&1
 cat $RUNS/$NAME/axioms.txt
 [ "$(cat $RUNS/$NAME/axioms.txt)" = "'D4Packing.CasePairs.Ladder.$NAME.Tri.triples' depends on axioms: [propext, Classical.choice, Quot.sound]" ] || { echo "AXIOMS_FAIL $NAME"; exit 1; }
-tar czf $SAVE/$NAME/tri.tgz -C $ATLAS ${LDIR#$ATLAS/}/$NAME/T000.lean ${LDIR#$ATLAS/}/$NAME/T001.lean ${LDIR#$ATLAS/}/$NAME/T011.lean \
-  ${LDIR#$ATLAS/}/$NAME/T111.lean ${LDIR#$ATLAS/}/$NAME/Tri.lean -C $RUNS/$NAME axioms.txt
+$KIT/save_all.sh $N $m || exit 1
 echo "$OWNER done" > $C; echo "FILE_DONE $NAME"

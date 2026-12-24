@@ -21,8 +21,11 @@ The chart's last theorem (ChartOK) is stated for every system S with the file's 
 t111 has the same S3 symmetry as t000, so it uses t000's canonical list.
 Heavy charts are split by the generator into chained part modules <chart>_p<j>, <chart>_q<j> (from
 scripts/jaswal_t2b @ 123a4288ace); the recorded sha then covers the chart and all its parts.
+Several drivers of the same file and types share its charts: each chart is locked by the driver that works on it.
 A build killed for memory (exit 137) is recorded with oom=true: the chart is left alone until a run with
---retry-oom (run that one alone in the container); it does not count as a red build.
+--retry-oom (run that one alone in the container); it does not count as a red build. There, a second memory kill makes
+the driver write the box search as small part modules and the checks before the last one as a module <chart>_b0, and
+the last one as modules <chart>_d<i>, and build once more.
 If SAVE is set (a folder that outlives the container), state.jsonl is copied to $SAVE/F<N>_<m>/ after every
 chart, and new chart sources go there as charts_*.tgz every 10 charts or 25 min; a fresh container restores from it.
 --selftest: planted defects must each FAIL to build: leaf, field, gram on chart t000 c25; for a file with cosine ceilings
@@ -66,8 +69,8 @@ def sha(p):
 
 def parts(p):
     # the part modules of chart file p, in a fixed order
-    rx = re.compile(re.escape(os.path.basename(p)[:-len('.lean')]) + r'_([pq])(\d+)\.lean$')
-    f = [(m.group(1), int(m.group(2)), q) for q in glob.glob(p[:-len('.lean')] + '_[pq]*.lean')
+    rx = re.compile(re.escape(os.path.basename(p)[:-len('.lean')]) + r'_([pqbd])(\d+)\.lean$')
+    f = [(m.group(1), int(m.group(2)), q) for q in glob.glob(p[:-len('.lean')] + '_[pqbd]*.lean')
          for m in [rx.match(os.path.basename(q))] if m]
     return [q for _, _, q in sorted(f)]
 
@@ -124,6 +127,8 @@ def stop(*_):
     for p in CUR:
         try: os.killpg(p.pid, signal.SIGKILL)
         except Exception: pass
+    try: save(force=True)              # charts built since the last archive
+    except Exception as e: print('not saved: %s' % e, flush=True)
     sys.exit(143)
 
 
@@ -191,6 +196,7 @@ def gen(t, F, J, cid, plant='', B=32, tag='', more=()):
            '--probe-cache', '%s/probe_%s_%s' % (RUN, t, cid)] + (['--plant', plant] if plant else [])
     cmd += list(more)
     clear(out)                 # parts of an earlier generation must not stay behind
+    if os.path.exists(stats): os.remove(stats)      # nor its record, which would hide a generator crash
     s = time.time()
     r = subprocess.run(cmd, capture_output=True, text=True, cwd=RUN)
     try: info = json.load(open(stats))
@@ -297,6 +303,11 @@ for t in TYPES.split(','):
     for cid, F, J in canon(t):
         key = '%s_%s' % (t, cid); path = '%s/%s_%s.lean' % (CDIR, t.upper(), cid)
         if ONLY and key not in ONLY: continue
+        # workers of one file share its charts: one lock per chart (freed when its worker dies), state read afresh under it
+        lk = open('%s/lock_%s' % (RUN, key), 'w')
+        try: fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError: continue
+        st = state()
         if [r for r in st.get(('build', key), []) if r.get('ok') and r.get('sha') == csha(path) and r.get('dsha') == DSHA]:
             continue
         if LIMIT is not None and nb >= LIMIT:
@@ -304,8 +315,9 @@ for t in TYPES.split(','):
         ooms = [r for r in st.get(('build', key), []) if r.get('oom') and r.get('gsha') == GSHA[:16]]
         if ooms and not RETRY_OOM: continue
         # B ladder 32 -> 48 -> 64: a B is skipped once its gen FAILed or its build was red (recorded in state)
+        # a gen that ended in an error (killed, or its Lean probe timed out: PROBE_TIMEOUT, seconds) is tried again by the next run
         # a FAILed gen counts only at the same box cap (LADDER_MAXBOX raised -> the B is tried again)
-        tried = {r.get('B') for r in st.get(('gen', key), []) if r.get('status') != 'OK'
+        tried = {r.get('B') for r in st.get(('gen', key), []) if r.get('status') not in ('OK', 'ERROR')
                  and r.get('maxbox', '20000') == MAXB and r.get('gsha') == GSHA[:16]} | \
                 {r.get('B') for r in st.get(('build', key), []) if not r.get('ok') and not r.get('oom')
                   and r.get('gsha') == GSHA[:16]}
@@ -319,11 +331,24 @@ for t in TYPES.split(','):
                 log(step='gen', cid=key, B=B, maxbox=MAXB, gsha=GSHA[:16], status=info.get('status'), wall=info['wall'], mode=info.get('mode'),
                     shape=info.get('shape'), tree=info.get('tree'), parts=info.get('parts', 0), sha=csha(path) if info.get('status') == 'OK' else None,
                     err=info.get('err'))
+            if 'probe failed rc=124' in (info.get('err') or ''): break       # the probe is the same at every B
             if info.get('status') != 'OK': continue
             rc, wall, peak, out = measured(['lake', 'build', modname(path)], ATLAS)
-            oom = rc != 0 and 'code 137' in out
+            oom = rc != 0 and ('code 137' in out or not lean_err(out))      # no Lean error: lake itself was killed
             log(step='build', cid=key, B=B, ok=rc == 0, oom=oom, gsha=GSHA[:16], sha=csha(path), dsha=DSHA, wall=wall, peakMB=peak,
                 err=[l for l in out.split('\n') if 'error' in l][:2])
+            if oom and RETRY_OOM:
+                # out of memory with nothing beside it: the box search goes to small part modules, and the checks before the
+                # last one to a base module <chart>_b0, and the last one to modules <chart>_d<i>, one per subtree; one more try
+                path, info = gen(t, F, J, cid, B=B, more=['--cut', '100', '--part-bytes', '300000', '--split-base', '1'])
+                log(step='gen', cid=key, B=B, maxbox=MAXB, gsha=GSHA[:16], status=info.get('status'), wall=info['wall'], mode=info.get('mode'),
+                    shape=info.get('shape'), tree=info.get('tree'), parts=info.get('parts', 0), sha=csha(path) if info.get('status') == 'OK' else None,
+                    err=info.get('err'), split_base=True)
+                if info.get('status') != 'OK': continue
+                rc, wall, peak, out = measured(['lake', 'build', modname(path)], ATLAS)
+                oom = rc != 0 and ('code 137' in out or not lean_err(out))
+                log(step='build', cid=key, B=B, ok=rc == 0, oom=oom, gsha=GSHA[:16], sha=csha(path), dsha=DSHA, wall=wall, peakMB=peak,
+                    err=[l for l in out.split('\n') if 'error' in l][:2], split_base=True)
             if rc == 0: NEW.append(path)
             if rc == 0 or oom: break
         nb += 1
