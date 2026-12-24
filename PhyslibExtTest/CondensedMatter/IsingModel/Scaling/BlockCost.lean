@@ -73,7 +73,7 @@ theorem blockHyp_instance :
   ha := fun _ _ => differentiableOn_const _
   hb := fun _ _ => differentiableOn_const _
   hKz := fun _ _ _ => differentiableOn_const _
-  hKv := fun _ _ _ => continuousOn_const
+  hKv := fun _ _ _ _ => by unfold kT; exact continuousOn_const
   norm_a := fun i p z _ => norm_aT_le i p z
   norm_b := fun i p z _ => norm_aT_le i p z
   norm_K := fun n z _ v _ => by
