@@ -27,8 +27,8 @@ box-supported tests `t i` whose supports are pairwise at positive distance:
 
 The proof applies `momentRotInv_ising3_holds` inside an arbitrary sequence of scales
 (`exists_momentScales_comp`). Not proved: that the moments converge along all scales, that different
-sequences have the same limit, tests with touching supports, and the lower bound `8^{-3}` at every
-large scale.
+sequences have the same limit, and the lower bound `8^{-3}` at every large scale. The condition on
+the supports is removed in `ContactRotInv`.
 
 Following Qiu's proof (credit: Z. Qiu, arXiv:2612.26587).
 -/
