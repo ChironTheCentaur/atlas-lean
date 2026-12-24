@@ -1,8 +1,9 @@
 #!/bin/bash
-# Gate for the finished ladder files: Ladder/Wired/*.lean and Ladder/CapstoneWired.lean.
+# Gate for the finished ladder files: Wired/*.lean and CapstoneWired.lean (tracked in scripts/jaswal_ladder/wire/lean).
 # Usage (atlas-lean root, elan on PATH): gate_wire.sh OUT ARCHDIR     (ARCHDIR/<F>/<archive> = the chart archives of
 # finished.txt; build the charts first, one or two modules at a time: the build step here only finds them done)
-#   1. regenerate: wire.py reproduces the committed modules byte for byte
+#   0. a cold checkout first needs: wire.py unpack F ARCHIVE per archive, then wire.py gen (both write git-ignored files)
+#   1. regenerate: wire.py reproduces the committed modules (scripts/jaswal_ladder/wire/lean) and the built ones byte for byte
 #   2. every chart source in the tree is the one of its archive (sha256 pinned), and none is left over; no sorry,
 #      axiom or native_decide in them
 #   3. build Ladder.CapstoneWired; #print axioms of every exported theorem shows the standard axioms only

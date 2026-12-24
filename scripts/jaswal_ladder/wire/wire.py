@@ -3,8 +3,10 @@
 
 FINISHED (below) names the ladder files whose triple rows are proved, each with the archive that holds its generated
 chart sources (not kept in git: about 40 MB a file) and the archive's sha256.
-  wire.py gen            write Ladder/Wired/<F>.lean per finished file and Ladder/CapstoneWired.lean
-  wire.py check          same, compared byte for byte with the tree (exit 1 on any difference)
+  wire.py gen            write Wired/<F>.lean per finished file and CapstoneWired.lean, twice: to lean/ here (tracked, for
+                         reading) and to Ladder/ (git-ignored, for building: they import the charts, so a checkout without
+                         the archives could not build them)
+  wire.py check          both copies compared byte for byte with a fresh generation (exit 1 on any difference)
   wire.py unpack F ARCH  check ARCH against the sha256 here and unpack the charts of F into the tree
 """
 import hashlib, os, re, sys, tarfile
@@ -107,9 +109,9 @@ end D4Packing.CasePairs.Ladder.Capstone
 
 
 def files():
-    out = {'%s/Wired/%s.lean' % (P, f): wired(f, k) for f, (k, _) in FINISHED.items()}
-    out[P + '/CapstoneWired.lean'] = capstone()
-    return out
+    out = {'Wired/%s.lean' % f: wired(f, k) for f, (k, _) in FINISHED.items()}
+    out['CapstoneWired.lean'] = capstone()
+    return {'%s/%s' % (d, n): s for d in (P, 'scripts/jaswal_ladder/wire/lean') for n, s in out.items()}
 
 
 def main():
