@@ -423,7 +423,8 @@ theorem schrodFormDom_kelvinH1 (h : KelvinDom a R Ω) {q : E3 → ℝ}
     (hqKL : qKL =ᵐ[μDom (kelvin a R ⁻¹' Ω)]
       MathlibExt.Analysis.Scattering.SphericalKelvinOddTest3D.qKel a R q)
     (u v : H1Dom Ω) :
-    schrodFormDom _ qKL (kelvinH1 h u) (kelvinH1 h v) = schrodFormDom Ω qL u v + gradDefect h u v := by
+    schrodFormDom _ qKL (kelvinH1 h u) (kelvinH1 h v) =
+      schrodFormDom Ω qL u v + gradDefect h u v := by
   rw [schrodFormDom_apply, schrodFormDom_apply, integral_potential_kelvinH1 h hqL hqKL, gradDefect]
   ring
 
