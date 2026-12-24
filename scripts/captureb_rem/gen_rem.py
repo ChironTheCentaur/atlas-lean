@@ -17,10 +17,11 @@ from fractions import Fraction as Fr
 t0 = time.time()
 def log(*a): print(*a, f'[{time.time()-t0:.0f}s]', flush=True)
 out = sys.argv[1]; ROW = sys.argv[2]; args = sys.argv[3:]
-PLANT = None; MAXM = 15000; DRY = '--dry' in args
+PLANT = None; MAXM = 15000; MAXMUL = 7500; DRY = '--dry' in args
 for i, a in enumerate(args):
     if a == '--plant-seg': PLANT = int(args[i+1])
     if a == '--maxm': MAXM = int(args[i+1])
+    if a == '--maxmul': MAXMUL = int(args[i+1])
 CAP = 'MathlibExt/Geometry/SpherePackingDimensionFour/Capture'
 CERT_DIR = os.environ.get('CERT_DIR', '/mnt/project-files/board-1215-sidework/BB5b3-captureB-sym/cert')
 R7C_DIR = os.environ.get('R7C_DIR', '/tmp/claude-0/r7c')
@@ -222,6 +223,7 @@ def gGs(g): f, c, L, GP = g; return [(padP(fSl(f) + 2, rawG(fSl(f), [t], GP)), F
 def wG(w): (i, j, k, l), x = w; return (rawG(2, capP(i, j), capP(k, l)), F_, x)
 def zGs(p): f, g, x = p; return [(padP(fSl(f) + fSl(g), rawG(fSl(f), [t], fPol(g))), F_, x) for t in fPol(f)]
 groups = [h for g in grams for h in gGs(g)] + [wG(w) for w in wts] + [h for p in prods for h in zGs(p)]
+NPHI = len(groups)   # groups from here on (multipliers, rho, nu) get the smaller budget MAXMUL
 groups += [(mulP(m), m[3], m[4]) for m in MS]
 def flat(gs): return [(t[0], t[1] ^ g[1], g[2] * t[2]) for g in gs for t in g[0]]
 stream = flat(groups); log('stream before rho', len(stream))
@@ -254,7 +256,7 @@ json.dump(dict(row=ROW, D=str(Dd), NS=str(NSn), L1=str(L1), margin=str(marg), st
 if DRY: sys.exit(0)
 
 # ---------------- segments: trees after each segment
-gsz = [len(g[0]) for g in groups]; assert sum(gsz) == len(stream) and max(gsz) <= MAXM
+gsz = [len(g[0]) for g in groups]; assert sum(gsz) == len(stream) and max(gsz) <= MAXM and max(gsz[NPHI:]) <= MAXMUL
 segs = []; a = 0; gi = 0; P = np.zeros((NO, 2), dtype=object)
 def tree(pnz):
     leaves = [(int(pnz[o, 0]), int(pnz[o, 1])) if o < NO else (0, 0) for o in range(8192)]
@@ -264,7 +266,10 @@ def tree(pnz):
     return tr(list(range(8192)), 13)
 while gi < len(groups):
     gn = 0; n = 0
-    while gi + gn < len(groups) and n + gsz[gi + gn] <= MAXM: n += gsz[gi + gn]; gn += 1
+    # bench (cloud, 15 GB): a 15000-member segment of multiplier groups peaks at 13.3-13.4 GB and was OOM-killed
+    # once, a gram segment of 12558 at ~10.1 GB; so the multiplier tail is cut at MAXMUL members
+    cap = MAXM if gi < NPHI else MAXMUL
+    while gi + gn < len(groups) and (gi + gn < NPHI) == (gi < NPHI) and n + gsz[gi + gn] <= cap: n += gsz[gi + gn]; gn += 1
     for oo, ss, t in zip(o_[a:a+n].tolist(), s_[a:a+n].tolist(), stream[a:a+n]):
         P[oo, 1 if (t[1] ^ bool(ss)) else 0] += t[2]
     segs.append((gi, gn, rws[a:a+n], tree(P))); a += n; gi += gn
