@@ -719,7 +719,8 @@ theorem exists_ray_energy_bound {h : E3 → ℝ} (hh : ContDiff ℝ 2 h)
       have h4 := hnn x hx s (hsn s)
       change rayTensor hμ hR f x (s : E3) ^ 2 + _ ≤ _
       nlinarith [mul_le_mul_of_nonneg_right h3.1 h4, h3.2]
-  have hout : IntegrableOn (fun x => 2 * C₂ * M * ∫ s, rayTensor hμ hR f x (s : E3) ∂sphMeas) Ω := by
+  have hout : IntegrableOn
+      (fun x => 2 * C₂ * M * ∫ s, rayTensor hμ hR f x (s : E3) ∂sphMeas) Ω := by
     have hc : Continuous fun x : E3 => 2 * C₂ * M *
         ∫ s : sphere (0 : E3) 1, H (x, (s : E3)) ∂sphMeas := by
       refine continuous_const.mul ?_

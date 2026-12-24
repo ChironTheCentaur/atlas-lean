@@ -60,7 +60,8 @@ variable {μ : E3 → ℝ} (hμ : ContDiff ℝ (⊤ : ℕ∞) μ) {R : ℝ} (hR 
 /-- Inside the energy band the cut-off flow scales like the geodesic flow. -/
 theorem flow_smul {q : P3} (hq : conformalEnergy μ q = 1) {r : ℝ} (hr2 : r ^ 2 ∈ band) (t : ℝ) :
     conformalGeodesicFlow hμ hR t (q.1, r • q.2) =
-      ((conformalGeodesicFlow hμ hR (r * t) q).1, r • (conformalGeodesicFlow hμ hR (r * t) q).2) := by
+      ((conformalGeodesicFlow hμ hR (r * t) q).1,
+        r • (conformalGeodesicFlow hμ hR (r * t) q).2) := by
   set Lr : P3 →L[ℝ] P3 :=
     (ContinuousLinearMap.fst ℝ E3 E3).prod (r • ContinuousLinearMap.snd ℝ E3 E3) with hLr
   have hL : ∀ p : P3, Lr p = (p.1, r • p.2) := fun p => rfl
