@@ -82,9 +82,9 @@ plus the chart itself; the four other charts checked below come out byte-identic
 One command runs a whole file, with restart, claim and save:
 
     export DEP=/path/to/sphere-packing-dimension-4-data RUNS=$HOME/runs SAVE=/folder/that/outlives/the/container
-    scripts/jaswal_ladder/run_file.sh 22 7        # N m [workers, default 2]
+    scripts/jaswal_ladder/run_file.sh 22 7        # N m [workers, default 3]
 
-It refuses a file another container holds (`$SAVE/claims/F<N>_<m>`, refreshed every 2 min, stale after 30), runs two workers split by chart
+It refuses a file another container holds (`$SAVE/claims/F<N>_<m>`, refreshed every 2 min, stale after 30), runs three workers split by chart
 type, then retries alone any chart a worker lost for memory. After a restart, run the same command again: it
 restores state and finished charts from `$SAVE`. The box cap defaults to 200,000 here, so pass 1 and pass 2 are one pass.
 

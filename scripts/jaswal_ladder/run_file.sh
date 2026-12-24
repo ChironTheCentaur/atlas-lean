@@ -1,10 +1,10 @@
 #!/bin/bash
 # run_file.sh N m [workers] : one box file end to end in this container, restart-proof.
-#   claims the file in $SAVE/claims, runs the driver with 1 or 2 workers (split by chart type), then retries, alone,
+#   claims the file in $SAVE/claims, runs the driver with 1, 2 or 3 workers (split by chart type), then retries, alone,
 #   the charts a worker lost for memory, and releases the claim. Rerun the same command after a restart.
 # Env: DEP, SAVE (a folder that outlives the container); LADDER_MAXBOX (default here 200000).
 . $(dirname $0)/env.sh
-N=$1; m=$2; W=${3:-2}; NAME=F${N}_$m
+N=$1; m=$2; W=${3:-3}; NAME=F${N}_$m
 : ${SAVE:?set SAVE to a folder that outlives this container}
 export SAVE LADDER_MAXBOX=${LADDER_MAXBOX:-200000}
 # the hostname is the same in every cloud container, so the owner name is random and kept in $HOME
@@ -24,7 +24,12 @@ trap 'kill $HB 2>/dev/null; pkill -P $$ 2>/dev/null; read a b < $C; [ "$b" = don
 trap 'exit 143' TERM INT
 D="python3 -I $KIT/driver_ladder.py $N $m"
 $D --limit 0 > $RUNS/$NAME/prep.log 2>&1 || { tail -3 $RUNS/$NAME/prep.log; exit 1; }      # prep (and restore) once
-if [ $W = 2 ]; then
+if [ $W = 3 ]; then
+  $D --types t000 >> $RUNS/$NAME/w1.log 2>&1 & A=$!
+  $D --types t001 >> $RUNS/$NAME/w2.log 2>&1 & B=$!
+  $D --types t111,t011 >> $RUNS/$NAME/w3.log 2>&1 & G=$!
+  wait $A $B $G
+elif [ $W = 2 ]; then
   $D --types t000,t001 >> $RUNS/$NAME/w1.log 2>&1 & A=$!
   $D --types t111,t011 >> $RUNS/$NAME/w2.log 2>&1 & B=$!
   wait $A $B
