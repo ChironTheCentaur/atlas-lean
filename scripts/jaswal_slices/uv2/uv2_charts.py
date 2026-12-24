@@ -55,6 +55,10 @@ def to_row2(J, scale=1):
         r['K'] = max(r['K'], max(C2 * E + W12 * al + W22 * be for al in (0, r['H1']) for be in (0, r['H2'])))
     return r, (C2, W12, W22)
 
+def cornerEmpty(r, c2, al, be):
+    """UV2Row.cornerEmpty (ChartsUV2CapEmpty.lean): min(E^2 cap1, E^2 cap2, K) < -E^2, no cosine at the corner."""
+    E = r['E']; C2, W12, W22 = c2
+    return min(r['C'] * E + r['W1'] * al + r['W2'] * be, C2 * E + W12 * al + W22 * be, r['K']) < -E ** 2
 def cornerY2(r, c2, al, be):
     E = r['E']; C2, W12, W22 = c2
     return max(min(r['C'] * E + r['W1'] * al + r['W2'] * be, C2 * E + W12 * al + W22 * be, r['K']), 1 - E ** 2)
@@ -128,6 +132,7 @@ def ok2(r, c2, ks, s1, s2):
     lenok = all(len(r[k]) <= N + 1 for k in ('A', 'B1', 'B2', 'W'))
     f1, f2 = faces(r, c2)
     def corner_ok(al, be, ps):
+        if ps is None: return cornerEmpty(r, c2, al, be)
         return len(ps) > 0 and U.tiles(-r['E'] ** 2, [(p[0], p[1], 0, p[5]) for p in ps], cornerY2(r, c2, al, be)) \
             and all(U.chk2(p[5], True, U.cornerPoly(r, al, be, (p[0], p[1], 0, p[5]))) for p in ps)
     return (r['q'] > 0 and r['E'] > 0 and lenok and r['H1'] >= 0 and r['H2'] >= 0 and
@@ -196,13 +201,15 @@ def emit(r, r0, cscale, c2, ks, s1, s2, name, ns, src_sha, Jx=None):
     cn = ['00', '02', '10', '12']
     ca = ['0 0', '0 row.H2', 'row.H1 0', 'row.H1 row.H2']
     C2, W12, W22 = c2
+    E_ = any(k is None for k in ks)       # some corner empty: the okE route of ChartsUV2CapEmpty.lean
+    imp = 'ChartsUV2CapEmpty' if E_ else 'ChartsUV2CapKernel'
     out = [f"""/-
 Copyright (c) 2026 ATLAS contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import MathlibExt.Geometry.SpherePackingDimensionFour.MarkedBound.Bridge.ChartsUV2CapKernel
+public import MathlibExt.Geometry.SpherePackingDimensionFour.MarkedBound.Bridge.{imp}
 
 @[expose] public section
 
@@ -227,12 +234,14 @@ open D4Packing.MarkedBridge D4Packing.MarkedBridge.UVK D4Packing.MarkedBridge.UV
         out.append('/-- The cosine range of face %d: rows along its cap and the bounds they keep. -/\n'
                    'def t%d : YRange := (%s, %s, %s)\n' % (i, i, bot, lean_row3(t[1][0]), LI(t[1][1])))
     for c, k in zip(cn, ks):
-        out.append('def k%s : List Strip2 :=\n  %s\n' % (c, LS(k)))
+        if not E_: out.append('def k%s : List Strip2 :=\n  %s\n' % (c, LS(k)))
+        elif k is None: out.append('/-- An empty corner (no admissible cosine). -/\ndef k%s : Option (List Strip2) := none\n' % c)
+        else: out.append('def k%s : Option (List Strip2) :=\n  some %s\n' % (c, LS(k)))
     out.append('/-- The strips of the first cap face. -/\ndef strips1 : List Strip2 :=\n  %s\n' % LS(s1))
     out.append('/-- The strips of the second cap face. -/\ndef strips2 : List Strip2 :=\n  %s\n' % LS(s2))
-    out.append('theorem base : row2.okBase t1 t2 k00 k02 k10 k12 strips1 strips2 = true := by decide +kernel\n')
+    out.append('theorem base : row2.okBase%s t1 t2 k00 k02 k10 k12 strips1 strips2 = true := by decide +kernel\n' % ('E' if E_ else ''))
     for c, a, k in zip(cn, ca, ks):
-        for i, p in enumerate(k):
+        for i, p in enumerate(k or []):
             out.append('theorem c%s_%d : chk2 %d true (row.cornerPoly %s %s) = true := by decide +kernel'
                        % (c, i, p[5], a, lean_strip1(p)))
     for fi, (fn, ss) in enumerate((('face1', s1), ('face2', s2)), 1):
@@ -245,20 +254,27 @@ open D4Packing.MarkedBridge D4Packing.MarkedBridge.UVK D4Packing.MarkedBridge.UV
         pat = ' | '.join(['rfl'] * len(lst))
         return ('(by intro p hp; simp only [%s, List.mem_cons, List.mem_nil_iff, or_false] at hp\n'
                 '        rcases hp with %s\n        exacts [%s])' % (nm, pat, ', '.join(facts)))
-    args = [cover(k, 'k' + c, ['c%s_%d' % (c, i) for i in range(len(k))]) for c, k in zip(cn, ks)]
+    def coverE(lst, nm, facts):
+        if lst is None: return '(by unfold %s UV2Row.CornerChk; trivial)' % nm
+        if not lst: return '(by unfold %s UV2Row.CornerChk; intro p hp; simp at hp)' % nm
+        pat = ' | '.join(['rfl'] * len(lst))
+        return ('(by unfold %s UV2Row.CornerChk; intro p hp\n        simp only [List.mem_cons, List.mem_nil_iff, or_false] at hp\n'
+                '        rcases hp with %s\n        exacts [%s])' % (nm, pat, ', '.join(facts)))
+    args = [(coverE if E_ else cover)(k, 'k' + c, ['c%s_%d' % (c, i) for i in range(len(k or []))]) for c, k in zip(cn, ks)]
     for fi, ss in ((1, s1), (2, s2)):
         args.append(cover(ss, 'strips%d' % fi,
                           ['fun h => absurd h (by decide)' if st[4] else 'fun _ => f%d_%d' % (fi, i)
                            for i, st in enumerate(ss)]))
-    out.append('\ntheorem ok : row2.ok t1 t2 k00 k02 k10 k12 strips1 strips2 = true :=\n'
-               '  row2.ok_of_pieces t1 t2 k00 k02 k10 k12 strips1 strips2 base\n    ' + '\n    '.join(args) + '\n')
+    X = 'E' if E_ else ''
+    out.append('\ntheorem ok : row2.ok%s t1 t2 k00 k02 k10 k12 strips1 strips2 = true :=\n'
+               '  row2.ok%s_of_pieces t1 t2 k00 k02 k10 k12 strips1 strips2 base\n    ' % (X, X) + '\n    '.join(args) + '\n')
     out.append("""/-- **The two-cap pair charts of the row.** -/
 theorem charts : Charts.PairChartsUV2K ((row.H1 : ℝ) / row.E) ((row.H2 : ℝ) / row.E)
     ((row.C : ℝ) / row.E) ((row.W1 : ℝ) / row.E) ((row.W2 : ℝ) / row.E) ((%s : ℤ) / (row.E : ℝ))
     ((%s : ℤ) / (row.E : ℝ)) ((%s : ℤ) / (row.E : ℝ)) ((row.K : ℝ) / (row.E : ℝ) ^ 2)
     ((row.Lz : ℝ) / row.q) row.R :=
-  row2.pairChartsUV2K_of t1 t2 k00 k02 k10 k12 strips1 strips2 ok
-""" % (LI(C2), LI(W12), LI(W22)))
+  row2.pairChartsUV2K_of%s t1 t2 k00 k02 k10 k12 strips1 strips2 ok
+""" % (LI(C2), LI(W12), LI(W22), X))
     if r0:
         out.append("""theorem round : UVRow.roundOK row0 row %d = true := by decide +kernel
 
@@ -314,6 +330,8 @@ def main():
     try:
         ks = []
         for al, be in U.corners(r):
+            if cornerEmpty(r, c2, al, be):    # no admissible cosine: ChartsUV2CapEmpty's `none` corner
+                ks.append(None); continue
             k = U.plan_corner(r, al, be, fcmax, log)
             if k is None: print('UV2_FAIL corner %s' % name); sys.exit(2)
             ks.append([(p[0], p[1], None, None, False, p[3], 1) for p in k])
@@ -327,7 +345,7 @@ def main():
     assert ok2(r, c2, ks, s1, s2)
     open(outp, 'w').write(emit(r, r0, cscale, c2, ks, s1, s2, name, ns, sha, Jx if grid else None))
     print('UV2_OK %s corner_pieces=%s strips=%d/%d empty=%d/%d pieces=%d/%d max_depth=%d/%d src_sha256=%s' % (
-        name, '/'.join(str(len(k)) for k in ks), len(s1), len(s2), sum(s[4] for s in s1), sum(s[4] for s in s2),
+        name, '/'.join('E' if k is None else str(len(k)) for k in ks), len(s1), len(s2), sum(s[4] for s in s1), sum(s[4] for s in s2),
         sum(s[6] for s in s1 if not s[4]), sum(s[6] for s in s2 if not s[4]),
         max([s[5] for s in s1] or [0]), max([s[5] for s in s2] or [0]), sha))
 
