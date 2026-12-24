@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
 -/
 module
 
-public import PhyslibExt.CondensedMatter.IsingModel.Scaling.ContinuumTransferExtract
+public import PhyslibExt.CondensedMatter.IsingModel.Scaling.RegularScale
 
 /-!
 # The Limit Moment Functional of the Critical Ising Field
@@ -44,12 +44,17 @@ variable {d : ℕ}
 noncomputable def fieldMoment (d n k : ℕ) (A : Fin k → ℕ) (f : Fin k → (Fin d → ℝ) → ℝ) : ℝ :=
   ∫ ω, ∏ i, latticeField d (A i) n (f i) ω ∂(critFree d)
 
-/-- The subsequence of scales of rung T2. -/
+/-- The subsequence of scales of rung T2, chosen among the spread scales `2 χ_n ≤ χ_{4n}`
+(`SpreadScale`), so that the limit moments do not vanish on separated tests. -/
 noncomputable def isingSubseq (hd : 2 < d) : ℕ → ℕ :=
-  (exists_subseq_ising_moments_tendsto hd).choose
+  (exists_subseq_ising_moments_tendsto_spread hd).choose
 
 theorem strictMono_isingSubseq (hd : 2 < d) : StrictMono (isingSubseq hd) :=
-  (exists_subseq_ising_moments_tendsto hd).choose_spec.1
+  (exists_subseq_ising_moments_tendsto_spread hd).choose_spec.1
+
+/-- Every scale of `isingSubseq` is spread. -/
+theorem spreadScale_isingSubseq (hd : 2 < d) (n : ℕ) : SpreadScale d (isingSubseq hd n) :=
+  (exists_subseq_ising_moments_tendsto_spread hd).choose_spec.2.1 n
 
 theorem tendsto_isingSubseq (hd : 2 < d) : Tendsto (isingSubseq hd) atTop atTop :=
   (strictMono_isingSubseq hd).tendsto_atTop
@@ -63,7 +68,8 @@ theorem tendsto_isingMoment (hd : 2 < d) {k : ℕ} {A : Fin k → ℕ}
     {f : Fin k → (Fin d → ℝ) → ℝ} (hf : ∀ i, Continuous (f i)) (hA : ∀ i, 1 ≤ A i) :
     Tendsto (fun n => fieldMoment d (isingSubseq hd n) k A f) atTop
       (𝓝 (isingMoment hd k A f)) := by
-  obtain ⟨L, hL⟩ := (exists_subseq_ising_moments_tendsto hd).choose_spec.2 k A f hf hA
+  obtain ⟨L, hL⟩ :=
+    (exists_subseq_ising_moments_tendsto_spread hd).choose_spec.2.2 k A f hf hA
   exact tendsto_nhds_limUnder ⟨L, hL⟩
 
 lemma integrable_prod_latticeField {k : ℕ} (A : Fin k → ℕ) (n : ℕ)

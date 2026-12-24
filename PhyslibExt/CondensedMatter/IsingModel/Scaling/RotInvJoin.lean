@@ -23,7 +23,9 @@ lower order, which the angular induction `momentRotInv_ising3_eq` supplies. This
 
 What the theorem says: the moments `isingMoment` of the critical nearest-neighbour Ising model on
 `ℤ³` along the fixed subsequence `isingSubseq` of scales are invariant under every orthogonal
-matrix, for continuous box-supported tests whose supports are pairwise at positive distance. It
+matrix, for continuous box-supported tests whose supports are pairwise at positive distance. The
+scales of `isingSubseq` are chosen spread (`SpreadScale`), so these moments are not all zero
+(`Scaling.RotInvNonzero`). It
 does not say that the limit is independent of the subsequence, and it does not cover tests with
 touching supports.
 
