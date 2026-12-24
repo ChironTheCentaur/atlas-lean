@@ -78,7 +78,8 @@ def piece(row):
             '--tab-pkg', '%s.Triples.%s' % (NS, m), '--data-ns', '%s.%s' % (NS, m),
             '--sys', '(%s.stdSys %s %s)' % (NS, n, N), '--deposit', rel, '--sha', dsha, '--t', t,
             '--F', F, '--J', J, '--cid', cid, '--out', mod, '--ns', '%s.Triples.%s.%s_%s' % (NS, m, TT, cid),
-            '--stats', os.path.join(od, '%s_%s.json' % (TT, cid))]
+            '--stats', os.path.join(od, '%s_%s.json' % (TT, cid)),
+            '--max-boxes', str(max(20000, 40 * int(boxes)))]   # give up early; the retry settings come next
         # Fast settings first; if the box tree does not close, retry with the deposit's gradient split,
         # depth 40 and 40 more guard bits (29-24's degree-14 charts need depth 29; they start there).
         tries = [['--B', '40', '--split', 'rr', '--depth', '30'],
