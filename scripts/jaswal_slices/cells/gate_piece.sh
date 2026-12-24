@@ -27,6 +27,7 @@ printf 'import %s.Pieces.%s\n#print axioms %s.Pieces.%s.dep\n#print axioms %s.Pi
 lake env lean "$S/Ax.lean" > "$S/ax.log" 2>&1
 na=$(grep -c "depends on axioms: \[propext, Classical.choice, Quot.sound\]" "$S/ax.log")
 if [ "$na" = 2 ] && ! grep -q "sorryAx" "$S/ax.log"; then echo "2b. axioms dep, piece: standard (2/2)"; else echo "2b. axioms: FAIL"; cat "$S/ax.log"; fail=1; fi
+if [ "${GATE_FULL:-1}" = 1 ]; then
 echo "3. plants (each must be red):"
 first=$(awk -F'\t' '$2=="OK"{print $1; exit}' "$DUMP")
 for pl in leaf field; do
@@ -48,7 +49,8 @@ if [ -n "${CELLS_JSON_ARGS:-}" ]; then
     if grep -q "error: Tactic .decide. failed\|error: (kernel)" "$S/T_$pl.log" && ! grep -qi "unknown\|import\|no such file" "$S/T_$pl.log"; then echo "   - table plant $pl: RED (good)"; else echo "   - table plant $pl: GREEN (BAD)"; fail=1; fi
   done
 else echo "   - table plants: NOT ATTACKED (set CELLS_JSON_ARGS)"; fail=1; fi
+else echo "3. plants: NOT ATTACKED here (GATE_FULL=0; the checker is the one attacked on the full-gate piece of this slice)"; fi
 echo; echo "sha256 piece module: $(sha256sum $DP/Pieces/$PC.lean | cut -c1-64)"
 echo "sha256 cell table:   $(sha256sum $DP/Cells/$PC.lean | cut -c1-64)"
-[ $fail -eq 0 ] && echo "VERDICT: PASS" || echo "VERDICT: FAIL"
+[ $fail -eq 0 ] && { [ "${GATE_FULL:-1}" = 1 ] && echo "VERDICT: PASS" || echo "VERDICT: PASS (bound + build + axioms; plants on the slice full-gate piece)"; } || echo "VERDICT: FAIL"
 } | tee "$OUT"
