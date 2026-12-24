@@ -300,7 +300,7 @@ theorem measurable_kelvinD (h : E3) : Measurable fun y => kelvinD a R y h := by
 theorem measurable_pullJet :
     Measurable fun p : EuclideanSpace ℝ (Fin 4) × E3 => pullJet a R p.1 p.2 := by
   unfold pullJet
-  refine (PiLp.continuous_toLp 2 _).measurable.comp (measurable_pi_lambda _ fun k => ?_)
+  refine (PiLp.continuous_toLp 2 _).measurable.comp (measurable_pi_iff.2 fun k => ?_)
   refine Fin.cases ?_ (fun j => ?_) k
   · simp only [Fin.cases_zero]
     exact (EuclideanSpace.proj (0 : Fin 4)).continuous.measurable.comp measurable_fst
@@ -653,5 +653,486 @@ theorem piola_ae (hR : R ≠ 0) {φ : E3 → ℝ} (hφ : ContDiff ℝ 2 φ) (hφ
   exact sub_eq_zero.1 (hx hxa)
 
 end Piola
+
+/-! ## Section 7 — The pull-back on `H1Dom` -/
+
+/-- Standing hypotheses on the inversion data: `R ≠ 0`, `Ω` measurable, and `‖x - a‖` bounded
+above and away from `0` on `Ω` (so `a ∉ closure Ω` and `Ω` is bounded). -/
+structure KelvinDom (a : E3) (R : ℝ) (Ω : Set E3) : Prop where
+  hR : R ≠ 0
+  hΩ : MeasurableSet Ω
+  bdd : ∃ d D : ℝ, 0 < d ∧ (∀ x ∈ Ω, d ≤ ‖x - a‖) ∧ ∀ x ∈ Ω, ‖x - a‖ ≤ D
+
+namespace KelvinDom
+
+variable {a : E3} {R : ℝ} {Ω : Set E3}
+
+theorem notMem (h : KelvinDom a R Ω) : a ∉ Ω := by
+  obtain ⟨d, D, hd, hdΩ, -⟩ := h.bdd; exact notMem_of_dist hd hdΩ
+
+theorem ne_of_mem (h : KelvinDom a R Ω) {x : E3} (hx : x ∈ Ω) : x ≠ a := by
+  rintro rfl; exact h.notMem hx
+
+theorem measurableSet_preimage (h : KelvinDom a R Ω) : MeasurableSet (kelvin a R ⁻¹' Ω) :=
+  measurableSet_kelvin_preimage h.hΩ a R
+
+/-- The hypotheses are symmetric: they hold for `I⁻¹ Ω`. -/
+theorem preimage (h : KelvinDom a R Ω) : KelvinDom a R (kelvin a R ⁻¹' Ω) := by
+  obtain ⟨d, D, hd, hdΩ, hDΩ⟩ := h.bdd
+  have hR2 : 0 < R ^ 2 := by have := h.hR; positivity
+  set D' : ℝ := max D d
+  have hD' : 0 < D' := lt_max_of_lt_right hd
+  refine ⟨h.hR, h.measurableSet_preimage, R ^ 2 / D', R ^ 2 / d, by positivity, ?_, ?_⟩
+  all_goals
+    intro y hy
+    have hya : y ≠ a := fun e => h.notMem (by rw [e] at hy; simpa [kelvin_center] using hy)
+    have hn : 0 < ‖y - a‖ := norm_pos_iff.2 (sub_ne_zero.2 hya)
+    have hI := norm_kelvin_sub (R := R) hya
+    have h1 := hdΩ _ hy
+    have h2 : ‖kelvin a R y - a‖ ≤ D' := (hDΩ _ hy).trans (le_max_left _ _)
+    rw [hI] at h1 h2
+  · rw [div_le_iff₀ hD']
+    rw [le_div_iff₀ hn] at h2
+    linarith
+  · rw [div_le_iff₀ hn] at h1
+    rw [le_div_iff₀ hd]
+    linarith
+
+theorem memLp_compFun (h : KelvinDom a R Ω) (U : H1DomAmbient Ω) :
+    MemLp (compFun a R U) 2 (μDom (kelvin a R ⁻¹' Ω)) := by
+  obtain ⟨d, D, hd, hdΩ, hDΩ⟩ := h.bdd
+  exact SphericalKelvinH1Transport3D.memLp_compFun h.hR h.hΩ hd hdΩ hDΩ U
+
+end KelvinDom
+
+section H1
+
+variable {a : E3} {R : ℝ} {Ω : Set E3}
+
+/-- The pull-back of an `L²(Ω; ℝ⁴)` jet field to `I⁻¹ Ω`. -/
+def compAmb (h : KelvinDom a R Ω) (U : H1DomAmbient Ω) : H1DomAmbient (kelvin a R ⁻¹' Ω) :=
+  (h.memLp_compFun U).toLp _
+
+theorem compAmb_coeFn (h : KelvinDom a R Ω) (U : H1DomAmbient Ω) :
+    compAmb h U =ᵐ[μDom (kelvin a R ⁻¹' Ω)] compFun a R U :=
+  (h.memLp_compFun U).coeFn_toLp
+
+/-- **Change of variables for `L²` inner products.** `⟪compAmb U, Φ⟫_{I⁻¹Ω} = ⟪U, W⟫_Ω` for
+`W = J · pushJet (Φ ∘ I) (I ·)`. -/
+theorem inner_compAmb (h : KelvinDom a R Ω) (U : H1DomAmbient Ω)
+    (Φ : H1DomAmbient (kelvin a R ⁻¹' Ω)) (W : H1DomAmbient Ω)
+    (hW : ∀ᵐ x ∂(μDom Ω),
+      W x = (R / ‖x - a‖) ^ 6 • pushJet a R (Φ (kelvin a R x)) (kelvin a R x)) :
+    ⟪compAmb h U, Φ⟫ = ⟪U, W⟫ := by
+  rw [MeasureTheory.L2.inner_def, MeasureTheory.L2.inner_def]
+  have e1 : ∫ y, ⟪compAmb h U y, Φ y⟫ ∂(μDom (kelvin a R ⁻¹' Ω)) =
+      ∫ y in kelvin a R ⁻¹' Ω, ⟪pullJet a R (U (kelvin a R y)) y, Φ y⟫ := by
+    refine integral_congr_ae ?_
+    filter_upwards [compAmb_coeFn h U] with y hy
+    rw [hy]; rfl
+  rw [e1, setIntegral_kelvin_preimage_smul h.hΩ h.notMem h.hR]
+  refine integral_congr_ae ?_
+  filter_upwards [ae_restrict_mem h.hΩ, hW] with x hx hWx
+  rw [kelvin_kelvin h.hR (h.ne_of_mem hx), hWx, inner_smul_right, inner_pullJet, smul_eq_mul]
+
+/-- The pulled-back test field as an element of `L²(Ω; ℝ⁴)`. -/
+def piolaTestLp (h : KelvinDom a R Ω) {φ : E3 → ℝ} (hφ : ContDiff ℝ 2 φ)
+    (hφc : HasCompactSupport φ) (haφ : a ∉ tsupport φ) (j i : Fin 3) : H1DomAmbient Ω :=
+  ibpTestLpDom Ω (piolaField a R φ j i)
+    ((contDiff_piolaField h.hR hφ hφc (image_eq_zero_of_notMem_tsupport haφ) j i).of_le
+      (by norm_num))
+    (piolaField_support h.hR hφc haφ j i).1 i
+
+theorem piolaTestLp_coeFn (h : KelvinDom a R Ω) {φ : E3 → ℝ} (hφ : ContDiff ℝ 2 φ)
+    (hφc : HasCompactSupport φ) (haφ : a ∉ tsupport φ) (j i : Fin 3) :
+    piolaTestLp h hφ hφc haφ j i =ᵐ[μDom Ω] ibpTestVec (piolaField a R φ j i) i :=
+  MemLp.coeFn_toLp _
+
+/-- Pointwise: the push-forward of the `ibp` test vector is the sum of the three pulled-back
+`ibp` test vectors, given the Piola identity at the point. -/
+theorem pushJet_ibpTestVec (φ : E3 → ℝ) (j : Fin 3) (x : E3)
+    (hP : ∑ i : Fin 3, gradVec (piolaField a R φ j i) x i =
+      (R / ‖x - a‖) ^ 6 * gradVec φ (kelvin a R x) j) :
+    (R / ‖x - a‖) ^ 6 • pushJet a R (ibpTestVec φ j (kelvin a R x)) (kelvin a R x) =
+      ibpTestVec (piolaField a R φ j 0) 0 x + ibpTestVec (piolaField a R φ j 1) 1 x +
+        ibpTestVec (piolaField a R φ j 2) 2 x := by
+  rw [Fin.sum_univ_three] at hP
+  ext k
+  refine Fin.cases ?_ (fun i => ?_) k
+  · simp only [pushJet, ibpTestVec, PiLp.smul_apply, PiLp.add_apply, Fin.cases_zero, if_true,
+      smul_eq_mul]
+    linarith
+  · simp only [pushJet, PiLp.smul_apply, PiLp.add_apply, Fin.cases_succ, smul_eq_mul,
+      Fin.sum_univ_three]
+    fin_cases i <;> fin_cases j <;>
+      simp [ibpTestVec, piolaField, piolaWeight] <;> ring
+
+/-- **Weak chain rule.** The pull-back of an `H¹(Ω)` jet field is an `H¹(I⁻¹ Ω)` jet field. -/
+theorem compAmb_mem_H1Dom (h : KelvinDom a R Ω) {U : H1DomAmbient Ω} (hU : U ∈ H1Dom Ω) :
+    compAmb h U ∈ H1Dom (kelvin a R ⁻¹' Ω) := by
+  intro φ hφ hT j
+  have haφ : a ∉ tsupport φ := fun ha => notMem_kelvin_preimage h.notMem (hT.2 ha)
+  have hsub : ∀ i, tsupport (piolaField a R φ j i) ⊆ Ω := fun i => by
+    refine (piolaField_support h.hR hT.1 haφ j i).2.trans ?_
+    rintro _ ⟨y, hy, rfl⟩
+    exact hT.2 hy
+  set W : H1DomAmbient Ω := piolaTestLp h hφ hT.1 haφ j 0 + piolaTestLp h hφ hT.1 haφ j 1 +
+    piolaTestLp h hφ hT.1 haφ j 2
+  have hΦ := (MemLp.coeFn_toLp (μ := μDom (kelvin a R ⁻¹' Ω)) _ :
+    ibpTestLpDom (kelvin a R ⁻¹' Ω) φ (hφ.of_le (by norm_num)) hT.1 j =ᵐ[_] ibpTestVec φ j)
+  have hΦI := (quasiMeasurePreserving_kelvin (a := a) h.hR h.measurableSet_preimage).ae_eq_comp hΦ
+  rw [kelvin_preimage_preimage h.hR h.notMem] at hΦI
+  have hW : ∀ᵐ x ∂(μDom Ω), W x = (R / ‖x - a‖) ^ 6 • pushJet a R
+      (ibpTestLpDom (kelvin a R ⁻¹' Ω) φ (hφ.of_le (by norm_num)) hT.1 j (kelvin a R x))
+        (kelvin a R x) := by
+    filter_upwards [Lp.coeFn_add (piolaTestLp h hφ hT.1 haφ j 0 + piolaTestLp h hφ hT.1 haφ j 1)
+        (piolaTestLp h hφ hT.1 haφ j 2),
+      Lp.coeFn_add (piolaTestLp h hφ hT.1 haφ j 0) (piolaTestLp h hφ hT.1 haφ j 1),
+      piolaTestLp_coeFn h hφ hT.1 haφ j 0, piolaTestLp_coeFn h hφ hT.1 haφ j 1,
+      piolaTestLp_coeFn h hφ hT.1 haφ j 2, hΦI,
+      ae_restrict_of_ae (piola_ae h.hR hφ hT.1 haφ j)] with x h1 h2 h3 h4 h5 h6 h7
+    simp only [W]
+    rw [h1, Pi.add_apply, h2, Pi.add_apply, h3, h4, h5]
+    simp only [Function.comp_apply] at h6
+    rw [h6, pushJet_ibpTestVec φ j x h7]
+  rw [inner_compAmb h U _ W hW]
+  simp only [W, inner_add_right]
+  rw [show ⟪U, piolaTestLp h hφ hT.1 haφ j 0⟫ = 0 from
+      hU _ (contDiff_piolaField h.hR hφ hT.1 (image_eq_zero_of_notMem_tsupport haφ) j 0)
+        ⟨(piolaField_support h.hR hT.1 haφ j 0).1, hsub 0⟩ 0,
+    show ⟪U, piolaTestLp h hφ hT.1 haφ j 1⟫ = 0 from
+      hU _ (contDiff_piolaField h.hR hφ hT.1 (image_eq_zero_of_notMem_tsupport haφ) j 1)
+        ⟨(piolaField_support h.hR hT.1 haφ j 1).1, hsub 1⟩ 1,
+    show ⟪U, piolaTestLp h hφ hT.1 haφ j 2⟫ = 0 from
+      hU _ (contDiff_piolaField h.hR hφ hT.1 (image_eq_zero_of_notMem_tsupport haφ) j 2)
+        ⟨(piolaField_support h.hR hT.1 haφ j 2).1, hsub 2⟩ 2]
+  ring
+
+end H1
+
+/-! ## Section 8 — The pull-back is a bounded linear map -/
+
+section CLM
+
+variable {a : E3} {R : ℝ} {Ω : Set E3}
+
+theorem compAmb_add (h : KelvinDom a R Ω) (U V : H1DomAmbient Ω) :
+    compAmb h (U + V) = compAmb h U + compAmb h V := by
+  apply Lp.ext
+  have hq := (quasiMeasurePreserving_kelvin (a := a) h.hR h.hΩ).ae_eq_comp (Lp.coeFn_add U V)
+  filter_upwards [compAmb_coeFn h (U + V), compAmb_coeFn h U, compAmb_coeFn h V,
+    Lp.coeFn_add (compAmb h U) (compAmb h V), hq] with y h1 h2 h3 h4 h5
+  rw [h4, Pi.add_apply, h1, h2, h3]
+  simp only [Function.comp_apply, Pi.add_apply] at h5
+  simp only [compFun, h5, pullJet_add]
+
+theorem compAmb_smul (h : KelvinDom a R Ω) (c : ℝ) (U : H1DomAmbient Ω) :
+    compAmb h (c • U) = c • compAmb h U := by
+  apply Lp.ext
+  have hq := (quasiMeasurePreserving_kelvin (a := a) h.hR h.hΩ).ae_eq_comp (Lp.coeFn_smul c U)
+  filter_upwards [compAmb_coeFn h (c • U), compAmb_coeFn h U,
+    Lp.coeFn_smul c (compAmb h U), hq] with y h1 h2 h3 h4
+  rw [h3, Pi.smul_apply, h1, h2]
+  simp only [Function.comp_apply, Pi.smul_apply] at h4
+  simp only [compFun, h4, pullJet_smul]
+
+theorem jac_le {d : ℝ} (hd : 0 < d) {x : E3} (hx : d ≤ ‖x - a‖) :
+    (R / ‖x - a‖) ^ 6 ≤ (|R| / d) ^ 6 := by
+  have hn : 0 < ‖x - a‖ := hd.trans_le hx
+  have h1 : |R / ‖x - a‖| ≤ |R| / d := by
+    rw [abs_div, abs_norm]
+    exact div_le_div_of_nonneg_left (abs_nonneg R) hd hx
+  calc (R / ‖x - a‖) ^ 6 = |R / ‖x - a‖| ^ 6 := (Even.pow_abs ⟨3, by norm_num⟩ _).symm
+    _ ≤ (|R| / d) ^ 6 := pow_le_pow_left₀ (abs_nonneg _) h1 6
+
+theorem norm_compAmb_le (h : KelvinDom a R Ω) :
+    ∃ C, ∀ U : H1DomAmbient Ω, ‖compAmb h U‖ ≤ C * ‖U‖ := by
+  obtain ⟨d, D, hd, hdΩ, hDΩ⟩ := h.bdd
+  set Cp : ℝ := 1 + 27 * (D ^ 2 / R ^ 2) ^ 2
+  have hCp : 0 ≤ Cp := by positivity
+  refine ⟨Cp * (|R| / d) ^ 3, fun U => ?_⟩
+  have hK := h.measurableSet_preimage
+  obtain ⟨hint, heq⟩ := integrable_norm_sq_comp_kelvin h.hR h.hΩ hd hdΩ U
+  have hpt : ∀ᵐ y ∂(μDom (kelvin a R ⁻¹' Ω)),
+      ‖compAmb h U y‖ ^ 2 ≤ Cp ^ 2 * ‖U (kelvin a R y)‖ ^ 2 := by
+    filter_upwards [compAmb_coeFn h U, ae_restrict_mem hK] with y hy hyK
+    rw [hy, ← mul_pow]
+    refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
+    refine (norm_pullJet_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+    have := sq_kAmp_le h.hR hd hdΩ hDΩ hyK
+    have h0 : 0 ≤ R ^ 2 * kAmp a y ^ 2 := by positivity
+    gcongr
+  have h1 : ‖compAmb h U‖ ^ 2 ≤ Cp ^ 2 * ∫ x in Ω, (R / ‖x - a‖) ^ 6 * ‖U x‖ ^ 2 := by
+    rw [norm_sq_L2_eq_integral, ← heq, ← integral_const_mul]
+    exact integral_mono_ae ((memLp_two_iff_integrable_sq_norm
+      (Lp.aestronglyMeasurable _)).1 (Lp.memLp _)) (hint.const_mul _) hpt
+  have h2 : ∫ x in Ω, (R / ‖x - a‖) ^ 6 * ‖U x‖ ^ 2 ≤ (|R| / d) ^ 6 * ‖U‖ ^ 2 := by
+    rw [norm_sq_L2_eq_integral, ← integral_const_mul]
+    have hU2 : Integrable (fun x => ‖U x‖ ^ 2) (μDom Ω) :=
+      (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable U)).1 (Lp.memLp U)
+    refine integral_mono_ae ?_ (hU2.const_mul _) ?_
+    · refine hU2.bdd_mul (c := (|R| / d) ^ 6) (by fun_prop) ?_
+      filter_upwards [ae_restrict_mem h.hΩ] with x hx
+      rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+      exact jac_le hd (hdΩ x hx)
+    · filter_upwards [ae_restrict_mem h.hΩ] with x hx
+      exact mul_le_mul_of_nonneg_right (jac_le hd (hdΩ x hx)) (by positivity)
+  have h3 : ‖compAmb h U‖ ^ 2 ≤ (Cp * (|R| / d) ^ 3 * ‖U‖) ^ 2 := by
+    calc ‖compAmb h U‖ ^ 2 ≤ Cp ^ 2 * ((|R| / d) ^ 6 * ‖U‖ ^ 2) :=
+          h1.trans (mul_le_mul_of_nonneg_left h2 (by positivity))
+      _ = (Cp * (|R| / d) ^ 3 * ‖U‖) ^ 2 := by ring
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 h3
+
+/-- The pull-back as a continuous linear map on the ambient `L²` spaces. -/
+def compCLM (h : KelvinDom a R Ω) : H1DomAmbient Ω →L[ℝ] H1DomAmbient (kelvin a R ⁻¹' Ω) :=
+  LinearMap.mkContinuousOfExistsBound
+    { toFun := compAmb h
+      map_add' := compAmb_add h
+      map_smul' := compAmb_smul h }
+    (norm_compAmb_le h)
+
+theorem compCLM_apply (h : KelvinDom a R Ω) (U : H1DomAmbient Ω) : compCLM h U = compAmb h U :=
+  rfl
+
+/-- The pull-back as a continuous linear map `H1Dom Ω → H1Dom (I⁻¹ Ω)`. -/
+def compH1 (h : KelvinDom a R Ω) : H1Dom Ω →L[ℝ] H1Dom (kelvin a R ⁻¹' Ω) :=
+  ((compCLM h).comp (H1Dom Ω).subtypeL).codRestrict (H1Dom (kelvin a R ⁻¹' Ω))
+    fun U => compAmb_mem_H1Dom h U.2
+
+theorem compH1_val (h : KelvinDom a R Ω) (U : H1Dom Ω) : (compH1 h U).1 = compAmb h U.1 :=
+  rfl
+
+end CLM
+
+/-! ## Section 9 — Multiplication by the Kelvin weight `k(y) = R / ‖y - a‖` -/
+
+section Mul
+
+variable {a : E3} {R : ℝ}
+
+/-- The Kelvin weight `k(y) = R ρ(y) = R / ‖y - a‖`. -/
+def kel (a : E3) (R : ℝ) (y : E3) : ℝ := R * kAmp a y
+
+theorem contDiffAt_kel {n : WithTop ℕ∞} {y : E3} (hy : y ≠ a) : ContDiffAt ℝ n (kel a R) y :=
+  contDiffAt_const.mul (contDiffAt_kAmp hy)
+
+theorem gradVec_kel {y : E3} (hy : y ≠ a) (j : Fin 3) :
+    gradVec (kel a R) y j = -R * kAmp a y ^ 3 * (y - a) j := by
+  have hA := (MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.hasFDerivAt_kAmp
+    hy).const_mul R
+  change fderiv ℝ (fun z => R * kAmp a z) y (EuclideanSpace.single j 1) = _
+  rw [hA.fderiv]
+  simp only [ContinuousLinearMap.smul_apply, innerSL_apply_apply, smul_eq_mul]
+  rw [EuclideanSpace.inner_single_right]
+  simp only [map_one, one_mul, conj_trivial]
+  ring
+
+/-- Jets of `k · u`: `(k v₀, k vⱼ₊₁ + v₀ ∂ⱼk)`. -/
+def mulJet (a : E3) (R : ℝ) (v : EuclideanSpace ℝ (Fin 4)) (y : E3) :
+    EuclideanSpace ℝ (Fin 4) :=
+  WithLp.toLp 2 (fun k : Fin 4 => Fin.cases (kel a R y * v 0)
+    (fun j : Fin 3 => kel a R y * v j.succ + v 0 * gradVec (kel a R) y j) k)
+
+theorem mulJet_add (v w : EuclideanSpace ℝ (Fin 4)) (y : E3) :
+    mulJet a R (v + w) y = mulJet a R v y + mulJet a R w y := by
+  ext k; refine Fin.cases ?_ (fun j => ?_) k <;> simp [mulJet] <;> ring
+
+theorem mulJet_smul (c : ℝ) (v : EuclideanSpace ℝ (Fin 4)) (y : E3) :
+    mulJet a R (c • v) y = c • mulJet a R v y := by
+  ext k; refine Fin.cases ?_ (fun j => ?_) k <;> simp [mulJet] <;> ring
+
+theorem measurable_mulJet :
+    Measurable fun p : EuclideanSpace ℝ (Fin 4) × E3 => mulJet a R p.1 p.2 := by
+  have hk : Measurable (kel a R) := by unfold kel kAmp; fun_prop
+  have hg : ∀ j : Fin 3, Measurable fun y => gradVec (kel a R) y j := fun j =>
+    measurable_fderiv_apply_const ℝ (kel a R) (EuclideanSpace.single j 1)
+  unfold mulJet
+  refine (PiLp.continuous_toLp 2 _).measurable.comp (measurable_pi_iff.2 fun k => ?_)
+  refine Fin.cases ?_ (fun j => ?_) k
+  · simp only [Fin.cases_zero]
+    exact (hk.comp measurable_snd).mul
+      ((EuclideanSpace.proj (0 : Fin 4)).continuous.measurable.comp measurable_fst)
+  · simp only [Fin.cases_succ]
+    exact ((hk.comp measurable_snd).mul
+      ((EuclideanSpace.proj j.succ).continuous.measurable.comp measurable_fst)).add
+      (((EuclideanSpace.proj (0 : Fin 4)).continuous.measurable.comp measurable_fst).mul
+        ((hg j).comp measurable_snd))
+
+/-- `‖mulJet v y‖² ≤ 2 (R² ρ² + R² ρ⁴) ‖v‖²` off `a`. -/
+theorem norm_mulJet_le {y : E3} (hy : y ≠ a) (v : EuclideanSpace ℝ (Fin 4)) :
+    ‖mulJet a R v y‖ ^ 2 ≤ 2 * (R ^ 2 * kAmp a y ^ 2 + R ^ 2 * kAmp a y ^ 4) * ‖v‖ ^ 2 := by
+  have hn : 0 < ‖y - a‖ := norm_pos_iff.2 (sub_ne_zero.2 hy)
+  have hk2 : kAmp a y ^ 2 * ‖y - a‖ ^ 2 = 1 :=
+    MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D.kAmp_sq_mul_norm_sq hy
+  have hu : ∑ j : Fin 3, ((y - a) j) ^ 2 = ‖y - a‖ ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq]; simp [Real.norm_eq_abs, sq_abs]
+  have hv : ‖v‖ ^ 2 = v 0 ^ 2 + ∑ i : Fin 3, v i.succ ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_succ]; simp
+  have hp : ‖mulJet a R v y‖ ^ 2 = (kel a R y * v 0) ^ 2 + ∑ j : Fin 3,
+      (kel a R y * v j.succ + v 0 * gradVec (kel a R) y j) ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_succ]
+    simp [mulJet, mul_pow, sq_abs]
+  have hterm : ∀ j : Fin 3, (kel a R y * v j.succ + v 0 * gradVec (kel a R) y j) ^ 2 ≤
+      2 * (R ^ 2 * kAmp a y ^ 2) * v j.succ ^ 2 +
+        2 * (R ^ 2 * kAmp a y ^ 6) * v 0 ^ 2 * ((y - a) j) ^ 2 := fun j => by
+    rw [gradVec_kel hy, kel]
+    nlinarith [sq_nonneg (R * kAmp a y * v j.succ - v 0 * (-R * kAmp a y ^ 3 * (y - a) j))]
+  rw [hp, hv]
+  have hs := Finset.sum_le_sum fun j (_ : j ∈ Finset.univ) => hterm j
+  rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hu] at hs
+  have h6 : R ^ 2 * kAmp a y ^ 6 * ‖y - a‖ ^ 2 = R ^ 2 * kAmp a y ^ 4 := by
+    have : kAmp a y ^ 6 * ‖y - a‖ ^ 2 = kAmp a y ^ 4 * (kAmp a y ^ 2 * ‖y - a‖ ^ 2) := by ring
+    rw [mul_assoc, this, hk2, mul_one]
+  have hk0 : (kel a R y * v 0) ^ 2 = R ^ 2 * kAmp a y ^ 2 * v 0 ^ 2 := by rw [kel]; ring
+  have h0 : 0 ≤ ∑ i : Fin 3, v i.succ ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hA : 0 ≤ R ^ 2 * kAmp a y ^ 2 := by positivity
+  have hB : 0 ≤ R ^ 2 * kAmp a y ^ 4 := by positivity
+  nlinarith [sq_nonneg (v 0)]
+
+/-- `⟪mulJet v y, ibp φ⟫ = ⟪v, ibp (k φ)⟫` (product rule), off `a`. -/
+theorem inner_mulJet_ibpTestVec {y : E3} (hy : y ≠ a) {φ : E3 → ℝ}
+    (hφ : DifferentiableAt ℝ φ y) (v : EuclideanSpace ℝ (Fin 4)) (j : Fin 3) :
+    ⟪mulJet a R v y, ibpTestVec φ j y⟫ =
+      ⟪v, ibpTestVec (fun z => kel a R z * φ z) j y⟫ := by
+  have hk : DifferentiableAt ℝ (kel a R) y := (contDiffAt_kel (n := 1) hy).differentiableAt one_ne_zero
+  have hprod : gradVec (fun z => kel a R z * φ z) y j =
+      kel a R y * gradVec φ y j + φ y * gradVec (kel a R) y j := by
+    change fderiv ℝ (fun z => kel a R z * φ z) y _ = _
+    rw [(hk.hasFDerivAt.fun_mul hφ.hasFDerivAt).fderiv]
+    simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, smul_eq_mul]
+    simp only [gradVec]; try ring
+  simp only [mulJet, ibpTestVec, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
+    Fin.sum_univ_succ, Fin.cases_zero, Fin.cases_succ, Fin.sum_univ_zero, hprod]
+  fin_cases j <;> simp <;> ring
+
+end Mul
+
+/-! ## Section 10 — Multiplication by `k` on `H1Dom`, and the transport `T` -/
+
+section MulH1
+
+variable {a : E3} {R : ℝ} {S : Set E3}
+
+theorem norm_mulJet_le_of_mem (h : KelvinDom a R S) :
+    ∃ C, 0 ≤ C ∧ ∀ y ∈ S, ∀ v, ‖mulJet a R v y‖ ≤ C * ‖v‖ := by
+  obtain ⟨d, D, hd, hdS, -⟩ := h.bdd
+  set C : ℝ := 1 + 2 * (R ^ 2 * (1 / d) ^ 2 + R ^ 2 * (1 / d) ^ 4)
+  have hC1 : 1 ≤ C := by simp only [C]; nlinarith [sq_nonneg R, sq_nonneg (1 / d),
+    sq_nonneg ((1 / d) ^ 2), mul_nonneg (sq_nonneg R) (sq_nonneg ((1 / d) ^ 2))]
+  refine ⟨C, by linarith, fun y hy v => ?_⟩
+  have hya := h.ne_of_mem hy
+  have hk : kAmp a y ≤ 1 / d := by
+    simp only [kAmp]; rw [one_div]; exact inv_anti₀ hd (hdS y hy)
+  have hk0 : 0 ≤ kAmp a y := inv_nonneg.2 (norm_nonneg _)
+  have h1 := norm_mulJet_le (R := R) hya v
+  have h2 : 2 * (R ^ 2 * kAmp a y ^ 2 + R ^ 2 * kAmp a y ^ 4) ≤ C := by
+    have e2 : kAmp a y ^ 2 ≤ (1 / d) ^ 2 := pow_le_pow_left₀ hk0 hk 2
+    have e4 : kAmp a y ^ 4 ≤ (1 / d) ^ 4 := pow_le_pow_left₀ hk0 hk 4
+    simp only [C]; nlinarith [sq_nonneg R]
+  have h3 : ‖mulJet a R v y‖ ^ 2 ≤ (C * ‖v‖) ^ 2 := by
+    calc ‖mulJet a R v y‖ ^ 2 ≤ C * ‖v‖ ^ 2 :=
+          h1.trans (mul_le_mul_of_nonneg_right h2 (sq_nonneg _))
+      _ ≤ C ^ 2 * ‖v‖ ^ 2 := mul_le_mul_of_nonneg_right (by nlinarith) (sq_nonneg _)
+      _ = (C * ‖v‖) ^ 2 := by ring
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 h3
+
+theorem memLp_mulFun (h : KelvinDom a R S) (V : H1DomAmbient S) :
+    MemLp (fun y => mulJet a R (V y) y) 2 (μDom S) := by
+  obtain ⟨C, hC, hb⟩ := norm_mulJet_le_of_mem h
+  refine ((Lp.memLp V).const_smul C).of_le
+    (measurable_mulJet.comp_aemeasurable ((Lp.aestronglyMeasurable V).aemeasurable.prodMk
+      aemeasurable_id)).aestronglyMeasurable ?_
+  filter_upwards [ae_restrict_mem h.hΩ] with y hy
+  rw [Pi.smul_apply, norm_smul, Real.norm_eq_abs, abs_of_nonneg hC]
+  exact hb y hy _
+
+/-- Multiplication by `k` on jet fields over `S`. -/
+def mulAmb (h : KelvinDom a R S) (V : H1DomAmbient S) : H1DomAmbient S :=
+  (memLp_mulFun h V).toLp _
+
+theorem mulAmb_coeFn (h : KelvinDom a R S) (V : H1DomAmbient S) :
+    mulAmb h V =ᵐ[μDom S] fun y => mulJet a R (V y) y :=
+  (memLp_mulFun h V).coeFn_toLp
+
+/-- `k φ` is a test on `S` when `φ` is. -/
+theorem isDomTest_kel_mul (h : KelvinDom a R S) {φ : E3 → ℝ} (hφ : ContDiff ℝ 2 φ)
+    (hT : IsDomTest S φ) :
+    ContDiff ℝ 2 (fun z => kel a R z * φ z) ∧ IsDomTest S (fun z => kel a R z * φ z) := by
+  have haφ : a ∉ tsupport φ := fun ha => h.notMem (hT.2 ha)
+  refine ⟨contDiff_of_eventually_zero (fun x hx => (contDiffAt_kel hx).mul hφ.contDiffAt) ?_,
+    hT.1.mul_left, (tsupport_mul_subset_right (f := kel a R)).trans hT.2⟩
+  filter_upwards [notMem_tsupport_iff_eventuallyEq.1 haφ] with y hy
+  simp only [Pi.zero_apply] at hy
+  rw [hy, mul_zero]
+
+theorem mulAmb_mem_H1Dom (h : KelvinDom a R S) {V : H1DomAmbient S} (hV : V ∈ H1Dom S) :
+    mulAmb h V ∈ H1Dom S := by
+  intro φ hφ hT j
+  obtain ⟨hψ, hTψ⟩ := isDomTest_kel_mul h hφ hT
+  rw [← hV _ hψ hTψ j, MeasureTheory.L2.inner_def, MeasureTheory.L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [mulAmb_coeFn h V,
+    (MemLp.coeFn_toLp _ : ibpTestLpDom S φ (hφ.of_le (by norm_num)) hT.1 j =ᵐ[μDom S] _),
+    (MemLp.coeFn_toLp _ : ibpTestLpDom S _ (hψ.of_le (by norm_num)) hTψ.1 j =ᵐ[μDom S] _),
+    ae_restrict_mem h.hΩ] with y h1 h2 h3 hy
+  rw [h1, h2, h3]
+  exact inner_mulJet_ibpTestVec (h.ne_of_mem hy) ((hφ.differentiable (by norm_num)) y) _ j
+
+theorem mulAmb_add (h : KelvinDom a R S) (U V : H1DomAmbient S) :
+    mulAmb h (U + V) = mulAmb h U + mulAmb h V := by
+  apply Lp.ext
+  filter_upwards [mulAmb_coeFn h (U + V), mulAmb_coeFn h U, mulAmb_coeFn h V,
+    Lp.coeFn_add (mulAmb h U) (mulAmb h V), Lp.coeFn_add U V] with y h1 h2 h3 h4 h5
+  rw [h4, Pi.add_apply, h1, h2, h3, h5, Pi.add_apply, mulJet_add]
+
+theorem mulAmb_smul (h : KelvinDom a R S) (c : ℝ) (V : H1DomAmbient S) :
+    mulAmb h (c • V) = c • mulAmb h V := by
+  apply Lp.ext
+  filter_upwards [mulAmb_coeFn h (c • V), mulAmb_coeFn h V,
+    Lp.coeFn_smul c (mulAmb h V), Lp.coeFn_smul c V] with y h1 h2 h3 h4
+  rw [h3, Pi.smul_apply, h1, h2, h4, Pi.smul_apply, mulJet_smul]
+
+theorem norm_mulAmb_le (h : KelvinDom a R S) :
+    ∃ C, ∀ V : H1DomAmbient S, ‖mulAmb h V‖ ≤ C * ‖V‖ := by
+  obtain ⟨C, -, hb⟩ := norm_mulJet_le_of_mem h
+  refine ⟨C, fun V => Lp.norm_le_mul_norm_of_ae_le_mul ?_⟩
+  filter_upwards [mulAmb_coeFn h V, ae_restrict_mem h.hΩ] with y h1 hy
+  rw [h1]; exact hb y hy _
+
+/-- Multiplication by `k` as a continuous linear map on `L²(S; ℝ⁴)`. -/
+def mulCLM (h : KelvinDom a R S) : H1DomAmbient S →L[ℝ] H1DomAmbient S :=
+  LinearMap.mkContinuousOfExistsBound
+    { toFun := mulAmb h
+      map_add' := mulAmb_add h
+      map_smul' := mulAmb_smul h }
+    (norm_mulAmb_le h)
+
+/-- Multiplication by `k` as a continuous linear map on `H1Dom S`. -/
+def mulH1 (h : KelvinDom a R S) : H1Dom S →L[ℝ] H1Dom S :=
+  ((mulCLM h).comp (H1Dom S).subtypeL).codRestrict (H1Dom S) fun V => mulAmb_mem_H1Dom h V.2
+
+theorem mulH1_val (h : KelvinDom a R S) (V : H1Dom S) : (mulH1 h V).1 = mulAmb h V.1 := rfl
+
+end MulH1
+
+section Transport
+
+variable {a : E3} {R : ℝ} {Ω : Set E3}
+
+/-- **The Kelvin transport** `T u = k · (u ∘ I)` on weak `H¹`, with gradient
+`k DIᵀ (∇u ∘ I) + (u ∘ I) ∇k`. -/
+def kelvinH1 (h : KelvinDom a R Ω) : H1Dom Ω →L[ℝ] H1Dom (kelvin a R ⁻¹' Ω) :=
+  (mulH1 h.preimage).comp (compH1 h)
+
+/-- Pointwise form of `T`: a.e. on `I⁻¹ Ω`,
+`(T U)(y) = mulJet (pullJet (U (I y)) y) y`. -/
+theorem kelvinH1_coeFn (h : KelvinDom a R Ω) (U : H1Dom Ω) :
+    (kelvinH1 h U).1 =ᵐ[μDom (kelvin a R ⁻¹' Ω)]
+      fun y => mulJet a R (pullJet a R (U.1 (kelvin a R y)) y) y := by
+  change mulAmb h.preimage (compAmb h U.1) =ᵐ[_] _
+  filter_upwards [mulAmb_coeFn h.preimage (compAmb h U.1), compAmb_coeFn h U.1] with y h1 h2
+  rw [h1, h2]; rfl
+
+end Transport
 
 end MathlibExt.Analysis.Scattering.SphericalKelvinH1Transport3D
