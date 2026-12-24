@@ -61,7 +61,7 @@ theorem ptCut_apply (k : ℕ) (φ : Fin k → Site 3 →₀ ℂ) (Z : Fin (k * 3
 /-- The per-point factor `z ↦ ∏_l φ_{(i,l)}(z_l)` of a coordinate product cutoff. -/
 noncomputable def ptProd (k : ℕ) (φ : Fin (k * 3) → ℤ →₀ ℂ) (i : Fin k) : Site 3 →₀ ℂ :=
   Finsupp.onFinset (Fintype.piFinset fun l => (φ (finProdFinEquiv (i, l))).support)
-    (fun z => ∏ l, φ (finProdFinEquiv (i, l)) (z l)) (fun z hz =>
+    (fun z => ∏ l, φ (finProdFinEquiv (i, l)) (z l)) (fun _ hz =>
       Fintype.mem_piFinset.2 fun l =>
         Finsupp.mem_support_iff.2 fun h0 => hz (prod_eq_zero (mem_univ l) h0))
 
