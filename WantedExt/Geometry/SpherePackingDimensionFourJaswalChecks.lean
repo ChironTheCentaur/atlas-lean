@@ -135,7 +135,8 @@ theorem jaswalHypotheses_of_open {C : JaswalCheckProps} (h : JaswalOpen C) :
     c2725 := c2725
     tammes7 := tammes7 }
 
-/-- The hypotheses of the package give its open fields (forgetting the fourteen discharged facts). -/
+/-- The hypotheses of the package give its open fields (forgetting the fourteen discharged
+facts). -/
 theorem jaswalOpen_of_hypotheses {C : JaswalCheckProps} (h : JaswalHypotheses C) :
     JaswalOpen C :=
   { h with }
