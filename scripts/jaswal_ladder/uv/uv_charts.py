@@ -15,7 +15,7 @@ Every Bernstein test below mirrors D4Packing.Scalar.chk2 (WeightedFlags/Bern.lea
 the integer charts mirror UVRow.cornerPoly / strip0Poly / strip1Poly list op for list op, so the
 kernel decides what this script predicts; the kernel is the check, this script only proposes.
 """
-import sys, json, re
+import sys, json, re, os
 from fractions import Fraction as F
 from math import lcm
 sys.setrecursionlimit(100000)
@@ -330,6 +330,59 @@ theorem charts0 : Charts.PairChartsUVK ((row0.H1 : ‚Ñù) / row0.E) ((row0.H2 : ‚Ñ
     out.append('end %s.%s\n' % (ns, name))
     return '\n'.join(out)
 
+def modname(path):
+    rel = os.path.relpath(os.path.abspath(path), os.getcwd())
+    assert rel.endswith('.lean') and not rel.startswith('..'), rel
+    return rel[:-5].replace('/', '.')
+
+HEADER = """/-
+Copyright (c) 2026 ATLAS contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+%s
+
+@[expose] public section
+"""
+
+def emit_split(r, r0, cscale, ks, strips, name, ns, src_sha, out, group=8):
+    """Split form: OUT/<name>/Row.lean (data + base), OUT/<name>/P<i>.lean (piece theorems, one strip or
+    up to `group` corner pieces each), and OUT (assembly). Returns {path: text} in build order."""
+    full = emit(r, r0, cscale, ks, strips, name, ns, src_sha).split('\n')
+    base_dir = out[:-5]
+    files = {}
+    # the data part: everything up to and including `theorem base`
+    k = next(j for j, l in enumerate(full) if l.startswith('theorem base'))
+    pre = full[:k + 1]
+    body_start = next(j for j, l in enumerate(pre) if l.startswith('namespace '))
+    imp = 'public import MathlibExt.Geometry.SpherePackingDimensionFour.MarkedBound.Bridge.ChartsUVKernel'
+    rowtxt = (HEADER % imp) + '\n/-! Data of the row `%s` (generated, split form; source sha256 `%s`). -/\n\n' % (name, src_sha) + \
+        '\n'.join(pre[body_start:]) + '\n\nend %s.%s\n' % (ns, name)
+    rowp = os.path.join(base_dir, 'Row.lean'); files[rowp] = rowtxt
+    pieces = [l for l in full if re.match(r'theorem (c\d\d_\d+|s_\d+) :', l)]
+    assert all(l.endswith(':= by decide +kernel') for l in pieces), 'piece not one line'
+    groups = []; cur = []
+    for l in pieces:
+        if l.startswith('theorem s_'):
+            if cur: groups.append(cur); cur = []
+            groups.append([l])
+        else:
+            cur.append(l)
+            if len(cur) >= group: groups.append(cur); cur = []
+    if cur: groups.append(cur)
+    openl = 'open D4Packing.MarkedBridge D4Packing.MarkedBridge.UVK D4Packing.Scalar'
+    parts = []
+    for gi, g in enumerate(groups):
+        pp = os.path.join(base_dir, 'P%d.lean' % gi); parts.append(pp)
+        files[pp] = (HEADER % ('public import ' + modname(rowp))) + '\nnamespace %s.%s\n\n%s\n\n%s\n\nend %s.%s\n' % (
+            ns, name, openl, '\n'.join(g), ns, name)
+    rest = full[next(j for j, l in enumerate(full) if l.startswith('theorem ok ')):]
+    files[out] = (HEADER % '\n'.join('public import ' + modname(pp) for pp in parts)) + \
+        '\n/-!\n# Pair charts for the row `%s` (generated, split form)\n\nData in `%s`, sign tests in `P*`.\n-/\n\nnamespace %s.%s\n\n%s\n\n' % (
+            name, modname(rowp), ns, name, openl) + '\n'.join(rest)
+    return files
+
 def main():
     a = sys.argv[1:]
     src, out = a[0], a[1]
@@ -358,7 +411,15 @@ def main():
     if strips is None:
         print('UV_FAIL face %s' % name); sys.exit(2)
     assert ok(r, ks, strips)
-    open(out, 'w').write(emit(r, r0, cscale, ks, strips, name, ns, sha))
+    if '--split' in a:
+        files = emit_split(r, r0, cscale, ks, strips, name, ns, sha, out)
+        import shutil
+        if os.path.isdir(out[:-5]): shutil.rmtree(out[:-5])
+        os.makedirs(out[:-5])
+        for fp, txt in files.items(): open(fp, 'w').write(txt)
+        print('UV_SPLIT %s parts=%s' % (name, ','.join(modname(fp) for fp in files)))  # dict order: Row, P0..Pn, top
+    else:
+        open(out, 'w').write(emit(r, r0, cscale, ks, strips, name, ns, sha))
     print('UV_OK %s corner_pieces=%s strips=%d kinds=%s max_strip_depth=%d src_sha256=%s' % (
         name, '/'.join(str(len(k)) for k in ks), len(strips), ''.join(str(s[2]) for s in strips),
         max(s[3] for s in strips), sha))
