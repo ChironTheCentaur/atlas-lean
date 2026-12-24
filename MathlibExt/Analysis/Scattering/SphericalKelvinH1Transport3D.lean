@@ -1135,4 +1135,222 @@ theorem kelvinH1_coeFn (h : KelvinDom a R Ω) (U : H1Dom Ω) :
 
 end Transport
 
+/-! ## Section 11 — `T ∘ T = id`, pointwise -/
+
+section InvolutionPw
+
+variable {a : E3} {R : ℝ}
+
+/-- `k(I y) k(y) = 1` off the centre. -/
+theorem kel_kelvin_mul_kel (hR : R ≠ 0) {y : E3} (hy : y ≠ a) :
+    kel a R (kelvin a R y) * kel a R y = 1 := by
+  have hn : 0 < ‖y - a‖ := norm_pos_iff.2 (sub_ne_zero.2 hy)
+  simp only [kel, kAmp, norm_kelvin_sub hy]
+  field_simp
+
+/-- `DI(I y) ∘ DI(y) = id` (chain rule for `I ∘ I = id` near `y`). -/
+theorem kelvinD_kelvinD (hR : R ≠ 0) {y : E3} (hy : y ≠ a) (h : E3) :
+    kelvinD a R (kelvin a R y) (kelvinD a R y h) = h := by
+  have hK : ∀ z : E3, z ≠ a → DifferentiableAt ℝ (kelvin a R) z := fun z hz =>
+    (contDiffAt_kelvin (n := 1) R hz).differentiableAt one_ne_zero
+  have hy' := kelvin_ne hR hy
+  have hev : (kelvin a R ∘ kelvin a R) =ᶠ[𝓝 y] id :=
+    Filter.mem_of_superset (isOpen_compl_singleton.mem_nhds hy) fun z hz =>
+      kelvin_kelvin hR hz
+  have h1 := hev.fderiv_eq (𝕜 := ℝ)
+  rw [fderiv_comp y (hK _ hy') (hK y hy), fderiv_id] at h1
+  have h2 := congrArg (fun L : E3 →L[ℝ] E3 => L h) h1
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply] at h2
+  rwa [fderiv_kelvin_apply R hy, fderiv_kelvin_apply R hy'] at h2
+
+/-- Coordinates of `DI(I y) ∘ DI(y) = id`. -/
+theorem sum_kelvinD_kelvinD (hR : R ≠ 0) {y : E3} (hy : y ≠ a) (j l : Fin 3) :
+    ∑ i : Fin 3, (kelvinD a R (kelvin a R y) (EuclideanSpace.single i 1)) l *
+      (kelvinD a R y (EuclideanSpace.single j 1)) i =
+        (EuclideanSpace.single j (1 : ℝ) : E3) l := by
+  have hy' := kelvin_ne hR hy
+  have hL : ∀ h : E3, fderiv ℝ (kelvin a R) (kelvin a R y) h = kelvinD a R (kelvin a R y) h :=
+    fun h => fderiv_kelvin_apply R hy' h
+  have e := kelvinD_kelvinD hR hy (EuclideanSpace.single j 1)
+  rw [← hL] at e
+  have e2 : fderiv ℝ (kelvin a R) (kelvin a R y) (kelvinD a R y (EuclideanSpace.single j 1)) =
+      ∑ i : Fin 3, (kelvinD a R y (EuclideanSpace.single j 1)) i •
+        fderiv ℝ (kelvin a R) (kelvin a R y) (EuclideanSpace.single i 1) := by
+    conv_lhs => rw [← (EuclideanSpace.basisFun (Fin 3) ℝ).sum_repr
+      (kelvinD a R y (EuclideanSpace.single j 1))]
+    simp [map_sum, map_smul]
+  rw [e2] at e
+  have e3 := congrArg (fun w : E3 => w l) e
+  simp only [WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+    hL] at e3
+  rw [← e3]
+  exact Finset.sum_congr rfl fun i _ => mul_comm _ _
+
+/-- Differentiating `k(I z) k(z) = 1`: `k(y) DI(y)ᵀ ∇k(I y) + k(I y) ∇k(y) = 0`. -/
+theorem kel_grad_cancel (hR : R ≠ 0) {y : E3} (hy : y ≠ a) (j : Fin 3) :
+    kel a R y * ∑ i : Fin 3, gradVec (kel a R) (kelvin a R y) i *
+        (kelvinD a R y (EuclideanSpace.single j 1)) i +
+      kel a R (kelvin a R y) * gradVec (kel a R) y j = 0 := by
+  have hy' := kelvin_ne hR hy
+  have hk1 : DifferentiableAt ℝ (kel a R) y :=
+    (contDiffAt_kel (n := 1) hy).differentiableAt one_ne_zero
+  have hk2 : DifferentiableAt ℝ (kel a R) (kelvin a R y) :=
+    (contDiffAt_kel (n := 1) hy').differentiableAt one_ne_zero
+  have hK : DifferentiableAt ℝ (kelvin a R) y :=
+    (contDiffAt_kelvin (n := 1) R hy).differentiableAt one_ne_zero
+  have hc := hk2.hasFDerivAt.comp y hK.hasFDerivAt
+  have hp := hc.fun_mul hk1.hasFDerivAt
+  have hev : (fun z => (kel a R ∘ kelvin a R) z * kel a R z) =ᶠ[𝓝 y] fun _ => (1 : ℝ) :=
+    Filter.mem_of_superset (isOpen_compl_singleton.mem_nhds hy) fun z hz =>
+      kel_kelvin_mul_kel hR hz
+  have h0 := hp.fderiv
+  rw [hev.fderiv_eq (𝕜 := ℝ), fderiv_const_apply] at h0
+  have h3 := congrArg (fun L : E3 →L[ℝ] ℝ => L (EuclideanSpace.single j 1)) h0
+  simp only [zero_apply, add_apply, smul_apply, ContinuousLinearMap.comp_apply, smul_eq_mul,
+    Function.comp_apply] at h3
+  rw [fderiv_kelvin_apply R hy, clm_apply_eq_sum (fderiv ℝ (kel a R) (kelvin a R y))] at h3
+  have hs : ∑ i : Fin 3, gradVec (kel a R) (kelvin a R y) i *
+      (kelvinD a R y (EuclideanSpace.single j 1)) i =
+      ∑ i : Fin 3, (kelvinD a R y (EuclideanSpace.single j 1)) i *
+        fderiv ℝ (kel a R) (kelvin a R y) (EuclideanSpace.single i 1) :=
+    Finset.sum_congr rfl fun i _ => mul_comm _ _
+  rw [hs]
+  simp only [gradVec]
+  linarith
+
+/-- **The jet map is an involution:** `G_y ∘ G_{I y} = id`, `G_y v = mulJet (pullJet v y) y`. -/
+theorem mulJet_pullJet_involutive (hR : R ≠ 0) {y : E3} (hy : y ≠ a)
+    (v : EuclideanSpace ℝ (Fin 4)) :
+    mulJet a R (pullJet a R (mulJet a R (pullJet a R v (kelvin a R y)) (kelvin a R y)) y) y =
+      v := by
+  have hkk := kel_kelvin_mul_kel hR hy
+  ext k
+  refine Fin.cases ?_ (fun j => ?_) k
+  · simp only [mulJet, pullJet, PiLp.toLp_apply, Fin.cases_zero]
+    linear_combination v 0 * hkk
+  · have k0 := sum_kelvinD_kelvinD hR hy j 0
+    have k1 := sum_kelvinD_kelvinD hR hy j 1
+    have k2 := sum_kelvinD_kelvinD hR hy j 2
+    have hc := kel_grad_cancel hR hy j
+    have hδ : ∑ l : Fin 3, v l.succ * (EuclideanSpace.single j (1 : ℝ) : E3) l = v j.succ := by
+      simp [PiLp.single_apply]
+    simp only [mulJet, pullJet, PiLp.toLp_apply, Fin.cases_zero, Fin.cases_succ]
+    simp only [Fin.sum_univ_three] at k0 k1 k2 hc hδ ⊢
+    linear_combination kel a R y * kel a R (kelvin a R y) *
+      (v (Fin.succ 0) * k0 + v (Fin.succ 1) * k1 + v (Fin.succ 2) * k2) +
+      kel a R y * kel a R (kelvin a R y) * hδ + v j.succ * hkk + v 0 * hc
+
+end InvolutionPw
+
+/-! ## Section 12 — `T ∘ T = id` on `H1Dom` -/
+
+section Involution
+
+variable {a : E3} {R : ℝ} {Ω : Set E3}
+
+/-- **`T` is an involution.** Transporting `U ∈ H1Dom Ω` to `I⁻¹ Ω` and back (by the same
+formula, on `I⁻¹ (I⁻¹ Ω) = Ω`) returns `U`, a.e. on `Ω`, in all four jet components. -/
+theorem kelvinH1_kelvinH1 (h : KelvinDom a R Ω) (U : H1Dom Ω) :
+    ∀ᵐ y ∂(μDom Ω), (kelvinH1 h.preimage (kelvinH1 h U)).1 y = U.1 y := by
+  have hset := kelvin_preimage_preimage h.hR h.notMem
+  have hae : ae (μDom (kelvin a R ⁻¹' (kelvin a R ⁻¹' Ω))) = ae (μDom Ω) := by rw [hset]
+  have h1 := kelvinH1_coeFn h.preimage (kelvinH1 h U)
+  have h2 := (quasiMeasurePreserving_kelvin h.hR h.measurableSet_preimage).ae
+    (kelvinH1_coeFn h U)
+  have h3 : ∀ᵐ y ∂(μDom (kelvin a R ⁻¹' (kelvin a R ⁻¹' Ω))), y ∈ Ω := by
+    rw [hset]; exact ae_restrict_mem h.hΩ
+  have : ∀ᵐ y ∂(μDom (kelvin a R ⁻¹' (kelvin a R ⁻¹' Ω))),
+      (kelvinH1 h.preimage (kelvinH1 h U)).1 y = U.1 y := by
+    filter_upwards [h1, h2, h3] with y e1 e2 e3
+    have hy := h.ne_of_mem e3
+    rw [e1, e2, kelvin_kelvin h.hR hy, mulJet_pullJet_involutive h.hR hy]
+  rwa [hae] at this
+
+/-- Transport of `H1Dom` along an equality of sets. -/
+def castH1 {S S' : Set E3} (e : S = S') : H1Dom S →L[ℝ] H1Dom S' := by
+  subst e; exact ContinuousLinearMap.id ℝ _
+
+theorem castH1_coeFn {S S' : Set E3} (e : S = S') (U : H1Dom S) :
+    ∀ᵐ y ∂(μDom S), (castH1 e U).1 y = U.1 y := by
+  subst e; exact Filter.Eventually.of_forall fun _ => rfl
+
+/-- The inverse of `T`: the same formula from `I⁻¹ Ω` back to `I⁻¹ (I⁻¹ Ω) = Ω`. -/
+def kelvinH1Inv (h : KelvinDom a R Ω) : H1Dom (kelvin a R ⁻¹' Ω) →L[ℝ] H1Dom Ω :=
+  (castH1 (kelvin_preimage_preimage h.hR h.notMem)).comp (kelvinH1 h.preimage)
+
+theorem kelvinH1Inv_kelvinH1 (h : KelvinDom a R Ω) (U : H1Dom Ω) :
+    kelvinH1Inv h (kelvinH1 h U) = U := by
+  have hset := kelvin_preimage_preimage h.hR h.notMem
+  have hae : ae (μDom (kelvin a R ⁻¹' (kelvin a R ⁻¹' Ω))) = ae (μDom Ω) := by rw [hset]
+  have c := castH1_coeFn hset (kelvinH1 h.preimage (kelvinH1 h U))
+  rw [hae] at c
+  apply Subtype.ext
+  apply Lp.ext
+  filter_upwards [c, kelvinH1_kelvinH1 h U] with y e1 e2
+  exact e1.trans e2
+
+theorem kelvinH1_kelvinH1Inv (h : KelvinDom a R Ω) (W : H1Dom (kelvin a R ⁻¹' Ω)) :
+    kelvinH1 h (kelvinH1Inv h W) = W := by
+  have hset := kelvin_preimage_preimage h.hR h.notMem
+  have hae : ae (μDom (kelvin a R ⁻¹' (kelvin a R ⁻¹' Ω))) = ae (μDom Ω) := by rw [hset]
+  have q := quasiMeasurePreserving_kelvin (a := a) h.hR h.hΩ
+  have c := castH1_coeFn hset (kelvinH1 h.preimage W)
+  rw [hae] at c
+  have d := kelvinH1_coeFn h.preimage W
+  rw [Filter.EventuallyEq, hae] at d
+  have e := kelvinH1_coeFn h (kelvinH1Inv h W)
+  apply Subtype.ext
+  apply Lp.ext
+  filter_upwards [e, q.ae c, q.ae d, ae_restrict_mem h.measurableSet_preimage] with y e1 e2 e3 e4
+  have hy := h.preimage.ne_of_mem e4
+  change _ = (kelvinH1 h.preimage W).1 (kelvin a R y) at e2
+  rw [e1]
+  change mulJet a R (pullJet a R ((kelvinH1Inv h W).1 (kelvin a R y)) y) y = W.1 y
+  rw [e2, e3, kelvin_kelvin h.hR hy, mulJet_pullJet_involutive h.hR hy]
+
+/-- **The transport is a continuous linear isomorphism** `H1Dom Ω ≃L H1Dom (I⁻¹ Ω)`. -/
+def kelvinH1Equiv (h : KelvinDom a R Ω) : H1Dom Ω ≃L[ℝ] H1Dom (kelvin a R ⁻¹' Ω) :=
+  ContinuousLinearEquiv.equivOfInverse (kelvinH1 h) (kelvinH1Inv h)
+    (kelvinH1Inv_kelvinH1 h) (kelvinH1_kelvinH1Inv h)
+
+theorem kelvinH1Equiv_apply (h : KelvinDom a R Ω) (U : H1Dom Ω) :
+    kelvinH1Equiv h U = kelvinH1 h U := rfl
+
+end InvolutionPw
+
+/-! ## Section 12 — `T ∘ T = id` on `H1Dom` -/
+
+section Involution
+
+variable {a : E3} {R : ℝ} {Ω : Set E3}
+
+/-- **`T` is an involution.** Transporting `U ∈ H1Dom Ω` to `I⁻¹ Ω` and back (by the same
+formula, on `I⁻¹ (I⁻¹ Ω) = Ω`) returns `U`, a.e. on `Ω`, in all four jet components. -/
+theorem kelvinH1_kelvinH1 (h : KelvinDom a R Ω) (U : H1Dom Ω) :
+    ∀ᵐ y ∂(μDom Ω), (kelvinH1 h.preimage (kelvinH1 h U)).1 y = U.1 y := by
+  have hset := kelvin_preimage_preimage h.hR h.notMem
+  have hae : ae (μDom (kelvin a R ⁻¹' (kelvin a R ⁻¹' Ω))) = ae (μDom Ω) := by rw [hset]
+  have h1 := kelvinH1_coeFn h.preimage (kelvinH1 h U)
+  have h2 := (quasiMeasurePreserving_kelvin h.hR h.measurableSet_preimage).ae
+    (kelvinH1_coeFn h U)
+  have h3 : ∀ᵐ y ∂(μDom (kelvin a R ⁻¹' (kelvin a R ⁻¹' Ω))), y ∈ Ω := by
+    rw [hset]; exact ae_restrict_mem h.hΩ
+  have : ∀ᵐ y ∂(μDom (kelvin a R ⁻¹' (kelvin a R ⁻¹' Ω))),
+      (kelvinH1 h.preimage (kelvinH1 h U)).1 y = U.1 y := by
+    filter_upwards [h1, h2, h3] with y e1 e2 e3
+    have hy := h.ne_of_mem e3
+    rw [e1, e2, kelvin_kelvin h.hR hy, mulJet_pullJet_involutive h.hR hy]
+  rwa [hae] at this
+
+/-- `T` is injective. -/
+theorem kelvinH1_injective (h : KelvinDom a R Ω) : Function.Injective (kelvinH1 h) := by
+  intro U V hUV
+  apply Subtype.ext
+  have hU := kelvinH1_kelvinH1 h U
+  have hV := kelvinH1_kelvinH1 h V
+  rw [hUV] at hU
+  exact Lp.ext_iff.2 (hU.symm.trans hV) |>.symm ▸ rfl
+
+end Involution
+
 end MathlibExt.Analysis.Scattering.SphericalKelvinH1Transport3D
