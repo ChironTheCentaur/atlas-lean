@@ -349,8 +349,8 @@ theorem exists_nhds_bound_hessian_sub_metricPolarCalib {U : Set (Ed d)}
     have hsl := hasDerivAt_db (hΦs.differentiableAt (by norm_num))
     have hMd := hasDerivAt_db ((hMC.differentiable (by norm_num)) (l, 0))
     have h := hasDerivAt_half_quad hsl.differentiableAt hMd.differentiableAt
-    have he : (fun b => E2 ((l, s), b)) = fun b => 1 / 2 * ⟪Φ ((l, s), b), M (l, b) (Φ ((l, s), b))⟫ :=
-      rfl
+    have he : (fun b => E2 ((l, s), b)) =
+        fun b => 1 / 2 * ⟪Φ ((l, s), b), M (l, b) (Φ ((l, s), b))⟫ := rfl
     rw [he, h.deriv, hsl.deriv, hMd.deriv, hΦs0]
     have hM0 : M (l, 0) = G pl := rfl
     rw [hM0]
