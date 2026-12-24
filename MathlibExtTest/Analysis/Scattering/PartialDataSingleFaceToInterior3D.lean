@@ -120,3 +120,59 @@ info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.holder_l
 -/
 #guard_msgs in
 #print axioms holder_le_log_loss
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.setIntegral_sq_congr_ae' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms setIntegral_sq_congr_ae
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.harmonic_chain_ae' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms harmonic_chain_ae
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.rpow_chain_compose' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms rpow_chain_compose
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.dist_straightChain_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms dist_straightChain_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.straightChain_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms straightChain_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.straightChain_last' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms straightChain_last
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.straightChain_mem_segment' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms straightChain_mem_segment

@@ -29,6 +29,9 @@ harmonic-analysis half of that step, **b1**; it is Mathlib-only and states every
   `lossDist` shape of piece c (`lossDist C₁ μ ε = C₁ (log (1/ε))^{-μ}`), for every `μ > 0`.
   Because the propagation target is a fixed interior set, the loss is Hölder, which is stronger
   than the log-type loss piece c assumes.
+* `harmonic_chain_ae` (b2, link 4): the chain bound for a function that is only a.e. equal, on
+  each ball of the chain, to a smooth harmonic representative (one per slab of the collar);
+  `dist_straightChain_le`, `straightChain_mem_segment`: straight chains `a + (i/k)(b - a)`.
 
 ## Not in this file (piece b2, needed before `hloss` is proved)
 
@@ -41,7 +44,7 @@ harmonic-analysis half of that step, **b1**; it is Mathlib-only and states every
    reflection across the measured face (`w = 0` there), which gives the hypotheses of
    `halfBall_holder_rate`, with `M, K` from `‖g₁‖_{H¹}` by interior estimates;
 3. pointwise smallness of `∂ₙ w` on the face disc from the weak partial-data distance;
-4. a finite chain cover of the shell, then `holder_le_log_loss`.
+4. a finite chain cover of the shell (the chain tools are Section 5), then `holder_le_log_loss`.
 -/
 
 set_option autoImplicit false
@@ -432,5 +435,113 @@ theorem holder_le_log_loss {A ε τ μ : ℝ} (hA : 0 ≤ A) (hε : 0 < ε) (hε
     A * ε ^ τ ≤ A * (μ / (τ * Real.exp 1)) ^ μ * Real.log (1 / ε) ^ (-μ) := by
   rw [mul_assoc]
   exact mul_le_mul_of_nonneg_left (rpow_le_log_rate hε hε1 hτ hμ) hA
+
+/-! ## Section 5: chains with a.e. smooth representatives, straight chains (piece b2, link 4) -/
+
+section ChainAE
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+theorem setIntegral_sq_congr_ae {w U : E → ℝ} {x : E} {r R : ℝ} (hrR : r < R)
+    (hwU : ∀ᵐ y ∂(volume.restrict (ball x R)), w y = U y) :
+    ∫ y in closedBall x r, w y ^ 2 = ∫ y in closedBall x r, U y ^ 2 := by
+  refine setIntegral_congr_ae measurableSet_closedBall ?_
+  have h := ae_restrict_iff' (μ := volume) measurableSet_ball |>.1 hwU
+  filter_upwards [h] with y hy hyr
+  rw [hy (closedBall_subset_ball hrR hyr)]
+
+open Laplacian in
+/-- **Chain of balls with a.e. representatives.** `w` is any function; on each `B(x_i, 4ρ)`,
+`i < k`, it agrees a.e. with a smooth `U i` harmonic there. Then the conclusion of
+`harmonic_chain` holds for `w`: `∫_{B̄(x_k, ρ)} w² ≤ δ₀^{θ^k} M^{1-θ^k}`. This is the form
+needed when `w` is only an `L²` class, smooth harmonic on pieces (one representative per slab of
+the collar). -/
+theorem harmonic_chain_ae {w : E → ℝ} (U : ℕ → E → ℝ) (hU : ∀ i, ContDiff ℝ ∞ (U i))
+    {ρ M δ₀ : ℝ} (hρ : 0 < ρ) (hM : 0 ≤ M) (hδ₀ : 0 ≤ δ₀) (x : ℕ → E) :
+    ∀ k : ℕ, (∀ i < k, ∀ y ∈ ball (x i) (4 * ρ), Δ (U i) y = 0) →
+      (∀ i < k, ∀ᵐ y ∂(volume.restrict (ball (x i) (4 * ρ))), w y = U i y) →
+      (∀ i < k, dist (x (i + 1)) (x i) ≤ ρ) →
+      (∀ i < k, ∫ y in closedBall (x i) (3 * ρ), w y ^ 2 ≤ M) →
+      (∫ y in closedBall (x 0) ρ, w y ^ 2 ≤ δ₀) →
+      ∫ y in closedBall (x k) ρ, w y ^ 2 ≤
+        δ₀ ^ (chainExponent ^ k) * M ^ (1 - chainExponent ^ k) := by
+  obtain ⟨hθ0, hθ1⟩ := chainExponent_mem
+  intro k
+  induction k with
+  | zero =>
+    intro _ _ _ _ h0
+    simpa using h0
+  | succ k ih =>
+    intro hΔ hae hstep hbig h0
+    have hD := ih (fun i hi ↦ hΔ i (by omega)) (fun i hi ↦ hae i (by omega))
+      (fun i hi ↦ hstep i (by omega)) (fun i hi ↦ hbig i (by omega)) h0
+    have hk := hae k (by omega)
+    have hsub : closedBall (x (k + 1)) ρ ⊆ closedBall (x k) (2 * ρ) := by
+      intro y hy
+      rw [mem_closedBall] at hy ⊢
+      linarith [dist_triangle y (x (k + 1)) (x k), hstep k (by omega)]
+    -- integrability of `w²` on `B̄(x k, 2ρ)` from the smooth representative
+    have hint : IntegrableOn (fun y ↦ w y ^ 2) (closedBall (x k) (2 * ρ)) volume := by
+      refine (integrableOn_sq_closedBall (hU k).continuous (x k) (2 * ρ)).congr_fun_ae ?_
+      have h := ae_restrict_iff' (μ := volume) measurableSet_ball |>.1 hk
+      have h' : ∀ᵐ y ∂(volume.restrict (closedBall (x k) (2 * ρ))), U k y ^ 2 = w y ^ 2 := by
+        rw [ae_restrict_iff' measurableSet_closedBall]
+        filter_upwards [h] with y hy hyr
+        rw [hy (closedBall_subset_ball (by linarith) hyr)]
+      exact h'
+    have hmono : ∫ y in closedBall (x (k + 1)) ρ, w y ^ 2 ≤
+        ∫ y in closedBall (x k) (2 * ρ), w y ^ 2 :=
+      setIntegral_mono_set hint (ae_of_all _ fun _ ↦ sq_nonneg _) (ae_of_all _ hsub)
+    rw [setIntegral_sq_congr_ae (by linarith) hk] at hmono
+    rw [setIntegral_sq_congr_ae (by linarith) hk] at hD
+    have hbigk := hbig k (by omega)
+    rw [setIntegral_sq_congr_ae (by linarith) hk] at hbigk
+    have hprop := harmonic_propagation_of_smallness (hU k) (R := 4 * ρ) (r₁ := ρ) (r₂ := 2 * ρ)
+      (r₃ := 3 * ρ) (hΔ k (by omega)) hρ (by linarith) (by linarith) (by linarith) hD hbigk
+    rw [threeBallExponent_scale hρ] at hprop
+    refine hmono.trans (hprop.trans (le_of_eq ?_))
+    rw [rpow_chain_step hδ₀ hM (pow_le_one₀ hθ0.le hθ1.le) hθ0.le hθ1, pow_succ]
+
+/-- Two chains compose: a bound `δ₀^{t₁} M^{1-t₁}` fed into a chain of exponent `t₂` gives
+`δ₀^{t₁ t₂} M^{1 - t₁ t₂}`. -/
+theorem rpow_chain_compose {δ₀ M t₁ t₂ : ℝ} (hδ₀ : 0 ≤ δ₀) (hM : 0 ≤ M) (ht₁ : t₁ ≤ 1)
+    (ht₂0 : 0 ≤ t₂) (ht₂ : t₂ < 1) :
+    (δ₀ ^ t₁ * M ^ (1 - t₁)) ^ t₂ * M ^ (1 - t₂) = δ₀ ^ (t₁ * t₂) * M ^ (1 - t₁ * t₂) :=
+  rpow_chain_step hδ₀ hM ht₁ ht₂0 ht₂
+
+end ChainAE
+
+section StraightChain
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **Straight chains.** The points `a + (i/k)(b - a)` are `‖b - a‖/k` apart, so `k ≥ ‖b - a‖/ρ`
+steps of size `≤ ρ` reach `b` from `a`. -/
+theorem dist_straightChain_le {a b : E} {ρ : ℝ} {k : ℕ} (hk : 0 < k)
+    (hkρ : ‖b - a‖ ≤ k * ρ) (i : ℕ) :
+    dist (a + (((i + 1 : ℕ) : ℝ) / k) • (b - a)) (a + ((i : ℝ) / k) • (b - a)) ≤ ρ := by
+  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
+  rw [dist_eq_norm, add_sub_add_left_eq_sub, ← sub_smul, norm_smul]
+  have : (((i + 1 : ℕ) : ℝ) / k - (i : ℝ) / k) = 1 / k := by push_cast; field_simp; ring
+  rw [this, Real.norm_eq_abs, abs_of_pos (by positivity), one_div, inv_mul_le_iff₀ hk']
+  linarith
+
+theorem straightChain_zero (a b : E) (k : ℕ) : a + (((0 : ℕ) : ℝ) / k) • (b - a) = a := by simp
+
+theorem straightChain_last (a b : E) {k : ℕ} (hk : 0 < k) :
+    a + (((k : ℕ) : ℝ) / k) • (b - a) = b := by
+  have hk' : (k : ℝ) ≠ 0 := by exact_mod_cast hk.ne'
+  rw [div_self hk', one_smul]; abel
+
+/-- Points of a straight chain lie on the segment `[a, b]`. -/
+theorem straightChain_mem_segment (a b : E) {k i : ℕ} (hi : i ≤ k) (hk : 0 < k) :
+    a + ((i : ℝ) / k) • (b - a) ∈ segment ℝ a b := by
+  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
+  rw [segment_eq_image']
+  refine ⟨(i : ℝ) / k, ⟨by positivity, ?_⟩, rfl⟩
+  rw [div_le_one hk']; exact_mod_cast hi
+
+end StraightChain
 
 end MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D
