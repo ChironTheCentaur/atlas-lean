@@ -32,7 +32,7 @@ the angular induction, #1202).
 
 namespace StatMech.Ising.Scaling.SepExtension
 
-open Set Filter Topology MeasureTheory Matrix
+open Set Filter Topology MeasureTheory Matrix Complex
 open StatMech.Ising.Scaling.SepDensity StatMech.Ising.Scaling.Transfer
 open StatMech.Ising.Scaling.Law.SepBlock StatMech.Ising.Scaling.AngularInduction
 open StatMech.Ising.Scaling.LatticeReflection
@@ -101,6 +101,12 @@ theorem exists_sepProdTest {h : Fin k → (Fin d → ℝ) → ℝ} {N : ℝ} (hc
 
 /-! ## Density invariance gives moment invariance -/
 
+theorem continuous_slot {R : SiteReflection d} {ρ : RealReflection R} (C : ChartRot ρ) :
+    Continuous fun p : ℝ × (Fin k → Fin d → ℝ) => fun l => C.rot p.1 (p.2 l) := by
+  refine continuous_pi fun l => ?_
+  have hc : Continuous fun p : ℝ × (Fin d → ℝ) => C.rot p.1 p.2 := C.smooth.continuous
+  exact hc.comp (continuous_fst.prodMk ((continuous_apply l).comp continuous_snd))
+
 /-- The slotwise chart rotation. -/
 noncomputable def slotRot {i j : Fin d} (hij : i ≠ j) (θ : ℝ) :
     (Fin k → Fin d → ℝ) → (Fin k → Fin d → ℝ) :=
@@ -151,5 +157,199 @@ theorem rotInvariantSep_of_density {hd : 2 < d} {S : (Fin k → Fin d → ℝ) �
   simp_rw [hpt]
   exact (slotRot_measurePreserving hij θ).integral_comp (slotRot_measurableEmbedding hij θ)
     (fun y => S y * ∏ l, h l (y l))
+
+/-! ## Even orders: the band form of the moments -/
+
+theorem slotRot_add {i j : Fin d} (hij : i ≠ j) (s t : ℝ) (x : Fin k → Fin d → ℝ) :
+    slotRot hij s (slotRot hij t x) = slotRot hij (s + t) x :=
+  funext fun l => (coordRot hij).add s t (x l)
+
+theorem slotRot_zero {i j : Fin d} (hij : i ≠ j) (x : Fin k → Fin d → ℝ) :
+    slotRot hij 0 x = x :=
+  funext fun l => (coordRot hij).zero (x l)
+
+theorem slotRot_periodic {i j : Fin d} (hij : i ≠ j) :
+    Function.Periodic (fun θ => slotRot (k := k) hij θ) (2 * Real.pi) := by
+  intro θ
+  funext x l m
+  show planeRot i j (-(θ + 2 * Real.pi)) (x l) m = planeRot i j (-θ) (x l) m
+  have : -(θ + 2 * Real.pi) = -θ - 2 * Real.pi := by ring
+  rw [this]
+  simp only [planeRot, Real.cos_sub_two_pi, Real.sin_sub_two_pi]
+
+theorem continuous_slotRot_joint {i j : Fin d} (hij : i ≠ j) :
+    Continuous fun p : ℝ × (Fin k → Fin d → ℝ) => slotRot hij p.1 p.2 :=
+  continuous_slot (coordRot hij)
+
+theorem slotRot_mem_sepSet {i j : Fin d} (hij : i ≠ j) (θ : ℝ) {x : Fin k → Fin d → ℝ}
+    (hx : x ∈ sepSet d k) : slotRot hij θ x ∈ sepSet d k := by
+  intro a b hab h
+  apply hx hab
+  have ea := slotRot_add hij (-θ) θ x
+  rw [neg_add_cancel, slotRot_zero] at ea
+  rw [← ea]
+  exact congrArg (fun z => (coordRot hij).rot (-θ) z) h
+
+/-- The rotated density integral `g θ = ∫ S (R_θ y) ∏ h_l (y_l) dy`. -/
+noncomputable def densInt (S : (Fin k → Fin d → ℝ) → ℝ) {i j : Fin d} (hij : i ≠ j)
+    (h : Fin k → (Fin d → ℝ) → ℝ) (θ : ℝ) : ℝ :=
+  ∫ y, S (slotRot hij θ y) * ∏ l, h l (y l)
+
+section densInt
+
+variable {hd : 2 < d} {S : (Fin k → Fin d → ℝ) → ℝ} {i j : Fin d} (hij : i ≠ j)
+  {h : Fin k → (Fin d → ℝ) → ℝ} {N : ℝ}
+
+/-- The product of closed supports. -/
+def suppBox (h : Fin k → (Fin d → ℝ) → ℝ) : Set (Fin k → Fin d → ℝ) :=
+  Set.pi univ fun l => tsupport (h l)
+
+theorem isCompact_suppBox (hs : ∀ l, SupportedIn N (h l)) : IsCompact (suppBox h) :=
+  isCompact_univ_pi fun l => isCompact_tsupport_of_supportedIn (hs l)
+
+theorem suppBox_subset (hdis : Pairwise fun a b => Disjoint (tsupport (h a)) (tsupport (h b))) :
+    suppBox h ⊆ sepSet d k := by
+  intro y hy a b hab heq
+  have ha := hy a (mem_univ _)
+  have hb := hy b (mem_univ _)
+  rw [← heq] at hb
+  exact Set.disjoint_left.1 (hdis hab) ha hb
+
+theorem prod_eq_zero_of_not_mem_suppBox {y : Fin k → Fin d → ℝ} (hy : y ∉ suppBox h) :
+    ∏ l, h l (y l) = 0 := by
+  simp only [suppBox, Set.mem_pi, mem_univ, forall_const, not_forall] at hy
+  obtain ⟨l, hl⟩ := hy
+  exact Finset.prod_eq_zero (Finset.mem_univ l) (image_eq_zero_of_notMem_tsupport hl)
+
+include hij in
+theorem integrable_densInt (hS : IsSepDensity hd k S) (hc : ∀ l, Continuous (h l))
+    (hs : ∀ l, SupportedIn N (h l))
+    (hdis : Pairwise fun a b => Disjoint (tsupport (h a)) (tsupport (h b))) (θ : ℝ) :
+    Integrable fun y => S (slotRot hij θ y) * ∏ l, h l (y l) := by
+  have hK := isCompact_suppBox (h := h) hs
+  have hcont : ContinuousOn (fun y => S (slotRot hij θ y) * ∏ l, h l (y l)) (suppBox h) := by
+    refine ContinuousOn.mul ?_ (continuous_finsetProd _ fun l _ =>
+      (hc l).comp (continuous_apply l)).continuousOn
+    refine hS.1.comp ((continuous_slotRot_joint hij).comp
+      (continuous_const.prodMk continuous_id)).continuousOn fun y hy => ?_
+    exact slotRot_mem_sepSet hij θ (suppBox_subset hdis hy)
+  refine (hcont.integrableOn_compact hK).integrable_of_forall_notMem_eq_zero fun y hy => ?_
+  simp [prod_eq_zero_of_not_mem_suppBox hy]
+
+include hij in
+theorem continuous_densInt (hS : IsSepDensity hd k S) (hc : ∀ l, Continuous (h l))
+    (hs : ∀ l, SupportedIn N (h l))
+    (hdis : Pairwise fun a b => Disjoint (tsupport (h a)) (tsupport (h b))) :
+    Continuous (densInt S hij h) := by
+  have hK := isCompact_suppBox (h := h) hs
+  set F : ℝ × (Fin k → Fin d → ℝ) → ℝ := fun p => S (slotRot hij p.1 p.2) * ∏ l, h l (p.2 l)
+  have hL : IsCompact (Icc 0 (2 * Real.pi) ×ˢ suppBox h) := isCompact_Icc.prod hK
+  have hFc : ContinuousOn F (Icc 0 (2 * Real.pi) ×ˢ suppBox h) := by
+    refine ContinuousOn.mul ?_ (continuous_finsetProd _ fun l _ =>
+      (hc l).comp ((continuous_apply l).comp continuous_snd)).continuousOn
+    refine hS.1.comp (continuous_slotRot_joint hij).continuousOn fun p hp => ?_
+    exact slotRot_mem_sepSet hij p.1 (suppBox_subset hdis hp.2)
+  obtain ⟨C, hC⟩ := hL.exists_bound_of_continuousOn hFc
+  have hT : (0 : ℝ) < 2 * Real.pi := by positivity
+  have hbd : ∀ θ, ∀ y, ‖S (slotRot hij θ y) * ∏ l, h l (y l)‖ ≤ (suppBox h).indicator (fun _ => C) y := by
+    intro θ y
+    by_cases hy : y ∈ suppBox h
+    · rw [indicator_of_mem hy]
+      have hθ := toIcoMod_mem_Ico hT 0 θ
+      rw [zero_add] at hθ
+      have e : slotRot hij θ y = slotRot hij (toIcoMod hT 0 θ) y := by
+        have hx : toIcoMod hT 0 θ + toIcoDiv hT 0 θ • (2 * Real.pi) = θ :=
+          toIcoMod_add_toIcoDiv_zsmul hT 0 θ
+        conv_lhs => rw [← hx]
+        exact congrFun (((slotRot_periodic (k := k) hij).zsmul _) _) y
+      rw [e]
+      exact hC (toIcoMod hT 0 θ, y) ⟨Ico_subset_Icc_self hθ, hy⟩
+    · rw [indicator_of_notMem hy, prod_eq_zero_of_not_mem_suppBox hy, mul_zero, norm_zero]
+  refine continuous_of_dominated (fun θ => (integrable_densInt hij hS hc hs hdis θ).aestronglyMeasurable)
+    (fun θ => Eventually.of_forall (hbd θ)) ((integrableOn_const hK.measure_lt_top.ne).integrable_indicator
+      hK.measurableSet) (Eventually.of_forall fun y => ?_)
+  by_cases hy : y ∈ suppBox h
+  · refine Continuous.mul ?_ continuous_const
+    exact hS.1.comp_continuous ((continuous_slotRot_joint hij).comp
+      (continuous_id.prodMk continuous_const)) fun θ => slotRot_mem_sepSet hij θ (suppBox_subset hdis hy)
+  · simp only [prod_eq_zero_of_not_mem_suppBox hy, mul_zero]
+    exact continuous_const
+
+end densInt
+
+/-- **Even orders, moment form** (rung E4b): the band shift identity of the separated density on
+`𝒞_k` (step `a = 1`, every `θ`) gives `BandSep` of the limit moments. -/
+theorem bandSep_of_density {hd : 2 < d} {S : (Fin k → Fin d → ℝ) → ℝ}
+    (hS : IsSepDensity hd k S) {i j : Fin d} (hij : i ≠ j)
+    (hshift : ∀ θ : ℝ, ∀ x ∈ sepSet d k, S (slotRot hij (θ + 3 * 1) x) -
+      shiftCoeff 1 * S (slotRot hij (θ + 2 * 1) x) + shiftCoeff 1 * S (slotRot hij (θ + 1) x) -
+        S (slotRot hij θ x) = 0) :
+    BandSep (isingMoment hd) (coordRot hij) k := by
+  intro N h hN hc hs hdis
+  set C := coordRot hij
+  set g : ℝ → ℂ := fun θ => ((densInt S hij h θ : ℝ) : ℂ) with hg
+  have hgc : Continuous g := continuous_ofReal.comp (continuous_densInt hij hS hc hs hdis)
+  have hgp : ∀ x, g (x + 2 * Real.pi) = g x := fun x => by
+    simp only [hg, densInt]
+    rw [show (fun y => S (slotRot hij (x + 2 * Real.pi) y) * ∏ l, h l (y l)) =
+      fun y => S (slotRot hij x y) * ∏ l, h l (y l) from funext fun y => by
+        have : slotRot hij (x + 2 * Real.pi) y = slotRot hij x y :=
+          congrFun ((slotRot_periodic (k := k) hij) x) y
+        rw [this]]
+  have hI := integrable_densInt hij hS hc hs hdis
+  have hreal : ∀ θ, densInt S hij h (θ + 3 * 1) - shiftCoeff 1 * densInt S hij h (θ + 2 * 1) +
+      shiftCoeff 1 * densInt S hij h (θ + 1) - densInt S hij h θ = 0 := by
+    intro θ
+    simp only [densInt]
+    have hcomb : ∫ y, (S (slotRot hij (θ + 3 * 1) y) * ∏ l, h l (y l) -
+        shiftCoeff 1 * (S (slotRot hij (θ + 2 * 1) y) * ∏ l, h l (y l)) +
+        shiftCoeff 1 * (S (slotRot hij (θ + 1) y) * ∏ l, h l (y l)) -
+        S (slotRot hij θ y) * ∏ l, h l (y l)) =
+        (∫ y, S (slotRot hij (θ + 3 * 1) y) * ∏ l, h l (y l)) -
+        shiftCoeff 1 * (∫ y, S (slotRot hij (θ + 2 * 1) y) * ∏ l, h l (y l)) +
+        shiftCoeff 1 * (∫ y, S (slotRot hij (θ + 1) y) * ∏ l, h l (y l)) -
+        ∫ y, S (slotRot hij θ y) * ∏ l, h l (y l) := by
+      rw [integral_sub, integral_add, integral_sub, integral_const_mul, integral_const_mul]
+      all_goals first
+        | exact hI _
+        | exact (hI _).const_mul _
+        | exact (hI _).sub ((hI _).const_mul _)
+        | exact ((hI _).sub ((hI _).const_mul _)).add ((hI _).const_mul _)
+    rw [← hcomb]
+    refine (integral_congr_ae (Eventually.of_forall fun y => ?_)).trans (integral_zero _ _)
+    by_cases hy : y ∈ sepSet d k
+    · have := hshift θ y hy
+      linear_combination (∏ l, h l (y l)) * this
+    · have := prod_eq_zero_of_not_mem_sepSet hdis hy
+      simp [this]
+  have hgs : ∀ θ : ℝ, g (θ + 3 * 1) - (shiftCoeff 1 : ℂ) * g (θ + 2 * 1) +
+      (shiftCoeff 1 : ℂ) * g (θ + 1) - g θ = 0 := fun θ => by
+    simp only [hg]
+    exact_mod_cast hreal θ
+  obtain ⟨c0, c4, cm4, hb⟩ := band_of_shift hgc hgp hgs
+  refine ⟨c0, cm4, c4, fun θ hsθ => ?_⟩
+  have hdisθ : Pairwise fun a b => Disjoint (tsupport (h a ∘ C.rot θ)) (tsupport (h b ∘ C.rot θ)) :=
+    fun a b hab => by
+      show Disjoint (tsupport (h a ∘ C.rot θ)) (tsupport (h b ∘ C.rot θ))
+      rw [C.tsupport_comp, C.tsupport_comp]; exact (hdis hab).preimage _
+  obtain ⟨δ, hδ, hsep⟩ := exists_sepProdTest (fun l => (hc l).comp (C.continuous_rot θ)) hsθ hdisθ
+  rw [hS.2 δ hδ (fun _ => N) (fun _ => hN) _ hsep hsθ]
+  have key : ∫ x, S x * ∏ l, (h l ∘ C.rot θ) (x l) = densInt S hij h (-θ) := by
+    have hpt : ∀ x : Fin k → Fin d → ℝ, S x * ∏ l, (h l ∘ C.rot θ) (x l) =
+        (fun y => S (slotRot hij (-θ) y) * ∏ l, h l (y l)) (slotRot hij θ x) := by
+      intro x
+      simp only [slotRot_add, neg_add_cancel, slotRot_zero]
+      rfl
+    simp_rw [hpt]
+    exact (slotRot_measurePreserving hij θ).integral_comp (slotRot_measurableEmbedding hij θ)
+      (fun y => S (slotRot hij (-θ) y) * ∏ l, h l (y l))
+  rw [key]
+  have := hb (-θ)
+  simp only [hg] at this
+  rw [this]
+  have e1 : 4 * I * ((-θ : ℝ) : ℂ) = -4 * I * θ := by push_cast; ring
+  have e2 : -4 * I * ((-θ : ℝ) : ℂ) = 4 * I * θ := by push_cast; ring
+  rw [e1, e2]
+  ring
 
 end StatMech.Ising.Scaling.SepExtension
