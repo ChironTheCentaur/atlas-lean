@@ -25,8 +25,9 @@ For the pinned even-order angular function `evenQ hij S m c = ∫_{r>0} Q_r g(lo
 * `evenQ_eq_gaussian`: `evenQ θ = ∫ Q_{e^u}(θ) d N(mean, var)(u)`.
 * `eq_zero_of_gaussian`: a bounded continuous `h` with `∫ h dN(μ, v) = 0` for all `μ`, `v ≠ 0`
   vanishes (concentration `v → 0`).
-* `evenQr_shift_eq_zero`: band-form `evenQ` for every configuration and `EvenQBounded` give the
-  shift identity of `r ↦ Q_r` at every `r > 0`.
+
+Part 2 (`SepShrinkBand`) uses these for the shift identity of `r ↦ Q_r`, the pointwise identity and
+`extBand`.
 
 Following Qiu's proof (credit: Z. Qiu).
 -/
