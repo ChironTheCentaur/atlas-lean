@@ -43,13 +43,14 @@ variable {V ι : Type*} [Fintype V] [DecidableEq V] [Fintype ι] [DecidableEq ι
 omit [Fintype ι] in
 open Classical in
 /-- Moving the end point of a path of odd edges along a connected set. -/
-lemma card_switch_pair (ends : ι → Sym2 V) (hnd : ∀ i, ¬ (ends i).IsDiag) (A : Finset ι)
+lemma card_switch_pair [Finite ι] (ends : ι → Sym2 V) (hnd : ∀ i, ¬ (ends i).IsDiag) (A : Finset ι)
     (a b z : V) :
     #{K ∈ A.powerset | RandomCurrent.sources ends K = pairSrc a z
         ∧ RandomCurrent.sources ends (A \ K) = pairSrc b z}
       = if connK ends A a z then
           #{K ∈ A.powerset | RandomCurrent.sources ends K = pairSrc a b
             ∧ RandomCurrent.sources ends (A \ K) = ∅} else 0 := by
+  have := Fintype.ofFinite ι
   have hsd : ∀ K ∈ A.powerset, RandomCurrent.sources ends (A \ K)
       = RandomCurrent.sources ends A ∆ RandomCurrent.sources ends K :=
     fun K hK => by rw [← sources_symmDiff, symmDiff_of_ge (Finset.mem_powerset.mp hK)]
