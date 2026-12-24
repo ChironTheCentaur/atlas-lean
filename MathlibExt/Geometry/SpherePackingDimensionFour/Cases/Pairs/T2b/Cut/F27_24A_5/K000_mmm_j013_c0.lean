@@ -1,0 +1,162 @@
+/-
+Copyright (c) 2026 ATLAS contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+
+/-
+Generated from M. Jaswal, "The sphere packing problem in dimension 4" (2026),
+certificate deposit doi:10.5281/zenodo.25255648 (CC BY 4.0) and Lean package
+doi:10.5281/zenodo.25255650 (Apache-2.0).
+-/
+
+module
+
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.CutTab
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.RootB.Cells.FExDecEq
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.C000
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P0
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P1
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P2
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P3
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P4
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P5
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P6
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P7
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P8
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P9
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P10
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P11
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P12
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P13
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P14
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P15
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P16
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P17
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P18
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P19
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P20
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P21
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P22
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P23
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P24
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P25
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P26
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P27
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P28
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P29
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P30
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P31
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P32
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P33
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P34
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_P35
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_T
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0_Q
+
+/-!
+# Cut cell `T000_mmm_j013_c0` of `F27_24A_5`
+
+Generated by `gen_fexcut.py` (no number typed): the 13 pieces of `L - rowT` on the cell, each bound
+at its own degree grid, elevated into the root, and the engine's tree.
+-/
+
+@[expose] public section
+
+set_option autoImplicit false
+set_option maxRecDepth 100000
+set_option Elab.async false
+set_option maxHeartbeats 0
+
+namespace D4Packing.CasePairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0
+
+open PackedBernstein PackedBernstein.Hom D4Packing.MarkedBridge
+open D4Packing.CasePairs.Ordinary D4Packing.CasePairs.Ordinary.TripleEx
+open D4Packing.CasePairs.T2a D4Packing.CasePairs.T2a.FastFEx
+open D4Packing.CasePairs.T2a.FastFExPieces D4Packing.CasePairs.T2a.FExBridge
+open D4Packing.CasePairs.T2a.FExCut D4Packing.CasePairs.T2b.F27_24A_5 D4Packing.CasePairs.T2b.Triples.F27_24A_5.Tab D4Packing.CasePairs.T2b.Cut.F27_24A_5
+
+theorem ht : tt ∈ tab.ts := by decide
+
+theorem hc : cfg.Good := by decide
+
+theorem hp : ∀ q ∈ ps,
+    bindFExScaled q.2.1 CutTab.P 2 q.1 q.2.2.1 q.2.2.2.1 (0 + 16) 149 q.2.2.2.2 = true := by
+  dsimp only [ps]; with_reducible exact (
+  List.forall_mem_cons.2 ⟨hp_0, List.forall_mem_cons.2 ⟨hp_1, List.forall_mem_cons.2 ⟨hp_2,
+    List.forall_mem_cons.2 ⟨hp_3, List.forall_mem_cons.2 ⟨hp_4, List.forall_mem_cons.2 ⟨hp_5,
+    List.forall_mem_cons.2 ⟨hp_6, List.forall_mem_cons.2 ⟨hp_7, List.forall_mem_cons.2 ⟨hp_8,
+    List.forall_mem_cons.2 ⟨hp_9, List.forall_mem_cons.2 ⟨hp_10, List.forall_mem_cons.2 ⟨hp_11,
+    List.forall_mem_cons.2 ⟨hp_12, List.forall_mem_cons.2 ⟨hp_13, List.forall_mem_cons.2 ⟨hp_14,
+    List.forall_mem_cons.2 ⟨hp_15, List.forall_mem_cons.2 ⟨hp_16, List.forall_mem_cons.2 ⟨hp_17,
+    List.forall_mem_cons.2 ⟨hp_18, List.forall_mem_cons.2 ⟨hp_19, List.forall_mem_cons.2 ⟨hp_20,
+    List.forall_mem_cons.2 ⟨hp_21, List.forall_mem_cons.2 ⟨hp_22, List.forall_mem_cons.2 ⟨hp_23,
+    List.forall_mem_cons.2 ⟨hp_24, List.forall_mem_cons.2 ⟨hp_25, List.forall_mem_cons.2 ⟨hp_26,
+    List.forall_mem_cons.2 ⟨hp_27, List.forall_mem_cons.2 ⟨hp_28, List.forall_mem_cons.2 ⟨hp_29,
+    List.forall_mem_cons.2 ⟨hp_30, List.forall_mem_cons.2 ⟨hp_31, List.forall_mem_cons.2 ⟨hp_32,
+    List.forall_mem_cons.2 ⟨hp_33, List.forall_mem_cons.2 ⟨hp_34, List.forall_mem_cons.2 ⟨hp_35,
+    List.forall_mem_cons.2 ⟨hp_36, List.forall_mem_cons.2 ⟨hp_37, List.forall_mem_cons.2 ⟨hp_38,
+    List.forall_mem_cons.2 ⟨hp_39, List.forall_mem_cons.2 ⟨hp_40, List.forall_mem_cons.2 ⟨hp_41,
+    List.forall_mem_cons.2 ⟨hp_42, List.forall_mem_cons.2 ⟨hp_43, List.forall_mem_cons.2 ⟨hp_44,
+    List.forall_mem_cons.2 ⟨hp_45, List.forall_mem_cons.2 ⟨hp_46, List.forall_mem_cons.2 ⟨hp_47,
+    List.forall_mem_cons.2 ⟨hp_48, List.forall_mem_cons.2 ⟨hp_49, List.forall_mem_cons.2 ⟨hp_50,
+    List.forall_mem_cons.2 ⟨hp_51, List.forall_mem_cons.2 ⟨hp_52, List.forall_mem_cons.2 ⟨hp_53,
+    List.forall_mem_cons.2 ⟨hp_54, List.forall_mem_nil
+    _⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩)
+
+theorem hqB : ∀ q ∈ ps, okBFast q.2.1 q.2.2.2.2 = true := by
+  dsimp only [ps]; with_reducible exact (
+  List.forall_mem_cons.2 ⟨hqB_0, List.forall_mem_cons.2 ⟨hqB_1, List.forall_mem_cons.2 ⟨hqB_2,
+    List.forall_mem_cons.2 ⟨hqB_3, List.forall_mem_cons.2 ⟨hqB_4, List.forall_mem_cons.2 ⟨hqB_5,
+    List.forall_mem_cons.2 ⟨hqB_6, List.forall_mem_cons.2 ⟨hqB_7, List.forall_mem_cons.2 ⟨hqB_8,
+    List.forall_mem_cons.2 ⟨hqB_9, List.forall_mem_cons.2 ⟨hqB_10, List.forall_mem_cons.2
+    ⟨hqB_11, List.forall_mem_cons.2 ⟨hqB_12, List.forall_mem_cons.2 ⟨hqB_13,
+    List.forall_mem_cons.2 ⟨hqB_14, List.forall_mem_cons.2 ⟨hqB_15, List.forall_mem_cons.2
+    ⟨hqB_16, List.forall_mem_cons.2 ⟨hqB_17, List.forall_mem_cons.2 ⟨hqB_18,
+    List.forall_mem_cons.2 ⟨hqB_19, List.forall_mem_cons.2 ⟨hqB_20, List.forall_mem_cons.2
+    ⟨hqB_21, List.forall_mem_cons.2 ⟨hqB_22, List.forall_mem_cons.2 ⟨hqB_23,
+    List.forall_mem_cons.2 ⟨hqB_24, List.forall_mem_cons.2 ⟨hqB_25, List.forall_mem_cons.2
+    ⟨hqB_26, List.forall_mem_cons.2 ⟨hqB_27, List.forall_mem_cons.2 ⟨hqB_28,
+    List.forall_mem_cons.2 ⟨hqB_29, List.forall_mem_cons.2 ⟨hqB_30, List.forall_mem_cons.2
+    ⟨hqB_31, List.forall_mem_cons.2 ⟨hqB_32, List.forall_mem_cons.2 ⟨hqB_33,
+    List.forall_mem_cons.2 ⟨hqB_34, List.forall_mem_cons.2 ⟨hqB_35, List.forall_mem_cons.2
+    ⟨hqB_36, List.forall_mem_cons.2 ⟨hqB_37, List.forall_mem_cons.2 ⟨hqB_38,
+    List.forall_mem_cons.2 ⟨hqB_39, List.forall_mem_cons.2 ⟨hqB_40, List.forall_mem_cons.2
+    ⟨hqB_41, List.forall_mem_cons.2 ⟨hqB_42, List.forall_mem_cons.2 ⟨hqB_43,
+    List.forall_mem_cons.2 ⟨hqB_44, List.forall_mem_cons.2 ⟨hqB_45, List.forall_mem_cons.2
+    ⟨hqB_46, List.forall_mem_cons.2 ⟨hqB_47, List.forall_mem_cons.2 ⟨hqB_48,
+    List.forall_mem_cons.2 ⟨hqB_49, List.forall_mem_cons.2 ⟨hqB_50, List.forall_mem_cons.2
+    ⟨hqB_51, List.forall_mem_cons.2 ⟨hqB_52, List.forall_mem_cons.2 ⟨hqB_53,
+    List.forall_mem_cons.2 ⟨hqB_54, List.forall_mem_nil
+    _⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩)
+
+theorem hgs : (gs.map fun g => g.2.2).flatten = ps.map fun q => (q.2.1, q.2.2.2.2) := by
+  simp only [gs, ps, qg_0, qg_1, qg_2, qg_3, qg_4, qg_5, qg_6, qg_7, qg_8, qg_9, qg_10, qg_11, List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil,
+    List.cons_append, List.nil_append]
+
+theorem hgel : ∀ g ∈ gs, elevSumOK cfg 16 g.1 g.2.1 g.2.2 = true := by
+  dsimp only [gs]; with_reducible exact (
+  List.forall_mem_cons.2 ⟨hgel_0, List.forall_mem_cons.2 ⟨hgel_1, List.forall_mem_cons.2 ⟨hgel_2,
+    List.forall_mem_cons.2 ⟨hgel_3, List.forall_mem_cons.2 ⟨hgel_4, List.forall_mem_cons.2
+    ⟨hgel_5, List.forall_mem_cons.2 ⟨hgel_6, List.forall_mem_cons.2 ⟨hgel_7,
+    List.forall_mem_cons.2 ⟨hgel_8, List.forall_mem_cons.2 ⟨hgel_9, List.forall_mem_cons.2
+    ⟨hgel_10, List.forall_mem_cons.2 ⟨hgel_11, List.forall_mem_nil _⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩)
+
+theorem hgx : ∀ g ∈ gs, okBFast cfg g.2.1 = true := by
+  dsimp only [gs]; with_reducible exact (
+  List.forall_mem_cons.2 ⟨hgx_0, List.forall_mem_cons.2 ⟨hgx_1, List.forall_mem_cons.2 ⟨hgx_2,
+    List.forall_mem_cons.2 ⟨hgx_3, List.forall_mem_cons.2 ⟨hgx_4, List.forall_mem_cons.2 ⟨hgx_5,
+    List.forall_mem_cons.2 ⟨hgx_6, List.forall_mem_cons.2 ⟨hgx_7, List.forall_mem_cons.2 ⟨hgx_8,
+    List.forall_mem_cons.2 ⟨hgx_9, List.forall_mem_cons.2 ⟨hgx_10, List.forall_mem_cons.2
+    ⟨hgx_11, List.forall_mem_nil _⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩)
+
+theorem hchk : check cfg tr_ch x_tot y_tot = true := hchk_r
+
+theorem cell : ∀ z : Fin 3 → ℝ, (∀ i, z i ∈ Set.Icc 0 1) →
+    0 ≤ Charts.gram (fun e => (chartXC (CutTab.bq tt) (CutTab.wq tt) Jc cl e).ev z) →
+      0 ≤ ((CutTab.pieces tt Jc cl).map (QE.ev z)).sum :=
+  cellOK_of_cutPieces_groups CutTab.hP CutTab.hi2 CutTab.hilen fastTab tab ubar bQ wQ D4Packing.CasePairs.T2b.sys_F27_24A_5 hh_sys hn_sys
+    fastTab_matches tt ht (CutTab.L tt) Fc (CutTab.bq tt) (CutTab.wq tt) Jc cl hOK hcut CutTab.splits hg3
+    hc ps hps
+    hp hqB gs hgs hgel hgx helev hx hy hGOK hG hbG tr_ch hchk
+
+end D4Packing.CasePairs.T2b.Cut.F27_24A_5.K000_mmm_j013_c0
