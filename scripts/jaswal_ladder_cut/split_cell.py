@@ -61,7 +61,15 @@ for g, js in enumerate(groups):
     sel = [d for d in P if re.match(r'theorem (hp|hqB)_(%s) ' % '|'.join(map(str, js)), d)]
     mk(base + '_P%d' % g, [mod + '_D'], sel)
     pm.append(mod + '_P%d' % g)
-mk(base + '_T', [mod + '_D'], T)
+# heavy cells (~1000+ leaf chunks) take over an hour in one _T module: LCUT_TCHUNK=n splits the leaf checks into
+# modules _T, _T1, _T2, ... of at most n checks each (independent, so lake can build them in parallel)
+TC = int(os.environ.get('LCUT_TCHUNK', '0') or 0)
+tparts = [T[i:i + TC] for i in range(0, len(T), TC)] if TC and len(T) > TC else [T]
+tm = []
+for k, part in enumerate(tparts):
+    nm = base + '_T' + (str(k) if k else '')
+    mk(nm, [mod + '_D'], part)
+    tm.append(mod + '_T' + (str(k) if k else ''))
 # each remaining `decide +kernel` check (hOK, hcut, hg3, helev, hx, hy, hGOK, hG, hbG) gets its own
 # module too, so the main module only assembles (a 3-sweep cell's main module was killed at 13 GB)
 qm, R2 = [], []
@@ -80,5 +88,5 @@ for d in R:
 if QD:
     mk(base + '_Q', [mod + '_D'], QD)
     qm.append(mod + '_Q')
-mk(base, pm + [mod + '_T'] + qm, R2)
+mk(base, pm + tm + qm, R2)
 print(len(D), [len(g) for g in groups], len(T), len(qm), len(R2))
