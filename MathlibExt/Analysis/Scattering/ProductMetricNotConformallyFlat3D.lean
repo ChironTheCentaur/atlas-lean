@@ -27,6 +27,8 @@ This replaces the Cotton tensor (whose components for `g₀` are `± ∂ₐK / 2
 With `ρ = s^{-1/2}`, each of the four functions `v = ρ, ρG₁, ρG₂, ρG₃` satisfies
 `∂₀∂_b v = 0` (`b = 1, 2`) and `∂₀²v - K v = (∂₁² + ∂₂²)v / (2E)`. If `K` takes two values, both
 equations force `∂₀v = 0`, so `∂₀G = 0`, which contradicts `|∂₀G|² = s > 0`.
+
+`no_conformal_chart_bowl` applies this to `E = e^{2μ}`, `μ = -ε / (1 + x₁² + x₂²)`.
 -/
 
 @[expose] public section
@@ -696,5 +698,163 @@ theorem curvature_const_of_conformal_chart {c : E3} {r : ℝ} {G : Fin 3 → E3 
   have := h.conf p hp 0 0
   simp only [r2, mul_zero, Finset.sum_const_zero, ite_true] at this
   exact (h.s_pos p hp).ne this
+
+/-! ## An explicit product metric with no conformal chart on any cube -/
+
+section Example
+
+lemma pd_inv {w : E3 → ℝ} {x : E3} (i : Fin 3) (hw : DifferentiableAt ℝ w x) (h0 : w x ≠ 0) :
+    pd i (fun y => (w y)⁻¹) x = -pd i w x * (w x)⁻¹ ^ 2 := by
+  unfold pd
+  have h1 := (hasDerivAt_inv h0).comp_hasFDerivAt x hw.hasFDerivAt
+  rw [show (fun y => (w y)⁻¹) = (fun z => z⁻¹) ∘ w from rfl, h1.fderiv]
+  simp only [smul_apply, smul_eq_mul]
+  field_simp
+
+lemma pd_exp {m : E3 → ℝ} {x : E3} (i : Fin 3) (hm : DifferentiableAt ℝ m x) :
+    pd i (fun y => Real.exp (m y)) x = Real.exp (m x) * pd i m x := by
+  unfold pd
+  rw [hm.hasFDerivAt.exp.fderiv]; simp
+
+lemma pd_coord (i j : Fin 3) (x : E3) : pd i (fun y => y j) x = if i = j then 1 else 0 := by
+  unfold pd
+  rw [show (fun y : E3 => y j) = (EuclideanSpace.proj (𝕜 := ℝ) j : E3 →L[ℝ] ℝ) from rfl,
+    ContinuousLinearMap.fderiv]
+  simp [eq_comm]
+
+/-- For `E = e^{2m}`, `curv E = -Δ'm / E` with `Δ' = ∂₁² + ∂₂²`. -/
+lemma curv_exp {m : E3 → ℝ} (hm : ContDiff ℝ 2 m) (x : E3) :
+    curv (fun y => Real.exp (2 * m y)) x =
+      -(pd 1 (pd 1 m) x + pd 2 (pd 2 m) x) * Real.exp (-(2 * m x)) := by
+  have hm0 : ∀ y, DifferentiableAt ℝ m y := fun y => hm.differentiable (by norm_num) y
+  have hm1 : ∀ i y, DifferentiableAt ℝ (pd i m) y := fun i y =>
+    (contDiffAt_pd (n := 1) i (by exact_mod_cast hm.contDiffAt)).differentiableAt (by norm_num)
+  have hE : Differentiable ℝ (fun y => Real.exp (2 * m y)) := fun y => ((hm0 y).const_mul 2).exp
+  have h1 : ∀ i, pd i (fun y => Real.exp (2 * m y)) =
+      fun y => 2 * (Real.exp (2 * m y) * pd i m y) := fun i => funext fun y => by
+    rw [pd_exp i ((hm0 y).const_mul 2), pd_const_mul i 2 (hm0 y)]; ring
+  have h2 : ∀ i, pd i (pd i (fun y => Real.exp (2 * m y))) x =
+      2 * (2 * (Real.exp (2 * m x) * pd i m x) * pd i m x +
+        Real.exp (2 * m x) * pd i (pd i m) x) := fun i => by
+    rw [h1 i, pd_half_mul i (u := fun y => Real.exp (2 * m y)) (hE x) (hm1 i x)]
+    rw [congrFun (h1 i) x]
+  unfold curv
+  rw [h2, h2, h1, h1, Real.exp_neg]
+  have := (Real.exp_pos (2 * m x)).ne'
+  field_simp
+  ring
+
+/-- `m(x) = -ε / (1 + x₁² + x₂²)`; this is `boundedHypConfFactor ε` read on `ℝ³`. -/
+noncomputable def bowlExp (ε : ℝ) (x : E3) : ℝ := -ε / (1 + x 1 ^ 2 + x 2 ^ 2)
+
+lemma one_add_pos (x : E3) : 0 < 1 + x 1 ^ 2 + x 2 ^ 2 := by positivity
+
+lemma contDiff_coord (j : Fin 3) {n : WithTop ℕ∞} : ContDiff ℝ n (fun y : E3 => y j) :=
+  (EuclideanSpace.proj (𝕜 := ℝ) j : E3 →L[ℝ] ℝ).contDiff
+
+lemma contDiff_bowlExp (ε : ℝ) {n : ℕ} : ContDiff ℝ n (bowlExp ε) := by
+  unfold bowlExp
+  exact contDiff_const.div ((contDiff_const.add ((contDiff_coord 1).pow 2)).add
+    ((contDiff_coord 2).pow 2)) fun x => (one_add_pos x).ne'
+
+lemma bowl_laplacian (ε : ℝ) (x : E3) :
+    pd 1 (pd 1 (bowlExp ε)) x + pd 2 (pd 2 (bowlExp ε)) x =
+      4 * ε * (1 - (x 1 ^ 2 + x 2 ^ 2)) / (1 + (x 1 ^ 2 + x 2 ^ 2)) ^ 3 := by
+  set w : E3 → ℝ := fun y => 1 + y 1 ^ 2 + y 2 ^ 2 with hw
+  have hw0 : ∀ y, w y ≠ 0 := fun y => (one_add_pos y).ne'
+  have hwd : ∀ y, DifferentiableAt ℝ w y := fun y => by
+    have : Differentiable ℝ w := ((contDiff_const.add ((contDiff_coord 1).pow 2)).add
+      ((contDiff_coord 2).pow 2)).differentiable (n := 1) (by norm_num)
+    exact this y
+  have hcd : ∀ j : Fin 3, ∀ y, DifferentiableAt ℝ (fun z : E3 => z j) y := fun j y => by
+    have : Differentiable ℝ (fun z : E3 => z j) :=
+      (contDiff_coord j).differentiable (n := 1) (by norm_num)
+    exact this y
+  have hsq : ∀ i j : Fin 3, ∀ y, pd i (fun z : E3 => z j ^ 2) y =
+      2 * y j * (if i = j then 1 else 0) := fun i j y => by
+    simp_rw [pow_two]
+    rw [pd_mul i (hcd j y) (hcd j y), pd_coord]; ring
+  have hsqd : ∀ j : Fin 3, ∀ y, DifferentiableAt ℝ (fun z : E3 => z j ^ 2) y := fun j y => by
+    have : Differentiable ℝ (fun z : E3 => z j ^ 2) :=
+      ((contDiff_coord j).pow 2).differentiable (n := 1) (by norm_num)
+    exact this y
+  have hpw : ∀ i : Fin 3, i = 1 ∨ i = 2 → ∀ y, pd i w y = 2 * y i := fun i hi y => by
+    rw [hw, pd_add i (f := fun z : E3 => 1 + z 1 ^ 2) ((hsqd 1 y).const_add 1) (hsqd 2 y),
+      pd_add i (f := fun _ : E3 => 1) (differentiableAt_const _) (hsqd 1 y), pd_const, hsq, hsq]
+    rcases hi with rfl | rfl <;> simp
+  have hb : bowlExp ε = fun y => -ε * (w y)⁻¹ := funext fun y => by
+    simp [bowlExp, hw, div_eq_mul_inv]
+  have hinv : ∀ y, DifferentiableAt ℝ (fun z => (w z)⁻¹) y := fun y => (hwd y).inv (hw0 y)
+  have h1 : ∀ i : Fin 3, i = 1 ∨ i = 2 → pd i (bowlExp ε) =
+      fun y => 2 * ε * (y i * ((w y)⁻¹ * (w y)⁻¹)) := fun i hi => funext fun y => by
+    rw [hb, pd_const_mul i (-ε) (hinv y), pd_inv i (hwd y) (hw0 y), hpw i hi y]; ring
+  have h2 : ∀ i : Fin 3, i = 1 ∨ i = 2 → pd i (pd i (bowlExp ε)) x =
+      2 * ε * ((w x)⁻¹ ^ 2 - 4 * x i ^ 2 * (w x)⁻¹ ^ 3) := fun i hi => by
+    rw [h1 i hi, pd_half_mul i (u := fun y : E3 => y i) (v := fun y => (w y)⁻¹ * (w y)⁻¹) (hcd i x)
+      ((hinv x).mul (hinv x)), pd_mul i (hinv x) (hinv x), pd_inv i (hwd x) (hw0 x), hpw i hi x,
+      pd_coord]
+    simp only [ite_true]; ring
+  rw [h2 1 (Or.inl rfl), h2 2 (Or.inr rfl)]
+  have h3 : w x = 1 + (x 1 ^ 2 + x 2 ^ 2) := by simp only [hw]; ring
+  have h4 : 1 + (x 1 ^ 2 + x 2 ^ 2) ≠ 0 := by rw [← h3]; exact hw0 x
+  rw [h3]; field_simp; ring
+
+/-- The profile of the curvature is strictly decreasing in `ρ = x₁² + x₂²` for `ρ < 1`. -/
+lemma profile_lt {ε a b : ℝ} (hε : 0 < ε) (ha : 0 ≤ a) (hab : a < b) (hb : b < 1) :
+    4 * ε * (1 - b) / (1 + b) ^ 3 * Real.exp (2 * (ε / (1 + b))) <
+      4 * ε * (1 - a) / (1 + a) ^ 3 * Real.exp (2 * (ε / (1 + a))) := by
+  have h1 : 4 * ε * (1 - b) / (1 + b) ^ 3 < 4 * ε * (1 - a) / (1 + a) ^ 3 := by
+    refine div_lt_div₀ ?_ ?_ ?_ (by positivity)
+    · exact mul_lt_mul_of_pos_left (by linarith) (by positivity)
+    · exact pow_le_pow_left₀ (by linarith) (by linarith) 3
+    · exact mul_nonneg (by positivity) (by linarith)
+  have h2 : Real.exp (2 * (ε / (1 + b))) ≤ Real.exp (2 * (ε / (1 + a))) := by
+    refine Real.exp_le_exp.mpr ?_
+    gcongr
+  have h3 : 0 ≤ 4 * ε * (1 - b) / (1 + b) ^ 3 :=
+    div_nonneg (mul_nonneg (by positivity) (by linarith)) (pow_nonneg (by linarith) 3)
+  exact mul_lt_mul_of_lt_of_le_of_nonneg_of_pos h1 h2 h3 (Real.exp_pos _)
+
+lemma curv_bowl (ε : ℝ) (x : E3) : curv (fun y => Real.exp (2 * bowlExp ε y)) x =
+    -(4 * ε * (1 - (x 1 ^ 2 + x 2 ^ 2)) / (1 + (x 1 ^ 2 + x 2 ^ 2)) ^ 3 *
+      Real.exp (2 * (ε / (1 + (x 1 ^ 2 + x 2 ^ 2))))) := by
+  rw [curv_exp (contDiff_bowlExp ε (n := 2)), bowl_laplacian]
+  have : -(2 * bowlExp ε x) = 2 * (ε / (1 + (x 1 ^ 2 + x 2 ^ 2))) := by
+    unfold bowlExp; rw [← add_assoc]; ring
+  rw [this]; ring
+
+/-- **An explicit background that is not conformally flat.** For `ε > 0` and
+`E = e^{2μ}`, `μ = -ε / (1 + x₁² + x₂²)`, the product metric `dx₀² + E (dx₁² + dx₂²)` has no `C³`
+conformal chart into flat `ℝ³` on any open cube inside `{x₁² + x₂² < 1}`. -/
+theorem no_conformal_chart_bowl {ε : ℝ} (hε : 0 < ε) {c : E3} {r : ℝ} (hr : 0 < r)
+    (hc : ∀ x ∈ cube c r, x 1 ^ 2 + x 2 ^ 2 < 1) (G : Fin 3 → E3 → ℝ) (s : E3 → ℝ) :
+    ¬ IsConformalChart (cube c r) G s (fun x => Real.exp (2 * bowlExp ε x)) := by
+  intro h
+  have hdep : ∀ x y : E3, x 1 = y 1 → x 2 = y 2 → bowlExp ε x = bowlExp ε y := fun x y h1 h2 => by
+    unfold bowlExp; rw [h1, h2]
+  -- move away from the axis in the `x₁` direction
+  obtain ⟨d, hd, hd2⟩ : ∃ d : ℝ, |d| < r ∧ c 1 ^ 2 < (c 1 + d) ^ 2 := by
+    rcases le_total 0 (c 1) with h0 | h0
+    · exact ⟨r / 2, by rw [abs_of_pos (by linarith)]; linarith, by nlinarith⟩
+    · exact ⟨-(r / 2), by rw [abs_neg, abs_of_pos (by linarith)]; linarith, by nlinarith⟩
+  set p : E3 := c + d • ce 1 with hp
+  have p1 : p 1 = c 1 + d := by simp [hp]
+  have p2 : p 2 = c 2 := by simp [hp]
+  have p0 : p 0 = c 0 := by simp [hp]
+  have hcc : c ∈ cube c r := fun i => by simpa using hr
+  have hpc : p ∈ cube c r := fun i => by
+    fin_cases i
+    · change |p 0 - c 0| < r; rw [p0]; simpa using hr
+    · change |p 1 - c 1| < r; rw [p1]; simpa using hd
+    · change |p 2 - c 2| < r; rw [p2]; simpa using hr
+  have hK := curvature_const_of_conformal_chart h
+    (fun x _ y _ h1 h2 => by simp only [hdep x y h1 h2])
+    (fun x _ y _ h1 h2 => by rw [curv_bowl, curv_bowl, h1, h2]) hcc hpc
+  rw [curv_bowl, curv_bowl] at hK
+  have hlt := profile_lt hε (a := c 1 ^ 2 + c 2 ^ 2) (b := p 1 ^ 2 + p 2 ^ 2) (by positivity)
+    (by rw [p1, p2]; linarith) (hc p hpc)
+  linarith
+
+end Example
 
 end MathlibExt.Analysis.Scattering.ProductMetricNotConformallyFlat3D
