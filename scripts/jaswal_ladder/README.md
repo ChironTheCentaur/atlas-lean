@@ -109,6 +109,10 @@ A chart that runs out of memory even alone (N22 m6 and m7: t000_c35, two moving 
 by `run_file.sh`'s last pass with `--split-base 1`: the box search in part modules, the checks before the last one in `<chart>_b0`,
 and the last check, subtree by subtree, in `<chart>_d<i>` (`T2a/CeilSplit.lean`, `checkC_node`). N22 m6 t000_c35 goes from more than
 12.9 GB (killed) to 8.0 GB in the final modules and about 10 GB in `_b0`; it has standard axioms only, and a flipped leaf in `_d0` is red.
+A chart already killed at 11 GB or more goes to this split at once. Small grids get it too (in the `pieces` layout), with the size of a
+`_d` module scaled to the tree: N22 m8 t001_c32 (23,177 boxes) builds in 2,385 s with a peak of 10,040 MB, against killed at 12,937 MB.
+
+A search that stops at depth 40 with boxes left at every precision is tried again at depth 60 (N22 m9 t001_c32: 15,505 boxes, none left).
 
 One command runs a whole file, with restart, claim and save:
 
