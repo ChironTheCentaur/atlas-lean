@@ -111,7 +111,7 @@ lemma norm_sub_pole_le_kelvin (hρ : 0 < ρ) (hp : ‖p - c‖ = ρ) {y : E3} (h
   rw [kelvin_of_mem_sphere hp hρ, hp] at hK
   rw [hK, le_div_iff₀ (by positivity)]
   have h0 : 0 ≤ ‖y - p‖ := norm_nonneg _
-  nlinarith
+  nlinarith [mul_le_mul_of_nonneg_left hy.le (mul_nonneg h0 hρ.le)]
 
 /-- **The pole.** If `p` is a point of the sphere outside `closure Ω` and the centre `c` is
 outside `closure Ω`, then `Ω ∪ K⁻¹Ω` is at positive distance inside an annulus around `p`. -/
@@ -203,7 +203,6 @@ lemma l2n_mul_le {α : Type*} [MeasurableSpace α] {μ : Measure α} {θ h : α 
     (Filter.Eventually.of_forall fun _ => sq_nonneg _)
     (((memLp_two_iff_integrable_sq_norm hh.aestronglyMeasurable).1 hh).const_mul _) ?_)
   filter_upwards [hθ] with x hx
-  dsimp only
   rw [norm_mul, mul_pow]
   exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) hx 2) (sq_nonneg _)
 
@@ -212,12 +211,12 @@ lemma l2n_mono_set {s t : Set E3} (hst : s ⊆ t) {f : E3 → ℂ}
     l2n (volume.restrict s) f ≤ l2n (volume.restrict t) f := by
   refine Real.sqrt_le_sqrt (setIntegral_mono_set
     ((memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).1 hf)
-    (Filter.Eventually.of_forall fun _ => sq_nonneg _) hst.eventuallyLE)
+    (Filter.Eventually.of_forall fun _ => sq_nonneg _) (Filter.Eventually.of_forall fun x hx => hst hx))
 
 /-- **Bilinear remainder estimate.** For `‖θ‖ ≤ B`,
 `‖∫ θ (f₀ + f)(g₀ + g) - ∫ θ f₀ g₀‖ ≤ B (‖f₀‖ ‖g‖ + ‖f‖ ‖g₀‖ + ‖f‖ ‖g‖)` (`L²` norms). -/
-theorem norm_integral_bilinear_sub_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {θ f₀ f g₀ g : α → ℂ} {B : ℝ} (hB : 0 ≤ B) (hθm : AEStronglyMeasurable θ μ)
+theorem norm_integral_bilinear_sub_le {μ : Measure E3}
+    {θ f₀ f g₀ g : E3 → ℂ} {B : ℝ} (hB : 0 ≤ B) (hθm : AEStronglyMeasurable θ μ)
     (hθ : ∀ᵐ x ∂μ, ‖θ x‖ ≤ B) (hf₀ : MemLp f₀ 2 μ) (hf : MemLp f 2 μ) (hg₀ : MemLp g₀ 2 μ)
     (hg : MemLp g 2 μ) :
     ‖∫ x, θ x * (f₀ x + f x) * (g₀ x + g x) ∂μ - ∫ x, θ x * f₀ x * g₀ x ∂μ‖ ≤
@@ -336,12 +335,12 @@ theorem integral_kOddC_mul_kOddC (hΩ : MeasurableSet Ω) (hcΩ : c ∉ Ω) (hρ
 product integral is the glued main term plus the two cross terms. -/
 theorem integral_odd_mul_odd_split (hΩ : MeasurableSet Ω) (hρ : 0 < ρ)
     (hΩc : Ω ⊆ Metric.ball c ρ) (hcΩ : c ∉ Ω) {d : ℝ} (hd : 0 < d) (hdΩ : ∀ x ∈ Ω, d ≤ ‖x - c‖)
-    {A : Set E3} (hA : MeasurableSet A) (hGA : Ω ∪ kelvin c ρ ⁻¹' Ω ⊆ A) {Q : E3 → ℝ} {MQ : ℝ}
+    {A : Set E3} (hGA : Ω ∪ kelvin c ρ ⁻¹' Ω ⊆ A) {Q : E3 → ℝ} {MQ : ℝ}
     (hQm : Measurable Q) (hQM : ∀ x ∈ Ω, |Q x| ≤ MQ) {u₁ u₂ : E3 → ℂ}
     (hu₁ : MemLp u₁ 2 (volume.restrict A)) (hu₂ : MemLp u₂ 2 (volume.restrict A)) :
     ∫ x in Ω, (Q x : ℂ) * (u₁ x + kOddC c ρ u₁ x) * (u₂ x + kOddC c ρ u₂ x) =
-      ∫ x in A, ((oddGlue Ω c ρ Q (qKel c ρ Q) x : ℝ) : ℂ) * u₁ x * u₂ x +
-        ∫ x in Ω, (Q x : ℂ) * u₁ x * kOddC c ρ u₂ x +
+      (∫ x in A, ((oddGlue Ω c ρ Q (qKel c ρ Q) x : ℝ) : ℂ) * u₁ x * u₂ x) +
+        (∫ x in Ω, (Q x : ℂ) * u₁ x * kOddC c ρ u₂ x) +
         ∫ x in Ω, (Q x : ℂ) * kOddC c ρ u₁ x * u₂ x := by
   set K' := kelvin c ρ ⁻¹' Ω with hK'_def
   have hK' : MeasurableSet K' := measurableSet_kelvin_preimage hΩ c ρ
@@ -394,10 +393,12 @@ theorem integral_odd_mul_odd_split (hΩ : MeasurableSet Ω) (hρ : 0 < ρ)
   have hpt : ∀ x, ((oddGlue Ω c ρ Q (qKel c ρ Q) x : ℝ) : ℂ) * u₁ x * u₂ x =
       Ω.indicator (fun x => (Q x : ℂ) * u₁ x * u₂ x) x +
         K'.indicator (fun y => (qKel c ρ Q y : ℂ) * u₁ y * u₂ y) x := fun x => by
-    simp only [oddGlue, Set.indicator_apply]
-    split_ifs <;> push_cast <;> ring
+    rw [hK'_def]
+    by_cases h1 : x ∈ Ω <;> by_cases h2 : x ∈ kelvin c ρ ⁻¹' Ω <;>
+      simp [oddGlue, h1, h2, add_mul]
   rw [integral_congr_ae (Filter.Eventually.of_forall hpt),
-    integral_add ((i11.integrable_indicator hΩ).restrict) ((jK.integrable_indicator hK').restrict),
+    integral_add ((IntegrableOn.integrable_indicator i11 hΩ).restrict)
+      ((IntegrableOn.integrable_indicator jK hK').restrict),
     setIntegral_indicator hΩ, setIntegral_indicator hK', Set.inter_eq_right.2 hΩA,
     Set.inter_eq_right.2 hKA]
 
@@ -578,7 +579,7 @@ theorem integral_oddGlue_kAmp_sq_planeWave {Ω : Set E3} (hΩ : MeasurableSet Ω
     set u₂ : E3 → ℂ := fun x => sphExp p (-e) (-w) τ x * (sphAmp p (fun _ => 1) x + ϱ₂ x)
       with hu₂_def
     have h0 := horth u₁ u₂ hu₁ hu₂
-    rw [integral_odd_mul_odd_split hΩ hρ hΩc hcΩ hd hdΩ hA hGA hQm hQM hu₁.1 hu₂.1] at h0
+    rw [integral_odd_mul_odd_split hΩ hρ hΩc hcΩ hd hdΩ hGA hQm hQM hu₁.1 hu₂.1] at h0
     -- remainder sizes
     have hε₁ : l2n μ ϱ₁ ≤ D₁ / τ := by
       have := sqrt_le_of_le_four_mul hτ0 hC (integral_nonneg fun _ => sq_nonneg _) hϱ₁b
@@ -636,7 +637,7 @@ theorem integral_oddGlue_kAmp_sq_planeWave {Ω : Set E3} (hΩ : MeasurableSet Ω
             (b₂ x + kOddC c ρ ϱ₂ x) ∂μΩ - S₁ τ) +
           (∫ x, (crossPhase₂ c ρ p e w τ x * (Q x : ℂ)) * (b₁ x + kOddC c ρ ϱ₁ x) *
             (a₂ x + ϱ₂ x) ∂μΩ - S₂ τ)) := by
-      linear_combination -h0
+      linear_combination h0
     rw [hsum]
     have hn := norm_sub_le (-(S₁ τ + S₂ τ)) ((∫ x, Qt x * (a₁ x + ϱ₁ x) * (a₂ x + ϱ₂ x) ∂μ - I) +
           (∫ x, (crossPhase₁ c ρ p e w τ x * (Q x : ℂ)) * (a₁ x + ϱ₁ x) *
@@ -680,7 +681,8 @@ theorem integral_oddGlue_kAmp_sq_planeWave {Ω : Set E3} (hΩ : MeasurableSet Ω
       have h := tendsto_crossPhase₁ (c := c) (ρ := ρ) (p := p) (e := e) (w := w) hρ hp het hwn
         (Ω.indicator fun x => (Q x : ℂ) * a₁ x * b₂ x)
       refine h.congr fun τ => ?_
-      rw [hS₁, hμΩ_def, ← integral_indicator hΩ]
+      change _ = ∫ x in Ω, (crossPhase₁ c ρ p e w τ x * (Q x : ℂ)) * a₁ x * b₂ x
+      rw [← integral_indicator hΩ]
       refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
       by_cases hx : x ∈ Ω
       · simp only [Set.indicator_of_mem hx]; ring
@@ -689,7 +691,8 @@ theorem integral_oddGlue_kAmp_sq_planeWave {Ω : Set E3} (hΩ : MeasurableSet Ω
       have h := tendsto_crossPhase₂ (c := c) (ρ := ρ) (p := p) (e := e) (w := w) hρ hp het hwn
         (Ω.indicator fun x => (Q x : ℂ) * b₁ x * a₂ x)
       refine h.congr fun τ => ?_
-      rw [hS₂, hμΩ_def, ← integral_indicator hΩ]
+      change _ = ∫ x in Ω, (crossPhase₂ c ρ p e w τ x * (Q x : ℂ)) * b₁ x * a₂ x
+      rw [← integral_indicator hΩ]
       refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
       by_cases hx : x ∈ Ω
       · simp only [Set.indicator_of_mem hx]; ring
@@ -724,16 +727,16 @@ lemma eq_smul_of_perp_frame {n ξ e₀ w₀ : E3} (he₀ : ‖e₀‖ = 1) (hw�
     refine linearIndependent_of_ne_zero_of_inner_eq_zero (fun i => ?_) (fun i j hij => ?_)
     · fin_cases i <;> simp [hfam, he0, hw0, hξ]
     · fin_cases i <;> fin_cases j <;>
-        simp_all [hfam, real_inner_comm]
+        simp_all [real_inner_comm]
   have hspan : Submodule.span ℝ (Set.range fam) = ⊤ :=
     hli.span_eq_top_of_card_eq_finrank (by simp)
   have hperp : ∀ i, ⟪v, fam i⟫ = 0 := by
     intro i
     fin_cases i
-    · simp [hfam, hv, inner_sub_left, inner_smul_left, hne, real_inner_comm, hξe]
-    · simp [hfam, hv, inner_sub_left, inner_smul_left, hnw, real_inner_comm, hξw]
-    · simp only [hfam, hv, inner_sub_left, inner_smul_left, Matrix.cons_val_two,
-        Matrix.tail_cons, Matrix.head_cons, real_inner_self_eq_norm_sq, conj_trivial]
+    · simp [hfam, hv, inner_sub_left, inner_smul_left, hne, hξe]
+    · simp [hfam, hv, inner_sub_left, inner_smul_left, hnw, hξw]
+    · change ⟪v, ξ⟫ = 0
+      simp only [hv, inner_sub_left, inner_smul_left, real_inner_self_eq_norm_sq, conj_trivial]
       rw [real_inner_comm ξ n]; ring
   have hle : Submodule.span ℝ (Set.range fam) ≤ (ℝ ∙ v)ᗮ := by
     rw [Submodule.span_le]
@@ -820,8 +823,8 @@ theorem integral_oddGlue_kAmp_sq_planeWave_all {Ω : Set E3} (hΩ : MeasurableSe
       ((kAmp p x ^ 2 : ℝ) : ℂ) * planeWave ξ (kelvin p 1 x) = 0 := by
   set n := p - c with hn_def
   have hn : n ≠ 0 := fun h => by
-    rw [hn_def, h, norm_zero] at hp; linarith
-  obtain ⟨m, -, hm1, -, hm, -⟩ := exists_orthonormal_perp n
+    rw [h, norm_zero] at hp; linarith
+  obtain ⟨m, -, hm1, -, -, hm, -⟩ := exists_orthonormal_perp n
   set A := sphAnnulus p r₁ r₂
   have hA : MeasurableSet A := measurableSet_sphAnnulus p r₁ r₂
   set g : E3 → ℂ := fun x => ((oddGlue Ω c ρ Q (qKel c ρ Q) x : ℝ) : ℂ) * ((kAmp p x ^ 2 : ℝ) : ℂ)
@@ -863,12 +866,12 @@ theorem integral_oddGlue_kAmp_sq_planeWave_all {Ω : Set E3} (hΩ : MeasurableSe
   -- density
   by_cases hξ : ⟪ξ, m⟫ ≠ 0
   · exact hgood ξ hξ
-  · push_neg at hξ
+  · simp only [ne_eq, not_not] at hξ
     have hmm : ⟪m, m⟫ ≠ 0 := by
       rw [real_inner_self_eq_norm_sq, hm1]; norm_num
     set ζ : ℕ → E3 := fun k => ξ + (1 / ((k : ℝ) + 1)) • m with hζ
     have hζt : Tendsto ζ atTop (𝓝 ξ) := by
-      have h := (tendsto_one_div_add_atTop_nhds_zero_nat.smul_const m).const_add ξ
+      have h := ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).smul_const m).const_add ξ
       simpa [hζ] using h
     have hζg : ∀ k, J (ζ k) = 0 := fun k => hgood _ (by
       rw [hζ]; dsimp only
