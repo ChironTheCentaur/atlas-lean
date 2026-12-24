@@ -41,8 +41,7 @@ model and Lean's `check` disagreed at B = 64 and agreed at B = 48, so a red buil
 
 ## Not done here
 
-The chart's final ChartOK glue theorem is stripped (it needs the ladder statement System, not yet
-written). The glue has no `decide`; it is cheap and can be added once the System exists.
+Superseded on 2026-12-24: charts carry their `ChartOK` theorem, see "Heavy charts, and running one file per container".
 
 ## N22 / N23 box files (second PC job, 2026-12-23)
 
@@ -55,8 +54,8 @@ pairs too; the N22/N23 pairs differ, as they must). So `driver_ladder.py` reads 
 fields (`gen_data.py --triples-only`; the module says so in its docstring) and the triple charts are the
 same FastFEx charts as N21. The pair rows of these files need `FormDataM` (atlas-lean #1030), not done here.
 
-Domain: the files' cosine ceilings `upper_cos` are not used; Lean's `tripleD` with the linear cap
-contains the true domain, so this is sound, and the measured vertex chart closes anyway.
+Domain: the charts of these 8 files hold only under the files' cosine ceilings `upper_cos`, see "Cosine ceilings" below. An
+earlier version of this page said the ceilings could be left out. That was wrong: some of the charts are then false.
 
 Box cap: `LADDER_MAXBOX` (default 20000) caps the tree search for B > 32. N22 m6 t000_c00 (vertex chart)
 fails at 20000 for every B and closes at 200000 (37,603 boxes, B = 48); its build then needs more than
@@ -65,6 +64,61 @@ fails at 20000 for every B and closes at 200000 (37,603 boxes, B = 48); its buil
 Not in scope: the 5 cut-domain files N22 m3-5, N23 m3-4 (mark caps sum past 1 on some triple; cut
 engine), and N22 m5's marked-root block (`augdeg`, `extra`, lem:root(b)), which #1030 does not cover.
 
+## Cosine ceilings (2026-12-24)
+
+Each of the 8 files bounds every cosine by `min(b + w u + w' v, κ)` with `κ = upper_cos`. On the larger domain without `κ` all four
+triple rows of every one of the 8 files exceed their bounds (a float search over 13 files, not a proof), so charts on the linear
+cap can't exist there; with the ceilings the same search finds no violation. N21 m8 and m9 have no ceilings and are not affected.
+
+`T2a/CeilChart.lean` has the statement and the check. `TripleChartsK` is `TripleCharts` with `X ≤ κ01`, `Y ≤ κ02`, `Z ≤ κ12`
+added, and `tripleBoundK_rowT` gives the row bound under those ceilings. `ChartK` is one chart of it. In the box search the slack
+`κ - cos` of each ceiling is a second constraint beside the Gram determinant: a leaf closes when the row bound follows from
+either (`checkC`, `checkC_sound`). A ceiling that no point of the chart can pass is left out.
+
+`mktab.py` writes `Tab.kapQ` from the deposit file (whose sha256 must be the one the data module names). `driver_ladder.py` passes
+`--ceil 1` for a file with `upper_cos`, and never counts a chart record made without the ceilings.
+
+The box search now runs in C (`generators/treesearch.c`, compiled on first use; needs `cc`). `--engine both` asserts that C and
+Python find the same tree: they agree on 3 charts at 2 or 3 precisions each. Measured on N22 m6: t001_c02 440 s to 2 s, t000_c02
+897 s to 1.6 s.
+
+| check | result |
+|---|---|
+| N22 m9 t111_c25 (all marks at the cap, where the violation without ceilings is largest) | builds in 141 s, standard axioms |
+| `--selftest` on N22 m6 and by hand on N22 m9, t111_c06: leaf, field, gram, ceil (ceilings 1e-6 too high), con (leaf given the wrong constraint) | 5 of 5 red, each with a Lean error |
+| `--selftest-split` on N22 m6: leaf, pcleaf, topleaf | clean chart builds, 3 of 3 red |
+| `gen_triples.py` on N22 m9 with placeholder charts | `Tri.triples` builds |
+| box search alone, N22 m6, 101 of the 104 charts | all close; 93 at B 32, 8 at B 48; largest 37,603 boxes |
+
+## Heavy charts, and running one file per container (2026-12-24)
+
+`generators/gen_chart_fex.py` started here as the t2b generator at 123a4288ace; the C search and the ceilings were added since. A chart whose cut subtrees come to more than
+2.5 MB of source, or whose stub has more than 200 nodes, is written as chained modules `<chart>_p<j>` and `<chart>_q<j>`
+plus the chart itself; the four other charts checked below come out byte-identical to before.
+
+| check (cloud, 4 cores / 15 GB) | result |
+|---|---|
+| N22 m6 t000_c00 (37,603 boxes, B 48), before the split | killed for memory at 13.1 GB |
+| the same chart, 9 part modules | builds in 854 s; peak at most 8.8 GB, measured with another Lean build beside it |
+| N22 m6 t011_c00, t011_c02, t000_c25, t001_c00: old generator against new | byte-identical |
+| N22 m6 t000_c01 (7,087 boxes) | now split, so not identical |
+| `--selftest` (leaf, field, gram) | 3 of 3 red |
+| `--selftest-split` (forced parts; plants in a part, a stub piece, the top stub) | clean chart builds, 3 of 3 red |
+
+One command runs a whole file, with restart, claim and save:
+
+    export DEP=/path/to/sphere-packing-dimension-4-data RUNS=$HOME/runs SAVE=/folder/that/outlives/the/container
+    scripts/jaswal_ladder/run_file.sh 22 7        # N m [workers, default 3]
+
+It refuses a file another container holds (`$SAVE/claims/F<N>_<m>`, refreshed every 2 min, stale after 30), runs three workers split by chart
+type, then retries alone any chart a worker lost for memory. After a restart, run the same command again: it
+restores state and finished charts from `$SAVE`. The box cap defaults to 200,000 here, so pass 1 and pass 2 are one pass.
+
+Each chart ends in a public theorem `cNN` (`ChartOK`, or `ChartK` for a file with ceilings) for every system `S` with the file's mark bounds and class sizes
+(`hh`, `hn`), stated on `DataM/<F>`, the data module of the pair rows and scalars (#1234). When all 104 charts of a file are
+built, `gen_triples.py` writes the four dispatches and `Tri.triples`: `TripleChartsK` under `Tab.kapQ` (without ceilings: `TripleCharts`) for every
+triple row of the file. `run_file.sh` builds it and checks its axioms. `gen_triples.py` was tested on N22 m6 with placeholder charts.
+The older `Data/F22_6` and `Data/F23_5` (triples only) are gone: they defined the same names as `DataM`.
 ## N22 / N23 pair rows: `FormDataM` (part A, 2026-12-23)
 
 `gen_data.py ... --formdatam` reads the whole file (base fields + `squares`, `discount`, `mass`, `spread`;
