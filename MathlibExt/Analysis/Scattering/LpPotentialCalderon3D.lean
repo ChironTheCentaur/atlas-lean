@@ -31,8 +31,9 @@ the exterior form of Cauchy-data inclusion, as in the 2D `BukhgeimCauchyData2D`.
 
 ## Status
 
-PARTIAL (rung 1 of 4). Not yet done: rung 2 (the CGO `e^{x·ζ}(1 + ψ)` is a very weak solution),
-rung 3 (rotations), rung 4 (CGO product limit, Fourier injectivity, uniqueness).
+Rungs 1-2 of 4, complete (0 sorry). Rungs 3-4 (rotations, CGO product limit, Fourier
+injectivity) and the unconditional uniqueness theorem `calderon_uniqueness_L32` are in
+`LpPotentialCalderonUniqueness3D`.
 -/
 
 @[expose] public section
