@@ -138,4 +138,32 @@ info: 'StatMech.Ising.Scaling.LawMirrorSum.periodic_qRotMoment' depends on axiom
 -/
 #guard_msgs (whitespace := lax) in #print axioms periodic_qRotMoment
 
+/--
+info: 'StatMech.Ising.Scaling.OddOrder.ChartPairing.weaken' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.OddOrder.ChartPairing.weaken
+
+/--
+info: 'StatMech.Ising.Scaling.LawMirrorSum.qRot_neg_add_pi_div_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms qRot_neg_add_pi_div_two
+
+/--
+info: 'StatMech.Ising.Scaling.LawMirrorSum.configQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms configQ
+
+/--
+info: 'StatMech.Ising.Scaling.LawMirrorSum.periodic_configQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms periodic_configQ
+
+/-- Control: in Qiu's convention the signs sit on `j`; signs on `i` fail at `θ = 0`, `z = e_0`. -/
+example : qRot (0 : Fin 2) 1 (-(0 + Real.pi / 2)) (Pi.single 0 1) ≠
+    (qRot (0 : Fin 2) 1 (-0) ∘ signedPermR (Equiv.swap 0 1) (quarterSigns 0)) (Pi.single 0 1) := by
+  intro h
+  have := congrFun h 1
+  simp [qRot, signedPermR, quarterSigns] at this
+  norm_num at this
+
 end PhyslibExtTest.CondensedMatter.IsingModel.Scaling.LawMirrorSum

@@ -31,6 +31,14 @@ changing the chart function:
   `PiLp 2 E` (pairing `B(xᵢ, yᵢ)`, slab actions `diag (Pi.single i (D n))`, vectors `inj i ∘ W`),
   with `pairing_toSum : (P.toSum i).pairing = P.pairing`.
 
+* `ChartPairing.weaken`: the same chart data with larger constants `Cm, C₀, C₁` (so both mirror
+  classes can share one set of constants).
+* `framesP`, `framesP_cauchy`, `framesP_real`: `hcauchy` and `hreal` for every frame `α ∈ (π/4)ℤ`
+  from the frames `0` and `π/4`, given `Q (θ + π/2) = Q θ`.
+* `configQ`, `periodic_configQ`: Qiu's `Q(θ)` (the moment of the whole configuration rotated by
+  `R_θ`, `R_θ f = f ∘ qRot i j (-θ)` as in #1176) has real period `π/2` (cubic symmetry,
+  `IsMomentLimit.signedPerm_invariant`); `periodic_rotMoment` is the general form.
+
 Both constructions keep the pairing and the outer vectors independent of the slab actions
 (`mapₗᵢₑ_B`, `toSum_Wm`, … are `rfl`), so a truncation family `L ↦ (P L).toSum i` still has
 literally the same `B`, `Wm`, `Wp` for every `L`, and the hypotheses `hcauchy`, `hreal` of
@@ -217,6 +225,38 @@ theorem pairing_toSum : (P.toSum i).pairing = P.pairing := by
 
 end Sum
 
+/-! ## Larger constants -/
+
+section Weaken
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
+
+/-- **Chart data with larger constants** `Cm ≤ Cm'`, `C₀ ≤ C₀'`, `C₁ ≤ C₁'` (for `0 ≤ M`): the
+same pairing, slab actions and vectors. Lets the two mirror classes share one set of constants
+(take maxima). -/
+def weaken (P : ChartPairing E μ a₀ K₀ Y N M Cm C₀ C₁) (hM : 0 ≤ M) {Cm' C₀' C₁' : ℝ}
+    (h1 : Cm ≤ Cm') (h2 : C₀ ≤ C₀') (h3 : C₁ ≤ C₁') : ChartPairing E μ a₀ K₀ Y N M Cm' C₀' C₁' where
+  B := P.B
+  norm_B := P.norm_B
+  D := P.D
+  Wm := P.Wm
+  Wp := P.Wp
+  hWm := P.hWm
+  norm_Wm p z hz := (P.norm_Wm p z hz).trans
+    (mul_le_mul_of_nonneg_right h1 (AngleCharts.fourierWeight_nonneg p))
+  hWp := P.hWp
+  norm_Wp q z hre him := (P.norm_Wp q z hre him).trans
+    (mul_le_mul_of_nonneg_right h2 (AngleCharts.fourierWeight_nonneg q))
+  cost_real n q x hx := (P.cost_real n q x hx).trans
+    (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right h3 (AngleCharts.fourierWeight_nonneg q)) (pow_nonneg hM N))
+
+theorem pairing_weaken (P : ChartPairing E μ a₀ K₀ Y N M Cm C₀ C₁) (hM : 0 ≤ M)
+    {Cm' C₀' C₁' : ℝ} (h1 : Cm ≤ Cm') (h2 : C₀ ≤ C₀') (h3 : C₁ ≤ C₁') :
+    (P.weaken hM h1 h2 h3).pairing = P.pairing := rfl
+
+end Weaken
+
 end StatMech.Ising.Scaling.OddOrder.ChartPairing
 
 namespace StatMech.Ising.Scaling.LawMirrorSum
@@ -376,6 +416,42 @@ theorem periodic_qRotMoment {φ : ℕ → ℕ}
     Function.Periodic (fun θ => M k A (fun l => f l ∘ qRot i j θ)) (Real.pi / 2) :=
   periodic_rotMoment hM A hA f (qRot i j) (fun θ l => (hf l).comp (continuous_qRot i j θ))
     (Equiv.swap i j) (quarterSigns i) (qRot_add_pi_div_two hij)
+
+/-- **Qiu's convention** (as in #1176, `rot s = planeRot (-s)`): a quarter turn of
+`θ ↦ qRot i j (-θ)` is the signed permutation `z ↦ (z_j, -z_i)` (signs on `j`). -/
+theorem qRot_neg_add_pi_div_two {i j : Fin d} (hij : i ≠ j) (θ : ℝ) :
+    qRot i j (-(θ + Real.pi / 2)) =
+      qRot i j (-θ) ∘ signedPermR (Equiv.swap i j) (quarterSigns j) := by
+  funext z l
+  simp only [qRot, Function.comp_apply, signedPermR, quarterSigns, Real.cos_neg, Real.sin_neg,
+    Real.cos_add_pi_div_two, Real.sin_add_pi_div_two, Equiv.swap_apply_left,
+    Equiv.swap_apply_right]
+  by_cases hl : l = i
+  · subst hl; simp [hij]; ring
+  · by_cases hl' : l = j
+    · subst hl'; simp [hl, hij]; ring
+    · simp [hl, hl', Equiv.swap_apply_of_ne_of_ne hl hl']
+
+/-- **Qiu's `Q`** (angle.tex, `sec:odd`: "Rotate the entire configuration by a real angle `θ`. Its
+moment `Q(θ)`"): the limit moment of every test rotated by `R_θ` in the `(i, j)` plane, with
+`R_θ f = f ∘ qRot i j (-θ)` (#1176's convention). -/
+noncomputable def configQ (M : (k : ℕ) → (Fin k → ℕ) → (Fin k → (Fin d → ℝ) → ℝ) → ℝ) {k : ℕ}
+    (A : Fin k → ℕ) (f : Fin k → (Fin d → ℝ) → ℝ) (i j : Fin d) (θ : ℝ) : ℂ :=
+  (M k A (fun l => f l ∘ qRot i j (-θ)) : ℂ)
+
+/-- **Qiu's `Q` has real period `π/2`** ("Cubic symmetry gives real period `π/2`",
+angle.tex `sec:ang`): the hypothesis `hQ` of `framesP_real`. -/
+theorem periodic_configQ {φ : ℕ → ℕ}
+    {M : (k : ℕ) → (Fin k → ℕ) → (Fin k → (Fin d → ℝ) → ℝ) → ℝ} (hM : IsMomentLimit d φ M)
+    {k : ℕ} (A : Fin k → ℕ) (hA : ∀ i, 1 ≤ A i) (f : Fin k → (Fin d → ℝ) → ℝ)
+    (hf : ∀ i, Continuous (f i)) {i j : Fin d} (hij : i ≠ j) :
+    Function.Periodic (configQ M A f i j) (Real.pi / 2) := by
+  have h := periodic_rotMoment hM A hA f (fun θ => qRot i j (-θ))
+    (fun θ l => (hf l).comp (continuous_qRot i j (-θ))) (Equiv.swap i j) (quarterSigns j)
+    (qRot_neg_add_pi_div_two hij)
+  intro θ
+  simp only [configQ]
+  exact congrArg (fun r : ℝ => (r : ℂ)) (h θ)
 
 end Periodic
 
