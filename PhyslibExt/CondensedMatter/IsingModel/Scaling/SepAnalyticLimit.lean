@@ -90,4 +90,108 @@ theorem floor_sum_sub (y : ℝ) :
     push_cast
     constructor <;> linarith
 
+/-- `|⌊n a⌋/n - a| ≤ 1/n`. -/
+theorem abs_floor_div_sub_le {n : ℕ} (hn : 0 < n) (a : ℝ) :
+    |(⌊(n : ℝ) * a⌋ : ℝ) / n - a| ≤ 1 / n := by
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+  have h1 := Int.floor_le ((n : ℝ) * a)
+  have h2 := Int.lt_floor_add_one ((n : ℝ) * a)
+  have e : (⌊(n : ℝ) * a⌋ : ℝ) / n - a = ((⌊(n : ℝ) * a⌋ : ℝ) - n * a) / n := by
+    field_simp
+  rw [e, abs_div, Nat.abs_cast, div_le_div_iff_of_pos_right hnR, abs_le]
+  constructor <;> linarith
+
+/-- `|⌊n a⌋| ≤ n |a| + 1`. -/
+theorem abs_floor_mul_le (n : ℕ) (a : ℝ) : |(⌊(n : ℝ) * a⌋ : ℝ)| ≤ n * |a| + 1 := by
+  have h1 := Int.floor_le ((n : ℝ) * a)
+  have h2 := Int.lt_floor_add_one ((n : ℝ) * a)
+  have h3 : |(n : ℝ) * a| = n * |a| := by rw [abs_mul, Nat.abs_cast]
+  rw [abs_le]
+  constructor <;> nlinarith [abs_le.mp (le_of_eq h3), neg_abs_le ((n : ℝ) * a),
+    le_abs_self ((n : ℝ) * a)]
+
+/-- The vertices of the rounded parallelepiped: `⌊n(x + Σ_ε h)⌋ = ⌊nx⌋ + Σ_ε ⌊n h⌋ + e` with
+`0 ≤ e ≤ m` entrywise. -/
+theorem roundSite_vertex (n : ℕ) {k m : ℕ} (x : Fin k → Fin 3 → ℝ)
+    (h : Fin m → Fin k → Fin 3 → ℝ) (ε : Fin m → Bool) (i : Fin k) (j : Fin 3) :
+    0 ≤ roundSite n (x + vSum ε h) i j -
+        (roundSite n x + vSum ε fun l => roundSite n (h l)) i j ∧
+      roundSite n (x + vSum ε h) i j -
+        (roundSite n x + vSum ε fun l => roundSite n (h l)) i j ≤ m := by
+  have hv : (x + vSum ε h) i j = x i j + ∑ l, if ε l then h l i j else 0 := by
+    simp only [Pi.add_apply, vSum, Finset.sum_apply]
+    congr 1
+    refine Finset.sum_congr rfl fun l _ => ?_
+    split_ifs <;> rfl
+  have hw : (roundSite n x + vSum ε fun l => roundSite n (h l)) i j =
+      ⌊(n : ℝ) * x i j⌋ + ∑ l, ⌊if ε l then (n : ℝ) * h l i j else 0⌋ := by
+    simp only [Pi.add_apply, vSum, Finset.sum_apply, roundSite]
+    congr 1
+    refine Finset.sum_congr rfl fun l _ => ?_
+    split_ifs <;> first | rfl | simp
+  have key := floor_sum_sub ((n : ℝ) * x i j) fun l => if ε l then (n : ℝ) * h l i j else 0
+  have hmul : (n : ℝ) * (x i j + ∑ l, if ε l then h l i j else 0) =
+      (n : ℝ) * x i j + ∑ l, if ε l then (n : ℝ) * h l i j else 0 := by
+    rw [mul_add, Finset.mul_sum]
+    congr 1
+    refine Finset.sum_congr rfl fun l _ => ?_
+    split_ifs <;> first | rfl | simp
+  rw [hw]
+  simp only [roundSite] at *
+  rw [hv, hmul]
+  constructor <;> linarith [key.1, key.2]
+
+theorem vSum_apply {ι M : Type*} [AddCommGroup M] {m : ℕ} (ε : Fin m → Bool) (h : Fin m → ι → M)
+    (a : ι) : vSum ε h a = vSum ε fun l => h l a := by
+  simp only [vSum, Finset.sum_apply]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  split_ifs <;> rfl
+
+theorem norm_vSum_le {E : Type*} [SeminormedAddCommGroup E] {m : ℕ} (ε : Fin m → Bool)
+    (h : Fin m → E) : ‖vSum ε h‖ ≤ ∑ l, ‖h l‖ :=
+  (norm_sum_le _ _).trans (Finset.sum_le_sum fun l _ => by split_ifs <;> simp)
+
+/-- The `ℓ¹` size `Σ_{ij} |y_{ij}|` of a real configuration. -/
+def l1 {k : ℕ} (y : Fin k → Fin 3 → ℝ) : ℝ := ∑ i, ∑ j, |y i j|
+
+theorem l1_le {k : ℕ} (y : Fin k → Fin 3 → ℝ) : l1 y ≤ (k * 3 : ℝ) * ‖y‖ := by
+  have : ∀ i j, |y i j| ≤ ‖y‖ := fun i j =>
+    (show |y i j| = ‖y i j‖ from (Real.norm_eq_abs _).symm) ▸
+      (norm_le_pi_norm (y i) j).trans (norm_le_pi_norm y i)
+  calc l1 y ≤ ∑ _i : Fin k, ∑ _j : Fin 3, ‖y‖ :=
+        Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => this i j
+    _ = (k * 3 : ℝ) * ‖y‖ := by simp; ring
+
+/-- `A (B(m+1))^{m+E} ∏ ‖h_l‖₁ ≤ A B^E (max 1 (3k) B e^E (m+1))^m ∏ ‖h_l‖`. -/
+theorem const_absorb {k m : ℕ} {A B E : ℝ} (hA : 0 ≤ A) (hB : 1 ≤ B) (hE : 0 ≤ E)
+    (h : Fin m → Fin k → Fin 3 → ℝ) :
+    A * (B * (m + 1)) ^ ((m : ℝ) + E) * ∏ l, l1 (h l) ≤
+      A * B ^ E * (max 1 ((k : ℝ) * 3) * B * Real.exp E * (m + 1)) ^ m * ∏ l, ‖h l‖ := by
+  have hB0 : 0 < B := by linarith
+  have hm1 : (0 : ℝ) < m + 1 := by positivity
+  have hBm : 0 < B * (m + 1) := by positivity
+  have e1 : (B * (m + 1)) ^ ((m : ℝ) + E) = (B * (m + 1)) ^ m * (B ^ E * (m + 1) ^ E) := by
+    rw [Real.rpow_add hBm, Real.rpow_natCast, Real.mul_rpow hB0.le hm1.le]
+  have h2 : ((m : ℝ) + 1) ^ E ≤ Real.exp E ^ m := by
+    calc ((m : ℝ) + 1) ^ E ≤ (Real.exp m) ^ E :=
+          Real.rpow_le_rpow hm1.le (by linarith [Real.add_one_le_exp (m : ℝ)]) hE
+      _ = Real.exp E ^ m := by
+          rw [← Real.exp_mul, ← Real.exp_nat_mul]
+  have h3 : ∏ l, l1 (h l) ≤ max 1 ((k : ℝ) * 3) ^ m * ∏ l, ‖h l‖ := by
+    calc ∏ l, l1 (h l) ≤ ∏ l, (max 1 ((k : ℝ) * 3) * ‖h l‖) :=
+          Finset.prod_le_prod₀ (fun l _ => Finset.sum_nonneg fun i _ =>
+            Finset.sum_nonneg fun j _ => abs_nonneg _) fun l _ =>
+            (l1_le (h l)).trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))
+      _ = _ := by rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
+          Fintype.card_fin]
+  have hp0 : 0 ≤ ∏ l, l1 (h l) := Finset.prod_nonneg fun l _ =>
+    Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => abs_nonneg _
+  have hBE : 0 ≤ B ^ E := Real.rpow_nonneg hB0.le _
+  rw [e1]
+  calc A * ((B * (m + 1)) ^ m * (B ^ E * (m + 1) ^ E)) * ∏ l, l1 (h l)
+      ≤ A * ((B * (m + 1)) ^ m * (B ^ E * Real.exp E ^ m)) *
+          (max 1 ((k : ℝ) * 3) ^ m * ∏ l, ‖h l‖) := by
+        gcongr
+    _ = _ := by rw [mul_pow, mul_pow, mul_pow]; ring
+
 end StatMech.Ising.Scaling.SepAnalytic
