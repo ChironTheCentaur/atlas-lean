@@ -74,7 +74,7 @@ for F, T, lo, hi in mine:
         tmp = '%s/tmp_%s_%s_%s.tsv' % (WORK, F, T, lo)
         env = dict(os.environ, DUMP_LO=str(lo), DUMP_HI=str(hi), DUMP_OUT=tmp) if hi is not None else \
             dict(os.environ, DUMP_ONLY=lo, DUMP_OUT=tmp)
-        r = subprocess.run(['lake', 'env', 'lean', '--run', lf], cwd=ATL, env=env, capture_output=True, text=True)
+        r = subprocess.run(['python3', '-I', GEN + '/memslot.py', '6', '--', 'lake', 'env', 'lean', '--run', lf], cwd=ATL, env=env, capture_output=True, text=True)
         if r.returncode != 0 or not open(tmp).read().rstrip().split('\n')[-1].startswith('END'):
             print('DUMPFAIL', F, T, lo, r.stdout[-500:], r.stderr[-500:], flush=True); continue
         subprocess.run('gzip -c %s > %s.part && mv %s.part %s && rm %s' % (tmp, lchunk, lchunk, lchunk, tmp), shell=True, check=True)
