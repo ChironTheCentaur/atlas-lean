@@ -11,7 +11,16 @@ public import MathlibExt.Analysis.Scattering.LinearizedAnisotropicCalderonTensor
 /-!
 # Sub-cube linearized data at `A₀ = 1` force the Fourier gauge form (`AH79B` rung 4b)
 
-PARTIAL, being filled in.
+Let `Z ∈ L²(Q_{L'})^{3×3}` have vanishing linearized data at the Euclidean background on the
+sub-cube, `⟪Z, ∇u_h ⊗ ∇u_g⟫ = 0` for all `C²` boundary data `g, h` (`liftData1`, rung 4a). Then
+the symmetric part of `Z`, extended by `0` off `Q_{L'}` (`symExt`), has the Fourier gauge form
+`𝓕 S (ξ) = fourierAnisoGauge ξ w` at every `ξ ≠ 0` (`exists_fourierAnisoGauge_symExt`).
+
+* `exists_fourierAnisoGauge_of_cgoProbe`: AH62's converse needs only the harmonic CGO probe pairs.
+* `weakAnisoDirichletLift_one_embH1_of_harmonic`: at `A₀ = 1` the weak Dirichlet lift of a
+  classical `C²` harmonic function is the function itself, so the real and imaginary parts of the
+  CGO waves are admissible boundary data, and the data condition reaches the AH62 pairing
+  (`integral_symPair_eq_zero`).
 -/
 
 @[expose] public noncomputable section
