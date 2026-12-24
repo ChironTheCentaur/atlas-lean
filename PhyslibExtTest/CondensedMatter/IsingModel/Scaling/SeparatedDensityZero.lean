@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
 -/
 module
 
-public import PhyslibExt.CondensedMatter.IsingModel.Scaling.SeparatedDensityZero
+public import PhyslibExt.CondensedMatter.IsingModel.Scaling.SeparatedDensityHolds
 
 /-! Tests for `SeparatedDensity` / `SeparatedDensityZero`: second differences of a quadratic,
 membership in `𝒞_k`, a non-separated test is not `SepProdTest`, and the `#print axioms` audit of
@@ -70,5 +70,10 @@ info: 'StatMech.Ising.Scaling.SepDensity.isingMoment_sum' depends on axioms: [pr
 info: 'StatMech.Ising.Scaling.SepDensity.isingMoment_eq_zero_of_eq_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.SepDensity.isingMoment_eq_zero_of_eq_zero
+
+/--
+info: 'StatMech.Ising.Scaling.SepDensity.separatedDensity_zero_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.SepDensity.separatedDensity_zero_holds
 
 end PhyslibExtTest.CondensedMatter.IsingModel.Scaling.SeparatedDensityZero
