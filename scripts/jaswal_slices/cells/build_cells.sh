@@ -27,18 +27,21 @@ one() {
   s=$(date +%s)
   # memory: a build reserves an estimate of its peak (measured 12-24: 5.3 GB at 4,913 root-grid coefficients,
   # 8.2 GB at 7,225; estimate 1.2 MB a coefficient + 500 MB) and starts only while the reservations of this
-  # container fit in MEMBUDGET MB and MemAvailable covers it (older drivers do not reserve); tier 3 cells build alone (exclusive lock, which also holds off older drivers)
+  # container fit in MEMBUDGET MB and the memory cgroup (limit - rss - 1500 MB) covers it (older drivers do not reserve); tier 3 cells build alone (exclusive lock, which also holds off older drivers)
   nn=$(python3 -I -c "import json,sys; s=json.load(open(sys.argv[1]))['shape']; print(s[0]*s[1]*s[2])" "$LOG/$cid.json")
   if [ $tier = 3 ]; then lk=-x; else lk=-s; fi
-  est=$(( nn * 12 / 10 + 500 )); mkdir -p /tmp/g4b_mem.d
+  # floor 5000 MB: degree-16 cells peaked at 4-6 GB even with small root grids (OOM kills 12-24 07:42Z)
+  est=$(( nn * 12 / 10 + 500 )); [ $est -lt 5000 ] && est=5000; mkdir -p /tmp/g4b_mem.d
   # CPU of the build itself (user+sys of lake and lean), not wall time: lock waiting is not counted
   # at most SLOTS (default 3) cell builds at once in this container, whatever the number of drivers
   while :; do for k in $(seq 1 "${SLOTS:-3}"); do exec {fd}>/tmp/g4b_slot.$k; if flock -n $fd; then break 2; fi; exec {fd}>&-; done; sleep 5; done
   while :; do
     ok=$(flock /tmp/g4b_mem.lock bash -c 'u=0; for r in /tmp/g4b_mem.d/*; do [ -f "$r" ] || continue; p=${r##*/}
         if kill -0 "$p" 2>/dev/null; then u=$(( u + $(cat "$r") )); else rm -f "$r"; fi; done
-      a=$(awk "/MemAvailable/{print int(\$2/1024)}" /proc/meminfo)
-      if { [ $(( u + $1 )) -le "${MEMBUDGET:-13000}" ] && [ "$a" -ge "$1" ]; } || [ "$u" = 0 ]; then echo "$1" > /tmp/g4b_mem.d/$2; echo 1; fi' _ "$est" "$BASHPID")
+      m=/sys/fs/cgroup/memory$(awk -F: "\$2==\"memory\"{print \$3}" /proc/self/cgroup)/memory.stat
+      if [ -f "$m" ]; then a=$(awk "/^hierarchical_memory_limit /{l=\$2} /^total_rss /{r=\$2} END{print int((l-r)/1048576)-1500}" "$m")
+      else a=$(awk "/MemAvailable/{print int(\$2/1024)}" /proc/meminfo); fi
+      if { [ $(( u + $1 )) -le "${MEMBUDGET:-12500}" ] && [ "$a" -ge "$1" ]; } || [ "$u" = 0 ]; then echo "$1" > /tmp/g4b_mem.d/$2; echo 1; fi' _ "$est" "$BASHPID")
     [ "$ok" = 1 ] && break; sleep 10; done
   cpu=$( { TIMEFORMAT='%U %S'; time flock $lk /tmp/g4b_build.lock lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; } 2>&1 )
   exec {fd}>&-; rm -f /tmp/g4b_mem.d/$BASHPID
