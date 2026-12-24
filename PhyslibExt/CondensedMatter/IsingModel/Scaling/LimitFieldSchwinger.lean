@@ -32,11 +32,8 @@ The proof does not use a kernel theorem. The field is `T f = ⟪a, J f⟫` for o
 (`GlobalSecondMoment.exists_vector`) whose moments are those of a Gaussian vector up to constants
 (`exists_moment_le`), and `S k F` is the expectation of `prodPairing F` at `(a, …, a)`.
 
-## What is not covered
-
-* Uniqueness of `S k` (the density of products in the Schwartz space of `(ℝ³)^k`).
-* Euclidean invariance, reflection positivity, symmetry and clustering are proved for products of
-  tests (`TemperedOSProperties`), and are not restated for joint test functions.
+Uniqueness of `S k` and its Euclidean invariance, reflection positivity, symmetry and clustering on
+joint test functions are proved in `LimitFieldJoint`.
 -/
 
 @[expose] public section
