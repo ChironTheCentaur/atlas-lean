@@ -41,6 +41,15 @@ This file proves the Fourier half of that sentence and reduces input (iv) of `Od
   `D = blockOp ρ Dp`;
 * `eq_one_of_slabAverage`: `OddOrder.eq_one_of_move` with input (iv) replaced by `SlabAverage`.
 
+**SUPERSEDED (2026-12-24), do not wire:** `blockOp`, `pairTerm`, `hasSum_pairing`, `SlabAverage`,
+`CutoffReal`, `realAxisPairing_of_slabAverage` and `eq_one_of_slabAverage` assume a bounded
+insertion `Dp(A)` at each single offset. The continuum middle label is unbounded and Qiu's bounded
+action is the slab of the TRUNCATED block `B_{j,n} 1{|h² B_{j,n}| ≤ L}`, taken per block index (the
+truncation is not linear, so it is not an offset average of point insertions) and removed as
+`L → ∞`. The route is `TruncatedCharts.eq_one_of_truncations`. The offset Fourier inversion
+(`offsetChar`, `hasSum_offsetCoeff`, `offsetCoeff_eq_torusCoeff`, `summable_offsetCoeff_of_decay`)
+stays on the route.
+
 Following Qiu's proof (credit: Z. Qiu).
 -/
 
@@ -176,7 +185,8 @@ theorem hasSum_offsetCoeff {χ : ℝ × ℝ → ℝ} {W : ℝ × ℝ → ℂ →
 
 /-! ### The block operators and the diagonal pairing -/
 
-/-- **The eq. `(block)` operator** at index `n`: the central insertion `Dp(A)` at offset `A`,
+/-- SUPERSEDED, not on the route (see the module note).
+**The eq. `(block)` operator** at index `n`: the central insertion `Dp(A)` at offset `A`,
 averaged against `ρ` with the phase `e^{iπ n·A/2}` (Bochner integral in `H →L[ℂ] H`). -/
 noncomputable def blockOp (ρ : ℝ × ℝ → ℝ) (Dp : ℝ × ℝ → H →L[ℂ] H) (n : ℤ × ℤ) : H →L[ℂ] H :=
   ∫ A, ((ρ A : ℂ) * offsetChar n A) • Dp A
@@ -202,7 +212,8 @@ theorem norm_pairTerm_le (B : H →L[ℂ] H →L[ℂ] ℂ) (ρ : ℝ × ℝ → 
         exact hK A
     _ = _ := by ring
 
-/-- **The diagonal pairing** (Qiu: "the central insertion for indices `p, q` is eq. `(block)`
+/-- SUPERSEDED, not on the route (see the module note).
+**The diagonal pairing** (Qiu: "the central insertion for indices `p, q` is eq. `(block)`
 with `n = p + q`; indeed the two phases are evaluated at the same central position"). For
 absolutely summable Fourier families `Wm, Wp`, an integrable weight `ρ` and a bounded
 strongly measurable family `Dp` of central insertions, the paired sum converges absolutely to the
@@ -288,7 +299,8 @@ theorem hasSum_pairing (B : H →L[ℂ] H →L[ℂ] ℂ) {ρ : ℝ × ℝ → �
 
 /-! ### Input (iv) from the averaged representative formula -/
 
-/-- **Named input: stationarity + the representative formula of Lemma `slab`** (Qiu `sec:odd`:
+/-- SUPERSEDED, not on the route (see the module note).
+**Named input: stationarity + the representative formula of Lemma `slab`** (Qiu `sec:odd`:
 "translate the whole configuration by the planar vector `hA` and average over `A` against `ρ`.
 Stationarity leaves the answer unchanged. The left and right vectors at the slab edges are exactly
 eq. `(move)`"). On the real chart the moment is the `ρ`-average over the offset of the pairing of
@@ -320,7 +332,8 @@ theorem summable_offsetCoeff_of_decay {χ : ℝ × ℝ → ℝ} {W : ℝ × ℝ 
     (summable_fourierWeight.mul_left C)
   exact mul_le_mul_of_nonneg_left (inv_pow_four_le_fourierWeight p) hC
 
-/-- **Input (iv) of eq. `(one)`** (`OddOrder.RealAxisPairing`) from the averaged representative
+/-- SUPERSEDED, not on the route (see the module note).
+**Input (iv) of eq. `(one)`** (`OddOrder.RealAxisPairing`) from the averaged representative
 formula: with `D = blockOp ρ Dp` (eq. `(block)`, `n = p + q`), Fourier inversion in the offset on
 both sides and the diagonal pairing `hasSum_pairing`. -/
 theorem realAxisPairing_of_slabAverage {Q : ℝ → ℂ} {α : ℝ} (B : H →L[ℂ] H →L[ℂ] ℂ)
@@ -350,7 +363,8 @@ theorem realAxisPairing_of_slabAverage {Q : ℝ → ℂ} {α : ℝ} (B : H →L[
   simp only
   rw [hinv hcm hsm, hinv hcp hsp]
 
-/-- **Eq. `(one)` with input (iv) discharged** (Qiu `sec:odd`): `OddOrder.eq_one_of_move` with the
+/-- SUPERSEDED, not on the route (see the module note).
+**Eq. `(one)` with input (iv) discharged** (Qiu `sec:odd`): `OddOrder.eq_one_of_move` with the
 slab actions `D α k = blockOp ρ (Dp α k)` of eq. `(block)` and the real-axis identity replaced by
 the averaged representative formula `SlabAverage` (stationarity + Lemma `slab`), given the cutoff
 regularity `CutoffReal` of both outer families. -/
