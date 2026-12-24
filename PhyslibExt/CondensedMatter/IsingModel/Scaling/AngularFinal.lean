@@ -11,6 +11,7 @@ public import PhyslibExt.CondensedMatter.IsingModel.Scaling.AngularPinned
 public import PhyslibExt.CondensedMatter.IsingModel.Scaling.SeparatedDensityHolds
 public import PhyslibExt.CondensedMatter.IsingModel.Scaling.AngularPeriod
 public import PhyslibExt.CondensedMatter.IsingModel.Scaling.SepShrinkIsing
+public import PhyslibExt.CondensedMatter.IsingModel.Scaling.SepUniformHolds
 
 /-!
 # The 3D Ising rotation-invariance theorem with only the pinned inputs left
@@ -20,11 +21,12 @@ unconditional `separatedDensity_zero_holds` (#1198). `momentRotInv_ising3` is
 `momentRotInv_all_pinned` with this density plugged in: its only hypotheses are the pinned
 angular inputs `PinnedInputs` in every coordinate plane.
 
-`PinnedOpen` lists the pinned inputs that are still open: eq.(one), eq.(two), the two-mirror
-data and `EvenQBounded`. The periods are proved (#1218), `extConst` is proved and `extBand` is
-proved from `EvenQBounded` (#1223). `pinnedInputs_of_open` assembles `PinnedInputs` from them,
-so the field statements are checked against `AngularInputs` by the kernel. `momentRotInv_ising3_open` is the headline
-with only the open inputs as hypotheses.
+`PinnedOpen` lists the pinned inputs that are still open: eq.(one), eq.(two) and the two-mirror
+data. The periods are proved (#1218), `extConst` and `extBand` are proved (#1223), the latter from
+`EvenQBounded`, which `evenQBounded_ising` proves from Newman's Gaussian bound (#1232, #1236) and
+the centre-test condition `TwoConfig.f_perp`. `pinnedInputs_of_open` assembles `PinnedInputs`
+from them, so the field statements are checked against `AngularInputs` by the kernel.
+`momentRotInv_ising3_open` is the headline with only the open inputs as hypotheses.
 -/
 
 @[expose] public section
@@ -71,10 +73,15 @@ structure PinnedOpen {i j : Fin 3} (hij : i ≠ j) : Prop where
     ∀ c : TwoConfig 3 m i j,
     ∃ F : ℂ → ℂ, Differentiable ℂ F ∧ (∀ x : ℝ, F x = evenQ hij isingSepDensity m c x) ∧
       ∃ Y : ℕ → ℝ, Filter.Tendsto Y Filter.atTop Filter.atTop ∧ ContourGrowth F (4 * qiuμ) Y
-  /-- The uniform-in-`r` bound on `Q_r` (#1219), the only input of `extBand_ising` (#1223). -/
-  evenBound : EvenQBounded hij isingSepDensity
   mirror : ∀ m : ℕ, BandSep (isingMoment two_lt_three) (coordRot hij) (2 * m + 2) →
     MirrorData (isingMoment two_lt_three) (coordRot hij) (2 * m + 2)
+
+/-- **`EvenQBounded` for the 3D Ising density**, unconditionally: #1232's `evenQBounded_S_holds`
+(Gaussian bound #1236), with its perp-disjointness hypothesis from `TwoConfig.f_perp`. -/
+theorem evenQBounded_ising {i j : Fin 3} (hij : i ≠ j) : EvenQBounded hij isingSepDensity := by
+  have e : (coordFrame hij).perp = axisPart i j := funext (coordFrame_perp hij)
+  exact StatMech.Ising.Scaling.SepUniform.evenQBounded_S_holds hij fun m c => by
+    rw [e]; exact c.f_perp
 
 /-- The open inputs plus the proved periods (#1218) and extension steps (#1223) are the pinned
 inputs. -/
@@ -85,7 +92,7 @@ theorem pinnedInputs_of_open {i j : Fin 3} {hij : i ≠ j} (P : PinnedOpen hij) 
   perOdd := perOdd_holds hij two_lt_three isSepDensity_isingSepDensity
   perEven := perEven_holds hij two_lt_three isSepDensity_isingSepDensity
   extConst := StatMech.Ising.Scaling.SepExtension.extConst_ising hij
-  extBand := StatMech.Ising.Scaling.SepExtension.extBand_ising hij P.evenBound
+  extBand := StatMech.Ising.Scaling.SepExtension.extBand_ising hij (evenQBounded_ising hij)
   mirror := P.mirror
 
 /-- **Rotation invariance of the 3D Ising limit** from the inputs that are still open. -/
