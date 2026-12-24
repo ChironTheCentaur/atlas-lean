@@ -404,6 +404,257 @@ theorem exists_chart_bdist {g : Ed 3 → Ed 3 →L[ℝ] Ed 3} (hg : IsCometric g
   rw [quadF_pullback_clmMetric, ← emb_tanPart x, ← hagree _ _ h1 h2 u]
   rfl
 
+/-! ## The chart keeps the inner side on the inner side -/
+
+lemma hasDerivAt_bncMap_normal (a : V2) (t : ℝ) :
+    HasDerivAt (fun t => bncMap hG hR (emb a t) 0)
+      (fderiv ℝ (bncMap hG hR) (emb a t) e0 0) t := by
+  have he : HasDerivAt (fun t : ℝ => emb a t) e0 t := by
+    have : (fun t : ℝ => emb a t) = fun t => tanIncl a + t • e0 := funext fun t => emb_eq (a, t)
+    rw [this]; simpa using ((hasDerivAt_id t).smul_const e0).const_add (tanIncl a)
+  have hψ := (((contDiff_bncMap_top hG hR).differentiable (by simp)) (emb a t)).hasFDerivAt
+  have := (EuclideanSpace.proj (0 : Fin 3) : Ed 3 →L[ℝ] ℝ).hasFDerivAt.comp_hasDerivAt t
+    (hψ.comp_hasDerivAt t he)
+  exact this
+
+include hG in
+/-- **Sign lemma.** Near a boundary point, the boundary normal chart maps `{t ≥ 0}` to `{x₀ ≥ 0}`
+and `{t < 0}` to `{x₀ < 0}`: the normal coordinate of `ψ(t, a)` has the sign of `t`. -/
+theorem exists_sign_box {y : V2} (hy : ‖emb y 0‖ < R) :
+    ∃ κ > 0, ∀ a : V2, ∀ t : ℝ, dist a y < κ → |t| < κ →
+      (0 ≤ bncMap hG hR (emb a t) 0 ↔ 0 ≤ t) := by
+  set φ : V2 × ℝ → ℝ := fun z => fderiv ℝ (bncMap hG hR) (emb z.1 z.2) e0 0
+  have hφc : Continuous φ :=
+    (continuous_apply 0).comp ((PiLp.continuous_ofLp 2 _).comp
+      (((contDiff_fderiv_bncMap hG hR).continuous.comp contDiff_emb.continuous).clm_apply
+        continuous_const))
+  have hp0 : emb y 0 0 = 0 := emb_zero y 0
+  have hφ0 : 0 < φ (y, 0) := by
+    simp only [φ]
+    rw [fderiv_bncMap_boundary hG hR hp0 hy.le]
+    have h1 : (e0 : Ed 3) 0 = 1 := by simp [e0_apply]
+    have h2 : (G (emb y 0) (bncNorm G (emb y 0) • e0)) 0 =
+        bncNorm G (emb y 0) * ⟪e0, G (emb y 0) e0⟫ := by
+      rw [map_smul, real_inner_comm, EuclideanSpace.inner_eq_star_dotProduct]
+      simp [e0, dotProduct]
+    have hn : 0 < bncNorm G (emb y 0) := inv_pos.2 (Real.sqrt_pos.2 (inner_e0_pos hG _))
+    simp only [PiLp.add_apply, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, h1, h2]
+    have := mul_pos hn (inner_e0_pos hG (emb y 0))
+    linarith
+  obtain ⟨κ, hκ, hball⟩ := Metric.isOpen_iff.1 (isOpen_lt continuous_const hφc) (y, 0) hφ0
+  refine ⟨κ, hκ, fun a t ha ht => ?_⟩
+  have hpos : ∀ s ∈ Ioo (-κ) κ, 0 < φ (a, s) := fun s hs => hball (by
+    rw [mem_ball, Prod.dist_eq, Real.dist_eq, sub_zero]
+    exact max_lt ha (abs_lt.2 hs))
+  set f := fun s => bncMap hG hR (emb a s) 0
+  have hmono : StrictMonoOn f (Ioo (-κ) κ) := by
+    refine strictMonoOn_of_deriv_pos (convex_Ioo _ _)
+      (fun s _ => (hasDerivAt_bncMap_normal hG hR a s).continuousAt.continuousWithinAt) ?_
+    intro s hs
+    rw [interior_Ioo] at hs
+    rw [(hasDerivAt_bncMap_normal hG hR a s).deriv]; exact hpos s hs
+  have hf0 : f 0 = 0 := by simp [f, bncMap_boundary hG hR _ (emb_zero a 0)]
+  have h0 : (0 : ℝ) ∈ Ioo (-κ) κ := ⟨by linarith, hκ⟩
+  have htI : t ∈ Ioo (-κ) κ := abs_lt.1 ht
+  change 0 ≤ f t ↔ 0 ≤ t
+  constructor
+  · intro h; by_contra hlt; push Not at hlt
+    have := hmono htI h0 hlt; linarith
+  · intro h
+    rcases h.eq_or_lt with h | h
+    · rw [← h, hf0]
+    · exact (hmono h0 htI h).le.trans' hf0.ge
+
+/-! ## Boundary distances of a region in the original coordinates -/
+
+lemma emb_sub_emb (a b : V2) : emb a 0 - emb b 0 = emb (a - b) 0 := by
+  ext i; fin_cases i <;> simp [emb]
+
+lemma norm_emb_zero (w : V2) : ‖emb w 0‖ = ‖w‖ := by
+  rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
+  simp [emb, Fin.sum_univ_three, Fin.sum_univ_two]
+
+/-- The straight boundary segment bounds the boundary distance on the half box. -/
+lemma bdist_halfBox_le {H : V2 → ℝ → (V2 →L[ℝ] V2)} (hH : IsBncMetric H) {y : V2} {ρ K : ℝ}
+    (hρ : 0 < ρ) (hK : ∀ z ∈ closedBall (emb y 0) 1, ∀ u, riemSpeed (bncMat H) z u ≤ K * ‖u‖)
+    {a b : V2} (ha : dist a y < min ρ (1 / 2)) (hb : dist b y < min ρ (1 / 2)) :
+    bdist (halfBox y ρ) H a b ≤ K * ‖b - a‖ := by
+  set v := emb (b - a) 0
+  have hpq : emb a 0 + (1 : ℝ) • v = emb b 0 := by
+    rw [one_smul]; show emb a 0 + emb (b - a) 0 = emb b 0; rw [← emb_sub_emb]; abel
+  have hpa := emb_mem_halfBox (ha.trans_le (min_le_left _ _)) hρ
+  have hpb := emb_mem_halfBox (hb.trans_le (min_le_left _ _)) hρ
+  have h := riemDist_le_segment (convex_halfBox y ρ) (bncMat H) zero_le_one hpa (by rwa [hpq])
+  rw [hpq, one_mul] at h
+  refine h.trans ?_
+  have hc : Continuous fun s : ℝ => riemSpeed (bncMat H) (emb a 0 + s • ((1 : ℝ) • v)) v :=
+    (continuous_riemSpeed (continuous_bncMat hH)).comp
+      ((continuous_const.add (continuous_id.smul continuous_const)).prodMk continuous_const)
+  have hm := intervalIntegral.integral_mono_on (μ := volume) zero_le_one (hc.intervalIntegrable _ _)
+    intervalIntegrable_const fun s hs => by
+      have hseg : a + s • (b - a) ∈ ball y (1 / 2) :=
+        (convex_ball y (1 / 2)).add_smul_sub_mem (mem_ball.2 (ha.trans_le (min_le_right _ _)))
+          (mem_ball.2 (hb.trans_le (min_le_right _ _))) hs
+      have hz : emb a 0 + s • ((1 : ℝ) • v) ∈ closedBall (emb y 0) 1 := by
+        rw [one_smul, emb_add_smul, mem_closedBall, dist_eq_norm, emb_sub_emb, norm_emb_zero,
+          ← dist_eq_norm]
+        exact (mem_ball.1 hseg).le.trans (by norm_num)
+      have := hK _ hz v
+      rw [norm_emb_zero] at this; exact this
+  convert hm using 1; simp
+
+lemma chartTan_symm {g : Ed 3 → Ed 3 →L[ℝ] Ed 3} (hg : IsCometric g) (a : V2) (t : ℝ) (u v : V2) :
+    ⟪chartTan hG hR g a t u, v⟫ = ⟪u, chartTan hG hR g a t v⟫ := by
+  rw [inner_chartTan, real_inner_comm, inner_chartTan, pb_symm hG hR hg]
+
+lemma quadF_bncMat_tanIncl (H : V2 → ℝ → (V2 →L[ℝ] V2)) (a : V2) (t : ℝ) (v : V2) :
+    quadF (bncMat H) (emb a t) (tanIncl v) = ⟪H a t v, v⟫ := by
+  rw [quadF_bncMat, tanPart_emb, emb_zero, tanIncl_apply, tanPart_emb, emb_zero]; ring
+
+include hG in
+/-- **Boundary distances of a region, seen in boundary normal coordinates.** Let `M ⊆ ℝ³` agree
+near the boundary point `p = (0, y)` with the half space `{x₀ ≥ 0}` (`M ∩ V = {x₀ ≥ 0} ∩ V`, `V`
+open). There is a bnc metric `H`, equal to the tangential block `chartTan` of `ψ^*g` near `(y, 0)`,
+such that for every small `ρ` the boundary distances of `g` on `M` between boundary points close
+to `y` are the boundary distances of `H` on the half box of radius `ρ`. -/
+theorem exists_orig_bdist {g : Ed 3 → Ed 3 →L[ℝ] Ed 3} (hg : IsCometric g)
+    (hgG : ∀ x, (g x).comp (G x) = ContinuousLinearMap.id ℝ (Ed 3)) {y : V2}
+    (hy : ‖emb y 0‖ < R) {M V : Set (Ed 3)} (hV : IsOpen V) (hpV : emb y 0 ∈ V)
+    (hMV : M ∩ V = {x | 0 ≤ x 0} ∩ V) :
+    ∃ H : V2 → ℝ → (V2 →L[ℝ] V2), IsBncMetric H ∧ ∃ ρ₀ > 0,
+      (∀ a : V2, ∀ t : ℝ, dist a y < ρ₀ → |t| < ρ₀ → H a t = chartTan hG hR g a t) ∧
+      (∀ a : V2, ∀ t : ℝ, dist a y < ρ₀ → |t| < ρ₀ → ∀ u : Ed 3,
+        pb hG hR g (emb a t) u u = quadF (bncMat H) (emb a t) u) ∧
+      ∀ ρ, 0 < ρ → ρ ≤ ρ₀ → ∃ σ > 0, σ ≤ ρ ∧ ∀ a b : V2, dist a y < σ → dist b y < σ →
+        riemDist M (clmMetric g) (emb a 0) (emb b 0) = bdist (halfBox y ρ) H a b := by
+  obtain ⟨H, hH, ρa, hρa, hagree, htrans⟩ := exists_chart_bdist hG hR hg hgG hy
+  obtain ⟨κ, hκ, hsign⟩ := exists_sign_box hG hR hy
+  set p := emb y 0
+  have hp0 : p 0 = 0 := emb_zero y 0
+  set ψ := bncMap hG hR
+  have hψc : Continuous ψ := (contDiff_bncMap_top hG hR).continuous
+  have hψp : ψ p = p := bncMap_boundary hG hR p hp0
+  set E : V2 × ℝ → Ed 3 := fun z => emb z.1 z.2
+  have hEc : Continuous E := contDiff_emb.continuous
+  obtain ⟨rV, hrV, hrVV⟩ := Metric.isOpen_iff.1 (hV.preimage (hψc.comp hEc)) ((y, 0) : V2 × ℝ)
+    (by change ψ p ∈ V; rw [hψp]; exact hpV)
+  have hboxV : ∀ a t, dist a y < rV → |t| < rV → ψ (emb a t) ∈ V := fun a t ha ht => by
+    have : ((a, t) : V2 × ℝ) ∈ ball ((y, 0) : V2 × ℝ) rV := by
+      rw [mem_ball, Prod.dist_eq, Real.dist_eq, sub_zero]; exact max_lt ha ht
+    exact hrVV this
+  set ρ₀ := min (min ρa κ) rV
+  have hρ₀ : 0 < ρ₀ := lt_min (lt_min hρa hκ) hrV
+  have h1 : ρ₀ ≤ ρa := (min_le_left _ _).trans (min_le_left _ _)
+  have h2 : ρ₀ ≤ κ := (min_le_left _ _).trans (min_le_right _ _)
+  have h3 : ρ₀ ≤ rV := min_le_right _ _
+  have hHc : ∀ a t, dist a y < ρ₀ → |t| < ρ₀ → H a t = chartTan hG hR g a t := fun a t ha ht =>
+    eq_of_quad_eq (hH.symm a t) (chartTan_symm hG hR hg a t) fun v => by
+      rw [← quadF_bncMat_tanIncl, ← hagree a t (ha.trans_le h1) (ht.trans_le h1), inner_chartTan]
+  refine ⟨H, hH, ρ₀, hρ₀, hHc, fun a t ha ht => hagree a t (ha.trans_le h1) (ht.trans_le h1),
+    fun ρ hρ hρρ₀ => ?_⟩
+  set W := ψ '' halfBox y ρ
+  -- `W ⊆ M`
+  have hWM : W ⊆ M := by
+    rintro _ ⟨x, hx, rfl⟩
+    have hx' : emb (tanPart x) (x 0) = x := emb_tanPart x
+    have hd : dist (tanPart x) y < ρ₀ := hx.1.trans_le hρρ₀
+    have ht : |x 0| < ρ₀ := by rw [abs_of_nonneg hx.2.1]; exact hx.2.2.trans_le hρρ₀
+    have hmem : ψ x ∈ {x : Ed 3 | 0 ≤ x 0} ∩ V := by
+      rw [← hx']
+      exact ⟨(hsign _ _ (hd.trans_le h2) (ht.trans_le h2)).2 hx.2.1,
+        hboxV _ _ (hd.trans_le h3) (ht.trans_le h3)⟩
+    rw [← hMV] at hmem; exact hmem.1
+  -- `M ∩ ball p r ⊆ W`
+  obtain ⟨e, hpe, hψe, -, -, -⟩ := exists_boundaryNormalCoordinates hG hR hgG hp0 hy
+  have hep : e p = p := by rw [← hψe hpe]; exact hψp
+  have hpt : p ∈ e.target := by
+    have := e.map_source hpe; rwa [hep] at this
+  have hesp : e.symm p = p := by
+    have := e.left_inv hpe; rwa [hep] at this
+  set S : Set (Ed 3) := {x | dist (tanPart x) y < ρ ∧ |x 0| < ρ}
+  have hS : IsOpen S := (isOpen_lt (continuous_tanPart.dist continuous_const) continuous_const).inter
+    (isOpen_lt ((continuous_apply 0).comp (PiLp.continuous_ofLp 2 _)).abs continuous_const)
+  have hpS : e.symm p ∈ S := by rw [hesp]; exact ⟨by simp [p, hρ], by simp [hp0, hρ]⟩
+  have hN : e.target ∩ (e.symm ⁻¹' S ∩ V) ∈ 𝓝 p :=
+    Filter.inter_mem (e.open_target.mem_nhds hpt)
+      (Filter.inter_mem ((e.continuousAt_symm hpt).preimage_mem_nhds (hS.mem_nhds hpS))
+        (hV.mem_nhds hpV))
+  obtain ⟨r1, hr1, hr1N⟩ := Metric.mem_nhds_iff.1 hN
+  -- uniform lower bound for the speed of `g` near `p`
+  have hcg : Continuous (clmMetric g) := continuous_clmMetric hg.smooth.continuous
+  have hq : ∀ u, u ≠ 0 → 0 < quadF (clmMetric g) p u := fun u hu => by
+    rw [quadF_clmMetric, real_inner_comm]; exact hg.pos p u hu
+  obtain ⟨c, hc, hcS⟩ := exists_speed_lower hcg hq ⟨e0, by simp [e0]⟩
+  obtain ⟨r2, hr2, hr2b⟩ := exists_ball_speed hcg p hcS one_pos
+  set r := min r1 r2
+  have hr : 0 < r := lt_min hr1 hr2
+  have hball : ∀ z ∈ closedBall p r, ∀ u : Ed 3, c * ‖u‖ ≤ riemSpeed (clmMetric g) z u :=
+    fun z hz u => (hr2b z (closedBall_subset_closedBall (min_le_right _ _) hz) u).1
+  have hMW : M ∩ ball p r ⊆ W := by
+    rintro z ⟨hzM, hzr⟩
+    obtain ⟨hzt, hzS, hzV⟩ := hr1N (ball_subset_ball (min_le_left _ _) hzr)
+    set x := e.symm z
+    have hxs : x ∈ e.source := e.map_target hzt
+    have hψx : ψ x = z := (hψe hxs).trans (e.right_inv hzt)
+    have hz0 : 0 ≤ z 0 := by
+      have : z ∈ M ∩ V := ⟨hzM, hzV⟩
+      rw [hMV] at this; exact this.1
+    have hx0 : 0 ≤ x 0 := by
+      have := (hsign (tanPart x) (x 0) (hzS.1.trans_le (hρρ₀.trans h2))
+        (hzS.2.trans_le (hρρ₀.trans h2))).1
+      rw [emb_tanPart, hψx] at this; exact this hz0
+    exact ⟨x, ⟨hzS.1, hx0, (le_abs_self _).trans_lt hzS.2⟩, hψx⟩
+  -- the boundary distance on the half box is small for close boundary points
+  obtain ⟨K, hK⟩ := exists_speed_upper (continuous_bncMat hH) p 1
+  set K' := max K 1
+  have hK' : 0 < K' := lt_max_of_lt_right one_pos
+  have hKb : ∀ z ∈ closedBall p 1, ∀ u, riemSpeed (bncMat H) z u ≤ K' * ‖u‖ := fun z hz u =>
+    (hK z hz u).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+  set σ := min (min ρ (1 / 2)) (min (r / 2) (c * r / (8 * K')))
+  have hσ : 0 < σ := lt_min (lt_min hρ (by norm_num)) (lt_min (by positivity) (by positivity))
+  refine ⟨σ, hσ, (min_le_left _ _).trans (min_le_left _ _), fun a b ha hb => ?_⟩
+  have haσ : dist a y < min ρ (1 / 2) := ha.trans_le (min_le_left _ _)
+  have hbσ : dist b y < min ρ (1 / 2) := hb.trans_le (min_le_left _ _)
+  have hσr : σ ≤ r / 2 := (min_le_right _ _).trans (min_le_left _ _)
+  have hσK : σ ≤ c * r / (8 * K') := (min_le_right _ _).trans (min_le_right _ _)
+  have hρ' : ρ ≤ ρa := hρρ₀.trans h1
+  have htr := htrans ρ hρ hρ' a b (haσ.trans_le (min_le_left _ _)) (hbσ.trans_le (min_le_left _ _))
+  have hxp : ‖emb a 0 - p‖ = dist a y := by rw [emb_sub_emb, norm_emb_zero, dist_eq_norm]
+  have hpa := emb_mem_halfBox (haσ.trans_le (min_le_left _ _)) hρ
+  have hpb := emb_mem_halfBox (hbσ.trans_le (min_le_left _ _)) hρ
+  have hne : {γ | AdmissibleCurve W (emb a 0) (emb b 0) γ}.Nonempty := by
+    set v := emb (b - a) 0
+    have hpq : emb a 0 + (1 : ℝ) • v = emb b 0 := by
+      rw [one_smul]; show emb a 0 + emb (b - a) 0 = emb b 0; rw [← emb_sub_emb]; abel
+    obtain ⟨h0, h1', hm, hc'⟩ := admissible_segment (convex_halfBox y ρ) hpa (by rwa [hpq])
+    refine ⟨ψ ∘ fun s : ℝ => emb a 0 + s • ((1 : ℝ) • v), ?_, ?_,
+      fun t ht => mem_image_of_mem ψ (hm t ht),
+      ((contDiff_bncMap_top hG hR).of_le (by simp)).comp hc'⟩
+    · show ψ (emb a 0 + (0 : ℝ) • ((1 : ℝ) • v)) = emb a 0
+      rw [zero_smul, add_zero]; exact bncMap_boundary hG hR _ (emb_zero a 0)
+    · simp only [comp_apply, one_smul]; rw [← one_smul ℝ v, hpq]
+      exact bncMap_boundary hG hR _ (emb_zero b 0)
+  have hbd := bdist_halfBox_le hH hρ hKb haσ hbσ
+  have hab : ‖b - a‖ < 2 * σ := by
+    calc ‖b - a‖ = dist b a := (dist_eq_norm _ _).symm
+      _ ≤ dist b y + dist a y := dist_triangle_right _ _ _
+      _ < σ + σ := add_lt_add hb ha
+      _ = 2 * σ := by ring
+  have hdW : riemDist W (clmMetric g) (emb a 0) (emb b 0) < c * (r - ‖emb a 0 - p‖) := by
+    rw [← htr, hxp]
+    have h4 : K' * ‖b - a‖ < K' * (2 * σ) := mul_lt_mul_of_pos_left hab hK'
+    have h5 : K' * (2 * σ) ≤ c * r / 4 := by
+      have := mul_le_mul_of_nonneg_left hσK (by positivity : (0 : ℝ) ≤ 2 * K')
+      calc K' * (2 * σ) = 2 * K' * σ := by ring
+        _ ≤ 2 * K' * (c * r / (8 * K')) := this
+        _ = c * r / 4 := by field_simp; ring
+    have h6 : c * r / 4 < c * (r - dist a y) := by
+      have : dist a y < r / 2 := ha.trans_le hσr
+      nlinarith
+    linarith
+  rw [riemDist_eq_of_local hcg hWM hc hMW hball (by rw [hxp]; linarith [ha.trans_le hσr]) hne hdW,
+    ← htr]
+
 end Chart
 
 end
