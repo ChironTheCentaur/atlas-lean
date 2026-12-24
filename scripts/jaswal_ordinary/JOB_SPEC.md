@@ -120,3 +120,13 @@ and Triples.lean one at a time with `lake env lean -o` against those .olean file
 exactly `[propext, Classical.choice, Quot.sound]` (a planted sorryAx line fails the match, checked).
 Expect seconds per module and a few GB. Only a file with a dispatch (Triples/F<n>_<N>/Triples.lean on the
 branch) can be built; the cloud writes dispatch for each file once all its charts are generated.
+
+## All 2,204 charts are generated (12-24 20:16Z); closing the field
+
+Every chart module, the 23 dispatch/Triples modules and Ordinary/Closed.lean are on the branch. On the PC:
+`git pull`, let ord_driver.py build every chart (it skips built ones), then from the atlas-lean root
+
+    bash scripts/jaswal_ordinary/build_closed.sh
+
+It runs build_triples.sh for each of the 23 files in turn, then compiles Closed.lean and prints the axioms of
+`D4Packing.CasePairs.Ordinary.ordinary` (the field `cases.ordinary`, no hypotheses). CLOSED_OK = done.
