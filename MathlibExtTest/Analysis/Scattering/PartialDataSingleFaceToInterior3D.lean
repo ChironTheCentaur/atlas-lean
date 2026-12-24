@@ -176,3 +176,107 @@ info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.straight
 -/
 #guard_msgs in
 #print axioms straightChain_mem_segment
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.segment_chain' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms segment_chain
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.abs_le_supNorm3' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms abs_le_supNorm3
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.abs_apply_le_norm3' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms abs_apply_le_norm3
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.supNorm3_le_norm' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms supNorm3_le_norm
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.norm_le_two_supNorm3' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms norm_le_two_supNorm3
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.supNorm3_le_add' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms supNorm3_le_add
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.supNorm3_mem_ball' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms supNorm3_mem_ball
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.supNorm3_smul' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms supNorm3_smul
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.norm_sub_le_of_supNorm3' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms norm_sub_le_of_supNorm3
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.segment_subset_frameSet_of_const' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms segment_subset_frameSet_of_const
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.segment_radial_subset_frameSet' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms segment_radial_subset_frameSet
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.frame_path' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms frame_path
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D.frame_chain' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms frame_chain

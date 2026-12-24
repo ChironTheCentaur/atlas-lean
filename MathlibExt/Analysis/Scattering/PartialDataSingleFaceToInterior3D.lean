@@ -32,19 +32,17 @@ harmonic-analysis half of that step, **b1**; it is Mathlib-only and states every
 * `harmonic_chain_ae` (b2, link 4): the chain bound for a function that is only a.e. equal, on
   each ball of the chain, to a smooth harmonic representative (one per slab of the collar);
   `dist_straightChain_le`, `straightChain_mem_segment`: straight chains `a + (i/k)(b - a)`.
+* `frame_path`, `frame_chain` (b2, link 4 geometry): every point of the cubic frame
+  `frameSet r m = {r ≤ ‖x‖_∞ ≤ m}` is joined to `(m, 0, 0)` by four segments inside the frame, so
+  smallness on the ball at `(m, 0, 0)` reaches every `ρ`-ball centred in the frame in `4 N` steps
+  (`4 m ≤ N ρ`): `δ₀^{θ^{4N}} M^{1-θ^{4N}}`.
 
 ## Not in this file (piece b2, needed before `hloss` is proved)
 
-`hloss` is a statement about the weak `H¹(Q_L)` DtN pairing of `CalderonEndToEndDtN3D`, for all
-`C²` traces. Still to do, all on the known collar `γ₁ = γ₂ = 1` outside `B̄_R`:
-1. the collar representation `⟨(Λ₁ - Λ₂) g₁, g₂⟩ = ∫ w (Δψ v₂ + 2 ∇ψ·∇v₂)` (`w = u₁ - u₂ ∈ H¹₀`,
-   `v₂` the `γ₂`-lift of `g₂`, `ψ` an interior cutoff), so the pairing is bounded by
-   `‖w‖_{L²(shell)} ‖g₂‖_{H¹}`;
-2. smoothness of `w` in the collar (Weyl's lemma for weakly harmonic `H¹` functions) and its odd
-   reflection across the measured face (`w = 0` there), which gives the hypotheses of
-   `halfBall_holder_rate`, with `M, K` from `‖g₁‖_{H¹}` by interior estimates;
-3. pointwise smallness of `∂ₙ w` on the face disc from the weak partial-data distance;
-4. a finite chain cover of the shell (the chain tools are Section 5), then `holder_le_log_loss`.
+The DtN-difference shell estimate is in `PartialDataSingleFaceShellDtN3D`. Still to do: smooth
+representatives of `w` near the measured face (slab sine series) and on interior balls (Weyl's
+lemma), weak→pointwise face data, the transport of the face data to `halfBall_holder_rate`'s
+coordinates, and the assembly with `holder_le_log_loss`.
 -/
 
 set_option autoImplicit false
@@ -543,5 +541,251 @@ theorem straightChain_mem_segment (a b : E) {k i : ℕ} (hi : i ≤ k) (hk : 0 <
   rw [div_le_one hk']; exact_mod_cast hi
 
 end StraightChain
+
+section FrameChain
+
+/-! ### Chains around a cubic frame (link 4 geometry)
+
+The frame `frameSet r m = {r ≤ ‖x‖_∞ ≤ m}` in `ℝ³`. Every point of it is joined to the front
+point `(m, 0, 0)` by four straight segments inside the frame (`frame_path`), so the three-ball
+chain carries smallness from a ball at `(m, 0, 0)` to every ball centred in the frame
+(`frame_chain`), with `4 N` steps when `4 m ≤ N ρ`. -/
+
+open Laplacian in
+/-- One straight segment of a chain inside a set `F` on which `w` has local smooth harmonic
+representatives. -/
+theorem segment_chain {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {w : E → ℝ} {F : Set E}
+    {ρ M δ : ℝ} {N : ℕ} (hN : 0 < N)
+    (hρ : 0 < ρ) (hM : 0 ≤ M) (hδ : 0 ≤ δ)
+    (hrep : ∀ x ∈ F, ∃ U : E → ℝ, ContDiff ℝ ∞ U ∧ (∀ y ∈ ball x (4 * ρ), Δ U y = 0) ∧
+      ∀ᵐ y ∂(volume.restrict (ball x (4 * ρ))), w y = U y)
+    (hbig : ∀ x ∈ F, ∫ y in closedBall x (3 * ρ), w y ^ 2 ≤ M)
+    {a b : E} (hseg : segment ℝ a b ⊆ F) (hab : ‖b - a‖ ≤ N * ρ)
+    (h0 : ∫ y in closedBall a ρ, w y ^ 2 ≤ δ) :
+    ∫ y in closedBall b ρ, w y ^ 2 ≤ δ ^ (chainExponent ^ N) * M ^ (1 - chainExponent ^ N) := by
+  classical
+  set x : ℕ → E := fun i => a + ((i : ℝ) / N) • (b - a) with hx
+  have hxF : ∀ i ≤ N, x i ∈ F := fun i hi ↦ hseg (straightChain_mem_segment a b hi hN)
+  set U : ℕ → E → ℝ := fun i => if h : x i ∈ F then (hrep _ h).choose else 0
+  have hU : ∀ i, ContDiff ℝ ∞ (U i) := by
+    intro i
+    by_cases h : x i ∈ F
+    · simp only [U, h, dite_true]; exact (hrep _ h).choose_spec.1
+    · simp only [U, h, dite_false]; exact contDiff_const
+  have hspec : ∀ i ≤ N, (∀ y ∈ ball (x i) (4 * ρ), Δ (U i) y = 0) ∧
+      ∀ᵐ y ∂(volume.restrict (ball (x i) (4 * ρ))), w y = U i y := by
+    intro i hi
+    have h := hxF i hi
+    simp only [U, h, dite_true]
+    exact (hrep _ h).choose_spec.2
+  have hx0 : x 0 = a := straightChain_zero a b N
+  have hxN : x N = b := straightChain_last a b hN
+  have := harmonic_chain_ae U hU hρ hM hδ x N (fun i hi ↦ (hspec i hi.le).1)
+    (fun i hi ↦ (hspec i hi.le).2) (fun i _ ↦ dist_straightChain_le hN hab i)
+    (fun i hi ↦ hbig _ (hxF i hi.le)) (by rw [hx0]; exact h0)
+  rwa [hxN] at this
+
+/-- The max-norm on `ℝ³`. -/
+def supNorm3 (x : EuclideanSpace ℝ (Fin 3)) : ℝ := max |x 0| (max |x 1| |x 2|)
+
+/-- The closed cubic frame `{r ≤ ‖x‖_∞ ≤ m}`. -/
+def frameSet (r m : ℝ) : Set (EuclideanSpace ℝ (Fin 3)) :=
+  {x | r ≤ supNorm3 x ∧ supNorm3 x ≤ m}
+
+/-- The front point `(m, 0, 0)`. -/
+def frontPoint (m : ℝ) : EuclideanSpace ℝ (Fin 3) := !₂[m, 0, 0]
+
+theorem abs_le_supNorm3 (x : EuclideanSpace ℝ (Fin 3)) (i : Fin 3) : |x i| ≤ supNorm3 x := by
+  unfold supNorm3
+  fin_cases i
+  · exact le_max_left _ _
+  · exact (le_max_left _ _).trans (le_max_right _ _)
+  · exact (le_max_right _ _).trans (le_max_right _ _)
+
+theorem abs_apply_le_norm3 (x : EuclideanSpace ℝ (Fin 3)) (i : Fin 3) : |x i| ≤ ‖x‖ := by
+  simpa [Real.norm_eq_abs] using PiLp.norm_apply_le x i
+
+theorem supNorm3_le_norm (x : EuclideanSpace ℝ (Fin 3)) : supNorm3 x ≤ ‖x‖ :=
+  max_le (abs_apply_le_norm3 x 0) (max_le (abs_apply_le_norm3 x 1) (abs_apply_le_norm3 x 2))
+
+theorem norm_le_two_supNorm3 (x : EuclideanSpace ℝ (Fin 3)) : ‖x‖ ≤ 2 * supNorm3 x := by
+  have hs : 0 ≤ supNorm3 x := (abs_nonneg _).trans (abs_le_supNorm3 x 0)
+  have hi : ∀ i, x i ^ 2 ≤ supNorm3 x ^ 2 := fun i ↦ by
+    rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) (abs_le_supNorm3 x i) 2
+  have hsq := EuclideanSpace.norm_sq_eq x
+  simp only [Fin.sum_univ_three, Real.norm_eq_abs, sq_abs] at hsq
+  have h2 : ‖x‖ ^ 2 ≤ (2 * supNorm3 x) ^ 2 := by
+    rw [hsq]; nlinarith [hi 0, hi 1, hi 2]
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 h2
+
+theorem supNorm3_le_add (x y : EuclideanSpace ℝ (Fin 3)) :
+    supNorm3 x ≤ supNorm3 y + ‖x - y‖ := by
+  have h : ∀ i, |x i| ≤ supNorm3 y + ‖x - y‖ := fun i ↦ by
+    have h1 := abs_apply_le_norm3 (x - y) i
+    have h2 := abs_le_supNorm3 y i
+    simp only [PiLp.sub_apply] at h1
+    have := abs_sub_abs_le_abs_sub (x i) (y i)
+    linarith
+  exact max_le (h 0) (max_le (h 1) (h 2))
+
+/-- Balls of radius `t` around frame points stay in the slightly larger frame. -/
+theorem supNorm3_mem_ball {x y : EuclideanSpace ℝ (Fin 3)} {t : ℝ} (hy : y ∈ ball x t) :
+    supNorm3 x - t < supNorm3 y ∧ supNorm3 y < supNorm3 x + t := by
+  rw [mem_ball, dist_eq_norm] at hy
+  have h1 := supNorm3_le_add x y
+  have h2 := supNorm3_le_add y x
+  rw [norm_sub_rev] at h1
+  constructor <;> linarith
+
+theorem supNorm3_smul (c : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
+    supNorm3 (c • x) = |c| * supNorm3 x := by
+  simp only [supNorm3, PiLp.smul_apply, smul_eq_mul, abs_mul]
+  rw [mul_max_of_nonneg _ _ (abs_nonneg c), mul_max_of_nonneg _ _ (abs_nonneg c)]
+
+theorem norm_sub_le_of_supNorm3 {a b : EuclideanSpace ℝ (Fin 3)} {m : ℝ}
+    (ha : supNorm3 a ≤ m) (hb : supNorm3 b ≤ m) : ‖b - a‖ ≤ 4 * m := by
+  have := norm_sub_le b a
+  have := norm_le_two_supNorm3 a
+  have := norm_le_two_supNorm3 b
+  linarith
+
+/-- A segment between points of the cube `‖·‖_∞ ≤ m` along which one coordinate stays at a value
+of size `≥ r` lies in the frame. -/
+theorem segment_subset_frameSet_of_const {r m : ℝ} {a b : EuclideanSpace ℝ (Fin 3)}
+    (ha : supNorm3 a ≤ m) (hb : supNorm3 b ≤ m) (j : Fin 3) (hj : a j = b j) (hr : r ≤ |a j|) :
+    segment ℝ a b ⊆ frameSet r m := by
+  rintro y ⟨s, t, hs, ht, hst, rfl⟩
+  have hc : ∀ i, |(s • a + t • b) i| ≤ m := fun i ↦ by
+    simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+    calc |s * a i + t * b i| ≤ s * |a i| + t * |b i| := by
+          refine (abs_add_le _ _).trans ?_
+          rw [abs_mul, abs_mul, abs_of_nonneg hs, abs_of_nonneg ht]
+      _ ≤ s * m + t * m := by
+          gcongr
+          · exact (abs_le_supNorm3 a i).trans ha
+          · exact (abs_le_supNorm3 b i).trans hb
+      _ = m := by rw [← add_mul, hst, one_mul]
+  refine ⟨?_, max_le (hc 0) (max_le (hc 1) (hc 2))⟩
+  have hyj : (s • a + t • b) j = a j := by
+    simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, ← hj]
+    rw [← add_mul, hst, one_mul]
+  exact hr.trans (hyj ▸ abs_le_supNorm3 _ j)
+
+/-- The radial segment from a frame point out to the outer cube `‖·‖_∞ = m`. -/
+theorem segment_radial_subset_frameSet {r m : ℝ} (hr : 0 < r) {z : EuclideanSpace ℝ (Fin 3)}
+    (hz : z ∈ frameSet r m) : segment ℝ z ((m / supNorm3 z) • z) ⊆ frameSet r m := by
+  rintro y ⟨s, t, hs, ht, hst, rfl⟩
+  have hS : 0 < supNorm3 z := hr.trans_le hz.1
+  have hm : 0 ≤ m := hS.le.trans hz.2
+  have e1 : s • z + t • ((m / supNorm3 z) • z) = (s + t * (m / supNorm3 z)) • z := by
+    rw [smul_smul, add_smul]
+  have e2 : (s + t * (m / supNorm3 z)) * supNorm3 z = s * supNorm3 z + t * m := by
+    field_simp
+  have hc : 0 ≤ s + t * (m / supNorm3 z) := by positivity
+  rw [e1]
+  change r ≤ supNorm3 _ ∧ supNorm3 _ ≤ m
+  rw [supNorm3_smul, abs_of_nonneg hc, e2]
+  constructor
+  · nlinarith [hz.1, hz.2]
+  · nlinarith [hz.1, hz.2]
+
+/-- **Four-segment paths in the frame.** Every frame point is joined to `(m, 0, 0)` by four
+segments inside the frame, through points of the cube `‖·‖_∞ ≤ m`. -/
+theorem frame_path {r m : ℝ} (hr : 0 < r) {z : EuclideanSpace ℝ (Fin 3)} (hz : z ∈ frameSet r m) :
+    ∃ p₁ p₂ p₃ : EuclideanSpace ℝ (Fin 3),
+      supNorm3 p₁ ≤ m ∧ supNorm3 p₂ ≤ m ∧ supNorm3 p₃ ≤ m ∧
+      segment ℝ (frontPoint m) p₃ ⊆ frameSet r m ∧ segment ℝ p₃ p₂ ⊆ frameSet r m ∧
+      segment ℝ p₂ p₁ ⊆ frameSet r m ∧ segment ℝ p₁ z ⊆ frameSet r m := by
+  have hS : 0 < supNorm3 z := hr.trans_le hz.1
+  have hm : 0 ≤ m := hS.le.trans hz.2
+  have hrm : r ≤ m := hz.1.trans hz.2
+  set p₁ := (m / supNorm3 z) • z with hp₁
+  have hp₁m : supNorm3 p₁ = m := by
+    rw [supNorm3_smul, abs_of_nonneg (by positivity)]; field_simp
+  have hseg₁ : segment ℝ p₁ z ⊆ frameSet r m := by
+    rw [segment_symm]; exact segment_radial_subset_frameSet hr hz
+  have hc : ∀ i, |p₁ i| ≤ m := fun i ↦ hp₁m ▸ abs_le_supNorm3 p₁ i
+  have hfront : supNorm3 (frontPoint m) ≤ m := by
+    simp [supNorm3, frontPoint, abs_of_nonneg hm, hm]
+  have hmax : |p₁ 0| = m ∨ |p₁ 1| = m ∨ |p₁ 2| = m := by
+    have h := hp₁m
+    unfold supNorm3 at h
+    rcases le_total |p₁ 0| (max |p₁ 1| |p₁ 2|) with h0 | h0
+    · rw [max_eq_right h0] at h
+      rcases le_total |p₁ 1| |p₁ 2| with h1 | h1
+      · rw [max_eq_right h1] at h; exact Or.inr (Or.inr h)
+      · rw [max_eq_left h1] at h; exact Or.inr (Or.inl h)
+    · rw [max_eq_left h0] at h; exact Or.inl h
+  by_cases hB : p₁ 0 = -m
+  · -- back face: go up to the edge `x 1 = m`, across, then down the front face
+    refine ⟨p₁, !₂[-m, m, p₁ 2], !₂[m, m, p₁ 2], hp₁m.le, ?_, ?_, ?_, ?_, ?_, hseg₁⟩
+    · simp [supNorm3, abs_of_nonneg hm, hc 2]
+    · simp [supNorm3, abs_of_nonneg hm, hc 2]
+    · exact segment_subset_frameSet_of_const hfront
+        (by simp [supNorm3, abs_of_nonneg hm, hc 2]) 0 (by simp [frontPoint])
+        (by simp [frontPoint, abs_of_nonneg hm, hrm])
+    · exact segment_subset_frameSet_of_const (by simp [supNorm3, abs_of_nonneg hm, hc 2])
+        (by simp [supNorm3, abs_of_nonneg hm, hc 2]) 1 (by simp) (by simp [abs_of_nonneg hm, hrm])
+    · exact segment_subset_frameSet_of_const (by simp [supNorm3, abs_of_nonneg hm, hc 2])
+        hp₁m.le 0 (by simp [hB]) (by simp [abs_of_nonneg hm, hrm])
+  · -- otherwise move the first coordinate to `m`, then slide on the front face
+    refine ⟨p₁, p₁, !₂[m, p₁ 1, p₁ 2], hp₁m.le, hp₁m.le, ?_, ?_, ?_, ?_, hseg₁⟩
+    · simp [supNorm3, abs_of_nonneg hm, hc 1, hc 2]
+    · exact segment_subset_frameSet_of_const hfront
+        (by simp [supNorm3, abs_of_nonneg hm, hc 1, hc 2]) 0 (by simp [frontPoint])
+        (by simp [frontPoint, abs_of_nonneg hm, hrm])
+    · have hq : supNorm3 (!₂[m, p₁ 1, p₁ 2] : EuclideanSpace ℝ (Fin 3)) ≤ m := by
+        simp [supNorm3, abs_of_nonneg hm, hc 1, hc 2]
+      rcases hmax with h0 | h1 | h2
+      · have hp0 : p₁ 0 = m := by
+          rcases abs_eq hm |>.1 h0 with h | h
+          · exact h
+          · exact absurd h hB
+        exact segment_subset_frameSet_of_const hq hp₁m.le 0 (by simp [hp0])
+          (by simp [abs_of_nonneg hm, hrm])
+      · exact segment_subset_frameSet_of_const hq hp₁m.le 1 (by simp) (by simp [h1, hrm])
+      · exact segment_subset_frameSet_of_const hq hp₁m.le 2 (by simp) (by simp [h2, hrm])
+    · rw [segment_same]
+      exact Set.singleton_subset_iff.2 ⟨show r ≤ supNorm3 p₁ by rw [hp₁m]; exact hrm, hp₁m.le⟩
+
+open Laplacian in
+/-- **Chain around the frame.** If `w` has local smooth harmonic representatives on the
+`4ρ`-balls centred in the frame, is `L²`-bounded by `M` on the `3ρ`-balls, and is `δ₀`-small on
+the `ρ`-ball at `(m, 0, 0)`, then it is `δ₀^{θ^{4N}} M^{1 - θ^{4N}}`-small on every `ρ`-ball
+centred in the frame, provided `4 m ≤ N ρ`. -/
+theorem frame_chain {w : EuclideanSpace ℝ (Fin 3) → ℝ} {r m ρ M δ₀ : ℝ} {N : ℕ} (hN : 0 < N)
+    (hρ : 0 < ρ) (hM : 0 ≤ M) (hδ₀ : 0 ≤ δ₀) (hr : 0 < r) (hlen : 4 * m ≤ N * ρ)
+    (hrep : ∀ x ∈ frameSet r m, ∃ U : EuclideanSpace ℝ (Fin 3) → ℝ, ContDiff ℝ ∞ U ∧
+      (∀ y ∈ ball x (4 * ρ), Δ U y = 0) ∧ ∀ᵐ y ∂(volume.restrict (ball x (4 * ρ))), w y = U y)
+    (hbig : ∀ x ∈ frameSet r m, ∫ y in closedBall x (3 * ρ), w y ^ 2 ≤ M)
+    (h0 : ∫ y in closedBall (frontPoint m) ρ, w y ^ 2 ≤ δ₀) {z : EuclideanSpace ℝ (Fin 3)}
+    (hz : z ∈ frameSet r m) :
+    ∫ y in closedBall z ρ, w y ^ 2 ≤
+      δ₀ ^ (chainExponent ^ (4 * N)) * M ^ (1 - chainExponent ^ (4 * N)) := by
+  obtain ⟨hθ0, hθ1⟩ := chainExponent_mem
+  set t := chainExponent ^ N with ht
+  have ht0 : 0 ≤ t := by positivity
+  have ht1 : t < 1 := pow_lt_one₀ hθ0.le hθ1 hN.ne'
+  have hm : 0 ≤ m := (hr.trans_le hz.1).le.trans hz.2
+  have hfront : supNorm3 (frontPoint m) ≤ m := by
+    simp [supNorm3, frontPoint, abs_of_nonneg hm, hm]
+  obtain ⟨p₁, p₂, p₃, h₁, h₂, h₃, s₄, s₃, s₂, s₁⟩ := frame_path hr hz
+  have hzm : supNorm3 z ≤ m := hz.2
+  have len : ∀ {a b : EuclideanSpace ℝ (Fin 3)}, supNorm3 a ≤ m → supNorm3 b ≤ m →
+      ‖b - a‖ ≤ N * ρ := fun ha hb ↦ (norm_sub_le_of_supNorm3 ha hb).trans hlen
+  have e₁ := segment_chain hN hρ hM hδ₀ hrep hbig s₄ (len hfront h₃) h0
+  have e₂ := segment_chain hN hρ hM (by positivity) hrep hbig s₃ (len h₃ h₂) e₁
+  rw [rpow_chain_compose hδ₀ hM ht1.le ht0 ht1] at e₂
+  have htt : t * t ≤ 1 := by nlinarith
+  have e₃ := segment_chain hN hρ hM (by positivity) hrep hbig s₂ (len h₂ h₁) e₂
+  rw [rpow_chain_compose hδ₀ hM htt ht0 ht1] at e₃
+  have httt : t * t * t ≤ 1 := by nlinarith [mul_nonneg ht0 ht0]
+  have e₄ := segment_chain hN hρ hM (by positivity) hrep hbig s₁ (len h₁ hzm) e₃
+  rw [rpow_chain_compose hδ₀ hM httt ht0 ht1] at e₄
+  have hp : chainExponent ^ (4 * N) = t * t * t * t := by rw [ht, mul_comm, pow_mul]; ring
+  rwa [hp]
+
+end FrameChain
 
 end MathlibExt.Analysis.Scattering.PartialDataSingleFaceToInterior3D
