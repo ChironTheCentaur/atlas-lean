@@ -1,0 +1,5 @@
+F27_24B_3 002 hhh_jn
+F27_24B_4 002 hhh_jn,hhm_j1,hhm_j2,hmh_j1,hmh_j2,mhh_j1,mhh_j2
+F27_24C 000 0hh_jn,0hm_j0,0hm_j1,0hm_j2,0mh_j0,0mh_j1,0mh_j2,0mm_j02,0mm_j12,h0h_jn,h0m_j0,h0m_j1,h0m_j2,hh0_jn,hhh_jn,hhm_j0,hhm_j1,hhm_j2,hm0_j0,hm0_j1,hm0_j2,hmh_j0,hmh_j1,hmh_j2,hmm_j01,hmm_j02,hmm_j12,m0h_j0,m0h_j1,m0h_j2,m0m_j01,m0m_j12,mh0_j0,mh0_j1,mh0_j2,mhh_j0,mhh_j1,mhh_j2,mhm_j01,mhm_j02,mhm_j12,mm0_j01,mm0_j02,mmh_j01,mmh_j02,mmh_j12
+F27_24C 001 hh0_jn,hhh_jn,hhm_j0,hhm_j1,hhm_j2,hm0_j0,hm0_j1,hm0_j2,hmh_j0,hmh_j1,hmh_j2,hmm_j01,hmm_j02,hmm_j12,mh0_j0,mh0_j1,mh0_j2,mhh_j0,mhh_j1,mhh_j2,mhm_j01,mhm_j02,mhm_j12,mm0_j01,mm0_j02,mmh_j01,mmh_j02,mmh_j12,mmm_j012
+F27_24C 011 hhh_jn,hhm_j0,hhm_j1,hhm_j2,hmh_j0,hmh_j1,hmh_j2,hmm_j01,mhh_j0,mhh_j1,mhh_j2,mhm_j01,mmh_j01

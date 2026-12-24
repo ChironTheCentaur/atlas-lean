@@ -53,3 +53,10 @@ whose box row fails somewhere (find where with `scan.py DEPOSIT REL SEED TYPE`, 
 4. If `mmm_j012` is a cut chart (F27_24C type 001), pass `--side` to all three and write `SideTab.lean`, `Side.lean` as in
    `Cut/F27_24C`: in `u0 + u1`, `u0 + k u2`, `u1 + k u2` (`k = w10 / w01`) every cosine depends on one variable. Then
    `cell_driver.py FILE TYPE --side`.
+
+### F27_24C, types 000, 001, 011 (2h > 1)
+
+`cutbox.txt` holds the `--cutbox` list of each file and type (from the scan). Search of all 63 cells closes; the four `side` cells
+of type 001 are proved and committed. Left, per type T: `cell_driver.py F27_24C T --big skip`; the box charts that `plan` prints
+(`gen_box.sh F27_24C T c00 ..`, then build each, parts `_p*`, `_q*` first); `emit` (001 with `--side`); build
+`Cut.F27_24C.Side` (001) and `Triples.F27_24C.TT`; `#print axioms`; the two plants. `T000_0hm_j3_c0` needs the second rung (111,125 boxes).
