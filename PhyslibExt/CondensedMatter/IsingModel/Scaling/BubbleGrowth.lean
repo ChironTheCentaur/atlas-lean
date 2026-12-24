@@ -26,6 +26,9 @@ The growth of `χ` is a **hypothesis**. It is not proved in this library.
 If the bubble bound fails with every constant at all large scales, then
 `B_{2n} - B_n ≤ K χ_n² / n³` is a small fraction of `B_n`, so `B_n ≤ D n^ε`. By Cauchy–Schwarz
 `χ_n² ≤ (2n+1)³ B_n ≤ 27 D n^{3+ε}`, against the growth `χ_n² ≥ n^{3+2ε}`.
+
+Compare the choice of scales with exponent `13/8 > 3/2` in Section 5 of T. C. Huang (Hexagon
+preprint 2612.01421v1, not refereed), where the remaining scales need a different argument.
 -/
 
 @[expose] public section

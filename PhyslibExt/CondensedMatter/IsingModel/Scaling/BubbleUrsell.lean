@@ -28,6 +28,10 @@ For distinct sites use the one-bubble inequality `critical_one_bubble` with a cu
 distance `n` from the box. On the cube all the factors `G(x_i - z)` are comparable to `χ_n / n³`, by
 monotonicity of `G` and `critical_cube_mul_axis_ge`. When two sites agree the defect is twice a
 product of two values of `G`.
+
+The argument is the one of T. C. Huang, *A one-bubble inequality and non-Gaussian limits of the
+critical three-dimensional Ising model* (Hexagon preprint 2612.01421v1, not refereed), Section 5,
+for the scales at which a geometric sum bounds the bubble.
 -/
 
 @[expose] public section

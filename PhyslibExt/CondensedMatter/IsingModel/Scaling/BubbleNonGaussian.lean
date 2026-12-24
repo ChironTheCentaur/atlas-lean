@@ -26,6 +26,10 @@ on `C` (`exists_fourth_cumulant_le`). Hence `X(f)` is not Gaussian for any nonze
 
 The bubble bound is a **hypothesis** here. It is not proved in this library, at any sequence of
 scales, and nothing is claimed about scales where it fails.
+
+T. C. Huang (Hexagon preprint 2612.01421v1, not refereed) states a theorem of this kind with no
+hypothesis, along a sequence of scales. The part of that argument for the scales where the bubble
+bound may fail is not formalized here.
 -/
 
 @[expose] public section
