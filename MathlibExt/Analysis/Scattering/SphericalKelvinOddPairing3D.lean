@@ -10,7 +10,7 @@ public import MathlibExt.Analysis.Scattering.SphericalKelvinOddTest3D
 /-!
 # AH80 rung 7c, part R3: the pairing on the reflected domain (ℝ³)
 
-STATUS: PARTIAL (being written). Plan: `/mnt/project-files/board-1215-sidework/AH80-spherical-kelvin/r7c/PLAN.md`.
+Plan of the whole rung: `/mnt/project-files/board-1215-sidework/AH80-spherical-kelvin/r7c/PLAN.md`.
 
 `K = kelvin c ρ`, `Ω ⊆ ball c ρ`, `c ∉ Ω`, `‖x - c‖ ≥ d > 0` on `Ω`, `K⁻¹Ω = kelvin c ρ ⁻¹' Ω`.
 
@@ -24,9 +24,18 @@ STATUS: PARTIAL (being written). Plan: `/mnt/project-files/board-1215-sidework/A
   with source `f` (as in R2) and `u` is an annulus weak solution for the **glued** potential
   `q̃ = 1_Ω q + 1_{K⁻¹Ω} q^K`, with `Ω ∪ K⁻¹Ω` well inside the annulus, then
   `∫_Ω (u + K♯u) f = 0`.
+* **`memLp_kOddC`**: `K♯ : L²(K⁻¹Ω) → L²(Ω)` for complex functions.
+* **`integral_odd_weakSol_mul_sub_mul_solution_eq_zero`** (Step A) and
+  **`integral_odd_weakSol_mul_eq_zero_of_orth`** (Step B) with partial data on
+  `V = H10DomOff hb (sphere c ρ)`; Step B splits a test `g ∈ V` as `(g - lift g) + lift g`.
+* **`integral_sub_mul_odd_mul_odd_eq_zero`** (the result of R3): equal partial data give
+  `∫_Ω (q₁ - q₂)(u₁ + K♯u₁)(u₂ + K♯u₂) = 0` for all annulus weak solutions `u_k` of the glued
+  potentials `q̃_k`.
 
-Not yet done: Step A / Step B with partial data and the final orthogonality
-`∫_Ω (q₁ - q₂)(u₁ + K♯u₁)(u₂ + K♯u₂) = 0` (NOT ATTACKED).
+The annulus condition `cthickening δ (Ω ∪ K⁻¹Ω) ⊆ sphAnnulusOpen p r₁ r₂` is a hypothesis here;
+choosing the pole `p` on the sphere and checking it is R4's job, as is the CGO limit (the
+product `(u₁ + K♯u₁)(u₂ + K♯u₂)` expands into the glued main term on `Ω ∪ K⁻¹Ω` plus two cross
+terms).
 -/
 
 set_option autoImplicit false
@@ -44,7 +53,9 @@ open MathlibExt.Analysis.Scattering.SphericalKelvinReflectionKSU3D
   (kelvin kelvin_kelvin norm_kelvin_sub)
 open MathlibExt.Analysis.Scattering.SphericalKelvinAlessandrini3D
   (lapR integral_weakSol_mul_source_eq_zero memLp_mul_of_bound memLp_h1ValDom continuous_lapR
-    hasCompactSupport_lapR memLp_ofReal)
+    hasCompactSupport_lapR memLp_ofReal schrodFormDom_sub inner_toLp_h1ValLpDom)
+open MathlibExt.Analysis.Scattering.SphericalIsakovPartialData3D
+  (HasEqualWeakH1DtNDomOn form_lift_sub_of_hasEqualWeakH1DtNDomOn weakDirichletLiftDom_mem)
 open MathlibExt.Analysis.Scattering.SphericalKelvinCGOUniqueness3D (IsSphWeakSol)
 open MathlibExt.Analysis.Scattering.SphericalKelvinCGO3D (sphAnnulus sphAnnulusOpen)
 open MathlibExt.Analysis.Scattering.SphericalKelvinOddTest3D
@@ -224,7 +235,8 @@ theorem integral_odd_weakSol_mul_source_eq_zero {Ω : Set E3} (hΩ : MeasurableS
     {f : E3 → ℝ} (hfm : Measurable f) (hf : MemLp f 2 (μDom Ω))
     (hwf : ∀ g ∈ H10DomOff hb (Metric.sphere c ρ),
       schrodFormDom Ω qL w g = ∫ x in Ω, f x * (g.1 x : EuclideanSpace ℝ (Fin 4)) 0)
-    {u : E3 → ℂ} (hu : IsSphWeakSol p r₁ r₂ (fun x => ((oddGlue Ω c ρ q (qKel c ρ q) x : ℝ) : ℂ)) u) :
+    {u : E3 → ℂ}
+    (hu : IsSphWeakSol p r₁ r₂ (fun x => ((oddGlue Ω c ρ q (qKel c ρ q) x : ℝ) : ℂ)) u) :
     ∫ x in Ω, (u x + kOddC c ρ u x) * (f x : ℂ) = 0 := by
   set K' := kelvin c ρ ⁻¹' Ω with hK'_def
   have hK' : MeasurableSet K' := measurableSet_kelvin_preimage hΩ c ρ
@@ -323,8 +335,254 @@ theorem integral_odd_weakSol_mul_source_eq_zero {Ω : Set E3} (hΩ : MeasurableS
     rw [integrableOn_kelvin_preimage_iff hΩ hcΩ hρ.ne'] at h
     exact h.congr_fun hpt hΩ
   have I4 : Integrable (fun x => u x * (f x : ℂ)) (μDom Ω) :=
-    IntegrableOn.congr_fun (s := Ω) I1 (fun x hx => by simp only [hFG_def, oddGlue_of_mem hdisj _ _ hx]) hΩ
+    IntegrableOn.congr_fun (s := Ω) I1
+      (fun x hx => by simp only [hFG_def, oddGlue_of_mem hdisj _ _ hx]) hΩ
   simp_rw [add_mul]
   rw [integral_add I4 I3, ← e5, ← e6, hP]
+
+/-! ## Section 4 — Steps A and B with partial data -/
+
+lemma memLp_of_isSphWeakSol {p : E3} {r₁ r₂ δ : ℝ} {G : Set E3}
+    (hGA : Metric.cthickening δ G ⊆ sphAnnulusOpen p r₁ r₂) {qc u : E3 → ℂ}
+    (hu : IsSphWeakSol p r₁ r₂ qc u) {S : Set E3} (hS : S ⊆ G) : MemLp u 2 (μDom S) := by
+  have hsub : sphAnnulusOpen p r₁ r₂ ⊆ sphAnnulus p r₁ r₂ := fun x hx => ⟨hx.1.le, hx.2.le⟩
+  exact hu.1.mono_measure (Measure.restrict_mono
+    (hS.trans ((Metric.self_subset_cthickening G).trans (hGA.trans hsub))) le_rfl)
+
+lemma disjoint_sphere_of_subset_ball {Ω : Set E3} {c : E3} {ρ : ℝ}
+    (hΩc : Ω ⊆ Metric.ball c ρ) : Disjoint Ω (Metric.sphere c ρ) :=
+  Set.disjoint_left.2 fun x hx hxs => by
+    have h1 := hΩc hx
+    rw [Metric.mem_ball] at h1
+    rw [Metric.mem_sphere] at hxs
+    linarith
+
+/-- `K♯ : L²(K⁻¹Ω) → L²(Ω)` (complex), when `Ω` stays at distance `d > 0` from the centre. -/
+theorem memLp_kOddC {Ω : Set E3} (hΩ : MeasurableSet Ω) {c : E3} (hcΩ : c ∉ Ω) {ρ : ℝ}
+    (hρ : 0 < ρ) (hΩc : Ω ⊆ Metric.ball c ρ) {d : ℝ} (hd : 0 < d)
+    (hdΩ : ∀ x ∈ Ω, d ≤ ‖x - c‖) {u : E3 → ℂ} (hu : MemLp u 2 (μDom (kelvin c ρ ⁻¹' Ω))) :
+    MemLp (kOddC c ρ u) 2 (μDom Ω) := by
+  set K' := kelvin c ρ ⁻¹' Ω
+  have hK' : MeasurableSet K' := measurableSet_kelvin_preimage hΩ c ρ
+  have hwm : Measurable fun y : E3 => ρ / ‖y - c‖ :=
+    measurable_const.div ((measurable_id.sub_const c).norm)
+  have hwle : ∀ y ∈ K', ‖(ρ / ‖y - c‖)‖ ≤ 1 := fun y hy => by
+    have hlt := lt_norm_of_mem_preimage hρ hΩc hcΩ hy
+    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    exact (div_le_one (hρ.trans hlt)).2 hlt.le
+  -- `K'` has finite measure
+  have hK'sub : K' ⊆ Metric.closedBall c (ρ ^ 2 / d) := fun y hy => by
+    have hyc := ne_center_of_mem_preimage hcΩ hy
+    have hpos : 0 < ‖y - c‖ := norm_pos_iff.2 (sub_ne_zero.2 hyc)
+    have h1 := hdΩ _ hy
+    rw [norm_kelvin_sub hyc, le_div_iff₀ hpos] at h1
+    rw [Metric.mem_closedBall, dist_eq_norm, le_div_iff₀ hd]
+    linarith
+  have : IsFiniteMeasure (μDom K') :=
+    ⟨by rw [Measure.restrict_apply_univ]
+        exact (measure_mono hK'sub).trans_lt measure_closedBall_lt_top⟩
+  -- measurability of `u ∘ K` on `Ω`
+  have hint : IntegrableOn (fun y => (ρ / ‖y - c‖) ^ 6 • u y) K' := by
+    refine (hu.integrable one_le_two).bdd_smul 1 (hwm.pow_const 6).aestronglyMeasurable ?_
+    filter_upwards [ae_restrict_mem hK'] with y hy
+    rw [norm_pow]
+    exact pow_le_one₀ (norm_nonneg _) (hwle y hy)
+  rw [integrableOn_kelvin_preimage_iff hΩ hcΩ hρ.ne'] at hint
+  have hpt : ∀ x ∈ Ω, (ρ / ‖x - c‖) ^ 6 • ((ρ / ‖kelvin c ρ x - c‖) ^ 6 • u (kelvin c ρ x))
+      = u (kelvin c ρ x) := fun x hx => by
+    have hxc := ne_center_of_mem hcΩ hx
+    have hr : 0 < ‖x - c‖ := norm_pos_iff.2 (sub_ne_zero.2 hxc)
+    rw [smul_smul, norm_kelvin_sub hxc]
+    convert one_smul ℝ (u (kelvin c ρ x)) using 2
+    field_simp
+  have huK : AEStronglyMeasurable (fun x => u (kelvin c ρ x)) (μDom Ω) :=
+    (hint.congr_fun hpt hΩ).aestronglyMeasurable
+  have hm : AEStronglyMeasurable (kOddC c ρ u) (μDom Ω) := by
+    have h1 : AEStronglyMeasurable (fun y : E3 => ((-(ρ / ‖y - c‖) : ℝ) : ℂ)) (μDom Ω) :=
+      (Complex.measurable_ofReal.comp hwm.neg).aestronglyMeasurable
+    exact h1.mul huK
+  refine (memLp_two_iff_integrable_sq_norm hm).2 ?_
+  have hu2 := (memLp_two_iff_integrable_sq_norm hu.aestronglyMeasurable).1 hu
+  have hint2 : IntegrableOn (fun y => (ρ / ‖y - c‖) ^ 4 * ‖u y‖ ^ 2) K' := by
+    refine hu2.bdd_mul (c := 1) (hwm.pow_const 4).aestronglyMeasurable ?_
+    filter_upwards [ae_restrict_mem hK'] with y hy
+    rw [norm_pow]
+    exact pow_le_one₀ (norm_nonneg _) (hwle y hy)
+  rw [integrableOn_kelvin_preimage_iff hΩ hcΩ hρ.ne'] at hint2
+  refine IntegrableOn.congr_fun (s := Ω) hint2 (fun x hx => ?_) hΩ
+  have hxc := ne_center_of_mem hcΩ hx
+  have hr : 0 < ‖x - c‖ := norm_pos_iff.2 (sub_ne_zero.2 hxc)
+  simp only [kOddC, norm_mul, Complex.norm_real, Real.norm_eq_abs, smul_eq_mul,
+    norm_kelvin_sub hxc, abs_neg, abs_of_nonneg (by positivity : 0 ≤ ρ / ‖x - c‖)]
+  field_simp
+
+/-- **Step A with partial data.** Equal partial data on `V = H10DomOff hb (sphere c ρ)`: for every
+annulus weak solution `u₁` of the glued `q̃₁` and every `H¹(Ω)` solution `v ∈ V` of `q₂`,
+`∫_Ω (u₁ + K♯u₁)(q₂ - q₁) v = 0`. -/
+theorem integral_odd_weakSol_mul_sub_mul_solution_eq_zero {Ω : Set E3} {hΩ : MeasurableSet Ω}
+    (hb : Bornology.IsBounded Ω) {c : E3} {ρ : ℝ} (hρ : 0 < ρ) (hΩc : Ω ⊆ Metric.ball c ρ)
+    (hcΩ : c ∉ Ω) {d : ℝ} (hd : 0 < d) (hdΩ : ∀ x ∈ Ω, d ≤ ‖x - c‖)
+    {p : E3} {r₁ r₂ δ : ℝ} (hδ : 0 < δ)
+    (hGA : Metric.cthickening δ (Ω ∪ kelvin c ρ ⁻¹' Ω) ⊆ sphAnnulusOpen p r₁ r₂)
+    {q₁ q₂ : E3 → ℝ} {M : ℝ} (hq₁m : Measurable q₁) (hq₂m : Measurable q₂)
+    (hq₁M : ∀ x ∈ Ω, |q₁ x| ≤ M) (hq₂M : ∀ x ∈ Ω, |q₂ x| ≤ M)
+    {q₁L q₂L : Lp ℝ ∞ (μDom Ω)} (hq₁L : q₁L =ᵐ[μDom Ω] q₁) (hq₂L : q₂L =ᵐ[μDom Ω] q₂)
+    {hB₁ : SchrodWellPosedDom hΩ q₁L} {hB₂ : SchrodWellPosedDom hΩ q₂L}
+    (hEq : HasEqualWeakH1DtNDomOn hB₁ hB₂ (H10DomOff hb (Metric.sphere c ρ)))
+    {v : H1Dom Ω} (hvV : v ∈ H10DomOff hb (Metric.sphere c ρ))
+    (hv : ∀ e ∈ H10Dom hΩ, schrodFormDom Ω q₂L v e = 0)
+    {u₁ : E3 → ℂ}
+    (hu₁ : IsSphWeakSol p r₁ r₂ (fun x => ((oddGlue Ω c ρ q₁ (qKel c ρ q₁) x : ℝ) : ℂ)) u₁) :
+    ∫ x in Ω, (u₁ x + kOddC c ρ u₁ x) *
+      (((q₂ x - q₁ x) * (v.1 x : EuclideanSpace ℝ (Fin 4)) 0 : ℝ) : ℂ) = 0 := by
+  have hdM : ∀ x ∈ Ω, |q₂ x - q₁ x| ≤ 2 * M := fun x hx =>
+    (abs_sub _ _).trans (by linarith [hq₁M x hx, hq₂M x hx])
+  refine integral_odd_weakSol_mul_source_eq_zero hΩ hb hρ hΩc hcΩ hd hdΩ hδ hGA hq₁m hq₁M hq₁L
+    (weakDirichletLiftDom_sub_mem hB₁ v) ((hq₂m.sub hq₁m).mul (measurable_h1Val v))
+    (memLp_mul_of_bound hΩ (hq₂m.sub hq₁m).aestronglyMeasurable hdM (memLp_h1ValDom Ω v))
+    (fun g hg => ?_) hu₁
+  rw [form_lift_sub_of_hasEqualWeakH1DtNDomOn hEq hvV hv hg,
+    schrodFormDom_sub hq₁L hq₂L hΩ hq₁m.aestronglyMeasurable hq₂m.aestronglyMeasurable hq₁M hq₂M]
+  rfl
+
+/-- **Step B with partial data.** If `f ∈ L²(Ω)` is orthogonal to every `H¹(Ω)` solution
+`v ∈ V` of `q₂`, then `∫_Ω (u₂ + K♯u₂) f = 0` for every annulus weak solution `u₂` of the
+glued `q̃₂`. -/
+theorem integral_odd_weakSol_mul_eq_zero_of_orth {Ω : Set E3} {hΩ : MeasurableSet Ω}
+    (hb : Bornology.IsBounded Ω) {c : E3} {ρ : ℝ} (hρ : 0 < ρ) (hΩc : Ω ⊆ Metric.ball c ρ)
+    (hcΩ : c ∉ Ω) {d : ℝ} (hd : 0 < d) (hdΩ : ∀ x ∈ Ω, d ≤ ‖x - c‖)
+    {p : E3} {r₁ r₂ δ : ℝ} (hδ : 0 < δ)
+    (hGA : Metric.cthickening δ (Ω ∪ kelvin c ρ ⁻¹' Ω) ⊆ sphAnnulusOpen p r₁ r₂)
+    {q₂ : E3 → ℝ} {M : ℝ} (hq₂m : Measurable q₂) (hq₂M : ∀ x ∈ Ω, |q₂ x| ≤ M)
+    {q₂L : Lp ℝ ∞ (μDom Ω)} (hq₂L : q₂L =ᵐ[μDom Ω] q₂) (hB₂ : SchrodWellPosedDom hΩ q₂L)
+    {f : E3 → ℝ} (hf : MemLp f 2 (μDom Ω))
+    (horth : ∀ v ∈ H10DomOff hb (Metric.sphere c ρ),
+      (∀ e ∈ H10Dom hΩ, schrodFormDom Ω q₂L v e = 0) →
+        ∫ x in Ω, f x * (v.1 x : EuclideanSpace ℝ (Fin 4)) 0 = 0)
+    {u₂ : E3 → ℂ}
+    (hu₂ : IsSphWeakSol p r₁ r₂ (fun x => ((oddGlue Ω c ρ q₂ (qKel c ρ q₂) x : ℝ) : ℂ)) u₂) :
+    ∫ x in Ω, (u₂ x + kOddC c ρ u₂ x) * (f x : ℂ) = 0 := by
+  -- a measurable representative
+  set f' := hf.aestronglyMeasurable.mk f with hf'_def
+  have hff' : f =ᵐ[μDom Ω] f' := hf.aestronglyMeasurable.ae_eq_mk
+  have hf'm : Measurable f' := hf.aestronglyMeasurable.stronglyMeasurable_mk.measurable
+  have hf' : MemLp f' 2 (μDom Ω) := hf.ae_eq hff'
+  have hV : H10Dom hΩ ≤ H10DomOff hb (Metric.sphere c ρ) :=
+    H10Dom_le_H10DomOff hΩ hb (disjoint_sphere_of_subset_ball hΩc)
+  set ℓ : StrongDual ℝ (H10Dom hΩ) :=
+    (innerSL ℝ (hf'.toLp f')).comp ((h1ValLpDom Ω).comp (H10Dom hΩ).subtypeL)
+  have hℓ : ∀ e : H10Dom hΩ, ℓ e = ⟪hf'.toLp f', h1ValLpDom Ω e.1⟫ := fun _ => rfl
+  obtain ⟨z, hz, -⟩ := hB₂.2 ℓ
+  have key := integral_odd_weakSol_mul_source_eq_zero hΩ hb hρ hΩc hcΩ hd hdΩ hδ hGA hq₂m hq₂M
+    hq₂L z.2 hf'm hf' (fun g hg => ?_) hu₂
+  · rw [← key]
+    refine integral_congr_ae ?_
+    filter_upwards [hff'] with x hx
+    rw [hx]
+  set h := weakDirichletLiftDom hB₂ g
+  have hmem : g - h ∈ H10Dom hΩ := by
+    have := (H10Dom hΩ).neg_mem (weakDirichletLiftDom_sub_mem hB₂ g)
+    simpa [h] using this
+  have hzh : schrodFormDom Ω q₂L z.1 h = 0 := by
+    rw [hB₂.1]; exact weakDirichletLiftDom_harmonic hB₂ g z.1 z.2
+  have hfh : ∫ x in Ω, f' x * (h.1 x : EuclideanSpace ℝ (Fin 4)) 0 = 0 := by
+    rw [← horth h (weakDirichletLiftDom_mem hB₂ hV hg) (weakDirichletLiftDom_harmonic hB₂ g)]
+    refine integral_congr_ae ?_
+    filter_upwards [hff'] with x hx
+    rw [hx]
+  have h1 := hz ⟨g - h, hmem⟩
+  rw [hℓ] at h1
+  change schrodFormDom Ω q₂L z.1 (g - h) = ⟪hf'.toLp f', h1ValLpDom Ω (g - h)⟫ at h1
+  rw [map_sub, map_sub, inner_sub_right, hzh, sub_zero, inner_toLp_h1ValLpDom,
+    inner_toLp_h1ValLpDom, hfh, sub_zero] at h1
+  exact h1
+
+/-! ## Section 5 — Alessandrini orthogonality for odd Kelvin extensions -/
+
+/-- **Partial-data Alessandrini identity on the sphere.** If the pairings of `q₁` and `q₂` agree
+on Dirichlet data vanishing on the sphere `‖x - c‖ = ρ` (`Ω ⊆ ball c ρ`, `‖x - c‖ ≥ d > 0` on
+`Ω`), then for all annulus weak solutions `u₁, u₂` of the glued potentials `q̃₁, q̃₂`
+(`q̃ = 1_Ω q + 1_{K⁻¹Ω} q^K`, with `Ω ∪ K⁻¹Ω` at distance `δ` inside the open annulus)
+`∫_Ω (q₁ - q₂)(u₁ + K♯u₁)(u₂ + K♯u₂) = 0`. -/
+theorem integral_sub_mul_odd_mul_odd_eq_zero {Ω : Set E3} {hΩ : MeasurableSet Ω}
+    (hb : Bornology.IsBounded Ω) {c : E3} {ρ : ℝ} (hρ : 0 < ρ) (hΩc : Ω ⊆ Metric.ball c ρ)
+    (hcΩ : c ∉ Ω) {d : ℝ} (hd : 0 < d) (hdΩ : ∀ x ∈ Ω, d ≤ ‖x - c‖)
+    {p : E3} {r₁ r₂ δ : ℝ} (hδ : 0 < δ)
+    (hGA : Metric.cthickening δ (Ω ∪ kelvin c ρ ⁻¹' Ω) ⊆ sphAnnulusOpen p r₁ r₂)
+    {q₁ q₂ : E3 → ℝ} {M : ℝ} (hq₁m : Measurable q₁) (hq₂m : Measurable q₂)
+    (hq₁M : ∀ x ∈ Ω, |q₁ x| ≤ M) (hq₂M : ∀ x ∈ Ω, |q₂ x| ≤ M)
+    {q₁L q₂L : Lp ℝ ∞ (μDom Ω)} (hq₁L : q₁L =ᵐ[μDom Ω] q₁) (hq₂L : q₂L =ᵐ[μDom Ω] q₂)
+    {hB₁ : SchrodWellPosedDom hΩ q₁L} {hB₂ : SchrodWellPosedDom hΩ q₂L}
+    (hEq : HasEqualWeakH1DtNDomOn hB₁ hB₂ (H10DomOff hb (Metric.sphere c ρ)))
+    {u₁ u₂ : E3 → ℂ}
+    (hu₁ : IsSphWeakSol p r₁ r₂ (fun x => ((oddGlue Ω c ρ q₁ (qKel c ρ q₁) x : ℝ) : ℂ)) u₁)
+    (hu₂ : IsSphWeakSol p r₁ r₂ (fun x => ((oddGlue Ω c ρ q₂ (qKel c ρ q₂) x : ℝ) : ℂ)) u₂) :
+    ∫ x in Ω, ((q₁ x - q₂ x : ℝ) : ℂ) * (u₁ x + kOddC c ρ u₁ x) * (u₂ x + kOddC c ρ u₂ x) =
+      0 := by
+  have hU : ∀ {qq : E3 → ℝ} {u : E3 → ℂ},
+      IsSphWeakSol p r₁ r₂ (fun x => ((oddGlue Ω c ρ qq (qKel c ρ qq) x : ℝ) : ℂ)) u →
+        MemLp (fun x => u x + kOddC c ρ u x) 2 (μDom Ω) := fun hu =>
+    (memLp_of_isSphWeakSol hGA hu Set.subset_union_left).add
+      (memLp_kOddC hΩ hcΩ hρ hΩc hd hdΩ (memLp_of_isSphWeakSol hGA hu Set.subset_union_right))
+  set U₁ : E3 → ℂ := fun x => u₁ x + kOddC c ρ u₁ x with hU₁_def
+  set U₂ : E3 → ℂ := fun x => u₂ x + kOddC c ρ u₂ x with hU₂_def
+  have hU₁ : MemLp U₁ 2 (μDom Ω) := hU hu₁
+  have hU₂ : MemLp U₂ 2 (μDom Ω) := hU hu₂
+  have hQm : AEStronglyMeasurable (fun x => q₁ x - q₂ x) (μDom Ω) :=
+    (hq₁m.sub hq₂m).aestronglyMeasurable
+  have hQM : ∀ x ∈ Ω, |q₁ x - q₂ x| ≤ 2 * M := fun x hx =>
+    (abs_sub _ _).trans (by linarith [hq₁M x hx, hq₂M x hx])
+  have hdM : ∀ x ∈ Ω, |q₂ x - q₁ x| ≤ 2 * M := fun x hx =>
+    (abs_sub _ _).trans (by linarith [hq₁M x hx, hq₂M x hx])
+  set fr : E3 → ℝ := fun x => (q₁ x - q₂ x) * (U₁ x).re with hfr_def
+  set fi : E3 → ℝ := fun x => (q₁ x - q₂ x) * (U₁ x).im with hfi_def
+  have hfr : MemLp fr 2 (μDom Ω) := memLp_mul_of_bound hΩ hQm hQM hU₁.re
+  have hfi : MemLp fi 2 (μDom Ω) := memLp_mul_of_bound hΩ hQm hQM hU₁.im
+  have hA : ∀ v ∈ H10DomOff hb (Metric.sphere c ρ),
+      (∀ e ∈ H10Dom hΩ, schrodFormDom Ω q₂L v e = 0) →
+        ∫ x in Ω, U₁ x * (((q₂ x - q₁ x) * (v.1 x : EuclideanSpace ℝ (Fin 4)) 0 : ℝ) : ℂ) = 0 :=
+    fun v hvV hv => integral_odd_weakSol_mul_sub_mul_solution_eq_zero hb hρ hΩc hcΩ hd hdΩ hδ
+      hGA hq₁m hq₂m hq₁M hq₂M hq₁L hq₂L hEq hvV hv hu₁
+  have hint : ∀ v : H1Dom Ω, Integrable
+      (fun x => U₁ x * (((q₂ x - q₁ x) * (v.1 x : EuclideanSpace ℝ (Fin 4)) 0 : ℝ) : ℂ))
+      (μDom Ω) := fun v =>
+    hU₁.integrable_mul (memLp_ofReal (memLp_mul_of_bound hΩ (hq₂m.sub hq₁m).aestronglyMeasurable
+      hdM (memLp_h1ValDom Ω v)))
+  have horth_r : ∀ v ∈ H10DomOff hb (Metric.sphere c ρ),
+      (∀ e ∈ H10Dom hΩ, schrodFormDom Ω q₂L v e = 0) →
+        ∫ x in Ω, fr x * (v.1 x : EuclideanSpace ℝ (Fin 4)) 0 = 0 := fun v hvV hv => by
+    have h := congrArg Complex.re (hA v hvV hv)
+    rw [Complex.zero_re, ← Complex.reCLM_apply,
+      ← ContinuousLinearMap.integral_comp_comm _ (hint v)] at h
+    rw [← neg_eq_zero, ← integral_neg, ← h]
+    refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+    simp only [hfr_def, Complex.reCLM_apply, Complex.re_mul_ofReal]
+    ring
+  have horth_i : ∀ v ∈ H10DomOff hb (Metric.sphere c ρ),
+      (∀ e ∈ H10Dom hΩ, schrodFormDom Ω q₂L v e = 0) →
+        ∫ x in Ω, fi x * (v.1 x : EuclideanSpace ℝ (Fin 4)) 0 = 0 := fun v hvV hv => by
+    have h := congrArg Complex.im (hA v hvV hv)
+    rw [Complex.zero_im, ← Complex.imCLM_apply,
+      ← ContinuousLinearMap.integral_comp_comm _ (hint v)] at h
+    rw [← neg_eq_zero, ← integral_neg, ← h]
+    refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+    simp only [hfi_def, Complex.imCLM_apply, Complex.im_mul_ofReal]
+    ring
+  have hBr := integral_odd_weakSol_mul_eq_zero_of_orth hb hρ hΩc hcΩ hd hdΩ hδ hGA hq₂m hq₂M
+    hq₂L hB₂ hfr horth_r hu₂
+  have hBi := integral_odd_weakSol_mul_eq_zero_of_orth hb hρ hΩc hcΩ hd hdΩ hδ hGA hq₂m hq₂M
+    hq₂L hB₂ hfi horth_i hu₂
+  have I1 : Integrable (fun x => U₂ x * (fr x : ℂ)) (μDom Ω) :=
+    hU₂.integrable_mul (memLp_ofReal hfr)
+  have I2 : Integrable (fun x => Complex.I * (U₂ x * (fi x : ℂ))) (μDom Ω) :=
+    (hU₂.integrable_mul (memLp_ofReal hfi)).const_mul Complex.I
+  have hpt : ∀ x, ((q₁ x - q₂ x : ℝ) : ℂ) * U₁ x * U₂ x =
+      U₂ x * (fr x : ℂ) + Complex.I * (U₂ x * (fi x : ℂ)) := fun x => by
+    simp only [hfr_def, hfi_def]
+    push_cast
+    conv_lhs => rw [← Complex.re_add_im (U₁ x)]
+    ring
+  rw [integral_congr_ae (Eventually.of_forall hpt), integral_add I1 I2, integral_const_mul, hBr,
+    hBi, mul_zero, add_zero]
 
 end MathlibExt.Analysis.Scattering.SphericalKelvinOddPairing3D
