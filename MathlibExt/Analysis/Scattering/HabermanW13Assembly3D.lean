@@ -8,6 +8,7 @@ module
 public import MathlibExt.Analysis.Scattering.HabermanW13Final3D
 public import MathlibExt.Analysis.Scattering.HabermanBrownDataLink3D
 public import MathlibExt.Analysis.Scattering.BoxC2Dense3D
+public import MathlibExt.Analysis.Scattering.HabermanCGOGap3D
 
 /-!
 # AH93: Haberman's `W^{1,3}` Calderón theorem in 3D, final assembly
@@ -23,6 +24,10 @@ identity) and `boxC2Dense` (`BoxC2Dense3D`).
 `Q_L` with `R < L / 2`, and equal weak `H¹` Dirichlet-to-Neumann data on `Q_L`
 (`HabEqualDtN`), `γ₁ = γ₂` a.e. The ONLY named hypothesis left is
 `HabermanBrownWronskian3D.HabermanCGOSolutionsX` (the CGO solutions, Haberman §4–6).
+
+`haberman_w13_calderon_3D_of_forms` discharges it through the gap expansion
+(`HabermanCGOGap3D.habermanCGOSolutionsX_of_integralForms`, #1128); what is left there is
+`HabPotIntegralForms a_i` for `a_i = habA γ_i dγ_i` (CGO rung B).
 -/
 
 set_option autoImplicit false
@@ -141,6 +146,24 @@ theorem haberman_w13_calderon_3D_of_cgo {L : ℝ} (hL : 0 < L) (hRL : R < L / 2)
         ((memLp_two_iff_integrable_sq_norm T.ha₁.aestronglyMeasurable).2 T.ha₁')
         ((memLp_two_iff_integrable_sq_norm T.ha₂.aestronglyMeasurable).2 T.ha₂') T.hwi hM T.hwc
         T.hdw T.hwg))
+
+theorem hasCompactSupport_habA (hγ : HabConductivityW13 γ₁ dγ₁ c₁ C₁ R) :
+    HasCompactSupport (habA γ₁ dγ₁) :=
+  hasCompactSupport_of_out hγ.habA_out
+
+/-- **AH93, CGO solutions discharged by the gap expansion (#1128).** Conditional only on
+`HabPotIntegralForms` for `a_i = habA γ_i dγ_i`. -/
+theorem haberman_w13_calderon_3D_of_forms {L : ℝ} (hL : 0 < L) (hRL : R < L / 2)
+    (hγ₁ : HabConductivityW13 γ₁ dγ₁ c₁ C₁ R) (hγ₂ : HabConductivityW13 γ₂ dγ₂ c₂ C₂ R)
+    (hdtn : HabEqualDtN hL hγ₁ hγ₂)
+    (hI₁ : HabermanCGOGap3D.HabPotIntegralForms (habA γ₁ dγ₁))
+    (hI₂ : HabermanCGOGap3D.HabPotIntegralForms (habA γ₂ dγ₂)) :
+    γ₁ =ᵐ[volume] γ₂ :=
+  haberman_w13_calderon_3D_of_cgo hL hRL hγ₁ hγ₂ hdtn
+    (HabermanCGOGap3D.habermanCGOSolutionsX_of_integralForms (hasCompactSupport_habA hγ₁)
+      (hasCompactSupport_habA hγ₂) hγ₁.integrable_habA hγ₂.integrable_habA
+      hγ₁.integrable_norm_habA_sq hγ₂.integrable_norm_habA_sq hγ₁.memLp_habA_three
+      hγ₂.memLp_habA_three hI₁ hI₂)
 
 /-- Non-vacuity: the constant conductivity `1` satisfies `HabConductivityW13`. -/
 theorem habConductivityW13_one (R : ℝ) :

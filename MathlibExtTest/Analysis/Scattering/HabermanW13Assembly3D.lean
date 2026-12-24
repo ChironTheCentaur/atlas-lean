@@ -74,6 +74,22 @@ info: 'MathlibExt.Analysis.Scattering.HabermanW13Assembly3D.haberman_w13_caldero
 #print axioms haberman_w13_calderon_3D_of_cgo
 
 /--
+info: 'MathlibExt.Analysis.Scattering.HabermanW13Assembly3D.hasCompactSupport_habA' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms hasCompactSupport_habA
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanW13Assembly3D.haberman_w13_calderon_3D_of_forms' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms haberman_w13_calderon_3D_of_forms
+
+/--
 info: 'MathlibExt.Analysis.Scattering.HabermanW13Assembly3D.habConductivityW13_one' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
