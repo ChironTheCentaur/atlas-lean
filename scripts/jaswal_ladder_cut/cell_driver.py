@@ -32,6 +32,9 @@ CELLMOD = '%s.Cut.%s.C%s' % (B, DATA, T)
 CELLNS = 'D4Packing.CasePairs.Ladder.Cut.%s.C%s' % (DATA, T)
 # a root(b) file (N22 m5): its CutTab reads the forms (b) (FExRootB)
 ROOTB = 'FExRootB' in open('%s/CutTab.lean' % DIR).read()
+# Box-engine precision. N22 m5 (root(b), degree 31 pieces) needs more than the default 48/32 bits: at 48 its margin
+# underflows near a cell edge and the search fails (99,728 fail boxes on T000_00m_j0_c0); at 96/64 it closes in 6,659.
+PREC = os.environ.get('LCUT_GENARGS', '--Bp 96 --Br 64' if ROOTB else '').split()
 WORK = '%s/cells/%s_%s' % (os.environ.get('LCUT_WORK', os.path.expanduser('~/lcut-work')), F, T); os.makedirs(WORK, exist_ok=True)
 FM = {'0': 'some false', 'h': 'some true', 'm': 'none'}
 
@@ -71,7 +74,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
                             '--data', DATA, '--cells', CELLMOD, '--cellns', CELLNS, '--cellname', cellname,
                             '--chartJ', chartJ, '--chartF', chartF, '--sys', SYS, '--tidx', str(TIDX),
                             '--tabns', DNS, '--opens', DNS + '.Tab',
-                           ] + (['--rootb'] if ROOTB else []) + [
+                           ] + (['--rootb'] if ROOTB else []) + PREC + [
                             '--stats', '%s/%s.json' % (WORK, base)] + (['--plant', a.plant] if a.plant else []),
                            capture_output=True, text=True)
         tg = time.time() - t0
