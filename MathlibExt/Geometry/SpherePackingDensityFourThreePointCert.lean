@@ -23,7 +23,7 @@ a smaller upper bound than `dLOV2014` (`δ₄ ≤ 0.130587`, `Δ₄ ≤ 0.644421
 This is an upper bound, not the optimal value. The four-dimensional sphere-packing problem has
 been resolved: the optimal packing density is `Δ₄ = π² / 16` (center density `δ₄ = 1 / 8`,
 attained by `D₄`), by M. Jaswal, *The sphere packing problem in dimension 4* (2026),
-doi:10.5281/zenodo.25255648, and K. Li, arXiv:2612.02146 (2026). Neither result is
+doi:10.5281/zenodo.25255648. That result is not
 formalized here. The suffix `_sharp` in `threePointCert4_sharp` is historical: it means
 "sharper than `dLOV2014`", not that `13029 / 100000` is the optimal center density.
 
