@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.TinyPatchTwoFaceNoCollarCalderon3D
 public import MathlibExt.Analysis.Scattering.KenigSaloHybridHiddenFaceFree3D
+public import MathlibExt.Analysis.PDE.SchrodingerUniqueContinuation3D
 
 /-!
 # Tiny-Patch 3D Calderón With No Collar and No Derivative Condition on Two Faces (`AH95b`)
@@ -20,8 +21,11 @@ two assumptions.
 * `tiny_patch_hidden_face_free_potential_3D`: equal patch data ⇒ `Δ√γ₁/√γ₁ = Δ√γ₂/√γ₂` on the
   closed cube. Unconditional.
 * `tiny_patch_hidden_face_free_calderon_3D_of_UCP`: equal patch data ⇒ `γ₁ = γ₂` on the closed
-  cube, from the named hypothesis `CubeSchrodingerUCP3D L` (unique continuation for
-  `Δ w = q w` from a ball), which atlas-lean does not prove.
+  cube, from `CubeSchrodingerUCP3D L` (unique continuation for `Δ w = q w` from a ball).
+* `cubeSchrodingerUCP3D_holds`: that hypothesis holds for every `L`, by
+  `SchrodingerUniqueContinuation3D.cube_unique_continuation` (Carleman estimate, separate thread).
+* `tiny_patch_hidden_face_free_calderon_3D` and `hidden_face_free_calderon_3D`: `γ₁ = γ₂` on the
+  closed cube with no named hypothesis (tiny patches, resp. single-face wedge data).
 * `tiny_patch_hidden_face_free_witness`: `hfTiltedCond 3 1` with two disjoint patches of half-width
   `1/10` meets every hypothesis, and its normal derivative across `{x 1 = -3/2}` is `9/8 ≠ 0`
   at `(0, -3/2, -3/2)`, so `AH95` does not apply to it.
@@ -54,6 +58,12 @@ open MathlibExt.Analysis.Scattering.MultiFaceCornerReflectionCalderon3D
 open MathlibExt.Analysis.Scattering.TinyPatchSingleFaceCalderon3D
 open MathlibExt.Analysis.Scattering.NonVacuousPartialDataCalderon3D
 open MathlibExt.Analysis.Scattering.WedgeSchrodingerLiftData3D
+
+/-- **The cube unique-continuation hypothesis holds** (`cube_unique_continuation`). -/
+theorem cubeSchrodingerUCP3D_holds (L : ℝ) : CubeSchrodingerUCP3D L :=
+  fun q w hq hw heq x₀ r hr hb hz =>
+    MathlibExt.Analysis.PDE.SchrodingerUniqueContinuation3D.cube_unique_continuation L q w hq hw
+      heq x₀ r hr hb hz
 
 /-- **`AH95b`, potential level (unconditional).** Tiny, possibly disjoint, open source and
 receiver patches meeting the open front face; `γ = 1` only near the four faces
@@ -109,6 +119,42 @@ theorem tiny_patch_hidden_face_free_calderon_3D_of_UCP
     (TinyPatchTwoFaceNoCollarCalderon3D.hasEqualWeakH1SingleFaceWedgeDtN_of_patches hL hδ hδL
       hc_min hγ₁.continuous hγ₂.continuous hbnd₁ hbnd₂ hcol₁ hcol₂ hDo hNo hpD hpN hpD' hpN'
       hdata)
+
+/-- **`AH95b`, single-face wedge data, conductivity level, no named hypothesis.** -/
+theorem hidden_face_free_calderon_3D {L δ c_min C_max : ℝ}
+    (hL : 0 < L) (hδ : 0 < δ) (hδL : δ < L / 2) (hc_min : 0 < c_min)
+    {γ₁ γ₂ : R3 → ℝ} (hγ₁ : ContDiff ℝ 2 γ₁) (hγ₂ : ContDiff ℝ 2 γ₂)
+    (hbnd₁ : ∀ x, c_min ≤ γ₁ x ∧ γ₁ x ≤ C_max) (hbnd₂ : ∀ x, c_min ≤ γ₂ x ∧ γ₂ x ≤ C_max)
+    (hcol₁ : HasWedgeCollar L δ γ₁) (hcol₂ : HasWedgeCollar L δ γ₂)
+    (hdtn : KenigSaloHybridHiddenFaceFree3D.HasEqualWeakH1SingleFaceWedgeDtN hL hc_min
+      hγ₁.continuous hγ₂.continuous hbnd₁ hbnd₂) :
+    ∀ x ∈ closedBox3 L, γ₁ x = γ₂ x :=
+  KenigSaloHybridHiddenFaceFree3D.hidden_face_free_calderon_3D_of_UCP (cubeSchrodingerUCP3D_holds L)
+    hL hδ hδL hc_min hγ₁ hγ₂ hbnd₁ hbnd₂ hcol₁ hcol₂ hdtn
+
+/-- **`AH95b` main theorem, no named hypothesis.** Tiny, possibly disjoint, open source and
+receiver patches meeting the open front face; `γ = 1` only near the four faces
+`{x 0 = ±L/2}`, `{x 1 = L/2}`, `{x 2 = L/2}`; nothing assumed near or on `{x 1 = -L/2}`,
+`{x 2 = -L/2}` (no values, no derivatives). Equal patch data ⇒ `γ₁ = γ₂` on the closed cube. -/
+theorem tiny_patch_hidden_face_free_calderon_3D
+    {L δ c_min C_max : ℝ} (hL : 0 < L) (hδ : 0 < δ) (hδL : δ < L / 2) (hc_min : 0 < c_min)
+    {γ₁ γ₂ : R3 → ℝ} (hγ₁ : ContDiff ℝ 2 γ₁) (hγ₂ : ContDiff ℝ 2 γ₂)
+    (hbnd₁ : ∀ x, c_min ≤ γ₁ x ∧ γ₁ x ≤ C_max) (hbnd₂ : ∀ x, c_min ≤ γ₂ x ∧ γ₂ x ≤ C_max)
+    (hcol₁ : HasWedgeCollar L δ γ₁) (hcol₂ : HasWedgeCollar L δ γ₂)
+    {ΓD ΓN : Set R3} (hDo : IsOpen ΓD) (hNo : IsOpen ΓN)
+    {pD pN : R3} (hpD : pD ∈ ΓD) (hpN : pN ∈ ΓN)
+    (hpD' : pD ∈ OpenFrontFace3D L) (hpN' : pN ∈ OpenFrontFace3D L)
+    (hdata : ∀ (g h : R3 → ℝ) (hg : ContDiff ℝ 2 g) (hh : ContDiff ℝ 2 h),
+      VanishesOnBdryOutside3D L ΓD g → VanishesOnBdryOutside3D L ΓN h →
+      weakAnisoDtNPairing hL hc_min (continuous_isoMat3 hγ₁.continuous)
+          (isAnisoElliptic_isoMat3 hbnd₁)
+          (embH1 L hL g (hg.of_le (by norm_num))) (embH1 L hL h (hh.of_le (by norm_num))) =
+        weakAnisoDtNPairing hL hc_min (continuous_isoMat3 hγ₂.continuous)
+          (isAnisoElliptic_isoMat3 hbnd₂)
+          (embH1 L hL g (hg.of_le (by norm_num))) (embH1 L hL h (hh.of_le (by norm_num)))) :
+    ∀ x ∈ closedBox3 L, γ₁ x = γ₂ x :=
+  tiny_patch_hidden_face_free_calderon_3D_of_UCP (cubeSchrodingerUCP3D_holds L) hL hδ hδL hc_min
+    hγ₁ hγ₂ hbnd₁ hbnd₂ hcol₁ hcol₂ hDo hNo hpD hpN hpD' hpN' hdata
 
 open MathlibExt.Analysis.Scattering.PartialDataCalderon3DBukhgeimUhlmann in
 open MathlibExt.Analysis.Scattering.TinyPatchTwoFaceNoCollarCalderon3D in
