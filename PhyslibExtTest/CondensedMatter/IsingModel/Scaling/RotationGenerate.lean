@@ -49,8 +49,8 @@ info: 'StatMech.Ising.Scaling.AngularInduction.invUnder_of_orth' depends on axio
 #guard_msgs (whitespace := lax) in #print axioms invUnder_of_orth
 
 /--
-info: 'StatMech.Ising.Scaling.AngularInduction.thm_sep' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'StatMech.Ising.Scaling.AngularInduction.thm_sep_of_rot' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs (whitespace := lax) in #print axioms thm_sep
+#guard_msgs (whitespace := lax) in #print axioms thm_sep_of_rot
 
 end PhyslibExtTest.CondensedMatter.IsingModel.Scaling.RotationGenerate
