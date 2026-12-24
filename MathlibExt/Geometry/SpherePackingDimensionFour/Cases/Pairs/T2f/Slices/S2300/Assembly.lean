@@ -6,19 +6,19 @@ module
 
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.SliceAssembly
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2300.UV2Tie
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2300.Scalars
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2300.Psd
 
 /-!
 # Slice S2300 (`slice_2.30-2.31`, row 4 of Table 4) as `BentCertF2`
 
 `bentCertF2_of_slice` for the slice: Lemma E.2's hypotheses on the windows, steps and caps of row 4
 (`bentHyp`), the side conditions of `BentCertF2`, the types (`layout26`), the moments on
-`𝒰_{ℓ₀,ℓ}` (`moms_nonneg`) and the three pair rows on `bentPairD` (`UV2Tie.bound00/01/11`) are
-proved here. **Still open** and passed as the fields of `Open`:
+`𝒰_{ℓ₀,ℓ}` (`moms_nonneg`), the three pair rows on `bentPairD` (`UV2Tie.bound00/01/11`) and the
+scalar conditions `hc`, `hS1`, `C + Σ L < 0` for the constant `Scalars.cC` (`Scalars.scalars`, one
+`decide +kernel`) and the positive semidefiniteness of the `28` random forms and the root forms
+(`Psd.psdQ`, `Psd.psdF`, rounded congruences) are proved. **Still open** and passed as the field of `Open`:
 
-* `psdQ`, `psdF`: the `28` random forms and the root forms are positive semidefinite (to be
-  generated as for the other files, `PsdData.congOK`);
-* `hc`, `hS1`, `hN`: the scalar conditions of the identity and `C + Σ L < 0`, for the constant `c`
-  (checked exactly by the generator `gen_slice_pairs.py`, not yet in Lean);
 * `hTB`: the three triple rows at most their bounds on `bentTripleD` (the G4b cell sweep).
 
 **`cert`: with these, row 4 of `Cert2624F2` holds.**
@@ -84,27 +84,22 @@ theorem hpos : ∀ r, 0 < H r := by intro r; fin_cases r <;> norm_num [H]
 
 /-! ### The open inputs and the certificate -/
 
-/-- The conditions of row 4 not yet proved in Lean (see the module doc), for the constant `c`. -/
-structure Open (c : ℝ) : Prop where
-  psdQ : ∀ k < fdm.fd.K, (fdm.fd.Qfull (k + 1)).PosSemidef
-  psdF : ∀ α r k, k < fdm.fd.nr α r → (fdm.fd.Fm α r k).PosSemidef
-  hc : c + M.lam = fdm.c0 + ∑ q, MarkedBridge.ncl cls26 q * fdm.G1M sys q 0
-  hS1 : ∀ q, MarkedBridge.ncl cls26 q ≠ 0 →
-    (shC M q - mgC M q) / MarkedBridge.ncl cls26 q = fdm.G1M sys q 1 - fdm.G1M sys q 0 + M.lam
-  hN : c + (M.ps.map Lp).sum + (M.ts.map Lt).sum < 0
+/-- The conditions of row 4 not yet proved in Lean (see the module doc). -/
+structure Open : Prop where
   hTB : ∀ t ∈ M.ts, ∀ d ∈ bentTripleD H l0 l B W S2300.G t.1 t.2.1 t.2.2,
     mainT sys (fdm.fd.G3 sys) t.1 t.2.1 t.2.2 d.1.1 d.1.2.1 d.1.2.2 d.2.1 d.2.2.1 d.2.2.2
       + M.movT sys t d.1.1 d.1.2.1 d.1.2.2 d.2.1 d.2.2.1 d.2.2.2 ≤ Lt t
 
 /-- **Row 4 of `Cert2624F2` from the open inputs of the slice.** -/
-theorem cert {c : ℝ} (O : Open c) :
+theorem cert (O : Open) :
     BentCertF2 aSl (vSl (231 / 100)) (dSl PackingBounds.G 0 (231 / 100)) 0 (145147 / 500000) := by
   obtain ⟨hP, hT, hWP, hWT, hside, hW, hone⟩ := layout26 H l0 l B W S2300.G
+  obtain ⟨hc, hS1, hN⟩ := Scalars.scalars
   refine bentCertF2_of_slice aSl (vSl (231 / 100)) (dSl PackingBounds.G 0 (231 / 100)) l0 l H B W S2300.G
-    bentHyp hmin hl hsum fdm M Lp Lt c [] hpos O.psdQ O.psdF
+    bentHyp hmin hl hsum fdm M Lp Lt (Scalars.cC : ℝ) [] hpos Psd.psdQ Psd.psdF
     (fun δ hδ => by rw [UV2Tie.fdm_mode] at hδ; cases hδ)
-    moms_nonneg hP hT hWP hWT hside hW O.hc O.hS1 hone (fun _ h => absurd h List.not_mem_nil)
-    ?_ ?_ O.hTB O.hN
+    moms_nonneg hP hT hWP hWT hside hW hc hS1 hone (fun _ h => absurd h List.not_mem_nil)
+    ?_ ?_ O.hTB hN
   · intro p hp hne d hd
     simp only [M_ps, psM2, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl
