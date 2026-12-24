@@ -13,6 +13,9 @@ RUNS=${RUNS:-/mnt/project-files/board-1215-sidework/BB7-T2f/g4/g4b_runs}
 Q=$RUNS/SWEEP_QUEUE.tsv; mkdir -p "$RUNS/claims"; export CORNERS=${CORNERS:-1}
 grep -v '^#' "$Q" | while IFS=$'\t' read -r n rel sl ty br co nc fg; do
   [ $((10#$n)) -lt $FIRST ] || [ $((10#$n)) -gt $LAST ] && continue
+  # SLICES / NOT_SLICES: extended regexes on the slice name (e.g. one driver for the memory-heavy degree-16 slices)
+  [ -n "${SLICES:-}" ] && ! echo "$sl" | grep -Eqx "$SLICES" && continue
+  [ -n "${NOT_SLICES:-}" ] && echo "$sl" | grep -Eqx "$NOT_SLICES" && continue
   PC=$(echo "$ty" | tr t T)_b${br}_k$co
   [ -f "$RUNS/${sl}_$PC/DONE" ] && continue
   # claim: atomic mkdir of claims/<batch>.d holding the OWNER; a plain claims/<batch> file is a claim by a driver

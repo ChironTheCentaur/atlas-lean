@@ -16,7 +16,7 @@ ap.add_argument('--branch', type=int, required=True)
 ap.add_argument('--combo', required=True)   # cap parts of sides 01 02 12, e.g. 000
 a = ap.parse_args()
 cids = [l.split('\t')[0] for l in open(a.dump) if l.split('\t')[1:2] == ['OK']]
-assert cids, 'no cells'
+# a piece whose table has no cells (every entry's region empty): the cell bound holds vacuously
 MP = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.%s' % a.slice
 NP = 'D4Packing.CasePairs.T2f.%s' % a.slice
 C = '%s.Cells.%s' % (NP, a.piece)
@@ -28,6 +28,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.CellPiece''']
+L += ['public import %s.CellTab' % MP, 'public import %s.Cells.%s' % (MP, a.piece)]
 L += ['public import %s.Cells.%s_%s' % (MP, a.piece, c) for c in cids]
 TMPL = r'''
 /-!
@@ -65,9 +66,7 @@ theorem hcells : ∀ p ∈ cellsOf {C}.rowsQ.length {C}.tab, ∀ z : Fin 3 → �
         (p.2.u0.ev z) (p.2.u1.ev z) (p.2.u2.ev z) ≤ (CellTab.L {T} : ℝ) := by
   rw [hcellL]
   intro p hp
-  simp only [cellL, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with {ALTS}
-{EXACTS}
+{CASES}
 
 theorem hbox : boxOKQ {C}.rowsQ = true := by decide +kernel
 
@@ -116,7 +115,9 @@ end {NP}.Pieces.{PIECE}
 R_, S_, T_ = a.cls.split(',')
 D = dict(R=R_, S=S_, T3=T_, BR=str(a.branch), K0=a.combo[0], K1=a.combo[1], K2=a.combo[2], COMBO=a.combo, PIECE=a.piece, SLICE=a.slice, NCELLS=str(len(cids)), NP=NP, C=C, T=a.tname,
          CELLL=',\n   '.join('(%s.Jc, %s.cl)' % (E(c), E(c)) for c in cids),
-         ALTS=' | '.join(['rfl'] * len(cids)), EXACTS='\n'.join('  · exact %s.cell' % E(c) for c in cids))
+         CASES=('  simp only [cellL, List.mem_cons, List.not_mem_nil, or_false] at hp\n  rcases hp with ' +
+                ' | '.join(['rfl'] * len(cids)) + '\n' + '\n'.join('  · exact %s.cell' % E(c) for c in cids)) if cids
+               else '  simp [cellL] at hp')
 txt = TMPL
 for k, v in D.items():
     txt = txt.replace('{' + k + '}', v)

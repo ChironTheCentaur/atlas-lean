@@ -41,10 +41,10 @@ one() {
   # memory: a build reserves an estimate of its peak (measured 12-24: 5.3 GB at 4,913 root-grid coefficients,
   # 8.2 GB at 7,225; estimate 1.2 MB a coefficient + 500 MB) and starts only while the reservations of this
   # container fit in MEMBUDGET MB and the memory cgroup (limit - rss - 1500 MB) covers it (older drivers do not reserve); tier 3 cells build alone (exclusive lock, which also holds off older drivers)
-  nn=$(python3 -I -c "import json,sys; s=json.load(open(sys.argv[1]))['shape']; print(s[0]*s[1]*s[2])" "$LOG/$cid.json")
+  read -r nn dg < <(python3 -I -c "import json,sys; j=json.load(open(sys.argv[1])); s=j['shape']; print(s[0]*s[1]*s[2], max(max(p['dg']) for p in j['pieces']))" "$LOG/$cid.json")
   if [ $tier = 3 ]; then lk=-x; else lk=-s; fi
-  # floor 5000 MB: degree-16 cells peaked at 4-6 GB even with small root grids (OOM kills 12-24 07:42Z)
-  est=$(( nn * 12 / 10 + 500 )); [ $est -lt 5000 ] && est=5000; mkdir -p /tmp/g4b_mem.d
+  # floor: 5000 MB for degree-16 kernels (peaks 5.3 GB at 4,913 coefficients), 2500 MB otherwise
+  est=$(( nn * 12 / 10 + 500 )); fl=2500; [ "$dg" -ge 15 ] && fl=5000; [ $est -lt $fl ] && est=$fl; mkdir -p /tmp/g4b_mem.d
   # CPU of the build itself (user+sys of lake and lean), not wall time: lock waiting is not counted
   # at most SLOTS (default 3) cell builds at once in this container, whatever the number of drivers
   while :; do for k in $(seq 1 "${SLOTS:-3}"); do exec {fd}>/tmp/g4b_slot.$k; if flock -n $fd; then break 2; fi; exec {fd}>&-; done; sleep 5; done
@@ -82,8 +82,8 @@ if [ "${SHARE:-1}" = 1 ] && [ -f "$LOG/table.json" ]; then
   [ "$(wc -l < "$LOG/hosts.txt")" = "$(wc -l < "$LOG/ok.list")" ] || { echo "share: cell sets differ"; exit 1; }
   # a host needs `cellAt` only while one of its later cells has no valid .ok (modules built before sharing lack it)
   python3 -I scripts/jaswal_slices/cells/share_need.py "$LOG/hosts.txt" "$LOG" "$DP/$PC" ".lake/build/lib/lean/$DP/$PC" > "$LOG/hosts_need.txt" || exit 1
-  xargs -P "$J" -L1 bash -c 'one "$0" "$1"' < "$LOG/hosts_need.txt"
-  awk '$1!=$2{print $1, $2}' "$LOG/hosts.txt" | xargs -P "$J" -L1 bash -c 'wrap "$0" "$1"'
+  xargs -r -P "$J" -L1 bash -c 'one "$0" "$1"' < "$LOG/hosts_need.txt"
+  awk '$1!=$2{print $1, $2}' "$LOG/hosts.txt" | xargs -r -P "$J" -L1 bash -c 'wrap "$0" "$1"'
 else
-  xargs -P "$J" -I{} bash -c 'one {}' < "$LOG/ok.list"
+  xargs -r -P "$J" -I{} bash -c 'one {}' < "$LOG/ok.list"
 fi
