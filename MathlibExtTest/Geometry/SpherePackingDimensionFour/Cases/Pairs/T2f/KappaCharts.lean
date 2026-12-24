@@ -2,6 +2,7 @@ module
 
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2250.T011
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2250.T001
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2250.T000
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.SliceGlue
 
 /-! Axiom pins for the G4 kappa chart route (`T2f/KappaCharts.lean`) and the two test charts of
@@ -52,6 +53,10 @@ public section
 /-- info: 'D4Packing.CasePairs.T2f.S2250.T001.piece' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms D4Packing.CasePairs.T2f.S2250.T001.piece
+
+/-- info: 'D4Packing.CasePairs.T2f.S2250.T000.piece' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms D4Packing.CasePairs.T2f.S2250.T000.piece
 
 /-- info: 'D4Packing.CasePairs.T2f.Kappa.trow_swap01' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
