@@ -23,6 +23,10 @@ os.makedirs(D, exist_ok=True)
 for m in ('CutTab', 'SideTab', 'Side'):
     s = open(S + m + '.lean').read().replace('F27_24A_5', F).replace(rel['F27_24A_5'], rel[F])
     s = s.replace('Fin 2 × Fin 2 × Fin 2', 'Fin %d × Fin %d × Fin %d' % (n, n, n))
+    if m == 'CutTab' and n == 3 and 2 * h + Q(cert['h'][2], 10**6) > 1 and F != 'F27_24B_2':   # type 002 needs the cut too
+        a = '(ubar 1).num.natAbs, 2, 3, 5]'
+        assert a in s; s = s.replace(a, '(ubar 1).num.natAbs, 2, 3, 5, (ubar 2).num.natAbs]')
+        s = s.replace('then the primes\n`2, 3, 5` of the file\'s constants', 'the primes\n`2, 3, 5` of the file\'s constants (`2` at index `2`), and the third class')
     open(D + m + '.lean', 'w').write(s)
 only = re.findall(r'^def cells_(\w+) ', open(S + 'C000.lean').read(), re.M)
 assert len(only) == 9

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Restart-proof driver for the cut cells of one chord file of T2b (type 000 of a file set up by init_file.py).
+"""Restart-proof driver for the cut cells of one chord file of T2b (any type with a C<TYPE>.lean, file set up by init_file.py).
 For each cell, unless STATE/<cid>.done exists: dump its Bernstein data (DumpCell.lean.in, one cell at a time) ->
 gen_fexcut.py -> split_cell.py -> build_seq.sh (one module at a time) -> append <cid>.done (sha256, wall and peak RSS of
 every module) and mods/<cid>.tgz to STATE. A failed cell leaves <cid>.fail with the log and is retried by the next run.
@@ -10,6 +10,7 @@ usage: cell_driver.py FILE TYPE [--shard K/N] [--only CID,..] [--plant leaf|fiel
   --big        three-sweep (mmm_j012) cells: skip them, run only them, or run all (default). They need more than
                14 GB; when the file has a SideTab (`--side`), its boxes replace them and they are never run
   --side       run the boxes of SideTab (all sides tight, in the sums of marks) in place of the cells
+  --gen        only dump and search (price a file before building it); writes nothing to STATE
   --restore    only unpack the finished cells into the checkout
 Env: ATLAS (checkout), T2BCUT_STATE (persistent dir), T2BCUT_WORK (scratch), T2BCUT_GENARGS (';'-separated rungs)."""
 import sys, os, re, glob, subprocess, hashlib, json, time, argparse, shutil
@@ -17,9 +18,9 @@ ap = argparse.ArgumentParser(); ap.add_argument('file'); ap.add_argument('typ')
 ap.add_argument('--shard', default='0/1'); ap.add_argument('--only', default=''); ap.add_argument('--plant', default='')
 ap.add_argument('--big', choices=['skip', 'only', 'all'], default='all'); ap.add_argument('--restore', action='store_true')
 ap.add_argument('--side', action='store_true')
+ap.add_argument('--gen', action='store_true')
 a = ap.parse_args()
 F, T = a.file, a.typ
-TIDX = {'000': 0, '001': 1, '011': 2, '111': 3}[T]
 ATL = os.environ.get('ATLAS', '/home/user/atlas-lean')
 STATE = '%s/%s/%s' % (os.environ.get('T2BCUT_STATE', '/mnt/project-files/board-1215-sidework/BB7-T2b/cut-cells'), F, T)
 WORK = '%s/%s_%s' % (os.environ.get('T2BCUT_WORK', os.path.expanduser('~/t2bcut-work')), F, T)
@@ -32,6 +33,8 @@ ENV = dict(os.environ, PATH=os.path.expanduser('~/.elan/bin:') + os.environ['PAT
            T2BCUT_QGROUP=os.environ.get('T2BCUT_QGROUP', '1'), T2BCUT_PBUDGET=os.environ.get('T2BCUT_PBUDGET', '24000000'))
 RUNGS = os.environ.get('T2BCUT_GENARGS', '--Bp 64 --Br 48 --maxboxes 30000;--Bp 96 --Br 64 --depth 96 --maxboxes 600000').split(';')
 NCLS = len(re.search(r'def hF : List ℤ := \[([^\]]*)\]', open(ATL + '/' + REL.replace('Cut/' + F, 'Data/' + F) + '.lean').read()).group(1).split(','))
+_ts = re.search(r'^  ts := \[(.*?)\]', open(ATL + '/' + REL.replace('Cut/' + F, 'Data/' + F) + '.lean').read(), re.M | re.S).group(1)
+TIDX = [''.join(m) for m in re.findall(r'\(\((\d) : Fin \d\), \((\d) : Fin \d\), \((\d) : Fin \d\)\)', _ts)].index(T)  # place of the type in the file
 FM = {'0': 'some false', 'h': 'some true', 'm': 'none'}
 
 
@@ -91,6 +94,7 @@ for i, cid in enumerate(cells()):
                            rung.split() + (['--plant', a.plant] if a.plant else []), capture_output=True, text=True, env=ENV)
         print(tag, 'gen', rung, 'rc', r.returncode, round(time.time() - t1), 's', r.stdout[-300:].strip(), flush=True)
         if r.returncode != 2: break
+    if a.gen: print(tag, 'GENONLY', 'rc', r.returncode, flush=True); continue
     if r.returncode: fail(tag, 'GEN\n' + r.stdout[-3000:] + r.stderr[-3000:]); continue
     t2 = time.time()
     sd = '%s/split_%s' % (WORK, base); shutil.rmtree(sd, ignore_errors=True); os.makedirs(sd)

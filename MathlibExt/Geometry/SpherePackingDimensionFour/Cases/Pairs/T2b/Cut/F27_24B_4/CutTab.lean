@@ -32,9 +32,9 @@ open D4Packing.CasePairs.Ordinary D4Packing.CasePairs.Ordinary.TripleEx
 open D4Packing.CasePairs.T2a D4Packing.CasePairs.T2a.FastFEx
 open D4Packing.CasePairs.T2b.F27_24B_4 D4Packing.CasePairs.T2b.Triples.F27_24B_4.Tab
 
-/-- The encoding bases: the numerators of `ū` (for the weights `1 − u/ū` of a cell), then the primes
-`2, 3, 5` of the file's constants. -/
-def P : List ℕ := [(ubar 0).num.natAbs, (ubar 1).num.natAbs, 2, 3, 5]
+/-- The encoding bases: the numerators of `ū` (for the weights `1 − u/ū` of a cell), the primes
+`2, 3, 5` of the file's constants (`2` at index `2`), and the third class. -/
+def P : List ℕ := [(ubar 0).num.natAbs, (ubar 1).num.natAbs, 2, 3, 5, (ubar 2).num.natAbs]
 
 theorem hP : ∀ p ∈ P, 0 < p := by decide +kernel
 

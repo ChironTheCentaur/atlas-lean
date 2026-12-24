@@ -39,3 +39,14 @@ For a file with `3 h > 1 > 2 h` for class 0 (`F28_24_5`, `F27_24B_2`, `F27_24B_3
 6. `gen_dispatch_cut.py FILE 000 .../Triples/FILE/T000.lean REL SHA`, then build `Cut.FILE.Side` and `Triples.FILE.T000`.
 7. Check `#print axioms ...T000.bound`: only `propext`, `Classical.choice`, `Quot.sound`. Plant once per file:
    `cell_driver.py FILE 000 --side --only T000_side_c2 --plant leaf`, then `--plant field`; both must FAIL. Never commit `*_leaf*`, `*_field*`.
+
+## Types with unequal classes, or files with 2h > 1 (`gen_dispatch_cutg.py`)
+
+`T2a/CutMixGen.lean` proves the vertex swaps, the empty charts and the reading of a box chart for any classes. For a type
+whose box row fails somewhere (find where with `scan.py DEPOSIT REL SEED TYPE`, box charts):
+
+1. `gen_dispatch_cutg.py FILE TYPE CERTS plan [--cutbox hhm_j1,..]` lists the box charts to reuse (same numbers as
+   `scripts/jaswal_t2b/gen_dispatch.py`) and the cut charts; `--cutbox` names the charts that fail on the box.
+2. `... cells` writes `Cut/FILE/C<TYPE>.lean`; build it; then `cell_driver.py FILE TYPE` proves the cells.
+3. `... emit` writes `Triples/FILE/T<TYPE>.lean` with `bound` in the statement of `gen_dispatch.py`.
+   Test it first with `OUT=/tmp/x.lean ... emit --stub` (every chart and cell a `sorry`).
