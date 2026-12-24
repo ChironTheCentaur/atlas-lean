@@ -99,11 +99,11 @@ noncomputable def da (F : E × ℝ → ℝ) (p : E × ℝ) : ℝ := fderiv ℝ F
 
 omit [CompleteSpace E] in
 /-- **Mixed partials commute**: `∂_a (d_z F) = d_z (∂_a F)` for a `C²` function. -/
-theorem hasDerivAt_dz {F : E × ℝ → ℝ} (hF : ContDiff ℝ 2 F) (z : E) (a : ℝ) :
+theorem hasDerivAt_dz {F : E × ℝ → ℝ} {z : E} {a : ℝ} (hF : ContDiffAt ℝ 2 F (z, a)) :
     HasDerivAt (fun b => dz F (z, b)) (dz (da F) (z, a)) a := by
-  have hF1 : ContDiff ℝ 1 (fderiv ℝ F) := hF.fderiv_right (by norm_num)
+  have hF1 : ContDiffAt ℝ 1 (fderiv ℝ F) (z, a) := hF.fderiv_right (by norm_num)
   have hD : HasFDerivAt (fderiv ℝ F) (fderiv ℝ (fderiv ℝ F) (z, a)) (z, a) :=
-    (hF1.differentiable one_ne_zero _).hasFDerivAt
+    (hF1.differentiableAt one_ne_zero).hasFDerivAt
   have hl : HasDerivAt (fun b : ℝ => ((z, b) : E × ℝ)) ((0 : E), (1 : ℝ)) a :=
     (hasDerivAt_const a z).prodMk (hasDerivAt_id a)
   have h1 : HasDerivAt (fderiv ℝ F ∘ fun b : ℝ => ((z, b) : E × ℝ))
@@ -114,7 +114,7 @@ theorem hasDerivAt_dz {F : E × ℝ → ℝ} (hF : ContDiff ℝ 2 F) (z : E) (a 
   refine (h2.congr_deriv ?_)
   -- symmetry of the second derivative
   have hsym : IsSymmSndFDerivAt ℝ F (z, a) :=
-    hF.contDiffAt.isSymmSndFDerivAt (by simp)
+    hF.isSymmSndFDerivAt (by simp)
   ext v
   have hda0 := (hD.clm_apply (hasFDerivAt_const ((0 : E), (1 : ℝ)) (z, a))).fderiv
   simp only [ContinuousLinearMap.comp_zero, zero_add] at hda0
@@ -125,52 +125,57 @@ theorem hasDerivAt_dz {F : E × ℝ → ℝ} (hF : ContDiff ℝ 2 F) (z : E) (a 
   exact hsym (0, 1) (v, 0)
 
 /-- The `z`-gradient moves with the `z`-gradient of `∂_a F`. -/
-theorem hasDerivAt_gz {F : E × ℝ → ℝ} (hF : ContDiff ℝ 2 F) (z : E) (a : ℝ) :
+theorem hasDerivAt_gz {F : E × ℝ → ℝ} {z : E} {a : ℝ} (hF : ContDiffAt ℝ 2 F (z, a)) :
     HasDerivAt (fun b => gz F (z, b)) (gz (da F) (z, a)) a := by
-  have h := (hasDerivAt_dz hF z a)
+  have h := hasDerivAt_dz hF
   have hL :=
     ((InnerProductSpace.toDual ℝ E).symm.toContinuousLinearEquiv.toContinuousLinearMap).hasFDerivAt
       (x := dz F (z, a))
   exact hL.comp_hasDerivAt a h
 
 omit [CompleteSpace E] in
-lemma contDiff_da {F : E × ℝ → ℝ} {n : ℕ} (hF : ContDiff ℝ (n + 1) F) :
-    ContDiff ℝ n (da F) := by
-  have h1 : ContDiff ℝ n (fderiv ℝ F) := hF.fderiv_right (m := n) (by exact_mod_cast le_rfl)
-  exact h1.clm_apply contDiff_const
+lemma contDiffAt_da {F : E × ℝ → ℝ} {n : ℕ} {p : E × ℝ} (hF : ContDiffAt ℝ (n + 1) F p) :
+    ContDiffAt ℝ n (da F) p := by
+  have h1 : ContDiffAt ℝ n (fderiv ℝ F) p := hF.fderiv_right (m := n) (by exact_mod_cast le_rfl)
+  exact h1.clm_apply contDiffAt_const
 
 /-- **Yi, Lemma 3.2, pointwise identity.** If `F` is `C³`, `G z` is symmetric, and
 `⟪∇_z F, G z ∇_z F⟫ = 1` at `(z, b)` for all `b` near `a`, then
 `⟪∇_z ∂²_a F, G z ∇_z F⟫ = -⟪∇_z ∂_a F, G z ∇_z ∂_a F⟫` at `(z, a)`. -/
-theorem eikonal_hessian_identity {F : E × ℝ → ℝ} (hF : ContDiff ℝ 3 F) {A : E →L[ℝ] E}
-    (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (z : E) (a : ℝ)
+theorem eikonal_hessian_identity {F : E × ℝ → ℝ} {z : E} {a : ℝ} (hF : ContDiffAt ℝ 3 F (z, a))
+    {A : E →L[ℝ] E} (hA : (A : E →ₗ[ℝ] E).IsSymmetric)
     (heik : ∀ᶠ b in nhds a, ⟪gz F (z, b), A (gz F (z, b))⟫_ℝ = 1) :
     ⟪gz (da (da F)) (z, a), A (gz F (z, a))⟫_ℝ
       = -⟪gz (da F) (z, a), A (gz (da F) (z, a))⟫_ℝ := by
-  have hF2 : ContDiff ℝ 2 F := hF.of_le (by norm_num)
-  have hFa : ContDiff ℝ 2 (da F) := contDiff_da (n := 2) hF
-  exact inner_second_deriv_eq_neg hA (Filter.Eventually.of_forall fun b => hasDerivAt_gz hF2 z b)
-    (hasDerivAt_gz hFa z a) heik
+  have hev : ∀ᶠ b in nhds a, ContDiffAt ℝ 2 F (z, b) := by
+    have h1 := (hF.of_le (by norm_num : (2 : WithTop ℕ∞) ≤ 3)).eventually (by simp)
+    have hc : Continuous fun b : ℝ => ((z, b) : E × ℝ) := by fun_prop
+    exact hc.continuousAt.eventually h1
+  have hFa : ContDiffAt ℝ 2 (da F) (z, a) := contDiffAt_da (n := 2) hF
+  exact inner_second_deriv_eq_neg hA (hev.mono fun b hb => hasDerivAt_gz hb)
+    (hasDerivAt_gz hFa) heik
 
 /-- **Yi, Lemma 3.2 (monotonicity along the ray).** Let `c` be a curve with
 `c' s = G (c s) (∇_z F (c s, a))` (the unit-speed geodesic dual to `d_z F`), and let the eikonal
 identity hold near `a` at the point `c s`. Then `s ↦ ∂²_a F (c s, a)` has derivative
 `-⟪∇_z ∂_a F, G ∇_z ∂_a F⟫` at `s`; it is `< 0` when `G` is positive definite and
 `∇_z ∂_a F ≠ 0`. -/
-theorem hasDerivAt_hessian_along {F : E × ℝ → ℝ} (hF : ContDiff ℝ 3 F) (G : E → E →L[ℝ] E)
+theorem hasDerivAt_hessian_along {F : E × ℝ → ℝ} (G : E → E →L[ℝ] E)
     (hG : ∀ z, ((G z : E →L[ℝ] E) : E →ₗ[ℝ] E).IsSymmetric) {c : ℝ → E} {a s : ℝ}
+    (hF : ContDiffAt ℝ 3 F (c s, a))
     (hc : HasDerivAt c (G (c s) (gz F (c s, a))) s)
     (heik : ∀ᶠ b in nhds a, ⟪gz F (c s, b), G (c s) (gz F (c s, b))⟫_ℝ = 1) :
     HasDerivAt (fun s' => da (da F) (c s', a))
       (-⟪gz (da F) (c s, a), G (c s) (gz (da F) (c s, a))⟫_ℝ) s := by
-  have hFaa : ContDiff ℝ 1 (da (da F)) := contDiff_da (n := 1) (contDiff_da (n := 2) hF)
+  have hFaa : ContDiffAt ℝ 1 (da (da F)) (c s, a) :=
+    contDiffAt_da (n := 1) (contDiffAt_da (n := 2) hF)
   have hD : HasFDerivAt (da (da F)) (fderiv ℝ (da (da F)) (c s, a)) (c s, a) :=
-    (hFaa.differentiable one_ne_zero _).hasFDerivAt
+    (hFaa.differentiableAt one_ne_zero).hasFDerivAt
   have hl : HasDerivAt (fun s' => ((c s', a) : E × ℝ)) (G (c s) (gz F (c s, a)), (0 : ℝ)) s :=
     hc.prodMk (hasDerivAt_const s a)
   have h := hD.comp_hasDerivAt s hl
   refine h.congr_deriv ?_
-  rw [← eikonal_hessian_identity hF (hG (c s)) (c s) a heik]
+  rw [← eikonal_hessian_identity hF (hG (c s)) heik]
   have : fderiv ℝ (da (da F)) (c s, a) (G (c s) (gz F (c s, a)), 0)
       = dz (da (da F)) (c s, a) (G (c s) (gz F (c s, a))) := by
     simp [dz]
