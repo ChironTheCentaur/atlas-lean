@@ -468,4 +468,91 @@ theorem habBrownGapC_eq_integral {a₁ a₂ : R3 → R3} (V₁ : R3 → ℂ) (DV
 
 end GapAlgebra
 
+/-! ## Section 7: `v₁v₂ = e_k (1 + f₁)(1 + f₂)` for the tilde frames, and the four-term split -/
+
+section Product
+
+variable (T : HabTriple) {τ r : ℝ}
+
+/-- The gradient coefficient of `e_k`: `∂ₘ e_k = cₘ e_k`, `cₘ = -2πi⟨eₘ, k⟩`. -/
+def habGapC (T : HabTriple) (r : ℝ) (m : Fin 3) : ℂ :=
+  -(2 * π * Complex.I) * ((inner ℝ (unitE m) (habGapK T r) : ℝ) : ℂ)
+
+theorem habGapC_eq (m : Fin 3) : habGapC T r m = 2 * Complex.I * ((r * T.e3 m : ℝ) : ℂ) := by
+  have hπ : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  simp only [habGapC, habGapK, unitE, EuclideanSpace.inner_single_left, inner_smul_right,
+    map_one, one_mul]
+  push_cast
+  field_simp
+
+theorem habZeta_tilde_add_eq (hτ : 0 < τ) (hr : r ≤ τ) (hr0 : 0 ≤ r) (m : Fin 3) :
+    habZeta τ (tildeFrame₁ T hτ hr hr0) m + habZeta τ (tildeFrame₂ T hτ hr hr0) m =
+      habGapC T r m := by
+  rw [habZeta_tilde_add, habGapC_eq]
+
+theorem habCGOExp_tilde_mul (hτ : 0 < τ) (hr : r ≤ τ) (hr0 : 0 ≤ r) (x : R3) :
+    habCGOExp τ (tildeFrame₁ T hτ hr hr0) x * habCGOExp τ (tildeFrame₂ T hτ hr hr0) x =
+      planeWave (habGapK T r) x := by
+  rw [habCGOExp, habCGOExp, ← Complex.exp_add, ← Finset.sum_add_distrib, planeWave_habGapK]
+  congr 1
+  simp_rw [← add_mul, habZeta_tilde_add T hτ hr hr0, real_inner_eq_sum, Fin.sum_univ_three]
+  push_cast
+  ring
+
+/-- `v₁ v₂ = e_k (1 + f₁)(1 + f₂)`. -/
+theorem habCGOV_tilde_mul (hτ : 0 < τ) (hr : r ≤ τ) (hr0 : 0 ≤ r) (f₁ f₂ : R3 → ℂ) (x : R3) :
+    habCGOV τ (tildeFrame₁ T hτ hr hr0) f₁ x * habCGOV τ (tildeFrame₂ T hτ hr hr0) f₂ x =
+      planeWave (habGapK T r) x * ((1 + f₁ x) * (1 + f₂ x)) := by
+  rw [habCGOV, habCGOV, ← habCGOExp_tilde_mul T hτ hr hr0]
+  ring
+
+/-- `v₁ ∇ₘv₂ + v₂ ∇ₘv₁ = e_k ((1+f₁) ∂ₘf₂ + (1+f₂) ∂ₘf₁ + cₘ (1+f₁)(1+f₂))`. -/
+theorem habCGODV_tilde (hτ : 0 < τ) (hr : r ≤ τ) (hr0 : 0 ≤ r) (f₁ f₂ : R3 → ℂ)
+    (df₁ df₂ : R3 → R3 → ℂ) (x : R3) (m : Fin 3) :
+    habCGOV τ (tildeFrame₁ T hτ hr hr0) f₁ x * habCGODV τ (tildeFrame₂ T hτ hr hr0) f₂ df₂ x m +
+      habCGOV τ (tildeFrame₂ T hτ hr hr0) f₂ x * habCGODV τ (tildeFrame₁ T hτ hr hr0) f₁ df₁ x m =
+      planeWave (habGapK T r) x * ((1 + f₁ x) * df₂ (unitE m) x + (1 + f₂ x) * df₁ (unitE m) x +
+        habGapC T r m * ((1 + f₁ x) * (1 + f₂ x))) := by
+  rw [habCGOV, habCGOV, habCGODV, habCGODV, ← habCGOExp_tilde_mul T hτ hr hr0,
+    ← habZeta_tilde_add_eq T hτ hr hr0]
+  ring
+
+/-- `⟨q_a, w⟩` integrand for `w = e_k W` with `∂ₘw = e_k (DWₘ + cₘ W)`. -/
+def habGapTerm (T : HabTriple) (r : ℝ) (a : R3 → R3) (W : R3 → ℂ) (DW : R3 → Fin 3 → ℂ)
+    (x : R3) : ℂ :=
+  ((‖a x‖ ^ 2 : ℝ) : ℂ) * (planeWave (habGapK T r) x * W x) -
+    ∑ m, ((a x m : ℝ) : ℂ) * (planeWave (habGapK T r) x * (DW x m + habGapC T r m * W x))
+
+/-- **The four-term split** of the pairing integrand of `v₁v₂`:
+`1`, `f₁`, `f₂`, `f₁f₂`, each with its weak gradient. -/
+theorem habPairIntegrandC_tilde (hτ : 0 < τ) (hr : r ≤ τ) (hr0 : 0 ≤ r) (a : R3 → R3)
+    (f₁ f₂ : R3 → ℂ) (df₁ df₂ : R3 → R3 → ℂ) (x : R3) :
+    habPairIntegrandC a (habCGOV τ (tildeFrame₁ T hτ hr hr0) f₁)
+        (habCGODV τ (tildeFrame₁ T hτ hr hr0) f₁ df₁)
+        (habCGOV τ (tildeFrame₂ T hτ hr hr0) f₂) (habCGODV τ (tildeFrame₂ T hτ hr hr0) f₂ df₂) x =
+      habGapTerm T r a (fun _ => 1) (fun _ _ => 0) x +
+        habGapTerm T r a f₁ (fun y m => df₁ (unitE m) y) x +
+        habGapTerm T r a f₂ (fun y m => df₂ (unitE m) y) x +
+        habGapTerm T r a (fun y => f₁ y * f₂ y)
+          (fun y m => df₁ (unitE m) y * f₂ y + f₁ y * df₂ (unitE m) y) x := by
+  have hsum : ∀ m, habCGOV τ (tildeFrame₁ T hτ hr hr0) f₁ x *
+      habCGODV τ (tildeFrame₂ T hτ hr hr0) f₂ df₂ x m +
+      habCGOV τ (tildeFrame₂ T hτ hr hr0) f₂ x * habCGODV τ (tildeFrame₁ T hτ hr hr0) f₁ df₁ x m =
+      _ := habCGODV_tilde T hτ hr hr0 f₁ f₂ df₁ df₂ x
+  simp only [habPairIntegrandC, habGapTerm, hsum, habCGOV_tilde_mul T hτ hr hr0,
+    Fin.sum_univ_three]
+  ring
+
+/-- The constant term is `q̂_a(k)`. -/
+theorem integral_habGapTerm_one (a : R3 → R3) :
+    ∫ x, habGapTerm T r a (fun _ => 1) (fun _ _ => 0) x = habPotHat a (habGapK T r) := by
+  rw [habPotHat]
+  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+  simp only [habGapTerm, habGapC, real_inner_eq_sum (a x), Fin.sum_univ_three, unitE,
+    EuclideanSpace.inner_single_left, map_one, one_mul, zero_add, mul_one]
+  push_cast
+  ring
+
+end Product
+
 end MathlibExt.Analysis.Scattering.HabermanCGOGap3D
