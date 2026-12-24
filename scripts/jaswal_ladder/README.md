@@ -122,7 +122,9 @@ restores state and finished charts from `$SAVE`. The box cap defaults to 200,000
 Each chart ends in a public theorem `cNN` (`ChartOK`, or `ChartK` for a file with ceilings) for every system `S` with the file's mark bounds and class sizes
 (`hh`, `hn`), stated on `DataM/<F>`, the data module of the pair rows and scalars (#1234). When all 104 charts of a file are
 built, `gen_triples.py` writes the four dispatches and `Tri.triples`: `TripleChartsK` under `Tab.kapQ` (without ceilings: `TripleCharts`) for every
-triple row of the file. `run_file.sh` builds it and checks its axioms. `gen_triples.py` was tested on N22 m6 with placeholder charts.
+triple row of the file. `run_file.sh` builds it and checks its axioms. It then saves the whole file as one
+archive (`save_all.sh`, read back before the partial ones go). N22 m6 is done (2026-12-24): 104 charts and `Tri.triples`,
+standard axioms only.
 The older `Data/F22_6` and `Data/F23_5` (triples only) are gone: they defined the same names as `DataM`.
 ## N22 / N23 pair rows: `FormDataM` (part A, 2026-12-23)
 

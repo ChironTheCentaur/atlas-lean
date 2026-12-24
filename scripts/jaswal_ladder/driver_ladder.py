@@ -127,6 +127,8 @@ def stop(*_):
     for p in CUR:
         try: os.killpg(p.pid, signal.SIGKILL)
         except Exception: pass
+    try: save(force=True)              # charts built since the last archive
+    except Exception as e: print('not saved: %s' % e, flush=True)
     sys.exit(143)
 
 
