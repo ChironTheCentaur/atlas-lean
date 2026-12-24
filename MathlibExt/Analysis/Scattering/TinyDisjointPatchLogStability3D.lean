@@ -10,7 +10,54 @@ public import MathlibExt.Analysis.Scattering.PartialDataSingleFaceLoss3D
 /-!
 # Logarithmic stability of 3D Calderón from two tiny disjoint patches (AH106a)
 
-DOCSTUB
+`PartialDataSingleFaceLoss3D` (AH89) restricts the Neumann output to a patch of one face of the
+box `Q_L = (-L/2, L/2]³`, while the Dirichlet input is still any `g ∈ H¹(Q_L)`. Here both are
+restricted: the input lives on a source patch `V_D`, the output on a receiver patch `V_N`, two
+arbitrary open sets meeting the open face `{x₀ = L/2}`. They can be as small as one likes, off
+centre, and disjoint.
+
+## Result
+
+`tiny_disjoint_patch_log_stability_3D`: for `C²` conductivities equal to `1` off
+`X ⊆ B̄(0, R)`, `2R < L`, in the a priori class `AprioriClass`, there are `K, ε₀ > 0` depending
+only on the patches, the box and the class, such that `ε < ε₀` and `LocalDtNClose … V_D V_N ε`
+give
+
+`‖γ₁ - γ₂‖_{L²(Q_L)} ≤ K (log (1/ε))^{-κ}`, `κ = 2α/(2α + 3)`.
+
+This is **one** logarithm, stronger than the log-log rate asked for in the dispatch, which is
+recorded as the corollary `tiny_disjoint_patch_loglog_stability_3D`. The reason is that both
+passes lose only a Hölder power (the conductivities are known in a collar of `∂Q_L`), so the full
+data distance is `D ε^σ` and the full-data log estimate is applied to it directly, without the
+log-type loss `lossDist` of `PartialDataSingleFaceLogLog3D`.
+`tiny_disjoint_disc_log_stability_3D` is the case of two disjoint discs, and
+`tiny_disjoint_patch_uniqueness_3D` the limit `ε → 0`.
+
+## Route
+
+* **Off-centre patches** (`front_mass_le_off`, `frame_mass_le_off`). The front estimate of
+  `PartialDataSingleFaceLoss3D` is centred at `(L/2, 0, 0)`. Here it is applied to a translate in
+  the face directions, and one more straight chain of balls in the plane `x₀ = m` joins
+  `(m, c₁, c₂)` to `(m, 0, 0)`. This costs the extra exponent `offT`.
+* **Small patches.** The patch size of that file is a fixed multiple of `u = (L/2 - R)/8`. A
+  smaller patch is obtained by enlarging the known radius `R` to `R' = L/2 - 8u`.
+* **Two passes** (`abs_pairing_sub_le_twoPassLoss`). Pass 1 fixes a source patch test `g` and
+  upgrades the output from the receiver patch to all `C²` functions, with loss `P ε^τ`. Since
+  `⟨Λ g, h⟩ = ⟨Λ h, g⟩`, pass 2 fixes any `C²` function `h`, now as the input, with the source
+  patch tests as outputs, and gives `P (P ε^τ)^τ`. The bound used in each pass, the energy bound
+  of the lift of the fixed input, holds for every input, so the second pass needs no new a
+  priori assumption. It does need `P ε^τ` itself small, which is part of the choice of `ε₀`.
+
+## What is not claimed
+
+* The conductivities are assumed known (`= 1`) outside `B̄(0, R)`. The case with no known collar is
+  not treated. Both patches lie on the one face `{x₀ = L/2}`.
+* The a priori class is needed; without it no such estimate holds.
+* `K`, `ε₀` depend on the patches and are not computed. The exponent `σ = τ²` is extremely small.
+* The rate is not new. Alessandrini and Kim (arXiv 1202.5485, Theorem 2.5) prove an `L^∞` estimate
+  with one logarithm on Lipschitz domains in dimension `n ≥ 3`, for conductivities known near the
+  boundary, with input and output on the same boundary portion. Here the domain is a box, the norm
+  is `L²`, and the two portions may be disjoint.
 -/
 
 set_option autoImplicit false
@@ -63,7 +110,8 @@ theorem laplacian_comp_add_right' (U : R3 → ℝ) (e x : R3) :
 theorem setIntegral_closedBall_offPoint (F : R3 → ℝ) (m ρ : ℝ) (c : ℝ × ℝ) :
     ∫ x in closedBall (offPoint m c) ρ, F (x - offPoint 0 c) =
       ∫ x in closedBall (frontPoint m) ρ, F x := by
-  have h := (measurePreserving_sub_right (volume : Measure R3) (offPoint 0 c)).setIntegral_preimage_emb
+  have h := (measurePreserving_sub_right (volume : Measure R3)
+    (offPoint 0 c)).setIntegral_preimage_emb
     (measurableEmbedding_subRight (offPoint 0 c)) F (closedBall (frontPoint m) ρ)
   rw [← h]
   congr 2
@@ -102,6 +150,77 @@ section OnePass
 variable {L c_min C_max : ℝ} (hL : 0 < L) (hc_min : 0 < c_min) {A₁ A₂ : AnisoMatR 3}
   (hA₁ : ∀ i j : Fin 3, Continuous (fun x => A₁ x i j)) (hE₁ : IsAnisoElliptic c_min C_max A₁)
   (hA₂ : ∀ i j : Fin 3, Continuous (fun x => A₂ x i j)) (hE₂ : IsAnisoElliptic c_min C_max A₂)
+
+/-- Change of variables between the slab representative `U` at `(m, c₁, c₂)` and its normalised
+translate at `(m, 0, 0)`. -/
+theorem setIntegral_offPoint_transfer {L N a m ρ : ℝ} (w : H1Box3 L) {U : R3 → ℝ} {c : ℝ × ℝ}
+    (hN : 0 < N) (hbox : closedBall (offPoint m c) ρ ⊆ boxSetND b3 L)
+    (ha : ∀ x ∈ closedBall (offPoint m c) ρ, a < x 0)
+    (hae : ∀ᵐ x ∂(μBox3 L), a < x 0 → U x = (w.1 x : EuclideanSpace ℝ (Fin 4)) 0) :
+    ∫ x in closedBall (offPoint m c) ρ, h1c w 0 x ^ 2 =
+      N ^ 2 * ∫ x in closedBall (frontPoint m) ρ, (N⁻¹ • fun y => U (y + offPoint 0 c)) x ^ 2 := by
+  rw [← setIntegral_closedBall_offPoint _ m ρ c, ← integral_const_mul]
+  refine setIntegral_congr_ae measurableSet_closedBall ?_
+  have h1 := ae_restrict_of_ae_restrict_of_subset hbox (show ∀ᵐ x ∂(volume.restrict
+    (boxSetND b3 L)), a < x 0 → U x = (w.1 x : EuclideanSpace ℝ (Fin 4)) 0 from hae)
+  filter_upwards [(ae_restrict_iff' measurableSet_closedBall).1 h1] with x hx hxb
+  have := hx hxb (ha x hxb)
+  simp only [Pi.smul_apply, smul_eq_mul, h1c, sub_add_cancel]
+  rw [← this]
+  field_simp
+
+include hA₁ hE₁ hA₂ hE₂ in
+/-- Step D at one face point `z`: the patch data with radius `r = u ε^{1/4}` bound the normalised
+normal derivative of the slab representative by `faceRate L R ε`. -/
+theorem abs_normal_le_faceRate {R : ℝ} (hRL : 2 * R < L) (hc_le : c_min ≤ C_max)
+    (hS : ∀ x, (A₁ x ≠ 1 ∨ A₂ x ≠ 1) → ‖x‖ ≤ R) (g : H1Box3 L) {ε : ℝ} (hε : 0 < ε)
+    (hε1 : ε ≤ 1) {U : R3 → ℝ}
+    (hS2 : ∀ (r η : ℝ) (y₀ : ℝ × ℝ), 0 < r → -L / 2 ≤ y₀.1 - r → y₀.1 + r ≤ L / 2 →
+      -L / 2 ≤ y₀.2 - r → y₀.2 + r ≤ L / 2 →
+      |h1AnisoBilin L (fun _ => 1) (weakAnisoDirichletLift hL hc_min hA₁ hE₁ g -
+          weakAnisoDirichletLift hL hc_min hA₂ hE₂ g) (embH1 L hL (patchTest L (lossR₀ L R) y₀ r)
+        ((contDiff_patchTest L (lossR₀ L R) y₀ r).of_le (by simp)))| ≤ η →
+      |gradVec U (faceAt L y₀) 0| ≤ η + 2 * r * (frontK L R *
+        ‖h1ValLp L (weakAnisoDirichletLift hL hc_min hA₁ hE₁ g -
+          weakAnisoDirichletLift hL hc_min hA₂ hE₂ g)‖))
+    {z : ℝ × ℝ} (hz1 : |z.1| + lossUnit L R ≤ L / 2) (hz2 : |z.2| + lossUnit L R ≤ L / 2)
+    (hdata : ∀ r : ℝ, 0 < r → r ≤ lossUnit L R →
+      |weakAnisoDtNPairing hL hc_min hA₁ hE₁ g (embH1 L hL (patchTest L (lossR₀ L R) z r)
+            ((contDiff_patchTest L (lossR₀ L R) z r).of_le (by simp))) -
+          weakAnisoDtNPairing hL hc_min hA₂ hE₂ g (embH1 L hL (patchTest L (lossR₀ L R) z r)
+            ((contDiff_patchTest L (lossR₀ L R) z r).of_le (by simp)))| ≤
+        ε * Real.sqrt (h1ValNormSq L g + h1GradNormSq L g) *
+          patchTestConst L (lossR₀ L R) r) :
+    |(liftConst L c_min C_max * Real.sqrt (h1ValNormSq L g + h1GradNormSq L g))⁻¹ *
+      fderiv ℝ U (faceAt L z) (EuclideanSpace.single 0 1)| ≤ faceRate L R ε := by
+  have hu := lossUnit_pos hRL
+  have hR₀ : lossR₀ L R < L / 2 := lossR₀_lt hRL
+  have hRR₀ : R < lossR₀ L R := by unfold lossR₀; linarith
+  have hrate0 : 0 ≤ faceRate L R ε :=
+    (mul_pos (faceRateConst_pos hL hRL) (Real.rpow_pos_of_pos hε _)).le
+  set Ng := Real.sqrt (h1ValNormSq L g + h1GradNormSq L g)
+  have hlc : 1 ≤ liftConst L c_min C_max := liftConst_ge_one hL hc_min hc_le
+  rcases (mul_nonneg (zero_le_one.trans hlc) (Real.sqrt_nonneg _) :
+    0 ≤ liftConst L c_min C_max * Ng).eq_or_lt with h0 | hNpos
+  · rw [← h0, inv_zero, zero_mul, abs_zero]; exact hrate0
+  have ht0 : 0 < ε ^ (1 / 4 : ℝ) := Real.rpow_pos_of_pos hε _
+  have ht1 : ε ^ (1 / 4 : ℝ) ≤ 1 := Real.rpow_le_one hε.le hε1 (by norm_num)
+  have hP := patch_rate_le hL hRL hε hε1
+  set r := lossUnit L R * ε ^ (1 / 4 : ℝ) with hr_def
+  have hr : 0 < r := mul_pos hu ht0
+  have hru : r ≤ lossUnit L R := by rw [hr_def]; nlinarith
+  have hη := hdata r hr hru
+  rw [weakAnisoDtNPairing_sub_eq_collar hL hc_min hA₁ hE₁ hA₂ hE₂ g
+    ((contDiff_patchTest L (lossR₀ L R) z r).of_le (by simp))
+    (fun y hy j => gradVec_eq_zero_of_halfspace (R₀ := (lossR₀ L R + L / 2) / 2) (by linarith)
+      (fun x hx => patchTest_eq_zero hR₀ _ r hx) (hS y hy) j)] at hη
+  obtain ⟨a1, a2⟩ := abs_le.1 (by linarith : |z.1| ≤ L / 2 - r)
+  obtain ⟨b1, b2⟩ := abs_le.1 (by linarith : |z.2| ≤ L / 2 - r)
+  have hb := hS2 r _ z hr (by linarith) (by linarith) (by linarith) (by linarith) hη
+  exact (abs_inv_mul_le_rate (X := fderiv ℝ U (faceAt L z) (EuclideanSpace.single 0 1))
+    (P := patchTestConst L (lossR₀ L R) r) rfl hNpos hlc
+    (norm_h1ValLp_liftDiff_le hL hc_min hA₁ hE₁ hA₂ hE₂ hc_le g) (frontK_nonneg hL hRL) hr.le
+    hε.le (by unfold patchTestConst; exact Real.sqrt_nonneg _) hb).trans hP
 
 include hA₁ hE₁ hA₂ hE₂ in
 /-- **Front start at an off-centre face point `c`.** As `front_mass_le` of
@@ -189,52 +308,31 @@ theorem front_mass_le_off {c : ℝ × ℝ} {R : ℝ} (hR : 0 < R) (hRL : 2 * R <
   obtain ⟨hε'1, hdr, hsmall⟩ := hsm
   have hΔ' : ∀ x : R3, L / 2 - u < x 0 → x 0 < L / 2 → Δ U' x = 0 := fun x h1 h2 => by
     rw [hU'_def, _root_.InnerProductSpace.laplacian_smul _ ((hU₁.of_le (by simp)).contDiffAt),
-      hU₁_def, laplacian_comp_add_right', hΔ (x + e) (by rw [he0, abs_lt]; constructor <;> linarith),
+      hU₁_def, laplacian_comp_add_right',
+      hΔ (x + e) (by rw [he0, abs_lt]; constructor <;> linarith),
       smul_zero]
   have hzero' : ∀ x : R3, x 0 = L / 2 → U' x = 0 := fun x hx => by
     simp [hU'_def, hU₁_def, hface (x + e) (by rw [he0]; exact hx)]
   have hr₃ : frontR₃ L R = 3 * u / 4 := by rw [hu_def]; rfl
+  have hr₃u' : u = lossUnit L R := hu_def
   have hnormal' : ∀ x : R3, x 0 = L / 2 → |x 1| ≤ frontR₃ L R → |x 2| ≤ frontR₃ L R →
       |fderiv ℝ U' x (EuclideanSpace.single 0 1)| ≤ ε' := by
     intro x hx h1 h2
     set z : ℝ × ℝ := (x 1 + c.1, x 2 + c.2) with hz_def
     have hxe : x + e = faceAt L z := by
       ext i; fin_cases i <;> simp [faceAt, hx, he_def, offPoint, hz_def]
-    rw [hU'_def, fderiv_const_smul (hUd x), hU₁_def, fderiv_comp_add_right]
+    rw [hU'_def, fderiv_const_smul (hUd x), hU₁_def, fderiv_comp_add_right, hxe]
     simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
-    set t := ε ^ (1 / 4 : ℝ) with ht
-    have ht0 : 0 < t := Real.rpow_pos_of_pos hε _
-    have ht1 : t ≤ 1 := Real.rpow_le_one hε.le hε1 (by norm_num)
-    set r := u * t with hr_def
-    have hr : 0 < r := mul_pos hu ht0
-    have hru : r ≤ u := by rw [hr_def]; nlinarith
-    rw [hr₃] at h1 h2
-    set η := ε * Ng * patchTestConst L R₀ r
-    have hη : |h1AnisoBilin L (fun _ => 1) w (embH1 L hL (patchTest L R₀ z r)
-        ((contDiff_patchTest L R₀ z r).of_le (by simp)))| ≤ η := by
-      rw [hw_def, ← weakAnisoDtNPairing_sub_eq_collar hL hc_min hA₁ hE₁ hA₂ hE₂ g
-        ((contDiff_patchTest L R₀ z r).of_le (by simp))
-        (fun y hy j => gradVec_eq_zero_of_halfspace (R₀ := (R₀ + L / 2) / 2) (by linarith)
-          (fun z hz => patchTest_eq_zero hR₀ _ r hz) (hS y hy) j)]
-      exact hdata z r hr hru (by rw [hr₃]; simpa [hz_def] using h1) (by rw [hr₃]; simpa [hz_def] using h2)
-    have hz1 : |z.1| ≤ 3 * u / 4 + |c.1| := (abs_add_le _ _).trans (by linarith)
-    have hz2 : |z.2| ≤ 3 * u / 4 + |c.2| := (abs_add_le _ _).trans (by linarith)
-    rw [← hu_def] at hc₁ hc₂
-    have hb := hS2 r η z hr
-      (by have := (abs_le.1 hz1).1; linarith) (by have := (abs_le.1 hz1).2; linarith)
-      (by have := (abs_le.1 hz2).1; linarith) (by have := (abs_le.1 hz2).2; linarith) hη
-    rw [← hxe] at hb
-    have hP := patch_rate_le hL hRL hε hε1
-    rw [← hu_def, ← ht, ← hr_def, ← hK_def, ← hR₀_def, ← hε'_def] at hP
-    have := abs_inv_mul_le_rate (X := fderiv ℝ U (x + e) (EuclideanSpace.single 0 1))
-      (P := patchTestConst L R₀ r) hN_def hNpos hlc hwN hK hr.le hε.le
-      (by unfold patchTestConst; exact Real.sqrt_nonneg _) hb
-    linarith
+    exact abs_normal_le_faceRate hL hc_min hA₁ hE₁ hA₂ hE₂ hRL hc_le hS g hε hε1 hS2
+      (by rw [← hr₃u']; have : |z.1| ≤ |x 1| + |c.1| := abs_add_le _ _; linarith)
+      (by rw [← hr₃u']; have : |z.2| ≤ |x 2| + |c.2| := abs_add_le _ _; linarith)
+      fun r hr hru => hdata z r hr hru (by simpa [hz_def] using h1) (by simpa [hz_def] using h2)
   have hbd' : ∀ x : R3, L / 2 - frontR₃ L R ≤ x 0 → x 0 ≤ L / 2 → ∀ k ≤ 2,
       ‖iteratedFDeriv ℝ k U' x‖ ≤ K := by
     intro x h1 h2 k hk
     rw [hU'_def, iteratedFDeriv_const_smul_apply ((hU₁.of_le (by simp)).contDiffAt), norm_smul,
-      Real.norm_eq_abs, abs_inv, abs_of_pos hNpos, inv_mul_le_iff₀ hNpos, hU₁_def, iteratedFDeriv_comp_add_right]
+      Real.norm_eq_abs, abs_inv, abs_of_pos hNpos, inv_mul_le_iff₀ hNpos, hU₁_def,
+      iteratedFDeriv_comp_add_right]
     have hr₃u : frontR₃ L R ≤ u := by rw [hr₃]; linarith
     refine (hbd (x + e) (by rw [he0, abs_le]; constructor <;> linarith) k hk).trans ?_
     rw [mul_comm N K]
@@ -259,19 +357,9 @@ theorem front_mass_le_off {c : ℝ × ℝ} {R : ℝ} (hR : 0 < R) (hRL : 2 * R <
   have hF := front_ball_holder (L := L) hU' hΔ' hzero' hnormal' hbd' hd0 hdr h23 h3 hρ0 hρ2
     hε'0 hε'1 hK hsmall hball'
   -- transfer from `U'` to `w`
-  have hae' : ∀ᵐ x ∂volume, x ∈ closedBall (offPoint m c) ρc →
-      h1c w 0 x ^ 2 = N ^ 2 * U' (x - e) ^ 2 := by
-    have h1 := ae_restrict_of_ae_restrict_of_subset hballbox (show ∀ᵐ x ∂(volume.restrict
-      (boxSetND b3 L)), L / 2 - u < x 0 → U x = (w.1 x : EuclideanSpace ℝ (Fin 4)) 0 from hae)
-    filter_upwards [(ae_restrict_iff' measurableSet_closedBall).1 h1] with x hx hxb
-    have h := hx0' x hxb
-    rw [abs_le] at h
-    have := hx hxb (by linarith)
-    simp only [hU'_def, hU₁_def, Pi.smul_apply, smul_eq_mul, h1c, sub_add_cancel]
-    rw [← this]
-    field_simp
-  rw [setIntegral_congr_ae measurableSet_closedBall hae', integral_const_mul,
-    setIntegral_closedBall_offPoint (fun y => U' y ^ 2) m ρc c]
+  have htr := setIntegral_offPoint_transfer w (U := U) (c := c) hNpos hballbox
+    (fun x hx => by have h := hx0' x hx; rw [abs_le] at h; linarith) hae
+  rw [htr]
   refine mul_le_mul_of_nonneg_left (hF.trans ?_) (sq_nonneg _)
   exact mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.rpow_nonneg hε'0.le _)
 
@@ -324,6 +412,9 @@ theorem frame_mass_le_off {c : ℝ × ℝ} {R : ℝ} (hR : 0 < R) (hRL : 2 * R <
     rw [div_le_iff₀ hρ] at h
     push_cast
     nlinarith
+  have hLR : L / 2 = R + 320 * ρ := by
+    have : u = (L / 2 - R) / 8 := rfl
+    linarith
   have hrep : ∀ x ∈ frameSet (frameA' L R - ρ) (frameB' L R + ρ), ∃ U : R3 → ℝ,
       ContDiff ℝ ∞ U ∧ (∀ y ∈ ball x (4 * ρ), Δ U y = 0) ∧
         ∀ᵐ y ∂(volume.restrict (ball x (4 * ρ))), h1c w 0 y = U y :=
@@ -384,7 +475,8 @@ fixed input `g`, patch-test data around the face point `c` control the pairing a
 `C²` function. -/
 theorem abs_pairing_sub_le_offLam {c : ℝ × ℝ} {R : ℝ} (hR : 0 < R) (hRL : 2 * R < L)
     (hc_le : c_min ≤ C_max) (hc₁ : |c.1| + 2 * lossUnit L R ≤ L / 2)
-    (hc₂ : |c.2| + 2 * lossUnit L R ≤ L / 2) (hS : ∀ x, (A₁ x ≠ 1 ∨ A₂ x ≠ 1) → ‖x‖ ≤ R) (g : H1Box3 L)
+    (hc₂ : |c.2| + 2 * lossUnit L R ≤ L / 2)
+    (hS : ∀ x, (A₁ x ≠ 1 ∨ A₂ x ≠ 1) → ‖x‖ ≤ R) (g : H1Box3 L)
     {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) (hsm : FaceRateSmall L R ε)
     (hdata : ∀ (y₀ : ℝ × ℝ) (r : ℝ), 0 < r → r ≤ lossUnit L R → |y₀.1 - c.1| ≤ frontR₃ L R →
       |y₀.2 - c.2| ≤ frontR₃ L R →
@@ -508,7 +600,7 @@ theorem passConst_pos {L R c_min C_max : ℝ} (hR : 0 < R) (hRL : 2 * R < L) (hL
     (Real.sqrt_nonneg (offFrameRate L R 1))
   unfold passConst; linarith
 
-theorem offLam_le {L R c_min C_max ε : ℝ} (hR : 0 < R) (hRL : 2 * R < L) (hL : 0 < L)
+theorem offLam_le {L R c_min C_max ε : ℝ} (hRL : 2 * R < L) (hL : 0 < L)
     (hε : 0 < ε) : offLam L R c_min C_max ε ≤ passConst L R c_min C_max * ε ^ passExp L R := by
   have h0 := offFrameRate_nonneg hL hRL (zero_le_one' ℝ)
   have e : Real.sqrt (ε ^ (passExp L R * 2)) = ε ^ passExp L R := by
@@ -664,7 +756,7 @@ theorem abs_pairing_sub_le_twoPassLoss {R : ℝ} (hR : 0 < R) (hRL : 2 * R < L)
       exact mul_le_mul_of_nonneg_left (norm_patchTest_le hL hR₀ y₀ hr)
         (mul_nonneg hε.le (Real.sqrt_nonneg _))
     · exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
-        (offLam_le hR hRL hL hε) (Real.sqrt_nonneg _)) (Real.sqrt_nonneg _)
+        (offLam_le hRL hL hε) (Real.sqrt_nonneg _)) (Real.sqrt_nonneg _)
   -- second pass, with `h` as the fixed input
   have hsymm : ∀ a b : H1Box3 L,
       weakAnisoDtNPairing hL hc_min hA₁ hE₁ a b - weakAnisoDtNPairing hL hc_min hA₂ hE₂ a b =
@@ -682,7 +774,7 @@ theorem abs_pairing_sub_le_twoPassLoss {R : ℝ} (hR : 0 < R) (hRL : 2 * R < L)
         h1GradNormSq L (embH1 L hL h (hh.of_le (by norm_num))))))
     unfold boxNorm
     linarith
-  · have hlam := offLam_le (c_min := c_min) (C_max := C_max) hR hRL hL hε₂
+  · have hlam := offLam_le (c_min := c_min) (C_max := C_max) hRL hL hε₂
     have h1 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hlam
       (Real.sqrt_nonneg (h1ValNormSq L (embH1 L hL h (hh.of_le (by norm_num))) +
         h1GradNormSq L (embH1 L hL h (hh.of_le (by norm_num))))))
@@ -698,7 +790,8 @@ end TwoPass
 
 /-- **Complexification of a real loss bound.** As
 `norm_weakIsoDtNPairingC_sub_le_of_real`, but only real `C²` inputs `g` are needed. If for every
-real `C²` functions `g`, `h` the real pairing difference is at most `λ ‖g‖_{H¹} ‖h‖_{H¹}`, then for complex `C²`
+real `C²` functions `g`, `h` the real pairing difference is at most `λ ‖g‖_{H¹} ‖h‖_{H¹}`, then for
+complex `C²`
 traces the complex pairing difference is at most `4 λ ‖g₁‖_{H¹} ‖g₂‖_{H¹}`. -/
 theorem norm_weakIsoDtNPairingC_sub_le_of_real_C2 {L c_min C_max lam : ℝ} (hL : 0 < L)
     (hc_min : 0 < c_min) {γ₁ γ₂ : R3 → ℝ} (hγ₁ : Continuous γ₁) (hγ₂ : Continuous γ₂)
@@ -815,10 +908,11 @@ theorem eventually_log_inv_ge {D σ : ℝ} (hD : 0 < D) (hσ : 0 < σ) :
   filter_upwards [self_mem_nhdsWithin,
     (tendsto_log_inv.const_mul_atTop (half_pos hσ)).eventually_ge_atTop (Real.log D)] with ε hε h
   have hε : 0 < ε := hε
-  rw [one_div, one_div, Real.log_inv, Real.log_mul hD.ne' (Real.rpow_pos_of_pos hε _).ne',
-    Real.log_rpow hε]
+  have e : Real.log (1 / (D * ε ^ σ)) = -(Real.log D + σ * Real.log ε) := by
+    rw [one_div, Real.log_inv, Real.log_mul hD.ne' (Real.rpow_pos_of_pos hε _).ne',
+      Real.log_rpow hε]
   rw [one_div, Real.log_inv] at h
-  rw [Real.log_inv]
+  rw [e, one_div, Real.log_inv]
   linarith
 
 /-! ## The stability theorem -/
