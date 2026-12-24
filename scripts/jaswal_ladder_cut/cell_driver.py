@@ -136,7 +136,10 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         sd = '%s/split_%s' % (WORK, base); os.makedirs(sd, exist_ok=True)
         for f in glob.glob(sd + '/*.lean'): os.remove(f)
         senv = dict(os.environ)
-        if HEAVY: senv.setdefault('LCUT_TCHUNK', '150')  # heavy trees: 1000+ leaf checks, one _T module ran over an hour
+        if HEAVY: senv.setdefault('LCUT_TCHUNK', '150')
+        # two- and three-sweep cells: the grouped _Q module (all kernel checks) peaked at 11.8 GB and was killed on
+        # F22_5 T000_0mm_j01_c0, so their checks get one module each
+        if cid.split('_')[1].count('m') >= 2: senv['LCUT_QGROUP'] = '0'  # heavy trees: 1000+ leaf checks, one _T module ran over an hour
         subprocess.run(['python3', '-I', GEN + '/split_cell.py', out, sd, mod], check=True, capture_output=True, env=senv)
         files = sorted(glob.glob(sd + '/*.lean'))
         order = [f for f in files if f.endswith('_D.lean')] + [f for f in files if re.search(r'_P\d+\.lean$', f)] + \
@@ -160,4 +163,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
                 subprocess.run(['tar', 'rf', SAVETAR, '-C', STATE, tag + '.done', 'mods/%s.tgz' % tag], check=True)
         else:
             open('%s/%s.fail' % (STATE, tag), 'w').write(json.dumps(rec) + '\n' + rb.stdout[-4000:])
+            if not HEAVY and not a.plant:  # a build failure (e.g. killed for memory) is rerun by the heavy pass
+                with open(HLIST, 'a') as fh:
+                    fh.write('%s build-fail\n' % cid)
         print(tag, 'OK' if ok else 'FAIL', round(time.time() - t0), 's', rec['stats'], flush=True)
