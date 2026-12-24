@@ -58,3 +58,35 @@ info: 'MathlibExt.Analysis.Scattering.CurvedTomographyVolumeRigidity3D.tilt_tomo
 -/
 #guard_msgs in
 #print axioms tilt_tomography_and_rigidity
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedTomographyVolumeRigidity3D.curvForm_bowl_nonpos' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms curvForm_bowl_nonpos
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedTomographyVolumeRigidity3D.strictlyConvexOver_bowl' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms strictlyConvexOver_bowl
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedTomographyVolumeRigidity3D.exists_eq_symDeriv_of_xray_tensor_bowl' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_eq_symDeriv_of_xray_tensor_bowl
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedTomographyVolumeRigidity3D.bowl_tomography_and_rigidity' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms bowl_tomography_and_rigidity

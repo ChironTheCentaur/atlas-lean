@@ -40,7 +40,12 @@ conjecture) is open and is not claimed here.
   - `NoConjugatePointsOn` for `g₀` on `ball 0 (L''/2)` (used by Mukhometov), and
   - `MetricChordsMinimize`, `HasBoundaryFirstVariation` for `g₀` (used by Croke via #1147).
   The competing metrics `μ'`, `G'` carry their own hypotheses of the same kind, plus `G' = G₀` on
-  `∂Q_L` for the volume statement.
+  `∂Q_L` for the volume statement. For the tilt, `HasBoundaryFirstVariation` has no known proof
+  route: geodesics between points of the bottom face leave the cube.
+* `bowl_tomography_and_rigidity`: the same three conclusions for the bowl `μ = ε |x|²`
+  (`0 ≤ ε`, `12 ε R² ≤ 1`), with the same open hypotheses. This is the witness for volume
+  rigidity: `K < 0` for `ε > 0` (`curvForm_bowl_nonpos`) and every face of the cube is strictly
+  convex, so the boundary first-variation route applies.
 -/
 
 set_option autoImplicit false
@@ -255,6 +260,181 @@ theorem tilt_tomography_and_rigidity {R : ℝ} (hR : 0 < R) {ε : ℝ} (hε : 0 
         exact_mod_cast hx.trans (by exact_mod_cast this)))
     exact volume_eq_of_boundaryDist_eq_conformal (contDiff_tilt ε) hG' hR hL hLL'' hNT hg' hNT'
       hbd hmin₀ hfv₀ hmin' hfv' hdist
+
+/-! ### The bowl `μ = ε |x|²` (`K < 0`, every cube face strictly convex) -/
+
+open MathlibExt.Analysis.Scattering.CurvedPestovTensorTomography3D (curvForm dμ d2μ dotμ nsq)
+
+lemma dμ_bowl (ε : ℝ) (i : Fin 3) (x : Ed 3) : dμ (bowlFactor ε) i x = 2 * ε * x i := by
+  simp only [dμ, fderiv_bowlFactor, EuclideanSpace.inner_single_right]
+  simp
+
+lemma d2μ_bowl (ε : ℝ) (i j : Fin 3) (x : Ed 3) :
+    d2μ (bowlFactor ε) i j x = if i = j then 2 * ε else 0 := by
+  have : dμ (bowlFactor ε) j = ⇑((2 * ε) • (EuclideanSpace.proj j : Ed 3 →L[ℝ] ℝ)) := by
+    funext y; rw [dμ_bowl]; simp
+  simp only [d2μ, this, ContinuousLinearMap.fderiv]
+  by_cases h : i = j
+  · subst h; simp
+  · simp [h, EuclideanSpace.single, Ne.symm h]
+
+/-- **The bowl `e^{2ε|x|²} δ` has non-positive sectional curvature** (`ε ≥ 0`): for orthogonal
+`ξ, Y`, `−e^{2μ} curvForm = 4ε|ξ|²|Y|² + ⟨∇μ, ξ × Y⟩² ≥ 0`. -/
+theorem curvForm_bowl_nonpos {ε : ℝ} (hε : 0 ≤ ε) (x ξ : Ed 3) (Y : Fin 3 → ℝ)
+    (hξY : ∑ i, ξ i * Y i = 0) : curvForm (bowlFactor ε) x ξ Y ≤ 0 := by
+  simp only [curvForm, dotμ, nsq, dμ_bowl, d2μ_bowl, Fin.sum_univ_three] at hξY ⊢
+  simp only [Fin.isValue, ↓reduceIte, Fin.reduceEq, mul_zero, add_zero, zero_add]
+  refine mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg _)) ?_
+  have hq : (-(2 * ε * x 0)^2*ξ 0*Y 0 + (2 * ε * x 0)^2*ξ 1*Y 1 + (2 * ε * x 0)^2*ξ 2*Y 2
+      - 2*(2 * ε * x 0)*(2 * ε * x 1)*ξ 0*Y 1 - 2*(2 * ε * x 0)*(2 * ε * x 1)*ξ 1*Y 0
+      - 2*(2 * ε * x 0)*(2 * ε * x 2)*ξ 0*Y 2 - 2*(2 * ε * x 0)*(2 * ε * x 2)*ξ 2*Y 0
+      + (2 * ε * x 1)^2*ξ 0*Y 0 - (2 * ε * x 1)^2*ξ 1*Y 1 + (2 * ε * x 1)^2*ξ 2*Y 2
+      - 2*(2 * ε * x 1)*(2 * ε * x 2)*ξ 1*Y 2 - 2*(2 * ε * x 1)*(2 * ε * x 2)*ξ 2*Y 1
+      + (2 * ε * x 2)^2*ξ 0*Y 0 + (2 * ε * x 2)^2*ξ 1*Y 1
+      - (2 * ε * x 2)^2*ξ 2*Y 2) * (ξ 0 * Y 0 + ξ 1 * Y 1 + ξ 2 * Y 2) = 0 := by rw [hξY]; ring
+  have h1 : 0 ≤ ε * ((ξ 0 ^ 2 + ξ 1 ^ 2 + ξ 2 ^ 2) * (Y 0 ^ 2 + Y 1 ^ 2 + Y 2 ^ 2)) := by
+    positivity
+  nlinarith [sq_nonneg ((2 * ε * x 0) * (ξ 1 * Y 2 - ξ 2 * Y 1)
+      + (2 * ε * x 1) * (ξ 2 * Y 0 - ξ 0 * Y 2) + (2 * ε * x 2) * (ξ 0 * Y 1 - ξ 1 * Y 0))]
+
+lemma bowl_band_pos {ε : ℝ} {q : Phase 3}
+    (hE : conformalEnergy (bowlFactor ε) q ∈ CurvedPestovFlowSolution3D.band) : 0 < ‖q.2‖ ^ 2 := by
+  have h := hE.1
+  simp only [conformalEnergy] at h
+  by_contra hc
+  have : ‖q.2‖ ^ 2 = 0 := le_antisymm (not_lt.mp hc) (sq_nonneg _)
+  rw [this, mul_zero] at h; norm_num at h
+
+/-- **Strict convexity over the ball for the bowl** (`0 ≤ ε`, `4 ε ρ² ≤ 1`, `ρ ≤ R`):
+`(h ∘ γ)'' ≥ 2|v|²(1 − 2ε|x|²) > 0` for `h = |x|² − ρ²`. -/
+theorem strictlyConvexOver_bowl {R : ℝ} (hR : 0 < R) {ε : ℝ} (hε : 0 ≤ ε) {ρ : ℝ}
+    (hερ : 4 * ε * ρ ^ 2 ≤ 1) (hρR : ρ ≤ R) :
+    CurvedPestovStrictConvex3D.StrictlyConvexOver (bowlFactor ε) hR
+      (CurvedPestovNoReturn3D.ballDefining ρ) (closedBall 0 ρ) := by
+  intro q hq hE
+  rw [CurvedPestovStrictConvex3D.accel_ball (contDiff_bowlFactor ε) hR hρR q hq hE]
+  simp only [fderiv_bowlFactor, real_inner_self_eq_norm_sq]
+  have hx : ‖q.1‖ ≤ ρ := by simpa using hq
+  have hv := bowl_band_pos hE
+  have hcs : ⟪q.1, q.2⟫ ^ 2 ≤ ‖q.1‖ ^ 2 * ‖q.2‖ ^ 2 := by
+    have := abs_real_inner_le_norm q.1 q.2
+    rw [← mul_pow]; exact sq_le_sq' (by linarith [neg_abs_le ⟪q.1, q.2⟫]) (le_of_abs_le this)
+  have hx2 : ‖q.1‖ ^ 2 ≤ ρ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hx 2
+  have h1 : 4 * ε * ‖q.1‖ ^ 2 ≤ 1 := by nlinarith
+  nlinarith [mul_le_mul_of_nonneg_left hcs (by linarith : (0 : ℝ) ≤ 4 * ε),
+    mul_le_mul_of_nonneg_left h1 hv.le]
+
+/-- **Tensor tomography on the bowl**: `0 ≤ ε`, `4 ε ρ² ≤ 1`, `ρ ≤ R`, `Ω = ball 0 ρ`; only the
+data hypotheses on `f` remain. -/
+theorem exists_eq_symDeriv_of_xray_tensor_bowl {R : ℝ} (hR : 0 < R) {ε : ℝ} (hε : 0 ≤ ε)
+    {ρ : ℝ} (hρ : 0 < ρ) (hερ : 4 * ε * ρ ^ 2 ≤ 1) (hρR : ρ ≤ R)
+    {φ : ℝ → ℝ} (hφ : ContDiff ℝ 3 φ) {a b : ℝ} (ha : 3 / 4 ≤ a) (hb : b ≤ 5 / 4)
+    (hφE : ∀ t, φ t ≠ 0 → t ∈ Icc a b) {s : ℝ} (hs : 0 < s) (hφs : φ (s ^ 2) ≠ 0)
+    {f : Fin 3 → Fin 3 → Ed 3 → ℝ} (hf : ∀ i j, ContDiff ℝ 3 (f i j))
+    (hfs : ∀ i j x, f i j x = f j i x) (hfΩ : ∀ i j x, f i j x ≠ 0 → x ∈ ball (0 : Ed 3) ρ)
+    (hI : XRayLineVanishes (contDiff_bowlFactor ε) hR (ball (0 : Ed 3) ρ)
+      (tensorDatum (bowlFactor ε) φ f)) :
+    ∃ W : Fin 3 → Ed 3 → ℝ, (∀ k, ContDiff ℝ 3 (W k)) ∧
+      (∀ k, ∀ x ∈ frontier (ball (0 : Ed 3) ρ), W k x = 0) ∧
+      ∀ x ∈ ball (0 : Ed 3) ρ, ∀ i j, f i j x = symDeriv (bowlFactor ε) W i j x :=
+  CurvedPestovStrictConvex3D.exists_eq_symDeriv_of_xray_tensor_strictlyConvex
+    (contDiff_bowlFactor ε) hR (curvForm_bowl_nonpos hε)
+    (CurvedPestovNoReturn3D.contDiff_ballDefining ρ)
+    (CurvedPestovNoReturn3D.convexFoliation_ball (contDiff_bowlFactor ε) hR ρ fun x _ => by
+      rw [fderiv_bowlFactor, real_inner_self_eq_norm_sq]; positivity)
+    (CurvedPestovNoReturn3D.ball_eq_ballDefining hρ) (convex_ball 0 ρ)
+    (ball_subset_closedBall.trans (closedBall_subset_closedBall hρR))
+    (by rw [closure_ball 0 hρ.ne']; exact strictlyConvexOver_bowl hR hε hερ hρR)
+    hφ ha hb hφE hs hφs hf hfs hfΩ hI
+
+/-- **AH99 capstone on the negatively curved bowl metric** `g₀ = e^{2ε|x|²} δ` (`K < 0` for
+`ε > 0`; every face of the cube is strictly convex), with `0 ≤ ε`, `12 ε R² ≤ 1`. This is the
+witness for volume rigidity: the tilt `e^{2εx₀} δ` has no known route to
+`HasBoundaryFirstVariation` (geodesics between bottom-face points leave the cube).
+
+1. **Tensor tomography** on `Ω = ball 0 ρ`, `ρ ≤ R`, with no further hypothesis.
+2. **Conformal rigidity** on the cube `Q_L` (`L < L'`, `√3 L' < L''`, `√3 L''/2 ≤ R`).
+3. **Volume rigidity**: `∫_{Q_L} √det g' = ∫_{Q_L} e^{3ε|x|²}`.
+
+Open hypotheses on `g₀`: `NoConjugatePointsOn` (item 2) and `MetricChordsMinimize`,
+`HasBoundaryFirstVariation` (item 3), owned by other threads. -/
+theorem bowl_tomography_and_rigidity {R : ℝ} (hR : 0 < R) {ε : ℝ} (hε : 0 ≤ ε)
+    (hεR : 12 * ε * R ^ 2 ≤ 1) {ρ : ℝ} (hρ : 0 < ρ) (hρR : ρ ≤ R)
+    {L L' L'' : ℝ} (hL : 0 < L) (hLL : L < L') (hL'L : Real.sqrt 3 * L' < L'')
+    (hRL : Real.sqrt 3 * (L'' / 2) ≤ R)
+    (hconj : NoConjugatePointsOn (contDiff_bowlFactor (d := 3) ε) hR (ball 0 (L'' / 2)))
+    (hmin₀ : MetricChordsMinimize (isCometric_conformal (contDiff_bowlFactor (d := 3) ε)) hR
+      (expConformalMetric (bowlFactor (d := 3) ε)) L)
+    (hfv₀ : HasBoundaryFirstVariation (isCometric_conformal (contDiff_bowlFactor (d := 3) ε)) hR
+      (expConformalMetric (bowlFactor (d := 3) ε)) L) :
+    -- 1. tensor tomography
+    (∀ {φ : ℝ → ℝ}, ContDiff ℝ 3 φ → ∀ {a b : ℝ}, 3 / 4 ≤ a → b ≤ 5 / 4 →
+      (∀ t, φ t ≠ 0 → t ∈ Icc a b) → ∀ {s : ℝ}, 0 < s → φ (s ^ 2) ≠ 0 →
+      ∀ {f : Fin 3 → Fin 3 → Ed 3 → ℝ}, (∀ i j, ContDiff ℝ 3 (f i j)) →
+      (∀ i j x, f i j x = f j i x) → (∀ i j x, f i j x ≠ 0 → x ∈ ball (0 : Ed 3) ρ) →
+      XRayLineVanishes (contDiff_bowlFactor (d := 3) ε) hR (ball (0 : Ed 3) ρ)
+        (tensorDatum (bowlFactor (d := 3) ε) φ f) →
+      ∃ W : Fin 3 → Ed 3 → ℝ, (∀ k, ContDiff ℝ 3 (W k)) ∧
+        (∀ k, ∀ x ∈ frontier (ball (0 : Ed 3) ρ), W k x = 0) ∧
+        ∀ x ∈ ball (0 : Ed 3) ρ, ∀ i j, f i j x = symDeriv (bowlFactor (d := 3) ε) W i j x) ∧
+    -- 2. conformal boundary rigidity
+    (∀ {μ' : Ed 3 → ℝ} (hμ' : ContDiff ℝ (⊤ : ℕ∞) μ') {M' : ℝ},
+      (∀ x : Ed 3, ‖x‖ ≤ Real.sqrt 3 * (L'' / 2) → 6 * (‖x‖ * ‖gradient μ' x‖) ≤ 1) →
+      (∀ x : Ed 3, ‖x‖ ≤ Real.sqrt 3 * (L'' / 2) → |μ' x| ≤ M') →
+      (∀ x : Ed 3, ‖x‖ ^ 2 = (L'' / 2) ^ 2 → -1 < fderiv ℝ μ' x x) →
+      NoConjugatePointsOn hμ' hR (ball 0 (L'' / 2)) →
+      (∀ p ∈ frontier (openCube 3 L), ∀ p' ∈ frontier (openCube 3 L),
+        riemDist (closure (openCube 3 L)) (expConformalMetric μ') p p' =
+          riemDist (closure (openCube 3 L)) (expConformalMetric (bowlFactor (d := 3) ε)) p p') →
+      ∀ x ∈ closure (openCube 3 L), μ' x = bowlFactor (d := 3) ε x) ∧
+    -- 3. volume rigidity against any smooth metric
+    (∀ {G' : Ed 3 → Ed 3 →L[ℝ] Ed 3} (hG' : IsCometric G') {g' : AnisoMatR 3},
+      (∀ x v, (g' x).mulVec (G' x v).ofLp = v.ofLp) →
+      IsNonTrappingBandMetric hG' hR L (1 / 2) (1 / 2) →
+      (∀ y ∈ frontier (openCube 3 L), G' y = conformalCometric (bowlFactor (d := 3) ε) y) →
+      MetricChordsMinimize hG' hR g' L → HasBoundaryFirstVariation hG' hR g' L →
+      (∀ p ∈ frontier (openCube 3 L), ∀ p' ∈ frontier (openCube 3 L),
+        riemDist (closure (openCube 3 L)) g' p p' =
+          riemDist (closure (openCube 3 L)) (expConformalMetric (bowlFactor (d := 3) ε)) p p') →
+      ∫⁻ x in openCube 3 L, ENNReal.ofReal (Real.sqrt (G' x).det)⁻¹ =
+        ∫⁻ x in openCube 3 L, ENNReal.ofReal (Real.exp (3 * bowlFactor (d := 3) ε x))) := by
+  have hs3 : 1 ≤ Real.sqrt 3 := by
+    rw [show (1 : ℝ) = Real.sqrt 1 by simp]; exact Real.sqrt_le_sqrt (by norm_num)
+  have hL' : 0 < L' := hL.trans hLL
+  have hL'' : 0 < L'' := lt_of_le_of_lt (mul_nonneg (Real.sqrt_nonneg _) hL'.le) hL'L
+  have hR2 : ∀ r : ℝ, 0 ≤ r → r ≤ R → 12 * ε * r ^ 2 ≤ 1 := fun r hr hrR => by
+    have := pow_le_pow_left₀ hr hrR 2; nlinarith
+  have hB0 : 0 ≤ Real.sqrt 3 * (L'' / 2) := by positivity
+  have hεB := hR2 _ hB0 hRL
+  have hg₀ : ∀ x : Ed 3, ‖x‖ ≤ Real.sqrt 3 * (L'' / 2) →
+      6 * (‖x‖ * ‖gradient (bowlFactor ε) x‖) ≤ 1 := fun x hx => by
+    rw [gradient_bowlFactor, norm_smul, Real.norm_of_nonneg (by linarith)]
+    have := pow_le_pow_left₀ (norm_nonneg x) hx 2
+    nlinarith
+  have hM₀ : ∀ x : Ed 3, ‖x‖ ≤ Real.sqrt 3 * (L'' / 2) →
+      |bowlFactor ε x| ≤ ε * (Real.sqrt 3 * (L'' / 2)) ^ 2 := fun x hx => by
+    rw [bowlFactor, abs_of_nonneg (by positivity)]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg x) hx 2) hε
+  refine ⟨?_, ?_, ?_⟩
+  · intro φ hφ a b ha hb hφE s hs hφs f hf hfs hfΩ hI
+    exact exists_eq_symDeriv_of_xray_tensor_bowl hR hε hρ (by nlinarith [hR2 ρ hρ.le hρR]) hρR
+      hφ ha hb hφE hs hφs hf hfs hfΩ hI
+  · intro μ' hμ' M' hg' hM' hc' hconj' hdist
+    have hc₀' : ∀ x : Ed 3, ‖x‖ ^ 2 = (L'' / 2) ^ 2 → -1 < fderiv ℝ (bowlFactor ε) x x := by
+      intro x _
+      rw [fderiv_bowlFactor, real_inner_self_eq_norm_sq]
+      have := sq_nonneg ‖x‖; nlinarith
+    exact mukhometov_conformal_rigidity_3D_curved_ball hμ' (contDiff_bowlFactor ε) hR hL hLL
+      hL'L hRL hg' hg₀ hM' hM₀ hc' hc₀' hconj' hconj hdist
+  · intro G' hG' g' hg' hNT' hbd hmin' hfv' hdist
+    have hLB : Real.sqrt 3 * (L / 2) ≤ Real.sqrt 3 * (L'' / 2) :=
+      mul_le_mul_of_nonneg_left (by nlinarith [mul_le_mul_of_nonneg_right hs3 hL''.le])
+        (Real.sqrt_nonneg _)
+    have hLR : Real.sqrt 3 * (L / 2) ≤ R := hLB.trans hRL
+    obtain ⟨T, hNT⟩ := bowl_isNonTrapping (d := 3) (by norm_num) hR hε (L := L)
+      (by exact_mod_cast hLR) (by exact_mod_cast hR2 _ (by positivity) hLR)
+    exact volume_eq_of_boundaryDist_eq_conformal (contDiff_bowlFactor ε) hG' hR hL
+      (by linarith) hNT hg' hNT' hbd hmin₀ hfv₀ hmin' hfv' hdist
 
 end
 
