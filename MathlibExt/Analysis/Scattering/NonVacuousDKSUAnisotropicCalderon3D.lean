@@ -2942,6 +2942,80 @@ theorem boundedHypConfFactor_satisfies_flow_hypotheses {ε L : ℝ} (hε : 0 < �
     rw [abs_of_pos (half_pos hL), abs_le]; exact ⟨by linarith [hy.1], hy.2⟩)
   exact gaussCurv2D_boundedHypConfFactor_neg hε (by simp [mk2]; nlinarith)
 
+/-- `geodesicVecField (boundedHypConfFactor ε)` (`ε > 0`) has bounded derivatives of every order
+`n` (`IsBoundedContDiff n`); the order-`3` case is part of
+`boundedHypConfFactor_satisfies_flow_hypotheses`. -/
+theorem boundedHypConfFactor_vecField_boundedContDiff {ε : ℝ} (hε : 0 < ε) (n : ℕ) :
+    IsBoundedContDiff n (geodesicVecField (boundedHypConfFactor ε)) := by
+  obtain ⟨hu, hv0, hv1, hw, hc, hs⟩ := boundedHyp_generators_boundedContDiff hε n
+  have hcomp0 : IsBoundedContDiff n
+      (fun p : R3 => Real.exp (-boundedHypConfFactor ε (xy2 p)) * Real.cos (p 2)) :=
+    isBoundedContDiff_R3_mul' hw hc
+  have hcomp1 : IsBoundedContDiff n
+      (fun p : R3 => Real.exp (-boundedHypConfFactor ε (xy2 p)) * Real.sin (p 2)) :=
+    isBoundedContDiff_R3_mul' hw hs
+  have hcomp2 : IsBoundedContDiff n (fun p : R3 =>
+      Real.exp (-boundedHypConfFactor ε (xy2 p)) *
+        (-d2 0 (boundedHypConfFactor ε) (xy2 p) * Real.sin (p 2) +
+          d2 1 (boundedHypConfFactor ε) (xy2 p) * Real.cos (p 2))) := by
+    have heq : (fun p : R3 =>
+        Real.exp (-boundedHypConfFactor ε (xy2 p)) *
+          (-d2 0 (boundedHypConfFactor ε) (xy2 p) * Real.sin (p 2) +
+            d2 1 (boundedHypConfFactor ε) (xy2 p) * Real.cos (p 2))) =
+        fun p : R3 =>
+          (-2 * ε) * (((p 0 * (1 + p 0 ^ 2 + p 1 ^ 2)⁻¹) * (1 + p 0 ^ 2 + p 1 ^ 2)⁻¹) *
+            (Real.exp (-boundedHypConfFactor ε (xy2 p)) * Real.sin (p 2))) +
+          (2 * ε) * (((p 1 * (1 + p 0 ^ 2 + p 1 ^ 2)⁻¹) * (1 + p 0 ^ 2 + p 1 ^ 2)⁻¹) *
+            (Real.exp (-boundedHypConfFactor ε (xy2 p)) * Real.cos (p 2))) := by
+      funext p
+      rw [d2_boundedHypConfFactor_0, d2_boundedHypConfFactor_1]
+      simp only [xy2_apply_0, xy2_apply_1, div_eq_mul_inv, ← inv_pow]; ring
+    rw [heq]
+    exact isBoundedContDiff_R3_add'
+      (isBoundedContDiff_R3_const_mul' _
+        (isBoundedContDiff_R3_mul' (isBoundedContDiff_R3_mul' hv0 hu) hcomp1))
+      (isBoundedContDiff_R3_const_mul' _
+        (isBoundedContDiff_R3_mul' (isBoundedContDiff_R3_mul' hv1 hu) hcomp0))
+  have hW_bd : IsBoundedContDiff n (geodesicVecField (boundedHypConfFactor ε)) := by
+    let smB : Fin 3 → ℝ →L[ℝ] R3 := fun i =>
+      ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (b3 i)
+    let g0 : R3 → R3 := (smB 0) ∘
+      (fun p : R3 => Real.exp (-boundedHypConfFactor ε (xy2 p)) * Real.cos (p 2))
+    let g1 : R3 → R3 := (smB 1) ∘
+      (fun p : R3 => Real.exp (-boundedHypConfFactor ε (xy2 p)) * Real.sin (p 2))
+    let g2 : R3 → R3 := (smB 2) ∘ (fun p : R3 => Real.exp (-boundedHypConfFactor ε (xy2 p)) *
+        (-d2 0 (boundedHypConfFactor ε) (xy2 p) * Real.sin (p 2) +
+          d2 1 (boundedHypConfFactor ε) (xy2 p) * Real.cos (p 2)))
+    have hsplit : geodesicVecField (boundedHypConfFactor ε) = (g0 + g1) + g2 := by
+      funext p; ext j
+      fin_cases j <;>
+        simp [geodesicVecField, mk3, g0, g1, g2, smB, ContinuousLinearMap.smulRight_apply, b3]
+    rw [hsplit]
+    have hcd0 : ContDiff ℝ (n : ℕ) g0 := (smB 0).contDiff.comp hcomp0.1
+    have hcd1 : ContDiff ℝ (n : ℕ) g1 := (smB 1).contDiff.comp hcomp1.1
+    have hcd2 : ContDiff ℝ (n : ℕ) g2 := (smB 2).contDiff.comp hcomp2.1
+    have hcd01 : ContDiff ℝ (n : ℕ) (g0 + g1) := hcd0.add hcd1
+    refine ⟨hcd01.add hcd2, fun k hk => ?_⟩
+    obtain ⟨C0, hC0⟩ := hcomp0.2 k hk
+    obtain ⟨C1, hC1⟩ := hcomp1.2 k hk
+    obtain ⟨C2, hC2⟩ := hcomp2.2 k hk
+    refine ⟨‖smB 0‖ * max C0 0 + ‖smB 1‖ * max C1 0 + ‖smB 2‖ * max C2 0, fun p => ?_⟩
+    rw [iteratedFDeriv_add_apply (hcd01.of_le (by exact_mod_cast hk)).contDiffAt
+        (hcd2.of_le (by exact_mod_cast hk)).contDiffAt,
+      iteratedFDeriv_add_apply (hcd0.of_le (by exact_mod_cast hk)).contDiffAt
+        (hcd1.of_le (by exact_mod_cast hk)).contDiffAt]
+    refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add ?_ ?_)) ?_)
+    · exact ((smB 0).norm_iteratedFDeriv_comp_left
+        ((hcomp0.1.of_le (by exact_mod_cast hk)).contDiffAt (x := p)) le_rfl).trans
+        (mul_le_mul_of_nonneg_left ((hC0 p).trans (le_max_left _ _)) (norm_nonneg _))
+    · exact ((smB 1).norm_iteratedFDeriv_comp_left
+        ((hcomp1.1.of_le (by exact_mod_cast hk)).contDiffAt (x := p)) le_rfl).trans
+        (mul_le_mul_of_nonneg_left ((hC1 p).trans (le_max_left _ _)) (norm_nonneg _))
+    · exact ((smB 2).norm_iteratedFDeriv_comp_left
+        ((hcomp2.1.of_le (by exact_mod_cast hk)).contDiffAt (x := p)) le_rfl).trans
+        (mul_le_mul_of_nonneg_left ((hC2 p).trans (le_max_left _ _)) (norm_nonneg _))
+  exact hW_bd
+
 /-- **Explicit Strictly Negatively Curved Non-Vacuity Witness (AH58):**
 On `Q₁` (`L = 1`) with strictly negatively curved conformal factor
 `μ(x₁, x₂) = -(1/4) / (1 + x₁² + x₂²)` (`K < 0` everywhere on `[-1/2, 1/2]²`) and non-constant
