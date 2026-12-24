@@ -6,7 +6,7 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.TinyPatchWedgeSphereLocalData3D
-public import MathlibExt.Analysis.Scattering.GluedDirichletWellPosed3D
+public import MathlibExt.Analysis.Scattering.GluedDirichletFredholm3D
 
 /-!
 # AH91: concrete local AND full data for tiny-patch partial-data Calderón
@@ -40,6 +40,10 @@ tiny-patch theorem.
 * `tiny_patch_wedge_sphere_calderon_3D_ah94LocalFull_fredholm`: for continuous bounded
   potentials, the full well-posedness premise is replaced by "`0` is not a Dirichlet eigenvalue
   on `G`", given the `AH94-WP` R4 Fredholm reduction (`DomFredholmReduction`, a hypothesis).
+* `tiny_patch_wedge_sphere_calderon_3D_ah94LocalFull_eigen`: the same with the Fredholm reduction
+  discharged (`GluedDirichletFredholm3D.domFredholmReduction`, Rellich): for general-sign
+  continuous bounded potentials, the only full-level premise is "`0` is not a Dirichlet
+  eigenvalue on `G`".
 -/
 
 set_option autoImplicit false
@@ -59,6 +63,7 @@ open MathlibExt.Analysis.Scattering.TinyPatchWedgeSphereLocalData3D
 open MathlibExt.Analysis.Scattering.GluedDomainFullDataCalderon3D
 open MathlibExt.Analysis.Scattering.GluedDomainAlessandrini3D
 open MathlibExt.Analysis.Scattering.GluedDirichletWellPosed3D
+open MathlibExt.Analysis.Scattering.GluedDirichletFredholm3D
 
 variable {L ρ : ℝ} {c : R3}
 
@@ -228,5 +233,39 @@ theorem tiny_patch_wedge_sphere_calderon_3D_ah94LocalFull_fredholm (hF : DomFred
     (gluedSchrodWP_of_noZeroDirichletEigen hF hρ _ hN₁)
     (gluedSchrodWP_of_noZeroDirichletEigen hF hρ _ hN₂)
     hVD hVN hDne hNne hdata
+
+/-- **AH91, general-sign continuous potentials, eigenvalue form (CONDITIONAL on
+`NotchedTinyPatchCollarStep`, `WedgeLiftStep`, `KelvinGlueStep`).** As
+`tiny_patch_wedge_sphere_calderon_3D_ah94LocalFull_fredholm` with the Fredholm reduction proved
+(`domFredholmReduction`): well-posedness on `G` is replaced by "`0` is not a Dirichlet
+eigenvalue of `-Δ + r` on `G`" with no further hypothesis. -/
+theorem tiny_patch_wedge_sphere_calderon_3D_ah94LocalFull_eigen
+    (hL : 0 < L) (hρ : 0 < ρ)
+    (I : AH91DataInterface L ρ c) (hstep : NotchedTinyPatchCollarStep L ρ c)
+    (hwedge : WedgeLiftStep (withAH94LocalFull I))
+    (hkelvin : KelvinGlueStep (withAH94LocalFull I))
+    (hcl : NotchClear3D L ρ c)
+    {q₁ q₂ : R3 → ℝ} (hq₁ : Continuous q₁) (hq₂ : Continuous q₂) {M : ℝ}
+    (hM₁ : ∀ x, |q₁ x| ≤ M) (hM₂ : ∀ x, |q₂ x| ≤ M)
+    {U VD VN : Set R3} (hU : IsOpen U)
+    (hAU : accessibleBdry L ρ c ⊆ U)
+    (hcollar : ∀ x ∈ notchedCube L ρ c ∩ U, q₁ x = 0 ∧ q₂ x = 0)
+    (hW₁ : NotchedTinyPatchLocalData3D.localWP L ρ c q₁)
+    (hW₂ : NotchedTinyPatchLocalData3D.localWP L ρ c q₂)
+    (hO₁ : I.outerWP (wedgeExtend L q₁)) (hO₂ : I.outerWP (wedgeExtend L q₂))
+    (hN₁ : GluedNoZeroDirichletEigen (gluedRegular_kelvinGlue_wedgeExtend (L := L) hρ (c := c)
+      hq₁ hM₁))
+    (hN₂ : GluedNoZeroDirichletEigen (gluedRegular_kelvinGlue_wedgeExtend (L := L) hρ (c := c)
+      hq₂ hM₂))
+    (hVD : IsOpen VD) (hVN : IsOpen VN)
+    (hDne : (VD ∩ openFrontFace L).Nonempty) (hNne : (VN ∩ openFrontFace L).Nonempty)
+    (hdata : ∀ g h : R3 → ℝ,
+      VanishesNearBdryOutside (notchedCube L ρ c) (accessibleBdry L ρ c ∩ VD) g →
+      VanishesNearBdryOutside (notchedCube L ρ c) (accessibleBdry L ρ c ∩ VN) h →
+      localPairing L ρ c q₁ g h = localPairing L ρ c q₂ g h) :
+    ∀ x ∈ notchedCube L ρ c, q₁ x = q₂ x :=
+  tiny_patch_wedge_sphere_calderon_3D_ah94LocalFull_fredholm domFredholmReduction hL hρ I hstep
+    hwedge hkelvin hcl hq₁ hq₂ hM₁ hM₂ hU hAU hcollar hW₁ hW₂ hO₁ hO₂ hN₁ hN₂ hVD hVN hDne hNne
+    hdata
 
 end MathlibExt.Analysis.Scattering.TinyPatchWedgeSphereLocalFull3D

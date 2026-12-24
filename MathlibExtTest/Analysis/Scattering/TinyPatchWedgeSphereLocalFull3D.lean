@@ -72,3 +72,11 @@ info: 'MathlibExt.Analysis.Scattering.TinyPatchWedgeSphereLocalFull3D.tiny_patch
 -/
 #guard_msgs in
 #print axioms tiny_patch_wedge_sphere_calderon_3D_ah94LocalFull_fredholm
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TinyPatchWedgeSphereLocalFull3D.tiny_patch_wedge_sphere_calderon_3D_ah94LocalFull_eigen' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms tiny_patch_wedge_sphere_calderon_3D_ah94LocalFull_eigen
