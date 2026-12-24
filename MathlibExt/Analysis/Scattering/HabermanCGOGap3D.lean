@@ -841,6 +841,25 @@ theorem habermanCGOSolutionsX_of_integralForms {a₁ a₂ : R3 → R3} (hac₁ :
   habermanCGOSolutionsX_of_forms hac₁ hac₂ ha₁ ha₂ h2₁ h2₂ h3₁ h3₂
     (habCGOWeakSolFacts_of ha₁ h2₁ h3₁) (habCGOWeakSolFacts_of ha₂ h2₂ h3₂) hI₁ hI₂
 
+/-! ### Rung B's integral forms, discharged: the unconditional gap expansion -/
+
+/-- `HabPotIntegralForms a` holds for every compactly supported `a ∈ L¹ ∩ L³` with
+`‖a‖² ∈ L¹` (rung B, `habCGO_linForm` and `habCGO_bilForm`). -/
+theorem habPotIntegralForms_of {a : R3 → R3} (hac : HasCompactSupport a) (ha : Integrable a)
+    (ha2 : Integrable fun x => ‖a x‖ ^ 2) (ha3 : MemLp a 3 volume) : HabPotIntegralForms a :=
+  ⟨fun _ _ _ _ _ hR ℓ hℓ ψ => habCGO_linForm hac ha ha2 ha3 hR ℓ hℓ ψ,
+    fun _ _ _ _ _ _ _ hR hR' _ hB ψ χ => habCGO_bilForm hac ha ha3 hR hR' hB ψ χ⟩
+
+/-- **Haberman's CGO solutions with the gap expansion** (`HabermanCGOSolutionsX`) for any two
+compactly supported `a₁, a₂ ∈ L¹ ∩ L³` with `‖aᵢ‖² ∈ L¹`. No named hypotheses. -/
+theorem habermanCGOSolutionsX_of_compact {a₁ a₂ : R3 → R3} (hac₁ : HasCompactSupport a₁)
+    (hac₂ : HasCompactSupport a₂) (ha₁ : Integrable a₁) (ha₂ : Integrable a₂)
+    (h2₁ : Integrable fun x => ‖a₁ x‖ ^ 2) (h2₂ : Integrable fun x => ‖a₂ x‖ ^ 2)
+    (h3₁ : MemLp a₁ 3 volume) (h3₂ : MemLp a₂ 3 volume) :
+    HabermanCGOSolutionsX a₁ a₂ :=
+  habermanCGOSolutionsX_of_integralForms hac₁ hac₂ ha₁ ha₂ h2₁ h2₂ h3₁ h3₂
+    (habPotIntegralForms_of hac₁ ha₁ h2₁ h3₁) (habPotIntegralForms_of hac₂ ha₂ h2₂ h3₂)
+
 end Expansion
 
 end MathlibExt.Analysis.Scattering.HabermanCGOGap3D

@@ -376,3 +376,19 @@ info: 'MathlibExt.Analysis.Scattering.HabermanCGOGap3D.habermanCGOSolutionsX_of_
 -/
 #guard_msgs in
 #print axioms habermanCGOSolutionsX_of_integralForms
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanCGOGap3D.habPotIntegralForms_of' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habPotIntegralForms_of
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanCGOGap3D.habermanCGOSolutionsX_of_compact' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habermanCGOSolutionsX_of_compact
