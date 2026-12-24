@@ -21,6 +21,13 @@ ROOT = os.environ.get('LCUT_ROOT', os.path.expanduser('~/jaswal-ladder-cut'))
 DUMP = '%s/dump/%s/%s' % (ROOT, F, T)
 STATE = '%s/cells/%s/%s' % (ROOT, F, T)
 os.makedirs(STATE + '/mods', exist_ok=True)
+# Durable copy (restart-proofing for cloud containers, whose local disk can vanish): with LCUT_SAVE=<dir on the
+# project folder or another persistent disk>, every finished cell is appended to <dir>/<F>_<T>.tar (one file per type),
+# and at start-up any cell already in that tar is restored into STATE, so it is skipped.
+SAVE = os.environ.get('LCUT_SAVE', '')
+SAVETAR = '%s/%s_%s.tar' % (SAVE, F, T) if SAVE else ''
+if SAVETAR and os.path.exists(SAVETAR):
+    subprocess.run(['tar', 'xf', SAVETAR, '-C', STATE, '--skip-old-files'], check=True)
 ATL = os.environ.get('ATLAS', '/home/user/atlas-lean')
 GEN = os.path.dirname(os.path.abspath(__file__))
 B = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder'
@@ -99,6 +106,9 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         if ok:
             subprocess.run(['tar', 'czf', '%s/mods/%s.tgz' % (STATE, tag), '-C', DIR] + [os.path.basename(f) for f in order], check=True)
             json.dump(rec, open('%s/%s.done' % (STATE, tag), 'w'))
+            if SAVETAR:
+                os.makedirs(SAVE, exist_ok=True)
+                subprocess.run(['tar', 'rf', SAVETAR, '-C', STATE, tag + '.done', 'mods/%s.tgz' % tag], check=True)
         else:
             open('%s/%s.fail' % (STATE, tag), 'w').write(json.dumps(rec) + '\n' + rb.stdout[-4000:])
         print(tag, 'OK' if ok else 'FAIL', round(time.time() - t0), 's', rec['stats'], flush=True)
