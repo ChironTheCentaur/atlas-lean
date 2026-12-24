@@ -57,9 +57,9 @@ open MathlibExt.Analysis.Scattering.CurvedPestovFlowSolution3D (band NonTrapping
   energyBump_eq_one_of_mem)
 open MathlibExt.Analysis.Scattering.CurvedPestovNoReturn3D (foliationRate ConvexFoliation
   nonTrappingOn_of_uniform noReturn_of_convexFoliation le_zero_of_mem_closure hasDerivAt_comp_flow
-  hasDerivAt_foliationRate_comp_flow ballDefining contDiff_ballDefining ball_eq_ballDefining cutoffFactor
-  cutoffFactor_le_one foliationRate_ball fderiv_foliationRate_ball inner_accel tilt contDiff_tilt
-  fderiv_tilt abs_apply_le_norm exp_third_le)
+  hasDerivAt_foliationRate_comp_flow ballDefining contDiff_ballDefining ball_eq_ballDefining
+  cutoffFactor cutoffFactor_le_one foliationRate_ball fderiv_foliationRate_ball inner_accel tilt
+  contDiff_tilt fderiv_tilt abs_apply_le_norm exp_third_le)
 open MathlibExt.Analysis.Scattering.CurvedPestovTensorTomography3D (curvForm)
 open MathlibExt.Analysis.Scattering.CurvedTensorTomographyWiring3D (tensorDatum)
 open MathlibExt.Analysis.Scattering.CurvedTensorTomographyGauge3D (symDeriv
