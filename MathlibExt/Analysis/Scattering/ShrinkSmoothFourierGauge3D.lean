@@ -247,4 +247,124 @@ theorem exists_moll_close {u : R3 → ℝ} (hu : MemLp u 2 volume) {η : ℝ} (h
       rw [← ENNReal.ofReal_add hη3.le hη3.le, ← ENNReal.ofReal_add (by positivity) hη3.le]
       ring_nf
 
+/-! ## Dilation converges in `L²` as `c → 1⁻` -/
+
+theorem lintegral_dil (u : R3 → ℝ) (hu : Measurable u) {c : ℝ} (hc : 0 < c) :
+    ∫⁻ x, ‖dil c u x‖ₑ ^ 2 = ENNReal.ofReal (c ^ 3) * ∫⁻ x, ‖u x‖ₑ ^ 2 := by
+  have hF : Measurable fun y : R3 => ‖u y‖ₑ ^ 2 := hu.eNorm.pow_const 2
+  have hmap := lintegral_map (μ := (volume : Measure R3)) hF (measurable_const_smul c⁻¹)
+  rw [Measure.map_addHaar_smul volume (inv_ne_zero hc.ne'), lintegral_smul_measure] at hmap
+  simp only [dil]
+  rw [← hmap, finrank_euclideanSpace_fin, inv_pow, inv_inv, abs_of_pos (by positivity)]
+  rfl
+
+theorem dil_ae_congr {u v : R3 → ℝ} (h : u =ᵐ[volume] v) {c : ℝ} (hc : 0 < c) :
+    dil c u =ᵐ[volume] dil c v :=
+  (Measure.quasiMeasurePreserving_smul volume (inv_ne_zero hc.ne')).ae_eq_comp h
+
+theorem aestronglyMeasurable_dil {u : R3 → ℝ} (hu : AEStronglyMeasurable u) {c : ℝ} (hc : 0 < c) :
+    AEStronglyMeasurable (dil c u) :=
+  hu.comp_quasiMeasurePreserving (Measure.quasiMeasurePreserving_smul volume (inv_ne_zero hc.ne'))
+
+/-- A dilation by `c ≤ 1` does not increase the `L²` norm. -/
+theorem eLpNorm_dil_le {u : R3 → ℝ} (hu : AEStronglyMeasurable u) {c : ℝ} (hc : 0 < c)
+    (hc1 : c ≤ 1) : eLpNorm (dil c u) 2 volume ≤ eLpNorm u 2 volume := by
+  rw [eLpNorm_congr_ae (dil_ae_congr hu.ae_eq_mk hc), eLpNorm_congr_ae hu.ae_eq_mk]
+  have hm : Measurable (hu.mk u) := hu.stronglyMeasurable_mk.measurable
+  rw [eLpNorm_two_eq _ (aestronglyMeasurable_dil hm.aestronglyMeasurable hc),
+    eLpNorm_two_eq _ hm.aestronglyMeasurable, lintegral_dil _ hm hc]
+  refine ENNReal.rpow_le_rpow ?_ (by norm_num)
+  calc ENNReal.ofReal (c ^ 3) * ∫⁻ x, ‖hu.mk u x‖ₑ ^ 2 ≤ 1 * ∫⁻ x, ‖hu.mk u x‖ₑ ^ 2 := by
+        gcongr
+        rw [← ENNReal.ofReal_one]
+        exact ENNReal.ofReal_le_ofReal (pow_le_one₀ hc.le hc1)
+    _ = _ := one_mul _
+
+theorem memLp_dil {u : R3 → ℝ} (hu : MemLp u 2 volume) {c : ℝ} (hc : 0 < c) (hc1 : c ≤ 1) :
+    MemLp (dil c u) 2 volume := by
+  exact (eLpNorm_dil_le hu.aestronglyMeasurable hc hc1).trans_lt hu.eLpNorm_lt_top
+
+theorem dil_sub (c : ℝ) (u v : R3 → ℝ) : dil c (u - v) = dil c u - dil c v := rfl
+
+/-- **Dilation converges in `L²`.** -/
+theorem exists_dil_close {u : R3 → ℝ} (hu : MemLp u 2 volume) {η : ℝ} (hη : 0 < η) :
+    ∃ c₀ ∈ Ioo (0 : ℝ) 1, ∀ c ∈ Icc c₀ 1,
+      eLpNorm (dil c u - u) 2 volume ≤ ENNReal.ofReal η := by
+  have hη3 : 0 < η / 3 := by positivity
+  obtain ⟨g, hgs, hgu, hgc, -⟩ := hu.exists_hasCompactSupport_eLpNorm_sub_le
+    ENNReal.ofNat_ne_top (ε := ENNReal.ofReal (η / 3)) (by simpa using hη3)
+  obtain ⟨R₀, hR₀⟩ := hgs.isCompact.isBounded.subset_closedBall 0
+  set R := max R₀ 1
+  have hR : 0 < R := lt_of_lt_of_le one_pos (le_max_right _ _)
+  have hzero : ∀ y : R3, R < ‖y‖ → g y = 0 := fun y hy => image_eq_zero_of_notMem_tsupport
+    fun h => by
+      have := mem_closedBall_zero_iff.1 (hR₀ h)
+      linarith [le_max_left R₀ 1]
+  set K := closedBall (0 : R3) R
+  have hK : IsCompact K := isCompact_closedBall _ _
+  obtain ⟨C, hC, hCK⟩ := exists_bound_small hK hη3
+  obtain ⟨δ, hδ, hδc⟩ := Metric.uniformContinuous_iff.1
+    (hgs.uniformContinuous_of_continuous hgc) C hC
+  set c₀ := R / (R + δ / 2)
+  have hc₀ : 0 < c₀ := by positivity
+  have hc₀1 : c₀ < 1 := (div_lt_one (by positivity)).2 (by linarith)
+  refine ⟨c₀, ⟨hc₀, hc₀1⟩, fun c hc => ?_⟩
+  have hcpos : 0 < c := hc₀.trans_le hc.1
+  have hinv : c⁻¹ - 1 ≤ δ / 2 / R := by
+    have : c⁻¹ ≤ c₀⁻¹ := inv_anti₀ hc₀ hc.1
+    have h2 : c₀⁻¹ = 1 + δ / 2 / R := by
+      simp only [c₀, inv_div]
+      field_simp
+    linarith
+  have hinv0 : 0 ≤ c⁻¹ - 1 := by
+    have : 1 ≤ c⁻¹ := one_le_inv₀ hcpos |>.2 hc.2
+    linarith
+  have hnorm : ∀ x : R3, ‖c⁻¹ • x‖ = c⁻¹ * ‖x‖ := fun x => by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hcpos)]
+  have hcpt : eLpNorm (dil c g - g) 2 volume ≤ ENNReal.ofReal (η / 3) := by
+    refine (eLpNorm_le_of_bound hK ?_ (fun x hx => ?_) (fun x => ?_)).trans hCK
+    · exact (aestronglyMeasurable_dil hgc.aestronglyMeasurable hcpos).sub
+        hgc.aestronglyMeasurable
+    · have hx' : R < ‖x‖ := by simpa [K] using hx
+      have h1 : g x = 0 := hzero x hx'
+      have h2 : g (c⁻¹ • x) = 0 := hzero _ (by
+        rw [hnorm]
+        have : 1 ≤ c⁻¹ := one_le_inv₀ hcpos |>.2 hc.2
+        nlinarith [norm_nonneg x])
+      simp [dil, h1, h2]
+    · by_cases hx : ‖x‖ ≤ R
+      · have hd : dist (c⁻¹ • x) x < δ := by
+          rw [dist_eq_norm, show c⁻¹ • x - x = (c⁻¹ - 1) • x by rw [sub_smul, one_smul], norm_smul, Real.norm_eq_abs, abs_of_nonneg hinv0]
+          calc (c⁻¹ - 1) * ‖x‖ ≤ δ / 2 / R * R := mul_le_mul hinv hx (norm_nonneg _)
+                  (by positivity)
+            _ = δ / 2 := by field_simp
+            _ < δ := by linarith
+        have := hδc hd
+        rw [Real.dist_eq] at this
+        simpa [dil] using this.le
+      · push Not at hx
+        have h1 : g x = 0 := hzero x hx
+        have h2 : g (c⁻¹ • x) = 0 := hzero _ (by
+          rw [hnorm]
+          have : 1 ≤ c⁻¹ := one_le_inv₀ hcpos |>.2 hc.2
+          nlinarith [norm_nonneg x])
+        simp [dil, h1, h2, hC.le]
+  have hsplit : dil c u - u = dil c (u - g) + (dil c g - g) + (g - u) := by
+    rw [dil_sub]
+    abel
+  rw [hsplit]
+  have hm1 : eLpNorm (dil c (u - g)) 2 volume ≤ ENNReal.ofReal (η / 3) :=
+    (eLpNorm_dil_le (hu.aestronglyMeasurable.sub hgc.aestronglyMeasurable) hcpos hc.2).trans hgu
+  have hm3 : eLpNorm (g - u) 2 volume ≤ ENNReal.ofReal (η / 3) := by
+    rwa [eLpNorm_sub_comm]
+  calc eLpNorm (dil c (u - g) + (dil c g - g) + (g - u)) 2 volume
+      ≤ eLpNorm (dil c (u - g)) 2 volume + eLpNorm (dil c g - g) 2 volume +
+          eLpNorm (g - u) 2 volume :=
+        (eLpNorm_add_le (p := 2) (by norm_num)).trans
+          (add_le_add_left (eLpNorm_add_le (p := 2) (by norm_num)) _)
+    _ ≤ ENNReal.ofReal (η / 3) + ENNReal.ofReal (η / 3) + ENNReal.ofReal (η / 3) := by gcongr
+    _ = ENNReal.ofReal η := by
+      rw [← ENNReal.ofReal_add hη3.le hη3.le, ← ENNReal.ofReal_add (by positivity) hη3.le]
+      ring_nf
+
 end MathlibExt.Analysis.Scattering.ShrinkSmoothFourierGauge3D
