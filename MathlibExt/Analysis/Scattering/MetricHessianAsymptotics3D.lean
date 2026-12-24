@@ -244,6 +244,39 @@ lemma deriv2_half_sq {e f : ℝ → ℝ} {a : ℝ} (hf : ContDiffAt ℝ 2 f a)
     (hf.differentiableAt (by norm_num)).hasDerivAt.mul hf1.hasDerivAt
   rw [h.deriv]; ring
 
+/-- Second derivative of `½⟪φ, M φ⟫` at a zero of `φ`: `⟪φ', M φ'⟫`. -/
+lemma deriv2_half_quad_of_eq_zero {φ : ℝ → Ed d} {M : ℝ → Ed d →L[ℝ] Ed d} {a : ℝ}
+    (hφ : ContDiffAt ℝ 2 φ a) (hM : ContDiffAt ℝ 2 M a) (h0 : φ a = 0) :
+    deriv (deriv fun b => 1 / 2 * ⟪φ b, M b (φ b)⟫) a = ⟪deriv φ a, M a (deriv φ a)⟫ := by
+  have hφe : ∀ᶠ b in 𝓝 a, DifferentiableAt ℝ φ b :=
+    (hφ.eventually (by simp)).mono fun b hb => hb.differentiableAt (by norm_num)
+  have hMe : ∀ᶠ b in 𝓝 a, DifferentiableAt ℝ M b :=
+    (hM.eventually (by simp)).mono fun b hb => hb.differentiableAt (by norm_num)
+  have hQ : ∀ b, DifferentiableAt ℝ φ b → DifferentiableAt ℝ M b →
+      HasDerivAt (fun b => 1 / 2 * ⟪φ b, M b (φ b)⟫)
+        (1 / 2 * (⟪deriv φ b, M b (φ b)⟫ + ⟪φ b, deriv M b (φ b) + M b (deriv φ b)⟫)) b := by
+    intro b h1 h2
+    refine HasDerivAt.congr_deriv
+      ((h1.hasDerivAt.inner ℝ (h2.hasDerivAt.clm_apply h1.hasDerivAt)).const_mul (1 / 2 : ℝ)) ?_
+    ring
+  have hde : deriv (fun b => 1 / 2 * ⟪φ b, M b (φ b)⟫) =ᶠ[𝓝 a]
+      fun b => 1 / 2 * (⟪deriv φ b, M b (φ b)⟫ + ⟪φ b, deriv M b (φ b) + M b (deriv φ b)⟫) := by
+    filter_upwards [hφe, hMe] with b h1 h2 using (hQ b h1 h2).deriv
+  rw [hde.deriv_eq]
+  have hφ1 : DifferentiableAt ℝ (deriv φ) a :=
+    (hφ.derivWithin (m := 1) (by norm_num)).differentiableAt one_ne_zero
+  have hM1 : DifferentiableAt ℝ (deriv M) a :=
+    (hM.derivWithin (m := 1) (by norm_num)).differentiableAt one_ne_zero
+  have dφ := (hφ.differentiableAt (by norm_num)).hasDerivAt
+  have dM := (hM.differentiableAt (by norm_num)).hasDerivAt
+  have t1 := hφ1.hasDerivAt.inner ℝ (dM.clm_apply dφ)
+  have t2 := dφ.inner ℝ ((hM1.hasDerivAt.clm_apply dφ).add (dM.clm_apply hφ1.hasDerivAt))
+  have h : HasDerivAt (fun b => 1 / 2 * (⟪deriv φ b, M b (φ b)⟫ +
+      ⟪φ b, deriv M b (φ b) + M b (deriv φ b)⟫)) _ a := (t1.add t2).const_mul (1 / 2 : ℝ)
+  rw [h.deriv]
+  simp only [h0, map_zero, inner_zero_left, inner_zero_right, add_zero, zero_add, Pi.add_apply]
+  ring
+
 end DaDeriv
 
 end MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D
