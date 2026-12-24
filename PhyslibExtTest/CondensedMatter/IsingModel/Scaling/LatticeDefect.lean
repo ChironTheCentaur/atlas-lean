@@ -34,6 +34,17 @@ example {k : ℕ} (hraw : RawDiffBound 3 k) (hrot : MomentRotInv three_gt_two k)
 example (n : ℕ) (X Y : Fin 1 → Site 3) : normCorr 3 n 1 X = normCorr 3 n 1 Y :=
   normCorr_one_eq three_gt_two n X Y
 
+/-- Statement pin: `MomentRotInv` asks only for tests whose supports are `δ`-separated, `δ > 0`
+(Qiu `thm:sep` gives no more). -/
+example (k : ℕ) : MomentRotInv three_gt_two k =
+    ∀ O : Matrix (Fin 3) (Fin 3) ℝ, IsOrth O → ∀ A A' : Fin k → ℕ, (∀ i, 1 ≤ A i) →
+      (∀ i, 1 ≤ A' i) → ∀ t : Fin k → (Fin 3 → ℝ) → ℝ, (∀ i, Continuous (t i)) →
+      (∃ δ > 0, ∀ i i', i ≠ i' → ∀ y y', t i y ≠ 0 → t i' y' ≠ 0 → δ ≤ dist y y') →
+      (∀ i, SupportedIn (A i : ℝ) (t i)) →
+      (∀ i, SupportedIn (A' i : ℝ) fun z => t i (O.transpose.mulVec z)) →
+      isingMoment three_gt_two k A' (fun i z => t i (O.transpose.mulVec z)) =
+        isingMoment three_gt_two k A t := rfl
+
 /-- Control: the swap of the first two axes is orthogonal (so `IsOrth` is not vacuous). -/
 example : IsOrth (!![0, 1, 0; 1, 0, 0; 0, 0, 1] : Matrix (Fin 3) (Fin 3) ℝ) := by
   unfold IsOrth
