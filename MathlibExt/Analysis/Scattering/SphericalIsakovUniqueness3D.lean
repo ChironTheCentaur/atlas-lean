@@ -211,7 +211,8 @@ lemma l2n_mono_set {s t : Set E3} (hst : s ⊆ t) {f : E3 → ℂ}
     l2n (volume.restrict s) f ≤ l2n (volume.restrict t) f := by
   refine Real.sqrt_le_sqrt (setIntegral_mono_set
     ((memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).1 hf)
-    (Filter.Eventually.of_forall fun _ => sq_nonneg _) (Filter.Eventually.of_forall fun x hx => hst hx))
+    (Filter.Eventually.of_forall fun _ => sq_nonneg _)
+    (Filter.Eventually.of_forall fun x hx => hst hx))
 
 /-- **Bilinear remainder estimate.** For `‖θ‖ ≤ B`,
 `‖∫ θ (f₀ + f)(g₀ + g) - ∫ θ f₀ g₀‖ ≤ B (‖f₀‖ ‖g‖ + ‖f‖ ‖g₀‖ + ‖f‖ ‖g‖)` (`L²` norms). -/
@@ -308,7 +309,8 @@ theorem l2n_kOddC_le (hΩ : MeasurableSet Ω) (hcΩ : c ∉ Ω) (hρ : 0 < ρ)
   rw [integral_norm_sq_kOddC hΩ hcΩ hρ u]
   refine setIntegral_mono_on ?_ hu2 hK fun y hy => ?_
   · refine hu2.bdd_mul (c := 1) ?_ ?_
-    · exact ((measurable_const.div ((measurable_id.sub_const c).norm)).pow_const 4).aestronglyMeasurable
+    · exact ((measurable_const.div
+        ((measurable_id.sub_const c).norm)).pow_const 4).aestronglyMeasurable
     · filter_upwards [ae_restrict_mem hK] with y hy
       have hlt := lt_norm_of_mem_preimage hρ hΩc hcΩ hy
       rw [norm_pow, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
@@ -858,7 +860,8 @@ theorem integral_oddGlue_kAmp_sq_planeWave_all {Ω : Set E3} (hΩ : MeasurableSe
   have hJc : Continuous J := by
     refine continuous_of_dominated (bound := fun x => ‖g x‖) (fun ζ => ?_) (fun ζ => ?_) hgi ?_
     · exact (hgm.mul ((contDiff_planeWave ζ).continuous.measurable.comp
-        (MathlibExt.Analysis.Scattering.SphericalKelvinCGO3D.measurable_kelvin p 1))).aestronglyMeasurable
+        (MathlibExt.Analysis.Scattering.SphericalKelvinCGO3D.measurable_kelvin p 1))
+        ).aestronglyMeasurable
     · exact Filter.Eventually.of_forall fun x => by
         rw [norm_mul, norm_planeWave, mul_one]
     · exact Filter.Eventually.of_forall fun x =>
