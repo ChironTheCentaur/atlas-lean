@@ -524,6 +524,310 @@ theorem integral_sub_mul_mul_eq_zero (hq₁ : IsPot R q₁) (hq₂ : IsPot R q�
 
 end Alessandrini
 
+/-! ### Rung 2: the CGO is a very weak solution -/
+
+section CGOWeak
+
+/-- First-order integration by parts against a compactly supported `C¹` function. -/
+theorem integral_mul_fderiv_eq {u g : R3 → ℂ} (hu : ContDiff ℝ 1 u) (hg : ContDiff ℝ 1 g)
+    (hgc : HasCompactSupport g) (v : R3) :
+    ∫ x, u x * fderiv ℝ g x v = -∫ x, fderiv ℝ u x v * g x := by
+  have hdu : Continuous fun x => fderiv ℝ u x v := (hu.continuous_fderiv one_ne_zero).clm_apply
+    continuous_const
+  have hdg : Continuous fun x => fderiv ℝ g x v := (hg.continuous_fderiv one_ne_zero).clm_apply
+    continuous_const
+  exact integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
+    ((hdu.mul hg.continuous).integrable_of_hasCompactSupport hgc.mul_left)
+    ((hu.continuous.mul hdg).integrable_of_hasCompactSupport (hgc.fderiv_apply (𝕜 := ℝ) v).mul_left)
+    ((hu.continuous.mul hg.continuous).integrable_of_hasCompactSupport hgc.mul_left)
+    (fun x _ => (hu.differentiable one_ne_zero) x) (fun x _ => (hg.differentiable one_ne_zero) x)
+
+theorem contDiff_fderiv_apply {u : R3 → ℂ} (hu : ContDiff ℝ 2 u) (v : R3) :
+    ContDiff ℝ 1 fun y => fderiv ℝ u y v :=
+  (hu.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
+
+/-- Symmetric integration by parts, `∫ u Δg = ∫ (Δu) g`, `g` compactly supported. -/
+theorem integral_mul_laplacian_eq' {u g : R3 → ℂ} (hu : ContDiff ℝ 2 u) (hg : ContDiff ℝ 2 g)
+    (hgc : HasCompactSupport g) :
+    ∫ x, u x * Δ g x = ∫ x, Δ u x * g x := by
+  have hu1 : ContDiff ℝ 1 u := hu.of_le (by norm_num)
+  have hg1 : ContDiff ℝ 1 g := hg.of_le (by norm_num)
+  have hdgc : ∀ i, HasCompactSupport fun y => fderiv ℝ g y (e3 i) := fun i =>
+    hgc.fderiv_apply (𝕜 := ℝ) (e3 i)
+  have hcd : ∀ {w : R3 → ℂ}, ContDiff ℝ 2 w → ∀ i,
+      Continuous fun x => fderiv ℝ (fun y => fderiv ℝ w y (e3 i)) x (e3 i) := fun hw i =>
+    ((contDiff_fderiv_apply hw (e3 i)).continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hcd2c : ∀ i, HasCompactSupport fun x => fderiv ℝ (fun y => fderiv ℝ g y (e3 i)) x (e3 i) :=
+    fun i => (hdgc i).fderiv_apply (𝕜 := ℝ) (e3 i)
+  simp_rw [laplacian_eq_sum_e3C hg, laplacian_eq_sum_e3C hu, Finset.mul_sum, Finset.sum_mul]
+  rw [integral_finsetSum (f := fun i x => u x * fderiv ℝ (fun y => fderiv ℝ g y (e3 i)) x (e3 i))
+      _ fun i _ => (hu.continuous.mul (hcd hg i)).integrable_of_hasCompactSupport
+      (hcd2c i).mul_left,
+    integral_finsetSum (f := fun i x => fderiv ℝ (fun y => fderiv ℝ u y (e3 i)) x (e3 i) * g x)
+      _ fun i _ => ((hcd hu i).mul hg.continuous).integrable_of_hasCompactSupport
+      hgc.mul_left]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [integral_mul_fderiv_eq hu1 (contDiff_fderiv_apply hg (e3 i)) (hdgc i),
+    integral_mul_fderiv_eq (contDiff_fderiv_apply hu (e3 i)) hg1 hgc, neg_neg]
+
+/-- The transpose operator `T g = Δg - 2τ(∂₀g - i∂₁g)`. -/
+def transOp (τ : ℝ) (g : R3 → ℂ) (x : R3) : ℂ :=
+  Δ g x - 2 * τ * (fderiv ℝ g x (e3 0) - Complex.I * fderiv ℝ g x (e3 1))
+
+theorem IsTest.contDiff_two {g : R3 → ℂ} (hg : IsTest g) : ContDiff ℝ 2 g :=
+  hg.1.of_le (WithTop.coe_le_coe.2 le_top)
+
+theorem IsTest.continuous_fderiv_apply {g : R3 → ℂ} (hg : IsTest g) (v : R3) :
+    Continuous fun x => fderiv ℝ g x v :=
+  (hg.1.continuous_fderiv (by simp)).clm_apply continuous_const
+
+theorem IsTest.continuous_transOp (τ : ℝ) {g : R3 → ℂ} (hg : IsTest g) :
+    Continuous (transOp τ g) :=
+  hg.laplacian.1.sub (continuous_const.mul ((hg.continuous_fderiv_apply _).sub
+    (continuous_const.mul (hg.continuous_fderiv_apply _))))
+
+theorem IsTest.hasCompactSupport_transOp (τ : ℝ) {g : R3 → ℂ} (hg : IsTest g) :
+    HasCompactSupport (transOp τ g) :=
+  hg.laplacian.2.sub (((hg.2.fderiv_apply (𝕜 := ℝ) _).sub
+    ((hg.2.fderiv_apply (𝕜 := ℝ) _).mul_left)).mul_left)
+
+/-- **Transpose identity on smooth data.** For `f ∈ C_c²` and a test function `g`,
+`∫ (G_ζ ⋆ f) T g = ∫ f g`. -/
+theorem integral_conv_mul_transOp {τ : ℝ} (hτ : 0 ≤ τ) {f g : R3 → ℂ} (hf : ContDiff ℝ 2 f)
+    (hfc : HasCompactSupport f) (hg : IsTest g) :
+    ∫ x, (faddeevKernel3D τ ⋆[Lc, volume] f) x * transOp τ g x = ∫ x, f x * g x := by
+  set u := faddeevKernel3D τ ⋆[Lc, volume] f with hudef
+  have hu : ContDiff ℝ 2 u :=
+    hfc.contDiff_convolution_right Lc (locallyIntegrable_faddeevKernel3D hτ) hf
+  have hu1 : ContDiff ℝ 1 u := hu.of_le (by norm_num)
+  have hg2 := hg.contDiff_two
+  have hg1 : ContDiff ℝ 1 g := hg2.of_le (by norm_num)
+  have hdu : ∀ v, Continuous fun x => fderiv ℝ u x v := fun v =>
+    (hu1.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hPDE := faddeev_resolvent hτ hf hfc
+  rw [← hudef] at hPDE
+  have i1 : Integrable (fun x => u x * Δ g x) volume :=
+    (hu.continuous.mul hg.laplacian.1).integrable_of_hasCompactSupport hg.laplacian.2.mul_left
+  have i2 : ∀ v, Integrable (fun x => u x * fderiv ℝ g x v) volume := fun v =>
+    (hu.continuous.mul (hg.continuous_fderiv_apply v)).integrable_of_hasCompactSupport
+      (hg.2.fderiv_apply (𝕜 := ℝ) v).mul_left
+  have i3 : ∀ v, Integrable (fun x => fderiv ℝ u x v * g x) volume := fun v =>
+    ((hdu v).mul hg.1.continuous).integrable_of_hasCompactSupport hg.2.mul_left
+  have i4 : Integrable (fun x => Δ u x * g x) volume :=
+    ((continuous_laplacianC hu).mul hg.1.continuous).integrable_of_hasCompactSupport hg.2.mul_left
+  have hL : ∫ x, u x * transOp τ g x = (∫ x, u x * Δ g x) -
+      2 * τ * ((∫ x, u x * fderiv ℝ g x (e3 0)) - Complex.I * ∫ x, u x * fderiv ℝ g x (e3 1)) := by
+    have e : (fun x => u x * transOp τ g x) = fun x => u x * Δ g x - (2 * τ) *
+        (u x * fderiv ℝ g x (e3 0) - Complex.I * (u x * fderiv ℝ g x (e3 1))) := by
+      funext x; simp only [transOp]; ring
+    have j1 : Integrable (fun x => u x * fderiv ℝ g x (e3 0) -
+        Complex.I * (u x * fderiv ℝ g x (e3 1))) volume := (i2 _).sub ((i2 _).const_mul _)
+    rw [e, integral_sub i1 (j1.const_mul _), integral_const_mul,
+      integral_sub (i2 _) ((i2 _).const_mul _), integral_const_mul]
+  have hR : ∫ x, f x * g x = (∫ x, Δ u x * g x) +
+      2 * τ * ((∫ x, fderiv ℝ u x (e3 0) * g x) - Complex.I * ∫ x, fderiv ℝ u x (e3 1) * g x) := by
+    have e : (fun x => f x * g x) = fun x => Δ u x * g x + (2 * τ) *
+        (fderiv ℝ u x (e3 0) * g x - Complex.I * (fderiv ℝ u x (e3 1) * g x)) := by
+      funext x; rw [← hPDE x]; ring
+    have j1 : Integrable (fun x => fderiv ℝ u x (e3 0) * g x -
+        Complex.I * (fderiv ℝ u x (e3 1) * g x)) volume := (i3 _).sub ((i3 _).const_mul _)
+    rw [e, integral_add i4 (j1.const_mul _), integral_const_mul,
+      integral_sub (i3 _) ((i3 _).const_mul _), integral_const_mul]
+  rw [hL, hR, integral_mul_laplacian_eq' hu hg2 hg.2, integral_mul_fderiv_eq hu1 hg1 hg.2,
+    integral_mul_fderiv_eq hu1 hg1 hg.2]
+  ring
+
+/-- `‖∫ w a‖ ≤ ‖w‖ ‖a‖_{p'}` for `w` in an `Lp` space. -/
+theorem norm_integral_Lp_mul_le {p p' : ℝ≥0∞} [ENNReal.HolderTriple p p' 1] [Fact (1 ≤ p)]
+    (w : Lp ℂ p (volume : Measure R3)) {a : R3 → ℂ} (ha : MemLp a p' volume) :
+    ‖∫ x, (w : R3 → ℂ) x * a x‖ ≤ ‖w‖ * (eLpNorm a p' volume).toReal := by
+  refine (norm_integral_mul_le (Lp.memLp w) ha).trans (le_of_eq ?_)
+  rw [ENNReal.toReal_mul, Lp.norm_def]
+
+/-- **Transpose identity on `L^{6/5}`.** For `v ∈ L^{6/5}` and a test function `g`,
+`∫ (R_ζ v) T g = ∫ v g`, `T g = Δg - 2ζ·∇g`. -/
+theorem integral_resolvent_mul_transOp {τ : ℝ} (hτ : 0 ≤ τ) (v : L65) {g : R3 → ℂ}
+    (hg : IsTest g) :
+    ∫ x, (faddeevResolventOp hτ v : R3 → ℂ) x * transOp τ g x = ∫ x, (v : R3 → ℂ) x * g x := by
+  have hT : MemLp (transOp τ g) (6 / 5) volume :=
+    (hg.continuous_transOp τ).memLp_of_hasCompactSupport (hg.hasCompactSupport_transOp τ)
+  have hg6 : MemLp g 6 volume := hg.memLp 6
+  set K := ‖faddeevResolventOp hτ‖ * (eLpNorm (transOp τ g) (6 / 5) volume).toReal +
+    (eLpNorm g 6 volume).toReal
+  let Φ : L65 → ℂ := fun w => (∫ x, (faddeevResolventOp hτ w : R3 → ℂ) x * transOp τ g x) -
+    ∫ x, (w : R3 → ℂ) x * g x
+  have hint6 : ∀ w : L6, Integrable (fun x => (w : R3 → ℂ) x * transOp τ g x) volume := fun w =>
+    integrable_mul_of_memLp (p := 6) (p' := 6 / 5) (Lp.memLp w) hT
+  have hint65 : ∀ w : L65, Integrable (fun x => (w : R3 → ℂ) x * g x) volume := fun w =>
+    integrable_mul_of_memLp (p := 6 / 5) (p' := 6) (Lp.memLp w) hg6
+  have hlin : ∀ w w' : L65, Φ (w - w') = Φ w - Φ w' := by
+    intro w w'
+    have e1 : ∫ x, (faddeevResolventOp hτ (w - w') : R3 → ℂ) x * transOp τ g x =
+        (∫ x, (faddeevResolventOp hτ w : R3 → ℂ) x * transOp τ g x) -
+          ∫ x, (faddeevResolventOp hτ w' : R3 → ℂ) x * transOp τ g x := by
+      rw [← integral_sub (hint6 _) (hint6 _)]
+      refine integral_congr_ae ?_
+      rw [map_sub]
+      filter_upwards [Lp.coeFn_sub (faddeevResolventOp hτ w) (faddeevResolventOp hτ w')]
+        with x hx
+      rw [hx, Pi.sub_apply, sub_mul]
+    have e2 : ∫ x, ((w - w' : L65) : R3 → ℂ) x * g x =
+        (∫ x, (w : R3 → ℂ) x * g x) - ∫ x, (w' : R3 → ℂ) x * g x := by
+      rw [← integral_sub (hint65 _) (hint65 _)]
+      refine integral_congr_ae ?_
+      filter_upwards [Lp.coeFn_sub w w'] with x hx
+      rw [hx, Pi.sub_apply, sub_mul]
+    simp only [Φ, e1, e2]; ring
+  have hbd : ∀ w : L65, ‖Φ w‖ ≤ K * ‖w‖ := by
+    intro w
+    refine (norm_sub_le _ _).trans ?_
+    have h1 := norm_integral_Lp_mul_le (p := 6) (p' := 6 / 5) (faddeevResolventOp hτ w) hT
+    have h2 := norm_integral_Lp_mul_le (p := 6 / 5) (p' := 6) w hg6
+    have h3 := (faddeevResolventOp hτ).le_opNorm w
+    calc _ ≤ ‖faddeevResolventOp hτ w‖ * (eLpNorm (transOp τ g) (6 / 5) volume).toReal +
+          ‖w‖ * (eLpNorm g 6 volume).toReal := add_le_add h1 h2
+      _ ≤ ‖faddeevResolventOp hτ‖ * ‖w‖ * (eLpNorm (transOp τ g) (6 / 5) volume).toReal +
+          ‖w‖ * (eLpNorm g 6 volume).toReal := by gcongr
+      _ = K * ‖w‖ := by simp only [K]; ring
+  have h0 : ∀ f : R3 → ℂ, ∀ (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hfc : HasCompactSupport f),
+      Φ ((hf.continuous.memLp_of_hasCompactSupport hfc : MemLp f (6 / 5) volume).toLp f) = 0 := by
+    intro f hf hfc
+    have hm : MemLp f (6 / 5) volume := hf.continuous.memLp_of_hasCompactSupport hfc
+    simp only [Φ, sub_eq_zero]
+    calc _ = ∫ x, (faddeevKernel3D τ ⋆[Lc, volume] f) x * transOp τ g x := by
+          refine integral_congr_ae ?_
+          filter_upwards [faddeevResolventOp_toLp_ae hτ hm] with x hx
+          rw [hx]
+      _ = ∫ x, f x * g x :=
+          integral_conv_mul_transOp hτ (hf.of_le (WithTop.coe_le_coe.2 le_top)) hfc hg
+      _ = _ := by
+          refine integral_congr_ae ?_
+          filter_upwards [MemLp.coeFn_toLp hm] with x hx
+          rw [hx]
+  have hK : 0 ≤ K := by positivity
+  suffices h : ‖Φ v‖ = 0 by
+    simpa [Φ, sub_eq_zero] using h
+  refine le_antisymm (le_of_forall_pos_le_add fun ε hε => ?_) (norm_nonneg _)
+  obtain ⟨f, hfc, hf, hvf⟩ := (Lp.memLp v).exist_eLpNorm_sub_le
+    (ENNReal.div_ne_top (by simp) (by simp)) fact_one_le_sixFifths.out
+    (div_pos hε (by positivity : (0 : ℝ) < K + 1))
+  have hm : MemLp f (6 / 5) volume := hf.continuous.memLp_of_hasCompactSupport hfc
+  have hd : ‖v - hm.toLp f‖ ≤ ε / (K + 1) := by
+    rw [Lp.norm_def, eLpNorm_congr_ae (Lp.coeFn_sub _ _)]
+    have : eLpNorm (⇑v - ⇑(hm.toLp f)) (6 / 5) volume = eLpNorm (⇑v - f) (6 / 5) volume :=
+      eLpNorm_congr_ae ((EventuallyEq.refl _ _).sub (MemLp.coeFn_toLp hm))
+    rw [this]
+    exact ENNReal.toReal_le_of_le_ofReal (by positivity) hvf
+  have := hbd (v - hm.toLp f)
+  rw [hlin, h0 f hf hfc, sub_zero] at this
+  calc ‖Φ v‖ ≤ K * (ε / (K + 1)) := this.trans (by gcongr)
+    _ ≤ 0 + ε := by
+        rw [zero_add, mul_div_assoc', div_le_iff₀ (by positivity)]; nlinarith
+
+theorem integral_transOp_eq_zero (τ : ℝ) {g : R3 → ℂ} (hg : IsTest g) :
+    ∫ x, transOp τ g x = 0 := by
+  have hc : ContDiff ℝ 2 (fun _ : R3 => (1 : ℂ)) := contDiff_const
+  have h1 := integral_mul_laplacian_eq' hc hg.contDiff_two hg.2
+  have h2 : ∀ v, ∫ x, (1 : ℂ) * fderiv ℝ g x v = 0 := fun v => by
+    rw [integral_mul_fderiv_eq (contDiff_const) (hg.contDiff_two.of_le (by norm_num)) hg.2]
+    simp
+  simp only [one_mul] at h1 h2
+  have hL : ∫ x, Δ g x = 0 := by
+    rw [h1]; simp
+  have i1 : Integrable (Δ g) volume :=
+    hg.laplacian.1.integrable_of_hasCompactSupport hg.laplacian.2
+  have i2 : ∀ v, Integrable (fun x => fderiv ℝ g x v) volume := fun v =>
+    (hg.continuous_fderiv_apply v).integrable_of_hasCompactSupport (hg.2.fderiv_apply (𝕜 := ℝ) v)
+  have j : Integrable (fun x => 2 * (τ : ℂ) * (fderiv ℝ g x (e3 0) -
+      Complex.I * fderiv ℝ g x (e3 1))) volume := ((i2 _).sub ((i2 _).const_mul _)).const_mul _
+  simp only [transOp]
+  rw [integral_sub i1 j, integral_const_mul, integral_sub (i2 _) ((i2 _).const_mul _),
+    integral_const_mul, hL, h2, h2]
+  simp
+
+/-- The CGO ansatz `u = e^{x·ζ}(1 + ψ)`, `ζ = τ(e₀ - i e₁)` (so `x·ζ = -conjCLM τ x`). -/
+def cgoU (τ : ℝ) (ψ : R3 → ℂ) (x : R3) : ℂ := Complex.exp (-conjCLM τ x) * (1 + ψ x)
+
+theorem locL6_of_memLp {u : R3 → ℂ} (hu : MemLp u 6 volume) : LocL6 u := fun _ =>
+  hu.restrict _
+
+theorem locL6_const (c : ℂ) : LocL6 fun _ => c := fun r => by
+  have : IsFiniteMeasure (volume.restrict (Metric.closedBall (0 : R3) r)) :=
+    isFiniteMeasure_restrict.2 measure_closedBall_lt_top.ne
+  exact memLp_const c
+
+theorem LocL6.mul_continuous {u h : R3 → ℂ} (hu : LocL6 u) (hh : Continuous h) :
+    LocL6 fun x => h x * u x := by
+  intro r
+  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : R3) r).exists_bound_of_continuousOn
+    hh.continuousOn
+  refine (hu r).of_le_mul (c := M) (hh.aestronglyMeasurable.mul (hu r).aestronglyMeasurable) ?_
+  refine (ae_restrict_iff' measurableSet_closedBall).2 (Eventually.of_forall fun x hx => ?_)
+  rw [norm_mul]; gcongr; exact hM x hx
+
+theorem locL6_cgoU (τ : ℝ) (ψ : L6) : LocL6 (cgoU τ ψ) := by
+  have h1 : LocL6 fun x => 1 + (ψ : R3 → ℂ) x := fun r =>
+    (locL6_const 1 r).add ((Lp.memLp ψ).restrict _)
+  exact h1.mul_continuous (Complex.continuous_exp.comp (conjCLM τ).continuous.neg)
+
+/-- **Rung 2 (6a): the CGO is a very weak solution.** If `ψ = R_ζ(q_B + q ψ)` (rung 5,
+`exists_tau_cgo_psi`), then `u = e^{x·ζ}(1 + ψ)` solves `(-Δ + q) u = 0` very weakly. -/
+theorem isVWSol_cgoU {τ : ℝ} (hτ : 0 ≤ τ) {q : L32} {R : ℝ}
+    (hqB : ∀ᵐ x ∂volume, x ∉ Metric.closedBall (0 : R3) R → q x = 0) {ψ : L6}
+    (hψ : ψ = faddeevResolventOp hτ (potBall q R + mulPot q ψ)) :
+    IsVWSol q (cgoU τ ψ) := by
+  refine ⟨locL6_cgoU τ ψ, fun φ hφ => ?_⟩
+  set L := conjCLM τ
+  set g : R3 → ℂ := fun x => Complex.exp (-L x) * φ x with hgdef
+  have hgT : IsTest g :=
+    ⟨(Complex.contDiff_exp.comp L.contDiff.neg).mul hφ.1, hφ.2.mul_left⟩
+  have hφg : φ = fun y => Complex.exp (L y) * g y := by
+    funext y; simp only [g, ← mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero,
+      one_mul]
+  have hΔ : ∀ x, Δ φ x = Complex.exp (L x) * transOp τ g x := fun x => by
+    rw [hφg, laplacian_conj_mul τ hgT.contDiff_two x]; rfl
+  have hpt : ∀ x, cgoU τ ψ x * (-Δ φ x + q x * φ x) =
+      -transOp τ g x - (ψ : R3 → ℂ) x * transOp τ g x + 1 * (q x * g x) +
+        (ψ : R3 → ℂ) x * (q x * g x) := fun x => by
+    rw [hΔ x]
+    conv_lhs => rw [hφg]
+    simp only [cgoU, g]
+    have : Complex.exp (-L x) * Complex.exp (L x) = 1 := by
+      rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
+    linear_combination (-(1 + (ψ : R3 → ℂ) x) * transOp τ g x +
+      (1 + (ψ : R3 → ℂ) x) * q x * Complex.exp (-L x) * φ x) * this
+  simp_rw [hpt]
+  have hT : MemLp (transOp τ g) (6 / 5) volume :=
+    (hgT.continuous_transOp τ).memLp_of_hasCompactSupport (hgT.hasCompactSupport_transOp τ)
+  have i1 : Integrable (transOp τ g) volume :=
+    (hgT.continuous_transOp τ).integrable_of_hasCompactSupport (hgT.hasCompactSupport_transOp τ)
+  have i2 : Integrable (fun x => (ψ : R3 → ℂ) x * transOp τ g x) volume :=
+    integrable_mul_of_memLp (p := 6) (p' := 6 / 5) (Lp.memLp ψ) hT
+  have i3 : Integrable (fun x => (1 : ℂ) * (q x * g x)) volume :=
+    (locL6_const 1).integrable_mul_pot (Lp.memLp q) hgT.1.continuous hgT.2
+  have i4 : Integrable (fun x => (ψ : R3 → ℂ) x * (q x * g x)) volume :=
+    (locL6_of_memLp (Lp.memLp ψ)).integrable_mul_pot (Lp.memLp q) hgT.1.continuous hgT.2
+  have j1 : Integrable (fun x => -transOp τ g x - (ψ : R3 → ℂ) x * transOp τ g x) volume :=
+    i1.neg.sub i2
+  have j2 : Integrable (fun x => -transOp τ g x - (ψ : R3 → ℂ) x * transOp τ g x +
+      1 * (q x * g x)) volume := j1.add i3
+  have i1' : Integrable (fun x => -transOp τ g x) volume := i1.neg
+  rw [integral_add j2 i4, integral_add j1 i3, integral_sub i1' i2, integral_neg,
+    integral_transOp_eq_zero τ hgT]
+  have hTr := integral_resolvent_mul_transOp hτ (potBall q R + mulPot q ψ) hgT
+  rw [← hψ] at hTr
+  rw [hTr]
+  have hv : ∫ x, ((potBall q R + mulPot q ψ : L65) : R3 → ℂ) x * g x =
+      (∫ x, (1 : ℂ) * (q x * g x)) + ∫ x, (ψ : R3 → ℂ) x * (q x * g x) := by
+    rw [← integral_add i3 i4]
+    refine integral_congr_ae ?_
+    filter_upwards [Lp.coeFn_add (potBall q R) (mulPot q ψ), potBall_ae hqB,
+      mulPot_apply_ae q ψ] with x h1 h2 h3
+    rw [h1, Pi.add_apply, h2, h3]; ring
+  rw [hv]; ring
+
+end CGOWeak
+
 end MathlibExt.Analysis.Scattering.LpPotentialCalderon3D
 
 end
