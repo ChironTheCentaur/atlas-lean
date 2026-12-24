@@ -32,9 +32,10 @@ for arg in sys.argv[4:]:
         n = sum(c['ncells'] for c in json.load(open('%s/cells/%s_L%s.json' % (GEN, F, T)))['charts'])
         if BIG == 'only':  # three-free-mark cells only: one unit per cell, dumped alone (DUMP_ONLY)
             for c in json.load(open('%s/cells/%s_L%s.json' % (GEN, F, T)))['charts']:
-                if c['cid'].startswith('cmmm'):
+                # plus the full-box charts c000_jn (one per file and type): their trees pass 200k boxes
+                if c['cid'].startswith('cmmm') or c['cid'] == 'c000_jn':
                     for k in range(c['ncells']):
-                        units.append((F, T, 'T%s_mmm_%s_c%d' % (T, c['cid'].split('_')[1], k), None))
+                        units.append((F, T, 'T%s_%s_%s_c%d' % (T, c['cid'][1:4], c['cid'].split('_')[1], k), None))
             continue
         for lo in range(0, n, CH):
             units.append((F, T, lo, min(lo + CH, n)))

@@ -53,7 +53,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         n += 1
         m = re.match(r'T(\d{3})_([0hm]{3})_j(n|\d+)_c(\d+)$', cid)
         Fs, Js, k = m.group(2), m.group(3), m.group(4)
-        if a.big == 'only' and Fs != 'mmm' and not a.only: continue
+        if a.big == 'only' and Fs != 'mmm' and not (Fs == '000' and Js == 'n') and not a.only: continue
         if a.big == 'skip' and Fs == 'mmm' and not a.only:
             # 3-sweep cells bind 28^3 pieces: their modules need ~13.5 GB, past this container
             open('%s/%s.big' % (STATE, tag), 'w').write('needs a machine with more than 16 GB\n'); continue
