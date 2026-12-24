@@ -74,13 +74,18 @@ def mul2(P, Q):
 def homU(U, D, X, k):
     if not X: return []
     return add2([[X[0] * D ** k]], mul2(U, homU(U, D, X[1:], max(k - 1, 0))))
+def homC(U, D, Cs, k):
+    if not Cs: return []
+    return add2(smul2(D ** k, Cs[0]), mul2(U, homC(U, D, Cs[1:], max(k - 1, 0))))
+def liftC(M, X): return [smul2(c, M) for c in X]
+def addC(P, Q): return addL(add2, P, Q)
+def chartCoefs(r, Aa, Ea, Bb, Eb):
+    return addC(addC(liftC([[Ea * Eb]], r['A']), liftC(smul2(Eb, Aa), r['B1'])),
+                addC(liftC(smul2(Ea, Bb), r['B2']), liftC(mul2(Aa, Bb), r['W'])))
 def chartPoly(r, Aa, Ea, Bb, Eb, U, Ey):
-    N = r['N']
-    return add2(smul2(r['Lz'] * Ea * Eb, [[Ey ** N]]),
-                smul2(-1, add2(add2(smul2(Ea * Eb, homU(U, Ey, r['A'], N)),
-                                    smul2(Eb, mul2(Aa, homU(U, Ey, r['B1'], N)))),
-                               add2(smul2(Ea, mul2(Bb, homU(U, Ey, r['B2'], N))),
-                                    mul2(mul2(Aa, Bb), homU(U, Ey, r['W'], N))))))
+    """Mirror of UVRow.chartPoly: one Horner pass with 2D coefficients."""
+    return add2(smul2(r['Lz'] * Ea * Eb, [[Ey ** r['N']]]),
+                smul2(-1, homC(U, Ey, chartCoefs(r, Aa, Ea, Bb, Eb), r['N'])))
 def cornerY(r, al, be):
     E = r['E']; return max(min(r['C'] * E + r['W1'] * al + r['W2'] * be, r['K']), 1 - E ** 2)
 def cornerPoly(r, al, be, p):

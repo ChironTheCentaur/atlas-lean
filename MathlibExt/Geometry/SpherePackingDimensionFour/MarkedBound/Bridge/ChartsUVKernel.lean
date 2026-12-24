@@ -115,6 +115,68 @@ theorem ev2_homU (U : List (List ℤ)) (D : ℤ) (hD : (D : ℝ) ≠ 0) (x y : �
       obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
       simp only [Nat.add_sub_cancel, pow_succ]; push_cast; field_simp
 
+/-! ## One Horner pass with 2D coefficients
+
+The chart polynomial is `Σᵢ Cᵢ Uⁱ D^{N-i}` with small 2D coefficients `Cᵢ`, computed in one Horner pass
+(`homC`): four separate passes (one per row polynomial) cost the kernel about ten times as much. -/
+
+/-- The value `Σᵢ ev2 Cᵢ x y · zⁱ` of a list of 2D coefficients. -/
+noncomputable def evC (x y : ℝ) : List (List (List ℤ)) → ℝ → ℝ
+  | [], _ => 0
+  | C :: l, z => ev2 C x y + z * evC x y l z
+
+/-- `Σᵢ Cᵢ Uⁱ Dᵏ⁻ⁱ`. -/
+def homC (U : List (List ℤ)) (D : ℤ) : List (List (List ℤ)) → ℕ → List (List ℤ)
+  | [], _ => []
+  | C :: l, k => add2 (smul2 (D ^ k) C) (mul2 U (homC U D l (k - 1)))
+
+theorem ev2_homC (U : List (List ℤ)) (D : ℤ) (hD : (D : ℝ) ≠ 0) (x y : ℝ) :
+    ∀ (Cs : List (List (List ℤ))) (k : ℕ), Cs.length ≤ k + 1 →
+      ev2 (homC U D Cs k) x y = (D : ℝ) ^ k * evC x y Cs (ev2 U x y / D)
+  | [], k, _ => by simp [homC, ev2_nil, evC]
+  | C :: l, k, h => by
+    rw [homC, ev2_add2, ev2_smul2, ev2_mul2, evC]
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · obtain rfl : l = [] := by
+        cases l with
+        | nil => rfl
+        | cons _ _ => simp at h
+      simp [homC, ev2_nil, evC]
+    · rw [ev2_homC U D hD x y l (k - 1) (by simp at h; omega)]
+      obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+      simp only [Nat.add_sub_cancel, pow_succ]; push_cast; field_simp
+
+/-- The scalar list `X` times the 2D polynomial `M`, as a list of 2D coefficients. -/
+def liftC (M : List (List ℤ)) (X : List ℤ) : List (List (List ℤ)) := X.map (fun c => smul2 c M)
+
+/-- Coefficientwise sum of two lists of 2D coefficients. -/
+def addC (P Q : List (List (List ℤ))) : List (List (List ℤ)) := addL add2 P Q
+
+theorem evC_liftC (x y z : ℝ) (M : List (List ℤ)) :
+    ∀ X : List ℤ, evC x y (liftC M X) z = ev2 M x y * ev1 X z
+  | [] => by simp [liftC, evC, ev1, pv]
+  | c :: X => by
+    rw [show liftC M (c :: X) = smul2 c M :: liftC M X from rfl, evC, ev2_smul2, evC_liftC x y z M X,
+      ev1_cons]; ring
+
+theorem evC_addC (x y z : ℝ) : ∀ P Q : List (List (List ℤ)),
+    evC x y (addC P Q) z = evC x y P z + evC x y Q z
+  | [], Q => by simp [addC, addL, evC]
+  | C :: P, [] => by simp [addC, addL, evC]
+  | C :: P, D :: Q => by
+    rw [show addC (C :: P) (D :: Q) = add2 C D :: addC P Q from rfl, evC, evC, evC, ev2_add2,
+      evC_addC x y z P Q]; ring
+
+theorem length_liftC (M : List (List ℤ)) (X : List ℤ) : (liftC M X).length = X.length := by
+  simp [liftC]
+
+theorem length_addC : ∀ P Q : List (List (List ℤ)), (addC P Q).length = max P.length Q.length
+  | [], Q => by simp [addC, addL]
+  | C :: P, [] => by simp [addC, addL]
+  | C :: P, D :: Q => by
+    rw [show addC (C :: P) (D :: Q) = add2 C D :: addC P Q from rfl, List.length_cons,
+      List.length_cons, List.length_cons, length_addC P Q]; omega
+
 /-! ## A pair row in integers, and its chart polynomial -/
 
 /-- A pair row with a `u v` term in integers: `R y a b = (A y + B₁ y a + B₂ y b + W y a b) / q`, the
@@ -144,13 +206,15 @@ variable (r : UVRow)
 noncomputable def R (y a b : ℝ) : ℝ :=
   (ev1 r.A y + ev1 r.B1 y * a + ev1 r.B2 y * b + ev1 r.W y * a * b) / r.q
 
+/-- The 2D coefficients `Ea Eb Aᵢ + Eb Aa B₁ᵢ + Ea Bb B₂ᵢ + Aa Bb Wᵢ` of the chart. -/
+def chartCoefs (Aa : List (List ℤ)) (Ea : ℤ) (Bb : List (List ℤ)) (Eb : ℤ) : List (List (List ℤ)) :=
+  addC (addC (liftC [[Ea * Eb]] r.A) (liftC (smul2 Eb Aa) r.B1))
+    (addC (liftC (smul2 Ea Bb) r.B2) (liftC (mul2 Aa Bb) r.W))
+
 /-- `E^{2N} Ea Eb (L_z − q R)` on the chart `a = Aa / Ea`, `b = Bb / Eb`, `y = U / Ey`. -/
 def chartPoly (Aa : List (List ℤ)) (Ea : ℤ) (Bb : List (List ℤ)) (Eb : ℤ) (U : List (List ℤ))
     (Ey : ℤ) : List (List ℤ) :=
-  add2 (smul2 (r.Lz * Ea * Eb) [[Ey ^ r.N]])
-    (smul2 (-1) (add2 (add2 (smul2 (Ea * Eb) (homU U Ey r.A r.N))
-        (smul2 Eb (mul2 Aa (homU U Ey r.B1 r.N))))
-      (add2 (smul2 Ea (mul2 Bb (homU U Ey r.B2 r.N))) (mul2 (mul2 Aa Bb) (homU U Ey r.W r.N)))))
+  add2 (smul2 (r.Lz * Ea * Eb) [[Ey ^ r.N]]) (smul2 (-1) (homC U Ey (r.chartCoefs Aa Ea Bb Eb) r.N))
 
 /-- The degree bound the chart polynomial needs. -/
 def lenOK : Bool :=
@@ -166,25 +230,19 @@ theorem chart_le (hq : 0 < r.q) (hl : r.lenOK = true) (Aa : List (List ℤ)) (Ea
   obtain ⟨⟨⟨hA, hB1⟩, hB2⟩, hW⟩ := hl
   have h0 := chk2_sound f d _ hc s t hs0 hs1 ht0 ht1
   have hEy' : ((Ey : ℤ) : ℝ) ≠ 0 := by exact_mod_cast hEy.ne'
-  simp only [chartPoly, ev2_add2, ev2_smul2, ev2_mul2, ev2_const,
-    ev2_homU U Ey hEy' s t _ _ hA, ev2_homU U Ey hEy' s t _ _ hB1,
-    ev2_homU U Ey hEy' s t _ _ hB2, ev2_homU U Ey hEy' s t _ _ hW] at h0
+  have hlen : (r.chartCoefs Aa Ea Bb Eb).length ≤ r.N + 1 := by
+    simp only [chartCoefs, length_addC, length_liftC]; omega
+  rw [chartPoly, ev2_add2, ev2_smul2, ev2_smul2, ev2_const, ev2_homC U Ey hEy' s t _ _ hlen] at h0
+  simp only [chartCoefs, evC_addC, evC_liftC, ev2_mul2, ev2_smul2, ev2_const] at h0
   have hq' : (0 : ℝ) < r.q := by exact_mod_cast hq
   have hEa' : (0 : ℝ) < Ea := by exact_mod_cast hEa
   have hEb' : (0 : ℝ) < Eb := by exact_mod_cast hEb
   have hEy'' : (0 : ℝ) < Ey := by exact_mod_cast hEy
   have hP : (0 : ℝ) < (Ey : ℝ) ^ r.N * Ea * Eb := by positivity
-  have key : (Ey : ℝ) ^ r.N * Ea * Eb *
-      (r.Lz - r.q * r.R (ev2 U s t / Ey) (ev2 Aa s t / Ea) (ev2 Bb s t / Eb)) =
-      ((r.Lz * Ea * Eb : ℤ) : ℝ) * ((Ey : ℤ) : ℝ) ^ r.N +
-        ((-1 : ℤ) : ℝ) * (((Ea * Eb : ℤ) : ℝ) * ((Ey : ℝ) ^ r.N * ev1 r.A (ev2 U s t / Ey)) +
-          (Eb : ℝ) * (ev2 Aa s t * ((Ey : ℝ) ^ r.N * ev1 r.B1 (ev2 U s t / Ey))) +
-          ((Ea : ℝ) * (ev2 Bb s t * ((Ey : ℝ) ^ r.N * ev1 r.B2 (ev2 U s t / Ey))) +
-            ev2 Aa s t * ev2 Bb s t * ((Ey : ℝ) ^ r.N * ev1 r.W (ev2 U s t / Ey)))) := by
-    simp only [R]; push_cast; field_simp; ring
   have h2 : 0 ≤ (Ey : ℝ) ^ r.N * Ea * Eb *
       (r.Lz - r.q * r.R (ev2 U s t / Ey) (ev2 Aa s t / Ea) (ev2 Bb s t / Eb)) := by
-    rw [key]; push_cast at h0 ⊢; linarith
+    convert h0 using 1
+    simp only [R]; push_cast; field_simp; ring
   have h1 := (mul_nonneg_iff_of_pos_left hP).mp h2
   rw [le_div_iff₀ hq']; linarith
 
