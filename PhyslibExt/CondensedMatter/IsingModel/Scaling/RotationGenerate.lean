@@ -115,7 +115,7 @@ theorem exists_planeRot_kill (a₀ l : Fin d) (hne : a₀ ≠ l) (w : Fin d → 
     simp [planeRot, hne.symm, h0]
   · set t := Real.arctan (-(w l / w a₀)) with htdef
     refine ⟨t, ?_⟩
-    simp only [planeRot, hne.symm, if_false, if_true]
+    simp only [planeRot, hne.symm, ↓reduceIte]
     have hc : 0 < Real.cos t := Real.cos_arctan_pos _
     have ht : Real.tan t = -(w l / w a₀) := Real.tan_arctan _
     rw [Real.tan_eq_sin_div_cos, div_eq_iff hc.ne'] at ht
@@ -133,7 +133,7 @@ theorem goodFix_mul {m : ℕ} {A B : Matrix (Fin d) (Fin d) ℝ} (hA : GoodFix S
   · rw [transpose_mul]; exact hmul _ hB.2.1 _ hA.2.1
   · rw [Matrix.mul_apply]
     simp_rw [hB.2.2.2 a ha]
-    simp only [mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, if_true]
+    simp only [mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
     exact hA.2.2.2 a ha i
 
 include h1 in
@@ -148,7 +148,7 @@ theorem goodFix_planeMat {m : ℕ} {a₀ l : Fin d} (ha₀ : a₀.val = m) (hl :
     planeMat_orth hne s, fun a ha i => ?_⟩
   have ha0 : a ≠ a₀ := fun h => by rw [h] at ha; omega
   have hal : a ≠ l := fun h => by rw [h] at ha; omega
-  simp only [planeMat, of_apply, planeRot, Pi.single_apply, ha0.symm, hal.symm, if_false,
+  simp only [planeMat, of_apply, planeRot, Pi.single_apply, ha0.symm, hal.symm, ↓reduceIte,
     mul_zero, sub_zero, add_zero]
   split_ifs with h1 h2 <;> subst_vars <;> simp_all
 
@@ -178,12 +178,12 @@ theorem exists_givens {m : ℕ} {a₀ : Fin d} (ha₀ : a₀.val = m) (v : Fin d
       · have htl : t ≠ l := fun h => hlT (h ▸ ht)
         have hta : t ≠ a₀ := fun e => by
           have := hT t (Finset.mem_insert_of_mem ht); rw [e] at this; omega
-        simp only [planeRot, hta, htl, if_false]
+        simp only [planeRot, hta, htl, ↓reduceIte]
         exact hz t ht
     · have htl : t ≠ l := fun h => ht (h ▸ Finset.mem_insert_self _ _)
       have htT : t ∉ T := fun h => ht (Finset.mem_insert_of_mem h)
       rw [← Matrix.mulVec_mulVec, planeMat_mulVec]
-      simp only [planeRot, hta, htl, if_false]
+      simp only [planeRot, hta, htl, ↓reduceIte]
       exact hrest t htT hta
 
 include hflip in
@@ -191,7 +191,7 @@ theorem goodFix_flip {m : ℕ} {a₀ : Fin d} (ha₀ : a₀.val = m) : GoodFix S
   refine ⟨hflip a₀, by rw [flipMat_transpose]; exact hflip a₀, flipMat_orth a₀,
     fun a ha i => ?_⟩
   have ha0 : a ≠ a₀ := fun h => by rw [h] at ha; omega
-  simp only [flipMat, diagonal_apply, ha0, if_false]
+  simp only [flipMat, diagonal_apply]
   split_ifs with h <;> simp_all
 
 include hmul h1 hrot hflip in
@@ -223,12 +223,12 @@ theorem orth_mem_of_generators :
       simp [Matrix.mul_apply]
     have hvlow : ∀ i : Fin d, i.val < m → v i = 0 := fun i hi => by
       have h := hcol i a₀
-      rw [hO, Matrix.one_apply, if_neg (fun e => by rw [e] at hi; omega)] at h
+      rw [hO, Matrix.one_apply_ne (fun e => by rw [e] at hi; omega)] at h
       simp_rw [hfix i hi] at h
       simpa [hv] using h.symm
     have hvv : v ⬝ᵥ v = 1 := by
       have h := hcol a₀ a₀
-      rw [hO, Matrix.one_apply, if_pos rfl] at h
+      rw [hO, Matrix.one_apply_eq] at h
       simpa [dotProduct, hv] using h.symm
     obtain ⟨G, hG, hz, hrest⟩ := exists_givens hmul h1 hrot ha₀ v
       (Finset.univ.filter fun l : Fin d => m < l.val) (fun l hl => by simpa using hl)
@@ -256,13 +256,13 @@ theorem orth_mem_of_generators :
         funext i
         by_cases hi : i = a₀
         · subst hi; simp [hp]
-        · simp [Pi.single_apply, hi, hwz i hi]
+        · simp [hi, hwz i hi]
       · refine ⟨flipMat a₀, goodFix_flip hflip ha₀, ?_⟩
         funext i
         simp only [flipMat, mulVec_diagonal]
         by_cases hi : i = a₀
         · subst hi; simp [hp]
-        · simp [Pi.single_apply, hi, hwz i hi]
+        · simp [hi, hwz i hi]
     have hH := goodFix_mul hmul hF hG
     set H := F * G with hHdef
     have hHv : H *ᵥ v = Pi.single a₀ 1 := by rw [hHdef, ← Matrix.mulVec_mulVec, ← hw, hFw]
@@ -273,7 +273,7 @@ theorem orth_mem_of_generators :
       rcases Nat.lt_succ_iff_lt_or_eq.mp ha with ha | ha
       · rw [Matrix.mul_apply]
         simp_rw [hfix a ha]
-        simp only [mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, if_true]
+        simp only [mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
         exact hH.2.2.2 a ha i
       · have hae : a = a₀ := Fin.ext ha
         subst hae
@@ -321,7 +321,7 @@ theorem abs_entry_le_one {O : Matrix (Fin d) (Fin d) ℝ} (hO : Oᵀ * O = 1) (l
 
 /-- Pulling a test back by an orthogonal map multiplies its box radius by at most `d`. -/
 theorem supportedIn_comp_orth {O : Matrix (Fin d) (Fin d) ℝ} (hO : Oᵀ * O = 1) {B : ℝ}
-    (hB : 0 ≤ B) {f : (Fin d → ℝ) → ℝ} (hf : SupportedIn B f) :
+    {f : (Fin d → ℝ) → ℝ} (hf : SupportedIn B f) :
     SupportedIn (d * B) (f ∘ (O *ᵥ ·)) := by
   intro z hz a
   have hbd := hf _ hz
@@ -339,7 +339,7 @@ theorem supportedIn_comp_orth {O : Matrix (Fin d) (Fin d) ℝ} (hO : Oᵀ * O = 
 
 theorem disjoint_comp {k : ℕ} {h : Fin k → (Fin d → ℝ) → ℝ} {L : (Fin d → ℝ) → (Fin d → ℝ)}
     (hL : Continuous L) (hdis : Pairwise (fun i j => Disjoint (tsupport (h i)) (tsupport (h j)))) :
-    Pairwise (fun i j => Disjoint (tsupport (h i ∘ L)) (tsupport (h j ∘ L))) := fun i j hij =>
+    Pairwise (fun i j => Disjoint (tsupport (h i ∘ L)) (tsupport (h j ∘ L))) := fun _ _ hij =>
   ((hdis hij).preimage L).mono (tsupport_comp_subset_preimage _ hL)
     (tsupport_comp_subset_preimage _ hL)
 
@@ -356,7 +356,7 @@ theorem invUnder_mul {A B : Matrix (Fin d) (Fin d) ℝ} (hA : Aᵀ * A = 1)
   obtain ⟨N'', hN''⟩ : ∃ N'' : ℕ, N'' = d * N + 1 := ⟨_, rfl⟩
   have hsA : ∀ i, SupportedIn (N'' : ℝ) (h i ∘ (A *ᵥ ·)) := fun i =>
     SupportedIn.mono (by rw [hN'']; push_cast; linarith)
-      (supportedIn_comp_orth hA (by positivity) (hs i))
+      (supportedIn_comp_orth hA (hs i))
   have e : (fun i => h i ∘ ((A * B) *ᵥ ·)) = fun i => (h i ∘ (A *ᵥ ·)) ∘ (B *ᵥ ·) := by
     funext i z; simp [Function.comp, Matrix.mulVec_mulVec]
   have hs'' : ∀ i, SupportedIn (N' : ℝ) ((h i ∘ (A *ᵥ ·)) ∘ (B *ᵥ ·)) := fun i => by
