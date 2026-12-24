@@ -292,18 +292,18 @@ theorem latticeLaw_map_lawRefl (F : FamilyReflection T ρ) (n : ℕ) :
     hmp.measurable, key]
 
 /-- **The mirror reflection preserves the limit law.** -/
-theorem measurePreserving_lawRefl (hd : 2 < d) (F : FamilyReflection T ρ) :
+theorem measurePreserving_lawRefl [MomentScales d] (hd : 2 < d) (F : FamilyReflection T ρ) :
     MeasurePreserving (lawRefl F.θ) (isingLaw T hd : Measure (ℕ → ℝ))
       (isingLaw T hd : Measure (ℕ → ℝ)) :=
   measurePreserving_of_latticeLaw T hd (continuous_lawRefl F.θ)
     fun n _ => latticeLaw_map_lawRefl F n
 
 /-- The reflection `A ↦ A ∘ Θ` of `L²` of the limit law. -/
-noncomputable def lawReflL2 (hd : 2 < d) (F : FamilyReflection T ρ) :
+noncomputable def lawReflL2 [MomentScales d] (hd : 2 < d) (F : FamilyReflection T ρ) :
     Lp ℂ 2 (isingLaw T hd : Measure (ℕ → ℝ)) →ₗᵢ[ℂ] Lp ℂ 2 (isingLaw T hd : Measure (ℕ → ℝ)) :=
   reflL2 (lawRefl F.θ) (measurePreserving_lawRefl hd F)
 
-theorem lawReflL2_lawReflL2 (hd : 2 < d) (F : FamilyReflection T ρ) (x) :
+theorem lawReflL2_lawReflL2 [MomentScales d] (hd : 2 < d) (F : FamilyReflection T ρ) (x) :
     lawReflL2 hd F (lawReflL2 hd F x) = x :=
   reflL2_reflL2 _ _ (lawRefl_lawRefl F.invol) x
 
@@ -329,14 +329,15 @@ def FamMono.toPos (a : FamMono T ρ) : PosMono ρ where
 
 variable (T ρ) in
 /-- The reflection kernel `M(Θ a · b)` on family monomials. -/
-noncomputable def famKernel (hd : 2 < d) (a b : FamMono T ρ) : ℝ :=
+noncomputable def famKernel [MomentScales d] (hd : 2 < d) (a b : FamMono T ρ) : ℝ :=
   osKernel (isingMoment hd) ρ a.toPos b.toPos
 
-theorem isPSDKernel_famKernel (hd : 2 < d) (h : IsPSDKernel (osKernel (isingMoment hd) ρ)) :
+theorem isPSDKernel_famKernel [MomentScales d]
+    (hd : 2 < d) (h : IsPSDKernel (osKernel (isingMoment hd) ρ)) :
     IsPSDKernel (famKernel T ρ hd) :=
   ⟨fun _ _ => h.1 _ _, fun m g c => h.2 m (fun l => (g l).toPos) c⟩
 
-instance [hd : Fact (2 < d)] (c : ChartMirror d) :
+instance [MomentScales d] [hd : Fact (2 < d)] (c : ChartMirror d) :
     Fact (IsPSDKernel (famKernel T c.real hd.out)) :=
   ⟨isPSDKernel_famKernel hd.out (isPSDKernel_isingKernel hd.out c)⟩
 
@@ -346,7 +347,7 @@ noncomputable def monoFun {k : ℕ} (j : Fin k → ℕ) (x : ℕ → ℝ) : ℂ 
 theorem continuous_monoFun {k : ℕ} (j : Fin k → ℕ) : Continuous (monoFun j) :=
   Complex.continuous_ofReal.comp (continuous_finsetProd _ fun i _ => continuous_apply (j i))
 
-theorem memLp_monoFun (hd : 2 < d) {k : ℕ} (j : Fin k → ℕ) :
+theorem memLp_monoFun [MomentScales d] (hd : 2 < d) {k : ℕ} (j : Fin k → ℕ) :
     MemLp (monoFun j) 2 (isingLaw T hd : Measure (ℕ → ℝ)) := by
   rw [memLp_two_iff_integrable_sq_norm (continuous_monoFun j).aestronglyMeasurable]
   refine (integrable_prod_eval T hd (Fin.append j j)).congr (Eventually.of_forall fun x => ?_)
@@ -354,7 +355,7 @@ theorem memLp_monoFun (hd : 2 < d) {k : ℕ} (j : Fin k → ℕ) :
     Real.norm_eq_abs, sq, abs_mul_abs_self]
 
 /-- The `L²` vector of a family monomial. -/
-noncomputable def monoL2 (hd : 2 < d) (a : FamMono T ρ) :
+noncomputable def monoL2 [MomentScales d] (hd : 2 < d) (a : FamMono T ρ) :
     Lp ℂ 2 (isingLaw T hd : Measure (ℕ → ℝ)) :=
   (memLp_monoFun hd a.j).toLp _
 
@@ -365,7 +366,8 @@ lemma append_comp {α β : Type*} {m n : ℕ} (g : α → β) (x : Fin m → α)
 
 /-- **The reflection Gram matrix of the family monomials is the moment OS kernel**:
 `⟪Θ [a], [b]⟫_{L²(law)} = M(Θ a · b)`. -/
-theorem inner_reflL2_monoL2 (hd : 2 < d) (F : FamilyReflection T ρ) (a b : FamMono T ρ) :
+theorem inner_reflL2_monoL2 [MomentScales d]
+    (hd : 2 < d) (F : FamilyReflection T ρ) (a b : FamMono T ρ) :
     @inner ℂ _ _ (lawReflL2 hd F (monoL2 hd a)) (monoL2 hd b) = (famKernel T ρ hd a b : ℂ) := by
   set μ : Measure (ℕ → ℝ) := (isingLaw T hd : Measure (ℕ → ℝ))
   have hmp := measurePreserving_lawRefl hd F
@@ -396,30 +398,32 @@ section Assembly
 variable [hd : Fact (2 < d)] {c : ChartMirror d} (F : FamilyReflection T c.real)
 
 /-- The `L²` vectors of the family monomials (the Gram realisation in `L²` of the law). -/
-noncomputable abbrev lawVec : FamMono T c.real → Lp ℂ 2 (isingLaw T hd.out : Measure (ℕ → ℝ)) :=
+noncomputable abbrev lawVec [MomentScales d]
+    : FamMono T c.real → Lp ℂ 2 (isingLaw T hd.out : Measure (ℕ → ℝ)) :=
   monoL2 hd.out
 
 /-- The span `V` of the family monomials in `L²` of the law. -/
-noncomputable abbrev lawSpan : Submodule ℂ (Lp ℂ 2 (isingLaw T hd.out : Measure (ℕ → ℝ))) :=
+noncomputable abbrev lawSpan [MomentScales d]
+    : Submodule ℂ (Lp ℂ 2 (isingLaw T hd.out : Measure (ℕ → ℝ))) :=
   gramSpan (K := famKernel T c.real hd.out) (lawVec (T := T) (c := c))
 
-theorem lawVec_gram (a b : FamMono T c.real) :
+theorem lawVec_gram [MomentScales d] (a b : FamMono T c.real) :
     @inner ℂ _ _ (lawReflL2 hd.out F (lawVec a)) (lawVec b) =
       (famKernel T c.real hd.out a b : ℂ) :=
   inner_reflL2_monoL2 hd.out F a b
 
-instance factLawSpan : Fact ((∀ x, lawReflL2 hd.out F (lawReflL2 hd.out F x) = x) ∧
+instance factLawSpan [MomentScales d] : Fact ((∀ x, lawReflL2 hd.out F (lawReflL2 hd.out F x) = x) ∧
     IsRP (lawReflL2 hd.out F) (lawSpan (T := T) (c := c))) :=
   fact_gramSpan _ _ (lawReflL2_lawReflL2 hd.out F) (lawVec_gram F)
 
 /-- **The family OS space inside the reflection space of the limit law**: a linear isometry
 `[a] ↦ [∏ X(f (j i))]` into the completion of `OSVec (L² reflection) (span of the monomials)`. -/
-noncomputable def toLawOSₗᵢ :
+noncomputable def toLawOSₗᵢ [MomentScales d] :
     KernelHilbert (famKernel T c.real hd.out) →ₗᵢ[ℂ]
       Completion (OSVec (lawReflL2 hd.out F) (lawSpan (T := T) (c := c))) :=
   gramOSₗᵢ _ _ (lawReflL2_lawReflL2 hd.out F) (lawVec_gram F)
 
-theorem toLawOSₗᵢ_hvec (a : FamMono T c.real) :
+theorem toLawOSₗᵢ_hvec [MomentScales d] (a : FamMono T c.real) :
     toLawOSₗᵢ F (hvec a) =
       ((OSVec.mk (monoL2 hd.out a) ⟨KernelSpace.kvec a, gramMap_kvec _ a⟩ :
         OSVec (lawReflL2 hd.out F) (lawSpan (T := T) (c := c))) : Completion _) := by
@@ -427,30 +431,32 @@ theorem toLawOSₗᵢ_hvec (a : FamMono T c.real) :
   congr 1
   exact OSVec.ext' (gramMap_kvec _ a)
 
-theorem inner_hvec_toPos (a b : FamMono T c.real) :
+theorem inner_hvec_toPos [MomentScales d] (a b : FamMono T c.real) :
     @inner ℂ _ _ (isingVec c a.toPos) (isingVec c b.toPos) = (famKernel T c.real hd.out a b : ℂ) :=
   inner_isingVec c a.toPos b.toPos
 
 variable (T c) in
 /-- **The family OS space inside the moment OS space `isingOS` of #1114**: `[a] ↦ isingVec a`. -/
-noncomputable def toIsingOSₗᵢ : KernelHilbert (famKernel T c.real hd.out) →ₗᵢ[ℂ] isingOS d c :=
+noncomputable def toIsingOSₗᵢ [MomentScales d]
+    : KernelHilbert (famKernel T c.real hd.out) →ₗᵢ[ℂ] isingOS d c :=
   extendₗᵢ (gramMap (K := famKernel T c.real hd.out) fun a => isingVec c a.toPos)
     (inner_gramMap _ inner_hvec_toPos)
 
-theorem toIsingOSₗᵢ_hvec (a : FamMono T c.real) :
+theorem toIsingOSₗᵢ_hvec [MomentScales d] (a : FamMono T c.real) :
     toIsingOSₗᵢ T c (hvec a) = isingVec c a.toPos := by
   rw [toIsingOSₗᵢ, hvec, extendₗᵢ_coe, gramMap_kvec]
 
 /-- **The moment OS space and the law's reflection space agree on the family part**: for all
 vectors `x, y` of the family OS space, the reflection form of their images in `L²` of the law
 equals the `isingOS` inner product of their images in #1114's space. -/
-theorem inner_toLawOS_eq_inner_toIsingOS (x y : KernelHilbert (famKernel T c.real hd.out)) :
+theorem inner_toLawOS_eq_inner_toIsingOS [MomentScales d]
+    (x y : KernelHilbert (famKernel T c.real hd.out)) :
     @inner ℂ _ _ (toLawOSₗᵢ F x) (toLawOSₗᵢ F y) =
       @inner ℂ _ _ (toIsingOSₗᵢ T c x) (toIsingOSₗᵢ T c y) := by
   rw [LinearIsometry.inner_map_map, LinearIsometry.inner_map_map]
 
 /-- On monomials: `⟪[Θ ∏ X(f_a)], [∏ X(f_b)]⟫_{law} = ⟪isingVec a, isingVec b⟫_{#1114}`. -/
-theorem inner_lawOS_monomial (a b : FamMono T c.real) :
+theorem inner_lawOS_monomial [MomentScales d] (a b : FamMono T c.real) :
     @inner ℂ _ _ (toLawOSₗᵢ F (hvec a)) (toLawOSₗᵢ F (hvec b)) =
       @inner ℂ _ _ (isingVec c a.toPos) (isingVec c b.toPos) := by
   rw [inner_toLawOS_eq_inner_toIsingOS, toIsingOSₗᵢ_hvec, toIsingOSₗᵢ_hvec]

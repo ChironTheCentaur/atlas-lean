@@ -102,7 +102,7 @@ end Pointwise
 
 section LawPolarSec
 
-variable {d : ℕ} {T : TestFamily d} {hd : 2 < d} {Θ : (ℕ → ℝ) → (ℕ → ℝ)}
+variable {d : ℕ} [MomentScales d] {T : TestFamily d} {hd : 2 < d} {Θ : (ℕ → ℝ) → (ℕ → ℝ)}
   {hΘ : MeasurePreserving Θ (isingLaw T hd : Measure (ℕ → ℝ)) (isingLaw T hd : Measure (ℕ → ℝ))}
   {V : Submodule ℂ (Lp ℂ 2 (isingLaw T hd : Measure (ℕ → ℝ)))}
 

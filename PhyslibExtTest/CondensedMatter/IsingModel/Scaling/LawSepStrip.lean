@@ -76,11 +76,12 @@ open StatMech.Ising.Scaling.AngularInduction (PinnedEq OddConfig two_lt_three qi
 open scoped Real
 
 /-- `eqOne_ising` proves the statement of the field `PinnedEq.eqOne`. -/
-example {i j : Fin 3} {hij : i ≠ j} (P : PinnedEq hij) : P.eqOne = eqOne_ising hij := rfl
+example [MomentScales 3]
+    {i j : Fin 3} {hij : i ≠ j} (P : PinnedEq hij) : P.eqOne = eqOne_ising hij := rfl
 
 /-- It applies to a configuration all of whose outer tests and effective centre test are
 nonzero. -/
-example {i j : Fin 3} (hij : i ≠ j) (m : ℕ)
+example [MomentScales 3] {i j : Fin 3} (hij : i ≠ j) (m : ℕ)
     (hrot : RotInvariantSep (isingMoment two_lt_three) (coordRot hij).rot (m + m)) :
     ∃ c : OddConfig 3 m i j, (∀ l, c.gm.g l ≠ 0) ∧ (∀ l, c.gp.g l ≠ 0) ∧
       (fun z => c.ρ (z i, z j) * c.f z) ≠ 0 ∧

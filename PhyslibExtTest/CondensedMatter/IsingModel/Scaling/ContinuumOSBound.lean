@@ -26,11 +26,14 @@ instance : Fact (2 < 3) := ⟨by norm_num⟩
 noncomputable abbrev F0 : ShiftFrame (coordReal (0 : Fin 3)) :=
   coordFrame (by decide : (0 : Fin 3) ≠ 1)
 
+-- which scales is a parameter; a global instance would fix one choice
+set_option linter.concreteInstances false in
 /-- The finite combinations of monomials of the coordinate frame. -/
-abbrev E0 := KernelSpace (cKernel (isingMoment (d := 3) Fact.out) (coordReal (0 : Fin 3)))
+abbrev E0 [MomentScales 3] :=
+  KernelSpace (cKernel (isingMoment (d := 3) Fact.out) (coordReal (0 : Fin 3)))
 
 /-- With the orbit bound, only strong continuity remains for the transfer operator. -/
-noncomputable example
+noncomputable example [MomentScales 3]
     (hcont : ∀ x : E0, Tendsto (fun t => (timeShift F0 (isingMoment (d := 3) Fact.out) t x : E0))
       (𝓝 0) (𝓝 x)) : RPSemigroup E0 :=
   osSemigroup F0 _ Fact.out (tendsto_isingSubseq _) (isMomentLimit_isingMoment _)

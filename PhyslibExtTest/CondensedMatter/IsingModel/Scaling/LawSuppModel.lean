@@ -25,7 +25,7 @@ namespace PhyslibExtTest.CondensedMatter.IsingModel.Scaling.LawSuppModel
 open StatMech.Ising.Scaling.Law StatMech.Ising.Scaling.Transfer StatMech.Ising.Scaling
 
 /-- Use check: the norm of a chart vector is preserved by the repaired map. -/
-example {d : ℕ} [hd : Fact (2 < d)] {c : ChartMirror d} {T : TestFamily d}
+example {d : ℕ} [MomentScales d] [hd : Fact (2 < d)] {c : ChartMirror d} {T : TestFamily d}
     (F : Law.FamilyReflection T c.real) (hT : LawL4.IsSuppDense T c.real) {B k : ℕ}
     (Tw : TestTower c.real B k) (a : Fin k → ℕ) (s : ℝ) :
     ‖chartToLawEₗᵢ F hT (towerVec (isingMoment hd.out) Tw a s)‖ =

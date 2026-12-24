@@ -17,8 +17,14 @@ properties of the subsequential limit moments that do not use symmetries or refl
 positivity. Write `fieldMoment d n k A f = ⟨∏_{i<k} Φ_n^{A i}(f i)⟩_{β_c}`, with `Φ_n^A` the
 rescaled critical field on the box `Q_{A n}` (`latticeField`).
 
-* `isingSubseq`, `isingMoment`, `tendsto_isingMoment`: the subsequence of rung T2 and the limit
-  moment functional, defined with `limUnder`; it is the limit for continuous tests, `A i ≥ 1`.
+* `MomentScales d`: a strictly increasing sequence of scales along which all mixed test moments
+  converge. It is the parameter of the whole development, passed as an instance argument; there is
+  deliberately **no global instance**, so a theorem holds for every such sequence.
+* `isingSubseq`, `isingMoment`, `tendsto_isingMoment`: the sequence of the given `MomentScales d`
+  and the limit moment functional along it, defined with `limUnder`; it is the limit for continuous
+  tests, `A i ≥ 1`.
+* `spreadScales`: one such sequence, chosen among the spread scales (`SpreadScale`).
+* `exists_momentScales_comp`: inside every sequence of scales tending to infinity there is one.
 * The remaining statements hold for every limit along any `φ → ∞` (hypotheses of the form
   `Tendsto (fun n => fieldMoment d (φ n) k A f) atTop (𝓝 L)`):
   - `limit_even_moment_le`: `L_{2m}(f, …, f) ≤ 2 (√(8 (8A+2)^d (2A+1)^d 2m) ‖f‖_∞)^{2m}`, the
@@ -44,32 +50,59 @@ variable {d : ℕ}
 noncomputable def fieldMoment (d n k : ℕ) (A : Fin k → ℕ) (f : Fin k → (Fin d → ℝ) → ℝ) : ℝ :=
   ∫ ω, ∏ i, latticeField d (A i) n (f i) ω ∂(critFree d)
 
-/-- The subsequence of scales of rung T2, chosen among the spread scales `2 χ_n ≤ χ_{4n}`
-(`SpreadScale`), so that the limit moments do not vanish on separated tests. -/
-noncomputable def isingSubseq (hd : 2 < d) : ℕ → ℕ :=
-  (exists_subseq_ising_moments_tendsto_spread hd).choose
+/-- **A sequence of scales along which the moments converge**: `φ` is strictly increasing, and for
+every order `k`, all box radii `A i ≥ 1` and all continuous tests, `⟨∏_{i<k} Φ_{φ n}^{A i}(f i)⟩`
+has a limit. This is the parameter of the limit theory (an instance argument, never a global
+instance). -/
+class _root_.StatMech.Ising.Scaling.MomentScales (d : ℕ) where
+  /-- The scales. -/
+  scale : ℕ → ℕ
+  strictMono_scale : StrictMono scale
+  exists_tendsto : ∀ k (A : Fin k → ℕ) (f : Fin k → (Fin d → ℝ) → ℝ),
+    (∀ i, Continuous (f i)) → (∀ i, 1 ≤ A i) →
+      ∃ L, Tendsto (fun n => fieldMoment d (scale n) k A f) atTop (𝓝 L)
 
-theorem strictMono_isingSubseq (hd : 2 < d) : StrictMono (isingSubseq hd) :=
-  (exists_subseq_ising_moments_tendsto_spread hd).choose_spec.1
+/-- A sequence of moment scales chosen among the spread scales `2 χ_n ≤ χ_{4n}` (`SpreadScale`), so
+that the limit moments do not vanish on separated tests. -/
+@[instance_reducible]
+noncomputable def spreadScales (hd : 2 < d) : MomentScales d where
+  scale := (exists_subseq_ising_moments_tendsto_spread hd).choose
+  strictMono_scale := (exists_subseq_ising_moments_tendsto_spread hd).choose_spec.1
+  exists_tendsto := (exists_subseq_ising_moments_tendsto_spread hd).choose_spec.2.2
 
-/-- Every scale of `isingSubseq` is spread. -/
-theorem spreadScale_isingSubseq (hd : 2 < d) (n : ℕ) : SpreadScale d (isingSubseq hd n) :=
+/-- Every scale of `spreadScales` is spread. -/
+theorem spreadScale_spreadScales (hd : 2 < d) (n : ℕ) :
+    SpreadScale d ((spreadScales hd).scale n) :=
   (exists_subseq_ising_moments_tendsto_spread hd).choose_spec.2.1 n
 
-theorem tendsto_isingSubseq (hd : 2 < d) : Tendsto (isingSubseq hd) atTop atTop :=
+/-- **Moment scales exist inside every sequence of scales**: if `ψ → ∞`, some `ψ ∘ θ` with `θ → ∞`
+is a sequence of moment scales. -/
+theorem exists_momentScales_comp (hd : 2 < d) {ψ : ℕ → ℕ} (hψ : Tendsto ψ atTop atTop) :
+    ∃ (s : MomentScales d) (θ : ℕ → ℕ), Tendsto θ atTop atTop ∧ ∀ n, s.scale n = ψ (θ n) := by
+  obtain ⟨θ, hθ, hmono⟩ := strictMono_subseq_of_tendsto_atTop hψ
+  obtain ⟨φ, hφ, hconv⟩ := exists_subseq_ising_moments_tendsto_comp hd hmono
+  exact ⟨⟨fun n => ψ (θ (φ n)), hmono.comp hφ, hconv⟩, fun n => θ (φ n),
+    (hθ.comp hφ).tendsto_atTop, fun _ => rfl⟩
+
+/-- The scales of the given `MomentScales d`. -/
+def isingSubseq [s : MomentScales d] (_hd : 2 < d) : ℕ → ℕ := s.scale
+
+theorem strictMono_isingSubseq [s : MomentScales d] (hd : 2 < d) : StrictMono (isingSubseq hd) :=
+  s.strictMono_scale
+
+theorem tendsto_isingSubseq [MomentScales d] (hd : 2 < d) : Tendsto (isingSubseq hd) atTop atTop :=
   (strictMono_isingSubseq hd).tendsto_atTop
 
 /-- **The limit moment functional** `M_k^A(f) = lim_n ⟨∏_{i<k} Φ_{φ n}^{A i}(f i)⟩`. -/
-noncomputable def isingMoment (hd : 2 < d) (k : ℕ) (A : Fin k → ℕ)
+noncomputable def isingMoment [MomentScales d] (hd : 2 < d) (k : ℕ) (A : Fin k → ℕ)
     (f : Fin k → (Fin d → ℝ) → ℝ) : ℝ :=
   limUnder atTop fun n => fieldMoment d (isingSubseq hd n) k A f
 
-theorem tendsto_isingMoment (hd : 2 < d) {k : ℕ} {A : Fin k → ℕ}
+theorem tendsto_isingMoment [s : MomentScales d] (hd : 2 < d) {k : ℕ} {A : Fin k → ℕ}
     {f : Fin k → (Fin d → ℝ) → ℝ} (hf : ∀ i, Continuous (f i)) (hA : ∀ i, 1 ≤ A i) :
     Tendsto (fun n => fieldMoment d (isingSubseq hd n) k A f) atTop
       (𝓝 (isingMoment hd k A f)) := by
-  obtain ⟨L, hL⟩ :=
-    (exists_subseq_ising_moments_tendsto_spread hd).choose_spec.2.2 k A f hf hA
+  obtain ⟨L, hL⟩ := s.exists_tendsto k A f hf hA
   exact tendsto_nhds_limUnder ⟨L, hL⟩
 
 lemma integrable_prod_latticeField {k : ℕ} (A : Fin k → ℕ) (n : ℕ)

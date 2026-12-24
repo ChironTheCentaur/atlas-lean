@@ -79,6 +79,8 @@ variable {F : FamilyReflection T c.real}
 
 namespace ContBlocks
 
+variable [MomentScales d]
+
 variable (G : ContBlocks F)
 
 /-- The block `B_n = blk n ∘ restr` on the law space. -/
@@ -158,14 +160,14 @@ section Pair
 variable (F : FamilyReflection T c.real)
 
 /-- Qiu's pairing `𝓑(u, v) = ⟪ū, v⟫` (`lawB`) on the reflection space `RS` of the law. -/
-noncomputable def lawPairRS :
+noncomputable def lawPairRS [MomentScales d] :
     RS (lawRefl F.θ) (measurePreserving_lawRefl hd'.out F)
         (halfV (T := T) (posIdx T c.real) hd'.out) →L[ℂ]
       RS (lawRefl F.θ) (measurePreserving_lawRefl hd'.out F)
         (halfV (T := T) (posIdx T c.real) hd'.out) →L[ℂ] ℂ :=
   lawB (lawRefl F.θ) (measurePreserving_lawRefl hd'.out F) star_mem_halfV
 
-theorem norm_lawPairRS_le : ‖lawPairRS F‖ ≤ 1 :=
+theorem norm_lawPairRS_le [MomentScales d] : ‖lawPairRS F‖ ≤ 1 :=
   norm_pairOf_le _
 
 end Pair
@@ -181,25 +183,25 @@ namespace SlabBlockData
 variable (D : SlabBlockData base c)
 
 /-- The slab blocks as a `TruncBlocks` family on the law. -/
-noncomputable def toTruncBlocks :
+noncomputable def toTruncBlocks [MomentScales d] :
     TruncBlocks (lawRefl (suppRefl (sumBase base) c).θ)
       (measurePreserving_lawRefl hd'.out (suppRefl (sumBase base) c))
       (halfV (T := suppFamily (sumBase base)) (posIdx (suppFamily (sumBase base)) c.real)
         hd'.out) :=
   D.toContBlocks.toTruncBlocks
 
-theorem toTruncBlocks_B (n : ℤ × ℤ) : D.toTruncBlocks.B n = D.β n := rfl
+theorem toTruncBlocks_B [MomentScales d] (n : ℤ × ℤ) : D.toTruncBlocks.B n = D.β n := rfl
 
-theorem toTruncBlocks_B' (n : ℤ × ℤ) : D.toTruncBlocks.B' n = D.β' n := rfl
+theorem toTruncBlocks_B' [MomentScales d] (n : ℤ × ℤ) : D.toTruncBlocks.B' n = D.β' n := rfl
 
-theorem toTruncBlocks_τ (n : ℤ × ℤ) : D.toTruncBlocks.τ n = lawRefl D.σB := rfl
+theorem toTruncBlocks_τ [MomentScales d] (n : ℤ × ℤ) : D.toTruncBlocks.τ n = lawRefl D.σB := rfl
 
-theorem toTruncBlocks_τ' (n : ℤ × ℤ) : D.toTruncBlocks.τ' n = lawRefl D.πB := rfl
+theorem toTruncBlocks_τ' [MomentScales d] (n : ℤ × ℤ) : D.toTruncBlocks.τ' n = lawRefl D.πB := rfl
 
 /-- **`LawPolarData` for the slab blocks** (Qiu, proof of `eq:polar`): the `2N` chain factors are
 continuous and every signed sum of them is `X(a) + i X(b)` for tests of box `chainBox A₀ N` and
 sup bound `Bd` (`hsum_slabBlocks`; disjointness of the chain tests is proved there). -/
-theorem lawPolarData {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd)
+theorem lawPolarData [MomentScales d] {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd)
     (hAr : ∀ n, (base (D.re n)).A ≤ A₀) (hAs : ∀ n, (base (D.im n)).A ≤ A₀)
     (hBr : ∀ n z, |(base (D.re n)).f z| ≤ Bd) (hBs : ∀ n z, |(base (D.im n)).f z| ≤ Bd)
     (N : ℕ) :
@@ -218,7 +220,7 @@ theorem lawPolarData {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ B
 
 /-- **The `L⁴` bound of the slab blocks** (`hm4`, `hp4` of eq. `(two)`):
 `‖B_n‖₄ ≤ polarConst d A₀ 4 Bd`. -/
-theorem eLpNorm_B_le_four {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd)
+theorem eLpNorm_B_le_four [MomentScales d] {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd)
     (hAr : ∀ n, (base (D.re n)).A ≤ A₀) (hAs : ∀ n, (base (D.im n)).A ≤ A₀)
     (hBr : ∀ n z, |(base (D.re n)).f z| ≤ Bd) (hBs : ∀ n z, |(base (D.im n)).f z| ≤ Bd)
     (n : ℤ × ℤ) :
@@ -246,7 +248,7 @@ are explicit: the strip vectors `Wm`, `Wp` (`CoeffDecay`, `RealL4`), the cost co
 tangential shift `U` (`‖U v‖ ≤ 1`, strongly continuous; Qiu's eq. `(kernel)` is
 `qiuKernelU = qiuKernel ∘ U(v)`), and `TwoSepIdentity` at every real point (`hsep`). The
 conclusion is verbatim that of `eq_two_of_lawPolar_sepTwo`. -/
-theorem eq_two_law {Q : ℝ → ℂ} {μ' b a₀ cs C C₀ C₁ K₀ : ℝ} {l : ℕ}
+theorem eq_two_law [MomentScales d] {Q : ℝ → ℂ} {μ' b a₀ cs C C₀ C₁ K₀ : ℝ} {l : ℕ}
     (hμ : 1 ≤ μ') (hb0 : 0 < b) (ha₀π : a₀ < π / 2) (hb : -a₀ ≤ b) (hba : π / 4 < a₀ - b)
     (ha₀' : a₀ ≤ π / (2 * μ')) (hcs : 0 < cs) (hC : 0 < C) (hC₀ : 0 < C₀) (hC₁ : 0 ≤ C₁)
     (hl : 4 < l) (hK : 1 ≤ K₀ * Real.cos (μ' * a₀) * (1 - Real.exp (-(2 * μ'))))
@@ -339,7 +341,7 @@ theorem eq_two_law {Q : ℝ → ℂ} {μ' b a₀ cs C C₀ C₁ K₀ : ℝ} {l :
 `AngularInduction.AngularInputs.eqTwo`): `∃ F` entire, `F = Q` on `ℝ`, and a height sequence
 `Y₀ → ∞` along which `F` has contour growth of rate `4 μ'` (`AngularInduction.ContourGrowth`, the
 definition of #1202, merged here). -/
-theorem eq_two_law_contour {Q : ℝ → ℂ} {μ' b a₀ cs C C₀ C₁ K₀ : ℝ} {l : ℕ}
+theorem eq_two_law_contour [MomentScales d] {Q : ℝ → ℂ} {μ' b a₀ cs C C₀ C₁ K₀ : ℝ} {l : ℕ}
     (hμ : 1 ≤ μ') (hb0 : 0 < b) (ha₀π : a₀ < π / 2) (hb : -a₀ ≤ b) (hba : π / 4 < a₀ - b)
     (ha₀' : a₀ ≤ π / (2 * μ')) (hcs : 0 < cs) (hC : 0 < C) (hC₀ : 0 < C₀) (hC₁ : 0 ≤ C₁)
     (hl : 4 < l) (hK : 1 ≤ K₀ * Real.cos (μ' * a₀) * (1 - Real.exp (-(2 * μ'))))

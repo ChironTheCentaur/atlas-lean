@@ -73,7 +73,8 @@ variable {d : ℕ} {i j : Fin d}
 /-- The consumer's order: `BandSep` at `2m + 2` (the agreed `mirror` input) gives the positive
 semidefinite Hankel kernel `G A B (x + y)` on lists of `m + 1` points. The conclusion is the
 definition of a positive semidefinite complex kernel, unfolded, at `(A, x), (B, y)`. -/
-theorem hankel_of_bandSep (hd : 2 < d) (hij : i ≠ j) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
+theorem hankel_of_bandSep [StatMech.Ising.Scaling.MomentScales d]
+    (hd : 2 < d) (hij : i ≠ j) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
     (hS : ∀ n, IsSepDensity hd n (S n)) (m : ℕ)
     (hb : BandSep (isingMoment hd) (coordRot hij) (2 * m + 2)) {r : ℝ} :
     ∀ (n : ℕ) (g : Fin n → RotConf i j r (m + 1) × Ioo (-r) r) (c : Fin n → ℂ),
@@ -92,7 +93,8 @@ example (S : (Fin (1 + 1) → Fin d → ℝ) → ℝ) (α x y : ℝ) (a b : Fin 
   fin_cases l <;> rfl
 
 /-- The two-point case at one point: `S(Θ a, a) ≥ 0` for `a` in the open half-space. -/
-example (hd : 2 < d) {S : (Fin (1 + 1) → Fin d → ℝ) → ℝ} (hS : IsSepDensity hd (1 + 1) S)
+example [StatMech.Ising.Scaling.MomentScales d]
+    (hd : 2 < d) {S : (Fin (1 + 1) → Fin d → ℝ) → ℝ} (hS : IsSepDensity hd (1 + 1) S)
     {a : Fin d → ℝ} (ha : 0 < a i) :
     0 ≤ S (mirrorConf (coordReal i) (fun _ : Fin 1 => a) fun _ => a) := by
   have ha' : (fun _ : Fin 1 => a) ∈ HalfConf (coordReal i) 1 :=

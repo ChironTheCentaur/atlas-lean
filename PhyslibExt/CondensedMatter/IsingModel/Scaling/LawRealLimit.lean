@@ -277,11 +277,11 @@ theorem tendsto_truncC_nat (z : ℂ) :
   exact (truncC_of_le (by positivity) this).symm
 
 /-- The slab data of the truncated continuous blocks at level `L + 1`, `L : ℕ`. -/
-noncomputable abbrev truncSlabData (B : ContBlocks F) (L : ℕ) :=
+noncomputable abbrev truncSlabData [MomentScales d] (B : ContBlocks F) (L : ℕ) :=
   slabDataLaw F (truncBlocks F B (L := (L : ℝ) + 1) (by positivity))
 
 /-- **The truncated blocks converge a.e. to the blocks** as the level `L + 1 → ∞`. -/
-theorem tendsto_truncBlocks (B : ContBlocks F) (n : ℤ × ℤ) :
+theorem tendsto_truncBlocks [MomentScales d] (B : ContBlocks F) (n : ℤ × ℤ) :
     ∀ᵐ x ∂(isingLaw T hd'.out : Measure (ℕ → ℝ)), Tendsto
       (fun L : ℕ => (truncSlabData F B L).b n x) atTop
       (𝓝 (B.blk n (restr (posIdx T c.real) x))) := by
@@ -294,7 +294,7 @@ theorem tendsto_truncBlocks (B : ContBlocks F) (n : ℤ × ℤ) :
   rw [hx L]
   rfl
 
-theorem aestronglyMeasurable_blk (B : ContBlocks F) (n : ℤ × ℤ) :
+theorem aestronglyMeasurable_blk [MomentScales d] (B : ContBlocks F) (n : ℤ × ℤ) :
     AEStronglyMeasurable (fun x => B.blk n (restr (posIdx T c.real) x))
       (isingLaw T hd'.out : Measure (ℕ → ℝ)) :=
   ((B.hblk n).comp (continuous_restr _)).aestronglyMeasurable
@@ -302,7 +302,7 @@ theorem aestronglyMeasurable_blk (B : ContBlocks F) (n : ℤ × ℤ) :
 /-- **SR3a on the limit law**: with the truncated continuous blocks at levels `L + 1`, the real-axis
 chart function converges, as `L → ∞`, to `∑_{p,q} 𝔼[A_p(Θx) B_{p+q}(x) C_q(x ∘ σ_{p+q})]`, given a
 uniform `L²` bound on the blocks and `L⁴` representatives of the outer coefficients. -/
-theorem tendsto_pairing_truncBlocks {μc a₀ K₀ Y : ℝ} {N : ℕ} {M Cm C₀ C₁ : ℝ}
+theorem tendsto_pairing_truncBlocks [MomentScales d] {μc a₀ K₀ Y : ℝ} {N : ℕ} {M Cm C₀ C₁ : ℝ}
     (ha₀ : a₀ ≤ π / (2 * μc)) (B : ContBlocks F) (Wm Wp : ℤ × ℤ → ℂ → lawE F)
     (hm : ∀ i, DiffContOnCl ℂ (Wm i) (rect (π / (2 * μc)) Y) ∧ ∀ z : ℂ, |z.re| ≤ π / (2 * μc) →
       |z.im| ≤ Y → ‖Wm i z‖ ≤ Cm * fourierWeight i)

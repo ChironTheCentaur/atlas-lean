@@ -22,13 +22,14 @@ open MeasureTheory Filter Topology
 instance : Fact (2 < 3) := ⟨by norm_num⟩
 
 /-- For the mirror `x₀ = 0` on `ℤ³`, some countable test family spans all of `isingOS`. -/
-example :
+example [MomentScales 3] :
     ∃ T : TestFamily 3, Function.Surjective (toIsingOSₗᵢ T (ChartMirror.coord (0 : Fin 3))) :=
   exists_surjective_toIsingOSₗᵢ _
 
 /-- Every monomial of `isingOS` with arbitrary continuous tests has an image in the law's
 reflection space with the moment inner product. -/
-example (T : TestFamily 3) (F : FamilyReflection T (ChartMirror.coord (0 : Fin 3)).real)
+example [MomentScales 3]
+    (T : TestFamily 3) (F : FamilyReflection T (ChartMirror.coord (0 : Fin 3)).real)
     (hT : T.IsBoxDense (ChartMirror.coord (0 : Fin 3)).real)
     (p q : PosMono (ChartMirror.coord (0 : Fin 3)).real) :
     @inner ℂ _ _ (isingOSLawₗᵢₑ F hT (isingVec _ p))

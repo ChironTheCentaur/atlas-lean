@@ -37,6 +37,9 @@ Following Qiu's proof (credit: Z. Qiu).
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 namespace StatMech.Ising.Scaling.Law.TwoSep
 
 open MeasureTheory Filter Topology Set Function
@@ -195,7 +198,8 @@ section Congr
 variable {d : ℕ} [hd : Fact (2 < d)] {c : ChartMirror d} {T : TestFamily d}
 
 /-- **`offW` depends only on the tests and the offsets.** -/
-theorem offW_congr (FT : FamilyReflection T c.real) (hT : IsSuppDense T c.real) {k : ℕ}
+theorem offW_congr [MomentScales d]
+    (FT : FamilyReflection T c.real) (hT : IsSuppDense T c.real) {k : ℕ}
     {G G' : Fin k → (Fin d → ℝ) → ℝ} {e e' a a' b b' : Fin d → ℝ} {R R' : Fin k → ℕ}
     (hG : ∀ l, ContDiff ℝ ∞ (G l)) (hG' : ∀ l, ContDiff ℝ ∞ (G' l))
     (hB : OffsetBox c.real G e a b R) (hB' : OffsetBox c.real G' e' a' b' R') (h : G = G')
@@ -249,7 +253,8 @@ section Strip
 variable {n : ℕ} {i j : Fin 3} {c : ChartMirror 3} {hij : i ≠ j}
 
 /-- The decay and the `L⁴` representatives of `IsStripInput` are part of `VectorInput`. -/
-theorem coeffDecay_realL4_of_vectorInput {B : Type*} [Countable B] {base : B → SuppBase 3}
+theorem coeffDecay_realL4_of_vectorInput [MomentScales 3]
+    {B : Type*} [Countable B] {base : B → SuppBase 3}
     {W : ℤ × ℤ → ℂ → lawRS (suppRefl (sumBase base) c)} {a Y D : ℝ}
     {P : ℝ → ℤ × ℤ → ((ℕ → ℝ) → ℂ) → Prop}
     (h : VectorInput (suppRefl (sumBase base) c) W a Y D P) :
@@ -309,7 +314,8 @@ theorem frameTests_rot_left (g : Fin n → (Fin 3 → ℝ) → ℝ) (x : ℝ) :
 
 /-- **The strip vectors of the right side**, for tests in the positive sector: for small `c_*` and
 all blocks, from rotation invariance at order `n + n`. -/
-theorem exists_hasStripInput_right {g : Fin n → (Fin 3 → ℝ) → ℝ} (hg : ∀ l, ContDiff ℝ ∞ (g l))
+theorem exists_hasStripInput_right [MomentScales 3]
+    {g : Fin n → (Fin 3 → ℝ) → ℝ} (hg : ∀ l, ContDiff ℝ ∞ (g l))
     (hgc : ∀ l, HasCompactSupport (g l))
     (hgs : Pairwise fun l l' => Disjoint (tsupport (g l)) (tsupport (g l')))
     (hsec : ∀ l, tsupport (g l) ⊆ posSector i j) {r : ℝ} (X : OffsetCut r) {b a₀ μ : ℝ}
@@ -355,7 +361,8 @@ theorem exists_hasStripInput_right {g : Fin n → (Fin 3 → ℝ) → ℝ} (hg :
 
 /-- **The strip vectors of the left side**, for tests in the negative sector read through the
 reflection of the mirror. -/
-theorem exists_hasStripInput_left {g : Fin n → (Fin 3 → ℝ) → ℝ} (hg : ∀ l, ContDiff ℝ ∞ (g l))
+theorem exists_hasStripInput_left [MomentScales 3]
+    {g : Fin n → (Fin 3 → ℝ) → ℝ} (hg : ∀ l, ContDiff ℝ ∞ (g l))
     (hgc : ∀ l, HasCompactSupport (g l))
     (hgs : Pairwise fun l l' => Disjoint (tsupport (g l)) (tsupport (g l')))
     (hsec : ∀ l, tsupport (g l) ⊆ negSector i j) {r : ℝ} (X : OffsetCut r) {b a₀ μ : ℝ}
@@ -413,7 +420,7 @@ variable {n : ℕ} {i j : Fin 3}
 
 /-- **`EvenStrips` holds for small `c_*`**: the strip vectors of both sides at the coordinate and at
 the diagonal mirror, from rotation invariance at order `n + n`. -/
-theorem evenStrips_holds (hij : i ≠ j) (cfg : TwoConfig 3 n i j)
+theorem evenStrips_holds [MomentScales 3] (hij : i ≠ j) (cfg : TwoConfig 3 n i j)
     (hgm : ∀ l, ContDiff ℝ ∞ (cfg.gm.g l)) (hgp : ∀ l, ContDiff ℝ ∞ (cfg.gp.g l)) {r : ℝ}
     (hr : r < 1) (P : PlanarDensity r) (X : OffsetCut r) {b a₀ μ : ℝ} (hb : 0 ≤ b) (hμ : 0 < μ)
     (ha₀ : a₀ ≤ π / (2 * μ)) (hμ₁ : π / (2 * μ) + π / 128 < π / 2)
@@ -438,7 +445,7 @@ theorem evenStrips_holds (hij : i ≠ j) (cfg : TwoConfig 3 n i j)
 limit moments at order `n + n` gives an entire extension of `Q_g` of growth `exp((4μ + o(1)) Y)`,
 `μ = 6/5`. This is the field `eqTwo` of `AngularInduction.PinnedOpen` for the configurations whose
 outer tests are smooth. -/
-theorem eqTwo_smooth (hij : i ≠ j)
+theorem eqTwo_smooth [MomentScales 3] (hij : i ≠ j)
     (hinv : RotInvariantSep (isingMoment two_lt_three) (coordRot hij).rot (n + n))
     (cfg : TwoConfig 3 n i j) (hgm : ∀ l, ContDiff ℝ ∞ (cfg.gm.g l))
     (hgp : ∀ l, ContDiff ℝ ∞ (cfg.gp.g l)) :

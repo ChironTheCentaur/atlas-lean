@@ -25,6 +25,9 @@ The lattice bounds `rawDiffMixed` pass to the separated density `S = lim F_{n_m}
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 open MeasureTheory Finset Metric Filter Topology
 
 namespace StatMech.Ising.Scaling.SepAnalytic
@@ -201,7 +204,7 @@ local notation "hd3" => (by norm_num : 2 < 3)
 /-- **Factorial mixed differences of the separated density**: about every pairwise distinct
 `x₀`, `|Δ_{h_1} ⋯ Δ_{h_m} S(x)| ≤ A (B (m+1))^m ∏_l ‖h_l‖` for `x` near `x₀`, small steps and
 every order `m`, with `A, B` fixed once. -/
-theorem mixedDiffFact_S (k : ℕ) :
+theorem mixedDiffFact_S [MomentScales 3] (k : ℕ) :
     MixedDiffFact (SepDensity.S (by norm_num : 2 < 3) k) (SepDensity.sepSet 3 k) := by
   intro x₀ hx₀
   obtain ⟨r₀, hr₀, ρ, hρ, A, B, E, hA, hB, hE, hmix⟩ := rawDiffMixed k x₀ hx₀

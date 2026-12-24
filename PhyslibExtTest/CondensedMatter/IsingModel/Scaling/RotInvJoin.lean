@@ -31,9 +31,9 @@ info: 'StatMech.Ising.Scaling.Law.TwoSep.momentRotInv_ising3_holds' depends on a
 -/
 #guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.TwoSep.momentRotInv_ising3_holds
 
-open StatMech.Ising.Scaling.Transfer in
+open StatMech.Ising.Scaling StatMech.Ising.Scaling.Transfer in
 /-- The headline, written out. -/
-example (k : ℕ) (O : Matrix (Fin 3) (Fin 3) ℝ) (hO : IsOrth O) (A A' : Fin k → ℕ)
+example [MomentScales 3] (k : ℕ) (O : Matrix (Fin 3) (Fin 3) ℝ) (hO : IsOrth O) (A A' : Fin k → ℕ)
     (hA : ∀ i, 1 ≤ A i) (hA' : ∀ i, 1 ≤ A' i) (t : Fin k → (Fin 3 → ℝ) → ℝ)
     (hc : ∀ i, Continuous (t i))
     (hs : ∃ δ > 0, ∀ i i', i ≠ i' → ∀ y y', t i y ≠ 0 → t i' y' ≠ 0 → δ ≤ dist y y')

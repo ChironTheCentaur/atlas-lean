@@ -182,7 +182,8 @@ variable {d : ℕ} {T : TestFamily d} {hd : 2 < d} {Rs : SiteReflection d} {ρ :
 
 /-- Tests whose difference quotients converge uniformly on the cube give a smeared field
 differentiable into every `Lᵖ`. -/
-theorem hasDerivAtAllLp_X (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A) {G : ℝ → BoxTest ρ A}
+theorem hasDerivAtAllLp_X [MomentScales d]
+    (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A) {G : ℝ → BoxTest ρ A}
     {G' : BoxTest ρ A} {t : ℝ}
     (hG : ∀ ε > 0, ∀ᶠ s in 𝓝 t, ∀ z ∈ Law.cube d A,
       |(G s).f z - (G t).f z - (s - t) * G'.f z| ≤ ε * |s - t|) :
@@ -193,7 +194,7 @@ theorem hasDerivAtAllLp_X (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A) {G : 
 /-- **The product rule for products of smeared fields** in every `Lᵖ`: if every factor's tests
 have uniformly convergent difference quotients, then
 `d ∏ᵢ X(G s i) = ∑ⱼ ∏ᵢ X((update (G t) j (G' j)) i)`. -/
-theorem hasDerivAtAllLp_prod_X (hT : IsSuppDense T ρ) {k : ℕ} {R : Fin k → ℕ}
+theorem hasDerivAtAllLp_prod_X [MomentScales d] (hT : IsSuppDense T ρ) {k : ℕ} {R : Fin k → ℕ}
     (hR : ∀ i, 1 ≤ R i) {G : ℝ → (i : Fin k) → BoxTest ρ (R i)} {G' : (i : Fin k) → BoxTest ρ (R i)}
     {t : ℝ}
     (hG : ∀ i, ∀ ε > 0, ∀ᶠ s in 𝓝 t, ∀ z ∈ Law.cube d (R i),
@@ -211,7 +212,7 @@ theorem hasDerivAtAllLp_prod_X (hT : IsSuppDense T ρ) {k : ℕ} {R : Fin k → 
 
 /-- **The moved vector is differentiable in `L⁴`**: `s ↦ [∏ X(G s i)] ∈ L⁴(ℂ)` has derivative
 `[∑ⱼ ∏ᵢ X((update (G t) j (G' j)) i)]`. -/
-theorem hasDerivAt_smearedProdL4 (hT : IsSuppDense T ρ) {k : ℕ} {R : Fin k → ℕ}
+theorem hasDerivAt_smearedProdL4 [MomentScales d] (hT : IsSuppDense T ρ) {k : ℕ} {R : Fin k → ℕ}
     (hR : ∀ i, 1 ≤ R i) {G : ℝ → (i : Fin k) → BoxTest ρ (R i)} {G' : (i : Fin k) → BoxTest ρ (R i)}
     {t : ℝ}
     (hG : ∀ i, ∀ ε > 0, ∀ᶠ s in 𝓝 t, ∀ z ∈ Law.cube d (R i),

@@ -28,7 +28,8 @@ noncomputable abbrev F0 : ShiftFrame (coordReal (0 : Fin 3)) :=
 
 /-- The transfer operator of the coordinate frame: a positive contraction commuting with the
 tangential contractions, unconditionally. -/
-example : 0 ≤ isingS F0 ∧ ‖isingS F0‖ ≤ 1 ∧ (∀ y, Commute (isingS F0) (isingU F0 y)) ∧
+example [MomentScales 3]
+    : 0 ≤ isingS F0 ∧ ‖isingS F0‖ ≤ 1 ∧ (∀ y, Commute (isingS F0) (isingU F0 y)) ∧
     ∀ y w, ‖isingU F0 y w‖ ≤ ‖w‖ :=
   isingS_isingU_spec F0
 

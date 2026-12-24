@@ -141,7 +141,7 @@ theorem prod_eq_zero_of_not_mem_sepSet {h : Fin k → (Fin d → ℝ) → ℝ}
 
 /-- **Odd orders, moment form** (rung E4): invariance of the separated density under the
 coordinate-plane rotation on `𝒞_k` gives `RotInvariantSep` of the limit moments. -/
-theorem rotInvariantSep_of_density {hd : 2 < d} {S : (Fin k → Fin d → ℝ) → ℝ}
+theorem rotInvariantSep_of_density [MomentScales d] {hd : 2 < d} {S : (Fin k → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd k S) {i j : Fin d} (hij : i ≠ j)
     (hinv : ∀ θ : ℝ, ∀ x ∈ sepSet d k, S (slotRot hij θ x) = S x) :
     RotInvariantSep (isingMoment hd) (coordRot hij).rot k := by
@@ -228,7 +228,7 @@ theorem prod_eq_zero_of_not_mem_suppBox {y : Fin k → Fin d → ℝ} (hy : y �
   exact Finset.prod_eq_zero (Finset.mem_univ l) (image_eq_zero_of_notMem_tsupport hl)
 
 include hij in
-theorem integrable_densInt (hS : IsSepDensity hd k S) (hc : ∀ l, Continuous (h l))
+theorem integrable_densInt [MomentScales d] (hS : IsSepDensity hd k S) (hc : ∀ l, Continuous (h l))
     (hs : ∀ l, SupportedIn N (h l))
     (hdis : Pairwise fun a b => Disjoint (tsupport (h a)) (tsupport (h b))) (θ : ℝ) :
     Integrable fun y => S (slotRot hij θ y) * ∏ l, h l (y l) := by
@@ -243,7 +243,7 @@ theorem integrable_densInt (hS : IsSepDensity hd k S) (hc : ∀ l, Continuous (h
   simp [prod_eq_zero_of_not_mem_suppBox hy]
 
 include hij in
-theorem continuous_densInt (hS : IsSepDensity hd k S) (hc : ∀ l, Continuous (h l))
+theorem continuous_densInt [MomentScales d] (hS : IsSepDensity hd k S) (hc : ∀ l, Continuous (h l))
     (hs : ∀ l, SupportedIn N (h l))
     (hdis : Pairwise fun a b => Disjoint (tsupport (h a)) (tsupport (h b))) :
     Continuous (densInt S hij h) := by
@@ -285,7 +285,7 @@ end densInt
 
 /-- **Even orders, moment form** (rung E4b): the band shift identity of the separated density on
 `𝒞_k` (step `a = 1`, every `θ`) gives `BandSep` of the limit moments. -/
-theorem bandSep_of_density {hd : 2 < d} {S : (Fin k → Fin d → ℝ) → ℝ}
+theorem bandSep_of_density [MomentScales d] {hd : 2 < d} {S : (Fin k → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd k S) {i j : Fin d} (hij : i ≠ j)
     (hshift : ∀ θ : ℝ, ∀ x ∈ sepSet d k, S (slotRot hij (θ + 3 * 1) x) -
       shiftCoeff 1 * S (slotRot hij (θ + 2 * 1) x) + shiftCoeff 1 * S (slotRot hij (θ + 1) x) -
@@ -386,7 +386,8 @@ theorem rotCLM_injective {i j : Fin d} (hij : i ≠ j) (θ : ℝ) :
 /-- **Odd orders, from an open set**: if the analytic separated density is invariant under every
 rotation of the plane `(i, j)` on a nonempty open `U ⊆ 𝒞_k`, the limit moments are
 `RotInvariantSep`. -/
-theorem rotInvariantSep_of_open (hd2 : 2 ≤ d) {hd : 2 < d} {S : (Fin k → Fin d → ℝ) → ℝ}
+theorem rotInvariantSep_of_open [MomentScales d]
+    (hd2 : 2 ≤ d) {hd : 2 < d} {S : (Fin k → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd k S) (han : AnalyticOnNhd ℝ S (sepSet d k)) {i j : Fin d} (hij : i ≠ j)
     {U : Set (Fin k → Fin d → ℝ)} (hU : IsOpen U) (hU0 : U.Nonempty) (hUs : U ⊆ sepSet d k)
     (hinv : ∀ θ : ℝ, ∀ x ∈ U, S (slotRot hij θ x) = S x) :
@@ -428,7 +429,7 @@ theorem shift_of_band (c0 c4 cm4 : ℂ) (θ a : ℝ) :
 
 /-- **Even orders, from an open set**: if on a nonempty open `U ⊆ 𝒞_k` the rotated analytic
 density has only the angular frequencies `0, ±4`, the limit moments have band form. -/
-theorem bandSep_of_open (hd2 : 2 ≤ d) {hd : 2 < d} {S : (Fin k → Fin d → ℝ) → ℝ}
+theorem bandSep_of_open [MomentScales d] (hd2 : 2 ≤ d) {hd : 2 < d} {S : (Fin k → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd k S) (han : AnalyticOnNhd ℝ S (sepSet d k)) {i j : Fin d} (hij : i ≠ j)
     {U : Set (Fin k → Fin d → ℝ)} (hU : IsOpen U) (hU0 : U.Nonempty) (hUs : U ⊆ sepSet d k)
     (hband : ∀ x ∈ U, ∃ c0 c4 cm4 : ℂ, ∀ θ : ℝ,

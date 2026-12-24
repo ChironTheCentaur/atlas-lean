@@ -280,7 +280,8 @@ variable [hd' : Fact (2 < d)]
 
 /-- **The blocks are uniformly in `L²`** (`hβ2` of `tendsto_pairing_truncBlocks`):
 `‖B_n‖₂ ≤ polarConst d A₀ 2 Bd`, from `eLpNorm_prod_le_law` with one factor. -/
-theorem SlabBlockData.eLpNorm_β_le (D : SlabBlockData base c) {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ}
+theorem SlabBlockData.eLpNorm_β_le [MomentScales d]
+    (D : SlabBlockData base c) {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ}
     (hB0 : 0 ≤ Bd) (n : ℤ × ℤ)
     (hAr : (base (D.re n)).A ≤ A₀) (hAs : (base (D.im n)).A ≤ A₀)
     (hBr : ∀ z, |(base (D.re n)).f z| ≤ Bd) (hBs : ∀ z, |(base (D.im n)).f z| ≤ Bd) :
@@ -324,7 +325,7 @@ variable {T : TestFamily d} [hd' : Fact (2 < d)] {c : ChartMirror d}
 smooth topology and use the separated density"), replacing `hβ` + `hav` of #1168: the moment
 `Q(α + x)` equals the resummed real-axis limit, every term of which is an ordinary moment of the
 outer representatives `A p`, `C q` (offset Fourier coefficients) across the block `B_{p+q}`. -/
-def SepBlockIdentity (Q : ℝ → ℂ) (α x : ℝ) (B : ContBlocks F)
+def SepBlockIdentity [MomentScales d] (Q : ℝ → ℂ) (α x : ℝ) (B : ContBlocks F)
     (A C : ℤ × ℤ → OSVec (reflL2 (lawRefl F.θ) (measurePreserving_lawRefl hd'.out F))
       (halfV (T := T) (posIdx T c.real) hd'.out)) : Prop :=
   Q (α + x) = ∑' pq : (ℤ × ℤ) × (ℤ × ℤ), ∫ ω, (A pq.1).vec (lawRefl F.θ ω) *
@@ -333,7 +334,7 @@ def SepBlockIdentity (Q : ℝ → ℂ) (α x : ℝ) (B : ContBlocks F)
 
 /-- **`hreal` of `eq_one_of_truncations` for `lawChartPairing`** from `SepBlockIdentity`, on top
 of `tendsto_pairing_truncBlocks` (SR3a). -/
-theorem hreal_of_sepBlockIdentity {μc a₀ K₀ Y : ℝ} {N : ℕ} {M Cm C₀ C₁ : ℝ}
+theorem hreal_of_sepBlockIdentity [MomentScales d] {μc a₀ K₀ Y : ℝ} {N : ℕ} {M Cm C₀ C₁ : ℝ}
     (ha₀ : a₀ ≤ π / (2 * μc)) (B : ContBlocks F) (Wm Wp : ℤ × ℤ → ℂ → lawE F)
     (hm : ∀ i, DiffContOnCl ℂ (Wm i) (rect (π / (2 * μc)) Y) ∧ ∀ z : ℂ, |z.re| ≤ π / (2 * μc) →
       |z.im| ≤ Y → ‖Wm i z‖ ≤ Cm * fourierWeight i)

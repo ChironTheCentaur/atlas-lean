@@ -34,6 +34,9 @@ this by reflection-positivity cuts; we use our own Ising-specific lattice route
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 namespace StatMech.Ising.Scaling.SepUniform
 
 open MeasureTheory Filter Topology Metric
@@ -51,7 +54,8 @@ lemma mem_sepSet_of_sep {k : ℕ} {x : Fin k → Fin 3 → ℝ} {δ : ℝ} (hδ 
   linarith
 
 /-- The canonical density is the pointwise limit of the rounded lattice values on `𝒞_k`. -/
-theorem tendsto_roundedCorr_S {k : ℕ} {x : Fin k → Fin 3 → ℝ} (hx : x ∈ sepSet 3 k) :
+theorem tendsto_roundedCorr_S [MomentScales 3]
+    {k : ℕ} {x : Fin k → Fin 3 → ℝ} (hx : x ∈ sepSet 3 k) :
     Tendsto (fun m => roundedCorr 3 (isingSubseq hd3 m) k x) atTop (𝓝 (S hd3 k x)) := by
   obtain ⟨r, hr, C, hC, N₀, hB, hL⟩ := CutDecay.rawDiffBound_holds k x hx
   obtain ⟨f, -, hconv, -⟩ := lattice_limit_identify hd3 x hr hC N₀ hB hL
@@ -60,7 +64,8 @@ theorem tendsto_roundedCorr_S {k : ℕ} {x : Fin k → Fin 3 → ℝ} (hx : x �
   rwa [hS]
 
 /-- **R4.** `|S x| ≤ sepConst k δ` at every configuration of minimum separation `≥ δ`. -/
-theorem abs_S_le_of_sep (hG : GaussianMomentBound 3) {k : ℕ} {x : Fin k → Fin 3 → ℝ} {δ : ℝ}
+theorem abs_S_le_of_sep [MomentScales 3]
+    (hG : GaussianMomentBound 3) {k : ℕ} {x : Fin k → Fin 3 → ℝ} {δ : ℝ}
     (hδ : 0 < δ) (hx : ∀ a b, a ≠ b → δ ≤ dist (x a) (x b)) :
     |S hd3 k x| ≤ sepConst k δ := by
   have hT := (tendsto_roundedCorr_S (mem_sepSet_of_sep hδ hx)).abs
@@ -73,12 +78,12 @@ theorem abs_S_le_of_sep (hG : GaussianMomentBound 3) {k : ℕ} {x : Fin k → Fi
   exact abs_normCorr_le_of_sep hG hδ hx hn
 
 /-- The canonical density is a separated density. -/
-theorem isSepDensity_S (k : ℕ) : IsSepDensity hd3 k (S hd3 k) :=
+theorem isSepDensity_S [MomentScales 3] (k : ℕ) : IsSepDensity hd3 k (S hd3 k) :=
   ⟨continuousOn_S hd3 (CutDecay.rawDiffBound_holds k),
     fun _ hδ _ hA _ ht htA => sepRep hd3 (CutDecay.rawDiffBound_holds k) hδ hA ht htA⟩
 
 /-- **Density uniqueness**: two separated densities of the same order agree on `𝒞_k`. -/
-theorem IsSepDensity.eqOn_sepSet {k : ℕ} {S₁ S₂ : (Fin k → Fin 3 → ℝ) → ℝ}
+theorem IsSepDensity.eqOn_sepSet [MomentScales 3] {k : ℕ} {S₁ S₂ : (Fin k → Fin 3 → ℝ) → ℝ}
     (h₁ : IsSepDensity hd3 k S₁) (h₂ : IsSepDensity hd3 k S₂) :
     Set.EqOn S₁ S₂ (sepSet 3 k) := by
   intro x hx
@@ -108,7 +113,7 @@ theorem IsSepDensity.eqOn_sepSet {k : ℕ} {S₁ S₂ : (Fin k → Fin 3 → ℝ
 /-- **`SepUniformBound` for the 3D Ising limit density** (main): every family of separated
 densities of the critical 3D Ising limit moments is bounded at minimum separation `δ`, uniformly
 in the diameter, given the Gaussian upper bound (R2). -/
-theorem sepUniformBound_of_isSepDensity (hG : GaussianMomentBound 3)
+theorem sepUniformBound_of_isSepDensity [MomentScales 3] (hG : GaussianMomentBound 3)
     (S' : (n : ℕ) → (Fin n → Fin 3 → ℝ) → ℝ) (hS : ∀ n, IsSepDensity hd3 n (S' n)) :
     SepUniformBound S' := by
   intro n δ hδ
@@ -118,13 +123,13 @@ theorem sepUniformBound_of_isSepDensity (hG : GaussianMomentBound 3)
   exact abs_S_le_of_sep hG hδ hx
 
 /-- The canonical density `S` satisfies `SepUniformBound`, given R2. -/
-theorem sepUniformBound_S (hG : GaussianMomentBound 3) :
+theorem sepUniformBound_S [MomentScales 3] (hG : GaussianMomentBound 3) :
     SepUniformBound (fun n => S hd3 n) :=
   sepUniformBound_of_isSepDensity hG _ isSepDensity_S
 
 /-- **`EvenQBounded` for the real 3D Ising density**, given R2 and perp-disjoint centre tests
 (the latter becomes `c.f_perp` once `TwoConfig` carries that field). -/
-theorem evenQBounded_S (hG : GaussianMomentBound 3) {i j : Fin 3} (hij : i ≠ j)
+theorem evenQBounded_S [MomentScales 3] (hG : GaussianMomentBound 3) {i j : Fin 3} (hij : i ≠ j)
     (hperp : ∀ m (c : TwoConfig 3 m i j), Disjoint ((AngularInduction.coordFrame hij).perp '' tsupport c.fm)
       ((AngularInduction.coordFrame hij).perp '' tsupport c.fp)) :
     EvenQBounded hij (fun n => S hd3 n) :=

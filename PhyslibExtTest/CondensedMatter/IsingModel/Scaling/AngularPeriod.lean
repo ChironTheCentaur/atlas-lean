@@ -45,7 +45,8 @@ info: 'StatMech.Ising.Scaling.AngularInduction.not_mirrorDataBoxed' depends on a
 #guard_msgs (whitespace := lax) in #print axioms not_mirrorDataBoxed
 
 /-- The period proofs fill the `perOdd` and `perEven` fields of the pinned inputs verbatim. -/
-theorem pinned_with_periods {d : ℕ} (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
+theorem pinned_with_periods {d : ℕ} [StatMech.Ising.Scaling.MomentScales d]
+    (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
     (hS : ∀ n, IsSepDensity hd n (S n)) {i j : Fin d} (hij : i ≠ j)
     (A : PinnedInputs hd S hij) : PinnedInputs hd S hij :=
   { A with perOdd := perOdd_holds hij hd hS, perEven := perEven_holds hij hd hS }

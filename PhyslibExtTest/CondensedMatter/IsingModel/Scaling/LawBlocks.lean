@@ -49,7 +49,7 @@ example : (starRingEnd ℂ) (1 + Complex.I * 1) ≠ 1 + Complex.I * 1 := by
 example {d : ℕ} (i : Fin d) : (slabTent i).f (tentCentre i) ≠ 0 := slabTent_ne_zero i
 
 /-- Non-vacuity: slab block data exist for every coordinate mirror, with a `ContBlocks`. -/
-example {d : ℕ} [Fact (2 < d)] (i : Fin d) (j : ℕ) :
+example {d : ℕ} [StatMech.Ising.Scaling.MomentScales d] [Fact (2 < d)] (i : Fin d) (j : ℕ) :
     ((slabBlockData_coord i).toContBlocks).π (0, 0)
         ((suppRefl (Polar.sumBase (fun _ : Unit => slabTent i)) (ChartMirror.coord i)).θ
           (((slabBlockData_coord i).toContBlocks).σ (0, 0) j)) =

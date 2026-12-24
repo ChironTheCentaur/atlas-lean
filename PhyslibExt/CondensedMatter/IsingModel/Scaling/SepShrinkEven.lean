@@ -354,7 +354,7 @@ theorem twoΨ_mem_sepSet_of_box {r : ℝ} (hr : 0 < r) {x : Fin (m + (2 + m)) �
 end tests
 
 /-- **`r ↦ Q_r(θ)` is continuous on `(0, ∞)`.** -/
-theorem continuousOn_evenQr {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
+theorem continuousOn_evenQr [MomentScales d] {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
     (hS : ∀ n, IsSepDensity hd n (S n)) {i j : Fin d} (hij : i ≠ j) (m : ℕ)
     (c : TwoConfig d m i j) (θ : ℝ) :
     ContinuousOn (fun r => evenQr hij S m c r θ) (Ioi 0) := by

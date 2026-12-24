@@ -319,6 +319,8 @@ theorem hasCompactSupport_baseTest (Qm Qp : PosMap (Fin d → ℝ) (Fin 2 → �
 
 section Edge
 
+variable [MomentScales d]
+
 variable {T : TestFamily d} [hd' : Fact (2 < d)] {c : ChartMirror d}
   {F : FamilyReflection T c.real} {χm χp : ℝ × ℝ → ℝ}
   {gm gp : ℤ × ℤ → ℝ × ℝ → LawSlab.halfV (T := T) (posIdx T c.real) hd'.out}

@@ -48,7 +48,7 @@ open StatMech.Ising.Scaling.Transfer StatMech.Ising.Scaling.Law StatMech.Ising.S
 open StatMech.Ising.Scaling.LawL4 StatMech.Ising.Scaling.SepDensity
 open scoped ENNReal Real
 
-variable {d : ℕ} {T : TestFamily d} {hd : 2 < d} {θ σ : ℕ → ℕ}
+variable {d : ℕ} [MomentScales d] {T : TestFamily d} {hd : 2 < d} {θ σ : ℕ → ℕ}
   (hΘ : MeasurePreserving (lawRefl θ) (isingLaw T hd : Measure (ℕ → ℝ)) (isingLaw T hd))
   (hτ : MeasurePreserving (lawRefl σ) (isingLaw T hd : Measure (ℕ → ℝ)) (isingLaw T hd))
 

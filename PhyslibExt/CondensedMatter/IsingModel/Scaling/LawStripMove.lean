@@ -225,7 +225,7 @@ variable {T : TestFamily d} (FT : FamilyReflection T c.real) (hT : IsSuppDense T
 /-- **The moved vector at a real angle is the model vector of the rotated tests**: with
 `b = (2 + σA₁)s`, `y = sA₂`, the image in the law of `e^{bH} U(y) V(x)` is `offW` of the tests
 `f ∘ R_x` with offset directions `s σ n`, `-s m` and base point `2 s n`. -/
-theorem chartToLaw_invSemi {ℓ : ℝ} (hℓ : NormalRate F ℓ) (hℓ0 : 0 < ℓ) (hε : 0 < ε)
+theorem chartToLaw_invSemi [MomentScales d] {ℓ : ℝ} (hℓ : NormalRate F ℓ) (hℓ0 : 0 < ℓ) (hε : 0 < ε)
     (h : RotTest C B ε r f) {x : ℝ} (hx : |x| < r) {s σ : ℝ} (hs : 0 < s) (hs1 : s ≤ 1)
     (hsε : 4 * s * ℓ ≤ ε) (hσ : |σ| ≤ 1) {A : ℝ × ℝ} (hA1 : |A.1| ≤ 1) (hA2 : |A.2| ≤ 1) :
     chartToLawEₗᵢ FT hT (invSemi (isingS F) ((2 + σ * A.1) * s)
@@ -256,7 +256,7 @@ theorem chartToLaw_invSemi {ℓ : ℝ} (hℓ : NormalRate F ℓ) (hℓ0 : 0 < �
     exact h.cone q x hx z hz
 
 /-- **`W⁺` at a real angle** is the model vector of `f ∘ R_x`, sign `σ = -1`. -/
-theorem chartToLaw_moveR {ℓ : ℝ} (hℓ : NormalRate F ℓ) (hℓ0 : 0 < ℓ) (hε : 0 < ε)
+theorem chartToLaw_moveR [MomentScales d] {ℓ : ℝ} (hℓ : NormalRate F ℓ) (hℓ0 : 0 < ℓ) (hε : 0 < ε)
     (h : RotTest C B ε r f) {x : ℝ} (hx : |x| < r) {s : ℝ} (hs : 0 < s) (hs1 : s ≤ 1)
     (hsε : 4 * s * ℓ ≤ ε) {A : ℝ × ℝ} (hA1 : |A.1| ≤ 1) (hA2 : |A.2| ≤ 1) :
     chartToLawEₗᵢ FT hT (moveR (isingS F) (isingU F)
@@ -268,7 +268,7 @@ theorem chartToLaw_moveR {ℓ : ℝ} (hℓ : NormalRate F ℓ) (hℓ0 : 0 < ℓ)
   ring
 
 /-- **`W⁻` at a real angle** is the model vector of `f ∘ R_{-x}`, sign `σ = 1`. -/
-theorem chartToLaw_moveL {ℓ : ℝ} (hℓ : NormalRate F ℓ) (hℓ0 : 0 < ℓ) (hε : 0 < ε)
+theorem chartToLaw_moveL [MomentScales d] {ℓ : ℝ} (hℓ : NormalRate F ℓ) (hℓ0 : 0 < ℓ) (hε : 0 < ε)
     (h : RotTest C B ε r f) {x : ℝ} (hx : |-x| < r) {s : ℝ} (hs : 0 < s) (hs1 : s ≤ 1)
     (hsε : 4 * s * ℓ ≤ ε) {A : ℝ × ℝ} (hA1 : |A.1| ≤ 1) (hA2 : |A.2| ≤ 1) :
     chartToLawEₗᵢ FT hT (moveL (isingS F) (isingU F)

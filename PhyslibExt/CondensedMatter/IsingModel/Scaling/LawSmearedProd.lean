@@ -154,17 +154,20 @@ open StatMech.Lattice StatMech.Ising StatMech.Ising.Scaling StatMech.Ising.Scali
 variable {d : ℕ} {T : TestFamily d} {hd : 2 < d} {Rs : SiteReflection d} {ρ : RealReflection Rs}
 
 variable (T hd) in
-theorem allLp_eval (j : ℕ) : AllLp (isingLaw T hd : Measure (ℕ → ℝ)) fun x : ℕ → ℝ => x j :=
+theorem allLp_eval [MomentScales d]
+    (j : ℕ) : AllLp (isingLaw T hd : Measure (ℕ → ℝ)) fun x : ℕ → ℝ => x j :=
   memLp_eval T hd j
 
-theorem allLp_smeared (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
+theorem allLp_smeared [MomentScales d]
+    (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
     (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z)
     (hsupp : SupportedIn (A : ℝ) g) :
     AllLp (isingLaw T hd : Measure (ℕ → ℝ)) (smeared hT hA hg hs hsupp) :=
   memLp_smeared hT hA hg hs hsupp
 
 /-- **Any approximating index sequence converges to the smeared field in every `Lᵖ`.** -/
-theorem allLpConv_smeared (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
+theorem allLpConv_smeared [MomentScales d]
+    (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
     (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z) (hsupp : SupportedIn (A : ℝ) g)
     {j : ℕ → ℕ} (hjA : ∀ n, T.A (j n) = A)
     {ε : ℕ → ℝ} (hε0 : ∀ n, 0 ≤ ε n) (hε : Tendsto ε atTop (𝓝 0))
@@ -185,20 +188,21 @@ noncomputable def smearedProd (hT : IsSuppDense T ρ) {k : ℕ} {A : Fin k → �
     ℝ :=
   ∏ i, smeared hT (hA i) (hg i) (hs i) (hsupp i) x
 
-theorem allLp_smearedProd (hT : IsSuppDense T ρ) {k : ℕ} {A : Fin k → ℕ} (hA : ∀ i, 1 ≤ A i)
+theorem allLp_smearedProd [MomentScales d]
+    (hT : IsSuppDense T ρ) {k : ℕ} {A : Fin k → ℕ} (hA : ∀ i, 1 ≤ A i)
     {g : Fin k → (Fin d → ℝ) → ℝ} (hg : ∀ i, Continuous (g i))
     (hs : ∀ i z, g i z ≠ 0 → 0 ≤ ρ.L z) (hsupp : ∀ i, SupportedIn (A i : ℝ) (g i)) :
     AllLp (isingLaw T hd : Measure (ℕ → ℝ)) (smearedProd hT hA hg hs hsupp) :=
   allLp_prod fun i => allLp_smeared hT (hA i) (hg i) (hs i) (hsupp i)
 
 /-- The complex `L⁴` class of the product of smeared fields. -/
-noncomputable def smearedProdL4 (hT : IsSuppDense T ρ) {k : ℕ} {A : Fin k → ℕ}
+noncomputable def smearedProdL4 [MomentScales d] (hT : IsSuppDense T ρ) {k : ℕ} {A : Fin k → ℕ}
     (hA : ∀ i, 1 ≤ A i) {g : Fin k → (Fin d → ℝ) → ℝ} (hg : ∀ i, Continuous (g i))
     (hs : ∀ i z, g i z ≠ 0 → 0 ≤ ρ.L z) (hsupp : ∀ i, SupportedIn (A i : ℝ) (g i)) :
     Lp ℂ 4 (isingLaw T hd : Measure (ℕ → ℝ)) :=
   ((allLp_smearedProd hT hA hg hs hsupp 4).ofReal (K := ℂ)).toLp _
 
-theorem coeFn_smearedProdL4 (hT : IsSuppDense T ρ) {k : ℕ} {A : Fin k → ℕ}
+theorem coeFn_smearedProdL4 [MomentScales d] (hT : IsSuppDense T ρ) {k : ℕ} {A : Fin k → ℕ}
     (hA : ∀ i, 1 ≤ A i) {g : Fin k → (Fin d → ℝ) → ℝ} (hg : ∀ i, Continuous (g i))
     (hs : ∀ i z, g i z ≠ 0 → 0 ≤ ρ.L z) (hsupp : ∀ i, SupportedIn (A i : ℝ) (g i)) :
     (smearedProdL4 (hd := hd) hT hA hg hs hsupp : (ℕ → ℝ) → ℂ) =ᵐ[(isingLaw T hd : Measure (ℕ → ℝ))]
@@ -206,7 +210,7 @@ theorem coeFn_smearedProdL4 (hT : IsSuppDense T ρ) {k : ℕ} {A : Fin k → ℕ
   MemLp.coeFn_toLp ((allLp_smearedProd hT hA hg hs hsupp 4).ofReal (K := ℂ))
 
 variable (T hd) in
-theorem memLp_monoFun_four {k : ℕ} (j : Fin k → ℕ) :
+theorem memLp_monoFun_four [MomentScales d] {k : ℕ} (j : Fin k → ℕ) :
     MemLp (monoFun j) 4 (isingLaw T hd : Measure (ℕ → ℝ)) :=
   (allLp_prod (μ := (isingLaw T hd : Measure (ℕ → ℝ))) (f := fun i x => x (j i))
     (fun i => allLp_eval T hd (j i)) 4).ofReal (K := ℂ)
@@ -214,7 +218,7 @@ theorem memLp_monoFun_four {k : ℕ} (j : Fin k → ℕ) :
 /-- **The product of smeared fields is approximated by family monomials** (`MonoApprox`), for a
 supported-dense family (`IsSuppDense`, the only density a family of box-supported tests can meet):
 tests `g_i` supported in their boxes `A_i` and in the positive half. -/
-theorem exists_monoApprox_smearedProd (hT : IsSuppDense T ρ) {k : ℕ}
+theorem exists_monoApprox_smearedProd [MomentScales d] (hT : IsSuppDense T ρ) {k : ℕ}
     {A : Fin k → ℕ} (hA : ∀ i, 1 ≤ A i) {g : Fin k → (Fin d → ℝ) → ℝ}
     (hg : ∀ i, Continuous (g i)) (hs : ∀ i z, g i z ≠ 0 → 0 ≤ ρ.L z)
     (hsupp : ∀ i, SupportedIn (A i : ℝ) (g i)) {M : ℝ} (hM : ∀ i z, |g i z| ≤ M) :

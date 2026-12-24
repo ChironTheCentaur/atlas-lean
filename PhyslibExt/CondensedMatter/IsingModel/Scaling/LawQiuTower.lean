@@ -312,7 +312,7 @@ variable {B₀ : Type*} [Countable B₀] {c : ChartMirror d} [hd' : Fact (2 < d)
 conditions `hh` (`h_k ≥ c_s e^{-μ Y_k}`) and `hNh` (`N_k h_k ≤ H`) can be met together with `hN`
 (`exists_qiuHeights`, `natCeil_mul_le`). Open: `Wm`, `Wp`, `hm`, `hp`, `hrep`, `hdata`. The
 conclusion is verbatim that of `eq_one_of_truncations`. -/
-theorem eq_one_qiu
+theorem eq_one_qiu [MomentScales d]
     {Q : ℝ → ℂ} {μc a₀ K₀ : ℝ} (hμ : 0 < μc) (ha₀ : π / 8 < a₀) (ha₀μ : a₀ ≤ π / (2 * μc))
     (hK : 1 ≤ K₀ * Real.cos (μc * a₀) * (1 - Real.exp (-(2 * μc))))
     {Y₀ : ℕ → ℝ} (hY₀2 : ∀ k, 2 ≤ Y₀ k) (hY₀ : Tendsto Y₀ atTop atTop)
@@ -452,7 +452,7 @@ with `P k = qiuProfileAt P₀ … k` (scale `h_k = qiuH`, rational, in
 `N k = qiuN = ⌈K₀ e^{μ Y_k}⌉₊` and `v k = 4 h_k e₀` for a rational normal `E.e = e₀`. Nothing is
 assumed on the heights: `hN`, `hN1`, the window and `N_k h_k ≤ 2 c_s (K₀ + 1)` are proved. Open:
 `Wm`, `Wp`, `hm`, `hp`, `hrep`, `hdata`. -/
-theorem eq_one_qiuAt
+theorem eq_one_qiuAt [MomentScales d]
     {Q : ℝ → ℂ} {μc a₀ K₀ : ℝ} (hμ : 0 < μc) (ha₀ : π / 8 < a₀) (ha₀μ : a₀ ≤ π / (2 * μc))
     (hK : 1 ≤ K₀ * Real.cos (μc * a₀) * (1 - Real.exp (-(2 * μc))))
     {Y₀ : ℕ → ℝ} (hY₀2 : ∀ k, 2 ≤ Y₀ k) (hY₀ : Tendsto Y₀ atTop atTop)

@@ -38,6 +38,9 @@ configuration from `(Θ A, B)` ones (translation, permutation, density), and bac
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 namespace StatMech.Ising.Scaling.AngularInduction
 
 open MeasureTheory Set Filter Metric Topology
@@ -101,7 +104,8 @@ theorem inv_sqrt_two_mul_self : ((√2)⁻¹ : ℝ) * (√2)⁻¹ = 1 / 2 := by
 separated density `S` of order `p + p`, smooth on the separated configurations, under the band
 form at order `p + p`, every band representation `(c₀, c₄, c₋₄)` of `S` at `(Θ A, B)` with `A, B`
 lists of distinct points of `{x_i > 0}` has a `TwoMirrorWitness c₄ c₋₄`. -/
-theorem twoMirrorWitness_of_band (hd : 2 < d) (hij : i ≠ j) {S : (Fin (p + p) → Fin d → ℝ) → ℝ}
+theorem twoMirrorWitness_of_band [MomentScales d]
+    (hd : 2 < d) (hij : i ≠ j) {S : (Fin (p + p) → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd (p + p) S) (hsm : ContDiffOn ℝ ∞ S (sepSet d (p + p)))
     (hb : BandSep (isingMoment hd) (coordRot hij) (p + p)) {A B : Fin p → Fin d → ℝ}
     (hA : A ∈ HalfConf (coordReal i) p) (hB : B ∈ HalfConf (coordReal i) p) {c0 c4 cm4 : ℂ}
@@ -170,7 +174,7 @@ theorem twoMirrorWitness_of_band (hd : 2 < d) (hij : i ≠ j) {S : (Fin (p + p) 
     exact hmix u (hhalf hu) (hhalf hu')
 
 /-- The fourth harmonics vanish at `(Θ A, B)` (any `d > 2`, `S` smooth on `sepSet`). -/
-theorem fourthHarmonics_eq_zero_of_band (hd : 2 < d) (hij : i ≠ j)
+theorem fourthHarmonics_eq_zero_of_band [MomentScales d] (hd : 2 < d) (hij : i ≠ j)
     {S : (Fin (p + p) → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd (p + p) S) (hsm : ContDiffOn ℝ ∞ S (sepSet d (p + p)))
     (hb : BandSep (isingMoment hd) (coordRot hij) (p + p)) {A B : Fin p → Fin d → ℝ}
@@ -184,13 +188,13 @@ theorem fourthHarmonics_eq_zero_of_band (hd : 2 < d) (hij : i ≠ j)
 
 /-- The 3D Ising separated density is smooth on the separated configurations
 (`SepAnalytic.analyticOnNhd_S`). -/
-theorem contDiffOn_isingSepDensity (n : ℕ) :
+theorem contDiffOn_isingSepDensity [MomentScales 3] (n : ℕ) :
     ContDiffOn ℝ ∞ (isingSepDensity n) (sepSet 3 n) :=
   (SepAnalytic.analyticOnNhd_S n).contDiffOn_of_completeSpace
 
 /-- **The two-mirror conclusion for the 3D Ising limit** at a pair `(A, B)`: no smoothness
 hypothesis. -/
-theorem twoMirrorWitness_ising {i j : Fin 3} (hij : i ≠ j)
+theorem twoMirrorWitness_ising [MomentScales 3] {i j : Fin 3} (hij : i ≠ j)
     (hb : BandSep (isingMoment two_lt_three) (coordRot hij) (p + p))
     {A B : Fin p → Fin 3 → ℝ} (hA : A ∈ HalfConf (coordReal i) p)
     (hB : B ∈ HalfConf (coordReal i) p) {c0 c4 cm4 : ℂ}
@@ -202,7 +206,7 @@ theorem twoMirrorWitness_ising {i j : Fin 3} (hij : i ≠ j)
     (contDiffOn_isingSepDensity _) hb hA hB h
 
 /-- The fourth harmonics of the 3D Ising density vanish at `(Θ A, B)`. -/
-theorem fourthHarmonics_eq_zero_ising {i j : Fin 3} (hij : i ≠ j)
+theorem fourthHarmonics_eq_zero_ising [MomentScales 3] {i j : Fin 3} (hij : i ≠ j)
     (hb : BandSep (isingMoment two_lt_three) (coordRot hij) (p + p))
     {A B : Fin p → Fin 3 → ℝ} (hA : A ∈ HalfConf (coordReal i) p)
     (hB : B ∈ HalfConf (coordReal i) p) {c0 c4 cm4 : ℂ}

@@ -23,7 +23,8 @@ instance : Fact (2 < 3) := ⟨by norm_num⟩
 
 /-- For the mirror `x₀ = 0` on `ℤ³` and any test family closed under it, the `L²` reflection form
 of two family monomials is the `isingOS` inner product of #1114. -/
-example (T : TestFamily 3) (F : FamilyReflection T (ChartMirror.coord (0 : Fin 3)).real)
+example [MomentScales 3]
+    (T : TestFamily 3) (F : FamilyReflection T (ChartMirror.coord (0 : Fin 3)).real)
     (a b : FamMono T (ChartMirror.coord (0 : Fin 3)).real) :
     @inner ℂ _ _ (toLawOSₗᵢ F (hvec a)) (toLawOSₗᵢ F (hvec b)) =
       ((isingMoment (d := 3) (by norm_num) (a.k + b.k) (Fin.append a.toPos.A b.toPos.A)
@@ -33,7 +34,8 @@ example (T : TestFamily 3) (F : FamilyReflection T (ChartMirror.coord (0 : Fin 3
   rfl
 
 /-- The same reflection form, computed in `L²` of the law. -/
-example (T : TestFamily 3) (F : FamilyReflection T (ChartMirror.coord (0 : Fin 3)).real)
+example [MomentScales 3]
+    (T : TestFamily 3) (F : FamilyReflection T (ChartMirror.coord (0 : Fin 3)).real)
     (a b : FamMono T (ChartMirror.coord (0 : Fin 3)).real) :
     @inner ℂ _ _ (lawReflL2 (by norm_num) F (monoL2 (by norm_num) a)) (monoL2 (by norm_num) b) =
       (famKernel T _ (by norm_num) a b : ℂ) :=
