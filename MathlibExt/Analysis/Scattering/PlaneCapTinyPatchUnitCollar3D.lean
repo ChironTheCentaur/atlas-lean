@@ -56,6 +56,7 @@ open MathlibExt.Analysis.Scattering.RoughAnisotropicCalderon3D
 open MathlibExt.Analysis.Scattering.BoxSobolevH1DtN3D
 open MathlibExt.Analysis.Scattering.BoxSobolevH1DtNMeasurable3D
 open MathlibExt.Analysis.Scattering.CalderonEndToEndDtN3D
+open MathlibExt.Analysis.Scattering.NonVacuousPartialDataCalderon3D
 open MathlibExt.Analysis.Scattering.PartialDataCalderon3DBukhgeimUhlmann
 open MathlibExt.Analysis.Scattering.KSUSingleFaceCalderon3D
 open MathlibExt.Analysis.Scattering.MultiFaceCornerReflectionCalderon3D
