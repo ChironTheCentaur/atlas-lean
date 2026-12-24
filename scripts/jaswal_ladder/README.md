@@ -105,6 +105,11 @@ plus the chart itself; the four other charts checked below come out byte-identic
 | `--selftest` (leaf, field, gram) | 3 of 3 red |
 | `--selftest-split` (forced parts; plants in a part, a stub piece, the top stub) | clean chart builds, 3 of 3 red |
 
+A chart that runs out of memory even alone (N22 m6 and m7: t000_c35, two moving marks and four ceilings) is written once more
+by `run_file.sh`'s last pass with `--split-base 1`: the box search in part modules, the checks before the last one in `<chart>_b0`,
+and the last check, subtree by subtree, in `<chart>_d<i>` (`T2a/CeilSplit.lean`, `checkC_node`). N22 m6 t000_c35 goes from more than
+12.9 GB (killed) to 8.0 GB in the final modules and about 10 GB in `_b0`; it has standard axioms only, and a flipped leaf in `_d0` is red.
+
 One command runs a whole file, with restart, claim and save:
 
     export DEP=/path/to/sphere-packing-dimension-4-data RUNS=$HOME/runs SAVE=/folder/that/outlives/the/container
