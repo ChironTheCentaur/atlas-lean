@@ -6,6 +6,7 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.MetricDistanceHessian3D
+public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 
 /-!
 # Yi's Lemma 3.1: the boundary Hessian of the distance at short range (BR3, rung 1c)
@@ -196,5 +197,53 @@ theorem exists_diagChart {U : Set (Ed d)} (hU : IsMetricSimpleOn hG hR U) {p : E
   rw [← h1, ← h2, metricPolarCalib, (hU.bijOn _ hy1U).injOn.leftInvOn_invFunOn hD]
 
 end Diagonal
+
+/-! ## Parameter derivatives as one-variable derivatives -/
+
+section DaDeriv
+
+open EikonalHessian
+
+lemma da_eq_deriv {F : Ed d × ℝ → ℝ} {z : Ed d} {b : ℝ} (hF : DifferentiableAt ℝ F (z, b)) :
+    da F (z, b) = deriv (fun b' => F (z, b')) b := by
+  have hl : HasDerivAt (fun b' : ℝ => ((z, b') : Ed d × ℝ)) ((0 : Ed d), (1 : ℝ)) b :=
+    (hasDerivAt_const b z).prodMk (hasDerivAt_id b)
+  have h := HasFDerivAt.comp_hasDerivAt (l := F) (f := fun b' : ℝ => ((z, b') : Ed d × ℝ)) b
+    hF.hasFDerivAt hl
+  exact h.deriv.symm
+
+lemma da_da_eq_deriv {F : Ed d × ℝ → ℝ} {z : Ed d} {a : ℝ} (hF : ContDiffAt ℝ 2 F (z, a)) :
+    da (da F) (z, a) = deriv (deriv fun b => F (z, b)) a := by
+  have hev : ∀ᶠ b in 𝓝 a, DifferentiableAt ℝ F (z, b) := by
+    have h1 := hF.eventually (by simp)
+    have hc : Continuous fun b : ℝ => ((z, b) : Ed d × ℝ) := by fun_prop
+    exact (hc.continuousAt.eventually h1).mono fun b hb => hb.differentiableAt (by norm_num)
+  have hFa : DifferentiableAt ℝ (da F) (z, a) :=
+    (contDiffAt_da (n := 1) hF).differentiableAt one_ne_zero
+  rw [da_eq_deriv hFa]
+  apply Filter.EventuallyEq.deriv_eq
+  filter_upwards [hev] with b hb using da_eq_deriv hb
+
+/-- If `e = ½ f²` near `a` and `f` is `C²` at `a`, then `e'' = f'² + f f''` at `a`. -/
+lemma deriv2_half_sq {e f : ℝ → ℝ} {a : ℝ} (hf : ContDiffAt ℝ 2 f a)
+    (he : e =ᶠ[𝓝 a] fun b => 1 / 2 * f b ^ 2) :
+    deriv (deriv e) a = deriv f a ^ 2 + f a * deriv (deriv f) a := by
+  have hev : ∀ᶠ b in 𝓝 a, DifferentiableAt ℝ f b :=
+    (hf.eventually (by simp)).mono fun b hb => hb.differentiableAt (by norm_num)
+  have hde : deriv e =ᶠ[𝓝 a] fun b => f b * deriv f b := by
+    filter_upwards [he.eventuallyEq_nhds, hev] with b hb hfb
+    rw [hb.deriv_eq]
+    have h : HasDerivAt (fun b => 1 / 2 * f b ^ 2) (1 / 2 * ((2 : ℕ) * f b ^ (2 - 1) * deriv f b)) b :=
+      (hfb.hasDerivAt.pow 2).const_mul (1 / 2 : ℝ)
+    rw [h.deriv]; push_cast; ring
+  have hf1 : DifferentiableAt ℝ (deriv f) a := by
+    have h1 : ContDiffAt ℝ 1 (deriv f) a := hf.derivWithin (by norm_num)
+    exact h1.differentiableAt one_ne_zero
+  rw [hde.deriv_eq]
+  have h : HasDerivAt (fun b => f b * deriv f b) (deriv f a * deriv f a + f a * deriv (deriv f) a) a :=
+    (hf.differentiableAt (by norm_num)).hasDerivAt.mul hf1.hasDerivAt
+  rw [h.deriv]; ring
+
+end DaDeriv
 
 end MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D
