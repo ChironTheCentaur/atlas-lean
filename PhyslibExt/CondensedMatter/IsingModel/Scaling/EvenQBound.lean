@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
 -/
 module
 
-public import PhyslibExt.CondensedMatter.IsingModel.Scaling.AngularPinned
+public import PhyslibExt.CondensedMatter.IsingModel.Scaling.AngularPeriod
 
 /-!
 # The uniform-in-`r` bound on `Q_r` in even order (`EvenQBounded`)
@@ -68,10 +68,6 @@ theorem planeRot_sub' (s : ℝ) (p q : Fin d → ℝ) :
     planeRot i j s (p - q) = planeRot i j s p - planeRot i j s q := by
   funext l; simp only [planeRot, Pi.sub_apply]; split_ifs <;> ring
 
-theorem planeRot_add' (s : ℝ) (p q : Fin d → ℝ) :
-    planeRot i j s (p + q) = planeRot i j s p + planeRot i j s q := by
-  funext l; simp only [planeRot, Pi.add_apply]; split_ifs <;> ring
-
 theorem planeRot_smul' (s c : ℝ) (p : Fin d → ℝ) :
     planeRot i j s (c • p) = c • planeRot i j s p := by
   funext l; simp only [planeRot, Pi.smul_apply, smul_eq_mul]; split_ifs <;> ring
@@ -101,15 +97,6 @@ theorem perp_apply_j (hij : i ≠ j) (z : Fin d → ℝ) : (coordFrame hij).perp
 theorem perp_apply_other (hij : i ≠ j) {k : Fin d} (hki : k ≠ i) (hkj : k ≠ j)
     (z : Fin d → ℝ) : (coordFrame hij).perp z k = z k := by
   simp [PlanarFrame.perp, coordFrame, hki, hkj]
-
-theorem planeRot_perp (hij : i ≠ j) (s : ℝ) (z : Fin d → ℝ) :
-    planeRot i j s ((coordFrame hij).perp z) = (coordFrame hij).perp z := by
-  funext l
-  by_cases hli : l = i
-  · rw [hli, planeRot_i, perp_apply_i hij, perp_apply_j hij]; ring
-  by_cases hlj : l = j
-  · rw [hlj, planeRot_j hij, perp_apply_i hij, perp_apply_j hij]; ring
-  rw [planeRot_other hli hlj]
 
 theorem continuous_perp (hij : i ≠ j) : Continuous (coordFrame hij).perp := by
   unfold PlanarFrame.perp

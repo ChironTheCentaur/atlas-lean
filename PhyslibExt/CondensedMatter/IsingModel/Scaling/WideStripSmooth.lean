@@ -25,7 +25,7 @@ Steps (credit: Z. Qiu):
   uniform on `|x| < a` by compactness.
 * `iteratedDeriv_eq_tshift`: real analyticity, `v^{(j)}(x') = ∑ₖ (x'-x)^k/k! v^{(j+k)}(x)`, from
   Taylor's theorem with the uniform bound.
-* `stripData_of_gram`, `lem_wide`: the hypotheses of `WideStrip.StripData`, and Qiu's statement.
+* `stripData_of_gram_lt`, `lem_wide`: the hypotheses of `WideStrip.StripData`, and Qiu's statement.
 -/
 
 @[expose] public section
@@ -116,7 +116,7 @@ theorem taylorBound_mono {C C' ρ : ℝ} {a : ℕ → E} (ha : TaylorBound C ρ 
   (ha k).trans (by gcongr)
 
 /-- The explicit Taylor bound at any centre `x₀` with `|x₀| + d ≤ r`. -/
-theorem taylorBound_of_gram_at {v : ℝ → E} (hv : ContDiff ℝ ∞ v) {r d x₀ : ℝ} (hd : 0 < d)
+theorem taylorBound_of_gram_add_le {v : ℝ → E} (hv : ContDiff ℝ ∞ v) {r d x₀ : ℝ} (hd : 0 < d)
     (hx₀ : |x₀| + d ≤ r) {g : ℝ → ℂ}
     (hG : ∀ x y : ℝ, |x| < r → |y| < r → ⟪v x, v y⟫ = g (x + y)) :
     TaylorBound (Real.sqrt ((‖v (x₀ + d / 2)‖ ^ 2 + ‖v (x₀ + (-d) / 2)‖ ^ 2) / 2)) (d / 2)
@@ -261,7 +261,7 @@ theorem iteratedDeriv_eq_tshift {f : ℝ → E} (hf : ContDiff ℝ ∞ f) {C ρ 
 
 /-- **The hypotheses of `StripData` from a smooth Gram realization**, on `|x| < a` for any
 `a < r`, with radius `(r - a) / 2`. -/
-theorem stripData_of_gram {v : ℝ → E} (hv : ContDiff ℝ ∞ v) {r a : ℝ} (har : a < r)
+theorem stripData_of_gram_lt {v : ℝ → E} (hv : ContDiff ℝ ∞ v) {r a : ℝ} (har : a < r)
     {g : ℝ → ℂ} (hG : ∀ x y : ℝ, |x| < r → |y| < r → ⟪v x, v y⟫ = g (x + y)) :
     ∃ C, StripData C ((r - a) / 2) a (fun x k => iteratedDeriv k v x) := by
   have hd : 0 < r - a := by linarith
@@ -270,7 +270,7 @@ theorem stripData_of_gram {v : ℝ → E} (hv : ContDiff ℝ ∞ v) {r a : ℝ} 
   set B' := max B 0
   have hTB : ∀ y, |y| < a → TaylorBound B' ((r - a) / 2) (fun k => iteratedDeriv k v y) := by
     intro y hy
-    have h := taylorBound_of_gram_at hv hd (x₀ := y) (by linarith) hG
+    have h := taylorBound_of_gram_add_le hv hd (x₀ := y) (by linarith) hG
     refine taylorBound_mono h (by positivity) ?_
     have hmem : ∀ t, |t| ≤ r → ‖v t‖ ≤ B' := fun t ht =>
       (hB t (abs_le.1 ht)).trans (le_max_left _ _)
@@ -297,7 +297,7 @@ theorem lem_wide {v : ℝ → E} (hv : ContDiff ℝ ∞ v) {r a : ℝ} (har : a 
     (hG : ∀ x y : ℝ, |x| < r → |y| < r → ⟪v x, v y⟫ = g (x + y)) :
     ∃ V : ℂ → E, DifferentiableOn ℂ V {z | |z.re| < a} ∧ (∀ x : ℝ, V x = v x) ∧
       ∀ z : ℂ, |z.re| < a → ‖V z‖ = ‖v z.re‖ := by
-  obtain ⟨C, hD⟩ := stripData_of_gram hv har hG
+  obtain ⟨C, hD⟩ := stripData_of_gram_lt hv har hG
   refine ⟨stripExt ((r - a) / 2) (fun x k => iteratedDeriv k v x), hD.differentiableOn_stripExt,
     fun x => by rw [stripExt_ofReal, iteratedDeriv_zero], fun z hz => ?_⟩
   rw [hD.norm_stripExt hz, iteratedDeriv_zero]
