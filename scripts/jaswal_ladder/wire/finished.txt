@@ -3,4 +3,7 @@
         'charts.tgz': 'b1463dc96e8e0b10142bf45a0e9b928d1ce5d9f0a93fc3dc8f7c647b4cc3f263',
         'tri.tgz': '4f405591c28c7d0d6751e0c9d15d4b9e73d6934b0fdc68c4226e5e676dce00f2',
     }),
+    'F23_8': ('ceil', {
+        'charts_all.tgz': '86f8c11174c984db3606be56d581ca6b869ec3fd6fdde8cd6e8f9dc340535e2f',
+    }),
 }
