@@ -35,7 +35,8 @@ open StatMech.Ising.Scaling.SmearedObservables StatMech.Ising.Scaling.Transfer
 open StatMech.Ising.Scaling.CutoffCalculus
 
 theorem psiCut_eq_prodCut_zero (k q r' n' : ℕ) :
-    psiCut k q r' n' = prodCut fun a => (bdiff ^ (fun _ : Fin (k * 3) => 0) a) (cutoffFs q r' n') := by
+    psiCut k q r' n' =
+      prodCut fun a => (bdiff ^ (fun _ : Fin (k * 3) => 0) a) (cutoffFs q r' n') := by
   simp only [psiCut, pow_zero, one_apply_eq_self]
 
 /-- **The direct bound** `|H_ψ(Y)| ≤ suffB`. -/
@@ -101,7 +102,8 @@ theorem norm_Hcut_le_exp {k n : ℕ} (hn : 2 ≤ n) {q r' n' : ℕ} (hq : 1 ≤ 
 /-- **The constant is uniform in `n`.** -/
 theorem suffB_le (k K n r' n' q : ℕ) (hn : 0 < n) (hS : 2 * suppS r' n' q + 1 ≤ 3 * n) :
     suffB k K n r' n' q ≤
-      2 ^ (k + 2) * Real.sqrt (27 * (8 * ((4 * (2 * K) + 2 : ℕ) : ℝ) ^ 3 * ((2 * k : ℕ) : ℝ))) ^ k := by
+      2 ^ (k + 2) *
+        Real.sqrt (27 * (8 * ((4 * (2 * K) + 2 : ℕ) : ℝ) ^ 3 * ((2 * k : ℕ) : ℝ))) ^ k := by
   set a : ℝ := 8 * ((4 * (2 * K) + 2 : ℕ) : ℝ) ^ 3 * ((2 * k : ℕ) : ℝ)
   have ha : 0 ≤ a := by positivity
   set χ := boxSum (critG 3) n

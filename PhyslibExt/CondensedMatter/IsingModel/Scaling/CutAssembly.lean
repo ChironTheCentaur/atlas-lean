@@ -128,7 +128,8 @@ theorem mesh_bound {k n J : ℕ} (e : Idx k ≃ Fin J) (hn : 2 ≤ n) {q r' n' �
   have hG0 : Gf 0 = Hcut n ξ (flatCorr n k) (psiCut k q r' n') (flatSite k X) := by
     simp [Gf, cfg]
   have hmesh : ∀ p : Fin J → ℝ, (∀ i, IsMesh n (p i) ∧ |p i| ≤ u) →
-      ∀ t, (round ((n : ℝ) * p (e t)) : ℝ) = n * p (e t) ∧ |(round ((n : ℝ) * p (e t)) : ℝ)| ≤ u * n := by
+      ∀ t, (round ((n : ℝ) * p (e t)) : ℝ) = n * p (e t) ∧
+        |(round ((n : ℝ) * p (e t)) : ℝ)| ≤ u * n := by
     intro p hp t
     obtain ⟨⟨m, hm⟩, hpu⟩ := hp (e t)
     rw [hm, round_mul_div n hn0 m]
@@ -145,7 +146,9 @@ theorem mesh_bound {k n J : ℕ} (e : Idx k ≃ Fin J) (hn : 2 ≤ n) {q r' n' �
     have hm₀ : ∀ t, |(m₀ t : ℝ)| ≤ u * n := by
       intro t
       by_cases ht : t = t₀
-      · subst ht; simp [m₀]; positivity
+      · subst ht
+        simp only [m₀, Function.update_self, Int.cast_zero, abs_zero]
+        positivity
       · simp only [m₀, Function.update_of_ne ht]; exact (hmesh p hp t).2
     obtain ⟨f, hf, hfC, hfj⟩ := exists_Hcut_slice_of_gap (hb t₀) hn ξ (cfg X v m₀)
       (ptProd k fun _ => cutoffFs q r' n') (R t₀) (suppS r' n' q)
