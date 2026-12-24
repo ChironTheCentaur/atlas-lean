@@ -1184,7 +1184,8 @@ theorem slab_harmonic_front_series_rep_explicit {L R₀ : ℝ} (hL : 0 < L) (hR�
 on `S₁ = Q_L ∩ {(R₀ + L/2)/2 < x 0}` with a globally smooth `U = slabExt L δ A`
 (`δ = L/2 - R₀`, `C_A = slabCoeffConst L R₀ · ‖h1ValLp L w‖`) that is harmonic on
 `|x 0 - L/2| < δ/2`, vanishes on the face `x 0 = L/2`, and
-has `‖D^k U‖ ≤ C_A · slabSupConst L δ k` there. -/
+has `‖D^k U‖ ≤ C_A · slabSupConst L δ k` there; the last clause is the series form of the a.e.
+equality, for `SlabFacePairing3D.h1AnisoBilin_patch_eq_face_integral` with the same `A`. -/
 theorem exists_smooth_harmonic_slab_rep {L R₀ : ℝ} (hL : 0 < L) (hR₀_lo : -L / 2 ≤ R₀)
     (hR₀_hi : R₀ < L / 2) {w : H1Box3 L} (hw : w ∈ H10Box3 L hL)
     (hharm : ∀ (φ : R3 → ℝ) (hφ : ContDiff ℝ 2 φ), VanishesBoxBdryR L φ →
@@ -1200,14 +1201,18 @@ theorem exists_smooth_harmonic_slab_rep {L R₀ : ℝ} (hL : 0 < L) (hR₀_lo : 
           C_A * slabSupConst L (L / 2 - R₀) k) ∧
       (∀ x : R3, x 0 = L / 2 → slabExt L (L / 2 - R₀) A x = 0) ∧
       (∀ᵐ x ∂(volume.restrict (boxSetND b3 L ∩ {x : R3 | (R₀ + L / 2) / 2 < x 0})),
-        (w.1 x : EuclideanSpace ℝ (Fin 4)) 0 = slabExt L (L / 2 - R₀) A x) := by
+        (w.1 x : EuclideanSpace ℝ (Fin 4)) 0 = slabExt L (L / 2 - R₀) A x) ∧
+      (∀ᵐ x ∂(volume.restrict (boxSetND b3 L ∩ {x : R3 | (R₀ + L / 2) / 2 < x 0})),
+        (w.1 x : EuclideanSpace ℝ (Fin 4)) 0 = ∑' n₁ : ℕ, (∑' n₂ : ℕ,
+            A n₁ n₂ * Real.sinh (slabModeEig L n₁ n₂ * (L / 2 - x 0)) *
+              sineMode1D L n₂ (x 2)) * sineMode1D L n₁ (x 1)) := by
   obtain ⟨A, hC, hA, hrep⟩ :=
     slab_harmonic_front_series_rep_explicit hL hR₀_lo hR₀_hi hw hharm
   have hδ : 0 < L / 2 - R₀ := by linarith
   refine ⟨A, _, rfl, hC, hA, contDiff_slabExt hL hδ hA,
     fun x hx => laplacian_slabExt_eq_zero hL hδ hA hx,
     fun k x hx => norm_iteratedFDeriv_slabExt_le hL hδ hA k hx,
-    fun x hx => slabExt_face A hx, ?_⟩
+    fun x hx => slabExt_face A hx, ?_, hrep⟩
   have hS₁_meas : MeasurableSet (boxSetND b3 L ∩ {x : R3 | (R₀ + L / 2) / 2 < x 0}) :=
     (measurableSet_boxSetND b3 L).inter
       (isOpen_lt continuous_const
