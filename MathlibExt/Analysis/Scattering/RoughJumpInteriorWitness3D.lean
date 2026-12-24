@@ -284,14 +284,16 @@ theorem convex_tubeI : Convex ℝ tubeI := by
 theorem isOpen_WI : IsOpen WI :=
   (isOpen_ball.sdiff isClosed_closedBall).union isOpen_tubeI
 
-theorem shellI_eq : shellI = (fun y => y + cI) '' (ball (0 : R3) (1 / 2) \ closedBall 0 (1 / 4)) := by
+theorem shellI_eq :
+    shellI = (fun y => y + cI) '' (ball (0 : R3) (1 / 2) \ closedBall 0 (1 / 4)) := by
   ext x
   simp only [shellI, Set.image_add_right, mem_preimage, Set.mem_sdiff, mem_ball, mem_closedBall,
     dist_eq_norm, sub_eq_add_neg, neg_zero, add_zero]
 
 theorem isPreconnected_shellI : IsPreconnected shellI := by
   rw [shellI_eq]
-  exact (isPreconnected_shell (by norm_num)).image _ (continuous_id.add continuous_const).continuousOn
+  exact (isPreconnected_shell (by norm_num)).image _
+    (continuous_id.add continuous_const).continuousOn
 
 theorem e0_one : e0 1 = 0 := by simp [e0]
 
