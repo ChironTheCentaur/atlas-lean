@@ -22,8 +22,8 @@ For `g(n) = G(n e₀)`, the critical two-point function of the nearest-neighbour
 
 This is the hypothesis `PredictionBound` of `PredictionGrowth`, now proved, so its consequences
 hold without hypothesis: `c χ_R ≤ R³ g(R)` at every scale (`critical_cube_mul_axis_ge`), growth of
-`χ` by a fixed factor from `n` to `4 n` (`critical_chi_growth`), and positive correlation at
-positive distance for every limit field (`separated_pos`).
+`χ` by a fixed factor from `n` to `4 n` (`critical_chi_growth`), and, for every limit field, some
+pair of tests at positive distance with positive covariance (`separated_pos`).
 
 ## Proof
 
@@ -518,8 +518,8 @@ theorem critical_chi_growth :
   chi_growth_of_prediction predictionBound
 
 /-- **Every limit field of the critical 3D Ising model is correlated at positive distance**: along
-every sequence of scales, two nonnegative tests with supports at positive distance have positive
-covariance. -/
+every sequence of scales, there are two nonnegative tests with supports at positive distance and
+positive covariance. For all pairs of nonzero nonnegative tests see `covariance_pos`. -/
 theorem separated_pos {φ : ℕ → ℕ} {μ : ProbabilityMeasure (Test 3 → ℝ)}
     (hφ : Tendsto φ atTop atTop) (hμ : IsFieldLimit φ μ) :
     ∃ f g : Test 3, (∀ y, 0 ≤ f y) ∧ (∀ y, 0 ≤ g y) ∧
