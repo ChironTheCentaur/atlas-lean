@@ -24,7 +24,7 @@ set_option autoImplicit false
 
 namespace MathlibExt.Analysis.Scattering.CurvedPestovStability3D
 
-open MeasureTheory Set Filter Topology Metric
+open MeasureTheory Set Filter _root_.Topology Metric
 open MathlibExt.Analysis.Scattering.CurvedPestovTensorTomography3D
 open MathlibExt.Analysis.Scattering.ConformalMukhometov3D (bowlFactor contDiff_bowlFactor
   fderiv_bowlFactor)
