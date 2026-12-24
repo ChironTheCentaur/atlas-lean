@@ -115,6 +115,135 @@ theorem riemDist_pullback_image {g : AnisoMatR d} (hg : Continuous g) {Φ Ψ : R
       have heq : Φ ∘ (Ψ ∘ (η ∘ σ)) = η ∘ σ := funext fun t => (hlift t).2
       rw [heq, riemCurveLen_comp_smoothTransition hg hη]
 
+/-! ## Localisation: short distances only see a neighbourhood -/
+
+/-- **A curve that leaves a ball is long.** If `g` has speed at least `c` on `closedBall p r` and the
+`C¹` curve `γ` from `x` reaches distance `r` from `p` at some time in `[0, 1]`, its length is at
+least `c (r - ‖x - p‖)`. -/
+lemma exit_length {g : AnisoMatR d} (hg : Continuous g) {p x : Rd d} {c r : ℝ} (hc : 0 < c)
+    (hball : ∀ z ∈ closedBall p r, ∀ u : Rd d, c * ‖u‖ ≤ riemSpeed g z u) (hxr : ‖x - p‖ < r)
+    {γ : ℝ → Rd d} (hγ : ContDiff ℝ 1 γ) (hγ0 : γ 0 = x)
+    (hout : ∃ s ∈ Icc (0 : ℝ) 1, r ≤ ‖γ s - p‖) :
+    c * (r - ‖x - p‖) ≤ riemCurveLen g γ 0 1 := by
+  set f := fun s => riemSpeed g (γ s) (deriv γ s)
+  have hf : Continuous f := continuous_speed_curve hg hγ
+  have hf0 : ∀ s, 0 ≤ f s := fun s => Real.sqrt_nonneg _
+  obtain ⟨s₁, hs₁, hs₁out⟩ := hout
+  have hr : 0 < r := (norm_nonneg _).trans_lt hxr
+  set T := Icc (0 : ℝ) 1 ∩ {s | r ≤ ‖γ s - p‖}
+  have hTc : IsClosed T := isClosed_Icc.inter
+    (isClosed_le continuous_const ((hγ.continuous.sub continuous_const).norm))
+  have hTne : T.Nonempty := ⟨s₁, hs₁, hs₁out⟩
+  have hTb : BddBelow T := ⟨0, fun s hs => hs.1.1⟩
+  set τ := sInf T
+  have hτT : τ ∈ T := hTc.csInf_mem hTne hTb
+  have hτr : r ≤ ‖γ τ - p‖ := hτT.2
+  have hτ0 : 0 < τ := by
+    rcases hτT.1.1.eq_or_lt with h | h
+    · rw [← h, hγ0] at hτr; linarith
+    · exact h
+  have hτ1 : τ ≤ 1 := hτT.1.2
+  have hinτ : ∀ s ∈ Icc 0 τ, γ s ∈ closedBall p r := by
+    have hsub : Ico 0 τ ⊆ {s | ‖γ s - p‖ ≤ r} := by
+      intro s hs
+      have : s ∉ T := notMem_of_lt_csInf hs.2 hTb
+      simp only [T, mem_inter_iff, mem_Icc, mem_ofPred_eq, not_and, not_le] at this
+      exact (this ⟨hs.1, hs.2.le.trans hτ1⟩).le
+    have hC : IsClosed {s | ‖γ s - p‖ ≤ r} :=
+      isClosed_le ((hγ.continuous.sub continuous_const).norm) continuous_const
+    intro s hs
+    rw [← closure_Ico hτ0.ne] at hs
+    have := hC.closure_subset_iff.2 hsub hs
+    rw [mem_closedBall, dist_eq_norm]; exact this
+  set e : Rd d := ‖γ τ - p‖⁻¹ • (γ τ - p)
+  have hnτ : 0 < ‖γ τ - p‖ := hr.trans_le hτr
+  have he : ‖e‖ = 1 := by simp [e, norm_smul, hnτ.ne']
+  set ℓ : Rd d →L[ℝ] ℝ := c • innerSL ℝ e
+  have hpt : ∀ s ∈ Icc (0 : ℝ) τ, ℓ (deriv γ s) ≤ f s := by
+    intro s hs
+    have h1 := hball (γ s) (hinτ s hs) (deriv γ s)
+    have : ⟪e, deriv γ s⟫ ≤ ‖deriv γ s‖ := by
+      have := real_inner_le_norm e (deriv γ s); rwa [he, one_mul] at this
+    simp only [ℓ, smul_apply, innerSL_apply_apply, smul_eq_mul]
+    exact (mul_le_mul_of_nonneg_left this hc.le).trans h1
+  have hint := intervalIntegral.integral_mono_on (f := fun s => ℓ (deriv γ s)) hτ0.le
+    ((ℓ.continuous.comp (hγ.continuous_deriv le_rfl)).intervalIntegrable (μ := volume) _ _)
+    (hf.intervalIntegrable _ _) hpt
+  rw [integral_clm_deriv hγ ℓ, hγ0, ← map_sub] at hint
+  have hval : ℓ (γ τ - x) = c * (‖γ τ - p‖ - ⟪e, x - p⟫) := by
+    have : γ τ - x = (γ τ - p) - (x - p) := by abel
+    rw [this, map_sub]
+    simp only [ℓ, e, smul_apply, innerSL_apply_apply, smul_eq_mul,
+      real_inner_smul_left, real_inner_self_eq_norm_sq]
+    field_simp
+  rw [hval] at hint
+  have hex : ⟪e, x - p⟫ ≤ ‖x - p‖ := by
+    have := real_inner_le_norm e (x - p); rwa [he, one_mul] at this
+  have hsplit : ∫ s in (0 : ℝ)..1, f s = (∫ s in (0 : ℝ)..τ, f s) + ∫ s in τ..1, f s :=
+    (intervalIntegral.integral_add_adjacent_intervals (hf.intervalIntegrable _ _)
+      (hf.intervalIntegrable _ _)).symm
+  have hrest : 0 ≤ ∫ s in τ..1, f s := intervalIntegral.integral_nonneg hτ1 fun s _ => hf0 s
+  have hlen : riemCurveLen g γ 0 1 = ∫ s in (0 : ℝ)..1, f s := rfl
+  have : c * (r - ‖x - p‖) ≤ c * (‖γ τ - p‖ - ⟪e, x - p⟫) :=
+    mul_le_mul_of_nonneg_left (by linarith) hc.le
+  rw [hlen, hsplit]; linarith
+
+/-- **Localisation of the distance.** Let `W ⊆ M` with `M ∩ ball p r ⊆ W`, and let `g` have speed
+at least `c` on `closedBall p r`. Between points `x, z ∈ W` close to `p` whose `W`-distance is less
+than `c (r - ‖x - p‖)`, the distances on `M` and on `W` agree: every curve leaving `W` leaves the
+ball, so it is too long to matter. -/
+theorem riemDist_eq_of_local {g : AnisoMatR d} (hg : Continuous g) {M W : Set (Rd d)}
+    (hWM : W ⊆ M) {p : Rd d} {c r : ℝ} (hc : 0 < c) (hMW : M ∩ ball p r ⊆ W)
+    (hball : ∀ z ∈ closedBall p r, ∀ u : Rd d, c * ‖u‖ ≤ riemSpeed g z u) {x z : Rd d}
+    (hxr : ‖x - p‖ < r) (hne : {γ | AdmissibleCurve W x z γ}.Nonempty)
+    (hd : riemDist W g x z < c * (r - ‖x - p‖)) :
+    riemDist M g x z = riemDist W g x z := by
+  have hbdd : ∀ S : Set (Rd d), BddBelow ((fun γ => riemCurveLen g γ 0 1) ''
+      {γ | AdmissibleCurve S x z γ}) := fun S =>
+    ⟨0, by rintro _ ⟨γ, _, rfl⟩; exact riemCurveLen_nonneg g γ⟩
+  have hsub : {γ | AdmissibleCurve W x z γ} ⊆ {γ | AdmissibleCurve M x z γ} :=
+    fun γ ⟨h0, h1, hm, hγ⟩ => ⟨h0, h1, fun t ht => hWM (hm t ht), hγ⟩
+  refine le_antisymm ?_ ?_
+  · exact csInf_le_csInf (hbdd M) (hne.image _) (image_mono hsub)
+  · refine le_riemDist_of_forall g (hne.mono hsub) fun γ ⟨h0, h1, hm, hγ⟩ => ?_
+    by_cases hin : ∀ t ∈ Icc (0 : ℝ) 1, γ t ∈ W
+    · exact csInf_le (hbdd W) ⟨γ, ⟨h0, h1, hin, hγ⟩, rfl⟩
+    · push Not at hin
+      obtain ⟨t, ht, htW⟩ := hin
+      have hout : r ≤ ‖γ t - p‖ := by
+        by_contra hlt
+        exact htW (hMW ⟨hm t ht, by rw [mem_ball, dist_eq_norm]; exact lt_of_not_ge hlt⟩)
+      exact hd.le.trans (exit_length hg hc hball hxr hγ h0 ⟨t, ht, hout⟩)
+
+/-- Uniform upper bound for the speed of a continuous metric on a closed ball. -/
+lemma exists_speed_upper {g : AnisoMatR d} (hg : Continuous g) (p : Rd d) (r : ℝ) :
+    ∃ K, ∀ z ∈ closedBall p r, ∀ u : Rd d, riemSpeed g z u ≤ K * ‖u‖ := by
+  rcases (sphere (0 : Rd d) 1).eq_empty_or_nonempty with hS | hS
+  · refine ⟨0, fun z _ u => ?_⟩
+    by_cases hu : u = 0
+    · subst hu; simp [riemSpeed]
+    · exfalso
+      have : ‖u‖⁻¹ • u ∈ sphere (0 : Rd d) 1 := by
+        simp [norm_smul, norm_ne_zero_iff.2 hu]
+      rw [hS] at this; exact this
+  have hK : IsCompact (closedBall p r ×ˢ sphere (0 : Rd d) 1) :=
+    (isCompact_closedBall p r).prod (isCompact_sphere 0 1)
+  rcases (closedBall p r).eq_empty_or_nonempty with hB | hB
+  · exact ⟨0, fun z hz => by rw [hB] at hz; exact absurd hz (notMem_empty z)⟩
+  obtain ⟨m, -, hm⟩ := hK.exists_isMaxOn (hB.prod hS) (continuous_riemSpeed hg).continuousOn
+  refine ⟨riemSpeed g m.1 m.2, fun z hz u => ?_⟩
+  by_cases hu : u = 0
+  · subst hu; simp [riemSpeed]
+  have hn : 0 < ‖u‖ := norm_pos_iff.2 hu
+  set w : Rd d := ‖u‖⁻¹ • u
+  have hw : w ∈ sphere (0 : Rd d) 1 := by simp [w, norm_smul, hn.ne']
+  have huw : u = ‖u‖ • w := by simp [w, smul_smul, hn.ne']
+  have := hm (show (z, w) ∈ closedBall p r ×ˢ sphere (0 : Rd d) 1 from ⟨hz, hw⟩)
+  simp only [mem_ofPred_eq] at this
+  rw [huw, riemSpeed_smul, abs_of_pos hn, norm_smul, norm_norm, (mem_sphere_zero_iff_norm.1 hw),
+    mul_one]
+  nlinarith
+
 /-! ## Metrics given as fields of operators -/
 
 /-- The matrix field of an operator-valued metric `g`: `quadF (clmMetric g) x u = ⟪g x u, u⟫`. -/
