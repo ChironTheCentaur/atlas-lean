@@ -1,5 +1,6 @@
 #!/bin/bash
 # supervisor on the frozen 18-way split: rerun worker K until a pass has no DUMPFAIL and no FAIL line (max 6 passes)
+export PATH=$HOME/.elan/bin:$PATH
 K=$1; W=$2; R=/mnt/project-files/board-1215-sidework/BB7-rootb/c2820
 for pass in 1 2 3 4 5 6; do
   L=$R/logs/worker$(printf %02d $K)of18.sup$pass.log
