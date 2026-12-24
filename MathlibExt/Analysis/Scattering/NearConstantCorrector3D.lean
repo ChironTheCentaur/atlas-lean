@@ -390,20 +390,22 @@ theorem hasSum_modes (b : OrthonormalBasis (Fin 3) ℝ R3) {R : ℝ} (hR : 0 ≤
   funext x
   rw [ew_modeVec]; ring
 
-/-- **Linear estimate.** If `div (∇w + W) = 0` weakly and everything vanishes off the ball of
-radius `R`, then `‖e^{-ζ·x} ∇w‖ ≤ (2R + 4) τ ‖e^{-ζ·x} W‖` for `ζ = τ (b₀ + i b₁)`, `τ ≥ 1`. -/
-theorem linear_estimate (b : OrthonormalBasis (Fin 3) ℝ R3) {R τ : ℝ} (hR : 0 ≤ R) (hτ : 1 ≤ τ)
+/-- Linear estimate from a symbol bound: if `|z|² ≤ K |z·z|` for all `z = ζ + iκ`, `κ` on the
+shifted lattice, then `div (∇w + W) = 0` gives `‖e^{-ζ·x} ∇w‖ ≤ K ‖e^{-ζ·x} W‖`. -/
+theorem linear_estimate_of_symbol (b : OrthonormalBasis (Fin 3) ℝ R3) {R τ K : ℝ} (hR : 0 ≤ R)
+    (hsym : ∀ n, ∑ j, ‖modeVec b (2 * R + 1) τ n j‖ ^ 2 ≤
+      K * ‖∑ j, modeVec b (2 * R + 1) τ n j ^ 2‖)
     {w : R3 → ℂ} {g W : Fin 3 → R3 → ℂ} (hg : ∀ i, MemLp (g i) 2) (hW : ∀ i, MemLp (W i) 2)
     (hws : ∀ x, x ∉ Metric.closedBall (0 : R3) R → w x = 0)
     (hgs : ∀ i x, x ∉ Metric.closedBall (0 : R3) R → g i x = 0)
     (hWs : ∀ i x, x ∉ Metric.closedBall (0 : R3) R → W i x = 0)
     (hgrad : IsWeakGrad w g) (hdiv : IsWeakDivFree fun i x => g i x + W i x) :
     ∑ i, ∫ x, ‖g i x * ew (nullVec b τ) x‖ ^ 2 ≤
-      ((2 * R + 4) * τ) ^ 2 * ∑ i, ∫ x, ‖W i x * ew (nullVec b τ) x‖ ^ 2 := by
+      K ^ 2 * ∑ i, ∫ x, ‖W i x * ew (nullVec b τ) x‖ ^ 2 := by
   have hL : (0 : ℝ) < 2 * R + 1 := by linarith
   have hG := hasSum_sum (s := Finset.univ) fun i _ => hasSum_modes b hR τ (hg i) (hgs i)
   have hV := (hasSum_sum (s := Finset.univ) fun i _ =>
-    hasSum_modes b hR τ (hW i) (hWs i)).mul_left (((2 * R + 4) * τ) ^ 2)
+    hasSum_modes b hR τ (hW i) (hWs i)).mul_left (K ^ 2)
   have key := hasSum_le (fun n => ?_) hG hV
   · rw [← Finset.mul_sum, ← Finset.mul_sum] at key
     refine le_of_mul_le_mul_left ?_ (pow_pos hL 3)
@@ -424,11 +426,22 @@ theorem linear_estimate (b : OrthonormalBasis (Fin 3) ℝ R3) {R τ : ℝ} (hR :
       simp only [add_mul]
       rw [integral_add (hint (hg i) (hgs i)) (hint (hW i) (hWs i)), coeff_grad hgrad hws hgs]
     simp only [hsplit] at hd
-    have hsym : ∑ j, ‖z j‖ ^ 2 ≤ (2 * R + 4) * τ * ‖∑ j, z j ^ 2‖ := by
-      have := modeVec_symbol b hL hτ n
-      rwa [show 2 * R + 1 + 3 = 2 * R + 4 by ring] at this
-    have := mode_bound hsym hd
+    have := mode_bound (hsym n) hd
     simpa only [coeff_grad hgrad hws hgs] using this
+
+/-- **Linear estimate.** If `div (∇w + W) = 0` weakly and everything vanishes off the ball of
+radius `R`, then `‖e^{-ζ·x} ∇w‖ ≤ (2R + 4) τ ‖e^{-ζ·x} W‖` for `ζ = τ (b₀ + i b₁)`, `τ ≥ 1`. -/
+theorem linear_estimate (b : OrthonormalBasis (Fin 3) ℝ R3) {R τ : ℝ} (hR : 0 ≤ R) (hτ : 1 ≤ τ)
+    {w : R3 → ℂ} {g W : Fin 3 → R3 → ℂ} (hg : ∀ i, MemLp (g i) 2) (hW : ∀ i, MemLp (W i) 2)
+    (hws : ∀ x, x ∉ Metric.closedBall (0 : R3) R → w x = 0)
+    (hgs : ∀ i x, x ∉ Metric.closedBall (0 : R3) R → g i x = 0)
+    (hWs : ∀ i x, x ∉ Metric.closedBall (0 : R3) R → W i x = 0)
+    (hgrad : IsWeakGrad w g) (hdiv : IsWeakDivFree fun i x => g i x + W i x) :
+    ∑ i, ∫ x, ‖g i x * ew (nullVec b τ) x‖ ^ 2 ≤
+      ((2 * R + 4) * τ) ^ 2 * ∑ i, ∫ x, ‖W i x * ew (nullVec b τ) x‖ ^ 2 := by
+  refine linear_estimate_of_symbol b hR (fun n => ?_) hg hW hws hgs hWs hgrad hdiv
+  have := modeVec_symbol b (by linarith : (0 : ℝ) < 2 * R + 1) hτ n
+  rwa [show 2 * R + 1 + 3 = 2 * R + 4 by ring] at this
 
 /-! ### The error estimate -/
 
@@ -512,42 +525,40 @@ theorem sum_norm_sq_nullVec (b : OrthonormalBasis (Fin 3) ℝ R3) (τ : ℝ) :
   rw [nullVec, sum_norm_sq_cvec, norm_smul, norm_smul, b.orthonormal.1, b.orthonormal.1]
   simp only [mul_one, Real.norm_eq_abs, sq_abs]; ring
 
-/-- **Error estimate.** Let `u = e^{ζ·x} + w`, `ζ = τ (b₀ + i b₁)`, `τ ≥ 1`, solve
-`div ((1 + H) ∇u) = 0` weakly on `ℝ³`, with `H` and `w` supported in the ball of radius `R` and
-`|H| ≤ δ`. If `2 (2R + 4) τ δ ≤ 1`, then `‖e^{-ζ·x} ∇w‖² ≤ 8 (2R + 4)² τ⁴ ‖H‖²`.
-(`e^{ζ·x}` is harmonic, so the equation is `div (∇w + H ∇u) = 0`.) -/
-theorem corrector_estimate (b : OrthonormalBasis (Fin 3) ℝ R3) {R τ δ : ℝ} (hR : 0 ≤ R)
-    (hτ : 1 ≤ τ) {H : R3 → Matrix (Fin 3) (Fin 3) ℝ} (hHm : ∀ i j, Measurable fun x => H x i j)
-    (hHs : ∀ x, x ∉ Metric.closedBall (0 : R3) R → H x = 0) (hHb : ∀ x, frobSq (H x) ≤ δ ^ 2)
-    (hδ : 0 ≤ δ) (hsmall : 2 * ((2 * R + 4) * τ) * δ ≤ 1)
-    {w : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg : ∀ i, MemLp (g i) 2)
-    (hws : ∀ x, x ∉ Metric.closedBall (0 : R3) R → w x = 0)
-    (hgs : ∀ i x, x ∉ Metric.closedBall (0 : R3) R → g i x = 0) (hgrad : IsWeakGrad w g)
-    (hdiv : IsWeakDivFree fun i x => g i x + flux H (nullVec b τ) g i x) :
-    ∑ i, ∫ x, ‖g i x * ew (nullVec b τ) x‖ ^ 2 ≤
-      8 * (2 * R + 4) ^ 2 * τ ^ 4 * ∫ x, frobSq (H x) := by
-  set z := nullVec b τ
-  set K := (2 * R + 4) * τ
-  have hK : 0 ≤ K := by positivity
+theorem integrable_frobSq {R δ : ℝ} {H : R3 → Matrix (Fin 3) (Fin 3) ℝ}
+    (hHm : ∀ i j, Measurable fun x => H x i j)
+    (hHs : ∀ x, x ∉ Metric.closedBall (0 : R3) R → H x = 0) (hHb : ∀ x, frobSq (H x) ≤ δ ^ 2) :
+    Integrable fun x => frobSq (H x) := by
   have hind : MemLp ((Metric.closedBall (0 : R3) R).indicator fun _ => (1 : ℝ)) 2 :=
     memLp_indicator_const 2 measurableSet_closedBall.nullMeasurableSet 1
       (Or.inr measure_closedBall_lt_top.ne)
-  have hHint : Integrable fun x => frobSq (H x) := by
-    have hm : Measurable fun x => frobSq (H x) := by
-      unfold frobSq
-      exact Finset.measurable_sum _ fun i _ => Finset.measurable_sum _
-        fun j _ => (hHm i j).pow_const 2
-    refine (hind.integrable_sq.const_mul (δ ^ 2)).mono' hm.aestronglyMeasurable
-      (Eventually.of_forall fun x => ?_)
-    have h0 : 0 ≤ frobSq (H x) := by unfold frobSq; positivity
-    rw [Real.norm_of_nonneg h0]
-    by_cases hx : x ∈ Metric.closedBall (0 : R3) R
-    · simpa [hx] using hHb x
-    · simp [hx, hHs x hx, frobSq]
+  have hm : Measurable fun x => frobSq (H x) := by
+    unfold frobSq
+    exact Finset.measurable_sum _ fun i _ => Finset.measurable_sum _
+      fun j _ => (hHm i j).pow_const 2
+  refine (hind.integrable_sq.const_mul (δ ^ 2)).mono' hm.aestronglyMeasurable
+    (Eventually.of_forall fun x => ?_)
+  have h0 : 0 ≤ frobSq (H x) := by unfold frobSq; positivity
+  rw [Real.norm_of_nonneg h0]
+  by_cases hx : x ∈ Metric.closedBall (0 : R3) R
+  · simpa [hx] using hHb x
+  · simp [hx, hHs x hx, frobSq]
+
+/-- Absorbing the part of `H ∇u` that contains `∇w`: a linear estimate with constant `K` and
+`2 K |H| ≤ 1` give `‖e^{-ζ·x} ∇w‖² ≤ 8 K² τ² ‖H‖²`. -/
+theorem absorb_estimate (b : OrthonormalBasis (Fin 3) ℝ R3) {R τ δ K : ℝ} (hK : 0 ≤ K)
+    {H : R3 → Matrix (Fin 3) (Fin 3) ℝ} (hHm : ∀ i j, Measurable fun x => H x i j)
+    (hHs : ∀ x, x ∉ Metric.closedBall (0 : R3) R → H x = 0) (hHb : ∀ x, frobSq (H x) ≤ δ ^ 2)
+    (hδ : 0 ≤ δ) (hsmall : 2 * K * δ ≤ 1) {g : Fin 3 → R3 → ℂ} (hg : ∀ i, MemLp (g i) 2)
+    (hgs : ∀ i x, x ∉ Metric.closedBall (0 : R3) R → g i x = 0)
+    (hlin : ∑ i, ∫ x, ‖g i x * ew (nullVec b τ) x‖ ^ 2 ≤
+      K ^ 2 * ∑ i, ∫ x, ‖flux H (nullVec b τ) g i x * ew (nullVec b τ) x‖ ^ 2) :
+    ∑ i, ∫ x, ‖g i x * ew (nullVec b τ) x‖ ^ 2 ≤ 8 * K ^ 2 * τ ^ 2 * ∫ x, frobSq (H x) := by
+  set z := nullVec b τ
+  have hHint := integrable_frobSq hHm hHs hHb
   have hflux : ∀ i, MemLp (flux H z g i) 2 := memLp_flux hHm hHs hHb hδ z hg
   have hfs : ∀ i x, x ∉ Metric.closedBall (0 : R3) R → flux H z g i x = 0 := fun i x hx => by
     simp [flux, hHs x hx]
-  have hlin := linear_estimate b hR hτ hg hflux hws hgs hfs hgrad hdiv
   have hDi : ∀ i, Integrable fun x => ‖g i x * ew z x‖ ^ 2 := fun i =>
     (memLp_mul_ew (hg i) (hgs i) z).norm.integrable_sq
   have hWi : ∀ i, Integrable fun x => ‖flux H z g i x * ew z x‖ ^ 2 := fun i =>
@@ -569,9 +580,26 @@ theorem corrector_estimate (b : OrthonormalBasis (Fin 3) ℝ R3) {R τ δ : ℝ}
   have h1 : N ≤ K ^ 2 * (4 * τ ^ 2 * (∫ x, frobSq (H x)) + 2 * δ ^ 2 * N) :=
     hlin.trans (mul_le_mul_of_nonneg_left hbound (sq_nonneg K))
   have h2 : K ^ 2 * (2 * δ ^ 2 * N) ≤ N / 2 := by nlinarith [mul_le_mul_of_nonneg_right hKδ hN0]
-  have h3 : K ^ 2 * (4 * τ ^ 2 * ∫ x, frobSq (H x)) =
-      4 * (2 * R + 4) ^ 2 * τ ^ 4 * ∫ x, frobSq (H x) := by simp only [K]; ring
   linarith
+
+/-- **Error estimate.** Let `u = e^{ζ·x} + w`, `ζ = τ (b₀ + i b₁)`, `τ ≥ 1`, solve
+`div ((1 + H) ∇u) = 0` weakly on `ℝ³`, with `H` and `w` supported in the ball of radius `R` and
+`|H| ≤ δ`. If `2 (2R + 4) τ δ ≤ 1`, then `‖e^{-ζ·x} ∇w‖² ≤ 8 (2R + 4)² τ⁴ ‖H‖²`.
+(`e^{ζ·x}` is harmonic, so the equation is `div (∇w + H ∇u) = 0`.) -/
+theorem corrector_estimate (b : OrthonormalBasis (Fin 3) ℝ R3) {R τ δ : ℝ} (hR : 0 ≤ R)
+    (hτ : 1 ≤ τ) {H : R3 → Matrix (Fin 3) (Fin 3) ℝ} (hHm : ∀ i j, Measurable fun x => H x i j)
+    (hHs : ∀ x, x ∉ Metric.closedBall (0 : R3) R → H x = 0) (hHb : ∀ x, frobSq (H x) ≤ δ ^ 2)
+    (hδ : 0 ≤ δ) (hsmall : 2 * ((2 * R + 4) * τ) * δ ≤ 1)
+    {w : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg : ∀ i, MemLp (g i) 2)
+    (hws : ∀ x, x ∉ Metric.closedBall (0 : R3) R → w x = 0)
+    (hgs : ∀ i x, x ∉ Metric.closedBall (0 : R3) R → g i x = 0) (hgrad : IsWeakGrad w g)
+    (hdiv : IsWeakDivFree fun i x => g i x + flux H (nullVec b τ) g i x) :
+    ∑ i, ∫ x, ‖g i x * ew (nullVec b τ) x‖ ^ 2 ≤
+      8 * (2 * R + 4) ^ 2 * τ ^ 4 * ∫ x, frobSq (H x) := by
+  have h := absorb_estimate b (K := (2 * R + 4) * τ) (by positivity) hHm hHs hHb hδ hsmall hg hgs
+    (linear_estimate b hR hτ hg (memLp_flux hHm hHs hHb hδ _ hg) hws hgs
+      (fun i x hx => by simp [flux, hHs x hx]) hgrad hdiv)
+  exact h.trans_eq (by ring)
 
 theorem sum_sq_nullVec (b : OrthonormalBasis (Fin 3) ℝ R3) (τ : ℝ) :
     ∑ j, nullVec b τ j ^ 2 = 0 := by
@@ -611,23 +639,16 @@ theorem isWeakDivFree_exp {z : Fin 3 → ℂ} (hz : ∑ j, z j ^ 2 = 0) :
     rw [h]; ring
   simp only [h1, Finset.sum_neg_distrib, ← Finset.sum_mul, hz, zero_mul, neg_zero]
 
-/-- **Error estimate for exponential solutions.** Let `ζ = τ (b₀ + i b₁)`, `τ ≥ 1`, and let `H` be a
-measurable real matrix field with `|H| ≤ δ`, supported in the ball of radius `R`. Let `w`, with weak
-gradient `g ∈ L²`, vanish off that ball, and let `u = e^{ζ·x} + w`, with gradient `ζ e^{ζ·x} + g`,
-solve `div ((1 + H) ∇u) = 0` weakly on `ℝ³`. If `2 (2R + 4) τ δ ≤ 1`, then
-`‖e^{-ζ·x} ∇w‖² ≤ 8 (2R + 4)² τ⁴ ‖H‖²` in `L²`. -/
-theorem solution_estimate (b : OrthonormalBasis (Fin 3) ℝ R3) {R τ δ : ℝ} (hR : 0 ≤ R)
-    (hτ : 1 ≤ τ) {H : R3 → Matrix (Fin 3) (Fin 3) ℝ} (hHm : ∀ i j, Measurable fun x => H x i j)
+/-- Subtracting the harmonic function `e^{ζ·x}` from the equation `div ((1 + H) ∇u) = 0` for
+`u = e^{ζ·x} + w` leaves `div (∇w + H ∇u) = 0`. -/
+theorem isWeakDivFree_of_solution (b : OrthonormalBasis (Fin 3) ℝ R3) {R τ δ : ℝ}
+    {H : R3 → Matrix (Fin 3) (Fin 3) ℝ} (hHm : ∀ i j, Measurable fun x => H x i j)
     (hHs : ∀ x, x ∉ Metric.closedBall (0 : R3) R → H x = 0) (hHb : ∀ x, frobSq (H x) ≤ δ ^ 2)
-    (hδ : 0 ≤ δ) (hsmall : 2 * ((2 * R + 4) * τ) * δ ≤ 1)
-    {w : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg : ∀ i, MemLp (g i) 2)
-    (hws : ∀ x, x ∉ Metric.closedBall (0 : R3) R → w x = 0)
-    (hgs : ∀ i x, x ∉ Metric.closedBall (0 : R3) R → g i x = 0) (hgrad : IsWeakGrad w g)
+    (hδ : 0 ≤ δ) {g : Fin 3 → R3 → ℂ} (hg : ∀ i, MemLp (g i) 2)
     (hsol : IsWeakDivFree fun i x => ∑ j, ((1 + H x) i j : ℂ) *
       (nullVec b τ j * (ew (nullVec b τ) x)⁻¹ + g j x)) :
-    ∑ i, ∫ x, ‖g i x * ew (nullVec b τ) x‖ ^ 2 ≤
-      8 * (2 * R + 4) ^ 2 * τ ^ 4 * ∫ x, frobSq (H x) := by
-  refine corrector_estimate b hR hτ hHm hHs hHb hδ hsmall hg hws hgs hgrad fun φ hφ hφc => ?_
+    IsWeakDivFree fun i x => g i x + flux H (nullVec b τ) g i x := by
+  intro φ hφ hφc
   have hexp := isWeakDivFree_exp (sum_sq_nullVec b τ) φ hφ hφc
   have hs := hsol φ hφ hφc
   set z := nullVec b τ
@@ -652,5 +673,24 @@ theorem solution_estimate (b : OrthonormalBasis (Fin 3) ℝ R3) {R τ δ : ℝ} 
         ((hdφ i).memLp_of_hasCompactSupport (p := 2) (hdc i))
   simp only [hsplit, Finset.sum_add_distrib, hexp, zero_add] at hs
   exact hs
+
+/-- **Error estimate for exponential solutions.** Let `ζ = τ (b₀ + i b₁)`, `τ ≥ 1`, and let `H` be a
+measurable real matrix field with `|H| ≤ δ`, supported in the ball of radius `R`. Let `w`, with weak
+gradient `g ∈ L²`, vanish off that ball, and let `u = e^{ζ·x} + w`, with gradient `ζ e^{ζ·x} + g`,
+solve `div ((1 + H) ∇u) = 0` weakly on `ℝ³`. If `2 (2R + 4) τ δ ≤ 1`, then
+`‖e^{-ζ·x} ∇w‖² ≤ 8 (2R + 4)² τ⁴ ‖H‖²` in `L²`. -/
+theorem solution_estimate (b : OrthonormalBasis (Fin 3) ℝ R3) {R τ δ : ℝ} (hR : 0 ≤ R)
+    (hτ : 1 ≤ τ) {H : R3 → Matrix (Fin 3) (Fin 3) ℝ} (hHm : ∀ i j, Measurable fun x => H x i j)
+    (hHs : ∀ x, x ∉ Metric.closedBall (0 : R3) R → H x = 0) (hHb : ∀ x, frobSq (H x) ≤ δ ^ 2)
+    (hδ : 0 ≤ δ) (hsmall : 2 * ((2 * R + 4) * τ) * δ ≤ 1)
+    {w : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg : ∀ i, MemLp (g i) 2)
+    (hws : ∀ x, x ∉ Metric.closedBall (0 : R3) R → w x = 0)
+    (hgs : ∀ i x, x ∉ Metric.closedBall (0 : R3) R → g i x = 0) (hgrad : IsWeakGrad w g)
+    (hsol : IsWeakDivFree fun i x => ∑ j, ((1 + H x) i j : ℂ) *
+      (nullVec b τ j * (ew (nullVec b τ) x)⁻¹ + g j x)) :
+    ∑ i, ∫ x, ‖g i x * ew (nullVec b τ) x‖ ^ 2 ≤
+      8 * (2 * R + 4) ^ 2 * τ ^ 4 * ∫ x, frobSq (H x) := by
+  exact corrector_estimate b hR hτ hHm hHs hHb hδ hsmall hg hws hgs hgrad
+    (isWeakDivFree_of_solution b hHm hHs hHb hδ hg hsol)
 
 end MathlibExt.Analysis.Scattering.NearConstantCorrector3D

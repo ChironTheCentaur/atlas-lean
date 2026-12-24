@@ -87,6 +87,10 @@ public import MathlibExt.Analysis.Scattering.NearConstantCorrector3D
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.NearConstantCorrector3D.hasSum_modes
 
+/-- info: 'MathlibExt.Analysis.Scattering.NearConstantCorrector3D.linear_estimate_of_symbol' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.NearConstantCorrector3D.linear_estimate_of_symbol
+
 /-- info: 'MathlibExt.Analysis.Scattering.NearConstantCorrector3D.linear_estimate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.NearConstantCorrector3D.linear_estimate
@@ -103,6 +107,14 @@ public import MathlibExt.Analysis.Scattering.NearConstantCorrector3D
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.NearConstantCorrector3D.sum_norm_sq_nullVec
 
+/-- info: 'MathlibExt.Analysis.Scattering.NearConstantCorrector3D.integrable_frobSq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.NearConstantCorrector3D.integrable_frobSq
+
+/-- info: 'MathlibExt.Analysis.Scattering.NearConstantCorrector3D.absorb_estimate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.NearConstantCorrector3D.absorb_estimate
+
 /-- info: 'MathlibExt.Analysis.Scattering.NearConstantCorrector3D.corrector_estimate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.NearConstantCorrector3D.corrector_estimate
@@ -118,6 +130,10 @@ public import MathlibExt.Analysis.Scattering.NearConstantCorrector3D
 /-- info: 'MathlibExt.Analysis.Scattering.NearConstantCorrector3D.isWeakDivFree_exp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.NearConstantCorrector3D.isWeakDivFree_exp
+
+/-- info: 'MathlibExt.Analysis.Scattering.NearConstantCorrector3D.isWeakDivFree_of_solution' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.NearConstantCorrector3D.isWeakDivFree_of_solution
 
 /-- info: 'MathlibExt.Analysis.Scattering.NearConstantCorrector3D.solution_estimate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
