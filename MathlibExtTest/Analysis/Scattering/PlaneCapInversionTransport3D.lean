@@ -90,12 +90,12 @@ info: 'MathlibExt.Analysis.Scattering.PlaneCapInversionTransport3D.inversion_cap
 #print axioms inversion_capPole_coord_one_eq_zero
 
 /--
-info: 'MathlibExt.Analysis.Scattering.PlaneCapInversionTransport3D.inversion_capPole_coord_zero_sub_level' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.PlaneCapInversionTransport3D.inversion_capPole_coord_two_sub_level' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms inversion_capPole_coord_zero_sub_level
+#print axioms inversion_capPole_coord_two_sub_level
 
 /--
 info: 'MathlibExt.Analysis.Scattering.PlaneCapInversionTransport3D.inversion_capPole_sphere' depends on axioms: [propext,
@@ -128,3 +128,91 @@ info: 'MathlibExt.Analysis.Scattering.PlaneCapInversionTransport3D.inversion_cap
 -/
 #guard_msgs in
 #print axioms inversion_capPole_antipode
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneCapInversionTransport3D.hasFDerivAt_invFactor' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms hasFDerivAt_invFactor
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneCapInversionTransport3D.fderiv_invFactor_apply' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms fderiv_invFactor_apply
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneCapInversionTransport3D.hasFDerivAt_inversion_explicit' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms hasFDerivAt_inversion_explicit
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneCapInversionTransport3D.fderiv_inversion_apply'' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms fderiv_inversion_apply'
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneCapInversionTransport3D.fderiv_invCond_apply' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms fderiv_invCond_apply
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneCapInversionTransport3D.fderiv_invCond_plane' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms fderiv_invCond_plane
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneCapInversionTransport3D.norm_inversion_of_plane' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms norm_inversion_of_plane
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneCapInversionTransport3D.fderiv_invCond_cap_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms fderiv_invCond_cap_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneCapInversionTransport3D.fderiv_invCond_cap' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms fderiv_invCond_cap
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneCapInversionTransport3D.robin_of_fderiv_invCond_cap' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms robin_of_fderiv_invCond_cap
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneCapInversionTransport3D.invCond_invCond' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms invCond_invCond
