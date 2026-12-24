@@ -10,6 +10,7 @@ module
 
 public import PhyslibExt.CondensedMatter.IsingModel.Scaling.LawEqOne
 public import PhyslibExt.CondensedMatter.IsingModel.Scaling.TruncatedEvenLawReal
+public import PhyslibExt.CondensedMatter.IsingModel.Scaling.AngularInduction
 
 /-!
 # Eq. `(two)` on the 3D Ising limit law
@@ -27,15 +28,17 @@ blocks given as `SlabBlockData` (e.g. Qiu's `qiuBlockData`), the same data as eq
   `truncBCF`, `hadj` from `hadj_law`);
 * `SlabBlockData.toTruncBlocks`, `SlabBlockData.lawPolarData`: **the `LawPolarData` producer** for
   slab blocks at box `chainBox A₀ N` and sup bound `Bd` (`hsum_slabBlocks`);
-* `SlabBlockData.eLpNorm_B_le_four`: the `L⁴` bound `‖B_n‖₄ ≤ polarConst d A₀ 4 Bd` (`hm4`, `hp4`);
+* `SlabBlockData.eLpNorm_B_le_four`: the `L⁴` bound `‖B_n‖₄ ≤ polarConst d A₀ 4 Bd + 1` (one way
+  to discharge `hm4`, `hp4`);
 * `lawPairRS`, `norm_lawPairRS_le`: Qiu's pairing `𝓑 = ⟪conj ·, ·⟫` on the reflection space, norm
   `≤ 1`;
 * `eq_two_law`: **eq. `(two)` on the limit law**, `eq_two_of_lawPolar_sepTwo` with these
-  producers, conclusion verbatim; `eq_two_law_contour` restates it as
-  `AngularInduction.ContourGrowth` (the `eqTwo` field of #1202) written out.
+  producers, conclusion verbatim; `eq_two_law_contour` restates it with
+  `AngularInduction.ContourGrowth` (the output shape of the `eqTwo` field of #1202).
 
 Open inputs of `eq_two_law`, all explicit hypotheses: the strip vectors `Wm`, `Wp` with
-`CoeffDecay` and `RealL4`, the cost condition `polarConst (chainBox) 4 Bd ≤ costM` (`hcm`, `hcp`,
+`CoeffDecay` and `RealL4`, the `L⁴` bounds of the blocks uniform in the scale `j` (`hm4`, `hp4`),
+the cost condition `polarConst (chainBox) 4 Bd ≤ costM` (`hcm`, `hcp`,
 the eq. `(two)` analogue of eq. `(one)`'s `hM4`), the transfer kernel data `Φ, χ, η, h`, and per
 real point Qiu's two-insertion block identity `TwoSepIdentity` (`hsep`). Nothing here goes through
 `toLawEₗᵢ`, `isingOSLawₗᵢₑ` or `IsBoxDense`, and no rotation invariance is used.
@@ -59,7 +62,8 @@ open StatMech.Ising.Scaling.TruncatedLawCost StatMech.Ising.Scaling.TruncatedEve
 open StatMech.Ising.Scaling.TruncatedEvenLawPolar StatMech.Ising.Scaling.TruncatedEvenLawReal
 open StatMech.Ising.Scaling.BlockInputs StatMech.Ising.Scaling.KernelWiring
 open StatMech.Ising.Scaling.TorusFourierDecay StatMech.Ising.Scaling.OffCentreCharts
-open StatMech.Ising.Scaling.OddOrder StatMech.Ising.Scaling.KernelChart StatMech.Ising.Scaling.BlockCost
+open StatMech.Ising.Scaling.OddOrder StatMech.Ising.Scaling.KernelChart
+open StatMech.Ising.Scaling.BlockCost
 
 variable {d : ℕ} {T : TestFamily d} [hd' : Fact (2 < d)] {c : ChartMirror d}
 
@@ -228,11 +232,13 @@ end SlabBlockData
 (#1192) applied to the slab blocks `Dm α k j`, `Dp α k j` (frame `α`, height `k`, dyadic scale
 `2^j`; one countable base and one chart mirror for all of them) on
 `isingLaw (suppFamily (sumBase base))`, with Qiu's pairing `lawPairRS`. `LawPolarData` is
-`SlabBlockData.lawPolarData` at box `chainBox (A₀ k) (N k)`, the `L⁴` bounds `hm4`, `hp4` are
-`eLpNorm_B_le_four` with `K₄ = polarConst d (A₀ k) 4 (Bd k) + 1`. The remaining inputs are
-explicit: the strip vectors `Wm`, `Wp` (`CoeffDecay`, `RealL4`), the cost conditions `hcm`, `hcp`,
-the kernel data `Φ, χ, η, h`, and `TwoSepIdentity` at every real point (`hsep`). The conclusion is
-verbatim that of `eq_two_of_lawPolar_sepTwo`. -/
+`SlabBlockData.lawPolarData` at box `chainBox (A₀ α k j) (N k)` and sup bound `Bd α k j` (box and
+sup bound may depend on the scale `j`, as Qiu's `h⁻²`-normalised blocks do). The remaining inputs
+are explicit: the strip vectors `Wm`, `Wp` (`CoeffDecay`, `RealL4`), the cost conditions `hcm`,
+`hcp`, the `L⁴` bounds `hm4`, `hp4` of the blocks **uniform in `j` and `n`** (as #1146's tail gain
+asks; `SlabBlockData.eLpNorm_B_le_four` gives them when `polarConst d (A₀ α k j) 4 (Bd α k j) + 1
+≤ K₄ α k`), the kernel data `Φ, χ, η, h`, and `TwoSepIdentity` at every real point (`hsep`). The
+conclusion is verbatim that of `eq_two_of_lawPolar_sepTwo`. -/
 theorem eq_two_law {Q : ℝ → ℂ} {μ' b a₀ cs C C₀ C₁ K₀ : ℝ} {l : ℕ}
     (hμ : 1 ≤ μ') (hb0 : 0 < b) (ha₀π : a₀ < π / 2) (hb : -a₀ ≤ b) (hba : π / 4 < a₀ - b)
     (ha₀' : a₀ ≤ π / (2 * μ')) (hcs : 0 < cs) (hC : 0 < C) (hC₀ : 0 < C₀) (hC₁ : 0 ≤ C₁)
@@ -309,8 +315,8 @@ theorem eq_two_law {Q : ℝ → ℂ} {μ' b a₀ cs C C₀ C₁ K₀ : ℝ} {l :
 
 /-- **Eq. `(two)` on the limit law in the output shape of the assembly** (#1202,
 `AngularInduction.AngularInputs.eqTwo`): `∃ F` entire, `F = Q` on `ℝ`, and a height sequence
-`Y₀ → ∞` along which `F` has contour growth of rate `4 μ'` (`ContourGrowth F (4 μ') Y₀`, written
-out). -/
+`Y₀ → ∞` along which `F` has contour growth of rate `4 μ'` (`AngularInduction.ContourGrowth`, the
+definition of #1202, merged here). -/
 theorem eq_two_law_contour {Q : ℝ → ℂ} {μ' b a₀ cs C C₀ C₁ K₀ : ℝ} {l : ℕ}
     (hμ : 1 ≤ μ') (hb0 : 0 < b) (ha₀π : a₀ < π / 2) (hb : -a₀ ≤ b) (hba : π / 4 < a₀ - b)
     (ha₀' : a₀ ≤ π / (2 * μ')) (hcs : 0 < cs) (hC : 0 < C) (hC₀ : 0 < C₀) (hC₁ : 0 ≤ C₁)
@@ -369,14 +375,18 @@ theorem eq_two_law_contour {Q : ℝ → ℂ} {μ' b a₀ cs C C₀ C₁ K₀ : �
         (fun j => (Dm α k j).toTruncBlocks) (fun j => (Dp α k j).toTruncBlocks) (Wm α k) (Wp α k)
         (fun j => qiuKernel (Φ α k j) χ η σ m (h α k j) ((2 : ℝ) ^ j))) :
     ∃ F : ℂ → ℂ, Differentiable ℂ F ∧ (∀ x : ℝ, F x = Q x) ∧
-      ∃ Y : ℕ → ℝ, Tendsto Y atTop atTop ∧
-        ∃ ε : ℕ → ℝ, Tendsto ε atTop (𝓝 0) ∧ ∀ᶠ k in atTop, ∀ θ : ℂ, |θ.im| = Y k - 2 →
-          ‖F θ‖ ≤ Real.exp ((4 * μ' + ε k) * (Y k - 2)) := by
+      ∃ Y : ℕ → ℝ, Tendsto Y atTop atTop ∧ AngularInduction.ContourGrowth F (4 * μ') Y := by
   obtain ⟨F, hF, hFQ, hg⟩ := eq_two_law hμ hb0 ha₀π hb hba ha₀' hcs hC hC₀ hC₁ hl hK hY₀2 hY₀
-    hN1 hNK ha hlog Dm Dp hA₀ hB0 hAmr hAms hBmr hBms hApr hAps hBpr hBps hcm hcp K₄ hK₄ hm4 hp4 Wm Wp hWm hWp
+    hN1 hNK ha hlog Dm Dp hA₀ hB0 hAmr hAms hBmr hBms hApr hAps hBpr hBps hcm hcp K₄ hK₄ hm4 hp4
+    Wm Wp hWm hWp
     hWm4 hWp4 Φ hΦ hΦb hχ hη hMχ hMη hχbox hηsupp hσ h hh hhR hsep
   exact ⟨F, hF, hFQ, Y₀, hY₀, hg⟩
 
 end Blocks
+
+/-- Qiu's `μ = 6/5` (`AngularInduction.qiuμ`, the rate of #1202's `eqTwo` field) satisfies the
+`1 ≤ μ'` of `eq_two_law`. -/
+theorem one_le_qiuμ : 1 ≤ AngularInduction.qiuμ := by
+  norm_num [AngularInduction.qiuμ]
 
 end StatMech.Ising.Scaling.Law
