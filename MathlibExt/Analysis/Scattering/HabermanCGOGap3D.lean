@@ -239,4 +239,111 @@ theorem habermanCGOSolutionsX_of_factors {a₁ a₂ : R3 → R3}
 
 end Package
 
+/-! ## Section 4: transporting realisations along the shift -/
+
+section Transport
+
+/-- Local a.e. equality against every continuous compactly supported cut-off is a.e. equality. -/
+theorem ae_eq_of_cutoff {A B : R3 → ℂ}
+    (h : ∀ χ : R3 → ℂ, Continuous χ → HasCompactSupport χ →
+      (fun x => χ x * A x) =ᵐ[volume] fun x => χ x * B x) : A =ᵐ[volume] B := by
+  have hn : ∀ n : ℕ, ∀ᵐ x ∂(volume : Measure R3), ‖x‖ ≤ n → A x = B x := by
+    intro n
+    let b : ContDiffBump (0 : R3) := ⟨(n : ℝ) + 1, (n : ℝ) + 2, by positivity, by linarith⟩
+    have hc : Continuous fun x => (b x : ℂ) := Complex.continuous_ofReal.comp b.continuous
+    have hs : HasCompactSupport fun x => (b x : ℂ) :=
+      b.hasCompactSupport.comp_left Complex.ofReal_zero
+    filter_upwards [h _ hc hs] with x hx hxn
+    have hb : b x = 1 := b.one_of_mem_closedBall (by
+      rw [mem_closedBall, dist_zero_right]; show ‖x‖ ≤ (n : ℝ) + 1; linarith)
+    simpa [hb] using hx
+  rw [← ae_all_iff] at hn
+  filter_upwards [hn] with x hx
+  obtain ⟨n, hn'⟩ := exists_nat_ge ‖x‖
+  exact hx n hn'
+
+theorem continuous_planeWave (t : R3) : Continuous (planeWave t) :=
+  (hasTemperateGrowth_planeWave t).1.continuous
+
+/-- `∂_m (e_t u) = e_t (∂_m u - 2πi⟨m,t⟩ u)`. -/
+theorem lineDeriv_planeMul (t m : R3) (u : 𝓢(R3, ℂ)) (x : R3) :
+    (∂_{m} (planeMul t u) : 𝓢(R3, ℂ)) x =
+      planeWave t x * ((∂_{m} u : 𝓢(R3, ℂ)) x +
+        -(2 * π * Complex.I) * ((inner ℝ m t : ℝ) : ℂ) * u x) := by
+  have hfun : (⇑(planeMul t u)) = fun y => planeWave t y * u y :=
+    funext (planeMul_apply t u)
+  rw [lineDerivOp_apply_eq_fderiv, lineDerivOp_apply_eq_fderiv, hfun,
+    fderiv_fun_mul (hasFDerivAt_planeWave t x).differentiableAt u.differentiableAt]
+  simp only [add_apply, smul_apply, smul_eq_mul,
+    fderiv_planeWave_apply]
+  ring
+
+variable {τ : ℝ} {F G : HabFrame} {Φ : HabXDotSp τ F → R3 → ℂ}
+  {DΦ : R3 → HabXDotSp τ F → R3 → ℂ} {Φ' : HabXDotSp τ G → R3 → ℂ}
+  {DΦ' : R3 → HabXDotSp τ G → R3 → ℂ}
+
+/-- **Transport of the realisation along the shift**: `Φ'(S ψ) = e_t Φψ` a.e. -/
+theorem habRealise_shift (hR : HabRealise6 τ F Φ DΦ) (hR' : HabRealise6 τ G Φ' DΦ') (t : R3)
+    (h : ∀ ξ, habWDot τ G ξ = habWDot τ F (ξ + t)) (ψ : HabXDotSp τ F) :
+    Φ' (habShiftDot t h ψ) =ᵐ[volume] fun x => planeWave t x * Φ ψ x := by
+  refine ae_eq_of_cutoff fun χ hχ hχc => ?_
+  obtain ⟨L', hL'⟩ := hR'.2.2.1 χ hχ hχc
+  obtain ⟨L, hL⟩ := hR.2.2.1 (fun x => χ x * planeWave t x) (hχ.mul (continuous_planeWave t))
+    hχc.mul_right
+  have heq : (L'.comp (habShiftDot t h).toContinuousLinearMap) ∘ habEmbedDot τ F =
+      L ∘ habEmbedDot τ F := by
+    funext u
+    refine Lp.ext ?_
+    simp only [Function.comp_apply, ContinuousLinearMap.comp_apply,
+      LinearIsometry.coe_toContinuousLinearMap, habShiftDot_habEmbedDot]
+    filter_upwards [hL' (habEmbedDot τ G (planeMul t u)), hR'.1 (planeMul t u),
+      hL (habEmbedDot τ F u), hR.1 u] with x e1 e2 e3 e4
+    rw [e1, e2, e3, e4, planeMul_apply]
+    ring
+  have hall := congrFun ((denseRange_habEmbedDot τ F).equalizer
+    (L'.comp (habShiftDot t h).toContinuousLinearMap).continuous L.continuous heq) ψ
+  simp only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap] at hall
+  filter_upwards [hL' (habShiftDot t h ψ), hL ψ] with x e1 e2
+  rw [← e1, hall, e2]
+  ring
+
+/-- **Transport of the weak derivative along the shift**:
+`DΦ' m (S ψ) = e_t (DΦ m ψ - 2πi⟨m,t⟩ Φψ)` a.e. -/
+theorem habRealise_shift_deriv (hR : HabRealise6 τ F Φ DΦ) (hR' : HabRealise6 τ G Φ' DΦ')
+    (t : R3) (h : ∀ ξ, habWDot τ G ξ = habWDot τ F (ξ + t)) (m : R3) (ψ : HabXDotSp τ F) :
+    DΦ' m (habShiftDot t h ψ) =ᵐ[volume] fun x => planeWave t x *
+      (DΦ m ψ x + -(2 * π * Complex.I) * ((inner ℝ m t : ℝ) : ℂ) * Φ ψ x) := by
+  refine ae_eq_of_cutoff fun χ hχ hχc => ?_
+  set c : ℂ := -(2 * π * Complex.I) * ((inner ℝ m t : ℝ) : ℂ)
+  obtain ⟨L', hL'⟩ := hR'.2.2.2.1 m χ hχ hχc
+  obtain ⟨LD, hLD⟩ := hR.2.2.2.1 m (fun x => χ x * planeWave t x)
+    (hχ.mul (continuous_planeWave t)) hχc.mul_right
+  obtain ⟨LΦ, hLΦ⟩ := hR.2.2.1 (fun x => χ x * planeWave t x) (hχ.mul (continuous_planeWave t))
+    hχc.mul_right
+  have hsum : ∀ ψ, (LD + c • LΦ) ψ =ᵐ[volume] fun x => χ x * (planeWave t x *
+      (DΦ m ψ x + c * Φ ψ x)) := by
+    intro ψ
+    filter_upwards [Lp.coeFn_add (LD ψ) (c • LΦ ψ), Lp.coeFn_smul c (LΦ ψ), hLD ψ, hLΦ ψ]
+      with x a1 a2 a3 a4
+    rw [add_apply, smul_apply, a1, Pi.add_apply, a2,
+      Pi.smul_apply, a3, a4, smul_eq_mul]
+    ring
+  have heq : (L'.comp (habShiftDot t h).toContinuousLinearMap) ∘ habEmbedDot τ F =
+      (LD + c • LΦ) ∘ habEmbedDot τ F := by
+    funext u
+    refine Lp.ext ?_
+    simp only [Function.comp_apply, ContinuousLinearMap.comp_apply,
+      LinearIsometry.coe_toContinuousLinearMap, habShiftDot_habEmbedDot]
+    filter_upwards [hL' (habEmbedDot τ G (planeMul t u)), hR'.2.1 m (planeMul t u),
+      hsum (habEmbedDot τ F u), hR.1 u, hR.2.1 m u] with x e1 e2 e3 e4 e5
+    rw [e1, e2, e3, e4, e5, lineDeriv_planeMul]
+  have hall := congrFun ((denseRange_habEmbedDot τ F).equalizer
+    (L'.comp (habShiftDot t h).toContinuousLinearMap).continuous (LD + c • LΦ).continuous
+    heq) ψ
+  simp only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap] at hall
+  filter_upwards [hL' (habShiftDot t h ψ), hsum ψ] with x e1 e2
+  rw [← e1, hall, e2]
+
+end Transport
+
 end MathlibExt.Analysis.Scattering.HabermanCGOGap3D
