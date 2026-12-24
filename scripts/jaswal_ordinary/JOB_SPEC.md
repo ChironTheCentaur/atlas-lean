@@ -105,3 +105,18 @@ canonical ones) and `Triples.lean` (`triples : C<n>_<N>.Triples`). For 26-25 the
 compiled here against statement-only stand-ins of its 52 charts: T000 10 s, T001 7 s, Triples 5 s; `#print axioms
 triples` showed `sorryAx` from the stand-ins, as it must. After the PC has built a file's charts, build that file's
 `Triples` module the same way (`lake env lean -o ...`, or `lake build <module>`).
+
+## Building a file's Triples without rebuilding its charts (added 12-24 02:50Z)
+
+Do NOT run `lake build ...Triples.F<n>_<N>.Triples`. ord_driver writes each chart's .olean with
+`lake env lean -o`, which leaves no lake trace file, so lake treats every chart as stale and rebuilds all
+of them in parallel (that is what took the PC to 46 GB). Instead, from the atlas-lean root:
+
+    bash scripts/jaswal_ordinary/build_triples.sh 26-25
+
+It checks that every chart .olean of the file exists (exit 2 if not), compiles T000.lean, T001.lean, ...
+and Triples.lean one at a time with `lake env lean -o` against those .olean files, then runs
+`#print axioms ...Triples.F26_25.triples`. It prints TRIPLES_OK and exits 0 only when the axiom line is
+exactly `[propext, Classical.choice, Quot.sound]` (a planted sorryAx line fails the match, checked).
+Expect seconds per module and a few GB. Only a file with a dispatch (Triples/F<n>_<N>/Triples.lean on the
+branch) can be built; the cloud writes dispatch for each file once all its charts are generated.
