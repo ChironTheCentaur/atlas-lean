@@ -55,6 +55,9 @@ def quadIdx : (Fin 4 → ℤ) ≃ (ℤ × ℤ) × (ℤ × ℤ) where
 
 theorem quadIdx_apply (n : Fin 4 → ℤ) : quadIdx n = ((n 0, n 1), (n 2, n 3)) := rfl
 
+theorem quadIdx_symm_apply (pq : (ℤ × ℤ) × (ℤ × ℤ)) :
+    quadIdx.symm pq = ![pq.1.1, pq.1.2, pq.2.1, pq.2.2] := rfl
+
 /-- The two offsets `A'`, `A''` as one point of `ℝ⁴`. -/
 def quadPt (A' A'' : ℝ × ℝ) : Fin 4 → ℝ := ![A'.1, A'.2, A''.1, A''.2]
 
