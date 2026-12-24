@@ -346,4 +346,126 @@ theorem habRealise_shift_deriv (hR : HabRealise6 τ F Φ DΦ) (hR' : HabRealise6
 
 end Transport
 
+/-! ## Section 5: assembling `HabBrownPairX` from one-solution facts -/
+
+section Pair
+
+/-- Locally integrable and zero off a compact set: integrable. -/
+theorem integrable_of_locInt_compact {f : R3 → ℝ} {K : Set R3} (hf : LocallyIntegrable f volume)
+    (hK : IsCompact K) (h0 : ∀ x ∉ K, f x = 0) : Integrable f volume :=
+  (hf.integrableOn_isCompact hK).integrable_of_forall_notMem_eq_zero h0
+
+/-- **A `HabBrownPairX` pair from one-solution facts.** Each `v_j` solves its own equation with
+`v_j, ∇v_j ∈ L²_loc`, and both products `v_j a_i` are in `L²_loc`; the potentials have compact
+support. -/
+theorem habBrownPairX_of {a₁ a₂ : R3 → R3} (hac₁ : HasCompactSupport a₁)
+    (hac₂ : HasCompactSupport a₂) {v₁ v₂ : R3 → ℝ} {dv₁ dv₂ : R3 → R3}
+    (h₁ : HabWeakSolR a₁ v₁ dv₁) (h₂ : HabWeakSolR a₂ v₂ dv₂) (hv₁ : MemL2Loc v₁)
+    (hdv₁ : MemL2LocV dv₁) (hv₂ : MemL2Loc v₂) (hdv₂ : MemL2LocV dv₂)
+    (x₁₁ : MemL2LocV fun x => v₁ x • a₁ x) (x₁₂ : MemL2LocV fun x => v₁ x • a₂ x)
+    (x₂₁ : MemL2LocV fun x => v₂ x • a₁ x) (x₂₂ : MemL2LocV fun x => v₂ x • a₂ x) :
+    HabBrownPairX a₁ a₂ v₁ dv₁ v₂ dv₂ := by
+  have key : ∀ a : R3 → R3, HasCompactSupport a → MemL2LocV (fun x => v₁ x • a x) →
+      MemL2LocV (fun x => v₂ x • a x) → Integrable (fun x =>
+        ‖a x‖ ^ 2 * (v₁ x * v₂ x) - inner ℝ (v₁ x • dv₂ x + v₂ x • dv₁ x) (a x)) volume := by
+    intro a hac hx₁ hx₂
+    have hl := ((locallyIntegrable_inner_of_memL2LocV hx₁ hx₂).sub
+      (locallyIntegrable_inner_of_memL2LocV hdv₂ hx₁)).sub
+      (locallyIntegrable_inner_of_memL2LocV hdv₁ hx₂)
+    refine integrable_of_locInt_compact (hl.congr (Eventually.of_forall fun x => ?_)) hac
+      fun x hx => ?_
+    · simp only [Pi.sub_apply, real_inner_smul_left, real_inner_smul_right, inner_add_left,
+        real_inner_self_eq_norm_sq]
+      ring
+    · rw [image_eq_zero_of_notMem_tsupport hx]
+      simp
+  exact ⟨⟨⟨h₁, h₂, fun a ha => by
+      rcases ha with rfl | rfl
+      · exact key _ hac₁ x₁₁ x₂₁
+      · exact key _ hac₂ x₁₂ x₂₂⟩, ⟨h₁, hv₁, hdv₁, x₁₁⟩, ⟨h₂, hv₂, hdv₂, x₂₂⟩⟩, x₂₁, x₁₂⟩
+
+end Pair
+
+/-! ## Section 6: the complex gap of the four real pairs -/
+
+section GapAlgebra
+
+/-- The complex weak pairing `⟨q_a, V⟩ = ∫ |a|² V - Σₘ aₘ DVₘ` with a supplied gradient `DV`. -/
+def habPotFormC (a : R3 → R3) (V : R3 → ℂ) (DV : R3 → Fin 3 → ℂ) : ℂ :=
+  ∫ x, ((‖a x‖ ^ 2 : ℝ) : ℂ) * V x - ∑ m, ((a x m : ℝ) : ℂ) * DV x m
+
+/-- The real integrand of `habBrownGap`. -/
+def habPairIntegrand (a : R3 → R3) (v₁ : R3 → ℝ) (dv₁ : R3 → R3) (v₂ : R3 → ℝ)
+    (dv₂ : R3 → R3) (x : R3) : ℝ :=
+  ‖a x‖ ^ 2 * (v₁ x * v₂ x) - inner ℝ (v₁ x • dv₂ x + v₂ x • dv₁ x) (a x)
+
+/-- The complex integrand of `⟨q_a, V₁V₂⟩` with `∇(V₁V₂) = V₁∇V₂ + V₂∇V₁`. -/
+def habPairIntegrandC (a : R3 → R3) (V₁ : R3 → ℂ) (DV₁ : R3 → Fin 3 → ℂ) (V₂ : R3 → ℂ)
+    (DV₂ : R3 → Fin 3 → ℂ) (x : R3) : ℂ :=
+  ((‖a x‖ ^ 2 : ℝ) : ℂ) * (V₁ x * V₂ x) - ∑ m, ((a x m : ℝ) : ℂ) * (V₁ x * DV₂ x m + V₂ x * DV₁ x m)
+
+/-- Pointwise: the complex integrand is the `Re/Im` combination of the four real ones. -/
+theorem habPairIntegrandC_eq (a : R3 → R3) (V₁ : R3 → ℂ) (DV₁ : R3 → Fin 3 → ℂ) (V₂ : R3 → ℂ)
+    (DV₂ : R3 → Fin 3 → ℂ) (x : R3) :
+    habPairIntegrandC a V₁ DV₁ V₂ DV₂ x =
+      ((habPairIntegrand a (fun y => (V₁ y).re) (fun y => reVec (DV₁ y)) (fun y => (V₂ y).re)
+          (fun y => reVec (DV₂ y)) x -
+        habPairIntegrand a (fun y => (V₁ y).im) (fun y => imVec (DV₁ y)) (fun y => (V₂ y).im)
+          (fun y => imVec (DV₂ y)) x : ℝ) : ℂ) +
+      ((habPairIntegrand a (fun y => (V₁ y).re) (fun y => reVec (DV₁ y)) (fun y => (V₂ y).im)
+          (fun y => imVec (DV₂ y)) x +
+        habPairIntegrand a (fun y => (V₁ y).im) (fun y => imVec (DV₁ y)) (fun y => (V₂ y).re)
+          (fun y => reVec (DV₂ y)) x : ℝ) : ℂ) * Complex.I := by
+  simp only [habPairIntegrandC, habPairIntegrand, real_inner_eq_sum, Fin.sum_univ_three,
+    PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, reVec_apply, imVec_apply]
+  apply Complex.ext <;>
+    simp only [Complex.add_re, Complex.add_im, Complex.sub_re, Complex.sub_im, Complex.mul_re,
+      Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im] <;>
+    ring
+
+/-- **The complex Brown gap as one complex integral**, given integrability of the eight real
+integrands. -/
+theorem habBrownGapC_eq_integral {a₁ a₂ : R3 → R3} (V₁ : R3 → ℂ) (DV₁ : R3 → Fin 3 → ℂ)
+    (V₂ : R3 → ℂ) (DV₂ : R3 → Fin 3 → ℂ)
+    (hi : ∀ a, (a = a₁ ∨ a = a₂) →
+      Integrable (habPairIntegrand a (fun y => (V₁ y).re) (fun y => reVec (DV₁ y))
+        (fun y => (V₂ y).re) (fun y => reVec (DV₂ y))) volume ∧
+      Integrable (habPairIntegrand a (fun y => (V₁ y).im) (fun y => imVec (DV₁ y))
+        (fun y => (V₂ y).im) (fun y => imVec (DV₂ y))) volume ∧
+      Integrable (habPairIntegrand a (fun y => (V₁ y).re) (fun y => reVec (DV₁ y))
+        (fun y => (V₂ y).im) (fun y => imVec (DV₂ y))) volume ∧
+      Integrable (habPairIntegrand a (fun y => (V₁ y).im) (fun y => imVec (DV₁ y))
+        (fun y => (V₂ y).re) (fun y => reVec (DV₂ y))) volume) :
+    habBrownGapC a₁ a₂ (fun y => (V₁ y).re) (fun y => reVec (DV₁ y)) (fun y => (V₁ y).im)
+        (fun y => imVec (DV₁ y)) (fun y => (V₂ y).re) (fun y => reVec (DV₂ y))
+        (fun y => (V₂ y).im) (fun y => imVec (DV₂ y)) =
+      (∫ x, habPairIntegrandC a₁ V₁ DV₁ V₂ DV₂ x) - ∫ x, habPairIntegrandC a₂ V₁ DV₁ V₂ DV₂ x := by
+  have hC : ∀ a, (a = a₁ ∨ a = a₂) → ∫ x, habPairIntegrandC a V₁ DV₁ V₂ DV₂ x =
+      (((∫ x, habPairIntegrand a (fun y => (V₁ y).re) (fun y => reVec (DV₁ y))
+          (fun y => (V₂ y).re) (fun y => reVec (DV₂ y)) x) -
+        ∫ x, habPairIntegrand a (fun y => (V₁ y).im) (fun y => imVec (DV₁ y))
+          (fun y => (V₂ y).im) (fun y => imVec (DV₂ y)) x : ℝ) : ℂ) +
+      (((∫ x, habPairIntegrand a (fun y => (V₁ y).re) (fun y => reVec (DV₁ y))
+          (fun y => (V₂ y).im) (fun y => imVec (DV₂ y)) x) +
+        ∫ x, habPairIntegrand a (fun y => (V₁ y).im) (fun y => imVec (DV₁ y))
+          (fun y => (V₂ y).re) (fun y => reVec (DV₂ y)) x : ℝ) : ℂ) * Complex.I := by
+    intro a ha
+    obtain ⟨i1, i2, i3, i4⟩ := hi a ha
+    simp_rw [habPairIntegrandC_eq]
+    rw [integral_add ((i1.sub i2).ofReal) (((i3.add i4).ofReal).mul_const _),
+      integral_mul_const, integral_complex_ofReal, integral_complex_ofReal, integral_sub i1 i2,
+      integral_add i3 i4]
+  rw [hC a₁ (Or.inl rfl), hC a₂ (Or.inr rfl)]
+  simp only [habBrownGapC, habBrownGap, habPotFormR]
+  have e : ∀ a (v₁ : R3 → ℝ) dv₁ (v₂ : R3 → ℝ) dv₂, (∫ x, ‖a x‖ ^ 2 * (v₁ x * v₂ x) -
+      inner ℝ (v₁ x • dv₂ x + v₂ x • dv₁ x) (a x)) =
+      ∫ x, habPairIntegrand a v₁ dv₁ v₂ dv₂ x := fun _ _ _ _ _ => rfl
+  simp only [e]
+  obtain ⟨j1, j2, j3, j4⟩ := hi a₁ (Or.inl rfl)
+  obtain ⟨k1, k2, k3, k4⟩ := hi a₂ (Or.inr rfl)
+  push_cast
+  ring
+
+end GapAlgebra
+
 end MathlibExt.Analysis.Scattering.HabermanCGOGap3D
