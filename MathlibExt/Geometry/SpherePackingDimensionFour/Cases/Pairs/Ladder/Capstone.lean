@@ -20,8 +20,9 @@ set_option autoImplicit false
 
 * `LadderInputs.t21_*`, `t22_*`, `t23_*`: the bounds of the triple rows of the ladder files, one per
   file (from the box charts of `21-8`, `21-9`, `22-6` .. `22-9`, `23-5` .. `23-8` and the cut cells of
-  `21-5` .. `21-7`, `22-3` .. `22-5`);
-* `LadderInputs.cut23`: the step certificates of the two cut files `23-3`, `23-4`.
+  `21-5` .. `21-7`, `22-3` .. `22-5`, `23-3`, `23-4`).
+
+Pair rows, forms, one-point conditions, caps and moments of all 18 files are proved.
 -/
 
 namespace D4Packing.CasePairs.Ladder.Capstone
@@ -54,6 +55,10 @@ structure LadderInputs : Prop where
   t22_8 : F22_8.Cert.Triples
   /-- The triple rows of `N22/m9`, under its cosine ceilings. -/
   t22_9 : F22_9.Cert.Triples
+  /-- The triple rows of `N23/m3`, under its cosine ceilings. -/
+  t23_3 : F23_3.Cert.Triples
+  /-- The triple rows of `N23/m4`, under its cosine ceilings. -/
+  t23_4 : F23_4.Cert.Triples
   /-- The triple rows of `N23/m5`, under its cosine ceilings. -/
   t23_5 : F23_5.Cert.Triples
   /-- The triple rows of `N23/m6`, under its cosine ceilings. -/
@@ -62,9 +67,6 @@ structure LadderInputs : Prop where
   t23_7 : F23_7.Cert.Triples
   /-- The triple rows of `N23/m8`, under its cosine ceilings. -/
   t23_8 : F23_8.Cert.Triples
-  /-- The step certificates of the cut files `N23/m3`, `N23/m4`. -/
-  cut23 : ∀ r ∈ rungs23d, r.1 ≤ 2 → StepCertF (cls2 (n := 23 + (r.1 + 2)) 23) (f2 2 2.115246)
-    (f2 2.11525 r.2.1) (f2 r.2.2.2 (r.2.2.2 / 0.56))
 
 namespace LadderInputs
 
@@ -86,7 +88,8 @@ theorem steps22 : Cert22F :=
 
 /-- The step certificates of 23 inner points (Lemma E.1 (c)). -/
 theorem steps23 : Cert23StepsF :=
-  FieldsT.cert23Steps_of_triples H.cut23 H.t23_5 H.t23_6 H.t23_7 H.t23_8
+  FieldsT.cert23Steps_of_triples (FieldsBase.cut23_of_triples H.t23_3 H.t23_4)
+    H.t23_5 H.t23_6 H.t23_7 H.t23_8
 
 end LadderInputs
 

@@ -11,6 +11,9 @@ The row is R(y, a, b) = A(y) + B1(y) a + B2(y) b + W(y) a b; the claim is R <= L
   corners  a in {0, h1}, b in {0, h2}, -1 <= y <= min(c0 + w1 a + w2 b, kappa)
   cap face 0 <= a <= h1, 0 <= b <= h2, y = c0 + w1 a + w2 b <= kappa.
 Usage: uv_charts.py ROW.json OUT.lean [--ns NAMESPACE] [--fmax 6] [--fcmax 1] [--scale M] [--round BITS]
+       [--sum]   (rows with h1 + h2 > 1, on the marks with a + b <= 1 only: UVRow.pairBoundS_of of
+                  ChartsUVSum.lean; the corner (h1, h2) is replaced by the edge a + b = 1, and a cap-face
+                  strip may end at b = 1 - a, kind 3; charts / charts0 are then Charts.PairBoundS)
        [--split] [--split-strips K]   (piece modules; strips of depth >= max(K, 6) cut K levels into 2^K pieces)
 Every Bernstein test below mirrors D4Packing.Scalar.chk2 (WeightedFlags/Bern.lean, Bern2.lean) and
 the integer charts mirror UVRow.cornerPoly / strip0Poly / strip1Poly list op for list op, so the
@@ -110,12 +113,36 @@ def stripOK(r, st):
     if kind == 0: return chk2(f, True, strip0Poly(r, st))
     if kind == 1: return r['W2'] > 0 and chk2(f, True, strip1Poly(r, st))
     return r['W2'] > 0 and phi0(r, st) < 0 and phi0(r, st) - r['W1'] * a1 < 0
+def strip3Poly(r, st):
+    E = r['E']; a0, a1 = st[0], st[1]
+    return chartPoly(r, [[a0], [a1]], E, [[0, E - a0], [0, -a1]], E,
+                     [[r['C'] * E + r['W1'] * a0, r['W2'] * (E - a0)], [r['W1'] * a1, -(r['W2'] * a1)]], E ** 2)
+def stripOKS(r, st):
+    if st[2] == 3: return st[1] >= 0 and chk2(st[3], True, strip3Poly(r, st))
+    return stripOK(r, st)
+def edgeY(r):
+    E = r['E']; ce = r['C'] * E
+    return max(min(max(ce + r['W1'] * (E - r['H2']) + r['W2'] * r['H2'], ce + r['W1'] * r['H1'] + r['W2'] * (E - r['H1'])),
+                   r['K']), 1 - E ** 2)
+def edgePoly(r, p):
+    E = r['E']
+    return chartPoly(r, [[E - r['H2'], r['H1'] + r['H2'] - E]], E, [[r['H2'], E - r['H1'] - r['H2']]], E,
+                     [[p[0]], [p[1]]], E ** 2)
 def tiles(x, l, H):
     for st in l:
         if not (st[0] == x and st[1] >= 0): return False
         x = x + st[1]
     return x == H
 def corners(r): return [(0, 0), (0, r['H2']), (r['H1'], 0), (r['H1'], r['H2'])]
+def okS(r, ks, edge, strips):
+    """Mirror of the hypotheses of UVRow.pairBoundS_of; ks = pieces of (0, 0), (0, h2), (h1, 0)."""
+    N = r['N']
+    return (r['q'] > 0 and r['E'] > 0 and all(len(r[k]) <= N + 1 for k in ('A', 'B1', 'B2', 'W')) and
+            r['H1'] >= 0 and r['H2'] >= 0 and r['E'] <= r['H1'] + r['H2'] and
+            all(cornerOK(r, al, be, k) for (al, be), k in zip(corners(r)[:3], ks)) and
+            len(edge) > 0 and tiles(-r['E'] ** 2, edge, edgeY(r)) and
+            all(chk2(p[3], True, edgePoly(r, p)) for p in edge) and
+            len(strips) > 0 and tiles(0, strips, r['H1']) and all(stripOKS(r, s) for s in strips))
 def ok(r, ks, strips):
     N = r['N']
     lenok = all(len(r[k]) <= N + 1 for k in ('A', 'B1', 'B2', 'W'))
@@ -161,13 +188,14 @@ def min_depth(test, fmax):
         if test(f): return f
     return None
 
-def plan_corner(r, al, be, fmax, log):
-    """Cut [-E^2, Y] into pieces passing at depth <= fmax (bisecting)."""
-    lo, hi = -r['E'] ** 2, cornerY(r, al, be)
+def plan_corner(r, al, be, fmax, log, edge=False):
+    """Cut [-E^2, Y] into pieces passing at depth <= fmax (bisecting); edge: the edge a + b = 1 instead."""
+    lo, hi = -r['E'] ** 2, (edgeY(r) if edge else cornerY(r, al, be))
+    poly = (lambda p: edgePoly(r, p)) if edge else (lambda p: cornerPoly(r, al, be, p))
     todo = [(lo, hi - lo)]; out = []
     while todo:
         a0, a1 = todo.pop(0)
-        f = min_depth(lambda f: chk2(f, True, cornerPoly(r, al, be, (a0, a1, 0, f))), fmax)
+        f = min_depth(lambda f: chk2(f, True, poly((a0, a1, 0, f))), fmax)
         if f is not None:
             out.append((a0, a1, 0, f)); continue
         if a1 < 2:
@@ -179,7 +207,7 @@ def plan_corner(r, al, be, fmax, log):
             log('corner (%d, %d): over 4096 pieces' % (al, be)); return None
     return sorted(out)
 
-def plan_strips(r, fmax, log):
+def plan_strips(r, fmax, log, summ=False):
     """Cut [0, H1] where the cap meets the ceiling (phi = 0) and where the ceiling line leaves the box
     (phi = W2 H2); bisect a failing strip. Returns the strip list or None."""
     H1, W1, W2, H2 = r['H1'], r['W1'], r['W2'], r['H2']
@@ -188,6 +216,12 @@ def plan_strips(r, fmax, log):
         for target in (0, W2 * H2):
             v = F(r['K'] - r['C'] * r['E'] - target, W1)
             for c in (int(v), int(v) + 1):
+                if 0 < c < H1: cuts.add(c)
+    if summ:  # where b = 1 - a leaves the box, and where the cap on it meets the ceiling
+        E = r['E']; vs = [F(E - H2)]
+        if W1 != W2: vs.append(F(r['K'] - r['C'] * E - W2 * E, W1 - W2))
+        for v in vs:
+            for c in {int(v), int(v) + (v.denominator > 1)}:
                 if 0 < c < H1: cuts.add(c)
     pts = sorted(cuts)
     todo = [(pts[i], pts[i + 1] - pts[i]) for i in range(len(pts) - 1)] or [(0, 0)]
@@ -199,9 +233,11 @@ def plan_strips(r, fmax, log):
             out.append((a0, a1, 2, 0)); continue
         kind = 0 if (W2 <= 0 or min(p0, p1) >= W2 * H2) else 1
         kinds = [kind] if W2 <= 0 else [kind, 1 - kind]
+        if summ and min(r['E'] - a0, r['E'] - a0 - a1) < H2 and (W2 <= 0 or min(p0, p1) >= 0):
+            kinds = [3] + kinds if W2 * (2 * r['E'] - 2 * a0 - a1) <= p0 + p1 else kinds + [3]
         found = None
         for kd in kinds:
-            f = min_depth(lambda f: stripOK(r, (a0, a1, kd, f)), fmax)
+            f = min_depth(lambda f: stripOKS(r, (a0, a1, kd, f)), fmax)
             if f is not None:
                 found = (a0, a1, kd, f); break
         if found is not None:
@@ -300,9 +336,10 @@ def split_strip(r, i, st, K):
     glue = 'theorem s_%d : row.stripOK %s = true :=\n  row.stripOK_k%d _ %s rfl\n    %s' % (i, lean_strip(st), kind, hyp, tree)
     return pieces, glue
 
-def emit(r, r0, cscale, ks, strips, name, ns, src_sha, ssplit=0):
+def emit(r, r0, cscale, ks, strips, name, ns, src_sha, ssplit=0, summ=False):
+    """ks: the four corners' pieces; with summ, the pieces of the first three corners and of the edge."""
     LS = lambda l: '[' + ',\n    '.join(lean_strip(p) for p in l) + ']'
-    cn = ['00', '02', '10', '12']
+    cn = ['00', '02', '10', 'E' if summ else '12']
     ca = ['0 0', '0 row.H2', 'row.H1 0', 'row.H1 row.H2']
     out = [f"""/-
 Copyright (c) 2026 ATLAS contributors. All rights reserved.
@@ -331,17 +368,17 @@ open D4Packing.MarkedBridge D4Packing.MarkedBridge.UVK D4Packing.Scalar
     for c, k in zip(cn, ks):
         out.append('def k%s : List UVRow.Strip :=\n  %s\n' % (c, LS(k)))
     out.append('/-- The cap-face strips. -/\ndef strips : List UVRow.Strip :=\n  %s\n' % LS(strips))
-    out.append('theorem base : row.okBase k00 k02 k10 k12 strips = true := by decide +kernel\n')
+    out.append('theorem base : row.okBase%s k00 k02 k10 k%s strips = true := by decide +kernel\n' % ('S' if summ else '', cn[3]))
     for c, a, k in zip(cn, ca, ks):
         for i, p in enumerate(k):
-            out.append('theorem c%s_%d : chk2 %d true (row.cornerPoly %s %s) = true := by decide +kernel'
-                       % (c, i, p[3], a, lean_strip(p)))
+            out.append('theorem c%s_%d : chk2 %d true (row.%s %s) = true := by decide +kernel'
+                       % (c, i, p[3], 'edgePoly' if c == 'E' else 'cornerPoly ' + a, lean_strip(p)))
     glue = []
     for i, st in enumerate(strips):
         if ssplit and st[2] in (0, 1) and st[3] >= max(ssplit, 6):
             pcs, gl = split_strip(r, i, st, ssplit); out.extend(pcs); glue.append(gl)
         else:
-            out.append('theorem s_%d : row.stripOK %s = true := by decide +kernel' % (i, lean_strip(st)))
+            out.append('theorem s_%d : row.stripOK%s %s = true := by decide +kernel' % (i, 'S' if summ else '', lean_strip(st)))
     if glue:
         out.append('\n' + GLUE_MARK + '\n' + '\n\n'.join(glue))
         out[0] = out[0].replace(KIMP, KIMP + '\n' + SIMP)
@@ -351,6 +388,9 @@ open D4Packing.MarkedBridge D4Packing.MarkedBridge.UVK D4Packing.Scalar
                 '        rcases hp with %s\n        exacts [%s])' % (nm, pat, ', '.join(facts)))
     args = [cover(k, 'k' + c, ['c%s_%d' % (c, i) for i in range(len(k))]) for c, k in zip(cn, ks)]
     args.append(cover(strips, 'strips', ['s_%d' % i for i in range(len(strips))]))
+    if summ:
+        assert not glue, 'strip splitting is not available with --sum'
+        return emit_sum(out, args, r0, cscale, name, ns)
     out.append('\ntheorem ok : row.ok k00 k02 k10 k12 strips = true :=\n  row.ok_of_pieces k00 k02 k10 k12 strips base\n    ' +
                '\n    '.join(args) + '\n')
     out.append("""/-- **The pair charts of the row.** -/
@@ -371,6 +411,22 @@ theorem charts0 : Charts.PairChartsUVK ((row0.H1 : ℝ) / row0.E) ((row0.H2 : �
     out.append('end %s.%s\n' % (ns, name))
     return '\n'.join(out)
 
+SUMIMP = 'public import MathlibExt.Geometry.SpherePackingDimensionFour.MarkedBound.Bridge.ChartsUVSum'
+def emit_sum(out, args, r0, cscale, name, ns):
+    """The end of a --sum module: charts by UVRow.pairBoundS_of, charts0 through the rounding."""
+    st = lambda x: """Charts.PairBoundS ((%s.H1 : ℝ) / %s.E) ((%s.H2 : ℝ) / %s.E)
+    ((%s.C : ℝ) / %s.E) ((%s.W1 : ℝ) / %s.E) ((%s.W2 : ℝ) / %s.E)
+    ((%s.K : ℝ) / (%s.E : ℝ) ^ 2) ((%s.Lz : ℝ) / %s.q) %s.R""" .replace('%s', x)
+    out[0] = out[0].replace(KIMP, SUMIMP).replace('Charts.PairChartsUVK', 'Charts.PairBoundS')
+    out.append('\n/-- **The bound of the row on the marks with `a + b ≤ 1`.** -/\ntheorem charts : ' + st('row') +
+               ' :=\n  row.pairBoundS_of k00 k02 k10 kE strips base\n    ' + '\n    '.join(args) + '\n')
+    if r0:
+        out.append('theorem round : UVRow.roundOK row0 row %d = true := by decide +kernel\n' % cscale)
+        out.append('/-- **The bound of the row as given.** -/\ntheorem charts0 : ' + st('row0') +
+                   ' :=\n  UVRow.pairBoundS_of_round row0 row %d round charts\n' % cscale)
+    out.append('end %s.%s\n' % (ns, name))
+    return '\n'.join(out)
+
 def modname(path):
     rel = os.path.relpath(os.path.abspath(path), os.getcwd())
     assert rel.endswith('.lean') and not rel.startswith('..'), rel
@@ -387,23 +443,23 @@ module
 @[expose] public section
 """
 
-def emit_split(r, r0, cscale, ks, strips, name, ns, src_sha, out, group=8, ssplit=0):
+def emit_split(r, r0, cscale, ks, strips, name, ns, src_sha, out, group=8, ssplit=0, summ=False):
     """Split form: OUT/<name>/Row.lean (data + base), OUT/<name>/P<i>.lean (piece theorems, one strip or
     up to `group` corner pieces each), and OUT (assembly). Returns {path: text} in build order."""
-    full = emit(r, r0, cscale, ks, strips, name, ns, src_sha, ssplit).split('\n')
+    full = emit(r, r0, cscale, ks, strips, name, ns, src_sha, ssplit, summ).split('\n')
     base_dir = out[:-5]
     files = {}
     # the data part: everything up to and including `theorem base`
     k = next(j for j, l in enumerate(full) if l.startswith('theorem base'))
     pre = full[:k + 1]
     body_start = next(j for j, l in enumerate(pre) if l.startswith('namespace '))
-    imp = 'public import MathlibExt.Geometry.SpherePackingDimensionFour.MarkedBound.Bridge.ChartsUVKernel'
+    imp = SUMIMP if summ else KIMP
     rowtxt = (HEADER % imp) + '\n/-! Data of the row `%s` (generated, split form; source sha256 `%s`). -/\n\n' % (name, src_sha) + \
         '\n'.join(pre[body_start:]) + '\n\nend %s.%s\n' % (ns, name)
     rowp = os.path.join(base_dir, 'Row.lean'); files[rowp] = rowtxt
-    pieces = [l for l in full if re.match(r'theorem (c\d\d_\d+|s_\d+(_\d+)?) :', l)
+    pieces = [l for l in full if re.match(r'theorem (c(?:\d\d|E)_\d+|s_\d+(_\d+)?) :', l)
               and l.endswith(':= by decide +kernel')]
-    one = [l for l in full if re.match(r'theorem (c\d\d_\d+|s_\d+(_\d+)?) :', l)]
+    one = [l for l in full if re.match(r'theorem (c(?:\d\d|E)_\d+|s_\d+(_\d+)?) :', l)]
     assert len(one) == len(pieces) + sum(1 for l in full if re.match(r'theorem s_\d+ :', l) and not l.endswith('kernel'))
     groups = []; cur = []
     for l in pieces:
@@ -420,7 +476,7 @@ def emit_split(r, r0, cscale, ks, strips, name, ns, src_sha, out, group=8, sspli
         pp = os.path.join(base_dir, 'P%d.lean' % gi); parts.append(pp)
         files[pp] = (HEADER % ('public import ' + modname(rowp))) + '\nnamespace %s.%s\n\n%s\n\n%s\n\nend %s.%s\n' % (
             ns, name, openl, '\n'.join(g), ns, name)
-    rest = full[next(j for j, l in enumerate(full) if l.startswith('theorem ok ') or l == GLUE_MARK):]
+    rest = full[next(j for j, l in enumerate(full) if l.startswith('theorem ok ') or l == GLUE_MARK or (summ and l.startswith('/-- **The bound of the row on'))):]
     topimp = [modname(pp) for pp in parts] + ([SIMP.split()[-1]] if GLUE_MARK in full else [])
     files[out] = (HEADER % '\n'.join('public import ' + m for m in topimp)) + \
         '\n/-!\n# Pair charts for the row `%s` (generated, split form)\n\nData in `%s`, sign tests in `P*`.\n-/\n\nnamespace %s.%s\n\n%s\n\n' % (
@@ -446,25 +502,26 @@ def main():
     if rbits:
         rr = round_row(r, rbits, log)
         if rr is not None: r0, r, cscale = r, rr[0], rr[1]
+    summ = '--sum' in a
     ks = []
-    for al, be in corners(r):
-        k = plan_corner(r, al, be, fcmax, log)
+    for i, (al, be) in enumerate(corners(r)):
+        k = plan_corner(r, al, be, fcmax if not (summ and i == 3) else max(fcmax, 3), log, edge=summ and i == 3)
         if k is None:
             print('UV_FAIL corner %s' % name); sys.exit(2)
         ks.append(k)
-    strips = plan_strips(r, fmax, log)
+    strips = plan_strips(r, fmax, log, summ)
     if strips is None:
         print('UV_FAIL face %s' % name); sys.exit(2)
-    assert ok(r, ks, strips)
+    assert okS(r, ks[:3], ks[3], strips) if summ else ok(r, ks, strips)
     if '--split' in a:
-        files = emit_split(r, r0, cscale, ks, strips, name, ns, sha, out, ssplit=ssplit)
+        files = emit_split(r, r0, cscale, ks, strips, name, ns, sha, out, ssplit=ssplit, summ=summ)
         import shutil
         if os.path.isdir(out[:-5]): shutil.rmtree(out[:-5])
         os.makedirs(out[:-5])
         for fp, txt in files.items(): open(fp, 'w').write(txt)
         print('UV_SPLIT %s parts=%s' % (name, ','.join(modname(fp) for fp in files)))  # dict order: Row, P0..Pn, top
     else:
-        open(out, 'w').write(emit(r, r0, cscale, ks, strips, name, ns, sha, ssplit))
+        open(out, 'w').write(emit(r, r0, cscale, ks, strips, name, ns, sha, ssplit, summ))
     print('UV_OK %s corner_pieces=%s strips=%d kinds=%s max_strip_depth=%d src_sha256=%s' % (
         name, '/'.join(str(len(k)) for k in ks), len(strips), ''.join(str(s[2]) for s in strips),
         max(s[3] for s in strips), sha))
