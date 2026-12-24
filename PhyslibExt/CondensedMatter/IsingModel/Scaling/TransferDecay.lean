@@ -272,7 +272,8 @@ theorem norm_le_of_mesh_iter {J n : ℕ} {u len C M : ℝ} (α : Fin J → ℝ) 
     (hslice : ∀ (j : Fin J) (p : Fin J → ℝ), (∀ i, IsMesh n (p i) ∧ |p i| ≤ u) →
       ∃ f : ℂ → ℂ, DifferentiableOn ℂ f (closedBall 0 (8 * u)) ∧
         (∀ z ∈ closedBall (0 : ℂ) (8 * u), ‖f z‖ ≤ C) ∧
-        ∀ m : ℤ, f (((m : ℝ) / n : ℝ) : ℂ) = G (Function.update p j ((m : ℝ) / n)))
+        ∀ m : ℤ, |(m : ℝ) / n| ≤ u →
+          f (((m : ℝ) / n : ℝ) : ℂ) = G (Function.update p j ((m : ℝ) / n)))
     (hsmall : ∀ p : Fin J → ℝ, (∀ i, IsMesh n (p i) ∧ α i ≤ p i ∧ p i ≤ α i + len) →
       ‖G p‖ ≤ C * Real.exp (-M)) :
     ‖G 0‖ ≤ C * meshK u len ^ J * Real.exp (-(meshθ u len ^ J * M)) := by
@@ -310,7 +311,7 @@ theorem norm_le_of_mesh_iter {J n : ℕ} {u len C M : ℝ} (α : Fin J → ℝ) 
         (hαlen j) hn (by positivity) hM' hf
         (fun z hz => (hfC z hz).trans (le_mul_of_one_le_right hC0 hKk))
         (fun m h1 h2 => by
-          rw [hfG m]
+          rw [hfG m (abs_le.2 ⟨by linarith [hα j], by linarith [hαlen j]⟩)]
           refine ih (Nat.le_of_succ_le hk) _ fun i => ?_
           by_cases hij : i = j
           · subst hij
@@ -321,7 +322,7 @@ theorem norm_le_of_mesh_iter {J n : ℕ} {u len C M : ℝ} (α : Fin J → ℝ) 
             refine ⟨(hp i).1, fun h => (hp i).2.1 (Nat.lt_succ_of_lt h), fun h => ?_⟩
             exact (hp i).2.2 (lt_of_le_of_ne h (Ne.symm hik)))
       have hf0 : f 0 = G p := by
-        have := hfG 0
+        have := hfG 0 (by simp [hu.le])
         simp only [Int.cast_zero, zero_div, Complex.ofReal_zero] at this
         rw [this]
         have hpj : p j = 0 := (hp j).2.1 (Nat.lt_succ_self k)
