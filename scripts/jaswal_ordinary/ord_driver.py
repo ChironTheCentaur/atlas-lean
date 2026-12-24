@@ -70,7 +70,7 @@ def piece(row):
         subprocess.run(['cp', saved, mod])
     if not os.path.exists(mod):
         if a.build_only: return
-        rel = 'pairs/%s/two_class.json' % f
+        rel = 'pairs/%s/%s' % (f, sorted(x for x in os.listdir(os.path.join(DEP, 'certificates', 'pairs', f)) if x.endswith('.json'))[0])
         dsha = sha(os.path.join(DEP, 'certificates', rel))
         t0 = time.time()
         r = subprocess.run([PY, '-I', GEN, '--atlas', ATLAS, '--tab-import', '%s.%s.Tab' % (PK, m),
