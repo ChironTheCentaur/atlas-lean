@@ -11,6 +11,19 @@ MP=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.$SL.Cel
 DP=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL/Cells
 NS=D4Packing.CasePairs.T2f.$SL.Cells.$PC
 mkdir -p "$LOG"
+# wait until a build of about $1 MB fits, then reserve it under pid $2 (the cell's own shell, alive for the
+# whole build; a reservation of a dead pid is dropped)
+memwait() {
+  mkdir -p /tmp/g4b_mem.d
+  while :; do
+    ok=$(flock /tmp/g4b_mem.lock bash -c 'u=0; for r in /tmp/g4b_mem.d/*; do [ -f "$r" ] || continue; p=${r##*/}
+        if kill -0 "$p" 2>/dev/null; then u=$(( u + $(cat "$r") )); else rm -f "$r"; fi; done
+      m=/sys/fs/cgroup/memory$(awk -F: "\$2==\"memory\"{print \$3}" /proc/self/cgroup)/memory.stat
+      if [ -f "$m" ]; then a=$(awk "/^hierarchical_memory_limit /{l=\$2} /^total_rss /{r=\$2} END{print int((l-r)/1048576)-1500}" "$m")
+      else a=$(awk "/MemAvailable/{print int(\$2/1024)}" /proc/meminfo); fi
+      if { [ $(( u + $1 )) -le "${MEMBUDGET:-12500}" ] && [ "$a" -ge "$1" ]; } || [ "$u" = 0 ]; then echo "$1" > /tmp/g4b_mem.d/$2; echo 1; fi' _ "$1" "$2")
+    [ "$ok" = 1 ] && break; sleep 10; done
+}
 one() {
   cid=$1; f=$DP/${PC}_$cid.lean
   if [ -f "$LOG/$cid.ok" ] && [ -f "$f" ] && [ -f ".lake/build/lib/lean/$DP/${PC}_$cid.olean" ] && [ "$(cat "$LOG/$cid.ok")" = "$(sha256sum "$f" | cut -c1-64)" ] && { [ "${2:-0}" = 0 ] || grep -q "^theorem cellAt" "$f"; }; then
@@ -35,16 +48,9 @@ one() {
   # CPU of the build itself (user+sys of lake and lean), not wall time: lock waiting is not counted
   # at most SLOTS (default 3) cell builds at once in this container, whatever the number of drivers
   while :; do for k in $(seq 1 "${SLOTS:-3}"); do exec {fd}>/tmp/g4b_slot.$k; if flock -n $fd; then break 2; fi; exec {fd}>&-; done; sleep 5; done
-  while :; do
-    ok=$(flock /tmp/g4b_mem.lock bash -c 'u=0; for r in /tmp/g4b_mem.d/*; do [ -f "$r" ] || continue; p=${r##*/}
-        if kill -0 "$p" 2>/dev/null; then u=$(( u + $(cat "$r") )); else rm -f "$r"; fi; done
-      m=/sys/fs/cgroup/memory$(awk -F: "\$2==\"memory\"{print \$3}" /proc/self/cgroup)/memory.stat
-      if [ -f "$m" ]; then a=$(awk "/^hierarchical_memory_limit /{l=\$2} /^total_rss /{r=\$2} END{print int((l-r)/1048576)-1500}" "$m")
-      else a=$(awk "/MemAvailable/{print int(\$2/1024)}" /proc/meminfo); fi
-      if { [ $(( u + $1 )) -le "${MEMBUDGET:-12500}" ] && [ "$a" -ge "$1" ]; } || [ "$u" = 0 ]; then echo "$1" > /tmp/g4b_mem.d/$2; echo 1; fi' _ "$est" "$BASHPID")
-    [ "$ok" = 1 ] && break; sleep 10; done
+  me=$BASHPID; memwait "$est" "$me"
   cpu=$( { TIMEFORMAT='%U %S'; time flock $lk /tmp/g4b_build.lock lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; } 2>&1 )
-  exec {fd}>&-; rm -f /tmp/g4b_mem.d/$BASHPID
+  exec {fd}>&-; rm -f /tmp/g4b_mem.d/$me
   rc=0; grep -q "Build completed successfully" "$LOG/$cid.log" || rc=1
   cpu=$(echo "$cpu" | awk '{printf "%d", $1+$2}')
   if [ $rc -eq 0 ] && ! grep -q "error" "$LOG/$cid.log"; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; st=PASS; else st=FAIL; fi
@@ -59,14 +65,15 @@ wrap() {
   [ -f "$LOG/$host.ok" ] || { echo "$cid NOHOST host=$host"; return; }
   python3 -I scripts/jaswal_slices/cells/gen_wrap.py "$f" --mod "$MP.${PC}_$cid" --slice "$SL" --cells "$MP.$PC" \
     --cellns "$NS" --tname "$TN" --cid "$cid" --host "$host" || { echo "$cid GENFAIL wrap"; return; }
-  s=$(date +%s)
+  s=$(date +%s); me=$BASHPID; memwait 3000 "$me"
   cpu=$( { TIMEFORMAT='%U %S'; time flock -s /tmp/g4b_build.lock lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; } 2>&1 )
+  rm -f /tmp/g4b_mem.d/$me
   rc=0; grep -q "Build completed successfully" "$LOG/$cid.log" || rc=1
   cpu=$(echo "$cpu" | awk '{printf "%d", $1+$2}')
   if [ $rc -eq 0 ] && ! grep -q "error" "$LOG/$cid.log"; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; st=PASS; else st=FAIL; fi
   echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=0 tier=wrap host=$host"
 }
-export -f one wrap; export DUMP SL PC TN DP MP NS LOG
+export -f memwait one wrap; export DUMP SL PC TN DP MP NS LOG
 awk -F'\t' '$2=="OK"{print $1}' "$DUMP" > "$LOG/ok.list"
 if [ "${SHARE:-1}" = 1 ] && [ -f "$LOG/table.json" ]; then
   python3 -I scripts/jaswal_slices/cells/share.py "$LOG/table.json" "$LOG/share" || exit 1
