@@ -90,3 +90,11 @@ info: 'MathlibExt.Analysis.Scattering.CurvedTomographyVolumeRigidity3D.bowl_tomo
 -/
 #guard_msgs in
 #print axioms bowl_tomography_and_rigidity
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedTomographyVolumeRigidity3D.volume_eq_of_boundaryDist_eq_conformal_simple' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms volume_eq_of_boundaryDist_eq_conformal_simple
