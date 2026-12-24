@@ -20,13 +20,14 @@ ap = argparse.ArgumentParser()
 ap.add_argument('dump'); ap.add_argument('cid'); ap.add_argument('out')
 ap.add_argument('--mod', required=True)        # module of this file
 ap.add_argument('--slice', required=True)      # e.g. S2275
-ap.add_argument('--cells', required=True)      # module of the piece's cell table
-ap.add_argument('--cellns', required=True)     # its namespace
+ap.add_argument('--cells', default='')      # module of the piece's cell table
+ap.add_argument('--cellns', default='')     # its namespace
 ap.add_argument('--tname', required=True)      # triple def in <slice>.Tab, e.g. t011
 ap.add_argument('--Bp', type=int, default=48)
 ap.add_argument('--Br', type=int, default=32)
 ap.add_argument('--Cm', type=int, default=24)
 ap.add_argument('--depth', type=int, default=40)
+ap.add_argument('--shared', default='')   # literal cell JSON: a module shared by every piece with this cell
 ap.add_argument('--axis', default='spread', choices=['spread', 'cycle'])
 ap.add_argument('--plant', default='')
 ap.add_argument('--chunk', type=int, default=500)
@@ -531,6 +532,16 @@ def term_lean(c, k):
 
 NSs = 'D4Packing.CasePairs.T2f.' + args.slice
 ns = args.mod.replace('MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.', 'D4Packing.CasePairs.')
+CELLAT = '''
+/-- `cell` for any data equal to this cell's: the form the per-piece modules use. -/
+theorem cellAt (b : Fin 3 → ℚ) (w : Fin 3 → Fin 3 → ℚ) (J : Finset (Fin 4)) (c : Cell) (hb : b = bc)
+    (hw : w = wc) (hJ : J = Jc) (hcl : c = cl) : ∀ z : Fin 3 → ℝ, (∀ i, z i ∈ Set.Icc 0 1) →
+    0 ≤ Charts.gram (fun e => (chartXC b w J c e).ev z) →
+      trow sys (tab.fd.G3 sys) (mdK tab kap) tt ((chartXC b w J c 0).ev z)
+        ((chartXC b w J c 1).ev z) ((chartXC b w J c 2).ev z) (c.u0.ev z) (c.u1.ev z)
+        (c.u2.ev z) ≤ CellTab.L tt := by
+  subst hb hw hJ hcl; exact cell
+'''
 qi, ci = [int(v[1:]) for v in args.cid.split('_')]
 L = []
 L.append('''/-
@@ -547,8 +558,7 @@ doi:10.5281/zenodo.25255650 (Apache-2.0).
 module
 
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.%s.CellTab
-public import %s
-
+%s
 /-!
 # Cell `%s` of a cell table of `%s`
 
@@ -571,11 +581,27 @@ open D4Packing.CasePairs.Ordinary D4Packing.CasePairs.Ordinary.TripleEx
 open D4Packing.CasePairs.T2a D4Packing.CasePairs.T2a.FastFEx
 open D4Packing.CasePairs.T2a.FastFExPieces D4Packing.CasePairs.T2a.FExBridge
 open D4Packing.CasePairs.T2a.FExCut D4Packing.CasePairs.T2f.CellCharts %s %s.Tab
-''' % (args.slice, args.cells, args.cid, args.cellns, ns, NSs, NSs))
-L.append('def cl : Cell := (%s.tab.getD %d default).cells.getD %d default' % (args.cellns, qi, ci))
-L.append('def Jc : Finset (Fin 4) := (%s.tab.getD %d default).capJ %s.rowsQ.length' % (args.cellns, qi, args.cellns))
-L.append('def bc : Fin 3 → ℚ := %s.bq' % args.cellns)
-L.append('def wc : Fin 3 → Fin 3 → ℚ := %s.wq' % args.cellns)
+''' % (args.slice, ('' if args.shared else 'public import %s\n' % args.cells), args.cid, (args.cellns or 'its slice (shared by content)'), ns, NSs, NSs))
+if args.shared:
+    # literals printed exactly as gen_cells.py prints the piece tables, so the thin per-piece modules close
+    # bc, wc, cl by rfl (and Jc by decide)
+    LIT = json.load(open(args.shared))
+    def qL(x):
+        x = Fraction(x[0], x[1])
+        if x.denominator == 1: return '(%d : ℚ)' % x.numerator
+        return '((%d : ℤ) / (%d : ℤ) : ℚ)' % (x.numerator, x.denominator)
+    def vecL(v): return '![%s]' % ', '.join(qL(x) for x in v)
+    def affL(f): return '⟨%s, %s, %s⟩' % (qL(f[0]), qL(f[1]), qL(f[2]))
+    cellLit = '{ lo := ![%s], hi := ![%s] }' % (', '.join(affL(f) for f in LIT['cell'][0]), ', '.join(affL(f) for f in LIT['cell'][1]))
+    L.append('def cl : Cell := ' + cellLit)
+    L.append('def Jc : Finset (Fin 4) := ' + ('∅' if not LIT['J'] else '{%s}' % ', '.join(str(e) for e in LIT['J'])))
+    L.append('def bc : Fin 3 → ℚ := ![%s]' % ', '.join(qL(c[0]) for c in LIT['caps']))
+    L.append('def wc : Fin 3 → Fin 3 → ℚ := ![%s]' % ', '.join(vecL(c[1]) for c in LIT['caps']))
+else:
+    L.append('def cl : Cell := (%s.tab.getD %d default).cells.getD %d default' % (args.cellns, qi, ci))
+    L.append('def Jc : Finset (Fin 4) := (%s.tab.getD %d default).capJ %s.rowsQ.length' % (args.cellns, qi, args.cellns))
+    L.append('def bc : Fin 3 → ℚ := %s.bq' % args.cellns)
+    L.append('def wc : Fin 3 → Fin 3 → ℚ := %s.wq' % args.cellns)
 L.append('def tt : Fin 2 × Fin 2 × Fin 2 := %s' % args.tname)
 L.append('private def pcs : List FEx := CellTab.kpieces tt bc wc Jc cl')
 L.append('private def cfg : Cfg := ⟨%d, %d, %d, %d, %d, %d⟩' % (WR, OR, Br, shape[0], shape[1], shape[2]))
@@ -703,7 +729,7 @@ theorem cell : ∀ z : Fin 3 → ℝ, (∀ i, z i ∈ Set.Icc 0 1) →
   %s CellTab.hP CellTab.hi2 CellTab.hilen fastTab tab ubar bQ wQ kap sys hh_sys hn_sys
     fastTab_matches tt ht (CellTab.L tt) CellTab.F0 bc wc Jc cl hOK hcut hk CellTab.splits hg3
     hc ps hps hp hqB %s hx hy hGOK hG hbG tr_ch hchk
-
+%s
 end %s
-''' % (EG, kg, FG, CHK, CELLTHM, ELEVARGS, ns))
+''' % (EG, kg, FG, CHK, CELLTHM, ELEVARGS, CELLAT, ns))
 open(args.out, 'w').write('\n'.join(L))

@@ -12,10 +12,12 @@ DP=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL
 t0=$(date +%s)
 scripts/jaswal_slices/cells/run_piece2.sh "$DEP" "$REL" "$SL" "$TY" "$BR" "$CO" "$J" "$RUNS"; rc=$?
 v=$(grep "^VERDICT" "$R/GATE.md" 2>/dev/null | tail -1)
-n=$(grep -c " PASS " "$R/cells.out" 2>/dev/null); nf=$(grep -vc " PASS \| SKIP" "$R/cells.out" 2>/dev/null)
-cpu=$(grep -o "cpu=[0-9]*" "$R/cells.out" | cut -d= -f2 | paste -sd+ | bc 2>/dev/null)
-gen=$(grep -o "gen=[0-9]*" "$R/cells.out" | cut -d= -f2 | paste -sd+ | bc 2>/dev/null)
+n=$(grep -c " PASS \| SKIP" "$R/cells.out" 2>/dev/null); nf=$(grep -vc " PASS \| SKIP" "$R/cells.out" 2>/dev/null)
+cpu=$(cat "$R/cells.prev" "$R/cells.out" 2>/dev/null | grep -o "cpu=[0-9]*" | cut -d= -f2 | paste -sd+ | bc 2>/dev/null)
+gen=$(cat "$R/cells.prev" "$R/cells.out" 2>/dev/null | grep -o "gen=[0-9]*" | cut -d= -f2 | paste -sd+ | bc 2>/dev/null)
 if [ $rc -eq 0 ] && echo "$v" | grep -q "PASS"; then
+  # the committed modules also go to the project folder, so a reclaimed container loses nothing
+  cp "$DP/Cells/$PC.lean" "$R/table.lean"; cp "$DP/Pieces/$PC.lean" "$R/piece.lean"
   printf 'slice %s piece %s cells_pass %s cpu_s %s gen_s %s wall_s %s %s\n' "$SL" "$PC" "$n" "${cpu:-0}" "${gen:-0}" "$(( $(date +%s) - t0 ))" "$v" > "$R/DONE"
   # keep the table and piece modules (committed) and the sha manifest (.ok files in R); cell modules regenerate
   # byte for byte from the dump, so the local copies and build outputs go

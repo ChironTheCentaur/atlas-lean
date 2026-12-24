@@ -13,13 +13,14 @@ NS=D4Packing.CasePairs.T2f.$SL.Cells.$PC
 mkdir -p "$LOG"
 one() {
   cid=$1; f=$DP/${PC}_$cid.lean
-  if [ -f "$LOG/$cid.ok" ] && [ -f "$f" ] && [ -f ".lake/build/lib/lean/$DP/${PC}_$cid.olean" ] && [ "$(cat "$LOG/$cid.ok")" = "$(sha256sum "$f" | cut -c1-64)" ]; then
+  if [ -f "$LOG/$cid.ok" ] && [ -f "$f" ] && [ -f ".lake/build/lib/lean/$DP/${PC}_$cid.olean" ] && [ "$(cat "$LOG/$cid.ok")" = "$(sha256sum "$f" | cut -c1-64)" ] && { [ "${2:-0}" = 0 ] || grep -q "^theorem cellAt" "$f"; }; then
     echo "$cid SKIP"; return; fi
   G="python3 -I scripts/jaswal_slices/cells/gen_cellfex.py $DUMP $cid $f --mod $MP.${PC}_$cid --slice $SL --cells $MP.$PC --cellns $NS --tname $TN --stats $LOG/$cid.json"
-  # precision tiers: default fields (fast fail at 8000 boxes), then wide fields, then (CORNERS=1 only) the
+  # precision tiers: default fields (fast fail at 2500 boxes: every tier-1 pass so far used at most 1,293, and a failing
+  # tier-1 try at 8000 cost about 60 s of a tier-2 cell's generation), then wide fields, then (CORNERS=1 only) the
   # value bits of a near-tangent corner (B about 56, c37/C37_RESULT.md); tier 3 cells are DEFERred otherwise
   g0=$(date +%s); tier=1
-  $G --max-boxes 8000 > "$LOG/$cid.gen" 2>&1 || { tier=2; $G --Br 44 --Bp 60 > "$LOG/$cid.gen" 2>&1; } || {
+  $G --max-boxes ${T1BOXES:-2500} > "$LOG/$cid.gen" 2>&1 || { tier=2; $G --Br 44 --Bp 60 > "$LOG/$cid.gen" 2>&1; } || {
     if [ "${CORNERS:-0}" = 1 ]; then tier=3; $G --Br 64 --Bp 80 --depth 60 --max-boxes 150000 > "$LOG/$cid.gen" 2>&1 || { echo "$cid GENFAIL tier=3"; return; }
     else echo "$cid DEFER"; return; fi; }
   gs=$(( $(date +%s) - g0 ))
@@ -38,5 +39,33 @@ one() {
   if [ $rc -eq 0 ] && ! grep -q "error" "$LOG/$cid.log"; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; st=PASS; else st=FAIL; fi
   echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=$gs tier=$tier"
 }
-export -f one; export DUMP SL PC TN DP MP NS LOG
-awk -F'\t' '$2=="OK"{print $1}' "$DUMP" | xargs -P "$J" -I{} bash -c 'one {}'
+# cells of the piece with the same content key (share.py: cell, tight caps, cap data, type) are built once: the
+# first in table order is the host (full module, `cellAt`), each later one a thin module citing it (gen_wrap.py)
+wrap() {
+  cid=$1; host=$2; f=$DP/${PC}_$cid.lean
+  if [ -f "$LOG/$cid.ok" ] && [ -f "$f" ] && [ -f ".lake/build/lib/lean/$DP/${PC}_$cid.olean" ] && [ "$(cat "$LOG/$cid.ok")" = "$(sha256sum "$f" | cut -c1-64)" ]; then
+    echo "$cid SKIP"; return; fi
+  [ -f "$LOG/$host.ok" ] || { echo "$cid NOHOST host=$host"; return; }
+  python3 -I scripts/jaswal_slices/cells/gen_wrap.py "$f" --mod "$MP.${PC}_$cid" --slice "$SL" --cells "$MP.$PC" \
+    --cellns "$NS" --tname "$TN" --cid "$cid" --host "$host" || { echo "$cid GENFAIL wrap"; return; }
+  s=$(date +%s)
+  cpu=$( { TIMEFORMAT='%U %S'; time flock -s /tmp/g4b_build.lock lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; } 2>&1 )
+  rc=0; grep -q "Build completed successfully" "$LOG/$cid.log" || rc=1
+  cpu=$(echo "$cpu" | awk '{printf "%d", $1+$2}')
+  if [ $rc -eq 0 ] && ! grep -q "error" "$LOG/$cid.log"; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; st=PASS; else st=FAIL; fi
+  echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=0 tier=wrap host=$host"
+}
+export -f one wrap; export DUMP SL PC TN DP MP NS LOG
+awk -F'\t' '$2=="OK"{print $1}' "$DUMP" > "$LOG/ok.list"
+if [ "${SHARE:-1}" = 1 ] && [ -f "$LOG/table.json" ]; then
+  python3 -I scripts/jaswal_slices/cells/share.py "$LOG/table.json" "$LOG/share" || exit 1
+  # host of each OK cell = first OK cell with its key; pairs (cid host), host lines have cid = host
+  awk -F'\t' 'NR==FNR{ok[$1]=1; next} ($1 in ok){ if(!($2 in h)) h[$2]=$1; print $1, h[$2] }' "$LOG/ok.list" "$LOG/share/share.tsv" > "$LOG/hosts.txt"
+  [ "$(wc -l < "$LOG/hosts.txt")" = "$(wc -l < "$LOG/ok.list")" ] || { echo "share: cell sets differ"; exit 1; }
+  # a host needs `cellAt` only while one of its later cells has no valid .ok (modules built before sharing lack it)
+  python3 -I scripts/jaswal_slices/cells/share_need.py "$LOG/hosts.txt" "$LOG" "$DP/$PC" ".lake/build/lib/lean/$DP/$PC" > "$LOG/hosts_need.txt" || exit 1
+  xargs -P "$J" -L1 bash -c 'one "$0" "$1"' < "$LOG/hosts_need.txt"
+  awk '$1!=$2{print $1, $2}' "$LOG/hosts.txt" | xargs -P "$J" -L1 bash -c 'wrap "$0" "$1"'
+else
+  xargs -P "$J" -I{} bash -c 'one {}' < "$LOG/ok.list"
+fi

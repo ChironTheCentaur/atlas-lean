@@ -32,6 +32,8 @@ fi
 if awk -F'\t' '$2=="OK" && $4!="true"' "$D" | grep -q .; then echo "fOK false on a cell"; exit 1; fi
 awk -F'\t' '$2=="OK"{print $1}' "$D" > "$R/cells.list"
 echo "[$(date -u +%T)] cells ($(awk -F'\t' '$2=="OK"' "$D" | wc -l))"
+# a restart keeps the earlier lines (their CPU counts in DONE) in cells.prev
+[ -s "$R/cells.out" ] && cat "$R/cells.out" >> "$R/cells.prev"
 scripts/jaswal_slices/cells/build_cells.sh "$D" "$SL" "$PC" "$TY" "$J" "$R" > "$R/cells.out" 2>&1
 if grep -qv "PASS\|SKIP" "$R/cells.out"; then echo "some cells FAILED:"; grep -v "PASS\|SKIP" "$R/cells.out"; exit 1; fi
 echo "[$(date -u +%T)] piece + gate"
