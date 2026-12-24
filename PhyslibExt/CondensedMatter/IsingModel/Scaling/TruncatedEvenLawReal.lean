@@ -144,4 +144,167 @@ theorem tendsto_tsum_blockFn {a b : ℕ → ℤ → (Fin 2 → ℤ) → (Fin 2 �
 
 end Generic
 
+/-! ## The truncated edges converge in the reflection space -/
+
+section Edge
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+
+omit [MeasurableSpace Ω] in
+/-- The tails decrease with the level: `|B 1{|B| > L'+1}| ≤ |B 1{|B| > L+1}|` for `L ≤ L'`. -/
+theorem norm_tail_anti (B : Ω → ℂ) {L L' : ℕ} (hLL : L ≤ L') (ω : Ω) :
+    ‖tail B L' ω‖ ≤ ‖tail B L ω‖ := by
+  unfold tail
+  split_ifs with h1 h2
+  · exact le_rfl
+  · exact absurd (lt_of_le_of_lt (lev_mono hLL) h1) h2
+  · simp
+  · simp
+
+/-- **The tail of a block times an `L²` partner tends to `0` in `L²`**: if `B · g ∈ L²`, then
+`‖B 1{|B| > L+1} · g‖₂ → 0` (dominated convergence; the tail vanishes once `L + 1 ≥ |B(ω)|`). -/
+theorem tendsto_eLpNorm_tail_mul {B g : Ω → ℂ} (hB : AEStronglyMeasurable B μ)
+    (hg : AEStronglyMeasurable g μ) (hBg : MemLp (fun ω => B ω * g ω) 2 μ) :
+    Tendsto (fun L => eLpNorm (fun ω => tail B L ω * g ω) 2 μ) atTop (𝓝 0) := by
+  have h2 : (2 : ℝ≥0∞) ≠ 0 := by norm_num
+  have h2' : (2 : ℝ≥0∞) ≠ ∞ := by norm_num
+  refine (tendsto_congr fun L => eLpNorm_eq_lintegral_rpow_eNorm_toReal h2 h2'
+    ((aestronglyMeasurable_tail hB L).mul hg)).2 ?_
+  have hfin : ∫⁻ ω, ‖B ω * g ω‖ₑ ^ (2 : ℝ≥0∞).toReal ∂μ ≠ ∞ :=
+    (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top h2 h2' hBg.eLpNorm_lt_top).ne
+  have hlim : Tendsto (fun L => ∫⁻ ω, ‖tail B L ω * g ω‖ₑ ^ (2 : ℝ≥0∞).toReal ∂μ) atTop
+      (𝓝 (∫⁻ _, 0 ∂μ)) := by
+    refine tendsto_lintegral_of_dominated_convergence' _ (fun L => ?_) (fun L => ?_) hfin ?_
+    · exact (((aestronglyMeasurable_tail hB L).mul hg).eNorm.pow_const _)
+    · refine Eventually.of_forall fun ω => ?_
+      show ‖tail B L ω * g ω‖ₑ ^ _ ≤ ‖B ω * g ω‖ₑ ^ _
+      gcongr
+      rw [eNorm_mul, eNorm_mul]
+      gcongr
+      exact eNorm_le_iff_norm_le.2 (norm_tail_le B L ω)
+    · refine Eventually.of_forall fun ω => tendsto_const_nhds.congr' ?_
+      obtain ⟨L₀, hL₀⟩ := exists_nat_ge ‖B ω‖
+      filter_upwards [eventually_ge_atTop L₀] with L hL
+      have : ‖B ω‖ ≤ lev L := by
+        unfold lev
+        have : (L₀ : ℝ) ≤ L := by exact_mod_cast hL
+        linarith
+      have ht : tail B L ω = 0 := by simp [tail, not_lt.2 this]
+      rw [ht, zero_mul, eNorm_zero, ENNReal.zero_rpow_of_pos (by norm_num)]
+  rw [lintegral_zero] at hlim
+  have := (ENNReal.continuous_rpow_const (y := 1 / (2 : ℝ≥0∞).toReal)).tendsto 0 |>.comp hlim
+  rwa [ENNReal.zero_rpow_of_pos (by norm_num)] at this
+
+/-- `L⁴ · L⁴ ⊆ L²` (Hölder), for the block and the shifted local vector. -/
+theorem memLp_two_mul_of_four {f g : Ω → ℂ} (hf : MemLp f 4 μ) (hg : MemLp g 4 μ) :
+    MemLp (fun ω => f ω * g ω) 2 μ := by
+  have := holderTriple_four_four_two
+  exact hf.mul hg
+
+variable {Θ : Ω → Ω} {hΘ : MeasurePreserving Θ μ μ} {V : Submodule ℂ (Lp ℂ 2 μ)}
+  [Fact ((∀ x, reflL2 Θ hΘ (reflL2 Θ hΘ x) = x) ∧ IsRP (reflL2 Θ hΘ) V)]
+
+/-- `D_L(n)[W] = [b_L · (W ∘ τ_n)]` with `b_L = truncC (L + 1) ∘ B_n`. -/
+theorem _root_.StatMech.Ising.Scaling.TruncatedEvenLaw.TruncBlocks.D_coe (S : TruncBlocks Θ hΘ V) (L : ℕ) (n : ℤ × ℤ)
+    (W : OSVec (reflL2 Θ hΘ) V) :
+    S.D L n (W : Completion (OSVec (reflL2 Θ hΘ) V)) =
+      ((mk (insertion (truncLp (S.B n) (S.hB n) L) (S.τ n) (S.hτ n) W.vec)
+        (S.hV n L _ W.vec_mem) : OSVec (reflL2 Θ hΘ) V) :
+          Completion (OSVec (reflL2 Θ hΘ) V)) :=
+  truncSlab_coe Θ hΘ _ _ _ _ _ _ (S.hV n L) (S.hV' n L) (S.hadj n L) W
+
+/-- **The truncation differences of one slab action on a local vector**:
+`‖D_{L'}(n)[W] - D_L(n)[W]‖ ≤ ‖B_n 1{|B_n| > L+1} · (W ∘ τ_n)‖₂` for `L ≤ L'`. -/
+theorem _root_.StatMech.Ising.Scaling.TruncatedEvenLaw.TruncBlocks.norm_D_sub_coe_le (S : TruncBlocks Θ hΘ V) {L L' : ℕ} (hLL : L ≤ L')
+    (n : ℤ × ℤ) (W : OSVec (reflL2 Θ hΘ) V)
+    (hfin : eLpNorm (fun ω => tail (S.B n) L ω * W.vec (S.τ n ω)) 2 μ ≠ ∞) :
+    ‖S.D L' n (W : Completion (OSVec (reflL2 Θ hΘ) V)) -
+        S.D L n (W : Completion (OSVec (reflL2 Θ hΘ) V))‖ ≤
+      (eLpNorm (fun ω => tail (S.B n) L ω * W.vec (S.τ n ω)) 2 μ).toReal := by
+  rw [S.D_coe, S.D_coe]
+  erw [← Completion.coe_sub, Completion.norm_coe]
+  refine (norm_le _).trans ?_
+  rw [vec_sub, vec_mk, vec_mk]
+  have hsub : insertion (truncLp (S.B n) (S.hB n) L') (S.τ n) (S.hτ n) W.vec -
+      insertion (truncLp (S.B n) (S.hB n) L) (S.τ n) (S.hτ n) W.vec =
+      insertion (truncLp (S.B n) (S.hB n) L' - truncLp (S.B n) (S.hB n) L) (S.τ n) (S.hτ n)
+        W.vec := by
+    rw [insertion_sub]; rfl
+  rw [hsub, Lp.norm_def]
+  refine ENNReal.toReal_mono hfin (eLpNorm_mono_ae (Lp.aestronglyMeasurable _) ?_)
+  have hW := Lp.coeFn_compMeasurePreserving W.vec (S.hτ n)
+  filter_upwards [coeFn_insertion (truncLp (S.B n) (S.hB n) L' - truncLp (S.B n) (S.hB n) L)
+    (S.τ n) (S.hτ n) W.vec, ae_norm_truncLp_sub_le (S.B n) (S.hB n) hLL] with ω h1 h2
+  rw [h1, norm_mul, norm_mul]
+  exact mul_le_mul_of_nonneg_right h2 (norm_nonneg _)
+
+/-- **The truncated slab actions on a local vector are Cauchy**, when `B_n · (W ∘ τ_n) ∈ L²`. -/
+theorem _root_.StatMech.Ising.Scaling.TruncatedEvenLaw.TruncBlocks.cauchySeq_D_coe (S : TruncBlocks Θ hΘ V) (n : ℤ × ℤ)
+    (W : OSVec (reflL2 Θ hΘ) V)
+    (hBW : MemLp (fun ω => S.B n ω * W.vec (S.τ n ω)) 2 μ) :
+    CauchySeq fun L => S.D L n (W : Completion (OSVec (reflL2 Θ hΘ) V)) := by
+  have hg : AEStronglyMeasurable (fun ω => W.vec (S.τ n ω)) μ :=
+    (Lp.aestronglyMeasurable _).comp_measurePreserving (S.hτ n)
+  have hmT : ∀ L, AEStronglyMeasurable (fun ω => tail (S.B n) L ω * W.vec (S.τ n ω)) μ :=
+    fun L => (aestronglyMeasurable_tail (S.hB n) L).mul hg
+  have hle : ∀ L L', L ≤ L' → eLpNorm (fun ω => tail (S.B n) L' ω * W.vec (S.τ n ω)) 2 μ ≤
+      eLpNorm (fun ω => tail (S.B n) L ω * W.vec (S.τ n ω)) 2 μ := fun L L' hLL =>
+    eLpNorm_mono (hmT L') fun ω => by
+      simp only [norm_mul]
+      exact mul_le_mul_of_nonneg_right (norm_tail_anti _ hLL ω) (norm_nonneg _)
+  have hfin : ∀ L, eLpNorm (fun ω => tail (S.B n) L ω * W.vec (S.τ n ω)) 2 μ ≠ ∞ := by
+    intro L
+    have h : eLpNorm (fun ω => tail (S.B n) L ω * W.vec (S.τ n ω)) 2 μ ≤
+        eLpNorm (fun ω => S.B n ω * W.vec (S.τ n ω)) 2 μ :=
+      eLpNorm_mono (hmT L) fun ω => by
+        simp only [norm_mul]
+        exact mul_le_mul_of_nonneg_right (norm_tail_le _ L ω) (norm_nonneg _)
+    exact (lt_of_le_of_lt h hBW.eLpNorm_lt_top).ne
+  refine cauchySeq_of_le_tendsto_0
+    (fun L => (eLpNorm (fun ω => tail (S.B n) L ω * W.vec (S.τ n ω)) 2 μ).toReal)
+    (fun L L' N hN hN' => ?_) ?_
+  · rcases le_total L L' with h | h
+    · rw [dist_comm, dist_eq_norm]
+      exact (S.norm_D_sub_coe_le h n W (hfin L)).trans
+        (ENNReal.toReal_mono (hfin N) (hle N L hN))
+    · rw [dist_eq_norm]
+      exact (S.norm_D_sub_coe_le h n W (hfin L')).trans
+        (ENNReal.toReal_mono (hfin N) (hle N L' hN'))
+  · have h := tendsto_eLpNorm_tail_mul (S.hB n) hg hBW
+    rw [← ENNReal.toReal_zero]
+    exact (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h
+
+variable (S : TruncBlocks Θ hΘ V)
+
+/-- **The slab action of the untruncated block** (Qiu's `D(B_n)`), on the vectors where the
+truncated actions converge: `Dlim n w = lim_{L → ∞} D_L(n) w`. -/
+noncomputable def _root_.StatMech.Ising.Scaling.TruncatedEvenLaw.TruncBlocks.Dlim (n : ℤ × ℤ) (w : RS Θ hΘ V) : RS Θ hΘ V :=
+  limUnder atTop fun L => S.D L n w
+
+theorem _root_.StatMech.Ising.Scaling.TruncatedEvenLaw.TruncBlocks.tendsto_Dlim (n : ℤ × ℤ) (W : OSVec (reflL2 Θ hΘ) V)
+    (hBW : MemLp (fun ω => S.B n ω * W.vec (S.τ n ω)) 2 μ) :
+    Tendsto (fun L => S.D L n (W : Completion (OSVec (reflL2 Θ hΘ) V))) atTop
+      (𝓝 (S.Dlim n (W : Completion (OSVec (reflL2 Θ hΘ) V)))) :=
+  tendsto_nhds_limUnder (cauchySeq_tendsto_of_complete (S.cauchySeq_D_coe n W hBW))
+
+/-- **The limit edge vectors on the real axis** `a_{ip}(x) = D(B_{i+p}) W_i(x)` with Qiu's
+untruncated slab action. -/
+noncomputable def edgeLim (Wc : ℤ × ℤ → ℂ → RS Θ hΘ V) (x : ℝ) :
+    (Fin 2 → ℤ) → (Fin 2 → ℤ) → RS Θ hΘ V :=
+  fun i p => S.Dlim (toPair (i + p)) (Wc (toPair i) x)
+
+/-- **The truncated edges converge to the limit edges** at every real point of the chart, when
+the blocks and the coefficient representatives are in `L⁴` (`RealL4`). -/
+theorem tendsto_edgeLim {Wc : ℤ × ℤ → ℂ → RS Θ hΘ V} {a C₁ : ℝ} (hW : RealL4 Wc a C₁)
+    (hB4 : ∀ n, MemLp (S.B n) 4 μ) {x : ℝ} (hx : |x| ≤ a) (i p : Fin 2 → ℤ) :
+    Tendsto (fun L => edge (S.D L) Wc i p (x : ℂ)) atTop (𝓝 (edgeLim S Wc x i p)) := by
+  obtain ⟨Wl, hWl, hW4⟩ := hW
+  have hWx := hWl (toPair i) x hx
+  unfold edge edgeLim
+  rw [hWx]
+  refine S.tendsto_Dlim _ _ (memLp_two_mul_of_four (hB4 _) ?_)
+  exact (hW4 (toPair i) x hx).1.comp_measurePreserving (S.hτ _)
+
+end Edge
+
 end StatMech.Ising.Scaling.TruncatedEvenLawReal
