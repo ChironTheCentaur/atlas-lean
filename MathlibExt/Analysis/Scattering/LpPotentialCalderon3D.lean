@@ -31,7 +31,7 @@ the exterior form of Cauchy-data inclusion, as in the 2D `BukhgeimCauchyData2D`.
 
 ## Status
 
-Rungs 1-2 of 4, complete (0 sorry). Rungs 3-4 (rotations, CGO product limit, Fourier
+Rungs 1-2 of 4, complete. Rungs 3-4 (rotations, CGO product limit, Fourier
 injectivity) and the unconditional uniqueness theorem `calderon_uniqueness_L32` are in
 `LpPotentialCalderonUniqueness3D`.
 -/
