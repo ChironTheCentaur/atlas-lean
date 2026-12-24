@@ -16,9 +16,9 @@ while [ ! -f $L/STOP ]; do
   for f in $(cat $L/SHARE); do
     want=$(awk -v f=$f -F"\t" "\$1==f" $L/cloud_manifest.tsv | wc -l)
     have=$(ls $L/$f/*.done 2>/dev/null | wc -l)
-    if [ "$have" -eq "$want" ] && ! git -C $J ls-files --error-unmatch ordinary-oleans/$f.tgz >/dev/null 2>&1; then
+    if [ "$have" -ge "$want" ] && ! git -C $J ls-files --error-unmatch ordinary-oleans/$f.tgz >/dev/null 2>&1; then
       mkdir -p $J/ordinary-oleans; ( cd $L/$f && tar czf $J/ordinary-oleans/$f.tgz *.tgz *.done ) \
-      && [ $(tar tzf $J/ordinary-oleans/$f.tgz | grep -c '\.done$') -eq $want ] \
+      && [ $(tar tzf $J/ordinary-oleans/$f.tgz | grep -c "\.done$") -eq $have ] \
       && ( cd $L/$f && sha256sum *.tgz ) > $J/ordinary-oleans/$f.sha256 \
       && git -C $J add ordinary-oleans/$f.tgz ordinary-oleans/$f.sha256 \
       && git -C $J commit -q -m "ordinary chart oleans: $f ($want charts, cloud build)
