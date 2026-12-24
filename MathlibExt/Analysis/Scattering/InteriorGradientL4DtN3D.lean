@@ -233,4 +233,135 @@ lemma inner_anisoOp_ge {c C : ℝ} {A : AnisoMatR 3} (hE : IsAnisoElliptic c C A
   simp only [dotProduct, mulVec, Fin.sum_univ_three] at h ⊢
   linarith
 
+
+/-! ## Interior `L⁴`: one ball, then a compact set -/
+
+/-- **`L⁴` on a ball** whose triple lies in the open cube. -/
+theorem memLp_four_GOf_closedBall {L c C : ℝ} (hL : 0 < L) (hc : 0 < c) {A : AnisoMatR 3}
+    (hA : ∀ i j, ContDiff ℝ 1 fun x => A x i j) {KA : ℝ≥0}
+    (hAL : ∀ i j, LipschitzWith KA fun x => A x i j) (hE : IsAnisoElliptic c C A)
+    {u : H1Box3 L} (hu : ∀ e ∈ H10Box3 L hL, h1AnisoBilin L A u e = 0)
+    {x₀ : R3} {r : ℝ} (hr : 0 < r) (hball : closedBall x₀ (3 * r) ⊆ openBox3 L) (j : Fin 3) :
+    MemLp (GOf u j) 4 (volume.restrict (closedBall x₀ r)) := by
+  let ζ : ContDiffBump x₀ := ⟨r, 2 * r, hr, by linarith⟩
+  have hζ : ContDiff ℝ 2 ζ := ζ.contDiff
+  have hζc : HasCompactSupport ζ := ζ.hasCompactSupport
+  have hζK : tsupport ζ ⊆ closedBall x₀ (2 * r) := ζ.tsupport_eq.le
+  have hZ : ∀ x, |ζ x| ≤ 1 := fun x => by rw [abs_of_nonneg ζ.nonneg]; exact ζ.le_one
+  obtain ⟨D, hD⟩ := (hζ.continuous_fderiv (by norm_num)).bounded_above_of_compact_support
+    (hζc.fderiv (𝕜 := ℝ))
+  have hD' : ∀ x, ‖∇ (⇑ζ) x‖ ≤ D := fun x => by rw [norm_gradient_eq]; exact hD x
+  have hKV : cthickening r (closedBall x₀ (2 * r)) ⊆ openBox3 L := by
+    rw [cthickening_closedBall hr.le (by linarith) x₀]
+    exact (closedBall_subset_closedBall (by linarith)).trans hball
+  have hAG : ∀ i k, MemLp (fun y => A y i k * GOf u i y) 2 volume := fun i k =>
+    memLp_mul_of_bound (hA i k).continuous (fun x => abs_entry_le_of_isAnisoElliptic hc hE x i k)
+      (memLp_GOf u i)
+  have h6 := eLpNorm_six_cutoff_mul_le hKV hr (memLp_ubOf u) hA hAL (memLp_GOf u) hAG
+    (isWeakGradOn_of_H1Box3 u) (isWeakAnisoSolOn_of_harmonic hL u hu) hc
+    (fun x ξ => inner_anisoOp_ge hE x ξ) (fun x => norm_anisoOp_le hc hE x) hζ hζc hζK hZ hD' j
+  have h4 := eLpNorm_four_restrict_le_of_cutoff_eq_one ζ.continuous
+    (memLp_GOf u j).aestronglyMeasurable measurableSet_closedBall
+    (fun x hx => ζ.one_of_mem_closedBall hx)
+  have hfin : eLpNorm (fun x => ζ x * GOf u j x) 6 volume *
+      volume (closedBall x₀ r) ^ (1 / (4 : ℝ) - 1 / 6) < ⊤ :=
+    ENNReal.mul_lt_top (lt_of_le_of_lt h6 (ENNReal.mul_lt_top ENNReal.coe_lt_top
+      ENNReal.ofReal_lt_top))
+      (ENNReal.rpow_lt_top_of_nonneg (by norm_num) measure_closedBall_lt_top.ne)
+  exact lt_of_le_of_lt h4 hfin
+
+/-- **`L⁴` on every compact subset of the open cube** for any `A`-harmonic `u`. -/
+theorem memLp_four_GOf_of_isCompact {L c C : ℝ} (hL : 0 < L) (hc : 0 < c) {A : AnisoMatR 3}
+    (hA : ∀ i j, ContDiff ℝ 1 fun x => A x i j) {KA : ℝ≥0}
+    (hAL : ∀ i j, LipschitzWith KA fun x => A x i j) (hE : IsAnisoElliptic c C A)
+    {u : H1Box3 L} (hu : ∀ e ∈ H10Box3 L hL, h1AnisoBilin L A u e = 0)
+    {S : Set R3} (hS : IsCompact S) (hSV : S ⊆ openBox3 L) (j : Fin 3) :
+    MemLp (GOf u j) 4 (volume.restrict S) := by
+  have hr : ∀ x ∈ S, ∃ r > 0, closedBall x (3 * r) ⊆ openBox3 L := fun x hx => by
+    obtain ⟨ε, hε, hεV⟩ := Metric.isOpen_iff.mp (isOpen_openBox3 L) x (hSV hx)
+    exact ⟨ε / 4, by positivity, (closedBall_subset_ball (by linarith)).trans hεV⟩
+  choose! r hrpos hrV using hr
+  obtain ⟨t, htS, hcover⟩ := hS.elim_nhds_subcover (fun x => closedBall x (r x))
+    fun x hx => closedBall_mem_nhds x (hrpos x hx)
+  have key : ∀ t' : Finset R3, (∀ x ∈ t', x ∈ S) →
+      MemLp (GOf u j) 4 (volume.restrict (⋃ x ∈ t', closedBall x (r x))) := by
+    intro t'
+    induction t' using Finset.induction_on with
+    | empty => intro _; simp
+    | insert a s _ ih =>
+      intro hs
+      rw [Finset.set_biUnion_insert]
+      exact ((memLp_four_GOf_closedBall hL hc hA hAL hE hu (hrpos a (hs a (by simp)))
+        (hrV a (hs a (by simp))) j).add_measure
+          (ih fun x hx => hs x (by simp [hx]))).mono_measure (Measure.restrict_union_le _ _)
+  exact (key t htS).mono_measure (Measure.restrict_mono hcover le_rfl)
+
+/-- **Rung 3d, part 1.** The gradient of the weak anisotropic Dirichlet lift of any `g ∈ H¹(Q_L)`
+lies in `L⁴(S)` for every compact `S` inside the open cube. -/
+theorem memLp_four_grad_weakAnisoDirichletLift {L c C : ℝ} (hL : 0 < L) (hc : 0 < c)
+    {A : AnisoMatR 3} (hA : ∀ i j, ContDiff ℝ 1 fun x => A x i j) {KA : ℝ≥0}
+    (hAL : ∀ i j, LipschitzWith KA fun x => A x i j) (hE : IsAnisoElliptic c C A)
+    (g : H1Box3 L) {S : Set R3} (hS : IsCompact S) (hSV : S ⊆ openBox3 L) (i : Fin 3) :
+    MemLp (fun x => ((weakAnisoDirichletLift hL hc (fun i j => (hA i j).continuous) hE g).1 x :
+      EuclideanSpace ℝ (Fin 4)) i.succ) 4 (volume.restrict S) := by
+  refine (memLp_four_GOf_of_isCompact hL hc hA hAL hE
+    (weakAnisoDirichletLift_harmonic hL hc (fun i j => (hA i j).continuous) hE g) hS hSV i).ae_eq ?_
+  refine (ae_restrict_iff' hS.measurableSet).mpr (Eventually.of_forall fun x hx => ?_)
+  exact indicator_of_mem (openBox3_subset L (hSV hx)) _
+
+/-! ## Continuity of the interior pairing in `H` -/
+
+instance holderTriple_four_four_two : ENNReal.HolderTriple 4 4 2 where
+  inv_add_inv_eq_inv := by
+    rw [← two_mul, show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp),
+      ← mul_assoc, ENNReal.mul_inv_cancel (by simp) (by simp), one_mul]
+
+/-- Interior pairing `∫_S Σᵢⱼ Hᵢⱼ ∂ᵢu ∂ⱼv` for `H ∈ L²(S)^{3×3}`. -/
+noncomputable def interiorPairing (S : Set R3) {L : ℝ} (u v : H1Box3 L)
+    (H : Fin 3 → Fin 3 → Lp ℝ 2 (volume.restrict S)) : ℝ :=
+  ∫ x in S, ∑ i : Fin 3, ∑ j : Fin 3, (H i j : R3 → ℝ) x *
+    ((u.1 x : EuclideanSpace ℝ (Fin 4)) i.succ * (v.1 x : EuclideanSpace ℝ (Fin 4)) j.succ)
+
+/-- `H ↦ ∫_S Σ Hᵢⱼ ∂ᵢu ∂ⱼv` is continuous on `L²(S)^{3×3}` once `∇u, ∇v ∈ L⁴(S)`. -/
+theorem continuous_interiorPairing (S : Set R3) {L : ℝ} {u v : H1Box3 L}
+    (hu : ∀ i : Fin 3, MemLp (fun x => (u.1 x : EuclideanSpace ℝ (Fin 4)) i.succ) 4
+      (volume.restrict S))
+    (hv : ∀ j : Fin 3, MemLp (fun x => (v.1 x : EuclideanSpace ℝ (Fin 4)) j.succ) 4
+      (volume.restrict S)) :
+    Continuous (interiorPairing S u v) := by
+  have hw : ∀ i j : Fin 3, MemLp (fun x => (u.1 x : EuclideanSpace ℝ (Fin 4)) i.succ *
+      (v.1 x : EuclideanSpace ℝ (Fin 4)) j.succ) 2 (volume.restrict S) :=
+    fun i j => (hu i).mul (hv j)
+  have heq : interiorPairing S u v =
+      fun H => ∑ i : Fin 3, ∑ j : Fin 3, ⟪H i j, (hw i j).toLp _⟫ := by
+    funext H
+    unfold interiorPairing
+    have hint : ∀ i j : Fin 3, Integrable (fun x => (H i j : R3 → ℝ) x *
+        ((u.1 x : EuclideanSpace ℝ (Fin 4)) i.succ * (v.1 x : EuclideanSpace ℝ (Fin 4)) j.succ))
+        (volume.restrict S) := fun i j => (Lp.memLp (H i j)).integrable_mul (hw i j)
+    rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => hint i j]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [integral_finsetSum _ fun j _ => hint i j]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [MeasureTheory.L2.inner_def]
+    refine integral_congr_ae ?_
+    filter_upwards [(hw i j).coeFn_toLp] with x hx
+    rw [hx]; simp [mul_comm]
+  rw [heq]
+  exact continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ =>
+    ((continuous_apply j).comp (continuous_apply i)).inner continuous_const
+
+/-- **Rung 3d, part 2.** For the weak Dirichlet lifts `u_h`, `u_g` of any `h, g ∈ H¹(Q_L)` and any
+compact `S` inside the open cube, `H ↦ ∫_S Σ Hᵢⱼ ∂ᵢu_h ∂ⱼu_g` is continuous on `L²(S)^{3×3}`. -/
+theorem continuous_interiorPairing_weakAnisoDirichletLift {L c C : ℝ} (hL : 0 < L) (hc : 0 < c)
+    {A : AnisoMatR 3} (hA : ∀ i j, ContDiff ℝ 1 fun x => A x i j) {KA : ℝ≥0}
+    (hAL : ∀ i j, LipschitzWith KA fun x => A x i j) (hE : IsAnisoElliptic c C A)
+    (h g : H1Box3 L) {S : Set R3} (hS : IsCompact S) (hSV : S ⊆ openBox3 L) :
+    Continuous (interiorPairing S
+      (weakAnisoDirichletLift hL hc (fun i j => (hA i j).continuous) hE h)
+      (weakAnisoDirichletLift hL hc (fun i j => (hA i j).continuous) hE g)) :=
+  continuous_interiorPairing S
+    (memLp_four_grad_weakAnisoDirichletLift hL hc hA hAL hE h hS hSV)
+    (memLp_four_grad_weakAnisoDirichletLift hL hc hA hAL hE g hS hSV)
+
 end MathlibExt.Analysis.Scattering.InteriorGradientL4DtN3D
