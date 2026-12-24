@@ -388,7 +388,8 @@ theorem sepConf_zero_eq_evenQr (hij : i ≠ j) {S₁ : (Fin ((1 + n) + (1 + n)) 
       change (pairPos n n Qm Qp).move (T x) 0 (outR l) + w = _
       simp only [move_outR, hT, quad_outR, matchConf]
       rw [add_assoc, show b - W + w = τ a by rw [sub_add_eq_add_sub, hw']; abel]
-  have h3 : ∀ l, G0m l ((pairPos n n Qm Qp).move (T x) 0 (outL l)) = gm l (x (outL l)) := fun l => by
+  have h3 : ∀ l, G0m l ((pairPos n n Qm Qp).move (T x) 0 (outL l)) =
+      gm l (x (outL l)) := fun l => by
     simp only [move_outL, hT, quad_outL, hGm, hττ]
   have h4 : ∀ l, G0p l ((pairPos n n Qm Qp).move (T x) 0 (outR l)) = gp l (x (outR l) - W) :=
     fun l => by

@@ -59,7 +59,8 @@ theorem contDiff_integral_mul {P G : Type*} [NormedAddCommGroup P] [NormedSpace 
     (isOpen_thickening (δ := 1) (E := tsupport f)) (isClosed_tsupport f)
     (self_subset_thickening one_pos _)
   have hbc : HasCompactSupport b := by
-    refine (IsCompact.cthickening hfc.isCompact (r := 1)).of_isClosed_subset (isClosed_tsupport b) ?_
+    refine (IsCompact.cthickening hfc.isCompact (r := 1)).of_isClosed_subset
+      (isClosed_tsupport b) ?_
     rw [tsupport, hbs]; exact closure_thickening_subset_cthickening 1 _
   have hg : ContDiff ℝ n fun p : P × G => b (-p.2) * H (p.1, -p.2) :=
     (hb.comp contDiff_snd.neg).mul (hH.comp (contDiff_fst.prodMk contDiff_snd.neg))
@@ -336,7 +337,8 @@ theorem pairKer_eq_smoothKer (S : (Fin ((1 + k₁) + (1 + k₂)) → Fin d → �
     (x' : Fin 4 → ℝ) :
     pairKer S Em Ep m ϑ κ w x' y =
       smoothKer volume (fun x' => ((χm (offL x') * χp (offR x') : ℝ) : ℂ) * κ x')
-        (baseTest Em.Q Ep.Q m Em.φ Ep.φ G0m G0p) S (pairFamily c.real.τ Em.Q Ep.Q w am ap) x' y := by
+        (baseTest Em.Q Ep.Q m Em.φ Ep.φ G0m G0p) S (pairFamily c.real.τ Em.Q Ep.Q w am ap)
+        x' y := by
   rw [pairKer, smoothKer, hy, mul_one]
   by_cases hA : χm (offL x') = 0
   · simp [hA]

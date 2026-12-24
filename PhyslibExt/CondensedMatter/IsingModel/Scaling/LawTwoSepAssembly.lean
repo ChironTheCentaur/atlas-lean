@@ -23,7 +23,10 @@ Z. Qiu, *Universal rotational invariance of three-dimensional spin models* (arXi
 * `twoSepIdentity_evenQ_qiu`: **`TwoSepIdentity` for `Q = Q_g`**. The pairing representation, the
   regularity of the pairing kernel, its diagonal value, the separation of the clusters, the density
   bounds and the dyadic resummation are discharged. The inputs left are the edge data of the two
-  sides (`EdgeData`, `EdgeTests`, `IsQiuSide`) and the summability of the four-index sum.
+  sides (`EdgeData`, `EdgeTests`, `IsQiuSide`) and the summability of the four-index sum;
+* `ShiftFrame.rescale`, `planeRot_e_coordFrame`, `planeRot_e_diagFrame`: the frame condition holds
+  at the coordinate mirror (`α = 0`) and, with unit vectors, at the diagonal mirror (`α = -π/4`);
+* `summable_term_of_isQiuPair`: that summability, from the cost inputs of `eq_two_law`.
 
 Following Qiu's proof (credit: Z. Qiu).
 -/
@@ -147,6 +150,76 @@ theorem relative_eq_polar {P : PlanarFrame d} {x : ℝ} (hs : Real.sin x ≠ 0)
 
 end Shift
 
+/-! ## Unit frames at the coordinate and diagonal mirrors -/
+
+/-- The shift frame with rescaled normal and tangential directions. The identity of this file needs
+the frame vectors `R_α e` and `R_{α + π/2} e` of length one (`hframe`); for the diagonal mirrors
+they are rescalings of the integer vectors. -/
+def _root_.StatMech.Ising.Scaling.Transfer.ShiftFrame.rescale {d : ℕ} {R : SiteReflection d}
+    {ρ : RealReflection R}
+    (F : ShiftFrame ρ) {a : ℝ} (ha : 0 ≤ a) (b : ℝ) : ShiftFrame ρ where
+  n := a • F.n
+  m := b • F.m
+  τsub := F.τsub
+  τsmul := F.τsmul
+  τinv := F.τinv
+  τbox := F.τbox
+  τn := by rw [F.τsmul, F.τn, smul_neg]
+  τm := by rw [F.τsmul, F.τm]
+  Ln z t ht hz := by rw [smul_smul]; exact F.Ln z _ (mul_nonneg ht ha) hz
+  Lm z y := by rw [smul_smul]; exact F.Lm z _
+
+/-- **The frame condition at the coordinate mirror**, `α = 0`: `R_x e_i = cos x e_i + sin x e_j`. -/
+theorem planeRot_e_coordFrame {d : ℕ} {i j : Fin d} (hij : i ≠ j) (x : ℝ) :
+    planeRot i j (0 + x) (coordFrame hij).e =
+      Real.cos x • (Transfer.coordFrame hij).n + Real.sin x • (Transfer.coordFrame hij).m := by
+  funext k
+  change planeRot i j (0 + x) (Pi.single i 1) k =
+    (Real.cos x • (Pi.single i 1 : Fin d → ℝ) + Real.sin x • (Pi.single j 1 : Fin d → ℝ)) k
+  rcases eq_or_ne k i with rfl | hki
+  · simp [planeRot_i, hij, hij.symm]
+  · rcases eq_or_ne k j with rfl | hkj
+    · simp [planeRot_j hij, hij.symm]
+    · simp [planeRot_other hki hkj, hki, hkj]
+
+/-- **The frame condition at the diagonal mirror**, `α = -π/4`:
+`R_{x - π/4} e_i = cos x (e_i - e_j)/√2 + sin x (e_i + e_j)/√2`. -/
+theorem planeRot_e_diagFrame {d : ℕ} {i j : Fin d} (hij : i ≠ j) (x : ℝ) :
+    planeRot i j (-(π / 4) + x) (coordFrame hij).e =
+      Real.cos x • ((diagFrame hij).rescale (a := √2 / 2) (by positivity) (√2 / 2)).n +
+        Real.sin x • ((diagFrame hij).rescale (a := √2 / 2) (by positivity) (√2 / 2)).m := by
+  funext k
+  change planeRot i j (-(π / 4) + x) (Pi.single i 1) k =
+    (Real.cos x • ((√2 / 2) • (Pi.single i 1 - Pi.single j 1 : Fin d → ℝ)) +
+      Real.sin x • ((√2 / 2) • (Pi.single i 1 + Pi.single j 1 : Fin d → ℝ))) k
+  rcases eq_or_ne k i with rfl | hki
+  · simp [planeRot_i, hij, hij.symm, Real.cos_add]
+    ring
+  · rcases eq_or_ne k j with rfl | hkj
+    · simp [planeRot_j hij, hij.symm, Real.sin_add]
+      ring
+    · simp [planeRot_other hki hkj, hki, hkj]
+
+/-- The coordinate mirror fixes the axis points (`hτP`). -/
+theorem coordReal_perp {d : ℕ} {i j : Fin d} (hij : i ≠ j) (z : Fin d → ℝ) :
+    (coordReal i).τ ((coordFrame hij).perp z) = (coordFrame hij).perp z := by
+  funext k
+  change (if k = i then -1 else 1) * (coordFrame hij).perp z k = _
+  split_ifs with h
+  · rw [h, perp_apply_i hij, mul_zero]
+  · rw [one_mul]
+
+/-- The diagonal mirror fixes the axis points (`hτP`). -/
+theorem diagReal_perp {d : ℕ} {i j : Fin d} (hij : i ≠ j) (z : Fin d → ℝ) :
+    (diagReal hij).τ ((coordFrame hij).perp z) = (coordFrame hij).perp z := by
+  funext k
+  change (coordFrame hij).perp z (Equiv.swap i j k) = _
+  rcases eq_or_ne k i with rfl | hki
+  · rw [Equiv.swap_apply_left, perp_apply_i hij, perp_apply_j hij]
+  · rcases eq_or_ne k j with rfl | hkj
+    · rw [Equiv.swap_apply_right, perp_apply_i hij, perp_apply_j hij]
+    · rw [Equiv.swap_apply_of_ne_of_ne hki hkj]
+
 /-! ## One dyadic block -/
 
 section Block
@@ -182,7 +255,7 @@ structure IsQiuPair (cfg : TwoConfig 3 n i j) (hij : i ≠ j) (Fr : ShiftFrame c
   hCm : Hm.c ≤ C
   hCp : Hp.c ≤ C
   χ_supp : Function.support χ ⊆ cBox 4 C
-  χ_eq : ∀ y : Fin 4 → ℝ, (∀ i, |y i| ≤ 1) →
+  χ_eq : ∀ y : Fin 4 → ℝ, pairAmp Em Ep y ≠ 0 →
     ((χm (offL y) * χp (offR y) : ℝ) : ℂ) * χ y = gaussNorm σ
   h_nonneg : 0 ≤ h
   h_le_δ : 16 * h * (‖Fr.n‖ + ‖Fr.m‖) ≤ δ
@@ -244,7 +317,8 @@ theorem blockFn_qiu_eq_qgProfile (hT : IsSuppDense (suppFamily (sumBase base)) c
   have hm₀s : Function.support m₀ ⊆ cBox 4 C := fun y hy =>
     ⟨fun i => by linarith [(abs_le.1 (hm₀1 y hy i)).1], fun i => by
       linarith [(abs_le.1 (hm₀1 y hy i)).2]⟩
-  have hm₀k : HasCompactSupport m₀ := HasCompactSupport.of_support_subset_isCompact isCompact_Icc hm₀s
+  have hm₀k : HasCompactSupport m₀ :=
+    HasCompactSupport.of_support_subset_isCompact isCompact_Icc hm₀s
   have hm₀i : Integrable m₀ := hm₀c.integrable_of_hasCompactSupport hm₀k
   have hm₀int : ∫ y, m₀ y = 1 := by
     have := integral_halves Em.amp Ep.amp
@@ -394,7 +468,7 @@ theorem blockFn_qiu_eq_qgProfile (hT : IsSuppDense (suppFamily (sumBase base)) c
   · -- the diagonal
     have hy0 : m₀ y ≠ 0 := Complex.ofReal_ne_zero.1 hy
     set u := v + corrU h y with hu
-    have hχy := hχe y (hm₀1 y hy0)
+    have hχy := hχe y hy0
     have hχy0 : ((χm (offL y) * χp (offR y) : ℝ) : ℂ) * χ y ≠ 0 := by
       rw [hχy]; exact_mod_cast hgn
     have hAB : χm (offL y) * χp (offR y) ≠ 0 :=
@@ -405,7 +479,8 @@ theorem blockFn_qiu_eq_qgProfile (hT : IsSuppDense (suppFamily (sumBase base)) c
       have e2 : kerScal χ dyadicBumpC σ cfg.mean h R x v y = 0 := by
         rw [kerScal, KernelDerivative.cutoff, ← hu, hη0, mul_zero, zero_mul]
       rw [e1, zero_mul, pairKer, e2, mul_zero, zero_mul]
-    have hcy : KernelDerivative.cutoff χ dyadicBumpC v h R y ≠ 0 := mul_ne_zero (right_ne_zero_of_mul hχy0) hη0
+    have hcy : KernelDerivative.cutoff χ dyadicBumpC v h R y ≠ 0 :=
+      mul_ne_zero (right_ne_zero_of_mul hχy0) hη0
     have hKu : ((χm (offL y) * χp (offR y) : ℝ) : ℂ) *
         kerScal χ dyadicBumpC σ cfg.mean h R x v y = K u := by
       simp only [hK]
@@ -468,6 +543,51 @@ theorem twoSepIdentity_evenQ_qiu (hT : IsSuppDense (suppFamily (sumBase base)) c
     hperp hvar (lt_of_lt_of_le hb hx.1) (by linarith [hx.2, Real.pi_pos]) fun k =>
       blockFn_qiu_eq_qgProfile hT hS hperp hτP hσ hδ (hr _) hb ha₀ hx (by positivity) hframe
         (D k) (hsum k)
+
+/-- **The summability input `hsum` of `twoSepIdentity_evenQ_qiu`** at one dyadic block, from the
+hypotheses of `eq_two_law` at that scale: `lem:cost` for the two block families (`Polar`, `RealL4`,
+`CoeffDecay`), blocks in `L⁴`, and `h` small against `R` at the height `Y₀`. The kernel data
+(semigroup, tangential shift, cut-offs) are discharged. -/
+theorem summable_term_of_isQiuPair (hT : IsSuppDense (suppFamily (sumBase base)) c.real)
+    {hij : i ≠ j} {cfg : TwoConfig 3 n i j} {Fr : ShiftFrame c.real}
+    {Dm Dp : SlabBlockData base c} {χm χp : ℝ × ℝ → ℝ}
+    {Wfm Wfp : ℝ × ℝ → ℂ → lawRS (suppRefl (sumBase base) c)} {x : ℝ}
+    {Hm : EdgeData Dm.toTruncBlocks χm Wfm x} {Hp : EdgeData Dp.toTruncBlocks χp Wfp x}
+    {Em : EdgeTests (T := suppFamily (sumBase base)) (c := c) χm Hm.g n}
+    {Ep : EdgeTests (T := suppFamily (sumBase base)) (c := c) χp Hp.g n}
+    {Wm Wp : ℤ × ℤ → ℂ → lawRS (suppRefl (sumBase base) c)}
+    {χ : (Fin 4 → ℝ) → ℂ} {C α σ δ b a₀ h R : ℝ} (hσ : σ ≠ 0)
+    (D : IsQiuPair cfg hij Fr Hm Hp Em Ep Wm Wp χ C α σ δ b a₀ h R)
+    {μ' C₀ C₁ K₀ Y₀ Mm Mp : ℝ} {N : ℕ} (hμ : 1 ≤ μ') (hb0 : 0 < b) (ha₀π : a₀ < π / 2)
+    (hb : -a₀ ≤ b) (ha₀' : a₀ ≤ π / (2 * μ')) (hC₁ : 0 ≤ C₁)
+    (hK : 1 ≤ K₀ * Real.cos (μ' * a₀) * (1 - Real.exp (-(2 * μ')))) (hY₀2 : 2 ≤ Y₀)
+    (hNK : K₀ * Real.exp (μ' * Y₀) ≤ N)
+    (hWm : BlockInputs.CoeffDecay Wm (π / (2 * μ')) Y₀ C₀)
+    (hWp : BlockInputs.CoeffDecay Wp (π / (2 * μ')) Y₀ C₀)
+    (hWm4 : RealL4 Wm (π / (2 * μ')) C₁) (hWp4 : RealL4 Wp (π / (2 * μ')) C₁)
+    (hMm : 0 < Mm) (hMp : 0 < Mp) (hpm : Dm.toTruncBlocks.Polar N Mm)
+    (hpp : Dp.toTruncBlocks.Polar N Mp)
+    (hm4 : ∀ m, MemLp (Dm.toTruncBlocks.B m) 4
+      (isingLaw (suppFamily (sumBase base)) (by norm_num : 2 < 3) : Measure (ℕ → ℝ)))
+    (hp4 : ∀ m, MemLp (Dp.toTruncBlocks.B m) 4
+      (isingLaw (suppFamily (sumBase base)) (by norm_num : 2 < 3) : Measure (ℕ → ℝ)))
+    (hR : 0 < R)
+    (hhR : 32 * h ≤ Real.sin b * Real.cos a₀ * Real.exp (-(2 * (Y₀ - 1))) * R)
+    (hx : x ∈ Ioo b a₀) {v : ℝ} (hv : v ∈ Icc (R / 4) (3 * R)) :
+    Summable fun y : Idx => term (lawPairRS (suppRefl (sumBase base) c))
+      (constEdge (edgeLim Dm.toTruncBlocks Wm x)) (constEdge (edgeLim Dp.toTruncBlocks Wp x))
+      (TruncatedEvenLawJ.qiuKernelU (lawP (suppRefl (sumBase base) c) hT Fr) χ dyadicBumpC σ
+        cfg.mean h R (lawU (suppRefl (sumBase base) c) hT Fr)) y x v := by
+  have hχbox : tsupport χ ⊆ torusBox 4 := (closure_minimal D.χ_supp isClosed_Icc).trans
+    (Icc_subset_Icc (fun _ => by linarith [D.C_lt]) (fun _ => D.C_lt.le))
+  obtain ⟨Mχ, hMχ⟩ := exists_bound_iteratedFDeriv D.χ_smooth
+    (isCompact_Icc.of_isClosed_subset (isClosed_tsupport _) hχbox)
+  obtain ⟨Mη, hMη⟩ := exists_bound_iteratedFDeriv_dyadicBumpC 8
+  exact summable_term_edgeLim_qiuKernelU hμ hb0 ha₀π hb ha₀' hC₁ (by norm_num : 4 < 8) hK hY₀2 hNK
+    (norm_lawPairRS_le _) hWm hWp hWm4 hWp4 hMm hMp hpm hpp hm4 hp4
+    (differentiableOn_lawP _ hT Fr) (fun w hw => norm_lawP_le _ hT Fr hw) D.χ_smooth
+    (contDiff_dyadicBumpC (n := 8)) hMχ hMη hχbox tsupport_dyadicBumpC_subset hσ hR D.h_nonneg hhR
+    (norm_lawU_le _ hT Fr) (continuous_lawU_apply _ hT Fr) hx hv
 
 end Block
 

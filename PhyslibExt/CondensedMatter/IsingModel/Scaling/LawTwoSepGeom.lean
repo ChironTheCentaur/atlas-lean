@@ -22,7 +22,7 @@ supports" and "the minimum separation stays bounded below for every `r > 0`".
   slot; `exists_slotSet_sep`: they are `δ`-separated, uniformly in `r ≥ 0` and `θ`;
 * `IsQiuSide`: the edge tests of one side are Qiu's: block at `2h n + h A'`, outer tests at
   `2h n + h A`, transverse profile the planar mass of the centre test;
-* `clusterSep_of_isQiuSide`, `pairFamily_mem_sepBox`: for `h` small against `δ` the two clusters
+* `clusterSep_of_isQiuSide`, `pairFamily_separated`: for `h` small against `δ` the two clusters
   stay separated at all offsets, which is the separation input of the pairing representation and of
   the regularity of the pairing kernel.
 
@@ -258,9 +258,8 @@ theorem of_Gb_ne_zero (H : IsQiuSide E P e u h σ ρ f g) {s : Bool} {m : ℤ ×
   have hne : E.amp (E.Q.pos z) * E.φ z ≠ 0 := fun h0 => by
     have h1 := E.phase m z
     rw [h0, Complex.ofReal_zero, zero_mul] at h1
-    have h2 := congrArg Complex.re h1
-    have h3 := congrArg Complex.im h1
-    simp at h2 h3
+    have h2 : E.Gb true m z = 0 := by simpa using congrArg Complex.re h1
+    have h3 : E.Gb false m z = 0 := by simpa using congrArg Complex.im h1
     cases s
     · exact hz h3
     · exact hz h2
