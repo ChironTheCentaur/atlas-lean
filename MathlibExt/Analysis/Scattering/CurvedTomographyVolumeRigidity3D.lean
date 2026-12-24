@@ -9,6 +9,8 @@ public import MathlibExt.Analysis.Scattering.CurvedPestovStrictConvex3D
 public import MathlibExt.Analysis.Scattering.ConformalCurvedWitness3D
 public import MathlibExt.Analysis.Scattering.MetricBoundaryDistance3D
 public import MathlibExt.Analysis.Scattering.MetricBoundaryVolume3D
+public import MathlibExt.Analysis.Scattering.ConformalNoConjugateCurvature3D
+public import MathlibExt.Analysis.Scattering.ConformalSimpleFromConvex3D
 
 /-!
 # Curved 3D tensor tomography and volume rigidity for a negatively curved metric (AH99)
@@ -37,9 +39,8 @@ conjecture) is open and is not claimed here.
 ## Capstone
 * `tilt_tomography_and_rigidity`: for the tilt `μ = ε x₀` (`K ≤ 0`, `0 ≤ ε`, `ε (R + 1) ≤ 1/6`)
   all three conclusions at once. Every geometric hypothesis on `g₀` that the three lines use is
-  proved, except two that other threads own:
-  - `NoConjugatePointsOn` for `g₀` on `ball 0 (L''/2)` (used by Mukhometov), and
-  - `MetricChordsMinimize`, `HasBoundaryFirstVariation` for `g₀` (used by Croke via #1147).
+  proved (no conjugate points from `K ≤ 0`, #1156), except `MetricChordsMinimize` and
+  `HasBoundaryFirstVariation` for `g₀` (used by Croke via #1147).
   The competing metrics `μ'`, `G'` carry their own hypotheses of the same kind, plus `G' = G₀` on
   `∂Q_L` for the volume statement. For the tilt, `HasBoundaryFirstVariation` has no known proof
   route: geodesics between points of the bottom face leave the cube.
@@ -47,7 +48,10 @@ conjecture) is open and is not claimed here.
   (`0 ≤ ε`, `12 ε R² ≤ 1`); item 3 via `volume_eq_of_boundaryDist_eq_conformal_simple`, with no
   boundary agreement and simplicity in place of chord minimization. This is the witness for volume
   rigidity: `K < 0` for `ε > 0` (`curvForm_bowl_nonpos`) and every face of the cube is strictly
-  convex, so the boundary first-variation route applies.
+  convex, so the boundary first-variation route applies. Its no conjugate points (#1156) and
+  simplicity on `ball 0 (L''/2) ⊇ closure Q_{L'}` (`bowl_isMetricSimpleOn_ball`, via the bridge
+  `isMetricSimpleOn_conformal_ball` and #1150) are proved: the only hypothesis left on `g₀` is
+  `HasBoundaryFirstVariation`.
 -/
 
 set_option autoImplicit false
@@ -69,6 +73,8 @@ open MathlibExt.Analysis.Scattering.CurvedPestovStrictConvex3D (XRayLineVanishes
   exists_eq_symDeriv_of_xray_tensor_tilt_strictlyConvex)
 open MathlibExt.Analysis.Scattering.CurvedTensorTomographyWiring3D (tensorDatum)
 open MathlibExt.Analysis.Scattering.CurvedTensorTomographyGauge3D (symDeriv)
+open MathlibExt.Analysis.Scattering.ConformalNoConjugateSmall3D (bowl_noConjugatePointsOn_of_subset
+  noConjugatePointsOn_of_curvForm_nonneg curvForm_nonneg_of_hessian_zero)
 
 noncomputable section
 
@@ -168,6 +174,148 @@ theorem volume_eq_of_boundaryDist_eq_conformal_simple {μ : Ed 3 → ℝ}
     (isNonTrappingBandMetric_conformal hμ hR hNTL') hfv' hfv₀ hdist
   simpa only [sqrt_det_conformalCometric_inv] using this
 
+/-! ### Simplicity of a conformal metric, from the conformal exponential map
+
+For `G = e^{-2μ} I` the general-metric exponential map on covectors is the conformal polar
+exponential map on vectors: `exp^G_p(ξ) = exp_p(e^{-2μ(p)} ξ)` (momentum conjugacy). So no
+conjugate points, polar convexity and non-trapping transfer, and with them simplicity. -/
+
+section ConformalSimple
+
+variable {d : ℕ} {μ : Ed d → ℝ} (hμ : ContDiff ℝ (⊤ : ℕ∞) μ) {R : ℝ} (hR : 0 < R)
+
+lemma metricNorm_conformal (p ξ : Ed d) :
+    metricNorm (conformalCometric μ) p ξ = Real.exp (-μ p) * ‖ξ‖ := by
+  have he : Real.exp (-2 * μ p) = Real.exp (-μ p) ^ 2 := by
+    rw [sq, ← Real.exp_add]; congr 1; ring
+  rw [metricNorm]
+  simp only [conformalCometric, FunLike.coe_smul, Pi.smul_apply,
+    ContinuousLinearMap.coe_id', id_eq, real_inner_smul_right, real_inner_self_eq_norm_sq]
+  rw [he, ← mul_pow]
+  exact Real.sqrt_sq (by positivity)
+
+include hμ in
+lemma metricExp_conformal (p ξ : Ed d) :
+    metricExp (isCometric_conformal hμ) hR p ξ =
+      expPolar hμ hR p (Real.exp (-2 * μ p) • ξ) := by
+  have hN : polarRadius μ p (Real.exp (-2 * μ p) • ξ) = metricNorm (conformalCometric μ) p ξ := by
+    rw [metricNorm_conformal, polarRadius, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le,
+      ← mul_assoc, ← Real.exp_add]
+    congr 2; ring
+  have h1 : Real.exp (2 * μ p) * Real.exp (-2 * μ p) = 1 := by
+    rw [← Real.exp_add]; simp
+  have hD : toMomentum μ (p, polarDir μ p (Real.exp (-2 * μ p) • ξ)) =
+      (p, metricDir (conformalCometric μ) p ξ) := by
+    refine Prod.ext rfl ?_
+    simp only [toMomentum, polarDir, metricDir, hN, smul_smul]
+    congr 1
+    rw [show Real.exp (2 * μ p) * ((metricNorm (conformalCometric μ) p ξ)⁻¹ *
+        Real.exp (-2 * μ p)) = (metricNorm (conformalCometric μ) p ξ)⁻¹ *
+          (Real.exp (2 * μ p) * Real.exp (-2 * μ p)) by ring, h1, mul_one]
+  unfold metricExp expPolar
+  rw [hN, ← hD, ← toMomentum_conformalGeodesicFlow hμ hR]
+  rfl
+
+include hμ in
+lemma mem_metricPolarDomain_conformal {p : Ed d} {U : Set (Ed d)} {ξ : Ed d} :
+    ξ ∈ metricPolarDomain (isCometric_conformal hμ) hR p U ↔
+      Real.exp (-2 * μ p) • ξ ∈ polarDomain hμ hR p U := by
+  have hc : Real.exp (-2 * μ p) ≠ 0 := (Real.exp_pos _).ne'
+  constructor
+  · rintro ⟨hξ, h⟩
+    refine ⟨smul_ne_zero hc hξ, fun s hs => ?_⟩
+    rw [smul_comm s, ← metricExp_conformal hμ hR p (s • ξ)]
+    exact h s hs
+  · rintro ⟨hξ, h⟩
+    refine ⟨fun h0 => hξ (by rw [h0, smul_zero]), fun s hs => ?_⟩
+    rw [metricExp_conformal hμ hR, smul_comm]
+    exact h s hs
+
+include hμ in
+theorem metricNoConjugatePointsOn_conformal {U : Set (Ed d)}
+    (h : NoConjugatePointsOn hμ hR U) :
+    MetricNoConjugatePointsOn (isCometric_conformal hμ) hR U := by
+  intro p hp ξ hξ
+  set e : Ed d ≃L[ℝ] Ed d := (LinearEquiv.smulOfNeZero ℝ (Ed d) _
+    (Real.exp_pos (-2 * μ p)).ne').toContinuousLinearEquiv
+  have hfun : metricExp (isCometric_conformal hμ) hR p = expPolar hμ hR p ∘ e := by
+    funext ξ; exact metricExp_conformal hμ hR p ξ
+  rw [hfun, e.comp_right_fderiv, ContinuousLinearMap.coe_comp]
+  exact (h p hp _ ((mem_metricPolarDomain_conformal hμ hR).1 hξ)).comp e.surjective
+
+include hμ in
+theorem isMetricPolarConvexOn_conformal {U : Set (Ed d)} (h : IsPolarConvexOn hμ hR U) :
+    IsMetricPolarConvexOn (isCometric_conformal hμ) hR U := by
+  intro p hp ξ hξ hseg hend s hs
+  have hc := (Real.exp_pos (-2 * μ p)).ne'
+  have key := h p hp _ (smul_ne_zero hc hξ) (fun s hs => by
+      rw [smul_comm s, ← metricExp_conformal hμ hR]; exact hseg s hs)
+    (by rw [← metricExp_conformal hμ hR]; exact hend) s hs
+  rw [metricExp_conformal hμ hR, smul_comm]
+  exact key
+
+include hμ in
+theorem isMetricNonTrappingOn_conformal {U : Set (Ed d)} {T : ℝ}
+    (h : IsNonTrappingOn hμ hR U T) :
+    IsMetricNonTrappingOn (isCometric_conformal hμ) hR U T := by
+  intro p hp θ hθ
+  set q : Phase d := (p, Real.exp (-2 * μ p) • θ)
+  have hq : toMomentum μ q = (p, θ) := by
+    simp only [toMomentum, q, smul_smul]
+    rw [← Real.exp_add, show 2 * μ p + -2 * μ p = 0 by ring, Real.exp_zero, one_smul]
+  have hEq : conformalEnergy μ q = 1 := by
+    have h' := metricHam_toMomentum (μ := μ) q
+    rw [hq] at h'
+    linarith
+  obtain ⟨t, ht, hout⟩ := h p hp _ hEq
+  refine ⟨t, ht, ?_⟩
+  have h2 := toMomentum_conformalGeodesicFlow hμ hR t q
+  rw [hq] at h2
+  rw [← h2]
+  exact hout
+
+include hμ in
+/-- **A conformal metric is simple on a ball** given no conjugate points, polar convexity and
+non-trapping of its conformal flow there
+(via #1150's `isMetricSimpleOn_of_noConjugatePoints_of_convex`). -/
+theorem isMetricSimpleOn_conformal_ball {r T : ℝ} (hr : 0 < r) (hrR : r ≤ R)
+    (hconj : NoConjugatePointsOn hμ hR (ball 0 r)) (hconv : IsPolarConvexOn hμ hR (ball 0 r))
+    (hNT : IsNonTrappingOn hμ hR (ball 0 r) T) :
+    IsMetricSimpleOn (isCometric_conformal hμ) hR (ball (0 : Ed d) r) :=
+  isMetricSimpleOn_of_noConjugatePoints_of_convex (isCometric_conformal hμ) hR isOpen_ball
+    (ball_subset_closedBall.trans (closedBall_subset_closedBall hrR)) (convex_ball 0 r)
+    ⟨0, mem_ball_self hr⟩ (metricNoConjugatePointsOn_conformal hμ hR hconj)
+    (isMetricPolarConvexOn_conformal hμ hR hconv) (isMetricNonTrappingOn_conformal hμ hR hNT)
+
+end ConformalSimple
+
+/-- **The bowl metric is simple on `ball 0 r`** (general-metric sense) for `0 ≤ ε`,
+`√3 r ≤ R` and `12 ε (√3 r)² ≤ 1`: no conjugate points for every `ε ≥ 0` (#1156), the ball is
+strictly convex (#1134), and the small-gradient non-trapping of #1134 on the cube `Q_{2r}`. -/
+theorem bowl_isMetricSimpleOn_ball {ε R r : ℝ} (hR : 0 < R) (hε : 0 ≤ ε) (hr : 0 < r)
+    (hrR : Real.sqrt 3 * r ≤ R) (hεr : 12 * ε * (Real.sqrt 3 * r) ^ 2 ≤ 1) :
+    IsMetricSimpleOn (isCometric_conformal (contDiff_bowlFactor (d := 3) ε)) hR
+      (ball (0 : Ed 3) r) := by
+  have hs3 : 1 ≤ Real.sqrt 3 := by
+    rw [show (1 : ℝ) = Real.sqrt 1 by simp]; exact Real.sqrt_le_sqrt (by norm_num)
+  have hrR' : r ≤ R := by nlinarith
+  have h2r : 2 * r / 2 = r := by ring
+  obtain ⟨T, hNT⟩ := bowl_isNonTrapping (d := 3) (by norm_num) hR hε (L := 2 * r)
+    (by rw [h2r]; exact_mod_cast hrR) (by rw [h2r]; exact_mod_cast hεr)
+  have hNTon : IsNonTrappingOn (contDiff_bowlFactor (d := 3) ε) hR (ball (0 : Ed 3) r) T :=
+    isNonTrappingOn_of_isNonTrapping _ hR hNT (by
+      have := ball_subset_openCube (d := 3) (L := 2 * r); rwa [h2r] at this)
+  have hUρ : ball (0 : Ed 3) r = {x | ‖x‖ ^ 2 - r ^ 2 < 0} := by
+    ext x
+    simp only [mem_ball_zero_iff, mem_ofPred_eq]
+    constructor <;> intro h <;> nlinarith [norm_nonneg x]
+  have hconv : IsPolarConvexOn (contDiff_bowlFactor (d := 3) ε) hR (ball (0 : Ed 3) r) :=
+    isPolarConvexOn_of_strictlyConvex _ hR ((contDiff_norm_sq ℝ).sub contDiff_const) hUρ
+      (ball_subset_closedBall.trans (closedBall_subset_closedBall hrR'))
+      (bowl_isStrictlyConvexBoundary (d := 3) hε R r)
+  exact isMetricSimpleOn_conformal_ball _ hR hr hrR'
+    (bowl_noConjugatePointsOn_of_subset hR hε (ball_subset_ball hrR')) hconv hNTon
+
 /-! ### The tilt `μ = ε x₀` on the cube -/
 
 lemma gradient_tilt (ε : ℝ) (x : Ed 3) :
@@ -211,13 +359,12 @@ lemma tilt_mukhometov_criteria {ε R B : ℝ} (hε : 0 ≤ ε)
 3. **Volume rigidity**: a smooth metric `g'` with the boundary distances of `g₀` and `g' = g₀` on
    `∂Q_L` has `∫_{Q_L} √det g' = ∫_{Q_L} e^{3εx₀}`.
 
-Open hypotheses on `g₀`: `NoConjugatePointsOn` (item 2) and `MetricChordsMinimize`,
+Open hypotheses on `g₀`: `MetricChordsMinimize`,
 `HasBoundaryFirstVariation` (item 3). Item 1 has none. -/
 theorem tilt_tomography_and_rigidity {R : ℝ} (hR : 0 < R) {ε : ℝ} (hε : 0 ≤ ε)
     (hεR : ε * (R + 1) ≤ 1 / 6) {ρ : ℝ} (hρ : 0 < ρ) (hρR : ρ ≤ R)
     {L L' L'' : ℝ} (hL : 0 < L) (hLL : L < L') (hL'L : Real.sqrt 3 * L' < L'')
     (hRL : Real.sqrt 3 * (L'' / 2) ≤ R)
-    (hconj : NoConjugatePointsOn (contDiff_tilt ε) hR (ball 0 (L'' / 2)))
     (hmin₀ : MetricChordsMinimize (isCometric_conformal (contDiff_tilt ε)) hR
       (expConformalMetric (tilt ε)) L)
     (hfv₀ : HasBoundaryFirstVariation (isCometric_conformal (contDiff_tilt ε)) hR
@@ -258,6 +405,15 @@ theorem tilt_tomography_and_rigidity {R : ℝ} (hR : 0 < R) {ε : ℝ} (hε : 0 
   have hL'' : 0 < L'' := lt_of_le_of_lt (mul_nonneg (Real.sqrt_nonneg _) hL'.le) hL'L
   have hB : Real.sqrt 3 * (L'' / 2) ≤ R := hRL
   obtain ⟨hg₀, hM₀, hc₀⟩ := tilt_mukhometov_criteria hε hεR hB
+  -- no conjugate points: the tilt is affine, so its curvature form is nonnegative (#1156)
+  have hr2 : L'' / 2 ≤ R := le_trans (by nlinarith [mul_le_mul_of_nonneg_right hs3 hL''.le]) hRL
+  have hH : ∀ x : Ed 3, fderiv ℝ (fderiv ℝ (tilt ε)) x = 0 := fun x => by
+    have : fderiv ℝ (tilt ε) = fun _ => fderiv ℝ (tilt ε) 0 := by
+      funext y; ext v; rw [fderiv_tilt, fderiv_tilt]
+    rw [this]; simp
+  have hconj : NoConjugatePointsOn (contDiff_tilt ε) hR (ball 0 (L'' / 2)) :=
+    noConjugatePointsOn_of_curvForm_nonneg _ hR (ball_subset_ball hr2)
+      fun x _ X Y => curvForm_nonneg_of_hessian_zero (hH x) X Y
   refine ⟨?_, ?_, ?_⟩
   · intro φ hφ a b ha hb hφE s hs hφs f hf hfs hfΩ hI
     exact exists_eq_symDeriv_of_xray_tensor_tilt_strictlyConvex hR hε hεR hρ hρR hφ ha hb hφE hs
@@ -388,16 +544,12 @@ Item 3 uses the simple-metric form of Croke's corollary (#1147/#1149/#1150): no 
 agreement `g' = g₀` on `∂Q_L` and no chord-minimization hypothesis; each metric is simple on an
 open set containing `closure Q_{L'}` and non-trapping over `Q_{L'}`.
 
-Open hypotheses on `g₀`: `NoConjugatePointsOn` (item 2), `IsMetricSimpleOn` and
-`HasBoundaryFirstVariation` (item 3), owned by other threads. -/
+No conjugate points and simplicity of `g₀` are proved. The only open hypothesis on `g₀` is
+`HasBoundaryFirstVariation` (item 3), owned by the first-variation thread. -/
 theorem bowl_tomography_and_rigidity {R : ℝ} (hR : 0 < R) {ε : ℝ} (hε : 0 ≤ ε)
     (hεR : 12 * ε * R ^ 2 ≤ 1) {ρ : ℝ} (hρ : 0 < ρ) (hρR : ρ ≤ R)
     {L L' L'' : ℝ} (hL : 0 < L) (hLL : L < L') (hL'L : Real.sqrt 3 * L' < L'')
     (hRL : Real.sqrt 3 * (L'' / 2) ≤ R)
-    (hconj : NoConjugatePointsOn (contDiff_bowlFactor (d := 3) ε) hR (ball 0 (L'' / 2)))
-    {U₀ : Set (Ed 3)}
-    (hU₀ : IsMetricSimpleOn (isCometric_conformal (contDiff_bowlFactor (d := 3) ε)) hR U₀)
-    (hK₀ : closure (openCube 3 L') ⊆ U₀)
     (hfv₀ : HasBoundaryFirstVariation (isCometric_conformal (contDiff_bowlFactor (d := 3) ε)) hR
       (expConformalMetric (bowlFactor (d := 3) ε)) L) :
     -- 1. tensor tomography
@@ -440,6 +592,15 @@ theorem bowl_tomography_and_rigidity {R : ℝ} (hR : 0 < R) {ε : ℝ} (hε : 0 
     have := pow_le_pow_left₀ hr hrR 2; nlinarith
   have hB0 : 0 ≤ Real.sqrt 3 * (L'' / 2) := by positivity
   have hεB := hR2 _ hB0 hRL
+  have hr2 : L'' / 2 ≤ R := le_trans (by nlinarith [mul_le_mul_of_nonneg_right hs3 hL''.le]) hRL
+  -- no conjugate points for every `ε ≥ 0` (#1156)
+  have hconj : NoConjugatePointsOn (contDiff_bowlFactor (d := 3) ε) hR (ball 0 (L'' / 2)) :=
+    bowl_noConjugatePointsOn_of_subset hR hε (ball_subset_ball hr2)
+  -- simple on `ball 0 (L'' / 2) ⊇ closure Q_{L'}`
+  have hU₀ := bowl_isMetricSimpleOn_ball hR hε (r := L'' / 2) (by positivity) hRL hεB
+  have hK₀ : closure (openCube 3 L') ⊆ ball 0 (L'' / 2) :=
+    (closure_minimal (openCube_three_subset_closedBall (L := L') le_rfl)
+      isClosed_closedBall).trans (closedBall_subset_ball (by linarith))
   have hg₀ : ∀ x : Ed 3, ‖x‖ ≤ Real.sqrt 3 * (L'' / 2) →
       6 * (‖x‖ * ‖gradient (bowlFactor ε) x‖) ≤ 1 := fun x hx => by
     rw [gradient_bowlFactor, norm_smul, Real.norm_of_nonneg (by linarith)]

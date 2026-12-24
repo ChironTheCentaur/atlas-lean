@@ -98,3 +98,51 @@ info: 'MathlibExt.Analysis.Scattering.CurvedTomographyVolumeRigidity3D.volume_eq
 -/
 #guard_msgs in
 #print axioms volume_eq_of_boundaryDist_eq_conformal_simple
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedTomographyVolumeRigidity3D.metricExp_conformal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms metricExp_conformal
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedTomographyVolumeRigidity3D.metricNoConjugatePointsOn_conformal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms metricNoConjugatePointsOn_conformal
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedTomographyVolumeRigidity3D.isMetricPolarConvexOn_conformal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms isMetricPolarConvexOn_conformal
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedTomographyVolumeRigidity3D.isMetricNonTrappingOn_conformal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms isMetricNonTrappingOn_conformal
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedTomographyVolumeRigidity3D.isMetricSimpleOn_conformal_ball' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms isMetricSimpleOn_conformal_ball
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedTomographyVolumeRigidity3D.bowl_isMetricSimpleOn_ball' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms bowl_isMetricSimpleOn_ball
