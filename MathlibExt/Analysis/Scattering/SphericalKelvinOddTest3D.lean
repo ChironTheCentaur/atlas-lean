@@ -32,7 +32,7 @@ dimensions the weights are: amplitude power `1`, potential power `4`, Jacobian p
   That is, the odd extension `W = w` on `Ω`, `K♯w` on `K(Ω)` is a distributional solution on
   all of `ℝ³` of `(-Δ + q̃) W = F̃` with the glued potential `q̃` and the odd source `F̃`.
   The test used is `χ (φ + K♯φ)` with a bump `χ = 1` near `Ω`; it vanishes on the sphere, so
-  R1's `embH1Dom_mem_H10DomOff_sphere` admits it.
+  R1's `embH1Dom_mem_H10DomOff_sphere` puts it in the data space.
 
 Only `c ∉ Ω` is needed here (not `Ω ⊆ ball c ρ`); the two integrals are kept separate so no
 disjointness of `Ω` and `K(Ω)` is used.
