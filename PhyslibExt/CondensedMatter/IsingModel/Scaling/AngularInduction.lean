@@ -57,7 +57,7 @@ hypothesis is used only at order `m + m < k`, so there is no circularity.
 namespace StatMech.Ising.Scaling.AngularInduction
 
 open Complex Filter Topology Set
-open scoped Real
+open scoped Real ContDiff
 open StatMech.Ising.Scaling.AngularModes
 
 /-! ## Contour versions of the angular-mode lemmas -/
@@ -97,7 +97,10 @@ lemma lineCoeff_eq_zero_of_contour {Q : ℂ → ℂ} (hQ : Differentiable ℂ Q)
   -- the height on the side where `e^{-2π i n z / T}` decays
   set Yh : ℕ → ℝ := fun k => if 0 ≤ n then -(Y k - 2) else Y k - 2 with hYh
   have habsY : ∀ k, 2 ≤ Y k → |Yh k| = Y k - 2 := fun k hk => by
-    simp only [Yh]; split_ifs <;> simp [abs_of_nonneg (by linarith : (0 : ℝ) ≤ Y k - 2)]
+    simp only [Yh]
+    split_ifs
+    · rw [abs_neg, abs_of_nonneg (by linarith)]
+    · exact abs_of_nonneg (by linarith)
   have hphase : ∀ k, 2 * π * n * Yh k / T = -(2 * π * |(n : ℝ)| / T) * (Y k - 2) := fun k => by
     simp only [Yh]
     split_ifs with h0
@@ -198,7 +201,7 @@ theorem periodic_of_real {F : ℂ → ℂ} (hF : Differentiable ℂ F) {T : ℝ}
   have hG : Differentiable ℂ fun z => F (z + T) := hF.comp (differentiable_id.add_const _)
   have := TwoMirrors.eqOn_of_eq_on_real isOpen_univ isPreconnected_univ hG.differentiableOn
     hF.differentiableOn (x₀ := 0) (mem_univ _) fun x _ => by
-      have := h x; push_cast at this ⊢; exact this
+      exact h x
   exact fun z => this (mem_univ z)
 
 /-- **Odd orders, contour form.** An entire function, `π/2`-periodic on `ℝ`, with contour growth
@@ -211,7 +214,7 @@ theorem eq_const_of_contour {F : ℂ → ℂ} (hF : Differentiable ℂ F)
   obtain ⟨c, hc⟩ := eq_trigPoly_of_lineCoeff hF hT hper' 0 fun n hn => by
     refine lineCoeff_eq_zero_of_contour hF hT hper' hY hg ?_
     have h1 : (1 : ℝ) ≤ |(n : ℝ)| := by
-      have : (1 : ℤ) ≤ |n| := by simpa using hn
+      have : (1 : ℤ) ≤ |n| := by have := hn; push_cast at this; linarith
       exact_mod_cast this
     have : 2 * π * |(n : ℝ)| / (π / 2) = 4 * |(n : ℝ)| := by field_simp; ring
     rw [this]; linarith
@@ -230,7 +233,7 @@ theorem eq_band_of_contour {F : ℂ → ℂ} (hF : Differentiable ℂ F)
   obtain ⟨c, hc⟩ := eq_trigPoly_of_lineCoeff hF hT hper' 1 fun n hn => by
     refine lineCoeff_eq_zero_of_contour hF hT hper' hY hg ?_
     have h1 : (2 : ℝ) ≤ |(n : ℝ)| := by
-      have : (2 : ℤ) ≤ |n| := by simpa using hn
+      have : (2 : ℤ) ≤ |n| := by have := hn; push_cast at this; linarith
       exact_mod_cast this
     have : 2 * π * |(n : ℝ)| / (π / 2) = 4 * |(n : ℝ)| := by field_simp; ring
     rw [this]; linarith
@@ -254,7 +257,7 @@ realizations `v_P, v_Q` (kernels `g_P(x + y)`, `g_Q(x + y)` on `(-r, r)²`) and 
 def TwoMirrorWitness (c₄ cm₄ : ℂ) : Prop :=
   ∃ (E : Type) (_ : NormedAddCommGroup E) (_ : InnerProductSpace ℂ E) (_ : CompleteSpace E)
     (vP vQ : ℝ → E) (r : ℝ) (gP gQ : ℝ → ℂ) (S : E →L[ℂ] E),
-    ContDiff ℝ ⊤ vP ∧ ContDiff ℝ ⊤ vQ ∧ 0 < r ∧
+    ContDiff ℝ ∞ vP ∧ ContDiff ℝ ∞ vQ ∧ 0 < r ∧
     (∀ x y : ℝ, |x| < r → |y| < r → @inner ℂ _ _ (vP x) (vP y) = gP (x + y)) ∧
     (∀ x y : ℝ, |x| < r → |y| < r → @inner ℂ _ _ (vQ x) (vQ y) = gQ (x + y)) ∧
     ∀ u : ℝ, |u| < r →
@@ -349,8 +352,9 @@ theorem disjoint_of_rot (C : ChartRot ρ) {k : ℕ} {h : Fin k → (Fin d → �
   intro i j hij
   have e : ∀ l, h l = (h l ∘ C.rot θ) ∘ C.rot (-θ) := fun l => by
     funext z; simp [C.add, C.zero]
-  rw [e i, e j, C.tsupport_comp, C.tsupport_comp]
-  exact (hdis hij).preimage _
+  rw [e i, e j]
+  exact ((hdis hij).preimage _).mono (tsupport_comp_subset_preimage _ (C.continuous_rot _))
+    (tsupport_comp_subset_preimage _ (C.continuous_rot _))
 
 /-- **Band form with vanishing fourth harmonics is rotation invariance.** -/
 theorem rotInvariantSep_of_band (C : ChartRot ρ) {k : ℕ} (hb : BandSep M C k)
@@ -365,8 +369,9 @@ theorem rotInvariantSep_of_band (C : ChartRot ρ) {k : ℕ} (hb : BandSep M C k)
     rw [e]; exact hs i)
   have e0 : (fun i => h i ∘ C.rot 0) = h := by funext i z; simp [C.zero]
   rw [e0] at h0
-  rw [h4, hm4] at hθ h0
-  exact_mod_cast hθ.trans h0.symm
+  have e1 : ((M k (fun _ => N) (fun i => h i ∘ C.rot θ) : ℝ) : ℂ) = c0 := by rw [hθ, h4, hm4]; simp
+  have e2 : ((M k (fun _ => N) h : ℝ) : ℂ) = c0 := by rw [h0, h4, hm4]; simp
+  exact_mod_cast e1.trans e2.symm
 
 /-- **The angular induction** (Qiu `sec:ang`): rotation invariance of the separated limit
 moments at every order, for the chart rotation `C`, from the named inputs. -/

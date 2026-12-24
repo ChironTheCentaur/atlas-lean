@@ -54,8 +54,10 @@ theorem planeMat_mulVec (i j : Fin d) (s : ℝ) (z : Fin d → ℝ) :
     (planeMat i j s) *ᵥ z = planeRot i j s z := by
   funext a
   simp only [planeMat, mulVec, dotProduct, of_apply, planeRot]
-  split_ifs <;> simp [Pi.single_apply, ite_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-    mul_comm]
+  split_ifs <;> simp [Pi.single_apply, mul_sub, mul_add, Finset.sum_sub_distrib,
+    Finset.sum_add_distrib, mul_ite, Finset.sum_ite_eq, mul_comm]
+
+variable {i j : Fin d}
 
 theorem planeMat_mul (hij : i ≠ j) (s t : ℝ) :
     planeMat i j s * planeMat i j t = planeMat (d := d) i j (s + t) := by
@@ -97,20 +99,34 @@ theorem orth_mul {A B : Matrix (Fin d) (Fin d) ℝ} (hA : Aᵀ * A = 1) (hB : B�
 
 theorem dot_mulVec_orth {G : Matrix (Fin d) (Fin d) ℝ} (hG : Gᵀ * G = 1) (v : Fin d → ℝ) :
     (G *ᵥ v) ⬝ᵥ (G *ᵥ v) = v ⬝ᵥ v := by
-  rw [dotProduct_mulVec, ← vecMul_transpose, ← dotProduct_mulVec, Matrix.mulVec_mulVec, hG,
-    Matrix.one_mulVec, dotProduct_comm]
+  calc (G *ᵥ v) ⬝ᵥ (G *ᵥ v) = (v ᵥ* Gᵀ) ⬝ᵥ (G *ᵥ v) := by rw [vecMul_transpose]
+    _ = v ⬝ᵥ (Gᵀ *ᵥ (G *ᵥ v)) := by rw [← dotProduct_mulVec]
+    _ = v ⬝ᵥ v := by rw [Matrix.mulVec_mulVec, hG, Matrix.one_mulVec]
 
 /-- The matrices of a set that keep `e_a` fixed for `a < m`, together with their transposes. -/
 def GoodFix (S : Set (Matrix (Fin d) (Fin d) ℝ)) (m : ℕ) (G : Matrix (Fin d) (Fin d) ℝ) : Prop :=
   G ∈ S ∧ Gᵀ ∈ S ∧ Gᵀ * G = 1 ∧ ∀ a : Fin d, a.val < m → ∀ i, G i a = if i = a then 1 else 0
+
+/-- **One Givens step**: a plane rotation in `(a₀, l)` kills coordinate `l` of `w`. -/
+theorem exists_planeRot_kill (a₀ l : Fin d) (hne : a₀ ≠ l) (w : Fin d → ℝ) :
+    ∃ s, planeRot a₀ l s w l = 0 := by
+  by_cases h0 : w a₀ = 0
+  · refine ⟨Real.pi / 2, ?_⟩
+    simp [planeRot, hne.symm, h0]
+  · set t := Real.arctan (-(w l / w a₀)) with htdef
+    refine ⟨t, ?_⟩
+    simp only [planeRot, hne.symm, if_false, if_true]
+    have hc : 0 < Real.cos t := Real.cos_arctan_pos _
+    have ht : Real.tan t = -(w l / w a₀) := Real.tan_arctan _
+    rw [Real.tan_eq_sin_div_cos, div_eq_iff hc.ne'] at ht
+    rw [ht]; field_simp; ring
 
 section Generators
 
 variable {S : Set (Matrix (Fin d) (Fin d) ℝ)}
   (hmul : ∀ A ∈ S, ∀ B ∈ S, A * B ∈ S) (h1 : (1 : Matrix (Fin d) (Fin d) ℝ) ∈ S)
   (hrot : ∀ i j : Fin d, i ≠ j → ∀ s, planeMat i j s ∈ S) (hflip : ∀ a : Fin d, flipMat a ∈ S)
-include hmul h1 hrot hflip
-
+include hmul in
 theorem goodFix_mul {m : ℕ} {A B : Matrix (Fin d) (Fin d) ℝ} (hA : GoodFix S m A)
     (hB : GoodFix S m B) : GoodFix S m (A * B) := by
   refine ⟨hmul _ hA.1 _ hB.1, ?_, orth_mul hA.2.2.1 hB.2.2.1, fun a ha i => ?_⟩
@@ -120,25 +136,11 @@ theorem goodFix_mul {m : ℕ} {A B : Matrix (Fin d) (Fin d) ℝ} (hA : GoodFix S
     simp only [mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, if_true]
     exact hA.2.2.2 a ha i
 
+include h1 in
 theorem goodFix_one (m : ℕ) : GoodFix S m 1 :=
   ⟨h1, by rw [transpose_one]; exact h1, by simp, fun a _ i => by simp [Matrix.one_apply]⟩
 
-/-- **One Givens step**: a plane rotation in `(a₀, l)` kills coordinate `l` of `w`. -/
-theorem exists_planeRot_kill (a₀ l : Fin d) (hne : a₀ ≠ l) (w : Fin d → ℝ) :
-    ∃ s, planeRot a₀ l s w l = 0 := by
-  by_cases h0 : w a₀ = 0
-  · refine ⟨Real.pi / 2, ?_⟩
-    simp [planeRot, hne.symm, h0]
-  · refine ⟨Real.arctan (-(w l / w a₀)), ?_⟩
-    simp only [planeRot, hne.symm, if_false, if_true]
-    have hc := Real.cos_arctan_pos (-(w l / w a₀))
-    have ht := Real.tan_arctan (-(w l / w a₀))
-    rw [Real.tan_eq_sin_div_cos] at ht
-    have hs : Real.sin (Real.arctan (-(w l / w a₀))) =
-        -(w l / w a₀) * Real.cos (Real.arctan (-(w l / w a₀))) := by
-      rw [← ht]; field_simp
-    rw [hs]; field_simp; ring
-
+include hrot in
 theorem goodFix_planeMat {m : ℕ} {a₀ l : Fin d} (ha₀ : a₀.val = m) (hl : m < l.val) (s : ℝ) :
     GoodFix S m (planeMat a₀ l s) := by
   have hne : a₀ ≠ l := fun h => by rw [← h] at hl; omega
@@ -150,6 +152,7 @@ theorem goodFix_planeMat {m : ℕ} {a₀ l : Fin d} (ha₀ : a₀.val = m) (hl :
     mul_zero, sub_zero, add_zero]
   split_ifs with h1 h2 <;> subst_vars <;> simp_all
 
+include hmul h1 hrot in
 /-- **Givens elimination of one column**: rotations in the planes `(a₀, l)`, `l > a₀`, kill every
 coordinate of `v` above `a₀`, fix `e_a` for `a < a₀`, and leave the lower coordinates alone. -/
 theorem exists_givens {m : ℕ} {a₀ : Fin d} (ha₀ : a₀.val = m) (v : Fin d → ℝ) :
@@ -159,7 +162,7 @@ theorem exists_givens {m : ℕ} {a₀ : Fin d} (ha₀ : a₀.val = m) (v : Fin d
   induction T using Finset.induction_on with
   | empty =>
     intro _
-    exact ⟨1, goodFix_one hmul h1 hrot hflip m, by simp, fun l _ _ => by simp⟩
+    exact ⟨1, goodFix_one h1 m, by simp, fun l _ _ => by simp⟩
   | insert l T hlT ih =>
     intro hT
     obtain ⟨G, hG, hz, hrest⟩ := ih fun t ht => hT t (Finset.mem_insert_of_mem ht)
@@ -167,7 +170,7 @@ theorem exists_givens {m : ℕ} {a₀ : Fin d} (ha₀ : a₀.val = m) (v : Fin d
     have hne : a₀ ≠ l := fun h => by rw [← h] at hl; omega
     obtain ⟨s, hs⟩ := exists_planeRot_kill a₀ l hne (G *ᵥ v)
     refine ⟨planeMat a₀ l s * G,
-      goodFix_mul hmul h1 hrot hflip (goodFix_planeMat hmul h1 hrot hflip ha₀ hl s) hG,
+      goodFix_mul hmul (goodFix_planeMat hrot ha₀ hl s) hG,
       fun t ht => ?_, fun t ht hta => ?_⟩
     · rw [← Matrix.mulVec_mulVec, planeMat_mulVec]
       rcases Finset.mem_insert.mp ht with rfl | ht
@@ -183,6 +186,7 @@ theorem exists_givens {m : ℕ} {a₀ : Fin d} (ha₀ : a₀.val = m) (v : Fin d
       simp only [planeRot, hta, htl, if_false]
       exact hrest t htT hta
 
+include hflip in
 theorem goodFix_flip {m : ℕ} {a₀ : Fin d} (ha₀ : a₀.val = m) : GoodFix S m (flipMat a₀) := by
   refine ⟨hflip a₀, by rw [flipMat_transpose]; exact hflip a₀, flipMat_orth a₀,
     fun a ha i => ?_⟩
@@ -190,6 +194,7 @@ theorem goodFix_flip {m : ℕ} {a₀ : Fin d} (ha₀ : a₀.val = m) : GoodFix S
   simp only [flipMat, diagonal_apply, ha0, if_false]
   split_ifs with h <;> simp_all
 
+include hmul h1 hrot hflip in
 /-- **Every orthogonal matrix is generated**, by downward induction on the number of fixed
 leading basis vectors. -/
 theorem orth_mem_of_generators :
@@ -225,7 +230,7 @@ theorem orth_mem_of_generators :
       have h := hcol a₀ a₀
       rw [hO, Matrix.one_apply, if_pos rfl] at h
       simpa [dotProduct, hv] using h.symm
-    obtain ⟨G, hG, hz, hrest⟩ := exists_givens hmul h1 hrot hflip ha₀ v
+    obtain ⟨G, hG, hz, hrest⟩ := exists_givens hmul h1 hrot ha₀ v
       (Finset.univ.filter fun l : Fin d => m < l.val) (fun l hl => by simpa using hl)
     set w := G *ᵥ v with hw
     have hwz : ∀ i, i ≠ a₀ → w i = 0 := fun i hi => by
@@ -246,19 +251,19 @@ theorem orth_mem_of_generators :
         · left; linarith
         · right; linarith
       rcases hpm with hp | hp
-      · refine ⟨1, goodFix_one hmul h1 hrot hflip m, ?_⟩
+      · refine ⟨1, goodFix_one h1 m, ?_⟩
         rw [Matrix.one_mulVec]
         funext i
         by_cases hi : i = a₀
         · subst hi; simp [hp]
         · simp [Pi.single_apply, hi, hwz i hi]
-      · refine ⟨flipMat a₀, goodFix_flip hmul h1 hrot hflip ha₀, ?_⟩
+      · refine ⟨flipMat a₀, goodFix_flip hflip ha₀, ?_⟩
         funext i
         simp only [flipMat, mulVec_diagonal]
         by_cases hi : i = a₀
         · subst hi; simp [hp]
         · simp [Pi.single_apply, hi, hwz i hi]
-    have hH := goodFix_mul hmul h1 hrot hflip hF hG
+    have hH := goodFix_mul hmul hF hG
     set H := F * G with hHdef
     have hHv : H *ᵥ v = Pi.single a₀ 1 := by rw [hHdef, ← Matrix.mulVec_mulVec, ← hw, hFw]
     -- `H O` fixes `e_a` for `a ≤ m`
@@ -348,15 +353,17 @@ theorem continuous_mulVec' (O : Matrix (Fin d) (Fin d) ℝ) : Continuous (O *ᵥ
 theorem invUnder_mul {A B : Matrix (Fin d) (Fin d) ℝ} (hA : Aᵀ * A = 1)
     (hIA : InvUnder M (A *ᵥ ·)) (hIB : InvUnder M (B *ᵥ ·)) : InvUnder M ((A * B) *ᵥ ·) := by
   intro k N N' h hN hN' hc hs hs' hdis
-  set N'' : ℕ := d * N + 1
+  obtain ⟨N'', hN''⟩ : ∃ N'' : ℕ, N'' = d * N + 1 := ⟨_, rfl⟩
   have hsA : ∀ i, SupportedIn (N'' : ℝ) (h i ∘ (A *ᵥ ·)) := fun i =>
-    SupportedIn.mono (by push_cast; linarith) (supportedIn_comp_orth hA (by positivity) (hs i))
+    SupportedIn.mono (by rw [hN'']; push_cast; linarith)
+      (supportedIn_comp_orth hA (by positivity) (hs i))
   have e : (fun i => h i ∘ ((A * B) *ᵥ ·)) = fun i => (h i ∘ (A *ᵥ ·)) ∘ (B *ᵥ ·) := by
     funext i z; simp [Function.comp, Matrix.mulVec_mulVec]
+  have hs'' : ∀ i, SupportedIn (N' : ℝ) ((h i ∘ (A *ᵥ ·)) ∘ (B *ᵥ ·)) := fun i => by
+    rw [← congrFun e i]; exact hs' i
   rw [e]
   have hcA : ∀ i, Continuous (h i ∘ (A *ᵥ ·)) := fun i => (hc i).comp (continuous_mulVec' A)
-  rw [hIB k N'' N' _ (by omega) hN' hcA hsA (fun i => by rw [← e] at *; simpa using hs' i)
-    (disjoint_comp (continuous_mulVec' A) hdis)]
+  rw [hIB k N'' N' _ (by omega) hN' hcA hsA hs'' (disjoint_comp (continuous_mulVec' A) hdis)]
   exact hIA k N N'' h hN (by omega) hc hs hsA hdis
 
 /-- Box change for a moment limit. -/
@@ -371,8 +378,10 @@ theorem invUnder_one (hφ : Tendsto φ atTop atTop) (hM : IsMomentLimit d φ M) 
   intro k N N' h hN hN' hc hs hs' _
   have e : (fun i => h i ∘ ((1 : Matrix (Fin d) (Fin d) ℝ) *ᵥ ·)) = h := by
     funext i z; simp
-  rw [e] at hs' ⊢
-  rw [box_max hφ hM hN' hc hs' (N' := N), box_max hφ hM hN hc hs (N' := N'), add_comm]
+  have hs'' : ∀ i, SupportedIn (N' : ℝ) (h i) := fun i => by
+    have := hs' i; rwa [congrFun e i] at this
+  rw [e]
+  rw [box_max hφ hM hN' hc hs'' (N' := N), box_max hφ hM hN hc hs (N' := N'), add_comm]
 
 /-- **Plane rotations**, from `RotInvariantSep` of `coordRot` at every order. -/
 theorem invUnder_planeMat (hφ : Tendsto φ atTop atTop) (hM : IsMomentLimit d φ M) {i j : Fin d}
