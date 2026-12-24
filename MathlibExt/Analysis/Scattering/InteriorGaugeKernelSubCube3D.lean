@@ -51,6 +51,7 @@ set_option autoImplicit false
 namespace MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D
 
 open MeasureTheory Metric Real Set Topology Filter Module Matrix
+open MathlibExt.LinearAlgebra.Matrix.AdjugateLinearizedMetric3
 open scoped Gradient RealInnerProductSpace NNReal ENNReal
 open MathlibExt.Analysis.Scattering.FaddeevCGOInversionND
 open MathlibExt.Analysis.Scattering.AnisotropicCalderon3D
@@ -75,7 +76,9 @@ theorem isCompact_closedBox3 (L : ℝ) : IsCompact (closedBox3 L) := by
   have h : closedBox3 L =
       (EuclideanSpace.equiv (Fin 3) ℝ).toHomeomorph ⁻¹'
         Set.univ.pi fun _ : Fin 3 => Icc (-L / 2) (L / 2) := by
-    ext x; simp [closedBox3]
+    ext x
+    simp only [closedBox3, Set.mem_preimage, Set.mem_univ_pi]
+    rfl
   rw [h, Homeomorph.isCompact_preimage]
   exact isCompact_univ_pi fun _ => isCompact_Icc
 
@@ -117,6 +120,7 @@ def gradOuter {L : ℝ} (u v : H1Box3 L) (x : R3) : M3 :=
   Matrix.of fun i j => (u.1 x : EuclideanSpace ℝ (Fin 4)) i.succ *
     (v.1 x : EuclideanSpace ℝ (Fin 4)) j.succ
 
+open Classical in
 /-- The data vector of `u, v` on the sub-cube: `∇u ⊗ ∇v` as an element of `L²(Q_{L'})` when it is
 square integrable there (and `0` otherwise). -/
 def subCubeData (L' : ℝ) {L : ℝ} (u v : H1Box3 L) : L2M L' :=
@@ -125,8 +129,9 @@ def subCubeData (L' : ℝ) {L : ℝ} (u v : H1Box3 L) : L2M L' :=
 theorem memLp_toE9_of_entries {μ : Measure R3} {f : R3 → M3}
     (hf : ∀ i j : Fin 3, MemLp (fun x => f x i j) 2 μ) : MemLp (fun x => toE9 (f x)) 2 μ := by
   simp_rw [toE9_eq_sum]
-  refine memLp_finsetSum' _ fun p _ => ?_
-  exact (hf p.1 p.2).smul (memLp_top_const (EuclideanSpace.single p (1 : ℝ)))
+  refine memLp_finsetSum (f := fun (p : Fin 3 × Fin 3) x =>
+    f x p.1 p.2 • EuclideanSpace.single p (1 : ℝ)) Finset.univ fun p _ => ?_
+  exact MemLp.smul (r := 2) (hf p.1 p.2) (memLp_top_const (EuclideanSpace.single p (1 : ℝ)))
 
 /-- `∇u ⊗ ∇v ∈ L²(Q_{L'})` as soon as `∇u, ∇v ∈ L⁴(Q̄_{L'})`. -/
 theorem memLp_toE9_gradOuter {L' L : ℝ} {u v : H1Box3 L}
@@ -136,9 +141,9 @@ theorem memLp_toE9_gradOuter {L' L : ℝ} {u v : H1Box3 L}
       (volume.restrict (closedBox3 L'))) :
     MemLp (fun x => toE9 (gradOuter u v x)) 2 (μBox3 L') := by
   refine memLp_toE9_of_entries fun i j => ?_
-  have h := (hu i).mul (hv j)
-  exact (h.mono_measure (Measure.restrict_mono (boxSetND_subset_closedBox3 L') le_rfl)).congr
-    (Eventually.of_forall fun x => by simp [gradOuter, mul_comm])
+  have h := MemLp.mul (r := 2) (hu i) (hv j)
+  exact MemLp.ae_eq (Eventually.of_forall fun x => by simp [gradOuter])
+    (h.mono_measure (Measure.restrict_mono (boxSetND_subset_closedBox3 L') le_rfl))
 
 theorem frob_gradOuter {L : ℝ} (G : M3) (u v : H1Box3 L) (x : R3) :
     frob G (gradOuter u v x) =
@@ -152,17 +157,18 @@ theorem frob_gradOuter {L : ℝ} (G : M3) (u v : H1Box3 L) (x : R3) :
 theorem inner_subCubeData_eq {L' L : ℝ} {u v : H1Box3 L}
     (h : MemLp (fun x => toE9 (gradOuter u v x)) 2 (μBox3 L')) (Z : L2M L') :
     ⟪Z, subCubeData L' u v⟫ = ∫ x, frob (ofE9 (Z x)) (gradOuter u v x) ∂(μBox3 L') := by
-  rw [subCubeData, dif_pos h, MeasureTheory.L2.inner_def]
+  simp only [subCubeData, h, ↓reduceDIte]
+  rw [MeasureTheory.L2.inner_def]
   refine integral_congr_ae ?_
   filter_upwards [h.coeFn_toLp] with x hx
   rw [hx, real_inner_comm, inner_toE9_left]
   simp only [frob]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  simp [ofE9, toE9, mul_comm]
+  simp [ofE9, mul_comm]
 
 /-! ## Step 3: weak gauge directions have vanishing data (any `C¹` background) -/
 
-theorem IsGaugeField.mono {L' L : ℝ} {V : R3 → R3} {K : Set R3} (hF : IsGaugeField L' V K)
+theorem isGaugeField_mono {L' L : ℝ} {V : R3 → R3} {K : Set R3} (hF : IsGaugeField L' V K)
     (h : L' ≤ L) : IsGaugeField L V K :=
   ⟨hF.smooth, hF.compact, fun x hx i => (hF.inside x hx i).trans_le (by linarith),
     hF.vanish⟩
@@ -206,7 +212,7 @@ theorem inner_liftData_gaugeDir_eq_zero {L' L c C : ℝ} (hL : 0 < L) (hL'L : L'
     (hZ : (Z : R3 → E9) =ᵐ[μBox3 L'] fun x => toE9 (gaugeDir V A₀ x)) :
     ⟪Z, liftData L' hL hc hA hE hg hh⟫ = 0 := by
   have hAc : ∀ i j : Fin 3, Continuous (fun x => A₀ x i j) := fun i j => (hA i j).continuous
-  have hFL : IsGaugeField L V K := hF.mono hL'L.le
+  have hFL : IsGaugeField L V K := isGaugeField_mono hF hL'L.le
   rw [liftData, inner_subCubeData_eq (memLp_liftData hL hL'L hc hA hAL hE _ _)]
   set uh := weakAnisoDirichletLift hL hc hAc hE (embH1 L hL h (hh.of_le (by norm_num)))
   set ug := weakAnisoDirichletLift hL hc hAc hE (embH1 L hL g (hg.of_le (by norm_num)))
@@ -251,9 +257,11 @@ theorem isAnisoElliptic_one' : IsAnisoElliptic 1 1 (fun _ : R3 => (1 : M3)) := b
 theorem inner_liftData_symTrL2_eq_zero {L' L : ℝ} (hL : 0 < L) (hL'L : L' < L)
     {g h : R3 → ℝ} (hg : ContDiff ℝ 2 g) (hh : ContDiff ℝ 2 h) {D : L2M L'}
     (hD : D ∈ h10Jac L') :
-    ⟪symTrL2 L' D, liftData L' hL one_pos (fun _ _ => contDiff_const) isAnisoElliptic_one'
+    ⟪symTrL2 L' D, liftData L' hL one_pos (A₀ := fun _ => (1 : M3)) (fun _ _ => contDiff_const)
+      isAnisoElliptic_one'
       hg hh⟫ = 0 :=
-  inner_liftData_eq_zero_of_mem_gaugeClosure hL hL'L one_pos (fun _ _ => contDiff_const)
+  inner_liftData_eq_zero_of_mem_gaugeClosure hL hL'L one_pos (A₀ := fun _ => (1 : M3))
+    (fun _ _ => contDiff_const)
     (KA := 0) (fun _ _ => LipschitzWith.const _) isAnisoElliptic_one' hg hh
     (map_h10Jac_le_gaugeClosure_one L' ⟨⟨D, hD⟩, rfl⟩)
 
@@ -293,12 +301,14 @@ theorem subCube_kernel_eq_gaugeClosure {L' L c C : ℝ} (hL : 0 < L) (hL'L : L' 
 the kernel of the linearized data on `L²(Q_{L'})` is exactly `{Φ D | D ∈ h10Jac L'}`: the
 linearized gauge `DV + DVᵀ - div V` of an `H¹₀(Q_{L'})` vector field. -/
 theorem subCube_kernel_eq_symTr_h10Jac {L' L : ℝ} (hL : 0 < L) (hL'L : L' < L)
-    (hinj : SubCubeSolenoidalInjective L' hL one_pos (fun _ _ => contDiff_const)
+    (hinj : SubCubeSolenoidalInjective L' hL one_pos (A₀ := fun _ => (1 : M3))
+      (fun _ _ => contDiff_const)
       isAnisoElliptic_one') (Z : L2M L') :
     (∀ (g h : R3 → ℝ) (hg : ContDiff ℝ 2 g) (hh : ContDiff ℝ 2 h),
-      ⟪Z, liftData L' hL one_pos (fun _ _ => contDiff_const) isAnisoElliptic_one' hg hh⟫ = 0) ↔
+      ⟪Z, liftData L' hL one_pos (A₀ := fun _ => (1 : M3)) (fun _ _ => contDiff_const)
+        isAnisoElliptic_one' hg hh⟫ = 0) ↔
       ∃ D ∈ h10Jac L', Z = symTrL2 L' D := by
-  rw [subCube_kernel_eq_gaugeClosure hL hL'L one_pos _ (KA := 0)
+  rw [subCube_kernel_eq_gaugeClosure hL hL'L one_pos (A₀ := fun _ => (1 : M3)) _ (KA := 0)
     (fun _ _ => LipschitzWith.const _) _ hinj]
   constructor
   · intro hZ
