@@ -5,7 +5,7 @@
 #  2. the piece module builds with no `error`, and `dep` / `piece` print only the standard axioms;
 #  3. plants: the cell table with a corrupted Farkas multiplier and with a shrunk cell (gen_cells.py
 #     --plant cert|cell) and the first cell with a flipped leaf and a raised field (gen_cellfex.py
-#     --plant leaf|field) must each FAIL to check.
+#     --plant leaf|field, or leaf|xtot for small-form cells) must each FAIL to check.
 set -u
 DUMP=$1; SL=$2; PC=$3; TN=$4; LOG=$5; OUT=$6
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd); cd "$ROOT"
@@ -30,11 +30,15 @@ if [ "$na" = 2 ] && ! grep -q "sorryAx" "$S/ax.log"; then echo "2b. axioms dep, 
 if [ "${GATE_FULL:-1}" = 1 ]; then
 echo "3. plants (each must be red):"
 first=$(awk -F'\t' '$2=="OK"{print $1; exit}' "$DUMP")
-for pl in leaf field; do
+# plants attack the form the piece's cells use: small form below degree 16 (a raised stored root net x_tot; a piece
+# field is not stored there), stored form for degree-16 slices (a raised piece field); a flipped leaf in both
+SMF=""; PLS="leaf field"
+if [ "${SMALL:-1}" = 1 ] && ! echo "$SL" | grep -qE "^(${D16:-S2355|S2385|S2400|S2420|S2430|S2440})$"; then SMF="--small"; PLS="leaf xtot"; fi
+for pl in $PLS; do
   python3 -I scripts/jaswal_slices/cells/gen_cellfex.py "$DUMP" "$first" "$S/P_$pl.lean" --mod "$MP.Cells.P_$pl" --slice "$SL" \
-    --cells "$MP.Cells.$PC" --cellns "$NS.Cells.$PC" --tname "$TN" --plant $pl > /dev/null ||
+    --cells "$MP.Cells.$PC" --cellns "$NS.Cells.$PC" --tname "$TN" --plant $pl $SMF > /dev/null ||
   python3 -I scripts/jaswal_slices/cells/gen_cellfex.py "$DUMP" "$first" "$S/P_$pl.lean" --mod "$MP.Cells.P_$pl" --slice "$SL" \
-    --cells "$MP.Cells.$PC" --cellns "$NS.Cells.$PC" --tname "$TN" --plant $pl --Br 44 --Bp 60 > /dev/null
+    --cells "$MP.Cells.$PC" --cellns "$NS.Cells.$PC" --tname "$TN" --plant $pl $SMF --Br 44 --Bp 60 > /dev/null
   [ -s "$S/P_$pl.lean" ] || { echo "   - cell $first plant $pl: NOT GENERATED (BAD)"; fail=1; continue; }
   sed -i 's/^module$//; s/^public import/import/; s/^@\[expose\] public section$//' "$S/P_$pl.lean"
   lake env lean "$S/P_$pl.lean" > "$S/P_$pl.log" 2>&1

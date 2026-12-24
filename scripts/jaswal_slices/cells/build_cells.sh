@@ -53,9 +53,12 @@ one() {
   # precision tiers: default fields (fast fail at 2500 boxes: every tier-1 pass so far used at most 1,293, and a failing
   # tier-1 try at 8000 cost about 60 s of a tier-2 cell's generation), then wide fields, then (CORNERS=1 only) the
   # value bits of a near-tangent corner (B about 56, c37/C37_RESULT.md); tier 3 cells are DEFERred otherwise
+  # small form (FastNet: piece and Gram nets computed by Lean, ~3x smaller files) for slices below degree 16; degree-16
+  # slices (D16) keep the stored form: --small there took 2.3x the private memory (g4/small/DEG16_TEST.md)
+  sm=0; if [ "${SMALL:-1}" = 1 ] && ! echo "$SL" | grep -qE "^(${D16:-S2355|S2385|S2400|S2420|S2430|S2440})$"; then sm=1; G="$G --small"; fi
   g0=$(date +%s); tier=1
   $G --max-boxes ${T1BOXES:-2500} > "$LOG/$cid.gen" 2>&1 || { tier=2; $G --Br 44 --Bp 60 > "$LOG/$cid.gen" 2>&1; } || {
-    if [ "${CORNERS:-0}" = 1 ]; then tier=3; $G --Br 64 --Bp 80 --depth 60 --max-boxes 150000 > "$LOG/$cid.gen" 2>&1 || { echo "$cid GENFAIL tier=3"; return; }
+    if [ "${CORNERS:-0}" = 1 ]; then tier=3; [ $sm = 1 ] && { sm=0; G=${G% --small}; }; $G --Br 64 --Bp 80 --depth 60 --max-boxes 150000 > "$LOG/$cid.gen" 2>&1 || { echo "$cid GENFAIL tier=3"; return; }
     else echo "$cid DEFER"; return; fi; }
   gs=$(( $(date +%s) - g0 ))
   s=$(date +%s)
@@ -68,18 +71,23 @@ one() {
   # (about 1.2-2.5 GB; sampled 12-24: anon 9.8 of 11.1 GB, 5.9 of 8.3, 2.4 of 4.9). Estimate = RSS estimate
   # (1.2 MB a coefficient + 500 MB) less 2000 MB; floor 3000 MB for degree-16 kernels, 1000 MB otherwise
   est=$(( nn * 12 / 10 + 500 - 2000 )); fl=1000; [ "$dg" -ge 15 ] && fl=3000; [ $est -lt $fl ] && est=$fl; mkdir -p /tmp/g4b_mem.d
+  [ $sm = 1 ] && est=$(( est * 18 / 10 ))   # small form: 1.7x private memory measured (S2275 e20_c0), estimate 1.8x
   # CPU of the build itself (user+sys of lake and lean), not wall time: lock waiting is not counted
   # at most SLOTS (default 3) cell builds at once in this container, whatever the number of drivers
   me=$BASHPID; slotmem "$est" "$me"; fd=$SLOTFD
   # a build killed for memory (lean exit 137) is retried, at most twice, after the others have had a minute
   for try in 1 2 3; do
     cpu=$( { TIMEFORMAT='%U %S'; time flock $lk /tmp/g4b_build.lock lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; } 2>&1 )
-    grep -q "exited with code 137" "$LOG/$cid.log" || break; echo "$(date -u +%T) $cid OOMRETRY try=$try" >> "$LOG/oomretry.log"; sleep 60; done
+    grep -q "exited with code 137" "$LOG/$cid.log" || break; echo "$(date -u +%T) $cid OOMRETRY try=$try" >> "$LOG/oomretry.log"
+    # a small-form cell that runs out of memory is regenerated in the stored form (same tier) and built again
+    if [ $sm = 1 ]; then sm=0; G=${G% --small}; echo "$(date -u +%T) $cid STORED fallback" >> "$LOG/oomretry.log"
+      case $tier in 1) $G --max-boxes ${T1BOXES:-2500};; *) $G --Br 44 --Bp 60;; esac > "$LOG/$cid.gen" 2>&1 || break; fi
+    sleep 60; done
   exec {fd}>&-; rm -f ${G4B_TMP:-/tmp}/g4b_mem.d/$me
   rc=0; grep -q "Build completed successfully" "$LOG/$cid.log" || rc=1
   cpu=$(echo "$cpu" | awk '{printf "%d", $1+$2}')
   if [ $rc -eq 0 ] && ! grep -q "error" "$LOG/$cid.log"; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; [ -n "${DONELIST:-}" ] && echo "$cid $(cat "$LOG/$cid.ok")" >> "$DONELIST"; st=PASS; else st=FAIL; fi
-  echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=$gs tier=$tier"
+  echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=$gs tier=$tier form=$([ $sm = 1 ] && echo small || echo stored)"
 }
 # cells of the piece with the same content key (share.py: cell, tight caps, cap data, type) are built once: the
 # first in table order is the host (full module, `cellAt`), each later one a thin module citing it (gen_wrap.py)

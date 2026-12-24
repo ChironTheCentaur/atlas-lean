@@ -2,7 +2,7 @@
 row on it through FastFEx (`CellCharts.cellOK_of_cutPiecesK` / `K1`).
 
 usage: gen_cellfex.py DUMP CID OUT.lean --mod MODULE --slice S2275 --cells CELLMOD --cellns NS
-         --tname t011 [--Bp 48] [--Br 32] [--Cm 24] [--plant leaf|field]
+         --tname t011 [--Bp 48] [--Br 32] [--Cm 24] [--plant leaf|field|xtot]
 
 DUMP is the output of DumpCells.lean (cell CID = e<entry>_c<cell>). The numerics are those of
 scripts/jaswal_t2a_cut/gen_fexcut.py (copied verbatim, exact integers only); only the emission differs:
@@ -32,6 +32,7 @@ ap.add_argument('--axis', default='spread', choices=['spread', 'cycle'])
 ap.add_argument('--plant', default='')
 ap.add_argument('--chunk', type=int, default=500)
 ap.add_argument('--stats', default='')
+ap.add_argument('--small', action='store_true')   # piece and Gram nets computed in Lean (T2a/FastNet), not stored
 ap.add_argument('--egroup', type=float, default=6e7)
 ap.add_argument('--max-boxes', type=int, default=40000)   # tree budget (cells that pass need < 10^4)
 args = ap.parse_args()
@@ -544,6 +545,8 @@ theorem cellAt (b : Fin 3 → ℚ) (w : Fin 3 → Fin 3 → ℚ) (J : Finset (Fi
 '''
 qi, ci = [int(v[1:]) for v in args.cid.split('_')]
 L = []
+SM_IMP = 'public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastNet\n' if args.small else ''
+SM_OPEN = 'open D4Packing.CasePairs.T2a.FastHom D4Packing.CasePairs.T2a.FastNet\n' if args.small else ''
 L.append('''/-
 Copyright (c) 2026 ATLAS contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -558,7 +561,7 @@ doi:10.5281/zenodo.25255650 (Apache-2.0).
 module
 
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.%s.CellTab
-%s
+%s%s
 /-!
 # Cell `%s` of a cell table of `%s`
 
@@ -581,7 +584,7 @@ open D4Packing.CasePairs.Ordinary D4Packing.CasePairs.Ordinary.TripleEx
 open D4Packing.CasePairs.T2a D4Packing.CasePairs.T2a.FastFEx
 open D4Packing.CasePairs.T2a.FastFExPieces D4Packing.CasePairs.T2a.FExBridge
 open D4Packing.CasePairs.T2a.FExCut D4Packing.CasePairs.T2f.CellCharts %s %s.Tab
-''' % (args.slice, ('' if args.shared else 'public import %s\n' % args.cells), args.cid, (args.cellns or 'its slice (shared by content)'), ns, NSs, NSs))
+%s''' % (args.slice, SM_IMP, ('' if args.shared else 'public import %s\n' % args.cells), args.cid, (args.cellns or 'its slice (shared by content)'), ns, NSs, NSs, SM_OPEN))
 if args.shared:
     # literals printed exactly as gen_cells.py prints the piece tables, so the thin per-piece modules close
     # bc, wc, cl by rfl (and Jc by decide)
@@ -610,7 +613,10 @@ for j, p in enumerate(PD):
     L.append('')
     L.append('private def cp_%d : Cfg := ⟨%d, %d, %d, %d, %d, %d⟩' % (j, Bp + 2, OP, Bp, n[0], n[1], n[2]))
     L.append('private def ks_%d : List ℕ := [%s]' % (j, ', '.join(map(str, p['ks']))))
-    L.append('private def x_%d : ℕ :=\n  %s' % (j, chunks320(packP(p))))
+    if args.small:
+        L.append('private def x_%d : ℕ :=\n  netX cp_%d CellTab.P 2 (pcs.getD %d (.c 0 [])) ks_%d %d (%d + %d) %d' % (j, j, j, j, p['F'], shL, extra, shR))
+    else:
+        L.append('private def x_%d : ℕ :=\n  %s' % (j, chunks320(packP(p))))
 L.append('')
 L.append('private def ps : List (FEx × Cfg × List ℕ × ℕ × ℕ) :=')
 L.append('  [' + ',\n   '.join('(pcs.getD %d (.c 0 []), cp_%d, ks_%d, %d, x_%d)' % (j, j, j, PD[j]['F'], j)
@@ -621,9 +627,18 @@ if GR:
         L.append('private def qg_%d : List (Cfg × ℕ) := [%s]' % (i, ', '.join('(cp_%d, x_%d)' % (j, j) for j in g)))
     L.append('private def gs : List (ℕ × ℕ × List (Cfg × ℕ)) :=\n  [' +
              ',\n   '.join('(%d, xg_%d, qg_%d)' % (Weg[i], i, i) for i in range(len(GR))) + ']')
+if args.plant == 'xtot':   # small-form plant: the stored root net raised by one (the piece nets are computed)
+    x_tot += 1
 L.append('private def x_tot : ℕ :=\n  %s' % chunks320(x_tot))
-L.append('private def y_tot : ℕ :=\n  %s' % chunks320(y_tot))
+if not args.small: L.append('private def y_tot : ℕ :=\n  %s' % chunks320(y_tot))
 L.append('private def G_ch : List Term :=\n  [' + ',\n   '.join(term_lean(c, k) for c, k in terms) + ']')
+if args.small: L.append('private def y_tot : ℕ := netUp cfg %d %d (Terms.conv cfg G_ch)' % (kg, FG))
+def pair(nm, xn, var, A, B, stA, stB, nA, nB):
+    """two checks on one net in one kernel check, so the net is computed once"""
+    out = 'private theorem %s : (bindNat %s fun %s => %s && %s) = true := by\n  decide +kernel\n' % (nm, xn, var, A, B)
+    for n, st, i in ((nA, stA, 1), (nB, stB, 2)):
+        out += 'private theorem %s : %s = true := by\n  have h := %s\n  rw [bindNat_eq, Bool.and_eq_true] at h\n  exact h.%d\n' % (n, st, nm, i)
+    return out[:-1]
 def nboxes(t):
     return 1 + nboxes(t[1]) + nboxes(t[2]) if isinstance(t, list) and t[0] != 'M' else 1
 SPL = []
@@ -654,6 +669,10 @@ L.append('private theorem hg3 : (CellTab.cpieces tt bc wc Jc cl).all FExBridge.g
 L.append('private theorem hc : cfg.Good := by decide')
 L.append('private theorem hps : ps.map Prod.fst =\n    splitAll CellTab.splits (cutPieces CellTab.P fastTab ubar tt (CellTab.L tt) CellTab.F0 bc wc Jc cl) ++\n      kapPiecesC CellTab.P kap tt cl := by rfl')
 for j, p in enumerate(PD):
+    if args.small:
+        A = 'bindFExScaled cp_%d CellTab.P 2 (pcs.getD %d (.c 0 [])) ks_%d %d (%d + %d) %d ' % (j, j, j, p['F'], shL, extra, shR)
+        B = 'okBFast cp_%d ' % j
+        L.append(pair('hb_%d' % j, 'x_%d' % j, 'X', A + 'X', B + 'X', A + 'x_%d' % j, B + 'x_%d' % j, 'hp_%d' % j, 'hqB_%d' % j)); continue
     L.append('private theorem hp_%d :\n    bindFExScaled cp_%d CellTab.P 2 (pcs.getD %d (.c 0 [])) ks_%d %d\n      (%d + %d) %d x_%d = true := by\n  decide +kernel'
              % (j, j, j, j, p['F'], shL, extra, shR, j))
     L.append('private theorem hqB_%d : okBFast cp_%d x_%d = true := by decide +kernel' % (j, j, j))
@@ -712,12 +731,10 @@ else:
 ''' % (extra, We)
     CELLTHM, ELEVARGS = 'cellOK_of_cutPiecesK1', 'helev'
 L.append(HEL + '''private theorem hx : okBFast cfg x_tot = true := by decide +kernel
-private theorem hy : okBFast cfg y_tot = true := by decide +kernel
-private theorem hGOK : gramTermsOKC bc wc Jc cl %d G_ch = true := by
+%sprivate theorem hGOK : gramTermsOKC bc wc Jc cl %d G_ch = true := by
   decide +kernel
 private theorem hG : Terms.fits cfg G_ch = true := by decide +kernel
-private theorem hbG : bindUpFast cfg y_tot %d %d (Terms.conv cfg G_ch) = true := by
-  decide +kernel
+%s
 %s
 
 /-- The triple row `tt` is at most its bound on the cell, wherever its Gram determinant is `≥ 0`. -/
@@ -731,5 +748,8 @@ theorem cell : ∀ z : Fin 3 → ℝ, (∀ i, z i ∈ Set.Icc 0 1) →
     hc ps hps hp hqB %s hx hy hGOK hG hbG tr_ch hchk
 %s
 end %s
-''' % (EG, kg, FG, CHK, CELLTHM, ELEVARGS, CELLAT, ns))
+''' % ('' if args.small else 'private theorem hy : okBFast cfg y_tot = true := by decide +kernel\n', EG,
+       pair('hyG', 'y_tot', 'Y', 'okBFast cfg Y', 'bindUpFast cfg Y %d %d (Terms.conv cfg G_ch)' % (kg, FG), 'okBFast cfg y_tot',
+            'bindUpFast cfg y_tot %d %d (Terms.conv cfg G_ch)' % (kg, FG), 'hy', 'hbG') if args.small else
+       'private theorem hbG : bindUpFast cfg y_tot %d %d (Terms.conv cfg G_ch) = true := by\n  decide +kernel' % (kg, FG), CHK, CELLTHM, ELEVARGS, CELLAT, ns))
 open(args.out, 'w').write('\n'.join(L))
