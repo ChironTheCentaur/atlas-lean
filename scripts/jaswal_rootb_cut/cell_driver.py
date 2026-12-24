@@ -84,8 +84,11 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         sd = '%s/split_%s' % (WORK, base); os.makedirs(sd, exist_ok=True)
         for f in glob.glob(sd + '/*.lean'): os.remove(f)
         heavy = Fs.count('m') >= 2
-        # two-sweep cells: one module per decide check and smaller piece groups, to keep single modules small
-        senv = dict(os.environ, R2820_QGROUP='0', R2820_PBUDGET='8000000') if heavy else os.environ
+        # two-sweep cells: optionally one module per decide check and smaller piece groups (R2820_HEAVYSPLIT=1). Off
+        # by default: the extra ~60 module start-ups cost ~25 min a cell, and the one module seen too big alone
+        # (Qhelev, 13.2 GB) is a single check that no split shrinks; such cells go to the PC (.big)
+        fine = heavy and os.environ.get('R2820_HEAVYSPLIT', '0') == '1'
+        senv = dict(os.environ, R2820_QGROUP='0', R2820_PBUDGET='8000000') if fine else os.environ
         subprocess.run(['python3', '-I', GEN + '/split_cell.py', out, sd, mod], check=True, capture_output=True, env=senv)
         files = sorted(glob.glob(sd + '/*.lean'))
         order = [f for f in files if f.endswith('_D.lean')] + [f for f in files if re.search(r'_P\d+\.lean$', f)] + \
