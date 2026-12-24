@@ -1,0 +1,28 @@
+import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.Data.@NAME@
+import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FExBridge
+open D4Packing.CasePairs.Ordinary D4Packing.CasePairs.T2a.FExBridge
+open D4Packing.CasePairs.Ladder
+
+def qp (qs : List ℚ) : String :=
+  let d := qs.foldl (fun a q => Nat.lcm a q.den) 1
+  s!"({d}, {toString (qs.map fun q => (q * (d : ℚ)).num)})"
+
+def fin2 (i : Fin 2) : String := toString i.val
+
+#eval show IO Unit from do
+  let T := @NAME@.tab
+  IO.println s!"TS {repr (T.ts.map fun t => (t.1.val, t.2.1.val, t.2.2.val))}"
+  IO.println s!"N {repr T.n}"
+  for α in List.finRange 2 do for r in List.finRange 2 do
+    IO.println s!"NR {α} {r} {T.fd.nr α r}"
+    for s in List.finRange 2 do for t in List.finRange 2 do
+      IO.println s!"BLK {α} {r} {s} {t} {toString (blockMats T α r s t)}"
+  for i in List.finRange 2 do for j in List.finRange 2 do
+    IO.println s!"EDGE {i} {j} {qp ((T.edge.lookup (i, j)).getD [])}"
+  for t in T.ts do
+    for p in FileTab.sidesL t do
+      let f := T.flowOf t p
+      IO.println s!"FLOW {t.1} {t.2.1} {t.2.2} {p.1} {p.2} {qp f.1} {qp f.2.1} {qp f.2.2}"
+    for r in List.finRange 2 do
+      let m := (T.marg.lookup (t, r)).getD 0
+      IO.println s!"MARG {t.1} {t.2.1} {t.2.2} {r} {m.num} {m.den}"
