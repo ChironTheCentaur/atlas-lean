@@ -24,8 +24,9 @@ at scale `n`. For an orthogonal matrix `O`, let `T'` be the family of rotated te
   `Φ(f_j)` converges weakly, the joint law of the rotated fields converges to the same law**;
 * `isingLaw_rot`: `isingLaw T' = isingLaw T` for every `MomentScales 3`;
 * `exists_rotFamily`: the rotated family exists for every `O` and `T`;
-* `isingLaw_second_moment_ge`: the limit law is not degenerate, for every `MomentScales 3`: a test
-  `0 ≤ f` with `f = 1` on `[-2, 2]³` has second moment at least `8`.
+* `isingLaw_second_moment_ge`: the limit law is not that of the zero field, for every
+  `MomentScales 3`: a test `0 ≤ f` with `f = 1` on `[-2, 2]³` has second moment at least `8`. This
+  does not exclude white noise or a random constant field.
 
 Not proved: that the law converges along all scales, or that different sequences of scales have the
 same limit law.
@@ -476,8 +477,8 @@ theorem exists_rotFamily (hO : IsOrth O) (T : TestFamily 3)
     (T.cont j).comp (Continuous.matrix_mulVec continuous_const continuous_id), fun j =>
       (T.bdd j).imp fun _ hM _ => hM _⟩, fun _ => rfl, hB⟩
 
-/-- **The limit law is not degenerate**, for every `MomentScales 3`: no growth condition on the
-scales. -/
+/-- **The limit field is not the zero field**, for every `MomentScales 3`: no growth condition on
+the scales. -/
 theorem isingLaw_second_moment_ge [MomentScales 3] (T : TestFamily 3) {j : ℕ} (hA : 2 ≤ T.A j)
     (h0 : ∀ y, 0 ≤ T.f j y) (h1 : ∀ y, (∀ i, |y i| ≤ 2) → T.f j y = 1) :
     8 ≤ ∫ x, x j ^ 2 ∂(isingLaw T two_lt_three : Measure (ℕ → ℝ)) := by

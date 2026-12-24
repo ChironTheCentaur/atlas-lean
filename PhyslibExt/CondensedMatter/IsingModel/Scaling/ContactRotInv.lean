@@ -32,7 +32,9 @@ Griffiths, into a translation invariant pair part, hence a multiple of Lebesgue 
 moment measure of lower order.
 
 Rotation invariance for touching supports is part of Qiu's theorem (credit: Z. Qiu,
-arXiv:2612.26587), proved there by a different contact argument.
+arXiv:2612.26587), proved there by a different contact argument. For the separated case Qiu credits
+the induction over even orders, with two labels in the middle of a time ordering, to C.-M. Chang,
+R. Liu, W.-J. Ma and F. Xu (Hexagon preprint 2612.02172, Sec. 3.2).
 -/
 
 @[expose] public section
