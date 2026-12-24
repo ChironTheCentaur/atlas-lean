@@ -35,6 +35,12 @@ info: 'StatMech.Ising.Scaling.Field.norm_dampedField_le' depends on axioms: [pro
 #print axioms StatMech.Ising.Scaling.Field.norm_dampedField_le
 
 /--
+info: 'StatMech.Ising.Scaling.Field.GlobalSecondMoment.exists_vector' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms StatMech.Ising.Scaling.Field.GlobalSecondMoment.exists_vector
+
+/--
 info: 'StatMech.Ising.Scaling.Field.GlobalSecondMoment.exists_tempered' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in

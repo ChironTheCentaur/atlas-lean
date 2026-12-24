@@ -32,7 +32,7 @@ Permutation symmetry of the moments is clear, since the `T fᵢ` are real random
 ## What is not covered
 
 * The `k`-point function is bounded on products `f₁ ⊗ ⋯ ⊗ f_k` only. That it is one tempered
-  distribution on `ℝ^(3k)` (the kernel theorem) is not proved here.
+  distribution on `ℝ^(3k)`, of linear growth, is proved in `LimitFieldSchwinger`.
 * The regularity axiom of J. Glimm and A. Jaffe, *Quantum Physics*, is a bound of a specific form.
   `expMoment` has the square of `∫ |f|`, and is not claimed to imply it.
 * No reconstruction theorem (a quantum field in Minkowski space) is proved.

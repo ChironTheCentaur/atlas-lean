@@ -121,6 +121,24 @@ lemma sq_integral_damp_le (F : Test d) : (∫ y, |damp F y|) ^ 2 ≤
   rw [← h3, ← h4, ← mul_pow, ← sq_abs]
   exact pow_le_pow_left₀ (abs_nonneg _) h1 2
 
+/-- The size of `F / weight` in the second moment bound. -/
+lemma size_damp_le (hK : 0 ≤ K) (F : Test d) : (∫ y, damp F y ^ 2) + K * (∫ y, |damp F y|) ^ 2 ≤
+    (1 + K * ∫ y : Fin d → ℝ, (weight y)⁻¹ ^ 2) * ∫ y, F y ^ 2 := by
+  have h3 : ∫ y, damp F y ^ 2 ≤ ∫ y, F y ^ 2 := by
+    refine integral_mono (memLp_test (damp F) 2).integrable_sq (memLp_test F 2).integrable_sq
+      fun y => ?_
+    beta_reduce
+    rw [damp_apply, mul_pow]
+    refine mul_le_of_le_one_left (sq_nonneg _) (pow_le_one₀ (inv_pos.mpr (weight_pos y)).le
+      (inv_le_one_of_one_le₀ (one_le_weight y)))
+  have h4 := mul_le_mul_of_nonneg_left (sq_integral_damp_le F) hK
+  linarith
+
+lemma sq_norm_testL2 (F : Test d) : ‖testL2 F‖ ^ 2 = ∫ y, F y ^ 2 := by
+  rw [sq_norm_eq_integral]
+  exact integral_congr_ae ((memLp_test F 2).coeFn_toLp.mono fun X hX => by
+    beta_reduce; exact congrArg (· ^ 2) hX)
+
 /-- `F ↦ X (F / weight)`, as a linear map into `L²(μ)`. -/
 noncomputable def dampedField (h : GlobalSecondMoment K μ) : Test d →ₗ[ℝ] Lp ℝ 2 μ where
   toFun F := (h.memLp (damp F)).toLp _
@@ -151,20 +169,8 @@ lemma norm_dampedField_le (h : GlobalSecondMoment K μ) (hK : 0 ≤ K) (F : Test
     rw [sq_norm_eq_integral]
     exact integral_congr_ae ((h.memLp (damp F)).coeFn_toLp.mono fun X hX => by
       beta_reduce; exact congrArg (· ^ 2) hX)
-  have h2 : ‖testL2 F‖ ^ 2 = ∫ y, F y ^ 2 := by
-    rw [sq_norm_eq_integral]
-    exact integral_congr_ae ((memLp_test F 2).coeFn_toLp.mono fun X hX => by
-      beta_reduce; exact congrArg (· ^ 2) hX)
-  have h3 : ∫ y, damp F y ^ 2 ≤ ∫ y, F y ^ 2 := by
-    refine integral_mono (memLp_test (damp F) 2).integrable_sq (memLp_test F 2).integrable_sq
-      fun y => ?_
-    beta_reduce
-    rw [damp_apply, mul_pow]
-    refine mul_le_of_le_one_left (sq_nonneg _) (pow_le_one₀ (inv_pos.mpr (weight_pos y)).le
-      (inv_le_one_of_one_le₀ (one_le_weight y)))
-  rw [h1, h2]
-  have h4 := mul_le_mul_of_nonneg_left (sq_integral_damp_le F) hK
-  linarith [h.bound (damp F)]
+  rw [h1, sq_norm_testL2]
+  exact (h.bound (damp F)).trans (size_damp_le hK F)
 
 /-- A Schwartz function on `ℝ^d` seen on the Euclidean space. -/
 noncomputable def toEuclidean : 𝓢(Fin d → ℝ, ℝ) →L[ℝ] 𝓢(EuclideanSpace ℝ (Fin d), ℝ) :=
@@ -178,21 +184,35 @@ lemma inner_kernelPi (f : 𝓢(Fin d → ℝ, ℝ)) (x : Fin d → ℝ) :
     ⟪kernelPi x, jmap (toEuclidean f)⟫_ℝ = weight x * f x :=
   inner_kernel_jmap (toEuclidean f) (WithLp.toLp 2 x)
 
-/-- **The field is a random tempered distribution.** There is one map `T` from the sample space to
-the tempered distributions, measurable in the sense that every `T · f` is measurable, such that
-`T X f = X f` almost surely for every Schwartz function `f` with compact support. -/
-theorem GlobalSecondMoment.exists_tempered (h : GlobalSecondMoment K μ) (hK : 0 ≤ K) :
-    ∃ T : (Test d → ℝ) → 𝓢(Fin d → ℝ, ℝ) →L[ℝ] ℝ, (∀ f, Measurable fun X => T X f) ∧
-      ∀ (f : 𝓢(Fin d → ℝ, ℝ)) (g : Test d), (∀ x, f x = g x) → ∀ᵐ X ∂μ, T X f = X g := by
-  have hm : ∀ k, AEStronglyMeasurable (fun x : Fin d → ℝ => ⟪kernelPi x, k⟫_ℝ) volume := fun k =>
-    (aestronglyMeasurable_kernel k).comp_measurePreserving (PiLp.volume_preserving_toLp (Fin d))
-  have hκ : MemLp (fun x : Fin d → ℝ => ‖kernelPi x‖) 2 :=
-    memLp_kernel.comp_measurePreserving (PiLp.volume_preserving_toLp (Fin d))
-  have hbd : ∃ C, ∀ F, ‖dampedField h F‖ ≤ C * ‖testL2 F‖ := ⟨_, norm_dampedField_le h hK⟩
+/-- The kernel is square integrable. -/
+lemma memLp_kernelPi : MemLp (fun x : Fin d → ℝ => ‖kernelPi x‖) 2 :=
+  memLp_kernel.comp_measurePreserving (PiLp.volume_preserving_toLp (Fin d))
+
+lemma aestronglyMeasurable_kernelPi (k : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))) :
+    AEStronglyMeasurable (fun x : Fin d → ℝ => ⟪kernelPi x, k⟫_ℝ) volume :=
+  (aestronglyMeasurable_kernel k).comp_measurePreserving (PiLp.volume_preserving_toLp (Fin d))
+
+/-- The field on `L²(ℝ^d)`: the extension of `F ↦ X (F / weight)`. -/
+noncomputable def dampedOp (h : GlobalSecondMoment K μ) :
+    Lp ℝ 2 (volume : Measure (Fin d → ℝ)) →L[ℝ] Lp ℝ 2 μ := (dampedField h).extendOfNorm testL2
+
+lemma dampedOp_testL2 (h : GlobalSecondMoment K μ) (hK : 0 ≤ K) (F : Test d) :
+    dampedOp h (testL2 F) = dampedField h F :=
+  LinearMap.extendOfNorm_eq denseRange_testL2 ⟨_, norm_dampedField_le h hK⟩ F
+
+/-- **The field through one random vector**: there is a random vector `a` in a Hilbert space with
+`⟪a X, J f⟫ = X f` almost surely for every Schwartz function `f` with compact support. -/
+theorem GlobalSecondMoment.exists_vector (h : GlobalSecondMoment K μ) (hK : 0 ≤ K) :
+    ∃ a : (Test d → ℝ) → Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))),
+      (∀ k, Measurable fun X => ⟪a X, k⟫_ℝ) ∧
+      (∀ k, (fun X => ⟪a X, k⟫_ℝ) =ᵐ[μ]
+        dampedOp h (kernelOp kernelPi aestronglyMeasurable_kernelPi memLp_kernelPi k)) ∧
+      ∀ (f : 𝓢(Fin d → ℝ, ℝ)) (g : Test d), (∀ x, f x = g x) →
+        ∀ᵐ X ∂μ, ⟪a X, jmap (toEuclidean f)⟫_ℝ = X g := by
   have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨ENNReal.ofNat_ne_top⟩
-  obtain ⟨a, ham, ha⟩ := exists_randomVector hm hκ ((dampedField h).extendOfNorm testL2)
-  refine ⟨fun X => (innerSL ℝ (a X)).comp (jmap.comp toEuclidean), fun f => ham _,
-    fun f g hfg => ?_⟩
+  obtain ⟨a, ham, ha⟩ := exists_randomVector aestronglyMeasurable_kernelPi
+    (memLp_kernelPi (d := d)) (dampedOp h)
+  refine ⟨a, ham, ha, fun f g hfg => ?_⟩
   -- the weighted test
   let F : Test d := ⟨⟨fun x => weight x * g x, continuous_weight.mul g.continuous⟩,
     g.hasCompactSupport.mul_left⟩
@@ -200,15 +220,25 @@ theorem GlobalSecondMoment.exists_tempered (h : GlobalSecondMoment K μ) (hK : 0
     ext x
     change (weight x)⁻¹ * (weight x * g x) = g x
     rw [inv_mul_cancel_left₀ (weight_pos x).ne']
-  have e1 : kernelOp kernelPi hm hκ (jmap (toEuclidean f)) = testL2 F := by
-    refine Lp.ext ((coeFn_kernelOp hm hκ _).trans ?_)
+  have e1 : kernelOp kernelPi aestronglyMeasurable_kernelPi memLp_kernelPi
+      (jmap (toEuclidean f)) = testL2 F := by
+    refine Lp.ext ((coeFn_kernelOp _ _ _).trans ?_)
     refine EventuallyEq.trans (Eventually.of_forall fun x => ?_) (memLp_test F 2).coeFn_toLp.symm
     beta_reduce
     rw [inner_kernelPi, hfg]; rfl
   have h1 := ha (jmap (toEuclidean f))
-  rw [e1, LinearMap.extendOfNorm_eq denseRange_testL2 hbd] at h1
+  rw [e1, dampedOp_testL2 h hK] at h1
   filter_upwards [h1, (h.memLp (damp F)).coeFn_toLp] with X h2 h3
   refine h2.trans (h3.trans ?_)
   rw [hF]
+
+/-- **The field is a random tempered distribution.** There is one map `T` from the sample space to
+the tempered distributions, measurable in the sense that every `T · f` is measurable, such that
+`T X f = X f` almost surely for every Schwartz function `f` with compact support. -/
+theorem GlobalSecondMoment.exists_tempered (h : GlobalSecondMoment K μ) (hK : 0 ≤ K) :
+    ∃ T : (Test d → ℝ) → 𝓢(Fin d → ℝ, ℝ) →L[ℝ] ℝ, (∀ f, Measurable fun X => T X f) ∧
+      ∀ (f : 𝓢(Fin d → ℝ, ℝ)) (g : Test d), (∀ x, f x = g x) → ∀ᵐ X ∂μ, T X f = X g := by
+  obtain ⟨a, ham, -, ha⟩ := h.exists_vector hK
+  exact ⟨fun X => (innerSL ℝ (a X)).comp (jmap.comp toEuclidean), fun f => ham _, ha⟩
 
 end StatMech.Ising.Scaling.Field
