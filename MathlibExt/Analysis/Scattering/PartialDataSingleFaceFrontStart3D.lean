@@ -26,7 +26,8 @@ to the other: the face to the face, the upper half space to `{x₀ < L/2}`, and 
   `B̄(x, ρf)` that lies in `{x₀ < L/2}` and, after the chart, in the half ball `B̄(P, ρ)`,
   is at most `faceHolderConst · ε^{θ₀/2}`, with every constant explicit.
 
-`laplacian_comp_linearIsometryEquiv'` restates `LogNormHarmonicPlane.laplacian_comp_linearIsometryEquiv`
+`laplacian_comp_linearIsometryEquiv'` restates
+`LogNormHarmonicPlane.laplacian_comp_linearIsometryEquiv`
 (same proof) to avoid importing that file.
 -/
 
@@ -154,7 +155,8 @@ theorem measurePreserving_slabChart (L : ℝ) :
   exact h
 
 theorem setIntegral_closedBall_slabChart (L : ℝ) (f : E3 → ℝ) (x₀ : E3) (r : ℝ) :
-    ∫ x in closedBall x₀ r, f x = ∫ y in closedBall ((slabChart L).symm x₀) r, f (slabChart L y) := by
+    ∫ x in closedBall x₀ r, f x =
+      ∫ y in closedBall ((slabChart L).symm x₀) r, f (slabChart L y) := by
   rw [← (slabChart L).preimage_closedBall,
     (measurePreserving_slabChart L).setIntegral_preimage_emb
       (slabChart L).toHomeomorph.measurableEmbedding]
@@ -213,7 +215,8 @@ theorem front_ball_holder {L : ℝ} {U : E3 → ℝ} (hU : ContDiff ℝ ∞ U) {
     (hsmall : (capConst 2 d (K * (r₃ + 1)) (volume.real (closedBall (frontCentre d) r₂)) + 1) *
       Real.sqrt ε ≤ 1)
     {x₀ : E3} {ρf : ℝ}
-    (hball : ∀ x ∈ closedBall x₀ ρf, x 0 < L / 2 ∧ dist ((slabChart L).symm x) (frontCentre d) ≤ ρ) :
+    (hball : ∀ x ∈ closedBall x₀ ρf,
+      x 0 < L / 2 ∧ dist ((slabChart L).symm x) (frontCentre d) ≤ ρ) :
     ∫ x in closedBall x₀ ρf, U x ^ 2 ≤
       faceHolderConst 2 d r₂ r₃ ρ (K * (r₃ + 1))
           ((K * (r₃ + 1)) ^ 2 * volume.real (closedBall (frontCentre d) r₃))
@@ -290,7 +293,7 @@ theorem front_ball_holder {L : ℝ} {U : E3 → ℝ} (hU : ContDiff ℝ ∞ U) {
       have hf2 : face x' 2 = 0 := slicePt_apply_self (Fin.last 2) 0 x'
       have hc0 : slabChart L (face x') 0 = L / 2 := by rw [slabChart_apply_zero, hf2]; ring
       refine ⟨?_, ?_⟩
-      · show |U (slabChart L (face x'))| ≤ ε
+      · change |U (slabChart L (face x'))| ≤ ε
         rw [hzero _ hc0, abs_zero]; exact hε.le
       · unfold pd
         rw [hu_def, fderiv_comp_slabChart L hUd]
@@ -329,7 +332,7 @@ theorem front_ball_holder {L : ℝ} {U : E3 → ℝ} (hU : ContDiff ℝ ∞ U) {
     obtain ⟨h0, hdist⟩ := hball _ hx
     rw [IsometryEquiv.symm_apply_apply] at hdist
     refine ⟨?_, hdist⟩
-    show 0 < y 2
+    change 0 < y 2
     rw [slabChart_apply_zero] at h0; linarith
 
 end MathlibExt.Analysis.Scattering.PartialDataSingleFaceFrontStart3D
