@@ -202,7 +202,7 @@ theorem blockHyp_of_cost {B : H →L[ℂ] H →L[ℂ] ℂ} (hB : ‖B‖ ≤ 1)
   ha i p := edge_holo ha₀ hWm i p
   hb j q := edge_holo ha₀ hWp j q
   hKz := hKz
-  hKv := hKv
+  hKv n z hz _ := (hKv n z hz).clm_apply continuousOn_const
   norm_a i p _ hz := norm_edge_le hM hμ hY ha₀ hNK hK hWm hcm i p hz
   norm_b j q _ hz := norm_edge_le hM hμ hY ha₀ hNK hK hWp hcp j q hz
   norm_K := hKb

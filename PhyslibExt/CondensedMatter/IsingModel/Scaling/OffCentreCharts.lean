@@ -311,7 +311,7 @@ theorem blockHyp_of_cost_on {U : Set ℂ} {B : H →L[ℂ] H →L[ℂ] ℂ} (hB 
   ha i p := (edge_holo ha₀ hWm i p).mono hU
   hb j q := (edge_holo ha₀ hWp j q).mono hU
   hKz := hKz
-  hKv := hKv
+  hKv n z hz _ := (hKv n z hz).clm_apply continuousOn_const
   norm_a i p _ hz := norm_edge_le hM hμ hY ha₀ hNK hK hWm hcm i p (hU hz)
   norm_b j q _ hz := norm_edge_le hM hμ hY ha₀ hNK hK hWp hcp j q (hU hz)
   norm_K := hKb

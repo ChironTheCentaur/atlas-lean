@@ -186,7 +186,7 @@ structure BlockHyp (U : Set ℂ) (B : E →L[ℂ] E →L[ℂ] ℂ)
   /-- `b_{jq} = D(B_{+,j+q}) W⁺_j`, holomorphic in the angle. -/
   hb : ∀ j q, DifferentiableOn ℂ (b j q) U
   hKz : ∀ n, ∀ v ∈ Icc (R / 4) (3 * R), DifferentiableOn ℂ (fun z => K n z v) U
-  hKv : ∀ n, ∀ z ∈ U, ContinuousOn (K n z) (Icc (R / 4) (3 * R))
+  hKv : ∀ n, ∀ z ∈ U, ∀ w, ContinuousOn (fun v => K n z v w) (Icc (R / 4) (3 * R))
   norm_a : ∀ i p, ∀ z ∈ U, ‖a i p z‖ ≤ A * wN i ^ (-r) * wN (i + p) ^ s
   norm_b : ∀ j q, ∀ z ∈ U, ‖b j q z‖ ≤ Bc * wN j ^ (-r) * wN (j + q) ^ s
   /-- Eq. `(kbound)` on the `v`-range, in the shape of `kbound_qiu`. -/
@@ -268,7 +268,7 @@ theorem blockFn_holo (H : BlockHyp U B a b K R c A Bc C₄ r s l) (hU : IsOpen U
       ((H.hKz _ v hv).clm_apply (H.hb _ _))
   have htv : ∀ x, ∀ z ∈ U, ContinuousOn (term B a b K x z) (Icc (R / 4) (3 * R)) :=
     fun x z hz => (B (a x.1.1 x.2.1 z)).continuous.comp_continuousOn
-      ((H.hKv _ z hz).clm_apply continuousOn_const)
+      (H.hKv _ z hz _)
   refine differentiableOn_setIntegral_of_bound hU (M := ∑' x, m x)
     (fun z hz => continuousOn_tsum (fun x => htv x z hz) hm (fun x v hv => hmb x z hz v hv))
     (fun v hv => differentiableOn_tsum_of_summable_norm hm (fun x => htz x v hv) hU
@@ -404,7 +404,7 @@ structure BlockHypW (U : Set ℂ) (B : E →L[ℂ] E →L[ℂ] ℂ)
   ha : ∀ i p, DifferentiableOn ℂ (a i p) U
   hb : ∀ j q, DifferentiableOn ℂ (b j q) U
   hKz : ∀ n, ∀ v ∈ Icc (R / 4) (3 * R), DifferentiableOn ℂ (fun z => K n z v) U
-  hKv : ∀ n, ∀ z ∈ U, ContinuousOn (K n z) (Icc (R / 4) (3 * R))
+  hKv : ∀ n, ∀ z ∈ U, ∀ w, ContinuousOn (fun v => K n z v w) (Icc (R / 4) (3 * R))
   norm_a : ∀ i p, ∀ z ∈ U, ‖a i p z‖ ≤ A * w i
   norm_b : ∀ j q, ∀ z ∈ U, ‖b j q z‖ ≤ Bc * w j
   norm_K : ∀ n, ∀ z ∈ U, ∀ v ∈ Icc (R / 4) (3 * R), ‖K n z v‖ ≤
@@ -481,7 +481,7 @@ theorem blockFn_holo (H : BlockHypW U B a b K R c A Bc C₄ w l) (hU : IsOpen U)
       ((H.hKz _ v hv).clm_apply (H.hb _ _))
   have htv : ∀ x, ∀ z ∈ U, ContinuousOn (term B a b K x z) (Icc (R / 4) (3 * R)) :=
     fun x z hz => (B (a x.1.1 x.2.1 z)).continuous.comp_continuousOn
-      ((H.hKv _ z hz).clm_apply continuousOn_const)
+      (H.hKv _ z hz _)
   refine differentiableOn_setIntegral_of_bound hU (M := ∑' x, m x)
     (fun z hz => continuousOn_tsum (fun x => htv x z hz) hm (fun x v hv => hmb x z hz v hv))
     (fun v hv => differentiableOn_tsum_of_summable_norm hm (fun x => htz x v hv) hU
