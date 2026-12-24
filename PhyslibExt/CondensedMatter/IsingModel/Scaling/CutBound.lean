@@ -8,6 +8,7 @@ LICENSE file in the root directory of this source tree.
 module
 
 public import PhyslibExt.CondensedMatter.IsingModel.Scaling.CutSlice
+public import PhyslibExt.CondensedMatter.IsingModel.Scaling.HcutSmeared
 
 /-!
 # Weighted `L²` bounds for smeared products (Qiu, `sec:raw`, piece 3e-3d)
@@ -19,7 +20,15 @@ product is multilinear in the coefficients, so each factor carries its own `ℓ�
 
 * `norm_toLp_prod_smAt_le`: `‖∏_{i ∈ s} smAt (Y_i) φ_i‖ ≤ fixedB K n s · ∏_{i ∈ s} ‖φ_i‖_{ℓ²}`
   (sites in `symBox R`, `R ≤ K n`), with `fixedB = 2^{|s|+1} fixedRoot(K, n, 2|s|, 1)^{|s|}`;
-* `norm_toLp_prod_star_smAt_le`: the same for the conjugated product.
+* `norm_toLp_prod_star_smAt_le`: the same for the conjugated product;
+* `shiftY_sub_one_pow_apply`: `(E_w − 1)^p G (Y) = Σ_m (−1)^{p−m} C(p,m) G(Y + m w)`;
+* `norm_Hcut_diff_le`: for a cut (`R₀`, `A`, `β`, step data `D`) whose upper labels `U` sit `ℓ`
+  steps above and whose lower labels sit `ℓ` steps below the plane, the `p`-th difference of
+  `H_{∏ φ}` along `v = β · 𝟙_U` is at most
+  `fieldNorm⁻ᵏ fixedB(|Uᶜ|) fixedB(|U|) ∏_i ‖φ_i‖_{ℓ²} (p / 2ℓ)^p`;
+* `exists_Hcut_slice`: along the same cut `j ↦ H_{∏ φ}(Y + j v)` is the trace on `j/n` of a
+  holomorphic function on `|s| ≤ 8u` (`8un < 2ℓ`) bounded by the same constant without the
+  last factor.
 -/
 
 @[expose] public section
@@ -144,5 +153,160 @@ theorem norm_toLp_prod_star_smAt_le (hd : 2 < d) {K n R : ℕ} (hn : 2 ≤ n) (h
       fixedB d K n s.card * ∏ i ∈ s, l2 (φ i) := by
   rw [norm_toLp_prod_star]
   exact norm_toLp_prod_smAt_le hd hn hR s Y φ hY
+
+/-! ### Differences and slices of the cut-off transform across one cut -/
+
+open StatMech.Ising.Scaling.CutoffBinomial StatMech.Ising.Scaling.RawDiffInversion
+open StatMech.Ising.Scaling.HcutSmeared StatMech.Ising.Scaling.Transfer
+open StatMech.Ising.Scaling.TransferStep StatMech.Ising.Scaling.TransferStepLattice
+open StatMech.Ising.Scaling.ReflectionSemigroup
+
+theorem shiftY_pow_apply {D : ℕ} (w : Fin D → ℤ) (m : ℕ) (G : (Fin D → ℤ) → ℂ)
+    (Y : Fin D → ℤ) : ((shiftY w) ^ m) G Y = G (Y + (m : ℤ) • w) := by
+  induction m generalizing G with
+  | zero => simp
+  | succ m ih =>
+    rw [pow_succ]
+    change ((shiftY w) ^ m) (shiftY w G) Y = _
+    rw [ih, shiftY_apply]
+    congr 1
+    push_cast
+    rw [add_smul, one_smul, add_assoc]
+
+theorem shiftY_sub_one_pow_apply {D : ℕ} (w : Fin D → ℤ) (p : ℕ) (G : (Fin D → ℤ) → ℂ)
+    (Y : Fin D → ℤ) :
+    ((shiftY w - 1) ^ p) G Y =
+      ∑ m ∈ range (p + 1), ((-1 : ℂ) ^ (p - m) * (p.choose m : ℂ)) * G (Y + (m : ℤ) • w) := by
+  rw [sub_eq_add_neg, (Commute.neg_one_right (shiftY w)).add_pow]
+  simp only [LinearMap.coe_sum, Finset.sum_apply]
+  refine sum_congr rfl fun m _ => ?_
+  have h : ((-1 : Module.End ℂ ((Fin D → ℤ) → ℂ)) ^ (p - m) * (p.choose m : Module.End ℂ _)) =
+      algebraMap ℂ _ ((-1 : ℂ) ^ (p - m) * (p.choose m : ℂ)) := by
+    rw [map_mul, map_pow, map_neg, map_one, map_natCast]
+  rw [mul_assoc, h, Module.algebraMap_end_eq_smul_id]
+  change ((shiftY w) ^ m) ((((-1 : ℂ) ^ (p - m) * (p.choose m : ℂ))) • G) Y = _
+  rw [map_smul, Pi.smul_apply, shiftY_pow_apply, smul_eq_mul]
+
+theorem l2_phased {k : ℕ} (n : ℕ) (ξ : Fin (k * 3) → ℝ) (φ : Fin k → Site 3 →₀ ℂ) (i : Fin k) :
+    l2 (phased k n ξ φ i) = l2 (φ i) := by
+  unfold l2
+  rw [support_phased]
+  simp only [norm_phased]
+
+/-- The cut direction `v = β · 𝟙_U`. -/
+def cutDir {k : ℕ} (β : Site 3) (U : Finset (Fin k)) : Fin k → Site 3 :=
+  fun i => if i ∈ U then β else 0
+
+theorem flatSite_add_smul_cutDir {k : ℕ} (Y : Fin k → Site 3) (β : Site 3) (U : Finset (Fin k))
+    (j : ℤ) : flatSite k Y + j • flatSite k (cutDir β U) = flatSite k (Y + j • cutDir β U) := rfl
+
+theorem add_smul_cutDir_apply {k : ℕ} (Y : Fin k → Site 3) (β : Site 3) (U : Finset (Fin k))
+    (j : ℤ) (i : Fin k) :
+    (Y + j • cutDir β U) i = Y i + if i ∈ U then j • β else 0 := by
+  simp only [Pi.add_apply, Pi.smul_apply, cutDir, smul_ite, smul_zero]
+
+theorem fieldNorm_pos (n : ℕ) : 0 < fieldNorm 3 n ↔ 0 < n := by
+  constructor
+  · intro h
+    by_contra hn
+    have : n = 0 := by omega
+    subst this
+    simp [fieldNorm] at h
+  · intro hn
+    rw [fieldNorm]
+    exact Real.sqrt_pos.2 (mul_pos (by positivity) (critical_boxSum_pos (by norm_num) n))
+
+variable (R₀ : SiteReflection 3)
+
+/-- **The `p`-th difference of `H` across one cut.** -/
+theorem norm_Hcut_diff_le {k : ℕ} (A β : Site 3)
+    (D : StepData (reflL2 (R₀.actAt A) (R₀.measurePreserving_actAt (by norm_num) A))
+      (halfL2 (critFree 3) {x | 0 ≤ R₀.ℓ (x - A)}))
+    (hU : ∀ x, D.U x = stepL2 (by norm_num) β x)
+    (hU' : ∀ x, D.U' x = stepL2 (by norm_num) (-β) x)
+    {n : ℕ} (hn : 2 ≤ n) (ξ : Fin (k * 3) → ℝ) (Y : Fin k → Site 3) (φ : Fin k → Site 3 →₀ ℂ)
+    (U : Finset (Fin k)) (ℓ p : ℕ) (hℓ : 1 ≤ ℓ)
+    (hup : ∀ i ∈ U, ∀ z ∈ (φ i).support, 0 ≤ R₀.ℓ (Y i + z - (ℓ : ℤ) • β - A))
+    (hlo : ∀ i ∈ Uᶜ, ∀ z ∈ (φ i).support, 0 ≤ R₀.ℓ (R₀.θ (Y i + z - A) - (ℓ : ℤ) • β))
+    {K R : ℕ} (hR : R ≤ K * n) (hY : ∀ i, ∀ z ∈ (φ i).support, Y i + z ∈ symBox 3 R) :
+    ‖((shiftY (flatSite k (cutDir β U)) - 1) ^ p) (Hcut n ξ (flatCorr n k) (ptCut k φ))
+        (flatSite k Y)‖ ≤
+      (fieldNorm 3 n ^ k)⁻¹ * (fixedB 3 K n Uᶜ.card * fixedB 3 K n U.card *
+        ∏ i, l2 (φ i)) * ((p : ℝ) / (2 * ℓ)) ^ p := by
+  have : Fact (2 < 3) := ⟨by norm_num⟩
+  have hn0 : 0 < n := by omega
+  have hN := (fieldNorm_pos n).2 hn0
+  rw [shiftY_sub_one_pow_apply]
+  simp_rw [flatSite_add_smul_cutDir, Hcut_ptCut k n hn0]
+  have hsum : ∑ m ∈ range (p + 1), ((-1 : ℂ) ^ (p - m) * (p.choose m : ℂ)) *
+      (((fieldNorm 3 n ^ k : ℝ) : ℂ)⁻¹ * ∫ ω, (∏ i, smAt ((Y + (m : ℤ) • cutDir β U) i)
+        (phased k n ξ φ i)) ω ∂(critFree 3)) =
+      ((fieldNorm 3 n ^ k : ℝ) : ℂ)⁻¹ * ∑ m ∈ range (p + 1), ((-1 : ℂ) ^ (p - m) *
+        (p.choose m : ℂ)) * ∫ ω, (∏ i, smAt (Y i + if i ∈ U then (m : ℤ) • β else 0)
+          (phased k n ξ φ i)) ω ∂(critFree 3) := by
+    rw [mul_sum]
+    refine sum_congr rfl fun m _ => ?_
+    simp only [add_smul_cutDir_apply]
+    ring
+  rw [hsum, norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs,
+    abs_of_pos (pow_pos hN k), mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 (pow_pos hN k).le)
+  have hsupp := support_phased k n ξ φ
+  have key := cut_diff R₀ (by norm_num) A β D hU hU' Y (phased k n ξ φ) U ℓ p hℓ
+    (fun i hi z hz => hup i hi z (by rwa [hsupp] at hz))
+    (fun i hi z hz => hlo i hi z (by rwa [hsupp] at hz))
+  refine key.trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
+  have ha := norm_toLp_prod_star_smAt_le (by norm_num) hn hR Uᶜ Y (phased k n ξ φ)
+    (fun i _ z hz => hY i z (by rwa [hsupp] at hz))
+  have hc := norm_toLp_prod_smAt_le (by norm_num) hn hR U Y (phased k n ξ φ)
+    (fun i _ z hz => hY i z (by rwa [hsupp] at hz))
+  simp only [l2_phased] at ha hc
+  calc _ ≤ (fixedB 3 K n Uᶜ.card * ∏ i ∈ Uᶜ, l2 (φ i)) *
+        (fixedB 3 K n U.card * ∏ i ∈ U, l2 (φ i)) :=
+        mul_le_mul ha hc (norm_nonneg _) (mul_nonneg (fixedB_nonneg _ _ _ _)
+          (prod_nonneg fun _ _ => l2_nonneg _))
+    _ = _ := by rw [← prod_compl_mul_prod U]; ring
+
+/-- **The slice of `H` across one cut.** -/
+theorem exists_Hcut_slice {k : ℕ} (A β : Site 3)
+    (D : StepData (reflL2 (R₀.actAt A) (R₀.measurePreserving_actAt (by norm_num) A))
+      (halfL2 (critFree 3) {x | 0 ≤ R₀.ℓ (x - A)}))
+    (hU : ∀ x, D.U x = stepL2 (by norm_num) β x)
+    (hU' : ∀ x, D.U' x = stepL2 (by norm_num) (-β) x)
+    {n : ℕ} (hn : 2 ≤ n) (ξ : Fin (k * 3) → ℝ) (Y : Fin k → Site 3) (φ : Fin k → Site 3 →₀ ℂ)
+    (U : Finset (Fin k)) (ℓ : ℕ)
+    (hup : ∀ i ∈ U, ∀ z ∈ (φ i).support, 0 ≤ R₀.ℓ (Y i + z - (ℓ : ℤ) • β - A))
+    (hlo : ∀ i ∈ Uᶜ, ∀ z ∈ (φ i).support, 0 ≤ R₀.ℓ (R₀.θ (Y i + z - A) - (ℓ : ℤ) • β))
+    {K R : ℕ} (hR : R ≤ K * n) (hY : ∀ i, ∀ z ∈ (φ i).support, Y i + z ∈ symBox 3 R)
+    {u : ℝ} (h8 : 8 * u * n < 2 * ℓ) :
+    ∃ f : ℂ → ℂ, DifferentiableOn ℂ f (Metric.closedBall 0 (8 * u)) ∧
+      (∀ z ∈ Metric.closedBall (0 : ℂ) (8 * u), ‖f z‖ ≤
+        (fieldNorm 3 n ^ k)⁻¹ * (fixedB 3 K n Uᶜ.card * fixedB 3 K n U.card * ∏ i, l2 (φ i))) ∧
+      ∀ j : ℤ, -(2 * ℓ : ℤ) < j → f (((j : ℝ) / n : ℝ) : ℂ) =
+        Hcut n ξ (flatCorr n k) (ptCut k φ) (flatSite k (Y + j • cutDir β U)) := by
+  have : Fact (2 < 3) := ⟨by norm_num⟩
+  have hn0 : 0 < n := by omega
+  have hN := (fieldNorm_pos n).2 hn0
+  have hsupp := support_phased k n ξ φ
+  obtain ⟨f, hf, hfC, hfj⟩ := cut_slice R₀ (by norm_num) A β D hU hU' Y (phased k n ξ φ) U ℓ
+    (fun i hi z hz => hup i hi z (by rwa [hsupp] at hz))
+    (fun i hi z hz => hlo i hi z (by rwa [hsupp] at hz)) hn0 h8
+  refine ⟨fun z => ((fieldNorm 3 n ^ k : ℝ) : ℂ)⁻¹ * f z, (differentiableOn_const _).mul hf,
+    fun z hz => ?_, fun j hj => ?_⟩
+  · have ha := norm_toLp_prod_star_smAt_le (by norm_num) hn hR Uᶜ Y (phased k n ξ φ)
+      (fun i _ z hz => hY i z (by rwa [hsupp] at hz))
+    have hc := norm_toLp_prod_smAt_le (by norm_num) hn hR U Y (phased k n ξ φ)
+      (fun i _ z hz => hY i z (by rwa [hsupp] at hz))
+    simp only [l2_phased] at ha hc
+    rw [norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (pow_pos hN k)]
+    refine mul_le_mul_of_nonneg_left ((hfC z hz).trans ?_) (inv_nonneg.2 (pow_pos hN k).le)
+    calc _ ≤ (fixedB 3 K n Uᶜ.card * ∏ i ∈ Uᶜ, l2 (φ i)) *
+          (fixedB 3 K n U.card * ∏ i ∈ U, l2 (φ i)) :=
+          mul_le_mul ha hc (norm_nonneg _) (mul_nonneg (fixedB_nonneg _ _ _ _)
+            (prod_nonneg fun _ _ => l2_nonneg _))
+      _ = _ := by rw [← prod_compl_mul_prod U]; ring
+  · simp only
+    rw [hfj j hj, Hcut_ptCut k n hn0]
+    simp only [add_smul_cutDir_apply]
 
 end StatMech.Ising.Scaling.CutBound
