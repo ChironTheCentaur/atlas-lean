@@ -143,11 +143,14 @@ def RawDiffBound (d k : ℕ) : Prop :=
         (fun i' => scalePt n ((X + unitStep i j) i')) ∈ closedBall x₀ (2 * r) →
         (n : ℝ) * |normCorr d n k (X + unitStep i j) - normCorr d n k X| ≤ C)
 
-/-- **Rotation invariance of the limit moments**: `M_k^{A'}(t ∘ Oᵀ) = M_k^A(t)` for orthogonal
-`O`, whenever both box radii contain the supports. -/
+/-- **Rotation invariance of the limit moments on separated tests**:
+`M_k^{A'}(t ∘ Oᵀ) = M_k^A(t)` for orthogonal `O`, whenever both box radii contain the supports and
+the supports of different labels are at sup distance at least some `δ > 0` (Qiu `thm:sep` gives
+only disjointly supported tests; that is all `eq:defect` uses). -/
 def MomentRotInv (hd : 2 < d) (k : ℕ) : Prop :=
   ∀ O : Matrix (Fin d) (Fin d) ℝ, IsOrth O → ∀ A A' : Fin k → ℕ, (∀ i, 1 ≤ A i) →
     (∀ i, 1 ≤ A' i) → ∀ t : Fin k → (Fin d → ℝ) → ℝ, (∀ i, Continuous (t i)) →
+    (∃ δ > 0, ∀ i i', i ≠ i' → ∀ y y', t i y ≠ 0 → t i' y' ≠ 0 → δ ≤ dist y y') →
     (∀ i, SupportedIn (A i : ℝ) (t i)) →
     (∀ i, SupportedIn (A' i : ℝ) fun z => t i (O.transpose.mulVec z)) →
     isingMoment hd k A' (fun i z => t i (O.transpose.mulVec z)) = isingMoment hd k A t
@@ -166,15 +169,32 @@ def IsMomentDensity (hd : 2 < d) {k : ℕ} (x₀ : Fin k → Fin d → ℝ) (r :
 /-- **Rotation of densities.** If `f₁` is a moment density about `x₀` and `f₂` one about
 `O x₀`, then under rotation invariance of the moments `f₂ (O x₀) = f₁ x₀`. -/
 theorem orth_density_eq (hd : 2 < d) {k : ℕ} (hrot : MomentRotInv hd k)
-    {O : Matrix (Fin d) (Fin d) ℝ} (hO : IsOrth O) {x₀ : Fin k → Fin d → ℝ} {r₁ r₂ : ℝ}
-    (hr₁ : 0 < r₁) (hr₂ : 0 < r₂) {f₁ f₂ : (Fin k → Fin d → ℝ) → ℝ}
+    {O : Matrix (Fin d) (Fin d) ℝ} (hO : IsOrth O) {x₀ : Fin k → Fin d → ℝ}
+    (hx : Pairwise fun i i' => x₀ i ≠ x₀ i') {r₁ r₂ : ℝ} (hr₁ : 0 < r₁) (hr₂ : 0 < r₂)
+    {f₁ f₂ : (Fin k → Fin d → ℝ) → ℝ}
     (h₁ : IsMomentDensity hd x₀ r₁ f₁) (h₂ : IsMomentDensity hd (rotConf O x₀) r₂ f₂) :
     f₂ (rotConf O x₀) = f₁ x₀ := by
   set D : ℝ := (d : ℝ)
   have hD : 0 ≤ D := Nat.cast_nonneg _
-  set ρ := min r₁ (r₂ / (D + 1)) with hρ
-  have hρ0 : 0 < ρ := lt_min hr₁ (by positivity)
-  have hρ1 : ρ ≤ r₁ := min_le_left _ _
+  -- a gap between the distinct points of `x₀`
+  obtain ⟨g, hg0, hg⟩ : ∃ g > 0, ∀ i i', i ≠ i' → g ≤ dist (x₀ i) (x₀ i') := by
+    classical
+    let f : Fin k × Fin k → ℝ := fun p => if p.1 = p.2 then 1 else dist (x₀ p.1) (x₀ p.2)
+    have hf : ∀ p, 0 < f p := by
+      intro p
+      by_cases h : p.1 = p.2
+      · simp [f, h]
+      · simp only [f, h, ite_false]; exact dist_pos.mpr (hx h)
+    rcases isEmpty_or_nonempty (Fin k × Fin k) with hE | hE
+    · exact ⟨1, one_pos, fun i i' _ => (IsEmpty.false (i, i')).elim⟩
+    · obtain ⟨p₀, hp₀⟩ := Finite.exists_min f
+      refine ⟨f p₀, hf p₀, fun i i' h => ?_⟩
+      have := hp₀ (i, i')
+      simpa [f, h] using this
+  set ρ := min (min r₁ (g / 3)) (r₂ / (D + 1)) with hρ
+  have hρ0 : 0 < ρ := lt_min (lt_min hr₁ (by positivity)) (by positivity)
+  have hρ1 : ρ ≤ r₁ := (min_le_left _ _).trans (min_le_left _ _)
+  have hρg : ρ ≤ g / 3 := (min_le_left _ _).trans (min_le_right _ _)
   have hρ2 : D * ρ < r₂ := by
     have : ρ ≤ r₂ / (D + 1) := min_le_right _ _
     have h' : D * ρ ≤ D * (r₂ / (D + 1)) := mul_le_mul_of_nonneg_left this hD
@@ -210,8 +230,16 @@ theorem orth_density_eq (hd : 2 < d) {k : ℕ} (hrot : MomentRotInv hd k)
   have hA' := supportedIn_of_prodTestIn hDs.le ht'test
   have e1 := h₁.2 s hs hs₁ _ (fun _ => Nat.le_add_left 1 _) t ht hA
   have e2 := h₂.2 (D * s) (mul_nonneg hD hs) hDs _ (fun _ => Nat.le_add_left 1 _) t' ht'test hA'
+  have hsep : ∃ δ > 0, ∀ i i', i ≠ i' → ∀ y y', t i y ≠ 0 → t i' y' ≠ 0 → δ ≤ dist y y' := by
+    refine ⟨g / 3, by positivity, fun i i' hii y y' hy hy' => ?_⟩
+    have h1 := mem_closedBall.mp (ht.2 i y hy)
+    have h2 := mem_closedBall.mp (ht.2 i' y' hy')
+    have h3 := hg i i' hii
+    have h4 := dist_triangle4 (x₀ i) y y' (x₀ i')
+    rw [dist_comm (x₀ i) y] at h4
+    linarith
   have e3 := hrot O hO _ _ (fun _ => Nat.le_add_left 1 _) (fun _ => Nat.le_add_left 1 _) t ht.1
-    hA hA'
+    hsep hA hA'
   rw [← e1, ← e3, e2]
   -- change of variables `z = O y`
   have hmp : MeasurePreserving (hO.rotEquiv (k := k)) volume volume :=
@@ -319,7 +347,7 @@ theorem eq_defect (hd : 2 < d) {k : ℕ} (hraw : RawDiffBound d k) (hrot : Momen
   obtain ⟨f₁, hf₁c, hf₁u, hf₁id⟩ := lattice_limit_identify hd x hr₁ hC₁ N₁ hB₁ hL₁
   obtain ⟨f₂, hf₂c, hf₂u, hf₂id⟩ := lattice_limit_identify hd x' hr₂ hC₂ N₂ hB₂ hL₂
   have hfeq : f₂ x' = f₁ x :=
-    orth_density_eq hd hrot hOs_orth hr₁ hr₂ ⟨hf₁c, hf₁id⟩ ⟨hf₂c, hf₂id⟩
+    orth_density_eq hd hrot hOs_orth hxd hr₁ hr₂ ⟨hf₁c, hf₁id⟩ ⟨hf₂c, hf₂id⟩
   -- uniform convergence along the extracted scales
   have hu₁ : TendstoUniformlyOn (fun m => roundedCorr d (n (τ m)) k) f₁ atTop
       (closedBall x r₁) := fun u hu => hψτt.eventually (hf₁u u hu)

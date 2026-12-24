@@ -42,7 +42,7 @@ variable {d : ℕ}
 
 /-! ## Slot linearity of the limit moments -/
 
-lemma continuous_update {k : ℕ} {f : Fin k → (Fin d → ℝ) → ℝ} {i : Fin k}
+lemma continuous_update_of_ne {k : ℕ} {f : Fin k → (Fin d → ℝ) → ℝ} {i : Fin k}
     (hf : ∀ j, j ≠ i → Continuous (f j)) {g : (Fin d → ℝ) → ℝ} (hg : Continuous g) :
     ∀ j, Continuous (Function.update f i g j) := by
   intro j
@@ -58,9 +58,9 @@ theorem IsMomentLimit.linear_slot {φ : ℕ → ℕ}
     (hh : Continuous h) :
     M k A (Function.update f i (a • g + b • h)) =
       a * M k A (Function.update f i g) + b * M k A (Function.update f i h) :=
-  limit_linear_slot a b (hM k A _ (continuous_update hf hg) hA)
-    (hM k A _ (continuous_update hf hh) hA)
-    (hM k A _ (continuous_update hf ((hg.const_smul a).add (hh.const_smul b))) hA)
+  limit_linear_slot a b (hM k A _ (continuous_update_of_ne hf hg) hA)
+    (hM k A _ (continuous_update_of_ne hf hh) hA)
+    (hM k A _ (continuous_update_of_ne hf ((hg.const_smul a).add (hh.const_smul b))) hA)
 
 /-- A zero slot gives a zero limit moment. -/
 theorem IsMomentLimit.zero_slot {φ : ℕ → ℕ}
@@ -191,7 +191,7 @@ theorem norm_hvec_sq_le (hd : 2 < d) {φ : ℕ → ℕ} (hφ : Tendsto φ atTop 
   have h0 : M (k + k) (fun _ => N) (Function.update G (Fin.natAdd k i) 0) = 0 :=
     hM.zero_slot _ (fun _ => h1N) G _ (fun j _ => hG j)
   have hsub := hM.sub_le hd hφ (fun _ => N) (fun _ => h1N) G (Function.update G (Fin.natAdd k i) 0)
-    hG (continuous_update (fun j _ => hG j) continuous_const) hε (Mb := Mb) (fun j z => ?_)
+    hG (continuous_update_of_ne (fun j _ => hG j) continuous_const) hε (Mb := Mb) (fun j z => ?_)
     (fun j z => ?_) (fun j z => ?_)
   · rw [h0, sub_zero] at hsub
     exact (le_abs_self _).trans hsub

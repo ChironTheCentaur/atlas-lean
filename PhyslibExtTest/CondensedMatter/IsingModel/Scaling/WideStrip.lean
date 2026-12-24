@@ -99,9 +99,9 @@ info: 'StatMech.Ising.Scaling.WideStrip.taylorBound_of_gram_explicit' depends on
 #guard_msgs (whitespace := lax) in #print axioms taylorBound_of_gram_explicit
 
 /--
-info: 'StatMech.Ising.Scaling.WideStrip.taylorBound_of_gram_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'StatMech.Ising.Scaling.WideStrip.taylorBound_of_gram_add_le' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs (whitespace := lax) in #print axioms taylorBound_of_gram_at
+#guard_msgs (whitespace := lax) in #print axioms taylorBound_of_gram_add_le
 
 /--
 info: 'StatMech.Ising.Scaling.WideStrip.iteratedDeriv_eq_tshift_of_le' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -114,9 +114,9 @@ info: 'StatMech.Ising.Scaling.WideStrip.iteratedDeriv_eq_tshift' depends on axio
 #guard_msgs (whitespace := lax) in #print axioms iteratedDeriv_eq_tshift
 
 /--
-info: 'StatMech.Ising.Scaling.WideStrip.stripData_of_gram' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'StatMech.Ising.Scaling.WideStrip.stripData_of_gram_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs (whitespace := lax) in #print axioms stripData_of_gram
+#guard_msgs (whitespace := lax) in #print axioms stripData_of_gram_lt
 
 /--
 info: 'StatMech.Ising.Scaling.WideStrip.lem_wide' depends on axioms: [propext, Classical.choice, Quot.sound]
