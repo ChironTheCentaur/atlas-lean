@@ -784,11 +784,13 @@ structure FastTab (c : ℕ) where
     (ℕ × List ℤ) × (ℕ × List ℤ) × (ℕ × List ℤ)
   margQ : (Fin c × Fin c × Fin c) → Fin c → ℚ
 
-/-- Exact decidable agreement of `FT` with `T`, `ubar`, `bQ`, `wQ`, plus symmetry and `nr ≤ 15`. -/
+/-- Exact decidable agreement of `FT` with `T`, `ubar`, `bQ`, `wQ`, plus symmetry and `nr ≤ 15`.
+A class may have `ubar r = 0` (a pole class, all its marks fixed at `0`); `chartFExOK` then
+demands that every vertex of that class is fixed at `0` (`F a = some false`) on the chart. -/
 def FastTab.matches {c : ℕ} (FT : FastTab c) (T : FileTab c) (ubar : Fin c → ℚ)
     (bQ wQ : Fin c → Fin c → ℚ) : Bool :=
   (FT.n == T.n) &&
-    ((List.finRange c).all fun r => FT.ubar r == ubar r && decide (0 < FT.ubar r)) &&
+    ((List.finRange c).all fun r => FT.ubar r == ubar r && decide (0 ≤ FT.ubar r)) &&
     ((List.finRange c).all fun i => (List.finRange c).all fun j =>
       FT.bQ i j == bQ i j && FT.wQ i j == wQ i j) &&
     ((List.finRange 2).all fun α => (List.finRange c).all fun r =>
@@ -902,7 +904,9 @@ def chartFEx {c : ℕ} (P : List ℕ) (FT : FastTab c) (t : Fin c × Fin c × Fi
   sumFEx (chartFExPieces P FT t L F J)
 
 /-- Check that every rational constant appearing in `chartFEx` encodes exactly along `P`,
-and that `cm2` is an exact integer. -/
+that `cm2` is an exact integer, and that a vertex of a class with `ubar = 0` is fixed at `0`
+(`F a = some false`): there the weight `1 − u/ū` is `1 − 0/0 = 1`, which only the
+`some false` branch of the pieces reproduces. -/
 def chartFExOK {c : ℕ} (P : List ℕ) (FT : FastTab c) (t : Fin c × Fin c × Fin c) (L : ℚ)
     (F : Fin 3 → Option Bool) (_J : Finset (Fin 3)) : Bool :=
   let vt : Fin 3 → Fin c := ![t.1, t.2.1, t.2.2]
@@ -927,7 +931,8 @@ def chartFExOK {c : ℕ} (P : List ℕ) (FT : FastTab c) (t : Fin c × Fin c × 
     let qd := fun q : ℕ × List ℤ => q.2.isEmpty || q.1 == 1 || qokF P ((1 : ℚ) / (q.1 : ℚ))
     qd fl.1 && qd fl.2.1 && qd fl.2.2 && qd ep && qokF P (1 / cntSQ t p)
   let cm2Q := -(2 * cardQN FT.n t / mTQ t)
-  qokF P L && hOK && xOK && mOK && sOK && (cm2Q.den == 1)
+  let pOK := (List.finRange 3).all fun a => FT.ubar (vt a) != 0 || F a == some false
+  qokF P L && hOK && xOK && mOK && sOK && (cm2Q.den == 1) && pOK
 
 private theorem ev_chartUFEx {c : ℕ} (P : List ℕ) (i2 : ℕ) (FT : FastTab c)
     (t : Fin c × Fin c × Fin c) (F : Fin 3 → Option Bool) (z : Fin 3 → ℝ) (a : Fin 3)
@@ -1070,7 +1075,6 @@ theorem ev_chartFEx {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
     List.mem_range, Nat.ble_eq, beq_iff_eq, decide_eq_true_eq, true_implies] at hmatch
   obtain ⟨⟨⟨⟨⟨hnEq, hubarEq⟩, hbwEq⟩, hblkEq⟩, hedgeEq⟩, htsEq⟩ := hmatch
   have hU_eq : ∀ r : Fin c, FT.ubar r = ubar r := fun r => (hubarEq r).1
-  have hU_pos : ∀ r : Fin c, 0 < FT.ubar r := fun r => (hubarEq r).2
   have hb_eq : ∀ i j : Fin c, FT.bQ i j = bQ i j := fun i j => (hbwEq i j).1
   have hw_eq : ∀ i j : Fin c, FT.wQ i j = wQ i j := fun i j => (hbwEq i j).2
   have hnr : ∀ α r, T.fd.nr α r ≤ 15 := fun α r => (hblkEq α r).1.1
@@ -1097,7 +1101,7 @@ theorem ev_chartFEx {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
     (htsEq t ht).2
   simp only [chartFExOK, Bool.and_eq_true, List.all_eq_true, List.mem_finRange,
     beq_iff_eq, true_implies] at hOK
-  obtain ⟨⟨⟨⟨⟨hLOK, hAOK⟩, hXOK⟩, hMOK⟩, hSOK⟩, hcm2Den⟩ := hOK
+  obtain ⟨⟨⟨⟨⟨⟨hLOK, hAOK⟩, hXOK⟩, hMOK⟩, hSOK⟩, hcm2Den⟩, hPole⟩ := hOK
   set vt : Fin 3 → Fin c := ![t.1, t.2.1, t.2.2]
   set hA : Fin 3 → ℚ := fun k => ubar (vt k)
   set b : Fin 3 → ℚ := fun k => bQ (vt (ends k).1) (vt (ends k).2)
@@ -1374,10 +1378,12 @@ theorem ev_chartFEx {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
       have hU0 : ![((chartU hA F 0).ev z), ((chartU hA F 1).ev z), ((chartU hA F 2).ev z)] j0 =
           (chartU hA F j0).ev z := by fin_cases j0 <;> rfl
       rw [hvt, hU0]
-    have hSpos : (S.h (vt j0)) ≠ 0 := by
-      rw [hh, ← hU_eq]; exact_mod_cast (hU_pos (vt j0)).ne'
     cases hFi : F j0 with
     | none =>
+      have hSpos : (S.h (vt j0)) ≠ 0 := by
+        have hp := hPole j0
+        rw [hFi] at hp
+        rw [hh, ← hU_eq]; exact_mod_cast (by simpa using hp)
       have hom0 : om S 0 (vt j0) ((chartU hA F j0).ev z) =
           1 - TripleEx.QE.zv z (fidx F j0) := by
         rw [ev_chartU, hFi, om]; simp only [↓reduceIte, hA, ← hh]; field_simp
@@ -1433,7 +1439,11 @@ theorem ev_chartFEx {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
         simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
           ev_FEx_smul, hg3 0, hcm2, ← hG3_0, hom0, hom1]
         ring
-      · have hom0 : om S 0 (vt j0) ((chartU hA F j0).ev z) = 0 := by
+      · have hSpos : (S.h (vt j0)) ≠ 0 := by
+          have hp := hPole j0
+          rw [hFi] at hp
+          rw [hh, ← hU_eq]; exact_mod_cast (by simpa using hp)
+        have hom0 : om S 0 (vt j0) ((chartU hA F j0).ev z) = 0 := by
           rw [ev_chartU, hFi, om]; simp only [↓reduceIte, hA, ← hh]; field_simp; ring
         have hom1 : om S 1 (vt j0) ((chartU hA F j0).ev z) = (chartU hA F j0).ev z := by
           simp [om]
@@ -1534,7 +1544,6 @@ theorem ev_piecesUX {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
     List.mem_range, Nat.ble_eq, beq_iff_eq, decide_eq_true_eq, true_implies] at hmatch
   obtain ⟨⟨⟨⟨⟨hnEq, hubarEq⟩, hbwEq⟩, hblkEq⟩, hedgeEq⟩, htsEq⟩ := hmatch
   have hU_eq : ∀ r : Fin c, FT.ubar r = ubar r := fun r => (hubarEq r).1
-  have hU_pos : ∀ r : Fin c, 0 < FT.ubar r := fun r => (hubarEq r).2
   have hb_eq : ∀ i j : Fin c, FT.bQ i j = bQ i j := fun i j => (hbwEq i j).1
   have hw_eq : ∀ i j : Fin c, FT.wQ i j = wQ i j := fun i j => (hbwEq i j).2
   have hnr : ∀ α r, T.fd.nr α r ≤ 15 := fun α r => (hblkEq α r).1.1
@@ -1561,7 +1570,7 @@ theorem ev_piecesUX {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
     (htsEq t ht).2
   simp only [chartFExOK, Bool.and_eq_true, List.all_eq_true, List.mem_finRange,
     beq_iff_eq, true_implies] at hOK
-  obtain ⟨⟨⟨⟨⟨hLOK, hAOK⟩, hXOK⟩, hMOK⟩, hSOK⟩, hcm2Den⟩ := hOK
+  obtain ⟨⟨⟨⟨⟨⟨hLOK, hAOK⟩, hXOK⟩, hMOK⟩, hSOK⟩, hcm2Den⟩, hPole⟩ := hOK
   set vt : Fin 3 → Fin c := ![t.1, t.2.1, t.2.2]
   -- Rewrite RHS via sum_pieces
   rw [← sum_pieces T ubar S z hh hn t L]
@@ -1819,8 +1828,6 @@ theorem ev_piecesUX {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
       have hU0 : ![((UQ 0).ev z), ((UQ 1).ev z), ((UQ 2).ev z)] j0 =
           (UQ j0).ev z := by fin_cases j0 <;> rfl
       rw [hvt, hU0]
-    have hSpos : (S.h (vt j0)) ≠ 0 := by
-      rw [hh, ← hU_eq]; exact_mod_cast (hU_pos (vt j0)).ne'
     cases hFi : F j0 with
     | none =>
       have hom0 : om S 0 (vt j0) ((UQ j0).ev z) = ((OM j0).toEx P i2).ev P z := by
@@ -1877,7 +1884,11 @@ theorem ev_piecesUX {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
         simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
           ev_FEx_smul, hg3 0, hcm2, ← hG3_0, hom0, hom1]
         ring
-      · have hom0 : om S 0 (vt j0) ((UQ j0).ev z) = 0 := by
+      · have hSpos : (S.h (vt j0)) ≠ 0 := by
+          have hp := hPole j0
+          rw [hFi] at hp
+          rw [hh, ← hU_eq]; exact_mod_cast (by simpa using hp)
+        have hom0 : om S 0 (vt j0) ((UQ j0).ev z) = 0 := by
           rw [hT j0 hFi, om]; simp only [↓reduceIte, ← hh]
           field_simp; ring
         have hom1 : om S 1 (vt j0) ((UQ j0).ev z) = (UQ j0).ev z := by
