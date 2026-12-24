@@ -71,9 +71,12 @@ if os.environ.get('LCUT_GENARGS'):
 elif HEAVY:
     RUNGS = [W96 + ['--depth', '96', '--maxboxes', '600000']]
 elif ROOTB:
-    RUNGS = [W96 + ['--maxboxes', '200000']]
+    RUNGS = [W96 + ['--maxboxes', '30000']]
 else:
-    RUNGS = [['--maxboxes', '30000'], W96 + ['--maxboxes', '200000']]
+    # Both normal rungs stop at 30k boxes (~3-4 min): a 96-bit search that has not closed by then almost never closes
+    # by 200k (batch 3 on F23_4: ~90k of 200k boxes still failing, 24-30 min wasted per cell), so it goes straight to
+    # the heavy list, whose pass runs 96-bit with depth 96 and 600k boxes.
+    RUNGS = [['--maxboxes', '30000'], W96 + ['--maxboxes', '30000']]
 WORK = '%s/cells/%s_%s' % (os.environ.get('LCUT_WORK', os.path.expanduser('~/lcut-work')), F, T); os.makedirs(WORK, exist_ok=True)
 FM = {'0': 'some false', 'h': 'some true', 'm': 'none'}
 
