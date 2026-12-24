@@ -208,4 +208,201 @@ theorem norm_hvec_sq_le (hd : 2 < d) {φ : ℕ → ℕ} (hφ : Tendsto φ atTop 
       exact hi z
     · rw [Function.update_of_ne hj, sub_self, abs_zero]; exact hε.le
 
+/-! ## Admissible single tests -/
+
+/-- An admissible single test with support radius `B`. -/
+structure GoodT (ρ : RealReflection R) (B : ℕ) (w : (Fin d → ℝ) → ℝ) : Prop where
+  cont : Continuous w
+  supp : SupportedIn (B : ℝ) w
+  pos : ∀ z, w z ≠ 0 → 0 ≤ ρ.L z
+
+omit [Fact (IsPSDKernel (cKernel M ρ))] in
+theorem GoodT.tests {k B : ℕ} {f : Fin k → (Fin d → ℝ) → ℝ} (h : ∀ j, GoodT ρ B (f j)) :
+    GoodTests ρ f :=
+  ⟨fun j => (h j).cont, ⟨B, fun j => (h j).supp⟩, fun j => (h j).pos⟩
+
+omit [Fact (IsPSDKernel (cKernel M ρ))] in
+theorem GoodT.box_le {k B : ℕ} {f : Fin k → (Fin d → ℝ) → ℝ} (h : ∀ j, GoodT ρ B (f j)) :
+    (CMono.of f (GoodT.tests h)).box ≤ B + 1 :=
+  CMono.box_of_le _ fun j => (h j).supp
+
+omit [Fact (IsPSDKernel (cKernel M ρ))] in
+theorem GoodT.sub {B : ℕ} {u v : (Fin d → ℝ) → ℝ} (hu : GoodT ρ B u) (hv : GoodT ρ B v) :
+    GoodT ρ B (u - v) where
+  cont := hu.cont.sub hv.cont
+  supp z hz := by
+    by_cases h : u z = 0
+    · exact hv.supp z (fun h' => hz (by simp [h, h']))
+    · exact hu.supp z h
+  pos z hz := by
+    by_cases h : u z = 0
+    · exact hv.pos z (fun h' => hz (by simp [h, h']))
+    · exact hu.pos z h
+
+omit [Fact (IsPSDKernel (cKernel M ρ))] in
+theorem GoodT.add {B : ℕ} {u v : (Fin d → ℝ) → ℝ} (hu : GoodT ρ B u) (hv : GoodT ρ B v) :
+    GoodT ρ B (u + v) where
+  cont := hu.cont.add hv.cont
+  supp z hz := by
+    by_cases h : u z = 0
+    · exact hv.supp z (fun h' => hz (by simp [h, h']))
+    · exact hu.supp z h
+  pos z hz := by
+    by_cases h : u z = 0
+    · exact hv.pos z (fun h' => hz (by simp [h, h']))
+    · exact hu.pos z h
+
+omit [Fact (IsPSDKernel (cKernel M ρ))] in
+theorem GoodT.smul {B : ℕ} {u : (Fin d → ℝ) → ℝ} (hu : GoodT ρ B u) (c : ℝ) :
+    GoodT ρ B (c • u) where
+  cont := hu.cont.const_smul c
+  supp z hz := hu.supp z (fun h => hz (by simp [h]))
+  pos z hz := hu.pos z (fun h => hz (by simp [h]))
+
+omit [Fact (IsPSDKernel (cKernel M ρ))] in
+theorem GoodT.update {k B : ℕ} {f : Fin k → (Fin d → ℝ) → ℝ} (h : ∀ j, GoodT ρ B (f j))
+    (i : Fin k) {w : (Fin d → ℝ) → ℝ} (hw : GoodT ρ B w) :
+    ∀ j, GoodT ρ B (Function.update f i w j) := by
+  intro j
+  rcases eq_or_ne j i with rfl | hj
+  · simpa using hw
+  · rw [Function.update_of_ne hj]; exact h j
+
+omit [Fact (IsPSDKernel (cKernel M ρ))] in
+/-- A tangential translate by `|t| ≤ 1` stays admissible, with the radius grown by `⌈∑|m_j|⌉`. -/
+theorem GoodT.tshift (F : ShiftFrame ρ) {B : ℕ} {w : (Fin d → ℝ) → ℝ} (hw : GoodT ρ B w) {t : ℝ}
+    (ht : |t| ≤ 1) : GoodT ρ (B + ⌈∑ j, |F.m j|⌉₊) (fun z => w (z - t • F.m)) where
+  cont := hw.cont.comp (continuous_id.sub continuous_const)
+  supp := by
+    refine (supportedIn_translate hw.supp (t • F.m)).mono ?_
+    have h1 : ∑ j, |(t • F.m) j| ≤ ∑ j, |F.m j| := by
+      refine Finset.sum_le_sum fun j _ => ?_
+      rw [Pi.smul_apply, smul_eq_mul, abs_mul]
+      exact mul_le_of_le_one_left (abs_nonneg _) ht
+    have h2 := Nat.le_ceil (∑ j, |F.m j|)
+    push_cast
+    linarith
+  pos z hz := by
+    have := hw.pos _ hz
+    have h := F.Lm (z - t • F.m) t
+    rw [sub_add_cancel] at h
+    rwa [h]
+
+omit [Fact (IsPSDKernel (cKernel M ρ))] in
+theorem GoodT.mono {B B' : ℕ} {w : (Fin d → ℝ) → ℝ} (hw : GoodT ρ B w) (hB : B ≤ B') :
+    GoodT ρ B' w :=
+  ⟨hw.cont, hw.supp.mono (by exact_mod_cast hB), hw.pos⟩
+
+theorem hvec_of_congr {k : ℕ} {f f' : Fin k → (Fin d → ℝ) → ℝ} (h : f = f') (hf : GoodTests ρ f)
+    (hf' : GoodTests ρ f') :
+    hvec (K := cKernel M ρ) (CMono.of f hf) = hvec (CMono.of f' hf') := by
+  subst h; rfl
+
+/-- `‖[f]‖ ≤ √(Lip · ε)` for a tuple with one slot below `ε`. -/
+theorem norm_hvec_le (hd : 2 < d) {φ : ℕ → ℕ} (hφ : Tendsto φ atTop atTop)
+    (hM : IsMomentLimit d φ M) (F : ShiftFrame ρ) {k B : ℕ} {f : Fin k → (Fin d → ℝ) → ℝ}
+    (hf : ∀ j, GoodT ρ B (f j)) (i : Fin k) {Mb ε : ℝ} (hε : 0 < ε) (hMb0 : 0 ≤ Mb)
+    (hMb : ∀ j z, |f j z| ≤ Mb) (hi : ∀ z, |f i z| ≤ ε) :
+    ‖hvec (K := cKernel M ρ) (CMono.of f (GoodT.tests hf))‖ ≤
+      Real.sqrt (momentLipConst d (k + k) (fun _ => B + 1) Mb * ε) := by
+  have h := norm_hvec_sq_le hd hφ hM F f (GoodT.tests hf) i (GoodT.box_le hf) hε hMb0 hMb hi
+  have := Real.abs_le_sqrt h
+  rwa [abs_norm] at this
+
+/-! ## Switching the slots one at a time -/
+
+/-- The tuple with the slots below `n` taken from `f'` and the others from `f`. -/
+def mix {k : ℕ} (f f' : Fin k → (Fin d → ℝ) → ℝ) (n : ℕ) : Fin k → (Fin d → ℝ) → ℝ :=
+  fun s => if (s : ℕ) < n then f' s else f s
+
+omit [Fact (IsPSDKernel (cKernel M ρ))] in
+theorem GoodT.mix {k B : ℕ} {f f' : Fin k → (Fin d → ℝ) → ℝ} (hf : ∀ j, GoodT ρ B (f j))
+    (hf' : ∀ j, GoodT ρ B (f' j)) (n : ℕ) : ∀ j, GoodT ρ B (mix f f' n j) := fun j => by
+  unfold Transfer.mix; split_ifs; exacts [hf' j, hf j]
+
+lemma mix_zero {k : ℕ} (f f' : Fin k → (Fin d → ℝ) → ℝ) : mix f f' 0 = f := by
+  funext s; simp [mix]
+
+lemma mix_k {k : ℕ} (f f' : Fin k → (Fin d → ℝ) → ℝ) : mix f f' k = f' := by
+  funext s; simp [mix, s.isLt]
+
+lemma mix_succ {k : ℕ} (f f' : Fin k → (Fin d → ℝ) → ℝ) (i : Fin k) :
+    mix f f' (i + 1) = Function.update (mix f f' i) i (f' i) := by
+  funext s
+  rcases eq_or_ne s i with rfl | hs
+  · simp [mix]
+  · have : (s : ℕ) ≠ i := fun h => hs (Fin.ext h)
+    rw [Function.update_of_ne hs]
+    simp only [mix]
+    split_ifs with h1 h2 h2 <;> first | rfl | omega
+
+lemma mix_self {k : ℕ} (f f' : Fin k → (Fin d → ℝ) → ℝ) (i : Fin k) :
+    Function.update (mix f f' i) i (f i) = mix f f' i := by
+  rw [Function.update_eq_self_iff]; simp [mix]
+
+lemma mix_update {k : ℕ} (f f' : Fin k → (Fin d → ℝ) → ℝ) (i : Fin k) (w : (Fin d → ℝ) → ℝ) :
+    mix (Function.update f i w) (Function.update f' i w) i =
+      Function.update (mix f f' i) i w := by
+  funext s
+  rcases eq_or_ne s i with rfl | hs
+  · simp [mix]
+  · simp only [mix, Function.update_of_ne hs]
+
+/-- **One switching step**: `[mix (i+1)] - [mix i] = [mix i with slot i = f'_i - f_i]`. -/
+theorem hvec_mix_succ {φ : ℕ → ℕ} (hφ : Tendsto φ atTop atTop) (hM : IsMomentLimit d φ M)
+    (F : ShiftFrame ρ) {k B : ℕ} {f f' : Fin k → (Fin d → ℝ) → ℝ} (hf : ∀ j, GoodT ρ B (f j))
+    (hf' : ∀ j, GoodT ρ B (f' j)) (i : Fin k) :
+    hvec (K := cKernel M ρ) (CMono.of _ (GoodT.tests (GoodT.mix hf hf' (i + 1)))) -
+        hvec (CMono.of _ (GoodT.tests (GoodT.mix hf hf' i))) =
+      hvec (CMono.of _ (GoodT.tests (GoodT.update (GoodT.mix hf hf' i) i
+        ((hf' i).sub (hf i))))) := by
+  have hq := GoodT.update (GoodT.mix hf hf' i) i ((hf i).add (((hf' i).sub (hf i)).smul 1))
+  have e1 : mix f f' (i + 1) =
+      Function.update (mix f f' i) i (f i + (1 : ℝ) • (f' i - f i)) := by
+    rw [mix_succ]; congr 1; funext z; simp
+  rw [hvec_of_congr e1 _ (GoodT.tests hq)]
+  rw [hvec_slot hφ hM F (mix f f' i) i (f i) (f' i - f i) 1 (GoodT.tests hq)
+    (GoodT.tests (GoodT.update (GoodT.mix hf hf' i) i (hf i)))
+    (GoodT.tests (GoodT.update (GoodT.mix hf hf' i) i ((hf' i).sub (hf i))))]
+  rw [hvec_of_congr (mix_self f f' i) _ (GoodT.tests (GoodT.mix hf hf' i))]
+  simp
+
+/-- **Switching all slots below `n` costs at most `n √(Lip ε)`** when each switch is below `ε`. -/
+theorem norm_hvec_mix_sub_le (hd : 2 < d) {φ : ℕ → ℕ} (hφ : Tendsto φ atTop atTop)
+    (hM : IsMomentLimit d φ M) (F : ShiftFrame ρ) {k B : ℕ} {f f' : Fin k → (Fin d → ℝ) → ℝ}
+    (hf : ∀ j, GoodT ρ B (f j)) (hf' : ∀ j, GoodT ρ B (f' j)) {Mb ε : ℝ} (hε : 0 < ε)
+    (hMb0 : 0 ≤ Mb) (hMbf : ∀ j z, |f j z| ≤ Mb) (hMbf' : ∀ j z, |f' j z| ≤ Mb)
+    (hMbd : ∀ j z, |f' j z - f j z| ≤ Mb) (hd' : ∀ j z, |f' j z - f j z| ≤ ε) :
+    ∀ n, n ≤ k → ‖hvec (K := cKernel M ρ) (CMono.of _ (GoodT.tests (GoodT.mix hf hf' n))) -
+      hvec (CMono.of _ (GoodT.tests (GoodT.mix hf hf' 0)))‖ ≤
+        n * Real.sqrt (momentLipConst d (k + k) (fun _ => B + 1) Mb * ε) := by
+  intro n hn
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hnk : n < k := hn
+    set i : Fin k := ⟨n, hnk⟩
+    have key := hvec_mix_succ (M := M) hφ hM F hf hf' i
+    have hB1 : ∀ j z, |Function.update (mix f f' i) i (f' i - f i) j z| ≤ Mb := by
+      intro j z
+      by_cases hj : j = i
+      · subst hj; simpa using hMbd i z
+      · rw [Function.update_of_ne hj]
+        simp only [mix]; split_ifs
+        exacts [hMbf' j z, hMbf j z]
+    have hB2 : ∀ z, |Function.update (mix f f' i) i (f' i - f i) i z| ≤ ε := by
+      intro z; simpa using hd' i z
+    have hb := norm_hvec_le hd hφ hM F (GoodT.update (GoodT.mix hf hf' i) i ((hf' i).sub (hf i)))
+      i hε hMb0 hB1 hB2
+    calc _ = ‖(hvec (K := cKernel M ρ) (CMono.of _ (GoodT.tests (GoodT.mix hf hf' (i + 1)))) -
+            hvec (CMono.of _ (GoodT.tests (GoodT.mix hf hf' i)))) +
+          (hvec (CMono.of _ (GoodT.tests (GoodT.mix hf hf' n))) -
+            hvec (CMono.of _ (GoodT.tests (GoodT.mix hf hf' 0))))‖ := by
+          congr 1; simp [i]
+      _ ≤ _ := norm_add_le _ _
+      _ ≤ Real.sqrt (momentLipConst d (k + k) (fun _ => B + 1) Mb * ε) +
+          n * Real.sqrt (momentLipConst d (k + k) (fun _ => B + 1) Mb * ε) := by
+          rw [key]; exact add_le_add hb (ih hnk.le)
+      _ = _ := by push_cast; ring
+
 end StatMech.Ising.Scaling.Transfer
