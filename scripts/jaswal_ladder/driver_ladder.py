@@ -314,8 +314,9 @@ for t in TYPES.split(','):
         ooms = [r for r in st.get(('build', key), []) if r.get('oom') and r.get('gsha') == GSHA[:16]]
         if ooms and not RETRY_OOM: continue
         # B ladder 32 -> 48 -> 64: a B is skipped once its gen FAILed or its build was red (recorded in state)
+        # a gen that ended in an error (killed, or its Lean probe timed out: PROBE_TIMEOUT, seconds) is tried again by the next run
         # a FAILed gen counts only at the same box cap (LADDER_MAXBOX raised -> the B is tried again)
-        tried = {r.get('B') for r in st.get(('gen', key), []) if r.get('status') != 'OK'
+        tried = {r.get('B') for r in st.get(('gen', key), []) if r.get('status') not in ('OK', 'ERROR')
                  and r.get('maxbox', '20000') == MAXB and r.get('gsha') == GSHA[:16]} | \
                 {r.get('B') for r in st.get(('build', key), []) if not r.get('ok') and not r.get('oom')
                   and r.get('gsha') == GSHA[:16]}
@@ -329,6 +330,7 @@ for t in TYPES.split(','):
                 log(step='gen', cid=key, B=B, maxbox=MAXB, gsha=GSHA[:16], status=info.get('status'), wall=info['wall'], mode=info.get('mode'),
                     shape=info.get('shape'), tree=info.get('tree'), parts=info.get('parts', 0), sha=csha(path) if info.get('status') == 'OK' else None,
                     err=info.get('err'))
+            if 'probe failed rc=124' in (info.get('err') or ''): break       # the probe is the same at every B
             if info.get('status') != 'OK': continue
             rc, wall, peak, out = measured(['lake', 'build', modname(path)], ATLAS)
             oom = rc != 0 and ('code 137' in out or not lean_err(out))      # no Lean error: lake itself was killed
