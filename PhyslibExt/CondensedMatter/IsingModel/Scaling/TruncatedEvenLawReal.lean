@@ -177,7 +177,7 @@ theorem tendsto_eLpNorm_tail_mul {B g : Ω → ℂ} (hB : AEStronglyMeasurable B
     refine tendsto_lintegral_of_dominated_convergence' _ (fun L => ?_) (fun L => ?_) hfin ?_
     · exact (((aestronglyMeasurable_tail hB L).mul hg).eNorm.pow_const _)
     · refine Eventually.of_forall fun ω => ?_
-      show ‖tail B L ω * g ω‖ₑ ^ _ ≤ ‖B ω * g ω‖ₑ ^ _
+      change ‖tail B L ω * g ω‖ₑ ^ _ ≤ ‖B ω * g ω‖ₑ ^ _
       gcongr
       rw [eNorm_mul, eNorm_mul]
       gcongr
@@ -205,7 +205,8 @@ variable {Θ : Ω → Ω} {hΘ : MeasurePreserving Θ μ μ} {V : Submodule ℂ 
   [Fact ((∀ x, reflL2 Θ hΘ (reflL2 Θ hΘ x) = x) ∧ IsRP (reflL2 Θ hΘ) V)]
 
 /-- `D_L(n)[W] = [b_L · (W ∘ τ_n)]` with `b_L = truncC (L + 1) ∘ B_n`. -/
-theorem _root_.StatMech.Ising.Scaling.TruncatedEvenLaw.TruncBlocks.D_coe (S : TruncBlocks Θ hΘ V) (L : ℕ) (n : ℤ × ℤ)
+theorem _root_.StatMech.Ising.Scaling.TruncatedEvenLaw.TruncBlocks.D_coe
+    (S : TruncBlocks Θ hΘ V) (L : ℕ) (n : ℤ × ℤ)
     (W : OSVec (reflL2 Θ hΘ) V) :
     S.D L n (W : Completion (OSVec (reflL2 Θ hΘ) V)) =
       ((mk (insertion (truncLp (S.B n) (S.hB n) L) (S.τ n) (S.hτ n) W.vec)
@@ -215,7 +216,8 @@ theorem _root_.StatMech.Ising.Scaling.TruncatedEvenLaw.TruncBlocks.D_coe (S : Tr
 
 /-- **The truncation differences of one slab action on a local vector**:
 `‖D_{L'}(n)[W] - D_L(n)[W]‖ ≤ ‖B_n 1{|B_n| > L+1} · (W ∘ τ_n)‖₂` for `L ≤ L'`. -/
-theorem _root_.StatMech.Ising.Scaling.TruncatedEvenLaw.TruncBlocks.norm_D_sub_coe_le (S : TruncBlocks Θ hΘ V) {L L' : ℕ} (hLL : L ≤ L')
+theorem _root_.StatMech.Ising.Scaling.TruncatedEvenLaw.TruncBlocks.norm_D_sub_coe_le
+    (S : TruncBlocks Θ hΘ V) {L L' : ℕ} (hLL : L ≤ L')
     (n : ℤ × ℤ) (W : OSVec (reflL2 Θ hΘ) V)
     (hfin : eLpNorm (fun ω => tail (S.B n) L ω * W.vec (S.τ n ω)) 2 μ ≠ ∞) :
     ‖S.D L' n (W : Completion (OSVec (reflL2 Θ hΘ) V)) -
@@ -239,7 +241,8 @@ theorem _root_.StatMech.Ising.Scaling.TruncatedEvenLaw.TruncBlocks.norm_D_sub_co
   exact mul_le_mul_of_nonneg_right h2 (norm_nonneg _)
 
 /-- **The truncated slab actions on a local vector are Cauchy**, when `B_n · (W ∘ τ_n) ∈ L²`. -/
-theorem _root_.StatMech.Ising.Scaling.TruncatedEvenLaw.TruncBlocks.cauchySeq_D_coe (S : TruncBlocks Θ hΘ V) (n : ℤ × ℤ)
+theorem _root_.StatMech.Ising.Scaling.TruncatedEvenLaw.TruncBlocks.cauchySeq_D_coe
+    (S : TruncBlocks Θ hΘ V) (n : ℤ × ℤ)
     (W : OSVec (reflL2 Θ hΘ) V)
     (hBW : MemLp (fun ω => S.B n ω * W.vec (S.τ n ω)) 2 μ) :
     CauchySeq fun L => S.D L n (W : Completion (OSVec (reflL2 Θ hΘ) V)) := by
@@ -278,10 +281,12 @@ variable (S : TruncBlocks Θ hΘ V)
 
 /-- **The slab action of the untruncated block** (Qiu's `D(B_n)`), on the vectors where the
 truncated actions converge: `Dlim n w = lim_{L → ∞} D_L(n) w`. -/
-noncomputable def _root_.StatMech.Ising.Scaling.TruncatedEvenLaw.TruncBlocks.Dlim (n : ℤ × ℤ) (w : RS Θ hΘ V) : RS Θ hΘ V :=
+noncomputable def _root_.StatMech.Ising.Scaling.TruncatedEvenLaw.TruncBlocks.Dlim
+    (n : ℤ × ℤ) (w : RS Θ hΘ V) : RS Θ hΘ V :=
   limUnder atTop fun L => S.D L n w
 
-theorem _root_.StatMech.Ising.Scaling.TruncatedEvenLaw.TruncBlocks.tendsto_Dlim (n : ℤ × ℤ) (W : OSVec (reflL2 Θ hΘ) V)
+theorem _root_.StatMech.Ising.Scaling.TruncatedEvenLaw.TruncBlocks.tendsto_Dlim
+    (n : ℤ × ℤ) (W : OSVec (reflL2 Θ hΘ) V)
     (hBW : MemLp (fun ω => S.B n ω * W.vec (S.τ n ω)) 2 μ) :
     Tendsto (fun L => S.D L n (W : Completion (OSVec (reflL2 Θ hΘ) V))) atTop
       (𝓝 (S.Dlim n (W : Completion (OSVec (reflL2 Θ hΘ) V)))) :=
@@ -483,8 +488,9 @@ theorem eq_two_of_lawPolar_sepTwo {Q : ℝ → ℂ} {μ' b a₀ cs C C₀ C₁ K
       (∀ n, eLpNorm (S.B n) 4 (isingLaw T hd : Measure (ℕ → ℝ)) ≤ ENNReal.ofReal K) →
       ∀ n, MemLp (S.B n) 4 (isingLaw T hd : Measure (ℕ → ℝ)) := fun S K h4 n =>
     lt_of_le_of_lt (h4 n) ENNReal.ofReal_lt_top
-  refine eq_two_of_lawPolar_qiu (m := m) hμ hb0 ha₀π hb hba ha₀' hcs hC hC₀ hC₁ hl hK hY₀2 hY₀ hN1 hNK ha
-    hlog B hB Sm Sp Wm Wp hWm hWp hWm4 hWp4 Am Ap Bm Bp hBm hBp hdm hdp K₄ hK₄ hm4 hp4 hcm hcp
+  refine eq_two_of_lawPolar_qiu (m := m) hμ hb0 ha₀π hb hba ha₀' hcs hC hC₀ hC₁ hl hK hY₀2 hY₀
+    hN1 hNK ha hlog B hB Sm Sp Wm Wp hWm hWp hWm4 hWp4 Am Ap Bm Bp hBm hBp hdm hdp K₄ hK₄ hm4 hp4
+    hcm hcp
     Φ hΦ hΦb hχ hη hMχ hMη hχbox hηsupp hσ h hh hhR ?_
   intro α hα k x hx
   have hxa : |x| ≤ π / (2 * μ') := by
