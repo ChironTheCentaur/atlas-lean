@@ -168,6 +168,7 @@ omit [∀ i, CompleteSpace (E i)] in
 theorem norm_inj (i : ι) (v : E i) : ‖inj (E := E) i v‖ = ‖v‖ := by
   rw [inj_apply, PiLp.norm_single]
 
+omit [∀ i, CompleteSpace (E i)] in
 theorem diag_inj (T : ∀ i, E i →L[ℂ] E i) (i : ι) (v : E i) :
     diag T (inj i v) = inj i (T i v) := by
   ext j
