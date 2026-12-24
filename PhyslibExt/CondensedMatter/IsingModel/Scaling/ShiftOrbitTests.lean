@@ -142,7 +142,13 @@ theorem norm_invSemi_rect_le (hS : 0 ≤ S) (hS1 : ‖S‖ ≤ 1) {aV CV cV a₁
 contractions commuting with `S`; strip vectors `V_j` (`j ≤ 2`, `V₀` the test vector) of the
 differentiated tests, all on one strip with the same constants; the derivative law
 `∂_y U(y) V_j(z) = U(y) V_{j+1}(z)` (the shift derivative falls on the tests) and continuity of
-`y ↦ U(y) V₂(z)`; and the margin `8h_k ≤ rectRate a_V a₁ c_V (Y₀(k)+1)` (eventually true). -/
+`y ↦ U(y) V₂(z)`; and the margin `8h_k ≤ rectRate a_V a₁ c_V (Y₀(k)+1)` (eventually true).
+
+**Not usable for rotated tests**: `hVm`, `hVp` at `j = 1, 2` ask for vectors bounded on the strip,
+but the differentiated tests of a rotated tuple grow like `e^{j|Im z|}` (model case:
+`WeightedStrip.not_stripVector_cos_smul`, #1243). Use
+`WeightedStrip.offsetFourierDecay_moveR_of_weighted` / `_moveL_of_weighted` or
+`LawStripRep.exists_vectorInputs_heights` (#1243). -/
 theorem eq_one_of_tests {Q : ℝ → ℂ} {μ a₀ K₀ : ℝ} (hμ : 0 < μ) (ha₀ : π / 8 < a₀)
     (ha₀μ : a₀ ≤ π / (2 * μ)) (hK : 1 ≤ K₀ * Real.cos (μ * a₀) * (1 - Real.exp (-(2 * μ))))
     {Y₀ : ℕ → ℝ} (hY₀2 : ∀ k, 2 ≤ Y₀ k) (hY₀ : Tendsto Y₀ atTop atTop)
