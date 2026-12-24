@@ -71,6 +71,7 @@ open MathlibExt.Analysis.Scattering.RealAnalyticAnisotropicCalderon3D
 open MathlibExt.Analysis.Scattering.BoxSobolevH1DtN3D
 open MathlibExt.Analysis.Scattering.DKSUAnisotropicCalderon3D
 open MathlibExt.Analysis.Scattering.GeodesicFlowXRayPassage2D
+open MathlibExt.Analysis.Scattering.NonVacuousDKSUAnisotropicCalderon3D
 open MathlibExt.Analysis.Scattering.CTAGaussianBeamSimplePairs3D
 open MathlibExt.Analysis.Scattering.CTAGaussianBeamSelfCross3D
 
@@ -266,25 +267,24 @@ lemma d2_coneFactor (k : Fin 2) (q : R2) :
         (q + (0 : ℝ) • e2 k) :=
       (coneFactor_contDiff.differentiable (by simp) _).hasFDerivAt
     simpa [Function.comp_def, d2] using hfd.comp_hasDerivAt 0 hl
-  have hs : HasDerivAt (fun t : ℝ => (q + t • e2 k) 0 ^ 2 + (q + t • e2 k) 1 ^ 2)
-      (2 * q k) 0 := by
-    fin_cases k
-    · have : (fun t : ℝ => (q + t • e2 0) 0 ^ 2 + (q + t • e2 0) 1 ^ 2) =
-          fun t => (q 0 + t) ^ 2 + q 1 ^ 2 := by funext t; simp
-      rw [this]
-      have ha : HasDerivAt (fun t : ℝ => q 0 + t) 1 0 := by
-        simpa using (hasDerivAt_id (0 : ℝ)).const_add (q 0)
-      simpa using (ha.pow 2).add_const (q 1 ^ 2)
-    · have : (fun t : ℝ => (q + t • e2 1) 0 ^ 2 + (q + t • e2 1) 1 ^ 2) =
-          fun t => q 0 ^ 2 + (q 1 + t) ^ 2 := by funext t; simp
-      rw [this]
-      have ha : HasDerivAt (fun t : ℝ => q 1 + t) 1 0 := by
-        simpa using (hasDerivAt_id (0 : ℝ)).const_add (q 1)
-      simpa using (ha.pow 2).const_add (q 0 ^ 2)
-  have hline := (coneMu_hasDerivAt _).comp (0 : ℝ) (by simpa using hs)
-  have hval : (q + (0:ℝ) • e2 k) 0 ^ 2 + (q + (0:ℝ) • e2 k) 1 ^ 2 = q 0 ^ 2 + q 1 ^ 2 := by simp
-  rw [hval] at hline
-  refine h2.unique (hline.congr_deriv (by ring))
+  have hfun : (fun t : ℝ => coneFactor (q + t • e2 k)) =
+      fun t => coneMu ((q 0 + t * e2 k 0) ^ 2 + (q 1 + t * e2 k 1) ^ 2) := by
+    funext t; simp [coneFactor]
+  have hs : HasDerivAt (fun t : ℝ => (q 0 + t * e2 k 0) ^ 2 + (q 1 + t * e2 k 1) ^ 2)
+      (2 * q 0 * e2 k 0 + 2 * q 1 * e2 k 1) 0 := by
+    have h0 : HasDerivAt (fun t : ℝ => q 0 + t * e2 k 0) (e2 k 0) 0 := by
+      simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (e2 k 0)).const_add (q 0)
+    have h1 : HasDerivAt (fun t : ℝ => q 1 + t * e2 k 1) (e2 k 1) 0 := by
+      simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (e2 k 1)).const_add (q 1)
+    refine ((h0.pow 2).add (h1.pow 2)).congr_deriv ?_
+    simp
+  have hline := (coneMu_hasDerivAt ((q 0 + 0 * e2 k 0) ^ 2 + (q 1 + 0 * e2 k 1) ^ 2)).comp
+    (0 : ℝ) hs
+  rw [hfun] at h2
+  have heq := h2.unique hline
+  rw [heq]
+  simp only [zero_mul, add_zero]
+  fin_cases k <;> simp <;> ring
 
 lemma d2_coneFactor_fun (k : Fin 2) :
     d2 k coneFactor = fun q : R2 => -(3 / 4) * coneG (q 0 ^ 2 + q 1 ^ 2) * q k :=
@@ -298,7 +298,7 @@ lemma gaussCurv2D_coneFactor_eq_zero {q : R2} (hq : q 0 ^ 2 + q 1 ^ 2 < 5 / 8) :
     filter_upwards [hc.isOpen_preimage _ isOpen_Iio |>.mem_nhds hq] with r hr
     rw [d2_coneFactor, coneG_of_le (le_of_lt hr)]; ring
   have h0 : ∀ k : Fin 2, d2 k (d2 k coneFactor) q = 0 := fun k => by
-    unfold d2
+    change fderiv ℝ (d2 k coneFactor) q (e2 k) = 0
     rw [(hev k).fderiv_eq]; simp
   unfold gaussCurv2D
   rw [h0 0, h0 1]; ring
@@ -396,19 +396,21 @@ private lemma ibcd_sin (n : ℕ) : IsBoundedContDiff n Real.sin :=
     rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv, Real.norm_eq_abs]
     exact abs_iteratedDeriv_sin_le_one k x⟩⟩
 
-lemma sqnorm_ge_of_norm {q : R2} {R : ℝ} (hR : 0 ≤ R) (hq : R ≤ ‖q‖) : R ^ 2 ≤ q 0 ^ 2 + q 1 ^ 2 := by
+lemma sqnorm_ge_of_norm {q : R2} {R : ℝ} (hR : 0 ≤ R) (hq : R ≤ ‖q‖) :
+    R ^ 2 ≤ q 0 ^ 2 + q 1 ^ 2 := by
   have h := EuclideanSpace.norm_sq_eq q
   rw [Fin.sum_univ_two, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs] at h
   rw [← h]; exact pow_le_pow_left₀ hR hq 2
 
-private lemma ibcd_expCone (n : ℕ) : IsBoundedContDiff n (fun q : R2 => Real.exp (-coneFactor q)) := by
+private lemma ibcd_expCone (n : ℕ) :
+    IsBoundedContDiff n (fun q : R2 => Real.exp (-coneFactor q)) := by
   have hcs : IsBoundedContDiff n
       (fun q : R2 => Real.exp (-coneFactor q) - Real.exp (-coneMu 17)) := by
     refine isBoundedContDiff_of_compact_support (coneFactor_contDiff.neg.exp.sub contDiff_const)
       (R := 5) (fun q hq => ?_) n
     have := sqnorm_ge_of_norm (by norm_num) hq
     simp only [coneFactor, coneMu_of_ge (by linarith : (17:ℝ) ≤ q 0 ^ 2 + q 1 ^ 2), sub_self]
-  refine ⟨coneFactor_contDiff.neg.exp.of_le (by exact_mod_cast le_top), fun k hk => ?_⟩
+  refine ⟨contDiff_infty.mp coneFactor_contDiff.neg.exp n, fun k hk => ?_⟩
   obtain ⟨C, hC⟩ := hcs.2 k hk
   refine ⟨C + Real.exp (-coneMu 17), fun q => ?_⟩
   rcases Nat.eq_zero_or_pos k with rfl | hk0
@@ -418,8 +420,9 @@ private lemma ibcd_expCone (n : ℕ) : IsBoundedContDiff n (fun q : R2 => Real.e
     rw [abs_of_pos (Real.exp_pos (-coneMu 17))] at h1
     linarith
   · have heq : (fun q : R2 => Real.exp (-coneFactor q)) =
-        fun q => (Real.exp (-coneFactor q) - Real.exp (-coneMu 17)) + Real.exp (-coneMu 17) := by
-      funext q; ring
+        (fun q => Real.exp (-coneFactor q) - Real.exp (-coneMu 17)) +
+          (fun _ : R2 => Real.exp (-coneMu 17)) := by
+      funext q; simp
     rw [heq, iteratedFDeriv_add_apply (hcs.1.of_le (by exact_mod_cast hk)).contDiffAt
       contDiffAt_const, iteratedFDeriv_const_of_ne hk0.ne', Pi.zero_apply, add_zero]
     exact (hC q).trans (by linarith [Real.exp_pos (-coneMu 17)])
@@ -446,7 +449,8 @@ theorem coneFactor_vecField_boundedContDiff (n : ℕ) :
       (fun p : R3 => Real.exp (-coneFactor (xy2 p)) * Real.sin (p 2)) := ibcd_mul hw hs
   have hcomp2 : IsBoundedContDiff n (fun p : R3 =>
       Real.exp (-coneFactor (xy2 p)) *
-        (-d2 0 coneFactor (xy2 p) * Real.sin (p 2) + d2 1 coneFactor (xy2 p) * Real.cos (p 2))) := by
+        (-d2 0 coneFactor (xy2 p) * Real.sin (p 2) +
+          d2 1 coneFactor (xy2 p) * Real.cos (p 2))) := by
     have heq : (fun p : R3 => Real.exp (-coneFactor (xy2 p)) *
         (-d2 0 coneFactor (xy2 p) * Real.sin (p 2) + d2 1 coneFactor (xy2 p) * Real.cos (p 2))) =
         fun p : R3 => (-1) * (d2 0 coneFactor (xy2 p) *
@@ -505,9 +509,11 @@ lemma gs_eq (t : ℝ) : gx t ^ 2 + gy t ^ 2 = (sqrt (16 + t ^ 2) / 4) ^ 8 := by
   rw [this, hw]; unfold gx gy; ring
 
 lemma cos_sin_arctan4 (t : ℝ) :
-    cos (arctan (t / 4)) = 4 / sqrt (16 + t ^ 2) ∧ sin (arctan (t / 4)) = t / sqrt (16 + t ^ 2) := by
+    cos (arctan (t / 4)) = 4 / sqrt (16 + t ^ 2) ∧
+      sin (arctan (t / 4)) = t / sqrt (16 + t ^ 2) := by
   have h1 : sqrt (1 + (t / 4) ^ 2) = sqrt (16 + t ^ 2) / 4 := by
-    rw [show 1 + (t / 4) ^ 2 = (16 + t ^ 2) / 4 ^ 2 by ring, sqrt_div' _ (by norm_num : (0:ℝ) ≤ 4 ^ 2),
+    rw [show 1 + (t / 4) ^ 2 = (16 + t ^ 2) / 4 ^ 2 by ring,
+      sqrt_div' _ (by norm_num : (0:ℝ) ≤ 4 ^ 2),
       sqrt_sq (by norm_num)]
   have hw : 0 < sqrt (16 + t ^ 2) := sqrt_pos.mpr (by positivity)
   rw [cos_arctan, sin_arctan, h1]
@@ -534,8 +540,12 @@ lemma gs_bounds {t : ℝ} (ht : t ∈ Set.Icc (-4 : ℝ) 4) :
     rw [show (sqrt (16 + t ^ 2) / 4) ^ 8 = (sqrt (16 + t ^ 2) ^ 2) ^ 4 / 65536 by ring, hw2]
   rw [this]
   constructor
-  · rw [le_div_iff₀ (by norm_num)]; nlinarith [sq_nonneg t, pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 16) (by nlinarith : (16:ℝ) ≤ 16 + t ^ 2) 4]
-  · rw [div_le_iff₀ (by norm_num)]; nlinarith [pow_le_pow_left₀ (by positivity : (0:ℝ) ≤ 16 + t ^ 2) (by nlinarith : 16 + t ^ 2 ≤ (32:ℝ)) 4]
+  · rw [le_div_iff₀ (by norm_num)]
+    nlinarith [sq_nonneg t, pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 16)
+      (by nlinarith : (16:ℝ) ≤ 16 + t ^ 2) 4]
+  · rw [div_le_iff₀ (by norm_num)]
+    nlinarith [pow_le_pow_left₀ (by positivity : (0:ℝ) ≤ 16 + t ^ 2)
+      (by nlinarith : 16 + t ^ 2 ≤ (32:ℝ)) 4]
 
 /-- the conformal speed on the curve -/
 lemma exp_speed (t : ℝ) :
@@ -557,8 +567,12 @@ lemma gy_deriv (t : ℝ) : HasDerivAt gy (1 - 3 * t ^ 2 / 16) t := by
 
 lemma gθ_deriv (t : ℝ) : HasDerivAt gθ (12 / (16 + t ^ 2)) t := by
   have h := ((Real.hasDerivAt_arctan (t / 4)).comp t ((hasDerivAt_id t).div_const 4)).const_mul 3
-  have h2 := h.const_add (π / 2)
-  unfold gθ; convert h2 using 1; simp; field_simp; ring
+  have h2 : HasDerivAt (fun x => π / 2 + 3 * arctan (x / 4))
+      (3 * (1 / (1 + (t / 4) ^ 2) * (1 / 4))) t := by
+    simpa using h.const_add (π / 2)
+  unfold gθ
+  refine h2.congr_deriv ?_
+  field_simp; ring
 
 lemma ode_id (t : ℝ) :
     (-192 * t + 4 * t ^ 3) / 256 = sqrt (16 + t ^ 2) ^ 3 / 64 * cos (gθ t) ∧
@@ -648,7 +662,7 @@ theorem cone_traj_hasDerivAt (p : R3) (s : ℝ) :
     (((hxd s).mul ((Real.hasDerivAt_cos (θ s)).comp s (hθd s))).add
       ((hyd s).mul ((Real.hasDerivAt_sin (θ s)).comp s (hθd s))))
   refine h1.congr_deriv ?_
-  simp only [Pi.neg_apply, Function.comp_apply]
+  simp only [Pi.neg_apply, Pi.mul_apply, Pi.add_apply, Function.comp_apply]
   rw [d2_coneFactor, d2_coneFactor]
   simp only [xy2_apply_0, xy2_apply_1]
   dsimp only [x, y, θ]
@@ -775,7 +789,7 @@ theorem cone_far (p : R3) (hp0 : |p 0| ≤ 1) (hp1 : |p 1| ≤ 1) (t : ℝ) (ht 
   have hT : 32 * Real.exp (48 / 5) + 16 ≤ |t| := ht
   have hexp := Real.exp_pos (48 / 5)
   simp only [h] at hht
-  show 2 < (γ t) 0 ^ 2 + (γ t) 1 ^ 2
+  change 2 < (γ t) 0 ^ 2 + (γ t) 1 ^ 2
   have hRt : R t = (1 / 2) * ((γ t) 0 ^ 2 + (γ t) 1 ^ 2) := rfl
   rcases le_or_gt 0 t with ht0 | ht0
   · rw [abs_of_nonneg ht0] at hT
@@ -823,7 +837,19 @@ lemma abs_affine_lt {f : ℝ → ℝ} {c a t₁ t₂ t : ℝ} (ht1 : t₁ ≤ t)
     have hl1 : l ≤ 1 := (div_le_one (by linarith)).mpr (by linarith)
     have hft' : f t = (1 - l) * f t₁ + l * f t₂ := by
       rw [hft, hft2]; simp only [l]; field_simp; ring
-    constructor <;> nlinarith
+    have hA : 0 < f t₁ + a := by linarith
+    have hB : 0 < f t₂ + a := by linarith
+    have hC : 0 < a - f t₁ := by linarith
+    have hD : 0 < a - f t₂ := by linarith
+    have e1 : f t + a = (1 - l) * (f t₁ + a) + l * (f t₂ + a) := by rw [hft']; ring
+    have e2 : a - f t = (1 - l) * (a - f t₁) + l * (a - f t₂) := by rw [hft']; ring
+    constructor
+    · rcases eq_or_lt_of_le hl0 with h | h
+      · rw [← h] at e1; nlinarith
+      · nlinarith [mul_pos h hB, mul_nonneg (by linarith : (0:ℝ) ≤ 1 - l) hA.le]
+    · rcases eq_or_lt_of_le hl0 with h | h
+      · rw [← h] at e2; nlinarith
+      · nlinarith [mul_pos h hD, mul_nonneg (by linarith : (0:ℝ) ≤ 1 - l) hC.le]
 
 /-- **The inner square `(-1/2, 1/2)²` is geodesically convex.** -/
 theorem coneFactor_convex_square : IsGeodesicallyConvexSquare (1 / 2) hM hK := by
@@ -920,11 +946,17 @@ lemma coneGeod_hasDerivAt {t : ℝ} (ht : t ∈ Icc (-4 : ℝ) 4) :
     rw [hxy, coneFactor_mk2, coneMu_eq_log (by linarith) hs2, ← exp_speed t]; ring_nf
   have hG : coneG (gx t ^ 2 + gy t ^ 2) = ((sqrt (16 + t ^ 2) / 4) ^ 8)⁻¹ := by
     rw [coneG, coneRho_eq_one (by linarith) hs2, one_mul, gs_eq]
-  ext i; fin_cases i
-  · simp [geodesicVecField, mk3, b3, coneGeod, hE, ← h1]
-  · simp [geodesicVecField, mk3, b3, coneGeod, hE, ← h2]
-  · simp only [geodesicVecField, d2_coneFactor, hE, hxy]
-    simp [mk3, b3, coneGeod, mk2, hG, h3]
+  have hW : geodesicVecField coneFactor (coneGeod t) =
+      mk3 (sqrt (16 + t ^ 2) ^ 3 / 64 * cos (gθ t)) (sqrt (16 + t ^ 2) ^ 3 / 64 * sin (gθ t))
+        (sqrt (16 + t ^ 2) ^ 3 / 64 *
+          (-(-(3 / 4) * ((sqrt (16 + t ^ 2) / 4) ^ 8)⁻¹ * gx t) * sin (gθ t) +
+            -(3 / 4) * ((sqrt (16 + t ^ 2) / 4) ^ 8)⁻¹ * gy t * cos (gθ t))) := by
+    unfold geodesicVecField
+    rw [hE, d2_coneFactor, d2_coneFactor, hxy]
+    simp only [mk2_apply_0, mk2_apply_1, hG]
+    simp [coneGeod]
+  rw [hW, ← h1, ← h2, ← h3]
+  ext i; fin_cases i <;> simp [mk3, b3]
 
 /-- **The geodesic of `coneFactor` from `(1, 0, π/2)` crosses itself**: at times `∓4` it is at
 `(-4, 0)`, with angles `-π/4` and `5π/4` (a transversal crossing, not a periodic orbit). -/
@@ -935,7 +967,7 @@ theorem coneFactor_selfCrossing {M K : ℝ≥0} (hM : ∀ p, ‖geodesicVecField
     (geodesicFlow2D hM hK (-4) (mk3 1 0 (π / 2))) 2 = -(π / 4) ∧
     (geodesicFlow2D hM hK 4 (mk3 1 0 (π / 2))) 2 = 5 * π / 4 := by
   have h0 : coneGeod 0 = mk3 1 0 (π / 2) := by
-    simp [coneGeod, gx, gy, gθ]; norm_num
+    simp [coneGeod, gx, gy, gθ]
   have heq : EqOn coneGeod (fun t => geodesicFlow2D hM hK t (mk3 1 0 (π / 2))) (Icc (-4) 4) := by
     refine ODE_solution_unique_of_mem_Icc (v := fun _ => geodesicVecField coneFactor)
       (s := fun _ => univ) (fun _ _ => hK.lipschitzOnWith) (by norm_num : (0:ℝ) ∈ Ioo (-4) 4)
@@ -1005,7 +1037,7 @@ theorem dksu_curved_selfcross_witness_calderon_3D {R c_min C_max : ℝ} (hRL : 2
     ∀ x ∈ boxSetND b3 1, c₁ x = c₂ x := by
   obtain ⟨M, K, hM, hK, hμ, hW, hcurv, hconv, hesc, hnt, -⟩ := coneFactor_flow_hypotheses
   exact dksu_curved_calderon_3D_nontrapping_selfcrossing zero_lt_one hRL hc_min
-    (hμ.of_le (by exact_mod_cast le_top))
+    (contDiff_infty.mp hμ 5)
     (fun x hx y hy => (hcurv x (by simpa using hx) y (by simpa using hy)).le) hM hK (hW 5)
     (by simpa using hconv) hesc hnt hc₁ hc₂ hc₁pos hc₂pos hsupp₁ hsupp₂ hE₁ hE₂ hdtn
 
