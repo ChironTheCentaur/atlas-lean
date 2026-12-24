@@ -123,6 +123,12 @@ for t in TYPES:
                     info = dict(status='ERROR', err=(r.stdout + r.stderr)[-1500:])
                 if info.get('status') != 'FAIL':
                     break
+                # a box that is clearly negative (not a near-zero rounding miss) fails at every B: stop
+                fl = (info.get('tree') or {}).get('fails') or []
+                deep = [f for f in fl if f.get('depth', 0) >= 40]   # boxes the search split to full depth
+                if deep and min(f.get('minx', 0) for f in deep) < -1000:
+                    info['note'] = 'negative box (min x %d at depth 40, B=%d): not retried' % (min(f.get('minx', 0) for f in deep), B)
+                    break
             info['wall'] = round(time.time() - s0)
             info['sha'] = sha(path) if info.get('status') == 'OK' else None
             log(step='gen', cid=key, **{k: v for k, v in info.items() if k not in ('cid',)})
