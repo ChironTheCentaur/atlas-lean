@@ -59,6 +59,13 @@ def put(F, T, cid, rec, tgz):
 
 
 def flush(force=False, age=45 * 60):
+    import fcntl
+    with open(OUT + '/.flush.lock', 'a') as lk:  # one flusher per outbox (cell_driver and flusher.py)
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        return _flush(force, age)
+
+
+def _flush(force, age):
     dones = sorted(glob.glob(OUT + '/*.done'))
     if not dones:
         return 0
