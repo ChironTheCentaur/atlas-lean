@@ -717,4 +717,215 @@ def habCGOdvi (τ : ℝ) (F : HabFrame) (f : R3 → ℂ) (df : R3 → R3 → ℂ
 
 end Defs
 
+/-! ## Section 7: the complex weak gradient and the complex weak equation -/
+
+section Complex
+
+variable {τ : ℝ} {F : HabFrame} {Φ : HabXDotSp τ F → R3 → ℂ} {DΦ : R3 → HabXDotSp τ F → R3 → ℂ}
+
+theorem intF (hR : HabRealise6 τ F Φ DΦ) (ψ : HabXDotSp τ F) {c : R3 → ℂ} (hc : Continuous c)
+    (hcs : HasCompactSupport c) : Integrable fun x => c x * Φ ψ x :=
+  (pair_L2 hR.2.2.1 (memLp_two_cont hc hcs) hcs).2 ψ
+
+theorem intD (hR : HabRealise6 τ F Φ DΦ) (ψ : HabXDotSp τ F) (n : R3) {c : R3 → ℂ}
+    (hc : Continuous c) (hcs : HasCompactSupport c) : Integrable fun x => c x * DΦ n ψ x :=
+  (pair_L2 (hR.2.2.2.1 n) (memLp_two_cont hc hcs) hcs).2 ψ
+
+theorem integral_fderiv_eq_zero {χ : R3 → ℂ} (hχ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ)
+    (hχc : HasCompactSupport χ) (v : R3) : ∫ x, fderiv ℝ χ x v = 0 := by
+  have j1 : Integrable fun x => fderiv ℝ χ x v :=
+    (continuous_fderiv_apply hχ v).integrable_of_hasCompactSupport
+      (hasCompactSupport_fderiv_apply hχc v)
+  have j2 : Integrable χ := hχ.continuous.integrable_of_hasCompactSupport hχc
+  have h := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (μ := volume)
+    (f := fun _ : R3 => (1 : ℂ)) (g := χ) (v := v)
+    (by simp) (by simpa using j1) (by simpa using j2)
+    (fun x _ => differentiableAt_const _) (fun x _ => hχ.differentiable (by simp) x)
+  simpa using h
+
+/-- The test `χ = e^{x·ζ} φ`. -/
+theorem contDiff_exp_mul {φ : R3 → ℂ} (hφ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) φ) :
+    ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) fun y => habCGOExp τ F y * φ y :=
+  (contDiff_habCGOExp τ F).mul hφ
+
+/-- **Complex weak gradient, coordinate `m`.** `∫ v ∂ₘφ = -∫ (∂ₘ v) φ` for `v = e^{x·ζ}(1 + Φψ)`
+and smooth compactly supported complex `φ`. -/
+theorem habCGOV_weakGrad (hR : HabRealise6 τ F Φ DΦ) (ψ : HabXDotSp τ F) {φ : R3 → ℂ}
+    (hφ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) φ) (hφc : HasCompactSupport φ) (m : Fin 3) :
+    ∫ x, habCGOV τ F (Φ ψ) x * fderiv ℝ φ x (unitE m) =
+      -∫ x, habCGODV τ F (Φ ψ) (fun n => DΦ n ψ) x m * φ x := by
+  set E := habCGOExp τ F
+  set ζ := habZeta τ F m
+  set χ : R3 → ℂ := fun y => E y * φ y with hχdef
+  have hχ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ := contDiff_exp_mul hφ
+  have hχc : HasCompactSupport χ := hφc.mul_left
+  have hd : ∀ x, fderiv ℝ χ x (unitE m) = E x * (ζ * φ x + fderiv ℝ φ x (unitE m)) :=
+    fun x => fderiv_exp_mul τ F (hφ.differentiable (by simp)) x m
+  have hdc := continuous_fderiv_apply hχ (unitE m)
+  have hdcs := hasCompactSupport_fderiv_apply hχc (unitE m)
+  have hw := hR.2.2.2.2.1 ψ (unitE m) χ hχ hχc
+  have h0 := integral_fderiv_eq_zero hχ hχc (unitE m)
+  have i1 : Integrable fun x => fderiv ℝ χ x (unitE m) := hdc.integrable_of_hasCompactSupport hdcs
+  have i2 : Integrable fun x => fderiv ℝ χ x (unitE m) * Φ ψ x := intF hR ψ hdc hdcs
+  have i3 : Integrable χ := hχ.continuous.integrable_of_hasCompactSupport hχc
+  have i4 : Integrable fun x => χ x * Φ ψ x := intF hR ψ hχ.continuous hχc
+  have i5 : Integrable fun x => χ x * DΦ (unitE m) ψ x := intD hR ψ (unitE m) hχ.continuous hχc
+  have eL : ∀ x, habCGOV τ F (Φ ψ) x * fderiv ℝ φ x (unitE m) =
+      (fderiv ℝ χ x (unitE m) + fderiv ℝ χ x (unitE m) * Φ ψ x) -
+        ζ * (χ x + χ x * Φ ψ x) := by
+    intro x; rw [hd, habCGOV]; simp only [hχdef]; ring
+  have eR : ∀ x, habCGODV τ F (Φ ψ) (fun n => DΦ n ψ) x m * φ x =
+      χ x * DΦ (unitE m) ψ x + ζ * (χ x + χ x * Φ ψ x) := by
+    intro x; rw [habCGODV]; simp only [hχdef]; ring
+  have i12 : Integrable fun x => fderiv ℝ χ x (unitE m) + fderiv ℝ χ x (unitE m) * Φ ψ x :=
+    i1.add i2
+  have i34' : Integrable fun x => χ x + χ x * Φ ψ x := i3.add i4
+  have i34 : Integrable fun x => ζ * (χ x + χ x * Φ ψ x) := i34'.const_mul ζ
+  rw [integral_congr_ae (Eventually.of_forall eL), integral_congr_ae (Eventually.of_forall eR),
+    integral_sub i12 i34, integral_add i5 i34,
+    integral_add i1 i2, integral_const_mul, integral_add i3 i4, h0]
+  have hw' : ∫ x, fderiv ℝ χ x (unitE m) * Φ ψ x = -∫ x, χ x * DΦ (unitE m) ψ x := by
+    rw [integral_congr_ae (Eventually.of_forall fun x => mul_comm _ _), hw,
+      integral_congr_ae (Eventually.of_forall fun x => mul_comm (DΦ (unitE m) ψ x) (χ x))]
+  rw [hw']
+  ring
+
+theorem intA2 {a : R3 → R3} (ha2' : Integrable fun x => ‖a x‖ ^ 2) {c : R3 → ℂ}
+    (hc : Continuous c) (hcs : HasCompactSupport c) :
+    Integrable fun x => ((‖a x‖ ^ 2 : ℝ) : ℂ) * c x := by
+  obtain ⟨K, hK⟩ := hc.bounded_above_of_compact_support hcs
+  exact ha2'.ofReal.mul_bdd hc.aestronglyMeasurable (Eventually.of_forall hK)
+
+theorem intAm {a : R3 → R3} (ha : Integrable a) (m : Fin 3) {c : R3 → ℂ}
+    (hc : Continuous c) (hcs : HasCompactSupport c) :
+    Integrable fun x => ((a x m : ℝ) : ℂ) * c x := by
+  obtain ⟨K, hK⟩ := hc.bounded_above_of_compact_support hcs
+  have : Integrable fun x => a x m := (EuclideanSpace.proj m : R3 →L[ℝ] ℝ).integrable_comp ha
+  exact this.ofReal.mul_bdd hc.aestronglyMeasurable (Eventually.of_forall hK)
+
+/-- The integrand of the complex weak equation `Δv = q_a v` tested against `φ`. -/
+def habWeakIntegrand (τ : ℝ) (F : HabFrame) (a : R3 → R3) (f : R3 → ℂ) (df : R3 → R3 → ℂ)
+    (φ : R3 → ℂ) (x : R3) : ℂ :=
+  ∑ m, habCGODV τ F f df x m * fderiv ℝ φ x (unitE m) +
+    (((‖a x‖ ^ 2 : ℝ) : ℂ) * (habCGOV τ F f x * φ x) -
+      ∑ m, (φ x * habCGODV τ F f df x m + habCGOV τ F f x * fderiv ℝ φ x (unitE m)) *
+        ((a x m : ℝ) : ℂ))
+
+/-- **The complex weak equation.** If `ψ` satisfies the CGO identity with the `+` sign, then
+`v = e^{x·ζ}(1 + Φψ)` solves `Δv = q_a v` weakly: the integrand is integrable and its integral
+vanishes for every smooth compactly supported complex `φ`. -/
+theorem habCGOV_weakEq (hR : HabRealise6 τ F Φ DΦ) {a : R3 → R3} (ha : Integrable a)
+    (ha2' : Integrable fun x => ‖a x‖ ^ 2) (ha3 : MemLp a 3 volume)
+    {B : HabXDotSp τ F →L[ℂ] HabXDotSp τ F.neg →L[ℂ] ℂ}
+    (hB : ∀ u v, B (habEmbedDot τ F u) (habEmbedDot τ F.neg v) = habPotForm a (fun x => u x * v x))
+    (ψ : HabXDotSp τ F)
+    (hψ : ∀ θ : 𝓢(R3, ℂ), ⟪habPhaseDot τ F ψ, habEmbedDot τ F θ⟫_ℂ =
+      habPotForm a θ + B (habEmbedDot τ F θ) (habConjDot τ F ψ))
+    {φ : R3 → ℂ} (hφ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) φ) (hφc : HasCompactSupport φ) :
+    Integrable (habWeakIntegrand τ F a (Φ ψ) (fun n => DΦ n ψ) φ) ∧
+      ∫ x, habWeakIntegrand τ F a (Φ ψ) (fun n => DΦ n ψ) φ x = 0 := by
+  have ham : AEStronglyMeasurable a volume := ha.aestronglyMeasurable
+  have ha2 : MemLp a 2 volume := (memLp_two_iff_integrable_sq_norm ham).mpr ha2'
+  set E := habCGOExp τ F
+  set χ : R3 → ℂ := fun y => E y * φ y with hχdef
+  have hχ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ := contDiff_exp_mul hφ
+  have hχc : HasCompactSupport χ := hφc.mul_left
+  have hd : ∀ x m, fderiv ℝ χ x (unitE m) = E x * (habZeta τ F m * φ x + fderiv ℝ φ x (unitE m)) :=
+    fun x m => fderiv_exp_mul τ F (hφ.differentiable (by simp)) x m
+  have hdc := fun m => continuous_fderiv_apply hχ (unitE m)
+  have hdcs := fun m => hasCompactSupport_fderiv_apply hχc (unitE m)
+  -- the three identities and the fixed-point identity
+  have hS := habS_identity hR hχ hχc ψ
+  have hP := habP_identity hR ham ha2 ha3 hB hχ hχc ψ
+  have hQ : conj (habPotForm a (conjTest hχ hχc)) = habPotForm a χ := by
+    have := habPotForm_conj a (w := χ) (hχ.differentiable (by simp))
+    rw [show (⇑(conjTest hχ hχc) : R3 → ℂ) = fun x => conj (χ x) from rfl, this, Complex.conj_conj]
+  have hfix := congrArg conj (hψ (conjTest hχ hχc))
+  rw [map_add, hS, hQ, hP] at hfix
+  -- integrability of the pieces
+  have iS : ∀ m, Integrable fun x =>
+      (2 * habZeta τ F m * χ x - fderiv ℝ χ x (unitE m)) * DΦ (unitE m) ψ x :=
+    fun m => intD hR ψ (unitE m) ((continuous_const.mul hχ.continuous).sub (hdc m))
+      (hχc.mul_left.sub (hdcs m))
+  have iZ : ∀ m, Integrable fun x => habZeta τ F m * fderiv ℝ χ x (unitE m) :=
+    fun m => ((hdc m).integrable_of_hasCompactSupport (hdcs m)).const_mul _
+  have iW : ∀ m, Integrable fun x => habZeta τ F m *
+      (fderiv ℝ χ x (unitE m) * Φ ψ x + χ x * DΦ (unitE m) ψ x) :=
+    fun m => ((intF hR ψ (hdc m) (hdcs m)).add (intD hR ψ (unitE m) hχ.continuous hχc)).const_mul _
+  have iQ : Integrable fun x => ((‖a x‖ ^ 2 : ℝ) : ℂ) * χ x - fderiv ℝ χ x (a x) := by
+    refine (intA2 ha2' hχ.continuous hχc).sub ?_
+    refine (integrable_finsetSum Finset.univ fun m _ => intAm ha m (hdc m) (hdcs m)).congr
+      (Eventually.of_forall fun x => ?_)
+    simp only [Finset.sum_apply]
+    rw [clm_apply_eq_sum (fderiv ℝ χ x) (a x)]
+  have iP1 := (pair_L6 hR ham ha2 ha3 hχ.continuous hχc).2 ψ
+  have iP2 : ∀ m, Integrable fun x => ((a x m : ℝ) : ℂ) * fderiv ℝ χ x (unitE m) * Φ ψ x :=
+    fun m => (pair_coord hR ham ha2 (hdc m) (hdcs m) m).1.2 ψ
+  have iP3 : ∀ m, Integrable fun x => ((a x m : ℝ) : ℂ) * χ x * DΦ (unitE m) ψ x :=
+    fun m => ((pair_coord hR ham ha2 hχ.continuous hχc m).2 (unitE m)).2 ψ
+  have iSs : Integrable fun x => ∑ m,
+      (2 * habZeta τ F m * χ x - fderiv ℝ χ x (unitE m)) * DΦ (unitE m) ψ x :=
+    integrable_finsetSum _ fun m _ => iS m
+  have iZs : Integrable fun x => ∑ m, habZeta τ F m * fderiv ℝ χ x (unitE m) :=
+    integrable_finsetSum _ fun m _ => iZ m
+  have iWs : Integrable fun x => ∑ m, habZeta τ F m *
+      (fderiv ℝ χ x (unitE m) * Φ ψ x + χ x * DΦ (unitE m) ψ x) :=
+    integrable_finsetSum _ fun m _ => iW m
+  have iP2s : Integrable fun x => ∑ m, ((a x m : ℝ) : ℂ) * fderiv ℝ χ x (unitE m) * Φ ψ x :=
+    integrable_finsetSum _ fun m _ => iP2 m
+  have iP3s : Integrable fun x => ∑ m, ((a x m : ℝ) : ℂ) * χ x * DΦ (unitE m) ψ x :=
+    integrable_finsetSum _ fun m _ => iP3 m
+  have iP : Integrable fun x => ((‖a x‖ ^ 2 : ℝ) : ℂ) * (χ x * Φ ψ x) -
+      ∑ m, ((a x m : ℝ) : ℂ) * fderiv ℝ χ x (unitE m) * Φ ψ x -
+      ∑ m, ((a x m : ℝ) : ℂ) * χ x * DΦ (unitE m) ψ x := (iP1.sub iP2s).sub iP3s
+  -- the pointwise decomposition
+  have hζ := sum_habZeta_sq τ F
+  have hdec : ∀ x, habWeakIntegrand τ F a (Φ ψ) (fun n => DΦ n ψ) φ x =
+      -(∑ m, (2 * habZeta τ F m * χ x - fderiv ℝ χ x (unitE m)) * DΦ (unitE m) ψ x) +
+      ∑ m, habZeta τ F m * fderiv ℝ χ x (unitE m) +
+      ∑ m, habZeta τ F m * (fderiv ℝ χ x (unitE m) * Φ ψ x + χ x * DΦ (unitE m) ψ x) +
+      (((‖a x‖ ^ 2 : ℝ) : ℂ) * χ x - fderiv ℝ χ x (a x)) +
+      (((‖a x‖ ^ 2 : ℝ) : ℂ) * (χ x * Φ ψ x) -
+        ∑ m, ((a x m : ℝ) : ℂ) * fderiv ℝ χ x (unitE m) * Φ ψ x -
+        ∑ m, ((a x m : ℝ) : ℂ) * χ x * DΦ (unitE m) ψ x) := by
+    intro x
+    rw [clm_apply_eq_sum (fderiv ℝ χ x) (a x)]
+    have hχx : χ x = E x * φ x := rfl
+    simp only [habWeakIntegrand, habCGODV, habCGOV, hd, Fin.sum_univ_three] at hζ ⊢
+    rw [hχx]
+    linear_combination (-(E x * (1 + Φ ψ x) * φ x)) * hζ
+  have hint : Integrable (habWeakIntegrand τ F a (Φ ψ) (fun n => DΦ n ψ) φ) :=
+    ((((iSs.neg.add iZs).add iWs).add iQ).add iP).congr
+      (Eventually.of_forall fun x => (hdec x).symm)
+  refine ⟨hint, ?_⟩
+  rw [integral_congr_ae (Eventually.of_forall hdec)]
+  have iSn : Integrable fun x => -(∑ m,
+      (2 * habZeta τ F m * χ x - fderiv ℝ χ x (unitE m)) * DΦ (unitE m) ψ x) := iSs.neg
+  have e1 := integral_add (((iSn.add iZs).add iWs).add iQ) iP
+  have e2 := integral_add ((iSn.add iZs).add iWs) iQ
+  have e3 := integral_add (iSn.add iZs) iWs
+  have e4 := integral_add iSn iZs
+  have e5 := integral_sub (iP1.sub iP2s) iP3s
+  have e6 := integral_sub iP1 iP2s
+  simp only [Pi.add_apply, Pi.sub_apply] at e1 e2 e3 e4 e5 e6
+  rw [e1, e2, e3, e4, e5, e6,
+    integral_neg, integral_finsetSum _ fun m _ => iS m, integral_finsetSum _ fun m _ => iZ m,
+    integral_finsetSum _ fun m _ => iW m, integral_finsetSum _ fun m _ => iP2 m,
+    integral_finsetSum _ fun m _ => iP3 m]
+  have hz : ∀ m, ∫ x, habZeta τ F m * fderiv ℝ χ x (unitE m) = 0 := fun m => by
+    rw [integral_const_mul, integral_fderiv_eq_zero hχ hχc, mul_zero]
+  have hw : ∀ m, ∫ x, habZeta τ F m *
+      (fderiv ℝ χ x (unitE m) * Φ ψ x + χ x * DΦ (unitE m) ψ x) = 0 := fun m => by
+    rw [integral_const_mul, integral_add (intF hR ψ (hdc m) (hdcs m))
+      (intD hR ψ (unitE m) hχ.continuous hχc)]
+    have h := hR.2.2.2.2.1 ψ (unitE m) χ hχ hχc
+    rw [integral_congr_ae (Eventually.of_forall fun x => mul_comm (fderiv ℝ χ x (unitE m)) _), h,
+      integral_congr_ae (Eventually.of_forall fun x => mul_comm (χ x) (DΦ (unitE m) ψ x))]
+    ring
+  simp only [hz, hw, Finset.sum_const_zero, add_zero]
+  rw [hfix, habPotForm]
+  ring
+
+end Complex
+
 end MathlibExt.Analysis.Scattering.HabermanCGOWeakSol3D
