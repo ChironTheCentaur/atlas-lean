@@ -21,6 +21,7 @@ The chart's last theorem (ChartOK) is stated for every system S with the file's 
 t111 has the same S3 symmetry as t000, so it uses t000's canonical list.
 Heavy charts are split by the generator into chained part modules <chart>_p<j>, <chart>_q<j> (from
 scripts/jaswal_t2b @ 123a4288ace); the recorded sha then covers the chart and all its parts.
+Several drivers of the same file and types share its charts: each chart is locked by the driver that works on it.
 A build killed for memory (exit 137) is recorded with oom=true: the chart is left alone until a run with
 --retry-oom (run that one alone in the container); it does not count as a red build.
 If SAVE is set (a folder that outlives the container), state.jsonl is copied to $SAVE/F<N>_<m>/ after every
@@ -297,6 +298,11 @@ for t in TYPES.split(','):
     for cid, F, J in canon(t):
         key = '%s_%s' % (t, cid); path = '%s/%s_%s.lean' % (CDIR, t.upper(), cid)
         if ONLY and key not in ONLY: continue
+        # workers of one file share its charts: one lock per chart (freed when its worker dies), state read afresh under it
+        lk = open('%s/lock_%s' % (RUN, key), 'w')
+        try: fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError: continue
+        st = state()
         if [r for r in st.get(('build', key), []) if r.get('ok') and r.get('sha') == csha(path) and r.get('dsha') == DSHA]:
             continue
         if LIMIT is not None and nb >= LIMIT:
