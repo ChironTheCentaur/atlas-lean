@@ -18,7 +18,12 @@ sends AH77's cube `Q_L = {|z_j| ≤ L/2}` onto the curvilinear box `Ω = M(Q_L)`
 * the face `{z 1 = −L/2}` onto a piece of the plane `{x 1 = 0}`;
 * the face `{z 2 = −L/2}` onto a cap of the sphere `{‖x‖ = ρ}`;
 * the cube onto a region OUTSIDE the ball `‖x‖ < ρ` (the exterior case);
-* the face `{z 0 = +L/2}` onto the measured surface `Σ = M({z 0 = L/2})`.
+* the face `{z 0 = +L/2}` onto the surface `Σ = M({z 0 = L/2})` where the output is read.
+
+Data shape (as in AH77, Kenig–Sjöstrand–Uhlmann type): the Dirichlet input `g` is ANY `C²`
+function, so it may be nonzero on every face, the hidden plane piece and hidden cap included;
+only the Neumann output is restricted to `Σ` (tests `φ` vanish on the other five faces). This is
+more data than "input and output on `Σ` only" (the Isakov 2007 setting).
 
 **Main theorem (`plane_cap_calderon_3D`).** Let `γ₁, γ₂ : ℝ³ → ℝ` be `C²` and positive, with on
 the curved neighbourhood `N = M(ball 0 L)` of `Ω̄`:
@@ -605,7 +610,9 @@ end Physical
 collar).** Frame: `p = capPole ρ = (0,0,ρ)`, `M = capMap ρ r L b₀ = inversion p r (· + b)` with
 `b = (b₀, L/2, ρ − r²/(2ρ) + L/2)` and `2L < |b₀|`; `Ω = M(Q_L)` is a curvilinear box OUTSIDE the
 ball `‖x‖ < ρ` whose boundary contains the hidden plane piece `M({z 1 = −L/2}) ⊂ {x 1 = 0}` and the
-hidden cap `M({z 2 = −L/2}) ⊂ {‖x‖ = ρ}`; the data are taken on `M({z 0 = L/2})` only.
+hidden cap `M({z 2 = −L/2}) ⊂ {‖x‖ = ρ}`. The Dirichlet input is any `C²` `g` (it may be nonzero
+on the hidden faces too); the Neumann output is read on `M({z 0 = L/2})` only. Note `γ ≡ 1` does
+NOT satisfy the Robin condition below; the admissible background is `r²/‖x − p‖²`.
 
 Hypotheses on the two `C²`, positive conductivities `γ_j : ℝ³ → ℝ`, on `N = M(ball 0 L)`:
 * `hplane`: `∂₁ γ_j = 0` on the hidden plane `{x 1 = 0}`;
