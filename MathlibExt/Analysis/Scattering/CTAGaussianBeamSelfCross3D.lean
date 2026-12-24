@@ -107,8 +107,9 @@ def HasNonTrappingExit (L : ℝ) {μ : R2 → ℝ} {M K : ℝ≥0}
 /-! ## Small tools -/
 
 /-- A finite family of positive numbers has a positive lower bound. -/
-lemma exists_pos_le_of_fintype {ι : Type*} [Fintype ι] (d : ι → ℝ) (hd : ∀ i, 0 < d i) :
+lemma exists_pos_le_of_finite {ι : Type*} [Finite ι] (d : ι → ℝ) (hd : ∀ i, 0 < d i) :
     ∃ δ > 0, ∀ i, δ ≤ d i := by
+  have := Fintype.ofFinite ι
   rcases isEmpty_or_nonempty ι with hι | hι
   · exact ⟨1, one_pos, fun i => (IsEmpty.false i).elim⟩
   · refine ⟨Finset.univ.inf' Finset.univ_nonempty d,
@@ -278,14 +279,18 @@ theorem exists_glued_pieces {μ : R2 → ℝ} {γ : ℝ → R2} {θ : ℝ → �
         · have hk : (k : ℕ) = j + 1 := by omega
           obtain ⟨e1, -, e3⟩ := hnb j k hk
           rw [min_eq_left e1.le]
-          exact max_le (by linarith [hlen j]) e3
+          have := max_le (show tb j ≤ ta j + 3 * h by linarith [hlen j])
+            (show tb k ≤ ta j + 3 * h by linarith [e3])
+          linarith
         · have : j = k := Fin.ext h1
           subst this
           rw [min_self, max_self]; linarith [hlen j]
         · have hk : (j : ℕ) = k + 1 := by omega
           obtain ⟨e1, -, e3⟩ := hnb k j hk
           rw [min_eq_right e1.le]
-          exact max_le e3 (by linarith [hlen k])
+          have := max_le (show tb j ≤ ta k + 3 * h by linarith [e3])
+            (show tb k ≤ ta k + 3 * h by linarith [hlen k])
+          linarith
       obtain ⟨δ', hδ', C', -, C₂', -, Θ', V', hT'⟩ := hchart _ _
         (le_min (hsub j ⟨le_rfl, (htab j).le⟩).1 (hsub k ⟨le_rfl, (htab k).le⟩).1)
         (max_le (hsub j ⟨(htab j).le, le_rfl⟩).2 (hsub k ⟨(htab k).le, le_rfl⟩).2)
@@ -359,7 +364,7 @@ theorem exists_glued_pieces {μ : R2 → ℝ} {γ : ℝ → R2} {θ : ℝ → �
           obtain ⟨z₁, -⟩ := mem_coords_of_eq hfin (hsub j h₁.1) (hsub k h₂)
             (hsep j k hjk t₁ h₁.1 t₂ h₂) he
           have := mem_iInter₂.1 h₁.2 t₁ z₁
-          simp only [mem_setOf_eq, sub_self, abs_zero] at this
+          simp only [mem_ofPred_eq, sub_self, abs_zero] at this
           linarith)
       exact ⟨δ', hδ', fun _ => hd⟩
     · exact ⟨1, one_pos, fun h' => absurd h' hjk⟩
@@ -368,8 +373,8 @@ theorem exists_glued_pieces {μ : R2 → ℝ} {γ : ℝ → R2} {θ : ℝ → �
   obtain ⟨δe, hδe, hav⟩ := exists_tube_avoids hΦc (isCompact_Icc.union isCompact_Icc) hF
     (fun t ht => by rw [hΦγ]; exact hout t ht)
   -- one strip width
-  obtain ⟨δ₁, hδ₁, hδ₁le⟩ := exists_pos_le_of_fintype δp hδp
-  obtain ⟨δ₂, hδ₂, hδ₂le⟩ := exists_pos_le_of_fintype (fun q : Fin n × Fin n =>
+  obtain ⟨δ₁, hδ₁, hδ₁le⟩ := exists_pos_le_of_finite δp hδp
+  obtain ⟨δ₂, hδ₂, hδ₂le⟩ := exists_pos_le_of_finite (fun q : Fin n × Fin n =>
     min (δn q.1 q.2) (min (δf q.1 q.2) (δb q.1 q.2)))
     (fun q => lt_min (hδn _ _) (lt_min (hδf _ _) (hδb _ _)))
   set δ := min δe (min δ₁ δ₂) with hδdef
@@ -455,11 +460,7 @@ lemma integrable_pair_limit {γ : ℝ → R2} (hγ : Continuous γ) {L : ℝ} {f
     refine (Complex.continuous_exp.comp (continuous_const.mul
       (Complex.continuous_ofReal.comp (continuous_const.mul continuous_snd)))).mul ?_
     refine hf.comp ?_
-    have h0 : Continuous fun q : ℝ × ℝ => γ q.1 0 :=
-      ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).continuous.comp hγ).comp continuous_fst
-    have h1 : Continuous fun q : ℝ × ℝ => γ q.1 1 :=
-      ((EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).continuous.comp hγ).comp continuous_fst
-    exact continuous_mk3.comp (continuous_snd.prodMk (h0.prodMk h1))
+    unfold mk3; fun_prop
   have hw : ContinuousOn (fun t => ((Real.sqrt (π / (H t).im) : ℝ) : ℂ)) (Icc a b) := by
     refine Complex.continuous_ofReal.comp_continuousOn (Real.continuous_sqrt.comp_continuousOn
       (continuousOn_const.div (Complex.continuous_im.comp hH).continuousOn fun t ht => ?_))
@@ -473,8 +474,8 @@ lemma integrable_pair_limit {γ : ℝ → R2} (hγ : Continuous γ) {L : ℝ} {f
 
 /-- **The leading term of a glued beam pair (DKLS G5, step B6).** With pieces as produced by
 `exists_glued_pieces` (neighbours in one chart, far pieces disjoint and meeting only in transversal
-patches), `b₁ = gluedBeam τ λ H χ η α₁`, `b₂ = conj (gluedBeam τ 0 H χ η α₀)`, and `f` vanishing over
-`(y, z)` outside `(-L/2, L/2]²`:
+patches), `b₁ = gluedBeam τ λ H χ η α₁`, `b₂ = conj (gluedBeam τ 0 H χ η α₀)`, and `f`
+vanishing over `(y, z)` outside `(-L/2, L/2]²`:
 `∫_{Q_L} f b₁ b₂ e^{2μ} → ∫ Q(γ t) · χ(0)² (∑ⱼ ηⱼ(t))² α₁(t) conj α₀(t) · √(π / Im H(t)) dt`.
 Neighbouring pairs give the pair limit in their common chart; pairs two or more apart vanish
 (cross terms at transversal crossings), and so do their weights `ηⱼ ηₖ`. -/
@@ -544,14 +545,15 @@ theorem tendsto_gluedBeam_pair_integral {μ : R2 → ℝ} {γ : ℝ → R2} {θ 
       intro x
       simp only [gluedBeam, star_sum, Finset.mul_sum, Finset.sum_mul, hcbdef, hcb'def, hAdef,
         hA'def]
+      exact Finset.sum_comm
     simp_rw [hpt]
     have hint : ∀ j k, IntegrableOn (fun x => f x * cb τ j x * star (cb' τ k x) * e x)
         (boxSetND b3 L) volume := fun j k =>
       integrableOn_boxSetND_of_continuous b3 L
         (((hf.mul (hcb τ j)).mul (continuous_star.comp (hcb' τ k))).mul he)
-    rw [integral_finset_sum _ fun j _ => integrable_finset_sum _ fun k _ => hint j k]
+    rw [integral_finsetSum _ fun j _ => integrable_finsetSum _ fun k _ => hint j k]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [integral_finset_sum _ fun k _ => hint j k]
+    rw [integral_finsetSum _ fun k _ => hint j k]
   -- the bound on `f e^{2μ}` over `Q_L`
   obtain ⟨Mf0, hMf0⟩ := exists_bound_box hL (hf.mul he).norm
   set Mf := max Mf0 0 with hMfdef
@@ -585,10 +587,15 @@ theorem tendsto_gluedBeam_pair_integral {μ : R2 → ℝ} {γ : ℝ → R2} {θ 
         (fun p _ hp x₀ => hfbox _ hp x₀)
       refine hlim.congr fun τ => ?_
       simp only [hIdef, e1, e2]
+      rfl
     · have hjk' : (j : ℕ) + 2 ≤ k ∨ (k : ℕ) + 2 ≤ j := by omega
       obtain ⟨P, U, κ, hκ, hp, hcov⟩ := hfar j k hjk'
       have hL0 : Lim j k = 0 := by
-        simp only [hLimdef, mul_assoc, hfar0 j k hjk', mul_zero, zero_mul, integral_zero]
+        have h0 : ∀ t, partialFourierX0 L f lam (γ t) *
+            ((((χ 0) ^ 2 : ℝ) : ℂ) * A j t * star (A' k t)) *
+              ((Real.sqrt (π / (H t).im) : ℝ) : ℂ) = 0 := fun t => by
+          rw [mul_assoc (((χ 0) ^ 2 : ℝ) : ℂ), hfar0 j k hjk' t, mul_zero, mul_zero, zero_mul]
+        simp only [hLimdef, h0, integral_zero]
       obtain ⟨M₁, hM₁⟩ := exists_bound_of_eq_zero_off (hA j).continuous (hAs j)
       obtain ⟨M₂, hM₂⟩ := exists_bound_of_eq_zero_off (hA' k).continuous (hA's k)
       have hlim := tendsto_cutBeam_cross_integral (hT j) (hT k) hc₀ hχs (hAs j) hχs (hA's k)
@@ -601,7 +608,7 @@ theorem tendsto_gluedBeam_pair_integral {μ : R2 → ℝ} {γ : ℝ → R2} {θ 
       simp only [hcbdef, hcb'def]
       ring
   have hlim : Tendsto (fun τ => ∑ j, ∑ k, I τ j k) atTop (𝓝 (∑ j, ∑ k, Lim j k)) :=
-    tendsto_finset_sum _ fun j _ => tendsto_finset_sum _ fun k _ => hpair j k
+    tendsto_finsetSum _ fun j _ => tendsto_finsetSum _ fun k _ => hpair j k
   -- the limits add up
   have hγc : Continuous γ := hgeo.contDiff_gamma.continuous
   have hLint : ∀ j k, Integrable (fun t : ℝ => partialFourierX0 L f lam (γ t) *
@@ -612,9 +619,9 @@ theorem tendsto_gluedBeam_pair_integral {μ : R2 → ℝ} {γ : ℝ → R2} {θ 
   have hsum : ∑ j, ∑ k, Lim j k = ∫ t : ℝ, ∑ j, ∑ k, partialFourierX0 L f lam (γ t) *
       ((((χ 0) ^ 2 : ℝ) : ℂ) * A j t * star (A' k t)) *
         ((Real.sqrt (π / (H t).im) : ℝ) : ℂ) := by
-    rw [integral_finset_sum _ fun j _ => integrable_finset_sum _ fun k _ => hLint j k]
+    rw [integral_finsetSum _ fun j _ => integrable_finsetSum _ fun k _ => hLint j k]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [integral_finset_sum _ fun k _ => hLint j k]
+    rw [integral_finsetSum _ fun k _ => hLint j k]
   have hpt : ∀ t, (∑ j, ∑ k, partialFourierX0 L f lam (γ t) *
       ((((χ 0) ^ 2 : ℝ) : ℂ) * A j t * star (A' k t)) *
         ((Real.sqrt (π / (H t).im) : ℝ) : ℂ)) = partialFourierX0 L f lam (γ t) *
@@ -703,7 +710,7 @@ theorem hasCTABeamPairs_of_nonTrapping {R L T : ℝ} (hL : 0 < L) (hRL : 2 * R <
   have h0 : tr 0 ∈ F := by
     have hp : geodesicFlow2D hM hK 0 p = p := by
       unfold geodesicFlow2D; exact odeGlobalFlow_zero hM hK p
-    simp only [htrdef, hp, hFdef, mem_setOf_eq, xy2_apply_0, xy2_apply_1]
+    simp only [htrdef, hp, hFdef, mem_ofPred_eq, xy2_apply_0, xy2_apply_1]
     exact ⟨hp0, hp1⟩
   have hnp : NoShortPeriod tr (-b) (-a) :=
     noShortPeriod_of_nonTrapping (S := F) h0 (fun t ht => hfwd t ht) (-b) (-a)
