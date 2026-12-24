@@ -1,0 +1,242 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import MathlibExt.Analysis.Scattering.HabermanCGOWeakSol3D
+public import MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D
+
+/-!
+# The gap expansion of Haberman's CGO solutions (AH93, CGO rung D)
+
+B. Haberman, *Uniqueness in Calderón's problem for conductivities with unbounded gradient*,
+Forum Math. Sigma **3** (2015) e2, arXiv:1410.2201, proof of Theorem 1.1 (the expansion before
+(30)).
+
+For the tilde frames `ζ̃₁ + ζ̃₂ = 2ir e₃` the CGO solutions `v_j = e^{x·ζ̃_j}(1 + ψ_j)` have
+`v₁ v₂ = e_k (1 + ψ₁)(1 + ψ₂)` with `e_k = e^{2ir⟨x,e₃⟩}` (Mathlib's plane wave at
+`k = -(r/π) e₃`), so the complex Brown gap is
+`⟨q₁ - q₂, e_k⟩ + ⟨q₁ - q₂, e_k ψ₁⟩ + ⟨q₁ - q₂, e_k ψ₂⟩ + ⟨q₁ - q₂, e_k ψ₁ ψ₂⟩`.
+The three last terms are `L₁ψ₁ + L₂ψ₂ + Bψ₁ψ₂` with norms `≤ Cε`: multiplication by `e_k` is an
+isometry `Ẋ_{ζ̃₁} → Ẋ_{-ζ̃₂}` and `Ẋ_{ζ̃₂} → Ẋ_{-ζ̃₁}` (a translation on the Fourier side).
+
+Status: PARTIAL (packaging; the gap identity joins the weak-equation rung B).
+
+## Main results
+
+* `habShiftDot`: Fourier-side translation `g ↦ g(· + t)` as a linear isometry
+  `Ẋ_F → Ẋ_G` when the weights match; on Schwartz functions it is `ι_F u ↦ ι_G (e_t u)`
+  (`habShiftDot_habEmbedDot`).
+* `habWDot_tildeFrame₁_neg`, `habWDot_tildeFrame₂_neg`: the two weight identities, so
+  `habShift₂₁ : Ẋ_{F̃₂} → Ẋ_{F̃₁.neg}` and `habShift₁₂ : Ẋ_{F̃₁} → Ẋ_{F̃₂.neg}` (both multiply by
+  `e_k`, `k = -(r/π) e₃`).
+* `habermanCGOSolutionsX_of_factors`: the product packaging `E = X₁ × X₂` of
+  `HabermanCGOSolutionsX` from one model per frame.
+-/
+
+set_option autoImplicit false
+
+@[expose] public noncomputable section
+
+namespace MathlibExt.Analysis.Scattering.HabermanCGOGap3D
+
+open MeasureTheory Real Set Metric SchwartzMap FourierTransform Filter Topology LineDeriv
+open scoped ENNReal NNReal SchwartzMap InnerProductSpace ComplexConjugate
+
+open MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
+open MathlibExt.Analysis.Scattering.HabermanW13Calderon3D
+open MathlibExt.Analysis.Scattering.HabermanCGOSpaces3D
+open MathlibExt.Analysis.Scattering.HabermanLocalizedSmall3D
+open MathlibExt.Analysis.Scattering.HabermanCGORealise3D
+open MathlibExt.Analysis.Scattering.HabermanCGOEquation3D
+open MathlibExt.Analysis.Scattering.HabermanCGOSobolev3D
+open MathlibExt.Analysis.Scattering.HabermanBrownCGO3D
+open MathlibExt.Analysis.Scattering.HabermanBrownProduct3D
+open MathlibExt.Analysis.Scattering.HabermanBrownWronskian3D
+open MathlibExt.Analysis.Scattering.HabermanCGOWeakSol3D
+
+local notation "R3" => EuclideanSpace ℝ (Fin 3)
+
+/-! ## Section 1: Fourier-side translations of `Ẋ^{1/2}` -/
+
+section Shift
+
+variable {τ : ℝ} {F G : HabFrame}
+
+/-- **Fourier-side translation** `g ↦ g(· + t)` as a linear isometry `Ẋ_F → Ẋ_G`, given
+`W_G(ξ) = W_F(ξ + t)`. On the `x` side it is multiplication by `e_t`. -/
+def habShiftDot (t : R3) (h : ∀ ξ, habWDot τ G ξ = habWDot τ F (ξ + t)) :
+    HabXDotSp τ F →ₗᵢ[ℂ] HabXDotSp τ G :=
+  Lp.compMeasurePreservingₗᵢ ℂ (fun ξ => ξ + t) (measurePreserving_add_habWMeasure t h)
+
+theorem coeFn_habShiftDot (t : R3) (h : ∀ ξ, habWDot τ G ξ = habWDot τ F (ξ + t))
+    (g : HabXDotSp τ F) :
+    habShiftDot t h g =ᵐ[habMuDot τ G] fun ξ => g (ξ + t) :=
+  Lp.coeFn_compMeasurePreserving _ _
+
+/-- **The shift on Schwartz functions**: `ι_F u ↦ ι_G (e_t u)`. -/
+theorem habShiftDot_habEmbedDot (t : R3) (h : ∀ ξ, habWDot τ G ξ = habWDot τ F (ξ + t))
+    (u : 𝓢(R3, ℂ)) :
+    habShiftDot t h (habEmbedDot τ F u) = habEmbedDot τ G (planeMul t u) := by
+  have hmp := measurePreserving_add_habWMeasure t h
+  refine Lp.ext ?_
+  have h1 := coeFn_habShiftDot t h (habEmbedDot τ F u)
+  have h2 : (fun ξ => (habEmbedDot τ F u : R3 → ℂ) (ξ + t)) =ᵐ[habMuDot τ G]
+      fun ξ => (𝓕 u : 𝓢(R3, ℂ)) (ξ + t) :=
+    hmp.quasiMeasurePreserving.ae_eq_comp ((𝓕 u : 𝓢(R3, ℂ)).coeFn_toLp 2 (habMuDot τ F))
+  have h3 := (𝓕 (planeMul t u) : 𝓢(R3, ℂ)).coeFn_toLp 2 (habMuDot τ G)
+  filter_upwards [h1, h2, h3] with ξ e1 e2 e3
+  rw [e1, e2]
+  change _ = ((𝓕 (planeMul t u) : 𝓢(R3, ℂ)).toLp 2 _ : R3 → ℂ) ξ
+  rw [e3, fourier_planeMul]
+
+theorem norm_habShiftDot_le (t : R3) (h : ∀ ξ, habWDot τ G ξ = habWDot τ F (ξ + t)) :
+    ‖(habShiftDot t h).toContinuousLinearMap‖ ≤ 1 :=
+  LinearIsometry.norm_toContinuousLinearMap_le _
+
+end Shift
+
+/-! ## Section 2: the two tilde-frame shifts (multiplication by `e_k`, `k = -(r/π) e₃`) -/
+
+section TildeShift
+
+variable (T : HabTriple) {τ r : ℝ}
+
+/-- The gap frequency `k = -(r/π) e₃`: `e_k(x) = e^{2ir⟨x,e₃⟩} = e^{x·(ζ̃₁ + ζ̃₂)}`. -/
+def habGapK (T : HabTriple) (r : ℝ) : R3 := -(r / π) • T.e3
+
+/-- `W_{-ζ̃₁}(ξ) = W_{ζ̃₂}(ξ + k)`. -/
+theorem habWDot_tildeFrame₁_neg (hτ : 0 < τ) (hr : r ≤ τ) (hr0 : 0 ≤ r) (ξ : R3) :
+    habWDot τ (tildeFrame₁ T hτ hr hr0).neg ξ =
+      habWDot τ (tildeFrame₂ T hτ hr hr0) (ξ + habGapK T r) := by
+  rw [habWDot_tildeFrame₂, habGapK, neg_smul, ← sub_eq_add_neg, sub_add_cancel]
+
+/-- `W_{-ζ̃₂}(ξ) = W_{ζ̃₁}(ξ + k)`. -/
+theorem habWDot_tildeFrame₂_neg (hτ : 0 < τ) (hr : r ≤ τ) (hr0 : 0 ≤ r) (ξ : R3) :
+    habWDot τ (tildeFrame₂ T hτ hr hr0).neg ξ =
+      habWDot τ (tildeFrame₁ T hτ hr hr0) (ξ + habGapK T r) := by
+  rw [habWDot_neg, habWDot_tildeFrame₂, habWDot_neg, habGapK, neg_smul]
+  congr 1
+  abel
+
+/-- `e_k · : Ẋ_{ζ̃₂} → Ẋ_{-ζ̃₁}`. -/
+def habShift₂₁ (hτ : 0 < τ) (hr : r ≤ τ) (hr0 : 0 ≤ r) :
+    HabXDotSp τ (tildeFrame₂ T hτ hr hr0) →ₗᵢ[ℂ] HabXDotSp τ (tildeFrame₁ T hτ hr hr0).neg :=
+  habShiftDot (habGapK T r) (habWDot_tildeFrame₁_neg T hτ hr hr0)
+
+/-- `e_k · : Ẋ_{ζ̃₁} → Ẋ_{-ζ̃₂}`. -/
+def habShift₁₂ (hτ : 0 < τ) (hr : r ≤ τ) (hr0 : 0 ≤ r) :
+    HabXDotSp τ (tildeFrame₁ T hτ hr hr0) →ₗᵢ[ℂ] HabXDotSp τ (tildeFrame₂ T hτ hr hr0).neg :=
+  habShiftDot (habGapK T r) (habWDot_tildeFrame₂_neg T hτ hr hr0)
+
+theorem habShift₂₁_habEmbedDot (hτ : 0 < τ) (hr : r ≤ τ) (hr0 : 0 ≤ r) (u : 𝓢(R3, ℂ)) :
+    habShift₂₁ T hτ hr hr0 (habEmbedDot τ _ u) =
+      habEmbedDot τ (tildeFrame₁ T hτ hr hr0).neg (planeMul (habGapK T r) u) :=
+  habShiftDot_habEmbedDot _ _ u
+
+theorem habShift₁₂_habEmbedDot (hτ : 0 < τ) (hr : r ≤ τ) (hr0 : 0 ≤ r) (u : 𝓢(R3, ℂ)) :
+    habShift₁₂ T hτ hr hr0 (habEmbedDot τ _ u) =
+      habEmbedDot τ (tildeFrame₂ T hτ hr hr0).neg (planeMul (habGapK T r) u) :=
+  habShiftDot_habEmbedDot _ _ u
+
+/-- `e_k(x) = e^{2ir⟨x, e₃⟩}`. -/
+theorem planeWave_habGapK (x : R3) :
+    planeWave (habGapK T r) x = Complex.exp (2 * Complex.I * ((r * inner ℝ x T.e3 : ℝ) : ℂ)) := by
+  have hπ : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  simp only [planeWave, habGapK, inner_smul_right]
+  congr 1
+  push_cast
+  field_simp
+
+end TildeShift
+
+/-! ## Section 3: packaging `E = X₁ × X₂` -/
+
+section Package
+
+variable {X : Type} [NormedAddCommGroup X] [NormedSpace ℂ X]
+
+/-- The model data of one frame: a CGO equation `φ = f + Tφ` on `X` and the gap coefficients. -/
+theorem norm_inl_comp_le {Y : Type} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
+    (A : X →L[ℂ] X) : ‖(ContinuousLinearMap.inl ℂ X Y).comp
+      (A.comp (ContinuousLinearMap.fst ℂ X Y))‖ ≤ ‖A‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun p => ?_
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply,
+    ContinuousLinearMap.coe_fst', Prod.norm_def, norm_zero]
+  rw [max_eq_left (norm_nonneg _)]
+  exact (A.le_opNorm _).trans (mul_le_mul_of_nonneg_left (le_max_left _ _) (norm_nonneg _))
+
+theorem norm_inr_comp_le {Y : Type} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
+    (A : Y →L[ℂ] Y) : ‖(ContinuousLinearMap.inr ℂ X Y).comp
+      (A.comp (ContinuousLinearMap.snd ℂ X Y))‖ ≤ ‖A‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun p => ?_
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply,
+    ContinuousLinearMap.coe_snd', Prod.norm_def, norm_zero]
+  rw [max_eq_right (norm_nonneg _)]
+  exact (A.le_opNorm _).trans (mul_le_mul_of_nonneg_left (le_max_right _ _) (norm_nonneg _))
+
+/-- **Product packaging of `HabermanCGOSolutionsX`.** It suffices to give, for every
+admissible `(τ, r, ε, T)`, one CGO model per frame (`X₁`, `X₂` with `φ_j = f_j + T_jφ_j`) and
+gap coefficients `L₁ : X₁ → ℂ`, `L₂ : X₂ → ℂ`, `B : X₁ × X₂ → ℂ`, all of norm `≤ Cε`: the
+product `E = X₁ × X₂` with `T₁ = inl ∘ T'₁ ∘ fst` etc. is then a model of the target. -/
+theorem habermanCGOSolutionsX_of_factors {a₁ a₂ : R3 → R3}
+    (h : ∀ ρ : ℝ, ∃ C : ℝ, 0 ≤ C ∧ ∀ (τ r ε : ℝ) (T : HabTriple) (hτ : 1 ≤ τ) (hr0 : 0 ≤ r)
+      (hr : r ≤ τ), r ≤ ρ → 0 < ε →
+      HabSmallAt τ (tildeFrame₁ T (by linarith) hr hr0) a₁ a₂ ε →
+      HabSmallAt τ (tildeFrame₂ T (by linarith) hr hr0) a₁ a₂ ε →
+      ∃ (X₁ : Type) (_ : NormedAddCommGroup X₁) (_ : NormedSpace ℂ X₁) (_ : CompleteSpace X₁)
+        (X₂ : Type) (_ : NormedAddCommGroup X₂) (_ : NormedSpace ℂ X₂) (_ : CompleteSpace X₂)
+        (T₁ : X₁ →L[ℂ] X₁) (T₂ : X₂ →L[ℂ] X₂) (f₁ : X₁) (f₂ : X₂) (L₁ : X₁ →L[ℂ] ℂ)
+        (L₂ : X₂ →L[ℂ] ℂ) (B : X₁ →L[ℂ] X₂ →L[ℂ] ℂ),
+        ‖T₁‖ ≤ C * ε ∧ ‖T₂‖ ≤ C * ε ∧ ‖f₁‖ ≤ C * ε ∧ ‖f₂‖ ≤ C * ε ∧
+        ‖L₁‖ ≤ C * ε ∧ ‖L₂‖ ≤ C * ε ∧ ‖B‖ ≤ C * ε ∧
+        ∀ φ₁ φ₂, φ₁ = f₁ + T₁ φ₁ → φ₂ = f₂ + T₂ φ₂ →
+          ∃ (v₁r v₁i v₂r v₂i : R3 → ℝ) (dv₁r dv₁i dv₂r dv₂i : R3 → R3),
+            HabBrownPairX a₁ a₂ v₁r dv₁r v₂r dv₂r ∧ HabBrownPairX a₁ a₂ v₁i dv₁i v₂i dv₂i ∧
+            HabBrownPairX a₁ a₂ v₁r dv₁r v₂i dv₂i ∧ HabBrownPairX a₁ a₂ v₁i dv₁i v₂r dv₂r ∧
+            habBrownGapC a₁ a₂ v₁r dv₁r v₁i dv₁i v₂r dv₂r v₂i dv₂i =
+              habPotHat a₁ (-(r / π) • T.e3) - habPotHat a₂ (-(r / π) • T.e3) +
+                L₁ φ₁ + L₂ φ₂ + B φ₁ φ₂) :
+    HabermanCGOSolutionsX a₁ a₂ := by
+  refine ⟨fun ρ => ?_⟩
+  obtain ⟨C, hC, hsol⟩ := h ρ
+  refine ⟨C, hC, fun τ r ε T hτ hr0 hr hrρ hε hs₁ hs₂ => ?_⟩
+  obtain ⟨X₁, i₁, j₁, c₁, X₂, i₂, j₂, c₂, T₁, T₂, f₁, f₂, L₁, L₂, B, hT₁, hT₂, hf₁, hf₂, hL₁,
+    hL₂, hB, hid⟩ := hsol τ r ε T hτ hr0 hr hrρ hε hs₁ hs₂
+  let P₁ := ContinuousLinearMap.fst ℂ X₁ X₂
+  let P₂ := ContinuousLinearMap.snd ℂ X₁ X₂
+  refine ⟨X₁ × X₂, inferInstance, inferInstance, inferInstance,
+    (ContinuousLinearMap.inl ℂ X₁ X₂).comp (T₁.comp P₁),
+    (ContinuousLinearMap.inr ℂ X₁ X₂).comp (T₂.comp P₂), (f₁, 0), (0, f₂), L₁.comp P₁,
+    L₂.comp P₂, ((B.comp P₁).flip.comp P₂).flip, (norm_inl_comp_le T₁).trans hT₁,
+    (norm_inr_comp_le T₂).trans hT₂, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · simpa [Prod.norm_def] using hf₁
+  · simpa [Prod.norm_def] using hf₂
+  · refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    calc ‖L₁‖ * ‖P₁‖ ≤ ‖L₁‖ * 1 := by
+          gcongr; exact ContinuousLinearMap.norm_fst_le ℂ X₁ X₂
+      _ ≤ C * ε := by rw [mul_one]; exact hL₁
+  · refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    calc ‖L₂‖ * ‖P₂‖ ≤ ‖L₂‖ * 1 := by
+          gcongr; exact ContinuousLinearMap.norm_snd_le ℂ X₁ X₂
+      _ ≤ C * ε := by rw [mul_one]; exact hL₂
+  · refine ContinuousLinearMap.opNorm_le_bound₂ _ (by positivity) fun p q => ?_
+    simp only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.comp_apply]
+    refine (B.le_opNorm₂ _ _).trans ?_
+    have h1 : ‖P₁ p‖ ≤ ‖p‖ := by simp [P₁, Prod.norm_def]
+    have h2 : ‖P₂ q‖ ≤ ‖q‖ := by simp [P₂, Prod.norm_def]
+    gcongr
+  · rintro ψ₁ ψ₂ hψ₁ hψ₂
+    have e₁ : ψ₁.1 = f₁ + T₁ ψ₁.1 := by
+      simpa [P₁] using congrArg Prod.fst hψ₁
+    have e₂ : ψ₂.2 = f₂ + T₂ ψ₂.2 := by
+      simpa [P₂] using congrArg Prod.snd hψ₂
+    obtain ⟨v₁r, v₁i, v₂r, v₂i, dv₁r, dv₁i, dv₂r, dv₂i, p₁, p₂, p₃, p₄, hgap⟩ :=
+      hid ψ₁.1 ψ₂.2 e₁ e₂
+    exact ⟨v₁r, v₁i, v₂r, v₂i, dv₁r, dv₁i, dv₂r, dv₂i, p₁, p₂, p₃, p₄, hgap⟩
+
+end Package
+
+end MathlibExt.Analysis.Scattering.HabermanCGOGap3D
