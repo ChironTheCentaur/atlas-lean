@@ -322,9 +322,12 @@ for t in TYPES.split(','):
                 {r.get('B') for r in st.get(('build', key), []) if not r.get('ok') and not r.get('oom')
                   and r.get('gsha') == GSHA[:16]}
         pend = [r for r in st.get(('gen', key), []) if r.get('sha') and r.get('sha') == csha(path)]
+        # killed at 11 GB or more before: as one module it needs about the whole container, so go to the split at once
+        big = RETRY_OOM and any((r.get('peakMB') or 0) >= 11000 for r in ooms)
         for B in BS:
             if B in tried: continue
-            if pend and pend[-1].get('B') == B and pend[-1].get('gsha') == GSHA[:16]:
+            if big: info = dict(status='OK')
+            elif pend and pend[-1].get('B') == B and pend[-1].get('gsha') == GSHA[:16]:
                 info = dict(status='OK')                       # generated before a restart, not yet built
             else:
                 path, info = gen(t, F, J, cid, B=B)
@@ -333,10 +336,12 @@ for t in TYPES.split(','):
                     err=info.get('err'))
             if 'probe failed rc=124' in (info.get('err') or ''): break       # the probe is the same at every B
             if info.get('status') != 'OK': continue
-            rc, wall, peak, out = measured(['lake', 'build', modname(path)], ATLAS)
-            oom = rc != 0 and ('code 137' in out or not lean_err(out))      # no Lean error: lake itself was killed
-            log(step='build', cid=key, B=B, ok=rc == 0, oom=oom, gsha=GSHA[:16], sha=csha(path), dsha=DSHA, wall=wall, peakMB=peak,
-                err=[l for l in out.split('\n') if 'error' in l][:2])
+            if big: rc, oom = 1, True
+            else:
+                rc, wall, peak, out = measured(['lake', 'build', modname(path)], ATLAS)
+                oom = rc != 0 and ('code 137' in out or not lean_err(out))      # no Lean error: lake itself was killed
+                log(step='build', cid=key, B=B, ok=rc == 0, oom=oom, gsha=GSHA[:16], sha=csha(path), dsha=DSHA, wall=wall, peakMB=peak,
+                    err=[l for l in out.split('\n') if 'error' in l][:2])
             if oom and RETRY_OOM:
                 # out of memory with nothing beside it: the box search goes to small part modules, and the checks before the
                 # last one to a base module <chart>_b0, and the last one to modules <chart>_d<i>, one per subtree; one more try
