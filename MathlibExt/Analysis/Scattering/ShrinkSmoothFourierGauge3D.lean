@@ -41,7 +41,7 @@ set_option autoImplicit false
 namespace MathlibExt.Analysis.Scattering.ShrinkSmoothFourierGauge3D
 
 open MeasureTheory Metric Set Filter Topology FourierTransform
-open scoped ENNReal ContDiff Convolution RealInnerProductSpace
+open scoped ENNReal ContDiff Convolution RealInnerProductSpace Matrix
 
 /-- `ℝ³` as Euclidean space. -/
 local notation "R3" => EuclideanSpace ℝ (Fin 3)
@@ -437,5 +437,132 @@ theorem FourierGaugeSym.moll {s : Fin 3 → Fin 3 → R3 → ℝ} (h : FourierGa
         Finset.sum_congr rfl fun k _ => by ring]
     ring
   · ring
+
+/-! ## The capstone -/
+
+/-- The closed cube `Q̄_a = {x | ∀ j, x j ∈ [-a/2, a/2]}` (the same set as
+`InteriorGaugeKernelSubCube3D.closedBox3 a`). -/
+def closedCube3 (a : ℝ) : Set R3 := {x | ∀ j : Fin 3, x j ∈ Icc (-a / 2) (a / 2)}
+
+theorem isCompact_closedCube3 (a : ℝ) : IsCompact (closedCube3 a) := by
+  have h : closedCube3 a =
+      (EuclideanSpace.equiv (Fin 3) ℝ).toHomeomorph ⁻¹'
+        Set.univ.pi fun _ : Fin 3 => Icc (-a / 2) (a / 2) := by
+    ext x
+    simp only [closedCube3, Set.mem_preimage, Set.mem_univ_pi]
+    rfl
+  rw [h, Homeomorph.isCompact_preimage]
+  exact isCompact_univ_pi fun _ => isCompact_Icc
+
+theorem integrable_of_memLp_closedCube3 {u : R3 → ℝ} (hu : MemLp u 2 volume) {a : ℝ}
+    (hz : ∀ x ∉ closedCube3 a, u x = 0) : Integrable u := by
+  have hK := isCompact_closedCube3 a
+  have : IsFiniteMeasure (volume.restrict (closedCube3 a)) :=
+    isFiniteMeasure_restrict.2 hK.measure_lt_top.ne
+  exact IntegrableOn.integrable_of_forall_notMem_eq_zero
+    ((hu.restrict (closedCube3 a)).integrable (by norm_num)) hz
+
+/-- **Shrink and smooth (`AH79B` rung 4c-2).** A symmetric `L²` matrix field `S` on `ℝ³` that
+vanishes off the closed cube `Q̄_{L'}` and has the Fourier gauge form is, for every `δ > 0`,
+`δ`-close in `L²` (entrywise) to a field `T` that is `C^∞`, compactly supported, symmetric,
+vanishes off a strictly smaller closed cube `Q̄_s` (`0 < s < L'`), and has the Fourier gauge
+form. `T = ρ_r ⋆ S(·/c)`. -/
+theorem exists_smooth_shrink_approx {L' : ℝ} (hL' : 0 < L') {S : R3 → Matrix (Fin 3) (Fin 3) ℝ}
+    (hS2 : ∀ i j, MemLp (fun x => S x i j) 2 volume) (hsymm : ∀ x, (S x)ᵀ = S x)
+    (hsupp : ∀ x ∉ closedCube3 L', S x = 0) (hF : FourierGaugeSym fun i j x => S x i j)
+    {δ : ℝ} (hδ : 0 < δ) :
+    ∃ s : ℝ, 0 < s ∧ s < L' ∧ ∃ T : R3 → Matrix (Fin 3) (Fin 3) ℝ,
+      (∀ i j, ContDiff ℝ ∞ fun x => T x i j) ∧
+      (∀ i j, HasCompactSupport fun x => T x i j) ∧
+      (∀ x, (T x)ᵀ = T x) ∧
+      (∀ x ∉ closedCube3 s, T x = 0) ∧
+      FourierGaugeSym (fun i j x => T x i j) ∧
+      ∀ i j, eLpNorm (fun x => S x i j - T x i j) 2 volume ≤ ENNReal.ofReal δ := by
+  set f : Fin 3 → Fin 3 → R3 → ℝ := fun i j x => S x i j with hf
+  have hδ2 : 0 < δ / 2 := by positivity
+  have hfz : ∀ i j, ∀ x ∉ closedCube3 L', f i j x = 0 := fun i j x hx => by
+    simp [f, hsupp x hx]
+  have hfint : ∀ i j, Integrable (f i j) := fun i j =>
+    integrable_of_memLp_closedCube3 (hS2 i j) (hfz i j)
+  -- the dilation factor `c`
+  have hc_ev : ∀ i j, ∀ᶠ c in 𝓝[<] (1 : ℝ),
+      eLpNorm (dil c (f i j) - f i j) 2 volume ≤ ENNReal.ofReal (δ / 2) := by
+    intro i j
+    obtain ⟨c₀, hc₀, hcl⟩ := exists_dil_close (hS2 i j) hδ2
+    filter_upwards [Ioo_mem_nhdsLT hc₀.2] with c hc using hcl c ⟨hc.1.le, hc.2.le⟩
+  have hpos : ∀ᶠ c in 𝓝[<] (1 : ℝ), 0 < c ∧ c < 1 :=
+    Ioo_mem_nhdsLT (by norm_num : (0 : ℝ) < 1)
+  obtain ⟨c, hcS, hc0, hc1⟩ :=
+    ((eventually_all.2 fun i => eventually_all.2 (hc_ev i)).and hpos).exists
+  set g : Fin 3 → Fin 3 → R3 → ℝ := fun i j => dil c (f i j) with hg
+  have hg2 : ∀ i j, MemLp (g i j) 2 volume := fun i j => memLp_dil (hS2 i j) hc0 hc1.le
+  have hgint : ∀ i j, Integrable (g i j) := fun i j =>
+    (hfint i j).comp_smul (inv_ne_zero hc0.ne')
+  -- the mollifier radius `r`
+  have hr_ev : ∀ i j, ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ φ : ContDiffBump (0 : R3), φ.rOut ≤ r →
+      eLpNorm (moll φ (g i j) - g i j) 2 volume ≤ ENNReal.ofReal (δ / 2) := by
+    intro i j
+    obtain ⟨r₀, hr₀, hrl⟩ := exists_moll_close (hg2 i j) hδ2
+    filter_upwards [Ioc_mem_nhdsGT hr₀] with r hr φ hφ using hrl φ (hφ.trans hr.2)
+  have hgap : 0 < (1 - c) * L' / 2 := by
+    have : 0 < 1 - c := by linarith
+    positivity
+  have hrpos : ∀ᶠ r in 𝓝[>] (0 : ℝ), 0 < r ∧ r < (1 - c) * L' / 2 := Ioo_mem_nhdsGT hgap
+  obtain ⟨r, hrS, hr0, hr1⟩ :=
+    ((eventually_all.2 fun i => eventually_all.2 (hr_ev i)).and hrpos).exists
+  let φ : ContDiffBump (0 : R3) := ⟨r / 2, r, by positivity, by linarith⟩
+  have hφr : φ.rOut = r := rfl
+  set T : R3 → Matrix (Fin 3) (Fin 3) ℝ := fun x => Matrix.of fun i j => moll φ (g i j) x
+    with hT
+  set s := c * L' + 2 * r
+  have hmem : ∀ i j x, moll φ (g i j) x ≠ 0 → x ∈ closedCube3 s := by
+    intro i j x hx
+    obtain ⟨a, ha, b, hb, rfl⟩ := support_convolution_subset (ContinuousLinearMap.lsmul ℝ ℝ)
+      (f := φ.normed volume) (g := g i j) (μ := volume) hx
+    rw [φ.support_normed_eq, mem_ball, dist_zero_right, hφr] at ha
+    have hb' : c⁻¹ • b ∈ closedCube3 L' := by
+      by_contra hcon
+      exact hb (by simp [g, dil, f, hsupp _ hcon])
+    intro k
+    have hak : |a k| ≤ ‖a‖ := by simpa using PiLp.norm_apply_le a k
+    have hbk := hb' k
+    simp only [PiLp.smul_apply, smul_eq_mul, mem_Icc] at hbk
+    have hbeq : b k = c * (c⁻¹ * b k) := by field_simp
+    have h1 : c * (-L' / 2) ≤ c * (c⁻¹ * b k) := mul_le_mul_of_nonneg_left hbk.1 hc0.le
+    have h2 : c * (c⁻¹ * b k) ≤ c * (L' / 2) := mul_le_mul_of_nonneg_left hbk.2 hc0.le
+    have hak' := abs_le.1 hak
+    simp only [PiLp.add_apply, mem_Icc]
+    constructor <;> nlinarith
+  have hTz : ∀ x ∉ closedCube3 s, T x = 0 := fun x hx => by
+    ext i j
+    by_contra h
+    exact hx (hmem i j x h)
+  have hfs : ∀ i j, f i j = f j i := fun i j => funext fun x => by
+    have := congrFun (congrFun (hsymm x) j) i
+    simpa [f, Matrix.transpose_apply] using this
+  refine ⟨s, by positivity, by nlinarith, T, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  -- smooth
+  · intro i j
+    exact (φ.hasCompactSupport_normed (μ := volume)).contDiff_convolution_left
+      (ContinuousLinearMap.lsmul ℝ ℝ) (φ.contDiff_normed (μ := volume))
+      ((hg2 i j).locallyIntegrable (by norm_num))
+  · intro i j
+    exact HasCompactSupport.intro (isCompact_closedCube3 s) fun x hx => by simp [hTz x hx]
+  · intro x
+    ext i j
+    simp [T, Matrix.transpose_apply, g, hfs i j]
+  · exact hTz
+  · exact (hF.dil hc0).moll hgint φ
+  · intro i j
+    have hsplit : (fun x => S x i j - T x i j) = (f i j - g i j) + (g i j - moll φ (g i j)) := by
+      funext x
+      simp [T, f]
+    rw [hsplit]
+    refine (eLpNorm_add_le (p := 2) (by norm_num)).trans ?_
+    rw [eLpNorm_sub_comm (f i j) (g i j), eLpNorm_sub_comm (g i j) (moll φ (g i j))]
+    calc eLpNorm (g i j - f i j) 2 volume + eLpNorm (moll φ (g i j) - g i j) 2 volume
+        ≤ ENNReal.ofReal (δ / 2) + ENNReal.ofReal (δ / 2) :=
+          add_le_add (hcS i j) (hrS i j φ hφr.le)
+      _ = ENNReal.ofReal δ := by rw [← ENNReal.ofReal_add hδ2.le hδ2.le]; ring_nf
 
 end MathlibExt.Analysis.Scattering.ShrinkSmoothFourierGauge3D
