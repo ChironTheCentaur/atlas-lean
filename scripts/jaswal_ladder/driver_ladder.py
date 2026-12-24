@@ -316,6 +316,7 @@ save(force=True)
 checkpoint()
 st = state()
 allc = ['%s_%s' % (t, c) for t in TYPES.split(',') for c, _, _ in canon(t)]
-okc = [k for k in allc if [r for r in st.get(('build', k), []) if r.get('ok') and r.get('dsha') == DSHA]]
+okc = [k for k in allc if [r for r in st.get(('build', k), []) if r.get('ok') and r.get('dsha') == DSHA
+                           and r.get('sha') == csha('%s/%s_%s.lean' % (CDIR, k[:4].upper(), k[5:]))]]
 log(step='summary', cid=NAME, charts=len(allc), built_ok=len(okc), missing=[k for k in allc if k not in okc])
 save()
