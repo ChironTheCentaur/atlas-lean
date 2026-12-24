@@ -31,17 +31,21 @@ echo "3. plants (each must be red):"
 first=$(awk -F'\t' '$2=="OK"{print $1; exit}' "$DUMP")
 for pl in leaf field; do
   python3 -I scripts/jaswal_slices/cells/gen_cellfex.py "$DUMP" "$first" "$S/P_$pl.lean" --mod "$MP.Cells.P_$pl" --slice "$SL" \
-    --cells "$MP.Cells.$PC" --cellns "$NS.Cells.$PC" --tname "$TN" --plant $pl > /dev/null
+    --cells "$MP.Cells.$PC" --cellns "$NS.Cells.$PC" --tname "$TN" --plant $pl > /dev/null ||
+  python3 -I scripts/jaswal_slices/cells/gen_cellfex.py "$DUMP" "$first" "$S/P_$pl.lean" --mod "$MP.Cells.P_$pl" --slice "$SL" \
+    --cells "$MP.Cells.$PC" --cellns "$NS.Cells.$PC" --tname "$TN" --plant $pl --Br 44 --Bp 60 > /dev/null
+  [ -s "$S/P_$pl.lean" ] || { echo "   - cell $first plant $pl: NOT GENERATED (BAD)"; fail=1; continue; }
   sed -i 's/^module$//; s/^public import/import/; s/^@\[expose\] public section$//' "$S/P_$pl.lean"
   lake env lean "$S/P_$pl.lean" > "$S/P_$pl.log" 2>&1
-  if grep -q "error" "$S/P_$pl.log" && ! grep -qi "unknown\|import" "$S/P_$pl.log"; then echo "   - cell $first plant $pl: RED (good)"; else echo "   - cell $first plant $pl: GREEN (BAD)"; fail=1; fi
+  if grep -q "error: Tactic .decide. failed\|error: (kernel)" "$S/P_$pl.log" && ! grep -qi "unknown\|import\|no such file" "$S/P_$pl.log"; then echo "   - cell $first plant $pl: RED (good)"; else echo "   - cell $first plant $pl: GREEN (BAD)"; fail=1; fi
 done
 if [ -n "${CELLS_JSON_ARGS:-}" ]; then
   for pl in cert cell; do
     python3 -I scripts/jaswal_slices/cells/gen_cells.py $CELLS_JSON_ARGS "$S/t_$pl.json" --lean "$S/T_$pl.lean" --ns "$NS.Cells.T_$pl" --mod "$MP.Cells.T_$pl" --plant $pl > /dev/null
+    [ -s "$S/T_$pl.lean" ] || { echo "   - table plant $pl: NOT GENERATED (BAD)"; fail=1; continue; }
     sed -i 's/^module$//; s/^public import/import/; s/^@\[expose\] public section$//' "$S/T_$pl.lean"
     lake env lean "$S/T_$pl.lean" > "$S/T_$pl.log" 2>&1
-    if grep -q "error" "$S/T_$pl.log" && ! grep -qi "unknown\|import" "$S/T_$pl.log"; then echo "   - table plant $pl: RED (good)"; else echo "   - table plant $pl: GREEN (BAD)"; fail=1; fi
+    if grep -q "error: Tactic .decide. failed\|error: (kernel)" "$S/T_$pl.log" && ! grep -qi "unknown\|import\|no such file" "$S/T_$pl.log"; then echo "   - table plant $pl: RED (good)"; else echo "   - table plant $pl: GREEN (BAD)"; fail=1; fi
   done
 else echo "   - table plants: NOT ATTACKED (set CELLS_JSON_ARGS)"; fail=1; fi
 echo; echo "sha256 piece module: $(sha256sum $DP/Pieces/$PC.lean | cut -c1-64)"

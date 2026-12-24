@@ -16,9 +16,18 @@ one() {
   if [ -f "$LOG/$cid.ok" ] && [ -f "$f" ] && [ -f ".lake/build/lib/lean/$DP/${PC}_$cid.olean" ] && [ "$(cat "$LOG/$cid.ok")" = "$(sha256sum "$f" | cut -c1-64)" ]; then
     echo "$cid SKIP"; return; fi
   python3 -I scripts/jaswal_slices/cells/gen_cellfex.py "$DUMP" "$cid" "$f" --mod "$MP.${PC}_$cid" --slice "$SL" \
-    --cells "$MP.$PC" --cellns "$NS" --tname "$TN" --stats "$LOG/$cid.json" > "$LOG/$cid.gen" 2>&1 || { echo "$cid GENFAIL"; return; }
+    --cells "$MP.$PC" --cellns "$NS" --tname "$TN" --stats "$LOG/$cid.json" > "$LOG/$cid.gen" 2>&1 ||
+  # a tree search that runs out at the default precision (row touching 0 on the Gram boundary) is retried
+  # once with wider fields
+  python3 -I scripts/jaswal_slices/cells/gen_cellfex.py "$DUMP" "$cid" "$f" --mod "$MP.${PC}_$cid" --slice "$SL" \
+    --cells "$MP.$PC" --cellns "$NS" --tname "$TN" --stats "$LOG/$cid.json" --Br 44 --Bp 60 > "$LOG/$cid.gen" 2>&1 ||
+    { echo "$cid GENFAIL"; return; }
   s=$(date +%s)
-  lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; rc=$?
+  # memory: a cell whose root grid exceeds BIG coefficients (peak over 10 GB) builds alone (exclusive lock);
+  # the others share the lock and run J at a time
+  nn=$(python3 -I -c "import json,sys; s=json.load(open(sys.argv[1]))['shape']; print(s[0]*s[1]*s[2])" "$LOG/$cid.json")
+  if [ "$nn" -gt "${BIG:-6000}" ]; then lk=-x; else lk=-s; fi
+  flock $lk /tmp/g4b_build.lock lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; rc=$?
   if [ $rc -eq 0 ] && ! grep -q "error" "$LOG/$cid.log"; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; st=PASS; else st=FAIL; fi
   echo "$cid $st rc=$rc secs=$(( $(date +%s) - s ))"
 }

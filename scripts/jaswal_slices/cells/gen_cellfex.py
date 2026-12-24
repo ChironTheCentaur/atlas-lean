@@ -27,10 +27,12 @@ ap.add_argument('--Bp', type=int, default=48)
 ap.add_argument('--Br', type=int, default=32)
 ap.add_argument('--Cm', type=int, default=24)
 ap.add_argument('--depth', type=int, default=40)
+ap.add_argument('--axis', default='spread', choices=['spread', 'cycle'])
 ap.add_argument('--plant', default='')
 ap.add_argument('--chunk', type=int, default=500)
 ap.add_argument('--stats', default='')
 ap.add_argument('--egroup', type=float, default=6e7)
+ap.add_argument('--max-boxes', type=int, default=40000)   # tree budget (cells that pass need < 10^4)
 args = ap.parse_args()
 
 # ---------------------------------------------------------------- read the dump
@@ -387,20 +389,24 @@ def simplest(lo, hi):
 
 
 def multiplier(p, g):
-    lo, hi = Fraction(0), None
+    # integer cross-multiplication (Fractions only for the final simplest()): hi = min a/b over b > 0,
+    # lo = max a/b over b < 0 with a < 0
+    hn, hd, ln, ld = None, None, 0, 1
     for a, b in zip(p, g):
         if b > 0:
             if a < 0:
                 return None
-            hi = Fraction(a, b) if hi is None else min(hi, Fraction(a, b))
+            if hn is None or a * hd < hn * b:
+                hn, hd = a, b
         elif b < 0:
-            if a < 0:
-                lo = max(lo, Fraction(a, b))
+            if a < 0 and (-a) * ld > ln * (-b):
+                ln, ld = -a, -b
         elif a < 0:
             return None
-    if hi is not None and lo > hi:
+    lo = Fraction(ln, ld)
+    if hn is not None and ln * hd > hn * ld:
         return None
-    return simplest(lo, hi if hi is not None else lo + 1)
+    return simplest(lo, Fraction(hn, hd) if hn is not None else lo + 1)
 
 
 live = [a for a in range(3) if shape[a] > 1]
@@ -419,6 +425,29 @@ def leaf(xx, yy):
     return None
 
 
+def pick_axis(xx, depth):
+    """Split axis: `cycle` (round robin over live axes) or `spread` (default): the live axis along which the
+    root's net changes most between neighbours. Any axis is sound: the tree records it. Ported from the ladder
+    cut-file kit (scripts/jaswal_ladder_cut/gen_fexcut.py @ 6d8470963, from scripts/jaswal_rootb_cut)."""
+    if args.axis == 'cycle' or len(live) == 1:
+        return live[depth % len(live)]
+    v = EN.unpack(xx)
+    n0, n1, n2 = shape
+    best, ba = -1, live[0]
+    for a in live:
+        st = EN.stride(a)
+        m = 0
+        for i in range(len(v)):
+            idx = (i // (n1 * n2), (i // n2) % n1, i % n2)[a]
+            if idx + 1 < shape[a]:
+                d = abs(v[i + st] - v[i])
+                if d > m:
+                    m = d
+        if m > best:
+            best, ba = m, a
+    return ba
+
+
 def search(xx, yy, depth):
     stats['boxes'] += 1
     stats['maxdepth'] = max(stats['maxdepth'], depth)
@@ -426,10 +455,10 @@ def search(xx, yy, depth):
     if lf is not None:
         stats[lf if isinstance(lf, str) else 'M'] += 1
         return lf
-    if depth >= args.depth or stats['boxes'] > 200000:
+    if depth >= args.depth or stats['boxes'] > args.max_boxes:
         stats['fail'] += 1
         return 'F'
-    a = live[depth % len(live)]
+    a = pick_axis(xx, depth)
     return [a] + [search(EN.halve(xx, a, s_, False), EN.halve(yy, a, s_, True), depth + 1) for s_ in (0, 1)]
 
 
