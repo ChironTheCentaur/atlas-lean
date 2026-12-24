@@ -258,12 +258,15 @@ structure OffsetCoeffRep (χ : ℝ × ℝ → ℝ) (a : ℤ × ℤ → Lp ℂ 4 
   approx_Mb : ∀ A (hA : χ A ≠ 0), (approx A hA).Mb ≤ Mb
 
 /-- **The offset tests are translates of fixed base tests**:
-`G A i z = G0 i (z - h • ((2 + s A₁) • e + A₂ • u))`, the normal shift `(2 + s A₁) h` and the
-tangential shift `A₂ h` of the outer vectors `OddOrderVectors.moveL` (`s = 1`) and `moveR`
-(`s = -1`), with `e` the unit normal and `u` the tangential direction. -/
+`G A i z = G0 i (z + h • ((2 + s A₁) • e) - h • (A₂ • u))`. The outer vectors
+`OddOrderVectors.moveL` (`s = 1`) and `moveR` (`s = -1`) apply
+`invSemi S ((2 + s A₁) h) = e^{(2 + s A₁) h H}`, the inverse of the time shift
+(`ContinuumOSShift.timeShift t` translates tests by `+t e`), so their tests move by
+`-(2 + s A₁) h e` (toward the mirror), and `U (h A₂)` (`tanShift`) moves them by `+A₂ h u`.
+Here `e = F.n` is the unit normal and `u = F.m` the tangential direction of the frame. -/
 def IsOffsetTranslate {k : ℕ} (G : ℝ × ℝ → Fin k → (Fin d → ℝ) → ℝ)
     (G0 : Fin k → (Fin d → ℝ) → ℝ) (h s : ℝ) (e u : Fin d → ℝ) : Prop :=
-  ∀ A i z, G A i z = G0 i (z - h • ((2 + s * A.1) • e + A.2 • u))
+  ∀ A i z, G A i z = G0 i (z + h • ((2 + s * A.1) • e) - h • (A.2 • u))
 
 section Coeff
 
