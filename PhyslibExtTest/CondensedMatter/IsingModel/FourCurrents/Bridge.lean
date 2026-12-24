@@ -46,6 +46,6 @@ example : pairCount (V := Bool) (ι := Empty) (fun e => e.elim) (fun _ => ∅)
   have h : ∀ A : Finset Empty, StatMech.Sharpness.RandomCurrent.sources (V := Bool)
       (fun e => e.elim) A = ∅ := fun A => by
     rw [Finset.eq_empty_of_isEmpty A]; decide +kernel
-  simp [pairCount, h, Finset.filter_singleton]
+  simp [pairCount, h]
 
 end PhyslibExtTest.CondensedMatter.IsingModel.FourCurrents.Bridge
