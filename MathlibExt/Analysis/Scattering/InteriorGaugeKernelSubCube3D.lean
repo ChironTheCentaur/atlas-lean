@@ -27,22 +27,29 @@ background `A₀` (no CTA, product, analyticity or smallness assumption).
   `L²(Q_{L'})`-closure `gaugeClosure L' A₀`: weak gauge directions have vanishing linearized
   data. At `A₀ = 1` this covers `Φ D = D + Dᵀ - tr D` for every weak Jacobian `D ∈ h10Jac L'`
   of an `H¹₀(Q_{L'})` field (`inner_subCubeData_symTrL2_eq_zero`).
-* `SubCubeSolenoidalInjective L' A₀ data` (step 4 hypothesis): an `L²(Q_{L'})` field orthogonal
-  to `gaugeClosure L' A₀` with vanishing data is `0`.
+* `SubCubeSolenoidalInjective` (step 4 hypothesis): an a.e. **symmetric** `L²(Q_{L'})` field
+  orthogonal to `gaugeClosure L' A₀` with vanishing data is `0`.
 * `subCube_kernel_eq_gaugeClosure` (**step 4, conditional capstone**): under
-  `SubCubeSolenoidalInjective`, the `L²` perturbations supported in `Q̄_{L'}` with vanishing
-  linearized data are exactly the weak gauge directions `gaugeClosure L' A₀`.
+  `SubCubeSolenoidalInjective`, the a.e. symmetric `L²` perturbations supported in `Q̄_{L'}` with
+  vanishing linearized data are exactly the weak gauge directions `gaugeClosure L' A₀`.
   `subCube_kernel_eq_symTr_h10Jac`: at `A₀ = 1` these are exactly `Φ D`, `D ∈ h10Jac L'`.
-  No splitting hypothesis is needed: the split is the Hilbert projection.
+  No splitting hypothesis is needed: the split is the Hilbert projection, and it preserves
+  symmetry because gauge directions are symmetric (`ae_symm_of_mem_gaugeClosure`).
+
+## Correction (rung 5)
+
+The first version of this file omitted the symmetry hypothesis from `SubCubeSolenoidalInjective`
+and from both kernel theorems. That hypothesis was false for every background, and without
+symmetry of `Z` both kernel characterizations are themselves false: see
+`SubCubeSolenoidalCounterexample3D`. Both hold, as stated now, for a.e. symmetric `Z`.
 
 ## Honest scope
 
 `SubCubeSolenoidalInjective` is a **hypothesis** here; nothing in this file proves it for any
-background. For a constant background it is classical (Sharafutdinov 2009 on smooth domains) and
-is the next rung of this line. For a general smooth background a December 2026 preprint
-(Cârstea–Feizmohammadi–Krupchyk–Uhlmann, arXiv:2612.32591, unrefereed) claims it on smooth
-domains; it is not used here. For `C¹` backgrounds on a cube it is open.
--/
+background. At `A₀ = 1` it is proved in `SubCubeSolenoidalInjectiveOne3D`. For a general smooth
+background a December 2026 preprint (Cârstea–Feizmohammadi–Krupchyk–Uhlmann, arXiv:2612.32591,
+unrefereed) claims it on smooth domains; it is not used here. For `C¹` backgrounds on a cube no
+proof is known to us. -/
 
 @[expose] public noncomputable section
 
@@ -267,29 +274,61 @@ theorem inner_liftData_symTrL2_eq_zero {L' L : ℝ} (hL : 0 < L) (hL'L : L' < L)
 
 /-! ## Step 4: the conditional capstone on the sub-cube -/
 
-/-- **Solenoidal injectivity on the sub-cube** (a hypothesis, not proved here): an
-`L²(Q_{L'})` perturbation orthogonal to all weak gauge directions whose linearized data vanish
-for all `C²` boundary data is `0`. -/
+/-- **Weak gauge directions are symmetric**: every element of `gaugeClosure L A₀` is a.e.
+symmetric when `A₀` is. -/
+theorem ae_symm_of_mem_gaugeClosure {L : ℝ} {A₀ : AnisoMatR 3} (hS : ∀ x, (A₀ x).IsSymm)
+    {Y : L2M L} (hY : Y ∈ gaugeClosure L A₀) :
+    ∀ᵐ x ∂(μBox3 L), (ofE9 (Y x))ᵀ = ofE9 (Y x) := by
+  let τ : E9 →L[ℝ] E9 := LinearMap.toContinuousLinearMap
+    { toFun := fun v => toE9 (ofE9 v)ᵀ
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  let T : L2M L →L[ℝ] L2M L := ContinuousLinearMap.compLpL 2 (μBox3 L) τ
+  have hT : ∀ W : L2M L, (T W : R3 → E9) =ᵐ[μBox3 L] fun x => toE9 (ofE9 (W x))ᵀ := fun W =>
+    ContinuousLinearMap.coeFn_compLp _ W
+  have hle : gaugeClosure L A₀ ≤ LinearMap.eqLocus T.toLinearMap LinearMap.id := by
+    refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.mpr fun W hW => ?_)
+      (isClosed_eq T.continuous continuous_id)
+    obtain ⟨V, K, _, hWV⟩ := hW
+    change T W = W
+    refine Lp.ext ?_
+    filter_upwards [hT W, hWV] with x h1 h2
+    rw [h1, h2, ofE9_toE9, gaugeDir_isSymm hS V x]
+  have hfix : T Y = Y := hle hY
+  filter_upwards [hT Y] with x hx
+  rw [hfix] at hx
+  exact (congrArg ofE9 hx).symm
+
+/-- **Solenoidal injectivity on the sub-cube** (a hypothesis, not proved here): an a.e.
+symmetric `L²(Q_{L'})` perturbation orthogonal to all weak gauge directions whose linearized data
+vanish for all `C²` boundary data is `0`. The symmetry hypothesis is necessary. -/
 def SubCubeSolenoidalInjective (L' : ℝ) {L c C : ℝ} (hL : 0 < L) (hc : 0 < c)
     {A₀ : AnisoMatR 3} (hA : ∀ i j, ContDiff ℝ 1 fun x => A₀ x i j)
     (hE : IsAnisoElliptic c C A₀) : Prop :=
-  ∀ S ∈ (gaugeClosure L' A₀)ᗮ,
+  ∀ S ∈ (gaugeClosure L' A₀)ᗮ, (∀ᵐ x ∂(μBox3 L'), (ofE9 (S x))ᵀ = ofE9 (S x)) →
     (∀ (g h : R3 → ℝ) (hg : ContDiff ℝ 2 g) (hh : ContDiff ℝ 2 h),
       ⟪S, liftData L' hL hc hA hE hg hh⟫ = 0) → S = 0
 
-/-- **Step 4 (conditional capstone).** Under sub-cube solenoidal injectivity, an `L²`
-perturbation supported in `Q̄_{L'}` has vanishing linearized data iff it is a weak gauge
+/-- **Step 4 (conditional capstone).** Under sub-cube solenoidal injectivity, an a.e. symmetric
+`L²` perturbation supported in `Q̄_{L'}` has vanishing linearized data iff it is a weak gauge
 direction. -/
 theorem subCube_kernel_eq_gaugeClosure {L' L c C : ℝ} (hL : 0 < L) (hL'L : L' < L)
     (hc : 0 < c) {A₀ : AnisoMatR 3} (hA : ∀ i j, ContDiff ℝ 1 fun x => A₀ x i j) {KA : ℝ≥0}
     (hAL : ∀ i j, LipschitzWith KA fun x => A₀ x i j) (hE : IsAnisoElliptic c C A₀)
-    (hinj : SubCubeSolenoidalInjective L' hL hc hA hE) (Z : L2M L') :
+    (hinj : SubCubeSolenoidalInjective L' hL hc hA hE) (Z : L2M L')
+    (hZ : ∀ᵐ x ∂(μBox3 L'), (ofE9 (Z x))ᵀ = ofE9 (Z x)) :
     (∀ (g h : R3 → ℝ) (hg : ContDiff ℝ 2 g) (hh : ContDiff ℝ 2 h),
       ⟪Z, liftData L' hL hc hA hE hg hh⟫ = 0) ↔ Z ∈ gaugeClosure L' A₀ := by
   refine ⟨fun hdata => ?_, fun hZ g h hg hh =>
     inner_liftData_eq_zero_of_mem_gaugeClosure hL hL'L hc hA hAL hE hg hh hZ⟩
   obtain ⟨Y, hY, S, hS, rfl⟩ := Submodule.exists_add_mem_mem_orthogonal (K := gaugeClosure L' A₀) Z
-  have hS0 : S = 0 := hinj S hS fun g h hg hh => by
+  have hSs : ∀ᵐ x ∂(μBox3 L'), (ofE9 (S x))ᵀ = ofE9 (S x) := by
+    filter_upwards [hZ, ae_symm_of_mem_gaugeClosure (fun x => (hE x).1) hY,
+      Lp.coeFn_add Y S] with x h1 h2 h3
+    have e3 : ofE9 ((Y + S : L2M L') x) = ofE9 (Y x) + ofE9 (S x) := by rw [h3]; rfl
+    rw [e3, Matrix.transpose_add, h2] at h1
+    exact add_left_cancel h1
+  have hS0 : S = 0 := hinj S hS hSs fun g h hg hh => by
     have h1 := hdata g h hg hh
     rw [inner_add_left, inner_liftData_eq_zero_of_mem_gaugeClosure hL hL'L hc hA hAL hE hg hh hY,
       zero_add] at h1
@@ -297,19 +336,20 @@ theorem subCube_kernel_eq_gaugeClosure {L' L c C : ℝ} (hL : 0 < L) (hL'L : L' 
   rw [hS0, add_zero]
   exact hY
 
-/-- **Step 4 at `A₀ = 1`.** Under sub-cube solenoidal injectivity at the Euclidean background,
-the kernel of the linearized data on `L²(Q_{L'})` is exactly `{Φ D | D ∈ h10Jac L'}`: the
-linearized gauge `DV + DVᵀ - div V` of an `H¹₀(Q_{L'})` vector field. -/
+/-- **Step 4 at `A₀ = 1`.** Under sub-cube solenoidal injectivity at the Euclidean background, the
+kernel of the linearized data on a.e. symmetric `L²(Q_{L'})` fields is exactly `{Φ D | D ∈ h10Jac
+L'}`: the linearized gauge `DV + DVᵀ - div V` of an `H¹₀(Q_{L'})` vector field. -/
 theorem subCube_kernel_eq_symTr_h10Jac {L' L : ℝ} (hL : 0 < L) (hL'L : L' < L)
     (hinj : SubCubeSolenoidalInjective L' hL one_pos (A₀ := fun _ => (1 : M3))
       (fun _ _ => contDiff_const)
-      isAnisoElliptic_one') (Z : L2M L') :
+      isAnisoElliptic_one') (Z : L2M L')
+    (hZ : ∀ᵐ x ∂(μBox3 L'), (ofE9 (Z x))ᵀ = ofE9 (Z x)) :
     (∀ (g h : R3 → ℝ) (hg : ContDiff ℝ 2 g) (hh : ContDiff ℝ 2 h),
       ⟪Z, liftData L' hL one_pos (A₀ := fun _ => (1 : M3)) (fun _ _ => contDiff_const)
         isAnisoElliptic_one' hg hh⟫ = 0) ↔
       ∃ D ∈ h10Jac L', Z = symTrL2 L' D := by
   rw [subCube_kernel_eq_gaugeClosure hL hL'L one_pos (A₀ := fun _ => (1 : M3)) _ (KA := 0)
-    (fun _ _ => LipschitzWith.const _) _ hinj]
+    (fun _ _ => LipschitzWith.const _) _ hinj Z hZ]
   constructor
   · intro hZ
     obtain ⟨⟨D, hD⟩, hDZ⟩ := gaugeClosure_one_le_map_h10Jac L' hZ
