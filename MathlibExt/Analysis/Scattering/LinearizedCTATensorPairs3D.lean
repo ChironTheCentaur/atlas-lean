@@ -10,7 +10,16 @@ public import MathlibExt.Analysis.Scattering.CTAGaussianBeamGradient3D
 public import MathlibExt.Analysis.Scattering.CTACarlemanCaccioppoli3D
 
 /-!
-DOC
+# Gaussian beam pairs tested against a matrix field (`AH103`, part 8)
+
+* `dT_inverse_on_curve`: on the central geodesic the phase covector is `e^{μ}(cos θ, sin θ)`.
+* `tendsto_gluedBeam_pair_weights`: limit of the glued beam pair integral with weights that depend
+  on the two pieces and agree, after Fourier transform in `x₀`, on the curve.
+* `complexCovec`, `raySymbol`: the null covector `ζ = dx₀ - i e^{μ}(cos φ dx₁ + sin φ dx₂)` and the
+  symbol `e^{-2μ} ∑ S_{il} ζ_i ζ_l`.
+* `exists_tensor_beam_pair`: amplitudes `b₁, b₂` with `∇b₁ + τ b₁ dx₀ = τ G₁ + O(√τ)`,
+  `∇b₂ - τ b₂ dx₀ = -τ G₂ + O(√τ)`, and `∫ ∑ S_{il} G₁ᵢ G₂ₗ` tending to `√π` times the attenuated
+  ray integral of `raySymbol μ S`. The trajectory may cross itself.
 -/
 
 @[expose] public section

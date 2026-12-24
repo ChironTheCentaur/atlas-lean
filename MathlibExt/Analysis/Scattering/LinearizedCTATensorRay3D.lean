@@ -9,7 +9,19 @@ public import MathlibExt.Analysis.Scattering.LinearizedCTATensorPairs3D
 public import MathlibExt.Analysis.Scattering.LinearizedCTAConformalData3D
 
 /-!
-DOC
+# The leading term for a general symmetric perturbation vanishes (`AH103`, part 9)
+
+Background `A₀ = diag(e^{2μ(x₁, x₂)}, 1, 1)`, `S` a continuous matrix field supported in
+`closedBall 0 R`, `2R < L`, such that `A₀ + t S` and `A₀` have equal pairings on weak
+`A₀`-solutions for one `t ≠ 0`.
+
+* `exists_cgo_approx`: `C²` functions `v_n` with `div(A₀∇v_n) → 0` whose conjugated remainders
+  `e^{-σx₀} v_n - b` obey the Carleman bounds.
+* `exists_quasimode_pair`: one pair per `τ` with `|∫ S∇v₁·∇v₂| ≤ 1`.
+* `wNorm_correction_le`: the gradient of the remainder is `O(√τ)` on the support of `S`.
+* `tensor_limit_eq_zero`: since `τ² ∫ ∑ S_{il} G₁ᵢ G₂ₗ = O(τ^{3/2})`, the limit is `0`.
+* `attenuated_tensor_ray_eq_zero_of_zeroDataDiff`: the attenuated ray integrals of `raySymbol μ S`
+  vanish.
 -/
 
 @[expose] public section
