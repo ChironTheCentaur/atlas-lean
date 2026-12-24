@@ -180,8 +180,8 @@ theorem torusCoeff_integral_swap {Z : Type*} [MeasurableSpace Z] {ν : Measure Z
         (cBox 4 c).indicator (fun _ => (M : ℂ)) p.1 * w p.2) (volume.prod ν) :=
       Integrable.mul_prod ((integrable_indicator_iff hcb).2 (integrableOn_const hcbf.ne)) hw
     refine hg.norm.mono' ?_ (Eventually.of_forall fun p => ?_)
-    · exact ((continuous_torusChar n).comp_aestronglyMeasurable measurable_fst.aestronglyMeasurable).mul
-        ((hw.1.comp_snd).mul hH)
+    · exact ((continuous_torusChar n).comp_aestronglyMeasurable
+        measurable_fst.aestronglyMeasurable).mul ((hw.1.comp_snd).mul hH)
     · simp only [Function.uncurry, hf, norm_mul, norm_torusChar, one_mul]
       by_cases h0 : H p.1 p.2 = 0
       · simp only [h0, mul_zero, norm_zero]; positivity
