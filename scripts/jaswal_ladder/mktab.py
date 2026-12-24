@@ -1,6 +1,7 @@
-"""mktab.py DUMP.txt DATA.lean NAME OUT.lean: FastTab module (pre-extracted literals) for a ladder file."""
+"""mktab.py DUMP.txt DATA.lean NAME OUT.lean [Data|DataM]: FastTab module (pre-extracted literals) for a ladder file."""
 import sys, re, ast
 dump, data, name, out = sys.argv[1:5]
+datadir = sys.argv[5] if len(sys.argv) > 5 else 'Data'
 src = open(data).read()
 def lst(nm):
     m = re.search(r'def %s : [^\n]*:=\s*(\[.*?\])\n\n' % nm, src, re.S)
@@ -35,8 +36,9 @@ certificate deposit doi:10.5281/zenodo.25255648 (CC BY 4.0). Generator: mktab.py
 
 module
 
-public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.Data.%(nm)s
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.%(dd)s.%(nm)s
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FExBridge
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.TabScalars
 
 /-!
 # Pre-extracted `FastTab` for `%(nm)s` (sha256 `%(sha)s`)
@@ -55,7 +57,7 @@ open D4Packing.CasePairs.T2a D4Packing.CasePairs.T2a.FExBridge
 def P : List ℕ := [2, 3, 5, 7, 11, 13]
 
 theorem hP : ∀ p ∈ P, 0 < p := by decide
-''' % dict(nm=name, sha=sha)]
+''' % dict(nm=name, sha=sha, dd=datadir)]
 for nmq, M in (('bQ', bF), ('wQ', wF)):
     L.append('def %s (i j : Fin 2) : ℚ :=\n  match i, j with\n' % nmq + '\n'.join(
         '  | %d, %d => %s' % (i, j, q(M[i][j])) for i in range(2) for j in range(2)) + '\n')
@@ -78,6 +80,14 @@ for i, t in enumerate(ts):
     L.append('def %s : Fin 2 × Fin 2 × Fin 2 := (%d, %d, %d)' % ((tn,) + t))
     L.append('theorem %s_mem : %s ∈ %s.tab.ts := by decide' % (tn, tn, name))
     L.append('def L%s : ℚ := ((%d : ℤ) : ℚ)\n' % (tn[1:], upT[i]))
+    # for the file's dispatch: the bound as the file's own, and the flow symmetry of each equal class pair
+    L.append('theorem L%s_eq : FileTab.boundOf %s.tab.ts %s.upT %s = (L%s : ℝ) := by\n'
+             '  have h : ((%s.tab.ts.zip %s.upT).lookup %s).getD 0 = %d := by decide +kernel\n'
+             '  simp only [FileTab.boundOf, h, L%s, Rat.cast_intCast]\n' % (tn[1:], name, name, tn, tn[1:], name, name, tn, upT[i], tn[1:]))
+    for sw, same, c in (('01', t[0] == t[1], t[0]), ('12', t[1] == t[2], t[1])):
+        if same:
+            L.append('theorem flow_sym_%s_%s :\n    (%s.tab.flowOf %s (%d, %d)).2.1 = (%s.tab.flowOf %s (%d, %d)).2.2 := by decide +kernel\n'
+                     % (tn[1:], sw, name, tn, c, c, name, tn, c, c))
 L.append('end D4Packing.CasePairs.Ladder.%s.Tab\n' % name)
 open(out, 'w').write('\n'.join(L))
 print('wrote', out, 'types', ts)

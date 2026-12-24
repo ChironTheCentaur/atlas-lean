@@ -1,4 +1,4 @@
-import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.Data.@NAME@
+import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.@DATA@.@NAME@
 import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FExBridge
 open D4Packing.CasePairs.Ordinary D4Packing.CasePairs.T2a.FExBridge
 open D4Packing.CasePairs.Ladder

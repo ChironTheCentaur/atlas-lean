@@ -41,8 +41,7 @@ model and Lean's `check` disagreed at B = 64 and agreed at B = 48, so a red buil
 
 ## Not done here
 
-The chart's final ChartOK glue theorem is stripped (it needs the ladder statement System, not yet
-written). The glue has no `decide`; it is cheap and can be added once the System exists.
+Superseded on 2026-12-24: charts carry their `ChartOK` theorem, see "Heavy charts, and running one file per container".
 
 ## N22 / N23 box files (second PC job, 2026-12-23)
 
@@ -88,6 +87,12 @@ One command runs a whole file, with restart, claim and save:
 It refuses a file another container holds (`$SAVE/claims/F<N>_<m>`, refreshed every 2 min, stale after 30), runs two workers split by chart
 type, then retries alone any chart a worker lost for memory. After a restart, run the same command again: it
 restores state and finished charts from `$SAVE`. The box cap defaults to 200,000 here, so pass 1 and pass 2 are one pass.
+
+Each chart ends in a public theorem `cNN` (`ChartOK`) for every system `S` with the file's mark bounds and class sizes
+(`hh`, `hn`), stated on `DataM/<F>`, the data module of the pair rows and scalars (#1234). When all 104 charts of a file are
+built, `gen_triples.py` writes the four dispatches and `Tri.triples`: `TripleCharts` on the linear cap for every triple row
+of the file. `run_file.sh` builds it and checks its axioms. `gen_triples.py` was tested on N22 m6 with placeholder charts.
+The older `Data/F22_6` and `Data/F23_5` (triples only) are gone: they defined the same names as `DataM`.
 ## N22 / N23 pair rows: `FormDataM` (part A, 2026-12-23)
 
 `gen_data.py ... --formdatam` reads the whole file (base fields + `squares`, `discount`, `mass`, `spread`;

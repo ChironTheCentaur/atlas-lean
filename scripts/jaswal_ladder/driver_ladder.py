@@ -16,8 +16,8 @@ the end, the chart sources + state are tarred to $RUNS/F<N>_<m>/charts.tgz (atom
 Generation tries B = 32, then 48, then 64 (the tight vertex charts, where the file's margin is exactly 0,
 need B >= 48; on N21/m9 t000 c00 the generator's model and Lean's check disagree at B = 64 and agree at 48,
 so a chart whose build is red moves on to the next B). A chart red at every B is left for a person.
-The chart's last theorem (the ChartOK glue, which needs the ladder statement System) is stripped:
-every decide +kernel check of the chart stays; the glue is a term with no decide.
+The chart's last theorem (ChartOK) is stated for every system S with the file's mark bounds and class sizes
+(hypotheses hh, hn), so a chart needs no statement system; the file's dispatch passes S, hh, hn on.
 t111 has the same S3 symmetry as t000, so it uses t000's canonical list.
 Heavy charts are split by the generator into chained part modules <chart>_p<j>, <chart>_q<j> (from
 scripts/jaswal_t2b @ 123a4288ace); the recorded sha then covers the chart and all its parts.
@@ -51,6 +51,7 @@ LPKG = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder'
 LDIR = ATLAS + '/' + LPKG.replace('.', '/')
 CDIR = '%s/%s' % (LDIR, NAME)
 RUN = '%s/%s' % (RUNS, NAME)
+DNSN = 'D4Packing.CasePairs.Ladder.' + NAME
 os.makedirs(RUN, exist_ok=True); os.makedirs(CDIR, exist_ok=True)
 STATE = RUN + '/state.jsonl'
 BS = (32, 48, 64)
@@ -83,13 +84,13 @@ def clear(p):
 
 DSHA = sha('%s/certificates/%s' % (DEP, REL))
 # Files with fields beyond the base form whose extras change only the pair rows (N22 m6-9: squares,
-# upper_cos, discount; N23 m5-8: also mass, spread) get triples-only Data (gen_data.py --triples-only;
+# upper_cos, discount; N23 m5-8: also mass, spread) use the committed DataM module (gen_data.py --formdatam;
 # check_triple_rows.py shows their triple rows are the base form's). Any other extra field is refused.
 BASE = {'b', 'deg', 'edge', 'flow', 'h', 'marg', 'mean', 'n', 'pair', 'root', 'units', 'upper', 'w'}
 PAIRONLY = {'squares', 'upper_cos', 'discount', 'mass', 'spread'}
 _keys = set(json.load(open('%s/certificates/%s' % (DEP, REL))))
 assert BASE <= _keys and _keys <= BASE | PAIRONLY, 'fields %s: not base form + pair-only extras' % sorted(_keys - BASE)
-PREPX = ['--triples-only'] if _keys - BASE else []
+if _keys - BASE: assert os.path.exists('%s/DataM/%s.lean' % (LDIR, NAME)), 'no DataM module for ' + NAME
 GSHA = sha(GEN + '/gen_chart_fex.py')
 
 
@@ -149,11 +150,20 @@ def measured(cmd, cwd):
     return p.returncode, round(time.time() - s), peak, (out[0] if out else '')[-3000:]
 
 
-def strip_glue(path):
-    s = open(path).read(); i = s.rfind('\ntheorem ')
-    if i > 0:
-        j = s.find('\nend ', i); s = s[:i] + '\n' + s[j:]
-        open(path, 'w').write(s)
+def any_system(path):
+    """ChartOK for every system S with S.h = ubar and the file's class sizes, instead of one named system"""
+    s = open(path).read(); i = s.rindex('\ntheorem ')
+    h, g = s[:i], s[i:]
+    def one(a, b, x):
+        assert x.count(a) == 1, 'glue: %r occurs %d times' % (a, x.count(a))
+        return x.replace(a, b)
+    g = re.sub(r'^\ntheorem (c\d+) :', lambda m: '\ntheorem %s {ι : Type} [Fintype ι] (S : D4Packing.Marked.System (Fin 2) ι)\n'
+               '    (hh : ∀ r, S.h r = (%s.ubar r : ℝ)) (hn : ∀ r, ncl S.cls r = (%s.tab.n.getD r 0 : ℝ)) :'
+               % (m.group(1), DNSN, DNSN), g)
+    g = one('rowT SYS_NONE', 'rowT S', g); g = one('Tab.bQ Tab.wQ SYS_NONE', 'Tab.bQ Tab.wQ S', g)
+    g = one('Tab.hh_sys Tab.hn_sys', 'hh hn', g)
+    assert 'S.h r' in g and 'SYS_NONE' not in h + g
+    open(path, 'w').write(h + g)
 
 
 def gen(t, F, J, cid, plant='', B=32, tag='', more=()):
@@ -174,7 +184,7 @@ def gen(t, F, J, cid, plant='', B=32, tag='', more=()):
     r = subprocess.run(cmd, capture_output=True, text=True, cwd=RUN)
     try: info = json.load(open(stats))
     except Exception: info = dict(status='ERROR', err=(r.stdout + r.stderr)[-1500:])
-    if info.get('status') == 'OK': strip_glue(out)
+    if info.get('status') == 'OK': any_system(out)
     info['wall'] = round(time.time() - s)
     return out, info
 
@@ -233,7 +243,7 @@ st = state()
 # piece 0: prep
 tab = '%s/%sTab.lean' % (LDIR, NAME)
 if not [r for r in st.get(('prep', NAME), []) if r.get('ok') and r.get('dsha') == DSHA and r.get('tab_sha') == sha(tab)]:
-    rc, wall, peak, out = measured(['bash', KIT + '/prep_file.sh', N, m] + PREPX, KIT)
+    rc, wall, peak, out = measured(['bash', KIT + '/prep_file.sh', N, m], KIT)
     log(step='prep', cid=NAME, ok=rc == 0, dsha=DSHA, tab_sha=sha(tab), wall=wall, peakMB=peak, out=out[-300:])
     if rc: sys.exit('prep failed')
 

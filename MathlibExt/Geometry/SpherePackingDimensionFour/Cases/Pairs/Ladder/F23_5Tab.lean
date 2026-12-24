@@ -10,8 +10,9 @@ certificate deposit doi:10.5281/zenodo.25255648 (CC BY 4.0). Generator: mktab.py
 
 module
 
-public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.Data.F23_5
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.DataM.F23_5
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FExBridge
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.TabScalars
 
 /-!
 # Pre-extracted `FastTab` for `F23_5` (sha256 `a58c12ecd902fe96bb714b25b627a45b4f585847eef5edbc258b308ea2fd066a`)
@@ -158,16 +159,50 @@ def t000 : Fin 2 × Fin 2 × Fin 2 := (0, 0, 0)
 theorem t000_mem : t000 ∈ F23_5.tab.ts := by decide
 def L000 : ℚ := ((-2307366099289194261668670830620622421029783558682423853056 : ℤ) : ℚ)
 
+theorem L000_eq : FileTab.boundOf F23_5.tab.ts F23_5.upT t000 = (L000 : ℝ) := by
+  have h : ((F23_5.tab.ts.zip F23_5.upT).lookup t000).getD 0 = -2307366099289194261668670830620622421029783558682423853056 := by decide +kernel
+  simp only [FileTab.boundOf, h, L000, Rat.cast_intCast]
+
+theorem flow_sym_000_01 :
+    (F23_5.tab.flowOf t000 (0, 0)).2.1 = (F23_5.tab.flowOf t000 (0, 0)).2.2 := by decide +kernel
+
+theorem flow_sym_000_12 :
+    (F23_5.tab.flowOf t000 (0, 0)).2.1 = (F23_5.tab.flowOf t000 (0, 0)).2.2 := by decide +kernel
+
 def t001 : Fin 2 × Fin 2 × Fin 2 := (0, 0, 1)
 theorem t001_mem : t001 ∈ F23_5.tab.ts := by decide
 def L001 : ℚ := ((-1337960206792745126673776191634998253555082743305704833024 : ℤ) : ℚ)
+
+theorem L001_eq : FileTab.boundOf F23_5.tab.ts F23_5.upT t001 = (L001 : ℝ) := by
+  have h : ((F23_5.tab.ts.zip F23_5.upT).lookup t001).getD 0 = -1337960206792745126673776191634998253555082743305704833024 := by decide +kernel
+  simp only [FileTab.boundOf, h, L001, Rat.cast_intCast]
+
+theorem flow_sym_001_01 :
+    (F23_5.tab.flowOf t001 (0, 0)).2.1 = (F23_5.tab.flowOf t001 (0, 0)).2.2 := by decide +kernel
 
 def t011 : Fin 2 × Fin 2 × Fin 2 := (0, 1, 1)
 theorem t011_mem : t011 ∈ F23_5.tab.ts := by decide
 def L011 : ℚ := ((-144383672369417187803563172205359213387501011938687582208 : ℤ) : ℚ)
 
+theorem L011_eq : FileTab.boundOf F23_5.tab.ts F23_5.upT t011 = (L011 : ℝ) := by
+  have h : ((F23_5.tab.ts.zip F23_5.upT).lookup t011).getD 0 = -144383672369417187803563172205359213387501011938687582208 := by decide +kernel
+  simp only [FileTab.boundOf, h, L011, Rat.cast_intCast]
+
+theorem flow_sym_011_12 :
+    (F23_5.tab.flowOf t011 (1, 1)).2.1 = (F23_5.tab.flowOf t011 (1, 1)).2.2 := by decide +kernel
+
 def t111 : Fin 2 × Fin 2 × Fin 2 := (1, 1, 1)
 theorem t111_mem : t111 ∈ F23_5.tab.ts := by decide
 def L111 : ℚ := ((-1989501640259066540074529844258675693951519520838385664 : ℤ) : ℚ)
+
+theorem L111_eq : FileTab.boundOf F23_5.tab.ts F23_5.upT t111 = (L111 : ℝ) := by
+  have h : ((F23_5.tab.ts.zip F23_5.upT).lookup t111).getD 0 = -1989501640259066540074529844258675693951519520838385664 := by decide +kernel
+  simp only [FileTab.boundOf, h, L111, Rat.cast_intCast]
+
+theorem flow_sym_111_01 :
+    (F23_5.tab.flowOf t111 (1, 1)).2.1 = (F23_5.tab.flowOf t111 (1, 1)).2.2 := by decide +kernel
+
+theorem flow_sym_111_12 :
+    (F23_5.tab.flowOf t111 (1, 1)).2.1 = (F23_5.tab.flowOf t111 (1, 1)).2.2 := by decide +kernel
 
 end D4Packing.CasePairs.Ladder.F23_5.Tab
