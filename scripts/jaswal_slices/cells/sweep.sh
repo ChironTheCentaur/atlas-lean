@@ -25,6 +25,8 @@ grep -v '^#' "$Q" | while IFS=$'\t' read -r n rel sl ty br co nc fg; do
   if mkdir "$c.d" 2>/dev/null; then echo "$OWNER" > "$c.d/owner"
   elif [ "$(cat "$c.d/owner" 2>/dev/null)" != "$OWNER" ]; then continue; fi
   echo "[$(date -u +%FT%TZ)] batch $n $sl $PC ($nc cells) start"
+  # a piece without cells has nothing to plant in: its slice's plants run on another piece (SWEEP_QUEUE full_gate)
+  [ "$nc" = 0 ] && fg=0
   scripts/jaswal_slices/cells/prep_slice.sh "$DEP" "$rel" "$sl" || { echo "batch $n PREP FAILED"; echo "prep" > "$RUNS/claims/$n.failed"; continue; }
   GATE_FULL=$fg scripts/jaswal_slices/cells/run_piece3.sh "$DEP" "$rel" "$sl" "$ty" "$br" "$co" "$J" "$RUNS" ||
     { echo "batch $n FAILED"; date -u +%FT%TZ > "$RUNS/claims/$n.failed"; }
