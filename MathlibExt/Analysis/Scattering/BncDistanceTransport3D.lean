@@ -23,6 +23,18 @@ coordinates.
   `Φ '' S` are lifted after reparametrising by `Real.smoothTransition`, which keeps them inside
   the image for all times (the admissible curves are `C¹` on all of `ℝ`).
 
+* `exit_length`, `riemDist_eq_of_local`: a curve leaving a ball is long, so short distances on a
+  region `M` only see a neighbourhood `W` of the base point.
+* `exists_sign_box`: the chart maps `{t ≥ 0}` to `{x₀ ≥ 0}` near the boundary point, both ways.
+* `exists_chart_bdist`, `exists_orig_bdist`: for a region `M` that is the half space `{x₀ ≥ 0}`
+  near `p = (0, y)`, the boundary distances of `g` on `M` between boundary points near `p` equal
+  the boundary distances of the chart bnc metric `H` on a half box.
+* `pb_eq_near_of_analytic_of_riemDist_eq`: **local rigidity for real-analytic metrics with both
+  metrics in the original coordinates**: equal boundary distances on `M` give `ψ̂^*ĝ = ψ^*g` near
+  the boundary point. Still assumed: `ChartChordsMinimize` for both metrics (named), strict
+  convexity, real-analytic boundary normal forms. Known result (Lassas–Sharafutdinov–Uhlmann
+  2003); this is its first machine check as far as we know, not new mathematics.
+
 A machine check of classical facts; nothing here is new mathematics.
 -/
 
@@ -117,8 +129,8 @@ theorem riemDist_pullback_image {g : AnisoMatR d} (hg : Continuous g) {Φ Ψ : R
 
 /-! ## Localisation: short distances only see a neighbourhood -/
 
-/-- **A curve that leaves a ball is long.** If `g` has speed at least `c` on `closedBall p r` and the
-`C¹` curve `γ` from `x` reaches distance `r` from `p` at some time in `[0, 1]`, its length is at
+/-- **A curve that leaves a ball is long.** If `g` has speed at least `c` on `closedBall p r` and
+the `C¹` curve `γ` from `x` reaches distance `r` from `p` at some time in `[0, 1]`, its length is at
 least `c (r - ‖x - p‖)`. -/
 lemma exit_length {g : AnisoMatR d} (hg : Continuous g) {p x : Rd d} {c r : ℝ} (hc : 0 < c)
     (hball : ∀ z ∈ closedBall p r, ∀ u : Rd d, c * ‖u‖ ≤ riemSpeed g z u) (hxr : ‖x - p‖ < r)
@@ -309,10 +321,12 @@ lemma convex_halfBox (y : V2) (ρ : ℝ) : Convex ℝ (halfBox y ρ) := by
     have := (convex_ball y ρ).linear_preimage L.toLinearMap
     convert this using 1; ext x; simp [hL, mem_ball]
   have h2 : Convex ℝ {x : Rd 3 | 0 ≤ x 0} := by
-    have := (convex_Ici (0 : ℝ)).linear_preimage (EuclideanSpace.proj (0 : Fin 3) : Rd 3 →L[ℝ] ℝ).toLinearMap
+    have := (convex_Ici (0 : ℝ)).linear_preimage
+      (EuclideanSpace.proj (0 : Fin 3) : Rd 3 →L[ℝ] ℝ).toLinearMap
     convert this using 1; ext x; simp
   have h3 : Convex ℝ {x : Rd 3 | x 0 < ρ} := by
-    have := (convex_Iio ρ).linear_preimage (EuclideanSpace.proj (0 : Fin 3) : Rd 3 →L[ℝ] ℝ).toLinearMap
+    have := (convex_Iio ρ).linear_preimage
+      (EuclideanSpace.proj (0 : Fin 3) : Rd 3 →L[ℝ] ℝ).toLinearMap
     convert this using 1; ext x; simp
   have : halfBox y ρ = {x : Rd 3 | dist (tanPart x) y < ρ} ∩ ({x | 0 ≤ x 0} ∩ {x | x 0 < ρ}) := by
     ext x; simp [halfBox]
@@ -351,7 +365,8 @@ theorem exists_chart_bdist {g : Ed 3 → Ed 3 →L[ℝ] Ed 3} (hg : IsCometric g
   obtain ⟨e, hpe, hψe, -, -, -⟩ := exists_boundaryNormalCoordinates hG hR hgG hp0 hy
   set ψ := bncMap hG hR
   -- points where `ψ` is a local diffeomorphism through `e`
-  set Inv : Set (Ed 3) := e.source ∩ (fderiv ℝ ψ) ⁻¹' range ((↑) : (Ed 3 ≃L[ℝ] Ed 3) → Ed 3 →L[ℝ] Ed 3)
+  set Inv : Set (Ed 3) :=
+    e.source ∩ (fderiv ℝ ψ) ⁻¹' range ((↑) : (Ed 3 ≃L[ℝ] Ed 3) → Ed 3 →L[ℝ] Ed 3)
   have hInv : IsOpen Inv := e.open_source.inter
     (ContinuousLinearEquiv.isOpen.preimage (contDiff_fderiv_bncMap hG hR).continuous)
   have hpInv : p ∈ Inv := ⟨hpe, bncDerivEquiv hG hR hp0 hy.le, ContinuousLinearMap.ext fun w => rfl⟩
@@ -359,8 +374,9 @@ theorem exists_chart_bdist {g : Ed 3 → Ed 3 →L[ℝ] Ed 3} (hg : IsCometric g
   have hEc : Continuous E := contDiff_emb.continuous
   obtain ⟨r, hr, hrInv⟩ := Metric.isOpen_iff.1 (hInv.preimage hEc) ((y, 0) : V2 × ℝ)
     (by simpa [E] using hpInv)
-  refine ⟨H, hH, min r ρ₁, lt_min hr hρ₁, fun a t ha ht => hagree a t (ha.trans_le (min_le_right _ _))
-    (ht.trans_le (min_le_right _ _)), fun ρ hρ hρ₀ a b ha hb => ?_⟩
+  refine ⟨H, hH, min r ρ₁, lt_min hr hρ₁, fun a t ha ht =>
+    hagree a t (ha.trans_le (min_le_right _ _)) (ht.trans_le (min_le_right _ _)),
+    fun ρ hρ hρ₀ a b ha hb => ?_⟩
   have hbox : ∀ x ∈ halfBox y ρ, x ∈ Inv ∧ dist (tanPart x) y < ρ₁ ∧ |x 0| < ρ₁ := by
     intro x hx
     have h1 : dist (tanPart x) y < min r ρ₁ := hx.1.trans_le hρ₀
@@ -381,8 +397,8 @@ theorem exists_chart_bdist {g : Ed 3 → Ed 3 →L[ℝ] Ed 3} (hg : IsCometric g
       Filter.eventuallyEq_of_mem (e.open_source.mem_nhds hzs) hψe
     have hd : HasFDerivAt e (L : Ed 3 →L[ℝ] Ed 3) (e.symm z) := by
       rw [hL]
-      exact (((contDiff_bncMap_top hG hR).differentiable (by simp)) _).hasFDerivAt.congr_of_eventuallyEq
-        hev.symm
+      exact (((contDiff_bncMap_top hG hR).differentiable (by simp)) _).hasFDerivAt
+        |>.congr_of_eventuallyEq hev.symm
     have hc : ContDiffAt ℝ 1 e (e.symm z) :=
       ((contDiff_bncMap_top hG hR).contDiffAt.of_le (by simp)).congr_of_eventuallyEq hev.symm
     exact (e.contDiffAt_symm hz.1 hd hc).contDiffWithinAt
@@ -481,7 +497,7 @@ lemma bdist_halfBox_le {H : V2 → ℝ → (V2 →L[ℝ] V2)} (hH : IsBncMetric 
     bdist (halfBox y ρ) H a b ≤ K * ‖b - a‖ := by
   set v := emb (b - a) 0
   have hpq : emb a 0 + (1 : ℝ) • v = emb b 0 := by
-    rw [one_smul]; show emb a 0 + emb (b - a) 0 = emb b 0; rw [← emb_sub_emb]; abel
+    rw [one_smul]; change emb a 0 + emb (b - a) 0 = emb b 0; rw [← emb_sub_emb]; abel
   have hpa := emb_mem_halfBox (ha.trans_le (min_le_left _ _)) hρ
   have hpb := emb_mem_halfBox (hb.trans_le (min_le_left _ _)) hρ
   have h := riemDist_le_segment (convex_halfBox y ρ) (bncMat H) zero_le_one hpa (by rwa [hpq])
@@ -572,7 +588,8 @@ theorem exists_orig_bdist {g : Ed 3 → Ed 3 →L[ℝ] Ed 3} (hg : IsCometric g)
   have hesp : e.symm p = p := by
     have := e.left_inv hpe; rwa [hep] at this
   set S : Set (Ed 3) := {x | dist (tanPart x) y < ρ ∧ |x 0| < ρ}
-  have hS : IsOpen S := (isOpen_lt (continuous_tanPart.dist continuous_const) continuous_const).inter
+  have hS : IsOpen S :=
+    (isOpen_lt (continuous_tanPart.dist continuous_const) continuous_const).inter
     (isOpen_lt ((continuous_apply 0).comp (PiLp.continuous_ofLp 2 _)).abs continuous_const)
   have hpS : e.symm p ∈ S := by rw [hesp]; exact ⟨by simp [p, hρ], by simp [hp0, hρ]⟩
   have hN : e.target ∩ (e.symm ⁻¹' S ∩ V) ∈ 𝓝 p :=
@@ -625,12 +642,12 @@ theorem exists_orig_bdist {g : Ed 3 → Ed 3 →L[ℝ] Ed 3} (hg : IsCometric g)
   have hne : {γ | AdmissibleCurve W (emb a 0) (emb b 0) γ}.Nonempty := by
     set v := emb (b - a) 0
     have hpq : emb a 0 + (1 : ℝ) • v = emb b 0 := by
-      rw [one_smul]; show emb a 0 + emb (b - a) 0 = emb b 0; rw [← emb_sub_emb]; abel
+      rw [one_smul]; change emb a 0 + emb (b - a) 0 = emb b 0; rw [← emb_sub_emb]; abel
     obtain ⟨h0, h1', hm, hc'⟩ := admissible_segment (convex_halfBox y ρ) hpa (by rwa [hpq])
     refine ⟨ψ ∘ fun s : ℝ => emb a 0 + s • ((1 : ℝ) • v), ?_, ?_,
       fun t ht => mem_image_of_mem ψ (hm t ht),
       ((contDiff_bncMap_top hG hR).of_le (by simp)).comp hc'⟩
-    · show ψ (emb a 0 + (0 : ℝ) • ((1 : ℝ) • v)) = emb a 0
+    · change ψ (emb a 0 + (0 : ℝ) • ((1 : ℝ) • v)) = emb a 0
       rw [zero_smul, add_zero]; exact bncMap_boundary hG hR _ (emb_zero a 0)
     · simp only [comp_apply, one_smul]; rw [← one_smul ℝ v, hpq]
       exact bncMap_boundary hG hR _ (emb_zero b 0)
@@ -656,6 +673,116 @@ theorem exists_orig_bdist {g : Ed 3 → Ed 3 →L[ℝ] Ed 3} (hg : IsCometric g)
     ← htr]
 
 end Chart
+
+/-! ## Local rigidity for two metrics in the original coordinates -/
+
+section Rigidity
+
+open MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D
+  MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D
+  MathlibExt.Analysis.Scattering.SemigeodesicGauge3D
+  MathlibExt.Analysis.Scattering.BncCoordinates3D
+  MathlibExt.Analysis.Scattering.BncBoundaryDistance3D
+  MathlibExt.Analysis.Scattering.BncChartMetric3D
+  MathlibExt.Analysis.ODE.BncGeodesicField
+
+/-- **Named hypothesis: chords of the chart metric minimize locally.** For every bnc metric `H`
+that equals the tangential block `chartTan` of `ψ^*g` on a box of radius `ρ₁` around `(y, 0)`, and
+every `ρ ≤ ρ₁`, `LocalChordsMinimize (halfBox y ρ) H (ball y σ)` holds for all small `σ > 0`.
+Standard near a strictly convex boundary point; NOT proved here (handoff J9). -/
+def ChartChordsMinimize {G : Ed 3 → Ed 3 →L[ℝ] Ed 3} (hG : IsCometric G) {R : ℝ} (hR : 0 < R)
+    (g : Ed 3 → Ed 3 →L[ℝ] Ed 3) (y : V2) : Prop :=
+  ∀ H : V2 → ℝ → (V2 →L[ℝ] V2), IsBncMetric H → ∀ ρ₁ > 0,
+    (∀ a : V2, ∀ t : ℝ, dist a y < ρ₁ → |t| < ρ₁ → H a t = chartTan hG hR g a t) →
+    ∀ ρ, 0 < ρ → ρ ≤ ρ₁ → ∀ᶠ σ in 𝓝[>] (0 : ℝ), LocalChordsMinimize (halfBox y ρ) H (ball y σ)
+
+lemma eventuallyEq_unc2 {H H' : V2 → ℝ → (V2 →L[ℝ] V2)} {y : V2} {ρ : ℝ}
+    (h : ∀ a : V2, ∀ t : ℝ, dist a y < ρ → |t| < ρ → H a t = H' a t) {a : V2}
+    (ha : dist a y < ρ) : unc2 H =ᶠ[𝓝 (a, 0)] unc2 H' := by
+  refine Filter.eventuallyEq_of_mem (isOpen_ball.mem_nhds (x := (a, (0 : ℝ)))
+    (show ((a, 0) : V2 × ℝ) ∈ ball ((y, 0) : V2 × ℝ) ρ by
+      rw [mem_ball, Prod.dist_eq, Real.dist_eq, sub_zero, abs_zero]
+      exact max_lt ha ((dist_nonneg).trans_lt ha))) fun z hz => ?_
+  rw [mem_ball, Prod.dist_eq, Real.dist_eq, sub_zero] at hz
+  exact h z.1 z.2 ((le_max_left _ _).trans_lt hz) ((le_max_right _ _).trans_lt hz)
+
+/-- **Local boundary rigidity for real-analytic metrics, in the original coordinates.** Let `g`,
+`ĝ` be smooth metrics on `ℝ³` (cometrics `G`, `Gh`; `ĝ` is `gh` in the code), and `M ⊆ ℝ³` a
+region that near the boundary point `p = (0, y)` is the half space `{x₀ ≥ 0}`
+(`M ∩ V = {x₀ ≥ 0} ∩ V`, `V` open, `‖p‖ < R`). Assume:
+* equal boundary distances: `d_{g,M}(q, q') = d_{ĝ,M}(q, q')` for boundary points `q, q'` near `p`
+  (lengths of `C¹` curves in `M`, in the original coordinates);
+* the boundary is strictly convex for `g` near `p` (stated on the boundary normal form);
+* `ChartChordsMinimize` for both metrics (**named hypothesis**);
+* the boundary normal forms of `g` and `ĝ` are real-analytic at `(y, 0)` (**hypothesis**).
+Then the two boundary normal pull-backs agree near `(y, 0)`: `ψ̂^*ĝ = ψ^*g`, i.e. `ĝ = Φ^*g` near
+`p` with `Φ = ψ ∘ ψ̂⁻¹`, a diffeomorphism that is the identity on the boundary. Known result
+(Lassas–Sharafutdinov–Uhlmann 2003), machine-checked here under the stated hypotheses. -/
+theorem pb_eq_near_of_analytic_of_riemDist_eq {G Gh : Ed 3 → Ed 3 →L[ℝ] Ed 3}
+    (hG : IsCometric G) (hGh : IsCometric Gh) {R : ℝ} (hR : 0 < R)
+    {g gh : Ed 3 → Ed 3 →L[ℝ] Ed 3} (hg : IsCometric g) (hgh : IsCometric gh)
+    (hgG : ∀ x, (g x).comp (G x) = ContinuousLinearMap.id ℝ (Ed 3))
+    (hghGh : ∀ x, (gh x).comp (Gh x) = ContinuousLinearMap.id ℝ (Ed 3)) {y : V2}
+    (hy : ‖emb y 0‖ < R) {M V : Set (Ed 3)} (hV : IsOpen V) (hpV : emb y 0 ∈ V)
+    (hMV : M ∩ V = {x | 0 ≤ x 0} ∩ V)
+    (hdist : ∃ σ > 0, ∀ a b : V2, dist a y < σ → dist b y < σ →
+      riemDist M (clmMetric g) (emb a 0) (emb b 0) = riemDist M (clmMetric gh) (emb a 0) (emb b 0))
+    (hconv : ∃ κ > 0, ∀ a : V2, dist a y < κ → ∀ w : V2, w ≠ 0 →
+      ⟪dNor (chartTan hG hR g) a 0 w, w⟫ < 0)
+    (hcm : ChartChordsMinimize hG hR g y) (hcmH : ChartChordsMinimize hGh hR gh y)
+    (hHa : AnalyticAt ℝ (unc2 (chartTan hG hR g)) (y, 0))
+    (hHha : AnalyticAt ℝ (unc2 (chartTan hGh hR gh)) (y, 0)) :
+    ∃ r > 0, ∀ a : V2, ∀ t : ℝ, dist a y < r → |t| < r → ∀ u : Ed 3,
+      pb hGh hR gh (emb a t) u u = pb hG hR g (emb a t) u u := by
+  obtain ⟨H, hH, ρ₀, hρ₀, hHc, hHpb, hloc⟩ := exists_orig_bdist hG hR hg hgG hy hV hpV hMV
+  obtain ⟨Hh, hHh, ρh, hρh, hHhc, hHhpb, hlocH⟩ := exists_orig_bdist hGh hR hgh hghGh hy hV hpV hMV
+  set ρ := min ρ₀ ρh
+  have hρ : 0 < ρ := lt_min hρ₀ hρh
+  obtain ⟨σ₁, hσ₁, hσ₁ρ, hl₁⟩ := hloc ρ hρ (min_le_left _ _)
+  obtain ⟨σ₂, hσ₂, -, hl₂⟩ := hlocH ρ hρ (min_le_right _ _)
+  obtain ⟨σd, hσd, hd⟩ := hdist
+  obtain ⟨κ, hκ, hcv⟩ := hconv
+  have e₁ := hcm H hH ρ₀ hρ₀ hHc ρ hρ (min_le_left _ _)
+  have e₂ := hcmH Hh hHh ρh hρh hHhc ρ hρ (min_le_right _ _)
+  set m := min (min σ₁ σ₂) (min σd κ)
+  have hm : 0 < m := lt_min (lt_min hσ₁ hσ₂) (lt_min hσd hκ)
+  obtain ⟨σ, hc₁, hc₂, hσm⟩ := (e₁.and (e₂.and (Ioo_mem_nhdsGT hm))).exists
+  have hσ0 : 0 < σ := hσm.1
+  have hσ₁' : σ ≤ σ₁ := hσm.2.le.trans ((min_le_left _ _).trans (min_le_left _ _))
+  have hσ₂' : σ ≤ σ₂ := hσm.2.le.trans ((min_le_left _ _).trans (min_le_right _ _))
+  have hσd' : σ ≤ σd := hσm.2.le.trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hσκ : σ ≤ κ := hσm.2.le.trans ((min_le_right _ _).trans (min_le_right _ _))
+  have hσρ₀ : σ ≤ ρ₀ := hσ₁'.trans (hσ₁ρ.trans (min_le_left _ _))
+  have hUΩ : ∀ a ∈ ball y σ, emb a 0 ∈ halfBox y ρ := fun a ha =>
+    emb_mem_halfBox ((mem_ball.1 ha).trans_le (hσ₁'.trans hσ₁ρ)) hρ
+  have hdist' : ∀ a ∈ ball y σ, ∀ b ∈ ball y σ,
+      bdist (halfBox y ρ) H a b = bdist (halfBox y ρ) Hh a b :=
+    fun a ha b hb => by
+      have ha' := mem_ball.1 ha; have hb' := mem_ball.1 hb
+      rw [← hl₁ a b (ha'.trans_le hσ₁') (hb'.trans_le hσ₁'),
+        ← hl₂ a b (ha'.trans_le hσ₂') (hb'.trans_le hσ₂'),
+        hd a b (ha'.trans_le hσd') (hb'.trans_le hσd')]
+  have hconv' : ∀ a ∈ ball y σ, ∀ w : V2, w ≠ 0 → ⟪dNor H a 0 w, w⟫ < 0 := fun a ha w hw => by
+    have ha' := mem_ball.1 ha
+    have : dNor H a 0 = dNor (chartTan hG hR g) a 0 := by
+      simp only [dNor, MathlibExt.Analysis.Calculus.HadamardDivision.normalDeriv]
+      rw [(eventuallyEq_unc2 hHc (ha'.trans_le hσρ₀)).fderiv_eq]
+    rw [this]; exact hcv a (ha'.trans_le hσκ) w hw
+  have hHa' : AnalyticAt ℝ (unc2 H) (y, 0) :=
+    hHa.congr (eventuallyEq_unc2 hHc (by simpa using hρ₀)).symm
+  have hHha' : AnalyticAt ℝ (unc2 Hh) (y, 0) :=
+    hHha.congr (eventuallyEq_unc2 hHhc (by simpa using hρh)).symm
+  obtain ⟨r, hr, hrr⟩ := eq_near_of_analytic_of_bdist_eq (convex_halfBox y ρ) isOpen_ball hUΩ hH hHh
+    hdist' hconv' hc₁ hc₂ (mem_ball_self hσ0) hHa' hHha'
+  refine ⟨min r ρ, lt_min hr hρ, fun a t ha ht u => ?_⟩
+  have ha₀ : dist a y < ρ₀ := (ha.trans_le (min_le_right _ _)).trans_le (min_le_left _ _)
+  have ht₀ : |t| < ρ₀ := (ht.trans_le (min_le_right _ _)).trans_le (min_le_left _ _)
+  have ha₁ : dist a y < ρh := (ha.trans_le (min_le_right _ _)).trans_le (min_le_right _ _)
+  have ht₁ : |t| < ρh := (ht.trans_le (min_le_right _ _)).trans_le (min_le_right _ _)
+  rw [hHhpb a t ha₁ ht₁, hHpb a t ha₀ ht₀, quadF_bncMat, quadF_bncMat, tanPart_emb, emb_zero,
+    hrr a (ha.trans_le (min_le_left _ _)) t (ht.trans_le (min_le_left _ _))]
+
+end Rigidity
 
 end
 
