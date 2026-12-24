@@ -23,7 +23,7 @@ metric is `h_ij = e^{2μ(Φ)} ⟨Φ_i, Φ_j⟩` and the inverse metric is `g^{ij
 
 * `tubeH11_zero`, …: **first-order Fermi conditions** `h(t, 0) = I` and
   `∂_s h(t, 0) = 0` (`dS_tubeH11_zero`, …), by direct calculus from the geodesic equations.
-* `tube_fermi_strip_bounds`: on every `[a, b]` there are `δ > 0`, `C ≥ 0` and a continuous real
+* `tube_fermi_strip_bounds`: on every `[a, b]` there are `δ > 0`, `C ≥ 0` and a `C¹` real
   `β` (`β = ½ ∂_s² g^{tt}(t, 0)`) with, for `t ∈ [a, b]`, `|s| ≤ δ`,
   `|g^{tt} − 1 − β s²| ≤ C|s|³`, `|g^{ts}| ≤ C s²`, `|g^{ss} − 1| ≤ C|s|`, and the chart form of the
   Laplace–Beltrami operator on the coordinate `t`,
@@ -830,11 +830,11 @@ private lemma strip_subset_of_cthickening {U : Set (ℝ × ℝ)} {a b δ : ℝ}
   exact max_le (by linarith [hs.1, hs.2]) (abs_le.mpr hs)
 
 /-- **Strip bounds for the tube chart (DKSU rung 3b-2c):** on every `[a, b]` there are `δ > 0`,
-`C ≥ 0` and a continuous real `β` such that for `t ∈ [a, b]`, `|s| ≤ δ`:
+`C ≥ 0` and a `C¹` real `β` such that for `t ∈ [a, b]`, `|s| ≤ δ`:
 `det h > 1/2`, `|g^{tt} − 1 − β s²| ≤ C|s|³`, `|g^{ts}| ≤ C s²`, `|g^{ss} − 1| ≤ C|s|`,
 `|L^t| ≤ C|s|` and `|L^s| ≤ C`. Here `β(t) = ½ ∂_s² g^{tt}(t, 0)`. -/
 theorem tube_fermi_strip_bounds (h : IsTubeGeodesic μ γ θ) (a b : ℝ) :
-    ∃ δ > 0, ∃ C ≥ 0, ∃ β : ℝ → ℝ, Continuous β ∧
+    ∃ δ > 0, ∃ C ≥ 0, ∃ β : ℝ → ℝ, ContDiff ℝ 1 β ∧
       ∀ t ∈ Icc a b, ∀ s ∈ Icc (-δ) δ,
         1 / 2 < tubeDet μ γ θ (t, s) ∧
         |tubeG11 μ γ θ (t, s) - 1 - β t * s ^ 2| ≤ C * |s| ^ 3 ∧
@@ -861,12 +861,11 @@ theorem tube_fermi_strip_bounds (h : IsTubeGeodesic μ γ θ) (a b : ℝ) :
   have hC3 : M3 ≤ C := by simp [hC]
   have hC4 : M4 ≤ C := by simp [hC]
   have hC5 : M5 ≤ C := by simp [hC]
-  have hq : ContinuousOn (dS (dS (tubeG11 μ γ θ))) (tubeGood μ γ θ) :=
-    (contDiffOn_dS (n := 0) hU (contDiffOn_dS (n := 1) hU
-      (h.contDiffOn_tubeG11.of_le (by norm_num)))).continuousOn
+  have hq : ContDiffOn ℝ 1 (dS (dS (tubeG11 μ γ θ))) (tubeGood μ γ θ) :=
+    contDiffOn_dS (n := 1) hU (contDiffOn_dS (n := 2) hU h.contDiffOn_tubeG11)
   refine ⟨δ, hδ, C, le_trans hM5 hC5, fun t => dS (dS (tubeG11 μ γ θ)) (t, 0) / 2, ?_,
     fun t ht s hs => ⟨hK ⟨ht, hs⟩, ?_, ?_, ?_, ?_, ?_⟩⟩
-  · exact (hq.comp_continuous (continuous_id.prodMk continuous_const)
+  · exact (hq.comp_contDiff (contDiff_id.prodMk contDiff_const)
       fun t => h.zero_mem_tubeGood t).div_const 2
   · have := b1 t ht s hs
     rw [h.tubeG11_zero, h.dS_tubeG11_zero] at this
