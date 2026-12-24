@@ -679,4 +679,28 @@ def JaswalCapstone (C : JaswalCheckProps) : Prop :=
 
 end Hypotheses
 
+section APIChecks
+
+/-! API checks, moved from the former `MathlibExtTest` module: no test library may import
+`WantedExt`. They check the shape of the statements, not their truth. -/
+
+/-- The capstone holds for every family of check propositions once Theorems 1.1 and 1.2 hold. -/
+example (C : JaswalCheckProps) (h : Theorem11 ∧ Theorem12) : JaswalCapstone C := fun _ => h
+
+/-- The package statement of Theorem 1.1 implies its bound in ATLAS terms for unit balls. -/
+example (h : Theorem11) (S : SpherePacking 4) (hS : S.separation = 2) :
+    S.density ≤ ENNReal.ofReal (Real.pi ^ 2 / 16) := h.1 S hS
+
+/-- `toPacking` and `ofPacking` keep the centres and invert radius and separation. -/
+example (S : SpherePacking 4) : (ofPacking (toPacking S)).centers = S.centers := rfl
+example (S : SpherePacking 4) : (ofPacking (toPacking S)).separation = S.separation := by
+  simp; ring
+example (P : Packing) : (toPacking (ofPacking P)).radius = P.radius := by simp
+
+/-- The constant statement is the exact value of `Δ₄`. -/
+example : SpherePackingConstantFour ↔
+    spherePackingDensity4 = ENNReal.ofReal (Real.pi ^ 2 / 16) := spherePackingConstantFour_iff
+
+end APIChecks
+
 end WantedExt.Geometry.SpherePackingDimensionFourJaswal
