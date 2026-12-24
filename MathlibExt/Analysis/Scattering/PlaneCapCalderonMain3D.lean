@@ -33,8 +33,9 @@ the curved neighbourhood `N = M(ball 0 L)` of `Ω̄`:
 Then `γ₁ = γ₂` on `M(Q_L)`, including on the hidden plane piece and the hidden cap.
 
 The background `r²/‖x − p‖²` is what `γ = 1` becomes under the conductivity transport
-`γ ↦ λ · γ ∘ K` (`λ = r²/‖· − p‖²`); a version with `γ = 1` near the measured surface needs AH77
-with a general known collar and is a later rung.
+`γ ↦ λ · γ ∘ K` (`λ = r²/‖· − p‖²`). A collar `γ = 1` instead would be vacuous: the collar reaches
+the hidden cap along three edges, where `γ = 1` contradicts the Robin condition (see
+`PlaneCapCalderonInterior3D`, which also gives the interior case).
 -/
 
 @[expose] public section
