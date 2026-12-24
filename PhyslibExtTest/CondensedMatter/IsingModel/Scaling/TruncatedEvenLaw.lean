@@ -33,19 +33,19 @@ example {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {Θ : Ω → Ω}
   B.le_opNorm₂ u v
 
 /--
-info: 'StatMech.Ising.Scaling.TruncatedEvenLaw.costRealInput_of_polar' depends on axioms: [propext,
+info: 'StatMech.Ising.Scaling.TruncatedEvenLaw.costRealInputW_of_polar' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms StatMech.Ising.Scaling.TruncatedEvenLaw.costRealInput_of_polar
+#print axioms StatMech.Ising.Scaling.TruncatedEvenLaw.costRealInputW_of_polar
 /--
-info: 'StatMech.Ising.Scaling.TruncatedEvenLaw.costRealInput_sub_of_polar' depends on axioms: [propext,
+info: 'StatMech.Ising.Scaling.TruncatedEvenLaw.costRealInputW_sub_of_polar' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms StatMech.Ising.Scaling.TruncatedEvenLaw.costRealInput_sub_of_polar
+#print axioms StatMech.Ising.Scaling.TruncatedEvenLaw.costRealInputW_sub_of_polar
 /--
 info: 'StatMech.Ising.Scaling.TruncatedEvenLaw.eq_two_of_polar_truncations_qiu' depends on axioms: [propext,
  Classical.choice,
@@ -53,5 +53,10 @@ info: 'StatMech.Ising.Scaling.TruncatedEvenLaw.eq_two_of_polar_truncations_qiu' 
 -/
 #guard_msgs in
 #print axioms StatMech.Ising.Scaling.TruncatedEvenLaw.eq_two_of_polar_truncations_qiu
+
+/--
+info: 'StatMech.Ising.Scaling.TruncatedEvenLaw.costRealInputW_iff_weightedCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.TruncatedEvenLaw.costRealInputW_iff_weightedCost
 
 end PhyslibExtTest.CondensedMatter.IsingModel.Scaling.TruncatedEvenLaw

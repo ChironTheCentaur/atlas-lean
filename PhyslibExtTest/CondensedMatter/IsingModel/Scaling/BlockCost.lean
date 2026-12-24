@@ -118,4 +118,29 @@ info: 'StatMech.Ising.Scaling.BlockCost.eq_two_of_blocks' depends on axioms: [pr
 -/
 #guard_msgs (whitespace := lax) in #print axioms eq_two_of_blocks
 
+/--
+info: 'StatMech.Ising.Scaling.BlockCost.BlockHypW.blockFn_holo' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.BlockCost.BlockHypW.blockFn_holo
+
+/--
+info: 'StatMech.Ising.Scaling.BlockCost.BlockHypW.norm_blockFn_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.BlockCost.BlockHypW.norm_blockFn_le
+
+/--
+info: 'StatMech.Ising.Scaling.BlockCost.dyadicChart_of_blocksW' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.BlockCost.dyadicChart_of_blocksW
+
+/--
+info: 'StatMech.Ising.Scaling.BlockCost.sumConstW_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.BlockCost.sumConstW_pos
+
+/--
+info: 'StatMech.Ising.Scaling.BlockCost.eq_two_of_blocksW' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.BlockCost.eq_two_of_blocksW
+
 end PhyslibExtTest.CondensedMatter.IsingModel.Scaling.BlockCost

@@ -34,6 +34,10 @@ summability on `ℤ² × ℤ² × ℤ² × ℤ²`. The proof follows the paper (
   exact shape of `KernelDerivative.kbound_qiu`, `‖K₄ n‖ ≤ C₄ / (1+∑_{i<4}|n_i|)^l`. The total
   is linear in `C₄`, so the factor `R⁻¹ exp(-(log R - |Im z|)²/(8σ²))` of `kbound_qiu` passes
   through to the sum unchanged.
+* `fourSum_le_of_weights`, `fourSum_le_of_weights_kbound`: the `s = 0` case with any summable
+  nonnegative weight `w` on the outer indices, `|X i p| ≤ A w(i)`, `|Y j q| ≤ B w(j)`, `l > 4`,
+  total `A B C (∑ w)² ∑ wJ^{-l}`. This is the shape eq. `(cost)` gives with the offset Fourier
+  weight `fourierWeight` of 2d-5D, which does not decay like `(1+|i|₁)^{-r}` for any `r > 2`.
 -/
 
 @[expose] public section
@@ -301,6 +305,85 @@ theorem fourSum_le_of_kbound {F : Type*} [SeminormedAddCommGroup F]
     exact hK _
   obtain ⟨-, h1, h2⟩ := fourSum_le (K := fun p q => ‖K₄ (Fin.append p q)‖) hA hB hC hs hr hl
     hX hY hK'
+  exact ⟨h1, h2⟩
+
+/-! ### Summable outer weights (Qiu's `s = 0` case) -/
+
+/-- The majorant `w(i) w(j) wJ(p,q)^{-l}` for a weight `w` on the outer indices. -/
+noncomputable def majorantW (w : (Fin 2 → ℤ) → ℝ) (l : ℝ) (x : Idx) : ℝ :=
+  (w x.1.1 * w x.1.2) * wJ x.2.1 x.2.2 ^ (-l)
+
+theorem summable_majorantW {w : (Fin 2 → ℤ) → ℝ} (hw0 : ∀ m, 0 ≤ w m) (hw : Summable w) {l : ℝ}
+    (hl : 4 < l) : Summable (majorantW w l) :=
+  (hw.mul_of_nonneg hw hw0 hw0).mul_of_nonneg (summable_wJ_rpow hl)
+    (fun _ => mul_nonneg (hw0 _) (hw0 _)) (fun _ => (Real.rpow_pos_of_pos (wJ_pos _ _) _).le)
+
+theorem tsum_majorantW {w : (Fin 2 → ℤ) → ℝ} (hw0 : ∀ m, 0 ≤ w m) (hw : Summable w) {l : ℝ}
+    (hl : 4 < l) :
+    ∑' x, majorantW w l x =
+      (∑' m : Fin 2 → ℤ, w m) ^ 2 * ∑' x : (Fin 2 → ℤ) × (Fin 2 → ℤ), wJ x.1 x.2 ^ (-l) := by
+  have hnN : Summable fun m : Fin 2 → ℤ => ‖w m‖ :=
+    hw.congr fun m => (Real.norm_of_nonneg (hw0 m)).symm
+  have hnJ : Summable fun x : (Fin 2 → ℤ) × (Fin 2 → ℤ) => ‖wJ x.1 x.2 ^ (-l)‖ :=
+    (summable_wJ_rpow hl).norm
+  have hNN : Summable fun y : (Fin 2 → ℤ) × (Fin 2 → ℤ) => ‖w y.1 * w y.2‖ := hnN.mul_norm hnN
+  unfold majorantW
+  rw [← tsum_mul_tsum_of_summable_norm hNN hnJ, ← tsum_mul_tsum_of_summable_norm hnN hnN, sq]
+
+/-- **The four-index sum with summable outer weights** (Qiu `sec:two` with `s = 0`, the shape
+`lem:cost` gives): if `|X i p| ≤ A w(i)`, `|Y j q| ≤ B w(j)` with `w ≥ 0` summable on `ℤ²` and
+`|K p q| ≤ C wJ(p,q)^{-l}` with `l > 4`, then `(i,j,p,q) ↦ X i p · K p q · Y j q` is absolutely
+summable with `∑ |X K Y| ≤ A B C (∑ w)² ∑ wJ^{-l}`. No polynomial decay of `w` in `|i|₁` is
+needed: the inner indices `p, q` are summed against the kernel alone. -/
+theorem fourSum_le_of_weights {X Y K : (Fin 2 → ℤ) → (Fin 2 → ℤ) → ℝ}
+    {w : (Fin 2 → ℤ) → ℝ} (hw0 : ∀ m, 0 ≤ w m) (hw : Summable w) {A B C l : ℝ}
+    (hA : 0 ≤ A) (_hB : 0 ≤ B) (hC : 0 ≤ C) (hl : 4 < l)
+    (hX : ∀ i p, |X i p| ≤ A * w i) (hY : ∀ j q, |Y j q| ≤ B * w j)
+    (hK : ∀ p q, |K p q| ≤ C * wJ p q ^ (-l)) :
+    Summable (fun x : Idx => X x.1.1 x.2.1 * K x.2.1 x.2.2 * Y x.1.2 x.2.2) ∧
+    Summable (fun x : Idx => |X x.1.1 x.2.1 * K x.2.1 x.2.2 * Y x.1.2 x.2.2|) ∧
+    ∑' x : Idx, |X x.1.1 x.2.1 * K x.2.1 x.2.2 * Y x.1.2 x.2.2| ≤
+      A * B * C * ((∑' m : Fin 2 → ℤ, w m) ^ 2 *
+        ∑' x : (Fin 2 → ℤ) × (Fin 2 → ℤ), wJ x.1 x.2 ^ (-l)) := by
+  have hpt : ∀ x : Idx, |X x.1.1 x.2.1 * K x.2.1 x.2.2 * Y x.1.2 x.2.2| ≤
+      A * B * C * majorantW w l x := by
+    rintro ⟨⟨i, j⟩, ⟨p, q⟩⟩
+    have hJ := (Real.rpow_pos_of_pos (wJ_pos p q) (-l)).le
+    have := hw0 i; have := hw0 j
+    simp only [abs_mul, majorantW]
+    calc |X i p| * |K p q| * |Y j q| ≤ (A * w i) * (C * wJ p q ^ (-l)) * (B * w j) := by
+          gcongr
+          · exact hX i p
+          · exact hK p q
+          · exact hY j q
+      _ = _ := by ring
+  have hM := (summable_majorantW hw0 hw hl).mul_left (A * B * C)
+  have habs : Summable (fun x : Idx => |X x.1.1 x.2.1 * K x.2.1 x.2.2 * Y x.1.2 x.2.2|) :=
+    Summable.of_nonneg_of_le (fun x => abs_nonneg _) hpt hM
+  refine ⟨habs.of_abs, habs, ?_⟩
+  calc ∑' x : Idx, |X x.1.1 x.2.1 * K x.2.1 x.2.2 * Y x.1.2 x.2.2|
+      ≤ ∑' x : Idx, A * B * C * majorantW w l x := habs.tsum_le_tsum hpt hM
+    _ = _ := by rw [tsum_mul_left, tsum_majorantW hw0 hw hl]
+
+/-- `fourSum_le_of_weights` with the kernel bound in the shape of `kbound_qiu`. -/
+theorem fourSum_le_of_weights_kbound {F : Type*} [SeminormedAddCommGroup F]
+    {X Y : (Fin 2 → ℤ) → (Fin 2 → ℤ) → ℝ} {K₄ : (Fin 4 → ℤ) → F} {w : (Fin 2 → ℤ) → ℝ}
+    (hw0 : ∀ m, 0 ≤ w m) (hw : Summable w) {A B C₄ : ℝ} {l : ℕ}
+    (hA : 0 ≤ A) (hB : 0 ≤ B) (hC : 0 ≤ C₄) (hl : 4 < l)
+    (hX : ∀ i p, |X i p| ≤ A * w i) (hY : ∀ j q, |Y j q| ≤ B * w j)
+    (hK : ∀ n : Fin 4 → ℤ, ‖K₄ n‖ ≤ C₄ / (1 + ∑ i, |(n i : ℝ)|) ^ l) :
+    Summable (fun x : Idx =>
+      |X x.1.1 x.2.1 * ‖K₄ (Fin.append x.2.1 x.2.2)‖ * Y x.1.2 x.2.2|) ∧
+    ∑' x : Idx, |X x.1.1 x.2.1 * ‖K₄ (Fin.append x.2.1 x.2.2)‖ * Y x.1.2 x.2.2| ≤
+      A * B * C₄ * ((∑' m : Fin 2 → ℤ, w m) ^ 2 *
+        ∑' x : (Fin 2 → ℤ) × (Fin 2 → ℤ), wJ x.1 x.2 ^ (-(l : ℝ))) := by
+  have hK' : ∀ p q, |‖K₄ (Fin.append p q)‖| ≤ C₄ * wJ p q ^ (-(l : ℝ)) := by
+    intro p q
+    rw [abs_norm, Real.rpow_neg (wJ_pos p q).le, Real.rpow_natCast, ← div_eq_mul_inv,
+      wJ_eq_append]
+    exact hK _
+  obtain ⟨-, h1, h2⟩ := fourSum_le_of_weights (K := fun p q => ‖K₄ (Fin.append p q)‖) hw0 hw
+    hA hB hC (by exact_mod_cast hl) hX hY hK'
   exact ⟨h1, h2⟩
 
 end StatMech.Ising.Scaling.KernelSum

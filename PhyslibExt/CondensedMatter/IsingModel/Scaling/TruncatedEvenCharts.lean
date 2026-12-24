@@ -27,13 +27,14 @@ uniform Cauchy property in `L` comes from the cost of the truncation differences
   level, uniformly Cauchy in `L` on each rectangle, with the real-axis identity as a limit in `L`.
 * `DyadicChart.summable_and_tsum_le`, `uniformCauchySeqOn_of_le`: the dyadic sum on the whole
   rectangle and the Cauchy criterion used for T2.
-* `BlockHyp.integrableOn_tsum`, `blockFn_sub`: the block is bilinear in its edge vectors.
+* `BlockHyp.integrableOn_tsum`, `blockFn_sub`: the block is bilinear in its edge vectors (and
+  `BlockHypW.integrableOn_tsum`, `blockFn_subW` for the weighted form).
 * `blockHyp_of_cost₂`: `BlockInputs.blockHyp_of_cost` with different costs on the two sides.
 * `eq_two_of_cost_truncations_offCentre` (T1 + T2 for eq. `(two)` on Qiu's chart): the hypotheses
   of `OffCentreCharts.eq_two_of_cost_offCentre` per truncation level, plus `lem:cost` for the
   differences `Dm_{L'} - Dm_L`, `Dp_{L'} - Dp_L` at cost `M δ_L` with `δ_L → 0` (the shape of
-  the S-cost difference bound, `HANDOFF_R6b4.md` output (b), with the weight of
-  `CostRealInput`), and the real-axis identity as a limit in `L`.
+  the S-cost difference bound, `HANDOFF_R6b4.md` output (b), with the offset Fourier weight of
+  `CostRealInputW`), and the real-axis identity as a limit in `L`.
 * `eq_two_of_truncations_qiu`: the same with Qiu's kernel (`KernelWiring`, rungs K3/K4), so the
   kernel hypotheses are discharged; left are `lem:cost` per level and for the differences, and
   the real-axis limit (S-real).
@@ -245,6 +246,42 @@ theorem blockFn_sub {a a' a₁ b b' b₁ : (Fin 2 → ℤ) → (Fin 2 → ℤ) �
   simp only [term, ha, hb, map_sub, sub_apply]
   ring
 
+variable {w : (Fin 2 → ℤ) → ℝ}
+
+/-- `BlockHyp.integrableOn_tsum` for `BlockHypW`: the four-index sum of one block is integrable
+in `v` over the range `[R/4, 3R]`. -/
+theorem _root_.StatMech.Ising.Scaling.BlockCost.BlockHypW.integrableOn_tsum
+    {a b : (Fin 2 → ℤ) → (Fin 2 → ℤ) → ℂ → E} {A Bc : ℝ}
+    (H : BlockHypW U B a b K R c A Bc C₄ w l) {z : ℂ} (hz : z ∈ U) :
+    IntegrableOn (fun v => ∑' x : Idx, term B a b K x z v) (Icc (R / 4) (3 * R)) := by
+  obtain ⟨m, hm, -, hmb⟩ := H.summable_majorant
+  have htv : ∀ x, ContinuousOn (term B a b K x z) (Icc (R / 4) (3 * R)) :=
+    fun x => (B (a x.1.1 x.2.1 z)).continuous.comp_continuousOn
+      ((H.hKv _ z hz).clm_apply continuousOn_const)
+  exact (continuousOn_tsum htv hm (fun x v hv => hmb x z hz v hv)).integrableOn_Icc
+
+/-- **`blockFn_sub` for `BlockHypW`**: for edges with `a₁ = a' - a`, `b₁ = b' - b`
+(pointwise at `z`), `G(a', b') - G(a, b) = G(a₁, b') + G(a, b₁)`. -/
+theorem blockFn_subW {a a' a₁ b b' b₁ : (Fin 2 → ℤ) → (Fin 2 → ℤ) → ℂ → E}
+    {A Bc A' Bc' A₁ Bc₁ A₂ Bc₂ : ℝ}
+    (H : BlockHypW U B a b K R c A Bc C₄ w l) (H' : BlockHypW U B a' b' K R c A' Bc' C₄ w l)
+    (H₁ : BlockHypW U B a₁ b' K R c A₁ Bc₁ C₄ w l) (H₂ : BlockHypW U B a b₁ K R c A₂ Bc₂ C₄ w l)
+    {z : ℂ} (hz : z ∈ U) (ha : ∀ i p, a₁ i p z = a' i p z - a i p z)
+    (hb : ∀ j q, b₁ j q z = b' j q z - b j q z) :
+    blockFn B a' b' K R z - blockFn B a b K R z =
+      blockFn B a₁ b' K R z + blockFn B a b₁ K R z := by
+  unfold blockFn
+  rw [← integral_sub (H'.integrableOn_tsum hz) (H.integrableOn_tsum hz),
+    ← integral_add (H₁.integrableOn_tsum hz) (H₂.integrableOn_tsum hz)]
+  refine setIntegral_congr_fun measurableSet_Icc fun v hv => ?_
+  have hs : ∀ {a b : (Fin 2 → ℤ) → (Fin 2 → ℤ) → ℂ → E} {A Bc : ℝ},
+      BlockHypW U B a b K R c A Bc C₄ w l → Summable (fun x : Idx => term B a b K x z v) :=
+    fun H => (H.summable_and_le hz hv).1.of_norm
+  rw [← (hs H').tsum_sub (hs H), ← (hs H₁).tsum_add (hs H₂)]
+  refine tsum_congr fun x => ?_
+  simp only [term, ha, hb, map_sub, sub_apply]
+  ring
+
 end Bilinear
 
 /-! ### `lem:cost` with different costs on the two sides -/
@@ -264,32 +301,30 @@ theorem blockHyp_of_cost₂ {U : Set ℂ} {B : H →L[ℂ] H →L[ℂ] ℂ} (hB 
     (hNK : K₀ * Real.exp (μ * Y) ≤ N)
     (hK : 1 ≤ K₀ * Real.cos (μ * a₀) * (1 - Real.exp (-(2 * μ))))
     (hWm : CoeffDecay Wm (π / (2 * μ)) Y C₀) (hWp : CoeffDecay Wp (π / (2 * μ)) Y C₀)
-    (hcm : CostRealInput Dm Wm (π / (2 * μ)) N Mm C₁)
-    (hcp : CostRealInput Dp Wp (π / (2 * μ)) N Mp C₁)
+    (hcm : CostRealInputW Dm Wm (π / (2 * μ)) N Mm C₁)
+    (hcp : CostRealInputW Dp Wp (π / (2 * μ)) N Mp C₁)
     (hR : 0 < R) (hc : 0 ≤ c) (hC₄ : 0 ≤ C₄) (hl : 4 < l)
     (hKz : ∀ n, ∀ v ∈ Icc (R / 4) (3 * R), DifferentiableOn ℂ (fun z => K n z v) U)
     (hKv : ∀ n, ∀ z ∈ U, ContinuousOn (K n z) (Icc (R / 4) (3 * R)))
     (hKb : ∀ n, ∀ z ∈ U, ∀ v ∈ Icc (R / 4) (3 * R), ‖K n z v‖ ≤
       C₄ / (1 + ∑ i, |(n i : ℝ)|) ^ l * (R⁻¹ * Real.exp (-c * (Real.log R - |z.im|) ^ 2))) :
-    BlockHyp U B (edge Dm Wm) (edge Dp Wp) K R c
-      (Mm * Real.sqrt (C₀ ^ 2 + C₁ ^ 2)) (Mp * Real.sqrt (C₀ ^ 2 + C₁ ^ 2)) C₄ 4 0 l where
+    BlockHypW U B (edge Dm Wm) (edge Dp Wp) K R c
+      (Mm * Real.sqrt (C₀ ^ 2 + C₁ ^ 2)) (Mp * Real.sqrt (C₀ ^ 2 + C₁ ^ 2)) C₄ fw l where
   hB := hB
   hR := hR
   hA := mul_nonneg hMm.le (Real.sqrt_nonneg _)
   hBc := mul_nonneg hMp.le (Real.sqrt_nonneg _)
   hC := hC₄
   hc := hc
-  hs := le_rfl
-  hr := by norm_num
-  hl := by
-    have : (4 : ℝ) < l := by exact_mod_cast hl
-    linarith
+  hw0 := fw_nonneg
+  hw := summable_fw
+  hl := hl
   ha i p := (edge_holo ha₀ hWm i p).mono hU
   hb j q := (edge_holo ha₀ hWp j q).mono hU
   hKz := hKz
   hKv := hKv
-  norm_a i p z hz := norm_edge_le hMm hμ hY ha₀ hNK hK hWm hcm i p (hU hz)
-  norm_b j q z hz := norm_edge_le hMp hμ hY ha₀ hNK hK hWp hcp j q (hU hz)
+  norm_a i p _ hz := norm_edge_le hMm hμ hY ha₀ hNK hK hWm hcm i p (hU hz)
+  norm_b j q _ hz := norm_edge_le hMp hμ hY ha₀ hNK hK hWp hcp j q (hU hz)
   norm_K := hKb
 
 /-- `costM² (C₀² + C₁²) = C² (C₀² + C₁²) a² h^{-4}`: the product of the two edge costs. -/
@@ -325,17 +360,17 @@ theorem eq_two_of_cost_truncations_offCentre {Q : ℝ → ℂ} {μ b a₀ cs c C
     (K : ℝ → ℕ → ℤ → (Fin 4 → ℤ) → ℂ → ℝ → H →L[ℂ] H)
     (hWm : ∀ α k j, CoeffDecay (Wm α k j) (π / (2 * μ)) (Y₀ k) C₀)
     (hWp : ∀ α k j, CoeffDecay (Wp α k j) (π / (2 * μ)) (Y₀ k) C₀)
-    (hcm : ∀ α k j L, CostRealInput (Dm α k j L) (Wm α k j) (π / (2 * μ)) (N k)
+    (hcm : ∀ α k j L, CostRealInputW (Dm α k j L) (Wm α k j) (π / (2 * μ)) (N k)
       (costM C cs μ (Y₀ k) (a k) j) C₁)
-    (hcp : ∀ α k j L, CostRealInput (Dp α k j L) (Wp α k j) (π / (2 * μ)) (N k)
+    (hcp : ∀ α k j L, CostRealInputW (Dp α k j L) (Wp α k j) (π / (2 * μ)) (N k)
       (costM C cs μ (Y₀ k) (a k) j) C₁)
     {δ : ℝ → ℕ → ℕ → ℝ} (hδ0 : ∀ α k L, 0 < δ α k L)
     (hδ : ∀ α k, Tendsto (δ α k) atTop (𝓝 0))
     (hdm : ∀ α k j L L', L ≤ L' →
-      CostRealInput (fun n => Dm α k j L' n - Dm α k j L n) (Wm α k j) (π / (2 * μ)) (N k)
+      CostRealInputW (fun n => Dm α k j L' n - Dm α k j L n) (Wm α k j) (π / (2 * μ)) (N k)
         (costM C cs μ (Y₀ k) (a k) j * δ α k L) C₁)
     (hdp : ∀ α k j L L', L ≤ L' →
-      CostRealInput (fun n => Dp α k j L' n - Dp α k j L n) (Wp α k j) (π / (2 * μ)) (N k)
+      CostRealInputW (fun n => Dp α k j L' n - Dp α k j L n) (Wp α k j) (π / (2 * μ)) (N k)
         (costM C cs μ (Y₀ k) (a k) j * δ α k L) C₁)
     (hKz : ∀ α k j n, ∀ v ∈ Icc ((2 : ℝ) ^ j / 4) (3 * (2 : ℝ) ^ j),
       DifferentiableOn ℂ (fun z => K α k j n z v) (offRect b a₀ (Y₀ k - 1)))
@@ -354,33 +389,33 @@ theorem eq_two_of_cost_truncations_offCentre {Q : ℝ → ℂ} {μ b a₀ cs c C
   have hμ0 : 0 < μ := by linarith
   set c₀ : ℝ := (b + a₀) / 2 with hc₀
   have ha' : π / 8 < (a₀ - b) / 2 := by linarith
-  have hl4 : (4 : ℝ) < l := by exact_mod_cast hl
-  have hS : 0 < sumConst 4 0 l := sumConst_pos (by norm_num) (by linarith)
+  have hS : 0 < sumConstW fw l :=
+    sumConstW_pos fw_nonneg summable_fw (by rw [fw_zero]; norm_num) hl
   set sq : ℝ := Real.sqrt (C₀ ^ 2 + C₁ ^ 2)
   set Kc : ℝ := C ^ 2 * (C₀ ^ 2 + C₁ ^ 2)
-  set Kt : ℝ := 11 / 4 * Kc * C₄ * sumConst 4 0 l
+  set Kt : ℝ := 11 / 4 * Kc * C₄ * sumConstW fw l
   have hKt : 0 < Kt := by simp only [Kt, Kc]; positivity
   set M : ℕ → ℤ → ℝ := fun k j => costM C cs μ (Y₀ k) (a k) j
   have hM : ∀ k j, 0 < M k j := fun k j => costM_pos hC hcs (ha k) j
   have hR : ∀ j : ℤ, (0 : ℝ) < (2 : ℝ) ^ j := fun j => zpow_pos two_pos j
   -- the block hypotheses on the chart, with two costs
   have H₂ : ∀ α k j {Dm' Dp' : ℤ × ℤ → H →L[ℂ] H} {Mm Mp : ℝ}, 0 < Mm → 0 < Mp →
-      CostRealInput Dm' (Wm α k j) (π / (2 * μ)) (N k) Mm C₁ →
-      CostRealInput Dp' (Wp α k j) (π / (2 * μ)) (N k) Mp C₁ →
-      BlockHyp (offRect b a₀ (Y₀ k - 1)) (B α) (edge Dm' (Wm α k j)) (edge Dp' (Wp α k j))
-        (K α k j) ((2 : ℝ) ^ j) c (Mm * sq) (Mp * sq) C₄ 4 0 l :=
+      CostRealInputW Dm' (Wm α k j) (π / (2 * μ)) (N k) Mm C₁ →
+      CostRealInputW Dp' (Wp α k j) (π / (2 * μ)) (N k) Mp C₁ →
+      BlockHypW (offRect b a₀ (Y₀ k - 1)) (B α) (edge Dm' (Wm α k j)) (edge Dp' (Wp α k j))
+        (K α k j) ((2 : ℝ) ^ j) c (Mm * sq) (Mp * sq) C₄ fw l :=
     fun α k j _ _ _ _ hMm hMp hm hp => blockHyp_of_cost₂ (hB α) (offRect_subset_rect hb)
       hMm hMp hμ0 (by linarith [hY₀2 k]) ha₀' (hNK k) hK (hWm α k j) (hWp α k j) hm hp
       (hR j) hc.le hC₄.le hl (hKz α k j) (hKv α k j) (hKb α k j)
-  have HL : ∀ α k j L, BlockHyp (offRect b a₀ (Y₀ k - 1)) (B α) (edge (Dm α k j L) (Wm α k j))
+  have HL : ∀ α k j L, BlockHypW (offRect b a₀ (Y₀ k - 1)) (B α) (edge (Dm α k j L) (Wm α k j))
       (edge (Dp α k j L) (Wp α k j)) (K α k j) ((2 : ℝ) ^ j) c (M k j * sq) (M k j * sq)
-      C₄ 4 0 l := fun α k j L => H₂ α k j (hM k j) (hM k j) (hcm α k j L) (hcp α k j L)
+      C₄ fw l := fun α k j L => H₂ α k j (hM k j) (hM k j) (hcm α k j L) (hcp α k j L)
   have hAB : ∀ k j, M k j * sq * (M k j * sq) ≤
       Kc * a k ^ 2 * (hEven cs μ (Y₀ k - 2) ((2 : ℝ) ^ j))⁻¹ ^ 4 := fun k j =>
     le_of_eq ((costM_sq_mul j).trans (by simp only [Kc]))
   -- the dyadic charts in the centred coordinate `z = θ - c₀`, one for each truncation level
   set DC : ℝ → ∀ k : ℕ, ℕ → DyadicChart ((a₀ - b) / 2) μ cs c (Kt * a k ^ 2) (Y₀ k) :=
-    fun α k L => dyadicChart_of_blocks (K₀ := Kc * a k ^ 2) (fun _ => B α)
+    fun α k L => dyadicChart_of_blocksW (K₀ := Kc * a k ^ 2) (fun _ => B α)
       (fun j i p z => edge (Dm α k j L) (Wm α k j) i p (z + c₀))
       (fun j i p z => edge (Dp α k j L) (Wp α k j) i p (z + c₀))
       (fun j n z v => K α k j n (z + c₀) v) (fun j => M k j * sq) (fun j => M k j * sq)
@@ -412,7 +447,7 @@ theorem eq_two_of_cost_truncations_offCentre {Q : ℝ → ℂ} {μ b a₀ cs c C
       change ‖blockFn (B α) (edge (Dm α k j L') (Wm α k j)) (edge (Dp α k j L') (Wp α k j))
           (K α k j) ((2 : ℝ) ^ j) (z + c₀) - blockFn (B α) (edge (Dm α k j L) (Wm α k j))
           (edge (Dp α k j L) (Wp α k j)) (K α k j) ((2 : ℝ) ^ j) (z + c₀)‖ ≤ _
-      rw [blockFn_sub (HL α k j L) (HL α k j L') (H₁ j) (H₃ j) hw
+      rw [blockFn_subW (HL α k j L) (HL α k j L') (H₁ j) (H₃ j) hw
         (fun i p => by simp [edge]) (fun i p => by simp [edge])]
       have h1 := (H₁ j).norm_blockFn_le hw
       have h3 := (H₃ j).norm_blockFn_le hw
@@ -425,10 +460,10 @@ theorem eq_two_of_cost_truncations_offCentre {Q : ℝ → ℂ} {μ b a₀ cs c C
           δ α k L * (Kc * a k ^ 2 * (hEven cs μ (Y₀ k - 2) ((2 : ℝ) ^ j))⁻¹ ^ 4) := by
         rw [← he]; ring
       refine (norm_add_le _ _).trans ((add_le_add h1 h3).trans_eq ?_)
-      rw [show M k j * δ α k L * sq * (M k j * sq) * C₄ * sumConst 4 0 l =
-          (M k j * δ α k L * sq) * (M k j * sq) * (C₄ * sumConst 4 0 l) by ring,
-        show M k j * sq * (M k j * δ α k L * sq) * C₄ * sumConst 4 0 l =
-          (M k j * sq) * (M k j * δ α k L * sq) * (C₄ * sumConst 4 0 l) by ring, he, he']
+      rw [show M k j * δ α k L * sq * (M k j * sq) * C₄ * sumConstW fw l =
+          (M k j * δ α k L * sq) * (M k j * sq) * (C₄ * sumConstW fw l) by ring,
+        show M k j * sq * (M k j * δ α k L * sq) * C₄ * sumConstW fw l =
+          (M k j * sq) * (M k j * δ α k L * sq) * (C₄ * sumConstW fw l) by ring, he, he']
       simp only [Kt]
       ring
     have hδk := (hδ0 α k L).le
@@ -478,17 +513,17 @@ theorem eq_two_of_truncations_qiu {Q : ℝ → ℂ} {μ b a₀ cs C C₀ C₁ K�
     (Dm Dp : ℝ → ℕ → ℤ → ℕ → ℤ × ℤ → H →L[ℂ] H) (Wm Wp : ℝ → ℕ → ℤ → ℤ × ℤ → ℂ → H)
     (hWm : ∀ α k j, CoeffDecay (Wm α k j) (π / (2 * μ)) (Y₀ k) C₀)
     (hWp : ∀ α k j, CoeffDecay (Wp α k j) (π / (2 * μ)) (Y₀ k) C₀)
-    (hcm : ∀ α k j L, CostRealInput (Dm α k j L) (Wm α k j) (π / (2 * μ)) (N k)
+    (hcm : ∀ α k j L, CostRealInputW (Dm α k j L) (Wm α k j) (π / (2 * μ)) (N k)
       (costM C cs μ (Y₀ k) (a k) j) C₁)
-    (hcp : ∀ α k j L, CostRealInput (Dp α k j L) (Wp α k j) (π / (2 * μ)) (N k)
+    (hcp : ∀ α k j L, CostRealInputW (Dp α k j L) (Wp α k j) (π / (2 * μ)) (N k)
       (costM C cs μ (Y₀ k) (a k) j) C₁)
     {δ : ℝ → ℕ → ℕ → ℝ} (hδ0 : ∀ α k L, 0 < δ α k L)
     (hδ : ∀ α k, Tendsto (δ α k) atTop (𝓝 0))
     (hdm : ∀ α k j L L', L ≤ L' →
-      CostRealInput (fun n => Dm α k j L' n - Dm α k j L n) (Wm α k j) (π / (2 * μ)) (N k)
+      CostRealInputW (fun n => Dm α k j L' n - Dm α k j L n) (Wm α k j) (π / (2 * μ)) (N k)
         (costM C cs μ (Y₀ k) (a k) j * δ α k L) C₁)
     (hdp : ∀ α k j L L', L ≤ L' →
-      CostRealInput (fun n => Dp α k j L' n - Dp α k j L n) (Wp α k j) (π / (2 * μ)) (N k)
+      CostRealInputW (fun n => Dp α k j L' n - Dp α k j L n) (Wp α k j) (π / (2 * μ)) (N k)
         (costM C cs μ (Y₀ k) (a k) j * δ α k L) C₁)
     (Φ : ℝ → ℕ → ℤ → ℂ → H →L[ℂ] H) (hΦ : ∀ α k j, DifferentiableOn ℂ (Φ α k j) {w | 0 < w.re})
     {CΦ : ℝ} (hΦb : ∀ α k j, ∀ w : ℂ, 0 < w.re → ‖Φ α k j w‖ ≤ CΦ)

@@ -51,4 +51,25 @@ info: 'StatMech.Ising.Scaling.BlockInputs.eq_two_of_cost' depends on axioms: [pr
 -/
 #guard_msgs (whitespace := lax) in #print axioms eq_two_of_cost
 
+/-- The outer weight of eq. `(two)` at `(3, 0)`: `fourierWeight = 1/16`, while
+`(1 + |i|₁)^{-4} = 1/256`; `CoeffDecay` now asks only for the former. -/
+example : StatMech.Ising.Scaling.BlockInputs.fw ![3, 0] = 1 / 16 := by
+  norm_num [StatMech.Ising.Scaling.BlockInputs.fw, StatMech.Ising.Scaling.BlockInputs.toPair,
+    StatMech.Ising.Scaling.AngleCharts.fourierWeight]
+
+/--
+info: 'StatMech.Ising.Scaling.BlockInputs.summable_fw' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.BlockInputs.summable_fw
+
+/--
+info: 'StatMech.Ising.Scaling.BlockInputs.costRealInputW_of_costRealInput' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.BlockInputs.costRealInputW_of_costRealInput
+
+/--
+info: 'StatMech.Ising.Scaling.BlockInputs.coeffDecay_of_offsetFourierDecay' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.BlockInputs.coeffDecay_of_offsetFourierDecay
+
 end PhyslibExtTest.CondensedMatter.IsingModel.Scaling.BlockInputs

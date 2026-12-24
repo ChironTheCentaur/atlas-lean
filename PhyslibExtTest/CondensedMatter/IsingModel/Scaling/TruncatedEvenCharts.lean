@@ -99,4 +99,9 @@ info: 'StatMech.Ising.Scaling.TruncatedEvenCharts.eq_two_of_truncations_qiu' dep
 #guard_msgs in
 #print axioms StatMech.Ising.Scaling.TruncatedEvenCharts.eq_two_of_truncations_qiu
 
+/--
+info: 'StatMech.Ising.Scaling.TruncatedEvenCharts.blockFn_subW' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.TruncatedEvenCharts.blockFn_subW
+
 end PhyslibExtTest.CondensedMatter.IsingModel.Scaling.TruncatedEvenCharts

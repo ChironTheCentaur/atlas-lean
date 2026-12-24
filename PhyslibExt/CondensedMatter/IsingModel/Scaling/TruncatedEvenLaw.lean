@@ -37,7 +37,7 @@ open StatMech.Ising.Scaling.SlabInsertion StatMech.Ising.Scaling.OddOrder
 open StatMech.Ising.Scaling.TruncatedLawCost StatMech.Ising.Scaling.TruncatedEvenCharts
 open StatMech.Ising.Scaling.BlockInputs StatMech.Ising.Scaling.BlockCost
 open StatMech.Ising.Scaling.KernelWiring StatMech.Ising.Scaling.KernelChart
-open StatMech.Ising.Scaling.TorusFourierDecay
+open StatMech.Ising.Scaling.TorusFourierDecay StatMech.Ising.Scaling.AngleCharts
 open scoped Real
 
 local notation "⟪" x ", " y "⟫" => @inner ℂ _ _ x y
@@ -99,29 +99,35 @@ def TruncBlocks.PolarTail (S : TruncBlocks Θ hΘ V) (N L : ℕ) (M : ℝ) : Pro
       ENNReal.ofReal (M ^ (2 * N))
 
 /-- The coefficient vectors are local vectors on the real chart with `‖W_q(x)‖₄ ≤ C₁ w_q`,
-`w_q = (1 + |q|₁)^{-4}`. -/
+`w_q = fourierWeight q` (the offset Fourier weight of 2d-5D; until R6b11 this asked for
+`(1 + |q|₁)^{-4}`). -/
 def RealL4 (Wc : ℤ × ℤ → ℂ → RS Θ hΘ V) (a C₁ : ℝ) : Prop :=
   ∃ Wl : ℤ × ℤ → ℝ → OSVec (reflL2 Θ hΘ) V,
     (∀ q, ∀ x : ℝ, |x| ≤ a → Wc q x = (Wl q x : Completion (OSVec (reflL2 Θ hΘ) V))) ∧
     ∀ q, ∀ x : ℝ, |x| ≤ a → MemLp ((Wl q x).vec : Ω → ℂ) 4 μ ∧
-      eLpNorm ((Wl q x).vec : Ω → ℂ) 4 μ ≤
-        ENNReal.ofReal (C₁ * ((1 + (|(q.1 : ℝ)| + |(q.2 : ℝ)|)) ^ 4)⁻¹)
+      eLpNorm ((Wl q x).vec : Ω → ℂ) 4 μ ≤ ENNReal.ofReal (C₁ * fourierWeight q)
 
-theorem costRealInput_of_polar (S : TruncBlocks Θ hΘ V) {N : ℕ} {M C₁ a : ℝ} (hM : 0 ≤ M)
+/-- `CostRealInputW` is `TruncatedLawCost.WeightedCost` with `w = fourierWeight`. -/
+theorem costRealInputW_iff_weightedCost (D : ℤ × ℤ → RS Θ hΘ V →L[ℂ] RS Θ hΘ V)
+    (Wc : ℤ × ℤ → ℂ → RS Θ hΘ V) (a : ℝ) (N : ℕ) (M C₁ : ℝ) :
+    CostRealInputW D Wc a N M C₁ ↔ WeightedCost D Wc a N M C₁ fourierWeight :=
+  Iff.rfl
+
+theorem costRealInputW_of_polar (S : TruncBlocks Θ hΘ V) {N : ℕ} {M C₁ a : ℝ} (hM : 0 ≤ M)
     (hC₁ : 0 ≤ C₁) (hp : S.Polar N M) {Wc : ℤ × ℤ → ℂ → RS Θ hΘ V}
-    (hW : RealL4 Wc a C₁) (L : ℕ) : CostRealInput (S.D L) Wc a N M C₁ := by
+    (hW : RealL4 Wc a C₁) (L : ℕ) : CostRealInputW (S.D L) Wc a N M C₁ := by
   obtain ⟨Wl, hWl, hW4⟩ := hW
-  exact (costRealInput_iff_weightedCost _ _ _ _ _ _).2
-    (weightedCost_trunc N hM hC₁ (fun q => by positivity) hp Wc Wl hWl hW4 L)
+  exact (costRealInputW_iff_weightedCost _ _ _ _ _ _).2
+    (weightedCost_trunc N hM hC₁ fourierWeight_nonneg hp Wc Wl hWl hW4 L)
 
-theorem costRealInput_sub_of_polar (S : TruncBlocks Θ hΘ V) {N : ℕ} {M C₁ a : ℝ} {δ : ℕ → ℝ}
+theorem costRealInputW_sub_of_polar (S : TruncBlocks Θ hΘ V) {N : ℕ} {M C₁ a : ℝ} {δ : ℕ → ℝ}
     (hM : ∀ L, 0 ≤ M * δ L) (hC₁ : 0 ≤ C₁) (hp : ∀ L, S.PolarTail N L (M * δ L))
     {Wc : ℤ × ℤ → ℂ → RS Θ hΘ V} (hW : RealL4 Wc a C₁) {L L' : ℕ}
     (hLL : L ≤ L') :
-    CostRealInput (fun n => S.D L' n - S.D L n) Wc a N (M * δ L) C₁ := by
+    CostRealInputW (fun n => S.D L' n - S.D L n) Wc a N (M * δ L) C₁ := by
   obtain ⟨Wl, hWl, hW4⟩ := hW
-  exact (costRealInput_iff_weightedCost _ _ _ _ _ _).2
-    (weightedCost_trunc_sub N hM hC₁ (fun q => by positivity) (fun n L => hp L n) Wc Wl hWl hW4
+  exact (costRealInputW_iff_weightedCost _ _ _ _ _ _).2
+    (weightedCost_trunc_sub N hM hC₁ fourierWeight_nonneg (fun n L => hp L n) Wc Wl hWl hW4
       hLL)
 
 /-- **Eq. `(two)` through truncations from eq. `(polar)`** (Qiu `sec:two` with `lem:cost`):
@@ -171,12 +177,12 @@ theorem eq_two_of_polar_truncations_qiu {Q : ℝ → ℂ} {μ' b a₀ cs C C₀ 
   have hM : ∀ k j, 0 ≤ costM C cs μ' (Y₀ k) (a k) j := fun k j => (costM_pos hC hcs (ha k) j).le
   exact eq_two_of_truncations_qiu hμ hb0 ha₀π hb hba ha₀' hcs hC hC₀ hl hK hY₀2 hY₀ hNK ha hlog
     B hB (fun α k j L => (Sm α k j).D L) (fun α k j L => (Sp α k j).D L) Wm Wp hWm hWp
-    (fun α k j L => costRealInput_of_polar _ (hM k j) hC₁ (hpm α k j) (hWm4 α k j) L)
-    (fun α k j L => costRealInput_of_polar _ (hM k j) hC₁ (hpp α k j) (hWp4 α k j) L)
+    (fun α k j L => costRealInputW_of_polar _ (hM k j) hC₁ (hpm α k j) (hWm4 α k j) L)
+    (fun α k j L => costRealInputW_of_polar _ (hM k j) hC₁ (hpp α k j) (hWp4 α k j) L)
     hδ0 hδ
-    (fun α k j L L' hLL => costRealInput_sub_of_polar _
+    (fun α k j L L' hLL => costRealInputW_sub_of_polar _
       (fun L => mul_nonneg (hM k j) (hδ0 α k L).le) hC₁ (htm α k j) (hWm4 α k j) hLL)
-    (fun α k j L L' hLL => costRealInput_sub_of_polar _
+    (fun α k j L L' hLL => costRealInputW_sub_of_polar _
       (fun L => mul_nonneg (hM k j) (hδ0 α k L).le) hC₁ (htp α k j) (hWp4 α k j) hLL)
     Φ hΦ hΦb hχ hη hMχ hMη hχbox hηsupp hσ h hh hhR hreal
 

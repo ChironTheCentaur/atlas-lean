@@ -20,21 +20,26 @@ costs at most `C h^{-4} J^{o(1)} e^{-c(log R - Y)²}` per block."
 
 The block of `BlockCost` pairs the edge vectors `a_{ip} = D(B_{-,i+p})^T W⁻_i` and
 `b_{jq} = D(B_{+,j+q}) W⁺_j`. Lemma `lem:cost`, eq. `(cost)`, bounds each of them by
-`C (1+|i|)^{-r} h^{-2} J^{o(1)}`, uniformly in the block index `n = i + p`. This file proves the
-hypotheses `norm_a`, `norm_b` of `BlockCost.BlockHyp` and the product bound `A B ≤ K a_k h^{-4}` of
-`BlockCost.eq_two_of_blocks` from the inputs already used for eq. `(one)`:
-* `CoeffDecay` (the shape of `OddOrder.OffsetFourierDecay`, input (ii), 2d-5D): the offset Fourier
+`C w_i h^{-2} J^{o(1)}`, uniformly in the block index `n = i + p` (so `s = 0`). This file proves
+the hypotheses `norm_a`, `norm_b` of `BlockCost.BlockHypW` and the product bound
+`A B ≤ K a_k h^{-4}` of `BlockCost.eq_two_of_blocksW` from the inputs already used for eq. `(one)`:
+* `CoeffDecay` (= `OddOrder.OffsetFourierDecay`, input (ii), proved in 2d-5D): the offset Fourier
   coefficients are holomorphic on `|Re z| < π/(2μ)`, `|Im z| < Y₀`, continuous on the closure, and
-  `‖W_i(z)‖ ≤ C₀ (1 + |i|)^{-4}` there;
-* `OddOrder.CostRealInput` (the real-axis input of `lem:cost`, eq. `(polar)` through `lem:slab`) at
-  cost `M = C h^{-2} a_k`.
+  `‖W_i(z)‖ ≤ C₀ fourierWeight i` there;
+* `CostRealInputW` (the real-axis input of `lem:cost`, eq. `(polar)` through `lem:slab`, with the
+  same weight) at cost `M = C h^{-2} a_k`; `costRealInputW_of_costRealInput` gets it from the
+  `(1+|q|₁)^{-4}` form `OddOrder.CostRealInput`.
+
+The weight `fourierWeight i = ((1+|i₁|)(1+|i₂|))^{-2}` does not decay like `(1+|i|₁)^{-r}` for any
+`r > 2`, so the `(r, s)` form `BlockHyp` does not apply; with `s = 0` only summability of the outer
+weight is used (`KernelSum.fourSum_le_of_weights`).
 
 Main results:
-* `norm_slab_coeff_le`: `‖D_n W_q(z)‖ ≤ M √(C₀² + C₁²) (1+|q|)^{-4}` on `|Re z| < a₀`,
+* `norm_slab_coeff_le`: `‖D_n W_q(z)‖ ≤ M √(C₀² + C₁²) fourierWeight q` on `|Re z| < a₀`,
   `|Im z| < Y₀ - 1` (`SlabCost.norm_apply_le_cost`, uniform in `n`).
 * `edge`, `edge_holo`, `norm_edge_le`: the edge vectors in the index form of `BlockCost`, with
-  `r = 4`, `s = 0`.
-* `blockHyp_of_cost`: `BlockHyp` from the two edge inputs and eq. `(kbound)`, with
+  outer weight `fw = fourierWeight ∘ toPair` (`summable_fw`).
+* `blockHyp_of_cost`: `BlockHypW` from the two edge inputs and eq. `(kbound)`, with
   `A = B = M √(C₀² + C₁²)`, so `A B = M² (C₀² + C₁²)`.
 * `eq_two_of_cost` (headline): eq. `(two)` with the cost field and the product bound discharged:
   `M = C h^{-2} a_k` with `h` from eq. `(heven)` and `log a_k = o(Y₀)` gives
@@ -53,6 +58,7 @@ open Complex Set Filter Topology
 open StatMech.Ising.Scaling.KernelSum StatMech.Ising.Scaling.EvenOrder
 open StatMech.Ising.Scaling.BlockCost StatMech.Ising.Scaling.DyadicGaussianSum
 open StatMech.Ising.Scaling.SlabCost StatMech.Ising.Scaling.OddOrder
+open StatMech.Ising.Scaling.AngleCharts
 open scoped Real
 
 /-! ### `ℤ²` in the two index forms -/
@@ -77,28 +83,58 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-- **Decay of the offset coefficients** (the shape of `OddOrder.OffsetFourierDecay`): every
 coefficient is holomorphic on `|Re z| < a`, `|Im z| < Y`, continuous on the closure, and
-`‖W_i(z)‖ ≤ C (1 + |i|)^{-4}` there. -/
+`‖W_i(z)‖ ≤ C fourierWeight i = C ((1 + |i₁|)(1 + |i₂|))^{-2}` there. (Until R6b11 this asked for
+`C (1 + |i|₁)^{-4}`, which 2d-5D does not give; with `s = 0` the four-index sum needs only a
+summable weight, `BlockCost.BlockHypW`.) -/
 def CoeffDecay (Wc : ℤ × ℤ → ℂ → H) (a Y C : ℝ) : Prop :=
   ∀ i : ℤ × ℤ, DiffContOnCl ℂ (Wc i) (rect a Y) ∧
-    ∀ z : ℂ, |z.re| ≤ a → |z.im| ≤ Y → ‖Wc i z‖ ≤ C * ((1 + (|(i.1 : ℝ)| + |(i.2 : ℝ)|)) ^ 4)⁻¹
+    ∀ z : ℂ, |z.re| ≤ a → |z.im| ≤ Y → ‖Wc i z‖ ≤ C * fourierWeight i
 
 omit [CompleteSpace H] in
 /-- Input (ii) of eq. `(one)` (2d-5D) is `CoeffDecay` of the offset coefficients. -/
 theorem coeffDecay_of_offsetFourierDecay {χ : ℝ × ℝ → ℝ} {W : ℝ × ℝ → ℂ → H} {a Y C : ℝ}
     (h : OffsetFourierDecay χ W a Y C) : CoeffDecay (offsetCoeff χ W) a Y C := h
 
-/-- **`lem:cost` on one coefficient** (eq. `(cost)`): `‖D_n W_q(z)‖ ≤ M √(C₀² + C₁²) (1+|q|)^{-4}`
+/-- **The real-axis input of `lem:cost` with the offset Fourier weight**:
+`‖|D_n|^N W_q(x)‖ ≤ C₁ fourierWeight q M^N` for every block `n` and `|x| ≤ a`
+(`TruncatedLawCost.WeightedCost` with `w = fourierWeight`). -/
+def CostRealInputW (D : ℤ × ℤ → H →L[ℂ] H) (Wc : ℤ × ℤ → ℂ → H) (a : ℝ) (N : ℕ) (M C₁ : ℝ) :
+    Prop :=
+  ∀ n q, ∀ x : ℝ, |x| ≤ a →
+    ‖((slabAbs (D n)) ^ N : H →L[ℂ] H) (Wc q x)‖ ≤ C₁ * fourierWeight q * M ^ N
+
+/-- The `(1 + |q|₁)^{-4}` real-axis input implies the `fourierWeight` one. -/
+theorem costRealInputW_of_costRealInput {D : ℤ × ℤ → H →L[ℂ] H} {Wc : ℤ × ℤ → ℂ → H} {a : ℝ}
+    {N : ℕ} {M C₁ : ℝ} (hM : 0 ≤ M) (hC₁ : 0 ≤ C₁) (h : CostRealInput D Wc a N M C₁) :
+    CostRealInputW D Wc a N M C₁ := fun n q x hx =>
+  (h n q x hx).trans (by gcongr; exact inv_pow_four_le_fourierWeight q)
+
+/-- The outer weight of eq. `(two)`: `fourierWeight` in the index form of `KernelSum`. -/
+noncomputable def fw (m : Fin 2 → ℤ) : ℝ := fourierWeight (toPair m)
+
+theorem fw_nonneg (m : Fin 2 → ℤ) : 0 ≤ fw m := fourierWeight_nonneg _
+
+theorem fw_zero : fw 0 = 1 := by simp [fw, toPair, fourierWeight]
+
+theorem summable_fw : Summable fw := by
+  let e : (Fin 2 → ℤ) ≃ ℤ × ℤ :=
+    { toFun := toPair, invFun := fun p => ![p.1, p.2]
+      left_inv := fun m => by funext k; fin_cases k <;> rfl
+      right_inv := fun p => rfl }
+  exact (e.summable_iff (f := fourierWeight)).mpr summable_fourierWeight
+
+/-- **`lem:cost` on one coefficient** (eq. `(cost)`): `‖D_n W_q(z)‖ ≤ M √(C₀² + C₁²) w_q`,
+`w_q = fourierWeight q`,
 on `|Re z| < a₀`, `|Im z| < Y - 1`, uniformly in the block index `n`. -/
 theorem norm_slab_coeff_le {D : ℤ × ℤ → H →L[ℂ] H} {Wc : ℤ × ℤ → ℂ → H}
     {μ Y a₀ K₀ M C₀ C₁ : ℝ} {N : ℕ} (hM : 0 < M) (hμ : 0 < μ) (hY : 0 < Y)
     (ha₀ : a₀ ≤ π / (2 * μ)) (hNK : K₀ * Real.exp (μ * Y) ≤ N)
     (hK : 1 ≤ K₀ * Real.cos (μ * a₀) * (1 - Real.exp (-(2 * μ))))
-    (hW : CoeffDecay Wc (π / (2 * μ)) Y C₀) (hcost : CostRealInput D Wc (π / (2 * μ)) N M C₁)
+    (hW : CoeffDecay Wc (π / (2 * μ)) Y C₀) (hcost : CostRealInputW D Wc (π / (2 * μ)) N M C₁)
     (n q : ℤ × ℤ) {z : ℂ} (hz : z ∈ rect a₀ (Y - 1)) :
-    ‖D n (Wc q z)‖ ≤
-      M * Real.sqrt (C₀ ^ 2 + C₁ ^ 2) * ((1 + (|(q.1 : ℝ)| + |(q.2 : ℝ)|)) ^ 4)⁻¹ := by
-  set w : ℝ := ((1 + (|(q.1 : ℝ)| + |(q.2 : ℝ)|)) ^ 4)⁻¹ with hw_def
-  have hw : 0 ≤ w := by positivity
+    ‖D n (Wc q z)‖ ≤ M * Real.sqrt (C₀ ^ 2 + C₁ ^ 2) * fourierWeight q := by
+  set w : ℝ := fourierWeight q with hw_def
+  have hw : 0 ≤ w := fourierWeight_nonneg q
   obtain ⟨hre, him⟩ := ChartPairing.abs_le_of_mem_rect hz
   rw [← norm_sqrt_apply]
   have h := norm_apply_le_cost (isSelfAdjoint_sqrt (D n)) hM hμ hY ha₀ hNK hK (hW q).1
@@ -122,24 +158,22 @@ theorem edge_holo {D : ℤ × ℤ → H →L[ℂ] H} {Wc : ℤ × ℤ → ℂ �
   (D _).differentiable.comp_differentiableOn
     ((hW (toPair i)).1.differentiableOn.mono (ChartPairing.rect_subset ha₀))
 
-/-- **The edge bound** in the shape of `BlockHyp.norm_a` with `r = 4`, `s = 0`. -/
+/-- **The edge bound** in the shape of `BlockHypW.norm_a` with `w = fw`. -/
 theorem norm_edge_le {D : ℤ × ℤ → H →L[ℂ] H} {Wc : ℤ × ℤ → ℂ → H}
     {μ Y a₀ K₀ M C₀ C₁ : ℝ} {N : ℕ} (hM : 0 < M) (hμ : 0 < μ) (hY : 0 < Y)
     (ha₀ : a₀ ≤ π / (2 * μ)) (hNK : K₀ * Real.exp (μ * Y) ≤ N)
     (hK : 1 ≤ K₀ * Real.cos (μ * a₀) * (1 - Real.exp (-(2 * μ))))
-    (hW : CoeffDecay Wc (π / (2 * μ)) Y C₀) (hcost : CostRealInput D Wc (π / (2 * μ)) N M C₁)
+    (hW : CoeffDecay Wc (π / (2 * μ)) Y C₀) (hcost : CostRealInputW D Wc (π / (2 * μ)) N M C₁)
     (i p : Fin 2 → ℤ) {z : ℂ} (hz : z ∈ rect a₀ (Y - 1)) :
-    ‖edge D Wc i p z‖ ≤
-      M * Real.sqrt (C₀ ^ 2 + C₁ ^ 2) * wN i ^ (-(4 : ℝ)) * wN (i + p) ^ (0 : ℝ) := by
-  rw [Real.rpow_zero, mul_one, ← inv_pow_four_eq]
-  exact norm_slab_coeff_le hM hμ hY ha₀ hNK hK hW hcost _ _ hz
+    ‖edge D Wc i p z‖ ≤ M * Real.sqrt (C₀ ^ 2 + C₁ ^ 2) * fw i :=
+  norm_slab_coeff_le hM hμ hY ha₀ hNK hK hW hcost _ _ hz
 
 /-! ### `BlockHyp` from `lem:cost` -/
 
 /-- **The block hypotheses from `lem:cost`** (Qiu `sec:two`): edge vectors built from offset
 coefficients with `CoeffDecay` and the real-axis input of `lem:cost` (both sides at cost `M`),
 together with eq. `(kbound)` for the kernel, satisfy `BlockHyp` on `|Re z| < a₀`, `|Im z| < Y - 1`
-with `A = B = M √(C₀² + C₁²)`, `r = 4`, `s = 0`. -/
+with `A = B = M √(C₀² + C₁²)` and outer weight `fw` (`BlockHypW`). -/
 theorem blockHyp_of_cost {B : H →L[ℂ] H →L[ℂ] ℂ} (hB : ‖B‖ ≤ 1)
     {Dm Dp : ℤ × ℤ → H →L[ℂ] H} {Wm Wp : ℤ × ℤ → ℂ → H}
     {K : (Fin 4 → ℤ) → ℂ → ℝ → H →L[ℂ] H} {μ Y a₀ K₀ M C₀ C₁ R c C₄ : ℝ} {N l : ℕ}
@@ -147,32 +181,30 @@ theorem blockHyp_of_cost {B : H →L[ℂ] H →L[ℂ] ℂ} (hB : ‖B‖ ≤ 1)
     (hNK : K₀ * Real.exp (μ * Y) ≤ N)
     (hK : 1 ≤ K₀ * Real.cos (μ * a₀) * (1 - Real.exp (-(2 * μ))))
     (hWm : CoeffDecay Wm (π / (2 * μ)) Y C₀) (hWp : CoeffDecay Wp (π / (2 * μ)) Y C₀)
-    (hcm : CostRealInput Dm Wm (π / (2 * μ)) N M C₁)
-    (hcp : CostRealInput Dp Wp (π / (2 * μ)) N M C₁)
+    (hcm : CostRealInputW Dm Wm (π / (2 * μ)) N M C₁)
+    (hcp : CostRealInputW Dp Wp (π / (2 * μ)) N M C₁)
     (hR : 0 < R) (hc : 0 ≤ c) (hC₄ : 0 ≤ C₄) (hl : 4 < l)
     (hKz : ∀ n, ∀ v ∈ Icc (R / 4) (3 * R), DifferentiableOn ℂ (fun z => K n z v) (rect a₀ (Y - 1)))
     (hKv : ∀ n, ∀ z ∈ rect a₀ (Y - 1), ContinuousOn (K n z) (Icc (R / 4) (3 * R)))
     (hKb : ∀ n, ∀ z ∈ rect a₀ (Y - 1), ∀ v ∈ Icc (R / 4) (3 * R), ‖K n z v‖ ≤
       C₄ / (1 + ∑ i, |(n i : ℝ)|) ^ l * (R⁻¹ * Real.exp (-c * (Real.log R - |z.im|) ^ 2))) :
-    BlockHyp (rect a₀ (Y - 1)) B (edge Dm Wm) (edge Dp Wp) K R c
-      (M * Real.sqrt (C₀ ^ 2 + C₁ ^ 2)) (M * Real.sqrt (C₀ ^ 2 + C₁ ^ 2)) C₄ 4 0 l where
+    BlockHypW (rect a₀ (Y - 1)) B (edge Dm Wm) (edge Dp Wp) K R c
+      (M * Real.sqrt (C₀ ^ 2 + C₁ ^ 2)) (M * Real.sqrt (C₀ ^ 2 + C₁ ^ 2)) C₄ fw l where
   hB := hB
   hR := hR
   hA := mul_nonneg hM.le (Real.sqrt_nonneg _)
   hBc := mul_nonneg hM.le (Real.sqrt_nonneg _)
   hC := hC₄
   hc := hc
-  hs := le_rfl
-  hr := by norm_num
-  hl := by
-    have : (4 : ℝ) < l := by exact_mod_cast hl
-    linarith
+  hw0 := fw_nonneg
+  hw := summable_fw
+  hl := hl
   ha i p := edge_holo ha₀ hWm i p
   hb j q := edge_holo ha₀ hWp j q
   hKz := hKz
   hKv := hKv
-  norm_a i p z hz := norm_edge_le hM hμ hY ha₀ hNK hK hWm hcm i p hz
-  norm_b j q z hz := norm_edge_le hM hμ hY ha₀ hNK hK hWp hcp j q hz
+  norm_a i p _ hz := norm_edge_le hM hμ hY ha₀ hNK hK hWm hcm i p hz
+  norm_b j q _ hz := norm_edge_le hM hμ hY ha₀ hNK hK hWp hcp j q hz
   norm_K := hKb
 
 /-! ### Eq. `(two)` from `lem:cost` -/
@@ -208,9 +240,9 @@ theorem eq_two_of_cost {Q : ℝ → ℂ} {μ a₀ cs c C C₀ C₁ K₀ C₄ : �
     (K : ℝ → ℕ → ℤ → (Fin 4 → ℤ) → ℂ → ℝ → H →L[ℂ] H)
     (hWm : ∀ α k j, CoeffDecay (Wm α k j) (π / (2 * μ)) (Y₀ k) C₀)
     (hWp : ∀ α k j, CoeffDecay (Wp α k j) (π / (2 * μ)) (Y₀ k) C₀)
-    (hcm : ∀ α k j, CostRealInput (Dm α k j) (Wm α k j) (π / (2 * μ)) (N k)
+    (hcm : ∀ α k j, CostRealInputW (Dm α k j) (Wm α k j) (π / (2 * μ)) (N k)
       (costM C cs μ (Y₀ k) (a k) j) C₁)
-    (hcp : ∀ α k j, CostRealInput (Dp α k j) (Wp α k j) (π / (2 * μ)) (N k)
+    (hcp : ∀ α k j, CostRealInputW (Dp α k j) (Wp α k j) (π / (2 * μ)) (N k)
       (costM C cs μ (Y₀ k) (a k) j) C₁)
     (hKz : ∀ α k j n, ∀ v ∈ Icc ((2 : ℝ) ^ j / 4) (3 * (2 : ℝ) ^ j),
       DifferentiableOn ℂ (fun z => K α k j n z v) (rect a₀ (Y₀ k - 1)))
@@ -232,11 +264,9 @@ theorem eq_two_of_cost {Q : ℝ → ℂ} {μ a₀ cs c C C₀ C₁ K₀ C₄ : �
     rw [mul_zero] at h
     refine h.congr fun k => ?_
     rw [Real.log_pow]; push_cast; ring
-  refine eq_two_of_blocks (K := C ^ 2 * (C₀ ^ 2 + C₁ ^ 2)) (a := fun k => a k ^ 2)
-    (r := 4) (s := 0) (C₄ := C₄) (l := l) hμ ha₀ hcs hc (by positivity) hC₄ (by norm_num)
-    (by have : (4 : ℝ) < l := by exact_mod_cast hl
-        linarith)
-    hY₀2 hY₀ (fun k => pow_pos (ha k) 2) hlog2 (fun α _ _ => B α)
+  refine eq_two_of_blocksW (K := C ^ 2 * (C₀ ^ 2 + C₁ ^ 2)) (a := fun k => a k ^ 2)
+    (w := fw) (C₄ := C₄) (l := l) hμ ha₀ hcs hc (by positivity) hC₄ fw_nonneg summable_fw
+    (by rw [fw_zero]; norm_num) hl hY₀2 hY₀ (fun k => pow_pos (ha k) 2) hlog2 (fun α _ _ => B α)
     (fun α k j => edge (Dm α k j) (Wm α k j)) (fun α k j => edge (Dp α k j) (Wp α k j)) K
     (fun α k j => costM C cs μ (Y₀ k) (a k) j * Real.sqrt (C₀ ^ 2 + C₁ ^ 2))
     (fun α k j => costM C cs μ (Y₀ k) (a k) j * Real.sqrt (C₀ ^ 2 + C₁ ^ 2))

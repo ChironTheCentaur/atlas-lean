@@ -59,4 +59,9 @@ info: 'StatMech.Ising.Scaling.OffCentreCharts.blockFn_shift' depends on axioms: 
 -/
 #guard_msgs (whitespace := lax) in #print axioms blockFn_shift
 
+/--
+info: 'StatMech.Ising.Scaling.OffCentreCharts.eq_two_of_blocksW_offCentre' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.OffCentreCharts.eq_two_of_blocksW_offCentre
+
 end PhyslibExtTest.CondensedMatter.IsingModel.Scaling.OffCentreCharts
