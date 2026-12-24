@@ -28,7 +28,8 @@ question is reduced **exactly** to the growth of `χ`.
 * `IsFieldLimit.grows_iff`: so `Grows φ` holds iff two tests with `f g = 0` are correlated.
 * `forall_limit_correlated_iff`: **every** limit field, along every sequence of scales, is
   correlated at positive distance iff `(1 + c) χ_{n/K} ≤ χ_{K n}` for some `K`, some `c > 0` and
-  **all large `n`**. This lower bound on the growth of `χ` at all scales is not proved here.
+  **all large `n`**. This lower bound on the growth of `χ` at all scales is not proved here;
+  `PredictionGrowth` deduces it from one named inequality.
 * `exists_spreadScale_window`: for `d = 3` every window `[N, C N³]` contains a scale with
   `χ_{4n} ≥ 2 χ_n` (such scales give `Grows`,
   `grows_of_spreadScale`); it follows from `χ_n ≥ c n` and `χ_n ≤ C n²`.
