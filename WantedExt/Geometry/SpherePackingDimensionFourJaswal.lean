@@ -19,7 +19,7 @@ Source: M. Jaswal, *The sphere packing problem in dimension 4* (2026),
 doi:10.5281/zenodo.25255648; Lean and certificate packages doi:10.5281/zenodo.25255650
 (Apache-2.0), files `D4Packing/Basic/Defs.lean`, `D4Packing/Basic/DensityStatement.lean`,
 `D4Packing/Main.lean`, `D4Packing/Hypotheses/*.lean`, `D4Packing/Engine/Radial/Tammes.lean` and
-`HYPOTHESES.md`. See also K. Li, arXiv:2612.02146 (2026).
+`HYPOTHESES.md`.
 
 The package is not a `module` and is pinned to Lean 4.35, so it cannot be imported here. This
 file restates what is needed of it and joins it to `SpherePackingDensityFourWanted`.
