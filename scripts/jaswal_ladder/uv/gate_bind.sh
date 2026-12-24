@@ -78,8 +78,9 @@ plant capb F23_5 "theorem bF_eq : bF = [[500000, 528812], [528812, 553000]]" "th
 plant row F23_8 "(rowWm tabM.fdm (tab.rowData ubar (0, 1)).c 0 1 ((tabM.moms.map fun m => momAd m 0 1).sum)
       ((tabM.moms.map fun m => momAd m 1 0).sum)) UV.N23m8_p01.row0" "(rowWm tabM.fdm (tab.rowData ubar (0, 1)).c 0 1 ((tabM.moms.map fun m => momAd m 0 1).sum)
       ((tabM.moms.map fun m => momAd m 1 0).sum)) UV.N23m8_p11.row0"
-# moment sum of the wrong pair (mean mode with moments)
-plant moment F22_6 "((tabM.moms.map fun m => momAd m 1 0).sum)) UV.N22m6_p01.row0" "((tabM.moms.map fun m => momAd m 1 1).sum)) UV.N22m6_p01.row0"
+# moment sum of the wrong class (mean mode with moments). Note: squares moments give A_pq - d_p that depends on p
+# only, so (1,0) -> (1,1) is NOT a defect (same value); the plant moves the first class 1 -> 0.
+plant moment F22_6 "((tabM.moms.map fun m => momAd m 1 0).sum)) UV.N22m6_p01.row0" "((tabM.moms.map fun m => momAd m 0 0).sum)) UV.N22m6_p01.row0"
 # discount file: wrong bound on (1,1)
 plant discbound F22_9 "theorem lists11 : ListsOKL UV.N22m9_p11.row0.q.toNat (LpQ (1, 1))" "theorem lists11 : ListsOKL UV.N22m9_p11.row0.q.toNat (LpQ (1, 1) - 1)"
 # Beta: window v_1 = 2.501 > 2.500 (N22 m7, where kap(v_1, v_1) = upper_cos exactly)
