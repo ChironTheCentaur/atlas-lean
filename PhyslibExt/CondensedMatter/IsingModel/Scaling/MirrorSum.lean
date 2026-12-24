@@ -224,7 +224,12 @@ classes.** Each frame `α` has a class `cls α`; its vectors `W α j z` live in 
 class and satisfy the strip, derivative and continuity conditions there. Then
 `V α j z := inj (cls α) (W α j z)` satisfies them on `PiLp 2 E` for the single pair
 `S = diag S`, `U(y) = diag (U y)`, which is a positive contraction commuting with the
-contractions `U(y)`. -/
+contractions `U(y)`.
+
+**Not usable for rotated tests**: `hW` at `j = 1, 2` asks for vectors bounded on the strip, but
+the differentiated tests of a rotated tuple grow like `e^{j|Im z|}` (model case:
+`WeightedStrip.not_stripVector_cos_smul`, #1243). Use `LawStripRep.exists_vectorInputs_heights`
+(#1243). -/
 theorem sum_inputs {S : ∀ i, E i →L[ℂ] E i} {U : ℝ → ∀ i, E i →L[ℂ] E i}
     (h : ∀ i, 0 ≤ S i ∧ ‖S i‖ ≤ 1 ∧ (∀ y, Commute (S i) (U y i)) ∧ ∀ y w, ‖U y i w‖ ≤ ‖w‖)
     (cls : ℝ → ι) {W : ∀ α : ℝ, ℕ → ℂ → E (cls α)} {aV CV cV : ℝ}

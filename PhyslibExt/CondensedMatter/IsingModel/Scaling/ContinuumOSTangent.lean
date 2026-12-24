@@ -532,7 +532,12 @@ theorem continuous_isingSumUi_apply (b : Bool) (w : isingSum b) :
   | true, w => continuous_isingU_apply diagF3 w
 
 /-- **The vector inputs of `eq_one_of_tests` on the Ising direct sum, continuity discharged**:
-only the per-frame strip vectors and derivative laws remain as hypotheses. -/
+only the per-frame strip vectors and derivative laws remain as hypotheses.
+
+**Not usable for rotated tests**: `hW` at `j = 1, 2` asks for vectors bounded on the strip, but
+the differentiated tests of a rotated tuple grow like `e^{j|Im z|}` (model case:
+`WeightedStrip.not_stripVector_cos_smul`, #1243). Use `LawStripRep.exists_vectorInputs_heights`
+(#1243). -/
 theorem isingSum_inputs' {W : ∀ α : ℝ, ℕ → ℂ → isingSum (frameClass α)} {aV CV cV : ℝ}
     (hW : ∀ α, ∀ j ≤ 2, StripVector (isingSumSi (frameClass α)) aV CV cV (W α j))
     (hdW : ∀ α, ∀ j < 2, ∀ z y, HasDerivAt (fun y => isingSumUi y (frameClass α) (W α j z))
