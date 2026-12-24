@@ -5,7 +5,14 @@ for M in "$@"; do
   f=$(echo $M | tr . /).lean; t0=$(date +%s)
   for try in 1 2; do  # one retry: a kill (OOM, exit 137) has been seen to be transient
     mx=0
-    lake build $M > /tmp/bs_$$.log 2>&1 & L=$!
+    # several workers share one container: start a module only with R2820_MINFREE MB available (default 6000),
+    # and build tree modules (_T*, ~11 GB peak) one at a time per container (flock); an OOM kill came from three
+    # tree modules at once
+    for w in $(seq 1 200); do
+      av=$(awk '/MemAvailable/{print int($2/1000)}' /proc/meminfo); [ $av -ge ${R2820_MINFREE:-6000} ] && break; sleep 6
+    done
+    case $M in *_T|*_T[0-9]*) LK=/tmp/r2820_tree.lock ;; *) LK=/tmp/r2820_none_$$.lock ;; esac
+    flock $LK lake build $M > /tmp/bs_$$.log 2>&1 & L=$!
     while kill -0 $L 2>/dev/null; do sleep 3; for p in $(pgrep -f "bin/lean .*$f"); do r=$(ps -o rss= -p $p 2>/dev/null); [ -n "$r" ] && [ $r -gt $mx ] && mx=$r; done; done
     wait $L; rc=$?
     { [ $rc -eq 0 ] || ! grep -q "code 137" /tmp/bs_$$.log; } && break
