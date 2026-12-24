@@ -41,8 +41,8 @@ Here the coordinate mirror `x_i = 0` serves `α = 0`, the diagonal mirror `x_i =
 * `eqTwo_all_of_strip`: the field `eqTwo` of `AngularInduction.PinnedEq` when the strip vectors
   exist for every configuration, given rotation invariance at the lower order.
 
-The outer tests of the configurations are assumed smooth. The lower-order rotation invariance is only
-handed on to the strip vectors; nothing else here uses rotation invariance.
+The outer tests of the configurations are assumed smooth. The lower-order rotation invariance is
+only handed on to the strip vectors; nothing else here uses rotation invariance.
 
 Following Qiu's proof (credit: Z. Qiu).
 -/
@@ -626,12 +626,13 @@ theorem eqTwo_of_strip_pinned (hij : i ≠ j) (cfg : TwoConfig 3 n i j)
   · exact tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
 
 /-- **The field `eqTwo` of `AngularInduction.PinnedEq` from the strip vectors**, for the
-configurations with smooth outer tests. The hypothesis asks, for every such configuration and given rotation invariance at the lower order `2m`, for one choice of the
-block density, the offset cutoff and arbitrarily small `c_*` at which the strip vectors exist. -/
+configurations with smooth outer tests. The hypothesis asks, for every such configuration and
+given rotation invariance at the lower order `2m`, for one choice of the block density, the offset cutoff and arbitrarily small `c_*` at which the strip vectors exist. -/
 theorem eqTwo_all_of_strip (hij : i ≠ j)
     (W : ∀ m : ℕ, RotInvariantSep (isingMoment two_lt_three) (coordRot hij).rot (m + m) →
       ∀ (cfg : TwoConfig 3 m i j) (hgm : ∀ l, ContDiff ℝ ∞ (cfg.gm.g l))
-        (hgp : ∀ l, ContDiff ℝ ∞ (cfg.gp.g l)), ∃ (r : ℝ) (hr : r < 1) (P : PlanarDensity r) (X : OffsetCut r),
+        (hgp : ∀ l, ContDiff ℝ ∞ (cfg.gp.g l)),
+        ∃ (r : ℝ) (hr : r < 1) (P : PlanarDensity r) (X : OffsetCut r),
         ∀ s > 0, ∃ (cs : ℝ) (h0 : 0 < cs) (h8 : cs ≤ 1 / 8), cs ≤ s ∧
           EvenStrips (hij := hij) cfg hgm hgp hr P X (π / 24) (3 * π / 8)
             (pinnedScales h0 h8)) :
