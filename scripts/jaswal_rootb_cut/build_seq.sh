@@ -11,7 +11,7 @@ for M in "$@"; do
     mx=0
     # reservations from the measured peak RSS of 1,800 built modules (p90, less ~1.5 GB of shared olean pages)
     if [ "${R2820_HEAVY:-0}" = 1 ]; then
-      case $M in *_D) G=6 ;; *_P[0-9]*) G=8 ;; *_T|*_T[0-9]*) G=5 ;; *_Q) G=12 ;; *_Qhelev) G=11 ;; *_QhbG) G=5 ;; *_Q*) G=3 ;; *) G=3 ;; esac
+      case $M in *_D) G=6 ;; *_P[0-9]*) G=7 ;; *_T|*_T[0-9]*) G=5 ;; *_Q) G=12 ;; *_Qhelev) G=11 ;; *_QhbG) G=5 ;; *_Q*) G=3 ;; *) G=3 ;; esac
     else
       case $M in *_D|*_P[0-9]*|*_Q*) G=5 ;; *_T|*_T[0-9]*) G=6 ;; *) G=3 ;; esac
     fi
