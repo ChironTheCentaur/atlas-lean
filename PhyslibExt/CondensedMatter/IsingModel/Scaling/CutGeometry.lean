@@ -20,7 +20,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 Z. Qiu, *Universal rotational invariance of three-dimensional spin models* (arXiv:2612.26587),
 Section `sec:raw` (piece 3d), following Section `sec:regularity`. Fix `k` pairwise distinct points
 `x : Fin k → ℝ³`. For each ordered pair `a ≠ a'` and coordinate `c` choose an allowed integer
-normal `b` (`e_c`, or `e_c + e_{c'}` with `c' ≠ c`, so `b c = 1`) with `b·(x_a − x_{a'}) ≠ 0`,
+normal `b` (`e_c`, or `e_c - e_{c'}` with `c' ≠ c`, so `b c = 1`) with `b·(x_a − x_{a'}) ≠ 0`,
 and an empty gap in the projections `b·x` separating `a` from `a'`; its upper labels `R` move
 along `v = b · 𝟙_R`. Then every coordinate difference of `x + Σ_t s_t v_t` is a nonconstant
 affine function of `s`, and avoiding finitely many hyperplanes gives a box of parameter
@@ -134,11 +134,12 @@ theorem dot_add (b : Fin 3 → ℤ) (z w : Fin 3 → ℝ) : dot b (z + w) = dot 
 theorem dot_sub (b : Fin 3 → ℤ) (z w : Fin 3 → ℝ) : dot b (z - w) = dot b z - dot b w := by
   simp only [dot, Pi.sub_apply, mul_sub, Finset.sum_sub_distrib]
 
-/-- An allowed normal for coordinate `c`: the axial `e_c` (as in `axialStepCrit`) or a face
-diagonal `e_c + e_{c'}`, `c' ≠ c` (as in `diagStep`). The signed diagonals `e_c - e_{c'}` of Qiu
-are not needed: when `δ_c = 0`, `e_c + e_{c'}` with `δ_{c'} ≠ 0` already separates. -/
+/-- An allowed normal for coordinate `c`: the axial `e_c` (as in `axialStepCrit`) or the face
+diagonal `e_c - e_{c'}`, `c' ≠ c` (exactly the step of `diagStep` with `i = c`, `j = c'`). Qiu's
+other sign `e_c + e_{c'}` is not needed: when `δ_c = 0`, `e_c - e_{c'}` with `δ_{c'} ≠ 0`
+already separates. -/
 def IsAllowedNormal (b : Fin 3 → ℤ) (c : Fin 3) : Prop :=
-  b = Pi.single c 1 ∨ ∃ c', c' ≠ c ∧ b = Pi.single c 1 + Pi.single c' 1
+  b = Pi.single c 1 ∨ ∃ c', c' ≠ c ∧ b = Pi.single c 1 - Pi.single c' 1
 
 theorem IsAllowedNormal.apply_self {b : Fin 3 → ℤ} {c : Fin 3} (h : IsAllowedNormal b c) :
     b c = 1 := by
@@ -157,7 +158,7 @@ theorem IsAllowedNormal.abs_le_one {b : Fin 3 → ℤ} {c : Fin 3} (h : IsAllowe
       · simp [hl, hl']
 
 /-- **The normal** (Qiu `sec:regularity`): for `δ ≠ 0` and a coordinate `c` there is an allowed
-normal `b` with `b·δ ≠ 0`: `e_c` if `δ_c ≠ 0`, else `e_c + e_j` with `δ_j ≠ 0`. -/
+normal `b` with `b·δ ≠ 0`: `e_c` if `δ_c ≠ 0`, else `e_c - e_j` with `δ_j ≠ 0`. -/
 theorem exists_allowedNormal {δ : Fin 3 → ℝ} (hδ : δ ≠ 0) (c : Fin 3) :
     ∃ b, IsAllowedNormal b c ∧ dot b δ ≠ 0 := by
   by_cases hc : δ c ≠ 0
@@ -167,10 +168,10 @@ theorem exists_allowedNormal {δ : Fin 3 → ℝ} (hδ : δ ≠ 0) (c : Fin 3) :
     obtain ⟨j, hj⟩ : ∃ j, δ j ≠ 0 := by
       by_contra h; push Not at h; exact hδ (funext h)
     have hcj : j ≠ c := fun h => hj (h ▸ hc)
-    refine ⟨Pi.single c 1 + Pi.single j 1, Or.inr ⟨j, hcj, rfl⟩, ?_⟩
-    have : dot (Pi.single c 1 + Pi.single j 1) δ = δ c + δ j := by
-      simp [dot, Pi.single_apply, add_mul, Finset.sum_add_distrib]
-    rw [this, hc, zero_add]; exact hj
+    refine ⟨Pi.single c 1 - Pi.single j 1, Or.inr ⟨j, hcj, rfl⟩, ?_⟩
+    have : dot (Pi.single c 1 - Pi.single j 1) δ = δ c - δ j := by
+      simp [dot, Pi.single_apply, sub_mul, Finset.sum_sub_distrib]
+    rw [this, hc, zero_sub, neg_ne_zero]; exact hj
 
 /-- **The gap**: if `p a < p b` there is an upper set `R ∋ b`, `a ∉ R`, with an empty gap
 `g > 0` between `R` and its complement. -/
