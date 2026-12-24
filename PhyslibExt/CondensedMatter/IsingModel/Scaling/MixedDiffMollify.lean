@@ -69,7 +69,8 @@ theorem mdiff_convolution_bound [μ.IsAddHaarMeasure] [μ.IsNegInvariant] {G : E
     |mdiff (fun y => ∫ t, φ.normed μ t * G (y - t) ∂μ) h x| ≤ K := by
   obtain ⟨C, hC⟩ := (φ.continuous_normed (μ := μ)).bounded_above_of_compact_support
     (φ.hasCompactSupport_normed (μ := μ))
-  rw [mdiff_convolution hG (φ.continuous_normed (μ := μ)).aestronglyMeasurable hC h x, ← Real.norm_eq_abs]
+  rw [mdiff_convolution hG (φ.continuous_normed (μ := μ)).aestronglyMeasurable hC h x,
+    ← Real.norm_eq_abs]
   calc ‖∫ t, φ.normed μ t * mdiff G h (x - t) ∂μ‖ ≤ ∫ t, φ.normed μ t * K ∂μ := by
         refine norm_integral_le_of_norm_le (φ.integrable_normed.mul_const K)
           (Filter.Eventually.of_forall fun t => ?_)

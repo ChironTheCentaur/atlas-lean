@@ -36,7 +36,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Rung D1.** Mixed-difference bounds at `x` bound the iterated derivative at `x`. -/
 theorem norm_iteratedFDeriv_le_of_mdiff :
-    ∀ (m : ℕ) {g : E → ℝ} (_ : ContDiff ℝ ∞ g) {x : E} {K δ : ℝ} (_ : 0 ≤ K) (_ : 0 < δ),
+    ∀ (m : ℕ) {g : E → ℝ} (_ : ContDiff ℝ ∞ g) {x : E} {K δ : ℝ} (_ : 0 ≤ K)
+      (_ : 0 < δ),
       (∀ h : Fin m → E, (∀ l, ‖h l‖ ≤ δ) → |mdiff g h x| ≤ K * ∏ l, ‖h l‖) →
       ‖iteratedFDeriv ℝ m g x‖ ≤ K
   | 0, g, _, x, K, δ, _, _, hb => by
@@ -48,7 +49,8 @@ theorem norm_iteratedFDeriv_le_of_mdiff :
       intro v hv
       have hgv : ContDiff ℝ ∞ (fun y => g (y + v) - g y) :=
         (hg.comp (contDiff_id.add contDiff_const)).sub hg
-      have key := norm_iteratedFDeriv_le_of_mdiff m hgv (K := K * ‖v‖) (mul_nonneg hK (norm_nonneg v)) hδ (by
+      have key := norm_iteratedFDeriv_le_of_mdiff m hgv (K := K * ‖v‖)
+        (mul_nonneg hK (norm_nonneg v)) hδ (by
         intro h hh
         rw [← mdiff_snoc_eq]
         have hs : ∀ l, ‖(Fin.snoc h v : Fin (m + 1) → E) l‖ ≤ δ := by
