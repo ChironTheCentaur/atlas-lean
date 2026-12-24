@@ -3,7 +3,7 @@ whole cell: <M>_D (data defs), <M>_P* (piece bindings hp_j, hqB_j), <M>_T (leaf 
 check), <M>_Q<name> (one per remaining kernel check), <M> (assembly + `cell`). Declarations are moved verbatim; `private` is dropped so the
 names are visible across the four modules (they stay in the cell's own namespace).
 usage: split_cell.py IN.lean OUTDIR MODULE"""
-import sys, re
+import sys, re, os
 src, outdir, mod = sys.argv[1], sys.argv[2], sys.argv[3]
 s = open(src).read()
 base = mod.rsplit('.', 1)[1]
@@ -62,13 +62,21 @@ for g, js in enumerate(groups):
 mk(base + '_T', [mod + '_D'], T)
 # each remaining `decide +kernel` check (hOK, hcut, hg3, helev, hx, hy, hGOK, hG, hbG) gets its own
 # module too, so the main module only assembles (a 3-sweep cell's main module was killed at 13 GB)
-qm, R2 = [], []
+# R2820_QGROUP (default 1): all of them in one module _Q (saves ~15 s of start-up per check; peak ~ the largest)
+qm, R2, Qd = [], [], []
+QG = os.environ.get('R2820_QGROUP', '1') == '1'
 for d in R:
     m = re.match(r'theorem (\w+) ', d)
     if m and 'decide +kernel' in d and not m.group(1).startswith('hchk'):
-        mk(base + '_Q' + m.group(1), [mod + '_D'], [d])
-        qm.append(mod + '_Q' + m.group(1))
+        if QG:
+            Qd.append(d)
+        else:
+            mk(base + '_Q' + m.group(1), [mod + '_D'], [d])
+            qm.append(mod + '_Q' + m.group(1))
     else:
         R2.append(d)
+if Qd:
+    mk(base + '_Q', [mod + '_D'], Qd)
+    qm.append(mod + '_Q')
 mk(base, pm + [mod + '_T'] + qm, R2)
 print(len(D), [len(g) for g in groups], len(T), len(qm), len(R2))

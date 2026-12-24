@@ -77,7 +77,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         subprocess.run(['python3', '-I', GEN + '/split_cell.py', out, sd, mod], check=True, capture_output=True)
         files = sorted(glob.glob(sd + '/*.lean'))
         order = [f for f in files if f.endswith('_D.lean')] + [f for f in files if re.search(r'_P\d+\.lean$', f)] + \
-                [f for f in files if f.endswith('_T.lean')] + [f for f in files if re.search(r'_Q\w+\.lean$', f)] + \
+                [f for f in files if f.endswith('_T.lean')] + [f for f in files if re.search(r'_Q\w*\.lean$', f)] + \
                 [sd + '/' + base + '.lean']
         for f in glob.glob('%s/%s*.lean' % (DIR, base)): os.remove(f)
         for f in order: subprocess.run(['cp', f, DIR + '/'], check=True)
