@@ -177,24 +177,21 @@ theorem norm_term_le {k n : ℕ} (hn : 2 ≤ n) {q r' n' : ℕ} (hq : 1 ≤ q) (
     (hℓ : 1 ≤ ℓ) (G : ℤ) (hG : 4 * (ℓ : ℤ) + 4 * suppS r' n' q ≤ G)
     (hgap : ∀ i ∈ U, ∀ i' ∈ Uᶜ, Y i' l + G ≤ Y i l) {K R : ℕ} (hR : R ≤ K * n)
     (hY : ∀ i (z : Site 3), (∀ l, |z l| ≤ suppS r' n' q) → Y i + z ∈ symBox 3 R)
-    {j : ℕ} (hj : j ≤ q) {m : Fin (k * 3) → ℕ} (h1 : ∀ a, m a ≤ j)
-    (hprod : ∏ a, (2 * q / n' : ℝ) ^ m a ≤
-      (2 * q / n') ^ j * (max 1 (2 * q / n' : ℝ)) ^ ((k * 3 - 1) * j)) :
-    ‖((shiftY (flatSite k (cutDir (Pi.single l 1) U)) - 1) ^ (q - j))
+    {p : ℕ} (hp : p ≤ q) {m : Fin (k * 3) → ℕ} (h1 : ∀ a, m a ≤ q) {T : ℝ}
+    (hT : ∏ a, (2 * q / n' : ℝ) ^ m a ≤ T) :
+    ‖((shiftY (flatSite k (cutDir (Pi.single l 1) U)) - 1) ^ p)
         (Hcut n ξ (flatCorr n k) (prodCut fun a => (bdiff ^ m a) (cutoffFs q r' n')))
         (flatSite k Y)‖ ≤
-      suffB k K n r' n' q * (2 * q / n' : ℝ) ^ j * ((q : ℝ) / (2 * ℓ)) ^ (q - j) := by
+      suffB k K n r' n' q * T * ((q : ℝ) / (2 * ℓ)) ^ p := by
   have hn' : 1 ≤ n' := by omega
   have hx : (0 : ℝ) ≤ 2 * q / n' := by positivity
-  have hx1 : (2 * q / n' : ℝ) ≤ 1 := by
-    rw [div_le_one (by positivity)]; exact_mod_cast hqn
   set φ : Fin (k * 3) → ℤ →₀ ℂ := fun a => (bdiff ^ m a) (cutoffFs q r' n')
   have hsupp : ∀ a, ∀ z ∈ (φ a).support, |z| ≤ suppS r' n' q := by
     intro a z hz
     have := support_bdiff_pow (m a) (cutoffFs q r' n') (r' + 2 * n') (by
       intro z hz; have := support_cutoffFs q r' n' z hz; linarith) z hz
     unfold suppS
-    have hma : (m a : ℤ) ≤ q := by exact_mod_cast (h1 a).trans hj
+    have hma : (m a : ℤ) ≤ q := by exact_mod_cast h1 a
     linarith
   have hS : ∀ i, ∀ z ∈ (ptProd k φ i).support, ∀ l', |z l'| ≤ suppS r' n' q := by
     intro i z hz l'
@@ -203,35 +200,34 @@ theorem norm_term_le {k n : ℕ} (hn : 2 ≤ n) {q r' n' : ℕ} (hq : 1 ≤ q) (
     exact hsupp _ _ (hz' l')
   rw [prodCut_eq_ptCut]
   refine (norm_Hcut_diff_le_of_gap (b := Pi.single l 1) (c := l) (Or.inl rfl) hn ξ Y
-    (ptProd k φ) U (suppS r' n' q) hS ℓ (q - j) hℓ G hG
+    (ptProd k φ) U (suppS r' n' q) hS ℓ p hℓ G hG
     (fun i hi i' hi' => by simpa only [dotZ_single] using hgap i hi i' hi') hR
     (fun i z hz => hY i z (hS i z hz))).trans ?_
   have hS0 : 0 ≤ suppS r' n' q := by unfold suppS; positivity
   have hl2 := prod_l2_ptProd_le φ (suppS r' n' q) hS0 (fun a => (2 * q / n' : ℝ) ^ m a)
-    (fun a z => norm_bdiff_pow_cutoffFs_le q r' n' hq hn' ((h1 a).trans hj) z) hsupp
-  have hpow : ∏ a, (2 * q / n' : ℝ) ^ m a ≤ (2 * q / n' : ℝ) ^ j := by
-    rw [max_eq_left hx1, one_pow, mul_one] at hprod; exact hprod
+    (fun a z => norm_bdiff_pow_cutoffFs_le q r' n' hq hn' (h1 a) z) hsupp
   have hFB := fixedB_mul_le K n Uᶜ.card U.card
   rw [card_compl_add_card, Fintype.card_fin] at hFB
   have hN : 0 ≤ (fieldNorm 3 n ^ k)⁻¹ := inv_nonneg.2 (pow_nonneg (Real.sqrt_nonneg _) _)
   have hsq : 0 ≤ Real.sqrt ((2 * suppS r' n' q + 1) ^ 3) ^ k := pow_nonneg (Real.sqrt_nonneg _) _
-  have hd : ((q - j : ℕ) : ℝ) / (2 * ℓ) ≤ (q : ℝ) / (2 * ℓ) := by
-    gcongr; exact_mod_cast Nat.sub_le q j
-  have hd0 : 0 ≤ ((q - j : ℕ) : ℝ) / (2 * ℓ) := by positivity
+  have hd : (p : ℝ) / (2 * ℓ) ≤ (q : ℝ) / (2 * ℓ) := by
+    gcongr
+  have hd0 : 0 ≤ (p : ℝ) / (2 * ℓ) := by positivity
+  have hT0 : 0 ≤ T := (prod_nonneg fun _ _ => pow_nonneg hx _).trans hT
   have hFB0 : 0 ≤ fixedB 3 K n Uᶜ.card * fixedB 3 K n U.card :=
     mul_nonneg (fixedB_nonneg _ _ _ _) (fixedB_nonneg _ _ _ _)
   calc (fieldNorm 3 n ^ k)⁻¹ * (fixedB 3 K n Uᶜ.card * fixedB 3 K n U.card *
-        ∏ i, l2 (ptProd k φ i)) * (((q - j : ℕ) : ℝ) / (2 * ℓ)) ^ (q - j)
+        ∏ i, l2 (ptProd k φ i)) * ((p : ℝ) / (2 * ℓ)) ^ p
       ≤ (fieldNorm 3 n ^ k)⁻¹ * ((2 ^ (k + 2) * fixedRoot 3 K n ((2 * k : ℕ) : ℝ) 1 ^ k) *
-        (Real.sqrt ((2 * suppS r' n' q + 1) ^ 3) ^ k * (2 * q / n' : ℝ) ^ j)) *
-          ((q : ℝ) / (2 * ℓ)) ^ (q - j) := by
+        (Real.sqrt ((2 * suppS r' n' q + 1) ^ 3) ^ k * T)) *
+          ((q : ℝ) / (2 * ℓ)) ^ p := by
         have hR0 : 0 ≤ 2 ^ (k + 2) * fixedRoot 3 K n ((2 * k : ℕ) : ℝ) 1 ^ k :=
           mul_nonneg (by positivity) (pow_nonneg (Real.sqrt_nonneg _) _)
         refine mul_le_mul (mul_le_mul_of_nonneg_left (mul_le_mul hFB
-          (hl2.trans (mul_le_mul_of_nonneg_left hpow hsq))
+          (hl2.trans (mul_le_mul_of_nonneg_left hT hsq))
           (prod_nonneg fun _ _ => l2_nonneg _) hR0) hN)
           (pow_le_pow_left₀ hd0 hd _) (pow_nonneg hd0 _) ?_
-        exact mul_nonneg hN (mul_nonneg hR0 (mul_nonneg hsq (by positivity)))
+        exact mul_nonneg hN (mul_nonneg hR0 (mul_nonneg hsq hT0))
     _ = _ := by unfold suffB; ring
 
 /-- The product cutoff `ψ = ∏_a ψ_{q,r',n'}(Z_a)`, equal to one on the box `|Z_a| ≤ r'`. -/
@@ -289,7 +285,11 @@ theorem norm_suffix_le {k n : ℕ} (hn : 2 ≤ n) {q r' n' : ℕ} (hq : 1 ≤ q)
       (B := suffB k K n r' n' q * (2 * q / n' : ℝ) ^ j * ((q : ℝ) / (2 * ℓ)) ^ (q - j))
       fun m hm => ?_).trans ?_
     · obtain ⟨h1, -, -, hprod, -⟩ := hs m hm
-      exact norm_term_le hn hq hqn ξ Y l U ℓ hℓ G hG hgap hR hY hjq h1 hprod
+      have hx1 : (2 * q / n' : ℝ) ≤ 1 := by
+        rw [div_le_one (by exact_mod_cast (by omega : 0 < n'))]; exact_mod_cast hqn
+      rw [max_eq_left hx1, one_pow, mul_one] at hprod
+      exact norm_term_le hn hq hqn ξ Y l U ℓ hℓ G hG hgap hR hY (Nat.sub_le q j)
+        (fun a => (h1 a).trans hjq) hprod
     · refine mul_le_mul_of_nonneg_right ?_ ?_
       · exact_mod_cast hcard
       · have := suffB_nonneg k K n r' n' q; positivity
