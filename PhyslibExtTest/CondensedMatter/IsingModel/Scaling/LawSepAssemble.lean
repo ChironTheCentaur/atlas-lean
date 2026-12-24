@@ -42,9 +42,9 @@ info: 'StatMech.Ising.Scaling.Law.SepBlock.exists_bumpDerivs_bound' depends on a
 #guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.SepBlock.exists_bumpDerivs_bound
 
 /--
-info: 'StatMech.Ising.Scaling.Law.SepBlock._root_.StatMech.Ising.Scaling.SepDensity.SepProdTest.mono'' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'StatMech.Ising.Scaling.SepDensity.SepProdTest.mono'' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.SepBlock._root_.StatMech.Ising.Scaling.SepDensity.SepProdTest.mono'
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.SepDensity.SepProdTest.mono'
 
 /--
 info: 'StatMech.Ising.Scaling.Law.SepBlock.qiuSupp_mid' depends on axioms: [propext, Classical.choice, Quot.sound]
