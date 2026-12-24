@@ -26,9 +26,10 @@ are `K, ε₀ > 0`, depending only on the patches, the box and the class, such t
 ## Route
 
 The gradient bound `M₁` of `AprioriClass` makes `f = γ₁ - γ₂` Lipschitz on `ℝ³` with constant
-`Λ = 6 M₁` (`f` vanishes outside `X`; the proof uses `6 M₁ + 1 > 0`). If `|f x| = m`, then `|f| ≥ m/2` on the ball of radius
-`m/(2Λ)` around `x`, whose volume is `(4π/3)(m/(2Λ))³`. Hence `m⁵ ≤ 8 Λ³ ‖f‖²_{L²}`
-(`abs_pow_five_le_of_lipschitz`), which turns an `L²` rate `κ` into the pointwise rate `2κ/5`.
+`Λ = 6 M₁` (`f` vanishes outside `X`; the proof uses `6 M₁ + 1 > 0`). If `|f x| = m`, then
+`|f| ≥ m/2` on the ball of radius `m/(2Λ)` around `x`, whose volume is `(4π/3)(m/(2Λ))³`. Hence
+`m⁵ ≤ 8 Λ³ ‖f‖²_{L²}` (`abs_pow_five_le_of_lipschitz`), which turns an `L²` rate `κ` into the
+pointwise rate `2κ/5`.
 
 ## What is not claimed
 
