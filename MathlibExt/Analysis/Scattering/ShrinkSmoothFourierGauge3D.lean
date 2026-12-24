@@ -138,8 +138,8 @@ theorem eLpNorm_moll_le (φ : ContDiffBump (0 : R3)) {u : R3 → ℝ}
   rw [moll_congr φ hu.ae_eq_mk, eLpNorm_congr_ae hu.ae_eq_mk]
   have hm : Measurable (hu.mk u) := hu.stronglyMeasurable_mk.measurable
   have hcm : AEStronglyMeasurable (moll φ (hu.mk u)) :=
-    (φ.integrable_normed (μ := volume)).aestronglyMeasurable.convolution (L := ContinuousLinearMap.lsmul ℝ ℝ)
-      hm.aestronglyMeasurable
+    (φ.integrable_normed (μ := volume)).aestronglyMeasurable.convolution
+      (L := ContinuousLinearMap.lsmul ℝ ℝ) hm.aestronglyMeasurable
   rw [eLpNorm_two_eq _ hcm, eLpNorm_two_eq _ hm.aestronglyMeasurable]
   exact ENNReal.rpow_le_rpow (lintegral_sq_moll_le φ hm) (by norm_num)
 
@@ -334,7 +334,8 @@ theorem exists_dil_close {u : R3 → ℝ} (hu : MemLp u 2 volume) {η : ℝ} (h�
       simp [dil, h1, h2]
     · by_cases hx : ‖x‖ ≤ R
       · have hd : dist (c⁻¹ • x) x < δ := by
-          rw [dist_eq_norm, show c⁻¹ • x - x = (c⁻¹ - 1) • x by rw [sub_smul, one_smul], norm_smul, Real.norm_eq_abs, abs_of_nonneg hinv0]
+          rw [dist_eq_norm, show c⁻¹ • x - x = (c⁻¹ - 1) • x by rw [sub_smul, one_smul],
+            norm_smul, Real.norm_eq_abs, abs_of_nonneg hinv0]
           calc (c⁻¹ - 1) * ‖x‖ ≤ δ / 2 / R * R := mul_le_mul hinv hx (norm_nonneg _)
                   (by positivity)
             _ = δ / 2 := by field_simp
