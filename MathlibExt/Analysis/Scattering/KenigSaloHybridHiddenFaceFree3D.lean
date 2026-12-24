@@ -31,10 +31,12 @@ chain runs through `private` lemmas. Changes, all visible in `diff` against the 
    * `hidden_face_free_calderon_potential_3D`: equal single-face conductivity data give
      `Δ√γ₁/√γ₁ = Δ√γ₂/√γ₂` on the closed cube. **Unconditional.**
    * `hidden_face_free_calderon_3D_of_UCP`: `γ₁ = γ₂` on the closed cube, **from the named
-     hypothesis `CubeSchrodingerUCP3D L`** (unique continuation for `Δ w = q w`), which atlas-lean
-     does not prove. `AH95` closed this step with `liouville_potential_to_cond_uniqueness_ND` on the
-     reflected conductivity, which needs the reflected conductivity to be `C²`, i.e. exactly the
-     hidden-face conditions.
+     hypothesis `CubeSchrodingerUCP3D L`** (unique continuation for `Δ w = q w`). atlas-lean had
+     no unique continuation theorem when this was written; it is now proved in
+     `SchrodingerUniqueContinuation3D` (PR #1206), and `TinyPatchHiddenFaceFreeCalderon3D` states
+     the unconditional `hidden_face_free_calderon_3D`. `AH95` closed this step with
+     `liouville_potential_to_cond_uniqueness_ND` on the reflected conductivity, which needs the
+     reflected conductivity to be `C²`, i.e. exactly the hidden-face conditions.
 4. Section 5 is replaced by a witness `hfTiltedCond 3 1` whose normal derivative across the
    hidden plane `{x 1 = -3/2}` is `9/8 ≠ 0` at `(0, -3/2, -3/2)`: `AH95` does not apply to it,
    the theorems here do.

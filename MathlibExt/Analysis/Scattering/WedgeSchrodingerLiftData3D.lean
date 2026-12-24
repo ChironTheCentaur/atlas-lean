@@ -27,7 +27,10 @@ conditions `∂₁ γ = 0` on `{x 1 = -L/2}` and `∂₂ γ = 0` on `{x 2 = -L/2
   condition. The clamp makes only the values of `q` on the closed cube matter.
 * `CubeSchrodingerUCP3D L`: weak unique continuation for `Δ w = q w` on the open cube from a ball.
   This is classical (Carleman 1939, Aronszajn 1957; Hörmander, *Linear Partial Differential
-  Operators*, Thm 8.9.1) but is NOT proved in atlas-lean; it is a named hypothesis here.
+  Operators*, Thm 8.9.1). atlas-lean had no unique continuation theorem when this file was
+  written, so it is stated here as a Prop; it is now proved by
+  `SchrodingerUniqueContinuation3D.cube_unique_continuation`, and
+  `TinyPatchHiddenFaceFreeCalderon3D.cubeSchrodingerUCP3D_holds` connects the two.
 -/
 
 @[expose] public section
@@ -84,8 +87,8 @@ def HasWedgeSchrodingerLift (L : ℝ) (hL : 0 < L) (q₁ q₂ : R3 → ℂ) (K :
           ((((u₁_re.1 x : EuclideanSpace ℝ (Fin 4)) 0 : ℝ) : ℂ) +
             Complex.I * (((u₁_im.1 x : EuclideanSpace ℝ (Fin 4)) 0 : ℝ) : ℂ)))
 
-/-- **Weak unique continuation for `Δ w = q w` on the open cube from a ball** (named hypothesis;
-classical, not proved in atlas-lean). -/
+/-- **Weak unique continuation for `Δ w = q w` on the open cube from a ball** (stated as a
+Prop; proved in `SchrodingerUniqueContinuation3D`). -/
 def CubeSchrodingerUCP3D (L : ℝ) : Prop :=
   ∀ (q w : R3 → ℂ), Continuous q → ContDiff ℝ 2 w →
     (∀ x ∈ boxSetND e3 L, laplacian w x = q x * w x) →
