@@ -153,60 +153,57 @@ open StatMech.Lattice StatMech.Ising StatMech.Ising.Scaling StatMech.Ising.Scali
 
 variable {d : ℕ} {T : TestFamily d} {hd : 2 < d} {Rs : SiteReflection d} {ρ : RealReflection Rs}
 
-/-- **A supported-dense test family**: every continuous test supported in `[-A, A]^d` and in the
-closed positive half is a uniform limit (on all of `ℝ^d`) of family tests of box radius `A` that are
-supported in their box and in the positive half. -/
-def IsSuppDense (T : TestFamily d) (ρ : RealReflection Rs) : Prop :=
-  ∀ A : ℕ, 1 ≤ A → ∀ g : (Fin d → ℝ) → ℝ, Continuous g → (∀ z, g z ≠ 0 → 0 ≤ ρ.L z) →
-    SupportedIn (A : ℝ) g → ∀ ε : ℝ, 0 < ε → ∃ j, T.A j = A ∧
-      (∀ z, T.f j z ≠ 0 → 0 ≤ ρ.L z) ∧ SupportedIn (A : ℝ) (T.f j) ∧ ∀ z, |T.f j z - g z| ≤ ε
-
 variable (T hd) in
 theorem allLp_eval (j : ℕ) : AllLp (isingLaw T hd : Measure (ℕ → ℝ)) fun x : ℕ → ℝ => x j :=
   memLp_eval T hd j
 
-theorem allLp_smeared (hT : T.IsBoxDense ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
-    (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z) :
-    AllLp (isingLaw T hd : Measure (ℕ → ℝ)) (smeared hT hA hg hs) :=
-  memLp_smeared hT hA hg hs
+theorem allLp_smeared (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
+    (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z)
+    (hsupp : SupportedIn (A : ℝ) g) :
+    AllLp (isingLaw T hd : Measure (ℕ → ℝ)) (smeared hT hA hg hs hsupp) :=
+  memLp_smeared hT hA hg hs hsupp
 
 /-- **Any approximating index sequence converges to the smeared field in every `Lᵖ`.** -/
-theorem allLpConv_smeared (hT : T.IsBoxDense ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
-    (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z) {j : ℕ → ℕ} (hjA : ∀ n, T.A (j n) = A)
+theorem allLpConv_smeared (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
+    (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z) (hsupp : SupportedIn (A : ℝ) g)
+    {j : ℕ → ℕ} (hjA : ∀ n, T.A (j n) = A)
     {ε : ℕ → ℝ} (hε0 : ∀ n, 0 ≤ ε n) (hε : Tendsto ε atTop (𝓝 0))
     (hj : ∀ n, ∀ z ∈ Law.cube d A, |T.f (j n) z - g z| ≤ ε n) :
-    AllLpConv (isingLaw T hd : Measure (ℕ → ℝ)) (fun n x => x (j n)) (smeared hT hA hg hs) := by
+    AllLpConv (isingLaw T hd : Measure (ℕ → ℝ)) (fun n x => x (j n))
+      (smeared hT hA hg hs hsupp) := by
   intro q hq
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (h := fun n =>
     ENNReal.ofReal (momK d A q * ε n)) ?_ (fun n => bot_le)
-    (fun n => eLpNorm_sub_smeared_le hT hA hg hs (hjA n) (hε0 n) (hj n) hq)
+    (fun n => eLpNorm_sub_smeared_le hT hA hg hs hsupp (hjA n) (hε0 n) (hj n) hq)
   have := (ENNReal.continuous_ofReal.tendsto _).comp (hε.const_mul (momK d A q))
   simpa [Function.comp_def] using this
 
 /-- The product `∏ X(g_i)` of smeared fields. -/
-noncomputable def smearedProd (hT : T.IsBoxDense ρ) {k : ℕ} {A : Fin k → ℕ} (hA : ∀ i, 1 ≤ A i)
+noncomputable def smearedProd (hT : IsSuppDense T ρ) {k : ℕ} {A : Fin k → ℕ} (hA : ∀ i, 1 ≤ A i)
     {g : Fin k → (Fin d → ℝ) → ℝ} (hg : ∀ i, Continuous (g i))
-    (hs : ∀ i z, g i z ≠ 0 → 0 ≤ ρ.L z) (x : ℕ → ℝ) : ℝ :=
-  ∏ i, smeared hT (hA i) (hg i) (hs i) x
+    (hs : ∀ i z, g i z ≠ 0 → 0 ≤ ρ.L z) (hsupp : ∀ i, SupportedIn (A i : ℝ) (g i)) (x : ℕ → ℝ) :
+    ℝ :=
+  ∏ i, smeared hT (hA i) (hg i) (hs i) (hsupp i) x
 
-theorem allLp_smearedProd (hT : T.IsBoxDense ρ) {k : ℕ} {A : Fin k → ℕ} (hA : ∀ i, 1 ≤ A i)
+theorem allLp_smearedProd (hT : IsSuppDense T ρ) {k : ℕ} {A : Fin k → ℕ} (hA : ∀ i, 1 ≤ A i)
     {g : Fin k → (Fin d → ℝ) → ℝ} (hg : ∀ i, Continuous (g i))
-    (hs : ∀ i z, g i z ≠ 0 → 0 ≤ ρ.L z) :
-    AllLp (isingLaw T hd : Measure (ℕ → ℝ)) (smearedProd hT hA hg hs) :=
-  allLp_prod fun i => allLp_smeared hT (hA i) (hg i) (hs i)
+    (hs : ∀ i z, g i z ≠ 0 → 0 ≤ ρ.L z) (hsupp : ∀ i, SupportedIn (A i : ℝ) (g i)) :
+    AllLp (isingLaw T hd : Measure (ℕ → ℝ)) (smearedProd hT hA hg hs hsupp) :=
+  allLp_prod fun i => allLp_smeared hT (hA i) (hg i) (hs i) (hsupp i)
 
 /-- The complex `L⁴` class of the product of smeared fields. -/
-noncomputable def smearedProdL4 (hT : T.IsBoxDense ρ) {k : ℕ} {A : Fin k → ℕ}
+noncomputable def smearedProdL4 (hT : IsSuppDense T ρ) {k : ℕ} {A : Fin k → ℕ}
     (hA : ∀ i, 1 ≤ A i) {g : Fin k → (Fin d → ℝ) → ℝ} (hg : ∀ i, Continuous (g i))
-    (hs : ∀ i z, g i z ≠ 0 → 0 ≤ ρ.L z) : Lp ℂ 4 (isingLaw T hd : Measure (ℕ → ℝ)) :=
-  ((allLp_smearedProd hT hA hg hs 4).ofReal (K := ℂ)).toLp _
+    (hs : ∀ i z, g i z ≠ 0 → 0 ≤ ρ.L z) (hsupp : ∀ i, SupportedIn (A i : ℝ) (g i)) :
+    Lp ℂ 4 (isingLaw T hd : Measure (ℕ → ℝ)) :=
+  ((allLp_smearedProd hT hA hg hs hsupp 4).ofReal (K := ℂ)).toLp _
 
-theorem coeFn_smearedProdL4 (hT : T.IsBoxDense ρ) {k : ℕ} {A : Fin k → ℕ}
+theorem coeFn_smearedProdL4 (hT : IsSuppDense T ρ) {k : ℕ} {A : Fin k → ℕ}
     (hA : ∀ i, 1 ≤ A i) {g : Fin k → (Fin d → ℝ) → ℝ} (hg : ∀ i, Continuous (g i))
-    (hs : ∀ i z, g i z ≠ 0 → 0 ≤ ρ.L z) :
-    (smearedProdL4 (hd := hd) hT hA hg hs : (ℕ → ℝ) → ℂ) =ᵐ[(isingLaw T hd : Measure (ℕ → ℝ))]
-      fun x => (smearedProd hT hA hg hs x : ℂ) :=
-  MemLp.coeFn_toLp ((allLp_smearedProd hT hA hg hs 4).ofReal (K := ℂ))
+    (hs : ∀ i z, g i z ≠ 0 → 0 ≤ ρ.L z) (hsupp : ∀ i, SupportedIn (A i : ℝ) (g i)) :
+    (smearedProdL4 (hd := hd) hT hA hg hs hsupp : (ℕ → ℝ) → ℂ) =ᵐ[(isingLaw T hd : Measure (ℕ → ℝ))]
+      fun x => (smearedProd hT hA hg hs hsupp x : ℂ) :=
+  MemLp.coeFn_toLp ((allLp_smearedProd hT hA hg hs hsupp 4).ofReal (K := ℂ))
 
 variable (T hd) in
 theorem memLp_monoFun_four {k : ℕ} (j : Fin k → ℕ) :
@@ -215,22 +212,23 @@ theorem memLp_monoFun_four {k : ℕ} (j : Fin k → ℕ) :
     (fun i => allLp_eval T hd (j i)) 4).ofReal (K := ℂ)
 
 /-- **The product of smeared fields is approximated by family monomials** (`MonoApprox`), for a
-supported-dense family: tests `g_i` supported in their boxes `A_i` and in the positive half. -/
-theorem exists_monoApprox_smearedProd (hT : T.IsBoxDense ρ) (hTs : IsSuppDense T ρ) {k : ℕ}
+supported-dense family (`IsSuppDense`, the only density a family of box-supported tests can meet):
+tests `g_i` supported in their boxes `A_i` and in the positive half. -/
+theorem exists_monoApprox_smearedProd (hT : IsSuppDense T ρ) {k : ℕ}
     {A : Fin k → ℕ} (hA : ∀ i, 1 ≤ A i) {g : Fin k → (Fin d → ℝ) → ℝ}
     (hg : ∀ i, Continuous (g i)) (hs : ∀ i z, g i z ≠ 0 → 0 ≤ ρ.L z)
     (hsupp : ∀ i, SupportedIn (A i : ℝ) (g i)) {M : ℝ} (hM : ∀ i z, |g i z| ≤ M) :
-    ∃ a : MonoApprox T hd id (smearedProdL4 hT hA hg hs) g A, a.Mb = M + 1 := by
+    ∃ a : MonoApprox T hd id (smearedProdL4 hT hA hg hs hsupp) g A, a.Mb = M + 1 := by
   have hch : ∀ i n, ∃ j, T.A j = A i ∧ (∀ z, T.f j z ≠ 0 → 0 ≤ ρ.L z) ∧
       SupportedIn (A i : ℝ) (T.f j) ∧ ∀ z, |T.f j z - g i z| ≤ (1 / 2 : ℝ) ^ n := fun i n =>
-    hTs (A i) (hA i) (g i) (hg i) (hs i) (hsupp i) _ (by positivity)
+    hT (A i) (hA i) (g i) (hg i) (hs i) (hsupp i) _ (by positivity)
   choose j hjA hjs hjsupp hjε using hch
   set J : ℕ → Fin k → ℕ := fun n i => j i n
   have hconv : AllLpConv (isingLaw T hd : Measure (ℕ → ℝ)) (fun n x => ∏ i, x (J n i))
-      (smearedProd hT hA hg hs) :=
-    allLpConv_prod (fun i => allLp_smeared hT (hA i) (hg i) (hs i))
+      (smearedProd hT hA hg hs hsupp) :=
+    allLpConv_prod (fun i => allLp_smeared hT (hA i) (hg i) (hs i) (hsupp i))
       (fun n i => allLp_eval T hd (J n i))
-      (fun i => allLpConv_smeared hT (hA i) (hg i) (hs i) (hjA i) (fun n => by positivity)
+      (fun i => allLpConv_smeared hT (hA i) (hg i) (hs i) (hsupp i) (hjA i) (fun n => by positivity)
         (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num))
         (fun n z _ => hjε i n z))
   refine ⟨{
@@ -253,9 +251,9 @@ theorem exists_monoApprox_smearedProd (hT : T.IsBoxDense ρ) (hTs : IsSuppDense 
     refine (hconv 4 (by norm_num)).congr fun n => ?_
     refine eLpNorm_congr_norm_ae
       (((allLp_prod fun i => allLp_eval T hd (J n i)).aestronglyMeasurable).sub
-        (allLp_smearedProd hT hA hg hs).aestronglyMeasurable)
+        (allLp_smearedProd hT hA hg hs hsupp).aestronglyMeasurable)
       ((memLp_monoFun_four T hd (J n)).aestronglyMeasurable.sub
-        ((allLp_smearedProd hT hA hg hs 4).ofReal (K := ℂ)).aestronglyMeasurable)
+        ((allLp_smearedProd hT hA hg hs hsupp 4).ofReal (K := ℂ)).aestronglyMeasurable)
       (Eventually.of_forall fun x => ?_)
     simp only [Pi.sub_apply, monoFun, smearedProd]
     erw [← Complex.ofReal_sub, Complex.norm_real]

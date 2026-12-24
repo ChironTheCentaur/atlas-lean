@@ -49,11 +49,12 @@ variable {d : ℕ} {T : TestFamily d} {hd : 2 < d} {Rs : SiteReflection d} {ρ :
 /-! ## Lipschitz bound -/
 
 /-- **The smeared field is Lipschitz in the sup norm on its cube.** -/
-theorem eLpNorm_smeared_sub_le (hT : T.IsBoxDense ρ) {A : ℕ} (hA : 1 ≤ A)
+theorem eLpNorm_smeared_sub_le (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A)
     {g g' : (Fin d → ℝ) → ℝ} (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z)
-    (hg' : Continuous g') (hs' : ∀ z, g' z ≠ 0 → 0 ≤ ρ.L z) {δ : ℝ} (hδ : 0 ≤ δ)
+    (hsupp : SupportedIn (A : ℝ) g) (hg' : Continuous g') (hs' : ∀ z, g' z ≠ 0 → 0 ≤ ρ.L z)
+    (hsupp' : SupportedIn (A : ℝ) g') {δ : ℝ} (hδ : 0 ≤ δ)
     (hgg : ∀ z ∈ Law.cube d A, |g z - g' z| ≤ δ) {p : ℕ} (hp : 1 ≤ p) :
-    eLpNorm (fun x => smeared hT hA hg hs x - smeared hT hA hg' hs' x) p
+    eLpNorm (fun x => smeared hT hA hg hs hsupp x - smeared hT hA hg' hs' hsupp' x) p
       (isingLaw T hd : Measure (ℕ → ℝ)) ≤ ENNReal.ofReal (momK d A p * δ) := by
   have hp1 : (1 : ℝ≥0∞) ≤ p := by exact_mod_cast hp
   have hK := momK_nonneg d A p
@@ -71,25 +72,28 @@ theorem eLpNorm_smeared_sub_le (hT : T.IsBoxDense ρ) {A : ℕ} (hA : 1 ≤ A)
         rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by norm_num)]
         nlinarith
       linarith
-  set j := fieldIdx hT hA hg hs
+  set j := fieldIdx hT hA hg hs hsupp
   obtain ⟨n, hn⟩ : ∃ n, (1 / 2 : ℝ) ^ n ≤ ε := by
     obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (1 / 2 : ℝ) < 1)
     exact ⟨n, hn.le⟩
-  have hj := fieldIdx_spec hT hA hg hs n
-  have h1 := eLpNorm_sub_smeared_le (hd := hd) hT hA hg hs hj.1 hε.le
+  have hj := fieldIdx_spec hT hA hg hs hsupp n
+  have h1 := eLpNorm_sub_smeared_le (hd := hd) hT hA hg hs hsupp hj.1 hε.le
     (fun z hz => (hj.2.2 z hz).trans hn) hp
-  have h2 := eLpNorm_sub_smeared_le (hd := hd) hT hA hg' hs' hj.1 (by positivity : 0 ≤ ε + δ)
+  have h2 := eLpNorm_sub_smeared_le (hd := hd) hT hA hg' hs' hsupp' hj.1 (by positivity : 0 ≤ ε + δ)
     (fun z hz => by
       have := abs_sub_le (T.f (j n) z) (g z) (g' z)
       linarith [hj.2.2 z hz, hgg z hz]) hp
-  have hsplit : (fun x => smeared hT hA hg hs x - smeared hT hA hg' hs' x) =
-      (fun x => x (j n) - smeared hT hA hg' hs' x) - fun x => x (j n) - smeared hT hA hg hs x := by
+  have hsplit : (fun x => smeared hT hA hg hs hsupp x - smeared hT hA hg' hs' hsupp' x) =
+      (fun x => x (j n) - smeared hT hA hg' hs' hsupp' x) -
+        fun x => x (j n) - smeared hT hA hg hs hsupp x := by
     funext x; simp
   rw [hsplit]
-  calc eLpNorm ((fun x => x (j n) - smeared hT hA hg' hs' x) -
-        fun x => x (j n) - smeared hT hA hg hs x) p (isingLaw T hd : Measure (ℕ → ℝ))
-      ≤ eLpNorm (fun x => x (j n) - smeared hT hA hg' hs' x) p (isingLaw T hd : Measure (ℕ → ℝ)) +
-        eLpNorm (fun x => x (j n) - smeared hT hA hg hs x) p (isingLaw T hd : Measure (ℕ → ℝ)) :=
+  calc eLpNorm ((fun x => x (j n) - smeared hT hA hg' hs' hsupp' x) -
+        fun x => x (j n) - smeared hT hA hg hs hsupp x) p (isingLaw T hd : Measure (ℕ → ℝ))
+      ≤ eLpNorm (fun x => x (j n) - smeared hT hA hg' hs' hsupp' x) p
+          (isingLaw T hd : Measure (ℕ → ℝ)) +
+        eLpNorm (fun x => x (j n) - smeared hT hA hg hs hsupp x) p
+          (isingLaw T hd : Measure (ℕ → ℝ)) :=
         eLpNorm_sub_le hp1
     _ ≤ ENNReal.ofReal (momK d A p * (ε + δ)) + ENNReal.ofReal (momK d A p * ε) :=
         add_le_add h2 h1
@@ -99,12 +103,14 @@ theorem eLpNorm_smeared_sub_le (hT : T.IsBoxDense ρ) {A : ℕ} (hA : 1 ≤ A)
     _ ≤ ENNReal.ofReal (momK d A p * δ) + η := add_le_add le_rfl hεη
 
 /-- **Uniformly convergent tests give smeared fields converging in every `Lᵖ`.** -/
-theorem allLpConv_smeared_of_unif (hT : T.IsBoxDense ρ) {A : ℕ} (hA : 1 ≤ A)
+theorem allLpConv_smeared_of_unif (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A)
     {G : ℕ → (Fin d → ℝ) → ℝ} {g : (Fin d → ℝ) → ℝ} (hG : ∀ n, Continuous (G n))
-    (hGs : ∀ n z, G n z ≠ 0 → 0 ≤ ρ.L z) (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z)
+    (hGs : ∀ n z, G n z ≠ 0 → 0 ≤ ρ.L z) (hGsupp : ∀ n, SupportedIn (A : ℝ) (G n))
+    (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z) (hsupp : SupportedIn (A : ℝ) g)
     (hunif : ∀ ε > 0, ∀ᶠ n in atTop, ∀ z ∈ Law.cube d A, |G n z - g z| ≤ ε) :
-    AllLpConv (isingLaw T hd : Measure (ℕ → ℝ)) (fun n => smeared hT hA (hG n) (hGs n))
-      (smeared hT hA hg hs) := by
+    AllLpConv (isingLaw T hd : Measure (ℕ → ℝ))
+      (fun n => smeared hT hA (hG n) (hGs n) (hGsupp n))
+      (smeared hT hA hg hs hsupp) := by
   intro q hq
   rw [ENNReal.tendsto_nhds_zero]
   intro η hη
@@ -119,7 +125,7 @@ theorem allLpConv_smeared_of_unif (hT : T.IsBoxDense ρ) {A : ℕ} (hA : 1 ≤ A
       have := ENNReal.toReal_nonneg (a := η)
       nlinarith
   filter_upwards [hunif δ hδ] with n hn
-  exact (eLpNorm_smeared_sub_le hT hA (hG n) (hGs n) hg hs hδ.le hn hq).trans hδη
+  exact (eLpNorm_smeared_sub_le hT hA (hG n) (hGs n) (hGsupp n) hg hs hsupp hδ.le hn hq).trans hδη
 
 /-! ## Continuity in the offset and the representation -/
 
@@ -128,29 +134,32 @@ def SupCont {k : ℕ} (G : ℝ × ℝ → Fin k → (Fin d → ℝ) → ℝ) (R 
   ∀ A i, ∀ ε > 0, ∀ᶠ A' in 𝓝 A, ∀ z ∈ Law.cube d (R i), |G A' i z - G A i z| ≤ ε
 
 /-- **Continuity of the product of smeared fields in the offset**, into `L⁴`. -/
-theorem continuous_smearedProdL4 (hT : T.IsBoxDense ρ) {k : ℕ} {R : Fin k → ℕ}
+theorem continuous_smearedProdL4 (hT : IsSuppDense T ρ) {k : ℕ} {R : Fin k → ℕ}
     (hR : ∀ i, 1 ≤ R i) {G : ℝ × ℝ → Fin k → (Fin d → ℝ) → ℝ} (hG : ∀ A i, Continuous (G A i))
-    (hs : ∀ A i z, G A i z ≠ 0 → 0 ≤ ρ.L z) (hc : SupCont G R) :
-    Continuous fun A => smearedProdL4 (hd := hd) hT hR (hG A) (hs A) := by
+    (hs : ∀ A i z, G A i z ≠ 0 → 0 ≤ ρ.L z) (hsupp : ∀ A i, SupportedIn (R i : ℝ) (G A i))
+    (hc : SupCont G R) :
+    Continuous fun A => smearedProdL4 (hd := hd) hT hR (hG A) (hs A) (hsupp A) := by
   refine continuous_iff_seqContinuous.2 fun {An A} hAn => ?_
   refine (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' (p := 4) _
-    (fun n => (allLp_smearedProd hT hR (hG (An n)) (hs (An n)) 4).ofReal (K := ℂ)) _
-    ((allLp_smearedProd hT hR (hG A) (hs A) 4).ofReal (K := ℂ))).2 ?_
+    (fun n => (allLp_smearedProd hT hR (hG (An n)) (hs (An n)) (hsupp (An n)) 4).ofReal (K := ℂ)) _
+    ((allLp_smearedProd hT hR (hG A) (hs A) (hsupp A) 4).ofReal (K := ℂ))).2 ?_
   have hconv := allLpConv_prod (μ := (isingLaw T hd : Measure (ℕ → ℝ)))
-    (F := fun n i => smeared hT (hR i) (hG (An n) i) (hs (An n) i))
-    (f := fun i => smeared hT (hR i) (hG A i) (hs A i))
-    (fun i => allLp_smeared hT (hR i) (hG A i) (hs A i))
-    (fun n i => allLp_smeared hT (hR i) (hG (An n) i) (hs (An n) i))
+    (F := fun n i => smeared hT (hR i) (hG (An n) i) (hs (An n) i) (hsupp (An n) i))
+    (f := fun i => smeared hT (hR i) (hG A i) (hs A i) (hsupp A i))
+    (fun i => allLp_smeared hT (hR i) (hG A i) (hs A i) (hsupp A i))
+    (fun n i => allLp_smeared hT (hR i) (hG (An n) i) (hs (An n) i)
+      (hsupp (An n) i))
     (fun i => allLpConv_smeared_of_unif hT (hR i) (fun n => hG (An n) i) (fun n => hs (An n) i)
-      (hG A i) (hs A i) fun ε hε => hAn.eventually (hc A i ε hε))
+      (fun n => hsupp (An n) i) (hG A i) (hs A i) (hsupp A i)
+      fun ε hε => hAn.eventually (hc A i ε hε))
     4 (by norm_num)
   refine hconv.congr fun n => ?_
   refine eLpNorm_congr_norm_ae
-    (((allLp_smearedProd hT hR (hG (An n)) (hs (An n))).aestronglyMeasurable).sub
-      (allLp_smearedProd hT hR (hG A) (hs A)).aestronglyMeasurable)
-    ((((allLp_smearedProd hT hR (hG (An n)) (hs (An n))) 4).ofReal
+    (((allLp_smearedProd hT hR (hG (An n)) (hs (An n)) (hsupp (An n))).aestronglyMeasurable).sub
+      (allLp_smearedProd hT hR (hG A) (hs A) (hsupp A)).aestronglyMeasurable)
+    ((((allLp_smearedProd hT hR (hG (An n)) (hs (An n)) (hsupp (An n))) 4).ofReal
       (K := ℂ)).aestronglyMeasurable.sub
-      (((allLp_smearedProd hT hR (hG A) (hs A)) 4).ofReal (K := ℂ)).aestronglyMeasurable)
+      (((allLp_smearedProd hT hR (hG A) (hs A) (hsupp A)) 4).ofReal (K := ℂ)).aestronglyMeasurable)
     (Eventually.of_forall fun x => ?_)
   simp only [Pi.sub_apply, smearedProd]
   erw [← Complex.ofReal_sub, Complex.norm_real]
@@ -158,18 +167,18 @@ theorem continuous_smearedProdL4 (hT : T.IsBoxDense ρ) {k : ℕ} {R : Fin k →
 
 /-- **The concrete offset-coefficient representation**: `u A = ∏ X(G A i)` in `L⁴` and
 `a p = coeffE χ u p` form an `OffsetCoeffRep` with the uniform bound `M + 1`. -/
-theorem offsetCoeffRep_smearedProd (hT : T.IsBoxDense ρ) (hTs : IsSuppDense T ρ) {k : ℕ}
+theorem offsetCoeffRep_smearedProd (hT : IsSuppDense T ρ) {k : ℕ}
     {R : Fin k → ℕ} (hR : ∀ i, 1 ≤ R i) {G : ℝ × ℝ → Fin k → (Fin d → ℝ) → ℝ}
     (hG : ∀ A i, Continuous (G A i)) (hs : ∀ A i z, G A i z ≠ 0 → 0 ≤ ρ.L z)
     (hsupp : ∀ A i, SupportedIn (R i : ℝ) (G A i)) {M : ℝ} (hM : ∀ A i z, |G A i z| ≤ M)
     (hc : SupCont G R) {χ : ℝ × ℝ → ℝ} (hχ : Continuous χ) :
     Nonempty (OffsetCoeffRep T hd χ
-      (coeffE χ fun A => smearedProdL4 (hd := hd) hT hR (hG A) (hs A)) G R) := by
-  choose ap hap using fun A => exists_monoApprox_smearedProd (hd := hd) hT hTs hR (hG A) (hs A)
+      (coeffE χ fun A => smearedProdL4 (hd := hd) hT hR (hG A) (hs A) (hsupp A)) G R) := by
+  choose ap hap using fun A => exists_monoApprox_smearedProd (hd := hd) hT hR (hG A) (hs A)
     (hsupp A) (hM A)
   exact ⟨{
-    u := fun A => smearedProdL4 hT hR (hG A) (hs A)
-    cont := (Complex.continuous_ofReal.comp hχ).smul (continuous_smearedProdL4 hT hR hG hs hc)
+    u := fun A => smearedProdL4 hT hR (hG A) (hs A) (hsupp A)
+    cont := (Complex.continuous_ofReal.comp hχ).smul (continuous_smearedProdL4 hT hR hG hs hsupp hc)
     coeff := fun _ => rfl
     approx := fun A _ => ap A
     Gcont := hG
