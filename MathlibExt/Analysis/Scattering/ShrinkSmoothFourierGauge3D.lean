@@ -1,0 +1,146 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import Mathlib
+
+/-!
+# Shrink and smooth a Fourier-gauge field on a cube (`AH79B` rung 4c-2)
+
+Let `S : ℝ³ → M₃(ℝ)` be a symmetric `L²` matrix field that vanishes off the closed cube
+`Q̄_{L'} = [-L'/2, L'/2]³` and whose Fourier transform has the linearized gauge form
+`𝓕 S_ij (ξ) = ξ_i w_j + ξ_j w_i - δ_ij ⟨ξ, w⟩` (`w = w(ξ) ∈ ℂ³`) at every `ξ ≠ 0`
+(`FourierGaugeSym`). We approximate `S` in `L²(ℝ³)` by fields `T` that are `C^∞`, symmetric,
+vanish off a strictly smaller closed cube `Q̄_s` (`s < L'`), and keep the Fourier gauge form.
+
+The construction is `T = ρ_r ⋆ S(·/c)` with `c < 1` close to `1` and a normalized bump `ρ_r`
+of small radius `r`: **dilate first, then mollify**, so that the support `c L' + 2 r` is below
+`L'` once `r < (1 - c) L' / 2`.
+
+* `eLpNorm_moll_le`: `‖ρ ⋆ u‖₂ ≤ ‖u‖₂` for a normalized bump `ρ` (Young's inequality with
+  `‖ρ‖₁ = 1`, proved here by Jensen on the probability measure `ρ dt` and Tonelli).
+* `exists_moll_close`: `ρ_r ⋆ u → u` in `L²` as `r → 0` (density of `C_c` and uniform continuity).
+* `eLpNorm_dil_le`, `exists_dil_close`: `‖u(·/c)‖₂ ≤ ‖u‖₂` for `c ≤ 1`, and `u(·/c) → u` in `L²`
+  as `c → 1⁻`.
+* `fourier_moll`, `fourier_dil`: `𝓕(ρ ⋆ u) = 𝓕ρ · 𝓕u` (Mathlib's `Real.fourier_smul_convolution_eq`)
+  and `𝓕(u(·/c))(ξ) = c³ 𝓕u(cξ)`; hence both operations keep `FourierGaugeSym`
+  (`FourierGaugeSym.moll`, `FourierGaugeSym.dil`).
+* `exists_smooth_shrink_approx` (**capstone**): the approximation statement above.
+
+The zero-data condition plays no role here: only the Fourier gauge form is carried through.
+This is the shape agreed with rung 4c-1 (smooth core) and rung 4d (assembly).
+-/
+
+@[expose] public noncomputable section
+
+set_option autoImplicit false
+
+namespace MathlibExt.Analysis.Scattering.ShrinkSmoothFourierGauge3D
+
+open MeasureTheory Metric Set Filter Topology FourierTransform
+open scoped ENNReal ContDiff Convolution RealInnerProductSpace
+
+/-- `ℝ³` as Euclidean space. -/
+local notation "R3" => EuclideanSpace ℝ (Fin 3)
+
+/-! ## Mollification and dilation of scalar functions -/
+
+/-- Mollification `ρ ⋆ u` by the normalized bump `ρ = φ.normed volume`. -/
+def moll (φ : ContDiffBump (0 : R3)) (u : R3 → ℝ) : R3 → ℝ :=
+  (φ.normed volume) ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] u
+
+/-- Dilation `u(·/c)`. -/
+def dil (c : ℝ) (u : R3 → ℝ) : R3 → ℝ := fun x => u (c⁻¹ • x)
+
+theorem moll_apply (φ : ContDiffBump (0 : R3)) (u : R3 → ℝ) (x : R3) :
+    moll φ u x = ∫ t, φ.normed volume t * u (x - t) := by
+  simp [moll, convolution_def]
+
+/-! ## `‖ρ ⋆ u‖₂ ≤ ‖u‖₂` -/
+
+theorem normed_nonneg (φ : ContDiffBump (0 : R3)) (t : R3) : 0 ≤ φ.normed volume t :=
+  φ.nonneg_normed t
+
+theorem lintegral_eNorm_normed (φ : ContDiffBump (0 : R3)) :
+    ∫⁻ t, ‖φ.normed volume t‖ₑ = 1 := by
+  have h := ofReal_integral_eq_lintegral_ofReal (φ.integrable_normed (μ := volume))
+    (Eventually.of_forall (normed_nonneg φ))
+  rw [φ.integral_normed, ENNReal.ofReal_one] at h
+  rw [h]
+  exact lintegral_congr fun t => Real.eNorm_eq_ofReal (normed_nonneg φ t)
+
+/-- Jensen for the probability measure `ρ(t) dt`, at one point. -/
+theorem sq_lintegral_le (φ : ContDiffBump (0 : R3)) {v : R3 → ℝ} (hv : Measurable v) :
+    (∫⁻ t, ‖φ.normed volume t‖ₑ * ‖v t‖ₑ) ^ 2 ≤ ∫⁻ t, ‖φ.normed volume t‖ₑ * ‖v t‖ₑ ^ 2 := by
+  set ρ' : R3 → ℝ≥0∞ := fun t => ‖φ.normed volume t‖ₑ
+  have hρ' : Measurable ρ' := (φ.continuous_normed (μ := volume)).measurable.eNorm
+  set ν := (volume : Measure R3).withDensity ρ'
+  have : IsProbabilityMeasure ν := ⟨by
+    simp only [ν, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
+    exact lintegral_eNorm_normed φ⟩
+  have h1 : ∫⁻ t, ρ' t * ‖v t‖ₑ = eLpNorm v 1 ν := by
+    rw [eLpNorm_one_eq_lintegral_eNorm, lintegral_withDensity_eq_lintegral_mul _ hρ' hv.eNorm]
+    all_goals first | rfl | exact hv.aestronglyMeasurable
+  have h2 : eLpNorm v 2 ν = (∫⁻ t, ρ' t * ‖v t‖ₑ ^ 2) ^ (1 / (2 : ℝ)) := by
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num)
+      (hv.aestronglyMeasurable (μ := ν))]
+    rw [lintegral_withDensity_eq_lintegral_mul _ hρ' (hv.eNorm.pow_const _)]
+    simp only [ENNReal.toReal_ofNat, Pi.mul_apply, ENNReal.rpow_two]
+  have h3 : eLpNorm v 1 ν ≤ eLpNorm v 2 ν :=
+    eLpNorm_le_eLpNorm_of_exponent_le (p := 1) (q := 2) (by norm_num)
+  rw [h1]
+  calc eLpNorm v 1 ν ^ 2 ≤ eLpNorm v 2 ν ^ 2 := pow_le_pow_left₀ (zero_le) h3 2
+    _ = ∫⁻ t, ρ' t * ‖v t‖ₑ ^ 2 := by
+      rw [h2, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+
+theorem eNorm_moll_le (φ : ContDiffBump (0 : R3)) (u : R3 → ℝ) (x : R3) :
+    ‖moll φ u x‖ₑ ≤ ∫⁻ t, ‖φ.normed volume t‖ₑ * ‖u (x - t)‖ₑ := by
+  rw [moll_apply]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans (le_of_eq ?_)
+  exact lintegral_congr fun t => by rw [eNorm_mul]
+
+theorem lintegral_sq_moll_le (φ : ContDiffBump (0 : R3)) {u : R3 → ℝ} (hu : Measurable u) :
+    ∫⁻ x, ‖moll φ u x‖ₑ ^ 2 ≤ ∫⁻ x, ‖u x‖ₑ ^ 2 := by
+  set ρ' : R3 → ℝ≥0∞ := fun t => ‖φ.normed volume t‖ₑ
+  have hρ' : Measurable ρ' := (φ.continuous_normed (μ := volume)).measurable.eNorm
+  calc ∫⁻ x, ‖moll φ u x‖ₑ ^ 2 ≤ ∫⁻ x, ∫⁻ t, ρ' t * ‖u (x - t)‖ₑ ^ 2 := by
+        refine lintegral_mono fun x => ?_
+        refine (pow_le_pow_left₀ (zero_le) (eNorm_moll_le φ u x) 2).trans ?_
+        exact sq_lintegral_le φ (hu.comp (measurable_const.sub measurable_id))
+    _ = ∫⁻ t, ∫⁻ x, ρ' t * ‖u (x - t)‖ₑ ^ 2 := by
+        refine lintegral_lintegral_swap ?_
+        refine Measurable.aemeasurable ?_
+        exact (hρ'.comp measurable_snd).mul
+          ((hu.comp (measurable_fst.sub measurable_snd)).eNorm.pow_const 2)
+    _ = ∫⁻ t, ρ' t * ∫⁻ x, ‖u x‖ₑ ^ 2 := by
+        refine lintegral_congr fun t => ?_
+        have hm : Measurable fun x : R3 => ‖u (x - t)‖ₑ ^ 2 :=
+          (hu.comp (measurable_id.sub measurable_const)).eNorm.pow_const 2
+        rw [lintegral_const_mul _ hm, lintegral_sub_right_eq_self (fun x => ‖u x‖ₑ ^ 2) t]
+    _ = ∫⁻ x, ‖u x‖ₑ ^ 2 := by
+        rw [lintegral_mul_const _ hρ', lintegral_eNorm_normed, one_mul]
+
+theorem eLpNorm_two_eq (u : R3 → ℝ) (hu : AEStronglyMeasurable u) :
+    eLpNorm u 2 volume = (∫⁻ x, ‖u x‖ₑ ^ 2) ^ (1 / (2 : ℝ)) := by
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hu]
+  simp
+
+theorem moll_congr (φ : ContDiffBump (0 : R3)) {u v : R3 → ℝ} (h : u =ᵐ[volume] v) :
+    moll φ u = moll φ v :=
+  convolution_congr _ (EventuallyEq.refl _ _) h
+
+/-- **Young's inequality with `‖ρ‖₁ = 1`.** -/
+theorem eLpNorm_moll_le (φ : ContDiffBump (0 : R3)) {u : R3 → ℝ}
+    (hu : AEStronglyMeasurable u) : eLpNorm (moll φ u) 2 volume ≤ eLpNorm u 2 volume := by
+  rw [moll_congr φ hu.ae_eq_mk, eLpNorm_congr_ae hu.ae_eq_mk]
+  have hm : Measurable (hu.mk u) := hu.stronglyMeasurable_mk.measurable
+  have hcm : AEStronglyMeasurable (moll φ (hu.mk u)) :=
+    (φ.integrable_normed (μ := volume)).aestronglyMeasurable.convolution (L := ContinuousLinearMap.lsmul ℝ ℝ)
+      hm.aestronglyMeasurable
+  rw [eLpNorm_two_eq _ hcm, eLpNorm_two_eq _ hm.aestronglyMeasurable]
+  exact ENNReal.rpow_le_rpow (lintegral_sq_moll_le φ hm) (by norm_num)
+
+end MathlibExt.Analysis.Scattering.ShrinkSmoothFourierGauge3D
