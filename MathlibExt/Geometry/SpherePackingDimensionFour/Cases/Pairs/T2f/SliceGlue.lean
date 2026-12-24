@@ -90,4 +90,38 @@ theorem triplePieces_flat (h : Fin 2 → ℝ) (ℓ : ℝ) (b w γ : Fin 2 → Fi
   convert hρ using 2
   funext a; fin_cases a <;> rfl
 
+/-! ## Vertex swaps of the mean-mode row (for `chartOK_swap01` / `chartOK_swap12`) -/
+
+section swaps
+open D4Packing.Marked D4Packing.MarkedBridge D4Packing.CasePairs.Ordinary D4Packing.CasePairs.T2a
+open D4Packing.CasePairs.T2f.Quad
+open D4Packing.Marked D4Packing.MarkedBridge D4Packing.CasePairs.Ordinary D4Packing.CasePairs.T2a D4Packing.CasePairs.T2f.Quad
+
+theorem trow_swap01 {c : ℕ} {ι : Type} [Fintype ι] (T : FileTab c) (S : System (Fin c) ι)
+    (κ : Fin c × Fin c × Fin c → Fin c × Fin c → ℚ)
+    {t : Fin c × Fin c × Fin c} (h01 : t.1 = t.2.1)
+    (hfl : (T.flowOf t (t.1, t.1)).2.1 = (T.flowOf t (t.1, t.1)).2.2) (X Y Z A B D : ℝ) :
+    trow S (T.fd.G3 S) (mdK T κ) t X Z Y B A D = trow S (T.fd.G3 S) (mdK T κ) t X Y Z A B D := by
+  rw [trow_mdK, trow_mdK, rowT_swap01 T S h01 hfl, qf_Qt, qf_Qt]
+  rcases t with ⟨r, s, u⟩
+  simp only at h01
+  subst h01
+  simp only [sideT, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.head_cons, Matrix.tail_cons]
+  ring
+
+theorem trow_swap12 {c : ℕ} {ι : Type} [Fintype ι] (T : FileTab c) (S : System (Fin c) ι)
+    (κ : Fin c × Fin c × Fin c → Fin c × Fin c → ℚ)
+    {t : Fin c × Fin c × Fin c} (h12 : t.2.1 = t.2.2)
+    (hfl : (T.flowOf t (t.2.1, t.2.1)).2.1 = (T.flowOf t (t.2.1, t.2.1)).2.2) (X Y Z A B D : ℝ) :
+    trow S (T.fd.G3 S) (mdK T κ) t Y X Z A D B = trow S (T.fd.G3 S) (mdK T κ) t X Y Z A B D := by
+  rw [trow_mdK, trow_mdK, rowT_swap12 T S h12 hfl, qf_Qt, qf_Qt]
+  rcases t with ⟨r, s, u⟩
+  simp only at h12
+  subst h12
+  simp only [sideT, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.head_cons, Matrix.tail_cons]
+  ring
+end swaps
+
 end D4Packing.CasePairs.T2f.Kappa
