@@ -355,7 +355,8 @@ theorem weak_eq_mollRem {V K : Set R3} {δ ε : ℝ} (hKV : cthickening δ K ⊆
     integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
       (((hDm j).mul hφ.continuous).integrable_of_hasCompactSupport hφc.mul_left) (hI j)
       (((hm j).continuous.mul hφ.continuous).integrable_of_hasCompactSupport hφc.mul_left)
-      (fun x _ => ((hm j).differentiable one_ne_zero) x) (fun x _ => (hφ.differentiable one_ne_zero) x)
+      (fun x _ => ((hm j).differentiable one_ne_zero) x)
+      (fun x _ => (hφ.differentiable one_ne_zero) x)
   simp_rw [hibp]
   rw [Finset.sum_neg_distrib, neg_eq_zero,
     ← integral_finsetSum (f := fun j x => fderiv ℝ (mollFlux ε A G j) x (ev3 j) * φ x) _
@@ -437,7 +438,8 @@ theorem commVec_coord {V K : Set R3} {δ ε : ℝ} (hKV : cthickening δ K ⊆ V
   have hwC : ContDiff ℝ 3 w := contDiff_rmoll hε hub
   have hg : ContDiff ℝ 1 (∇ w) := contDiff_gradient (n := 1) (hwC.of_le (by norm_num))
   have hgd : DifferentiableAt ℝ (∇ w) x := (hg.differentiable one_ne_zero) x
-  have hOd : DifferentiableAt ℝ (anisoOp A) x := ((contDiff_anisoOp hA).differentiable one_ne_zero) x
+  have hOd : DifferentiableAt ℝ (anisoOp A) x :=
+    ((contDiff_anisoOp hA).differentiable one_ne_zero) x
   have hFd : DifferentiableAt ℝ (fluxVec ε A G) x :=
     ((contDiff_fluxVec hε hAG (n := 1)).differentiable one_ne_zero) x
   have hR : fderiv ℝ (mollRem ε ub A G) x e =
