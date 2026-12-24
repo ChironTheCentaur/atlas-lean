@@ -408,7 +408,7 @@ theorem isHalfSol_of_odd {q w : R3 → ℂ} (hqH : ∀ᵐ x ∂volume, x ∉ H L
         · rw [indicator_of_notMem h2, hg0 x h1 h2]
     rw [e1, ← integral_comp_refl L ((Hneg L).indicator g)]
     refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-    show (Hneg L).indicator g (refl L x) = (H L).indicator g x
+    change (Hneg L).indicator g (refl L x) = (H L).indicator g x
     by_cases h1 : x ∈ H L
     · rw [indicator_of_mem ((refl_mem_Hneg_iff L).2 h1), indicator_of_mem h1, hgr]
     · rw [indicator_of_notMem (fun h => h1 ((refl_mem_Hneg_iff L).1 h)),
