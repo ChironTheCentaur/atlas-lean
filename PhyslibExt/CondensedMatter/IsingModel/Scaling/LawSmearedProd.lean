@@ -51,7 +51,7 @@ theorem holderTriple_two_mul (r : ℕ) (hr : 1 ≤ r) :
 theorem eLpNorm_mul_le_two {r : ℕ} (hr : 1 ≤ r) (f g : α → ℝ) :
     eLpNorm (fun x => f x * g x) r μ ≤
       eLpNorm f ((2 * r : ℕ) : ℝ≥0∞) μ * eLpNorm g ((2 * r : ℕ) : ℝ≥0∞) μ := by
-  haveI := holderTriple_two_mul r hr
+  have := holderTriple_two_mul r hr
   have hr0 : (0 : ℝ≥0∞) < r := by exact_mod_cast (by omega : 0 < r)
   have h := eLpNorm_smul_le_mul_eLpNorm_of_pos (μ := μ) (φ := f) (f := g)
     (p := ((2 * r : ℕ) : ℝ≥0∞)) (q := ((2 * r : ℕ) : ℝ≥0∞)) (r := (r : ℝ≥0∞)) hr0
@@ -94,7 +94,7 @@ theorem tendsto_bound {X Y : ℕ → ℝ≥0∞} {a b : ℝ≥0∞} (ha : a ≠ 
 
 /-- **Two factors**: convergence in every `Lᵖ` is preserved by products. -/
 theorem AllLpConv.mul {F G : ℕ → α → ℝ} {f g : α → ℝ} (hf : AllLp μ f) (hg : AllLp μ g)
-    (hG : ∀ n, AllLp μ (G n)) (hFf : AllLpConv μ F f) (hGg : AllLpConv μ G g) :
+    (hFf : AllLpConv μ F f) (hGg : AllLpConv μ G g) :
     AllLpConv μ (fun n x => F n x * G n x) (fun x => f x * g x) := by
   intro q hq
   have h2q : 1 ≤ 2 * q := by omega
@@ -139,8 +139,7 @@ theorem allLpConv_prod [IsFiniteMeasure μ] {m : ℕ} {F : ℕ → Fin m → α 
   | zero => intro q _; simp
   | succ m ih =>
     simp only [Fin.prod_univ_succ]
-    exact AllLpConv.mul (hf 0) (allLp_prod fun i => hf i.succ)
-      (fun n => allLp_prod fun i => hF n i.succ) (hFf 0)
+    exact AllLpConv.mul (hf 0) (allLp_prod fun i => hf i.succ) (hFf 0)
       (ih (fun i => hf i.succ) (fun n i => hF n i.succ) fun i => hFf i.succ)
 
 end Holder
@@ -221,7 +220,7 @@ theorem exists_monoApprox_smearedProd (hT : T.IsBoxDense ρ) (hTs : IsSuppDense 
     {A : Fin k → ℕ} (hA : ∀ i, 1 ≤ A i) {g : Fin k → (Fin d → ℝ) → ℝ}
     (hg : ∀ i, Continuous (g i)) (hs : ∀ i z, g i z ≠ 0 → 0 ≤ ρ.L z)
     (hsupp : ∀ i, SupportedIn (A i : ℝ) (g i)) {M : ℝ} (hM : ∀ i z, |g i z| ≤ M) :
-    Nonempty (MonoApprox T hd id (smearedProdL4 hT hA hg hs) g A) := by
+    ∃ a : MonoApprox T hd id (smearedProdL4 hT hA hg hs) g A, a.Mb = M + 1 := by
   have hch : ∀ i n, ∃ j, T.A j = A i ∧ (∀ z, T.f j z ≠ 0 → 0 ≤ ρ.L z) ∧
       SupportedIn (A i : ℝ) (T.f j) ∧ ∀ z, |T.f j z - g i z| ≤ (1 / 2 : ℝ) ^ n := fun i n =>
     hTs (A i) (hA i) (g i) (hg i) (hs i) (hsupp i) _ (by positivity)
@@ -249,7 +248,7 @@ theorem exists_monoApprox_smearedProd (hT : T.IsBoxDense ρ) (hTs : IsSuppDense 
       have := abs_sub_abs_le_abs_sub (T.f (j i n) z) (g i z)
       simp only [id, J]
       linarith
-    unif := fun ε hε => ?_ }⟩
+    unif := fun ε hε => ?_ }, rfl⟩
   · rw [smearedProdL4, Lp.tendsto_Lp_iff_tendsto_eLpNorm'']
     refine (hconv 4 (by norm_num)).congr fun n => ?_
     refine eLpNorm_congr_norm_ae
