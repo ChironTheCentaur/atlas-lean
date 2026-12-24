@@ -9,7 +9,7 @@ sed -i "s/^namespace D4Packing.CasePairs.Ordinary.$NAME\$/namespace D4Packing.Ca
 grep -q "^open D4Packing.CasePairs.Ordinary\$" $LDIR/Data/$NAME.lean || \
   sed -i "s/^namespace D4Packing.CasePairs.Ladder.$NAME\$/namespace D4Packing.CasePairs.Ladder.$NAME\n\nopen D4Packing.CasePairs.Ordinary/" $LDIR/Data/$NAME.lean
 cd $ATLAS
-lake build $LPKG.Data.$NAME
+lake build $LPKG.Data.$NAME ${LPKG%.Ladder}.T2a.FExBridge   # TabDump imports FExBridge
 sed "s/@NAME@/$NAME/g" $KIT/TabDump.lean.in > $RUNS/$NAME/TabDump.lean
 lake env lean $RUNS/$NAME/TabDump.lean > $RUNS/$NAME/dump.txt
 python3 -I $KIT/mktab.py $RUNS/$NAME/dump.txt $LDIR/Data/$NAME.lean $NAME $LDIR/${NAME}Tab.lean
