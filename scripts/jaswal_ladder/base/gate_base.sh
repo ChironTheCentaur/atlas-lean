@@ -55,7 +55,8 @@ AX=$T/ax.lean; NS=D4Packing.CasePairs.Ladder
   for t in certLadder21F_of_triples cert22F_of_triples cut23_of_triples; do echo "#print axioms $NS.FieldsBase.$t"; done
   for t in ladder21 ladder22 steps22 steps23; do echo "#print axioms $NS.Capstone.LadderInputs.$t"; done
   echo "#print axioms $NS.Capstone.thm_cases_of_ladder_triples"; } > $AX
-lake env lean $AX > $T/ax.out 2>&1
+# one line per theorem: lean wraps the axiom list after a long name
+lake env lean $AX 2>&1 | python3 -I -c 'import re, sys; print(re.sub(r"\n\s+", " ", sys.stdin.read()), end="")' > $T/ax.out
 want=$(grep -c '^#print axioms' $AX)
 nstd=$(grep -c "depends on axioms: \[propext, Classical.choice, Quot.sound\]$" $T/ax.out)
 echo "AXIOMS std=$nstd, want $want"
