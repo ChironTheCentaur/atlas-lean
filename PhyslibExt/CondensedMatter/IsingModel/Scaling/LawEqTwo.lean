@@ -41,7 +41,9 @@ Open inputs of `eq_two_law`, all explicit hypotheses: the strip vectors `Wm`, `W
 the cost condition `polarConst (chainBox) 4 Bd ≤ costM` (`hcm`, `hcp`,
 the eq. `(two)` analogue of eq. `(one)`'s `hM4`), the transfer kernel data `Φ, χ, η, h`, and per
 real point Qiu's two-insertion block identity `TwoSepIdentity` (`hsep`). Nothing here goes through
-`toLawEₗᵢ`, `isingOSLawₗᵢₑ` or `IsBoxDense`, and no rotation invariance is used.
+the box-dense model isometries of `LawPairingHalf`/`ContinuumLawDense` or a density hypothesis on
+the test family (box density is false for supported families), and no rotation invariance is
+used.
 
 Credit: Qiu, arXiv:2612.26587 (eq.(two), eq.(block), eq.(polar), `lem:slab`, `lem:cost`).
 -/
