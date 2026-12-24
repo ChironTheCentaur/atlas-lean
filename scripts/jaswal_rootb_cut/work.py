@@ -47,7 +47,13 @@ for arg in sys.argv[4:]:
             continue
         for lo in range(0, n, CH):
             units.append((F, T, lo, min(lo + CH, n)))
-mine = [u for i, u in enumerate(units) if i % N == K]
+SPLIT = os.environ.get('R2820_SPLIT')  # a frozen split from make_split.py (unit key -> worker index)
+if SPLIT:
+    own = json.load(open(SPLIT)); assert own['N'] == N, 'split file is for %d workers' % own['N']
+    own = own['own']
+    mine = [u for i, u in enumerate(units) if own.get('%s:%s:%s' % (u[0], u[1], ('c%03d' % u[2]) if u[3] is not None else u[2]), i % N) == K]
+else:
+    mine = [u for i, u in enumerate(units) if i % N == K]
 print('worker %d/%d: %d of %d units' % (K, N, len(mine), len(units)), flush=True)
 if os.environ.get('R2820_DRY'):
     print(mine); sys.exit(0)
