@@ -59,7 +59,12 @@ for g, js in enumerate(groups):
     sel = [d for d in P if re.match(r'theorem (hp|hqB)_(%s) ' % '|'.join(map(str, js)), d)]
     mk(base + '_P%d' % g, [mod + '_D'], sel)
     pm.append(mod + '_P%d' % g)
-mk(base + '_T', [mod + '_D'], T)
+# leaf chunks of the tree check, TPER per module (one module per ~TPER*500 boxes)
+TPER = 12
+tm = []
+for g in range(0, max(len(T), 1), TPER):
+    mk(base + '_T%d' % (g // TPER), [mod + '_D'], T[g:g + TPER])
+    tm.append(mod + '_T%d' % (g // TPER))
 # each remaining `decide +kernel` check (hOK, hcut, hg3, helev, hx, hy, hGOK, hG, hbG) gets its own
 # module too, so the main module only assembles (a 3-sweep cell's main module was killed at 13 GB)
 qm, R2 = [], []
@@ -70,5 +75,5 @@ for d in R:
         qm.append(mod + '_Q' + m.group(1))
     else:
         R2.append(d)
-mk(base, pm + [mod + '_T'] + qm, R2)
+mk(base, pm + tm + qm, R2)
 print(len(D), [len(g) for g in groups], len(T), len(qm), len(R2))

@@ -17,9 +17,12 @@ a = ap.parse_args()
 F, T = a.file, a.typ
 TIDX = {'000': 0, '001': 1, '011': 2, '111': 3}[T]
 ROOT = os.environ.get('C2720_ROOT', '/mnt/project-files/board-1215-sidework/BB7-T2a/c2720')
-DUMP = '%s/dump-v2/%s/%s' % (ROOT, F, T)
+# dumps are regenerable and can pass the project folder's per-file size cap: scratch disk by default
+DUMP = '%s/dump-v2/%s/%s' % (os.environ.get('C2720_DUMP', os.environ.get('C2720_WORK', '/home/user/w')), F, T)
 STATE = '%s/cells-v2/%s/%s' % (ROOT, F, T)
 os.makedirs(STATE + '/mods', exist_ok=True)
+if os.path.exists(STATE + '/PC_OWNS'):  # this type was handed to another machine
+    print('PC owns', F, T); sys.exit(0)
 ATL = os.environ.get('ATLAS', '/home/user/atlas-lean')
 GEN = os.path.dirname(os.path.abspath(__file__))
 B = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a'
@@ -52,6 +55,17 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         n += 1
         m = re.match(r'T(\d{3})_([0hm]{3})_j(n|\d+)_c(\d+)$', cid)
         Fs, Js, k = m.group(2), m.group(3), m.group(4)
+        if os.path.exists('%s/%s.big' % (STATE, tag)) and a.big == 'skip' and not a.only: continue
+        # per-cell claim, so two drivers never build the same cell; a claim whose process is gone is taken over
+        LK = '%s/locks/%s_%s.lock' % (os.environ.get('C2720_WORK', '/home/user/w'), a.file, tag)
+        os.makedirs(os.path.dirname(LK), exist_ok=True)
+        try:
+            fd = os.open(LK, os.O_CREAT | os.O_EXCL | os.O_WRONLY); os.write(fd, str(os.getpid()).encode()); os.close(fd)
+        except FileExistsError:
+            try: pid = int(open(LK).read() or 0)
+            except Exception: pid = 0
+            if pid and os.path.exists('/proc/%d' % pid) and pid != os.getpid(): continue
+            open(LK, 'w').write(str(os.getpid()))
         if a.big == 'only' and Fs != 'mmm' and not a.only: continue
         if a.big == 'skip' and Fs == 'mmm' and not a.only:
             # 3-sweep cells bind 28^3 pieces: their modules need ~13.5 GB, past this container
@@ -63,11 +77,15 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         mod = '%s.Triples.%s.%s' % (B, DATA, base)
         t0 = time.time()
         out = '%s/%s.lean' % (WORK, base)
-        r = subprocess.run(['python3', '-I', GEN + '/gen_fexcut.py', chunk, cid, out, '--mod', mod,
-                            '--data', DATA, '--cells', CELLMOD, '--cellns', CELLNS, '--cellname', cellname,
-                            '--chartJ', chartJ, '--chartF', chartF, '--sys', SYS, '--tidx', str(TIDX),
-                            '--stats', '%s/%s.json' % (WORK, base)] + (['--plant', a.plant] if a.plant else []),
-                           capture_output=True, text=True)
+        # retry ladder: thin cells (relative margin ~1e-9 near the Gram boundary) need wider fields and a deeper tree
+        W = ['--Bp', '96', '--Br', '64', '--Cm', '48', '--depth', '64']
+        for prec in ([], W, W + ['--maxboxes', '2000000', '--chunk', '5000']):
+            r = subprocess.run(['python3', '-I', GEN + '/gen_fexcut.py', chunk, cid, out, '--mod', mod,
+                                '--data', DATA, '--cells', CELLMOD, '--cellns', CELLNS, '--cellname', cellname,
+                                '--chartJ', chartJ, '--chartF', chartF, '--sys', SYS, '--tidx', str(TIDX),
+                                '--stats', '%s/%s.json' % (WORK, base)] + (['--plant', a.plant] if a.plant else []) + prec,
+                               capture_output=True, text=True)
+            if r.returncode == 0: break
         tg = time.time() - t0
         if r.returncode != 0:
             open('%s/%s.fail' % (STATE, tag), 'w').write('GEN\n' + r.stdout[-3000:] + r.stderr[-3000:]); continue
@@ -76,7 +94,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         subprocess.run(['python3', '-I', GEN + '/split_cell.py', out, sd, mod], check=True, capture_output=True)
         files = sorted(glob.glob(sd + '/*.lean'))
         order = [f for f in files if f.endswith('_D.lean')] + [f for f in files if re.search(r'_P\d+\.lean$', f)] + \
-                [f for f in files if f.endswith('_T.lean')] + [f for f in files if re.search(r'_Q\w+\.lean$', f)] + \
+                [f for f in files if re.search(r'_T\d+\.lean$', f)] + [f for f in files if re.search(r'_Q\w+\.lean$', f)] + \
                 [sd + '/' + base + '.lean']
         for f in glob.glob('%s/%s*.lean' % (DIR, base)): os.remove(f)
         for f in order: subprocess.run(['cp', f, DIR + '/'], check=True)

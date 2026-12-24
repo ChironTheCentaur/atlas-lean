@@ -35,6 +35,10 @@ open D4Packing.CasePairs.Ordinary D4Packing.CasePairs.Ordinary.TripleEx
 open D4Packing.CasePairs.T2a.FastFEx D4Packing.CasePairs.T2a.FastFExPieces
 open D4Packing.CasePairs.T2a.FExBridge
 
+-- Decidable equality of `FEx` terms, so that a cell module can check its piece list against
+-- `splitAll` in the kernel (`decide +kernel`) instead of by elaborator `rfl`.
+deriving instance DecidableEq for FEx
+
 /-! ## Splitting a tree check -/
 
 /-- A tree check at a node from the checks of its two subtrees on the halved data, so that a
