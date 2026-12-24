@@ -23,6 +23,12 @@ public import MathlibExt.Analysis.Scattering.IsotropicSolenoidalInjective3D
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.IsotropicSolenoidalInjective3D.subCubeSymSolenoidalInjective_isotropic
 
+/-- info: 'MathlibExt.Analysis.Scattering.IsotropicSolenoidalInjective3D.subCube_kernel_isotropic' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.IsotropicSolenoidalInjective3D.subCube_kernel_isotropic
+
 /-- info: 'MathlibExt.Analysis.Scattering.IsotropicSolenoidalInjective3D.exists_nonconstant_injective' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/

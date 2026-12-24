@@ -17,7 +17,10 @@ unconditionally, at every uniformly elliptic `A₀ = γ² · 1` with `γ > 0` of
 Wiener norm at most `ε`. It combines `subCubeSymSolenoidalInjective_of_near_one` with
 `smallFourierDefect_isotropic`.
 
-`exists_nonconstant_injective`: the conclusion holds at some nonconstant background.
+`subCube_kernel_isotropic`: for the same backgrounds, if `A₀` is also globally Lipschitz, an a.e.
+symmetric `Z ∈ L²(Q_{L'})^{3×3}` has vanishing linearized data iff it is a weak gauge direction.
+
+`exists_nonconstant_injective`: both conclusions hold at some nonconstant background.
 -/
 
 @[expose] public noncomputable section
@@ -25,7 +28,7 @@ Wiener norm at most `ε`. It combines `subCubeSymSolenoidalInjective_of_near_one
 set_option autoImplicit false
 
 open MeasureTheory Filter Topology Set
-open scoped InnerProductSpace ENNReal ContDiff Matrix Real
+open scoped InnerProductSpace ENNReal NNReal ContDiff Matrix Real
 
 namespace MathlibExt.Analysis.Scattering.IsotropicSolenoidalInjective3D
 
@@ -40,6 +43,9 @@ local notation:max "𝐞(" i ")" => (EuclideanSpace.single i (1 : ℝ) : Euclide
 
 open MathlibExt.LinearAlgebra.Matrix.AdjugateLinearizedMetric3
 open MathlibExt.Analysis.Scattering.AnisotropicCalderon3D
+open MathlibExt.Analysis.Scattering.BoxSobolevH1DtN3D
+open MathlibExt.Analysis.Scattering.LinearizedGaugeWeakSplit3D
+open MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D
 open MathlibExt.Analysis.Scattering.ShrinkSmoothFourierGauge3D (closedCube3)
 open MathlibExt.Analysis.Scattering.SubCubeSolenoidalInjectiveOne3D
 open MathlibExt.Analysis.Scattering.SubCubeInjectiveNearOne3D
@@ -119,22 +125,51 @@ theorem subCubeSymSolenoidalInjective_isotropic {L' L θ : ℝ} (hL : 0 < L) (hL
             (mul_nonneg (by linarith [hpos x]) (norm_nonneg _)) zero_le_one
       _ ≤ ε₁ := by linarith
 
-/-- **Injectivity at a nonconstant background.** -/
+/-- **The kernel for symmetric perturbations at isotropic backgrounds near the identity**: zero
+linearized data iff a weak gauge direction. -/
+theorem subCube_kernel_isotropic {L' L θ : ℝ} (hL : 0 < L) (hL' : 0 < L')
+    (hL'L : L' < L) (hθ : 0 < θ) (hθL : θ * (L / 2) < π) :
+    ∃ ε : ℝ, 0 < ε ∧ ∀ {c C : ℝ} (hc : 0 < c) {γ : R3 → ℝ}, ContDiff ℝ 2 γ → (∀ x, 0 < γ x) →
+      ∀ (hA : ∀ i j, ContDiff ℝ 1 fun x => ((γ x) ^ 2 • (1 : M3)) i j)
+        (hE : IsAnisoElliptic c C fun x => (γ x) ^ 2 • (1 : M3)) {KA : ℝ≥0},
+      (∀ i j, LipschitzWith KA fun x => ((γ x) ^ 2 • (1 : M3)) i j) →
+      (∀ x ∈ closedCube3 L', |γ x - 1| ≤ ε) →
+      (∀ x ∈ closedCube3 L', ∀ i, |fderiv ℝ γ x 𝐞(i)| ≤ ε) →
+      ∀ q : K3 → ℂ, wn q ≤ ENNReal.ofReal ε →
+      (∀ x : R3, (∀ i, |x i| ≤ L / 2) →
+        ((∑ i : Fin 3, fderiv ℝ (fun y => fderiv ℝ γ y 𝐞(i)) x 𝐞(i) : ℝ) : ℂ) =
+          γ x * ser θ 0 q x) →
+      ∀ Z : L2M L', (∀ᵐ x ∂(μBox3 L'), (ofE9 (Z x))ᵀ = ofE9 (Z x)) →
+        ((∀ (g h : R3 → ℝ) (hg : ContDiff ℝ 2 g) (hh : ContDiff ℝ 2 h),
+          ⟪Z, liftData L' hL hc hA hE hg hh⟫_ℝ = 0) ↔
+          Z ∈ gaugeClosure L' fun x => (γ x) ^ 2 • (1 : M3)) := by
+  obtain ⟨ε, hε, h⟩ := subCubeSymSolenoidalInjective_isotropic hL hL' hL'L hθ hθL
+  exact ⟨ε, hε, fun hc _ hγ hpos hA hE _ hAL h1 h2 q hq hγq Z hZ =>
+    subCube_kernel_eq_gaugeClosure hL hL'L hc hA hAL hE
+      (h hc hγ hpos hA hE h1 h2 q hq hγq) Z hZ⟩
+
+/-- **Injectivity and the kernel at a nonconstant background.** -/
 theorem exists_nonconstant_injective {L' L : ℝ} (hL : 0 < L) (hL' : 0 < L') (hL'L : L' < L) :
     ∃ (γ : R3 → ℝ) (C : ℝ) (hA : ∀ i j, ContDiff ℝ 1 fun x => ((γ x) ^ 2 • (1 : M3)) i j)
       (hE : IsAnisoElliptic 1 C fun x => (γ x) ^ 2 • (1 : M3)),
       (∃ x ∈ closedCube3 L', ∃ y ∈ closedCube3 L', γ x ≠ γ y) ∧
-      SubCubeSymSolenoidalInjective L' hL one_pos hA hE := by
+      SubCubeSymSolenoidalInjective L' hL one_pos hA hE ∧
+      ∀ Z : L2M L', (∀ᵐ x ∂(μBox3 L'), (ofE9 (Z x))ᵀ = ofE9 (Z x)) →
+        ((∀ (g h : R3 → ℝ) (hg : ContDiff ℝ 2 g) (hh : ContDiff ℝ 2 h),
+          ⟪Z, liftData L' hL one_pos hA hE hg hh⟫_ℝ = 0) ↔
+          Z ∈ gaugeClosure L' fun x => (γ x) ^ 2 • (1 : M3)) := by
   have hθ : 0 < 1 / L := by positivity
   have hθL : 1 / L * (L / 2) < π := by
     have : 1 / L * (L / 2) = 1 / 2 := by field_simp
     rw [this]; linarith [Real.pi_gt_three]
   obtain ⟨ε, hε, h⟩ := subCubeSymSolenoidalInjective_isotropic hL hL' hL'L hθ hθL
-  obtain ⟨γ, cγ, pγ, ⟨C, hE⟩, h1, h2, ⟨q, hq, hγq⟩, hne⟩ :=
+  obtain ⟨γ, cγ, pγ, ⟨C, hE⟩, ⟨K, hK⟩, h1, h2, ⟨q, hq, hγq⟩, hne⟩ :=
     exists_nonconstant_background (θ := 1 / L) hL' hL'L hε
   have hA : ∀ i j, ContDiff ℝ 1 fun x => ((γ x) ^ 2 • (1 : M3)) i j := fun i j => by
     simp only [Matrix.smul_apply, smul_eq_mul]
     exact ((cγ.of_le (by norm_num)).pow 2).mul contDiff_const
-  exact ⟨γ, C, hA, hE, hne, h one_pos cγ pγ hA hE h1 h2 q hq hγq⟩
+  have hinj := h one_pos cγ pγ hA hE h1 h2 q hq hγq
+  exact ⟨γ, C, hA, hE, hne, hinj, fun Z hZ =>
+    subCube_kernel_eq_gaugeClosure hL hL'L one_pos hA hK hE hinj Z hZ⟩
 
 end MathlibExt.Analysis.Scattering.IsotropicSolenoidalInjective3D

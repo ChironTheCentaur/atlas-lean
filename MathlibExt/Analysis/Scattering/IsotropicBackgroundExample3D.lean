@@ -11,7 +11,7 @@ public import MathlibExt.Analysis.Scattering.IsotropicSmallDefect3D
 # Nonconstant backgrounds satisfying the small-defect hypotheses (`AH79B` rung 5)
 
 `exists_nonconstant_background`: for every `ε > 0` there is a nonconstant `γ` that meets every
-hypothesis of `smallFourierDefect_isotropic`, with a uniformly elliptic `γ² · 1`. It is
+hypothesis of `smallFourierDefect_isotropic`, with `γ² · 1` uniformly elliptic and Lipschitz. It is
 `γ = cosh(a x₀)` near the cube, cut off to `1` far away, so `Δγ = a² γ` on the cube and the
 potential is the constant `a²`. `exists_nonconstant_smallFourierDefect` combines the two.
 -/
@@ -21,7 +21,7 @@ potential is the constant `a²`. `exists_nonconstant_smallFourierDefect` combine
 set_option autoImplicit false
 
 open MeasureTheory Filter Topology Set
-open scoped InnerProductSpace ENNReal ContDiff Matrix Real
+open scoped InnerProductSpace ENNReal NNReal ContDiff Matrix Real
 
 namespace MathlibExt.Analysis.Scattering.IsotropicBackgroundExample3D
 
@@ -121,12 +121,29 @@ theorem isAnisoElliptic_sq {γ : R3 → ℝ} {M : ℝ} (h1 : ∀ x, 1 ≤ γ x) 
   exact ⟨mul_le_mul_of_nonneg_right (one_le_pow₀ hx) hs,
     mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by linarith) (h2 x) 2) hs⟩
 
+/-- If `γ - 1` is `C¹` with compact support, then `γ² · 1` is Lipschitz. -/
+theorem exists_lipschitz_sq {u : R3 → ℝ} (hu : ContDiff ℝ 1 u) (hc : HasCompactSupport u) :
+    ∃ K : ℝ≥0, ∀ i j, LipschitzWith K fun x => ((1 + u x) ^ 2 • (1 : M3)) i j := by
+  obtain ⟨K, hK⟩ := ContDiff.lipschitzWith_of_hasCompactSupport (𝕂 := ℝ) (n := 1)
+    (f := fun x => u x * (2 + u x)) hc.mul_right (hu.mul (contDiff_const.add hu)) one_ne_zero
+  refine ⟨K, fun i j => LipschitzWith.of_dist_le_mul fun x y => ?_⟩
+  have h := hK.dist_le_mul x y
+  rw [Real.dist_eq] at h ⊢
+  have e : ((1 + u x) ^ 2 • (1 : M3)) i j - ((1 + u y) ^ 2 • (1 : M3)) i j =
+      (u x * (2 + u x) - u y * (2 + u y)) * (1 : M3) i j := by
+    simp only [Matrix.smul_apply, smul_eq_mul]; ring
+  have hone : |(1 : M3) i j| ≤ 1 := by
+    rw [Matrix.one_apply]; split_ifs <;> simp
+  rw [e, abs_mul]
+  exact (mul_le_of_le_one_right (abs_nonneg _) hone).trans h
+
 /-! ## The background -/
 
 /-- **Nonconstant backgrounds exist at every scale.** -/
 theorem exists_nonconstant_background {L' L θ ε : ℝ} (hL' : 0 < L') (hL'L : L' < L) (hε : 0 < ε) :
     ∃ γ : R3 → ℝ, ContDiff ℝ 2 γ ∧ (∀ x, 0 < γ x) ∧
       (∃ C : ℝ, IsAnisoElliptic 1 C fun x => (γ x) ^ 2 • (1 : M3)) ∧
+      (∃ K : ℝ≥0, ∀ i j, LipschitzWith K fun x => ((γ x) ^ 2 • (1 : M3)) i j) ∧
       (∀ x ∈ closedCube3 L', |γ x - 1| ≤ ε) ∧
       (∀ x ∈ closedCube3 L', ∀ i, |fderiv ℝ γ x 𝐞(i)| ≤ ε) ∧
       (∃ q : K3 → ℂ, wn q ≤ ENNReal.ofReal ε ∧ ∀ x : R3, (∀ i, |x i| ≤ L / 2) →
@@ -164,7 +181,8 @@ theorem exists_nonconstant_background {L' L θ ε : ℝ} (hL' : 0 < L') (hL'L : 
     rw [abs_mul, abs_mul, abs_of_pos hL]
     exact mul_le_mul_of_nonneg_left ((hcube x hx 0).trans (by linarith)) (abs_nonneg _)
   refine ⟨fun x => 1 + u x, contDiff_const.add cu, fun x => by linarith [hu0 x],
-    ⟨(1 + M) ^ 2, isAnisoElliptic_sq (fun x => by linarith [hu0 x]) fun x => ?_⟩, fun x hx => ?_,
+    ⟨(1 + M) ^ 2, isAnisoElliptic_sq (fun x => by linarith [hu0 x]) fun x => ?_⟩,
+    exists_lipschitz_sq (cu.of_le (by norm_num)) hus, fun x hx => ?_,
     fun x hx i => ?_, ⟨dq (a ^ 2), ?_, fun x hx => ?_⟩, 0, ?_, (L' / 2) • 𝐞(0), ?_, ?_⟩
   · have := (Real.le_norm_self _).trans (hM x)
     linarith
@@ -223,7 +241,7 @@ theorem exists_nonconstant_smallFourierDefect {L' L ρ : ℝ} (hL' : 0 < L') (hL
     have : 1 / L * (L / 2) = 1 / 2 := by field_simp
     rw [this]; linarith [Real.pi_gt_three]
   obtain ⟨ε, hε, h⟩ := smallFourierDefect_isotropic hL hL'L hθ hθL hρ
-  obtain ⟨γ, cγ, pγ, ⟨C, hE⟩, h1, h2, ⟨q, hq, hγq⟩, hne⟩ :=
+  obtain ⟨γ, cγ, pγ, ⟨C, hE⟩, -, h1, h2, ⟨q, hq, hγq⟩, hne⟩ :=
     exists_nonconstant_background (θ := 1 / L) hL' hL'L hε
   have hA : ∀ i j, ContDiff ℝ 1 fun x => ((γ x) ^ 2 • (1 : M3)) i j := fun i j => by
     simp only [Matrix.smul_apply, smul_eq_mul]

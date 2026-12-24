@@ -59,6 +59,12 @@ public import MathlibExt.Analysis.Scattering.IsotropicBackgroundExample3D
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.IsotropicBackgroundExample3D.isAnisoElliptic_sq
 
+/-- info: 'MathlibExt.Analysis.Scattering.IsotropicBackgroundExample3D.exists_lipschitz_sq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.IsotropicBackgroundExample3D.exists_lipschitz_sq
+
 /-- info: 'MathlibExt.Analysis.Scattering.IsotropicBackgroundExample3D.exists_nonconstant_background' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
