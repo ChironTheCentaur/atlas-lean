@@ -54,4 +54,5 @@ lake env lean $RUNS/$NAME/Ax.lean > $RUNS/$NAME/axioms.txt 2>&1
 cat $RUNS/$NAME/axioms.txt
 [ "$(cat $RUNS/$NAME/axioms.txt)" = "'D4Packing.CasePairs.Ladder.$NAME.Tri.triples' depends on axioms: [propext, Classical.choice, Quot.sound]" ] || { echo "AXIOMS_FAIL $NAME"; exit 1; }
 $KIT/save_all.sh $N $m || exit 1
+$KIT/save_oleans.sh $N $m      # for the assembly; a failure here does not undo the file
 echo "$OWNER done" > $C; echo "FILE_DONE $NAME"
