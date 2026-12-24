@@ -609,7 +609,8 @@ theorem fourier_evenL_sub_eq_zero_of_ne {R L : ℝ} (q₁ q₂ : L32)
           ENNReal.ofReal_ne_top⟩)
     set εA := ENNReal.ofReal (1 / ((n : ℝ) + 1)) * A
     have hJ := tendsto_lintegral_faddeevKernel3D_closedBall (2 * R₂)
-    have hJD : Tendsto (fun τ => J τ * D) atTop (𝓝 (0 * D)) := ENNReal.Tendsto.mul_const hJ (Or.inr hD)
+    have hJD : Tendsto (fun τ => J τ * D) atTop (𝓝 (0 * D)) :=
+      ENNReal.Tendsto.mul_const hJ (Or.inr hD)
     rw [zero_mul] at hJD
     have hlim : Tendsto (fun τ => (εA + J τ * D) + (εA + J τ * D) + ‖G τ‖ₑ) atTop
         (𝓝 ((εA + 0) + (εA + 0) + 0)) :=

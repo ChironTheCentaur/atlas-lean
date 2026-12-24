@@ -15,8 +15,8 @@ The face is the plane `{x | ⟪x, e₀⟫ = -L/2}`, the accessible side the open
 
 **Half-space solutions vanishing on the face** (`IsHalfSol L q u`): `u ∈ L⁶` on bounded parts of
 `H L` and `∫_{H L} u (-Δφ + q φ) = 0` for every smooth compactly supported `φ` on `ℝ³` that is odd
-under `refl L`. For smooth `u` this says `-Δu + qu = 0` in `H L` and `u = 0` on the face: an odd test
-vanishes on the face but its normal derivative there is arbitrary, so the boundary term
+under `refl L`. For smooth `u` this says `-Δu + qu = 0` in `H L` and `u = 0` on the face: an odd
+test vanishes on the face but its normal derivative there is arbitrary, so the boundary term
 `∫_face u ∂_ν φ` must vanish.
 
 ## Main results
@@ -253,10 +253,10 @@ def IsHalfSol (q u : R3 → ℂ) : Prop :=
     ∀ φ, IsOddTest L φ → ∫ x in H L, u x * (-Δ φ x + q x * φ x) = 0
 
 /-- **Half-space data inclusion, face hidden.** Every half-space solution for `q₁` vanishing on the
-face agrees a.e. on `H L \ closedBall 0 R` with a half-space solution for `q₂` vanishing on the face.
-For potentials supported in `closedBall 0 R ∩ H L` this is the exterior form of the inclusion of the
-Cauchy data of `q₁` in those of `q₂` on the accessible boundary (the spherical part of
-`∂(B_R ∩ H L)`); nothing is measured on the face. -/
+face agrees a.e. on `H L \ closedBall 0 R` with a half-space solution for `q₂` vanishing on the
+face. For potentials supported in `closedBall 0 R ∩ H L` this is the exterior form of the
+inclusion of the Cauchy data of `q₁` in those of `q₂` on the accessible boundary (the spherical
+part of `∂(B_R ∩ H L)`); nothing is measured on the face. -/
 def HalfDataSubset (R : ℝ) (q₁ q₂ : R3 → ℂ) : Prop :=
   ∀ u₁, IsHalfSol L q₁ u₁ → ∃ u₂, IsHalfSol L q₂ u₂ ∧
     ∀ᵐ x ∂volume, x ∈ H L → x ∉ Metric.closedBall (0 : R3) R → u₂ x = u₁ x
@@ -377,7 +377,8 @@ theorem isHalfSol_of_odd {q w : R3 → ℂ} (hqH : ∀ᵐ x ∂volume, x ∉ H L
   set g : R3 → ℂ := fun x => w x * (-Δ φ x + evenExt L q x * φ x) with hgdef
   have hφ2 : ContDiff ℝ 2 φ := hφ.1.1.of_le (WithTop.coe_le_coe.2 le_top)
   have hcomp : (fun y => φ (refl L y)) = -φ := funext fun y => by rw [hφ.2 y]; rfl
-  have hT : ∀ x, -Δ φ (refl L x) + evenExt L q (refl L x) * φ (refl L x) = -(-Δ φ x + evenExt L q x * φ x) :=
+  have hT : ∀ x, -Δ φ (refl L x) + evenExt L q (refl L x) * φ (refl L x) =
+      -(-Δ φ x + evenExt L q x * φ x) :=
     fun x => by
       rw [← laplacian_comp_refl L hφ2 x, hcomp, InnerProductSpace.laplacian_neg, evenExt_refl,
         hφ.2 x]
