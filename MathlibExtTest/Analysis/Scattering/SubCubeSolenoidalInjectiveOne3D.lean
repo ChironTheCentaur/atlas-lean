@@ -11,6 +11,12 @@ public import MathlibExt.Analysis.Scattering.SubCubeSolenoidalInjectiveOne3D
 # Axiom Verification for `SubCubeSolenoidalInjectiveOne3D` (AH79B rung 4d)
 -/
 
+/-- info: 'MathlibExt.Analysis.Scattering.SubCubeSolenoidalInjectiveOne3D.subCubeSymSolenoidalInjective_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.SubCubeSolenoidalInjectiveOne3D.subCubeSymSolenoidalInjective_iff
+
 /-- info: 'MathlibExt.Analysis.Scattering.SubCubeSolenoidalInjectiveOne3D.memLp_symMat' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/

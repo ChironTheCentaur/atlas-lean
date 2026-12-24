@@ -113,8 +113,20 @@ public import MathlibExt.Analysis.Scattering.SubCubeSolenoidalCounterexample3D
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.SubCubeSolenoidalCounterexample3D.curlForm_lift_eq_zero
 
-/-- info: 'MathlibExt.Analysis.Scattering.SubCubeSolenoidalCounterexample3D.not_subCubeSolenoidalInjective' depends on axioms: [propext,
+/-- info: 'MathlibExt.Analysis.Scattering.SubCubeSolenoidalCounterexample3D.exists_solenoidal_kernel_ne_zero' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms MathlibExt.Analysis.Scattering.SubCubeSolenoidalCounterexample3D.not_subCubeSolenoidalInjective
+#print axioms MathlibExt.Analysis.Scattering.SubCubeSolenoidalCounterexample3D.exists_solenoidal_kernel_ne_zero
+
+/-- info: 'MathlibExt.Analysis.Scattering.SubCubeSolenoidalCounterexample3D.not_subCubeSolenoidalInjectiveNoSymm' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.SubCubeSolenoidalCounterexample3D.not_subCubeSolenoidalInjectiveNoSymm
+
+/-- info: 'MathlibExt.Analysis.Scattering.SubCubeSolenoidalCounterexample3D.exists_kernel_not_mem_gaugeClosure' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.SubCubeSolenoidalCounterexample3D.exists_kernel_not_mem_gaugeClosure

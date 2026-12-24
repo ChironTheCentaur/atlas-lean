@@ -11,118 +11,116 @@ public import MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D
 # Axiom Verification for `InteriorGaugeKernelSubCube3D` (AH79B rung 4a)
 -/
 
-set_option autoImplicit false
-
-namespace MathlibExtTest.Analysis.Scattering.InteriorGaugeKernelSubCube3D
-
-open MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D
-
 /-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.isCompact_closedBox3' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms isCompact_closedBox3
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.isCompact_closedBox3
 
 /-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.closedBox3_subset_openBox3' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms closedBox3_subset_openBox3
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.closedBox3_subset_openBox3
 
 /-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.boxSetND_subset_closedBox3' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms boxSetND_subset_closedBox3
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.boxSetND_subset_closedBox3
 
 /-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.memLp_four_grad_weakAnisoDirichletLift_closedBox3' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms memLp_four_grad_weakAnisoDirichletLift_closedBox3
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.memLp_four_grad_weakAnisoDirichletLift_closedBox3
 
 /-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.continuous_interiorPairing_weakAnisoDirichletLift_closedBox3' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms continuous_interiorPairing_weakAnisoDirichletLift_closedBox3
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.continuous_interiorPairing_weakAnisoDirichletLift_closedBox3
 
 /-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.memLp_toE9_of_entries' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms memLp_toE9_of_entries
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.memLp_toE9_of_entries
 
 /-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.memLp_toE9_gradOuter' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms memLp_toE9_gradOuter
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.memLp_toE9_gradOuter
 
 /-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.frob_gradOuter' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms frob_gradOuter
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.frob_gradOuter
 
 /-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.inner_subCubeData_eq' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms inner_subCubeData_eq
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.inner_subCubeData_eq
 
 /-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.isGaugeField_mono' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms isGaugeField_mono
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.isGaugeField_mono
 
 /-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.weakAnisoDirichletLiftMeas_eq' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms weakAnisoDirichletLiftMeas_eq
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.weakAnisoDirichletLiftMeas_eq
 
 /-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.memLp_liftData' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms memLp_liftData
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.memLp_liftData
 
 /-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.inner_liftData_gaugeDir_eq_zero' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms inner_liftData_gaugeDir_eq_zero
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.inner_liftData_gaugeDir_eq_zero
 
 /-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.inner_liftData_eq_zero_of_mem_gaugeClosure' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms inner_liftData_eq_zero_of_mem_gaugeClosure
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.inner_liftData_eq_zero_of_mem_gaugeClosure
 
 /-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.isAnisoElliptic_one'' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms isAnisoElliptic_one'
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.isAnisoElliptic_one'
 
 /-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.inner_liftData_symTrL2_eq_zero' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms inner_liftData_symTrL2_eq_zero
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.inner_liftData_symTrL2_eq_zero
+
+/-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.ae_symm_of_mem_gaugeClosure' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.ae_symm_of_mem_gaugeClosure
 
 /-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.subCube_kernel_eq_gaugeClosure' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms subCube_kernel_eq_gaugeClosure
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.subCube_kernel_eq_gaugeClosure
 
 /-- info: 'MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.subCube_kernel_eq_symTr_h10Jac' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms subCube_kernel_eq_symTr_h10Jac
-
-end MathlibExtTest.Analysis.Scattering.InteriorGaugeKernelSubCube3D
+#print axioms MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D.subCube_kernel_eq_symTr_h10Jac

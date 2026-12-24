@@ -10,9 +10,10 @@ public import MathlibExt.Analysis.Scattering.SubCubeSolenoidalInjectiveOne3D
 /-!
 # Sub-cube solenoidal injectivity fails without symmetry (`AH79B` rung 5, correction)
 
-Rung 4a's `SubCubeSolenoidalInjective` quantifies over all `S ∈ L²(Q_{L'})^{3×3}`. It is **false**
-for every `C¹`, globally Lipschitz, uniformly elliptic background `A₀` and all `0 < L' < L`
-(`not_subCubeSolenoidalInjective`). The witness is the antisymmetric field
+Drop the symmetry hypothesis from `SubCubeSolenoidalInjective` and the statement, here
+`SubCubeSolenoidalInjectiveNoSymm` (the original form of rung 4a's hypothesis), is **false** for
+every `C¹`, globally Lipschitz, uniformly elliptic background `A₀` and all `0 < L' < L`
+(`not_subCubeSolenoidalInjectiveNoSymm`). The witness is the antisymmetric field
 `curlMat φ = (εᵢⱼₖ ∂ₖφ)ᵢⱼ`, `φ` a smooth bump supported in the open sub-cube:
 
 * it is pointwise orthogonal to every (symmetric) gauge direction (`frob_symm_curlMat`);
@@ -20,9 +21,9 @@ for every `C¹`, globally Lipschitz, uniformly elliptic background `A₀` and al
   (`integral_curlMat_eq_zero`, one integration by parts), and then for all weak Dirichlet lifts of
   `C²` data by `H¹` continuity (`curlForm_lift_eq_zero`).
 
-So the corrected statement is `SubCubeSymSolenoidalInjective` (rung 4d), with `S` a.e. symmetric.
-Rung 4a's `subCube_kernel_eq_gaugeClosure` and `subCube_kernel_eq_symTr_h10Jac` assume the false
-statement, so they are vacuous; use the `subCube_sym_kernel_*` theorems.
+The kernel characterization fails too without symmetry: some `Z` has vanishing data and is not a
+weak gauge direction (`exists_kernel_not_mem_gaugeClosure`). For a.e. symmetric fields use
+`subCube_kernel_eq_gaugeClosure`, and at `A₀ = 1` the unconditional `subCube_sym_kernel_*`.
 -/
 
 @[expose] public noncomputable section
@@ -306,14 +307,22 @@ theorem curlForm_lift_eq_zero {φ : R3 → ℝ} (hφ : ContDiff ℝ 2 φ) (hc : 
 
 /-! ## The counterexample -/
 
-/-- **Rung 4a's `SubCubeSolenoidalInjective` is false**, for every `C¹`, globally Lipschitz,
-uniformly elliptic background and all `0 < L' < L`: the symmetry hypothesis of
-`SubCubeSymSolenoidalInjective` cannot be dropped. -/
-theorem not_subCubeSolenoidalInjective {L' L c C : ℝ} (hL : 0 < L) (hL' : 0 < L') (hL'L : L' < L)
-    (hc : 0 < c) {A₀ : AnisoMatR 3} (hA : ∀ i j, ContDiff ℝ 1 fun x => A₀ x i j) {KA : ℝ≥0}
-    (hAL : ∀ i j, LipschitzWith KA fun x => A₀ x i j) (hE : IsAnisoElliptic c C A₀) :
-    ¬ SubCubeSolenoidalInjective L' hL hc hA hE := by
-  intro hinj
+/-- Solenoidal injectivity on the sub-cube **without** the symmetry hypothesis: the original form
+of rung 4a's `SubCubeSolenoidalInjective`. It is false (`not_subCubeSolenoidalInjectiveNoSymm`)
+and is kept only to state that. -/
+def SubCubeSolenoidalInjectiveNoSymm (L' : ℝ) {L c C : ℝ} (hL : 0 < L) (hc : 0 < c)
+    {A₀ : AnisoMatR 3} (hA : ∀ i j, ContDiff ℝ 1 fun x => A₀ x i j)
+    (hE : IsAnisoElliptic c C A₀) : Prop :=
+  ∀ S ∈ (gaugeClosure L' A₀)ᗮ,
+    (∀ (g h : R3 → ℝ) (hg : ContDiff ℝ 2 g) (hh : ContDiff ℝ 2 h),
+      ⟪S, liftData L' hL hc hA hE hg hh⟫_ℝ = 0) → S = 0
+
+/-- A nonzero field orthogonal to all weak gauge directions with vanishing linearized data. -/
+theorem exists_solenoidal_kernel_ne_zero {L' L c C : ℝ} (hL : 0 < L) (hL' : 0 < L')
+    (hL'L : L' < L) (hc : 0 < c) {A₀ : AnisoMatR 3} (hA : ∀ i j, ContDiff ℝ 1 fun x => A₀ x i j)
+    {KA : ℝ≥0} (hAL : ∀ i j, LipschitzWith KA fun x => A₀ x i j) (hE : IsAnisoElliptic c C A₀) :
+    ∃ S ∈ (gaugeClosure L' A₀)ᗮ, (∀ (g h : R3 → ℝ) (hg : ContDiff ℝ 2 g) (hh : ContDiff ℝ 2 h),
+      ⟪S, liftData L' hL hc hA hE hg hh⟫_ℝ = 0) ∧ S ≠ 0 := by
   let φ : ContDiffBump (0 : R3) := ⟨L' / 8, L' / 4, by positivity, by linarith⟩
   have hφ : ContDiff ℝ 2 φ := φ.contDiff
   have hφ1 : ContDiff ℝ 1 φ := φ.contDiff
@@ -370,7 +379,7 @@ theorem not_subCubeSolenoidalInjective {L' L c C : ℝ} (hL : 0 < L) (hL' : 0 < 
       (weakAnisoDirichletLift_sub_mem hL hc hAc hE _)
       (weakAnisoDirichletLift_sub_mem hL hc hAc hE _)
   -- so the field would vanish, forcing `φ` to be constant
-  have hzero := hinj _ horth hdata
+  refine ⟨_, horth, hdata, fun hzero => ?_⟩
   have hae : ∀ᵐ x ∂(volume.restrict (openBox3 L')), fderiv ℝ φ x = 0 := by
     have h1 : ∀ᵐ x ∂(μBox3 L'), curlMat φ x = 0 := by
       have h2 := hm.coeFn_toLp
@@ -403,5 +412,25 @@ theorem not_subCubeSolenoidalInjective {L' L c C : ℝ} (hL : 0 < L) (hL' : 0 < 
   · simp only [dist_zero_right, PiLp.norm_single, Real.norm_eq_abs, abs_of_pos hL']
     change L' / 4 ≤ L'
     linarith
+
+/-- **Solenoidal injectivity without symmetry is false**, for every `C¹`, globally Lipschitz,
+uniformly elliptic background and all `0 < L' < L`. -/
+theorem not_subCubeSolenoidalInjectiveNoSymm {L' L c C : ℝ} (hL : 0 < L) (hL' : 0 < L')
+    (hL'L : L' < L) (hc : 0 < c) {A₀ : AnisoMatR 3} (hA : ∀ i j, ContDiff ℝ 1 fun x => A₀ x i j)
+    {KA : ℝ≥0} (hAL : ∀ i j, LipschitzWith KA fun x => A₀ x i j) (hE : IsAnisoElliptic c C A₀) :
+    ¬ SubCubeSolenoidalInjectiveNoSymm L' hL hc hA hE := fun hinj => by
+  obtain ⟨S, hS, hdata, hne⟩ := exists_solenoidal_kernel_ne_zero hL hL' hL'L hc hA hAL hE
+  exact hne (hinj S hS hdata)
+
+/-- **The kernel characterization also fails without symmetry**: some `Z` has vanishing linearized
+data and is not a weak gauge direction. -/
+theorem exists_kernel_not_mem_gaugeClosure {L' L c C : ℝ} (hL : 0 < L) (hL' : 0 < L')
+    (hL'L : L' < L) (hc : 0 < c) {A₀ : AnisoMatR 3} (hA : ∀ i j, ContDiff ℝ 1 fun x => A₀ x i j)
+    {KA : ℝ≥0} (hAL : ∀ i j, LipschitzWith KA fun x => A₀ x i j) (hE : IsAnisoElliptic c C A₀) :
+    ∃ Z : L2M L', (∀ (g h : R3 → ℝ) (hg : ContDiff ℝ 2 g) (hh : ContDiff ℝ 2 h),
+      ⟪Z, liftData L' hL hc hA hE hg hh⟫_ℝ = 0) ∧ Z ∉ gaugeClosure L' A₀ := by
+  obtain ⟨S, hS, hdata, hne⟩ := exists_solenoidal_kernel_ne_zero hL hL' hL'L hc hA hAL hE
+  exact ⟨S, hdata, fun hmem => hne
+    (inner_self_eq_zero.mp (Submodule.inner_right_of_mem_orthogonal hmem hS))⟩
 
 end MathlibExt.Analysis.Scattering.SubCubeSolenoidalCounterexample3D
