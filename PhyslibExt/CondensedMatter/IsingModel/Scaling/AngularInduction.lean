@@ -278,15 +278,24 @@ open StatMech.Ising.Scaling.Transfer StatMech.Ising.Scaling.LatticeReflection
 
 variable {d : ℕ} {R : SiteReflection d} {ρ : RealReflection R}
 
+/-- **Box independence** of a moment functional (`IsMomentLimit.box_indep`). -/
+def BoxIndep (M : (k : ℕ) → (Fin k → ℕ) → (Fin k → (Fin d → ℝ) → ℝ) → ℝ) : Prop :=
+  ∀ (k : ℕ) (A A' : Fin k → ℕ), (∀ i, A i ≤ A' i) → (∀ i, 1 ≤ A i) →
+    ∀ f : Fin k → (Fin d → ℝ) → ℝ, (∀ i, Continuous (f i)) → (∀ i, SupportedIn (A i : ℝ) (f i)) →
+      M k A f = M k A' f
+
 /-- **Band form at order `k`**: the angular function of every internally separated tuple has
-only the frequencies `0, ±4` (Qiu `eq:band`, moment form). -/
+only the frequencies `0, ±4` (Qiu `eq:band`, moment form). The identity is asked at EVERY angle,
+in the doubled box `2N` (which holds every rotated test, `ChartRot.bound`): restricting to the
+angles where the rotated tests stay in the box `N` lets the coefficients be non-unique and makes
+`MirrorData` false (a tent at `0` in box `1` only allows `sin θ cos θ = 0`). -/
 def BandSep (M : (k : ℕ) → (Fin k → ℕ) → (Fin k → (Fin d → ℝ) → ℝ) → ℝ) (C : ChartRot ρ)
     (k : ℕ) : Prop :=
   ∀ (N : ℕ) (h : Fin k → (Fin d → ℝ) → ℝ), 1 ≤ N → (∀ i, Continuous (h i)) →
     (∀ i, SupportedIn (N : ℝ) (h i)) →
     Pairwise (fun i j => Disjoint (tsupport (h i)) (tsupport (h j))) →
-    ∃ c0 c4 cm4 : ℂ, ∀ θ : ℝ, (∀ i, SupportedIn (N : ℝ) (h i ∘ C.rot θ)) →
-      ((M k (fun _ => N) (fun i => h i ∘ C.rot θ) : ℝ) : ℂ) =
+    ∃ c0 c4 cm4 : ℂ, ∀ θ : ℝ,
+      ((M k (fun _ => 2 * N) (fun i => h i ∘ C.rot θ) : ℝ) : ℂ) =
         c0 + c4 * exp (4 * I * θ) + cm4 * exp (-4 * I * θ)
 
 /-- **Two-mirror data at order `k`**: every band representation of an internally separated
@@ -297,8 +306,8 @@ def MirrorData (M : (k : ℕ) → (Fin k → ℕ) → (Fin k → (Fin d → ℝ)
   ∀ (N : ℕ) (h : Fin k → (Fin d → ℝ) → ℝ), 1 ≤ N → (∀ i, Continuous (h i)) →
     (∀ i, SupportedIn (N : ℝ) (h i)) →
     Pairwise (fun i j => Disjoint (tsupport (h i)) (tsupport (h j))) →
-    ∀ c0 c4 cm4 : ℂ, (∀ θ : ℝ, (∀ i, SupportedIn (N : ℝ) (h i ∘ C.rot θ)) →
-      ((M k (fun _ => N) (fun i => h i ∘ C.rot θ) : ℝ) : ℂ) =
+    ∀ c0 c4 cm4 : ℂ, (∀ θ : ℝ,
+      ((M k (fun _ => 2 * N) (fun i => h i ∘ C.rot θ) : ℝ) : ℂ) =
         c0 + c4 * exp (4 * I * θ) + cm4 * exp (-4 * I * θ)) →
     TwoMirrorWitness c4 cm4
 
@@ -338,8 +347,9 @@ structure AngularInputs (M : (k : ℕ) → (Fin k → ℕ) → (Fin k → (Fin d
   extBand : ∀ m : ℕ, (∀ c : ιe m, ∃ c0 c4 cm4 : ℂ, ∀ x : ℝ,
       Qe m c x = c0 + c4 * exp (4 * I * x) + cm4 * exp (-4 * I * x)) →
     BandSep M C (2 * m + 2)
-  /-- Two-mirror data at every even order. -/
-  mirror : ∀ m : ℕ, MirrorData M C (2 * m + 2)
+  /-- Two-mirror data at every even order, from the band form at that order (the hypothesis of
+  Qiu's `lem:two-mirrors`; his Gram kernels need the band form of the reflected tuples). -/
+  mirror : ∀ m : ℕ, BandSep M C (2 * m + 2) → MirrorData M C (2 * m + 2)
 
 variable {M : (k : ℕ) → (Fin k → ℕ) → (Fin k → (Fin d → ℝ) → ℝ) → ℝ}
 
@@ -362,27 +372,30 @@ theorem disjoint_of_rot (C : ChartRot ρ) {k : ℕ} {h : Fin k → (Fin d → �
   exact ((hdis hij).preimage _).mono (tsupport_comp_subset_preimage _ (C.continuous_rot _))
     (tsupport_comp_subset_preimage _ (C.continuous_rot _))
 
-/-- **Band form with vanishing fourth harmonics is rotation invariance.** -/
-theorem rotInvariantSep_of_band (C : ChartRot ρ) {k : ℕ} (hb : BandSep M C k)
+/-- **Band form with vanishing fourth harmonics is rotation invariance** (box independence
+moves the doubled box back to `N`). -/
+theorem rotInvariantSep_of_band (C : ChartRot ρ) (hbox : BoxIndep M) {k : ℕ} (hb : BandSep M C k)
     (hm : MirrorData M C k) : RotInvariantSep M C.rot k := by
   intro N h θ hN hc hs hsθ hdis
   have hdis0 := disjoint_of_rot C θ hdis
   obtain ⟨c0, c4, cm4, hband⟩ := hb N h hN hc hs hdis0
   obtain ⟨h4, hm4⟩ := (hm N h hN hc hs hdis0 c0 c4 cm4 hband).eq_zero
-  have hθ := hband θ hsθ
-  have h0 := hband 0 (fun i => by
-    have e : h i ∘ C.rot 0 = h i := by funext z; simp [C.zero]
-    rw [e]; exact hs i)
+  have hθ := hband θ
+  have h0 := hband 0
   have e0 : (fun i => h i ∘ C.rot 0) = h := by funext i z; simp [C.zero]
   rw [e0] at h0
-  have e1 : ((M k (fun _ => N) (fun i => h i ∘ C.rot θ) : ℝ) : ℂ) = c0 := by rw [hθ, h4, hm4]; simp
-  have e2 : ((M k (fun _ => N) h : ℝ) : ℂ) = c0 := by rw [h0, h4, hm4]; simp
+  have e1 : ((M k (fun _ => 2 * N) (fun i => h i ∘ C.rot θ) : ℝ) : ℂ) = c0 := by
+    rw [hθ, h4, hm4]; simp
+  have e2 : ((M k (fun _ => 2 * N) h : ℝ) : ℂ) = c0 := by rw [h0, h4, hm4]; simp
+  have hle : ∀ _ : Fin k, N ≤ 2 * N := fun _ => by omega
+  rw [hbox k _ _ hle (fun _ => hN) _ (fun i => (hc i).comp (C.continuous_rot θ)) hsθ,
+    hbox k _ _ hle (fun _ => hN) _ hc hs]
   exact_mod_cast e1.trans e2.symm
 
 /-- **The angular induction** (Qiu `sec:ang`): rotation invariance of the separated limit
 moments at every order, for the chart rotation `C`, from the named inputs. -/
 theorem rotInvariantSep_all (C : ChartRot ρ) {ιo ιe : ℕ → Type} {Qo : (m : ℕ) → ιo m → ℝ → ℂ}
-    {Qe : (m : ℕ) → ιe m → ℝ → ℂ} (A : AngularInputs M C ιo ιe Qo Qe) :
+    {Qe : (m : ℕ) → ιe m → ℝ → ℂ} (hbox : BoxIndep M) (A : AngularInputs M C ιo ιe Qo Qe) :
     ∀ k, RotInvariantSep M C.rot k := by
   have hμ := qiuμ_lt_two
   intro k
@@ -395,13 +408,14 @@ theorem rotInvariantSep_all (C : ChartRot ρ) {ιo ιe : ℕ → Type} {Qo : (m 
       · have hk : 2 * (m + 1) = 2 * m + 2 := by ring
         rw [hk]
         have hIH : RotInvariantSep M C.rot (m + m) := ih (m + m) (by omega)
-        refine rotInvariantSep_of_band C (A.extBand m fun c => ?_) (A.mirror m)
-        obtain ⟨F, hF, hFQ, Y, hY, hg⟩ := A.eqTwo m hIH c
-        have hper : ∀ x : ℝ, F (x + (π / 2 : ℝ)) = F x := fun x => by
-          have := A.perEven m c x
-          rw [← hFQ, ← hFQ] at this; rw [← ofReal_add]; exact this
-        obtain ⟨c0, c4, cm4, hb⟩ := eq_band_of_contour hF hper hY hg (by linarith)
-        exact ⟨c0, c4, cm4, fun x => by rw [← hFQ]; exact hb x⟩
+        have hb : BandSep M C (2 * m + 2) := A.extBand m fun c => by
+          obtain ⟨F, hF, hFQ, Y, hY, hg⟩ := A.eqTwo m hIH c
+          have hper : ∀ x : ℝ, F (x + (π / 2 : ℝ)) = F x := fun x => by
+            have := A.perEven m c x
+            rw [← hFQ, ← hFQ] at this; rw [← ofReal_add]; exact this
+          obtain ⟨c0, c4, cm4, hb⟩ := eq_band_of_contour hF hper hY hg (by linarith)
+          exact ⟨c0, c4, cm4, fun x => by rw [← hFQ]; exact hb x⟩
+        exact rotInvariantSep_of_band C hbox hb (A.mirror m hb)
     · -- odd order `2m + 1`
       have hIH : RotInvariantSep M C.rot (m + m) := ih (m + m) (by omega)
       refine A.extConst m fun c x => ?_
