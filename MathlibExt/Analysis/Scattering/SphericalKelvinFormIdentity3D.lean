@@ -222,4 +222,149 @@ theorem sum_gradVec_wv {y : E3} (hy : y ≠ a) :
 
 end SmoothPieces
 
+/-! ## Section 4 — The gradient term on `H¹₀` -/
+
+section Gradient
+
+variable {a : E3} {R : ℝ} {Ω : Set E3}
+
+open MathlibExt.Analysis.Scattering.BoxSobolevH1DtN3D (jet4)
+
+theorem integrable_sum_grad (S : Set E3) (U V : H1Dom S) :
+    Integrable (fun x => ∑ j : Fin 3, (U.1 x : EuclideanSpace ℝ (Fin 4)) j.succ *
+        (V.1 x : EuclideanSpace ℝ (Fin 4)) j.succ) (μDom S) := by
+  refine (L2.integrable_inner (𝕜 := ℝ) (h1GradLpDom S U) (h1GradLpDom S V)).congr ?_
+  filter_upwards [ContinuousLinearMap.coeFn_compLpL (p := 2) (μ := μDom S)
+      MathlibExt.Analysis.Scattering.BoxSobolevH1DtN3D.gradProjCLM U.1,
+    ContinuousLinearMap.coeFn_compLpL (p := 2) (μ := μDom S)
+      MathlibExt.Analysis.Scattering.BoxSobolevH1DtN3D.gradProjCLM V.1] with x hU hV
+  change ⟪(MathlibExt.Analysis.Scattering.BoxSobolevH1DtN3D.gradProjCLM.compLpL 2 (μDom S) U.1) x,
+    (MathlibExt.Analysis.Scattering.BoxSobolevH1DtN3D.gradProjCLM.compLpL 2 (μDom S) V.1) x⟫ = _
+  rw [hU, hV]
+  simp [MathlibExt.Analysis.Scattering.BoxSobolevH1DtN3D.gradProjCLM, PiLp.inner_apply,
+    mul_comm]
+
+theorem inner_ibpTestVec_eq (V : EuclideanSpace ℝ (Fin 4)) (ψ : E3 → ℝ) (j : Fin 3) (y : E3) :
+    ⟪V, ibpTestVec ψ j y⟫ = V 0 * gradVec ψ y j + V j.succ * ψ y := by
+  simp only [ibpTestVec, PiLp.inner_apply, RCLike.inner_apply, conj_trivial, Fin.sum_univ_four]
+  fin_cases j <;> simp <;> ring
+
+/-- The test fields `ψⱼ = wⱼ · k · φ ∘ I`. -/
+def psiT (a : E3) (R : ℝ) (φ : E3 → ℝ) (j : Fin 3) (z : E3) : ℝ :=
+  wv a z j * (kel a R z * φ (kelvin a R z))
+
+theorem contDiffAt_wv {n : WithTop ℕ∞} {z : E3} (hz : z ≠ a) (j : Fin 3) :
+    ContDiffAt ℝ n (fun x => wv a x j) z := by
+  have hc : ContDiff ℝ n (fun x : E3 => (x - a) j) :=
+    (EuclideanSpace.proj j : E3 →L[ℝ] ℝ).contDiff.comp (contDiff_id.sub contDiff_const)
+  exact ((contDiffAt_kAmp hz).pow 2).mul hc.contDiffAt
+
+theorem contDiff_psiT (hR : R ≠ 0) {φ : E3 → ℝ} (hφ : ContDiff ℝ 2 φ) (hφc : HasCompactSupport φ)
+    (hφa : φ a = 0) (j : Fin 3) : ContDiff ℝ 2 (psiT a R φ j) := by
+  have e : psiT a R φ j = fun z => (wv a z j * kel a R z) * φ (kelvin a R z) := by
+    funext z; simp only [psiT]; ring
+  rw [e]
+  exact contDiff_mul_comp_kelvin hR (fun z hz => (contDiffAt_wv hz j).mul (contDiffAt_kel hz))
+    hφ hφc hφa
+
+theorem isDomTest_psiT (h : KelvinDom a R Ω) {φ : E3 → ℝ} (hT : IsDomTest Ω φ) (j : Fin 3) :
+    IsDomTest (kelvin a R ⁻¹' Ω) (psiT a R φ j) := by
+  have haφ : a ∉ tsupport φ := fun ha => h.notMem (hT.2 ha)
+  obtain ⟨hc, hs⟩ := tsupport_subset_kelvin_image h.hR hT.1 haφ (f := psiT a R φ j)
+    (fun x hx => by simp only [psiT, hx, mul_zero])
+  refine ⟨hc, hs.trans ?_⟩
+  rintro _ ⟨x, hx, rfl⟩
+  change kelvin a R (kelvin a R x) ∈ Ω
+  rw [kelvin_kelvin h.hR (h.ne_of_mem (hT.2 hx))]
+  exact hT.2 hx
+
+/-- Pointwise: the bracket of `grad_pointwise` is `Σⱼ ⟪Ṽ, ibp ψⱼ⟫` when `Ũ` is the jet of
+`φ̃ = k · φ ∘ I`. -/
+theorem bracket_eq_sum_ibp {φ : E3 → ℝ} (hφ : ContDiff ℝ 1 φ) {y : E3} (hy : y ≠ a)
+    (V : EuclideanSpace ℝ (Fin 4)) :
+    ∑ j : Fin 3, (jet4 (fun z => kel a R z * φ (kelvin a R z)) y 0 * V j.succ * wv a y j +
+        V 0 * jet4 (fun z => kel a R z * φ (kelvin a R z)) y j.succ * wv a y j +
+        jet4 (fun z => kel a R z * φ (kelvin a R z)) y 0 * V 0 * (wv a y j * wv a y j)) =
+      ∑ j : Fin 3, ⟪V, ibpTestVec (psiT a R φ j) j y⟫ := by
+  have hk : DifferentiableAt ℝ (fun z => kel a R z * φ (kelvin a R z)) y :=
+    ((contDiffAt_kel (n := 1) hy).differentiableAt one_ne_zero).mul
+      (((hφ.differentiable one_ne_zero) _).comp y
+        ((contDiffAt_kelvin (n := 1) R hy).differentiableAt one_ne_zero))
+  have hg : ∀ j : Fin 3, gradVec (psiT a R φ j) y j =
+      gradVec (fun z => wv a z j) y j * (kel a R y * φ (kelvin a R y)) +
+        wv a y j * gradVec (fun z => kel a R z * φ (kelvin a R z)) y j := fun j => by
+    have hw : DifferentiableAt ℝ (fun z => wv a z j) y :=
+      (contDiffAt_wv (n := 1) hy j).differentiableAt one_ne_zero
+    change fderiv ℝ (fun z => wv a z j * (kel a R z * φ (kelvin a R z))) y _ = _
+    rw [(hw.hasFDerivAt.fun_mul hk.hasFDerivAt).fderiv]
+    simp only [add_apply, smul_apply, smul_eq_mul, gradVec]
+    ring
+  have hs := sum_gradVec_wv hy
+  simp only [inner_ibpTestVec_eq, hg, psiT, jet4, PiLp.toLp_apply, Fin.cases_zero,
+    Fin.cases_succ]
+  simp only [Fin.sum_univ_three] at hs ⊢
+  linear_combination (-(V 0 * (kel a R y * φ (kelvin a R y)))) * hs
+
+/-- The `H¹(Ω)` element of a `C²` test `φ` on `Ω`. -/
+def embT (Ω : Set E3) {φ : E3 → ℝ} (hφ : ContDiff ℝ 2 φ) (hT : IsDomTest Ω φ) : H1Dom Ω :=
+  embH1Dom φ (hφ.of_le (by norm_num))
+    (memLp_jet4_of_hasCompactSupport Ω (hφ.of_le (by norm_num)) hT.1)
+
+theorem embT_coeFn (Ω : Set E3) {φ : E3 → ℝ} (hφ : ContDiff ℝ 2 φ) (hT : IsDomTest Ω φ) :
+    (embT Ω hφ hT).1 =ᵐ[μDom Ω] jet4 φ := by
+  unfold embT embH1Dom
+  exact (memLp_jet4_of_hasCompactSupport Ω (hφ.of_le (by norm_num)) hT.1).coeFn_toLp
+
+/-- **Gradient identity on test functions.** For a `C²` test `φ` on `Ω` and any `v ∈ H¹(Ω)`:
+`⟪∇ T φ, ∇ T v⟫_{I⁻¹Ω} = ⟪∇ φ, ∇ v⟫_Ω`. -/
+theorem grad_identity_embT (h : KelvinDom a R Ω) {φ : E3 → ℝ} (hφ : ContDiff ℝ 2 φ)
+    (hT : IsDomTest Ω φ) (v : H1Dom Ω) :
+    ⟪h1GradLpDom _ (kelvinH1 h (embT Ω hφ hT)), h1GradLpDom _ (kelvinH1 h v)⟫ =
+      ⟪h1GradLpDom Ω (embT Ω hφ hT), h1GradLpDom Ω v⟫ := by
+  have hφ1 : ContDiff ℝ 1 φ := hφ.of_le (by norm_num)
+  have haφ : a ∉ tsupport φ := fun ha => h.notMem (hT.2 ha)
+  have hφa : φ a = 0 := image_eq_zero_of_notMem_tsupport haφ
+  set u := embT Ω hφ hT
+  have qm := quasiMeasurePreserving_kelvin (a := a) h.hR h.hΩ
+  rw [inner_h1GradLpDom, inner_h1GradLpDom, ← integral_jac_comp_kelvin h]
+  set Ω' := kelvin a R ⁻¹' Ω
+  have hB : ∀ j : Fin 3,
+      ∫ y, ⟪((kelvinH1 h v).1 y : EuclideanSpace ℝ (Fin 4)), ibpTestVec (psiT a R φ j) j y⟫
+        ∂(μDom Ω') = 0 := fun j => by
+    have h0 := (kelvinH1 h v).2 (psiT a R φ j) (contDiff_psiT h.hR hφ hT.1 hφa j)
+      (isDomTest_psiT h hT j) j
+    rw [MeasureTheory.L2.inner_def] at h0
+    rw [← h0]
+    refine integral_congr_ae ?_
+    filter_upwards [ibpTestLpDom_coeFn_ae Ω' ((contDiff_psiT h.hR hφ hT.1 hφa j).of_le
+      (by norm_num)) (isDomTest_psiT h hT j).1 j] with y hy
+    rw [hy]
+  have hBi : ∀ j : Fin 3, Integrable (fun y =>
+      ⟪((kelvinH1 h v).1 y : EuclideanSpace ℝ (Fin 4)), ibpTestVec (psiT a R φ j) j y⟫)
+        (μDom Ω') := fun j => by
+    refine (L2.integrable_inner (𝕜 := ℝ) (kelvinH1 h v).1 (ibpTestLpDom Ω' (psiT a R φ j)
+      ((contDiff_psiT h.hR hφ hT.1 hφa j).of_le (by norm_num))
+        (isDomTest_psiT h hT j).1 j)).congr ?_
+    filter_upwards [ibpTestLpDom_coeFn_ae Ω' ((contDiff_psiT h.hR hφ hT.1 hφa j).of_le
+      (by norm_num)) (isDomTest_psiT h hT j).1 j] with y hy
+    rw [hy]
+  have hpt : ∀ᵐ y ∂(μDom Ω'),
+      (R / ‖y - a‖) ^ 6 * ∑ j : Fin 3, (u.1 (kelvin a R y) : EuclideanSpace ℝ (Fin 4)) j.succ *
+          (v.1 (kelvin a R y) : EuclideanSpace ℝ (Fin 4)) j.succ =
+        ∑ j : Fin 3, ((kelvinH1 h u).1 y : EuclideanSpace ℝ (Fin 4)) j.succ *
+            ((kelvinH1 h v).1 y : EuclideanSpace ℝ (Fin 4)) j.succ +
+          ∑ j : Fin 3, ⟪((kelvinH1 h v).1 y : EuclideanSpace ℝ (Fin 4)),
+            ibpTestVec (psiT a R φ j) j y⟫ := by
+    filter_upwards [kelvinH1_coeFn h u, kelvinH1_coeFn h v, qm.ae (embT_coeFn Ω hφ hT),
+      ae_restrict_mem h.measurableSet_preimage] with y e1 e3 e2 hy
+    have hya := h.preimage.ne_of_mem hy
+    rw [e1, e3, e2, grad_pointwise hya, jet_kel_comp hφ1 hya, bracket_eq_sum_ibp hφ1 hya]
+    ring
+  rw [integral_congr_ae hpt, integral_add (integrable_sum_grad Ω' _ _)
+    (integrable_finsetSum _ fun j _ => hBi j), integral_finsetSum _ fun j _ => hBi j]
+  simp only [hB, Finset.sum_const_zero, add_zero]
+  rfl
+
+end Gradient
+
 end MathlibExt.Analysis.Scattering.SphericalKelvinFormIdentity3D
