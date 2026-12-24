@@ -393,6 +393,12 @@ abbrev PinnedInputs (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) �
   AngularInputs (isingMoment hd) (coordRot hij) (fun m => OddConfig d m i j)
     (fun m => TwoConfig d m i j) (oddQ hij S) (evenQ hij S)
 
+/-- A moment limit is box independent. -/
+theorem boxIndep_of_isMomentLimit {φ : ℕ → ℕ} (hφ : Filter.Tendsto φ Filter.atTop Filter.atTop)
+    {M : (k : ℕ) → (Fin k → ℕ) → (Fin k → (Fin d → ℝ) → ℝ) → ℝ} (hM : IsMomentLimit d φ M) :
+    BoxIndep M :=
+  fun _ _ _ hAA h1 _ hf hs => hM.box_indep hφ hAA h1 hf hs
+
 /-- **Qiu's Theorem `thm:sep`** for the Ising limit, from the pinned inputs in every coordinate
 plane, for a separated density `S` of the limit at every order. -/
 theorem thm_sep_pinned (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
@@ -400,7 +406,8 @@ theorem thm_sep_pinned (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ)
     (A : ∀ (i j : Fin d) (hij : i ≠ j), PinnedInputs hd S hij) :
     ∀ k, MomentRotInvSep (isingMoment hd) k :=
   thm_sep_of_rot (tendsto_isingSubseq hd) (isMomentLimit_isingMoment hd)
-    fun i j hij => rotInvariantSep_all _ (A i j hij)
+    fun i j hij => rotInvariantSep_all _ (boxIndep_of_isMomentLimit (tendsto_isingSubseq hd)
+      (isMomentLimit_isingMoment hd)) (A i j hij)
 
 /-- **Rotation invariance of the Ising limit** in the form of `LatticeDefect.MomentRotInv`
 (#1172), from the pinned inputs. -/
