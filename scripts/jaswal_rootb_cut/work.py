@@ -9,7 +9,7 @@ takes the units whose running index is K mod N, over the files and types given. 
      only once ROOT/cells/<file>/<type>/<cid>.done exists, with sha256 of every module and a tarball);
   3. when every cell of the chunk has a marker, write cLLL.complete and delete the dump (it is ~20 MB per
      cell; the PC re-dumps the cells it builds with DUMP_ONLY).
-Every step is under an hour (a chunk of 8 dumps in ~5 min; a cell is ~35 min). After a restart, rerun the
+Every step is under an hour (a chunk of 8 dumps in ~5 min; a light cell is ~16 min with the 12-24 kit). After a restart, rerun the
 same command: finished units and cells are skipped, at most the cell in flight is redone.
 usage: work.py K N BIG(skip|only|all) FILE:TYPE[,TYPE..] ...   e.g. work.py 0 1 skip F28_20_m8:000,001
 BIG=only (the PC): one unit per three-free-mark cell (cid T<ttt>_mmm_j<J>_c<k>), dumped alone.
