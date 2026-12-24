@@ -72,3 +72,27 @@ info: 'MathlibExt.Analysis.Scattering.PlaneCapUnitCollarCalderon3D.plane_cap_uni
 -/
 #guard_msgs in
 #print axioms plane_cap_unit_collar_witness
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneCapUnitCollarCalderon3D.plane_cap_unit_collar_calderon_3D_of_lift' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms plane_cap_unit_collar_calderon_3D_of_lift
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneCapUnitCollarCalderon3D.plane_cap_unit_collar_calderon_3D_exterior_of_lift' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms plane_cap_unit_collar_calderon_3D_exterior_of_lift
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PlaneCapUnitCollarCalderon3D.plane_cap_unit_collar_calderon_3D_interior_of_lift' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms plane_cap_unit_collar_calderon_3D_interior_of_lift

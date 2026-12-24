@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.PlaneCapKelvinSchrodinger3D
 public import MathlibExt.Analysis.Scattering.KenigSaloHybridHiddenFaceFree3D
+public import MathlibExt.Analysis.Scattering.TinyPatchHiddenFaceFreeCalderon3D
 
 /-!
 # Hidden plane + spherical cap 3D Calderón with the standard `γ = 1` collar (AH96b, rung K5)
@@ -30,8 +31,9 @@ instead of the conductivity), the theorem holds with
   collar, plus the Kelvin transport of the Schrödinger form,
   `setIntegral_kelvin_schrodinger_energy`)
   is the next rung and is NOT done here.
-* `hucp : CubeSchrodingerUCP3D L`: classical weak unique continuation for `Δ w = q w` (Carleman,
-  Aronszajn), not proved in atlas-lean (AH95b's named Prop, unchanged).
+* `hucp : CubeSchrodingerUCP3D L` in the first three theorems: weak unique continuation for
+  `Δ w = q w`. It is now PROVED (`TinyPatchHiddenFaceFreeCalderon3D.cubeSchrodingerUCP3D_holds`,
+  #1206 via #1208), and the `_of_lift` forms below drop it: they assume only `hlift`.
 
 The conclusion is `γ₁ = γ₂` on all of `M(closedBox3 L) = Ω̄`. Both signs of `ρ` are covered: `ρ > 0`
 is the exterior case (#1151), `ρ < 0` the interior case (#1175, `Ω` inside the ball).
@@ -278,5 +280,54 @@ theorem plane_cap_unit_collar_witness {ρ r L δ b₀ : ℝ} (hρ : ρ ≠ 0) (h
     unitCollarWitness_not_robin hρ hr hL hδ hδL hb⟩
   rw [mem_closedBox3_iff']
   intro j; simp; constructor <;> linarith
+
+/-! ### Forms with unique continuation discharged
+
+`CubeSchrodingerUCP3D L` is proved for every `L` (#1206, via AH95b #1208), so the only remaining
+hypothesis is the lift data `hlift`. -/
+
+/-- **Main theorem, only `hlift` assumed.** `plane_cap_unit_collar_calderon_3D` with `hucp`
+discharged by `cubeSchrodingerUCP3D_holds`. -/
+theorem plane_cap_unit_collar_calderon_3D_of_lift {ρ r L δ b₀ K : ℝ} (hr : r ≠ 0) (hL : 0 < L)
+    (hδ : 0 < δ) (hδL : δ < L / 2) (hb : 2 * L < |b₀|) (hK : 0 < K)
+    {γ₁ γ₂ : E3 → ℝ} (hγ₁ : ContDiff ℝ 2 γ₁) (hγ₂ : ContDiff ℝ 2 γ₂)
+    (hpos₁ : ∀ x, 0 < γ₁ x) (hpos₂ : ∀ x, 0 < γ₂ x)
+    (hcol₁ : ∀ z ∈ openCollar L δ, γ₁ (capMap ρ r L b₀ z) = 1)
+    (hcol₂ : ∀ z ∈ openCollar L δ, γ₂ (capMap ρ r L b₀ z) = 1)
+    (hlift : HasWedgeSchrodingerLift L hL
+      (ofRealPot (capHatPot hL (capPole ρ) r (capShift ρ r L b₀) γ₁))
+      (ofRealPot (capHatPot hL (capPole ρ) r (capShift ρ r L b₀) γ₂)) K) :
+    ∀ x ∈ capMap ρ r L b₀ '' closedBox3 L, γ₁ x = γ₂ x :=
+  plane_cap_unit_collar_calderon_3D hr hL hδ hδL hb hK hγ₁ hγ₂ hpos₁ hpos₂ hcol₁ hcol₂ hlift
+    (TinyPatchHiddenFaceFreeCalderon3D.cubeSchrodingerUCP3D_holds L)
+
+/-- **Exterior case, only `hlift` assumed.** -/
+theorem plane_cap_unit_collar_calderon_3D_exterior_of_lift {ρ r L δ b₀ K : ℝ} (hρ : 0 < ρ)
+    (hr : r ≠ 0) (hL : 0 < L) (hδ : 0 < δ) (hδL : δ < L / 2) (hb : 2 * L < |b₀|) (hK : 0 < K)
+    {γ₁ γ₂ : E3 → ℝ} (hγ₁ : ContDiff ℝ 2 γ₁) (hγ₂ : ContDiff ℝ 2 γ₂)
+    (hpos₁ : ∀ x, 0 < γ₁ x) (hpos₂ : ∀ x, 0 < γ₂ x)
+    (hcol₁ : ∀ z ∈ openCollar L δ, γ₁ (capMap ρ r L b₀ z) = 1)
+    (hcol₂ : ∀ z ∈ openCollar L δ, γ₂ (capMap ρ r L b₀ z) = 1)
+    (hlift : HasWedgeSchrodingerLift L hL
+      (ofRealPot (capHatPot hL (capPole ρ) r (capShift ρ r L b₀) γ₁))
+      (ofRealPot (capHatPot hL (capPole ρ) r (capShift ρ r L b₀) γ₂)) K) :
+    ∀ x ∈ capMap ρ r L b₀ '' closedBox3 L, γ₁ x = γ₂ x :=
+  plane_cap_unit_collar_calderon_3D_exterior hρ hr hL hδ hδL hb hK hγ₁ hγ₂ hpos₁ hpos₂ hcol₁
+    hcol₂ hlift (TinyPatchHiddenFaceFreeCalderon3D.cubeSchrodingerUCP3D_holds L)
+
+/-- **Interior case, only `hlift` assumed.** -/
+theorem plane_cap_unit_collar_calderon_3D_interior_of_lift {s r L δ b₀ K : ℝ} (hs : 0 < s)
+    (hr : r ≠ 0) (hL : 0 < L) (hδ : 0 < δ) (hδL : δ < L / 2) (hb : 2 * L < |b₀|) (hK : 0 < K)
+    {γ₁ γ₂ : E3 → ℝ} (hγ₁ : ContDiff ℝ 2 γ₁) (hγ₂ : ContDiff ℝ 2 γ₂)
+    (hpos₁ : ∀ x, 0 < γ₁ x) (hpos₂ : ∀ x, 0 < γ₂ x)
+    (hcol₁ : ∀ z ∈ openCollar L δ, γ₁ (capMap (-s) r L b₀ z) = 1)
+    (hcol₂ : ∀ z ∈ openCollar L δ, γ₂ (capMap (-s) r L b₀ z) = 1)
+    (hlift : HasWedgeSchrodingerLift L hL
+      (ofRealPot (capHatPot hL (capPole (-s)) r (capShift (-s) r L b₀) γ₁))
+      (ofRealPot (capHatPot hL (capPole (-s)) r (capShift (-s) r L b₀) γ₂)) K) :
+    (capMap (-s) r L b₀ '' closedBox3 L ⊆ closedBall (0 : E3) s) ∧
+      ∀ x ∈ capMap (-s) r L b₀ '' closedBox3 L, γ₁ x = γ₂ x :=
+  plane_cap_unit_collar_calderon_3D_interior hs hr hL hδ hδL hb hK hγ₁ hγ₂ hpos₁ hpos₂ hcol₁
+    hcol₂ hlift (TinyPatchHiddenFaceFreeCalderon3D.cubeSchrodingerUCP3D_holds L)
 
 end MathlibExt.Analysis.Scattering.PlaneCapUnitCollarCalderon3D
