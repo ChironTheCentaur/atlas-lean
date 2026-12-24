@@ -4,7 +4,7 @@
 #   1. regenerate: gen_cert.py + gen_fields.py reproduce the committed modules byte for byte (sha256 listed)
 #   2. build every module; #print axioms of every exported theorem shows the standard axioms only
 #   3. planted errors, each in a copy under Ladder/Bind/Plant/ that must FAIL to build: wrong side theorem,
-#      another file's hβ, a triple bound off by one in the named input, two rungs swapped in the field,
+#      another file's hβ, ceilings lowered in the named input, two rungs swapped in the field,
 #      a cut-file input that covers one row too few, and a sorry (which builds; the axiom check must catch it)
 # Prints GATE PASS only if every step passed. Each plant is checked to have changed the text.
 set -u
@@ -69,8 +69,8 @@ EOF
 plant side Bind/F22_6Cert "  sideL22_0.certF" "  sideL22_1.certF"
 # hβ of another file
 plant beta Bind/F23_5Cert "Beta.beta_F23_5 r s ha hb" "Beta.beta_F23_6 r s ha hb"
-# the named input's triple bound one unit too strong does not give the field's rows (bounds must be Scal.Lt)
-plant tbound Bind/F22_8Cert "(Bind.wR t.2.2 t.2.1) (Scal.Lt t)" "(Bind.wR t.2.2 t.2.1) (Scal.Lt t - 1)"
+# the named input under ceilings lowered by 1/10 (a weaker input) does not give the field's rows
+plant ceil Bind/F22_8Cert "Tab.bQ Tab.wQ Tab.kapQ" "Tab.bQ Tab.wQ (fun r s => Tab.kapQ r s - 1 / 10)"
 # two rungs of the field swapped
 plant swap Fields "  · exact F22_6.Cert.cert t6 p6
   · exact F22_7.Cert.cert t7 p7" "  · exact F22_7.Cert.cert t7 p7
