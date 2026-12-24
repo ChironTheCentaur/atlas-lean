@@ -38,7 +38,10 @@ concern only the blocks.
 * `eq_one_qiu`: **`eq_one_law` for Qiu's blocks**, with `hA₀`, `hB0`, `hAr`, `hAs`, `hBr`, `hBs`,
   `hM2`, `hM4` and `hlog` discharged (`a k = 1`). Left open: the strip vectors `Wm`, `Wp` with
   `hm`, `hp`, their `L⁴` representatives `hrep`, and `hdata` (real-axis representatives and
-  `SepBlockIdentity` for `qiuTowerData`).
+  `SepBlockIdentity` for `qiuTowerData`);
+* `qiuH`, `qiuProfileAt`, `qiuN`, `qiuShiftAt`, `eq_one_qiuAt`: **the heights chosen**: rational
+  `h_k ∈ (c_s e^{-μY_k}, 2c_s e^{-μY_k})`, `N_k = ⌈K₀ e^{μ Y_k}⌉₊`, `v_k = 4 h_k e₀`; `eq_one_qiuAt`
+  is `eq_one_qiu` with no hypothesis on the heights (`hN`, `hN1`, the window and `N_k h_k` proved).
 
 Why the window `h_k ≍ e^{-μ Y_k}` is forced: `hN` asks `N_k ≥ K₀ e^{μ Y_k}`, and the polar constant
 grows like `(N_k h_k)^{d/2}` through the chain box (`boxConst` is a polynomial of degree `2d` in the
@@ -373,5 +376,157 @@ theorem eq_one_qiu
     Wm Wp hm hp hrep hdata
 
 end EqOne
+
+/-! ## The concrete heights -/
+
+section Heights
+
+/-- **The chosen rational height** `h_k ∈ (c_s e^{-μ Y_k}, 2 c_s e^{-μ Y_k})` (`Classical.epsilon`;
+`qiuH_spec` for `c_s > 0`). -/
+noncomputable def qiuH (μ cs : ℝ) (Y₀ : ℕ → ℝ) (k : ℕ) : ℚ :=
+  Classical.epsilon fun q : ℚ =>
+    cs * Real.exp (-(μ * Y₀ k)) < (q : ℝ) ∧ (q : ℝ) < 2 * (cs * Real.exp (-(μ * Y₀ k)))
+
+theorem qiuH_spec {μ cs : ℝ} (hcs : 0 < cs) (Y₀ : ℕ → ℝ) (k : ℕ) :
+    cs * Real.exp (-(μ * Y₀ k)) < (qiuH μ cs Y₀ k : ℝ) ∧
+      (qiuH μ cs Y₀ k : ℝ) < 2 * (cs * Real.exp (-(μ * Y₀ k))) := by
+  have : 0 < cs * Real.exp (-(μ * Y₀ k)) := by positivity
+  exact Classical.epsilon_spec (exists_rat_btwn (by linarith))
+
+theorem qiuH_pos {μ cs : ℝ} (hcs : 0 < cs) (Y₀ : ℕ → ℝ) (k : ℕ) : 0 < (qiuH μ cs Y₀ k : ℝ) :=
+  lt_trans (by positivity) (qiuH_spec hcs Y₀ k).1
+
+theorem qiuH_le {μ cs : ℝ} (hμ : 0 < μ) (hcs : 0 < cs) (hcs8 : cs ≤ 1 / 8) {Y₀ : ℕ → ℝ}
+    (hY : ∀ k, 0 ≤ Y₀ k) (k : ℕ) : (qiuH μ cs Y₀ k : ℝ) ≤ 1 / 4 := by
+  have he : Real.exp (-(μ * Y₀ k)) ≤ 1 := by
+    rw [Real.exp_le_one_iff]; have := hY k; nlinarith
+  have := (qiuH_spec (μ := μ) hcs Y₀ k).2
+  nlinarith [Real.exp_pos (-(μ * Y₀ k))]
+
+/-- **Qiu's profile at the chosen height `h_k`**: `P₀` with its scale replaced by `qiuH`. -/
+noncomputable def qiuProfileAt (P₀ : QiuProfile d) {μ cs : ℝ} (hμ : 0 < μ) (hcs : 0 < cs)
+    (hcs8 : cs ≤ 1 / 8) {Y₀ : ℕ → ℝ} (hY : ∀ k, 0 ≤ Y₀ k) (k : ℕ) : QiuProfile d :=
+  { P₀ with
+    h := qiuH μ cs Y₀ k
+    h_pos := qiuH_pos hcs Y₀ k
+    h_le := qiuH_le hμ hcs hcs8 hY k }
+
+/-- The chain length `N_k = ⌈K₀ e^{μ Y_k}⌉₊`. -/
+noncomputable def qiuN (μ K₀ : ℝ) (Y₀ : ℕ → ℝ) (k : ℕ) : ℕ := ⌈K₀ * Real.exp (μ * Y₀ k)⌉₊
+
+/-- The rational shift `v_k = 4 h_k e₀`. -/
+noncomputable def qiuShiftAt (μ cs : ℝ) (Y₀ : ℕ → ℝ) (e₀ : Fin d → ℚ) (k : ℕ) : Fin d → ℚ :=
+  (4 * qiuH μ cs Y₀ k) • e₀
+
+end Heights
+
+/-! ## Eq. `(one)` for Qiu's blocks at the chosen heights -/
+
+section EqOneAt
+
+variable {B₀ : Type*} [Countable B₀] {c : ChartMirror d} [hd' : Fact (2 < d)]
+
+/-- `K₀ > 0` follows from `hK` (`cos (μ a₀) ≥ 0` for `0 < a₀ ≤ π/(2μ)`). -/
+theorem K₀_pos_of_hK {μc a₀ K₀ : ℝ} (hμ : 0 < μc) (ha₀ : π / 8 < a₀) (ha₀μ : a₀ ≤ π / (2 * μc))
+    (hK : 1 ≤ K₀ * Real.cos (μc * a₀) * (1 - Real.exp (-(2 * μc)))) : 0 < K₀ := by
+  have hc : 0 ≤ Real.cos (μc * a₀) := by
+    refine Real.cos_nonneg_of_mem_Icc ⟨?_, ?_⟩
+    · have : 0 < μc * a₀ := mul_pos hμ (lt_trans (by positivity) ha₀)
+      linarith [Real.pi_pos]
+    · have := mul_le_mul_of_nonneg_left ha₀μ hμ.le
+      rwa [show μc * (π / (2 * μc)) = π / 2 by field_simp] at this
+  have he : 0 < 1 - Real.exp (-(2 * μc)) := by
+    have : Real.exp (-(2 * μc)) < 1 := Real.exp_lt_one_iff.2 (by linarith)
+    linarith
+  by_contra h
+  have : K₀ * Real.cos (μc * a₀) * (1 - Real.exp (-(2 * μc))) ≤ 0 :=
+    mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonpos_of_nonneg (not_lt.1 h) hc) he.le
+  linarith
+
+/-- **Eq. `(one)` on the 3D Ising limit law for Qiu's blocks at the chosen heights**: `eq_one_qiu`
+with `P k = qiuProfileAt P₀ … k` (scale `h_k = qiuH`, rational, in
+`(c_s e^{-μY_k}, 2c_s e^{-μY_k})`),
+`N k = qiuN = ⌈K₀ e^{μ Y_k}⌉₊` and `v k = 4 h_k e₀` for a rational normal `E.e = e₀`. Nothing is
+assumed on the heights: `hN`, `hN1`, the window and `N_k h_k ≤ 2 c_s (K₀ + 1)` are proved. Open:
+`Wm`, `Wp`, `hm`, `hp`, `hrep`, `hdata`. -/
+theorem eq_one_qiuAt
+    {Q : ℝ → ℂ} {μc a₀ K₀ : ℝ} (hμ : 0 < μc) (ha₀ : π / 8 < a₀) (ha₀μ : a₀ ≤ π / (2 * μc))
+    (hK : 1 ≤ K₀ * Real.cos (μc * a₀) * (1 - Real.exp (-(2 * μc))))
+    {Y₀ : ℕ → ℝ} (hY₀2 : ∀ k, 2 ≤ Y₀ k) (hY₀ : Tendsto Y₀ atTop atTop)
+    (hY : ∀ k, 0 ≤ Y₀ k) {cs : ℝ} (hcs : 0 < cs) (hcs8 : cs ≤ 1 / 8) {Cm C₀ C₁ : ℝ}
+    (hCm : 0 < Cm) (hC₁ : 0 ≤ C₁)
+    (base₀ : B₀ → SuppBase d) (P₀ : QiuProfile d) (E : QiuNormal c) (e₀ : Fin d → ℚ)
+    (he : E.e = realVec e₀)
+    (Wm Wp : ℝ → ℕ → ℤ × ℤ → ℂ → lawE (suppRefl (sumBase (qiuTowerBase base₀
+      (qiuProfileAt P₀ hμ hcs hcs8 hY) E)) c))
+    (hm : ∀ α k i, DiffContOnCl ℂ (Wm α k i) (rect (π / (2 * μc)) (Y₀ k)) ∧
+      ∀ z : ℂ, |z.re| ≤ π / (2 * μc) → |z.im| ≤ Y₀ k → ‖Wm α k i z‖ ≤ Cm * fourierWeight i)
+    (hp : ∀ α k i, DiffContOnCl ℂ (Wp α k i) (rect (π / (2 * μc)) (Y₀ k)) ∧
+      ∀ z : ℂ, |z.re| ≤ π / (2 * μc) → |z.im| ≤ Y₀ k → ‖Wp α k i z‖ ≤ C₀ * fourierWeight i)
+    (hrep : ∀ α k q, ∀ x : ℝ, |x| ≤ π / (2 * μc) →
+      ∃ W : OSVec (reflL2 (lawRefl (suppRefl (sumBase (qiuTowerBase base₀
+            (qiuProfileAt P₀ hμ hcs hcs8 hY) E)) c).θ)
+          (measurePreserving_lawRefl hd'.out (suppRefl (sumBase (qiuTowerBase base₀
+            (qiuProfileAt P₀ hμ hcs hcs8 hY) E)) c)))
+          (halfV (T := suppFamily (sumBase (qiuTowerBase base₀
+              (qiuProfileAt P₀ hμ hcs hcs8 hY) E)))
+            (posIdx (suppFamily (sumBase (qiuTowerBase base₀
+              (qiuProfileAt P₀ hμ hcs hcs8 hY) E))) c.real) hd'.out),
+        (W : lawE (suppRefl (sumBase (qiuTowerBase base₀
+          (qiuProfileAt P₀ hμ hcs hcs8 hY) E)) c)) = Wp α k q x ∧
+        MemLp (W.vec : (ℕ → ℝ) → ℂ) 4
+          (isingLaw (suppFamily (sumBase (qiuTowerBase base₀
+            (qiuProfileAt P₀ hμ hcs hcs8 hY) E))) hd'.out :
+            Measure (ℕ → ℝ)) ∧
+        eLpNorm (W.vec : (ℕ → ℝ) → ℂ) 4
+          (isingLaw (suppFamily (sumBase (qiuTowerBase base₀
+            (qiuProfileAt P₀ hμ hcs hcs8 hY) E))) hd'.out :
+            Measure (ℕ → ℝ)) ≤
+          ENNReal.ofReal (C₁ * fourierWeight q))
+    (hdata : ∀ α ∈ frames, ∀ k, ∀ x ∈ Ioo (-a₀) a₀,
+      ∃ (A C' : ℤ × ℤ → OSVec (reflL2 (lawRefl (suppRefl (sumBase (qiuTowerBase base₀
+            (qiuProfileAt P₀ hμ hcs hcs8 hY) E)) c).θ)
+          (measurePreserving_lawRefl hd'.out (suppRefl (sumBase (qiuTowerBase base₀
+            (qiuProfileAt P₀ hμ hcs hcs8 hY) E)) c)))
+          (halfV (T := suppFamily (sumBase (qiuTowerBase base₀
+              (qiuProfileAt P₀ hμ hcs hcs8 hY) E)))
+            (posIdx (suppFamily (sumBase (qiuTowerBase base₀
+              (qiuProfileAt P₀ hμ hcs hcs8 hY) E))) c.real) hd'.out))
+        (Cm' C₁' : ℝ), 0 ≤ Cm' ∧ 0 ≤ C₁' ∧
+        (∀ p, (A p : lawE (suppRefl (sumBase (qiuTowerBase base₀
+          (qiuProfileAt P₀ hμ hcs hcs8 hY) E)) c)) = Wm α k p x) ∧
+        (∀ q, (C' q : lawE (suppRefl (sumBase (qiuTowerBase base₀
+          (qiuProfileAt P₀ hμ hcs hcs8 hY) E)) c)) = Wp α k q x) ∧
+        (∀ p, eLpNorm ((A p).vec : (ℕ → ℝ) → ℂ) 4
+          (isingLaw (suppFamily (sumBase (qiuTowerBase base₀
+            (qiuProfileAt P₀ hμ hcs hcs8 hY) E))) hd'.out :
+            Measure (ℕ → ℝ)) ≤ ENNReal.ofReal (Cm' * fourierWeight p)) ∧
+        (∀ q, eLpNorm ((C' q).vec : (ℕ → ℝ) → ℂ) 4
+          (isingLaw (suppFamily (sumBase (qiuTowerBase base₀
+            (qiuProfileAt P₀ hμ hcs hcs8 hY) E))) hd'.out :
+            Measure (ℕ → ℝ)) ≤ ENNReal.ofReal (C₁' * fourierWeight q)) ∧
+        SepBlockIdentity (suppRefl (sumBase (qiuTowerBase base₀
+            (qiuProfileAt P₀ hμ hcs hcs8 hY) E)) c) Q α x
+          (qiuTowerData base₀ (qiuProfileAt P₀ hμ hcs hcs8 hY) E
+            (qiuShiftAt μc cs Y₀ e₀)
+            (fun k => realVec_qiuShift E e₀ he (qiuH μc cs Y₀ k)) k).toContBlocks A C') :
+    ∃ F : ℂ → ℂ, Differentiable ℂ F ∧ (∀ x : ℝ, F x = Q x) ∧
+      ∃ ε : ℕ → ℝ, Tendsto ε atTop (𝓝 0) ∧ ∀ᶠ k in atTop, ∀ θ : ℂ, |θ.im| = Y₀ k - 2 →
+        ‖F θ‖ ≤ Real.exp ((2 * μc + ε k) * (Y₀ k - 2)) := by
+  have hK₀ := K₀_pos_of_hK hμ ha₀ ha₀μ hK
+  have hρ0 : 0 ≤ P₀.Bρ := (abs_nonneg _).trans (P₀.ρ_bdd (0, 0))
+  have hf0 : 0 ≤ P₀.Bf := (abs_nonneg _).trans (P₀.f_bdd 0)
+  refine eq_one_qiu hμ ha₀ ha₀μ hK hY₀2 hY₀ (N := qiuN μc K₀ Y₀)
+    (fun k => Nat.le_ceil _)
+    (fun k => Nat.one_le_iff_ne_zero.2 (Nat.pos_iff_ne_zero.1 (Nat.ceil_pos.2 (by positivity))))
+    hcs hCm hC₁ base₀ (qiuProfileAt P₀ hμ hcs hcs8 hY) E (qiuShiftAt μc cs Y₀ e₀)
+    (fun k => realVec_qiuShift E e₀ he (qiuH μc cs Y₀ k)) (A₁ := P₀.A) (fun _ => le_rfl)
+    (Bρf := P₀.Bρ * P₀.Bf) (mul_nonneg hρ0 hf0) (fun _ => le_rfl)
+    (fun k => (qiuH_spec hcs Y₀ k).1.le) (H := 2 * cs * (K₀ + 1))
+    (fun k => natCeil_mul_le hμ hcs hK₀.le (hY k) (qiuH_pos hcs Y₀ k).le
+      (qiuH_spec hcs Y₀ k).2.le)
+    Wm Wp hm hp hrep hdata
+
+end EqOneAt
 
 end StatMech.Ising.Scaling.Law

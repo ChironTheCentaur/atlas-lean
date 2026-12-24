@@ -19,9 +19,10 @@ Necessity controls (each backs a FALSE plant of the gate):
   bounded (`N_k h_k ≤ H`);
 * `cs ≤ 1/8` is needed for `h ≤ 1/4`: at `cs = 1`, `Y = 0` every `h > cs e^0 = 1`;
 * `N h ≤ c_s (K₀ + 1)` (without the factor 2) fails at `K₀ = 1/2`, `Y = 0`, `h = 2 c_s`
-  (`N = 1`).
+  (`N = 1`);
+* `hK` forces `K₀ > 0` only through `1 ≤ …`: with `0 ≤ …` instead, `K₀ = 0` satisfies it.
 
-Axiom audit of 12 declarations.
+Axiom audit of 17 declarations.
 -/
 
 @[expose] public section
@@ -43,6 +44,9 @@ example : ¬ ((⌈(1 / 2 : ℝ) * Real.exp (1 * 0)⌉₊ : ℝ) * 2 ≤ 1 * (1 /
   have : ⌈(1 / 2 : ℝ) * Real.exp (1 * 0)⌉₊ = 1 := by
     simp only [mul_zero, Real.exp_zero, mul_one]; rw [Nat.ceil_eq_iff (by norm_num)]; norm_num
   rw [this]; norm_num
+
+/-- Control: `0 ≤ K₀ cos(μ a₀)(1 - e^{-2μ})` holds at `K₀ = 0`. -/
+example (μ a₀ : ℝ) : (0 : ℝ) ≤ 0 * Real.cos (μ * a₀) * (1 - Real.exp (-(2 * μ))) := by simp
 
 /--
 info: 'StatMech.Ising.Scaling.Law.boxConst_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -103,5 +107,30 @@ info: 'StatMech.Ising.Scaling.Law.polarConst_qiuTower_le' depends on axioms: [pr
 info: 'StatMech.Ising.Scaling.Law.eq_one_qiu' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.eq_one_qiu
+
+/--
+info: 'StatMech.Ising.Scaling.Law.qiuH_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.qiuH_spec
+
+/--
+info: 'StatMech.Ising.Scaling.Law.qiuH_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.qiuH_pos
+
+/--
+info: 'StatMech.Ising.Scaling.Law.qiuH_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.qiuH_le
+
+/--
+info: 'StatMech.Ising.Scaling.Law.K₀_pos_of_hK' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.K₀_pos_of_hK
+
+/--
+info: 'StatMech.Ising.Scaling.Law.eq_one_qiuAt' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.eq_one_qiuAt
 
 end PhyslibExtTest.CondensedMatter.IsingModel.Scaling.LawQiuTower
