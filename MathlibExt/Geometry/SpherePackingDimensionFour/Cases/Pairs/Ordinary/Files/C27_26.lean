@@ -75,9 +75,7 @@ theorem pb_0_0 : Charts.PairBound ((stdSys 27 26).h 0) ((stdSys 27 26).h 0)
     norm_num [DepCaps.bR, dep_27_26]
   have hw1 : dep_27_26.wR 0 0 = ((203530 : ℤ) : ℝ) / ((1000000 : ℤ) : ℝ) := by
     norm_num [DepCaps.wR, dep_27_26]
-
   rw [← hL, hb, hw1]
-
   exact Charts.pairBound_of_charts _ _ _ hR (P27_26.pair_0_0 _ hh hn)
 
 theorem pb_0_1 : Charts.PairBound ((stdSys 27 26).h 0) ((stdSys 27 26).h 1)
@@ -99,11 +97,9 @@ theorem pb_0_1 : Charts.PairBound ((stdSys 27 26).h 0) ((stdSys 27 26).h 1)
     norm_num [DepCaps.bR, dep_27_26]
   have hw1 : dep_27_26.wR 0 1 = ((170867 : ℤ) : ℝ) / ((1000000 : ℤ) : ℝ) := by
     norm_num [DepCaps.wR, dep_27_26]
-
   have hw2 : dep_27_26.wR 1 0 = ((478620 : ℤ) : ℝ) / ((1000000 : ℤ) : ℝ) := by
     norm_num [DepCaps.wR, dep_27_26]
   rw [← hL, hb, hw1, hw2]
-
   exact Charts.pairBound_of_charts _ _ _ hR (P27_26.pair_0_1 _ hh hn)
 
 /-- The triple-row obligation of `pairs/27-26/two_class.json`. -/

@@ -75,9 +75,7 @@ theorem pb_0_0 : Charts.PairBound ((stdSys 32 23).h 0) ((stdSys 32 23).h 0)
     norm_num [DepCaps.bR, dep_32_23]
   have hw1 : dep_32_23.wR 0 0 = ((360272 : ℤ) : ℝ) / ((1000000 : ℤ) : ℝ) := by
     norm_num [DepCaps.wR, dep_32_23]
-
   rw [← hL, hb, hw1]
-
   exact Charts.pairBound_of_charts _ _ _ hR (P32_23.pair_0_0 _ hh hn)
 
 theorem pb_0_1 : Charts.PairBound ((stdSys 32 23).h 0) ((stdSys 32 23).h 1)
@@ -99,11 +97,9 @@ theorem pb_0_1 : Charts.PairBound ((stdSys 32 23).h 0) ((stdSys 32 23).h 1)
     norm_num [DepCaps.bR, dep_32_23]
   have hw1 : dep_32_23.wR 0 1 = ((302455 : ℤ) : ℝ) / ((1000000 : ℤ) : ℝ) := by
     norm_num [DepCaps.wR, dep_32_23]
-
   have hw2 : dep_32_23.wR 1 0 = ((847215 : ℤ) : ℝ) / ((1000000 : ℤ) : ℝ) := by
     norm_num [DepCaps.wR, dep_32_23]
   rw [← hL, hb, hw1, hw2]
-
   exact Charts.pairBound_of_charts _ _ _ hR (P32_23.pair_0_1 _ hh hn)
 
 theorem pb_1_1 : Charts.PairBound ((stdSys 32 23).h 1) ((stdSys 32 23).h 1)
@@ -125,9 +121,7 @@ theorem pb_1_1 : Charts.PairBound ((stdSys 32 23).h 1) ((stdSys 32 23).h 1)
     norm_num [DepCaps.bR, dep_32_23]
   have hw1 : dep_32_23.wR 1 1 = ((731244 : ℤ) : ℝ) / ((1000000 : ℤ) : ℝ) := by
     norm_num [DepCaps.wR, dep_32_23]
-
   rw [← hL, hb, hw1]
-
   exact Charts.pairBound_of_charts _ _ _ hR (P32_23.pair_1_1 _ hh hn)
 
 /-- The triple-row obligation of `pairs/32-23/two_class.json`. -/
