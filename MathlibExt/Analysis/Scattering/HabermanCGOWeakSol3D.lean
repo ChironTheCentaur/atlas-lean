@@ -1304,4 +1304,261 @@ theorem habCGO_weakSol {a : R3 → R3} (ha : Integrable a) (ha2' : Integrable fu
 
 end ReIm
 
+/-! ## Section 11: integral forms of the extensions `ℓ` and `B` -/
+
+section Forms
+
+variable {τ : ℝ}
+
+/-- A smooth compactly supported cut-off which is `1` wherever `a ≠ 0`. -/
+theorem exists_cutoff_supp {a : R3 → R3} (hac : HasCompactSupport a) :
+    ∃ η : R3 → ℂ, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) η ∧ HasCompactSupport η ∧
+      ∀ x, a x = 0 ∨ η x = 1 := by
+  have hc : HasCompactSupport fun x => ((‖a x‖ : ℝ) : ℂ) :=
+    hac.comp_left (g := fun v : R3 => ((‖v‖ : ℝ) : ℂ)) (by simp)
+  obtain ⟨η, h1, h2, h3⟩ := exists_cutoff_one hc
+  refine ⟨η, h1, h2, fun x => ?_⟩
+  by_cases hx : a x = 0
+  · exact Or.inl hx
+  · refine Or.inr ?_
+    have hn : ((‖a x‖ : ℝ) : ℂ) ≠ 0 := by simpa using hx
+    exact mul_left_cancel₀ hn (by rw [mul_one]; exact h3 x)
+
+/-- **General `L² · L³ · L⁶` pairing.** For `‖k‖ ≤ ‖p‖ ‖q‖` with `p ∈ L²`, `q ∈ L³` and a
+continuous compactly supported `c`, `ψ ↦ ∫ k c Φψ` is continuous with integrable integrands. -/
+theorem pair_gen {F : HabFrame} {Φ : HabXDotSp τ F → R3 → ℂ} {DΦ : R3 → HabXDotSp τ F → R3 → ℂ}
+    (hR : HabRealise6 τ F Φ DΦ) {k : R3 → ℂ} (hkm : AEStronglyMeasurable k volume)
+    {p q : R3 → ℝ} (hp : MemLp p 2 volume) (hq : MemLp q 3 volume)
+    (hk : ∀ x, ‖k x‖ ≤ ‖p x‖ * ‖q x‖) {c : R3 → ℂ} (hc : Continuous c)
+    (hcs : HasCompactSupport c) :
+    (Continuous fun ψ => ∫ x, k x * (c x * Φ ψ x)) ∧
+      ∀ ψ, Integrable fun x => k x * (c x * Φ ψ x) := by
+  obtain ⟨c₀, hc₀, hb⟩ := eLpNorm_six_le_of_realise hR hc hcs
+  obtain ⟨L, hL⟩ := hR.2.2.1 c hc hcs
+  have hm : ∀ ψ, AEStronglyMeasurable (fun x => c x * Φ ψ x) volume :=
+    fun ψ => (Lp.aestronglyMeasurable (L ψ)).congr (hL ψ)
+  have hGm : ∀ ψ, AEStronglyMeasurable (fun x => k x * (c x * Φ ψ x)) volume :=
+    fun ψ => hkm.mul (hm ψ)
+  have hpm := hp.aestronglyMeasurable
+  have hqm := hq.aestronglyMeasurable
+  have hbd : ∀ ψ, eLpNorm (fun x => k x * (c x * Φ ψ x)) 1 volume ≤
+      eLpNorm p 2 volume * (eLpNorm q 3 volume * ENNReal.ofReal (c₀ * ‖ψ‖)) := by
+    intro ψ
+    have h1 : eLpNorm (fun x => k x * (c x * Φ ψ x)) 1 volume ≤
+        eLpNorm (fun x => ‖p x‖ * (‖q x‖ * ‖c x * Φ ψ x‖)) 1 volume := by
+      refine eLpNorm_mono (hGm ψ) fun x => ?_
+      rw [norm_mul, Real.norm_of_nonneg (by positivity), ← mul_assoc]
+      exact mul_le_mul_of_nonneg_right (hk x) (norm_nonneg _)
+    have h2 := eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm (p := 2) (q := 2) (r := 1)
+      (μ := volume) (fun r s : ℝ => r * s) 1 continuous_mul hpm.norm
+      (hqm.norm.mul (hm ψ).norm) (Eventually.of_forall fun x => by simp [norm_mul])
+      (hpqr := holderTriple_221)
+    have h3 := eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm (p := 3) (q := 6) (r := 2)
+      (μ := volume) (fun r s : ℝ => r * s) 1 continuous_mul hqm.norm
+      (hm ψ).norm (Eventually.of_forall fun x => by simp [norm_mul])
+      (hpqr := holderTriple_362)
+    simp only [ENNReal.coe_one, one_mul] at h2 h3
+    rw [eLpNorm_norm _ hpm] at h2
+    rw [eLpNorm_norm _ hqm, eLpNorm_norm _ (hm ψ)] at h3
+    calc _ ≤ _ := h1
+      _ ≤ _ := h2
+      _ ≤ eLpNorm p 2 volume * (eLpNorm q 3 volume * eLpNorm (fun x => c x * Φ ψ x) 6 volume) := by
+          gcongr; exact h3
+      _ ≤ _ := by gcongr; exact hb ψ
+  have hint : ∀ ψ, Integrable fun x => k x * (c x * Φ ψ x) := by
+    intro ψ
+    refine memLp_one_iff_integrable.mp ((hbd ψ).trans_lt ?_)
+    exact ENNReal.mul_lt_top hp (ENNReal.mul_lt_top hq ENNReal.ofReal_lt_top)
+  refine ⟨?_, hint⟩
+  set A : ℝ := (eLpNorm p 2 volume * eLpNorm q 3 volume).toReal
+  refine continuous_of_sub_bound _ (fun ψ ψ' => ?_) (A * c₀) (fun ψ => ?_)
+  · rw [← integral_sub (hint ψ') (hint ψ)]
+    refine integral_congr_ae ?_
+    filter_upwards [ae_cut_sub hL ψ ψ'] with x hx
+    rw [hx]; ring
+  · have e1 := (eNorm_integral_le_lintegral_eNorm
+      (fun x => k x * (c x * Φ ψ x))).trans
+      ((eLpNorm_one_eq_lintegral_eNorm (hGm ψ)).symm.le.trans (hbd ψ))
+    rw [← mul_assoc, ← ofReal_norm] at e1
+    have hfin : eLpNorm p 2 volume * eLpNorm q 3 volume ≠ ∞ := ENNReal.mul_ne_top hp.ne hq.ne
+    rw [← ENNReal.ofReal_toReal hfin, ← ENNReal.ofReal_mul ENNReal.toReal_nonneg] at e1
+    have := (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp e1
+    calc _ ≤ _ := this
+      _ = A * c₀ * ‖ψ‖ := by ring
+
+/-- **Integral form of `ℓ`.** The extension `ℓ` of `u ↦ ⟨q_a, u⟩` to `Ẋ^{1/2}_ζ` is the absolutely
+convergent integral `ℓ ψ = ∫ |a|² Φψ - ∑ₘ aₘ ∂ₘΦψ`. -/
+theorem habCGO_linForm {F : HabFrame} {Φ : HabXDotSp τ F → R3 → ℂ}
+    {DΦ : R3 → HabXDotSp τ F → R3 → ℂ} {a : R3 → R3} (hac : HasCompactSupport a)
+    (ha : Integrable a) (ha2' : Integrable fun x => ‖a x‖ ^ 2) (ha3 : MemLp a 3 volume)
+    (hR : HabRealise6 τ F Φ DΦ) (ℓ : StrongDual ℂ (HabXDotSp τ F))
+    (hℓ : ∀ u, ℓ (habEmbedDot τ F u) = habPotForm a u) (ψ : HabXDotSp τ F) :
+    Integrable (fun x => ((‖a x‖ ^ 2 : ℝ) : ℂ) * Φ ψ x -
+      ∑ m, ((a x m : ℝ) : ℂ) * DΦ (unitE m) ψ x) ∧
+    ℓ ψ = ∫ x, (((‖a x‖ ^ 2 : ℝ) : ℂ) * Φ ψ x - ∑ m, ((a x m : ℝ) : ℂ) * DΦ (unitE m) ψ x) := by
+  have ham := ha.aestronglyMeasurable
+  have ha2 : MemLp a 2 volume := (memLp_two_iff_integrable_sq_norm ham).mpr ha2'
+  obtain ⟨η, hη, hηc, hηa⟩ := exists_cutoff_supp hac
+  have P6 := pair_L6 hR ham ha2 ha3 hη.continuous hηc
+  have PC := fun m => (pair_coord hR ham ha2 hη.continuous hηc m).2 (unitE m)
+  have hpt : ∀ ψ x, ((‖a x‖ ^ 2 : ℝ) : ℂ) * Φ ψ x - ∑ m, ((a x m : ℝ) : ℂ) * DΦ (unitE m) ψ x =
+      ((‖a x‖ ^ 2 : ℝ) : ℂ) * (η x * Φ ψ x) -
+        ∑ m, ((a x m : ℝ) : ℂ) * η x * DΦ (unitE m) ψ x := by
+    intro ψ x
+    rcases hηa x with h0 | h1
+    · simp [h0]
+    · simp [h1]
+  have hI : ∀ ψ, ∫ x, (((‖a x‖ ^ 2 : ℝ) : ℂ) * Φ ψ x - ∑ m, ((a x m : ℝ) : ℂ) * DΦ (unitE m) ψ x) =
+      (∫ x, ((‖a x‖ ^ 2 : ℝ) : ℂ) * (η x * Φ ψ x)) -
+        ∑ m, ∫ x, ((a x m : ℝ) : ℂ) * η x * DΦ (unitE m) ψ x := by
+    intro ψ
+    rw [integral_congr_ae (Eventually.of_forall (hpt ψ)),
+      integral_sub (P6.2 ψ) (integrable_finsetSum _ fun m _ => (PC m).2 ψ),
+      integral_finsetSum _ fun m _ => (PC m).2 ψ]
+  refine ⟨((P6.2 ψ).sub (integrable_finsetSum _ fun m _ => (PC m).2 ψ)).congr
+    (Eventually.of_forall fun x => (hpt ψ x).symm), ?_⟩
+  have hH : Continuous fun ψ : HabXDotSp τ F => ∫ x, (((‖a x‖ ^ 2 : ℝ) : ℂ) * Φ ψ x -
+      ∑ m, ((a x m : ℝ) : ℂ) * DΦ (unitE m) ψ x) := by
+    simp only [hI]
+    exact P6.1.sub (continuous_finsetSum _ fun m _ => (PC m).1)
+  have := (denseRange_habEmbedDot τ F).equalizer ℓ.continuous hH (funext fun u => ?_)
+  · exact congrFun this ψ
+  simp only [Function.comp_apply]
+  rw [hℓ, habPotForm]
+  refine integral_congr_ae ?_
+  filter_upwards [hR.1 u, ae_all_iff.2 fun m => hR.2.1 (unitE m) u] with x hx hdx
+  rw [hx, clm_apply_eq_sum (fderiv ℝ u x) (a x)]
+  simp only [hdx, lineDerivOp_apply_eq_fderiv]
+
+/-- Continuity in `ψ` (for fixed `χ`) and integrability of the integrand of `⟨q_a, Φψ Φ'χ⟩`. -/
+theorem bil_cont {G G' : HabFrame} {Φ : HabXDotSp τ G → R3 → ℂ}
+    {DΦ : R3 → HabXDotSp τ G → R3 → ℂ} {Φ' : HabXDotSp τ G' → R3 → ℂ}
+    {DΦ' : R3 → HabXDotSp τ G' → R3 → ℂ} {a : R3 → R3} (hac : HasCompactSupport a)
+    (ha : Integrable a) (ha3 : MemLp a 3 volume)
+    (hR : HabRealise6 τ G Φ DΦ) (hR' : HabRealise6 τ G' Φ' DΦ') (χ : HabXDotSp τ G') :
+    (Continuous fun ψ => ∫ x, (((‖a x‖ ^ 2 : ℝ) : ℂ) * (Φ ψ x * Φ' χ x) -
+      ∑ m, ((a x m : ℝ) : ℂ) * (DΦ (unitE m) ψ x * Φ' χ x + Φ ψ x * DΦ' (unitE m) χ x))) ∧
+    ∀ ψ, Integrable fun x => ((‖a x‖ ^ 2 : ℝ) : ℂ) * (Φ ψ x * Φ' χ x) -
+      ∑ m, ((a x m : ℝ) : ℂ) * (DΦ (unitE m) ψ x * Φ' χ x + Φ ψ x * DΦ' (unitE m) χ x) := by
+  have ham := ha.aestronglyMeasurable
+  obtain ⟨η, hη, hηc, hηa⟩ := exists_cutoff_supp hac
+  -- the fixed `χ` factors
+  obtain ⟨L1, hL1⟩ := hR'.2.2.1 η hη.continuous hηc
+  have m1 : AEStronglyMeasurable (fun x => η x * Φ' χ x) volume :=
+    (Lp.aestronglyMeasurable (L1 χ)).congr (hL1 χ)
+  have s1 : MemLp (fun x => ‖η x * Φ' χ x‖ • a x) 2 volume :=
+    memLp_two_smul_of_six (hR'.2.2.2.2.2 χ η hη.continuous hηc).norm ha3
+  have hcoord : ∀ m, AEStronglyMeasurable (fun x => ((a x m : ℝ) : ℂ)) volume := fun m =>
+    Complex.continuous_ofReal.comp_aestronglyMeasurable
+      ((EuclideanSpace.proj m : R3 →L[ℝ] ℝ).continuous.comp_aestronglyMeasurable ham)
+  have hnorm2 : AEStronglyMeasurable (fun x => ((‖a x‖ ^ 2 : ℝ) : ℂ)) volume :=
+    Complex.continuous_ofReal.comp_aestronglyMeasurable (ham.norm.pow 2)
+  -- term 1: `(|a|² η Φ'χ) (η Φψ)`
+  have T1 := pair_gen hR (k := fun x => ((‖a x‖ ^ 2 : ℝ) : ℂ) * (η x * Φ' χ x))
+    (hnorm2.mul m1) s1.norm ha3.norm (fun x => by
+      simp only [norm_mul, Complex.norm_real, norm_norm, norm_smul, norm_pow]
+      exact le_of_eq (by ring)) hη.continuous hηc
+  -- term 2: `(aₘ η Φ'χ) DΦₘψ`
+  have T2 := fun m => pair_L2 (hR.2.2.2.1 (unitE m))
+    (k := fun x => ((a x m : ℝ) : ℂ) * (η x * Φ' χ x))
+    (s1.norm.of_le ((hcoord m).mul m1) (Eventually.of_forall fun x => by
+      have h1 := norm_coord_le (a x) m
+      have h2 := mul_nonneg (norm_nonneg (η x)) (norm_nonneg (Φ' χ x))
+      simp only [norm_mul, Complex.norm_real, norm_norm, norm_smul]
+      nlinarith))
+    (hac.mono fun x hx => by
+      intro h0; apply hx; simp [h0])
+  -- term 3: `(aₘ η DΦ'ₘχ) (η Φψ)`
+  have T3 : ∀ m : Fin 3, (Continuous fun ψ => ∫ x, ((a x m : ℝ) : ℂ) *
+      (η x * DΦ' (unitE m) χ x) * (η x * Φ ψ x)) ∧ ∀ ψ, Integrable fun x =>
+      ((a x m : ℝ) : ℂ) * (η x * DΦ' (unitE m) χ x) * (η x * Φ ψ x) := fun m => by
+    obtain ⟨L3, hL3⟩ := hR'.2.2.2.1 (unitE m) η hη.continuous hηc
+    have m3 : AEStronglyMeasurable (fun x => η x * DΦ' (unitE m) χ x) volume :=
+      (Lp.aestronglyMeasurable (L3 χ)).congr (hL3 χ)
+    have p3 : MemLp (fun x => ‖η x * DΦ' (unitE m) χ x‖) 2 volume :=
+      ((Lp.memLp (L3 χ)).ae_eq (hL3 χ)).norm
+    exact pair_gen hR (k := fun x => ((a x m : ℝ) : ℂ) * (η x * DΦ' (unitE m) χ x))
+      ((hcoord m).mul m3) p3 ha3.norm (fun x => by
+        have h1 := norm_coord_le (a x) m
+        have h2 := mul_nonneg (norm_nonneg (η x)) (norm_nonneg (DΦ' (unitE m) χ x))
+        simp only [norm_mul, Complex.norm_real, norm_norm]
+        nlinarith)
+      hη.continuous hηc
+  have hpt : ∀ ψ x, ((‖a x‖ ^ 2 : ℝ) : ℂ) * (Φ ψ x * Φ' χ x) -
+      ∑ m, ((a x m : ℝ) : ℂ) * (DΦ (unitE m) ψ x * Φ' χ x + Φ ψ x * DΦ' (unitE m) χ x) =
+      ((‖a x‖ ^ 2 : ℝ) : ℂ) * (η x * Φ' χ x) * (η x * Φ ψ x) -
+        ∑ m, (((a x m : ℝ) : ℂ) * (η x * Φ' χ x) * DΦ (unitE m) ψ x +
+          ((a x m : ℝ) : ℂ) * (η x * DΦ' (unitE m) χ x) * (η x * Φ ψ x)) := by
+    intro ψ x
+    rcases hηa x with h0 | h1
+    · simp [h0]
+    · simp only [h1, one_mul, Fin.sum_univ_three]; ring
+  have iT : ∀ ψ m, Integrable fun x => ((a x m : ℝ) : ℂ) * (η x * Φ' χ x) * DΦ (unitE m) ψ x +
+      ((a x m : ℝ) : ℂ) * (η x * DΦ' (unitE m) χ x) * (η x * Φ ψ x) := fun ψ m =>
+    ((T2 m).2 ψ).add ((T3 m).2 ψ)
+  have iS : ∀ ψ, Integrable fun x => ∑ m, (((a x m : ℝ) : ℂ) * (η x * Φ' χ x) * DΦ (unitE m) ψ x +
+      ((a x m : ℝ) : ℂ) * (η x * DΦ' (unitE m) χ x) * (η x * Φ ψ x)) := fun ψ =>
+    integrable_finsetSum _ fun m _ => iT ψ m
+  have hI : ∀ ψ, ∫ x, (((‖a x‖ ^ 2 : ℝ) : ℂ) * (Φ ψ x * Φ' χ x) -
+      ∑ m, ((a x m : ℝ) : ℂ) * (DΦ (unitE m) ψ x * Φ' χ x + Φ ψ x * DΦ' (unitE m) χ x)) =
+      (∫ x, ((‖a x‖ ^ 2 : ℝ) : ℂ) * (η x * Φ' χ x) * (η x * Φ ψ x)) -
+        ∑ m, ((∫ x, ((a x m : ℝ) : ℂ) * (η x * Φ' χ x) * DΦ (unitE m) ψ x) +
+          ∫ x, ((a x m : ℝ) : ℂ) * (η x * DΦ' (unitE m) χ x) * (η x * Φ ψ x)) := by
+    intro ψ
+    rw [integral_congr_ae (Eventually.of_forall (hpt ψ)), integral_sub (T1.2 ψ) (iS ψ),
+      integral_finsetSum _ fun m _ => iT ψ m]
+    congr 1
+    exact Finset.sum_congr rfl fun m _ => integral_add ((T2 m).2 ψ) ((T3 m).2 ψ)
+  refine ⟨?_, fun ψ => ((T1.2 ψ).sub (iS ψ)).congr
+    (Eventually.of_forall fun x => (hpt ψ x).symm)⟩
+  simp only [hI]
+  exact T1.1.sub (continuous_finsetSum _ fun m _ => (T2 m).1.add (T3 m).1)
+
+/-- **Integral form of `B`.** The extension `B` of `(u, v) ↦ ⟨q_a, u v⟩` to
+`Ẋ^{1/2}_ζ × Ẋ^{1/2}_{-ζ}` is the absolutely convergent integral
+`B ψ χ = ∫ |a|² Φψ Φ'χ - ∑ₘ aₘ (∂ₘΦψ Φ'χ + Φψ ∂ₘΦ'χ)`. -/
+theorem habCGO_bilForm {F : HabFrame} {Φ : HabXDotSp τ F → R3 → ℂ}
+    {DΦ : R3 → HabXDotSp τ F → R3 → ℂ} {Φ' : HabXDotSp τ F.neg → R3 → ℂ}
+    {DΦ' : R3 → HabXDotSp τ F.neg → R3 → ℂ} {a : R3 → R3} (hac : HasCompactSupport a)
+    (ha : Integrable a) (ha3 : MemLp a 3 volume)
+    (hR : HabRealise6 τ F Φ DΦ) (hR' : HabRealise6 τ F.neg Φ' DΦ')
+    {B : HabXDotSp τ F →L[ℂ] HabXDotSp τ F.neg →L[ℂ] ℂ}
+    (hB : ∀ u v, B (habEmbedDot τ F u) (habEmbedDot τ F.neg v) = habPotForm a (fun x => u x * v x))
+    (ψ : HabXDotSp τ F) (χ : HabXDotSp τ F.neg) :
+    Integrable (fun x => ((‖a x‖ ^ 2 : ℝ) : ℂ) * (Φ ψ x * Φ' χ x) -
+      ∑ m, ((a x m : ℝ) : ℂ) * (DΦ (unitE m) ψ x * Φ' χ x + Φ ψ x * DΦ' (unitE m) χ x)) ∧
+    B ψ χ = ∫ x, (((‖a x‖ ^ 2 : ℝ) : ℂ) * (Φ ψ x * Φ' χ x) -
+      ∑ m, ((a x m : ℝ) : ℂ) * (DΦ (unitE m) ψ x * Φ' χ x + Φ ψ x * DΦ' (unitE m) χ x)) := by
+  refine ⟨(bil_cont hac ha ha3 hR hR' χ).2 ψ, ?_⟩
+  -- step 1: `χ` Schwartz, by density in `ψ`
+  have h1 : ∀ (v : 𝓢(R3, ℂ)) (ψ : HabXDotSp τ F), B ψ (habEmbedDot τ F.neg v) =
+      ∫ x, (((‖a x‖ ^ 2 : ℝ) : ℂ) * (Φ ψ x * Φ' (habEmbedDot τ F.neg v) x) -
+        ∑ m, ((a x m : ℝ) : ℂ) * (DΦ (unitE m) ψ x * Φ' (habEmbedDot τ F.neg v) x +
+          Φ ψ x * DΦ' (unitE m) (habEmbedDot τ F.neg v) x)) := by
+    intro v ψ
+    have := (denseRange_habEmbedDot τ F).equalizer (B.continuous.clm_apply (continuous_const (y := habEmbedDot τ F.neg v)))
+      (bil_cont hac ha ha3 hR hR' (habEmbedDot τ F.neg v)).1 (funext fun u => ?_)
+    · exact congrFun this ψ
+    simp only [Function.comp_apply]
+    rw [hB, habPotForm]
+    refine integral_congr_ae ?_
+    filter_upwards [hR.1 u, hR'.1 v, ae_all_iff.2 fun m => hR.2.1 (unitE m) u,
+      ae_all_iff.2 fun m => hR'.2.1 (unitE m) v] with x hu hv hdu hdv
+    rw [hu, hv, fderiv_fun_mul (u.differentiableAt) (v.differentiableAt)]
+    simp only [hdu, hdv, lineDerivOp_apply_eq_fderiv, add_apply, smul_apply, smul_eq_mul]
+    rw [clm_apply_eq_sum (fderiv ℝ u x) (a x), clm_apply_eq_sum (fderiv ℝ v x) (a x)]
+    simp only [Fin.sum_univ_three]
+    ring
+  -- step 2: density in `χ`
+  have hc : Continuous fun χ : HabXDotSp τ F.neg =>
+      ∫ x, (((‖a x‖ ^ 2 : ℝ) : ℂ) * (Φ ψ x * Φ' χ x) -
+        ∑ m, ((a x m : ℝ) : ℂ) * (DΦ (unitE m) ψ x * Φ' χ x + Φ ψ x * DΦ' (unitE m) χ x)) :=
+    (bil_cont hac ha ha3 hR' hR ψ).1.congr fun χ => integral_congr_ae
+      (Eventually.of_forall fun x => by simp only [Fin.sum_univ_three]; ring)
+  have := (denseRange_habEmbedDot τ F.neg).equalizer (B ψ).continuous hc
+    (funext fun v => h1 v ψ)
+  exact congrFun this χ
+
+end Forms
+
 end MathlibExt.Analysis.Scattering.HabermanCGOWeakSol3D
