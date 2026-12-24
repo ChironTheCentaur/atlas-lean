@@ -50,8 +50,16 @@ def piece(row):
     mod = os.path.join(ATLAS, rel_dir, '%s_%s.lean' % (TT, cid))
     done = os.path.join(od, '%s_%s.done' % (TT, cid))
     saved = os.path.join(od, '%s_%s.lean' % (TT, cid))
-    if os.path.exists(done) and open(done).read().split()[0] == sha(saved):
-        return
+    if not os.path.exists(saved) and os.path.exists(mod):
+        subprocess.run(['cp', mod, saved])      # charts generated elsewhere (cloud): keep the saved copy too
+    if os.path.exists(done):
+        dm = open(done).read().split()
+        olean_ = os.path.join(ATLAS, '.lake/build/lib/lean', rel_dir, '%s_%s.olean' % (TT, cid))
+        if dm and dm[0] == sha(saved):
+            return
+        if len(dm) == 2 and dm[0] == 'None' and os.path.exists(olean_) and dm[1] == sha(olean_):
+            open(done, 'w').write('%s %s\n' % (sha(saved), dm[1]))   # repair an old marker (no saved copy)
+            return
     if os.path.exists(os.path.join(a.out, 'PAUSE')):
         return
     tabo = os.path.join(ATLAS, '.lake/build/lib/lean', rel_dir, 'Tab.olean')
