@@ -221,7 +221,7 @@ theorem _root_.StatMech.Ising.Scaling.BlockCost.BlockHyp.integrableOn_tsum
   obtain ⟨m, hm, -, hmb⟩ := H.summable_majorant
   have htv : ∀ x, ContinuousOn (term B a b K x z) (Icc (R / 4) (3 * R)) :=
     fun x => (B (a x.1.1 x.2.1 z)).continuous.comp_continuousOn
-      ((H.hKv _ z hz).clm_apply continuousOn_const)
+      (H.hKv _ z hz _)
   exact (continuousOn_tsum htv hm (fun x v hv => hmb x z hz v hv)).integrableOn_Icc
 
 /-- **The block is bilinear in its edge vectors**: for edges with `a₁ = a' - a`, `b₁ = b' - b`
@@ -257,7 +257,7 @@ theorem _root_.StatMech.Ising.Scaling.BlockCost.BlockHypW.integrableOn_tsum
   obtain ⟨m, hm, -, hmb⟩ := H.summable_majorant
   have htv : ∀ x, ContinuousOn (term B a b K x z) (Icc (R / 4) (3 * R)) :=
     fun x => (B (a x.1.1 x.2.1 z)).continuous.comp_continuousOn
-      ((H.hKv _ z hz).clm_apply continuousOn_const)
+      (H.hKv _ z hz _)
   exact (continuousOn_tsum htv hm (fun x v hv => hmb x z hz v hv)).integrableOn_Icc
 
 /-- **`blockFn_sub` for `BlockHypW`**: for edges with `a₁ = a' - a`, `b₁ = b' - b`
@@ -322,7 +322,7 @@ theorem blockHyp_of_cost₂ {U : Set ℂ} {B : H →L[ℂ] H →L[ℂ] ℂ} (hB 
   ha i p := (edge_holo ha₀ hWm i p).mono hU
   hb j q := (edge_holo ha₀ hWp j q).mono hU
   hKz := hKz
-  hKv := hKv
+  hKv n z hz _ := (hKv n z hz).clm_apply continuousOn_const
   norm_a i p _ hz := norm_edge_le hMm hμ hY ha₀ hNK hK hWm hcm i p (hU hz)
   norm_b j q _ hz := norm_edge_le hMp hμ hY ha₀ hNK hK hWp hcp j q (hU hz)
   norm_K := hKb

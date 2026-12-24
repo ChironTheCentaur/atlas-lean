@@ -111,7 +111,7 @@ theorem tendsto_blockFn (H : ∀ L, BlockHypW U B (a L) (b L) K R c A Bc C₄ w 
   · obtain ⟨m, hm, -, hmb⟩ := (H L).summable_majorant
     have htv : ∀ x, ContinuousOn (term B (a L) (b L) K x z) (Icc (R / 4) (3 * R)) :=
       fun x => (B (a L x.1.1 x.2.1 z)).continuous.comp_continuousOn
-        (((H L).hKv _ z hz).clm_apply continuousOn_const)
+        ((H L).hKv _ z hz _)
     exact (continuousOn_tsum htv hm (fun x v hv => hmb x z hz v hv)).aestronglyMeasurable
       measurableSet_Icc
   · filter_upwards [ae_restrict_mem measurableSet_Icc] with v hv

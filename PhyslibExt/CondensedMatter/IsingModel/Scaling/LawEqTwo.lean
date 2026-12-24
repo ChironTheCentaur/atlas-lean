@@ -9,7 +9,7 @@ LICENSE file in the root directory of this source tree.
 module
 
 public import PhyslibExt.CondensedMatter.IsingModel.Scaling.LawEqOne
-public import PhyslibExt.CondensedMatter.IsingModel.Scaling.TruncatedEvenLawReal
+public import PhyslibExt.CondensedMatter.IsingModel.Scaling.TruncatedEvenLawJ
 public import PhyslibExt.CondensedMatter.IsingModel.Scaling.AngularInduction
 
 /-!
@@ -32,14 +32,15 @@ blocks given as `SlabBlockData` (e.g. Qiu's `qiuBlockData`), the same data as eq
   to discharge `hm4`, `hp4`);
 * `lawPairRS`, `norm_lawPairRS_le`: Qiu's pairing `𝓑 = ⟪conj ·, ·⟫` on the reflection space, norm
   `≤ 1`;
-* `eq_two_law`: **eq. `(two)` on the limit law**, `eq_two_of_lawPolar_sepTwo` with these
+* `eq_two_law`: **eq. `(two)` on the limit law**, `eq_two_of_lawPolar_sepTwoJ` with these
   producers, conclusion verbatim; `eq_two_law_contour` restates it with
   `AngularInduction.ContourGrowth` (the output shape of the `eqTwo` field of #1202).
 
 Open inputs of `eq_two_law`, all explicit hypotheses: the strip vectors `Wm`, `Wp` with
-`CoeffDecay` and `RealL4`, the `L⁴` bounds of the blocks uniform in the scale `j` (`hm4`, `hp4`),
-the cost condition `polarConst (chainBox) 4 Bd ≤ costM` (`hcm`, `hcp`,
-the eq. `(two)` analogue of eq. `(one)`'s `hM4`), the transfer kernel data `Φ, χ, η, h`, and per
+`CoeffDecay` and `RealL4`, the `L⁴` bounds `K₄ α k j ≤ A₄ α k h_j^{-p}` of the blocks
+(`hm4`, `hp4`, `hK₄h`), the cost condition `polarConst (chainBox) 4 Bd ≤ costM` (`hcm`, `hcp`,
+the eq. `(two)` analogue of eq. `(one)`'s `hM4`), the transfer kernel data `Φ, χ, η, h`, the
+tangential shift `U` of Qiu's eq. `(kernel)`, and per
 real point Qiu's two-insertion block identity `TwoSepIdentity` (`hsep`). Nothing here goes through
 the box-dense model isometries of `LawPairingHalf`/`ContinuumLawDense` or a density hypothesis on
 the test family (box density is false for supported families), and no rotation invariance is
@@ -65,7 +66,8 @@ open StatMech.Ising.Scaling.TruncatedEvenLawPolar StatMech.Ising.Scaling.Truncat
 open StatMech.Ising.Scaling.BlockInputs StatMech.Ising.Scaling.KernelWiring
 open StatMech.Ising.Scaling.TorusFourierDecay StatMech.Ising.Scaling.OffCentreCharts
 open StatMech.Ising.Scaling.OddOrder StatMech.Ising.Scaling.KernelChart
-open StatMech.Ising.Scaling.BlockCost
+open StatMech.Ising.Scaling.BlockCost StatMech.Ising.Scaling.TruncatedEvenLawJ
+open StatMech.Ising.Scaling.DyadicGaussianSum
 
 variable {d : ℕ} {T : TestFamily d} [hd' : Fact (2 < d)] {c : ChartMirror d}
 
@@ -230,16 +232,19 @@ end SlabBlockData
 
 /-! ## Eq. `(two)` on the limit law -/
 
-/-- **Eq. `(two)` on the 3D Ising limit law** (Qiu, `sec:two`): `eq_two_of_lawPolar_sepTwo`
-(#1192) applied to the slab blocks `Dm α k j`, `Dp α k j` (frame `α`, height `k`, dyadic scale
+/-- **Eq. `(two)` on the 3D Ising limit law** (Qiu, `sec:two`): `eq_two_of_lawPolar_sepTwoJ`
+(the #1192 chain with a scale-dependent `L⁴` constant and Qiu's tangential shift) applied
+to the slab blocks `Dm α k j`, `Dp α k j` (frame `α`, height `k`, dyadic scale
 `2^j`; one countable base and one chart mirror for all of them) on
 `isingLaw (suppFamily (sumBase base))`, with Qiu's pairing `lawPairRS`. `LawPolarData` is
 `SlabBlockData.lawPolarData` at box `chainBox (A₀ α k j) (N k)` and sup bound `Bd α k j` (box and
 sup bound may depend on the scale `j`, as Qiu's `h⁻²`-normalised blocks do). The remaining inputs
 are explicit: the strip vectors `Wm`, `Wp` (`CoeffDecay`, `RealL4`), the cost conditions `hcm`,
-`hcp`, the `L⁴` bounds `hm4`, `hp4` of the blocks **uniform in `j` and `n`** (as #1146's tail gain
-asks; `SlabBlockData.eLpNorm_B_le_four` gives them when `polarConst d (A₀ α k j) 4 (Bd α k j) + 1
-≤ K₄ α k`), the kernel data `Φ, χ, η, h`, and `TwoSepIdentity` at every real point (`hsep`). The
+`hcp`, the `L⁴` bounds `hm4`, `hp4` of the blocks by `K₄ α k j`, which may grow with the scale as
+`K₄ α k j ≤ A₄ α k · h_j^{-p}` (`SlabBlockData.eLpNorm_B_le_four` gives them with
+`K₄ α k j = polarConst d (A₀ α k j) 4 (Bd α k j) + 1`), the kernel data `Φ, χ, η, h`, the
+tangential shift `U` (`‖U v‖ ≤ 1`, strongly continuous; Qiu's eq. `(kernel)` is
+`qiuKernelU = qiuKernel ∘ U(v)`), and `TwoSepIdentity` at every real point (`hsep`). The
 conclusion is verbatim that of `eq_two_of_lawPolar_sepTwo`. -/
 theorem eq_two_law {Q : ℝ → ℂ} {μ' b a₀ cs C C₀ C₁ K₀ : ℝ} {l : ℕ}
     (hμ : 1 ≤ μ') (hb0 : 0 < b) (ha₀π : a₀ < π / 2) (hb : -a₀ ≤ b) (hba : π / 4 < a₀ - b)
@@ -262,11 +267,15 @@ theorem eq_two_law {Q : ℝ → ℂ} {μ' b a₀ cs C C₀ C₁ K₀ : ℝ} {l :
       costM C cs μ' (Y₀ k) (a k) j)
     (hcp : ∀ α k j, polarConst d ((Dp α k j).chainBox (A₀ α k j) (N k)) 4 (Bd α k j) ≤
       costM C cs μ' (Y₀ k) (a k) j)
-    (K₄ : ℝ → ℕ → ℝ) (hK₄ : ∀ α k, 0 < K₄ α k)
+    (K₄ : ℝ → ℕ → ℤ → ℝ) (hK₄ : ∀ α k j, 0 < K₄ α k j) {A₄ : ℝ → ℕ → ℝ} {p : ℕ}
+    (hA₄ : ∀ α k, 0 ≤ A₄ α k)
+    (hK₄h : ∀ α k j, K₄ α k j ≤ A₄ α k * (hEven cs μ' (Y₀ k - 2) ((2 : ℝ) ^ j))⁻¹ ^ p)
     (hm4 : ∀ α k j n, eLpNorm ((Dm α k j).β n) 4
-      (isingLaw (suppFamily (sumBase base)) hd'.out : Measure (ℕ → ℝ)) ≤ ENNReal.ofReal (K₄ α k))
+      (isingLaw (suppFamily (sumBase base)) hd'.out : Measure (ℕ → ℝ)) ≤
+      ENNReal.ofReal (K₄ α k j))
     (hp4 : ∀ α k j n, eLpNorm ((Dp α k j).β n) 4
-      (isingLaw (suppFamily (sumBase base)) hd'.out : Measure (ℕ → ℝ)) ≤ ENNReal.ofReal (K₄ α k))
+      (isingLaw (suppFamily (sumBase base)) hd'.out : Measure (ℕ → ℝ)) ≤
+      ENNReal.ofReal (K₄ α k j))
     (Wm Wp : ℝ → ℕ → ℤ → ℤ × ℤ → ℂ →
       RS (lawRefl (suppRefl (sumBase base) c).θ)
         (measurePreserving_lawRefl hd'.out (suppRefl (sumBase base) c))
@@ -294,14 +303,24 @@ theorem eq_two_law {Q : ℝ → ℂ} {μ' b a₀ cs C C₀ C₁ K₀ : ℝ} {l :
     {σ m : ℝ} (hσ : σ ≠ 0) (h : ℝ → ℕ → ℤ → ℝ) (hh : ∀ α k j, 0 ≤ h α k j)
     (hhR : ∀ α k j, 32 * h α k j ≤
       Real.sin b * Real.cos a₀ * Real.exp (-(2 * (Y₀ k - 1))) * (2 : ℝ) ^ j)
+    (U : ℝ → ℕ → ℤ → ℝ →
+      RS (lawRefl (suppRefl (sumBase base) c).θ)
+        (measurePreserving_lawRefl hd'.out (suppRefl (sumBase base) c))
+        (halfV (T := suppFamily (sumBase base)) (posIdx (suppFamily (sumBase base)) c.real)
+          hd'.out) →L[ℂ]
+      RS (lawRefl (suppRefl (sumBase base) c).θ)
+        (measurePreserving_lawRefl hd'.out (suppRefl (sumBase base) c))
+        (halfV (T := suppFamily (sumBase base)) (posIdx (suppFamily (sumBase base)) c.real)
+          hd'.out))
+    (hU1 : ∀ α k j v, ‖U α k j v‖ ≤ 1) (hUc : ∀ α k j w, Continuous (fun v => U α k j v w))
     (hsep : ∀ α ∈ frames, ∀ k, ∀ x ∈ Ioo b a₀,
       TwoSepIdentity Q α x (lawPairRS (suppRefl (sumBase base) c))
         (fun j => (Dm α k j).toTruncBlocks) (fun j => (Dp α k j).toTruncBlocks) (Wm α k) (Wp α k)
-        (fun j => qiuKernel (Φ α k j) χ η σ m (h α k j) ((2 : ℝ) ^ j))) :
+        (fun j => qiuKernelU (Φ α k j) χ η σ m (h α k j) ((2 : ℝ) ^ j) (U α k j))) :
     ∃ F : ℂ → ℂ, Differentiable ℂ F ∧ (∀ x : ℝ, F x = Q x) ∧
       ∃ ε : ℕ → ℝ, Tendsto ε atTop (𝓝 0) ∧ ∀ᶠ k in atTop, ∀ θ : ℂ, |θ.im| = Y₀ k - 2 →
         ‖F θ‖ ≤ Real.exp ((4 * μ' + ε k) * (Y₀ k - 2)) :=
-  eq_two_of_lawPolar_sepTwo (T := suppFamily (sumBase base)) (hd := hd'.out) hμ hb0 ha₀π hb hba
+  eq_two_of_lawPolar_sepTwoJ (T := suppFamily (sumBase base)) (hd := hd'.out) hμ hb0 ha₀π hb hba
     ha₀' hcs hC hC₀ hC₁ hl hK hY₀2 hY₀ hN1 hNK ha hlog
     (fun _ => lawPairRS (suppRefl (sumBase base) c))
     (fun _ => norm_lawPairRS_le (suppRefl (sumBase base) c))
@@ -313,7 +332,8 @@ theorem eq_two_law {Q : ℝ → ℂ} {μ' b a₀ cs C C₀ C₁ K₀ : ℝ} {l :
       (hBmr α k j) (hBms α k j) (N k))
     (fun α k j => (Dp α k j).lawPolarData (hA₀ α k j) (hB0 α k j) (hApr α k j) (hAps α k j)
       (hBpr α k j) (hBps α k j) (N k))
-    K₄ hK₄ hm4 hp4 hcm hcp Φ hΦ hΦb hχ hη hMχ hMη hχbox hηsupp hσ h hh hhR hsep
+    K₄ hK₄ hA₄ hK₄h hm4 hp4 hcm hcp Φ hΦ hΦb hχ hη hMχ hMη hχbox hηsupp hσ h hh hhR U hU1 hUc
+    hsep
 
 /-- **Eq. `(two)` on the limit law in the output shape of the assembly** (#1202,
 `AngularInduction.AngularInputs.eqTwo`): `∃ F` entire, `F = Q` on `ℝ`, and a height sequence
@@ -340,11 +360,15 @@ theorem eq_two_law_contour {Q : ℝ → ℂ} {μ' b a₀ cs C C₀ C₁ K₀ : �
       costM C cs μ' (Y₀ k) (a k) j)
     (hcp : ∀ α k j, polarConst d ((Dp α k j).chainBox (A₀ α k j) (N k)) 4 (Bd α k j) ≤
       costM C cs μ' (Y₀ k) (a k) j)
-    (K₄ : ℝ → ℕ → ℝ) (hK₄ : ∀ α k, 0 < K₄ α k)
+    (K₄ : ℝ → ℕ → ℤ → ℝ) (hK₄ : ∀ α k j, 0 < K₄ α k j) {A₄ : ℝ → ℕ → ℝ} {p : ℕ}
+    (hA₄ : ∀ α k, 0 ≤ A₄ α k)
+    (hK₄h : ∀ α k j, K₄ α k j ≤ A₄ α k * (hEven cs μ' (Y₀ k - 2) ((2 : ℝ) ^ j))⁻¹ ^ p)
     (hm4 : ∀ α k j n, eLpNorm ((Dm α k j).β n) 4
-      (isingLaw (suppFamily (sumBase base)) hd'.out : Measure (ℕ → ℝ)) ≤ ENNReal.ofReal (K₄ α k))
+      (isingLaw (suppFamily (sumBase base)) hd'.out : Measure (ℕ → ℝ)) ≤
+      ENNReal.ofReal (K₄ α k j))
     (hp4 : ∀ α k j n, eLpNorm ((Dp α k j).β n) 4
-      (isingLaw (suppFamily (sumBase base)) hd'.out : Measure (ℕ → ℝ)) ≤ ENNReal.ofReal (K₄ α k))
+      (isingLaw (suppFamily (sumBase base)) hd'.out : Measure (ℕ → ℝ)) ≤
+      ENNReal.ofReal (K₄ α k j))
     (Wm Wp : ℝ → ℕ → ℤ → ℤ × ℤ → ℂ →
       RS (lawRefl (suppRefl (sumBase base) c).θ)
         (measurePreserving_lawRefl hd'.out (suppRefl (sumBase base) c))
@@ -372,16 +396,26 @@ theorem eq_two_law_contour {Q : ℝ → ℂ} {μ' b a₀ cs C C₀ C₁ K₀ : �
     {σ m : ℝ} (hσ : σ ≠ 0) (h : ℝ → ℕ → ℤ → ℝ) (hh : ∀ α k j, 0 ≤ h α k j)
     (hhR : ∀ α k j, 32 * h α k j ≤
       Real.sin b * Real.cos a₀ * Real.exp (-(2 * (Y₀ k - 1))) * (2 : ℝ) ^ j)
+    (U : ℝ → ℕ → ℤ → ℝ →
+      RS (lawRefl (suppRefl (sumBase base) c).θ)
+        (measurePreserving_lawRefl hd'.out (suppRefl (sumBase base) c))
+        (halfV (T := suppFamily (sumBase base)) (posIdx (suppFamily (sumBase base)) c.real)
+          hd'.out) →L[ℂ]
+      RS (lawRefl (suppRefl (sumBase base) c).θ)
+        (measurePreserving_lawRefl hd'.out (suppRefl (sumBase base) c))
+        (halfV (T := suppFamily (sumBase base)) (posIdx (suppFamily (sumBase base)) c.real)
+          hd'.out))
+    (hU1 : ∀ α k j v, ‖U α k j v‖ ≤ 1) (hUc : ∀ α k j w, Continuous (fun v => U α k j v w))
     (hsep : ∀ α ∈ frames, ∀ k, ∀ x ∈ Ioo b a₀,
       TwoSepIdentity Q α x (lawPairRS (suppRefl (sumBase base) c))
         (fun j => (Dm α k j).toTruncBlocks) (fun j => (Dp α k j).toTruncBlocks) (Wm α k) (Wp α k)
-        (fun j => qiuKernel (Φ α k j) χ η σ m (h α k j) ((2 : ℝ) ^ j))) :
+        (fun j => qiuKernelU (Φ α k j) χ η σ m (h α k j) ((2 : ℝ) ^ j) (U α k j))) :
     ∃ F : ℂ → ℂ, Differentiable ℂ F ∧ (∀ x : ℝ, F x = Q x) ∧
       ∃ Y : ℕ → ℝ, Tendsto Y atTop atTop ∧ AngularInduction.ContourGrowth F (4 * μ') Y := by
   obtain ⟨F, hF, hFQ, hg⟩ := eq_two_law hμ hb0 ha₀π hb hba ha₀' hcs hC hC₀ hC₁ hl hK hY₀2 hY₀
-    hN1 hNK ha hlog Dm Dp hA₀ hB0 hAmr hAms hBmr hBms hApr hAps hBpr hBps hcm hcp K₄ hK₄ hm4 hp4
-    Wm Wp hWm hWp
-    hWm4 hWp4 Φ hΦ hΦb hχ hη hMχ hMη hχbox hηsupp hσ h hh hhR hsep
+    hN1 hNK ha hlog Dm Dp hA₀ hB0 hAmr hAms hBmr hBms hApr hAps hBpr hBps hcm hcp K₄ hK₄ hA₄ hK₄h
+    hm4 hp4 Wm Wp hWm hWp hWm4 hWp4 Φ hΦ hΦb hχ hη hMχ hMη hχbox hηsupp hσ h hh hhR U hU1 hUc
+    hsep
   exact ⟨F, hF, hFQ, Y₀, hY₀, hg⟩
 
 end Blocks
