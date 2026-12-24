@@ -694,7 +694,8 @@ theorem exists_tensor_beam_pair {R L T : ℝ} (hL : 0 < L) (hRL : 2 * R < L)
   rw [← hval]
   refine hlim.congr fun τ => ?_
   refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-  have hE1 : ((Real.exp (-(2 * μ (yz2 x))) : ℝ) : ℂ) * ((Real.exp (2 * μ (yz2 x)) : ℝ) : ℂ) = 1 := by
+  have hE1 : ((Real.exp (-(2 * μ (yz2 x))) : ℝ) : ℂ) * ((Real.exp (2 * μ (yz2 x)) : ℝ) : ℂ) =
+      1 := by
     rw [← Complex.ofReal_mul, ← Real.exp_add]; simp
   beta_reduce
   rw [sum_tensor_sum (fun i l => S i l x) (fun j i => z j i x) (fun j => c₁ τ j x)
