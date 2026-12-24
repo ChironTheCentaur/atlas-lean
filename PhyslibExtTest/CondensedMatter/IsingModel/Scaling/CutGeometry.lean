@@ -36,9 +36,9 @@ example : ¬ ∃ ε > (0 : ℝ), ∀ s : Fin 1 → ℝ, ε ≤ |(0 : ℝ) + ∑ 
   linarith
 
 /-- The allowed normal of the face-diagonal kind has `c`-component one. -/
-example : ((Pi.single (0 : Fin 3) (1 : ℤ) + (-1 : ℤ) • Pi.single (1 : Fin 3) (1 : ℤ) :
+example : ((Pi.single (0 : Fin 3) (1 : ℤ) + Pi.single (1 : Fin 3) (1 : ℤ) :
     Fin 3 → ℤ)) 0 = 1 :=
-  IsAllowedNormal.apply_self (Or.inr ⟨1, by decide, -1, Or.inr rfl, rfl⟩)
+  IsAllowedNormal.apply_self (Or.inr ⟨1, by decide, rfl⟩)
 
 /--
 info: 'StatMech.Ising.Scaling.CutGeometry.exists_box_avoiding' depends on axioms: [propext, Classical.choice, Quot.sound]

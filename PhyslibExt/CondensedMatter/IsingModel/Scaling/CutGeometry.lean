@@ -20,7 +20,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 Z. Qiu, *Universal rotational invariance of three-dimensional spin models* (arXiv:2612.26587),
 Section `sec:raw` (piece 3d), following Section `sec:regularity`. Fix `k` pairwise distinct points
 `x : Fin k → ℝ³`. For each ordered pair `a ≠ a'` and coordinate `c` choose an allowed integer
-normal `b` (`e_c`, or `e_c ± e_{c'}` with `c' ≠ c`, so `b c = 1`) with `b·(x_a − x_{a'}) ≠ 0`,
+normal `b` (`e_c`, or `e_c + e_{c'}` with `c' ≠ c`, so `b c = 1`) with `b·(x_a − x_{a'}) ≠ 0`,
 and an empty gap in the projections `b·x` separating `a` from `a'`; its upper labels `R` move
 along `v = b · 𝟙_R`. Then every coordinate difference of `x + Σ_t s_t v_t` is a nonconstant
 affine function of `s`, and avoiding finitely many hyperplanes gives a box of parameter
@@ -135,57 +135,42 @@ theorem dot_sub (b : Fin 3 → ℤ) (z w : Fin 3 → ℝ) : dot b (z - w) = dot 
   simp only [dot, Pi.sub_apply, mul_sub, Finset.sum_sub_distrib]
 
 /-- An allowed normal for coordinate `c`: the axial `e_c` (as in `axialStepCrit`) or a face
-diagonal `e_c ± e_{c'}`, `c' ≠ c` (as in `diagStep`). -/
+diagonal `e_c + e_{c'}`, `c' ≠ c` (as in `diagStep`). The signed diagonals `e_c - e_{c'}` of Qiu
+are not needed: when `δ_c = 0`, `e_c + e_{c'}` with `δ_{c'} ≠ 0` already separates. -/
 def IsAllowedNormal (b : Fin 3 → ℤ) (c : Fin 3) : Prop :=
-  b = Pi.single c 1 ∨
-    ∃ c', c' ≠ c ∧ ∃ σ : ℤ, (σ = 1 ∨ σ = -1) ∧ b = Pi.single c 1 + σ • Pi.single c' 1
+  b = Pi.single c 1 ∨ ∃ c', c' ≠ c ∧ b = Pi.single c 1 + Pi.single c' 1
 
 theorem IsAllowedNormal.apply_self {b : Fin 3 → ℤ} {c : Fin 3} (h : IsAllowedNormal b c) :
     b c = 1 := by
-  rcases h with rfl | ⟨c', hc', σ, -, rfl⟩
+  rcases h with rfl | ⟨c', hc', rfl⟩
   · simp
   · simp [Ne.symm hc']
 
 theorem IsAllowedNormal.abs_le_one {b : Fin 3 → ℤ} {c : Fin 3} (h : IsAllowedNormal b c)
     (l : Fin 3) : |b l| ≤ 1 := by
-  rcases h with rfl | ⟨c', hc', σ, hσ, rfl⟩
+  rcases h with rfl | ⟨c', hc', rfl⟩
   · by_cases hl : l = c <;> simp [hl]
   · by_cases hl : l = c
     · subst hl; simp [Ne.symm hc']
     · by_cases hl' : l = c'
-      · subst hl'; rcases hσ with rfl | rfl <;> simp [hl]
+      · subst hl'; simp [hl]
       · simp [hl, hl']
 
 /-- **The normal** (Qiu `sec:regularity`): for `δ ≠ 0` and a coordinate `c` there is an allowed
-normal `b` with `b·δ ≠ 0` (`e_c` if `c` is a largest coordinate of `δ`, else `e_c ± e_j` with `j`
-largest and the sign that adds absolute values). -/
+normal `b` with `b·δ ≠ 0`: `e_c` if `δ_c ≠ 0`, else `e_c + e_j` with `δ_j ≠ 0`. -/
 theorem exists_allowedNormal {δ : Fin 3 → ℝ} (hδ : δ ≠ 0) (c : Fin 3) :
     ∃ b, IsAllowedNormal b c ∧ dot b δ ≠ 0 := by
-  obtain ⟨j, -, hj⟩ := Finset.exists_max_image univ (fun l => |δ l|) univ_nonempty
-  have hj0 : δ j ≠ 0 := by
-    intro h0
-    apply hδ; funext l
-    have := hj l (mem_univ l); rw [h0, abs_zero] at this
-    exact abs_nonpos_iff.1 this
-  by_cases hcj : c = j
-  · subst hcj
-    refine ⟨Pi.single c 1, Or.inl rfl, ?_⟩
-    simpa [dot, Pi.single_apply] using hj0
-  · by_cases hs : 0 ≤ δ c * δ j
-    · refine ⟨Pi.single c 1 + (1 : ℤ) • Pi.single j 1,
-        Or.inr ⟨j, Ne.symm hcj, 1, Or.inl rfl, rfl⟩, ?_⟩
-      have : dot (Pi.single c 1 + (1 : ℤ) • Pi.single j 1) δ = δ c + δ j := by
-        simp [dot, Pi.single_apply, add_mul, Finset.sum_add_distrib]
-      rw [this]; intro h
-      have : δ c = -δ j := by linarith
-      rw [this] at hs; nlinarith [mul_self_pos.2 hj0]
-    · refine ⟨Pi.single c 1 + (-1 : ℤ) • Pi.single j 1,
-        Or.inr ⟨j, Ne.symm hcj, -1, Or.inr rfl, rfl⟩, ?_⟩
-      have : dot (Pi.single c 1 + (-1 : ℤ) • Pi.single j 1) δ = δ c - δ j := by
-        simp [dot, Pi.single_apply, add_mul, Finset.sum_add_distrib, sub_eq_add_neg]
-      rw [this]; intro h
-      have : δ c = δ j := by linarith
-      rw [this] at hs; exact hs (mul_self_nonneg _)
+  by_cases hc : δ c ≠ 0
+  · refine ⟨Pi.single c 1, Or.inl rfl, ?_⟩
+    simpa [dot, Pi.single_apply] using hc
+  · push Not at hc
+    obtain ⟨j, hj⟩ : ∃ j, δ j ≠ 0 := by
+      by_contra h; push Not at h; exact hδ (funext h)
+    have hcj : j ≠ c := fun h => hj (h ▸ hc)
+    refine ⟨Pi.single c 1 + Pi.single j 1, Or.inr ⟨j, hcj, rfl⟩, ?_⟩
+    have : dot (Pi.single c 1 + Pi.single j 1) δ = δ c + δ j := by
+      simp [dot, Pi.single_apply, add_mul, Finset.sum_add_distrib]
+    rw [this, hc, zero_add]; exact hj
 
 /-- **The gap**: if `p a < p b` there is an upper set `R ∋ b`, `a ∉ R`, with an empty gap
 `g > 0` between `R` and its complement. -/
