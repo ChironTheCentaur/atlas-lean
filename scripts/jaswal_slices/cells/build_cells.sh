@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Generate and build every cell module of one piece's cell table, J at a time.
+# usage: build_cells.sh DUMP SLICE PIECE TNAME J LOGDIR
+# Restart-proof: LOGDIR (keep it in the project folder) gets CID.ok = sha256 of the module that checked
+# with exit 0 and no `error` (built by `lake build`, so the dispatch module finds its .olean); a cell whose .ok matches its module is skipped. Each cell is one module of
+# about a minute, so a restart loses at most the cells in flight.
+set -u
+DUMP=$1; SL=$2; PC=$3; TN=$4; J=$5; LOG=$6
+ROOT=$(cd "$(dirname "$0")/../../.." && pwd); cd "$ROOT"
+MP=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.$SL.Cells
+DP=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL/Cells
+NS=D4Packing.CasePairs.T2f.$SL.Cells.$PC
+mkdir -p "$LOG"
+# memory gate. memtry EST PID: reserve EST MB under PID (the cell's own shell, alive for the whole build; a
+# reservation of a dead pid is dropped) if the reservations fit in MEMBUDGET and the memory cgroup has room, or
+# if nothing is reserved; fails otherwise. A request waiting over 5 min (file in /tmp/g4b_wait.d) holds off
+# every younger request, even when nothing is reserved, so large cells are not starved by small ones.
+memtry() {
+  mkdir -p ${G4B_TMP:-/tmp}/g4b_mem.d ${G4B_TMP:-/tmp}/g4b_wait.d
+  [ "$(flock ${G4B_TMP:-/tmp}/g4b_mem.lock bash -c 'u=0; for r in ${G4B_TMP:-/tmp}/g4b_mem.d/*; do [ -f "$r" ] || continue; p=${r##*/}
+      if kill -0 "$p" 2>/dev/null; then u=$(( u + $(cat "$r") )); else rm -f "$r"; fi; done
+    now=$(date +%s); mine=$(cat ${G4B_TMP:-/tmp}/g4b_wait.d/$2 2>/dev/null || echo $now)
+    for w in ${G4B_TMP:-/tmp}/g4b_wait.d/*; do [ -f "$w" ] || continue; p=${w##*/}; kill -0 "$p" 2>/dev/null || { rm -f "$w"; continue; }
+      t=$(cat "$w"); [ "$p" != "$2" ] && [ $(( now - t )) -gt 300 ] && [ "$t" -lt "$mine" ] && exit 0; done
+    m=/sys/fs/cgroup/memory$(awk -F: "\$2==\"memory\"{print \$3}" /proc/self/cgroup)/memory.stat
+    if [ -f "$m" ]; then a=$(awk "/^hierarchical_memory_limit /{l=\$2} /^total_rss /{r=\$2} END{print int((l-r)/1048576)-1500}" "$m")
+    else a=$(awk "/MemAvailable/{print int(\$2/1024)}" /proc/meminfo); fi
+    if { [ $(( u + $1 )) -le "${MEMBUDGET:-10500}" ] && [ "$a" -ge "$1" ]; } || [ "$u" = 0 ]; then
+      echo "$1" > ${G4B_TMP:-/tmp}/g4b_mem.d/$2; rm -f ${G4B_TMP:-/tmp}/g4b_wait.d/$2; echo 1; fi' _ "$1" "$2")" = 1 ]
+}
+# a build slot (at most SLOTS builds at once in this container) and a memory reservation, both or neither
+# (a slot is not held while waiting for memory)
+slotmem() {
+  [ -f ${G4B_TMP:-/tmp}/g4b_wait.d/$2 ] || { mkdir -p ${G4B_TMP:-/tmp}/g4b_wait.d; date +%s > ${G4B_TMP:-/tmp}/g4b_wait.d/$2; }
+  while :; do
+    for k in $(seq 1 "${SLOTS:-3}"); do exec {fd}>${G4B_TMP:-/tmp}/g4b_slot.$k; if flock -n $fd; then
+      if memtry "$1" "$2"; then SLOTFD=$fd; return; fi; exec {fd}>&-; break; fi; exec {fd}>&-; done
+    sleep 10; done
+}
+one() {
+  cid=$1; f=$DP/${PC}_$cid.lean
+  if [ -f "$LOG/$cid.ok" ] && [ -f "$f" ] && [ -f ".lake/build/lib/lean/$DP/${PC}_$cid.olean" ] && [ "$(cat "$LOG/$cid.ok")" = "$(sha256sum "$f" | cut -c1-64)" ] && { [ "${2:-0}" = 0 ] || grep -q "^theorem cellAt" "$f"; }; then
+    echo "$cid SKIP"; return; fi
+  G="python3 -I scripts/jaswal_slices/cells/gen_cellfex.py $DUMP $cid $f --mod $MP.${PC}_$cid --slice $SL --cells $MP.$PC --cellns $NS --tname $TN --stats $LOG/$cid.json"
+  # precision tiers: default fields (fast fail at 2500 boxes: every tier-1 pass so far used at most 1,293, and a failing
+  # tier-1 try at 8000 cost about 60 s of a tier-2 cell's generation), then wide fields, then (CORNERS=1 only) the
+  # value bits of a near-tangent corner (B about 56, c37/C37_RESULT.md); tier 3 cells are DEFERred otherwise
+  g0=$(date +%s); tier=1
+  $G --max-boxes ${T1BOXES:-2500} > "$LOG/$cid.gen" 2>&1 || { tier=2; $G --Br 44 --Bp 60 > "$LOG/$cid.gen" 2>&1; } || {
+    if [ "${CORNERS:-0}" = 1 ]; then tier=3; $G --Br 64 --Bp 80 --depth 60 --max-boxes 150000 > "$LOG/$cid.gen" 2>&1 || { echo "$cid GENFAIL tier=3"; return; }
+    else echo "$cid DEFER"; return; fi; }
+  gs=$(( $(date +%s) - g0 ))
+  s=$(date +%s)
+  # memory: a build reserves an estimate of its peak (measured 12-24: 5.3 GB at 4,913 root-grid coefficients,
+  # 8.2 GB at 7,225; estimate 1.2 MB a coefficient + 500 MB) and starts only while the reservations of this
+  # container fit in MEMBUDGET MB and the memory cgroup (limit - rss - 1500 MB) covers it (older drivers do not reserve); tier 3 cells build alone (exclusive lock, which also holds off older drivers)
+  read -r nn dg < <(python3 -I -c "import json,sys; j=json.load(open(sys.argv[1])); s=j['shape']; print(s[0]*s[1]*s[2], max(max(p['dg']) for p in j['pieces']))" "$LOG/$cid.json")
+  if [ $tier = 3 ]; then lk=-x; else lk=-s; fi
+  # reservations count private (anon) memory: peak RSS less the mapped .olean files, which concurrent builds share
+  # (about 1.2-2.5 GB; sampled 12-24: anon 9.8 of 11.1 GB, 5.9 of 8.3, 2.4 of 4.9). Estimate = RSS estimate
+  # (1.2 MB a coefficient + 500 MB) less 2000 MB; floor 3000 MB for degree-16 kernels, 1000 MB otherwise
+  est=$(( nn * 12 / 10 + 500 - 2000 )); fl=1000; [ "$dg" -ge 15 ] && fl=3000; [ $est -lt $fl ] && est=$fl; mkdir -p /tmp/g4b_mem.d
+  # CPU of the build itself (user+sys of lake and lean), not wall time: lock waiting is not counted
+  # at most SLOTS (default 3) cell builds at once in this container, whatever the number of drivers
+  me=$BASHPID; slotmem "$est" "$me"; fd=$SLOTFD
+  # a build killed for memory (lean exit 137) is retried, at most twice, after the others have had a minute
+  for try in 1 2 3; do
+    cpu=$( { TIMEFORMAT='%U %S'; time flock $lk /tmp/g4b_build.lock lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; } 2>&1 )
+    grep -q "exited with code 137" "$LOG/$cid.log" || break; echo "$(date -u +%T) $cid OOMRETRY try=$try" >> "$LOG/oomretry.log"; sleep 60; done
+  exec {fd}>&-; rm -f ${G4B_TMP:-/tmp}/g4b_mem.d/$me
+  rc=0; grep -q "Build completed successfully" "$LOG/$cid.log" || rc=1
+  cpu=$(echo "$cpu" | awk '{printf "%d", $1+$2}')
+  if [ $rc -eq 0 ] && ! grep -q "error" "$LOG/$cid.log"; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; [ -n "${DONELIST:-}" ] && echo "$cid $(cat "$LOG/$cid.ok")" >> "$DONELIST"; st=PASS; else st=FAIL; fi
+  echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=$gs tier=$tier"
+}
+# cells of the piece with the same content key (share.py: cell, tight caps, cap data, type) are built once: the
+# first in table order is the host (full module, `cellAt`), each later one a thin module citing it (gen_wrap.py)
+wrap() {
+  cid=$1; host=$2; f=$DP/${PC}_$cid.lean
+  if [ -f "$LOG/$cid.ok" ] && [ -f "$f" ] && [ -f ".lake/build/lib/lean/$DP/${PC}_$cid.olean" ] && [ "$(cat "$LOG/$cid.ok")" = "$(sha256sum "$f" | cut -c1-64)" ]; then
+    echo "$cid SKIP"; return; fi
+  [ -f "$LOG/$host.ok" ] || { echo "$cid NOHOST host=$host"; return; }
+  python3 -I scripts/jaswal_slices/cells/gen_wrap.py "$f" --mod "$MP.${PC}_$cid" --slice "$SL" --cells "$MP.$PC" \
+    --cellns "$NS" --tname "$TN" --cid "$cid" --host "$host" || { echo "$cid GENFAIL wrap"; return; }
+  s=$(date +%s); me=$BASHPID; slotmem 1500 "$me"; fd=$SLOTFD
+  cpu=$( { TIMEFORMAT='%U %S'; time flock -s /tmp/g4b_build.lock lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; } 2>&1 )
+  exec {fd}>&-; rm -f ${G4B_TMP:-/tmp}/g4b_mem.d/$me
+  rc=0; grep -q "Build completed successfully" "$LOG/$cid.log" || rc=1
+  cpu=$(echo "$cpu" | awk '{printf "%d", $1+$2}')
+  if [ $rc -eq 0 ] && ! grep -q "error" "$LOG/$cid.log"; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; [ -n "${DONELIST:-}" ] && echo "$cid $(cat "$LOG/$cid.ok")" >> "$DONELIST"; st=PASS; else st=FAIL; fi
+  echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=0 tier=wrap host=$host"
+}
+export -f memtry slotmem one wrap; export DUMP SL PC TN DP MP NS LOG DONELIST
+awk -F'\t' '$2=="OK"{print $1}' "$DUMP" > "$LOG/ok.list"
+if [ "${SHARE:-1}" = 1 ] && [ -f "$LOG/table.json" ]; then
+  python3 -I scripts/jaswal_slices/cells/share.py "$LOG/table.json" "$LOG/share" || exit 1
+  # host of each OK cell = first OK cell with its key; pairs (cid host), host lines have cid = host
+  awk -F'\t' 'NR==FNR{ok[$1]=1; next} ($1 in ok){ if(!($2 in h)) h[$2]=$1; print $1, h[$2] }' "$LOG/ok.list" "$LOG/share/share.tsv" > "$LOG/hosts.txt"
+  [ "$(wc -l < "$LOG/hosts.txt")" = "$(wc -l < "$LOG/ok.list")" ] || { echo "share: cell sets differ"; exit 1; }
+  # a host needs `cellAt` only while one of its later cells has no valid .ok (modules built before sharing lack it)
+  python3 -I scripts/jaswal_slices/cells/share_need.py "$LOG/hosts.txt" "$LOG" "$DP/$PC" ".lake/build/lib/lean/$DP/$PC" > "$LOG/hosts_need.txt" || exit 1
+  xargs -r -P "$J" -L1 bash -c 'one "$0" "$1"' < "$LOG/hosts_need.txt"
+  awk '$1!=$2{print $1, $2}' "$LOG/hosts.txt" | xargs -r -P "$J" -L1 bash -c 'wrap "$0" "$1"'
+else
+  xargs -r -P "$J" -I{} bash -c 'one {}' < "$LOG/ok.list"
+fi

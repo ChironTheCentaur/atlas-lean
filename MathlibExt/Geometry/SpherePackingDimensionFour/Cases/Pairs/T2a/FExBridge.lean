@@ -14,7 +14,7 @@ public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.Tri
 
 Connects the structured fast Kronecker evaluator `D4Packing.CasePairs.T2a.FastFEx.FEx` directly
 to the bridge's triple row `rowT S T.fd T.md t` on any box chart `(F, J)`:
-- `ev_legListEx`: closed-form Legendre representation matches `D4Packing.Engine.Hk` for `k ≤ 14`.
+- `ev_legListEx`: closed-form Legendre representation matches `D4Packing.Engine.Hk` for `k ≤ 16`.
 - `ev_g3Ex`: matches the bilinear block sum of `FormData.G3`.
 - `ev_chartFEx`: `chartFEx P FT t L F J` evaluates to `L - rowT S T.fd T.md t` on the chart,
   incorporating exact `om₀`/`om₁` mark-bound cancellation and `(i1 ↔ i2)` symmetry merging.
@@ -279,7 +279,7 @@ theorem ev_qpolyFEx (P : List ℕ) (i2 : ℕ) (z : Fin 3 → ℝ) (x : FEx)
       push_cast
       field_simp
 
-/-! ## Closed-form Legendre `H_k` (`k ≤ 14`) and `g3` evaluation -/
+/-! ## Closed-form Legendre `H_k` (`k ≤ 16`) and `g3` evaluation -/
 
 theorem kf_pow2Ks (P : List ℕ) (i2 d : ℕ) (hi2 : P.getD i2 0 = 2) (hilen : i2 < P.length) :
     kf P (pow2Ks i2 d) = (2 : ℤ) ^ d := by
@@ -316,7 +316,8 @@ private theorem Hk_step (k : ℕ) (x y z : ℝ) :
   rw [hcast, hcast1] at hr
   linarith
 
-private theorem Hk_closed (k : ℕ) (hk : k ≤ 14) (x y z : ℝ) :
+set_option maxHeartbeats 3200000 in
+private theorem Hk_closed (k : ℕ) (hk : k ≤ 16) (x y z : ℝ) :
     let a := z - x * y
     let b := (1 - x ^ 2) * (1 - y ^ 2)
     let p := legData k
@@ -407,6 +408,12 @@ private theorem Hk_closed (k : ℕ) (hk : k ≤ 14) (x y z : ℝ) :
         45045 * (z - x * y) ^ 2 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 6 -
         429 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 7) / 2048 := by
     rw [Hk_step 12, h13, h12]; norm_num; ring
+  have h15 : D4Packing.Engine.Hk 15 x y z =
+      (9694845 * (z - x * y) ^ 15 - 35102025 * (z - x * y) ^ 13 * ((1 - x ^ 2) * (1 - y ^ 2)) + 50702925 * (z - x * y) ^ 11 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 2 - 37182145 * (z - x * y) ^ 9 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 3 + 14549535 * (z - x * y) ^ 7 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 4 - 2909907 * (z - x * y) ^ 5 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 5 + 255255 * (z - x * y) ^ 3 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 6 - 6435 * (z - x * y) * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 7) / 2048 := by
+    rw [Hk_step 13, h14, h13]; norm_num; ring
+  have h16 : D4Packing.Engine.Hk 16 x y z =
+      (300540195 * (z - x * y) ^ 16 - 1163381400 * (z - x * y) ^ 14 * ((1 - x ^ 2) * (1 - y ^ 2)) + 1825305300 * (z - x * y) ^ 12 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 2 - 1487285800 * (z - x * y) ^ 10 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 3 + 669278610 * (z - x * y) ^ 8 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 4 - 162954792 * (z - x * y) ^ 6 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 5 + 19399380 * (z - x * y) ^ 4 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 6 - 875160 * (z - x * y) ^ 2 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 7 + 6435 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 8) / 32768 := by
+    rw [Hk_step 14, h15, h14]; norm_num; ring
   interval_cases k
   · simp [h0, legData]
   · simp [h1, legData]
@@ -423,12 +430,14 @@ private theorem Hk_closed (k : ℕ) (hk : k ≤ 14) (x y z : ℝ) :
   · rw [h12]; simp [legData, sum_range_succ]; ring
   · rw [h13]; simp [legData, sum_range_succ]; ring
   · rw [h14]; simp [legData, sum_range_succ]; ring
+  · rw [h15]; simp [legData, sum_range_succ]; ring
+  · rw [h16]; simp [legData, sum_range_succ]; ring
 
-private theorem legData_len (k : ℕ) (hk : k ≤ 14) : (legData k).2.length = k / 2 + 1 := by
+private theorem legData_len (k : ℕ) (hk : k ≤ 16) : (legData k).2.length = k / 2 + 1 := by
   interval_cases k <;> decide
 
 theorem ev_legListEx (P : List ℕ) (i2 : ℕ) (hi2 : P.getD i2 0 = 2) (hilen : i2 < P.length)
-    (z' : Fin 3 → ℝ) (x y z : Ex) (nr k : ℕ) (hnr : nr ≤ 15) (hk : k < nr) :
+    (z' : Fin 3 → ℝ) (x y z : Ex) (nr k : ℕ) (hnr : nr ≤ 17) (hk : k < nr) :
     ((legListEx P i2 x y z nr).getD k exZero).ev P z' =
       D4Packing.Engine.Hk k (x.ev P z') (y.ev P z') (z.ev P z') := by
   unfold legListEx
@@ -446,7 +455,7 @@ theorem ev_legListEx (P : List ℕ) (i2 : ℕ) (hi2 : P.getD i2 0 = 2) (hilen : 
           D4Packing.Engine.Hk_one, div_one]
         ring
       · simp only [hk0, hk1, ↓reduceIte]
-        have hk14 : k ≤ 14 := by omega
+        have hk14 : k ≤ 16 := by omega
         set aEx : Ex := .add z (.mul (.c (-1) []) (.mul x y))
         set a2Ex : Ex := .mul aEx aEx
         set bEx : Ex := .mul (.add (.c 1 []) (.mul (.c (-1) []) (.mul x x)))
@@ -613,7 +622,7 @@ private theorem ev_g3_mat (P : List ℕ) (z : Fin 3 → ℝ) (x y : Ex) (mx my :
     rw [hgx, hgy, ev_powsEx_getD P z x mx t1 (by omega), ev_powsEx_getD P z y my t2 (by omega)]
 
 theorem ev_g3Ex (P : List ℕ) (i2 : ℕ) (hi2 : P.getD i2 0 = 2) (hilen : i2 < P.length)
-    (z' : Fin 3 → ℝ) (x y z : Ex) (Ms : List (List (List ℤ))) (hnr : Ms.length ≤ 15) :
+    (z' : Fin 3 → ℝ) (x y z : Ex) (Ms : List (List (List ℤ))) (hnr : Ms.length ≤ 17) :
     (g3Ex P i2 x y z Ms).ev P z' =
       ∑ k ∈ range Ms.length,
         (∑ t1 ∈ range (Ms.getD k []).length,
@@ -784,7 +793,7 @@ structure FastTab (c : ℕ) where
     (ℕ × List ℤ) × (ℕ × List ℤ) × (ℕ × List ℤ)
   margQ : (Fin c × Fin c × Fin c) → Fin c → ℚ
 
-/-- Exact decidable agreement of `FT` with `T`, `ubar`, `bQ`, `wQ`, plus symmetry and `nr ≤ 15`. -/
+/-- Exact decidable agreement of `FT` with `T`, `ubar`, `bQ`, `wQ`, plus symmetry and `nr ≤ 17`. -/
 def FastTab.matches {c : ℕ} (FT : FastTab c) (T : FileTab c) (ubar : Fin c → ℚ)
     (bQ wQ : Fin c → Fin c → ℚ) : Bool :=
   (FT.n == T.n) &&
@@ -792,7 +801,7 @@ def FastTab.matches {c : ℕ} (FT : FastTab c) (T : FileTab c) (ubar : Fin c →
     ((List.finRange c).all fun i => (List.finRange c).all fun j =>
       FT.bQ i j == bQ i j && FT.wQ i j == wQ i j) &&
     ((List.finRange 2).all fun α => (List.finRange c).all fun r =>
-      Nat.ble (T.fd.nr α r) 15 &&
+      Nat.ble (T.fd.nr α r) 17 &&
         ((List.range (T.fd.nr α r)).all fun k => matSymOK (T.mat α r k)) &&
         ((List.finRange c).all fun s => (List.finRange c).all fun t =>
           FT.blocks α r s t == blockMats T α r s t)) &&
@@ -1073,7 +1082,7 @@ theorem ev_chartFEx {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
   have hU_pos : ∀ r : Fin c, 0 < FT.ubar r := fun r => (hubarEq r).2
   have hb_eq : ∀ i j : Fin c, FT.bQ i j = bQ i j := fun i j => (hbwEq i j).1
   have hw_eq : ∀ i j : Fin c, FT.wQ i j = wQ i j := fun i j => (hbwEq i j).2
-  have hnr : ∀ α r, T.fd.nr α r ≤ 15 := fun α r => (hblkEq α r).1.1
+  have hnr : ∀ α r, T.fd.nr α r ≤ 17 := fun α r => (hblkEq α r).1.1
   have hsym : ∀ (α : Fin 2) (r : Fin c) (k : ℕ), matSymOK (T.mat α r k) = true := by
     intro α r k
     by_cases hk : k < T.fd.nr α r
@@ -1470,6 +1479,452 @@ theorem ev_chartFEx {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
     ev_root_pair T ubar S z hh]
   ring
 
+/-! ## The pieces on arbitrary mark and cosine expressions (cut-domain cells)
+
+`piecesUX` is `chartFExPieces` with the marks `U`, the cosines `X` and the weights `1 - U/ū` (`OM`)
+given as arguments instead of the box chart's, so that a cell of a cut chart (whose marks and
+cosines are other affine/quadratic expressions) reuses the fast `g3`/`qpoly` pieces.
+`ev_piecesUX`: their sum is `L - rowT` at the values of `U`, `X`, given the zero/top pruning of
+`F` holds for `U`. -/
+
+/-- `chartFExPieces` with marks `U`, cosines `X`, weights `OM` as arguments. -/
+def piecesUX {c : ℕ} (P : List ℕ) (FT : FastTab c) (t : Fin c × Fin c × Fin c) (L : ℚ)
+    (F : Fin 3 → Option Bool) (U X OM : Fin 3 → FEx) : List FEx :=
+  let vt : Fin 3 → Fin c := ![t.1, t.2.1, t.2.2]
+  let margPart := [0, 1, 2].flatMap fun a : Fin 3 =>
+    if F a != some false then
+      let mc := FT.margQ t (vt a) / cntCQ t (vt a)
+      if mc != 0 then [.mul (qFEx P mc) (U a)] else []
+    else []
+  let movedAst := sumFEx (qFEx P L :: margPart ++
+    [sideFEx P FT t F U X 0 0 1 2,
+     sideFEx P FT t F U X 1 0 2 1,
+     sideFEx P FT t F U X 2 1 2 0])
+  let cm2 : ℤ := (-(2 * cardQN FT.n t / mTQ t)).num
+  let rparts := [(0, 1, 2), (1, 0, 2), (2, 0, 1)].flatMap fun (i0, i1, i2) =>
+    let r0 := vt i0
+    let s0 := vt i1
+    let t0 := vt i2
+    let eX := sdIdx i0 i1
+    let eY := sdIdx i0 i2
+    let eZ := sdIdx i1 i2
+    ([0, 1] : List (Fin 2)).flatMap fun α =>
+      if (α == 0 && F i0 == some true) || (α == 1 && F i0 == some false) then []
+      else
+        let g3e := FEx.g3 (X eX) (X eY) (X eZ) (FT.blocks α r0 s0 t0)
+        if α == 0 && F i0 == some false then [.smul cm2 g3e]
+        else if α == 0 then
+          [.smul cm2 (.mul (OM i0) g3e)]
+        else [.smul cm2 (.mul (U i0) g3e)]
+  movedAst :: rparts
+
+/-- **Evaluation of `piecesUX`** (the proof of `ev_chartFEx`, on arbitrary `U`, `X`, `OM`). -/
+theorem ev_piecesUX {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
+    (hi2 : P.getD i2 0 = 2) (hilen : i2 < P.length)
+    (FT : FastTab c) (T : FileTab c) (ubar : Fin c → ℚ) (bQ wQ : Fin c → Fin c → ℚ)
+    (S : System (Fin c) ι)
+    (hh : ∀ r, S.h r = ubar r) (hn : ∀ r, ncl S.cls r = T.n.getD r 0)
+    (hmatch : FT.matches T ubar bQ wQ = true)
+    (t : Fin c × Fin c × Fin c) (ht : t ∈ T.ts) (L : ℚ)
+    (F : Fin 3 → Option Bool) (J : Finset (Fin 3))
+    (hOK : chartFExOK P FT t L F J = true) (z : Fin 3 → ℝ)
+    (UF XF OM : Fin 3 → FEx) (UQ XQ : Fin 3 → QE)
+    (hevU : ∀ a, ((UF a).toEx P i2).ev P z = (UQ a).ev z)
+    (hevX : ∀ e, ((XF e).toEx P i2).ev P z = (XQ e).ev z)
+    (hZ : ∀ a, F a = some false → (UQ a).ev z = 0)
+    (hT : ∀ a, F a = some true → (UQ a).ev z = (ubar (![t.1, t.2.1, t.2.2] a) : ℝ))
+    (hOM : ∀ a, F a = none →
+      ((OM a).toEx P i2).ev P z = 1 - (UQ a).ev z / (ubar (![t.1, t.2.1, t.2.2] a) : ℝ)) :
+    ((sumFEx (piecesUX P FT t L F UF XF OM)).toEx P i2).ev P z =
+      (L : ℝ) - rowT S T.fd T.md t
+        ((XQ 0).ev z) ((XQ 1).ev z) ((XQ 2).ev z)
+        ((UQ 0).ev z) ((UQ 1).ev z) ((UQ 2).ev z) := by
+  simp only [FastTab.matches, Bool.and_eq_true, List.all_eq_true, List.mem_finRange,
+    List.mem_range, Nat.ble_eq, beq_iff_eq, decide_eq_true_eq, true_implies] at hmatch
+  obtain ⟨⟨⟨⟨⟨hnEq, hubarEq⟩, hbwEq⟩, hblkEq⟩, hedgeEq⟩, htsEq⟩ := hmatch
+  have hU_eq : ∀ r : Fin c, FT.ubar r = ubar r := fun r => (hubarEq r).1
+  have hU_pos : ∀ r : Fin c, 0 < FT.ubar r := fun r => (hubarEq r).2
+  have hb_eq : ∀ i j : Fin c, FT.bQ i j = bQ i j := fun i j => (hbwEq i j).1
+  have hw_eq : ∀ i j : Fin c, FT.wQ i j = wQ i j := fun i j => (hbwEq i j).2
+  have hnr : ∀ α r, T.fd.nr α r ≤ 17 := fun α r => (hblkEq α r).1.1
+  have hsym : ∀ (α : Fin 2) (r : Fin c) (k : ℕ), matSymOK (T.mat α r k) = true := by
+    intro α r k
+    by_cases hk : k < T.fd.nr α r
+    · exact (hblkEq α r).1.2 k hk
+    · have : T.mat α r k = [] := by
+        have hk' : ((T.root.getD α []).getD r []).length ≤ k := Nat.le_of_not_lt hk
+        rw [FileTab.mat, List.getD_eq_getElem?_getD (l := (T.root.getD α []).getD r []),
+          List.getElem?_eq_none hk']
+        rfl
+      simp [this, matSymOK]
+  have hblks : ∀ α r s t', FT.blocks α r s t' = blockMats T α r s t' :=
+    fun α r s t' => (hblkEq α r).2 s t'
+  have hflEq : ∀ p ∈ FileTab.sidesL t,
+      qpolyEq (FT.flowInt t p).1 (T.flowOf t p).1 = true ∧
+      qpolyEq (FT.flowInt t p).2.1 (T.flowOf t p).2.1 = true ∧
+      qpolyEq (FT.flowInt t p).2.2 (T.flowOf t p).2.2 = true := by
+    intro p hp
+    have := (htsEq t ht).1 p hp
+    exact ⟨this.1.1, this.1.2, this.2⟩
+  have hmargEq : ∀ r : Fin c, FT.margQ t r = (T.marg.lookup (t, r)).getD 0 :=
+    (htsEq t ht).2
+  simp only [chartFExOK, Bool.and_eq_true, List.all_eq_true, List.mem_finRange,
+    beq_iff_eq, true_implies] at hOK
+  obtain ⟨⟨⟨⟨⟨hLOK, hAOK⟩, hXOK⟩, hMOK⟩, hSOK⟩, hcm2Den⟩ := hOK
+  set vt : Fin 3 → Fin c := ![t.1, t.2.1, t.2.2]
+  -- Rewrite RHS via sum_pieces
+  rw [← sum_pieces T ubar S z hh hn t L]
+  rw [pieces, List.map_cons, List.sum_cons, ev_moved T S z hn]
+  unfold piecesUX
+  rw [ev_sumFEx, List.map_cons, List.sum_cons]
+  -- Helper: moved part matches
+  have hmoved : ((sumFEx (qFEx P L :: ([0, 1, 2].flatMap fun a : Fin 3 =>
+      if F a != some false then
+        let mc := FT.margQ t (vt a) / cntCQ t (vt a)
+        if mc != 0 then [FEx.mul (qFEx P mc) (UF a)] else []
+      else []) ++
+      [sideFEx P FT t F UF XF 0 0 1 2,
+       sideFEx P FT t F UF XF 1 0 2 1,
+       sideFEx P FT t F UF XF 2 1 2 0])).toEx P i2).ev P z =
+      (L : ℝ) - T.md.movT S t ((XQ 0).ev z) ((XQ 1).ev z)
+        ((XQ 2).ev z) ((UQ 0).ev z) ((UQ 1).ev z)
+        ((UQ 2).ev z) := by
+    rw [ev_sumFEx, List.map_append, List.sum_append, List.map_cons, List.sum_cons,
+      ev_qFEx_i2 P i2 z L hLOK]
+    have hmp : ∀ a : Fin 3,
+        (((if F a != some false then
+            let mc := FT.margQ t (vt a) / cntCQ t (vt a)
+            if mc != 0 then [FEx.mul (qFEx P mc) (UF a)] else []
+          else []).map fun e => (e.toEx P i2).ev P z).sum) =
+        (((FT.margQ t (vt a) / cntCQ t (vt a) : ℚ) : ℝ)) * (UQ a).ev z := fun a => by
+      by_cases hFa : F a = some false
+      · simp [hFa, hZ a hFa]
+      · simp only [bne_iff_ne, hFa, ne_eq, not_false_eq_true, ↓reduceIte]
+        by_cases hmc : FT.margQ t (vt a) / cntCQ t (vt a) = 0
+        · simp [hmc]
+        · simp [hmc, ev_FEx_mul, ev_qFEx_i2 P i2 z _ (hMOK a), hevU a]
+    have hside : ∀ (e ia ib ic : Fin 3) (hpos : sideT t e ∈ FileTab.sidesL t),
+        ((sideFEx P FT t F UF XF e ia ib ic).toEx P i2).ev P z =
+          T.md.sideTerm S t e ((XQ e).ev z)
+            ((UQ ia).ev z) ((UQ ib).ev z) ((UQ ic).ev z) :=
+        fun e ia ib ic hpos => by
+      unfold sideFEx MoveData.sideTerm FileTab.md
+      have hse := hSOK e
+      obtain ⟨⟨⟨⟨hf0d, hf1d⟩, hf2d⟩, hed⟩, hcsOK⟩ := hse
+      obtain ⟨hf0e, hf1e, hf2e⟩ := hflEq (sideT t e) hpos
+      have hee := hedgeEq (sideT t e).1 (sideT t e).2
+      have hsp0 : ((qpolyFEx P (XF e) (FT.flowInt t (sideT t e)).1).toEx P i2).ev P z =
+          QPoly.ev (T.flowOf t (sideT t e)).1 ((XQ e).ev z) := by
+        rw [ev_qpoly_from_eq P i2 z _ _ _ hf0e hf0d, hevX e]
+      have hsp1 : (((if F ia != some false then
+            [FEx.mul (UF ia) (qpolyFEx P (XF e) (FT.flowInt t (sideT t e)).2.1)] else []).map
+            fun x => (x.toEx P i2).ev P z).sum) =
+          (UQ ia).ev z *
+            QPoly.ev (T.flowOf t (sideT t e)).2.1 ((XQ e).ev z) := by
+        by_cases hF : F ia = some false
+        · simp [hF, hZ ia hF]
+        · simp [hF, ev_FEx_mul, hevU ia,
+            ev_qpoly_from_eq P i2 z _ _ _ hf1e hf1d, hevX e]
+      have hsp2 : (((if F ib != some false then
+            [FEx.mul (UF ib) (qpolyFEx P (XF e) (FT.flowInt t (sideT t e)).2.2)] else []).map
+            fun x => (x.toEx P i2).ev P z).sum) =
+          (UQ ib).ev z *
+            QPoly.ev (T.flowOf t (sideT t e)).2.2 ((XQ e).ev z) := by
+        by_cases hF : F ib = some false
+        · simp [hF, hZ ib hF]
+        · simp [hF, ev_FEx_mul, hevU ib,
+            ev_qpoly_from_eq P i2 z _ _ _ hf2e hf2d, hevX e]
+      set c3 : ℤ := (FT.n.getD (thirdT t e).val 0 : ℤ) -
+        (if (sideT t e).1 = thirdT t e then 1 else 0) -
+        (if (sideT t e).2 = thirdT t e then 1 else 0)
+      have hc3_eq : (c3 : ℝ) = ncl S.cls (thirdT t e) -
+          ind ((sideT t e).1 = thirdT t e) - ind ((sideT t e).2 = thirdT t e) := by
+        simp only [c3, hnEq, hn, ind_eq, indQ]; split_ifs <;> simp
+      have hsp3 : (((if F ic != some false && c3 != 0 then
+            [FEx.mul (FEx.smul c3 (qpolyFEx P (XF e) (FT.edgeInt (sideT t e))))
+              (UF ic)] else []).map fun x => (x.toEx P i2).ev P z).sum) =
+          (ncl S.cls (thirdT t e) - ind ((sideT t e).1 = thirdT t e) -
+            ind ((sideT t e).2 = thirdT t e)) *
+            QPoly.ev ((T.edge.lookup (sideT t e)).getD []) ((XQ e).ev z) *
+            (UQ ic).ev z := by
+        by_cases hF : F ic = some false
+        · simp [hF, hZ ic hF]
+        · by_cases hc0 : c3 = 0
+          · rw [← hc3_eq, hc0]; simp
+          · have hcond : (F ic != some false && c3 != 0) = true := by simp [hF, hc0]
+            simp only [hcond, ↓reduceIte, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
+              add_zero, ev_FEx_mul, ev_FEx_smul, hevU ic,
+              ev_qpoly_from_eq P i2 z _ _ _ hee hed, hevX e, hc3_eq]
+      have hsum_in : ((sumFEx ([qpolyFEx P (XF e) (FT.flowInt t (sideT t e)).1] ++
+          (if F ia != some false then
+            [FEx.mul (UF ia) (qpolyFEx P (XF e) (FT.flowInt t (sideT t e)).2.1)] else []) ++
+          (if F ib != some false then
+            [FEx.mul (UF ib) (qpolyFEx P (XF e) (FT.flowInt t (sideT t e)).2.2)] else []) ++
+          (if F ic != some false && c3 != 0 then
+            [FEx.mul (FEx.smul c3 (qpolyFEx P (XF e) (FT.edgeInt (sideT t e)))) (UF ic)]
+           else []))).toEx P i2).ev P z =
+          QPoly.ev (T.flowOf t (sideT t e)).1 ((XQ e).ev z) +
+          (UQ ia).ev z *
+            QPoly.ev (T.flowOf t (sideT t e)).2.1 ((XQ e).ev z) +
+          (UQ ib).ev z *
+            QPoly.ev (T.flowOf t (sideT t e)).2.2 ((XQ e).ev z) +
+          (ncl S.cls (thirdT t e) - ind ((sideT t e).1 = thirdT t e) -
+            ind ((sideT t e).2 = thirdT t e)) *
+            QPoly.ev ((T.edge.lookup (sideT t e)).getD []) ((XQ e).ev z) *
+            (UQ ic).ev z := by
+        rw [ev_sumFEx, List.map_append, List.map_append, List.map_append,
+          List.sum_append, List.sum_append, List.sum_append, List.map_cons, List.map_nil,
+          List.sum_cons, List.sum_nil, add_zero, hsp0, hsp1, hsp2, hsp3]
+      have hcnt : cntS t (sideT t e) = (cntSQ t (sideT t e) : ℝ) := cntS_eq t (sideT t e)
+      dsimp only
+      by_cases h1 : cntSQ t (sideT t e) = 1
+      · simp only [h1, beq_self_eq_true, ↓reduceIte]
+        rw [hsum_in, hcnt, h1]; push_cast; ring
+      · simp only [beq_iff_eq, h1, ↓reduceIte, ev_FEx_mul, ev_qFEx_i2 P i2 z _ hcsOK]
+        rw [hsum_in, hcnt]; push_cast; ring
+    have hs0 : sideT t 0 ∈ FileTab.sidesL t := by simp [sideT, FileTab.sidesL]
+    have hs1 : sideT t 1 ∈ FileTab.sidesL t := by simp [sideT, FileTab.sidesL]
+    have hs2 : sideT t 2 ∈ FileTab.sidesL t := by simp [sideT, FileTab.sidesL]
+    simp only [List.flatMap_cons, List.flatMap_nil, List.map_append, List.sum_append,
+      List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+    rw [hmp 0, hmp 1, hmp 2, hside 0 0 1 2 hs0, hside 1 0 2 1 hs1, hside 2 1 2 0 hs2]
+    simp only [MoveData.movT, FileTab.md, vt, hmargEq, cntC_eq, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
+    push_cast; ring
+  -- Helper: root part matches
+  have hcm2 : ((-(2 * cardQN FT.n t / mTQ t)).num : ℝ) =
+      -2 * ((cardQ T t / mTQ t : ℚ) : ℝ) := by
+    have hq : -(2 * cardQN FT.n t / mTQ t) = -2 * (cardQ T t / mTQ t) := by
+      simp [cardQN, cardQ, nQ, hnEq]; ring
+    have hd : (-(2 * cardQN FT.n t / mTQ t) : ℚ) = ((-(2 * cardQN FT.n t / mTQ t)).num : ℚ) := by
+      conv_lhs => rw [← Rat.num_div_den (-(2 * cardQN FT.n t / mTQ t))]
+      rw [hcm2Den]; simp
+    have hR : ((-(2 * cardQN FT.n t / mTQ t)).num : ℝ) =
+        ((-(2 * cardQN FT.n t / mTQ t) : ℚ) : ℝ) := by exact_mod_cast hd.symm
+    rw [hR, hq]; push_cast; ring
+  have hpair : ∀ (j0 j1 j2 : Fin 3), j0 ≠ j1 → j0 ≠ j2 → j1 ≠ j2 →
+      (((([0, 1] : List (Fin 2)).flatMap fun α =>
+        if (α == 0 && F j0 == some true) || (α == 1 && F j0 == some false) then []
+        else
+          let g3e := FEx.g3 (XF (sdIdx j0 j1)) (XF (sdIdx j0 j2)) (XF (sdIdx j1 j2))
+            (FT.blocks α (vt j0) (vt j1) (vt j2))
+          if α == 0 && F j0 == some false then
+            [FEx.smul (-(2 * cardQN FT.n t / mTQ t)).num g3e]
+          else if α == 0 then
+            [FEx.smul (-(2 * cardQN FT.n t / mTQ t)).num
+              (FEx.mul (OM j0) g3e)]
+          else [FEx.smul (-(2 * cardQN FT.n t / mTQ t)).num (FEx.mul (UF j0) g3e)]).map
+        fun (e : FEx) => (e.toEx P i2).ev P z).sum) =
+      -((cardQ T t / mTQ t : ℚ) : ℝ) *
+        (termσ (T.fd.G3 S) t.1 t.2.1 t.2.2
+          ((XQ 0).ev z) ((XQ 1).ev z) ((XQ 2).ev z)
+          ((UQ 0).ev z) ((UQ 1).ev z) ((UQ 2).ev z) (j0, j1, j2) +
+         termσ (T.fd.G3 S) t.1 t.2.1 t.2.2
+          ((XQ 0).ev z) ((XQ 1).ev z) ((XQ 2).ev z)
+          ((UQ 0).ev z) ((UQ 1).ev z) ((UQ 2).ev z) (j0, j2, j1)) := by
+    intro j0 j1 j2 h01 h02 h12
+    have hg3 : ∀ α : Fin 2,
+        ((FEx.g3 (XF (sdIdx j0 j1)) (XF (sdIdx j0 j2)) (XF (sdIdx j1 j2))
+            (FT.blocks α (vt j0) (vt j1) (vt j2))).toEx P i2).ev P z =
+        ∑ k ∈ range (T.fd.nr α (vt j0)),
+          (∑ t1 : Fin (D4Packing.Engine.blen (T.fd.deg α (vt j0) (vt j1)) k),
+            ∑ t2 : Fin (D4Packing.Engine.blen (T.fd.deg α (vt j0) (vt j2)) k),
+              ((XQ (sdIdx j0 j1)).ev z) ^ (t1 : ℕ) *
+                (((XQ (sdIdx j0 j2)).ev z) ^ (t2 : ℕ) *
+                  (T.fd.F α (vt j0) k (some (vt j1, t1)) (some (vt j2, t2)) : ℝ))) *
+            D4Packing.Engine.Hk k ((XQ (sdIdx j0 j1)).ev z)
+              ((XQ (sdIdx j0 j2)).ev z)
+              ((XQ (sdIdx j1 j2)).ev z) := fun α => by
+      simp only [FEx.toEx, hblks]
+      have hblen : (blockMats T α (vt j0) (vt j1) (vt j2)).length = T.fd.nr α (vt j0) := by
+        simp [blockMats]
+      rw [ev_g3Ex P i2 hi2 hilen z _ _ _ _ (by rw [hblen]; exact hnr α (vt j0)), hblen]
+      refine sum_congr rfl fun k hk => ?_
+      rw [mem_range] at hk
+      rw [hevX, hevX, hevX]
+      congr 1
+      have hMk : (blockMats T α (vt j0) (vt j1) (vt j2)).getD k [] =
+          (List.range (D4Packing.Engine.blen (T.fd.deg α (vt j0) (vt j1)) k)).map fun t1 =>
+            (List.range (D4Packing.Engine.blen (T.fd.deg α (vt j0) (vt j2)) k)).map fun t2 =>
+              T.fd.F α (vt j0) k (some (vt j1, t1)) (some (vt j2, t2)) := by
+        simp [blockMats, List.getD_eq_getElem?_getD, hk]
+      rw [hMk, List.length_map, List.length_range, ← Fin.sum_univ_eq_sum_range]
+      refine sum_congr rfl fun t1 _ => ?_
+      have hR1 : ((List.range (D4Packing.Engine.blen (T.fd.deg α (vt j0) (vt j1)) k)).map fun a =>
+            (List.range (D4Packing.Engine.blen (T.fd.deg α (vt j0) (vt j2)) k)).map fun b =>
+              T.fd.F α (vt j0) k (some (vt j1, a)) (some (vt j2, b))).getD t1 [] =
+          (List.range (D4Packing.Engine.blen (T.fd.deg α (vt j0) (vt j2)) k)).map fun b =>
+            T.fd.F α (vt j0) k (some (vt j1, t1)) (some (vt j2, b)) := by
+        simp [List.getD_eq_getElem?_getD, t1.isLt]
+      rw [hR1, List.length_map, List.length_range, ← Fin.sum_univ_eq_sum_range]
+      refine sum_congr rfl fun t2 _ => ?_
+      have hR2 : ((List.range (D4Packing.Engine.blen (T.fd.deg α (vt j0) (vt j2)) k)).map fun b =>
+            T.fd.F α (vt j0) k (some (vt j1, t1)) (some (vt j2, b))).getD t2 0 =
+          T.fd.F α (vt j0) k (some (vt j1, t1)) (some (vt j2, t2)) := by
+        simp [List.getD_eq_getElem?_getD, t2.isLt]
+      rw [hR2]
+    have hterm_eq : termσ (T.fd.G3 S) t.1 t.2.1 t.2.2
+        ((XQ 0).ev z) ((XQ 1).ev z) ((XQ 2).ev z)
+        ((UQ 0).ev z) ((UQ 1).ev z) ((UQ 2).ev z) (j0, j2, j1) =
+        termσ (T.fd.G3 S) t.1 t.2.1 t.2.2
+        ((XQ 0).ev z) ((XQ 1).ev z) ((XQ 2).ev z)
+        ((UQ 0).ev z) ((UQ 1).ev z) ((UQ 2).ev z) (j0, j1, j2) := by
+      simp only [termσ]
+      rw [show sd3 ((XQ 0).ev z) ((XQ 1).ev z)
+            ((XQ 2).ev z) j2 j1 =
+          sd3 ((XQ 0).ev z) ((XQ 1).ev z)
+            ((XQ 2).ev z) j1 j2 by fin_cases j1 <;> fin_cases j2 <;> rfl]
+      have hUat : ∀ j : Fin 3,
+          ![(UQ 0).ev z, (UQ 1).ev z, (UQ 2).ev z] j =
+            (UQ j).ev z := fun j => by fin_cases j <;> rfl
+      rw [hUat j0, hUat j1, hUat j2]
+      exact G3_swap_st T S hsym (vt j0) (vt j1) (vt j2)
+        (sd3 ((XQ 0).ev z) ((XQ 1).ev z)
+          ((XQ 2).ev z) j0 j1)
+        (sd3 ((XQ 0).ev z) ((XQ 1).ev z)
+          ((XQ 2).ev z) j0 j2)
+        (sd3 ((XQ 0).ev z) ((XQ 1).ev z)
+          ((XQ 2).ev z) j1 j2)
+        ((UQ j0).ev z) ((UQ j1).ev z) ((UQ j2).ev z)
+    rw [hterm_eq]
+    have hG3_0 : om S 0 (vt j0) ((UQ j0).ev z) *
+        ∑ k ∈ range (T.fd.nr 0 (vt j0)),
+          (∑ t1 : Fin (D4Packing.Engine.blen (T.fd.deg 0 (vt j0) (vt j1)) k),
+            ∑ t2 : Fin (D4Packing.Engine.blen (T.fd.deg 0 (vt j0) (vt j2)) k),
+              ((XQ (sdIdx j0 j1)).ev z) ^ (t1 : ℕ) *
+                (((XQ (sdIdx j0 j2)).ev z) ^ (t2 : ℕ) *
+                  (T.fd.F 0 (vt j0) k (some (vt j1, t1)) (some (vt j2, t2)) : ℝ))) *
+            D4Packing.Engine.Hk k ((XQ (sdIdx j0 j1)).ev z)
+              ((XQ (sdIdx j0 j2)).ev z)
+              ((XQ (sdIdx j1 j2)).ev z) +
+        om S 1 (vt j0) ((UQ j0).ev z) *
+        ∑ k ∈ range (T.fd.nr 1 (vt j0)),
+          (∑ t1 : Fin (D4Packing.Engine.blen (T.fd.deg 1 (vt j0) (vt j1)) k),
+            ∑ t2 : Fin (D4Packing.Engine.blen (T.fd.deg 1 (vt j0) (vt j2)) k),
+              ((XQ (sdIdx j0 j1)).ev z) ^ (t1 : ℕ) *
+                (((XQ (sdIdx j0 j2)).ev z) ^ (t2 : ℕ) *
+                  (T.fd.F 1 (vt j0) k (some (vt j1, t1)) (some (vt j2, t2)) : ℝ))) *
+            D4Packing.Engine.Hk k ((XQ (sdIdx j0 j1)).ev z)
+              ((XQ (sdIdx j0 j2)).ev z)
+              ((XQ (sdIdx j1 j2)).ev z) =
+        termσ (T.fd.G3 S) t.1 t.2.1 t.2.2
+          ((XQ 0).ev z) ((XQ 1).ev z) ((XQ 2).ev z)
+          ((UQ 0).ev z) ((UQ 1).ev z) ((UQ 2).ev z) (j0, j1, j2) := by
+      simp only [termσ, FormData.G3, Fin.sum_univ_two, mul_sum]
+      have hsdX : (XQ (sdIdx j0 j1)).ev z =
+          sd3 ((XQ 0).ev z) ((XQ 1).ev z)
+            ((XQ 2).ev z) j0 j1 := by
+        fin_cases j0 <;> fin_cases j1 <;> first | exact absurd rfl h01 | rfl
+      have hsdY : (XQ (sdIdx j0 j2)).ev z =
+          sd3 ((XQ 0).ev z) ((XQ 1).ev z)
+            ((XQ 2).ev z) j0 j2 := by
+        fin_cases j0 <;> fin_cases j2 <;> first | exact absurd rfl h02 | rfl
+      have hsdZ : (XQ (sdIdx j1 j2)).ev z =
+          sd3 ((XQ 0).ev z) ((XQ 1).ev z)
+            ((XQ 2).ev z) j1 j2 := by
+        fin_cases j1 <;> fin_cases j2 <;> first | exact absurd rfl h12 | rfl
+      rw [hsdX, hsdY, hsdZ]
+      have hvt : ![t.1, t.2.1, t.2.2] = vt := rfl
+      have hU0 : ![((UQ 0).ev z), ((UQ 1).ev z), ((UQ 2).ev z)] j0 =
+          (UQ j0).ev z := by fin_cases j0 <;> rfl
+      rw [hvt, hU0]
+    have hSpos : (S.h (vt j0)) ≠ 0 := by
+      rw [hh, ← hU_eq]; exact_mod_cast (hU_pos (vt j0)).ne'
+    cases hFi : F j0 with
+    | none =>
+      have hom0 : om S 0 (vt j0) ((UQ j0).ev z) = ((OM j0).toEx P i2).ev P z := by
+        rw [hOM j0 hFi, om]; simp only [↓reduceIte, ← hh]
+      have hom1 : om S 1 (vt j0) ((UQ j0).ev z) = (UQ j0).ev z := by
+        simp [om]
+      have hfl : (([0, 1] : List (Fin 2)).flatMap fun α =>
+          if (α == 0 && (none : Option Bool) == some true) ||
+             (α == 1 && (none : Option Bool) == some false) then []
+          else
+            let g3e := FEx.g3 (XF (sdIdx j0 j1)) (XF (sdIdx j0 j2)) (XF (sdIdx j1 j2))
+              (FT.blocks α (vt j0) (vt j1) (vt j2))
+            if α == 0 && (none : Option Bool) == some false then
+              [FEx.smul (-(2 * cardQN FT.n t / mTQ t)).num g3e]
+            else if α == 0 then
+              [FEx.smul (-(2 * cardQN FT.n t / mTQ t)).num
+                (FEx.mul (OM j0) g3e)]
+            else [FEx.smul (-(2 * cardQN FT.n t / mTQ t)).num (FEx.mul (UF j0) g3e)]) =
+          [FEx.smul (-(2 * cardQN FT.n t / mTQ t)).num
+            (FEx.mul (OM j0)
+              (FEx.g3 (XF (sdIdx j0 j1)) (XF (sdIdx j0 j2)) (XF (sdIdx j1 j2))
+                (FT.blocks 0 (vt j0) (vt j1) (vt j2)))),
+           FEx.smul (-(2 * cardQN FT.n t / mTQ t)).num
+            (FEx.mul (UF j0)
+              (FEx.g3 (XF (sdIdx j0 j1)) (XF (sdIdx j0 j2)) (XF (sdIdx j1 j2))
+                (FT.blocks 1 (vt j0) (vt j1) (vt j2))))] := rfl
+      rw [hfl]
+      simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
+        ev_FEx_smul, ev_FEx_mul,
+        hevU j0, hg3 0, hg3 1, hcm2, ← hG3_0, hom0, hom1]
+      ring
+    | some b =>
+      cases b
+      · have hom0 : om S 0 (vt j0) ((UQ j0).ev z) = 1 := by
+          rw [hZ j0 hFi]; simp [om]
+        have hom1 : om S 1 (vt j0) ((UQ j0).ev z) = 0 := by
+          rw [hZ j0 hFi]; simp [om]
+        have hfl : (([0, 1] : List (Fin 2)).flatMap fun α =>
+            if (α == 0 && some false == some true) ||
+               (α == 1 && some false == some false) then []
+            else
+              let g3e := FEx.g3 (XF (sdIdx j0 j1)) (XF (sdIdx j0 j2)) (XF (sdIdx j1 j2))
+                (FT.blocks α (vt j0) (vt j1) (vt j2))
+              if α == 0 && some false == some false then
+                [FEx.smul (-(2 * cardQN FT.n t / mTQ t)).num g3e]
+              else if α == 0 then
+                [FEx.smul (-(2 * cardQN FT.n t / mTQ t)).num
+                  (FEx.mul (OM j0) g3e)]
+              else [FEx.smul (-(2 * cardQN FT.n t / mTQ t)).num (FEx.mul (UF j0) g3e)]) =
+            [FEx.smul (-(2 * cardQN FT.n t / mTQ t)).num
+              (FEx.g3 (XF (sdIdx j0 j1)) (XF (sdIdx j0 j2)) (XF (sdIdx j1 j2))
+                (FT.blocks 0 (vt j0) (vt j1) (vt j2)))] := rfl
+        rw [hfl]
+        simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
+          ev_FEx_smul, hg3 0, hcm2, ← hG3_0, hom0, hom1]
+        ring
+      · have hom0 : om S 0 (vt j0) ((UQ j0).ev z) = 0 := by
+          rw [hT j0 hFi, om]; simp only [↓reduceIte, ← hh]
+          field_simp; ring
+        have hom1 : om S 1 (vt j0) ((UQ j0).ev z) = (UQ j0).ev z := by
+          simp [om]
+        have hfl : (([0, 1] : List (Fin 2)).flatMap fun α =>
+            if (α == 0 && some true == some true) ||
+               (α == 1 && some true == some false) then []
+            else
+              let g3e := FEx.g3 (XF (sdIdx j0 j1)) (XF (sdIdx j0 j2)) (XF (sdIdx j1 j2))
+                (FT.blocks α (vt j0) (vt j1) (vt j2))
+              if α == 0 && some true == some false then
+                [FEx.smul (-(2 * cardQN FT.n t / mTQ t)).num g3e]
+              else if α == 0 then
+                [FEx.smul (-(2 * cardQN FT.n t / mTQ t)).num
+                  (FEx.mul (OM j0) g3e)]
+              else [FEx.smul (-(2 * cardQN FT.n t / mTQ t)).num (FEx.mul (UF j0) g3e)]) =
+            [FEx.smul (-(2 * cardQN FT.n t / mTQ t)).num
+              (FEx.mul (UF j0)
+                (FEx.g3 (XF (sdIdx j0 j1)) (XF (sdIdx j0 j2)) (XF (sdIdx j1 j2))
+                  (FT.blocks 1 (vt j0) (vt j1) (vt j2))))] := rfl
+        rw [hfl]
+        simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
+          ev_FEx_smul, ev_FEx_mul, hevU j0, hg3 1, hcm2, ← hG3_0, hom0, hom1]
+        ring
+  have houter3 : ∀ (f : Fin 3 × Fin 3 × Fin 3 → List FEx),
+      ([(0, 1, 2), (1, 0, 2), (2, 0, 1)] : List (Fin 3 × Fin 3 × Fin 3)).flatMap f =
+        f (0, 1, 2) ++ f (1, 0, 2) ++ f (2, 0, 1) := fun f => by
+    simp [List.append_assoc]
+  rw [hmoved, houter3, List.map_append, List.map_append, List.sum_append, List.sum_append,
+    hpair 0 1 2 (by decide) (by decide) (by decide),
+    hpair 1 0 2 (by decide) (by decide) (by decide),
+    hpair 2 0 1 (by decide) (by decide) (by decide)]
+  simp only [perms3, List.flatMap_cons, List.flatMap_nil, List.map_append, List.sum_append,
+    List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
+    ev_root_pair T ubar S z hh]
+  ring
+
+
 /-! ## Decidable 3-variable polynomial equality for `Charts.gram` -/
 
 /-- Dense 3-variable polynomial over `ℚ`: `z0`-list of `z1`-lists of `z2`-lists. -/
@@ -1537,7 +1992,7 @@ private theorem p2ev_add (s1 s2 : ℝ) : ∀ p q, p2ev s1 s2 (p2add p q) = p2ev 
   | _ :: _, [] => by simp [p2add, p2ev]
   | a :: p, b :: q => by simp [p2add, p2ev, p1ev_add, p2ev_add s1 s2 p q]; ring
 
-private theorem p3ev_add (z : Fin 3 → ℝ) : ∀ p q, p3ev z (p3add p q) = p3ev z p + p3ev z q
+theorem p3ev_add (z : Fin 3 → ℝ) : ∀ p q, p3ev z (p3add p q) = p3ev z p + p3ev z q
   | [], q => by simp [p3add, p3ev]
   | _ :: _, [] => by simp [p3add, p3ev]
   | a :: p, b :: q => by simp [p3add, p3ev, p2ev_add, p3ev_add z p q]; ring
@@ -1555,7 +2010,7 @@ private theorem p2ev_smul (s1 s2 : ℝ) (c : ℚ) : ∀ p,
     simp only [p2smul, List.map_cons, p2ev, p1ev_smul]
     rw [show p.map (p1smul c) = p2smul c p from rfl, p2ev_smul s1 s2 c p]; ring
 
-private theorem p3ev_smul (z : Fin 3 → ℝ) (c : ℚ) : ∀ p, p3ev z (p3smul c p) = (c : ℝ) * p3ev z p
+theorem p3ev_smul (z : Fin 3 → ℝ) (c : ℚ) : ∀ p, p3ev z (p3smul c p) = (c : ℝ) * p3ev z p
   | [] => by simp [p3smul, p3ev]
   | a :: p => by
     simp only [p3smul, List.map_cons, p3ev, p2ev_smul]
@@ -1595,7 +2050,7 @@ private theorem p2ev_zero (s1 s2 : ℝ) : ∀ p, p2Zero p = true → p2ev s1 s2 
     simp only [p2Zero, List.all_cons, Bool.and_eq_true] at h
     simp [p2ev, p1ev_zero s2 a h.1, p2ev_zero s1 s2 p h.2]
 
-private theorem p3ev_zero (z : Fin 3 → ℝ) : ∀ p, p3Zero p = true → p3ev z p = 0
+theorem p3ev_zero (z : Fin 3 → ℝ) : ∀ p, p3Zero p = true → p3ev z p = 0
   | [], _ => rfl
   | a :: p, h => by
     simp only [p3Zero, List.all_cons, Bool.and_eq_true] at h
@@ -1807,5 +2262,133 @@ theorem chartOK_of_FEx_pieces {c : ℕ} {ι : Type} [Fintype ι]
     linarith
   simpa only [hA, b, w, vt, ends, wrow, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] using key
+
+/-! ## Splitting the `g3` pieces by Legendre index
+
+A `g3` piece sums over the Legendre index `k`; the matrices of `k` outside `[lo, hi)` can be
+replaced by `[]` (no terms) and the two halves bound as separate pieces, each with fewer terms
+and (for low `k`) a smaller degree grid. -/
+
+/-- The block list with the matrices of index outside `[lo, hi)` emptied. -/
+def g3Mask (lo hi : ℕ) (Ms : List (List (List ℤ))) : List (List (List ℤ)) :=
+  (List.range Ms.length).map fun k => if lo ≤ k ∧ k < hi then Ms.getD k [] else []
+
+theorem g3Mask_length (lo hi : ℕ) (Ms : List (List (List ℤ))) :
+    (g3Mask lo hi Ms).length = Ms.length := by simp [g3Mask]
+
+theorem g3Mask_getD (lo hi : ℕ) (Ms : List (List (List ℤ))) {k : ℕ} (hk : k < Ms.length) :
+    (g3Mask lo hi Ms).getD k [] = if lo ≤ k ∧ k < hi then Ms.getD k [] else [] := by
+  simp [g3Mask, List.getD_eq_getElem?_getD, hk]
+
+theorem ev_g3Ex_split (P : List ℕ) (i2 : ℕ) (hi2 : P.getD i2 0 = 2) (hilen : i2 < P.length)
+    (z' : Fin 3 → ℝ) (x y z : Ex) (Ms : List (List (List ℤ))) (hnr : Ms.length ≤ 17) (m : ℕ) :
+    (g3Ex P i2 x y z Ms).ev P z' =
+      (g3Ex P i2 x y z (g3Mask 0 m Ms)).ev P z' + (g3Ex P i2 x y z (g3Mask m 1000 Ms)).ev P z' := by
+  rw [ev_g3Ex P i2 hi2 hilen z' x y z Ms hnr,
+    ev_g3Ex P i2 hi2 hilen z' x y z _ (by rw [g3Mask_length]; exact hnr),
+    ev_g3Ex P i2 hi2 hilen z' x y z _ (by rw [g3Mask_length]; exact hnr),
+    g3Mask_length, g3Mask_length, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  rw [Finset.mem_range] at hk
+  rw [g3Mask_getD _ _ _ hk, g3Mask_getD _ _ _ hk]
+  have h15 : k < 1000 := by omega
+  by_cases hkm : k < m
+  · simp [hkm, show ¬ m ≤ k by omega]
+  · simp [hkm, show m ≤ k by omega, h15]
+
+/-- Whether the `g3` of a piece of the form `c • (u * g3 …)` or `c • g3 …` has at most 17
+blocks (the range of `ev_g3Ex`). -/
+def g3ok : FEx → Bool
+  | .smul _ (.mul _ (.g3 _ _ _ Ms)) => decide (Ms.length ≤ 17)
+  | .smul _ (.g3 _ _ _ Ms) => decide (Ms.length ≤ 17)
+  | _ => true
+
+/-- Whether a split at `m` leaves both halves with a block. -/
+def g3Both (m : ℕ) (Ms : List (List (List ℤ))) : Bool :=
+  !((g3Mask 0 m Ms).all (·.isEmpty)) && !((g3Mask m 1000 Ms).all (·.isEmpty))
+
+/-- Split a piece `c • (u * g3 …)` or `c • g3 …` at the Legendre index `m` (when both halves
+keep a block). -/
+def splitAt (m : ℕ) : FEx → List FEx
+  | .smul c (.mul u (.g3 x y z Ms)) =>
+    if g3Both m Ms then
+      [.smul c (.mul u (.g3 x y z (g3Mask 0 m Ms))), .smul c (.mul u (.g3 x y z (g3Mask m 1000 Ms)))]
+    else [.smul c (.mul u (.g3 x y z Ms))]
+  | .smul c (.g3 x y z Ms) =>
+    if g3Both m Ms then [.smul c (.g3 x y z (g3Mask 0 m Ms)), .smul c (.g3 x y z (g3Mask m 1000 Ms))]
+    else [.smul c (.g3 x y z Ms)]
+  | e => [e]
+
+theorem ev_splitAt (P : List ℕ) (i2 : ℕ) (hi2 : P.getD i2 0 = 2) (hilen : i2 < P.length)
+    (z : Fin 3 → ℝ) (m : ℕ) (e : FEx) (h : g3ok e = true) :
+    ((splitAt m e).map fun f => (f.toEx P i2).ev P z).sum = (e.toEx P i2).ev P z := by
+  unfold splitAt
+  split
+  · rename_i c u x y z' Ms
+    simp only [g3ok, decide_eq_true_eq] at h
+    split_ifs
+    pick_goal 2
+    · simp
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, ev_FEx_smul,
+      ev_FEx_mul]
+    simp only [FEx.toEx]
+    rw [ev_g3Ex_split P i2 hi2 hilen z _ _ _ Ms h m]
+    ring
+  · rename_i c x y z' Ms
+    simp only [g3ok, decide_eq_true_eq] at h
+    split_ifs
+    pick_goal 2
+    · simp
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, ev_FEx_smul]
+    simp only [FEx.toEx]
+    rw [ev_g3Ex_split P i2 hi2 hilen z _ _ _ Ms h m]
+    ring
+  · simp
+
+theorem g3ok_splitAt (m : ℕ) (e : FEx) (h : g3ok e = true) : ∀ f ∈ splitAt m e, g3ok f = true := by
+  intro f hf
+  unfold splitAt at hf
+  split at hf
+  · simp only [g3ok, decide_eq_true_eq] at h
+    split_ifs at hf
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+      rcases hf with rfl | rfl <;> simp [g3ok, g3Mask_length, h]
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+      rw [hf]; simp [g3ok, h]
+  · simp only [g3ok, decide_eq_true_eq] at h
+    split_ifs at hf
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+      rcases hf with rfl | rfl <;> simp [g3ok, g3Mask_length, h]
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+      rw [hf]; simp [g3ok, h]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+    rw [hf]; exact h
+
+/-- Split every `g3` piece of the list at each index of `ms` in turn. -/
+def splitAll (ms : List ℕ) (l : List FEx) : List FEx :=
+  ms.foldl (fun l m => l.flatMap (splitAt m)) l
+
+theorem ev_splitAll (P : List ℕ) (i2 : ℕ) (hi2 : P.getD i2 0 = 2) (hilen : i2 < P.length)
+    (z : Fin 3 → ℝ) : ∀ (ms : List ℕ) (l : List FEx), l.all g3ok = true →
+    ((splitAll ms l).map fun f => (f.toEx P i2).ev P z).sum =
+      (l.map fun f => (f.toEx P i2).ev P z).sum
+  | [], l, _ => rfl
+  | m :: ms, l, h => by
+    rw [List.all_eq_true] at h
+    have h1 : (l.flatMap (splitAt m)).all g3ok = true := by
+      rw [List.all_eq_true]
+      intro f hf
+      obtain ⟨e, he, hfe⟩ := List.mem_flatMap.mp hf
+      exact g3ok_splitAt m e (h e he) f hfe
+    have := ev_splitAll P i2 hi2 hilen z ms (l.flatMap (splitAt m)) h1
+    simp only [splitAll, List.foldl_cons] at this ⊢
+    rw [this, List.map_flatMap]
+    clear this h1
+    induction l with
+    | nil => rfl
+    | cons e l ih =>
+      simp only [List.flatMap_cons, List.sum_append, List.map_cons, List.sum_cons]
+      rw [ev_splitAt P i2 hi2 hilen z m e (h e (by simp)),
+        ih (fun x hx => h x (by simp [hx]))]
 
 end D4Packing.CasePairs.T2a.FExBridge

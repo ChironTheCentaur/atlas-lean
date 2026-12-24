@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Driver of the floored/bent cell-chart sweep (T2f G4b). Walks SWEEP_QUEUE.tsv in order; each batch is one piece.
+# usage: sweep.sh OWNER J [FIRST LAST]   (OWNER names this container's driver, e.g. c1t2gg-a)
+# Restart-proof: a batch is skipped when RUNS/<slice>_<piece>/DONE exists; it is claimed by
+# RUNS/claims/<batch>.d/owner (atomic mkdir); a driver resumes its own claims after a restart and skips others'.
+# Inside a batch, run_piece2.sh skips finished cells (.ok = sha256 of the checked module). A restart loses at
+# most the cells in flight (minutes) plus the dump of the current piece (2-12 min, redone).
+set -u
+OWNER=$1; J=$2; FIRST=${3:-1}; LAST=${4:-999}
+ROOT=$(cd "$(dirname "$0")/../../.." && pwd); cd "$ROOT"
+DEP=${DEP:-/tmp/dep/sphere-packing-dimension-4-data}
+RUNS=${RUNS:-/mnt/project-files/board-1215-sidework/BB7-T2f/g4/g4b_runs}
+Q=$RUNS/SWEEP_QUEUE.tsv; mkdir -p "$RUNS/claims"; export CORNERS=${CORNERS:-1}
+grep -v '^#' "$Q" | while IFS=$'\t' read -r n rel sl ty br co nc fg; do
+  [ $((10#$n)) -lt $FIRST ] || [ $((10#$n)) -gt $LAST ] && continue
+  # SLICES / NOT_SLICES: extended regexes on the slice name (e.g. one driver for the memory-heavy degree-16 slices)
+  [ -n "${SLICES:-}" ] && ! echo "$sl" | grep -Eqx "$SLICES" && continue
+  [ -n "${NOT_SLICES:-}" ] && echo "$sl" | grep -Eqx "$NOT_SLICES" && continue
+  PC=$(echo "$ty" | tr t T)_b${br}_k$co
+  [ -f "$RUNS/${sl}_$PC/DONE" ] && continue
+  # claim: atomic mkdir of claims/<batch>.d holding the OWNER; a plain claims/<batch> file is a claim by a driver
+  # of the first version, honoured unless it says `reserved` (left for this version's drivers)
+  c=$RUNS/claims/$n
+  if [ -f "$c" ] && [ "$(cat "$c")" != reserved ]; then continue; fi
+  if mkdir "$c.d" 2>/dev/null; then echo "$OWNER" > "$c.d/owner"
+  elif [ "$(cat "$c.d/owner" 2>/dev/null)" != "$OWNER" ]; then continue; fi
+  echo "[$(date -u +%FT%TZ)] batch $n $sl $PC ($nc cells) start"
+  # a piece without cells has nothing to plant in: its slice's plants run on another piece (SWEEP_QUEUE full_gate)
+  [ "$nc" = 0 ] && fg=0
+  scripts/jaswal_slices/cells/prep_slice.sh "$DEP" "$rel" "$sl" || { echo "batch $n PREP FAILED"; echo "prep" > "$RUNS/claims/$n.failed"; continue; }
+  GATE_FULL=$fg scripts/jaswal_slices/cells/run_piece3.sh "$DEP" "$rel" "$sl" "$ty" "$br" "$co" "$J" "$RUNS" ||
+    { echo "batch $n FAILED"; date -u +%FT%TZ > "$RUNS/claims/$n.failed"; }
+  echo "[$(date -u +%FT%TZ)] batch $n end"
+done
+echo "[$(date -u +%FT%TZ)] $OWNER: queue walked"
