@@ -27,6 +27,7 @@ ap.add_argument('--cells', required=True)      # module of the cell table
 ap.add_argument('--cellns', required=True)     # its namespace
 ap.add_argument('--cellname', required=True)   # the Cell def, e.g. cmmm_j0123_0
 ap.add_argument('--chartJ', required=True)     # Lean Finset (Fin 4) literal, e.g. {0, 1, 2}
+ap.add_argument('--ncls', type=int, default=2)
 ap.add_argument('--tidx', type=int, required=True)
 ap.add_argument('--chartF', required=True)     # Lean Fin 3 → Option Bool literal
 ap.add_argument('--sys', required=True)        # the System, e.g. D4Packing.CasePairs.T2a.sys2720_le
@@ -592,7 +593,7 @@ SD = args.side >= 0
 if SD: L.append('private def ii : Fin 4 := %d' % args.side)
 else: L.append('private def cl : Cell := %s.%s' % (args.cellns, args.cellname))
 if not SD: L.append('private def Jc : Finset (Fin 4) := %s' % args.chartJ)
-L.append('private def tt : Fin 2 × Fin 2 × Fin 2 := %s.tab.ts.getD %d (0, 0, 0)' % (TabNS, args.tidx))
+L.append('private def tt : %s := %s.tab.ts.getD %d (0, 0, 0)' % (' × '.join(['Fin %d' % args.ncls] * 3), TabNS, args.tidx))
 if not SD: L.append('private def Fc : Fin 3 → Option Bool := %s' % args.chartF)
 PCS = 'SideTab.fpieces ii' if SD else 'CutTab.fpieces tt Fc Jc cl'
 L.append('private def pcs : List FEx := ' + PCS)

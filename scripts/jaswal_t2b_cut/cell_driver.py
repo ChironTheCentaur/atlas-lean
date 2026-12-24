@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Restart-proof driver for the cut cells of one chord file of T2b (F27_24A_5: the 13 cells of type 000).
+"""Restart-proof driver for the cut cells of one chord file of T2b (type 000 of a file set up by init_file.py).
 For each cell, unless STATE/<cid>.done exists: dump its Bernstein data (DumpCell.lean.in, one cell at a time) ->
 gen_fexcut.py -> split_cell.py -> build_seq.sh (one module at a time) -> append <cid>.done (sha256, wall and peak RSS of
 every module) and mods/<cid>.tgz to STATE. A failed cell leaves <cid>.fail with the log and is retried by the next run.
@@ -31,6 +31,7 @@ CNS = 'D4Packing.CasePairs.T2b.Cut.' + F
 ENV = dict(os.environ, PATH=os.path.expanduser('~/.elan/bin:') + os.environ['PATH'], ATLAS=ATL,
            T2BCUT_QGROUP=os.environ.get('T2BCUT_QGROUP', '1'), T2BCUT_PBUDGET=os.environ.get('T2BCUT_PBUDGET', '24000000'))
 RUNGS = os.environ.get('T2BCUT_GENARGS', '--Bp 64 --Br 48 --maxboxes 30000;--Bp 96 --Br 64 --depth 96 --maxboxes 600000').split(';')
+NCLS = len(re.search(r'def hF : List ℤ := \[([^\]]*)\]', open(ATL + '/' + REL.replace('Cut/' + F, 'Data/' + F) + '.lean').read()).group(1).split(','))
 FM = {'0': 'some false', 'h': 'some true', 'm': 'none'}
 
 
@@ -85,7 +86,7 @@ for i, cid in enumerate(cells()):
         r = subprocess.run(['python3', '-I', GEN + '/gen_fexcut.py', df, cid, out, '--mod', mod, '--data', F,
                             '--cells', '%s.SideTab' % B if a.side else '%s.C%s' % (B, T), '--side', k if a.side else '-1', '--cellns', '%s.C%s' % (CNS, T), '--cellname', 'c%s_j%s_%s' % (Fs, Js, k),
                             '--chartJ', '∅' if Js == 'n' else '{%s}' % ', '.join(Js), '--chartF', '![%s]' % ', '.join(FM[c] for c in Fs),
-                            '--sys', 'D4Packing.CasePairs.T2b.sys_' + F, '--tidx', str(TIDX), '--tabns', 'D4Packing.CasePairs.T2b.' + F,
+                            '--sys', 'D4Packing.CasePairs.T2b.sys_' + F, '--tidx', str(TIDX), '--ncls', str(NCLS), '--tabns', 'D4Packing.CasePairs.T2b.' + F,
                             '--opens', 'D4Packing.CasePairs.T2b.Triples.%s.Tab %s' % (F, CNS), '--stats', '%s/%s.json' % (WORK, base)] +
                            rung.split() + (['--plant', a.plant] if a.plant else []), capture_output=True, text=True, env=ENV)
         print(tag, 'gen', rung, 'rc', r.returncode, round(time.time() - t1), 's', r.stdout[-300:].strip(), flush=True)
