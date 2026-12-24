@@ -42,7 +42,8 @@ def NegDef (q : E → ℝ) : Prop := ∀ v, v ≠ 0 → q v < 0
 /-- **Yi, Proposition 3.1 (abstract form).** Let `Q s` be strictly decreasing in `s` on `(0, τ)`,
 semidefinite (of either sign) at every `s`, positive definite for small `s`, and continuous in `s`.
 Then either `Q s` is positive definite for every `s ∈ (0, τ)`, or there is a focus time
-`s* ∈ (0, τ)` with `Q s*` zero on `v ≠ 0`, positive definite before `s*` and negative definite after. -/
+`s* ∈ (0, τ)` with `Q s*` zero on `v ≠ 0`, positive definite before `s*` and negative definite
+after. -/
 theorem focus_dichotomy {τ : ℝ} {Q : ℝ → E → ℝ}
     (hmono : ∀ s t, 0 < s → s < t → t < τ → ∀ v, v ≠ 0 → Q t v < Q s v)
     (hsemi : ∀ s ∈ Ioo 0 τ, (∀ v, 0 ≤ Q s v) ∨ (∀ v, Q s v ≤ 0))
