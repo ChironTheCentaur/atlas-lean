@@ -343,7 +343,8 @@ theorem hasDerivAt_towerVec (hd : 2 < d) {φ : ℕ → ℕ} (hφ : Tendsto φ at
   have h0 := hasDerivAt_hvec_of_moduli hd hφ hM F hfam hg
     (Finset.sum_nonneg fun j _ => hCj0 j) hCf hmodf hmodq
   -- rewrite the derivative
-  have hslot : ∀ i, hvec (K := cKernel M ρ) (CMono.of _ (GoodT.tests (GoodT.update (hfam 0) i (hg i)))) =
+  have hslot : ∀ i,
+      hvec (K := cKernel M ρ) (CMono.of _ (GoodT.tests (GoodT.update (hfam 0) i (hg i)))) =
       -towerVec M T (Function.update a i (a i + 1)) s₀ := by
     intro i
     rw [hvec_update_smul hφ hM F (hfam 0) i (T.good i (a i + 1) s₀) (-1)]

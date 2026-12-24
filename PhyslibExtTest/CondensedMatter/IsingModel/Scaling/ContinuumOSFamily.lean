@@ -18,7 +18,8 @@ open StatMech.Ising.Scaling.Transfer StatMech.Ising.Scaling.WideStrip
 open scoped ContDiff
 
 /-- Non-vacuity: a constant curve (Gram kernel constant) gives strip data. -/
-example (c : ℂ) : StripData ‖c‖ (1 / 4) (1 / 2) (fun x k => iteratedDeriv k (fun _ : ℝ => c) x) := by
+example (c : ℂ) :
+    StripData ‖c‖ (1 / 4) (1 / 2) (fun x k => iteratedDeriv k (fun _ : ℝ => c) x) := by
   have h := stripData_of_gram (v := fun _ : ℝ => c) contDiff_const one_pos
     (g := fun _ => @inner ℂ _ _ c c) (fun _ _ _ _ => rfl) (B := ‖c‖) (fun _ _ => le_rfl)
   simpa using h

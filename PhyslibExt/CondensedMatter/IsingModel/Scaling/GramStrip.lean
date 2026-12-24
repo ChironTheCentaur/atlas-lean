@@ -169,10 +169,12 @@ theorem factorial_add_le (j n : ℕ) : ((j + n)! : ℝ) ≤ 2 ^ j * j ! * (2 ^ n
 /-- **Taylor series of a smooth function under a uniform Taylor bound** (Lagrange remainder):
 if `‖f^{(m)}‖ ≤ C m!/ρ^m` on the segment `[x, x + h]` and `|h| < ρ/4`, the `j`-th derivative at
 `x + h` is the sum of the Taylor series of `f^{(j)}` at `x`. -/
-theorem hasSum_taylor_of_bound [CompleteSpace E] {f : ℝ → E} (hf : ContDiff ℝ ∞ f) {C ρ x h : ℝ} (hρ : 0 < ρ)
+theorem hasSum_taylor_of_bound [CompleteSpace E] {f : ℝ → E} (hf : ContDiff ℝ ∞ f) {C ρ x h : ℝ}
+    (hρ : 0 < ρ)
     (hb : ∀ t ∈ Icc (0 : ℝ) 1, ∀ m, ‖iteratedDeriv m f (x + t * h)‖ ≤ C * m ! / ρ ^ m)
     (hh : |h| < ρ / 4) (j : ℕ) :
-    HasSum (fun k => (h ^ k / k ! : ℝ) • iteratedDeriv (j + k) f x) (iteratedDeriv j f (x + h)) := by
+    HasSum (fun k => (h ^ k / k ! : ℝ) • iteratedDeriv (j + k) f x)
+      (iteratedDeriv j f (x + h)) := by
   have hC : 0 ≤ C := by
     have := (norm_nonneg _).trans (hb 0 (by simp) 0)
     simpa using this
@@ -267,7 +269,8 @@ theorem hasSum_taylor_of_bound [CompleteSpace E] {f : ℝ → E} (hf : ContDiff 
 /-- **Strip data from a smooth Gram realization** (Qiu, proof of `lem:wide`): a smooth curve
 `v` with Gram kernel `g(x + y)` and norm `≤ B` on `(-r, r)` yields `StripData B (r/4) (r/2)` for
 its real derivative data `D x k = v^{(k)}(x)`. -/
-theorem stripData_of_gram [CompleteSpace E] {v : ℝ → E} (hv : ContDiff ℝ ∞ v) {r : ℝ} (hr : 0 < r) {g : ℝ → ℂ}
+theorem stripData_of_gram [CompleteSpace E] {v : ℝ → E} (hv : ContDiff ℝ ∞ v) {r : ℝ} (hr : 0 < r)
+    {g : ℝ → ℂ}
     (hG : ∀ x y : ℝ, |x| < r → |y| < r → ⟪v x, v y⟫ = g (x + y)) {B : ℝ}
     (hB : ∀ t, |t| < r → ‖v t‖ ≤ B) :
     StripData B (r / 4) (r / 2) (fun x k => iteratedDeriv k v x) where
