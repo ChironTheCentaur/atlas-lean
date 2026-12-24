@@ -399,4 +399,43 @@ theorem fourier_dil (u : R3 → ℝ) {c : ℝ} (hc : 0 < c) (ξ : R3) :
   rw [key, Complex.real_smul, ← mul_assoc, ← Complex.ofReal_mul,
     mul_inv_cancel₀ (by positivity), Complex.ofReal_one, one_mul]
 
+/-! ## The Fourier gauge form is kept -/
+
+/-- The linearized gauge form on the Fourier side, entrywise: for every `ξ ≠ 0` there is
+`w ∈ ℂ³` with `𝓕 s_ij (ξ) = ξ_i w_j + ξ_j w_i - δ_ij ⟨ξ, w⟩`. This is `fourierAnisoGauge ξ w`
+(`LinearizedAnisotropicCalderonTensorTomography3D`) written out. -/
+def FourierGaugeSym (s : Fin 3 → Fin 3 → R3 → ℝ) : Prop :=
+  ∀ ξ : R3, ξ ≠ 0 → ∃ w : Fin 3 → ℂ, ∀ i j : Fin 3,
+    𝓕 (fun x => (s i j x : ℂ)) ξ =
+      (ξ i : ℂ) * w j + (ξ j : ℂ) * w i - if i = j then ∑ k, (ξ k : ℂ) * w k else 0
+
+theorem FourierGaugeSym.dil {s : Fin 3 → Fin 3 → R3 → ℝ} (h : FourierGaugeSym s) {c : ℝ}
+    (hc : 0 < c) : FourierGaugeSym fun i j => dil c (s i j) := by
+  intro ξ hξ
+  obtain ⟨w, hw⟩ := h (c • ξ) (smul_ne_zero hc.ne' hξ)
+  refine ⟨fun k => ((c ^ 4 : ℝ) : ℂ) * w k, fun i j => ?_⟩
+  rw [fourier_dil _ hc, hw]
+  simp only [PiLp.smul_apply, smul_eq_mul, Complex.ofReal_mul, Complex.ofReal_pow]
+  split_ifs
+  · rw [mul_sub, Finset.mul_sum,
+      Finset.sum_congr rfl fun k _ => show (c : ℂ) ^ 3 * ((c : ℂ) * (ξ k : ℂ) * w k) =
+        (ξ k : ℂ) * ((c : ℂ) ^ 4 * w k) by ring]
+    ring
+  · ring
+
+theorem FourierGaugeSym.moll {s : Fin 3 → Fin 3 → R3 → ℝ} (h : FourierGaugeSym s)
+    (hint : ∀ i j, Integrable (s i j)) (φ : ContDiffBump (0 : R3)) :
+    FourierGaugeSym fun i j => moll φ (s i j) := by
+  intro ξ hξ
+  obtain ⟨w, hw⟩ := h ξ hξ
+  set a := 𝓕 (fun x => (φ.normed volume x : ℂ)) ξ
+  refine ⟨fun k => a * w k, fun i j => ?_⟩
+  rw [fourier_moll φ (hint i j), hw]
+  split_ifs
+  · rw [mul_sub, Finset.mul_sum,
+      show ∑ k, a * ((ξ k : ℂ) * w k) = ∑ k, (ξ k : ℂ) * (a * w k) from
+        Finset.sum_congr rfl fun k _ => by ring]
+    ring
+  · ring
+
 end MathlibExt.Analysis.Scattering.ShrinkSmoothFourierGauge3D
