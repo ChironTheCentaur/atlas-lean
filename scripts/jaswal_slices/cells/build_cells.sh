@@ -25,7 +25,7 @@ memtry() {
     m=/sys/fs/cgroup/memory$(awk -F: "\$2==\"memory\"{print \$3}" /proc/self/cgroup)/memory.stat
     if [ -f "$m" ]; then a=$(awk "/^hierarchical_memory_limit /{l=\$2} /^total_rss /{r=\$2} END{print int((l-r)/1048576)-1500}" "$m")
     else a=$(awk "/MemAvailable/{print int(\$2/1024)}" /proc/meminfo); fi
-    if { [ $(( u + $1 )) -le "${MEMBUDGET:-12500}" ] && [ "$a" -ge "$1" ]; } || [ "$u" = 0 ]; then
+    if { [ $(( u + $1 )) -le "${MEMBUDGET:-10500}" ] && [ "$a" -ge "$1" ]; } || [ "$u" = 0 ]; then
       echo "$1" > ${G4B_TMP:-/tmp}/g4b_mem.d/$2; rm -f ${G4B_TMP:-/tmp}/g4b_wait.d/$2; echo 1; fi' _ "$1" "$2")" = 1 ]
 }
 # a build slot (at most SLOTS builds at once in this container) and a memory reservation, both or neither
@@ -56,12 +56,17 @@ one() {
   # container fit in MEMBUDGET MB and the memory cgroup (limit - rss - 1500 MB) covers it (older drivers do not reserve); tier 3 cells build alone (exclusive lock, which also holds off older drivers)
   read -r nn dg < <(python3 -I -c "import json,sys; j=json.load(open(sys.argv[1])); s=j['shape']; print(s[0]*s[1]*s[2], max(max(p['dg']) for p in j['pieces']))" "$LOG/$cid.json")
   if [ $tier = 3 ]; then lk=-x; else lk=-s; fi
-  # floor: 5000 MB for degree-16 kernels (peaks 5.3 GB at 4,913 coefficients), 2500 MB otherwise
-  est=$(( nn * 12 / 10 + 500 )); fl=2500; [ "$dg" -ge 15 ] && fl=5000; [ $est -lt $fl ] && est=$fl; mkdir -p /tmp/g4b_mem.d
+  # reservations count private (anon) memory: peak RSS less the mapped .olean files, which concurrent builds share
+  # (about 1.2-2.5 GB; sampled 12-24: anon 9.8 of 11.1 GB, 5.9 of 8.3, 2.4 of 4.9). Estimate = RSS estimate
+  # (1.2 MB a coefficient + 500 MB) less 2000 MB; floor 3000 MB for degree-16 kernels, 1000 MB otherwise
+  est=$(( nn * 12 / 10 + 500 - 2000 )); fl=1000; [ "$dg" -ge 15 ] && fl=3000; [ $est -lt $fl ] && est=$fl; mkdir -p /tmp/g4b_mem.d
   # CPU of the build itself (user+sys of lake and lean), not wall time: lock waiting is not counted
   # at most SLOTS (default 3) cell builds at once in this container, whatever the number of drivers
   me=$BASHPID; slotmem "$est" "$me"; fd=$SLOTFD
-  cpu=$( { TIMEFORMAT='%U %S'; time flock $lk /tmp/g4b_build.lock lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; } 2>&1 )
+  # a build killed for memory (lean exit 137) is retried, at most twice, after the others have had a minute
+  for try in 1 2 3; do
+    cpu=$( { TIMEFORMAT='%U %S'; time flock $lk /tmp/g4b_build.lock lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; } 2>&1 )
+    grep -q "exited with code 137" "$LOG/$cid.log" || break; echo "$(date -u +%T) $cid OOMRETRY try=$try" >> "$LOG/oomretry.log"; sleep 60; done
   exec {fd}>&-; rm -f ${G4B_TMP:-/tmp}/g4b_mem.d/$me
   rc=0; grep -q "Build completed successfully" "$LOG/$cid.log" || rc=1
   cpu=$(echo "$cpu" | awk '{printf "%d", $1+$2}')
@@ -77,7 +82,7 @@ wrap() {
   [ -f "$LOG/$host.ok" ] || { echo "$cid NOHOST host=$host"; return; }
   python3 -I scripts/jaswal_slices/cells/gen_wrap.py "$f" --mod "$MP.${PC}_$cid" --slice "$SL" --cells "$MP.$PC" \
     --cellns "$NS" --tname "$TN" --cid "$cid" --host "$host" || { echo "$cid GENFAIL wrap"; return; }
-  s=$(date +%s); me=$BASHPID; slotmem 3000 "$me"; fd=$SLOTFD
+  s=$(date +%s); me=$BASHPID; slotmem 1500 "$me"; fd=$SLOTFD
   cpu=$( { TIMEFORMAT='%U %S'; time flock -s /tmp/g4b_build.lock lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; } 2>&1 )
   exec {fd}>&-; rm -f ${G4B_TMP:-/tmp}/g4b_mem.d/$me
   rc=0; grep -q "Build completed successfully" "$LOG/$cid.log" || rc=1
