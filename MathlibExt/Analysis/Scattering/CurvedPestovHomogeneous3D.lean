@@ -255,7 +255,8 @@ lemma norm_fderiv_dir_sq {g : P3 → ℝ} (hg : Differentiable ℝ g) (x : E3) {
     have h0 : (0 : E3) = WithLp.toLp 2 fun _ => 0 := by ext; simp
     have hv : ((0, ‖s‖⁻¹ • EuclideanSpace.single i (1 : ℝ) -
         (‖s‖⁻¹ ^ 3 * inner ℝ s (EuclideanSpace.single i (1 : ℝ))) • s) : P3) =
-        (WithLp.toLp 2 fun _ => 0, WithLp.toLp 2 fun j => (if j = i then 1 else 0) - s i * s j) := by
+        (WithLp.toLp 2 fun _ => 0,
+          WithLp.toLp 2 fun j => (if j = i then 1 else 0) - s i * s j) := by
       refine Prod.ext h0 ?_
       ext j
       rw [inner_single_one]

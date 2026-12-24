@@ -296,11 +296,13 @@ lemma sphProj_of_quad {h : E3 → ℝ} {B : Fin 3 → Fin 3 → ℝ}
   have hk : ∀ k, sphProjPoly k h = sphProjPoly k (evalE T) + sphProjPoly k (evalE (C c)) :=
     fun k => by rw [sphProjPoly_congr k hs, sphProjPoly_add k (hm _) (hm _)]
   refine ⟨fun k hk2 => ?_, ?_, fun s hs' => ?_⟩
-  · rw [hk, sphProjPoly_evalE_of_ne (by omega) hT2, sphProjPoly_evalE_of_ne (by omega) hC0, add_zero]
-  · rw [hk, sphProjPoly_evalE_of_ne (by omega) hT2, sphProjPoly_evalE_of_ne (by omega) hC0, add_zero]
+  · rw [hk, sphProjPoly_evalE_of_ne (by omega) hT2, sphProjPoly_evalE_of_ne (by omega) hC0,
+      add_zero]
+  · rw [hk, sphProjPoly_evalE_of_ne (by omega) hT2, sphProjPoly_evalE_of_ne (by omega) hC0,
+      add_zero]
   · rw [sphProj, sphProj, hk 0, hk 2, sphProjPoly_evalE_of_ne (j := 0) (by omega) hT2,
-      sphProjPoly_evalE_of_ne (j := 2) (by omega) hC0, sphProjPoly_of_mem hT2, sphProjPoly_of_mem hC0,
-      hs s hs']
+      sphProjPoly_evalE_of_ne (j := 2) (by omega) hC0, sphProjPoly_of_mem hT2,
+      sphProjPoly_of_mem hC0, hs s hs']
     simp only [zero_add, add_zero, Pi.add_apply]; ring
 
 end Sphere
@@ -371,7 +373,8 @@ lemma chain_le {a g : ℕ → ℝ} (hg : ∀ k, 0 ≤ g k) (ha : ∀ k, 0 ≤ a 
         ≤ g (k + 1) * v k + v k / v (k + 2) * a (k + 2) :=
           add_le_add (le_mul_of_one_le_right (hg _) (hv1 k)) (mul_le_mul_of_nonneg_right h2 (ha _))
       _ = _ := by ring
-  have iter : ∀ N, a 3 / v 3 ≤ ∑ i ∈ Finset.range N, g (4 + 2 * i) + a (3 + 2 * N) / v (3 + 2 * N) := by
+  have iter : ∀ N, a 3 / v 3 ≤
+      ∑ i ∈ Finset.range N, g (4 + 2 * i) + a (3 + 2 * N) / v (3 + 2 * N) := by
     intro N
     induction N with
     | zero => simp

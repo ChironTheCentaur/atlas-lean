@@ -282,7 +282,8 @@ theorem exists_transport_with_source {h : E3 → ℝ} (hh : ContDiff ℝ 2 h)
       (fun q hq => (hA q hq).2) hp ht
   have hT1 : T ≤ |T + 1| := by rw [abs_of_pos hTpos]; linarith
   have hT2 : T ≤ |-(T + 1)| := by rw [abs_neg]; exact hT1
-  have hunit : ∀ (x s : E3), ‖s‖ = 1 → conformalEnergy μ (sphereLift μ (x, s)) = 1 := fun x s hs => by
+  have hunit : ∀ (x s : E3), ‖s‖ = 1 →
+      conformalEnergy μ (sphereLift μ (x, s)) = 1 := fun x s hs => by
     rw [conformalEnergy_sphereLift]; simp [hs]
   refine ⟨fun q => P (sphereLift μ q) * cutInv c (chordIntegral hμ hR (T + 1) P (sphereLift μ q)),
     ?_, ?_, ?_⟩

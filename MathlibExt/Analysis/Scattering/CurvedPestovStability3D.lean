@@ -27,6 +27,7 @@ in the flat metric) whose boundary is not strictly convex.
 
 ## Main results
 * `exists_tensor_stability`: the estimate.
+* `exists_solenoidal_stability`: the same bound for the solenoidal part of `f`.
 * `exists_eq_symDeriv_of_rayTensor_eq_zero`: `I f = 0` gives `f = dˢW` on `Ω`.
 * `exists_tensor_stability_flat`, `exists_tensor_stability_tilt`: balls in the flat metric and in
   `e^{2ε x₀}δ`.
@@ -216,6 +217,87 @@ theorem exists_tensor_stability
       integral_congr_ae (Eventually.of_forall fun s => hdir x hx s (by simp))
   rw [← hint, div_mul_eq_mul_div, le_div_iff₀ hc, mul_comm]
   exact hl.trans (hmain.trans (hC j (hj.of_le (by norm_num))))
+
+lemma symDeriv_sub {μ : E3 → ℝ} {V W : Fin 3 → E3 → ℝ} (hV : ∀ k, Differentiable ℝ (V k))
+    (hW : ∀ k, Differentiable ℝ (W k)) (i j : Fin 3) (x : E3) :
+    symDeriv μ (fun k y => V k y - W k y) i j x = symDeriv μ V i j x - symDeriv μ W i j x := by
+  have h : ∀ k, fderiv ℝ (fun y => V k y - W k y) x = fderiv ℝ (V k) x - fderiv ℝ (W k) x :=
+    fun k => fderiv_fun_sub (hV k x) (hW k x)
+  simp only [symDeriv, h, sub_apply, mul_sub, Finset.sum_sub_distrib]
+  ring
+
+lemma setIntegral_expand {Ω : Set E3} {A B D F : E3 → ℝ} (hA : IntegrableOn A Ω)
+    (hB : IntegrableOn B Ω) (hD : IntegrableOn D Ω) (hF : ∀ x, F x = A x + 2 * B x + D x) :
+    ∫ x in Ω, F x = (∫ x in Ω, A x) + 2 * (∫ x in Ω, B x) + ∫ x in Ω, D x := by
+  have hB2 : IntegrableOn (fun x => 2 * B x) Ω := hB.const_mul 2
+  have hAB : IntegrableOn (fun x => A x + 2 * B x) Ω := hA.add hB2
+  simp only [hF]
+  rw [integral_add hAB hD, integral_add hA hB2, integral_const_mul]
+
+/-- **Stability for the solenoidal part.** In the setting of `exists_tensor_stability`, write
+`f = p + dˢV` on `Ω` with `V ∈ C³`, `V = 0` on `∂Ω`, and `p = f − dˢV` orthogonal, in the `L²`
+product `∫ e^{-μ} Σ aᵢⱼ bᵢⱼ` of the metric `e^{2μ}δ`, to every `dˢU` with `U ∈ C³`, `U = 0` on `∂Ω`.
+Then `‖p‖²_{L²} ≤ C ‖I f‖²`. The existence of such a decomposition is a hypothesis here, not a
+conclusion; `V = 0` is the case of a solenoidal `f`. -/
+theorem exists_solenoidal_stability
+    (hK : ∀ x ξ (Y : Fin 3 → ℝ), ∑ i, ξ i * Y i = 0 → curvForm μ x ξ Y ≤ 0)
+    {h : E3 → ℝ} (hh : ContDiff ℝ 2 h) (hfol : ConvexFoliation μ hR h) {Ω : Set E3}
+    (hΩ : Ω = {x | h x < 0}) (hΩc : Convex ℝ Ω) (hΩR : Ω ⊆ closedBall 0 R)
+    (hsc : StrictlyConvexOver μ hR h (closure Ω)) {K : Set E3} (hKc : IsCompact K) (hKΩ : K ⊆ Ω) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ f : Fin 3 → Fin 3 → E3 → ℝ, (∀ i j, ContDiff ℝ 3 (f i j)) →
+      (∀ i j x, f i j x = f j i x) → (∀ i j x, f i j x ≠ 0 → x ∈ K) →
+      ∀ V : Fin 3 → E3 → ℝ, (∀ k, ContDiff ℝ 3 (V k)) → (∀ k, ∀ x ∈ frontier Ω, V k x = 0) →
+        (∀ U : Fin 3 → E3 → ℝ, (∀ k, ContDiff ℝ 3 (U k)) → (∀ k, ∀ x ∈ frontier Ω, U k x = 0) →
+          ∫ x in Ω, Real.exp (-μ x) *
+            ∑ i, ∑ j, (f i j x - symDeriv μ V i j x) * symDeriv μ U i j x = 0) →
+        ∫ x in Ω, Real.exp (-μ x) * ∑ i, ∑ j, (f i j x - symDeriv μ V i j x) ^ 2 ≤
+          C * ∫ x in Ω, ∫ s, (rayTensor hμ hR f x (s : E3) ^ 2 +
+            ‖fderiv ℝ (rayTensor hμ hR f x) (s : E3)‖ ^ 2) ∂sphMeas := by
+  obtain ⟨C, hC0, hC⟩ := exists_tensor_stability hμ hR hK hh hfol hΩ hΩc hΩR hsc hKc hKΩ
+  refine ⟨C, hC0, fun f hf hfs hfK V hV hV0 horth => ?_⟩
+  obtain ⟨W, hWC, hW0, hle⟩ := hC f hf hfs hfK
+  refine le_trans ?_ hle
+  have hμ1 : ContDiff ℝ 1 μ := by
+    exact_mod_cast hμ.of_le (m := ((1 : ℕ) : WithTop ℕ∞)) (WithTop.coe_le_coe.2 le_top)
+  have hUC : ∀ k, ContDiff ℝ 3 fun y => V k y - W k y := fun k => (hV k).sub (hWC k)
+  have ho := horth (fun k y => V k y - W k y) hUC fun k x hx => by
+    simp [hV0 k x hx, hW0 k x hx]
+  have cp : ∀ i j, Continuous fun x => f i j x - symDeriv μ V i j x := fun i j =>
+    (hf i j).continuous.sub (continuous_symDeriv hμ1 (fun l => (hV l).of_le (by norm_num)) i j)
+  have cu : ∀ i j, Continuous (symDeriv μ (fun k y => V k y - W k y) i j) := fun i j =>
+    continuous_symDeriv hμ1 (fun l => (hUC l).of_le (by norm_num)) i j
+  have ce : Continuous fun x => Real.exp (-μ x) := Real.continuous_exp.comp hμ1.continuous.neg
+  have hio : ∀ {F : E3 → ℝ}, Continuous F → IntegrableOn F Ω := fun hF =>
+    (hF.continuousOn.integrableOn_compact (isCompact_closedBall 0 R)).mono_set hΩR
+  have i1 := hio (ce.mul (continuous_finsetSum _ fun i (_ : i ∈ Finset.univ) =>
+    continuous_finsetSum _ fun j (_ : j ∈ Finset.univ) => (cp i j).pow 2))
+  have i2 := hio (ce.mul (continuous_finsetSum _ fun i (_ : i ∈ Finset.univ) =>
+    continuous_finsetSum _ fun j (_ : j ∈ Finset.univ) => (cp i j).mul (cu i j)))
+  have i3 := hio (ce.mul (continuous_finsetSum _ fun i (_ : i ∈ Finset.univ) =>
+    continuous_finsetSum _ fun j (_ : j ∈ Finset.univ) => (cu i j).pow 2))
+  have hexp : ∀ x, Real.exp (-μ x) * ∑ i, ∑ j, (f i j x - symDeriv μ W i j x) ^ 2 =
+      Real.exp (-μ x) * ∑ i, ∑ j, (f i j x - symDeriv μ V i j x) ^ 2 +
+      2 * (Real.exp (-μ x) * ∑ i, ∑ j, (f i j x - symDeriv μ V i j x) *
+        symDeriv μ (fun k y => V k y - W k y) i j x) +
+      Real.exp (-μ x) * ∑ i, ∑ j, symDeriv μ (fun k y => V k y - W k y) i j x ^ 2 := fun x => by
+    simp only [symDeriv_sub (fun k => (hV k).differentiable (by norm_num))
+      (fun k => (hWC k).differentiable (by norm_num)), Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+  have hsum : ∫ x in Ω, Real.exp (-μ x) * ∑ i, ∑ j, (f i j x - symDeriv μ W i j x) ^ 2 =
+      (∫ x in Ω, Real.exp (-μ x) * ∑ i, ∑ j, (f i j x - symDeriv μ V i j x) ^ 2) +
+      ∫ x in Ω, Real.exp (-μ x) *
+        ∑ i, ∑ j, symDeriv μ (fun k y => V k y - W k y) i j x ^ 2 := by
+    rw [setIntegral_expand i1 i2 i3 hexp]
+    have ho' := ho
+    simp only [Pi.mul_apply] at ho' ⊢
+    rw [ho', mul_zero, add_zero]
+    rfl
+  rw [hsum]
+  have : 0 ≤ ∫ x in Ω, Real.exp (-μ x) *
+      ∑ i, ∑ j, symDeriv μ (fun k y => V k y - W k y) i j x ^ 2 :=
+    integral_nonneg fun x => mul_nonneg (Real.exp_pos _).le
+      (Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => sq_nonneg _)
+  linarith
 
 /-- **Injectivity up to gauge, recovered from the estimate**: if `I f` vanishes over `Ω`, then
 `f = dˢW` on `Ω` with `W = 0` on `∂Ω`. -/
