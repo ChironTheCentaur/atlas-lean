@@ -12,6 +12,7 @@ module
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.Data.F22_3
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.PairCut
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.TabScalars
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.CoverPieces
 
 /-!
 # Ladder file `F22_3`: the pair rows (generated)
@@ -30,6 +31,8 @@ set_option autoImplicit false
 namespace D4Packing.CasePairs.Ladder.F22_3.Pairs
 
 open D4Packing.MarkedBridge D4Packing.Marked D4Packing.CasePairs.Ordinary
+
+open D4Packing.Reduction
 
 theorem keys : tab.flowKeysOK = true := by
   decide +kernel
@@ -257,99 +260,661 @@ theorem bd_0_0 : (lz_0_0 : ℝ) / (39070225350 : ℕ) = FileTab.boundOf tab.ps u
   push_cast
   rfl
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k00_0_0 : coverChk (chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
+/-- The chart polynomial `k00` of the pair row `(0, 0)`. -/
+def Qk00_0_0 : List ℤ :=
+  chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
       (500000 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * 0 + (11443 : ℤ) * 0 + (1000000 : ℤ) ^ 2]
-      ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0] [0])
+      ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0] [0]
+
+theorem k00_0_0_p0 : oneOK Qk00_0_0 ([0, 16], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p1 : oneOK Qk00_0_0 ([16, 4], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p2 : oneOK Qk00_0_0 ([20, 2], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p3 : oneOK Qk00_0_0 ([22, 2], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p4 : oneOK Qk00_0_0 ([24, 8], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p5 : oneOK Qk00_0_0 ([32, 16], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p6 : oneOK Qk00_0_0 ([48, 16], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p7 : oneOK Qk00_0_0 ([64, 32], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p8 : oneOK Qk00_0_0 ([96, 32], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p9 : oneOK Qk00_0_0 ([128, 32], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p10 : oneOK Qk00_0_0 ([160, 32], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p11 : oneOK Qk00_0_0 ([192, 32], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p12 : oneOK Qk00_0_0 ([224, 32], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p13 : oneOK Qk00_0_0 ([256, 32], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p14 : oneOK Qk00_0_0 ([288, 32], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p15 : oneOK Qk00_0_0 ([320, 16], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p16 : oneOK Qk00_0_0 ([336, 16], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p17 : oneOK Qk00_0_0 ([352, 16], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p18 : oneOK Qk00_0_0 ([368, 16], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p19 : oneOK Qk00_0_0 ([384, 32], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p20 : oneOK Qk00_0_0 ([416, 16], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p21 : oneOK Qk00_0_0 ([432, 4], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p22 : oneOK Qk00_0_0 ([436, 4], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p23 : oneOK Qk00_0_0 ([440, 8], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p24 : oneOK Qk00_0_0 ([448, 32], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p25 : oneOK Qk00_0_0 ([480, 2], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p26 : oneOK Qk00_0_0 ([482, 1], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p27 : oneOK Qk00_0_0 ([483, 1], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p28 : oneOK Qk00_0_0 ([484, 4], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p29 : oneOK Qk00_0_0 ([488, 8], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0_p30 : oneOK Qk00_0_0 ([496, 16], 512, 30) = true := by
+  decide +kernel
+
+theorem k00_0_0 : coverChk Qk00_0_0
     (512, 30, [16, 4, 2, 2, 8, 16, 16, 32, 32, 32, 32, 32, 32, 32, 32, 16, 16, 16, 16, 32, 16, 4,
-      4, 8, 32, 2, 1, 1, 4, 8, 16]) = true := by
-  decide +kernel
+      4, 8, 32, 2, 1, 1, 4, 8, 16]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons k00_0_0_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 16 = 16)) <|
+    CoverPieces.cons k00_0_0_p1 (by norm_num) (by norm_num : ((16 : ℤ) + 4 = 20)) <|
+    CoverPieces.cons k00_0_0_p2 (by norm_num) (by norm_num : ((20 : ℤ) + 2 = 22)) <|
+    CoverPieces.cons k00_0_0_p3 (by norm_num) (by norm_num : ((22 : ℤ) + 2 = 24)) <|
+    CoverPieces.cons k00_0_0_p4 (by norm_num) (by norm_num : ((24 : ℤ) + 8 = 32)) <|
+    CoverPieces.cons k00_0_0_p5 (by norm_num) (by norm_num : ((32 : ℤ) + 16 = 48)) <|
+    CoverPieces.cons k00_0_0_p6 (by norm_num) (by norm_num : ((48 : ℤ) + 16 = 64)) <|
+    CoverPieces.cons k00_0_0_p7 (by norm_num) (by norm_num : ((64 : ℤ) + 32 = 96)) <|
+    CoverPieces.cons k00_0_0_p8 (by norm_num) (by norm_num : ((96 : ℤ) + 32 = 128)) <|
+    CoverPieces.cons k00_0_0_p9 (by norm_num) (by norm_num : ((128 : ℤ) + 32 = 160)) <|
+    CoverPieces.cons k00_0_0_p10 (by norm_num) (by norm_num : ((160 : ℤ) + 32 = 192)) <|
+    CoverPieces.cons k00_0_0_p11 (by norm_num) (by norm_num : ((192 : ℤ) + 32 = 224)) <|
+    CoverPieces.cons k00_0_0_p12 (by norm_num) (by norm_num : ((224 : ℤ) + 32 = 256)) <|
+    CoverPieces.cons k00_0_0_p13 (by norm_num) (by norm_num : ((256 : ℤ) + 32 = 288)) <|
+    CoverPieces.cons k00_0_0_p14 (by norm_num) (by norm_num : ((288 : ℤ) + 32 = 320)) <|
+    CoverPieces.cons k00_0_0_p15 (by norm_num) (by norm_num : ((320 : ℤ) + 16 = 336)) <|
+    CoverPieces.cons k00_0_0_p16 (by norm_num) (by norm_num : ((336 : ℤ) + 16 = 352)) <|
+    CoverPieces.cons k00_0_0_p17 (by norm_num) (by norm_num : ((352 : ℤ) + 16 = 368)) <|
+    CoverPieces.cons k00_0_0_p18 (by norm_num) (by norm_num : ((368 : ℤ) + 16 = 384)) <|
+    CoverPieces.cons k00_0_0_p19 (by norm_num) (by norm_num : ((384 : ℤ) + 32 = 416)) <|
+    CoverPieces.cons k00_0_0_p20 (by norm_num) (by norm_num : ((416 : ℤ) + 16 = 432)) <|
+    CoverPieces.cons k00_0_0_p21 (by norm_num) (by norm_num : ((432 : ℤ) + 4 = 436)) <|
+    CoverPieces.cons k00_0_0_p22 (by norm_num) (by norm_num : ((436 : ℤ) + 4 = 440)) <|
+    CoverPieces.cons k00_0_0_p23 (by norm_num) (by norm_num : ((440 : ℤ) + 8 = 448)) <|
+    CoverPieces.cons k00_0_0_p24 (by norm_num) (by norm_num : ((448 : ℤ) + 32 = 480)) <|
+    CoverPieces.cons k00_0_0_p25 (by norm_num) (by norm_num : ((480 : ℤ) + 2 = 482)) <|
+    CoverPieces.cons k00_0_0_p26 (by norm_num) (by norm_num : ((482 : ℤ) + 1 = 483)) <|
+    CoverPieces.cons k00_0_0_p27 (by norm_num) (by norm_num : ((483 : ℤ) + 1 = 484)) <|
+    CoverPieces.cons k00_0_0_p28 (by norm_num) (by norm_num : ((484 : ℤ) + 4 = 488)) <|
+    CoverPieces.cons k00_0_0_p29 (by norm_num) (by norm_num : ((488 : ℤ) + 8 = 496)) <|
+    CoverPieces.last k00_0_0_p30 (by norm_num))
+    (by norm_num) (by norm_num)
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k10_0_0 : coverChk (chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
+/-- The chart polynomial `k10` of the pair row `(0, 0)`. -/
+def Qk10_0_0 : List ℤ :=
+  chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
       (500000 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * 0 + (1000000 : ℤ)
-      ^ 2] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [(1000000 : ℤ)] [0])
-    (1024, 30, [64, 32, 32, 32, 32, 64, 64, 64, 128, 128, 32, 32, 64, 32, 32, 64, 64, 32, 16, 8,
-      1, 1, 2, 4]) = true := by
+      ^ 2] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [(1000000 : ℤ)] [0]
+
+theorem k10_0_0_p0 : oneOK Qk10_0_0 ([0, 64], 1024, 30) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k01_0_0 : coverChk (chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
+theorem k10_0_0_p1 : oneOK Qk10_0_0 ([64, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p2 : oneOK Qk10_0_0 ([96, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p3 : oneOK Qk10_0_0 ([128, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p4 : oneOK Qk10_0_0 ([160, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p5 : oneOK Qk10_0_0 ([192, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p6 : oneOK Qk10_0_0 ([256, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p7 : oneOK Qk10_0_0 ([320, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p8 : oneOK Qk10_0_0 ([384, 128], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p9 : oneOK Qk10_0_0 ([512, 128], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p10 : oneOK Qk10_0_0 ([640, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p11 : oneOK Qk10_0_0 ([672, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p12 : oneOK Qk10_0_0 ([704, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p13 : oneOK Qk10_0_0 ([768, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p14 : oneOK Qk10_0_0 ([800, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p15 : oneOK Qk10_0_0 ([832, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p16 : oneOK Qk10_0_0 ([896, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p17 : oneOK Qk10_0_0 ([960, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p18 : oneOK Qk10_0_0 ([992, 16], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p19 : oneOK Qk10_0_0 ([1008, 8], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p20 : oneOK Qk10_0_0 ([1016, 1], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p21 : oneOK Qk10_0_0 ([1017, 1], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p22 : oneOK Qk10_0_0 ([1018, 2], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0_p23 : oneOK Qk10_0_0 ([1020, 4], 1024, 30) = true := by
+  decide +kernel
+
+theorem k10_0_0 : coverChk Qk10_0_0
+    (1024, 30, [64, 32, 32, 32, 32, 64, 64, 64, 128, 128, 32, 32, 64, 32, 32, 64, 64, 32, 16, 8,
+      1, 1, 2, 4]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons k10_0_0_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 64 = 64)) <|
+    CoverPieces.cons k10_0_0_p1 (by norm_num) (by norm_num : ((64 : ℤ) + 32 = 96)) <|
+    CoverPieces.cons k10_0_0_p2 (by norm_num) (by norm_num : ((96 : ℤ) + 32 = 128)) <|
+    CoverPieces.cons k10_0_0_p3 (by norm_num) (by norm_num : ((128 : ℤ) + 32 = 160)) <|
+    CoverPieces.cons k10_0_0_p4 (by norm_num) (by norm_num : ((160 : ℤ) + 32 = 192)) <|
+    CoverPieces.cons k10_0_0_p5 (by norm_num) (by norm_num : ((192 : ℤ) + 64 = 256)) <|
+    CoverPieces.cons k10_0_0_p6 (by norm_num) (by norm_num : ((256 : ℤ) + 64 = 320)) <|
+    CoverPieces.cons k10_0_0_p7 (by norm_num) (by norm_num : ((320 : ℤ) + 64 = 384)) <|
+    CoverPieces.cons k10_0_0_p8 (by norm_num) (by norm_num : ((384 : ℤ) + 128 = 512)) <|
+    CoverPieces.cons k10_0_0_p9 (by norm_num) (by norm_num : ((512 : ℤ) + 128 = 640)) <|
+    CoverPieces.cons k10_0_0_p10 (by norm_num) (by norm_num : ((640 : ℤ) + 32 = 672)) <|
+    CoverPieces.cons k10_0_0_p11 (by norm_num) (by norm_num : ((672 : ℤ) + 32 = 704)) <|
+    CoverPieces.cons k10_0_0_p12 (by norm_num) (by norm_num : ((704 : ℤ) + 64 = 768)) <|
+    CoverPieces.cons k10_0_0_p13 (by norm_num) (by norm_num : ((768 : ℤ) + 32 = 800)) <|
+    CoverPieces.cons k10_0_0_p14 (by norm_num) (by norm_num : ((800 : ℤ) + 32 = 832)) <|
+    CoverPieces.cons k10_0_0_p15 (by norm_num) (by norm_num : ((832 : ℤ) + 64 = 896)) <|
+    CoverPieces.cons k10_0_0_p16 (by norm_num) (by norm_num : ((896 : ℤ) + 64 = 960)) <|
+    CoverPieces.cons k10_0_0_p17 (by norm_num) (by norm_num : ((960 : ℤ) + 32 = 992)) <|
+    CoverPieces.cons k10_0_0_p18 (by norm_num) (by norm_num : ((992 : ℤ) + 16 = 1008)) <|
+    CoverPieces.cons k10_0_0_p19 (by norm_num) (by norm_num : ((1008 : ℤ) + 8 = 1016)) <|
+    CoverPieces.cons k10_0_0_p20 (by norm_num) (by norm_num : ((1016 : ℤ) + 1 = 1017)) <|
+    CoverPieces.cons k10_0_0_p21 (by norm_num) (by norm_num : ((1017 : ℤ) + 1 = 1018)) <|
+    CoverPieces.cons k10_0_0_p22 (by norm_num) (by norm_num : ((1018 : ℤ) + 2 = 1020)) <|
+    CoverPieces.last k10_0_0_p23 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `k01` of the pair row `(0, 0)`. -/
+def Qk01_0_0 : List ℤ :=
+  chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
       (500000 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * 0 + (11443 : ℤ) * (1000000 : ℤ) + (1000000 : ℤ)
-      ^ 2] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0] [(1000000 : ℤ)])
-    (1024, 30, [64, 32, 32, 32, 32, 64, 64, 64, 128, 128, 32, 32, 64, 32, 32, 64, 64, 32, 16, 8,
-      1, 1, 2, 4]) = true := by
+      ^ 2] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0] [(1000000 : ℤ)]
+
+theorem k01_0_0_p0 : oneOK Qk01_0_0 ([0, 64], 1024, 30) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem kA_0_0 : coverChk (chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
+theorem k01_0_0_p1 : oneOK Qk01_0_0 ([64, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p2 : oneOK Qk01_0_0 ([96, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p3 : oneOK Qk01_0_0 ([128, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p4 : oneOK Qk01_0_0 ([160, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p5 : oneOK Qk01_0_0 ([192, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p6 : oneOK Qk01_0_0 ([256, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p7 : oneOK Qk01_0_0 ([320, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p8 : oneOK Qk01_0_0 ([384, 128], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p9 : oneOK Qk01_0_0 ([512, 128], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p10 : oneOK Qk01_0_0 ([640, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p11 : oneOK Qk01_0_0 ([672, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p12 : oneOK Qk01_0_0 ([704, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p13 : oneOK Qk01_0_0 ([768, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p14 : oneOK Qk01_0_0 ([800, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p15 : oneOK Qk01_0_0 ([832, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p16 : oneOK Qk01_0_0 ([896, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p17 : oneOK Qk01_0_0 ([960, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p18 : oneOK Qk01_0_0 ([992, 16], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p19 : oneOK Qk01_0_0 ([1008, 8], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p20 : oneOK Qk01_0_0 ([1016, 1], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p21 : oneOK Qk01_0_0 ([1017, 1], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p22 : oneOK Qk01_0_0 ([1018, 2], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0_p23 : oneOK Qk01_0_0 ([1020, 4], 1024, 30) = true := by
+  decide +kernel
+
+theorem k01_0_0 : coverChk Qk01_0_0
+    (1024, 30, [64, 32, 32, 32, 32, 64, 64, 64, 128, 128, 32, 32, 64, 32, 32, 64, 64, 32, 16, 8,
+      1, 1, 2, 4]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons k01_0_0_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 64 = 64)) <|
+    CoverPieces.cons k01_0_0_p1 (by norm_num) (by norm_num : ((64 : ℤ) + 32 = 96)) <|
+    CoverPieces.cons k01_0_0_p2 (by norm_num) (by norm_num : ((96 : ℤ) + 32 = 128)) <|
+    CoverPieces.cons k01_0_0_p3 (by norm_num) (by norm_num : ((128 : ℤ) + 32 = 160)) <|
+    CoverPieces.cons k01_0_0_p4 (by norm_num) (by norm_num : ((160 : ℤ) + 32 = 192)) <|
+    CoverPieces.cons k01_0_0_p5 (by norm_num) (by norm_num : ((192 : ℤ) + 64 = 256)) <|
+    CoverPieces.cons k01_0_0_p6 (by norm_num) (by norm_num : ((256 : ℤ) + 64 = 320)) <|
+    CoverPieces.cons k01_0_0_p7 (by norm_num) (by norm_num : ((320 : ℤ) + 64 = 384)) <|
+    CoverPieces.cons k01_0_0_p8 (by norm_num) (by norm_num : ((384 : ℤ) + 128 = 512)) <|
+    CoverPieces.cons k01_0_0_p9 (by norm_num) (by norm_num : ((512 : ℤ) + 128 = 640)) <|
+    CoverPieces.cons k01_0_0_p10 (by norm_num) (by norm_num : ((640 : ℤ) + 32 = 672)) <|
+    CoverPieces.cons k01_0_0_p11 (by norm_num) (by norm_num : ((672 : ℤ) + 32 = 704)) <|
+    CoverPieces.cons k01_0_0_p12 (by norm_num) (by norm_num : ((704 : ℤ) + 64 = 768)) <|
+    CoverPieces.cons k01_0_0_p13 (by norm_num) (by norm_num : ((768 : ℤ) + 32 = 800)) <|
+    CoverPieces.cons k01_0_0_p14 (by norm_num) (by norm_num : ((800 : ℤ) + 32 = 832)) <|
+    CoverPieces.cons k01_0_0_p15 (by norm_num) (by norm_num : ((832 : ℤ) + 64 = 896)) <|
+    CoverPieces.cons k01_0_0_p16 (by norm_num) (by norm_num : ((896 : ℤ) + 64 = 960)) <|
+    CoverPieces.cons k01_0_0_p17 (by norm_num) (by norm_num : ((960 : ℤ) + 32 = 992)) <|
+    CoverPieces.cons k01_0_0_p18 (by norm_num) (by norm_num : ((992 : ℤ) + 16 = 1008)) <|
+    CoverPieces.cons k01_0_0_p19 (by norm_num) (by norm_num : ((1008 : ℤ) + 8 = 1016)) <|
+    CoverPieces.cons k01_0_0_p20 (by norm_num) (by norm_num : ((1016 : ℤ) + 1 = 1017)) <|
+    CoverPieces.cons k01_0_0_p21 (by norm_num) (by norm_num : ((1017 : ℤ) + 1 = 1018)) <|
+    CoverPieces.cons k01_0_0_p22 (by norm_num) (by norm_num : ((1018 : ℤ) + 2 = 1020)) <|
+    CoverPieces.last k01_0_0_p23 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `kA` of the pair row `(0, 0)`. -/
+def QkA_0_0 : List ℤ :=
+  chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
       (500000 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * ((1000000 : ℤ) -
       (1000000 : ℤ)) + (1000000 : ℤ) ^ 2] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [(1000000 : ℤ)]
-      [((1000000 : ℤ) - (1000000 : ℤ))])
-    (1024, 30, [64, 32, 32, 32, 32, 64, 64, 64, 128, 128, 32, 32, 64, 32, 32, 64, 64, 32, 16, 8,
-      1, 1, 2, 4]) = true := by
+      [((1000000 : ℤ) - (1000000 : ℤ))]
+
+theorem kA_0_0_p0 : oneOK QkA_0_0 ([0, 64], 1024, 30) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem kB_0_0 : coverChk (chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
+theorem kA_0_0_p1 : oneOK QkA_0_0 ([64, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p2 : oneOK QkA_0_0 ([96, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p3 : oneOK QkA_0_0 ([128, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p4 : oneOK QkA_0_0 ([160, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p5 : oneOK QkA_0_0 ([192, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p6 : oneOK QkA_0_0 ([256, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p7 : oneOK QkA_0_0 ([320, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p8 : oneOK QkA_0_0 ([384, 128], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p9 : oneOK QkA_0_0 ([512, 128], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p10 : oneOK QkA_0_0 ([640, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p11 : oneOK QkA_0_0 ([672, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p12 : oneOK QkA_0_0 ([704, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p13 : oneOK QkA_0_0 ([768, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p14 : oneOK QkA_0_0 ([800, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p15 : oneOK QkA_0_0 ([832, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p16 : oneOK QkA_0_0 ([896, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p17 : oneOK QkA_0_0 ([960, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p18 : oneOK QkA_0_0 ([992, 16], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p19 : oneOK QkA_0_0 ([1008, 8], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p20 : oneOK QkA_0_0 ([1016, 1], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p21 : oneOK QkA_0_0 ([1017, 1], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p22 : oneOK QkA_0_0 ([1018, 2], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0_p23 : oneOK QkA_0_0 ([1020, 4], 1024, 30) = true := by
+  decide +kernel
+
+theorem kA_0_0 : coverChk QkA_0_0
+    (1024, 30, [64, 32, 32, 32, 32, 64, 64, 64, 128, 128, 32, 32, 64, 32, 32, 64, 64, 32, 16, 8,
+      1, 1, 2, 4]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons kA_0_0_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 64 = 64)) <|
+    CoverPieces.cons kA_0_0_p1 (by norm_num) (by norm_num : ((64 : ℤ) + 32 = 96)) <|
+    CoverPieces.cons kA_0_0_p2 (by norm_num) (by norm_num : ((96 : ℤ) + 32 = 128)) <|
+    CoverPieces.cons kA_0_0_p3 (by norm_num) (by norm_num : ((128 : ℤ) + 32 = 160)) <|
+    CoverPieces.cons kA_0_0_p4 (by norm_num) (by norm_num : ((160 : ℤ) + 32 = 192)) <|
+    CoverPieces.cons kA_0_0_p5 (by norm_num) (by norm_num : ((192 : ℤ) + 64 = 256)) <|
+    CoverPieces.cons kA_0_0_p6 (by norm_num) (by norm_num : ((256 : ℤ) + 64 = 320)) <|
+    CoverPieces.cons kA_0_0_p7 (by norm_num) (by norm_num : ((320 : ℤ) + 64 = 384)) <|
+    CoverPieces.cons kA_0_0_p8 (by norm_num) (by norm_num : ((384 : ℤ) + 128 = 512)) <|
+    CoverPieces.cons kA_0_0_p9 (by norm_num) (by norm_num : ((512 : ℤ) + 128 = 640)) <|
+    CoverPieces.cons kA_0_0_p10 (by norm_num) (by norm_num : ((640 : ℤ) + 32 = 672)) <|
+    CoverPieces.cons kA_0_0_p11 (by norm_num) (by norm_num : ((672 : ℤ) + 32 = 704)) <|
+    CoverPieces.cons kA_0_0_p12 (by norm_num) (by norm_num : ((704 : ℤ) + 64 = 768)) <|
+    CoverPieces.cons kA_0_0_p13 (by norm_num) (by norm_num : ((768 : ℤ) + 32 = 800)) <|
+    CoverPieces.cons kA_0_0_p14 (by norm_num) (by norm_num : ((800 : ℤ) + 32 = 832)) <|
+    CoverPieces.cons kA_0_0_p15 (by norm_num) (by norm_num : ((832 : ℤ) + 64 = 896)) <|
+    CoverPieces.cons kA_0_0_p16 (by norm_num) (by norm_num : ((896 : ℤ) + 64 = 960)) <|
+    CoverPieces.cons kA_0_0_p17 (by norm_num) (by norm_num : ((960 : ℤ) + 32 = 992)) <|
+    CoverPieces.cons kA_0_0_p18 (by norm_num) (by norm_num : ((992 : ℤ) + 16 = 1008)) <|
+    CoverPieces.cons kA_0_0_p19 (by norm_num) (by norm_num : ((1008 : ℤ) + 8 = 1016)) <|
+    CoverPieces.cons kA_0_0_p20 (by norm_num) (by norm_num : ((1016 : ℤ) + 1 = 1017)) <|
+    CoverPieces.cons kA_0_0_p21 (by norm_num) (by norm_num : ((1017 : ℤ) + 1 = 1018)) <|
+    CoverPieces.cons kA_0_0_p22 (by norm_num) (by norm_num : ((1018 : ℤ) + 2 = 1020)) <|
+    CoverPieces.last kA_0_0_p23 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `kB` of the pair row `(0, 0)`. -/
+def QkB_0_0 : List ℤ :=
+  chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
       (500000 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * ((1000000 : ℤ) - (1000000 : ℤ)) + (11443 : ℤ) *
       (1000000 : ℤ) + (1000000 : ℤ) ^ 2] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [((1000000 : ℤ) -
-      (1000000 : ℤ))] [(1000000 : ℤ)])
+      (1000000 : ℤ))] [(1000000 : ℤ)]
+
+theorem kB_0_0_p0 : oneOK QkB_0_0 ([0, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p1 : oneOK QkB_0_0 ([64, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p2 : oneOK QkB_0_0 ([96, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p3 : oneOK QkB_0_0 ([128, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p4 : oneOK QkB_0_0 ([160, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p5 : oneOK QkB_0_0 ([192, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p6 : oneOK QkB_0_0 ([256, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p7 : oneOK QkB_0_0 ([320, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p8 : oneOK QkB_0_0 ([384, 128], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p9 : oneOK QkB_0_0 ([512, 128], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p10 : oneOK QkB_0_0 ([640, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p11 : oneOK QkB_0_0 ([672, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p12 : oneOK QkB_0_0 ([704, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p13 : oneOK QkB_0_0 ([768, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p14 : oneOK QkB_0_0 ([800, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p15 : oneOK QkB_0_0 ([832, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p16 : oneOK QkB_0_0 ([896, 64], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p17 : oneOK QkB_0_0 ([960, 32], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p18 : oneOK QkB_0_0 ([992, 16], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p19 : oneOK QkB_0_0 ([1008, 8], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p20 : oneOK QkB_0_0 ([1016, 1], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p21 : oneOK QkB_0_0 ([1017, 1], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p22 : oneOK QkB_0_0 ([1018, 2], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0_p23 : oneOK QkB_0_0 ([1020, 4], 1024, 30) = true := by
+  decide +kernel
+
+theorem kB_0_0 : coverChk QkB_0_0
     (1024, 30, [64, 32, 32, 32, 32, 64, 64, 64, 128, 128, 32, 32, 64, 32, 32, 64, 64, 32, 16, 8,
-      1, 1, 2, 4]) = true := by
-  decide +kernel
+      1, 1, 2, 4]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons kB_0_0_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 64 = 64)) <|
+    CoverPieces.cons kB_0_0_p1 (by norm_num) (by norm_num : ((64 : ℤ) + 32 = 96)) <|
+    CoverPieces.cons kB_0_0_p2 (by norm_num) (by norm_num : ((96 : ℤ) + 32 = 128)) <|
+    CoverPieces.cons kB_0_0_p3 (by norm_num) (by norm_num : ((128 : ℤ) + 32 = 160)) <|
+    CoverPieces.cons kB_0_0_p4 (by norm_num) (by norm_num : ((160 : ℤ) + 32 = 192)) <|
+    CoverPieces.cons kB_0_0_p5 (by norm_num) (by norm_num : ((192 : ℤ) + 64 = 256)) <|
+    CoverPieces.cons kB_0_0_p6 (by norm_num) (by norm_num : ((256 : ℤ) + 64 = 320)) <|
+    CoverPieces.cons kB_0_0_p7 (by norm_num) (by norm_num : ((320 : ℤ) + 64 = 384)) <|
+    CoverPieces.cons kB_0_0_p8 (by norm_num) (by norm_num : ((384 : ℤ) + 128 = 512)) <|
+    CoverPieces.cons kB_0_0_p9 (by norm_num) (by norm_num : ((512 : ℤ) + 128 = 640)) <|
+    CoverPieces.cons kB_0_0_p10 (by norm_num) (by norm_num : ((640 : ℤ) + 32 = 672)) <|
+    CoverPieces.cons kB_0_0_p11 (by norm_num) (by norm_num : ((672 : ℤ) + 32 = 704)) <|
+    CoverPieces.cons kB_0_0_p12 (by norm_num) (by norm_num : ((704 : ℤ) + 64 = 768)) <|
+    CoverPieces.cons kB_0_0_p13 (by norm_num) (by norm_num : ((768 : ℤ) + 32 = 800)) <|
+    CoverPieces.cons kB_0_0_p14 (by norm_num) (by norm_num : ((800 : ℤ) + 32 = 832)) <|
+    CoverPieces.cons kB_0_0_p15 (by norm_num) (by norm_num : ((832 : ℤ) + 64 = 896)) <|
+    CoverPieces.cons kB_0_0_p16 (by norm_num) (by norm_num : ((896 : ℤ) + 64 = 960)) <|
+    CoverPieces.cons kB_0_0_p17 (by norm_num) (by norm_num : ((960 : ℤ) + 32 = 992)) <|
+    CoverPieces.cons kB_0_0_p18 (by norm_num) (by norm_num : ((992 : ℤ) + 16 = 1008)) <|
+    CoverPieces.cons kB_0_0_p19 (by norm_num) (by norm_num : ((1008 : ℤ) + 8 = 1016)) <|
+    CoverPieces.cons kB_0_0_p20 (by norm_num) (by norm_num : ((1016 : ℤ) + 1 = 1017)) <|
+    CoverPieces.cons kB_0_0_p21 (by norm_num) (by norm_num : ((1017 : ℤ) + 1 = 1018)) <|
+    CoverPieces.cons kB_0_0_p22 (by norm_num) (by norm_num : ((1018 : ℤ) + 2 = 1020)) <|
+    CoverPieces.last kB_0_0_p23 (by norm_num))
+    (by norm_num) (by norm_num)
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k1_0_0 : coverChk (chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * 0 + (11443
-      : ℤ) * 0,
+/-- The chart polynomial `k1` of the pair row `(0, 0)`. -/
+def Qk1_0_0 : List ℤ :=
+  chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * 0 + (11443 : ℤ) * 0,
       (11443 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * 0] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0,
-      (1000000 : ℤ)] [0, 0])
-    (2, 31, [1, 1]) = true := by
+      (1000000 : ℤ)] [0, 0]
+
+theorem k1_0_0_p0 : oneOK Qk1_0_0 ([0, 1], 2, 31) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k2_0_0 : coverChk (chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * 0 + (11443
-      : ℤ) * 0,
+theorem k1_0_0_p1 : oneOK Qk1_0_0 ([1, 1], 2, 31) = true := by
+  decide +kernel
+
+theorem k1_0_0 : coverChk Qk1_0_0
+    (2, 31, [1, 1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons k1_0_0_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 1 = 1)) <|
+    CoverPieces.last k1_0_0_p1 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `k2` of the pair row `(0, 0)`. -/
+def Qk2_0_0 : List ℤ :=
+  chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * 0 + (11443 : ℤ) * 0,
       (11443 : ℤ) * 0 + (11443 : ℤ) * (1000000 : ℤ)] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0,
-      0] [0, (1000000 : ℤ)])
-    (2, 31, [1, 1]) = true := by
+      0] [0, (1000000 : ℤ)]
+
+theorem k2_0_0_p0 : oneOK Qk2_0_0 ([0, 1], 2, 31) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k3_0_0 : coverChk (chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * (1000000 :
-      ℤ) + (11443 : ℤ) * 0,
+theorem k2_0_0_p1 : oneOK Qk2_0_0 ([1, 1], 2, 31) = true := by
+  decide +kernel
+
+theorem k2_0_0 : coverChk Qk2_0_0
+    (2, 31, [1, 1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons k2_0_0_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 1 = 1)) <|
+    CoverPieces.last k2_0_0_p1 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `k3` of the pair row `(0, 0)`. -/
+def Qk3_0_0 : List ℤ :=
+  chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * 0,
       (11443 : ℤ) * 0 + (11443 : ℤ) * ((1000000 : ℤ) - (1000000 : ℤ))] ((1000000 : ℤ) ^ 2) 30
-      (1000000 : ℤ) [(1000000 : ℤ), 0] [0, ((1000000 : ℤ) - (1000000 : ℤ))])
-    (1, 31, [1]) = true := by
+      (1000000 : ℤ) [(1000000 : ℤ), 0] [0, ((1000000 : ℤ) - (1000000 : ℤ))]
+
+theorem k3_0_0_p0 : oneOK Qk3_0_0 ([0, 1], 1, 31) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k4_0_0 : coverChk (chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * 0 + (11443
-      : ℤ) * (1000000 : ℤ),
+theorem k3_0_0 : coverChk Qk3_0_0
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last k3_0_0_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `k4` of the pair row `(0, 0)`. -/
+def Qk4_0_0 : List ℤ :=
+  chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * 0 + (11443 : ℤ) * (1000000 : ℤ),
       (11443 : ℤ) * ((1000000 : ℤ) - (1000000 : ℤ)) + (11443 : ℤ) * 0] ((1000000 : ℤ) ^ 2) 30
-      (1000000 : ℤ) [0, ((1000000 : ℤ) - (1000000 : ℤ))] [(1000000 : ℤ), 0])
-    (1, 31, [1]) = true := by
+      (1000000 : ℤ) [0, ((1000000 : ℤ) - (1000000 : ℤ))] [(1000000 : ℤ), 0]
+
+theorem k4_0_0_p0 : oneOK Qk4_0_0 ([0, 1], 1, 31) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k5_0_0 : coverChk (chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * ((1000000 :
-      ℤ) - (1000000 : ℤ)) + (11443 : ℤ) * (1000000 : ℤ),
+theorem k4_0_0 : coverChk Qk4_0_0
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last k4_0_0_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `k5` of the pair row `(0, 0)`. -/
+def Qk5_0_0 : List ℤ :=
+  chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (11443 : ℤ) * ((1000000 : ℤ) - (1000000 : ℤ)) +
+      (11443 : ℤ) * (1000000 : ℤ),
       (11443 : ℤ) * ((1000000 : ℤ) + (1000000 : ℤ) - (1000000 : ℤ)) + (11443 : ℤ) * -((1000000 :
       ℤ) + (1000000 : ℤ) - (1000000 : ℤ))] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [((1000000 : ℤ) -
       (1000000 : ℤ)), ((1000000 : ℤ) + (1000000 : ℤ) - (1000000 : ℤ))] [(1000000 : ℤ),
-      -((1000000 : ℤ) + (1000000 : ℤ) - (1000000 : ℤ))])
-    (1, 31, [1]) = true := by
+      -((1000000 : ℤ) + (1000000 : ℤ) - (1000000 : ℤ))]
+
+theorem k5_0_0_p0 : oneOK Qk5_0_0 ([0, 1], 1, 31) = true := by
   decide +kernel
+
+theorem k5_0_0 : coverChk Qk5_0_0
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last k5_0_0_p0 (by norm_num))
+    (by norm_num) (by norm_num)
 
 /-- **The bound of the pair row `(0, 0)`** on its domain (cut charts). -/
 theorem pair_0_0 {ι : Type} [Fintype ι] (S : System (Fin 2) ι) (hh : ∀ r, S.h r = ubar r)
@@ -589,96 +1154,582 @@ theorem bd_0_1 : (lz_0_1 : ℝ) / (136745788725 : ℕ) = FileTab.boundOf tab.ps 
   push_cast
   rfl
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k00_0_1 : coverChk (chartQ rz_0_1 [-((1000000 : ℤ) ^ 2),
+/-- The chart polynomial `k00` of the pair row `(0, 1)`. -/
+def Qk00_0_1 : List ℤ :=
+  chartQ rz_0_1 [-((1000000 : ℤ) ^ 2),
       (528750 : ℤ) * (1000000 : ℤ) + (9569 : ℤ) * 0 + (14220 : ℤ) * 0 + (1000000 : ℤ) ^ 2]
-      ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0] [0])
-    (128, 30, [2, 2, 4, 8, 8, 8, 16, 16, 16, 8, 4, 4, 16, 2, 1, 1, 4, 8]) = true := by
+      ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0] [0]
+
+theorem k00_0_1_p0 : oneOK Qk00_0_1 ([0, 2], 128, 30) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k10_0_1 : coverChk (chartQ rz_0_1 [-((1000000 : ℤ) ^ 2),
+theorem k00_0_1_p1 : oneOK Qk00_0_1 ([2, 2], 128, 30) = true := by
+  decide +kernel
+
+theorem k00_0_1_p2 : oneOK Qk00_0_1 ([4, 4], 128, 30) = true := by
+  decide +kernel
+
+theorem k00_0_1_p3 : oneOK Qk00_0_1 ([8, 8], 128, 30) = true := by
+  decide +kernel
+
+theorem k00_0_1_p4 : oneOK Qk00_0_1 ([16, 8], 128, 30) = true := by
+  decide +kernel
+
+theorem k00_0_1_p5 : oneOK Qk00_0_1 ([24, 8], 128, 30) = true := by
+  decide +kernel
+
+theorem k00_0_1_p6 : oneOK Qk00_0_1 ([32, 16], 128, 30) = true := by
+  decide +kernel
+
+theorem k00_0_1_p7 : oneOK Qk00_0_1 ([48, 16], 128, 30) = true := by
+  decide +kernel
+
+theorem k00_0_1_p8 : oneOK Qk00_0_1 ([64, 16], 128, 30) = true := by
+  decide +kernel
+
+theorem k00_0_1_p9 : oneOK Qk00_0_1 ([80, 8], 128, 30) = true := by
+  decide +kernel
+
+theorem k00_0_1_p10 : oneOK Qk00_0_1 ([88, 4], 128, 30) = true := by
+  decide +kernel
+
+theorem k00_0_1_p11 : oneOK Qk00_0_1 ([92, 4], 128, 30) = true := by
+  decide +kernel
+
+theorem k00_0_1_p12 : oneOK Qk00_0_1 ([96, 16], 128, 30) = true := by
+  decide +kernel
+
+theorem k00_0_1_p13 : oneOK Qk00_0_1 ([112, 2], 128, 30) = true := by
+  decide +kernel
+
+theorem k00_0_1_p14 : oneOK Qk00_0_1 ([114, 1], 128, 30) = true := by
+  decide +kernel
+
+theorem k00_0_1_p15 : oneOK Qk00_0_1 ([115, 1], 128, 30) = true := by
+  decide +kernel
+
+theorem k00_0_1_p16 : oneOK Qk00_0_1 ([116, 4], 128, 30) = true := by
+  decide +kernel
+
+theorem k00_0_1_p17 : oneOK Qk00_0_1 ([120, 8], 128, 30) = true := by
+  decide +kernel
+
+theorem k00_0_1 : coverChk Qk00_0_1
+    (128, 30, [2, 2, 4, 8, 8, 8, 16, 16, 16, 8, 4, 4, 16, 2, 1, 1, 4, 8]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons k00_0_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 2 = 2)) <|
+    CoverPieces.cons k00_0_1_p1 (by norm_num) (by norm_num : ((2 : ℤ) + 2 = 4)) <|
+    CoverPieces.cons k00_0_1_p2 (by norm_num) (by norm_num : ((4 : ℤ) + 4 = 8)) <|
+    CoverPieces.cons k00_0_1_p3 (by norm_num) (by norm_num : ((8 : ℤ) + 8 = 16)) <|
+    CoverPieces.cons k00_0_1_p4 (by norm_num) (by norm_num : ((16 : ℤ) + 8 = 24)) <|
+    CoverPieces.cons k00_0_1_p5 (by norm_num) (by norm_num : ((24 : ℤ) + 8 = 32)) <|
+    CoverPieces.cons k00_0_1_p6 (by norm_num) (by norm_num : ((32 : ℤ) + 16 = 48)) <|
+    CoverPieces.cons k00_0_1_p7 (by norm_num) (by norm_num : ((48 : ℤ) + 16 = 64)) <|
+    CoverPieces.cons k00_0_1_p8 (by norm_num) (by norm_num : ((64 : ℤ) + 16 = 80)) <|
+    CoverPieces.cons k00_0_1_p9 (by norm_num) (by norm_num : ((80 : ℤ) + 8 = 88)) <|
+    CoverPieces.cons k00_0_1_p10 (by norm_num) (by norm_num : ((88 : ℤ) + 4 = 92)) <|
+    CoverPieces.cons k00_0_1_p11 (by norm_num) (by norm_num : ((92 : ℤ) + 4 = 96)) <|
+    CoverPieces.cons k00_0_1_p12 (by norm_num) (by norm_num : ((96 : ℤ) + 16 = 112)) <|
+    CoverPieces.cons k00_0_1_p13 (by norm_num) (by norm_num : ((112 : ℤ) + 2 = 114)) <|
+    CoverPieces.cons k00_0_1_p14 (by norm_num) (by norm_num : ((114 : ℤ) + 1 = 115)) <|
+    CoverPieces.cons k00_0_1_p15 (by norm_num) (by norm_num : ((115 : ℤ) + 1 = 116)) <|
+    CoverPieces.cons k00_0_1_p16 (by norm_num) (by norm_num : ((116 : ℤ) + 4 = 120)) <|
+    CoverPieces.last k00_0_1_p17 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `k10` of the pair row `(0, 1)`. -/
+def Qk10_0_1 : List ℤ :=
+  chartQ rz_0_1 [-((1000000 : ℤ) ^ 2),
       (528750 : ℤ) * (1000000 : ℤ) + (9569 : ℤ) * (1000000 : ℤ) + (14220 : ℤ) * 0 + (1000000 : ℤ)
-      ^ 2] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [(1000000 : ℤ)] [0])
+      ^ 2] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [(1000000 : ℤ)] [0]
+
+theorem k10_0_1_p0 : oneOK Qk10_0_1 ([0, 4], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p1 : oneOK Qk10_0_1 ([4, 1], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p2 : oneOK Qk10_0_1 ([5, 1], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p3 : oneOK Qk10_0_1 ([6, 2], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p4 : oneOK Qk10_0_1 ([8, 8], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p5 : oneOK Qk10_0_1 ([16, 8], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p6 : oneOK Qk10_0_1 ([24, 4], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p7 : oneOK Qk10_0_1 ([28, 4], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p8 : oneOK Qk10_0_1 ([32, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p9 : oneOK Qk10_0_1 ([48, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p10 : oneOK Qk10_0_1 ([64, 32], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p11 : oneOK Qk10_0_1 ([96, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p12 : oneOK Qk10_0_1 ([112, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p13 : oneOK Qk10_0_1 ([128, 32], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p14 : oneOK Qk10_0_1 ([160, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p15 : oneOK Qk10_0_1 ([176, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p16 : oneOK Qk10_0_1 ([192, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p17 : oneOK Qk10_0_1 ([208, 8], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p18 : oneOK Qk10_0_1 ([216, 4], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p19 : oneOK Qk10_0_1 ([220, 4], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p20 : oneOK Qk10_0_1 ([224, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p21 : oneOK Qk10_0_1 ([240, 8], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p22 : oneOK Qk10_0_1 ([248, 4], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p23 : oneOK Qk10_0_1 ([252, 2], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1_p24 : oneOK Qk10_0_1 ([254, 2], 256, 30) = true := by
+  decide +kernel
+
+theorem k10_0_1 : coverChk Qk10_0_1
     (256, 30, [4, 1, 1, 2, 8, 8, 4, 4, 16, 16, 32, 16, 16, 32, 16, 16, 16, 8, 4, 4, 16, 8, 4, 2,
-      2]) = true := by
-  decide +kernel
+      2]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons k10_0_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 4 = 4)) <|
+    CoverPieces.cons k10_0_1_p1 (by norm_num) (by norm_num : ((4 : ℤ) + 1 = 5)) <|
+    CoverPieces.cons k10_0_1_p2 (by norm_num) (by norm_num : ((5 : ℤ) + 1 = 6)) <|
+    CoverPieces.cons k10_0_1_p3 (by norm_num) (by norm_num : ((6 : ℤ) + 2 = 8)) <|
+    CoverPieces.cons k10_0_1_p4 (by norm_num) (by norm_num : ((8 : ℤ) + 8 = 16)) <|
+    CoverPieces.cons k10_0_1_p5 (by norm_num) (by norm_num : ((16 : ℤ) + 8 = 24)) <|
+    CoverPieces.cons k10_0_1_p6 (by norm_num) (by norm_num : ((24 : ℤ) + 4 = 28)) <|
+    CoverPieces.cons k10_0_1_p7 (by norm_num) (by norm_num : ((28 : ℤ) + 4 = 32)) <|
+    CoverPieces.cons k10_0_1_p8 (by norm_num) (by norm_num : ((32 : ℤ) + 16 = 48)) <|
+    CoverPieces.cons k10_0_1_p9 (by norm_num) (by norm_num : ((48 : ℤ) + 16 = 64)) <|
+    CoverPieces.cons k10_0_1_p10 (by norm_num) (by norm_num : ((64 : ℤ) + 32 = 96)) <|
+    CoverPieces.cons k10_0_1_p11 (by norm_num) (by norm_num : ((96 : ℤ) + 16 = 112)) <|
+    CoverPieces.cons k10_0_1_p12 (by norm_num) (by norm_num : ((112 : ℤ) + 16 = 128)) <|
+    CoverPieces.cons k10_0_1_p13 (by norm_num) (by norm_num : ((128 : ℤ) + 32 = 160)) <|
+    CoverPieces.cons k10_0_1_p14 (by norm_num) (by norm_num : ((160 : ℤ) + 16 = 176)) <|
+    CoverPieces.cons k10_0_1_p15 (by norm_num) (by norm_num : ((176 : ℤ) + 16 = 192)) <|
+    CoverPieces.cons k10_0_1_p16 (by norm_num) (by norm_num : ((192 : ℤ) + 16 = 208)) <|
+    CoverPieces.cons k10_0_1_p17 (by norm_num) (by norm_num : ((208 : ℤ) + 8 = 216)) <|
+    CoverPieces.cons k10_0_1_p18 (by norm_num) (by norm_num : ((216 : ℤ) + 4 = 220)) <|
+    CoverPieces.cons k10_0_1_p19 (by norm_num) (by norm_num : ((220 : ℤ) + 4 = 224)) <|
+    CoverPieces.cons k10_0_1_p20 (by norm_num) (by norm_num : ((224 : ℤ) + 16 = 240)) <|
+    CoverPieces.cons k10_0_1_p21 (by norm_num) (by norm_num : ((240 : ℤ) + 8 = 248)) <|
+    CoverPieces.cons k10_0_1_p22 (by norm_num) (by norm_num : ((248 : ℤ) + 4 = 252)) <|
+    CoverPieces.cons k10_0_1_p23 (by norm_num) (by norm_num : ((252 : ℤ) + 2 = 254)) <|
+    CoverPieces.last k10_0_1_p24 (by norm_num))
+    (by norm_num) (by norm_num)
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k01_0_1 : coverChk (chartQ rz_0_1 [-((1000000 : ℤ) ^ 2),
+/-- The chart polynomial `k01` of the pair row `(0, 1)`. -/
+def Qk01_0_1 : List ℤ :=
+  chartQ rz_0_1 [-((1000000 : ℤ) ^ 2),
       (528750 : ℤ) * (1000000 : ℤ) + (9569 : ℤ) * 0 + (14220 : ℤ) * (1000000 : ℤ) + (1000000 : ℤ)
-      ^ 2] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0] [(1000000 : ℤ)])
-    (64, 30, [4, 1, 1, 2, 2, 2, 4, 4, 4, 8, 4, 4, 4, 2, 2, 8, 4, 1, 1, 1, 1]) = true := by
+      ^ 2] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0] [(1000000 : ℤ)]
+
+theorem k01_0_1_p0 : oneOK Qk01_0_1 ([0, 4], 64, 30) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem kA_0_1 : coverChk (chartQ rz_0_1 [-((1000000 : ℤ) ^ 2),
+theorem k01_0_1_p1 : oneOK Qk01_0_1 ([4, 1], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p2 : oneOK Qk01_0_1 ([5, 1], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p3 : oneOK Qk01_0_1 ([6, 2], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p4 : oneOK Qk01_0_1 ([8, 2], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p5 : oneOK Qk01_0_1 ([10, 2], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p6 : oneOK Qk01_0_1 ([12, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p7 : oneOK Qk01_0_1 ([16, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p8 : oneOK Qk01_0_1 ([20, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p9 : oneOK Qk01_0_1 ([24, 8], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p10 : oneOK Qk01_0_1 ([32, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p11 : oneOK Qk01_0_1 ([36, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p12 : oneOK Qk01_0_1 ([40, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p13 : oneOK Qk01_0_1 ([44, 2], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p14 : oneOK Qk01_0_1 ([46, 2], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p15 : oneOK Qk01_0_1 ([48, 8], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p16 : oneOK Qk01_0_1 ([56, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p17 : oneOK Qk01_0_1 ([60, 1], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p18 : oneOK Qk01_0_1 ([61, 1], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p19 : oneOK Qk01_0_1 ([62, 1], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1_p20 : oneOK Qk01_0_1 ([63, 1], 64, 30) = true := by
+  decide +kernel
+
+theorem k01_0_1 : coverChk Qk01_0_1
+    (64, 30, [4, 1, 1, 2, 2, 2, 4, 4, 4, 8, 4, 4, 4, 2, 2, 8, 4, 1, 1, 1, 1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons k01_0_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 4 = 4)) <|
+    CoverPieces.cons k01_0_1_p1 (by norm_num) (by norm_num : ((4 : ℤ) + 1 = 5)) <|
+    CoverPieces.cons k01_0_1_p2 (by norm_num) (by norm_num : ((5 : ℤ) + 1 = 6)) <|
+    CoverPieces.cons k01_0_1_p3 (by norm_num) (by norm_num : ((6 : ℤ) + 2 = 8)) <|
+    CoverPieces.cons k01_0_1_p4 (by norm_num) (by norm_num : ((8 : ℤ) + 2 = 10)) <|
+    CoverPieces.cons k01_0_1_p5 (by norm_num) (by norm_num : ((10 : ℤ) + 2 = 12)) <|
+    CoverPieces.cons k01_0_1_p6 (by norm_num) (by norm_num : ((12 : ℤ) + 4 = 16)) <|
+    CoverPieces.cons k01_0_1_p7 (by norm_num) (by norm_num : ((16 : ℤ) + 4 = 20)) <|
+    CoverPieces.cons k01_0_1_p8 (by norm_num) (by norm_num : ((20 : ℤ) + 4 = 24)) <|
+    CoverPieces.cons k01_0_1_p9 (by norm_num) (by norm_num : ((24 : ℤ) + 8 = 32)) <|
+    CoverPieces.cons k01_0_1_p10 (by norm_num) (by norm_num : ((32 : ℤ) + 4 = 36)) <|
+    CoverPieces.cons k01_0_1_p11 (by norm_num) (by norm_num : ((36 : ℤ) + 4 = 40)) <|
+    CoverPieces.cons k01_0_1_p12 (by norm_num) (by norm_num : ((40 : ℤ) + 4 = 44)) <|
+    CoverPieces.cons k01_0_1_p13 (by norm_num) (by norm_num : ((44 : ℤ) + 2 = 46)) <|
+    CoverPieces.cons k01_0_1_p14 (by norm_num) (by norm_num : ((46 : ℤ) + 2 = 48)) <|
+    CoverPieces.cons k01_0_1_p15 (by norm_num) (by norm_num : ((48 : ℤ) + 8 = 56)) <|
+    CoverPieces.cons k01_0_1_p16 (by norm_num) (by norm_num : ((56 : ℤ) + 4 = 60)) <|
+    CoverPieces.cons k01_0_1_p17 (by norm_num) (by norm_num : ((60 : ℤ) + 1 = 61)) <|
+    CoverPieces.cons k01_0_1_p18 (by norm_num) (by norm_num : ((61 : ℤ) + 1 = 62)) <|
+    CoverPieces.cons k01_0_1_p19 (by norm_num) (by norm_num : ((62 : ℤ) + 1 = 63)) <|
+    CoverPieces.last k01_0_1_p20 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `kA` of the pair row `(0, 1)`. -/
+def QkA_0_1 : List ℤ :=
+  chartQ rz_0_1 [-((1000000 : ℤ) ^ 2),
       (528750 : ℤ) * (1000000 : ℤ) + (9569 : ℤ) * (1000000 : ℤ) + (14220 : ℤ) * ((1000000 : ℤ) -
       (1000000 : ℤ)) + (1000000 : ℤ) ^ 2] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [(1000000 : ℤ)]
-      [((1000000 : ℤ) - (1000000 : ℤ))])
-    (256, 30, [4, 1, 1, 2, 8, 8, 4, 4, 16, 16, 32, 16, 16, 32, 16, 16, 16, 8, 4, 4, 16, 8, 4, 2,
-      2]) = true := by
+      [((1000000 : ℤ) - (1000000 : ℤ))]
+
+theorem kA_0_1_p0 : oneOK QkA_0_1 ([0, 4], 256, 30) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem kB_0_1 : coverChk (chartQ rz_0_1 [-((1000000 : ℤ) ^ 2),
+theorem kA_0_1_p1 : oneOK QkA_0_1 ([4, 1], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p2 : oneOK QkA_0_1 ([5, 1], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p3 : oneOK QkA_0_1 ([6, 2], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p4 : oneOK QkA_0_1 ([8, 8], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p5 : oneOK QkA_0_1 ([16, 8], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p6 : oneOK QkA_0_1 ([24, 4], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p7 : oneOK QkA_0_1 ([28, 4], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p8 : oneOK QkA_0_1 ([32, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p9 : oneOK QkA_0_1 ([48, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p10 : oneOK QkA_0_1 ([64, 32], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p11 : oneOK QkA_0_1 ([96, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p12 : oneOK QkA_0_1 ([112, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p13 : oneOK QkA_0_1 ([128, 32], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p14 : oneOK QkA_0_1 ([160, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p15 : oneOK QkA_0_1 ([176, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p16 : oneOK QkA_0_1 ([192, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p17 : oneOK QkA_0_1 ([208, 8], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p18 : oneOK QkA_0_1 ([216, 4], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p19 : oneOK QkA_0_1 ([220, 4], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p20 : oneOK QkA_0_1 ([224, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p21 : oneOK QkA_0_1 ([240, 8], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p22 : oneOK QkA_0_1 ([248, 4], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p23 : oneOK QkA_0_1 ([252, 2], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1_p24 : oneOK QkA_0_1 ([254, 2], 256, 30) = true := by
+  decide +kernel
+
+theorem kA_0_1 : coverChk QkA_0_1
+    (256, 30, [4, 1, 1, 2, 8, 8, 4, 4, 16, 16, 32, 16, 16, 32, 16, 16, 16, 8, 4, 4, 16, 8, 4, 2,
+      2]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons kA_0_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 4 = 4)) <|
+    CoverPieces.cons kA_0_1_p1 (by norm_num) (by norm_num : ((4 : ℤ) + 1 = 5)) <|
+    CoverPieces.cons kA_0_1_p2 (by norm_num) (by norm_num : ((5 : ℤ) + 1 = 6)) <|
+    CoverPieces.cons kA_0_1_p3 (by norm_num) (by norm_num : ((6 : ℤ) + 2 = 8)) <|
+    CoverPieces.cons kA_0_1_p4 (by norm_num) (by norm_num : ((8 : ℤ) + 8 = 16)) <|
+    CoverPieces.cons kA_0_1_p5 (by norm_num) (by norm_num : ((16 : ℤ) + 8 = 24)) <|
+    CoverPieces.cons kA_0_1_p6 (by norm_num) (by norm_num : ((24 : ℤ) + 4 = 28)) <|
+    CoverPieces.cons kA_0_1_p7 (by norm_num) (by norm_num : ((28 : ℤ) + 4 = 32)) <|
+    CoverPieces.cons kA_0_1_p8 (by norm_num) (by norm_num : ((32 : ℤ) + 16 = 48)) <|
+    CoverPieces.cons kA_0_1_p9 (by norm_num) (by norm_num : ((48 : ℤ) + 16 = 64)) <|
+    CoverPieces.cons kA_0_1_p10 (by norm_num) (by norm_num : ((64 : ℤ) + 32 = 96)) <|
+    CoverPieces.cons kA_0_1_p11 (by norm_num) (by norm_num : ((96 : ℤ) + 16 = 112)) <|
+    CoverPieces.cons kA_0_1_p12 (by norm_num) (by norm_num : ((112 : ℤ) + 16 = 128)) <|
+    CoverPieces.cons kA_0_1_p13 (by norm_num) (by norm_num : ((128 : ℤ) + 32 = 160)) <|
+    CoverPieces.cons kA_0_1_p14 (by norm_num) (by norm_num : ((160 : ℤ) + 16 = 176)) <|
+    CoverPieces.cons kA_0_1_p15 (by norm_num) (by norm_num : ((176 : ℤ) + 16 = 192)) <|
+    CoverPieces.cons kA_0_1_p16 (by norm_num) (by norm_num : ((192 : ℤ) + 16 = 208)) <|
+    CoverPieces.cons kA_0_1_p17 (by norm_num) (by norm_num : ((208 : ℤ) + 8 = 216)) <|
+    CoverPieces.cons kA_0_1_p18 (by norm_num) (by norm_num : ((216 : ℤ) + 4 = 220)) <|
+    CoverPieces.cons kA_0_1_p19 (by norm_num) (by norm_num : ((220 : ℤ) + 4 = 224)) <|
+    CoverPieces.cons kA_0_1_p20 (by norm_num) (by norm_num : ((224 : ℤ) + 16 = 240)) <|
+    CoverPieces.cons kA_0_1_p21 (by norm_num) (by norm_num : ((240 : ℤ) + 8 = 248)) <|
+    CoverPieces.cons kA_0_1_p22 (by norm_num) (by norm_num : ((248 : ℤ) + 4 = 252)) <|
+    CoverPieces.cons kA_0_1_p23 (by norm_num) (by norm_num : ((252 : ℤ) + 2 = 254)) <|
+    CoverPieces.last kA_0_1_p24 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `kB` of the pair row `(0, 1)`. -/
+def QkB_0_1 : List ℤ :=
+  chartQ rz_0_1 [-((1000000 : ℤ) ^ 2),
       (528750 : ℤ) * (1000000 : ℤ) + (9569 : ℤ) * ((1000000 : ℤ) - (1000000 : ℤ)) + (14220 : ℤ) *
       (1000000 : ℤ) + (1000000 : ℤ) ^ 2] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [((1000000 : ℤ) -
-      (1000000 : ℤ))] [(1000000 : ℤ)])
-    (64, 30, [4, 1, 1, 2, 2, 2, 4, 4, 4, 8, 4, 4, 4, 2, 2, 8, 4, 1, 1, 1, 1]) = true := by
+      (1000000 : ℤ))] [(1000000 : ℤ)]
+
+theorem kB_0_1_p0 : oneOK QkB_0_1 ([0, 4], 64, 30) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k1_0_1 : coverChk (chartQ rz_0_1 [(528750 : ℤ) * (1000000 : ℤ) + (9569 : ℤ) * 0 + (14220 :
-      ℤ) * 0,
+theorem kB_0_1_p1 : oneOK QkB_0_1 ([4, 1], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p2 : oneOK QkB_0_1 ([5, 1], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p3 : oneOK QkB_0_1 ([6, 2], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p4 : oneOK QkB_0_1 ([8, 2], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p5 : oneOK QkB_0_1 ([10, 2], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p6 : oneOK QkB_0_1 ([12, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p7 : oneOK QkB_0_1 ([16, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p8 : oneOK QkB_0_1 ([20, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p9 : oneOK QkB_0_1 ([24, 8], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p10 : oneOK QkB_0_1 ([32, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p11 : oneOK QkB_0_1 ([36, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p12 : oneOK QkB_0_1 ([40, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p13 : oneOK QkB_0_1 ([44, 2], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p14 : oneOK QkB_0_1 ([46, 2], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p15 : oneOK QkB_0_1 ([48, 8], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p16 : oneOK QkB_0_1 ([56, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p17 : oneOK QkB_0_1 ([60, 1], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p18 : oneOK QkB_0_1 ([61, 1], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p19 : oneOK QkB_0_1 ([62, 1], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1_p20 : oneOK QkB_0_1 ([63, 1], 64, 30) = true := by
+  decide +kernel
+
+theorem kB_0_1 : coverChk QkB_0_1
+    (64, 30, [4, 1, 1, 2, 2, 2, 4, 4, 4, 8, 4, 4, 4, 2, 2, 8, 4, 1, 1, 1, 1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons kB_0_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 4 = 4)) <|
+    CoverPieces.cons kB_0_1_p1 (by norm_num) (by norm_num : ((4 : ℤ) + 1 = 5)) <|
+    CoverPieces.cons kB_0_1_p2 (by norm_num) (by norm_num : ((5 : ℤ) + 1 = 6)) <|
+    CoverPieces.cons kB_0_1_p3 (by norm_num) (by norm_num : ((6 : ℤ) + 2 = 8)) <|
+    CoverPieces.cons kB_0_1_p4 (by norm_num) (by norm_num : ((8 : ℤ) + 2 = 10)) <|
+    CoverPieces.cons kB_0_1_p5 (by norm_num) (by norm_num : ((10 : ℤ) + 2 = 12)) <|
+    CoverPieces.cons kB_0_1_p6 (by norm_num) (by norm_num : ((12 : ℤ) + 4 = 16)) <|
+    CoverPieces.cons kB_0_1_p7 (by norm_num) (by norm_num : ((16 : ℤ) + 4 = 20)) <|
+    CoverPieces.cons kB_0_1_p8 (by norm_num) (by norm_num : ((20 : ℤ) + 4 = 24)) <|
+    CoverPieces.cons kB_0_1_p9 (by norm_num) (by norm_num : ((24 : ℤ) + 8 = 32)) <|
+    CoverPieces.cons kB_0_1_p10 (by norm_num) (by norm_num : ((32 : ℤ) + 4 = 36)) <|
+    CoverPieces.cons kB_0_1_p11 (by norm_num) (by norm_num : ((36 : ℤ) + 4 = 40)) <|
+    CoverPieces.cons kB_0_1_p12 (by norm_num) (by norm_num : ((40 : ℤ) + 4 = 44)) <|
+    CoverPieces.cons kB_0_1_p13 (by norm_num) (by norm_num : ((44 : ℤ) + 2 = 46)) <|
+    CoverPieces.cons kB_0_1_p14 (by norm_num) (by norm_num : ((46 : ℤ) + 2 = 48)) <|
+    CoverPieces.cons kB_0_1_p15 (by norm_num) (by norm_num : ((48 : ℤ) + 8 = 56)) <|
+    CoverPieces.cons kB_0_1_p16 (by norm_num) (by norm_num : ((56 : ℤ) + 4 = 60)) <|
+    CoverPieces.cons kB_0_1_p17 (by norm_num) (by norm_num : ((60 : ℤ) + 1 = 61)) <|
+    CoverPieces.cons kB_0_1_p18 (by norm_num) (by norm_num : ((61 : ℤ) + 1 = 62)) <|
+    CoverPieces.cons kB_0_1_p19 (by norm_num) (by norm_num : ((62 : ℤ) + 1 = 63)) <|
+    CoverPieces.last kB_0_1_p20 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `k1` of the pair row `(0, 1)`. -/
+def Qk1_0_1 : List ℤ :=
+  chartQ rz_0_1 [(528750 : ℤ) * (1000000 : ℤ) + (9569 : ℤ) * 0 + (14220 : ℤ) * 0,
       (9569 : ℤ) * (1000000 : ℤ) + (14220 : ℤ) * 0] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0,
-      (1000000 : ℤ)] [0, 0])
-    (1, 31, [1]) = true := by
+      (1000000 : ℤ)] [0, 0]
+
+theorem k1_0_1_p0 : oneOK Qk1_0_1 ([0, 1], 1, 31) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k2_0_1 : coverChk (chartQ rz_0_1 [(528750 : ℤ) * (1000000 : ℤ) + (9569 : ℤ) * 0 + (14220 :
-      ℤ) * 0,
+theorem k1_0_1 : coverChk Qk1_0_1
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last k1_0_1_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `k2` of the pair row `(0, 1)`. -/
+def Qk2_0_1 : List ℤ :=
+  chartQ rz_0_1 [(528750 : ℤ) * (1000000 : ℤ) + (9569 : ℤ) * 0 + (14220 : ℤ) * 0,
       (9569 : ℤ) * 0 + (14220 : ℤ) * (1000000 : ℤ)] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0,
-      0] [0, (1000000 : ℤ)])
-    (1, 31, [1]) = true := by
+      0] [0, (1000000 : ℤ)]
+
+theorem k2_0_1_p0 : oneOK Qk2_0_1 ([0, 1], 1, 31) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k3_0_1 : coverChk (chartQ rz_0_1 [(528750 : ℤ) * (1000000 : ℤ) + (9569 : ℤ) * (1000000 :
-      ℤ) + (14220 : ℤ) * 0,
+theorem k2_0_1 : coverChk Qk2_0_1
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last k2_0_1_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `k3` of the pair row `(0, 1)`. -/
+def Qk3_0_1 : List ℤ :=
+  chartQ rz_0_1 [(528750 : ℤ) * (1000000 : ℤ) + (9569 : ℤ) * (1000000 : ℤ) + (14220 : ℤ) * 0,
       (9569 : ℤ) * 0 + (14220 : ℤ) * ((1000000 : ℤ) - (1000000 : ℤ))] ((1000000 : ℤ) ^ 2) 30
-      (1000000 : ℤ) [(1000000 : ℤ), 0] [0, ((1000000 : ℤ) - (1000000 : ℤ))])
-    (1, 31, [1]) = true := by
+      (1000000 : ℤ) [(1000000 : ℤ), 0] [0, ((1000000 : ℤ) - (1000000 : ℤ))]
+
+theorem k3_0_1_p0 : oneOK Qk3_0_1 ([0, 1], 1, 31) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k4_0_1 : coverChk (chartQ rz_0_1 [(528750 : ℤ) * (1000000 : ℤ) + (9569 : ℤ) * 0 + (14220 :
-      ℤ) * (1000000 : ℤ),
+theorem k3_0_1 : coverChk Qk3_0_1
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last k3_0_1_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `k4` of the pair row `(0, 1)`. -/
+def Qk4_0_1 : List ℤ :=
+  chartQ rz_0_1 [(528750 : ℤ) * (1000000 : ℤ) + (9569 : ℤ) * 0 + (14220 : ℤ) * (1000000 : ℤ),
       (9569 : ℤ) * ((1000000 : ℤ) - (1000000 : ℤ)) + (14220 : ℤ) * 0] ((1000000 : ℤ) ^ 2) 30
-      (1000000 : ℤ) [0, ((1000000 : ℤ) - (1000000 : ℤ))] [(1000000 : ℤ), 0])
-    (1, 31, [1]) = true := by
+      (1000000 : ℤ) [0, ((1000000 : ℤ) - (1000000 : ℤ))] [(1000000 : ℤ), 0]
+
+theorem k4_0_1_p0 : oneOK Qk4_0_1 ([0, 1], 1, 31) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k5_0_1 : coverChk (chartQ rz_0_1 [(528750 : ℤ) * (1000000 : ℤ) + (9569 : ℤ) * ((1000000 :
-      ℤ) - (1000000 : ℤ)) + (14220 : ℤ) * (1000000 : ℤ),
+theorem k4_0_1 : coverChk Qk4_0_1
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last k4_0_1_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `k5` of the pair row `(0, 1)`. -/
+def Qk5_0_1 : List ℤ :=
+  chartQ rz_0_1 [(528750 : ℤ) * (1000000 : ℤ) + (9569 : ℤ) * ((1000000 : ℤ) - (1000000 : ℤ)) +
+      (14220 : ℤ) * (1000000 : ℤ),
       (9569 : ℤ) * ((1000000 : ℤ) + (1000000 : ℤ) - (1000000 : ℤ)) + (14220 : ℤ) * -((1000000 : ℤ)
       + (1000000 : ℤ) - (1000000 : ℤ))] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [((1000000 : ℤ) -
       (1000000 : ℤ)), ((1000000 : ℤ) + (1000000 : ℤ) - (1000000 : ℤ))] [(1000000 : ℤ),
-      -((1000000 : ℤ) + (1000000 : ℤ) - (1000000 : ℤ))])
-    (1, 31, [1]) = true := by
+      -((1000000 : ℤ) + (1000000 : ℤ) - (1000000 : ℤ))]
+
+theorem k5_0_1_p0 : oneOK Qk5_0_1 ([0, 1], 1, 31) = true := by
   decide +kernel
+
+theorem k5_0_1 : coverChk Qk5_0_1
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last k5_0_1_p0 (by norm_num))
+    (by norm_num) (by norm_num)
 
 /-- **The bound of the pair row `(0, 1)`** on its domain (cut charts). -/
 theorem pair_0_1 {ι : Type} [Fintype ι] (S : System (Fin 2) ι) (hh : ∀ r, S.h r = ubar r)
@@ -918,94 +1969,216 @@ theorem bd_1_1 : (lz_1_1 : ℝ) / (3008407351950 : ℕ) = FileTab.boundOf tab.ps
   push_cast
   rfl
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k00_1_1 : coverChk (chartQ rz_1_1 [-((1000000 : ℤ) ^ 2),
+/-- The chart polynomial `k00` of the pair row `(1, 1)`. -/
+def Qk00_1_1 : List ℤ :=
+  chartQ rz_1_1 [-((1000000 : ℤ) ^ 2),
       (552896 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * 0 + (12062 : ℤ) * 0 + (1000000 : ℤ) ^ 2]
-      ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0] [0])
-    (4, 30, [1, 1, 2]) = true := by
+      ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0] [0]
+
+theorem k00_1_1_p0 : oneOK Qk00_1_1 ([0, 1], 4, 30) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k10_1_1 : coverChk (chartQ rz_1_1 [-((1000000 : ℤ) ^ 2),
+theorem k00_1_1_p1 : oneOK Qk00_1_1 ([1, 1], 4, 30) = true := by
+  decide +kernel
+
+theorem k00_1_1_p2 : oneOK Qk00_1_1 ([2, 2], 4, 30) = true := by
+  decide +kernel
+
+theorem k00_1_1 : coverChk Qk00_1_1
+    (4, 30, [1, 1, 2]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons k00_1_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 1 = 1)) <|
+    CoverPieces.cons k00_1_1_p1 (by norm_num) (by norm_num : ((1 : ℤ) + 1 = 2)) <|
+    CoverPieces.last k00_1_1_p2 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `k10` of the pair row `(1, 1)`. -/
+def Qk10_1_1 : List ℤ :=
+  chartQ rz_1_1 [-((1000000 : ℤ) ^ 2),
       (552896 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * 0 + (1000000 : ℤ)
-      ^ 2] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [(1000000 : ℤ)] [0])
-    (8, 30, [1, 1, 2, 4]) = true := by
+      ^ 2] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [(1000000 : ℤ)] [0]
+
+theorem k10_1_1_p0 : oneOK Qk10_1_1 ([0, 1], 8, 30) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k01_1_1 : coverChk (chartQ rz_1_1 [-((1000000 : ℤ) ^ 2),
+theorem k10_1_1_p1 : oneOK Qk10_1_1 ([1, 1], 8, 30) = true := by
+  decide +kernel
+
+theorem k10_1_1_p2 : oneOK Qk10_1_1 ([2, 2], 8, 30) = true := by
+  decide +kernel
+
+theorem k10_1_1_p3 : oneOK Qk10_1_1 ([4, 4], 8, 30) = true := by
+  decide +kernel
+
+theorem k10_1_1 : coverChk Qk10_1_1
+    (8, 30, [1, 1, 2, 4]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons k10_1_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 1 = 1)) <|
+    CoverPieces.cons k10_1_1_p1 (by norm_num) (by norm_num : ((1 : ℤ) + 1 = 2)) <|
+    CoverPieces.cons k10_1_1_p2 (by norm_num) (by norm_num : ((2 : ℤ) + 2 = 4)) <|
+    CoverPieces.last k10_1_1_p3 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `k01` of the pair row `(1, 1)`. -/
+def Qk01_1_1 : List ℤ :=
+  chartQ rz_1_1 [-((1000000 : ℤ) ^ 2),
       (552896 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * 0 + (12062 : ℤ) * (1000000 : ℤ) + (1000000 : ℤ)
-      ^ 2] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0] [(1000000 : ℤ)])
-    (8, 30, [1, 1, 2, 4]) = true := by
+      ^ 2] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0] [(1000000 : ℤ)]
+
+theorem k01_1_1_p0 : oneOK Qk01_1_1 ([0, 1], 8, 30) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem kA_1_1 : coverChk (chartQ rz_1_1 [-((1000000 : ℤ) ^ 2),
+theorem k01_1_1_p1 : oneOK Qk01_1_1 ([1, 1], 8, 30) = true := by
+  decide +kernel
+
+theorem k01_1_1_p2 : oneOK Qk01_1_1 ([2, 2], 8, 30) = true := by
+  decide +kernel
+
+theorem k01_1_1_p3 : oneOK Qk01_1_1 ([4, 4], 8, 30) = true := by
+  decide +kernel
+
+theorem k01_1_1 : coverChk Qk01_1_1
+    (8, 30, [1, 1, 2, 4]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons k01_1_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 1 = 1)) <|
+    CoverPieces.cons k01_1_1_p1 (by norm_num) (by norm_num : ((1 : ℤ) + 1 = 2)) <|
+    CoverPieces.cons k01_1_1_p2 (by norm_num) (by norm_num : ((2 : ℤ) + 2 = 4)) <|
+    CoverPieces.last k01_1_1_p3 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `kA` of the pair row `(1, 1)`. -/
+def QkA_1_1 : List ℤ :=
+  chartQ rz_1_1 [-((1000000 : ℤ) ^ 2),
       (552896 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * ((1000000 : ℤ) -
       (1000000 : ℤ)) + (1000000 : ℤ) ^ 2] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [(1000000 : ℤ)]
-      [((1000000 : ℤ) - (1000000 : ℤ))])
-    (8, 30, [1, 1, 2, 4]) = true := by
+      [((1000000 : ℤ) - (1000000 : ℤ))]
+
+theorem kA_1_1_p0 : oneOK QkA_1_1 ([0, 1], 8, 30) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem kB_1_1 : coverChk (chartQ rz_1_1 [-((1000000 : ℤ) ^ 2),
+theorem kA_1_1_p1 : oneOK QkA_1_1 ([1, 1], 8, 30) = true := by
+  decide +kernel
+
+theorem kA_1_1_p2 : oneOK QkA_1_1 ([2, 2], 8, 30) = true := by
+  decide +kernel
+
+theorem kA_1_1_p3 : oneOK QkA_1_1 ([4, 4], 8, 30) = true := by
+  decide +kernel
+
+theorem kA_1_1 : coverChk QkA_1_1
+    (8, 30, [1, 1, 2, 4]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons kA_1_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 1 = 1)) <|
+    CoverPieces.cons kA_1_1_p1 (by norm_num) (by norm_num : ((1 : ℤ) + 1 = 2)) <|
+    CoverPieces.cons kA_1_1_p2 (by norm_num) (by norm_num : ((2 : ℤ) + 2 = 4)) <|
+    CoverPieces.last kA_1_1_p3 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `kB` of the pair row `(1, 1)`. -/
+def QkB_1_1 : List ℤ :=
+  chartQ rz_1_1 [-((1000000 : ℤ) ^ 2),
       (552896 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * ((1000000 : ℤ) - (1000000 : ℤ)) + (12062 : ℤ) *
       (1000000 : ℤ) + (1000000 : ℤ) ^ 2] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [((1000000 : ℤ) -
-      (1000000 : ℤ))] [(1000000 : ℤ)])
-    (8, 30, [1, 1, 2, 4]) = true := by
+      (1000000 : ℤ))] [(1000000 : ℤ)]
+
+theorem kB_1_1_p0 : oneOK QkB_1_1 ([0, 1], 8, 30) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k1_1_1 : coverChk (chartQ rz_1_1 [(552896 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * 0 + (12062
-      : ℤ) * 0,
+theorem kB_1_1_p1 : oneOK QkB_1_1 ([1, 1], 8, 30) = true := by
+  decide +kernel
+
+theorem kB_1_1_p2 : oneOK QkB_1_1 ([2, 2], 8, 30) = true := by
+  decide +kernel
+
+theorem kB_1_1_p3 : oneOK QkB_1_1 ([4, 4], 8, 30) = true := by
+  decide +kernel
+
+theorem kB_1_1 : coverChk QkB_1_1
+    (8, 30, [1, 1, 2, 4]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons kB_1_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 1 = 1)) <|
+    CoverPieces.cons kB_1_1_p1 (by norm_num) (by norm_num : ((1 : ℤ) + 1 = 2)) <|
+    CoverPieces.cons kB_1_1_p2 (by norm_num) (by norm_num : ((2 : ℤ) + 2 = 4)) <|
+    CoverPieces.last kB_1_1_p3 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `k1` of the pair row `(1, 1)`. -/
+def Qk1_1_1 : List ℤ :=
+  chartQ rz_1_1 [(552896 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * 0 + (12062 : ℤ) * 0,
       (12062 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * 0] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0,
-      (1000000 : ℤ)] [0, 0])
-    (1, 31, [1]) = true := by
+      (1000000 : ℤ)] [0, 0]
+
+theorem k1_1_1_p0 : oneOK Qk1_1_1 ([0, 1], 1, 31) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k2_1_1 : coverChk (chartQ rz_1_1 [(552896 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * 0 + (12062
-      : ℤ) * 0,
+theorem k1_1_1 : coverChk Qk1_1_1
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last k1_1_1_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `k2` of the pair row `(1, 1)`. -/
+def Qk2_1_1 : List ℤ :=
+  chartQ rz_1_1 [(552896 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * 0 + (12062 : ℤ) * 0,
       (12062 : ℤ) * 0 + (12062 : ℤ) * (1000000 : ℤ)] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0,
-      0] [0, (1000000 : ℤ)])
-    (1, 31, [1]) = true := by
+      0] [0, (1000000 : ℤ)]
+
+theorem k2_1_1_p0 : oneOK Qk2_1_1 ([0, 1], 1, 31) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k3_1_1 : coverChk (chartQ rz_1_1 [(552896 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * (1000000 :
-      ℤ) + (12062 : ℤ) * 0,
+theorem k2_1_1 : coverChk Qk2_1_1
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last k2_1_1_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `k3` of the pair row `(1, 1)`. -/
+def Qk3_1_1 : List ℤ :=
+  chartQ rz_1_1 [(552896 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * 0,
       (12062 : ℤ) * 0 + (12062 : ℤ) * ((1000000 : ℤ) - (1000000 : ℤ))] ((1000000 : ℤ) ^ 2) 30
-      (1000000 : ℤ) [(1000000 : ℤ), 0] [0, ((1000000 : ℤ) - (1000000 : ℤ))])
-    (1, 31, [1]) = true := by
+      (1000000 : ℤ) [(1000000 : ℤ), 0] [0, ((1000000 : ℤ) - (1000000 : ℤ))]
+
+theorem k3_1_1_p0 : oneOK Qk3_1_1 ([0, 1], 1, 31) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k4_1_1 : coverChk (chartQ rz_1_1 [(552896 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * 0 + (12062
-      : ℤ) * (1000000 : ℤ),
+theorem k3_1_1 : coverChk Qk3_1_1
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last k3_1_1_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `k4` of the pair row `(1, 1)`. -/
+def Qk4_1_1 : List ℤ :=
+  chartQ rz_1_1 [(552896 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * 0 + (12062 : ℤ) * (1000000 : ℤ),
       (12062 : ℤ) * ((1000000 : ℤ) - (1000000 : ℤ)) + (12062 : ℤ) * 0] ((1000000 : ℤ) ^ 2) 30
-      (1000000 : ℤ) [0, ((1000000 : ℤ) - (1000000 : ℤ))] [(1000000 : ℤ), 0])
-    (1, 31, [1]) = true := by
+      (1000000 : ℤ) [0, ((1000000 : ℤ) - (1000000 : ℤ))] [(1000000 : ℤ), 0]
+
+theorem k4_1_1_p0 : oneOK Qk4_1_1 ([0, 1], 1, 31) = true := by
   decide +kernel
 
--- A large dyadic cover: its kernel check outlasts the default heartbeat budget.
-set_option maxHeartbeats 0 in
-theorem k5_1_1 : coverChk (chartQ rz_1_1 [(552896 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * ((1000000 :
-      ℤ) - (1000000 : ℤ)) + (12062 : ℤ) * (1000000 : ℤ),
+theorem k4_1_1 : coverChk Qk4_1_1
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last k4_1_1_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `k5` of the pair row `(1, 1)`. -/
+def Qk5_1_1 : List ℤ :=
+  chartQ rz_1_1 [(552896 : ℤ) * (1000000 : ℤ) + (12062 : ℤ) * ((1000000 : ℤ) - (1000000 : ℤ)) +
+      (12062 : ℤ) * (1000000 : ℤ),
       (12062 : ℤ) * ((1000000 : ℤ) + (1000000 : ℤ) - (1000000 : ℤ)) + (12062 : ℤ) * -((1000000 :
       ℤ) + (1000000 : ℤ) - (1000000 : ℤ))] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [((1000000 : ℤ) -
       (1000000 : ℤ)), ((1000000 : ℤ) + (1000000 : ℤ) - (1000000 : ℤ))] [(1000000 : ℤ),
-      -((1000000 : ℤ) + (1000000 : ℤ) - (1000000 : ℤ))])
-    (1, 31, [1]) = true := by
+      -((1000000 : ℤ) + (1000000 : ℤ) - (1000000 : ℤ))]
+
+theorem k5_1_1_p0 : oneOK Qk5_1_1 ([0, 1], 1, 31) = true := by
   decide +kernel
+
+theorem k5_1_1 : coverChk Qk5_1_1
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last k5_1_1_p0 (by norm_num))
+    (by norm_num) (by norm_num)
 
 /-- **The bound of the pair row `(1, 1)`** on its domain (cut charts). -/
 theorem pair_1_1 {ι : Type} [Fintype ι] (S : System (Fin 2) ι) (hh : ∀ r, S.h r = ubar r)

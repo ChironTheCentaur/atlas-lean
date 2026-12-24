@@ -14,6 +14,7 @@ public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.Pai
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.TabScalars
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.RootBRows
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.RootB.Data.X_N22_m5
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.CoverPieces
 
 /-!
 # Ladder file `F22_5`: the pair rows (generated)
@@ -32,6 +33,8 @@ set_option autoImplicit false
 namespace D4Packing.CasePairs.Ladder.F22_5.Pairs
 
 open D4Packing.MarkedBridge D4Packing.Marked D4Packing.CasePairs.Ordinary
+
+open D4Packing.Reduction
 
 open D4Packing.CasePairs.Ladder.LRootB
 
@@ -339,8 +342,376 @@ def cv_0_0 : ChartCovers where
   ea j := if j then (2, 31, [1, 1]) else (1, 31, [1])
   eb i := if i then (2, 31, [1, 1]) else (1, 31, [1])
 
-theorem c_0_0 : chartsOK rz_0_0 30 500000 96270 96270 299290 299290 1000000 cv_0_0 = true := by
+/-- The chart polynomial `v00` of the pair row `(0, 0)`. -/
+def Qv00_0_0 : List ℤ :=
+  chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
+      capV 500000 96270 96270 299290 299290 1000000 false false + ((1000000 : ℤ) ^ 2)] ((1000000 :
+      ℤ) ^ 2) 30 (1000000 : ℤ) [vtxZ 299290 false] [vtxZ 299290 false]
+
+theorem v00_0_0_p0 : oneOK Qv00_0_0 ([0, 2], 128, 30) = true := by
   decide +kernel
+
+theorem v00_0_0_p1 : oneOK Qv00_0_0 ([2, 2], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_0_p2 : oneOK Qv00_0_0 ([4, 4], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_0_p3 : oneOK Qv00_0_0 ([8, 8], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_0_p4 : oneOK Qv00_0_0 ([16, 16], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_0_p5 : oneOK Qv00_0_0 ([32, 32], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_0_p6 : oneOK Qv00_0_0 ([64, 32], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_0_p7 : oneOK Qv00_0_0 ([96, 8], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_0_p8 : oneOK Qv00_0_0 ([104, 8], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_0_p9 : oneOK Qv00_0_0 ([112, 8], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_0_p10 : oneOK Qv00_0_0 ([120, 4], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_0_p11 : oneOK Qv00_0_0 ([124, 2], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_0_p12 : oneOK Qv00_0_0 ([126, 1], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_0_p13 : oneOK Qv00_0_0 ([127, 1], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_0 : coverChk Qv00_0_0
+    (128, 30, [2, 2, 4, 8, 16, 32, 32, 8, 8, 8, 4, 2, 1, 1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons v00_0_0_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 2 = 2)) <|
+    CoverPieces.cons v00_0_0_p1 (by norm_num) (by norm_num : ((2 : ℤ) + 2 = 4)) <|
+    CoverPieces.cons v00_0_0_p2 (by norm_num) (by norm_num : ((4 : ℤ) + 4 = 8)) <|
+    CoverPieces.cons v00_0_0_p3 (by norm_num) (by norm_num : ((8 : ℤ) + 8 = 16)) <|
+    CoverPieces.cons v00_0_0_p4 (by norm_num) (by norm_num : ((16 : ℤ) + 16 = 32)) <|
+    CoverPieces.cons v00_0_0_p5 (by norm_num) (by norm_num : ((32 : ℤ) + 32 = 64)) <|
+    CoverPieces.cons v00_0_0_p6 (by norm_num) (by norm_num : ((64 : ℤ) + 32 = 96)) <|
+    CoverPieces.cons v00_0_0_p7 (by norm_num) (by norm_num : ((96 : ℤ) + 8 = 104)) <|
+    CoverPieces.cons v00_0_0_p8 (by norm_num) (by norm_num : ((104 : ℤ) + 8 = 112)) <|
+    CoverPieces.cons v00_0_0_p9 (by norm_num) (by norm_num : ((112 : ℤ) + 8 = 120)) <|
+    CoverPieces.cons v00_0_0_p10 (by norm_num) (by norm_num : ((120 : ℤ) + 4 = 124)) <|
+    CoverPieces.cons v00_0_0_p11 (by norm_num) (by norm_num : ((124 : ℤ) + 2 = 126)) <|
+    CoverPieces.cons v00_0_0_p12 (by norm_num) (by norm_num : ((126 : ℤ) + 1 = 127)) <|
+    CoverPieces.last v00_0_0_p13 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `v01` of the pair row `(0, 0)`. -/
+def Qv01_0_0 : List ℤ :=
+  chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
+      capV 500000 96270 96270 299290 299290 1000000 false true + ((1000000 : ℤ) ^ 2)] ((1000000 :
+      ℤ) ^ 2) 30 (1000000 : ℤ) [vtxZ 299290 false] [vtxZ 299290 true]
+
+theorem v01_0_0_p0 : oneOK Qv01_0_0 ([0, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v01_0_0_p1 : oneOK Qv01_0_0 ([2, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v01_0_0_p2 : oneOK Qv01_0_0 ([4, 4], 32, 30) = true := by
+  decide +kernel
+
+theorem v01_0_0_p3 : oneOK Qv01_0_0 ([8, 4], 32, 30) = true := by
+  decide +kernel
+
+theorem v01_0_0_p4 : oneOK Qv01_0_0 ([12, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v01_0_0_p5 : oneOK Qv01_0_0 ([14, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v01_0_0_p6 : oneOK Qv01_0_0 ([16, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v01_0_0_p7 : oneOK Qv01_0_0 ([18, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v01_0_0_p8 : oneOK Qv01_0_0 ([20, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v01_0_0_p9 : oneOK Qv01_0_0 ([22, 1], 32, 30) = true := by
+  decide +kernel
+
+theorem v01_0_0_p10 : oneOK Qv01_0_0 ([23, 1], 32, 30) = true := by
+  decide +kernel
+
+theorem v01_0_0_p11 : oneOK Qv01_0_0 ([24, 4], 32, 30) = true := by
+  decide +kernel
+
+theorem v01_0_0_p12 : oneOK Qv01_0_0 ([28, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v01_0_0_p13 : oneOK Qv01_0_0 ([30, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v01_0_0 : coverChk Qv01_0_0
+    (32, 30, [2, 2, 4, 4, 2, 2, 2, 2, 2, 1, 1, 4, 2, 2]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons v01_0_0_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 2 = 2)) <|
+    CoverPieces.cons v01_0_0_p1 (by norm_num) (by norm_num : ((2 : ℤ) + 2 = 4)) <|
+    CoverPieces.cons v01_0_0_p2 (by norm_num) (by norm_num : ((4 : ℤ) + 4 = 8)) <|
+    CoverPieces.cons v01_0_0_p3 (by norm_num) (by norm_num : ((8 : ℤ) + 4 = 12)) <|
+    CoverPieces.cons v01_0_0_p4 (by norm_num) (by norm_num : ((12 : ℤ) + 2 = 14)) <|
+    CoverPieces.cons v01_0_0_p5 (by norm_num) (by norm_num : ((14 : ℤ) + 2 = 16)) <|
+    CoverPieces.cons v01_0_0_p6 (by norm_num) (by norm_num : ((16 : ℤ) + 2 = 18)) <|
+    CoverPieces.cons v01_0_0_p7 (by norm_num) (by norm_num : ((18 : ℤ) + 2 = 20)) <|
+    CoverPieces.cons v01_0_0_p8 (by norm_num) (by norm_num : ((20 : ℤ) + 2 = 22)) <|
+    CoverPieces.cons v01_0_0_p9 (by norm_num) (by norm_num : ((22 : ℤ) + 1 = 23)) <|
+    CoverPieces.cons v01_0_0_p10 (by norm_num) (by norm_num : ((23 : ℤ) + 1 = 24)) <|
+    CoverPieces.cons v01_0_0_p11 (by norm_num) (by norm_num : ((24 : ℤ) + 4 = 28)) <|
+    CoverPieces.cons v01_0_0_p12 (by norm_num) (by norm_num : ((28 : ℤ) + 2 = 30)) <|
+    CoverPieces.last v01_0_0_p13 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `v10` of the pair row `(0, 0)`. -/
+def Qv10_0_0 : List ℤ :=
+  chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
+      capV 500000 96270 96270 299290 299290 1000000 true false + ((1000000 : ℤ) ^ 2)] ((1000000 :
+      ℤ) ^ 2) 30 (1000000 : ℤ) [vtxZ 299290 true] [vtxZ 299290 false]
+
+theorem v10_0_0_p0 : oneOK Qv10_0_0 ([0, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_0_p1 : oneOK Qv10_0_0 ([2, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_0_p2 : oneOK Qv10_0_0 ([4, 4], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_0_p3 : oneOK Qv10_0_0 ([8, 4], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_0_p4 : oneOK Qv10_0_0 ([12, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_0_p5 : oneOK Qv10_0_0 ([14, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_0_p6 : oneOK Qv10_0_0 ([16, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_0_p7 : oneOK Qv10_0_0 ([18, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_0_p8 : oneOK Qv10_0_0 ([20, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_0_p9 : oneOK Qv10_0_0 ([22, 1], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_0_p10 : oneOK Qv10_0_0 ([23, 1], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_0_p11 : oneOK Qv10_0_0 ([24, 4], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_0_p12 : oneOK Qv10_0_0 ([28, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_0_p13 : oneOK Qv10_0_0 ([30, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_0 : coverChk Qv10_0_0
+    (32, 30, [2, 2, 4, 4, 2, 2, 2, 2, 2, 1, 1, 4, 2, 2]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons v10_0_0_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 2 = 2)) <|
+    CoverPieces.cons v10_0_0_p1 (by norm_num) (by norm_num : ((2 : ℤ) + 2 = 4)) <|
+    CoverPieces.cons v10_0_0_p2 (by norm_num) (by norm_num : ((4 : ℤ) + 4 = 8)) <|
+    CoverPieces.cons v10_0_0_p3 (by norm_num) (by norm_num : ((8 : ℤ) + 4 = 12)) <|
+    CoverPieces.cons v10_0_0_p4 (by norm_num) (by norm_num : ((12 : ℤ) + 2 = 14)) <|
+    CoverPieces.cons v10_0_0_p5 (by norm_num) (by norm_num : ((14 : ℤ) + 2 = 16)) <|
+    CoverPieces.cons v10_0_0_p6 (by norm_num) (by norm_num : ((16 : ℤ) + 2 = 18)) <|
+    CoverPieces.cons v10_0_0_p7 (by norm_num) (by norm_num : ((18 : ℤ) + 2 = 20)) <|
+    CoverPieces.cons v10_0_0_p8 (by norm_num) (by norm_num : ((20 : ℤ) + 2 = 22)) <|
+    CoverPieces.cons v10_0_0_p9 (by norm_num) (by norm_num : ((22 : ℤ) + 1 = 23)) <|
+    CoverPieces.cons v10_0_0_p10 (by norm_num) (by norm_num : ((23 : ℤ) + 1 = 24)) <|
+    CoverPieces.cons v10_0_0_p11 (by norm_num) (by norm_num : ((24 : ℤ) + 4 = 28)) <|
+    CoverPieces.cons v10_0_0_p12 (by norm_num) (by norm_num : ((28 : ℤ) + 2 = 30)) <|
+    CoverPieces.last v10_0_0_p13 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `v11` of the pair row `(0, 0)`. -/
+def Qv11_0_0 : List ℤ :=
+  chartQ rz_0_0 [-((1000000 : ℤ) ^ 2),
+      capV 500000 96270 96270 299290 299290 1000000 true true + ((1000000 : ℤ) ^ 2)] ((1000000 :
+      ℤ) ^ 2) 30 (1000000 : ℤ) [vtxZ 299290 true] [vtxZ 299290 true]
+
+theorem v11_0_0_p0 : oneOK Qv11_0_0 ([0, 8], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0_p1 : oneOK Qv11_0_0 ([8, 1], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0_p2 : oneOK Qv11_0_0 ([9, 1], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0_p3 : oneOK Qv11_0_0 ([10, 2], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0_p4 : oneOK Qv11_0_0 ([12, 4], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0_p5 : oneOK Qv11_0_0 ([16, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0_p6 : oneOK Qv11_0_0 ([32, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0_p7 : oneOK Qv11_0_0 ([48, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0_p8 : oneOK Qv11_0_0 ([64, 32], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0_p9 : oneOK Qv11_0_0 ([96, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0_p10 : oneOK Qv11_0_0 ([112, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0_p11 : oneOK Qv11_0_0 ([128, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0_p12 : oneOK Qv11_0_0 ([144, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0_p13 : oneOK Qv11_0_0 ([160, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0_p14 : oneOK Qv11_0_0 ([176, 8], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0_p15 : oneOK Qv11_0_0 ([184, 8], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0_p16 : oneOK Qv11_0_0 ([192, 32], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0_p17 : oneOK Qv11_0_0 ([224, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0_p18 : oneOK Qv11_0_0 ([240, 16], 256, 30) = true := by
+  decide +kernel
+
+theorem v11_0_0 : coverChk Qv11_0_0
+    (256, 30, [8, 1, 1, 2, 4, 16, 16, 16, 32, 16, 16, 16, 16, 16, 8, 8, 32, 16, 16]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons v11_0_0_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 8 = 8)) <|
+    CoverPieces.cons v11_0_0_p1 (by norm_num) (by norm_num : ((8 : ℤ) + 1 = 9)) <|
+    CoverPieces.cons v11_0_0_p2 (by norm_num) (by norm_num : ((9 : ℤ) + 1 = 10)) <|
+    CoverPieces.cons v11_0_0_p3 (by norm_num) (by norm_num : ((10 : ℤ) + 2 = 12)) <|
+    CoverPieces.cons v11_0_0_p4 (by norm_num) (by norm_num : ((12 : ℤ) + 4 = 16)) <|
+    CoverPieces.cons v11_0_0_p5 (by norm_num) (by norm_num : ((16 : ℤ) + 16 = 32)) <|
+    CoverPieces.cons v11_0_0_p6 (by norm_num) (by norm_num : ((32 : ℤ) + 16 = 48)) <|
+    CoverPieces.cons v11_0_0_p7 (by norm_num) (by norm_num : ((48 : ℤ) + 16 = 64)) <|
+    CoverPieces.cons v11_0_0_p8 (by norm_num) (by norm_num : ((64 : ℤ) + 32 = 96)) <|
+    CoverPieces.cons v11_0_0_p9 (by norm_num) (by norm_num : ((96 : ℤ) + 16 = 112)) <|
+    CoverPieces.cons v11_0_0_p10 (by norm_num) (by norm_num : ((112 : ℤ) + 16 = 128)) <|
+    CoverPieces.cons v11_0_0_p11 (by norm_num) (by norm_num : ((128 : ℤ) + 16 = 144)) <|
+    CoverPieces.cons v11_0_0_p12 (by norm_num) (by norm_num : ((144 : ℤ) + 16 = 160)) <|
+    CoverPieces.cons v11_0_0_p13 (by norm_num) (by norm_num : ((160 : ℤ) + 16 = 176)) <|
+    CoverPieces.cons v11_0_0_p14 (by norm_num) (by norm_num : ((176 : ℤ) + 8 = 184)) <|
+    CoverPieces.cons v11_0_0_p15 (by norm_num) (by norm_num : ((184 : ℤ) + 8 = 192)) <|
+    CoverPieces.cons v11_0_0_p16 (by norm_num) (by norm_num : ((192 : ℤ) + 32 = 224)) <|
+    CoverPieces.cons v11_0_0_p17 (by norm_num) (by norm_num : ((224 : ℤ) + 16 = 240)) <|
+    CoverPieces.last v11_0_0_p18 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `a0` of the pair row `(0, 0)`. -/
+def Qa0_0_0 : List ℤ :=
+  chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (96270 : ℤ) * vtxZ 299290 false,
+      (96270 : ℤ) * (299290 : ℤ)] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0,
+      (299290 : ℤ)] [vtxZ 299290 false]
+
+theorem a0_0_0_p0 : oneOK Qa0_0_0 ([0, 1], 1, 31) = true := by
+  decide +kernel
+
+theorem a0_0_0 : coverChk Qa0_0_0
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last a0_0_0_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `a1` of the pair row `(0, 0)`. -/
+def Qa1_0_0 : List ℤ :=
+  chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (96270 : ℤ) * vtxZ 299290 true,
+      (96270 : ℤ) * (299290 : ℤ)] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0,
+      (299290 : ℤ)] [vtxZ 299290 true]
+
+theorem a1_0_0_p0 : oneOK Qa1_0_0 ([0, 1], 2, 31) = true := by
+  decide +kernel
+
+theorem a1_0_0_p1 : oneOK Qa1_0_0 ([1, 1], 2, 31) = true := by
+  decide +kernel
+
+theorem a1_0_0 : coverChk Qa1_0_0
+    (2, 31, [1, 1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons a1_0_0_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 1 = 1)) <|
+    CoverPieces.last a1_0_0_p1 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `b0` of the pair row `(0, 0)`. -/
+def Qb0_0_0 : List ℤ :=
+  chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (96270 : ℤ) * vtxZ 299290 false,
+      (96270 : ℤ) * (299290 : ℤ)] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [vtxZ 299290 false] [0,
+      (299290 : ℤ)]
+
+theorem b0_0_0_p0 : oneOK Qb0_0_0 ([0, 1], 1, 31) = true := by
+  decide +kernel
+
+theorem b0_0_0 : coverChk Qb0_0_0
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last b0_0_0_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `b1` of the pair row `(0, 0)`. -/
+def Qb1_0_0 : List ℤ :=
+  chartQ rz_0_0 [(500000 : ℤ) * (1000000 : ℤ) + (96270 : ℤ) * vtxZ 299290 true,
+      (96270 : ℤ) * (299290 : ℤ)] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [vtxZ 299290 true] [0,
+      (299290 : ℤ)]
+
+theorem b1_0_0_p0 : oneOK Qb1_0_0 ([0, 1], 2, 31) = true := by
+  decide +kernel
+
+theorem b1_0_0_p1 : oneOK Qb1_0_0 ([1, 1], 2, 31) = true := by
+  decide +kernel
+
+theorem b1_0_0 : coverChk Qb1_0_0
+    (2, 31, [1, 1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons b1_0_0_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 1 = 1)) <|
+    CoverPieces.last b1_0_0_p1 (by norm_num))
+    (by norm_num) (by norm_num)
+
+theorem c_0_0 : chartsOK rz_0_0 30 500000 96270 96270 299290 299290 1000000 cv_0_0 = true := by
+  refine CoverPieces.charts ⟨by decide +kernel,
+      by decide +kernel⟩ (fun i j => ?_) (fun j => ?_) (fun i => ?_)
+  · cases i <;> cases j
+    · exact v00_0_0
+    · exact v01_0_0
+    · exact v10_0_0
+    · exact v11_0_0
+  · cases j
+    · exact a0_0_0
+    · exact a1_0_0
+  · cases i
+    · exact b0_0_0
+    · exact b1_0_0
 
 /-- **The bound of the pair row `(0, 0)`** on its domain (box charts). -/
 theorem pair_0_0 {ι : Type} [Fintype ι] (S : System (Fin 2) ι) (hh : ∀ r, S.h r = ubar r)
@@ -632,8 +1003,336 @@ def cv_0_1 : ChartCovers where
   ea j := if j then (1, 31, [1]) else (1, 31, [1])
   eb i := if i then (4, 31, [2, 1, 1]) else (1, 31, [1])
 
-theorem c_0_1 : chartsOK rz_0_1 30 528750 80853 178238 299290 445318 1000000 cv_0_1 = true := by
+/-- The chart polynomial `v00` of the pair row `(0, 1)`. -/
+def Qv00_0_1 : List ℤ :=
+  chartQ rz_0_1 [-((1000000 : ℤ) ^ 2),
+      capV 528750 80853 178238 299290 445318 1000000 false false + ((1000000 : ℤ) ^ 2)] ((1000000
+      : ℤ) ^ 2) 30 (1000000 : ℤ) [vtxZ 299290 false] [vtxZ 445318 false]
+
+theorem v00_0_1_p0 : oneOK Qv00_0_1 ([0, 1], 128, 30) = true := by
   decide +kernel
+
+theorem v00_0_1_p1 : oneOK Qv00_0_1 ([1, 1], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_1_p2 : oneOK Qv00_0_1 ([2, 2], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_1_p3 : oneOK Qv00_0_1 ([4, 4], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_1_p4 : oneOK Qv00_0_1 ([8, 8], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_1_p5 : oneOK Qv00_0_1 ([16, 16], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_1_p6 : oneOK Qv00_0_1 ([32, 16], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_1_p7 : oneOK Qv00_0_1 ([48, 16], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_1_p8 : oneOK Qv00_0_1 ([64, 32], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_1_p9 : oneOK Qv00_0_1 ([96, 16], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_1_p10 : oneOK Qv00_0_1 ([112, 16], 128, 30) = true := by
+  decide +kernel
+
+theorem v00_0_1 : coverChk Qv00_0_1
+    (128, 30, [1, 1, 2, 4, 8, 16, 16, 16, 32, 16, 16]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons v00_0_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 1 = 1)) <|
+    CoverPieces.cons v00_0_1_p1 (by norm_num) (by norm_num : ((1 : ℤ) + 1 = 2)) <|
+    CoverPieces.cons v00_0_1_p2 (by norm_num) (by norm_num : ((2 : ℤ) + 2 = 4)) <|
+    CoverPieces.cons v00_0_1_p3 (by norm_num) (by norm_num : ((4 : ℤ) + 4 = 8)) <|
+    CoverPieces.cons v00_0_1_p4 (by norm_num) (by norm_num : ((8 : ℤ) + 8 = 16)) <|
+    CoverPieces.cons v00_0_1_p5 (by norm_num) (by norm_num : ((16 : ℤ) + 16 = 32)) <|
+    CoverPieces.cons v00_0_1_p6 (by norm_num) (by norm_num : ((32 : ℤ) + 16 = 48)) <|
+    CoverPieces.cons v00_0_1_p7 (by norm_num) (by norm_num : ((48 : ℤ) + 16 = 64)) <|
+    CoverPieces.cons v00_0_1_p8 (by norm_num) (by norm_num : ((64 : ℤ) + 32 = 96)) <|
+    CoverPieces.cons v00_0_1_p9 (by norm_num) (by norm_num : ((96 : ℤ) + 16 = 112)) <|
+    CoverPieces.last v00_0_1_p10 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `v01` of the pair row `(0, 1)`. -/
+def Qv01_0_1 : List ℤ :=
+  chartQ rz_0_1 [-((1000000 : ℤ) ^ 2),
+      capV 528750 80853 178238 299290 445318 1000000 false true + ((1000000 : ℤ) ^ 2)] ((1000000 :
+      ℤ) ^ 2) 30 (1000000 : ℤ) [vtxZ 299290 false] [vtxZ 445318 true]
+
+theorem v01_0_1_p0 : oneOK Qv01_0_1 ([0, 16], 128, 30) = true := by
+  decide +kernel
+
+theorem v01_0_1_p1 : oneOK Qv01_0_1 ([16, 16], 128, 30) = true := by
+  decide +kernel
+
+theorem v01_0_1_p2 : oneOK Qv01_0_1 ([32, 32], 128, 30) = true := by
+  decide +kernel
+
+theorem v01_0_1_p3 : oneOK Qv01_0_1 ([64, 32], 128, 30) = true := by
+  decide +kernel
+
+theorem v01_0_1_p4 : oneOK Qv01_0_1 ([96, 16], 128, 30) = true := by
+  decide +kernel
+
+theorem v01_0_1_p5 : oneOK Qv01_0_1 ([112, 8], 128, 30) = true := by
+  decide +kernel
+
+theorem v01_0_1_p6 : oneOK Qv01_0_1 ([120, 4], 128, 30) = true := by
+  decide +kernel
+
+theorem v01_0_1_p7 : oneOK Qv01_0_1 ([124, 1], 128, 30) = true := by
+  decide +kernel
+
+theorem v01_0_1_p8 : oneOK Qv01_0_1 ([125, 1], 128, 30) = true := by
+  decide +kernel
+
+theorem v01_0_1_p9 : oneOK Qv01_0_1 ([126, 2], 128, 30) = true := by
+  decide +kernel
+
+theorem v01_0_1 : coverChk Qv01_0_1
+    (128, 30, [16, 16, 32, 32, 16, 8, 4, 1, 1, 2]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons v01_0_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 16 = 16)) <|
+    CoverPieces.cons v01_0_1_p1 (by norm_num) (by norm_num : ((16 : ℤ) + 16 = 32)) <|
+    CoverPieces.cons v01_0_1_p2 (by norm_num) (by norm_num : ((32 : ℤ) + 32 = 64)) <|
+    CoverPieces.cons v01_0_1_p3 (by norm_num) (by norm_num : ((64 : ℤ) + 32 = 96)) <|
+    CoverPieces.cons v01_0_1_p4 (by norm_num) (by norm_num : ((96 : ℤ) + 16 = 112)) <|
+    CoverPieces.cons v01_0_1_p5 (by norm_num) (by norm_num : ((112 : ℤ) + 8 = 120)) <|
+    CoverPieces.cons v01_0_1_p6 (by norm_num) (by norm_num : ((120 : ℤ) + 4 = 124)) <|
+    CoverPieces.cons v01_0_1_p7 (by norm_num) (by norm_num : ((124 : ℤ) + 1 = 125)) <|
+    CoverPieces.cons v01_0_1_p8 (by norm_num) (by norm_num : ((125 : ℤ) + 1 = 126)) <|
+    CoverPieces.last v01_0_1_p9 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `v10` of the pair row `(0, 1)`. -/
+def Qv10_0_1 : List ℤ :=
+  chartQ rz_0_1 [-((1000000 : ℤ) ^ 2),
+      capV 528750 80853 178238 299290 445318 1000000 true false + ((1000000 : ℤ) ^ 2)] ((1000000 :
+      ℤ) ^ 2) 30 (1000000 : ℤ) [vtxZ 299290 true] [vtxZ 445318 false]
+
+theorem v10_0_1_p0 : oneOK Qv10_0_1 ([0, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_1_p1 : oneOK Qv10_0_1 ([2, 1], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_1_p2 : oneOK Qv10_0_1 ([3, 1], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_1_p3 : oneOK Qv10_0_1 ([4, 4], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_1_p4 : oneOK Qv10_0_1 ([8, 4], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_1_p5 : oneOK Qv10_0_1 ([12, 4], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_1_p6 : oneOK Qv10_0_1 ([16, 4], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_1_p7 : oneOK Qv10_0_1 ([20, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_1_p8 : oneOK Qv10_0_1 ([22, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_1_p9 : oneOK Qv10_0_1 ([24, 1], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_1_p10 : oneOK Qv10_0_1 ([25, 1], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_1_p11 : oneOK Qv10_0_1 ([26, 2], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_1_p12 : oneOK Qv10_0_1 ([28, 4], 32, 30) = true := by
+  decide +kernel
+
+theorem v10_0_1 : coverChk Qv10_0_1
+    (32, 30, [2, 1, 1, 4, 4, 4, 4, 2, 2, 1, 1, 2, 4]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons v10_0_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 2 = 2)) <|
+    CoverPieces.cons v10_0_1_p1 (by norm_num) (by norm_num : ((2 : ℤ) + 1 = 3)) <|
+    CoverPieces.cons v10_0_1_p2 (by norm_num) (by norm_num : ((3 : ℤ) + 1 = 4)) <|
+    CoverPieces.cons v10_0_1_p3 (by norm_num) (by norm_num : ((4 : ℤ) + 4 = 8)) <|
+    CoverPieces.cons v10_0_1_p4 (by norm_num) (by norm_num : ((8 : ℤ) + 4 = 12)) <|
+    CoverPieces.cons v10_0_1_p5 (by norm_num) (by norm_num : ((12 : ℤ) + 4 = 16)) <|
+    CoverPieces.cons v10_0_1_p6 (by norm_num) (by norm_num : ((16 : ℤ) + 4 = 20)) <|
+    CoverPieces.cons v10_0_1_p7 (by norm_num) (by norm_num : ((20 : ℤ) + 2 = 22)) <|
+    CoverPieces.cons v10_0_1_p8 (by norm_num) (by norm_num : ((22 : ℤ) + 2 = 24)) <|
+    CoverPieces.cons v10_0_1_p9 (by norm_num) (by norm_num : ((24 : ℤ) + 1 = 25)) <|
+    CoverPieces.cons v10_0_1_p10 (by norm_num) (by norm_num : ((25 : ℤ) + 1 = 26)) <|
+    CoverPieces.cons v10_0_1_p11 (by norm_num) (by norm_num : ((26 : ℤ) + 2 = 28)) <|
+    CoverPieces.last v10_0_1_p12 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `v11` of the pair row `(0, 1)`. -/
+def Qv11_0_1 : List ℤ :=
+  chartQ rz_0_1 [-((1000000 : ℤ) ^ 2),
+      capV 528750 80853 178238 299290 445318 1000000 true true + ((1000000 : ℤ) ^ 2)] ((1000000 :
+      ℤ) ^ 2) 30 (1000000 : ℤ) [vtxZ 299290 true] [vtxZ 445318 true]
+
+theorem v11_0_1_p0 : oneOK Qv11_0_1 ([0, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem v11_0_1_p1 : oneOK Qv11_0_1 ([4, 2], 64, 30) = true := by
+  decide +kernel
+
+theorem v11_0_1_p2 : oneOK Qv11_0_1 ([6, 2], 64, 30) = true := by
+  decide +kernel
+
+theorem v11_0_1_p3 : oneOK Qv11_0_1 ([8, 8], 64, 30) = true := by
+  decide +kernel
+
+theorem v11_0_1_p4 : oneOK Qv11_0_1 ([16, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem v11_0_1_p5 : oneOK Qv11_0_1 ([20, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem v11_0_1_p6 : oneOK Qv11_0_1 ([24, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem v11_0_1_p7 : oneOK Qv11_0_1 ([28, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem v11_0_1_p8 : oneOK Qv11_0_1 ([32, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem v11_0_1_p9 : oneOK Qv11_0_1 ([36, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem v11_0_1_p10 : oneOK Qv11_0_1 ([40, 8], 64, 30) = true := by
+  decide +kernel
+
+theorem v11_0_1_p11 : oneOK Qv11_0_1 ([48, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem v11_0_1_p12 : oneOK Qv11_0_1 ([52, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem v11_0_1_p13 : oneOK Qv11_0_1 ([56, 4], 64, 30) = true := by
+  decide +kernel
+
+theorem v11_0_1_p14 : oneOK Qv11_0_1 ([60, 1], 64, 30) = true := by
+  decide +kernel
+
+theorem v11_0_1_p15 : oneOK Qv11_0_1 ([61, 1], 64, 30) = true := by
+  decide +kernel
+
+theorem v11_0_1_p16 : oneOK Qv11_0_1 ([62, 2], 64, 30) = true := by
+  decide +kernel
+
+theorem v11_0_1 : coverChk Qv11_0_1
+    (64, 30, [4, 2, 2, 8, 4, 4, 4, 4, 4, 4, 8, 4, 4, 4, 1, 1, 2]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons v11_0_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 4 = 4)) <|
+    CoverPieces.cons v11_0_1_p1 (by norm_num) (by norm_num : ((4 : ℤ) + 2 = 6)) <|
+    CoverPieces.cons v11_0_1_p2 (by norm_num) (by norm_num : ((6 : ℤ) + 2 = 8)) <|
+    CoverPieces.cons v11_0_1_p3 (by norm_num) (by norm_num : ((8 : ℤ) + 8 = 16)) <|
+    CoverPieces.cons v11_0_1_p4 (by norm_num) (by norm_num : ((16 : ℤ) + 4 = 20)) <|
+    CoverPieces.cons v11_0_1_p5 (by norm_num) (by norm_num : ((20 : ℤ) + 4 = 24)) <|
+    CoverPieces.cons v11_0_1_p6 (by norm_num) (by norm_num : ((24 : ℤ) + 4 = 28)) <|
+    CoverPieces.cons v11_0_1_p7 (by norm_num) (by norm_num : ((28 : ℤ) + 4 = 32)) <|
+    CoverPieces.cons v11_0_1_p8 (by norm_num) (by norm_num : ((32 : ℤ) + 4 = 36)) <|
+    CoverPieces.cons v11_0_1_p9 (by norm_num) (by norm_num : ((36 : ℤ) + 4 = 40)) <|
+    CoverPieces.cons v11_0_1_p10 (by norm_num) (by norm_num : ((40 : ℤ) + 8 = 48)) <|
+    CoverPieces.cons v11_0_1_p11 (by norm_num) (by norm_num : ((48 : ℤ) + 4 = 52)) <|
+    CoverPieces.cons v11_0_1_p12 (by norm_num) (by norm_num : ((52 : ℤ) + 4 = 56)) <|
+    CoverPieces.cons v11_0_1_p13 (by norm_num) (by norm_num : ((56 : ℤ) + 4 = 60)) <|
+    CoverPieces.cons v11_0_1_p14 (by norm_num) (by norm_num : ((60 : ℤ) + 1 = 61)) <|
+    CoverPieces.cons v11_0_1_p15 (by norm_num) (by norm_num : ((61 : ℤ) + 1 = 62)) <|
+    CoverPieces.last v11_0_1_p16 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `a0` of the pair row `(0, 1)`. -/
+def Qa0_0_1 : List ℤ :=
+  chartQ rz_0_1 [(528750 : ℤ) * (1000000 : ℤ) + (178238 : ℤ) * vtxZ 445318 false,
+      (80853 : ℤ) * (299290 : ℤ)] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0,
+      (299290 : ℤ)] [vtxZ 445318 false]
+
+theorem a0_0_1_p0 : oneOK Qa0_0_1 ([0, 1], 1, 31) = true := by
+  decide +kernel
+
+theorem a0_0_1 : coverChk Qa0_0_1
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last a0_0_1_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `a1` of the pair row `(0, 1)`. -/
+def Qa1_0_1 : List ℤ :=
+  chartQ rz_0_1 [(528750 : ℤ) * (1000000 : ℤ) + (178238 : ℤ) * vtxZ 445318 true,
+      (80853 : ℤ) * (299290 : ℤ)] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0,
+      (299290 : ℤ)] [vtxZ 445318 true]
+
+theorem a1_0_1_p0 : oneOK Qa1_0_1 ([0, 1], 1, 31) = true := by
+  decide +kernel
+
+theorem a1_0_1 : coverChk Qa1_0_1
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last a1_0_1_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `b0` of the pair row `(0, 1)`. -/
+def Qb0_0_1 : List ℤ :=
+  chartQ rz_0_1 [(528750 : ℤ) * (1000000 : ℤ) + (80853 : ℤ) * vtxZ 299290 false,
+      (178238 : ℤ) * (445318 : ℤ)] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [vtxZ 299290 false] [0,
+      (445318 : ℤ)]
+
+theorem b0_0_1_p0 : oneOK Qb0_0_1 ([0, 1], 1, 31) = true := by
+  decide +kernel
+
+theorem b0_0_1 : coverChk Qb0_0_1
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last b0_0_1_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `b1` of the pair row `(0, 1)`. -/
+def Qb1_0_1 : List ℤ :=
+  chartQ rz_0_1 [(528750 : ℤ) * (1000000 : ℤ) + (80853 : ℤ) * vtxZ 299290 true,
+      (178238 : ℤ) * (445318 : ℤ)] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [vtxZ 299290 true] [0,
+      (445318 : ℤ)]
+
+theorem b1_0_1_p0 : oneOK Qb1_0_1 ([0, 2], 4, 31) = true := by
+  decide +kernel
+
+theorem b1_0_1_p1 : oneOK Qb1_0_1 ([2, 1], 4, 31) = true := by
+  decide +kernel
+
+theorem b1_0_1_p2 : oneOK Qb1_0_1 ([3, 1], 4, 31) = true := by
+  decide +kernel
+
+theorem b1_0_1 : coverChk Qb1_0_1
+    (4, 31, [2, 1, 1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons b1_0_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 2 = 2)) <|
+    CoverPieces.cons b1_0_1_p1 (by norm_num) (by norm_num : ((2 : ℤ) + 1 = 3)) <|
+    CoverPieces.last b1_0_1_p2 (by norm_num))
+    (by norm_num) (by norm_num)
+
+theorem c_0_1 : chartsOK rz_0_1 30 528750 80853 178238 299290 445318 1000000 cv_0_1 = true := by
+  refine CoverPieces.charts ⟨by decide +kernel,
+      by decide +kernel⟩ (fun i j => ?_) (fun j => ?_) (fun i => ?_)
+  · cases i <;> cases j
+    · exact v00_0_1
+    · exact v01_0_1
+    · exact v10_0_1
+    · exact v11_0_1
+  · cases j
+    · exact a0_0_1
+    · exact a1_0_1
+  · cases i
+    · exact b0_0_1
+    · exact b1_0_1
 
 /-- **The bound of the pair row `(0, 1)`** on its domain (box charts). -/
 theorem pair_0_1 {ι : Type} [Fintype ι] (S : System (Fin 2) ι) (hh : ∀ r, S.h r = ubar r)
@@ -875,8 +1574,156 @@ def cv_1_1 : ChartCovers where
   ea j := if j then (1, 31, [1]) else (1, 31, [1])
   eb i := if i then (1, 31, [1]) else (1, 31, [1])
 
-theorem c_1_1 : chartsOK rz_1_1 30 552896 153044 153044 445318 445318 1000000 cv_1_1 = true := by
+/-- The chart polynomial `v00` of the pair row `(1, 1)`. -/
+def Qv00_1_1 : List ℤ :=
+  chartQ rz_1_1 [-((1000000 : ℤ) ^ 2),
+      capV 552896 153044 153044 445318 445318 1000000 false false + ((1000000 : ℤ) ^ 2)] ((1000000
+      : ℤ) ^ 2) 30 (1000000 : ℤ) [vtxZ 445318 false] [vtxZ 445318 false]
+
+theorem v00_1_1_p0 : oneOK Qv00_1_1 ([0, 1], 2, 30) = true := by
   decide +kernel
+
+theorem v00_1_1_p1 : oneOK Qv00_1_1 ([1, 1], 2, 30) = true := by
+  decide +kernel
+
+theorem v00_1_1 : coverChk Qv00_1_1
+    (2, 30, [1, 1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons v00_1_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 1 = 1)) <|
+    CoverPieces.last v00_1_1_p1 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `v01` of the pair row `(1, 1)`. -/
+def Qv01_1_1 : List ℤ :=
+  chartQ rz_1_1 [-((1000000 : ℤ) ^ 2),
+      capV 552896 153044 153044 445318 445318 1000000 false true + ((1000000 : ℤ) ^ 2)] ((1000000
+      : ℤ) ^ 2) 30 (1000000 : ℤ) [vtxZ 445318 false] [vtxZ 445318 true]
+
+theorem v01_1_1_p0 : oneOK Qv01_1_1 ([0, 1], 2, 30) = true := by
+  decide +kernel
+
+theorem v01_1_1_p1 : oneOK Qv01_1_1 ([1, 1], 2, 30) = true := by
+  decide +kernel
+
+theorem v01_1_1 : coverChk Qv01_1_1
+    (2, 30, [1, 1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons v01_1_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 1 = 1)) <|
+    CoverPieces.last v01_1_1_p1 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `v10` of the pair row `(1, 1)`. -/
+def Qv10_1_1 : List ℤ :=
+  chartQ rz_1_1 [-((1000000 : ℤ) ^ 2),
+      capV 552896 153044 153044 445318 445318 1000000 true false + ((1000000 : ℤ) ^ 2)] ((1000000
+      : ℤ) ^ 2) 30 (1000000 : ℤ) [vtxZ 445318 true] [vtxZ 445318 false]
+
+theorem v10_1_1_p0 : oneOK Qv10_1_1 ([0, 1], 2, 30) = true := by
+  decide +kernel
+
+theorem v10_1_1_p1 : oneOK Qv10_1_1 ([1, 1], 2, 30) = true := by
+  decide +kernel
+
+theorem v10_1_1 : coverChk Qv10_1_1
+    (2, 30, [1, 1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons v10_1_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 1 = 1)) <|
+    CoverPieces.last v10_1_1_p1 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `v11` of the pair row `(1, 1)`. -/
+def Qv11_1_1 : List ℤ :=
+  chartQ rz_1_1 [-((1000000 : ℤ) ^ 2),
+      capV 552896 153044 153044 445318 445318 1000000 true true + ((1000000 : ℤ) ^ 2)] ((1000000 :
+      ℤ) ^ 2) 30 (1000000 : ℤ) [vtxZ 445318 true] [vtxZ 445318 true]
+
+theorem v11_1_1_p0 : oneOK Qv11_1_1 ([0, 1], 2, 30) = true := by
+  decide +kernel
+
+theorem v11_1_1_p1 : oneOK Qv11_1_1 ([1, 1], 2, 30) = true := by
+  decide +kernel
+
+theorem v11_1_1 : coverChk Qv11_1_1
+    (2, 30, [1, 1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.cons v11_1_1_p0 (by norm_num) (by norm_num : ((0 : ℤ) + 1 = 1)) <|
+    CoverPieces.last v11_1_1_p1 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `a0` of the pair row `(1, 1)`. -/
+def Qa0_1_1 : List ℤ :=
+  chartQ rz_1_1 [(552896 : ℤ) * (1000000 : ℤ) + (153044 : ℤ) * vtxZ 445318 false,
+      (153044 : ℤ) * (445318 : ℤ)] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0,
+      (445318 : ℤ)] [vtxZ 445318 false]
+
+theorem a0_1_1_p0 : oneOK Qa0_1_1 ([0, 1], 1, 31) = true := by
+  decide +kernel
+
+theorem a0_1_1 : coverChk Qa0_1_1
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last a0_1_1_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `a1` of the pair row `(1, 1)`. -/
+def Qa1_1_1 : List ℤ :=
+  chartQ rz_1_1 [(552896 : ℤ) * (1000000 : ℤ) + (153044 : ℤ) * vtxZ 445318 true,
+      (153044 : ℤ) * (445318 : ℤ)] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [0,
+      (445318 : ℤ)] [vtxZ 445318 true]
+
+theorem a1_1_1_p0 : oneOK Qa1_1_1 ([0, 1], 1, 31) = true := by
+  decide +kernel
+
+theorem a1_1_1 : coverChk Qa1_1_1
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last a1_1_1_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `b0` of the pair row `(1, 1)`. -/
+def Qb0_1_1 : List ℤ :=
+  chartQ rz_1_1 [(552896 : ℤ) * (1000000 : ℤ) + (153044 : ℤ) * vtxZ 445318 false,
+      (153044 : ℤ) * (445318 : ℤ)] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [vtxZ 445318 false] [0,
+      (445318 : ℤ)]
+
+theorem b0_1_1_p0 : oneOK Qb0_1_1 ([0, 1], 1, 31) = true := by
+  decide +kernel
+
+theorem b0_1_1 : coverChk Qb0_1_1
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last b0_1_1_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+/-- The chart polynomial `b1` of the pair row `(1, 1)`. -/
+def Qb1_1_1 : List ℤ :=
+  chartQ rz_1_1 [(552896 : ℤ) * (1000000 : ℤ) + (153044 : ℤ) * vtxZ 445318 true,
+      (153044 : ℤ) * (445318 : ℤ)] ((1000000 : ℤ) ^ 2) 30 (1000000 : ℤ) [vtxZ 445318 true] [0,
+      (445318 : ℤ)]
+
+theorem b1_1_1_p0 : oneOK Qb1_1_1 ([0, 1], 1, 31) = true := by
+  decide +kernel
+
+theorem b1_1_1 : coverChk Qb1_1_1
+    (1, 31, [1]) = true :=
+  CoverPieces.chk (
+    CoverPieces.last b1_1_1_p0 (by norm_num))
+    (by norm_num) (by norm_num)
+
+theorem c_1_1 : chartsOK rz_1_1 30 552896 153044 153044 445318 445318 1000000 cv_1_1 = true := by
+  refine CoverPieces.charts ⟨by decide +kernel,
+      by decide +kernel⟩ (fun i j => ?_) (fun j => ?_) (fun i => ?_)
+  · cases i <;> cases j
+    · exact v00_1_1
+    · exact v01_1_1
+    · exact v10_1_1
+    · exact v11_1_1
+  · cases j
+    · exact a0_1_1
+    · exact a1_1_1
+  · cases i
+    · exact b0_1_1
+    · exact b1_1_1
 
 /-- **The bound of the pair row `(1, 1)`** on its domain (box charts). -/
 theorem pair_1_1 {ι : Type} [Fintype ι] (S : System (Fin 2) ι) (hh : ∀ r, S.h r = ubar r)

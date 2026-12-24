@@ -1,7 +1,7 @@
 #!/bin/bash
 # Gate for the base-form ladder files (N21 m5..m9, N22 m3..m5), the N23 cut files (m3, m4), the cosine ceilings and the
 # capstone wiring:
-# Ladder/{BaseAssembly,RootBRows,TripleK,FieldsBase,Capstone}.lean and Ladder/Bind/F{21_*,22_3,22_4,22_5}{Pairs,Psd,Scalars,Cert}.lean,
+# Ladder/{BaseAssembly,RootBRows,TripleK,CoverPieces,FieldsBase,Capstone}.lean and Ladder/Bind/F{21_*,22_3,22_4,22_5}{Pairs,Psd,Scalars,Cert}.lean,
 # Ladder/AssemblyS.lean, MarkedBound/Bridge/ChartsUVSum.lean, Ladder/{DataX,Bind,UV} of 23-3 and 23-4.
 # Usage (atlas-lean root, elan on PATH, those modules built): gate_base.sh OUT DEP     (DEP = the deposit tree)
 #   1. regenerate: gen_cert_base.py, gen_psd.py --base and gen_pairs_base.py reproduce the committed modules byte for byte
@@ -37,14 +37,14 @@ for f in $FILES; do for k in Pairs Psd Scalars Cert; do
   else echo "REGEN_DIFF $f$k"; fail=1; fi
 done; done
 for x in $CUTM; do if cmp -s $DIR/$x.lean $T/cut/$x.lean; then echo "REGEN_OK $x $(sha256sum < $DIR/$x.lean | cut -c1-64)"; else echo "REGEN_DIFF $x"; fail=1; fi; done
-sha256sum MathlibExt/Geometry/SpherePackingDimensionFour/MarkedBound/Bridge/ChartsUVSum.lean $DIR/AssemblyS.lean $DIR/BaseAssembly.lean $DIR/RootBRows.lean $DIR/TripleK.lean $DIR/Assembly.lean $DIR/FieldsBase.lean $DIR/Capstone.lean | sed 's/^/SHA /'
+sha256sum MathlibExt/Geometry/SpherePackingDimensionFour/MarkedBound/Bridge/ChartsUVSum.lean $DIR/AssemblyS.lean $DIR/BaseAssembly.lean $DIR/RootBRows.lean $DIR/TripleK.lean $DIR/CoverPieces.lean $DIR/Assembly.lean $DIR/FieldsBase.lean $DIR/Capstone.lean | sed 's/^/SHA /'
 echo "== 2. build + axioms"
 lake build $PKG.Capstone > $T/build.log 2>&1
 rc=$?; echo "BUILD_RC=$rc"; [ $rc -eq 0 ] || { grep -m5 "error" $T/build.log; fail=1; }
 AX=$T/ax.lean; NS=D4Packing.CasePairs.Ladder
 { echo "import $PKG.Capstone"
   for t in LBase.triples_of_charts LBase.markedData_base LRootB.G2R_eq LRootB.rowPB_eq LRootB.rowFactsB LRootB.rowsBounded_boundB \
-           LRootB.markedData_baseB TripleK.triplesK_of_charts TripleK.TripleBoundK.of_tripleBound TripleK.rowsBoundedM_ofBK LAsm.markedData_ladder; do echo "#print axioms $NS.$t"; done
+           LRootB.markedData_baseB CoverPieces.chk CoverPieces.charts TripleK.triplesK_of_charts TripleK.TripleBoundK.of_tripleBound TripleK.rowsBoundedM_ofBK LAsm.markedData_ladder; do echo "#print axioms $NS.$t"; done
   for f in $FILES; do for t in Pairs.pair_0_0 Pairs.pair_0_1 Pairs.pair_1_1 Psd.psdQ Psd.psdF Scal.ok Cert.hβ Cert.pairs Cert.cert; do echo "#print axioms $NS.$f.$t"; done; done
   echo "#print axioms $NS.F22_5.Scal.neg"
   for f in $CUT; do for t in momsOK Bind.pairs Scal.ok Cert.cert; do echo "#print axioms $NS.$f.$t"; done; done

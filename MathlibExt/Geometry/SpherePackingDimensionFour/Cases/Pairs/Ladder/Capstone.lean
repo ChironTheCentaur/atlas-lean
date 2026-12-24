@@ -27,7 +27,7 @@ Pair rows, forms, one-point conditions, caps and moments of all 18 files are pro
 
 namespace D4Packing.CasePairs.Ladder.Capstone
 
-open D4Packing.Cases D4Packing.CasePairs D4Packing.CasePairsData
+open D4Packing.PackingBounds D4Packing.Cases D4Packing.CasePairs D4Packing.CasePairsData
 
 /-- **What is left of the four ladder fields.** -/
 structure LadderInputs : Prop where

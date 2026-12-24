@@ -24,6 +24,7 @@ name = argv[0]
 PK = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs'
 out = argv[1] if len(argv) > 1 else os.path.join(atlas, PK.replace('.', '/'), 'Ladder/Bind/%sPairs.lean' % name)
 E = 10 ** 6; d = E * E
+PIECES = name in ('F22_3', 'F22_5')           # long covers: one kernel check per piece (Ladder/CoverPieces.lean)
 ROOTB = {'F22_5': 'X_N22_m5'}.get(name)      # the module RootB/Data/<X> of the file's forms (b)
 RB = ' rb' if ROOTB else ''; X = 'X' if ROOTB else ''
 RBDEF = 'D4Packing.CasePairs.RootB.%s.tab.rb lamS' % ROOTB
@@ -112,10 +113,11 @@ kernel, give the bound of the bridge's pair row on the statement's domain.
 @[expose] public section
 
 set_option autoImplicit false
-''' % (PK, name, PK, PK, '\npublic import %s.Ladder.RootBRows\npublic import %s.RootB.Data.%s' % (PK, PK, ROOTB) if ROOTB else '', name))
+''' % (PK, name, PK, PK, ('\npublic import %s.Ladder.RootBRows\npublic import %s.RootB.Data.%s' % (PK, PK, ROOTB) if ROOTB else '') + ('\npublic import %s.Ladder.CoverPieces' % PK if PIECES else ''), name))
 NS = 'D4Packing.CasePairs.Ladder.%s.Pairs' % name
 L.append('namespace %s\n' % NS)
 L.append('open D4Packing.MarkedBridge D4Packing.Marked D4Packing.CasePairs.Ordinary\n')
+if PIECES: L.append('open D4Packing.Reduction\n')
 if ROOTB:
     L.append('open D4Packing.CasePairs.Ladder.LRootB\n')
     L.append('/-- The forms (b) of the file on the scale of `tab`. -/\nabbrev rb : RootBData (Fin 2) := %s\n' % RBDEF)
@@ -189,6 +191,18 @@ for k, (r, s, q, A, B1, B2, upP) in enumerate(data):
     summary.append(((r, s), regime, N, q.bit_length(), pieces))
     def cdl(t): return '(%d, %d, %s)' % (t[0], t[1], '[' + ', '.join(map(str, t[2])) + ']')
     nm = '%d_%d' % (r, s)
+    def pieces_thm(key, qtext, c):
+        # one `oneOK` theorem per piece with literal ends, then the cover check from them
+        D, M, ws = c; Qn = 'Q%s_%s' % (key, nm); u = 0; ends = []
+        L.append('/-- The chart polynomial `%s` of the pair row `(%d, %d)`. -/\ndef %s : List ℤ :=\n  chartQ rz_%s %s\n' % (key, r, s, Qn, nm, qtext))
+        for i, w in enumerate(ws):
+            L.append('theorem %s_%s_p%d : oneOK %s ([%d, %d], %d, %d) = true := by\n  decide +kernel\n' % (key, nm, i, Qn, u, w, D, M))
+            ends.append((u, w)); u += w
+        assert u == D
+        t = 'CoverPieces.last %s_%s_p%d (by norm_num)' % (key, nm, len(ws) - 1)
+        for i in range(len(ws) - 2, -1, -1):
+            t = 'CoverPieces.cons %s_%s_p%d (by norm_num) (by norm_num : ((%d : ℤ) + %d = %d)) <|\n    %s' % (key, nm, i, ends[i][0], ends[i][1], ends[i + 1][0], t)
+        L.append('theorem %s_%s : coverChk %s\n    %s = true :=\n  CoverPieces.chk (\n    %s)\n    (by norm_num) (by norm_num)\n' % (key, nm, Qn, cdl(c), t))
     pr = '((%d : Fin %d), (%d : Fin %d))' % (r, len(raw['h']), s, len(raw['h']))
     L.append('theorem z_%s : rowZ%sOK tab.fd%s (tab.rowData ubar %s) %s.1 %s.2 %d %d := by\n  decide +kernel\n'
              % (nm, X, RB, pr, pr, pr, q, N))
@@ -221,7 +235,22 @@ for k, (r, s, q, A, B1, B2, upP) in enumerate(data):
                  % (cdl(cd['v', 1, 1]), cdl(cd['v', 1, 0]), cdl(cd['v', 0, 1]), cdl(cd['v', 0, 0])))
         L.append('  ea j := if j then %s else %s' % (cdl(cd['a', 1]), cdl(cd['a', 0])))
         L.append('  eb i := if i then %s else %s\n' % (cdl(cd['b', 1]), cdl(cd['b', 0])))
-        L.append('theorem c_%s : chartsOK rz_%s %d %d %d %d %d %d %d cv_%s = true := by\n  decide +kernel\n'
+        if PIECES:
+            bl = {0: 'false', 1: 'true'}; e2 = '((%d : ℤ) ^ 2)' % E; zz = lambda x: '(%d : ℤ)' % x
+            cp = lambda i, j: 'capV %d %d %d %d %d %d %s %s' % (Bb, W1, W2, H1, H2, E, bl[i], bl[j])
+            vz = lambda h, i: 'vtxZ %d %s' % (h, bl[i])
+            for i in (0, 1):
+                for j in (0, 1):
+                    pieces_thm('v%d%d' % (i, j), '[-%s, %s + %s] %s %d %s [%s] [%s]' % (e2, cp(i, j), e2, e2, N, zz(E), vz(H1, i), vz(H2, j)), cd['v', i, j])
+            for j in (0, 1):
+                pieces_thm('a%d' % j, '[%s * %s + %s * %s, %s * %s] %s %d %s [0, %s] [%s]' % (zz(Bb), zz(E), zz(W2), vz(H2, j), zz(W1), zz(H1), e2, N, zz(E), zz(H1), vz(H2, j)), cd['a', j])
+            for i in (0, 1):
+                pieces_thm('b%d' % i, '[%s * %s + %s * %s, %s * %s] %s %d %s [%s] [0, %s]' % (zz(Bb), zz(E), zz(W1), vz(H1, i), zz(W2), zz(H2), e2, N, zz(E), vz(H1, i), zz(H2)), cd['b', i])
+            L.append('theorem c_%s : chartsOK rz_%s %d %d %d %d %d %d %d cv_%s = true := by\n' % (nm, nm, N, Bb, W1, W2, H1, H2, E, nm) +
+                     '  refine CoverPieces.charts ⟨by decide +kernel, by decide +kernel⟩ (fun i j => ?_) (fun j => ?_) (fun i => ?_)\n'
+                     '  · cases i <;> cases j\n' + ''.join('    · exact v%d%d_%s\n' % (i, j, nm) for i in (0, 1) for j in (0, 1)) +
+                     '  · cases j\n    · exact a0_%s\n    · exact a1_%s\n  · cases i\n    · exact b0_%s\n    · exact b1_%s\n' % (nm, nm, nm, nm))
+        else: L.append('theorem c_%s : chartsOK rz_%s %d %d %d %d %d %d %d cv_%s = true := by\n  decide +kernel\n'
                  % (nm, nm, N, Bb, W1, W2, H1, H2, E, nm))
         if ROOTB:
             L.append(head +
@@ -237,7 +266,8 @@ for k, (r, s, q, A, B1, B2, upP) in enumerate(data):
     else:
         ks = []
         for key, (Q, tmpl) in covs.items():
-            L.append('-- A large dyadic cover: its kernel check outlasts the default heartbeat budget.\nset_option maxHeartbeats 0 in\ntheorem %s_%s : coverChk (chartQ rz_%s %s)\n    %s = true := by\n  decide +kernel\n'
+            if PIECES: pieces_thm(key, sub(tmpl), cd[key])
+            else: L.append('-- A large dyadic cover: its kernel check outlasts the default heartbeat budget.\nset_option maxHeartbeats 0 in\ntheorem %s_%s : coverChk (chartQ rz_%s %s)\n    %s = true := by\n  decide +kernel\n'
                      % (key, nm, nm, sub(tmpl), cdl(cd[key])))
             ks.append('(%s := %s_%s)' % (key, key, nm))
         lem = 'pairBound_flatZ' if regime == 'flat' else 'pairBound_cutZ'
