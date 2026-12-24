@@ -405,4 +405,233 @@ theorem evenShift_eq_zero_of_base {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin
   rw [integral_evenShift hS hij c (by simpa [hr₀] using h2i) θ,
     evenQr_shift_eq_zero hS hij hB m hband c _ (by simpa [hr₀] using h2i), neg_zero]
 
+/-! ## The even open set -/
+
+/-- The `l`-th coordinate of the offset of the second centre from the first. -/
+noncomputable def offC (l : Fin d) {m : ℕ} (y : Fin (m + (2 + m)) → Fin d → ℝ) : ℝ :=
+  y (centreIdx₂ m) l - y (centreIdx₁ m) l
+
+theorem continuous_offC (l : Fin d) (m : ℕ) :
+    Continuous fun y : Fin (m + (2 + m)) → Fin d → ℝ => offC l y := by
+  unfold offC; fun_prop
+
+/-- The angle of the planar offset (for `offC i y > 0`). -/
+noncomputable def evenφ (i j : Fin d) {m : ℕ} (y : Fin (m + (2 + m)) → Fin d → ℝ) : ℝ :=
+  Real.arctan (offC j y / offC i y)
+
+/-- Translate the first centre to the axis, then rotate the planar offset onto `e_i`. -/
+noncomputable def evenZ {i j : Fin d} (hij : i ≠ j) (m : ℕ) (y : Fin (m + (2 + m)) → Fin d → ℝ) :
+    Fin (m + (2 + m)) → Fin d → ℝ :=
+  slotRot hij (evenφ i j y) (fun l => y l + -planarPart hij (y (centreIdx₁ m)))
+
+/-- The open conditions of the base set. -/
+def evenW (i j : Fin d) (m : ℕ) : Set (Fin (m + (2 + m)) → Fin d → ℝ) :=
+  {z | axisPart i j (z (centreIdx₁ m)) ≠ axisPart i j (z (centreIdx₂ m))} ∩
+    ((⋂ a : Fin m, {z | z (Fin.castAdd (2 + m) a) ∈ negSector i j}) ∩
+    ⋂ a : Fin m, {z | z (Fin.natAdd m (Fin.natAdd 2 a)) -
+      z (centreIdx₂ m) i • (Pi.single i 1 : Fin d → ℝ) ∈ posSector i j})
+
+/-- **The even open set**: separated configurations with `offC i > 0` whose normal form `evenZ`
+satisfies the open conditions of the base set. -/
+noncomputable def evenU {i j : Fin d} (hij : i ≠ j) (m : ℕ) : Set (Fin (m + (2 + m)) → Fin d → ℝ) :=
+  sepSet d _ ∩ ({y | 0 < offC i y} ∩ evenZ hij m ⁻¹' evenW i j m)
+
+theorem continuous_axisPart (i j : Fin d) : Continuous (axisPart i j) := by
+  refine continuous_pi fun l => ?_
+  simp only [axisPart]
+  split_ifs
+  · exact continuous_const
+  · exact continuous_apply l
+
+theorem isOpen_evenW (i j : Fin d) (m : ℕ) : IsOpen (evenW i j m) := by
+  have h1 : Continuous fun z : Fin (m + (2 + m)) → Fin d → ℝ => axisPart i j (z (centreIdx₁ m)) :=
+    (continuous_axisPart i j).comp (continuous_apply _)
+  have h2 : Continuous fun z : Fin (m + (2 + m)) → Fin d → ℝ => axisPart i j (z (centreIdx₂ m)) :=
+    (continuous_axisPart i j).comp (continuous_apply _)
+  refine (isOpen_ne_fun h1 h2).inter
+    ((isOpen_iInter_of_finite fun a : Fin m => ?_).inter
+      (isOpen_iInter_of_finite fun a : Fin m => ?_))
+  · exact (isOpen_negSector i j).preimage (continuous_apply _)
+  · have hc : Continuous fun z : Fin (m + (2 + m)) → Fin d → ℝ =>
+        z (Fin.natAdd m (Fin.natAdd 2 a)) - z (centreIdx₂ m) i • (Pi.single i 1 : Fin d → ℝ) := by
+      fun_prop
+    exact (isOpen_posSector i j).preimage hc
+
+theorem continuousOn_evenZ {i j : Fin d} (hij : i ≠ j) (m : ℕ) :
+    ContinuousOn (evenZ hij m) {y | 0 < offC i y} := by
+  have hq : ContinuousOn (fun y : Fin (m + (2 + m)) → Fin d → ℝ => offC j y / offC i y)
+      {y | 0 < offC i y} :=
+    (continuous_offC j m).continuousOn.div (continuous_offC i m).continuousOn
+      fun y hy => ne_of_gt hy
+  have hφ : ContinuousOn (fun y : Fin (m + (2 + m)) → Fin d → ℝ => evenφ i j y)
+      {y | 0 < offC i y} := by
+    unfold evenφ; exact Real.continuous_arctan.comp_continuousOn hq
+  have hT : Continuous fun y : Fin (m + (2 + m)) → Fin d → ℝ =>
+      fun l => y l + -planarPart hij (y (centreIdx₁ m)) :=
+    continuous_pi fun l => (continuous_apply l).add
+      ((continuous_planarPart hij).comp (continuous_apply _)).neg
+  have hJ := continuous_slotRot_joint (k := m + (2 + m)) hij
+  have := hJ.comp_continuousOn (hφ.prodMk hT.continuousOn)
+  unfold evenZ
+  exact this
+
+theorem isOpen_evenU {i j : Fin d} (hij : i ≠ j) (m : ℕ) : IsOpen (evenU hij m) :=
+  sepSet_isOpen.inter ((continuousOn_evenZ hij m).isOpen_inter_preimage
+    (isOpen_lt continuous_const (continuous_offC i m)) (isOpen_evenW i j m))
+
+theorem evenU_subset {i j : Fin d} (hij : i ≠ j) (m : ℕ) : evenU hij m ⊆ sepSet d _ :=
+  fun _ hy => hy.1
+
+/-- The normal form lies in the base set. -/
+theorem evenZ_mem_base {i j : Fin d} (hij : i ≠ j) {m : ℕ} {y : Fin (m + (2 + m)) → Fin d → ℝ}
+    (hy : y ∈ evenU hij m) : evenZ hij m y ∈ evenBase hij m := by
+  obtain ⟨hsep, hoff, hW⟩ := hy
+  have hoff' : 0 < offC i y := hoff
+  obtain ⟨hax, hneg, hpos⟩ := hW
+  have hneg := mem_iInter.1 hneg
+  have hpos := mem_iInter.1 hpos
+  set φ := evenφ i j y with hφ
+  set w := y (centreIdx₂ m) + -planarPart hij (y (centreIdx₁ m)) with hw
+  have hwi : w i = offC i y := by
+    simp [hw, offC, planarPart, coordFrame_perp_i hij]; ring
+  have hwj : w j = offC j y := by
+    simp [hw, offC, planarPart, coordFrame_perp_j hij]; ring
+  have hc1 : evenZ hij m y (centreIdx₁ m) =
+      (AngularInduction.coordFrame hij).perp (y (centreIdx₁ m)) := by
+    simp only [evenZ, slotRot]
+    rw [show y (centreIdx₁ m) + -planarPart hij (y (centreIdx₁ m)) =
+      (AngularInduction.coordFrame hij).perp (y (centreIdx₁ m)) by simp [planarPart], rot_perp]
+  have hc2 : evenZ hij m y (centreIdx₂ m) = (coordRot hij).rot φ w := rfl
+  -- the rotation of the offset
+  set a := offC i y
+  set b := offC j y
+  have hcos : 0 < Real.cos φ := Real.cos_arctan_pos _
+  have hsin : Real.sin φ = b / a * Real.cos φ := by
+    rw [hφ, evenφ, Real.sin_arctan, Real.cos_arctan, mul_one_div]
+  have hrot : ∀ z : Fin d → ℝ, (coordRot hij).rot φ z i = Real.cos φ * z i + Real.sin φ * z j ∧
+      (coordRot hij).rot φ z j = -Real.sin φ * z i + Real.cos φ * z j := by
+    intro z
+    show planeRot i j (-φ) z i = _ ∧ planeRot i j (-φ) z j = _
+    refine ⟨?_, ?_⟩ <;> simp [planeRot, Ne.symm hij, Real.cos_neg, Real.sin_neg]
+  have hZ2j : evenZ hij m y (centreIdx₂ m) j = 0 := by
+    rw [hc2, (hrot w).2, hwi, hwj, hsin]
+    field_simp
+    ring
+  have hZ2i : 0 < evenZ hij m y (centreIdx₂ m) i := by
+    rw [hc2, (hrot w).1, hwi, hwj, hsin]
+    have : Real.cos φ * a + b / a * Real.cos φ * b = Real.cos φ * (a + b ^ 2 / a) := by ring
+    rw [this]
+    exact mul_pos hcos (add_pos_of_pos_of_nonneg hoff' (div_nonneg (sq_nonneg b) hoff'.le))
+  refine ⟨?_, ?_, ?_, hZ2j, hZ2i, hax, hneg, hpos⟩
+  · refine slotRot_mem_sepSet hij φ fun a b hab h => hsep hab (add_right_cancel h)
+  · rw [hc1]; exact coordFrame_perp_i hij _
+  · rw [hc1]; exact coordFrame_perp_j hij _
+
+/-- **The shift identity on the even open set.** -/
+theorem evenShift_on_evenU {hd : 2 < d} {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
+    (hS : ∀ n, IsSepDensity hd n (S n)) {i j : Fin d} (hij : i ≠ j) (hB : EvenQBounded hij S)
+    (m : ℕ) (hband : ∀ c : TwoConfig d m i j, ∃ c0 c4 cm4 : ℂ, ∀ x : ℝ,
+      evenQ hij S m c x = c0 + c4 * exp (4 * I * x) + cm4 * exp (-4 * I * x))
+    (θ : ℝ) {y : Fin (m + (2 + m)) → Fin d → ℝ} (hy : y ∈ evenU hij m) :
+    evenShift hij (S _) θ y = 0 := by
+  have hZ := evenZ_mem_base hij hy
+  set p := planarPart hij (y (centreIdx₁ m)) with hp
+  set y' : Fin (m + (2 + m)) → Fin d → ℝ := fun l => y l + -p with hy'
+  have hy's : y' ∈ sepSet d _ := fun a b hab h => hy.1 hab (add_right_cancel h)
+  have hZy : y' = slotRot hij (-evenφ i j y) (evenZ hij m y) := by
+    rw [evenZ, slotRot_add, neg_add_cancel, slotRot_zero]
+  have hyy : y = fun l => y' l + p := by funext l; simp [hy']
+  calc evenShift hij (S _) θ y = evenShift hij (S _) θ (fun l => y' l + p) := congrArg _ hyy
+    _ = evenShift hij (S _) θ y' := evenShift_translate (hS _) hij θ p hy's
+    _ = 0 := by
+      rw [hZy, evenShift_slotRot]
+      exact evenShift_eq_zero_of_base hS hij hB m hband _ hZ
+
+/-- The even witness: the axis points `(l - m) e_i`, with a third axis vector `e_k` added at the
+second centre (so the two centres have distinct axis parts). -/
+noncomputable def evenWit (i k : Fin d) (m : ℕ) : Fin (m + (2 + m)) → Fin d → ℝ :=
+  fun l => (((l : ℕ) : ℝ) - m) • (Pi.single i 1 : Fin d → ℝ) +
+    if l = centreIdx₂ m then (Pi.single k 1 : Fin d → ℝ) else 0
+
+theorem exists_third_axis (hd : 2 < d) (i j : Fin d) : ∃ k : Fin d, k ≠ i ∧ k ≠ j := by
+  by_contra h
+  push_neg at h
+  have hsub : (Finset.univ : Finset (Fin d)) ⊆ {i, j} := fun x _ => by
+    by_cases hx : x = i
+    · simp [hx]
+    · simp [h x hx]
+  have h1 := Finset.card_le_card hsub
+  have h2 : ({i, j} : Finset (Fin d)).card ≤ 2 := Finset.card_le_two
+  rw [Finset.card_univ, Fintype.card_fin] at h1
+  omega
+
+theorem evenU_nonempty (hd : 2 < d) {i j : Fin d} (hij : i ≠ j) (m : ℕ) :
+    (evenU hij m).Nonempty := by
+  obtain ⟨k, hki, hkj⟩ := exists_third_axis hd i j
+  set Y := evenWit i k m with hY
+  have hY1 : Y (centreIdx₁ m) = 0 := by simp [hY, evenWit, val_centreIdx₁, c₁_ne_c₂]
+  have hY2 : Y (centreIdx₂ m) = Pi.single i 1 + Pi.single k 1 := by
+    simp [hY, evenWit, val_centreIdx₂]
+  have hYm : ∀ a : Fin m, Y (Fin.castAdd (2 + m) a) = (((a : ℕ) : ℝ) - m) • Pi.single i 1 :=
+    fun a => by simp [hY, evenWit, gm_ne_c₂ a]
+  have hYp : ∀ a : Fin m, Y (Fin.natAdd m (Fin.natAdd 2 a)) =
+      (((a : ℕ) : ℝ) + 2) • Pi.single i 1 := fun a => by
+    simp only [hY, evenWit, if_neg (gp_ne_c₂ a), add_zero, Fin.coe_natAdd]
+    congr 1; push_cast; ring
+  have hZ : evenZ hij m Y = Y := by
+    have hφ : evenφ i j Y = 0 := by
+      simp [evenφ, offC, hY1, hY2, Ne.symm hij, Ne.symm hkj]
+    have hp : planarPart hij (Y (centreIdx₁ m)) = 0 := by
+      rw [hY1]; simp [planarPart, coordFrame_perp]
+    simp only [evenZ, hφ, hp, neg_zero, add_zero, slotRot_zero]
+  refine ⟨Y, fun a b hab h => hab ?_, ?_, ?_⟩
+  · have := congrFun h i
+    simp only [hY, evenWit, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at this
+    have e : ∀ l : Fin (m + (2 + m)), (if l = centreIdx₂ m then (Pi.single k 1 : Fin d → ℝ) else 0) i = 0 :=
+      fun l => by split_ifs <;> simp [Ne.symm hki]
+    rw [e, e] at this
+    simp only [Pi.single_eq_same, mul_one, add_zero] at this
+    exact Fin.ext (by exact_mod_cast (sub_left_inj.1 this))
+  · show 0 < offC i Y
+    simp [offC, hY1, hY2, Ne.symm hki]
+  · show evenZ hij m Y ∈ evenW i j m
+    rw [hZ]
+    refine ⟨?_, mem_iInter.2 fun a => ?_, mem_iInter.2 fun a => ?_⟩
+    · show axisPart i j (Y (centreIdx₁ m)) ≠ axisPart i j (Y (centreIdx₂ m))
+      rw [hY1, hY2]
+      intro h
+      have := congrFun h k
+      simp [axisPart, hki, hkj, Ne.symm hki] at this
+    · show Y (Fin.castAdd (2 + m) a) ∈ negSector i j
+      rw [hYm]
+      have ha : ((a : ℕ) : ℝ) < m := by exact_mod_cast a.isLt
+      refine ⟨by simpa using ha, ?_⟩
+      simp [Ne.symm hij]
+      have := tanδ_pos; nlinarith
+    · show Y (Fin.natAdd m (Fin.natAdd 2 a)) - Y (centreIdx₂ m) i • Pi.single i 1 ∈ posSector i j
+      rw [hYp, hY2]
+      have ha : (0 : ℝ) ≤ ((a : ℕ) : ℝ) := Nat.cast_nonneg _
+      refine ⟨by simp [Ne.symm hki]; linarith, ?_⟩
+      simp [Ne.symm hij, Ne.symm hki]
+      have := tanδ_pos; nlinarith
+
+/-- **`extBand` of the pinned inputs** (#1202 @ 810a8df4f9), exactly as stated there, from the
+real analyticity of the separated densities on `sepSet` (`han`) and the uniform bound
+`EvenQBounded` (named hypothesis). -/
+theorem extBand_pinned (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
+    (hS : ∀ n, IsSepDensity hd n (S n)) (han : ∀ n, AnalyticOnNhd ℝ (S n) (sepSet d n))
+    {i j : Fin d} (hij : i ≠ j) (hB : EvenQBounded hij S) :
+    ∀ m : ℕ, (∀ c : TwoConfig d m i j, ∃ c0 c4 cm4 : ℂ, ∀ x : ℝ,
+      evenQ hij S m c x = c0 + c4 * exp (4 * I * x) + cm4 * exp (-4 * I * x)) →
+      BandSep (isingMoment hd) (coordRot hij) (2 * m + 2) := by
+  intro m hband
+  rw [show 2 * m + 2 = m + (2 + m) by omega]
+  refine bandSep_of_density (hS _) hij fun θ x hx => ?_
+  have key := bandShift_of_analytic (by omega) (han _) (fun t => rotCLM (i := i) (j := j) t)
+    (fun t => rotCLM_injective hij t) θ 1 (isOpen_evenU hij m) (evenU_nonempty hd hij m)
+    (evenU_subset hij m) (fun y hy => by
+      simp only [diagCLM_rotCLM hij]
+      exact evenShift_on_evenU hS hij hB m hband θ hy) x hx
+  simpa only [diagCLM_rotCLM hij] using key
+
 end StatMech.Ising.Scaling.SepExtension
