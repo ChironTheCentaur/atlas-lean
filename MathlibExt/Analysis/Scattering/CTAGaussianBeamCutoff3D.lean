@@ -10,8 +10,6 @@ public import MathlibExt.Analysis.Scattering.CTAGaussianBeamResidual3D
 /-!
 # Cut-off curved CTA Gaussian beams (DKSU rung 3b-3b)
 
-PARTIAL (work in progress).
-
 The beam of rung 3b-2d, `e^{iτΨ} e^{iλx₀} α(t)`, is generalised to an arbitrary `C²` amplitude
 `G(t, s)` in tube coordinates (`ctaCarlemanOp_tubeBeamG`), and then specialised to the cut-off
 amplitude `G(t, s) = χ(s) A(t)` (`cutAmp`), where `χ` is a transverse cutoff and `A = η α` carries
@@ -19,6 +17,15 @@ the longitudinal cutoff `η`. The pointwise residual bound `norm_ctaCarlemanOp_c
 the shape `(M₂ τ² |s|³ + M₁ τ |s| + M₀) e^{−(c₀/2) τ s²}`: the `χ'` terms are `O(|s|)` because
 `|χ'(s)| ≤ K_χ |s|` (true for `χ(s) = ρ(s/δ)` with `ρ' = 0` near `0`), and the `η'` terms are
 excluded by asking the transport equation for `A` itself at the point.
+
+The global beam `cutBeam` is built from an inverse chart `Θ` of the tube chart `Φ`, taken as the
+hypothesis `TubeInverseChart` (its fields are projections of the chart-inverse rung 3b-3a):
+`W = e^{iτψ(Θ)} χ A` on the open set `V`, `0` off `V`. It is `C²`
+(`contDiff_cutBeam`), vanishes off `Φ(S)` (`cutBeam_eq_zero`), and on the tube its residual obeys
+the bound above (`norm_ctaCarlemanOp_cutBeam_tube_le`, via a bump-localised global chart and germ
+locality `ctaCarlemanOp_congr_nhds`). For `λ = 0`, `conj b_τ` is a beam for `P_{−τ}`
+(`ctaCarlemanOp_neg_star_cutBeam`), and `cutBeam_mul_star_cutBeam` gives the product of the two
+beams on the tube.
 -/
 
 set_option autoImplicit false
@@ -763,6 +770,39 @@ theorem ctaCarlemanOp_neg_star_cutBeam (hT : TubeInverseChart μ Φ a b δ C C�
   rw [ctaCarlemanOp_neg_of_dx0_eq_zero μ τ x
     (by rw [hfac]; exact dirDeriv_zero_comp_yz2 hdiff x)]
   exact ctaCarlemanOp_star μ τ hb x
+
+/-- **Product of the two beams on the tube:** for `(t, s) ∈ S` and `yz2 x = Φ(t, s)`,
+`b₁ · conj b₂ = √τ e^{iλx₀} χ(s)² A₁(t) conj (A₂ t) e^{−τ Im H(t) s²}`, where
+`b₁ = cutBeam τ λ H χ A₁` and `b₂ = cutBeam τ 0 H χ A₂`. -/
+theorem cutBeam_mul_star_cutBeam (hT : TubeInverseChart μ Φ a b δ C C₂ β Θ V) {τ lam : ℝ}
+    (hτ : 0 ≤ τ) {H : ℝ → ℂ} {χ : ℝ → ℝ} {A₁ A₂ : ℝ → ℂ} {x : R3} {p : ℝ × ℝ}
+    (hp : p ∈ Set.Icc a b ×ˢ Set.Icc (-δ) δ) (hx : yz2 x = Φ p) :
+    cutBeam τ lam H χ A₁ Θ V x * star (cutBeam τ 0 H χ A₂ Θ V x) =
+      ((Real.sqrt τ : ℝ) : ℂ) * xPhase lam x *
+        ((((χ p.2) ^ 2 : ℝ) : ℂ) * A₁ p.1 * star (A₂ p.1) *
+          ((Real.exp (-(τ * (H p.1).im * p.2 ^ 2)) : ℝ) : ℂ)) := by
+  have hV : yz2 x ∈ V := hT.image_subset ⟨p, hp, hx.symm⟩
+  have hΘ : Θ (yz2 x) = p := by rw [hx]; exact hT.left_inv p hp
+  have h0 : xPhase 0 x = 1 := by simp [xPhase]
+  set E := Complex.exp (Complex.I * (τ : ℂ) * tubeF H p) with hEdef
+  have hE : E * star E = ((Real.exp (-(τ * (H p.1).im * p.2 ^ 2)) : ℝ) : ℂ) := by
+    have hn : ‖E‖ = Real.exp (-(τ * (H p.1).im * p.2 ^ 2 / 2)) := norm_cexp_tubePhase τ H _ _
+    rw [Complex.star_def, Complex.mul_conj', hn, ← Complex.ofReal_pow, ← Real.exp_nat_mul]
+    congr 3; push_cast; ring
+  have hr : ((τ ^ (1 / 4 : ℝ) : ℝ) : ℂ) * star ((τ ^ (1 / 4 : ℝ) : ℝ) : ℂ) =
+      ((Real.sqrt τ : ℝ) : ℂ) := by
+    rw [Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul, ← Real.rpow_add' hτ
+      (by norm_num), Real.sqrt_eq_rpow]
+    norm_num
+  have hc : ((χ p.2 : ℝ) : ℂ) * star ((χ p.2 : ℝ) : ℂ) = (((χ p.2) ^ 2 : ℝ) : ℂ) := by
+    rw [Complex.star_def, Complex.conj_ofReal]; push_cast; ring
+  have key : ∀ r xp c a₁ a₂ : ℂ, r * (xp * (E * (c * a₁))) * star (r * (1 * (E * (c * a₂)))) =
+      (r * star r) * xp * ((c * star c) * a₁ * star a₂ * (E * star E)) := by
+    intro r xp c a₁ a₂
+    simp only [star_mul', star_one]
+    ring
+  simp only [cutBeam, cutW, cutAmp, hV, ↓reduceIte, hΘ, h0]
+  rw [key, hr, hc, hE]
 
 end Global
 

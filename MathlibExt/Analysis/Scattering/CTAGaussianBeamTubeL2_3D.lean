@@ -10,13 +10,15 @@ public import MathlibExt.Analysis.Scattering.CTAGaussianBeamCutoff3D
 /-!
 # `L²` bounds for tube-supported functions by change of variables (DKSU rung 3b-3c)
 
-PARTIAL (work in progress).
-
 * `splitR3`: the volume-preserving split `R3 ≃ ℝ × R2`, `x ↦ (x₀, yz2 x)`.
 * `setIntegral_box_comp_yz2_le`: `∫_{Q_L} k(yz2 x) dx ≤ L ∫_{R2} k` for integrable `k ≥ 0`.
 * `setIntegral_image_le`: the tube change of variables `∫_{Φ(S)} g ≤ J ∫_S g ∘ Φ`.
 * `weighted_integral_le_of_tube`: if `F` vanishes off the tube `Φ(S)` and `‖F x‖ ≤ f(Θ(yz2 x))`
   on it, then `∫_{Q_L} ‖F‖² e^{2μ} ≤ K L ∫_S f²` with `K` independent of `F` and `f`.
+* `cutBeam_L2_le`, `cutBeam_L2_bounds`, `cutBeam_beam_bounds`, `star_cutBeam_beam_bounds`:
+  items (i)–(iii) of `HasCTABeamPairs` for both beams (`b₁ = cutBeam τ λ …` for `P_τ`,
+  `b₂ = conj (cutBeam τ 0 …)` for `P_{−τ}`), potential term included, from the Gaussian moments
+  `fermi_gaussian_beam_L2_residual` and `integral_gaussian`.
 -/
 
 set_option autoImplicit false
@@ -330,6 +332,78 @@ private lemma mem_strip_of_mem_image (hT : TubeInverseChart μ Φ a b δ C C₂ 
   obtain ⟨p, hp, rfl⟩ := hy
   rw [hT.left_inv p hp]; exact hp
 
+/-- **Item (ii):** the cut beam is bounded in `L²(Q_L, e^{2μ})` uniformly in `τ ≥ 1`. -/
+theorem cutBeam_L2_le (hT : TubeInverseChart μ Φ a b δ C C₂ β Θ V) (hΦ : ContDiff ℝ 1 Φ)
+    (hμ : Continuous μ) {L : ℝ} (hL : 0 ≤ L) (hab : a ≤ b)
+    {H A : ℝ → ℂ} {χ : ℝ → ℝ} (hH : ContDiff ℝ 2 H) (hA : ContDiff ℝ 2 A)
+    (hχ : ContDiff ℝ 2 χ) (hχs : ∀ s, s ∉ Set.Icc (-δ) δ → χ s = 0)
+    (hAs : ∀ t, t ∉ Set.Icc a b → A t = 0) {lam c₀ Mα : ℝ} (hc₀ : 0 < c₀)
+    (hIm : ∀ t ∈ Set.Icc a b, c₀ ≤ (H t).im) (hαb : ∀ t ∈ Set.Icc a b, ‖A t‖ ≤ Mα)
+    (hχ0 : ∀ s, |χ s| ≤ 1) :
+    ∃ B : ℝ, 0 ≤ B ∧ ∀ τ : ℝ, 1 ≤ τ →
+      Real.sqrt (∫ x in boxSetND b3 L,
+        ‖cutBeam τ lam H χ A Θ V x‖ ^ 2 * Real.exp (2 * μ (yz2 x))) ≤ B := by
+  set S := Set.Icc a b ×ˢ Set.Icc (-δ) δ with hSdef
+  have hSc : IsCompact S := isCompact_Icc.prod isCompact_Icc
+  have hSm : MeasurableSet S := measurableSet_Icc.prod measurableSet_Icc
+  obtain ⟨K₁, hK₁, hK₁b⟩ := weighted_integral_le_of_tube hL hμ hΦ hSc hSm
+    (injOn_of_left_inv hT) (continuousOn_inv hT) hT.left_inv
+  have hMα : 0 ≤ Mα := (norm_nonneg _).trans (hαb a ⟨le_rfl, hab⟩)
+  set B := Real.sqrt (K₁ * L * ((b - a) * (Mα ^ 2 * Real.sqrt (Real.pi / c₀))))
+  refine ⟨B, Real.sqrt_nonneg _, fun τ hτ1 => ?_⟩
+  have hτ : 0 < τ := lt_of_lt_of_le zero_lt_one hτ1
+  have hcont := contDiff_cutBeam hT hΦ.continuous (τ := τ) (lam := lam) hH hχ hA hχs hAs
+  set f : ℝ × ℝ → ℝ := fun p => τ ^ (1 / 4 : ℝ) * Mα * Real.exp (-(c₀ / 2) * τ * p.2 ^ 2)
+  have hfc : ContinuousOn f S := (Continuous.continuousOn (by fun_prop))
+  have hb := hK₁b (cutBeam τ lam H χ A Θ V) f hcont.continuous hfc
+    (fun x _ hx => cutBeam_eq_zero hT hχs hAs hx) (fun x _ hx => by
+      have hp := mem_strip_of_mem_image hT hx
+      rw [norm_cutBeam hT hτ.le hx]
+      simp only [f]
+      have h1 : |χ (Θ (yz2 x)).2| * ‖A (Θ (yz2 x)).1‖ ≤ Mα := by
+        have := hαb _ hp.1
+        nlinarith [hχ0 (Θ (yz2 x)).2, abs_nonneg (χ (Θ (yz2 x)).2), norm_nonneg (A (Θ (yz2 x)).1)]
+      have h2 : Real.exp (-(τ * (H (Θ (yz2 x)).1).im * (Θ (yz2 x)).2 ^ 2 / 2)) ≤
+          Real.exp (-(c₀ / 2) * τ * (Θ (yz2 x)).2 ^ 2) := by
+        apply Real.exp_le_exp.mpr
+        have := hIm _ hp.1
+        have : 0 ≤ τ * (Θ (yz2 x)).2 ^ 2 := by positivity
+        nlinarith
+      have hT4 : 0 ≤ τ ^ (1 / 4 : ℝ) := Real.rpow_nonneg hτ.le _
+      calc τ ^ (1 / 4 : ℝ) * (|χ (Θ (yz2 x)).2| * ‖A (Θ (yz2 x)).1‖ *
+            Real.exp (-(τ * (H (Θ (yz2 x)).1).im * (Θ (yz2 x)).2 ^ 2 / 2)))
+          ≤ τ ^ (1 / 4 : ℝ) * (Mα * Real.exp (-(c₀ / 2) * τ * (Θ (yz2 x)).2 ^ 2)) := by
+            gcongr
+        _ = _ := by ring)
+  have hint : ∫ p in S, f p ^ 2 ≤ (b - a) * (Mα ^ 2 * Real.sqrt (Real.pi / c₀)) := by
+    have hg : Integrable fun s : ℝ => (τ ^ (1 / 4 : ℝ) * Mα *
+        Real.exp (-(c₀ / 2) * τ * s ^ 2)) ^ 2 := by
+      have := (integrable_exp_neg_mul_sq (b := c₀ * τ) (by positivity)).const_mul
+        ((τ ^ (1 / 4 : ℝ) * Mα) ^ 2)
+      refine this.congr (Eventually.of_forall fun s => ?_)
+      have e : Real.exp (-(c₀ / 2) * τ * s ^ 2) ^ 2 = Real.exp (-(c₀ * τ) * s ^ 2) := by
+        rw [← Real.exp_nat_mul]; ring_nf
+      simp only
+      rw [mul_pow _ (Real.exp _) 2, e]
+    refine (setIntegral_strip_le hab hg (fun s => sq_nonneg _)).trans ?_
+    refine mul_le_mul_of_nonneg_left (le_of_eq ?_) (by linarith)
+    have hτ14 : (τ ^ (1 / 4 : ℝ)) ^ 2 = Real.sqrt τ := by
+      rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast _ 2, ← Real.rpow_mul hτ.le]; norm_num
+    calc ∫ s : ℝ, (τ ^ (1 / 4 : ℝ) * Mα * Real.exp (-(c₀ / 2) * τ * s ^ 2)) ^ 2
+        = ∫ s : ℝ, (τ ^ (1 / 4 : ℝ) * Mα) ^ 2 * Real.exp (-(c₀ * τ) * s ^ 2) := by
+          congr 1; funext s
+          rw [mul_pow, sq (Real.exp _), ← Real.exp_add]
+          congr 2; ring
+      _ = (τ ^ (1 / 4 : ℝ) * Mα) ^ 2 * Real.sqrt (Real.pi / (c₀ * τ)) := by
+          rw [integral_const_mul, integral_gaussian]
+      _ = Mα ^ 2 * Real.sqrt (Real.pi / c₀) := by
+          rw [mul_pow, hτ14, Real.sqrt_div' _ (by positivity : (0 : ℝ) ≤ c₀ * τ),
+            Real.sqrt_mul hc₀.le, Real.sqrt_div' _ hc₀.le]
+          have : Real.sqrt τ ≠ 0 := (Real.sqrt_pos.mpr hτ).ne'
+          field_simp
+  refine Real.sqrt_le_sqrt (hb.trans ?_)
+  exact mul_le_mul_of_nonneg_left hint (by positivity)
+
 /-- **Rung 3b-3 items (i)–(iii) for the cut-off curved CTA Gaussian beam.** Under the inverse-chart
 hypothesis, uniform Riccati/amplitude bounds on `[a, b]` with `Im H ≥ c₀ > 0`, cutoff bounds, and
 the transport equation for `A` at every tube point seen from `Q_{2L}`:
@@ -363,8 +437,6 @@ theorem cutBeam_L2_bounds (hT : TubeInverseChart μ Φ a b δ C C₂ β Θ V) (h
   have hSm : MeasurableSet S := measurableSet_Icc.prod measurableSet_Icc
   have hinj := injOn_of_left_inv hT
   have hΘc := continuousOn_inv hT
-  obtain ⟨K₁, hK₁, hK₁b⟩ := weighted_integral_le_of_tube hL.le hμ hΦ hSc hSm hinj hΘc
-    hT.left_inv
   obtain ⟨K₂, hK₂, hK₂b⟩ := weighted_integral_le_of_tube (by linarith : (0 : ℝ) ≤ 2 * L) hμ hΦ
     hSc hSm hinj hΘc hT.left_inv
   -- the residual constants
@@ -392,63 +464,14 @@ theorem cutBeam_L2_bounds (hT : TubeInverseChart μ Φ a b δ C C₂ β Θ V) (h
   have hM₁ : 0 ≤ M₁ := by simp only [M₁]; unfold gradConst lapConst g11Const sGradConst; positivity
   have hM₀ : 0 ≤ M₀ := by
     simp only [M₀]; unfold resConst0 cutConst0 g11Const; positivity
-  set B := Real.sqrt (K₁ * L * ((b - a) * (Mα ^ 2 * Real.sqrt (Real.pi / c₀))))
+  obtain ⟨B, hB0, hB⟩ := cutBeam_L2_le (lam := lam) hT hΦ hμ hL.le hab hH hA hχ hχs hAs hc₀
+    hIm hαb hχ0
   set C' := Real.sqrt (K₂ * (2 * L) * ((b - a) * K₀))
-  refine ⟨B, C', Real.sqrt_nonneg _, Real.sqrt_nonneg _, fun τ hτ1 => ?_⟩
+  refine ⟨B, C', hB0, Real.sqrt_nonneg _, fun τ hτ1 => ?_⟩
   have hτ : 0 < τ := lt_of_lt_of_le zero_lt_one hτ1
   have hcont := contDiff_cutBeam hT hΦ.continuous (τ := τ) (lam := lam) hH hχ hA hχs hAs
   refine ⟨hcont, ?_, ?_⟩
-  · -- item (ii)
-    set f : ℝ × ℝ → ℝ := fun p => τ ^ (1 / 4 : ℝ) * Mα * Real.exp (-(c₀ / 2) * τ * p.2 ^ 2)
-    have hfc : ContinuousOn f S := (Continuous.continuousOn (by fun_prop))
-    have hb := hK₁b (cutBeam τ lam H χ A Θ V) f hcont.continuous hfc
-      (fun x _ hx => cutBeam_eq_zero hT hχs hAs hx) (fun x _ hx => by
-        have hp := mem_strip_of_mem_image hT hx
-        rw [norm_cutBeam hT hτ.le hx]
-        simp only [f]
-        have h1 : |χ (Θ (yz2 x)).2| * ‖A (Θ (yz2 x)).1‖ ≤ Mα := by
-          have := hαb _ hp.1
-          nlinarith [hχ0 (Θ (yz2 x)).2, abs_nonneg (χ (Θ (yz2 x)).2), norm_nonneg (A (Θ (yz2 x)).1)]
-        have h2 : Real.exp (-(τ * (H (Θ (yz2 x)).1).im * (Θ (yz2 x)).2 ^ 2 / 2)) ≤
-            Real.exp (-(c₀ / 2) * τ * (Θ (yz2 x)).2 ^ 2) := by
-          apply Real.exp_le_exp.mpr
-          have := hIm _ hp.1
-          have : 0 ≤ τ * (Θ (yz2 x)).2 ^ 2 := by positivity
-          nlinarith
-        have hT4 : 0 ≤ τ ^ (1 / 4 : ℝ) := Real.rpow_nonneg hτ.le _
-        calc τ ^ (1 / 4 : ℝ) * (|χ (Θ (yz2 x)).2| * ‖A (Θ (yz2 x)).1‖ *
-              Real.exp (-(τ * (H (Θ (yz2 x)).1).im * (Θ (yz2 x)).2 ^ 2 / 2)))
-            ≤ τ ^ (1 / 4 : ℝ) * (Mα * Real.exp (-(c₀ / 2) * τ * (Θ (yz2 x)).2 ^ 2)) := by
-              gcongr
-          _ = _ := by ring)
-    have hint : ∫ p in S, f p ^ 2 ≤ (b - a) * (Mα ^ 2 * Real.sqrt (Real.pi / c₀)) := by
-      have hg : Integrable fun s : ℝ => (τ ^ (1 / 4 : ℝ) * Mα *
-          Real.exp (-(c₀ / 2) * τ * s ^ 2)) ^ 2 := by
-        have := (integrable_exp_neg_mul_sq (b := c₀ * τ) (by positivity)).const_mul
-          ((τ ^ (1 / 4 : ℝ) * Mα) ^ 2)
-        refine this.congr (Eventually.of_forall fun s => ?_)
-        have e : Real.exp (-(c₀ / 2) * τ * s ^ 2) ^ 2 = Real.exp (-(c₀ * τ) * s ^ 2) := by
-          rw [← Real.exp_nat_mul]; ring_nf
-        simp only
-        rw [mul_pow _ (Real.exp _) 2, e]
-      refine (setIntegral_strip_le hab hg (fun s => sq_nonneg _)).trans ?_
-      refine mul_le_mul_of_nonneg_left (le_of_eq ?_) (by linarith)
-      have hτ14 : (τ ^ (1 / 4 : ℝ)) ^ 2 = Real.sqrt τ := by
-        rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast _ 2, ← Real.rpow_mul hτ.le]; norm_num
-      calc ∫ s : ℝ, (τ ^ (1 / 4 : ℝ) * Mα * Real.exp (-(c₀ / 2) * τ * s ^ 2)) ^ 2
-          = ∫ s : ℝ, (τ ^ (1 / 4 : ℝ) * Mα) ^ 2 * Real.exp (-(c₀ * τ) * s ^ 2) := by
-            congr 1; funext s
-            rw [mul_pow, sq (Real.exp _), ← Real.exp_add]
-            congr 2; ring
-        _ = (τ ^ (1 / 4 : ℝ) * Mα) ^ 2 * Real.sqrt (Real.pi / (c₀ * τ)) := by
-            rw [integral_const_mul, integral_gaussian]
-        _ = Mα ^ 2 * Real.sqrt (Real.pi / c₀) := by
-            rw [mul_pow, hτ14, Real.sqrt_div' _ (by positivity : (0 : ℝ) ≤ c₀ * τ),
-              Real.sqrt_mul hc₀.le, Real.sqrt_div' _ hc₀.le]
-            have : Real.sqrt τ ≠ 0 := (Real.sqrt_pos.mpr hτ).ne'
-            field_simp
-    refine Real.sqrt_le_sqrt (hb.trans ?_)
-    exact mul_le_mul_of_nonneg_left hint (by positivity)
+  · exact hB τ hτ1
   · -- item (iii)
     obtain ⟨Cf, _, hfermi⟩ := fermi_gaussian_beam_L2_residual (a := a) (b := b) (c := c)
       (M₂ := M₂) (M₁ := M₁) (M₀ := M₀) hab hc hM₂ hM₁ hM₀
@@ -486,6 +509,102 @@ theorem cutBeam_L2_bounds (hT : TubeInverseChart μ Φ a b δ C C₂ β Θ V) (h
       Real.sqrt_mul (by
         have : 0 ≤ b - a := by linarith
         positivity)]
+
+/-- **Adding the potential:** `‖P_τ b − q b‖_{L²(Q_{2L}, e^{2μ})} ≤ C √τ` for `τ ≥ 1`, from
+`‖P_τ b‖ ≤ C' √τ` and `‖b‖ ≤ B₂` on `Q_{2L}` and `‖q‖ ≤ M` there. -/
+lemma wNorm_sub_potential_le {L M B₂ C' τ : ℝ} (hM : 0 ≤ M) (hτ : 1 ≤ τ) {μ : R2 → ℝ}
+    (hμ : Continuous μ) {Pb q b : R3 → ℂ} (hPb : Continuous Pb) (hq : Continuous q)
+    (hb : Continuous b) (hq_bd : ∀ x ∈ boxSetND b3 L, ‖q x‖ ≤ M)
+    (hP : Real.sqrt (∫ x in boxSetND b3 L, ‖Pb x‖ ^ 2 * Real.exp (2 * μ (yz2 x))) ≤
+      C' * Real.sqrt τ)
+    (hB : Real.sqrt (∫ x in boxSetND b3 L, ‖b x‖ ^ 2 * Real.exp (2 * μ (yz2 x))) ≤ B₂) :
+    Real.sqrt (∫ x in boxSetND b3 L, ‖Pb x - q x * b x‖ ^ 2 * Real.exp (2 * μ (yz2 x))) ≤
+      (C' + M * B₂) * Real.sqrt τ := by
+  have h := sqrt_weighted_integral_sub_mul_le hM hμ hPb hq hb hq_bd
+  have h1 : 1 ≤ Real.sqrt τ := by rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt hτ
+  have hB0 : 0 ≤ B₂ := (Real.sqrt_nonneg _).trans hB
+  have h2 : M * B₂ ≤ M * B₂ * Real.sqrt τ := le_mul_of_one_le_right (by positivity) h1
+  nlinarith [mul_le_mul_of_nonneg_left hB hM]
+
+/-- **Items (i)–(iii) of `HasCTABeamPairs` for the first beam, potential included:** under the
+hypotheses of `cutBeam_L2_bounds` and a potential `q` with `‖q‖ ≤ M_q` on `Q_{2L}`, for `τ ≥ 1`:
+`b_τ ∈ C²`, `‖b_τ‖_{L²(Q_L, e^{2μ})} ≤ B`, `‖P_τ b_τ − q b_τ‖_{L²(Q_{2L}, e^{2μ})} ≤ C √τ`. -/
+theorem cutBeam_beam_bounds (hT : TubeInverseChart μ Φ a b δ C C₂ β Θ V)
+    (hΦ : ContDiff ℝ 1 Φ) (hμ : Continuous μ) {L : ℝ} (hL : 0 < L) (hab : a ≤ b) (hδ : 0 < δ)
+    (hC : 0 ≤ C) {H A : ℝ → ℂ} {χ : ℝ → ℝ} (hH : ContDiff ℝ 2 H) (hA : ContDiff ℝ 2 A)
+    (hχ : ContDiff ℝ 2 χ) (hχs : ∀ s, s ∉ Set.Icc (-δ) δ → χ s = 0)
+    (hAs : ∀ t, t ∉ Set.Icc a b → A t = 0)
+    {MH Mβ MH2 c₀ Mα Mα' Mα'' Kχ Kχ2 : ℝ} (hc₀ : 0 < c₀)
+    (hric : ∀ t ∈ Set.Icc a b, deriv H t = -(H t ^ 2 + β t))
+    (hHb : ∀ t ∈ Set.Icc a b, ‖H t‖ ≤ MH) (hβ : ∀ t ∈ Set.Icc a b, |β t| ≤ Mβ)
+    (hH2 : ∀ t ∈ Set.Icc a b, ‖deriv (deriv H) t‖ ≤ MH2)
+    (hIm : ∀ t ∈ Set.Icc a b, c₀ ≤ (H t).im)
+    (hαb : ∀ t ∈ Set.Icc a b, ‖A t‖ ≤ Mα) (hα1 : ∀ t ∈ Set.Icc a b, ‖deriv A t‖ ≤ Mα')
+    (hα2 : ∀ t ∈ Set.Icc a b, ‖deriv (deriv A) t‖ ≤ Mα'') (hKχ : 0 ≤ Kχ)
+    (hχ0 : ∀ s, |χ s| ≤ 1) (hχ1 : ∀ s, |deriv χ s| ≤ Kχ * |s|)
+    (hχ2 : ∀ s, |deriv (deriv χ) s| ≤ Kχ2)
+    {q : R3 → ℂ} (hq : Continuous q) {Mq : ℝ} (hMq : 0 ≤ Mq)
+    (hqb : ∀ x ∈ boxSetND b3 (2 * L), ‖q x‖ ≤ Mq)
+    {lam : ℝ}
+    (htr : ∀ x ∈ boxSetND b3 (2 * L), yz2 x ∈ Φ '' (Set.Icc a b ×ˢ Set.Icc (-δ) δ) →
+      2 * deriv A (Θ (yz2 x)).1 + (H (Θ (yz2 x)).1 + 2 * (lam : ℂ)) * A (Θ (yz2 x)).1 = 0) :
+    ∃ B C' : ℝ, 0 ≤ B ∧ 0 ≤ C' ∧ ∀ τ : ℝ, 1 ≤ τ →
+      ContDiff ℝ 2 (cutBeam τ lam H χ A Θ V) ∧
+      Real.sqrt (∫ x in boxSetND b3 L,
+        ‖cutBeam τ lam H χ A Θ V x‖ ^ 2 * Real.exp (2 * μ (yz2 x))) ≤ B ∧
+      Real.sqrt (∫ x in boxSetND b3 (2 * L),
+        ‖ctaCarlemanOp μ τ (cutBeam τ lam H χ A Θ V) x - q x * cutBeam τ lam H χ A Θ V x‖ ^ 2 *
+          Real.exp (2 * μ (yz2 x))) ≤ C' * Real.sqrt τ := by
+  obtain ⟨B, C', hB0, hC'0, h⟩ := cutBeam_L2_bounds hT hΦ hμ hL hab hδ hC hH hA hχ hχs hAs hc₀
+    hric hHb hβ hH2 hIm hαb hα1 hα2 hKχ hχ0 hχ1 hχ2 htr
+  obtain ⟨B₂, hB₂0, hB₂⟩ := cutBeam_L2_le (lam := lam) hT hΦ hμ (by linarith : (0 : ℝ) ≤ 2 * L)
+    hab hH hA hχ hχs hAs hc₀ hIm hαb hχ0
+  refine ⟨B, C' + Mq * B₂, hB0, by positivity, fun τ hτ => ⟨(h τ hτ).1, (h τ hτ).2.1, ?_⟩⟩
+  exact wNorm_sub_potential_le hMq hτ hμ (continuous_ctaCarlemanOp hμ τ (h τ hτ).1) hq
+    (h τ hτ).1.continuous hqb (h τ hτ).2.2 (hB₂ τ hτ)
+
+/-- **Items (i)–(iii) for the second beam** `b₂ = conj (cutBeam τ 0 …)`, a beam for `P_{−τ}`:
+the amplitude `A` now solves the `λ = 0` transport equation. -/
+theorem star_cutBeam_beam_bounds (hT : TubeInverseChart μ Φ a b δ C C₂ β Θ V)
+    (hΦ : ContDiff ℝ 1 Φ) (hμ : Continuous μ) {L : ℝ} (hL : 0 < L) (hab : a ≤ b) (hδ : 0 < δ)
+    (hC : 0 ≤ C) {H A : ℝ → ℂ} {χ : ℝ → ℝ} (hH : ContDiff ℝ 2 H) (hA : ContDiff ℝ 2 A)
+    (hχ : ContDiff ℝ 2 χ) (hχs : ∀ s, s ∉ Set.Icc (-δ) δ → χ s = 0)
+    (hAs : ∀ t, t ∉ Set.Icc a b → A t = 0)
+    {MH Mβ MH2 c₀ Mα Mα' Mα'' Kχ Kχ2 : ℝ} (hc₀ : 0 < c₀)
+    (hric : ∀ t ∈ Set.Icc a b, deriv H t = -(H t ^ 2 + β t))
+    (hHb : ∀ t ∈ Set.Icc a b, ‖H t‖ ≤ MH) (hβ : ∀ t ∈ Set.Icc a b, |β t| ≤ Mβ)
+    (hH2 : ∀ t ∈ Set.Icc a b, ‖deriv (deriv H) t‖ ≤ MH2)
+    (hIm : ∀ t ∈ Set.Icc a b, c₀ ≤ (H t).im)
+    (hαb : ∀ t ∈ Set.Icc a b, ‖A t‖ ≤ Mα) (hα1 : ∀ t ∈ Set.Icc a b, ‖deriv A t‖ ≤ Mα')
+    (hα2 : ∀ t ∈ Set.Icc a b, ‖deriv (deriv A) t‖ ≤ Mα'') (hKχ : 0 ≤ Kχ)
+    (hχ0 : ∀ s, |χ s| ≤ 1) (hχ1 : ∀ s, |deriv χ s| ≤ Kχ * |s|)
+    (hχ2 : ∀ s, |deriv (deriv χ) s| ≤ Kχ2)
+    {q : R3 → ℂ} (hq : Continuous q) {Mq : ℝ} (hMq : 0 ≤ Mq)
+    (hqb : ∀ x ∈ boxSetND b3 (2 * L), ‖q x‖ ≤ Mq)
+    (htr : ∀ x ∈ boxSetND b3 (2 * L), yz2 x ∈ Φ '' (Set.Icc a b ×ˢ Set.Icc (-δ) δ) →
+      2 * deriv A (Θ (yz2 x)).1 + (H (Θ (yz2 x)).1 + 2 * ((0 : ℝ) : ℂ)) * A (Θ (yz2 x)).1 = 0) :
+    ∃ B C' : ℝ, 0 ≤ B ∧ 0 ≤ C' ∧ ∀ τ : ℝ, 1 ≤ τ →
+      ContDiff ℝ 2 (fun x => star (cutBeam τ 0 H χ A Θ V x)) ∧
+      Real.sqrt (∫ x in boxSetND b3 L,
+        ‖star (cutBeam τ 0 H χ A Θ V x)‖ ^ 2 * Real.exp (2 * μ (yz2 x))) ≤ B ∧
+      Real.sqrt (∫ x in boxSetND b3 (2 * L),
+        ‖ctaCarlemanOp μ (-τ) (fun y => star (cutBeam τ 0 H χ A Θ V y)) x -
+            q x * star (cutBeam τ 0 H χ A Θ V x)‖ ^ 2 *
+          Real.exp (2 * μ (yz2 x))) ≤ C' * Real.sqrt τ := by
+  obtain ⟨B, C', hB0, hC'0, h⟩ := cutBeam_beam_bounds (q := fun x => star (q x)) (lam := 0) hT hΦ
+    hμ hL hab hδ hC hH hA hχ hχs hAs hc₀ hric hHb hβ hH2 hIm hαb hα1 hα2 hKχ hχ0 hχ1 hχ2
+    (continuous_star.comp hq) hMq (fun x hx => by rw [norm_star]; exact hqb x hx) htr
+  refine ⟨B, C', hB0, hC'0, fun τ hτ => ⟨?_, ?_, ?_⟩⟩
+  · exact Complex.conjCLE.contDiff.comp (h τ hτ).1
+  · simpa only [norm_star] using (h τ hτ).2.1
+  · have he : ∀ x, ‖ctaCarlemanOp μ (-τ) (fun y => star (cutBeam τ 0 H χ A Θ V y)) x -
+        q x * star (cutBeam τ 0 H χ A Θ V x)‖ =
+        ‖ctaCarlemanOp μ τ (cutBeam τ 0 H χ A Θ V) x -
+          star (q x) * cutBeam τ 0 H χ A Θ V x‖ := fun x => by
+      rw [ctaCarlemanOp_neg_star_cutBeam hT hΦ.continuous hH hχ hA hχs hAs x, ← norm_star]
+      simp only [star_sub, star_mul', star_star]
+    simp only [he]
+    exact (h τ hτ).2.2
 
 end Assembly
 
