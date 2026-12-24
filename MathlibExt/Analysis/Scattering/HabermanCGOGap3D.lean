@@ -555,4 +555,127 @@ theorem integral_habGapTerm_one (a : R3 → R3) :
 
 end Product
 
+/-! ## Section 8: the interface with rung B (weak equation, integral forms) -/
+
+section Interface
+
+/-- The one-solution facts a CGO solution has: the weak equation, `v, ∇v ∈ L²_loc`, and
+`v b ∈ L²_loc` for every `b ∈ L³`. -/
+def HabCGOSolFacts (a : R3 → R3) (v : R3 → ℝ) (dv : R3 → R3) : Prop :=
+  HabWeakSolR a v dv ∧ MemL2Loc v ∧ MemL2LocV dv ∧
+    ∀ b : R3 → R3, MemLp b 3 volume → MemL2LocV fun x => v x • b x
+
+/-- **Rung B, weak-solution half.** Every `ψ ∈ Ẋ^{1/2}_ζ` satisfying the `+` CGO identity, for a
+realisation `(Φ, DΦ)` and a multiplier form `B` with the Schwartz values, gives real and
+imaginary parts of `e^{x·ζ}(1 + Φψ)` with the one-solution facts. -/
+def HabCGOWeakSolFacts (a : R3 → R3) : Prop :=
+  ∀ (τ : ℝ), 1 ≤ τ → ∀ (F : HabFrame) (Φ : HabXDotSp τ F → R3 → ℂ)
+    (DΦ : R3 → HabXDotSp τ F → R3 → ℂ), HabRealise6 τ F Φ DΦ →
+    ∀ B : HabXDotSp τ F →L[ℂ] HabXDotSp τ F.neg →L[ℂ] ℂ,
+      (∀ u v, B (habEmbedDot τ F u) (habEmbedDot τ F.neg v) = habPotForm a fun x => u x * v x) →
+      ∀ ψ : HabXDotSp τ F, (∀ θ : 𝓢(R3, ℂ), ⟪habPhaseDot τ F ψ, habEmbedDot τ F θ⟫_ℂ =
+        habPotForm a θ + B (habEmbedDot τ F θ) (habConjDot τ F ψ)) →
+      HabCGOSolFacts a (habCGOvr τ F (Φ ψ)) (habCGOdvr τ F (Φ ψ) fun n => DΦ n ψ) ∧
+        HabCGOSolFacts a (habCGOvi τ F (Φ ψ)) (habCGOdvi τ F (Φ ψ) fun n => DΦ n ψ)
+
+/-- The integrand of `⟨q_a, Φψ⟩`. -/
+def habLinIntegrand {τ : ℝ} {F : HabFrame} (a : R3 → R3) (Φ : HabXDotSp τ F → R3 → ℂ)
+    (DΦ : R3 → HabXDotSp τ F → R3 → ℂ) (ψ : HabXDotSp τ F) (x : R3) : ℂ :=
+  ((‖a x‖ ^ 2 : ℝ) : ℂ) * Φ ψ x - ∑ m, ((a x m : ℝ) : ℂ) * DΦ (unitE m) ψ x
+
+/-- The integrand of `⟨q_a, Φψ Φ'χ⟩`. -/
+def habBilIntegrand {τ : ℝ} {F G : HabFrame} (a : R3 → R3) (Φ : HabXDotSp τ F → R3 → ℂ)
+    (DΦ : R3 → HabXDotSp τ F → R3 → ℂ) (Φ' : HabXDotSp τ G → R3 → ℂ)
+    (DΦ' : R3 → HabXDotSp τ G → R3 → ℂ) (ψ : HabXDotSp τ F) (χ : HabXDotSp τ G) (x : R3) : ℂ :=
+  ((‖a x‖ ^ 2 : ℝ) : ℂ) * (Φ ψ x * Φ' χ x) -
+    ∑ m, ((a x m : ℝ) : ℂ) * (DΦ (unitE m) ψ x * Φ' χ x + Φ ψ x * DΦ' (unitE m) χ x)
+
+/-- **Rung B, integral forms.** The extensions `ℓ`, `B` of `⟨q_a, ·⟩` and `⟨q_a, · ·⟩` are the
+(absolutely convergent) integrals of the realised functions. -/
+def HabPotIntegralForms (a : R3 → R3) : Prop :=
+  (∀ (τ : ℝ), 1 ≤ τ → ∀ (F : HabFrame) (Φ : HabXDotSp τ F → R3 → ℂ)
+    (DΦ : R3 → HabXDotSp τ F → R3 → ℂ), HabRealise6 τ F Φ DΦ →
+    ∀ ℓ : StrongDual ℂ (HabXDotSp τ F), (∀ u, ℓ (habEmbedDot τ F u) = habPotForm a u) →
+      ∀ ψ, Integrable (habLinIntegrand a Φ DΦ ψ) volume ∧ ℓ ψ = ∫ x, habLinIntegrand a Φ DΦ ψ x) ∧
+  (∀ (τ : ℝ), 1 ≤ τ → ∀ (F : HabFrame) (Φ : HabXDotSp τ F → R3 → ℂ)
+    (DΦ : R3 → HabXDotSp τ F → R3 → ℂ) (Φ' : HabXDotSp τ F.neg → R3 → ℂ)
+    (DΦ' : R3 → HabXDotSp τ F.neg → R3 → ℂ), HabRealise6 τ F Φ DΦ →
+    HabRealise6 τ F.neg Φ' DΦ' → ∀ B : HabXDotSp τ F →L[ℂ] HabXDotSp τ F.neg →L[ℂ] ℂ,
+      (∀ u v, B (habEmbedDot τ F u) (habEmbedDot τ F.neg v) = habPotForm a fun x => u x * v x) →
+      ∀ ψ χ, Integrable (habBilIntegrand a Φ DΦ Φ' DΦ' ψ χ) volume ∧
+        B ψ χ = ∫ x, habBilIntegrand a Φ DΦ Φ' DΦ' ψ χ x)
+
+variable (T : HabTriple) {τ r : ℝ}
+
+/-- **The `ψ₁` term**: `ℓ(e_k ψ)` is the `f`-term of the gap, through the shift. -/
+theorem habGapTerm_lin {a : R3 → R3} (hI : HabPotIntegralForms a) (hτ : 1 ≤ τ) {F G : HabFrame}
+    {Φ : HabXDotSp τ F → R3 → ℂ} {DΦ : R3 → HabXDotSp τ F → R3 → ℂ}
+    {Φ' : HabXDotSp τ G → R3 → ℂ} {DΦ' : R3 → HabXDotSp τ G → R3 → ℂ}
+    (hR : HabRealise6 τ F Φ DΦ) (hR' : HabRealise6 τ G Φ' DΦ')
+    (h : ∀ ξ, habWDot τ G ξ = habWDot τ F (ξ + habGapK T r))
+    (ℓ : StrongDual ℂ (HabXDotSp τ G)) (hℓ : ∀ u, ℓ (habEmbedDot τ G u) = habPotForm a u)
+    (ψ : HabXDotSp τ F) :
+    Integrable (habGapTerm T r a (Φ ψ) fun y m => DΦ (unitE m) ψ y) volume ∧
+      ℓ (habShiftDot (habGapK T r) h ψ) =
+        ∫ x, habGapTerm T r a (Φ ψ) (fun y m => DΦ (unitE m) ψ y) x := by
+  obtain ⟨hi, he⟩ := hI.1 τ hτ G Φ' DΦ' hR' ℓ hℓ (habShiftDot (habGapK T r) h ψ)
+  have hae : habLinIntegrand a Φ' DΦ' (habShiftDot (habGapK T r) h ψ) =ᵐ[volume]
+      habGapTerm T r a (Φ ψ) fun y m => DΦ (unitE m) ψ y := by
+    have hD := fun m : Fin 3 => habRealise_shift_deriv hR hR' (habGapK T r) h (unitE m) ψ
+    filter_upwards [habRealise_shift hR hR' (habGapK T r) h ψ, hD 0, hD 1, hD 2]
+      with x e e0 e1 e2
+    simp only [habLinIntegrand, habGapTerm, Fin.sum_univ_three, e, e0, e1, e2, habGapC]
+  exact ⟨hi.congr hae, he.trans (integral_congr_ae hae)⟩
+
+/-- **The `ψ₁ψ₂` term**: `B(ψ, e_k χ)` is the `f₁f₂`-term of the gap, through the shift. -/
+theorem habGapTerm_bil {a : R3 → R3} (hI : HabPotIntegralForms a) (hτ : 1 ≤ τ)
+    {F G : HabFrame} {Φ : HabXDotSp τ F → R3 → ℂ} {DΦ : R3 → HabXDotSp τ F → R3 → ℂ}
+    {Ψ : HabXDotSp τ G → R3 → ℂ} {DΨ : R3 → HabXDotSp τ G → R3 → ℂ}
+    {Φ' : HabXDotSp τ F.neg → R3 → ℂ} {DΦ' : R3 → HabXDotSp τ F.neg → R3 → ℂ}
+    (hR : HabRealise6 τ F Φ DΦ) (hS : HabRealise6 τ G Ψ DΨ) (hR' : HabRealise6 τ F.neg Φ' DΦ')
+    (h : ∀ ξ, habWDot τ F.neg ξ = habWDot τ G (ξ + habGapK T r))
+    (B : HabXDotSp τ F →L[ℂ] HabXDotSp τ F.neg →L[ℂ] ℂ)
+    (hB : ∀ u v, B (habEmbedDot τ F u) (habEmbedDot τ F.neg v) = habPotForm a fun x => u x * v x)
+    (ψ : HabXDotSp τ F) (χ : HabXDotSp τ G) :
+    Integrable (habGapTerm T r a (fun y => Φ ψ y * Ψ χ y)
+      fun y m => DΦ (unitE m) ψ y * Ψ χ y + Φ ψ y * DΨ (unitE m) χ y) volume ∧
+      B ψ (habShiftDot (habGapK T r) h χ) =
+        ∫ x, habGapTerm T r a (fun y => Φ ψ y * Ψ χ y)
+          (fun y m => DΦ (unitE m) ψ y * Ψ χ y + Φ ψ y * DΨ (unitE m) χ y) x := by
+  obtain ⟨hi, he⟩ := hI.2 τ hτ F Φ DΦ Φ' DΦ' hR hR' B hB ψ (habShiftDot (habGapK T r) h χ)
+  have hae : habBilIntegrand a Φ DΦ Φ' DΦ' ψ (habShiftDot (habGapK T r) h χ) =ᵐ[volume]
+      habGapTerm T r a (fun y => Φ ψ y * Ψ χ y)
+        fun y m => DΦ (unitE m) ψ y * Ψ χ y + Φ ψ y * DΨ (unitE m) χ y := by
+    have hD := fun m : Fin 3 => habRealise_shift_deriv hS hR' (habGapK T r) h (unitE m) χ
+    filter_upwards [habRealise_shift hS hR' (habGapK T r) h χ, hD 0, hD 1, hD 2]
+      with x e e0 e1 e2
+    simp only [habBilIntegrand, habGapTerm, Fin.sum_univ_three, e, e0, e1, e2, habGapC]
+    ring
+  exact ⟨hi.congr hae, he.trans (integral_congr_ae hae)⟩
+
+/-- The constant term is integrable. -/
+theorem integrable_habGapTerm_one {a : R3 → R3} (ha : Integrable a)
+    (ha2 : Integrable fun x => ‖a x‖ ^ 2) :
+    Integrable (habGapTerm T r a (fun _ => 1) fun _ _ => 0) volume := by
+  have hk : Continuous (planeWave (habGapK T r)) := continuous_planeWave _
+  have hpw : ∀ x, ‖planeWave (habGapK T r) x‖ = 1 := norm_planeWave _
+  have hb : ∀ c : ℂ, ∀ g : R3 → ℂ, Integrable g volume →
+      Integrable (fun x => g x * (planeWave (habGapK T r) x * c)) volume := by
+    intro c g hg
+    refine (hg.mul_const c).mono ((hg.aestronglyMeasurable.mul
+      (hk.aestronglyMeasurable.mul aestronglyMeasurable_const))) (Eventually.of_forall fun x => ?_)
+    rw [norm_mul, norm_mul, norm_mul, hpw, one_mul]
+  have h0 : Integrable (fun x => ((‖a x‖ ^ 2 : ℝ) : ℂ)) volume := ha2.ofReal
+  have hm : ∀ m : Fin 3, Integrable (fun x => ((a x m : ℝ) : ℂ)) volume := fun m =>
+    ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) m).comp
+      (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin 3 => ℝ)).toContinuousLinearMap
+        |>.integrable_comp ha).ofReal
+  refine ((hb 1 _ h0).sub (((hb (habGapC T r 0) _ (hm 0)).add (hb (habGapC T r 1) _ (hm 1))).add
+    (hb (habGapC T r 2) _ (hm 2)))).congr
+    (Eventually.of_forall fun x => ?_)
+  simp only [habGapTerm, Fin.sum_univ_three, Pi.sub_apply, Pi.add_apply]
+  ring
+
+end Interface
+
 end MathlibExt.Analysis.Scattering.HabermanCGOGap3D
