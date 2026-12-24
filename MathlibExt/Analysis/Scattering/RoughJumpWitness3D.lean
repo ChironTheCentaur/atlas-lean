@@ -480,7 +480,7 @@ theorem ball_subset_DW : ball ((8 : ℝ) • e0) (1 / 2) ⊆ DW := by
   rw [← dist_eq_norm] at h2
   simp only [PiLp.sub_apply, PiLp.smul_apply, e0_apply_zero, smul_eq_mul, mul_one] at h2
   refine ⟨mem_ball_zero_iff.mpr (by linarith), ?_⟩
-  show 7 < y 0
+  change 7 < y 0
   linarith [neg_abs_le (y 0 - 8)]
 
 theorem interior_DW : interior DW = DW := isOpen_DW.interior_eq
