@@ -31,14 +31,12 @@ composition-difference bound `compDiffBound` of `CompDifference` applies with `u
 -/
 
 set_option autoImplicit false
-set_option synthInstance.maxHeartbeats 400000
-set_option maxHeartbeats 1000000
 
 @[expose] public section
 
 namespace MathlibExt.Analysis.Scattering.MetricFieldDifference
 
-open Real Metric Set Filter Topology
+open Real Metric Set Filter
 open scoped RealInnerProductSpace NNReal
 open MathlibExt.Analysis.Scattering.GeodesicFlowXRayPassage2D
 open MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D
@@ -91,7 +89,8 @@ theorem norm_iteratedFDeriv_const_le {i : ℕ} (hi : 1 ≤ i) (c : F) (x : E) :
   rw [iteratedFDeriv_const_of_ne (by omega)]; simp
 
 /-- Finitely many globally bounded derivatives have a common bound. -/
-theorem exists_uniform_bound {f : E → F} {n : ℕ} (hf : ∀ k ≤ n, ∃ C : ℝ, ∀ x, ‖iteratedFDeriv ℝ k f x‖ ≤ C) :
+theorem exists_uniform_bound {f : E → F} {n : ℕ} (hf : ∀ k ≤ n, ∃ C : ℝ, ∀ x, ‖iteratedFDeriv ℝ k f
+    x‖ ≤ C) :
     ∃ B : ℝ, 0 ≤ B ∧ ∀ k ≤ n, ∀ x, ‖iteratedFDeriv ℝ k f x‖ ≤ B := by
   induction n with
   | zero =>
@@ -157,10 +156,12 @@ local instance instNSFieldIn : NormedSpace ℝ (FieldIn d) := inferInstance
 local instance instFDFieldIn : FiniteDimensional ℝ (FieldIn d) := inferInstance
 
 /-- Cut-off in `A` around the identity: `1` on `‖A - id‖ ≤ 1/4`, `0` off `‖A - id‖ < 1/2`. -/
-def bumpA (d : ℕ) : ContDiffBump (ContinuousLinearMap.id ℝ (Ed d)) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
+def bumpA (d : ℕ) : ContDiffBump (ContinuousLinearMap.id ℝ (Ed d)) := ⟨1 / 4, 1 / 2, by norm_num,
+    by norm_num⟩
 
 /-- Cut-off in `A'`: `1` on `‖A'‖ ≤ 1`, `0` off `‖A'‖ < 2`. -/
-def bumpB (d : ℕ) : ContDiffBump (0 : Ed d →L[ℝ] Ed d →L[ℝ] Ed d) := ⟨1, 2, by norm_num, by norm_num⟩
+def bumpB (d : ℕ) : ContDiffBump (0 : Ed d →L[ℝ] Ed d →L[ℝ] Ed d) := ⟨1, 2, by norm_num, by
+    norm_num⟩
 
 /-- **The model field** `F(q, A, A') = χ(x) ψ(½⟨ξ, Aξ⟩) β₁(A) β₂(A') • (A ξ, -½⟨ξ, A'(·)ξ⟩)`. -/
 def fieldModel {R : ℝ} (hR : 0 < R) (y : FieldIn d) : Phase d :=
@@ -224,8 +225,10 @@ theorem fieldModel_eq_zero_of_large {R : ℝ} (hR : 0 < R) (y : FieldIn d)
   have hAn : ‖y.2.1‖ < 2 := by
     have := norm_le_norm_add_norm_sub' y.2.1 (ContinuousLinearMap.id ℝ (Ed d))
     have h1 : ‖ContinuousLinearMap.id ℝ (Ed d)‖ ≤ 1 := ContinuousLinearMap.norm_id_le
-    have : ‖y.2.1‖ ≤ ‖ContinuousLinearMap.id ℝ (Ed d)‖ + ‖y.2.1 - ContinuousLinearMap.id ℝ (Ed d)‖ := by
-      have := norm_add_le (ContinuousLinearMap.id ℝ (Ed d)) (y.2.1 - ContinuousLinearMap.id ℝ (Ed d))
+    have : ‖y.2.1‖ ≤ ‖ContinuousLinearMap.id ℝ (Ed d)‖ + ‖y.2.1 - ContinuousLinearMap.id ℝ (Ed d)‖
+        := by
+      have := norm_add_le (ContinuousLinearMap.id ℝ (Ed d)) (y.2.1 - ContinuousLinearMap.id ℝ (Ed
+          d))
       simpa using this
     linarith
   have hξ : 2 ≤ ‖y.1.2‖ := by
@@ -249,7 +252,7 @@ theorem fieldModel_eq_zero_of_large {R : ℝ} (hR : 0 < R) (y : FieldIn d)
     set ξ := y.1.2
     set A := y.2.1
     have hsplit : ⟪ξ, A ξ⟫ = ‖ξ‖ ^ 2 + ⟪ξ, (A - ContinuousLinearMap.id ℝ (Ed d)) ξ⟫ := by
-      simp [inner_sub_right, real_inner_self_eq_norm_sq]
+      simp [inner_sub_right]
     have hb : |⟪ξ, (A - ContinuousLinearMap.id ℝ (Ed d)) ξ⟫| ≤ 1 / 2 * ‖ξ‖ ^ 2 := by
       refine (abs_real_inner_le_norm _ _).trans ?_
       have := (A - ContinuousLinearMap.id ℝ (Ed d)).le_opNorm ξ
@@ -324,7 +327,8 @@ theorem norm_iteratedFDeriv_fieldIn_le {G : Ed d → Ed d →L[ℝ] Ed d}
   have c2 : ContDiff ℝ (⊤ : ℕ∞) (fun q : Phase d => fderiv ℝ G q.1) :=
     (hG.fderiv_right (m := (⊤ : ℕ∞)) (by simp)).comp contDiff_fst
   have hfun : fieldIn G = fun q : Phase d => (id q, (G q.1, fderiv ℝ G q.1)) := rfl
-  rw [hfun, iteratedFDeriv_prodMk (contDiff_id (𝕜 := ℝ) (E := Phase d)).contDiffAt (c1.prodMk c2).contDiffAt hi',
+  rw [hfun, iteratedFDeriv_prodMk (contDiff_id (𝕜 := ℝ) (E := Phase d)).contDiffAt (c1.prodMk
+      c2).contDiffAt hi',
     iteratedFDeriv_prodMk c1.contDiffAt c2.contDiffAt hi']
   refine (ContinuousMultilinearMap.opNorm_prod _ _).le.trans (max_le ?_
     ((ContinuousMultilinearMap.opNorm_prod _ _).le.trans (max_le ?_ ?_)))
@@ -334,7 +338,8 @@ theorem norm_iteratedFDeriv_fieldIn_le {G : Ed d → Ed d →L[ℝ] Ed d}
       funext q; simp [H]
     rw [hGH, iteratedFDeriv_succ_add_const]
     exact (norm_iteratedFDeriv_comp_fst_le (F := Ed d) (hH.of_le
-      (m := ((j + 1 : ℕ) : WithTop ℕ∞)) (by exact_mod_cast le_top)) le_rfl q).trans ((hδ (j + 1) (by omega) q.1).trans hδ1)
+      (m := ((j + 1 : ℕ) : WithTop ℕ∞)) (by exact_mod_cast le_top)) le_rfl q).trans ((hδ (j + 1)
+          (by omega) q.1).trans hδ1)
   · have hDH : (fun q : Phase d => fderiv ℝ G q.1) = fun q => fderiv ℝ H q.1 := by
       funext q; simp [H, fderiv_sub_const]
     rw [hDH]
@@ -464,10 +469,11 @@ theorem contDiff_invModel : ContDiff ℝ (⊤ : ℕ∞) (invModel (d := d)) := b
   · push Not at hA
     have hopen : IsOpen {B : Ed d →L[ℝ] Ed d | 3 / 4 < dist B (ContinuousLinearMap.id ℝ (Ed d))} :=
       isOpen_lt continuous_const (continuous_id.dist continuous_const)
-    have hev : invModel (d := d) =ᶠ[𝓝 A] fun _ => 0 := by
+    have hev : invModel (d := d) =ᶠ[nhds A] fun _ => 0 := by
       filter_upwards [hopen.mem_nhds (show 3 / 4 < dist A (ContinuousLinearMap.id ℝ (Ed d)) by
         rw [dist_eq_norm]; linarith)] with B hB
-      rw [invModel, (bumpI d).zero_of_le_dist (by simpa [bumpI] using hB.le)]; exact zero_smul ℝ (Ring.inverse B)
+      rw [invModel, (bumpI d).zero_of_le_dist (by simpa [bumpI] using hB.le)]; exact zero_smul ℝ
+          (Ring.inverse B)
     exact contDiffAt_const.congr_of_eventuallyEq hev
 
 lemma invModel_eq {A : Ed d →L[ℝ] Ed d} (h : ‖A - ContinuousLinearMap.id ℝ (Ed d)‖ ≤ 1 / 2) :
@@ -481,7 +487,8 @@ lemma invModel_eq_zero_of_large (A : Ed d →L[ℝ] Ed d) (h : 2 ≤ ‖A‖) : 
     rw [dist_eq_norm]
     have := norm_sub_norm_le A (ContinuousLinearMap.id ℝ (Ed d))
     linarith
-  rw [invModel, (bumpI d).zero_of_le_dist (by simpa [bumpI] using this)]; exact zero_smul ℝ (Ring.inverse A)
+  rw [invModel, (bumpI d).zero_of_le_dist (by simpa [bumpI] using this)]; exact zero_smul ℝ
+      (Ring.inverse A)
 
 /-- **Inverse layer.** If `g ∘ G = id` and `‖D^j (G - id)‖ ≤ δ ≤ 1/4` for `j ≤ k`, then
 `g` is smooth and `‖D^j (g - id)‖ ≤ C δ` for `j ≤ k`. -/

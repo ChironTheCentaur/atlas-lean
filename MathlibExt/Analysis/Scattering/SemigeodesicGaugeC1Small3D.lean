@@ -36,7 +36,7 @@ set_option autoImplicit false
 
 namespace MathlibExt.Analysis.Scattering.SemigeodesicGaugeC1Small3D
 
-open Real Metric Set Filter Topology Function
+open Real Metric Set Filter Function
 open scoped RealInnerProductSpace NNReal
 open MathlibExt.Analysis.Scattering.GeodesicFlowXRayPassage2D
 open MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D
@@ -55,6 +55,7 @@ section Joint
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [FiniteDimensional ℝ E]
 
+omit [CompleteSpace E] [FiniteDimensional ℝ E] in
 /-- A linear map on `E × ℝ` is controlled by its two partial maps. -/
 theorem norm_clm_prod_le (A : E × ℝ →L[ℝ] E) :
     ‖A‖ ≤ ‖A.comp (ContinuousLinearMap.inl ℝ E ℝ)‖ + ‖A ((0 : E), (1 : ℝ))‖ := by
@@ -103,7 +104,7 @@ theorem norm_fderiv_jointFlow_sub_le {V W : E → E} {MV KV MW KW : ℝ≥0}
   obtain ⟨hV1, hV2⟩ := fderiv_jointFlow_partials hMV hKV hV q t
   obtain ⟨hW1, hW2⟩ := fderiv_jointFlow_partials hMW hKW hW q t
   refine (norm_clm_prod_le _).trans_eq ?_
-  rw [ContinuousLinearMap.sub_comp, hV1, hW1, ContinuousLinearMap.sub_apply, hV2, hW2]
+  rw [ContinuousLinearMap.sub_comp, hV1, hW1, sub_apply, hV2, hW2]
 
 end Joint
 
@@ -180,7 +181,7 @@ theorem gaugeMap_flat_eq_self {L R : ℝ} (hR : 0 < R) (hRL : L ≤ R) {x : E3}
   · have := (abs_le.mp (hx 0)).1; linarith
   · intro s _
     refine Eventually.of_forall fun z => ?_
-    simp [flatCometric, heightCometric, conformalCometric]
+    simp only [flatCometric, heightCometric, conformalCometric, neg_mul]
     exact (by simp : Real.exp (-(2 * (0 : ℝ))) • ContinuousLinearMap.id ℝ E3 =
       ContinuousLinearMap.id ℝ E3).symm
   · intro s hs
@@ -189,7 +190,7 @@ theorem gaugeMap_flat_eq_self {L R : ℝ} (hR : 0 < R) (hRL : L ≤ R) {x : E3}
       smul_eq_mul]
     by_cases hi : i = 0
     · subst hi
-      simp only [if_true, mul_one]
+      simp only [ite_true, mul_one]
       have h0 := abs_le.mp (hx 0)
       rw [abs_le]; constructor <;> nlinarith [hs.1, hs.2]
     · simp [hi, hx i]
@@ -224,7 +225,7 @@ end S1
 /-- **(S1) `C¹` smallness of the semigeodesic gauge.** For a cube of side `L ≤ R` and every
 `ε > 0` there is `δ > 0` such that every cometric `G` with `‖D^k (G - id)‖ ≤ δ` for `k ≤ 2` has
 `‖Dψ_G(x) - id‖ ≤ ε` on the open cube, `ψ_G` the semigeodesic gauge from the plane `x₀ = -L/2`. -/
-theorem exists_fderiv_gaugeMap_sub_id_le {L R : ℝ} (hL : 0 < L) (hR : 0 < R) (hRL : L ≤ R)
+theorem exists_fderiv_gaugeMap_sub_id_le {L R : ℝ} (_hL : 0 < L) (hR : 0 < R) (hRL : L ≤ R)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 / 4 ∧ ∀ G : E3 → E3 →L[ℝ] E3, ∀ hG : IsCometric G,
       (∀ k ≤ 2, ∀ x, ‖iteratedFDeriv ℝ k (fun y => G y - ContinuousLinearMap.id ℝ E3) x‖ ≤ δ) →
@@ -419,7 +420,8 @@ theorem exists_gaugeSmall_C1 {L R : ℝ} (hL : 0 < L) (hR : 0 < R) (hRL : L ≤ 
     have h1 : ‖ContinuousLinearMap.id ℝ E3‖ ≤ 1 := ContinuousLinearMap.norm_id_le
     simp only [add_sub_cancel] at this
     linarith
-  have hT : gaugeTensor hG hR g m0 (-(L / 2)) i j x = ⟪g y (P (ev i)), P (ev j)⟫ - ⟪ev i, ev j⟫ := by
+  have hT : gaugeTensor hG hR g m0 (-(L / 2)) i j x = ⟪g y (P (ev i)), P (ev j)⟫ - ⟪ev i, ev j⟫ :=
+      by
     simp only [gaugeTensor, gaugePullback, inner_ev, m0, mul_zero, Real.exp_zero]
     rfl
   rw [hT]
@@ -428,7 +430,8 @@ theorem exists_gaugeSmall_C1 {L R : ℝ} (hL : 0 < L) (hR : 0 < R) (hRL : L ≤ 
     have : ‖P‖ ^ 2 ≤ 4 := by nlinarith [norm_nonneg P]
     exact mul_le_mul (hg.trans (by linarith)) this (by positivity) (by positivity)
   have e2 : 3 * ‖P - ContinuousLinearMap.id ℝ E3‖ ≤ 3 * (ε / 6) :=
-    mul_le_mul_of_nonneg_left (hPe.trans ((min_le_right _ _).trans (min_le_right _ _))) (by norm_num)
+    mul_le_mul_of_nonneg_left (hPe.trans ((min_le_right _ _).trans (min_le_right _ _))) (by
+        norm_num)
   have hδε : δ ≤ ε / 16 := min_le_right _ _
   linarith
 

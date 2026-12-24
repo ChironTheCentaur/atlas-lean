@@ -66,9 +66,11 @@ theorem norm_iteratedFDeriv_timeLift_le {h : ℝ → ℝ} {U : E → E} {n : ℕ
   have hsplit : timeLift h U = fun q => ContinuousLinearMap.inl ℝ E ℝ (S (h q.2) (U q.1)) := by
     funext q; simp [timeLift, S]
   rw [hsplit]
-  have := (ContinuousLinearMap.inl ℝ E ℝ).norm_iteratedFDeriv_comp_left (hbil.contDiffAt (x := p)) hj
+  have := (ContinuousLinearMap.inl ℝ E ℝ).norm_iteratedFDeriv_comp_left (hbil.contDiffAt (x := p))
+      hj
   refine this.trans ?_
-  refine (mul_le_of_le_one_left (by positivity) (ContinuousLinearMap.norm_inl_le_one ℝ E ℝ)).trans ?_
+  refine (mul_le_of_le_one_left (by positivity) (ContinuousLinearMap.norm_inl_le_one ℝ E ℝ)).trans
+      ?_
   refine (S.norm_iteratedFDeriv_le_of_bilinear h1 h2 p hj).trans ?_
   have hS : ‖S‖ ≤ 1 := ContinuousLinearMap.opNorm_lsmul_le
   refine (mul_le_of_le_one_left (Finset.sum_nonneg fun _ _ => by positivity) hS).trans ?_
