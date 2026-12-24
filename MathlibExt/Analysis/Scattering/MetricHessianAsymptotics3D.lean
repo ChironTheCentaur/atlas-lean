@@ -13,7 +13,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 
 This file builds the chart near the diagonal: `Ψ(y, ξ) = (y, exp_y ξ)` is a local
 diffeomorphism at `(p, 0)`, and off the diagonal the polar radius is `r_y(x) = N(y, ψ₂(y, x))` for
-its local inverse `ψ`. Through it, `exists_bound_hessian_sub_metricPolarCalib` proves Yi's Lemma 3.1:
+its local inverse `ψ`. Through it, `exists_bound_hessian_sub_metricPolarCalib` proves Yi's
+Lemma 3.1:
 `∂²_a r_{q(a)}(x(s))|_{a=0} = (|u|²_g − ⟨θ, u⟩²) / s + O(1)` as `s ↓ 0`, `u = q'(0)`, `g = G⁻¹`.
 For a boundary geodesic `q` this is Yi's `Hess_{Σ,p} d(γ(s), ·)[u, u]`; `⟨θ, u⟩ = ξ(u)` for the
 tangential part `ξ` of `θ`. The `O(1)` is for one fixed `(p, θ, q)`; Yi's local uniformity in
@@ -332,6 +333,7 @@ open EikonalHessian
 variable {G : Ed d → Ed d →L[ℝ] Ed d} (hG : IsCometric G) {R : ℝ} (hR : 0 < R)
 
 set_option maxHeartbeats 1000000 in
+-- one long assembly proof; it times out at the default 200000
 /-- **Yi, Lemma 3.1, for the distance function.** Let `q` be a `C³` curve of base points with
 `q 0 = p ∈ U`, `u = q'(0)`, and `x(s)` the unit geodesic from `(p, θ)`. Then for small `s > 0`
 `∂²_a r_{q(a)}(x(s))|_{a=0} = (|u|²_g − ⟨θ, u⟩²) / s + O(1)`, with `g = G⁻¹`. -/
@@ -407,7 +409,7 @@ theorem exists_bound_hessian_sub_metricPolarCalib {U : Set (Ed d)}
     exact h.trans h2
   have hgu : (cometricEquiv hG p).symm u = -w0 := by
     rw [ContinuousLinearEquiv.symm_apply_eq, map_neg]
-    show u = -((cometricEquiv hG p : Ed d →L[ℝ] Ed d) w0)
+    change u = -((cometricEquiv hG p : Ed d →L[ℝ] Ed d) w0)
     rw [coe_cometricEquiv, hw0G, neg_neg]
   have hA0' : A 0 = ⟪(cometricEquiv hG p).symm u, u⟫ := by
     rw [hA0, hgu, hw0G, inner_neg_left, inner_neg_right]
@@ -463,7 +465,7 @@ theorem exists_bound_hessian_sub_metricPolarCalib {U : Set (Ed d)}
   have hΦs0 : Φ (s, 0) = s • θ := by
     have h := hL
     rw [hcs s hs0] at h
-    show (ψ (q 0, c s)).2 = s • θ
+    change (ψ (q 0, c s)).2 = s • θ
     rw [hq0, h]
   have hcp : c s ≠ p := by
     intro hcp
