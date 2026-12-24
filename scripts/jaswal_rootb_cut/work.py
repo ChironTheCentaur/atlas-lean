@@ -22,6 +22,8 @@ WORK = os.environ.get('R2820_WORK', '/home/user/w')
 ATL = os.environ.get('ATLAS', '/home/user/atlas-lean')
 CH = int(os.environ.get('R2820_CH', '8'))
 os.environ.setdefault('R2820_ROOT', ROOT); os.environ.setdefault('R2820_WORK', WORK); os.environ.setdefault('ATLAS', ATL)
+sys.path.insert(0, GEN)
+import ledger  # noqa: E402
 os.environ['PATH'] = os.path.expanduser('~/.elan/bin') + ':' + os.environ['PATH']
 B = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.RootB.Cells'
 TI = {'000': 0, '001': 1, '011': 2, '111': 3}
@@ -90,7 +92,8 @@ for F, T, lo, hi in mine:
             chunk = lchunk
     subprocess.run(['python3', '-I', GEN + '/cell_driver.py', F, T, '--dump', chunk, '--big', BIG])
     cids = cids_of(chunk)
-    left = [c for c in cids if not os.path.exists('%s/%s.done' % (S, c)) and not os.path.exists('%s/%s.big' % (S, c))]
+    ds = ledger.done_set()
+    left = [c for c in cids if not ledger.is_done(F, T, c, ds) and not os.path.exists('%s/%s.big' % (S, c))]
     if not left:
         open('%s/%s.complete' % (D, tag), 'w').write(json.dumps(dict(cells=cids)) + '\n')
         os.remove(chunk)

@@ -20,9 +20,11 @@ TIDX = {'000': 0, '001': 1, '011': 2, '111': 3}[T]
 ROOT = os.environ.get('R2820_ROOT', '/mnt/project-files/board-1215-sidework/BB7-rootb/c2820')
 DUMP = '%s/dump/%s/%s' % (ROOT, F, T)
 STATE = '%s/cells/%s/%s' % (ROOT, F, T)
-os.makedirs(STATE + '/mods', exist_ok=True)
+os.makedirs(STATE, exist_ok=True)
 ATL = os.environ.get('ATLAS', '/home/user/atlas-lean')
 GEN = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, GEN)
+import ledger  # done-records and module tarballs: local outbox, flushed as one tar per batch
 B = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.RootB.Cells'
 DATA = F
 SYS = ''
@@ -48,7 +50,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
     for cid in cids_in(chunk):
         if a.only and cid != a.only: continue
         tag = cid + ('_' + a.plant if a.plant else '')
-        if os.path.exists('%s/%s.done' % (STATE, tag)) and not a.only: continue
+        if ledger.is_done(F, T, tag) and not a.only: continue
         if os.path.exists('%s/%s.big' % (STATE, tag)) and a.big != 'only' and not a.only: continue
         if n >= a.limit: sys.exit(0)
         n += 1
@@ -105,8 +107,10 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
                    sha={os.path.basename(f): sha(f) for f in order},
                    stats=json.load(open('%s/%s.json' % (WORK, base)))['stats'])
         if ok:
-            subprocess.run(['tar', 'czf', '%s/mods/%s.tgz' % (STATE, tag), '-C', DIR] + [os.path.basename(f) for f in order], check=True)
-            json.dump(rec, open('%s/%s.done' % (STATE, tag), 'w'))
+            tg_ = '%s/%s.tgz.tmp' % (ledger.OUT, tag)
+            subprocess.run(['tar', 'czf', tg_, '-C', DIR] + [os.path.basename(f) for f in order], check=True)
+            ledger.put(F, T, tag, rec, tg_)
+            if os.path.exists('%s/%s.fail' % (STATE, tag)): os.remove('%s/%s.fail' % (STATE, tag))
         else:
             oom = 'code 137' in rb.stdout or 'code 247' in rb.stdout or 'killed (137)' in rb.stdout
             if heavy and oom and not a.only and a.big != 'only':
@@ -116,3 +120,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
             else:
                 open('%s/%s.fail' % (STATE, tag), 'w').write(json.dumps(rec) + '\n' + rb.stdout[-4000:])
         print(tag, 'OK' if ok else 'FAIL', round(time.time() - t0), 's', rec['stats'], flush=True)
+        nf = ledger.flush()
+        if nf: print('FLUSH', nf, 'cells', flush=True)
+nf = ledger.flush(force=True)
+if nf: print('FLUSH', nf, 'cells', flush=True)
