@@ -22,7 +22,7 @@ Necessity controls (each backs a FALSE plant of the gate):
   (`N = 1`);
 * `hK` forces `K₀ > 0` only through `1 ≤ …`: with `0 ≤ …` instead, `K₀ = 0` satisfies it.
 
-Axiom audit of 17 declarations.
+Axiom audit of 25 declarations.
 -/
 
 @[expose] public section
@@ -132,5 +132,45 @@ info: 'StatMech.Ising.Scaling.Law.K₀_pos_of_hK' depends on axioms: [propext, C
 info: 'StatMech.Ising.Scaling.Law.eq_one_qiuAt' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.eq_one_qiuAt
+
+/--
+info: 'StatMech.Ising.Scaling.Law.abs_qiuFam_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.abs_qiuFam_le
+
+/--
+info: 'StatMech.Ising.Scaling.Law.tests_subset_qiuFam' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.tests_subset_qiuFam
+
+/--
+info: 'StatMech.Ising.Scaling.Law.chainBox_qiuFam_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.chainBox_qiuFam_le
+
+/--
+info: 'StatMech.Ising.Scaling.Law.polarConst_qiuFam_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.polarConst_qiuFam_le
+
+/--
+info: 'StatMech.Ising.Scaling.Law.qiuHw_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.qiuHw_spec
+
+/--
+info: 'StatMech.Ising.Scaling.Law.qiuHw_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.qiuHw_pos
+
+/--
+info: 'StatMech.Ising.Scaling.Law.qiuHw_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.qiuHw_le
+
+/--
+info: 'StatMech.Ising.Scaling.Law.natCeil_mul_le_of_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.natCeil_mul_le_of_window
 
 end PhyslibExtTest.CondensedMatter.IsingModel.Scaling.LawQiuTower

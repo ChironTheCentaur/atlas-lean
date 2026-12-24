@@ -41,7 +41,10 @@ concern only the blocks.
   `SepBlockIdentity` for `qiuTowerData`);
 * `qiuH`, `qiuProfileAt`, `qiuN`, `qiuShiftAt`, `eq_one_qiuAt`: **the heights chosen**: rational
   `h_k ∈ (c_s e^{-μY_k}, 2c_s e^{-μY_k})`, `N_k = ⌈K₀ e^{μ Y_k}⌉₊`, `v_k = 4 h_k e₀`; `eq_one_qiuAt`
-  is `eq_one_qiu` with no hypothesis on the heights (`hN`, `hN1`, the window and `N_k h_k` proved).
+  is `eq_one_qiu` with no hypothesis on the heights (`hN`, `hN1`, the window and `N_k h_k` proved);
+* `qiuFamBase`, `qiuFamData`, `tests_subset_qiuFam`, `polarConst_qiuFam_le`, `qiuHw`,
+  `natCeil_mul_le_of_window`: the same for blocks with any countable set of labels, for eq. `(two)`
+  (labels height, dyadic scale, side; scale window `hEven ≤ h ≤ 2 hEven`; bound in `costM` form).
 
 Why the window `h_k ≍ e^{-μ Y_k}` is forced: `hN` asks `N_k ≥ K₀ e^{μ Y_k}`, and the polar constant
 grows like `(N_k h_k)^{d/2}` through the chain box (`boxConst` is a polynomial of degree `2d` in the
@@ -528,5 +531,144 @@ theorem eq_one_qiuAt
     Wm Wp hm hp hrep hdata
 
 end EqOneAt
+
+/-! ## A base for blocks with any countable set of labels (eq. `(two)`: height, scale, side) -/
+
+section Fam
+
+variable {B₀ : Type*} [Countable B₀] {c : ChartMirror d} {ι : Type*} [Countable ι]
+
+/-- **One base for blocks with labels `ι`** (eq. `(two)`: `ι = ℕ × ℤ × Bool`, height `k`, dyadic
+scale `j`, side): `base₀` together with Qiu's shifted tests of profile `P i` and normal `E i`. -/
+noncomputable def qiuFamBase (base₀ : B₀ → SuppBase d) (P : ι → QiuProfile d)
+    (E : ι → QiuNormal c) : B₀ ⊕ (ι × ((ℤ × ℤ) × Bool)) → SuppBase d
+  | .inl b => base₀ b
+  | .inr p => qiuSuppBase (P p.1) (E p.1) p.2.2 p.2.1
+
+/-- **Qiu's blocks with label `i`** over `qiuFamBase`: width `4 h_i`, shift `v_i = 4 h_i e_i`. -/
+noncomputable def qiuFamData (base₀ : B₀ → SuppBase d) (P : ι → QiuProfile d)
+    (E : ι → QiuNormal c) (v : ι → Fin d → ℚ) (hv : ∀ i, realVec (v i) = (4 * (P i).h) • (E i).e)
+    (i : ι) : SlabBlockData (qiuFamBase base₀ P E) c where
+  re n := Sum.inr (i, (n, true))
+  im n := Sum.inr (i, (n, false))
+  w := 4 * (P i).h
+  v := v i
+  hw0 := by linarith [(P i).h_pos]
+  hw := by rw [hv i, c.L_smul, (E i).L_e, mul_one]
+  slab_re n z hz := qiuSupp_slab (P i) (E i) (re := true) (n := n) (z := z) hz
+  slab_im n z hz := qiuSupp_slab (P i) (E i) (re := false) (n := n) (z := z) hz
+
+variable (base₀ : B₀ → SuppBase d) (P : ι → QiuProfile d) (E : ι → QiuNormal c)
+  (v : ι → Fin d → ℚ) (hv : ∀ i, realVec (v i) = (4 * (P i).h) • (E i).e)
+
+omit [Countable B₀] [Countable ι] in
+theorem qiuFamData_re_f (i : ι) (n : ℤ × ℤ) :
+    (qiuFamBase base₀ P E ((qiuFamData base₀ P E v hv i).re n)).f =
+      qiuShifted (P i) (E i) true n := rfl
+
+omit [Countable B₀] [Countable ι] in
+theorem qiuFamData_im_f (i : ι) (n : ℤ × ℤ) :
+    (qiuFamBase base₀ P E ((qiuFamData base₀ P E v hv i).im n)).f =
+      qiuShifted (P i) (E i) false n := rfl
+
+omit [Countable B₀] [Countable ι] in
+theorem qiuFamData_re_A (i : ι) (n : ℤ × ℤ) :
+    (qiuFamBase base₀ P E ((qiuFamData base₀ P E v hv i).re n)).A = (P i).A + 1 := rfl
+
+omit [Countable B₀] [Countable ι] in
+theorem qiuFamData_im_A (i : ι) (n : ℤ × ℤ) :
+    (qiuFamBase base₀ P E ((qiuFamData base₀ P E v hv i).im n)).A = (P i).A + 1 := rfl
+
+omit [Countable B₀] [Countable ι] in
+/-- The sup bound of every block test with label `i`. -/
+theorem abs_qiuFam_le (i : ι) {Bρf : ℝ} (hBρf : (P i).Bρ * (P i).Bf ≤ Bρf) (re : Bool)
+    (n : ℤ × ℤ) (z : Fin d → ℝ) :
+    |(qiuFamBase base₀ P E (.inr (i, (n, re)))).f z| ≤ ((P i).h ^ 2)⁻¹ * Bρf := by
+  have h := abs_qiuShifted_le (P i) (E i) re n z
+  have hh : 0 ≤ ((P i).h ^ 2)⁻¹ := by have := (P i).h_pos; positivity
+  refine h.trans ?_
+  rw [mul_assoc]
+  exact mul_le_mul_of_nonneg_left hBρf hh
+
+/-- **Every test of `suppFamily base₀` is a test of the family of `qiuFamBase`**, same box
+(`hsub` of `LawL4.IsSuppDense.of_tests_subset`). -/
+theorem tests_subset_qiuFam (j : ℕ) :
+    ∃ j', (suppFamily (sumBase (qiuFamBase base₀ P E))).A j' = (suppFamily base₀).A j ∧
+      (suppFamily (sumBase (qiuFamBase base₀ P E))).f j' = (suppFamily base₀).f j := by
+  set base := qiuFamBase base₀ P E
+  obtain ⟨j₁, hA₁, hf₁⟩ : ∃ j₁, (suppFamily base).A j₁ = (suppFamily base₀).A j ∧
+      (suppFamily base).f j₁ = (suppFamily base₀).f j := by
+    simp only [suppFamily, orbitFamily_A, orbitFamily_f]
+    rcases orbitEquiv (symGroup d) B₀ j with ⟨b, g⟩ | n
+    · refine ⟨(orbitEquiv (symGroup d) (B₀ ⊕ (ι × ((ℤ × ℤ) × Bool)))).symm (.inl (.inl b, g)),
+        ?_, ?_⟩ <;> simp [orbitA, orbitF, base, qiuFamBase]
+    · refine ⟨(orbitEquiv (symGroup d) (B₀ ⊕ (ι × ((ℤ × ℤ) × Bool)))).symm (.inr n), ?_, ?_⟩ <;>
+        simp [orbitA, orbitF]
+  obtain ⟨j', hA', hf'⟩ := exists_index_of_suppFamily base j₁
+  exact ⟨j', hA'.trans hA₁, hf'.trans hf₁⟩
+
+omit [Countable B₀] [Countable ι] in
+/-- The chain box of the blocks with label `i` is at most `A₀ + ⌈8 H⌉₊` when `N h_i ≤ H`. -/
+theorem chainBox_qiuFam_le (i : ι) (A₀ N : ℕ) {H : ℝ} (hNh : (N : ℝ) * (P i).h ≤ H) :
+    (qiuFamData base₀ P E v hv i).chainBox A₀ N ≤ A₀ + ⌈8 * H⌉₊ := by
+  unfold SlabBlockData.chainBox
+  refine Nat.add_le_add_left (Nat.ceil_mono ?_) _
+  change 2 * (N : ℝ) * ‖realVec (v i)‖ ≤ 8 * H
+  rw [hv i, norm_smul, Real.norm_eq_abs, abs_of_pos (by linarith [(P i).h_pos])]
+  have he := (E i).norm_e
+  have hN0 : (0 : ℝ) ≤ N := Nat.cast_nonneg _
+  have hh := (P i).h_pos
+  calc 2 * (N : ℝ) * (4 * (P i).h * ‖(E i).e‖) ≤ 2 * (N : ℝ) * (4 * (P i).h * 1) := by gcongr
+    _ = 8 * ((N : ℝ) * (P i).h) := by ring
+    _ ≤ 8 * H := by linarith
+
+omit [Countable B₀] [Countable ι] in
+/-- **The polar constants of the blocks with label `i` against a scale `x ≤ h_i`** (the form of
+eq. `(two)`'s `costM C cs μ' Y₀ 1 j = C (hEven …)⁻¹ ^ 2 * 1` with `x = hEven …`): for `r ≤ 4` and
+`N h_i ≤ H`, `polarConst d (chainBox (A₁+1) N) r (h_i⁻² Bρf) ≤ C x⁻¹ ^ 2 * 1` with
+`C = polarConst d (A₁ + 1 + ⌈8H⌉₊) 4 Bρf + 1`, independent of `i`. -/
+theorem polarConst_qiuFam_le {x H Bρf : ℝ} {N A₁ r : ℕ} (hx : 0 < x) (hBρf : 0 ≤ Bρf)
+    (hr : r ≤ 4) (i : ι) (hxh : x ≤ (P i).h) (hNh : (N : ℝ) * (P i).h ≤ H) :
+    polarConst d ((qiuFamData base₀ P E v hv i).chainBox (A₁ + 1) N) r
+        (((P i).h ^ 2)⁻¹ * Bρf) ≤
+      (polarConst d (A₁ + 1 + ⌈8 * H⌉₊) 4 Bρf + 1) * x⁻¹ ^ 2 * 1 := by
+  have hP0 := polarConst_nonneg d (A₁ + 1 + ⌈8 * H⌉₊) 4 hBρf
+  rw [polarConst_mul, mul_one, inv_pow]
+  have h1 : ((P i).h ^ 2)⁻¹ ≤ (x ^ 2)⁻¹ :=
+    inv_anti₀ (by positivity) (pow_le_pow_left₀ hx.le hxh 2)
+  have h2 : polarConst d ((qiuFamData base₀ P E v hv i).chainBox (A₁ + 1) N) r Bρf ≤
+      polarConst d (A₁ + 1 + ⌈8 * H⌉₊) 4 Bρf + 1 :=
+    (polarConst_mono hBρf (chainBox_qiuFam_le base₀ P E v hv i _ _ hNh) hr).trans
+      (by linarith)
+  have h3 := polarConst_nonneg d ((qiuFamData base₀ P E v hv i).chainBox (A₁ + 1) N) r hBρf
+  calc ((P i).h ^ 2)⁻¹ *
+        polarConst d ((qiuFamData base₀ P E v hv i).chainBox (A₁ + 1) N) r Bρf
+      ≤ (x ^ 2)⁻¹ * (polarConst d (A₁ + 1 + ⌈8 * H⌉₊) 4 Bρf + 1) :=
+        mul_le_mul h1 h2 h3 (by positivity)
+    _ = _ := by ring
+
+end Fam
+
+/-! ## Rational heights in a window `(x, 2x)` -/
+
+/-- **A rational height in `(x, 2x)`** (`Classical.epsilon`; `qiuHw_spec` for `x > 0`). For
+eq. `(two)`, `x = hEven cs μ' (Y₀ k - 2) 2^j`. -/
+noncomputable def qiuHw (x : ℝ) : ℚ :=
+  Classical.epsilon fun q : ℚ => x < (q : ℝ) ∧ (q : ℝ) < 2 * x
+
+theorem qiuHw_spec {x : ℝ} (hx : 0 < x) : x < (qiuHw x : ℝ) ∧ (qiuHw x : ℝ) < 2 * x :=
+  Classical.epsilon_spec (exists_rat_btwn (by linarith))
+
+theorem qiuHw_pos {x : ℝ} (hx : 0 < x) : 0 < (qiuHw x : ℝ) := hx.trans (qiuHw_spec hx).1
+
+theorem qiuHw_le {x : ℝ} (hx : 0 < x) (hx8 : x ≤ 1 / 8) : (qiuHw x : ℝ) ≤ 1 / 4 := by
+  have := (qiuHw_spec hx).2; linarith
+
+/-- **`N_k h ≤ 2 c_s (K₀ + 1)`** for `N_k = ⌈K₀ e^{μ Y}⌉₊` and any `h ≤ 2x` with
+`x ≤ c_s e^{-μ Y}` (for eq. `(two)`, `hEven ≤ c_s e^{-μ' Y₀}` by `min_le_left`). -/
+theorem natCeil_mul_le_of_window {μ cs K₀ Y x h : ℝ} (hμ : 0 < μ) (hcs : 0 < cs) (hK₀ : 0 ≤ K₀)
+    (hY : 0 ≤ Y) (h0 : 0 ≤ h) (hh : h ≤ 2 * x) (hx : x ≤ cs * Real.exp (-(μ * Y))) :
+    (⌈K₀ * Real.exp (μ * Y)⌉₊ : ℝ) * h ≤ 2 * cs * (K₀ + 1) :=
+  natCeil_mul_le hμ hcs hK₀ hY h0 (hh.trans (by linarith))
 
 end StatMech.Ising.Scaling.Law
