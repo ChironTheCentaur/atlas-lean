@@ -272,4 +272,129 @@ theorem hasWeakGrad_betaW : HasWeakGrad betaW dphiW := by
   simp only [betaW, add_mul, one_mul]
   rw [integral_add hA hB, h0, zero_add, hφ]
 
+/-! ### `∇β ∈ L³`, the conductivity bounds, and roughness -/
+
+theorem continuous_gradient_psiW : Continuous (gradient psiW) :=
+  (InnerProductSpace.toDual ℝ R3).symm.continuous.comp
+    ((psiW.contDiff (n := 1)).continuous_fderiv (by norm_num))
+
+theorem exists_bound_gradient_psiW : ∃ G, ∀ x, ‖gradient psiW x‖ ≤ G := by
+  have hc := (psiW.contDiff (n := 1)).continuous_fderiv (by norm_num)
+  obtain ⟨G, hG⟩ := hc.bounded_above_of_compact_support (psiW.hasCompactSupport.fderiv (𝕜 := ℝ))
+  refine ⟨G, fun x => ?_⟩
+  rw [gradient, LinearIsometryEquiv.norm_map]
+  exact hG x
+
+theorem measurable_dphiW : Measurable dphiW := by
+  have hg := continuous_gradient_psiW.measurable
+  have hψ := psiW.continuous.measurable
+  unfold dphiW
+  fun_prop
+
+theorem dphiW_eq_zero {x : R3} (hx : 1 ≤ ‖x‖) : dphiW x = 0 := by
+  simp [dphiW, gradient_psiW_eq_zero hx, psiW_eq_zero hx]
+
+theorem dphiW_zero : dphiW 0 = 0 := by simp [dphiW]
+
+theorem norm_dphiW_le {G : ℝ} (hG : ∀ x, ‖gradient psiW x‖ ≤ G) (x : R3) :
+    ‖dphiW x‖ ≤ (1 / 4) * (G + 1 / 2) * ‖x‖ ^ (-1 / 2 : ℝ) := by
+  have hG0 : 0 ≤ G := (norm_nonneg _).trans (hG 0)
+  rcases eq_or_ne x 0 with rfl | hx0
+  · rw [dphiW_zero, norm_zero]; positivity
+  by_cases hx1 : 1 ≤ ‖x‖
+  · rw [dphiW_eq_zero hx1, norm_zero]; positivity
+  have hn : 0 < ‖x‖ := norm_pos_iff.mpr hx0
+  have hle : ‖x‖ ^ (1 / 2 : ℝ) ≤ ‖x‖ ^ (-1 / 2 : ℝ) :=
+    Real.rpow_le_rpow_of_exponent_ge hn (not_le.mp hx1).le (by norm_num)
+  have h2 : ‖x‖ ^ (-3 / 2 : ℝ) * ‖x‖ = ‖x‖ ^ (-1 / 2 : ℝ) := by
+    rw [← Real.rpow_add_one hn.ne']; norm_num
+  have hpos : 0 ≤ ‖x‖ ^ (-1 / 2 : ℝ) := by positivity
+  unfold dphiW
+  rw [norm_smul, Real.norm_eq_abs, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 4)]
+  have hA : ‖‖x‖ ^ (1 / 2 : ℝ) • gradient psiW x‖ ≤ G * ‖x‖ ^ (-1 / 2 : ℝ) := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    calc ‖x‖ ^ (1 / 2 : ℝ) * ‖gradient psiW x‖ ≤ ‖x‖ ^ (-1 / 2 : ℝ) * G :=
+          mul_le_mul hle (hG x) (norm_nonneg _) hpos
+      _ = G * ‖x‖ ^ (-1 / 2 : ℝ) := mul_comm _ _
+  have hB : ‖(psiW x * (1 / 2) * ‖x‖ ^ (-3 / 2 : ℝ)) • x‖ ≤ (1 / 2) * ‖x‖ ^ (-1 / 2 : ℝ) := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by have := psiW_nonneg x; positivity),
+      mul_assoc, h2]
+    nlinarith [psiW_le_one x, psiW_nonneg x]
+  nlinarith [norm_add_le (‖x‖ ^ (1 / 2 : ℝ) • gradient psiW x)
+    ((psiW x * (1 / 2) * ‖x‖ ^ (-3 / 2 : ℝ)) • x)]
+
+theorem memLp_dphiW : MemLp dphiW 3 volume := by
+  obtain ⟨G, hG⟩ := exists_bound_gradient_psiW
+  have hG0 : 0 ≤ G := (norm_nonneg _).trans (hG 0)
+  set C := (1 / 4) * (G + 1 / 2) with hC
+  have hC0 : 0 ≤ C := by positivity
+  have hmeas : AEStronglyMeasurable dphiW volume := measurable_dphiW.aestronglyMeasurable
+  rw [← integrable_norm_rpow_iff hmeas (by norm_num) (by simp)]
+  have hball : IntegrableOn (fun x => ‖dphiW x‖ ^ ((3 : ENNReal).toReal)) (ball (0 : R3) 1)
+      volume := by
+    refine integrableOn_ball_of_norm_le_rpow (C := C ^ 3) (α := 3 / 2) (by simp)
+      (by simp) (Eventually.of_forall fun x => ?_)
+      ((measurable_dphiW.norm.pow_const _).aestronglyMeasurable)
+    have h3 : ((3 : ENNReal).toReal) = (3 : ℕ) := by simp
+    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), h3, Real.rpow_natCast]
+    have hx := norm_dphiW_le hG x
+    have hp : 0 ≤ ‖x‖ ^ (-1 / 2 : ℝ) := by positivity
+    calc ‖dphiW x‖ ^ 3 ≤ (C * ‖x‖ ^ (-1 / 2 : ℝ)) ^ 3 :=
+          pow_le_pow_left₀ (norm_nonneg _) hx 3
+      _ = C ^ 3 * ‖x‖ ^ (-(3 / 2) : ℝ) := by
+          rw [mul_pow, ← Real.rpow_natCast (‖x‖ ^ (-1 / 2 : ℝ)), ← Real.rpow_mul (norm_nonneg _)]
+          norm_num
+  refine hball.integrable_of_forall_notMem_eq_zero fun x hx => ?_
+  rw [mem_ball_zero_iff, not_lt] at hx
+  rw [dphiW_eq_zero hx, norm_zero, Real.zero_rpow (by simp)]
+
+theorem phiW_nonneg (x : R3) : 0 ≤ phiW x := by
+  unfold phiW; have := psiW_nonneg x; positivity
+
+theorem phiW_le (x : R3) : phiW x ≤ 1 / 4 := by
+  unfold phiW
+  by_cases hx : ‖x‖ < 1
+  · have h1 : ‖x‖ ^ (1 / 2 : ℝ) ≤ 1 := Real.rpow_le_one (norm_nonneg _) hx.le (by norm_num)
+    have h0 : 0 ≤ ‖x‖ ^ (1 / 2 : ℝ) := by positivity
+    nlinarith [psiW_nonneg x, psiW_le_one x, mul_le_mul (psiW_le_one x) h1 h0 zero_le_one]
+  · rw [psiW_eq_zero (not_lt.mp hx)]; norm_num
+
+/-- **The rough background is a Haberman `W^{1,3}` conductivity.** -/
+theorem betaW_habConductivityW13 : HabConductivityW13 betaW dphiW 1 (5 / 4) 1 where
+  meas := (continuous_const.add continuous_phiW).measurable
+  meas_grad := measurable_dphiW
+  pos := one_pos
+  lower := fun x => by unfold betaW; linarith [phiW_nonneg x]
+  upper := fun x => by unfold betaW; linarith [phiW_le x]
+  out := fun x hx => by simp [betaW, phiW, psiW_eq_zero hx.le]
+  out_grad := fun x hx => dphiW_eq_zero hx.le
+  grad3 := memLp_dphiW
+  weak := hasWeakGrad_betaW
+
+/-- **The background is genuinely rough: it is not Lipschitz.** -/
+theorem not_lipschitz_betaW (K : ℝ) : ∃ x y : R3, K * dist x y < |betaW x - betaW y| := by
+  set s : ℝ := 1 / (4 * (|K| + 1)) with hs
+  have hs0 : 0 < s := by positivity
+  have hs1 : s ≤ 1 / 4 := by
+    rw [hs, div_le_div_iff₀ (by positivity) (by norm_num)]; nlinarith [abs_nonneg K]
+  set e : R3 := EuclideanSpace.single 0 1
+  have he : ‖e‖ = 1 := by simp [e]
+  refine ⟨(s ^ 2) • e, 0, ?_⟩
+  have hn : ‖(s ^ 2) • e‖ = s ^ 2 := by
+    rw [norm_smul, he, mul_one, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+  have hψ : psiW ((s ^ 2) • e) = 1 := psiW_eq_one (by rw [hn]; nlinarith)
+  have hsq : (s ^ 2) ^ (1 / 2 : ℝ) = s := by
+    rw [← Real.sqrt_eq_rpow, Real.sqrt_sq hs0.le]
+  rw [dist_zero_right, hn]
+  have hb0 : betaW 0 = 1 := by simp [betaW, phiW]
+  have hbx : betaW ((s ^ 2) • e) = 1 + s / 4 := by
+    simp only [betaW, phiW, hψ, hn, hsq, one_mul]
+  rw [hbx, hb0, show 1 + s / 4 - 1 = s / 4 by ring, abs_of_pos (by positivity)]
+  have hKs : K * s < 1 / 4 := by
+    have h1 : K * s ≤ |K| * s := mul_le_mul_of_nonneg_right (le_abs_self K) hs0.le
+    have h2 : |K| * s < 1 / 4 := by
+      rw [hs, mul_one_div, div_lt_iff₀ (by positivity)]; nlinarith [abs_nonneg K]
+    linarith
+  nlinarith
+
 end MathlibExt.Analysis.Scattering.RoughJumpWitness3D
