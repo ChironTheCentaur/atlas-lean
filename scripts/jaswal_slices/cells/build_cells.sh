@@ -70,7 +70,7 @@ one() {
   exec {fd}>&-; rm -f ${G4B_TMP:-/tmp}/g4b_mem.d/$me
   rc=0; grep -q "Build completed successfully" "$LOG/$cid.log" || rc=1
   cpu=$(echo "$cpu" | awk '{printf "%d", $1+$2}')
-  if [ $rc -eq 0 ] && ! grep -q "error" "$LOG/$cid.log"; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; st=PASS; else st=FAIL; fi
+  if [ $rc -eq 0 ] && ! grep -q "error" "$LOG/$cid.log"; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; [ -n "${DONELIST:-}" ] && echo "$cid $(cat "$LOG/$cid.ok")" >> "$DONELIST"; st=PASS; else st=FAIL; fi
   echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=$gs tier=$tier"
 }
 # cells of the piece with the same content key (share.py: cell, tight caps, cap data, type) are built once: the
@@ -87,10 +87,10 @@ wrap() {
   exec {fd}>&-; rm -f ${G4B_TMP:-/tmp}/g4b_mem.d/$me
   rc=0; grep -q "Build completed successfully" "$LOG/$cid.log" || rc=1
   cpu=$(echo "$cpu" | awk '{printf "%d", $1+$2}')
-  if [ $rc -eq 0 ] && ! grep -q "error" "$LOG/$cid.log"; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; st=PASS; else st=FAIL; fi
+  if [ $rc -eq 0 ] && ! grep -q "error" "$LOG/$cid.log"; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; [ -n "${DONELIST:-}" ] && echo "$cid $(cat "$LOG/$cid.ok")" >> "$DONELIST"; st=PASS; else st=FAIL; fi
   echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=0 tier=wrap host=$host"
 }
-export -f memtry slotmem one wrap; export DUMP SL PC TN DP MP NS LOG
+export -f memtry slotmem one wrap; export DUMP SL PC TN DP MP NS LOG DONELIST
 awk -F'\t' '$2=="OK"{print $1}' "$DUMP" > "$LOG/ok.list"
 if [ "${SHARE:-1}" = 1 ] && [ -f "$LOG/table.json" ]; then
   python3 -I scripts/jaswal_slices/cells/share.py "$LOG/table.json" "$LOG/share" || exit 1

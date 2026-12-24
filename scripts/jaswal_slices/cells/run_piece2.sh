@@ -32,11 +32,21 @@ fi
 if awk -F'\t' '$2=="OK" && $4!="true"' "$D" | grep -q .; then echo "fOK false on a cell"; exit 1; fi
 awk -F'\t' '$2=="OK"{print $1}' "$D" > "$R/cells.list"
 echo "[$(date -u +%T)] cells ($(awk -F'\t' '$2=="OK"' "$D" | wc -l))"
+# per-cell files (CID.ok/.json/.log/.gen, share/) stay on local disk in L; the project folder keeps one done list
+# R/done.tsv (cid sha256, appended per passing cell) from which a restart restores L/CID.ok, and run_piece3 saves
+# L as one R/cells.tgz when the piece is done (the project folder has a file-count limit)
+L=${WORK:-/home/user/work}/runs/${SL}_$PC; mkdir -p "$L"
+for o in "$R"/e*_c*.ok; do [ -f "$o" ] || continue; c=$(basename "$o" .ok)       # loose files of older runs
+  grep -q "^$c " "$R/done.tsv" 2>/dev/null || echo "$c $(cat "$o")" >> "$R/done.tsv"; done
+for g in "$R"/e*_c*.json "$R"/e*_c*.log "$R"/e*_c*.gen "$R"/e*_c*.ok; do [ -f "$g" ] && mv -f "$g" "$L/"; done
+[ -d "$R/share" ] && rm -rf "$R/share"
+[ -f "$R/done.tsv" ] && while read -r c h; do [ -n "$h" ] && echo "$h" > "$L/$c.ok"; done < "$R/done.tsv"
+cp "$R/table.json" "$L/table.json"
 # a restart keeps the earlier lines (their CPU counts in DONE) in cells.prev
 [ -s "$R/cells.out" ] && cat "$R/cells.out" >> "$R/cells.prev"
-scripts/jaswal_slices/cells/build_cells.sh "$D" "$SL" "$PC" "$TY" "$J" "$R" > "$R/cells.out" 2>&1
+DONELIST=$R/done.tsv scripts/jaswal_slices/cells/build_cells.sh "$D" "$SL" "$PC" "$TY" "$J" "$L" > "$R/cells.out" 2>&1
 if grep -qv "PASS\|SKIP" "$R/cells.out"; then echo "some cells FAILED:"; grep -v "PASS\|SKIP" "$R/cells.out"; exit 1; fi
 echo "[$(date -u +%T)] piece + gate"
 python3 -I scripts/jaswal_slices/cells/gen_piece.py "$D" "$DP/Pieces/$PC.lean" --slice "$SL" --piece "$PC" \
   --tname "$TY" --cls "$CLS" --branch "$BR" --combo "$CO" || exit 1
-CELLS_JSON_ARGS="$DEP $REL $TY $BR $CO" scripts/jaswal_slices/cells/gate_piece.sh "$D" "$SL" "$PC" "$TY" "$R" "$R/GATE.md" | tail -1
+CELLS_JSON_ARGS="$DEP $REL $TY $BR $CO" scripts/jaswal_slices/cells/gate_piece.sh "$D" "$SL" "$PC" "$TY" "$L" "$R/GATE.md" | tail -1

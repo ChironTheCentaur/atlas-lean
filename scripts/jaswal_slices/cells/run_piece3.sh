@@ -18,11 +18,16 @@ gen=$(cat "$R/cells.prev" "$R/cells.out" 2>/dev/null | grep -o "gen=[0-9]*" | cu
 if [ $rc -eq 0 ] && echo "$v" | grep -q "PASS"; then
   # the committed modules also go to the project folder, so a reclaimed container loses nothing
   cp "$DP/Cells/$PC.lean" "$R/table.lean"; cp "$DP/Pieces/$PC.lean" "$R/piece.lean"
+  # the per-cell files of the piece (local, see run_piece2.sh) go to the project folder as one checked tar
+  L=${WORK:-/home/user/work}/runs/${SL}_$PC
+  if [ -d "$L" ]; then python3 -I scripts/jaswal_slices/cells/bundle.py "$R/cells.tgz" "$L" > "$R/bundle.log" 2>&1 || {
+    echo "$SL $PC NOT DONE: bundle check failed"; exit 1; }; fi
   printf 'slice %s piece %s cells_pass %s cpu_s %s gen_s %s wall_s %s %s\n' "$SL" "$PC" "$n" "${cpu:-0}" "${gen:-0}" "$(( $(date +%s) - t0 ))" "$v" > "$R/DONE"
-  # keep the table and piece modules (committed) and the sha manifest (.ok files in R); cell modules regenerate
+  # keep the table and piece modules (committed) and the sha manifest (R/done.tsv, and the .ok files in R/cells.tgz); cell modules regenerate
   # byte for byte from the dump, so the local copies and build outputs go
   rm -f "$DP"/Cells/${PC}_e*.lean .lake/build/lib/lean/$DP/Cells/${PC}_e*.* .lake/build/ir/$DP/Cells/${PC}_e*.* 2>/dev/null
   rm -f "${WORK:-/home/user/work}/cells/${SL}_$PC.tsv"
+  [ -d "$L" ] && rm -rf "$L"
   cat "$R/DONE"
 else
   echo "$SL $PC NOT DONE rc=$rc failing_cells=$nf $v"; exit 1
