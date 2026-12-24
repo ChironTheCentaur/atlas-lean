@@ -928,4 +928,124 @@ theorem habCGOV_weakEq (hR : HabRealise6 τ F Φ DΦ) {a : R3 → R3} (ha : Inte
 
 end Complex
 
+/-! ## Section 8: a real part (`ℓ = Re` or `Im`) of the CGO solution -/
+
+section Part
+
+variable {τ : ℝ} {F : HabFrame} {Φ : HabXDotSp τ F → R3 → ℂ} {DΦ : R3 → HabXDotSp τ F → R3 → ℂ}
+variable (ℓ : ℂ →L[ℝ] ℝ)
+
+/-- `ℓ v` for a real-linear `ℓ : ℂ → ℝ`. -/
+def partV (τ : ℝ) (F : HabFrame) (f : R3 → ℂ) (x : R3) : ℝ := ℓ (habCGOV τ F f x)
+
+/-- `ℓ ∇v`. -/
+def partDV (τ : ℝ) (F : HabFrame) (f : R3 → ℂ) (df : R3 → R3 → ℂ) (x : R3) : R3 :=
+  WithLp.toLp 2 fun m => ℓ (habCGODV τ F f df x m)
+
+theorem partDV_apply (f : R3 → ℂ) (df : R3 → R3 → ℂ) (x : R3) (m : Fin 3) :
+    partDV ℓ τ F f df x m = ℓ (habCGODV τ F f df x m) := rfl
+
+theorem part_real_mul (r : ℝ) (z : ℂ) : ℓ ((r : ℂ) * z) = r * ℓ z := by
+  rw [← Complex.real_smul, map_smul, smul_eq_mul]
+
+theorem part_mul_real (z : ℂ) (r : ℝ) : ℓ (z * (r : ℂ)) = ℓ z * r := by
+  rw [mul_comm, part_real_mul, mul_comm]
+
+theorem norm_part_le (z : ℂ) : ‖ℓ z‖ ≤ ‖ℓ‖ * ‖z‖ := ℓ.le_opNorm z
+
+/-- The real cut-off `χ` as a complex cut-off times `e^{x·ζ}`. -/
+theorem cont_cut (τ : ℝ) (F : HabFrame) {χ : R3 → ℝ} (hχ : Continuous χ) :
+    Continuous fun x => ((χ x : ℝ) : ℂ) * habCGOExp τ F x :=
+  (Complex.continuous_ofReal.comp hχ).mul (contDiff_habCGOExp τ F).continuous
+
+theorem hcs_cut (τ : ℝ) (F : HabFrame) {χ : R3 → ℝ} (hχc : HasCompactSupport χ) :
+    HasCompactSupport fun x => ((χ x : ℝ) : ℂ) * habCGOExp τ F x :=
+  (hχc.comp_left Complex.ofReal_zero).mul_right
+
+/-- `MemLp` of `ℓ ∘ g` from `MemLp g`. -/
+theorem memLp_part {p : ℝ≥0∞} {g : R3 → ℂ} (hg : MemLp g p volume) :
+    MemLp (fun x => ℓ (g x)) p volume :=
+  ℓ.comp_memLp' hg
+
+/-- `χ v ∈ Lᵖ` (`p = 2` or `6`) for the complex `v = e^{x·ζ}(1+Φψ)` and complex compact cut-off. -/
+theorem memLp_cut_V (hR : HabRealise6 τ F Φ DΦ) (ψ : HabXDotSp τ F) {c : R3 → ℂ}
+    (hc : Continuous c) (hcs : HasCompactSupport c) :
+    MemLp (fun x => c x * habCGOV τ F (Φ ψ) x) 2 volume ∧
+      MemLp (fun x => c x * habCGOV τ F (Φ ψ) x) 6 volume := by
+  have hcE : Continuous fun x => c x * habCGOExp τ F x := hc.mul (contDiff_habCGOExp τ F).continuous
+  have hcEs : HasCompactSupport fun x => c x * habCGOExp τ F x := hcs.mul_right
+  obtain ⟨L, hL⟩ := hR.2.2.1 _ hcE hcEs
+  have h2 : MemLp (fun x => c x * habCGOExp τ F x * Φ ψ x) 2 volume :=
+    (Lp.memLp (L ψ)).ae_eq (hL ψ)
+  have h6 := hR.2.2.2.2.2 ψ _ hcE hcEs
+  have e : (fun x => c x * habCGOV τ F (Φ ψ) x) =
+      fun x => c x * habCGOExp τ F x + c x * habCGOExp τ F x * Φ ψ x := by
+    funext x; rw [habCGOV]; ring
+  rw [e]
+  exact ⟨(hcE.memLp_of_hasCompactSupport hcEs).add h2, (hcE.memLp_of_hasCompactSupport hcEs).add h6⟩
+
+/-- `χ ∂ₘ v ∈ L²`. -/
+theorem memLp_cut_DV (hR : HabRealise6 τ F Φ DΦ) (ψ : HabXDotSp τ F) {c : R3 → ℂ}
+    (hc : Continuous c) (hcs : HasCompactSupport c) (m : Fin 3) :
+    MemLp (fun x => c x * habCGODV τ F (Φ ψ) (fun n => DΦ n ψ) x m) 2 volume := by
+  have hcE : Continuous fun x => c x * habCGOExp τ F x := hc.mul (contDiff_habCGOExp τ F).continuous
+  have hcEs : HasCompactSupport fun x => c x * habCGOExp τ F x := hcs.mul_right
+  obtain ⟨L, hL⟩ := hR.2.2.2.1 (unitE m) _ hcE hcEs
+  have h2 : MemLp (fun x => c x * habCGOExp τ F x * DΦ (unitE m) ψ x) 2 volume :=
+    (Lp.memLp (L ψ)).ae_eq (hL ψ)
+  have hV := (memLp_cut_V hR ψ hc hcs).1
+  have e : (fun x => c x * habCGODV τ F (Φ ψ) (fun n => DΦ n ψ) x m) =
+      fun x => c x * habCGOExp τ F x * DΦ (unitE m) ψ x +
+        habZeta τ F m • (c x * habCGOV τ F (Φ ψ) x) := by
+    funext x; rw [habCGODV, habCGOV, smul_eq_mul]; ring
+  rw [e]
+  exact h2.add (hV.const_smul (habZeta τ F m))
+
+/-- A vector function is in `Lᵖ` when its coordinates are. -/
+theorem memLp_vec {p : ℝ≥0∞} {w : R3 → R3} (hw : ∀ m, MemLp (fun x => w x m) p volume) :
+    MemLp w p volume := by
+  have e : w = fun x => ∑ m, w x m • unitE m := by
+    funext x
+    conv_lhs => rw [← (EuclideanSpace.basisFun (Fin 3) ℝ).sum_repr (w x)]
+    simp only [EuclideanSpace.basisFun_repr, EuclideanSpace.basisFun_apply]; rfl
+  rw [e]
+  refine memLp_finsetSum _ fun m _ => ?_
+  have hm := (hw m).aestronglyMeasurable
+  refine (hw m).of_le (hm.smul aestronglyMeasurable_const) (Eventually.of_forall fun x => ?_)
+  rw [norm_smul, show ‖unitE m‖ = 1 by simp [unitE], mul_one]
+
+/-- **`L²_loc` and `L⁶_loc` facts for `ℓ v`, `ℓ ∇v`** (real compact cut-offs, in the shapes of
+`MemL2Loc` and `MemL2LocV`). -/
+theorem part_memLp (hR : HabRealise6 τ F Φ DΦ) (ψ : HabXDotSp τ F) {χ : R3 → ℝ}
+    (hχ : Continuous χ) (hχc : HasCompactSupport χ) :
+    MemLp (fun x => partV ℓ τ F (Φ ψ) x * χ x) 2 volume ∧
+    MemLp (fun x => partV ℓ τ F (Φ ψ) x * χ x) 6 volume ∧
+    MemLp (fun x => χ x • partDV ℓ τ F (Φ ψ) (fun n => DΦ n ψ) x) 2 volume := by
+  obtain ⟨h2, h6⟩ := memLp_cut_V hR ψ (Complex.continuous_ofReal.comp hχ)
+    (hχc.comp_left Complex.ofReal_zero)
+  have e : (fun x => partV ℓ τ F (Φ ψ) x * χ x) =
+      fun x => ℓ (((χ x : ℝ) : ℂ) * habCGOV τ F (Φ ψ) x) := by
+    funext x; rw [part_real_mul, partV, mul_comm]
+  refine ⟨e ▸ memLp_part ℓ h2, e ▸ memLp_part ℓ h6, memLp_vec fun m => ?_⟩
+  have hD := memLp_cut_DV hR ψ (Complex.continuous_ofReal.comp hχ)
+    (hχc.comp_left Complex.ofReal_zero) m
+  have e' : (fun x => (χ x • partDV ℓ τ F (Φ ψ) (fun n => DΦ n ψ) x) m) =
+      fun x => ℓ (((χ x : ℝ) : ℂ) * habCGODV τ F (Φ ψ) (fun n => DΦ n ψ) x m) := by
+    funext x; rw [part_real_mul, PiLp.smul_apply, partDV_apply, smul_eq_mul]
+  rw [e']
+  exact memLp_part ℓ hD
+
+/-- The cross facts: `χ (ℓ v) b ∈ L²` for `b ∈ L³`. -/
+theorem part_cross (hR : HabRealise6 τ F Φ DΦ) (ψ : HabXDotSp τ F) {b : R3 → R3}
+    (hb : MemLp b 3 volume) {χ : R3 → ℝ} (hχ : Continuous χ) (hχc : HasCompactSupport χ) :
+    MemLp (fun x => χ x • (partV ℓ τ F (Φ ψ) x • b x)) 2 volume := by
+  have h6 := (part_memLp ℓ hR ψ hχ hχc).2.1
+  have := memLp_two_smul_of_six h6 hb
+  have e : (fun x => χ x • (partV ℓ τ F (Φ ψ) x • b x)) =
+      fun x => (partV ℓ τ F (Φ ψ) x * χ x) • b x := by
+    funext x; rw [smul_smul, mul_comm]
+  rw [e]; exact this
+
+end Part
+
 end MathlibExt.Analysis.Scattering.HabermanCGOWeakSol3D
