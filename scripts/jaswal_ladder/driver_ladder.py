@@ -317,21 +317,22 @@ for t in TYPES.split(','):
         # B ladder 32 -> 48 -> 64: a B is skipped once its gen FAILed or its build was red (recorded in state)
         # a gen that ended in an error (killed, or its Lean probe timed out: PROBE_TIMEOUT, seconds) is tried again by the next run
         # a FAILed gen counts only at the same box cap (LADDER_MAXBOX raised -> the B is tried again)
-        tried = {r.get('B') for r in st.get(('gen', key), []) if r.get('status') not in ('OK', 'ERROR')
+        # a search that stops at depth 40 with boxes left closed at 60 once (N22 m9 t001_c32): after all B, all B again at 60
+        tried = {(r.get('B'), r.get('depth', 40)) for r in st.get(('gen', key), []) if r.get('status') not in ('OK', 'ERROR')
                  and r.get('maxbox', '20000') == MAXB and r.get('gsha') == GSHA[:16]} | \
-                {r.get('B') for r in st.get(('build', key), []) if not r.get('ok') and not r.get('oom')
+                {(r.get('B'), r.get('depth', 40)) for r in st.get(('build', key), []) if not r.get('ok') and not r.get('oom')
                   and r.get('gsha') == GSHA[:16]}
         pend = [r for r in st.get(('gen', key), []) if r.get('sha') and r.get('sha') == csha(path)]
         # killed at 11 GB or more before: as one module it needs about the whole container, so go to the split at once
         big = RETRY_OOM and any((r.get('peakMB') or 0) >= 11000 for r in ooms)
-        for B in BS:
-            if B in tried: continue
+        for DP, B in [(d, b) for d in (40, 60) for b in BS]:
+            if (B, DP) in tried: continue
             if big: info = dict(status='OK')
-            elif pend and pend[-1].get('B') == B and pend[-1].get('gsha') == GSHA[:16]:
+            elif pend and (pend[-1].get('B'), pend[-1].get('depth', 40)) == (B, DP) and pend[-1].get('gsha') == GSHA[:16]:
                 info = dict(status='OK')                       # generated before a restart, not yet built
             else:
-                path, info = gen(t, F, J, cid, B=B)
-                log(step='gen', cid=key, B=B, maxbox=MAXB, gsha=GSHA[:16], status=info.get('status'), wall=info['wall'], mode=info.get('mode'),
+                path, info = gen(t, F, J, cid, B=B, more=['--depth', str(DP)])
+                log(step='gen', cid=key, B=B, depth=DP, maxbox=MAXB, gsha=GSHA[:16], status=info.get('status'), wall=info['wall'], mode=info.get('mode'),
                     shape=info.get('shape'), tree=info.get('tree'), parts=info.get('parts', 0), sha=csha(path) if info.get('status') == 'OK' else None,
                     err=info.get('err'))
             if 'probe failed rc=124' in (info.get('err') or ''): break       # the probe is the same at every B
@@ -340,7 +341,7 @@ for t in TYPES.split(','):
             else:
                 rc, wall, peak, out = measured(['lake', 'build', modname(path)], ATLAS)
                 oom = rc != 0 and ('code 137' in out or not lean_err(out))      # no Lean error: lake itself was killed
-                log(step='build', cid=key, B=B, ok=rc == 0, oom=oom, gsha=GSHA[:16], sha=csha(path), dsha=DSHA, wall=wall, peakMB=peak,
+                log(step='build', cid=key, B=B, depth=DP, ok=rc == 0, oom=oom, gsha=GSHA[:16], sha=csha(path), dsha=DSHA, wall=wall, peakMB=peak,
                     err=[l for l in out.split('\n') if 'error' in l][:2])
             if oom and RETRY_OOM:
                 # out of memory with nothing beside it: the box search goes to small part modules, and the checks before the
@@ -349,15 +350,15 @@ for t in TYPES.split(','):
                 gens = [r for r in state().get(('gen', key), []) if (r.get('tree') or {}).get('top')]
                 sn = max(40, gens[-1]['tree']['top'] // 25) if gens else 40
                 # (only the pieces layout can be split so; small grids are otherwise written in the mono layout)
-                path, info = gen(t, F, J, cid, B=B, more=['--mode', 'pieces', '--cut', '100', '--part-bytes', '300000', '--split-base', '1',
+                path, info = gen(t, F, J, cid, B=B, more=['--depth', str(DP), '--mode', 'pieces', '--cut', '100', '--part-bytes', '300000', '--split-base', '1',
                                                                    '--split-nodes', str(sn)])
-                log(step='gen', cid=key, B=B, maxbox=MAXB, gsha=GSHA[:16], status=info.get('status'), wall=info['wall'], mode=info.get('mode'),
+                log(step='gen', cid=key, B=B, depth=DP, maxbox=MAXB, gsha=GSHA[:16], status=info.get('status'), wall=info['wall'], mode=info.get('mode'),
                     shape=info.get('shape'), tree=info.get('tree'), parts=info.get('parts', 0), sha=csha(path) if info.get('status') == 'OK' else None,
                     err=info.get('err'), split_base=True)
                 if info.get('status') != 'OK': continue
                 rc, wall, peak, out = measured(['lake', 'build', modname(path)], ATLAS)
                 oom = rc != 0 and ('code 137' in out or not lean_err(out))
-                log(step='build', cid=key, B=B, ok=rc == 0, oom=oom, gsha=GSHA[:16], sha=csha(path), dsha=DSHA, wall=wall, peakMB=peak,
+                log(step='build', cid=key, B=B, depth=DP, ok=rc == 0, oom=oom, gsha=GSHA[:16], sha=csha(path), dsha=DSHA, wall=wall, peakMB=peak,
                     err=[l for l in out.split('\n') if 'error' in l][:2], split_base=True)
             if rc == 0: NEW.append(path)
             if rc == 0 or oom: break
