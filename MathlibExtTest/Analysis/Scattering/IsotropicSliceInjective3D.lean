@@ -91,6 +91,14 @@ public import MathlibExt.Analysis.Scattering.IsotropicSliceInjective3D
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.IsotropicSliceInjective3D.exists_field_of_mem_span
 
+/-- info: 'MathlibExt.Analysis.Scattering.IsotropicSliceInjective3D.eq_zero_of_mem_gaugeClosure_of_near' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.IsotropicSliceInjective3D.eq_zero_of_mem_gaugeClosure_of_near
+
+/-- info: 'MathlibExt.Analysis.Scattering.IsotropicSliceInjective3D.InSlice.isNearSlice' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.IsotropicSliceInjective3D.InSlice.isNearSlice
+
 /-- info: 'MathlibExt.Analysis.Scattering.IsotropicSliceInjective3D.eq_zero_of_mem_gaugeClosure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.IsotropicSliceInjective3D.eq_zero_of_mem_gaugeClosure

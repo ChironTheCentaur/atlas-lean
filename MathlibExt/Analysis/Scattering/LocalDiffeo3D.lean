@@ -35,7 +35,8 @@ namespace MathlibExt.Analysis.Scattering.LocalDiffeo3D
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
 /-- `id + k` is a smooth diffeomorphism when `k` is smooth with `‖Dk‖ ≤ 1 / 2`. -/
-theorem exists_inverse_of_small {k : E → E} (hk : ContDiff ℝ ∞ k)
+theorem exists_inverse_of_small {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {k : E → E} (hk : ContDiff ℝ ∞ k)
     (hb : ∀ x, ‖fderiv ℝ k x‖ ≤ 1 / 2) :
     ∃ X : E → E, ContDiff ℝ ∞ X ∧ (∀ x, X (x + k x) = x) ∧ ∀ z, X z + k (X z) = z := by
   have hkd := hk.differentiable (by simp)

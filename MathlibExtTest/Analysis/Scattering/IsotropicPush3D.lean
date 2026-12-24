@@ -27,6 +27,10 @@ public import MathlibExt.Analysis.Scattering.IsotropicPush3D
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.IsotropicPush3D.integral_push
 
+/-- info: 'MathlibExt.Analysis.Scattering.IsotropicPush3D.weak_eq_push' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.IsotropicPush3D.weak_eq_push
+
 /-- info: 'MathlibExt.Analysis.Scattering.IsotropicPush3D.inGauge_push' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.IsotropicPush3D.inGauge_push
@@ -34,6 +38,10 @@ public import MathlibExt.Analysis.Scattering.IsotropicPush3D
 /-- info: 'MathlibExt.Analysis.Scattering.IsotropicPush3D.small_mul_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.IsotropicPush3D.small_mul_one
+
+/-- info: 'MathlibExt.Analysis.Scattering.IsotropicPush3D.exists_normal_form_inverse' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.IsotropicPush3D.exists_normal_form_inverse
 
 /-- info: 'MathlibExt.Analysis.Scattering.IsotropicPush3D.exists_normal_form' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

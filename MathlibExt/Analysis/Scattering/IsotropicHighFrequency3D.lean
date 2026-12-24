@@ -175,15 +175,21 @@ theorem div_c1_ball {F : Fin 3 → R3 → ℂ} (h : IsWeakDivFree F) (hF : ∀ i
   · simp only [(h3 x hx).2]
   · simp [hFs i x hx]
 
-/-- **The normalisation bounds `κ · M̂(κ)`.** -/
-theorem exists_div_bound {ι : Type*} [Fintype ι] {y : ι → R3 → ℝ}
+/-- The transform of `-div (H ∇y_l)` tested with the frame. -/
+def divRem {ι : Type*} [Fintype ι] (y : ι → R3 → ℝ) (a : Fin 3 → ι → R3 → ℝ) (γ : R3 → ℝ)
+    (H : R3 → Matrix (Fin 3) (Fin 3) ℝ) (κ : R3) (j : Fin 3) : ℂ :=
+  ∑ l, ∑ i, ∫ x, (∑ k, (H x i k : ℂ) * (pd (y l) k x : ℂ)) *
+    fderiv ℝ (fun z => ((a j l z * (γ z ^ 2)⁻¹ : ℝ) : ℂ) * ew (cvec 0 (-κ)) z) x (𝐞 i)
+
+/-- `κ · M̂` is bounded by a sum of shifted transforms, up to the transform of `div (H ∇y_l)`. -/
+theorem exists_div_bound_rem {ι : Type*} [Fintype ι] {y : ι → R3 → ℝ}
     (hy : ∀ l, ContDiff ℝ ∞ (y l)) {R' L : ℝ} (hR : 0 ≤ R) (hRR : R < R') (hRL : 2 * R' ≤ L)
     {a : Fin 3 → ι → R3 → ℝ} (ha : IsFrame y R a) (hγ : ContDiff ℝ ∞ γ) (hpos : ∀ x, 0 < γ x) :
     ∃ E : K3 → ℝ, (∀ k, 0 ≤ E k) ∧ Summable E ∧
       ∀ (H : R3 → Matrix (Fin 3) (Fin 3) ℝ) (δ : ℝ), (∀ i j, Measurable fun x => H x i j) →
         (∀ x, x ∉ Metric.closedBall (0 : R3) R → H x = 0) → (∀ x, frobSq (H x) ≤ δ ^ 2) →
-        InGauge y H → ∀ (κ : R3) (j : Fin 3),
-          ‖∑ i, (κ i : ℂ) * hatH (divSq γ H) κ i j‖ ≤ shiftSum (1 / L) E (divSq γ H) κ := by
+        ∀ (κ : R3) (j : Fin 3), ‖∑ i, (κ i : ℂ) * hatH (divSq γ H) κ i j‖ ≤
+          shiftSum (1 / L) E (divSq γ H) κ + ‖divRem y a γ H κ j‖ := by
   have hL : 0 < L := by linarith
   set ρ : Fin 3 → ι → R3 → ℝ := fun j l x => a j l x * (γ x ^ 2)⁻¹
   have cρ : ∀ j l, ContDiff ℝ ∞ (ρ j l) := fun j l =>
@@ -205,7 +211,7 @@ theorem exists_div_bound {ι : Type*} [Fintype ι] {y : ι → R3 → ℝ}
   have hE' : Summable E' := summable_sum fun j _ => summable_sum fun i _ => summable_sum
     fun k _ => hE j i k
   refine ⟨E', fun m => Finset.sum_nonneg fun j _ => Finset.sum_nonneg fun i _ =>
-    Finset.sum_nonneg fun k _ => hE0 j i k m, hE', fun H δ hHm hHs hHb hg κ j => ?_⟩
+    Finset.sum_nonneg fun k _ => hE0 j i k m, hE', fun H δ hHm hHs hHb κ j => ?_⟩
   set M := divSq γ H
   set osc : R3 → ℂ := ew (cvec 0 (-κ))
   have cosc : ContDiff ℝ ∞ osc := contDiff_ew _
@@ -215,13 +221,6 @@ theorem exists_div_bound {ι : Type*} [Fintype ι] {y : ι → R3 → ℝ}
   have hM1 : ∀ i j, Integrable fun x => (M x i j : ℂ) := integrable_divSq hγ hpos hHm hHs hHb
   have cr : ∀ {f : R3 → ℝ}, ContDiff ℝ ∞ f → Continuous fun x => (f x : ℂ) := fun h =>
     continuous_ofReal.comp h.continuous
-  have hFi : ∀ l i, Integrable fun x => ∑ k, (H x i k : ℂ) * (pd (y l) k x : ℂ) := fun l i =>
-    integrable_finsetSum _ fun k _ => integrable_ball_mul (hH2 i k) (hH0 i k)
-      (cr (contDiff_pd (hy l) k))
-  have h0 : ∀ l, ∑ i, ∫ x, (∑ k, (H x i k : ℂ) * (pd (y l) k x : ℂ)) *
-      fderiv ℝ (fun y => (ρ j l y : ℂ) * osc y) x (𝐞 i) = 0 := fun l =>
-    div_c1_ball (hg l) (hFi l) hR (fun i x hx => by simp [hHs x hx])
-      ((contDiff_ofReal_mul (cρ j l) cosc).of_le (by simp))
   have cd : ∀ l i, Continuous fun x => fderiv ℝ (fun y => (ρ j l y : ℂ) * osc y) x (𝐞 i) :=
     fun l i => ((contDiff_ofReal_mul (cρ j l) cosc).continuous_fderiv (by simp)).clm_apply
       continuous_const
@@ -272,10 +271,9 @@ theorem exists_div_bound {ι : Type*} [Fintype ι] {y : ι → R3 → ℝ}
     · have : ∀ i j, (M x i j : ℂ) = 0 := fun i j => by simp [M, divSq_eq, hHs x hx]
       simp [this, hHs x hx]
   have h1 : ∑ i, ((hatH M κ i j) * ((κ i : ℂ) * I) +
-      ∑ k, ∫ x, (M x i k : ℂ) * osc x * (lam j i k x : ℂ)) = 0 := by
+      ∑ k, ∫ x, (M x i k : ℂ) * osc x * (lam j i k x : ℂ)) = divRem y a γ H κ j := by
     have h2 : ∑ l, ∑ i, ∫ x, (∑ k, (H x i k : ℂ) * (pd (y l) k x : ℂ)) *
-        fderiv ℝ (fun y => (ρ j l y : ℂ) * osc y) x (𝐞 i) = 0 :=
-      Finset.sum_eq_zero fun l _ => h0 l
+        fderiv ℝ (fun y => (ρ j l y : ℂ) * osc y) x (𝐞 i) = divRem y a γ H κ j := rfl
     rw [Finset.sum_comm] at h2
     rw [← h2]
     refine Finset.sum_congr rfl fun i _ => ?_
@@ -285,19 +283,42 @@ theorem exists_div_bound {ι : Type*} [Fintype ι] {y : ι → R3 → ℝ}
       integral_finsetSum _ fun k _ => i2 i k, integral_mul_const]
     rfl
   have h3 : ∑ i, (κ i : ℂ) * hatH M κ i j =
-      I * ∑ i, ∑ k, ∫ x, (M x i k : ℂ) * osc x * (lam j i k x : ℂ) := by
+      I * (∑ i, ∑ k, ∫ x, (M x i k : ℂ) * osc x * (lam j i k x : ℂ)) -
+        I * divRem y a γ H κ j := by
     rw [Finset.sum_add_distrib] at h1
     have h4 : ∑ i, hatH M κ i j * ((κ i : ℂ) * I) = I * ∑ i, (κ i : ℂ) * hatH M κ i j := by
       rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
     rw [h4] at h1
     linear_combination (-I) * h1 + (∑ i, (κ i : ℂ) * hatH M κ i j) * I_sq
-  rw [h3, norm_mul, norm_I, one_mul, shiftSum]
+  rw [h3]
+  refine (norm_sub_le _ _).trans (add_le_add ?_ (by rw [norm_mul, norm_I, one_mul]))
+  rw [norm_mul, norm_I, one_mul, shiftSum]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ =>
     (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => ?_))
   refine norm_integral_maj_le (S := bigBox L) (hM1 i k) (fun x hx => ?_) hE'
     ((hEm j i k).mono (hle j i k)) κ
   rw [divSq_eq, hH0 i k x fun h => hx (mem_bigBox le_rfl
     (ball_subset_boxSetND hRL (Metric.closedBall_subset_ball hRR h))), zero_mul]
+
+/-- **The normalisation bounds `κ · M̂(κ)`.** -/
+theorem exists_div_bound {ι : Type*} [Fintype ι] {y : ι → R3 → ℝ}
+    (hy : ∀ l, ContDiff ℝ ∞ (y l)) {R' L : ℝ} (hR : 0 ≤ R) (hRR : R < R') (hRL : 2 * R' ≤ L)
+    {a : Fin 3 → ι → R3 → ℝ} (ha : IsFrame y R a) (hγ : ContDiff ℝ ∞ γ) (hpos : ∀ x, 0 < γ x) :
+    ∃ E : K3 → ℝ, (∀ k, 0 ≤ E k) ∧ Summable E ∧
+      ∀ (H : R3 → Matrix (Fin 3) (Fin 3) ℝ) (δ : ℝ), (∀ i j, Measurable fun x => H x i j) →
+        (∀ x, x ∉ Metric.closedBall (0 : R3) R → H x = 0) → (∀ x, frobSq (H x) ≤ δ ^ 2) →
+        InGauge y H → ∀ (κ : R3) (j : Fin 3),
+          ‖∑ i, (κ i : ℂ) * hatH (divSq γ H) κ i j‖ ≤ shiftSum (1 / L) E (divSq γ H) κ := by
+  obtain ⟨E, hE0, hE, h⟩ := exists_div_bound_rem hy hR hRR hRL ha hγ hpos
+  refine ⟨E, hE0, hE, fun H δ hHm hHs hHb hg κ j => ?_⟩
+  have h0 : divRem y a γ H κ j = 0 := Finset.sum_eq_zero fun l _ =>
+    div_c1_ball (R := R) (hg l) (fun i => integrable_finsetSum _ fun k _ =>
+      integrable_ball_mul (R := R)
+      (memLp_entry hHm hHs hHb i k) (fun x hx => by simp [hHs x hx])
+        (continuous_ofReal.comp (contDiff_pd (hy l) k).continuous)) hR
+      (fun i x hx => by simp [hHs x hx]) ((contDiff_ofReal_mul ((ha.1 j l).mul
+        ((hγ.pow 2).inv fun x => (pow_pos (hpos x) 2).ne')) (contDiff_ew _)).of_le (by simp))
+  simpa [h0] using h H δ hHm hHs hHb κ j
 
 end Gauge
 
@@ -477,26 +498,27 @@ theorem shiftSum_mono {E E' : K3 → ℝ} (h0 : ∀ k, 0 ≤ E k) (h : ∀ k, E 
       (fun k => mul_le_mul_of_nonneg_right (h k) (norm_nonneg _))
       (summable_shift (fun k => (h0 k).trans (h k)) hE' θ M κ i j)
 
-/-- **The estimate at one high frequency.** -/
-theorem exists_pointwise_bound {ι : Type*} [Fintype ι] {y : ι → R3 → ℝ}
-    (hy : ∀ l, ContDiff ℝ ∞ (y l)) {R R' L : ℝ} (hR : 0 ≤ R) (hRR : R < R') (hRL : 2 * R' ≤ L)
-    {a : Fin 3 → ι → R3 → ℝ} (ha : IsFrame y R a) {γ : R3 → ℝ} (hγ : ContDiff ℝ ∞ γ)
-    (hpos : ∀ x, 0 < γ x) :
+/-- **The estimate at one high frequency.** The number `n` is a remainder in the bound of
+`κ · M̂(κ)`. -/
+theorem exists_pointwise_bound {R R' L : ℝ} (hR : 0 ≤ R) (hRR : R < R') (hRL : 2 * R' ≤ L)
+    {γ : R3 → ℝ} (hγ : ContDiff ℝ ∞ γ) (hpos : ∀ x, 0 < γ x) {E₂ : K3 → ℝ} (hE2 : ∀ k, 0 ≤ E₂ k)
+    (sE2 : Summable E₂) :
     ∃ (E : K3 → ℝ) (C : ℝ), (∀ k, 0 ≤ E k) ∧ Summable E ∧ 0 < C ∧ ∀ ε : ℝ, 0 < ε → ε ≤ 1 →
       ∃ K : ℝ, 1 ≤ K ∧ ∀ κ : R3, K ≤ ‖κ‖ →
         ∀ (H : R3 → Matrix (Fin 3) (Fin 3) ℝ) (δ : ℝ), (∀ i j, Measurable fun x => H x i j) →
           (∀ x, x ∉ Metric.closedBall (0 : R3) R → H x = 0) → (∀ x, frobSq (H x) ≤ δ ^ 2) →
-          0 ≤ δ → C * ‖κ‖ ^ 2 * δ ^ 2 ≤ 1 → (∀ x, (H x).IsSymm) → InGauge y H →
+          0 ≤ δ → C * ‖κ‖ ^ 2 * δ ^ 2 ≤ 1 → (∀ x, (H x).IsSymm) → ∀ n : ℝ, 0 ≤ n →
+          (∀ j, ‖∑ i, (κ i : ℂ) * hatH (divSq γ H) κ i j‖ ≤
+            shiftSum (1 / L) E₂ (divSq γ H) κ + n) →
           HasCorrectors γ H R R' → ∀ i j,
             ‖hatH (divSq γ H) κ i j‖ ≤ ε * shiftSum (1 / L) E (divSq γ H) κ +
-              C * ‖κ‖ * ∫ x, frobSq (H x) := by
+              C * ‖κ‖ * (∫ x, frobSq (H x)) + 26 * (n / ‖κ‖) := by
   obtain ⟨E₁, C, hE1, sE1, hC, hpair⟩ := exists_pairing_bound hR hRR hRL hγ hpos
-  obtain ⟨E₂, hE2, sE2, hdiv⟩ := exists_div_bound hy hR hRR hRL ha hγ hpos
   refine ⟨fun k => E₁ k + E₂ k, 11 * C, fun k => add_nonneg (hE1 k) (hE2 k), sE1.add sE2,
     by positivity, fun ε hε hε1 => ?_⟩
   obtain ⟨τ₀, hτ₀, hpair⟩ := hpair (ε / 32) (by positivity) (by linarith)
   refine ⟨max (2 * τ₀) (32 / ε), le_max_of_le_left (by linarith), fun κ hκ H δ hHm hHs hHb hδ hsmall
-    hsym hg hcor i j => ?_⟩
+    hsym n hn hg hcor i j => ?_⟩
   set M := divSq γ H
   set r := ‖κ‖
   set X := ∫ x, frobSq (H x)
@@ -528,8 +550,8 @@ theorem exists_pointwise_bound {ι : Type*} [Fintype ι] {y : ι → R3 → ℝ}
   have hsm : C * τ ^ 2 * δ ^ 2 ≤ 1 := by
     have : 0 ≤ C * r ^ 2 * δ ^ 2 := by positivity
     rw [hτ2]; linarith
-  have hq : ∀ j, ‖∑ i, (f 2 i : ℂ) * hatH M κ i j‖ ≤ Q / r := fun j => by
-    have h3 := (hdiv H δ hHm hHs hHb hg κ j).trans hQ2
+  have hq : ∀ j, ‖∑ i, (f 2 i : ℂ) * hatH M κ i j‖ ≤ (Q + n) / r := fun j => by
+    have h3 := (hg j).trans (add_le_add hQ2 le_rfl)
     have h4 : ∑ i, (κ i : ℂ) * hatH M κ i j = (r : ℂ) * ∑ i, (f 2 i : ℂ) * hatH M κ i j := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun i _ => ?_
@@ -553,6 +575,8 @@ theorem exists_pointwise_bound {ι : Type*} [Fintype ι] {y : ι → R3 → ℝ}
       rw [div_le_iff₀ hε] at hrε; linarith
     nlinarith
   have h9 : 0 ≤ ε * Q := by positivity
+  have h10 : (Q + n) / r = Q / r + n / r := add_div _ _ _
+  rw [h10]
   linarith
 
 /-! ### The estimate in `L²` -/
@@ -648,39 +672,60 @@ theorem setIntegral_shift_le {E : K3 → ℝ} (h0 : ∀ k, 0 ≤ E k) (hE : Summ
         · exact hle _
     _ = _ := by rw [tsum_mul_right]; ring
 
+/-- The bound `|κ · M̂(κ)| ≤ S(κ) + N(κ)`, with a remainder `N` such that `N / |κ|` has a small
+`L²` norm at high frequencies, relative to `X`. -/
+structure DivDefect (θ : ℝ) (E : K3 → ℝ) (Λ s : ℝ) (M : R3 → Matrix (Fin 3) (Fin 3) ℝ) (X : ℝ)
+    (N : R3 → ℝ) : Prop where
+  nonneg : ∀ κ, 0 ≤ N κ
+  bound : ∀ (κ : R3) (j : Fin 3), ‖∑ i, (κ i : ℂ) * hatH M κ i j‖ ≤ shiftSum θ E M κ + N κ
+  int : ∀ K : ℝ, 1 ≤ K → IntegrableOn (fun κ => (N κ / ‖κ‖) ^ 2) {κ : R3 | K ≤ ‖κ‖}
+  tail : ∀ K : ℝ, 1 ≤ K → ∫ κ in {κ : R3 | K ≤ ‖κ‖}, (N κ / ‖κ‖) ^ 2 ≤ Λ * (K⁻¹ + s) * X
+
 /-- **The high frequencies.** For `ε > 0` there is `K` such that every normalised perturbation `H`
 that the data do not see satisfies, as long as `C ρ² δ² ≤ 1`,
 `∑ ∫_{K ≤ |κ| ≤ ρ} |M̂|² ≤ ε ∫ |H|² + C ρ⁵ (∫ |H|²)²`, where `M = γ⁻² H`. -/
-theorem exists_high_frequency {ι : Type*} [Fintype ι] {y : ι → R3 → ℝ}
-    (hy : ∀ l, ContDiff ℝ ∞ (y l)) {R R' : ℝ} (hR : 0 ≤ R) (hRR : R < R')
-    {a : Fin 3 → ι → R3 → ℝ} (ha : IsFrame y R a) {γ : R3 → ℝ} (hγ : ContDiff ℝ ∞ γ)
-    (hpos : ∀ x, 0 < γ x) :
-    ∃ C : ℝ, 0 < C ∧ ∀ ε : ℝ, 0 < ε → ε ≤ 1 → ∃ K : ℝ, 1 ≤ K ∧ ∀ ρ : ℝ, 0 ≤ ρ →
+theorem exists_high_frequency {R R' : ℝ} (hR : 0 ≤ R) (hRR : R < R') {γ : R3 → ℝ}
+    (hγ : ContDiff ℝ ∞ γ) (hpos : ∀ x, 0 < γ x) {E₂ : K3 → ℝ} (hE2 : ∀ k, 0 ≤ E₂ k)
+    (sE2 : Summable E₂) {Λ : ℝ} (hΛ : 0 ≤ Λ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ ε : ℝ, 0 < ε → ε ≤ 1 → ∃ K s₀ : ℝ, 1 ≤ K ∧ 0 < s₀ ∧ ∀ ρ : ℝ, 0 ≤ ρ →
       ∀ (H : R3 → Matrix (Fin 3) (Fin 3) ℝ) (δ : ℝ), (∀ i j, Measurable fun x => H x i j) →
         (∀ x, x ∉ Metric.closedBall (0 : R3) R → H x = 0) → (∀ x, frobSq (H x) ≤ δ ^ 2) →
-        0 ≤ δ → C * ρ ^ 2 * δ ^ 2 ≤ 1 → (∀ x, (H x).IsSymm) → InGauge y H →
+        0 ≤ δ → C * ρ ^ 2 * δ ^ 2 ≤ 1 → (∀ x, (H x).IsSymm) → ∀ (N : R3 → ℝ) (s : ℝ), s ≤ s₀ →
+        DivDefect (1 / (2 * R')) E₂ Λ s (divSq γ H) (∫ x, frobSq (H x)) N →
         HasCorrectors γ H R R' →
           ∑ i, ∑ j, ∫ κ in {κ : R3 | K ≤ ‖κ‖ ∧ ‖κ‖ ≤ ρ}, ‖hatH (divSq γ H) κ i j‖ ^ 2 ≤
             ε * (∫ x, frobSq (H x)) + C * ρ ^ 5 * (∫ x, frobSq (H x)) ^ 2 := by
-  obtain ⟨E, C, hE0, hE, hC, hpt⟩ := exists_pointwise_bound hy hR hRR (L := 2 * R') le_rfl ha
-    hγ hpos
+  obtain ⟨E, C, hE0, hE, hC, hpt⟩ := exists_pointwise_bound hR hRR (L := 2 * R') le_rfl hγ hpos
+    hE2 sE2
   obtain ⟨G, hG⟩ := (isCompact_closedBall (0 : R3) R).exists_bound_of_continuousOn
     (continuous_inv_sq hγ hpos).continuousOn
   set v := volume.real (Metric.closedBall (0 : R3) 1)
   have hv : 0 ≤ v := measureReal_nonneg
   set A : ℝ := (∑' k, E k) ^ 2 * ((2 * Real.pi) ^ 3 * G ^ 2)
   have hA : 0 ≤ A := by positivity
-  refine ⟨C + 18 * C ^ 2 * v, by positivity, fun ε hε hε1 => ?_⟩
-  set ε' := ε / (1458 * A + 1)
+  refine ⟨C + 27 * C ^ 2 * v, by positivity, fun ε hε hε1 => ?_⟩
+  set ε' := ε / (4374 * A + 1)
   have hε' : 0 < ε' := by positivity
   have hε'ε : ε' ≤ ε := div_le_self hε.le (by linarith)
   have hε1' : ε' ≤ 1 := hε'ε.trans hε1
-  have hεA : 1458 * ε' ^ 2 * A ≤ ε := by
-    have h1 : ε' * (1458 * A + 1) = ε := by simp only [ε']; field_simp
+  have hεA : 4374 * ε' ^ 2 * A ≤ ε := by
+    have h1 : ε' * (4374 * A + 1) = ε := by simp only [ε']; field_simp
     have h2 : ε' ^ 2 ≤ ε' := by nlinarith
     nlinarith
-  obtain ⟨K, hK, hpt⟩ := hpt ε' hε' hε1'
-  refine ⟨K, hK, fun ρ hρ H δ hHm hHs hHb hδ hsmall hsym hg hcor => ?_⟩
+  obtain ⟨K₁, hK₁, hpt⟩ := hpt ε' hε' hε1'
+  set K : ℝ := max K₁ (73008 * Λ / ε)
+  have hK1 : K₁ ≤ K := le_max_left _ _
+  have hK : 1 ≤ K := hK₁.trans hK1
+  have hKΛ : 36504 * Λ * K⁻¹ ≤ ε / 2 := by
+    rw [mul_inv_le_iff₀ (by linarith)]
+    have := (div_le_iff₀ hε).1 (le_max_right K₁ (73008 * Λ / ε))
+    linarith
+  set s₀ : ℝ := ε / (73008 * Λ + 1)
+  have hsΛ : 36504 * Λ * s₀ ≤ ε / 2 := by
+    simp only [s₀]
+    rw [mul_div_assoc', div_le_iff₀ (by positivity)]; nlinarith
+  refine ⟨K, s₀, hK, by positivity,
+    fun ρ hρ H δ hHm hHs hHb hδ hsmall hsym N s hss hN hcor => ?_⟩
   set M := divSq γ H
   set X := ∫ x, frobSq (H x)
   have hX : 0 ≤ X := integral_nonneg fun x => by unfold frobSq; positivity
@@ -742,15 +787,26 @@ theorem exists_high_frequency {ι : Type*} [Fintype ι] {y : ι → R3 → ℝ}
   have hTb : ∀ i j, ∫ κ in B, T i j κ ^ 2 ≤ A * X := fun i j => by
     refine (hT i j).2.trans ((mul_le_mul_of_nonneg_left (hPl i j) (sq_nonneg _)).trans_eq ?_)
     simp only [A]; ring
-  have hIc : IntegrableOn (fun _ : R3 => 2 * (C * ρ * X) ^ 2) B := integrableOn_const hBv.ne
+  have hIc : IntegrableOn (fun _ : R3 => 3 * (C * ρ * X) ^ 2) B := integrableOn_const hBv.ne
+  have hBK : B ⊆ {κ : R3 | K ≤ ‖κ‖} := fun κ hκ => hκ.1
+  have hNi : IntegrableOn (fun κ => 2028 * (N κ / ‖κ‖) ^ 2) B :=
+    ((hN.int K hK).mono_set hBK).const_mul _
+  have hNt : ∫ κ in B, 2028 * (N κ / ‖κ‖) ^ 2 ≤ 2028 * (Λ * (K⁻¹ + s₀) * X) := by
+    rw [integral_const_mul]
+    refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
+    refine (setIntegral_mono_set (hN.int K hK) (Eventually.of_forall fun κ => sq_nonneg _)
+      (Eventually.of_forall hBK)).trans ((hN.tail K hK).trans ?_)
+    gcongr
   have hpp : ∀ i j, ∀ κ ∈ B, ‖hatH M κ i j‖ ^ 2 ≤
-      18 * ε' ^ 2 * (∑ i, ∑ j, T i j κ ^ 2) + 2 * (C * ρ * X) ^ 2 := fun i j κ hκ => by
+      27 * ε' ^ 2 * (∑ i, ∑ j, T i j κ ^ 2) + 3 * (C * ρ * X) ^ 2 +
+        2028 * (N κ / ‖κ‖) ^ 2 := fun i j κ hκ => by
     have hs : C * ‖κ‖ ^ 2 * δ ^ 2 ≤ 1 := by
       refine le_trans ?_ hsmall
       have h1 : ‖κ‖ ^ 2 ≤ ρ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hκ.2 2
-      have h2 : C ≤ C + 18 * C ^ 2 * v := le_add_of_nonneg_right (by positivity)
+      have h2 : C ≤ C + 27 * C ^ 2 * v := le_add_of_nonneg_right (by positivity)
       gcongr
-    have h1 := hpt κ hκ.1 H δ hHm hHs hHb hδ hs hsym hg hcor i j
+    have h1 := hpt κ (hK1.trans hκ.1) H δ hHm hHs hHb hδ hs hsym (N κ) (hN.nonneg κ)
+      (hN.bound κ) hcor i j
     have h2 : C * ‖κ‖ * X ≤ C * ρ * X := by have := hκ.2; gcongr
     set Q := shiftSum (1 / (2 * R')) E M κ
     have hQ2 : Q ^ 2 ≤ 9 * ∑ i, ∑ j, T i j κ ^ 2 := by
@@ -760,16 +816,28 @@ theorem exists_high_frequency {ι : Type*} [Fintype ι] {y : ι → R3 → ℝ}
       calc Q ^ 2 ≤ 3 * ∑ i, (∑ j, T i j κ) ^ 2 := by rw [e]; exact c1 _
         _ ≤ 3 * ∑ i, 3 * ∑ j, T i j κ ^ 2 := by gcongr with i; exact c1 _
         _ = _ := by rw [← Finset.mul_sum]; ring
-    have h3 : ‖hatH M κ i j‖ ^ 2 ≤ (ε' * Q + C * ρ * X) ^ 2 :=
+    have h3 : ‖hatH M κ i j‖ ^ 2 ≤ (ε' * Q + C * ρ * X + 26 * (N κ / ‖κ‖)) ^ 2 :=
       pow_le_pow_left₀ (norm_nonneg _) (h1.trans (by linarith)) 2
-    nlinarith [sq_nonneg (ε' * Q - C * ρ * X), mul_le_mul_of_nonneg_left hQ2 (sq_nonneg ε')]
+    set u := ε' * Q
+    set u' := C * ρ * X
+    set u'' := 26 * (N κ / ‖κ‖)
+    have h4 : (u + u' + u'') ^ 2 ≤ 3 * u ^ 2 + 3 * u' ^ 2 + 3 * u'' ^ 2 := by
+      nlinarith [sq_nonneg (u - u'), sq_nonneg (u - u''), sq_nonneg (u' - u'')]
+    have h5 : u ^ 2 ≤ ε' ^ 2 * (9 * ∑ i, ∑ j, T i j κ ^ 2) := by
+      simp only [u, mul_pow]; exact mul_le_mul_of_nonneg_left hQ2 (sq_nonneg ε')
+    have h6 : u'' ^ 2 = 676 * (N κ / ‖κ‖) ^ 2 := by simp only [u'']; ring
+    linarith
   have hone : ∀ i j, ∫ κ in B, ‖hatH M κ i j‖ ^ 2 ≤
-      18 * ε' ^ 2 * (9 * (A * X)) + 2 * (C * ρ * X) ^ 2 * (ρ ^ 3 * v) := fun i j => by
+      27 * ε' ^ 2 * (9 * (A * X)) + 3 * (C * ρ * X) ^ 2 * (ρ ^ 3 * v) +
+        2028 * (Λ * (K⁻¹ + s₀) * X) := fun i j => by
     have iS : IntegrableOn (fun κ => ∑ i, ∑ j, T i j κ ^ 2) B :=
       integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => hTi i j
-    refine (setIntegral_mono_on (hsq i j).integrableOn ((iS.const_mul _).add hIc) hBm
-      (hpp i j)).trans ?_
+    have iA : IntegrableOn (fun κ => 27 * ε' ^ 2 * (∑ i, ∑ j, T i j κ ^ 2) +
+        3 * (C * ρ * X) ^ 2) B := (iS.const_mul _).add hIc
+    refine (setIntegral_mono_on (hsq i j).integrableOn (iA.add hNi) hBm (hpp i j)).trans ?_
     simp only [Pi.add_apply]
+    rw [integral_add iA hNi]
+    refine add_le_add ?_ hNt
     rw [integral_add (iS.const_mul _) hIc, integral_const_mul, setIntegral_const, smul_eq_mul,
       integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => hTi i j]
     have h1 : ∑ i, ∫ κ in B, ∑ j, T i j κ ^ 2 ≤ 9 * (A * X) := by
@@ -782,12 +850,18 @@ theorem exists_high_frequency {ι : Type*} [Fintype ι] {y : ι → R3 → ℝ}
     rw [mul_comm]
     exact mul_le_mul_of_nonneg_left hBr (by positivity)
   calc _ ≤ ∑ _i : Fin 3, ∑ _j : Fin 3,
-        (18 * ε' ^ 2 * (9 * (A * X)) + 2 * (C * ρ * X) ^ 2 * (ρ ^ 3 * v)) :=
+        (27 * ε' ^ 2 * (9 * (A * X)) + 3 * (C * ρ * X) ^ 2 * (ρ ^ 3 * v) +
+          2028 * (Λ * (K⁻¹ + s₀) * X)) :=
         Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hone i j
-    _ = 1458 * ε' ^ 2 * A * X + 18 * C ^ 2 * v * ρ ^ 5 * X ^ 2 := by simp; ring
+    _ = 2187 * ε' ^ 2 * A * X + 27 * C ^ 2 * v * ρ ^ 5 * X ^ 2 +
+          18252 * Λ * (K⁻¹ + s₀) * X := by
+        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+        push_cast; ring
     _ ≤ _ := by
         have h1 : 0 ≤ C * ρ ^ 5 * X ^ 2 := by positivity
         have h2 := mul_le_mul_of_nonneg_right hεA hX
+        have h3 := mul_le_mul_of_nonneg_right hKΛ hX
+        have h4 := mul_le_mul_of_nonneg_right hsΛ hX
         linarith
 
 end MathlibExt.Analysis.Scattering.IsotropicHighFrequency3D

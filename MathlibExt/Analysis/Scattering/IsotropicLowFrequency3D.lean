@@ -42,14 +42,12 @@ open MathlibExt.Analysis.Scattering.IsotropicHighFrequency3D
 /-- `ℝ³` as Euclidean space. -/
 local notation "R3" => EuclideanSpace ℝ (Fin 3)
 
-/-- A continuous symmetric field supported in the ball of radius `R`, normalised by the functions
-`y_l`, for which every background solution has a corrector supported in the ball. -/
-structure Unseen {ι : Type*} (y : ι → R3 → ℝ) (γ : R3 → ℝ) (R R' : ℝ)
-    (H : R3 → Matrix (Fin 3) (Fin 3) ℝ) : Prop where
+/-- A continuous symmetric field supported in the ball of radius `R`, for which every background
+solution has a corrector supported in the ball. -/
+structure Unseen (γ : R3 → ℝ) (R R' : ℝ) (H : R3 → Matrix (Fin 3) (Fin 3) ℝ) : Prop where
   cont : Continuous H
   zero_off : ∀ x, x ∉ Metric.closedBall (0 : R3) R → H x = 0
   symm : ∀ x, (H x).IsSymm
-  gauge : InGauge y H
   correctors : HasCorrectors γ H R R'
 
 /-- The weighted norm of `γ⁻² H` is at most `ε` (its square, to be precise). -/
@@ -126,13 +124,15 @@ theorem entry_le {γ : R3 → ℝ} (hpos : ∀ x, 0 < γ x) {R g : ℝ}
 
 /-- **Low frequencies.** There are `K` and `c > 0` such that for every unseen perturbation of small
 norm the frequencies `|κ| ≤ K` carry at least `c ∫ |H|²`. -/
-theorem low_frequencies {ι : Type*} [Fintype ι] {y : ι → R3 → ℝ} (hy : ∀ l, ContDiff ℝ ∞ (y l))
-    {R R' : ℝ} (hR : 0 ≤ R) (hRR : R < R') {a : Fin 3 → ι → R3 → ℝ} (ha : IsFrame y R a)
-    {γ : R3 → ℝ} (hγ : ContDiff ℝ ∞ γ) (hpos : ∀ x, 0 < γ x) :
-    ∃ ε K c : ℝ, 0 < ε ∧ 0 < c ∧ ∀ H : R3 → Matrix (Fin 3) (Fin 3) ℝ, Unseen y γ R R' H →
+theorem low_frequencies {R R' : ℝ} (hR : 0 ≤ R) (hRR : R < R') {γ : R3 → ℝ}
+    (hγ : ContDiff ℝ ∞ γ) (hpos : ∀ x, 0 < γ x) {E₂ : (Fin 3 → ℤ) → ℝ} (hE2 : ∀ k, 0 ≤ E₂ k)
+    (sE2 : Summable E₂) {Λ : ℝ} (hΛ : 0 ≤ Λ) :
+    ∃ ε K c s₀ : ℝ, 0 < ε ∧ 0 < c ∧ 0 < s₀ ∧ ∀ H : R3 → Matrix (Fin 3) (Fin 3) ℝ,
+      Unseen γ R R' H → ∀ (N : R3 → ℝ) (s : ℝ), s ≤ s₀ →
+      DivDefect (1 / (2 * R')) E₂ Λ s (divSq γ H) (∫ x, frobSq (H x)) N →
       SmallNorm γ H ε → c * ∫ x, frobSq (H x) ≤
         ∑ i, ∑ j, ∫ κ in Metric.closedBall (0 : R3) K, ‖hatH (divSq γ H) κ i j‖ ^ 2 := by
-  obtain ⟨C, hC, hhf⟩ := exists_high_frequency hy hR hRR ha hγ hpos
+  obtain ⟨C, hC, hhf⟩ := exists_high_frequency hR hRR hγ hpos hE2 sE2 hΛ
   obtain ⟨g, hg1, hg⟩ := exists_sq_bounds hγ hpos R
   have hg0 : 0 < g := by linarith
   set T : ℝ := (2 * Real.pi) ^ 3
@@ -162,8 +162,8 @@ theorem low_frequencies {ι : Type*} [Fintype ι] {y : ι → R3 → ℝ} (hy : 
     refine le_trans ?_ hηB
     gcongr
     exact le_add_of_nonneg_left (by positivity)
-  obtain ⟨K, hK, hhf⟩ := hhf (min 1 b) (lt_min one_pos hb) (min_le_left _ _)
-  refine ⟨η ^ 2 * min 1 b, K, b, by positivity, hb, fun H hH hsm => ?_⟩
+  obtain ⟨K, s₀, hK, hs₀, hhf⟩ := hhf (min 1 b) (lt_min one_pos hb) (min_le_left _ _)
+  refine ⟨η ^ 2 * min 1 b, K, b, s₀, by positivity, hb, hs₀, fun H hH N s hss hN hsm => ?_⟩
   obtain ⟨hint, hsmall⟩ := hsm
   set M := divSq γ H
   set f : Fin 3 → Fin 3 → R3 → ℂ := fun i j x => (M x i j : ℂ)
@@ -301,7 +301,7 @@ theorem low_frequencies {ι : Type*} [Fintype ι] {y : ι → R3 → ℝ} (hy : 
     hhf ρ hρ.le H δ (fun i j => (hHe i j).measurable) hH.zero_off hHb hδ (by
     calc C * ρ ^ 2 * δ ^ 2 = 9 * C * g ^ 2 * c1 ^ 2 * η ^ 2 := by
           simp only [δ]; field_simp; ring
-      _ ≤ 1 := hηs) hH.symm hH.gauge hH.correctors
+      _ ≤ 1 := hηs) hH.symm N s hss hN hH.correctors
   have hsum : T * W ≤ (∑ i, ∑ j, ∫ κ in Metric.closedBall (0 : R3) K, ‖hat (f i j) κ‖ ^ 2) +
       (∑ i, ∑ j, ∫ κ in {κ : R3 | K ≤ ‖κ‖ ∧ ‖κ‖ ≤ ρ}, ‖hat (f i j) κ‖ ^ 2) +
         (∑ i, ∑ j, Q i j) / ρ ^ 5 := by

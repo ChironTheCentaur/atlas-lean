@@ -20,7 +20,9 @@ satisfies `div (H ∇y_l) = 0` for each `l`.
 
 * `weak_div_ball`: a weak equation on a ball holds for test functions of class `C¹`.
 * `integral_push`: the weak form of `F_* A` in the old coordinates.
+* `weak_eq_push`: the equation of `F_* A` for `(y + v) ∘ F⁻¹`.
 * `exists_normal_form`: the diffeomorphism `F`, and the size of `H`.
+* `exists_normal_form_inverse`: the same, with bounds of the derivatives of `F⁻¹`.
 * `inGauge_push`: the equation `div (H ∇y_l) = 0`.
 -/
 
@@ -196,6 +198,96 @@ theorem integral_push {L : ℝ} (D : CubeDiffeo L) {A : AnisoMatR 3}
 
 /-! ### The equation for `H` -/
 
+/-- **The equation in the new coordinates.** If `W ∘ F = y + v`, where `y` solves the equation of
+`γ² · 1` and `y + v` that of `A`, then `div (F_* A ∇W - γ² ∇y) = 0`. -/
+theorem weak_eq_push {L ℓ R' : ℝ} (hℓ : 0 < ℓ) (hR : ℓ < R') (D : CubeDiffeo L)
+    (hfix : ∀ x : R3, (∃ j, ℓ / 2 ≤ |x j|) → D.F x = x) {γ : R3 → ℝ} (hγ : ContDiff ℝ ∞ γ)
+    {A : AnisoMatR 3} (hA : ∀ i j, ContDiff ℝ 1 fun x => A x i j) {y v W : R3 → ℝ}
+    (hy : ContDiff ℝ ∞ y) (hv : ContDiff ℝ 2 v) (hW : ContDiff ℝ 1 W)
+    (hWF : ∀ x, W (D.F x) = y x + v x) (hsol : IsRealSol (isoMat γ) R' y)
+    (hAv : ∀ φ : R3 → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ →
+      tsupport φ ⊆ Metric.ball (0 : R3) R' →
+        ∑ i, ∫ x, (∑ j, A x i j * (gradVec y x j + gradVec v x j)) * gradVec φ x i = 0)
+    (hs : ∀ x, x ∉ boxSetND b3 ℓ → D.push A x - isoMat γ x = 0)
+    (hWy : ∀ x, x ∉ Metric.closedBall (0 : R3) ℓ → ∀ j, gradVec W x j = gradVec y x j) :
+    IsWeakDivFree fun i x => ((∑ j, D.push A x i j * gradVec W x j -
+      ∑ j, isoMat γ x i j * gradVec y x j : ℝ) : ℂ) := by
+  have hball := boxSetND_subset_closedBall hℓ
+  have hy1 : ContDiff ℝ 1 y := hy.of_le (by simp)
+  have hyc := continuous_gradVec_coord_h1 hy1
+  have hWc := continuous_gradVec_coord_h1 hW
+  have hPc : ∀ i j, Continuous fun x => D.push A x i j := fun i j =>
+    (D.contDiff_push hA i j).continuous
+  have hIc : ∀ i j, Continuous fun x => isoMat γ x i j := fun i j => by
+    simp only [isoMat, Matrix.smul_apply, smul_eq_mul]
+    exact (hγ.continuous.pow 2).mul continuous_const
+  have c1 : ∀ i, Continuous fun x => ∑ j, D.push A x i j * gradVec W x j := fun i =>
+    continuous_finsetSum _ fun j _ => (hPc i j).mul (hWc j)
+  have c2 : ∀ i, Continuous fun x => ∑ j, isoMat γ x i j * gradVec y x j := fun i =>
+    continuous_finsetSum _ fun j _ => (hIc i j).mul (hyc j)
+  refine isWeakDivFree_ofReal (fun i ψ h1 h2 => (((c1 i).sub (c2 i)).mul
+    h1).integrable_of_hasCompactSupport h2.mul_left) fun φ hφ hφc => ?_
+  -- cut the test function off
+  let χ : ContDiffBump (0 : R3) := ⟨(ℓ + R') / 2, (ℓ + 3 * R') / 4, by linarith, by linarith⟩
+  set φ' : R3 → ℝ := fun x => χ x * φ x
+  have hφ' : ContDiff ℝ ∞ φ' := χ.contDiff.mul hφ
+  have hφ'1 : ContDiff ℝ 1 φ' := hφ'.of_le (by simp)
+  have hφ'c : HasCompactSupport φ' := hφc.mul_left
+  have hφ's : tsupport φ' ⊆ Metric.closedBall (0 : R3) ((ℓ + 3 * R') / 4) :=
+    (closure_mono (Function.support_mul_subset_left _ _)).trans χ.tsupport_eq.le
+  have hφ'b : tsupport φ' ⊆ Metric.ball (0 : R3) R' :=
+    hφ's.trans (Metric.closedBall_subset_ball (by linarith))
+  have hgr : ∀ x ∈ Metric.closedBall (0 : R3) ℓ, ∀ i, gradVec φ' x i = gradVec φ x i :=
+    fun x hx i => by
+    have : φ' =ᶠ[𝓝 x] φ := by
+      have hb : Metric.ball (0 : R3) ((ℓ + R') / 2) ∈ 𝓝 x :=
+        Metric.isOpen_ball.mem_nhds (Metric.closedBall_subset_ball (by linarith) hx)
+      filter_upwards [hb] with z hz
+      have h1 : χ z = 1 := χ.one_of_mem_closedBall (Metric.ball_subset_closedBall hz)
+      simp only [φ', h1, one_mul]
+    rw [gradVec, this.fderiv_eq]; rfl
+  have hφ'd := continuous_gradVec_coord_h1 hφ'1
+  have hφ'dc : ∀ i, HasCompactSupport fun x => gradVec φ' x i := fun i =>
+    hφ'c.fderiv_apply (𝕜 := ℝ) _
+  have e1 : ∀ i, ∫ x, (∑ j, D.push A x i j * gradVec W x j -
+      ∑ j, isoMat γ x i j * gradVec y x j) * gradVec φ x i =
+      (∫ x, (∑ j, D.push A x i j * gradVec W x j) * gradVec φ' x i) -
+        ∫ x, (∑ j, isoMat γ x i j * gradVec y x j) * gradVec φ' x i := fun i => by
+    have i1 : Integrable fun x => (∑ j, D.push A x i j * gradVec W x j) * gradVec φ' x i :=
+      ((c1 i).mul (hφ'd i)).integrable_of_hasCompactSupport (hφ'dc i).mul_left
+    have i2 : Integrable fun x => (∑ j, isoMat γ x i j * gradVec y x j) * gradVec φ' x i :=
+      ((c2 i).mul (hφ'd i)).integrable_of_hasCompactSupport (hφ'dc i).mul_left
+    rw [← integral_sub i1 i2]
+    refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+    simp only
+    rw [← sub_mul]
+    by_cases hx : x ∈ Metric.closedBall (0 : R3) ℓ
+    · rw [hgr x hx]
+    · have h0 : D.push A x = isoMat γ x := sub_eq_zero.1 (hs x fun h => hx (hball h))
+      simp only [h0, hWy x hx, sub_self, zero_mul]
+  simp only [e1, Finset.sum_sub_distrib]
+  rw [hsol φ' hφ' hφ'c hφ'b, sub_zero, integral_push D hA hW hφ'1 hφ'c]
+  have hyF' : W ∘ D.F = fun x => y x + v x := funext hWF
+  have hg : ∀ x j, gradVec (W ∘ D.F) x j = gradVec y x j + gradVec v x j := fun x j => by
+    rw [hyF', gradVec, fderiv_fun_add (hy1.differentiable (by norm_num) x)
+      (hv.differentiable (by norm_num) x)]; rfl
+  simp only [hg]
+  let e : R3 ≃ₜ R3 := ⟨⟨D.F, D.G, D.left_inv, D.right_inv⟩, D.smooth_F.continuous,
+    D.smooth_G.continuous⟩
+  refine weak_div_ball (fun i => ContDiff.sum fun j _ => (hA i j).mul
+    ((contDiff_infty.mp (contDiff_pd hy j) 1).add
+      ((hv.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const)))
+    hAv (hφ'1.comp (D.smooth_F.of_le (by norm_num))) (hφ'c.comp_homeomorph e) ?_
+  refine (closure_minimal (fun x hx => ?_) Metric.isClosed_closedBall).trans
+    (Metric.closedBall_subset_ball (by linarith : (ℓ + 3 * R') / 4 < R'))
+  by_contra hx'
+  have hxb : x ∉ boxSetND b3 ℓ := fun h =>
+    hx' (Metric.closedBall_subset_closedBall (by linarith) (hball h))
+  refine hx ?_
+  change φ' (D.F x) = 0
+  rw [hfix x (exists_le_abs_of_notMem hxb)]
+  exact image_eq_zero_of_notMem_tsupport fun h => hx' (hφ's h)
+
 /-- **The gauge condition.** If `y_l ∘ F = y_l + v_l`, where `y_l` solves the equation of `γ² · 1`
 and `y_l + v_l` that of `A`, then `H = F_* A - γ² · 1` satisfies `div (H ∇y_l) = 0`. -/
 theorem inGauge_push {L ℓ R' : ℝ} (hℓ : 0 < ℓ) (hR : ℓ < R') (D : CubeDiffeo L)
@@ -209,88 +301,20 @@ theorem inGauge_push {L ℓ R' : ℝ} (hℓ : 0 < ℓ) (hR : ℓ < R') (D : Cube
     (hs : ∀ x, x ∉ boxSetND b3 ℓ → D.push A x - isoMat γ x = 0) :
     InGauge y fun x => D.push A x - isoMat γ x := by
   intro l
-  have hball := boxSetND_subset_closedBall hℓ
-  have hy1 : ContDiff ℝ 1 (y l) := (hy l).of_le (by simp)
-  have hyc := continuous_gradVec_coord_h1 hy1
-  have hPc : ∀ i j, Continuous fun x => D.push A x i j := fun i j =>
-    (D.contDiff_push hA i j).continuous
-  have hIc : ∀ i j, Continuous fun x => isoMat γ x i j := fun i j => by
-    simp only [isoMat, Matrix.smul_apply, smul_eq_mul]
-    exact (hγ.continuous.pow 2).mul continuous_const
-  let H : R3 → M3 := fun x => D.push A x - isoMat γ x
-  have hHc : ∀ i j, Continuous fun x => H x i j := fun i j => (hPc i j).sub (hIc i j)
-  have key : IsWeakDivFree fun i x => ((∑ j, H x i j * gradVec (y l) x j : ℝ) : ℂ) := by
-    refine isWeakDivFree_ofReal (fun i ψ h1 h2 => ((continuous_finsetSum _ fun j _ =>
-      (hHc i j).mul (hyc j)).mul h1).integrable_of_hasCompactSupport h2.mul_left)
-      fun φ hφ hφc => ?_
-    -- cut the test function off
-    let χ : ContDiffBump (0 : R3) := ⟨(ℓ + R') / 2, (ℓ + 3 * R') / 4, by linarith, by linarith⟩
-    set φ' : R3 → ℝ := fun x => χ x * φ x
-    have hφ' : ContDiff ℝ ∞ φ' := χ.contDiff.mul hφ
-    have hφ'1 : ContDiff ℝ 1 φ' := hφ'.of_le (by simp)
-    have hφ'c : HasCompactSupport φ' := hφc.mul_left
-    have hφ's : tsupport φ' ⊆ Metric.closedBall (0 : R3) ((ℓ + 3 * R') / 4) :=
-      (closure_mono (Function.support_mul_subset_left _ _)).trans χ.tsupport_eq.le
-    have hφ'b : tsupport φ' ⊆ Metric.ball (0 : R3) R' :=
-      hφ's.trans (Metric.closedBall_subset_ball (by linarith))
-    have hgr : ∀ x ∈ boxSetND b3 ℓ, ∀ i, gradVec φ' x i = gradVec φ x i := fun x hx i => by
-      have : φ' =ᶠ[𝓝 x] φ := by
-        have hb : Metric.ball (0 : R3) ((ℓ + R') / 2) ∈ 𝓝 x :=
-          Metric.isOpen_ball.mem_nhds (Metric.closedBall_subset_ball (by linarith) (hball hx))
-        filter_upwards [hb] with z hz
-        have h1 : χ z = 1 := χ.one_of_mem_closedBall (Metric.ball_subset_closedBall hz)
-        simp only [φ', h1, one_mul]
-      rw [gradVec, this.fderiv_eq]; rfl
-    have hφ'd := continuous_gradVec_coord_h1 hφ'1
-    have hφ'dc : ∀ i, HasCompactSupport fun x => gradVec φ' x i := fun i =>
-      hφ'c.fderiv_apply (𝕜 := ℝ) _
-    have e1 : ∀ i, ∫ x, (∑ j, H x i j * gradVec (y l) x j) * gradVec φ x i =
-        (∫ x, (∑ j, D.push A x i j * gradVec (y l) x j) * gradVec φ' x i) -
-          ∫ x, (∑ j, isoMat γ x i j * gradVec (y l) x j) * gradVec φ' x i := fun i => by
-      have i1 : Integrable fun x => (∑ j, D.push A x i j * gradVec (y l) x j) * gradVec φ' x i :=
-        ((continuous_finsetSum _ fun j _ => (hPc i j).mul (hyc j)).mul
-          (hφ'd i)).integrable_of_hasCompactSupport (hφ'dc i).mul_left
-      have i2 : Integrable fun x => (∑ j, isoMat γ x i j * gradVec (y l) x j) * gradVec φ' x i :=
-        ((continuous_finsetSum _ fun j _ => (hIc i j).mul (hyc j)).mul
-          (hφ'd i)).integrable_of_hasCompactSupport (hφ'dc i).mul_left
-      rw [← integral_sub i1 i2]
-      refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-      simp only
-      rw [← sub_mul, ← Finset.sum_sub_distrib]
-      simp only [← sub_mul]
-      by_cases hx : x ∈ boxSetND b3 ℓ
-      · rw [hgr x hx]; rfl
-      · have h0 : ∀ j, D.push A x i j - isoMat γ x i j = 0 := fun j => congrFun₂ (hs x hx) i j
-        have h0' : ∀ j, H x i j = 0 := h0
-        simp only [h0, h0', zero_mul, Finset.sum_const_zero]
-    simp only [e1, Finset.sum_sub_distrib]
-    rw [hsol l φ' hφ' hφ'c hφ'b, sub_zero, integral_push D hA hy1 hφ'1 hφ'c]
-    have hyF' : y l ∘ D.F = fun x => y l x + v l x := funext (hyF l)
-    have hg : ∀ x j, gradVec (y l ∘ D.F) x j = gradVec (y l) x j + gradVec (v l) x j :=
-      fun x j => by
-      rw [hyF', gradVec, fderiv_fun_add (hy1.differentiable (by norm_num) x)
-        ((hv l).differentiable (by norm_num) x)]; rfl
-    simp only [hg]
-    let e : R3 ≃ₜ R3 := ⟨⟨D.F, D.G, D.left_inv, D.right_inv⟩, D.smooth_F.continuous,
-      D.smooth_G.continuous⟩
-    refine weak_div_ball (fun i => ContDiff.sum fun j _ => (hA i j).mul
-      ((contDiff_infty.mp (contDiff_pd (hy l) j) 1).add
-        (((hv l).fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const)))
-      (hAv l) (hφ'1.comp (D.smooth_F.of_le (by norm_num))) (hφ'c.comp_homeomorph e) ?_
-    refine (closure_minimal (fun x hx => ?_) Metric.isClosed_closedBall).trans
-      (Metric.closedBall_subset_ball (by linarith : (ℓ + 3 * R') / 4 < R'))
-    by_contra hx'
-    have hxb : x ∉ boxSetND b3 ℓ := fun h =>
-      hx' (Metric.closedBall_subset_closedBall (by linarith) (hball h))
-    refine hx ?_
-    change φ' (D.F x) = 0
-    rw [hfix x (exists_le_abs_of_notMem hxb)]
-    exact image_eq_zero_of_notMem_tsupport fun h => hx' (hφ's h)
+  have h := weak_eq_push hℓ hR D hfix hγ hA (hy l) (hv l) ((hy l).of_le (by simp)) (hyF l) (hsol l)
+    (hAv l) hs fun _ _ _ => rfl
   have e : (fun i x => ∑ k, (((D.push A x - isoMat γ x) i k : ℝ) : ℂ) * ((pd (y l) k x : ℝ) : ℂ)) =
-      fun i x => ((∑ j, H x i j * gradVec (y l) x j : ℝ) : ℂ) := by
-    funext i x; push_cast; rfl
+      fun i x => ((∑ j, D.push A x i j * gradVec (y l) x j -
+        ∑ j, isoMat γ x i j * gradVec (y l) x j : ℝ) : ℂ) := by
+    funext i x
+    rw [← Finset.sum_sub_distrib]
+    push_cast
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [Matrix.sub_apply]
+    change _ = _ * ((pd (y l) k x : ℝ) : ℂ) - _ * ((pd (y l) k x : ℝ) : ℂ)
+    push_cast; ring
   rw [e]
-  exact key
+  exact h
 
 /-! ### The diffeomorphism -/
 
@@ -305,8 +329,9 @@ theorem small_mul_one {n : ℕ} {a : ℝ} {f : R3 → ℝ} (hf : Small n a f) (i
     rw [this]; simpa using hf.nonneg
 
 /-- **The normal form.** For small `v` and `P` there is a diffeomorphism `F`, equal to the identity
-off the open cube, with `y ∘ F = y + v`, and `F_* (γ² · 1 + P)` is close to `γ² · 1`. -/
-theorem exists_normal_form {ℓ : ℝ} (hℓ : 0 < ℓ) {γ : R3 → ℝ} (hγ : ContDiff ℝ ∞ γ)
+off the open cube, with `y ∘ F = y + v`, and `F_* (γ² · 1 + P)` is close to `γ² · 1`. The
+derivatives of the inverse are bounded. -/
+theorem exists_normal_form_inverse {ℓ : ℝ} (hℓ : 0 < ℓ) {γ : R3 → ℝ} (hγ : ContDiff ℝ ∞ γ)
     (hpos : ∀ x, 0 < γ x) {y X : R3 → R3} (hy : ContDiff ℝ ∞ y) (hX : ContDiff ℝ ∞ X)
     (hXy : ∀ x, X (y x) = x) (hyX : ∀ z, y (X z) = z) :
     ∃ C : ℝ, 0 < C ∧ ∃ δ₀ : ℝ, 0 < δ₀ ∧ ∀ (δ : ℝ) (v : Fin 3 → R3 → ℝ) (P : R3 → M3), δ ≤ δ₀ →
@@ -315,7 +340,8 @@ theorem exists_normal_form {ℓ : ℝ} (hℓ : 0 < ℓ) {γ : R3 → ℝ} (hγ :
       ∃ D : CubeDiffeo (ℓ + 1), (∀ x : R3, (∃ j, ℓ / 2 ≤ |x j|) → D.F x = x) ∧
         (∀ x l, y (D.F x) l = y x l + v l x) ∧
         MSmall 5 (C * δ) (fun x => D.push (fun x => isoMat γ x + P x) x - isoMat γ x) ∧
-        ∀ x, x ∉ boxSetND b3 ℓ → D.push (fun x => isoMat γ x + P x) x - isoMat γ x = 0 := by
+        (∀ x, x ∉ boxSetND b3 ℓ → D.push (fun x => isoMat γ x + P x) x - isoMat γ x = 0) ∧
+        ContDiff ℝ 5 D.G ∧ ∀ k, 1 ≤ k → k ≤ 5 → ∀ x, ‖iteratedFDeriv ℝ k D.G x‖ ≤ 2 ^ k := by
   have hball := boxSetND_subset_closedBall hℓ
   have hp2 : ∀ x, γ x ^ 2 ≠ 0 := fun x => pow_ne_zero 2 (hpos x).ne'
   have hg2 : ContDiff ℝ ∞ fun x => γ x ^ 2 := hγ.pow 2
@@ -439,7 +465,8 @@ theorem exists_normal_form {ℓ : ℝ} (hℓ : 0 < ℓ) {γ : R3 → ℝ} (hγ :
       have := hsG z
       rw [hGfix z (exists_le_abs_of_notMem hz)] at this; linarith
     rw [hpush, h1, hE0 z hz]; simp
-  refine ⟨D, hDfix, fun x l => ?_, fun i j => ?_, hsE0⟩
+  refine ⟨D, hDfix, fun x l => ?_, fun i j => ?_, hsE0,
+    hG6.of_le (by norm_num), fun k h1 h2 => hGb k h1 (by omega)⟩
   · rw [hFX, hyX]
     change y x l + vecOf v x l = _
     rw [vecOf_apply]
@@ -457,5 +484,22 @@ theorem exists_normal_form {ℓ : ℝ} (hℓ : 0 < ℓ) {γ : R3 → ℝ} (hγ :
     calc _ ≤ C₃ * (N * δ) + 2 ^ 5 * (C₃ * (N * δ) * 100) + 2 ^ 5 * (K₂ * (10 ^ 9 * (C₂ * δ))) := by
           gcongr
       _ ≤ C * δ := by rw [hCdef]; nlinarith
+
+/-- **The normal form.** For small `v` and `P` there is a diffeomorphism `F`, equal to the identity
+off the open cube, with `y ∘ F = y + v`, and `F_* (γ² · 1 + P)` is close to `γ² · 1`. -/
+theorem exists_normal_form {ℓ : ℝ} (hℓ : 0 < ℓ) {γ : R3 → ℝ} (hγ : ContDiff ℝ ∞ γ)
+    (hpos : ∀ x, 0 < γ x) {y X : R3 → R3} (hy : ContDiff ℝ ∞ y) (hX : ContDiff ℝ ∞ X)
+    (hXy : ∀ x, X (y x) = x) (hyX : ∀ z, y (X z) = z) :
+    ∃ C : ℝ, 0 < C ∧ ∃ δ₀ : ℝ, 0 < δ₀ ∧ ∀ (δ : ℝ) (v : Fin 3 → R3 → ℝ) (P : R3 → M3), δ ≤ δ₀ →
+      (∀ l, Small 6 δ (v l)) → (∀ l (x : R3), (∃ j, ℓ / 2 ≤ |x j|) → v l x = 0) →
+      MSmall 5 δ P → (∀ x, x ∉ boxSetND b3 ℓ → P x = 0) →
+      ∃ D : CubeDiffeo (ℓ + 1), (∀ x : R3, (∃ j, ℓ / 2 ≤ |x j|) → D.F x = x) ∧
+        (∀ x l, y (D.F x) l = y x l + v l x) ∧
+        MSmall 5 (C * δ) (fun x => D.push (fun x => isoMat γ x + P x) x - isoMat γ x) ∧
+        ∀ x, x ∉ boxSetND b3 ℓ → D.push (fun x => isoMat γ x + P x) x - isoMat γ x = 0 := by
+  obtain ⟨C, hC, δ₀, hδ₀, h⟩ := exists_normal_form_inverse hℓ hγ hpos hy hX hXy hyX
+  refine ⟨C, hC, δ₀, hδ₀, fun δ v P h1 h2 h3 h4 h5 => ?_⟩
+  obtain ⟨D, e1, e2, e3, e4, -⟩ := h δ v P h1 h2 h3 h4 h5
+  exact ⟨D, e1, e2, e3, e4⟩
 
 end MathlibExt.Analysis.Scattering.IsotropicPush3D

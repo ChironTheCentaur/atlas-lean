@@ -27,9 +27,15 @@ ball of frequencies. This contradicts `low_frequencies`.
 
 The size of the neighbourhood is not explicit.
 
+The divergence condition may hold only up to a small error, in the sense of `WeakGauge`: there are
+`σ_l` with `∑ l, a k l σ_l = 0` for which `div (H ∇y_l + γ² ∇σ_l)` is small. The conditions with a
+given error form a convex set, so they pass to weak limits.
+
 ## Main results
 
 * `DataBound`: the data condition, for the weak solutions with `C²` boundary data.
+* `WeakGauge`: the divergence condition up to an error.
+* `eq_zero_of_unseen_weak`: the statement above, under the approximate condition.
 * `eq_zero_of_unseen`: the statement above.
 -/
 
@@ -51,6 +57,7 @@ open MathlibExt.Analysis.Scattering.LinearizedNonCTAAnisoCalderon3D
 open MathlibExt.Analysis.Scattering.LinearizedGaugeSolenoidalSplit3D
 open MathlibExt.Analysis.Scattering.LinearizedGaugeWeakSplit3D
 open MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D
+open MathlibExt.Analysis.Scattering.IsotropicInjectiveGeneral3D
 open MathlibExt.Analysis.Scattering.IsotropicSliceInjective3D
 open MathlibExt.Analysis.Scattering.NearConstantCorrector3D
 open MathlibExt.Analysis.Scattering.NearConstantFourier3D
@@ -331,10 +338,220 @@ theorem inner_slice_eq_zero {ι : Type*} {y : ι → R3 → ℝ} (hy : ∀ l, Co
   simp only [frob, Matrix.of_apply, Finset.sum_mul]
   exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
 
+/-! ### The approximate slice -/
+
+/-- A closed convex set contains the weak limits of its elements. -/
+theorem mem_closure_of_weak {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [CompleteSpace E] {C : Set E} (hC : Convex ℝ C) {x : ℕ → E} {z : E}
+    (hx : ∀ᶠ n in atTop, x n ∈ C)
+    (hlim : ∀ w : E, Tendsto (fun n => ⟪x n, w⟫_ℝ) atTop (𝓝 ⟪z, w⟫_ℝ)) : z ∈ closure C := by
+  obtain ⟨n, hn⟩ := hx.exists
+  obtain ⟨v, hv, hmin⟩ := exists_norm_eq_iInf_of_complete_convex ⟨x n, subset_closure hn⟩
+    isClosed_closure.isComplete hC.closure z
+  have h := (norm_eq_iInf_iff_real_inner_le_zero hC.closure hv).1 hmin
+  have h1 : Tendsto (fun n => ⟪x n, z - v⟫_ℝ - ⟪v, z - v⟫_ℝ) atTop
+      (𝓝 (⟪z, z - v⟫_ℝ - ⟪v, z - v⟫_ℝ)) := (hlim (z - v)).sub_const _
+  have h2 : ⟪z, z - v⟫_ℝ - ⟪v, z - v⟫_ℝ ≤ 0 := le_of_tendsto h1 (hx.mono fun n hn => by
+    rw [← inner_sub_left, real_inner_comm]
+    exact h _ (subset_closure hn))
+  rw [← inner_sub_left, real_inner_self_eq_norm_sq] at h2
+  have h3 : ‖z - v‖ = 0 := by nlinarith [norm_nonneg (z - v)]
+  rwa [sub_eq_zero.1 (norm_eq_zero.1 h3)]
+
+/-- `div (b ∇y_l) = -div (γ² ∇σ_l)` on the cube up to an error `δ`, for functions `σ_l` supported in
+the ball of radius `R` with `∑ a k l σ_l = 0` for every `k`. -/
+def nearSet {ι : Type*} [Fintype ι] (L R : ℝ) (y : ι → R3 → ℝ) (a : Fin 3 → ι → R3 → ℝ)
+    (γ : R3 → ℝ) (δ : ℝ) : Set (L2M L) :=
+  {b | ∃ σ : ι → R3 → ℝ, (∀ l, ContDiff ℝ 2 (σ l)) ∧
+    (∀ l x, x ∉ Metric.closedBall (0 : R3) R → σ l x = 0) ∧
+    (∀ k x, ∑ l, a k l x * σ l x = 0) ∧
+    ∀ (l : ι) (ψ : R3 → ℝ), ContDiff ℝ 1 ψ → HasCompactSupport ψ →
+      |(∫ x, ∑ i, ∑ j, ofE9 (b x) i j * gradVec (y l) x j * gradVec ψ x i ∂(μBox3 L)) +
+          ∫ x, γ x ^ 2 * ∑ i, gradVec (σ l) x i * gradVec ψ x i ∂(μBox3 L)| ≤
+        δ * √(∫ x, ∑ i, gradVec ψ x i ^ 2 ∂(μBox3 L))}
+
+theorem mem_nearSet {ι : Type*} [Fintype ι] {L R : ℝ} {y : ι → R3 → ℝ}
+    {a : Fin 3 → ι → R3 → ℝ} {γ : R3 → ℝ} {δ : ℝ} {b : L2M L} : b ∈ nearSet L R y a γ δ ↔
+      ∃ σ : ι → R3 → ℝ, (∀ l, ContDiff ℝ 2 (σ l)) ∧
+        (∀ l x, x ∉ Metric.closedBall (0 : R3) R → σ l x = 0) ∧
+        (∀ k x, ∑ l, a k l x * σ l x = 0) ∧
+        ∀ (l : ι) (ψ : R3 → ℝ), ContDiff ℝ 1 ψ → HasCompactSupport ψ →
+          |(∫ x, ∑ i, ∑ j, ofE9 (b x) i j * gradVec (y l) x j * gradVec ψ x i ∂(μBox3 L)) +
+              ∫ x, γ x ^ 2 * ∑ i, gradVec (σ l) x i * gradVec ψ x i ∂(μBox3 L)| ≤
+            δ * √(∫ x, ∑ i, gradVec ψ x i ^ 2 ∂(μBox3 L)) := Iff.rfl
+
+/-- The perturbation `H` is in the approximate slice. -/
+def WeakGauge {ι : Type*} [Fintype ι] (L R : ℝ) (y : ι → R3 → ℝ) (a : Fin 3 → ι → R3 → ℝ)
+    (γ : R3 → ℝ) (H : R3 → M3) (δ : ℝ) : Prop :=
+  ∀ b : L2M L, ((b : R3 → E9) =ᵐ[μBox3 L] fun x => toE9 (H x)) → b ∈ nearSet L R y a γ δ
+
+theorem continuous_sliceField {y ψ : R3 → ℝ} (hy : ContDiff ℝ 1 y) (hψ : ContDiff ℝ 1 ψ) :
+    Continuous fun x => (Matrix.of fun i j => gradVec ψ x i * gradVec y x j : M3) :=
+  continuous_matrix fun i j => (continuous_gradVec_coord_h1 hψ i).mul
+    (continuous_gradVec_coord_h1 hy j)
+
+theorem slice_integral_eq_inner {L : ℝ} {y ψ : R3 → ℝ} (hy : ContDiff ℝ 1 y)
+    (hψ : ContDiff ℝ 1 ψ) (b : L2M L) :
+    ∫ x, ∑ i, ∑ j, ofE9 (b x) i j * gradVec y x j * gradVec ψ x i ∂(μBox3 L) =
+      ⟪b, fieldL2 L (continuous_sliceField hy hψ)⟫_ℝ := by
+  rw [inner_fieldL2_right]
+  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+  simp only [frob, Matrix.of_apply]
+  exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+
+theorem convex_nearSet {ι : Type*} [Fintype ι] {L R : ℝ} {y : ι → R3 → ℝ}
+    (hy : ∀ l, ContDiff ℝ 1 (y l)) (a : Fin 3 → ι → R3 → ℝ) {γ : R3 → ℝ} (hγ : Continuous γ)
+    (δ : ℝ) : Convex ℝ (nearSet L R y a γ δ) := by
+  intro b₁ hb₁ b₂ hb₂ s t hs ht hst
+  obtain ⟨σ₁, h₁, z₁, g₁, e₁⟩ := mem_nearSet.1 hb₁
+  obtain ⟨σ₂, h₂, z₂, g₂, e₂⟩ := mem_nearSet.1 hb₂
+  refine mem_nearSet.2 ⟨fun l x => s * σ₁ l x + t * σ₂ l x, fun l =>
+    (contDiff_const.mul (h₁ l)).add (contDiff_const.mul (h₂ l)), fun l x hx => by
+      simp [z₁ l x hx, z₂ l x hx], fun k x => ?_, fun l ψ hψ hψc => ?_⟩
+  · have : ∑ l, a k l x * (s * σ₁ l x + t * σ₂ l x) =
+        s * ∑ l, a k l x * σ₁ l x + t * ∑ l, a k l x * σ₂ l x := by
+      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun l _ => by ring
+    rw [this, g₁, g₂]; simp
+  · have hd : ∀ {σ : ι → R3 → ℝ}, (∀ l, ContDiff ℝ 2 (σ l)) →
+        Integrable (fun x => γ x ^ 2 * ∑ i, gradVec (σ l) x i * gradVec ψ x i) (μBox3 L) :=
+      fun hσ => (memLp_box (hγ.pow 2)).integrable_mul (memLp_box (continuous_finsetSum _
+        fun i _ => (continuous_gradVec_coord_h1 ((hσ l).of_le (by norm_num)) i).mul
+          (continuous_gradVec_coord_h1 hψ i)))
+    have h3 : ∫ x, γ x ^ 2 * ∑ i, gradVec (fun x => s * σ₁ l x + t * σ₂ l x) x i * gradVec ψ x i
+        ∂(μBox3 L) = s * (∫ x, γ x ^ 2 * ∑ i, gradVec (σ₁ l) x i * gradVec ψ x i ∂(μBox3 L)) +
+          t * ∫ x, γ x ^ 2 * ∑ i, gradVec (σ₂ l) x i * gradVec ψ x i ∂(μBox3 L) := by
+      rw [← integral_const_mul, ← integral_const_mul,
+        ← integral_add ((hd h₁).const_mul s) ((hd h₂).const_mul t)]
+      refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+      have h4 : ∀ i, gradVec (fun x => s * σ₁ l x + t * σ₂ l x) x i =
+          s * gradVec (σ₁ l) x i + t * gradVec (σ₂ l) x i := fun i => by
+        have d₁ := (h₁ l).differentiable (by norm_num) x
+        have d₂ := (h₂ l).differentiable (by norm_num) x
+        simp only [gradVec]
+        rw [fderiv_fun_add (d₁.const_mul s) (d₂.const_mul t), fderiv_const_mul d₁,
+          fderiv_const_mul d₂]
+        rfl
+      simp only [h4]
+      simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    have p₁ := e₁ l ψ hψ hψc
+    have p₂ := e₂ l ψ hψ hψc
+    rw [slice_integral_eq_inner (hy l) hψ] at p₁ p₂ ⊢
+    rw [h3, inner_add_left, real_inner_smul_left, real_inner_smul_left]
+    rw [abs_le] at p₁ p₂ ⊢
+    generalize δ * √(∫ x, ∑ i, gradVec ψ x i ^ 2 ∂(μBox3 L)) = Q at p₁ p₂ ⊢
+    have q₁ := mul_le_mul_of_nonneg_left p₁.1 hs
+    have q₂ := mul_le_mul_of_nonneg_left p₂.1 ht
+    have q₃ := mul_le_mul_of_nonneg_left p₁.2 hs
+    have q₄ := mul_le_mul_of_nonneg_left p₂.2 ht
+    have q₅ : s * Q + t * Q = Q := by rw [← add_mul, hst, one_mul]
+    constructor <;> linarith
+
+theorem smul_mem_nearSet {ι : Type*} [Fintype ι] {L R : ℝ} {y : ι → R3 → ℝ}
+    (hy : ∀ l, ContDiff ℝ 1 (y l)) {a : Fin 3 → ι → R3 → ℝ} {γ : R3 → ℝ} {δ s : ℝ} (hs : 0 ≤ s)
+    {b : L2M L} (hb : b ∈ nearSet L R y a γ δ) : s • b ∈ nearSet L R y a γ (s * δ) := by
+  obtain ⟨σ, h, z, g, e⟩ := mem_nearSet.1 hb
+  refine mem_nearSet.2 ⟨fun l x => s * σ l x, fun l => contDiff_const.mul (h l), fun l x hx => by
+    simp [z l x hx], fun k x => ?_, fun l ψ hψ hψc => ?_⟩
+  · simp only [mul_left_comm _ s, ← Finset.mul_sum, g, mul_zero]
+  · have h4 : ∀ x i, gradVec (fun x => s * σ l x) x i = s * gradVec (σ l) x i := fun x i => by
+      simp only [gradVec]
+      rw [fderiv_const_mul ((h l).differentiable (by norm_num) x)]; rfl
+    have h3 : ∫ x, γ x ^ 2 * ∑ i, gradVec (fun x => s * σ l x) x i * gradVec ψ x i ∂(μBox3 L) =
+        s * ∫ x, γ x ^ 2 * ∑ i, gradVec (σ l) x i * gradVec ψ x i ∂(μBox3 L) := by
+      rw [← integral_const_mul]
+      refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+      simp only [h4, mul_assoc, ← Finset.mul_sum]
+      ring
+    have p := e l ψ hψ hψc
+    rw [slice_integral_eq_inner (hy l) hψ] at p ⊢
+    rw [h3, real_inner_smul_left, ← mul_add, abs_mul, abs_of_nonneg hs, mul_assoc]
+    exact mul_le_mul_of_nonneg_left p hs
+
+theorem nearSet_mono {ι : Type*} [Fintype ι] {L R : ℝ} {y : ι → R3 → ℝ}
+    {a : Fin 3 → ι → R3 → ℝ} {γ : R3 → ℝ} {δ δ' : ℝ} (h : δ ≤ δ') :
+    nearSet L R y a γ δ ⊆ nearSet L R y a γ δ' := fun _ hb => by
+  obtain ⟨σ, h1, z, g, e⟩ := mem_nearSet.1 hb
+  exact mem_nearSet.2 ⟨σ, h1, z, g, fun l ψ hψ hψc => (e l ψ hψ hψc).trans
+    (mul_le_mul_of_nonneg_right h (Real.sqrt_nonneg _))⟩
+
+theorem norm_sq_le_of_frame {ι : Type*} [Fintype ι] {R : ℝ} {y : ι → R3 → ℝ}
+    {a : Fin 3 → ι → R3 → ℝ} (ha : IsFrame y R a) {x : R3} (hx : x ∈ Metric.closedBall (0 : R3) R)
+    {t : ι → ℝ} (ht : ∀ k, ∑ l, a k l x * t l = 0) (w : R3) :
+    ‖w‖ ^ 2 ≤ (∑ k, ∑ l, a k l x ^ 2) * ∑ l, (∑ j, w j * gradVec (y l) x j + t l) ^ 2 := by
+  have h1 : ∀ k, w k = ∑ l, a k l x * (∑ j, w j * gradVec (y l) x j + t l) := fun k => by
+    simp only [mul_add, Finset.sum_add_distrib, ht, add_zero, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    have h2 : ∀ j, ∑ l, a k l x * (w j * gradVec (y l) x j) =
+        w j * if k = j then 1 else 0 := fun j => by
+      rw [← ha.2 x hx k j, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun l _ => by simp only [pd, gradVec]; ring
+    simp [h2]
+  rw [EuclideanSpace.norm_sq_eq, Finset.sum_mul]
+  refine Finset.sum_le_sum fun k _ => ?_
+  rw [Real.norm_eq_abs, sq_abs, h1 k]
+  exact Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+
+/-- Spanning gradients control a vector, also after a correction that the frame does not see. -/
+theorem exists_lower_near {ι : Type*} [Fintype ι] {L R : ℝ} {y : ι → R3 → ℝ}
+    (hy : ∀ l, ContDiff ℝ ∞ (y l)) (hspan : Spanning L y) {a : Fin 3 → ι → R3 → ℝ}
+    (ha : IsFrame y R a) : ∃ m : ℝ, 0 < m ∧ ∀ x ∈ boxSetND b3 L, ∀ (w : R3) (t : ι → ℝ),
+      (x ∉ Metric.closedBall (0 : R3) R → ∀ l, t l = 0) → (∀ k, ∑ l, a k l x * t l = 0) →
+      m * ‖w‖ ^ 2 ≤ ∑ l, (∑ j, w j * gradVec (y l) x j + t l) ^ 2 := by
+  obtain ⟨m₁, hm₁, hlow⟩ := hspan.exists_lower fun l => (hy l).of_le (by simp)
+  have hc : Continuous fun x => ∑ k, ∑ l, a k l x ^ 2 := continuous_finsetSum _ fun k _ =>
+    continuous_finsetSum _ fun l _ => (ha.1 k l).continuous.pow 2
+  obtain ⟨A, hA⟩ := (isCompact_closedBall (0 : R3) R).exists_bound_of_continuousOn hc.continuousOn
+  obtain ⟨A', hA', hAA⟩ : ∃ A' : ℝ, 0 < A' ∧ A + 1 ≤ A' := ⟨max A 0 + 1, by positivity, by
+    linarith [le_max_left A 0]⟩
+  refine ⟨min m₁ A'⁻¹, lt_min hm₁ (inv_pos.2 hA'), fun x hx w t ht0 ht => ?_⟩
+  by_cases hxR : x ∈ Metric.closedBall (0 : R3) R
+  · have h3 := norm_sq_le_of_frame ha hxR ht w
+    have h4 : ∑ k, ∑ l, a k l x ^ 2 ≤ A' := by
+      have := (Real.le_norm_self _).trans (hA x hxR)
+      linarith
+    have h5 := h3.trans (mul_le_mul_of_nonneg_right h4 (Finset.sum_nonneg fun _ _ => sq_nonneg _))
+    calc min m₁ A'⁻¹ * ‖w‖ ^ 2 ≤ A'⁻¹ * ‖w‖ ^ 2 :=
+          mul_le_mul_of_nonneg_right (min_le_right _ _) (sq_nonneg _)
+      _ ≤ A'⁻¹ * (A' * ∑ l, (∑ j, w j * gradVec (y l) x j + t l) ^ 2) :=
+          mul_le_mul_of_nonneg_left h5 (inv_pos.2 hA').le
+      _ = _ := by rw [inv_mul_cancel_left₀ hA'.ne']
+  · simp only [ht0 hxR, add_zero]
+    exact (mul_le_mul_of_nonneg_right (min_le_left _ _) (sq_nonneg _)).trans
+      (hlow x (InteriorGaugeKernelSubCube3D.boxSetND_subset_closedBox3 L hx) w)
+
+/-- Elements of the approximate slice satisfy the condition of `IsotropicSliceInjective3D`. -/
+theorem exists_isNearSlice {ι : Type*} [Fintype ι] {L R : ℝ} (hRL : 2 * R < L) {y : ι → R3 → ℝ}
+    (hy : ∀ l, ContDiff ℝ ∞ (y l)) (hspan : Spanning L y) {a : Fin 3 → ι → R3 → ℝ}
+    (ha : IsFrame y R a) (γ : R3 → ℝ) :
+    ∃ m : ℝ, 0 < m ∧ ∀ (δ : ℝ) (b : L2M L), b ∈ nearSet L R y a γ δ →
+      IsNearSlice L y (fun x => γ x ^ 2) m δ b := by
+  obtain ⟨m, hm, hlow⟩ := exists_lower_near hy hspan ha
+  refine ⟨m, hm, fun δ b hb => ?_⟩
+  obtain ⟨σ, h, z, g, e⟩ := mem_nearSet.1 hb
+  refine ⟨σ, Metric.closedBall 0 R, isCompact_closedBall _ _, fun x hx j => ?_, h, z,
+    fun x hx w => hlow x hx w (fun l => σ l x) (fun hx' l => z l x hx') fun k => g k x, e⟩
+  have h1 := PiLp.norm_apply_le x j
+  rw [Real.norm_eq_abs] at h1
+  linarith [mem_closedBall_zero_iff.1 hx]
+
+/-- The exact normalisation is a special case. -/
+theorem InGauge.weakGauge {ι : Type*} [Fintype ι] {y : ι → R3 → ℝ} (hy : ∀ l, ContDiff ℝ ∞ (y l))
+    {L R : ℝ} (h : 2 * R < L) {H : R3 → M3} (hH : Continuous H)
+    (hHs : ∀ x, x ∉ Metric.closedBall (0 : R3) R → H x = 0) (hg : InGauge y H)
+    (a : Fin 3 → ι → R3 → ℝ) (γ : R3 → ℝ) : WeakGauge L R y a γ H 0 := fun b hb => by
+  refine mem_nearSet.2 ⟨fun _ _ => 0, fun _ => contDiff_const, fun _ _ _ => rfl, fun _ _ => by simp,
+    fun l ψ hψ hψc => ?_⟩
+  have hb' : b = fieldL2 L hH := Lp.ext (hb.trans (coeFn_fieldL2 L hH).symm)
+  rw [slice_integral_eq_inner ((hy l).of_le (by simp)) hψ, hb',
+    inner_slice_eq_zero hy h hH hHs hg l hψ hψc]
+  simp [gradVec]
+
 /-! ### The theorem -/
 
-/-- **Small unseen perturbations vanish.** -/
-theorem eq_zero_of_unseen {ι : Type*} [Finite ι] {L' L c C : ℝ} (hL : 0 < L) (hL' : 0 < L')
+/-- **Small unseen perturbations in the approximate slice vanish.** -/
+theorem eq_zero_of_unseen_weak {ι : Type*} [Fintype ι] {L' L c C : ℝ} (hL : 0 < L) (hL' : 0 < L')
     (hL'L : L' < L) (hc : 0 < c) {γ : R3 → ℝ} (hγ : ContDiff ℝ ∞ γ) (hpos : ∀ x, 0 < γ x)
     (hA : ∀ i j, ContDiff ℝ 1 fun x => ((γ x) ^ 2 • (1 : M3)) i j)
     (hE : IsAnisoElliptic c C fun x => (γ x) ^ 2 • (1 : M3)) {KA : ℝ≥0}
@@ -343,20 +560,21 @@ theorem eq_zero_of_unseen {ι : Type*} [Finite ι] {L' L c C : ℝ} (hL : 0 < L)
     (hsol : ∀ l, ∀ x ∈ boxSetND b3 L',
       ∑ j, gradVec (fun z => (γ z) ^ 2 * gradVec (y l) z j) x j = 0)
     (hspan : Spanning L' y) {R R' : ℝ} (hR : 0 ≤ R) (hRR : R < R') (hRL : 2 * R < L')
-    (D : (R3 → ℝ) → (R3 → ℝ) → ℝ) :
-    ∃ ε : ℝ, 0 < ε ∧ ∀ H : R3 → M3, Unseen y γ R R' H → SmallNorm γ H ε →
-      DataBound L' hL hc hA hE D H → H = 0 := by
-  cases nonempty_fintype ι
-  obtain ⟨a, ha⟩ := exists_frame hy hR (show R < L' / 2 by linarith) fun x hx v hv => by
-    have := hspan x (InteriorGaugeKernelSubCube3D.boxSetND_subset_closedBox3 L'
-      (IsotropicExponentials3D.ball_subset_boxSetND (by linarith) hx)) (WithLp.toLp 2 v) hv
-    simpa using this
-  obtain ⟨ε₀, K, c', hε₀, hc', hlow⟩ := low_frequencies hy hR hRR ha hγ hpos
+    {a : Fin 3 → ι → R3 → ℝ} (ha : IsFrame y R a) {E₂ : (Fin 3 → ℤ) → ℝ} (hE2 : ∀ k, 0 ≤ E₂ k)
+    (sE2 : Summable E₂) {Λ : ℝ} (hΛ : 0 ≤ Λ) (D : (R3 → ℝ) → (R3 → ℝ) → ℝ) :
+    ∃ ε : ℝ, 0 < ε ∧ ∀ H : R3 → M3, Unseen γ R R' H → SmallNorm γ H ε →
+      DataBound L' hL hc hA hE D H → ∀ (N : R3 → ℝ) (s : ℝ), s ≤ ε →
+      DivDefect (1 / (2 * R')) E₂ Λ s (divSq γ H) (∫ x, frobSq (H x)) N →
+      WeakGauge L' R y a γ H (ε * √(∫ x, frobSq (H x))) → H = 0 := by
+  obtain ⟨m, hm, hnear⟩ := exists_isNearSlice hRL hy hspan ha γ
+  obtain ⟨ε₁, K, c', s₀, hε₁, hc', hs₀, hlow⟩ := low_frequencies hR hRR hγ hpos hE2 sE2 hΛ
+  set ε₀ := min ε₁ s₀
+  have hε₀ : 0 < ε₀ := lt_min hε₁ hs₀
   obtain ⟨S, hS, hsup⟩ := exists_sup_bound hγ hpos R
   by_contra hcon
   push Not at hcon
   have hεn : ∀ n : ℕ, 0 < min ε₀ (1 / ((n : ℝ) + 1)) := fun n => lt_min hε₀ (by positivity)
-  choose H hU hN hB h0 using fun n : ℕ => hcon _ (hεn n)
+  choose H hU hN hB N s hsε hdiv hwg h0 using fun n : ℕ => hcon _ (hεn n)
   set Y : ℕ → ℝ := fun n => ∫ x, frobSq (H n x)
   have hY : ∀ n, 0 < Y n := fun n => integral_frobSq_pos (hU n).cont (hU n).zero_off (h0 n)
   have hs : ∀ n, 0 < √(Y n) := fun n => Real.sqrt_pos.2 (hY n)
@@ -407,29 +625,14 @@ theorem eq_zero_of_unseen {ι : Type*} [Finite ι] {L' L c C : ℝ} (hL : 0 < L)
     have h5 := (Finset.sum_eq_zero_iff_of_nonneg fun j _ => sq_nonneg _).1 h4 i (Finset.mem_univ i)
     rw [Matrix.transpose_apply]
     exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h5)
-  -- it satisfies the divergence condition
-  have hslice : InSlice L' y Z := fun l ψ hψ hψc => by
-    have hW : Continuous fun x =>
-        (Matrix.of fun i j => gradVec ψ x i * gradVec (y l) x j : M3) :=
-      continuous_matrix fun i j => (continuous_gradVec_coord_h1 hψ i).mul
-        (continuous_gradVec_coord_h1 ((hy l).of_le (by simp)) j)
-    have h1 := hz0 (fieldL2 L' hW) fun n => by
-      simp only [z]
-      rw [inner_smul_left, inner_slice_eq_zero hy hRL (hU n).cont (hU n).zero_off (hU n).gauge l
-        hψ hψc hW, mul_zero]
-    rw [inner_fieldL2_right] at h1
-    rw [← h1]
-    refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-    simp only [frob, Matrix.of_apply]
-    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
   -- it is in the kernel of the linearized problem
+  set e : ℕ → ℝ := fun n => min ε₀ (1 / ((n : ℝ) + 1))
+  have he : Tendsto e atTop (𝓝 0) := by
+    refine squeeze_zero (fun n => (hεn n).le) (fun n => min_le_right _ _) ?_
+    exact tendsto_one_div_add_atTop_nhds_zero_nat
   have hdata : ∀ (g h : R3 → ℝ) (hg : ContDiff ℝ 2 g) (hh : ContDiff ℝ 2 h),
       ⟪Z, liftData L' hL hc hA hE hg hh⟫_ℝ = 0 := fun g h hg hh => by
     set W := liftData L' hL hc hA hE hg hh
-    set e : ℕ → ℝ := fun n => min ε₀ (1 / ((n : ℝ) + 1))
-    have he : Tendsto e atTop (𝓝 0) := by
-      refine squeeze_zero (fun n => (hεn n).le) (fun n => min_le_right _ _) ?_
-      exact tendsto_one_div_add_atTop_nhds_zero_nat
     have h1 : ∀ n, |⟪z n, W⟫_ℝ| ≤ D g h * (S * √(e n)) := fun n => by
       have h2 := hB n g h hg hh (S * √(e n)) (by positivity)
         (hsup _ (hU n).cont (hU n).zero_off _ (hεn n) (hN n))
@@ -446,8 +649,22 @@ theorem eq_zero_of_unseen {ι : Type*} [Finite ι] {L' L c C : ℝ} (hL : 0 < L)
     have h6 : Tendsto (fun n => ⟪z n, W⟫_ℝ) atTop (𝓝 0) :=
       squeeze_zero_norm (fun n => (Real.norm_eq_abs _).trans_le (h1 n)) h4
     exact tendsto_nhds_unique (hlim W) (h6.comp hφ.tendsto_atTop)
-  have hZ : Z = 0 := slice_injective hL hL' hL'L hc hγ hpos hA hE hAL
-    (fun l => (hy l).of_le (by simp)) hsol hspan Z hsym hdata hslice
+  -- it is a limit of elements of the approximate slice, for every error
+  have hZ : Z = 0 := by
+    refine eq_zero_of_mem_gaugeClosure_of_near hL' ((hγ.of_le (by simp)).pow 2)
+      (fun x => pow_pos (hpos x) 2) (fun l => (hy l).of_le (by simp)) hsol hm
+      ((subCube_kernel_smooth hL hL' hL'L hc hγ hpos hA hE hAL Z hsym).1 hdata) fun δ hδ => ?_
+    have h1 : ∀ᶠ n in atTop, z (φ n) ∈ nearSet L' R y a γ δ := by
+      filter_upwards [(he.comp hφ.tendsto_atTop).eventually_le_const hδ] with n hn
+      have h2 := smul_mem_nearSet (fun l => (hy l).of_le (by simp)) (inv_nonneg.2 (hs (φ n)).le)
+        (hwg (φ n) _ (coeFn_fieldL2 L' (hU (φ n)).cont))
+      refine nearSet_mono ?_ h2
+      rw [mul_comm (min _ _), inv_mul_cancel_left₀ (hs (φ n)).ne']
+      exact hn
+    have h3 := mem_closure_of_weak (convex_nearSet (fun l => (hy l).of_le (by simp)) a
+      hγ.continuous δ) h1 hlim
+    obtain ⟨b', hb', hd⟩ := Metric.mem_closure_iff.1 h3 δ hδ
+    exact ⟨b', by rw [← dist_eq_norm]; exact hd.le, hnear δ b' hb'⟩
   -- so the low frequencies tend to zero
   have hre : ∀ κ : R3, Continuous fun x => (ew (cvec 0 (-κ)) x).re := fun κ =>
     Complex.continuous_re.comp (contDiff_ew _).continuous
@@ -529,7 +746,9 @@ theorem eq_zero_of_unseen {ι : Type*} [Finite ι] {L' L c C : ℝ} (hL : 0 < L)
     simpa using tendsto_finsetSum Finset.univ fun i _ =>
       tendsto_finsetSum Finset.univ fun j _ => hI i j
   refine absurd (ge_of_tendsto' hsum fun n => ?_) (not_le.2 hc')
-  have h1 := hlow (H (φ n)) (hU _) ((hN _).mono (min_le_left _ _))
+  have h1 := hlow (H (φ n)) (hU _) (N (φ n)) (s (φ n))
+    ((hsε _).trans ((min_le_left _ _).trans (min_le_right _ _))) (hdiv _)
+    ((hN _).mono ((min_le_left _ _).trans (min_le_left _ _)))
   have h2 : ∀ i j, ∫ κ in Metric.closedBall (0 : R3) K, ‖F n i j κ‖ ^ 2 =
       (Y (φ n))⁻¹ * ∫ κ in Metric.closedBall (0 : R3) K,
         ‖hatH (divSq γ (H (φ n))) κ i j‖ ^ 2 := fun i j => by
@@ -541,5 +760,34 @@ theorem eq_zero_of_unseen {ι : Type*} [Finite ι] {L' L c C : ℝ} (hL : 0 < L)
   simp only [h2, ← Finset.mul_sum]
   rw [← div_eq_inv_mul, le_div_iff₀ (hY _)]
   exact h1
+
+/-- **Small unseen perturbations vanish**, for the exact normalisation `div (H ∇y_l) = 0`. -/
+theorem eq_zero_of_unseen {ι : Type*} [Finite ι] {L' L c C : ℝ} (hL : 0 < L) (hL' : 0 < L')
+    (hL'L : L' < L) (hc : 0 < c) {γ : R3 → ℝ} (hγ : ContDiff ℝ ∞ γ) (hpos : ∀ x, 0 < γ x)
+    (hA : ∀ i j, ContDiff ℝ 1 fun x => ((γ x) ^ 2 • (1 : M3)) i j)
+    (hE : IsAnisoElliptic c C fun x => (γ x) ^ 2 • (1 : M3)) {KA : ℝ≥0}
+    (hAL : ∀ i j, LipschitzWith KA fun x => ((γ x) ^ 2 • (1 : M3)) i j)
+    {y : ι → R3 → ℝ} (hy : ∀ l, ContDiff ℝ ∞ (y l))
+    (hsol : ∀ l, ∀ x ∈ boxSetND b3 L',
+      ∑ j, gradVec (fun z => (γ z) ^ 2 * gradVec (y l) z j) x j = 0)
+    (hspan : Spanning L' y) {R R' : ℝ} (hR : 0 ≤ R) (hRR : R < R') (hRL : 2 * R < L')
+    (D : (R3 → ℝ) → (R3 → ℝ) → ℝ) :
+    ∃ ε : ℝ, 0 < ε ∧ ∀ H : R3 → M3, Unseen γ R R' H → InGauge y H → SmallNorm γ H ε →
+      DataBound L' hL hc hA hE D H → H = 0 := by
+  cases nonempty_fintype ι
+  obtain ⟨a, ha⟩ := exists_frame hy hR (show R < L' / 2 by linarith) fun x hx v hv => by
+    have := hspan x (InteriorGaugeKernelSubCube3D.boxSetND_subset_closedBox3 L'
+      (IsotropicExponentials3D.ball_subset_boxSetND (by linarith) hx)) (WithLp.toLp 2 v) hv
+    simpa using this
+  obtain ⟨E₂, hE2, sE2, hdiv⟩ := exists_div_bound hy hR hRR (L := 2 * R') le_rfl ha hγ hpos
+  obtain ⟨ε, hε, h⟩ := eq_zero_of_unseen_weak hL hL' hL'L hc hγ hpos hA hE hAL hy hsol hspan hR
+    hRR hRL ha hE2 sE2 le_rfl D
+  refine ⟨ε, hε, fun H hU hg hN hB => h H hU hN hB (fun _ => 0) 0 hε.le ?_ fun b hb =>
+    nearSet_mono (by positivity) (InGauge.weakGauge hy hRL hU.cont hU.zero_off hg a γ b hb)⟩
+  obtain ⟨S, -, hsup⟩ := exists_sup_bound hγ hpos R
+  exact ⟨fun _ => le_rfl, fun κ j => by
+    simpa using hdiv H _ (fun i j => (hU.cont.matrix_elem i j).measurable) hU.zero_off
+      (hsup H hU.cont hU.zero_off ε hε hN) hg κ j, fun K _ => by simp [IntegrableOn],
+    fun K _ => by simp⟩
 
 end MathlibExt.Analysis.Scattering.IsotropicVanishing3D

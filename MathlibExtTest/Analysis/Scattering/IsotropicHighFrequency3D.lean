@@ -35,6 +35,10 @@ public import MathlibExt.Analysis.Scattering.IsotropicHighFrequency3D
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.IsotropicHighFrequency3D.div_c1_ball
 
+/-- info: 'MathlibExt.Analysis.Scattering.IsotropicHighFrequency3D.exists_div_bound_rem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.IsotropicHighFrequency3D.exists_div_bound_rem
+
 /-- info: 'MathlibExt.Analysis.Scattering.IsotropicHighFrequency3D.exists_div_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.IsotropicHighFrequency3D.exists_div_bound

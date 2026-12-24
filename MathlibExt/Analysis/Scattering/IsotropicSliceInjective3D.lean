@@ -350,6 +350,19 @@ def InSlice {ι : Type*} (L : ℝ) (y : ι → R3 → ℝ) (b : L2M L) : Prop :=
   ∀ (l : ι) (ψ : R3 → ℝ), ContDiff ℝ 1 ψ → HasCompactSupport ψ →
     ∫ x, ∑ i, ∑ j, ofE9 (b x) i j * gradVec (y l) x j * gradVec ψ x i ∂(μBox3 L) = 0
 
+/-- `div (b ∇y_l) = -div (a ∇σ_l)` on the cube up to an error `δ`, where the functions `σ_l` have
+compact support in the cube and, for every vector `w`, the numbers `w · ∇y_l + σ_l` control `w`. -/
+def IsNearSlice {ι : Type*} [Fintype ι] (L : ℝ) (y : ι → R3 → ℝ) (a : R3 → ℝ) (m δ : ℝ)
+    (b : L2M L) : Prop :=
+  ∃ (σ : ι → R3 → ℝ) (K : Set R3), IsCompact K ∧ (∀ x ∈ K, ∀ j, |x j| < L / 2) ∧
+    (∀ l, ContDiff ℝ 2 (σ l)) ∧
+    (∀ l x, x ∉ K → σ l x = 0) ∧ (∀ x ∈ boxSetND b3 L, ∀ w : R3,
+      m * ‖w‖ ^ 2 ≤ ∑ l, (∑ j, w j * gradVec (y l) x j + σ l x) ^ 2) ∧
+    ∀ (l : ι) (ψ : R3 → ℝ), ContDiff ℝ 1 ψ → HasCompactSupport ψ →
+      |(∫ x, ∑ i, ∑ j, ofE9 (b x) i j * gradVec (y l) x j * gradVec ψ x i ∂(μBox3 L)) +
+          ∫ x, a x * ∑ i, gradVec (σ l) x i * gradVec ψ x i ∂(μBox3 L)| ≤
+        δ * √(∫ x, ∑ i, gradVec ψ x i ^ 2 ∂(μBox3 L))
+
 theorem integral_norm_sq (L : ℝ) (D : L2M L) : ∫ x, ‖D x‖ ^ 2 ∂(μBox3 L) = ‖D‖ ^ 2 := by
   rw [← real_inner_self_eq_norm_sq, L2.inner_def]
   simp only [real_inner_self_eq_norm_sq]
@@ -366,16 +379,15 @@ theorem norm_sq_E9 (d : E9) : ‖d‖ ^ 2 = ∑ i, ∑ j, d (i, j) ^ 2 := by
   simp
 
 /-- **The field is controlled by the distance to the slice.** -/
-theorem exists_field_bound {ι : Type*} [Finite ι] {L : ℝ} (hL : 0 < L) {a : R3 → ℝ}
+theorem exists_field_bound {ι : Type*} [Fintype ι] {L : ℝ} (hL : 0 < L) {a : R3 → ℝ}
     (ha : ContDiff ℝ 1 a) (hpos : ∀ x, 0 < a x) {y : ι → R3 → ℝ} (hy : ∀ l, ContDiff ℝ 3 (y l))
     (hsol : ∀ l, ∀ x ∈ boxSetND b3 L, ∑ j, gradVec (fun z => a z * gradVec (y l) z j) x j = 0)
-    (hspan : Spanning L y) : ∃ C : ℝ, 0 ≤ C ∧ ∀ (b g : L2M L), InSlice L y b →
+    {m : ℝ} (hm : 0 < m) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (b g : L2M L) (δ : ℝ), 0 ≤ δ → IsNearSlice L y a m δ b →
       ∀ (V : R3 → R3) (K : Set R3), IsGaugeField L V K →
       (g : R3 → E9) =ᵐ[μBox3 L] (fun x => toE9 (gaugeDir V (fun z => a z • (1 : M3)) x)) →
-      ∫ x, ‖V x‖ ^ 2 ∂(μBox3 L) ≤ C * ‖g - b‖ ^ 2 := by
-  cases nonempty_fintype ι
+      ∫ x, ‖V x‖ ^ 2 ∂(μBox3 L) ≤ C * (‖g - b‖ ^ 2 + δ ^ 2) := by
   have hy1 : ∀ l, ContDiff ℝ 1 (y l) := fun l => (hy l).of_le (by norm_num)
-  obtain ⟨m, hm, hlow⟩ := hspan.exists_lower hy1
   obtain ⟨c₀, hc₀, hac⟩ := (isCompact_closedBox3 L).exists_forall_le' ha.continuous.continuousOn
     fun x _ => hpos x
   have hM : ∀ l, ∃ M : ℝ, 0 ≤ M ∧ ∀ x ∈ closedBox3 L, ∑ j, gradVec (y l) x j ^ 2 ≤ M := fun l => by
@@ -385,30 +397,42 @@ theorem exists_field_bound {ι : Type*} [Finite ι] {L : ℝ} (hL : 0 < L) {a : 
     exact ⟨max M 0, le_max_right _ _, fun x hx =>
       ((le_abs_self _).trans (hM x hx)).trans (le_max_left _ _)⟩
   choose M hM0 hM using hM
-  refine ⟨m⁻¹ * ∑ l, L ^ 2 / 12 * (M l / c₀ ^ 2), mul_nonneg (inv_nonneg.2 hm.le)
-    (Finset.sum_nonneg fun l _ => mul_nonneg (by positivity) (div_nonneg (hM0 l) (sq_nonneg _))),
-    fun b g hb V K hF hg => ?_⟩
+  refine ⟨m⁻¹ * ∑ l, L ^ 2 / 12 * ((2 * M l + 4) / c₀ ^ 2), mul_nonneg (inv_nonneg.2 hm.le)
+    (Finset.sum_nonneg fun l _ => by have := hM0 l; positivity),
+    fun b g δ hδ hb V K hF hg => ?_⟩
+  obtain ⟨σ, K', hK', hK'i, hσ, hσ0, hlow, hbσ⟩ := hb
   have hbox := boxSetND_subset_closedBox3 L
   have hVK : ∀ x, x ∉ K → V x = 0 := hF.vanish
   have hKbox : K ⊆ boxSetND b3 L := fun x hx => hF.subset_box hx
   have hVc : HasCompactSupport V := HasCompactSupport.intro hF.compact hVK
   have hVk : ∀ k : Fin 3, ContDiff ℝ 2 fun z => V z k := fun k =>
     (EuclideanSpace.proj k : R3 →L[ℝ] ℝ).contDiff.comp hF.smooth
-  set φ : ι → R3 → ℝ := fun l z => ∑ k, V z k * gradVec (y l) z k
-  have hφ : ∀ l, ContDiff ℝ 2 (φ l) := fun l =>
+  set φ₀ : ι → R3 → ℝ := fun l z => ∑ k, V z k * gradVec (y l) z k
+  set φ : ι → R3 → ℝ := fun l z => φ₀ l z + σ l z
+  have hφ₀ : ∀ l, ContDiff ℝ 2 (φ₀ l) := fun l =>
     ContDiff.sum fun k _ => (hVk k).mul (contDiff_gradVec (n := 2) (hy l) k)
+  have hφ : ∀ l, ContDiff ℝ 2 (φ l) := fun l => (hφ₀ l).add (hσ l)
   have hφ1 : ∀ l, ContDiff ℝ 1 (φ l) := fun l => (hφ l).of_le (by norm_num)
-  have hφ0 : ∀ l x, x ∉ K → φ l x = 0 := fun l x hx => by simp [φ, hVK x hx]
-  have hφc : ∀ l, HasCompactSupport (φ l) := fun l =>
-    HasCompactSupport.intro hF.compact (hφ0 l)
+  have hφ₀1 : ∀ l, ContDiff ℝ 1 (φ₀ l) := fun l => (hφ₀ l).of_le (by norm_num)
+  have hσ1 : ∀ l, ContDiff ℝ 1 (σ l) := fun l => (hσ l).of_le (by norm_num)
+  have hK'L : K' ⊆ boxSetND b3 L := fun x hx j => by
+    have := abs_lt.1 (hK'i x hx j)
+    rw [InteriorGradientL4DtN3D.inner_b3]
+    exact ⟨by linarith [this.1], this.2.le⟩
+  have hKK : IsCompact (K ∪ K') := hF.compact.union hK'
+  have hKKbox : K ∪ K' ⊆ boxSetND b3 L := union_subset hKbox hK'L
+  have hφ0 : ∀ l x, x ∉ K ∪ K' → φ l x = 0 := fun l x hx => by
+    simp [φ, φ₀, hVK x fun h => hx (Or.inl h), hσ0 l x fun h => hx (Or.inr h)]
+  have hφc : ∀ l, HasCompactSupport (φ l) := fun l => HasCompactSupport.intro hKK (hφ0 l)
   have hφK : ∀ l x, x ∉ boxSetND b3 L → ∀ i, gradVec (φ l) x i = 0 := fun l x hx i => by
-    have hts : tsupport (φ l) ⊆ K :=
-      closure_minimal (fun z hz => by_contra fun h => hz (hφ0 l z h)) hF.compact.isClosed
-    rw [gradVec, fderiv_of_notMem_tsupport (𝕜 := ℝ) fun h => hx (hKbox (hts h))]; rfl
+    have hts : tsupport (φ l) ⊆ K ∪ K' :=
+      closure_minimal (fun z hz => by_contra fun h => hz (hφ0 l z h)) hKK.isClosed
+    rw [gradVec, fderiv_of_notMem_tsupport (𝕜 := ℝ) fun h => hx (hKKbox (hts h))]; rfl
   have hdφ : ∀ l i, Continuous fun x => gradVec (φ l) x i := fun l =>
     continuous_gradVec_coord_h1 (hφ1 l)
   -- the gradient of `φ_l` is controlled by the distance to the slice
-  have hgrad : ∀ l, ∫ x, ∑ i, gradVec (φ l) x i ^ 2 ∂(μBox3 L) ≤ M l / c₀ ^ 2 * ‖g - b‖ ^ 2 := by
+  have hgrad : ∀ l, ∫ x, ∑ i, gradVec (φ l) x i ^ 2 ∂(μBox3 L) ≤
+      (2 * M l + 4) / c₀ ^ 2 * (‖g - b‖ ^ 2 + δ ^ 2) := by
     intro l
     have hid := integral_gaugeDir_grad ha hF.smooth hVc (hy l)
       (fun x hx => hsol l x (hKbox (by_contra fun h => hx (hVK x h)))) (hφ l)
@@ -416,7 +440,7 @@ theorem exists_field_bound {ι : Type*} [Finite ι] {L : ℝ} (hL : 0 < L) {a : 
         (fun x hx => by simp [hφK l x hx]),
       ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := boxSetND b3 L)
         (f := fun x => a x * _) (fun x hx => by simp [hφK l x hx])] at hid
-    have hsl := hb l (φ l) (hφ1 l) (hφc l)
+    have hsl := hbσ l (φ l) (hφ1 l) (hφc l)
     have hpair : ∀ D : L2M L, Integrable (fun x => ∑ i, ∑ j, ofE9 (D x) i j * gradVec (y l) x j *
         gradVec (φ l) x i) (μBox3 L) := fun D => by
       refine integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => ?_
@@ -427,7 +451,8 @@ theorem exists_field_bound {ι : Type*} [Finite ι] {L : ℝ} (hL : 0 < L) {a : 
       exact (h1.integrable_mul h2).congr (Eventually.of_forall fun x => by
         simp only [Pi.mul_apply]; ring)
     have hD : ∫ x, ∑ i, ∑ j, ofE9 ((g - b) x) i j * gradVec (y l) x j * gradVec (φ l) x i
-        ∂(μBox3 L) = ∫ x, a x * ∑ i, gradVec (φ l) x i * gradVec (φ l) x i ∂(μBox3 L) := by
+        ∂(μBox3 L) = (∫ x, a x * ∑ i, gradVec (φ₀ l) x i * gradVec (φ l) x i ∂(μBox3 L)) -
+          ∫ x, ∑ i, ∑ j, ofE9 (b x) i j * gradVec (y l) x j * gradVec (φ l) x i ∂(μBox3 L) := by
       rw [← hid]
       have e : ∫ x, ∑ i, ∑ j, ofE9 (g x) i j * gradVec (y l) x j * gradVec (φ l) x i ∂(μBox3 L) =
           ∫ x in boxSetND b3 L, ∑ i, ∑ j, gaugeDir V (fun z => a z • (1 : M3)) x i j *
@@ -436,7 +461,7 @@ theorem exists_field_bound {ι : Type*} [Finite ι] {L : ℝ} (hL : 0 < L) {a : 
         filter_upwards [hg] with x hx
         rw [hx]; rfl
       rw [← e]
-      refine Eq.trans ?_ ((integral_sub (hpair g) (hpair b)).trans (by rw [hsl, sub_zero]))
+      refine Eq.trans ?_ (integral_sub (hpair g) (hpair b))
       refine integral_congr_ae ?_
       filter_upwards [Lp.coeFn_sub g b] with x hx
       rw [hx, ← Finset.sum_sub_distrib]
@@ -452,6 +477,22 @@ theorem exists_field_bound {ι : Type*} [Finite ι] {L : ℝ} (hL : 0 < L) {a : 
       have h1 : Continuous fun x => ∑ i, gradVec (φ l) x i * gradVec (φ l) x i :=
         continuous_finsetSum _ fun i _ => (hdφ l i).mul (hdφ l i)
       exact (memLp_box ha.continuous).integrable_mul (memLp_box h1)
+    have i4 : ∀ {f : R3 → ℝ}, ContDiff ℝ 1 f →
+        Integrable (fun x => a x * ∑ i, gradVec f x i * gradVec (φ l) x i) (μBox3 L) := fun hf =>
+      (memLp_box ha.continuous).integrable_mul (memLp_box (continuous_finsetSum _ fun i _ =>
+        (continuous_gradVec_coord_h1 hf i).mul (hdφ l i)))
+    have hsplit : ∫ x, a x * ∑ i, gradVec (φ l) x i * gradVec (φ l) x i ∂(μBox3 L) =
+        (∫ x, a x * ∑ i, gradVec (φ₀ l) x i * gradVec (φ l) x i ∂(μBox3 L)) +
+          ∫ x, a x * ∑ i, gradVec (σ l) x i * gradVec (φ l) x i ∂(μBox3 L) := by
+      rw [← integral_add (i4 (hφ₀1 l)) (i4 (hσ1 l))]
+      refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+      have h1 : ∀ i, gradVec (φ l) x i = gradVec (φ₀ l) x i + gradVec (σ l) x i := fun i => by
+        simp only [φ, gradVec]
+        rw [fderiv_fun_add ((hφ₀1 l).differentiable (by norm_num) x)
+          ((hσ1 l).differentiable (by norm_num) x)]; rfl
+      simp only
+      rw [← mul_add, ← Finset.sum_add_distrib]
+      exact congrArg _ (Finset.sum_congr rfl fun i _ => by rw [← add_mul, ← h1])
     have hpt : ∀ x ∈ boxSetND b3 L,
         ∑ i, ∑ j, ofE9 ((g - b) x) i j * gradVec (y l) x j * gradVec (φ l) x i ≤
           M l / (2 * c₀) * ‖(g - b) x‖ ^ 2 + c₀ / 2 * ∑ i, gradVec (φ l) x i ^ 2 := by
@@ -482,27 +523,45 @@ theorem exists_field_bound {ι : Type*} [Finite ι] {L : ℝ} (hL : 0 < L) {a : 
       refine setIntegral_mono_on (i1.const_mul _) i3 (measurableSet_boxSetND b3 L) fun x hx => ?_
       simp only [← sq]
       exact mul_le_mul_of_nonneg_right (hac x (hbox hx)) (Finset.sum_nonneg fun i _ => sq_nonneg _)
-    have hup : ∫ x, a x * ∑ i, gradVec (φ l) x i * gradVec (φ l) x i ∂(μBox3 L) ≤
-        M l / (2 * c₀) * ‖g - b‖ ^ 2 + c₀ / 2 * ∫ x, ∑ i, gradVec (φ l) x i ^ 2 ∂(μBox3 L) := by
-      rw [← hD, ← integral_norm_sq, ← integral_const_mul, ← integral_const_mul,
+    have hup : ∫ x, ∑ i, ∑ j, ofE9 ((g - b) x) i j * gradVec (y l) x j * gradVec (φ l) x i
+        ∂(μBox3 L) ≤ M l / (2 * c₀) * ‖g - b‖ ^ 2 +
+          c₀ / 2 * ∫ x, ∑ i, gradVec (φ l) x i ^ 2 ∂(μBox3 L) := by
+      rw [← integral_norm_sq, ← integral_const_mul, ← integral_const_mul,
         ← integral_add (i2.const_mul _) (i1.const_mul _)]
       exact setIntegral_mono_on (hpair _) ((i2.const_mul _).add (i1.const_mul _))
         (measurableSet_boxSetND b3 L) hpt
-    have h4 := hlowa.trans hup
-    generalize (∫ x, ∑ i, gradVec (φ l) x i ^ 2 ∂(μBox3 L)) = I at h4 ⊢
-    have h5 : c₀ * I ≤ M l / c₀ * ‖g - b‖ ^ 2 := by
-      have : M l / c₀ = 2 * (M l / (2 * c₀)) := by field_simp
-      rw [this]; linarith
-    calc I = c₀⁻¹ * (c₀ * I) := by field_simp
-      _ ≤ c₀⁻¹ * (M l / c₀ * ‖g - b‖ ^ 2) := by gcongr
-      _ = _ := by field_simp
+    have h4 : c₀ * ∫ x, ∑ i, gradVec (φ l) x i ^ 2 ∂(μBox3 L) ≤ (M l / (2 * c₀) * ‖g - b‖ ^ 2 +
+        c₀ / 2 * ∫ x, ∑ i, gradVec (φ l) x i ^ 2 ∂(μBox3 L)) +
+          δ * √(∫ x, ∑ i, gradVec (φ l) x i ^ 2 ∂(μBox3 L)) := by
+      have h5 := (abs_le.1 hsl).2
+      linarith
+    have hI0 : 0 ≤ ∫ x, ∑ i, gradVec (φ l) x i ^ 2 ∂(μBox3 L) := integral_nonneg fun x => by
+      positivity
+    generalize (∫ x, ∑ i, gradVec (φ l) x i ^ 2 ∂(μBox3 L)) = I at h4 hI0 ⊢
+    have h5 : δ * √I ≤ δ ^ 2 / c₀ + c₀ / 4 * I := by
+      have h6 := Real.sq_sqrt hI0
+      have h7 : δ ^ 2 / c₀ + c₀ / 4 * √I ^ 2 - δ * √I = (δ - c₀ / 2 * √I) ^ 2 / c₀ := by
+        field_simp; ring
+      rw [h6] at h7
+      have : 0 ≤ (δ - c₀ / 2 * √I) ^ 2 / c₀ := by positivity
+      linarith
+    have hX : 0 ≤ ‖g - b‖ ^ 2 := by positivity
+    have hMl := hM0 l
+    have h8 : I * c₀ ^ 2 ≤ 2 * M l * ‖g - b‖ ^ 2 + 4 * δ ^ 2 := by
+      have h9 : c₀ / 4 * I ≤ M l / (2 * c₀) * ‖g - b‖ ^ 2 + δ ^ 2 / c₀ := by linarith
+      calc I * c₀ ^ 2 = 4 * c₀ * (c₀ / 4 * I) := by ring
+        _ ≤ 4 * c₀ * (M l / (2 * c₀) * ‖g - b‖ ^ 2 + δ ^ 2 / c₀) := by gcongr
+        _ = _ := by field_simp; ring
+    rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+    refine h8.trans ?_
+    nlinarith [mul_nonneg hMl (sq_nonneg δ)]
   -- Poincaré
   have hval : ∀ l, ∫ x, φ l x ^ 2 ∂(μBox3 L) ≤
-      L ^ 2 / 12 * (M l / c₀ ^ 2) * ‖g - b‖ ^ 2 := fun l => by
+      L ^ 2 / 12 * ((2 * M l + 4) / c₀ ^ 2) * (‖g - b‖ ^ 2 + δ ^ 2) := fun l => by
     have hzero : ∀ (j : Fin 3) (t : ℝ) (z : Fin 2 → ℝ), L / 2 ≤ |t| →
         φ l (BoxGreensAlessandriniDtN.boxPoint b3 j t z) = 0 := fun j t z ht => by
       refine hφ0 l _ fun h => ?_
-      have := hF.inside _ h j
+      have := h.elim (fun h => hF.inside _ h j) fun h => hK'i _ h j
       rw [← InteriorGradientL4DtN3D.inner_b3, BoxGreensAlessandriniDtN.boxPoint_inner_same] at this
       linarith
     have h := CalderonLiouvilleEIT.box_poincare_ineq_ND b3 hL (hφ l) fun j z _ =>
@@ -521,9 +580,9 @@ theorem exists_field_bound {ι : Type*} [Finite ι] {L : ℝ} (hL : 0 < L) {a : 
     rw [← integral_const_mul, ← integral_finsetSum _ fun l _ => iφ l]
     exact setIntegral_mono_on ((memLp_box hVcont).integrable_sq.const_mul _)
       (integrable_finsetSum _ fun l _ => iφ l) (measurableSet_boxSetND b3 L)
-      fun x hx => hlow x (hbox hx) (V x)
+      fun x hx => hlow x hx (V x)
   calc ∫ x, ‖V x‖ ^ 2 ∂(μBox3 L) = m⁻¹ * (m * ∫ x, ‖V x‖ ^ 2 ∂(μBox3 L)) := by field_simp
-    _ ≤ m⁻¹ * ∑ l, L ^ 2 / 12 * (M l / c₀ ^ 2) * ‖g - b‖ ^ 2 := by
+    _ ≤ m⁻¹ * ∑ l, L ^ 2 / 12 * ((2 * M l + 4) / c₀ ^ 2) * (‖g - b‖ ^ 2 + δ ^ 2) := by
         gcongr
         exact hle.trans (Finset.sum_le_sum fun l _ => hval l)
     _ = _ := by rw [← Finset.sum_mul]; ring
@@ -709,12 +768,36 @@ theorem exists_field_of_mem_span {L : ℝ} {A : AnisoMatR 3} {g : L2M L}
 /-- **The slice is transversal to the gauge directions.** If `b` is in the `L²` closure of the gauge
 directions at `a · 1` and `div (b ∇y_l) = 0` for solutions `y_l` of the background equation whose
 gradients span, then `b = 0`. -/
-theorem eq_zero_of_mem_gaugeClosure {ι : Type*} [Finite ι] {L : ℝ} (hL : 0 < L) {a : R3 → ℝ}
-    (ha : ContDiff ℝ 1 a) (hpos : ∀ x, 0 < a x) {y : ι → R3 → ℝ} (hy : ∀ l, ContDiff ℝ 3 (y l))
+theorem eq_zero_of_mem_gaugeClosure_of_near {ι : Type*} [Fintype ι] {L : ℝ} (hL : 0 < L)
+    {a : R3 → ℝ} (ha : ContDiff ℝ 1 a) (hpos : ∀ x, 0 < a x) {y : ι → R3 → ℝ}
+    (hy : ∀ l, ContDiff ℝ 3 (y l))
     (hsol : ∀ l, ∀ x ∈ boxSetND b3 L, ∑ j, gradVec (fun z => a z * gradVec (y l) z j) x j = 0)
-    (hspan : Spanning L y) {b : L2M L} (hb : b ∈ gaugeClosure L fun z => a z • (1 : M3))
-    (hslice : InSlice L y b) : b = 0 := by
-  obtain ⟨C, hC, hfield⟩ := exists_field_bound hL ha hpos hy hsol hspan
+    {m : ℝ} (hm : 0 < m) {b : L2M L} (hb : b ∈ gaugeClosure L fun z => a z • (1 : M3))
+    (hnear : ∀ δ : ℝ, 0 < δ → ∃ b' : L2M L, ‖b - b'‖ ≤ δ ∧ IsNearSlice L y a m δ b') : b = 0 := by
+  obtain ⟨C₀, hC₀, hfield₀⟩ := exists_field_bound hL ha hpos hy hsol hm
+  set C : ℝ := 2 * C₀
+  have hC : 0 ≤ C := by positivity
+  have hfield : ∀ (g : L2M L) (V : R3 → R3) (K : Set R3), IsGaugeField L V K →
+      (g : R3 → E9) =ᵐ[μBox3 L] (fun x => toE9 (gaugeDir V (fun z => a z • (1 : M3)) x)) →
+      ∫ x, ‖V x‖ ^ 2 ∂(μBox3 L) ≤ C * ‖g - b‖ ^ 2 := fun g V K hF hg => by
+    refine le_of_forall_pos_le_add fun η hη => ?_
+    have hη' : 0 < η / (3 * C₀ + 1) := by positivity
+    obtain ⟨b', hb', hn⟩ := hnear √(η / (3 * C₀ + 1)) (Real.sqrt_pos.2 hη')
+    have h1 := hfield₀ b' g _ (Real.sqrt_nonneg _) hn V K hF hg
+    have h2 : ‖g - b'‖ ≤ ‖g - b‖ + ‖b - b'‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
+    have h3 : ‖b - b'‖ ^ 2 ≤ η / (3 * C₀ + 1) :=
+      (pow_le_pow_left₀ (norm_nonneg _) hb' 2).trans_eq (Real.sq_sqrt hη'.le)
+    have h4 : ‖g - b'‖ ^ 2 ≤ 2 * ‖g - b‖ ^ 2 + 2 * ‖b - b'‖ ^ 2 := by
+      nlinarith [pow_le_pow_left₀ (norm_nonneg _) h2 2, sq_nonneg (‖g - b‖ - ‖b - b'‖)]
+    rw [Real.sq_sqrt hη'.le] at h1
+    have h5 : C₀ * (3 * (η / (3 * C₀ + 1))) ≤ η := by
+      rw [show C₀ * (3 * (η / (3 * C₀ + 1))) = 3 * C₀ * η / (3 * C₀ + 1) by ring,
+        div_le_iff₀ (by positivity)]
+      nlinarith
+    calc _ ≤ _ := h1
+      _ ≤ C₀ * (2 * ‖g - b‖ ^ 2 + 3 * (η / (3 * C₀ + 1))) :=
+          mul_le_mul_of_nonneg_left (by linarith) hC₀
+      _ ≤ _ := by simp only [C]; linarith
   have hcoord : ∀ i j, MemLp (fun x => b x (i, j)) 2 (μBox3 L) := fun i j =>
     (EuclideanSpace.proj (i, j) : E9 →L[ℝ] ℝ).comp_memLp' (Lp.memLp b)
   have htest : ∀ i j (ψ : R3 → ℝ), ContDiff ℝ ∞ ψ → HasCompactSupport ψ →
@@ -730,7 +813,7 @@ theorem eq_zero_of_mem_gaugeClosure {ι : Type*} [Finite ι] {L : ℝ} (hL : 0 <
         I ^ 2 ≤ (2 * P + 2 * (C' * C)) * ‖g - b‖ ^ 2 := by
       intro g hg
       obtain ⟨V, K, hF, hgV⟩ := exists_field_of_mem_span hg
-      have h1 := (hbd V K hF).trans (mul_le_mul_of_nonneg_left (hfield b g hslice V K hF hgV) hC')
+      have h1 := (hbd V K hF).trans (mul_le_mul_of_nonneg_left (hfield g V K hF hgV) hC')
       have hD : MemLp (fun x => (g - b) x (i, j)) 2 (μBox3 L) :=
         (EuclideanSpace.proj (i, j) : E9 →L[ℝ] ℝ).comp_memLp' (Lp.memLp (g - b))
       have hgL : MemLp (fun x => g x (i, j)) 2 (μBox3 L) :=
@@ -783,6 +866,30 @@ theorem eq_zero_of_mem_gaugeClosure {ι : Type*} [Finite ι] {L : ℝ} (hL : 0 <
   rw [h2]
   ext p
   exact h1 p
+
+/-- A field in the slice satisfies the condition above with `σ = 0` and every `δ`. -/
+theorem InSlice.isNearSlice {ι : Type*} [Fintype ι] {L : ℝ} {y : ι → R3 → ℝ} {b : L2M L}
+    (h : InSlice L y b) (a : R3 → ℝ) {m : ℝ} (hm : ∀ x ∈ closedBox3 L, ∀ w : R3,
+      m * ‖w‖ ^ 2 ≤ ∑ l, (∑ j, w j * gradVec (y l) x j) ^ 2) {δ : ℝ} (hδ : 0 ≤ δ) :
+    IsNearSlice L y a m δ b := by
+  refine ⟨fun _ _ => 0, ∅, isCompact_empty, by simp, fun _ => contDiff_const,
+    fun _ _ _ => rfl, fun x hx w => ?_, fun l ψ hψ hψc => ?_⟩
+  · simpa using hm x (boxSetND_subset_closedBox3 L hx) w
+  · rw [h l ψ hψ hψc]
+    simp only [gradVec, fderiv_fun_const, Pi.zero_apply, _root_.zero_apply, zero_mul,
+      Finset.sum_const_zero, mul_zero, integral_zero, add_zero, abs_zero]
+    exact mul_nonneg hδ (Real.sqrt_nonneg _)
+
+/-- **The slice meets the closure of the gauge directions only in `0`.** -/
+theorem eq_zero_of_mem_gaugeClosure {ι : Type*} [Finite ι] {L : ℝ} (hL : 0 < L) {a : R3 → ℝ}
+    (ha : ContDiff ℝ 1 a) (hpos : ∀ x, 0 < a x) {y : ι → R3 → ℝ} (hy : ∀ l, ContDiff ℝ 3 (y l))
+    (hsol : ∀ l, ∀ x ∈ boxSetND b3 L, ∑ j, gradVec (fun z => a z * gradVec (y l) z j) x j = 0)
+    (hspan : Spanning L y) {b : L2M L} (hb : b ∈ gaugeClosure L fun z => a z • (1 : M3))
+    (hslice : InSlice L y b) : b = 0 := by
+  cases nonempty_fintype ι
+  obtain ⟨m, hm, hlow⟩ := hspan.exists_lower fun l => (hy l).of_le (by norm_num)
+  exact eq_zero_of_mem_gaugeClosure_of_near hL ha hpos hy hsol hm hb fun δ hδ =>
+    ⟨b, by simpa using hδ.le, hslice.isNearSlice a hlow hδ.le⟩
 
 /-! ### Backgrounds with three explicit solutions -/
 

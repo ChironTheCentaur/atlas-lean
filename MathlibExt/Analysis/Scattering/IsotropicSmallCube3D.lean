@@ -108,22 +108,22 @@ theorem laplace_of_divAnisoOpR {γ u : R3 → ℝ} (hγ : ContDiff ℝ ∞ γ) (
     exact Finset.sum_congr rfl fun i _ => by rw [logGrad]; ring
   rw [e, eq_neg_of_add_eq_zero_left h, neg_mul_neg, inv_mul_cancel_left₀ hp]
 
-/-- A `C²` solution on the unit cube agrees with a smooth solution on a ball. -/
-theorem exists_smooth_solution {γ u : R3 → ℝ} (hγ : ContDiff ℝ ∞ γ) (hpos : ∀ x, 0 < γ x)
-    (hu : ContDiff ℝ 2 u)
-    (h : ∀ x ∈ boxSetND b3 1, divAnisoOpR (fun y => γ y ^ 2 • (1 : M3)) u x = 0) :
-    ∃ v : R3 → ℝ, ContDiff ℝ ∞ v ∧ (∀ x ∈ Metric.ball (0 : R3) (1 / 4), v =ᶠ[𝓝 x] u) ∧
-      ∀ x ∈ Metric.ball (0 : R3) (1 / 4),
+/-- A `C²` solution on a cube agrees with a smooth solution on every smaller ball. -/
+theorem exists_smooth_solution {R L : ℝ} (hR : 0 < R) (hRL : 2 * R < L)
+    {γ u : R3 → ℝ} (hγ : ContDiff ℝ ∞ γ) (hpos : ∀ x, 0 < γ x) (hu : ContDiff ℝ 2 u)
+    (h : ∀ x ∈ boxSetND b3 L, divAnisoOpR (fun y => γ y ^ 2 • (1 : M3)) u x = 0) :
+    ∃ v : R3 → ℝ, ContDiff ℝ ∞ v ∧ (∀ x ∈ Metric.ball (0 : R3) R, v =ᶠ[𝓝 x] u) ∧
+      ∀ x ∈ Metric.ball (0 : R3) R,
         ∑ i, gradVec (fun z => γ z ^ 2 * gradVec v z i) x i = 0 := by
-  have hbox : Metric.ball (0 : R3) (1 / 2) ⊆ boxSetND b3 1 :=
-    IsotropicExponentials3D.ball_subset_boxSetND (by norm_num)
-  obtain ⟨v, hv, hvu⟩ := exists_smooth_eq (R := 1 / 4) (R' := 1 / 2) (by norm_num) (by norm_num) hu
+  have hbox : Metric.ball (0 : R3) (L / 2) ⊆ boxSetND b3 L :=
+    IsotropicExponentials3D.ball_subset_boxSetND (by linarith)
+  obtain ⟨v, hv, hvu⟩ := exists_smooth_eq (R' := L / 2) hR (by linarith) hu
     (β := fun i x => -logGrad γ i x) (fun i => (contDiff_logGrad hγ hpos i).neg)
     fun x hx => laplace_of_divAnisoOpR hγ hpos hu (h x (hbox hx))
-  have he : ∀ x ∈ Metric.ball (0 : R3) (1 / 4), v =ᶠ[𝓝 x] u := fun x hx => by
+  have he : ∀ x ∈ Metric.ball (0 : R3) R, v =ᶠ[𝓝 x] u := fun x hx => by
     filter_upwards [Metric.isOpen_ball.mem_nhds hx] with z hz using hvu z hz
   refine ⟨v, hv, he, fun x hx => ?_⟩
-  have h1 := h x (hbox (Metric.ball_subset_ball (by norm_num) hx))
+  have h1 := h x (hbox (Metric.ball_subset_ball (by linarith) hx))
   rw [divAnisoOpR_iso] at h1
   rw [← h1]
   refine Finset.sum_congr rfl fun i _ => ?_
@@ -172,9 +172,11 @@ theorem exists_three_solutions {γ : R3 → ℝ} (hγ : ContDiff ℝ ∞ γ) (hp
       (((ρ • 𝐞 b : R3) c : ℝ) : ℂ) * Complex.I
     set w : R3 → ℂ := fun y => ez ζ y * (1 + ψ y) / (γ y : ℂ)
     have hw : ContDiff ℝ 2 w := contDiff_isoSol hγ2 hpos ζ hs.smooth
-    obtain ⟨u, hu, hue, hus⟩ := exists_smooth_solution hγ hpos
+    obtain ⟨u, hu, hue, hus⟩ := exists_smooth_solution (R := 1 / 4) (L := 1)
+      (by norm_num) (by norm_num) hγ hpos
       (Complex.reCLM.contDiff.comp hw) hs.re
-    obtain ⟨v, hv, hve, hvs⟩ := exists_smooth_solution hγ hpos
+    obtain ⟨v, hv, hve, hvs⟩ := exists_smooth_solution (R := 1 / 4) (L := 1)
+      (by norm_num) (by norm_num) hγ hpos
       (Complex.imCLM.contDiff.comp hw) hs.im
     have h0 : (0 : R3) ∈ Metric.ball (0 : R3) (1 / 4) := Metric.mem_ball_self (by norm_num)
     have hd := (hw.differentiable (by norm_num) 0).hasFDerivAt

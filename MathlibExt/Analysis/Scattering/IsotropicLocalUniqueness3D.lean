@@ -277,9 +277,9 @@ theorem exists_push_eq {ℓ R₀ c₀ C₀ : ℝ} (hℓ : 0 < ℓ) (hR₀ : 2 * 
   have hd2 := hasEqualWeakH1AnisoDtN_trans hℓ hc₁ (hd1 _ hpush.symm hHc hHE) hdtn1
   have hHcont : Continuous H := continuous_matrix fun i j => (hHs i j).1.continuous
   have hfinal : H = 0 := hvan H
-    ⟨hHcont, fun x hx => hH0 x fun h => hx (hball h), hHsy, hgauge,
+    ⟨hHcont, fun x hx => hH0 x fun h => hx (hball h), hHsy,
       hasCorrectors_of_equal_dtn hℓ (by linarith) hc₁ hγ.continuous hHc h0c hHE hE₁ hH0 hd2⟩
-    ((hnorm _ H hHs hH0).mono e5) (hDd H hHc hHE hHcont hHsy hH0 hd2)
+    hgauge ((hnorm _ H hHs hH0).mono e5) (hDd H hHc hHE hHcont hHsy hH0 hd2)
   refine ⟨D, hDfix, ?_⟩
   rw [hpush, hfinal]
   funext x; simp
