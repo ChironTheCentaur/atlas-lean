@@ -28,7 +28,8 @@ the perturbation with one quantitative input.
 ## What is not proved here
 
 `SmallFourierDefect` for a non-constant `A₀` is a hypothesis. For isotropic `A₀ = g · 1` near `1`
-it is expected from complex geometrical optics solutions; for genuinely anisotropic `A₀` it is open.
+it is expected from complex geometrical optics solutions (`WienerCGO3D`); for genuinely anisotropic
+`A₀` no proof is known to this development.
 -/
 
 @[expose] public noncomputable section
@@ -179,10 +180,8 @@ theorem abs_gaugeDir_sub_phi_le {V : Fin 3 → R3 → ℝ} (hV : ∀ i, ContDiff
         fderiv ℝ (fun z => A₀ z i j) y (vec V y) := by
     simp only [phi, str, gaugeDir, Matrix.sub_apply, Matrix.add_apply, Matrix.mul_apply,
       Matrix.transpose_apply, Matrix.smul_apply, Matrix.trace, Matrix.diag, Matrix.of_apply,
-      gaugeJac_vec hV, smul_eq_mul, mul_sub, Finset.sum_sub_distrib, Matrix.one_apply,
-      mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.sum_ite_eq, Finset.mem_univ,
-      ↓reduceIte, Finset.sum_mul, mul_comm]
-    split_ifs <;> ring
+      gaugeJac_vec hV, smul_eq_mul, Matrix.one_apply, Fin.sum_univ_three]
+    fin_cases i <;> fin_cases j <;> simp <;> ring
   have s1 : |∑ k, pdv (V i) k y * (A₀ y k j - (1 : M3) k j)| ≤ 3 * (N * ε) :=
     (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun k _ => hprod i k k j).trans
       (by simp))
@@ -249,8 +248,11 @@ theorem subCubeSymSolenoidalInjective_of_near_one {L' : ℝ} (hL' : 0 < L') :
     push_cast
     rw [← mul_assoc]
     norm_num
+    rfl
   have hrN : rN (ent L' S) ≤ ENNReal.ofReal (9 * n) := by
     rw [ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 9)]
+    have hn : ENNReal.ofReal n = ‖S‖ₑ := ofReal_norm S
+    rw [hn]
     simpa using rN_ent_le S
   have e1 : ∀ i j, eLpNorm (fun x => ent L' S i j x - phi V i j x) 2 (μBox3 L') ≤
       ENNReal.ofReal (c₀ * (10 * (ε * n))) := fun i j => by
@@ -348,7 +350,8 @@ theorem subCubeSymSolenoidalInjective_of_near_one {L' : ℝ} (hL' : 0 < L') :
     exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hb).trans
       (le_of_eq (ENNReal.toReal_ofReal (by positivity)))
   have h2 : n ^ 2 ≤ n * (n / 2) := by
-    calc n ^ 2 = ⟪S, S - G⟫_ℝ := by rw [inner_sub_right, horth, sub_zero, real_inner_self_eq_norm_sq]
+    calc n ^ 2 = ⟪S, S - G⟫_ℝ := by
+          rw [inner_sub_right, horth, sub_zero, real_inner_self_eq_norm_sq]
       _ ≤ ‖S‖ * ‖S - G‖ := real_inner_le_norm _ _
       _ ≤ n * (n / 2) := mul_le_mul_of_nonneg_left hdist hSpos.le
   nlinarith

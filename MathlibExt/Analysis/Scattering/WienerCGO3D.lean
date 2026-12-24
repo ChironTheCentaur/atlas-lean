@@ -330,7 +330,8 @@ theorem abs_lat_le {k : K3} {t : Fin 3 → ℝ} (ht : ∀ i, |t i| ≤ 1) (i : F
   have h1 : |lat k t i| ≤ 1 + |(k i : ℝ)| := by
     rw [lat_apply]; linarith [abs_add_le (k i : ℝ) (t i), ht i]
   refine h1.trans ?_
-  have := Finset.prod_le_prod₀ (s := Finset.univ) (f := fun j => if j = i then 1 + |(k i : ℝ)| else 1)
+  have := Finset.prod_le_prod₀ (s := Finset.univ)
+    (f := fun j => if j = i then 1 + |(k i : ℝ)| else 1)
     (g := fun j => 1 + |(k j : ℝ)|) (fun j _ => by split_ifs <;> positivity) (fun j _ => by
       split_ifs with h
       · rw [h]
@@ -368,7 +369,10 @@ theorem summable_of_wn {a : K3 → ℂ} (ha : wn a ≠ ⊤) {t : Fin 3 → ℝ} 
           gcongr
           calc ‖lat k t‖ ^ 2 ≤ (3 * w1 k) ^ 2 := by gcongr; exact norm_lat_le ht
             _ = 9 * w1 k ^ 2 := by ring
-            _ ≤ 9 * w1 k ^ 3 := by gcongr; exact h1 k; norm_num
+            _ ≤ 9 * w1 k ^ 3 := by
+              gcongr
+              · exact h1 k
+              · norm_num
       _ = _ := by rw [wt_eq]; ring
 
 /-! ## Absorbing the shift -/

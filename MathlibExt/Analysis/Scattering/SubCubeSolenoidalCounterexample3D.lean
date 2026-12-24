@@ -42,6 +42,8 @@ open MathlibExt.Analysis.Scattering.FaddeevCGOInversionND
 open MathlibExt.Analysis.Scattering.AnisotropicCalderon3D
 open MathlibExt.Analysis.Scattering.RealAnalyticAnisotropicCalderon3D (b3)
 open MathlibExt.Analysis.Scattering.BoxSobolevH1DtN3D
+open MathlibExt.Analysis.Scattering.InteriorGradientL4DtN3D (openBox3 inner_b3 isOpen_openBox3
+  openBox3_subset)
 open MathlibExt.Analysis.Scattering.LinearizedNonCTAAnisoCalderon3D
 open MathlibExt.Analysis.Scattering.LinearizedGaugeSolenoidalSplit3D
 open MathlibExt.Analysis.Scattering.LinearizedGaugeWeakSplit3D
@@ -73,9 +75,9 @@ theorem contDiff_pd {φ : R3 → ℝ} {n : ℕ∞} (hφ : ContDiff ℝ (n + 1) �
 
 theorem continuous_curlMat {φ : R3 → ℝ} (hφ : ContDiff ℝ 1 φ) (i j : Fin 3) :
     Continuous fun x => curlMat φ x i j := by
-  have h : ∀ k, Continuous (pd φ k) := fun k => (contDiff_pd (n := 0) (by simpa using hφ) k).continuous
-  fin_cases i <;> fin_cases j <;> simp [curlMat] <;> first | exact continuous_const | exact h _ |
-    exact (h _).neg
+  have h : ∀ k, Continuous (pd φ k) := fun k =>
+    (contDiff_pd (n := 0) (by simpa using hφ) k).continuous
+  fin_cases i <;> fin_cases j <;> simp [curlMat, continuous_const, h]
 
 /-! ## The form vanishes on `C²` pairs -/
 
@@ -112,7 +114,7 @@ theorem integral_pd_mul_pd_mul_pd {φ u v : R3 → ℝ} (hφ : ContDiff ℝ 2 φ
   refine key.trans (congrArg Neg.neg (integral_congr_ae (Eventually.of_forall fun x => ?_)))
   simp only
   rw [fderiv_fun_mul (h1.differentiable (by norm_num) x) (h2.differentiable (by norm_num) x)]
-  simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, smul_eq_mul, pd]
+  simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul, pd]
   ring
 
 theorem integrable_pd_mul_pd_mul_pd {φ u v : R3 → ℝ} (hφ : ContDiff ℝ 1 φ)
@@ -150,25 +152,33 @@ theorem integral_curlMat_eq_zero {φ u v : R3 → ℝ} (hφ : ContDiff ℝ 2 φ)
       hv.continuous).integrable_of_hasCompactSupport
       (HasCompactSupport.mul_right (HasCompactSupport.add
         (HasCompactSupport.mul_right (hcφ.fderiv_apply (𝕜 := ℝ) _)) hcφ.mul_right))
-  rw [hsplit, integral_add (((hI 0 1 2).sub (hI 1 0 2)).add ((hI 1 2 0).sub (hI 2 1 0)))
-      ((hI 2 0 1).sub (hI 0 2 1)),
-    integral_add ((hI 0 1 2).sub (hI 1 0 2)) ((hI 1 2 0).sub (hI 2 1 0)),
-    integral_sub (hI 0 1 2) (hI 1 0 2), integral_sub (hI 1 2 0) (hI 2 1 0),
-    integral_sub (hI 2 0 1) (hI 0 2 1)]
+  have hsix : ∀ {f₁ f₂ f₃ f₄ f₅ f₆ : R3 → ℝ}, Integrable f₁ → Integrable f₂ → Integrable f₃ →
+      Integrable f₄ → Integrable f₅ → Integrable f₆ →
+      ∫ x, ((f₁ x - f₂ x) + (f₃ x - f₄ x) + (f₅ x - f₆ x)) =
+        (∫ x, f₁ x) - (∫ x, f₂ x) + ((∫ x, f₃ x) - ∫ x, f₄ x) + ((∫ x, f₅ x) - ∫ x, f₆ x) :=
+    fun h₁ h₂ h₃ h₄ h₅ h₆ => by
+    have e₁ := integral_sub h₁ h₂
+    have e₂ := integral_sub h₃ h₄
+    have e₃ := integral_sub h₅ h₆
+    have e₄ := integral_add (h₁.sub h₂) (h₃.sub h₄)
+    have e₅ := integral_add ((h₁.sub h₂).add (h₃.sub h₄)) (h₅.sub h₆)
+    simp only [Pi.add_apply, Pi.sub_apply] at e₁ e₂ e₃ e₄ e₅
+    rw [e₅, e₄, e₁, e₂, e₃]
+  rw [hsplit, hsix (hI 0 1 2) (hI 1 0 2) (hI 1 2 0) (hI 2 1 0) (hI 2 0 1) (hI 0 2 1)]
   simp only [integral_pd_mul_pd_mul_pd hφ hc hu hv1]
-  rw [← sub_eq_zero.2 (rfl : (0 : ℝ) = 0)]
-  simp only [neg_sub_neg]
-  rw [← integral_sub (hJ 1 0 2) (hJ 0 1 2), ← integral_sub (hJ 2 1 0) (hJ 1 2 0),
-    ← integral_sub (hJ 0 2 1) (hJ 2 0 1),
-    ← integral_add ((hJ 1 0 2).sub (hJ 0 1 2)) ((hJ 2 1 0).sub (hJ 1 2 0)),
-    ← integral_add (((hJ 1 0 2).sub (hJ 0 1 2)).add ((hJ 2 1 0).sub (hJ 1 2 0)))
-      ((hJ 0 2 1).sub (hJ 2 0 1))]
-  rw [sub_self]
-  refine integral_eq_zero_of_ae (Eventually.of_forall fun x => ?_)
-  simp only [Pi.sub_apply, Pi.zero_apply]
-  rw [pd_pd_comm hφ 2 0, pd_pd_comm hφ 2 1, pd_pd_comm hφ 1 0, pd_pd_comm hu 1 0,
-    pd_pd_comm hu 2 0, pd_pd_comm hu 2 1]
-  ring
+  have h6 := hsix (hJ 1 0 2) (hJ 0 1 2) (hJ 2 1 0) (hJ 1 2 0) (hJ 0 2 1) (hJ 2 0 1)
+  have h0 : ∫ x, (((pd (pd φ 2) 0 x * pd u 1 x + pd φ 2 x * pd (pd u 1) 0 x) * v x -
+      (pd (pd φ 2) 1 x * pd u 0 x + pd φ 2 x * pd (pd u 0) 1 x) * v x) +
+      ((pd (pd φ 0) 1 x * pd u 2 x + pd φ 0 x * pd (pd u 2) 1 x) * v x -
+      (pd (pd φ 0) 2 x * pd u 1 x + pd φ 0 x * pd (pd u 1) 2 x) * v x) +
+      ((pd (pd φ 1) 2 x * pd u 0 x + pd φ 1 x * pd (pd u 0) 2 x) * v x -
+      (pd (pd φ 1) 0 x * pd u 2 x + pd φ 1 x * pd (pd u 2) 0 x) * v x)) = 0 := by
+    refine integral_eq_zero_of_ae (Eventually.of_forall fun x => ?_)
+    simp only [Pi.zero_apply]
+    rw [pd_pd_comm hφ 2 0, pd_pd_comm hφ 2 1, pd_pd_comm hφ 1 0, pd_pd_comm hu 1 0,
+      pd_pd_comm hu 2 0, pd_pd_comm hu 2 1]
+    ring
+  linarith [h6.symm.trans h0]
 
 /-! ## Extension to weak lifts -/
 
@@ -212,10 +222,9 @@ theorem memLp_curlMat_mul {φ : R3 → ℝ} (hφ : ContDiff ℝ 1 φ) (hc : HasC
     (w : H1Box3 L) (i j : Fin 3) (k : Fin 4) :
     MemLp (fun x => curlMat φ x i j * (w.1 x : EuclideanSpace ℝ (Fin 4)) k) 2 (μBox3 L) := by
   obtain ⟨M, hM⟩ := exists_bound_curlMat hφ hc i j
-  have h := MemLp.mul (r := 2) (q := 2) (p := ⊤) (memLp_comp w k)
+  exact MemLp.mul (r := 2) (q := 2) (p := ⊤)
     (memLp_top_of_bound (μ := μBox3 L) (continuous_curlMat hφ i j).aestronglyMeasurable M
-      (Eventually.of_forall hM))
-  exact h
+      (Eventually.of_forall hM)) (memLp_comp w k)
 
 theorem curlForm_eq_sum {φ : R3 → ℝ} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) {L : ℝ}
     (u v : H1Box3 L) : curlForm φ u v = ∑ i : Fin 3, ∑ j : Fin 3,
@@ -318,8 +327,8 @@ theorem not_subCubeSolenoidalInjective {L' L c C : ℝ} (hL : 0 < L) (hL' : 0 < 
     image_eq_zero_of_notMem_tsupport fun h => hx (tsupport_fderiv_subset ℝ h)
   have hbox : ∀ {ℓ : ℝ}, L' ≤ ℓ → ∀ x ∉ boxSetND b3 ℓ, fderiv ℝ φ x = 0 := fun hℓ x hx =>
     hfd x fun h => hx (by
-      rw [mem_box_iff']
       intro j
+      rw [inner_b3]
       have := abs_lt.mp (hball x h j)
       constructor <;> linarith)
   have hm : MemLp (fun x => toE9 (curlMat φ x)) 2 (μBox3 L') :=
@@ -370,10 +379,7 @@ theorem not_subCubeSolenoidalInjective {L' L c C : ℝ} (hL : 0 < L) (hL' : 0 < 
       rw [hx0] at hx
       ext i j
       exact (congrArg (fun v : E9 => v (i, j)) hx).symm
-    have hsub : openBox3 L' ⊆ boxSetND b3 L' := fun x hx => by
-      rw [mem_box_iff']
-      exact fun j => ⟨(hx j).1, (hx j).2.le⟩
-    filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub h1] with x hx
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset (openBox3_subset L') h1] with x hx
     have e0 : pd φ 0 x = 0 := by simpa [curlMat] using congrFun (congrFun hx 1) 2
     have e1 : pd φ 1 x = 0 := by simpa [curlMat] using congrFun (congrFun hx 2) 0
     have e2 : pd φ 2 x = 0 := by simpa [curlMat] using congrFun (congrFun hx 0) 1
@@ -391,7 +397,7 @@ theorem not_subCubeSolenoidalInjective {L' L c C : ℝ} (hL : 0 < L) (hL' : 0 < 
     · exact hfd x hx
   have hconst := is_const_of_fderiv_eq_zero (hφ1.differentiable (by norm_num)) hall 0
     (EuclideanSpace.single 0 L')
-  rw [φ.eq_one (by simp [φ.rIn_pos.le])] at hconst
+  rw [φ.one_of_mem_closedBall (by simp [φ.rIn_pos.le])] at hconst
   rw [φ.zero_of_le_dist] at hconst
   · exact one_ne_zero hconst
   · simp only [dist_zero_right, PiLp.norm_single, Real.norm_eq_abs, abs_of_pos hL']

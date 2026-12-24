@@ -133,12 +133,12 @@ theorem map_refl_le (j : Fin 3) (c : ℝ) (k : Fin 4) :
   rw [he, ← Measure.map_map (measurable_add_const _) hmL,
     Measure.map_linearMap_addHaar_eq_smul_addHaar _ hdet, Measure.map_smul,
     (measurePreserving_add_right volume _).map_eq, reflL_det]
-  refine (Measure.le_iff.2 fun s _ => ?_)
-  rw [_root_.smul_apply, smul_eq_mul]
-  refine mul_le_of_le_one_left' (ENNReal.ofReal_le_one.2 ?_)
-  rw [abs_inv, abs_neg, abs_of_pos (by positivity : (0 : ℝ) < (k : ℝ) + 1)]
-  exact inv_le_one_of_one_le₀ (by linarith [(Nat.cast_nonneg (k : ℕ) : (0 : ℝ) ≤ (k : ℕ))])
-  exact (measurable_add_const _).aemeasurable
+  · refine (Measure.le_iff.2 fun s _ => ?_)
+    rw [_root_.smul_apply, smul_eq_mul]
+    refine mul_le_of_le_one_left' (ENNReal.ofReal_le_one.2 ?_)
+    rw [abs_inv, abs_neg, abs_of_pos (by positivity : (0 : ℝ) < (k : ℝ) + 1)]
+    exact inv_le_one_of_one_le₀ (by linarith [(Nat.cast_nonneg (k : ℕ) : (0 : ℝ) ≤ (k : ℕ))])
+  · exact (measurable_add_const _).aemeasurable
 
 /-- The reflected function off the side is controlled by the function on the side. -/
 theorem eLpNorm_comp_refl_le {F : Type*} [NormedAddCommGroup F] {g : R3 → F}
@@ -368,7 +368,8 @@ theorem eLpNorm_le_add_compl {F : Type*} [NormedAddCommGroup F] (g : R3 → F)
   have h : g = A.indicator g + Aᶜ.indicator g := (indicator_self_add_compl A g).symm
   conv_lhs => rw [h]
   refine (eLpNorm_add_le (p := 2) one_le_two).trans ?_
-  rw [eLpNorm_indicator_eq_eLpNorm_restrict hA.nullMeasurableSet, eLpNorm_indicator_eq_eLpNorm_restrict hA.compl.nullMeasurableSet]
+  rw [eLpNorm_indicator_eq_eLpNorm_restrict hA.nullMeasurableSet,
+    eLpNorm_indicator_eq_eLpNorm_restrict hA.compl.nullMeasurableSet]
 
 theorem eLpNorm_extR_le {j : Fin 3} {c σ : ℝ} {f : R3 → ℝ}
     (hf : ContDiff ℝ 2 f) : eLpNorm (extR j c σ w f) 2 volume ≤
