@@ -345,7 +345,12 @@ for t in TYPES.split(','):
             if oom and RETRY_OOM:
                 # out of memory with nothing beside it: the box search goes to small part modules, and the checks before the
                 # last one to a base module <chart>_b0, and the last one to modules <chart>_d<i>, one per subtree; one more try
-                path, info = gen(t, F, J, cid, B=B, more=['--cut', '100', '--part-bytes', '300000', '--split-base', '1'])
+                # nodes per _d module: 40 suits the big grids (a small tree of heavy boxes); a big one has light boxes, so at most about 25-50 modules
+                gens = [r for r in state().get(('gen', key), []) if (r.get('tree') or {}).get('top')]
+                sn = max(40, gens[-1]['tree']['top'] // 25) if gens else 40
+                # (only the pieces layout can be split so; small grids are otherwise written in the mono layout)
+                path, info = gen(t, F, J, cid, B=B, more=['--mode', 'pieces', '--cut', '100', '--part-bytes', '300000', '--split-base', '1',
+                                                                   '--split-nodes', str(sn)])
                 log(step='gen', cid=key, B=B, maxbox=MAXB, gsha=GSHA[:16], status=info.get('status'), wall=info['wall'], mode=info.get('mode'),
                     shape=info.get('shape'), tree=info.get('tree'), parts=info.get('parts', 0), sha=csha(path) if info.get('status') == 'OK' else None,
                     err=info.get('err'), split_base=True)
