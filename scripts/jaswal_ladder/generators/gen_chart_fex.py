@@ -682,7 +682,7 @@ HS2 = []
 
 def nnodes(u):
     if u[0] == 'L': return nnodes(u[2])
-    return 1 + nnodes(u[1]) + nnodes(u[2]) if isinstance(u, list) and u[0] not in ('M', 'H') else 0
+    return 1 + nnodes(u[1]) + nnodes(u[2]) if isinstance(u, list) and u[0] not in ('M', 'H', 'H2') else 0
 
 
 def cut2(u, xx, yy, root):

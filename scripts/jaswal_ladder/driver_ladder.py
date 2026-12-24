@@ -196,6 +196,7 @@ def gen(t, F, J, cid, plant='', B=32, tag='', more=()):
            '--probe-cache', '%s/probe_%s_%s' % (RUN, t, cid)] + (['--plant', plant] if plant else [])
     cmd += list(more)
     clear(out)                 # parts of an earlier generation must not stay behind
+    if os.path.exists(stats): os.remove(stats)      # nor its record, which would hide a generator crash
     s = time.time()
     r = subprocess.run(cmd, capture_output=True, text=True, cwd=RUN)
     try: info = json.load(open(stats))
