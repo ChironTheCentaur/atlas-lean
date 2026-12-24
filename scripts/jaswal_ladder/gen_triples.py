@@ -14,6 +14,7 @@ name, imp, ns, out = sys.argv[1:5]
 os.makedirs(out, exist_ok=True)
 SWAPS['t111'] = SWAPS['t000']
 DN = 'D4Packing.CasePairs.Ladder.' + name
+CEIL = 'def kapQ' in open(os.path.normpath(out) + 'Tab.lean').read()      # charts under the file's cosine ceilings (T2a.CeilChart)
 LP = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder'
 HEAD = '''/-
 Copyright (c) 2026 ATLAS contributors. All rights reserved.
@@ -43,6 +44,7 @@ namespace %s
 open D4Packing.MarkedBridge D4Packing.MarkedBridge.Charts D4Packing.CasePairs.Ordinary
 open D4Packing.CasePairs.T2a %s
 '''
+if CEIL: HEAD = HEAD.replace('open D4Packing.CasePairs.T2a %s', 'open D4Packing.CasePairs.T2a D4Packing.CasePairs.T2a.CeilChart %s')
 SYS = '''{ι : Type} [Fintype ι] (S : D4Packing.Marked.System (Fin 2) ι)
     (hh : ∀ r, S.h r = (ubar r : ℝ)) (hn : ∀ r, ncl S.cls r = (tab.n.getD r 0 : ℝ))'''
 
@@ -51,7 +53,8 @@ def stmt(h, t, L):
     b = lambda i, j: '(Tab.bQ %s %s : ℝ)' % (i, j)
     w = lambda i, j: '(Tab.wQ %s %s : ℝ)' % (i, j)
     p, q, r = t + '.1', t + '.2.1', t + '.2.2'
-    return ('    TripleCharts %s %s %s\n      %s %s %s\n      %s %s\n      %s %s\n      %s %s\n      %s (rowT S tab.fd tab.md %s)'
+    kap = ''.join('\n      (Tab.kapQ %s %s : ℝ)' % x for x in ((p, q), (p, r), (q, r))) if CEIL else ''
+    return (('    TripleCharts' + 'K' * CEIL + ' %s %s %s\n      %s %s %s\n      %s %s\n      %s %s\n      %s %s' + kap + '\n      %s (rowT S tab.fd tab.md %s)')
             % (h(p), h(q), h(r), b(p, q), b(p, r), b(q, r), w(p, q), w(q, p), w(p, r), w(r, p), w(q, r), w(r, q), L, t))
 
 
@@ -63,9 +66,15 @@ for t in TYPES:
     o = [HEAD % ('\n'.join('public import %s.%s_c%02d' % (imp, T, k) for k in canon),
                  'The triple row `%s` of ladder file `%s`: all 63 charts from %d canonical ones' % (t, name, len(canon)),
                  '%s.%s' % (ns, T), DN)]
-    o.append('theorem charts %s :\n%s := by\n  apply tripleCharts_of_chartOK' % (SYS, stmt(lambda x: '(ubar %s : ℝ)' % x, ts, '(Tab.%s : ℝ)' % L_)))
+    o.append('theorem charts %s :\n%s := by\n  apply tripleCharts%s_of_chartOK' % (SYS, stmt(lambda x: '(ubar %s : ℝ)' % x, ts, '(Tab.%s : ℝ)' % L_), 'K' * CEIL))
     for s in SWAPS[t]:
-        o.append('  have hR%s := rowT_swap%s tab S (t := %s) rfl Tab.flow_sym_%s_%s' % (s, s, ts, t[1:], s))
+        row = 'rowT_swap%s tab S (t := %s) rfl Tab.flow_sym_%s_%s' % (s, ts, t[1:], s)
+        if CEIL:                    # the row with the ceilings folded in has the same symmetry
+            v = ('.1', '.2.1', '.2.2'); K = lambda i, j: '(Tab.kapQ %s%s %s%s : ℝ)' % (ts, v[i], ts, v[j])
+            fixed, a, b = ('κ01', (0, 2), (1, 2)) if s == '01' else ('κ12', (0, 1), (0, 2))
+            row = 'ceilR_swap%s (%s := %s)\n    (L := (Tab.%s : ℝ)) (rfl : %s = %s)\n    (%s)' % (
+                s, fixed, K(0, 1) if s == '01' else K(1, 2), L_, K(*a), K(*b), row)
+        o.append('  have hR%s := %s' % (s, row))
     o.append('''  intro F J hJ
   have hF0 : F 0 = some false ∨ F 0 = some true ∨ F 0 = none := by
     cases F 0 with | none => simp | some b => cases b <;> simp
@@ -102,7 +111,7 @@ pre = imp.rsplit('.', 1)[0] + '.' + os.path.basename(os.path.normpath(out))
 o = [HEAD % ('\n'.join('public import %s.%s' % (pre, t.upper()) for t in TYPES),
              'The triple rows of ladder file `%s`' % name, ns + '.Tri', DN)]
 o.append('/-- The bound of a triple row. -/\ndef L (t : Fin 2 × Fin 2 × Fin 2) : ℚ := (((tab.ts.zip upT).lookup t).getD 0 : ℤ)\n')
-o.append('/-- **Every triple row of the file is bounded on the linear cap**, for every system with the file\'s mark bounds\n'
+o.append('/-- **Every triple row of the file is bounded ' + ('under its cosine ceilings `Tab.kapQ`' if CEIL else 'on the linear cap') + '**,\nfor every system with the file\'s mark bounds '
          'and class sizes. -/\ntheorem triples %s :\n    ∀ t ∈ tab.md.ts,\n%s := by' % (SYS, stmt(lambda x: '(S.h %s)' % x, 't', '(L t : ℝ)')))
 o.append('  intro t ht\n  have hm : t = Tab.t000 ∨ t = Tab.t001 ∨ t = Tab.t011 ∨ t = Tab.t111 := by\n'
          '    change t ∈ [((0 : Fin 2), (0 : Fin 2), (0 : Fin 2)), (0, 0, 1), (0, 1, 1), (1, 1, 1)] at ht\n'

@@ -16,9 +16,9 @@ else
     sed -i "s/^namespace D4Packing.CasePairs.Ladder.$NAME\$/namespace D4Packing.CasePairs.Ladder.$NAME\n\nopen D4Packing.CasePairs.Ordinary/" $LDIR/Data/$NAME.lean
 fi
 cd $ATLAS
-lake build $LPKG.$DD.$NAME
+lake build $LPKG.$DD.$NAME ${LPKG%.Ladder}.T2a.FExBridge ${LPKG%.Ladder}.T2a.CeilChart ${LPKG%.Ladder}.T2a.FastCut   # `lake env lean` below builds nothing itself
 sed "s/@NAME@/$NAME/g; s/@DATA@/$DD/g" $KIT/TabDump.lean.in > $RUNS/$NAME/TabDump.lean
 lake env lean $RUNS/$NAME/TabDump.lean > $RUNS/$NAME/dump.txt
-python3 -I $KIT/mktab.py $RUNS/$NAME/dump.txt $LDIR/$DD/$NAME.lean $NAME $LDIR/${NAME}Tab.lean $DD
+python3 -I $KIT/mktab.py $RUNS/$NAME/dump.txt $LDIR/$DD/$NAME.lean $NAME $LDIR/${NAME}Tab.lean $DD $J
 lake build $LPKG.${NAME}Tab
 echo "PREP_OK $NAME data=$DD data_sha=$(sha256sum $LDIR/$DD/$NAME.lean | cut -c1-16) tab_sha=$(sha256sum $LDIR/${NAME}Tab.lean | cut -c1-16)"

@@ -36,6 +36,8 @@ ap.add_argument('--part-bytes', type=int, default=2500000)  # split cut subtrees
 ap.add_argument('--cut2', type=int, default=100)      # second-level pieces of the stub: <= this many nodes
 ap.add_argument('--cut2-min', type=int, default=200)  # ... made only when the stub has more nodes than this
 ap.add_argument('--plant', default='')
+ap.add_argument('--ceil', type=int, default=0)   # 1: under the file's cosine ceilings upper_cos (T2a.CeilChart)
+ap.add_argument('--engine', default='auto')   # tree search: c (treesearch.c), py, auto (c, else py), both (compare)
 ap.add_argument('--stats', default='')
 ap.add_argument('--probe-cache', default='')
 a = ap.parse_args()
@@ -236,18 +238,23 @@ def bvec(n, q):
             for i in range(n + 1)]
 
 
-conv = [(c, bvec(dd[0], u), bvec(dd[1], v), bvec(dd[2], w)) for c, u, v, w in Gterms]
-grt = [0] * N
-for c, u, v, w in conv:
-    for i, ui in enumerate(u):
-        if not ui: continue
-        for j, vj in enumerate(v):
-            if not vj: continue
-            base = (i * shape[1] + j) * shape[2]
-            for l, wl in enumerate(w):
-                if wl: grt[base + l] += c * ui * vj * wl
-gbnd = sum(abs(c) * max(map(abs, u)) * max(map(abs, v)) * max(map(abs, w)) for c, u, v, w in conv)
-FG = gbnd.bit_length() + 2
+def rootnet(terms):
+    """the packed root net's integers of a sum of terms c * u(z0) * v(z1) * w(z2), and the field width bound"""
+    conv = [(c, bvec(dd[0], u), bvec(dd[1], v), bvec(dd[2], w)) for c, u, v, w in terms]
+    out = [0] * N
+    for c, u, v, w in conv:
+        for i, ui in enumerate(u):
+            if not ui: continue
+            for j, vj in enumerate(v):
+                if not vj: continue
+                base = (i * shape[1] + j) * shape[2]
+                for l, wl in enumerate(w):
+                    if wl: out[base + l] += c * ui * vj * wl
+    bnd = sum(abs(c) * max(map(abs, u)) * max(map(abs, v)) * max(map(abs, w)) for c, u, v, w in conv)
+    return out, bnd.bit_length() + 2
+
+
+grt, FG = rootnet(Gterms)
 
 # ---------------------------------------------------------------- engine (bit-exact model)
 B = a.B
@@ -414,6 +421,56 @@ kg = 0
 while max(abs(-((-v) >> kg)) for v in grt) > O: kg += 1
 y = pack([-((-v) >> kg) for v in grt])
 
+def ceilings():
+    """per side: cap (constant, then the slope in z0, z1, z2), the side's own variable or None if tight, the ceiling"""
+    if not a.ceil: return []
+    dj, ty = json.load(open(os.path.join(os.environ['DEP'], 'certificates', a.deposit))), [int(ch) for ch in a.t[1:]]
+    FR = lambda v: Fraction(v, 10 ** 6)
+    Fl = [v.strip() for v in a.F.split(',')]
+    Jl = {int(v) for v in a.J.split(',') if v.strip()}
+    free = [i for i in range(3) if Fl[i] == 'n']
+    side = [e for e in range(3) if e not in Jl]
+    res = []
+    for e, (i, j) in enumerate(((0, 1), (0, 2), (1, 2))):
+        r, s_ = ty[i], ty[j]
+        cc = [FR(dj['b'][r][s_]), Fraction(0), Fraction(0), Fraction(0)]
+        for v, wv, hv in ((i, dj['w'][r][s_], dj['h'][r]), (j, dj['w'][s_][r], dj['h'][s_])):
+            if Fl[v] == 'n': cc[1 + free.index(v)] += FR(wv) * FR(hv)
+            elif Fl[v] == '1': cc[0] += FR(wv) * FR(hv)
+        res.append((cc, len(free) + side.index(e) if e in side else None, FR(dj['upper_cos'][r][s_])))
+    return res
+
+
+
+
+def ceil_terms(cap, v, k):
+    """E (k - cosine) as terms, E the common denominator; None if the cosine never passes the ceiling"""
+    p = {}                                       # exponents of z0, z1, z2 -> coefficient of k - cosine
+    def add(e, q): p[tuple(e)] = p.get(tuple(e), 0) + q
+    unit = lambda i: [int(m == i) for m in range(3)]
+    add([0, 0, 0], k + (v is not None))          # cosine = cap, or -1 + z_v (cap + 1)
+    z = unit(v) if v is not None else [0, 0, 0]
+    add(z, -cap[0] - (v is not None))
+    for i in range(3):
+        if cap[1 + i]: add([m + n for m, n in zip(z, unit(i))], -cap[1 + i])
+    if sum(cap) <= k: return None
+    E = 1
+    for q in p.values(): E = lcm(E, Fraction(q).denominator)
+    return E, [(1, [0] * e[0] + [1], [0] * e[1] + [1], [0] * e[2] + [int(q * E)]) for e, q in sorted(p.items()) if q]
+
+
+# the constraint nets after the Gram determinant: (side, E, terms, net, shift, field width)
+CEIL = []
+for e_, (cc_, v_, k_) in enumerate(ceilings()):
+    if a.plant == 'ceil': k_ += Fraction(1, 10 ** 6)   # every ceiling 1e-6 too high
+    ct = ceil_terms(cc_, v_, k_)
+    if ct is None: continue
+    rt_, F_ = rootnet(ct[1])
+    sh_ = 0
+    while max(abs(-((-v) >> sh_)) for v in rt_) > O: sh_ += 1
+    CEIL.append((e_, ct[0], ct[1], pack([-((-v) >> sh_) for v in rt_]), sh_, F_))
+YS = [y] + [q[3] for q in CEIL]
+
 live = [ax for ax in range(3) if shape[ax] > 1]
 st = dict(boxes=0, P=0, G=0, M=0, fail=0)
 
@@ -444,8 +501,98 @@ def search(xx, yy, depth):
 
 
 sys.setrecursionlimit(10000)
-tree = search(x, y, 0)
+
+
+def search_c(xx, yys):
+    """the same search by treesearch.c; None if it can't run (no compiler, B out of range)"""
+    import ctypes, tempfile
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'treesearch.c')
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            so = os.path.join(td, 'ts.so')
+            subprocess.run(['cc', '-O3', '-march=native', '-shared', '-fPIC', '-o', so, src] + (['-DWIDE'] if B > 60 else []), check=True, capture_output=True)
+            lib = ctypes.CDLL(so)
+    except Exception as e:
+        print('treesearch.c not usable: %r' % e, file=sys.stderr)
+        return None
+    I64 = ctypes.c_int64
+    lib.tree_search.restype = I64
+    lib.tree_search.argtypes = [ctypes.c_void_p] * 3 + [ctypes.c_int] * 3 + [I64, ctypes.c_int, ctypes.c_int] + [ctypes.c_void_p] * 2
+    lib.tree_free.argtypes = [ctypes.c_void_p]
+    nb = 16 if B > 60 else 8
+    arr = lambda v: b''.join((z + O).to_bytes(nb, 'little') for z in unpack(v))
+    s5, ptr = (I64 * 16)(), ctypes.POINTER(I64)()
+    m = lib.tree_search(arr(xx), b''.join(arr(yy) for yy in yys), (ctypes.c_int * 3)(*shape), B, W, a.depth, a.max_boxes,
+                        0 if a.engine == 'both' else 5, len(yys), s5, ctypes.byref(ptr))
+    if m < 0:
+        return None
+    toks = ptr[:m]
+    lib.tree_free(ptr)
+    cst = dict(zip(('boxes', 'P', 'G', 'M', 'fail'), s5))
+    pos = 0
+
+    def rd():
+        """the subtree, and for each net the same subtree closed by that net alone (or None)"""
+        nonlocal pos
+        if pos >= m: return 'P', ['P'] * len(yys)  # search stopped early: a FAIL, the tree is not used
+        k = toks[pos]; pos += 1
+        if k == 0: return 'P', ['P'] * len(yys)
+        if k == 1:
+            alt = []
+            for _ in yys:
+                z = toks[pos]; pos += 1
+                if z == 2:
+                    alt.append(['M', toks[pos], toks[pos + 1]]); pos += 2
+                else: alt.append('G' if z else None)
+            return ['L', alt], alt
+        (l_, la), (r_, ra) = rd(), rd()
+        alt = [None if p is None or q is None else [k - 3, p, q] for p, q in zip(la, ra)]
+        return (['L', alt] if any(q is not None for q in alt) else [k - 3, l_, r_]), alt
+    u, alt = rd()
+    if len(yys) == 1: u = alt[0]
+    else:
+        def pick(q):                               # one net for a whole subtree: the Gram determinant if it works
+            if q == 'P': return ['L', 0, 'P']
+            if q[0] == 'L':
+                e = next(i for i, p in enumerate(q[1]) if p is not None)
+                return ['L', e, q[1][e]]
+            return [q[0], pick(q[1]), pick(q[2])]
+        u = pick(u)
+        cst['use'] = [0] * len(yys); cst['top'] = 0
+        def cnt(q):
+            if q[0] == 'L': cst['use'][q[1]] += 1
+            else: cst['top'] += 1; cnt(q[1]); cnt(q[2])
+        cnt(u)
+    assert pos == m or cst['fail']
+    for i in range(s5[5]):                         # where it failed: replay the turns
+        d, turns = s5[6 + 2 * i], s5[7 + 2 * i]
+        fx, fy, box = xx, yys[0], [[Fraction(0), Fraction(1)] for _ in range(3)]
+        for t in range(d):
+            ax, sd = live[t % len(live)], turns >> t & 1
+            fx, fy = halve(fx, ax, sd, False), halve(fy, ax, sd, True)
+            box[ax][1 - sd] = sum(box[ax]) / 2
+        ux, uy = unpack(fx), unpack(fy)
+        cst.setdefault('fails', []).append(dict(depth=d, minx=min(ux), ming=min(uy), maxg=max(uy),
+                                                box=['%.6f..%.6f' % (float(p), float(q)) for p, q in box]))
+    return u, cst
+
+
+TOP = bool(a.ceil)                    # emit a CTree: leaves ['L', constraint, tree] under nodes that halve every net
+if TOP: assert a.engine != 'py', 'the ceilings need treesearch.c'
+res_c = search_c(x, YS) if a.engine != 'py' else None
+if a.engine in ('c', 'both'): assert res_c is not None, 'treesearch.c did not run'
+if res_c is not None and a.engine != 'both':
+    tree, st = res_c
+else:
+    tree = search(x, y, 0)
+    if a.engine == 'both':
+        assert res_c[0] == tree and all(res_c[1][k] == st[k] for k in ('boxes', 'P', 'G', 'M', 'fail')), 'engines differ: %s %s' % (res_c[1], st)
+        for f, h in zip(res_c[1].get('fails', []), st.get('fails', [])): assert all(f[k] == h[k] for k in h)
+        print('ENGINES_AGREE %s' % json.dumps(res_c[1]))
 T_TREE = time.time() - T0 - T_PROBE
+if os.environ.get('GEN_TREE_ONLY'):              # timing and tree sizes only, nothing written
+    print(json.dumps(dict(cid=a.cid, t=t, tree=st)))
+    sys.exit(0)
 stats = dict(cid=a.cid, t=t, F=a.F, J=a.J, mode=mode, shape=shape, N=N, kg=kg, FG=FG, EG=EG,
              B=B, W=W, tree=st, probe_s=round(T_PROBE, 1), tree_s=round(T_TREE, 1), plant=a.plant)
 if mode == 'mono':
@@ -458,8 +605,33 @@ if st['fail']:
     if a.stats: json.dump(stats, open(a.stats, 'w'))
     print(json.dumps(stats))
     sys.exit(2)
+if TOP and tree[0] != 'L' and len(YS) == 1:
+    tree = ['L', 0, tree]
+if a.plant == 'con':                  # a leaf of the top tree is given the wrong constraint
+    def holds(u, xx, yy):
+        if u == 'P': return leafP(xx)
+        if u == 'G': return leafG(yy)
+        if u[0] == 'M': return leafM(xx, yy, u[1], u[2])
+        return all(holds(u[1 + sd], halve(xx, u[0], sd, False), halve(yy, u[0], sd, True)) for sd in (0, 1))
+
+    def other(u, xx, ys):
+        """the first leaf that a wrong constraint does not close (one that closes with both would be no defect)"""
+        if u[0] == 'L':
+            assert holds(u[2], xx, ys[u[1]])
+            for e in range(len(ys)):
+                if not holds(u[2], xx, ys[e]): return ['L', e, u[2]], True
+            return u, False
+        r = list(u)
+        for sd in (0, 1):
+            r[1 + sd], f = other(u[1 + sd], halve(xx, u[0], sd, False), [halve(q, u[0], sd, True) for q in ys])
+            if f: return r, True
+        return r, False
+    assert len(YS) > 1, 'no ceiling in this chart'
+    tree, stats['plant_at'] = other(tree, x, YS)
+    assert stats['plant_at'], 'plant not placed'
 if a.plant == 'leaf':
     def flip(u):
+        if u[0] == 'L': return ['L', u[1], flip(u[2])]
         if isinstance(u, list) and u[0] != 'M': return [u[0], u[1], flip(u[2])]
         return 'G' if u == 'P' else 'P'
     tree = flip(tree)
@@ -470,6 +642,7 @@ HS = []
 
 
 def nleaves(u):
+    if u[0] == 'L': return nleaves(u[2])
     return nleaves(u[1]) + nleaves(u[2]) if isinstance(u, list) and u[0] != 'M' else 1
 
 
@@ -489,8 +662,15 @@ def cutpass(u, xx, yy, root):
     return [ax, l, r], 0
 
 
+def ontop(f, u, xx, ys):
+    """apply f(tree, x, y, root) to the leaves of a top tree, each with its own box and constraint net"""
+    if u[0] == 'L': return ['L', u[1], f(u[2], xx, ys[u[1]], False)]
+    return [u[0]] + [ontop(f, u[1 + sd], halve(xx, u[0], sd, False), [halve(q, u[0], sd, True) for q in ys]) for sd in (0, 1)]
+
+
 if a.cut > 0 and nleaves(tree) > a.cut:
-    tree, _ = cutpass(tree, x, y, True)
+    if TOP: tree = ontop(lambda *q: cutpass(*q)[0], tree, x, YS)
+    else: tree, _ = cutpass(tree, x, y, True)
 stats['cuts'] = len(HS)
 
 # second level: the stub's own check (checkCut down to the holes) is split into pieces of <= a.cut2
@@ -499,6 +679,7 @@ HS2 = []
 
 
 def nnodes(u):
+    if u[0] == 'L': return nnodes(u[2])
     return 1 + nnodes(u[1]) + nnodes(u[2]) if isinstance(u, list) and u[0] not in ('M', 'H') else 0
 
 
@@ -519,7 +700,7 @@ def cut2(u, xx, yy, root):
 
 stats['stub_nodes'] = nnodes(tree)
 if HS and a.cut2 > 0 and nnodes(tree) > a.cut2_min:
-    tree = cut2(tree, x, y, True)
+    tree = ontop(cut2, tree, x, YS) if TOP else cut2(tree, x, y, True)
     stats['cut2'] = sum(1 for e in HS2 if e[0] == 'piece')
 
 
@@ -527,6 +708,9 @@ def flip1(u):
     """flip the first P/G leaf of u that is not inside a hole; returns (tree, flipped)"""
     if u in ('P', 'G'):
         return ('G' if u == 'P' else 'P'), True
+    if u[0] == 'L':
+        l, f = flip1(u[2])
+        return ['L', u[1], l], f
     if isinstance(u, list) and u[0] not in ('M', 'H', 'H2'):
         l, f = flip1(u[1])
         if f:
@@ -552,6 +736,7 @@ if a.plant == 'topleaf':          # a leaf of the top stub (checked by hcut)
 def lt(tt):
     if tt == 'P': return '.P'
     if tt == 'G': return '.G'
+    if tt[0] == 'L': return '(.leaf %d %s)' % (tt[1], lt(tt[2]))
     if tt[0] == 'M': return '(.M %d %d)' % (tt[1], tt[2])
     if tt[0] in ('H', 'H2'): return '(.M %d 0)' % tt[1]
     return '(.node %d %s %s)' % (tt[0], lt(tt[1]), lt(tt[2]))
@@ -612,13 +797,23 @@ end %(ns)s
 '''
 
 
+def topchk(tr, cfg, xn, hs, stub, term, hchk):
+    """the check of a top tree against its holes, with the holes' own checks as hS"""
+    return ('set_option maxHeartbeats 0 in\nprivate theorem hS_%s : ∀ p ∈ (%s : List (Tree × ℕ × ℕ)), check %s p.1 p.2.1 p.2.2 = true :=\n  %s\n' % (
+                tr, hs, cfg, term) +
+            'private theorem %s : checkC %s %s %s %s (cons.map Con.y) = true := by\n  decide +kernel\n' % (hchk, cfg, hs, stub, xn))
+
+
 def cutlean(tr, cfg, xn, yn, hchk):
     """tree definition(s) and the hchk theorem, cut at HS holes (FastCut.check_fill)."""
+    if TOP and not HS:
+        return ('private noncomputable def %s : CTree :=\n  %s\n' % (tr, wrap(lt(tree), 98, '    ')),
+                topchk(tr, cfg, xn, '[]', tr, 'fun _ h => nomatch h', hchk), tr)
     if not HS:
         d = 'private noncomputable def %s : Tree :=\n  %s\n' % (tr, wrap(lt(tree), 98, '    '))
         h = 'private theorem %s : check %s %s %s %s = true := by\n  decide +kernel\n' % (hchk, cfg, tr, xn, yn)
         return d, h, tr
-    D = ['private noncomputable def stub_%s : Tree :=\n  %s\n' % (tr, wrap(lt(tree), 98, '    '))]
+    D = ['private noncomputable def stub_%s : %s :=\n  %s\n' % (tr, 'CTree' if TOP else 'Tree', wrap(lt(tree), 98, '    '))]
     subs = []
     for k, (u, hx, hy) in enumerate(HS):
         subs.append('noncomputable def hx_%s_%d : ℕ :=\n%s\n' % (tr, k, chunks(hx)) +
@@ -716,6 +911,8 @@ def cutlean(tr, cfg, xn, yn, hchk):
     term = 'fun _ h => nomatch h'
     for pr in reversed(prf):
         term = 'List.forall_mem_cons.2 ⟨%s,\n    %s⟩' % (pr, term)
+    if TOP:
+        return '\n'.join(D), '\n'.join(H0) + '\n' + topchk(tr, cfg, xn, 'HS_%s' % tr, 'stub_%s' % tr, term, hchk), 'stub_%s' % tr
     H.append('set_option maxHeartbeats 0 in\nprivate theorem hS_%s : ∀ p ∈ HS_%s, check %s p.1 p.2.1 p.2.2 = true :=\n  %s' % (
         tr, tr, cfg, term))
     H.append('private theorem %s : check %s %s %s %s = true :=\n  check_fill hS_%s stub_%s %s %s hcut_%s\n' % (
@@ -924,6 +1121,57 @@ HCHKTHM'''
 end %s
 ''' % (DNS, DNS, a.sys, ts, t, L, PC_CUT[2], a.ns))
     src = hdr + '\n'.join(D)
+def between(s, p, q, new):
+    """replace the part of s from p up to q (each found once, or q the first after p)"""
+    assert s.count(p) == 1, (s.count(p), p)
+    i = s.index(p); j = s.index(q, i)
+    return s[:i] + new + s[j:]
+
+
+if TOP:
+    # constraint data and one check per constraint in place of the Gram net's; the statement is ChartK
+    m = mode == 'mono'
+    cf, Fn, Jn = ('cfg_' + c, 'F_' + c, 'J_' + c) if m else ('cfg', 'F_ch', 'J_ch')
+    cdat = [('none', EG, Gterms, y, kg, FG)] + [('some %d' % q[0],) + tuple(q[1:]) for q in CEIL]
+    D_, H_ = [], []
+    for i, (kd, E_, tm, yn, k_, f_) in enumerate(cdat):
+        gl_ = '[\n' + ',\n'.join('    (%d, %s, %s,\n      %s)' % (cc, ilist(u), ilist(v), wrap(ilist(w), 96, '        ')) for cc, u, v, w in tm) + ']'
+        D_.append('private noncomputable def y_con%d : ℕ :=\n%s' % (i, chunks(yn)))
+        D_.append('private noncomputable def con%d : Con where\n  kind := %s\n  E := %d\n  y := y_con%d\n  kg := %d\n  FG := %d\n  G := %s' % (
+            i, kd, E_, i, k_, f_, gl_))
+        H_.append('private theorem hcon%d :\n    con%d.ok %s (tH %s.ubar %s) (tB Tab.bQ %s) (tW Tab.wQ %s) (tB Tab.kapQ %s) %s %s = true := by\n'
+                  '  decide +kernel' % (i, i, cf, DNS, ts, ts, ts, ts, Fn, Jn))
+    D_.append('private noncomputable def cons : List Con := [%s]\n' % ', '.join('con%d' % i for i in range(len(cdat))))
+    t_ = 'fun _ h => nomatch h'
+    for i in reversed(range(len(cdat))): t_ = 'List.forall_mem_cons.2 ⟨hcon%d, %s⟩' % (i, t_)
+    H_.append('private theorem hcons : ∀ q ∈ cons,\n    q.ok %s (tH %s.ubar %s) (tB Tab.bQ %s) (tW Tab.wQ %s) (tB Tab.kapQ %s) %s %s = true :=\n  %s\n' % (
+        cf, DNS, ts, ts, ts, ts, Fn, Jn, t_))
+    trd = MONO_CUT[0] if m else PC_CUT[0]
+    src = between(src, 'private noncomputable def %s : ' % ('y_' + c if m else 'y_tot'), trd, '\n'.join(D_) + '\n')
+    src = between(src, 'private theorem %s : okBFast' % ('hy_' + c if m else 'hy'), (MONO_CUT[1] if m else PC_CUT[1]), '\n'.join(H_) + '\n')
+    src = src[:src.rindex('\ntheorem %s :' % c)] + """
+theorem %s {ι : Type} [Fintype ι] (S : D4Packing.Marked.System (Fin %d) ι)
+    (hh : ∀ r, S.h r = (%s.ubar r : ℝ)) (hn : ∀ r, ncl S.cls r = (%s.tab.n.getD r 0 : ℝ)) :
+    ChartK %s.tab %s.ubar Tab.bQ Tab.wQ Tab.kapQ S %s Tab.%s %s %s :=
+""" % (c, a.c, DNS, DNS, DNS, DNS, ts, L, Flean, Jlean)
+    args = 'Tab.fastTab %s.tab %s.ubar Tab.bQ Tab.wQ Tab.kapQ S hh hn\n    Tab.fastTab_matches %s Tab.%s_mem Tab.%s %s %s' % (DNS, DNS, ts, t, L, Fn, Jn)
+    if m:
+        src += """  chartOK_ceil_of_FEx %s hJ_%s
+    Tab.hP (by rfl) (by decide) hFEx_%s hc_%s hb_%s hx_%s cons hcons hS_tr_%s %s hchk_%s
+
+end Chart_%s
+""" % (args, c, c, c, c, c, c, MONO_CUT[2], c, c)
+    else:
+        src += """  chartOK_ceil_of_FEx_pieces %s hJ
+    Tab.hP (by rfl) (by decide) hFEx hc ps hps hp hqB helev hx cons hcons hS_tr_ch %s hchk
+""" % (args, PC_CUT[2])
+    src += '\nend %s\n' % a.ns
+    o_ = 'open D4Packing.CasePairs.Ordinary D4Packing.CasePairs.Ordinary.TripleEx\n'
+    assert src.count(o_) == 1
+    src = src.replace(o_, o_ + 'open D4Packing.CasePairs.T2a.CeilChart\n')
+    src = src.replace('public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastCut\n',
+                      'public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastCut\n'
+                      'public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.CeilChart\n', 1)
 if PARTS:
     src = src.replace('public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastCut\n',
                       'public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastCut\n'

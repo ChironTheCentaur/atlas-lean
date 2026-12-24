@@ -24,6 +24,9 @@ trap 'kill $HB 2>/dev/null; pkill -P $$ 2>/dev/null; read a b < $C; [ "$b" = don
 trap 'exit 143' TERM INT
 D="python3 -I $KIT/driver_ladder.py $N $m"
 $D --limit 0 > $RUNS/$NAME/prep.log 2>&1 || { tail -3 $RUNS/$NAME/prep.log; exit 1; }      # prep (and restore) once
+# state restored in a fresh container says prep is done, but nothing is built there yet
+(cd $ATLAS && lake build $LPKG.${NAME}Tab ${LPKG%.Ladder}.T2a.FExBridge ${LPKG%.Ladder}.T2a.CeilChart ${LPKG%.Ladder}.T2a.FastCut) >> $RUNS/$NAME/prep.log 2>&1 \
+  || { tail -3 $RUNS/$NAME/prep.log; exit 1; }
 if [ $W = 3 ]; then
   $D --types t000 >> $RUNS/$NAME/w1.log 2>&1 & A=$!
   $D --types t001 >> $RUNS/$NAME/w2.log 2>&1 & B=$!

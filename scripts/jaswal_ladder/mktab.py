@@ -1,13 +1,16 @@
-"""mktab.py DUMP.txt DATA.lean NAME OUT.lean [Data|DataM]: FastTab module (pre-extracted literals) for a ladder file."""
-import sys, re, ast
+"""mktab.py DUMP.txt DATA.lean NAME OUT.lean [Data|DataM] [DEPOSIT.json]: FastTab module (pre-extracted literals) for a ladder file."""
+import sys, re, ast, json, hashlib
 dump, data, name, out = sys.argv[1:5]
 datadir = sys.argv[5] if len(sys.argv) > 5 else 'Data'
 src = open(data).read()
+raw = open(sys.argv[6], 'rb').read() if len(sys.argv) > 6 else b'{}'      # for the cosine ceilings upper_cos
+kap = json.loads(raw).get('upper_cos')
 def lst(nm):
     m = re.search(r'def %s : [^\n]*:=\s*(\[.*?\])\n\n' % nm, src, re.S)
     return ast.literal_eval(m.group(1).replace('(', '').replace(')', ''))
 bF, wF, upT = lst('bF'), lst('wF'), lst('upT')
 sha = re.search(r'sha256 of the file: `([0-9a-f]+)`', src).group(1)
+assert len(sys.argv) < 7 or hashlib.sha256(raw).hexdigest() == sha, 'deposit file is not the one of the data module'
 D = {'BLK': {}, 'EDGE': {}, 'FLOW': {}, 'MARG': {}}
 for l in open(dump):
     t = l.split(' ', 1)
@@ -58,7 +61,8 @@ def P : List ℕ := [2, 3, 5, 7, 11, 13]
 
 theorem hP : ∀ p ∈ P, 0 < p := by decide
 ''' % dict(nm=name, sha=sha, dd=datadir)]
-for nmq, M in (('bQ', bF), ('wQ', wF)):
+for nmq, M in (('bQ', bF), ('wQ', wF)) + ((('kapQ', kap),) if kap else ()):
+    if nmq == 'kapQ': L.append('/-- The cosine ceilings `upper_cos` of the deposit file. -/')
     L.append('def %s (i j : Fin 2) : ℚ :=\n  match i, j with\n' % nmq + '\n'.join(
         '  | %d, %d => %s' % (i, j, q(M[i][j])) for i in range(2) for j in range(2)) + '\n')
 for k, v in sorted(D['BLK'].items()):

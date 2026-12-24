@@ -25,7 +25,9 @@ A build killed for memory (exit 137) is recorded with oom=true: the chart is lef
 --retry-oom (run that one alone in the container); it does not count as a red build.
 If SAVE is set (a folder that outlives the container), state.jsonl is copied to $SAVE/F<N>_<m>/ after every
 chart, and new chart sources go there as charts_*.tgz every 10 charts or 25 min; a fresh container restores from it.
---selftest: three planted defects (leaf, field, gram) on chart t000 c25 must each FAIL to build.
+--selftest: planted defects must each FAIL to build: leaf, field, gram on chart t000 c25; for a file with cosine ceilings
+(upper_cos: charts under the ceilings, T2a.CeilChart) also ceil (ceilings 1e-6 too high) and con (a leaf given the wrong
+constraint), all five on chart t111 c06. --plants a,b runs only those, so they can run in parallel.
 --selftest-split: t011 c00 forced into parts must build, and planted leaves in a part, in a stub piece and in the
 top stub must each FAIL to build.
 """
@@ -39,8 +41,8 @@ if '--types' in A: TYPES = A[A.index('--types') + 1]
 if '--limit' in A: LIMIT = int(A[A.index('--limit') + 1])
 SELF = '--selftest' in A
 SELFSPLIT = '--selftest-split' in A
-SPLITP = ('', 'leaf', 'pcleaf', 'topleaf')
-if '--plants' in A: SPLITP = A[A.index('--plants') + 1].split(',')     # e.g. topleaf, to rerun one
+SPLITP, SELFP = ('', 'leaf', 'pcleaf', 'topleaf'), None
+if '--plants' in A: SPLITP = SELFP = A[A.index('--plants') + 1].split(',')     # e.g. topleaf, to rerun one, or run them in parallel
 RETRY_OOM = '--retry-oom' in A
 ONLY = set(A[A.index('--only') + 1].split(',')) if '--only' in A else None
 E = os.environ
@@ -55,7 +57,7 @@ DNSN = 'D4Packing.CasePairs.Ladder.' + NAME
 os.makedirs(RUN, exist_ok=True); os.makedirs(CDIR, exist_ok=True)
 STATE = RUN + '/state.jsonl'
 BS = (32, 48, 64)
-MAXB = E.get('LADDER_MAXBOX', '20000')   # box cap of the tree search for B > 32
+MAXB = E.get('LADDER_MAXBOX', '20000')   # box cap of the tree search
 
 
 def sha(p):
@@ -91,11 +93,13 @@ PAIRONLY = {'squares', 'upper_cos', 'discount', 'mass', 'spread'}
 _keys = set(json.load(open('%s/certificates/%s' % (DEP, REL))))
 assert BASE <= _keys and _keys <= BASE | PAIRONLY, 'fields %s: not base form + pair-only extras' % sorted(_keys - BASE)
 if _keys - BASE: assert os.path.exists('%s/DataM/%s.lean' % (LDIR, NAME)), 'no DataM module for ' + NAME
-GSHA = sha(GEN + '/gen_chart_fex.py')
+CEIL = 'upper_cos' in _keys        # the triple rows hold only under these cosine ceilings: charts state ChartK
+FORM = 'K' if CEIL else 'L'        # statement form of the charts; a record of the other form (or, for K, of none) is never counted
+GSHA = hashlib.sha256((sha(GEN + '/gen_chart_fex.py') + sha(GEN + '/treesearch.c')).encode()).hexdigest()
 
 
 def log(**kw):
-    kw['ts'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+    kw['form'] = FORM; kw['ts'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
     with open(STATE, 'a') as f:
         f.write(json.dumps(kw) + '\n'); f.flush(); os.fsync(f.fileno())
     print(json.dumps(kw), flush=True)
@@ -107,6 +111,7 @@ def state():
         for l in open(STATE):
             try: r = json.loads(l)
             except Exception: continue          # a line torn by a restart is ignored
+            if r.get('form', 'L') != FORM: continue     # e.g. the charts without ceilings of before 2026-12-24
             st.setdefault((r.get('step'), r.get('cid')), []).append(r)
     return st
 
@@ -147,12 +152,18 @@ def measured(cmd, cwd):
             except Exception: pass
         peak = max(peak, tot); time.sleep(1)
     th.join(); CUR.clear()
-    return p.returncode, round(time.time() - s), peak, (out[0] if out else '')[-3000:]
+    return p.returncode, round(time.time() - s), peak, '\n'.join(l[:300] for l in (out[0] if out else '').split('\n') if 'error' in l or 'code 137' in l)[:3000] + '\n' + (out[0] if out else '')[-3000:]
+
+
+def lean_err(out):
+    return 'code 137' not in out and any('.lean:' in l for l in out.split('\n') if 'error' in l)
 
 
 def any_system(path):
     """ChartOK for every system S with S.h = ubar and the file's class sizes, instead of one named system"""
     s = open(path).read(); i = s.rindex('\ntheorem ')
+    if CEIL:                   # the generator already writes it so
+        assert 'S.h r' in s[i:] and 'SYS_NONE' not in s; return
     h, g = s[:i], s[i:]
     def one(a, b, x):
         assert x.count(a) == 1, 'glue: %r occurs %d times' % (a, x.count(a))
@@ -176,7 +187,7 @@ def gen(t, F, J, cid, plant='', B=32, tag='', more=()):
            '--data-ns', 'D4Packing.CasePairs.Ladder.' + NAME, '--open', 'D4Packing.CasePairs.Ladder',
            '--sys', 'SYS_NONE', '--deposit', REL, '--sha', DSHA, '--t', tt, '--F', F, '--J', J, '--cid', cid,
            '--out', out, '--ns', 'D4Packing.CasePairs.Ladder.%s.%s_%s%s' % (NAME, T, cid, suf),
-           '--stats', stats, '--mode', 'auto', '--B', str(B), '--max-boxes', '4000' if B == 32 else MAXB,
+           '--stats', stats, '--mode', 'auto', '--B', str(B), '--max-boxes', MAXB, '--ceil', str(int(CEIL)),
            '--probe-cache', '%s/probe_%s_%s' % (RUN, t, cid)] + (['--plant', plant] if plant else [])
     cmd += list(more)
     clear(out)                 # parts of an earlier generation must not stay behind
@@ -259,7 +270,7 @@ if SELFSPLIT:
         rc, wall, peak, out = measured(['lake', 'build', modname(path)], ATLAS)
         log(step='plant-split', cid='t011_c00_' + (p or 'clean'), red=rc != 0, gen=info.get('status'), parts=np, wall=wall,
             peakMB=peak, plant_at=info.get('plant_at'), err=[l for l in out.split('\n') if 'error' in l][:2])
-        if info.get('status') != 'OK' or np < 3 or (rc == 0) != (p == ''): bad.append(p or 'clean')
+        if info.get('status') != 'OK' or np < 3 or (rc == 0) != (p == '') or p and not lean_err(out): bad.append(p or 'clean')
         clear(path)
     if bad: sys.exit('SELFTEST-SPLIT FAIL: %s' % bad)
     print('SELFTEST-SPLIT OK: %s' % ', '.join(p + ' red' if p else 'clean builds' for p in SPLITP))
@@ -267,14 +278,18 @@ if SELFSPLIT:
 
 if SELF:
     bad = []
-    for p in ('leaf', 'field', 'gram'):
-        path, info = gen('t000', '1,1,1', '', 'c25', plant=p)
+    # a file with ceilings: two more plants, and a chart whose tree uses the ceilings
+    sel = ('t111', '0,1,1', '', 'c06') if CEIL else ('t000', '1,1,1', '', 'c25')
+    PL = SELFP or ('leaf', 'field', 'gram') + (('ceil', 'con') if CEIL else ())
+    for p in PL:
+        path, info = gen(*sel, plant=p)
         rc, wall, peak, out = measured(['lake', 'build', modname(path)], ATLAS)
-        log(step='plant', cid='t000_c25_' + p, red=rc != 0, gen=info.get('status'), wall=wall, peakMB=peak,
+        log(step='plant', cid='%s_%s_%s' % (sel[0], sel[3], p), red=rc != 0, gen=info.get('status'), wall=wall, peakMB=peak,
             err=[l for l in out.split('\n') if 'error' in l][:1])
-        if rc == 0: bad.append(p)
+        # a plant that was not generated, or whose build was killed for memory or failed without a Lean error, tests nothing
+        if rc == 0 or info.get('status') != 'OK' or not lean_err(out): bad.append(p)
         clear(path)
-    sys.exit('SELFTEST FAIL: plants built green: %s' % bad if bad else 0) if bad else print('SELFTEST OK: 3/3 plants red')
+    sys.exit('SELFTEST FAIL: plants green or not generated: %s' % bad) if bad else print('SELFTEST OK: %d/%d plants red (%s)' % (len(PL), len(PL), ', '.join(PL)))
     sys.exit(0)
 
 nb = 0
@@ -291,8 +306,9 @@ for t in TYPES.split(','):
         # B ladder 32 -> 48 -> 64: a B is skipped once its gen FAILed or its build was red (recorded in state)
         # a FAILed gen counts only at the same box cap (LADDER_MAXBOX raised -> the B is tried again)
         tried = {r.get('B') for r in st.get(('gen', key), []) if r.get('status') != 'OK'
-                 and (r.get('B') == 32 or r.get('maxbox', '20000') == MAXB)} | \
-                {r.get('B') for r in st.get(('build', key), []) if not r.get('ok') and not r.get('oom')}
+                 and r.get('maxbox', '20000') == MAXB and r.get('gsha') == GSHA[:16]} | \
+                {r.get('B') for r in st.get(('build', key), []) if not r.get('ok') and not r.get('oom')
+                  and r.get('gsha') == GSHA[:16]}
         pend = [r for r in st.get(('gen', key), []) if r.get('sha') and r.get('sha') == csha(path)]
         for B in BS:
             if B in tried: continue
