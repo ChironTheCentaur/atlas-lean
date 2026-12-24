@@ -26,6 +26,8 @@ os.makedirs(STATE + '/mods', exist_ok=True)
 # and at start-up any cell already in that tar is restored into STATE, so it is skipped.
 SAVE = os.environ.get('LCUT_SAVE', '')
 SAVETAR = '%s/%s_%s.tar' % (SAVE, F, T) if SAVE else ''
+HLIST = '%s/heavy_%s_%s.txt' % (SAVE or STATE, F, T)
+heavy = set(l.split()[0] for l in open(HLIST)) if os.path.exists(HLIST) else set()
 if SAVETAR and os.path.exists(SAVETAR):
     subprocess.run(['tar', 'xf', SAVETAR, '-C', STATE, '--skip-old-files'], check=True)
 ATL = os.environ.get('ATLAS', '/home/user/atlas-lean')
@@ -42,6 +44,12 @@ ROOTB = 'FExRootB' in open('%s/CutTab.lean' % DIR).read()
 # Box-engine precision. N22 m5 (root(b), degree 31 pieces) needs more than the default 48/32 bits: at 48 its margin
 # underflows near a cell edge and the search fails (99,728 fail boxes on T000_00m_j0_c0); at 96/64 it closes in 6,659.
 PREC = os.environ.get('LCUT_GENARGS', '--Bp 96 --Br 64' if ROOTB else '').split()
+# Tight cells (the box search does not close at depth 40 / 200k boxes) go on a durable list LCUT_SAVE/heavy_<F>_<T>.txt
+# and are skipped by later runs; LCUT_HEAVY=1 runs only them, with a deeper search (one N22 m5 cell closed at depth 48
+# after 246,823 boxes).
+HEAVY = os.environ.get('LCUT_HEAVY') == '1'
+if HEAVY:
+    PREC = PREC + ['--depth', '96', '--maxboxes', '600000']
 WORK = '%s/cells/%s_%s' % (os.environ.get('LCUT_WORK', os.path.expanduser('~/lcut-work')), F, T); os.makedirs(WORK, exist_ok=True)
 FM = {'0': 'some false', 'h': 'some true', 'm': 'none'}
 
@@ -62,6 +70,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         if a.only and cid != a.only: continue
         tag = cid + ('_' + a.plant if a.plant else '')
         if os.path.exists('%s/%s.done' % (STATE, tag)) and not a.only: continue
+        if not a.only and not a.plant and (cid in heavy) != HEAVY: continue
         if n >= a.limit: sys.exit(0)
         n += 1
         m = re.match(r'T(\d{3})_([0hm]{3})_j(n|\d+)_c(\d+)$', cid)
@@ -86,7 +95,13 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
                            capture_output=True, text=True)
         tg = time.time() - t0
         if r.returncode != 0:
-            open('%s/%s.fail' % (STATE, tag), 'w').write('GEN\n' + r.stdout[-3000:] + r.stderr[-3000:]); continue
+            open('%s/%s.fail' % (STATE, tag), 'w').write('GEN\n' + r.stdout[-3000:] + r.stderr[-3000:])
+            m2 = re.search(r'"stats": (\{[^}]*\})', r.stdout)
+            if r.returncode == 2 and m2 and not HEAVY and not a.plant:
+                st = json.loads(m2.group(1))
+                with open(HLIST, 'a') as fh:
+                    fh.write('%s boxes=%d fail=%d maxdepth=%d\n' % (cid, st['boxes'], st['fail'], st['maxdepth']))
+            continue
         sd = '%s/split_%s' % (WORK, base); os.makedirs(sd, exist_ok=True)
         for f in glob.glob(sd + '/*.lean'): os.remove(f)
         subprocess.run(['python3', '-I', GEN + '/split_cell.py', out, sd, mod], check=True, capture_output=True)
