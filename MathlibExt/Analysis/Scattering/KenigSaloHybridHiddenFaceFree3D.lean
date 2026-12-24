@@ -9081,6 +9081,737 @@ theorem hidden_face_free_calderon_3D_witness_applies :
 
 end HiddenFaceFreeWitness
 
+/-! ## Section AH96b: the lift for a collar on which `γ₁ = γ₂` (not necessarily `1`)
+
+Added for `AH96b` (plane + cap Calderón with the physical collar `γ = 1`, whose cube image is the
+collar `γ̂ = λ²`). Nothing above is changed. -/
+
+section AH96bCollarEq
+
+/-- The boundary term of the Liouville pairing: `∑ₖ ∫_{Q_L} (U ∂ₖηₖ + (∂ₖU) ηₖ)` with
+`ηₖ = φ ∂ₖ s`. By integration by parts it is the face integral `∫_{∂Q_L} U φ ∂_ν s`; it vanishes
+when `s` is constant near every face where `φ ≠ 0` (`AH95b`), and in general it is common to two
+conductivities that agree near those faces (`AH96b`). -/
+def wedgeBdryTerm (L : ℝ) (s : R3 → ℝ) (U : H1Box3 L) (φ : R3 → ℝ) : ℝ :=
+  ∑ k : Fin 3, ∫ x in boxSetND b3 L,
+    ((U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * gradVec (fun z => φ z * gradVec s z k) x k +
+      (U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * (φ x * gradVec s x k))
+
+/-- **Liouville pairing with its boundary term, any `C²` conductivity (`AH96b`).** No collar, no
+condition on `φ`: for the weak Dirichlet lift `U` of `g` and `u = √γ U`,
+`∫ (∇u · ∇φ + q_γ u φ) = ∫ γ ∇U · ∇(φ/√γ) + wedgeBdryTerm L √γ U φ`. This is
+`weak_liouville_pairing_H1_wedge_collar` before its last step (the collar is used there only to
+kill the boundary term and to identify `∫ γ ∇U · ∇(φ/√γ)` with the DtN pairing). -/
+theorem weak_liouville_pairing_H1_bdry {L c_min C_max : ℝ} (hL : 0 < L) (hc_min : 0 < c_min)
+    {γ : R3 → ℝ} (hγ : ContDiff ℝ 2 γ) (hbnd : ∀ x, c_min ≤ γ x ∧ γ x ≤ C_max)
+    (g : H1Box3 L) {φ : R3 → ℝ} (hφ : ContDiff ℝ 2 φ) :
+    let hγpos : ∀ x, 0 < γ x := fun x => lt_of_lt_of_le hc_min (hbnd x).1
+    let s : R3 → ℝ := fun x => Real.sqrt (γ x)
+    let hs : ContDiff ℝ 2 s := by
+      rw [contDiff_iff_contDiffAt]; intro z; exact ContDiffAt.sqrt hγ.contDiffAt (hγpos z).ne'
+    let U := weakAnisoDirichletLift hL hc_min (continuous_isoMat3 hγ.continuous)
+      (isAnisoElliptic_isoMat3 hbnd) g
+    let u := h1MulSmooth L hs U
+    (∫ x in boxSetND b3 L,
+        ∑ k : Fin 3, (u.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * gradVec φ x k) +
+      (∫ x in boxSetND b3 L,
+        liouvillePotentialR γ x * (u.1 x : EuclideanSpace ℝ (Fin 4)) 0 * φ x) =
+      (∫ x in boxSetND b3 L, ∑ k : Fin 3,
+        γ x * (U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ *
+          gradVec (fun z => (s z)⁻¹ * φ z) x k) + wedgeBdryTerm L s U φ := by
+  intro hγpos s hs U u
+  have hspos : ∀ x, 0 < s x := fun x => Real.sqrt_pos.mpr (hγpos x)
+  have hs1 : ContDiff ℝ 1 s := hs.of_le (by norm_num)
+  have hφ1 : ContDiff ℝ 1 φ := hφ.of_le (by norm_num)
+  let ψ : R3 → ℝ := fun x => (s x)⁻¹ * φ x
+  have hsinv : ContDiff ℝ 2 (fun x => (s x)⁻¹) := by
+    rw [contDiff_iff_contDiffAt]; intro z
+    exact (contDiffAt_inv ℝ (hspos z).ne').comp z hs.contDiffAt
+  have hψ : ContDiff ℝ 2 ψ := hsinv.mul hφ
+  have hψ1 : ContDiff ℝ 1 ψ := hψ.of_le (by norm_num)
+  have hbilin_eq : h1AnisoBilin L (isoMat3 γ) U (embH1 L hL ψ hψ1) =
+      ∫ x in boxSetND b3 L, ∑ k : Fin 3,
+        γ x * (U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * gradVec ψ x k := by
+    unfold h1AnisoBilin
+    refine integral_congr_ae ?_
+    filter_upwards [(memLp_two_μBox3_of_continuous L (continuous_jet4 hψ1)).coeFn_toLp] with x hx
+    change dotProduct (fun i : Fin 3 => (U.1 x : EuclideanSpace ℝ (Fin 4)) i.succ)
+      ((isoMat3 γ x).mulVec (fun j : Fin 3 =>
+        ((memLp_two_μBox3_of_continuous L (continuous_jet4 hψ1)).toLp (jet4 ψ) x) j.succ)) = _
+    rw [hx]
+    simp only [dotProduct, Matrix.mulVec, isoMat3, Matrix.smul_apply, Matrix.one_apply,
+      smul_eq_mul, mul_ite, mul_one, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq,
+      Finset.mem_univ, ↓reduceIte, jet4, WithLp.ofLp_toLp, Fin.cases_succ]
+    refine Finset.sum_congr rfl fun k _ => by ring
+  have hgrad_ψ : ∀ (x : R3) (k : Fin 3),
+      gradVec ψ x k = (s x)⁻¹ * gradVec φ x k - (s x)⁻¹ ^ 2 * gradVec s x k * φ x := fun x k => by
+    have hd_inv : gradVec (fun z => (s z)⁻¹) x k = -(s x)⁻¹ ^ 2 * gradVec s x k := by
+      unfold gradVec
+      have h1 := (hs1.differentiable one_ne_zero x).hasFDerivAt
+      have h2 := (hasDerivAt_inv (hspos x).ne').comp_hasFDerivAt x h1
+      change fderiv ℝ ((fun y => y⁻¹) ∘ s) x (EuclideanSpace.single k 1) = _
+      rw [h2.fderiv, smul_apply, smul_eq_mul]; ring
+    have hmul := gradVec_mul_ks (hsinv.of_le (by norm_num)) hφ1 x k
+    rw [hd_inv] at hmul; dsimp only [ψ]; linarith
+  have hsplit_k : ∀ k : Fin 3,
+      ∫ x in boxSetND b3 L,
+        ((U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * gradVec (fun z => φ z * gradVec s z k) x k +
+          (U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * (φ x * gradVec s x k)) =
+      (∫ x in boxSetND b3 L,
+        ((U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * (φ x * gradVec s x k) +
+          (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * (gradVec φ x k * gradVec s x k))) +
+      ∫ x in boxSetND b3 L,
+        (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * φ x * gradVec (fun z => gradVec s z k) x k := by
+    intro k
+    have hdsk : ContDiff ℝ 1 (fun z => gradVec s z k) :=
+      (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single k (1 : ℝ))).contDiff.comp
+        (contDiff_succ_iff_fderiv.mp hs).2.2
+    let η : R3 → ℝ := fun z => φ z * gradVec s z k
+    have hη_c1 : ContDiff ℝ 1 η := hφ1.mul hdsk
+    have hi1 : IntegrableOn
+        (fun x => (U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * η x) (boxSetND b3 L) volume :=
+      (memLp_h1_coord_ks L U k.succ).integrable_mul
+        (memLp_two_μBox3_of_continuous L hη_c1.continuous)
+    have hi2 : IntegrableOn
+        (fun x => (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * (gradVec φ x k * gradVec s x k))
+        (boxSetND b3 L) volume :=
+      (memLp_h1_coord_ks L U 0).integrable_mul (memLp_two_μBox3_of_continuous L
+        ((continuous_gradVec_coord_h1 hφ1 k).mul hdsk.continuous))
+    have hi12 : IntegrableOn
+        (fun x => (U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * η x +
+          (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * (gradVec φ x k * gradVec s x k))
+        (boxSetND b3 L) volume := hi1.add hi2
+    have hi3 : IntegrableOn
+        (fun x => (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 *
+          (φ x * gradVec (fun z => gradVec s z k) x k)) (boxSetND b3 L) volume :=
+      (memLp_h1_coord_ks L U 0).integrable_mul (memLp_two_μBox3_of_continuous L
+        (hφ.continuous.mul (continuous_gradVec_coord_h1 hdsk k)))
+    have hsplit : ∫ x in boxSetND b3 L,
+        ((U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * gradVec η x k +
+          (U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * η x) =
+        (∫ x in boxSetND b3 L,
+          ((U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * η x +
+            (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * (gradVec φ x k * gradVec s x k))) +
+        (∫ x in boxSetND b3 L,
+          (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 *
+            (φ x * gradVec (fun z => gradVec s z k) x k)) := by
+      rw [← integral_add hi12 hi3]
+      refine setIntegral_congr_fun (measurableSet_boxSetND b3 L) fun x _ => ?_
+      have hgm := gradVec_mul_ks hφ1 hdsk x k
+      dsimp only [η] at hgm ⊢; rw [hgm]; ring
+    have hrhs_eq : ∫ x in boxSetND b3 L,
+        (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * (φ x * gradVec (fun z => gradVec s z k) x k) =
+        ∫ x in boxSetND b3 L,
+          (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * φ x * gradVec (fun z => gradVec s z k) x k :=
+      setIntegral_congr_fun (measurableSet_boxSetND b3 L) fun _ _ => by ring
+    rw [← hrhs_eq]; exact hsplit
+  rw [← hbilin_eq]
+  have hint_u_grad : IntegrableOn (fun x => ∑ k : Fin 3,
+      (u.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * gradVec φ x k) (boxSetND b3 L) volume :=
+    integrable_finsetSum _ fun k _ => (memLp_h1_coord_ks L u k.succ).integrable_mul
+      (memLp_two_μBox3_of_continuous L (continuous_gradVec_coord_h1 hφ1 k))
+  have hint_U_bilin : IntegrableOn (fun x => ∑ k : Fin 3,
+      γ x * (U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * gradVec ψ x k) (boxSetND b3 L) volume :=
+    integrable_finsetSum _ fun k _ =>
+      ((memLp_h1_coord_ks L U k.succ).integrable_mul (memLp_two_μBox3_of_continuous L
+        (hγ.continuous.mul (continuous_gradVec_coord_h1 hψ1 k)))).congr
+          (Eventually.of_forall fun x => by simp only [Pi.mul_apply]; ring)
+  have hdiff_grad : (∫ x in boxSetND b3 L, ∑ k : Fin 3,
+        (u.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * gradVec φ x k) -
+      (∫ x in boxSetND b3 L, ∑ k : Fin 3,
+        γ x * (U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * gradVec ψ x k) =
+      ∑ k : Fin 3, ∫ x in boxSetND b3 L,
+        ((U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * (φ x * gradVec s x k) +
+          (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * (gradVec φ x k * gradVec s x k)) := by
+    rw [← integral_sub hint_u_grad hint_U_bilin]
+    have hint_k : ∀ k : Fin 3, IntegrableOn (fun x =>
+        (U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * (φ x * gradVec s x k) +
+          (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * (gradVec φ x k * gradVec s x k))
+        (boxSetND b3 L) volume := fun k =>
+      ((memLp_h1_coord_ks L U k.succ).integrable_mul (memLp_two_μBox3_of_continuous L
+        (hφ.continuous.mul (continuous_gradVec_coord_h1 hs1 k)))).add
+      ((memLp_h1_coord_ks L U 0).integrable_mul (memLp_two_μBox3_of_continuous L
+        ((continuous_gradVec_coord_h1 hφ1 k).mul (continuous_gradVec_coord_h1 hs1 k))))
+    rw [← integral_finsetSum _ fun k _ => hint_k k]
+    refine integral_congr_ae ?_
+    filter_upwards [h1MulSmooth_coeFn_ae L hs U] with x hux
+    rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    have huk : (u.1 x : EuclideanSpace ℝ (Fin 4)) k.succ =
+        s x * (U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ +
+          (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * gradVec s x k := by
+      change ((h1MulSmooth L hs U).1 : R3 → EuclideanSpace ℝ (Fin 4)) x k.succ = _
+      rw [hux]; simp [jet4Mul]
+    rw [huk, hgrad_ψ x k]
+    have hs2 : γ x = s x ^ 2 := (Real.sq_sqrt (hγpos x).le).symm
+    have hne : s x ≠ 0 := (hspos x).ne'
+    rw [hs2]; field_simp [hne]; ring
+  have hpot_eq : ∫ x in boxSetND b3 L,
+      liouvillePotentialR γ x * (u.1 x : EuclideanSpace ℝ (Fin 4)) 0 * φ x =
+      ∑ k : Fin 3, ∫ x in boxSetND b3 L,
+        (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * φ x * gradVec (fun z => gradVec s z k) x k := by
+    have hdsk_c : ∀ k : Fin 3, Continuous (fun x => gradVec (fun z => gradVec s z k) x k) :=
+      fun k => continuous_gradVec_coord_h1
+        ((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single k (1 : ℝ))).contDiff.comp
+          (contDiff_succ_iff_fderiv.mp hs).2.2) k
+    have hint_k : ∀ k : Fin 3, IntegrableOn (fun x =>
+        (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * φ x * gradVec (fun z => gradVec s z k) x k)
+        (boxSetND b3 L) volume := fun k =>
+      ((memLp_h1_coord_ks L U 0).integrable_mul (memLp_two_μBox3_of_continuous L
+        (hφ.continuous.mul (hdsk_c k)))).congr
+        (Eventually.of_forall fun x => by simp only [Pi.mul_apply]; ring)
+    rw [← integral_finsetSum _ fun k _ => hint_k k]
+    refine integral_congr_ae ?_
+    filter_upwards [h1MulSmooth_coeFn_ae L hs U] with x hux
+    have hu0 : (u.1 x : EuclideanSpace ℝ (Fin 4)) 0 =
+        s x * (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 := by
+      change ((h1MulSmooth L hs U).1 : R3 → EuclideanSpace ℝ (Fin 4)) x 0 = _
+      rw [hux]; simp [jet4Mul]
+    rw [hu0]; unfold liouvillePotentialR
+    have hne : s x ≠ 0 := (hspos x).ne'
+    have hsum_f : ∑ k : Fin 3,
+        (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * φ x * gradVec (fun z => gradVec s z k) x k =
+        (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * φ x *
+          ∑ k : Fin 3, gradVec (fun z => gradVec s z k) x k := by rw [← Finset.mul_sum]
+    rw [hsum_f]
+    change ((∑ k : Fin 3, gradVec (fun z => gradVec s z k) x k) / s x) *
+      (s x * (U.1 x : EuclideanSpace ℝ (Fin 4)) 0) * φ x = _
+    field_simp [hne]
+  have hB : wedgeBdryTerm L s U φ =
+      (∑ k : Fin 3, ∫ x in boxSetND b3 L,
+        ((U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * (φ x * gradVec s x k) +
+          (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * (gradVec φ x k * gradVec s x k))) +
+      ∑ k : Fin 3, ∫ x in boxSetND b3 L,
+        (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * φ x * gradVec (fun z => gradVec s z k) x k := by
+    unfold wedgeBdryTerm; rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun k _ => hsplit_k k
+  rw [hB]
+  linarith
+
+/-- **Generalised collar: `γ₁ = γ₂` (not necessarily `1`) on the wedge collar (`AH96b`).** -/
+def HasWedgeCollarEq (L δ : ℝ) (γ₁ γ₂ : R3 → ℝ) : Prop :=
+  ∀ x : R3, -L / 2 ≤ x 1 → -L / 2 ≤ x 2 →
+    (L / 2 - δ ≤ |x 0| ∨ L / 2 - δ ≤ x 1 ∨ L / 2 - δ ≤ x 2) → γ₁ x = γ₂ x
+
+/-- The Liouville transform `√γ U` of the weak `γ`-Dirichlet lift `U` of `G`. -/
+def liouvilleLiftH1 {L c_min C_max : ℝ} (hL : 0 < L) (hc_min : 0 < c_min) {γ : R3 → ℝ}
+    (hγ : ContDiff ℝ 2 γ) (hbnd : ∀ x, c_min ≤ γ x ∧ γ x ≤ C_max) (G : H1Box3 L) : H1Box3 L :=
+  h1MulSmooth L (contDiff_iff_contDiffAt.mpr fun z => ContDiffAt.sqrt hγ.contDiffAt
+      (lt_of_lt_of_le hc_min (hbnd z).1).ne' : ContDiff ℝ 2 fun x => Real.sqrt (γ x))
+    (weakAnisoDirichletLift hL hc_min (continuous_isoMat3 hγ.continuous)
+      (isAnisoElliptic_isoMat3 hbnd) G)
+
+/-- **`wedge_forward_lift_approx_L2_3D` with the collar and the data replaced by what the proof
+uses of them (`AH96b`).** The two uses of `HasWedgeCollar` are (i) `√γ₁ = √γ₂` on the four
+collar faces, so `√γ₂ U₂ - √γ₁ U₁ ∈ H¹₀` (here `hcolEq`), and (ii) the difference of the two
+Liouville pairings (`hpair`, which `AH95b` derives from `HasWedgeCollar` + equal DtN data through
+`weak_liouville_pairing_H1_wedge_collar`). The proof is the original one with those two steps
+replaced by the hypotheses. -/
+theorem wedge_forward_lift_approx_L2_3D_of_pairing {L δ c_min C_max M η₁ : ℝ}
+    (hL : 0 < L) (hδ : 0 < δ) (hδL : δ < L / 2) (hc_min : 0 < c_min) (_hM : 0 ≤ M)
+    {γ₁ γ₂ : R3 → ℝ} (hγ₁ : ContDiff ℝ 2 γ₁) (hγ₂ : ContDiff ℝ 2 γ₂)
+    (hbnd₁ : ∀ x, c_min ≤ γ₁ x ∧ γ₁ x ≤ C_max) (hbnd₂ : ∀ x, c_min ≤ γ₂ x ∧ γ₂ x ≤ C_max)
+    (hcolEq : HasWedgeCollarEq L δ γ₁ γ₂)
+    (hq₁_le : ∀ x ∈ closedBox3 L, ‖liouvillePotentialReal γ₁ x‖ ≤ M)
+    (hq₂_le : ∀ x ∈ closedBox3 L, ‖liouvillePotentialReal γ₂ x‖ ≤ M)
+    (hpair : ∀ {g : R3 → ℝ} (hg : ContDiff ℝ 2 g),
+      (∀ x : R3, x 1 = -L / 2 → g x = 0) → (∀ x : R3, x 2 = -L / 2 → g x = 0) →
+      ∀ (φ : R3 → ℝ), ContDiff ℝ 2 φ → VanishesFiveUnmeasuredFaces3D L φ →
+      let G := embH1 L hL g (hg.of_le (by norm_num))
+      (∫ x in boxSetND e3 L, ∑ k : Fin 3,
+          ((liouvilleLiftH1 hL hc_min hγ₂ hbnd₂ G).1 x : EuclideanSpace ℝ (Fin 4)) k.succ *
+            gradVec φ x k) -
+        (∫ x in boxSetND e3 L, ∑ k : Fin 3,
+          ((liouvilleLiftH1 hL hc_min hγ₁ hbnd₁ G).1 x : EuclideanSpace ℝ (Fin 4)) k.succ *
+            gradVec φ x k) =
+        (∫ x in boxSetND e3 L, liouvillePotentialR γ₁ x *
+          ((liouvilleLiftH1 hL hc_min hγ₁ hbnd₁ G).1 x : EuclideanSpace ℝ (Fin 4)) 0 * φ x) -
+        (∫ x in boxSetND e3 L, liouvillePotentialR γ₂ x *
+          ((liouvilleLiftH1 hL hc_min hγ₂ hbnd₂ G).1 x : EuclideanSpace ℝ (Fin 4)) 0 * φ x))
+    {v₁ : R3 → ℂ} (hv₁ : ContDiff ℝ 2 v₁)
+    (hv₁_f1 : ∀ x : R3, x 1 = -L / 2 → v₁ x = 0)
+    (hv₁_f2 : ∀ x : R3, x 2 = -L / 2 → v₁ x = 0)
+    (hres : ∫ x in boxSetND e3 L, ‖-laplacian v₁ x + liouvillePotentialReal γ₁ x * v₁ x‖ ^ 2 ≤ η₁) :
+    ∃ (w_re w_im : H1Box3 L) (F_re F_im : Lp ℝ 2 (μBox3 L)) (u₁_re u₁_im : H1Box3 L),
+      w_re ∈ H10Box3 L hL ∧ w_im ∈ H10Box3 L hL ∧
+      (∀ (φ : R3 → ℝ), ContDiff ℝ 2 φ → VanishesFiveUnmeasuredFaces3D L φ →
+        (∫ x in boxSetND e3 L,
+            ∑ i : Fin 3, (w_re.1 x : EuclideanSpace ℝ (Fin 4)) i.succ * gradVec φ x i) =
+          ∫ x in boxSetND e3 L, (F_re : R3 → ℝ) x * φ x) ∧
+      (∀ (φ : R3 → ℝ), ContDiff ℝ 2 φ → VanishesFiveUnmeasuredFaces3D L φ →
+        (∫ x in boxSetND e3 L,
+            ∑ i : Fin 3, (w_im.1 x : EuclideanSpace ℝ (Fin 4)) i.succ * gradVec φ x i) =
+          ∫ x in boxSetND e3 L, (F_im : R3 → ℝ) x * φ x) ∧
+      (∫ x in boxSetND e3 L,
+          ‖((((u₁_re.1 x : EuclideanSpace ℝ (Fin 4)) 0 : ℝ) : ℂ) +
+              Complex.I * (((u₁_im.1 x : EuclideanSpace ℝ (Fin 4)) 0 : ℝ) : ℂ)) - v₁ x‖ ^ 2 ≤
+        C_max ^ 2 * (L ^ 4 / (144 * c_min ^ 2)) * η₁) ∧
+      (∀ᵐ x ∂(μBox3 L),
+        ((((F_re : R3 → ℝ) x : ℝ) : ℂ) + Complex.I * (((F_im : R3 → ℝ) x : ℝ) : ℂ)) +
+          liouvillePotentialReal γ₂ x *
+            ((((w_re.1 x : EuclideanSpace ℝ (Fin 4)) 0 : ℝ) : ℂ) +
+              Complex.I * (((w_im.1 x : EuclideanSpace ℝ (Fin 4)) 0 : ℝ) : ℂ)) =
+        (liouvillePotentialReal γ₁ x - liouvillePotentialReal γ₂ x) *
+          ((((u₁_re.1 x : EuclideanSpace ℝ (Fin 4)) 0 : ℝ) : ℂ) +
+            Complex.I * (((u₁_im.1 x : EuclideanSpace ℝ (Fin 4)) 0 : ℝ) : ℂ))) := by
+  have hγ₁pos : ∀ x, 0 < γ₁ x := fun x => lt_of_lt_of_le hc_min (hbnd₁ x).1
+  have hγ₂pos : ∀ x, 0 < γ₂ x := fun x => lt_of_lt_of_le hc_min (hbnd₂ x).1
+  have hCmax : 0 < C_max := lt_of_lt_of_le hc_min ((hbnd₁ 0).1.trans (hbnd₁ 0).2)
+  let s₁ : R3 → ℝ := fun x => Real.sqrt (γ₁ x)
+  let s₂ : R3 → ℝ := fun x => Real.sqrt (γ₂ x)
+  have hs₁ : ContDiff ℝ 2 s₁ := by
+    rw [contDiff_iff_contDiffAt]; intro z; exact ContDiffAt.sqrt hγ₁.contDiffAt (hγ₁pos z).ne'
+  have hs₂ : ContDiff ℝ 2 s₂ := by
+    rw [contDiff_iff_contDiffAt]; intro z; exact ContDiffAt.sqrt hγ₂.contDiffAt (hγ₂pos z).ne'
+  let u₁ : R3 → ℂ := fun x => (realCondSqrt γ₁ x)⁻¹ * v₁ x
+  have hu₁ : ContDiff ℝ 2 u₁ :=
+    ((contDiff_realCondSqrt hγ₁ hγ₁pos).inv fun x => realCondSqrt_ne_zero hγ₁pos x).mul hv₁
+  let g_re : R3 → ℝ := fun x => (u₁ x).re
+  let g_im : R3 → ℝ := fun x => (u₁ x).im
+  have hg_re : ContDiff ℝ 2 g_re := Complex.reCLM.contDiff.comp hu₁
+  have hg_im : ContDiff ℝ 2 g_im := Complex.imCLM.contDiff.comp hu₁
+  have hgre_f1 : ∀ x : R3, x 1 = -L / 2 → g_re x = 0 := fun x hx => by
+    dsimp only [g_re, u₁]; rw [hv₁_f1 x hx, mul_zero, Complex.zero_re]
+  have hgre_f2 : ∀ x : R3, x 2 = -L / 2 → g_re x = 0 := fun x hx => by
+    dsimp only [g_re, u₁]; rw [hv₁_f2 x hx, mul_zero, Complex.zero_re]
+  have hgim_f1 : ∀ x : R3, x 1 = -L / 2 → g_im x = 0 := fun x hx => by
+    dsimp only [g_im, u₁]; rw [hv₁_f1 x hx, mul_zero, Complex.zero_im]
+  have hgim_f2 : ∀ x : R3, x 2 = -L / 2 → g_im x = 0 := fun x hx => by
+    dsimp only [g_im, u₁]; rw [hv₁_f2 x hx, mul_zero, Complex.zero_im]
+  let G_re := embH1 L hL g_re (hg_re.of_le (by norm_num))
+  let G_im := embH1 L hL g_im (hg_im.of_le (by norm_num))
+  let U₁_re := weakAnisoDirichletLift hL hc_min (continuous_isoMat3 hγ₁.continuous)
+    (isAnisoElliptic_isoMat3 hbnd₁) G_re
+  let U₁_im := weakAnisoDirichletLift hL hc_min (continuous_isoMat3 hγ₁.continuous)
+    (isAnisoElliptic_isoMat3 hbnd₁) G_im
+  let U₂_re := weakAnisoDirichletLift hL hc_min (continuous_isoMat3 hγ₂.continuous)
+    (isAnisoElliptic_isoMat3 hbnd₂) G_re
+  let U₂_im := weakAnisoDirichletLift hL hc_min (continuous_isoMat3 hγ₂.continuous)
+    (isAnisoElliptic_isoMat3 hbnd₂) G_im
+  let u₁_re := h1MulSmooth L hs₁ U₁_re
+  let u₁_im := h1MulSmooth L hs₁ U₁_im
+  let u₂_re := h1MulSmooth L hs₂ U₂_re
+  let u₂_im := h1MulSmooth L hs₂ U₂_im
+  let w_re := u₂_re - u₁_re
+  let w_im := u₂_im - u₁_im
+  have hw_H10 : ∀ {g : R3 → ℝ} (hg : ContDiff ℝ 2 g),
+      (∀ x : R3, x 1 = -L / 2 → g x = 0) → (∀ x : R3, x 2 = -L / 2 → g x = 0) →
+      h1MulSmooth L hs₂ (weakAnisoDirichletLift hL hc_min (continuous_isoMat3 hγ₂.continuous)
+        (isAnisoElliptic_isoMat3 hbnd₂) (embH1 L hL g (hg.of_le (by norm_num)))) -
+      h1MulSmooth L hs₁ (weakAnisoDirichletLift hL hc_min (continuous_isoMat3 hγ₁.continuous)
+        (isAnisoElliptic_isoMat3 hbnd₁) (embH1 L hL g (hg.of_le (by norm_num)))) ∈
+        H10Box3 L hL := by
+    intro g hg hgf1 hgf2
+    let G := embH1 L hL g (hg.of_le (by norm_num))
+    let U₁ := weakAnisoDirichletLift hL hc_min (continuous_isoMat3 hγ₁.continuous)
+      (isAnisoElliptic_isoMat3 hbnd₁) G
+    let U₂ := weakAnisoDirichletLift hL hc_min (continuous_isoMat3 hγ₂.continuous)
+      (isAnisoElliptic_isoMat3 hbnd₂) G
+    have h1 : h1MulSmooth L hs₁ (U₁ - G) ∈ H10Box3 L hL :=
+      h1MulSmooth_mem_H10 hL hs₁ (weakAnisoDirichletLift_sub_mem hL hc_min
+        (continuous_isoMat3 hγ₁.continuous) (isAnisoElliptic_isoMat3 hbnd₁) G)
+    have h2 : h1MulSmooth L hs₂ (U₂ - G) ∈ H10Box3 L hL :=
+      h1MulSmooth_mem_H10 hL hs₂ (weakAnisoDirichletLift_sub_mem hL hc_min
+        (continuous_isoMat3 hγ₂.continuous) (isAnisoElliptic_isoMat3 hbnd₂) G)
+    have hbdry : VanishesBoxBdryR L (fun x => s₂ x * g x - s₁ x * g x) := fun j y hy => by
+      have h4face : ∀ (s' : ℝ),
+          ((j = 0 ∧ |s'| = L / 2) ∨ (j = 1 ∧ s' = L / 2) ∨ (j = 2 ∧ s' = L / 2)) →
+          s₂ (boxPoint e3 j s' y) * g (boxPoint e3 j s' y) -
+            s₁ (boxPoint e3 j s' y) * g (boxPoint e3 j s' y) = 0 := fun s' hjs => by
+        have hge1 : -L / 2 ≤ boxPoint e3 j s' y 1 := by
+          rcases (show j = 0 ∨ j = 1 ∨ j = 2 by omega) with rfl | rfl | rfl
+          · rw [show (1 : Fin 3) = (0 : Fin 3).succAbove 0 from rfl, boxPoint_e3_apply_succAbove]
+            exact (hy 0 (Set.mem_univ _)).1.le
+          · rw [boxPoint_e3_apply_same]
+            rcases hjs with ⟨h, _⟩ | ⟨_, rfl⟩ | ⟨h, _⟩
+            · simp at h
+            · linarith
+            · simp at h
+          · rw [show (1 : Fin 3) = (2 : Fin 3).succAbove 1 from rfl, boxPoint_e3_apply_succAbove]
+            exact (hy 1 (Set.mem_univ _)).1.le
+        have hge2 : -L / 2 ≤ boxPoint e3 j s' y 2 := by
+          rcases (show j = 0 ∨ j = 1 ∨ j = 2 by omega) with rfl | rfl | rfl
+          · rw [show (2 : Fin 3) = (0 : Fin 3).succAbove 1 from rfl, boxPoint_e3_apply_succAbove]
+            exact (hy 1 (Set.mem_univ _)).1.le
+          · rw [show (2 : Fin 3) = (1 : Fin 3).succAbove 1 from rfl, boxPoint_e3_apply_succAbove]
+            exact (hy 1 (Set.mem_univ _)).1.le
+          · rw [boxPoint_e3_apply_same]
+            rcases hjs with ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, rfl⟩
+            · simp at h
+            · simp at h
+            · linarith
+        have hcond : L / 2 - δ ≤ |boxPoint e3 j s' y 0| ∨
+            L / 2 - δ ≤ boxPoint e3 j s' y 1 ∨ L / 2 - δ ≤ boxPoint e3 j s' y 2 := by
+          rcases hjs with ⟨rfl, hab⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+          · left; rw [boxPoint_e3_apply_same, hab]; linarith
+          · right; left; rw [boxPoint_e3_apply_same]; linarith
+          · right; right; rw [boxPoint_e3_apply_same]; linarith
+        dsimp only [s₁, s₂]
+        rw [hcolEq _ hge1 hge2 hcond]
+      rcases (show j = 0 ∨ j = 1 ∨ j = 2 by omega) with rfl | rfl | rfl
+      · exact ⟨h4face (L / 2) (Or.inl ⟨rfl, abs_of_pos (half_pos hL)⟩),
+          h4face (-L / 2) (Or.inl ⟨rfl, by rw [neg_div, abs_neg, abs_of_pos (half_pos hL)]⟩)⟩
+      · refine ⟨h4face (L / 2) (Or.inr (Or.inl ⟨rfl, rfl⟩)), ?_⟩
+        dsimp only; rw [hgf1 _ (by rw [boxPoint_e3_apply_same])]; ring
+      · refine ⟨h4face (L / 2) (Or.inr (Or.inr ⟨rfl, rfl⟩)), ?_⟩
+        dsimp only; rw [hgf2 _ (by rw [boxPoint_e3_apply_same])]; ring
+    have h3 : h1MulSmooth L hs₂ G - h1MulSmooth L hs₁ G ∈ H10Box3 L hL := by
+      rw [h1MulSmooth_embH1 hL hs₁ (hg.of_le (by norm_num)),
+        h1MulSmooth_embH1 hL hs₂ (hg.of_le (by norm_num)), ← embH1_sub]
+      exact embH1_mem_H10Box3 hL ((hs₂.mul hg).sub (hs₁.mul hg)) hbdry
+    have heq : h1MulSmooth L hs₂ U₂ - h1MulSmooth L hs₁ U₁ =
+        h1MulSmooth L hs₂ (U₂ - G) - h1MulSmooth L hs₁ (U₁ - G) +
+          (h1MulSmooth L hs₂ G - h1MulSmooth L hs₁ G) := by
+      rw [h1MulSmooth_sub, h1MulSmooth_sub]; abel
+    rw [heq]
+    exact (H10Box3 L hL).add_mem ((H10Box3 L hL).sub_mem h2 h1) h3
+  have hqR_cont : ∀ {γ : R3 → ℝ}, ContDiff ℝ 2 γ → (∀ x, 0 < γ x) →
+      Continuous (liouvillePotentialR γ) := fun {γ} hγ hγp => by
+    have h1 : ∀ x, liouvillePotentialR γ x = (liouvillePotentialReal γ x).re := fun x => by
+      rw [liouvillePotentialReal_eq_ofReal_R hγ hγp x, Complex.ofReal_re]
+    rw [funext h1]
+    have hsc := contDiff_realCondSqrt hγ hγp
+    have hl : Continuous (laplacian (realCondSqrt γ)) := by
+      rw [funext (laplacian_eq_sum_dirDeriv2 e3 (realCondSqrt γ))]
+      exact continuous_finsetSum_ksu _ fun j _ => continuous_dirDeriv2 e3 j hsc
+    exact Complex.continuous_re.comp (hl.div hsc.continuous (realCondSqrt_ne_zero hγp))
+  have hqR_le : ∀ {γ : R3 → ℝ}, ContDiff ℝ 2 γ → (∀ x, 0 < γ x) →
+      (∀ x ∈ closedBox3 L, ‖liouvillePotentialReal γ x‖ ≤ M) →
+      ∀ x ∈ closedBox3 L, |liouvillePotentialR γ x| ≤ M :=
+    fun {γ} hγ hγp hle x hx => by
+      have h := hle x hx
+      rw [liouvillePotentialReal_eq_ofReal_R hγ hγp x, Complex.norm_real, Real.norm_eq_abs] at h
+      exact h
+  have hmem_F : ∀ (a b : H1Box3 L),
+      MemLp (fun x => liouvillePotentialR γ₁ x * (a.1 x : EuclideanSpace ℝ (Fin 4)) 0 -
+        liouvillePotentialR γ₂ x * (b.1 x : EuclideanSpace ℝ (Fin 4)) 0) 2 (μBox3 L) :=
+      fun a b => by
+    have hmul : ∀ {γ : R3 → ℝ} (hγ : ContDiff ℝ 2 γ) (hγp : ∀ x, 0 < γ x),
+        (∀ x ∈ closedBox3 L, ‖liouvillePotentialReal γ x‖ ≤ M) → ∀ (v : H1Box3 L),
+        MemLp (fun x => liouvillePotentialR γ x * (v.1 x : EuclideanSpace ℝ (Fin 4)) 0) 2 (μBox3 L)
+        := fun {γ} hγ hγp hle v => by
+      refine ((memLp_h1_coord_ks L v 0).norm.const_mul M).mono'
+        ((hqR_cont hγ hγp).aestronglyMeasurable.mul
+          (memLp_h1_coord_ks L v 0).aestronglyMeasurable) ?_
+      filter_upwards [ae_restrict_mem (measurableSet_boxSetND b3 L)] with x hx
+      rw [Real.norm_eq_abs, abs_mul]
+      exact mul_le_mul_of_nonneg_right
+        (hqR_le hγ hγp hle x (boxSetND_subset_closedBox3 L hx)) (abs_nonneg _)
+    exact (hmul hγ₁ hγ₁pos hq₁_le a).sub (hmul hγ₂ hγ₂pos hq₂_le b)
+  let F_re : Lp ℝ 2 (μBox3 L) := (hmem_F u₁_re u₂_re).toLp _
+  let F_im : Lp ℝ 2 (μBox3 L) := (hmem_F u₁_im u₂_im).toLp _
+  have hweak_gen : ∀ {g : R3 → ℝ} (hg : ContDiff ℝ 2 g)
+      (_hgf1 : ∀ x : R3, x 1 = -L / 2 → g x = 0) (_hgf2 : ∀ x : R3, x 2 = -L / 2 → g x = 0)
+      (φ : R3 → ℝ), ContDiff ℝ 2 φ → VanishesFiveUnmeasuredFaces3D L φ →
+      let G := embH1 L hL g (hg.of_le (by norm_num))
+      let a := h1MulSmooth L hs₁ (weakAnisoDirichletLift hL hc_min
+        (continuous_isoMat3 hγ₁.continuous) (isAnisoElliptic_isoMat3 hbnd₁) G)
+      let b := h1MulSmooth L hs₂ (weakAnisoDirichletLift hL hc_min
+        (continuous_isoMat3 hγ₂.continuous) (isAnisoElliptic_isoMat3 hbnd₂) G)
+      (∫ x in boxSetND e3 L,
+          ∑ i : Fin 3, ((b - a).1 x : EuclideanSpace ℝ (Fin 4)) i.succ * gradVec φ x i) =
+        ∫ x in boxSetND e3 L, ((hmem_F a b).toLp _ : R3 → ℝ) x * φ x := by
+    intro g hg hgf1 hgf2 φ hφ hfive G a b
+    have hp := hpair hg hgf1 hgf2 φ hφ hfive
+    have hsub_eq : (∫ x in boxSetND e3 L,
+          ∑ k : Fin 3, (b.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * gradVec φ x k) -
+        (∫ x in boxSetND e3 L,
+          ∑ k : Fin 3, (a.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * gradVec φ x k) =
+        (∫ x in boxSetND e3 L,
+          liouvillePotentialR γ₁ x * (a.1 x : EuclideanSpace ℝ (Fin 4)) 0 * φ x) -
+        (∫ x in boxSetND e3 L,
+          liouvillePotentialR γ₂ x * (b.1 x : EuclideanSpace ℝ (Fin 4)) 0 * φ x) := by
+      exact hp
+    have hint_g : ∀ (v : H1Box3 L), Integrable (fun x =>
+        ∑ k : Fin 3, (v.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * gradVec φ x k) (μBox3 L) := by
+      intro v
+      have hk : ∀ k : Fin 3, Integrable (fun x =>
+          (v.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * gradVec φ x k) (μBox3 L) := fun k =>
+        (memLp_h1_coord_ks L v k.succ).integrable_mul
+          (memLp_two_μBox3_of_continuous L (continuous_gradVec_coord_h1 (hφ.of_le (by norm_num)) k))
+      have heq : (fun x => ∑ k : Fin 3,
+            (v.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * gradVec φ x k) =
+          fun x => ((v.1 x : EuclideanSpace ℝ (Fin 4)) (0 : Fin 3).succ * gradVec φ x 0 +
+            (v.1 x : EuclideanSpace ℝ (Fin 4)) (1 : Fin 3).succ * gradVec φ x 1) +
+            (v.1 x : EuclideanSpace ℝ (Fin 4)) (2 : Fin 3).succ * gradVec φ x 2 :=
+        funext fun x => by rw [Fin.sum_univ_three]
+      rw [heq]; exact ((hk 0).add (hk 1)).add (hk 2)
+    have hint_p : ∀ {γ : R3 → ℝ} (hγ : ContDiff ℝ 2 γ) (hγp : ∀ x, 0 < γ x),
+        ∀ (v : H1Box3 L),
+        Integrable (fun x => liouvillePotentialR γ x * (v.1 x : EuclideanSpace ℝ (Fin 4)) 0 * φ x)
+          (μBox3 L) := fun {γ} hγ hγp v =>
+      ((memLp_h1_coord_ks L v 0).integrable_mul
+        (memLp_two_μBox3_of_continuous L ((hqR_cont hγ hγp).mul hφ.continuous))).congr
+          (Filter.Eventually.of_forall fun x => by simp only [Pi.mul_apply]; ring)
+    have hlhs : (∫ x in boxSetND e3 L,
+          ∑ i : Fin 3, ((b - a).1 x : EuclideanSpace ℝ (Fin 4)) i.succ * gradVec φ x i) =
+        (∫ x in boxSetND e3 L,
+          ∑ k : Fin 3, (b.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * gradVec φ x k) -
+        (∫ x in boxSetND e3 L,
+          ∑ k : Fin 3, (a.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * gradVec φ x k) := by
+      rw [← integral_sub (hint_g b) (hint_g a)]
+      refine integral_congr_ae ?_
+      filter_upwards [Lp.coeFn_sub b.1 a.1] with x hx
+      have hx' : ((b - a).1 : R3 → EuclideanSpace ℝ (Fin 4)) x = b.1 x - a.1 x := hx
+      rw [hx', ← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      change ((b.1 x k.succ - a.1 x k.succ) * gradVec φ x k) = _; ring
+    have hrhs : (∫ x in boxSetND e3 L, ((hmem_F a b).toLp _ : R3 → ℝ) x * φ x) =
+        (∫ x in boxSetND e3 L,
+          liouvillePotentialR γ₁ x * (a.1 x : EuclideanSpace ℝ (Fin 4)) 0 * φ x) -
+        (∫ x in boxSetND e3 L,
+          liouvillePotentialR γ₂ x * (b.1 x : EuclideanSpace ℝ (Fin 4)) 0 * φ x) := by
+      rw [← integral_sub (hint_p hγ₁ hγ₁pos a) (hint_p hγ₂ hγ₂pos b)]
+      refine integral_congr_ae ?_
+      filter_upwards [(hmem_F a b).coeFn_toLp] with x hx
+      rw [hx]; ring
+    rw [hlhs, hrhs, hsub_eq]
+  refine ⟨w_re, w_im, F_re, F_im, u₁_re, u₁_im, hw_H10 hg_re hgre_f1 hgre_f2,
+    hw_H10 hg_im hgim_f1 hgim_f2,
+    fun φ hφ hf => hweak_gen hg_re hgre_f1 hgre_f2 φ hφ hf,
+    fun φ hφ hf => hweak_gen hg_im hgim_f1 hgim_f2 φ hφ hf, ?_, ?_⟩
+  · have hv₁_re : ContDiff ℝ 1 (fun x => (v₁ x).re) :=
+      Complex.reCLM.contDiff.comp (hv₁.of_le (by norm_num))
+    have hv₁_im : ContDiff ℝ 1 (fun x => (v₁ x).im) :=
+      Complex.imCLM.contDiff.comp (hv₁.of_le (by norm_num))
+    have hs1_mul_re : (fun x => s₁ x * g_re x) = fun x => (v₁ x).re := funext fun x => by
+      have hmul : ((s₁ x : ℝ) : ℂ) * u₁ x = v₁ x := by
+        dsimp only [u₁, s₁]; unfold realCondSqrt
+        have hne : ((Real.sqrt (γ₁ x) : ℝ) : ℂ) ≠ 0 :=
+          Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr (hγ₁pos x)).ne'
+        rw [← mul_assoc, mul_inv_cancel₀ hne, one_mul]
+      simpa [g_re] using congrArg Complex.re hmul
+    have hs1_mul_im : (fun x => s₁ x * g_im x) = fun x => (v₁ x).im := funext fun x => by
+      have hmul : ((s₁ x : ℝ) : ℂ) * u₁ x = v₁ x := by
+        dsimp only [u₁, s₁]; unfold realCondSqrt
+        have hne : ((Real.sqrt (γ₁ x) : ℝ) : ℂ) ≠ 0 :=
+          Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr (hγ₁pos x)).ne'
+        rw [← mul_assoc, mul_inv_cancel₀ hne, one_mul]
+      simpa [g_im] using congrArg Complex.im hmul
+    have hdiff_re : u₁_re - embH1 L hL (fun x => (v₁ x).re) hv₁_re =
+        h1MulSmooth L hs₁ (U₁_re - G_re) := by
+      rw [h1MulSmooth_sub, h1MulSmooth_embH1 hL hs₁ (hg_re.of_le (by norm_num))]
+      congr 1; apply Subtype.ext; apply Lp.ext
+      filter_upwards [(memLp_two_μBox3_of_continuous L (continuous_jet4 hv₁_re)).coeFn_toLp,
+        (memLp_two_μBox3_of_continuous L
+          (continuous_jet4 ((hs₁.of_le (by norm_num)).mul (hg_re.of_le (by norm_num))))).coeFn_toLp]
+        with x h1 h2
+      change ((memLp_two_μBox3_of_continuous L (continuous_jet4 hv₁_re)).toLp _ x) =
+        ((memLp_two_μBox3_of_continuous L
+          (continuous_jet4 ((hs₁.of_le (by norm_num)).mul (hg_re.of_le (by norm_num))))).toLp _ x)
+      rw [h1, h2, hs1_mul_re]
+    have hdiff_im : u₁_im - embH1 L hL (fun x => (v₁ x).im) hv₁_im =
+        h1MulSmooth L hs₁ (U₁_im - G_im) := by
+      rw [h1MulSmooth_sub, h1MulSmooth_embH1 hL hs₁ (hg_im.of_le (by norm_num))]
+      congr 1; apply Subtype.ext; apply Lp.ext
+      filter_upwards [(memLp_two_μBox3_of_continuous L (continuous_jet4 hv₁_im)).coeFn_toLp,
+        (memLp_two_μBox3_of_continuous L
+          (continuous_jet4 ((hs₁.of_le (by norm_num)).mul (hg_im.of_le (by norm_num))))).coeFn_toLp]
+        with x h1 h2
+      change ((memLp_two_μBox3_of_continuous L (continuous_jet4 hv₁_im)).toLp _ x) =
+        ((memLp_two_μBox3_of_continuous L
+          (continuous_jet4 ((hs₁.of_le (by norm_num)).mul (hg_im.of_le (by norm_num))))).toLp _ x)
+      rw [h1, h2, hs1_mul_im]
+    have hL2_eq : ∫ x in boxSetND e3 L,
+          ‖((((u₁_re.1 x : EuclideanSpace ℝ (Fin 4)) 0 : ℝ) : ℂ) +
+              Complex.I * (((u₁_im.1 x : EuclideanSpace ℝ (Fin 4)) 0 : ℝ) : ℂ)) - v₁ x‖ ^ 2 =
+        h1ValNormSq L (u₁_re - embH1 L hL (fun x => (v₁ x).re) hv₁_re) +
+          h1ValNormSq L (u₁_im - embH1 L hL (fun x => (v₁ x).im) hv₁_im) := by
+      rw [h1ValNormSq_eq_int_ks, h1ValNormSq_eq_int_ks]
+      have hi1 :=
+        (memLp_h1_coord_ks L (u₁_re - embH1 L hL (fun x => (v₁ x).re) hv₁_re) 0).integrable_sq
+      have hi2 :=
+        (memLp_h1_coord_ks L (u₁_im - embH1 L hL (fun x => (v₁ x).im) hv₁_im) 0).integrable_sq
+      rw [← integral_add hi1 hi2]
+      refine integral_congr_ae ?_
+      filter_upwards [Lp.coeFn_sub u₁_re.1 (embH1 L hL (fun x => (v₁ x).re) hv₁_re).1,
+        Lp.coeFn_sub u₁_im.1 (embH1 L hL (fun x => (v₁ x).im) hv₁_im).1,
+        (memLp_two_μBox3_of_continuous L (continuous_jet4 hv₁_re)).coeFn_toLp,
+        (memLp_two_μBox3_of_continuous L (continuous_jet4 hv₁_im)).coeFn_toLp] with x hr hi hvr hvi
+      have hre_x : ((u₁_re - embH1 L hL (fun z => (v₁ z).re) hv₁_re).1 x :
+          EuclideanSpace ℝ (Fin 4)) 0 = (u₁_re.1 x : EuclideanSpace ℝ (Fin 4)) 0 - (v₁ x).re := by
+        change ((u₁_re.1 - (embH1 L hL (fun z => (v₁ z).re) hv₁_re).1) x :
+          EuclideanSpace ℝ (Fin 4)) 0 = _
+        rw [hr, Pi.sub_apply]
+        change (u₁_re.1 x : EuclideanSpace ℝ (Fin 4)) 0 -
+          ((memLp_two_μBox3_of_continuous L (continuous_jet4 hv₁_re)).toLp (jet4 _) x 0) = _
+        rw [hvr]; simp [jet4]
+      have him_x : ((u₁_im - embH1 L hL (fun z => (v₁ z).im) hv₁_im).1 x :
+          EuclideanSpace ℝ (Fin 4)) 0 = (u₁_im.1 x : EuclideanSpace ℝ (Fin 4)) 0 - (v₁ x).im := by
+        change ((u₁_im.1 - (embH1 L hL (fun z => (v₁ z).im) hv₁_im).1) x :
+          EuclideanSpace ℝ (Fin 4)) 0 = _
+        rw [hi, Pi.sub_apply]
+        change (u₁_im.1 x : EuclideanSpace ℝ (Fin 4)) 0 -
+          ((memLp_two_μBox3_of_continuous L (continuous_jet4 hv₁_im)).toLp (jet4 _) x 0) = _
+        rw [hvi]; simp [jet4]
+      rw [hre_x, him_x, Complex.sq_norm, Complex.normSq_apply]; simp [sq]
+    have hdiv_res : ∫ x in boxSetND e3 L,
+        ‖divAnisoOpND e3 (anisoRealToC (isoMat3 γ₁)) u₁ x‖ ^ 2 ≤ C_max * η₁ := by
+      have hliouv : ∀ x : R3, divAnisoOpND e3 (anisoRealToC (isoMat3 γ₁)) u₁ x =
+          -(realCondSqrt γ₁ x * (-laplacian v₁ x + liouvillePotentialReal γ₁ x * v₁ x)) :=
+        fun x => by
+        have h1 := divAnisoOpND_isoMat3_liouville hγ₁ hγ₁pos hv₁ x
+        linear_combination h1
+      have hpt : ∀ x ∈ boxSetND e3 L,
+          ‖divAnisoOpND e3 (anisoRealToC (isoMat3 γ₁)) u₁ x‖ ^ 2 ≤
+            C_max * ‖-laplacian v₁ x + liouvillePotentialReal γ₁ x * v₁ x‖ ^ 2 := fun x _ => by
+        rw [hliouv x, norm_neg, norm_mul, mul_pow]
+        have hsq : ‖realCondSqrt γ₁ x‖ ^ 2 = γ₁ x := by
+          unfold realCondSqrt
+          rw [Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
+            Real.sq_sqrt (hγ₁pos x).le]
+        rw [hsq]
+        exact mul_le_mul_of_nonneg_right (hbnd₁ x).2 (sq_nonneg _)
+      have hq₁_c : Continuous (liouvillePotentialReal γ₁) := by
+        have hsc := contDiff_realCondSqrt hγ₁ hγ₁pos
+        have hl : Continuous (laplacian (realCondSqrt γ₁)) := by
+          rw [funext (laplacian_eq_sum_dirDeriv2 e3 (realCondSqrt γ₁))]
+          exact continuous_finsetSum_ksu _ fun j _ => continuous_dirDeriv2 e3 j hsc
+        exact hl.div hsc.continuous (realCondSqrt_ne_zero hγ₁pos)
+      have hlap_v1_c : Continuous (laplacian v₁) := by
+        rw [funext (laplacian_eq_sum_dirDeriv2 e3 v₁)]
+        exact continuous_finsetSum_ksu _ fun j _ => continuous_dirDeriv2 e3 j hv₁
+      have hr_c : Continuous (fun x => -laplacian v₁ x + liouvillePotentialReal γ₁ x * v₁ x) :=
+        hlap_v1_c.neg.add (hq₁_c.mul hv₁.continuous)
+      have hl_c : Continuous (fun x => ‖divAnisoOpND e3 (anisoRealToC (isoMat3 γ₁)) u₁ x‖ ^ 2) := by
+        rw [show (fun x => ‖divAnisoOpND e3 (anisoRealToC (isoMat3 γ₁)) u₁ x‖ ^ 2) =
+            fun x => ‖-(realCondSqrt γ₁ x * (-laplacian v₁ x +
+              liouvillePotentialReal γ₁ x * v₁ x))‖ ^ 2 from funext fun x => by rw [hliouv x]]
+        exact (((contDiff_realCondSqrt hγ₁ hγ₁pos).continuous.mul hr_c).neg.norm).pow 2
+      have hi_r : IntegrableOn (fun x =>
+          C_max * ‖-laplacian v₁ x + liouvillePotentialReal γ₁ x * v₁ x‖ ^ 2)
+          (boxSetND e3 L) volume :=
+        (integrableOn_box3_R_ksu (L := L) (g := fun x =>
+          ‖-laplacian v₁ x + liouvillePotentialReal γ₁ x * v₁ x‖ ^ 2) (hr_c.norm.pow 2)).const_mul _
+      calc ∫ x in boxSetND e3 L, ‖divAnisoOpND e3 (anisoRealToC (isoMat3 γ₁)) u₁ x‖ ^ 2
+          ≤ ∫ x in boxSetND e3 L,
+              C_max * ‖-laplacian v₁ x + liouvillePotentialReal γ₁ x * v₁ x‖ ^ 2 :=
+            setIntegral_mono_on (integrableOn_box3_R_ksu (L := L) hl_c) hi_r
+              (measurableSet_boxSetND e3 L) hpt
+        _ = C_max * (∫ x in boxSetND e3 L,
+              ‖-laplacian v₁ x + liouvillePotentialReal γ₁ x * v₁ x‖ ^ 2) := integral_const_mul _ _
+        _ ≤ C_max * η₁ := mul_le_mul_of_nonneg_left hres hCmax.le
+    have hA₁ : ∀ i j : Fin 3, ContDiff ℝ 2 (fun x => isoMat3 γ₁ x i j) := fun i j => by
+      unfold isoMat3; by_cases h : i = j <;> simp [h, hγ₁, contDiff_const]
+    have hap := aniso_box_H1_apriori_est_weak_C hL hc_min hA₁ (isAnisoElliptic_isoMat3 hbnd₁) hu₁
+    have hgrad_le : h1GradNormSq L (U₁_re - G_re) + h1GradNormSq L (U₁_im - G_im) ≤
+        (L ^ 2 / (12 * c_min ^ 2)) * (C_max * η₁) :=
+      hap.trans (mul_le_mul_of_nonneg_left hdiv_res (by positivity))
+    have hval_re := (h1ValNormSq_h1MulSmooth_sqrt_le_ks hγ₁ hγ₁pos (fun x => (hbnd₁ x).2)
+      (U₁_re - G_re)).trans (mul_le_mul_of_nonneg_left (h10_poincare_ineq hL
+        (weakAnisoDirichletLift_sub_mem hL hc_min (continuous_isoMat3 hγ₁.continuous)
+          (isAnisoElliptic_isoMat3 hbnd₁) G_re)) hCmax.le)
+    have hval_im := (h1ValNormSq_h1MulSmooth_sqrt_le_ks hγ₁ hγ₁pos (fun x => (hbnd₁ x).2)
+      (U₁_im - G_im)).trans (mul_le_mul_of_nonneg_left (h10_poincare_ineq hL
+        (weakAnisoDirichletLift_sub_mem hL hc_min (continuous_isoMat3 hγ₁.continuous)
+          (isAnisoElliptic_isoMat3 hbnd₁) G_im)) hCmax.le)
+    rw [hL2_eq, hdiff_re, hdiff_im]
+    calc h1ValNormSq L (h1MulSmooth L hs₁ (U₁_re - G_re)) +
+          h1ValNormSq L (h1MulSmooth L hs₁ (U₁_im - G_im))
+        ≤ C_max * (L ^ 2 / 12 * h1GradNormSq L (U₁_re - G_re)) +
+          C_max * (L ^ 2 / 12 * h1GradNormSq L (U₁_im - G_im)) := add_le_add hval_re hval_im
+      _ = C_max * (L ^ 2 / 12) *
+            (h1GradNormSq L (U₁_re - G_re) + h1GradNormSq L (U₁_im - G_im)) := by ring
+      _ ≤ C_max * (L ^ 2 / 12) * ((L ^ 2 / (12 * c_min ^ 2)) * (C_max * η₁)) :=
+            mul_le_mul_of_nonneg_left hgrad_le (by positivity)
+      _ = C_max ^ 2 * (L ^ 4 / (144 * c_min ^ 2)) * η₁ := by ring
+  · filter_upwards [(hmem_F u₁_re u₂_re).coeFn_toLp, (hmem_F u₁_im u₂_im).coeFn_toLp,
+      Lp.coeFn_sub u₂_re.1 u₁_re.1, Lp.coeFn_sub u₂_im.1 u₁_im.1] with x hFr hFi hwr hwi
+    change ((((F_re : R3 → ℝ) x : ℝ) : ℂ) + Complex.I * (((F_im : R3 → ℝ) x : ℝ) : ℂ)) +
+        liouvillePotentialReal γ₂ x *
+          ((((w_re.1 x : EuclideanSpace ℝ (Fin 4)) 0 : ℝ) : ℂ) +
+            Complex.I * (((w_im.1 x : EuclideanSpace ℝ (Fin 4)) 0 : ℝ) : ℂ)) = _
+    have hwr0 : (w_re.1 x : EuclideanSpace ℝ (Fin 4)) 0 =
+        (u₂_re.1 x : EuclideanSpace ℝ (Fin 4)) 0 - (u₁_re.1 x : EuclideanSpace ℝ (Fin 4)) 0 := by
+      change ((u₂_re.1 - u₁_re.1) x : EuclideanSpace ℝ (Fin 4)) 0 = _; rw [hwr, Pi.sub_apply]; rfl
+    have hwi0 : (w_im.1 x : EuclideanSpace ℝ (Fin 4)) 0 =
+        (u₂_im.1 x : EuclideanSpace ℝ (Fin 4)) 0 - (u₁_im.1 x : EuclideanSpace ℝ (Fin 4)) 0 := by
+      change ((u₂_im.1 - u₁_im.1) x : EuclideanSpace ℝ (Fin 4)) 0 = _; rw [hwi, Pi.sub_apply]; rfl
+    rw [hFr, hFi, hwr0, hwi0, liouvillePotentialReal_eq_ofReal_R hγ₁ hγ₁pos x,
+      liouvillePotentialReal_eq_ofReal_R hγ₂ hγ₂pos x]
+    push_cast; ring
+
+/-- Public form of `h1_ibp_wedge_collar_ks`: the boundary term of a wedge-collared `γ` is `0`. -/
+theorem wedgeBdryTerm_eq_zero_of_wedgeCollar {L δ c_min C_max : ℝ} (hL : 0 < L) (hδ : 0 < δ)
+    (hδL : δ < L / 2) (hc_min : 0 < c_min)
+    {γ : R3 → ℝ} (hγ : ContDiff ℝ 2 γ) (hbnd : ∀ x, c_min ≤ γ x ∧ γ x ≤ C_max)
+    (hcol : HasWedgeCollar L δ γ)
+    (u : H1Box3 L) {φ : R3 → ℝ} (hφ : ContDiff ℝ 2 φ)
+    (hfive : VanishesFiveUnmeasuredFaces3D L φ) :
+    wedgeBdryTerm L (fun x => Real.sqrt (γ x)) u φ = 0 := by
+  unfold wedgeBdryTerm
+  exact Finset.sum_eq_zero fun k _ =>
+    h1_ibp_wedge_collar_ks hL hδ hδL hc_min hγ hbnd hcol u hφ hfive k
+
+/-- With `γ₁ = γ₂` on the wedge collar and `φ` vanishing on the five unmeasured faces,
+`φ/√γ₁ − φ/√γ₂ ∈ H¹₀(Q_L)` (`AH96b`). -/
+theorem embH1_div_sqrt_sub_mem_H10 {L δ c_min C_max : ℝ} (hL : 0 < L) (hc_min : 0 < c_min)
+    {γ₁ γ₂ : R3 → ℝ} (hγ₁ : ContDiff ℝ 2 γ₁) (hγ₂ : ContDiff ℝ 2 γ₂)
+    (hbnd₁ : ∀ x, c_min ≤ γ₁ x ∧ γ₁ x ≤ C_max) (hbnd₂ : ∀ x, c_min ≤ γ₂ x ∧ γ₂ x ≤ C_max)
+    (hcolEq : HasWedgeCollarEq L δ γ₁ γ₂) {φ : R3 → ℝ} (hφ : ContDiff ℝ 2 φ)
+    (hfive : VanishesFiveUnmeasuredFaces3D L φ)
+    (h₁ : ContDiff ℝ 1 (fun x => (Real.sqrt (γ₁ x))⁻¹ * φ x))
+    (h₂ : ContDiff ℝ 1 (fun x => (Real.sqrt (γ₂ x))⁻¹ * φ x)) :
+    embH1 L hL (fun x => (Real.sqrt (γ₁ x))⁻¹ * φ x) h₁ -
+      embH1 L hL (fun x => (Real.sqrt (γ₂ x))⁻¹ * φ x) h₂ ∈ H10Box3 L hL := by
+  have hinv : ∀ {γ : R3 → ℝ}, ContDiff ℝ 2 γ → (∀ x, c_min ≤ γ x ∧ γ x ≤ C_max) →
+      ContDiff ℝ 2 (fun x => (Real.sqrt (γ x))⁻¹ * φ x) := fun {γ} hγ hb => by
+    have hp : ∀ x, 0 < γ x := fun x => lt_of_lt_of_le hc_min (hb x).1
+    have hs : ContDiff ℝ 2 (fun x => Real.sqrt (γ x)) :=
+      contDiff_iff_contDiffAt.mpr fun z => hγ.contDiffAt.sqrt (hp z).ne'
+    have hsi : ContDiff ℝ 2 (fun x => (Real.sqrt (γ x))⁻¹) :=
+      contDiff_iff_contDiffAt.mpr fun z =>
+        (contDiffAt_inv ℝ (Real.sqrt_pos.mpr (hp z)).ne').comp z hs.contDiffAt
+    exact hsi.mul hφ
+  have hbdry : VanishesBoxBdryR L (fun x => (Real.sqrt (γ₁ x))⁻¹ * φ x -
+      (Real.sqrt (γ₂ x))⁻¹ * φ x) := fun j y hy => by
+    have h4face : ∀ (s' : ℝ),
+        ((j = 0 ∧ |s'| = L / 2) ∨ (j = 1 ∧ s' = L / 2) ∨ (j = 2 ∧ s' = L / 2)) →
+        (Real.sqrt (γ₁ (boxPoint e3 j s' y)))⁻¹ * φ (boxPoint e3 j s' y) -
+          (Real.sqrt (γ₂ (boxPoint e3 j s' y)))⁻¹ * φ (boxPoint e3 j s' y) = 0 := fun s' hjs => by
+      have hge1 : -L / 2 ≤ boxPoint e3 j s' y 1 := by
+        rcases (show j = 0 ∨ j = 1 ∨ j = 2 by omega) with rfl | rfl | rfl
+        · rw [show (1 : Fin 3) = (0 : Fin 3).succAbove 0 from rfl, boxPoint_e3_apply_succAbove]
+          exact (hy 0 (Set.mem_univ _)).1.le
+        · rw [boxPoint_e3_apply_same]
+          rcases hjs with ⟨h, _⟩ | ⟨_, rfl⟩ | ⟨h, _⟩
+          · simp at h
+          · linarith
+          · simp at h
+        · rw [show (1 : Fin 3) = (2 : Fin 3).succAbove 1 from rfl, boxPoint_e3_apply_succAbove]
+          exact (hy 1 (Set.mem_univ _)).1.le
+      have hge2 : -L / 2 ≤ boxPoint e3 j s' y 2 := by
+        rcases (show j = 0 ∨ j = 1 ∨ j = 2 by omega) with rfl | rfl | rfl
+        · rw [show (2 : Fin 3) = (0 : Fin 3).succAbove 1 from rfl, boxPoint_e3_apply_succAbove]
+          exact (hy 1 (Set.mem_univ _)).1.le
+        · rw [show (2 : Fin 3) = (1 : Fin 3).succAbove 1 from rfl, boxPoint_e3_apply_succAbove]
+          exact (hy 1 (Set.mem_univ _)).1.le
+        · rw [boxPoint_e3_apply_same]
+          rcases hjs with ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, rfl⟩
+          · simp at h
+          · simp at h
+          · linarith
+      have hcond : L / 2 - δ ≤ |boxPoint e3 j s' y 0| ∨
+          L / 2 - δ ≤ boxPoint e3 j s' y 1 ∨ L / 2 - δ ≤ boxPoint e3 j s' y 2 := by
+        rcases hjs with ⟨rfl, hab⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+        · left; rw [boxPoint_e3_apply_same, hab]; linarith
+        · right; left; rw [boxPoint_e3_apply_same]; linarith
+        · right; right; rw [boxPoint_e3_apply_same]; linarith
+      rw [hcolEq _ hge1 hge2 hcond]; ring
+    have hy_icc : ∀ i : Fin 2, y i ∈ Set.Icc (-L / 2) (L / 2) :=
+      fun i => Set.Ioc_subset_Icc_self (hy i (Set.mem_univ i))
+    rcases (show j = 0 ∨ j = 1 ∨ j = 2 by omega) with rfl | rfl | rfl
+    · exact ⟨h4face (L / 2) (Or.inl ⟨rfl, abs_of_pos (half_pos hL)⟩),
+        h4face (-L / 2) (Or.inl ⟨rfl, by rw [neg_div, abs_neg, abs_of_pos (half_pos hL)]⟩)⟩
+    · refine ⟨h4face (L / 2) (Or.inr (Or.inl ⟨rfl, rfl⟩)), ?_⟩
+      dsimp only; rw [(hfive.2.1 y hy_icc).2]; ring
+    · refine ⟨h4face (L / 2) (Or.inr (Or.inr ⟨rfl, rfl⟩)), ?_⟩
+      dsimp only; rw [(hfive.2.2 y hy_icc).2]; ring
+  rw [← embH1_sub hL h₁ h₂]
+  exact embH1_mem_H10Box3 hL ((hinv hγ₁ hbnd₁).sub (hinv hγ₂ hbnd₂)) hbdry
+
+end AH96bCollarEq
+
 end MathlibExt.Analysis.Scattering.KenigSaloHybridHiddenFaceFree3D
 
 end
