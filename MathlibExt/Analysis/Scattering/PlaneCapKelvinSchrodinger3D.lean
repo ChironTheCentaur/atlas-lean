@@ -44,7 +44,16 @@ noncomputable section
 
 namespace MathlibExt.Analysis.Scattering.PlaneCapKelvinSchrodinger3D
 
-open MeasureTheory EuclideanGeometry Metric Filter Topology InnerProductSpace
+open MeasureTheory EuclideanGeometry Metric Filter Topology
+open _root_.InnerProductSpace
+open MathlibExt.Analysis.Scattering.HelmholtzVolumeScattering
+open MathlibExt.Analysis.Scattering.FaddeevCGOInversionND
+open MathlibExt.Analysis.Scattering.BoxGreensAlessandriniDtN
+open MathlibExt.Analysis.Scattering.AnisotropicCalderon3D
+open MathlibExt.Analysis.Scattering.BoxSobolevH1DtN3D
+open MathlibExt.Analysis.Scattering.PartialDataCalderon3DBukhgeimUhlmann
+open MathlibExt.Analysis.Scattering.MultiFaceCornerReflectionCalderon3D
+open MathlibExt.Analysis.Scattering.KenigSaloHybridSingleFaceNoCollar3D
 open MathlibExt.Analysis.Scattering.PlaneCapInversionTransport3D
 open MathlibExt.Analysis.Scattering.PlaneCapCalderon3D
 open MathlibExt.Analysis.Scattering.PlaneCapCalderonMain3D
@@ -294,8 +303,8 @@ theorem continuous_laplacian_of_contDiff {f : E3 → ℝ} (hf : ContDiff ℝ 2 f
     Continuous (Laplacian.laplacian f) := by
   rw [laplacian_eq_iteratedFDeriv_stdOrthonormalBasis]
   have hc := hf.continuous_iteratedFDeriv (m := 2) le_rfl
-  refine continuous_finset_sum _ fun i _ => ?_
-  exact hc.clm_apply continuous_const |>.congr fun x => rfl
+  refine continuous_finsetSum _ fun i _ => ?_
+  exact (continuous_eval_const _).comp hc
 
 theorem continuous_capHatPot {L : ℝ} (hL : 0 < L) {p : E3} {r : ℝ} (hr : r ≠ 0) {b : E3}
     (hpb : 2 * L < ‖p - b‖) {γ : E3 → ℝ} (hγ : ContDiff ℝ 2 γ) (hpos : ∀ x, 0 < γ x) :
@@ -324,29 +333,25 @@ theorem isOpen_openCollar (L δ : ℝ) : IsOpen (openCollar L δ) := by
     ((isOpen_lt continuous_const h1).union (isOpen_lt continuous_const h2)))
 
 /-- **`γ = 1` on the physical collar ⇒ `q̂ = 0` on the cube collar.** If `γ ∘ M = 1` on the open
-collar, then the potential `q̂` vanishes on the closed cube's `δ'`-collar for every `δ' < δ`. -/
-theorem capHatPot_eq_zero_of_collar {L δ δ' : ℝ} (hL : 0 < L) {p : E3} {r : ℝ} (hr : r ≠ 0)
-    {b : E3} (hpb : 2 * L < ‖p - b‖) (hδ' : δ' < δ) {γ : E3 → ℝ} (hpos : ∀ x, 0 < γ x)
+collar, then the potential `q̂` vanishes at every point of the closed cube in the open `δ`-collar
+(the collar shape of AH95b's `hidden_face_free_schrodinger_calderon_3D`). -/
+theorem capHatPot_eq_zero_of_collar {L δ : ℝ} (hL : 0 < L) {p : E3} {r : ℝ}
+    {b : E3} (hpb : 2 * L < ‖p - b‖) {γ : E3 → ℝ}
     (hcol : ∀ z ∈ openCollar L δ, γ (planeCapMap p r b z) = 1) {z : E3}
-    (hz : z ∈ closedBox3 L) (hzc : L / 2 - δ' ≤ |z 0| ∨ L / 2 - δ' ≤ z 1 ∨ L / 2 - δ' ≤ z 2) :
+    (hz : z ∈ closedBox3 L) (hzc : L / 2 - δ < |z 0| ∨ L / 2 - δ < z 1 ∨ L / 2 - δ < z 2) :
     capHatPot hL p r b γ z = 0 := by
   -- `z` lies in the open collar
   have hzb : z ∈ ball (0 : E3) L := by
     have h := norm_lt_of_capCutoff_ne_zero hL (z := z)
       (by rw [capCutoff_eq_one_of_mem_closedBox3 hL hz]; exact one_ne_zero)
     exact mem_ball_zero_iff.mpr h
-  have hzo : z ∈ openCollar L δ := by
-    refine ⟨hzb, ?_⟩
-    rcases hzc with h | h | h
-    · exact Or.inl (by linarith)
-    · exact Or.inr (Or.inl (by linarith))
-    · exact Or.inr (Or.inr (by linarith))
+  have hzo : z ∈ openCollar L δ := ⟨hzb, hzc⟩
   have hzp : z ≠ p - b := by
     intro h; rw [h, mem_ball_zero_iff] at hzb; linarith
   -- near `z`, `γ̂ = λ²` with `λ = |r| kAmp p (· + b)`
   have hcut : ∀ᶠ w in 𝓝 z, capCutoff hL w = 1 := by
     have hU : IsOpen {w : E3 | ∀ j, |w j| < L / 2 + L / 40} := by
-      simp only [Set.setOf_forall]
+      simp only [Set.ofPred_forall]
       exact isOpen_iInter_of_finite fun j =>
         isOpen_lt ((EuclideanSpace.proj (𝕜 := ℝ) j).continuous.abs) continuous_const
     have hzU : z ∈ {w : E3 | ∀ j, |w j| < L / 2 + L / 40} := fun j => by
@@ -418,7 +423,8 @@ theorem unitCollarWitness_centre {L δ : ℝ} (hδL : δ < L / 2) {p : E3} {r : 
   norm_num
 
 /-- The witness is `C²` on all of `ℝ³` (it vanishes near the pole, where `M⁻¹` is singular). -/
-theorem contDiff_unitCollarWitness {L δ : ℝ} (hδL : δ < L / 2) {p : E3} {r : ℝ} (hr : r ≠ 0)
+theorem contDiff_unitCollarWitness {L δ : ℝ} (hL : 0 < L) (hδ : 0 < δ) (hδL : δ < L / 2) {p : E3}
+    {r : ℝ} (hr : r ≠ 0)
     {b : E3} (hpb : L < ‖p - b‖) : ContDiff ℝ 2 (unitCollarWitness hδL p r b) := by
   refine contDiff_iff_contDiffAt.mpr fun x => ?_
   unfold unitCollarWitness
@@ -427,7 +433,9 @@ theorem contDiff_unitCollarWitness {L δ : ℝ} (hδL : δ < L / 2) {p : E3} {r 
   · subst hx
     -- near the pole `M⁻¹` sends everything outside `ball 0 L`
     set ε : ℝ := r ^ 2 / (‖x - b‖ + L)
-    have hε : 0 < ε := by have := norm_nonneg (x - b); positivity
+    have hε : 0 < ε := by
+      have := norm_nonneg (x - b); have := pow_pos (abs_pos.mpr hr) 2; rw [sq_abs] at this
+      positivity
     refine (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
     filter_upwards [ball_mem_nhds x hε] with y hy
     refine (witnessBump hδL).zero_of_le_dist ?_
@@ -462,7 +470,7 @@ theorem unitCollarWitness_not_robin {ρ r L δ b₀ : ℝ} (hρ : ρ ≠ 0) (hr 
   have hz₀n : ‖z₀‖ < L := by
     have h : ‖z₀‖ ^ 2 = L ^ 2 / 2 := by
       rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_three]
-      simp [z₀, mkR3_apply_0, mkR3_apply_1, mkR3_apply_2]; ring
+      simp [z₀, mkR3_apply_0, mkR3_apply_1, mkR3_apply_2]; ring_nf; rw [sq_abs]
     nlinarith [norm_nonneg z₀]
   have hz₀b : z₀ ∈ ball (0 : E3) L := mem_ball_zero_iff.mpr hz₀n
   have hz₀c : z₀ ∈ openCollar L δ := by
@@ -484,8 +492,7 @@ theorem unitCollarWitness_not_robin {ρ r L δ b₀ : ℝ} (hρ : ρ ≠ 0) (hr 
         hcont.preimage_mem_nhds (by rw [hinv]; exact (isOpen_openCollar L δ).mem_nhds hz₀c)
       filter_upwards [hU] with x hx
       rw [unitCollarWitness, witnessBump_eq_zero_of_mem_openCollar hδL hx, add_zero]
-    rw [hev.fderiv_eq, fderiv_const, Pi.zero_apply, ContinuousLinearMap.zero_apply,
-      hev.self_of_nhds]
-    norm_num
+    rw [hev.fderiv_eq, hev.self_of_nhds]
+    simp
 
 end MathlibExt.Analysis.Scattering.PlaneCapKelvinSchrodinger3D
