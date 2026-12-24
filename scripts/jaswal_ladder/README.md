@@ -88,3 +88,39 @@ One command runs a whole file, with restart, claim and save:
 It refuses a file another container holds (`$SAVE/claims/F<N>_<m>`, refreshed every 2 min, stale after 30), runs two workers split by chart
 type, then retries alone any chart a worker lost for memory. After a restart, run the same command again: it
 restores state and finished charts from `$SAVE`. The box cap defaults to 200,000 here, so pass 1 and pass 2 are one pass.
+## N22 / N23 pair rows: `FormDataM` (part A, 2026-12-23)
+
+`gen_data.py ... --formdatam` reads the whole file (base fields + `squares`, `discount`, `mass`, `spread`;
+`upper_cos` is a domain field, not a term) and writes `Ladder/DataM/F<N>_<m>.lean`: the file's `FileTab`
+with the home shares carrying the extra one-point slope (`− δ_{k,r} V_k(r,r)` and the moments' `b_r + d_r`),
+and `tabM : FileTabM 2` (`Ladder/FileDataM.lean`) with the mode (`mean` for N22 m6-8 and every N23 file,
+`disc δ` for N22 m9) and the moments as named tables (`square`, `clip`, `mass`, `spreadVar`, `spreadVert`).
+`tabM.fdm : FormDataM` is what `markedData_ofM` takes; `momsOK` (`decide +kernel`, in each module) gives its
+hypothesis `hM` through `FileTabM.moms_nonneg`.
+
+Self-check (exact, in the generator): a mirror of `G2M` (pairs) and `G3` (triples) with these tables equals
+`λ · (rows + upper)` of the deposit's own checker for the kind, `two_class/products.py` `build_rows` (N22) or
+`fixed_steps/lower23.py` `prepare` (N23), on every pair and triple type of all 10 files.
+`selftest_formdatam.sh DEP` plants 8 defects (share slope dropped, mean mode off, a moment's weight doubled,
+discounts zeroed) that must each fail it. `gate_formdatam.sh ATLAS DEP` runs both, checks the committed
+modules are the generator's bytes, builds them, audits axioms by grep, and plants 4 data defects + 1 `sorry`.
+
+Not done here: the pair charts. `G2M` has a `u v` term (mean mode, moments), so `PairRowPoly`'s affine
+`A + a B₁ + b B₂` and `Charts.PairCharts` do not apply as they stand (N22 m9, discount only, stays affine).
+
+## Pair charts with a u*v term (`uv/`)
+
+Pair rows of FormDataM files are bilinear in the marks: R(y, a, b) = A(y) + B1(y) a + B2(y) b + W(y) a b.
+`Charts.PairChartsUVK` (MarkedBound/Bridge/ChartsUV.lean) asks R <= L at the four corners for every
+cosine up to min(cap, kappa) and on the cap face under the ceiling kappa; `pair_le_uvK` gives R <= L on
+the whole region. `UVRow.pairChartsUVK_of` (MarkedBound/Bridge/ChartsUVKernel.lean) proves it from one
+decidable test `UVRow.ok` (corner cosine pieces + cap-face strips cut where the cap meets the ceiling,
+each a WeightedFlags `chk2`), and `pairChartsUVK_of_round` carries the charts of a rounded row r' over to
+r (`roundOK r r' c`: R <= c R' + (L - c L') on the box, kappa <= 1).
+
+- `uv/uv_charts.py ROW.json OUT.lean [--ns NS] [--round BITS] [--fmax 6] [--fcmax 1] [--scale M]`:
+  JSON row -> Lean module (one `decide +kernel` per piece; `charts`, and `charts0` for the row as given
+  when rounding). Input format and statement: BB7-T2c/uv/UV_CHARTS_FORMAT.md in the project files.
+- `uv/export_ladder_rows.py DEP N m OUT`: the deposit's own pair rows of a box file as JSON.
+- `uv/driver_uv.py DEP RUNS [N m ...]`: restart-proof build of all box-file pair rows (state.jsonl).
+- `uv/selftest_uv.sh`: 2 controls must pass and 6 plants must fail; prints SELFTEST_UV_OK.
