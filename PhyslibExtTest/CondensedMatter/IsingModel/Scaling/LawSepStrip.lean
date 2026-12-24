@@ -14,7 +14,7 @@ public import Mathlib
 /-!
 # Tests for `Scaling.LawSepStrip`
 
-Axiom audit of 11 declarations (standard axioms only), the match with `PinnedEq.eqOne` and a non-vacuous instance.
+Axiom audit of 10 declarations (standard axioms only), the match with `PinnedEq.eqOne` and a non-vacuous instance.
 -/
 
 @[expose] public section
@@ -62,40 +62,33 @@ info: 'StatMech.Ising.Scaling.Law.SepBlock.exists_oddStripInputs' depends on axi
 #guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.SepBlock.exists_oddStripInputs
 
 /--
-info: 'StatMech.Ising.Scaling.Law.SepBlock.eqOne_smooth' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'StatMech.Ising.Scaling.Law.SepBlock.eqOne_ising' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.SepBlock.eqOne_smooth
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.SepBlock.eqOne_ising
 
 /--
-info: 'StatMech.Ising.Scaling.Law.SepBlock.exists_smooth_group' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'StatMech.Ising.Scaling.Law.SepBlock.momentRotInv_ising3_two' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.SepBlock.exists_smooth_group
-
-/--
-info: 'StatMech.Ising.Scaling.Law.SepBlock.oddConfig_smooth_nonzero' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.SepBlock.oddConfig_smooth_nonzero
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.SepBlock.momentRotInv_ising3_two
 
 open StatMech.Ising.Scaling StatMech.Ising.Scaling.Law.SepBlock StatMech.Ising.Scaling.Transfer
 open StatMech.Ising.Scaling.AngularInduction (PinnedEq OddConfig two_lt_three qiuμ)
-open scoped ContDiff Real
+open scoped Real
 
-/-- `eqOne_smooth` proves the statement of the field `PinnedEq.eqOne`, on smooth configurations. -/
-example {i j : Fin 3} {hij : i ≠ j} (P : PinnedEq hij) (m : ℕ)
-    (hrot : RotInvariantSep (isingMoment two_lt_three) (coordRot hij).rot (m + m))
-    (c : OddConfig 3 m i j) (hsm : ∀ l, ContDiff ℝ ∞ (c.gm.g l))
-    (hsp : ∀ l, ContDiff ℝ ∞ (c.gp.g l)) :
-    P.eqOne m hrot c = eqOne_smooth hij m hrot c hsm hsp := rfl
+/-- `eqOne_ising` proves the statement of the field `PinnedEq.eqOne`. -/
+example {i j : Fin 3} {hij : i ≠ j} (P : PinnedEq hij) : P.eqOne = eqOne_ising hij := rfl
 
-/-- Its hypotheses on the configuration hold for some configuration with nonzero tests. -/
+/-- It applies to a configuration all of whose outer tests and effective centre test are
+nonzero. -/
 example {i j : Fin 3} (hij : i ≠ j) (m : ℕ)
     (hrot : RotInvariantSep (isingMoment two_lt_three) (coordRot hij).rot (m + m)) :
     ∃ c : OddConfig 3 m i j, (∀ l, c.gm.g l ≠ 0) ∧ (∀ l, c.gp.g l ≠ 0) ∧
+      (fun z => c.ρ (z i, z j) * c.f z) ≠ 0 ∧
       ∃ F : ℂ → ℂ, Differentiable ℂ F ∧
         ∀ x : ℝ, F x = AngularInduction.oddQ hij AngularInduction.isingSepDensity m c x := by
-  obtain ⟨c, h1, h2, h3, h4, -⟩ := oddConfig_smooth_nonzero (d := 3) hij m
-  obtain ⟨F, hF, hQ, -⟩ := eqOne_smooth hij m hrot c h1 h2
-  exact ⟨c, h3, h4, F, hF, hQ⟩
+  obtain ⟨c, h3, h4, h5⟩ := AngularInduction.oddConfig_nonzero (d := 3) hij m
+  obtain ⟨F, hF, hQ, -⟩ := eqOne_ising hij m hrot c
+  exact ⟨c, h3, h4, h5, F, hF, hQ⟩
 
 /-- The rate of the strip fits the sector: `π / (2μ) + π/128 < π/2` at `μ = 6/5`. -/
 example : π / (2 * qiuμ) + π / 128 < π / 2 := by

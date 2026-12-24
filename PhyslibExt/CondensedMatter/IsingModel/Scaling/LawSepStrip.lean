@@ -13,7 +13,7 @@ public import PhyslibExt.CondensedMatter.IsingModel.Scaling.LawStripInputs
 public import PhyslibExt.CondensedMatter.IsingModel.Scaling.AngularClosed
 
 /-!
-# Eq. `(one)` for smooth odd configurations
+# Eq. `(one)` for the pinned odd function
 
 Z. Qiu, *Universal rotational invariance of three-dimensional spin models* (arXiv:2612.26587),
 `angle.tex`, `sec:odd`. The strip-vector inputs `OddStripInputs` of `LawSepOdd` are supplied by the
@@ -24,12 +24,9 @@ the reflected left tests `g ∘ τ` and of the right tests, over the coordinate 
   and one box for all angles below `π/2 - π/128`.
 * `offW_congr`: the model offset vector depends only on the tests and the offset directions.
 * `exists_oddStripInputs`: `OddStripInputs` for every scale constant, at heights above a threshold.
-* `eqOne_smooth`: **the conclusion of `PinnedEq.eqOne` for every odd configuration with smooth
-  outer tests**, from rotation invariance at order `m + m` only.
-
-* `oddConfig_smooth_nonzero`: smooth configurations with nonzero tests exist at every order.
-
-`OddConfig` assumes only continuity of the outer tests; the smoothness hypotheses here are extra.
+* `eqOne_ising`: **the field `PinnedEq.eqOne`**, for every odd configuration, from rotation
+  invariance at order `m + m` only (the induction hypothesis of the assembly).
+* `momentRotInv_ising3_two`: rotation invariance of the 3D Ising limit from eq.(two) alone.
 
 Following Qiu's proof (credit: Z. Qiu).
 -/
@@ -48,8 +45,8 @@ open StatMech.Ising.Scaling.AngleCharts StatMech.Ising.Scaling.WeightedStrip
 open StatMech.Ising.Scaling.SlabCost StatMech.Ising.Scaling.LatticeReflection
 open StatMech.Ising.Scaling.OffsetFourierDecay StatMech.Ising.Scaling.OffsetDerivsMove
 open StatMech.Ising.Scaling.LawStripRep
-open StatMech.Ising.Scaling.AngularInduction (GroupData OddConfig rotTests oddQ ContourGrowth qiuμ
-  two_lt_three oddConfig_nonzero)
+open StatMech.Ising.Scaling.AngularInduction (OddConfig rotTests oddQ ContourGrowth qiuμ
+  two_lt_three TwoConfig evenQ)
 open scoped ENNReal ContDiff Real
 
 variable {d : ℕ} {i j : Fin d}
@@ -189,52 +186,34 @@ end Odd
 
 /-! ## The three-dimensional Ising limit -/
 
-/-- **Eq. `(one)` for smooth configurations, in the exact form of `PinnedEq.eqOne`** (`d = 3`,
-`μ = 6/5`): the only hypotheses are smoothness of the outer tests and rotation invariance at order
-`m + m`. -/
-theorem eqOne_smooth {i j : Fin 3} (hij : i ≠ j) (m : ℕ)
+/-- **Eq. `(one)`: the field `PinnedEq.eqOne`** (`d = 3`, `μ = 6/5`), for every odd configuration.
+The only hypothesis is rotation invariance at order `m + m`, the induction hypothesis. -/
+theorem eqOne_ising {i j : Fin 3} (hij : i ≠ j) (m : ℕ)
     (hrot : RotInvariantSep (isingMoment two_lt_three) (coordRot hij).rot (m + m))
-    (c : OddConfig 3 m i j) (hsm : ∀ l, ContDiff ℝ ∞ (c.gm.g l))
-    (hsp : ∀ l, ContDiff ℝ ∞ (c.gp.g l)) :
+    (c : OddConfig 3 m i j) :
     ∃ F : ℂ → ℂ, Differentiable ℂ F ∧
       (∀ x : ℝ, F x = oddQ hij AngularInduction.isingSepDensity m c x) ∧
       ∃ Y : ℕ → ℝ, Tendsto Y atTop atTop ∧ ContourGrowth F (2 * qiuμ) Y := by
   have hπ := Real.pi_pos
   have hμ : 0 < qiuμ := by unfold qiuμ; norm_num
   have e : π / (2 * qiuμ) = 5 * π / 12 := by unfold qiuμ; ring
-  refine eqOne_of_stripInputs hij c hsm hsp hμ fun cs₀ hcs₀ => ?_
+  refine eqOne_of_stripInputs hij c c.gm.smooth c.gp.smooth hμ fun cs₀ hcs₀ => ?_
   have hcs : 0 < min cs₀ (1 / 8) := lt_min hcs₀ (by norm_num)
-  obtain ⟨Y₀, hY, D, WL, WR, h4, ht, hD, H⟩ := exists_oddStripInputs c hij hsm hsp hrot
+  obtain ⟨Y₀, hY, D, WL, WR, h4, ht, hD, H⟩ := exists_oddStripInputs c hij
+    c.gm.smooth c.gp.smooth hrot
     (a₀ := oddAngle) hμ (by unfold qiuμ; norm_num) (by rw [e]; linarith)
     (by rw [e]; unfold oddAngle; linarith) hcs (min_le_right _ _)
   exact ⟨_, hcs, min_le_right _ _, Y₀, hY, D, D, D, WL, WR, min_le_left _ _, h4, ht, hD, hD.le, H⟩
 
-/-! ## Non-vacuity -/
-
-/-- Every group of nonzero tests contains a group of nonzero smooth tests. -/
-theorem exists_smooth_group {m : ℕ} {U : Set (Fin d → ℝ)} (G : GroupData d m U)
-    (h : ∀ l, G.g l ≠ 0) :
-    ∃ G' : GroupData d m U, (∀ l, ContDiff ℝ ∞ (G'.g l)) ∧ ∀ l, G'.g l ≠ 0 := by
-  have key : ∀ l, ∃ f : (Fin d → ℝ) → ℝ, tsupport f ⊆ tsupport (G.g l) ∧ HasCompactSupport f ∧
-      ContDiff ℝ ∞ f ∧ f ≠ 0 := fun l => by
-    obtain ⟨z, hz⟩ := Function.ne_iff.1 (h l)
-    obtain ⟨f, h1, h2, h3, -, h5⟩ := exists_contDiff_tsupport_subset (n := (⊤ : ℕ∞))
-      ((G.cont l).isOpen_support.mem_nhds hz)
-    refine ⟨f, h1.trans (subset_tsupport _), h2, h3, fun h0 => ?_⟩
-    rw [h0] at h5
-    exact zero_ne_one h5
-  choose f h1 h2 h3 h4 using key
-  exact ⟨⟨f, fun l => (h3 l).continuous, h2, fun l => (h1 l).trans (G.sub l),
-    fun a b hab => (G.sep hab).mono (h1 a) (h1 b)⟩, h3, h4⟩
-
-/-- **The smoothness hypotheses are not vacuous**: at every order there is an odd configuration
-with smooth nonzero outer tests and a nonzero effective centre test. -/
-theorem oddConfig_smooth_nonzero (hij : i ≠ j) (m : ℕ) :
-    ∃ c : OddConfig d m i j, (∀ l, ContDiff ℝ ∞ (c.gm.g l)) ∧ (∀ l, ContDiff ℝ ∞ (c.gp.g l)) ∧
-      (∀ l, c.gm.g l ≠ 0) ∧ (∀ l, c.gp.g l ≠ 0) ∧ (fun z => c.ρ (z i, z j) * c.f z) ≠ 0 := by
-  obtain ⟨c, h1, h2, h3⟩ := oddConfig_nonzero (d := d) hij m
-  obtain ⟨Gm, a1, a2⟩ := exists_smooth_group c.gm h1
-  obtain ⟨Gp, b1, b2⟩ := exists_smooth_group c.gp h2
-  exact ⟨{ c with gm := Gm, gp := Gp }, a1, b1, a2, b2, h3⟩
+/-- **Rotation invariance of the 3D Ising limit from eq.(two) alone**: `momentRotInv_ising3_eq`
+with the field `PinnedEq.eqOne` supplied by `eqOne_ising`. -/
+theorem momentRotInv_ising3_two
+    (h2 : ∀ (i j : Fin 3) (hij : i ≠ j) (m : ℕ),
+      RotInvariantSep (isingMoment two_lt_three) (coordRot hij).rot (m + m) →
+      ∀ c : TwoConfig 3 m i j, ∃ F : ℂ → ℂ, Differentiable ℂ F ∧
+        (∀ x : ℝ, F x = evenQ hij AngularInduction.isingSepDensity m c x) ∧
+        ∃ Y : ℕ → ℝ, Tendsto Y atTop atTop ∧ ContourGrowth F (4 * qiuμ) Y) :
+    ∀ k, StatMech.Ising.Scaling.Transfer.MomentRotInv two_lt_three k :=
+  AngularInduction.momentRotInv_ising3_eq fun i j hij => ⟨eqOne_ising hij, h2 i j hij⟩
 
 end StatMech.Ising.Scaling.Law.SepBlock
