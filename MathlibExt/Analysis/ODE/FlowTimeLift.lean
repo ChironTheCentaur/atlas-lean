@@ -103,7 +103,8 @@ theorem odeGlobalFlow_timeLift_one {V : E → E} {M K : ℝ≥0} (hM : ∀ x, �
       (h a • V (odeGlobalFlow hM hK (s * h a) q)) s := by
     have := (odeGlobalFlow_hasDerivAt hM hK q (s * h a)).scomp s
       ((hasDerivAt_id s).mul_const (h a))
-    simpa using this
+    simp only [id, one_mul] at this
+    exact this
   exact h1.prodMk (hasDerivAt_const s a)
 
 /-- The time weight: `a` on `[-T-1, T+1]`, compactly supported. -/

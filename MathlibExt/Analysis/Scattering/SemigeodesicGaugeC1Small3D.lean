@@ -42,7 +42,6 @@ open MathlibExt.Analysis.Scattering.GeodesicFlowXRayPassage2D
 open MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D
 open MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D
 open MathlibExt.Analysis.Scattering.SemigeodesicGauge3D
-open MathlibExt.Analysis.Scattering.ConformalExitTime3D
 open MathlibExt.Analysis.Scattering.MetricFieldDifference
 open MathlibExt.Analysis.ODE.FlowDifference
 open MathlibExt.Analysis.Calculus.CompDifference
@@ -182,6 +181,8 @@ theorem gaugeMap_flat_eq_self {L R : ℝ} (hR : 0 < R) (hRL : L ≤ R) {x : E3}
   · intro s _
     refine Eventually.of_forall fun z => ?_
     simp [flatCometric, heightCometric, conformalCometric]
+    exact (by simp : Real.exp (-(2 * (0 : ℝ))) • ContinuousLinearMap.id ℝ E3 =
+      ContinuousLinearMap.id ℝ E3).symm
   · intro s hs
     refine (norm_le_of_abs_le hL fun i => ?_).trans hRL
     simp only [linePoint, gaugeBase, PiLp.add_apply, PiLp.sub_apply, PiLp.smul_apply, e0_apply,
@@ -196,7 +197,7 @@ theorem gaugeMap_flat_eq_self {L R : ℝ} (hR : 0 < R) (hRL : L ≤ R) {x : E3}
 theorem fderiv_gaugeMap_flat {L R : ℝ} (hR : 0 < R) (hRL : L ≤ R) {x : E3}
     (hx : x ∈ openCube 3 L) :
     fderiv ℝ (gaugeMap (isCometric_flat 3) hR m0 (-(L / 2))) x = ContinuousLinearMap.id ℝ E3 := by
-  have hev : gaugeMap (isCometric_flat 3) hR m0 (-(L / 2)) =ᶠ[𝓝 x] fun y => y := by
+  have hev : gaugeMap (isCometric_flat 3) hR m0 (-(L / 2)) =ᶠ[nhds x] fun y => y := by
     filter_upwards [(isOpen_openCube L).mem_nhds hx] with y hy
     exact gaugeMap_flat_eq_self hR hRL fun i => (hy i).le
   rw [hev.fderiv_eq, fderiv_fun_id]
@@ -205,17 +206,17 @@ theorem fderiv_gaugeMap_flat {L R : ℝ} (hR : 0 < R) (hRL : L ≤ R) {x : E3}
 
 section S1
 
-variable {G : E3 → E3 →L[ℝ] E3} (hG : IsCometric G) {R : ℝ} (hR : 0 < R)
-
 /-- The bounds of the cut-off field used to build `metricFlow`. -/
-lemma metricFlow_eq_odeGlobalFlow (t : ℝ) (q : P3) :
+lemma metricFlow_eq_odeGlobalFlow {G : E3 → E3 →L[ℝ] E3} (hG : IsCometric G) {R : ℝ}
+    (hR : 0 < R) (t : ℝ) (q : P3) :
     metricFlow hG hR t q = odeGlobalFlow
       (hamCutoffField_bounds (contDiff_metricHam hG.smooth) hR
         (isCoerciveOn_metricHam hG R)).choose_spec.choose_spec.1
       (hamCutoffField_bounds (contDiff_metricHam hG.smooth) hR
         (isCoerciveOn_metricHam hG R)).choose_spec.choose_spec.2 t q := rfl
 
-lemma isBoundedContDiff_cutField (n : ℕ) : IsBoundedContDiff n (cutField G hR) :=
+lemma isBoundedContDiff_cutField {G : E3 → E3 →L[ℝ] E3} (hG : IsCometric G) {R : ℝ}
+    (hR : 0 < R) (n : ℕ) : IsBoundedContDiff n (cutField G hR) :=
   isBoundedContDiff_hamCutoffField (contDiff_metricHam hG.smooth) hR (isCoerciveOn_metricHam hG R) n
 
 end S1
@@ -262,7 +263,7 @@ theorem exists_fderiv_gaugeMap_sub_id_le {L R : ℝ} (hL : 0 < L) (hR : 0 < R) (
     simp only [t, gaugeTime_m0]; constructor <;> linarith
   have hfl := hflow (cutField G hR) (cutField (flatCometric 3) hR) _ _ _ _ hMG hKG hM0 hK0' η
     ((contDiff_cutField hG hR).of_le (by exact_mod_cast le_top))
-    ((contDiff_cutField (isCometric_flat 3) hR).of_le (by exact_mod_cast le_top))
+    (contDiff_infty.mp (contDiff_cutField (isCometric_flat 3) hR) _)
     (fun j _ hj y => (hVGb j hj y).trans (le_max_left _ _))
     (fun j _ hj y => (hB0 j hj y).trans (le_max_right _ _))
     hdiff t ht
@@ -346,10 +347,9 @@ theorem abs_inner_pullback_sub_le (g P : E3 →L[ℝ] E3) {a b : E3} (ha : ‖a�
   have hga : g (P a) = P a + h (P a) := by simp [h]
   have hsplit : ⟪g (P a), P b⟫ - ⟪a, b⟫ =
       ⟪h (P a), P b⟫ + (⟪D a, b⟫ + ⟪a, D b⟫ + ⟪D a, D b⟫) := by
-    rw [hga, inner_add_left, hPa, hPb]
+    rw [hga, inner_add_left]
+    rw [show ⟪P a, P b⟫ = ⟪a + D a, b + D b⟫ by rw [← hPa, ← hPb]]
     simp only [inner_add_left, inner_add_right]
-    ring_nf
-    rw [← hPa, ← hPb]
     ring
   rw [hsplit]
   have e1 : |⟪h (P a), P b⟫| ≤ ‖h‖ * ‖P‖ ^ 2 := by
@@ -380,10 +380,9 @@ theorem abs_inner_pullback_sub_le (g P : E3 →L[ℝ] E3) {a b : E3} (ha : ‖a�
 lemma norm_ev (i : Fin 3) : ‖ev i‖ = 1 := by simp [ev]
 
 lemma inner_ev (i j : Fin 3) : ⟪ev i, ev j⟫ = if i = j then 1 else 0 := by
-  simp only [ev, EuclideanSpace.inner_single_left, EuclideanSpace.single_apply, map_one, one_mul]
   by_cases h : i = j
-  · subst h; simp
-  · simp [h, Ne.symm h]
+  · subst h; simp [ev]
+  · simp [ev, EuclideanSpace.inner_single_left, h]
 
 /-- **(S1) + (S3): `C¹` smallness of the gauge map and `C⁰` smallness of the gauged tensor.**
 On the open cube of side `L ≤ R`, for every `ε > 0` there is `δ > 0` such that every cometric

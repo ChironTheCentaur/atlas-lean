@@ -31,6 +31,8 @@ composition-difference bound `compDiffBound` of `CompDifference` applies with `u
 -/
 
 set_option autoImplicit false
+set_option synthInstance.maxHeartbeats 400000
+set_option maxHeartbeats 1000000
 
 @[expose] public section
 
@@ -46,6 +48,14 @@ open MathlibExt.Analysis.Calculus.CompDifference
 noncomputable section
 
 variable {d : ℕ}
+
+/-! Instance shortcuts: the nested operator spaces over `Ed d` are slow to synthesise. -/
+local instance instNACGEnd : NormedAddCommGroup (Ed d →L[ℝ] Ed d) := inferInstance
+local instance instNSEnd : NormedSpace ℝ (Ed d →L[ℝ] Ed d) := inferInstance
+local instance instNACGBil : NormedAddCommGroup (Ed d →L[ℝ] Ed d →L[ℝ] Ed d) := inferInstance
+local instance instNSBil : NormedSpace ℝ (Ed d →L[ℝ] Ed d →L[ℝ] Ed d) := inferInstance
+local instance instFDEnd : FiniteDimensional ℝ (Ed d →L[ℝ] Ed d) := inferInstance
+local instance instFDBil : FiniteDimensional ℝ (Ed d →L[ℝ] Ed d →L[ℝ] Ed d) := inferInstance
 
 /-! ## Small bookkeeping for iterated derivatives -/
 
@@ -104,7 +114,8 @@ end Bookkeeping
 
 /-- `½ ⟨ξ, A'(·) ξ⟩` as a vector. -/
 def posVec (ξ : Ed d) (A' : Ed d →L[ℝ] Ed d →L[ℝ] Ed d) : Ed d :=
-  (1 / 2 : ℝ) • (InnerProductSpace.toDual ℝ (Ed d)).symm ((innerSL ℝ ξ).comp (A'.flip ξ))
+  (1 / 2 : ℝ) • (InnerProductSpace.toDual ℝ (Ed d)).symm
+    ((innerSL ℝ ξ).comp ((ContinuousLinearMap.apply ℝ (Ed d) ξ).comp A'))
 
 lemma inner_posVec (ξ : Ed d) (A' : Ed d →L[ℝ] Ed d →L[ℝ] Ed d) (a : Ed d) :
     ⟪posVec ξ A', a⟫ = 1 / 2 * ⟪ξ, A' a ξ⟫ := by
@@ -125,8 +136,8 @@ theorem posGrad_metricHam {G : Ed d → Ed d →L[ℝ] Ed d} (hG : ContDiff ℝ 
   have hx : HasDerivAt (fun s : ℝ => q.1 + s • a) a 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).smul_const a).const_add q.1
   have hGs : HasDerivAt (fun s : ℝ => G (q.1 + s • a)) (fderiv ℝ G q.1 a) 0 := by
-    have := (hGd (q.1 + (0 : ℝ) • a)).hasFDerivAt.comp_hasDerivAt (0 : ℝ) hx
-    simpa using this
+    have := (hGd q.1).hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) hx (by simp)
+    exact this
   have hGξ : HasDerivAt (fun s : ℝ => G (q.1 + s • a) q.2) (fderiv ℝ G q.1 a q.2) 0 :=
     hGs.clm_apply (hasDerivAt_const 0 q.2) |>.congr_deriv (by simp)
   have h2 : HasDerivAt (fun s : ℝ => metricHam G (q + s • (a, (0 : Ed d))))
@@ -140,6 +151,10 @@ theorem posGrad_metricHam {G : Ed d → Ed d →L[ℝ] Ed d} (hG : ContDiff ℝ 
 
 /-- The jet space `(q, A, A')`. -/
 abbrev FieldIn (d : ℕ) : Type := Phase d × (Ed d →L[ℝ] Ed d) × (Ed d →L[ℝ] Ed d →L[ℝ] Ed d)
+
+local instance instNACGFieldIn : NormedAddCommGroup (FieldIn d) := inferInstance
+local instance instNSFieldIn : NormedSpace ℝ (FieldIn d) := inferInstance
+local instance instFDFieldIn : FiniteDimensional ℝ (FieldIn d) := inferInstance
 
 /-- Cut-off in `A` around the identity: `1` on `‖A - id‖ ≤ 1/4`, `0` off `‖A - id‖ < 1/2`. -/
 def bumpA (d : ℕ) : ContDiffBump (ContinuousLinearMap.id ℝ (Ed d)) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
@@ -165,7 +180,7 @@ theorem hamCutoffField_eq_fieldModel {G : Ed d → Ed d →L[ℝ] Ed d} (hG : Is
       rw [mem_closedBall, dist_eq_norm]; exact h0 q.1)
   have hB : bumpB d (fderiv ℝ G q.1) = 1 :=
     (bumpB d).one_of_mem_closedBall (by
-      rw [mem_closedBall, dist_zero_right]; exact h1 q.1)
+      rw [mem_closedBall, dist_eq_norm]; simpa [bumpB] using h1 q.1)
   simp only [hamCutoffField, fieldModel, fieldIn, hA, hB, mul_one, hamField,
     momGrad_metricHam hG, posGrad_metricHam hG.smooth]
   rfl
@@ -179,13 +194,16 @@ theorem contDiff_fieldModel {R : ℝ} (hR : 0 < R) :
   have hAξ : ContDiff ℝ (⊤ : ℕ∞) (fun y : FieldIn d => y.2.1 y.1.2) := hA.clm_apply hξ
   have hH : ContDiff ℝ (⊤ : ℕ∞) (fun y : FieldIn d => 1 / 2 * ⟪y.1.2, y.2.1 y.1.2⟫) :=
     contDiff_const.mul (hξ.inner ℝ hAξ)
-  have hflip : ContDiff ℝ (⊤ : ℕ∞) (fun y : FieldIn d => y.2.2.flip y.1.2) :=
-    ((ContinuousLinearMap.flipₗᵢ ℝ (Ed d) (Ed d) (Ed d)).contDiff.comp hA').clm_apply hξ
+  have hflip : ContDiff ℝ (⊤ : ℕ∞)
+      (fun y : FieldIn d => (ContinuousLinearMap.apply ℝ (Ed d) y.1.2).comp y.2.2) :=
+    ((ContinuousLinearMap.apply ℝ (Ed d) :
+      Ed d →L[ℝ] (Ed d →L[ℝ] Ed d) →L[ℝ] Ed d).contDiff.comp hξ).clm_comp hA'
   have hinn : ContDiff ℝ (⊤ : ℕ∞) (fun y : FieldIn d => innerSL ℝ y.1.2) :=
     (innerSL ℝ).contDiff.comp hξ
-  have hpos : ContDiff ℝ (⊤ : ℕ∞) (fun y : FieldIn d => posVec y.1.2 y.2.2) :=
-    contDiff_const.smul ((InnerProductSpace.toDual ℝ (Ed d)).symm.contDiff.comp
-      (hinn.clm_comp hflip))
+  have hpos : ContDiff ℝ (⊤ : ℕ∞) (fun y : FieldIn d => posVec y.1.2 y.2.2) := by
+    have := ((InnerProductSpace.toDual ℝ (Ed d)).symm.contDiff.comp
+      (hinn.clm_comp hflip)).const_smul (1 / 2 : ℝ)
+    exact this
   unfold fieldModel
   exact ((((spaceBump hR).contDiff.comp hx).mul (hamBump.contDiff.comp hH)).mul
     ((bumpA d).contDiff.comp hA)).mul ((bumpB d).contDiff.comp hA') |>.smul (hAξ.prodMk hpos.neg)
@@ -193,14 +211,14 @@ theorem contDiff_fieldModel {R : ℝ} (hR : 0 < R) :
 theorem fieldModel_eq_zero_of_large {R : ℝ} (hR : 0 < R) (y : FieldIn d)
     (hy : max (R + 1) 2 ≤ ‖y‖) : fieldModel hR y = 0 := by
   suffices h : spaceBump hR y.1.1 * hamBump (1 / 2 * ⟪y.1.2, y.2.1 y.1.2⟫) * bumpA d y.2.1 *
-      bumpB d y.2.2 = 0 by simp [fieldModel, h]
+      bumpB d y.2.2 = 0 by simp only [fieldModel, h, zero_smul]
   by_cases hA : 1 / 2 ≤ ‖y.2.1 - ContinuousLinearMap.id ℝ (Ed d)‖
   · rw [(bumpA d).zero_of_le_dist (by rw [dist_eq_norm]; exact hA)]; ring
   push Not at hA
   by_cases hx : R + 1 ≤ ‖y.1.1‖
   · rw [(spaceBump hR).zero_of_le_dist (by simpa [spaceBump, dist_zero_right] using hx)]; ring
   by_cases hA' : 2 ≤ ‖y.2.2‖
-  · rw [(bumpB d).zero_of_le_dist (by simpa [bumpB, dist_zero_right] using hA')]; ring
+  · rw [(bumpB d).zero_of_le_dist (by rw [dist_eq_norm]; simpa [bumpB] using hA')]; ring
   push Not at hx hA'
   -- then the momentum is large
   have hAn : ‖y.2.1‖ < 2 := by
@@ -267,25 +285,28 @@ theorem norm_iteratedFDeriv_fieldIn_sub_le {G : Ed d → Ed d →L[ℝ] Ed d}
   intro i hi q
   set H : Ed d → Ed d →L[ℝ] Ed d := fun y => G y - ContinuousLinearMap.id ℝ (Ed d)
   have hH : ContDiff ℝ (⊤ : ℕ∞) H := hG.sub contDiff_const
-  have hfd : ∀ x, fderiv ℝ (flatCometric d) x = 0 := fun x => by
-    simp [flatCometric]
+  have hfd : ∀ x, fderiv ℝ (flatCometric d) x = 0 := fun x =>
+    fderiv_const_apply (ContinuousLinearMap.id ℝ (Ed d))
   have hDH : ∀ x, fderiv ℝ G x = fderiv ℝ H x := fun x => by
     simp [H, fderiv_sub_const]
   have heq : (fun q => fieldIn G q - fieldIn (flatCometric d) q) =
       fun q : Phase d => ((0 : Phase d), (H q.1, fderiv ℝ H q.1)) := by
     funext q
-    simp only [fieldIn, hfd, hDH, Prod.mk_sub_mk, sub_self, sub_zero, H, flatCometric]
+    simp only [fieldIn, hfd, hDH, Prod.mk_sub_mk, sub_self, H, flatCometric]
+    congr 2; exact sub_zero _
   rw [heq]
   have hi' : ((i : ℕ) : WithTop ℕ∞) ≤ (⊤ : ℕ∞) := by exact_mod_cast le_top
   have c1 : ContDiff ℝ (⊤ : ℕ∞) (fun q : Phase d => H q.1) := hH.comp contDiff_fst
   have c2 : ContDiff ℝ (⊤ : ℕ∞) (fun q : Phase d => fderiv ℝ H q.1) :=
     (hH.fderiv_right (m := (⊤ : ℕ∞)) (by simp)).comp contDiff_fst
   rw [iteratedFDeriv_prodMk contDiff_const.contDiffAt (c1.prodMk c2).contDiffAt hi',
-    ContinuousMultilinearMap.opNorm_prod,
-    iteratedFDeriv_prodMk c1.contDiffAt c2.contDiffAt hi', ContinuousMultilinearMap.opNorm_prod]
+    iteratedFDeriv_prodMk c1.contDiffAt c2.contDiffAt hi']
   have hδ0 : 0 ≤ δ := (norm_nonneg _).trans (hδ 0 (Nat.zero_le _) q.1)
-  refine max_le (by simp [iteratedFDeriv_zero_fun, hδ0]) (max_le ?_ ?_)
-  · exact (norm_iteratedFDeriv_comp_fst_le (F := Ed d) (hH.of_le (n := i) (by exact_mod_cast le_top))
+  refine (ContinuousMultilinearMap.opNorm_prod _ _).le.trans (max_le ?_
+    ((ContinuousMultilinearMap.opNorm_prod _ _).le.trans (max_le ?_ ?_)))
+  · rw [show (fun _ : Phase d => (0 : Phase d)) = (0 : Phase d → Phase d) from rfl,
+      iteratedFDeriv_zero]; simpa using hδ0
+  · exact (norm_iteratedFDeriv_comp_fst_le (F := Ed d) (hH.of_le hi')
       le_rfl q).trans (hδ i (by omega) q.1)
   · exact (norm_iteratedFDeriv_comp_fst_fderiv_le hH i q).trans (hδ (i + 1) (by omega) q.1)
 
@@ -302,17 +323,18 @@ theorem norm_iteratedFDeriv_fieldIn_le {G : Ed d → Ed d →L[ℝ] Ed d}
   have c1 : ContDiff ℝ (⊤ : ℕ∞) (fun q : Phase d => G q.1) := hG.comp contDiff_fst
   have c2 : ContDiff ℝ (⊤ : ℕ∞) (fun q : Phase d => fderiv ℝ G q.1) :=
     (hG.fderiv_right (m := (⊤ : ℕ∞)) (by simp)).comp contDiff_fst
-  have hfun : fieldIn G = fun q : Phase d => (q, (G q.1, fderiv ℝ G q.1)) := rfl
-  rw [hfun, iteratedFDeriv_prodMk contDiff_id.contDiffAt (c1.prodMk c2).contDiffAt hi',
-    ContinuousMultilinearMap.opNorm_prod,
-    iteratedFDeriv_prodMk c1.contDiffAt c2.contDiffAt hi', ContinuousMultilinearMap.opNorm_prod]
-  refine max_le (norm_iteratedFDeriv_id_le hi1 q) (max_le ?_ ?_)
+  have hfun : fieldIn G = fun q : Phase d => (id q, (G q.1, fderiv ℝ G q.1)) := rfl
+  rw [hfun, iteratedFDeriv_prodMk (contDiff_id (𝕜 := ℝ) (E := Phase d)).contDiffAt (c1.prodMk c2).contDiffAt hi',
+    iteratedFDeriv_prodMk c1.contDiffAt c2.contDiffAt hi']
+  refine (ContinuousMultilinearMap.opNorm_prod _ _).le.trans (max_le ?_
+    ((ContinuousMultilinearMap.opNorm_prod _ _).le.trans (max_le ?_ ?_)))
+  · exact norm_iteratedFDeriv_id_le hi1 q
   · obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
     have hGH : (fun q : Phase d => G q.1) = fun q => H q.1 + ContinuousLinearMap.id ℝ (Ed d) := by
       funext q; simp [H]
     rw [hGH, iteratedFDeriv_succ_add_const]
-    exact (norm_iteratedFDeriv_comp_fst_le (F := Ed d) (hH.of_le (n := j + 1)
-      (by exact_mod_cast le_top)) le_rfl q).trans ((hδ (j + 1) (by omega) q.1).trans hδ1)
+    exact (norm_iteratedFDeriv_comp_fst_le (F := Ed d) (hH.of_le
+      (m := ((j + 1 : ℕ) : WithTop ℕ∞)) (by exact_mod_cast le_top)) le_rfl q).trans ((hδ (j + 1) (by omega) q.1).trans hδ1)
   · have hDH : (fun q : Phase d => fderiv ℝ G q.1) = fun q => fderiv ℝ H q.1 := by
       funext q; simp [H, fderiv_sub_const]
     rw [hDH]
@@ -365,7 +387,9 @@ theorem exists_fieldDiff {R : ℝ} (hR : 0 < R) (k : ℕ) :
     rw [e] at this; linarith
   have h0f : ∀ x, ‖flatCometric d x - ContinuousLinearMap.id ℝ (Ed d)‖ ≤ 1 / 4 := fun x => by
     simp [flatCometric]
-  have h1f : ∀ x, ‖fderiv ℝ (flatCometric d) x‖ ≤ 1 := fun x => by simp [flatCometric]
+  have h1f : ∀ x, ‖fderiv ℝ (flatCometric d) x‖ ≤ 1 := fun x => by
+    rw [show fderiv ℝ (flatCometric d) x = 0 from
+      fderiv_const_apply (ContinuousLinearMap.id ℝ (Ed d))]; simp
   have hVG : cutField G hR = fun q => fieldModel hR (fieldIn G q) :=
     funext (hamCutoffField_eq_fieldModel hG hR h0 h1)
   have hV0 : cutField (flatCometric d) hR = fun q => fieldModel hR (fieldIn (flatCometric d) q) :=
@@ -379,7 +403,9 @@ theorem exists_fieldDiff {R : ℝ} (hR : 0 < R) (k : ℕ) :
         (by exact_mod_cast le_top)
   have hflatb : ∀ j ≤ k + 1, ∀ x, ‖iteratedFDeriv ℝ j
       (fun y => flatCometric d y - ContinuousLinearMap.id ℝ (Ed d)) x‖ ≤ 0 := fun j _ x => by
-    simp [flatCometric, iteratedFDeriv_zero_fun]
+    rw [show (fun y => flatCometric d y - ContinuousLinearMap.id ℝ (Ed d)) =
+      (0 : Ed d → Ed d →L[ℝ] Ed d) from funext fun y => by simp [flatCometric],
+      iteratedFDeriv_zero]; simp
   have hdiff : ∀ i ≤ k, ∀ q, ‖iteratedFDeriv ℝ i
       (fun q => fieldModel hR (fieldIn G q) - fieldModel hR (fieldIn (flatCometric d) q)) q‖ ≤
         C * δ :=
@@ -396,9 +422,9 @@ theorem exists_fieldDiff {R : ℝ} (hR : 0 < R) (k : ℕ) :
     intro j hj q
     rw [hVG, hV0]; exact hdiff j hj q
   refine ⟨hdiff', fun j hj q => ?_⟩
-  have hsum : cutField G hR = fun q => cutField (flatCometric d) hR q +
-      (cutField G hR q - cutField (flatCometric d) hR q) := by
-    funext q; abel
+  have hsum : cutField G hR = cutField (flatCometric d) hR +
+      fun q => cutField G hR q - cutField (flatCometric d) hR q := by
+    funext q; simp
   have c0 : ContDiff ℝ (⊤ : ℕ∞) (cutField (flatCometric d) hR) :=
     contDiff_cutField (isCometric_flat d) hR
   have cG : ContDiff ℝ (⊤ : ℕ∞) (cutField G hR) := contDiff_cutField hG hR

@@ -40,12 +40,13 @@ open MathlibExt.Analysis.Scattering.GeodesicFlowXRayPassage2D
 open MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D
 open MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D
 open MathlibExt.Analysis.Scattering.SemigeodesicGauge3D
-open MathlibExt.Analysis.Scattering.ConformalExitTime3D
 open MathlibExt.Analysis.Scattering.MetricFieldDifference
 open MathlibExt.Analysis.Scattering.SemigeodesicGaugeC1Small3D
 open MathlibExt.Analysis.ODE.FlowDifference
 open MathlibExt.Analysis.ODE.FlowTimeLift
 open MathlibExt.Analysis.Calculus.CompDifference
+
+open ContinuousLinearMap (compL compL_apply norm_compL_le)
 
 noncomputable section
 
@@ -131,7 +132,8 @@ lemma gaugeIn_eq (L : ℝ) (x : E3) :
     gaugeIn L x = gaugeInDeriv m0 0 x + ((((-(L / 2)) • e0, e0) : P3), L / 2) := by
   rw [gaugeInDeriv_apply]
   simp only [gaugeIn, gaugeDatum, gaugeBase, gaugeCovector, m0, Real.exp_zero, one_smul, one_mul]
-  ext <;> simp [sub_smul, add_comm] <;> abel
+  ext <;> simp [add_comm] <;>
+    first | abel | (simp only [neg_smul, one_smul, zsmul_eq_mul, smul_eq_mul]; ring)
 
 /-- The global gauge map `ψ̂ = π ∘ Φ ∘ ι`. -/
 def gaugeHat {G : E3 → E3 →L[ℝ] E3} (hG : IsCometric G) (x : E3) : E3 :=
@@ -160,14 +162,14 @@ theorem gaugeHat_eq_gaugeMap {G : E3 → E3 →L[ℝ] E3} (hG : IsCometric G) {x
 
 theorem gaugeHat_eventuallyEq {G : E3 → E3 →L[ℝ] E3} (hG : IsCometric G) {x : E3}
     (hx : x ∈ openCube 3 L) :
-    gaugeHat hL hR hG =ᶠ[𝓝 x] gaugeMap hG hR m0 (-(L / 2)) := by
+    gaugeHat hL hR hG =ᶠ[nhds x] gaugeMap hG hR m0 (-(L / 2)) := by
   filter_upwards [(isOpen_openCube L).mem_nhds hx] with y hy
   refine gaugeHat_eq_gaugeMap hL hR hG ?_
   have := abs_lt.mp (hy 0)
   rw [abs_le]; constructor <;> linarith
 
 theorem gaugeHat_flat_eventuallyEq (hRL : L ≤ R) {x : E3} (hx : x ∈ openCube 3 L) :
-    gaugeHat hL hR (isCometric_flat 3) =ᶠ[𝓝 x] fun y => y := by
+    gaugeHat hL hR (isCometric_flat 3) =ᶠ[nhds x] fun y => y := by
   filter_upwards [gaugeHat_eventuallyEq hL hR (isCometric_flat 3) hx,
     (isOpen_openCube L).mem_nhds hx] with y h1 hy
   rw [h1]; exact gaugeMap_flat_eq_self hR hRL fun i => (hy i).le
@@ -264,8 +266,6 @@ theorem exists_gaugeHat_diff {L R : ℝ} (hL : 0 ≤ L) (hR : 0 < R) (k : ℕ) (
     refine (Pr.norm_iteratedFDeriv_comp_left ((contDiff_liftFlow hL hR hG j).sub
       (contDiff_liftFlow hL hR (isCometric_flat 3) j)).contDiffAt hj').trans ?_
     refine (mul_le_of_le_one_left (norm_nonneg _) hPr).trans ?_
-    rw [iteratedFDeriv_sub_apply (contDiff_liftFlow hL hR hG j).contDiffAt
-      (contDiff_liftFlow hL hR (isCometric_flat 3) j).contDiffAt]
     exact hfl j hj (gaugeIn L x)
   calc ‖iteratedFDeriv ℝ j H (gaugeIn L x)‖ * 2 ^ j ≤ Cφ * η * 2 ^ k :=
         mul_le_mul hH1 (pow_le_pow_right₀ (by norm_num) hj) (by positivity) (by positivity)
@@ -286,8 +286,9 @@ theorem inner_pullback_sub_eq (g P : E3 →L[ℝ] E3) (a b : E3) :
 /-- The bilinear form `(M, N) ↦ ⟨M e_i, N e_j⟩`. -/
 def pairForm (i j : Fin 3) : (E3 →L[ℝ] E3) →L[ℝ] (E3 →L[ℝ] E3) →L[ℝ] ℝ :=
   ((ContinuousLinearMap.compL ℝ (E3 →L[ℝ] E3) E3 ℝ).flip
-    (ContinuousLinearMap.apply ℝ E3 (ev j))).comp
-      ((innerSL ℝ).comp (ContinuousLinearMap.apply ℝ E3 (ev i)))
+    (ContinuousLinearMap.apply ℝ E3 (ev j) : (E3 →L[ℝ] E3) →L[ℝ] E3)).comp
+      ((innerSL ℝ : E3 →L[ℝ] E3 →L[ℝ] ℝ).comp
+        (ContinuousLinearMap.apply ℝ E3 (ev i) : (E3 →L[ℝ] E3) →L[ℝ] E3))
 
 lemma pairForm_apply (i j : Fin 3) (M N : E3 →L[ℝ] E3) : pairForm i j M N = ⟪M (ev i), N (ev j)⟫ := by
   simp [pairForm]
@@ -346,16 +347,16 @@ theorem exists_iteratedFDeriv_gaugeTensor_le {L R : ℝ} (hL : 0 < L) (hR : 0 < 
   have hPc : ContDiff ℝ 16 P := (hψc 17).fderiv_right (by norm_num)
   have hPbc : ContDiff ℝ 16 Pb := hPc.sub contDiff_const
   have hAbc : ContDiff ℝ 16 Ab :=
-    ((hgs.of_le (by exact_mod_cast le_top)).comp (hψc 16)).sub contDiff_const
+    ((contDiff_infty.mp hgs 16).comp (hψc 16)).sub contDiff_const
   -- `ψ0 = id` near `x`
-  have hψ0 : ψ0 =ᶠ[𝓝 x] fun y => y := gaugeHat_flat_eventuallyEq hL0 hR hRL hx
-  have hP0 : fderiv ℝ ψ0 =ᶠ[𝓝 x] fun _ => ContinuousLinearMap.id ℝ E3 := by
+  have hψ0 : ψ0 =ᶠ[nhds x] fun y => y := gaugeHat_flat_eventuallyEq hL0 hR hRL hx
+  have hP0 : fderiv ℝ ψ0 =ᶠ[nhds x] fun _ => ContinuousLinearMap.id ℝ E3 := by
     filter_upwards [hψ0.fderiv] with y hy
     rw [hy, fderiv_fun_id]
   -- bounds on `Pb`
   have hPbb : ∀ n ≤ 16, ‖iteratedFDeriv ℝ n Pb x‖ ≤ Cψ * δ := by
     intro n hn
-    have hev : Pb =ᶠ[𝓝 x] fun y => fderiv ℝ (fun z => ψ z - ψ0 z) y := by
+    have hev : Pb =ᶠ[nhds x] fun y => fderiv ℝ (fun z => ψ z - ψ0 z) y := by
       filter_upwards [hP0] with y hy
       simp only [Pb, P]
       rw [fderiv_fun_sub ((hψc 1).differentiable (by simp) y)
@@ -379,7 +380,7 @@ theorem exists_iteratedFDeriv_gaugeTensor_le {L R : ℝ} (hL : 0 < L) (hR : 0 < 
   -- bounds on `Ab` (Faà di Bruno)
   have hψd : ∀ n, 1 ≤ n → n ≤ 16 → ‖iteratedFDeriv ℝ n ψ x‖ ≤ 2 ^ n := by
     intro n hn1 hn
-    have hsum : ψ = fun y => ψ0 y + (ψ y - ψ0 y) := by funext y; abel
+    have hsum : ψ = ψ0 + fun y => ψ y - ψ0 y := by funext y; simp
     have hid : iteratedFDeriv ℝ n ψ0 x = iteratedFDeriv ℝ n (fun y : E3 => y) x :=
       (hψ0.iteratedFDeriv ℝ n).eq_of_nhds
     rw [hsum, iteratedFDeriv_add_apply (hψ0c n).contDiffAt ((hψc n).sub (hψ0c n)).contDiffAt, hid]
@@ -395,7 +396,7 @@ theorem exists_iteratedFDeriv_gaugeTensor_le {L R : ℝ} (hL : 0 < L) (hR : 0 < 
     have hcomp : Ab = (fun z => g z - ContinuousLinearMap.id ℝ E3) ∘ ψ := rfl
     rw [hcomp]
     have hgc : ContDiff ℝ n (fun z => g z - ContinuousLinearMap.id ℝ E3) :=
-      (hgs.of_le (by exact_mod_cast le_top)).sub contDiff_const
+      (contDiff_infty.mp hgs n).sub contDiff_const
     have := norm_iteratedFDeriv_comp_le' (t := univ) (subset_univ _) uniqueDiffOn_univ
       hgc.contDiffOn (hψc n) le_rfl x (C := Cg * δ) (D := 2)
       (fun i hi => by rw [iteratedFDerivWithin_univ]; exact hgb i (by omega) _)
@@ -409,12 +410,12 @@ theorem exists_iteratedFDeriv_gaugeTensor_le {L R : ℝ} (hL : 0 < L) (hR : 0 < 
             (by positivity)
       _ = aA * δ := by simp only [aA]; ring
   -- the tensor near `x`
-  have hψU : ψ =ᶠ[𝓝 x] gaugeMap hG hR m0 (-(L / 2)) := gaugeHat_eventuallyEq hL0 hR hG hx
+  have hψU : ψ =ᶠ[nhds x] gaugeMap hG hR m0 (-(L / 2)) := gaugeHat_eventuallyEq hL0 hR hG hx
   set F4 : E3 → ℝ := fun y =>
     pairForm i j (compL ℝ E3 E3 E3 (Ab y) (P y)) (P y) +
       (pairForm i j (Pb y) (ContinuousLinearMap.id ℝ E3) +
         pairForm i j (ContinuousLinearMap.id ℝ E3) (Pb y) + pairForm i j (Pb y) (Pb y))
-  have hfeq : gaugeTensor hG hR g m0 (-(L / 2)) i j =ᶠ[𝓝 x] F4 := by
+  have hfeq : gaugeTensor hG hR g m0 (-(L / 2)) i j =ᶠ[nhds x] F4 := by
     filter_upwards [hψU, hψU.fderiv] with y hy hdy
     simp only [gaugeTensor, gaugePullback, F4, pairForm_apply, Ab, Pb, P, m0, mul_zero,
       Real.exp_zero, compL_apply, ContinuousLinearMap.coe_comp', comp_apply,
