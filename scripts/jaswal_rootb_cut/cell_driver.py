@@ -64,11 +64,16 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         mod = '%s.%s.%s' % (B, DATA, base)
         t0 = time.time()
         out = '%s/%s.lean' % (WORK, base)
-        r = subprocess.run(['python3', '-I', GEN + '/gen_fexcut.py', chunk, cid, out, '--mod', mod,
+        # precision ladder: the 28-20 rows touch their bounds at chart vertices to ~1e-10..1e-14 relative, so a
+        # root that rounds the vertex below 0 never closes; try the cheaper root first (R2820_GENARGS: ';'-separated)
+        for gargs in os.environ.get('R2820_GENARGS', '--Bp 64 --Br 48;--Bp 96 --Br 64 --depth 96 --maxboxes 200000').split(';'):
+          r = subprocess.run(['python3', '-I', GEN + '/gen_fexcut.py', chunk, cid, out, '--mod', mod,
                             '--data', DATA, '--cells', CELLMOD, '--cellns', CELLNS, '--cellname', cellname,
                             '--chartJ', chartJ, '--chartF', chartF, '--tidx', str(TIDX),
-                            '--stats', '%s/%s.json' % (WORK, base)] + (['--plant', a.plant] if a.plant else []) + os.environ.get('R2820_GENARGS', '--Bp 64 --Br 48').split(),
+                            '--stats', '%s/%s.json' % (WORK, base)] + (['--plant', a.plant] if a.plant else []) + gargs.split(),
                            capture_output=True, text=True)
+          if r.returncode == 0:
+              break
         tg = time.time() - t0
         if r.returncode != 0:
             open('%s/%s.fail' % (STATE, tag), 'w').write('GEN\n' + r.stdout[-3000:] + r.stderr[-3000:]); continue

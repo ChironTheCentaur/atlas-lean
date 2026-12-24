@@ -15,7 +15,7 @@ CID it computes, with exact integer arithmetic only:
 It writes the module text; the kernel re-checks everything (decide +kernel). No number is typed.
 PLANT leaf: one leaf of the tree flipped P<->G; field: one field of x_0 raised (both must be refused).
 """
-import sys, argparse, json
+import sys, os, argparse, json
 from fractions import Fraction
 from math import comb, factorial, lcm
 sys.setrecursionlimit(100000)
@@ -38,6 +38,7 @@ ap.add_argument('--Cm', type=int, default=24)
 ap.add_argument('--depth', type=int, default=40)
 ap.add_argument('--plant', default='')
 ap.add_argument('--chunk', type=int, default=500)
+ap.add_argument('--maxboxes', type=int, default=40000)  # give up (exit 2) past this many boxes
 ap.add_argument('--stats', default='')
 ap.add_argument('--egroup', type=float, default=6e7)  # elevation cost budget per group (n0 n1 n2 F); 0 = one level
 args = ap.parse_args()
@@ -428,6 +429,30 @@ def leaf(xx, yy):
     return None
 
 
+AXIS = os.environ.get('R2820_AXIS', 'spread')
+
+
+def pick_axis(xx, depth):
+    """Split axis of a box: `cycle` (round robin over live axes, as c2720), or `spread`: the live axis along
+    which the root's net changes most between neighbours (any axis is sound: the tree records it)."""
+    if AXIS == 'cycle' or len(live) == 1:
+        return live[depth % len(live)]
+    v = EN.unpack(xx)
+    n0, n1, n2 = shape
+    best, ba = -1, live[0]
+    for a in live:
+        st = EN.stride(a)
+        m = 0
+        for i in range(len(v)):
+            idx = (i // (n1 * n2), (i // n2) % n1, i % n2)[a]
+            if idx + 1 < shape[a]:
+                d = abs(v[i + st] - v[i])
+                if d > m: m = d
+        if m > best:
+            best, ba = m, a
+    return ba
+
+
 def search(xx, yy, depth):
     stats['boxes'] += 1
     stats['maxdepth'] = max(stats['maxdepth'], depth)
@@ -435,10 +460,10 @@ def search(xx, yy, depth):
     if lf is not None:
         stats[lf if isinstance(lf, str) else 'M'] += 1
         return lf
-    if depth >= args.depth or stats['boxes'] > 200000:
+    if depth >= args.depth or stats['boxes'] > args.maxboxes:
         stats['fail'] += 1
         return 'F'
-    a = live[depth % len(live)]
+    a = pick_axis(xx, depth)
     return [a] + [search(EN.halve(xx, a, s_, False), EN.halve(yy, a, s_, True), depth + 1) for s_ in (0, 1)]
 
 
