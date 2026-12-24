@@ -627,7 +627,8 @@ theorem eqTwo_of_strip_pinned (hij : i ≠ j) (cfg : TwoConfig 3 n i j)
 
 /-- **The field `eqTwo` of `AngularInduction.PinnedEq` from the strip vectors**, for the
 configurations with smooth outer tests. The hypothesis asks, for every such configuration and
-given rotation invariance at the lower order `2m`, for one choice of the block density, the offset cutoff and arbitrarily small `c_*` at which the strip vectors exist. -/
+given rotation invariance at the lower order `2m`, for one choice of the block density, the offset
+cutoff and arbitrarily small `c_*` at which the strip vectors exist. -/
 theorem eqTwo_all_of_strip (hij : i ≠ j)
     (W : ∀ m : ℕ, RotInvariantSep (isingMoment two_lt_three) (coordRot hij).rot (m + m) →
       ∀ (cfg : TwoConfig 3 m i j) (hgm : ∀ l, ContDiff ℝ ∞ (cfg.gm.g l))
