@@ -823,6 +823,22 @@ lemma curv_bowl (ε : ℝ) (x : E3) : curv (fun y => Real.exp (2 * bowlExp ε y)
     unfold bowlExp; rw [← add_assoc]; ring
   rw [this]; ring
 
+lemma pd_zero_exp_bowl (ε : ℝ) (x : E3) :
+    pd 0 (fun y => Real.exp (2 * bowlExp ε y)) x = 0 := by
+  have hd : HasFDerivAt (fun y : E3 => Real.exp (2 * bowlExp ε y))
+      (fderiv ℝ (fun y : E3 => Real.exp (2 * bowlExp ε y)) (x + (0 : ℝ) • ce 0))
+      (x + (0 : ℝ) • ce 0) :=
+    ((contDiff_const.mul (contDiff_bowlExp ε (n := 1))).exp.differentiable
+      (by norm_num) _).hasFDerivAt
+  have hl : HasDerivAt (fun t : ℝ => x + t • ce 0) (ce 0) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (ce 0)).const_add x
+  have h1 := hd.comp_hasDerivAt (0 : ℝ) hl
+  have h2 : ((fun y : E3 => Real.exp (2 * bowlExp ε y)) ∘ fun t : ℝ => x + t • ce 0) =
+      fun _ => Real.exp (2 * bowlExp ε x) := by
+    funext t; simp [bowlExp]
+  rw [h2] at h1
+  simpa [pd] using h1.unique (hasDerivAt_const (0 : ℝ) _)
+
 /-- **An explicit background that is not conformally flat.** For `ε > 0` and
 `E = e^{2μ}`, `μ = -ε / (1 + x₁² + x₂²)`, the product metric `dx₀² + E (dx₁² + dx₂²)` has no `C³`
 conformal chart into flat `ℝ³` on any open cube inside `{x₁² + x₂² < 1}`. -/

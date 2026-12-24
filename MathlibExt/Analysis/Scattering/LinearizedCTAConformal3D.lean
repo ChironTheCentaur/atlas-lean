@@ -24,8 +24,8 @@ in `closedBall 0 R`, `2R < L`.
 * `linearized_conformal_injective_witness`: all geometric hypotheses discharged for
   `μ = boundedHypConfFactor (1/100)`, `L = 1`.
 * `boundedHypConfFactor_not_conformallyFlat`: for the same `μ` no `C³` map `G` satisfies
-  `DGᵀ DG = s (dx₀² + e^{2μ} dx'²)`, `s > 0`, on the cube of half-side `1/2`. The background is
-  therefore not a push-forward of an isotropic conductivity.
+  `DGᵀ DG = s (dx₀² + e^{2μ} dx'²)`, `s > 0`, on any cube inside
+  `{x₁² + x₂² < 1}`. The background is therefore not a push-forward of an isotropic conductivity.
 
 Only directions in the conformal class are treated. The kernel for a general symmetric matrix
 field is not computed here.
@@ -408,6 +408,31 @@ theorem linearized_conformal_injective_witness {R : ℝ} (hRL : 2 * R < 1) {f : 
     (fun x hx y hy => (hKneg x hx y hy).le) hM hK
     (boundedHypConfFactor_vecField_boundedContDiff (by norm_num) 5) hconv hesc
     (boundedHypConfFactor_hasNonTrappingExit hM hK) boundedHypConfFactor_elliptic hf hs hdata
+
+open MathlibExt.Analysis.Scattering.ProductMetricNotConformallyFlat3D in
+/-- **The background is not conformally flat.** On a cube inside `{x₁² + x₂² < 1}` no `C³` map `G`
+and positive `s` satisfy `DGᵀ DG = s (dx₀² + e^{2μ} dx'²)` for `μ = boundedHypConfFactor ε`,
+`ε > 0`. No regularity of `s` is assumed. -/
+theorem boundedHypConfFactor_not_conformallyFlat {ε : ℝ} (hε : 0 < ε) {c : E3} {r : ℝ}
+    (hr : 0 < r) (hc : ∀ x ∈ cube c r, x 1 ^ 2 + x 2 ^ 2 < 1) (G : Fin 3 → E3 → ℝ)
+    (hG : ∀ a, ContDiff ℝ 3 (G a)) (s : E3 → ℝ) (hs : ∀ x ∈ cube c r, 0 < s x) :
+    ¬ ∀ x ∈ cube c r, ∀ i j, ∑ a, pd i (G a) x * pd j (G a) x =
+      if i = j then (if i = 0 then s x else s x * Real.exp (2 * boundedHypConfFactor ε (yz2 x)))
+      else 0 := by
+  intro h
+  have hbowl : ∀ x : E3, boundedHypConfFactor ε (yz2 x) = bowlExp ε x := fun x => rfl
+  refine no_conformal_chart_bowl hε hr hc G s
+    ⟨isOpen_cube c r, hG, fun x hx => ?_, fun x _ => ?_, hs, fun x _ => Real.exp_pos _,
+      fun x _ => ?_, fun x hx i j => by rw [h x hx i j, hbowl]⟩
+  · have h1 : ContDiffAt ℝ 2 (fun y => ∑ a, pd 0 (G a) y * pd 0 (G a) y) x :=
+      ContDiffAt.sum fun a _ =>
+        (contDiffAt_pd (n := 2) 0 (by exact_mod_cast (hG a).contDiffAt)).mul
+          (contDiffAt_pd (n := 2) 0 (by exact_mod_cast (hG a).contDiffAt))
+    refine h1.congr_of_eventuallyEq ?_
+    filter_upwards [(isOpen_cube c r).mem_nhds hx] with y hy
+    simpa using (h y hy 0 0).symm
+  · exact (contDiff_const.mul (contDiff_bowlExp ε (n := 2))).exp.contDiffAt
+  · exact pd_zero_exp_bowl ε x
 
 end Witness
 
