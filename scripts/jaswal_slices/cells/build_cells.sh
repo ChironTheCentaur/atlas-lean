@@ -11,18 +11,31 @@ MP=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.$SL.Cel
 DP=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL/Cells
 NS=D4Packing.CasePairs.T2f.$SL.Cells.$PC
 mkdir -p "$LOG"
-# wait until a build of about $1 MB fits, then reserve it under pid $2 (the cell's own shell, alive for the
-# whole build; a reservation of a dead pid is dropped)
-memwait() {
-  mkdir -p /tmp/g4b_mem.d
+# memory gate. memtry EST PID: reserve EST MB under PID (the cell's own shell, alive for the whole build; a
+# reservation of a dead pid is dropped) if the reservations fit in MEMBUDGET and the memory cgroup has room, or
+# if nothing is reserved; fails otherwise. A request waiting over 5 min (file in /tmp/g4b_wait.d) holds off
+# every younger request, so large cells are not starved by small ones.
+memtry() {
+  mkdir -p /tmp/g4b_mem.d /tmp/g4b_wait.d
+  [ "$(flock /tmp/g4b_mem.lock bash -c 'u=0; for r in /tmp/g4b_mem.d/*; do [ -f "$r" ] || continue; p=${r##*/}
+      if kill -0 "$p" 2>/dev/null; then u=$(( u + $(cat "$r") )); else rm -f "$r"; fi; done
+    now=$(date +%s); mine=$(cat /tmp/g4b_wait.d/$2 2>/dev/null || echo $now)
+    for w in /tmp/g4b_wait.d/*; do [ -f "$w" ] || continue; p=${w##*/}; kill -0 "$p" 2>/dev/null || { rm -f "$w"; continue; }
+      t=$(cat "$w"); [ "$p" != "$2" ] && [ $(( now - t )) -gt 300 ] && [ "$t" -lt "$mine" ] && [ "$u" != 0 ] && exit 0; done
+    m=/sys/fs/cgroup/memory$(awk -F: "\$2==\"memory\"{print \$3}" /proc/self/cgroup)/memory.stat
+    if [ -f "$m" ]; then a=$(awk "/^hierarchical_memory_limit /{l=\$2} /^total_rss /{r=\$2} END{print int((l-r)/1048576)-1500}" "$m")
+    else a=$(awk "/MemAvailable/{print int(\$2/1024)}" /proc/meminfo); fi
+    if { [ $(( u + $1 )) -le "${MEMBUDGET:-12500}" ] && [ "$a" -ge "$1" ]; } || [ "$u" = 0 ]; then
+      echo "$1" > /tmp/g4b_mem.d/$2; rm -f /tmp/g4b_wait.d/$2; echo 1; fi' _ "$1" "$2")" = 1 ]
+}
+# a build slot (at most SLOTS builds at once in this container) and a memory reservation, both or neither
+# (a slot is not held while waiting for memory)
+slotmem() {
+  [ -f /tmp/g4b_wait.d/$2 ] || { mkdir -p /tmp/g4b_wait.d; date +%s > /tmp/g4b_wait.d/$2; }
   while :; do
-    ok=$(flock /tmp/g4b_mem.lock bash -c 'u=0; for r in /tmp/g4b_mem.d/*; do [ -f "$r" ] || continue; p=${r##*/}
-        if kill -0 "$p" 2>/dev/null; then u=$(( u + $(cat "$r") )); else rm -f "$r"; fi; done
-      m=/sys/fs/cgroup/memory$(awk -F: "\$2==\"memory\"{print \$3}" /proc/self/cgroup)/memory.stat
-      if [ -f "$m" ]; then a=$(awk "/^hierarchical_memory_limit /{l=\$2} /^total_rss /{r=\$2} END{print int((l-r)/1048576)-1500}" "$m")
-      else a=$(awk "/MemAvailable/{print int(\$2/1024)}" /proc/meminfo); fi
-      if { [ $(( u + $1 )) -le "${MEMBUDGET:-12500}" ] && [ "$a" -ge "$1" ]; } || [ "$u" = 0 ]; then echo "$1" > /tmp/g4b_mem.d/$2; echo 1; fi' _ "$1" "$2")
-    [ "$ok" = 1 ] && break; sleep 10; done
+    for k in $(seq 1 "${SLOTS:-3}"); do exec {fd}>/tmp/g4b_slot.$k; if flock -n $fd; then
+      if memtry "$1" "$2"; then SLOTFD=$fd; return; fi; exec {fd}>&-; break; fi; exec {fd}>&-; done
+    sleep 10; done
 }
 one() {
   cid=$1; f=$DP/${PC}_$cid.lean
@@ -47,8 +60,7 @@ one() {
   est=$(( nn * 12 / 10 + 500 )); fl=2500; [ "$dg" -ge 15 ] && fl=5000; [ $est -lt $fl ] && est=$fl; mkdir -p /tmp/g4b_mem.d
   # CPU of the build itself (user+sys of lake and lean), not wall time: lock waiting is not counted
   # at most SLOTS (default 3) cell builds at once in this container, whatever the number of drivers
-  while :; do for k in $(seq 1 "${SLOTS:-3}"); do exec {fd}>/tmp/g4b_slot.$k; if flock -n $fd; then break 2; fi; exec {fd}>&-; done; sleep 5; done
-  me=$BASHPID; memwait "$est" "$me"
+  me=$BASHPID; slotmem "$est" "$me"; fd=$SLOTFD
   cpu=$( { TIMEFORMAT='%U %S'; time flock $lk /tmp/g4b_build.lock lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; } 2>&1 )
   exec {fd}>&-; rm -f /tmp/g4b_mem.d/$me
   rc=0; grep -q "Build completed successfully" "$LOG/$cid.log" || rc=1
@@ -65,15 +77,15 @@ wrap() {
   [ -f "$LOG/$host.ok" ] || { echo "$cid NOHOST host=$host"; return; }
   python3 -I scripts/jaswal_slices/cells/gen_wrap.py "$f" --mod "$MP.${PC}_$cid" --slice "$SL" --cells "$MP.$PC" \
     --cellns "$NS" --tname "$TN" --cid "$cid" --host "$host" || { echo "$cid GENFAIL wrap"; return; }
-  s=$(date +%s); me=$BASHPID; memwait 3000 "$me"
+  s=$(date +%s); me=$BASHPID; slotmem 3000 "$me"; fd=$SLOTFD
   cpu=$( { TIMEFORMAT='%U %S'; time flock -s /tmp/g4b_build.lock lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; } 2>&1 )
-  rm -f /tmp/g4b_mem.d/$me
+  exec {fd}>&-; rm -f /tmp/g4b_mem.d/$me
   rc=0; grep -q "Build completed successfully" "$LOG/$cid.log" || rc=1
   cpu=$(echo "$cpu" | awk '{printf "%d", $1+$2}')
   if [ $rc -eq 0 ] && ! grep -q "error" "$LOG/$cid.log"; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; st=PASS; else st=FAIL; fi
   echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=0 tier=wrap host=$host"
 }
-export -f memwait one wrap; export DUMP SL PC TN DP MP NS LOG
+export -f memtry slotmem one wrap; export DUMP SL PC TN DP MP NS LOG
 awk -F'\t' '$2=="OK"{print $1}' "$DUMP" > "$LOG/ok.list"
 if [ "${SHARE:-1}" = 1 ] && [ -f "$LOG/table.json" ]; then
   python3 -I scripts/jaswal_slices/cells/share.py "$LOG/table.json" "$LOG/share" || exit 1
