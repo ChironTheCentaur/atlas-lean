@@ -136,9 +136,14 @@ def run_probe(src, cache):
     open(pf, 'w').write(src)
     env = dict(os.environ, PATH=os.path.expanduser('~/.elan/bin') + ':' + os.environ['PATH'])
     lk = os.environ.get('LEAN_LOCK')
-    r = subprocess.run((['flock', lk] if lk else []) + ['lake', 'env', 'lean', pf], cwd=a.atlas, capture_output=True, text=True,
-                       timeout=3500, env=env)
-    os.remove(pf)
+    # the timeout bounds lean itself, not the wait for the lock (PROBE_TIMEOUT seconds, default 3500)
+    tmo = os.environ.get('PROBE_TIMEOUT', '3500')
+    try:
+        r = subprocess.run((['flock', lk] if lk else []) + ['timeout', tmo, 'lake', 'env', 'lean', pf], cwd=a.atlas,
+                           capture_output=True, text=True, env=env)
+    finally:
+        if os.path.exists(pf):
+            os.remove(pf)
     if r.returncode != 0 or 'OK true' not in r.stdout:
         sys.stderr.write(r.stdout[-4000:] + r.stderr[-4000:])
         sys.exit('probe failed rc=%d' % r.returncode)
