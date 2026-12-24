@@ -53,7 +53,7 @@ DEPD=${DEP:-/home/user/deposit/data/sphere-packing-dimension-4-data}
 RUNS=${UV_GATE_RUNS:-/mnt/project-files/board-1215-sidework/BB7-T2c/uv/runs}
 for r in $ROWS; do
   N=${r:1:2}; m=${r:4:1}; opt=""
-  case $r in N22m8_p01|N22m9_p00) opt="--scale 100 --fmax 10";; esac
+  case $r in N22m8_p01) opt="--scale 100 --fmax 10";; N22m9_p00) opt="--scale 100 --fmax 10 --split-strips 3";; esac
   python3 -I scripts/jaswal_ladder/uv/export_ladder_rows.py $DEPD $N $m $T/rows > /dev/null
   python3 scripts/jaswal_ladder/uv/uv_charts.py $T/rows/$r.json $D/$r.lean --ns $NS --round 64 --split $opt > /dev/null 2>&1
   if git diff --quiet -- $D/$r.lean $D/$r && [ -z "$(git ls-files --others -- $D/$r)" ]; then

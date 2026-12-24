@@ -11,6 +11,7 @@ The row is R(y, a, b) = A(y) + B1(y) a + B2(y) b + W(y) a b; the claim is R <= L
   corners  a in {0, h1}, b in {0, h2}, -1 <= y <= min(c0 + w1 a + w2 b, kappa)
   cap face 0 <= a <= h1, 0 <= b <= h2, y = c0 + w1 a + w2 b <= kappa.
 Usage: uv_charts.py ROW.json OUT.lean [--ns NAMESPACE] [--fmax 6] [--fcmax 1] [--scale M] [--round BITS]
+       [--split] [--split-strips K]   (piece modules; strips of depth >= max(K, 6) cut K levels into 2^K pieces)
 Every Bernstein test below mirrors D4Packing.Scalar.chk2 (WeightedFlags/Bern.lean, Bern2.lean) and
 the integer charts mirror UVRow.cornerPoly / strip0Poly / strip1Poly list op for list op, so the
 kernel decides what this script predicts; the kernel is the check, this script only proposes.
@@ -271,7 +272,35 @@ def {nm} : UVRow where
   K := {lean_int(r['K'])}
 """
 
-def emit(r, r0, cscale, ks, strips, name, ns, src_sha):
+KIMP = 'public import MathlibExt.Geometry.SpherePackingDimensionFour.MarkedBound.Bridge.ChartsUVKernel'
+SIMP = 'public import MathlibExt.Geometry.SpherePackingDimensionFour.MarkedBound.Bridge.ChartsUVSplit'
+GLUE_MARK = '/-! Strip tests assembled from their pieces (`ChartsUVSplit`). -/'
+
+def split_strip(r, i, st, K):
+    """The strip test `chk2 f true P` cut K levels down: 2^K piece theorems on the subtrees (checked here
+    first) and the theorem s_i assembling them with chk2_x / chk2_y and stripOK_k0 / stripOK_k1."""
+    a0, a1, kind, f = st
+    assert f >= K and a1 >= 0 and (kind == 0 or r['W2'] > 0)
+    P = strip0Poly(r, st) if kind == 0 else strip1Poly(r, st)
+    base = 'row.strip%dPoly %s' % (kind, lean_strip(st))
+    pieces, idx = [], [0]
+    def node(Q, expr, lvl):
+        if lvl == K:
+            d = (K % 2 == 0)
+            assert chk2(f - K, d, Q), 'piece %d of strip %d fails' % (idx[0], i)
+            nm = 's_%d_%d' % (i, idx[0]); idx[0] += 1
+            pieces.append('theorem %s : chk2 %d %s (%s) = true := by decide +kernel'
+                          % (nm, f - K, 'true' if d else 'false', expr))
+            return nm
+        if lvl % 2 == 0: L, R, lf, rf, comb = hxL(Q), hxR(Q), 'hxL', 'hxR', 'chk2_x'
+        else: L, R, lf, rf, comb = hyL(Q), hyR(Q), 'hyL', 'hyR', 'chk2_y'
+        return '(%s %s %s)' % (comb, node(L, '%s (%s)' % (lf, expr), lvl + 1), node(R, '%s (%s)' % (rf, expr), lvl + 1))
+    tree = node(P, base, 0)
+    hyp = '(by decide +kernel) (by decide +kernel)' if kind == 1 else '(by decide +kernel)'
+    glue = 'theorem s_%d : row.stripOK %s = true :=\n  row.stripOK_k%d _ %s rfl\n    %s' % (i, lean_strip(st), kind, hyp, tree)
+    return pieces, glue
+
+def emit(r, r0, cscale, ks, strips, name, ns, src_sha, ssplit=0):
     LS = lambda l: '[' + ',\n    '.join(lean_strip(p) for p in l) + ']'
     cn = ['00', '02', '10', '12']
     ca = ['0 0', '0 row.H2', 'row.H1 0', 'row.H1 row.H2']
@@ -307,8 +336,15 @@ open D4Packing.MarkedBridge D4Packing.MarkedBridge.UVK D4Packing.Scalar
         for i, p in enumerate(k):
             out.append('theorem c%s_%d : chk2 %d true (row.cornerPoly %s %s) = true := by decide +kernel'
                        % (c, i, p[3], a, lean_strip(p)))
+    glue = []
     for i, st in enumerate(strips):
-        out.append('theorem s_%d : row.stripOK %s = true := by decide +kernel' % (i, lean_strip(st)))
+        if ssplit and st[2] in (0, 1) and st[3] >= max(ssplit, 6):
+            pcs, gl = split_strip(r, i, st, ssplit); out.extend(pcs); glue.append(gl)
+        else:
+            out.append('theorem s_%d : row.stripOK %s = true := by decide +kernel' % (i, lean_strip(st)))
+    if glue:
+        out.append('\n' + GLUE_MARK + '\n' + '\n\n'.join(glue))
+        out[0] = out[0].replace(KIMP, KIMP + '\n' + SIMP)
     def cover(lst, nm, facts):
         pat = ' | '.join(['rfl'] * len(lst))
         return ('(by intro p hp; simp only [%s, List.mem_cons, List.mem_nil_iff, or_false] at hp\n'
@@ -351,10 +387,10 @@ module
 @[expose] public section
 """
 
-def emit_split(r, r0, cscale, ks, strips, name, ns, src_sha, out, group=8):
+def emit_split(r, r0, cscale, ks, strips, name, ns, src_sha, out, group=8, ssplit=0):
     """Split form: OUT/<name>/Row.lean (data + base), OUT/<name>/P<i>.lean (piece theorems, one strip or
     up to `group` corner pieces each), and OUT (assembly). Returns {path: text} in build order."""
-    full = emit(r, r0, cscale, ks, strips, name, ns, src_sha).split('\n')
+    full = emit(r, r0, cscale, ks, strips, name, ns, src_sha, ssplit).split('\n')
     base_dir = out[:-5]
     files = {}
     # the data part: everything up to and including `theorem base`
@@ -365,8 +401,10 @@ def emit_split(r, r0, cscale, ks, strips, name, ns, src_sha, out, group=8):
     rowtxt = (HEADER % imp) + '\n/-! Data of the row `%s` (generated, split form; source sha256 `%s`). -/\n\n' % (name, src_sha) + \
         '\n'.join(pre[body_start:]) + '\n\nend %s.%s\n' % (ns, name)
     rowp = os.path.join(base_dir, 'Row.lean'); files[rowp] = rowtxt
-    pieces = [l for l in full if re.match(r'theorem (c\d\d_\d+|s_\d+) :', l)]
-    assert all(l.endswith(':= by decide +kernel') for l in pieces), 'piece not one line'
+    pieces = [l for l in full if re.match(r'theorem (c\d\d_\d+|s_\d+(_\d+)?) :', l)
+              and l.endswith(':= by decide +kernel')]
+    one = [l for l in full if re.match(r'theorem (c\d\d_\d+|s_\d+(_\d+)?) :', l)]
+    assert len(one) == len(pieces) + sum(1 for l in full if re.match(r'theorem s_\d+ :', l) and not l.endswith('kernel'))
     groups = []; cur = []
     for l in pieces:
         if l.startswith('theorem s_'):
@@ -382,8 +420,9 @@ def emit_split(r, r0, cscale, ks, strips, name, ns, src_sha, out, group=8):
         pp = os.path.join(base_dir, 'P%d.lean' % gi); parts.append(pp)
         files[pp] = (HEADER % ('public import ' + modname(rowp))) + '\nnamespace %s.%s\n\n%s\n\n%s\n\nend %s.%s\n' % (
             ns, name, openl, '\n'.join(g), ns, name)
-    rest = full[next(j for j, l in enumerate(full) if l.startswith('theorem ok ')):]
-    files[out] = (HEADER % '\n'.join('public import ' + modname(pp) for pp in parts)) + \
+    rest = full[next(j for j, l in enumerate(full) if l.startswith('theorem ok ') or l == GLUE_MARK):]
+    topimp = [modname(pp) for pp in parts] + ([SIMP.split()[-1]] if GLUE_MARK in full else [])
+    files[out] = (HEADER % '\n'.join('public import ' + m for m in topimp)) + \
         '\n/-!\n# Pair charts for the row `%s` (generated, split form)\n\nData in `%s`, sign tests in `P*`.\n-/\n\nnamespace %s.%s\n\n%s\n\n' % (
             name, modname(rowp), ns, name, openl) + '\n'.join(rest)
     return files
@@ -397,6 +436,7 @@ def main():
     rbits = int(a[a.index('--round') + 1]) if '--round' in a else 0
     if '--fcmax' in a: fcmax = int(a[a.index('--fcmax') + 1])
     if '--scale' in a: scale = int(a[a.index('--scale') + 1])
+    ssplit = int(a[a.index('--split-strips') + 1]) if '--split-strips' in a else 0
     import hashlib
     raw = open(src, 'rb').read(); sha = hashlib.sha256(raw).hexdigest()
     J = json.loads(raw)
@@ -417,14 +457,14 @@ def main():
         print('UV_FAIL face %s' % name); sys.exit(2)
     assert ok(r, ks, strips)
     if '--split' in a:
-        files = emit_split(r, r0, cscale, ks, strips, name, ns, sha, out)
+        files = emit_split(r, r0, cscale, ks, strips, name, ns, sha, out, ssplit=ssplit)
         import shutil
         if os.path.isdir(out[:-5]): shutil.rmtree(out[:-5])
         os.makedirs(out[:-5])
         for fp, txt in files.items(): open(fp, 'w').write(txt)
         print('UV_SPLIT %s parts=%s' % (name, ','.join(modname(fp) for fp in files)))  # dict order: Row, P0..Pn, top
     else:
-        open(out, 'w').write(emit(r, r0, cscale, ks, strips, name, ns, sha))
+        open(out, 'w').write(emit(r, r0, cscale, ks, strips, name, ns, sha, ssplit))
     print('UV_OK %s corner_pieces=%s strips=%d kinds=%s max_strip_depth=%d src_sha256=%s' % (
         name, '/'.join(str(len(k)) for k in ks), len(strips), ''.join(str(s[2]) for s in strips),
         max(s[3] for s in strips), sha))
