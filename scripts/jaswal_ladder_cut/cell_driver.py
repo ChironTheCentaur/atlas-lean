@@ -6,6 +6,9 @@ generate (gen_fexcut.py) -> split (split_cell.py) -> build one module at a time 
 then write the marker  STATE/<cid>.done  with the sha256 of every module it built, and copy the
 modules (tar.gz) to STATE/mods/<cid>.tgz. A cell that fails writes STATE/<cid>.fail with the log.
 Each cell is a few minutes; a restart loses at most the cell in flight.
+Files with cosine ceilings (Cut/<NAME>/CeilTab.lean: F23_3, F23_4): the generator gets --ceil. A cell on which some
+ceiling can bind is proved in the form of T2a/CeilCut.lean (its .done has "ceil": true); any other cell, and every cell
+built before the ceilings, keeps the old form, which is stronger. Finished cells stay valid.
 usage: cell_driver.py NAME TYPE [--only CID] [--limit N] [--big skip|only]   (NAME e.g. F22_3)
 Env: ATLAS (checkout), LCUT_ROOT (persistent state: dump/, cells/), LCUT_WORK (scratch)."""
 import sys, os, re, glob, gzip, subprocess, hashlib, json, time, argparse
@@ -41,6 +44,7 @@ CELLMOD = '%s.Cut.%s.C%s' % (B, DATA, T)
 CELLNS = 'D4Packing.CasePairs.Ladder.Cut.%s.C%s' % (DATA, T)
 # a root(b) file (N22 m5): its CutTab reads the forms (b) (FExRootB)
 ROOTB = 'FExRootB' in open('%s/CutTab.lean' % DIR).read()
+CEIL = '%s/CeilTab.lean' % DIR if os.path.exists('%s/CeilTab.lean' % DIR) else ''
 # Box-engine precision. N22 m5 (root(b), degree 31 pieces) needs more than the default 48/32 bits: at 48 its margin
 # underflows near a cell edge and the search fails (99,728 fail boxes on T000_00m_j0_c0); at 96/64 it closes in 6,659.
 PREC = os.environ.get('LCUT_GENARGS', '--Bp 96 --Br 64' if ROOTB else '').split()
@@ -69,7 +73,8 @@ W96 = ['--Bp', '96', '--Br', '64']
 if os.environ.get('LCUT_GENARGS'):
     RUNGS = [PREC]
 elif HEAVY:
-    RUNGS = [W96 + ['--depth', '96', '--maxboxes', '600000']]
+    # a ceiling file's heavy list was mostly made without the ceilings: such a cell may now close with a tiny 48-bit tree
+    RUNGS = ([['--maxboxes', '30000']] if CEIL else []) + [W96 + ['--depth', '96', '--maxboxes', '600000']]
 elif ROOTB:
     RUNGS = [W96 + ['--maxboxes', '30000']]
 else:
@@ -119,7 +124,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
                                 '--data', DATA, '--cells', CELLMOD, '--cellns', CELLNS, '--cellname', cellname,
                                 '--chartJ', chartJ, '--chartF', chartF, '--sys', SYS, '--tidx', str(TIDX),
                                 '--tabns', DNS, '--opens', DNS + '.Tab',
-                               ] + (['--rootb'] if ROOTB else []) + rung + [
+                               ] + (['--rootb'] if ROOTB else []) + (['--ceil', CEIL] if CEIL else []) + rung + [
                                 '--stats', '%s/%s.json' % (WORK, base)] + (['--plant', a.plant] if a.plant else []),
                                capture_output=True, text=True)
             if r.returncode != 2:
@@ -154,6 +159,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         rec = dict(cid=cid, gen_s=round(tg), build=rb.stdout.strip().split('\n'),
                    sha={os.path.basename(f): sha(f) for f in order},
                    stats=json.load(open('%s/%s.json' % (WORK, base)))['stats'])
+        rec['ceil'] = 'nets' in rec['stats']
         if ok:
             subprocess.run(['tar', 'czf', '%s/mods/%s.tgz' % (STATE, tag), '-C', DIR] + [os.path.basename(f) for f in order], check=True)
             json.dump(rec, open('%s/%s.done' % (STATE, tag), 'w'))

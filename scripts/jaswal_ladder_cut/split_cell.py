@@ -21,7 +21,7 @@ for d in decls:
         D.append(d2)
     elif re.match(r'private theorem (hp_\d+|hqB_\d+) ', d):
         P.append(d2)
-    elif d.startswith('private theorem hchk_') and 'check_node_of' not in d:
+    elif d.startswith('private theorem hchk_') and '_node_of' not in d:
         T.append(d2)
     else:
         R.append(d2)
