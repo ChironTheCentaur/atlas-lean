@@ -179,7 +179,8 @@ theorem norm_hvec_sq_le (hd : 2 < d) {φ : ℕ → ℕ} (hφ : Tendsto φ atTop 
     (hM : IsMomentLimit d φ M) (F : ShiftFrame ρ) {k : ℕ} (f : Fin k → (Fin d → ℝ) → ℝ)
     (hf : GoodTests ρ f) (i : Fin k) {N : ℕ} (hN : (CMono.of f hf).box ≤ N) {Mb ε : ℝ}
     (hε : 0 < ε) (hMb0 : 0 ≤ Mb) (hMb : ∀ j z, |f j z| ≤ Mb) (hi : ∀ z, |f i z| ≤ ε) :
-    ‖hvec (K := cKernel M ρ) (CMono.of f hf)‖ ^ 2 ≤ momentLipConst d (k + k) (fun _ => N) Mb * ε := by
+    ‖hvec (K := cKernel M ρ) (CMono.of f hf)‖ ^ 2 ≤
+      momentLipConst d (k + k) (fun _ => N) Mb * ε := by
   have h1N : 1 ≤ N := (CMono.one_le_box _).trans hN
   rw [@norm_sq_eq_re_inner ℂ, inner_hvec]
   simp only [RCLike.re_to_complex, Complex.ofReal_re]
