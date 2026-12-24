@@ -17,9 +17,9 @@ input `IsMetricSimpleOn` of the calibration `MetricChordCalibration3D` and the f
 `MetricFirstVariation3D`, now available near every point for every metric.
 
 ## Proof
-Along a unit geodesic `(x(t), ξ(t))` put `f = ‖x - p‖²` and `w = ⟪x - p, G(x) ξ⟫`. Then `f' = 2w` and
-`w' = ‖G(x) ξ‖² + ⟪x - p, A⟫` with `A = d/dt (G(x) ξ)` (`velAccel`). On a compact neighbourhood
-`‖G(x) ξ‖² ≥ m > 0` and `‖A‖ ≤ C`, so `w' ≥ m / 2` in `B(p, δ)` once `δ C ≤ m / 2`:
+Along a unit geodesic `(x(t), ξ(t))` put `f = ‖x - p‖²` and `w = ⟪x - p, G(x) ξ⟫`. Then
+`f' = 2w` and `w' = ‖G(x) ξ‖² + ⟪x - p, A⟫` with `A = d/dt (G(x) ξ)` (`velAccel`). On a compact
+neighbourhood `‖G(x) ξ‖² ≥ m > 0` and `‖A‖ ≤ C`, so `w' ≥ m / 2` in `B(p, δ)` once `δ C ≤ m / 2`:
 * `f` is quasi-convex, so a geodesic segment with both ends in `B(p, δ)` and inside its closure
   stays inside (`IsMetricPolarConvexOn`);
 * `f(t) ≥ (m / 2) t² - 2 δ M t`, so a geodesic stays in the ball for time less than
