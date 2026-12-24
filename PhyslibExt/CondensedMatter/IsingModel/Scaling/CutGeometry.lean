@@ -281,7 +281,12 @@ theorem exists_cut_box (x : Fin k → Fin 3 → ℝ) (hx : Function.Injective x)
       (∀ t, t.1 ≠ t.2.1 → (t.1 ∉ R t ∧ t.2.1 ∈ R t) ∨ (t.1 ∈ R t ∧ t.2.1 ∉ R t)) ∧
       (∀ t, 0 < g t) ∧
       (∀ t, ∀ c ∈ R t, ∀ c' ∉ R t, dot (b t) (x c') + g t ≤ dot (b t) (x c)) ∧
-      ∃ u₀ > 0, ∀ u, 0 < u → u ≤ u₀ →
+      ∃ u₀ > 0, ∃ γ > 0,
+        (∀ y : Fin k → Fin 3 → ℝ, ‖y‖ ≤ γ / 12 → ∀ s : Idx k → ℝ, (∀ t, |s t| ≤ u₀) →
+          ∀ S : Finset (Idx k), ∀ t, ∀ c ∈ R t, ∀ c' ∉ R t,
+            dot (b t) (shiftCfg x y (fun t => suffixDir (b t) (R t)) s S c') + γ ≤
+              dot (b t) (shiftCfg x y (fun t => suffixDir (b t) (R t)) s S c)) ∧
+        ∀ u, 0 < u → u ≤ u₀ →
         ∃ α β : Idx k → ℝ, (∀ t, -u < α t ∧ α t < β t ∧ β t < u) ∧ ∃ δ > 0, ∃ ρ > 0,
           (∀ y : Fin k → Fin 3 → ℝ, ‖y‖ ≤ ρ → ∀ s : Idx k → ℝ, (∀ t, |s t| ≤ u) →
             ∀ S : Finset (Idx k), ∀ t, ∀ c ∈ R t, ∀ c' ∉ R t,
@@ -298,7 +303,50 @@ theorem exists_cut_box (x : Fin k → Fin 3 → ℝ) (hx : Function.Injective x)
   obtain ⟨gm, hgm, hgmt⟩ := exists_pos_lt_all g hg
   set N : ℝ := (Fintype.card (Idx k) : ℝ)
   have hN : 0 ≤ N := Nat.cast_nonneg _
-  refine ⟨gm / (24 * (N + 1)), by positivity, fun u hu huu => ?_⟩
+  set u₀ : ℝ := gm / (24 * (N + 1)) with hu₀def
+  have hu₀ : 0 < u₀ := by positivity
+  have hstrong : ∀ y : Fin k → Fin 3 → ℝ, ‖y‖ ≤ gm / 2 / 12 → ∀ s : Idx k → ℝ,
+      (∀ t, |s t| ≤ u₀) → ∀ S : Finset (Idx k), ∀ t, ∀ c ∈ R t, ∀ c' ∉ R t,
+        dot (b t) (shiftCfg x y v s S c') + gm / 2 ≤ dot (b t) (shiftCfg x y v s S c) := by
+    intro y hy s hs S t c hc c' hc'
+    set u := u₀
+    have hyc : ∀ a l, |y a l| ≤ gm / 24 := fun a l =>
+      ((norm_le_pi_norm (y a) l).trans (norm_le_pi_norm y a)).trans (hy.trans (by linarith))
+    have hΔ : ∀ a l, |shiftCfg x y v s S a l - x a l| ≤ gm / 24 + N * u := by
+      intro a l
+      have hsum : |∑ t' ∈ S, s t' * (v t' a l : ℝ)| ≤ N * u := by
+        calc |∑ t' ∈ S, s t' * (v t' a l : ℝ)| ≤ ∑ t' ∈ S, |s t' * (v t' a l : ℝ)| :=
+              Finset.abs_sum_le_sum_abs _ _
+          _ ≤ ∑ t' ∈ S, u := Finset.sum_le_sum (fun t' _ => by
+              rw [abs_mul]
+              calc |s t'| * |(v t' a l : ℝ)| ≤ u * 1 :=
+                    mul_le_mul (hs t') (abs_suffixDir_le (hb t') _ a l) (abs_nonneg _) hu₀.le
+                _ = u := mul_one u)
+          _ ≤ ∑ _t' : Idx k, u := Finset.sum_le_sum_of_subset_of_nonneg (subset_univ S)
+              (fun _ _ _ => hu₀.le)
+          _ = N * u := by simp [N]
+      have : shiftCfg x y v s S a l - x a l = y a l + ∑ t' ∈ S, s t' * (v t' a l : ℝ) := by
+        simp only [shiftCfg]; ring
+      rw [this]
+      calc |y a l + ∑ t' ∈ S, s t' * (v t' a l : ℝ)|
+          ≤ |y a l| + |∑ t' ∈ S, s t' * (v t' a l : ℝ)| := abs_add_le _ _
+        _ ≤ gm / 24 + N * u := add_le_add (hyc a l) hsum
+    have hNu : N * u ≤ gm / 24 := by
+      calc N * u ≤ (N + 1) * (gm / (24 * (N + 1))) := by
+            gcongr; linarith
+        _ = gm / 24 := by field_simp
+    have hdc : ∀ a, |dot (b t) (shiftCfg x y v s S a) - dot (b t) (x a)| ≤ 3 * (gm / 12) := by
+      intro a
+      rw [← dot_sub]
+      exact abs_dot_le (hb t) (fun l => by
+        have := hΔ a l
+        simp only [Pi.sub_apply]; linarith)
+    have h1 := hgap t c hc c' hc'
+    have h2 := abs_le.1 (hdc c)
+    have h3 := abs_le.1 (hdc c')
+    have h4 := hgmt t
+    linarith [h2.1, h3.2]
+  refine ⟨u₀, hu₀, gm / 2, by positivity, hstrong, fun u hu huu => ?_⟩
   -- the box
   let P := {p : Idx k // p.1 ≠ p.2.1}
   have hcoef : ∀ p : P, ∃ t, ((v t p.1.1 p.1.2.2 : ℝ) - v t p.1.2.1 p.1.2.2) ≠ 0 := by
@@ -315,44 +363,10 @@ theorem exists_cut_box (x : Fin k → Fin 3 → ℝ) (hx : Function.Injective x)
     ?_, ?_⟩
   · -- gaps
     intro y hy s hs S t c hc c' hc'
-    have hyc : ∀ a l, |y a l| ≤ min (ε / 4) (gm / 24) := fun a l =>
-      ((norm_le_pi_norm (y a) l).trans (norm_le_pi_norm y a)).trans hy
-    have hΔ : ∀ a l, |shiftCfg x y v s S a l - x a l| ≤ gm / 24 + N * u := by
-      intro a l
-      have hsum : |∑ t' ∈ S, s t' * (v t' a l : ℝ)| ≤ N * u := by
-        calc |∑ t' ∈ S, s t' * (v t' a l : ℝ)| ≤ ∑ t' ∈ S, |s t' * (v t' a l : ℝ)| :=
-              Finset.abs_sum_le_sum_abs _ _
-          _ ≤ ∑ t' ∈ S, u := Finset.sum_le_sum (fun t' _ => by
-              rw [abs_mul]
-              calc |s t'| * |(v t' a l : ℝ)| ≤ u * 1 :=
-                    mul_le_mul (hs t') (abs_suffixDir_le (hb t') _ a l) (abs_nonneg _) hu.le
-                _ = u := mul_one u)
-          _ ≤ ∑ _t' : Idx k, u := Finset.sum_le_sum_of_subset_of_nonneg (subset_univ S)
-              (fun _ _ _ => hu.le)
-          _ = N * u := by simp [N]
-      have : shiftCfg x y v s S a l - x a l = y a l + ∑ t' ∈ S, s t' * (v t' a l : ℝ) := by
-        simp only [shiftCfg]; ring
-      rw [this]
-      calc |y a l + ∑ t' ∈ S, s t' * (v t' a l : ℝ)|
-          ≤ |y a l| + |∑ t' ∈ S, s t' * (v t' a l : ℝ)| := abs_add_le _ _
-        _ ≤ gm / 24 + N * u := add_le_add ((hyc a l).trans (min_le_right _ _)) hsum
-    have hNu : N * u ≤ gm / 24 := by
-      calc N * u ≤ N * (gm / (24 * (N + 1))) := mul_le_mul_of_nonneg_left huu hN
-        _ ≤ (N + 1) * (gm / (24 * (N + 1))) := by
-            gcongr; linarith
-        _ = gm / 24 := by field_simp
-    have hdc : ∀ a, |dot (b t) (shiftCfg x y v s S a) - dot (b t) (x a)| ≤ 3 * (gm / 12) := by
-      intro a
-      rw [← dot_sub]
-      exact abs_dot_le (hb t) (fun l => by
-        have := hΔ a l
-        simp only [Pi.sub_apply]; linarith)
-    have h1 := hgap t c hc c' hc'
-    have h2 := abs_le.1 (hdc c)
-    have h3 := abs_le.1 (hdc c')
-    have h4 := hgmt t
+    have := hstrong y (hy.trans ((min_le_right _ _).trans (by linarith))) s
+      (fun t => (hs t).trans huu) S t c hc c' hc'
     have h5 : min (ε / 2) (gm / 2) ≤ gm / 2 := min_le_right _ _
-    linarith [h2.1, h3.2]
+    linarith
   · -- coordinate differences
     intro y hy s hs a a' haa l
     have hyc : ∀ a l, |y a l| ≤ ε / 4 := fun a l =>
