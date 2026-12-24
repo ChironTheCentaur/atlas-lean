@@ -60,6 +60,11 @@ for F, T, lo, hi in mine:
     if os.path.exists('%s/%s.complete' % (D, tag)):
         continue
     chunk = '%s/%s.tsv.gz' % (D, tag)
+    # the project folder refuses files over ~512 MB: a chunk bigger than 450 MB gz stays in WORK (lost on a
+    # restart, then re-dumped; from shard 3's patch)
+    lchunk = '%s/dump_%s_%s_%s.tsv.gz' % (WORK, F, T, tag)
+    if not (os.path.exists(chunk) and os.path.getsize(chunk) > 0) and os.path.exists(lchunk) and os.path.getsize(lchunk) > 0:
+        chunk = lchunk
     if not (os.path.exists(chunk) and os.path.getsize(chunk) > 0):
         os.makedirs(ATL + '/scratch', exist_ok=True)
         src = open(GEN + '/DumpCell.lean').read().replace('CELLIMPORT', '%s.%s.Cut.L%s' % (B, F, T)) \
@@ -72,7 +77,11 @@ for F, T, lo, hi in mine:
         r = subprocess.run(['lake', 'env', 'lean', '--run', lf], cwd=ATL, env=env, capture_output=True, text=True)
         if r.returncode != 0 or not open(tmp).read().rstrip().split('\n')[-1].startswith('END'):
             print('DUMPFAIL', F, T, lo, r.stdout[-500:], r.stderr[-500:], flush=True); continue
-        subprocess.run('gzip -c %s > %s.part && mv %s.part %s && rm %s' % (tmp, chunk, chunk, chunk, tmp), shell=True, check=True)
+        subprocess.run('gzip -c %s > %s.part && mv %s.part %s && rm %s' % (tmp, lchunk, lchunk, lchunk, tmp), shell=True, check=True)
+        if os.path.getsize(lchunk) < 450 * 2**20:
+            subprocess.run('cp %s %s.part && mv %s.part %s && rm %s' % (lchunk, chunk, chunk, chunk, lchunk), shell=True, check=True)
+        else:
+            chunk = lchunk
     subprocess.run(['python3', '-I', GEN + '/cell_driver.py', F, T, '--dump', chunk, '--big', BIG])
     cids = cids_of(chunk)
     left = [c for c in cids if not os.path.exists('%s/%s.done' % (S, c)) and not os.path.exists('%s/%s.big' % (S, c))]

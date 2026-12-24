@@ -87,7 +87,8 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         for f in glob.glob('%s/%s*.lean' % (DIR, base)): os.remove(f)
         for f in order: subprocess.run(['cp', f, DIR + '/'], check=True)
         mods = ['%s.%s.%s' % (B, DATA, os.path.basename(f)[:-5]) for f in order]
-        rb = subprocess.run(['bash', GEN + '/build_seq.sh'] + mods, capture_output=True, text=True)
+        rb = subprocess.run(['bash', GEN + '/build_seq.sh'] + mods, capture_output=True, text=True,
+                            env=dict(os.environ, R2820_HEAVY='1' if Fs.count('m') >= 2 else '0'))
         ok = all((' rc=0 ' in l) for l in rb.stdout.strip().split('\n') if l.startswith(B)) and \
             len([l for l in rb.stdout.split('\n') if l.startswith(B)]) == len(mods)
         rec = dict(cid=cid, gen_s=round(tg), build=rb.stdout.strip().split('\n'),
