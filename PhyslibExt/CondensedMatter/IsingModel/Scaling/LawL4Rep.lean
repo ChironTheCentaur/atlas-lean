@@ -34,13 +34,13 @@ no Ising input:
   submodule `V`, then every offset coefficient `offsetCoeff χ W q z` is the class of an `OSVec`
   whose vector is a.e. the `L⁴` coefficient `coeffE χ u q`, hence lies in `L⁴` with
   `eLpNorm _ 4 = ‖coeffE χ u q‖`;
-* `hrep_of_derivs`: the `hrep` hypothesis of `LawPairing.cost_real_of_polar` (and the `hC`/`hC4`/`hv`
-  hypotheses of `LawPairing.tendsto_pairing_of_offsetAverage`, same shape on either side) with
+* `hrep_of_derivs`: the `hrep` hypothesis of `LawPairing.cost_real_of_polar` (and the `hC`, `hC4`,
+  `hv` hypotheses of `LawPairing.tendsto_pairing_of_offsetAverage`, same shape on either side) with
   `C₁ = 4 M`, from `OffsetDerivs` of `χ u` in `L⁴` bounded by `M` uniformly in the real height.
 
-What stays open (rungs R2-R4 of `HANDOFF_L4REPS.md`): the concrete `u` (products of smeared fields of
-rotated and shifted tests), its `OffsetDerivs` in `L⁴` (Hölder), and the identification of its class
-with the transported model vector.
+What stays open (rungs R2-R4 of `HANDOFF_L4REPS.md`): the concrete `u` (products of smeared fields
+of rotated and shifted tests), its `OffsetDerivs` in `L⁴` (Hölder), and the identification of its
+class with the transported model vector.
 
 Following Qiu's proof (credit: Z. Qiu).
 -/
@@ -304,7 +304,7 @@ theorem exists_rep_offsetCoeff (hV : IsClosed (V : Set (Lp ℂ 2 μ))) {χ : ℝ
       have : (OSVec.mk (R := R) (g A).1 (g A).2 : OSVec R V) =
           (χ A : ℂ) • OSVec.mk (R := R) (incl42 (u A)) (hu A h) :=
         OSVec.ext' (by
-          show incl42 ((χ A : ℂ) • u A) = ((χ A : ℂ) • _ : OSVec R V).vec
+          change incl42 ((χ A : ℂ) • u A) = ((χ A : ℂ) • _ : OSVec R V).vec
           rw [OSVec.vec_smul, OSVec.vec_mk, map_smul])
       rw [this, Completion.coe_smul]
   have hcoef : offsetCoeff χ W q z = clsL (R := R) (coeffE 1 g q) := by
@@ -331,8 +331,8 @@ theorem exists_rep_offsetCoeff (hV : IsClosed (V : Set (Lp ℂ 2 μ))) {χ : ℝ
 
 /-- **`hrep` from offset derivatives** — the shape of `LawPairing.cost_real_of_polar`'s `hrep`
 (and of `hC`, `hC4`, `hv` in `LawPairing.tendsto_pairing_of_offsetAverage`): given, for every real
-height `x` in a set `S`, an `L⁴`-valued `u x` as in `exists_rep_offsetCoeff` whose cutoff product has
-`OffsetDerivs` bounded by `M`, every coefficient `offsetCoeff χ W q x` has a local `L⁴`
+height `x` in a set `S`, an `L⁴`-valued `u x` as in `exists_rep_offsetCoeff` whose cutoff product
+has `OffsetDerivs` bounded by `M`, every coefficient `offsetCoeff χ W q x` has a local `L⁴`
 representative with `‖·‖₄ ≤ 4 M fourierWeight q`, a.e. equal to the `L⁴` coefficient. -/
 theorem hrep_of_derivs (hV : IsClosed (V : Set (Lp ℂ 2 μ))) {χ : ℝ × ℝ → ℝ} {S : Set ℝ}
     {u : ℝ → ℝ × ℝ → Lp ℂ 4 μ} (hu : ∀ x ∈ S, ∀ A, χ A ≠ 0 → incl42 (u x A) ∈ V)
