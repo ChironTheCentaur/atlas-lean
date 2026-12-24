@@ -27,8 +27,9 @@ the coordinate reflections then give spatial `O(3)`."
   orthogonal map on internally separated test tuples, once they are invariant under every
   coordinate-plane rotation (`RotInvariantSep` of `coordRot`, all orders). The sign flips come
   from `IsMomentLimit.signedPerm_invariant` (#1074).
-* `thm_sep`: Qiu's Theorem `thm:sep` (separated moments are `O(d)` invariant) from the angular
-  inputs of `AngularInduction` for every coordinate plane, in the form `MomentRotInvSep`.
+* `thm_sep_of_rot`: Qiu's Theorem `thm:sep` (separated moments are `O(d)` invariant) from rotation
+  invariance in every coordinate plane, in the form `MomentRotInvSep`. The headline with the
+  pinned angular inputs is `AngularPinned.thm_sep_pinned`.
 
 `MomentRotInvSep` is `LatticeDefect.MomentRotInv` (#1167) restricted to tests with pairwise
 disjoint supports, with the moment functional of an `IsMomentLimit` in place of `isingMoment`
@@ -427,12 +428,11 @@ theorem invUnder_of_orth (hφ : Tendsto φ atTop atTop) (hM : IsMomentLimit d φ
 
 /-- **Qiu's Theorem `thm:sep`** (separated moments are `O(d)` invariant), from the named inputs
 of the angular induction for every coordinate-plane rotation. -/
-theorem thm_sep (hφ : Tendsto φ atTop atTop) (hM : IsMomentLimit d φ M)
-    (A : ∀ (i j : Fin d) (hij : i ≠ j), AngularInputs M (coordRot hij)) :
+theorem thm_sep_of_rot (hφ : Tendsto φ atTop atTop) (hM : IsMomentLimit d φ M)
+    (hrot : ∀ (i j : Fin d) (hij : i ≠ j) (k : ℕ), RotInvariantSep M (coordRot hij).rot k) :
     ∀ k, MomentRotInvSep M k := by
   intro k O hO N h hN hc hs hs' hdis
   have hOt : Oᵀᵀ * Oᵀ = 1 := by rw [transpose_transpose]; exact mul_eq_one_comm.mp hO
-  exact invUnder_of_orth hφ hM (fun i j hij => rotInvariantSep_all _ (A i j hij)) Oᵀ hOt k N N h
-    hN hN hc hs hs' hdis
+  exact invUnder_of_orth hφ hM hrot Oᵀ hOt k N N h hN hN hc hs hs' hdis
 
 end StatMech.Ising.Scaling.AngularInduction
