@@ -62,8 +62,18 @@ def own_claim():
     if o != OWNER:
         print('LOST CLAIM %s: hb names %r, not %r' % (CLAIM, o, OWNER), flush=True)
         sys.exit(3)
-if HEAVY:
-    PREC = PREC + ['--depth', '96', '--maxboxes', '600000']
+# Precision ladder (generator only; each rung is a fresh box search). 48-bit boxes underflow on cells whose margin is
+# small relative to the piece size: measured on F23_4 T000_000_jn_c0, 48/32 closed 311 of 200k boxes (98,973 fail),
+# 96/64 closed it in 236,965 boxes. So 48 is tried first with a small budget, then 96/64; root(b) files start at 96.
+W96 = ['--Bp', '96', '--Br', '64']
+if os.environ.get('LCUT_GENARGS'):
+    RUNGS = [PREC]
+elif HEAVY:
+    RUNGS = [W96 + ['--depth', '96', '--maxboxes', '600000']]
+elif ROOTB:
+    RUNGS = [W96 + ['--maxboxes', '200000']]
+else:
+    RUNGS = [['--maxboxes', '30000'], W96 + ['--maxboxes', '200000']]
 WORK = '%s/cells/%s_%s' % (os.environ.get('LCUT_WORK', os.path.expanduser('~/lcut-work')), F, T); os.makedirs(WORK, exist_ok=True)
 FM = {'0': 'some false', 'h': 'some true', 'm': 'none'}
 
@@ -101,13 +111,16 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         mod = '%s.Cut.%s.%s' % (B, DATA, base)
         t0 = time.time()
         out = '%s/%s.lean' % (WORK, base)
-        r = subprocess.run(['python3', '-I', GEN + '/gen_fexcut.py', chunk, cid, out, '--mod', mod,
-                            '--data', DATA, '--cells', CELLMOD, '--cellns', CELLNS, '--cellname', cellname,
-                            '--chartJ', chartJ, '--chartF', chartF, '--sys', SYS, '--tidx', str(TIDX),
-                            '--tabns', DNS, '--opens', DNS + '.Tab',
-                           ] + (['--rootb'] if ROOTB else []) + PREC + [
-                            '--stats', '%s/%s.json' % (WORK, base)] + (['--plant', a.plant] if a.plant else []),
-                           capture_output=True, text=True)
+        for rung in RUNGS:
+            r = subprocess.run(['python3', '-I', GEN + '/gen_fexcut.py', chunk, cid, out, '--mod', mod,
+                                '--data', DATA, '--cells', CELLMOD, '--cellns', CELLNS, '--cellname', cellname,
+                                '--chartJ', chartJ, '--chartF', chartF, '--sys', SYS, '--tidx', str(TIDX),
+                                '--tabns', DNS, '--opens', DNS + '.Tab',
+                               ] + (['--rootb'] if ROOTB else []) + rung + [
+                                '--stats', '%s/%s.json' % (WORK, base)] + (['--plant', a.plant] if a.plant else []),
+                               capture_output=True, text=True)
+            if r.returncode != 2:
+                break
         tg = time.time() - t0
         if r.returncode != 0:
             open('%s/%s.fail' % (STATE, tag), 'w').write('GEN\n' + r.stdout[-3000:] + r.stderr[-3000:])
