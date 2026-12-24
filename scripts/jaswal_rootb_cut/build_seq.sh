@@ -16,7 +16,7 @@ for M in "$@"; do
     python3 -I $GEN/memslot.py $G -- lake build $M > /tmp/bs_$$.log 2>&1 & L=$!
     while kill -0 $L 2>/dev/null; do sleep 3; for p in $(pgrep -f "bin/lean .*$f"); do r=$(ps -o rss= -p $p 2>/dev/null); [ -n "$r" ] && [ $r -gt $mx ] && mx=$r; done; done
     wait $L; rc=$?
-    { [ $rc -eq 0 ] || ! grep -q "code 137" /tmp/bs_$$.log; } && break
+    { [ $rc -eq 0 ] || ! grep -qE "code (137|247)" /tmp/bs_$$.log; } && break   # 247: also seen for an OOM kill
     echo "RETRY $M try$try killed (137) peak=$((mx/1000))MB, retrying"
   done
   echo "$M rc=$rc $(( $(date +%s)-t0 ))s peak=$((mx/1000))MB"

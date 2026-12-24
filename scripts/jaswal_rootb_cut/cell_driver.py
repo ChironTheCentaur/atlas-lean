@@ -102,7 +102,8 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
             subprocess.run(['tar', 'czf', '%s/mods/%s.tgz' % (STATE, tag), '-C', DIR] + [os.path.basename(f) for f in order], check=True)
             json.dump(rec, open('%s/%s.done' % (STATE, tag), 'w'))
         else:
-            if heavy and 'code 137' in rb.stdout and not a.only and a.big != 'only':
+            oom = 'code 137' in rb.stdout or 'code 247' in rb.stdout or 'killed (137)' in rb.stdout
+            if heavy and oom and not a.only and a.big != 'only':
                 # out of memory alone in the container: hand the cell to the PC (work.py `only` mode picks up .big)
                 open('%s/%s.big' % (STATE, tag), 'w').write('OOM in a 15 GB container\n' + json.dumps(rec) + '\n' + rb.stdout[-2000:])
                 if os.path.exists('%s/%s.fail' % (STATE, tag)): os.remove('%s/%s.fail' % (STATE, tag))
