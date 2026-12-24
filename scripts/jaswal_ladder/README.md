@@ -64,3 +64,27 @@ fails at 20000 for every B and closes at 200000 (37,603 boxes, B = 48); its buil
 
 Not in scope: the 5 cut-domain files N22 m3-5, N23 m3-4 (mark caps sum past 1 on some triple; cut
 engine), and N22 m5's marked-root block (`augdeg`, `extra`, lem:root(b)), which #1030 does not cover.
+
+## Heavy charts, and running one file per container (2026-12-24)
+
+`generators/gen_chart_fex.py` is now the t2b generator at 123a4288ace, byte for byte. A chart whose cut subtrees come to more than
+2.5 MB of source, or whose stub has more than 200 nodes, is written as chained modules `<chart>_p<j>` and `<chart>_q<j>`
+plus the chart itself; the four other charts checked below come out byte-identical to before.
+
+| check (cloud, 4 cores / 15 GB) | result |
+|---|---|
+| N22 m6 t000_c00 (37,603 boxes, B 48), before the split | killed for memory at 13.1 GB |
+| the same chart, 9 part modules | builds in 854 s; peak at most 8.8 GB, measured with another Lean build beside it |
+| N22 m6 t011_c00, t011_c02, t000_c25, t001_c00: old generator against new | byte-identical |
+| N22 m6 t000_c01 (7,087 boxes) | now split, so not identical |
+| `--selftest` (leaf, field, gram) | 3 of 3 red |
+| `--selftest-split` (forced parts; plants in a part, a stub piece, the top stub) | clean chart builds, 3 of 3 red |
+
+One command runs a whole file, with restart, claim and save:
+
+    export DEP=/path/to/sphere-packing-dimension-4-data RUNS=$HOME/runs SAVE=/folder/that/outlives/the/container
+    scripts/jaswal_ladder/run_file.sh 22 7        # N m [workers, default 2]
+
+It refuses a file another container holds (`$SAVE/claims/F<N>_<m>`, refreshed every 2 min, stale after 30), runs two workers split by chart
+type, then retries alone any chart a worker lost for memory. After a restart, run the same command again: it
+restores state and finished charts from `$SAVE`. The box cap defaults to 200,000 here, so pass 1 and pass 2 are one pass.

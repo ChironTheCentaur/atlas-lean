@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Restart-proof driver for the Jaswal ladder box files (N21 m8, m9): every canonical triple chart.
 
-usage: driver_ladder.py N m [--types t000,t001,t011,t111] [--limit K] [--selftest]
+usage: driver_ladder.py N m [--types t000,t001,t011,t111] [--only t000_c00,...] [--limit K] [--retry-oom]
+                           [--selftest | --selftest-split]
 paths: env.sh (ATLAS, DEP, GEN, RUNS).  Source env.sh's values are read from the environment.
 
 Pieces (each well under an hour; measured 2026-12-23 in a 4-core/15 GB cloud container):
@@ -18,9 +19,17 @@ so a chart whose build is red moves on to the next B). A chart red at every B is
 The chart's last theorem (the ChartOK glue, which needs the ladder statement System) is stripped:
 every decide +kernel check of the chart stays; the glue is a term with no decide.
 t111 has the same S3 symmetry as t000, so it uses t000's canonical list.
+Heavy charts are split by the generator into chained part modules <chart>_p<j>, <chart>_q<j> (from
+scripts/jaswal_t2b @ 123a4288ace); the recorded sha then covers the chart and all its parts.
+A build killed for memory (exit 137) is recorded with oom=true: the chart is left alone until a run with
+--retry-oom (run that one alone in the container); it does not count as a red build.
+If SAVE is set (a folder that outlives the container), state.jsonl is copied to $SAVE/F<N>_<m>/ after every
+chart, and new chart sources go there as charts_*.tgz every 10 charts or 25 min; a fresh container restores from it.
 --selftest: three planted defects (leaf, field, gram) on chart t000 c25 must each FAIL to build.
+--selftest-split: t011 c00 forced into parts must build, and planted leaves in a part, in a stub piece and in the
+top stub must each FAIL to build.
 """
-import hashlib, json, os, subprocess, sys, time
+import fcntl, glob, hashlib, json, os, re, signal, subprocess, sys, time
 
 A = sys.argv[1:]
 N, m = A[0], A[1]
@@ -29,6 +38,11 @@ LIMIT = None
 if '--types' in A: TYPES = A[A.index('--types') + 1]
 if '--limit' in A: LIMIT = int(A[A.index('--limit') + 1])
 SELF = '--selftest' in A
+SELFSPLIT = '--selftest-split' in A
+SPLITP = ('', 'leaf', 'pcleaf', 'topleaf')
+if '--plants' in A: SPLITP = A[A.index('--plants') + 1].split(',')     # e.g. topleaf, to rerun one
+RETRY_OOM = '--retry-oom' in A
+ONLY = set(A[A.index('--only') + 1].split(',')) if '--only' in A else None
 E = os.environ
 ATLAS, DEP, GEN, RUNS, KIT = E['ATLAS'], E['DEP'], E['GEN'], E['RUNS'], E['KIT']
 NAME = 'F%s_%s' % (N, m)
@@ -45,6 +59,26 @@ MAXB = E.get('LADDER_MAXBOX', '20000')   # box cap of the tree search for B > 32
 
 def sha(p):
     return hashlib.sha256(open(p, 'rb').read()).hexdigest() if os.path.exists(p) else None
+
+
+def parts(p):
+    # the part modules of chart file p, in a fixed order
+    rx = re.compile(re.escape(os.path.basename(p)[:-len('.lean')]) + r'_([pq])(\d+)\.lean$')
+    f = [(m.group(1), int(m.group(2)), q) for q in glob.glob(p[:-len('.lean')] + '_[pq]*.lean')
+         for m in [rx.match(os.path.basename(q))] if m]
+    return [q for _, _, q in sorted(f)]
+
+
+def csha(p):
+    # sha of a chart: the file's own sha if it has no parts, else the sha of all the shas
+    ps = parts(p)
+    if not os.path.exists(p) or not ps: return sha(p)
+    return hashlib.sha256('\n'.join([sha(p)] + [os.path.basename(q) + ' ' + sha(q) for q in ps]).encode()).hexdigest()
+
+
+def clear(p):
+    for q in parts(p) + [p]:
+        if os.path.exists(q): os.remove(q)
 
 
 DSHA = sha('%s/certificates/%s' % (DEP, REL))
@@ -76,10 +110,26 @@ def state():
     return st
 
 
+CUR = []
+
+
+def stop(*_):
+    # SIGTERM: stop the build in flight too (it runs in its own session)
+    for p in CUR:
+        try: os.killpg(p.pid, signal.SIGKILL)
+        except Exception: pass
+    sys.exit(143)
+
+
+signal.signal(signal.SIGTERM, stop)
+
+
 def measured(cmd, cwd):
-    """run cmd; return (rc, wall s, peak RSS MB of the process tree, tail of output)"""
+    """run cmd; return (rc, wall s, peak RSS MB of the lean processes this command started, tail of output)"""
     s = time.time()
-    p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                         start_new_session=True)
+    CUR[:] = [p]
     peak = 0
     import threading
     out = []
@@ -89,12 +139,13 @@ def measured(cmd, cwd):
         for pid in os.listdir('/proc'):
             if not pid.isdigit(): continue
             try:
-                st = open('/proc/%s/stat' % pid).read().split()
+                # field 6 of stat is the session: another worker's lean is not counted here
+                if int(open('/proc/%s/stat' % pid).read().rsplit(')', 1)[1].split()[3]) != p.pid: continue
                 if 'lean' in open('/proc/%s/comm' % pid).read():
                     tot += int(open('/proc/%s/statm' % pid).read().split()[1]) * 4096 // 2 ** 20
             except Exception: pass
         peak = max(peak, tot); time.sleep(1)
-    th.join()
+    th.join(); CUR.clear()
     return p.returncode, round(time.time() - s), peak, (out[0] if out else '')[-3000:]
 
 
@@ -105,8 +156,8 @@ def strip_glue(path):
         open(path, 'w').write(s)
 
 
-def gen(t, F, J, cid, plant='', B=32):
-    T = t.upper(); suf = '_' + plant if plant else ''
+def gen(t, F, J, cid, plant='', B=32, tag='', more=()):
+    T = t.upper(); suf = '_' + (tag or plant) if tag or plant else ''
     out = '%s/%s_%s%s.lean' % (CDIR, T, cid, suf)
     stats = '%s/gen_%s_%s%s.json' % (RUN, t, cid, suf)
     tt = t
@@ -117,6 +168,8 @@ def gen(t, F, J, cid, plant='', B=32):
            '--out', out, '--ns', 'D4Packing.CasePairs.Ladder.%s.%s_%s%s' % (NAME, T, cid, suf),
            '--stats', stats, '--mode', 'auto', '--B', str(B), '--max-boxes', '4000' if B == 32 else MAXB,
            '--probe-cache', '%s/probe_%s_%s' % (RUN, t, cid)] + (['--plant', plant] if plant else [])
+    cmd += list(more)
+    clear(out)                 # parts of an earlier generation must not stay behind
     s = time.time()
     r = subprocess.run(cmd, capture_output=True, text=True, cwd=RUN)
     try: info = json.load(open(stats))
@@ -138,10 +191,44 @@ def modname(path):
 
 def checkpoint():
     rel = CDIR[len(ATLAS) + 1:]
-    subprocess.run('cd %s && tar czf %s/charts.tgz.tmp %s/*.lean -C %s state.jsonl && mv %s/charts.tgz.tmp %s/charts.tgz'
-                   % (ATLAS, RUN, rel, RUN, RUN, RUN), shell=True)
+    with open(RUN + '/ckpt.lock', 'w') as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        subprocess.run('cd %s && tar czf %s/charts.tgz.tmp %s -C %s state.jsonl && mv %s/charts.tgz.tmp %s/charts.tgz'
+                       % (ATLAS, RUN, rel, RUN, RUN, RUN), shell=True)
 
 
+SAVE = E.get('SAVE', '')
+SDIR = '%s/%s' % (SAVE, NAME)
+NEW, LAST = [], [time.time()]
+
+
+def save(force=False):
+    """copy state (and, now and then, new chart sources) to $SAVE"""
+    if not SAVE: return
+    os.makedirs(SDIR, exist_ok=True)
+    if NEW and (force or len(NEW) >= 10 or time.time() - LAST[0] > 1500):
+        tgz = 'charts_%s_%s_%d.tgz' % (time.strftime('%m%dT%H%M%S', time.gmtime()), TYPES.replace(',', '-'), os.getpid())
+        files = [os.path.relpath(q, ATLAS) for p in NEW for q in [p] + parts(p)]
+        subprocess.run(['tar', 'czf', '%s/%s' % (RUN, tgz), '-C', ATLAS] + files, check=True)
+        subprocess.run('cp %s/%s %s/.%s.tmp && mv %s/.%s.tmp %s/%s && rm %s/%s'
+                       % (RUN, tgz, SDIR, tgz, SDIR, tgz, SDIR, tgz, RUN, tgz), shell=True, check=True)
+        NEW.clear(); LAST[0] = time.time()
+    with open(RUN + '/save.lock', 'w') as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        subprocess.run('cp %s %s/.state.tmp && mv %s/.state.tmp %s/state.jsonl' % (STATE, SDIR, SDIR, SDIR), shell=True, check=True)
+
+
+def restore():
+    """a fresh container: take state and chart sources from $SAVE (batches in time order)"""
+    with open(RUN + '/save.lock', 'w') as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        if not SAVE or os.path.exists(STATE) or not os.path.exists(SDIR + '/state.jsonl'): return
+        for g in sorted(glob.glob(SDIR + '/charts_*.tgz')):
+            subprocess.run(['tar', 'xzf', g, '-C', ATLAS], check=True)
+        subprocess.run(['cp', SDIR + '/state.jsonl', STATE], check=True)
+
+
+restore()
 st = state()
 # piece 0: prep
 tab = '%s/%sTab.lean' % (LDIR, NAME)
@@ -149,6 +236,24 @@ if not [r for r in st.get(('prep', NAME), []) if r.get('ok') and r.get('dsha') =
     rc, wall, peak, out = measured(['bash', KIT + '/prep_file.sh', N, m] + PREPX, KIT)
     log(step='prep', cid=NAME, ok=rc == 0, dsha=DSHA, tab_sha=sha(tab), wall=wall, peakMB=peak, out=out[-300:])
     if rc: sys.exit('prep failed')
+
+if SELFSPLIT:
+    bad = []
+    for p in SPLITP:
+        # topleaf needs a leaf left in the top stub, so its stub pieces are small
+        more = ['--cut', '40', '--part-bytes', '60000', '--cut2', '1' if p == 'topleaf' else '20', '--cut2-min', '20']
+        path, info = gen('t011', '0,0,0', '', 'c00', plant=p, tag=p or 'clean', more=more)
+        if p.endswith('topleaf') and info.get('plant_at') != 'top' or p == 'pcleaf' and not info.get('plant_at'):
+            sys.exit('SELFTEST-SPLIT FAIL: plant %s was not placed (%s)' % (p, info.get('plant_at')))
+        np = len(parts(path))
+        rc, wall, peak, out = measured(['lake', 'build', modname(path)], ATLAS)
+        log(step='plant-split', cid='t011_c00_' + (p or 'clean'), red=rc != 0, gen=info.get('status'), parts=np, wall=wall,
+            peakMB=peak, plant_at=info.get('plant_at'), err=[l for l in out.split('\n') if 'error' in l][:2])
+        if info.get('status') != 'OK' or np < 3 or (rc == 0) != (p == ''): bad.append(p or 'clean')
+        clear(path)
+    if bad: sys.exit('SELFTEST-SPLIT FAIL: %s' % bad)
+    print('SELFTEST-SPLIT OK: %s' % ', '.join(p + ' red' if p else 'clean builds' for p in SPLITP))
+    sys.exit(0)
 
 if SELF:
     bad = []
@@ -158,7 +263,7 @@ if SELF:
         log(step='plant', cid='t000_c25_' + p, red=rc != 0, gen=info.get('status'), wall=wall, peakMB=peak,
             err=[l for l in out.split('\n') if 'error' in l][:1])
         if rc == 0: bad.append(p)
-        os.remove(path)
+        clear(path)
     sys.exit('SELFTEST FAIL: plants built green: %s' % bad if bad else 0) if bad else print('SELFTEST OK: 3/3 plants red')
     sys.exit(0)
 
@@ -166,16 +271,19 @@ nb = 0
 for t in TYPES.split(','):
     for cid, F, J in canon(t):
         key = '%s_%s' % (t, cid); path = '%s/%s_%s.lean' % (CDIR, t.upper(), cid)
-        if [r for r in st.get(('build', key), []) if r.get('ok') and r.get('sha') == sha(path) and r.get('dsha') == DSHA]:
+        if ONLY and key not in ONLY: continue
+        if [r for r in st.get(('build', key), []) if r.get('ok') and r.get('sha') == csha(path) and r.get('dsha') == DSHA]:
             continue
         if LIMIT is not None and nb >= LIMIT:
             break
+        ooms = [r for r in st.get(('build', key), []) if r.get('oom') and r.get('gsha') == GSHA[:16]]
+        if ooms and not RETRY_OOM: continue
         # B ladder 32 -> 48 -> 64: a B is skipped once its gen FAILed or its build was red (recorded in state)
         # a FAILed gen counts only at the same box cap (LADDER_MAXBOX raised -> the B is tried again)
         tried = {r.get('B') for r in st.get(('gen', key), []) if r.get('status') != 'OK'
                  and (r.get('B') == 32 or r.get('maxbox', '20000') == MAXB)} | \
-                {r.get('B') for r in st.get(('build', key), []) if not r.get('ok')}
-        pend = [r for r in st.get(('gen', key), []) if r.get('sha') and r.get('sha') == sha(path)]
+                {r.get('B') for r in st.get(('build', key), []) if not r.get('ok') and not r.get('oom')}
+        pend = [r for r in st.get(('gen', key), []) if r.get('sha') and r.get('sha') == csha(path)]
         for B in BS:
             if B in tried: continue
             if pend and pend[-1].get('B') == B and pend[-1].get('gsha') == GSHA[:16]:
@@ -183,17 +291,21 @@ for t in TYPES.split(','):
             else:
                 path, info = gen(t, F, J, cid, B=B)
                 log(step='gen', cid=key, B=B, maxbox=MAXB, gsha=GSHA[:16], status=info.get('status'), wall=info['wall'], mode=info.get('mode'),
-                    shape=info.get('shape'), tree=info.get('tree'), sha=sha(path) if info.get('status') == 'OK' else None,
+                    shape=info.get('shape'), tree=info.get('tree'), parts=info.get('parts', 0), sha=csha(path) if info.get('status') == 'OK' else None,
                     err=info.get('err'))
             if info.get('status') != 'OK': continue
             rc, wall, peak, out = measured(['lake', 'build', modname(path)], ATLAS)
-            log(step='build', cid=key, B=B, ok=rc == 0, sha=sha(path), dsha=DSHA, wall=wall, peakMB=peak,
+            oom = rc != 0 and 'code 137' in out
+            log(step='build', cid=key, B=B, ok=rc == 0, oom=oom, gsha=GSHA[:16], sha=csha(path), dsha=DSHA, wall=wall, peakMB=peak,
                 err=[l for l in out.split('\n') if 'error' in l][:2])
-            if rc == 0: break
+            if rc == 0: NEW.append(path)
+            if rc == 0 or oom: break
         nb += 1
-        if nb % 10 == 0: checkpoint()
+        save()
+save(force=True)
 checkpoint()
 st = state()
 allc = ['%s_%s' % (t, c) for t in TYPES.split(',') for c, _, _ in canon(t)]
 okc = [k for k in allc if [r for r in st.get(('build', k), []) if r.get('ok') and r.get('dsha') == DSHA]]
 log(step='summary', cid=NAME, charts=len(allc), built_ok=len(okc), missing=[k for k in allc if k not in okc])
+save()

@@ -32,6 +32,9 @@ ap.add_argument('--Bq', type=int, default=48)
 ap.add_argument('--extra', type=int, default=16)
 ap.add_argument('--depth', type=int, default=40)
 ap.add_argument('--cut', type=int, default=300)
+ap.add_argument('--part-bytes', type=int, default=2500000)  # split cut subtrees into chained modules of ~this size
+ap.add_argument('--cut2', type=int, default=100)      # second-level pieces of the stub: <= this many nodes
+ap.add_argument('--cut2-min', type=int, default=200)  # ... made only when the stub has more nodes than this
 ap.add_argument('--plant', default='')
 ap.add_argument('--stats', default='')
 ap.add_argument('--probe-cache', default='')
@@ -136,9 +139,14 @@ def run_probe(src, cache):
     open(pf, 'w').write(src)
     env = dict(os.environ, PATH=os.path.expanduser('~/.elan/bin') + ':' + os.environ['PATH'])
     lk = os.environ.get('LEAN_LOCK')
-    r = subprocess.run((['flock', lk] if lk else []) + ['lake', 'env', 'lean', pf], cwd=a.atlas, capture_output=True, text=True,
-                       timeout=3500, env=env)
-    os.remove(pf)
+    # the timeout bounds lean itself, not the wait for the lock (PROBE_TIMEOUT seconds, default 3500)
+    tmo = os.environ.get('PROBE_TIMEOUT', '3500')
+    try:
+        r = subprocess.run((['flock', lk] if lk else []) + ['timeout', tmo, 'lake', 'env', 'lean', pf], cwd=a.atlas,
+                           capture_output=True, text=True, env=env)
+    finally:
+        if os.path.exists(pf):
+            os.remove(pf)
     if r.returncode != 0 or 'OK true' not in r.stdout:
         sys.stderr.write(r.stdout[-4000:] + r.stderr[-4000:])
         sys.exit('probe failed rc=%d' % r.returncode)
@@ -485,13 +493,67 @@ if a.cut > 0 and nleaves(tree) > a.cut:
     tree, _ = cutpass(tree, x, y, True)
 stats['cuts'] = len(HS)
 
+# second level: the stub's own check (checkCut down to the holes) is split into pieces of <= a.cut2
+# nodes, each checked in its own declaration; every hole left outside a piece is passed through.
+HS2 = []
+
+
+def nnodes(u):
+    return 1 + nnodes(u[1]) + nnodes(u[2]) if isinstance(u, list) and u[0] not in ('M', 'H') else 0
+
+
+def cut2(u, xx, yy, root):
+    if isinstance(u, list) and u[0] == 'H':
+        HS2.append(('hole', u[1], xx, yy))
+        return ['H2', len(HS2) - 1]
+    if not (isinstance(u, list) and u[0] != 'M'):
+        return u
+    n = nnodes(u)
+    if not root and n <= a.cut2:
+        HS2.append(('piece', u, xx, yy))
+        return ['H2', len(HS2) - 1]
+    ax = u[0]
+    return [ax, cut2(u[1], halve(xx, ax, 0, False), halve(yy, ax, 0, True), False),
+            cut2(u[2], halve(xx, ax, 1, False), halve(yy, ax, 1, True), False)]
+
+
+stats['stub_nodes'] = nnodes(tree)
+if HS and a.cut2 > 0 and nnodes(tree) > a.cut2_min:
+    tree = cut2(tree, x, y, True)
+    stats['cut2'] = sum(1 for e in HS2 if e[0] == 'piece')
+
+
+def flip1(u):
+    """flip the first P/G leaf of u that is not inside a hole; returns (tree, flipped)"""
+    if u in ('P', 'G'):
+        return ('G' if u == 'P' else 'P'), True
+    if isinstance(u, list) and u[0] not in ('M', 'H', 'H2'):
+        l, f = flip1(u[1])
+        if f:
+            return [u[0], l, u[2]], True
+        r, f = flip1(u[2])
+        return [u[0], u[1], r], f
+    return u, False
+
+
+if a.plant == 'pcleaf':           # a leaf of the first stub piece that has one (checked by its hcut2)
+    for j, e in enumerate(HS2):
+        if e[0] == 'piece':
+            u2, f = flip1(e[1])
+            if f:
+                HS2[j] = ('piece', u2, e[2], e[3]); stats['plant_at'] = 'pc_%d' % j
+                break
+if a.plant == 'topleaf':          # a leaf of the top stub (checked by hcut)
+    tree, f = flip1(tree)
+    stats['plant_at'] = 'top' if f else 'none'
+
 
 # ---------------------------------------------------------------- Lean emission
 def lt(tt):
     if tt == 'P': return '.P'
     if tt == 'G': return '.G'
     if tt[0] == 'M': return '(.M %d %d)' % (tt[1], tt[2])
-    if tt[0] == 'H': return '(.M %d 0)' % tt[1]
+    if tt[0] in ('H', 'H2'): return '(.M %d 0)' % tt[1]
     return '(.node %d %s %s)' % (tt[0], lt(tt[1]), lt(tt[2]))
 
 
@@ -512,6 +574,44 @@ def chunks(v):
     return '  ofChunksTree320 [\n' + ',\n'.join('    0x' + h[i:i + 80] for i in range(0, len(h), 80)) + ']'
 
 
+PARTS = []
+PART_HDR = '''/-
+Copyright (c) 2026 ATLAS contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+
+/-
+Generated from M. Jaswal, "The sphere packing problem in dimension 4" (2026),
+certificate deposit doi:10.5281/zenodo.25255648 (CC BY 4.0) and Lean package
+doi:10.5281/zenodo.25255650 (Apache-2.0).
+-/
+
+module
+
+public import %(imp)s
+
+/-!
+# Cut subtrees %(ks)s of a chart (part %(j)d of %(n)d)
+
+Each `hsub` is `check cfg sub hx hy = true` for one hole of the chart's `FastCut` stub; the chart's
+module imports the last part and assembles the holes with `check_fill`.
+-/
+
+@[expose] public section
+
+set_option autoImplicit false
+set_option maxRecDepth 100000
+set_option Elab.async false
+
+namespace %(ns)s
+
+open PackedBernstein D4Packing.CasePairs.T2a.FastFEx D4Packing.CasePairs.T2a.FastCut
+
+%(body)s
+end %(ns)s
+'''
+
+
 def cutlean(tr, cfg, xn, yn, hchk):
     """tree definition(s) and the hchk theorem, cut at HS holes (FastCut.check_fill)."""
     if not HS:
@@ -519,21 +619,103 @@ def cutlean(tr, cfg, xn, yn, hchk):
         h = 'private theorem %s : check %s %s %s %s = true := by\n  decide +kernel\n' % (hchk, cfg, tr, xn, yn)
         return d, h, tr
     D = ['private noncomputable def stub_%s : Tree :=\n  %s\n' % (tr, wrap(lt(tree), 98, '    '))]
+    subs = []
     for k, (u, hx, hy) in enumerate(HS):
-        D.append('private noncomputable def hx_%s_%d : ℕ :=\n%s' % (tr, k, chunks(hx)))
-        D.append('private noncomputable def hy_%s_%d : ℕ :=\n%s' % (tr, k, chunks(hy)))
-        D.append('private noncomputable def sub_%s_%d : Tree :=\n  %s\n' % (tr, k, wrap(lt(u), 98, '    ')))
-    D.append('private noncomputable def HS_%s : List (Tree × ℕ × ℕ) :=\n  [%s]' % (
-        tr, ', '.join('(sub_%s_%d, hx_%s_%d, hy_%s_%d)' % (tr, k, tr, k, tr, k) for k in range(len(HS)))))
+        subs.append('noncomputable def hx_%s_%d : ℕ :=\n%s\n' % (tr, k, chunks(hx)) +
+                    'noncomputable def hy_%s_%d : ℕ :=\n%s\n' % (tr, k, chunks(hy)) +
+                    'noncomputable def sub_%s_%d : Tree :=\n  %s\n' % (tr, k, wrap(lt(u), 98, '    ')))
+    groups = [[]]
+    for k, txt in enumerate(subs):
+        if groups[-1] and sum(len(subs[i]) for i in groups[-1]) + len(txt) > a.part_bytes:
+            groups.append([])
+        groups[-1].append(k)
+    if len(groups) == 1 and not HS2:  # one module: everything private, as before
+        q = {k: '' for k in range(len(HS))}
+        for k in range(len(HS)):
+            D.append(subs[k].replace('noncomputable def', 'private noncomputable def'))
+        H0 = ['private theorem hsub_%s_%d : check %s sub_%s_%d hx_%s_%d hy_%s_%d = true := by\n  decide +kernel' % (
+            tr, k, cfg, tr, k, tr, k, tr, k) for k in range(len(HS))]
+    else:                           # chained part modules <out>_p<j>, each importing the previous
+        q, H0 = {}, []
+        rel = os.path.relpath(a.out, a.atlas)[:-len('.lean')]
+        cl = '⟨%d, %d, %d, %d, %d, %d⟩' % (W, O, B, shape[0], shape[1], shape[2])
+        for j, g in enumerate(groups):
+            ns = '%s_p%d' % (a.ns, j)
+            imp = (rel.replace('/', '.') + '_p%d' % (j - 1)) if j else (
+                'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastFEx\n'
+                'public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastCut')
+            body = ['def cfg : Cfg := %s' % cl if j == 0 else 'abbrev cfg : Cfg := %s_p0.cfg' % a.ns]
+            for k in g:
+                q[k] = ns + '.'
+                body.append(subs[k])
+                body.append('theorem hsub_%s_%d : check cfg sub_%s_%d hx_%s_%d hy_%s_%d = true := by\n  decide +kernel\n' % (
+                    tr, k, tr, k, tr, k, tr, k))
+            PARTS.append((rel + '_p%d.lean' % j, rel.replace('/', '.') + '_p%d' % j, PART_HDR % dict(
+                imp=imp, j=j, n=len(groups), ks='%d..%d' % (g[0], g[-1]), ns=ns, body='\n'.join(body))))
+    if HS2:
+        # q0: HS1 and its proof; q1..: the stub pieces, each with checkCut against HS1
+        last = PARTS[-1][1]
+        q0 = '%s_q0' % a.ns
+        hs1 = ', '.join('(%ssub_%s_%d, %shx_%s_%d, %shy_%s_%d)' % (q[k], tr, k, q[k], tr, k, q[k], tr, k)
+                        for k in range(len(HS)))
+        t1 = 'fun _ h => nomatch h'
+        for k in reversed(range(len(HS))):
+            t1 = 'List.forall_mem_cons.2 ⟨%shsub_%s_%d,\n    %s⟩' % (q[k], tr, k, t1)
+        b0 = ['abbrev cfg : Cfg := %s_p0.cfg' % a.ns,
+              'noncomputable def HS1 : List (Tree × ℕ × ℕ) :=\n  [%s]\n' % hs1,
+              'set_option maxHeartbeats 0 in\ntheorem hS1 : ∀ p ∈ HS1, check cfg p.1 p.2.1 p.2.2 = true :=\n  %s\n' % t1]
+        QS = [(q0, last, b0, 'HS1')]
+        pcs = [j for j, e in enumerate(HS2) if e[0] == 'piece']
+        ptxt = {}
+        for j in pcs:
+            _, u, hx, hy = HS2[j]
+            ptxt[j] = ('noncomputable def pc_%d : Tree :=\n  %s\n' % (j, wrap(lt(u), 98, '    ')) +
+                       'noncomputable def hx2_%d : ℕ :=\n%s\n' % (j, chunks(hx)) +
+                       'noncomputable def hy2_%d : ℕ :=\n%s\n' % (j, chunks(hy)) +
+                       'theorem hcut2_%d : checkCut cfg %s.HS1 pc_%d hx2_%d hy2_%d = true := by\n  decide +kernel\n' % (
+                           j, q0, j, j, j) +
+                       'theorem hpc_%d : check cfg (fillT %s.HS1 pc_%d) hx2_%d hy2_%d = true :=\n'
+                       '  check_fill %s.hS1 pc_%d hx2_%d hy2_%d hcut2_%d\n' % (j, q0, j, j, j, q0, j, j, j, j))
+        g2 = [[]]
+        for j in pcs:
+            if g2[-1] and sum(len(ptxt[i]) for i in g2[-1]) + len(ptxt[j]) > a.part_bytes:
+                g2.append([])
+            g2[-1].append(j)
+        qn = {}
+        for i, g in enumerate(g2):
+            if not g:
+                continue
+            nsq = '%s_q%d' % (a.ns, i + 1)
+            for j in g:
+                qn[j] = nsq + '.'
+            QS.append((nsq, None, ['abbrev cfg : Cfg := %s_p0.cfg' % a.ns] + [ptxt[j] for j in g], '%d..%d' % (g[0], g[-1])))
+        rel = os.path.relpath(a.out, a.atlas)[:-len('.lean')]
+        prev = last
+        for i, (nsq, _, body, ks) in enumerate(QS):
+            PARTS.append((rel + '_q%d.lean' % i, rel.replace('/', '.') + '_q%d' % i, PART_HDR % dict(
+                imp=prev, j=len(PARTS), n=len(PARTS) + len(QS) - i, ks=ks, ns=nsq, body='\n'.join(body))))
+            prev = rel.replace('/', '.') + '_q%d' % i
+        ent, prf = [], []
+        for j, e in enumerate(HS2):
+            if e[0] == 'piece':
+                ent.append('(fillT %s.HS1 %spc_%d, %shx2_%d, %shy2_%d)' % (q0, qn[j], j, qn[j], j, qn[j], j))
+                prf.append('%shpc_%d' % (qn[j], j))
+            else:
+                k = e[1]
+                ent.append('(%ssub_%s_%d, %shx_%s_%d, %shy_%s_%d)' % (q[k], tr, k, q[k], tr, k, q[k], tr, k))
+                prf.append('%shsub_%s_%d' % (q[k], tr, k))
+        D.append('private noncomputable def HS_%s : List (Tree × ℕ × ℕ) :=\n  [%s]' % (tr, ', '.join(ent)))
+    else:
+        D.append('private noncomputable def HS_%s : List (Tree × ℕ × ℕ) :=\n  [%s]' % (
+            tr, ', '.join('(%ssub_%s_%d, %shx_%s_%d, %shy_%s_%d)' % (q[k], tr, k, q[k], tr, k, q[k], tr, k)
+                          for k in range(len(HS)))))
+        prf = ['%shsub_%s_%d' % (q[k], tr, k) for k in range(len(HS))]
     H = ['private theorem hcut_%s : checkCut %s HS_%s stub_%s %s %s = true := by\n  decide +kernel' % (
-        tr, cfg, tr, tr, xn, yn)]
-    for k in range(len(HS)):
-        H.append('private theorem hsub_%s_%d : check %s sub_%s_%d hx_%s_%d hy_%s_%d = true := by\n  decide +kernel' % (
-            tr, k, cfg, tr, k, tr, k, tr, k))
+        tr, cfg, tr, tr, xn, yn)] + H0
     fx = '(fillT HS_%s stub_%s)' % (tr, tr)
     term = 'fun _ h => nomatch h'
-    for k in reversed(range(len(HS))):
-        term = 'List.forall_mem_cons.2 ⟨hsub_%s_%d,\n    %s⟩' % (tr, k, term)
+    for pr in reversed(prf):
+        term = 'List.forall_mem_cons.2 ⟨%s,\n    %s⟩' % (pr, term)
     H.append('set_option maxHeartbeats 0 in\nprivate theorem hS_%s : ∀ p ∈ HS_%s, check %s p.1 p.2.1 p.2.2 = true :=\n  %s' % (
         tr, tr, cfg, term))
     H.append('private theorem %s : check %s %s %s %s = true :=\n  check_fill hS_%s stub_%s %s %s hcut_%s\n' % (
@@ -742,6 +924,14 @@ HCHKTHM'''
 end %s
 ''' % (DNS, DNS, a.sys, ts, t, L, PC_CUT[2], a.ns))
     src = hdr + '\n'.join(D)
+if PARTS:
+    src = src.replace('public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastCut\n',
+                      'public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastCut\n'
+                      'public import %s\n' % PARTS[-1][1], 1)
+    assert PARTS[-1][1] in src
+    for prel, pmod, ptxt in PARTS:
+        open(os.path.join(a.atlas, prel + ''), 'w').write(ptxt)
+    stats['parts'] = len(PARTS)
 open(a.out, 'w').write(src)
 stats['status'] = 'OK'
 stats['bytes'] = len(src)
