@@ -307,4 +307,199 @@ theorem tendsto_edgeLim {Wc : ℤ × ℤ → ℂ → RS Θ hΘ V} {a C₁ : ℝ}
 
 end Edge
 
+/-! ## `hreal` from the untruncated real-axis identity -/
+
+section Qiu
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+/-- **The dyadic sum of eq. `(two)` with Qiu's kernel converges on the real chart** as the
+truncation is removed, once the truncated edge vectors converge at the real point `x`: the
+hypotheses of `TruncatedEvenCharts.eq_two_of_truncations_qiu` for one frame and one height
+(`lem:cost` per level at `costM`), the kernel facts of K3/K4 on `offRect b a₀ (Y₀ - 1)`, and
+`BlockHypW` uniformly in `L` (`blockHyp_of_cost₂`), summed over `j` with the Gaussian factor at
+`Im x = 0` (`summable_hEven_gauss`). -/
+theorem tendsto_dyadic_of_edges_qiu {μ b a₀ cs C C₀ C₁ K₀ Y₀ aK : ℝ} {N l : ℕ}
+    (hμ : 1 ≤ μ) (hb0 : 0 < b) (ha₀π : a₀ < π / 2) (hb : -a₀ ≤ b)
+    (ha₀' : a₀ ≤ π / (2 * μ)) (hcs : 0 < cs) (hC : 0 < C) (haK : 0 < aK) (hl : 4 < l)
+    (hK : 1 ≤ K₀ * Real.cos (μ * a₀) * (1 - Real.exp (-(2 * μ)))) (hY₀2 : 2 ≤ Y₀)
+    (hNK : K₀ * Real.exp (μ * Y₀) ≤ N)
+    (B : H →L[ℂ] H →L[ℂ] ℂ) (hB : ‖B‖ ≤ 1)
+    (Dm Dp : ℤ → ℕ → ℤ × ℤ → H →L[ℂ] H) (Wm Wp : ℤ → ℤ × ℤ → ℂ → H)
+    (hWm : ∀ j, CoeffDecay (Wm j) (π / (2 * μ)) Y₀ C₀)
+    (hWp : ∀ j, CoeffDecay (Wp j) (π / (2 * μ)) Y₀ C₀)
+    (hcm : ∀ j L, CostRealInputW (Dm j L) (Wm j) (π / (2 * μ)) N (costM C cs μ Y₀ aK j) C₁)
+    (hcp : ∀ j L, CostRealInputW (Dp j L) (Wp j) (π / (2 * μ)) N (costM C cs μ Y₀ aK j) C₁)
+    (Φ : ℤ → ℂ → H →L[ℂ] H) (hΦ : ∀ j, DifferentiableOn ℂ (Φ j) {w | 0 < w.re})
+    {CΦ : ℝ} (hΦb : ∀ j, ∀ w : ℂ, 0 < w.re → ‖Φ j w‖ ≤ CΦ)
+    {χ : (Fin 4 → ℝ) → ℂ} {η : ℝ → ℂ} (hχ : ContDiff ℝ l χ) (hη : ContDiff ℝ l η) {Mχ Mη : ℝ}
+    (hMχ : ∀ i ≤ l, ∀ x, ‖iteratedFDeriv ℝ i χ x‖ ≤ Mχ)
+    (hMη : ∀ i ≤ l, ∀ t, ‖iteratedFDeriv ℝ i η t‖ ≤ Mη)
+    (hχbox : tsupport χ ⊆ torusBox 4) (hηsupp : tsupport η ⊆ Icc (1 / 2) 2)
+    {σ m : ℝ} (hσ : σ ≠ 0) (h : ℤ → ℝ) (hh : ∀ j, 0 ≤ h j)
+    (hhR : ∀ j, 32 * h j ≤ Real.sin b * Real.cos a₀ * Real.exp (-(2 * (Y₀ - 1))) * (2 : ℝ) ^ j)
+    {x : ℝ} (hx : x ∈ Ioo b a₀) (em ep : ℤ → (Fin 2 → ℤ) → (Fin 2 → ℤ) → H)
+    (hem : ∀ j i p, Tendsto (fun L => edge (Dm j L) (Wm j) i p (x : ℂ)) atTop (𝓝 (em j i p)))
+    (hep : ∀ j i q, Tendsto (fun L => edge (Dp j L) (Wp j) i q (x : ℂ)) atTop (𝓝 (ep j i q))) :
+    Tendsto (fun L => ∑' j : ℤ, blockFn B (edge (Dm j L) (Wm j)) (edge (Dp j L) (Wp j))
+        (qiuKernel (Φ j) χ η σ m (h j) ((2 : ℝ) ^ j)) ((2 : ℝ) ^ j) x) atTop
+      (𝓝 (∑' j : ℤ, blockFn B (constEdge (em j)) (constEdge (ep j))
+        (qiuKernel (Φ j) χ η σ m (h j) ((2 : ℝ) ^ j)) ((2 : ℝ) ^ j) x)) := by
+  have hμ0 : 0 < μ := by linarith
+  have hsb : 0 < Real.sin b :=
+    Real.sin_pos_of_pos_of_lt_pi hb0 (by linarith [Real.pi_pos, hx.1, hx.2])
+  have hM0 : 0 ≤ Mχ * Mη := mul_nonneg ((norm_nonneg _).trans (hMχ 0 (Nat.zero_le _) 0))
+    ((norm_nonneg _).trans (hMη 0 (Nat.zero_le _) 0))
+  have hc1 := chartConst_one_nonneg (l := l) hM0 σ m hsb
+  have hNU : 0 ≤ CΦ := (norm_nonneg _).trans (hΦb 0 1 (by simp))
+  have hC₄ : 0 < chartConst l Mχ Mη σ m b CΦ + 1 := by
+    rw [chartConst_eq_mul]; positivity
+  have hR : ∀ j : ℤ, (0 : ℝ) < (2 : ℝ) ^ j := fun j => zpow_pos two_pos j
+  have hc : 0 < 1 / (8 * σ ^ 2) := by positivity
+  set U := offRect b a₀ (Y₀ - 1)
+  have hKz : ∀ j n, ∀ v ∈ Icc ((2 : ℝ) ^ j / 4) (3 * (2 : ℝ) ^ j),
+      DifferentiableOn ℂ (fun z => qiuKernel (Φ j) χ η σ m (h j) ((2 : ℝ) ^ j) n z v) U :=
+    fun j n v _ => differentiableOn_qiuKernel (Φ j) (hΦ j) (hΦb j) hχ hη hMχ hMη hχbox hηsupp
+      hσ hb0 ha₀π (hR j) (hh j) (hhR j) n
+  have hKv : ∀ j n, ∀ z ∈ U, ContinuousOn (qiuKernel (Φ j) χ η σ m (h j) ((2 : ℝ) ^ j) n z)
+      (Icc ((2 : ℝ) ^ j / 4) (3 * (2 : ℝ) ^ j)) := fun j n z hz => by
+    obtain ⟨h0, h1, h2⟩ := offRect_facts hz
+    exact (continuous_qiuKernel (Φ j) (hΦ j) (hΦb j) hχ hη hMχ hMη hχbox hηsupp hσ hb0 ha₀π
+      h0 h1 h2 (hR j) (hh j) (hhR j) n).continuousOn
+  have hKb : ∀ j n, ∀ z ∈ U, ∀ v ∈ Icc ((2 : ℝ) ^ j / 4) (3 * (2 : ℝ) ^ j),
+      ‖qiuKernel (Φ j) χ η σ m (h j) ((2 : ℝ) ^ j) n z v‖ ≤
+        (chartConst l Mχ Mη σ m b CΦ + 1) / (1 + ∑ i, |(n i : ℝ)|) ^ l *
+          (((2 : ℝ) ^ j)⁻¹ * Real.exp (-(1 / (8 * σ ^ 2)) *
+            (Real.log ((2 : ℝ) ^ j) - |z.im|) ^ 2)) := fun j n z hz v _ => by
+    obtain ⟨h0, h1, h2⟩ := offRect_facts hz
+    refine (kbound_qiuKernel (Φ j) (hΦ j) (hΦb j) hχ hη hMχ hMη hχbox hηsupp hσ hb0 ha₀π
+      h0 h1 h2 (hR j) (hh j) (hhR j) n).trans ?_
+    have hR0 := hR j
+    gcongr
+    linarith
+  set sq : ℝ := Real.sqrt (C₀ ^ 2 + C₁ ^ 2)
+  set M : ℤ → ℝ := fun j => costM C cs μ Y₀ aK j
+  have HL : ∀ L j, BlockHypW U B (edge (Dm j L) (Wm j)) (edge (Dp j L) (Wp j))
+      (qiuKernel (Φ j) χ η σ m (h j) ((2 : ℝ) ^ j)) ((2 : ℝ) ^ j) (1 / (8 * σ ^ 2))
+      (M j * sq) (M j * sq) (chartConst l Mχ Mη σ m b CΦ + 1) fw l := fun L j =>
+    blockHyp_of_cost₂ hB (offRect_subset_rect hb) (costM_pos hC hcs haK j)
+      (costM_pos hC hcs haK j) hμ0 (by linarith) ha₀' hNK hK (hWm j) (hWp j) (hcm j L)
+      (hcp j L) (hR j) hc.le hC₄.le hl (hKz j) (hKv j) (hKb j)
+  have hz : (x : ℂ) ∈ U := ofReal_mem_offRect (by linarith) hx
+  have hg : Summable fun j : ℤ => M j * sq * (M j * sq) *
+      Real.exp (-(1 / (8 * σ ^ 2)) * (Real.log ((2 : ℝ) ^ j) - |(x : ℂ).im|) ^ 2) := by
+    have hs := (summable_hEven_gauss hcs hμ (by linarith : 0 ≤ Y₀ - 2) hc).mul_left
+      (C ^ 2 * (C₀ ^ 2 + C₁ ^ 2) * aK ^ 2)
+    refine hs.congr fun j => ?_
+    simp only [M, sq, costM_sq_mul, ofReal_im, abs_zero, sub_zero]
+    ring
+  exact tendsto_tsum_blockFn HL hz hg hem hep
+
+end Qiu
+
+/-! ## On the limit law -/
+
+section Law
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {Θ : Ω → Ω}
+  {hΘ : MeasurePreserving Θ μ μ} {V : Submodule ℂ (Lp ℂ 2 μ)}
+  [Fact ((∀ x, reflL2 Θ hΘ (reflL2 Θ hΘ x) = x) ∧ IsRP (reflL2 Θ hΘ) V)]
+
+/-- **The real-axis identity of eq. `(two)` for the untruncated blocks** (Qiu `sec:two`, the
+resummation with the slab actions `D(B_{±,n})` of the blocks themselves, `edgeLim`): at the real
+point `x` of frame `α`, the dyadic sum of the blocks with Qiu's kernel `K j` equals `Q(α + x)`.
+A **named input**, not proved here. -/
+def TwoSepIdentity (Q : ℝ → ℂ) (α x : ℝ) (B : RS Θ hΘ V →L[ℂ] RS Θ hΘ V →L[ℂ] ℂ)
+    (Sm Sp : ℤ → TruncBlocks Θ hΘ V) (Wm Wp : ℤ → ℤ × ℤ → ℂ → RS Θ hΘ V)
+    (K : ℤ → (Fin 4 → ℤ) → ℂ → ℝ → RS Θ hΘ V →L[ℂ] RS Θ hΘ V) : Prop :=
+  ∑' j : ℤ, blockFn B (constEdge (edgeLim (Sm j) (Wm j) x)) (constEdge (edgeLim (Sp j) (Wp j) x))
+    (K j) ((2 : ℝ) ^ j) x = Q (α + x)
+
+end Law
+
+section LawPolarSec
+
+variable {d : ℕ} {T : TestFamily d} {hd : 2 < d} {Θ : (ℕ → ℝ) → (ℕ → ℝ)}
+  {hΘ : MeasurePreserving Θ (isingLaw T hd : Measure (ℕ → ℝ)) (isingLaw T hd : Measure (ℕ → ℝ))}
+  {V : Submodule ℂ (Lp ℂ 2 (isingLaw T hd : Measure (ℕ → ℝ)))}
+  [Fact ((∀ x, reflL2 Θ hΘ (reflL2 Θ hΘ x) = x) ∧ IsRP (reflL2 Θ hΘ) V)]
+
+/-- **Eq. `(two)` on the limit law with `hreal` discharged** (Qiu `sec:two`):
+`TruncatedEvenLawPolar.eq_two_of_lawPolar_qiu` with the real-axis limit `hreal` proved from
+`TwoSepIdentity`, the identity for the untruncated slab actions (`edgeLim`), by
+`tendsto_dyadic_of_edges_qiu` and `tendsto_edgeLim`. The truncated edges converge because the
+blocks are in `L⁴` (`hm4`, `hp4`, already inputs) and the coefficients have `L⁴`
+representatives (`RealL4`). Inputs left: `CoeffDecay`, `RealL4`, `LawPolarData` with the cost
+condition, and `TwoSepIdentity`. -/
+theorem eq_two_of_lawPolar_sepTwo {Q : ℝ → ℂ} {μ' b a₀ cs C C₀ C₁ K₀ : ℝ} {l : ℕ}
+    (hμ : 1 ≤ μ') (hb0 : 0 < b) (ha₀π : a₀ < π / 2) (hb : -a₀ ≤ b) (hba : π / 4 < a₀ - b)
+    (ha₀' : a₀ ≤ π / (2 * μ')) (hcs : 0 < cs) (hC : 0 < C) (hC₀ : 0 < C₀) (hC₁ : 0 ≤ C₁)
+    (hl : 4 < l) (hK : 1 ≤ K₀ * Real.cos (μ' * a₀) * (1 - Real.exp (-(2 * μ'))))
+    {Y₀ : ℕ → ℝ} (hY₀2 : ∀ k, 2 ≤ Y₀ k) (hY₀ : Tendsto Y₀ atTop atTop)
+    {N : ℕ → ℕ} (hN1 : ∀ k, 1 ≤ N k) (hNK : ∀ k, K₀ * Real.exp (μ' * Y₀ k) ≤ N k)
+    {a : ℕ → ℝ} (ha : ∀ k, 0 < a k) (hlog : Tendsto (fun k => Real.log (a k) / Y₀ k) atTop (𝓝 0))
+    (B : ℝ → RS Θ hΘ V →L[ℂ] RS Θ hΘ V →L[ℂ] ℂ)
+    (hB : ∀ α, ‖B α‖ ≤ 1) (Sm Sp : ℝ → ℕ → ℤ → TruncBlocks Θ hΘ V)
+    (Wm Wp : ℝ → ℕ → ℤ → ℤ × ℤ → ℂ → RS Θ hΘ V)
+    (hWm : ∀ α k j, CoeffDecay (Wm α k j) (π / (2 * μ')) (Y₀ k) C₀)
+    (hWp : ∀ α k j, CoeffDecay (Wp α k j) (π / (2 * μ')) (Y₀ k) C₀)
+    (hWm4 : ∀ α k j, RealL4 (Wm α k j) (π / (2 * μ')) C₁)
+    (hWp4 : ∀ α k j, RealL4 (Wp α k j) (π / (2 * μ')) C₁)
+    (Am Ap : ℝ → ℕ → ℤ → ℕ) (Bm Bp : ℝ → ℕ → ℤ → ℝ) (hBm : ∀ α k j, 0 ≤ Bm α k j)
+    (hBp : ∀ α k j, 0 ≤ Bp α k j)
+    (hdm : ∀ α k j, LawPolarData T hd (Sm α k j) (N k) (Am α k j) (Bm α k j))
+    (hdp : ∀ α k j, LawPolarData T hd (Sp α k j) (N k) (Ap α k j) (Bp α k j))
+    (K₄ : ℝ → ℕ → ℝ) (hK₄ : ∀ α k, 0 < K₄ α k)
+    (hm4 : ∀ α k j n, eLpNorm ((Sm α k j).B n) 4 (isingLaw T hd : Measure (ℕ → ℝ)) ≤
+      ENNReal.ofReal (K₄ α k))
+    (hp4 : ∀ α k j n, eLpNorm ((Sp α k j).B n) 4 (isingLaw T hd : Measure (ℕ → ℝ)) ≤
+      ENNReal.ofReal (K₄ α k))
+    (hcm : ∀ α k j, polarConst d (Am α k j) 4 (Bm α k j) ≤ costM C cs μ' (Y₀ k) (a k) j)
+    (hcp : ∀ α k j, polarConst d (Ap α k j) 4 (Bp α k j) ≤ costM C cs μ' (Y₀ k) (a k) j)
+    (Φ : ℝ → ℕ → ℤ → ℂ → RS Θ hΘ V →L[ℂ] RS Θ hΘ V)
+    (hΦ : ∀ α k j, DifferentiableOn ℂ (Φ α k j) {w | 0 < w.re})
+    {CΦ : ℝ} (hΦb : ∀ α k j, ∀ w : ℂ, 0 < w.re → ‖Φ α k j w‖ ≤ CΦ)
+    {χ : (Fin 4 → ℝ) → ℂ} {η : ℝ → ℂ} (hχ : ContDiff ℝ l χ) (hη : ContDiff ℝ l η) {Mχ Mη : ℝ}
+    (hMχ : ∀ i ≤ l, ∀ x, ‖iteratedFDeriv ℝ i χ x‖ ≤ Mχ)
+    (hMη : ∀ i ≤ l, ∀ t, ‖iteratedFDeriv ℝ i η t‖ ≤ Mη)
+    (hχbox : tsupport χ ⊆ torusBox 4) (hηsupp : tsupport η ⊆ Icc (1 / 2) 2)
+    {σ m : ℝ} (hσ : σ ≠ 0) (h : ℝ → ℕ → ℤ → ℝ) (hh : ∀ α k j, 0 ≤ h α k j)
+    (hhR : ∀ α k j, 32 * h α k j ≤
+      Real.sin b * Real.cos a₀ * Real.exp (-(2 * (Y₀ k - 1))) * (2 : ℝ) ^ j)
+    (hsep : ∀ α ∈ frames, ∀ k, ∀ x ∈ Ioo b a₀,
+      TwoSepIdentity Q α x (B α) (Sm α k) (Sp α k) (Wm α k) (Wp α k)
+        (fun j => qiuKernel (Φ α k j) χ η σ m (h α k j) ((2 : ℝ) ^ j))) :
+    ∃ F : ℂ → ℂ, Differentiable ℂ F ∧ (∀ x : ℝ, F x = Q x) ∧
+      ∃ ε : ℕ → ℝ, Tendsto ε atTop (𝓝 0) ∧ ∀ᶠ k in atTop, ∀ θ : ℂ, |θ.im| = Y₀ k - 2 →
+        ‖F θ‖ ≤ Real.exp ((4 * μ' + ε k) * (Y₀ k - 2)) := by
+  have hM : ∀ k j, 0 ≤ costM C cs μ' (Y₀ k) (a k) j := fun k j => (costM_pos hC hcs (ha k) j).le
+  have hpolm : ∀ α k j, (Sm α k j).Polar (N k) (costM C cs μ' (Y₀ k) (a k) j) := fun α k j =>
+    polar_of_lawPolarData _ (hN1 k) (hBm α k j) (hdm α k j)
+      ((polarConst_mono_r d _ (hBm α k j) (by norm_num)).trans (hcm α k j))
+  have hpolp : ∀ α k j, (Sp α k j).Polar (N k) (costM C cs μ' (Y₀ k) (a k) j) := fun α k j =>
+    polar_of_lawPolarData _ (hN1 k) (hBp α k j) (hdp α k j)
+      ((polarConst_mono_r d _ (hBp α k j) (by norm_num)).trans (hcp α k j))
+  have hB4 : ∀ (S : TruncBlocks Θ hΘ V) (K : ℝ),
+      (∀ n, eLpNorm (S.B n) 4 (isingLaw T hd : Measure (ℕ → ℝ)) ≤ ENNReal.ofReal K) →
+      ∀ n, MemLp (S.B n) 4 (isingLaw T hd : Measure (ℕ → ℝ)) := fun S K h4 n =>
+    lt_of_le_of_lt (h4 n) ENNReal.ofReal_lt_top
+  refine eq_two_of_lawPolar_qiu (m := m) hμ hb0 ha₀π hb hba ha₀' hcs hC hC₀ hC₁ hl hK hY₀2 hY₀ hN1 hNK ha
+    hlog B hB Sm Sp Wm Wp hWm hWp hWm4 hWp4 Am Ap Bm Bp hBm hBp hdm hdp K₄ hK₄ hm4 hp4 hcm hcp
+    Φ hΦ hΦb hχ hη hMχ hMη hχbox hηsupp hσ h hh hhR ?_
+  intro α hα k x hx
+  have hxa : |x| ≤ π / (2 * μ') := by
+    rw [abs_of_pos (hb0.trans hx.1)]; exact hx.2.le.trans ha₀'
+  rw [← hsep α hα k x hx]
+  exact tendsto_dyadic_of_edges_qiu hμ hb0 ha₀π hb ha₀' hcs hC (ha k) hl hK (hY₀2 k) (hNK k)
+    (B α) (hB α) (fun j L => (Sm α k j).D L) (fun j L => (Sp α k j).D L) (Wm α k) (Wp α k)
+    (hWm α k) (hWp α k)
+    (fun j L => costRealInputW_of_polar _ (hM k j) hC₁ (hpolm α k j) (hWm4 α k j) L)
+    (fun j L => costRealInputW_of_polar _ (hM k j) hC₁ (hpolp α k j) (hWp4 α k j) L)
+    (Φ α k) (hΦ α k) (hΦb α k) hχ hη hMχ hMη hχbox hηsupp hσ (h α k) (hh α k) (hhR α k) hx
+    (fun j => edgeLim (Sm α k j) (Wm α k j) x) (fun j => edgeLim (Sp α k j) (Wp α k j) x)
+    (fun j i p => tendsto_edgeLim _ (hWm4 α k j) (hB4 _ _ (hm4 α k j)) hxa i p)
+    (fun j i q => tendsto_edgeLim _ (hWp4 α k j) (hB4 _ _ (hp4 α k j)) hxa i q)
+
+end LawPolarSec
+
 end StatMech.Ising.Scaling.TruncatedEvenLawReal
