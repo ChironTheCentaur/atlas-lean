@@ -323,11 +323,6 @@ theorem summable_offsetCoeff_of_decay {χ : ℝ × ℝ → ℝ} {W : ℝ × ℝ 
     Summable fun p => ‖offsetCoeff χ W p x‖ := by
   have hb : ∀ p, ‖offsetCoeff χ W p x‖ ≤ C * fourierWeight p :=
     fun p => (hd p).2 x (by simpa using hx) (by simpa using hY)
-  have hC : 0 ≤ C := by
-    have h0 := hb 0
-    have hw0 : fourierWeight (0 : ℤ × ℤ) = 1 := by simp [fourierWeight]
-    rw [hw0, mul_one] at h0
-    exact (norm_nonneg _).trans h0
   exact Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hb (summable_fourierWeight.mul_left C)
 
 /-- SUPERSEDED, not on the route (see the module note).
