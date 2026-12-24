@@ -574,6 +574,7 @@ set_option autoImplicit false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 0
 set_option Elab.async false
+set_option linter.unusedSimpArgs false
 
 namespace %s
 
@@ -670,8 +671,9 @@ if GR:
         L.append('private theorem hgx_%d : okBFast cfg xg_%d = true := by decide +kernel' % (i, i))
     qgs = ', '.join('qg_%d' % i for i in range(len(GR)))
     # simp only / reducible chains (ported back from the ladder kit 6d8470963): main module 127 s -> 9 s there
-    L.append('''set_option linter.unusedSimpArgs false in
-private theorem hgs : (gs.map fun g => g.2.2).flatten = ps.map fun q => (q.2.1, q.2.2.2.2) := by
+    # (the unusedSimpArgs linter is off in the header: a `set_option .. in` prefix here was split off by
+    # split_cell.py onto the previous declaration, and dangled before `end` in a one-check module)
+    L.append('''private theorem hgs : (gs.map fun g => g.2.2).flatten = ps.map fun q => (q.2.1, q.2.2.2.2) := by
   simp only [gs, ps, %s, List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil,
     List.cons_append, List.nil_append]
 private theorem hgel : ∀ g ∈ gs, elevSumOK cfg %d g.1 g.2.1 g.2.2 = true := by
