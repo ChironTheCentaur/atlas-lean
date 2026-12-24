@@ -29,17 +29,20 @@ Here the coordinate mirror `x_i = 0` serves `α = 0`, the diagonal mirror `x_i =
   scale at the mirror of `M`;
 * `evenBase`, `evenL`, `evenR`: Qiu's blocks of all heights, dyadic scales and sides over one
   countable base; the family is supported-dense (`isSuppDense_evenBase`);
-* `polarConst_evenRaw_le`, `eLpNorm_signed_le`, `evenK₄_le`: **the cost bounds and the `L⁴` bounds of
-  the blocks**, which are inputs of `eq_two_law`, proved;
+* `polarConst_evenRaw_le`, `eLpNorm_signed_le`, `evenK₄_le`: **the cost bounds and the `L⁴`
+  bounds of the blocks**, which are inputs of `eq_two_law`, proved;
 * `IsStripInput`: the outer vectors of one side on the strip: Fourier decay in the offset
   (`CoeffDecay`), `L⁴` representatives on the real axis (`RealL4`), and the value of the vector at
   real angles;
 * `hasEvenChart_of_strip`: **the chart of eq. `(two)` at one frame from the strip vectors**;
 * `eqTwo_of_strip`: **eq. `(two)` for `Q_g`** from the strip vectors at the two mirrors, in the form
   of the field `eqTwo` of `AngularInduction.PinnedOpen`;
-* `eqTwo_of_strip_pinned`: the same with the angles, the heights and `μ = 6/5` chosen.
+* `eqTwo_of_strip_pinned`: the same with the angles, the heights and `μ = 6/5` chosen;
+* `eqTwo_all_of_strip`: the field `eqTwo` of `AngularInduction.PinnedEq` when the strip vectors
+  exist for every configuration, given rotation invariance at the lower order.
 
-The outer tests of the configuration are assumed smooth. No rotation invariance is used.
+The outer tests of the configurations are assumed smooth. The lower-order rotation invariance is only
+handed on to the strip vectors; nothing else here uses rotation invariance.
 
 Following Qiu's proof (credit: Z. Qiu).
 -/
@@ -587,10 +590,10 @@ theorem eqTwo_of_strip (hij : i ≠ j) (cfg : TwoConfig 3 n i j)
   obtain ⟨F, hF, hFQ, hg⟩ := eq_two_of_hasEvenChart hba G.cs_pos (by positivity) hY
     (fun _ => one_pos) (by simp only [Real.log_one, zero_div]; exact tendsto_const_nhds)
     (perEven_holds hij _ hS n cfg)
-    (hasEvenChart_of_strip (mirrorCoord hij) cfg hgm hgp hS hperp hvar hr P X hb hba' G ha hδ hsep h1
-      h2 W1 W2)
-    (hasEvenChart_of_strip (mirrorDiag hij) cfg hgm hgp hS hperp hvar hr P X hb hba' G ha hδ hsep h3
-      h4 W3 W4)
+    (hasEvenChart_of_strip (mirrorCoord hij) cfg hgm hgp hS hperp hvar hr P X hb hba' G ha hδ hsep
+      h1 h2 W1 W2)
+    (hasEvenChart_of_strip (mirrorDiag hij) cfg hgm hgp hS hperp hvar hr P X hb hba' G ha hδ hsep
+      h3 h4 W3 W4)
   exact ⟨F, hF, hFQ, G.Y₀, hY, hg⟩
 
 /-- The scales with `μ = 6/5` and heights `k + 2`. -/
@@ -621,6 +624,26 @@ theorem eqTwo_of_strip_pinned (hij : i ≠ j) (cfg : TwoConfig 3 n i j)
     rw [lt_div_iff₀ (by norm_num)]
     linarith
   · exact tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
+
+/-- **The field `eqTwo` of `AngularInduction.PinnedEq` from the strip vectors**, for the
+configurations with smooth outer tests. The hypothesis asks, for every such configuration and given rotation invariance at the lower order `2m`, for one choice of the
+block density, the offset cutoff and arbitrarily small `c_*` at which the strip vectors exist. -/
+theorem eqTwo_all_of_strip (hij : i ≠ j)
+    (W : ∀ m : ℕ, RotInvariantSep (isingMoment two_lt_three) (coordRot hij).rot (m + m) →
+      ∀ (cfg : TwoConfig 3 m i j) (hgm : ∀ l, ContDiff ℝ ∞ (cfg.gm.g l))
+        (hgp : ∀ l, ContDiff ℝ ∞ (cfg.gp.g l)), ∃ (r : ℝ) (hr : r < 1) (P : PlanarDensity r) (X : OffsetCut r),
+        ∀ s > 0, ∃ (cs : ℝ) (h0 : 0 < cs) (h8 : cs ≤ 1 / 8), cs ≤ s ∧
+          EvenStrips (hij := hij) cfg hgm hgp hr P X (π / 24) (3 * π / 8)
+            (pinnedScales h0 h8)) :
+    ∀ m : ℕ, RotInvariantSep (isingMoment two_lt_three) (coordRot hij).rot (m + m) →
+      ∀ c : TwoConfig 3 m i j, (∀ l, ContDiff ℝ ∞ (c.gm.g l)) → (∀ l, ContDiff ℝ ∞ (c.gp.g l)) →
+      ∃ F : ℂ → ℂ, Differentiable ℂ F ∧ (∀ x : ℝ, F x = evenQ hij isingSepDensity m c x) ∧
+        ∃ Y : ℕ → ℝ, Tendsto Y atTop atTop ∧ ContourGrowth F (4 * qiuμ) Y := by
+  intro m hm c hgm hgp
+  obtain ⟨r, hr, P, X, H⟩ := W m hm c hgm hgp
+  obtain ⟨cs₀, hc, H'⟩ := eqTwo_of_strip_pinned hij c hgm hgp hr P X
+  obtain ⟨cs, h0, h8, hle, E⟩ := H cs₀ hc
+  exact H' h0 h8 hle E
 
 end Two
 

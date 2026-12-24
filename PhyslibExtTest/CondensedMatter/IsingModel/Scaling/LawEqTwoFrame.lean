@@ -219,4 +219,10 @@ info: 'StatMech.Ising.Scaling.Law.TwoSep.eqTwo_of_strip_pinned' depends on axiom
 #guard_msgs (whitespace := lax) in
 #print axioms StatMech.Ising.Scaling.Law.TwoSep.eqTwo_of_strip_pinned
 
+/--
+info: 'StatMech.Ising.Scaling.Law.TwoSep.eqTwo_all_of_strip' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms StatMech.Ising.Scaling.Law.TwoSep.eqTwo_all_of_strip
+
 end PhyslibExtTest.CondensedMatter.IsingModel.Scaling.LawEqTwoFrame
