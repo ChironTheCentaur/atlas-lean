@@ -819,6 +819,28 @@ theorem habermanCGOSolutionsX_of_forms {a₁ a₂ : R3 → R3} (hac₁ : HasComp
       sub_apply, LinearIsometry.coe_toContinuousLinearMap, S₁₂, S₂₁, habGapK]
     ring
 
+/-! ### Rung B's weak-solution facts, discharged -/
+
+/-- `HabCGOWeakSolFacts a` holds for every `a ∈ L¹ ∩ L³` with `‖a‖² ∈ L¹` (rung B,
+`habCGO_weakSol`). -/
+theorem habCGOWeakSolFacts_of {a : R3 → R3} (ha : Integrable a)
+    (ha2 : Integrable fun x => ‖a x‖ ^ 2) (ha3 : MemLp a 3 volume) : HabCGOWeakSolFacts a :=
+  fun _ _ _ _ _ hR _ hB ψ hψ =>
+    have h := habCGO_weakSol ha ha2 ha3 hR hB ψ hψ
+    ⟨⟨h.1.1, h.1.2.1, h.1.2.2.1, fun b hb => h.1.2.2.2.1 b hb⟩,
+      ⟨h.2.1, h.2.2.1, h.2.2.2.1, fun b hb => h.2.2.2.2.1 b hb⟩⟩
+
+/-- **Gap expansion with the weak-solution facts discharged.** The only rung-B input left is
+`HabPotIntegralForms`. -/
+theorem habermanCGOSolutionsX_of_integralForms {a₁ a₂ : R3 → R3} (hac₁ : HasCompactSupport a₁)
+    (hac₂ : HasCompactSupport a₂) (ha₁ : Integrable a₁) (ha₂ : Integrable a₂)
+    (h2₁ : Integrable fun x => ‖a₁ x‖ ^ 2) (h2₂ : Integrable fun x => ‖a₂ x‖ ^ 2)
+    (h3₁ : MemLp a₁ 3 volume) (h3₂ : MemLp a₂ 3 volume)
+    (hI₁ : HabPotIntegralForms a₁) (hI₂ : HabPotIntegralForms a₂) :
+    HabermanCGOSolutionsX a₁ a₂ :=
+  habermanCGOSolutionsX_of_forms hac₁ hac₂ ha₁ ha₂ h2₁ h2₂ h3₁ h3₂
+    (habCGOWeakSolFacts_of ha₁ h2₁ h3₁) (habCGOWeakSolFacts_of ha₂ h2₂ h3₂) hI₁ hI₂
+
 end Expansion
 
 end MathlibExt.Analysis.Scattering.HabermanCGOGap3D
