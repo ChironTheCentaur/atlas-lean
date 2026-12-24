@@ -128,7 +128,8 @@ theorem wNorm_cutoff_dirDeriv_le (hL : 0 < L) (hRL : 2 * R < L) (hμ : ContDiff 
   have hEpos : ∀ x, 0 < E x := fun x => Real.exp_pos _
   have hKc : IsCompact (closedBall (0 : R3) (22 * L / 25)) := isCompact_closedBall _ _
   have hQK : Q ⊆ closedBall (0 : R3) (22 * L / 25) := boxSetND_subset_closedBall hL
-  have hne : (closedBall (0 : R3) (22 * L / 25)).Nonempty := ⟨0, by simp; positivity⟩
+  have hne : (closedBall (0 : R3) (22 * L / 25)).Nonempty := 
+    ⟨0, mem_closedBall_self (by positivity)⟩
   obtain ⟨xm, -, hxm⟩ := hKc.exists_isMinOn hne hEc.continuousOn
   obtain ⟨X, hX⟩ := hKc.exists_bound_of_continuousOn hEc.continuousOn
   set m := E xm
