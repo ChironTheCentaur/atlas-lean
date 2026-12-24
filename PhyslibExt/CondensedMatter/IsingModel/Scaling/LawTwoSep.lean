@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
 -/
 module
 
-public import PhyslibExt.CondensedMatter.IsingModel.Scaling.TruncatedEvenLawReal
+public import PhyslibExt.CondensedMatter.IsingModel.Scaling.TruncatedEvenLawJ
 public import PhyslibExt.CondensedMatter.IsingModel.Scaling.ContractionRule
 
 /-!
@@ -471,6 +471,25 @@ theorem hasSum_dyadic {η₀ : ℝ → ℝ} (hηc : Continuous η₀) (hη0 : �
 
 end Dyadic
 
+/-! ## Qiu's kernel with the tangential shift -/
+
+section QiuU
+
+open StatMech.Ising.Scaling.KernelWiring
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+/-- **Qiu's kernel with the tangential shift** (eq. `(kernel)`, `TruncatedEvenLawJ.qiuKernelU`,
+#1217): its coefficients are those of the offset kernel function followed by `U(v)`, the `hK`
+shape of `tsum_term_eq_diag` and `blockFn_eq_integral` with `F v = qiuKernelFn … z v`. `U(v)` does
+not depend on the offsets, so it factors out of the torus coefficients. -/
+theorem qiuKernelU_eq (Φ : ℂ → H →L[ℂ] H) (χ : (Fin 4 → ℝ) → ℂ) (η : ℝ → ℂ) (σ m h R : ℝ)
+    (U : ℝ → H →L[ℂ] H) (n : Fin 4 → ℤ) (z : ℂ) (v : ℝ) :
+    TruncatedEvenLawJ.qiuKernelU Φ χ η σ m h R U n z v =
+      (torusCoeff (qiuKernelFn Φ χ η σ m h R z v) n).comp (U v) := rfl
+
+end QiuU
+
 /-! ## Assembly: one dyadic block, then `TwoSepIdentity` -/
 
 section Assembly
@@ -480,19 +499,6 @@ open StatMech.Ising.Scaling.TruncatedEvenLawReal StatMech.Ising.Scaling.KernelWi
 open StatMech.Ising.Scaling.TruncatedEvenLaw StatMech.Ising.Scaling.ReflectionSemigroup
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
-
-/-- **Qiu's kernel with the tangential shift**, eq. `(kernel)`:
-`K_{p,q}(z, v) = (η(u/R) b_z(u) P(t - 4h))^_{p,q} U(v)`. `U(v)` does not depend on the offsets,
-so it factors out of the torus coefficients. -/
-noncomputable def qiuKernelU (Φ : ℂ → E →L[ℂ] E) (U : ℝ → E →L[ℂ] E) (χ : (Fin 4 → ℝ) → ℂ)
-    (η : ℝ → ℂ) (σ m h R : ℝ) (n : Fin 4 → ℤ) (z : ℂ) (v : ℝ) : E →L[ℂ] E :=
-  (qiuKernel Φ χ η σ m h R n z v).comp (U v)
-
-omit [CompleteSpace E] in
-theorem qiuKernelU_eq (Φ : ℂ → E →L[ℂ] E) (U : ℝ → E →L[ℂ] E) (χ : (Fin 4 → ℝ) → ℂ)
-    (η : ℝ → ℂ) (σ m h R : ℝ) (n : Fin 4 → ℤ) (z : ℂ) (v : ℝ) :
-    qiuKernelU Φ U χ η σ m h R n z v =
-      (torusCoeff (qiuKernelFn Φ χ η σ m h R z v) n).comp (U v) := rfl
 
 /-- **One dyadic block on the real axis** (T2 at every `v`, then T3): the block of scale `R`
 with the limit edges is `∫ φ(u) du`, where `φ` is the profile of the diagonal values. -/
