@@ -98,6 +98,10 @@ assert BASE <= _keys and _keys <= BASE | PAIRONLY, 'fields %s: not base form + p
 if _keys - BASE: assert os.path.exists('%s/DataM/%s.lean' % (LDIR, NAME)), 'no DataM module for ' + NAME
 CEIL = 'upper_cos' in _keys        # the triple rows hold only under these cosine ceilings: charts state ChartK
 FORM = 'K' if CEIL else 'L'        # statement form of the charts; a record of the other form (or, for K, of none) is never counted
+# the Lean modules a chart is checked by: a build made with other versions of them does not count, and the chart is built again
+T2A = os.path.dirname(LDIR) + '/T2a/'
+ESHA = hashlib.sha256(''.join(sha(T2A + f + '.lean') for f in ('FastFEx', 'FastFExPieces', 'FExBridge', 'FastCut', 'CeilChart', 'CeilSplit'))
+                      .encode()).hexdigest()[:16]
 GSHA = hashlib.sha256((sha(GEN + '/gen_chart_fex.py') + sha(GEN + '/treesearch.c')).encode()).hexdigest()
 
 
@@ -308,7 +312,8 @@ for t in TYPES.split(','):
         try: fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError: continue
         st = state()
-        if [r for r in st.get(('build', key), []) if r.get('ok') and r.get('sha') == csha(path) and r.get('dsha') == DSHA]:
+        if [r for r in st.get(('build', key), []) if r.get('ok') and r.get('sha') == csha(path) and r.get('dsha') == DSHA
+                and r.get('esha') == ESHA]:
             continue
         if LIMIT is not None and nb >= LIMIT:
             break
@@ -341,7 +346,7 @@ for t in TYPES.split(','):
             else:
                 rc, wall, peak, out = measured(['lake', 'build', modname(path)], ATLAS)
                 oom = rc != 0 and ('code 137' in out or not lean_err(out))      # no Lean error: lake itself was killed
-                log(step='build', cid=key, B=B, depth=DP, ok=rc == 0, oom=oom, gsha=GSHA[:16], sha=csha(path), dsha=DSHA, wall=wall, peakMB=peak,
+                log(step='build', cid=key, B=B, depth=DP, ok=rc == 0, oom=oom, gsha=GSHA[:16], sha=csha(path), dsha=DSHA, esha=ESHA, wall=wall, peakMB=peak,
                     err=[l for l in out.split('\n') if 'error' in l][:2])
             if oom and RETRY_OOM:
                 # out of memory with nothing beside it: the box search goes to small part modules, and the checks before the
@@ -358,7 +363,7 @@ for t in TYPES.split(','):
                 if info.get('status') != 'OK': continue
                 rc, wall, peak, out = measured(['lake', 'build', modname(path)], ATLAS)
                 oom = rc != 0 and ('code 137' in out or not lean_err(out))
-                log(step='build', cid=key, B=B, depth=DP, ok=rc == 0, oom=oom, gsha=GSHA[:16], sha=csha(path), dsha=DSHA, wall=wall, peakMB=peak,
+                log(step='build', cid=key, B=B, depth=DP, ok=rc == 0, oom=oom, gsha=GSHA[:16], sha=csha(path), dsha=DSHA, esha=ESHA, wall=wall, peakMB=peak,
                     err=[l for l in out.split('\n') if 'error' in l][:2], split_base=True)
             if rc == 0: NEW.append(path)
             if rc == 0 or oom: break
@@ -368,7 +373,7 @@ save(force=True)
 checkpoint()
 st = state()
 allc = ['%s_%s' % (t, c) for t in TYPES.split(',') for c, _, _ in canon(t)]
-okc = [k for k in allc if [r for r in st.get(('build', k), []) if r.get('ok') and r.get('dsha') == DSHA
+okc = [k for k in allc if [r for r in st.get(('build', k), []) if r.get('ok') and r.get('dsha') == DSHA and r.get('esha') == ESHA
                            and r.get('sha') == csha('%s/%s_%s.lean' % (CDIR, k[:4].upper(), k[5:]))]]
 log(step='summary', cid=NAME, charts=len(allc), built_ok=len(okc), missing=[k for k in allc if k not in okc])
 save()
