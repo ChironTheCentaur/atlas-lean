@@ -30,8 +30,8 @@ Neither Mathlib nor this repository has fibre spherical harmonics yet, so this f
 * `ModeRegular`: `X₊ u_k` is continuous and compactly supported (harmonics library).
 * `ModeDecay`: `‖X₊ u_k‖ → 0` (harmonics library).
 * `ModeEstimate`: PSU Lemma 5.1 for `n = 3` under `K ≤ 0` (mode estimates).
-* `ModeInjective`: `X₊ u_k = 0` with `u = 0` on the boundary forces `u_k = 0`, `k ≥ 1`
-  (PSU Lemma 11.1(a); mode estimates).
+* `ModeInjective`: under `K ≤ 0`, `X₊ u_k = 0` with `u = 0` on the boundary forces `u_k = 0`,
+  `k ≥ 2` (PSU Lemma 11.1(a); mode estimates).
 
 ## Main result
 * `degree_le_one_of_geoX_degree_two` (conditional on the six hypotheses above).
@@ -113,11 +113,13 @@ def ModeEstimate (μ : Ed 3 → ℝ) (proj : ℕ → (Phase 3 → ℝ) → Phase
     ∀ u, PestovAdmissible Ω u → ∀ k : ℕ, 2 ≤ k →
       wNormSq μ Ω (modeXminus μ proj k u) ≤ psuConst k * wNormSq μ Ω (modeXplus μ proj k u)
 
-/-- **Hypothesis (mode estimates; PSU Lemma 11.1(a)).** `X₊ u_k = 0` on `Ω × ℝ³` with
-`u = 0` on the boundary forces `u_k = 0` there, `k ≥ 1`. -/
+/-- **Hypothesis (mode estimates; PSU Lemma 11.1(a)).** Under `K ≤ 0`, `X₊ u_k = 0` on `Ω × ℝ³`
+with `u = 0` on the boundary forces `u_k = 0` there, `k ≥ 2` (the range the assembly uses; the
+curvature hypothesis and `k ≥ 2` are what the mode estimate `ModeEstimate` needs, E2). -/
 def ModeInjective (μ : Ed 3 → ℝ) (proj : ℕ → (Phase 3 → ℝ) → Phase 3 → ℝ) (Ω : Set (Ed 3)) :
     Prop :=
-  ∀ u, PestovAdmissible Ω u → ∀ k : ℕ, 1 ≤ k →
+  (∀ x ξ (Y : Fin 3 → ℝ), ∑ i, ξ i * Y i = 0 → curvForm μ x ξ Y ≤ 0) →
+  ∀ u, PestovAdmissible Ω u → ∀ k : ℕ, 2 ≤ k →
     (∀ p ∈ Ω ×ˢ (univ : Set (Ed 3)), modeXplus μ proj k u p = 0) →
       ∀ p ∈ Ω ×ˢ (univ : Set (Ed 3)), proj k u p = 0
 
@@ -268,7 +270,7 @@ theorem degree_le_one_of_geoX_degree_two {μ : Ed 3 → ℝ} (hμ : ContDiff ℝ
   refine (hDeg u hu.continuous 1).2 fun k hk p hp => ?_
   have hXp := wNormSq_eq_zero hμ.continuous hΩo (hReg u hA k).1 (hReg u hA k).2
     (ha0 k (by omega))
-  exact hInj u hA k (by omega) hXp p hp
+  exact hInj hK u hA k (by omega) hXp p hp
 
 end
 
