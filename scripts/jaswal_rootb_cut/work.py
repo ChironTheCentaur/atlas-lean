@@ -12,6 +12,7 @@ takes the units whose running index is K mod N, over the files and types given. 
 Every step is under an hour (a chunk of 8 dumps in ~5 min; a cell is ~35 min). After a restart, rerun the
 same command: finished units and cells are skipped, at most the cell in flight is redone.
 usage: work.py K N BIG(skip|only|all) FILE:TYPE[,TYPE..] ...   e.g. work.py 0 1 skip F28_20_m8:000,001
+BIG=only (the PC): one unit per three-free-mark cell (cid T<ttt>_mmm_j<J>_c<k>), dumped alone.
 Env: ATLAS, R2820_ROOT (persistent: project folder), R2820_WORK (scratch), R2820_CH (default 8)."""
 import sys, os, json, gzip, glob, subprocess
 K, N, BIG = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
@@ -29,6 +30,12 @@ for arg in sys.argv[4:]:
     F, ts = arg.split(':')
     for T in ts.split(','):
         n = sum(c['ncells'] for c in json.load(open('%s/cells/%s_L%s.json' % (GEN, F, T)))['charts'])
+        if BIG == 'only':  # three-free-mark cells only: one unit per cell, dumped alone (DUMP_ONLY)
+            for c in json.load(open('%s/cells/%s_L%s.json' % (GEN, F, T)))['charts']:
+                if c['cid'].startswith('cmmm'):
+                    for k in range(c['ncells']):
+                        units.append((F, T, 'T%s_mmm_%s_c%d' % (T, c['cid'].split('_')[1], k), None))
+            continue
         for lo in range(0, n, CH):
             units.append((F, T, lo, min(lo + CH, n)))
 mine = [u for i, u in enumerate(units) if i % N == K]
@@ -48,7 +55,7 @@ def cids_of(chunk):
 for F, T, lo, hi in mine:
     D = '%s/dump/%s/%s' % (ROOT, F, T); S = '%s/cells/%s/%s' % (ROOT, F, T)
     os.makedirs(D, exist_ok=True); os.makedirs(S, exist_ok=True)
-    tag = 'c%03d' % lo
+    tag = ('c%03d' % lo) if hi is not None else lo
     if os.path.exists('%s/%s.complete' % (D, tag)):
         continue
     chunk = '%s/%s.tsv.gz' % (D, tag)
@@ -58,8 +65,9 @@ for F, T, lo, hi in mine:
             .replace('CELLNS', 'D4Packing.CasePairs.RootB.Cells.%s.L%s' % (F, T)) \
             .replace('TYPEIDX', str(TI[T])).replace('DATAMOD', F)
         lf = '%s/scratch/Dump_%s_%s.lean' % (ATL, F, T); open(lf, 'w').write(src)
-        tmp = '%s/tmp_%s_%s_%d.tsv' % (WORK, F, T, lo)
-        env = dict(os.environ, DUMP_LO=str(lo), DUMP_HI=str(hi), DUMP_OUT=tmp)
+        tmp = '%s/tmp_%s_%s_%s.tsv' % (WORK, F, T, lo)
+        env = dict(os.environ, DUMP_LO=str(lo), DUMP_HI=str(hi), DUMP_OUT=tmp) if hi is not None else \
+            dict(os.environ, DUMP_ONLY=lo, DUMP_OUT=tmp)
         r = subprocess.run(['lake', 'env', 'lean', '--run', lf], cwd=ATL, env=env, capture_output=True, text=True)
         if r.returncode != 0 or not open(tmp).read().rstrip().split('\n')[-1].startswith('END'):
             print('DUMPFAIL', F, T, lo, r.stdout[-500:], r.stderr[-500:], flush=True); continue
