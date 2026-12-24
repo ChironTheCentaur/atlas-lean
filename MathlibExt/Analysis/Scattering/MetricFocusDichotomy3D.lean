@@ -201,8 +201,8 @@ noncomputable def yiQ (U : Set (Ed d)) (φ : Ed m → Ed d) (p θ x : Ed d) (s :
 (`hsemi`), the chart Hessian `yiQ s` of `R(x, y(s), ·)` at `p` is either positive definite on all
 of `(0, τ)`, or vanishes at one focus time `s*`, positive definite before and negative definite
 after. Needs: `G2` simple on `U`, the `G2`-ray from `(p, θ)` defined in `U` up to `τ`, and the
-chart transverse to the ray. The `G1` term is constant in `s`, so no hypothesis on `G1` or `x` is used
-(in Yi, `x ∈ M \ {p}` makes it the Hessian of `d1(x, ·)`). -/
+chart transverse to the ray. The `G1` term is constant in `s`, so no hypothesis on `G1` or `x` is
+used (in Yi, `x ∈ M \ {p}` makes it the Hessian of `d1(x, ·)`). -/
 theorem yi_prop31_focus_dichotomy {U : Set (Ed d)}
     (hU2 : IsMetricSimpleOn hG2 hR U) {φ : Ed m → Ed d} (hφ : ContDiff ℝ 3 φ) {p θ x : Ed d}
     (hp : φ 0 = p) (hpU : p ∈ U) (hθ : metricHam G2 (p, θ) = 1 / 2) {τ : ℝ} (hτ : 0 < τ)
