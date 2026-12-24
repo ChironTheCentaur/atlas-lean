@@ -71,9 +71,9 @@ red() { plant "$@"; local rc=$?; if [ $rc -ne 0 ] && grep -q "^error: MathlibExt
 green() { if plant "$1" "$2" '' ''; then echo "CONTROL_GREEN $1"; else echo "CONTROL_RED $1"; fail=1; fi; }
 F1=${FIN%% *}; C=$F1/T111_c62
 green chartok $C
-# one Bernstein coefficient of a chart changed (last hex digit of the first full line of its table)
-L=$(grep -m2 '^    0x' $DIR/$C.lean | tail -1); X=${L%,}; D=${X: -1}; [ "$D" = 0 ] && N=1 || N=0
-red coeff $C "$L" "${X%?}$N,"
+# one line of a chart's Bernstein table zeroed (a change in a last digit is within the rounding slack, so not a defect)
+L=$(grep -m2 '^    0x' $DIR/$C.lean | tail -1)
+red coeff $C "$L" "    0x$(printf '0%.0s' $(seq $((${#L} - 7)))),"
 # the charts of one file offered for the next one
 O=$(grep -m1 -o 'F2[0-9]_[0-9]\.Cert\.Triples' <(sed -n '/^structure OpenInputs/,/^$/p' $DIR/CapstoneWired.lean))
 O=${O%%.*}
