@@ -112,7 +112,8 @@ theorem eq_zero_of_geoX_eq_zero_band {Ω : Set (Ed 3)} (hΩo : IsOpen Ω)
   have hp0E : conformalEnergy μ p0 ∈ band := by
     rw [hp0, conformalEnergy_sphereLift]; exact hE
   have hcont : Continuous fun t => φ t p0 :=
-    continuous_iff_continuousAt.2 fun t => (conformalGeodesicFlow_hasDerivAt hμ hR p0 t).continuousAt
+    continuous_iff_continuousAt.2 fun t =>
+      (conformalGeodesicFlow_hasDerivAt hμ hR p0 t).continuousAt
   have hcont1 : Continuous fun t => (φ t p0).1 := continuous_fst.comp hcont
   obtain ⟨s, hs, hout⟩ := hNT p0 (subset_closure hp0Ω) hp0E
   set S : Set ℝ := Icc 0 s ∩ (fun t => (φ t p0).1) ⁻¹' Ωᶜ with hSdef
