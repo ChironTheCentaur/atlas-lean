@@ -120,7 +120,8 @@ section Patches
 
 variable {ρ r L b₀ : ℝ}
 
-/-- The open measured patch of `∂Ω`: `M` of the open front face `{z 0 = L/2, |z 1|, |z 2| < L/2}`. -/
+/-- The open measured patch of `∂Ω`: `M` of the open front face
+`{z 0 = L/2, |z 1|, |z 2| < L/2}`. -/
 def capFrontFace (ρ r L b₀ : ℝ) : Set E3 := capMap ρ r L b₀ '' OpenFrontFace3D L
 
 /-- The cube-frame preimage of a physical set `Γ`: `ball 0 L ∩ M⁻¹ Γ`. -/
@@ -187,7 +188,8 @@ theorem cube_patch_data (hr : r ≠ 0) (hL : 0 < L) (hb : 2 * L < |b₀|) {c_min
     ∀ (G H : E3 → ℝ) (hG : ContDiff ℝ 2 G) (hH : ContDiff ℝ 2 H),
       VanishesOnBdryOutside3D L (cubePre ρ r L b₀ ΓD) G →
       VanishesOnBdryOutside3D L (cubePre ρ r L b₀ ΓN) H →
-      weakAnisoDtNPairing hL hc_min (continuous_isoMat3 (contDiff_capHatCond hL hpb hγ₁).continuous)
+      weakAnisoDtNPairing hL hc_min
+          (continuous_isoMat3 (contDiff_capHatCond hL hpb hγ₁).continuous)
           (isAnisoElliptic_isoMat3 hbnd₁)
           (embH1 L hL G (hG.of_le (by norm_num))) (embH1 L hL H (hH.of_le (by norm_num))) =
         weakAnisoDtNPairing hL hc_min
@@ -381,7 +383,7 @@ theorem capMap_mem_capPatch_iff (hr : r ≠ 0) (hb : 2 * L < |b₀|) {U : Set E3
     shift_ne_pole' (ρ := ρ) (r := r) hb hz (by
       have := (planeCapMap_eq_pole_iff hr _ z).mp h
       rw [this]; abel)
-  simp only [capPatch, Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_preimage, hne, ne_eq,
+  simp only [capPatch, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_preimage, hne, ne_eq,
     not_false_eq_true, true_and, planeCapMapInv_planeCapMap hr]
 
 private lemma mem_ball_one {z : E3} (hz : ∀ j, |z j| ≤ 1 / 2) : z ∈ ball (0 : E3) 1 :=
@@ -417,11 +419,11 @@ theorem plane_cap_tiny_patch_calderon_3D_witness :
   obtain ⟨h1, h2, h3, h4, h5, -⟩ := plane_cap_calderon_3D_interior_witness
   have hb : 2 * (1 : ℝ) < |(3 : ℝ)| := by norm_num
   have hbD : mkR3 (1 / 2) (-1 / 4) 0 ∈ ball (0 : E3) 1 := mem_ball_one fun j => by
-    fin_cases j <;> norm_num
+    fin_cases j <;> norm_num [mkR3]
   have hbN : mkR3 (1 / 2) (1 / 4) 0 ∈ ball (0 : E3) 1 := mem_ball_one fun j => by
-    fin_cases j <;> norm_num
+    fin_cases j <;> norm_num [mkR3]
   have hb0 : mkR3 (1 / 2) 0 0 ∈ ball (0 : E3) 1 := mem_ball_one fun j => by
-    fin_cases j <;> norm_num
+    fin_cases j <;> norm_num [mkR3]
   refine ⟨h1, h2, h3, h4, h5, isOpen_capPatch (isOpen_cubePatch _ _),
     isOpen_capPatch (isOpen_cubePatch _ _), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine Set.disjoint_left.mpr fun x hD hN => ?_
