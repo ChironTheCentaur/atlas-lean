@@ -10,8 +10,8 @@ module
 public import PhyslibExt.CondensedMatter.IsingModel.Scaling.RawDiffInversion
 
 /-! Tests for `RawDiffInversion` (Qiu `sec:raw`, piece 3e inversion side): orthogonality at a
-nonzero and at the zero frequency vector, the majorant at `ξ = 0`, the flattening round trip, and an
-axiom audit of the headlines. -/
+nonzero and at the zero frequency vector, the majorant at `ξ = 0`, the flattening round trip, and
+the `#print axioms` audit of the headlines. -/
 
 namespace PhyslibExtTest.CondensedMatter.IsingModel.Scaling.RawDiffInversion
 
