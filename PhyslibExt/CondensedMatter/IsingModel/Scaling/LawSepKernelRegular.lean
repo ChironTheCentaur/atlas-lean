@@ -206,6 +206,47 @@ theorem contDiff_quadShift {k₁ k₃ : ℕ} {n : WithTop ℕ∞} {τm τp : ℝ
   (contDiff_pi.2 fun _ => hτm.comp (contDiff_pair n 0 1)).prodMk
     (contDiff_pi.2 fun _ => hτp.comp (contDiff_pair n 2 3))
 
+/-! ## Uniform torus decay from a jointly smooth compactly supported function -/
+
+/-- **Uniform product-weight decay of torus coefficients**: if `G : P × ℝ⁴ → ℂ` is jointly `C⁸`,
+has compact support, and vanishes unless its torus coordinate lies in `torusBox 4`, then every slice
+`x ↦ G (p, x)` is continuous and its torus coefficients are `≤ C · quadWeight n`, with one `C` for
+all parameters `p`. (Usable for any parameter space: one block's middle configuration here, or two
+blocks' configurations and a tangential offset.) -/
+theorem torusCoeff_bound_of_joint {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {Gc : P × (Fin 4 → ℝ) → ℂ} (hGcd : ContDiff ℝ 8 Gc) (hGcs : HasCompactSupport Gc)
+    (hbox : ∀ p, Gc p ≠ 0 → p.2 ∈ torusBox 4) :
+    ∃ C : ℝ, ∀ z, Continuous (fun x => Gc (z, x)) ∧
+      ∀ n, ‖torusCoeff (fun x => Gc (z, x)) n‖ ≤ C * quadWeight n := by
+  obtain ⟨M₀, hM₀⟩ := hGcd.continuous.bounded_above_of_compact_support hGcs
+  obtain ⟨M, hM⟩ := (hGcd.continuous_iteratedFDeriv (m := 4 * 2) (by norm_num)
+    ).bounded_above_of_compact_support (hGcs.iteratedFDeriv (4 * 2))
+  refine ⟨max 1 (2 * (4 + 1) / π) ^ (4 * 2) * max M₀ M, fun z => ?_⟩
+  set L : (Fin 4 → ℝ) →L[ℝ] P × (Fin 4 → ℝ) := ContinuousLinearMap.inr ℝ _ _ with hL
+  have hfun : (fun x => Gc (z, x)) = (fun q => Gc ((z, 0) + q)) ∘ L := by
+    funext x; simp [hL]
+  have hGz : ContDiff ℝ 8 fun q => Gc ((z, 0) + q) := hGcd.comp (contDiff_const.add contDiff_id)
+  have hGz' : ContDiff ℝ ((4 * 2 : ℕ) : WithTop ℕ∞) fun x => Gc (z, x) := by
+    rw [hfun]; exact (hGz.comp L.contDiff).of_le (by norm_num)
+  refine ⟨hGcd.continuous.comp (continuous_const.prodMk continuous_id), fun n => ?_⟩
+  have hLn : ‖L‖ ≤ 1 := by
+    refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x => ?_
+    simp [hL]
+  have hdz : ∀ x, ‖iteratedFDeriv ℝ (4 * 2) (fun x => Gc (z, x)) x‖ ≤ M := by
+    intro x
+    rw [hfun, L.iteratedFDeriv_comp_right hGz x (by norm_num), iteratedFDeriv_comp_add_left]
+    refine (ContinuousMultilinearMap.norm_compContinuousLinearMap_le _ _).trans ?_
+    have hp : ∏ _i : Fin (4 * 2), ‖L‖ ≤ 1 := by
+      rw [Finset.prod_const]; exact pow_le_one₀ (norm_nonneg _) hLn
+    calc ‖iteratedFDeriv ℝ (4 * 2) Gc ((z, 0) + L x)‖ * ∏ _i : Fin (4 * 2), ‖L‖
+        ≤ ‖iteratedFDeriv ℝ (4 * 2) Gc ((z, 0) + L x)‖ * 1 :=
+          mul_le_mul_of_nonneg_left hp (norm_nonneg _)
+      _ ≤ M := by rw [mul_one]; exact hM _
+  have hsz : Function.support (fun x => Gc (z, x)) ⊆ torusBox 4 := fun x hx => hbox (z, x) hx
+  have hb := norm_torusCoeff_le_prod 2 hGz' hsz (fun x => hM₀ _) hdz n
+  rw [quadWeight, ← div_eq_mul_inv]
+  simpa using hb
+
 /-! ## Regularity of the outer kernel -/
 
 /-- **The outer kernel is regular** (`OuterKernelRegular`, the analytic input of
@@ -287,9 +328,6 @@ theorem outerKernelRegular_of_translate {k₁ k₂ k₃ : ℕ} {χ : ℝ × ℝ 
     have h2 : χ (p.2 2, p.2 3) ≠ 0 := fun h0 => h (by simp [hGc, h0])
     have h3 : kerConv Φ0 Sψ p.1 (T p.2) ≠ 0 := fun h0 => h (by simp [hGc, h0])
     exact hp ⟨mem_of_kerConv_ne h3, hbox _ h1 h2⟩
-  obtain ⟨M₀, hM₀⟩ := hGcd.continuous.bounded_above_of_compact_support hGcs
-  obtain ⟨M, hM⟩ := (hGcd.continuous_iteratedFDeriv (m := 4 * 2) (by norm_num)
-    ).bounded_above_of_compact_support (hGcs.iteratedFDeriv (4 * 2))
   -- on the middle configurations that matter, the cut-off kernel is the joint function
   have heq : ∀ z, μ z ≠ 0 → (ofQuad fun A' A'' => (χ A' : ℂ) * ((χ A'' : ℂ) *
       (outerKernel S δ R Gm Gp A' A'' z : ℂ))) = fun x => Gc (z, x) := by
@@ -330,39 +368,15 @@ theorem outerKernelRegular_of_translate {k₁ k₂ k₃ : ℕ} {χ : ℝ × ℝ 
     rw [e1, e2]
     simp only [hΦ0]
     ring
-  -- the torus coefficient bound
-  refine ⟨max 1 (2 * (4 + 1) / π) ^ (4 * 2) * max M₀ M, fun z hz => ?_⟩
-  rw [heq z hz]
-  set L : (Fin 4 → ℝ) →L[ℝ] (Fin k₂ → Fin d → ℝ) × (Fin 4 → ℝ) :=
-    ContinuousLinearMap.inr ℝ _ _ with hL
-  have hfun : (fun x => Gc (z, x)) = (fun q => Gc ((z, 0) + q)) ∘ L := by
-    funext x; simp [hL]
-  have hGz : ContDiff ℝ 8 fun q => Gc ((z, 0) + q) := hGcd.comp (contDiff_const.add contDiff_id)
-  have hGz' : ContDiff ℝ ((4 * 2 : ℕ) : WithTop ℕ∞) fun x => Gc (z, x) := by
-    rw [hfun]; exact (hGz.comp L.contDiff).of_le (by norm_num)
-  refine ⟨hGcd.continuous.comp (continuous_const.prodMk continuous_id), fun n => ?_⟩
-  have hLn : ‖L‖ ≤ 1 := by
-    refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x => ?_
-    simp [hL]
-  have hdz : ∀ x, ‖iteratedFDeriv ℝ (4 * 2) (fun x => Gc (z, x)) x‖ ≤ M := by
-    intro x
-    rw [hfun, L.iteratedFDeriv_comp_right hGz x (by norm_num), iteratedFDeriv_comp_add_left]
-    refine (ContinuousMultilinearMap.norm_compContinuousLinearMap_le _ _).trans ?_
-    have hp : ∏ _i : Fin (4 * 2), ‖L‖ ≤ 1 := by
-      rw [Finset.prod_const]; exact pow_le_one₀ (norm_nonneg _) hLn
-    calc ‖iteratedFDeriv ℝ (4 * 2) Gc ((z, 0) + L x)‖ * ∏ _i : Fin (4 * 2), ‖L‖
-        ≤ ‖iteratedFDeriv ℝ (4 * 2) Gc ((z, 0) + L x)‖ * 1 :=
-          mul_le_mul_of_nonneg_left hp (norm_nonneg _)
-      _ ≤ M := by rw [mul_one]; exact hM _
-  have hsz : Function.support (fun x => Gc (z, x)) ⊆ torusBox 4 := by
-    intro x hx
-    have h1 : χ (x 0, x 1) ≠ 0 := fun h0 => hx (by simp [hGc, h0])
-    have h2 : χ (x 2, x 3) ≠ 0 := fun h0 => hx (by simp [hGc, h0])
-    obtain ⟨hl, hu⟩ := hbox x h1 h2
+  -- the uniform torus coefficient bound
+  have hbox4 : ∀ p : (Fin k₂ → Fin d → ℝ) × (Fin 4 → ℝ), Gc p ≠ 0 → p.2 ∈ torusBox 4 := by
+    intro p hp
+    have h1 : χ (p.2 0, p.2 1) ≠ 0 := fun h0 => hp (by simp [hGc, h0])
+    have h2 : χ (p.2 2, p.2 3) ≠ 0 := fun h0 => hp (by simp [hGc, h0])
+    obtain ⟨hl, hu⟩ := hbox p.2 h1 h2
     exact ⟨fun i => le_trans (by linarith) (hl i), fun i => (hu i).trans (by linarith)⟩
-  have hb := norm_torusCoeff_le_prod 2 hGz' hsz (fun x => hM₀ _) hdz n
-  rw [quadWeight, ← div_eq_mul_inv]
-  simpa using hb
+  obtain ⟨C, hC⟩ := torusCoeff_bound_of_joint hGcd hGcs hbox4
+  exact ⟨C, fun z hz => by rw [heq z hz]; exact hC z⟩
 
 /-! ## The separation from the hypotheses of the resummation -/
 

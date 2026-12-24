@@ -59,6 +59,11 @@ info: 'StatMech.Ising.Scaling.Law.SepBlock.contDiff_quadShift' depends on axioms
 #guard_msgs (whitespace := lax) in #print axioms contDiff_quadShift
 
 /--
+info: 'StatMech.Ising.Scaling.Law.SepBlock.torusCoeff_bound_of_joint' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms torusCoeff_bound_of_joint
+
+/--
 info: 'StatMech.Ising.Scaling.Law.SepBlock.outerKernelRegular_of_translate' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in #print axioms outerKernelRegular_of_translate
