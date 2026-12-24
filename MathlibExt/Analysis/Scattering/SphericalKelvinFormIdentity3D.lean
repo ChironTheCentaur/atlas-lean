@@ -367,4 +367,66 @@ theorem grad_identity_embT (h : KelvinDom a R Ω) {φ : E3 → ℝ} (hφ : ContD
 
 end Gradient
 
+/-! ## Section 5 — The form identity -/
+
+section Form
+
+variable {a : E3} {R : ℝ} {Ω : Set E3}
+
+/-- The `q`-independent defect `D(u, v) = ⟪∇Tu, ∇Tv⟫_{I⁻¹Ω} - ⟪∇u, ∇v⟫_Ω`. -/
+def gradDefect (h : KelvinDom a R Ω) (u v : H1Dom Ω) : ℝ :=
+  ⟪h1GradLpDom _ (kelvinH1 h u), h1GradLpDom _ (kelvinH1 h v)⟫ -
+    ⟪h1GradLpDom Ω u, h1GradLpDom Ω v⟫
+
+theorem gradDefect_comm (h : KelvinDom a R Ω) (u v : H1Dom Ω) :
+    gradDefect h u v = gradDefect h v u := by
+  rw [gradDefect, gradDefect, real_inner_comm (h1GradLpDom _ (kelvinH1 h u)),
+    real_inner_comm (h1GradLpDom Ω u)]
+
+theorem gradDefect_add_left (h : KelvinDom a R Ω) (u u' v : H1Dom Ω) :
+    gradDefect h (u + u') v = gradDefect h u v + gradDefect h u' v := by
+  simp only [gradDefect, map_add, inner_add_left]; ring
+
+theorem gradDefect_sub_left (h : KelvinDom a R Ω) (u u' v : H1Dom Ω) :
+    gradDefect h (u - u') v = gradDefect h u v - gradDefect h u' v := by
+  simp only [gradDefect, map_sub, inner_sub_left]; ring
+
+/-- **Gradient identity on `H¹₀`.** `D(u, v) = 0` for `u ∈ H¹₀(Ω)`. -/
+theorem gradDefect_eq_zero_of_mem (h : KelvinDom a R Ω) {u : H1Dom Ω} (hu : u ∈ H10Dom h.hΩ)
+    (v : H1Dom Ω) : gradDefect h u v = 0 := by
+  let ℓ : H1Dom Ω →L[ℝ] ℝ :=
+    (innerSL ℝ (h1GradLpDom _ (kelvinH1 h v))).comp ((h1GradLpDom _).comp (kelvinH1 h)) -
+      (innerSL ℝ (h1GradLpDom Ω v)).comp (h1GradLpDom Ω)
+  have hℓ : ∀ w, ℓ w = gradDefect h w v := fun w => by
+    rw [gradDefect, real_inner_comm (h1GradLpDom _ (kelvinH1 h v)),
+      real_inner_comm (h1GradLpDom Ω v)]
+    rfl
+  have hle : h10PreDom Ω ≤ LinearMap.ker (ℓ : H1Dom Ω →ₗ[ℝ] ℝ) := by
+    rintro _ ⟨e, he, hT, rfl⟩
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hℓ, gradDefect, sub_eq_zero]
+    exact grad_identity_embT h he hT v
+  have hcl := Submodule.topologicalClosure_minimal (h10PreDom Ω) hle
+    (ContinuousLinearMap.isClosed_ker ℓ)
+  have := hcl hu
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hℓ] at this
+  exact this
+
+theorem gradDefect_eq_zero_of_mem_right (h : KelvinDom a R Ω) (u : H1Dom Ω) {v : H1Dom Ω}
+    (hv : v ∈ H10Dom h.hΩ) : gradDefect h u v = 0 := by
+  rw [gradDefect_comm]; exact gradDefect_eq_zero_of_mem h hv u
+
+/-- **Form identity.** `B_{q̃}(Tu, Tv) = B_q(u, v) + D(u, v)` with `D` independent of `q`, and
+`D(u, v) = 0` when `u` or `v` is in `H¹₀(Ω)`. -/
+theorem schrodFormDom_kelvinH1 (h : KelvinDom a R Ω) {q : E3 → ℝ}
+    {qL : Lp ℝ ∞ (μDom Ω)} (hqL : qL =ᵐ[μDom Ω] q)
+    {qKL : Lp ℝ ∞ (μDom (kelvin a R ⁻¹' Ω))}
+    (hqKL : qKL =ᵐ[μDom (kelvin a R ⁻¹' Ω)]
+      MathlibExt.Analysis.Scattering.SphericalKelvinOddTest3D.qKel a R q)
+    (u v : H1Dom Ω) :
+    schrodFormDom _ qKL (kelvinH1 h u) (kelvinH1 h v) = schrodFormDom Ω qL u v + gradDefect h u v := by
+  rw [schrodFormDom_apply, schrodFormDom_apply, integral_potential_kelvinH1 h hqL hqKL, gradDefect]
+  ring
+
+end Form
+
 end MathlibExt.Analysis.Scattering.SphericalKelvinFormIdentity3D
