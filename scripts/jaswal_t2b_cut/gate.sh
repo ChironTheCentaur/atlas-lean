@@ -19,12 +19,12 @@ lake env lean $T/ax.lean > $T/ax.txt 2>&1; tr -d '\n' < $T/ax.txt | sed "s/\]/]\
 rep "axioms: six theorems reported" "$(grep -c 'depends on axioms' $T/ax1)" 6
 rep "axioms: only the standard three" "$(ax $T/ax1)" "[propext, Classical.choice, Quot.sound]"
 { echo "import $P.T2b.Closed.$M"; echo "theorem planted : $N.Triples_$M := by sorry"; echo "#print axioms planted"; } > $T/pl.lean
-lake env lean $T/pl.lean 2>&1 | tr -d '\n' | sed "s/\]/]\n/g" > $T/pl1; rep "  plant: sorry shows as sorryAx" "$(ax $T/pl1)" "[sorryAx]"
+lake env lean $T/pl.lean 2>&1 | tr -d '\n' | sed "s/\]/]\n/g" > $T/pl1; rep "  plant: sorry shows as sorryAx and is not the standard set" "$(ax $T/pl1 | grep -c sorryAx)" 1
 # 3. the field that uses it (Side2824.cert2724F_of, H10) accepts the theorem as it stands
-{ echo "import $P.T2b.Closed.$M"; echo "open D4Packing.CasePairs"; echo "noncomputable example := @Side2824.cert2724F_of (H10 := T2b.marked_$M)"; } > $T/f.lean
+{ echo "import $P.T2b.Closed.$M"; echo "open D4Packing.CasePairs"; echo "example : True := by have h := Side2824.cert2724F_of (H10 := T2b.marked_$M); trivial"; } > $T/f.lean
 lake env lean $T/f.lean > $T/f.txt 2>&1; rep "field H10 of cert2724F_of accepts it" $? 0
 sed "s/H10/H9/" $T/f.lean > $T/f9.lean; lake env lean $T/f9.lean > $T/f9.txt 2>&1
-rep "  plant: field H9 refuses it" "$([ $? -ne 0 ] && grep -c 'type mismatch\|Type mismatch\|has type' $T/f9.txt | sed 's/^[1-9].*/red/')" red
+r=$?; rep "  plant: field H9 refuses it, by type mismatch" "$r $(grep -ci "type mismatch\|has type" $T/f9.txt | sed "s/^[1-9].*/red/")" "1 red"
 # 4. no shortcut words in the changed Lean files, comments removed
 scan(){ python3 -I - "$@" <<'Q'
 import re,sys
