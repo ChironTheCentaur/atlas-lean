@@ -170,7 +170,7 @@ theorem h1AnisoBilin_harmonic_sq {L R : ℝ} (hL : 0 < L) {s : R3 → ℝ} (hs :
       have hl := hharm x hxb hcol
       rw [hAx hcol, Matrix.smul_mulVec, Matrix.one_mulVec]
       simp only [dotProduct, Pi.smul_apply, smul_eq_mul, Fin.sum_univ_three] at hl ⊢
-      linear_combination (-(w.1 x : EuclideanSpace ℝ (Fin 4)) 0 * (s x * χ x)) * hl
+      linear_combination ((w.1 x : EuclideanSpace ℝ (Fin 4)) 0 * (s x * χ x)) * hl
   change h1AnisoBilin L (fun _ => 1) v (embH1 L hL (fun x => s x * χ x) hsχ1) = _
   rw [hLHS, hRHS, integral_sub hFi (integrable_finsetSum _ fun k _ => hJi k),
     integral_finsetSum _ fun k _ => hJi k, Finset.sum_eq_zero fun k _ => hJ0 k, sub_zero]
