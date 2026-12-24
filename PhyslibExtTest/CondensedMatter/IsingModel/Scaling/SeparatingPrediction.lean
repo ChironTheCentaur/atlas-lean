@@ -45,6 +45,12 @@ info: 'StatMech.Ising.Scaling.Field.stateCov_eq_integral' depends on axioms: [pr
 #guard_msgs (whitespace := lax) in
 #print axioms StatMech.Ising.Scaling.Field.stateCov_eq_integral
 
+/--
+info: 'StatMech.Ising.Scaling.Field.freeState_two_mul_sum_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms StatMech.Ising.Scaling.Field.freeState_two_mul_sum_le
+
 open Finset StatMech.Ising StatMech.Lattice StatMech.Ising.Scaling.Field
 
 /-- The case used by the prediction bound: a cube surface at the critical point in three

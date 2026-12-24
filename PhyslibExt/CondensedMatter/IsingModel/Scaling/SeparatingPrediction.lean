@@ -22,6 +22,8 @@ Let `D ⊆ S` separate the supports of `f, h ≥ 0`.
   `2 G_S(f, h) ≤ G_S(b, b)`.
 * `freeState_two_mul_stateCov_le`: if `G_S(b, f + h)² ≤ M G_S(b, b)` for all `b` supported in `D`,
   then `2 G_S(f, h) ≤ M`. This is inequality (29) of Shmalo's preprint (Zenodo 25190341).
+* `freeState_two_mul_sum_le`: the same with a translation invariant kernel `G (y - x)` and explicit
+  supports.
 * `freeState_site_lower`: `exp (-4 d β) a_v² ≤ G_S(a, a)` for `v ∈ S`.
 
 The minimizers in the boxes are bounded, by `freeState_site_lower` in finite volume, and `b` is a
@@ -264,5 +266,39 @@ theorem freeState_two_mul_stateCov_le {β : ℝ} (hβ : 0 ≤ β) {S D : Finset 
   rcases le_or_gt (stateCov β S b b) 0 with h0 | h0
   · exact h0.trans hM
   · exact le_of_mul_le_mul_right h1 h0
+
+/-- Vectors supported in `A` and `B` only see `A × B`. -/
+lemma stateCov_eq_sum {β : ℝ} {G : Site d → ℝ}
+    (hG : ∀ x y, ∫ ω, spin ω x * spin ω y ∂(freeState d β 0 : Measure (ConfigSpace (Site d))) =
+      G (y - x)) {S A B : Finset (Site d)} (hA : A ⊆ S) (hB : B ⊆ S) {a b : Site d → ℝ}
+    (ha : ∀ x ∉ A, a x = 0) (hb : ∀ x ∉ B, b x = 0) :
+    stateCov β S a b = ∑ x ∈ A, ∑ y ∈ B, a x * G (y - x) * b y := by
+  unfold stateCov
+  rw [← sum_subset hA fun x _ hx => sum_eq_zero fun y _ => by rw [ha x hx, zero_mul, zero_mul]]
+  refine sum_congr rfl fun x _ => ?_
+  rw [← sum_subset hB fun y _ hy => by rw [hb y hy, mul_zero, zero_mul]]
+  exact sum_congr rfl fun y _ => by rw [hG]; ring
+
+/-- `freeState_two_mul_stateCov_le` for a kernel `⟨σ_x σ_y⟩ = G (y - x)`: `f, h ≥ 0` are supported
+in the finite sets `F` and `H`, which `D` separates. -/
+theorem freeState_two_mul_sum_le {β : ℝ} (hβ : 0 ≤ β) {G : Site d → ℝ}
+    (hG : ∀ x y, ∫ ω, spin ω x * spin ω y ∂(freeState d β 0 : Measure (ConfigSpace (Site d))) =
+      G (y - x)) {F H D : Finset (Site d)} (I : Set (Site d))
+    (hsep : ∀ x y, (hypercubicLattice d).Adj x y → x ∉ D → y ∉ D → (x ∈ I ↔ y ∈ I))
+    (hFI : ∀ x ∈ F, x ∈ I) (hHI : ∀ x ∈ H, x ∉ I)
+    {f h : Site d → ℝ} (hf0 : ∀ x, 0 ≤ f x) (hh0 : ∀ x, 0 ≤ h x)
+    (hf : ∀ x ∉ F, f x = 0) (hh : ∀ x ∉ H, h x = 0) {B : ℝ} (hB : 0 ≤ B)
+    (hpred : ∀ b : Site d → ℝ, (∑ x ∈ D, ∑ y ∈ F ∪ H, b x * G (y - x) * (f y + h y)) ^ 2 ≤
+      B * ∑ x ∈ D, ∑ y ∈ D, b x * G (y - x) * b y) :
+    2 * ∑ x ∈ F, ∑ y ∈ H, f x * G (y - x) * h y ≤ B := by
+  have hDS : D ⊆ D ∪ (F ∪ H) := subset_union_left
+  have hFH : F ∪ H ⊆ D ∪ (F ∪ H) := subset_union_right
+  rw [← stateCov_eq_sum hG (subset_union_left.trans hFH) (subset_union_right.trans hFH) hf hh]
+  refine freeState_two_mul_stateCov_le hβ hDS I hsep hf0 hh0 (fun x hx => hf x (mt (hFI x) hx))
+    (fun x hx => hh x fun h => hHI x h hx) hB fun b hb => ?_
+  rw [stateCov_eq_sum hG hDS hDS hb hb, stateCov_eq_sum hG hDS hFH hb fun x hx => ?_]
+  · exact hpred b
+  · rw [mem_union, not_or] at hx
+    rw [Pi.add_apply, hf x hx.1, hh x hx.2, add_zero]
 
 end StatMech.Ising.Scaling.Field
