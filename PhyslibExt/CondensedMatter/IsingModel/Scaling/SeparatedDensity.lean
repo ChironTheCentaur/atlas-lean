@@ -37,7 +37,7 @@ Nothing here uses rotation invariance.
 
 @[expose] public section
 
-namespace StatMech.Ising.Scaling.SeparatedDensity
+namespace StatMech.Ising.Scaling.SepDensity
 
 open MeasureTheory Finset
 open StatMech.Ising.Scaling.Transfer StatMech.Lattice
@@ -91,7 +91,7 @@ theorem fdiff_one (f : E → ℝ) (h x : E) : fdiff f h 1 x = f (x + h) - f x :=
 theorem sepSet_isOpen : IsOpen (sepSet d k) := by
   have : sepSet d k = ⋂ i : Fin k, ⋂ i' : Fin k, {x | i = i' ∨ x i ≠ x i'} := by
     ext x
-    simp only [sepSet, Set.mem_setOf_eq, Set.mem_iInter, Pairwise]
+    simp only [sepSet, Set.mem_ofPred_eq, Set.mem_iInter, Pairwise]
     constructor
     · intro h i i'
       by_cases hii : i = i'
@@ -106,4 +106,4 @@ theorem sepSet_isOpen : IsOpen (sepSet d k) := by
   · simp only [hii, false_or]
     exact isOpen_ne_fun (continuous_apply i) (continuous_apply i')
 
-end StatMech.Ising.Scaling.SeparatedDensity
+end StatMech.Ising.Scaling.SepDensity
