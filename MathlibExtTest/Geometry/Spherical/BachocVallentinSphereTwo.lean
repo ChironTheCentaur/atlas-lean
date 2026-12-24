@@ -150,6 +150,26 @@ end
 /-- info: 'MathlibExt.Geometry.BachocVallentin.tammes8' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.tammes8
 
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.BVData.circleCert2Of'' depends on axioms: [propext, Classical.choice,
+  Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.BVData.circleCert2Of'
+
+/-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.Tammes7.circleCert' depends on axioms: [propext, Classical.choice,
+  Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.Tammes7.circleCert
+
+/-- info: 'MathlibExt.Geometry.BachocVallentin.sphericalCodeBound_three_tammes7' depends on axioms: [propext, Classical.choice,
+  Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Geometry.BachocVallentin.sphericalCodeBound_three_tammes7
+
+/-- info: 'MathlibExt.Geometry.BachocVallentin.tammes7' depends on axioms: [propext, Classical.choice,
+  Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Geometry.BachocVallentin.tammes7
+
 /-- info: 'MathlibExt.Geometry.BachocVallentin.PolyCheck.Tammes8.circleCert' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms MathlibExt.Geometry.BachocVallentin.PolyCheck.Tammes8.circleCert
 

@@ -371,7 +371,7 @@ def tauL (Rd : ℤ) : List ℤ := IPoly.smul (Rd ^ 2) [-1025, 1650, -625]
 def gL : List ℤ := [1089, -1650, 625]
 
 theorem ev_gL {h : ℝ} (h2 : h ≤ 1.32) : IPoly.ev gL h = 64 * g h := by
-  rw [g_eq h2]; simp [gL]; ring
+  rw [g_eq' h2]; simp [gL]; ring
 
 theorem ev_tauL {Rn Rd : ℤ} (hRd : 0 < Rd) {R : ℝ} (hR : R = Rn / Rd) (hG : 0 < Gn Rn Rd)
     (hR2 : R ≤ 1.32) {h : ℝ} (h2 : h ≤ 1.32) : IPoly.ev (tauL Rd) h = Gn Rn Rd * tauf R h := by
@@ -379,7 +379,7 @@ theorem ev_tauL {Rn Rd : ℤ} (hRd : 0 < Rd) {R : ℝ} (hR : R = Rn / Rd) (hG : 
   have hD : 1 - ((33 - 25 * R) / 8) ^ 2 = (Gn Rn Rd : ℝ) / (64 * Rd ^ 2) := by
     rw [hR, Gn]; push_cast; field_simp; ring
   have hGr : (Gn Rn Rd : ℝ) ≠ 0 := by exact_mod_cast hG.ne'
-  rw [tauf, g_eq h2, g_eq hR2, hD]
+  rw [tauf, g_eq' h2, g_eq' hR2, hD]
   simp only [tauL, IPoly.ev_smul, IPoly.ev_cons, IPoly.ev_nil]
   field_simp
   push_cast
