@@ -13,7 +13,7 @@ CID it computes, with exact integer arithmetic only:
 It writes the module text; the kernel re-checks everything (decide +kernel). No number is typed.
 PLANT leaf: one leaf of the tree flipped P<->G; field: one field of x_0 raised (both must be refused).
 """
-import sys, argparse, json
+import sys, os, argparse, json
 from fractions import Fraction
 from math import comb, factorial, lcm
 sys.setrecursionlimit(100000)
@@ -34,6 +34,7 @@ ap.add_argument('--Bp', type=int, default=48)
 ap.add_argument('--Br', type=int, default=32)
 ap.add_argument('--Cm', type=int, default=24)
 ap.add_argument('--depth', type=int, default=40)
+ap.add_argument('--maxboxes', type=int, default=200000)  # give up (exit 2) past this many boxes
 ap.add_argument('--plant', default='')
 ap.add_argument('--chunk', type=int, default=500)
 ap.add_argument('--stats', default='')
@@ -429,6 +430,32 @@ def leaf(xx, yy):
     return None
 
 
+AXIS = os.environ.get('LCUT_AXIS', 'spread')
+
+
+def pick_axis(xx, depth):
+    """Split axis of a box: `cycle` (round robin over live axes, as c2720), or `spread` (default): the live axis
+    along which the root's net changes most between neighbours. Any axis is sound: the tree records it.
+    Ported from the 28-20 kit (scripts/jaswal_rootb_cut), where it cut a tree from 17,779 boxes to 2,031."""
+    if AXIS == 'cycle' or len(live) == 1:
+        return live[depth % len(live)]
+    v = EN.unpack(xx)
+    n0, n1, n2 = shape
+    best, ba = -1, live[0]
+    for a in live:
+        st = EN.stride(a)
+        m = 0
+        for i in range(len(v)):
+            idx = (i // (n1 * n2), (i // n2) % n1, i % n2)[a]
+            if idx + 1 < shape[a]:
+                d = abs(v[i + st] - v[i])
+                if d > m:
+                    m = d
+        if m > best:
+            best, ba = m, a
+    return ba
+
+
 def search(xx, yy, depth):
     stats['boxes'] += 1
     stats['maxdepth'] = max(stats['maxdepth'], depth)
@@ -436,10 +463,10 @@ def search(xx, yy, depth):
     if lf is not None:
         stats[lf if isinstance(lf, str) else 'M'] += 1
         return lf
-    if depth >= args.depth or stats['boxes'] > 200000:
+    if depth >= args.depth or stats['boxes'] > args.maxboxes:
         stats['fail'] += 1
         return 'F'
-    a = live[depth % len(live)]
+    a = pick_axis(xx, depth)
     return [a] + [search(EN.halve(xx, a, s_, False), EN.halve(yy, a, s_, True), depth + 1) for s_ in (0, 1)]
 
 
@@ -492,6 +519,14 @@ def tlean(t, ind=0):
     return '(.node %d %s %s)' % (t[0], tlean(t[1]), tlean(t[2]))
 
 
+def memchain(nm, n):
+    """`∀ q ∈ [a_0, ..., a_{n-1}], P q` from the n facts nm_j, as one term (no case split; from the 28-20 kit)."""
+    t = 'List.forall_mem_nil _'
+    for j in reversed(range(n)):
+        t = 'List.forall_mem_cons.2 ⟨%s_%d, %s⟩' % (nm, j, t)
+    return wrap(t, 96, '    ')
+
+
 def wrap(s, w=96, ind='    '):
     out, line = [], ''
     for tok in s.split(' '):
@@ -525,6 +560,7 @@ doi:10.5281/zenodo.25255650 (Apache-2.0).
 module
 
 public import %s.CutTab
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.RootB.Cells.FExDecEq
 public import %s
 
 /-!
@@ -604,9 +640,9 @@ if args.rootb:
     L.append('private theorem hrb : D4Packing.CasePairs.RootB.FExRootB.rbOK CutTab.rb tab.n tt = true := by\n  decide +kernel')
 L.append('private theorem hg3 : (CutTab.cpieces tt Fc Jc cl).all FExBridge.g3ok = true := by\n  decide +kernel')
 L.append('private theorem hc : cfg.Good := by decide')
-# with_unfolding_all: the elaborator's rfl does not unfold the Rat arithmetic of the ladder pieces (measured on
-# N22 m4 T000_00m_j0_c0: plain rfl fails, with_unfolding_all rfl closes in the same module time)
-L.append('private theorem hps : ps.map Prod.fst = CutTab.fpieces tt Fc Jc cl := by with_unfolding_all rfl')
+# decide +kernel with FEx's DecidableEq (FExDecEq): the kernel evaluates both sides; the elaborator's
+# with_unfolding_all rfl took 19 s of the main module on N22 m4 T000_00m_j0_c0.
+L.append('private theorem hps : ps.map Prod.fst = CutTab.fpieces tt Fc Jc cl := by\n  decide +kernel')
 for j, p in enumerate(PD):
     L.append('private theorem hp_%d :\n    bindFExScaled cp_%d CutTab.P 2 (pcs.getD %d (.c 0 [])) ks_%d %d\n      (%d + %d) %d x_%d = true := by\n  decide +kernel'
              % (j, j, j, j, p['F'], shL, extra, shR, j))
@@ -624,39 +660,32 @@ alts = ' | '.join(['rfl'] * npc)
 L.append('''
 private theorem hp : ∀ q ∈ ps,
     bindFExScaled q.2.1 CutTab.P 2 q.1 q.2.2.1 q.2.2.2.1 (%d + %d) %d q.2.2.2.2 = true := by
-  intro q hq
-  simp only [ps, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with %s
-%s
+  dsimp only [ps]; with_reducible exact (
+  %s)
 
 private theorem hqB : ∀ q ∈ ps, okBFast q.2.1 q.2.2.2.2 = true := by
-  intro q hq
-  simp only [ps, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with %s
-%s
-''' % (shL, extra, shR, alts, '\n'.join('  · exact hp_%d' % j for j in range(npc)), alts,
-       '\n'.join('  · exact hqB_%d' % j for j in range(npc))))
+  dsimp only [ps]; with_reducible exact (
+  %s)
+''' % (shL, extra, shR, memchain('hp', npc), memchain('hqB', npc)))
 if GR:
     ga = ' | '.join(['rfl'] * len(GR))
     for i in range(len(GR)):
         L.append('private theorem hgel_%d : elevSumOK cfg %d %d xg_%d qg_%d = true := by\n  decide +kernel'
                  % (i, extra, Weg[i], i, i))
         L.append('private theorem hgx_%d : okBFast cfg xg_%d = true := by decide +kernel' % (i, i))
-    L.append('''private theorem hgs : (gs.map fun g => g.2.2).flatten = ps.map fun q => (q.2.1, q.2.2.2.2) := by
-  rfl
+    qgs = ', '.join('qg_%d' % i for i in range(len(GR)))
+    L.append('''set_option linter.unusedSimpArgs false in
+private theorem hgs : (gs.map fun g => g.2.2).flatten = ps.map fun q => (q.2.1, q.2.2.2.2) := by
+  simp only [gs, ps, %s, List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil,
+    List.cons_append, List.nil_append]
 private theorem hgel : ∀ g ∈ gs, elevSumOK cfg %d g.1 g.2.1 g.2.2 = true := by
-  intro g hg
-  simp only [gs, List.mem_cons, List.not_mem_nil, or_false] at hg
-  rcases hg with %s
-%s
+  dsimp only [gs]; with_reducible exact (
+  %s)
 private theorem hgx : ∀ g ∈ gs, okBFast cfg g.2.1 = true := by
-  intro g hg
-  simp only [gs, List.mem_cons, List.not_mem_nil, or_false] at hg
-  rcases hg with %s
-%s
+  dsimp only [gs]; with_reducible exact (
+  %s)
 private theorem helev : elevSumOK cfg 0 %d x_tot (gs.map fun g => (cfg, g.2.1)) = true := by
-  decide +kernel''' % (extra, ga, '\n'.join('  · exact hgel_%d' % i for i in range(len(GR))), ga,
-                       '\n'.join('  · exact hgx_%d' % i for i in range(len(GR))), Wout))
+  decide +kernel''' % (qgs, extra, memchain('hgel', len(GR)), memchain('hgx', len(GR)), Wout))
     HEL = ''
     CELLTHM, ELEVARGS = 'cellOK_of_cutPieces_groups', 'gs hgs hgel hgx helev'
 else:
