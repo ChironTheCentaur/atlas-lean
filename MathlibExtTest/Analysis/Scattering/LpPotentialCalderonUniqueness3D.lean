@@ -270,3 +270,19 @@ info: 'MathlibExt.Analysis.Scattering.LpPotentialCalderonUniqueness3D.calderon_u
 -/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.LpPotentialCalderonUniqueness3D.calderon_uniqueness_L32
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LpPotentialCalderonUniqueness3D.exteriorDataSubset_of_subset' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.LpPotentialCalderonUniqueness3D.exteriorDataSubset_of_subset
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LpPotentialCalderonUniqueness3D.calderon_uniqueness_L32_of_cauchyData_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.LpPotentialCalderonUniqueness3D.calderon_uniqueness_L32_of_cauchyData_eq

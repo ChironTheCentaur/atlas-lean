@@ -10,11 +10,14 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 
 /-!
-# Calderón uniqueness for `L^{3/2}` potentials in 3D, unconditional (AH97a)
+# Calderón uniqueness for `L^{3/2}` potentials in 3D from Cauchy data, unconditional (AH97a)
 
 **Main theorem** (`calderon_uniqueness_L32`). Let `q₁, q₂ ∈ L^{3/2}(ℝ³)` vanish a.e. off
 `B = closedBall 0 R`. If every very weak solution of `(-Δ + q₁) u = 0` agrees a.e. outside `B`
 with a very weak solution of `(-Δ + q₂) u = 0` (`ExteriorDataSubset R q₁ q₂`), then `q₁ = q₂`.
+The data are exterior Cauchy data (solutions restricted to the complement of `B`), not a
+Dirichlet-to-Neumann map. The standard form, equality of the exterior Cauchy data sets
+`exteriorCauchyData R q`, is `calderon_uniqueness_L32_of_cauchyData_eq`.
 No hypothesis is named: no smallness, no `H¹` regularity, no assumed CGO bounds.
 
 The proof (Sylvester-Uhlmann with Jerison-Kenig `L^p` CGOs):
@@ -740,7 +743,8 @@ theorem fourier_sub_eq_zero {R : ℝ} (q₁ q₂ : L32)
   have h0 : ‖F‖ₑ ≤ 0 := ge_of_tendsto' hlim hn
   exact eNorm_eq_zero.1 (le_antisymm h0 bot_le)
 
-/-- **AH97a: Calderón uniqueness for `L^{3/2}` potentials in 3D, with no named hypotheses.**
+/-- **AH97a: Calderón uniqueness from Cauchy data for `L^{3/2}` potentials in 3D, with no named
+hypotheses.**
 Let `q₁, q₂ ∈ L^{3/2}(ℝ³)` vanish off `B = closedBall 0 R`. If every very weak solution of
 `(-Δ + q₁) u = 0` agrees outside `B` with a very weak solution of `(-Δ + q₂) u = 0`, then
 `q₁ = q₂`. -/
@@ -753,6 +757,28 @@ theorem calderon_uniqueness_L32 {R : ℝ} (q₁ q₂ : L32)
   refine Lp.ext ?_
   filter_upwards [hz] with x hx
   exact sub_eq_zero.1 hx
+
+/-- The **exterior Cauchy data** of `q` outside `B = closedBall 0 R`: the functions that agree
+a.e. outside `B` with some very weak solution of `(-Δ + q) u = 0`. -/
+def exteriorCauchyData (R : ℝ) (q : R3 → ℂ) : Set (R3 → ℂ) :=
+  {f | ∃ u, IsVWSol q u ∧ ∀ᵐ x ∂volume, x ∉ Metric.closedBall (0 : R3) R → f x = u x}
+
+theorem exteriorDataSubset_of_subset {R : ℝ} {q₁ q₂ : R3 → ℂ}
+    (h : exteriorCauchyData R q₁ ⊆ exteriorCauchyData R q₂) : ExteriorDataSubset R q₁ q₂ := by
+  intro u₁ hu₁
+  obtain ⟨u₂, hu₂, hext⟩ := h ⟨u₁, hu₁, Eventually.of_forall fun _ _ => rfl⟩
+  refine ⟨u₂, hu₂, ?_⟩
+  filter_upwards [hext] with x hx hxB
+  exact (hx hxB).symm
+
+/-- **Calderón uniqueness from Cauchy data, standard form.** Potentials in `L^{3/2}(ℝ³)` vanishing
+off `closedBall 0 R` with equal exterior Cauchy data are equal (inclusion one way suffices,
+`calderon_uniqueness_L32`). -/
+theorem calderon_uniqueness_L32_of_cauchyData_eq {R : ℝ} (q₁ q₂ : L32)
+    (hq₁B : ∀ᵐ x ∂volume, x ∉ Metric.closedBall (0 : R3) R → q₁ x = 0)
+    (hq₂B : ∀ᵐ x ∂volume, x ∉ Metric.closedBall (0 : R3) R → q₂ x = 0)
+    (h : exteriorCauchyData R q₁ = exteriorCauchyData R q₂) : q₁ = q₂ :=
+  calderon_uniqueness_L32 q₁ q₂ hq₁B hq₂B (exteriorDataSubset_of_subset h.le)
 
 end Main
 
