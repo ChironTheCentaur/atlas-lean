@@ -6,6 +6,7 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.CurvedTensorTomographyWiring3D
+public import MathlibExt.Analysis.Scattering.CurvedPestovModeInjective3D
 
 /-!
 # Rung 6 of curved 3D 2-tensor tomography (AH84): fibre degree `≤ 1` ⇒ `f = dˢW`
@@ -27,13 +28,14 @@ on the sphere and the substitution `W = −e^{μ} w / φ(s²)` (`gaugeCovector`)
 ## Main results
 * `symm_eq_symDeriv_of_fibreDegreeLE_one`: pointwise, `(f_ij + f_ji)/2 = (dˢW)_ij` on `Ω`.
 * `exists_eq_symDeriv_of_fibreDegreeLE_one`: a `Cⁿ` potential `W`, `W = 0` on `∂Ω`, `f = dˢW`.
-* `exists_eq_symDeriv_of_xray_tensor_fibreProj`: the assembled theorem (rungs 4, 4b, 5, W, 6):
+* `exists_eq_symDeriv_of_xray_tensor_fibreProj`: the assembled theorem (rungs 4, 4b, 5, E2, W, 6):
   vanishing ray transform ⇒ `f = dˢW` with `W = 0` on `∂Ω`.
 * `exists_eq_symDeriv_of_xray_tensor_tilt_fibreProj`: the same on the curved `K ≤ 0` witness
   `e^{2εx₀}δ`, `Ω = ball 0 ρ`.
 
-## NOT DONE
-* `ModeInjective μ fibreProj Ω` (piece E2) is still a hypothesis of the two assembled theorems.
+## Remaining hypotheses
+* Geometric: convex foliation, `NonTrappingOn`, `K ≤ 0`, `Ω` convex (all proved for the witness).
+  `ModeInjective` is discharged by `modeInjective_fibreProj` (piece E2).
 * The energy cut-off must satisfy `φ(s²) ≠ 0` for some `s > 0` (otherwise the datum is `0`).
 -/
 set_option autoImplicit false
@@ -49,9 +51,11 @@ open MathlibExt.Analysis.Scattering.CurvedTensorTomographyWiring3D (tensorDatum
   degree_le_one_of_xray_tensor_tilt_fibreProj)
 open MathlibExt.Analysis.Scattering.CurvedPestovFlowSolution3D (NonTrappingOn XRayVanishes
   transportSolution)
-open MathlibExt.Analysis.Scattering.CurvedPestovNoReturn3D (ConvexFoliation tilt contDiff_tilt)
+open MathlibExt.Analysis.Scattering.CurvedPestovNoReturn3D (ConvexFoliation tilt contDiff_tilt
+  nonTrappingOn_tilt)
 open MathlibExt.Analysis.Scattering.CurvedPestovTensorTomography3D (geoX sprayZ sphereLift nsq
-  dotμ dμ dd ex eξ FibreDegreeLE PestovAdmissible ModeInjective fibreProj curvForm)
+  dotμ dμ dd ex eξ FibreDegreeLE PestovAdmissible ModeInjective fibreProj curvForm
+  modeInjective_fibreProj)
 
 noncomputable section
 
@@ -383,7 +387,7 @@ theorem exists_eq_symDeriv_of_fibreDegreeLE_one {n : ℕ∞} (hn : 1 ≤ n) {μ 
     (hu.differentiable (by intro h0; simp_all)) hΩ hdeg hX hs hφs hx i j, hfs j i x]
   ring
 
-/-- **Curved 3D 2-tensor tomography, assembled (CONDITIONAL on `ModeInjective`, piece E2).**
+/-- **Curved 3D 2-tensor tomography, assembled** (rungs 4, 4b, 5, E2, W, 6).
 Convex foliation, `NonTrappingOn`, `K ≤ 0`, a convex `Ω`, and a vanishing geodesic ray transform
 of the symmetric `C³` tensor `f` (supported in `Ω`, energy cut-off `φ` with `φ(s²) ≠ 0`) give a
 `C³` covector `W` with `W = 0` on `∂Ω` and `f = dˢW` on `Ω`. -/
@@ -392,7 +396,7 @@ theorem exists_eq_symDeriv_of_xray_tensor_fibreProj {μ : E3 → ℝ}
     (hK : ∀ x ξ (Y : Fin 3 → ℝ), ∑ i, ξ i * Y i = 0 → curvForm μ x ξ Y ≤ 0)
     {R : ℝ} (hR : 0 < R) {h : E3 → ℝ} (hh : ContDiff ℝ 2 h) (hfol : ConvexFoliation μ hR h)
     {Ω : Set E3} (hΩ : Ω = {x | h x < 0}) (hΩc : Convex ℝ Ω) (hΩR : Ω ⊆ closedBall 0 R) {T : ℝ}
-    (hT : 0 ≤ T) (hNT : NonTrappingOn hμ hR Ω T) (hInj : ModeInjective μ fibreProj Ω)
+    (hT : 0 ≤ T) (hNT : NonTrappingOn hμ hR Ω T)
     {φ : ℝ → ℝ} (hφ : ContDiff ℝ 3 φ) {a b : ℝ} (ha : 3 / 4 ≤ a) (hb : b ≤ 5 / 4)
     (hφE : ∀ t, φ t ≠ 0 → t ∈ Icc a b) {s : ℝ} (hs : 0 < s) (hφs : φ (s ^ 2) ≠ 0)
     {f : Fin 3 → Fin 3 → E3 → ℝ} (hf : ∀ i j, ContDiff ℝ 3 (f i j))
@@ -400,17 +404,16 @@ theorem exists_eq_symDeriv_of_xray_tensor_fibreProj {μ : E3 → ℝ}
     (hI : XRayVanishes hμ hR Ω T (tensorDatum μ φ f)) :
     ∃ W : Fin 3 → E3 → ℝ, (∀ k, ContDiff ℝ 3 (W k)) ∧ (∀ k, ∀ x ∈ frontier Ω, W k x = 0) ∧
       ∀ x ∈ Ω, ∀ i j, f i j x = symDeriv μ W i j x := by
-  obtain ⟨hadm, hX, hdeg⟩ := degree_le_one_of_xray_tensor_fibreProj hμ hK hR hh hfol hΩ hΩc hΩR
-    hT hNT hInj hφ ha hb hφE hf hfΩ hI
   have hΩo : IsOpen Ω := hΩ ▸ isOpen_lt hh.continuous continuous_const
+  obtain ⟨hadm, hX, hdeg⟩ := degree_le_one_of_xray_tensor_fibreProj hμ hK hR hh hfol hΩ hΩc hΩR
+    hT hNT (modeInjective_fibreProj hμ hR hΩo hΩc hΩR hNT) hφ ha hb hφE hf hfΩ hI
   exact exists_eq_symDeriv_of_fibreDegreeLE_one (by norm_num) (hμ.of_le (by simp)) hadm.1 hΩo
     hadm.2.2.1 hdeg hfs hX hs hφs
 
 /-- **Curved 3D 2-tensor tomography on the `K ≤ 0` witness** `e^{2εx₀}δ`, `Ω = ball 0 ρ`:
-every geometric hypothesis is proved; only `ModeInjective` (piece E2) remains. -/
+every geometric and mode hypothesis is proved; only the data hypotheses on `f` remain. -/
 theorem exists_eq_symDeriv_of_xray_tensor_tilt_fibreProj {R : ℝ} (hR : 0 < R) {ε : ℝ}
     (hε : 0 ≤ ε) (hεR : ε * (R + 1) ≤ 1 / 6) {ρ : ℝ} (hρ : 0 < ρ) (hρR : ρ ≤ R)
-    (hInj : ModeInjective (tilt ε) fibreProj (ball 0 ρ))
     {φ : ℝ → ℝ} (hφ : ContDiff ℝ 3 φ) {a b : ℝ} (ha : 3 / 4 ≤ a) (hb : b ≤ 5 / 4)
     (hφE : ∀ t, φ t ≠ 0 → t ∈ Icc a b) {s : ℝ} (hs : 0 < s) (hφs : φ (s ^ 2) ≠ 0)
     {f : Fin 3 → Fin 3 → E3 → ℝ} (hf : ∀ i j, ContDiff ℝ 3 (f i j))
@@ -420,6 +423,10 @@ theorem exists_eq_symDeriv_of_xray_tensor_tilt_fibreProj {R : ℝ} (hR : 0 < R) 
     ∃ W : Fin 3 → E3 → ℝ, (∀ k, ContDiff ℝ 3 (W k)) ∧
       (∀ k, ∀ x ∈ frontier (ball (0 : E3) ρ), W k x = 0) ∧
       ∀ x ∈ ball (0 : E3) ρ, ∀ i j, f i j x = symDeriv (tilt ε) W i j x := by
+  have hInj : ModeInjective (tilt ε) fibreProj (ball 0 ρ) :=
+    modeInjective_fibreProj (contDiff_tilt ε) hR isOpen_ball (convex_ball 0 ρ)
+      (ball_subset_closedBall.trans (closedBall_subset_closedBall hρR))
+      (nonTrappingOn_tilt hR hε hεR hρ hρR)
   obtain ⟨hadm, hX, hdeg⟩ := degree_le_one_of_xray_tensor_tilt_fibreProj hR hε hεR hρ hρR hInj hφ
     ha hb hφE hf hfΩ hI
   exact exists_eq_symDeriv_of_fibreDegreeLE_one (by norm_num) ((contDiff_tilt ε).of_le (by simp))
