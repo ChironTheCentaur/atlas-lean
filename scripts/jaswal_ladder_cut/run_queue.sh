@@ -1,27 +1,45 @@
 #!/bin/bash
 # One cloud stream over a shared queue of (NAME, TYPE) pairs; start several (2-3 fit a 16 GB container: Lean's RSS is
-# mostly shared olean pages). A stream claims a pair by mkdir LCUT_SAVE/claims/<NAME>_<TYPE> (shared by every
-# container), keeps the claim alive by touching it every 5 min, and a claim untouched for 30 min is stale (its
-# container restarted) and may be taken over. It dumps the pair, builds its cells (--big skip), then writes
-# LCUT_SAVE/<NAME>_<TYPE>.complete.
+# mostly shared olean pages).
+# Claims (shared by every container): a stream claims a pair by mkdir LCUT_SAVE/claims/<NAME>_<TYPE> and writes the
+# file hb in it ("<owner> <epoch seconds>"), rewriting it every 2 min. Directory mtimes do not propagate between
+# containers on the project mount, file contents do, so liveness is read from hb only. A claim whose hb is older than
+# 30 min (or that has no hb and is older than 30 min, from the pre-hb kit) is stale and may be taken over: the taker
+# writes its own hb, waits 20 s and keeps the pair only if hb still names it. cell_driver.py re-reads hb before every
+# cell and before every tar append and stops (exit 3) if another owner holds the pair, so two streams never append to
+# one tar. It dumps the pair, builds its cells (--big skip), then writes LCUT_SAVE/<NAME>_<TYPE>.complete.
 # Restart: rerun the same streams. Finished cells restore from LCUT_SAVE/<NAME>_<TYPE>.tar; complete pairs are skipped.
 # usage: run_queue.sh NAME...      Env: ATLAS LCUT_ROOT LCUT_SAVE (required), LCUT_QGROUP, LCUT_PBUDGET
 set -u
 KIT=$(cd $(dirname $0) && pwd)
 : "${LCUT_SAVE:?set LCUT_SAVE to a durable directory}"
 CL=$LCUT_SAVE/claims; mkdir -p $CL
+export LCUT_OWNER="$(hostname)-$(cut -c1-8 /proc/sys/kernel/random/boot_id)-$$"
+hbw() { echo "$LCUT_OWNER $(date +%s)" > $1/hb.$$ && mv -f $1/hb.$$ $1/hb; }
+owner() { cut -d' ' -f1 $1/hb 2>/dev/null; }
+stale() {   # 0 if the claim at $1 may be taken over
+  local t; t=$(cut -d' ' -f2 $1/hb 2>/dev/null)
+  if [ -n "$t" ]; then [ $(( $(date +%s) - t )) -gt 1800 ]; return; fi
+  [ -n "$(find $1 -maxdepth 0 -mmin +30 2>/dev/null)" ]
+}
 for F in "$@"; do for T in 000 001 011 111; do
+  P=$CL/${F}_$T
   [ -e $LCUT_SAVE/${F}_$T.complete ] && continue
-  if ! mkdir $CL/${F}_$T 2>/dev/null; then
-    [ -n "$(find $CL/${F}_$T -maxdepth 0 -mmin +30 2>/dev/null)" ] || continue
-    rmdir $CL/${F}_$T 2>/dev/null; mkdir $CL/${F}_$T 2>/dev/null || continue; echo "STALE CLAIM TAKEN $F $T"
+  if mkdir $P 2>/dev/null; then hbw $P
+  else
+    stale $P || continue
+    hbw $P; sleep 20; [ "$(owner $P)" = "$LCUT_OWNER" ] || continue
+    echo "STALE CLAIM TAKEN $F $T"
   fi
-  echo "CLAIM $F $T $(date -u +%FT%TZ)"
-  ( while sleep 300; do touch $CL/${F}_$T; done ) & HB=$!
-  export LCUT_WORK=$LCUT_ROOT/work-${F}_$T
-  bash $KIT/dump_driver.sh $F $T 24 || { echo "DUMP FAIL $F $T"; continue; }
-  python3 -I $KIT/cell_driver.py $F $T --big skip && date -u +%FT%TZ > $LCUT_SAVE/${F}_$T.complete
-  kill $HB
-  echo "PAIRDONE $F $T $(date -u +%FT%TZ)"
+  echo "CLAIM $F $T $LCUT_OWNER $(date -u +%FT%TZ)"
+  ( while sleep 120; do [ "$(owner $P)" = "$LCUT_OWNER" ] || exit; hbw $P; done ) & HB=$!
+  export LCUT_WORK=$LCUT_ROOT/work-${F}_$T LCUT_CLAIM=$P
+  if bash $KIT/dump_driver.sh $F $T 24; then
+    python3 -I $KIT/cell_driver.py $F $T --big skip && date -u +%FT%TZ > $LCUT_SAVE/${F}_$T.complete
+    echo "PAIRDONE $F $T rc=$? $(date -u +%FT%TZ)"
+  else
+    echo "DUMP FAIL $F $T"
+  fi
+  kill $HB 2>/dev/null
 done; done
 echo QUEUEDONE

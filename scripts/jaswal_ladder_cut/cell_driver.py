@@ -48,6 +48,20 @@ PREC = os.environ.get('LCUT_GENARGS', '--Bp 96 --Br 64' if ROOTB else '').split(
 # and are skipped by later runs; LCUT_HEAVY=1 runs only them, with a deeper search (one N22 m5 cell closed at depth 48
 # after 246,823 boxes).
 HEAVY = os.environ.get('LCUT_HEAVY') == '1'
+# Shared claim (run_queue.sh): stop if the pair's hb file names another owner, so two streams never append to one tar.
+CLAIM, OWNER = os.environ.get('LCUT_CLAIM', ''), os.environ.get('LCUT_OWNER', '')
+
+
+def own_claim():
+    if not CLAIM:
+        return
+    try:
+        o = open(CLAIM + '/hb').read().split()[0]
+    except (OSError, IndexError):
+        o = ''
+    if o != OWNER:
+        print('LOST CLAIM %s: hb names %r, not %r' % (CLAIM, o, OWNER), flush=True)
+        sys.exit(3)
 if HEAVY:
     PREC = PREC + ['--depth', '96', '--maxboxes', '600000']
 WORK = '%s/cells/%s_%s' % (os.environ.get('LCUT_WORK', os.path.expanduser('~/lcut-work')), F, T); os.makedirs(WORK, exist_ok=True)
@@ -72,6 +86,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         if os.path.exists('%s/%s.done' % (STATE, tag)) and not a.only: continue
         if not a.only and not a.plant and (cid in heavy) != HEAVY: continue
         if n >= a.limit: sys.exit(0)
+        own_claim()
         n += 1
         m = re.match(r'T(\d{3})_([0hm]{3})_j(n|\d+)_c(\d+)$', cid)
         Fs, Js, k = m.group(2), m.group(3), m.group(4)
@@ -122,6 +137,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
             subprocess.run(['tar', 'czf', '%s/mods/%s.tgz' % (STATE, tag), '-C', DIR] + [os.path.basename(f) for f in order], check=True)
             json.dump(rec, open('%s/%s.done' % (STATE, tag), 'w'))
             if SAVETAR:
+                own_claim()
                 os.makedirs(SAVE, exist_ok=True)
                 subprocess.run(['tar', 'rf', SAVETAR, '-C', STATE, tag + '.done', 'mods/%s.tgz' % tag], check=True)
         else:
