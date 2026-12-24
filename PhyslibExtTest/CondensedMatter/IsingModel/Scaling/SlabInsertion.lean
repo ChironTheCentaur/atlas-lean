@@ -62,4 +62,9 @@ info: 'StatMech.Ising.Scaling.SlabInsertion.norm_truncSlab_coe_le' depends on ax
 -/
 #guard_msgs (whitespace := lax) in #print axioms norm_truncSlab_coe_le
 
+/--
+info: 'StatMech.Ising.Scaling.SlabInsertion.truncSlab_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms truncSlab_sub
+
 end PhyslibExtTest.CondensedMatter.IsingModel.Scaling.SlabInsertion

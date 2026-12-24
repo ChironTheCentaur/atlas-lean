@@ -81,6 +81,11 @@ theorem norm_insertion_le (b : Lp ℂ ∞ μ) (τ : Ω → Ω) (hτ : MeasurePre
   have := mul_nonneg (norm_nonneg b) (norm_nonneg C)
   nlinarith [norm_nonneg (ContinuousLinearMap.lsmul ℂ ℂ : ℂ →L[ℂ] ℂ →L[ℂ] ℂ)]
 
+/-- The insertion is linear in the inserted variable (used for truncation differences). -/
+theorem insertion_sub (b₁ b₂ : Lp ℂ ∞ μ) (τ : Ω → Ω) (hτ : MeasurePreserving τ μ μ) :
+    insertion (b₁ - b₂) τ hτ = insertion b₁ τ hτ - insertion b₂ τ hτ := by
+  simp only [insertion, map_sub, ContinuousLinearMap.sub_comp]
+
 end Insertion
 
 /-! ## Slab operators of norm `≤ K` -/
@@ -286,6 +291,31 @@ truncation (no `‖b‖_∞`). -/
 theorem norm_truncSlab_coe_le (C : OSVec (reflL2 Θ hΘ) V) :
     ‖truncSlab Θ hΘ b b' τ τ' hτ hτ' hV hV' hadj C‖ ≤ ‖insertion b τ hτ C.vec‖ :=
   norm_slabK_coe_le _ _ _ _ _ _ _ _ C
+
+/-- **Truncation differences**: the slab operator of `b₁ - b₂` (reflected conjugate `b₁' - b₂'`)
+is the difference of the slab operators, `D_{L'} - D_L` in the route. -/
+theorem truncSlab_sub (b₁ b₁' b₂ b₂' : Lp ℂ ∞ μ) (τ τ' : Ω → Ω) (hτ : MeasurePreserving τ μ μ)
+    (hτ' : MeasurePreserving τ' μ μ) (hV₁ : ∀ C ∈ V, insertion b₁ τ hτ C ∈ V)
+    (hV₁' : ∀ C ∈ V, insertion b₁' τ' hτ' C ∈ V)
+    (hadj₁ : ∀ A ∈ V, ∀ C ∈ V, ⟪reflL2 Θ hΘ (insertion b₁ τ hτ A), C⟫ =
+      ⟪reflL2 Θ hΘ A, insertion b₁' τ' hτ' C⟫)
+    (hV₂ : ∀ C ∈ V, insertion b₂ τ hτ C ∈ V) (hV₂' : ∀ C ∈ V, insertion b₂' τ' hτ' C ∈ V)
+    (hadj₂ : ∀ A ∈ V, ∀ C ∈ V, ⟪reflL2 Θ hΘ (insertion b₂ τ hτ A), C⟫ =
+      ⟪reflL2 Θ hΘ A, insertion b₂' τ' hτ' C⟫)
+    (hV : ∀ C ∈ V, insertion (b₁ - b₂) τ hτ C ∈ V)
+    (hV' : ∀ C ∈ V, insertion (b₁' - b₂') τ' hτ' C ∈ V)
+    (hadj : ∀ A ∈ V, ∀ C ∈ V, ⟪reflL2 Θ hΘ (insertion (b₁ - b₂) τ hτ A), C⟫ =
+      ⟪reflL2 Θ hΘ A, insertion (b₁' - b₂') τ' hτ' C⟫) :
+    truncSlab Θ hΘ (b₁ - b₂) (b₁' - b₂') τ τ' hτ hτ' hV hV' hadj =
+      truncSlab Θ hΘ b₁ b₁' τ τ' hτ hτ' hV₁ hV₁' hadj₁ -
+        truncSlab Θ hΘ b₂ b₂' τ τ' hτ hτ' hV₂ hV₂' hadj₂ := by
+  ext x
+  refine Completion.induction_on x (isClosed_eq (by fun_prop) (by fun_prop)) (fun c => ?_)
+  rw [sub_apply, truncSlab_coe, truncSlab_coe, truncSlab_coe,
+    ← Completion.coe_sub]
+  congr 1
+  refine ext' ?_
+  simp [insertion_sub]
 
 end L2
 
