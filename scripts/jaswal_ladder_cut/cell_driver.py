@@ -124,7 +124,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
                                 '--data', DATA, '--cells', CELLMOD, '--cellns', CELLNS, '--cellname', cellname,
                                 '--chartJ', chartJ, '--chartF', chartF, '--sys', SYS, '--tidx', str(TIDX),
                                 '--tabns', DNS, '--opens', DNS + '.Tab',
-                               ] + (['--rootb'] if ROOTB else []) + (['--ceil', CEIL] if CEIL else []) + rung + [
+                               ] + (['--rootb'] if ROOTB else []) + (['--ceil', CEIL] if CEIL else []) + rung + (['--chunk', os.environ['LCUT_CHUNK']] if os.environ.get('LCUT_CHUNK') else []) + [
                                 '--stats', '%s/%s.json' % (WORK, base)] + (['--plant', a.plant] if a.plant else []),
                                capture_output=True, text=True)
             if r.returncode != 2:
