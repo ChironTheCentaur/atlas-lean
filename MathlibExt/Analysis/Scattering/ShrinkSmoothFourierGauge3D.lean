@@ -367,4 +367,36 @@ theorem exists_dil_close {u : R3 → ℝ} (hu : MemLp u 2 volume) {η : ℝ} (h�
       rw [← ENNReal.ofReal_add hη3.le hη3.le, ← ENNReal.ofReal_add (by positivity) hη3.le]
       ring_nf
 
+/-! ## Fourier transforms of mollification and dilation -/
+
+/-- `𝓕(ρ ⋆ u) = 𝓕ρ · 𝓕u`. -/
+theorem fourier_moll (φ : ContDiffBump (0 : R3)) {u : R3 → ℝ} (hu : Integrable u) (ξ : R3) :
+    𝓕 (fun x => (moll φ u x : ℂ)) ξ =
+      𝓕 (fun x => (φ.normed volume x : ℂ)) ξ * 𝓕 (fun x => (u x : ℂ)) ξ := by
+  have h : (fun x => (moll φ u x : ℂ)) =
+      (fun x => (φ.normed volume x : ℂ)) ⋆[ContinuousLinearMap.lsmul ℂ ℂ, volume]
+        (fun x => (u x : ℂ)) := by
+    funext x
+    rw [moll_apply, convolution_def]
+    simp only [ContinuousLinearMap.lsmul_apply, smul_eq_mul, ← Complex.ofReal_mul]
+    exact integral_ofReal.symm
+  rw [h, ← smul_eq_mul]
+  exact Real.fourier_smul_convolution_eq ((φ.integrable_normed (μ := volume)).ofReal)
+    hu.ofReal ξ
+
+/-- `𝓕(u(·/c))(ξ) = c³ 𝓕u(cξ)`. -/
+theorem fourier_dil (u : R3 → ℝ) {c : ℝ} (hc : 0 < c) (ξ : R3) :
+    𝓕 (fun x => (dil c u x : ℂ)) ξ = ((c ^ 3 : ℝ) : ℂ) * 𝓕 (fun x => (u x : ℂ)) (c • ξ) := by
+  rw [Real.fourier_eq, Real.fourier_eq]
+  have key := Measure.integral_comp_smul_of_nonneg (volume : Measure R3)
+    (fun x => 𝐞 (-⟪x, ξ⟫) • ((dil c u x : ℝ) : ℂ)) c (hR := hc.le)
+  have hrw : (fun x : R3 => 𝐞 (-⟪c • x, ξ⟫) • ((dil c u (c • x) : ℝ) : ℂ)) =
+      fun x => 𝐞 (-⟪x, c • ξ⟫) • ((u x : ℝ) : ℂ) := by
+    funext x
+    simp only [dil, smul_smul, inv_mul_cancel₀ hc.ne', one_smul, real_inner_smul_left,
+      real_inner_smul_right]
+  rw [hrw, finrank_euclideanSpace_fin] at key
+  rw [key, Complex.real_smul, ← mul_assoc, ← Complex.ofReal_mul,
+    mul_inv_cancel₀ (by positivity), Complex.ofReal_one, one_mul]
+
 end MathlibExt.Analysis.Scattering.ShrinkSmoothFourierGauge3D
