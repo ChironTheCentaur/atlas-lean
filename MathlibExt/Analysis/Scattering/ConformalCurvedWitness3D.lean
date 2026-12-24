@@ -17,7 +17,8 @@ per-metric hypotheses of `mukhometov_conformal_rigidity_3D_noConjugatePoints` fo
 * `isStrictlyConvexBoundary_ball`: the ball `{‖x‖² - r² < 0}` has a strictly convex boundary
   for `e^{2μ} I` as soon as `1 + Dμ(x) x > 0` on the sphere `‖x‖ = r`. This is exact: along a
   tangent unit-speed geodesic `(‖x‖²)'' = 2 ‖ẋ‖² (1 + Dμ(x) x)`.
-* `isNonTrapping_of_small_gradient`: if `6 ‖x‖ ‖∇μ(x)‖ ≤ 1` and `|μ| ≤ M` on the ball
+* `isNonTrapping_of_small_gradient` (time made explicit in
+  `isNonTrapping_of_small_gradient_explicit`): if `6 ‖x‖ ‖∇μ(x)‖ ≤ 1` and `|μ| ≤ M` on the ball
   containing `Q_L`, the flow is non-trapping on `Q_L` (with an explicit time). Along a
   unit-speed geodesic, `(‖x‖²)'' ≥ 2 ‖ẋ‖² (1 - 3 ‖x‖ ‖∇μ‖) ≥ e^{-2M} > 0`, so `‖x‖²` grows
   quadratically and leaves the cube.
@@ -29,8 +30,8 @@ per-metric hypotheses of `mukhometov_conformal_rigidity_3D_noConjugatePoints` fo
   each satisfying the two criteria above on a ball, with **only** `NoConjugatePointsOn` left as a
   hypothesis on each side.
 
-`NoConjugatePointsOn` for curved `μ` (small `C²` norm) is the remaining input; see
-`HANDOFF_E9C.md` for its plan (Grönwall on the linearized flow).
+`NoConjugatePointsOn` for curved `μ` is the remaining input here; for the bowl it is proved in
+`ConformalNoConjugateSmall3D` (E9c).
 -/
 
 set_option autoImplicit false
@@ -99,16 +100,16 @@ lemma norm_eq_exp_neg_of_energy {μ : Ed d → ℝ} {x v : Ed d}
 /-- **E9b: non-trapping for a small gradient.** If `6 ‖x‖ ‖∇μ(x)‖ ≤ 1` and `|μ(x)| ≤ M` on
 `closedBall 0 (√d L / 2)`, which `closedBall 0 R` contains, every unit-speed geodesic from the
 closed cube `Q_L` leaves the open cube by an explicit time. -/
-theorem isNonTrapping_of_small_gradient (hd : 0 < d) {μ : Ed d → ℝ}
+theorem isNonTrapping_of_small_gradient_explicit (hd : 0 < d) {μ : Ed d → ℝ}
     (hμ : ContDiff ℝ (⊤ : ℕ∞) μ) {R : ℝ} (hR : 0 < R) {L M : ℝ}
     (hLR : Real.sqrt d * (L / 2) ≤ R)
     (hgrad : ∀ x : Ed d, ‖x‖ ≤ Real.sqrt d * (L / 2) → 6 * (‖x‖ * ‖gradient μ x‖) ≤ 1)
     (hM : ∀ x : Ed d, ‖x‖ ≤ Real.sqrt d * (L / 2) → |μ x| ≤ M) :
-    ∃ T, IsNonTrapping hμ hR L T := by
+    IsNonTrapping hμ hR L (2 * (2 * (Real.sqrt d * (L / 2)) * Real.exp M +
+      Real.sqrt d * (L / 2) + 1) / Real.exp (-2 * M)) := by
   set B := Real.sqrt d * (L / 2) with hB
   set c := Real.exp (-2 * M) with hc
   set A := 2 * B * Real.exp M with hA
-  refine ⟨2 * (A + B + 1) / c, ?_⟩
   intro q hq hE
   have hq0 := norm_le_of_mem_closure_openCube hd hq
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM q.1 hq0)
@@ -227,6 +228,15 @@ theorem isNonTrapping_of_small_gradient (hd : 0 < d) {μ : Ed d → ℝ}
   -- `B² > ‖X T‖² ≥ g 0 T + c T² / 2 ≥ T (B + 1) ≥ B²`
   have : c * T ^ 2 / 2 = T * (A + B + 1) := by rw [sq, ← mul_assoc, hcT]; ring
   nlinarith [mul_le_mul_of_nonneg_left hg0 hT0]
+
+/-- **E9b: non-trapping for a small gradient** (existential form). -/
+theorem isNonTrapping_of_small_gradient (hd : 0 < d) {μ : Ed d → ℝ}
+    (hμ : ContDiff ℝ (⊤ : ℕ∞) μ) {R : ℝ} (hR : 0 < R) {L M : ℝ}
+    (hLR : Real.sqrt d * (L / 2) ≤ R)
+    (hgrad : ∀ x : Ed d, ‖x‖ ≤ Real.sqrt d * (L / 2) → 6 * (‖x‖ * ‖gradient μ x‖) ≤ 1)
+    (hM : ∀ x : Ed d, ‖x‖ ≤ Real.sqrt d * (L / 2) → |μ x| ≤ M) :
+    ∃ T, IsNonTrapping hμ hR L T :=
+  ⟨_, isNonTrapping_of_small_gradient_explicit hd hμ hR hLR hgrad hM⟩
 
 end Curved
 
