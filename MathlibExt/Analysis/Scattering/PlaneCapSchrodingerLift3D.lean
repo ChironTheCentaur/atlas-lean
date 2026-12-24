@@ -19,7 +19,8 @@ public import MathlibExt.Analysis.Scattering.TinyPatchHiddenFaceFreeCalderon3D
   `q̂_j = Δ√γ̂_j / √γ̂_j` of `γ̂_j = capHatCond … γ_j`, and
 * `hucp : CubeSchrodingerUCP3D L`.
 
-This file discharges both. The conclusion `γ₁ = γ₂` on `Ω̄ = M(Q̄_L)` now follows from
+#1204's `_of_lift` forms already discharge `hucp` (#1206 via #1208); this file discharges
+`hlift`. The conclusion `γ₁ = γ₂` on `Ω̄ = M(Q̄_L)` now follows from
 
 * equal **physical** single-face variational Dirichlet-to-Neumann data on `Ω = M(Q_L)` (sources
   `g ∈ C²` arbitrary, receivers `φ ∈ C²` vanishing on `M` of the five unmeasured faces; the
@@ -48,7 +49,8 @@ identity `∫ (∇u · ∇φ + q u φ) = ∫ γ ∇U · ∇(φ/√γ) + B(√γ,
 So the two Liouville pairings agree, which is the hypothesis `hpair` of AH95b's
 `wedge_forward_lift_approx_L2_3D_of_pairing`; this gives `HasWedgeSchrodingerLift`.
 
-Unique continuation is `SchrodingerUniqueContinuation3D.cube_unique_continuation` (#1206).
+The lift is fed to #1204's `plane_cap_unit_collar_calderon_3D_of_lift`, whose unique
+continuation step is `cubeSchrodingerUCP3D_holds` (#1206 via #1208).
 
 ## Not covered here
 
@@ -72,6 +74,8 @@ open MathlibExt.Analysis.Scattering.CalderonLiouvilleEIT
 open MathlibExt.Analysis.Scattering.AnisotropicCalderon3D
 open MathlibExt.Analysis.Scattering.RealAnalyticAnisotropicCalderon3D
 open MathlibExt.Analysis.Scattering.BoxSobolevH1DtN3D
+open MathlibExt.Analysis.Scattering.CalderonEndToEndDtN3D
+open MathlibExt.Analysis.Scattering.PlaneCapCalderonInterior3D
 open MathlibExt.Analysis.Scattering.NonVacuousPartialDataCalderon3D
 open MathlibExt.Analysis.Scattering.PartialDataCalderon3DBukhgeimUhlmann
 open MathlibExt.Analysis.Scattering.KSUSingleFaceCalderon3D
@@ -106,18 +110,15 @@ private lemma gradVec_affine {f g : R3 → ℝ} (hf : ContDiff ℝ 1 f) (hg : Co
   have hf' := (hf.differentiable one_ne_zero x).hasFDerivAt
   have hg' := (hg.differentiable one_ne_zero x).hasFDerivAt
   have h := ((hf'.sub hg').const_mul c).const_add a
+  change fderiv ℝ (fun x => a + c * (f - g) x) x _ = _
   rw [h.fderiv]
   simp
 
-/-- One summand of `wedgeBdryTerm`, as a function of `x`. -/
-private def bdryIntegrand (L : ℝ) (s : R3 → ℝ) (U : H1Box3 L) (φ : R3 → ℝ) (k : Fin 3)
-    (x : R3) : ℝ :=
-  (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 * gradVec (fun z => φ z * gradVec s z k) x k +
-    (U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * (φ x * gradVec s x k)
-
 private lemma integrableOn_bdryIntegrand {L : ℝ} {s : R3 → ℝ} (hs : ContDiff ℝ 2 s)
     (U : H1Box3 L) {φ : R3 → ℝ} (hφ : ContDiff ℝ 2 φ) (k : Fin 3) :
-    IntegrableOn (bdryIntegrand L s U φ k) (boxSetND b3 L) volume := by
+    IntegrableOn (fun x => (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 *
+        gradVec (fun z => φ z * gradVec s z k) x k +
+      (U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * (φ x * gradVec s x k)) (boxSetND b3 L) volume := by
   have hη : ContDiff ℝ 1 (fun z => φ z * gradVec s z k) :=
     (hφ.of_le (by norm_num)).mul (contDiff_gradVec_coord hs k)
   exact ((memLp_coord L U 0).integrable_mul
@@ -161,7 +162,7 @@ theorem wedgeBdryTerm_eq_of_collarEq {L δ c_min C_max : ℝ} (hL : 0 < L) (hδ 
     rw [abs_mul, abs_of_pos hε]
     have h1 : |s₁ x - s₂ x| ≤ Real.sqrt C_max := abs_le.mpr ⟨by linarith, by linarith⟩
     calc ε * |s₁ x - s₂ x| ≤ ε * Real.sqrt C_max := mul_le_mul_of_nonneg_left h1 hε.le
-      _ = 1 / 2 := by field_simp
+      _ = 1 / 2 := by simp only [ε]; field_simp
   set t : R3 → ℝ := fun x => 1 + ε * (s₁ x - s₂ x)
   have ht_lo : ∀ x, 1 / 2 ≤ t x := fun x => by
     have := (abs_le.mp (hd x)).1; simp only [t]; linarith
@@ -203,7 +204,6 @@ theorem wedgeBdryTerm_eq_of_collarEq {L δ c_min C_max : ℝ} (hL : 0 < L) (hδ 
     rw [← integral_sub (integrableOn_bdryIntegrand hs₁ U hφ k)
       (integrableOn_bdryIntegrand hs₂ U hφ k), ← integral_const_mul]
     refine setIntegral_congr_fun (measurableSet_boxSetND b3 L) fun x _ => ?_
-    simp only [bdryIntegrand]
     rw [hgηt x, hgt x]; ring
   rw [hlin] at h0
   have := (mul_eq_zero.mp h0).resolve_left hε.ne'
@@ -234,7 +234,7 @@ theorem wedgeBdryTerm_sub {L : ℝ} {s : R3 → ℝ} (hs : ContDiff ℝ 2 s) (U 
   refine integral_congr_ae ?_
   filter_upwards [Lp.coeFn_sub U.1 V.1] with x hx
   have hx' : ((U - V).1 x : EuclideanSpace ℝ (Fin 4)) = U.1 x - V.1 x := hx
-  simp only [bdryIntegrand, hx', PiLp.sub_apply]
+  simp only [hx', PiLp.sub_apply]
   ring
 
 /-! ## Section 3: the two Liouville pairings agree -/
@@ -308,7 +308,7 @@ theorem wedge_liouville_pairing_eq_of_collarEq {L δ c_min C_max : ℝ} (hL : 0 
       fun y hy => ⟨by simp only [(hfive.2.2 y hy).1, mul_zero],
         by simp only [(hfive.2.2 y hy).2, mul_zero]⟩⟩
   have hd := hdtn g _ hg hψ₁ hgf1 hgf2 hfiveψ
-  have hH10 := embH1_div_sqrt_sub_mem_H10 hL hc_min hγ₁ hγ₂ hbnd₁ hbnd₂ hcolEq hφ hfive
+  have hH10 := embH1_div_sqrt_sub_mem_H10 hL hδ hc_min hγ₁ hγ₂ hbnd₁ hbnd₂ hcolEq hφ hfive
     (hψ₁.of_le (by norm_num)) (hψ₂.of_le (by norm_num))
   have hharm := weakAnisoDirichletLift_harmonic hL hc_min (continuous_isoMat3 hγ₂.continuous)
     (isAnisoElliptic_isoMat3 hbnd₂) G _ hH10
@@ -358,7 +358,7 @@ private lemma continuous_liouvillePotentialR {γ : R3 → ℝ} (hγ : ContDiff �
   have hsc := contDiff_realCondSqrt hγ hγp
   have hl : Continuous (Laplacian.laplacian (realCondSqrt γ)) := by
     rw [funext (laplacian_eq_sum_dirDeriv2 e3 (realCondSqrt γ))]
-    exact continuous_finset_sum _ fun j _ => continuous_dirDeriv2 e3 j hsc
+    exact continuous_finsetSum _ fun j _ => continuous_dirDeriv2 e3 j hsc
   exact Complex.continuous_re.comp (hl.div hsc.continuous (realCondSqrt_ne_zero hγp))
 
 /-- **Conductivity single-face data with a collar on which `γ₁ = γ₂` give the Schrödinger lift
@@ -402,7 +402,7 @@ theorem hasWedgeSchrodingerLift_of_collarEq {L δ c_min C_max : ℝ} (hL : 0 < L
 theorem capHatPot_eq_liouvillePotentialR {L : ℝ} (hL : 0 < L) {p : E3} {r : ℝ} (hr : r ≠ 0)
     {b : E3} (hpb : 2 * L < ‖p - b‖) {γ : E3 → ℝ} (hγ : ContDiff ℝ 2 γ) (hpos : ∀ x, 0 < γ x)
     (z : E3) : capHatPot hL p r b γ z = liouvillePotentialR (capHatCond hL p r b γ) z := by
-  have hc := contDiff_capHatCond hL hpb hγ
+  have hc := contDiff_capHatCond (r := r) hL hpb hγ
   have hp := capHatCond_pos hL hr hpb hγ hpos
   have hs := contDiff_sqrt_capHatCond hL hr hpb hγ hpos
   have h := liouvillePotentialReal_eq_ofReal_R hc hp z
@@ -493,8 +493,8 @@ theorem plane_cap_unit_collar_calderon_3D_of_data (hr : r ≠ 0) (hL : 0 < L) {�
   rw [he hγ₁ hpos₁, he hγ₂ hpos₂] at hlift
   have hCmax : 0 < C_max := lt_of_lt_of_le one_pos ((le_max_left _ _).trans (le_max_left _ _))
   have hK : 0 < C_max ^ 2 * (L ^ 4 / (144 * c_min ^ 2)) := by positivity
-  exact plane_cap_unit_collar_calderon_3D hr hL hδ hδL hb hK hγ₁ hγ₂ hpos₁ hpos₂ hcol₁ hcol₂
-    hlift (cubeSchrodingerUCP3D_holds L)
+  exact plane_cap_unit_collar_calderon_3D_of_lift hr hL hδ hδL hb hK hγ₁ hγ₂ hpos₁ hpos₂ hcol₁
+    hcol₂ hlift
 
 /-- **Exterior case** (`ρ > 0`, `Ω` outside the ball `‖x‖ < ρ`). -/
 theorem plane_cap_unit_collar_calderon_3D_of_data_exterior (_hρ : 0 < ρ) (hr : r ≠ 0)
@@ -530,21 +530,6 @@ theorem plane_cap_unit_collar_calderon_3D_of_data_interior {s : ℝ} (hs : 0 < s
   ⟨capMap_closedBox3_subset_closedBall hs hr hL hb,
     plane_cap_unit_collar_calderon_3D_of_data hr hL hδ hδL hb hγ₁ hγ₂ hpos₁ hpos₂ hcol₁ hcol₂
       hdata⟩
-
-/-- **`plane_cap_unit_collar_calderon_3D` (#1204) without the unique-continuation
-hypothesis.** -/
-theorem plane_cap_unit_collar_calderon_3D_of_lift (hr : r ≠ 0) (hL : 0 < L) {δ K : ℝ}
-    (hδ : 0 < δ) (hδL : δ < L / 2) (hb : 2 * L < |b₀|) (hK : 0 < K)
-    {γ₁ γ₂ : E3 → ℝ} (hγ₁ : ContDiff ℝ 2 γ₁) (hγ₂ : ContDiff ℝ 2 γ₂)
-    (hpos₁ : ∀ x, 0 < γ₁ x) (hpos₂ : ∀ x, 0 < γ₂ x)
-    (hcol₁ : ∀ z ∈ openCollar L δ, γ₁ (capMap ρ r L b₀ z) = 1)
-    (hcol₂ : ∀ z ∈ openCollar L δ, γ₂ (capMap ρ r L b₀ z) = 1)
-    (hlift : HasWedgeSchrodingerLift L hL
-      (ofRealPot (capHatPot hL (capPole ρ) r (capShift ρ r L b₀) γ₁))
-      (ofRealPot (capHatPot hL (capPole ρ) r (capShift ρ r L b₀) γ₂)) K) :
-    ∀ x ∈ capMap ρ r L b₀ '' closedBox3 L, γ₁ x = γ₂ x :=
-  plane_cap_unit_collar_calderon_3D hr hL hδ hδL hb hK hγ₁ hγ₂ hpos₁ hpos₂ hcol₁ hcol₂ hlift
-    (cubeSchrodingerUCP3D_holds L)
 
 end MathlibExt.Analysis.Scattering.PlaneCapSchrodingerLift3D
 

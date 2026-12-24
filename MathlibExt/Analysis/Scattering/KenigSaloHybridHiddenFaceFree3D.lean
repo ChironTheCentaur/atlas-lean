@@ -9447,7 +9447,7 @@ theorem wedge_forward_lift_approx_L2_3D_of_pairing {L δ c_min C_max M η₁ : �
           · right; left; rw [boxPoint_e3_apply_same]; linarith
           · right; right; rw [boxPoint_e3_apply_same]; linarith
         dsimp only [s₁, s₂]
-        rw [hcolEq _ hge1 hge2 hcond]
+        rw [hcolEq _ hge1 hge2 hcond]; ring
       rcases (show j = 0 ∨ j = 1 ∨ j = 2 by omega) with rfl | rfl | rfl
       · exact ⟨h4face (L / 2) (Or.inl ⟨rfl, abs_of_pos (half_pos hL)⟩),
           h4face (-L / 2) (Or.inl ⟨rfl, by rw [neg_div, abs_neg, abs_of_pos (half_pos hL)]⟩)⟩
@@ -9745,7 +9745,8 @@ theorem wedgeBdryTerm_eq_zero_of_wedgeCollar {L δ c_min C_max : ℝ} (hL : 0 < 
 
 /-- With `γ₁ = γ₂` on the wedge collar and `φ` vanishing on the five unmeasured faces,
 `φ/√γ₁ − φ/√γ₂ ∈ H¹₀(Q_L)` (`AH96b`). -/
-theorem embH1_div_sqrt_sub_mem_H10 {L δ c_min C_max : ℝ} (hL : 0 < L) (hc_min : 0 < c_min)
+theorem embH1_div_sqrt_sub_mem_H10 {L δ c_min C_max : ℝ} (hL : 0 < L) (hδ : 0 < δ)
+    (hc_min : 0 < c_min)
     {γ₁ γ₂ : R3 → ℝ} (hγ₁ : ContDiff ℝ 2 γ₁) (hγ₂ : ContDiff ℝ 2 γ₂)
     (hbnd₁ : ∀ x, c_min ≤ γ₁ x ∧ γ₁ x ≤ C_max) (hbnd₂ : ∀ x, c_min ≤ γ₂ x ∧ γ₂ x ≤ C_max)
     (hcolEq : HasWedgeCollarEq L δ γ₁ γ₂) {φ : R3 → ℝ} (hφ : ContDiff ℝ 2 φ)
