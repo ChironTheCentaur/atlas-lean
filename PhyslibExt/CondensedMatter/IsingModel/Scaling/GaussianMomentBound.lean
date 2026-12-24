@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
 -/
 module
 
-public import PhyslibExt.CondensedMatter.IsingModel.Scaling.LatticeLimitIdentify
+public import PhyslibExt.CondensedMatter.IsingModel.Scaling.SepUniformLattice
 public import PhyslibExt.CondensedMatter.IsingModel.Triviality.IsingBoxAGThirdTerm
 public import PhyslibExt.CondensedMatter.IsingModel.Triviality.IsingBoxAGFirstOrder
 public import PhyslibExt.CondensedMatter.IsingModel.Triviality.UrsellSwitching
@@ -404,7 +404,7 @@ lemma oddSites_eq_image_of_injective {k : ℕ} {X : Fin k → Site d} (hX : Func
     rw [this, Finset.card_singleton]; exact odd_one
   rw [this, Finset.card_image_of_injective _ hX, Finset.card_univ, Fintype.card_fin]
 
-lemma spinCorr_two (x y : Site d) : spinCorr d 2 ![x, y] = critCorr d (pairSrc x y) := by
+lemma spinCorr_two_eq_critCorr (x y : Site d) : spinCorr d 2 ![x, y] = critCorr d (pairSrc x y) := by
   simp only [spinCorr, critCorr, Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
     spinProd_pairSrc]
 
@@ -418,15 +418,8 @@ lemma doubleFactorial_mono_two (j r : ℕ) : (j - 1).doubleFactorial ≤ (j + 2 
     · rw [show j + 2 * (r + 1) - 1 = (j + 2 * r - 1) + 2 by omega, Nat.doubleFactorial_add_two]
       exact Nat.le_mul_of_pos_left _ (by omega)
 
-/-- The Gaussian moment bound in the form consumed by `SepUniformBound`
-(agreed with the thread "Prove uniform density bound for 3D Ising", 12-24). -/
-def GaussianMomentBound (d : ℕ) : Prop :=
-  (∀ (k : ℕ) (X : Fin k → Site d), Odd k → spinCorr d k X = 0) ∧
-  ∀ (k : ℕ) (X : Fin k → Site d) (M : ℝ),
-    (∀ a b, a ≠ b → spinCorr d 2 ![X a, X b] ≤ M) →
-    |spinCorr d k X| ≤ ((k - 1).doubleFactorial : ℝ) * M ^ (k / 2)
-
-/-- **Gaussian upper bound for the critical free Ising state, every order.** -/
+/-- **Gaussian upper bound for the critical free Ising state, every order** (discharges the named
+input `GaussianMomentBound` of `SepUniformLattice`, in every dimension). -/
 theorem gaussianMomentBound (d : ℕ) : GaussianMomentBound d := by
   refine ⟨fun k X hk => ?_, fun k X M hM => ?_⟩
   · rw [spinCorr_eq_critCorr]
@@ -439,7 +432,7 @@ theorem gaussianMomentBound (d : ℕ) : GaussianMomentBound d := by
       obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_filter.mp hx).1
       obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_filter.mp hy).1
       have hij : i ≠ j := fun h => hxy (by rw [h])
-      rw [← spinCorr_two]; exact hM i j hij
+      rw [← spinCorr_two_eq_critCorr]; exact hM i j hij
     refine (critCorr_le_wick M B hpair).trans ?_
     have hle : B.card ≤ k := card_oddSites_le X
     have hpar : Even B.card ↔ Even k := even_card_oddSites_iff X
@@ -462,7 +455,7 @@ theorem gaussianMomentBound (d : ℕ) : GaussianMomentBound d := by
         exact hninj fun i j hij => h i j hij
       have hM1 : 1 ≤ M := by
         have := hM i j hij
-        rwa [spinCorr_two, hXij, pairSrc_self, critCorr_empty] at this
+        rwa [spinCorr_two_eq_critCorr, hXij, pairSrc_self, critCorr_empty] at this
       have hdf : ((B.card - 1).doubleFactorial : ℝ) ≤ ((k - 1).doubleFactorial : ℝ) := by
         rw [hr]; exact_mod_cast doubleFactorial_mono_two B.card r
       have hpow : M ^ (B.card / 2) ≤ M ^ (k / 2) :=
