@@ -11,6 +11,7 @@ public import MathlibExt.Analysis.Scattering.MetricBoundaryDistance3D
 public import MathlibExt.Analysis.Scattering.MetricBoundaryVolume3D
 public import MathlibExt.Analysis.Scattering.ConformalNoConjugateCurvature3D
 public import MathlibExt.Analysis.Scattering.ConformalSimpleFromConvex3D
+public import MathlibExt.Analysis.Scattering.MetricFirstVariation3D
 
 /-!
 # Curved 3D tensor tomography and volume rigidity for a negatively curved metric (AH99)
@@ -50,8 +51,8 @@ conjecture) is open and is not claimed here.
   rigidity: `K < 0` for `ε > 0` (`curvForm_bowl_nonpos`) and every face of the cube is strictly
   convex, so the boundary first-variation route applies. Its no conjugate points (#1156) and
   simplicity on `ball 0 (L''/2) ⊇ closure Q_{L'}` (`bowl_isMetricSimpleOn_ball`, via the bridge
-  `isMetricSimpleOn_conformal_ball` and #1150) are proved: the only hypothesis left on `g₀` is
-  `HasBoundaryFirstVariation`.
+  `isMetricSimpleOn_conformal_ball` and #1150) and its first variation of boundary distances
+  (#1166, from simplicity and cube convexity) are proved: **no hypothesis is left on `g₀`**.
 -/
 
 set_option autoImplicit false
@@ -544,14 +545,14 @@ Item 3 uses the simple-metric form of Croke's corollary (#1147/#1149/#1150): no 
 agreement `g' = g₀` on `∂Q_L` and no chord-minimization hypothesis; each metric is simple on an
 open set containing `closure Q_{L'}` and non-trapping over `Q_{L'}`.
 
-No conjugate points and simplicity of `g₀` are proved. The only open hypothesis on `g₀` is
-`HasBoundaryFirstVariation` (item 3), owned by the first-variation thread. -/
+No hypothesis on `g₀` is left: curvature, convexity, non-trapping, no conjugate points (#1156),
+simplicity (#1150 via `bowl_isMetricSimpleOn_ball`) and first variation (#1166) are all proved.
+The competing metrics carry their own hypotheses (for `G'`: simplicity on a neighbourhood of
+`closure Q_{L'}`, non-trapping over `Q_L`, `Q_{L'}`, cube convexity). -/
 theorem bowl_tomography_and_rigidity {R : ℝ} (hR : 0 < R) {ε : ℝ} (hε : 0 ≤ ε)
     (hεR : 12 * ε * R ^ 2 ≤ 1) {ρ : ℝ} (hρ : 0 < ρ) (hρR : ρ ≤ R)
     {L L' L'' : ℝ} (hL : 0 < L) (hLL : L < L') (hL'L : Real.sqrt 3 * L' < L'')
-    (hRL : Real.sqrt 3 * (L'' / 2) ≤ R)
-    (hfv₀ : HasBoundaryFirstVariation (isCometric_conformal (contDiff_bowlFactor (d := 3) ε)) hR
-      (expConformalMetric (bowlFactor (d := 3) ε)) L) :
+    (hRL : Real.sqrt 3 * (L'' / 2) ≤ R) :
     -- 1. tensor tomography
     (∀ {φ : ℝ → ℝ}, ContDiff ℝ 3 φ → ∀ {a b : ℝ}, 3 / 4 ≤ a → b ≤ 5 / 4 →
       (∀ t, φ t ≠ 0 → t ∈ Icc a b) → ∀ {s : ℝ}, 0 < s → φ (s ^ 2) ≠ 0 →
@@ -578,7 +579,7 @@ theorem bowl_tomography_and_rigidity {R : ℝ} (hR : 0 < R) {ε : ℝ} (hε : 0 
       IsNonTrappingBandMetric hG' hR L (1 / 2) (1 / 2) →
       IsNonTrappingBandMetric hG' hR L' (1 / 2) (1 / 2) →
       ∀ {U' : Set (Ed 3)}, IsMetricSimpleOn hG' hR U' → closure (openCube 3 L') ⊆ U' →
-      HasBoundaryFirstVariation hG' hR g' L →
+      IsMetricCubeConvex hG' hR L →
       (∀ p ∈ frontier (openCube 3 L), ∀ p' ∈ frontier (openCube 3 L),
         riemDist (closure (openCube 3 L)) g' p p' =
           riemDist (closure (openCube 3 L)) (expConformalMetric (bowlFactor (d := 3) ε)) p p') →
@@ -621,7 +622,7 @@ theorem bowl_tomography_and_rigidity {R : ℝ} (hR : 0 < R) {ε : ℝ} (hε : 0 
       have := sq_nonneg ‖x‖; nlinarith
     exact mukhometov_conformal_rigidity_3D_curved_ball hμ' (contDiff_bowlFactor ε) hR hL hLL
       hL'L hRL hg' hg₀ hM' hM₀ hc' hc₀' hconj' hconj hdist
-  · intro G' hG' g' hg' hNT' hNT'' U' hU' hK' hfv' hdist
+  · intro G' hG' g' hg' hNT' hNT'' U' hU' hK' hconv' hdist
     have hL'B : Real.sqrt 3 * (L' / 2) ≤ Real.sqrt 3 * (L'' / 2) :=
       mul_le_mul_of_nonneg_left (by nlinarith [mul_le_mul_of_nonneg_right hs3 hL''.le])
         (Real.sqrt_nonneg _)
@@ -632,8 +633,19 @@ theorem bowl_tomography_and_rigidity {R : ℝ} (hR : 0 < R) {ε : ℝ} (hε : 0 
       (by exact_mod_cast hLR) (by exact_mod_cast hR2 _ (by positivity) hLR)
     obtain ⟨T', hNTL'⟩ := bowl_isNonTrapping (d := 3) (by norm_num) hR hε (L := L')
       (by exact_mod_cast hL'R) (by exact_mod_cast hR2 _ (by positivity) hL'R)
+    have hLR' : Real.sqrt 3 * L / 2 ≤ R := by linarith
+    have hQL : ∀ {U : Set (Ed 3)}, closure (openCube 3 L') ⊆ U → closure (openCube 3 L) ⊆ U :=
+      fun h => (closure_mono (openCube_mono hLL.le)).trans h
+    -- first variation of boundary distances (#1166): simple + non-trapping + cube convexity
+    have hfv₀ := hasBoundaryFirstVariation_of_simple (isCometric_conformal
+      (contDiff_bowlFactor (d := 3) ε)) hR hL (by exact_mod_cast hLR')
+      (isNonTrappingBandMetric_conformal _ hR hNT) hU₀ (hQL hK₀)
+      (isMetricCubeConvex_bowl (contDiff_bowlFactor (d := 3) ε) hR hε rfl)
+      (expConformalMetric_mulVec_conformalCometric _)
+    have hfv' := hasBoundaryFirstVariation_of_simple hG' hR hL (by exact_mod_cast hLR') hNT' hU'
+      (hQL hK') hconv' hg'
     exact volume_eq_of_boundaryDist_eq_conformal_simple (contDiff_bowlFactor ε) hG' hR hL hLL
-      (by linarith) hNT hNTL' hU₀ hK₀ hfv₀ hg' hNT' hNT'' hU' hK' hfv' hdist
+      hLR' hNT hNTL' hU₀ hK₀ hfv₀ hg' hNT' hNT'' hU' hK' hfv' hdist
 
 end
 
