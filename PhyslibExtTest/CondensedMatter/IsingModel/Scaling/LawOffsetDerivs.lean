@@ -24,6 +24,11 @@ namespace PhyslibExtTest.CondensedMatter.IsingModel.Scaling.LawOffsetDerivs
 open StatMech.Ising.Scaling.LawL4
 
 /--
+info: 'StatMech.Ising.Scaling.LawL4.abs_iterD_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms abs_iterD_le
+
+/--
 info: 'StatMech.Ising.Scaling.LawL4.exists_diffQuot' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in #print axioms exists_diffQuot
@@ -44,14 +49,14 @@ info: 'StatMech.Ising.Scaling.LawL4.eLpNorm_prod_le' depends on axioms: [propext
 #guard_msgs (whitespace := lax) in #print axioms eLpNorm_prod_le
 
 /--
-info: 'StatMech.Ising.Scaling.LawL4.continuous_offW' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'StatMech.Ising.Scaling.LawL4.continuous_offDer' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs (whitespace := lax) in #print axioms continuous_offW
+#guard_msgs (whitespace := lax) in #print axioms continuous_offDer
 
 /--
-info: 'StatMech.Ising.Scaling.LawL4.norm_offW_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'StatMech.Ising.Scaling.LawL4.norm_offDer_le' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs (whitespace := lax) in #print axioms norm_offW_le
+#guard_msgs (whitespace := lax) in #print axioms norm_offDer_le
 
 /--
 info: 'StatMech.Ising.Scaling.LawL4.offsetDerivs_cutoff_box' depends on axioms: [propext, Classical.choice, Quot.sound]

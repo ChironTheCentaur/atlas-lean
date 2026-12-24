@@ -28,9 +28,9 @@ bound uniform in everything the tests' sup bounds do not see.
 * `hasDerivAtAllLp_offProd_snd`: `∂_{A₂} offProd m n = offProd m (n+1)` on the open box;
   `hasDerivAtAllLp_offProd_fst`: `∂_{A₁} offProd m 0 = offProd (m+1) 0` on the open box,
   in every `Lᵖ`.
-* `offW m n A ∈ L⁴(ℂ)`, `offW 0 0 = offU` (`offW_zero_zero`), continuous on `ℝ²`, bounded by
+* `offDer m n A ∈ L⁴(ℂ)`, `offDer 0 0 = offU` (`offDer_zero_zero`), continuous on `ℝ²`, bounded by
   `offN = (k+1)⁴ ∏ᵢ momK d (R i) (2^k · 4) · B` for `m, n ≤ 2` when `B` bounds every
-  `|D_b^q D_a^p G0 i|` with `p, q ≤ 2` (`norm_offW_le`).
+  `|D_b^q D_a^p G0 i|` with `p, q ≤ 2` (`norm_offDer_le`).
 * `BoxDerivs`, `offsetDerivs_cutoff_box`: the Leibniz rule of `OffsetDerivsMove` with the
   mixed derivatives needed only on the open box `(-3/2, 3/2)²` and only the outer order
   (`∂₁` on the `j = 0` row), the data `OffsetDerivs` of `χ u` with bound `16 K² N`.
@@ -51,6 +51,56 @@ open StatMech.Ising.Scaling.OffsetFourierDecay StatMech.Ising.Scaling.OffsetDeri
 open scoped ENNReal ContDiff
 
 variable {d : ℕ}
+
+/-! ## Size of the derivative tests -/
+
+/-- A directional derivative costs one order of `iteratedFDeriv` and a factor `‖v‖`. -/
+theorem norm_iteratedFDeriv_dirD_le {g : (Fin d → ℝ) → ℝ} (hg : ContDiff ℝ ∞ g)
+    (v : Fin d → ℝ) (n : ℕ) (z : Fin d → ℝ) :
+    ‖iteratedFDeriv ℝ n (dirD v g) z‖ ≤ ‖v‖ * ‖iteratedFDeriv ℝ (n + 1) g z‖ := by
+  have e : dirD v g = (ContinuousLinearMap.apply ℝ ℝ v) ∘ fderiv ℝ g := by
+    funext z; rfl
+  have hL : ‖ContinuousLinearMap.apply ℝ ℝ v‖ ≤ ‖v‖ :=
+    ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg v)
+      (fun L => by simpa [mul_comm] using L.le_opNorm v)
+  rw [e]
+  calc ‖iteratedFDeriv ℝ n ((ContinuousLinearMap.apply ℝ ℝ v) ∘ fderiv ℝ g) z‖
+      ≤ ‖ContinuousLinearMap.apply ℝ ℝ v‖ * ‖iteratedFDeriv ℝ n (fderiv ℝ g) z‖ :=
+        (ContinuousLinearMap.apply ℝ ℝ v).norm_iteratedFDeriv_comp_left
+          ((hg.fderiv_right (m := ∞) (by simp)).contDiffAt)
+          (by exact_mod_cast le_top)
+    _ ≤ ‖v‖ * ‖iteratedFDeriv ℝ (n + 1) g z‖ := by
+        rw [norm_iteratedFDeriv_fderiv]
+        exact mul_le_mul_of_nonneg_right hL (norm_nonneg _)
+
+theorem norm_iteratedFDeriv_iter_dirD_le (v : Fin d → ℝ) (z : Fin d → ℝ) :
+    ∀ (p : ℕ) {g : (Fin d → ℝ) → ℝ} (_ : ContDiff ℝ ∞ g) (n : ℕ),
+      ‖iteratedFDeriv ℝ n ((dirD v)^[p] g) z‖ ≤ ‖v‖ ^ p * ‖iteratedFDeriv ℝ (n + p) g z‖
+  | 0, g, _, n => by simp
+  | p + 1, g, hg, n => by
+    rw [Function.iterate_succ_apply]
+    calc ‖iteratedFDeriv ℝ n ((dirD v)^[p] (dirD v g)) z‖
+        ≤ ‖v‖ ^ p * ‖iteratedFDeriv ℝ (n + p) (dirD v g) z‖ :=
+          norm_iteratedFDeriv_iter_dirD_le v z p (contDiff_dirD hg v) n
+      _ ≤ ‖v‖ ^ p * (‖v‖ * ‖iteratedFDeriv ℝ (n + p + 1) g z‖) :=
+          mul_le_mul_of_nonneg_left (norm_iteratedFDeriv_dirD_le hg v _ z) (by positivity)
+      _ = ‖v‖ ^ (p + 1) * ‖iteratedFDeriv ℝ (n + (p + 1)) g z‖ := by
+          rw [← add_assoc]; ring
+
+/-- The uniform bound on the derivative tests: `|D_b^q D_a^p g| ≤ ‖a‖^p ‖b‖^q ‖D^{p+q} g‖`.
+So a bound `B` in `offsetDerivs_offU` can be taken uniform over a family of direction vectors
+of bounded length. -/
+theorem abs_iterD_le {g : (Fin d → ℝ) → ℝ} (hg : ContDiff ℝ ∞ g) (a b : Fin d → ℝ)
+    (p q : ℕ) (z : Fin d → ℝ) :
+    |iterD a b p q g z| ≤ ‖a‖ ^ p * ‖b‖ ^ q * ‖iteratedFDeriv ℝ (q + p) g z‖ := by
+  have h1 := norm_iteratedFDeriv_iter_dirD_le b z q (contDiff_iterD_dirD hg a p) 0
+  have h2 := norm_iteratedFDeriv_iter_dirD_le a z p hg q
+  rw [norm_iteratedFDeriv_zero, zero_add] at h1
+  rw [← Real.norm_eq_abs]
+  calc ‖iterD a b p q g z‖ ≤ ‖b‖ ^ q * ‖iteratedFDeriv ℝ q ((dirD a)^[p] g) z‖ := h1
+    _ ≤ ‖b‖ ^ q * (‖a‖ ^ p * ‖iteratedFDeriv ℝ (q + p) g z‖) :=
+        mul_le_mul_of_nonneg_left h2 (by positivity)
+    _ = _ := by ring
 
 /-! ## Uniform difference quotients -/
 
@@ -330,31 +380,31 @@ variable (hT : IsSuppDense T ρ) (hR : ∀ i, 1 ≤ R i) (hG : ∀ i, ContDiff �
   (hGc : ∀ i, HasCompactSupport (G0 i)) (hB : OffsetBox ρ G0 c a b R)
 
 /-- **The `(m, n)` offset derivative of the moved vector in `L⁴(ℂ)`.** -/
-noncomputable def offW (m n : ℕ) (A : ℝ × ℝ) : Lp ℂ 4 (isingLaw T hd : Measure (ℕ → ℝ)) :=
+noncomputable def offDer (m n : ℕ) (A : ℝ × ℝ) : Lp ℂ 4 (isingLaw T hd : Measure (ℕ → ℝ)) :=
   (((allLp_offProd hT hR hG hB m n A) 4).ofReal (K := ℂ)).toLp _
 
 include hGc in
-theorem offW_dy {x y : ℝ} (hxy : (x, y) ∈ openBox) (m n : ℕ) :
-    HasDerivAt (fun t => offW (hd := hd) hT hR hG hB m n (x, t))
-      (offW hT hR hG hB m (n + 1) (x, y)) y := by
+theorem offDer_dy {x y : ℝ} (hxy : (x, y) ∈ openBox) (m n : ℕ) :
+    HasDerivAt (fun t => offDer (hd := hd) hT hR hG hB m n (x, t))
+      (offDer hT hR hG hB m (n + 1) (x, y)) y := by
   have : Fact (1 ≤ ((4 : ℕ) : ℝ≥0∞)) := ⟨by norm_num⟩
   have h := hasDerivAtAllLp_offProd_snd (hd := hd) hT hR hG hGc hB hxy m n
   exact h.hasDerivAt_ofReal (fun s => allLp_offProd hT hR hG hB m n (x, s))
     (allLp_offProd hT hR hG hB m (n + 1) (x, y)) 4
 
 include hGc in
-theorem offW_dx {x y : ℝ} (hxy : (x, y) ∈ openBox) (m : ℕ) :
-    HasDerivAt (fun s => offW (hd := hd) hT hR hG hB m 0 (s, y))
-      (offW hT hR hG hB (m + 1) 0 (x, y)) x := by
+theorem offDer_dx {x y : ℝ} (hxy : (x, y) ∈ openBox) (m : ℕ) :
+    HasDerivAt (fun s => offDer (hd := hd) hT hR hG hB m 0 (s, y))
+      (offDer hT hR hG hB (m + 1) 0 (x, y)) x := by
   have : Fact (1 ≤ ((4 : ℕ) : ℝ≥0∞)) := ⟨by norm_num⟩
   have h := hasDerivAtAllLp_offProd_fst (hd := hd) hT hR hG hGc hB hxy m
   exact h.hasDerivAt_ofReal (fun s => allLp_offProd hT hR hG hB m 0 (s, y))
     (allLp_offProd hT hR hG hB (m + 1) 0 (x, y)) 4
 
-/-- `offW 0 0 = u`. -/
-theorem offW_zero_zero (A : ℝ × ℝ) :
-    offW (hd := hd) hT hR hG hB 0 0 A = offU hT hR hG hB A := by
-  unfold offW offU smearedProdL4
+/-- `offDer 0 0 = u`. -/
+theorem offDer_zero_zero (A : ℝ × ℝ) :
+    offDer (hd := hd) hT hR hG hB 0 0 A = offU hT hR hG hB A := by
+  unfold offDer offU smearedProdL4
   refine MemLp.toLp_congr _ _ (Eventually.of_forall fun o => ?_)
   simp [offProd, offTerm, cnt_zero, smearedProd, BoxTest.X]
 
@@ -372,9 +422,9 @@ theorem toLp_finsetSum {α E : Type*} [MeasurableSpace α] {μ : Measure α} [No
     rw [← ih hs', ← MemLp.toLp_add]
     rfl
 
-/-- `offW` is a finite sum of `smearedProdL4` classes. -/
-theorem offW_eq_sum (m n : ℕ) (A : ℝ × ℝ) :
-    offW (hd := hd) hT hR hG hB m n A = ∑ J : Fin m → Fin k, ∑ L : Fin n → Fin k,
+/-- `offDer` is a finite sum of `smearedProdL4` classes. -/
+theorem offDer_eq_sum (m n : ℕ) (A : ℝ × ℝ) :
+    offDer (hd := hd) hT hR hG hB m n A = ∑ J : Fin m → Fin k, ∑ L : Fin n → Fin k,
       smearedProdL4 hT hR (fun i => (offTest hG hB (cnt J i) (cnt L i) i A).cont)
         (fun i => (offTest hG hB (cnt J i) (cnt L i) i A).half)
         (fun i => (offTest hG hB (cnt J i) (cnt L i) i A).supp) := by
@@ -387,8 +437,8 @@ theorem offW_eq_sum (m n : ℕ) (A : ℝ × ℝ) :
   have hall : MemLp (fun o => ∑ J : Fin m → Fin k, ∑ L : Fin n → Fin k,
       (offTerm hT hR hG hB (cnt J) (cnt L) A o : ℂ)) 4 (isingLaw T hd : Measure (ℕ → ℝ)) :=
     memLp_finsetSum _ fun J _ => hm' J
-  have e : offW (hd := hd) hT hR hG hB m n A = hall.toLp _ := by
-    unfold offW
+  have e : offDer (hd := hd) hT hR hG hB m n A = hall.toLp _ := by
+    unfold offDer
     refine MemLp.toLp_congr _ _ (Eventually.of_forall fun o => ?_)
     simp [offProd]
   rw [e, toLp_finsetSum _ hm' hall]
@@ -397,13 +447,13 @@ theorem offW_eq_sum (m n : ℕ) (A : ℝ × ℝ) :
   rfl
 
 include hGc in
-theorem continuous_offW (m n : ℕ) : Continuous (offW (hd := hd) hT hR hG hB m n) := by
-  have e : offW (hd := hd) hT hR hG hB m n = fun A => ∑ J : Fin m → Fin k,
+theorem continuous_offDer (m n : ℕ) : Continuous (offDer (hd := hd) hT hR hG hB m n) := by
+  have e : offDer (hd := hd) hT hR hG hB m n = fun A => ∑ J : Fin m → Fin k,
       ∑ L : Fin n → Fin k,
       smearedProdL4 hT hR (fun i => (offTest hG hB (cnt J i) (cnt L i) i A).cont)
         (fun i => (offTest hG hB (cnt J i) (cnt L i) i A).half)
         (fun i => (offTest hG hB (cnt J i) (cnt L i) i A).supp) :=
-    funext fun A => offW_eq_sum hT hR hG hB m n A
+    funext fun A => offDer_eq_sum hT hR hG hB m n A
   rw [e]
   refine continuous_finsetSum _ fun J _ => continuous_finsetSum _ fun L _ => ?_
   exact continuous_smearedProdL4 hT hR (fun A i => (offTest hG hB (cnt J i) (cnt L i) i A).cont)
@@ -437,13 +487,13 @@ theorem eLpNorm_offTerm_le {B : ℝ} (hB0 : 0 ≤ B)
     simpa using h
   exact eLpNorm_prod_le _ (fun i => aestronglyMeasurable_X hT (hR i) _) 4 (by norm_num) _ hX
 
-/-- **The uniform bound** `‖offW m n A‖ ≤ offN` for `m, n ≤ 2`. -/
-theorem norm_offW_le {B : ℝ} (hB0 : 0 ≤ B)
+/-- **The uniform bound** `‖offDer m n A‖ ≤ offN` for `m, n ≤ 2`. -/
+theorem norm_offDer_le {B : ℝ} (hB0 : 0 ≤ B)
     (hBd : ∀ p ≤ 2, ∀ q ≤ 2, ∀ i z, |iterD a b p q (G0 i) z| ≤ B) {m n : ℕ} (hm : m ≤ 2)
-    (hn : n ≤ 2) (A : ℝ × ℝ) : ‖offW (hd := hd) hT hR hG hB m n A‖ ≤ offN d R B := by
+    (hn : n ≤ 2) (A : ℝ × ℝ) : ‖offDer (hd := hd) hT hR hG hB m n A‖ ≤ offN d R B := by
   set P0 := ∏ i, (momK d (R i) ((2 ^ k * 4 : ℕ) : ℝ) * B)
   have hP0 : 0 ≤ P0 := Finset.prod_nonneg fun i _ => mul_nonneg (momK_nonneg _ _ _) hB0
-  unfold offW
+  unfold offDer
   rw [Lp.norm_toLp]
   refine ENNReal.toReal_le_of_le_ofReal (offN_nonneg d R hB0) ?_
   refine (eLpNorm_congr_norm_ae
@@ -658,10 +708,10 @@ variable (hT : IsSuppDense T ρ) (hR : ∀ i, 1 ≤ R i) (hG : ∀ i, ContDiff �
   (hGc : ∀ i, HasCompactSupport (G0 i)) (hB : OffsetBox ρ G0 c a b R)
 
 include hGc in
-theorem boxDerivs_offW : BoxDerivs (offW (hd := hd) hT hR hG hB) where
-  dx i _ _ _ hxy := offW_dx hT hR hG hGc hB hxy i
-  dy i _ j _ _ _ hxy := offW_dy hT hR hG hGc hB hxy i j
-  cont i _ j _ := continuous_offW hT hR hG hGc hB i j
+theorem boxDerivs_offDer : BoxDerivs (offDer (hd := hd) hT hR hG hB) where
+  dx i _ _ _ hxy := offDer_dx hT hR hG hGc hB hxy i
+  dy i _ j _ _ _ hxy := offDer_dy hT hR hG hGc hB hxy i j
+  cont i _ j _ := continuous_offDer hT hR hG hGc hB i j
 
 include hGc in
 /-- **R3b-2: the offset derivatives of the moved vector, with a uniform bound.** For a product
@@ -676,11 +726,11 @@ theorem offsetDerivs_offU {c₁ c₂ : ℕ → ℝ → ℝ} (hc₁ : Cutoff1 c�
     ∃ D : OffsetDerivs (fun A => (((c₁ 0 A.1 * c₂ 0 A.2 : ℝ)) : ℂ) •
         offU (hd := hd) hT hR hG hB A),
       D.Bound (16 * K ^ 2 * offN d R B) := by
-  have e : offU (hd := hd) hT hR hG hB = offW hT hR hG hB 0 0 :=
-    funext fun A => (offW_zero_zero hT hR hG hB A).symm
+  have e : offU (hd := hd) hT hR hG hB = offDer hT hR hG hB 0 0 :=
+    funext fun A => (offDer_zero_zero hT hR hG hB A).symm
   rw [e]
-  exact offsetDerivs_cutoff_box hc₁ hc₂ (boxDerivs_offW hT hR hG hGc hB) hK0
-    (offN_nonneg d R hB0) hK₁ hK₂ fun i hi j hj A => norm_offW_le hT hR hG hB hB0 hBd hi hj A
+  exact offsetDerivs_cutoff_box hc₁ hc₂ (boxDerivs_offDer hT hR hG hGc hB) hK0
+    (offN_nonneg d R hB0) hK₁ hK₂ fun i hi j hj A => norm_offDer_le hT hR hG hB hB0 hBd hi hj A
 
 end Main
 
