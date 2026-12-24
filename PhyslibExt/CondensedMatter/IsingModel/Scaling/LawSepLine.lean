@@ -160,7 +160,8 @@ theorem integrable_lineMoment (hS : ContinuousOn S (sepSet d _))
     have := hx (Fin.natAdd k₁ (Fin.natAdd 1 b)) (mem_univ _)
     simpa only [ht, lineTests, Fin.append_right] using this
   -- the outer slots, and the centre slot
-  have hcase : ∀ l, l ≠ cI → (∃ a, l = Fin.castAdd _ a) ∨ ∃ b, l = Fin.natAdd k₁ (Fin.natAdd 1 b) := by
+  have hcase : ∀ l, l ≠ cI →
+      (∃ a, l = Fin.castAdd _ a) ∨ ∃ b, l = Fin.natAdd k₁ (Fin.natAdd 1 b) := by
     intro l hl
     revert hl
     refine Fin.addCases (fun a _ => Or.inl ⟨a, rfl⟩) (fun b => ?_) l
@@ -284,7 +285,8 @@ theorem integral_planar_swap {ρ ζ : ℝ × ℝ → ℝ} {f K : (Fin d → ℝ)
   rw [mul_comm, ← e1, e2]
   refine (integral_prod _ hHT).trans ?_
   refine integral_congr_ae (Eventually.of_forall fun w => ?_)
-  simp only [Function.comp_apply, planarSwap, hgdef, planarPt_perp_add, perp_perp_add, hev, planarAvg]
+  simp only [Function.comp_apply, planarSwap, hgdef, planarPt_perp_add, perp_perp_add, hev,
+    planarAvg]
   rw [mul_assoc, ← integral_mul_const, ← integral_const_mul]
   congr 1; funext A; ring
 
