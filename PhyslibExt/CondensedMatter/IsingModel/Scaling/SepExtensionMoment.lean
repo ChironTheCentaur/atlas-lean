@@ -333,13 +333,16 @@ theorem bandSep_of_density {hd : 2 < d} {S : (Fin k → Fin d → ℝ) → ℝ}
     simp only [hg]
     exact_mod_cast hreal θ
   obtain ⟨c0, c4, cm4, hb⟩ := band_of_shift hgc hgp hgs
-  refine ⟨c0, cm4, c4, fun θ hsθ => ?_⟩
+  refine ⟨c0, cm4, c4, fun θ => ?_⟩
+  have hsθ : ∀ l, SupportedIn (((2 * N : ℕ) : ℕ) : ℝ) (h l ∘ C.rot θ) := fun l z hz m => by
+    have := C.bound θ z N (hs l _ hz) m
+    push_cast; exact this
   have hdisθ : Pairwise fun a b => Disjoint (tsupport (h a ∘ C.rot θ)) (tsupport (h b ∘ C.rot θ)) :=
     fun a b hab => by
       show Disjoint (tsupport (h a ∘ C.rot θ)) (tsupport (h b ∘ C.rot θ))
       rw [C.tsupport_comp, C.tsupport_comp]; exact (hdis hab).preimage _
   obtain ⟨δ, hδ, hsep⟩ := exists_sepProdTest (fun l => (hc l).comp (C.continuous_rot θ)) hsθ hdisθ
-  rw [hS.2 δ hδ (fun _ => N) (fun _ => hN) _ hsep hsθ]
+  rw [hS.2 δ hδ (fun _ => 2 * N) (fun _ => by omega) _ hsep hsθ]
   have key : ∫ x, S x * ∏ l, (h l ∘ C.rot θ) (x l) = densInt S hij h (-θ) := by
     have hpt : ∀ x : Fin k → Fin d → ℝ, S x * ∏ l, (h l ∘ C.rot θ) (x l) =
         (fun y => S (slotRot hij (-θ) y) * ∏ l, h l (y l)) (slotRot hij θ x) := by

@@ -31,7 +31,8 @@ fixed, for `M = isingMoment hd`, the coordinate plane `(i, j)` and a separated d
   positive group relative to the second centre. `evenQ … θ = ∫_{r>0} Q_r(θ) g(log r) dr/r`
   (Qiu eq.`qg`), `Q_r(θ)` with the jointly rotated configuration (`w = r R_θ e`).
 * `oddConfig_nonzero`, `twoConfig_nonzero`: at every order there is a configuration all of whose
-  tests are nonzero, so the hypotheses of `extConst` / `extBand` are not vacuous.
+  outer tests and EFFECTIVE centre tests `ρ (x i, x j) · f x` are nonzero, so the hypotheses of
+  `extConst` / `extBand` are not vacuous (even order needs a third axis `k ∉ {i, j}`).
 * `thm_sep_pinned`, `momentRotInv_all_pinned`: the headline, from `PinnedInputs` for every
   coordinate plane, to `MomentRotInvSep (isingMoment hd)` and `LatticeDefect.MomentRotInv`.
 * `EvenQBounded`: the uniform-in-`r` bound on `Q_r` that the even-order extension needs for the
@@ -85,6 +86,20 @@ theorem isOpen_negSector (i j : Fin d) : IsOpen (negSector i j) :=
   (isOpen_lt (continuous_apply i) continuous_const).inter
     (isOpen_lt (continuous_apply j).abs (continuous_const.mul (continuous_apply i).neg))
 
+/-- The projection onto the axis `{x i = x j = 0}` (the coordinates `S` reads at a centre). -/
+def axisPart (i j : Fin d) (z : Fin d → ℝ) : Fin d → ℝ := fun l => if l = i ∨ l = j then 0 else z l
+
+theorem coordFrame_perp {i j : Fin d} (hij : i ≠ j) (z : Fin d → ℝ) :
+    (coordFrame hij).perp z = axisPart i j z := by
+  funext l
+  simp only [PlanarFrame.perp, coordFrame, axisPart, LinearMap.coe_proj, Function.eval,
+    Pi.sub_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul]
+  by_cases hi : l = i
+  · subst hi; simp [hij]
+  · by_cases hj : l = j
+    · subst hj; simp [Ne.symm hij]
+    · simp [hi, hj]
+
 /-! ## Configurations -/
 
 /-- An outer group of `m` tests in the open set `U`: continuous, compactly supported, closed
@@ -131,7 +146,9 @@ structure TwoConfig (d m : ℕ) (i j : Fin d) where
   fp_cont : Continuous fp
   fm_cpt : HasCompactSupport fm
   fp_cpt : HasCompactSupport fp
-  f_disj : Disjoint (tsupport fm) (tsupport fp)
+  /-- Disjoint supports in the axis coordinates (Qiu: "disjoint compact supports in the third
+  coordinate"), so the two centres stay apart as `r → 0`. -/
+  f_perp : Disjoint (axisPart i j '' tsupport fm) (axisPart i j '' tsupport fp)
   /-- The log-Gaussian weight `g = N(mean, var)`. -/
   mean : ℝ
   var : NNReal
@@ -305,38 +322,67 @@ theorem boxProfile_props : Continuous boxProfile ∧ HasCompactSupport boxProfil
   · have := congrFun h 0
     simp [boxProfile] at this
 
-/-- **Odd order is not vacuous**: a configuration all of whose tests are nonzero. -/
-theorem oddConfig_nonzero {i j : Fin d} (hij : i ≠ j) (m : ℕ) :
-    ∃ c : OddConfig d m i j, (∀ l, c.gm.g l ≠ 0) ∧ (∀ l, c.gp.g l ≠ 0) ∧ c.ρ ≠ 0 ∧ c.f ≠ 0 := by
-  obtain ⟨h1, h2, h3, h4⟩ := boxProfile_props
-  exact ⟨{ gm := axisGroup hij m (-1) _ (fun l => ball_sub_negSector hij l) (Or.inr rfl)
-           gp := axisGroup hij m 1 _ (fun l => ball_sub_posSector hij l) (Or.inl rfl)
-           ρ := boxProfile, ρ_cont := h1, ρ_cpt := h2, ρ_sub := h3
-           f := axisTent i 0, f_cont := continuous_tent _ _
-           f_cpt := hasCompactSupport_axisTent _ _ },
-    fun l => axisTent_ne_zero _ _, fun l => axisTent_ne_zero _ _, h4, axisTent_ne_zero _ _⟩
+theorem tsupport_tent_sub (p : Fin d → ℝ) (r : ℝ) :
+    tsupport (tent p r) ⊆ Metric.closedBall p r :=
+  closure_minimal (fun _ hy => le_of_lt (tent_ne_zero_iff.1 hy)) Metric.isClosed_closedBall
 
-/-- **Even order is not vacuous**: a configuration all of whose tests are nonzero. -/
-theorem twoConfig_nonzero {i j : Fin d} (hij : i ≠ j) (m : ℕ) :
-    ∃ c : TwoConfig d m i j, (∀ l, c.gm.g l ≠ 0) ∧ (∀ l, c.gp.g l ≠ 0) ∧ c.ρ ≠ 0 ∧
-      c.fm ≠ 0 ∧ c.fp ≠ 0 := by
-  obtain ⟨h1, h2, h3, h4⟩ := boxProfile_props
-  have hdisj : Disjoint (tsupport (axisTent i 0)) (tsupport (axisTent i 10)) := by
-    rw [Set.disjoint_left]
-    intro z hz hz'
-    have a := (coord_of_mem_ball hij (tsupport_axisTent _ _ hz)).1
-    have b := (coord_of_mem_ball hij (tsupport_axisTent _ _ hz')).1
-    rw [abs_le] at a b
-    linarith [a.2, b.1]
+theorem hasCompactSupport_tent (p : Fin d → ℝ) (r : ℝ) : HasCompactSupport (tent p r) :=
+  (isCompact_closedBall _ _).of_isClosed_subset (isClosed_tsupport _) (tsupport_tent_sub p r)
+
+/-- A centre profile times a centre test is nonzero at an axis point `p` (`p i = p j = 0`). -/
+theorem centre_ne_zero {i j : Fin d} {p : Fin d → ℝ} (hpi : p i = 0) (hpj : p j = 0) :
+    (fun z => boxProfile (z i, z j) * tent p (1 / 2) z) ≠ 0 := by
+  intro h
+  have := congrFun h p
+  simp [boxProfile, tent, hpi, hpj] at this
+
+/-- **Odd order is not vacuous**: a configuration whose outer tests and effective centre test
+`ρ (x i, x j) · f x` are nonzero. -/
+theorem oddConfig_nonzero {i j : Fin d} (hij : i ≠ j) (m : ℕ) :
+    ∃ c : OddConfig d m i j, (∀ l, c.gm.g l ≠ 0) ∧ (∀ l, c.gp.g l ≠ 0) ∧
+      (fun z => c.ρ (z i, z j) * c.f z) ≠ 0 := by
+  obtain ⟨h1, h2, h3, _⟩ := boxProfile_props
   exact ⟨{ gm := axisGroup hij m (-1) _ (fun l => ball_sub_negSector hij l) (Or.inr rfl)
            gp := axisGroup hij m 1 _ (fun l => ball_sub_posSector hij l) (Or.inl rfl)
            ρ := boxProfile, ρ_cont := h1, ρ_cpt := h2, ρ_sub := h3
-           fm := axisTent i 0, fp := axisTent i 10
+           f := tent 0 (1 / 2), f_cont := continuous_tent _ _
+           f_cpt := hasCompactSupport_tent _ _ },
+    fun l => axisTent_ne_zero _ _, fun l => axisTent_ne_zero _ _,
+    centre_ne_zero (p := 0) rfl rfl⟩
+
+/-- **Even order is not vacuous** (given a third axis `k`): a configuration whose outer tests
+and both effective centre tests are nonzero, the centres at heights `0` and `10` along `k`. -/
+theorem twoConfig_nonzero {i j k : Fin d} (hij : i ≠ j) (hki : k ≠ i) (hkj : k ≠ j) (m : ℕ) :
+    ∃ c : TwoConfig d m i j, (∀ l, c.gm.g l ≠ 0) ∧ (∀ l, c.gp.g l ≠ 0) ∧
+      (fun z => c.ρ (z i, z j) * c.fm z) ≠ 0 ∧ (fun z => c.ρ (z i, z j) * c.fp z) ≠ 0 := by
+  obtain ⟨h1, h2, h3, _⟩ := boxProfile_props
+  have hk : ∀ {z : Fin d → ℝ} {c : ℝ},
+      z ∈ Metric.closedBall ((c • Pi.single k 1 : Fin d → ℝ)) (1 / 2) → |z k - c| ≤ 1 / 2 :=
+    fun {z c} hz => by
+      have := (dist_le_pi_dist z (c • Pi.single k 1) k).trans (Metric.mem_closedBall.1 hz)
+      simpa [Real.dist_eq] using this
+  have hdisj : Disjoint (axisPart i j '' tsupport (tent ((0 : ℝ) • Pi.single k 1) (1 / 2)))
+      (axisPart i j '' tsupport (tent ((10 : ℝ) • Pi.single k 1) (1 / 2))) := by
+    rw [Set.disjoint_left]
+    rintro _ ⟨z, hz, rfl⟩ ⟨w, hw, he⟩
+    have a := hk (tsupport_tent_sub _ _ hz)
+    have b := hk (tsupport_tent_sub _ _ hw)
+    have e := congrFun he k
+    simp only [axisPart, hki, hkj, or_self, ite_false] at e
+    rw [← e] at a
+    rw [abs_le] at a b
+    linarith [a.1, b.1]
+  exact ⟨{ gm := axisGroup hij m (-1) _ (fun l => ball_sub_negSector hij l) (Or.inr rfl)
+           gp := axisGroup hij m 1 _ (fun l => ball_sub_posSector hij l) (Or.inl rfl)
+           ρ := boxProfile, ρ_cont := h1, ρ_cpt := h2, ρ_sub := h3
+           fm := tent ((0 : ℝ) • Pi.single k 1) (1 / 2)
+           fp := tent ((10 : ℝ) • Pi.single k 1) (1 / 2)
            fm_cont := continuous_tent _ _, fp_cont := continuous_tent _ _
-           fm_cpt := hasCompactSupport_axisTent _ _, fp_cpt := hasCompactSupport_axisTent _ _
-           f_disj := hdisj, mean := 0, var := 1, var_ne := one_ne_zero },
-    fun l => axisTent_ne_zero _ _, fun l => axisTent_ne_zero _ _, h4, axisTent_ne_zero _ _,
-    axisTent_ne_zero _ _⟩
+           fm_cpt := hasCompactSupport_tent _ _, fp_cpt := hasCompactSupport_tent _ _
+           f_perp := hdisj, mean := 0, var := 1, var_ne := one_ne_zero },
+    fun l => axisTent_ne_zero _ _, fun l => axisTent_ne_zero _ _,
+    centre_ne_zero (by simp [hki.symm]) (by simp [hkj.symm]),
+    centre_ne_zero (by simp [hki.symm]) (by simp [hkj.symm])⟩
 
 /-! ## The pinned inputs and the headline -/
 
@@ -347,6 +393,12 @@ abbrev PinnedInputs (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) �
   AngularInputs (isingMoment hd) (coordRot hij) (fun m => OddConfig d m i j)
     (fun m => TwoConfig d m i j) (oddQ hij S) (evenQ hij S)
 
+/-- A moment limit is box independent. -/
+theorem boxIndep_of_isMomentLimit {φ : ℕ → ℕ} (hφ : Filter.Tendsto φ Filter.atTop Filter.atTop)
+    {M : (k : ℕ) → (Fin k → ℕ) → (Fin k → (Fin d → ℝ) → ℝ) → ℝ} (hM : IsMomentLimit d φ M) :
+    BoxIndep M :=
+  fun _ _ _ hAA h1 _ hf hs => hM.box_indep hφ hAA h1 hf hs
+
 /-- **Qiu's Theorem `thm:sep`** for the Ising limit, from the pinned inputs in every coordinate
 plane, for a separated density `S` of the limit at every order. -/
 theorem thm_sep_pinned (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
@@ -354,7 +406,8 @@ theorem thm_sep_pinned (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ)
     (A : ∀ (i j : Fin d) (hij : i ≠ j), PinnedInputs hd S hij) :
     ∀ k, MomentRotInvSep (isingMoment hd) k :=
   thm_sep_of_rot (tendsto_isingSubseq hd) (isMomentLimit_isingMoment hd)
-    fun i j hij => rotInvariantSep_all _ (A i j hij)
+    fun i j hij => rotInvariantSep_all _ (boxIndep_of_isMomentLimit (tendsto_isingSubseq hd)
+      (isMomentLimit_isingMoment hd)) (A i j hij)
 
 /-- **Rotation invariance of the Ising limit** in the form of `LatticeDefect.MomentRotInv`
 (#1172), from the pinned inputs. -/
