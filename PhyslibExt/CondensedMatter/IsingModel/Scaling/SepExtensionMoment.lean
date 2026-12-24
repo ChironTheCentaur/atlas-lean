@@ -26,6 +26,12 @@ the angular induction, #1202).
   supports are `δ`-separated for some `δ > 0` (compactness).
 * `rotInvariantSep_of_density`: `S ∘ R_θ = S` on `𝒞_k` for every `θ` gives
   `RotInvariantSep (isingMoment hd) (coordRot hij).rot k`.
+* `bandSep_of_density`: the band shift identity of `S` on `𝒞_k` gives `BandSep` (the rotated
+  density integral `densInt` is continuous and `2π`-periodic, then `band_of_shift`).
+* `rotInvariantSep_of_open`, `bandSep_of_open`: the same from a nonempty open `U ⊆ 𝒞_k` when
+  `S` is real analytic on `𝒞_k` (analytic propagation + connectedness, `SepExtension`). These are
+  what Qiu's "shrink the tests to points" step must feed: invariance (odd) or band form (even)
+  of `θ ↦ S (R_θ x)` for `x` in an open set.
 -/
 
 @[expose] public section
@@ -351,5 +357,89 @@ theorem bandSep_of_density {hd : 2 < d} {S : (Fin k → Fin d → ℝ) → ℝ}
   have e2 : -4 * I * ((-θ : ℝ) : ℂ) = 4 * I * θ := by push_cast; ring
   rw [e1, e2]
   ring
+
+/-! ## Wiring: invariance on an open set ⇒ moments (E4c) -/
+
+/-- The chart rotation `rot θ = planeRot (-θ)` as a continuous linear map. -/
+noncomputable def rotCLM {i j : Fin d} (θ : ℝ) : (Fin d → ℝ) →L[ℝ] (Fin d → ℝ) :=
+  LinearMap.toContinuousLinearMap (Matrix.toLin' (planeMat i j (-θ)))
+
+theorem diagCLM_rotCLM {i j : Fin d} (hij : i ≠ j) (θ : ℝ) (x : Fin k → Fin d → ℝ) :
+    diagCLM (rotCLM (i := i) (j := j) θ) x = slotRot hij θ x := by
+  funext l
+  simp only [diagCLM_apply, rotCLM, LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply,
+    planeMat_mulVec]
+  rfl
+
+theorem rotCLM_injective {i j : Fin d} (hij : i ≠ j) (θ : ℝ) :
+    Function.Injective (rotCLM (i := i) (j := j) θ) := by
+  intro a b hab
+  have e : ∀ z, rotCLM (i := i) (j := j) θ z = (coordRot hij).rot θ z := fun z => by
+    simp only [rotCLM, LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply, planeMat_mulVec]
+    rfl
+  rw [e, e] at hab
+  exact ((coordRot hij).homeo θ).injective hab
+
+/-- **Odd orders, from an open set**: if the analytic separated density is invariant under every
+rotation of the plane `(i, j)` on a nonempty open `U ⊆ 𝒞_k`, the limit moments are
+`RotInvariantSep`. -/
+theorem rotInvariantSep_of_open (hd2 : 2 ≤ d) {hd : 2 < d} {S : (Fin k → Fin d → ℝ) → ℝ}
+    (hS : IsSepDensity hd k S) (han : AnalyticOnNhd ℝ S (sepSet d k)) {i j : Fin d} (hij : i ≠ j)
+    {U : Set (Fin k → Fin d → ℝ)} (hU : IsOpen U) (hU0 : U.Nonempty) (hUs : U ⊆ sepSet d k)
+    (hinv : ∀ θ : ℝ, ∀ x ∈ U, S (slotRot hij θ x) = S x) :
+    RotInvariantSep (isingMoment hd) (coordRot hij).rot k := by
+  refine rotInvariantSep_of_density hS hij fun θ x hx => ?_
+  have := rotInv_of_analytic hd2 han (rotCLM_injective hij θ) hU hU0 hUs
+    (fun y hy => by rw [diagCLM_rotCLM hij]; exact hinv θ y hy) x hx
+  rwa [diagCLM_rotCLM hij] at this
+
+/-- The band form at frequencies `0, ±4` satisfies the shift identity. -/
+theorem shift_of_band (c0 c4 cm4 : ℂ) (θ a : ℝ) :
+    let f : ℝ → ℂ := fun t => c0 + c4 * exp (4 * I * t) + cm4 * exp (-4 * I * t)
+    f (θ + 3 * a) - (shiftCoeff a : ℂ) * f (θ + 2 * a) + (shiftCoeff a : ℂ) * f (θ + a) - f θ = 0 := by
+  intro f
+  have h4 := shift_factor 4 a
+  have hm4 := shift_factor (-4) a
+  have z4 : (exp ((4 : ℤ) * a * I) - 1) * (exp ((4 : ℤ) * a * I) - exp (4 * a * I)) *
+      (exp ((4 : ℤ) * a * I) - exp (-(4 * a * I))) = 0 := by
+    push_cast; ring
+  have zm4 : (exp ((-4 : ℤ) * a * I) - 1) * (exp ((-4 : ℤ) * a * I) - exp (4 * a * I)) *
+      (exp ((-4 : ℤ) * a * I) - exp (-(4 * a * I))) = 0 := by
+    push_cast
+    have : (-4 : ℂ) * a * I = -(4 * a * I) := by ring
+    rw [this]; ring
+  rw [z4] at h4
+  rw [zm4] at hm4
+  simp only [f]
+  have e3 : ∀ n : ℂ, exp (n * I * ((θ + 3 * a : ℝ) : ℂ)) = exp (n * I * θ) * exp (3 * (n * a * I)) := by
+    intro n; rw [← Complex.exp_add]; push_cast; ring_nf
+  have e2 : ∀ n : ℂ, exp (n * I * ((θ + 2 * a : ℝ) : ℂ)) = exp (n * I * θ) * exp (2 * (n * a * I)) := by
+    intro n; rw [← Complex.exp_add]; push_cast; ring_nf
+  have e1 : ∀ n : ℂ, exp (n * I * ((θ + a : ℝ) : ℂ)) = exp (n * I * θ) * exp (n * a * I) := by
+    intro n; rw [← Complex.exp_add]; push_cast; ring_nf
+  rw [e3, e3, e2, e2, e1, e1]
+  push_cast at h4 hm4
+  have hm4' : exp (3 * (-4 * (a : ℂ) * I)) - (shiftCoeff a : ℂ) * exp (2 * (-4 * a * I)) +
+      (shiftCoeff a : ℂ) * exp (-4 * a * I) - 1 = 0 := hm4
+  linear_combination (c4 * exp (4 * I * θ)) * h4 + (cm4 * exp (-4 * I * θ)) * hm4'
+
+/-- **Even orders, from an open set**: if on a nonempty open `U ⊆ 𝒞_k` the rotated analytic
+density has only the angular frequencies `0, ±4`, the limit moments have band form. -/
+theorem bandSep_of_open (hd2 : 2 ≤ d) {hd : 2 < d} {S : (Fin k → Fin d → ℝ) → ℝ}
+    (hS : IsSepDensity hd k S) (han : AnalyticOnNhd ℝ S (sepSet d k)) {i j : Fin d} (hij : i ≠ j)
+    {U : Set (Fin k → Fin d → ℝ)} (hU : IsOpen U) (hU0 : U.Nonempty) (hUs : U ⊆ sepSet d k)
+    (hband : ∀ x ∈ U, ∃ c0 c4 cm4 : ℂ, ∀ θ : ℝ,
+      ((S (slotRot hij θ x) : ℝ) : ℂ) = c0 + c4 * exp (4 * I * θ) + cm4 * exp (-4 * I * θ)) :
+    BandSep (isingMoment hd) (coordRot hij) k := by
+  refine bandSep_of_density hS hij fun θ x hx => ?_
+  have key := bandShift_of_analytic hd2 han (fun t => rotCLM (i := i) (j := j) t)
+    (fun t => rotCLM_injective hij t) θ 1 hU hU0 hUs (fun y hy => by
+      simp only [diagCLM_rotCLM hij]
+      obtain ⟨c0, c4, cm4, hb⟩ := hband y hy
+      have := shift_of_band c0 c4 cm4 θ 1
+      simp only at this
+      rw [← hb, ← hb, ← hb, ← hb] at this
+      exact_mod_cast this) x hx
+  simpa only [diagCLM_rotCLM hij] using key
 
 end StatMech.Ising.Scaling.SepExtension
