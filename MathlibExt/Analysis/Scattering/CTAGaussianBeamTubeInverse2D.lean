@@ -21,7 +21,7 @@ inverts `Φ` on a thin strip and expresses, at `y = Φ(t, s)`, the five chart qu
 * `fderiv_tubeChart_apply`: `DΦ(t, s)(u, v) = u Φ_t + v Φ_s`, with the explicit columns.
 * `exists_tubeInverseChart` (**main result**): if `γ` is injective on `[a, b]`, there are `δ > 0`,
   an open `U ⊇ [a, b] × [-δ, δ]`, the open set `V = Φ '' U` and `Θ : R2 → ℝ × ℝ`, `C³` on `V`, with
-  `Θ ∘ Φ = id` on `U` and `Φ ∘ Θ = id` on `V`, and constants `C, C₂ ≥ 0` and a continuous `β` such
+  `Θ ∘ Φ = id` on `U` and `Φ ∘ Θ = id` on `V`, and constants `C, C₂ ≥ 0` and a `C¹` `β` such
   that at `y = Φ(t, s)`, `t ∈ [a, b]`, `|s| ≤ δ`:
   `|g¹¹ − 1 − β(t) s²| ≤ C|s|³`, `|g¹²| ≤ C s²`, `|g²² − 1| ≤ C|s|`, `|L¹| ≤ C|s|`, `|L²| ≤ C₂`,
   where `gⁱˡ = chartInvMetric μ Θ y` and `Lⁱ = chartLap μ Θ y`.
@@ -425,11 +425,11 @@ are an open `U ⊇ [a, b] × [-δ, δ]` and `Θ : R2 → ℝ × ℝ`, `C³` on t
 `Θ ∘ Φ = id` on `U` and `Φ ∘ Θ = id` on `V`. At `y = Φ(t, s)`, the inverse metric
 `gⁱˡ = e^{-2μ} ∇Θᵢ · ∇Θₗ` and the coefficients `Lⁱ = e^{-2μ} ΔΘᵢ` of `Θ` satisfy
 `|g¹¹ − 1 − β(t) s²| ≤ C|s|³`, `|g¹²| ≤ C s²`, `|g²² − 1| ≤ C|s|`, `|L¹| ≤ C|s|` and `|L²| ≤ C₂`,
-with `β` continuous. These are the chart hypotheses of
+with `β` of class `C¹`. These are the chart hypotheses of
 `CTAGaussianBeamResidual3D.norm_ctaCarlemanOp_quarter_tubeBeam_le`. -/
 theorem exists_tubeInverseChart (h : IsTubeGeodesic μ γ θ) (a b : ℝ)
     (hinj : InjOn γ (Icc a b)) :
-    ∃ δ > 0, ∃ C ≥ 0, ∃ C₂ ≥ 0, ∃ β : ℝ → ℝ, Continuous β ∧
+    ∃ δ > 0, ∃ C ≥ 0, ∃ C₂ ≥ 0, ∃ β : ℝ → ℝ, ContDiff ℝ 1 β ∧
       ∃ Θ : R2 → ℝ × ℝ, ∃ U : Set (ℝ × ℝ), ∃ V : Set R2,
         IsOpen U ∧ Icc a b ×ˢ Icc (-δ) δ ⊆ U ∧ IsOpen V ∧ V = tubeChart μ γ θ '' U ∧
         ContDiffOn ℝ (3 : ℕ) Θ V ∧

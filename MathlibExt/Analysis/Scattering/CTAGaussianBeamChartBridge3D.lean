@@ -36,7 +36,7 @@ variable {μ : R2 → ℝ} {γ : ℝ → R2} {θ : ℝ → ℝ}
 `[a, b]`. -/
 theorem exists_tubeInverseChart_cutoff (h : IsTubeGeodesic μ γ θ) (a b : ℝ)
     (hinj : InjOn γ (Icc a b)) :
-    ∃ δ > 0, ∃ C ≥ 0, ∃ C₂ ≥ 0, ∃ β : ℝ → ℝ, Continuous β ∧
+    ∃ δ > 0, ∃ C ≥ 0, ∃ C₂ ≥ 0, ∃ β : ℝ → ℝ, ContDiff ℝ 1 β ∧
       ∃ Θ : R2 → ℝ × ℝ, ∃ V : Set R2,
         TubeInverseChart μ (tubeChart μ γ θ) a b δ C C₂ β Θ V := by
   obtain ⟨δ, hδ, C, hC, C₂, hC₂, β, hβ, Θ, U, V, hU, hSU, hV, hVU, hΘ, hl, hr, hb⟩ :=
