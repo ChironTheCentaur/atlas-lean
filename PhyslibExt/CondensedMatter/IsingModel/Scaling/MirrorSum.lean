@@ -203,6 +203,7 @@ theorem stripVector_zero {H : Type*} [NormedAddCommGroup H] [InnerProductSpace �
   hbd _ _ := by rw [norm_zero]; exact hC
   hreal _ _ L _ := by rw [map_zero, norm_zero]; positivity
 
+omit [∀ i, CompleteSpace (E i)] in
 /-- The derivative law passes to the summand inclusion. -/
 theorem hasDerivAt_inj {U : ℝ → ∀ i, E i →L[ℂ] E i} {i : ι} {w w' : E i} {y : ℝ}
     (h : HasDerivAt (fun y => U y i w) (U y i w') y) :
@@ -210,6 +211,7 @@ theorem hasDerivAt_inj {U : ℝ → ∀ i, E i →L[ℂ] E i} {i : ι} {w w' : E
   simp_rw [diag_inj]
   exact (((inj (E := E) i).restrictScalars ℝ).hasFDerivAt).comp_hasDerivAt y h
 
+omit [∀ i, CompleteSpace (E i)] in
 theorem continuous_inj {U : ℝ → ∀ i, E i →L[ℂ] E i} {i : ι} {w : E i}
     (h : Continuous fun y => U y i w) : Continuous fun y => diag (U y) (inj i w) := by
   simp_rw [diag_inj]
