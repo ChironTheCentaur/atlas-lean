@@ -427,9 +427,17 @@ are an open `U ⊇ [a, b] × [-δ, δ]` and `Θ : R2 → ℝ × ℝ`, `C³` on t
 `|g¹¹ − 1 − β(t) s²| ≤ C|s|³`, `|g¹²| ≤ C s²`, `|g²² − 1| ≤ C|s|`, `|L¹| ≤ C|s|` and `|L²| ≤ C₂`,
 with `β` of class `C¹`. These are the chart hypotheses of
 `CTAGaussianBeamResidual3D.norm_ctaCarlemanOp_quarter_tubeBeam_le`. -/
-theorem exists_tubeInverseChart (h : IsTubeGeodesic μ γ θ) (a b : ℝ)
-    (hinj : InjOn γ (Icc a b)) :
-    ∃ δ > 0, ∃ C ≥ 0, ∃ C₂ ≥ 0, ∃ β : ℝ → ℝ, ContDiff ℝ 1 β ∧
+theorem exists_tubeInverseChart_of_fermi (h : IsTubeGeodesic μ γ θ) (a b : ℝ)
+    (hinj : InjOn γ (Icc a b)) {δ0 C0 : ℝ} {β : ℝ → ℝ} (hδ0 : 0 < δ0) (hC0 : 0 ≤ C0)
+    (hβ : ContDiff ℝ 1 β)
+    (hb : ∀ t ∈ Icc a b, ∀ s ∈ Icc (-δ0) δ0,
+        1 / 2 < tubeDet μ γ θ (t, s) ∧
+        |tubeG11 μ γ θ (t, s) - 1 - β t * s ^ 2| ≤ C0 * |s| ^ 3 ∧
+        |tubeG12 μ γ θ (t, s)| ≤ C0 * s ^ 2 ∧
+        |tubeG22 μ γ θ (t, s) - 1| ≤ C0 * |s| ∧
+        |tubeLt μ γ θ (t, s)| ≤ C0 * |s| ∧
+        |tubeLs μ γ θ (t, s)| ≤ C0) :
+    ∃ δ > 0, ∃ C ≥ 0, ∃ C₂ ≥ 0, ContDiff ℝ 1 β ∧
       ∃ Θ : R2 → ℝ × ℝ, ∃ U : Set (ℝ × ℝ), ∃ V : Set R2,
         IsOpen U ∧ Icc a b ×ˢ Icc (-δ) δ ⊆ U ∧ IsOpen V ∧ V = tubeChart μ γ θ '' U ∧
         ContDiffOn ℝ (3 : ℕ) Θ V ∧
@@ -472,7 +480,6 @@ theorem exists_tubeInverseChart (h : IsTubeGeodesic μ γ θ) (a b : ℝ)
     simpa using (hs.toOpenPartialHomeomorph Φ).injOn
   obtain ⟨δ1, hδ1, hinj1⟩ := exists_injOn_thickening h.contDiff_tubeChart.continuous hKc hKinj
     hlocinj
-  obtain ⟨δ0, hδ0, C0, hC0, β, hβ, hb⟩ := tube_fermi_strip_bounds h a b
   set U : Set (ℝ × ℝ) := thickening δ1 K ∩ tubeGood μ γ θ with hUdef
   have hUo : IsOpen U := isOpen_thickening.inter hG
   have hUG : U ⊆ tubeGood μ γ θ := inter_subset_right
@@ -633,7 +640,7 @@ theorem exists_tubeInverseChart (h : IsTubeGeodesic μ γ θ) (a b : ℝ)
   have hSG : Icc a b ×ˢ Icc (-δ) δ ⊆ tubeGood μ γ θ := hSU.trans hUG
   obtain ⟨M1, hM1, b1⟩ := strip_bound_one hG h.contDiffOn_tubeLap1 hSG
   obtain ⟨M2, hM2, b2⟩ := exists_strip_bound' h.contDiffOn_tubeLap2.continuousOn hSG
-  refine ⟨δ, hδ, max C0 M1, le_max_of_le_left hC0, M2, hM2, β, hβ, Θ, U, V, hUo, hSU, hVo, rfl,
+  refine ⟨δ, hδ, max C0 M1, le_max_of_le_left hC0, M2, hM2, hβ, Θ, U, V, hUo, hSU, hVo, rfl,
     fun y hy => (hsmooth y hy).contDiffWithinAt, hleft, hright, fun t ht s hs => ?_⟩
   have hp : ((t, s) : ℝ × ℝ) ∈ U := hSU ⟨ht, hs⟩
   obtain ⟨m1, m2, m3⟩ := hmet _ hp
@@ -650,6 +657,26 @@ theorem exists_tubeInverseChart (h : IsTubeGeodesic μ γ θ) (a b : ℝ)
     rw [h.tubeLap1_zero, sub_zero] at this
     exact this.trans (mul_le_mul_of_nonneg_right hM (abs_nonneg s))
   · rw [l2]; exact b2 t ht s hs
+
+/-- **Inverse tube chart (DKSU rung 3b-3a).** If the base geodesic `γ` is injective on `[a, b]`,
+the tube chart `Φ = tubeChart μ γ θ` has an inverse `Θ` near the strip `[a, b] × [-δ, δ]`; see
+`exists_tubeInverseChart_of_fermi`, which fixes the curvature coefficient `β` in advance. -/
+theorem exists_tubeInverseChart (h : IsTubeGeodesic μ γ θ) (a b : ℝ)
+    (hinj : InjOn γ (Icc a b)) :
+    ∃ δ > 0, ∃ C ≥ 0, ∃ C₂ ≥ 0, ∃ β : ℝ → ℝ, ContDiff ℝ 1 β ∧
+      ∃ Θ : R2 → ℝ × ℝ, ∃ U : Set (ℝ × ℝ), ∃ V : Set R2,
+        IsOpen U ∧ Icc a b ×ˢ Icc (-δ) δ ⊆ U ∧ IsOpen V ∧ V = tubeChart μ γ θ '' U ∧
+        ContDiffOn ℝ (3 : ℕ) Θ V ∧
+        (∀ p ∈ U, Θ (tubeChart μ γ θ p) = p) ∧ (∀ y ∈ V, tubeChart μ γ θ (Θ y) = y) ∧
+        ∀ t ∈ Icc a b, ∀ s ∈ Icc (-δ) δ,
+          |chartInvMetric11 μ Θ (tubeChart μ γ θ (t, s)) - 1 - β t * s ^ 2| ≤ C * |s| ^ 3 ∧
+          |chartInvMetric12 μ Θ (tubeChart μ γ θ (t, s))| ≤ C * s ^ 2 ∧
+          |chartInvMetric22 μ Θ (tubeChart μ γ θ (t, s)) - 1| ≤ C * |s| ∧
+          |chartLap1 μ Θ (tubeChart μ γ θ (t, s))| ≤ C * |s| ∧
+          |chartLap2 μ Θ (tubeChart μ γ θ (t, s))| ≤ C₂ := by
+  obtain ⟨δ0, hδ0, C0, hC0, β, hβ, hb⟩ := tube_fermi_strip_bounds h a b
+  obtain ⟨δ, hδ, C, hC, C₂, hC₂, -, h'⟩ := exists_tubeInverseChart_of_fermi h a b hinj hδ0 hC0 hβ hb
+  exact ⟨δ, hδ, C, hC, C₂, hC₂, β, hβ, h'⟩
 
 end Inverse
 
