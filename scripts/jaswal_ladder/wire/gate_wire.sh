@@ -1,0 +1,93 @@
+#!/bin/bash
+# Gate for the finished ladder files: Ladder/Wired/*.lean and Ladder/CapstoneWired.lean.
+# Usage (atlas-lean root, elan on PATH): gate_wire.sh OUT ARCHDIR     (ARCHDIR/<F>/<archive> = the chart archives of
+# finished.txt; build the charts first, one or two modules at a time: the build step here only finds them done)
+#   1. regenerate: wire.py reproduces the committed modules byte for byte
+#   2. every chart source in the tree is the one of its archive (sha256 pinned), and none is left over; no sorry,
+#      axiom or native_decide in them
+#   3. build Ladder.CapstoneWired; #print axioms of every exported theorem shows the standard axioms only
+#   4. plants, each must fail for its reason
+# Prints GATE PASS only if every step passed.
+set -u
+OUT=$1; ARCH=$2
+exec > >(tee "$OUT") 2>&1
+PKG=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder; DIR=${PKG//.//}
+W=scripts/jaswal_ladder/wire; T=$(mktemp -d); fail=0
+FIN=$(python3 -I -c "print(*eval(open('$W/finished.txt').read()))")
+echo "head $(git rev-parse HEAD)  dirty $(git status --porcelain | wc -l)  date $(date -u +%FT%TZ)  finished: $FIN"
+echo "== 1. regenerate"
+python3 -I $W/wire.py check && echo "REGEN_OK" || { echo REGEN_DIFF; fail=1; }
+for f in $FIN; do sha256sum $DIR/Wired/$f.lean; done; sha256sum $DIR/CapstoneWired.lean
+echo "== 2. chart sources"
+python3 -I - $W/finished.txt $ARCH $DIR <<'EOF' || fail=1
+import hashlib, os, re, sys, tarfile
+fin, arch, d = eval(open(sys.argv[1]).read()), sys.argv[2], sys.argv[3]
+bad = 0
+for f, (_, archs) in fin.items():
+    src = {}
+    for a, want in archs.items():
+        p = '%s/%s/%s' % (arch, f, a)
+        if hashlib.sha256(open(p, 'rb').read()).hexdigest() != want:
+            print('ARCHIVE_SHA_BAD', p); bad = 1; continue
+        with tarfile.open(p) as t:
+            for m in t.getmembers():
+                if m.isfile() and m.name.endswith('.lean'):
+                    src[m.name] = t.extractfile(m).read()
+    tree = {'%s/%s/%s' % (d, f, n): open('%s/%s/%s' % (d, f, n), 'rb').read() for n in os.listdir('%s/%s' % (d, f))}
+    if set(src) != set(tree):
+        print('SET_DIFF', f, sorted(set(src) ^ set(tree))[:5]); bad = 1
+    diff = [n for n in src if tree.get(n) != src[n]]
+    words = [n for n in src if re.search(rb'\b(sorry|admit|axiom|native_decide|unsafe|implemented_by|extern)\b', src[n])]
+    if diff or words:
+        print('SOURCE_BAD', f, diff[:5], words[:5]); bad = 1
+    print('SOURCES %s: %d modules, digest %s' % (f, len(src), hashlib.sha256(b''.join(
+        n.encode() + b'\0' + hashlib.sha256(src[n]).digest() for n in sorted(src))).hexdigest()))
+sys.exit(bad)
+EOF
+echo "== 3. build + axioms"
+lake build $PKG.CapstoneWired > $T/build.log 2>&1; rc=$?; echo "BUILD_RC=$rc"; [ $rc -eq 0 ] || { grep -m5 error $T/build.log; fail=1; }
+NS=D4Packing.CasePairs.Ladder; AX=$T/ax.lean
+{ echo "import $PKG.CapstoneWired"
+  for f in $FIN; do for t in $f.Tri.triples Wired.t${f#F}; do echo "#print axioms $NS.$t"; done; done
+  for t in OpenInputs.ladder thm_cases_of_open_triples; do echo "#print axioms $NS.Capstone.$t"; done; } > $AX
+lake env lean $AX 2>&1 | python3 -I -c 'import re, sys; print(re.sub(r"\n\s+", " ", sys.stdin.read()), end="")' | tee $T/ax.out
+want=$(grep -c '^#print' $AX); STD='(propext|Classical\.choice|Quot\.sound)'
+nstd=$(grep -cE "depends on axioms: \[$STD(, $STD)*\]$" $T/ax.out); echo "AXIOMS std=$nstd, want $want"; [ "$nstd" -eq "$want" ] || fail=1
+echo "== 4. plants"
+PD=$DIR/Wired/Plant; mkdir -p $PD
+plant() { # NAME SOURCE OLD NEW : planted copy, own namespace (OLD = NEW = '' gives the unchanged control)
+  python3 -I - "$DIR/$2.lean" "$PD/$1.lean" "$3" "$4" "$1" <<'EOF' || { echo "PLANT_BROKEN $1"; fail=1; }
+import re, sys
+s = open(sys.argv[1]).read(); old, new, name = sys.argv[3:6]
+if old:
+    assert old in s, old
+    s = s.replace(old, new, 1)
+ns = re.search(r'^namespace (\S+)$', s, re.M).group(1)
+s = s.replace('namespace %s\n' % ns, 'namespace %s.Plant%s\n' % (ns, name)).replace('end %s\n' % ns, 'end %s.Plant%s\n' % (ns, name))
+open(sys.argv[2], 'w').write(s)
+EOF
+  lake build $PKG.Wired.Plant.$1 > $T/$1.log 2>&1; }
+red() { plant "$@"; local rc=$?; if [ $rc -ne 0 ] && grep -q "^error: MathlibExt.*Plant/$1.lean" $T/$1.log; then echo "PLANT_RED $1 ($(grep -m1 "^error: MathlibExt" $T/$1.log | sed 's|.*/||' | cut -c1-120))"; else echo "PLANT_GREEN $1 rc=$rc"; fail=1; fi; }
+green() { if plant "$1" "$2" '' ''; then echo "CONTROL_GREEN $1"; else echo "CONTROL_RED $1"; fail=1; fi; }
+F1=${FIN%% *}; C=$F1/T111_c62
+green chartok $C
+# one Bernstein coefficient of a chart changed (last hex digit of the first full line of its table)
+L=$(grep -m2 '^    0x' $DIR/$C.lean | tail -1); X=${L%,}; D=${X: -1}; [ "$D" = 0 ] && N=1 || N=0
+red coeff $C "$L" "${X%?}$N,"
+# the charts of one file offered for the next one
+O=$(grep -m1 -o 'F2[0-9]_[0-9]\.Cert\.Triples' <(sed -n '/^structure OpenInputs/,/^$/p' $DIR/CapstoneWired.lean))
+O=${O%%.*}
+red file CapstoneWired "  t${O#F} := H.t${O#F}" "  t${O#F} := Wired.t${F1#F}"
+red swap CapstoneWired "  t${F1#F} := Wired.t${F1#F}" "  t${F1#F} := H.t${O#F}"
+red missing CapstoneWired "  t${F1#F} := Wired.t${F1#F}
+" ""
+red bound Wired/$F1 "$F1.Cert.Triples := by" "LBase.Triples $F1.tab $F1.ubar ($F1.upT.map (· - 1)) $F1.Tab.bQ $F1.Tab.wQ := by"
+plant sorry Wired/$F1 "  unfold $F1.Tri.L
+  rfl" "  sorry"; rc=$?
+printf 'import %s.Wired.Plant.sorry\n#print axioms %s.Wired.Plantsorry.t%s\n' $PKG $NS ${F1#F} > $T/s.lean
+if [ $rc -eq 0 ] && lake env lean $T/s.lean 2>&1 | grep -q sorryAx; then echo "PLANT_RED sorry (builds, sorryAx caught)"; else echo "PLANT_GREEN sorry rc=$rc"; fail=1; fi
+# an archive with one byte changed is refused
+A=$(python3 -I -c "print(next(iter(eval(open('$W/finished.txt').read())['$F1'][1])))"); cp $ARCH/$F1/$A $T/$A; printf 'x' >> $T/$A
+if python3 -I $W/wire.py unpack $F1 $T/$A > $T/un.log 2>&1; then echo "PLANT_GREEN archive"; fail=1; else grep -q "^sha256 of" $T/un.log && echo "PLANT_RED archive" || { echo "PLANT_BROKEN archive"; fail=1; }; fi
+rm -rf $PD .lake/build/lib/lean/$DIR/Wired/Plant .lake/build/ir/$DIR/Wired/Plant
+if [ $fail -eq 0 ]; then echo "GATE PASS"; else echo "GATE FAIL"; fi
