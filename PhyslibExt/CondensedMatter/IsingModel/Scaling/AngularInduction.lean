@@ -347,8 +347,9 @@ structure AngularInputs (M : (k : ℕ) → (Fin k → ℕ) → (Fin k → (Fin d
   extBand : ∀ m : ℕ, (∀ c : ιe m, ∃ c0 c4 cm4 : ℂ, ∀ x : ℝ,
       Qe m c x = c0 + c4 * exp (4 * I * x) + cm4 * exp (-4 * I * x)) →
     BandSep M C (2 * m + 2)
-  /-- Two-mirror data at every even order. -/
-  mirror : ∀ m : ℕ, MirrorData M C (2 * m + 2)
+  /-- Two-mirror data at every even order, from the band form at that order (the hypothesis of
+  Qiu's `lem:two-mirrors`; his Gram kernels need the band form of the reflected tuples). -/
+  mirror : ∀ m : ℕ, BandSep M C (2 * m + 2) → MirrorData M C (2 * m + 2)
 
 variable {M : (k : ℕ) → (Fin k → ℕ) → (Fin k → (Fin d → ℝ) → ℝ) → ℝ}
 
@@ -407,13 +408,14 @@ theorem rotInvariantSep_all (C : ChartRot ρ) {ιo ιe : ℕ → Type} {Qo : (m 
       · have hk : 2 * (m + 1) = 2 * m + 2 := by ring
         rw [hk]
         have hIH : RotInvariantSep M C.rot (m + m) := ih (m + m) (by omega)
-        refine rotInvariantSep_of_band C hbox (A.extBand m fun c => ?_) (A.mirror m)
-        obtain ⟨F, hF, hFQ, Y, hY, hg⟩ := A.eqTwo m hIH c
-        have hper : ∀ x : ℝ, F (x + (π / 2 : ℝ)) = F x := fun x => by
-          have := A.perEven m c x
-          rw [← hFQ, ← hFQ] at this; rw [← ofReal_add]; exact this
-        obtain ⟨c0, c4, cm4, hb⟩ := eq_band_of_contour hF hper hY hg (by linarith)
-        exact ⟨c0, c4, cm4, fun x => by rw [← hFQ]; exact hb x⟩
+        have hb : BandSep M C (2 * m + 2) := A.extBand m fun c => by
+          obtain ⟨F, hF, hFQ, Y, hY, hg⟩ := A.eqTwo m hIH c
+          have hper : ∀ x : ℝ, F (x + (π / 2 : ℝ)) = F x := fun x => by
+            have := A.perEven m c x
+            rw [← hFQ, ← hFQ] at this; rw [← ofReal_add]; exact this
+          obtain ⟨c0, c4, cm4, hb⟩ := eq_band_of_contour hF hper hY hg (by linarith)
+          exact ⟨c0, c4, cm4, fun x => by rw [← hFQ]; exact hb x⟩
+        exact rotInvariantSep_of_band C hbox hb (A.mirror m hb)
     · -- odd order `2m + 1`
       have hIH : RotInvariantSep M C.rot (m + m) := ih (m + m) (by omega)
       refine A.extConst m fun c x => ?_

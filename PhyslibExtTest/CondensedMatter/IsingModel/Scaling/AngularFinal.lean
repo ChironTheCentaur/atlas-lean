@@ -38,4 +38,14 @@ info: 'StatMech.Ising.Scaling.AngularInduction.twoConfig_nonzero_three' depends 
 -/
 #guard_msgs (whitespace := lax) in #print axioms twoConfig_nonzero_three
 
+/--
+info: 'StatMech.Ising.Scaling.AngularInduction.pinnedInputs_of_open' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms pinnedInputs_of_open
+
+/--
+info: 'StatMech.Ising.Scaling.AngularInduction.momentRotInv_ising3_open' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms momentRotInv_ising3_open
+
 end PhyslibExtTest.CondensedMatter.IsingModel.Scaling.AngularFinal
