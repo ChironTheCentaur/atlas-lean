@@ -118,7 +118,8 @@ private lemma integrableOn_bdryIntegrand {L : ℝ} {s : R3 → ℝ} (hs : ContDi
     (U : H1Box3 L) {φ : R3 → ℝ} (hφ : ContDiff ℝ 2 φ) (k : Fin 3) :
     IntegrableOn (fun x => (U.1 x : EuclideanSpace ℝ (Fin 4)) 0 *
         gradVec (fun z => φ z * gradVec s z k) x k +
-      (U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * (φ x * gradVec s x k)) (boxSetND b3 L) volume := by
+      (U.1 x : EuclideanSpace ℝ (Fin 4)) k.succ * (φ x * gradVec s x k))
+      (boxSetND b3 L) volume := by
   have hη : ContDiff ℝ 1 (fun z => φ z * gradVec s z k) :=
     (hφ.of_le (by norm_num)).mul (contDiff_gradVec_coord hs k)
   exact ((memLp_coord L U 0).integrable_mul
