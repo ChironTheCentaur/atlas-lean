@@ -14,6 +14,7 @@ Usage: uv_charts.py ROW.json OUT.lean [--ns NAMESPACE] [--fmax 6] [--fcmax 1] [-
        [--sum]   (rows with h1 + h2 > 1, on the marks with a + b <= 1 only: UVRow.pairBoundS_of of
                   ChartsUVSum.lean; the corner (h1, h2) is replaced by the edge a + b = 1, and a cap-face
                   strip may end at b = 1 - a, kind 3; charts / charts0 are then Charts.PairBoundS)
+       [--flat]  (every strip tries the box top b = h2 before the ceiling line: lower degree, cheaper in the kernel)
        [--split] [--split-strips K]   (piece modules; strips of depth >= max(K, 6) cut K levels into 2^K pieces)
 Every Bernstein test below mirrors D4Packing.Scalar.chk2 (WeightedFlags/Bern.lean, Bern2.lean) and
 the integer charts mirror UVRow.cornerPoly / strip0Poly / strip1Poly list op for list op, so the
@@ -207,7 +208,7 @@ def plan_corner(r, al, be, fmax, log, edge=False):
             log('corner (%d, %d): over 4096 pieces' % (al, be)); return None
     return sorted(out)
 
-def plan_strips(r, fmax, log, summ=False):
+def plan_strips(r, fmax, log, summ=False, flat=False):
     """Cut [0, H1] where the cap meets the ceiling (phi = 0) and where the ceiling line leaves the box
     (phi = W2 H2); bisect a failing strip. Returns the strip list or None."""
     H1, W1, W2, H2 = r['H1'], r['W1'], r['W2'], r['H2']
@@ -233,6 +234,7 @@ def plan_strips(r, fmax, log, summ=False):
             out.append((a0, a1, 2, 0)); continue
         kind = 0 if (W2 <= 0 or min(p0, p1) >= W2 * H2) else 1
         kinds = [kind] if W2 <= 0 else [kind, 1 - kind]
+        if flat and kind == 1: kinds = [0, 1]
         if summ and min(r['E'] - a0, r['E'] - a0 - a1) < H2 and (W2 <= 0 or min(p0, p1) >= 0):
             kinds = [3] + kinds if W2 * (2 * r['E'] - 2 * a0 - a1) <= p0 + p1 else kinds + [3]
         found = None
@@ -509,7 +511,7 @@ def main():
         if k is None:
             print('UV_FAIL corner %s' % name); sys.exit(2)
         ks.append(k)
-    strips = plan_strips(r, fmax, log, summ)
+    strips = plan_strips(r, fmax, log, summ, '--flat' in a)
     if strips is None:
         print('UV_FAIL face %s' % name); sys.exit(2)
     assert okS(r, ks[:3], ks[3], strips) if summ else ok(r, ks, strips)

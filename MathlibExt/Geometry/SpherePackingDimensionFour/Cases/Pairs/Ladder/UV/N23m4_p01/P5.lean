@@ -12,6 +12,6 @@ namespace D4Packing.CasePairs.Ladder.UV.N23m4_p01
 
 open D4Packing.MarkedBridge D4Packing.MarkedBridge.UVK D4Packing.Scalar
 
-theorem s_1 : row.stripOK ⟨94861, 1, 1, 4⟩ = true := by decide +kernel
+theorem s_1 : row.stripOK ⟨94861, 1, 0, 4⟩ = true := by decide +kernel
 
 end D4Packing.CasePairs.Ladder.UV.N23m4_p01

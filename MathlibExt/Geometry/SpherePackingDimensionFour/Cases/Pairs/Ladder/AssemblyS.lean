@@ -22,6 +22,11 @@ domain. `markedData_ladderS` takes the pair rows as `PairBoundS`, their bounds o
   shares of the base form; the shares of the full file differ on two pair rows.)
 -/
 
+@[expose] public section
+
+set_option autoImplicit false
+set_option linter.style.openClassical false
+
 namespace D4Packing.CasePairs.Ladder.LAsm
 
 open Finset D4Packing.MarkedBridge D4Packing.Marked D4Packing.MarkedExplicit

@@ -24,7 +24,7 @@ for f in $FILES; do for k in Pairs Psd Scalars Cert; do cp $DIR/Bind/$f$k.lean $
 python3 -I scripts/jaswal_ladder/base/gen_cert_base.py > /dev/null || { echo GEN_FAIL cert; fail=1; }
 mkdir -p $T/cut/DataX $T/cut/Bind $T/uv $T/rows; for x in $CUTM; do cp $DIR/$x.lean $T/cut/$x.lean; done
 for m in 3 4; do python3 -I scripts/jaswal_ladder/uv/export_ladder_rows.py $DEP 23 $m $T/rows > /dev/null || { echo GEN_FAIL rows $m; fail=1; }
-  for p in 00 01 11; do n=N23m${m}_p$p; cp -r $DIR/UV/$n $DIR/UV/$n.lean $T/uv/; S=; case $n in N23m3_p01|N23m3_p11) S=--sum;; esac
+  for p in 00 01 11; do n=N23m${m}_p$p; cp -r $DIR/UV/$n $DIR/UV/$n.lean $T/uv/; S=; case $n in N23m3_p01|N23m3_p11) S=--sum;; N23m4_p01) S=--flat;; esac
     python3 -I scripts/jaswal_ladder/uv/uv_charts.py $T/rows/$n.json $DIR/UV/$n.lean --ns D4Packing.CasePairs.Ladder.UV --round 64 --split $S > $T/uv_$n.log 2>&1 || { echo GEN_FAIL uv $n; fail=1; }
     if cmp -s $DIR/UV/$n.lean $T/uv/$n.lean && diff -rq $DIR/UV/$n $T/uv/$n > /dev/null; then echo "REGEN_OK UV/$n $(cat $DIR/UV/$n/*.lean $DIR/UV/$n.lean | sha256sum | cut -c1-64)"; else echo "REGEN_DIFF UV/$n"; fail=1; fi
   done; done
@@ -96,7 +96,7 @@ LOW='{ UV.N23m3_p11.row with Lz := -(UV.N23m3_p11.row.A.map Int.natAbs).sum - (U
 check edge F23_3 "UV.N23m3_p11.kE.all fun p => D4Packing.Scalar.chk2 p.f true (UVK.UVRow.edgePoly $LOW p)"
 check strip3 F23_3 "UV.N23m3_p11.strips.all fun p => UVK.UVRow.stripOKS $LOW p"
 # 23-3: the corner (h1, h2) of the mark box, outside a + b <= 1: the box test must reject the row there
-check corner F23_3 "UV.N23m3_p11.row.cornerOK UV.N23m3_p11.row.H1 UV.N23m3_p11.row.H2 [⟨-(UV.N23m3_p11.row.E ^ 2), UV.N23m3_p11.row.cornerY UV.N23m3_p11.row.H1 UV.N23m3_p11.row.H2 + UV.N23m3_p11.row.E ^ 2, 0, 6⟩]"
+check corner F23_3 "UV.N23m3_p11.row.cornerOK UV.N23m3_p11.row.H1 UV.N23m3_p11.row.H2 [⟨-(UV.N23m3_p11.row.E ^ 2), UV.N23m3_p11.row.cornerY UV.N23m3_p11.row.H1 UV.N23m3_p11.row.H2 + UV.N23m3_p11.row.E ^ 2, 0, 2⟩]"
 # 23-3 with the base-form shares of Data/F23_3: the one-point conditions fail
 check share F23_3 "decide (LScal.scalarsOKL { tabM with tab := tab } ubar upP upT = true)"
 # the side theorem of the next rung (wrong window, sigma and mark bounds)

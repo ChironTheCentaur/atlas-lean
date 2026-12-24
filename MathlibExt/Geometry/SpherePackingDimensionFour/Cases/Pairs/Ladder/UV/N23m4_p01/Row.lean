@@ -90,8 +90,8 @@ def k12 : List UVRow.Strip :=
 /-- The cap-face strips. -/
 def strips : List UVRow.Strip :=
   [⟨0, 94861, 0, 4⟩,
-    ⟨94861, 1, 1, 4⟩,
-    ⟨94862, 130930, 1, 4⟩]
+    ⟨94861, 1, 0, 4⟩,
+    ⟨94862, 130930, 0, 4⟩]
 
 theorem base : row.okBase k00 k02 k10 k12 strips = true := by decide +kernel
 
