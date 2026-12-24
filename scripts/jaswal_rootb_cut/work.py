@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Restart-proof, shardable batch for the 28-20 root(b) cut cells.
+
+The work is cut into UNITS = (file, type, chunk of CH cells, in the cell table's order). Worker K of N
+takes the units whose running index is K mod N, over the files and types given. Per unit:
+  1. dump the chunk's Bernstein data (Lean, `DumpCell.lean`) into ROOT/dump/<file>/<type>/cLLL.tsv.gz,
+     unless present (it counts only once renamed into place);
+  2. run cell_driver.py on that chunk (one cell = generate, split, build module by module; a cell counts
+     only once ROOT/cells/<file>/<type>/<cid>.done exists, with sha256 of every module and a tarball);
+  3. when every cell of the chunk has a marker, write cLLL.complete and delete the dump (it is ~20 MB per
+     cell; the PC re-dumps the cells it builds with DUMP_ONLY).
+Every step is under an hour (a chunk of 8 dumps in ~5 min; a cell is ~35 min). After a restart, rerun the
+same command: finished units and cells are skipped, at most the cell in flight is redone.
+usage: work.py K N BIG(skip|only|all) FILE:TYPE[,TYPE..] ...   e.g. work.py 0 1 skip F28_20_m8:000,001
+Env: ATLAS, R2820_ROOT (persistent: project folder), R2820_WORK (scratch), R2820_CH (default 8)."""
+import sys, os, json, gzip, glob, subprocess
+K, N, BIG = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+GEN = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.environ.get('R2820_ROOT', '/mnt/project-files/board-1215-sidework/BB7-rootb/c2820')
+WORK = os.environ.get('R2820_WORK', '/home/user/w')
+ATL = os.environ.get('ATLAS', '/home/user/atlas-lean')
+CH = int(os.environ.get('R2820_CH', '8'))
+os.environ.setdefault('R2820_ROOT', ROOT); os.environ.setdefault('R2820_WORK', WORK); os.environ.setdefault('ATLAS', ATL)
+os.environ['PATH'] = os.path.expanduser('~/.elan/bin') + ':' + os.environ['PATH']
+B = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.RootB.Cells'
+TI = {'000': 0, '001': 1, '011': 2, '111': 3}
+units = []
+for arg in sys.argv[4:]:
+    F, ts = arg.split(':')
+    for T in ts.split(','):
+        n = sum(c['ncells'] for c in json.load(open('%s/cells/%s_L%s.json' % (GEN, F, T)))['charts'])
+        for lo in range(0, n, CH):
+            units.append((F, T, lo, min(lo + CH, n)))
+mine = [u for i, u in enumerate(units) if i % N == K]
+print('worker %d/%d: %d of %d units' % (K, N, len(mine), len(units)), flush=True)
+if os.environ.get('R2820_DRY'):
+    print(mine); sys.exit(0)
+
+def cids_of(chunk):
+    out = []
+    with gzip.open(chunk, 'rt') as fh:
+        for line in fh:
+            p = line.split('\t', 2)
+            if len(p) > 2 and p[1] == 'OK':
+                out.append(p[0])
+    return out
+
+for F, T, lo, hi in mine:
+    D = '%s/dump/%s/%s' % (ROOT, F, T); S = '%s/cells/%s/%s' % (ROOT, F, T)
+    os.makedirs(D, exist_ok=True); os.makedirs(S, exist_ok=True)
+    tag = 'c%03d' % lo
+    if os.path.exists('%s/%s.complete' % (D, tag)):
+        continue
+    chunk = '%s/%s.tsv.gz' % (D, tag)
+    if not (os.path.exists(chunk) and os.path.getsize(chunk) > 0):
+        os.makedirs(ATL + '/scratch', exist_ok=True)
+        src = open(GEN + '/DumpCell.lean').read().replace('CELLIMPORT', '%s.%s.Cut.L%s' % (B, F, T)) \
+            .replace('CELLNS', 'D4Packing.CasePairs.RootB.Cells.%s.L%s' % (F, T)) \
+            .replace('TYPEIDX', str(TI[T])).replace('DATAMOD', F)
+        lf = '%s/scratch/Dump_%s_%s.lean' % (ATL, F, T); open(lf, 'w').write(src)
+        tmp = '%s/tmp_%s_%s_%d.tsv' % (WORK, F, T, lo)
+        env = dict(os.environ, DUMP_LO=str(lo), DUMP_HI=str(hi), DUMP_OUT=tmp)
+        r = subprocess.run(['lake', 'env', 'lean', '--run', lf], cwd=ATL, env=env, capture_output=True, text=True)
+        if r.returncode != 0 or not open(tmp).read().rstrip().split('\n')[-1].startswith('END'):
+            print('DUMPFAIL', F, T, lo, r.stdout[-500:], r.stderr[-500:], flush=True); continue
+        subprocess.run('gzip -c %s > %s.part && mv %s.part %s && rm %s' % (tmp, chunk, chunk, chunk, tmp), shell=True, check=True)
+    subprocess.run(['python3', '-I', GEN + '/cell_driver.py', F, T, '--dump', chunk, '--big', BIG])
+    cids = cids_of(chunk)
+    left = [c for c in cids if not os.path.exists('%s/%s.done' % (S, c)) and not os.path.exists('%s/%s.big' % (S, c))]
+    if not left:
+        open('%s/%s.complete' % (D, tag), 'w').write(json.dumps(dict(cells=cids)) + '\n')
+        os.remove(chunk)
+    print('UNIT', F, T, tag, 'left', len(left), flush=True)
+print('ALLDONE worker', K, N, flush=True)
