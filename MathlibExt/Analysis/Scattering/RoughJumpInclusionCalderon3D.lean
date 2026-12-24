@@ -36,17 +36,16 @@ Neither the backgrounds, nor the inclusions, nor the values of `γ_j` inside `D_
    hence `γ₁ = γ₂` a.e. off the inclusion, assuming `BackgroundTransfer3D`: equal DtN data of the
    full conductivities give the box Alessandrini identity for the backgrounds.
 
-## The named hypothesis `BackgroundTransfer3D` (rung 2 target, believed true)
+## The hypothesis `BackgroundTransfer3D` (proved in rung 2)
 
-A general statement, not an assumption about the data at hand: if `γ_j = β_j` on `B(0, R₂)`,
-`β₁ = β₂` for `‖x‖ > R`, `γ_j = 1` on an open preconnected `V` that reaches outside the closed cube
-and contains the shell `B(0,R₂) \ B̄(0,R₁)`, then equal weak DtN maps of `γ₁, γ₂` give
-`HabermanBoxAlessandriniZero L β₁ β₂`. Planned proof: cut a `β_j`-harmonic `u_j` off with a
-smooth `χ` (`χ = 1` on `B̄(0,R₁)`, support in `B(0,R₂)`), so `χ u_j ∈ H¹₀(Q_L)` is
-`γ_j`-harmonic off `V`; approximate it on `Q_L \ V` by `γ_j`-harmonic lifts (`runge_density`,
-#1004); pass the `γ` box Alessandrini zero (`habermanBoxAlessandriniZero_of_equalDtN_uncond`) to
-the limit. The inclusion contributes nothing in the limit because `χ u_j = 0` there, so the
-inclusion values need not be equal or known.
+A general statement, not an assumption about the data at hand: for bounded measurable `γ_j`, if
+`γ_j = β_j` on `B(0, R₂)`, `β₁ = β₂` for `‖x‖ > R`, `γ_j = 1` on an open preconnected `V` that
+reaches outside the closed cube and contains the shell `B(0,R₂) \ B̄(0,R₁)`, then equal weak DtN
+maps of `γ₁, γ₂` give `HabermanBoxAlessandriniZero L β₁ β₂`. It is PROVED in
+`BackgroundTransfer3D.backgroundTransfer3D` (cut-off `χ`, Runge approximation on `Q_L \ V`,
+limit), which also states the fused theorem with no named hypothesis
+(`BackgroundTransfer3D.rough_jump_calderon_3D`). The inclusion contributes nothing because
+`χ u_j = 0` there, so the inclusion values need not be equal or known.
 -/
 
 @[expose] public section
@@ -336,16 +335,18 @@ end Isakov
 
 /-! ## Part 3: the fused theorem, conditional on the background transfer -/
 
-/-- **The background transfer (named hypothesis; rung 2 target).** A general statement: if
-`γ_j = β_j` on `B(0, R₂)`, `β₁ = β₂` for `‖x‖ > R`, and `γ_j = 1` on an open preconnected `V`
-reaching outside the closed cube and containing the shell `B(0,R₂) \ B̄(0,R₁)`
-(`R < R₁ < R₂ < L/2`), then equal weak DtN maps of `γ₁, γ₂` give the box Alessandrini identity
-for `β₁, β₂`. See the module docstring for the planned proof. -/
+/-- **The background transfer** (proved: `BackgroundTransfer3D.backgroundTransfer3D`). For
+bounded measurable `γ_j`: if `γ_j = β_j` on `B(0, R₂)`, `β₁ = β₂` for `‖x‖ > R`, and `γ_j = 1` on
+an open preconnected `V` reaching outside the closed cube and containing the shell
+`B(0,R₂) \ B̄(0,R₁)` (`0 < R₁`, `R < R₁ < R₂ < L/2`), then equal weak DtN maps of `γ₁, γ₂` give
+the box Alessandrini identity for `β₁, β₂`. -/
 def BackgroundTransfer3D : Prop :=
   ∀ {L c_min C_max R R₁ R₂ : ℝ} (hL : 0 < L) (hc_min : 0 < c_min) {γ₁ γ₂ β₁ β₂ : R3 → ℝ}
     (hE₁ : IsMeasurableAnisoElliptic L c_min C_max (isoMat3 γ₁))
     (hE₂ : IsMeasurableAnisoElliptic L c_min C_max (isoMat3 γ₂)) {V : Set R3},
-    R < R₁ → R₁ < R₂ → R₂ < L / 2 →
+    Measurable γ₁ → Measurable γ₂ → (∀ x, c_min ≤ γ₁ x ∧ γ₁ x ≤ C_max) →
+    (∀ x, c_min ≤ γ₂ x ∧ γ₂ x ≤ C_max) →
+    0 < R₁ → R < R₁ → R₁ < R₂ → R₂ < L / 2 →
     (∀ x, ‖x‖ < R₂ → γ₁ x = β₁ x) → (∀ x, ‖x‖ < R₂ → γ₂ x = β₂ x) →
     (∀ x, R < ‖x‖ → β₁ x = β₂ x) →
     IsOpen V → IsPreconnected V → (V \ closedBox3 L).Nonempty →
@@ -424,7 +425,7 @@ theorem rough_jump_calderon_3D_of_transfer (hT : BackgroundTransfer3D)
     · exact disjoint_left.mp hsep₂ h hx
     · exact hxc h
   have hZ : HabermanBoxAlessandriniZero L hL β₁ β₂ :=
-    hT hL hc_min hE₁ hE₂ hRR₁ hR₁₂ hR₂L
+    hT hL hc_min hE₁ hE₂ hm₁ hm₂ hb₁ hb₂ hR₁ hRR₁ hR₁₂ hR₂L
       (fun x hx => hγβ₁ x (hnD₁ x hx)) (fun x hx => hγβ₂ x (hnD₂ x hx))
       (fun x hx => by rw [hβ₁.out x hx, hβ₂.out x hx])
       (isOpen_coreRegion D₁ D₂ R₁ p) isPreconnected_connectedComponentIn hVout
