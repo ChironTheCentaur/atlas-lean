@@ -18,10 +18,10 @@ mkdir -p "$LOG"
 memtry() {
   mkdir -p ${G4B_TMP:-/tmp}/g4b_mem.d ${G4B_TMP:-/tmp}/g4b_wait.d
   [ "$(flock ${G4B_TMP:-/tmp}/g4b_mem.lock bash -c 'u=0; for r in ${G4B_TMP:-/tmp}/g4b_mem.d/*; do [ -f "$r" ] || continue; p=${r##*/}
-      if kill -0 "$p" 2>/dev/null; then u=$(( u + $(cat "$r") )); else rm -f "$r"; fi; done
+      if kill -0 "$p" 2>/dev/null; then v=$(cat "$r" 2>/dev/null); u=$(( u + ${v:-0} )); else rm -f "$r"; fi; done
     now=$(date +%s); mine=$(cat ${G4B_TMP:-/tmp}/g4b_wait.d/$2 2>/dev/null || echo $now)
     for w in ${G4B_TMP:-/tmp}/g4b_wait.d/*; do [ -f "$w" ] || continue; p=${w##*/}; kill -0 "$p" 2>/dev/null || { rm -f "$w"; continue; }
-      t=$(cat "$w"); [ "$p" != "$2" ] && [ $(( now - t )) -gt 300 ] && [ "$t" -lt "$mine" ] && bl=1; done
+      t=$(cat "$w" 2>/dev/null); [ -n "$t" ] || continue; [ "$p" != "$2" ] && [ $(( now - t )) -gt 300 ] && [ "$t" -lt "$mine" ] && bl=1; done
     m=/sys/fs/cgroup/memory$(awk -F: "\$2==\"memory\"{print \$3}" /proc/self/cgroup)/memory.stat
     if [ -f "$m" ]; then a=$(awk "/^hierarchical_memory_limit /{l=\$2} /^total_rss /{r=\$2} END{print int((l-r)/1048576)-1500}" "$m")
       lim=$(awk "/^hierarchical_memory_limit /{print int(\$2/1048576)-1500}" "$m")
