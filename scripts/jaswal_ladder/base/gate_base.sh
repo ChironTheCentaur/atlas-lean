@@ -58,9 +58,10 @@ AX=$T/ax.lean; NS=D4Packing.CasePairs.Ladder
 # one line per theorem: lean wraps the axiom list after a long name
 lake env lean $AX 2>&1 | python3 -I -c 'import re, sys; print(re.sub(r"\n\s+", " ", sys.stdin.read()), end="")' > $T/ax.out
 want=$(grep -c '^#print axioms' $AX)
-nstd=$(grep -c "depends on axioms: \[propext, Classical.choice, Quot.sound\]$" $T/ax.out)
+STD='(propext|Classical\.choice|Quot\.sound)'   # any subset of the three standard axioms
+nstd=$(grep -cE "depends on axioms: \[$STD(, $STD)*\]$|does not depend on any axioms$" $T/ax.out)
 echo "AXIOMS std=$nstd, want $want"
-[ "$nstd" -eq "$want" ] || { grep -v "Classical.choice, Quot.sound\]$" $T/ax.out | head; fail=1; }
+[ "$nstd" -eq "$want" ] || { grep -vE "depends on axioms: \[$STD(, $STD)*\]$|does not depend on any axioms$" $T/ax.out | head; fail=1; }
 echo "== 3. plants (each must fail)"
 PD=$DIR/Bind/Plant; mkdir -p $PD
 red() { lake build $PKG.Bind.Plant.$1 > $T/plant_$1.log 2>&1; local rc=$?
@@ -79,7 +80,7 @@ EOF
   [ $? -eq 0 ] || { echo "PLANT_BROKEN $1"; fail=1; }; }
 # a decided statement planted false, with its twin: check NAME FILE EXPR
 check() { for tw in T F; do v=$([ $tw = T ] && echo true || echo false)
-  printf 'module\n\npublic import %s.Bind.%sCert\n\n@[expose] public section\n\nset_option maxRecDepth 100000\n\nnamespace D4Packing.CasePairs.Ladder.%s.Plant%s%s\nopen D4Packing.CasePairs.Ordinary D4Packing.CasePairs.Ladder D4Packing.MarkedBridge\n\ntheorem planted : %s = %s := by decide +kernel\n\nend D4Packing.CasePairs.Ladder.%s.Plant%s%s\n' \
+  printf 'module\n\npublic import %s.Bind.%sCert\n\n@[expose] public section\n\nset_option maxRecDepth 100000\nset_option maxHeartbeats 0\n\nnamespace D4Packing.CasePairs.Ladder.%s.Plant%s%s\nopen D4Packing.CasePairs.Ordinary D4Packing.CasePairs.Ladder D4Packing.MarkedBridge\n\ntheorem planted : %s = %s := by decide +kernel\n\nend D4Packing.CasePairs.Ladder.%s.Plant%s%s\n' \
     $PKG $2 $2 $1 $tw "$3" $v $2 $1 $tw > $PD/$1$tw.lean; done
   red $1T; green $1F; }
 P01='((0 : Fin 2), (1 : Fin 2))'
