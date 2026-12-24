@@ -29,6 +29,7 @@ ap.add_argument('--mono-max', type=int, default=4000)
 ap.add_argument('--Bq', type=int, default=48)
 ap.add_argument('--extra', type=int, default=16)
 ap.add_argument('--depth', type=int, default=40)
+ap.add_argument('--max-boxes', type=int, default=300000)   # give up (status FAIL) instead of searching without end
 ap.add_argument('--plant', default='')
 ap.add_argument('--split', default='grad')   # grad (deposit's split_axis) | rr (round robin)
 ap.add_argument('--wextra', type=int, default=8)
@@ -436,6 +437,9 @@ def split_axis(pv):
 
 def search(xx, yy, depth):
     st['boxes'] += 1
+    if st['boxes'] > a.max_boxes:
+        st['fail'] += 1
+        return 'P'
     lf = leaf(xx, yy)
     if lf is not None:
         st[lf if isinstance(lf, str) else 'M'] += 1

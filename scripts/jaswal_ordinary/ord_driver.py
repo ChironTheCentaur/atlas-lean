@@ -12,6 +12,7 @@ generator stats (.json) and the build log. OUTDIR must survive a restart (not th
 Builds take 7.5-12 GB each: K workers need about 13*K GB of free RAM. Stops between pieces when
 OUTDIR/PAUSE exists.
 """
+STRONG = {'29-24'}
 import argparse, hashlib, json, os, subprocess, sys, threading, time, queue
 ap = argparse.ArgumentParser()
 ap.add_argument('manifest'); ap.add_argument('out')
@@ -73,12 +74,20 @@ def piece(row):
         rel = 'pairs/%s/%s' % (f, sorted(x for x in os.listdir(os.path.join(DEP, 'certificates', 'pairs', f)) if x.endswith('.json'))[0])
         dsha = sha(os.path.join(DEP, 'certificates', rel))
         t0 = time.time()
-        r = subprocess.run([PY, '-I', GEN, '--atlas', ATLAS, '--tab-import', '%s.%s.Tab' % (PK, m),
+        base = [PY, '-I', GEN, '--atlas', ATLAS, '--tab-import', '%s.%s.Tab' % (PK, m),
             '--tab-pkg', '%s.Triples.%s' % (NS, m), '--data-ns', '%s.%s' % (NS, m),
             '--sys', '(%s.stdSys %s %s)' % (NS, n, N), '--deposit', rel, '--sha', dsha, '--t', t,
             '--F', F, '--J', J, '--cid', cid, '--out', mod, '--ns', '%s.Triples.%s.%s_%s' % (NS, m, TT, cid),
-            '--stats', os.path.join(od, '%s_%s.json' % (TT, cid)), '--B', '40', '--split', 'rr',
-            '--depth', '30'], cwd=ATLAS, env=ENV, capture_output=True, text=True)
+            '--stats', os.path.join(od, '%s_%s.json' % (TT, cid))]
+        # Fast settings first; if the box tree does not close, retry with the deposit's gradient split,
+        # depth 40 and 40 more guard bits (29-24's degree-14 charts need depth 29; they start there).
+        tries = [['--B', '40', '--split', 'rr', '--depth', '30'],
+                 ['--B', '60', '--wextra', '40', '--split', 'grad', '--depth', '40']]
+        if f in STRONG: tries = tries[1:]
+        for k, extra in enumerate(tries):
+            r = subprocess.run(base + extra, cwd=ATLAS, env=ENV, capture_output=True, text=True)
+            if r.returncode == 0: break
+            log(a.out, step='gen-retry', f=f, cid='%s_%s' % (TT, cid), rc=r.returncode, attempt=k)
         log(a.out, step='gen', f=f, cid='%s_%s' % (TT, cid), rc=r.returncode, s=round(time.time() - t0))
         if r.returncode != 0:
             open(os.path.join(od, '%s_%s.genfail' % (TT, cid)), 'w').write(r.stdout[-4000:] + r.stderr[-4000:])
