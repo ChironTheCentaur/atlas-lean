@@ -19,6 +19,20 @@ PL=${2:-}
 awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3, $6, $8}' "$BL" | sort -u | while read -r SL PC C ES DU; do
   DP=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL; MP=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.$SL
   NS=D4Packing.CasePairs.T2f.$SL; TY=$(echo "${PC%%_*}" | tr T t); BR=${PC#*_b}; BR=${BR%%_*}; CO=${PC##*_k}
+  # PREV (an earlier pack): a cell already in it, its module present with the sha256 its CELLS.tsv row names, is reused
+  # as is (row and module; the planted copy too when it is the planted cell), so its dump extract is not needed again
+  pr=$(awk -F'\t' -v c="$C" -v s="$SL" -v p="$PC" 'NR>1 && $1==c && $2==s && $3==p' "${PREV:-/nonexistent}/CELLS.tsv" 2>/dev/null)
+  pf=${PREV:-/nonexistent}/tree/$DP/Cells/${PC}_$C.lean
+  if [ -n "$pr" ] && [ -f "$pf" ] && [ "$(sha256sum "$pf" | cut -c1-64)" = "$(echo "$pr" | cut -f7)" ]; then
+    mkdir -p "$T/tree/$DP/Cells"; cp "$pf" "$T/tree/$DP/Cells/"; echo "$pr" >> "$T/CELLS.tsv"
+    if [ ! -f "$T/tree/$DP/Tab.lean" ]; then for m in Tab CellTab; do cp "$RUNS/slices/$SL/$m.lean" "$T/tree/$DP/" || exit 1; done; fi
+    [ -f "$T/tree/$DP/Cells/$PC.lean" ] || cp "$PREV/tree/$DP/Cells/$PC.lean" "$T/tree/$DP/Cells/" || exit 1
+    if [ "$SL $PC $C" = "${PL:-none}" ]; then pp=$PREV/planted/$DP/Cells/${PC}_$C.lean
+      [ -f "$pp" ] && [ "$(cat "$PREV/planted/PLANTED_CELL.txt")" = "$SL $PC $C" ] || { echo "PREV has no planted $PL"; exit 1; }
+      mkdir -p "$T/planted/$DP/Cells"; cp "$pp" "$T/planted/$DP/Cells/"
+      [ "$(diff "$pf" "$pp" | grep -c '^[<>]')" = 2 ] || { echo "PREV plant differs from the module in other than one line"; exit 1; }
+      echo "$SL $PC $C" > "$T/planted/.done"; fi
+    continue; fi
   case $DU in /*) ;; *) DU=$G4/corner-k16/$DU;; esac
   # moved extracts: jaswal-sp4-data results/g4b-bigcell-dumps/ (project folder near quota); same file name
   [ -s "$DU" ] || DU=${DUMP_MIRROR:-/home/user/jaswal-sp4-data/results/g4b-bigcell-dumps}/$(basename "$DU")
