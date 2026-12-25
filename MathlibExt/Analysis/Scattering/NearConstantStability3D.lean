@@ -586,4 +586,135 @@ theorem stability_core {R K : ℝ} (hR : 0 < R) (hK : 0 ≤ K) : ∃ η : ℝ, 0
         rcases min_cases ρY (t / (8 * R)) with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] <;> linarith
       linarith
 
+/-! ### The capstone -/
+
+theorem boxSetND_mono {a b : ℝ} (hab : a ≤ b) : boxSetND b3 a ⊆ boxSetND b3 b :=
+  fun x hx j => ⟨by linarith [(hx j).1], by linarith [(hx j).2]⟩
+
+/-- A symmetric perturbation with entries at most `a`, `3a ≤ 1/2`, keeps `1 + H` elliptic. -/
+theorem elliptic_one_add {H : R3 → Matrix (Fin 3) (Fin 3) ℝ} {a : ℝ}
+    (hsym : ∀ x, (H x).IsSymm) (hb : ∀ x i j, |H x i j| ≤ a) (ha : 3 * a ≤ 1 / 2) :
+    IsAnisoElliptic (1 / 2) 2 fun x => 1 + H x := by
+  intro x
+  refine ⟨Matrix.isSymm_one.add (hsym x), fun v => ?_⟩
+  have hterm : ∀ i j, |v i * H x i j * v j| ≤ a * (v i ^ 2 + v j ^ 2) / 2 := fun i j => by
+    rw [abs_mul, abs_mul]
+    have h1 := hb x i j
+    have h2 : 2 * (|v i| * |v j|) ≤ v i ^ 2 + v j ^ 2 := by
+      nlinarith [sq_abs (v i), sq_abs (v j), sq_nonneg (|v i| - |v j|)]
+    have h3 : 0 ≤ |v i| * |v j| := by positivity
+    have h4 : |v i| * |H x i j| * |v j| ≤ |v i| * a * |v j| := by gcongr
+    have h0 : 0 ≤ a := (abs_nonneg _).trans h1
+    nlinarith [mul_le_mul_of_nonneg_left h2 h0]
+  have hl : ∀ i j, -(a * (v i ^ 2 + v j ^ 2) / 2) ≤ v i * H x i j * v j := fun i j =>
+    (abs_le.1 (hterm i j)).1
+  have hu : ∀ i j, v i * H x i j * v j ≤ a * (v i ^ 2 + v j ^ 2) / 2 := fun i j =>
+    (abs_le.1 (hterm i j)).2
+  have e : dotProduct v ((1 + H x).mulVec v) = v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2 +
+      (v 0 * H x 0 0 * v 0 + v 0 * H x 0 1 * v 1 + v 0 * H x 0 2 * v 2 +
+       v 1 * H x 1 0 * v 0 + v 1 * H x 1 1 * v 1 + v 1 * H x 1 2 * v 2 +
+       v 2 * H x 2 0 * v 0 + v 2 * H x 2 1 * v 1 + v 2 * H x 2 2 * v 2) := by
+    rw [Matrix.add_mulVec, Matrix.one_mulVec, dotProduct_add]
+    simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_three]
+    ring
+  rw [e]
+  simp only [Fin.sum_univ_three]
+  have := hl 0 0; have := hl 0 1; have := hl 0 2; have := hl 1 0; have := hl 1 1
+  have := hl 1 2; have := hl 2 0; have := hl 2 1; have := hl 2 2
+  have := hu 0 0; have := hu 0 1; have := hu 0 2; have := hu 1 0; have := hu 1 1
+  have := hu 1 2; have := hu 2 0; have := hu 2 1; have := hu 2 2
+  have h0 : 0 ≤ a := (abs_nonneg _).trans (hb x 0 0)
+  constructor <;> nlinarith [sq_nonneg (v 0), sq_nonneg (v 1), sq_nonneg (v 2)]
+
+set_option maxHeartbeats 1000000 in
+/-- **Logarithmic stability near the identity, modulo gauge (rung A4).** Given the gauge step
+`GaugeWithError` (rung A2), for every `C¹⁸`-small symmetric perturbation `P` supported in `Q_L`
+with DtN gap `ε` on `Q_L`, there is a change of coordinates `D`, the identity near `∂Q_{L+1}`,
+such that `ε = 0` forces `D_*(1 + P) = 1`, and for `ε < 1`
+`∫ |D_*(1 + P) - 1|² ≤ C ε + C δ² / log(1/ε)⁵`. -/
+theorem log_stability {L : ℝ} (hL : 0 < L) (hgw : GaugeWithError L hL) :
+    ∃ δ₁ : ℝ, 0 < δ₁ ∧ ∃ C : ℝ, 0 < C ∧
+      ∀ (δ ε : ℝ) (P : R3 → Matrix (Fin 3) (Fin 3) ℝ)
+        (hPc : ∀ i j, Continuous fun x => (1 + P x) i j)
+        (h1c : ∀ i j : Fin 3, Continuous fun _ : R3 => (1 : Matrix (Fin 3) (Fin 3) ℝ) i j)
+        (hE : IsAnisoElliptic (1 / 2) 2 fun x => 1 + P x)
+        (hE1 : IsAnisoElliptic (1 / 2) 2 fun _ : R3 => 1),
+        δ ≤ δ₁ → MSmall 18 δ P → (∀ x, x ∉ boxSetND b3 L → P x = 0) → 0 ≤ ε →
+        GapLe hL (by norm_num : (0 : ℝ) < 1 / 2) hPc h1c hE hE1 ε →
+        ∃ D : CubeDiffeo (L + 1), (∀ x : R3, (∃ j, (L + 1 / 2) / 2 ≤ |x j|) → D.F x = x) ∧
+          (ε = 0 → ∀ y, D.push (fun x => 1 + P x) y = 1) ∧
+          (ε < 1 → ∫ y, frobSq (D.push (fun x => 1 + P x) y - 1) ≤
+            C * ε + C * δ ^ 2 / Real.log ε⁻¹ ^ 5) := by
+  obtain ⟨δ₀, hδ₀, K, hK, hgw⟩ := hgw
+  have hL1 : 0 < L + 1 := by linarith
+  have hLR : 3 * ((L + 1) / 2) ^ 2 < (L + 1) ^ 2 := by nlinarith
+  obtain ⟨η, hη, C, hC, hcore⟩ := stability_core hL1 (by linarith : (0 : ℝ) ≤ 4 * K)
+  obtain ⟨B', hB', hwn⟩ := NearConstantLocalUniqueness3D.weighted_norm_le (L + 1)
+  refine ⟨min δ₀ (min (1 / (6 * K)) (η / (K * (B' + 1)))), by positivity,
+    C * (1 + B' * K ^ 2), by positivity,
+    fun δ ε P hPc h1c hE hE1 hδ hP hPs hε hgap => ?_⟩
+  have hδ0 := hP.nonneg
+  have hδa : δ ≤ δ₀ := hδ.trans (min_le_left _ _)
+  have hδb : δ ≤ 1 / (6 * K) := hδ.trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hδc : δ ≤ η / (K * (B' + 1)) := hδ.trans ((min_le_right _ _).trans (min_le_right _ _))
+  obtain ⟨D, hD, H, hpush, hH5, hHs, hsym, hdiv, htr⟩ :=
+    hgw δ ε P hPc h1c hE hE1 hδa hP hPs hε hgap
+  refine ⟨D, hD, ?_⟩
+  have hKδ : K * δ ≤ 1 / 6 := by
+    have := mul_le_mul_of_nonneg_left hδb hK.le
+    rwa [show K * (1 / (6 * K)) = 1 / 6 by field_simp] at this
+  have hKδη : K * δ ≤ η / (B' + 1) := by
+    have := mul_le_mul_of_nonneg_left hδc hK.le
+    rwa [show K * (η / (K * (B' + 1))) = η / (B' + 1) by field_simp] at this
+  have hHe : ∀ i j, Continuous fun x => H x i j := fun i j => (hH5 i j).1.continuous
+  have hHc : Continuous H := continuous_pi fun i => continuous_pi fun j => hHe i j
+  have hball : boxSetND b3 (L + 1 / 2) ⊆ Metric.closedBall (0 : R3) (L + 1) :=
+    (boxSetND_mono (by linarith)).trans (box_subset_closedBall hL1 hLR)
+  have hHs' : ∀ x, x ∉ Metric.closedBall (0 : R3) (L + 1) → H x = 0 := fun x hx =>
+    hHs x fun h => hx (hball h)
+  have hHs1 : ∀ x, x ∉ boxSetND b3 (L + 1) → H x = 0 := fun x hx =>
+    hHs x fun h => hx (boxSetND_mono (by linarith) h)
+  have hEl : IsAnisoElliptic (1 / 2) 2 fun x => 1 + H x :=
+    elliptic_one_add hsym (fun x i j => (hH5 i j).abs_le x) (by linarith)
+  have htr' := transferLe_of_bilin (pos_succ hL) hL1 hLR hHe hHs1 (by norm_num : (0 : ℝ) < 1 / 2)
+    hEl (mul_nonneg hK.le hε) htr
+  rw [show 4 * (K * ε) = 4 * K * ε by ring] at htr'
+  have hdiv' : ∀ (κ : R3) (j : Fin 3), ‖∑ i, (κ i : ℂ) * hatH H κ i j‖ ≤ 4 * K * ε * ‖κ‖ :=
+    fun κ j => (hdiv κ j).trans (by
+      have : 0 ≤ K * ε * ‖κ‖ := by positivity
+      nlinarith)
+  obtain ⟨hint, hN⟩ := hwn (K * δ) H hH5 hHs'
+  set N := ∑ i, ∑ j, ∫ κ, (1 + ‖κ‖ ^ 5) * ‖hatH H κ i j‖ ^ 2 with hN_def
+  have hN0 : 0 ≤ N := Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ =>
+    integral_nonneg fun κ => by positivity
+  have hNη : N ≤ η ^ 2 := by
+    have h1 : (K * δ) ^ 2 ≤ (η / (B' + 1)) ^ 2 :=
+      pow_le_pow_left₀ (mul_nonneg hK.le hδ0) hKδη 2
+    have h2 : B' * (η / (B' + 1)) ^ 2 ≤ η ^ 2 := by
+      rw [div_pow, ← mul_div_assoc, div_le_iff₀ (by positivity)]
+      have : B' ≤ (B' + 1) ^ 2 := by nlinarith
+      nlinarith [sq_nonneg η]
+    nlinarith
+  obtain ⟨h0, hpos⟩ := hcore H ε hHc hHs' hsym hε hdiv' htr' hint hNη
+  have hfrob : ∀ y, frobSq (D.push (fun x => 1 + P x) y - 1) = frobSq (H y) := fun y => by
+    rw [hpush y, add_sub_cancel_left]
+  refine ⟨fun hε0 y => by rw [hpush y, h0 hε0]; simp, fun hε1 => ?_⟩
+  simp only [hfrob]
+  rcases hε.eq_or_lt with hε0 | hε0
+  · rw [← hε0] at h0 ⊢
+    rw [h0 rfl]
+    simp [frobSq]
+  have ht : 0 < Real.log ε⁻¹ := Real.log_pos (one_lt_inv_iff₀.2 ⟨hε0, hε1⟩)
+  refine (hpos hε0 hε1).trans ?_
+  have hNδ : N ≤ B' * K ^ 2 * δ ^ 2 := by nlinarith
+  have ht5 : 0 < Real.log ε⁻¹ ^ 5 := by positivity
+  have hBK : 0 ≤ B' * K ^ 2 := by positivity
+  have e1 : C * ε ≤ C * (1 + B' * K ^ 2) * ε := by
+    have : C ≤ C * (1 + B' * K ^ 2) := le_mul_of_one_le_right hC.le (by linarith)
+    exact mul_le_mul_of_nonneg_right this hε
+  have e2 : C * N / Real.log ε⁻¹ ^ 5 ≤ C * (1 + B' * K ^ 2) * δ ^ 2 / Real.log ε⁻¹ ^ 5 := by
+    apply div_le_div_of_nonneg_right _ ht5.le
+    nlinarith [mul_le_mul_of_nonneg_left hNδ hC.le, mul_nonneg hC.le (sq_nonneg δ)]
+  linarith
+
 end MathlibExt.Analysis.Scattering.NearConstantStability3D
