@@ -52,7 +52,9 @@ one() {
   G="python3 -I scripts/jaswal_slices/cells/gen_cellfex.py $DUMP $cid $f --mod $MP.${PC}_$cid --slice $SL --cells $MP.$PC --cellns $NS --tname $TN --stats $LOG/$cid.json"
   # precision tiers: default fields (fast fail at 2500 boxes: every tier-1 pass so far used at most 1,293, and a failing
   # tier-1 try at 8000 cost about 60 s of a tier-2 cell's generation), then wide fields, then (CORNERS=1 only) the
-  # value bits of a near-tangent corner (B about 56, c37/C37_RESULT.md); tier 3 cells are DEFERred otherwise
+  # value bits of a near-tangent corner (B about 56, c37/C37_RESULT.md) and, since 12-25, a packed word wide enough
+  # for the multiplier leaves of degree-16 corners (--wextra 32 --Cm 32, g4/corner-k16/rule/RULE.md); a cell failing it
+  # is DEFERred to the corner list (tier=3), as is a cell failing tier 2 when CORNERS=0
   # eval form (EvalNat + FastNet: every net computed while elaborating and stored in the .olean as a numeral, the
   # kernel checks unchanged; source 13-22 kB against 374-816 kB, private memory at or below the stored form on
   # degree 16 incl. grouped cells, g4/small/DEG16_TEST.md) for every slice (EVAL=1, default); tier-3 corner cells
@@ -63,7 +65,9 @@ one() {
   G="$G$FF"
   g0=$(date +%s); tier=1
   $G --max-boxes ${T1BOXES:-2500} > "$LOG/$cid.gen" 2>&1 || { tier=2; $G --Br 44 --Bp 60 > "$LOG/$cid.gen" 2>&1; } || {
-    if [ "${CORNERS:-0}" = 1 ]; then tier=3; [ $sm = 1 ] && { sm=0; G=${G%$FF}; }; $G --Br 64 --Bp 80 --depth 60 --max-boxes 150000 > "$LOG/$cid.gen" 2>&1 || { echo "$cid GENFAIL tier=3"; return; }
+    if [ "${CORNERS:-0}" = 1 ]; then tier=3; [ $sm = 1 ] && { sm=0; G=${G%$FF}; }; $G ${TIER3:---Br 64 --Bp 80 --wextra 32 --Cm 32 --depth 60 --max-boxes 150000} > "$LOG/$cid.gen" 2>&1 ||
+      $G --Br 64 --Bp 80 --depth 60 --max-boxes 150000 > "$LOG/$cid.gen3" 2>&1 && { [ -s "$LOG/$cid.gen3" ] && mv -f "$LOG/$cid.gen3" "$LOG/$cid.gen"; true; } || {
+      echo "$cid DEFER fail=$(python3 -I -c 'import json,sys; s=json.loads(open(sys.argv[1]).readline())["stats"]; print("%d boxes=%d" % (s["fail"], s["boxes"]))' "$LOG/$cid.gen" 2>/dev/null) tier=3"; return; }
     else echo "$cid DEFER fail=$(python3 -I -c 'import json,sys; s=json.loads(open(sys.argv[1]).readline())["stats"]; print("%d boxes=%d" % (s["fail"], s["boxes"]))' "$LOG/$cid.gen" 2>/dev/null)"; return; fi; }
   scripts/jaswal_slices/cells/k16.sh "$SL" "$f" > "$LOG/$cid.k16" 2>&1 || { echo "$cid GENFAIL k16"; return; }
   gs=$(( $(date +%s) - g0 ))

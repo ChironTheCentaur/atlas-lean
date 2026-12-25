@@ -58,9 +58,10 @@ DONELIST=$R/done.tsv scripts/jaswal_slices/cells/build_cells.sh "$D" "$SL" "$PC"
 if grep -qv "PASS\|SKIP" "$R/cells.out"; then
   if ! grep -v "PASS\|SKIP" "$R/cells.out" | grep -qv "^[^ ]* DEFER"; then
     GL=${GENFAIL_LIST:-/mnt/project-files/board-1215-sidework/BB7-T2f/g4/corner-k16/GENFAIL.tsv}; mkdir -p "$(dirname "$GL")"
-    grep "^[^ ]* DEFER" "$R/cells.out" | while read -r c _ fl bx; do
+    grep "^[^ ]* DEFER" "$R/cells.out" | while read -r c _ fl bx tr; do
+      st="GENFAIL tiers 1-2 (tier 3 not tried)"; [ "${tr:-}" = tier=3 ] && st="GENFAIL tier 3 (corner rule: ${TIER3:---Br 64 --Bp 80 --wextra 32 --Cm 32 --depth 60 --max-boxes 150000})"
       ( flock 8; [ -s "$GL" ] || printf 'slice\tpiece\tcell\tstatus\tboxes_failing\tboxes\twhen\tdump\n' > "$GL"
-        grep -q "^$SL	$PC	$c	" "$GL" || printf '%s\t%s\t%s\tGENFAIL tiers 1-2 (tier 3 not tried)\t%s\t%s\t%s\t%s\n' "$SL" "$PC" "$c" "${fl#fail=}" "${bx#boxes=}" "$(date -u +%FT%TZ)" "dumps/${SL}_${PC}_$c.dump.tsv.gz" >> "$GL" ) 8> "$GL.lock"
+        grep -q "^$SL	$PC	$c	" "$GL" || printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$SL" "$PC" "$c" "$st" "${fl#fail=}" "${bx#boxes=}" "$(date -u +%FT%TZ)" "dumps/${SL}_${PC}_$c.dump.tsv.gz" >> "$GL" ) 8> "$GL.lock"
     done
     echo "PARTIAL: $(grep -c "^[^ ]* DEFER" "$R/cells.out") cells deferred to the corner list $GL"; exit 5
   fi

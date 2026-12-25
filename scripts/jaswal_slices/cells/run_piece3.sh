@@ -13,7 +13,7 @@ t0=$(date +%s)
 scripts/jaswal_slices/cells/run_piece2.sh "$DEP" "$REL" "$SL" "$TY" "$BR" "$CO" "$J" "$RUNS"; rc=$?
 if [ $rc -eq 5 ]; then   # corner cells deferred (run_piece2.sh): keep the passing cells (done list, local modules), drop the dump
   nd=$(grep -c "^[^ ]* DEFER" "$R/cells.out"); np=$(grep -c " PASS \| SKIP" "$R/cells.out")
-  printf 'slice %s piece %s cells_pass %s deferred %s PARTIAL (corner cells, tier 3 not tried)\n' "$SL" "$PC" "$np" "$nd" > "$R/PARTIAL"
+  printf 'slice %s piece %s cells_pass %s deferred %s PARTIAL (corner cells deferred to the corner list)\n' "$SL" "$PC" "$np" "$nd" > "$R/PARTIAL"
   # each deferred cell's slice of the dump (its own rows + P/T/END, which is all gen_cellfex.py reads for it: same
   # output as the full dump, checked on S2385 T000_b0_k011 e1_c0) goes next to the corner list, then the dump goes
   GD=$(dirname "${GENFAIL_LIST:-/mnt/project-files/board-1215-sidework/BB7-T2f/g4/corner-k16/GENFAIL.tsv}")/dumps; mkdir -p "$GD"
