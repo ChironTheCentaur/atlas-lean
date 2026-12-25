@@ -480,4 +480,117 @@ theorem lintegral_baseFun_plane_le {f : 𝔼 → ℂ} (hf : Continuous f) (P : �
   rw [lintegral_indicator_one (measurableSet_sliceSupp _ _ _)]
   exact volume_sliceSupp_le _ _ _
 
+/-- Weights `h_k = (2^{-k})^α`. -/
+def dyW (α : ℝ) (k : ℕ) : ℝ≥0∞ := ENNReal.ofReal (dyR k ^ α)
+
+theorem dyW_ne_zero (α : ℝ) (k : ℕ) : dyW α k ≠ 0 := by
+  unfold dyW; rw [ne_eq, ENNReal.ofReal_eq_zero, not_le]
+  exact Real.rpow_pos_of_pos (dyR_pos k) _
+
+theorem dyW_ne_top (α : ℝ) (k : ℕ) : dyW α k ≠ ⊤ := ENNReal.ofReal_ne_top
+
+/-- The weighted functionals. -/
+def dyG (f : 𝔼 → ℂ) : ℕ → 𝔼 → ℝ≥0∞
+  | 0 => fun y => (volume (closedBall (0 : 𝔼) 1))⁻¹ * baseFun f y
+  | k + 1 => fun y => (volume (closedBall (0 : 𝔼) (dyR k)) *
+      volume (closedBall (0 : 𝔼) (dyR (k + 1))))⁻¹ * stepFun f (dyR k) y
+
+theorem measurable_dyG {f : 𝔼 → ℂ} (hf : Continuous f) (k : ℕ) : Measurable (dyG f k) := by
+  cases k with
+  | zero => exact (measurable_baseFun hf).const_mul _
+  | succ k => exact (measurable_stepFun hf _).const_mul _
+
+theorem dyPiece_rpow_le {f : 𝔼 → ℂ} (hf : Continuous f) (y : 𝔼) (k : ℕ) :
+    dyPiece f y k ^ (3 : ℝ) ≤ dyG f k y := by
+  cases k with
+  | zero => exact dyPiece_zero_rpow_le hf y
+  | succ k => exact dyPiece_succ_rpow_le hf y k
+
+/-- **L6c (pointwise).** -/
+theorem enorm_rpow_le_tsum_dyG {f : 𝔼 → ℂ} (hf : Continuous f) (α : ℝ) (y : 𝔼) :
+    ‖f y‖ₑ ^ (3 : ℝ) ≤ (∑' k, dyW α k ^ (3 / 2 : ℝ)) ^ (2 : ℝ) *
+      ∑' k, (dyW α k)⁻¹ ^ (3 : ℝ) * dyG f k y := by
+  calc ‖f y‖ₑ ^ (3 : ℝ) ≤ (∑' k, dyPiece f y k) ^ (3 : ℝ) :=
+        ENNReal.rpow_le_rpow (enorm_le_tsum_dyPiece hf y) (by norm_num)
+    _ ≤ _ := tsum_rpow_three_le _ _ (dyW_ne_zero α) (dyW_ne_top α)
+    _ ≤ _ := by
+        refine mul_le_mul' le_rfl (ENNReal.tsum_le_tsum fun k => ?_)
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), mul_comm]
+        exact mul_le_mul' le_rfl (dyPiece_rpow_le hf y k)
+
+/-- The step constants. -/
+def dyK (α σ : ℝ) (k : ℕ) : ℝ≥0∞ :=
+  (dyW α (k + 1))⁻¹ ^ (3 : ℝ) * ((volume (closedBall (0 : 𝔼) (dyR k)) *
+      volume (closedBall (0 : 𝔼) (dyR (k + 1))))⁻¹ *
+    (volume (closedBall (0 : ℂ) (2 * dyR k)) * ENNReal.ofReal ((2 * dyR k) ^ (3 + 3 * σ))))
+
+/-- The kernel double integral. -/
+def slobD (σ : ℝ) (f : 𝔼 → ℂ) : ℝ≥0∞ :=
+  ∫⁻ a, ∫⁻ b, ‖f a - f b‖ₑ ^ (3 : ℝ) / ‖a - b‖ₑ ^ (3 + 3 * σ)
+
+theorem lintegral_stepFun_plane_le_kernel {f : 𝔼 → ℂ} (hf : Continuous f) (P : ℂ →ₗᵢ[ℝ] 𝔼)
+    {σ r : ℝ} (hσ : 0 ≤ σ) (hr : 0 ≤ r) (x : 𝔼) :
+    ∫⁻ w : ℂ, stepFun f r (x - P w) ≤ volume (closedBall (0 : ℂ) (2 * r)) *
+      (ENNReal.ofReal ((2 * r) ^ (3 + 3 * σ)) * slobD σ f) := by
+  refine (lintegral_stepFun_plane_le hf P r x).trans (mul_le_mul' le_rfl ?_)
+  rw [slobD, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_mono fun a => ?_
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_mono fun b => ballInd_mul_le_kernel (by linarith) (by linarith) a b _ ?_
+  intro hab; subst hab; simp
+
+/-- **L6d (plane assembly, abstract constants).** -/
+theorem lintegral_plane_le_abstract {f : 𝔼 → ℂ} (hf : Continuous f) (P : ℂ →ₗᵢ[ℝ] 𝔼) {α σ : ℝ}
+    (hσ : 0 ≤ σ) (x : 𝔼) :
+    ∫⁻ w : ℂ, ‖f (x - P w)‖ₑ ^ (3 : ℝ) ≤ (∑' k, dyW α k ^ (3 / 2 : ℝ)) ^ (2 : ℝ) *
+      ((volume (closedBall (0 : 𝔼) 1))⁻¹ * volume (closedBall (0 : ℂ) (2 * 1)) *
+          (∫⁻ a, ‖f a‖ₑ ^ (3 : ℝ)) + (∑' k, dyK α σ k) * slobD σ f) := by
+  set Cw := (∑' k, dyW α k ^ (3 / 2 : ℝ)) ^ (2 : ℝ)
+  have hmeas : ∀ k, Measurable fun w : ℂ => (dyW α k)⁻¹ ^ (3 : ℝ) * dyG f k (x - P w) :=
+    fun k => ((measurable_dyG hf k).comp
+      (continuous_const.sub P.continuous).measurable).const_mul _
+  calc ∫⁻ w : ℂ, ‖f (x - P w)‖ₑ ^ (3 : ℝ)
+      ≤ ∫⁻ w : ℂ, Cw * ∑' k, (dyW α k)⁻¹ ^ (3 : ℝ) * dyG f k (x - P w) :=
+        lintegral_mono fun w => enorm_rpow_le_tsum_dyG hf α (x - P w)
+    _ = Cw * ∑' k, (dyW α k)⁻¹ ^ (3 : ℝ) * ∫⁻ w : ℂ, dyG f k (x - P w) := by
+        rw [lintegral_const_mul _ (Measurable.tsum hmeas), lintegral_tsum
+          (fun k => (hmeas k).aemeasurable)]
+        congr 1
+        refine tsum_congr fun k => ?_
+        have hm : Measurable fun w : ℂ => dyG f k (x - P w) :=
+          (measurable_dyG hf k).comp (continuous_const.sub P.continuous).measurable
+        rw [lintegral_const_mul _ hm]
+    _ ≤ _ := by
+        refine mul_le_mul' le_rfl ?_
+        have hsplit : (∑' k, (dyW α k)⁻¹ ^ (3 : ℝ) * ∫⁻ w : ℂ, dyG f k (x - P w)) =
+            (dyW α 0)⁻¹ ^ (3 : ℝ) * (∫⁻ w : ℂ, dyG f 0 (x - P w)) +
+              ∑' k, (dyW α (k + 1))⁻¹ ^ (3 : ℝ) * ∫⁻ w : ℂ, dyG f (k + 1) (x - P w) :=
+          tsum_eq_zero_add' CompleteLattice.summable
+        rw [hsplit, ← ENNReal.tsum_mul_right]
+        have hB : ∑' k, (dyW α (k + 1))⁻¹ ^ (3 : ℝ) * ∫⁻ w : ℂ, dyG f (k + 1) (x - P w) ≤
+            ∑' k, dyK α σ k * slobD σ f := by
+          refine ENNReal.tsum_le_tsum fun k => ?_
+          simp only [dyG, dyK]
+          have hm : Measurable fun w : ℂ => stepFun f (dyR k) (x - P w) :=
+            (measurable_stepFun hf _).comp (continuous_const.sub P.continuous).measurable
+          rw [lintegral_const_mul _ hm]
+          calc _ ≤ (dyW α (k + 1))⁻¹ ^ (3 : ℝ) *
+                ((volume (closedBall (0 : 𝔼) (dyR k)) *
+                  volume (closedBall (0 : 𝔼) (dyR (k + 1))))⁻¹ *
+                  (volume (closedBall (0 : ℂ) (2 * dyR k)) *
+                    (ENNReal.ofReal ((2 * dyR k) ^ (3 + 3 * σ)) * slobD σ f))) :=
+                mul_le_mul' le_rfl (mul_le_mul' le_rfl
+                  (lintegral_stepFun_plane_le_kernel hf P hσ (dyR_pos k).le x))
+            _ = _ := by ring
+        have hA : (dyW α 0)⁻¹ ^ (3 : ℝ) * (∫⁻ w : ℂ, dyG f 0 (x - P w)) ≤
+            (volume (closedBall (0 : 𝔼) 1))⁻¹ * volume (closedBall (0 : ℂ) (2 * 1)) *
+              ∫⁻ a, ‖f a‖ₑ ^ (3 : ℝ) := by
+          have h0 : dyW α 0 = 1 := by simp [dyW, dyR]
+          rw [h0, inv_one, ENNReal.one_rpow, one_mul, dyG]
+          have hm : Measurable fun w : ℂ => baseFun f (x - P w) :=
+            (measurable_baseFun hf).comp (continuous_const.sub P.continuous).measurable
+          rw [lintegral_const_mul _ hm, mul_assoc]
+          exact mul_le_mul' le_rfl (lintegral_baseFun_plane_le hf P x)
+        exact add_le_add hA hB
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D
