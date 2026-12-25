@@ -231,4 +231,147 @@ theorem enorm_ballAvg_rpow_le {f : 𝔼 → ℂ} (hf : Continuous f) {r : ℝ} (
         mul_le_mul' le_rfl (setLIntegral_rpow_three_le _ _ hf.measurable.enorm.aemeasurable)
     _ = _ := by rw [← mul_assoc, inv_rpow_three_mul_rpow_two hV hV']
 
+/-- Indicator of `dist a y ≤ r`, as a function of the pair. -/
+def ballInd (r : ℝ) (a y : 𝔼) : ℝ≥0∞ := by classical exact if dist a y ≤ r then 1 else 0
+
+theorem measurable_ballInd (r : ℝ) : Measurable (fun p : 𝔼 × 𝔼 => ballInd r p.1 p.2) := by
+  classical
+  unfold ballInd
+  exact Measurable.ite (measurableSet_le continuous_dist.measurable measurable_const)
+    measurable_const measurable_const
+
+theorem Measurable.ballInd' {α : Type*} [MeasurableSpace α] (r : ℝ) {u v : α → 𝔼}
+    (hu : Measurable u) (hv : Measurable v) : Measurable (fun z => ballInd r (u z) (v z)) := by
+  classical
+  unfold ballInd
+  exact Measurable.ite (measurableSet_le (hu.dist hv) measurable_const)
+    measurable_const measurable_const
+
+theorem Measurable.enormSubRpow {α : Type*} [MeasurableSpace α] {f : 𝔼 → ℂ} (hf : Continuous f)
+    {u v : α → 𝔼} (hu : Measurable u) (hv : Measurable v) :
+    Measurable (fun z => ‖f (u z) - f (v z)‖ₑ ^ (3 : ℝ)) :=
+  ((hf.measurable.comp hu).sub (hf.measurable.comp hv)).eNorm.pow_const _
+
+theorem ballInd_of_le {r : ℝ} {a y : 𝔼} (h : dist a y ≤ r) : ballInd r a y = 1 := by
+  unfold ballInd; exact if_pos h
+
+theorem ballInd_of_not_le {r : ℝ} {a y : 𝔼} (h : ¬ dist a y ≤ r) : ballInd r a y = 0 := by
+  unfold ballInd; exact if_neg h
+
+attribute [irreducible] ballInd
+
+theorem ballInd_le_one (r : ℝ) (a y : 𝔼) : ballInd r a y ≤ 1 := by
+  by_cases h : dist a y ≤ r
+  · rw [ballInd_of_le h]
+  · rw [ballInd_of_not_le h]; exact zero_le
+
+theorem setLIntegral_closedBall_eq (r : ℝ) (y : 𝔼) (ψ : 𝔼 → ℝ≥0∞) :
+    ∫⁻ a in closedBall y r, ψ a = ∫⁻ a, ballInd r a y * ψ a := by
+  rw [← lintegral_indicator measurableSet_closedBall]
+  refine lintegral_congr fun a => ?_
+  by_cases h : dist a y ≤ r
+  · rw [indicator_of_mem (mem_closedBall.2 h), ballInd_of_le h, one_mul]
+  · rw [indicator_of_notMem (fun h' => h (mem_closedBall.1 h')), ballInd_of_not_le h, zero_mul]
+
+/-- The step functional in product form. -/
+def stepFun (f : 𝔼 → ℂ) (r : ℝ) (y : 𝔼) : ℝ≥0∞ :=
+  ∫⁻ a, ∫⁻ b, ballInd r a y * ballInd r b y * ‖f a - f b‖ₑ ^ (3 : ℝ)
+
+theorem setLIntegral_step_eq (f : 𝔼 → ℂ) (r : ℝ) (y : 𝔼) :
+    ∫⁻ a in closedBall y r, ∫⁻ b in closedBall y r, ‖f a - f b‖ₑ ^ (3 : ℝ) = stepFun f r y := by
+  rw [setLIntegral_closedBall_eq, stepFun]
+  refine lintegral_congr fun a => ?_
+  rw [setLIntegral_closedBall_eq, ← lintegral_const_mul' _ _
+    (ne_top_of_le_ne_top ENNReal.one_ne_top (ballInd_le_one r a y))]
+  exact lintegral_congr fun b => by ring
+
+theorem ballInd_eq_sliceSupp (P : ℂ →ₗᵢ[ℝ] 𝔼) (r : ℝ) (x a : 𝔼) (w : ℂ) :
+    ballInd r a (x - P w) = (sliceSupp P r (x - a)).indicator 1 w := by
+  have e : dist a (x - P w) = ‖x - a - P w‖ := by
+    rw [dist_eq_norm, ← norm_neg]; congr 1; abel
+  by_cases h : dist a (x - P w) ≤ r
+  · have h' : w ∈ sliceSupp P r (x - a) := by change ‖x - a - P w‖ ≤ r; rwa [← e]
+    rw [ballInd_of_le h, indicator_of_mem h', Pi.one_apply]
+  · have h' : w ∉ sliceSupp P r (x - a) := by
+      change ¬ ‖x - a - P w‖ ≤ r; rwa [← e]
+    rw [ballInd_of_not_le h, indicator_of_notMem h']
+
+theorem lintegral_ballInd_mul_le (P : ℂ →ₗᵢ[ℝ] 𝔼) (r : ℝ) (x a b : 𝔼) :
+    ∫⁻ w, ballInd r a (x - P w) * ballInd r b (x - P w) ≤
+      volume (closedBall (0 : ℂ) (2 * r)) * ballInd (2 * r) a b := by
+  by_cases hab : dist a b ≤ 2 * r
+  · rw [ballInd_of_le hab, mul_one]
+    calc ∫⁻ w, ballInd r a (x - P w) * ballInd r b (x - P w)
+        ≤ ∫⁻ w, ballInd r a (x - P w) := lintegral_mono fun w => by
+          calc _ ≤ ballInd r a (x - P w) * 1 := mul_le_mul' le_rfl (ballInd_le_one _ _ _)
+            _ = _ := mul_one _
+      _ = volume (sliceSupp P r (x - a)) := by
+          simp_rw [ballInd_eq_sliceSupp]
+          rw [lintegral_indicator_one (measurableSet_sliceSupp _ _ _)]
+      _ ≤ _ := volume_sliceSupp_le _ _ _
+  · have h0 : ∀ w, ballInd r a (x - P w) * ballInd r b (x - P w) = 0 := by
+      intro w
+      by_cases ha : dist a (x - P w) ≤ r
+      · have hb : ¬ dist b (x - P w) ≤ r := by
+          intro hb; apply hab
+          calc dist a b ≤ dist a (x - P w) + dist b (x - P w) := dist_triangle_right _ _ _
+            _ ≤ 2 * r := by linarith
+        rw [ballInd_of_not_le hb, mul_zero]
+      · rw [ballInd_of_not_le ha, zero_mul]
+    simp only [h0, lintegral_zero]
+    exact zero_le
+
+theorem measurable_stepIntegrand (f : 𝔼 → ℂ) (hf : Continuous f) (P : ℂ →ₗᵢ[ℝ] 𝔼) (r : ℝ)
+    (x : 𝔼) :
+    Measurable (fun q : (ℂ × 𝔼) × 𝔼 => ballInd r q.1.2 (x - P q.1.1) *
+      ballInd r q.2 (x - P q.1.1) * ‖f q.1.2 - f q.2‖ₑ ^ (3 : ℝ)) := by
+  have hP : Measurable fun q : (ℂ × 𝔼) × 𝔼 => x - P q.1.1 :=
+    (continuous_const.sub (P.continuous.comp (continuous_fst.comp continuous_fst))).measurable
+  have h1 : Measurable fun q : (ℂ × 𝔼) × 𝔼 => ballInd r q.1.2 (x - P q.1.1) :=
+    Measurable.ballInd' r (measurable_snd.comp measurable_fst) hP
+  have h2 : Measurable fun q : (ℂ × 𝔼) × 𝔼 => ballInd r q.2 (x - P q.1.1) :=
+    Measurable.ballInd' r measurable_snd hP
+  have h3 : Measurable fun q : (ℂ × 𝔼) × 𝔼 => ‖f q.1.2 - f q.2‖ₑ ^ (3 : ℝ) :=
+    Measurable.enormSubRpow hf (measurable_snd.comp measurable_fst) measurable_snd
+  exact (h1.mul h2).mul h3
+
+/-- **L4 (plane integration of the step functional).** -/
+theorem lintegral_stepFun_plane_le {f : 𝔼 → ℂ} (hf : Continuous f) (P : ℂ →ₗᵢ[ℝ] 𝔼) (r : ℝ)
+    (x : 𝔼) :
+    ∫⁻ w : ℂ, stepFun f r (x - P w) ≤ volume (closedBall (0 : ℂ) (2 * r)) *
+      ∫⁻ a, ∫⁻ b, ballInd (2 * r) a b * ‖f a - f b‖ₑ ^ (3 : ℝ) := by
+  have hH := measurable_stepIntegrand f hf P r x
+  unfold stepFun
+  rw [lintegral_lintegral_swap (hH.lintegral_prod_right').aemeasurable]
+  have hc : volume (closedBall (0 : ℂ) (2 * r)) ≠ ⊤ := measure_closedBall_lt_top.ne
+  rw [← lintegral_const_mul' _ _ hc]
+  refine lintegral_mono fun a => ?_
+  have hHa : Measurable (fun q : ℂ × 𝔼 => ballInd r a (x - P q.1) *
+      ballInd r q.2 (x - P q.1) * ‖f a - f q.2‖ₑ ^ (3 : ℝ)) :=
+    hH.comp ((measurable_fst.prodMk measurable_const).prodMk measurable_snd)
+  rw [lintegral_lintegral_swap hHa.aemeasurable, ← lintegral_const_mul' _ _ hc]
+  refine lintegral_mono fun b => ?_
+  rw [lintegral_mul_const' _ _ (ENNReal.rpow_ne_top_of_nonneg (by norm_num) eNorm_ne_top),
+    ← mul_assoc]
+  exact mul_le_mul' (lintegral_ballInd_mul_le P r x a b) le_rfl
+
+/-- Kernel comparison on the band `dist a b ≤ ρ`. -/
+theorem ballInd_mul_le_kernel {ρ p : ℝ} (hρ : 0 ≤ ρ) (hp : 0 < p) (a b : 𝔼) (g : ℝ≥0∞)
+    (hg : a = b → g = 0) :
+    ballInd ρ a b * g ≤ ENNReal.ofReal (ρ ^ p) * (g / ‖a - b‖ₑ ^ p) := by
+  by_cases hab : dist a b ≤ ρ
+  · rw [ballInd_of_le hab, one_mul]
+    rcases eq_or_ne a b with rfl | hne
+    · simp [hg rfl]
+    have hn0 : ‖a - b‖ₑ ≠ 0 := by simpa [sub_eq_zero] using hne
+    have hn : ‖a - b‖ₑ ^ p ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.2 hn0) eNorm_ne_top).ne'
+    have ht : ‖a - b‖ₑ ^ p ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg hp.le eNorm_ne_top
+    calc g = g / ‖a - b‖ₑ ^ p * ‖a - b‖ₑ ^ p := (ENNReal.div_mul_cancel hn ht).symm
+      _ ≤ g / ‖a - b‖ₑ ^ p * ENNReal.ofReal (ρ ^ p) := by
+          refine mul_le_mul' le_rfl ?_
+          rw [← ENNReal.ofReal_rpow_of_nonneg hρ hp.le, ← ofReal_norm, ← dist_eq_norm]
+          exact ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal hab) hp.le
+      _ = _ := mul_comm _ _
+  · rw [ballInd_of_not_le hab, zero_mul]; exact zero_le
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D
