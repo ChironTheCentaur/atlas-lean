@@ -486,6 +486,195 @@ theorem chordMinimizes_of_inU (hH : IsBncMetric H) {R : ℝ} (hR : 0 < R) {y : V
   filter_upwards [hcal] with a' ha'
   rw [ha', Function.comp_apply, embT_apply]
 
+lemma isGeodesicOn_mono {γ : ℝ → V2 × V2 × ℝ × ℝ} {S S' : ℝ} (hγ : IsGeodesicOn H γ S)
+    (h : S' ≤ S) : IsGeodesicOn H γ S' := fun t ht => hγ t ⟨ht.1, ht.2.trans h⟩
+
+lemma eventually_lt_of_hasDerivAt_neg {u : ℝ → ℝ} {d : ℝ} (hu : HasDerivAt u d 0) (hd : d < 0) :
+    ∀ᶠ t in 𝓝[>] (0 : ℝ), u t < u 0 := by
+  have h := (hu.tendsto_slope_zero_right).eventually (Iio_mem_nhds hd)
+  filter_upwards [h, self_mem_nhdsWithin] with t ht htp
+  simp only [zero_add, smul_eq_mul, mem_Iio] at ht
+  have htp' : 0 < t := htp
+  have := (mul_neg_iff.1 ht)
+  rcases this with ⟨h1, h2⟩ | ⟨h1, _⟩
+  · linarith
+  · exact absurd (inv_pos.2 htp') (not_lt.2 h1.le)
+
+lemma bncMom_timeScale (μ : ℝ) (γ : ℝ → V2 × V2 × ℝ × ℝ) (u : ℝ) :
+    bncMom H (timeScale μ γ u) = μ • bncMom H (γ (μ * u)) := by
+  simp only [bncMom, timeScale, map_smul, emb_smul]
+
+/-- **J9d, short chords.** In the setting of `exists_bdist_eq_chord` (`hU`, `hbd`), let the
+boundary be strictly convex at `a` (`dist a y < σ`) and `w ≠ 0`. For all small `λ > 0`, every
+chord from `(a, w, 0, λ)` ends within `σ` of `y` and minimizes. -/
+theorem short_of_setup (hH : IsBncMetric H) {R : ℝ} (hR : 0 < R) {y : V2} {ρ δ σ : ℝ}
+    (hU : IsMetricSimpleOn (isCometric_bncCometric hH) hR (ball (emb y 0) δ)) (hσδ : σ < δ)
+    (hbd : ∀ a b : V2, dist a y < σ → dist b y < σ → a ≠ b →
+      ∃ ζ ∈ metricPolarDomain (isCometric_bncCometric hH) hR (emb b 0) (ball (emb y 0) δ),
+        metricExp (isCometric_bncCometric hH) hR (emb b 0) ζ = emb a 0 ∧
+        bdist (halfBox y ρ) H a b = metricNorm (bncCometric H) (emb b 0) ζ)
+    {a : V2} (ha : dist a y < σ) (hconva : ∀ w : V2, w ≠ 0 → ⟪dNor H a 0 w, w⟫ < 0)
+    {w : V2} (hw : w ≠ 0) :
+    ∀ᶠ lam in 𝓝[>] (0 : ℝ), ∀ γ s, IsChord H γ s → γ 0 = (a, w, 0, lam) →
+      (γ s).1 ∈ ball y σ ∧ ChordMinimizes (halfBox y ρ) H γ s := by
+  have hGb := isCometric_bncCometric hH
+  set U := ball (emb y 0) δ with hUdef
+  set η := σ - dist a y with hη
+  have hη0 : 0 < η := by rw [hη]; linarith
+  have hBU : ball (emb a 0) η ⊆ U := by
+    intro z hz
+    rw [hUdef, mem_ball]
+    have h1 : dist (emb a 0) (emb y 0) = dist a y := by
+      rw [dist_eq_norm, dist_eq_norm, emb_sub_emb, norm_emb_zero]
+    calc dist z (emb y 0) ≤ dist z (emb a 0) + dist (emb a 0) (emb y 0) := dist_triangle _ _ _
+      _ < η + dist a y := by rw [h1]; linarith [mem_ball.1 hz]
+      _ = σ := by rw [hη]; ring
+      _ < δ := hσδ
+  obtain ⟨M, hM0, hM⟩ := exists_metricFlow_speed_bound hGb hR
+  set τ₀ := η / (M + 1) with hτ₀
+  have hτ₀p : 0 < τ₀ := by positivity
+  have hnear : ∀ θ : Ed 3, ∀ t ∈ Icc 0 τ₀,
+      (metricFlow hGb hR t (emb a 0, θ)).1 ∈ ball (emb a 0) η := by
+    intro θ t ht
+    rw [mem_ball, dist_eq_norm]
+    have h1 := hM (emb a 0, θ) t ht.1
+    have h2 : M * t ≤ M * τ₀ := mul_le_mul_of_nonneg_left ht.2 hM0
+    have h3 : M * τ₀ < η := by
+      rw [hτ₀, mul_div_assoc']
+      rw [div_lt_iff₀ (by positivity)]; nlinarith
+    exact h1.trans_lt (h2.trans_lt h3)
+  have hR' : ∀ θ : Ed 3, ∀ t ∈ Icc 0 τ₀, ‖(metricFlow hGb hR t (emb a 0, θ)).1‖ ≤ R :=
+    fun θ t ht => mem_closedBall_zero_iff.1 (hU.subset_ball (hBU (hnear θ t ht)))
+  -- the initial covectors
+  set ξ : ℝ → Ed 3 := fun lam => emb (H a 0 w) lam with hξ
+  have hHw : H a 0 w ≠ 0 := by
+    intro h; have := hH.pos a 0 w hw; rw [h, inner_zero_left] at this; exact lt_irrefl _ this
+  have hξ0 : ξ 0 ≠ 0 := by
+    intro h; apply hHw
+    have := congrArg tanPart h
+    simp only [hξ, tanPart_emb] at this
+    rw [this]; ext i; fin_cases i <;> simp [tanPart]
+  set θ : ℝ → Ed 3 := fun lam => metricDir (bncCometric H) (emb a 0) (ξ lam) with hθ
+  have hθE : ∀ lam, ξ lam ≠ 0 → metricHam (bncCometric H) (emb a 0, θ lam) = 1 / 2 :=
+    fun lam h => metricHam_metricDir hGb h
+  have hband : ∀ lam, ξ lam ≠ 0 →
+      metricHam (bncCometric H) (emb a 0, θ lam) ∈ Icc (3 / 8 : ℝ) (5 / 8) := fun lam h => by
+    rw [hθE lam h]; norm_num
+  -- the tangent geodesic dips below the boundary
+  set c₀ := fun t => bncState H (metricFlow hGb hR t (emb a 0, θ 0)) with hc₀
+  have hc₀g : IsGeodesicOn H c₀ τ₀ := isGeodesicOn_metricFlow hH hR (hband 0 hξ0) (hR' _)
+  have hc₀0 : (c₀ 0).2.2.2 = 0 := by
+    simp [hc₀, bncState, metricFlow_zero, bncCometric_apply, hθ, metricDir, hξ, emb]
+  have hvel0 : bncVel (c₀ 0) ≠ 0 := by
+    intro h0
+    have hE := hθE 0 hξ0
+    simp only [hc₀, bncVel_bncState, metricFlow_zero] at h0
+    simp only [metricHam, h0, inner_zero_right, mul_zero] at hE
+    norm_num at hE
+  have htan0 : (c₀ 0).2.1 ≠ 0 := by
+    intro hb; apply hvel0; rw [bncVel, hb, hc₀0]; ext i; fin_cases i <;> simp [emb]
+  have hgeoP : geoP H (c₀ 0).1 (c₀ 0).2.2.1 (c₀ 0).2.1 (c₀ 0).2.2.2 < 0 := by
+    have h1 : (c₀ 0).1 = a := by simp [hc₀, bncState, metricFlow_zero]
+    have h2 : (c₀ 0).2.2.1 = 0 := by simp [hc₀, bncState, metricFlow_zero]
+    rw [geoP, h1, h2]
+    exact mul_neg_of_pos_of_neg (by norm_num) (hconva _ htan0)
+  have hd0 := hc₀g 0 ⟨le_rfl, hτ₀p.le⟩
+  rw [geoField_apply] at hd0
+  have hu_ev := eventually_lt_of_hasDerivAt_neg hd0.snd.snd.snd hgeoP
+  rw [hc₀0] at hu_ev
+  obtain ⟨t₂, ht₂, ht₂s⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hu_ev
+  set t₁ := min t₂ τ₀ / 2 with ht₁
+  have ht₂p : 0 < t₂ := ht₂
+  have ht₁p : 0 < t₁ := by positivity
+  have ht₁t₂ : t₁ < t₂ := by rw [ht₁]; linarith [min_le_left t₂ τ₀]
+  have ht₁τ : t₁ ≤ τ₀ := by rw [ht₁]; linarith [min_le_right t₂ τ₀]
+  have hf₀ : (c₀ t₁).2.2.1 < 0 := by
+    obtain ⟨c, hc, hcs⟩ := exists_hasDerivAt_eq_slope (fun t => (c₀ t).2.2.1)
+      (fun t => (c₀ t).2.2.2) ht₁p
+      (fun t ht => by
+        have := hc₀g t ⟨ht.1, ht.2.trans ht₁τ⟩
+        rw [geoField_apply] at this
+        have h3 : HasDerivAt (fun s => (c₀ s).2.2.1) (c₀ t).2.2.2 t := this.snd.snd.fst
+        exact h3.continuousAt.continuousWithinAt)
+      (fun t ht => by
+        have := hc₀g t ⟨ht.1.le, ht.2.le.trans ht₁τ⟩
+        rw [geoField_apply] at this
+        exact this.snd.snd.fst)
+    have hneg : (c₀ c).2.2.2 < 0 := ht₂s ⟨hc.1, hc.2.trans ht₁t₂⟩
+    have hz : (c₀ 0).2.2.1 = 0 := by simp [hc₀, bncState, metricFlow_zero]
+    rw [hcs, hz, sub_zero, sub_zero] at hneg
+    exact (div_neg_iff.1 hneg).elim (fun h => absurd h.2 (not_lt.2 ht₁p.le)) (fun h => h.1)
+  -- continuity in `λ`
+  have hξc : Continuous ξ := by
+    rw [hξ]; simp_rw [emb_eq]; fun_prop
+  have hθc : ContinuousAt θ 0 := by
+    have hN : ContinuousAt (fun lam => metricNorm (bncCometric H) (emb a 0) (ξ lam)) 0 :=
+      ((continuous_metricNorm (emb a 0)).comp hξc).continuousAt
+    have hN0 : metricNorm (bncCometric H) (emb a 0) (ξ 0) ≠ 0 := (metricNorm_pos hGb hξ0).ne'
+    exact (hN.inv₀ hN0).smul hξc.continuousAt
+  have hΦc : ContinuousAt (fun lam => (metricFlow hGb hR t₁ (emb a 0, θ lam)).1 0) 0 := by
+    have hfl := (metricFlow_contDiff hGb hR 0).continuous
+    have : ContinuousAt (fun lam => ((emb a 0, θ lam), t₁)) 0 :=
+      (continuousAt_const.prodMk hθc).prodMk continuousAt_const
+    exact ((continuous_apply 0).comp (PiLp.continuous_ofLp 2 _)).continuousAt.comp
+      ((continuous_fst.comp hfl).continuousAt.comp this)
+  have hΦ0 : (metricFlow hGb hR t₁ (emb a 0, θ 0)).1 0 < 0 := hf₀
+  have hev := (nhdsWithin_le_nhds (s := Ioi (0 : ℝ))) (hΦc.eventually (Iio_mem_nhds hΦ0))
+  filter_upwards [hev, self_mem_nhdsWithin] with lam hΦ hlam γ s hch h0
+  have hlam' : 0 < lam := hlam
+  -- the chord, run at unit speed, is the flow from `(a, θ λ)`
+  have hξl : ξ lam ≠ 0 := bncMom_ne_zero_of_pos (H := H) (X := (a, w, 0, lam)) hlam'
+  have hmomγ : bncMom H (γ 0) = ξ lam := by rw [h0]; rfl
+  set σl := metricNorm (bncCometric H) (emb a 0) (ξ lam) with hσl
+  have hσlp : 0 < σl := metricNorm_pos hGb hξl
+  have hμ : 0 < σl⁻¹ := inv_pos.2 hσlp
+  set γ' := timeScale σl⁻¹ γ
+  have hγ' : IsGeodesicOn H γ' (s / σl⁻¹) := hasDerivAt_timeScale hμ hch.2.1
+  set T := s / σl⁻¹ with hT
+  have hTe : T = σl * s := by rw [hT, div_inv_eq_mul, mul_comm]
+  have hposγ' : ∀ u, bncPos (γ' u) = bncPos (γ (σl⁻¹ * u)) := fun u => rfl
+  have hγ'0 : γ' 0 = bncState H (metricFlow hGb hR 0 (emb a 0, θ lam)) := by
+    rw [metricFlow_zero, ← bncState_bnc hH (γ' 0), hposγ', bncMom_timeScale, mul_zero, h0]
+    congr 2
+  set c := fun t => bncState H (metricFlow hGb hR t (emb a 0, θ lam)) with hc
+  have hcg : IsGeodesicOn H c τ₀ := isGeodesicOn_metricFlow hH hR (hband lam hξl) (hR' _)
+  have hTlt : T < t₁ := by
+    by_contra hle; push Not at hle
+    have heq := eqOn_of_geodesic hH (isGeodesicOn_mono hγ' hle) (isGeodesicOn_mono hcg ht₁τ)
+      hγ'0 ⟨ht₁p.le, le_rfl⟩
+    have hd : (γ' t₁).2.2.1 = (γ (σl⁻¹ * t₁)).2.2.1 := rfl
+    have hle' : σl⁻¹ * t₁ ≤ s := by
+      rw [hTe] at hle
+      have := mul_le_mul_of_nonneg_left hle hμ.le
+      rwa [← mul_assoc, inv_mul_cancel₀ hσlp.ne', one_mul] at this
+    have hnn : 0 ≤ (γ (σl⁻¹ * t₁)).2.2.1 := by
+      rcases hle'.lt_or_eq with h | h
+      · exact (hch.2.2.2.2.2 _ ⟨mul_pos hμ ht₁p, h⟩).le
+      · rw [h, hch.2.2.2.2.1]
+    have : (c t₁).2.2.1 < 0 := hΦ
+    rw [← heq, hd] at this
+    linarith
+  have heq := eqOn_of_geodesic hH hγ' (isGeodesicOn_mono hcg (hTlt.le.trans ht₁τ)) hγ'0
+  have hin : ∀ t ∈ Icc 0 s, bncPos (γ t) ∈ ball (emb a 0) η := by
+    intro t ht
+    have hts : σl * t ∈ Icc 0 T := ⟨mul_nonneg hσlp.le ht.1, by
+      rw [hTe]; exact mul_le_mul_of_nonneg_left ht.2 hσlp.le⟩
+    have h1 : bncPos (γ t) = bncPos (γ' (σl * t)) := by
+      rw [hposγ', ← mul_assoc, inv_mul_cancel₀ hσlp.ne', one_mul]
+    rw [h1, heq hts]
+    simp only [hc, bncPos_bncState]
+    exact hnear _ _ ⟨hts.1, hts.2.trans (hTlt.le.trans ht₁τ)⟩
+  have hbs : bncPos (γ s) = emb (γ s).1 0 := by
+    change emb (γ s).1 (γ s).2.2.1 = _; rw [hch.2.2.2.2.1]
+  have hb : dist (γ s).1 y < σ := by
+    have h1 := hin s ⟨hch.1.le, le_rfl⟩
+    rw [hbs, mem_ball, dist_eq_norm, emb_sub_emb, norm_emb_zero, ← dist_eq_norm] at h1
+    have := dist_triangle (γ s).1 a y
+    rw [hη] at h1; linarith
+  refine ⟨mem_ball.2 hb, ?_⟩
+  exact (chordMinimizes_of_inU hH hR hU hbd hch.1 hch.2.1 h0 hlam' hch.2.2.2.2.1
+    (fun t ht => hBU (hin t ht)) ha hb).2
+
 end Bnc
 
 end MathlibExt.Analysis.Scattering.BncMetricFlow3D
