@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Data-only pack of the big cells (g4/bigcell/BIGCELL.tsv) for a machine with more memory: everything as generated
+# Lean files at their tree paths, no scripts to run. For each listed cell:
+#   tree/<DP>/Cells/<piece>_<cell>.lean    the cell module, generated exactly as build_cells.sh would (same tier ladder:
+#                                          tier 1 eval, tier 2 eval, tier 3 stored corner rule; then k16.sh)
+#   tree/<DP>/Cells/<piece>.lean           the piece's cell table (gen_cells.py from the deposit, as run_piece2.sh)
+#   tree/<DP>/{Tab,CellTab}.lean           the slice modules (RUNS/slices/<S>/, as prep_slice.sh saved them)
+# plus planted/<piece>_<cell>.lean (one cell with one leaf changed: must be refused), CELLS.tsv (cell, slice, piece,
+# estimate, tier, form, sha256 of the module, atlas commit) and SHA256SUMS over every file (read back).
+# usage: bigcell_data.sh OUTDIR [PLANT_CELL]     (OUTDIR = jaswal-sp4-data checkout's folder for the pack)
+set -u
+O=$1; ROOT=$(cd "$(dirname "$0")/../../.." && pwd); cd "$ROOT"
+G4=/mnt/project-files/board-1215-sidework/BB7-T2f/g4; RUNS=${RUNS:-$G4/g4b_runsB}
+BL=${BIGCELL_LIST:-$G4/bigcell/BIGCELL.tsv}; DEP=${DEP:-/tmp/dep/sphere-packing-dimension-4-data}
+AC=$(git rev-parse HEAD); [ -z "$(git status --porcelain --untracked-files=no scripts/jaswal_slices)" ] || { echo "scripts not committed"; exit 1; }
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; mkdir -p "$T/tree" "$T/planted" "$T/gen"
+printf 'cell\tslice\tpiece\test_MB\ttier\tform\tsha256\tatlas_commit\tmodule\n' > "$T/CELLS.tsv"
+PL=${2:-}
+awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3, $6, $8}' "$BL" | sort -u | while read -r SL PC C ES DU; do
+  DP=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL; MP=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.$SL
+  NS=D4Packing.CasePairs.T2f.$SL; TY=$(echo "${PC%%_*}" | tr T t); BR=${PC#*_b}; BR=${BR%%_*}; CO=${PC##*_k}
+  case $DU in /*) ;; *) DU=$G4/corner-k16/$DU;; esac
+  [ -s "$DU" ] || { echo "MISSING dump extract $DU"; exit 1; }
+  gunzip -c "$DU" | awk -F'\t' -v c="$C" '$2=="OK"{n++; if($1!=c) b=1} END{exit (n!=1 || b)}' || { echo "$DU does not hold exactly $C"; exit 1; }
+  if [ ! -f "$T/tree/$DP/Tab.lean" ]; then mkdir -p "$T/tree/$DP/Cells"
+    for m in Tab CellTab; do [ -s "$RUNS/slices/$SL/$m.lean" ] || { echo "MISSING $RUNS/slices/$SL/$m.lean"; exit 1; }; cp "$RUNS/slices/$SL/$m.lean" "$T/tree/$DP/"; done; fi
+  tb=$T/tree/$DP/Cells/$PC.lean
+  if [ ! -f "$tb" ]; then
+    REL=$(awk -F'\t' -v s="$SL" -v t="$TY" -v b="$BR" -v c="$CO" '$3==s && $4==t && $5==b && $6==c {print $2}' "$RUNS/SWEEP_QUEUE.tsv")
+    [ -n "$REL" ] || { echo "$SL $PC not in SWEEP_QUEUE"; exit 1; }
+    python3 -I scripts/jaswal_slices/cells/gen_cells.py "$DEP" "$REL" "$TY" "$BR" "$CO" "$T/gen/t.json" --lean "$tb" --ns "$NS.Cells.$PC" --mod "$MP.Cells.$PC" > "$T/gen/t.log" 2>&1 || { echo "gen_cells $SL $PC failed"; exit 1; }
+    for o in "$RUNS/${SL}_$PC/table.lean" "$DP/Cells/$PC.lean"; do [ -f "$o" ] && { cmp -s "$o" "$tb" || { echo "table $SL $PC differs from $o"; exit 1; }; }; done
+  fi
+  D=$T/gen/d.tsv; gunzip -c "$DU" > "$D"; f=$T/tree/$DP/Cells/${PC}_$C.lean
+  G="python3 -I scripts/jaswal_slices/cells/gen_cellfex.py $D $C $f --mod $MP.Cells.${PC}_$C --slice $SL --cells $MP.Cells.$PC --cellns $NS.Cells.$PC --tname $TY --stats $T/gen/$C.json"
+  tier=1; form=eval
+  $G --eval --max-boxes 2500 > "$T/gen/g" 2>&1 || { tier=2; $G --eval --Br 44 --Bp 60 > "$T/gen/g" 2>&1; } || { tier=3; form=stored
+    $G --Br 64 --Bp 80 --wextra 32 --Cm 32 --depth 60 --max-boxes 150000 > "$T/gen/g" 2>&1 || $G --Br 64 --Bp 80 --depth 60 --max-boxes 150000 > "$T/gen/g" 2>&1; } ||
+    { echo "$SL $PC $C: generation failed at every tier"; exit 1; }
+  scripts/jaswal_slices/cells/k16.sh "$SL" "$f" > "$T/gen/k" 2>&1 || { echo "k16 failed on $f"; exit 1; }
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$C" "$SL" "$PC" "${ES#est=}" "$tier" "$form" "$(sha256sum "$f" | cut -c1-64)" "$AC" "$MP.Cells.${PC}_$C" >> "$T/CELLS.tsv"
+  if [ "$SL $PC $C" = "${PL:-none}" ] || { [ -z "$PL" ] && [ ! -s "$T/planted/.done" ]; }; then
+    case $form in eval) pf="--eval --max-boxes 2500"; [ $tier = 2 ] && pf="--eval --Br 44 --Bp 60";; *) pf="--Br 64 --Bp 80 --wextra 32 --Cm 32 --depth 60 --max-boxes 150000";; esac
+    p=$T/planted/$DP/Cells/${PC}_$C.lean; mkdir -p "$(dirname "$p")"
+    python3 -I scripts/jaswal_slices/cells/gen_cellfex.py $D $C $p --mod $MP.Cells.${PC}_$C --slice $SL --cells $MP.Cells.$PC --cellns $NS.Cells.$PC --tname $TY --stats $T/gen/p.json $pf --plant leaf > "$T/gen/pg" 2>&1 || { echo "plant gen failed"; exit 1; }
+    scripts/jaswal_slices/cells/k16.sh "$SL" "$p" > /dev/null 2>&1 || { echo "k16 failed on plant"; exit 1; }
+    [ "$(diff "$f" "$p" | grep -c '^[<>]')" = 2 ] || { echo "plant differs from the module in other than one line"; exit 1; }
+    echo "$SL $PC $C" > "$T/planted/.done"; fi
+done || exit 1
+mv "$T/planted/.done" "$T/planted/PLANTED_CELL.txt"; rm -rf "$T/gen"
+n=$(($(wc -l < "$T/CELLS.tsv") - 1)); [ "$n" = "$(awk -F'\t' 'NR>1 && $3!=""' "$BL" | sort -u | wc -l)" ] || { echo "cells $n != list"; exit 1; }
+cp "$BL" "$T/BIGCELL.tsv"
+( cd "$T" && find . -type f ! -name SHA256SUMS | sort | sed 's|^\./||' | xargs sha256sum > SHA256SUMS )
+mkdir -p "$O"; cp -r "$T"/. "$O"/; ( cd "$O" && sha256sum -c --quiet SHA256SUMS ) || { echo "read-back of $O failed"; exit 1; }
+echo "packed $n cells into $O (atlas $AC)"
