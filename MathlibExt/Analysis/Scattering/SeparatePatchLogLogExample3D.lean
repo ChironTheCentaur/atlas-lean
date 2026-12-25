@@ -132,7 +132,8 @@ theorem affineAprioriClass_const {L R : ℝ} (hL : 0 < L) :
     { contDiff := contDiff_const
       bnd := fun x => ⟨pow_le_pow_left₀ hL0 (by linarith) 2, pow_le_pow_left₀ (by linarith)
         (by linarith) 2⟩
-      grad := ⟨contDiff_const, fun x _ => by simp; positivity, fun x _ z _ => by simp⟩
+      grad := ⟨contDiff_const, fun x _ => by
+        simp only [fderiv_fun_const, Pi.zero_apply, norm_zero]; positivity, fun x _ z _ => by simp⟩
       layer := ⟨4 * L, 0, fun x _ _ => by
         rw [hsq x]; simp only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero]⟩
       pot := fun x _ => by rw [h0 x, norm_zero]
@@ -156,7 +157,8 @@ theorem separate_patch_loglog_two_conductivities {L R : ℝ} (hL : 0 < L) (hRL :
             (isAnisoElliptic_isoMat3 h₁.bnd) (continuous_isoMat3 h₂.contDiff.continuous)
             (isAnisoElliptic_isoMat3 h₂.bnd) (centrePatch L 1) (centrePatch L 0) ε →
           ∀ x ∈ closedBox L,
-            |γ₁ x - γ₂ x| ≤ K * Real.log (Real.log (1 / ε)) ^ (-(2 / 5 * (2 * (1 : ℝ) / (2 * 1 + 3))))) ∧
+            |γ₁ x - γ₂ x| ≤
+              K * Real.log (Real.log (1 / ε)) ^ (-(2 / 5 * (2 * (1 : ℝ) / (2 * 1 + 3))))) ∧
         ∀ ε : ℝ, 0 < ε → ε < ε₁ →
           ¬ LocalDtNClose hL (pow_pos hL 2) (continuous_isoMat3 h₁.contDiff.continuous)
             (isAnisoElliptic_isoMat3 h₁.bnd) (continuous_isoMat3 h₂.contDiff.continuous)
@@ -166,7 +168,8 @@ theorem separate_patch_loglog_two_conductivities {L R : ℝ} (hL : 0 < L) (hRL :
   have h₂ := affineAprioriClass_const (R := R) hL
   obtain ⟨-, -, -, hVD, hVN, hdisj, hfar1, hfar0, hDface, hNface, hD, hN, -⟩ :=
     adjacent_face_calderon_unique_anywhere_nonvacuous hL hRL
-  obtain ⟨K, ε₀, hK, hε₀, H⟩ := adjacent_face_calderon_loglog_stability_anywhere (c := L ^ 2) (C := (7 * L) ^ 2) (Λ := 10 * L)
+  obtain ⟨K, ε₀, hK, hε₀, H⟩ := adjacent_face_calderon_loglog_stability_anywhere
+    (c := L ^ 2) (C := (7 * L) ^ 2) (Λ := 10 * L)
     (M := 2) (β := 1) (N := 0) (α := 1) (S_H := 0) hL hRL (pow_pos hL 2)
     (pow_le_pow_left₀ hL.le (by linarith) 2) (by positivity) (by norm_num) one_pos le_rfl le_rfl
     one_pos hVD hVN hDface hNface hD hN
