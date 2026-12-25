@@ -516,9 +516,10 @@ shells `ν < ν₀` by the gain (`Σ ν^a ≤ (1 - 2^{-a})⁻¹`), and a bottom 
 theorem eLpNorm_habTail_six_le {a C τ : ℝ} (hg : HabShellGain a C) (ha0 : 0 < a) (ha : a ≤ 1 / 2)
     (hC : 0 ≤ C) (hτ : 0 < τ) (F : HabFrame) (u : 𝓢(R3, ℂ)) {J : ℕ} (hJ : habLev τ J ≤ 1) :
     eLpNorm (𝓕⁻ ((habTail τ F J).indicator ⇑(𝓕 u : 𝓢(R3, ℂ)))) 6 volume ≤
-      ENNReal.ofReal (lowConst a C * τ ^ (-a)) * habX τ F (1 / 2) u ^ (1 / 2 : ℝ) := by
+      ENNReal.ofReal (lowConst a C * τ ^ (-a)) *
+        habXHat τ F (1 / 2) ((habTail τ F J).indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) ^ (1 / 2 : ℝ) := by
   set G : R3 → ℂ := ⇑(𝓕 u : 𝓢(R3, ℂ))
-  set X := habX τ F (1 / 2) u
+  set X := habXHat τ F (1 / 2) ((habTail τ F J).indicator G)
   set m : R3 → ℝ := fun ξ => habMod τ F (freq ξ)
   have hmc : Continuous m := continuous_habMod τ F
   set L : ℕ → ℝ := fun i => habLev τ (J + i)
@@ -548,8 +549,13 @@ theorem eLpNorm_habTail_six_le {a C τ : ℝ} (hg : HabShellGain a C) (ha0 : 0 <
     rw [hT, hdec, fourierInv_add_of_integrable (hint _ hSb)
         (integrable_finsetSum' _ fun i _ => hint _ (hSh i)),
       fourierInv_finset_sum _ _ fun i _ => hint _ (hSh i)]
-  have hXP : ∀ S : Set R3, habXHat τ F (1 / 2) (S.indicator G) ≤ X := fun S =>
-    habXHat_mono F fun ξ => norm_indicator_le_norm_self G ξ
+  have hXP : ∀ S : Set R3, S ⊆ habTail τ F J → habXHat τ F (1 / 2) (S.indicator G) ≤ X :=
+    fun S hS => habXHat_mono F fun ξ => norm_indicator_le_of_subset hS G ξ
+  have hLanti : ∀ i, L i ≤ L 0 := fun i => habLev_antitone hτ (by omega)
+  have hShT : ∀ i, Sh i ⊆ habTail τ F J := fun i ξ hξ => by
+    rw [hT]; exact hξ.2.trans (hLanti i)
+  have hSbT : Sb ⊆ habTail τ F J := fun ξ hξ => by
+    rw [hT]; exact (show m ξ ≤ L N from hξ).trans (hLanti N)
   set r : ℝ := (1 / 2 : ℝ) ^ a
   have hr0 : 0 ≤ r := by positivity
   have hr1 : r < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) ha0
@@ -561,7 +567,7 @@ theorem eLpNorm_habTail_six_le {a C τ : ℝ} (hg : HabShellGain a C) (ha0 : 0 <
     have hLi := hL0 i
     have hC6 : 0 ≤ C ^ (1 / 6 : ℝ) := Real.rpow_nonneg hC _
     have h6 := eLpNorm_habQ_six_le_of_gain hg hτ (hL0 i) (eight_habLev_le hτ _) F u
-    have hQX : habQX τ F (L i) u ≤ X := hXP _
+    have hQX : habQX τ F (L i) u ≤ X := hXP _ (hShT i)
     refine (le_trans (le_of_eq rfl) h6).trans (mul_le_mul' ?_
       (ENNReal.rpow_le_rpow hQX (by norm_num)))
     rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num)]
@@ -590,7 +596,7 @@ theorem eLpNorm_habTail_six_le {a C τ : ℝ} (hg : HabShellGain a C) (ha0 : 0 <
       (fun ξ h => by
         by_contra hc
         exact h (indicator_of_notMem (show ξ ∉ Sb from hc) G))
-    refine (le_of_pow_six_le h).trans (mul_le_mul' ?_ (ENNReal.rpow_le_rpow (hXP Sb)
+    refine (le_of_pow_six_le h).trans (mul_le_mul' ?_ (ENNReal.rpow_le_rpow (hXP Sb hSbT)
       (by norm_num)))
     rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num)]
     refine ENNReal.ofReal_le_ofReal ?_
@@ -624,6 +630,97 @@ theorem eLpNorm_habTail_six_le {a C τ : ℝ} (hg : HabShellGain a C) (ha0 : 0 <
         rw [← add_mul, ← ENNReal.ofReal_add (by positivity) (by positivity)]
         congr 2
         simp only [lowConst, r]; ring
+
+/-- `‖𝓕⁻(1_S û)‖₂ ≤ τ^{-1/2} ‖1_S û‖_{X^{1/2}}`: the weight `|p_ζ| + τ` is at least `τ`. -/
+theorem eLpNorm_indicator_two_le_tau {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {S : Set R3}
+    (hS : MeasurableSet S) (u : 𝓢(R3, ℂ)) :
+    eLpNorm (𝓕⁻ (S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ)))) 2 volume ≤
+      ENNReal.ofReal (1 / τ) ^ (1 / 2 : ℝ) *
+        habXHat τ F (1 / 2) (S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) ^ (1 / 2 : ℝ) := by
+  set H : 𝓢(R3, ℂ) := 𝓕 u
+  set G := S.indicator ⇑H
+  have hG1 : Integrable G := H.integrable.indicator hS
+  have hG2 : MemLp G 2 := (H.memLp 2).indicator hS.nullMeasurableSet
+  rw [eLpNorm_fourierInv_two_eq hG1 hG2]
+  have hL2 : eLpNorm G 2 volume ^ 2 ≤ ENNReal.ofReal (1 / τ) * habXHat τ F (1 / 2) G := by
+    rw [eLpNorm_two_pow hG1.1, habXHat, two_mul_half,
+      ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine lintegral_mono fun ξ => ?_
+    have h1le : 1 ≤ ENNReal.ofReal (1 / τ) *
+        (‖habSym τ F (freq ξ)‖ₑ + ENNReal.ofReal τ) ^ (1 : ℝ) := by
+      rw [ENNReal.rpow_one]
+      calc (1 : ℝ≥0∞) = ENNReal.ofReal (1 / τ) * ENNReal.ofReal τ := by
+            rw [← ENNReal.ofReal_mul (by positivity), one_div, inv_mul_cancel₀ hτ.ne',
+              ENNReal.ofReal_one]
+        _ ≤ _ := mul_le_mul' le_rfl le_add_self
+    calc ‖G ξ‖ₑ ^ 2 = 1 * ‖G ξ‖ₑ ^ 2 := (one_mul _).symm
+      _ ≤ _ := by rw [← mul_assoc]; exact mul_le_mul' h1le le_rfl
+  have := ENNReal.rpow_le_rpow hL2 (by norm_num : (0 : ℝ) ≤ 1 / 2)
+  rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)]
+    at this
+  norm_num at this
+  simpa [one_div] using this
+
+/-- The merged piece at a level `ℓ = habLev τ J ∈ [1, 2)`: one shell plus the part below `1`,
+`‖𝓕⁻(1_{m ≤ ℓ} û)‖₆ ≤ (C^{1/6} + lowConst) (ℓ/τ)^a ‖1_{m ≤ ℓ} û‖_{X^{1/2}}`. -/
+theorem eLpNorm_habTail_six_le_lev {a C τ : ℝ} (hg : HabShellGain a C) (ha0 : 0 < a)
+    (ha : a ≤ 1 / 2) (hC : 0 ≤ C) (hτ : 0 < τ) (F : HabFrame) (u : 𝓢(R3, ℂ)) {J : ℕ}
+    (hJ1 : 1 ≤ habLev τ J) (hJ2 : habLev τ J ≤ 2) :
+    eLpNorm (𝓕⁻ ((habTail τ F J).indicator ⇑(𝓕 u : 𝓢(R3, ℂ)))) 6 volume ≤
+      ENNReal.ofReal ((C ^ (1 / 6 : ℝ) + lowConst a C) * (habLev τ J / τ) ^ a) *
+        habXHat τ F (1 / 2) ((habTail τ F J).indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) ^ (1 / 2 : ℝ) := by
+  set G : R3 → ℂ := ⇑(𝓕 u : 𝓢(R3, ℂ))
+  set ℓ := habLev τ J
+  have hℓ : 0 < ℓ := habLev_pos hτ J
+  set X := habXHat τ F (1 / 2) ((habTail τ F J).indicator G)
+  have hdec := indicator_low_eq_sum (m := fun ξ => habMod τ F (freq ξ)) G
+    (fun i => habLev τ (J + i)) (fun i => by simp only [← add_assoc, habLev_succ])
+    (fun i => (habLev_pos hτ _).le) 1
+  simp only [Finset.range_one, Finset.sum_singleton, add_zero] at hdec
+  have hT0 : habTail τ F J = {ξ | habMod τ F (freq ξ) ≤ habLev τ J} := rfl
+  have hT1 : habTail τ F (J + 1) = {ξ | habMod τ F (freq ξ) ≤ habLev τ (J + 1)} := rfl
+  have hsh : habShell τ F ℓ = {ξ | habLev τ J / 2 < habMod τ F (freq ξ) ∧
+      habMod τ F (freq ξ) ≤ habLev τ J} := rfl
+  rw [← hT0, ← hT1, ← hsh] at hdec
+  have hint : ∀ S : Set R3, MeasurableSet S → Integrable (S.indicator G) :=
+    fun S hS => (𝓕 u : 𝓢(R3, ℂ)).integrable.indicator hS
+  have hFI : 𝓕⁻ ((habTail τ F J).indicator G) =
+      𝓕⁻ ((habTail τ F (J + 1)).indicator G) + habQ τ F ℓ u := by
+    rw [hdec, fourierInv_add_of_integrable (hint _ (measurableSet_habTail τ F _))
+      (hint _ (measurableSet_habShell τ F _))]
+    rfl
+  have hsub1 : habTail τ F (J + 1) ⊆ habTail τ F J := habTail_antitone hτ F (by omega)
+  have hsub2 : habShell τ F ℓ ⊆ habTail τ F J := fun ξ h => h.2
+  have hX1 : habXHat τ F (1 / 2) ((habTail τ F (J + 1)).indicator G) ≤ X :=
+    habXHat_mono F fun ξ => norm_indicator_le_of_subset hsub1 G ξ
+  have hX2 : habQX τ F ℓ u ≤ X := habXHat_mono F fun ξ => norm_indicator_le_of_subset hsub2 G ξ
+  have hlow := eLpNorm_habTail_six_le hg ha0 ha hC hτ F u (J := J + 1)
+    (by rw [habLev_succ]; linarith)
+  have hsh6 := eLpNorm_habQ_six_le_of_gain hg hτ hℓ (eight_habLev_le hτ J) F u
+  have hC6 : 0 ≤ C ^ (1 / 6 : ℝ) := Real.rpow_nonneg hC _
+  have hlc : 0 ≤ lowConst a C := by
+    have hr1 : (1 / 2 : ℝ) ^ a < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) ha0
+    exact add_nonneg (mul_nonneg hC6 (inv_nonneg.2 (by linarith))) (by positivity)
+  have hτa : τ ^ (-a) ≤ (ℓ / τ) ^ a := by
+    rw [Real.div_rpow hℓ.le hτ.le, Real.rpow_neg hτ.le, div_eq_mul_inv]
+    exact le_mul_of_one_le_left (by positivity) (Real.one_le_rpow hJ1 ha0.le)
+  rw [hFI]
+  refine (eLpNorm_add_le (by norm_num)).trans ?_
+  calc _ ≤ ENNReal.ofReal (lowConst a C * τ ^ (-a)) * X ^ (1 / 2 : ℝ) +
+        ENNReal.ofReal (C ^ (1 / 6 : ℝ) * (ℓ / τ) ^ a) * X ^ (1 / 2 : ℝ) := by
+        refine add_le_add (hlow.trans (mul_le_mul' le_rfl
+          (ENNReal.rpow_le_rpow hX1 (by norm_num)))) (hsh6.trans (mul_le_mul' ?_
+          (ENNReal.rpow_le_rpow hX2 (by norm_num))))
+        have hq : 0 ≤ ℓ / τ := div_nonneg hℓ.le hτ.le
+        rw [ENNReal.ofReal_rpow_of_nonneg (mul_nonneg hC (Real.rpow_nonneg hq _)) (by norm_num),
+          Real.mul_rpow hC (Real.rpow_nonneg hq _), ← Real.rpow_mul hq,
+          show 6 * a * (1 / 6) = a by ring]
+    _ ≤ ENNReal.ofReal (lowConst a C * (ℓ / τ) ^ a) * X ^ (1 / 2 : ℝ) +
+        ENNReal.ofReal (C ^ (1 / 6 : ℝ) * (ℓ / τ) ^ a) * X ^ (1 / 2 : ℝ) := by
+        gcongr
+    _ = _ := by
+        rw [← add_mul, ← ENNReal.ofReal_add (by positivity) (by positivity)]
+        congr 2; ring
 
 end LowPiece
 
