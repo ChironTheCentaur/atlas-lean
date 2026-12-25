@@ -314,7 +314,8 @@ theorem isUnitCR_of_isCRZeta {ζ0 : Fin 3 → ℂ} (hζ : IsCRZeta ζ0 1) : IsUn
   rwa [e] at this
 
 theorem ez_I_mul (ξ : R3) (x : R3) :
-    ez (fun j ↦ Complex.I * (ξ j : ℂ)) x = Complex.exp (Complex.I * ∑ j, (ξ j : ℂ) * (x j : ℂ)) := by
+    ez (fun j ↦ Complex.I * (ξ j : ℂ)) x =
+      Complex.exp (Complex.I * ∑ j, (ξ j : ℂ) * (x j : ℂ)) := by
   rw [ez, linZ_apply, Finset.mul_sum]
   congr 1
   refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -503,7 +504,8 @@ theorem integral_mul_exp_cauchyPhase {ζ0 : Fin 3 → ℂ} (hζ : IsCRZeta ζ0 1
       intro j
       have hii : Integrable (fun x ↦ c * (closedBall (0 : R3) (2 * ρ)).indicator
           (fun x ↦ ‖Ψ x‖) x) volume :=
-        ((hΨs.continuous.norm.continuousOn.integrableOn_compact (isCompact_closedBall _ _)).integrable_indicator
+        ((hΨs.continuous.norm.continuousOn.integrableOn_compact
+          (isCompact_closedBall _ _)).integrable_indicator
           measurableSet_closedBall).const_mul c
       refine (norm_integral_le_integral_norm _).trans ?_
       refine (integral_mono_of_nonneg (Eventually.of_forall fun x ↦ norm_nonneg _) hii
@@ -799,8 +801,8 @@ theorem integral_zeta_W_exp_eq_zero {R R' a Q₀ : ℝ} (hR : 0 < R) (hRR' : R <
     have hgi1 : Integrable (fun x ↦ g x * e x) volume :=
       (hgs.continuous.mul hec).integrable_of_hasCompactSupport hgc.mul_right
     have hgi2 : Integrable (fun x ↦ g x * (Complex.exp (Ψ x) * e x)) volume :=
-      (hgs.continuous.mul ((Complex.continuous_exp.comp hΨc).mul hec)).integrable_of_hasCompactSupport
-        hgc.mul_right
+      (hgs.continuous.mul ((Complex.continuous_exp.comp hΨc).mul
+        hec)).integrable_of_hasCompactSupport hgc.mul_right
     have hsplit : T = (∫ x, (∑ j, ζ0 j * ((A₁ j x - mollR ε (A₁ j) x) -
           (A₂ j x - mollR ε (A₂ j) x))) * e x) -
         (∫ x, (∑ j, ζ0 j * ((A₁ j x - mollR ε (A₁ j) x) -
