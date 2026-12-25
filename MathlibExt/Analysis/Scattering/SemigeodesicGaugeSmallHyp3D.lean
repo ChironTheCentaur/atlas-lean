@@ -445,6 +445,305 @@ theorem exists_localInverse (hm : ContDiff ℝ (⊤ : ℕ∞) m) {ρ : ℝ} (hρ
           mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num) hj) (by positivity)
       _ = 2 ^ n * (Be * (Cinv * (2 ^ n * Bφ))) * δ := by simp only [δ']; ring
 
+
+/-! ## The gauged tensor as three bilinear terms -/
+
+/-- `ψ^*g - g₀` near a ball point, with `Ab = g ∘ ψ - g₀`, `P = Dψ`, `Pb = P - id`. -/
+def threeTerm (i j : Fin 3) (P Pb Ab g0f : E3 → E3 →L[ℝ] E3) (y : E3) : ℝ :=
+  pairForm i j (compL ℝ E3 E3 E3 (Ab y) (P y)) (P y) +
+    (pairForm i j (compL ℝ E3 E3 E3 (g0f y) (Pb y)) (P y) + pairForm i j (g0f y) (Pb y))
+
+theorem inner_pullback_sub_eq_bg (g₀ A P : E3 →L[ℝ] E3) (a b : E3) :
+    ⟪(g₀ + A) (P a), P b⟫ - ⟪g₀ a, b⟫ =
+      ⟪A (P a), P b⟫ + (⟪g₀ ((P - ContinuousLinearMap.id ℝ E3) a), P b⟫ +
+        ⟪g₀ a, (P - ContinuousLinearMap.id ℝ E3) b⟫) := by
+  simp only [add_apply, sub_apply,
+    ContinuousLinearMap.id_apply, map_sub, inner_add_left, inner_sub_left, inner_sub_right]
+  ring
+
+/-- **Leibniz on the three terms**, at every order `n ≤ 16`. -/
+theorem norm_iteratedFDeriv_threeTerm_le (i j : Fin 3) {P Pb Ab g0f : E3 → E3 →L[ℝ] E3}
+    {n : ℕ} (hn : n ≤ 16) (hPc : ContDiff ℝ 16 P) (hPbc : ContDiff ℝ 16 Pb)
+    (hAbc : ContDiff ℝ 16 Ab) (hg0c : ContDiff ℝ 16 g0f) (x : E3) {a b e : ℝ}
+    (hAbb : ∀ k ≤ n, ‖iteratedFDeriv ℝ k Ab x‖ ≤ a)
+    (hP2 : ∀ k ≤ n, ‖iteratedFDeriv ℝ k P x‖ ≤ 2)
+    (hPbb : ∀ k ≤ n, ‖iteratedFDeriv ℝ k Pb x‖ ≤ b)
+    (hg0b : ∀ k ≤ n, ‖iteratedFDeriv ℝ k g0f x‖ ≤ e) :
+    ‖iteratedFDeriv ℝ n (threeTerm i j P Pb Ab g0f) x‖ ≤
+      2 ^ 16 * (2 ^ 16 * (a * 2) * 2) + (2 ^ 16 * (2 ^ 16 * (e * b) * 2) + 2 ^ 16 * (e * b)) := by
+  have ha : 0 ≤ a := (norm_nonneg _).trans (hAbb 0 (Nat.zero_le _))
+  have hb : 0 ≤ b := (norm_nonneg _).trans (hPbb 0 (Nat.zero_le _))
+  have he : 0 ≤ e := (norm_nonneg _).trans (hg0b 0 (Nat.zero_le _))
+  have hle : ∀ k ≤ n, ((k : ℕ) : WithTop ℕ∞) ≤ 16 := fun k hk => by exact_mod_cast hk.trans hn
+  have hp : ∀ k ≤ n, (2 : ℝ) ^ k ≤ 2 ^ 16 := fun k hk =>
+    pow_le_pow_right₀ (by norm_num) (hk.trans hn)
+  have hAP : ∀ k ≤ n, ‖iteratedFDeriv ℝ k (fun y => compL ℝ E3 E3 E3 (Ab y) (P y)) x‖ ≤
+      2 ^ 16 * (a * 2) := by
+    intro k hk
+    refine (norm_iteratedFDeriv_bilinear_le (compL ℝ E3 E3 E3) (hAbc.of_le (hle k hk))
+      (hPc.of_le (hle k hk)) x (fun i hi => hAbb i (by omega)) (fun i hi => hP2 i (by omega))).trans
+      ?_
+    refine (mul_le_of_le_one_left (by positivity) (norm_compL_le ℝ E3 E3 E3)).trans ?_
+    exact mul_le_mul_of_nonneg_right (hp k hk) (by positivity)
+  have hGP : ∀ k ≤ n, ‖iteratedFDeriv ℝ k (fun y => compL ℝ E3 E3 E3 (g0f y) (Pb y)) x‖ ≤
+      2 ^ 16 * (e * b) := by
+    intro k hk
+    refine (norm_iteratedFDeriv_bilinear_le (compL ℝ E3 E3 E3) (hg0c.of_le (hle k hk))
+      (hPbc.of_le (hle k hk)) x (fun i hi => hg0b i (by omega)) (fun i hi => hPbb i (by omega))).trans
+      ?_
+    refine (mul_le_of_le_one_left (by positivity) (norm_compL_le ℝ E3 E3 E3)).trans ?_
+    exact mul_le_mul_of_nonneg_right (hp k hk) (by positivity)
+  have hn' := hle n le_rfl
+  have c1 : ContDiff ℝ n (fun y => compL ℝ E3 E3 E3 (Ab y) (P y)) :=
+    (hAbc.of_le hn').clm_comp (hPc.of_le hn')
+  have c2 : ContDiff ℝ n (fun y => compL ℝ E3 E3 E3 (g0f y) (Pb y)) :=
+    (hg0c.of_le hn').clm_comp (hPbc.of_le hn')
+  have t1 := norm_iteratedFDeriv_bilinear_le (pairForm i j) c1 (hPc.of_le hn') x hAP hP2
+  have t2 := norm_iteratedFDeriv_bilinear_le (pairForm i j) c2 (hPc.of_le hn') x hGP hP2
+  have t3 := norm_iteratedFDeriv_bilinear_le (pairForm i j) (hg0c.of_le hn') (hPbc.of_le hn') x
+    hg0b hPbb
+  have hB := norm_pairForm_le i j
+  have g1 : ContDiff ℝ n (fun y => pairForm i j (compL ℝ E3 E3 E3 (Ab y) (P y)) (P y)) :=
+    ((pairForm i j).contDiff.comp c1).clm_apply (hPc.of_le hn')
+  have g2 : ContDiff ℝ n (fun y => pairForm i j (compL ℝ E3 E3 E3 (g0f y) (Pb y)) (P y)) :=
+    ((pairForm i j).contDiff.comp c2).clm_apply (hPc.of_le hn')
+  have g3 : ContDiff ℝ n (fun y => pairForm i j (g0f y) (Pb y)) :=
+    ((pairForm i j).contDiff.comp (hg0c.of_le hn')).clm_apply (hPbc.of_le hn')
+  have hF : threeTerm i j P Pb Ab g0f =
+      (fun y => pairForm i j (compL ℝ E3 E3 E3 (Ab y) (P y)) (P y)) +
+      ((fun y => pairForm i j (compL ℝ E3 E3 E3 (g0f y) (Pb y)) (P y)) +
+        (fun y => pairForm i j (g0f y) (Pb y))) := rfl
+  have g23 : ContDiff ℝ n ((fun y => pairForm i j (compL ℝ E3 E3 E3 (g0f y) (Pb y)) (P y)) +
+      (fun y => pairForm i j (g0f y) (Pb y))) := g2.add g3
+  rw [hF, iteratedFDeriv_add_apply g1.contDiffAt g23.contDiffAt,
+    iteratedFDeriv_add_apply g2.contDiffAt g3.contDiffAt]
+  have s1 : ‖pairForm i j‖ * (2 ^ n * (2 ^ 16 * (a * 2) * 2)) ≤
+      2 ^ 16 * (2 ^ 16 * (a * 2) * 2) :=
+    (mul_le_of_le_one_left (by positivity) hB).trans
+      (mul_le_mul_of_nonneg_right (hp n le_rfl) (by positivity))
+  have s2 : ‖pairForm i j‖ * (2 ^ n * (2 ^ 16 * (e * b) * 2)) ≤
+      2 ^ 16 * (2 ^ 16 * (e * b) * 2) :=
+    (mul_le_of_le_one_left (by positivity) hB).trans
+      (mul_le_mul_of_nonneg_right (hp n le_rfl) (by positivity))
+  have s3 : ‖pairForm i j‖ * (2 ^ n * (e * b)) ≤ 2 ^ 16 * (e * b) :=
+    (mul_le_of_le_one_left (by positivity) hB).trans
+      (mul_le_mul_of_nonneg_right (hp n le_rfl) (by positivity))
+  exact (norm_add_le _ _).trans (add_le_add (t1.trans s1)
+    ((norm_add_le _ _).trans (add_le_add (t2.trans s2) (t3.trans s3))))
+
+
+/-! ## The assembled statement -/
+
+/-- **Smallness of the semigeodesic gauge on a height background** (BR1-Curved R4). Background
+`g₀ = e^{2m(x₀)} δ` (`m` smooth), plane `x₀ = c`, ball `B = ball 0 r` with `c ≤ -r` and
+`2|c| + 3r ≤ R`. For every `ε > 0` there is `δ > 0` such that every cometric `G` with
+`g ∘ G = id` and `‖D^k (G - G₀)‖ ≤ δ` for `k ≤ 18` has, at every `x ∈ B`, with
+`ψ = gaugeMap hG hR m c` and `f = gaugeTensor hG hR g m c`:
+(S1) `‖Dψ x - id‖ ≤ ε`, (S2) `‖D^16 f_ij x‖ ≤ ε`, (S3) `|f_ij x| ≤ ε`. -/
+theorem exists_gaugeSmall_height (hm : ContDiff ℝ (⊤ : ℕ∞) m) {r R : ℝ} (hr : 0 < r)
+    (hR : 0 < R) (hcr : c ≤ -r) (hRr : 2 * |c| + 3 * r ≤ R) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ G : E3 → E3 →L[ℝ] E3, ∀ hG : IsCometric G, ∀ g : E3 → E3 →L[ℝ] E3,
+      (∀ x, (g x).comp (G x) = ContinuousLinearMap.id ℝ E3) →
+      (∀ k ≤ 18, ∀ x,
+        ‖iteratedFDeriv ℝ k (fun y => G y - heightCometric m y) x‖ ≤ δ) →
+      ∀ x ∈ ball (0 : E3) r,
+        ‖fderiv ℝ (gaugeMap hG hR m c) x - ContinuousLinearMap.id ℝ E3‖ ≤ ε ∧
+        (∀ i j : Fin 3, ‖iteratedFDeriv ℝ 16 (gaugeTensor hG hR g m c i j) x‖ ≤ ε) ∧
+        (∀ i j : Fin 3, |gaugeTensor hG hR g m c i j x| ≤ ε) := by
+  have hG₀ := isCometric_height hm
+  have htop : ∀ n : ℕ, ((n : ℕ) : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := fun n => by
+    exact_mod_cast le_top
+  -- the time window
+  obtain ⟨Tb, hTb⟩ := (isCompact_Icc (a := -r) (b := r)).exists_bound_of_continuousOn
+    (contDiff_gaugeTime hm c 1).continuous.continuousOn
+  set T : ℝ := max Tb 0
+  have hT : 0 ≤ T := le_max_right _ _
+  have habs : ∀ y : E3, |y 0| ≤ ‖y‖ := fun y => by
+    have := PiLp.norm_apply_le y 0
+    rwa [Real.norm_eq_abs] at this
+  have hTt : ∀ y ∈ ball (0 : E3) r, |gaugeTime m c (y 0)| ≤ T + 1 := fun y hy => by
+    have hy := mem_ball_zero_iff.mp hy
+    have h := hTb (y 0) ⟨by linarith [neg_abs_le (y 0), habs y], by
+      linarith [le_abs_self (y 0), habs y]⟩
+    rw [Real.norm_eq_abs] at h
+    linarith [le_max_left Tb 0]
+  -- the layers
+  obtain ⟨Cψ, δ₁, hCψ, hδ₁, hhat⟩ := exists_gaugeHatB_diff c hm hT hR hr 17 (by norm_num)
+  obtain ⟨Cg, δ₂, hCg, hδ₂, hinvl⟩ := exists_localInverse hm hr 16
+  set wF : E3 → ℝ := fun y => locBump hr y * Real.exp (2 * m (y 0))
+  set F : E3 → E3 →L[ℝ] E3 := fun y => wF y • ContinuousLinearMap.id ℝ E3
+  have hFs : ContDiff ℝ (⊤ : ℕ∞) F :=
+    ((contDiff_locBump hr).mul (contDiff_expHeight hm)).smul contDiff_const
+  have hFb : IsBoundedContDiff 17 F := isBoundedContDiff_of_compact_support hFs (R := r + 2)
+    (fun y hy => by simp [F, wF, locBump_eq_zero hr y hy]) 17
+  obtain ⟨BF, hBF0, hBF⟩ := exists_uniform_bound hFb.2
+  have hFeq : ∀ y : E3, ‖y‖ ≤ r + 1 → F y = metric0 m y := fun y hy => by
+    have hχ : locBump hr y = 1 := (locBump hr).one_of_mem_closedBall (by
+      simpa [locBump, mem_closedBall, dist_zero_right] using hy)
+    simp [F, wF, hχ, metric0]
+  obtain ⟨Ccd, hCcd0, hcd⟩ := compDiffBound 16 E3 E3 (E3 →L[ℝ] E3) (max BF 2)
+  obtain ⟨Be, hBe0, hBe⟩ := exists_bound_iteratedFDeriv_on (contDiff_metric0 hm)
+    (isCompact_closedBall (0 : E3) r) 16
+  -- constants
+  obtain ⟨A0, hA0⟩ : ∃ A0 : ℝ, A0 = (16 ! : ℝ) * Cg * 2 ^ 16 + Ccd * Cψ := ⟨_, rfl⟩
+  have hA00 : 0 ≤ A0 := by rw [hA0]; positivity
+  obtain ⟨K, hK⟩ : ∃ K : ℝ, K = 2 ^ 16 * (2 ^ 16 * (A0 * 2) * 2) +
+      (2 ^ 16 * (2 ^ 16 * (Be * Cψ) * 2) + 2 ^ 16 * (Be * Cψ)) := ⟨_, rfl⟩
+  have hK0 : 0 ≤ K := by rw [hK]; positivity
+  obtain ⟨δ, hδ⟩ : ∃ δ : ℝ, δ = min (min δ₁ δ₂) (min (1 / (2 * (Cψ + 1))) (ε / (K + Cψ + 1))) :=
+    ⟨_, rfl⟩
+  have hδ0 : 0 < δ := by
+    rw [hδ]; exact lt_min (lt_min hδ₁ hδ₂) (lt_min (by positivity) (by positivity))
+  refine ⟨δ, hδ0, fun G hG g hgG hGb x hx => ?_⟩
+  have hδ1 : δ ≤ δ₁ := by rw [hδ]; exact (min_le_left _ _).trans (min_le_left _ _)
+  have hδ2 : δ ≤ δ₂ := by rw [hδ]; exact (min_le_left _ _).trans (min_le_right _ _)
+  have hδh : δ ≤ 1 / (2 * (Cψ + 1)) := by
+    rw [hδ]; exact (min_le_right _ _).trans (min_le_left _ _)
+  have hδε : δ ≤ ε / (K + Cψ + 1) := by rw [hδ]; exact (min_le_right _ _).trans (min_le_right _ _)
+  have hKε : (K + Cψ + 1) * δ ≤ ε := by
+    rw [le_div_iff₀ (by positivity)] at hδε; linarith
+  set η : ℝ := Cψ * δ
+  have hη0 : 0 ≤ η := by positivity
+  have hη2 : η ≤ 1 / 2 := by
+    have : 2 * (Cψ + 1) * δ ≤ 1 := by rw [le_div_iff₀ (by positivity)] at hδh; linarith
+    simp only [η]; nlinarith
+  have hηε : η ≤ ε := by simp only [η]; nlinarith
+  have hd := hhat G hG δ hδ1 fun j hj y => hGb j (by omega) y
+  obtain ⟨gl, hgls, hggl, hglb⟩ := hinvl G g δ hδ2 hG.smooth hgG fun j hj y => hGb j (by omega) y
+  set ψ := gaugeHatB m c hT hR hG hr
+  set ψ0 := gaugeHatB m c hT hR hG₀ hr
+  have hψc := contDiff_gaugeHatB c hT hR hm hG hr
+  have hψ0c := contDiff_gaugeHatB c hT hR hm hG₀ hr
+  have hψ0 := gaugeHatB_bg_eventuallyEq c hT hR hm hr le_rfl hcr hRr hTt hx
+  obtain ⟨hPbb, hP2, hψd⟩ := gauge_jet_bounds hψc hψ0c hψ0 (hη2.trans (by norm_num))
+    (fun n hn => hd n hn x)
+  have hxn : ‖x‖ < r := mem_ball_zero_iff.mp hx
+  have hψx : ‖ψ x - x‖ ≤ η := by
+    have := hd 0 (Nat.zero_le _) x
+    have h0x : ψ0 x = x := hψ0.eq_of_nhds
+    rwa [norm_iteratedFDeriv_zero, h0x] at this
+  have hψxn : ‖ψ x‖ < r + 1 := by
+    have := norm_le_norm_add_norm_sub' (ψ x) x
+    linarith
+  -- the composition-difference term
+  set u' : E3 → E3 := fun y => y + (ψ y - ψ0 y)
+  have hu'c : ContDiff ℝ 16 u' := contDiff_id.add ((hψc 16).sub (hψ0c 16))
+  have hdu : (fun y => u' y - y) = fun y => ψ y - ψ0 y := by funext y; simp [u']
+  have hcdb := hcd F u' (fun y => y) η (hFs.of_le (htop _)) hu'c contDiff_id
+    (fun j hj1 hj y => (hBF j hj y).trans (le_max_left _ _))
+    (fun i hi1 hi y => by
+      have hsum : u' = (fun y => y) + fun y => ψ y - ψ0 y := rfl
+      have hi' : ((i : ℕ) : WithTop ℕ∞) ≤ 16 := by exact_mod_cast hi
+      rw [hsum, iteratedFDeriv_add_apply (f := fun y : E3 => y) (g := fun y => ψ y - ψ0 y)
+        (contDiff_id.of_le (htop _)).contDiffAt
+        (((hψc 16).sub (hψ0c 16)).of_le hi').contDiffAt]
+      refine (norm_add_le _ _).trans ?_
+      have e1 := norm_iteratedFDeriv_id_le (E := E3) hi1 y
+      have e2 := hd i (by omega) y
+      exact (show _ ≤ (2 : ℝ) by linarith).trans (le_max_right _ _))
+    (fun i hi1 hi y => (norm_iteratedFDeriv_id_le (E := E3) hi1 y).trans
+      ((by norm_num : (1 : ℝ) ≤ 2).trans (le_max_right _ _)))
+    (fun i hi y => by rw [hdu]; exact hd i (by omega) y)
+  -- `Ab = g ∘ ψ - g₀` near `x`
+  set Ab : E3 → E3 →L[ℝ] E3 := fun y => (gl (ψ y) - metric0 m (ψ y)) + (F (u' y) - F y)
+  have hAbc : ContDiff ℝ 16 Ab :=
+    (((hgls.sub (contDiff_metric0 hm)).of_le (htop _)).comp (hψc 16)).add
+      (((hFs.of_le (htop _)).comp hu'c).sub
+        (hFs.of_le (htop _)))
+  have hAbb : ∀ k ≤ 16, ‖iteratedFDeriv ℝ k Ab x‖ ≤ A0 * δ := by
+    intro k hk
+    have hk' : ((k : ℕ) : WithTop ℕ∞) ≤ 16 := by exact_mod_cast hk
+    have c1 : ContDiff ℝ k (fun y => gl (ψ y) - metric0 m (ψ y)) :=
+      (((hgls.sub (contDiff_metric0 hm)).of_le (htop _)).comp (hψc 16)).of_le hk'
+    have c2 : ContDiff ℝ k (fun y => F (u' y) - F y) :=
+      ((((hFs.of_le (htop _)).comp hu'c).sub
+        (hFs.of_le (htop _)))).of_le hk'
+    rw [show Ab = (fun y => gl (ψ y) - metric0 m (ψ y)) + fun y => F (u' y) - F y from rfl,
+      iteratedFDeriv_add_apply c1.contDiffAt c2.contDiffAt]
+    refine (norm_add_le _ _).trans ?_
+    have h1 : ‖iteratedFDeriv ℝ k (fun y => gl (ψ y) - metric0 m (ψ y)) x‖ ≤
+        (16 ! : ℝ) * (Cg * δ) * 2 ^ 16 := by
+      have hcomp : (fun y => gl (ψ y) - metric0 m (ψ y)) = (fun z => gl z - metric0 m z) ∘ ψ :=
+        rfl
+      rw [hcomp]
+      refine (norm_iteratedFDeriv_comp_le ((hgls.sub (contDiff_metric0 hm)).of_le
+        (htop _) : ContDiff ℝ k (fun z => gl z - metric0 m z)) (hψc k) le_rfl x
+        (C := Cg * δ) (D := 2) (fun i hi => hglb i (by omega) (ψ x) hψxn.le)
+        (fun i hi1 hi => hψd i hi1 (by omega))).trans ?_
+      have hf : (k ! : ℝ) ≤ 16 ! := by exact_mod_cast Nat.factorial_le hk
+      exact mul_le_mul (mul_le_mul_of_nonneg_right hf (by positivity))
+        (pow_le_pow_right₀ (by norm_num) hk) (by positivity) (by positivity)
+    have h2 := hcdb k hk x
+    have : (16 ! : ℝ) * (Cg * δ) * 2 ^ 16 + Ccd * η = A0 * δ := by
+      rw [hA0]; simp only [η]; ring
+    linarith
+  have hg0b : ∀ k ≤ 16, ‖iteratedFDeriv ℝ k (metric0 m) x‖ ≤ Be := fun k hk =>
+    hBe k hk x (by simpa [mem_closedBall, dist_zero_right] using hxn.le)
+  -- the local identities
+  have hψU : ψ =ᶠ[nhds x] gaugeMap hG hR m c := by
+    filter_upwards [isOpen_ball.mem_nhds hx] with y hy
+    exact gaugeHatB_eq_gaugeMap c hT hR hG hr
+      ((habs y).trans (mem_ball_zero_iff.mp hy).le) (hTt y hy)
+  have hgψ : ∀ᶠ y in nhds x, g (ψ y) = metric0 m y + Ab y := by
+    have hopen : IsOpen (ψ ⁻¹' ball (0 : E3) (r + 1)) :=
+      isOpen_ball.preimage ((hψc 0).continuous)
+    filter_upwards [hopen.mem_nhds (mem_ball_zero_iff.mpr hψxn), hψ0,
+      isOpen_ball.mem_nhds hx] with y hy hy0 hyb
+    have hyn : ‖ψ y‖ ≤ r + 1 := (mem_ball_zero_iff.mp hy).le
+    have hu : u' y = ψ y := by
+      have h0' : ψ0 y = y := hy0
+      show y + (ψ y - ψ0 y) = ψ y
+      rw [h0']; abel
+    simp only [Ab, hu, hFeq (ψ y) hyn, hFeq y (by linarith [(mem_ball_zero_iff.mp hyb)]),
+      ← hggl (ψ y) hyn]
+    abel
+  have hT3eq : ∀ i j : Fin 3, gaugeTensor hG hR g m c i j =ᶠ[nhds x]
+      threeTerm i j (fun y => fderiv ℝ ψ y) (fun y => fderiv ℝ ψ y - ContinuousLinearMap.id ℝ E3)
+        Ab (metric0 m) := by
+    intro i j
+    filter_upwards [hψU, hψU.fderiv (𝕜 := ℝ), hgψ] with y hy hdy hgy
+    have hij : (if i = j then Real.exp (2 * m (y 0)) else 0) = ⟪metric0 m y (ev i), ev j⟫ := by
+      rw [metric0, smul_apply, ContinuousLinearMap.id_apply, real_inner_smul_left, inner_ev]
+      split_ifs <;> simp
+    simp only [gaugeTensor, gaugePullback]
+    rw [hij, ← hy, ← hdy, hgy, inner_pullback_sub_eq_bg]
+    simp only [threeTerm, pairForm_apply, compL_apply, ContinuousLinearMap.coe_comp,
+      Function.comp_apply]
+  -- the bound at every order `n ≤ 16`
+  have hPc : ContDiff ℝ 16 (fun y => fderiv ℝ ψ y) := (hψc 17).fderiv_right (by norm_num)
+  have hbound : ∀ n ≤ 16, ∀ i j : Fin 3,
+      ‖iteratedFDeriv ℝ n (gaugeTensor hG hR g m c i j) x‖ ≤ ε := by
+    intro n hn i j
+    rw [((hT3eq i j).iteratedFDeriv ℝ n).eq_of_nhds]
+    refine (norm_iteratedFDeriv_threeTerm_le i j hn hPc (hPc.sub contDiff_const) hAbc
+      ((contDiff_metric0 hm).of_le (htop _)) x
+      (fun k hk => hAbb k (by omega)) (fun k hk => hP2 k (by omega))
+      (fun k hk => hPbb k (by omega)) (fun k hk => hg0b k (by omega))).trans ?_
+    have : 2 ^ 16 * (2 ^ 16 * (A0 * δ * 2) * 2) + (2 ^ 16 * (2 ^ 16 * (Be * η) * 2) +
+        2 ^ 16 * (Be * η)) = K * δ := by rw [hK]; simp only [η]; ring
+    rw [this]; nlinarith
+  refine ⟨?_, fun i j => hbound 16 le_rfl i j, fun i j => ?_⟩
+  · rw [← hψU.fderiv_eq]
+    have := hPbb 0 (Nat.zero_le _)
+    rw [norm_iteratedFDeriv_zero] at this
+    exact this.trans hηε
+  · have := hbound 0 (Nat.zero_le _) i j
+    rwa [norm_iteratedFDeriv_zero, Real.norm_eq_abs] at this
+
+/-- **Gauge smallness on the hyperbolic ball** (`m = hypProfile`, `g₀ = e^{2 m(x₀)} δ`, which is
+the hyperbolic metric `(1 + x₀)^{-2} δ` on `x₀ ≥ -1/2`). -/
+theorem exists_gaugeSmall_hyp {c r R : ℝ} (hr : 0 < r) (hR : 0 < R) (hcr : c ≤ -r)
+    (hRr : 2 * |c| + 3 * r ≤ R) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ G : E3 → E3 →L[ℝ] E3, ∀ hG : IsCometric G, ∀ g : E3 → E3 →L[ℝ] E3,
+      (∀ x, (g x).comp (G x) = ContinuousLinearMap.id ℝ E3) →
+      (∀ k ≤ 18, ∀ x,
+        ‖iteratedFDeriv ℝ k (fun y => G y - heightCometric HyperbolicBackground3D.hypProfile y) x‖ ≤ δ) →
+      ∀ x ∈ ball (0 : E3) r,
+        ‖fderiv ℝ (gaugeMap hG hR HyperbolicBackground3D.hypProfile c) x - ContinuousLinearMap.id ℝ E3‖ ≤ ε ∧
+        (∀ i j : Fin 3, ‖iteratedFDeriv ℝ 16 (gaugeTensor hG hR g HyperbolicBackground3D.hypProfile c i j) x‖ ≤ ε) ∧
+        (∀ i j : Fin 3, |gaugeTensor hG hR g HyperbolicBackground3D.hypProfile c i j x| ≤ ε) :=
+  exists_gaugeSmall_height c HyperbolicBackground3D.contDiff_hypProfile hr hR hcr hRr hε
+
 end
 
 end MathlibExt.Analysis.Scattering.SemigeodesicGaugeSmallHyp3D
