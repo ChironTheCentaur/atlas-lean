@@ -77,7 +77,8 @@ lemma surjective_liftL (p : E3) : Surjective (liftL Gs gt Φ p) :=
 /-! ## Exponential maps along `Φ` -/
 
 include hGs hgs hGt hgt hgsGs hGsgs hgtGt hGtgt hΦ hpb in
-/-- `Φ (exp^s_p ζ) = exp^t_{Φ p} (ℓ_p ζ)` when the segment and its image stay in `closedBall 0 R`. -/
+/-- `Φ (exp^s_p ζ) = exp^t_{Φ p} (ℓ_p ζ)` when the segment and its image stay in
+`closedBall 0 R`. -/
 lemma map_exp {p ζ : E3} (hζ : ζ ≠ 0)
     (hb : ∀ t ∈ Icc 0 (metricNorm Gs p ζ),
       ‖(metricFlow hGs hR t (p, metricDir Gs p ζ)).1‖ ≤ R ∧

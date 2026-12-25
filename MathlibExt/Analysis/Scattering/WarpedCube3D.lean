@@ -107,8 +107,8 @@ lemma posGrad_kG (q : Phase 3) :
     posGrad (metricHam (kG k)) q =
       (1 / 2 * deriv k (q.1 0) * (q.2 1 ^ 2 + q.2 2 ^ 2)) • e0 := by
   refine ext_inner_right ℝ fun a => ?_
-  rw [inner_posGrad_metricHam (isCometric_kG hk hkpos), fderiv_kG_apply hk hkpos, real_inner_smul_left,
-    real_inner_smul_right]
+  rw [inner_posGrad_metricHam (isCometric_kG hk hkpos), fderiv_kG_apply hk hkpos,
+    real_inner_smul_left, real_inner_smul_right]
   have hP : ∀ u : E3, u - P0 u = WithLp.toLp 2 ![0, u 1, u 2] := fun u => by
     ext i; fin_cases i <;> simp [P0, e0]
   rw [hP]

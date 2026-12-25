@@ -79,7 +79,7 @@ lemma fderiv_shearS (L ε : ℝ) (z : E3) :
 
 lemma isSimplyConnected_ball {δ : ℝ} (hδ : 0 < δ) : IsSimplyConnected (ball (0 : E3) δ) := by
   have := (convex_ball (0 : E3) δ).contractibleSpace ⟨0, mem_ball_self hδ⟩
-  show SimplyConnectedSpace _
+  change SimplyConnectedSpace _
   infer_instance
 
 /-- **A non-trivial instance of the global theorem.** There is a cube `Q = (-L/2, L/2)³` and an
@@ -149,13 +149,13 @@ theorem exists_nontrivial_instance :
   have hQU : closure (openCube 3 (δ / 4)) ⊆ U := fun x hx => by
     have h1 := norm_le_of_mem_closure_openCube (d := 3) (by norm_num) hx
     push_cast at h1
-    show ‖x - 0‖ < δ
+    change ‖x - 0‖ < δ
     rw [sub_zero]
     nlinarith
   have hQUh : closure (openCube 3 (δ / 4)) ⊆ Uh := fun x hx => by
     have h1 := norm_le_of_mem_closure_openCube (d := 3) (by norm_num) hx
     push_cast at h1
-    show ‖Φ x - 0‖ < δ
+    change ‖Φ x - 0‖ < δ
     rw [sub_zero]
     nlinarith [hsh x]
   have hcube : IsMetricCubeConvex hG hR L := isMetricCubeConvex_kG contDiff_k0' k0_pos hR k0_mono
@@ -205,8 +205,8 @@ theorem exists_nontrivial_instance :
   -- apply the global theorem
   refine ⟨L, hL, hdist, ⟨facePt L, facePt_mem hL, pbMetric_shear_ne hL hεL hg hε0⟩, ?_⟩
   refine exists_isometry_of_riemDist_eq (U := U) (Uh := Uh) (T := T) (Th := T) (y := y) (Rb := 1)
-    hG hGh hR hg hgh hgG hGg hghGh hGhgh hL hLL hRL ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    hG hGh hR hg hgh hgG hGg hghGh hGhgh hL hLL hRL ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · exact isOpen_ball
   · exact fun x hx => mem_closedBall_zero_iff.2 (by have := mem_ball_zero_iff.1 hx; linarith)
   · exact isSimplyConnected_ball hδ0
