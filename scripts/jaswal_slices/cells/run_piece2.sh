@@ -48,6 +48,9 @@ for o in "$R"/e*_c*.ok; do [ -f "$o" ] || continue; c=$(basename "$o" .ok)      
 for g in "$R"/e*_c*.json "$R"/e*_c*.log "$R"/e*_c*.gen "$R"/e*_c*.ok; do [ -f "$g" ] && mv -f "$g" "$L/"; done
 [ -d "$R/share" ] && rm -rf "$R/share"
 [ -f "$R/done.tsv" ] && while read -r c h; do [ -n "$h" ] && echo "$h" > "$L/$c.ok"; done < "$R/done.tsv"
+# built cells of an earlier container (ckpt_cells.sh, saved every 20 min by ckpt_loop.sh): restored when their .lean
+# matches done.tsv, so build_cells.sh SKIPs them instead of rebuilding (lake replays them)
+[ -s "$R/ckpt/index.tsv" ] && bash scripts/jaswal_slices/cells/ckpt_cells.sh restore "$R" "$ROOT" "$SL" "$PC"
 cp "$R/table.json" "$L/table.json"
 # a restart keeps the earlier lines (their CPU counts in DONE) in cells.prev
 [ -s "$R/cells.out" ] && cat "$R/cells.out" >> "$R/cells.prev"

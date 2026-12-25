@@ -41,6 +41,7 @@ if [ $rc -eq 0 ] && echo "$v" | grep -q "PASS"; then
     echo "$SL $PC NOT DONE: save check failed"; exit 8; }
   printf 'slice %s piece %s cells_pass %s cpu_s %s gen_s %s wall_s %s %s\n' "$SL" "$PC" "$n" "${cpu:-0}" "${gen:-0}" "$(( $(date +%s) - t0 ))" "$v" > "$R/DONE"
   grep -q "^slice $SL piece $PC cells_pass $n " "$R/DONE" 2>/dev/null || { echo "$SL $PC NOT DONE: DONE did not read back"; rm -f "$R/DONE"; exit 8; }
+  [ -d "$R/ckpt" ] && rm -rf "${R:?}/ckpt"   # build checkpoint (ckpt_cells.sh): not needed once DONE
   # keep the table and piece modules (committed) and the sha manifest (R/done.tsv, and the .ok files in R/cells.tgz); cell modules regenerate
   # byte for byte from the dump, so the local copies and build outputs go
   rm -f "$DP"/Cells/${PC}_e*.lean .lake/build/lib/lean/$DP/Cells/${PC}_e*.* .lake/build/ir/$DP/Cells/${PC}_e*.* 2>/dev/null
