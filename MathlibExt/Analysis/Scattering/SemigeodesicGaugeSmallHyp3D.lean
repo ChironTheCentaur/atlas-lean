@@ -339,6 +339,112 @@ theorem exists_gaugeHatB_diff (hm : ContDiff ℝ (⊤ : ℕ∞) m) {T R : ℝ} (
           (by positivity)
     _ = k ! * (Cφ * (2 ^ k * Kh * CF)) * D ^ k * δ := by simp only [η]; ring
 
+
+/-! ## The background metric and a local inverse layer -/
+
+variable (m) in
+/-- The background metric `g₀ = e^{2m(x₀)} I`. -/
+def metric0 (y : E3) : E3 →L[ℝ] E3 := Real.exp (2 * m (y 0)) • ContinuousLinearMap.id ℝ E3
+
+lemma contDiff_expHeight (hm : ContDiff ℝ (⊤ : ℕ∞) m) :
+    ContDiff ℝ (⊤ : ℕ∞) (fun y : E3 => Real.exp (2 * m (y 0))) :=
+  (contDiff_const.mul (hm.comp proj0.contDiff)).exp
+
+lemma contDiff_metric0 (hm : ContDiff ℝ (⊤ : ℕ∞) m) : ContDiff ℝ (⊤ : ℕ∞) (metric0 m) :=
+  (contDiff_expHeight hm).smul contDiff_const
+
+lemma heightCometric_apply (y : E3) :
+    heightCometric m y = Real.exp (-2 * m (y 0)) • ContinuousLinearMap.id ℝ E3 := rfl
+
+/-- **Local inverse layer.** If `g ∘ G = id` and `‖D^j (G - G₀)‖ ≤ δ` (`j ≤ n`) then on
+`closedBall 0 (ρ + 1)` the metric `g` agrees with a smooth `g_l` with `‖D^j (g_l - g₀)‖ ≤ C δ`.
+Proof by conformal rescaling: `G̃ = id + χ e^{2μ} (G - G₀)` is globally close to `id`, so
+`MetricFieldDifference.exists_inverseDiff` applies, and `g = e^{2μ} G̃⁻¹` where `χ = 1`. -/
+theorem exists_localInverse (hm : ContDiff ℝ (⊤ : ℕ∞) m) {ρ : ℝ} (hρ : 0 < ρ) (n : ℕ) :
+    ∃ C δ₂ : ℝ, 0 ≤ C ∧ 0 < δ₂ ∧ ∀ (G g : E3 → E3 →L[ℝ] E3) (δ : ℝ), δ ≤ δ₂ →
+      ContDiff ℝ (⊤ : ℕ∞) G → (∀ x, (g x).comp (G x) = ContinuousLinearMap.id ℝ E3) →
+      (∀ j ≤ n, ∀ x, ‖iteratedFDeriv ℝ j (fun y => G y - heightCometric m y) x‖ ≤ δ) →
+      ∃ gl : E3 → E3 →L[ℝ] E3, ContDiff ℝ (⊤ : ℕ∞) gl ∧ (∀ y : E3, ‖y‖ ≤ ρ + 1 → g y = gl y) ∧
+        ∀ j ≤ n, ∀ x : E3, ‖x‖ ≤ ρ + 1 →
+          ‖iteratedFDeriv ℝ j (fun y => gl y - metric0 m y) x‖ ≤ C * δ := by
+  set bw : E3 → ℝ := fun y => locBump hρ y * Real.exp (2 * m (y 0))
+  have hφs : ContDiff ℝ (⊤ : ℕ∞) bw := (contDiff_locBump hρ).mul (contDiff_expHeight hm)
+  have hφb : IsBoundedContDiff n bw :=
+    isBoundedContDiff_of_compact_support hφs (R := ρ + 2)
+      (fun y hy => by simp [bw, locBump_eq_zero hρ y hy]) n
+  obtain ⟨Bφ, hBφ0, hBφ⟩ := exists_uniform_bound hφb.2
+  obtain ⟨Be, hBe0, hBe⟩ := exists_bound_iteratedFDeriv_on (contDiff_expHeight hm)
+    (isCompact_closedBall (0 : E3) (ρ + 1)) n
+  obtain ⟨Cinv, hCinv0, hinv⟩ := exists_inverseDiff (d := 3) n
+  refine ⟨2 ^ n * (Be * (Cinv * (2 ^ n * Bφ))), 1 / (4 * (2 ^ n * (Bφ + 1))), by positivity,
+    by positivity, fun G g δ hδ hGs hgG hGb => ?_⟩
+  have hδ0 : 0 ≤ δ := (norm_nonneg _).trans (hGb 0 (Nat.zero_le _) 0)
+  have hG₀s : ContDiff ℝ (⊤ : ℕ∞) (heightCometric m) := (isCometric_height hm).smooth
+  set Gt : E3 → E3 →L[ℝ] E3 := fun y =>
+    ContinuousLinearMap.id ℝ E3 + bw y • (G y - heightCometric m y)
+  have hGts : ContDiff ℝ (⊤ : ℕ∞) Gt := contDiff_const.add (hφs.smul (hGs.sub hG₀s))
+  set δ' : ℝ := 2 ^ n * (Bφ * δ)
+  have hδ'4 : δ' ≤ 1 / 4 := by
+    have h1 : δ * (4 * (2 ^ n * (Bφ + 1))) ≤ 1 := by
+      rw [← le_div_iff₀ (by positivity)]; exact hδ
+    have : δ' ≤ δ * (2 ^ n * (Bφ + 1)) := by
+      simp only [δ']; nlinarith [pow_pos (two_pos (α := ℝ)) n]
+    nlinarith
+  have hGtb : ∀ j ≤ n, ∀ x, ‖iteratedFDeriv ℝ j
+      (fun y => Gt y - ContinuousLinearMap.id ℝ E3) x‖ ≤ δ' := by
+    intro j hj x
+    have heq : (fun y => Gt y - ContinuousLinearMap.id ℝ E3) =
+        fun y => bw y • (G y - heightCometric m y) := by
+      funext y; simp [Gt]
+    rw [heq]
+    have hj' : ((j : ℕ) : WithTop ℕ∞) ≤ (⊤ : ℕ∞) := by exact_mod_cast le_top
+    refine (norm_iteratedFDeriv_smul_le' (hφs.of_le hj') ((hGs.sub hG₀s).of_le hj') x
+      (fun i hi => hBφ i (by omega) x) (fun i hi => hGb i (by omega) x)).trans ?_
+    exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num) hj) (by positivity)
+  have hu : ∀ y, IsUnit (Gt y) := fun y => by
+    have := hGtb 0 (Nat.zero_le _) y
+    rw [norm_iteratedFDeriv_zero] at this
+    exact isUnit_of_norm_sub_id_lt (this.trans_lt (by linarith))
+  set gt : E3 → E3 →L[ℝ] E3 := fun y => Ring.inverse (Gt y)
+  have hgt : ∀ y, (gt y).comp (Gt y) = ContinuousLinearMap.id ℝ E3 := fun y => by
+    have := Ring.inverse_mul_cancel _ (hu y)
+    rwa [ContinuousLinearMap.mul_def, ContinuousLinearMap.one_def] at this
+  obtain ⟨hgts, hgtb⟩ := hinv Gt gt δ' hδ'4 hGts hgt hGtb
+  refine ⟨fun y => Real.exp (2 * m (y 0)) • gt y, (contDiff_expHeight hm).smul hgts,
+    fun y hy => ?_, fun j hj x hx => ?_⟩
+  · have hχ : locBump hρ y = 1 := (locBump hρ).one_of_mem_closedBall (by
+      simpa [locBump, mem_closedBall, dist_zero_right] using hy)
+    set a := Real.exp (2 * m (y 0))
+    have ha : Real.exp (-2 * m (y 0)) = a⁻¹ := by
+      rw [show -2 * m (y 0) = -(2 * m (y 0)) by ring, Real.exp_neg]
+    have hapos : a ≠ 0 := (Real.exp_pos _).ne'
+    have hbw : bw y = a := by simp only [bw, hχ, one_mul, a]
+    have hGty : Gt y = a • G y := by
+      show ContinuousLinearMap.id ℝ E3 + bw y • (G y - heightCometric m y) = a • G y
+      rw [hbw, heightCometric_apply, ha, smul_sub, smul_smul, mul_inv_cancel₀ hapos, one_smul]
+      abel
+    have h1 : gt y * Gt y = (a⁻¹ • g y) * Gt y := by
+      rw [show gt y * Gt y = (gt y).comp (Gt y) from rfl, hgt y, hGty]
+      show ContinuousLinearMap.id ℝ E3 = (a⁻¹ • g y).comp (a • G y)
+      rw [ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, smul_smul,
+        inv_mul_cancel₀ hapos, one_smul, hgG y]
+    have h2 : gt y = a⁻¹ • g y := (hu y).mul_left_inj.mp h1
+    show g y = a • gt y
+    rw [h2, smul_smul, mul_inv_cancel₀ hapos, one_smul]
+  · have heq : (fun y => Real.exp (2 * m (y 0)) • gt y - metric0 m y) =
+        fun y => Real.exp (2 * m (y 0)) • (gt y - ContinuousLinearMap.id ℝ E3) := by
+      funext y; simp [metric0, smul_sub]
+    rw [heq]
+    have hj' : ((j : ℕ) : WithTop ℕ∞) ≤ (⊤ : ℕ∞) := by exact_mod_cast le_top
+    have hxK : x ∈ closedBall (0 : E3) (ρ + 1) := by
+      simpa [mem_closedBall, dist_zero_right] using hx
+    refine (norm_iteratedFDeriv_smul_le' ((contDiff_expHeight hm).of_le hj')
+      ((hgts.sub contDiff_const).of_le hj') x (fun i hi => hBe i (by omega) x hxK)
+      (fun i hi => hgtb i (by omega) x)).trans ?_
+    calc 2 ^ j * (Be * (Cinv * δ')) ≤ 2 ^ n * (Be * (Cinv * δ')) :=
+          mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num) hj) (by positivity)
+      _ = 2 ^ n * (Be * (Cinv * (2 ^ n * Bφ))) * δ := by simp only [δ']; ring
+
 end
 
 end MathlibExt.Analysis.Scattering.SemigeodesicGaugeSmallHyp3D
