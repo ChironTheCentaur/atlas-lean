@@ -383,7 +383,8 @@ theorem integral_norm_molV_sub_le_omega (hh : MemLp h 2 volume) (hB : ∀ x, |h 
     (memLp_molH_and_integral_sq_le T (memLp_gradComp ha m)).1
   have hr2 : MemLp (fun x => ‖molR T (expW h) h x‖) 2 volume := (memLp_molR T hh hB hR).norm
   set P : Fin 3 → R3 → ℝ := fun m x => ‖molR T (expW h) h x‖ * |molH T (gradComp a m) x|
-  set Q : Fin 3 → R3 → ℝ := fun m x => |molH T (gradComp a m) x - gradComp a m x| * |molH T (gradComp a m) x + gradComp a m x|
+  set Q : Fin 3 → R3 → ℝ := fun m x =>
+    |molH T (gradComp a m) x - gradComp a m x| * |molH T (gradComp a m) x + gradComp a m x|
   have hP : ∀ m, Integrable (P m) := fun m =>
     MemLp.integrable_mul (p := 2) (q := 2) hr2 (hH2 m).abs
   have hQ : ∀ m, Integrable (Q m) := fun m =>
@@ -401,7 +402,9 @@ theorem integral_norm_molV_sub_le_omega (hh : MemLp h 2 volume) (hB : ∀ x, |h 
     simp only [hPd, hQd, e1, Complex.norm_real, Real.norm_eq_abs]
     set E := Real.exp (2 * (h x - molH T h x))
     have e : E * ∑ m, molH T (gradComp a m) x ^ 2 - ∑ m, (inner ℝ (a x) (unitE m)) ^ 2 =
-        ∑ m, ((E - 1) * molH T (gradComp a m) x ^ 2 + (molH T (gradComp a m) x - gradComp a m x) * (molH T (gradComp a m) x + gradComp a m x)) := by
+        ∑ m, ((E - 1) * molH T (gradComp a m) x ^ 2 +
+          (molH T (gradComp a m) x - gradComp a m x) *
+            (molH T (gradComp a m) x + gradComp a m x)) := by
       simp only [gradComp, Finset.mul_sum, ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun m _ => by ring
     change |E * ∑ m, molH T (gradComp a m) x ^ 2 - ∑ m, (inner ℝ (a x) (unitE m)) ^ 2| ≤ _
@@ -410,7 +413,8 @@ theorem integral_norm_molV_sub_le_omega (hh : MemLp h 2 volume) (hB : ∀ x, |h 
     refine (abs_add_le _ _).trans (add_le_add ?_ (le_of_eq (abs_mul _ _)))
     have hu : |molH T (gradComp a m) x| ≤ c := abs_molH_gradComp_le hh hB hw m hT x
     rw [abs_mul, sq, abs_mul]
-    calc |E - 1| * (|molH T (gradComp a m) x| * |molH T (gradComp a m) x|) ≤ |E - 1| * (c * |molH T (gradComp a m) x|) := by gcongr
+    calc |E - 1| * (|molH T (gradComp a m) x| * |molH T (gradComp a m) x|) ≤
+        |E - 1| * (c * |molH T (gradComp a m) x|) := by gcongr
       _ = c * (|E - 1| * |molH T (gradComp a m) x|) := by ring
   refine hmono.trans ?_
   rw [integral_finsetSum (f := fun m x => c * P m x + Q m x) _

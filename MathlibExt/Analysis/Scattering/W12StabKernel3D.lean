@@ -146,7 +146,8 @@ def kerErr (ρ T er eG eV S Lg Lw : ℝ) : ℝ :=
 
 /-- **The tested kernel, uniformly in `λ ≤ ρ`** (Q10 in SB2's form): for `0 < ρ ≤ T`, all
 `λ ∈ (0, ρ]`, `τ ∈ [T, 2T]`, frames `(F, e₃)` and `θ`,
-`|K_T(circMap (λ/τ) θ, θ) − symK 0 w g (λ b'(θ))| ≤ kerErr ρ T ‖r‖₁ (∑‖G − g‖₁) ‖V − w‖₁ S Lg Lw`. -/
+`|K_T(circMap (λ/τ) θ, θ) − symK 0 w g (λ b'(θ))| ≤
+kerErr ρ T ‖r‖₁ (∑‖G − g‖₁) ‖V − w‖₁ S Lg Lw`. -/
 theorem rotKernel_uniform_bound {r V w : R3 → ℂ} {G g : Fin 3 → R3 → ℂ} (hr : Integrable r)
     (hV : Integrable V) (hG : ∀ m, Integrable (G m)) (hw : Integrable w)
     (hg : ∀ m, Integrable (g m)) {S : ℝ} (hS0 : 0 ≤ S)
@@ -155,7 +156,8 @@ theorem rotKernel_uniform_bound {r V w : R3 → ℂ} {G g : Fin 3 → R3 → ℂ
     (hρT : ρ ≤ T) :
     ∀ lam ∈ Ioc 0 ρ, ∀ τ ∈ Icc T (2 * T), ∀ (F : HabFrame) (e3 : R3), ‖e3‖ = 1 →
       inner ℝ F.e1 e3 = 0 → inner ℝ F.e2 e3 = 0 → ∀ θ : ℝ,
-        ‖freeKerQ τ F e3 r V G (circMap (lam / τ) θ) θ - symK (fun _ => 0) w g (lam • circB' F e3 θ)‖ ≤
+        ‖freeKerQ τ F e3 r V G (circMap (lam / τ) θ) θ -
+          symK (fun _ => 0) w g (lam • circB' F e3 θ)‖ ≤
           kerErr ρ T (∫ x, ‖r x‖) (∑ m, ∫ x, ‖G m x - g m x‖) (∫ x, ‖V x - w x‖) S
             (∑ m, ∫ x, ‖g m x‖) (∫ x, ‖w x‖) := by
   intro lam hlam τ hτ F e3 he3 h13 h23 θ
