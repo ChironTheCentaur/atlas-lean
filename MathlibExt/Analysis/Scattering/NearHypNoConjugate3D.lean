@@ -537,4 +537,104 @@ theorem dist_metricFlow_le {K : ℝ≥0}
 
 end FlowGap
 
+/-! ## B: the Jacobi gap -/
+
+section JacobiGap
+
+open MathlibExt.Analysis.Scattering.GeodesicFlowXRayPassage2D
+open MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D hiding sphereLift
+open MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D
+
+variable {d : ℕ} {G G' : Ed d → Ed d →L[ℝ] Ed d} (hG : IsCometric G) (hG' : IsCometric G')
+  {R : ℝ} (hR : 0 < R)
+
+include hG hG' in
+/-- **B.** Jacobi fields with the same data `(0, c)` along a `G`-trajectory from `(p, θ)` and a
+`G'`-trajectory from `(p, θ')`, both in `closedBall 0 R` on their bands up to `N`, with
+`‖DX_{H_{G'}}‖ ≤ K₁` along the second and the two linearisations `η`-close, differ by at most
+`η ‖c‖ t e^{(2K₁ + η) N}` at `t ∈ [0, N]`. -/
+theorem norm_metricJacobi_sub_le {p θ θ' c : Ed d}
+    (hq : metricHam G (p, θ) ∈ Icc (3 / 8 : ℝ) (5 / 8))
+    (hq' : metricHam G' (p, θ') ∈ Icc (3 / 8 : ℝ) (5 / 8)) {N K₁ η : ℝ} (hK₁ : 0 ≤ K₁)
+    (hη : 0 ≤ η)
+    (hball : ∀ t ∈ Icc 0 N, ‖(metricFlow hG hR t (p, θ)).1‖ ≤ R)
+    (hball' : ∀ t ∈ Icc 0 N, ‖(metricFlow hG' hR t (p, θ')).1‖ ≤ R)
+    (hA₀ : ∀ t ∈ Icc 0 N,
+      ‖fderiv ℝ (hamField (metricHam G')) (metricFlow hG' hR t (p, θ'))‖ ≤ K₁)
+    (hAd : ∀ t ∈ Icc 0 N, ‖fderiv ℝ (hamField (metricHam G)) (metricFlow hG hR t (p, θ)) -
+      fderiv ℝ (hamField (metricHam G')) (metricFlow hG' hR t (p, θ'))‖ ≤ η) :
+    ∀ t ∈ Icc 0 N, ‖metricJacobi hG hR p θ c t - metricJacobi hG' hR p θ' c t‖ ≤
+      η * ‖c‖ * t * Real.exp ((2 * K₁ + η) * N) := by
+  set J := metricJacobi hG hR p θ c
+  set J' := metricJacobi hG' hR p θ' c
+  set A : ℝ → Phase d →L[ℝ] Phase d := fun t =>
+    fderiv ℝ (hamField (metricHam G)) (metricFlow hG hR t (p, θ))
+  set A₀ : ℝ → Phase d →L[ℝ] Phase d := fun t =>
+    fderiv ℝ (hamField (metricHam G')) (metricFlow hG' hR t (p, θ'))
+  have hJ : ∀ t ∈ Icc 0 N, HasDerivAt J (A t (J t)) t := fun t ht =>
+    hasDerivAt_metricJacobi hG hR hq (hball t ht)
+  have hJ' : ∀ t ∈ Icc 0 N, HasDerivAt J' (A₀ t (J' t)) t := fun t ht =>
+    hasDerivAt_metricJacobi hG' hR hq' (hball' t ht)
+  have hc : ‖((0 : Ed d), c)‖ = ‖c‖ := by simp [Prod.norm_def]
+  -- `‖J'‖ ≤ ‖c‖ e^{K₁ t}`
+  have hJ'b : ∀ t ∈ Icc 0 N, ‖J' t‖ ≤ ‖c‖ * Real.exp (K₁ * N) := by
+    have h := norm_le_gronwallBound_of_norm_deriv_right_le (a := 0) (b := N) (K := K₁) (ε := 0)
+      (δ := ‖c‖) (f := J') (f' := fun t => A₀ t (J' t))
+      (fun t ht => (hJ' t ht).continuousAt.continuousWithinAt)
+      (fun t ht => (hJ' t (Ico_subset_Icc_self ht)).hasDerivWithinAt)
+      (by simp only [J', metricJacobi_zero, hc, le_refl])
+      (fun t ht => by
+        rw [add_zero]
+        exact ((A₀ t).le_opNorm _).trans
+          (mul_le_mul_of_nonneg_right (hA₀ t (Ico_subset_Icc_self ht)) (norm_nonneg _)))
+    intro t ht
+    have h1 := h t ht
+    rw [sub_zero, gronwallBound_ε0] at h1
+    refine h1.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (norm_nonneg _))
+    exact mul_le_mul_of_nonneg_left ht.2 hK₁
+  -- the gap
+  have h := norm_le_gronwallBound_of_norm_deriv_right_le (a := 0) (b := N) (K := K₁ + η)
+    (ε := η * (‖c‖ * Real.exp (K₁ * N))) (δ := 0) (f := fun t => J t - J' t)
+    (f' := fun t => A t (J t) - A₀ t (J' t))
+    (fun t ht => ((hJ t ht).sub (hJ' t ht)).continuousAt.continuousWithinAt)
+    (fun t ht => ((hJ t (Ico_subset_Icc_self ht)).sub
+      (hJ' t (Ico_subset_Icc_self ht))).hasDerivWithinAt)
+    (by simp [J, J', metricJacobi_zero])
+    (fun t ht => by
+      have ht' := Ico_subset_Icc_self ht
+      have hsplit : A t (J t) - A₀ t (J' t) = A₀ t (J t - J' t) + (A t - A₀ t) (J t) := by
+        simp only [map_sub, sub_apply]; abel
+      rw [hsplit]
+      have e1 : ‖A₀ t (J t - J' t)‖ ≤ K₁ * ‖J t - J' t‖ :=
+        ((A₀ t).le_opNorm _).trans (mul_le_mul_of_nonneg_right (hA₀ t ht') (norm_nonneg _))
+      have e2 : ‖(A t - A₀ t) (J t)‖ ≤ η * ‖J t‖ :=
+        ((A t - A₀ t).le_opNorm _).trans (mul_le_mul_of_nonneg_right (hAd t ht') (norm_nonneg _))
+      have e3 : ‖J t‖ ≤ ‖J t - J' t‖ + ‖c‖ * Real.exp (K₁ * N) := by
+        have := hJ'b t ht'
+        have h3 : ‖J t‖ ≤ ‖J t - J' t‖ + ‖J' t‖ := by
+          calc ‖J t‖ = ‖(J t - J' t) + J' t‖ := by rw [sub_add_cancel]
+            _ ≤ _ := norm_add_le _ _
+        linarith
+      have := mul_le_mul_of_nonneg_left e3 hη
+      calc ‖A₀ t (J t - J' t) + (A t - A₀ t) (J t)‖ ≤ K₁ * ‖J t - J' t‖ + η * ‖J t‖ :=
+            (norm_add_le _ _).trans (add_le_add e1 e2)
+        _ ≤ (K₁ + η) * ‖J t - J' t‖ + η * (‖c‖ * Real.exp (K₁ * N)) := by nlinarith)
+  intro t ht
+  have h1 := h t ht
+  rw [sub_zero] at h1
+  have h2 := gronwallBound_le_exp (δ := 0) (t := t) (by linarith : 0 ≤ K₁ + η)
+    (by positivity : 0 ≤ η * (‖c‖ * Real.exp (K₁ * N)))
+  refine h1.trans (h2.trans ?_)
+  rw [zero_add]
+  have hexp : Real.exp (K₁ * N) * Real.exp ((K₁ + η) * t) ≤ Real.exp ((2 * K₁ + η) * N) := by
+    rw [← Real.exp_add]; apply Real.exp_le_exp.2
+    have := ht.2; have := ht.1
+    nlinarith
+  have h0 : 0 ≤ η * ‖c‖ * t := by have := ht.1; positivity
+  calc η * (‖c‖ * Real.exp (K₁ * N)) * t * Real.exp ((K₁ + η) * t) =
+      η * ‖c‖ * t * (Real.exp (K₁ * N) * Real.exp ((K₁ + η) * t)) := by ring
+    _ ≤ η * ‖c‖ * t * Real.exp ((2 * K₁ + η) * N) := mul_le_mul_of_nonneg_left hexp h0
+
+end JacobiGap
+
 end MathlibExt.Analysis.Scattering.NearHypNoConjugate3D
