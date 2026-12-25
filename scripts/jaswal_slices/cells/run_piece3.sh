@@ -33,8 +33,13 @@ if [ $rc -eq 0 ] && echo "$v" | grep -q "PASS"; then
   # the per-cell files of the piece (local, see run_piece2.sh) go to the project folder as one checked tar
   L=${WORK:-/home/user/work}/runs/${SL}_$PC
   if [ -d "$L" ]; then python3 -I scripts/jaswal_slices/cells/bundle.py "$R/cells.tgz" "$L" > "$R/bundle.log" 2>&1 || {
-    echo "$SL $PC NOT DONE: bundle check failed"; exit 1; }; fi
+    echo "$SL $PC NOT DONE: bundle check failed"; exit 8; }; fi
+  # read back the saved files before DONE (12-25, project folder near its cap; a refused write can look saved):
+  # table/piece sha, done.tsv cell set = cells.list set; a failed save is exit 8, on which sweep.sh stops the driver
+  python3 -I scripts/jaswal_slices/cells/check_saved.py "$R" "$DP/Cells/$PC.lean" "$DP/Pieces/$PC.lean" || {
+    echo "$SL $PC NOT DONE: save check failed"; exit 8; }
   printf 'slice %s piece %s cells_pass %s cpu_s %s gen_s %s wall_s %s %s\n' "$SL" "$PC" "$n" "${cpu:-0}" "${gen:-0}" "$(( $(date +%s) - t0 ))" "$v" > "$R/DONE"
+  grep -q "^slice $SL piece $PC cells_pass $n " "$R/DONE" 2>/dev/null || { echo "$SL $PC NOT DONE: DONE did not read back"; rm -f "$R/DONE"; exit 8; }
   # keep the table and piece modules (committed) and the sha manifest (R/done.tsv, and the .ok files in R/cells.tgz); cell modules regenerate
   # byte for byte from the dump, so the local copies and build outputs go
   rm -f "$DP"/Cells/${PC}_e*.lean .lake/build/lib/lean/$DP/Cells/${PC}_e*.* .lake/build/ir/$DP/Cells/${PC}_e*.* 2>/dev/null

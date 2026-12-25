@@ -42,9 +42,11 @@ grep -v '^#' "$Q" | while IFS=$'\t' read -r n rel sl ty br co nc fg; do
   [ "$nc" = 0 ] && fg=0
   scripts/jaswal_slices/cells/prep_slice.sh "$DEP" "$rel" "$sl" || { echo "batch $n PREP FAILED"; echo "prep" > "$RUNS/claims/$n.failed"; nf=$((nf+1)); continue; }
   GATE_FULL=$fg scripts/jaswal_slices/cells/run_piece3.sh "$DEP" "$rel" "$sl" "$ty" "$br" "$co" "$J" "$RUNS"; prc=$?
+  if [ $prc = 8 ]; then echo "[$(date -u +%FT%TZ)] batch $n SAVE FAILED: $OWNER stops (project folder full or refusing writes?)"
+    date -u +%FT%TZ > "$RUNS/claims/$n.failed"; exit 8; fi
   if [ $prc = 5 ]; then echo "batch $n PARTIAL (corner cells deferred)"; date -u +%FT%TZ > "$RUNS/claims/$n.partial"
   elif [ $prc != 0 ]; then echo "batch $n FAILED"; date -u +%FT%TZ > "$RUNS/claims/$n.failed"; nf=$((nf+1)); fi
   [ $prc = 0 ] || [ $prc = 5 ] && nf=0
   echo "[$(date -u +%FT%TZ)] batch $n end"
-done; [ $? = 7 ] && exit 7
+done; r=$?; [ $r = 7 ] || [ $r = 8 ] && exit $r
 echo "[$(date -u +%FT%TZ)] $OWNER: queue walked"
