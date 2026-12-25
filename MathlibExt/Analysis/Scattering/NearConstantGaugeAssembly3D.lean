@@ -804,4 +804,96 @@ theorem norm_gaugePsi_le (hP0 : ∀ x, x ∉ boxSetND b3 L → P x = 0) {ε : �
 
 end Energy
 
+/-! ### Interior bounds for the corrector off the cube (paper §2c) -/
+
+section Interior
+
+variable {L : ℝ} (hL : 0 < L) {P : R3 → Matrix (Fin 3) (Fin 3) ℝ}
+  (hPc : ∀ i j, Continuous fun x => (1 + P x) i j)
+  (hE : IsAnisoElliptic (1 / 2) 2 fun x => 1 + P x)
+
+theorem fderiv_eq_zero_of_notMem_tsupport {φ : R3 → ℝ} {x : R3} (hx : x ∉ tsupport φ) :
+    fderiv ℝ φ x = 0 := by
+  by_contra h
+  exact hx (support_fderiv_subset ℝ (f := φ) h)
+
+theorem gradVec_eq_zero_of_notMem_tsupport {φ : R3 → ℝ} {x : R3} (hx : x ∉ tsupport φ)
+    (i : Fin 3) : gradVec φ x i = 0 := by
+  simp [gradVec, fderiv_eq_zero_of_notMem_tsupport hx]
+
+theorem bilinDensity_oneMat (U V : EuclideanSpace ℝ (Fin 4)) (x : R3) :
+    bilinDensity oneMat U V x = ∑ i : Fin 3, U i.succ * V i.succ := by
+  simp [bilinDensity, oneMat, dotProduct]
+
+/-- **Weak harmonicity off the cube.** If `w` represents `v_j` on `Q_{L+3/4}` and the ball
+`B(x₀, r)` lies in `Q_{L+3/4}` away from `Q_L`, then `w` is weakly harmonic on the ball. -/
+theorem weak_harmonic_ball (hP0 : ∀ x, x ∉ boxSetND b3 L → P x = 0) (j : Fin 3)
+    {w : R3 → ℝ}
+    (hw : ∀ᵐ x ∂(volume.restrict (boxSetND b3 (L + 3 / 4))),
+      ((dirCorr hL hPc hE j : H1Box3 (L + 1)).1 x : EuclideanSpace ℝ (Fin 4)) = jet4 w x)
+    {x₀ : R3} {r : ℝ} (hsub : Metric.ball x₀ r ⊆ boxSetND b3 (L + 3 / 4))
+    (hout : ∀ y ∈ Metric.ball x₀ r, y ∉ boxSetND b3 L)
+    {φ : R3 → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφs : tsupport φ ⊆ Metric.ball x₀ r) :
+    ∫ y, ∑ i : Fin 3, gradVec w y i * gradVec φ y i = 0 := by
+  have hc : (0 : ℝ) < 1 / 2 := by norm_num
+  have hφ2 : ContDiff ℝ 2 φ := hφ.of_le (by simp)
+  have hsub1 : boxSetND b3 (L + 3 / 4) ⊆ boxSetND b3 (L + 1) := boxSetND_mono (by linarith)
+  -- `φ` vanishes on `∂Q_{L+1}`
+  have hb : VanishesBoxBdryR (L + 1) φ := by
+    intro k y _
+    have hp : ∀ t, (boxPoint b3 k t y) k = t := fun t => by
+      rw [← BoxC2Dense3D.inner_b3, boxPoint_inner_same]
+    have hz : ∀ t, (t = (L + 1) / 2 ∨ t = -(L + 1) / 2) → φ (boxPoint b3 k t y) = 0 := by
+      intro t ht
+      apply image_eq_zero_of_notMem_tsupport
+      intro hmem
+      have h1 := mem_boxSetND_iff.1 (hsub (hφs hmem)) k
+      rw [hp] at h1
+      rcases ht with rfl | rfl <;> linarith [h1.1, h1.2]
+    exact ⟨hz _ (Or.inl rfl), hz _ (Or.inr rfl)⟩
+  set e := embH1 (L + 1) (pos_succ hL) φ (hφ2.of_le (by norm_num))
+  have he : e ∈ H10Box3 (L + 1) (pos_succ hL) := embH1_mem_H10Box3 (pos_succ hL) hφ2 hb
+  have hje : ∀ᵐ x ∂(μBox3 (L + 1)), (e.1 x : EuclideanSpace ℝ (Fin 4)) = jet4 φ x :=
+    (memLp_two_μBox3_of_continuous (L + 1) (continuous_jet4 (hφ2.of_le (by norm_num)))).coeFn_toLp
+  -- off the support of `φ` its jet vanishes; on it, `P = 0`
+  have hjz : ∀ x, x ∉ tsupport φ → ∀ i : Fin 3, (jet4 φ x) i.succ = 0 := fun x hx i => by
+    simp [jet4, gradVec_eq_zero_of_notMem_tsupport hx]
+  have h5 := dirCoord_harmonic hL hPc hE j e he
+  have h4 := coord_harmonic (pos_succ hL) j e he
+  have h6 := h1AnisoBilin_sub_mat (L := L + 1) hc hPc oneMat_cont hE isAnisoElliptic_oneMat'
+    (dirCoord hL hPc hE j) e
+  have h7 : h1AnisoBilin (L + 1) (fun x => (1 + P x) - oneMat x) (dirCoord hL hPc hE j) e = 0 := by
+    rw [h1AnisoBilin_eq]
+    refine integral_eq_zero_of_ae ?_
+    filter_upwards [hje] with x hx
+    by_cases hxs : x ∈ tsupport φ
+    · exact bilinDensity_of_zero_mat _ _ _ x (by
+        simp [oneMat, hP0 x (hout x (hφs hxs))])
+    · exact bilinDensity_of_grad_zero_right _ _ _ x fun i => by rw [hx]; exact hjz x hxs i
+  have h3 : h1AnisoBilin (L + 1) oneMat (dirCorr hL hPc hE j) e =
+      h1AnisoBilin (L + 1) oneMat (dirCoord hL hPc hE j) e -
+        h1AnisoBilin (L + 1) oneMat
+          (embH1 (L + 1) (pos_succ hL) (coordFn j) (contDiff_coordFn j)) e :=
+    h1AnisoBilin_sub_left hc oneMat_cont isAnisoElliptic_oneMat' _ _ e
+  have hv0 : h1AnisoBilin (L + 1) oneMat (dirCorr hL hPc hE j) e = 0 := by linarith
+  -- rewrite the energy as an integral over `ℝ³`
+  have hw' : ∀ᵐ x ∂(μBox3 (L + 1)), x ∈ boxSetND b3 (L + 3 / 4) →
+      ((dirCorr hL hPc hE j : H1Box3 (L + 1)).1 x : EuclideanSpace ℝ (Fin 4)) = jet4 w x := by
+    rw [← ae_restrict_iff' (measurableSet_boxSetND b3 _), restrict_μBox3 (by linarith)]
+    exact hw
+  rw [h1AnisoBilin_eq] at hv0
+  rw [← hv0, ← setIntegral_eq_integral_of_forall_compl_eq_zero
+    (s := boxSetND b3 (L + 1)) fun x hx => ?_]
+  · refine integral_congr_ae ?_
+    filter_upwards [hje, hw'] with x hx1 hx2
+    rw [bilinDensity_oneMat, hx1]
+    by_cases hxs : x ∈ tsupport φ
+    · rw [hx2 (hsub (hφs hxs))]
+      simp [jet4]
+    · simp [jet4, gradVec_eq_zero_of_notMem_tsupport hxs]
+  · have hxs : x ∉ tsupport φ := fun h => hx (hsub1 (hsub (hφs h)))
+    simp [gradVec_eq_zero_of_notMem_tsupport hxs]
+
+end Interior
+
 end MathlibExt.Analysis.Scattering.NearConstantGaugeAssembly3D
