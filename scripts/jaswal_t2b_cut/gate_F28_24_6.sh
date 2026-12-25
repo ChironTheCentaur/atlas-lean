@@ -7,7 +7,7 @@ echo "HEAD $(git rev-parse HEAD)"; echo "BASE $(git merge-base HEAD a2df5d1e73)"
 # 1. the olean of the closed module and of everything under it is current for the bytes on disk, and those are the committed ones
 rep "work tree equals HEAD" "$(git status --porcelain -- MathlibExt | wc -l)" 0
 lake build --no-build $P.T2b.Closed.$M >$T/nb 2>&1; rep "closed module up to date" $? 0
-F=$B/T2b/Cut/$M/CutTab.lean; cp -p $F $T/keep; echo "-- plant" >> $F
+F=$B/T2b/Triples/$M/Tab.lean; cp -p $F $T/keep; echo "-- plant" >> $F
 lake build --no-build $P.T2b.Closed.$M >/dev/null 2>&1; r=$?; cp -p $T/keep $F
 rep "  plant: an edited table is noticed" $([ $r -ne 0 ] && echo red || echo green) red
 rep "  plant undone" "$(git status --porcelain -- MathlibExt | wc -l)" 0
