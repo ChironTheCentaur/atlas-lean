@@ -315,24 +315,28 @@ theorem poisson2_smul {s : ℝ} (hs : 0 < s) (u : ℝ × ℝ) :
   have := Real.sqrt_pos.2 hq
   field_simp
 
+/-- Rescaling `u ↦ s • u` turns `P_s` into `P_1`. -/
+theorem integral_poisson2_mul_rescale (f : ℝ × ℝ → ℝ) (v : ℝ × ℝ) {s : ℝ} (hs : 0 < s) :
+    ∫ u, poisson2 s u * f (v - u) = ∫ u, poisson2 1 u * f (v - s • u) := by
+  have h := Measure.integral_comp_smul (μ := (volume : Measure (ℝ × ℝ)))
+    (fun u => poisson2 s u * f (v - u)) s
+  simp only [poisson2_smul hs] at h
+  rw [show Module.finrank ℝ (ℝ × ℝ) = 2 by simp] at h
+  have hs0 : (s ^ 2)⁻¹ ≠ 0 := by positivity
+  have hab : |(s ^ 2)⁻¹| = (s ^ 2)⁻¹ := abs_of_pos (by positivity)
+  have : ∫ u, poisson2 1 u / s ^ 2 * f (v - s • u) =
+      (s ^ 2)⁻¹ * ∫ u, poisson2 1 u * f (v - s • u) := by
+    rw [← integral_const_mul]; congr 1; funext u; ring
+  rw [this, hab, smul_eq_mul] at h
+  exact (mul_left_cancel₀ hs0 h).symm
+
 /-- **The Poisson kernel is an approximate identity** (pointwise, for bounded continuous data):
 `∫ P_s(u) f(v - u) du → 2π f(v)` as `s → 0⁺`. -/
 theorem tendsto_poisson2_conv {f : ℝ × ℝ → ℝ} (hf : Continuous f) {M : ℝ}
     (hM : ∀ w, |f w| ≤ M) (v : ℝ × ℝ) :
     Tendsto (fun s => ∫ u, poisson2 s u * f (v - u)) (𝓝[>] 0) (𝓝 (2 * Real.pi * f v)) := by
-  have hres : ∀ s, 0 < s → ∫ u, poisson2 s u * f (v - u) = ∫ u, poisson2 1 u * f (v - s • u) := by
-    intro s hs
-    have h := Measure.integral_comp_smul (μ := (volume : Measure (ℝ × ℝ)))
-      (fun u => poisson2 s u * f (v - u)) s
-    simp only [poisson2_smul hs] at h
-    rw [show Module.finrank ℝ (ℝ × ℝ) = 2 by simp] at h
-    have hs0 : (s ^ 2)⁻¹ ≠ 0 := by positivity
-    have hab : |(s ^ 2)⁻¹| = (s ^ 2)⁻¹ := abs_of_pos (by positivity)
-    have : ∫ u, poisson2 1 u / s ^ 2 * f (v - s • u) =
-        (s ^ 2)⁻¹ * ∫ u, poisson2 1 u * f (v - s • u) := by
-      rw [← integral_const_mul]; congr 1; funext u; ring
-    rw [this, hab, smul_eq_mul] at h
-    exact (mul_left_cancel₀ hs0 h).symm
+  have hres : ∀ s, 0 < s → ∫ u, poisson2 s u * f (v - u) = ∫ u, poisson2 1 u * f (v - s • u) :=
+    fun s hs => integral_poisson2_mul_rescale f v hs
   have hlim : Tendsto (fun s : ℝ => ∫ u, poisson2 1 u * f (v - s • u)) (𝓝[>] (0 : ℝ))
       (𝓝 (∫ u, poisson2 1 u * f v)) := by
     refine tendsto_integral_filter_of_dominated_convergence (fun u => M * poisson2 1 u) ?_ ?_ ?_ ?_
@@ -427,5 +431,77 @@ theorem tendsto_edgePoisson_trace {c b : ℝ} {g : ℝ × ℝ → ℝ} (hg : Con
   rw [integral_sub (integrable_mul_poisson2_sub hs hg hgc _)
       (integrable_mul_poisson2_sub hs hg hgc _), integral_mul_poisson2_sub,
     integral_mul_poisson2_sub]
+
+/-- **Uniform error of the approximate identity** for Lipschitz bounded data: the error at every
+point is bounded by one `v`-independent quantity. -/
+theorem abs_poisson2_conv_sub_le {f : ℝ × ℝ → ℝ} {K : NNReal} (hfL : LipschitzWith K f) {M : ℝ}
+    (hM : ∀ w, |f w| ≤ M) (v : ℝ × ℝ) {s : ℝ} (hs : 0 < s) :
+    |(∫ u, poisson2 s u * f (v - u)) - 2 * Real.pi * f v| ≤
+      ∫ u, poisson2 1 u * min (2 * M) (K * (s * ‖u‖)) := by
+  have hP := integrable_poisson2 one_pos
+  have hf : Continuous f := hfL.continuous
+  have hI1 : Integrable (fun u => poisson2 1 u * f (v - s • u)) :=
+    hP.mul_bdd (c := M) (hf.comp (by fun_prop : Continuous fun u : ℝ × ℝ => v - s • u)).aestronglyMeasurable
+      (Eventually.of_forall fun u => by simpa [Real.norm_eq_abs] using hM _)
+  rw [integral_poisson2_mul_rescale f v hs, ← integral_poisson2 one_pos, ← integral_mul_const,
+    ← integral_sub hI1 (hP.mul_const _)]
+  refine (abs_integral_le_integral_abs).trans (integral_mono_of_nonneg
+    (Eventually.of_forall fun _ => abs_nonneg _) ?_ (Eventually.of_forall fun u => ?_))
+  · refine (hP.const_mul (2 * M)).mono' ?_ (Eventually.of_forall fun u => ?_)
+    · exact hP.aestronglyMeasurable.mul (by fun_prop : Continuous fun u : ℝ × ℝ =>
+        min (2 * M) (K * (s * ‖u‖))).aestronglyMeasurable
+    · rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (poisson2_nonneg one_pos u), mul_comm]
+      refine mul_le_mul_of_nonneg_right ?_ (poisson2_nonneg one_pos u)
+      have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0)
+      rw [abs_le]; constructor
+      · have : 0 ≤ min (2 * M) (K * (s * ‖u‖)) :=
+          le_min (by linarith) (mul_nonneg K.2 (mul_nonneg hs.le (norm_nonneg _)))
+        linarith
+      · exact min_le_left _ _
+  · simp only
+    rw [← mul_sub, abs_mul, abs_of_nonneg (poisson2_nonneg one_pos u)]
+    refine mul_le_mul_of_nonneg_left ?_ (poisson2_nonneg one_pos u)
+    refine le_min ?_ ?_
+    · calc |f (v - s • u) - f v| ≤ |f (v - s • u)| + |f v| := abs_sub _ _
+        _ ≤ 2 * M := by linarith [hM (v - s • u), hM v]
+    · have := hfL.dist_le_mul (v - s • u) v
+      rw [Real.dist_eq, dist_eq_norm, sub_sub_cancel_left, norm_neg, norm_smul,
+        Real.norm_of_nonneg hs.le] at this
+      exact this
+
+theorem tendsto_poisson2_err {M : ℝ} (hM : 0 ≤ M) (K : NNReal) :
+    Tendsto (fun s : ℝ => ∫ u, poisson2 1 u * min (2 * M) (K * (s * ‖u‖))) (𝓝[>] 0) (𝓝 0) := by
+  have hP := integrable_poisson2 one_pos
+  have h := tendsto_integral_filter_of_dominated_convergence (l := 𝓝[>] (0 : ℝ))
+    (F := fun s u => poisson2 1 u * min (2 * M) (K * (s * ‖u‖)))
+    (f := fun u => poisson2 1 u * min (2 * M) (K * ((0 : ℝ) * ‖u‖)))
+    (fun u => 2 * M * poisson2 1 u)
+    (Eventually.of_forall fun s => hP.aestronglyMeasurable.mul
+      (by fun_prop : Continuous fun u : ℝ × ℝ => min (2 * M) (K * (s * ‖u‖))).aestronglyMeasurable)
+    (eventually_nhdsWithin_of_forall fun s (hs : 0 < s) => Eventually.of_forall fun u => by
+      have h1 : 0 ≤ min (2 * M) (K * (s * ‖u‖)) :=
+        le_min (by linarith) (mul_nonneg K.2 (mul_nonneg hs.le (norm_nonneg _)))
+      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (poisson2_nonneg one_pos u), abs_of_nonneg h1,
+        mul_comm]
+      exact mul_le_mul_of_nonneg_right (min_le_left _ _) (poisson2_nonneg one_pos u))
+    (hP.const_mul _)
+    (Eventually.of_forall fun u => by
+      have : Continuous fun s : ℝ => poisson2 1 u * min (2 * M) (K * (s * ‖u‖)) := by fun_prop
+      exact (this.tendsto 0).mono_left nhdsWithin_le_nhds)
+  simpa [min_eq_right (by linarith : (0 : ℝ) ≤ 2 * M)] using h
+
+/-- **Derivatives fall on the data**: `∂ₑ (P_s * g) = P_s * ∂ₑ g` for `C¹` compactly supported `g`. -/
+theorem fderiv_poisson2_conv_apply {s : ℝ} (hs : 0 < s) {g : ℝ × ℝ → ℝ} (hgc : HasCompactSupport g)
+    (hg : ContDiff ℝ 1 g) (p e : ℝ × ℝ) :
+    fderiv ℝ (fun q => ∫ u, poisson2 s u * g (q - u)) p e =
+      ∫ u, poisson2 s u * fderiv ℝ g (p - u) e := by
+  have hloc := (integrable_poisson2 hs).locallyIntegrable
+  have h := hgc.hasFDerivAt_convolution_right (ContinuousLinearMap.mul ℝ ℝ) (μ := volume) hloc hg p
+  have e1 : convolution (poisson2 s) g (ContinuousLinearMap.mul ℝ ℝ) volume =
+      fun q => ∫ u, poisson2 s u * g (q - u) := by
+    funext q; rw [convolution_mul]
+  rw [e1] at h
+  rw [h.fderiv, convolution_precompR_apply (ContinuousLinearMap.mul ℝ ℝ) hloc (hgc.fderiv ℝ) (hg.continuous_fderiv one_ne_zero),
+    convolution_mul]
 
 end MathlibExt.Analysis.Scattering.EdgePoissonIntegral3D
