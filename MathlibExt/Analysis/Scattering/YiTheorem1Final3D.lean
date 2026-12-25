@@ -12,6 +12,7 @@ public import MathlibExt.Analysis.Scattering.YiMatchedRaysGlobal3D
 public import MathlibExt.Analysis.Scattering.YiFocusFrontier3D
 public import MathlibExt.Analysis.Scattering.YiSigmaDischarge3D
 public import MathlibExt.Analysis.Scattering.YiRayBound3D
+public import MathlibExt.Analysis.Scattering.YiFocusOpen3D
 
 /-!
 # Yi's Theorem 1, (ii) ⇒ (i), for Yi's map `F` (BR3, final join)
@@ -37,11 +38,11 @@ boundary case of Prop 3.4 (`YiFocusAvoidsFrontier`) by `yi_focusAvoidsFrontier` 
 the boundary point, Prop 3.2 + Lemma 3.1 there), with `N = ∇h` for a defining function `h` of `Σ`.
 
 The ray bound of Prop 3.2 is `τ = yiTau` (`YiRayBound3D`), needed and proved only at critical
-points. Open input (named, needed only for interior `x` whose focus from `p₀` is interior): the
-chart-wise openness of the focus set (`hopen`, Prop 3.2 steps (b)-(d)). Everything else is a
-standing condition of Yi's setting
+points. The chart-wise openness of the focus set (Prop 3.2 steps (b)-(d)) is
+`yi_chartFocus_open` (`YiFocusOpen3D`). No named input is left: every hypothesis of
+`yi_theorem1_main` is a standing condition of Yi's setting
 (equal boundary metrics, strict convexity, condition (ii) in every chart, convexity,
-connectedness, charts).
+connectedness, charts, a `C²` defining function of `Σ`, the inward normal geodesics at `p₀`).
 
 This is a machine check of Yi's Theorem 1 under Yi's condition.
 -/
@@ -130,9 +131,8 @@ theorem yi_theorem1_yiF {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
 discharged.** `Σ = ∂M = {h = 0}`, conormal `N = ∇h` (`yiN`), covectors `yiXi`; `F` is built at
 `p₀ = φ₀ 0` with `n = N p₀`. The hypotheses are Yi's standing ones: equal induced boundary metrics
 (`hbd`), strict convexity at every boundary point (`hin1`, `hin2`), Yi's condition (ii) in every
-immersed chart (`hII`), the normal geodesics at `p₀` (`hMray`), and, for each interior `x` whose
-focus from `p₀` is interior, the chart-wise openness of the focus set (`hopen`, Prop 3.2 steps
-(b)-(d)) for the ray bound `τ = yiTau`. -/
+immersed chart (`hII`), the normal geodesics at `p₀` (`hMray`). The chart-wise openness of the
+focus set (Prop 3.2 steps (b)-(d)) is proved (`yi_chartFocus_open`). -/
 theorem yi_theorem1_main {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
     (hU2 : IsMetricSimpleOn hG2 hR U) (hd : d = 3) (hMc : IsCompact M) (hMU : M ⊆ U)
     (hM1 : IsMetricConvexIn hG1 hR U M) (hM2 : IsMetricConvexIn hG2 hR U M)
@@ -156,18 +156,7 @@ theorem yi_theorem1_main {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
     (hν1in : 0 < ⟪yiN h (φ0 0), G1 (φ0 0) ν1⟫) (hν2in : 0 < ⟪yiN h (φ0 0), G2 (φ0 0) ν2⟫)
     (hMray : ∃ τM > 0, ∀ s ∈ Ioc 0 τM,
       (metricFlow hG1 hR s (φ0 0, ν1)).1 ∈ interior M ∧
-        (metricFlow hG2 hR s (φ0 0, ν2)).1 ∈ interior M)
-    (hopen : ∀ x ∈ interior M,
-      IsYiFocusTime hG1 hG2 hR U φ0 (yiN h (φ0 0)) x
-        (yiFocusTime hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) →
-      yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x ∈ interior M →
-      ∀ φ V, IsImmersedChartOn (frontier M) φ V → IsPreconnected V →
-      ∀ w ∈ V, YiChartFocus hG1 hG2 hR U φ (yiXi G2 hG1 hR U h x)
-          (yiTau hG1 hG2 hR U M h (yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) x) x
-          (yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) w →
-        ∃ W ∈ 𝓝 w, ∀ w' ∈ W ∩ V, YiChartFocus hG1 hG2 hR U φ (yiXi G2 hG1 hR U h x)
-          (yiTau hG1 hG2 hR U M h (yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) x) x
-          (yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) w') :
+        (metricFlow hG2 hR s (φ0 0, ν2)).1 ∈ interior M) :
     let F := yiF hG1 hG2 hR U φ0 (yiN h (φ0 0))
     (∀ x ∈ interior M, ∀ p ∈ frontier M,
         metricPolarCalib hG2 hR U p (F x) = metricPolarCalib hG1 hR U p x) ∧
@@ -177,6 +166,20 @@ theorem yi_theorem1_main {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
         F x ≠ F x' ∧ metricPolarCalib hG2 hR U (F x') (F x) = metricPolarCalib hG1 hR U x' x) ∧
       F '' interior M = interior M ∧ ContinuousOn (yiExtend M F) M ∧
       (∀ p ∈ frontier M, yiExtend M F p = p) ∧ BijOn (yiExtend M F) M M := by
+  -- Prop 3.2 steps (b)-(d) in every immersed chart (`YiFocusOpen3D`)
+  have hopen : ∀ x ∈ interior M,
+      IsYiFocusTime hG1 hG2 hR U φ0 (yiN h (φ0 0)) x
+        (yiFocusTime hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) →
+      yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x ∈ interior M →
+      ∀ φ V, IsImmersedChartOn (frontier M) φ V → IsPreconnected V →
+      ∀ w ∈ V, YiChartFocus hG1 hG2 hR U φ (yiXi G2 hG1 hR U h x)
+          (yiTau hG1 hG2 hR U M h (yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) x) x
+          (yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) w →
+        ∃ W ∈ 𝓝 w, ∀ w' ∈ W ∩ V, YiChartFocus hG1 hG2 hR U φ (yiXi G2 hG1 hR U h x)
+          (yiTau hG1 hG2 hR U M h (yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) x) x
+          (yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) w' :=
+    fun x hx _ hyi φ V hφ _ w hw hf => yi_chartFocus_open hG1 hG2 hR hU1 hU2 hd hMc hMU hM2 hcovI
+      hh hh0 hhL hbd hin1 hin2 hx hyi hφ (hII φ V hφ) hw hf
   set n := yiN h (φ0 0) with hn_def
   have hp0 : φ0 0 ∈ frontier M := hφ0.2.2.1 ⟨0, h00, rfl⟩
   have hSU : frontier M ⊆ U := (hMc.isClosed.frontier_subset).trans hMU
