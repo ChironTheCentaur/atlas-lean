@@ -553,7 +553,7 @@ divergence. -/
 theorem clauses_of_gauge (hP0 : ∀ x, x ∉ boxSetND b3 L → P x = 0) {ε : ℝ} (hε : 0 ≤ ε)
     (hgap : GapLe hL (by norm_num : (0 : ℝ) < 1 / 2) hPc oneMat_cont hE isAnisoElliptic_oneMat' ε)
     (D : CubeDiffeo (L + 1)) (hfix : ∀ x : R3, (∃ j, L / 2 ≤ |x j|) → D.F x = x)
-    (hK : ∀ y ∈ D.K, ∀ i, |y i| ≤ L / 2) {a : ℝ}
+    (hK : ∀ y ∈ D.K, ∀ i, |y i| < (L + 1 / 2) / 2) {a : ℝ}
     (hH5 : MSmall 5 a fun y => D.push (fun x => 1 + P x) y - 1) (ha : a ≤ 1 / 6)
     (hA1 : ∀ i k, ContDiff ℝ 1 fun x => (1 + P x) i k) {M : ℝ}
     (hM : ∀ k, ∫ x, |srcDiv D (A := fun x => 1 + P x) k x| ≤ M) :
@@ -573,7 +573,7 @@ theorem clauses_of_gauge (hP0 : ∀ x, x ∉ boxSetND b3 L → P x = 0) {ε : �
     apply hy
     rw [mem_boxSetND_iff]
     intro i
-    have h := abs_le.1 (hK y hyK i)
+    have h := abs_lt.1 (hK y hyK i)
     constructor <;> linarith [h.1, h.2]
   have hH0 : ∀ y, y ∉ boxSetND b3 (L + 1 / 2) → H y = 0 := fun y hy => by
     simp only [hHdef]
@@ -606,5 +606,329 @@ theorem clauses_of_gauge (hP0 : ∀ x, x ∉ boxSetND b3 L → P x = 0) {ε : �
       isAnisoElliptic_oneMat' hgap' hu' hv
 
 end Clauses
+
+/-! ### Exponent bookkeeping -/
+
+section Exponents
+
+/-- `(min 1 (r^{1/90}))^6 = min 1 (r^{1/15})`. -/
+theorem min_rpow_pow_six {r : ℝ} (hr : 0 ≤ r) :
+    (min 1 (r ^ ((1 : ℝ) / 90))) ^ 6 = min 1 (r ^ ((1 : ℝ) / 15)) := by
+  have he : (r ^ ((1 : ℝ) / 90)) ^ 6 = r ^ ((1 : ℝ) / 15) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hr]; norm_num
+  have h0 : 0 ≤ r ^ ((1 : ℝ) / 90) := Real.rpow_nonneg hr _
+  rcases le_total 1 (r ^ ((1 : ℝ) / 90)) with h | h
+  · rw [min_eq_left h, one_pow, min_eq_left]
+    rw [← he]; exact one_le_pow₀ h
+  · rw [min_eq_right h, he, min_eq_right]
+    rw [← he]; exact pow_le_one₀ h0 h
+
+/-- `δ (ε/δ)^{1/90} ≤ ε^{1/90}` for `0 < δ ≤ 1`. -/
+theorem mul_div_rpow_le {δ ε : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) (hε : 0 ≤ ε) :
+    δ * (ε / δ) ^ ((1 : ℝ) / 90) ≤ ε ^ ((1 : ℝ) / 90) := by
+  rw [Real.div_rpow hε hδ.le, mul_div_assoc', div_le_iff₀ (Real.rpow_pos_of_pos hδ _), mul_comm]
+  refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg hε _)
+  exact (NearConstantLogStabilityFix3D.rpow90_facts hδ.le).2.2.1 hδ1
+
+end Exponents
+
+/-! ### The named collar input and the assembly -/
+
+section Assembly
+
+open MathlibExt.Analysis.Scattering.NearConstantLogStabilityFix3D (GaugeWithErrorFix)
+
+/-- The closed exterior collar `Q̄_{L+1/2} ∖ Q_L` (as in `CollarInterpolation3D`). -/
+def collarW (L : ℝ) : Set R3 := {x | (∃ j, L / 2 ≤ |x j|) ∧ ∀ j, |x j| ≤ (L + 1 / 2) / 2}
+
+/-- The inner collar of width `2η` inside `Q_L` (as in `CollarInterpolation3D`). -/
+def innerZ (L η : ℝ) : Set R3 := {x | (∃ j, L / 2 - 2 * η ≤ |x j|) ∧ ∀ j, |x j| < L / 2}
+
+/-- **Named input (paper §2-§3, (3.1)).** The `C⁶` representative `w` of the corrector `v_j`
+vanishes on the exterior collar when `ε = 0`, and on the inner collar of width `2η` its
+derivatives of order `k ≤ 5` are at most `K δ ((ε/δ)^{1/15} + η^{6-k})` (capped at `K δ`). -/
+def CollarRegularity (L : ℝ) (hL : 0 < L) : Prop :=
+  ∃ δ₀ : ℝ, 0 < δ₀ ∧ ∃ η₀ : ℝ, 0 < η₀ ∧ ∃ K : ℝ, 0 < K ∧
+    ∀ (δ ε : ℝ) (P : R3 → Matrix (Fin 3) (Fin 3) ℝ)
+      (hPc : ∀ i j, Continuous fun x => (1 + P x) i j)
+      (h1c : ∀ i j : Fin 3, Continuous fun _ : R3 => (1 : Matrix (Fin 3) (Fin 3) ℝ) i j)
+      (hE : IsAnisoElliptic (1 / 2) 2 fun x => 1 + P x)
+      (hE1 : IsAnisoElliptic (1 / 2) 2 fun _ : R3 => 1),
+      δ ≤ δ₀ → MSmall 18 δ P → (∀ x, x ∉ boxSetND b3 L → P x = 0) → 0 ≤ ε →
+      GapLe hL (by norm_num : (0 : ℝ) < 1 / 2) hPc h1c hE hE1 ε →
+      ∀ j : Fin 3, ∃ w : R3 → ℝ, Small 6 (K * δ) w ∧
+        (∀ᵐ x ∂(volume.restrict (boxSetND b3 (L + 3 / 4))),
+          ((dirCorr hL hPc hE j : H1Box3 (L + 1)).1 x : EuclideanSpace ℝ (Fin 4)) = jet4 w x) ∧
+        (ε = 0 → ∀ x ∈ collarW L, w x = 0) ∧
+        ∀ η : ℝ, 0 < η → η ≤ η₀ → ∀ k ≤ 5, ∀ x ∈ innerZ L η,
+          ‖iteratedFDeriv ℝ k w x‖ ≤
+            K * δ * (min 1 ((ε / δ) ^ ((1 : ℝ) / 15)) + η ^ (6 - k))
+
+/-- The source divergence of `id + χ v` vanishes at `x` when `v` vanishes near `x` and `P = 0`
+near `x`. -/
+theorem srcDiv_eq_zero_of_eventually {L L' : ℝ} {P : R3 → Matrix (Fin 3) (Fin 3) ℝ}
+    (D : CubeDiffeo L') {v : Fin 3 → R3 → ℝ} (hv2 : ∀ l, ContDiff ℝ 2 (v l))
+    (hF : D.F = fun x => x + vecOf v x) (hP0 : ∀ x, x ∉ boxSetND b3 L → P x = 0) (j : Fin 3)
+    {x : R3} (hx : ∃ i, L / 2 < |x i|) (hz : v j =ᶠ[𝓝 x] fun _ => 0) :
+    srcDiv D (A := fun x => 1 + P x) j x = 0 := by
+  have h := abs_srcDiv_le_outer D hv2 hF hP0 j (x := x) hx
+  have h0 : iteratedFDeriv ℝ 2 (v j) x = 0 := by
+    rw [(EventuallyEq.iteratedFDeriv ℝ hz 2).eq_of_nhds]
+    simp
+  rw [h0, norm_zero, mul_zero] at h
+  exact abs_nonpos_iff.1 h
+
+/-- The conclusion of `GaugeWithErrorFix` for one `P`, with constant `K`. -/
+def FixConcl (L : ℝ) (hL : 0 < L) (P : R3 → Matrix (Fin 3) (Fin 3) ℝ) (K δ ε : ℝ) : Prop :=
+  ∃ D : CubeDiffeo (L + 1), (∀ x : R3, (∃ j, L / 2 ≤ |x j|) → D.F x = x) ∧
+    ∃ H : R3 → Matrix (Fin 3) (Fin 3) ℝ,
+      (∀ y, D.push (fun x => 1 + P x) y = 1 + H y) ∧
+      MSmall 5 (K * δ) H ∧ (∀ y, y ∉ boxSetND b3 (L + 1 / 2) → H y = 0) ∧
+      (∀ y, (H y).IsSymm) ∧
+      (∀ (κ : R3) (k : Fin 3),
+        ‖∑ i, (κ i : ℂ) * hatH H κ i k‖ ≤ K * ε ^ ((1 : ℝ) / 90) * ‖κ‖) ∧
+      ∀ u v : H1Box3 (L + 1),
+        (∀ e ∈ H10Box3 (L + 1) (pos_succ hL),
+          h1AnisoBilin (L + 1) (fun x => 1 + H x) u e = 0) →
+        (∀ e ∈ H10Box3 (L + 1) (pos_succ hL), h1AnisoBilin (L + 1) (fun _ => 1) v e = 0) →
+        |h1AnisoBilin (L + 1) H u v| ≤ K * ε * ‖u‖ * ‖v‖
+
+theorem FixConcl.mono {L : ℝ} {hL : 0 < L} {P : R3 → Matrix (Fin 3) (Fin 3) ℝ} {K K' δ ε : ℝ}
+    (h : FixConcl L hL P K δ ε) (hK : K ≤ K') (hδ : 0 ≤ δ) (hε : 0 ≤ ε) :
+    FixConcl L hL P K' δ ε := by
+  obtain ⟨D, hD, H, hp, h5, h0, hs, hf, ht⟩ := h
+  refine ⟨D, hD, H, hp, h5.mono (mul_le_mul_of_nonneg_right hK hδ), h0, hs, fun κ k => ?_,
+    fun u v hu hv => ?_⟩
+  · refine (hf κ k).trans ?_
+    have := Real.rpow_nonneg hε ((1 : ℝ) / 90)
+    have := norm_nonneg κ
+    gcongr
+  · refine (ht u v hu hv).trans ?_
+    have := norm_nonneg u; have := norm_nonneg v
+    gcongr
+
+set_option maxHeartbeats 1600000 in
+/-- **The boundary-fixing gauge for `ε > 0`** (paper §4, crude divergence bound). -/
+theorem gauge_fix_pos {L : ℝ} (hL : 0 < L) (hCR : CollarRegularity L hL) :
+    ∃ δ₀ : ℝ, 0 < δ₀ ∧ ∃ K : ℝ, 0 < K ∧
+      ∀ (δ ε : ℝ) (P : R3 → Matrix (Fin 3) (Fin 3) ℝ)
+        (hPc : ∀ i j, Continuous fun x => (1 + P x) i j)
+        (h1c : ∀ i j : Fin 3, Continuous fun _ : R3 => (1 : Matrix (Fin 3) (Fin 3) ℝ) i j)
+        (hE : IsAnisoElliptic (1 / 2) 2 fun x => 1 + P x)
+        (hE1 : IsAnisoElliptic (1 / 2) 2 fun _ : R3 => 1),
+        δ ≤ δ₀ → MSmall 18 δ P → (∀ x, x ∉ boxSetND b3 L → P x = 0) → 0 < ε →
+        GapLe hL (by norm_num : (0 : ℝ) < 1 / 2) hPc h1c hE hE1 ε →
+        FixConcl L hL P K δ ε := by
+  obtain ⟨δ₁, hδ₁, η₁, hη₁, K₁, hK₁, hcr⟩ := hCR
+  obtain ⟨Cχ, hCχ0, hCχ⟩ := exists_sSmall_fixCut
+  set η₀ : ℝ := min η₁ (min (L / 4) 1) with hη₀def
+  have hη₀ : 0 < η₀ := lt_min hη₁ (lt_min (by linarith) one_pos)
+  set X : ℝ := (1 / η₀) ^ 6 + 1 with hXdef
+  have hX : 0 ≤ X := by positivity
+  set c' : ℝ := 64 * (Cχ * (K₁ + K₁ * X)) + 1 with hc'def
+  have hc'1 : 1 ≤ c' := by have : 0 ≤ 64 * (Cχ * (K₁ + K₁ * X)) := by positivity
+                           linarith
+  have hc'0 : 0 < c' := by linarith
+  set Λ := liftConst (L + 1)
+  set KF : ℝ := (L + 1) * (12 * L ^ 2 * η₀ * (18 * (c' + 1)))
+  have hKF : 0 ≤ KF := by positivity
+  refine ⟨min δ₁ (1 / (10 ^ 10 * c')), lt_min hδ₁ (by positivity),
+    10 ^ 9 * c' + KF + Λ ^ 2 + 1, by positivity, ?_⟩
+  intro δ ε P hPc h1c hE hE1 hδ hP hP0 hε hgap
+  have hδ0 : 0 ≤ δ := (hP 0 0).nonneg
+  have hδa : δ ≤ δ₁ := hδ.trans (min_le_left _ _)
+  have hcδ : 10 ^ 10 * (c' * δ) ≤ 1 := by
+    have h := hδ.trans (min_le_right _ _)
+    rw [le_div_iff₀ (by positivity)] at h; linarith
+  have hδ1 : δ ≤ 1 := by nlinarith
+  have hcδ1 : c' * δ ≤ 1 := by nlinarith [mul_nonneg hc'0.le hδ0]
+  choose w hw using fun j => hcr δ ε P hPc h1c hE hE1 hδa hP hP0 hε.le hgap j
+  -- the scale `η = η₀ s`, `s = min 1 ((ε/δ)^{1/90})`
+  set s : ℝ := if δ = 0 then 1 else min 1 ((ε / δ) ^ ((1 : ℝ) / 90)) with hsdef
+  have hs0 : 0 < s := by
+    simp only [hsdef]; split_ifs with h
+    · exact one_pos
+    · exact lt_min one_pos (Real.rpow_pos_of_pos (div_pos hε (lt_of_le_of_ne hδ0 (Ne.symm h))) _)
+  have hs1 : s ≤ 1 := by
+    simp only [hsdef]; split_ifs
+    · exact le_rfl
+    · exact min_le_left _ _
+  set η : ℝ := η₀ * s with hηdef
+  have hη0 : 0 < η := mul_pos hη₀ hs0
+  have hηη₀ : η ≤ η₀ := by
+    simp only [hηdef]; nlinarith
+  have hη1 : η ≤ η₁ := hηη₀.trans (min_le_left _ _)
+  have hηle1 : η ≤ 1 := hηη₀.trans ((min_le_right _ _).trans (min_le_right _ _))
+  have hη4 : 4 * η ≤ L := by
+    have := hηη₀.trans ((min_le_right _ _).trans (min_le_left _ _)); linarith
+  have hι : 1 ≤ 1 / η := by rw [le_div_iff₀ hη0]; linarith
+  set χ : R3 → ℝ := fixCut (L / 2 - η) η with hχdef
+  have hχ : SSmall 6 Cχ (1 / η) χ := hCχ _ η hη0
+  have hχ2 : ContDiff ℝ 2 χ := hχ.1.of_le (by simp)
+  -- the collar bound, in the form needed by the Leibniz lemma
+  set Z : Set R3 := {x | (∃ j, L / 2 - η - η ≤ |x j|) ∧ ∀ j, |x j| ≤ L / 2 - η}
+  have hloc : ∀ x, x ∉ Z → ∀ k, 1 ≤ k → iteratedFDeriv ℝ k χ x = 0 :=
+    fun x hx k hk => iteratedFDeriv_fixCut_eq_zero hη0 hx hk
+  have hZ : ∀ l, ∀ x ∈ Z, ∀ k ≤ 5,
+      ‖iteratedFDeriv ℝ k (w l) x‖ * (1 / η) ^ (6 - k) ≤ K₁ * δ * X := by
+    intro l x hx k hk
+    have hxZ : x ∈ innerZ L η := ⟨by
+      obtain ⟨j, hj⟩ := hx.1; exact ⟨j, by linarith⟩, fun j => by linarith [hx.2 j]⟩
+    have hb := (hw l).2.2.2 η hη0 hη1 k hk x hxZ
+    have hp0 : 0 ≤ (1 / η) ^ (6 - k) := by positivity
+    by_cases hd : δ = 0
+    · have : ‖iteratedFDeriv ℝ k (w l) x‖ ≤ 0 := by simpa [hd] using hb
+      have h0 : ‖iteratedFDeriv ℝ k (w l) x‖ = 0 := le_antisymm this (norm_nonneg _)
+      rw [h0, zero_mul]; positivity
+    have hδp : 0 < δ := lt_of_le_of_ne hδ0 (Ne.symm hd)
+    have hss : s = min 1 ((ε / δ) ^ ((1 : ℝ) / 90)) := by simp [hsdef, hd]
+    have ht6 : min 1 ((ε / δ) ^ ((1 : ℝ) / 15)) = s ^ 6 := by
+      rw [hss, min_rpow_pow_six (div_nonneg hε.le hδ0)]
+    rw [ht6] at hb
+    have hpow : (1 / η) ^ (6 - k) ≤ (1 / η) ^ 6 := pow_le_pow_right₀ hι (by omega)
+    have hηk : η ^ (6 - k) * (1 / η) ^ (6 - k) = 1 := by
+      rw [← mul_pow, mul_one_div_cancel hη0.ne', one_pow]
+    have hs6 : s ^ 6 * (1 / η) ^ 6 = (1 / η₀) ^ 6 := by
+      simp only [hηdef]; field_simp
+    calc ‖iteratedFDeriv ℝ k (w l) x‖ * (1 / η) ^ (6 - k)
+        ≤ K₁ * δ * (s ^ 6 + η ^ (6 - k)) * (1 / η) ^ (6 - k) :=
+          mul_le_mul_of_nonneg_right hb hp0
+      _ = K₁ * δ * (s ^ 6 * (1 / η) ^ (6 - k) + η ^ (6 - k) * (1 / η) ^ (6 - k)) := by ring
+      _ ≤ K₁ * δ * (s ^ 6 * (1 / η) ^ 6 + 1) := by
+          rw [hηk]
+          have : s ^ 6 * (1 / η) ^ (6 - k) ≤ s ^ 6 * (1 / η) ^ 6 :=
+            mul_le_mul_of_nonneg_left hpow (by positivity)
+          have := mul_nonneg hK₁.le hδ0
+          nlinarith
+      _ = K₁ * δ * X := by rw [hs6]
+  -- `v_l = χ w_l` is `C⁶`-small
+  have hv : ∀ l, Small 6 (c' * δ) fun x => χ x * w l x := by
+    intro l
+    have hbd := norm_iteratedFDeriv_cut_mul_le hχ hι (hw l).1.1 (fun k hk x => (hw l).1.2 k hk x)
+      hloc (hZ l) hCχ0 (by positivity) (by positivity)
+    refine ⟨hχ.1.of_le (by simp) |>.mul (hw l).1.1, fun k hk x => (hbd k hk x).trans ?_⟩
+    have : 64 * (Cχ * (K₁ * δ + K₁ * δ * X)) = (c' - 1) * δ := by simp only [hc'def]; ring
+    rw [this]; nlinarith
+  have h0 : ∀ l x, (∃ j, L / 2 ≤ |x j|) → χ x * w l x = 0 := fun l x ⟨j, hj⟩ => by
+    rw [hχdef, fixCut_eq_zero hη0 ⟨j, by linarith⟩, zero_mul]
+  obtain ⟨D, hF, hK, -, hGc, hb⟩ :=
+    exists_cubeDiffeo (L := L) hv (by norm_num [Nat.factorial]; nlinarith) h0
+  have hfix : ∀ x : R3, (∃ j, L / 2 ≤ |x j|) → D.F x = x := by
+    intro x hx
+    rw [hF]
+    have : vecOf (fun l y => χ y * w l y) x = 0 := by
+      ext l; rw [vecOf_apply, h0 l x hx]; rfl
+    dsimp only
+    rw [this, add_zero]
+  have hKs : ∀ y ∈ D.K, ∀ i, |y i| < (L + 1 / 2) / 2 := fun y hy i => by
+    rw [hK] at hy
+    have := (mem_closedBox3_iff.1 hy) i
+    linarith
+  have hP5 : MSmall 5 (c' * δ) P :=
+    (mSmall_of_le hP (by norm_num)).mono (by nlinarith)
+  have hH5 := mSmall_push D hv hF (hGc.of_le (by norm_num))
+    (fun k hk1 hk5 x => hb k hk1 (by omega) x) hP5 (by nlinarith)
+  have hA1 : ∀ i k, ContDiff ℝ 1 fun x => (1 + P x) i k := fun i k => by
+    simp only [Matrix.add_apply]
+    exact contDiff_const.add ((hP i k).1.of_le (by norm_num))
+  have hP1 : ∀ i k, ContDiff ℝ 1 fun x => P x i k := fun i k => (hP i k).1.of_le (by norm_num)
+  have hv2 : ∀ l, ContDiff ℝ 2 fun y => χ y * w l y := fun l => (hv l).1.of_le (by norm_num)
+  have hw2 : ∀ l, ContDiff ℝ 2 (w l) := fun l => (hw l).1.1.of_le (by norm_num)
+  -- the divergence: zero inside and outside, `≤ B` on the collar
+  set S : Set R3 := {x | (∃ j, L / 2 - 2 * η ≤ |x j|) ∧ ∀ j, |x j| ≤ L / 2}
+  set B : ℝ := 9 * ((1 + δ) * (c' * δ) + δ * (1 + c' * δ))
+  have hB0 : 0 ≤ B := by positivity
+  have hBle : B ≤ 18 * (c' + 1) * δ := by nlinarith [mul_nonneg hc'0.le hδ0]
+  have hSc : IsClosed S := by
+    have hA : IsClosed {x : R3 | ∃ j : Fin 3, L / 2 - 2 * η ≤ |x j|} := by
+      have : {x : R3 | ∃ j : Fin 3, L / 2 - 2 * η ≤ |x j|} =
+          ⋃ j : Fin 3, {x : R3 | L / 2 - 2 * η ≤ |x j|} := by ext x; simp
+      rw [this]
+      exact isClosed_iUnion_of_finite fun j =>
+        isClosed_le continuous_const (EuclideanSpace.proj (𝕜 := ℝ) j : R3 →L[ℝ] ℝ).continuous.abs
+    have hB : IsClosed {x : R3 | ∀ j : Fin 3, |x j| ≤ L / 2} := by
+      have : {x : R3 | ∀ j : Fin 3, |x j| ≤ L / 2} = ⋂ j : Fin 3, {x : R3 | |x j| ≤ L / 2} := by
+        ext x; simp
+      rw [this]
+      exact isClosed_iInter fun j =>
+        isClosed_le (EuclideanSpace.proj (𝕜 := ℝ) j : R3 →L[ℝ] ℝ).continuous.abs continuous_const
+    exact hA.inter hB
+  have hSfin : volume S < ⊤ := by
+    refine lt_of_le_of_lt (measure_mono fun x hx => ?_)
+      (InteriorGaugeKernelSubCube3D.isCompact_closedBox3 L).measure_lt_top
+    exact mem_closedBox3_iff.2 hx.2
+  have hpt : ∀ k x, |srcDiv D (A := fun x => 1 + P x) k x| ≤ S.indicator (fun _ => B) x := by
+    intro k x
+    have hind0 : 0 ≤ S.indicator (fun _ => B) x := indicator_nonneg (fun _ _ => hB0) x
+    by_cases h1 : ∀ j, |x j| < L / 2 - 2 * η
+    · have hUs : {y : R3 | ∀ j : Fin 3, |y j| < L / 2 - 2 * η} ⊆ boxSetND b3 (L + 3 / 4) :=
+        fun y hy => by
+          rw [mem_boxSetND_iff]; intro i
+          have h := abs_lt.1 (hy i)
+          constructor <;> linarith [h.1, h.2]
+      rw [srcDiv_eq_zero_of_cut hL hPc hE D hχ2 (isOpen_lt_all _) hUs
+        (fun y hy => fixCut_eq_one hη0 fun j => by have := hy j; linarith) hw2 hF k
+        (hw k).2.1 hA1 x h1, abs_zero]
+      exact hind0
+    by_cases h2 : ∃ j, L / 2 < |x j|
+    · rw [srcDiv_eq_zero_of_eventually D hv2 hF hP0 k h2 ?_, abs_zero]
+      · exact hind0
+      · obtain ⟨j, hj⟩ := h2
+        filter_upwards [(isOpen_gt_some (L / 2 - η)).mem_nhds ⟨j, by linarith⟩] with y hy
+        obtain ⟨i, hi⟩ := hy
+        rw [hχdef, fixCut_eq_zero hη0 ⟨i, hi.le⟩, zero_mul]
+    have hxS : x ∈ S := by
+      push Not at h1 h2
+      exact ⟨h1, h2⟩
+    rw [indicator_of_mem hxS]
+    have hn1 : ∀ (f : R3 → ℝ) (y : R3), ‖fderiv ℝ f y‖ = ‖iteratedFDeriv ℝ 1 f y‖ := fun f y => by
+      rw [norm_iteratedFDeriv_one]
+    refine abs_srcDiv_le_gen D hv2 hF hP1 k x (a0 := δ) (a1 := δ)
+      (fun i j => (hP i j).abs_le x) (fun i j => by rw [hn1]; exact (hP i j).2 1 (by norm_num) x)
+      (by rw [hn1]; exact (hv k).2 1 (by norm_num) x) ((hv k).2 2 (by norm_num) x)
+  have hint : ∀ k, ∫ x, |srcDiv D (A := fun x => 1 + P x) k x| ≤ 12 * L ^ 2 * η * B := by
+    intro k
+    have hcont : Continuous (srcDiv D (A := fun x => 1 + P x) k) := continuous_srcDiv D hA1 k
+    calc ∫ x, |srcDiv D (A := fun x => 1 + P x) k x| ≤ ∫ x, S.indicator (fun _ => B) x := by
+          refine integral_mono_of_nonneg (Eventually.of_forall fun _ => abs_nonneg _) ?_
+            (Eventually.of_forall (hpt k))
+          exact (integrable_indicator_iff hSc.measurableSet).2 (integrableOn_const hSfin.ne)
+      _ = volume.real S * B := by
+          rw [integral_indicator_const _ hSc.measurableSet, smul_eq_mul]
+      _ ≤ 12 * L ^ 2 * η * B :=
+          mul_le_mul_of_nonneg_right (volume_real_collar_le hη0.le hη4) hB0
+  obtain ⟨hH0, hsym, hfour, htr⟩ := clauses_of_gauge hL hPc hE hP0 hε.le hgap D hfix hKs hH5
+    (by nlinarith) hA1 hint
+  refine ⟨D, hfix, fun y => D.push (fun x => 1 + P x) y - 1, fun y => (add_sub_cancel _ _).symm,
+    hH5.mono (by nlinarith [mul_nonneg hKF hδ0, sq_nonneg Λ, hδ0]), hH0, hsym, fun κ k => ?_,
+    fun u v hu hv' => (htr u v hu hv').trans ?_⟩
+  · refine (hfour κ k).trans ?_
+    have hδs : δ * s ≤ ε ^ ((1 : ℝ) / 90) := by
+      by_cases hd : δ = 0
+      · rw [hd, zero_mul]; exact Real.rpow_nonneg hε.le _
+      have hδp : 0 < δ := lt_of_le_of_ne hδ0 (Ne.symm hd)
+      have hss : s ≤ (ε / δ) ^ ((1 : ℝ) / 90) := by simp only [hsdef, hd, ite_false]; exact min_le_right _ _
+      exact (mul_le_mul_of_nonneg_left hss hδ0).trans (mul_div_rpow_le hδp hδ1 hε.le)
+    have hκ := norm_nonneg κ
+    have he := Real.rpow_nonneg hε.le ((1 : ℝ) / 90)
+    have key : 12 * L ^ 2 * η * B ≤ 12 * L ^ 2 * η₀ * (18 * (c' + 1)) * ε ^ ((1 : ℝ) / 90) := by
+      have h1 : η * B ≤ η₀ * (18 * (c' + 1)) * (δ * s) := by
+        have : η * B ≤ η * (18 * (c' + 1) * δ) := mul_le_mul_of_nonneg_left hBle hη0.le
+        simp only [hηdef] at this ⊢; nlinarith
+      have h2 : η₀ * (18 * (c' + 1)) * (δ * s) ≤ η₀ * (18 * (c' + 1)) * ε ^ ((1 : ℝ) / 90) :=
+        mul_le_mul_of_nonneg_left hδs (by positivity)
+      have h3 := mul_le_mul_of_nonneg_left (h1.trans h2) (by positivity : (0 : ℝ) ≤ 12 * L ^ 2)
+      nlinarith
+    calc ‖κ‖ * (L + 1) * (12 * L ^ 2 * η * B)
+        ≤ ‖κ‖ * (L + 1) * (12 * L ^ 2 * η₀ * (18 * (c' + 1)) * ε ^ ((1 : ℝ) / 90)) :=
+          mul_le_mul_of_nonneg_left key (by positivity)
+      _ = KF * ε ^ ((1 : ℝ) / 90) * ‖κ‖ := by simp only [KF]; ring
+      _ ≤ (10 ^ 9 * c' + KF + Λ ^ 2 + 1) * ε ^ ((1 : ℝ) / 90) * ‖κ‖ := by
+          gcongr; nlinarith [sq_nonneg Λ]
+  · have := norm_nonneg u; have := norm_nonneg v
+    have h : Λ ^ 2 ≤ 10 ^ 9 * c' + KF + Λ ^ 2 + 1 := by nlinarith
+    gcongr
+
+end Assembly
 
 end MathlibExt.Analysis.Scattering.NearConstantGaugeFix3D
