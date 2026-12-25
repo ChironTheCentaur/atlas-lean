@@ -370,6 +370,114 @@ theorem hasSameBdryTrace_liftS_sub_errS {L : ℝ} (hs : 0 < s) (hgc : HasCompact
     · exact Or.inr (Or.inl (by simp [boxPoint_coord]))
     · exact Or.inr (Or.inr (Or.inl (by simp [boxPoint_coord])))
 
+theorem abs_errS_le (hs : 0 < s) {x : R3} (hx : x 1 ≤ b) {Mψ ε₀ : ℝ} (hMψ : ∀ y, |ψ y| ≤ Mψ)
+    (hε : ∀ p, |faceErr s c g p| ≤ ε₀) : |errS c b s g ψ x| ≤ Mψ * ε₀ := by
+  have h1 : cutS b s x = 1 := cutS_eq_one hs (by linarith)
+  unfold errS
+  rw [h1, mul_one, abs_mul]
+  exact mul_le_mul (hMψ x) (hε _) (abs_nonneg _) ((abs_nonneg _).trans (hMψ x))
+
+theorem abs_gradVec_errS_le (hs : 0 < s) (hgc : HasCompactSupport g)
+    (hg : ContDiff ℝ (⊤ : ℕ∞) g) (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) {x : R3} (hx : x 1 ≤ b) (i : Fin 3)
+    {Mψ Mψ₁ ε₀ ε₁ : ℝ} (hMψ : ∀ y, |ψ y| ≤ Mψ) (hMψ₁ : ∀ y, ‖fderiv ℝ ψ y‖ ≤ Mψ₁)
+    (hε : ∀ p, |faceErr s c g p| ≤ ε₀)
+    (hε₁ : ∀ p, |fderiv ℝ (faceErr s c g) p (facePrL (EuclideanSpace.single i 1))| ≤ ε₁) :
+    |gradVec (errS c b s g ψ) x i| ≤ Mψ * ε₁ + Mψ₁ * ε₀ := by
+  have hev : errS c b s g ψ =ᶠ[𝓝 x] fun y => ψ y * faceErr s c g (facePrL y) := by
+    filter_upwards [cutS_eventuallyEq_one hs (show x 1 < b + s / 4 by linarith)] with y hy
+    simp [errS, hy]
+  have hdF : Differentiable ℝ (faceErr s c g) :=
+    (contDiff_faceErr hs hgc hg).differentiable (by simp)
+  have hdψ : Differentiable ℝ ψ := hψ.differentiable (by simp)
+  have hF := ((hdF (facePrL x)).hasFDerivAt).comp x facePrL.hasFDerivAt
+  have h : HasFDerivAt (fun y => ψ y * faceErr s c g (facePrL y)) _ x :=
+    (hdψ x).hasFDerivAt.mul hF
+  unfold gradVec
+  rw [hev.fderiv_eq, h.fderiv]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply, smul_eq_mul]
+  have hn : ‖(EuclideanSpace.single i (1 : ℝ) : R3)‖ = 1 := by simp
+  have hb1 : |fderiv ℝ ψ x (EuclideanSpace.single i 1)| ≤ Mψ₁ := by
+    have := (fderiv ℝ ψ x).le_opNorm (EuclideanSpace.single i 1)
+    rw [hn, mul_one, Real.norm_eq_abs] at this
+    exact this.trans (hMψ₁ x)
+  calc |ψ x * fderiv ℝ (faceErr s c g) (facePrL x) (facePrL (EuclideanSpace.single i 1)) +
+        faceErr s c g (facePrL x) * fderiv ℝ ψ x (EuclideanSpace.single i 1)|
+      ≤ |ψ x| * |fderiv ℝ (faceErr s c g) (facePrL x) (facePrL (EuclideanSpace.single i 1))| +
+        |faceErr s c g (facePrL x)| * |fderiv ℝ ψ x (EuclideanSpace.single i 1)| := by
+        rw [← abs_mul, ← abs_mul]; exact abs_add_le _ _
+    _ ≤ Mψ * ε₁ + ε₀ * Mψ₁ :=
+        add_le_add (mul_le_mul (hMψ x) (hε₁ _) (abs_nonneg _) ((abs_nonneg _).trans (hMψ x)))
+          (mul_le_mul (hε _) hb1 (abs_nonneg _) ((abs_nonneg _).trans (hε (facePrL x))))
+    _ = Mψ * ε₁ + Mψ₁ * ε₀ := by ring
+
+theorem coord_one_le_of_mem_box {L : ℝ} {x : R3} (hx : x ∈ boxSetND b3 L) : x 1 ≤ L / 2 := by
+  have := (hx 1).2
+  simpa [b3, EuclideanSpace.inner_single_left] using this
+
+/-- **Step 2 of P3 (data replacement)**: the DtN pairing of the edge datum `ψ · (g − g∘ρ)`
+(Dirichlet face `{x₁ = L/2}`, vanishing on the Neumann face `{x₀ = L/2}`) is the limit, as the
+poles approach the face, of the pairing of the explicit lift `ψ θ_s U_s / 2π`, with an explicit
+error `η s → 0`. -/
+theorem exists_abs_pairing_edgeDatum_sub_liftS_le {L c_min C_max : ℝ} (hL : 0 < L)
+    (hc_min : 0 < c_min) {A : AnisoMatR 3} (hA : ∀ i j : Fin 3, Continuous (fun x => A x i j))
+    (hE : IsAnisoElliptic c_min C_max A) (hgc : HasCompactSupport g)
+    (hg : ContDiff ℝ (⊤ : ℕ∞) g) (hψc : HasCompactSupport ψ) (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    (hψbd : ∀ x : R3, ψ x ≠ 0 → -L / 2 < x 0 ∧ -L / 2 < x 1 ∧ -L / 2 < x 2 ∧ x 2 < L / 2)
+    (H : H1Box3 L) :
+    ∃ η : ℝ → ℝ, Tendsto η (𝓝[>] 0) (𝓝 0) ∧ ∀ s (hs : 0 < s),
+      |weakAnisoDtNPairing hL hc_min hA hE
+          (embH1 L hL (edgeDatum (L / 2) g ψ) ((contDiff_edgeDatum hg hψ).of_le (by simp))) H -
+        weakAnisoDtNPairing hL hc_min hA hE
+          (embH1 L hL (liftS (L / 2) (L / 2) s g ψ)
+            ((contDiff_liftS hs hgc hg hψ).of_le (by simp))) H| ≤ η s := by
+  have hg1 : ContDiff ℝ 1 g := hg.of_le (by simp)
+  obtain ⟨Mψ, hMψ⟩ := hψ.continuous.bounded_above_of_compact_support hψc
+  obtain ⟨Mψ₁, hMψ₁⟩ := (hψ.continuous_fderiv (by simp)).bounded_above_of_compact_support
+    (hψc.fderiv ℝ)
+  have hMψ' : ∀ y, |ψ y| ≤ Mψ := fun y => by simpa [Real.norm_eq_abs] using hMψ y
+  obtain ⟨ε₀, hε₀, hb₀⟩ := exists_faceErr_bound hgc hg1 (L / 2)
+  choose ε hε hb using fun i : Fin 3 =>
+    exists_fderiv_faceErr_bound hgc hg (L / 2) (facePrL (EuclideanSpace.single i 1))
+  set ε₁ : ℝ → ℝ := fun s => ε 0 s + ε 1 s + ε 2 s
+  have hε₁ : Tendsto ε₁ (𝓝[>] 0) (𝓝 0) := by simpa using ((hε 0).add (hε 1)).add (hε 2)
+  have hb₁ : ∀ s, 0 < s → ∀ i p, |fderiv ℝ (faceErr s (L / 2) g) p
+      (facePrL (EuclideanSpace.single i 1))| ≤ ε₁ s := by
+    intro s hs i p
+    have h0 := (abs_nonneg _).trans (hb 0 s hs p)
+    have h1 := (abs_nonneg _).trans (hb 1 s hs p)
+    have h2 := (abs_nonneg _).trans (hb 2 s hs p)
+    have hle : ε i s ≤ ε 0 s + ε 1 s + ε 2 s := by
+      fin_cases i <;> simp <;> linarith
+    exact (hb i s hs p).trans hle
+  set V := (μBox3 L).real Set.univ
+  set K := C_max * (C_max / c_min)
+  set M0 : ℝ → ℝ := fun s => Mψ * ε₀ s
+  set M1 : ℝ → ℝ := fun s => Mψ * ε₁ s + Mψ₁ * ε₀ s
+  refine ⟨fun s => K * √(V * (M0 s ^ 2 + 3 * M1 s ^ 2)) * ‖H‖, ?_, fun s hs => ?_⟩
+  · have h0 : Tendsto M0 (𝓝[>] 0) (𝓝 0) := by simpa using hε₀.const_mul Mψ
+    have h1 : Tendsto M1 (𝓝[>] 0) (𝓝 0) := by
+      simpa using (hε₁.const_mul Mψ).add (hε₀.const_mul Mψ₁)
+    have h2 : Tendsto (fun s => V * (M0 s ^ 2 + 3 * M1 s ^ 2)) (𝓝[>] 0) (𝓝 0) := by
+      simpa using ((h0.pow 2).add ((h1.pow 2).const_mul 3)).const_mul V
+    have h3 := (Real.continuous_sqrt.tendsto 0).comp h2
+    simpa using (h3.const_mul K).mul_const ‖H‖
+  · have htr := hasSameBdryTrace_liftS_sub_errS (L := L) hs hgc hg.continuous hψbd
+    have hmain := abs_weakAnisoDtNPairing_sub_le_of_trace hL hc_min hA hE
+      ((contDiff_liftS hs hgc hg hψ).of_le (by simp)) ((contDiff_errS hs hgc hg hψ).of_le (by simp))
+      ((contDiff_edgeDatum hg hψ).of_le (by simp)) htr H
+    refine hmain.trans ?_
+    have hK : 0 ≤ K := mul_nonneg (cmax_nonneg hc_min hE) (div_nonneg (cmax_nonneg hc_min hE)
+      hc_min.le)
+    show _ ≤ K * √(V * (M0 s ^ 2 + 3 * M1 s ^ 2)) * ‖H‖
+    refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ hK) (norm_nonneg _)
+    have hsq := norm_embH1_sq_le hL ((contDiff_errS (c := L / 2) (b := L / 2) hs hgc hg hψ).of_le
+      (by simp)) (M₀ := M0 s) (M₁ := M1 s)
+      (fun x hx => abs_errS_le hs (coord_one_le_of_mem_box hx) hMψ' (hb₀ s hs))
+      (fun x hx i => abs_gradVec_errS_le hs hgc hg hψ (coord_one_le_of_mem_box hx) i hMψ' hMψ₁
+        (hb₀ s hs) (hb₁ s hs i))
+    have := Real.abs_le_sqrt hsq
+    rwa [abs_of_nonneg (norm_nonneg _)] at this
+
 end Lift
 
 end MathlibExt.Analysis.Scattering.EdgeDtNKernel3D
