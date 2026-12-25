@@ -500,4 +500,76 @@ theorem ampG_cgoAmp {ζ : Fin 3 → ℂ} {A As : Fin 3 → R3 → ℂ} {q Φ : R
 
 end Amplitude
 
+/-! ## Section 6: the size of the residual of `χ e^{Φ♯}` -/
+
+section Size
+
+open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonIdentity3D (pd_mul)
+
+/-- The constant in `|cgoT| ≤ M t²`. -/
+def cgoM (a Cp : ℝ) : ℝ := 2 * Cp * a ^ 2 + a ^ 2 + Cp ^ 2 * a ^ 2 + 2 * Cp * a
+
+theorem norm_cgoT_le {A As : Fin 3 → R3 → ℂ} {Φ : R3 → ℂ} {a Cp t : ℝ} (ha : 0 ≤ a)
+    (hCp : 0 ≤ Cp) (ht : 1 ≤ t) (j : Fin 3) (x : R3) (hA : ‖A j x‖ ≤ a) (hAs : ‖As j x‖ ≤ a)
+    (hdAs : ‖pd j (As j) x‖ ≤ Cp * t * a) (hdΦ : ‖pd j Φ x‖ ≤ Cp * t * a)
+    (hddΦ : ‖pd j (pd j Φ) x‖ ≤ Cp * t ^ 2 * a) :
+    ‖cgoT A As Φ j x‖ ≤ cgoM a Cp * t ^ 2 := by
+  have n1 : ‖-Complex.I * A j x * pd j Φ x‖ ≤ a * (Cp * t * a) := by
+    rw [norm_mul, norm_mul, norm_neg, Complex.norm_I, one_mul]
+    exact mul_le_mul hA hdΦ (norm_nonneg _) ha
+  have n2 : ‖A j x ^ 2‖ ≤ a ^ 2 := by
+    rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) hA 2
+  have n3 : ‖pd j Φ x * (pd j Φ x + Complex.I * As j x)‖ ≤ Cp * t * a * (Cp * t * a + a) := by
+    rw [norm_mul]
+    refine mul_le_mul hdΦ ((norm_add_le _ _).trans (add_le_add hdΦ ?_)) (norm_nonneg _)
+      (by positivity)
+    rw [norm_mul, Complex.norm_I, one_mul]; exact hAs
+  have n5 : ‖Complex.I * pd j (As j) x‖ ≤ Cp * t * a := by
+    rw [norm_mul, Complex.norm_I, one_mul]; exact hdAs
+  have tri : ‖cgoT A As Φ j x‖ ≤
+      a * (Cp * t * a) + a ^ 2 + (Cp * t * a * (Cp * t * a + a) + (Cp * t ^ 2 * a + Cp * t * a)) := by
+    unfold cgoT
+    refine (norm_sub_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add n1 n2))
+      ((norm_add_le _ _).trans (add_le_add n3 ((norm_add_le _ _).trans (add_le_add hddΦ n5)))))
+  refine tri.trans ?_
+  have ht2 : t ≤ t ^ 2 := by nlinarith
+  have h1 : (1 : ℝ) ≤ t ^ 2 := by nlinarith
+  have e1 : 0 ≤ Cp * a ^ 2 := by positivity
+  have e2 : 0 ≤ Cp * a := by positivity
+  have e3 : 0 ≤ a ^ 2 := by positivity
+  unfold cgoM
+  nlinarith [mul_le_mul_of_nonneg_left ht2 e1, mul_le_mul_of_nonneg_left ht2 e2,
+    mul_le_mul_of_nonneg_left h1 e3]
+
+/-- **Pointwise size of the residual inside the ball**:
+`|g(x)| ≤ e^{Cp a} (4s ∑ⱼ |Aⱼ - A♯ⱼ|(x) + (3M + Q₀) ε⁻²)` for `‖x‖ < R + 1`. -/
+theorem norm_ampG_cgoAmp_le {R : ℝ} (hR : 0 < R) {ζ : Fin 3 → ℂ} {s ε a Q₀ Cp : ℝ}
+    (hζ : IsCRZeta ζ s) (hε : 0 < ε) (hε1 : ε ≤ 1) (ha : 0 ≤ a) (hQ : 0 ≤ Q₀) (hCp : 0 ≤ Cp)
+    {A As : Fin 3 → R3 → ℂ} {q Φ : R3 → ℂ} (hA : ∀ j x, ‖A j x‖ ≤ a) (hq : ∀ x, ‖q x‖ ≤ Q₀)
+    (hP : IsKUPhaseData ζ ε a Cp As Φ) {x : R3} (hx : x ∈ ball (0 : R3) (R + 1)) :
+    ‖ampG ζ A q As (cgoAmp hR Φ) x‖ ≤
+      Real.exp (Cp * a) * (4 * s * ∑ j, ‖A j x - As j x‖ + (3 * cgoM a Cp + Q₀) * ε⁻¹ ^ 2) := by
+  obtain ⟨hAsc, hAsb, hdAs, hΦc, heq, hΦb, hdΦ, hddΦ⟩ := hP
+  have ht : 1 ≤ ε⁻¹ := one_le_inv₀ hε |>.2 hε1
+  have hs : 0 < s := hζ.1
+  rw [ampG_cgoAmp hR hAsc hΦc heq hx, norm_mul]
+  refine mul_le_mul (norm_cexp_le (hΦb x)) ?_ (norm_nonneg _) (Real.exp_pos _).le
+  have hT : ∀ j, ‖cgoT A As Φ j x‖ ≤ cgoM a Cp * ε⁻¹ ^ 2 := fun j ↦
+    norm_cgoT_le ha hCp ht j x (hA j x) (hAsb j x) (hdAs j x) (hdΦ x j) (hddΦ x j j)
+  have hZ : ‖2 * Complex.I * ∑ j, ζ j * (A j x - As j x)‖ ≤ 4 * s * ∑ j, ‖A j x - As j x‖ := by
+    rw [norm_mul, norm_mul, Complex.norm_I, mul_one, Complex.norm_ofNat]
+    have : ‖∑ j, ζ j * (A j x - As j x)‖ ≤ ∑ j, 2 * s * ‖A j x - As j x‖ :=
+      (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ by
+        rw [norm_mul]; exact mul_le_mul_of_nonneg_right (norm_zeta_le hζ j) (norm_nonneg _))
+    rw [← Finset.mul_sum] at this
+    linarith
+  have hS : ‖∑ j, cgoT A As Φ j x‖ ≤ 3 * (cgoM a Cp * ε⁻¹ ^ 2) := by
+    refine (norm_sum_le _ _).trans ?_
+    rw [Fin.sum_univ_three]; linarith [hT 0, hT 1, hT 2]
+  have hq' : ‖q x‖ ≤ Q₀ * ε⁻¹ ^ 2 := (hq x).trans (le_mul_of_one_le_right hQ (by nlinarith))
+  refine (norm_add_le _ _).trans ((add_le_add (norm_add_le _ _) hq').trans ?_)
+  nlinarith [hZ, hS]
+
+end Size
+
 end MathlibExt.Analysis.Scattering.BoundedMagneticCalderonAssembly3D
