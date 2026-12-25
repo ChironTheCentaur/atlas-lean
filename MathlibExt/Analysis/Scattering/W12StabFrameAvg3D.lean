@@ -546,4 +546,344 @@ theorem frameDataBound_dataErrDd
 
 end HD
 
+/-! ## Section 4: the frame average of the data error -/
+
+section Avg
+
+/-- Window bound of the plane-wave and value-weight part of `jetK` (`τ ≤ 2T`). -/
+def dataCoefA (T L δ N₁ N₂ : ℝ) : ℝ :=
+  δ * (jetC (2 * T) N₁ L ^ 2 + jetC (2 * T) N₂ L ^ 2) * (4 * (((4 + 12 * T) ^ 2 + 108 * T ^ 2) *
+    L ^ 3))
+
+/-- Window bound of `aR` (`T ≤ τ ≤ 2T`). -/
+def aBar (T I : ℝ) : ℝ := √(lowB (2 * T) 4 * I) + √2 / (4 * T)
+
+/-- Window bound of `bR`. -/
+def bBar (T I : ℝ) : ℝ := 4 * (2 * T) * √(lowB (2 * T) 4 * I) + √2
+
+/-- Window bound of the coefficient of the source sizes. -/
+def dataCoefB (B T L δ N₁ N₂ I : ℝ) : ℝ :=
+  δ * (jetC (2 * T) N₁ L ^ 2 + jetC (2 * T) N₂ L ^ 2) *
+    (2 * (((4 + 12 * T) ^ 2 * aBar T I ^ 2 + 3 * bBar T I ^ 2) * (2 * molC B) ^ 2))
+
+theorem lowB_mono {τ τ' : ℝ} (h : τ ≤ τ') : lowB τ 4 ≤ lowB τ' 4 := by
+  unfold lowB ballE
+  gcongr
+
+theorem dataCoefA_nonneg {T L δ N₁ N₂ : ℝ} (hδ : 0 ≤ δ) (hL : 0 ≤ L) :
+    0 ≤ dataCoefA T L δ N₁ N₂ := by
+  unfold dataCoefA; positivity
+
+theorem dataCoefB_nonneg {B T L δ N₁ N₂ I : ℝ} (hδ : 0 ≤ δ) : 0 ≤ dataCoefB B T L δ N₁ N₂ I := by
+  unfold dataCoefB; positivity
+
+theorem amgm_bound {δ c₁ c₂ K₁ K₂ C : ℝ} (hδ : 0 ≤ δ) (hc₁ : 0 ≤ c₁) (hc₂ : 0 ≤ c₂)
+    (hK₁ : 0 ≤ K₁) (hK₂ : 0 ≤ K₂) (hC₁ : c₁ ≤ C) (hC₂ : c₂ ≤ C) :
+    δ * (√(c₁ * K₁) * √(c₂ * K₂)) ≤ δ * (C * (K₁ + K₂)) := by
+  have hx : 0 ≤ c₁ * K₁ := mul_nonneg hc₁ hK₁
+  have hy : 0 ≤ c₂ * K₂ := mul_nonneg hc₂ hK₂
+  have amgm : √(c₁ * K₁) * √(c₂ * K₂) ≤ c₁ * K₁ + c₂ * K₂ := by
+    nlinarith [sq_nonneg (√(c₁ * K₁) - √(c₂ * K₂)), Real.sq_sqrt hx, Real.sq_sqrt hy,
+      Real.sqrt_nonneg (c₁ * K₁), Real.sqrt_nonneg (c₂ * K₂)]
+  have hCK : c₁ * K₁ + c₂ * K₂ ≤ C * (K₁ + K₂) := by
+    linear_combination (mul_le_mul_of_nonneg_right hC₁ hK₁) +
+      (mul_le_mul_of_nonneg_right hC₂ hK₂)
+  exact mul_le_mul_of_nonneg_left (amgm.trans hCK) hδ
+
+/-- **The pointwise window bound** `dataErrD ≤ A + B (M₁ + M₂)` on `τ ∈ [T, 2T]`. -/
+theorem dataErrD_le_window {B T L δ N₁ N₂ I M₁ M₂ τ : ℝ} (hT : 0 < T) (hτ : τ ∈ Icc T (2 * T))
+    (hL : 0 < L) (hδ : 0 ≤ δ) (hN₁ : 0 ≤ N₁) (hN₂ : 0 ≤ N₂) (hI : 0 ≤ I) (hM₁ : 0 ≤ M₁)
+    (hM₂ : 0 ≤ M₂) :
+    dataErrD τ L δ N₁ N₂ (2 * molC B) (2 * molC B) M₁ M₂ I ≤
+      dataCoefA T L δ N₁ N₂ + dataCoefB B T L δ N₁ N₂ I * (M₁ + M₂) := by
+  have hτ0 : 0 < τ := hT.trans_le hτ.1
+  have habs : |τ| = τ := abs_of_pos hτ0
+  have hτ2 : τ ≤ 2 * T := hτ.2
+  -- the factors
+  have hc : ∀ {N : ℝ}, 0 ≤ N → jetC τ N L ^ 2 ≤ jetC (2 * T) N L ^ 2 := fun {N} hN => by
+    refine pow_le_pow_left₀ (jetC_nonneg hN) ?_ 2
+    unfold jetC
+    rw [habs, abs_of_pos (by linarith : (0 : ℝ) < 2 * T)]
+    gcongr
+  have hlow : lowB τ 4 * I ≤ lowB (2 * T) 4 * I := mul_le_mul_of_nonneg_right (lowB_mono hτ2) hI
+  have hlow0 : 0 ≤ lowB τ 4 * I := mul_nonneg (lowB_nonneg hτ0 (by norm_num)) hI
+  have ha0 : 0 ≤ aR τ I := by unfold aR; positivity
+  have ha : aR τ I ≤ aBar T I := by
+    unfold aR aBar
+    gcongr
+    exact hτ.1
+  have hb0 : 0 ≤ bR τ I := by unfold bR; positivity
+  have hb : bR τ I ≤ bBar T I := by
+    unfold bR bBar
+    gcongr
+  have h6 : (4 + 6 * |τ|) ^ 2 ≤ (4 + 12 * T) ^ 2 := by
+    rw [habs]; exact pow_le_pow_left₀ (by positivity) (by linarith) 2
+  have h27 : 27 * τ ^ 2 ≤ 108 * T ^ 2 := by nlinarith
+  have hβ : (4 + 6 * |τ|) ^ 2 * aR τ I ^ 2 + 3 * bR τ I ^ 2 ≤
+      (4 + 12 * T) ^ 2 * aBar T I ^ 2 + 3 * bBar T I ^ 2 := by
+    gcongr
+  have hw : 0 ≤ (2 * molC B) ^ 2 := sq_nonneg _
+  have hK : ∀ {M : ℝ}, 0 ≤ M → 0 ≤ jetK τ (L ^ 3) (aR τ I) (bR τ I) ((2 * molC B) ^ 2 * M) :=
+    fun {M} hM => by unfold jetK; positivity
+  have hKsum : jetK τ (L ^ 3) (aR τ I) (bR τ I) ((2 * molC B) ^ 2 * M₁) +
+      jetK τ (L ^ 3) (aR τ I) (bR τ I) ((2 * molC B) ^ 2 * M₂) ≤
+      4 * (((4 + 12 * T) ^ 2 + 108 * T ^ 2) * L ^ 3) +
+      2 * (((4 + 12 * T) ^ 2 * aBar T I ^ 2 + 3 * bBar T I ^ 2) * (2 * molC B) ^ 2) *
+        (M₁ + M₂) := by
+    unfold jetK
+    have hL3 : 0 ≤ L ^ 3 := by positivity
+    have hα : (4 + 6 * |τ|) ^ 2 + 27 * τ ^ 2 ≤ (4 + 12 * T) ^ 2 + 108 * T ^ 2 := add_le_add h6 h27
+    have e1 := mul_le_mul_of_nonneg_right hα hL3
+    have e2 := mul_le_mul_of_nonneg_right hβ (mul_nonneg hw hM₁)
+    have e3 := mul_le_mul_of_nonneg_right hβ (mul_nonneg hw hM₂)
+    linear_combination 4 * e1 + 2 * e2 + 2 * e3
+  unfold dataErrD
+  refine (amgm_bound hδ (sq_nonneg _) (sq_nonneg _) (hK hM₁) (hK hM₂) ((hc hN₁).trans
+    (le_add_of_nonneg_right (sq_nonneg _))) ((hc hN₂).trans
+    (le_add_of_nonneg_left (sq_nonneg _)))).trans ?_
+  have hC0 : 0 ≤ jetC (2 * T) N₁ L ^ 2 + jetC (2 * T) N₂ L ^ 2 := by positivity
+  calc δ * ((jetC (2 * T) N₁ L ^ 2 + jetC (2 * T) N₂ L ^ 2) *
+        (jetK τ (L ^ 3) (aR τ I) (bR τ I) ((2 * molC B) ^ 2 * M₁) +
+          jetK τ (L ^ 3) (aR τ I) (bR τ I) ((2 * molC B) ^ 2 * M₂)))
+      ≤ δ * ((jetC (2 * T) N₁ L ^ 2 + jetC (2 * T) N₂ L ^ 2) *
+        (4 * (((4 + 12 * T) ^ 2 + 108 * T ^ 2) * L ^ 3) +
+          2 * (((4 + 12 * T) ^ 2 * aBar T I ^ 2 + 3 * bBar T I ^ 2) * (2 * molC B) ^ 2) *
+            (M₁ + M₂))) := by gcongr
+    _ = _ := by unfold dataCoefA dataCoefB; ring
+
+
+theorem dataErrDd_le_of_ne_top {η₀ : R3 → ℝ} {B T L δ N₁ N₂ I : ℝ} {h₁ h₂ : R3 → ℝ}
+    {F : HabFrame} {e3 : R3} (hT : 0 < T) {τ : ℝ} (hτ : τ ∈ Icc T (2 * T)) (U : Rot)
+    (hL : 0 < L) (hδ : 0 ≤ δ) (hN₁ : 0 ≤ N₁) (hN₂ : 0 ≤ N₂) (hI : 0 ≤ I)
+    (hf₁ : srcSP η₀ T τ (F.map (rotU U).symm) ((rotU U).symm e3) h₁ ≠ ⊤)
+    (hf₂ : srcSM η₀ T τ (F.map (rotU U).symm) ((rotU U).symm e3) h₂ ≠ ⊤) :
+    dataErrDd η₀ B T L δ N₁ N₂ I h₁ h₂ F e3 τ U ≤
+      ENNReal.ofReal (dataCoefA T L δ N₁ N₂) + ENNReal.ofReal (dataCoefB B T L δ N₁ N₂ I) *
+        (ENNReal.ofReal ((2 * π) ^ 3)⁻¹ *
+          srcSP η₀ T τ (F.map (rotU U).symm) ((rotU U).symm e3) h₁ +
+        ENNReal.ofReal ((2 * π) ^ 3)⁻¹ *
+          srcSM η₀ T τ (F.map (rotU U).symm) ((rotU U).symm e3) h₂) := by
+  set c := ENNReal.ofReal ((2 * π) ^ 3)⁻¹
+  set S₁ := srcSP η₀ T τ (F.map (rotU U).symm) ((rotU U).symm e3) h₁
+  set S₂ := srcSM η₀ T τ (F.map (rotU U).symm) ((rotU U).symm e3) h₂
+  have hc1 : c * S₁ ≠ ⊤ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf₁
+  have hc2 : c * S₂ ≠ ⊤ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf₂
+  have hS : ¬ (S₁ = ⊤ ∨ S₂ = ⊤) := by rintro (h | h) <;> contradiction
+  have e : dataErrDd η₀ B T L δ N₁ N₂ I h₁ h₂ F e3 τ U = ENNReal.ofReal (dataErrD τ L δ N₁ N₂
+      (2 * molC B) (2 * molC B) (c * S₁).toReal (c * S₂).toReal I) := by
+    unfold dataErrDd
+    exact ite_eq_right hS
+  rw [e]
+  refine (ENNReal.ofReal_le_ofReal (dataErrD_le_window hT hτ hL hδ hN₁ hN₂ hI
+    ENNReal.toReal_nonneg ENNReal.toReal_nonneg)).trans (le_of_eq ?_)
+  rw [ENNReal.ofReal_add (dataCoefA_nonneg hδ hL.le)
+      (mul_nonneg (dataCoefB_nonneg hδ) (add_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg)),
+    ENNReal.ofReal_mul (dataCoefB_nonneg hδ),
+    ENNReal.ofReal_add ENNReal.toReal_nonneg ENNReal.toReal_nonneg,
+    ENNReal.ofReal_toReal hc1, ENNReal.ofReal_toReal hc2]
+
+/-- `∫ τ in [T, 2T], g = T · avgT T g`. -/
+theorem lintegral_Icc_eq_mul_avgT {T : ℝ} (hT : 0 < T) (g : ℝ → ℝ≥0∞) :
+    ∫⁻ τ in Icc T (2 * T), g τ = ENNReal.ofReal T * avgT T g := by
+  unfold avgT
+  rw [← mul_assoc, ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.2 hT).ne' ENNReal.ofReal_ne_top,
+    one_mul]
+
+/-- A function of `(τ, U)` with finite window average is finite for a.e. `τ` and then a.e. `U`. -/
+theorem ae_ae_lt_top_of_avgT {T : ℝ} (hT : 0 < T) {f : ℝ × Rot → ℝ≥0∞} (hf : Measurable f)
+    (hfin : avgT T (fun τ => ∫⁻ U, f (τ, U) ∂rotRho) ≠ ⊤) :
+    ∀ᵐ τ ∂(volume.restrict (Icc T (2 * T))), ∀ᵐ U ∂rotRho, f (τ, U) < ⊤ := by
+  have hm : Measurable fun τ => ∫⁻ U, f (τ, U) ∂rotRho := hf.lintegral_prod_right'
+  have hI : ∫⁻ τ in Icc T (2 * T), (∫⁻ U, f (τ, U) ∂rotRho) ≠ ⊤ := by
+    rw [lintegral_Icc_eq_mul_avgT hT]
+    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin
+  filter_upwards [ae_lt_top hm hI] with τ hτ
+  exact ae_lt_top (hf.comp measurable_prodMk_left) hτ.ne
+
+variable {h₁ h₂ : R3 → ℝ} {a₁ a₂ : R3 → R3} {B R₀ : ℝ} {ω₁ ω₂ : ℝ → ℝ}
+
+/-- The explicit average majorant of the data error. -/
+def dataOmega (B A₁ A₂ : ℝ) (ω₁ ω₂ : ℝ → ℝ) (T L δ N₁ N₂ I ρ₁ ρ₂ : ℝ) : ℝ :=
+  dataCoefA T L δ N₁ N₂ + dataCoefB B T L δ N₁ N₂ I *
+    (((2 * π) ^ 3)⁻¹ * srcOmegaV B A₁ ω₁ T ρ₁ ρ₂ + ((2 * π) ^ 3)⁻¹ * srcOmegaV B A₂ ω₂ T ρ₁ ρ₂)
+
+set_option maxHeartbeats 1600000 in
+-- the a.e. finite sources, the window bound and the averaged source bounds at `molV`
+/-- **The averaged data error.** `𝔸_T 𝔼_U dataErrDd ≤ dataOmega`, explicit in `T, L, δ, N_j, B`,
+`‖a_j‖₂²`, `ω_j`, `I = ∫ boxBump²` and the free radii `ρ₁, ρ₂`. -/
+theorem avg_dataErrDd_le
+    (hh₁ : MemLp h₁ 2 volume) (hB₁ : ∀ x, |h₁ x| ≤ B) (hR₁ : ∀ y, R₀ < ‖y‖ → h₁ y = 0)
+    (hw₁ : HasWeakGrad h₁ a₁) (ha₁ : MemLp a₁ 2 volume)
+    (hωm₁ : Monotone ω₁) (hω0₁ : ∀ t, 0 ≤ ω₁ t)
+    (hω₁ : ∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖a₁ (x - z) - a₁ x‖ ^ 2) ≤
+      ENNReal.ofReal (ω₁ ‖z‖ ^ 2))
+    (hh₂ : MemLp h₂ 2 volume) (hB₂ : ∀ x, |h₂ x| ≤ B) (hR₂ : ∀ y, R₀ < ‖y‖ → h₂ y = 0)
+    (hw₂ : HasWeakGrad h₂ a₂) (ha₂ : MemLp a₂ 2 volume)
+    (hωm₂ : Monotone ω₂) (hω0₂ : ∀ t, 0 ≤ ω₂ t)
+    (hω₂ : ∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖a₂ (x - z) - a₂ x‖ ^ 2) ≤
+      ENNReal.ofReal (ω₂ ‖z‖ ^ 2))
+    (F : HabFrame) {e3 : R3} (he3 : ‖e3‖ = 1)
+    (h13 : inner ℝ F.e1 e3 = 0) (h23 : inner ℝ F.e2 e3 = 0)
+    {η₀ : R3 → ℝ} (h0 : Continuous η₀) (h0c : HasCompactSupport η₀) (h01 : ∀ x, |η₀ x| ≤ 1)
+    (hone : ∀ x, ‖x‖ ≤ R₀ + 1 → η₀ x = 1)
+    {T L δ N₁ N₂ I ρ₁ ρ₂ : ℝ} (hT : 1 ≤ T) (hL : 0 < L) (hδ : 0 ≤ δ) (hN₁ : 0 ≤ N₁)
+    (hN₂ : 0 ≤ N₂) (hI : 0 ≤ I) (hρ₁ : 0 < ρ₁) (hρ₂ : 0 < ρ₂) :
+    avgT T (fun τ => ∫⁻ U, dataErrDd η₀ B T L δ N₁ N₂ I h₁ h₂ F e3 τ U ∂rotRho) ≤
+      ENNReal.ofReal (dataOmega B (∫ y, ‖a₁ y‖ ^ 2) (∫ y, ‖a₂ y‖ ^ 2) ω₁ ω₂ T L δ N₁ N₂ I
+        ρ₁ ρ₂) := by
+  have hT0 : 0 < T := by linarith
+  set c := ENNReal.ofReal ((2 * π) ^ 3)⁻¹ with hcdef
+  set f₁ : ℝ × Rot → ℝ≥0∞ := fun p =>
+    srcSP η₀ T p.1 (F.map (rotU p.2).symm) ((rotU p.2).symm e3) h₁ with hf₁
+  set f₂ : ℝ × Rot → ℝ≥0∞ := fun p =>
+    srcSM η₀ T p.1 (F.map (rotU p.2).symm) ((rotU p.2).symm e3) h₂ with hf₂
+  have m₁ : Measurable f₁ := measurable_srcSP h0 h0c T h₁ F e3
+  have m₂ : Measurable f₂ := measurable_srcSM h0 h0c T h₂ F e3
+  -- the two averaged sources
+  have hηC : Continuous (fun x => (η₀ x : ℂ)) := Complex.continuous_ofReal.comp h0
+  have hηCc : HasCompactSupport (fun x => (η₀ x : ℂ)) := h0c.comp_left Complex.ofReal_zero
+  have hconj : Continuous (fun x => conj (η₀ x : ℂ)) := Complex.continuous_conj.comp hηC
+  have hconjc : HasCompactSupport (fun x => conj (η₀ x : ℂ)) :=
+    hηCc.comp_left (g := conj) (map_zero _)
+  have hn1 : ∀ x, ‖(η₀ x : ℂ)‖ ≤ 1 := fun x => by
+    rw [Complex.norm_real, Real.norm_eq_abs]; exact h01 x
+  have hn1' : ∀ x, ‖conj (η₀ x : ℂ)‖ ≤ 1 := fun x => by rw [RCLike.norm_conj]; exact hn1 x
+  have hcut : ∀ x, ‖x‖ ≤ R₀ + 1 → (η₀ x : ℂ) * (η₀ x : ℂ) = 1 := fun x hx => by
+    simp [hone x hx]
+  have hcut' : ∀ x, ‖x‖ ≤ R₀ + 1 → (η₀ x : ℂ) * conj (η₀ x : ℂ) = 1 := fun x hx => by
+    simp [hone x hx]
+  have hn13 : inner ℝ F.neg.e1 e3 = 0 := by simp [HabFrame.neg, inner_neg_left, h13]
+  have hn23 : inner ℝ F.neg.e2 e3 = 0 := by simp [HabFrame.neg, inner_neg_left, h23]
+  have avg₁ : avgT T (fun τ => ∫⁻ U, f₁ (τ, U) ∂rotRho) ≤ srcBndV T h₁ :=
+    avg_srcHS_le_srcBndV h0 hηC hηCc h01 hn1 hcut hh₁ hB₁ hR₁ hT0 F he3 h13 h23
+  have avg₂ : avgT T (fun τ => ∫⁻ U, f₂ (τ, U) ∂rotRho) ≤ srcBndV T h₂ := by
+    simp only [hf₂, srcSM]
+    simp_rw [frame_map_neg]
+    exact avg_srcHS_le_srcBndV h0 hconj hconjc h01 hn1' hcut' hh₂ hB₂ hR₂ hT0 F.neg he3
+      hn13 hn23
+  have hb₁ := srcBndV_le hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hT hρ₁ hρ₂
+  have hb₂ := srcBndV_le hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂ hω₂ hT hρ₁ hρ₂
+  have fin₁ := ae_ae_lt_top_of_avgT hT0 m₁ (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+    (avg₁.trans hb₁))
+  have fin₂ := ae_ae_lt_top_of_avgT hT0 m₂ (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+    (avg₂.trans hb₂))
+  set A := ENNReal.ofReal (dataCoefA T L δ N₁ N₂)
+  set Bc := ENNReal.ofReal (dataCoefB B T L δ N₁ N₂ I)
+  -- the a.e. window bound
+  have key : avgT T (fun τ => ∫⁻ U, dataErrDd η₀ B T L δ N₁ N₂ I h₁ h₂ F e3 τ U ∂rotRho) ≤
+      avgT T (fun τ => A + Bc * (c * ∫⁻ U, f₁ (τ, U) ∂rotRho + c * ∫⁻ U, f₂ (τ, U) ∂rotRho)) := by
+    unfold avgT
+    gcongr ?_ * ?_
+    · exact le_rfl
+    refine lintegral_mono_ae ?_
+    filter_upwards [ae_restrict_mem measurableSet_Icc, fin₁, fin₂] with τ hτ h1 h2
+    have hm₁ : Measurable fun U => f₁ (τ, U) := m₁.comp measurable_prodMk_left
+    have hm₂ : Measurable fun U => f₂ (τ, U) := m₂.comp measurable_prodMk_left
+    calc ∫⁻ U, dataErrDd η₀ B T L δ N₁ N₂ I h₁ h₂ F e3 τ U ∂rotRho
+        ≤ ∫⁻ U, (A + Bc * (c * f₁ (τ, U) + c * f₂ (τ, U))) ∂rotRho := by
+          refine lintegral_mono_ae ?_
+          filter_upwards [h1, h2] with U hU1 hU2
+          exact dataErrDd_le_of_ne_top hT0 hτ U hL hδ hN₁ hN₂ hI hU1.ne hU2.ne
+      _ = A + Bc * (c * ∫⁻ U, f₁ (τ, U) ∂rotRho + c * ∫⁻ U, f₂ (τ, U) ∂rotRho) := by
+          rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
+            lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+            lintegral_add_left (hm₁.const_mul _),
+            lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+            lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine key.trans ?_
+  have hg₁ : Measurable fun τ => ∫⁻ U, f₁ (τ, U) ∂rotRho := m₁.lintegral_prod_right'
+  have hg₂ : Measurable fun τ => ∫⁻ U, f₂ (τ, U) ∂rotRho := m₂.lintegral_prod_right'
+  rw [avgT_add_left measurable_const, avgT_const hT0, avgT_const_mul ENNReal.ofReal_ne_top,
+    avgT_add_left (hg₁.const_mul _), avgT_const_mul ENNReal.ofReal_ne_top,
+    avgT_const_mul ENNReal.ofReal_ne_top]
+  have hs₁ := srcOmegaV_nonneg hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hT hρ₁ hρ₂
+  have hs₂ := srcOmegaV_nonneg hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂ hω₂ hT hρ₁ hρ₂
+  have hcp : (0 : ℝ) ≤ ((2 * π) ^ 3)⁻¹ := by positivity
+  calc A + Bc * (c * avgT T (fun τ => ∫⁻ U, f₁ (τ, U) ∂rotRho) +
+        c * avgT T (fun τ => ∫⁻ U, f₂ (τ, U) ∂rotRho))
+      ≤ A + Bc * (c * ENNReal.ofReal (srcOmegaV B (∫ y, ‖a₁ y‖ ^ 2) ω₁ T ρ₁ ρ₂) +
+        c * ENNReal.ofReal (srcOmegaV B (∫ y, ‖a₂ y‖ ^ 2) ω₂ T ρ₁ ρ₂)) := by
+        gcongr
+        · exact avg₁.trans hb₁
+        · exact avg₂.trans hb₂
+    _ = _ := by
+        unfold dataOmega
+        rw [ENNReal.ofReal_add (dataCoefA_nonneg hδ hL.le)
+            (mul_nonneg (dataCoefB_nonneg hδ) (by positivity)),
+          ENNReal.ofReal_mul (dataCoefB_nonneg hδ),
+          ENNReal.ofReal_add (by positivity) (by positivity),
+          ENNReal.ofReal_mul hcp, ENNReal.ofReal_mul hcp]
+
+
+/-- **`∫ boxBump² ≤ 36 π L³`**: the bump is in `[0, 1]` and vanishes off `B̄(0, 3L)`. -/
+theorem integral_boxBump_sq_le {L : ℝ} (hL : 0 < L) :
+    ∫ x, (boxBump hL x) ^ 2 ≤ 36 * π * L ^ 3 := by
+  have hle : ∀ x, (boxBump hL x) ^ 2 ≤ (closedBall (0 : R3) (3 * L)).indicator 1 x := by
+    intro x
+    by_cases hx : x ∈ closedBall (0 : R3) (3 * L)
+    · rw [indicator_of_mem hx, Pi.one_apply]
+      exact (sq_le_one_iff_abs_le_one _).2 (abs_boxBump_le hL x)
+    · rw [indicator_of_notMem hx, (boxBump hL).zero_of_le_dist]
+      · norm_num
+      · rw [Metric.mem_closedBall, not_le] at hx
+        exact hx.le
+  have hi : Integrable ((closedBall (0 : R3) (3 * L)).indicator (1 : R3 → ℝ)) :=
+    (integrable_indicator_iff measurableSet_closedBall).2
+      (integrableOn_const (measure_closedBall_lt_top).ne)
+  calc ∫ x, (boxBump hL x) ^ 2 ≤ ∫ x, (closedBall (0 : R3) (3 * L)).indicator 1 x :=
+        integral_mono_of_nonneg (Eventually.of_forall fun _ => sq_nonneg _) hi
+          (Eventually.of_forall hle)
+    _ = 36 * π * L ^ 3 := by
+        rw [integral_indicator_one measurableSet_closedBall, Measure.real,
+          EuclideanSpace.volume_closedBall_fin_three, ENNReal.toReal_mul, ENNReal.toReal_pow,
+          ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal (by positivity)]
+        ring
+
+theorem dataOmega_mono_I {B A₁ A₂ : ℝ} {ω₁ ω₂ : ℝ → ℝ} {T L δ N₁ N₂ I I' ρ₁ ρ₂ : ℝ}
+    (hT : 0 < T) (hδ : 0 ≤ δ) (hII : I ≤ I') (hs₁ : 0 ≤ srcOmegaV B A₁ ω₁ T ρ₁ ρ₂)
+    (hs₂ : 0 ≤ srcOmegaV B A₂ ω₂ T ρ₁ ρ₂) :
+    dataOmega B A₁ A₂ ω₁ ω₂ T L δ N₁ N₂ I ρ₁ ρ₂ ≤ dataOmega B A₁ A₂ ω₁ ω₂ T L δ N₁ N₂ I' ρ₁ ρ₂ := by
+  have hlow : 0 ≤ lowB (2 * T) 4 := lowB_nonneg (by linarith) (by norm_num)
+  have ha : aBar T I ≤ aBar T I' := by unfold aBar; gcongr
+  have hb : bBar T I ≤ bBar T I' := by unfold bBar; gcongr
+  have ha0 : 0 ≤ aBar T I := by unfold aBar; positivity
+  have hb0 : 0 ≤ bBar T I := by unfold bBar; positivity
+  unfold dataOmega dataCoefB
+  gcongr
+
+set_option maxHeartbeats 1600000 in
+-- `avg_dataErrDd_le` at `I = ∫ boxBump²`, then `I ≤ 36 π L³`
+/-- **The averaged data error at the box bump**, fully explicit:
+`𝔸_T 𝔼_U dataErrDd ≤ dataOmega … (36 π L³) …`. -/
+theorem avg_dataErrDd_le_box
+    (hh₁ : MemLp h₁ 2 volume) (hB₁ : ∀ x, |h₁ x| ≤ B) (hR₁ : ∀ y, R₀ < ‖y‖ → h₁ y = 0)
+    (hw₁ : HasWeakGrad h₁ a₁) (ha₁ : MemLp a₁ 2 volume)
+    (hωm₁ : Monotone ω₁) (hω0₁ : ∀ t, 0 ≤ ω₁ t)
+    (hω₁ : ∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖a₁ (x - z) - a₁ x‖ ^ 2) ≤
+      ENNReal.ofReal (ω₁ ‖z‖ ^ 2))
+    (hh₂ : MemLp h₂ 2 volume) (hB₂ : ∀ x, |h₂ x| ≤ B) (hR₂ : ∀ y, R₀ < ‖y‖ → h₂ y = 0)
+    (hw₂ : HasWeakGrad h₂ a₂) (ha₂ : MemLp a₂ 2 volume)
+    (hωm₂ : Monotone ω₂) (hω0₂ : ∀ t, 0 ≤ ω₂ t)
+    (hω₂ : ∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖a₂ (x - z) - a₂ x‖ ^ 2) ≤
+      ENNReal.ofReal (ω₂ ‖z‖ ^ 2))
+    (F : HabFrame) {e3 : R3} (he3 : ‖e3‖ = 1)
+    (h13 : inner ℝ F.e1 e3 = 0) (h23 : inner ℝ F.e2 e3 = 0)
+    {η₀ : R3 → ℝ} (h0 : Continuous η₀) (h0c : HasCompactSupport η₀) (h01 : ∀ x, |η₀ x| ≤ 1)
+    (hone : ∀ x, ‖x‖ ≤ R₀ + 1 → η₀ x = 1)
+    {T L δ N₁ N₂ ρ₁ ρ₂ : ℝ} (hT : 1 ≤ T) (hL : 0 < L) (hδ : 0 ≤ δ) (hN₁ : 0 ≤ N₁)
+    (hN₂ : 0 ≤ N₂) (hρ₁ : 0 < ρ₁) (hρ₂ : 0 < ρ₂) :
+    avgT T (fun τ => ∫⁻ U, dataErrDd η₀ B T L δ N₁ N₂ (∫ x, (boxBump hL x) ^ 2) h₁ h₂ F e3 τ U
+      ∂rotRho) ≤
+      ENNReal.ofReal (dataOmega B (∫ y, ‖a₁ y‖ ^ 2) (∫ y, ‖a₂ y‖ ^ 2) ω₁ ω₂ T L δ N₁ N₂
+        (36 * π * L ^ 3) ρ₁ ρ₂) := by
+  have hI : 0 ≤ ∫ x, (boxBump hL x) ^ 2 := integral_nonneg fun _ => sq_nonneg _
+  refine (avg_dataErrDd_le hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂ hω₂
+    F he3 h13 h23 h0 h0c h01 hone hT hL hδ hN₁ hN₂ hI hρ₁ hρ₂).trans
+    (ENNReal.ofReal_le_ofReal ?_)
+  exact dataOmega_mono_I (by linarith) hδ (integral_boxBump_sq_le hL)
+    (srcOmegaV_nonneg hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hT hρ₁ hρ₂)
+    (srcOmegaV_nonneg hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂ hω₂ hT hρ₁ hρ₂)
+
+end Avg
+
 end MathlibExt.Analysis.Scattering.W12StabFrameAvg3D
