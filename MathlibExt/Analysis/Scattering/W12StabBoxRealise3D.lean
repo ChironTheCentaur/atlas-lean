@@ -6,6 +6,8 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.W12RefPiecesHS3D
+public import MathlibExt.Analysis.Scattering.W12RealiseSol3D
+public import MathlibExt.Analysis.Scattering.BoxSobolevH1DtN3D
 import Mathlib
 
 /-!
@@ -40,7 +42,7 @@ set_option autoImplicit false
 namespace MathlibExt.Analysis.Scattering.W12StabBoxRealise3D
 
 open MeasureTheory Real Set FourierTransform ContinuousLinearMap RCLike SchwartzMap LineDeriv
-open scoped ENNReal _root_.InnerProductSpace ComplexConjugate SchwartzMap
+open scoped ENNReal _root_.InnerProductSpace ComplexConjugate SchwartzMap BoundedContinuousFunction
 
 open MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
 open MathlibExt.Analysis.Scattering.HabermanCGOSpaces3D
@@ -52,6 +54,12 @@ open MathlibExt.Analysis.Scattering.W12TailHS3D
 open MathlibExt.Analysis.Scattering.W12RefPiecesHS3D
 open MathlibExt.Analysis.InnerProductSpace.HSRankBound
 open MathlibExt.Analysis.InnerProductSpace.HSCalculus
+open MathlibExt.Analysis.Scattering.W12SourceOps3D
+open MathlibExt.Analysis.Scattering.W12RealiseSol3D
+open MathlibExt.Analysis.Scattering.BoxSobolevH1DtN3D
+open MathlibExt.Analysis.Scattering.BoxGreensAlessandriniDtN
+open MathlibExt.Analysis.Scattering.FaddeevCGOInversionND
+open MathlibExt.Analysis.Scattering.RealAnalyticAnisotropicCalderon3D (b3)
 
 local notation "R3" => EuclideanSpace ℝ (Fin 3)
 
@@ -335,5 +343,282 @@ theorem norm_Ld_opAL_le (hτ : 0 < τ) (hR : 4 ≤ R) (P : PieceData τ F)
     (norm_Ld_opAL_highCut_le hτ hR P hη1 i))
 
 end Realise
+
+/-! ## Section 6: a pointwise Bessel inequality for `L²(Q)`-valued maps of the weights -/
+
+section PointBessel
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
+variable {μ : Measure R3} [IsFiniteMeasure μ]
+
+omit [CompleteSpace E] [IsFiniteMeasure μ] in
+/-- `‖f‖² = ∫ ‖f x‖²` in `L²`. -/
+theorem norm_sq_eq_integral (f : Lp E 2 μ) : ‖f‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂μ := by
+  have h := MeasureTheory.L2.inner_def (𝕜 := ℂ) f f
+  rw [inner_self_eq_norm_sq_to_K (𝕜 := ℂ)] at h
+  have h2 : (∫ x, ⟪f x, f x⟫_ℂ ∂μ) = ((∫ x, ‖f x‖ ^ 2 ∂μ : ℝ) : ℂ) := by
+    rw [← integral_complex_ofReal]
+    refine integral_congr_ae (ae_of_all _ fun x => ?_)
+    simp only [inner_self_eq_norm_sq_to_K (𝕜 := ℂ)]
+    push_cast; rfl
+  rw [h2] at h
+  exact Complex.ofReal_injective (by push_cast at h ⊢; exact h)
+
+/-- **Pointwise Bessel.** If `‖(A g)(x)‖² = Σ_{k∈s} |⟪w_k(x), g⟫|²` a.e. and
+`Σ_{k∈s} ‖w_k(x)‖² ≤ C` everywhere, then `BesselBound A (C · μ(Q))`. -/
+theorem besselBound_of_pointwise {ι : Type*} (A : Weights →L[ℂ] Lp E 2 μ) (s : Finset ι)
+    (w : ι → R3 → Weights)
+    (hA : ∀ g, ∀ᵐ x ∂μ, ‖A g x‖ ^ 2 = ∑ k ∈ s, ‖⟪w k x, g⟫_ℂ‖ ^ 2) {C : ℝ}
+    (hw : ∀ x, ∑ k ∈ s, ‖w k x‖ ^ 2 ≤ C) :
+    BesselBound A (C * μ.real Set.univ) := by
+  intro n v hv
+  have hi : ∀ j, Integrable (fun x => ‖A (v j) x‖ ^ 2) μ := fun j =>
+    (Lp.memLp (A (v j))).integrable_norm_pow (by norm_num)
+  simp_rw [norm_sq_eq_integral]
+  rw [← integral_finsetSum _ fun j _ => hi j]
+  have hpt : ∀ᵐ x ∂μ, ∑ j, ‖A (v j) x‖ ^ 2 ≤ C := by
+    have hall : ∀ᵐ x ∂μ, ∀ j, ‖A (v j) x‖ ^ 2 = ∑ k ∈ s, ‖⟪w k x, v j⟫_ℂ‖ ^ 2 :=
+      ae_all_iff.2 fun j => hA (v j)
+    filter_upwards [hall] with x hx
+    simp_rw [hx]
+    rw [Finset.sum_comm]
+    refine le_trans (Finset.sum_le_sum fun k _ => ?_) (hw x)
+    have hb := hv.sum_inner_products_le (x := w k x) (s := Finset.univ)
+    refine le_trans (le_of_eq (Finset.sum_congr rfl fun j _ => ?_)) hb
+    rw [norm_inner_symm]
+  calc ∫ x, ∑ j, ‖A (v j) x‖ ^ 2 ∂μ ≤ ∫ _x, C ∂μ :=
+        integral_mono_ae (integrable_finsetSum _ fun j _ => hi j) (integrable_const C) hpt
+    _ = C * μ.real Set.univ := by rw [integral_const, smul_eq_mul, mul_comm]
+
+end PointBessel
+
+/-! ## Section 7: column maps `g ↦ (x ↦ (∫ c_k(x, θ) g(θ) dσ)_k)` on the box -/
+
+section ColMap
+
+variable {n : ℕ} (c : Fin n → R3 → ℝ → ℂ) (hc : ∀ k, Continuous fun p : R3 × ℝ => c k p.1 p.2)
+  (C : Fin n → ℝ) (hC : ∀ k x θ, ‖c k x θ‖ ≤ C k)
+
+include hc hC in
+theorem memLp_colConj (k : Fin n) (x : R3) :
+    MemLp (fun θ => conj (c k x θ)) 2 circleMeasure :=
+  MemLp.of_bound ((Complex.continuous_conj.comp ((hc k).comp
+    (Continuous.prodMk_right x))).aestronglyMeasurable) (C k)
+    (ae_of_all _ fun θ => by rw [Complex.norm_conj]; exact hC k x θ)
+
+/-- The weight-space vector of row `x`: `θ ↦ conj (c_k(x, θ))`. -/
+def colVec (k : Fin n) (x : R3) : Weights := (memLp_colConj c hc C hC k x).toLp _
+
+theorem inner_colVec (k : Fin n) (x : R3) (g : Weights) :
+    ⟪colVec c hc C hC k x, g⟫_ℂ = ∫ θ, c k x θ * g θ ∂circleMeasure := by
+  rw [MeasureTheory.L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [(memLp_colConj c hc C hC k x).coeFn_toLp] with θ h
+  rw [colVec, h, RCLike.inner_apply, Complex.conj_conj, mul_comm]
+
+theorem norm_colVec_le (k : Fin n) (x : R3) : ‖colVec c hc C hC k x‖ ≤ C k := by
+  have hC0 : 0 ≤ C k := (norm_nonneg _).trans (hC k x 0)
+  refine (Lp.norm_le_of_ae_bound hC0 ?_).trans (le_of_eq ?_)
+  · filter_upwards [(memLp_colConj c hc C hC k x).coeFn_toLp] with θ h
+    rw [colVec, h, Complex.norm_conj]; exact hC k x θ
+  · simp [measureUnivNNReal]
+
+theorem continuous_inner_colVec (k : Fin n) (g : Weights) :
+    Continuous fun x => ⟪colVec c hc C hC k x, g⟫_ℂ := by
+  simp_rw [inner_colVec]
+  refine continuous_of_dominated (bound := fun θ => C k * ‖g θ‖) (fun x => ?_)
+    (fun x => ae_of_all _ fun θ => ?_) ((integrable_of_L2 g).norm.const_mul (C k))
+    (ae_of_all _ fun θ => ?_)
+  · exact ((hc k).comp (Continuous.prodMk_right x)).aestronglyMeasurable.mul
+      (Lp.aestronglyMeasurable g)
+  · rw [norm_mul]; exact mul_le_mul_of_nonneg_right (hC k x θ) (norm_nonneg _)
+  · exact ((hc k).comp (Continuous.prodMk_left θ)).mul continuous_const
+
+theorem norm_le_sum_euclid {m : ℕ} (a : EuclideanSpace ℂ (Fin m)) : ‖a‖ ≤ ∑ k, ‖a k‖ := by
+  rw [EuclideanSpace.norm_eq]
+  have h0 : 0 ≤ ∑ k, ‖a k‖ := Finset.sum_nonneg fun _ _ => norm_nonneg _
+  calc √(∑ k, ‖a k‖ ^ 2) ≤ √((∑ k, ‖a k‖) ^ 2) :=
+        Real.sqrt_le_sqrt (Finset.sum_sq_le_sq_sum_of_nonneg fun _ _ => norm_nonneg _)
+    _ = ∑ k, ‖a k‖ := Real.sqrt_sq h0
+
+/-- The row vector `x ↦ (⟪colVec_k x, g⟫)_k` as a function into `ℂⁿ`. -/
+def colRow (g : Weights) (x : R3) : EuclideanSpace ℂ (Fin n) :=
+  WithLp.toLp 2 fun k => ⟪colVec c hc C hC k x, g⟫_ℂ
+
+theorem continuous_colRow (g : Weights) : Continuous (colRow c hc C hC g) :=
+  (PiLp.continuous_toLp 2 _).comp (continuous_pi fun k => continuous_inner_colVec c hc C hC k g)
+
+theorem norm_colRow_le (g : Weights) (x : R3) :
+    ‖colRow c hc C hC g x‖ ≤ (∑ k, C k) * ‖g‖ := by
+  refine (norm_le_sum_euclid _).trans ?_
+  rw [Finset.sum_mul]
+  refine Finset.sum_le_sum fun k _ => ?_
+  simp only [colRow, PiLp.toLp_apply]
+  exact (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (norm_colVec_le c hc C hC k x)
+    (norm_nonneg _))
+
+/-- The bounded-continuous row map, as a continuous linear map of the weights. -/
+def colBCF : Weights →L[ℂ] (R3 →ᵇ EuclideanSpace ℂ (Fin n)) :=
+  LinearMap.mkContinuous
+    { toFun := fun g => BoundedContinuousFunction.ofNormedAddCommGroup (colRow c hc C hC g)
+        (continuous_colRow c hc C hC g) _ (norm_colRow_le c hc C hC g)
+      map_add' := fun g h => by
+        ext x k
+        simp [colRow, inner_add_right]
+      map_smul' := fun a g => by
+        ext x k
+        simp [colRow, inner_smul_right] }
+    (∑ k, C k) fun g => by
+      have hC0 : 0 ≤ ∑ k, C k := Finset.sum_nonneg fun k _ => (norm_nonneg _).trans (hC k 0 0)
+      exact BoundedContinuousFunction.norm_ofNormedAddCommGroup_le (continuous_colRow c hc C hC g)
+        (mul_nonneg hC0 (norm_nonneg g)) (norm_colRow_le c hc C hC g)
+
+/-- **The column map on the box** `g ↦ (x ↦ (∫ c_k(x, θ) g(θ) dσ)_k) ∈ L²(Q_L; ℂⁿ)`. -/
+def colBox (L : ℝ) : Weights →L[ℂ] Lp (EuclideanSpace ℂ (Fin n)) 2 (μBox3 L) :=
+  BoundedContinuousFunction.toLp 2 (μBox3 L) ℂ ∘L colBCF c hc C hC
+
+theorem colBox_apply_ae (L : ℝ) (g : Weights) :
+    (colBox c hc C hC L g : R3 → EuclideanSpace ℂ (Fin n)) =ᵐ[μBox3 L]
+      fun x => WithLp.toLp 2 fun k => ∫ θ, c k x θ * g θ ∂circleMeasure := by
+  filter_upwards [BoundedContinuousFunction.coeFn_toLp (E := EuclideanSpace ℂ (Fin n)) 2
+    (μBox3 L) ℂ (colBCF c hc C hC g)] with x hx
+  rw [colBox, comp_apply, hx]
+  simp only [colBCF, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk,
+    BoundedContinuousFunction.coe_ofNormedAddCommGroup, colRow, inner_colVec]
+
+/-- **Bessel bound of the column map**: `‖colBox‖²_{𝔖₂} ≤ (Σ_k C_k²) |Q_L|`. -/
+theorem besselBound_colBox (L : ℝ) :
+    BesselBound (colBox c hc C hC L) ((∑ k, C k ^ 2) * (μBox3 L).real Set.univ) := by
+  refine besselBound_of_pointwise _ Finset.univ (colVec c hc C hC) (fun g => ?_) fun x =>
+    Finset.sum_le_sum fun k _ => pow_le_pow_left₀ (norm_nonneg _) (norm_colVec_le c hc C hC k x) 2
+  filter_upwards [colBox_apply_ae c hc C hC L g] with x hx
+  rw [hx, EuclideanSpace.norm_sq_eq]
+  simp only [inner_colVec]
+
+/-- **Bessel bound of one coordinate**: `‖proj_k ∘ colBox‖²_{𝔖₂} ≤ C_k² |Q_L|`. -/
+theorem besselBound_proj_colBox (L : ℝ) (k : Fin n) :
+    BesselBound ((EuclideanSpace.proj k : EuclideanSpace ℂ (Fin n) →L[ℂ] ℂ).compLpL 2 (μBox3 L) ∘L
+      colBox c hc C hC L) (C k ^ 2 * (μBox3 L).real Set.univ) := by
+  have h := besselBound_of_pointwise (E := ℂ) ((EuclideanSpace.proj k :
+      EuclideanSpace ℂ (Fin n) →L[ℂ] ℂ).compLpL 2 (μBox3 L) ∘L colBox c hc C hC L) {k}
+    (colVec c hc C hC) (fun g => ?_) (C := C k ^ 2) fun x => by
+      rw [Finset.sum_singleton]
+      exact pow_le_pow_left₀ (norm_nonneg _) (norm_colVec_le c hc C hC k x) 2
+  · exact h
+  filter_upwards [ContinuousLinearMap.coeFn_compLpL (p := 2) (μ := μBox3 L)
+    (EuclideanSpace.proj k : EuclideanSpace ℂ (Fin n) →L[ℂ] ℂ) (colBox c hc C hC L g),
+    colBox_apply_ae c hc C hC L g] with x h1 h2
+  rw [comp_apply, h1, h2, Finset.sum_singleton, inner_colVec]
+  rfl
+
+end ColMap
+
+/-! ## Section 8: the plane-wave jet on the box (R3b) -/
+
+section PlaneJet
+
+variable (τ : ℝ) (F : HabFrame) {e3 : R3} (he3 : ‖e3‖ = 1) (L : ℝ)
+
+/-- The jet kernel: `c_0 = e^{i⟪k(θ), x⟫}`, `c_{m+1} = i⟪k(θ), e_m⟫ e^{i⟪k(θ), x⟫}`,
+`k = circleFreq τ F e3`. -/
+def planeJetKer (e3 : R3) (k : Fin 4) (x : R3) (θ : ℝ) : ℂ :=
+  Fin.cases (Complex.exp (Complex.I * (inner ℝ (circleFreq τ F e3 θ) x : ℝ)))
+    (fun m : Fin 3 => Complex.I * (inner ℝ (circleFreq τ F e3 θ) (unitE m) : ℝ) *
+      Complex.exp (Complex.I * (inner ℝ (circleFreq τ F e3 θ) x : ℝ))) k
+
+/-- The column bounds `1, 3|τ|, 3|τ|, 3|τ|`. -/
+def planeJetC (k : Fin 4) : ℝ := Fin.cases 1 (fun _ : Fin 3 => 3 * |τ|) k
+
+theorem continuous_planeJetKer (e3 : R3) (k : Fin 4) :
+    Continuous fun p : R3 × ℝ => planeJetKer τ F e3 k p.1 p.2 := by
+  have hk := continuous_circleFreq τ F e3
+  have he : Continuous fun p : R3 × ℝ =>
+      Complex.exp (Complex.I * (inner ℝ (circleFreq τ F e3 p.2) p.1 : ℝ)) :=
+    Complex.continuous_exp.comp (continuous_const.mul (Complex.continuous_ofReal.comp
+      ((hk.comp continuous_snd).inner continuous_fst)))
+  refine Fin.cases ?_ (fun m => ?_) k
+  · simpa [planeJetKer] using he
+  · simp only [planeJetKer, Fin.cases_succ]
+    exact (continuous_const.mul (Complex.continuous_ofReal.comp
+      ((hk.comp continuous_snd).inner continuous_const))).mul he
+
+include he3 in
+theorem norm_planeJetKer_le (k : Fin 4) (x : R3) (θ : ℝ) :
+    ‖planeJetKer τ F e3 k x θ‖ ≤ planeJetC τ k := by
+  have hexp : ‖Complex.exp (Complex.I * (inner ℝ (circleFreq τ F e3 θ) x : ℝ))‖ = 1 := by
+    rw [mul_comm, Complex.norm_exp_ofReal_mul_I]
+  refine Fin.cases ?_ (fun m => ?_) k
+  · simp only [planeJetKer, planeJetC, Fin.cases_zero, hexp, le_refl]
+  · simp only [planeJetKer, planeJetC, Fin.cases_succ, norm_mul, hexp, mul_one, Complex.norm_I,
+      one_mul, Complex.norm_real]
+    have := norm_inner_circleFreq_le τ F he3 (unitE m) θ
+    rwa [norm_unitE, mul_one] at this
+
+/-- **The box jet of the plane-wave superposition**
+`g ↦ (φ_g, ∂₁φ_g, ∂₂φ_g, ∂₃φ_g)|_{Q_L} ∈ L²(Q_L; ℂ⁴)`, `φ_g = planeFun (circleFreq τ F e3) σ g`. -/
+def planeJet : Weights →L[ℂ] Lp (EuclideanSpace ℂ (Fin 4)) 2 (μBox3 L) :=
+  colBox (planeJetKer τ F e3) (continuous_planeJetKer τ F e3) (planeJetC τ)
+    (norm_planeJetKer_le τ F he3) L
+
+/-- **`planeJet` realises `(φ_g, ∂_m φ_g)`** a.e. on `Q_L`, in the forms of
+`W12StabSizes3D.cgoCutNorm_le`. -/
+theorem planeJet_apply_ae (g : Weights) :
+    ∀ᵐ x ∂μBox3 L, planeJet τ F he3 L g x 0 = planeFun (circleFreq τ F e3) circleMeasure g x ∧
+      ∀ m : Fin 3, planeJet τ F he3 L g x m.succ =
+        fderiv ℝ (planeFun (circleFreq τ F e3) circleMeasure g) x (unitE m) := by
+  filter_upwards [colBox_apply_ae (planeJetKer τ F e3) (continuous_planeJetKer τ F e3)
+    (planeJetC τ) (norm_planeJetKer_le τ F he3) L g] with x hx
+  have hkm := (continuous_circleFreq τ F e3).measurable
+  have hKb : ∀ θ, ‖circleFreq τ F e3 θ‖ ≤ 3 * |τ| := norm_circleFreq_le τ F he3
+  refine ⟨?_, fun m => ?_⟩
+  · rw [planeJet, hx]
+    simp only [planeJetKer, Fin.cases_zero, planeFun]
+  · rw [planeJet, hx, fderiv_planeFun_apply hkm hKb g x (unitE m)]
+    simp only [planeJetKer, Fin.cases_succ]
+
+theorem sum_planeJetC_sq : ∑ k, planeJetC τ k ^ 2 = 1 + 27 * τ ^ 2 := by
+  simp only [Fin.sum_univ_four, planeJetC]
+  simp only [Fin.cases_zero, show (1 : Fin 4) = Fin.succ 0 from rfl,
+    show (2 : Fin 4) = Fin.succ 1 from rfl, show (3 : Fin 4) = Fin.succ 2 from rfl, Fin.cases_succ]
+  rw [mul_pow, sq_abs]; ring
+
+/-- **R3b (whole jet).** `‖planeJet‖²_{𝔖₂} ≤ (1 + 27τ²) |Q_L|`. -/
+theorem besselBound_planeJet :
+    BesselBound (planeJet τ F he3 L) ((1 + 27 * τ ^ 2) * (μBox3 L).real Set.univ) := by
+  have h := besselBound_colBox (planeJetKer τ F e3) (continuous_planeJetKer τ F e3)
+    (planeJetC τ) (norm_planeJetKer_le τ F he3) L
+  rwa [sum_planeJetC_sq] at h
+
+/-- **R3b (value coordinate).** `‖proj₀ ∘ planeJet‖²_{𝔖₂} ≤ |Q_L|`. -/
+theorem besselBound_planeJet_val :
+    BesselBound ((EuclideanSpace.proj (0 : Fin 4) :
+      EuclideanSpace ℂ (Fin 4) →L[ℂ] ℂ).compLpL 2 (μBox3 L) ∘L planeJet τ F he3 L)
+      ((μBox3 L).real Set.univ) := by
+  have h := besselBound_proj_colBox (planeJetKer τ F e3) (continuous_planeJetKer τ F e3)
+    (planeJetC τ) (norm_planeJetKer_le τ F he3) L 0
+  simp only [planeJetC, Fin.cases_zero, one_pow, one_mul] at h
+  exact h
+
+/-- **R3b (gradient coordinate `m`).** `‖proj_{m+1} ∘ planeJet‖²_{𝔖₂} ≤ 9τ² |Q_L|`. -/
+theorem besselBound_planeJet_grad (m : Fin 3) :
+    BesselBound ((EuclideanSpace.proj m.succ :
+      EuclideanSpace ℂ (Fin 4) →L[ℂ] ℂ).compLpL 2 (μBox3 L) ∘L planeJet τ F he3 L)
+      (9 * τ ^ 2 * (μBox3 L).real Set.univ) := by
+  have h := besselBound_proj_colBox (planeJetKer τ F e3) (continuous_planeJetKer τ F e3)
+    (planeJetC τ) (norm_planeJetKer_le τ F he3) L m.succ
+  have hc : planeJetC τ m.succ ^ 2 = 9 * τ ^ 2 := by
+    simp only [planeJetC, Fin.cases_succ]; rw [mul_pow, sq_abs]; norm_num
+  rwa [hc] at h
+
+/-- `|Q_L| = L³` for `L > 0`. -/
+theorem μBox3_real_univ {L : ℝ} (hL : 0 < L) : (μBox3 L).real Set.univ = L ^ 3 := by
+  have hmp : MeasurePreserving (boxCoordEquiv b3) volume volume :=
+    b3.repr.symm.measurePreserving.comp (PiLp.volume_preserving_toLp (Fin 3))
+  have hvol : volume (boxSetND b3 L) = ENNReal.ofReal (L ^ 3) := by
+    rw [← hmp.measure_preimage (measurableSet_boxSetND b3 L).nullMeasurableSet,
+      preimage_boxCoordEquiv_boxSetND, volume_boxCube 3 hL.le]
+  rw [Measure.real, Measure.restrict_apply_univ, hvol, ENNReal.toReal_ofReal (by positivity)]
+
+end PlaneJet
 
 end MathlibExt.Analysis.Scattering.W12StabBoxRealise3D
