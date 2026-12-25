@@ -482,4 +482,256 @@ theorem eq_zero_of_cauchy_patch {V : E3 → ℝ} (hV : ContDiff ℝ ∞ V) {B : 
     hqm.trans ((ball_subset_ball (by linarith)).trans hqB)
   exact ucp_harmonic hB hBc (hV.of_le (by simp)) hharm (by positivity) hqmB hVm
 
+/-! ### The harmonic lift of the conormal datum -/
+
+/-- The coefficient vector of `x ↦ x_k`. -/
+def ek (k : Fin 3) : Fin 3 → ℝ := fun j => if j = k then 1 else 0
+
+theorem aff_ek (k : Fin 3) (c : ℝ) (x : E3) : aff (-c) (ek k) x = x k - c := by
+  simp [aff, ek]; ring
+
+/-- `G = l · ∇h`. -/
+def gradDot (l : Fin 3 → ℝ) (h : E3 → ℝ) (x : E3) : ℝ := ∑ j, l j * pd h j x
+
+/-- **The harmonic lift** `V = s ∂ₖ h - (x_k - c) (l · ∇h)`, `s = aff α l`. On the plane
+`{x_k = c}` it equals `s ∂ₖ h`; it is harmonic where `h` is; and `∂ₖ V = 0` on the plane where
+`h` vanishes there. -/
+def liftV (k : Fin 3) (c α : ℝ) (l : Fin 3 → ℝ) (h : E3 → ℝ) (x : E3) : ℝ :=
+  aff α l x * pd h k x - aff (-c) (ek k) x * gradDot l h x
+
+theorem contDiff_gradDot (l : Fin 3 → ℝ) {h : E3 → ℝ} (hh : ContDiff ℝ ∞ h) :
+    ContDiff ℝ ∞ (gradDot l h) :=
+  ContDiff.sum fun j _ => contDiff_const.mul (contDiff_pd_top hh j)
+
+theorem contDiff_liftV (k : Fin 3) (c α : ℝ) (l : Fin 3 → ℝ) {h : E3 → ℝ}
+    (hh : ContDiff ℝ ∞ h) : ContDiff ℝ ∞ (liftV k c α l h) :=
+  ((contDiff_aff α l).mul (contDiff_pd_top hh k)).sub
+    ((contDiff_aff (-c) (ek k)).mul (contDiff_gradDot l hh))
+
+theorem liftV_of_plane {k : Fin 3} {c α : ℝ} {l : Fin 3 → ℝ} {h : E3 → ℝ} {x : E3}
+    (hx : x k = c) : liftV k c α l h x = aff α l x * pd h k x := by
+  simp [liftV, aff_ek, hx]
+
+theorem pd_gradDot (l : Fin 3 → ℝ) {h : E3 → ℝ} (hh : ContDiff ℝ ∞ h) (i : Fin 3) (x : E3) :
+    pd (gradDot l h) i x = ∑ j, l j * pd (pd h j) i x := by
+  unfold gradDot
+  rw [pd_sum _ (fun j _ => ((contDiff_const.mul (contDiff_pd_top hh j)).differentiable
+    (by simp) x))]
+  exact Finset.sum_congr rfl fun j _ =>
+    pd_const_mul ((contDiff_pd_top hh j).differentiable (by simp) x) _ _
+
+theorem laplacian_gradDot_eq_zero (l : Fin 3 → ℝ) {h : E3 → ℝ} (hh : ContDiff ℝ ∞ h)
+    {B : Set E3} (hB : IsOpen B) (hharm : ∀ x ∈ B, Δ h x = 0) {x : E3} (hx : x ∈ B) :
+    Δ (gradDot l h) x = 0 := by
+  rw [laplacian_eq_sum_pd ((contDiff_gradDot l hh).of_le (by simp))]
+  have hpi : ∀ i, pd (gradDot l h) i = fun y => ∑ j, l j * pd (pd h j) i y := fun i => by
+    funext y; exact pd_gradDot l hh i y
+  have : ∀ i, pd (pd (gradDot l h) i) i x = ∑ j, l j * pd (pd (pd h j) i) i x := fun i => by
+    rw [hpi i, pd_sum _ (fun j _ => ((contDiff_const.mul
+      (contDiff_pd_top (contDiff_pd_top hh j) i)).differentiable (by simp) x))]
+    exact Finset.sum_congr rfl fun j _ =>
+      pd_const_mul ((contDiff_pd_top (contDiff_pd_top hh j) i).differentiable (by simp) x) _ _
+  simp only [this]
+  rw [Finset.sum_comm]
+  refine Finset.sum_eq_zero fun j _ => ?_
+  rw [← Finset.mul_sum, ← laplacian_eq_sum_pd ((contDiff_pd_top hh j).of_le (by simp)),
+    laplacian_pd_eq_zero hh hB hharm j hx, mul_zero]
+
+/-- The lift is harmonic where `h` is. -/
+theorem laplacian_liftV_eq_zero (k : Fin 3) (c α : ℝ) (l : Fin 3 → ℝ) {h : E3 → ℝ}
+    (hh : ContDiff ℝ ∞ h) {B : Set E3} (hB : IsOpen B) (hharm : ∀ x ∈ B, Δ h x = 0)
+    {x : E3} (hx : x ∈ B) : Δ (liftV k c α l h) x = 0 := by
+  have hA : ContDiff ℝ ∞ (fun y => aff α l y * pd h k y) :=
+    (contDiff_aff α l).mul (contDiff_pd_top hh k)
+  have hT : ContDiff ℝ ∞ (fun y => aff (-c) (ek k) y * gradDot l h y) :=
+    (contDiff_aff (-c) (ek k)).mul (contDiff_gradDot l hh)
+  have hsplit : liftV k c α l h =
+      (fun y => aff α l y * pd h k y) - (fun y => aff (-c) (ek k) y * gradDot l h y) := by
+    funext y; rfl
+  rw [hsplit, (hA.contDiffAt.of_le (by simp)).laplacian_sub (hT.contDiffAt.of_le (by simp)),
+    laplacian_aff_mul α l (contDiff_pd_top hh k), laplacian_aff_mul (-c) (ek k)
+      (contDiff_gradDot l hh), laplacian_pd_eq_zero hh hB hharm k hx,
+    laplacian_gradDot_eq_zero l hh hB hharm hx]
+  simp only [ek, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
+    mul_zero, zero_add, pd_gradDot l hh]
+  have hs : ∀ j, pd (pd h k) j x = pd (pd h j) k x := fun j =>
+    pd_pd_symm (hh.of_le (by simp)) k j x
+  simp only [hs]
+  ring
+
+/-- `∂ₖ V = 0` on the plane where `h` vanishes on the plane and is harmonic. -/
+theorem pd_liftV_of_plane (k : Fin 3) (c α : ℝ) (l : Fin 3 → ℝ) {h : E3 → ℝ}
+    (hh : ContDiff ℝ ∞ h) {D : Set E3} (hD : IsOpen D) (hzero : ∀ x ∈ D, x k = c → h x = 0)
+    (hharm : ∀ x ∈ D, Δ h x = 0) {x : E3} (hx : x ∈ D) (hxk : x k = c) :
+    pd (liftV k c α l h) k x = 0 := by
+  have hhd := fun j => contDiff_pd_top hh j
+  have ht1 : ∀ j, j ≠ k → ∀ y ∈ D, y k = c → pd h j y = 0 := fun j hj y hy hyk =>
+    pd_eq_zero_of_vanish_plane hD hzero hj (hh.differentiable (by simp) y) hy hyk
+  have ht2 : ∀ j, j ≠ k → pd (pd h j) j x = 0 := fun j hj =>
+    pd_eq_zero_of_vanish_plane hD (ht1 j hj) hj ((hhd j).differentiable (by simp) x) hx hxk
+  have hkk : pd (pd h k) k x = 0 := by
+    have hl := hharm x hx
+    rw [laplacian_eq_sum_pd (hh.of_le (by simp)), ← Finset.add_sum_erase _ _ (Finset.mem_univ k),
+      Finset.sum_eq_zero (fun j hj => ht2 j (Finset.ne_of_mem_erase hj)), add_zero] at hl
+    exact hl
+  have hG : gradDot l h x = l k * pd h k x := by
+    unfold gradDot
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k),
+      Finset.sum_eq_zero (fun j hj => by rw [ht1 j (Finset.ne_of_mem_erase hj) x hx hxk,
+        mul_zero]), add_zero]
+  unfold liftV
+  rw [pd_sub (((contDiff_aff α l).mul (hhd k)).differentiable (by simp) x)
+      (((contDiff_aff (-c) (ek k)).mul (contDiff_gradDot l hh)).differentiable (by simp) x),
+    pd_mul ((contDiff_aff α l).differentiable (by simp) x) ((hhd k).differentiable (by simp) x),
+    pd_mul ((contDiff_aff (-c) (ek k)).differentiable (by simp) x)
+      ((contDiff_gradDot l hh).differentiable (by simp) x),
+    pd_aff, pd_aff, hkk, hG, aff_ek, hxk]
+  simp [ek]
+
+/-! ### Continuation of the conormal datum along a face -/
+
+/-- The open piece `{x_k = c, |x_j| < a (j ≠ k)}` of the plane. -/
+def facePiece (k : Fin 3) (c a : ℝ) : Set E3 := {x | x k = c ∧ ∀ j, j ≠ k → x j ∈ Ioo (-a) a}
+
+theorem convex_facePiece (k : Fin 3) (c a : ℝ) : Convex ℝ (facePiece k c a) := by
+  rintro x ⟨hxk, hx⟩ y ⟨hyk, hy⟩ s t hs ht hst
+  refine ⟨?_, fun j hj => ?_⟩
+  · simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, hxk, hyk]
+    rw [← add_mul, hst, one_mul]
+  · simpa using (convex_Ioo (-a) a) (hx j hj) (hy j hj) hs ht hst
+
+/-- Projection onto the plane `{x_k = c}`. -/
+def projk (k : Fin 3) (c : ℝ) (x : E3) : E3 := x + (c - x k) • eb k
+
+theorem projk_apply (k : Fin 3) (c : ℝ) (x : E3) (i : Fin 3) :
+    projk k c x i = if i = k then c else x i := by
+  unfold projk
+  rw [add_smul_eb_apply]
+  split_ifs <;> simp_all
+
+theorem projk_of_plane {k : Fin 3} {c : ℝ} {x : E3} (hx : x k = c) : projk k c x = x := by
+  simp [projk, hx]
+
+theorem dist_projk_le (k : Fin 3) (c : ℝ) (x y : E3) :
+    dist (projk k c x) (projk k c y) ≤ dist x y := by
+  rw [EuclideanSpace.dist_eq, EuclideanSpace.dist_eq]
+  apply Real.sqrt_le_sqrt
+  refine Finset.sum_le_sum fun i _ => ?_
+  rw [projk_apply, projk_apply]
+  split_ifs
+  · rw [dist_self, sq, zero_mul]; exact sq_nonneg _
+  · exact le_rfl
+
+theorem abs_coord_sub_le_dist (x y : E3) (j : Fin 3) : |x j - y j| ≤ dist x y := by
+  rw [EuclideanSpace.dist_eq, ← Real.sqrt_sq_eq_abs]
+  apply Real.sqrt_le_sqrt
+  have := Finset.single_le_sum (f := fun i => dist (x i) (y i) ^ 2) (fun i _ => by positivity)
+    (Finset.mem_univ j)
+  simpa [Real.dist_eq, sq_abs] using this
+
+/-- **Continuation along a face (Theorem B core).** Near every point `p` of the face piece the
+datum `φ` is `s₁ ∂ₖ h₁ - s₂ ∂ₖ h₂` for smooth `hᵢ`, harmonic on a ball `B(p, r)` and vanishing on
+the plane there, with affine `sᵢ = aff αᵢ lᵢ` (the same `sᵢ` at every `p`). If `φ` vanishes on
+an open piece of the face, it vanishes on the whole face. -/
+theorem face_continuation {k : Fin 3} {c a : ℝ} {φ : E3 → ℝ} {α₁ α₂ : ℝ} {l₁ l₂ : Fin 3 → ℝ}
+    (hloc : ∀ p ∈ facePiece k c a, ∃ r > 0, ∃ h₁ h₂ : E3 → ℝ, ContDiff ℝ ∞ h₁ ∧
+      ContDiff ℝ ∞ h₂ ∧ (∀ x ∈ ball p r, Δ h₁ x = 0) ∧ (∀ x ∈ ball p r, Δ h₂ x = 0) ∧
+      (∀ x ∈ ball p r, x k = c → h₁ x = 0) ∧ (∀ x ∈ ball p r, x k = c → h₂ x = 0) ∧
+      ∀ x ∈ ball p r, x ∈ facePiece k c a →
+        φ x = aff α₁ l₁ x * pd h₁ k x - aff α₂ l₂ x * pd h₂ k x)
+    {q : E3} (hq : q ∈ facePiece k c a) {ε : ℝ} (hε : 0 < ε)
+    (hzero : ∀ x ∈ facePiece k c a, dist x q < ε → φ x = 0) :
+    ∀ x ∈ facePiece k c a, φ x = 0 := by
+  set F := facePiece k c a
+  set u : Set E3 := {x | ∃ δ > 0, ∀ z ∈ F, dist z (projk k c x) < δ → φ z = 0} with hu
+  have hu_open : IsOpen u := by
+    rw [Metric.isOpen_iff]
+    rintro x ⟨δ, hδ, hx⟩
+    refine ⟨δ / 2, by positivity, fun x' hx' => ⟨δ / 2, by positivity, fun z hz hzd => hx z hz ?_⟩⟩
+    have := dist_projk_le k c x' x
+    rw [mem_ball] at hx'
+    linarith [dist_triangle z (projk k c x') (projk k c x)]
+  have hqu : q ∈ u := ⟨ε, hε, fun z hz hzd => hzero z hz (by rwa [projk_of_plane hq.1] at hzd)⟩
+  have hsub : F ⊆ u := by
+    refine (convex_facePiece k c a).isPreconnected.subset_of_closure_inter_subset hu_open
+      ⟨q, hq, hqu⟩ ?_
+    rintro x ⟨hxc, hxF⟩
+    obtain ⟨r₀, hr₀, h₁, h₂, hh₁, hh₂, hΔ₁, hΔ₂, hz₁, hz₂, hφ⟩ := hloc x hxF
+    -- shrink so that the plane part of the ball lies in the face piece
+    set m : ℝ := ⨅ j : {j : Fin 3 // j ≠ k}, (a - |x j.1|) with hm
+    have hm_pos : 0 < m := by
+      have : Nonempty {j : Fin 3 // j ≠ k} := by
+        by_cases h0 : k = 0
+        · exact ⟨⟨1, by rw [h0]; decide⟩⟩
+        · exact ⟨⟨0, Ne.symm h0⟩⟩
+      obtain ⟨j, hj⟩ := exists_eq_ciInf_of_finite (f := fun j : {j : Fin 3 // j ≠ k} =>
+        a - |x j.1|)
+      rw [hm, ← hj]
+      have := hxF.2 j.1 j.2
+      have : |x j.1| < a := abs_lt.2 this
+      linarith
+    have hm_le : ∀ j, j ≠ k → m ≤ a - |x j| := fun j hj =>
+      ciInf_le (Set.finite_range _).bddBelow (⟨j, hj⟩ : {j : Fin 3 // j ≠ k})
+    set r : ℝ := min r₀ m
+    have hr : 0 < r := lt_min hr₀ hm_pos
+    have hball_face : ∀ y ∈ ball x r, y k = c → y ∈ F := fun y hy hyk => by
+      refine ⟨hyk, fun j hj => abs_lt.1 ?_⟩
+      have h1 := abs_coord_sub_le_dist y x j
+      have h2 : dist y x < r := hy
+      have h3 : r ≤ m := min_le_right _ _
+      have h4 := hm_le j hj
+      have : |y j| ≤ |y j - x j| + |x j| := by
+        calc |y j| = |(y j - x j) + x j| := by ring_nf
+          _ ≤ _ := abs_add_le _ _
+      linarith
+    have hrr : ball x r ⊆ ball x r₀ := ball_subset_ball (min_le_left _ _)
+    -- a good point of `u` close to `x`
+    obtain ⟨x', hx'u, hx'x⟩ := Metric.mem_closure_iff.1 hxc (r / 2) (by positivity)
+    obtain ⟨δ, hδ, hx'⟩ := hx'u
+    set q' := projk k c x'
+    have hq'k : q' k = c := by simp [q', projk_apply]
+    have hq'x : dist q' x < r / 2 := by
+      have := dist_projk_le k c x' x
+      rw [projk_of_plane hxF.1] at this
+      rw [dist_comm] at hx'x
+      linarith
+    set δ' := min δ (r / 2)
+    have hδ' : 0 < δ' := lt_min hδ (by positivity)
+    have hq'B : ball q' δ' ⊆ ball x r := fun y hy => by
+      rw [mem_ball] at hy ⊢
+      have : δ' ≤ r / 2 := min_le_right _ _
+      linarith [dist_triangle y q' x]
+    -- the lift difference
+    set V : E3 → ℝ := fun y => liftV k c α₁ l₁ h₁ y - liftV k c α₂ l₂ h₂ y with hVdef
+    have hV : ContDiff ℝ ∞ V := (contDiff_liftV k c α₁ l₁ hh₁).sub (contDiff_liftV k c α₂ l₂ hh₂)
+    have hVharm : ∀ y ∈ ball x r, Δ V y = 0 := fun y hy => by
+      have hyr := hrr hy
+      rw [show V = liftV k c α₁ l₁ h₁ - liftV k c α₂ l₂ h₂ from rfl,
+        ((contDiff_liftV k c α₁ l₁ hh₁).contDiffAt.of_le (by simp)).laplacian_sub
+          ((contDiff_liftV k c α₂ l₂ hh₂).contDiffAt.of_le (by simp)),
+        laplacian_liftV_eq_zero k c α₁ l₁ hh₁ isOpen_ball hΔ₁ hyr,
+        laplacian_liftV_eq_zero k c α₂ l₂ hh₂ isOpen_ball hΔ₂ hyr, sub_zero]
+    have hVφ : ∀ y ∈ ball x r, y k = c → V y = φ y := fun y hy hyk => by
+      rw [hφ y (hrr hy) (hball_face y hy hyk), hVdef]
+      simp only [liftV_of_plane hyk]
+    have hV0 : ∀ y ∈ ball q' δ', y k = c → V y = 0 := fun y hy hyk => by
+      rw [hVφ y (hq'B hy) hyk]
+      exact hx' y (hball_face y (hq'B hy) hyk) (lt_of_lt_of_le hy (min_le_left _ _))
+    have hV1 : ∀ y ∈ ball q' δ', y k = c → pd V k y = 0 := fun y hy hyk => by
+      have hyr := hrr (hq'B hy)
+      rw [show V = fun y => liftV k c α₁ l₁ h₁ y - liftV k c α₂ l₂ h₂ y from rfl,
+        pd_sub ((contDiff_liftV k c α₁ l₁ hh₁).differentiable (by simp) y)
+          ((contDiff_liftV k c α₂ l₂ hh₂).differentiable (by simp) y),
+        pd_liftV_of_plane k c α₁ l₁ hh₁ isOpen_ball hz₁ hΔ₁ hyr hyk,
+        pd_liftV_of_plane k c α₂ l₂ hh₂ isOpen_ball hz₂ hΔ₂ hyr hyk, sub_zero]
+    have hVzero := eq_zero_of_cauchy_patch hV isOpen_ball (convex_ball x r).isPreconnected
+      hVharm hδ' hq'k hq'B hV0 hV1
+    refine ⟨r, hr, fun z hz hzd => ?_⟩
+    rw [projk_of_plane hxF.1] at hzd
+    rw [← hVφ z hzd hz.1]
+    exact hVzero z hzd
+  intro x hx
+  obtain ⟨δ, hδ, h⟩ := hsub hx
+  exact h x hx (by rw [projk_of_plane hx.1, dist_self]; exact hδ)
+
 end MathlibExt.Analysis.PDE.HarmonicCauchyPatch3D
