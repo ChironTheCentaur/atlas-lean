@@ -1490,6 +1490,60 @@ theorem srcDiv_eq_zero_inner {L' : ℝ} (D : CubeDiffeo L') {w : Fin 3 → R3 �
   divCol_eq_zero_on' (contDiff_colMat D hA1 j) j (isOpen_innerCube L)
     fun φ hφ hφc hφs => weak_colMat_inner hL hPc hE D hw2 hF j hwa φ hφ hφc hφs hA1
 
+
+/-- The open set `{∃ i, L/2 < |xᵢ|}` outside the closed cube `Q̄_L`. -/
+def outerSet (L : ℝ) : Set R3 := {x | ∃ i : Fin 3, L / 2 < |x i|}
+
+theorem isOpen_outerSet (L : ℝ) : IsOpen (outerSet L) := by
+  have : outerSet L = ⋃ i : Fin 3, {x : R3 | L / 2 < |x i|} := by ext x; simp [outerSet]
+  rw [this]
+  exact isOpen_iUnion fun i =>
+    isOpen_lt continuous_const (EuclideanSpace.proj (𝕜 := ℝ) i : R3 →L[ℝ] ℝ).continuous.abs
+
+theorem notMem_boxSetND_of_outer {L : ℝ} {x : R3} (hx : x ∈ outerSet L) : x ∉ boxSetND b3 L := by
+  intro hQ
+  obtain ⟨i, hi⟩ := hx
+  have h := mem_boxSetND_iff.1 hQ i
+  rcases lt_abs.1 hi with h' | h' <;> linarith [h.1, h.2]
+
+theorem norm_single_eq_one (i : Fin 3) : ‖(EuclideanSpace.single i (1 : ℝ) : R3)‖ = 1 :=
+  (EuclideanSpace.orthonormal_single (𝕜 := ℝ) (ι := Fin 3)).1 i
+
+/-- **Outside `Q̄_L` the source divergence is the Laplacian of the displacement**, so
+`|g_j| ≤ 3 ‖D² v_j‖`. -/
+theorem abs_srcDiv_le_outer {L L' : ℝ} {P : R3 → Matrix (Fin 3) (Fin 3) ℝ} (D : CubeDiffeo L')
+    {v : Fin 3 → R3 → ℝ} (hv2 : ∀ l, ContDiff ℝ 2 (v l)) (hF : D.F = fun x => x + vecOf v x)
+    (hP0 : ∀ x, x ∉ boxSetND b3 L → P x = 0) (j : Fin 3) {x : R3} (hx : x ∈ outerSet L) :
+    |srcDiv D (A := fun x => 1 + P x) j x| ≤ 3 * ‖iteratedFDeriv ℝ 2 (v j) x‖ := by
+  have hvd : ∀ l, Differentiable ℝ (v l) := fun l => (hv2 l).differentiable (by norm_num)
+  have hev : ∀ i, (fun y => colMat D (A := fun x => 1 + P x) j y i j) =ᶠ[𝓝 x]
+      fun y => (if j = i then (1 : ℝ) else 0) + fderiv ℝ (v j) y (EuclideanSpace.single i 1) := by
+    intro i
+    filter_upwards [(isOpen_outerSet L).mem_nhds hx] with y hy
+    simp only [colMat, Matrix.of_apply, hP0 y (notMem_boxSetND_of_outer hy),
+      jac_eq D hvd hF y, Matrix.add_apply, Matrix.one_apply, Matrix.of_apply]
+    rw [Finset.sum_eq_single i (fun k _ hk => by simp [Ne.symm hk]) (by simp)]
+    simp
+  have hd2 : DifferentiableAt ℝ (fderiv ℝ (v j)) x :=
+    ((hv2 j).fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num) x
+  have hterm : ∀ i, gradVec (fun y => colMat D (A := fun x => 1 + P x) j y i j) x i =
+      iteratedFDeriv ℝ 2 (v j) x ![EuclideanSpace.single i 1, EuclideanSpace.single i 1] := by
+    intro i
+    rw [gradVec, (hev i).fderiv_eq, fderiv_const_add, iteratedFDeriv_two_apply]
+    have h := (hd2.hasFDerivAt.clm_apply (hasFDerivAt_const
+      (EuclideanSpace.single i (1 : ℝ) : R3) x)).fderiv
+    rw [h]
+    simp
+  unfold srcDiv divCol
+  simp only [hterm]
+  calc |∑ i, iteratedFDeriv ℝ 2 (v j) x ![EuclideanSpace.single i 1, EuclideanSpace.single i 1]|
+      ≤ ∑ i : Fin 3, |iteratedFDeriv ℝ 2 (v j) x
+          ![EuclideanSpace.single i 1, EuclideanSpace.single i 1]| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _i : Fin 3, ‖iteratedFDeriv ℝ 2 (v j) x‖ := Finset.sum_le_sum fun i _ => by
+        rw [← Real.norm_eq_abs]
+        refine ((iteratedFDeriv ℝ 2 (v j) x).le_opNorm _).trans_eq ?_
+        simp [Fin.prod_univ_two, norm_single_eq_one]
+    _ = 3 * ‖iteratedFDeriv ℝ 2 (v j) x‖ := by simp
 end GaugeDivInner
 
 end MathlibExt.Analysis.Scattering.NearConstantGaugeAssembly3D
