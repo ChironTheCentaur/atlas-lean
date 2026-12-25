@@ -69,4 +69,46 @@ theorem summable_one_add_kn_sq_inv_sq : Summable fun k : Z3 => ((1 + kn k ^ 2) ^
     _ ≤ (∏ j, (1 + ((k j : ℝ)) ^ 2)) ^ (-(2 / 3 : ℝ)) :=
         Real.rpow_le_rpow_of_nonpos hpos hprod (by norm_num)
 
+/-! ### Integration by parts for the Laplacian (compact support) -/
+
+/-- Complex partial derivative. -/
+def pdC (j : Fin 3) (F : R3 → ℂ) (x : R3) : ℂ := fderiv ℝ F x (Pi.single j 1)
+
+lemma contDiff_pdC {n : ℕ} {F : R3 → ℂ} (hF : ContDiff ℝ (n + 1) F) (j : Fin 3) :
+    ContDiff ℝ n (pdC j F) :=
+  (hF.fderiv_right (m := n) le_rfl).clm_apply contDiff_const
+
+lemma hasCompactSupport_pdC {F : R3 → ℂ} (hF : HasCompactSupport F) (j : Fin 3) :
+    HasCompactSupport (pdC j F) :=
+  (hF.fderiv (𝕜 := ℝ)).comp_left (g := fun L : R3 →L[ℝ] ℂ => L (Pi.single j 1)) (by simp)
+
+/-- One integration by parts in direction `j`: `∫ (∂_j F) G = −∫ F (∂_j G)`, `F` compactly
+supported. -/
+lemma integral_pdC_mul {F G : R3 → ℂ} (hF : ContDiff ℝ 1 F) (hFc : HasCompactSupport F)
+    (hG : ContDiff ℝ 1 G) (j : Fin 3) :
+    ∫ x, pdC j F x * G x = -∫ x, F x * pdC j G x := by
+  have h := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
+    (μ := MeasureTheory.volume) (f := F) (g := G) (v := Pi.single j 1)
+    ((contDiff_pdC (n := 0) (by simpa using hF) j).continuous.mul hG.continuous
+      |>.integrable_of_hasCompactSupport ((hasCompactSupport_pdC hFc j).mul_right))
+    (hF.continuous.mul (contDiff_pdC (n := 0) (by simpa using hG) j).continuous
+      |>.integrable_of_hasCompactSupport hFc.mul_right)
+    (hF.continuous.mul hG.continuous |>.integrable_of_hasCompactSupport hFc.mul_right)
+    (fun x _ => (hF.differentiable (by norm_num)) x)
+    (fun x _ => (hG.differentiable (by norm_num)) x)
+  simp only [pdC] at h ⊢
+  rw [h, neg_neg]
+
+/-- Green's identity on `ℝ³` for compact support: `∫ (∂_j∂_j F) G = ∫ F (∂_j∂_j G)`. -/
+lemma integral_pdC_pdC_mul {F G : R3 → ℂ} (hF : ContDiff ℝ 2 F) (hFc : HasCompactSupport F)
+    (hG : ContDiff ℝ 2 G) (j : Fin 3) :
+    ∫ x, pdC j (pdC j F) x * G x = ∫ x, F x * pdC j (pdC j G) x := by
+  have hF1 : ContDiff ℝ 1 (pdC j F) := contDiff_pdC (n := 1) hF j
+  have hG1 : ContDiff ℝ 1 (pdC j G) := contDiff_pdC (n := 1) hG j
+  rw [integral_pdC_mul hF1 (hasCompactSupport_pdC hFc j) (hG.of_le (by norm_num)) j]
+  have h2 := integral_pdC_mul (hF.of_le (by norm_num)) hFc hG1 j
+  -- ∫ ∂F ∂G = −∫ F ∂∂G
+  have h3 : ∫ x, pdC j F x * pdC j G x = -∫ x, F x * pdC j (pdC j G) x := h2
+  rw [h3, neg_neg]
+
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
