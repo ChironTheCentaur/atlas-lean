@@ -261,4 +261,222 @@ theorem magForm_of_isMagSol {R' : ℝ} {A : Fin 3 → R3 → ℂ} {q u : R3 → 
 
 end Grad
 
+/-! ## Section 3: the per-`s` estimate (pure `L²` bookkeeping) -/
+
+section Estimate
+
+/-- `‖f‖_{L²}` as a real number. -/
+def N2 (f : R3 → ℂ) : ℝ := (eLpNorm f 2 volume).toReal
+
+theorem N2_nonneg (f : R3 → ℂ) : 0 ≤ N2 f := ENNReal.toReal_nonneg
+
+/-- **Hölder**: `∫ ‖f‖ ‖g‖ ≤ ‖f‖₂ ‖g‖₂`. -/
+theorem integral_norm_mul_le {f g : R3 → ℂ} (hf : MemLp f 2 volume) (hg : MemLp g 2 volume) :
+    Integrable (fun x ↦ ‖f x‖ * ‖g x‖) volume ∧ ∫ x, ‖f x‖ * ‖g x‖ ≤ N2 f * N2 g := by
+  have hi : Integrable (fun x ↦ f x * g x) volume :=
+    MathlibExt.Analysis.Scattering.BoundedMagneticCalderonIdentity3D.integrable_mul_of_memLp hf hg
+  have e : (fun x ↦ ‖f x‖ * ‖g x‖) = fun x ↦ ‖f x * g x‖ := funext fun x ↦ (norm_mul _ _).symm
+  refine ⟨e ▸ hi.norm, ?_⟩
+  rw [e, integral_norm_eq_lintegral_eNorm hi.aestronglyMeasurable, N2, N2,
+    ← ENNReal.toReal_mul]
+  refine ENNReal.toReal_mono (ENNReal.mul_ne_top hf.eLpNorm_ne_top hg.eLpNorm_ne_top) ?_
+  have h1 : eLpNorm (f * g) 1 volume ≤ eLpNorm f 2 volume * eLpNorm g 2 volume :=
+    eLpNorm_smul_le_mul_eLpNorm (p := 2) (q := 2) hf.aestronglyMeasurable hg.aestronglyMeasurable
+  refine le_trans (le_of_eq ?_) h1
+  rw [eLpNorm_one_eq_lintegral_eNorm (hf.aestronglyMeasurable.mul hg.aestronglyMeasurable)]
+  rfl
+
+/-- A bounded measurable multiplier times a product of two `L²` functions is integrable. -/
+theorem integrable_bdd_mul {c f g : R3 → ℂ} {M : ℝ} (hc : AEStronglyMeasurable c volume)
+    (hM : ∀ x, ‖c x‖ ≤ M) (hf : MemLp f 2 volume) (hg : MemLp g 2 volume) :
+    Integrable (fun x ↦ c x * (f x * g x)) volume := by
+  have hi : Integrable (fun x ↦ f x * g x) volume :=
+    MathlibExt.Analysis.Scattering.BoundedMagneticCalderonIdentity3D.integrable_mul_of_memLp hf hg
+  exact hi.bdd_mul hc (Eventually.of_forall hM)
+
+/-- The pointwise algebra of the `j`-th term. -/
+theorem norm_Z_le {e w c d p B1 B2 r1 r2 b1 b2 D1 D2 : ℂ} {a B s : ℝ} (he : ‖e‖ = 1)
+    (hw : ‖w‖ ≤ 2 * a) (hc : ‖c‖ ≤ 2 * B) (hd : ‖d‖ ≤ 4 * s) (hp : ‖p‖ ≤ 2 * a ^ 2) :
+    ‖Complex.I * e * w * (c * B1 * B2 - d * (r1 * b2 + b1 * r2 + r1 * r2) + D1 * B2 - B1 * D2) +
+        p * e * B1 * B2‖ ≤
+      2 * a * (2 * B * (‖B1‖ * ‖B2‖) + 4 * s * (‖r1‖ * ‖b2‖ + ‖b1‖ * ‖r2‖ + ‖r1‖ * ‖r2‖) +
+        ‖D1‖ * ‖B2‖ + ‖B1‖ * ‖D2‖) + 2 * a ^ 2 * (‖B1‖ * ‖B2‖) := by
+  have ha : 0 ≤ 2 * a := (norm_nonneg _).trans hw
+  have hS : ‖c * B1 * B2 - d * (r1 * b2 + b1 * r2 + r1 * r2) + D1 * B2 - B1 * D2‖ ≤
+      2 * B * (‖B1‖ * ‖B2‖) + 4 * s * (‖r1‖ * ‖b2‖ + ‖b1‖ * ‖r2‖ + ‖r1‖ * ‖r2‖) +
+        ‖D1‖ * ‖B2‖ + ‖B1‖ * ‖D2‖ := by
+    have t1 : ‖c * B1 * B2‖ ≤ 2 * B * (‖B1‖ * ‖B2‖) := by
+      rw [norm_mul, norm_mul, mul_assoc]; gcongr
+    have t2 : ‖d * (r1 * b2 + b1 * r2 + r1 * r2)‖ ≤
+        4 * s * (‖r1‖ * ‖b2‖ + ‖b1‖ * ‖r2‖ + ‖r1‖ * ‖r2‖) := by
+      rw [norm_mul]
+      refine mul_le_mul hd ?_ (norm_nonneg _) ((norm_nonneg _).trans hd)
+      refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans ?_) ?_)
+      · rw [norm_mul, norm_mul]
+      · rw [norm_mul]
+    have t3 : ‖D1 * B2‖ = ‖D1‖ * ‖B2‖ := norm_mul _ _
+    have t4 : ‖B1 * D2‖ = ‖B1‖ * ‖D2‖ := norm_mul _ _
+    calc _ ≤ ‖c * B1 * B2 - d * (r1 * b2 + b1 * r2 + r1 * r2) + D1 * B2‖ + ‖B1 * D2‖ :=
+          norm_sub_le _ _
+      _ ≤ ‖c * B1 * B2‖ + ‖d * (r1 * b2 + b1 * r2 + r1 * r2)‖ + ‖D1 * B2‖ + ‖B1 * D2‖ := by
+          gcongr
+          exact (norm_add_le _ _).trans (add_le_add (norm_sub_le _ _) le_rfl)
+      _ ≤ _ := by rw [t3, t4]; linarith
+  have h1 : ‖Complex.I * e * w * (c * B1 * B2 - d * (r1 * b2 + b1 * r2 + r1 * r2) + D1 * B2 -
+      B1 * D2)‖ ≤ 2 * a * (2 * B * (‖B1‖ * ‖B2‖) +
+        4 * s * (‖r1‖ * ‖b2‖ + ‖b1‖ * ‖r2‖ + ‖r1‖ * ‖r2‖) + ‖D1‖ * ‖B2‖ + ‖B1‖ * ‖D2‖) := by
+    rw [norm_mul, norm_mul, norm_mul, Complex.norm_I, he, one_mul, one_mul]
+    exact mul_le_mul hw hS (norm_nonneg _) ha
+  have h2 : ‖p * e * B1 * B2‖ ≤ 2 * a ^ 2 * (‖B1‖ * ‖B2‖) := by
+    rw [norm_mul, norm_mul, norm_mul, he, mul_one, mul_assoc]; gcongr
+  exact (norm_add_le _ _).trans (add_le_add h1 h2)
+
+/-- The integral of `c₁‖f₁‖‖g₁‖ + c₂‖f₂‖‖g₂‖` is at most `c₁‖f₁‖₂‖g₁‖₂ + c₂‖f₂‖₂‖g₂‖₂`; the
+building block for the bound below. -/
+theorem integral_pair_le {f g : R3 → ℂ} (hf : MemLp f 2 volume) (hg : MemLp g 2 volume) {c : ℝ}
+    (hc : 0 ≤ c) :
+    Integrable (fun x ↦ c * (‖f x‖ * ‖g x‖)) volume ∧
+      ∫ x, c * (‖f x‖ * ‖g x‖) ≤ c * (N2 f * N2 g) := by
+  obtain ⟨hi, hle⟩ := integral_norm_mul_le hf hg
+  refine ⟨hi.const_mul c, ?_⟩
+  rw [integral_const_mul]
+  exact mul_le_mul_of_nonneg_left hle hc
+
+theorem integral_add_le {f g : R3 → ℝ} {F G : ℝ} (hf : Integrable f volume ∧ ∫ x, f x ≤ F)
+    (hg : Integrable g volume ∧ ∫ x, g x ≤ G) :
+    Integrable (fun x ↦ f x + g x) volume ∧ ∫ x, f x + g x ≤ F + G := by
+  refine ⟨hf.1.add hg.1, ?_⟩
+  rw [integral_add hf.1 hg.1]
+  exact add_le_add hf.2 hg.2
+
+theorem integral_cmul_le {f : R3 → ℝ} {F c : ℝ} (hc : 0 ≤ c)
+    (hf : Integrable f volume ∧ ∫ x, f x ≤ F) :
+    Integrable (fun x ↦ c * f x) volume ∧ ∫ x, c * f x ≤ c * F := by
+  refine ⟨hf.1.const_mul c, ?_⟩
+  rw [integral_const_mul]
+  exact mul_le_mul_of_nonneg_left hf.2 hc
+
+/-- **The per-`s` estimate.** Abstract form of the identity after inserting two CGOs
+`u₁ = e^{-x·ζ₁}(b₁ + r₁)`, `v = e^{-x·ζ₂}(b₂ + r₂)` with gradients
+`e^{-x·ζₖ}(Dₖ - ζₖ(bₖ + rₖ))`, `E = e^{-x·(ζ₁+ζ₂)}`, `|E| = 1`: if the identity holds and
+`|ζ₂ - ζ₁ + 2sζ₀| ≤ 2B`, then `2s |∫ (ζ₀·W) b₁ b₂ E|` is bounded by `L²` norms. -/
+theorem per_s_estimate {ζ0 ζ₁ ζ₂ : Fin 3 → ℂ} {s a B Q₀ : ℝ} (hs : 0 < s) (ha : 0 ≤ a)
+    (hB : 0 ≤ B) (hQ : 0 ≤ Q₀)
+    {W P D₁ D₂ : Fin 3 → R3 → ℂ} {Qd E b₁ b₂ r₁ r₂ : R3 → ℂ}
+    (hE : ∀ x, ‖E x‖ = 1) (hEm : AEStronglyMeasurable E volume)
+    (hW : ∀ j x, ‖W j x‖ ≤ 2 * a) (hWm : ∀ j, AEStronglyMeasurable (W j) volume)
+    (hP : ∀ j x, ‖P j x‖ ≤ 2 * a ^ 2) (hPm : ∀ j, AEStronglyMeasurable (P j) volume)
+    (hQd : ∀ x, ‖Qd x‖ ≤ 2 * Q₀)
+    (hζ0 : ∀ j, ‖ζ0 j‖ ≤ 2) (hζ : ∀ j, ‖ζ₂ j - ζ₁ j + 2 * s * ζ0 j‖ ≤ 2 * B)
+    (hb₁ : MemLp b₁ 2 volume) (hb₂ : MemLp b₂ 2 volume) (hr₁ : MemLp r₁ 2 volume)
+    (hr₂ : MemLp r₂ 2 volume) (hD₁ : ∀ j, MemLp (D₁ j) 2 volume)
+    (hD₂ : ∀ j, MemLp (D₂ j) 2 volume)
+    (hid : (∑ j, ∫ x, (Complex.I * E x * W j x * ((ζ₂ j - ζ₁ j) * (b₁ x + r₁ x) * (b₂ x + r₂ x) +
+        D₁ j x * (b₂ x + r₂ x) - (b₁ x + r₁ x) * D₂ j x) +
+        P j x * E x * (b₁ x + r₁ x) * (b₂ x + r₂ x))) +
+      ∫ x, Qd x * E x * (b₁ x + r₁ x) * (b₂ x + r₂ x) = 0) :
+    2 * s * ‖∫ x, (∑ j, ζ0 j * W j x) * (b₁ x * b₂ x) * E x‖ ≤
+      (∑ j, (2 * a * (2 * B * (N2 (b₁ + r₁) * N2 (b₂ + r₂)) +
+        4 * s * (N2 r₁ * N2 b₂ + N2 b₁ * N2 r₂ + N2 r₁ * N2 r₂) +
+        N2 (D₁ j) * N2 (b₂ + r₂) + N2 (b₁ + r₁) * N2 (D₂ j)) +
+        2 * a ^ 2 * (N2 (b₁ + r₁) * N2 (b₂ + r₂)))) +
+      2 * Q₀ * (N2 (b₁ + r₁) * N2 (b₂ + r₂)) := by
+  set B₁ : R3 → ℂ := b₁ + r₁ with hB₁
+  set B₂ : R3 → ℂ := b₂ + r₂ with hB₂
+  have hB₁m : MemLp B₁ 2 volume := hb₁.add hr₁
+  have hB₂m : MemLp B₂ 2 volume := hb₂.add hr₂
+  have eB₁ : ∀ x, b₁ x + r₁ x = B₁ x := fun x ↦ rfl
+  have eB₂ : ∀ x, b₂ x + r₂ x = B₂ x := fun x ↦ rfl
+  simp only [eB₁, eB₂] at hid
+  have ha2 : 0 ≤ 2 * a := by linarith
+  have hs4 : 0 ≤ 4 * s := by linarith
+  -- the pieces
+  set X : Fin 3 → R3 → ℂ := fun j x ↦ Complex.I * E x * W j x * ((ζ₂ j - ζ₁ j) * B₁ x * B₂ x +
+    D₁ j x * B₂ x - B₁ x * D₂ j x) + P j x * E x * B₁ x * B₂ x with hX
+  set T : Fin 3 → R3 → ℂ := fun j x ↦ ζ0 j * W j x * (b₁ x * b₂ x) * E x with hT
+  set Z : Fin 3 → R3 → ℂ := fun j x ↦ X j x + 2 * Complex.I * s * T j x with hZ
+  set Y : R3 → ℂ := fun x ↦ Qd x * E x * B₁ x * B₂ x with hY
+  have hTi : ∀ j, Integrable (T j) volume := fun j ↦ by
+    have := integrable_bdd_mul (c := fun x ↦ ζ0 j * W j x * E x) (M := 2 * (2 * a))
+      (((hWm j).const_mul _).mul hEm) (fun x ↦ by
+        rw [norm_mul, norm_mul, hE x, mul_one]
+        exact mul_le_mul (hζ0 j) (hW j x) (norm_nonneg _) (by norm_num)) hb₁ hb₂
+    refine this.congr (Eventually.of_forall fun x ↦ ?_)
+    simp only [hT]; ring
+  -- pointwise bound
+  set Bd : Fin 3 → R3 → ℝ := fun j x ↦ 2 * a * (2 * B * (‖B₁ x‖ * ‖B₂ x‖) +
+    4 * s * (‖r₁ x‖ * ‖b₂ x‖ + ‖b₁ x‖ * ‖r₂ x‖ + ‖r₁ x‖ * ‖r₂ x‖) +
+    ‖D₁ j x‖ * ‖B₂ x‖ + ‖B₁ x‖ * ‖D₂ j x‖) + 2 * a ^ 2 * (‖B₁ x‖ * ‖B₂ x‖) with hBd
+  have hZle : ∀ j x, ‖Z j x‖ ≤ Bd j x := fun j x ↦ by
+    have e : Z j x = Complex.I * E x * W j x * ((ζ₂ j - ζ₁ j + 2 * s * ζ0 j) * B₁ x * B₂ x -
+        (2 * s * ζ0 j) * (r₁ x * b₂ x + b₁ x * r₂ x + r₁ x * r₂ x) + D₁ j x * B₂ x -
+        B₁ x * D₂ j x) + P j x * E x * B₁ x * B₂ x := by
+      simp only [hZ, hX, hT, hB₁, hB₂, Pi.add_apply]; ring
+    have hd : ‖2 * s * ζ0 j‖ ≤ 4 * s := by
+      rw [norm_mul, norm_mul, Complex.norm_ofNat, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_pos hs]
+      nlinarith [hζ0 j]
+    rw [e]
+    exact norm_Z_le (hE x) (hW j x) (hζ j) hd (hP j x)
+  have hBdi : ∀ j, Integrable (Bd j) volume ∧ ∫ x, Bd j x ≤
+      2 * a * (2 * B * (N2 B₁ * N2 B₂) + 4 * s * (N2 r₁ * N2 b₂ + N2 b₁ * N2 r₂ + N2 r₁ * N2 r₂) +
+        N2 (D₁ j) * N2 B₂ + N2 B₁ * N2 (D₂ j)) + 2 * a ^ 2 * (N2 B₁ * N2 B₂) := fun j ↦ by
+    have p1 := integral_pair_le hB₁m hB₂m (c := 2 * B) (by positivity)
+    have p2 := integral_add_le (integral_add_le (integral_norm_mul_le hr₁ hb₂)
+      (integral_norm_mul_le hb₁ hr₂)) (integral_norm_mul_le hr₁ hr₂)
+    have p5 := integral_norm_mul_le (hD₁ j) hB₂m
+    have p6 := integral_norm_mul_le hB₁m (hD₂ j)
+    have q := integral_add_le (integral_cmul_le ha2 (integral_add_le (integral_add_le
+      (integral_add_le p1 (integral_cmul_le hs4 p2)) p5) p6))
+      (integral_pair_le hB₁m hB₂m (c := 2 * a ^ 2) (by positivity))
+    exact q
+  have hZm : ∀ j, AEStronglyMeasurable (Z j) volume := fun j ↦ by
+    have m1 := hB₁m.aestronglyMeasurable
+    have m2 := hB₂m.aestronglyMeasurable
+    have m3 := (hD₁ j).aestronglyMeasurable
+    have m4 := (hD₂ j).aestronglyMeasurable
+    have m5 := (hTi j).aestronglyMeasurable
+    have mX : AEStronglyMeasurable (X j) volume :=
+      ((((aestronglyMeasurable_const.mul hEm).mul (hWm j)).mul
+        (((aestronglyMeasurable_const.mul m1).mul m2).add (m3.mul m2) |>.sub (m1.mul m4))).add
+        ((((hPm j).mul hEm).mul m1).mul m2))
+    exact mX.add (aestronglyMeasurable_const.mul m5)
+  have hZi : ∀ j, Integrable (Z j) volume := fun j ↦
+    (hBdi j).1.mono' (hZm j) (Eventually.of_forall (hZle j))
+  have hXi : ∀ j, Integrable (X j) volume := fun j ↦ by
+    have := (hZi j).sub ((hTi j).const_mul (2 * Complex.I * s))
+    refine this.congr (Eventually.of_forall fun x ↦ ?_)
+    simp only [hZ, Pi.sub_apply]; ring
+  have hYle : ∀ x, ‖Y x‖ ≤ 2 * Q₀ * (‖B₁ x‖ * ‖B₂ x‖) := fun x ↦ by
+    simp only [hY]
+    rw [norm_mul, norm_mul, norm_mul, hE x, mul_one, mul_assoc]
+    exact mul_le_mul_of_nonneg_right (hQd x) (by positivity)
+  have hYb := integral_pair_le hB₁m hB₂m (c := 2 * Q₀) (by positivity)
+  -- the identity in terms of `Z`
+  have hsum : ∫ x, (∑ j, ζ0 j * W j x) * (b₁ x * b₂ x) * E x = ∑ j, ∫ x, T j x := by
+    rw [← integral_finsetSum _ fun j _ ↦ hTi j]
+    congr 1; funext x; simp only [hT, Finset.sum_mul]
+  have hkey : 2 * Complex.I * s * ∫ x, (∑ j, ζ0 j * W j x) * (b₁ x * b₂ x) * E x =
+      (∑ j, ∫ x, Z j x) + ∫ x, Y x := by
+    have hZs : ∀ j, ∫ x, Z j x = (∫ x, X j x) + 2 * Complex.I * s * ∫ x, T j x := fun j ↦ by
+      rw [← integral_const_mul, ← integral_add (hXi j) ((hTi j).const_mul _)]
+    rw [hsum, Finset.mul_sum]
+    simp only [hZs, Finset.sum_add_distrib]
+    have : (∑ j, ∫ x, X j x) + ∫ x, Y x = 0 := hid
+    linear_combination -this
+  have hnorm : ‖2 * Complex.I * s * ∫ x, (∑ j, ζ0 j * W j x) * (b₁ x * b₂ x) * E x‖ =
+      2 * s * ‖∫ x, (∑ j, ζ0 j * W j x) * (b₁ x * b₂ x) * E x‖ := by
+    rw [norm_mul, norm_mul, norm_mul, Complex.norm_I, Complex.norm_ofNat, Complex.norm_real,
+      Real.norm_eq_abs, abs_of_pos hs, mul_one]
+  rw [← hnorm, hkey]
+  refine (norm_add_le _ _).trans (add_le_add ((norm_sum_le _ _).trans
+    (Finset.sum_le_sum fun j _ ↦ ?_)) ?_)
+  · exact (norm_integral_le_integral_norm _).trans ((integral_mono_of_nonneg
+      (Eventually.of_forall fun x ↦ norm_nonneg _) (hBdi j).1
+      (Eventually.of_forall (hZle j))).trans (hBdi j).2)
+  · exact (norm_integral_le_integral_norm _).trans ((integral_mono_of_nonneg
+      (Eventually.of_forall fun x ↦ norm_nonneg _) hYb.1 (Eventually.of_forall hYle)).trans hYb.2)
+
+end Estimate
+
 end MathlibExt.Analysis.Scattering.BoundedMagneticCalderonLimit3D
