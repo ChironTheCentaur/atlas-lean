@@ -33,6 +33,52 @@ HLIST = '%s/heavy_%s_%s.txt' % (SAVE or STATE, F, T)
 heavy = set(l.split()[0] for l in open(HLIST)) if os.path.exists(HLIST) else set()
 if SAVETAR and os.path.exists(SAVETAR):
     subprocess.run(['tar', 'xf', SAVETAR, '-C', STATE, '--skip-old-files'], check=True)
+# Git save (2026-12-25: the project folder filled up; the per-cell tar appends were its biggest writer). With
+# LCUT_GITSAVE=<a git checkout whose current branch this container may push>, each finished cell's .done and tgz go
+# to <checkout>/cut-cells/<F>_<T>/ as one commit that is pushed BEFORE the cell counts as done; the project folder
+# gets only one text line per cell, in LCUT_SAVE/<F>_<T>.donelist: "<cid> <branch> <commit>". The old tars are only
+# read. At start-up, cells in the checkout and in the donelist (fetched from their branch) are restored into STATE.
+GIT = os.environ.get('LCUT_GITSAVE', '')
+DONELIST = '%s/%s_%s.donelist' % (SAVE, F, T) if SAVE else ''
+def git(*args, check=True):
+    return subprocess.run(['git', '-C', GIT] + list(args), capture_output=True, text=True, check=check)
+if GIT:
+    GSUB = 'cut-cells/%s_%s' % (F, T)
+    GBR = git('rev-parse', '--abbrev-ref', 'HEAD').stdout.strip()
+    os.makedirs('%s/%s' % (GIT, GSUB), exist_ok=True)
+    def restore(cid, src):
+        if os.path.exists('%s/%s.done' % (STATE, cid)): return
+        for rel, dst in ((cid + '.done', '%s/%s.done' % (STATE, cid)), (cid + '.tgz', '%s/mods/%s.tgz' % (STATE, cid))):
+            data = src(rel)
+            open(dst + '.tmp', 'wb').write(data); os.replace(dst + '.tmp', dst)
+    for f in glob.glob('%s/%s/*.done' % (GIT, GSUB)):
+        cid = os.path.basename(f)[:-5]
+        restore(cid, lambda rel: open('%s/%s/%s' % (GIT, GSUB, rel), 'rb').read())
+    if DONELIST and os.path.exists(DONELIST):
+        fetched = set()
+        for l in open(DONELIST):
+            w = l.split()
+            if len(w) != 3 or os.path.exists('%s/%s.done' % (STATE, w[0])): continue
+            if w[1] not in fetched:
+                git('fetch', '-q', 'origin', w[1]); fetched.add(w[1])
+            restore(w[0], lambda rel, c=w[2]: subprocess.run(['git', '-C', GIT, 'show', '%s:%s/%s' % (c, GSUB, rel)],
+                                                             capture_output=True, check=True).stdout)
+def git_save(tag):
+    # copy, commit, push (4 tries); any failure raises, and the caller then removes the local .done
+    import shutil as _sh
+    _sh.copy('%s/%s.done' % (STATE, tag), '%s/%s/%s.done' % (GIT, GSUB, tag))
+    _sh.copy('%s/mods/%s.tgz' % (STATE, tag), '%s/%s/%s.tgz' % (GIT, GSUB, tag))
+    git('add', '%s/%s.done' % (GSUB, tag), '%s/%s.tgz' % (GSUB, tag))
+    git('commit', '-q', '-m', 'ladder cut cell %s %s %s' % (F, T, tag))
+    for k in range(4):
+        r = git('push', '-q', 'origin', 'HEAD:' + GBR, check=False)
+        if r.returncode == 0: break
+        time.sleep(10 * 2 ** k)
+    else:
+        raise RuntimeError('git push failed: ' + r.stderr[-500:])
+    c = git('rev-parse', 'HEAD').stdout.strip()
+    with open(DONELIST, 'a') as fh:
+        fh.write('%s %s %s\n' % (tag, GBR, c))
 ATL = os.environ.get('ATLAS', '/home/user/atlas-lean')
 GEN = os.path.dirname(os.path.abspath(__file__))
 B = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder'
@@ -163,10 +209,18 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         if ok:
             subprocess.run(['tar', 'czf', '%s/mods/%s.tgz' % (STATE, tag), '-C', DIR] + [os.path.basename(f) for f in order], check=True)
             json.dump(rec, open('%s/%s.done' % (STATE, tag), 'w'))
-            if SAVETAR:
-                own_claim()
-                os.makedirs(SAVE, exist_ok=True)
-                subprocess.run(['tar', 'rf', SAVETAR, '-C', STATE, tag + '.done', 'mods/%s.tgz' % tag], check=True)
+            try:
+                if GIT:
+                    own_claim()
+                    git_save(tag)
+                elif SAVETAR:
+                    own_claim()
+                    os.makedirs(SAVE, exist_ok=True)
+                    subprocess.run(['tar', 'rf', SAVETAR, '-C', STATE, tag + '.done', 'mods/%s.tgz' % tag], check=True)
+            except BaseException as e:  # a failed save (or a lost claim) must never leave a cell marked done: drop the marker and stop
+                os.remove('%s/%s.done' % (STATE, tag))
+                print('SAVE FAILED %s: %s' % (tag, e), flush=True)
+                sys.exit(4)
             # the cell is saved (STATE/mods tgz, and the shared tar if any): drop its sources and build outputs, which
             # filled a container's disk after ~250 cells (~28 GB of K* oleans/IR); LCUT_KEEP=1 keeps them
             if os.environ.get('LCUT_KEEP') != '1':
