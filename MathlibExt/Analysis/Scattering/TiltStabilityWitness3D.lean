@@ -359,7 +359,7 @@ theorem exists_riemDist_gt_ne (ha : 0 ≤ a) (ha18 : a ≤ 1 / 18) (hr : 0 < r)
 /-! ## The witness -/
 
 /-- **The witness.** For every `δ > 0` and `η₀ > 0` there is a metric of the `δ`-class of
-`GaugeWithDefect3D.local_boundary_stability_hyperbolic_ball_final` (here `g = g₀/(1 + t χ)`)
+`HolderBoundaryStabilityTilt3D.local_boundary_stability_tilt_ball_final` (here `g = g₀/(1 + t χ)`)
 whose boundary distances on `∂(ball 0 ρ)` are within some `η ∈ (0, η₀]`, `η ≤ 1`, of those of
 `g₀`, and differ from them for some pair of points. -/
 theorem bump_metric_witness_tilt (ha : 0 ≤ a) (ha18 : a ≤ 1 / 18) {ρ : ℝ} (hr : 0 < r)

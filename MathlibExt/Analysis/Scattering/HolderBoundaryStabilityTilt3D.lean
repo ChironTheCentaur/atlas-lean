@@ -12,8 +12,9 @@ public import MathlibExt.Analysis.Scattering.TiltRayUpper3D
 /-!
 # Hölder stability of local boundary rigidity near `e^{2a x₀}δ` (BR-LOCAL-STAB-3D, rung G5)
 
-Background `g₀ = e^{2a x₀}δ` (`μ = tilt a`), which is not of constant curvature
-(`GeneralBackgroundStability3D.not_constantCurvature_tilt`). This file assembles the earlier rungs:
+Background `g₀ = e^{2a x₀}δ` (`μ = tilt a`). For `a ≠ 0` it is not of constant curvature
+(`GeneralBackgroundStability3D.not_constantCurvature_tilt`); `a = 0` is the Euclidean metric.
+This file assembles the earlier rungs:
 
 * `exists_holder_of_gauge_defect_tilt` (G5a): the twin of
   `HolderBoundaryStability3D.exists_holder_of_gauge_defect_hyp`. The proof is the same split
@@ -30,12 +31,16 @@ Background `g₀ = e^{2a x₀}δ` (`μ = tilt a`), which is not of constant curv
 * `local_boundary_stability_tilt_ball_final` (G5c): the twin of
   `GaugeWithDefect3D.local_boundary_stability_hyperbolic_ball_final`, with the gauge input
   discharged by `GaugeWithDefectTilt3D.gaugeWithDefectTilt_tilt`. No named hypothesis;
-  `0 ≤ a ≤ 1/18`,
-  `0 < r < ρ ≤ 1/4`, exponent `(1/8)/10 = 1/80`.
+  `0 ≤ a ≤ 1/18`, `0 < r < ρ ≤ 1/4`, exponent `(1/8)/10 = 1/80`.
 
-No novelty is claimed for the mathematics: Stefanov–Uhlmann (JAMS 2005, Theorem 5) prove Hölder
-stability near every simple `g₀` with s-injective ray transform, with any exponent `< 1` for high
-enough regularity. This is a first formalization for this background, with a weaker exponent.
+No novelty is claimed for the mathematics. The final theorem is a special case, in weaker form, of
+Stefanov–Uhlmann (JAMS 2005, Theorem 5), who prove Hölder stability near every simple `g₀` with
+s-injective ray transform. Here, compared with that theorem: one background `e^{2a x₀}δ` with
+`0 ≤ a ≤ 1/18` on a ball of radius at most `1/4`; perturbations supported in a smaller ball and
+compared with `g₀` itself; an entrywise `C⁰` bound on `Φ^* g - g₀` where theirs is `C²`; exponent
+`1/80` where theirs is any `μ < 1` (for high enough regularity); and a diffeomorphism that is the
+identity outside a slightly larger ball, so it need not fix the boundary sphere, where theirs fixes
+`∂M`. This is a first formalization of that special case.
 -/
 
 set_option autoImplicit false
