@@ -9,6 +9,7 @@ public import MathlibExt.Analysis.Scattering.HabermanLemma33Strichartz3D
 public import Mathlib.Analysis.Fourier.Convolution
 public import Mathlib.Analysis.Fourier.LpSpace
 public import MathlibExt.Analysis.Scattering.HabermanLemma41Bilinear3D
+public import Mathlib.MeasureTheory.Function.Floor
 
 /-!
 # Haberman's sector bound, rung SP1: Fourier-support separation for triple products
@@ -20,6 +21,9 @@ for integrable `L²` functions (`integral_conj_fourier_mul`, via the `L²` Fouri
 
 SP2 `eLpNorm_fourierInv_six_le`: `‖𝓕⁻ g‖₆ ≤ vol(E)^{1/3} ‖𝓕⁻ g‖₂` for `g ∈ L¹ ∩ L²`
 vanishing off `E` (`‖𝓕⁻ g‖_∞ ≤ ‖g‖₁ ≤ vol(E)^{1/2} ‖g‖₂`, then `‖·‖₆⁶ ≤ ‖·‖_∞⁴ ‖·‖₂²`).
+SP3 `volume_habCube_inter_le`: a cube of side `ℓ` in frame coordinates meets `{habMod ≤ μ}` in
+volume `≤ 48 ℓ (μ/2π)²` (no curvature condition).
+
 Plan: `haberman-mag-stab-3d/ms2/sector/HANDOFF_SECTOR.md`.
 -/
 
@@ -169,6 +173,118 @@ theorem eLpNorm_fourierInv_six_le {g : R3 → ℂ} {E : Set R3} (hE : Measurable
   have hX : (N ^ 2) ^ (1 / 2 : ℝ) = N := by
     rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
   rwa [hB, hX] at this
+
+section Cubes
+open Set Real
+
+/-- An orthonormal frame basis with first vector `e₁`. -/
+def habFrameBasis (F : HabFrame) : OrthonormalBasis (Fin 3) ℝ R3 :=
+  (exists_basis_0 F.norm_e1).choose
+
+theorem habFrameBasis_zero (F : HabFrame) : habFrameBasis F 0 = F.e1 :=
+  (exists_basis_0 F.norm_e1).choose_spec
+
+/-- Frame coordinates of `ξ − (τ/2π) e₂`. -/
+def cubeCoord (τ : ℝ) (F : HabFrame) (ξ : R3) : Fin 3 → ℝ :=
+  coordEquiv (habFrameBasis F) (ξ - (τ / (2 * π)) • F.e2)
+
+/-- The index of the cube of side `ℓ` containing `ξ`. -/
+def cubeIdx (τ : ℝ) (F : HabFrame) (ℓ : ℝ) (ξ : R3) : Fin 3 → ℤ :=
+  fun i => ⌊cubeCoord τ F ξ i / ℓ⌋
+
+/-- The cube of side `ℓ` with index `c`. -/
+def habCube (τ : ℝ) (F : HabFrame) (ℓ : ℝ) (c : Fin 3 → ℤ) : Set R3 :=
+  {ξ | cubeIdx τ F ℓ ξ = c}
+
+theorem mem_Ann3_cubeCoord {τ μ : ℝ} (hμ : 0 < μ) (h8 : 8 * μ ≤ τ) (F : HabFrame) {ξ : R3}
+    (h : habMod τ F (freq ξ) ≤ μ) :
+    cubeCoord τ F ξ ∈ Ann3 (τ / (2 * π)) (μ / (2 * π)) := by
+  have hm := sub_mem_habCyl0_of_habMod_le h8 hμ F h
+  rw [freq_sub_smul] at hm
+  have hm' := mem_habCyl0_of_smul (by positivity : (0 : ℝ) < 2 * π) hm
+  exact (mem_habCyl0_iff (habFrameBasis F) (habFrameBasis_zero F) _).1 hm'
+
+theorem cubeCoord_mem_Ico {τ ℓ : ℝ} (hℓ : 0 < ℓ) (F : HabFrame) {c : Fin 3 → ℤ} {ξ : R3}
+    (h : ξ ∈ habCube τ F ℓ c) (i : Fin 3) :
+    cubeCoord τ F ξ i ∈ Ico ((c i : ℝ) * ℓ) ((c i + 1 : ℝ) * ℓ) := by
+  have hi : ⌊cubeCoord τ F ξ i / ℓ⌋ = c i := congrFun h i
+  have h1 := Int.floor_le (cubeCoord τ F ξ i / ℓ)
+  have h2 := Int.lt_floor_add_one (cubeCoord τ F ξ i / ℓ)
+  rw [hi] at h1 h2
+  constructor
+  · rwa [le_div_iff₀ hℓ] at h1
+  · rwa [div_lt_iff₀ hℓ] at h2
+
+theorem measurable_cubeCoord (τ : ℝ) (F : HabFrame) : Measurable (cubeCoord τ F) :=
+  (coordEquiv (habFrameBasis F)).measurable.comp (measurable_id.sub_const _)
+
+theorem measurable_cubeIdx (τ : ℝ) (F : HabFrame) (ℓ : ℝ) : Measurable (cubeIdx τ F ℓ) :=
+  Measurable.of_eval fun i =>
+    (Int.measurable_floor (R := ℝ)).comp
+      (((measurable_pi_apply i).comp (measurable_cubeCoord τ F)).div_const ℓ)
+
+theorem measurableSet_habCube (τ : ℝ) (F : HabFrame) (ℓ : ℝ) (c : Fin 3 → ℤ) :
+    MeasurableSet (habCube τ F ℓ c) :=
+  measurable_cubeIdx τ F ℓ (measurableSet_singleton c)
+
+/-- **SP3: shell ∩ cube.** `vol(Q_c ∩ {habMod ≤ μ}) ≤ 48 ℓ (μ/2π)²`. -/
+theorem volume_habCube_inter_le {τ μ ℓ : ℝ} (hμ : 0 < μ) (h8 : 8 * μ ≤ τ) (hℓ : 0 < ℓ)
+    (F : HabFrame) (c : Fin 3 → ℤ) :
+    volume (habCube τ F ℓ c ∩ {ξ | habMod τ F (freq ξ) ≤ μ}) ≤
+      ENNReal.ofReal (48 * ℓ * (μ / (2 * π)) ^ 2) := by
+  have h2π : (0 : ℝ) < 2 * π := by positivity
+  set a := τ / (2 * π)
+  set δ := μ / (2 * π)
+  have hδ : 0 < δ := by positivity
+  have haδ : 8 * δ ≤ a := by
+    simp only [a, δ]; rw [mul_div_assoc']; exact div_le_div_of_nonneg_right h8 h2π.le
+  set I : Fin 3 → Set ℝ := fun i => Icc ((c i : ℝ) * ℓ) ((c i + 1 : ℝ) * ℓ)
+  set Φ : ℝ → ℝ → ℝ≥0∞ := fun y z => (I 1).indicator 1 y * (I 2).indicator 1 z
+  set Ψ : (Fin 3 → ℝ) → ℝ≥0∞ := fun y => (Ann3 a δ).indicator 1 y * Φ (y 1) (y 2)
+  have hpt : ∀ ξ, (habCube τ F ℓ c ∩ {ξ | habMod τ F (freq ξ) ≤ μ}).indicator 1 ξ ≤
+      Ψ (cubeCoord τ F ξ) := by
+    intro ξ
+    by_cases h : ξ ∈ habCube τ F ℓ c ∩ {ξ | habMod τ F (freq ξ) ≤ μ}
+    · have hA : cubeCoord τ F ξ ∈ Ann3 a δ := mem_Ann3_cubeCoord hμ h8 F h.2
+      have h1 := cubeCoord_mem_Ico hℓ F h.1 1
+      have h2 := cubeCoord_mem_Ico hℓ F h.1 2
+      simp [Ψ, Φ, I, indicator_of_mem h, indicator_of_mem hA,
+        indicator_of_mem (Ico_subset_Icc_self h1),
+        indicator_of_mem (Ico_subset_Icc_self h2)]
+    · simp [indicator_of_notMem h]
+  have hIm : ∀ i, MeasurableSet (I i) := fun i => measurableSet_Icc
+  have hΦm : Measurable (Function.uncurry Φ) :=
+    ((measurable_one.indicator (hIm 1)).comp measurable_fst).mul
+      ((measurable_one.indicator (hIm 2)).comp measurable_snd)
+  have hvol : ∀ i, ∫⁻ y in Icc (-(4 * a / 5)) (4 * a / 5), (I i).indicator 1 y ≤
+      ENNReal.ofReal ℓ := by
+    intro i
+    refine (setLIntegral_le_lintegral _ _).trans ?_
+    rw [lintegral_indicator_one (hIm i), Real.volume_Icc]
+    apply ENNReal.ofReal_le_ofReal; linarith
+  have key := lintegral_Ann3_le (Φ := Φ) hδ haδ hΦm (measurable_one.indicator (hIm 1))
+    (measurable_one.indicator (hIm 2))
+    (fun y z => mul_le_of_le_one_right' (by unfold Set.indicator; split_ifs <;> simp))
+    (fun y z => mul_le_of_le_one_left' (by unfold Set.indicator; split_ifs <;> simp))
+  calc volume (habCube τ F ℓ c ∩ {ξ | habMod τ F (freq ξ) ≤ μ})
+      = ∫⁻ ξ, (habCube τ F ℓ c ∩ {ξ | habMod τ F (freq ξ) ≤ μ}).indicator 1 ξ := by
+        rw [lintegral_indicator_one ((measurableSet_habCube τ F ℓ c).inter
+          (measurableSet_le (continuous_habMod τ F).measurable measurable_const))]
+    _ ≤ ∫⁻ ξ, Ψ (cubeCoord τ F ξ) := lintegral_mono hpt
+    _ = ∫⁻ y, Ψ y := by
+        simp only [cubeCoord]
+        rw [lintegral_sub_right_eq_self (fun k => Ψ (coordEquiv (habFrameBasis F) k)),
+          lintegral_comp_coordEquiv]
+    _ ≤ _ := key
+    _ ≤ ENNReal.ofReal (2 * δ) * ENNReal.ofReal ℓ * ENNReal.ofReal (12 * δ) +
+          ENNReal.ofReal (2 * δ) * ENNReal.ofReal ℓ * ENNReal.ofReal (12 * δ) := by
+        gcongr <;> exact hvol _
+    _ = ENNReal.ofReal (48 * ℓ * δ ^ 2) := by
+        rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+          ← ENNReal.ofReal_add (by positivity) (by positivity)]
+        congr 1; ring
+
+end Cubes
 
 end MathlibExt.Analysis.Scattering.HabermanSectorFourier3D
 
