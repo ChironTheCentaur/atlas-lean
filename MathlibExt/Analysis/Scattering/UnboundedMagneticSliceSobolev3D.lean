@@ -92,8 +92,8 @@ theorem enorm_ballAvg_sub_le {f : 𝔼 → ℂ} (hf : Continuous f) {r s : ℝ} 
   have hVs0 : 0 < Vs := ENNReal.toReal_pos hVs.ne' hVs'
   have hfr := integrableOn_closedBall hf y r
   have hfs := integrableOn_closedBall hf y s
-  haveI : IsFiniteMeasure μ := isFiniteMeasure_restrict.2 hVr'
-  haveI : IsFiniteMeasure ν := isFiniteMeasure_restrict.2 hVs'
+  have : IsFiniteMeasure μ := isFiniteMeasure_restrict.2 hVr'
+  have : IsFiniteMeasure ν := isFiniteMeasure_restrict.2 hVs'
   have hin : ∀ a, ∫ b, (f a - f b) ∂ν = Vs • f a - ∫ b, f b ∂ν := by
     intro a
     rw [integral_sub (integrable_const _) hfs, integral_const, measureReal_restrict_apply_univ]
@@ -108,14 +108,14 @@ theorem enorm_ballAvg_sub_le {f : 𝔼 → ℂ} (hf : Continuous f) {r s : ℝ} 
     have h1 : (Vr * Vs)⁻¹ * Vs = Vr⁻¹ := by field_simp
     have h2 : (Vr * Vs)⁻¹ * Vr = Vs⁻¹ := by field_simp
     rw [h1, h2]
-  rw [hkey, enorm_smul]
+  rw [hkey, eNorm_smul]
   have hc : ‖(Vr * Vs)⁻¹‖ₑ = (volume (closedBall y r) * volume (closedBall y s))⁻¹ := by
-    rw [Real.enorm_eq_ofReal (by positivity), ENNReal.ofReal_inv_of_pos (by positivity),
+    rw [Real.eNorm_eq_ofReal (by positivity), ENNReal.ofReal_inv_of_pos (by positivity),
       ENNReal.ofReal_mul hVr0.le]
     simp only [Vr, Vs, measureReal_def, ENNReal.ofReal_toReal hVr', ENNReal.ofReal_toReal hVs']
   rw [hc]
-  refine mul_le_mul' le_rfl ((enorm_integral_le_lintegral_enorm _).trans ?_)
-  exact lintegral_mono fun a => enorm_integral_le_lintegral_enorm _
+  refine mul_le_mul' le_rfl ((eNorm_integral_le_lintegral_eNorm _).trans ?_)
+  exact lintegral_mono fun a => eNorm_integral_le_lintegral_eNorm _
 
 /-- **L2 (limit).** -/
 theorem tendsto_ballAvg {f : 𝔼 → ℂ} (hf : Continuous f) (y : 𝔼) :
@@ -138,7 +138,7 @@ theorem tendsto_ballAvg {f : 𝔼 → ℂ} (hf : Continuous f) (y : 𝔼) :
   have hb : ‖∫ a in closedBall y r, (f a - f y)‖ ≤ ε / 2 * V := by
     have := norm_setIntegral_le_of_norm_le_const (μ := volume) (s := closedBall y r)
       (f := fun a => f a - f y) (C := ε / 2) measure_closedBall_lt_top (fun a ha => by
-        show ‖f a - f y‖ ≤ ε / 2
+        change ‖f a - f y‖ ≤ ε / 2
         rw [← dist_eq_norm]
         exact (hδf a (lt_of_le_of_lt (mem_closedBall.1 ha) hrδ)).le)
     simpa [mul_comm] using this
@@ -166,7 +166,7 @@ theorem setLIntegral_rpow_three_le {α : Type*} [MeasurableSpace α] (μ : Measu
 
 theorem measurable_enorm_sub {f : 𝔼 → ℂ} (hf : Continuous f) :
     Measurable (fun p : 𝔼 × 𝔼 => ‖f p.1 - f p.2‖ₑ ^ (3 : ℝ)) :=
-  ((hf.comp continuous_fst).sub (hf.comp continuous_snd)).measurable.enorm.pow_const _
+  ((hf.comp continuous_fst).sub (hf.comp continuous_snd)).measurable.eNorm.pow_const _
 
 /-- **L3 (step bound, cubed).** For `s ≤ r`. -/
 theorem enorm_ballAvg_sub_rpow_le {f : 𝔼 → ℂ} (hf : Continuous f) {r s : ℝ} (hs : 0 < s)
@@ -182,11 +182,11 @@ theorem enorm_ballAvg_sub_rpow_le {f : 𝔼 → ℂ} (hf : Continuous f) {r s : 
   have hVr' := volume_closedBall_ne_top r y
   have hVs' := volume_closedBall_ne_top s y
   have hm1 : ∀ a, AEMeasurable (fun b => ‖f a - f b‖ₑ) (volume.restrict (closedBall y s)) :=
-    fun a => (continuous_const.sub hf).measurable.enorm.aemeasurable
+    fun a => (continuous_const.sub hf).measurable.eNorm.aemeasurable
   have hm2 : AEMeasurable (fun a => ∫⁻ b in closedBall y s, ‖f a - f b‖ₑ)
       (volume.restrict (closedBall y r)) :=
     (Measurable.lintegral_prod_right'
-      ((hf.comp continuous_fst).sub (hf.comp continuous_snd)).measurable.enorm).aemeasurable
+      ((hf.comp continuous_fst).sub (hf.comp continuous_snd)).measurable.eNorm).aemeasurable
   calc ‖ballAvg f r y - ballAvg f s y‖ₑ ^ (3 : ℝ)
       ≤ ((Vr * Vs)⁻¹ * ∫⁻ a in closedBall y r, ∫⁻ b in closedBall y s, ‖f a - f b‖ₑ) ^ (3 : ℝ) :=
         ENNReal.rpow_le_rpow (enorm_ballAvg_sub_le hf hr hs y) (by norm_num)
@@ -220,15 +220,15 @@ theorem enorm_ballAvg_rpow_le {f : 𝔼 → ℂ} (hf : Continuous f) {r : ℝ} (
   have hV := (volume_closedBall_pos hr y).ne'
   have hV' := volume_closedBall_ne_top r y
   have h1 : ‖ballAvg f r y‖ₑ ≤ V⁻¹ * ∫⁻ a in closedBall y r, ‖f a‖ₑ := by
-    rw [ballAvg, enorm_smul, Real.enorm_eq_ofReal (by positivity), measureReal_def,
+    rw [ballAvg, eNorm_smul, Real.eNorm_eq_ofReal (by positivity), measureReal_def,
       ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos hV hV'), ENNReal.ofReal_toReal hV']
-    exact mul_le_mul' le_rfl (enorm_integral_le_lintegral_enorm _)
+    exact mul_le_mul' le_rfl (eNorm_integral_le_lintegral_eNorm _)
   calc ‖ballAvg f r y‖ₑ ^ (3 : ℝ) ≤ (V⁻¹ * ∫⁻ a in closedBall y r, ‖f a‖ₑ) ^ (3 : ℝ) :=
         ENNReal.rpow_le_rpow h1 (by norm_num)
     _ = V⁻¹ ^ (3 : ℝ) * (∫⁻ a in closedBall y r, ‖f a‖ₑ) ^ (3 : ℝ) :=
         ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)
     _ ≤ V⁻¹ ^ (3 : ℝ) * (V ^ (2 : ℝ) * ∫⁻ a in closedBall y r, ‖f a‖ₑ ^ (3 : ℝ)) :=
-        mul_le_mul' le_rfl (setLIntegral_rpow_three_le _ _ hf.measurable.enorm.aemeasurable)
+        mul_le_mul' le_rfl (setLIntegral_rpow_three_le _ _ hf.measurable.eNorm.aemeasurable)
     _ = _ := by rw [← mul_assoc, inv_rpow_three_mul_rpow_two hV hV']
 
 /-- Indicator of `dist a y ≤ r`, as a function of the pair. -/
@@ -253,10 +253,10 @@ theorem Measurable.enormSubRpow {α : Type*} [MeasurableSpace α] {f : 𝔼 → 
   ((hf.measurable.comp hu).sub (hf.measurable.comp hv)).eNorm.pow_const _
 
 theorem ballInd_of_le {r : ℝ} {a y : 𝔼} (h : dist a y ≤ r) : ballInd r a y = 1 := by
-  unfold ballInd; exact if_pos h
+  unfold ballInd; exact ite_eq_left_iff.2 (fun h' => absurd h h')
 
 theorem ballInd_of_not_le {r : ℝ} {a y : 𝔼} (h : ¬ dist a y ≤ r) : ballInd r a y = 0 := by
-  unfold ballInd; exact if_neg h
+  unfold ballInd; exact ite_eq_right_iff.2 (fun h' => absurd h' h)
 
 attribute [irreducible] ballInd
 
@@ -405,7 +405,7 @@ theorem enorm_le_tsum_dyPiece {f : 𝔼 → ℂ} (hf : Continuous f) (y : 𝔼) 
   have hr : Tendsto dyR atTop (𝓝[>] 0) :=
     tendsto_pow_atTop_nhdsWithin_zero_of_lt_one (by norm_num) (by norm_num)
   have hlim : Tendsto (fun n => ‖ballAvg f (dyR n) y‖ₑ) atTop (𝓝 ‖f y‖ₑ) :=
-    (continuous_enorm.tendsto _).comp ((tendsto_ballAvg hf y).comp hr)
+    (continuous_eNorm.tendsto _).comp ((tendsto_ballAvg hf y).comp hr)
   exact le_of_tendsto' hlim fun n =>
     (enorm_ballAvg_dyR_le f y n).trans (ENNReal.sum_le_tsum _)
 
@@ -592,5 +592,114 @@ theorem lintegral_plane_le_abstract {f : 𝔼 → ℂ} (hf : Continuous f) (P : 
           rw [lintegral_const_mul _ hm, mul_assoc]
           exact mul_le_mul' le_rfl (lintegral_baseFun_plane_le hf P x)
         exact add_le_add hA hB
+
+/-! ### The constants are finite for `σ > 1/3` -/
+
+theorem tsum_ofReal_geom_ne_top {c q : ℝ} (hc : 0 ≤ c) (hq0 : 0 ≤ q) (hq1 : q < 1) :
+    ∑' k : ℕ, ENNReal.ofReal (c * q ^ k) ≠ ⊤ := by
+  rw [← ENNReal.ofReal_tsum_of_nonneg (fun k => by positivity)
+    ((summable_geometric_of_lt_one hq0 hq1).mul_left c)]
+  exact ENNReal.ofReal_ne_top
+
+theorem dyR_rpow (β : ℝ) (k : ℕ) : dyR k ^ β = ((1 / 2 : ℝ) ^ β) ^ k := by
+  unfold dyR
+  rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num), mul_comm, Real.rpow_mul (by norm_num),
+    Real.rpow_natCast]
+
+theorem half_rpow_lt_one {β : ℝ} (hβ : 0 < β) : (1 / 2 : ℝ) ^ β < 1 :=
+  Real.rpow_lt_one (by norm_num) (by norm_num) hβ
+
+theorem dyW_weight_ne_top {α : ℝ} (hα : 0 < α) :
+    (∑' k, dyW α k ^ (3 / 2 : ℝ)) ^ (2 : ℝ) ≠ ⊤ := by
+  refine ENNReal.rpow_ne_top_of_nonneg (by norm_num) ?_
+  have e : ∀ k, dyW α k ^ (3 / 2 : ℝ) =
+      ENNReal.ofReal (1 * ((1 / 2 : ℝ) ^ (α * (3 / 2))) ^ k) := by
+    intro k
+    rw [dyW, ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg (dyR_pos k).le _) (by norm_num),
+      ← Real.rpow_mul (dyR_pos k).le, dyR_rpow, one_mul]
+  simp_rw [e]
+  exact tsum_ofReal_geom_ne_top zero_le_one (by positivity) (half_rpow_lt_one (by positivity))
+
+theorem dyE_eq {α σ r : ℝ} (hr : 0 < r) (hα : 6 * α = 3 * σ - 1) :
+    (((r / 2) ^ α)⁻¹) ^ (3 : ℝ) *
+        ((r ^ 3 * (r / 2) ^ 3)⁻¹ * ((2 * r) ^ 2 * (2 * r) ^ (3 + 3 * σ))) =
+      (2 : ℝ) ^ (3 * α + 8 + 3 * σ) * r ^ (3 * α) := by
+  have h2 : (0 : ℝ) < 2 := by norm_num
+  apply Real.log_injOn_pos (Set.mem_Ioi.2 (by positivity)) (Set.mem_Ioi.2 (by positivity))
+  have hr2 : 0 < r / 2 := by positivity
+  rw [Real.log_mul (x := (2 : ℝ) ^ (3 * α + 8 + 3 * σ)) (y := r ^ (3 * α)) (by positivity)
+    (by positivity), Real.log_rpow h2, Real.log_rpow hr]
+  rw [Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
+    Real.log_mul (by positivity) (by positivity), Real.log_rpow (by positivity), Real.log_inv,
+    Real.log_rpow hr2, Real.log_inv, Real.log_mul (by positivity) (by positivity),
+    Real.log_pow, Real.log_pow, Real.log_pow, Real.log_rpow (by positivity),
+    Real.log_mul (by positivity) (by positivity), Real.log_div hr.ne' h2.ne']
+  push_cast
+  linear_combination (-1 : ℝ) * Real.log r * hα
+
+theorem volume_closedBall_E (r : ℝ) (hr : 0 ≤ r) :
+    volume (closedBall (0 : 𝔼) r) = ENNReal.ofReal (r ^ 3) * volume (closedBall (0 : 𝔼) 1) := by
+  rw [Measure.addHaar_closedBall' volume 0 hr, finrank_euclideanSpace_fin]
+
+theorem volume_closedBall_C (r : ℝ) (hr : 0 ≤ r) :
+    volume (closedBall (0 : ℂ) r) = ENNReal.ofReal (r ^ 2) * volume (closedBall (0 : ℂ) 1) := by
+  rw [Measure.addHaar_closedBall' volume 0 hr, Complex.finrank_real_complex]
+
+theorem dyK_eq {α σ : ℝ} (hα : 6 * α = 3 * σ - 1) (k : ℕ) :
+    dyK α σ k = (volume (closedBall (0 : 𝔼) 1) * volume (closedBall (0 : 𝔼) 1))⁻¹ *
+      volume (closedBall (0 : ℂ) 1) *
+        ENNReal.ofReal ((2 : ℝ) ^ (3 * α + 8 + 3 * σ) * dyR k ^ (3 * α)) := by
+  have hr := dyR_pos k
+  set r := dyR k
+  have hr' : dyR (k + 1) = r / 2 := by simp only [r, dyR, pow_succ]; ring
+  set V1 := volume (closedBall (0 : 𝔼) 1)
+  set c2 := volume (closedBall (0 : ℂ) 1)
+  have hV1 : V1 ≠ 0 := (measure_closedBall_pos _ _ one_pos).ne'
+  have hV1' : V1 ≠ ⊤ := measure_closedBall_lt_top.ne
+  unfold dyK dyW
+  rw [hr', volume_closedBall_E r hr.le, volume_closedBall_E (r / 2) (by positivity),
+    volume_closedBall_C _ (by positivity),
+    ← ENNReal.ofReal_inv_of_pos (Real.rpow_pos_of_pos (by positivity) _),
+    ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num)]
+  have e1 : ENNReal.ofReal (r ^ 3) * V1 * (ENNReal.ofReal ((r / 2) ^ 3) * V1) =
+      ENNReal.ofReal (r ^ 3 * (r / 2) ^ 3) * (V1 * V1) := by
+    rw [ENNReal.ofReal_mul (by positivity)]; ring
+  rw [e1, ENNReal.mul_inv (Or.inl (by rw [ne_eq, ENNReal.ofReal_eq_zero, not_le]; positivity))
+    (Or.inl ENNReal.ofReal_ne_top), ← ENNReal.ofReal_inv_of_pos (by positivity),
+    ← dyE_eq hr hα, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_mul (by positivity)]
+  ring
+
+theorem tsum_dyK_ne_top {α σ : ℝ} (hα0 : 0 < α) (hα : 6 * α = 3 * σ - 1) :
+    ∑' k, dyK α σ k ≠ ⊤ := by
+  simp_rw [dyK_eq hα, dyR_rpow]
+  rw [ENNReal.tsum_mul_left]
+  have hV1 : volume (closedBall (0 : 𝔼) 1) ≠ 0 := (measure_closedBall_pos _ _ one_pos).ne'
+  refine ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 (mul_ne_zero hV1 hV1))
+    measure_closedBall_lt_top.ne) ?_
+  exact tsum_ofReal_geom_ne_top (by positivity) (by positivity) (half_rpow_lt_one (by positivity))
+
+/-- **MS3b: slice Sobolev bound.** For `σ > 1/3` there is `C < ∞` such that every continuous
+`f : ℝ³ → ℂ` has, on every affine plane `x + P(ℂ)` (`P` a linear isometry),
+`∫ |f(x - P w)|³ dw ≤ C (‖f‖₃³ + ∫∫ |f a - f b|³/|a - b|^{3+3σ})`. -/
+theorem lintegral_plane_rpow_three_le {σ : ℝ} (hσ : 1 / 3 < σ) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ f : 𝔼 → ℂ, Continuous f → ∀ (P : ℂ →ₗᵢ[ℝ] 𝔼) (x : 𝔼),
+      ∫⁻ w : ℂ, ‖f (x - P w)‖ₑ ^ (3 : ℝ) ≤ C * ((∫⁻ a, ‖f a‖ₑ ^ (3 : ℝ)) + slobD σ f) := by
+  set α := (3 * σ - 1) / 6
+  have hα0 : 0 < α := by simp only [α]; linarith
+  have hα : 6 * α = 3 * σ - 1 := by simp only [α]; ring
+  set Cw := (∑' k, dyW α k ^ (3 / 2 : ℝ)) ^ (2 : ℝ)
+  set K0 := (volume (closedBall (0 : 𝔼) 1))⁻¹ * volume (closedBall (0 : ℂ) (2 * 1))
+  set S := ∑' k, dyK α σ k
+  have hK0 : K0 ≠ ⊤ := ENNReal.mul_ne_top
+    (ENNReal.inv_ne_top.2 (measure_closedBall_pos _ _ one_pos).ne') measure_closedBall_lt_top.ne
+  refine ⟨Cw * (K0 + S), ENNReal.mul_ne_top (dyW_weight_ne_top hα0)
+    (ENNReal.add_ne_top.2 ⟨hK0, tsum_dyK_ne_top hα0 hα⟩), fun f hf P x => ?_⟩
+  refine (lintegral_plane_le_abstract hf P (α := α) (σ := σ) (by linarith) x).trans ?_
+  calc _ ≤ Cw * ((K0 + S) * ((∫⁻ a, ‖f a‖ₑ ^ (3 : ℝ)) + slobD σ f)) := by
+        refine mul_le_mul' le_rfl ?_
+        rw [mul_add]
+        exact add_le_add (mul_le_mul' le_self_add le_rfl) (mul_le_mul' le_add_self le_rfl)
+    _ = _ := (mul_assoc _ _ _).symm
 
 end MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D
