@@ -55,12 +55,22 @@ cp "$R/table.json" "$L/table.json"
 # a restart keeps the earlier lines (their CPU counts in DONE) in cells.prev
 [ -s "$R/cells.out" ] && cat "$R/cells.out" >> "$R/cells.prev"
 DONELIST=$R/done.tsv scripts/jaswal_slices/cells/build_cells.sh "$D" "$SL" "$PC" "$TY" "$J" "$L" > "$R/cells.out" 2>&1
+# cells with no result line (a worker killed mid-cell) get up to two more passes over just those cells
+for pass in 2 3; do
+  awk 'NR==FNR{if($1 ~ /^e[0-9]+_c[0-9]+$/) s[$1]=1; next} !($1 in s)' "$R/cells.out" "$R/cells.list" > "$L/missing.list"
+  [ -s "$L/missing.list" ] || break
+  echo "pass $pass: $(wc -l < "$L/missing.list") cells with no result" >> "$R/cells.prev"
+  ONLY=$L/missing.list DONELIST=$R/done.tsv scripts/jaswal_slices/cells/build_cells.sh "$D" "$SL" "$PC" "$TY" "$J" "$L" >> "$R/cells.out" 2>&1
+done
+grep -vE '^xargs: |: line [0-9]+: +[0-9]+ Killed ' "$R/cells.out" > "$R/cells.out.t"; mv "$R/cells.out.t" "$R/cells.out"   # a killed worker's notice is not a cell
+awk 'NR==FNR{if($1 ~ /^e[0-9]+_c[0-9]+$/) s[$1]=1; next} !($1 in s){print $1, "FAIL no result after 3 passes"}' "$R/cells.out" "$R/cells.list" >> "$R/cells.out"
+# deferred cells go to their lists first, whatever else happened in the piece (a FAIL no longer drops them)
+if grep -q "^[^ ]* DEFER" "$R/cells.out"; then scripts/jaswal_slices/cells/defer_cells.sh "$R/cells.out" "$SL" "$PC" || { echo "defer list write FAILED"; exit 8; }; fi
 # CORNERS=0 (degree 16 until the corner thread has a rule): a cell failing tiers 1 and 2 is DEFERred, not tried at tier 3.
 # If the deferred cells are the only ones not passing, each goes to the corner list (one line per cell, kept once) and
 # the piece stops PARTIAL (exit 5): its passing cells stay, no piece module or gate until the corners are settled.
 if grep -qv "PASS\|SKIP" "$R/cells.out"; then
   if ! grep -v "PASS\|SKIP" "$R/cells.out" | grep -qv "^[^ ]* DEFER"; then
-    scripts/jaswal_slices/cells/defer_cells.sh "$R/cells.out" "$SL" "$PC" || { echo "defer list write FAILED"; exit 8; }
     echo "PARTIAL: $(grep -c "^[^ ]* DEFER" "$R/cells.out") cells deferred (corner list or big-cell list)"; exit 5
   fi
   echo "some cells FAILED:"; grep -v "PASS\|SKIP" "$R/cells.out"; exit 1; fi

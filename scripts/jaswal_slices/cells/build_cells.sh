@@ -132,6 +132,8 @@ wrap() {
   if [ $rc -eq 0 ] && ! grep -q "error" "$LOG/$cid.log"; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; [ -n "${DONELIST:-}" ] && echo "$cid $(cat "$LOG/$cid.ok")" >> "$DONELIST"; st=PASS; else st=FAIL; fi
   echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=0 tier=wrap host=$host"
 }
+# pool J FN: FN on each input line (up to two words), at most J at once, each in its own subshell
+pool() { local n=$1 f=$2 a b; while read -r a b; do while [ "$(jobs -rp | wc -l)" -ge "$n" ]; do wait -n; done; ( $f "$a" $b ) & done; wait; }
 export -f memtry slotmem one wrap; export DUMP SL PC TN DP MP NS LOG DONELIST
 awk -F'\t' '$2=="OK"{print $1}' "$DUMP" > "$LOG/ok.list"
 if [ "${SHARE:-1}" = 1 ] && [ -f "$LOG/table.json" ]; then
@@ -141,8 +143,14 @@ if [ "${SHARE:-1}" = 1 ] && [ -f "$LOG/table.json" ]; then
   [ "$(wc -l < "$LOG/hosts.txt")" = "$(wc -l < "$LOG/ok.list")" ] || { echo "share: cell sets differ"; exit 1; }
   # a host needs `cellAt` only while one of its later cells has no valid .ok (modules built before sharing lack it)
   python3 -I scripts/jaswal_slices/cells/share_need.py "$LOG/hosts.txt" "$LOG" "$DP/$PC" ".lake/build/lib/lean/$DP/$PC" > "$LOG/hosts_need.txt" || exit 1
-  xargs -r -P "$J" -L1 bash -c 'one "$0" "$1"' < "$LOG/hosts_need.txt"
-  awk '$1!=$2{print $1, $2}' "$LOG/hosts.txt" | xargs -r -P "$J" -L1 bash -c 'wrap "$0" "$1"'
+  # ONLY=<file of cell ids>: just those cells (run_piece2.sh's second pass over cells with no result line)
+  # each cell runs in its own background subshell (pool of J): a worker killed by the OOM killer only loses its own
+  # cell. xargs stops at the first child killed by a signal, which left the rest of the piece untried (helper 1,
+  # batch 010: 13 cells)
+  if [ -n "${ONLY:-}" ]; then awk 'NR==FNR{k[$1]=1; next} ($1 in k)' "$ONLY" "$LOG/hosts_need.txt" > "$LOG/hosts_need.only"; mv "$LOG/hosts_need.only" "$LOG/hosts_need.txt"; fi
+  pool "$J" one < "$LOG/hosts_need.txt"
+  awk '$1!=$2{print $1, $2}' "$LOG/hosts.txt" | { if [ -n "${ONLY:-}" ]; then awk 'NR==FNR{k[$1]=1; next} ($1 in k)' "$ONLY" -; else cat; fi; } |
+    pool "$J" wrap
 else
-  xargs -r -P "$J" -I{} bash -c 'one {}' < "$LOG/ok.list"
+  { if [ -n "${ONLY:-}" ]; then grep -Fxf "$ONLY" "$LOG/ok.list"; else cat "$LOG/ok.list"; fi; } | pool "$J" one
 fi
