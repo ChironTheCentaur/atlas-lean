@@ -237,16 +237,33 @@ Haberman splits `E_l` into `M = ⌊(τ/μ)^{1/2}⌋` angular sectors, uses that 
 The interface below is the resulting pair bound (before the X-norm weights); `HabSectorPair`
 is proved in a later rung. -/
 
-/-- **Case-2 sector pair bound** with constant `C`: for `A = 𝓕⁻ H` with frequencies `≤ 2λ`, shells
-`μ ≤ ν` of the frame with `λ² ≤ μτ`,
-`|∫ A · Q_μ u · conj (Q_ν v)| ≤ C λ^{1/3} μ^{2/3} ‖A‖₃ ‖Q_μ u‖₂ ‖Q_ν v‖₂`. -/
+/-- **Case-2 sector pair bound** with constant `C`: for `A = 𝓕⁻ H` with frequencies `≤ 2λ`, a
+`u`-piece with Fourier support in the band `m ≤ μ` (a shell, or the merged low piece) and a
+`v`-piece with Fourier support in `E_l`, if `λ² ≤ μτ` then
+`|∫ A · f · conj g| ≤ C λ^{1/3} μ^{2/3} ‖A‖₃ ‖f‖₂ ‖g‖₂`, `f = 𝓕⁻(1_S û)`, `g = 𝓕⁻(1_T v̂)`. -/
 def HabSectorPair (C : ℝ) : Prop :=
-  ∀ (τ lam : ℝ) (F : HabFrame) (H : R3 → ℂ) (u v : 𝓢(R3, ℂ)) (j k : ℕ), 0 < τ → 0 < lam →
-    Integrable H → (∀ ξ, 2 * lam < ‖ξ‖ → H ξ = 0) → lam ^ 2 ≤ habLev τ (j + k) * τ →
-      ‖∫ x, 𝓕⁻ H x * habQ τ F (habLev τ (j + k)) u x * conj (habQ τ F (habLev τ j) v x)‖ₑ ≤
-        ENNReal.ofReal (C * lam ^ (1 / 3 : ℝ) * habLev τ (j + k) ^ (2 / 3 : ℝ)) *
-          eLpNorm (𝓕⁻ H) 3 volume * eLpNorm (habQ τ F (habLev τ (j + k)) u) 2 volume *
-            eLpNorm (habQ τ F (habLev τ j) v) 2 volume
+  ∀ (τ lam μ : ℝ) (F : HabFrame) (H : R3 → ℂ) (S T : Set R3) (u v : 𝓢(R3, ℂ)), 0 < τ → 0 < lam →
+    0 < μ → 8 * μ ≤ τ → MeasurableSet S → MeasurableSet T →
+    S ⊆ {ξ | habMod τ F (freq ξ) ≤ μ} → T ⊆ habLow τ F →
+    Integrable H → (∀ ξ, 2 * lam < ‖ξ‖ → H ξ = 0) → lam ^ 2 ≤ μ * τ →
+      ‖∫ x, 𝓕⁻ H x * 𝓕⁻ (S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) x *
+          conj (𝓕⁻ (T.indicator ⇑(𝓕 v : 𝓢(R3, ℂ))) x)‖ₑ ≤
+        ENNReal.ofReal (C * lam ^ (1 / 3 : ℝ) * μ ^ (2 / 3 : ℝ)) *
+          eLpNorm (𝓕⁻ H) 3 volume * eLpNorm (𝓕⁻ (S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ)))) 2 volume *
+            eLpNorm (𝓕⁻ (T.indicator ⇑(𝓕 v : 𝓢(R3, ℂ)))) 2 volume
+
+/-- `HabSectorPair` on two shells of the ladder. -/
+theorem HabSectorPair.shells {C : ℝ} (hs : HabSectorPair C) {τ lam : ℝ} (hτ : 0 < τ)
+    (hlam : 0 < lam) (F : HabFrame) {H : R3 → ℂ} (hH : Integrable H)
+    (hHs : ∀ ξ, 2 * lam < ‖ξ‖ → H ξ = 0) (u v : 𝓢(R3, ℂ)) (j k : ℕ)
+    (hcase : lam ^ 2 ≤ habLev τ (j + k) * τ) :
+    ‖∫ x, 𝓕⁻ H x * habQ τ F (habLev τ (j + k)) u x * conj (habQ τ F (habLev τ j) v x)‖ₑ ≤
+      ENNReal.ofReal (C * lam ^ (1 / 3 : ℝ) * habLev τ (j + k) ^ (2 / 3 : ℝ)) *
+        eLpNorm (𝓕⁻ H) 3 volume * eLpNorm (habQ τ F (habLev τ (j + k)) u) 2 volume *
+          eLpNorm (habQ τ F (habLev τ j) v) 2 volume :=
+  hs τ lam _ F H _ _ u v hτ hlam (habLev_pos hτ _) (eight_habLev_le hτ _)
+    (measurableSet_habShell τ F _) (measurableSet_habShell τ F _) (fun _ h => h.2)
+    (habShell_subset_habLow hτ F j) hH hHs hcase
 
 /-- The case-2 pair weight on every frame: with `μ = ν 2^{-k}`, `ν ≥ 1`,
 `τ · C λ^{1/3} μ^{2/3} · (2/(τμ))^{1/2} (2/(τν))^{1/2} ≤ 2C (2^{-1/6})^k λ^{1/3}`. -/
@@ -335,7 +352,7 @@ theorem habCase2_sum {C τ lam : ℝ} (hs : HabSectorPair C) (hC : 0 ≤ C) (hτ
     swap
     · exact zero_le
     obtain ⟨hν1, hcase⟩ := hcond
-    have hp0 := hs τ lam F H u v j k hτ hlam hH hHs hcase
+    have hp0 := hs.shells hτ hlam F hH hHs u v j k hcase
     have h2u := eLpNorm_habQ_two_le hτ (habLev_pos hτ (j + k)) (eight_habLev_le hτ (j + k)) F u
     have h2v := eLpNorm_habQ_two_le hτ (habLev_pos hτ j) (eight_habLev_le hτ j) F v
     rw [habLev_add] at hp0 h2u
