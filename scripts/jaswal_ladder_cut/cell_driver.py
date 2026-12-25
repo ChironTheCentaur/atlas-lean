@@ -11,7 +11,7 @@ ceiling can bind is proved in the form of T2a/CeilCut.lean (its .done has "ceil"
 built before the ceilings, keeps the old form, which is stronger. Finished cells stay valid.
 usage: cell_driver.py NAME TYPE [--only CID] [--limit N] [--big skip|only]   (NAME e.g. F22_3)
 Env: ATLAS (checkout), LCUT_ROOT (persistent state: dump/, cells/), LCUT_WORK (scratch)."""
-import sys, os, re, glob, gzip, subprocess, hashlib, json, time, argparse
+import shutil, sys, os, re, glob, gzip, subprocess, hashlib, json, time, argparse
 ap = argparse.ArgumentParser(); ap.add_argument('file'); ap.add_argument('typ')
 ap.add_argument('--only', default=''); ap.add_argument('--limit', type=int, default=10**9)
 ap.add_argument('--plant', default='')
@@ -167,6 +167,17 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
                 own_claim()
                 os.makedirs(SAVE, exist_ok=True)
                 subprocess.run(['tar', 'rf', SAVETAR, '-C', STATE, tag + '.done', 'mods/%s.tgz' % tag], check=True)
+            # the cell is saved (STATE/mods tgz, and the shared tar if any): drop its sources and build outputs, which
+            # filled a container's disk after ~250 cells (~28 GB of K* oleans/IR); LCUT_KEEP=1 keeps them
+            if os.environ.get('LCUT_KEEP') != '1':
+                rel = os.path.relpath(DIR, ATL)
+                pats = ['%s/%s.lean' % (DIR, base), '%s/%s_*.lean' % (DIR, base)]
+                for sub in ('lib/lean', 'ir'):
+                    pats += ['%s/.lake/build/%s/%s/%s.*' % (ATL, sub, rel, base), '%s/.lake/build/%s/%s/%s_*' % (ATL, sub, rel, base)]
+                for pat in pats:
+                    for f in glob.glob(pat): os.remove(f)
+                shutil.rmtree(sd, ignore_errors=True)
+                if os.path.exists(out): os.remove(out)
         else:
             open('%s/%s.fail' % (STATE, tag), 'w').write(json.dumps(rec) + '\n' + rb.stdout[-4000:])
             if not HEAVY and not a.plant:  # a build failure (e.g. killed for memory) is rerun by the heavy pass
