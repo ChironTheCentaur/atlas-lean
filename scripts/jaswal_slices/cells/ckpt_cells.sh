@@ -12,10 +12,16 @@ set -u
 OP=$1; R=$2; ROOT=$3; SL=$4; PC=$5
 DPc=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL/Cells
 K=$R/ckpt; IX=$K/index.tsv; cd "$ROOT" || exit 1
-files() { ls "$DPc/${PC}_$1.lean" .lake/build/lib/lean/"$DPc/${PC}_$1".* .lake/build/ir/"$DPc/${PC}_$1".* 2>/dev/null; }
+# a cell's files: source, lib/lean (olean, ilean, ir, traces, hashes) and ir/.c(.hash); not ir/*.setup.json (4.9 MB raw,
+# lake replays without it: `lake build --no-build` rc 0 with it moved away, rc 3 without the .c or the .ilean)
+files() { ls "$DPc/${PC}_$1.lean" .lake/build/lib/lean/"$DPc/${PC}_$1".* .lake/build/ir/"$DPc/${PC}_$1".* 2>/dev/null | grep -v '\.setup\.json$'; }
+# live checkpoints of every batch in RUNS (all helpers) are capped at CKPT_CAP_MB (default 1536 = 1.5 GiB: the project
+# folder is shared and near its quota); only directories carrying the marker file were written here
+MARK=.written_by_ckpt_cells
+ckpt_mb() { du -cm "$(dirname "$R")"/*/ckpt/*.tgz 2>/dev/null | tail -1 | cut -f1; }
 sha() { sha256sum "$1" | cut -c1-64; }
 if [ "$OP" = save ]; then
-  [ -s "$R/done.tsv" ] || exit 0; mkdir -p "$K"; touch "$IX"
+  [ -s "$R/done.tsv" ] || exit 0; [ -f "$R/DONE" ] && exit 0; mkdir -p "$K"; touch "$IX" "$K/$MARK"
   exec 7> "$K/.lock"; flock -n 7 || exit 0
   T=$(mktemp); trap 'rm -f "$T" "$T.l" "$T.b"' EXIT
   # a cell goes in only when its .lean matches done.tsv and its .olean exists (lake finished writing it)
@@ -31,8 +37,19 @@ if [ "$OP" = save ]; then
   X=$(mktemp -d); tar xzf "$o.tmp" -C "$X" || { rm -rf "$X" "$o.tmp"; echo "ckpt: read-back extract failed"; exit 1; }
   while read -r c h; do [ "$(sha "$X/$DPc/${PC}_$c.lean")" = "$h" ] || { echo "$c"; break; }; done < "$T" > "$T.b"; rm -rf "$X"
   [ -s "$T.b" ] && { rm -f "$o.tmp"; echo "ckpt: read-back sha of $(cat "$T.b") differs"; exit 1; }
+  # cap over all batches, held under one lock so two helpers cannot both pass it
+  exec 6> "$(dirname "$R")/.ckpt_cap.lock"; flock 6
+  u=$(ckpt_mb); nw=$(( ($(stat -c %s "$o.tmp") + 1048575) / 1048576 ))
+  if [ $(( ${u:-0} + nw )) -gt "${CKPT_CAP_MB:-1536}" ]; then rm -f "$o.tmp"
+    echo "ckpt: SKIPPED $SL $PC ($(wc -l < "$T") cells, $nw MB): live checkpoints $u MB + $nw MB > cap ${CKPT_CAP_MB:-1536} MB"; exit 0; fi
   mv "$o.tmp" "$o"; while read -r c h; do printf '%s\t%s\t%s\n' "$c" "$h" "$(basename "$o")"; done < "$T" >> "$IX"
   echo "ckpt: $(wc -l < "$T") cells -> $o"
+elif [ "$OP" = drop ]; then
+  # delete a checkpoint: only the files save writes (marker, index, lock, <n>.tgz, <n>.tgz.tmp), then the dir if empty
+  [ -f "$K/$MARK" ] || exit 0
+  rm -f "$K"/[0-9][0-9][0-9][0-9].tgz "$K"/[0-9][0-9][0-9][0-9].tgz.tmp "$K/index.tsv" "$K/.lock" "$K/$MARK"
+  rmdir "$K" 2>/dev/null || echo "ckpt: $K not empty after drop (files not written by ckpt_cells.sh kept)"
+  echo "ckpt: dropped $SL $PC"
 elif [ "$OP" = restore ]; then
   [ -s "$IX" ] || exit 0; nr=0; nb=0
   for o in "$K"/*.tgz; do [ -f "$o" ] || continue; X=$(mktemp -d)
