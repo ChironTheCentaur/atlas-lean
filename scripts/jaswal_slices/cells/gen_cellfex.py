@@ -26,6 +26,7 @@ ap.add_argument('--tname', required=True)      # triple def in <slice>.Tab, e.g.
 ap.add_argument('--Bp', type=int, default=48)
 ap.add_argument('--Br', type=int, default=32)
 ap.add_argument('--Cm', type=int, default=24)
+ap.add_argument('--wextra', type=int, default=0)  # extra packed-word bits for M-leaf multipliers (Cfg.Good only needs B + n_i + 2 <= W); near-zero corner cells need 32 with --Cm 32
 ap.add_argument('--depth', type=int, default=40)
 ap.add_argument('--shared', default='')   # literal cell JSON: a module shared by every piece with this cell
 ap.add_argument('--axis', default='spread', choices=['spread', 'cycle'])
@@ -344,7 +345,7 @@ class Eng:
         return ((den * x + num * (self.R * K - y) + self.R * ((1 << (self.W - 1)) - T)) & self.guard) == self.guard
 
 
-WR = Br + max(shape) + 2
+WR = Br + max(shape) + 2 + args.wextra
 EN = Eng(shape, Br, WR)
 x_tot = EN.pack(xroot)
 
