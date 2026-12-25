@@ -467,7 +467,7 @@ variable {hL : 0 < L} {hc : 0 < c} {γ₁ γ₂ : R3 → ℝ} {hγ₁ : Continuo
   {hb₁ : ∀ x, c ≤ γ₁ x ∧ γ₁ x ≤ C} {hb₂ : ∀ x, c ≤ γ₂ x ∧ γ₂ x ≤ C}
   {a₁ a₂ : ℝ} {l₁ l₂ : Fin 3 → ℝ} {g : R3 → ℝ} {hg : ContDiff ℝ ∞ g}
 
-theorem weakAnisoDtNPairing_add_right' {A : AnisoMatR 3} (hA : ∀ i j : Fin 3, Continuous (fun x =>
+theorem pairing_add_right {A : AnisoMatR 3} (hA : ∀ i j : Fin 3, Continuous (fun x =>
     A x i j))
     {c_min C_max : ℝ} (hc_min : 0 < c_min) (hE : IsAnisoElliptic c_min C_max A) (u v₁ v₂ : H1Box3
         L) :
@@ -476,11 +476,11 @@ theorem weakAnisoDtNPairing_add_right' {A : AnisoMatR 3} (hA : ∀ i j : Fin 3, 
   unfold weakAnisoDtNPairing
   exact h1AnisoBilin_add_right hc_min hA hE _ _ _
 
-theorem weakAnisoDtNPairing_zero_right' {A : AnisoMatR 3}
+theorem pairing_zero_right {A : AnisoMatR 3}
     (hA : ∀ i j : Fin 3, Continuous (fun x => A x i j))
     {c_min C_max : ℝ} (hc_min : 0 < c_min) (hE : IsAnisoElliptic c_min C_max A) (u : H1Box3 L) :
     weakAnisoDtNPairing hL hc_min hA hE u 0 = 0 := by
-  have h := weakAnisoDtNPairing_add_right' (hL := hL) hA hc_min hE u 0 0
+  have h := pairing_add_right (hL := hL) hA hc_min hE u 0 0
   rw [add_zero] at h
   linarith
 
@@ -496,7 +496,7 @@ def GoodTest (hL : 0 < L) (hc : 0 < c) (hγ₁ : Continuous γ₁) (hγ₂ : Con
 
 theorem goodTest_zero : GoodTest hL hc hγ₁ hγ₂ hb₁ hb₂ g hg 0 := by
   refine ⟨contDiff_const, ?_⟩
-  rw [embH1_zero, weakAnisoDtNPairing_zero_right', weakAnisoDtNPairing_zero_right']
+  rw [embH1_zero, pairing_zero_right, pairing_zero_right]
 
 theorem goodTest_add {H H' : R3 → ℝ} (h : GoodTest hL hc hγ₁ hγ₂ hb₁ hb₂ g hg H)
     (h' : GoodTest hL hc hγ₁ hγ₂ hb₁ hb₂ g hg H') : GoodTest hL hc hγ₁ hγ₂ hb₁ hb₂ g hg (H +
@@ -505,7 +505,7 @@ theorem goodTest_add {H H' : R3 → ℝ} (h : GoodTest hL hc hγ₁ hγ₂ hb₁
   obtain ⟨hH', e'⟩ := h'
   refine ⟨hH.add hH', ?_⟩
   rw [embH1_add hL (contDiff_one_of_top hH) (contDiff_one_of_top hH'),
-    weakAnisoDtNPairing_add_right', weakAnisoDtNPairing_add_right', e, e']
+    pairing_add_right, pairing_add_right, e, e']
 
 theorem goodTest_sum {ι : Type*} (s : Finset ι) {P : ι → R3 → ℝ}
     (h : ∀ i ∈ s, GoodTest hL hc hγ₁ hγ₂ hb₁ hb₂ g hg (P i)) :
