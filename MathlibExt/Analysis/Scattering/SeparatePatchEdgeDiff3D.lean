@@ -360,4 +360,133 @@ theorem exists_edge_rep {R₀ β : ℝ} (hR₀ : -L / 2 < R₀) (hR₀L : R₀ <
         pow_le_pow_left₀ hb0 hb i
     _ ≤ max 1 (24 * gradC / r) ^ 3 := pow_le_pow_right₀ hX hi
 
+/-! ## The current difference -/
+
+/-- The `C²` bound of the current difference on `edgeIn`. -/
+def edgeKD (L A β G₀ : ℝ) : ℝ :=
+  2 * MathlibExt.Analysis.Scattering.SeparatePatchFaceContinuation3D.ssKl L A *
+    edgeUB β (A * G₀) + 1
+
+open MathlibExt.Analysis.Scattering.SeparatePatchFaceContinuation3D (ssKl ssKl_nonneg
+  normD_liftV_le_ssKl norm_le_two_L integrableOn_boxCube_face) in
+/-- **The current difference next to the edge.** -/
+theorem exists_edge_diff {σ m A c C : ℝ} {γ₁ γ₂ s₁ s₂ : R3 → ℝ} {a₁ a₂ : ℝ}
+    {l₁ l₂ : Fin 3 → ℝ} (hL : 0 < L) (hc : 0 < c) (hm : 0 < m)
+    (h₁ : AffineLayer L σ m A γ₁ s₁ a₁ l₁) (h₂ : AffineLayer L σ m A γ₂ s₂ a₂ l₂)
+    (hγ₁ : Continuous γ₁) (hγ₂ : Continuous γ₂) (hb₁ : ∀ x, c ≤ γ₁ x ∧ γ₁ x ≤ C)
+    (hb₂ : ∀ x, c ≤ γ₂ x ∧ γ₂ x ≤ C) {R₀ β : ℝ} (hσR : σ ≤ R₀) (hR₀ : 0 ≤ R₀)
+    (hR₀L : R₀ < L / 2) (hβ : 0 < β) {f f' : R3 → ℝ} (hf : ContDiff ℝ ∞ f)
+    (hf' : ContDiff ℝ ∞ f') (hff' : ∀ x, IsBoxBdryPoint L x → f x = f' x)
+    (hf'0 : ∀ x : R3, x 1 ≤ L / 2 - β → f' x = 0) {G₀ : ℝ}
+    (hG₁ : ‖h1ValLp L (weakAnisoDirichletLift hL hc (continuous_isoMat3 hγ₁)
+      (isAnisoElliptic_isoMat3 hb₁) (embH1 L hL f (contDiff_one_of_top hf)) -
+        embH1 L hL f' (contDiff_one_of_top hf'))‖ ≤ G₀)
+    (hG₂ : ‖h1ValLp L (weakAnisoDirichletLift hL hc (continuous_isoMat3 hγ₂)
+      (isAnisoElliptic_isoMat3 hb₂) (embH1 L hL f (contDiff_one_of_top hf)) -
+        embH1 L hL f' (contDiff_one_of_top hf'))‖ ≤ G₀) :
+    ∃ D : R3 → ℝ, ContDiff ℝ ∞ D ∧ (∀ x ∈ edgeN L R₀ β β, Δ D x = 0) ∧
+      (∀ x ∈ edgeN L R₀ β β, x 0 = L / 2 → fderiv ℝ D x (EuclideanSpace.single 0 1) = 0) ∧
+      (∀ x ∈ edgeIn L R₀ β, ∀ k ≤ 2, ‖iteratedFDeriv ℝ k D x‖ ≤ edgeKD L A β G₀) ∧
+      ∀ H : R3 → ℝ, ∀ hH : ContDiff ℝ ∞ H, tsupport H ⊆ edgeN L R₀ β β →
+        weakAnisoDtNPairing hL hc (continuous_isoMat3 hγ₁) (isAnisoElliptic_isoMat3 hb₁)
+            (embH1 L hL f (contDiff_one_of_top hf)) (embH1 L hL H (contDiff_one_of_top hH)) -
+          weakAnisoDtNPairing hL hc (continuous_isoMat3 hγ₂) (isAnisoElliptic_isoMat3 hb₂)
+            (embH1 L hL f (contDiff_one_of_top hf)) (embH1 L hL H (contDiff_one_of_top hH)) =
+          ∫ y in boxCube 2 L, H (boxPoint b3 0 (L / 2) y) * D (boxPoint b3 0 (L / 2) y) := by
+  obtain ⟨w₁, W₁, -, hn₁, hc₁, hΔ₁, hz₁, hrep₁, hcur₁⟩ :=
+    exists_region_current hL hc hm h₁ hγ₁ hb₁ hσR hR₀ hR₀L hβ hβ hf hf' hff' hf'0
+  obtain ⟨w₂, W₂, -, hn₂, hc₂, hΔ₂, hz₂, hrep₂, hcur₂⟩ :=
+    exists_region_current hL hc hm h₂ hγ₂ hb₂ hσR hR₀ hR₀L hβ hβ hf hf' hff' hf'0
+  have hR₀' : -L / 2 < R₀ := by linarith
+  obtain ⟨U₁, hU₁, hUW₁, hUb₁⟩ := exists_edge_rep hR₀' hR₀L hβ w₁ hc₁ hΔ₁ hrep₁
+  obtain ⟨U₂, hU₂, hUW₂, hUb₂⟩ := exists_edge_rep hR₀' hR₀L hβ w₂ hc₂ hΔ₂ hrep₂
+  have hA0 : 0 ≤ A := hm.le.trans ((h₁.bnd 0).1.trans (h₁.bnd 0).2)
+  set E := edgeN L R₀ β β with hE
+  have hEo : IsOpen E := isOpen_edgeN L R₀ β β
+  have hEO : E ⊆ reflO L ((R₀ + L / 2) / 2) β := edgeN_subset_reflO hβ.le hβ.le
+  have hUb : ∀ {U : R3 → ℝ} {w : H1Box3 L}, ‖h1ValLp L w‖ ≤ A * G₀ →
+      (∀ x ∈ edgeIn L R₀ β, ∀ i ≤ 3, ‖iteratedFDeriv ℝ i U x‖ ≤ edgeUB β ‖h1ValLp L w‖) →
+      ∀ x ∈ edgeIn L R₀ β, ∀ i ≤ 3, ‖iteratedFDeriv ℝ i U x‖ ≤ edgeUB β (A * G₀) :=
+    fun hw hb x hx i hi => (hb x hx i hi).trans (edgeUB_mono hβ (norm_nonneg _) hw)
+  have hUb₁' := hUb (hn₁.trans (mul_le_mul_of_nonneg_left hG₁ hA0)) hUb₁
+  have hUb₂' := hUb (hn₂.trans (mul_le_mul_of_nonneg_left hG₂ hA0)) hUb₂
+  have hΔU : ∀ {U W : R3 → ℝ}, (∀ x ∈ E, U =ᶠ[𝓝 x] W) →
+      (∀ x ∈ reflO L ((R₀ + L / 2) / 2) β, Δ W x = 0) → ∀ x ∈ E, Δ U x = 0 :=
+    fun hUW hΔ x hx => by
+      rw [(laplacian_congr_nhds (hUW x hx)).self_of_nhds]; exact hΔ x (hEO hx)
+  have hΔU₁ := hΔU hUW₁ hΔ₁
+  have hΔU₂ := hΔU hUW₂ hΔ₂
+  -- the coefficients
+  have hσL : σ ≤ L / 2 := by linarith
+  have hcoef : ∀ {γ s : R3 → ℝ} {a : ℝ} {l : Fin 3 → ℝ}, AffineLayer L σ m A γ s a l →
+      |a| ≤ |A| * (1 + L / 2) ∧ ∀ j, |l j| ≤ |A| := by
+    intro γ s a l h
+    have hf := abs_affine_face_le hL hm h hσL 0
+    have hl0 := h.slope 0
+    refine ⟨?_, fun j => (h.slope j).trans (le_abs_self A)⟩
+    have : |a| ≤ |a + l 0 * (L / 2)| + |l 0| * (L / 2) := by
+      have := abs_sub (a + l 0 * (L / 2)) (l 0 * (L / 2))
+      rw [add_sub_cancel_right, abs_mul, abs_of_pos (by linarith : (0 : ℝ) < L / 2)] at this
+      exact this
+    rw [abs_of_nonneg hA0]
+    nlinarith
+  obtain ⟨ha₁, hl₁⟩ := hcoef h₁
+  obtain ⟨ha₂, hl₂⟩ := hcoef h₂
+  set D : R3 → ℝ := liftV 0 (L / 2) a₁ l₁ U₁ - liftV 0 (L / 2) a₂ l₂ U₂ with hD
+  have hDc : ContDiff ℝ ∞ D := (contDiff_liftV 0 _ a₁ l₁ hU₁).sub (contDiff_liftV 0 _ a₂ l₂ hU₂)
+  refine ⟨D, hDc, fun x hx => ?_, fun x hx hx0 => ?_, fun x hx k hk => ?_,
+    fun H hH hts => ?_⟩
+  · rw [hD, ContDiffAt.laplacian_sub
+      ((contDiff_liftV 0 _ a₁ l₁ hU₁).of_le (by simp)).contDiffAt
+      ((contDiff_liftV 0 _ a₂ l₂ hU₂).of_le (by simp)).contDiffAt,
+      laplacian_liftV_eq_zero 0 _ a₁ l₁ hU₁ hEo hΔU₁ hx,
+      laplacian_liftV_eq_zero 0 _ a₂ l₂ hU₂ hEo hΔU₂ hx, sub_zero]
+  · have hzU : ∀ {U W : R3 → ℝ}, (∀ x ∈ E, U =ᶠ[𝓝 x] W) →
+        (∀ x ∈ reflO L ((R₀ + L / 2) / 2) β, x 0 = L / 2 → W x = 0) →
+        ∀ y ∈ E, y 0 = L / 2 → U y = 0 := fun hUW hz y hy hy0 => by
+      rw [(hUW y hy).self_of_nhds]; exact hz y (hEO hy) hy0
+    have d1 := ((contDiff_liftV 0 (L / 2) a₁ l₁ hU₁).differentiable (by simp)) x
+    have d2 := ((contDiff_liftV 0 (L / 2) a₂ l₂ hU₂).differentiable (by simp)) x
+    rw [hD, fderiv_sub d1 d2, _root_.sub_apply]
+    have p1 := pd_liftV_of_plane 0 (L / 2) a₁ l₁ hU₁ hEo (hzU hUW₁ hz₁) hΔU₁ hx hx0
+    have p2 := pd_liftV_of_plane 0 (L / 2) a₂ l₂ hU₂ hEo (hzU hUW₂ hz₂) hΔU₂ hx hx0
+    change pdN _ 0 x - pdN _ 0 x = 0
+    rw [p1, p2, sub_zero]
+  · obtain ⟨h0, h1, h1', h2⟩ := hx
+    have hxL : ‖x‖ ≤ 2 * L := norm_le_two_L hL (w := (L / 2 - R₀) / 4 - β / 2) (by linarith) h0
+      (abs_lt.2 ⟨by linarith, by linarith⟩) (by rw [abs_lt] at h2 ⊢; constructor <;> linarith)
+    have hx' : x ∈ edgeIn L R₀ β := ⟨h0, h1, h1', h2⟩
+    have hkk : ((k : ℕ) : WithTop ℕ∞) ≤ ∞ := by simp
+    rw [iteratedFDeriv_sub_apply ((contDiff_liftV 0 _ a₁ l₁ hU₁).of_le hkk).contDiffAt
+      ((contDiff_liftV 0 _ a₂ l₂ hU₂).of_le hkk).contDiffAt]
+    refine (norm_sub_le _ _).trans ?_
+    have t1 := normD_liftV_le_ssKl hU₁ hL ha₁ hl₁ (edgeUB_nonneg hβ) hxL (hUb₁' x hx') hk
+    have t2 := normD_liftV_le_ssKl hU₂ hL ha₂ hl₂ (edgeUB_nonneg hβ) hxL (hUb₂' x hx') hk
+    unfold edgeKD
+    linarith
+  · have hbp0 : ∀ y : Fin 2 → ℝ, boxPoint b3 0 (L / 2) y 0 = L / 2 := fun y => by
+      rw [boxPoint_b3_coord]; simp
+    have hWU : ∀ {U W : R3 → ℝ} {a : ℝ} {l : Fin 3 → ℝ}, (∀ x ∈ E, U =ᶠ[𝓝 x] W) →
+        ∀ y : Fin 2 → ℝ, H (boxPoint b3 0 (L / 2) y) * (affineFn a l (boxPoint b3 0 (L / 2) y) *
+          pdN W 0 (boxPoint b3 0 (L / 2) y)) = H (boxPoint b3 0 (L / 2) y) *
+          (affineFn a l (boxPoint b3 0 (L / 2) y) * pdN U 0 (boxPoint b3 0 (L / 2) y)) := by
+      intro U W a l hUW y
+      by_cases hy : boxPoint b3 0 (L / 2) y ∈ tsupport H
+      · have e : pdN U 0 (boxPoint b3 0 (L / 2) y) = pdN W 0 (boxPoint b3 0 (L / 2) y) := by
+          change fderiv ℝ U _ _ = fderiv ℝ W _ _
+          rw [(hUW _ (hts hy)).fderiv_eq]
+        rw [e]
+      · rw [image_eq_zero_of_notMem_tsupport hy, zero_mul, zero_mul]
+    rw [hcur₁ H hH hts, hcur₂ H hH hts, integral_congr_ae (ae_of_all _ (hWU hUW₁)),
+      integral_congr_ae (ae_of_all _ (hWU hUW₂)), ← integral_sub]
+    · refine setIntegral_congr_fun (measurableSet_boxCube 2 L) fun y _ => ?_
+      simp only [hD, Pi.sub_apply, liftV_of_plane (hbp0 y)]
+      simp only [OppositeFaceAffineLayerGauge3D.affineFn,
+        MathlibExt.Analysis.PDE.HarmonicCauchyPatch3D.aff]
+      ring
+    · exact integrableOn_boxCube_face (hH.continuous.mul
+        (((contDiff_aff a₁ l₁).mul (contDiff_pd_top hU₁ 0)).continuous))
+    · exact integrableOn_boxCube_face (hH.continuous.mul
+        (((contDiff_aff a₂ l₂).mul (contDiff_pd_top hU₂ 0)).continuous))
+
 end MathlibExt.Analysis.Scattering.SeparatePatchEdgeDiff3D
