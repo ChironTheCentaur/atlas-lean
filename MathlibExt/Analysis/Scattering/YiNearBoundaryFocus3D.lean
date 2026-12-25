@@ -145,7 +145,7 @@ lemma contDiff_shiftChart {φ : Ed m → Ed d} (hφ : ContDiff ℝ 3 φ) (w : Ed
 
 lemma fderiv_shiftChart_zero (φ : Ed m → Ed d) (w : Ed m) :
     fderiv ℝ (shiftChart φ w) 0 = fderiv ℝ φ w := by
-  show fderiv ℝ (fun x => φ (w + x)) 0 = _
+  change fderiv ℝ (fun x => φ (w + x)) 0 = _
   rw [fderiv_comp_add_left, add_zero]
 
 section Two
@@ -189,7 +189,8 @@ lemma chartHess_yiR_eq_yiQ {U : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
 /-- **Yi's condition (ii)** on the chart `φ` over `K`: at every `p = φ w` (`w ∈ K`) and all
 `x, y ∈ M \ {p}` such that `p` is a critical point of `R(x, y, ·)` along `T_pΣ = range Dφ(w)`,
 the chart Hessian of `R(x, y, ·)` at `p` is semidefinite. (At a critical point the chart Hessian
-is Yi's `Hess_Σ R`, independent of the chart: `CriticalHessianChart.hessian_reparam_of_critical`.) -/
+is Yi's `Hess_Σ R`, independent of the chart:
+`CriticalHessianChart.hessian_reparam_of_critical`.) -/
 def YiCondII (U M : Set (Ed d)) (φ : Ed m → Ed d) (K : Set (Ed m)) : Prop :=
   ∀ w ∈ K, ∀ x ∈ M, ∀ y ∈ M, x ≠ φ w → y ≠ φ w →
     (∀ v, fderiv ℝ (yiR hG1 hG2 hR U x y) (φ w) (fderiv ℝ φ w v) = 0) →
@@ -221,7 +222,8 @@ theorem yi_prop33_definite {U : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
   -- the launch-data family: `l = (w, v)`, base curve `a ↦ φ (w + a v)`
   set Q : (Ed m × Ed m) × ℝ → Ed d := fun z => φ (z.1.1 + z.2 • z.1.2) with hQdef
   have hQ : ContDiff ℝ 3 Q :=
-    hφ.comp ((contDiff_fst.comp contDiff_fst).add (contDiff_snd.smul (contDiff_snd.comp contDiff_fst)))
+    hφ.comp ((contDiff_fst.comp contDiff_fst).add
+      (contDiff_snd.smul (contDiff_snd.comp contDiff_fst)))
   set K' : Set (Ed m × Ed m) := K ×ˢ sphere (0 : Ed m) 1
   have hK'c : IsCompact K' := hK.prod (isCompact_sphere 0 1)
   have hQ0 : ∀ l : Ed m × Ed m, Q (l, 0) = φ l.1 := fun l => by simp [Q]
@@ -279,8 +281,10 @@ theorem yi_prop33_definite {U : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
   have hmin1 : min τ1 τ2 ≤ τ1 := min_le_left _ _
   have hmin2 : min τ1 τ2 ≤ τ2 := min_le_right _ _
   have hxr := ray_mem hG1 hR hU1 hpU (hunit1 w hw) hτ1 hτ1θ (s := t) ⟨ht0, by linarith⟩
-  have hya := ray_mem hG2 hR hU2 hpU (hunit2 w hw) hτ2 hτ2θ (s := t / 2) ⟨by positivity, by linarith⟩
-  have hyb := ray_mem hG2 hR hU2 hpU (hunit2 w hw) hτ2 hτ2θ (s := 2 * t) ⟨by positivity, by linarith⟩
+  have hya := ray_mem hG2 hR hU2 hpU (hunit2 w hw) hτ2 hτ2θ (s := t / 2)
+    ⟨by positivity, by linarith⟩
+  have hyb := ray_mem hG2 hR hU2 hpU (hunit2 w hw) hτ2 hτ2θ (s := 2 * t)
+    ⟨by positivity, by linarith⟩
   have hφw := contDiff_shiftChart hφ w
   have hφw0 : shiftChart φ w 0 ∈ U := by rw [shiftChart_zero]; exact hpU
   -- the two Lemma 3.1 bounds, for a unit vector `v`
@@ -312,7 +316,8 @@ theorem yi_prop33_definite {U : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
           chartHess hG hR U (shiftChart φ w) z v := by
       intro G hG hU z hz hzp
       rw [hcurve]
-      exact da_da_polarFamily_eq_chartHess hG hR hU hφw hφw0 hz (by rw [shiftChart_zero]; exact hzp) v
+      exact da_da_polarFamily_eq_chartHess hG hR hU hφw hφw0 hz
+        (by rw [shiftChart_zero]; exact hzp) v
     have e1 := hC1 (w, v) hl t ⟨ht0, htε1⟩
     have e2a := hC2 (w, v) hl (t / 2) ⟨by positivity, by linarith⟩
     have e2b := hC2 (w, v) hl (2 * t) ⟨by positivity, by linarith⟩

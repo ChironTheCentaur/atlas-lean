@@ -218,7 +218,8 @@ variable {G1 G2 : Ed d → Ed d →L[ℝ] Ed d} (hG1 : IsCometric G1) (hG2 : IsC
   {R : ℝ} (hR : 0 < R)
 
 /-- **Yi's distance difference** `R(x, y, p') = d2(y, p') − d1(x, p')`, with `d_i` the polar
-radius of `G_i` on `U` (equal to the distance of `M` by `riemDist_eq_metricPolarCalib_of_convexIn`). -/
+radius of `G_i` on `U` (equal to the distance of `M` by
+`riemDist_eq_metricPolarCalib_of_convexIn`). -/
 noncomputable def yiR (U : Set (Ed d)) (x y p' : Ed d) : ℝ :=
   metricPolarCalib hG2 hR U p' y - metricPolarCalib hG1 hR U p' x
 
