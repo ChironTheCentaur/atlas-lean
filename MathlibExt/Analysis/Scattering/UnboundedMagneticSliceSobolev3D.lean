@@ -1,0 +1,234 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import MathlibExt.Analysis.Scattering.UnboundedMagneticPhaseBound3D
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
+public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+
+/-!
+# Slice Sobolev bound (MS3b)
+
+Second piece of Lemma U1(ii) (Theorem A, `A` real): for `σ > 1/3`, a continuous `f : ℝ³ → ℂ` has
+`L³` norm on every affine plane `x + range P` bounded by its `W^{σ,3}` (Slobodeckij) norm, uniformly
+in the plane. Route: ball averages `F_r f y` (no Fourier, no trace theory); `f y = lim F_{2^{-k}}`,
+the dyadic steps are bounded by the difference double integral, and the plane integral of a step
+costs `r^{3σ-1}` (slice area `r²` against volume `r³`).
+-/
+
+set_option autoImplicit false
+
+@[expose] public noncomputable section
+
+namespace MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D
+
+open MeasureTheory Set Metric Filter Topology
+open scoped ENNReal
+
+/-- Hölder with exponents `(3, 3/2)`, cubed. -/
+theorem lintegral_mul_rpow_three_le {α : Type*} [MeasurableSpace α] (μ : Measure α)
+    {g h : α → ℝ≥0∞} (hg : AEMeasurable g μ) (hh : AEMeasurable h μ) :
+    (∫⁻ x, g x * h x ∂μ) ^ (3 : ℝ) ≤
+      (∫⁻ x, h x ^ (3 / 2 : ℝ) ∂μ) ^ (2 : ℝ) * ∫⁻ x, g x ^ (3 : ℝ) ∂μ := by
+  have hpq : (3 : ℝ).HolderConjugate (3 / 2) := by
+    rw [Real.holderConjugate_iff]; norm_num
+  have H := ENNReal.lintegral_mul_le_Lp_mul_Lq μ hpq hg hh
+  calc (∫⁻ x, g x * h x ∂μ) ^ (3 : ℝ)
+      ≤ ((∫⁻ x, g x ^ (3 : ℝ) ∂μ) ^ (1 / 3 : ℝ) *
+          (∫⁻ x, h x ^ (3 / 2 : ℝ) ∂μ) ^ (1 / (3 / 2) : ℝ)) ^ (3 : ℝ) :=
+        ENNReal.rpow_le_rpow H (by norm_num)
+    _ = _ := by
+      rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
+        mul_comm]
+      norm_num
+
+/-- Jensen for cubes on a set of finite measure, indicator form. -/
+theorem lintegral_indicator_rpow_three_le {α : Type*} [MeasurableSpace α] (μ : Measure α)
+    {s : Set α} (hs : MeasurableSet s) {g : α → ℝ≥0∞} (hg : AEMeasurable g μ) :
+    (∫⁻ x, s.indicator g x ∂μ) ^ (3 : ℝ) ≤
+      μ s ^ (2 : ℝ) * ∫⁻ x, s.indicator (fun x => g x ^ (3 : ℝ)) x ∂μ := by
+  rw [lintegral_indicator hs, lintegral_indicator hs]
+  have H := lintegral_mul_rpow_three_le (μ.restrict s) (g := g) (h := fun _ => 1)
+    hg.restrict aemeasurable_const
+  simp only [mul_one, ENNReal.one_rpow, lintegral_const, Measure.restrict_apply_univ, one_mul] at H
+  exact H
+
+local notation "𝔼" => EuclideanSpace ℝ (Fin 3)
+
+/-- Ball average of `f` at `y`, radius `r`. -/
+def ballAvg (f : 𝔼 → ℂ) (r : ℝ) (y : 𝔼) : ℂ :=
+  (volume.real (closedBall y r))⁻¹ • ∫ a in closedBall y r, f a
+
+theorem volume_closedBall_pos {r : ℝ} (hr : 0 < r) (y : 𝔼) : 0 < volume (closedBall y r) :=
+  measure_closedBall_pos _ _ hr
+
+theorem volume_closedBall_ne_top (r : ℝ) (y : 𝔼) : volume (closedBall y r) ≠ ⊤ :=
+  measure_closedBall_lt_top.ne
+
+theorem integrableOn_closedBall {f : 𝔼 → ℂ} (hf : Continuous f) (y : 𝔼) (r : ℝ) :
+    IntegrableOn f (closedBall y r) :=
+  hf.locallyIntegrable.integrableOn_isCompact (isCompact_closedBall y r)
+
+/-- **L3 (step bound, before cubing).** -/
+theorem enorm_ballAvg_sub_le {f : 𝔼 → ℂ} (hf : Continuous f) {r s : ℝ} (hr : 0 < r) (hs : 0 < s)
+    (y : 𝔼) :
+    ‖ballAvg f r y - ballAvg f s y‖ₑ ≤
+      (volume (closedBall y r) * volume (closedBall y s))⁻¹ *
+        ∫⁻ a in closedBall y r, ∫⁻ b in closedBall y s, ‖f a - f b‖ₑ := by
+  set μ := volume.restrict (closedBall y r)
+  set ν := volume.restrict (closedBall y s)
+  have hVr := volume_closedBall_pos hr y
+  have hVs := volume_closedBall_pos hs y
+  have hVr' := volume_closedBall_ne_top r y
+  have hVs' := volume_closedBall_ne_top s y
+  set Vr := volume.real (closedBall y r)
+  set Vs := volume.real (closedBall y s)
+  have hVr0 : 0 < Vr := ENNReal.toReal_pos hVr.ne' hVr'
+  have hVs0 : 0 < Vs := ENNReal.toReal_pos hVs.ne' hVs'
+  have hfr := integrableOn_closedBall hf y r
+  have hfs := integrableOn_closedBall hf y s
+  haveI : IsFiniteMeasure μ := isFiniteMeasure_restrict.2 hVr'
+  haveI : IsFiniteMeasure ν := isFiniteMeasure_restrict.2 hVs'
+  have hin : ∀ a, ∫ b, (f a - f b) ∂ν = Vs • f a - ∫ b, f b ∂ν := by
+    intro a
+    rw [integral_sub (integrable_const _) hfs, integral_const, measureReal_restrict_apply_univ]
+  have hout : ∫ a, (∫ b, (f a - f b) ∂ν) ∂μ = Vs • ∫ a, f a ∂μ - Vr • ∫ b, f b ∂ν := by
+    simp_rw [hin]
+    have hi : Integrable (fun a => Vs • f a) μ := hfr.smul Vs
+    rw [integral_sub hi (integrable_const _),
+      integral_smul, integral_const, measureReal_restrict_apply_univ]
+  have hkey : ballAvg f r y - ballAvg f s y =
+      (Vr * Vs)⁻¹ • ∫ a, (∫ b, (f a - f b) ∂ν) ∂μ := by
+    rw [hout, ballAvg, ballAvg, smul_sub, smul_smul, smul_smul]
+    have h1 : (Vr * Vs)⁻¹ * Vs = Vr⁻¹ := by field_simp
+    have h2 : (Vr * Vs)⁻¹ * Vr = Vs⁻¹ := by field_simp
+    rw [h1, h2]
+  rw [hkey, enorm_smul]
+  have hc : ‖(Vr * Vs)⁻¹‖ₑ = (volume (closedBall y r) * volume (closedBall y s))⁻¹ := by
+    rw [Real.enorm_eq_ofReal (by positivity), ENNReal.ofReal_inv_of_pos (by positivity),
+      ENNReal.ofReal_mul hVr0.le]
+    simp only [Vr, Vs, measureReal_def, ENNReal.ofReal_toReal hVr', ENNReal.ofReal_toReal hVs']
+  rw [hc]
+  refine mul_le_mul' le_rfl ((enorm_integral_le_lintegral_enorm _).trans ?_)
+  exact lintegral_mono fun a => enorm_integral_le_lintegral_enorm _
+
+/-- **L2 (limit).** -/
+theorem tendsto_ballAvg {f : 𝔼 → ℂ} (hf : Continuous f) (y : 𝔼) :
+    Tendsto (fun r => ballAvg f r y) (𝓝[>] 0) (𝓝 (f y)) := by
+  rw [Metric.tendsto_nhdsWithin_nhds]
+  intro ε hε
+  obtain ⟨δ, hδ, hδf⟩ := Metric.continuous_iff.1 hf y (ε / 2) (by positivity)
+  refine ⟨δ, hδ, fun r hr hrδ => ?_⟩
+  have hr0 : 0 < r := hr
+  rw [Real.dist_eq, sub_zero, abs_of_pos hr0] at hrδ
+  have hVr := volume_closedBall_pos hr0 y
+  have hVr' := volume_closedBall_ne_top r y
+  set V := volume.real (closedBall y r)
+  have hV0 : 0 < V := ENNReal.toReal_pos hVr.ne' hVr'
+  have hfr := integrableOn_closedBall hf y r
+  have e : ballAvg f r y - f y = V⁻¹ • ∫ a in closedBall y r, (f a - f y) := by
+    rw [integral_sub hfr (integrableOn_const hVr'), setIntegral_const, ballAvg, smul_sub,
+      smul_smul, inv_mul_cancel₀ hV0.ne', one_smul]
+  rw [dist_eq_norm, e, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hV0]
+  have hb : ‖∫ a in closedBall y r, (f a - f y)‖ ≤ ε / 2 * V := by
+    have := norm_setIntegral_le_of_norm_le_const (μ := volume) (s := closedBall y r)
+      (f := fun a => f a - f y) (C := ε / 2) measure_closedBall_lt_top (fun a ha => by
+        show ‖f a - f y‖ ≤ ε / 2
+        rw [← dist_eq_norm]
+        exact (hδf a (lt_of_le_of_lt (mem_closedBall.1 ha) hrδ)).le)
+    simpa [mul_comm] using this
+  calc V⁻¹ * ‖∫ a in closedBall y r, (f a - f y)‖ ≤ V⁻¹ * (ε / 2 * V) :=
+        mul_le_mul_of_nonneg_left hb (by positivity)
+    _ = ε / 2 := by field_simp
+    _ < ε := by linarith
+
+theorem inv_rpow_three_mul_rpow_two {X : ℝ≥0∞} (h0 : X ≠ 0) (ht : X ≠ ⊤) :
+    X⁻¹ ^ (3 : ℝ) * X ^ (2 : ℝ) = X⁻¹ := by
+  rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num, show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num,
+    ENNReal.rpow_natCast, ENNReal.rpow_natCast]
+  have hX : X⁻¹ * X = 1 := ENNReal.inv_mul_cancel h0 ht
+  calc X⁻¹ ^ 3 * X ^ 2 = X⁻¹ * (X⁻¹ * X) * (X⁻¹ * X) := by ring
+    _ = X⁻¹ := by rw [hX, mul_one, mul_one]
+
+/-- Jensen for cubes on a set, restricted form. -/
+theorem setLIntegral_rpow_three_le {α : Type*} [MeasurableSpace α] (μ : Measure α) (s : Set α)
+    {g : α → ℝ≥0∞} (hg : AEMeasurable g (μ.restrict s)) :
+    (∫⁻ x in s, g x ∂μ) ^ (3 : ℝ) ≤ μ s ^ (2 : ℝ) * ∫⁻ x in s, g x ^ (3 : ℝ) ∂μ := by
+  have H := lintegral_mul_rpow_three_le (μ.restrict s) (g := g) (h := fun _ => 1)
+    hg aemeasurable_const
+  simpa only [mul_one, ENNReal.one_rpow, lintegral_const, Measure.restrict_apply_univ,
+    one_mul] using H
+
+theorem measurable_enorm_sub {f : 𝔼 → ℂ} (hf : Continuous f) :
+    Measurable (fun p : 𝔼 × 𝔼 => ‖f p.1 - f p.2‖ₑ ^ (3 : ℝ)) :=
+  ((hf.comp continuous_fst).sub (hf.comp continuous_snd)).measurable.enorm.pow_const _
+
+/-- **L3 (step bound, cubed).** For `s ≤ r`. -/
+theorem enorm_ballAvg_sub_rpow_le {f : 𝔼 → ℂ} (hf : Continuous f) {r s : ℝ} (hs : 0 < s)
+    (hsr : s ≤ r) (y : 𝔼) :
+    ‖ballAvg f r y - ballAvg f s y‖ₑ ^ (3 : ℝ) ≤
+      (volume (closedBall y r) * volume (closedBall y s))⁻¹ *
+        ∫⁻ a in closedBall y r, ∫⁻ b in closedBall y r, ‖f a - f b‖ₑ ^ (3 : ℝ) := by
+  have hr : 0 < r := hs.trans_le hsr
+  set Vr := volume (closedBall y r)
+  set Vs := volume (closedBall y s)
+  have hVr := (volume_closedBall_pos hr y).ne'
+  have hVs := (volume_closedBall_pos hs y).ne'
+  have hVr' := volume_closedBall_ne_top r y
+  have hVs' := volume_closedBall_ne_top s y
+  have hm1 : ∀ a, AEMeasurable (fun b => ‖f a - f b‖ₑ) (volume.restrict (closedBall y s)) :=
+    fun a => (continuous_const.sub hf).measurable.enorm.aemeasurable
+  have hm2 : AEMeasurable (fun a => ∫⁻ b in closedBall y s, ‖f a - f b‖ₑ)
+      (volume.restrict (closedBall y r)) :=
+    (Measurable.lintegral_prod_right'
+      ((hf.comp continuous_fst).sub (hf.comp continuous_snd)).measurable.enorm).aemeasurable
+  calc ‖ballAvg f r y - ballAvg f s y‖ₑ ^ (3 : ℝ)
+      ≤ ((Vr * Vs)⁻¹ * ∫⁻ a in closedBall y r, ∫⁻ b in closedBall y s, ‖f a - f b‖ₑ) ^ (3 : ℝ) :=
+        ENNReal.rpow_le_rpow (enorm_ballAvg_sub_le hf hr hs y) (by norm_num)
+    _ = (Vr * Vs)⁻¹ ^ (3 : ℝ) *
+          (∫⁻ a in closedBall y r, ∫⁻ b in closedBall y s, ‖f a - f b‖ₑ) ^ (3 : ℝ) :=
+        ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)
+    _ ≤ (Vr * Vs)⁻¹ ^ (3 : ℝ) * (Vr ^ (2 : ℝ) *
+          ∫⁻ a in closedBall y r, (∫⁻ b in closedBall y s, ‖f a - f b‖ₑ) ^ (3 : ℝ)) :=
+        mul_le_mul' le_rfl (setLIntegral_rpow_three_le _ _ hm2)
+    _ ≤ (Vr * Vs)⁻¹ ^ (3 : ℝ) * (Vr ^ (2 : ℝ) *
+          ∫⁻ a in closedBall y r, (Vs ^ (2 : ℝ) *
+            ∫⁻ b in closedBall y s, ‖f a - f b‖ₑ ^ (3 : ℝ))) :=
+        mul_le_mul' le_rfl (mul_le_mul' le_rfl
+          (lintegral_mono fun a => setLIntegral_rpow_three_le _ _ (hm1 a)))
+    _ = (Vr * Vs)⁻¹ ^ (3 : ℝ) * (Vr * Vs) ^ (2 : ℝ) *
+          ∫⁻ a in closedBall y r, ∫⁻ b in closedBall y s, ‖f a - f b‖ₑ ^ (3 : ℝ) := by
+        rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg (by norm_num) hVs'),
+          ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)]
+        ring
+    _ = (Vr * Vs)⁻¹ *
+          ∫⁻ a in closedBall y r, ∫⁻ b in closedBall y s, ‖f a - f b‖ₑ ^ (3 : ℝ) := by
+        rw [inv_rpow_three_mul_rpow_two (mul_ne_zero hVr hVs) (ENNReal.mul_ne_top hVr' hVs')]
+    _ ≤ _ := mul_le_mul' le_rfl (lintegral_mono fun a =>
+          lintegral_mono_set (closedBall_subset_closedBall hsr))
+
+/-- **L5 (base, pointwise).** -/
+theorem enorm_ballAvg_rpow_le {f : 𝔼 → ℂ} (hf : Continuous f) {r : ℝ} (hr : 0 < r) (y : 𝔼) :
+    ‖ballAvg f r y‖ₑ ^ (3 : ℝ) ≤
+      (volume (closedBall y r))⁻¹ * ∫⁻ a in closedBall y r, ‖f a‖ₑ ^ (3 : ℝ) := by
+  set V := volume (closedBall y r)
+  have hV := (volume_closedBall_pos hr y).ne'
+  have hV' := volume_closedBall_ne_top r y
+  have h1 : ‖ballAvg f r y‖ₑ ≤ V⁻¹ * ∫⁻ a in closedBall y r, ‖f a‖ₑ := by
+    rw [ballAvg, enorm_smul, Real.enorm_eq_ofReal (by positivity), measureReal_def,
+      ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos hV hV'), ENNReal.ofReal_toReal hV']
+    exact mul_le_mul' le_rfl (enorm_integral_le_lintegral_enorm _)
+  calc ‖ballAvg f r y‖ₑ ^ (3 : ℝ) ≤ (V⁻¹ * ∫⁻ a in closedBall y r, ‖f a‖ₑ) ^ (3 : ℝ) :=
+        ENNReal.rpow_le_rpow h1 (by norm_num)
+    _ = V⁻¹ ^ (3 : ℝ) * (∫⁻ a in closedBall y r, ‖f a‖ₑ) ^ (3 : ℝ) :=
+        ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)
+    _ ≤ V⁻¹ ^ (3 : ℝ) * (V ^ (2 : ℝ) * ∫⁻ a in closedBall y r, ‖f a‖ₑ ^ (3 : ℝ)) :=
+        mul_le_mul' le_rfl (setLIntegral_rpow_three_le _ _ hf.measurable.enorm.aemeasurable)
+    _ = _ := by rw [← mul_assoc, inv_rpow_three_mul_rpow_two hV hV']
+
+end MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D
