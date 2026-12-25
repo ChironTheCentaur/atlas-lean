@@ -929,6 +929,129 @@ theorem gauge_fix_pos {L : ℝ} (hL : 0 < L) (hCR : CollarRegularity L hL) :
     have h : Λ ^ 2 ≤ 10 ^ 9 * c' + KF + Λ ^ 2 + 1 := by nlinarith
     gcongr
 
+set_option maxHeartbeats 800000 in
+/-- **The boundary-fixing gauge for `ε = 0`**: the gauge of `gauge_with_error` (cutoff
+`gaugeCut`, equal to `1` on `Q_{L+3/8}`) already fixes `∂Q_L`, because the corrector vanishes on
+the exterior collar; and its divergence vanishes everywhere. -/
+theorem gauge_fix_zero {L : ℝ} (hL : 0 < L) (hCR : CollarRegularity L hL) :
+    ∃ δ₀ : ℝ, 0 < δ₀ ∧ ∃ K : ℝ, 0 < K ∧
+      ∀ (δ : ℝ) (P : R3 → Matrix (Fin 3) (Fin 3) ℝ)
+        (hPc : ∀ i j, Continuous fun x => (1 + P x) i j)
+        (h1c : ∀ i j : Fin 3, Continuous fun _ : R3 => (1 : Matrix (Fin 3) (Fin 3) ℝ) i j)
+        (hE : IsAnisoElliptic (1 / 2) 2 fun x => 1 + P x)
+        (hE1 : IsAnisoElliptic (1 / 2) 2 fun _ : R3 => 1),
+        δ ≤ δ₀ → MSmall 18 δ P → (∀ x, x ∉ boxSetND b3 L → P x = 0) →
+        GapLe hL (by norm_num : (0 : ℝ) < 1 / 2) hPc h1c hE hE1 0 →
+        FixConcl L hL P K δ 0 := by
+  obtain ⟨δ₁, hδ₁, η₁, -, K₁, hK₁, hcr⟩ := hCR
+  obtain ⟨cg, hcg0, hcg⟩ := exists_small_cubeCut (cutA_pos hL) (cutA_lt_cutB L) 6
+  set c' : ℝ := 64 * (cg * K₁) + 1 with hc'def
+  have hc'1 : 1 ≤ c' := by have : 0 ≤ 64 * (cg * K₁) := by positivity
+                           linarith
+  have hc'0 : 0 < c' := by linarith
+  set Λ := liftConst (L + 1)
+  refine ⟨min δ₁ (1 / (10 ^ 10 * c')), lt_min hδ₁ (by positivity), 10 ^ 9 * c' + Λ ^ 2 + 1,
+    by positivity, ?_⟩
+  intro δ P hPc h1c hE hE1 hδ hP hP0 hgap
+  have hδ0 : 0 ≤ δ := (hP 0 0).nonneg
+  have hδa : δ ≤ δ₁ := hδ.trans (min_le_left _ _)
+  have hcδ : 10 ^ 10 * (c' * δ) ≤ 1 := by
+    have h := hδ.trans (min_le_right _ _)
+    rw [le_div_iff₀ (by positivity)] at h; linarith
+  choose w hw using fun j => hcr δ 0 P hPc h1c hE hE1 hδa hP hP0 le_rfl hgap j
+  have hwz : ∀ l, ∀ x ∈ collarW L, w l x = 0 := fun l => (hw l).2.2.1 rfl
+  have hv : ∀ l, Small 6 (c' * δ) fun y => gaugeCut hL y * w l y := fun l =>
+    (hcg.mul (hw l).1).mono (by
+      have := mul_nonneg hK₁.le hδ0
+      have := mul_nonneg hcg0 this
+      simp only [hc'def]; nlinarith)
+  have h0' : ∀ l x, (∃ j, (L + 7 / 16) / 2 ≤ |x j|) → gaugeCut hL x * w l x = 0 :=
+    fun l x hx => by
+      unfold gaugeCut; rw [cubeCut_eq_zero _ _ (by simpa [cutB] using hx), zero_mul]
+  obtain ⟨D', hF, hK, -, hGc, hb⟩ :=
+    exists_cubeDiffeo (L := L + 7 / 16) hv (by norm_num [Nat.factorial]; nlinarith) h0'
+  have hin : ∀ x ∈ D'.K, ∀ i : Fin 3, |x i| < (L + 1) / 2 := fun x hx i => by
+    rw [hK] at hx
+    have := (mem_closedBox3_iff.1 hx) i
+    linarith
+  set D : CubeDiffeo (L + 1) := D'.shrink hin
+  have hFD : D.F = fun x => x + vecOf (fun l y => gaugeCut hL y * w l y) x := hF
+  have hvz : ∀ l x, (∃ j, L / 2 ≤ |x j|) → gaugeCut hL x * w l x = 0 := by
+    intro l x ⟨j, hj⟩
+    by_cases hall : ∀ i, |x i| ≤ (L + 1 / 2) / 2
+    · rw [hwz l x ⟨⟨j, hj⟩, hall⟩, mul_zero]
+    · push Not at hall
+      obtain ⟨i, hi⟩ := hall
+      unfold gaugeCut; rw [cubeCut_eq_zero _ _ ⟨i, by unfold cutB; linarith⟩, zero_mul]
+  have hfix : ∀ x : R3, (∃ j, L / 2 ≤ |x j|) → D.F x = x := by
+    intro x hx
+    rw [hFD]
+    have : vecOf (fun l y => gaugeCut hL y * w l y) x = 0 := by
+      ext l; rw [vecOf_apply, hvz l x hx]; rfl
+    dsimp only
+    rw [this, add_zero]
+  have hKs : ∀ y ∈ D.K, ∀ i, |y i| < (L + 1 / 2) / 2 := fun y hy i => by
+    change y ∈ D'.K at hy
+    rw [hK] at hy
+    have := (mem_closedBox3_iff.1 hy) i
+    linarith
+  have hP5 : MSmall 5 (c' * δ) P :=
+    (mSmall_of_le hP (by norm_num)).mono (by nlinarith)
+  have hH5 := mSmall_push D hv hFD (hGc.of_le (by norm_num))
+    (fun k hk1 hk5 x => hb k hk1 (by omega) x) hP5 (by nlinarith)
+  have hA1 : ∀ i k, ContDiff ℝ 1 fun x => (1 + P x) i k := fun i k => by
+    simp only [Matrix.add_apply]
+    exact contDiff_const.add ((hP i k).1.of_le (by norm_num))
+  have hv2 : ∀ l, ContDiff ℝ 2 fun y => gaugeCut hL y * w l y := fun l =>
+    (hv l).1.of_le (by norm_num)
+  have hw2 : ∀ l, ContDiff ℝ 2 (w l) := fun l => (hw l).1.1.of_le (by norm_num)
+  have hzero : ∀ k x, srcDiv D (A := fun x => 1 + P x) k x = 0 := by
+    intro k x
+    by_cases h1 : x ∈ innerCube L
+    · exact srcDiv_eq_zero_inner hL hPc hE D hw2 hFD k (hw k).2.1 hA1 x h1
+    have h1' : ∃ i, cutA L ≤ |x i| := by
+      have : ¬ ∀ i : Fin 3, |x i| < cutA L := h1
+      push Not at this; exact this
+    have h2 : ∃ i, L / 2 < |x i| := by
+      obtain ⟨i, hi⟩ := h1'; exact ⟨i, by unfold cutA at hi; linarith⟩
+    refine srcDiv_eq_zero_of_eventually D hv2 hFD hP0 k h2 ?_
+    by_cases hB : ∃ i, cutB L < |x i|
+    · filter_upwards [(isOpen_gt_some (cutB L)).mem_nhds hB] with y hy
+      obtain ⟨i, hi⟩ := hy
+      unfold gaugeCut; rw [cubeCut_eq_zero _ _ ⟨i, hi.le⟩, zero_mul]
+    · push Not at hB
+      have hx : x ∈ {y : R3 | ∃ i : Fin 3, L / 2 < |y i|} ∩
+          {y : R3 | ∀ i : Fin 3, |y i| < (L + 1 / 2) / 2} :=
+        ⟨h2, fun i => by have := hB i; unfold cutB at this; linarith⟩
+      filter_upwards [((isOpen_gt_some (L / 2)).inter (isOpen_lt_all _)).mem_nhds hx] with y hy
+      rw [hwz k y ⟨by obtain ⟨i, hi⟩ := hy.1; exact ⟨i, hi.le⟩, fun i => (hy.2 i).le⟩, mul_zero]
+  have hint : ∀ k, ∫ x, |srcDiv D (A := fun x => 1 + P x) k x| ≤ 0 := fun k => by
+    simp [hzero k]
+  obtain ⟨hH0, hsym, hfour, htr⟩ := clauses_of_gauge hL hPc hE hP0 le_rfl hgap D hfix hKs hH5
+    (by nlinarith) hA1 hint
+  refine ⟨D, hfix, fun y => D.push (fun x => 1 + P x) y - 1, fun y => (add_sub_cancel _ _).symm,
+    hH5.mono (by nlinarith [sq_nonneg Λ, hδ0]), hH0, hsym, fun κ k => ?_,
+    fun u v hu hv' => (htr u v hu hv').trans ?_⟩
+  · refine (hfour κ k).trans ?_
+    rw [Real.zero_rpow (by norm_num)]; simp
+  · simp
+
+/-- **Rung T2-L4: the boundary-fixing gauge input `GaugeWithErrorFix`, from the named collar
+input.** -/
+theorem gauge_with_error_fix {L : ℝ} (hL : 0 < L) (hCR : CollarRegularity L hL) :
+    GaugeWithErrorFix L hL := by
+  obtain ⟨δp, hδp, Kp, hKp, hp⟩ := gauge_fix_pos hL hCR
+  obtain ⟨δz, hδz, Kz, hKz, hz⟩ := gauge_fix_zero hL hCR
+  refine ⟨min δp δz, lt_min hδp hδz, Kp + Kz, by positivity, ?_⟩
+  intro δ ε P hPc h1c hE hE1 hδ hP hP0 hε hgap
+  have hδ0 : 0 ≤ δ := (hP 0 0).nonneg
+  rcases hε.eq_or_lt with h0 | hpos
+  · subst h0
+    exact (hz δ P hPc h1c hE hE1 (hδ.trans (min_le_right _ _)) hP hP0 hgap).mono
+      (by linarith) hδ0 le_rfl
+  · exact (hp δ ε P hPc h1c hE hE1 (hδ.trans (min_le_left _ _)) hP hP0 hpos hgap).mono
+      (by linarith) hδ0 hε
+
 end Assembly
 
 end MathlibExt.Analysis.Scattering.NearConstantGaugeFix3D
