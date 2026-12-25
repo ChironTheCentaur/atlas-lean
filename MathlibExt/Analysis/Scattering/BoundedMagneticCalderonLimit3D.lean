@@ -236,7 +236,8 @@ theorem cgo_hasWeakGradIn {ζ : Fin 3 → ℂ} {b r : R3 → ℂ} {Gr : Fin 3 �
     (hr : IsGlobalH1 r Gr) (R' : ℝ) :
     HasWeakGradIn R' (fun x ↦ ez (-ζ) x * (b x + r x))
       (fun j x ↦ ez (-ζ) x * (pd j b x + Gr j x - ζ j * (b x + r x))) := by
-  have h := hasWeakGradIn_ez_mul (-ζ) (IsGlobalH1.hasWeakGradIn (IsGlobalH1.add (isGlobalH1_test hb) hr) R')
+  have h := hasWeakGradIn_ez_mul (-ζ)
+    (IsGlobalH1.hasWeakGradIn (IsGlobalH1.add (isGlobalH1_test hb) hr) R')
   convert h using 3 with j x
   simp only [Pi.neg_apply]; ring
 
