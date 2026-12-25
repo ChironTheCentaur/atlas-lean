@@ -309,6 +309,81 @@ theorem besselBound_of_fourier_kernel {A : L2 →L[ℂ] L2} (w : R3 → ℂ) (K 
       _ ≤ ‖w ξ‖ₑ ^ 2 * ENNReal.ofReal (‖K ξ‖ ^ 2) := by
           gcongr; exact hpt ξ
 
+
+/-! ## Section 4: operator algebra of the pieces -/
+
+section Pieces
+
+/-- A Bessel bound passes to the operator from its adjoint. -/
+theorem besselBound_of_adjoint {A : L2 →L[ℂ] L2} {M : ℝ} (h : BesselBound (adjoint A) M) :
+    BesselBound A M := by
+  obtain ⟨w, b, -⟩ := exists_hilbertBasis ℂ L2
+  refine besselBound_of_hilbertBasis_adjoint b A fun s => ?_
+  have hv : Orthonormal ℂ (fun j : Fin s.card => b (s.equivFin.symm j)) :=
+    b.orthonormal.comp _ (Subtype.val_injective.comp s.equivFin.symm.injective)
+  have := h s.card _ hv
+  calc ∑ i ∈ s, ‖adjoint A (b i)‖ ^ 2 = ∑ j : Fin s.card, ‖adjoint A (b (s.equivFin.symm j))‖ ^ 2 := by
+        rw [← Finset.sum_coe_sort s]
+        exact (Fintype.sum_equiv s.equivFin _ _ fun i => by simp).trans rfl
+    _ ≤ M := this
+
+/-- A Bessel bound survives composition on the left with a contraction. -/
+theorem besselBound_comp_contraction {A B : L2 →L[ℂ] L2} {M : ℝ} (hB : ∀ x, ‖B x‖ ≤ ‖x‖)
+    (h : BesselBound A M) : BesselBound (B * A) M := by
+  intro n v hv
+  refine le_trans (Finset.sum_le_sum fun j _ => ?_) (h n v hv)
+  rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
+  exact pow_le_pow_left₀ (norm_nonneg _) (hB _) 2
+
+theorem norm_lowCut_apply_le (τ R : ℝ) (x : L2) : ‖lowCut τ R x‖ ≤ ‖x‖ := by
+  rw [← (Lp.fourierTransformₗᵢ R3 ℂ).norm_map (lowCut τ R x),
+    ← (Lp.fourierTransformₗᵢ R3 ℂ).norm_map x, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),
+    norm_sq_eq_toReal, norm_sq_eq_toReal]
+  refine ENNReal.toReal_mono (lintegral_enorm_sq_ne_top _) (lintegral_mono_ae ?_)
+  filter_upwards [fourier_lowCut τ R x] with ξ h
+  rw [h, eNorm_mul]
+  rcases lowIndFn_mem τ R ξ with e | e <;> simp [e]
+
+theorem norm_highCut_apply_le (τ R : ℝ) (x : L2) : ‖highCut τ R x‖ ≤ ‖x‖ := by
+  rw [← (Lp.fourierTransformₗᵢ R3 ℂ).norm_map (highCut τ R x),
+    ← (Lp.fourierTransformₗᵢ R3 ℂ).norm_map x, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),
+    norm_sq_eq_toReal, norm_sq_eq_toReal]
+  refine ENNReal.toReal_mono (lintegral_enorm_sq_ne_top _) (lintegral_mono_ae ?_)
+  filter_upwards [fourier_highCut τ R x] with ξ h
+  rw [h, eNorm_mul]
+  rcases lowIndFn_mem τ R ξ with e | e <;> simp [e]
+
+theorem lowCut_mul_highCut (τ R : ℝ) : lowCut τ R * highCut τ R = 0 := by
+  rw [highCut, mul_sub, mul_one, lowCut_mul_self, sub_self]
+
+theorem highCut_mul_lowCut (τ R : ℝ) : highCut τ R * lowCut τ R = 0 := by
+  rw [highCut, sub_mul, one_mul, lowCut_mul_self, sub_self]
+
+variable {τ : ℝ} {F : HabFrame}
+
+theorem ring_piece₁ {A : Type*} [Ring A] (L H T P : A) (hc : T * L = L * T) (hLH : L * H = 0) :
+    L * (T + P) * H = L * P * H := by
+  rw [mul_add, add_mul, ← hc, mul_assoc T, hLH, mul_zero, zero_add]
+
+theorem ring_piece₂ {A : Type*} [Ring A] (L H T P : A) (hc : T * L = L * T) (hHL : H * L = 0) :
+    H * (T + P) * L = H * (P * L) := by
+  rw [mul_add, add_mul, mul_assoc H T, hc, ← mul_assoc H L, hHL, zero_mul, zero_add, mul_assoc]
+
+/-- **The three pieces are perturbation pieces**: `𝒯₀` commutes with `ℒ_τ`. -/
+theorem pieces_eq (hτ : τ ≠ 0) (R : ℝ) (S : HabXDotSp τ F →L⋆[ℂ] HabXDotSp τ F →L[ℂ] ℂ) :
+    lowCut τ R * opT hτ F S * highCut τ R = lowCut τ R * opPert hτ F S * highCut τ R ∧
+    highCut τ R * opT hτ F S * lowCut τ R = highCut τ R * (opPert hτ F S * lowCut τ R) ∧
+    lowCut τ R * (opT hτ F S - opT0L hτ F) * lowCut τ R =
+      lowCut τ R * opPert hτ F S * lowCut τ R := by
+  have hT : opT hτ F S = opT0L hτ F + opPert hτ F S := rfl
+  have hc := opT0_mul_lowCut hτ F R
+  refine ⟨?_, ?_, ?_⟩
+  · rw [hT]; exact ring_piece₁ _ _ _ _ hc (lowCut_mul_highCut τ R)
+  · rw [hT]; exact ring_piece₂ _ _ _ _ hc (highCut_mul_lowCut τ R)
+  · rw [hT, add_sub_cancel_left]
+
+end Pieces
+
 /-! ## Section 3: the Fourier side of `𝒜 ℛ 𝒜 ℒ_τ` -/
 
 section Kernel
@@ -597,6 +672,73 @@ theorem besselBound_opPert_lowCut {R : ℝ} (hR : 0 ≤ R) {M : ℝ} (hM0 : 0 �
     refine lintegral_congr_ae ?_
     filter_upwards [(P.memLp_conj_kern hR ξ).coeFn_toLp] with ξ' h
     rw [h, RCLike.eNorm_conj]
+
+/-- The adjoint family: `c ↦ conj c`, `L₁ ↔ L₂`, `a ↔ b`. -/
+def swap : LowFamily hτ F η ι where
+  c j := star (P.c j)
+  L₁ := P.L₂
+  L₂ := P.L₁
+  a := P.b
+  b := P.a
+  hci j := by
+    have h := Complex.conjCLE.toContinuousLinearMap.integrable_comp (P.hci j)
+    exact h.congr (Lp.coeFn_star (P.c j)).symm
+  hη2 j := by
+    filter_upwards [P.hη2 j, Lp.coeFn_star (P.c j)] with x h hs
+    rw [hs]
+    have := congrArg conj h
+    simpa [map_mul, map_pow, Complex.conj_ofReal] using this
+  h₁ := P.h₂
+  h₂ := P.h₁
+  ha := P.hb
+  hb := P.ha
+
+theorem inner_mulCoef_star (c : Lp ℂ ∞ (volume : Measure R3)) (f g : L2) :
+    ⟪mulCoef c f, g⟫_ℂ = ⟪f, mulCoef (star c) g⟫_ℂ := by
+  rw [L2.inner_def, L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_mulCoef c f, coeFn_mulCoef (star c) g, Lp.coeFn_star c] with x h1 h2 h3
+  rw [h1, h2, h3, RCLike.inner_apply', RCLike.inner_apply', Pi.star_apply, map_mul]
+  simp only [RCLike.star_def]
+  ring
+
+/-- **`(𝒜ℛ𝒜)† = 𝒜ℛ†𝒜`** for the adjoint family. -/
+theorem adjoint_opPert : adjoint (opPert hτ.ne' F P.form) = opPert hτ.ne' F P.swap.form := by
+  refine ContinuousLinearMap.ext fun z => ext_inner_left ℂ fun w => ?_
+  rw [adjoint_inner_right, ← inner_conj_symm, inner_opPert, inner_opPert, form, form,
+    sum_apply, sum_apply, sum_apply, sum_apply, map_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [coefForm_apply, coefForm_apply, inner_conj_symm, inner_mulCoef_star]
+  rfl
+
+/-- **The three pieces of `T - 𝒮`** for `T = 𝒯(form)`, from the column kernel bounds of the family
+and of its adjoint. -/
+theorem besselBound_pieces {R : ℝ} (hR : 0 ≤ R) {M : ℝ} (hM0 : 0 ≤ M)
+    (hM : P.kerM R ≤ ENNReal.ofReal M) (hM' : P.swap.kerM R ≤ ENNReal.ofReal M) :
+    BesselBound (lowCut τ R * opT hτ.ne' F P.form * highCut τ R) M ∧
+    BesselBound (highCut τ R * opT hτ.ne' F P.form * lowCut τ R) M ∧
+    BesselBound (lowCut τ R * (opT hτ.ne' F P.form - opT0L hτ.ne' F) * lowCut τ R) M := by
+  obtain ⟨e1, e2, e3⟩ := pieces_eq hτ.ne' R P.form
+  have col := P.besselBound_opPert_lowCut hR hM0 hM
+  have col' := P.swap.besselBound_opPert_lowCut hR hM0 hM'
+  refine ⟨?_, ?_, ?_⟩
+  · rw [e1]
+    refine besselBound_of_adjoint ?_
+    have : adjoint (lowCut τ R * opPert hτ.ne' F P.form * highCut τ R) =
+        highCut τ R * (opPert hτ.ne' F P.swap.form ∘L lowCut τ R) := by
+      simp only [ContinuousLinearMap.mul_def, adjoint_comp, lowCut_adjoint, highCut_adjoint,
+        adjoint_opPert]
+    rw [this]
+    exact besselBound_comp_contraction (norm_highCut_apply_le τ R) col'
+  · rw [e2]
+    exact besselBound_comp_contraction (norm_highCut_apply_le τ R) col
+  · rw [e3]
+    refine besselBound_of_adjoint ?_
+    have : adjoint (lowCut τ R * opPert hτ.ne' F P.form * lowCut τ R) =
+        lowCut τ R * (opPert hτ.ne' F P.swap.form ∘L lowCut τ R) := by
+      simp only [ContinuousLinearMap.mul_def, adjoint_comp, lowCut_adjoint, adjoint_opPert]
+    rw [this]
+    exact besselBound_comp_contraction (norm_lowCut_apply_le τ R) col'
 
 end LowFamily
 
