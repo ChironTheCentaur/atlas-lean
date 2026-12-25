@@ -900,7 +900,8 @@ lemma serF_cv (c c' : L1 Z3) (x : Fin 3 → ℝ) : serF ⇑(cv c c') x = serF �
 /-- The point reflection `x ↦ (σ_i x_i)`. -/
 def flipPt (s : Fin 3 → Bool) (x : Fin 3 → ℝ) : Fin 3 → ℝ := fun i => (sg (s i) : ℝ) * x i
 
-lemma ex_flipE (s : Fin 3 → Bool) (k : Z3) (x : Fin 3 → ℝ) : ex (flipE s k) x = ex k (flipPt s x) := by
+lemma ex_flipE (s : Fin 3 → Bool) (k : Z3) (x : Fin 3 → ℝ) :
+    ex (flipE s k) x = ex k (flipPt s x) := by
   rw [ex, ex, Lk_apply, Lk_apply]
   congr 3
   refine Finset.sum_congr rfl fun i _ => ?_
