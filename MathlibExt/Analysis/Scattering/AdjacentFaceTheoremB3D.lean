@@ -96,7 +96,7 @@ theorem embH1_congr (hL : 0 < L) {f f' : R3 → ℝ} (e : f = f') (hf : ContDiff
   subst e; rfl
 
 /-- `pairing_swap01` with the pulled-back functions named. -/
-theorem pairing_swap01' (hL : 0 < L) {c C : ℝ} (hc : 0 < c) {γ : R3 → ℝ} (hγ : Continuous γ)
+theorem pairing_swap01_of_eq (hL : 0 < L) {c C : ℝ} (hc : 0 < c) {γ : R3 → ℝ} (hγ : Continuous γ)
     (hb : ∀ x, c ≤ γ x ∧ γ x ≤ C) {f g f' g' : R3 → ℝ} (hf : ContDiff ℝ 1 f)
     (hg : ContDiff ℝ 1 g) (hf' : ContDiff ℝ 1 f') (hg' : ContDiff ℝ 1 g')
     (ef : f' = f ∘ swap01) (eg : g' = g ∘ swap01) :
@@ -260,9 +260,11 @@ theorem edgeTestData_of_patches (hL : 0 < L) {c C σ m A : ℝ} (hc : 0 < c) (hm
       have := hs h
       rw [mem_ball, LinearIsometryEquiv.dist_map] at this
       exact this
-    have e₁ := pairing_swap01' hL hc hγ₁ hb₁ (contDiff_one_of_top hgOut') (contDiff_one_of_top hHs)
+    have e₁ := pairing_swap01_of_eq hL hc hγ₁ hb₁
+      (contDiff_one_of_top hgOut') (contDiff_one_of_top hHs)
       (contDiff_one_of_top hgIn') (contDiff_one_of_top hH) (sepOut_comp_swap01 _ _ _).symm eH
-    have e₂ := pairing_swap01' hL hc hγ₂ hb₂ (contDiff_one_of_top hgOut') (contDiff_one_of_top hHs)
+    have e₂ := pairing_swap01_of_eq hL hc hγ₂ hb₂
+      (contDiff_one_of_top hgOut') (contDiff_one_of_top hHs)
       (contDiff_one_of_top hgIn') (contDiff_one_of_top hH) (sepOut_comp_swap01 _ _ _).symm eH
     rw [e₁, e₂, weakAnisoDtNPairing_symm,
       weakAnisoDtNPairing_symm (hA_cont := continuous_isoMat3 hγ₂)]
@@ -271,10 +273,12 @@ theorem edgeTestData_of_patches (hL : 0 < L) {c C σ m A : ℝ} (hc : 0 < c) (hm
     fun x _ hx0 => sepIn_eq_zero_of_face hθ hx0
   have key := pairing_eq_sepOut_of_face hL hc hm hσ0 hσL (affineLayer_swap01 h₁)
     (affineLayer_swap01 h₂) hγ₁' hγ₂' hb₁' hb₂' hgIn' hgIn0 hqF hδ hdata' hρ hρz hη
-  have f₁ := pairing_swap01' hL hc hγ₁ hb₁ (contDiff_one_of_top hgOut') (contDiff_one_of_top hhIn')
+  have f₁ := pairing_swap01_of_eq hL hc hγ₁ hb₁
+      (contDiff_one_of_top hgOut') (contDiff_one_of_top hhIn')
     (contDiff_one_of_top hgIn') (contDiff_one_of_top hhOut') (sepOut_comp_swap01 _ _ _).symm
     (sepIn_comp_swap01 _ _ _).symm
-  have f₂ := pairing_swap01' hL hc hγ₂ hb₂ (contDiff_one_of_top hgOut') (contDiff_one_of_top hhIn')
+  have f₂ := pairing_swap01_of_eq hL hc hγ₂ hb₂
+      (contDiff_one_of_top hgOut') (contDiff_one_of_top hhIn')
     (contDiff_one_of_top hgIn') (contDiff_one_of_top hhOut') (sepOut_comp_swap01 _ _ _).symm
     (sepIn_comp_swap01 _ _ _).symm
   rw [weakAnisoDtNPairing_symm, weakAnisoDtNPairing_symm (hA_cont := continuous_isoMat3 hγ₂),
@@ -357,9 +361,10 @@ theorem centrePatch_bdry (hL : 0 < L) (j : Fin 3) :
   · simp [h, (half_pos hL).le]
 
 /-- **Non-vacuity of Theorem B.** Every hypothesis of `adjacent_face_calderon_unique_anywhere` is
-met by a conductivity that is not constant, `√γ = 4L + x₀` on the closed box, with `γ₁ = γ₂ = γ`, the
-Dirichlet patch the ball of radius `L/4` around the centre of the face `{x₁ = L/2}` and the Neumann
-patch the same ball on the face `{x₀ = L/2}`. The patches are disjoint and stay a distance `L/4`
+met by a conductivity that is not constant, `√γ = 4L + x₀` on the closed box, with
+`γ₁ = γ₂ = γ`, the Dirichlet patch the ball of radius `L/4` around the centre of the face
+`{x₁ = L/2}` and the Neumann patch the same ball on the face `{x₀ = L/2}`. The patches are disjoint
+and stay a distance `L/4`
 away from the common edge (`|x₀| < L/4` on the first, `|x₁| < L/4` on the second), so Theorem A
 (half-discs at a common edge point) does not apply to them. -/
 theorem adjacent_face_calderon_unique_anywhere_nonvacuous {L R : ℝ} (hL : 0 < L)
