@@ -111,4 +111,87 @@ lemma integral_pdC_pdC_mul {F G : R3 → ℂ} (hF : ContDiff ℝ 2 F) (hFc : Has
   have h3 : ∫ x, pdC j F x * pdC j G x = -∫ x, F x * pdC j (pdC j G) x := h2
   rw [h3, neg_neg]
 
+/-! ### Real Laplacian versus complex partials -/
+
+lemma pdC_ofReal {f : R3 → ℝ} (hf : Differentiable ℝ f) (j : Fin 3) :
+    pdC j (fun x => (f x : ℂ)) = fun x => (pd j f x : ℂ) := by
+  funext x
+  have h := Complex.ofRealCLM.hasFDerivAt.comp x (hf x).hasFDerivAt
+  simp only [pdC, pd]
+  rw [show (fun x => (f x : ℂ)) = Complex.ofRealCLM ∘ f from rfl, h.fderiv]
+  rfl
+
+lemma sum_pdC_pdC_ofReal {f : R3 → ℝ} (hf : ContDiff ℝ 2 f) (x : R3) :
+    ∑ j, pdC j (pdC j (fun y => (f y : ℂ))) x = (lap f x : ℂ) := by
+  rw [lap]; push_cast
+  refine Finset.sum_congr rfl fun j _ => ?_
+  have h1 : Differentiable ℝ (pd j f) := by
+    have : ContDiff ℝ 1 (fun y => fderiv ℝ f y) := hf.fderiv_right (m := 1) (by norm_num)
+    exact (this.clm_apply contDiff_const).differentiable (by norm_num)
+  rw [pdC_ofReal (hf.differentiable (by norm_num)) j, pdC_ofReal h1 j]
+
+lemma contDiff_ofReal_comp {n : ℕ} {f : R3 → ℝ} (hf : ContDiff ℝ n f) :
+    ContDiff ℝ n (fun x => (f x : ℂ)) :=
+  Complex.ofRealCLM.contDiff.comp hf
+
+/-- `∫ (Δf) G = ∫ f (Σ_j ∂_j∂_j G)` for real `f ∈ C²_c` and complex `G ∈ C²`. -/
+theorem integral_lap_mul {f : R3 → ℝ} (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f)
+    {G : R3 → ℂ} (hG : ContDiff ℝ 2 G) :
+    ∫ x, (lap f x : ℂ) * G x = ∫ x, (f x : ℂ) * ∑ j, pdC j (pdC j G) x := by
+  have hF := contDiff_ofReal_comp hf
+  have hFc : HasCompactSupport fun x => (f x : ℂ) := hfc.comp_left Complex.ofReal_zero
+  have hint1 : ∀ j, MeasureTheory.Integrable fun x => pdC j (pdC j fun y => (f y : ℂ)) x * G x :=
+    fun j => ((contDiff_pdC (n := 0) (contDiff_pdC (n := 1) hF j) j).continuous.mul
+      hG.continuous).integrable_of_hasCompactSupport
+      ((hasCompactSupport_pdC (hasCompactSupport_pdC hFc j) j).mul_right)
+  have hint2 : ∀ j, MeasureTheory.Integrable fun x => (f x : ℂ) * pdC j (pdC j G) x :=
+    fun j => (hF.continuous.mul (contDiff_pdC (n := 0) (contDiff_pdC (n := 1) hG j) j).continuous)
+      |>.integrable_of_hasCompactSupport hFc.mul_right
+  simp_rw [← sum_pdC_pdC_ofReal hf, Finset.sum_mul, Finset.mul_sum]
+  rw [MeasureTheory.integral_finsetSum _ fun j _ => hint1 j,
+    MeasureTheory.integral_finsetSum _ fun j _ => hint2 j]
+  exact Finset.sum_congr rfl fun j _ => integral_pdC_pdC_mul hF hFc hG j
+
+/-! ### The characters are eigenfunctions -/
+
+lemma pdC_ex (l : Z3) (j : Fin 3) : pdC j (ex l) = fun x => (Complex.I * l j) * ex l x := by
+  funext x
+  rw [pdC, (hasFDerivAt_ex l x).fderiv]
+  simp [Lk_single, mul_comm]
+
+lemma sum_pdC_pdC_ex (l : Z3) (x : R3) :
+    ∑ j, pdC j (pdC j (ex l)) x = -((kn l : ℂ) ^ 2) * ex l x := by
+  have h : ∀ j, pdC j (pdC j (ex l)) = fun x => (Complex.I * l j) ^ 2 * ex l x := by
+    intro j
+    rw [pdC_ex]
+    funext y
+    have : pdC j (fun x => (Complex.I * l j) * ex l x) y =
+        (Complex.I * l j) * pdC j (ex l) y := by
+      simp only [pdC]
+      rw [fderiv_const_mul ((hasFDerivAt_ex l y).differentiableAt)]
+      rfl
+    rw [this, pdC_ex]; ring
+  simp only [h]
+  rw [← Finset.sum_mul, kn_sq_eq]
+  congr 1
+  rw [← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  ring_nf; rw [Complex.I_sq]; ring
+
+lemma contDiff_ex (l : Z3) : ContDiff ℝ 2 (ex l) :=
+  Complex.contDiff_exp.comp (Lk l).contDiff
+
+/-- Fourier coefficient on the `2π`-torus of a compactly supported function. -/
+def cf (f : R3 → ℝ) (k : Z3) : ℂ := (1 / (2 * π) ^ 3 : ℂ) * ∫ x, (f x : ℂ) * ex (-k) x
+
+/-- `(Δf)^_k = −|k|² f̂_k`. -/
+theorem cf_lap {f : R3 → ℝ} (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) (k : Z3) :
+    cf (lap f) k = -((kn k : ℂ) ^ 2) * cf f k := by
+  rw [cf, cf, integral_lap_mul hf hfc (contDiff_ex (-k))]
+  simp_rw [sum_pdC_pdC_ex, kn_neg]
+  rw [show (fun x => (f x : ℂ) * (-((kn k : ℂ) ^ 2) * ex (-k) x)) =
+    fun x => -((kn k : ℂ) ^ 2) * ((f x : ℂ) * ex (-k) x) from funext fun x => by ring,
+    MeasureTheory.integral_const_mul]
+  ring
+
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
