@@ -45,6 +45,9 @@ open MathlibExt.Analysis.Scattering.RoughAnisotropicCalderon3D
 open MathlibExt.Analysis.Scattering.RealAnalyticAnisotropicCalderon3D
 open MathlibExt.Analysis.Scattering.BoxSobolevH1DtN3D hiding closedBox3
 open MathlibExt.Analysis.Scattering.NearConstantLocalUniqueness3D
+open MathlibExt.Analysis.Scattering.NearConstantSmallNorm3D
+open MathlibExt.Analysis.Scattering.NearConstantDtNGap3D
+open MathlibExt.Analysis.Scattering.NearConstantGaugeError3D
 
 /-! ### Nested cubes -/
 
@@ -634,5 +637,171 @@ theorem restrH1_harmonic (hL : 0 < L) (hLL : L < L') (A : AnisoMatR 3) {u : H1Bo
   exact hu _ (extH10_mem hL hLL ⟨e, he⟩)
 
 end ExtH10
+
+/-! ### The gauge energy identity (paper §2b) -/
+
+section Energy
+
+/-- The constant conductivity `1`. -/
+def oneMat : AnisoMatR 3 := fun _ => 1
+
+theorem oneMat_cont : ∀ i j : Fin 3, Continuous fun x => oneMat x i j :=
+  fun _ _ => continuous_const
+
+theorem isAnisoElliptic_oneMat : IsAnisoElliptic 1 1 oneMat := fun x => by
+  refine ⟨Matrix.isSymm_one, fun v => ?_⟩
+  have : dotProduct v ((oneMat x).mulVec v) = ∑ i, v i ^ 2 := by
+    simp [oneMat, dotProduct, sq]
+  rw [this]; constructor <;> linarith
+
+theorem isAnisoElliptic_oneMat' : IsAnisoElliptic (1 / 2) 2 oneMat :=
+  elliptic_mono isAnisoElliptic_oneMat (by norm_num) (by norm_num)
+
+theorem norm_restrH1_le {L L' : ℝ} (h : L ≤ L') (hL : 0 < L) (u : H1Box3 L') :
+    ‖restrH1 h hL u‖ ≤ ‖u‖ :=
+  norm_restrLM_le h (u : H1Ambient L')
+
+/-- **Step 3.** The coordinate function `x_j` is weakly harmonic: `∫ ∇x_j · ∇ψ = 0` for
+`ψ ∈ H¹₀`. -/
+theorem coord_harmonic {L : ℝ} (hL : 0 < L) (j : Fin 3) :
+    ∀ e ∈ H10Box3 L hL,
+      h1AnisoBilin L oneMat (embH1 L hL (coordFn j) (contDiff_coordFn j)) e = 0 := by
+  intro e he
+  have h := h1AnisoBilin_embH1_eq_neg_div hL (by norm_num : (0 : ℝ) < 1)
+    (A := oneMat) (fun _ _ => contDiff_const) isAnisoElliptic_oneMat
+    (contDiff_coordFn j (n := 2)) he
+  have hdiv : ∀ x, divAnisoOpR oneMat (coordFn j) x = 0 := fun x => by
+    have hg : ∀ k z, gradVec (coordFn j) z k = (EuclideanSpace.single k (1 : ℝ) : R3) j :=
+      fun k z => by
+        have : fderiv ℝ (coordFn j) z = (EuclideanSpace.proj j : R3 →L[ℝ] ℝ) :=
+          (EuclideanSpace.proj j : R3 →L[ℝ] ℝ).fderiv
+        simp only [gradVec, this]
+        rfl
+    unfold divAnisoOpR
+    refine Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun k _ => ?_
+    simp only [hg, oneMat]
+    simp
+  simpa [hdiv] using h
+
+variable {L : ℝ} (hL : 0 < L) {P : R3 → Matrix (Fin 3) (Fin 3) ℝ}
+  (hPc : ∀ i j, Continuous fun x => (1 + P x) i j)
+  (hE : IsAnisoElliptic (1 / 2) 2 fun x => 1 + P x)
+
+theorem lt_succ (L : ℝ) : L < L + 1 := by linarith
+
+/-- The `1`-harmonic Dirichlet lift, on `Q_L`, of the restriction of the corrector `v_j`. -/
+def corrLift (j : Fin 3) : H1Box3 L :=
+  weakAnisoDirichletLift hL (by norm_num : (0 : ℝ) < 1 / 2) oneMat_cont isAnisoElliptic_oneMat'
+    (restrH1 (lt_succ L).le hL (dirCorr hL hPc hE j))
+
+/-- `w = r v_j − (its harmonic lift) ∈ H¹₀(Q_L)`. -/
+def corrW (j : Fin 3) : H10Box3 L hL :=
+  ⟨restrH1 (lt_succ L).le hL (dirCorr hL hPc hE j) - corrLift hL hPc hE j, by
+    have h := weakAnisoDirichletLift_sub_mem hL (by norm_num : (0 : ℝ) < 1 / 2) oneMat_cont
+      isAnisoElliptic_oneMat' (restrH1 (lt_succ L).le hL (dirCorr hL hPc hE j))
+    have := (H10Box3 L hL).neg_mem h
+    rwa [neg_sub] at this⟩
+
+/-- **Step 4.** `ψ_j = v_j − ext w ∈ H¹₀(Q_{L+1})`. -/
+def gaugePsi (j : Fin 3) : H1Box3 (L + 1) :=
+  dirCorr hL hPc hE j - extH10 hL (lt_succ L) (corrW hL hPc hE j)
+
+theorem gaugePsi_mem (j : Fin 3) : gaugePsi hL hPc hE j ∈ H10Box3 (L + 1) (pos_succ hL) :=
+  (H10Box3 (L + 1) (pos_succ hL)).sub_mem (dirCorr_mem hL hPc hE j)
+    (extH10_mem hL (lt_succ L) (corrW hL hPc hE j))
+
+theorem restrH1_gaugePsi (j : Fin 3) :
+    restrH1 (lt_succ L).le hL (gaugePsi hL hPc hE j) = corrLift hL hPc hE j := by
+  rw [gaugePsi, map_sub, restrH1_extH10]
+  exact sub_sub_cancel _ _
+
+/-- Off `Q_L`, `ψ_j = v_j` almost everywhere (value and gradient). -/
+theorem ae_gaugePsi_eq (j : Fin 3) :
+    ∀ᵐ x ∂(μBox3 (L + 1)), x ∉ boxSetND b3 L →
+      ((gaugePsi hL hPc hE j).1 x : EuclideanSpace ℝ (Fin 4)) = (dirCorr hL hPc hE j).1 x := by
+  filter_upwards [Lp.coeFn_sub ((dirCorr hL hPc hE j : H1Box3 (L + 1)) : H1Ambient (L + 1))
+      ((extH10 hL (lt_succ L) (corrW hL hPc hE j) : H1Box3 (L + 1)) : H1Ambient (L + 1)),
+    coeFn_extA (lt_succ L).le (((corrW hL hPc hE j : H10Box3 L hL) : H1Box3 L) : H1Ambient L)]
+    with x h1 h2 hx
+  change (((dirCorr hL hPc hE j : H1Box3 (L + 1)) : H1Ambient (L + 1)) -
+    ((extH10 hL (lt_succ L) (corrW hL hPc hE j) : H1Box3 (L + 1)) : H1Ambient (L + 1))) x = _
+  rw [h1, Pi.sub_apply, extH10_coe, h2, indicator_of_notMem hx, sub_zero]
+
+/-- **Step 5, energy identity (paper 2b).** `‖∇ψ_j‖² = -∫_Q P ∇Y_j · ∇ψ_j`, written with the
+harmonic lift (`= ψ_j` on `Q_L`). -/
+theorem gaugePsi_energy (hP0 : ∀ x, x ∉ boxSetND b3 L → P x = 0) (j : Fin 3) :
+    h1AnisoBilin (L + 1) oneMat (gaugePsi hL hPc hE j) (gaugePsi hL hPc hE j) =
+      -h1AnisoBilin L (fun x => (1 + P x) - oneMat x)
+        (restrH1 (lt_succ L).le hL (dirCoord hL hPc hE j)) (corrLift hL hPc hE j) := by
+  have hc : (0 : ℝ) < 1 / 2 := by norm_num
+  set ψ := gaugePsi hL hPc hE j with hψ
+  have hψm := gaugePsi_mem hL hPc hE j
+  set w := corrW hL hPc hE j
+  have h1 : h1AnisoBilin (L + 1) oneMat ψ ψ = h1AnisoBilin (L + 1) oneMat (dirCorr hL hPc hE j) ψ -
+      h1AnisoBilin (L + 1) oneMat (extH10 hL (lt_succ L) w) ψ :=
+    h1AnisoBilin_sub_left hc oneMat_cont isAnisoElliptic_oneMat' _ _ ψ
+  have h2 : h1AnisoBilin (L + 1) oneMat (extH10 hL (lt_succ L) w) ψ = 0 := by
+    rw [h1AnisoBilin_extH10_left, hψ, restrH1_gaugePsi,
+      h1AnisoBilin_symm (A := oneMat) (fun _ => Matrix.isSymm_one)]
+    exact weakAnisoDirichletLift_harmonic hL hc oneMat_cont isAnisoElliptic_oneMat' _ _ w.2
+  have h3 : h1AnisoBilin (L + 1) oneMat (dirCorr hL hPc hE j) ψ =
+      h1AnisoBilin (L + 1) oneMat (dirCoord hL hPc hE j) ψ -
+        h1AnisoBilin (L + 1) oneMat
+          (embH1 (L + 1) (pos_succ hL) (coordFn j) (contDiff_coordFn j)) ψ :=
+    h1AnisoBilin_sub_left hc oneMat_cont isAnisoElliptic_oneMat' _ _ ψ
+  have h4 := coord_harmonic (pos_succ hL) j ψ hψm
+  have h5 := dirCoord_harmonic hL hPc hE j ψ hψm
+  have h6 := h1AnisoBilin_sub_mat (L := L + 1) hc hPc oneMat_cont hE isAnisoElliptic_oneMat'
+    (dirCoord hL hPc hE j) ψ
+  have h7 : h1AnisoBilin (L + 1) (fun x => (1 + P x) - oneMat x) (dirCoord hL hPc hE j) ψ =
+      h1AnisoBilin L (fun x => (1 + P x) - oneMat x)
+        (restrH1 (lt_succ L).le hL (dirCoord hL hPc hE j)) (corrLift hL hPc hE j) := by
+    rw [h1AnisoBilin_restr (lt_succ L).le hL _ _ _ ?_, hψ, restrH1_gaugePsi]
+    exact Eventually.of_forall fun x hx =>
+      bilinDensity_of_zero_mat _ _ _ x (by simp [oneMat, hP0 x hx])
+  linarith
+
+/-- **Step 5, the bound (paper (2.1)).** If the data of `1 + P` and `1` on `Q_L` are `ε`-close,
+then `‖ψ_j‖_{H¹(Q_{L+1})} ≤ (1 + (L+1)²/12) ε ‖Y_j‖_{H¹(Q_L)}`. -/
+theorem norm_gaugePsi_le (hP0 : ∀ x, x ∉ boxSetND b3 L → P x = 0) {ε : ℝ} (hε : 0 ≤ ε)
+    (hgap : GapLe hL (by norm_num : (0 : ℝ) < 1 / 2) hPc oneMat_cont hE isAnisoElliptic_oneMat' ε)
+    (j : Fin 3) :
+    ‖gaugePsi hL hPc hE j‖ ≤
+      (1 + (L + 1) ^ 2 / 12) * ε * ‖restrH1 (lt_succ L).le hL (dirCoord hL hPc hE j)‖ := by
+  have hc : (0 : ℝ) < 1 / 2 := by norm_num
+  set ψ := gaugePsi hL hPc hE j with hψ
+  set R := ‖restrH1 (lt_succ L).le hL (dirCoord hL hPc hE j)‖
+  set N := ‖ψ‖
+  set K := 1 + (L + 1) ^ 2 / 12 with hK
+  have hu := restrH1_harmonic hL (lt_succ L) _ (dirCoord_harmonic hL hPc hE j)
+  have hv := weakAnisoDirichletLift_harmonic hL hc oneMat_cont isAnisoElliptic_oneMat'
+    (restrH1 (lt_succ L).le hL (dirCorr hL hPc hE j))
+  have hgv := dtnGap_of_solutions' hL hc hPc oneMat_cont hE isAnisoElliptic_oneMat' hu hv
+  have hlift : ‖corrLift hL hPc hE j‖ ≤ N := by
+    rw [← restrH1_gaugePsi]; exact norm_restrH1_le _ hL _
+  have hE' : |h1AnisoBilin (L + 1) oneMat ψ ψ| ≤ ε * R * N := by
+    rw [gaugePsi_energy hL hPc hE hP0 j, abs_neg]
+    have := hgap (restrH1 (lt_succ L).le hL (dirCoord hL hPc hE j))
+      (weakAnisoDirichletLift hL hc oneMat_cont isAnisoElliptic_oneMat'
+        (restrH1 (lt_succ L).le hL (dirCorr hL hPc hE j)))
+    rw [hgv] at this
+    exact this.trans (mul_le_mul_of_nonneg_left hlift (by positivity))
+  have hG := h1AnisoBilin_ge_elliptic (L := L + 1) one_pos oneMat_cont isAnisoElliptic_oneMat ψ
+  have hN := h10_norm_sq_le_grad (pos_succ hL) (gaugePsi_mem hL hPc hE j)
+  have hG0 : 0 ≤ h1GradNormSq (L + 1) ψ := sq_nonneg _
+  have hK0 : 0 ≤ K := by positivity
+  have hR0 : 0 ≤ R := norm_nonneg _
+  have hN0 : 0 ≤ N := norm_nonneg _
+  have key : N ^ 2 ≤ K * ε * R * N := by
+    calc N ^ 2 ≤ K * h1GradNormSq (L + 1) ψ := hN
+      _ ≤ K * (ε * R * N) := by
+          gcongr
+          linarith [le_abs_self (h1AnisoBilin (L + 1) oneMat ψ ψ)]
+      _ = K * ε * R * N := by ring
+  rcases hN0.eq_or_lt with h0 | hpos
+  · rw [← h0]; positivity
+  · nlinarith
+
+end Energy
 
 end MathlibExt.Analysis.Scattering.NearConstantGaugeAssembly3D
