@@ -12,7 +12,9 @@
 #          the top module on disk; else <K>.fail with the reason. The cell's logs stay in cloud-results/<K>/.
 # Restart-proof: one cell is one claim (10-25 min); a claim whose owner left no .done/.fail is retaken by the same OWNER.
 # The PARTIAL batches close when these results (and the PC's) are ingested into their done.tsv.
-# usage: bigcell_cloud.sh OWNER [MAX_CELLS]      env RUNS, DEP, PACK_CELLS (a pack CELLS.tsv), DUMP_MIRROR
+# A cell whose dump extract is neither in the project folder nor in a jaswal-sp4-data clone (SP4, DUMP_MIRROR) is left
+# unclaimed for a container that has one. PACK_CELLS: CELLS.tsv of pack 84f2f71 (the last that held all 107 packed ones).
+# usage: bigcell_cloud.sh OWNER [MAX_CELLS]      env RUNS, DEP, PACK_CELLS, SP4, DUMP_MIRROR
 set -u
 OWNER=$1; MAX=${2:-100000}
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd); cd "$ROOT"
@@ -20,14 +22,20 @@ G4=/mnt/project-files/board-1215-sidework/BB7-T2f/g4; RUNS=${RUNS:-$G4/g4b_runsB
 DEP=${DEP:-/tmp/dep/sphere-packing-dimension-4-data}; CL=${CLOUD_LIST:-$G4/bigcell/CLOUD.tsv}; BL=${BIGCELL_LIST:-$G4/bigcell/BIGCELL.tsv}
 OUT=${CLOUD_OUT:-$G4/bigcell/cloud-results}; mkdir -p "$OUT/claims"
 EH=$(git rev-parse HEAD)
-n=0
+# preflight: a runner without lake or flint fails every cell in seconds (12-25 21:36Z, one helper: 117 .fail files)
+command -v lake > /dev/null || { echo "PREFLIGHT FAILED: no lake on PATH"; exit 6; }
+python3 -c "import flint" 2>/dev/null || { echo "PREFLIGHT FAILED: python3 cannot import flint"; exit 6; }
+[ -d "$DEP/certificates" ] || { echo "PREFLIGHT FAILED: no deposit at DEP=$DEP"; exit 6; }
+n=0; nf=0
 awk -F'\t' 'NR>1{print $1, $2, $3}' "$CL" | while read -r SL PC C; do
   [ "$n" -ge "$MAX" ] && break
   K=${SL}_${PC}_$C; [ -f "$OUT/$K.done" ] || [ -f "$OUT/$K.fail" ] && continue
   if mkdir "$OUT/claims/$K.d" 2>/dev/null; then echo "$OWNER" > "$OUT/claims/$K.d/owner"
   elif [ "$(cat "$OUT/claims/$K.d/owner" 2>/dev/null)" != "$OWNER" ]; then continue; fi
   n=$((n+1)); L=$OUT/$K; mkdir -p "$L"; echo "[$(date -u +%FT%TZ)] $OWNER cell $K start"
-  fail() { echo "$C FAIL: $*" > "$OUT/$K.fail"; echo "[$(date -u +%FT%TZ)] $K FAIL: $*"; }
+  # FAILSTOP (3) failures in a row stop the runner: more likely the setup than the cells
+  fail() { echo "$C FAIL: $*" > "$OUT/$K.fail"; echo "[$(date -u +%FT%TZ)] $K FAIL: $*"; nf=$((nf+1)); }
+  [ "$nf" -ge "${FAILSTOP:-3}" ] && { rm -rf "$OUT/claims/$K.d"; echo "[$(date -u +%FT%TZ)] $OWNER: STOPPED after $nf failed cells in a row (check the setup)"; exit 7; }
   DP=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL
   MP=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.$SL; NS=D4Packing.CasePairs.T2f.$SL
   TY=$(echo "${PC%%_*}" | tr T t); BR=${PC#*_b}; BR=${BR%%_*}; CO=${PC##*_k}
@@ -49,17 +57,19 @@ awk -F'\t' 'NR>1{print $1, $2, $3}' "$CL" | while read -r SL PC C; do
   if [ -s "$DU" ]; then gunzip -c "$DU" > "$D"
   else gunzip -c "${DUMP_MIRROR:-/home/user/sp4/results/g4b-bigcell-dumps}/$K.dump.tsv.gz" > "$D" 2>/dev/null ||
     git -C "${SP4:-/home/user/sp4}" show "origin/claude/project-thread-c1t2gg:results/g4b-bigcell-dumps/$K.dump.tsv.gz" 2>/dev/null | gunzip > "$D"; fi
-  [ "$(awk -F'\t' '$2=="OK"{print $1}' "$D" 2>/dev/null)" = "$C" ] || { fail "no dump extract holding exactly $C"; continue; }
+  # no extract here (moved to the mirror and no clone of it in this container): leave the cell to a container with one
+  [ -s "$D" ] || { rm -rf "$OUT/claims/$K.d"; rm -f "$D"; echo "[$(date -u +%FT%TZ)] $K SKIPPED: no dump extract here (set SP4= or DUMP_MIRROR=)"; continue; }
+  [ "$(awk -F'\t' '$2=="OK"{print $1}' "$D" 2>/dev/null)" = "$C" ] || { fail "dump extract does not hold exactly $C"; continue; }
   SHARE=0 CORNERS=1 EVAL=1 DONELIST= SPLIT=1 SPLIT_EST=0 \
     bash scripts/jaswal_slices/cells/build_cells.sh "$D" "$SL" "$PC" "$TY" 1 "$L" > "$L/cells.out" 2>&1
   f=$DP/Cells/${PC}_$C.lean; line=$(grep "^$C " "$L/cells.out" | tail -1)
   us=$(echo "$line" | grep -oP ' unsplit=\K[0-9a-f]{64}')
-  want=$(awk -F'\t' -v s="$SL" -v p="$PC" -v c="$C" '$1==c && $2==s && $3==p {print $7}' "${PACK_CELLS:-/nonexistent}" 2>/dev/null)
+  want=$(awk -F'\t' -v s="$SL" -v p="$PC" -v c="$C" '$1==c && $2==s && $3==p {print $7}' "${PACK_CELLS:-$OUT/PACKED_CELLS_84f2f71.tsv}" 2>/dev/null)
   if [ -z "$us" ] || ! echo "$line" | grep -q "^$C PASS "; then fail "$line"; continue; fi
   [ -z "$want" ] || [ "$us" = "$want" ] || { fail "generated module $us is not the packed one $want"; continue; }
   [ "$(cat "$L/$C.ok" 2>/dev/null)" = "$(sha256sum "$f" | cut -c1-64)" ] || { fail ".ok does not match the top module"; continue; }
   for x in "$f" "$DP/Cells/${PC}_$C"_[DPR]*.lean; do cp "$x" "$L/"; done
   printf '%s %s unsplit=%s engine=%s\n' "$C" "$(cat "$L/$C.ok")" "$us" "$EH" > "$OUT/$K.done"
-  rm -f "$D"; echo "[$(date -u +%FT%TZ)] $K PASS $(cat "$OUT/$K.done")"
-done
+  nf=0; rm -f "$D"; echo "[$(date -u +%FT%TZ)] $K PASS $(cat "$OUT/$K.done")"
+done; r=$?; [ $r = 7 ] && exit 7
 echo "[$(date -u +%FT%TZ)] $OWNER: cloud list walked"
