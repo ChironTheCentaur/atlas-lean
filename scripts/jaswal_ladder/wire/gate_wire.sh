@@ -15,6 +15,7 @@ exec > >(tee "$OUT") 2>&1
 PKG=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder; DIR=${PKG//.//}
 W=scripts/jaswal_ladder/wire; T=$(mktemp -d); fail=0
 FIN=$(python3 -I -c "print(*eval(open('$W/finished.txt').read()))")
+CUT=$(python3 -I -c "print(*[f for f, (k, _) in eval(open('$W/finished.txt').read()).items() if k == 'cut'])")
 echo "head $(git rev-parse HEAD)  dirty $(git status --porcelain | wc -l)  date $(date -u +%FT%TZ)  finished: $FIN"
 # The axiom audit maps three files per module, so five ladder files already pass Linux's default of 65530 mappings per
 # process; lean then only says "failed to read file ...olean".
@@ -27,8 +28,8 @@ python3 -I - $W/finished.txt $ARCH $DIR <<'EOF' || fail=1
 import hashlib, os, re, sys, tarfile
 fin, arch, d = eval(open(sys.argv[1]).read()), sys.argv[2], sys.argv[3]
 bad = 0
-for f, (_, archs) in fin.items():
-    src = {}
+for f, (kind, archs) in fin.items():
+    src, fd = {}, '%s/%s' % (d, 'Cut/' + f if kind == 'cut' else f)
     for a, want in archs.items():
         p = '%s/%s/%s' % (arch, f, a)
         if hashlib.sha256(open(p, 'rb').read()).hexdigest() != want:
@@ -37,7 +38,10 @@ for f, (_, archs) in fin.items():
             for m in t.getmembers():
                 if m.isfile() and m.name.endswith('.lean'):
                     src[m.name] = t.extractfile(m).read()
-    tree = {'%s/%s/%s' % (d, f, n): open('%s/%s/%s' % (d, f, n), 'rb').read() for n in os.listdir('%s/%s' % (d, f))}
+    names = os.listdir(fd)
+    if kind == 'cut':  # the other modules there are tracked in git
+        names = [n for n in names if re.fullmatch(r'(K\d\w+|Row\d+|Tri)\.lean', n)]
+    tree = {fd + '/' + n: open(fd + '/' + n, 'rb').read() for n in names}
     if set(src) != set(tree):
         print('SET_DIFF', f, sorted(set(src) ^ set(tree))[:5]); bad = 1
     diff = [n for n in src if tree.get(n) != src[n]]
@@ -52,7 +56,7 @@ echo "== 3. build + axioms"
 lake build $PKG.CapstoneWired > $T/build.log 2>&1; rc=$?; echo "BUILD_RC=$rc"; [ $rc -eq 0 ] || { grep -m5 error $T/build.log; fail=1; }
 NS=D4Packing.CasePairs.Ladder; AX=$T/ax.lean
 { echo "import $PKG.CapstoneWired"
-  for f in $FIN; do for t in $f.Tri.triples Wired.t${f#F}; do echo "#print axioms $NS.$t"; done; done
+  for f in $FIN; do c=; case " $CUT " in *" $f "*) c=Cut.;; esac; for t in $c$f.Tri.triples Wired.t${f#F}; do echo "#print axioms $NS.$t"; done; done
   for t in OpenInputs.ladder thm_cases_of_open_triples; do echo "#print axioms $NS.Capstone.$t"; done; } > $AX
 lake env lean $AX 2>&1 | python3 -I -c 'import re, sys; print(re.sub(r"\n\s+", " ", sys.stdin.read()), end="")' | tee $T/ax.out
 want=$(grep -c '^#print' $AX); STD='(propext|Classical\.choice|Quot\.sound)'
@@ -73,7 +77,7 @@ EOF
   lake build $PKG.Wired.Plant.$1 > $T/$1.log 2>&1; }
 red() { plant "$@"; local rc=$?; if [ $rc -ne 0 ] && grep -q "^error: MathlibExt.*Plant/$1.lean" $T/$1.log; then echo "PLANT_RED $1 ($(grep -m1 "^error: MathlibExt" $T/$1.log | sed 's|.*/||' | cut -c1-120))"; else echo "PLANT_GREEN $1 rc=$rc"; fail=1; fi; }
 green() { if plant "$1" "$2" '' ''; then echo "CONTROL_GREEN $1"; else echo "CONTROL_RED $1"; fail=1; fi; }
-F1=${FIN%% *}; C=$F1/T111_c62
+F1=; for f in $FIN; do case " $CUT " in *" $f "*) ;; *) F1=$f; break;; esac; done; C=$F1/T111_c62
 green chartok $C
 # one line of a chart's Bernstein table zeroed (a change in a last digit is within the rounding slack, so not a defect)
 L=$(grep -m2 '^    0x' $DIR/$C.lean | tail -1)
@@ -90,6 +94,11 @@ plant sorry Wired/$F1 "  unfold $F1.Tri.L
   rfl" "  sorry"; rc=$?
 printf 'import %s.Wired.Plant.sorry\n#print axioms %s.Wired.Plantsorry.t%s\n' $PKG $NS ${F1#F} > $T/s.lean
 if [ $rc -eq 0 ] && lake env lean $T/s.lean 2>&1 | grep -q sorryAx; then echo "PLANT_RED sorry (builds, sorryAx caught)"; else echo "PLANT_GREEN sorry rc=$rc"; fail=1; fi
+# a cut file's row with one cell offered for its neighbour (a row left out is a missing import, so it is not tested)
+for f in $CUT; do
+  R=Cut/$f/Row111; mapfile -t K < <(grep -oE 'K111_\w+\.cell' $DIR/$R.lean | awk '!s[$0]++' | head -2)
+  green ${f}rowok $R; red ${f}cell $R "${K[0]}" "${K[1]}"
+done
 # an archive with one byte changed is refused
 A=$(python3 -I -c "print(next(iter(eval(open('$W/finished.txt').read())['$F1'][1])))"); cp $ARCH/$F1/$A $T/$A; printf 'x' >> $T/$A
 if python3 -I $W/wire.py unpack $F1 $T/$A > $T/un.log 2>&1; then echo "PLANT_GREEN archive"; fail=1; else grep -q "^sha256 of" $T/un.log && echo "PLANT_RED archive" || { echo "PLANT_BROKEN archive"; fail=1; }; fi

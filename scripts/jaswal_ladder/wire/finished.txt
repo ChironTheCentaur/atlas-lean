@@ -1,4 +1,7 @@
 {
+    'F21_5': ('cut', {
+        'cells.tgz': '4851163ec997e3701af872fb4f18b0ebc80525e3a5fbd1181dbfa78b0fa52b6d',
+    }),
     'F21_8': ('linear', {
         'charts.tgz': 'b1463dc96e8e0b10142bf45a0e9b928d1ce5d9f0a93fc3dc8f7c647b4cc3f263',
         'tri.tgz': '4f405591c28c7d0d6751e0c9d15d4b9e73d6934b0fdc68c4226e5e676dce00f2',
