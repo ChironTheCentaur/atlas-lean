@@ -9,7 +9,9 @@
 # into OUT (tar xf ... -C $OUT) and rerun: at most one chart per restart is lost.
 set -u
 S=$1; BR=$2
-A=${ATLAS:-$HOME/atlas-lean}; J=${JDATA:-$HOME/jaswal-sp4-data}; OUT=${OUT:-$HOME/w/$S}
+# Defaults follow the checkout this script sits in (cloud containers have HOME=/root but clones in /home/user).
+A=${ATLAS:-$(cd "$(dirname "$0")/../../.." && pwd)}; R=$(dirname "$A")
+J=${JDATA:-$R/jaswal-sp4-data}; OUT=${OUT:-$R/w/$S}
 M=$A/scripts/jaswal_ordinary/shards/$S.tsv
 EB=62beb2639fcabe597fd0ee5aa8d59650c0cdeeaa44225ef03962f715da21bf4d; O=ordinary-oleans-B
 export PATH=$HOME/.elan/bin:$PATH

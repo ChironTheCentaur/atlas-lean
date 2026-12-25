@@ -90,8 +90,9 @@ def piece(row):
                 r = subprocess.run(['lake', 'build', '%s.%s.Tab' % (PK, m),
                                     'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastCut',
                                     'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FExBridge',
-                                    'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ordinary.OrdinarySide',
-                                    'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ordinary.Ordinary'],
+                                    'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ordinary.OrdinarySide'],
+                                    # (charts import only Tab, FastCut, Files.C<n>_<N> and OrdinarySide; Ordinary.Ordinary
+                                    # pulls all 23 Pairs files and is needed only by build_closed.sh)
                                    cwd=ATLAS, env=ENV,
                                    capture_output=True, text=True)
                 log(a.out, step='tab', f=f, rc=r.returncode, engine=ENGINE)

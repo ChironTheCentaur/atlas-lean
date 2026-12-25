@@ -140,7 +140,7 @@ do not change; every chart olean is rebuilt on B.
   engine B. Each `.done` is now one JSON line `{"src", "olean", "engine"}`, which `check_engine.py --record`
   accepts. A marker from engine A (plain `<src> <olean>` text) or another engine counts as not done, so the
   first pass on B rebuilds everything. Before the first chart of a file it runs `lake build` on the Tab,
-  OrdinarySide and Ordinary modules and writes `OUTDIR/<file>/Tab.engine`.
+  FastCut, FExBridge and OrdinarySide modules (Ordinary.Ordinary only for build_closed.sh) and writes `OUTDIR/<file>/Tab.engine`.
 - At the end of a pass it prints `ENGINE_B_DONE <k> of <n> pieces`.
 - The cloud's engine-B bundles go to jaswal-sp4-data `claude/project-thread-lxv92q`, `ordinary-oleans-B/<file>.tgz`.
   A file is bundled only when every `.done` in it records B. The older `ordinary-oleans/` bundles are engine A,
