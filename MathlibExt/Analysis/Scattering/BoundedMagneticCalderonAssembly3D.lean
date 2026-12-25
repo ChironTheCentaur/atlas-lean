@@ -740,4 +740,52 @@ theorem exists_cgo_ku (R a Q₀ Cp : ℝ) (hR : 0 < R) (ha : 0 ≤ a) (hQ : 0 �
 
 end CGO
 
+/-! ## Section 8: the remainder goes to zero (`ε = s^{-1/4}`) -/
+
+section Rates
+
+open Filter Topology
+
+/-- The scale `ε(s) = s^{-1/4}`. -/
+def kuScale (s : ℝ) : ℝ := s ^ (-(1 / 4) : ℝ)
+
+theorem kuScale_pos {s : ℝ} (hs : 0 < s) : 0 < kuScale s := Real.rpow_pos_of_pos hs _
+
+theorem kuScale_le_one {s : ℝ} (hs : 1 ≤ s) : kuScale s ≤ 1 :=
+  Real.rpow_le_one_of_one_le_of_nonpos hs (by norm_num)
+
+theorem kuScale_inv_sq_div {s : ℝ} (hs : 0 < s) : (kuScale s)⁻¹ ^ 2 / s = s ^ (-(1 / 2) : ℝ) := by
+  rw [kuScale, ← Real.rpow_neg hs.le, neg_neg, ← Real.rpow_natCast, ← Real.rpow_mul hs.le,
+    div_eq_mul_inv, ← Real.rpow_neg_one, ← Real.rpow_add hs]
+  norm_num
+
+theorem tendsto_kuScale : Tendsto kuScale atTop (𝓝[>] 0) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+  · exact tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ) < 1 / 4)
+  · filter_upwards [eventually_gt_atTop 0] with s hs
+    exact kuScale_pos hs
+
+/-- **The remainder bounds of `exists_cgo_ku` go to zero** along `s → ∞` with `ε = s^{-1/4}`,
+once `‖A - A♯_ε‖_{L²} → 0` as `ε → 0⁺`: `‖r‖_{L²} → 0` and `s⁻¹ ‖∇r‖_{L²} → 0`. -/
+theorem tendsto_cgo_bounds {f : ℝ → ℝ} (hf : Tendsto f (𝓝[>] 0) (𝓝 0)) (C K₁ K₂ : ℝ) :
+    Tendsto (fun s ↦ C * (K₁ * f (kuScale s) + K₂ * ((kuScale s)⁻¹ ^ 2 / s))) atTop (𝓝 0) ∧
+    Tendsto (fun s ↦ 4 * C * (s * K₁ * f (kuScale s) + K₂ * (kuScale s)⁻¹ ^ 2) / s) atTop
+      (𝓝 0) := by
+  have hf' : Tendsto (fun s ↦ f (kuScale s)) atTop (𝓝 0) := hf.comp tendsto_kuScale
+  have hp : Tendsto (fun s : ℝ ↦ (kuScale s)⁻¹ ^ 2 / s) atTop (𝓝 0) := by
+    refine (tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ) < 1 / 2)).congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with s hs
+    rw [kuScale_inv_sq_div hs]
+  have h1 : Tendsto (fun s ↦ C * (K₁ * f (kuScale s) + K₂ * ((kuScale s)⁻¹ ^ 2 / s))) atTop
+      (𝓝 0) := by
+    simpa using ((hf'.const_mul K₁).add (hp.const_mul K₂)).const_mul C
+  refine ⟨h1, ?_⟩
+  have h4 := h1.const_mul 4
+  rw [mul_zero] at h4
+  refine h4.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with s hs
+  field_simp
+
+end Rates
+
 end MathlibExt.Analysis.Scattering.BoundedMagneticCalderonAssembly3D
