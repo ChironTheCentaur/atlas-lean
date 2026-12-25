@@ -436,4 +436,105 @@ theorem metricJacobi_hyp_lower {p θ c : E3} (hθ : metricHam G₀ (p, θ) = 1 /
 
 end HypLower
 
+/-! ## A: the flow gap between two cometrics -/
+
+section FlowGap
+
+open MathlibExt.Analysis.Scattering.GeodesicFlowXRayPassage2D
+open MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D hiding sphereLift
+open MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D
+open scoped RealInnerProductSpace NNReal
+
+/-- `gronwallBound δ K ε t ≤ (δ + ε t) e^{K t}` for `K, ε ≥ 0`. -/
+lemma gronwallBound_le_exp {δ K ε t : ℝ} (hK : 0 ≤ K) (hε : 0 ≤ ε) :
+    gronwallBound δ K ε t ≤ (δ + ε * t) * Real.exp (K * t) := by
+  rcases hK.eq_or_lt with h0 | hpos
+  · rw [← h0, gronwallBound_K0]; simp
+  rw [gronwallBound_of_K_ne_0 hpos.ne']
+  have he : Real.exp (K * t) - 1 ≤ K * t * Real.exp (K * t) := by
+    have h1 := Real.add_one_le_exp (-(K * t))
+    have h2 : Real.exp (-(K * t)) * Real.exp (K * t) = 1 := by rw [← Real.exp_add]; simp
+    nlinarith [Real.exp_pos (K * t)]
+  have : ε / K * (Real.exp (K * t) - 1) ≤ ε * t * Real.exp (K * t) := by
+    calc ε / K * (Real.exp (K * t) - 1) ≤ ε / K * (K * t * Real.exp (K * t)) := by
+          gcongr
+      _ = ε * t * Real.exp (K * t) := by field_simp
+  simp only; nlinarith
+
+variable {d : ℕ} {G G' : Ed d → Ed d →L[ℝ] Ed d} (hG : IsCometric G) (hG' : IsCometric G')
+
+include hG hG' in
+/-- `‖X_{H_G}(q) - X_{H_{G'}}(q)‖ ≤ δ ‖ξ‖ + δ ‖ξ‖²` when `G - G'` and its derivative are
+`δ`-small at `x`. -/
+lemma norm_hamField_sub_le (q : Phase d) {δ : ℝ} (h0 : ‖G q.1 - G' q.1‖ ≤ δ)
+    (h1 : ‖fderiv ℝ (fun y => G y - G' y) q.1‖ ≤ δ) :
+    ‖hamField (metricHam G) q - hamField (metricHam G') q‖ ≤ δ * ‖q.2‖ + δ * ‖q.2‖ ^ 2 := by
+  have hδ : 0 ≤ δ := (norm_nonneg _).trans h0
+  have hξ := norm_nonneg q.2
+  refine norm_prod_le_iff.2 ⟨?_, ?_⟩
+  · simp only [Prod.fst_sub, hamField, momGrad_metricHam hG, momGrad_metricHam hG']
+    have : G q.1 q.2 - G' q.1 q.2 = (G q.1 - G' q.1) q.2 := by simp
+    rw [this]
+    refine ((G q.1 - G' q.1).le_opNorm q.2).trans ?_
+    nlinarith [mul_le_mul_of_nonneg_right h0 hξ]
+  · simp only [Prod.snd_sub, hamField, neg_sub_neg]
+    set P := posGrad (metricHam G') q - posGrad (metricHam G) q
+    have hP : ∀ a, ⟪P, a⟫ = -(1 / 2 * ⟪q.2, fderiv ℝ (fun y => G y - G' y) q.1 a q.2⟫) := by
+      intro a
+      simp only [P, inner_sub_left]
+      rw [NearHypSimple3D.inner_posGrad_eq_add hG hG' q a]; ring
+    have hsq : ‖P‖ ^ 2 ≤ ‖P‖ * (1 / 2 * δ * ‖q.2‖ ^ 2) := by
+      rw [← real_inner_self_eq_norm_sq, hP]
+      have hA := abs_real_inner_le_norm q.2 (fderiv ℝ (fun y => G y - G' y) q.1 P q.2)
+      have hB : ‖fderiv ℝ (fun y => G y - G' y) q.1 P q.2‖ ≤ δ * ‖P‖ * ‖q.2‖ := by
+        refine ((fderiv ℝ (fun y => G y - G' y) q.1).le_opNorm₂ P q.2).trans ?_
+        gcongr
+      have := neg_abs_le ⟪q.2, fderiv ℝ (fun y => G y - G' y) q.1 P q.2⟫
+      nlinarith [mul_le_mul_of_nonneg_left hB hξ]
+    have hB0 : 0 ≤ 1 / 2 * δ * ‖q.2‖ ^ 2 := by positivity
+    have hPb : ‖P‖ ≤ 1 / 2 * δ * ‖q.2‖ ^ 2 := by
+      rcases (norm_nonneg P).eq_or_lt with h | h
+      · rw [← h]; exact hB0
+      · nlinarith
+    nlinarith [mul_nonneg hδ hξ]
+
+variable {R : ℝ} (hR : 0 < R)
+
+include hG hG' in
+/-- **A.** If the `G`-trajectory from `q` stays in `closedBall 0 R` on the `G'`-band up to `N` and
+`‖X_{H_G} - X_{H_{G'}}‖ ≤ ε` along it, it stays `gronwallBound`-close to the `G'`-trajectory from
+any `q'`, `K` a Lipschitz constant of the cut-off `G'` field. -/
+theorem dist_metricFlow_le {K : ℝ≥0}
+    (hK : LipschitzWith K (hamCutoffField (metricHam G') hR)) {q q' : Phase d}
+    (hq : metricHam G q ∈ Icc (3 / 8 : ℝ) (5 / 8)) {N ε : ℝ}
+    (hball : ∀ t ∈ Icc 0 N, ‖(metricFlow hG hR t q).1‖ ≤ R)
+    (hband : ∀ t ∈ Icc 0 N, metricHam G' (metricFlow hG hR t q) ∈ Icc (3 / 8 : ℝ) (5 / 8))
+    (hε : ∀ t ∈ Icc 0 N, ‖hamField (metricHam G) (metricFlow hG hR t q) -
+      hamField (metricHam G') (metricFlow hG hR t q)‖ ≤ ε) :
+    ∀ t ∈ Icc 0 N, dist (metricFlow hG hR t q) (metricFlow hG' hR t q') ≤
+      gronwallBound (dist q q') K ε t := by
+  have hf : ∀ t ∈ Icc 0 N, HasDerivAt (fun s => metricFlow hG hR s q)
+      (hamField (metricHam G) (metricFlow hG hR t q)) t := fun t ht =>
+    hamFlow_hasDerivAt_field _ hR (isCoerciveOn_metricHam hG R) hq (hball t ht)
+  have hg : ∀ t, HasDerivAt (fun s => metricFlow hG' hR s q')
+      (hamCutoffField (metricHam G') hR (metricFlow hG' hR t q')) t := fun t =>
+    hamFlow_hasDerivAt _ hR (isCoerciveOn_metricHam hG' R) q' t
+  have h := dist_le_of_approx_trajectories_ODE (v := fun _ => hamCutoffField (metricHam G') hR)
+    (a := 0) (b := N) (εf := ε) (εg := 0) (δ := dist q q') (fun _ => hK)
+    (f := fun s => metricFlow hG hR s q) (g := fun s => metricFlow hG' hR s q')
+    (fun t ht => (hf t ht).continuousAt.continuousWithinAt)
+    (fun t ht => (hf t (Ico_subset_Icc_self ht)).hasDerivWithinAt)
+    (fun t ht => by
+      have ht' := Ico_subset_Icc_self ht
+      rw [hamCutoffField_eq_field _ hR (hball t ht') (hband t ht'), dist_eq_norm]
+      exact hε t ht')
+    (fun t _ => (hg t).continuousAt.continuousWithinAt)
+    (fun t _ => (hg t).hasDerivWithinAt)
+    (fun t _ => by simp)
+    (by simp [metricFlow_zero])
+  intro t ht
+  simpa using h t ht
+
+end FlowGap
+
 end MathlibExt.Analysis.Scattering.NearHypNoConjugate3D
