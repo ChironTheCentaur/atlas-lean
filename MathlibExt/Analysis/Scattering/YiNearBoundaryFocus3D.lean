@@ -349,6 +349,128 @@ theorem yi_prop33_definite {U : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
     rw [hv', yiQ_smul]
     exact mul_neg_of_pos_of_neg (by positivity) (hunitbd _ hu1).2
 
+/-- **Yi, Proposition 3.3.** Under Yi's condition (ii) and the collar hypothesis `hMray` (the
+inward normal geodesics of both metrics stay in `M` for a uniform time), there is `t₀ > 0` such
+that for every `w ∈ K` and `t ∈ (0, t₀)`, with `p = φ w` and `x = x_p(t)`:
+* `p` is a critical point of `R(x, y(s), ·)` along `T_pΣ` for every `s ∈ (0, 2t]`, and
+* there is a focus time `s₀ ∈ (t/2, 2t)`: the chart Hessian of `R(x, y(s₀), ·)` at `p` vanishes,
+  it is positive definite for `s ∈ (0, s₀)` and negative definite for `s ∈ (s₀, 2t]`. -/
+theorem yi_prop33_focus (hm : 0 < m) {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
+    (hU2 : IsMetricSimpleOn hG2 hR U) {φ : Ed m → Ed d} (hφ : ContDiff ℝ 3 φ)
+    {ν1 ν2 : Ed m → Ed d} (hν1 : ContDiff ℝ 3 ν1) (hν2 : ContDiff ℝ 3 ν2)
+    {K : Set (Ed m)} (hK : IsCompact K) (hKU : ∀ w ∈ K, φ w ∈ U)
+    (hunit1 : ∀ w ∈ K, metricHam G1 (φ w, ν1 w) = 1 / 2)
+    (hunit2 : ∀ w ∈ K, metricHam G2 (φ w, ν2 w) = 1 / 2)
+    (hcon1 : ∀ w ∈ K, ∀ v, ⟪ν1 w, fderiv ℝ φ w v⟫ = 0)
+    (hcon2 : ∀ w ∈ K, ∀ v, ⟪ν2 w, fderiv ℝ φ w v⟫ = 0)
+    (hinj : ∀ w ∈ K, ∀ v, v ≠ 0 → fderiv ℝ φ w v ≠ 0)
+    (hbdry : ∀ w ∈ K, ∀ v,
+      ⟪(cometricEquiv hG1 (φ w)).symm (fderiv ℝ φ w v), fderiv ℝ φ w v⟫ =
+        ⟪(cometricEquiv hG2 (φ w)).symm (fderiv ℝ φ w v), fderiv ℝ φ w v⟫)
+    (hMray : ∃ τM > 0, ∀ w ∈ K, ∀ s ∈ Ioc 0 τM,
+      (metricFlow hG1 hR s (φ w, ν1 w)).1 ∈ M ∧ (metricFlow hG2 hR s (φ w, ν2 w)).1 ∈ M)
+    (hII : YiCondII hG1 hG2 hR U M φ K) :
+    ∃ t₀ > 0, ∀ w ∈ K, ∀ t ∈ Ioo 0 t₀,
+      (∀ s ∈ Ioc 0 (2 * t), ∀ v, fderiv ℝ (yiR hG1 hG2 hR U (metricFlow hG1 hR t (φ w, ν1 w)).1
+          (metricFlow hG2 hR s (φ w, ν2 w)).1) (φ w) (fderiv ℝ φ w v) = 0) ∧
+      ∃ s₀ ∈ Ioo (t / 2) (2 * t),
+        (∀ v, v ≠ 0 → yiQ hG1 hG2 hR U (shiftChart φ w) (φ w) (ν2 w)
+          (metricFlow hG1 hR t (φ w, ν1 w)).1 s₀ v = 0) ∧
+        (∀ s ∈ Ioo 0 s₀, PosDef (yiQ hG1 hG2 hR U (shiftChart φ w) (φ w) (ν2 w)
+          (metricFlow hG1 hR t (φ w, ν1 w)).1 s)) ∧
+        ∀ s ∈ Ioc s₀ (2 * t), NegDef (yiQ hG1 hG2 hR U (shiftChart φ w) (φ w) (ν2 w)
+          (metricFlow hG1 hR t (φ w, ν1 w)).1 s) := by
+  obtain ⟨t1, ht1, hdef⟩ := yi_prop33_definite hG1 hG2 hR hU1 hU2 hφ hν1 hν2 hK hKU hunit1
+    hunit2 hcon1 hcon2 hinj hbdry
+  obtain ⟨τ1, hτ1, hτ1U⟩ := exists_flow_mem_open hG1 hR hU1.isOpen hK
+    (f := fun w => (φ w, ν1 w)) (hφ.continuous.prodMk hν1.continuous) hKU
+  obtain ⟨τ2, hτ2, hτ2U⟩ := exists_flow_mem_open hG2 hR hU2.isOpen hK
+    (f := fun w => (φ w, ν2 w)) (hφ.continuous.prodMk hν2.continuous) hKU
+  obtain ⟨τM, hτM, hMr⟩ := hMray
+  set T := min (min τ1 τ2) τM
+  have hT : 0 < T := by positivity
+  have hT1 : T ≤ τ1 := (min_le_left _ _).trans (min_le_left _ _)
+  have hT2 : T ≤ τ2 := (min_le_left _ _).trans (min_le_right _ _)
+  have hTM : T ≤ τM := min_le_right _ _
+  refine ⟨min t1 (T / 2), by positivity, fun w hw t ht => ?_⟩
+  have ht0 := ht.1
+  have htt1 : t < t1 := ht.2.trans_le (min_le_left _ _)
+  have htT : t < T / 2 := ht.2.trans_le (min_le_right _ _)
+  set p := φ w
+  set x := (metricFlow hG1 hR t (p, ν1 w)).1
+  have hpU := hKU w hw
+  have hτ1θ : τ1 • ν1 w ∈ metricPolarDomain hG1 hR p U :=
+    smul_mem_metricPolarDomain_of_flow hG1 hR (hunit1 w hw) hτ1 (hτ1U w hw)
+  have hτ2θ : τ2 • ν2 w ∈ metricPolarDomain hG2 hR p U :=
+    smul_mem_metricPolarDomain_of_flow hG2 hR (hunit2 w hw) hτ2 (hτ2U w hw)
+  have hTθ : T • ν2 w ∈ metricPolarDomain hG2 hR p U :=
+    smul_mem_metricPolarDomain_of_flow hG2 hR (hunit2 w hw) hT
+      (fun s hs => hτ2U w hw s ⟨hs.1, hs.2.trans hT2⟩)
+  have hxr := ray_mem hG1 hR hU1 hpU (hunit1 w hw) hτ1 hτ1θ (s := t) ⟨ht0, by linarith⟩
+  have hxM : x ∈ M := (hMr w hw t ⟨ht0, by linarith⟩).1
+  have hyr : ∀ s ∈ Ioc 0 T, s • ν2 w ∈ metricPolarDomain hG2 hR p U ∧
+      (metricFlow hG2 hR s (p, ν2 w)).1 ∈ U ∧ (metricFlow hG2 hR s (p, ν2 w)).1 ≠ p :=
+    fun s hs => ray_mem hG2 hR hU2 hpU (hunit2 w hw) hτ2 hτ2θ ⟨hs.1, hs.2.trans hT2⟩
+  -- criticality along the matched (normal) ray
+  have hinit : metricInitCovector hG1 hR U p x = ν1 w := by
+    have := metricInitCovector_ray hG1 hR hU1 hpU (hunit1 w hw) ht0 hxr.1
+    rwa [metricExp_smul_unit hG1 hR (hunit1 w hw) ht0] at this
+  have hmatch : ∀ u ∈ range (fderiv ℝ φ w), ⟪metricInitCovector hG1 hR U p x - ν2 w, u⟫ = 0 := by
+    rintro _ ⟨v, rfl⟩
+    rw [hinit, inner_sub_left, hcon1 w hw v, hcon2 w hw v, sub_zero]
+  have hcrit : ∀ s ∈ Ioc 0 T, ∀ v, fderiv ℝ (yiR hG1 hG2 hR U x
+      (metricFlow hG2 hR s (p, ν2 w)).1) p (fderiv ℝ φ w v) = 0 := by
+    intro s hs v
+    have h := (yiR_critical_along_matchedRay hG1 hG2 hR hU1 hU2 hpU hxr.2.1 hxr.2.2
+      (hunit2 w hw) hmatch hs.1 (hyr s hs).1).2 _ ⟨v, rfl⟩
+    rwa [metricExp_smul_unit hG2 hR (hunit2 w hw) hs.1] at h
+  -- Yi's condition (ii) along the ray
+  have hφw := contDiff_shiftChart hφ w
+  have hsemi : ∀ s ∈ Ioo 0 T,
+      (∀ v, 0 ≤ yiQ hG1 hG2 hR U (shiftChart φ w) p (ν2 w) x s v) ∨
+        (∀ v, yiQ hG1 hG2 hR U (shiftChart φ w) p (ν2 w) x s v ≤ 0) := by
+    intro s hs
+    have hy := hyr s ⟨hs.1, hs.2.le⟩
+    have hyM : (metricFlow hG2 hR s (p, ν2 w)).1 ∈ M := (hMr w hw s ⟨hs.1, hs.2.le.trans hTM⟩).2
+    have hH := fun v => chartHess_yiR_eq_yiQ hG1 hG2 hR hU1 hU2 hφw (shiftChart_zero φ w) hpU
+      hxr.2.1 hxr.2.2 hy.2.1 hy.2.2 v
+    rcases hII w hw x hxM _ hyM hxr.2.2 hy.2.2 (hcrit s ⟨hs.1, hs.2.le⟩) with h | h
+    · exact Or.inl fun v => (hH v) ▸ h v
+    · exact Or.inr fun v => (hH v) ▸ h v
+  have htr : ∀ v, v ≠ 0 → fderiv ℝ (shiftChart φ w) 0 v ∉ Submodule.span ℝ {G2 p (ν2 w)} := by
+    intro v hv hmem
+    rw [fderiv_shiftChart_zero] at hmem
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 hmem
+    have h1 : ⟪ν2 w, G2 p (ν2 w)⟫ = 1 := by
+      have := hunit2 w hw; simp only [metricHam] at this; linarith
+    have h0 := hcon2 w hw v
+    rw [← hc, real_inner_smul_right, h1, mul_one] at h0
+    apply hinj w hw v hv
+    rw [← hc, h0, zero_smul]
+  have hdich := yi_prop31_focus_dichotomy hG1 hG2 hR hU2 hφw (shiftChart_zero φ w) hpU
+    (hunit2 w hw) hT hTθ htr hsemi
+  obtain ⟨hPD, hND⟩ := hdef w hw t ⟨ht0, htt1⟩
+  set v0 : Ed m := EuclideanSpace.single (⟨0, hm⟩ : Fin m) (1 : ℝ)
+  have hv0 : v0 ≠ 0 := by
+    intro h
+    have := congrArg (fun f : Ed m => f ⟨0, hm⟩) h
+    simp [v0] at this
+  have h2tT : 2 * t < T := by linarith
+  refine ⟨fun s hs v => hcrit s ⟨hs.1, hs.2.trans h2tT.le⟩ v, ?_⟩
+  rcases hdich with hall | ⟨s₀, hs₀, hz, hbefore, hafter⟩
+  · exact absurd ((hall (2 * t) ⟨by positivity, h2tT⟩) v0 hv0) (not_lt.2 (hND v0 hv0).le)
+  · refine ⟨s₀, ⟨?_, ?_⟩, hz, hbefore, fun s hs => hafter s ⟨hs.1, hs.2.trans_lt h2tT⟩⟩
+    · by_contra hle
+      rw [not_lt] at hle
+      rcases hle.lt_or_eq with hlt | heq
+      · exact absurd (hPD v0 hv0) (not_lt.2 ((hafter (t / 2) ⟨hlt, by linarith⟩) v0 hv0).le)
+      · have := hz v0 hv0; rw [heq] at this; linarith [hPD v0 hv0]
+    · by_contra hle
+      rw [not_lt] at hle
+      rcases hle.lt_or_eq with hlt | heq
+      · exact absurd ((hbefore (2 * t) ⟨by positivity, hlt⟩) v0 hv0) (not_lt.2 (hND v0 hv0).le)
+      · have := hz v0 hv0; rw [← heq] at this; linarith [hND v0 hv0]
+
 end Two
 
 end MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D
