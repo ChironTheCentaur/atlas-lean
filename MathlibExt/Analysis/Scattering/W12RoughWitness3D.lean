@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.W12CalderonCapstone3D
 public import MathlibExt.Analysis.Scattering.RoughJumpWitness3D
+public import MathlibExt.Analysis.Scattering.W12TraceDecayAssembly3D
 
 /-!
 # Rough conductivities covered by the `W^{1,2}` Calderón theorem (RC1 witness rung)
@@ -27,6 +28,9 @@ a conductivity (`HabConductivityW12`).
     `not_exists_C1_ae_eq_gammaO`): the roughness is not an artefact of the representative.
 * `calderon_w12_gammaO_nonvacuous`: `calderon_w12_of_traceDecay` applied to `γ₁ = γ₂ = gammaO`
   with an explicit cutoff and frame (the trace-decay input from `w12TraceDecay_self`).
+* `calderon_w12_dtn_gammaO`: the unconditional `W^{1,2}` theorem (`calderon_w12`): any `W^{1,2}`
+  conductivity with the same box DtN map as `gammaO` equals `gammaO` a.e.; no named input.
+  `calderon_w12_dtn_gammaO_nonvacuous`: its hypotheses met with `γ₂ = gammaO`, box side `6`.
 
 Route for `not_habConductivityW13_gammaO`: weak gradients are unique a.e.
 (`ae_eq_of_hasWeakGrad_grad`), and `‖dphiO‖³ ≥ (16 ‖x‖)^{-3}` on the shells
@@ -725,5 +729,32 @@ theorem calderon_w12_gammaO {γ₂ : R3 → ℝ} {dγ₂ : R3 → R3} {c₂ C₂
 theorem calderon_w12_gammaO_nonvacuous : gammaO =ᵐ[volume] gammaO :=
   calderon_w12_gammaO gammaO_habConductivityW12
     (w12TraceDecay_self continuous_etaO hasCompactSupport_etaO _ _ _)
+
+/-! ## Section 6: the unconditional `W^{1,2}` theorem from DtN data -/
+
+open MathlibExt.Analysis.Scattering.BoxSobolevH1DtNMeasurable3D
+open MathlibExt.Analysis.Scattering.W12TraceDecayAssembly3D (calderon_w12)
+open MathlibExt.Analysis.Scattering.CalderonEndToEndDtN3D (isoMat3)
+
+theorem elliptic_gammaO {L : ℝ} : IsMeasurableAnisoElliptic L 1 (5 / 4) (isoMat3 gammaO) :=
+  isMeasurableAnisoElliptic_isoMat3 gammaO_habConductivityW12.meas.aestronglyMeasurable
+    (Eventually.of_forall fun x =>
+      ⟨gammaO_habConductivityW12.lower x, gammaO_habConductivityW12.upper x⟩)
+
+/-- **The `W^{1,2}` Calderón theorem recovers the oscillating conductivity from its DtN map**:
+any `W^{1,2}` conductivity `γ₂ = 1` off `B(0, 1)` with the same weak `H¹` DtN map as `gammaO`
+on a box of side `L ≥ 6` equals `gammaO` a.e. No named hypothesis. -/
+theorem calderon_w12_dtn_gammaO {γ₂ : R3 → ℝ} {dγ₂ : R3 → R3} {c₂ C₂ : ℝ}
+    (hγ₂ : HabConductivityW12 γ₂ dγ₂ c₂ C₂ 1) {L c_min C_max : ℝ} (hL : 0 < L) (hL6 : 6 ≤ L)
+    (hc_min : 0 < c_min) {hE₁ : IsMeasurableAnisoElliptic L c_min C_max (isoMat3 gammaO)}
+    {hE₂ : IsMeasurableAnisoElliptic L c_min C_max (isoMat3 γ₂)}
+    (hdtn : HasEqualWeakH1MeasurableAnisoDtN hL hc_min hE₁ hE₂) :
+    gammaO =ᵐ[volume] γ₂ :=
+  calderon_w12 gammaO_habConductivityW12 hγ₂ hL (by linarith) hc_min hdtn
+
+/-- **Non-vacuity**: every hypothesis of `calderon_w12_dtn_gammaO` is met by `γ₂ = gammaO`. -/
+theorem calderon_w12_dtn_gammaO_nonvacuous : gammaO =ᵐ[volume] gammaO :=
+  calderon_w12_dtn_gammaO gammaO_habConductivityW12 (L := 6) (by norm_num) le_rfl one_pos
+    (hE₁ := elliptic_gammaO) (hE₂ := elliptic_gammaO) fun _ _ _ _ => rfl
 
 end MathlibExt.Analysis.Scattering.W12RoughWitness3D

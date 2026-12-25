@@ -88,3 +88,19 @@ info: 'MathlibExt.Analysis.Scattering.W12RoughWitness3D.calderon_w12_gammaO_nonv
 -/
 #guard_msgs in
 #print axioms calderon_w12_gammaO_nonvacuous
+
+/--
+info: 'MathlibExt.Analysis.Scattering.W12RoughWitness3D.calderon_w12_dtn_gammaO' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms calderon_w12_dtn_gammaO
+
+/--
+info: 'MathlibExt.Analysis.Scattering.W12RoughWitness3D.calderon_w12_dtn_gammaO_nonvacuous' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms calderon_w12_dtn_gammaO_nonvacuous
