@@ -1328,7 +1328,7 @@ open MathlibExt.Analysis.Scattering.NearConstantCorrector3D (frobSq)
 
 /-- **Logarithmic stability near the identity with a gauge that fixes the measured cube
 (Theorem B, unconditional).** For every `C¹⁸`-small symmetric perturbation `P` supported in `Q_L`
-whose weak DtN data on `Q_L` are `ε`-close to those of `1`, there is a `C⁶` change of
+whose weak DtN data on `Q_L` are `ε`-close to those of `1`, there is a `C³` change of
 coordinates `D`, the identity wherever some `|x_j| ≥ L/2` (so it fixes `∂Q_L` pointwise and maps
 `Q_L` onto itself), with `ε = 0 ⇒ D_*(1 + P) = 1` and, for `ε < 1`,
 `∫ |D_*(1 + P) - 1|² ≤ C ε^{1/90} + C δ² / log(1/ε)⁵`. -/
