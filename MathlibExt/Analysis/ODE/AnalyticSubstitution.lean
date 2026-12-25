@@ -1,10 +1,13 @@
 /-
-Copyright (c) 2026 atlas-lean contributors. All rights reserved.
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
 -/
-import Mathlib.Analysis.Analytic.Basic
-import Mathlib.Topology.ContinuousMap.Compact
-import Mathlib.Topology.ContinuousMap.Algebra
+module
+
+public import Mathlib.Analysis.Analytic.Basic
+public import Mathlib.Topology.ContinuousMap.Compact
+public import Mathlib.Topology.ContinuousMap.Algebra
 
 /-!
 # The substitution operator `x ↦ f ∘ x` on continuous curves is analytic
@@ -27,6 +30,10 @@ This is the analytic input for the analytic dependence of ODE flows on initial d
 * `analyticAt_compLeft_const` : the substitution operator is analytic at every constant curve
   where `f` is analytic.
 -/
+
+set_option autoImplicit false
+
+@[expose] public section
 
 open scoped NNReal ENNReal Topology
 open Metric

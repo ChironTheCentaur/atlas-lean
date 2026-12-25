@@ -1,18 +1,21 @@
 /-
-Copyright (c) 2026 atlas-lean contributors. All rights reserved.
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
 -/
-import Mathlib.Analysis.Analytic.Inverse
-import Mathlib.Analysis.Analytic.Constructions
-import Mathlib.Analysis.Calculus.FDeriv.Analytic
-import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Topology.CompactOpen
-import MathlibExt.Analysis.ODE.AnalyticSubstitution
+module
+
+public import Mathlib.Analysis.Analytic.Inverse
+public import Mathlib.Analysis.Analytic.Constructions
+public import Mathlib.Analysis.Calculus.FDeriv.Analytic
+public import Mathlib.Analysis.Calculus.FDeriv.Mul
+public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import Mathlib.Analysis.Calculus.Deriv.Comp
+public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
+public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib.Topology.CompactOpen
+public import MathlibExt.Analysis.ODE.AnalyticSubstitution
 
 /-!
 # Analytic dependence of ODE flows: the flow of an analytic field is analytic near `t = 0`
@@ -43,6 +46,10 @@ No uniqueness theorem for ODEs is used.
 * `analyticAt_flow` : the flow is analytic at `(0, q₀)`.
 -/
 
+set_option autoImplicit false
+
+@[expose] public section
+
 open scoped NNReal ENNReal Topology
 open Set Filter MeasureTheory
 
@@ -60,12 +67,15 @@ abbrev I01 : Type := Icc (0 : ℝ) 1
 /-- A curve on `[0, 1]`, extended to `ℝ` by clamping. -/
 def ext (y : C(I01, E)) (σ : ℝ) : E := y (projIcc 0 1 zero_le_one σ)
 
+omit [NormedSpace ℝ E] [CompleteSpace E] in
 lemma continuous_ext (y : C(I01, E)) : Continuous (ext y) :=
   y.continuous.comp continuous_projIcc
 
+omit [NormedSpace ℝ E] [CompleteSpace E] in
 lemma ext_of_mem (y : C(I01, E)) {σ : ℝ} (hσ : σ ∈ Icc (0 : ℝ) 1) : ext y σ = y ⟨σ, hσ⟩ := by
   simp [ext, projIcc_of_mem _ hσ]
 
+omit [NormedSpace ℝ E] [CompleteSpace E] in
 lemma intervalIntegrable_ext (y : C(I01, E)) (a b : ℝ) :
     IntervalIntegrable (ext y) volume a b :=
   (continuous_ext y).intervalIntegrable a b
@@ -86,6 +96,7 @@ def primLin : C(I01, E) →ₗ[ℝ] C(I01, E) where
     rw [← intervalIntegral.integral_smul]
     rfl
 
+omit [CompleteSpace E] in
 lemma norm_primLin_le (y : C(I01, E)) : ‖primLin y‖ ≤ 1 * ‖y‖ := by
   refine (ContinuousMap.norm_le _ (by positivity)).2 fun s => ?_
   have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := (s : ℝ))
@@ -100,6 +111,7 @@ lemma norm_primLin_le (y : C(I01, E)) : ‖primLin y‖ ≤ 1 * ‖y‖ := by
 /-- **The primitive** `y ↦ (s ↦ ∫₀^s y)` on `C([0, 1], E)`, of norm at most `1`. -/
 def prim : C(I01, E) →L[ℝ] C(I01, E) := primLin.mkContinuous 1 norm_primLin_le
 
+omit [CompleteSpace E] in
 lemma prim_apply (y : C(I01, E)) (s : I01) : prim y s = ∫ σ in (0 : ℝ)..(s : ℝ), ext y σ := rfl
 
 /-- Constant curves, as a continuous linear map. -/
@@ -110,6 +122,7 @@ def constCLM : E →L[ℝ] C(I01, E) :=
       map_smul' := fun _ _ => rfl } 1
     (fun q => (ContinuousMap.norm_le _ (by positivity)).2 fun _ => by simp only [one_mul]; exact le_rfl)
 
+omit [CompleteSpace E] in
 @[simp] lemma constCLM_apply (q : E) (s : I01) : constCLM q s = q := rfl
 
 /-- The map whose zeros are the rescaled flow: `Θ(t, q, x) = (t, q, x - q - t • ∫₀ f ∘ x)`. -/
@@ -119,6 +132,7 @@ def theta (f : C(E, E)) (z : ℝ × E × C(I01, E)) : ℝ × E × C(I01, E) :=
 /-- The base point `(0, q₀, q₀)`. -/
 def base (q₀ : E) : ℝ × E × C(I01, E) := (0, q₀, constCLM q₀)
 
+omit [CompleteSpace E] in
 lemma theta_base (f : C(E, E)) (q₀ : E) : theta f (base q₀) = (0, q₀, 0) := by
   simp [theta, base]
 
@@ -128,10 +142,12 @@ lemma analyticAt_comp' {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X
     {g : Y → Z} {k : X → Y} {x : X} (hg : AnalyticAt ℝ g (k x)) (hk : AnalyticAt ℝ k x) :
     AnalyticAt ℝ (fun z => g (k z)) x := hg.comp hk
 
+omit [CompleteSpace E] in
 lemma analyticAt_x (z₀ : ℝ × E × C(I01, E)) :
     AnalyticAt ℝ (fun z : ℝ × E × C(I01, E) => z.2.2) z₀ :=
   ((ContinuousLinearMap.snd ℝ E C(I01, E)).comp (ContinuousLinearMap.snd ℝ ℝ _)).analyticAt z₀
 
+omit [CompleteSpace E] in
 lemma analyticAt_q (z₀ : ℝ × E × C(I01, E)) :
     AnalyticAt ℝ (fun z : ℝ × E × C(I01, E) => z.2.1) z₀ :=
   ((ContinuousLinearMap.fst ℝ E C(I01, E)).comp (ContinuousLinearMap.snd ℝ ℝ _)).analyticAt z₀
@@ -166,9 +182,11 @@ def thetaDerivInv (w : C(I01, E)) : (ℝ × E × C(I01, E)) →L[ℝ] (ℝ × E 
           (ContinuousLinearMap.snd ℝ ℝ _)) +
         (ContinuousLinearMap.fst ℝ ℝ (E × C(I01, E))).smulRight w))
 
+omit [CompleteSpace E] in
 @[simp] lemma thetaDeriv_apply (w : C(I01, E)) (z : ℝ × E × C(I01, E)) :
     thetaDeriv w z = (z.1, z.2.1, z.2.2 - constCLM z.2.1 - z.1 • w) := rfl
 
+omit [CompleteSpace E] in
 @[simp] lemma thetaDerivInv_apply (w : C(I01, E)) (z : ℝ × E × C(I01, E)) :
     thetaDerivInv w z = (z.1, z.2.1, z.2.2 + constCLM z.2.1 + z.1 • w) := rfl
 
