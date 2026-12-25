@@ -153,7 +153,7 @@ theorem norm_div_nz_le (ℓ τ : ℝ) (n : Fin 3 → ℤ) (j : Fin 3) :
   · exact div_le_one_of_le₀ (norm_le_nz b ℓ τ n j) h.le
 
 /-- `‖−|z| (z·w) / ((z·z) c)‖² ≤ (K/c)² |w|²` from `|z|² ≤ K |z·z|`. -/
-theorem norm_sq_quot_le {z w : Fin 3 → ℂ} {K c : ℝ} (hK : 0 ≤ K) (hc : 0 < c)
+theorem norm_sq_quot_le {z w : Fin 3 → ℂ} {K c : ℝ} (_hK : 0 ≤ K) (hc : 0 < c)
     (hsym : ∑ j, ‖z j‖ ^ 2 ≤ K * ‖∑ j, z j ^ 2‖) (hz : ∑ j, z j ^ 2 ≠ 0) :
     ‖-((√(∑ j, ‖z j‖ ^ 2) : ℝ) : ℂ) * (∑ i, z i * w i) / ((∑ j, z j ^ 2) * (c : ℂ))‖ ^ 2 ≤
       (K / c) ^ 2 * ∑ i, ‖w i‖ ^ 2 := by
@@ -178,7 +178,7 @@ theorem norm_sq_quot_le {z w : Fin 3 → ℂ} {K c : ℝ} (hK : 0 ≤ K) (hc : 0
 theorem volume_box_lt_top {ℓ : ℝ} (hℓ : 0 < ℓ) : volume (boxSetND b ℓ) < (⊤ : ℝ≥0∞) := by
   have h := congrArg (fun m : Measure (UnitAddTorus (Fin 3)) => m univ) (map_boxToTorus b hℓ)
   simp only [Measure.map_apply (continuous_boxToTorus b ℓ).measurable MeasurableSet.univ,
-    preimage_univ, Measure.restrict_apply MeasurableSet.univ, univ_inter, Measure.smul_apply,
+    preimage_univ, Measure.restrict_apply MeasurableSet.univ, univ_inter, smul_apply,
     smul_eq_mul] at h
   rw [h]
   exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)
@@ -252,7 +252,7 @@ theorem test_fderiv_eq_zero {χ : R3 → ℂ} {ℓ : ℝ} (hU : tsupport χ ⊆ 
     (hx : x ∉ boxSetND b ℓ) (v : R3) : fderiv ℝ χ x v = 0 := by
   have : fderiv ℝ χ x = 0 := Function.notMem_support.1 fun h =>
     hx (openBox_subset b ℓ (hU (support_fderiv_subset ℝ h)))
-  rw [this, ContinuousLinearMap.zero_apply]
+  rw [this, zero_apply]
 
 theorem memLp_mul_bounded {f w : R3 → ℂ} (hf : MemLp f 2) (hw : Continuous w)
     (hws : HasCompactSupport w) : MemLp (fun x => f x * w x) 2 := by
@@ -423,7 +423,7 @@ theorem hasSum_Fco (a : L2Z) (i : Fin 3) :
     HasSum (fun n => ‖Fco b H hℓ τ a i n‖ ^ 2)
       (ℓ ^ 3 * ∫ x, ‖fluxH H (nullVec b τ) (gfun b hℓ τ a) i x‖ ^ 2) :=
   hasSum_norm_tw b hℓ (memLp_fluxH hHm hHs hHb hδ _ (memLp_gfun b hℓ a) i)
-    fun x hx => fluxH_eq_zero_box b hHs hRℓ _ _ i hx
+    fun _ hx => fluxH_eq_zero_box b hHs hRℓ _ _ i hx
 
 include hτ in
 theorem Sfun_sq_le (a : L2Z) (n : Fin 3 → ℤ) :
@@ -491,7 +491,7 @@ include hHm hHs hHb hδ hRℓ in
 theorem integrable_fluxH_ew (a : L2Z) (i : Fin 3) (n : Fin 3 → ℤ) :
     Integrable fun x => fluxH H (nullVec b τ) (gfun b hℓ τ a) i x * ew (kv b ℓ n) x :=
   integrable_mul_ew b hℓ (memLp_fluxH hHm hHs hHb hδ _ (memLp_gfun b hℓ a) i)
-    (fun x hx => fluxH_eq_zero_box b hHs hRℓ _ _ i hx) n
+    (fun _ hx => fluxH_eq_zero_box b hHs hRℓ _ _ i hx) n
 
 include hHm hHs hHb hδ hRℓ hτ in
 /-- **Contraction estimate.** `‖S a − S a'‖ ≤ K δ ‖a − a'‖`. -/
@@ -554,5 +554,260 @@ theorem norm_sq_S_zero_le (x : L2Z) (hx : ∀ n, x n = Sfun b H hℓ τ 0 n) :
     _ = _ := by field_simp
 
 end Contraction
+
+/-! ### Pieces of the weak form -/
+
+theorem integral_fderiv_mul_ew (w : Fin 3 → ℂ) {χ : R3 → ℂ} (hχ : ContDiff ℝ 1 χ)
+    (hχs : HasCompactSupport χ) (i : Fin 3) :
+    ∫ x, fderiv ℝ χ x 𝐞(i) * ew w x = w i * ∫ x, χ x * ew w x := by
+  have h := integral_ew_fderiv w hχ hχs i
+  simp only [mul_comm (ew w _)] at h
+  exact h
+
+theorem sum_sq_modeVec_mul (ℓ τ : ℝ) (n : Fin 3 → ℤ) (a : ℂ) (F : Fin 3 → ℂ) {c : ℝ} (hc : c ≠ 0)
+    (hτ : 0 < τ) (hℓ : 0 < ℓ)
+    (ha : a = -((√(∑ j, ‖modeVec b ℓ τ n j‖ ^ 2) : ℝ) : ℂ) * (∑ i, modeVec b ℓ τ n i * F i) /
+      ((∑ j, modeVec b ℓ τ n j ^ 2) * (c : ℂ))) :
+    ∑ i, modeVec b ℓ τ n i * ((c : ℂ) * (modeVec b ℓ τ n i / (nz b ℓ τ n : ℂ) * a) + F i) = 0 := by
+  have hz := symbol_ne_zero b hℓ hτ n
+  have hn : (nz b ℓ τ n : ℂ) ≠ 0 := by exact_mod_cast (nz_pos b hτ n).ne'
+  have hc' : (c : ℂ) ≠ 0 := by exact_mod_cast hc
+  have e : ∑ i, modeVec b ℓ τ n i * ((c : ℂ) * (modeVec b ℓ τ n i / (nz b ℓ τ n : ℂ) * a) + F i) =
+      (c : ℂ) * (∑ j, modeVec b ℓ τ n j ^ 2) / (nz b ℓ τ n : ℂ) * a +
+        ∑ i, modeVec b ℓ τ n i * F i := by
+    rw [Finset.mul_sum, Finset.sum_div, Finset.sum_mul, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  rw [e, ha]
+  change (c : ℂ) * (∑ j, modeVec b ℓ τ n j ^ 2) / (nz b ℓ τ n : ℂ) *
+      (-(nz b ℓ τ n : ℂ) * (∑ i, modeVec b ℓ τ n i * F i) /
+        ((∑ j, modeVec b ℓ τ n j ^ 2) * (c : ℂ))) + ∑ i, modeVec b ℓ τ n i * F i = 0
+  field_simp
+  ring
+
+theorem flux_expand (M : Matrix (Fin 3) (Fin 3) ℝ) (e : ℂ) (ζ G : Fin 3 → ℂ) (i : Fin 3) :
+    ∑ j, ((1 + M) i j : ℂ) * (e * (ζ j + G j)) =
+      e * (ζ i + G i + ∑ j, (M i j : ℂ) * (ζ j + G j)) := by
+  simp only [Matrix.add_apply, Matrix.one_apply, ofReal_add, add_mul, Finset.sum_add_distrib]
+  simp only [apply_ite, ofReal_one, ofReal_zero, ite_mul, one_mul, zero_mul,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  have : ∑ x, (M i x : ℂ) * (e * (ζ x + G x)) = e * ∑ j, (M i j : ℂ) * (ζ j + G j) := by
+    rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun j _ => by ring
+  rw [this]; ring
+
+theorem norm_sq_psiseq_le {ℓ τ : ℝ} (hτ : 0 < τ) (a : L2Z) :
+    ‖psiseq (ℓ := ℓ) b hτ a‖ ^ 2 ≤ (τ ^ 2)⁻¹ * ‖a‖ ^ 2 := by
+  refine hasSum_le (fun n => ?_) (hasSum_sq _) ((hasSum_sq a).mul_left _)
+  have h0 := nz_pos (ℓ := ℓ) b hτ n
+  change ‖a n / (nz b ℓ τ n : ℂ)‖ ^ 2 ≤ (τ ^ 2)⁻¹ * ‖a n‖ ^ 2
+  rw [norm_div, Complex.norm_real, Real.norm_of_nonneg h0.le, div_pow,
+    div_le_iff₀ (pow_pos h0 2)]
+  have h1 : τ ^ 2 ≤ nz b ℓ τ n ^ 2 := pow_le_pow_left₀ hτ.le (tau_le_nz b hτ.le n) 2
+  calc ‖a n‖ ^ 2 = (τ ^ 2)⁻¹ * ‖a n‖ ^ 2 * τ ^ 2 := by field_simp
+    _ ≤ (τ ^ 2)⁻¹ * ‖a n‖ ^ 2 * nz b ℓ τ n ^ 2 := by gcongr
+
+theorem sum_norm_sq_gseq_eq {ℓ τ : ℝ} (hτ : 0 < τ) (a : L2Z) :
+    ∑ j, ‖gseq b ℓ τ a j‖ ^ 2 = ‖a‖ ^ 2 :=
+  (hasSum_sum (s := Finset.univ) fun j _ => hasSum_sq (gseq b ℓ τ a j)).unique
+    (hasSum_sum_gseq b hτ a)
+
+/-! ### Existence -/
+
+/-- **Exponential solutions with a corrector that is not compactly supported.** Let `b` be an
+orthonormal basis, `ζ = τ (b₀ + i b₁)` with `τ > 0`, and `H` a measurable matrix field with
+Frobenius norm at most `δ`, vanishing off the ball of radius `R`. On the box `T` of side `ℓ > 2R`
+aligned with `b`, if `(1 + τℓ/π) δ ≤ 1/4`, there are `φ, G ∈ L²(T)` with `G - ζφ = ∇φ` weakly on
+the open box, such that `u = e^{ζ·x} (1 + φ)`, whose gradient is `e^{ζ·x} (ζ + G)`, solves
+`div ((1 + H) ∇u) = 0` weakly on the open box, and
+`‖G‖² ≤ ((4/3)(1 + τℓ/π))² ‖Hζ‖²`, `‖φ‖² ≤ τ⁻² ‖G‖²` (all norms in `L²(T)`). -/
+theorem exists_cgo_aniso {H : R3 → Matrix (Fin 3) (Fin 3) ℝ} {R δ ℓ τ : ℝ}
+    (hHm : ∀ i j, Measurable fun x => H x i j)
+    (hHs : ∀ x, x ∉ Metric.closedBall (0 : R3) R → H x = 0) (hHb : ∀ x, frobSq (H x) ≤ δ ^ 2)
+    (hδ : 0 ≤ δ) (hℓ : 0 < ℓ) (hτ : 0 < τ) (hRℓ : 2 * R < ℓ)
+    (hsmall : (1 + τ * ℓ / Real.pi) * δ ≤ 1 / 4) :
+    ∃ φ : R3 → ℂ, ∃ G : Fin 3 → R3 → ℂ,
+      MemLp φ 2 ∧ (∀ j, MemLp (G j) 2) ∧ (∀ x, x ∉ boxSetND b ℓ → φ x = 0) ∧
+      (∀ j x, x ∉ boxSetND b ℓ → G j x = 0) ∧
+      IsWeakGradOn (openBox b ℓ) φ (fun j x => G j x - nullVec b τ j * φ x) ∧
+      IsWeakDivFreeOn (openBox b ℓ) (fun i x => ∑ j, ((1 + H x) i j : ℂ) *
+        ((ew (nullVec b τ) x)⁻¹ * (nullVec b τ j + G j x))) ∧
+      ∑ j, ∫ x, ‖G j x‖ ^ 2 ≤ (4 / 3 * (1 + τ * ℓ / Real.pi)) ^ 2 *
+        ∑ i, ∫ x, ‖∑ j, (H x i j : ℂ) * nullVec b τ j‖ ^ 2 ∧
+      ∫ x, ‖φ x‖ ^ 2 ≤ (τ ^ 2)⁻¹ * ∑ j, ∫ x, ‖G j x‖ ^ 2 := by
+  set K := 1 + τ * ℓ / Real.pi with hKdef
+  set ζ := nullVec b τ with hζdef
+  have hK0 : 0 ≤ K := by positivity
+  have hl : (0 : ℝ) < ℓ ^ 3 := by positivity
+  -- the contraction
+  let S : L2Z → L2Z := fun a => ⟨Sfun b H hℓ τ a, memℓp_Sfun b hHm hHs hHb hδ hℓ hτ hRℓ a⟩
+  have hSa : ∀ a n, S a n = Sfun b H hℓ τ a n := fun _ _ => rfl
+  have hSsub : ∀ a a', ‖S a - S a'‖ ≤ 4⁻¹ * ‖a - a'‖ := fun a a' => by
+    have h := norm_sq_S_sub_le b hHm hHs hHb hδ hℓ hτ hRℓ a a' (S a - S a')
+      fun n => by rw [lp.coeFn_sub, Pi.sub_apply]
+    have h2 : ‖S a - S a'‖ ≤ K * δ * ‖a - a'‖ :=
+      (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 (by rw [mul_pow]; exact h)
+    calc ‖S a - S a'‖ ≤ K * δ * ‖a - a'‖ := h2
+      _ ≤ 4⁻¹ * ‖a - a'‖ := by gcongr; linarith
+  have hcon : ContractingWith (4⁻¹ : ℝ≥0) S := by
+    refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun a a' => ?_⟩
+    rw [dist_eq_norm, dist_eq_norm]
+    push_cast
+    exact hSsub a a'
+  set a := ContractingWith.fixedPoint S hcon
+  have hfix : S a = a := ContractingWith.fixedPoint_isFixedPt hcon
+  have hfixn : ∀ n, a n = Sfun b H hℓ τ a n := fun n => by
+    rw [← hSa]; exact (congrArg (fun y : L2Z => y n) hfix).symm
+  -- the corrector
+  set ψ := psiseq (ℓ := ℓ) b hτ a
+  obtain ⟨hφm, hφs, hφc, hφn⟩ := synth_spec b hℓ ψ
+  set φ := synth b hℓ ψ
+  set G := gfun b hℓ τ a
+  have hGm : ∀ j, MemLp (G j) 2 := memLp_gfun b hℓ a
+  have hGs : ∀ j x, x ∉ boxSetND b ℓ → G j x = 0 := fun j x hx => gfun_supp b hℓ a j hx
+  have hGc : ∀ j n, ∫ x, G j x * ew (kv b ℓ n) x = ℓ ^ 3 * gseq b ℓ τ a j n := fun j =>
+    (gfun_spec b hℓ a j).2.2.1
+  have hψ : ∀ n, ψ n = a n / (nz b ℓ τ n : ℂ) := fun _ => rfl
+  have hgψ : ∀ j n, gseq b ℓ τ a j n = modeVec b ℓ τ n j * ψ n := fun j n => by
+    rw [gseq_apply, hψ]; ring
+  -- energy bounds
+  have hGn : ∑ j, ∫ x, ‖G j x‖ ^ 2 = ℓ ^ 3 * ‖a‖ ^ 2 := by
+    simp only [G, fun j => (gfun_spec b hℓ (τ := τ) a j).2.2.2, ← Finset.mul_sum,
+      sum_norm_sq_gseq_eq b hτ a]
+  have hS0 := norm_sq_S_zero_le b hHm hHs hHb hδ hℓ hτ hRℓ (S 0) fun n => rfl
+  have ha : ‖a‖ ≤ 4 / 3 * ‖S 0‖ := by
+    have h1 : ‖a‖ ≤ ‖S 0‖ + ‖S a - S 0‖ := by
+      have := norm_add_le (S 0) (S a - S 0)
+      rw [add_sub_cancel] at this
+      calc ‖a‖ = ‖S a‖ := by rw [hfix]
+        _ ≤ _ := this
+    have h2 := hSsub a 0
+    rw [sub_zero] at h2
+    linarith
+  refine ⟨φ, G, hφm, hGm, hφs, hGs, ?_, ?_, ?_, ?_⟩
+  · -- weak gradient of the corrector
+    intro χ hχ hχs hU i
+    have hχ1 : ContDiff ℝ 1 χ := hχ.of_le (by exact_mod_cast le_top)
+    have hdχc : Continuous fun x => fderiv ℝ χ x 𝐞(i) :=
+      (hχ1.continuous_fderiv one_ne_zero).clm_apply continuous_const
+    have hdχs : HasCompactSupport fun x => fderiv ℝ χ x 𝐞(i) := hχs.fderiv_apply (𝕜 := ℝ) _
+    have hd : MemLp (fun x => G i x - ζ i * φ x) 2 := (hGm i).sub (hφm.const_mul _)
+    have h1 := hasSum_pair b hℓ hφm (hdχc.memLp_of_hasCompactSupport hdχs) hφs
+      fun x hx => test_fderiv_eq_zero b hU hx _
+    have h2 := hasSum_pair b hℓ hd (hχ.continuous.memLp_of_hasCompactSupport hχs)
+      (fun x hx => by simp [hGs i x hx, hφs x hx]) fun x hx => test_eq_zero b hU hx
+    have hc : ∀ n, ∫ x, (G i x - ζ i * φ x) * ew (kv b ℓ n) x =
+        ℓ ^ 3 * (kv b ℓ n i * ψ n) := fun n => by
+      have e : (fun x => (G i x - ζ i * φ x) * ew (kv b ℓ n) x) =
+          fun x => G i x * ew (kv b ℓ n) x - ζ i * (φ x * ew (kv b ℓ n) x) := by
+        funext x; ring
+      rw [e, integral_sub (integrable_mul_ew b hℓ (hGm i) (hGs i) n)
+        ((integrable_mul_ew b hℓ hφm hφs n).const_mul _), integral_const_mul, hGc, hφc, hgψ,
+        modeVec_eq, Pi.add_apply]
+      ring
+    simp only [hc, hφc, integral_fderiv_mul_ew _ hχ1 hχs] at h1 h2
+    have h3 : HasSum (fun n => (ℓ ^ 3 * ψ n) * ((-kv b ℓ n) i * ∫ x, χ x * ew (-kv b ℓ n) x))
+        (-(ℓ ^ 3 * ∫ x, (G i x - ζ i * φ x) * χ x)) := by
+      convert h2.neg using 1
+      funext n; simp only [Pi.neg_apply]; ring
+    have h4 := h1.unique h3
+    have hl' : ((ℓ : ℂ)) ^ 3 ≠ 0 := by exact_mod_cast hl.ne'
+    have : (ℓ : ℂ) ^ 3 * ∫ x, φ x * fderiv ℝ χ x 𝐞(i) =
+        (ℓ : ℂ) ^ 3 * -∫ x, (G i x - ζ i * φ x) * χ x := by rw [h4]; ring
+    exact mul_left_cancel₀ hl' this
+  · -- the weak equation
+    intro χ hχ hχs hU
+    have hχ1 : ContDiff ℝ 1 χ := hχ.of_le (by exact_mod_cast le_top)
+    set F : Fin 3 → R3 → ℂ := fun i x => fluxH H ζ G i x
+    have hFm : ∀ i, MemLp (F i) 2 := fun i => memLp_fluxH hHm hHs hHb hδ ζ hGm i
+    have hFs : ∀ i x, x ∉ boxSetND b ℓ → F i x = 0 := fun i x hx =>
+      fluxH_eq_zero_box b hHs hRℓ _ _ i hx
+    have hdχc : ∀ i, Continuous fun x => fderiv ℝ χ x 𝐞(i) := fun i =>
+      (hχ1.continuous_fderiv one_ne_zero).clm_apply continuous_const
+    have hdχs : ∀ i, HasCompactSupport fun x => fderiv ℝ χ x 𝐞(i) := fun i =>
+      hχs.fderiv_apply (𝕜 := ℝ) _
+    set w : Fin 3 → R3 → ℂ := fun i x => ew (-ζ) x * fderiv ℝ χ x 𝐞(i)
+    have hwc : ∀ i, Continuous (w i) := fun i => (continuous_ew _).mul (hdχc i)
+    have hws : ∀ i, HasCompactSupport (w i) := fun i => (hdχs i).mul_left
+    have hwz : ∀ i x, x ∉ boxSetND b ℓ → w i x = 0 := fun i x hx => by
+      simp [w, test_fderiv_eq_zero b hU hx]
+    have hf : ∀ i, MemLp (fun x => G i x + F i x) 2 := fun i => (hGm i).add (hFm i)
+    have hfs : ∀ i x, x ∉ boxSetND b ℓ → G i x + F i x = 0 := fun i x hx => by
+      simp [hGs i x hx, hFs i x hx]
+    -- rewrite the flux
+    have e1 : ∀ i, ∫ x, (∑ j, ((1 + H x) i j : ℂ) * ((ew ζ x)⁻¹ * (ζ j + G j x))) *
+        fderiv ℝ χ x 𝐞(i) = ζ i * (∫ x, ew (-ζ) x * fderiv ℝ χ x 𝐞(i)) +
+          ∫ x, (G i x + F i x) * w i x := fun i => by
+      have e : (fun x => (∑ j, ((1 + H x) i j : ℂ) * ((ew ζ x)⁻¹ * (ζ j + G j x))) *
+          fderiv ℝ χ x 𝐞(i)) = fun x => ζ i * (ew (-ζ) x * fderiv ℝ χ x 𝐞(i)) +
+            (G i x + F i x) * w i x := by
+        funext x
+        rw [flux_expand (H x) _ ζ (fun j => G j x) i, ← ew_neg]
+        simp only [w, F, fluxH]
+        ring
+      have i1 : Integrable (fun x => ζ i * (ew (-ζ) x * fderiv ℝ χ x 𝐞(i))) :=
+        (((continuous_ew _).mul (hdχc i)).integrable_of_hasCompactSupport
+          (hdχs i).mul_left).const_mul _
+      have i2 : Integrable (fun x => (G i x + F i x) * w i x) :=
+        integrable_mul_test b hℓ (hf i) (hfs i) (hwc i) (hws i)
+      rw [e, integral_add i1 i2, integral_const_mul]
+    rw [Finset.sum_congr rfl fun i _ => e1 i, Finset.sum_add_distrib]
+    -- the constant part drops out because ζ·ζ = 0
+    have hA : ∑ i, ζ i * (∫ x, ew (-ζ) x * fderiv ℝ χ x 𝐞(i)) = 0 := by
+      simp only [integral_ew_fderiv _ hχ1 hχs, Pi.neg_apply, ← mul_assoc, ← Finset.sum_mul]
+      have : ∑ i, ζ i * -ζ i = -∑ i, ζ i ^ 2 := by
+        rw [← Finset.sum_neg_distrib]; exact Finset.sum_congr rfl fun i _ => by ring
+      rw [this, hζdef, sum_sq_nullVec, neg_zero, zero_mul]
+    rw [hA, zero_add]
+    -- the rest vanishes coefficient by coefficient
+    have hP : ∀ i, HasSum (fun n => (ℓ ^ 3 * gseq b ℓ τ a i n + Fco b H hℓ τ a i n) *
+        ((-modeVec b ℓ τ n) i * ∫ x, ew (-modeVec b ℓ τ n) x * χ x))
+        (ℓ ^ 3 * ∫ x, (G i x + F i x) * w i x) := fun i => by
+      have h := hasSum_pair b hℓ (hf i) ((hwc i).memLp_of_hasCompactSupport (hws i)) (hfs i)
+        (hwz i)
+      convert h using 2 with n
+      · have e2 : ∫ x, (G i x + F i x) * ew (kv b ℓ n) x =
+            ℓ ^ 3 * gseq b ℓ τ a i n + Fco b H hℓ τ a i n := by
+          have e : (fun x => (G i x + F i x) * ew (kv b ℓ n) x) =
+              fun x => G i x * ew (kv b ℓ n) x + F i x * ew (kv b ℓ n) x := by funext x; ring
+          rw [e, integral_add (integrable_mul_ew b hℓ (hGm i) (hGs i) n)
+            (integrable_mul_ew b hℓ (hFm i) (hFs i) n), hGc]
+          rfl
+        have e3 : ∫ x, w i x * ew (-kv b ℓ n) x =
+            (-modeVec b ℓ τ n) i * ∫ x, ew (-modeVec b ℓ τ n) x * χ x := by
+          rw [← integral_ew_fderiv _ hχ1 hχs]
+          refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+          simp only [w, modeVec_eq, neg_add, ew_add]
+          ring
+        rw [e2, e3]
+    have hT := hasSum_sum (s := Finset.univ) fun i _ => hP i
+    have hz : ∀ n, ∑ i, (ℓ ^ 3 * gseq b ℓ τ a i n + Fco b H hℓ τ a i n) *
+        ((-modeVec b ℓ τ n) i * ∫ x, ew (-modeVec b ℓ τ n) x * χ x) = 0 := fun n => by
+      have key := sum_sq_modeVec_mul b ℓ τ n (a n) (fun i => Fco b H hℓ τ a i n)
+        (c := ℓ ^ 3) hl.ne' hτ hℓ (by rw [hfixn n]; unfold Sfun; push_cast; ring)
+      simp only [Pi.neg_apply, gseq_apply]
+      have : ∑ i, (((ℓ ^ 3 : ℝ) : ℂ) * (modeVec b ℓ τ n i / (nz b ℓ τ n : ℂ) * a n) +
+          Fco b H hℓ τ a i n) * (-modeVec b ℓ τ n i * ∫ x, ew (-modeVec b ℓ τ n) x * χ x) =
+          -(∫ x, ew (-modeVec b ℓ τ n) x * χ x) * ∑ i, modeVec b ℓ τ n i *
+            (((ℓ ^ 3 : ℝ) : ℂ) * (modeVec b ℓ τ n i / (nz b ℓ τ n : ℂ) * a n) +
+              Fco b H hℓ τ a i n) := by
+        rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
+      push_cast at this key
+      rw [this, key, mul_zero]
+    simp only [hz] at hT
+    have h0 := hT.unique hasSum_zero
+    rw [← Finset.mul_sum] at h0
+    have hl' : ((ℓ : ℂ)) ^ 3 ≠ 0 := by exact_mod_cast hl.ne'
+    exact (mul_eq_zero.1 h0).resolve_left hl'
+  · -- energy of the twisted gradient
+    rw [hGn]
+    have h1 : ‖a‖ ^ 2 ≤ (4 / 3) ^ 2 * ‖S 0‖ ^ 2 := by
+      rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) ha 2
+    calc ℓ ^ 3 * ‖a‖ ^ 2 ≤ ℓ ^ 3 * ((4 / 3) ^ 2 * (K ^ 2 / ℓ ^ 3 *
+          ∑ i, ∫ y, ‖∑ j, (H y i j : ℂ) * ζ j‖ ^ 2)) := by gcongr; exact h1.trans (by gcongr)
+      _ = _ := by field_simp
+  · -- energy of the corrector
+    rw [hφn, hGn]
+    have := norm_sq_psiseq_le (ℓ := ℓ) b hτ a
+    calc ℓ ^ 3 * ‖ψ‖ ^ 2 ≤ ℓ ^ 3 * ((τ ^ 2)⁻¹ * ‖a‖ ^ 2) := by gcongr
+      _ = _ := by ring
 
 end MathlibExt.Analysis.Scattering.AnisotropicCGOExistence3D
