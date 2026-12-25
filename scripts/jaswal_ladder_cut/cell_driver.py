@@ -100,6 +100,9 @@ PREC = os.environ.get('LCUT_GENARGS', '--Bp 96 --Br 64' if ROOTB else '').split(
 # and are skipped by later runs; LCUT_HEAVY=1 runs only them, with a deeper search (one N22 m5 cell closed at depth 48
 # after 246,823 boxes).
 HEAVY = os.environ.get('LCUT_HEAVY') == '1'
+# 2026-12-25: near a Gram edge the M leaf's multiplier (~1e-6) overflowed the packed field, so those cells never closed
+# (F22_3 000: 13 cells past 8M boxes; with 12 extra bits each closes in 6-17k). The heavy pass widens the field.
+if HEAVY: os.environ.setdefault('LCUT_WEXTRA', '12')
 # Shared claim (run_queue.sh): stop if the pair's hb file names another owner, so two streams never append to one tar.
 CLAIM, OWNER = os.environ.get('LCUT_CLAIM', ''), os.environ.get('LCUT_OWNER', '')
 
