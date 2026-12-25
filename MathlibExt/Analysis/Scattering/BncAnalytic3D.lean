@@ -26,7 +26,9 @@ real analyticity of the metric itself:
 * `analyticAt_unc2_chartTan`: the tangential block of `ψ^*g` is analytic at `(y, 0)` if `G` and
   `g` are analytic at the boundary point `(0, y)`;
 * `pb_eq_near_of_analyticMetric_of_riemDist_eq`: the local rigidity theorem with the hypotheses
-  `hHa`, `hHha` replaced by analyticity of the metrics (and their inverses) at the boundary point.
+  `hHa`, `hHha` replaced by analyticity of the metrics (and their inverses) at the boundary point;
+* `pb_eq_near_of_analyticMetrics_of_riemDist_eq`: the same with only `g`, `ĝ` assumed analytic
+  (the cometrics are `Ring.inverse ∘ g`, `analyticAt_of_comp_eq_id`).
 
 Known result (Lassas–Sharafutdinov–Uhlmann 2003); a machine check, nothing new.
 -/
@@ -269,6 +271,60 @@ theorem pb_eq_near_of_analyticMetric_of_riemDist_eq {G Gh : Ed 3 → Ed 3 →L[�
   pb_eq_near_of_analytic_of_riemDist_eq' hG hGh hR hg hgh hgG hghGh hy hV hpV hMV hdist hconv
     hconvh (analyticAt_unc2_chartTan hG hR hy hGa hga)
     (analyticAt_unc2_chartTan hGh hR hy hGha hgha)
+
+/-! ## The cometric is analytic where the metric is (rung 1d) -/
+
+/-- In finite dimension a one-sided inverse `b` of `a` (`a ∘ b = id`) is `Ring.inverse a`, and
+`a` is a unit. -/
+theorem eq_inverse_of_comp_eq_id {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {a b : E →L[ℝ] E} (h : a.comp b = ContinuousLinearMap.id ℝ E) :
+    b = Ring.inverse a ∧ IsUnit a := by
+  have h1 : a * b = 1 := h
+  have hl : (a : E →ₗ[ℝ] E) ∘ₗ (b : E →ₗ[ℝ] E) = LinearMap.id :=
+    LinearMap.ext fun v => by simpa using congrArg (fun f : E →L[ℝ] E => f v) h
+  have hl2 := (LinearMap.comp_eq_id_comm ℝ E).mp hl
+  have h2 : b * a = 1 := by
+    ext v
+    simpa using LinearMap.congr_fun hl2 v
+  let u : (E →L[ℝ] E)ˣ := ⟨a, b, h1, h2⟩
+  refine ⟨?_, u.isUnit⟩
+  have : Ring.inverse (u : E →L[ℝ] E) = ((u⁻¹ : (E →L[ℝ] E)ˣ) : E →L[ℝ] E) :=
+    Ring.inverse_unit u
+  simpa [u] using this.symm
+
+/-- If `g x ∘ G x = id` for every `x` (finite dimension), then `G` is analytic wherever `g` is:
+`G = Ring.inverse ∘ g` and inversion is analytic at units. -/
+theorem analyticAt_of_comp_eq_id {X E : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {g G : X → E →L[ℝ] E} (hgG : ∀ x, (g x).comp (G x) = ContinuousLinearMap.id ℝ E)
+    {x₀ : X} (hga : AnalyticAt ℝ g x₀) : AnalyticAt ℝ G x₀ := by
+  have hG : G = fun x => Ring.inverse (g x) :=
+    funext fun x => (eq_inverse_of_comp_eq_id (hgG x)).1
+  have hu := (eq_inverse_of_comp_eq_id (hgG x₀)).2
+  rw [hG]
+  exact (analyticAt_inverse (𝕜 := ℝ) hu.unit).comp_of_eq hga rfl
+
+/-- **Analytic local boundary rigidity, analyticity of the two metrics only.** As
+`pb_eq_near_of_analyticMetric_of_riemDist_eq`, with the cometric hypotheses derived from
+`g ∘ G = id`: only `g` and `ĝ` are assumed real analytic at the boundary point `(0, y)`.
+Known result (Lassas–Sharafutdinov–Uhlmann 2003). -/
+theorem pb_eq_near_of_analyticMetrics_of_riemDist_eq {G Gh : Ed 3 → Ed 3 →L[ℝ] Ed 3}
+    (hG : IsCometric G) (hGh : IsCometric Gh) {R : ℝ} (hR : 0 < R)
+    {g gh : Ed 3 → Ed 3 →L[ℝ] Ed 3} (hg : IsCometric g) (hgh : IsCometric gh)
+    (hgG : ∀ x, (g x).comp (G x) = ContinuousLinearMap.id ℝ (Ed 3))
+    (hghGh : ∀ x, (gh x).comp (Gh x) = ContinuousLinearMap.id ℝ (Ed 3)) {y : V2}
+    (hy : ‖emb y 0‖ < R) {M V : Set (Ed 3)} (hV : IsOpen V) (hpV : emb y 0 ∈ V)
+    (hMV : M ∩ V = {x | 0 ≤ x 0} ∩ V)
+    (hdist : ∃ σ > 0, ∀ a b : V2, dist a y < σ → dist b y < σ →
+      riemDist M (clmMetric g) (emb a 0) (emb b 0) = riemDist M (clmMetric gh) (emb a 0) (emb b 0))
+    (hconv : ∃ κ > 0, ∀ a : V2, dist a y < κ → ∀ w : V2, w ≠ 0 →
+      ⟪dNor (chartTan hG hR g) a 0 w, w⟫ < 0)
+    (hconvh : ∀ w : V2, w ≠ 0 → ⟪dNor (chartTan hGh hR gh) y 0 w, w⟫ < 0)
+    (hga : AnalyticAt ℝ g (emb y 0)) (hgha : AnalyticAt ℝ gh (emb y 0)) :
+    ∃ r > 0, ∀ a : V2, ∀ t : ℝ, dist a y < r → |t| < r → ∀ u : Ed 3,
+      pb hGh hR gh (emb a t) u u = pb hG hR g (emb a t) u u :=
+  pb_eq_near_of_analyticMetric_of_riemDist_eq hG hGh hR hg hgh hgG hghGh hy hV hpV hMV hdist
+    hconv hconvh (analyticAt_of_comp_eq_id hgG hga) hga (analyticAt_of_comp_eq_id hghGh hgha) hgha
 
 end
 

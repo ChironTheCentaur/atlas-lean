@@ -80,3 +80,17 @@ info: 'MathlibExt.Analysis.Scattering.BncAnalytic3D.pb_eq_near_of_analyticMetric
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms pb_eq_near_of_analyticMetric_of_riemDist_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BncAnalytic3D.analyticAt_of_comp_eq_id' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms analyticAt_of_comp_eq_id
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BncAnalytic3D.pb_eq_near_of_analyticMetrics_of_riemDist_eq' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms pb_eq_near_of_analyticMetrics_of_riemDist_eq
