@@ -676,6 +676,89 @@ theorem pw_epsU (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (hs1 : s ≤ 1) :
   simp only [epsU]; field_simp
 
 
+theorem pw_cutN (hB : 0 ≤ B) : Pw 1 (fun T => cutN B T) := by
+  have := mul_nonneg hB molKap_nonneg
+  have h : Pw 1 (fun T => max 1 (B * molKap * T)) :=
+    (pw_id.const_mul (1 + B * molKap)).of_le (by
+      filter_upwards [eventually_ge_atTop 1] with T hT
+      rw [abs_of_nonneg (le_trans zero_le_one (le_max_left _ _))]
+      refine max_le (by nlinarith) (by nlinarith))
+  exact (h.const_mul (Real.exp B)).congr (Eventually.of_forall fun T => by simp only [cutN])
+
+/-- The `δ`-weighted jet factor of the data term, `δ = e^{-12LT}`: it decays faster than every
+power of `T`. -/
+theorem pw_jet (hB : 0 ≤ B) {L : ℝ} (hL : 0 < L) (e : ℝ) :
+    Pw e (fun T => Real.exp (-(12 * L * T)) *
+      (jetC (2 * T) (cutN B T) L ^ 2 + jetC (2 * T) (cutN B T) L ^ 2)) := by
+  have hN := ((pw_cutN hB).const_mul 4).pow_two.const_mul 2
+  have := Pw.exp_mul (b := 6 * L) (by positivity) hN e
+  refine this.congr ?_
+  filter_upwards [eventually_ge_atTop 0] with T hT
+  have hx : Real.exp (-(6 * L * T)) = Real.exp (-(12 * L * T)) *
+      Real.exp (|2 * T| * (3 * L / 2)) * Real.exp (|2 * T| * (3 * L / 2)) := by
+    rw [← Real.exp_add, ← Real.exp_add, abs_of_nonneg (by linarith)]; ring_nf
+  rw [hx]; simp only [jetC]; ring
+
+theorem pw_gamOmegaV (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (hs1 : s ≤ 1) :
+    Pw 1 (fun T => gamOmegaV B A (omegaS M s) T (T ^ (1 / 2 : ℝ)) (T ^ (1 / 3 : ℝ))) := by
+  have hv := pw_vgMass (u := fun T => T) hB hA hM hs.le (eventually_ge_atTop 1)
+  have hvm : Pw 2 (fun T => vMax B T) := by
+    have := (pw_id.pow_two).const_mul (3 * Real.exp (4 * B) * (B * molKap) ^ 2)
+    exact (this.congr (Eventually.of_forall fun T => by simp only [vMax]; ring)).mono
+      (by norm_num)
+  have t1 := ((Pw.inv.mul hv.pow_two).mul ((pw_rpow (1 / 3 : ℝ)).pow_two)).mul_const
+    ballJ.toReal
+  have t2 := (Pw.inv.mul (Pw.inv_rpow (a := (1 / 3 : ℝ)))).mul
+    ((hvm.mul hv).const_mul ((2 * π) ^ 3))
+  have t3 := (pw_gL2 (B := B) (M := M) (s := s)).const_mul ((2 * π) ^ 3)
+  have t4 := ((pw_rpow (1 / 2 : ℝ)).mul Pw.inv).mul_const ((2 * π) ^ 3 * A)
+  have t5 := ((pw_omegaS (M := M) (s := s) 4 (1 / 2) (by norm_num) (g := fun T => 4 / T ^ (1 / 2 : ℝ))
+    (Eventually.of_forall fun T => rfl)).pow_two).const_mul ((2 * π) ^ 3)
+  have := ((t1.add' t2 (e := 1) (by norm_num) (by norm_num)).const_mul 2).add'
+    (((t3.add' (t4.add' (t5.const_mul 3) (e := 1) (by norm_num) (by nlinarith))
+      (e := 1) (by linarith) le_rfl).const_mul 3).const_mul 12) le_rfl le_rfl
+  refine this.congr (Eventually.of_forall fun T => ?_)
+  simp only [gamOmegaV]; ring
+
+theorem pw_srcOmegaV (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (hs1 : s ≤ 1) :
+    Pw 1 (fun T => srcOmegaV B A (omegaS M s) T (T ^ (1 / 2 : ℝ)) (T ^ (1 / 3 : ℝ))) := by
+  have t1 := (pw_gamOmegaV hB hA hM hs hs1).const_mul 2
+  have t2 := ((pw_omegaS_inv (M := M) (s := s)).pow_two.const_mul
+    (81 * (2 * Real.exp (4 * B)) ^ 2)).const_mul (288 * (2 * π) ^ 3)
+  have := (t1.add' t2 le_rfl (by linarith)).const_mul (248832 / π)
+  exact this.congr (Eventually.of_forall fun T => by simp only [srcOmegaV])
+
+/-- The data term of the schedule (`δ = e^{-12LT}`). -/
+def dataT (B A M s L : ℝ) (T : ℝ) : ℝ :=
+  dataOmega B A A (omegaS M s) (omegaS M s) T L (Real.exp (-(12 * L * T))) (cutN B T) (cutN B T)
+    (36 * π * L ^ 3) (T ^ (1 / 2 : ℝ)) (T ^ (1 / 3 : ℝ))
+
+theorem pw_dataT (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (hs1 : s ≤ 1) {L : ℝ}
+    (hL : 0 < L) : Pw (-1) (fun T => dataT B A M s L T) := by
+  have hJ := pw_jet hB hL (-10)
+  have hP1 : Pw 1 (fun T : ℝ => 4 + 12 * T) := (pw_const 4).add' (pw_id.const_mul 12) (by norm_num) le_rfl
+  have hPA : Pw 2 (fun T : ℝ => 4 * (((4 + 12 * T) ^ 2 + 108 * T ^ 2) * L ^ 3)) :=
+    (((hP1.pow_two.add' (pw_id.pow_two.const_mul 108) (e := 2) (by norm_num) (by norm_num)).mul_const
+      (L ^ 3)).const_mul 4).congr (Eventually.of_forall fun T => rfl) |>.mono (by norm_num)
+  have hlow : Pw (1 / 2) (fun T : ℝ => √(lowB (2 * T) 4 * (36 * π * L ^ 3))) := by
+    have := (pw_id.const_mul (2 * ballE 4 / (8 * π ^ 3) * (36 * π * L ^ 3))).sqrt
+    exact this.congr (Eventually.of_forall fun T => by simp only [lowB]; ring_nf)
+  have haB : Pw (1 / 2) (fun T => aBar T (36 * π * L ^ 3)) :=
+    (hlow.add' (Pw.inv.const_mul (√2 / 4)) le_rfl (by norm_num)).congr
+      (Eventually.of_forall fun T => by simp only [aBar]; ring)
+  have hbB : Pw (3 / 2) (fun T => bBar T (36 * π * L ^ 3)) :=
+    (((pw_id.const_mul 8).mul hlow).add' (pw_const √2) (by norm_num) (by norm_num)).congr
+      (Eventually.of_forall fun T => by simp only [bBar]; ring)
+  have hPB : Pw 3 (fun T => 2 * (((4 + 12 * T) ^ 2 * aBar T (36 * π * L ^ 3) ^ 2 +
+      3 * bBar T (36 * π * L ^ 3) ^ 2) * (2 * molC B) ^ 2)) :=
+    ((((hP1.pow_two.mul haB.pow_two).add' (hbB.pow_two.const_mul 3) (by norm_num) (by norm_num)).mul_const
+      ((2 * molC B) ^ 2)).const_mul 2)
+  have hsrc := pw_srcOmegaV hB hA hM hs hs1 |>.const_mul ((2 * π) ^ 3)⁻¹
+  have := (hJ.mul hPA).add' ((hJ.mul hPB).mul (hsrc.add hsrc)) (e := -1) (by norm_num) (by norm_num)
+  refine this.congr (Eventually.of_forall fun T => ?_)
+  simp only [dataT, dataOmega, dataCoefA, dataCoefB]
+
+
 end Decay
 
 
