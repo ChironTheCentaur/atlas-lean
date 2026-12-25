@@ -6,6 +6,7 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.BoundedMagneticCalderonSolve3D
+public import MathlibExt.Analysis.Scattering.BoundedMagneticCalderonPhase3D
 
 /-!
 # Krupchyk–Uhlmann bounded magnetic Calderón in 3D: CGO assembly (rung M3, part 3)
@@ -37,6 +38,10 @@ published mathematics; the file is a formalization.
   `‖r‖ ≤ C(K₁ ∑ⱼ ‖Aⱼ - A♯ⱼ‖ + K₂ ε⁻²/s)` and `‖∇r‖ ≤ 4C(s K₁ ∑ⱼ ‖Aⱼ - A♯ⱼ‖ + K₂ ε⁻²)`.
 * `tendsto_cgo_bounds`: with `ε = s^{-1/4}` (`kuScale`) and `‖A - A♯_ε‖_{L²} → 0`, both
   `‖r‖_{L²}` and `s⁻¹‖∇r‖_{L²}` go to `0` (KU's `‖r‖_{H¹_scl} = o(1)`; no rate for `L^∞` `A`).
+* `exists_isKUPhaseData`, `tendsto_kuMoll_defect`: the phase file (`BoundedMagneticCalderonPhase3D`)
+  discharges `IsKUPhaseData` for `A♯ = A ⋆ ρ_ε`, `Φ♯ = kuPhase ζ s ε A`, and `‖A - A♯_ε‖_{L²} → 0`.
+* `exists_kuCGO` (**headline, unconditional**): the CGO solutions for every bounded complex `A`
+  supported in a ball and bounded `q`.
 -/
 
 set_option autoImplicit false
@@ -803,5 +808,89 @@ theorem tendsto_cgo_bounds {f : ℝ → ℝ} (hf : Tendsto f (𝓝[>] 0) (𝓝 0
   field_simp
 
 end Rates
+
+/-! ## Section 9: discharging the phase inputs (`BoundedMagneticCalderonPhase3D`) -/
+
+section Discharge
+
+open Filter Topology
+open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonPhase3D
+  (mollR kuPhase kuPhase_spec contDiff_mollR norm_mollR_le exists_norm_pd_mollR_le
+    hasCompactSupport_mollR tendsto_eLpNorm_mollR_sub memLp_two_of_isBddMagPot)
+
+/-- `A♯ = A ⋆ ρ_ε` componentwise. -/
+def kuMoll (ε : ℝ) (A : Fin 3 → R3 → ℂ) : Fin 3 → R3 → ℂ := fun j ↦ mollR ε (A j)
+
+/-- **The phase inputs hold** for `A♯ = A ⋆ ρ_ε`, `Φ♯ = kuPhase ζ s ε A`, with one constant
+depending only on the support radius `R₀`. -/
+theorem exists_isKUPhaseData (R₀ : ℝ) :
+    ∃ Cp : ℝ, 0 ≤ Cp ∧ ∀ (ζ : Fin 3 → ℂ) (s ε a : ℝ) (A : Fin 3 → R3 → ℂ),
+      IsCRZeta ζ s → 0 < ε → ε ≤ 1 → (∀ j, IsBddMagPot R₀ (A j)) → (∀ j x, ‖A j x‖ ≤ a) →
+      IsKUPhaseData ζ ε a Cp (kuMoll ε A) (kuPhase ζ s ε A) ∧
+      ∀ j, MemLp (fun x ↦ A j x - kuMoll ε A j x) 2 volume := by
+  obtain ⟨C, hC, hspec⟩ := kuPhase_spec R₀
+  obtain ⟨Cm, hCm, hmoll⟩ := exists_norm_pd_mollR_le
+  refine ⟨max C Cm, le_max_of_le_left hC, fun ζ s ε a A hζ hε hε1 hA hAa ↦ ?_⟩
+  have hloc : ∀ j, LocallyIntegrable (A j) volume := fun j ↦ (hA j).1.locallyIntegrable le_top
+  obtain ⟨hΦc, heq, hΦb, hdΦ, hddΦ⟩ := hspec ζ s ε a A hζ hε hε1 hloc (fun j ↦ (hA j).2) hAa
+  have ha : 0 ≤ a := (norm_nonneg _).trans (hAa 0 0)
+  have hεi : 0 ≤ ε⁻¹ := inv_nonneg.2 hε.le
+  have hCle : C ≤ max C Cm := le_max_left _ _
+  have hCmle : Cm ≤ max C Cm := le_max_right _ _
+  refine ⟨⟨fun j ↦ contDiff_mollR ε (hloc j), fun j x ↦ norm_mollR_le ε (hloc j) (hAa j) x,
+    fun j x ↦ (hmoll ε hε (A j) a (hloc j) (hAa j) x j j).1.trans (by gcongr), hΦc, heq,
+    fun x ↦ (hΦb x).trans (by gcongr), fun x j ↦ (hdΦ x j).trans (by gcongr),
+    fun x j k ↦ (hddΦ x j k).trans (by gcongr)⟩, fun j ↦ ?_⟩
+  have h1 := memLp_two_of_isBddMagPot (hA j)
+  have h2 : MemLp (mollR ε (A j)) 2 volume :=
+    (contDiff_mollR ε (hloc j)).continuous.memLp_of_hasCompactSupport
+      (hasCompactSupport_mollR hε (hA j).2)
+  exact h1.sub h2
+
+/-- `∑ⱼ ‖Aⱼ - A♯ⱼ‖_{L²} → 0` as `ε → 0⁺`. -/
+theorem tendsto_kuMoll_defect {R₀ : ℝ} {A : Fin 3 → R3 → ℂ} (hA : ∀ j, IsBddMagPot R₀ (A j)) :
+    Tendsto (fun ε ↦ ∑ j, (eLpNorm (fun x ↦ A j x - kuMoll ε A j x) 2 volume).toReal)
+      (𝓝[>] 0) (𝓝 0) := by
+  have h : ∀ j : Fin 3, Tendsto (fun ε ↦ (eLpNorm (fun x ↦ A j x - kuMoll ε A j x) 2
+      volume).toReal) (𝓝[>] 0) (𝓝 0) := fun j ↦ by
+    have t := tendsto_eLpNorm_mollR_sub (by norm_num) (by norm_num)
+      (memLp_two_of_isBddMagPot (hA j))
+    have e : ∀ ε, eLpNorm (fun x ↦ A j x - kuMoll ε A j x) 2 volume =
+        eLpNorm (mollR ε (A j) - A j) 2 volume := fun ε ↦ by
+      rw [← eLpNorm_neg]; congr 1; funext x; simp [kuMoll]
+    simp_rw [e]
+    have t' := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp t
+    simpa [Function.comp_def] using t'
+  simpa using tendsto_finsetSum (Finset.univ : Finset (Fin 3)) fun j _ ↦ h j
+
+/-- **Krupchyk–Uhlmann CGO solutions** (KU 2014 §4, bounded complex `A`, `n = 3`), with no
+hypothesis beyond the potentials. For `R₀, R > 0`, `a, Q₀ ≥ 0` there are constants such that for
+every CGO vector `ζ` of size `s ≥ S`, scale `0 < ε ≤ 1`, `Aⱼ ∈ L^∞` supported in `closedBall 0 R₀`
+with `|Aⱼ| ≤ a`, and bounded `q`, there is `r ∈ H¹(ℝ³)` with `u = e^{-x·ζ}(χ e^{Φ♯} + r)` solving
+`L_{A,q} u = 0` in `ball 0 R'` (`R' ≤ R`), `Φ♯ = kuPhase ζ s ε A`,
+`‖r‖ ≤ C(K₁ δ(ε) + K₂ ε⁻²/s)`, `‖∇r‖ ≤ 4C(s K₁ δ(ε) + K₂ ε⁻²)`, `δ(ε) = ∑ⱼ ‖Aⱼ - Aⱼ ⋆ ρ_ε‖_{L²}`;
+`δ(ε) → 0` (`tendsto_kuMoll_defect`), so with `ε = s^{-1/4}` the remainder is `o(1)` in
+`H¹_scl` (`tendsto_cgo_bounds`). -/
+theorem exists_kuCGO (R₀ R a Q₀ : ℝ) (hR : 0 < R) (ha : 0 ≤ a) (hQ : 0 ≤ Q₀) :
+    ∃ C S K₁ K₂ : ℝ, 0 ≤ C ∧ 1 ≤ S ∧ 0 ≤ K₁ ∧ 0 ≤ K₂ ∧
+      ∀ (ζ : Fin 3 → ℂ) (s ε : ℝ), S ≤ s → IsCRZeta ζ s → 0 < ε → ε ≤ 1 →
+      ∀ (A : Fin 3 → R3 → ℂ) (q : R3 → ℂ), (∀ j, IsBddMagPot R₀ (A j)) → MemLp q ⊤ volume →
+      (∀ j x, ‖A j x‖ ≤ a) → (∀ x, ‖q x‖ ≤ Q₀) →
+      ∃ (r : L2) (G : Fin 3 → L2),
+        ‖r‖ ≤ C * (K₁ * ∑ j, (eLpNorm (fun x ↦ A j x - kuMoll ε A j x) 2 volume).toReal +
+          K₂ * (ε⁻¹ ^ 2 / s)) ∧
+        (∀ j, ‖G j‖ ≤ 4 * C * (s * K₁ *
+          ∑ j, (eLpNorm (fun x ↦ A j x - kuMoll ε A j x) 2 volume).toReal + K₂ * ε⁻¹ ^ 2)) ∧
+        (∀ φ, IsTest φ → ∀ j, ∫ x, r x * pd j φ x = -∫ x, G j x * φ x) ∧
+        ∀ R' : ℝ, R' ≤ R →
+          IsMagSol R' A q (fun x ↦ ez (-ζ) x * (cgoAmp hR (kuPhase ζ s ε A) x + r x)) := by
+  obtain ⟨Cp, hCp, hdata⟩ := exists_isKUPhaseData R₀
+  obtain ⟨C, S, K₁, K₂, hC, hS, hK₁, hK₂, hcgo⟩ := exists_cgo_ku R a Q₀ Cp hR ha hQ hCp
+  refine ⟨C, S, K₁, K₂, hC, hS, hK₁, hK₂, fun ζ s ε hs hζ hε hε1 A q hA hqm hAa hq ↦ ?_⟩
+  obtain ⟨hP, hD⟩ := hdata ζ s ε a A hζ hε hε1 hA hAa
+  exact hcgo ζ s ε hs hζ hε hε1 A (kuMoll ε A) q (kuPhase ζ s ε A) (fun j ↦ (hA j).1) hqm hAa hq
+    hP hD
+
+end Discharge
 
 end MathlibExt.Analysis.Scattering.BoundedMagneticCalderonAssembly3D

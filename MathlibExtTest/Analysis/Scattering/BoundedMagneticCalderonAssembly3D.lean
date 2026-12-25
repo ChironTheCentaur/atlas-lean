@@ -142,3 +142,54 @@ example {f : ℝ → ℝ} (hf : Tendsto f (𝓝[>] 0) (𝓝 0)) (C K₁ K₂ : �
     Tendsto (fun s ↦ 4 * C * (s * K₁ * f (kuScale s) + K₂ * (kuScale s)⁻¹ ^ 2) / s) atTop
       (𝓝 0) :=
   tendsto_cgo_bounds hf C K₁ K₂
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BoundedMagneticCalderonAssembly3D.exists_isKUPhaseData' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_isKUPhaseData
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BoundedMagneticCalderonAssembly3D.tendsto_kuMoll_defect' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms tendsto_kuMoll_defect
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BoundedMagneticCalderonAssembly3D.exists_kuCGO' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_kuCGO
+
+example (ε : ℝ) (A : Fin 3 → R3 → ℂ) (j : Fin 3) :
+    kuMoll ε A j = MathlibExt.Analysis.Scattering.BoundedMagneticCalderonPhase3D.mollR ε (A j) := rfl
+
+/-- Frozen headline CGO statement (unconditional; what rung M4 consumes). -/
+example (R₀ R a Q₀ : ℝ) (hR : 0 < R) (ha : 0 ≤ a) (hQ : 0 ≤ Q₀) :
+    ∃ C S K₁ K₂ : ℝ, 0 ≤ C ∧ 1 ≤ S ∧ 0 ≤ K₁ ∧ 0 ≤ K₂ ∧
+      ∀ (ζ : Fin 3 → ℂ) (s ε : ℝ), S ≤ s → IsCRZeta ζ s → 0 < ε → ε ≤ 1 →
+      ∀ (A : Fin 3 → R3 → ℂ) (q : R3 → ℂ), (∀ j, IsBddMagPot R₀ (A j)) → MemLp q ⊤ volume →
+      (∀ j x, ‖A j x‖ ≤ a) → (∀ x, ‖q x‖ ≤ Q₀) →
+      ∃ (r : L2) (G : Fin 3 → L2),
+        ‖r‖ ≤ C * (K₁ * ∑ j, (eLpNorm (fun x ↦ A j x - kuMoll ε A j x) 2 volume).toReal +
+          K₂ * (ε⁻¹ ^ 2 / s)) ∧
+        (∀ j, ‖G j‖ ≤ 4 * C * (s * K₁ *
+          ∑ j, (eLpNorm (fun x ↦ A j x - kuMoll ε A j x) 2 volume).toReal + K₂ * ε⁻¹ ^ 2)) ∧
+        (∀ φ, IsTest φ → ∀ j, ∫ x, r x * pd j φ x = -∫ x, G j x * φ x) ∧
+        ∀ R' : ℝ, R' ≤ R →
+          IsMagSol R' A q (fun x ↦ ez (-ζ) x *
+            (cgoAmp hR (MathlibExt.Analysis.Scattering.BoundedMagneticCalderonPhase3D.kuPhase
+              ζ s ε A) x + r x)) :=
+  exists_kuCGO R₀ R a Q₀ hR ha hQ
+
+/-- Frozen defect limit. -/
+example {R₀ : ℝ} {A : Fin 3 → R3 → ℂ} (hA : ∀ j, IsBddMagPot R₀ (A j)) :
+    Tendsto (fun ε ↦ ∑ j, (eLpNorm (fun x ↦ A j x - kuMoll ε A j x) 2 volume).toReal)
+      (𝓝[>] 0) (𝓝 0) :=
+  tendsto_kuMoll_defect hA
