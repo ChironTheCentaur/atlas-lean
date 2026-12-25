@@ -1081,4 +1081,119 @@ theorem core_bound (hτ : 0 < τ) {R : ℝ} (hR : 0 ≤ R) {A Q : R3 → ℂ} (h
 
 end Change
 
+
+/-! ## Section 7: `formR(habZeta)` as a low family -/
+
+section FormR
+
+open MathlibExt.Analysis.Scattering.HabermanCGOSobolev3D
+
+variable {τ : ℝ} {F : HabFrame}
+
+theorem inner_unitE' (v : R3) (m : Fin 3) : inner ℝ v (unitE m) = v m := by
+  simp [unitE, EuclideanSpace.inner_single_right]
+
+theorem dSym_unitE (m : Fin 3) (ξ : R3) : dSym (unitE m) ξ = 2 * π * Complex.I * (ξ m : ℂ) := by
+  rw [dSym, inner_unitE']
+
+theorem conj_dSym (m ξ : R3) : conj (dSym m ξ) = -dSym m ξ := by
+  simp only [dSym, map_mul, Complex.conj_ofReal, Complex.conj_I, map_ofNat]
+  ring
+
+theorem coefForm_neg (c : Lp ℂ ∞ (volume : Measure R3)) (L₁ L₂ : HabXDotSp τ F →L[ℂ] L2) :
+    coefForm (-c) L₁ L₂ = -coefForm c L₁ L₂ := by
+  ext w z
+  simp only [coefForm_apply, neg_apply, mulCoef, map_neg, inner_neg_right]
+
+theorem fourier_neg_Lp (c : Lp ℂ ∞ (volume : Measure R3)) (u : R3) :
+    𝓕 ((-c : Lp ℂ ∞ (volume : Measure R3)) : R3 → ℂ) u = -𝓕 (c : R3 → ℂ) u := by
+  rw [fourier_eq_ch, fourier_eq_ch, ← integral_neg]
+  refine integral_congr_ae ?_
+  filter_upwards [Lp.coeFn_neg c] with x hx
+  rw [hx, Pi.neg_apply, mul_neg]
+
+theorem fourier_star_Lp (c : Lp ℂ ∞ (volume : Measure R3)) (u : R3) :
+    𝓕 ((star c : Lp ℂ ∞ (volume : Measure R3)) : R3 → ℂ) u = conj (𝓕 (c : R3 → ℂ) (-u)) := by
+  rw [fourier_eq_ch, fourier_eq_ch, ← integral_conj]
+  refine integral_congr_ae ?_
+  filter_upwards [Lp.coeFn_star c] with x hx
+  rw [hx, Pi.star_apply, map_mul, conj_ch, inner_neg_right, neg_neg]
+  rfl
+
+/-- `q̂ = 𝓕V + 2πi u·𝓕G`, the Fourier transform of `V + div G` (with `𝓕 f(u) = ∫ e^{-2πi x·u} f`). -/
+def qSrcHat (V : Lp ℂ ∞ (volume : Measure R3)) (G : Fin 3 → Lp ℂ ∞ (volume : Measure R3))
+    (u : R3) : ℂ :=
+  𝓕 (V : R3 → ℂ) u + 2 * π * Complex.I * ∑ m, (u m : ℂ) * 𝓕 (G m : R3 → ℂ) u
+
+/-- The index of the `formR` family: principal `m`, the two `G` terms `m`, and `V`. -/
+abbrev FRIdx := Fin 3 ⊕ (Fin 3 ⊕ (Fin 3 ⊕ Unit))
+
+/-- The `formR` symbol identity: the principal part is `-½ m_τ`, the rest `q̂`. -/
+theorem kern0_identity (ξ ξ' : R3) (fr fv : ℂ) (fg : Fin 3 → ℂ) :
+    (∑ m, conj (dSym (unitE m) ξ + -conj (habZeta τ F m) * 1) * fr *
+        (dSym (unitE m) ξ' + habZeta τ F m * 1)) +
+      ((∑ m, conj (dSym (unitE m) ξ) * (-fg m) * 1) +
+        ((∑ m, conj 1 * (-fg m) * dSym (unitE m) ξ') + conj 1 * fv * 1)) =
+    fr * mmFR τ F ξ ξ' +
+      (fv + 2 * π * Complex.I * ∑ m, (((ξ - ξ') m : ℝ) : ℂ) * fg m) := by
+  have hz := habZeta_dot_self τ F
+  simp only [map_add, map_neg, map_mul, conj_dSym, Complex.conj_conj, map_one]
+  simp only [dSym_unitE, mmFR, mSym, habSym_eq_dot, norm_sq_eq_sum, freq, PiLp.smul_apply,
+    PiLp.sub_apply, smul_eq_mul, Fin.sum_univ_three] at hz ⊢
+  push_cast
+  linear_combination (-fr) * hz + (-(4 * (π : ℂ) ^ 2 * fr) * ((ξ 0 : ℂ) * ξ' 0 + ξ 1 * ξ' 1 +
+    ξ 2 * ξ' 2)) * Complex.I_sq
+
+end FormR
+
+
+/-! ## Section 8: the `L¹ ∩ L²` Fourier bridge -/
+
+section Bridge
+
+/-- On `L¹ ∩ L²` the `L²` Fourier transform is the Fourier integral. -/
+theorem fourier_toLp_ae {f : R3 → ℂ} (h1 : Integrable f) (h2 : MemLp f 2) :
+    ((𝓕 (h2.toLp f) : L2) : R3 → ℂ) =ᵐ[volume] 𝓕 f := by
+  refine ae_eq_of_integral_contDiff_smul_eq ((Lp.memLp _).locallyIntegrable (by norm_num))
+    (continuous_fourier_of_integrable h1).locallyIntegrable fun g hg hgc => ?_
+  set gc : R3 → ℂ := fun x => (g x : ℂ) with hgcdef
+  have hgc' : HasCompactSupport gc := hgc.comp_left Complex.ofReal_zero
+  have hgd : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) gc := Complex.ofRealCLM.contDiff.comp hg
+  set gs : 𝓢(R3, ℂ) := hgc'.toSchwartzMap hgd with hgsdef
+  have hgs : (gs : R3 → ℂ) = gc := rfl
+  have key : ⟪gs.toLp 2 (volume : Measure R3), 𝓕 (h2.toLp f)⟫_ℂ =
+      ⟪(𝓕⁻ gs).toLp 2 (volume : Measure R3), h2.toLp f⟫_ℂ := by
+    rw [← SchwartzMap.toLp_fourierInv_eq, ← Lp.inner_fourier_eq (𝓕⁻ _), fourier_fourierInv_eq]
+  rw [L2.inner_def, L2.inner_def] at key
+  have e1 : ∫ x, g x • (𝓕 (h2.toLp f) : L2) x =
+      ∫ x, ⟪(gs.toLp 2 (volume : Measure R3) : R3 → ℂ) x, (𝓕 (h2.toLp f) : L2) x⟫_ℂ := by
+    refine integral_congr_ae ?_
+    filter_upwards [gs.coeFn_toLp 2 volume] with x hx
+    rw [hx, RCLike.inner_apply', hgs, hgcdef, Complex.conj_ofReal, Complex.real_smul]
+  have e2 : ∫ x, ⟪((𝓕⁻ gs).toLp 2 (volume : Measure R3) : R3 → ℂ) x, (h2.toLp f : R3 → ℂ) x⟫_ℂ =
+      ∫ x, conj (𝓕⁻ gc x) * f x := by
+    refine integral_congr_ae ?_
+    filter_upwards [(𝓕⁻ gs).coeFn_toLp 2 volume, h2.coeFn_toLp] with x hx hy
+    rw [hx, hy, RCLike.inner_apply', SchwartzMap.fourierInv_coe, hgs]
+  have e3 : ∫ x, conj (𝓕⁻ gc x) * f x = ∫ ξ, conj (gc ξ) * 𝓕 f ξ :=
+    integral_conj_fourierInv_mul (hgs ▸ gs.integrable) h1
+  have e4 : ∫ ξ, conj (gc ξ) * 𝓕 f ξ = ∫ x, g x • 𝓕 f x := by
+    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+    simp only [hgcdef, Complex.conj_ofReal, Complex.real_smul]
+  rw [e1, key, e2, e3, e4]
+
+/-- **Plancherel on `L¹ ∩ L²`**: `∫ |𝓕f|² = ∫ |f|²`. -/
+theorem lintegral_fourier_sq {f : R3 → ℂ} (h1 : Integrable f) (h2 : MemLp f 2) :
+    ∫⁻ ξ, ‖𝓕 f ξ‖ₑ ^ 2 = ∫⁻ x, ‖f x‖ₑ ^ 2 := by
+  have hA : ∫⁻ ξ, ‖𝓕 f ξ‖ₑ ^ 2 = ∫⁻ ξ, ‖((𝓕 (h2.toLp f) : L2) : R3 → ℂ) ξ‖ₑ ^ 2 :=
+    lintegral_congr_ae (by filter_upwards [fourier_toLp_ae h1 h2] with x hx; rw [hx])
+  have hB : ∫⁻ x, ‖f x‖ₑ ^ 2 = ∫⁻ x, ‖(h2.toLp f : R3 → ℂ) x‖ₑ ^ 2 :=
+    lintegral_congr_ae (by filter_upwards [h2.coeFn_toLp] with x hx; rw [hx])
+  rw [hA, hB]
+  have e : ∀ u : L2, ∫⁻ x, ‖(u : R3 → ℂ) x‖ₑ ^ 2 = ENNReal.ofReal (‖u‖ ^ 2) := fun u =>
+    (ofReal_norm_sq u).symm
+  rw [e, e, Lp.norm_fourier_eq]
+
+end Bridge
+
 end MathlibExt.Analysis.Scattering.W12LowPiecesHS3D
