@@ -17,12 +17,26 @@ published mathematics; the file is a formalization.
 
 ## Main results
 
-* `kuWeak_add`: `kuWeak` is additive in the solution pair `(u, G)`.
-* `sum_sq_eq_zero`: `IsCRZeta ζ s ⇒ ∑ ζⱼ² = 0`.
+* `kuWeak_add`: `kuWeak` is additive in the solution pair `(u, G)`; `sum_sq_eq_zero`: CGO vectors
+  are null.
 * `exists_cgo_of_amp` (**assembly**): for any amplitude `b ∈ H¹(ℝ³)` whose conjugated residual
   `v ↦ kuWeak(b, ∇b, v̄)` is bounded by `N ‖v‖_{X^{1/2}_ζ}` on tests in `closedBall 0 R`, there is
   `r ∈ H¹(ℝ³)` with `‖r‖ ≤ s^{-1/2} C N`, `‖∇r‖ ≤ 4√s C N`, and `e^{-x·ζ}(b + r)` a weak solution
   of `L_{A,q} w = 0` on every `ball 0 R'`, `R' ≤ R`.
+* `kuWeak_amp_eq`, `norm_kuWeak_amp_le` (**the `A = A♯ + (A - A♯)` split**, KU §4): for smooth
+  compactly supported `b` and smooth `A♯`, integrating `i ∫ A♯ⱼ b ∂ⱼv̄` and `∫ ∂ⱼb ∂ⱼv̄` by parts,
+  `N = s^{-1/2} ‖1_{B_R} g‖_{L²} + 4√s ∑ⱼ ‖i(Aⱼ - A♯ⱼ) b‖_{L²}`. Without the split the divergence
+  term alone gives `N ~ √s` and `r = O(1)`.
+* `IsKUPhaseData`: the phase inputs (mollified `A♯`, phase `Φ♯` with `ζ·∇Φ♯ + iζ·A♯ = 0` and
+  its bounds) as a **named hypothesis**; they are the statements of the phase file
+  (`BoundedMagneticCalderonPhase3D`, interface frozen in the project's `INTERFACE_PHASE.md`).
+* `ampG_cgoAmp`, `norm_ampG_cgoAmp_le`: for `b = χ e^{Φ♯}` the transport equation cancels the
+  `O(s)` terms, leaving `2i ζ·(A - A♯) e^{Φ♯}` plus `O(ε⁻²)`.
+* `exists_cgo_ku` (**CGO solutions, conditional on `IsKUPhaseData`**):
+  `u = e^{-x·ζ}(χ e^{Φ♯} + r)` solves `L_{A,q} u = 0` in `ball 0 R` with
+  `‖r‖ ≤ C(K₁ ∑ⱼ ‖Aⱼ - A♯ⱼ‖ + K₂ ε⁻²/s)` and `‖∇r‖ ≤ 4C(s K₁ ∑ⱼ ‖Aⱼ - A♯ⱼ‖ + K₂ ε⁻²)`.
+* `tendsto_cgo_bounds`: with `ε = s^{-1/4}` (`kuScale`) and `‖A - A♯_ε‖_{L²} → 0`, both
+  `‖r‖_{L²}` and `s⁻¹‖∇r‖_{L²}` go to `0` (KU's `‖r‖_{H¹_scl} = o(1)`; no rate for `L^∞` `A`).
 -/
 
 set_option autoImplicit false
@@ -360,7 +374,8 @@ theorem toReal_eLpNorm_le_of_pointwise {f : R3 → ℂ} (hf : AEStronglyMeasurab
       c₁ * ∑ j, (eLpNorm (D j) 2 volume).toReal + c₂ * (volume U ^ (1 / 2 : ℝ)).toReal := by
   set g₁ : R3 → ℝ := c₁ • ∑ j, fun x ↦ ‖D j x‖ with hg₁
   set g₂ : R3 → ℝ := U.indicator (fun _ ↦ c₂) with hg₂
-  have hm : ∀ j, AEStronglyMeasurable (fun x ↦ ‖D j x‖) volume := fun j ↦ (hD j).aestronglyMeasurable.norm
+  have hm : ∀ j, AEStronglyMeasurable (fun x ↦ ‖D j x‖) volume := fun j ↦
+    (hD j).aestronglyMeasurable.norm
   have hg₁m : AEStronglyMeasurable g₁ volume :=
     (Finset.aestronglyMeasurable_sum _ fun j _ ↦ hm j).const_smul c₁
   have hg₂m : AEStronglyMeasurable g₂ volume :=
@@ -527,7 +542,8 @@ theorem norm_cgoT_le {A As : Fin 3 → R3 → ℂ} {Φ : R3 → ℂ} {a Cp t : �
   have n5 : ‖Complex.I * pd j (As j) x‖ ≤ Cp * t * a := by
     rw [norm_mul, Complex.norm_I, one_mul]; exact hdAs
   have tri : ‖cgoT A As Φ j x‖ ≤
-      a * (Cp * t * a) + a ^ 2 + (Cp * t * a * (Cp * t * a + a) + (Cp * t ^ 2 * a + Cp * t * a)) := by
+      a * (Cp * t * a) + a ^ 2 +
+        (Cp * t * a * (Cp * t * a + a) + (Cp * t ^ 2 * a + Cp * t * a)) := by
     unfold cgoT
     refine (norm_sub_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add n1 n2))
       ((norm_add_le _ _).trans (add_le_add n3 ((norm_add_le _ _).trans (add_le_add hddΦ n5)))))
