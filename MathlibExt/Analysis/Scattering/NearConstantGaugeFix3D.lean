@@ -487,4 +487,124 @@ theorem abs_srcDiv_le_gen {L' : ℝ} (D : CubeDiffeo L') {v : Fin 3 → R3 → �
 
 end Pointwise
 
+/-! ### The volume of the transition collar -/
+
+section Volume
+
+theorem volume_real_cube_pi (s : Set ℝ) (hs : MeasurableSet s) :
+    volume.real {x : R3 | ∀ j : Fin 3, x j ∈ s} = (volume.real s) ^ 3 := by
+  have hpre : {x : R3 | ∀ j : Fin 3, x j ∈ s} = (WithLp.ofLp) ⁻¹' (Set.univ.pi fun _ => s) := by
+    ext x; simp
+  rw [hpre, measureReal_def, (PiLp.volume_preserving_ofLp (Fin 3)).measure_preimage
+    (MeasurableSet.univ_pi fun _ => hs).nullMeasurableSet, volume_pi_pi, Fin.prod_univ_three,
+    ENNReal.toReal_mul, ENNReal.toReal_mul, measureReal_def]
+  ring
+
+/-- `|Q̄_L ∖ Q_{L-4η}| ≤ 12 L² η` for `0 ≤ 4η ≤ L`. -/
+theorem volume_real_collar_le {L η : ℝ} (hη : 0 ≤ η) (hηL : 4 * η ≤ L) :
+    volume.real {x : R3 | (∃ j, L / 2 - 2 * η ≤ |x j|) ∧ ∀ j, |x j| ≤ L / 2} ≤
+      12 * L ^ 2 * η := by
+  set a := L / 2 - 2 * η
+  have ha : 0 ≤ a := by simp only [a]; linarith
+  have haL : a ≤ L / 2 := by simp only [a]; linarith
+  set Sc := {x : R3 | ∀ j : Fin 3, x j ∈ Icc (-(L / 2)) (L / 2)}
+  set So := {x : R3 | ∀ j : Fin 3, x j ∈ Ioo (-a) a}
+  have heq : {x : R3 | (∃ j, a ≤ |x j|) ∧ ∀ j, |x j| ≤ L / 2} = Sc \ So := by
+    ext x
+    simp only [Sc, So, mem_ofPred_eq, Set.mem_sdiff, mem_Icc, mem_Ioo, not_forall, ← abs_le,
+      ← abs_lt, not_lt]
+    tauto
+  have hsub : So ⊆ Sc := fun x hx j => by
+    have h := hx j
+    simp only [mem_Ioo] at h
+    exact ⟨by linarith [h.1], by linarith [h.2]⟩
+  have hSo : MeasurableSet So := by
+    have : So = (WithLp.ofLp) ⁻¹' (Set.univ.pi fun _ => Ioo (-a) a) := by ext x; simp [So]
+    rw [this]
+    exact (MeasurableSet.univ_pi fun _ => measurableSet_Ioo).preimage (by fun_prop)
+  have hfin : volume Sc ≠ ⊤ := by
+    have : Sc = (WithLp.ofLp) ⁻¹' (Set.univ.pi fun _ => Icc (-(L / 2)) (L / 2)) := by
+      ext x; simp only [Sc, mem_ofPred_eq, mem_preimage, mem_univ_pi]
+    rw [this, (PiLp.volume_preserving_ofLp (Fin 3)).measure_preimage
+      (MeasurableSet.univ_pi fun _ => measurableSet_Icc).nullMeasurableSet, volume_pi_pi]
+    exact ENNReal.prod_ne_top fun _ _ => by simp
+  rw [heq, measureReal_sdiff hsub hSo hfin, volume_real_cube_pi _ measurableSet_Icc,
+    volume_real_cube_pi _ measurableSet_Ioo, Real.volume_real_Icc, Real.volume_real_Ioo,
+    max_eq_left (by linarith), max_eq_left (by linarith)]
+  simp only [a]
+  nlinarith [sq_nonneg η, mul_nonneg hη (mul_nonneg hη (by linarith : (0 : ℝ) ≤ 3 * L - 4 * η))]
+
+end Volume
+
+/-! ### The clauses shared by every gauge that fixes `∂Q_L` -/
+
+section Clauses
+
+open MathlibExt.Analysis.Scattering.NearConstantStability3D (GaugeWithError)
+
+variable {L : ℝ} (hL : 0 < L) {P : R3 → Matrix (Fin 3) (Fin 3) ℝ}
+  (hPc : ∀ i j, Continuous fun x => (1 + P x) i j)
+  (hE : IsAnisoElliptic (1 / 2) 2 fun x => 1 + P x)
+
+/-- For a cube diffeomorphism that is the identity wherever some `|x_j| ≥ L/2` and whose
+push-forward error is `C⁵`-small, every clause of the gauge input except the divergence follows
+as in `gauge_with_error`; the divergence clause follows from an `L¹` bound `M` on the source
+divergence. -/
+theorem clauses_of_gauge (hP0 : ∀ x, x ∉ boxSetND b3 L → P x = 0) {ε : ℝ} (hε : 0 ≤ ε)
+    (hgap : GapLe hL (by norm_num : (0 : ℝ) < 1 / 2) hPc oneMat_cont hE isAnisoElliptic_oneMat' ε)
+    (D : CubeDiffeo (L + 1)) (hfix : ∀ x : R3, (∃ j, L / 2 ≤ |x j|) → D.F x = x)
+    (hK : ∀ y ∈ D.K, ∀ i, |y i| ≤ L / 2) {a : ℝ}
+    (hH5 : MSmall 5 a fun y => D.push (fun x => 1 + P x) y - 1) (ha : a ≤ 1 / 6)
+    (hA1 : ∀ i k, ContDiff ℝ 1 fun x => (1 + P x) i k) {M : ℝ}
+    (hM : ∀ k, ∫ x, |srcDiv D (A := fun x => 1 + P x) k x| ≤ M) :
+    (∀ y, y ∉ boxSetND b3 (L + 1 / 2) → D.push (fun x => 1 + P x) y - 1 = 0) ∧
+      (∀ y, (D.push (fun x => 1 + P x) y - 1).IsSymm) ∧
+      (∀ (κ : R3) (k : Fin 3), ‖∑ i, (κ i : ℂ) *
+        hatH (fun y => D.push (fun x => 1 + P x) y - 1) κ i k‖ ≤ ‖κ‖ * (L + 1) * M) ∧
+      ∀ u v : H1Box3 (L + 1),
+        (∀ e ∈ H10Box3 (L + 1) (pos_succ hL),
+          h1AnisoBilin (L + 1) (fun x => 1 + (D.push (fun x => 1 + P x) x - 1)) u e = 0) →
+        (∀ e ∈ H10Box3 (L + 1) (pos_succ hL), h1AnisoBilin (L + 1) (fun _ => 1) v e = 0) →
+        |h1AnisoBilin (L + 1) (fun y => D.push (fun x => 1 + P x) y - 1) u v| ≤
+          liftConst (L + 1) ^ 2 * ε * ‖u‖ * ‖v‖ := by
+  set H : R3 → Matrix (Fin 3) (Fin 3) ℝ := fun y => D.push (fun x => 1 + P x) y - 1 with hHdef
+  have hpush : ∀ y, D.push (fun x => 1 + P x) y = 1 + H y := fun y => by simp [hHdef]
+  have hKset : ∀ y, y ∉ boxSetND b3 (L + 1 / 2) → y ∉ D.K := fun y hy hyK => by
+    apply hy
+    rw [mem_boxSetND_iff]
+    intro i
+    have h := abs_le.1 (hK y hyK i)
+    constructor <;> linarith [h.1, h.2]
+  have hH0 : ∀ y, y ∉ boxSetND b3 (L + 1 / 2) → H y = 0 := fun y hy => by
+    simp only [hHdef]
+    rw [D.push_of_not_mem _ (hKset y hy), hP0 y fun h => hy (boxSetND_mono (by linarith) h)]
+    simp
+  have hsymP : ∀ y, (D.push (fun x => 1 + P x) y).IsSymm := fun y => by
+    rw [D.push_apply]; exact CubeDiffeo.isSymm_pushforwardMatAt (hE _).1
+  have hsym : ∀ y, (H y).IsSymm := fun y => (hsymP y).sub Matrix.isSymm_one
+  have hEP : IsAnisoElliptic (1 / 2) 2 (D.push fun x => 1 + P x) := by
+    have h := isAnisoElliptic_one_add (H := H) (fun y => (hpush y) ▸ hsymP y)
+      (fun y i k => ((hH5 i k).abs_le y).trans ha)
+    have he : (D.push fun x => 1 + P x) = fun y => 1 + H y := funext hpush
+    rw [he]; exact h
+  have hgap' := gapLe_succ hL hPc hE hP0 hε hgap
+  refine ⟨hH0, hsym, fun κ k => ?_, fun u v hu hv => ?_⟩
+  · have hR : ∀ y, y ∉ Metric.closedBall (0 : R3) (L + 1) →
+        D.push (fun x => 1 + P x) y - 1 = 0 :=
+      fun y hy => hH0 y fun hb => hy (by
+        rw [Metric.mem_closedBall, dist_zero_right]; exact norm_le_of_mem_boxSetND hL.le hb)
+    exact norm_sum_hatH_push_le D hA1 (by linarith) hR k (hM k) κ
+  · have hu' : ∀ e ∈ H10Box3 (L + 1) (pos_succ hL),
+        h1AnisoBilin (L + 1) (D.push fun x => 1 + P x) u e = 0 := by
+      have he : (D.push fun x => 1 + P x) = fun y => 1 + H y := funext hpush
+      rw [he]; exact hu
+    have hDfix : ∀ x : R3, (∃ j, (L + 1) / 2 ≤ |x j|) → D.F x = x := fun x ⟨j, hj⟩ =>
+      hfix x ⟨j, by linarith⟩
+    have hPA : ∀ i j, Continuous fun x => D.push (fun x => 1 + P x) x i j := fun i j =>
+      (D.contDiff_push hA1 i j).continuous
+    exact abs_bilin_push_sub_one_le (pos_succ hL) (by norm_num) D hDfix hPc hE hPA hEP
+      isAnisoElliptic_oneMat' hgap' hu' hv
+
+end Clauses
+
 end MathlibExt.Analysis.Scattering.NearConstantGaugeFix3D

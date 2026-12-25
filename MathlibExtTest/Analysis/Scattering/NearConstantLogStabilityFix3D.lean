@@ -11,9 +11,9 @@ public import MathlibExt.Analysis.Scattering.NearConstantLogStabilityFix3D
 # Axiom Verification for `NearConstantLogStabilityFix3D`
 -/
 
-/-- info: 'MathlibExt.Analysis.Scattering.NearConstantLogStabilityFix3D.rpow18_facts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'MathlibExt.Analysis.Scattering.NearConstantLogStabilityFix3D.rpow90_facts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms MathlibExt.Analysis.Scattering.NearConstantLogStabilityFix3D.rpow18_facts
+#print axioms MathlibExt.Analysis.Scattering.NearConstantLogStabilityFix3D.rpow90_facts
 
 /-- info: 'MathlibExt.Analysis.Scattering.NearConstantLogStabilityFix3D.log_stability_fix' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
