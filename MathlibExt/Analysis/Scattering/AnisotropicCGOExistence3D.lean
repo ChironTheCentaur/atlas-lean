@@ -374,4 +374,185 @@ theorem sum_integral_matvec_le {v : Fin 3 → R3 → ℂ} (hv : ∀ j, MemLp (v 
 
 end Flux
 
+/-! ### The fixed point map -/
+
+/-- The coefficients `F̂ᵢ(n)` of the flux perturbation `H (ζ + G(a))`. -/
+def Fco (H : R3 → Matrix (Fin 3) (Fin 3) ℝ) {ℓ : ℝ} (hℓ : 0 < ℓ) (τ : ℝ) (a : L2Z) (i : Fin 3)
+    (n : Fin 3 → ℤ) : ℂ :=
+  ∫ x, fluxH H (nullVec b τ) (gfun b hℓ τ a) i x * ew (kv b ℓ n) x
+
+/-- The fixed point map, coefficientwise: `−|z| (z·F̂) / ((z·z) ℓ³)`. -/
+def Sfun (H : R3 → Matrix (Fin 3) (Fin 3) ℝ) {ℓ : ℝ} (hℓ : 0 < ℓ) (τ : ℝ) (a : L2Z)
+    (n : Fin 3 → ℤ) : ℂ :=
+  -((√(∑ j, ‖modeVec b ℓ τ n j‖ ^ 2) : ℝ) : ℂ) * (∑ i, modeVec b ℓ τ n i * Fco b H hℓ τ a i n) /
+    ((∑ j, modeVec b ℓ τ n j ^ 2) * ((ℓ ^ 3 : ℝ) : ℂ))
+
+/-- The coefficients `aₙ / |zₙ|` of the corrector itself. -/
+def psiseq {ℓ τ : ℝ} (hτ : 0 < τ) (a : L2Z) : L2Z :=
+  ⟨fun n => a n / (nz b ℓ τ n : ℂ),
+    memℓp_two_of_le ((hasSum_sq a).summable.mul_left (τ ^ 2)⁻¹) fun n => by
+      have h0 := nz_pos (ℓ := ℓ) b hτ n
+      rw [norm_div, Complex.norm_real, Real.norm_of_nonneg h0.le, div_pow,
+        div_le_iff₀ (pow_pos h0 2)]
+      have h1 : τ ^ 2 ≤ nz b ℓ τ n ^ 2 := pow_le_pow_left₀ hτ.le (tau_le_nz b hτ.le n) 2
+      calc ‖a n‖ ^ 2 = (τ ^ 2)⁻¹ * ‖a n‖ ^ 2 * τ ^ 2 := by field_simp
+        _ ≤ (τ ^ 2)⁻¹ * ‖a n‖ ^ 2 * nz b ℓ τ n ^ 2 := by gcongr⟩
+
+section Contraction
+
+variable {H : R3 → Matrix (Fin 3) (Fin 3) ℝ} {R δ ℓ τ : ℝ}
+  (hHm : ∀ i j, Measurable fun x => H x i j)
+  (hHs : ∀ x, x ∉ Metric.closedBall (0 : R3) R → H x = 0) (hHb : ∀ x, frobSq (H x) ≤ δ ^ 2)
+  (hδ : 0 ≤ δ) (hℓ : 0 < ℓ) (hτ : 0 < τ) (hRℓ : 2 * R < ℓ)
+
+theorem gfun_spec (a : L2Z) (j : Fin 3) :
+    MemLp (gfun b hℓ τ a j) 2 ∧ (∀ x, x ∉ boxSetND b ℓ → gfun b hℓ τ a j x = 0) ∧
+      (∀ n, ∫ x, gfun b hℓ τ a j x * ew (kv b ℓ n) x = ℓ ^ 3 * gseq b ℓ τ a j n) ∧
+      ∫ x, ‖gfun b hℓ τ a j x‖ ^ 2 = ℓ ^ 3 * ‖gseq b ℓ τ a j‖ ^ 2 :=
+  synth_spec b hℓ _
+
+include hℓ in
+theorem memLp_gfun (a : L2Z) : ∀ j, MemLp (gfun b hℓ τ a j) 2 := fun j =>
+  (gfun_spec b hℓ a j).1
+
+theorem gfun_supp (a : L2Z) (j : Fin 3) {x : R3} (hx : x ∉ boxSetND b ℓ) :
+    gfun b hℓ τ a j x = 0 := (gfun_spec b hℓ a j).2.1 x hx
+
+include hHm hHs hHb hδ hRℓ in
+theorem hasSum_Fco (a : L2Z) (i : Fin 3) :
+    HasSum (fun n => ‖Fco b H hℓ τ a i n‖ ^ 2)
+      (ℓ ^ 3 * ∫ x, ‖fluxH H (nullVec b τ) (gfun b hℓ τ a) i x‖ ^ 2) :=
+  hasSum_norm_tw b hℓ (memLp_fluxH hHm hHs hHb hδ _ (memLp_gfun b hℓ a) i)
+    fun x hx => fluxH_eq_zero_box b hHs hRℓ _ _ i hx
+
+include hτ in
+theorem Sfun_sq_le (a : L2Z) (n : Fin 3 → ℤ) :
+    ‖Sfun b H hℓ τ a n‖ ^ 2 ≤ ((1 + τ * ℓ / Real.pi) / ℓ ^ 3) ^ 2 *
+      ∑ i, ‖Fco b H hℓ τ a i n‖ ^ 2 :=
+  norm_sq_quot_le (by positivity) (by positivity) (symbol_bound b hℓ hτ n)
+    (symbol_ne_zero b hℓ hτ n)
+
+include hτ in
+theorem Sfun_sub_sq_le (a a' : L2Z) (n : Fin 3 → ℤ) :
+    ‖Sfun b H hℓ τ a n - Sfun b H hℓ τ a' n‖ ^ 2 ≤ ((1 + τ * ℓ / Real.pi) / ℓ ^ 3) ^ 2 *
+      ∑ i, ‖Fco b H hℓ τ a i n - Fco b H hℓ τ a' i n‖ ^ 2 := by
+  have h := norm_sq_quot_le (w := fun i => Fco b H hℓ τ a i n - Fco b H hℓ τ a' i n)
+    (c := ℓ ^ 3) (by positivity : (0 : ℝ) ≤ 1 + τ * ℓ / Real.pi) (by positivity)
+    (symbol_bound b hℓ hτ n) (symbol_ne_zero b hℓ hτ n)
+  convert h using 3
+  simp only [Sfun, mul_sub, Finset.sum_sub_distrib]
+  ring
+
+include hHm hHs hHb hδ hRℓ hτ in
+theorem memℓp_Sfun (a : L2Z) : Memℓp (Sfun b H hℓ τ a) 2 :=
+  memℓp_two_of_le ((summable_sum fun i _ =>
+      (hasSum_Fco b hHm hHs hHb hδ hℓ hRℓ a i).summable).mul_left _)
+    fun n => Sfun_sq_le b hℓ hτ a n
+
+theorem Fco_sub (hHmδ : ∀ a : L2Z, ∀ i n, Integrable fun x =>
+      fluxH H (nullVec b τ) (gfun b hℓ τ a) i x * ew (kv b ℓ n) x)
+    (a a' : L2Z) (i : Fin 3) (n : Fin 3 → ℤ) :
+    Fco b H hℓ τ a i n - Fco b H hℓ τ a' i n =
+      ∫ x, (∑ j, (H x i j : ℂ) * (gfun b hℓ τ a j x - gfun b hℓ τ a' j x)) *
+        ew (kv b ℓ n) x := by
+  rw [Fco, Fco, ← integral_sub (hHmδ a i n) (hHmδ a' i n)]
+  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+  simp only [fluxH, ← sub_mul, ← Finset.sum_sub_distrib]
+  congr 1
+  exact Finset.sum_congr rfl fun j _ => by ring
+
+include hτ in
+theorem sum_energy_sub (a a' : L2Z) :
+    ∑ j, ∫ x, ‖gfun b hℓ τ a j x - gfun b hℓ τ a' j x‖ ^ 2 = ℓ ^ 3 * ‖a - a'‖ ^ 2 := by
+  have hj : ∀ j, HasSum (fun n => (ℓ ^ 3) ^ 2 * ‖gseq b ℓ τ (a - a') j n‖ ^ 2)
+      (ℓ ^ 3 * ∫ x, ‖gfun b hℓ τ a j x - gfun b hℓ τ a' j x‖ ^ 2) := fun j => by
+    have h := hasSum_norm_tw b hℓ ((memLp_gfun b hℓ (τ := τ) a j).sub
+      (memLp_gfun b hℓ (τ := τ) a' j))
+      fun x hx => by simp [gfun_supp b hℓ a j hx, gfun_supp b hℓ a' j hx]
+    convert h using 2 with n
+    rw [show (fun x => (gfun b hℓ τ a j - gfun b hℓ τ a' j) x * ew (kv b ℓ n) x) =
+        fun x => gfun b hℓ τ a j x * ew (kv b ℓ n) x - gfun b hℓ τ a' j x * ew (kv b ℓ n) x from
+        funext fun x => by simp [sub_mul],
+      integral_sub (integrable_mul_ew b hℓ (memLp_gfun b hℓ a j) (fun x hx => gfun_supp b hℓ a j hx) n)
+        (integrable_mul_ew b hℓ (memLp_gfun b hℓ a' j) (fun x hx => gfun_supp b hℓ a' j hx) n),
+      (gfun_spec b hℓ a j).2.2.1, (gfun_spec b hℓ a' j).2.2.1, ← mul_sub, norm_mul, mul_pow,
+      gseq_apply, gseq_apply, gseq_apply, lp.coeFn_sub, Pi.sub_apply, mul_sub]
+    simp [norm_pow, abs_of_pos hℓ]
+  have hs := hasSum_sum (s := Finset.univ) fun j _ => hj j
+  have hs2 := (hasSum_sum_gseq b (ℓ := ℓ) hτ (a - a')).mul_left ((ℓ ^ 3) ^ 2)
+  simp only [← Finset.mul_sum] at hs
+  have := hs.unique hs2
+  have hl : (0 : ℝ) < ℓ ^ 3 := by positivity
+  have h2 : ℓ ^ 3 * (∑ j, ∫ x, ‖gfun b hℓ τ a j x - gfun b hℓ τ a' j x‖ ^ 2) =
+      ℓ ^ 3 * (ℓ ^ 3 * ‖a - a'‖ ^ 2) := by rw [this]; ring
+  exact mul_left_cancel₀ hl.ne' h2
+
+include hHm hHs hHb hδ hRℓ in
+theorem integrable_fluxH_ew (a : L2Z) (i : Fin 3) (n : Fin 3 → ℤ) :
+    Integrable fun x => fluxH H (nullVec b τ) (gfun b hℓ τ a) i x * ew (kv b ℓ n) x :=
+  integrable_mul_ew b hℓ (memLp_fluxH hHm hHs hHb hδ _ (memLp_gfun b hℓ a) i)
+    (fun x hx => fluxH_eq_zero_box b hHs hRℓ _ _ i hx) n
+
+include hHm hHs hHb hδ hRℓ hτ in
+/-- **Contraction estimate.** `‖S a − S a'‖ ≤ K δ ‖a − a'‖`. -/
+theorem norm_sq_S_sub_le (a a' x : L2Z)
+    (hx : ∀ n, x n = Sfun b H hℓ τ a n - Sfun b H hℓ τ a' n) :
+    ‖x‖ ^ 2 ≤ ((1 + τ * ℓ / Real.pi) * δ) ^ 2 * ‖a - a'‖ ^ 2 := by
+  set K := 1 + τ * ℓ / Real.pi
+  set v : Fin 3 → R3 → ℂ := fun j y => gfun b hℓ τ a j y - gfun b hℓ τ a' j y
+  have hv : ∀ j, MemLp (v j) 2 := fun j =>
+    (memLp_gfun b hℓ (τ := τ) a j).sub (memLp_gfun b hℓ (τ := τ) a' j)
+  set D : Fin 3 → R3 → ℂ := fun i y => ∑ j, (H y i j : ℂ) * v j y
+  have hD : ∀ i, MemLp (D i) 2 := fun i =>
+    memLp_finsetSum _ fun j _ => memLp_H_mul hHm hHb hδ i j (hv j)
+  have hDs : ∀ i y, y ∉ boxSetND b ℓ → D i y = 0 := fun i y hy => by
+    simp [D, v, gfun_supp b hℓ a _ hy, gfun_supp b hℓ a' _ hy]
+  have hB : ∀ i, HasSum (fun n => ‖Fco b H hℓ τ a i n - Fco b H hℓ τ a' i n‖ ^ 2)
+      (ℓ ^ 3 * ∫ y, ‖D i y‖ ^ 2) := fun i => by
+    have h := hasSum_norm_tw b hℓ (hD i) (hDs i)
+    convert h using 3 with n
+    rw [Fco_sub b hℓ (τ := τ) (integrable_fluxH_ew b hHm hHs hHb hδ hℓ hRℓ) a a' i n]
+  have hC := (hasSum_sum (s := Finset.univ) fun i _ => hB i).mul_left ((K / ℓ ^ 3) ^ 2)
+  have hA := hasSum_sq x
+  simp only [hx] at hA
+  have h1 := hasSum_le (fun n => Sfun_sub_sq_le b hℓ hτ a a' n) hA hC
+  have h2 := sum_integral_matvec_le hHm hHb hδ hv
+  have h3 := sum_energy_sub b hℓ hτ a a'
+  simp only [v] at h2 h3
+  rw [← Finset.mul_sum] at h1
+  have hl : (0 : ℝ) < ℓ ^ 3 := by positivity
+  calc ‖x‖ ^ 2 ≤ (K / ℓ ^ 3) ^ 2 * (ℓ ^ 3 * ∑ i, ∫ y, ‖D i y‖ ^ 2) := h1
+    _ ≤ (K / ℓ ^ 3) ^ 2 * (ℓ ^ 3 * (δ ^ 2 * (ℓ ^ 3 * ‖a - a'‖ ^ 2))) := by
+        gcongr; rw [← h3]; exact h2
+    _ = (K * δ) ^ 2 * ‖a - a'‖ ^ 2 := by field_simp
+
+include hHm hHs hHb hδ hRℓ hτ in
+/-- The size of `S 0`: `‖S 0‖² ≤ K² ℓ⁻³ ‖H ζ‖²`. -/
+theorem norm_sq_S_zero_le (x : L2Z) (hx : ∀ n, x n = Sfun b H hℓ τ 0 n) :
+    ‖x‖ ^ 2 ≤ (1 + τ * ℓ / Real.pi) ^ 2 / ℓ ^ 3 *
+      ∑ i, ∫ y, ‖∑ j, (H y i j : ℂ) * nullVec b τ j‖ ^ 2 := by
+  set K := 1 + τ * ℓ / Real.pi
+  have hz : ∀ j, ∀ᵐ y, gfun b hℓ τ 0 j y = 0 := fun j => by
+    have h0 : gseq b ℓ τ 0 j = 0 := lp.ext (funext fun n => by simp [gseq_apply])
+    have h1 := (gfun_spec b hℓ (τ := τ) 0 j).2.2.2
+    rw [h0, norm_zero] at h1
+    have h2 := (integral_eq_zero_iff_of_nonneg (fun y => by positivity)
+      ((memLp_gfun b hℓ (τ := τ) 0 j).integrable_norm_pow two_ne_zero)).1 (by simpa using h1)
+    filter_upwards [h2] with y hy
+    simpa using hy
+  have hF : ∀ i, ∫ y, ‖fluxH H (nullVec b τ) (gfun b hℓ τ 0) i y‖ ^ 2 =
+      ∫ y, ‖∑ j, (H y i j : ℂ) * nullVec b τ j‖ ^ 2 := fun i =>
+    integral_congr_ae ((ae_all_iff.2 hz).mono fun y hy => by simp [fluxH, hy])
+  have hC := (hasSum_sum (s := Finset.univ) fun i _ =>
+    hasSum_Fco b hHm hHs hHb hδ hℓ hRℓ (τ := τ) 0 i).mul_left ((K / ℓ ^ 3) ^ 2)
+  have hA := hasSum_sq x
+  simp only [hx] at hA
+  have h1 := hasSum_le (fun n => Sfun_sq_le b hℓ hτ 0 n) hA hC
+  simp only [hF, ← Finset.mul_sum] at h1
+  have hl : (0 : ℝ) < ℓ ^ 3 := by positivity
+  calc ‖x‖ ^ 2 ≤ _ := h1
+    _ = _ := by field_simp
+
+end Contraction
+
 end MathlibExt.Analysis.Scattering.AnisotropicCGOExistence3D
