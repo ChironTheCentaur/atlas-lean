@@ -1679,6 +1679,172 @@ theorem norm_sum_hatH_push_le {L' : ℝ} (D : CubeDiffeo L') {A : AnisoMatR 3}
     exact integral_abs_divCol_push D hA1 k
   rw [hd]
   exact mul_le_mul_of_nonneg_left hM (by positivity)
+
+theorem norm_le_of_mem_boxSetND {L : ℝ} (hL : 0 ≤ L) {y : R3} (hy : y ∈ boxSetND b3 (L + 1 / 2)) :
+    ‖y‖ ≤ L + 1 := by
+  rw [EuclideanSpace.norm_eq]
+  have hi : ∀ i, ‖y i‖ ^ 2 ≤ ((L + 1 / 2) / 2) ^ 2 := fun i => by
+    have h := mem_boxSetND_iff.1 hy i
+    rw [Real.norm_eq_abs, sq_abs]
+    nlinarith [h.1, h.2]
+  rw [Real.sqrt_le_left (by linarith)]
+  simp only [Fin.sum_univ_three]
+  nlinarith [hi 0, hi 1, hi 2]
+
+/-- **Rung A2 (paper §1c, §2, §3): the gauge step with an error linear in `ε`.** This is the
+body of `NearConstantStability3D.GaugeWithError L hL`, from the two named inputs. -/
+theorem gauge_with_error {L : ℝ} (hL : 0 < L) (hGR : GaugeRegularity L hL)
+    (hHI : HarmonicInterior) :
+    ∃ δ₀ : ℝ, 0 < δ₀ ∧ ∃ K : ℝ, 0 < K ∧
+      ∀ (δ ε : ℝ) (P : R3 → Matrix (Fin 3) (Fin 3) ℝ)
+        (hPc : ∀ i j, Continuous fun x => (1 + P x) i j)
+        (h1c : ∀ i j : Fin 3, Continuous fun _ : R3 => (1 : Matrix (Fin 3) (Fin 3) ℝ) i j)
+        (hE : IsAnisoElliptic (1 / 2) 2 fun x => 1 + P x)
+        (hE1 : IsAnisoElliptic (1 / 2) 2 fun _ : R3 => 1),
+        δ ≤ δ₀ → MSmall 18 δ P → (∀ x, x ∉ boxSetND b3 L → P x = 0) → 0 ≤ ε →
+        GapLe hL (by norm_num : (0 : ℝ) < 1 / 2) hPc h1c hE hE1 ε →
+        ∃ D : CubeDiffeo (L + 1), (∀ x : R3, (∃ j, (L + 1 / 2) / 2 ≤ |x j|) → D.F x = x) ∧
+          ∃ H : R3 → Matrix (Fin 3) (Fin 3) ℝ,
+            (∀ y, D.push (fun x => 1 + P x) y = 1 + H y) ∧
+            MSmall 5 (K * δ) H ∧ (∀ y, y ∉ boxSetND b3 (L + 1 / 2) → H y = 0) ∧
+            (∀ y, (H y).IsSymm) ∧
+            (∀ (κ : R3) (k : Fin 3), ‖∑ i, (κ i : ℂ) * hatH H κ i k‖ ≤ K * ε * ‖κ‖) ∧
+            ∀ u v : H1Box3 (L + 1),
+              (∀ e ∈ H10Box3 (L + 1) (pos_succ hL),
+                h1AnisoBilin (L + 1) (fun x => 1 + H x) u e = 0) →
+              (∀ e ∈ H10Box3 (L + 1) (pos_succ hL), h1AnisoBilin (L + 1) (fun _ => 1) v e = 0) →
+              |h1AnisoBilin (L + 1) H u v| ≤ K * ε * ‖u‖ * ‖v‖ := by
+  have hc12 : (0 : ℝ) < 1 / 2 := by norm_num
+  obtain ⟨δ₁, hδ₁, K₁, hK₁, hdiff⟩ := exists_gauge_diffeo hL hGR
+  obtain ⟨c, hc0, hc⟩ := exists_small_cubeCut (cutA_pos hL) (cutA_lt_cutB L) 2
+  choose! Cf hCf0 hCf using hHI
+  set CI : ℝ := ∑ k ∈ Finset.range 3, Cf k * (1 / 16 : ℝ) ^ (-(k : ℝ) - 3 / 2) with hCIdef
+  have hCIt : ∀ k ≤ 2, Cf k * (1 / 16 : ℝ) ^ (-(k : ℝ) - 3 / 2) ≤ CI := fun k hk =>
+    Finset.single_le_sum (f := fun k : ℕ => Cf k * (1 / 16 : ℝ) ^ (-(k : ℝ) - 3 / 2))
+      (fun i hi => (mul_pos (hCf0 i (by simp at hi; omega)) (by positivity)).le)
+      (Finset.mem_range.2 (by omega))
+  have hCI0 : 0 ≤ CI := Finset.sum_nonneg fun i hi =>
+    (mul_pos (hCf0 i (by simp at hi; omega)) (by positivity)).le
+  set Nc : ℝ := ∑ j : Fin 3, ‖embH1 (L + 1) (pos_succ hL) (coordFn j) (contDiff_coordFn j)‖
+  have hNc0 : 0 ≤ Nc := Finset.sum_nonneg fun _ _ => norm_nonneg _
+  set V : ℝ := volume.real (InteriorGaugeKernelSubCube3D.closedBox3 (L + 7 / 16))
+  have hV0 : 0 ≤ V := measureReal_nonneg
+  set Λ := liftConst (L + 1)
+  have hΛ := liftConst_pos (L + 1)
+  set KF : ℝ := (L + 1) * (V * (12 * c * (CI * ((1 + (L + 1) ^ 2 / 12) * (Λ * Nc)))))
+  have hKF0 : 0 ≤ KF := by positivity
+  refine ⟨min δ₁ (1 / (6 * K₁)), lt_min hδ₁ (by positivity), K₁ + KF + Λ ^ 2 + 1, by positivity,
+    ?_⟩
+  intro δ ε P hPc h1c hE hE1 hδ hP hP0 hε hgap
+  have hδa : δ ≤ δ₁ := hδ.trans (min_le_left _ _)
+  have hδ0 : 0 ≤ δ := (hP 0 0).nonneg
+  have hδb : K₁ * δ ≤ 1 / 6 := by
+    have h := hδ.trans (min_le_right _ _)
+    rw [le_div_iff₀ (by positivity)] at h; linarith
+  obtain ⟨w, hw, hwa, D, hF, hK, -, -, -, hH5⟩ := hdiff δ P hPc hE hδa hP hP0
+  set H : R3 → Matrix (Fin 3) (Fin 3) ℝ := fun y => D.push (fun x => 1 + P x) y - 1 with hHdef
+  have hpush : ∀ y, D.push (fun x => 1 + P x) y = 1 + H y := fun y => by simp [hHdef]
+  have hA1 : ∀ i k, ContDiff ℝ 1 fun x => (1 + P x) i k := fun i k => by
+    have h18 := (hP i k).1
+    simp only [Matrix.add_apply]
+    exact contDiff_const.add (h18.of_le (by norm_num))
+  have hw2 : ∀ l, ContDiff ℝ 2 (w l) := fun l => (hw l).1.of_le (by norm_num)
+  -- the coordinate change is the identity near the faces
+  have hfix : ∀ x : R3, (∃ j, (L + 1 / 2) / 2 ≤ |x j|) → D.F x = x := by
+    intro x ⟨j, hj⟩
+    rw [hF]
+    have hz : ∀ l, gaugeCut hL x * w l x = 0 := fun l => by
+      unfold gaugeCut
+      rw [cubeCut_eq_zero _ _ ⟨j, by unfold cutB; linarith⟩, zero_mul]
+    have : vecOf (fun l y => gaugeCut hL y * w l y) x = 0 := by
+      ext l; rw [vecOf_apply, hz l]; rfl
+    dsimp only
+    rw [this, add_zero]
+  have hKset : ∀ y, y ∉ boxSetND b3 (L + 1 / 2) → y ∉ D.K := fun y hy hyK => by
+    rw [hK] at hyK
+    apply hy
+    rw [mem_boxSetND_iff]
+    intro i
+    have h := abs_le.1 ((mem_closedBox3_iff.1 hyK) i)
+    constructor <;> linarith [h.1, h.2]
+  have hH0 : ∀ y, y ∉ boxSetND b3 (L + 1 / 2) → H y = 0 := fun y hy => by
+    simp only [hHdef]
+    rw [D.push_of_not_mem _ (hKset y hy), hP0 y fun h => hy (boxSetND_mono (by linarith) h)]
+    simp
+  have hsymP : ∀ y, (D.push (fun x => 1 + P x) y).IsSymm := fun y => by
+    rw [D.push_apply]; exact CubeDiffeo.isSymm_pushforwardMatAt (hE _).1
+  have hsym : ∀ y, (H y).IsSymm := fun y => (hsymP y).sub Matrix.isSymm_one
+  have hEP : IsAnisoElliptic (1 / 2) 2 (D.push fun x => 1 + P x) := by
+    have h := isAnisoElliptic_one_add (H := H) (fun y => (hpush y) ▸ hsymP y)
+      (fun y i k => ((hH5 i k).abs_le y).trans hδb)
+    have he : (D.push fun x => 1 + P x) = fun y => 1 + H y := funext hpush
+    rw [he]; exact h
+  have hgap' := gapLe_succ hL hPc hE hP0 hε hgap
+  refine ⟨D, hfix, H, hpush, (hH5.mono ?_), hH0, hsym, ?_, ?_⟩
+  · nlinarith
+  · -- the Fourier clause
+    intro κ k
+    have hR : ∀ y, y ∉ Metric.closedBall (0 : R3) (L + 1) → D.push (fun x => 1 + P x) y - 1 = 0 :=
+      fun y hy => hH0 y fun hb => hy (by
+        rw [Metric.mem_closedBall, dist_zero_right]; exact norm_le_of_mem_boxSetND hL.le hb)
+    set B := CI * ‖gaugePsi hL hPc hE k‖
+    have hB0 : 0 ≤ B := by positivity
+    have hwb : ∀ k' ≤ 2, ∀ x : R3, (∀ i, |x i| ≤ (L + 1 / 2) / 2) →
+        (∃ i, (L + 3 / 8) / 2 ≤ |x i|) → ‖iteratedFDeriv ℝ k' (w k) x‖ ≤ B := by
+      intro k' hk' x hx1 hx2
+      refine (interior_bound hL hPc hE hP0 (hCf0 k' (by omega)).le (hCf k' (by omega)) k (w k)
+        (hw k).1 (hwa k) x hx1 hx2).trans ?_
+      exact mul_le_mul_of_nonneg_right (hCIt k' hk') (norm_nonneg _)
+    have hS := InteriorGaugeKernelSubCube3D.isCompact_closedBox3 (L + 7 / 16)
+    have hint : ∫ x, |srcDiv D (A := fun x => 1 + P x) k x| ≤ V * (12 * c * B) := by
+      rw [← smul_eq_mul, ← integral_indicator_const _ hS.isClosed.measurableSet]
+      refine integral_mono_of_nonneg (Eventually.of_forall fun _ => abs_nonneg _) ?_
+        (Eventually.of_forall fun x => abs_srcDiv_le hL hPc hE D hw2 hF hP0 k (hwa k) hA1 hc hB0
+          hwb x)
+      exact (integrable_indicator_iff hS.isClosed.measurableSet).2
+        (integrableOn_const hS.measure_lt_top.ne)
+    have hψ := norm_gaugePsi_le hL hPc hE hP0 hε hgap k
+    have hY : ‖restrH1 (lt_succ L).le hL (dirCoord hL hPc hE k)‖ ≤ Λ * Nc := by
+      refine (norm_restrH1_le _ hL _).trans ?_
+      have h := norm_lift_le (pos_succ hL) hc12 hPc hE
+        (embH1 (L + 1) (pos_succ hL) (coordFn k) (contDiff_coordFn k))
+      refine h.trans (mul_le_mul_of_nonneg_left ?_ hΛ.le)
+      exact Finset.single_le_sum (f := fun j : Fin 3 =>
+        ‖embH1 (L + 1) (pos_succ hL) (coordFn j) (contDiff_coordFn j)‖)
+        (fun _ _ => norm_nonneg _) (Finset.mem_univ k)
+    have hBle : B ≤ CI * ((1 + (L + 1) ^ 2 / 12) * ε * (Λ * Nc)) := by
+      refine mul_le_mul_of_nonneg_left (hψ.trans ?_) hCI0
+      exact mul_le_mul_of_nonneg_left hY (by positivity)
+    have hM : ∫ x, |srcDiv D (A := fun x => 1 + P x) k x| ≤
+        V * (12 * c * (CI * ((1 + (L + 1) ^ 2 / 12) * ε * (Λ * Nc)))) :=
+      hint.trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hBle (by positivity)) hV0)
+    have hfour := norm_sum_hatH_push_le D hA1 (by linarith) hR k hM κ
+    refine hfour.trans ?_
+    have hκ := norm_nonneg κ
+    have hKF : (L + 1) * (V * (12 * c * (CI * ((1 + (L + 1) ^ 2 / 12) * ε * (Λ * Nc))))) =
+        KF * ε := by simp only [KF]; ring
+    calc ‖κ‖ * (L + 1) * (V * (12 * c * (CI * ((1 + (L + 1) ^ 2 / 12) * ε * (Λ * Nc)))))
+        = KF * ε * ‖κ‖ := by rw [mul_assoc, hKF]; ring
+      _ ≤ (K₁ + KF + Λ ^ 2 + 1) * ε * ‖κ‖ := by
+          gcongr
+          nlinarith [sq_nonneg Λ]
+  · -- the transfer clause
+    intro u v hu hv
+    have hu' : ∀ e ∈ H10Box3 (L + 1) (pos_succ hL),
+        h1AnisoBilin (L + 1) (D.push fun x => 1 + P x) u e = 0 := by
+      have he : (D.push fun x => 1 + P x) = fun y => 1 + H y := funext hpush
+      rw [he]; exact hu
+    have hDfix : ∀ x : R3, (∃ j, (L + 1) / 2 ≤ |x j|) → D.F x = x := fun x ⟨j, hj⟩ =>
+      hfix x ⟨j, by linarith⟩
+    have hPA : ∀ i j, Continuous fun x => D.push (fun x => 1 + P x) x i j := fun i j =>
+      (D.contDiff_push hA1 i j).continuous
+    have ht := abs_bilin_push_sub_one_le (pos_succ hL) hc12 D hDfix hPc hE hPA hEP hE1 hgap' hu' hv
+    refine ht.trans ?_
+    have h0 : 0 ≤ ε * ‖u‖ * ‖v‖ := by positivity
+    have hK : Λ ^ 2 ≤ K₁ + KF + Λ ^ 2 + 1 := by linarith
+    calc Λ ^ 2 * ε * ‖u‖ * ‖v‖ = Λ ^ 2 * (ε * ‖u‖ * ‖v‖) := by ring
+      _ ≤ (K₁ + KF + Λ ^ 2 + 1) * (ε * ‖u‖ * ‖v‖) := mul_le_mul_of_nonneg_right hK h0
+      _ = (K₁ + KF + Λ ^ 2 + 1) * ε * ‖u‖ * ‖v‖ := by ring
 end Final
 
 end MathlibExt.Analysis.Scattering.NearConstantGaugeAssembly3D
