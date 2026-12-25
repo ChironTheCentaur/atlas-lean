@@ -74,7 +74,8 @@ theorem metricPolarCalib_triangle {U M : Set (Ed d)} (hU : IsMetricSimpleOn hG h
     (hMU : M ⊆ U) (hM : IsMetricConvexIn hG hR U M) {g : AnisoMatR d}
     (hg : ∀ x v, (g x).mulVec (G x v).ofLp = v.ofLp) {p x x' : Ed d} (hp : p ∈ M) (hx : x ∈ M)
     (hx' : x' ∈ M) (hpx : x ≠ p) (hpx' : x' ≠ p) (hxx' : x ≠ x') :
-    metricPolarCalib hG hR U p x ≤ metricPolarCalib hG hR U p x' + metricPolarCalib hG hR U x' x := by
+    metricPolarCalib hG hR U p x ≤
+      metricPolarCalib hG hR U p x' + metricPolarCalib hG hR U x' x := by
   have h1 := riemDist_eq_metricPolarCalib_of_convexIn hG hR hU hMU hM hg hx hp hpx
   have h2 := riemDist_eq_metricPolarCalib_of_convexIn hG hR hU hMU hM hg hx hx' hxx'
   have h3 := riemDist_eq_metricPolarCalib_of_convexIn hG hR hU hMU hM hg hx' hp hpx'
