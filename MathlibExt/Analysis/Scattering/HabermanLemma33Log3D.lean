@@ -30,6 +30,10 @@ Main results: `tripleConv_habCyl_le_sharp` (explicit constants) and
 `tripleConv(1_{c + C₀})(η) ≤ 10⁶/θ · a^{1+θ} δ^{5-θ}`, against AH81's `a^{7/4} δ^{17/4}`
 (`tripleConv_habCyl_le`). In the band Strichartz estimate this is the gain `1/3 - θ/6` instead of
 `5/24`.
+
+MS1c: `habLemma33_12_rpow`, Haberman's (12) with gain `(l/τ)^{2-θ}` (AH81: `(l/τ)^{5/4}`), and
+`habShellGain_body_of_lt_third`, the body of MS2's interface `HabShellGain a (10⁵/(2 - 6a))` for
+every `a ∈ (1/6, 1/3)`.
 -/
 
 set_option autoImplicit false

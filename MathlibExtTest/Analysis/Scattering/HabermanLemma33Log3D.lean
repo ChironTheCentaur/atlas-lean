@@ -160,3 +160,27 @@ info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.tripleConv_habC
 -/
 #guard_msgs in
 #print axioms tripleConv_habCyl_le_rpow
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.shell_const_rpow_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms shell_const_rpow_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.habLemma33_12_rpow' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habLemma33_12_rpow
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.habShellGain_body_of_lt_third' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habShellGain_body_of_lt_third
