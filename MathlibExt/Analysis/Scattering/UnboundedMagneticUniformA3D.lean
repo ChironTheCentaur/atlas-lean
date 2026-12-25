@@ -5,7 +5,7 @@ Authors: ATLAS Formalization Project
 -/
 module
 
-public import MathlibExt.Analysis.Scattering.HabermanLemma41Bilinear3D
+public import MathlibExt.Analysis.Scattering.HabermanLemma42LowLow3D
 
 /-!
 # Unbounded magnetic stability (Theorem A), rung MS2: the shell-gain interface
@@ -391,5 +391,223 @@ theorem habCase2_sum {C τ lam : ℝ} (hs : HabSectorPair C) (hC : 0 ≤ C) (hτ
             simp only [case2Const, K, r]; ring,
           ENNReal.ofReal_mul hK]
         ring
+
+/-! ### The merged low piece (shells below `1`) -/
+
+section LowPiece
+open Real
+
+/-- AH81's bottom piece (`habLemma33_bottom`) with the scale kept: for `m ≤ μ`,
+`‖𝓕⁻ G‖₆⁶ ≤ 2 μ³ (μ/τ)^{5/4} ‖G‖³_{X^{1/2}}` (same proof, last step not rounded to `2`). -/
+theorem habBottom_le {τ μ : ℝ} (hτ : 0 < τ) (hμ : 0 < μ) (h8 : 8 * μ ≤ τ) (F : HabFrame)
+    {G : R3 → ℂ} (hGm : Measurable G)
+    (hG1 : Integrable G) (hG2 : MemLp G 2)
+    (hGE : ∀ ξ, G ξ ≠ 0 → habMod τ F (freq ξ) ≤ μ) :
+    eLpNorm (𝓕⁻ G) 6 volume ^ 6 ≤
+      ENNReal.ofReal (2 * μ ^ 3 * (μ / τ) ^ (5 / 4 : ℝ)) * habXHat τ F (1 / 2) G ^ 3 := by
+  have h2π : (0 : ℝ) < 2 * π := by positivity
+  set a := τ / (2 * π) with ha_def
+  set δ := μ / (2 * π) with hδ_def
+  have hδ : 0 < δ := by positivity
+  have haδ : 8 * δ ≤ a := by
+    rw [hδ_def, ha_def, mul_div_assoc']; exact div_le_div_of_nonneg_right h8 h2π.le
+  set S := {ξ : R3 | ξ - a • F.e2 ∈ habCyl0 F.e1 a δ}
+  have hS : MeasurableSet S :=
+    (measurableSet_habCyl0 _ _ _).preimage (by fun_prop : Measurable fun ξ : R3 => ξ - a • F.e2)
+  have hGS : ∀ ξ, ξ ∉ S → G ξ = 0 := by
+    intro ξ hξ
+    by_contra h0
+    apply hξ
+    have hm := sub_mem_habCyl0_of_habMod_le h8 hμ F (hGE ξ h0)
+    rw [freq_sub_smul] at hm
+    have hm' := mem_habCyl0_of_smul h2π hm
+    change ξ - a • F.e2 ∈ habCyl0 F.e1 a δ
+    exact hm'
+  set K := (ENNReal.ofReal (77 * a * δ ^ 2) * (ENNReal.ofReal (2 * δ) *
+    ENNReal.ofReal (4 * a * δ) * ENNReal.ofReal (2 * √(4 * a * δ)))) ^ (1 / 2 : ℝ) *
+    ENNReal.ofReal (300 * δ ^ 2 * √a)
+  have hKr : K = ENNReal.ofReal (√(77 * a * δ ^ 2 * (2 * δ * (4 * a * δ) *
+      (2 * √(4 * a * δ)))) * (300 * δ ^ 2 * √a)) := by
+    simp only [K]
+    rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+      ← ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), ← Real.sqrt_eq_rpow,
+      ← ENNReal.ofReal_mul (by positivity)]
+  have hK : K ≠ ⊤ := by rw [hKr]; exact ENNReal.ofReal_ne_top
+  have step := eLpNorm_fourierInv_six_pow_le_habXHat F hS hGm hG1 hG2 hGS hK
+    (fun η => tripleConv_habCyl_le F.norm_e1 hδ haδ (a • F.e2) η) hτ
+    (fun ξ _ => le_add_of_nonneg_left (norm_nonneg _))
+  refine step.trans (mul_le_mul' ?_ le_rfl)
+  obtain ⟨x, hx, rfl⟩ : ∃ x, 0 < x ∧ τ = x ^ 4 :=
+    ⟨τ ^ (1 / 4 : ℝ), by positivity, by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hτ.le]; norm_num⟩
+  obtain ⟨y, hy, rfl⟩ : ∃ y, 0 < y ∧ μ = y ^ 4 :=
+    ⟨μ ^ (1 / 4 : ℝ), by positivity, by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hμ.le]; norm_num⟩
+  have hc := habConst_le hx hy
+  have hρ : 2 * (y ^ 4) ^ 3 * (y ^ 4 / x ^ 4) ^ (5 / 4 : ℝ) = 2 * (y ^ 17 / x ^ 5) := by
+    have h5 : ((y / x) ^ 4) ^ (5 / 4 : ℝ) = (y / x) ^ 5 := by
+      rw [← Real.rpow_natCast (y / x) 4, ← Real.rpow_mul (by positivity)]
+      norm_num
+    rw [show y ^ 4 / x ^ 4 = (y / x) ^ 4 by ring, h5]
+    field_simp
+  rw [hρ, hKr, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  set Kr := √(77 * (x ^ 4 / (2 * π)) * (y ^ 4 / (2 * π)) ^ 2 * (2 * (y ^ 4 / (2 * π)) *
+        (4 * (x ^ 4 / (2 * π)) * (y ^ 4 / (2 * π))) *
+        (2 * √(4 * (x ^ 4 / (2 * π)) * (y ^ 4 / (2 * π)))))) *
+      (300 * (y ^ 4 / (2 * π)) ^ 2 * √(x ^ 4 / (2 * π)))
+  have hKr0 : 0 ≤ Kr := by positivity
+  have e1 : Kr * (1 / x ^ 4) ^ 3 = Kr * (2 / (x ^ 4 * y ^ 4)) ^ 3 * (y ^ 12 / 8) := by
+    field_simp; ring
+  have e2 : 16 * (y / x) ^ 5 * (y ^ 12 / 8) = 2 * (y ^ 17 / x ^ 5) := by field_simp; ring
+  calc Kr * (1 / x ^ 4) ^ 3 = Kr * (2 / (x ^ 4 * y ^ 4)) ^ 3 * (y ^ 12 / 8) := e1
+    _ ≤ 16 * (y / x) ^ 5 * (y ^ 12 / 8) := by gcongr
+    _ = 2 * (y ^ 17 / x ^ 5) := e2
+
+/-- The bottom level is small enough: `μ ≤ min(1, τ, 1/τ)` gives `2 μ³ (μ/τ)^{5/4} ≤ 2 τ^{-6a}`
+for `0 ≤ a ≤ 1/2`. -/
+theorem bottom_scale_le {a τ μ : ℝ} (ha0 : 0 ≤ a) (ha : a ≤ 1 / 2) (hτ : 0 < τ) (hμ : 0 < μ)
+    (h1 : μ ≤ 1) (h2 : μ ≤ τ) (h3 : μ ≤ τ⁻¹) :
+    2 * μ ^ 3 * (μ / τ) ^ (5 / 4 : ℝ) ≤ 2 * (τ ^ (-a)) ^ 6 := by
+  have hm : Real.log μ ≤ 0 := Real.log_nonpos hμ.le h1
+  have hm2 : Real.log μ ≤ Real.log τ := Real.log_le_log hμ h2
+  have hm3 : Real.log μ ≤ -Real.log τ := by
+    have := Real.log_le_log hμ h3; rwa [Real.log_inv] at this
+  have e1 : μ ^ 3 * (μ / τ) ^ (5 / 4 : ℝ) =
+      Real.exp (3 * Real.log μ + (5 / 4) * (Real.log μ - Real.log τ)) := by
+    rw [Real.rpow_def_of_pos (div_pos hμ hτ), Real.log_div hμ.ne' hτ.ne',
+      show μ ^ 3 = Real.exp (3 * Real.log μ) by
+        rw [show (3 : ℝ) * Real.log μ = Real.log (μ ^ 3) by rw [Real.log_pow]; norm_num,
+          Real.exp_log (by positivity)], ← Real.exp_add]
+    congr 1; ring
+  have e2 : (τ ^ (-a)) ^ 6 = Real.exp (-(6 * a) * Real.log τ) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hτ.le, Real.rpow_def_of_pos hτ]
+    congr 1; push_cast; ring
+  rw [mul_assoc, e1, e2]
+  refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by norm_num)
+  rcases le_total 0 (Real.log τ) with ht | ht
+  · nlinarith [mul_nonneg ha0 ht, mul_nonneg (by linarith : (0 : ℝ) ≤ 1 / 2 - a) ht]
+  · nlinarith [mul_nonneg ha0 (neg_nonneg.2 ht)]
+
+/-- The merged-low-piece constant `C^{1/6} (1 - 2^{-a})⁻¹ + 2^{1/6}`. -/
+def lowConst (a C : ℝ) : ℝ := C ^ (1 / 6 : ℝ) * (1 - (1 / 2 : ℝ) ^ a)⁻¹ + 2 ^ (1 / 6 : ℝ)
+
+/-- **The merged low piece** `Q_{≤1} u = 𝓕⁻(1_{m ≤ ν₀} û)`, `ν₀ = habLev τ J ≤ 1`, has the band
+Strichartz bound of a shell of size `1`: `‖Q_{≤1} u‖₆ ≤ lowConst · τ^{-a} ‖u‖_{X^{1/2}}`. Proof: the
+shells `ν < ν₀` by the gain (`Σ ν^a ≤ (1 - 2^{-a})⁻¹`), and a bottom piece by `habBottom_le`. -/
+theorem eLpNorm_habTail_six_le {a C τ : ℝ} (hg : HabShellGain a C) (ha0 : 0 < a) (ha : a ≤ 1 / 2)
+    (hC : 0 ≤ C) (hτ : 0 < τ) (F : HabFrame) (u : 𝓢(R3, ℂ)) {J : ℕ} (hJ : habLev τ J ≤ 1) :
+    eLpNorm (𝓕⁻ ((habTail τ F J).indicator ⇑(𝓕 u : 𝓢(R3, ℂ)))) 6 volume ≤
+      ENNReal.ofReal (lowConst a C * τ ^ (-a)) * habX τ F (1 / 2) u ^ (1 / 2 : ℝ) := by
+  set G : R3 → ℂ := ⇑(𝓕 u : 𝓢(R3, ℂ))
+  set X := habX τ F (1 / 2) u
+  set m : R3 → ℝ := fun ξ => habMod τ F (freq ξ)
+  have hmc : Continuous m := continuous_habMod τ F
+  set L : ℕ → ℝ := fun i => habLev τ (J + i)
+  have hL : ∀ i, L (i + 1) = L i / 2 := fun i => by simp only [L, ← add_assoc, habLev_succ]
+  have hL0 : ∀ i, 0 < L i := fun i => habLev_pos hτ _
+  have hLle : ∀ i, L i ≤ (1 / 2) ^ i := fun i => by
+    simp only [L]; rw [habLev_add]
+    calc habLev τ J * (1 / 2) ^ i ≤ 1 * (1 / 2) ^ i := by gcongr
+      _ = _ := one_mul _
+  -- the bottom level
+  set M : ℝ := min 1 (min τ τ⁻¹)
+  have hM : 0 < M := lt_min one_pos (lt_min hτ (inv_pos.2 hτ))
+  obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one hM (by norm_num : (1 / 2 : ℝ) < 1)
+  have hLN : L N ≤ M := ((hLle N).trans hN.le)
+  set Sb := {ξ | m ξ ≤ L N}
+  set Sh : ℕ → Set R3 := fun i => {ξ | L i / 2 < m ξ ∧ m ξ ≤ L i}
+  have hSb : MeasurableSet Sb := measurableSet_le hmc.measurable measurable_const
+  have hSh : ∀ i, MeasurableSet (Sh i) := fun i =>
+    (measurableSet_lt measurable_const hmc.measurable).inter
+      (measurableSet_le hmc.measurable measurable_const)
+  have hT : habTail τ F J = {ξ | m ξ ≤ L 0} := by simp [habTail, L, m]
+  have hdec := indicator_low_eq_sum (m := m) G L hL (fun i => (hL0 i).le) N
+  have hint : ∀ S : Set R3, MeasurableSet S → Integrable (S.indicator G) :=
+    fun S hS => (𝓕 u : 𝓢(R3, ℂ)).integrable.indicator hS
+  have hFI : 𝓕⁻ ((habTail τ F J).indicator G) =
+      𝓕⁻ (Sb.indicator G) + ∑ i ∈ Finset.range N, 𝓕⁻ ((Sh i).indicator G) := by
+    rw [hT, hdec, fourierInv_add_of_integrable (hint _ hSb)
+        (integrable_finsetSum' _ fun i _ => hint _ (hSh i)),
+      fourierInv_finset_sum _ _ fun i _ => hint _ (hSh i)]
+  have hXP : ∀ S : Set R3, habXHat τ F (1 / 2) (S.indicator G) ≤ X := fun S =>
+    habXHat_mono F fun ξ => norm_indicator_le_norm_self G ξ
+  set r : ℝ := (1 / 2 : ℝ) ^ a
+  have hr0 : 0 ≤ r := by positivity
+  have hr1 : r < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) ha0
+  have hτa : 0 ≤ τ ^ (-a) := by positivity
+  -- shells
+  have hshell : ∀ i, eLpNorm (𝓕⁻ ((Sh i).indicator G)) 6 volume ≤
+      ENNReal.ofReal (C ^ (1 / 6 : ℝ) * r ^ i * τ ^ (-a)) * X ^ (1 / 2 : ℝ) := by
+    intro i
+    have hLi := hL0 i
+    have hC6 : 0 ≤ C ^ (1 / 6 : ℝ) := Real.rpow_nonneg hC _
+    have h6 := eLpNorm_habQ_six_le_of_gain hg hτ (hL0 i) (eight_habLev_le hτ _) F u
+    have hQX : habQX τ F (L i) u ≤ X := hXP _
+    refine (le_trans (le_of_eq rfl) h6).trans (mul_le_mul' ?_
+      (ENNReal.rpow_le_rpow hQX (by norm_num)))
+    rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [Real.mul_rpow hC (by positivity), ← Real.rpow_mul (by positivity),
+      show 6 * a * (1 / 6) = a by ring, Real.div_rpow (hL0 i).le hτ.le, Real.rpow_neg hτ.le,
+      div_eq_mul_inv]
+    have hLa : L i ^ a ≤ r ^ i := by
+      calc L i ^ a ≤ ((1 / 2 : ℝ) ^ i) ^ a :=
+            Real.rpow_le_rpow (hL0 i).le (hLle i) ha0.le
+        _ = r ^ i := by
+            rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num), mul_comm,
+              Real.rpow_mul (by norm_num), Real.rpow_natCast]
+    have := mul_le_mul_of_nonneg_left hLa hC6
+    have hi : 0 ≤ (τ ^ a)⁻¹ := by positivity
+    have key := mul_le_mul_of_nonneg_right this hi
+    convert key using 1 <;> norm_num [div_eq_mul_inv, mul_assoc]
+  -- bottom
+  have hbot : eLpNorm (𝓕⁻ (Sb.indicator G)) 6 volume ≤
+      ENNReal.ofReal (2 ^ (1 / 6 : ℝ) * τ ^ (-a)) * X ^ (1 / 2 : ℝ) := by
+    have hLN0 := hL0 N
+    have hLNτ : L N ≤ τ := hLN.trans ((min_le_right _ _).trans (min_le_left _ _))
+    have h := habBottom_le hτ (hL0 N) (eight_habLev_le hτ _) F
+      ((𝓕 u : 𝓢(R3, ℂ)).continuous.measurable.indicator hSb) (hint _ hSb)
+      (((𝓕 u : 𝓢(R3, ℂ)).memLp 2).indicator hSb.nullMeasurableSet)
+      (fun ξ h => by
+        by_contra hc
+        exact h (indicator_of_notMem (show ξ ∉ Sb from hc) G))
+    refine (le_of_pow_six_le h).trans (mul_le_mul' ?_ (ENNReal.rpow_le_rpow (hXP Sb)
+      (by norm_num)))
+    rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have hb := bottom_scale_le ha0.le ha hτ (hL0 N) (hLN.trans (min_le_left _ _)) hLNτ
+      (hLN.trans ((min_le_right _ _).trans (min_le_right _ _)))
+    calc (2 * L N ^ 3 * (L N / τ) ^ (5 / 4 : ℝ)) ^ (1 / 6 : ℝ)
+        ≤ (2 * (τ ^ (-a)) ^ 6) ^ (1 / 6 : ℝ) := Real.rpow_le_rpow (by positivity) hb (by norm_num)
+      _ = 2 ^ (1 / 6 : ℝ) * τ ^ (-a) := by
+          rw [Real.mul_rpow (by norm_num) (by positivity), ← Real.rpow_natCast,
+            ← Real.rpow_mul hτa]
+          norm_num
+  -- sum
+  have hsum : ∑ i ∈ Finset.range N, eLpNorm (𝓕⁻ ((Sh i).indicator G)) 6 volume ≤
+      ENNReal.ofReal (C ^ (1 / 6 : ℝ) * (1 - r)⁻¹ * τ ^ (-a)) * X ^ (1 / 2 : ℝ) := by
+    refine (Finset.sum_le_sum fun i _ => hshell i).trans ?_
+    rw [← Finset.sum_mul, ← ENNReal.ofReal_sum_of_nonneg (fun i _ => by positivity)]
+    refine mul_le_mul' (ENNReal.ofReal_le_ofReal ?_) le_rfl
+    rw [← Finset.sum_mul, ← Finset.mul_sum]
+    refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ (by positivity)) hτa
+    rw [← tsum_geometric_of_lt_one hr0 hr1]
+    exact (summable_geometric_of_lt_one hr0 hr1).sum_le_tsum _ (fun i _ => by positivity)
+  rw [hFI]
+  calc eLpNorm (𝓕⁻ (Sb.indicator G) + ∑ i ∈ Finset.range N, 𝓕⁻ ((Sh i).indicator G)) 6 volume
+      ≤ eLpNorm (𝓕⁻ (Sb.indicator G)) 6 volume +
+          ∑ i ∈ Finset.range N, eLpNorm (𝓕⁻ ((Sh i).indicator G)) 6 volume :=
+        (eLpNorm_add_le (by norm_num)).trans (add_le_add le_rfl (eLpNorm_sum_le (by norm_num)))
+    _ ≤ ENNReal.ofReal (2 ^ (1 / 6 : ℝ) * τ ^ (-a)) * X ^ (1 / 2 : ℝ) +
+          ENNReal.ofReal (C ^ (1 / 6 : ℝ) * (1 - r)⁻¹ * τ ^ (-a)) * X ^ (1 / 2 : ℝ) :=
+        add_le_add hbot hsum
+    _ = _ := by
+        rw [← add_mul, ← ENNReal.ofReal_add (by positivity) (by positivity)]
+        congr 2
+        simp only [lowConst, r]; ring
+
+end LowPiece
 
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformA3D
