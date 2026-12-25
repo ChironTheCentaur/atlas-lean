@@ -808,4 +808,181 @@ lemma norm_sub_metricDir_le {p θ : Ed d} (hθ : ⟪θ, G p θ⟫ = 1) (hθ3 : �
 
 end FieldGap
 
+/-! ## D3: assembly near the hyperbolic background -/
+
+section Assembly
+
+open MathlibExt.Analysis.Scattering.GeodesicFlowXRayPassage2D
+open MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D hiding sphereLift
+open MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D
+open MathlibExt.Analysis.Scattering.HyperbolicBackground3D
+open MathlibExt.Analysis.Scattering.HyperbolicSimple3D
+open MathlibExt.Analysis.Scattering.NearHypSimple3D
+open scoped RealInnerProductSpace NNReal
+
+local notation "E3" => Ed 3
+local notation "G₀" => conformalCometric hypMu
+local notation "hG₀" => isCometric_conformal contDiff_hypMu
+
+variable {R : ℝ} (hR : 0 < R)
+
+include hR in
+/-- **D3, pointwise.** With the constants `K₀, K₁, K₂` of the `G₀` field and `δ` small for them,
+a Jacobi field of `G` along a unit trajectory in `ball 0 ρ'` up to `N ≤ 10` with data `(0, c)`
+and `J_x(N) = 0` has `c = 0`. -/
+theorem eq_zero_of_metricJacobi_near_hyp {G : E3 → E3 →L[ℝ] E3} (hG : IsCometric G)
+    {δ K₁ K₂ g ρ' : ℝ} {K₀ : ℝ≥0} (hK₀ : LipschitzWith K₀ (hamCutoffField (metricHam G₀) hR))
+    (hK₁ : 0 ≤ K₁) (hK₂ : 0 ≤ K₂)
+    (hB1 : ∀ q : Phase 3, ‖q‖ ≤ R + 4 → ‖fderiv ℝ (hamField (metricHam G₀)) q‖ ≤ K₁)
+    (hB2 : ∀ q q' : Phase 3, ‖q‖ ≤ R + 4 → ‖q'‖ ≤ R + 4 →
+      ‖fderiv ℝ (hamField (metricHam G₀)) q - fderiv ℝ (hamField (metricHam G₀)) q'‖ ≤
+        K₂ * ‖q - q'‖)
+    (hδ : δ ≤ 1 / 36) (hg1 : g ≤ 1 / 2) (hgR : ρ' + g < R) (hg2 : ρ' + g < 1 / 2)
+    (hgap : 174 * δ * Real.exp (10 * K₀) ≤ g)
+    (hsmall : 8 * ((16 + K₂ * (174 * Real.exp (10 * K₀))) * δ) *
+      Real.exp ((2 * K₁ + 1) * 10) ≤ 1)
+    (h0 : ∀ x, ‖G x - G₀ x‖ ≤ δ) (h1 : ∀ x, ‖fderiv ℝ (fun y => G y - G₀ y) x‖ ≤ δ)
+    (h2 : ∀ x a e w, ‖fderiv ℝ (fderiv ℝ (fun y => G y - G₀ y)) x a e w‖ ≤
+      δ * ‖a‖ * ‖e‖ * ‖w‖)
+    {p θ c : E3} (hθ : metricHam G (p, θ) = 1 / 2) {N : ℝ} (hN : 0 < N) (hN10 : N ≤ 10)
+    (htraj : ∀ t ∈ Icc 0 N, ‖(metricFlow hG hR t (p, θ)).1‖ < ρ')
+    (hJ : (metricJacobi hG hR p θ c N).1 = 0) : c = 0 := by
+  have hδ0 : 0 ≤ δ := (norm_nonneg _).trans (h0 0)
+  have hK₀0 : (0 : ℝ) ≤ K₀ := K₀.2
+  have he0 : 1 ≤ Real.exp (10 * K₀) := Real.one_le_exp (by positivity)
+  have hg0 : 0 ≤ g := le_trans (by positivity) hgap
+  set q : ℝ → Phase 3 := fun t => metricFlow hG hR t (p, θ)
+  have hunit : ∀ t, ⟪(q t).2, G (q t).1 (q t).2⟫ = 1 := fun t => by
+    rw [real_inner_comm]; exact metricFlow_unitSpeed hG hR hθ t
+  have hx : ∀ t ∈ Icc 0 N, ‖(q t).1‖ < 1 / 2 := fun t ht => by
+    have := htraj t ht; linarith
+  have hξ3 : ∀ t ∈ Icc 0 N, ‖(q t).2‖ ≤ 3 := fun t ht =>
+    (unit_bounds_near_hyp hG (by linarith) (hx t ht) (h0 _) (h1 _) (hunit t)).1
+  have hquad : ∀ x ξ : E3, ‖ξ‖ ≤ 3 → |⟪ξ, (G x - G₀ x) ξ⟫| ≤ 9 * δ := by
+    intro x ξ hξ
+    refine (abs_real_inner_le_norm _ _).trans ?_
+    have h := (G x - G₀ x).le_opNorm ξ
+    have hn := norm_nonneg ξ
+    calc ‖ξ‖ * ‖(G x - G₀ x) ξ‖ ≤ ‖ξ‖ * (δ * ‖ξ‖) := by gcongr; exact h.trans (by gcongr; exact h0 x)
+      _ = δ * ‖ξ‖ ^ 2 := by ring
+      _ ≤ δ * 3 ^ 2 := by gcongr
+      _ = 9 * δ := by ring
+  have hband0 : ∀ t ∈ Icc 0 N, metricHam G₀ (q t) ∈ Icc (3 / 8 : ℝ) (5 / 8) := by
+    intro t ht
+    have h := hquad (q t).1 (q t).2 (hξ3 t ht)
+    have he : ⟪(q t).2, G₀ (q t).1 (q t).2⟫ =
+        1 - ⟪(q t).2, (G (q t).1 - G₀ (q t).1) (q t).2⟫ := by
+      rw [sub_apply, inner_sub_right, hunit]; ring
+    obtain ⟨ha, hb⟩ := abs_le.1 h
+    simp only [metricHam]
+    rw [he]
+    constructor <;> nlinarith
+  have hbandG : metricHam G (p, θ) ∈ Icc (3 / 8 : ℝ) (5 / 8) := by rw [hθ]; norm_num
+  have hε : ∀ t ∈ Icc 0 N, ‖hamField (metricHam G) (q t) - hamField (metricHam G₀) (q t)‖ ≤
+      12 * δ := by
+    intro t ht
+    refine (norm_hamField_sub_le hG hG₀ (q t) (h0 _) (h1 _)).trans ?_
+    have h3 := hξ3 t ht
+    have hn := norm_nonneg (q t).2
+    have a1 : δ * ‖(q t).2‖ ≤ δ * 3 := mul_le_mul_of_nonneg_left h3 hδ0
+    have a2 : ‖(q t).2‖ ^ 2 ≤ 3 ^ 2 := pow_le_pow_left₀ hn h3 2
+    have a3 : δ * ‖(q t).2‖ ^ 2 ≤ δ * 3 ^ 2 := mul_le_mul_of_nonneg_left a2 hδ0
+    linarith
+  have hθne : θ ≠ 0 := by
+    rintro rfl; simp [metricHam] at hθ
+  set θ₀ := metricDir G₀ p θ
+  have hθ₀ : metricHam G₀ (p, θ₀) = 1 / 2 := metricHam_metricDir hG₀ hθne
+  have hθθ₀ : ‖θ - θ₀‖ ≤ 54 * δ := by
+    have h1' : ⟪θ, G p θ⟫ = 1 := by simp only [metricHam] at hθ; linarith
+    have h3 := hξ3 0 ⟨le_rfl, hN.le⟩
+    simp only [q, metricFlow_zero] at h3
+    exact norm_sub_metricDir_le h1' h3 (h0 p) hδ
+  set q₀ : ℝ → Phase 3 := fun t => metricFlow hG₀ hR t (p, θ₀)
+  have hρ'R : ρ' < R := by linarith
+  have hball : ∀ t ∈ Icc 0 N, ‖(q t).1‖ ≤ R := fun t ht => ((htraj t ht).trans hρ'R).le
+  have hA := dist_metricFlow_le hG hG₀ hR hK₀ (q' := (p, θ₀)) hbandG hball hband0 hε
+  have hgapt : ∀ t ∈ Icc 0 N, ‖q t - q₀ t‖ ≤ 174 * δ * Real.exp (10 * K₀) := by
+    intro t ht
+    rw [← dist_eq_norm]
+    refine (hA t ht).trans ((gronwallBound_le_exp hK₀0 (by positivity)).trans ?_)
+    have hd : dist ((p, θ) : Phase 3) (p, θ₀) = ‖θ - θ₀‖ := by
+      rw [Prod.dist_eq, dist_self, dist_eq_norm, max_eq_right (norm_nonneg _)]
+    rw [hd]
+    have hexp : Real.exp (K₀ * t) ≤ Real.exp (10 * K₀) :=
+      Real.exp_le_exp.2 (by nlinarith [ht.2, ht.1])
+    have hlin : ‖θ - θ₀‖ + 12 * δ * t ≤ 174 * δ := by nlinarith [ht.2, ht.1]
+    exact mul_le_mul hlin hexp (Real.exp_pos _).le (by positivity)
+  have hfst : ∀ t ∈ Icc 0 N, ‖(q t).1 - (q₀ t).1‖ ≤ g := fun t ht =>
+    (norm_fst_le (q t - q₀ t)).trans ((hgapt t ht).trans hgap)
+  have hsnd : ∀ t ∈ Icc 0 N, ‖(q t).2 - (q₀ t).2‖ ≤ g := fun t ht =>
+    (norm_snd_le (q t - q₀ t)).trans ((hgapt t ht).trans hgap)
+  have hx₀ : ∀ t ∈ Icc 0 N, ‖(q₀ t).1‖ < ρ' + g := fun t ht => by
+    have h := norm_sub_norm_le (q₀ t).1 (q t).1
+    rw [norm_sub_rev] at h
+    linarith [hfst t ht, htraj t ht]
+  have hξ₀ : ∀ t ∈ Icc 0 N, ‖(q₀ t).2‖ ≤ 4 := fun t ht => by
+    have h := norm_sub_norm_le (q₀ t).2 (q t).2
+    rw [norm_sub_rev] at h
+    linarith [hsnd t ht, hξ3 t ht]
+  have hq₀S : ∀ t ∈ Icc 0 N, ‖q₀ t‖ ≤ R + 4 := fun t ht =>
+    norm_prod_le_iff.2 ⟨by linarith [hx₀ t ht], by linarith [hξ₀ t ht]⟩
+  have hqS : ∀ t ∈ Icc 0 N, ‖q t‖ ≤ R + 4 := fun t ht =>
+    norm_prod_le_iff.2 ⟨by linarith [hball t ht], by linarith [hξ3 t ht]⟩
+  set ηc := (16 + K₂ * (174 * Real.exp (10 * K₀))) * δ
+  have hηc0 : 0 ≤ ηc := by positivity
+  have hAd : ∀ t ∈ Icc 0 N, ‖fderiv ℝ (hamField (metricHam G)) (q t) -
+      fderiv ℝ (hamField (metricHam G₀)) (q₀ t)‖ ≤ ηc := by
+    intro t ht
+    have e1 := norm_fderiv_hamField_sub_le hG hG₀ (q t) (h0 _) (h1 _) (h2 _)
+    have e2 := hB2 (q t) (q₀ t) (hqS t ht) (hq₀S t ht)
+    have e3 : δ * (1 + ‖(q t).2‖) ^ 2 ≤ 16 * δ := by
+      have := hξ3 t ht; have := norm_nonneg (q t).2
+      have : (1 + ‖(q t).2‖) ^ 2 ≤ 16 := by nlinarith
+      nlinarith
+    have e4 : K₂ * ‖q t - q₀ t‖ ≤ K₂ * (174 * δ * Real.exp (10 * K₀)) :=
+      mul_le_mul_of_nonneg_left (hgapt t ht) hK₂
+    calc _ = ‖(fderiv ℝ (hamField (metricHam G)) (q t) -
+            fderiv ℝ (hamField (metricHam G₀)) (q t)) +
+          (fderiv ℝ (hamField (metricHam G₀)) (q t) -
+            fderiv ℝ (hamField (metricHam G₀)) (q₀ t))‖ := by
+          rw [sub_add_sub_cancel]
+      _ ≤ _ := norm_add_le _ _
+      _ ≤ ηc := by simp only [ηc]; nlinarith
+  have hball₀ : ∀ t ∈ Icc 0 N, ‖(q₀ t).1‖ ≤ R := fun t ht => by linarith [hx₀ t ht]
+  have hB := norm_metricJacobi_sub_le hG hG₀ hR (c := c) hbandG (by rw [hθ₀]; norm_num) hK₁ hηc0
+    hball hball₀ (fun t ht => hB1 _ (hq₀S t ht)) hAd N ⟨hN.le, le_rfl⟩
+  have hC := metricJacobi_hyp_lower hR (c := c) hθ₀ hN (fun s hs => by linarith [hx₀ s hs])
+    (fun s hs => by
+      have h1 := CurvedPestovNoReturn3D.abs_apply_le_norm (q₀ s).1
+      have h2 := hx₀ s hs
+      linarith [neg_abs_le ((q₀ s).1 0)]) N ⟨hN.le, le_rfl⟩
+  have hfst0 : (metricJacobi hG₀ hR p θ₀ c N).1 =
+      (metricJacobi hG₀ hR p θ₀ c N - metricJacobi hG hR p θ c N).1 := by
+    rw [Prod.fst_sub, hJ, sub_zero]
+  rw [hfst0] at hC
+  have hC2 := hC.trans (mul_le_mul_of_nonneg_left
+    ((norm_fst_le _).trans (by rw [norm_sub_rev])) (by norm_num : (0 : ℝ) ≤ 4))
+  have hexp : Real.exp ((2 * K₁ + ηc) * N) ≤ Real.exp ((2 * K₁ + 1) * 10) := by
+    apply Real.exp_le_exp.2
+    have hηc1 : ηc ≤ 1 := by
+      have : 1 ≤ Real.exp ((2 * K₁ + 1) * 10) := Real.one_le_exp (by positivity)
+      nlinarith
+    nlinarith
+  have hcn := norm_nonneg c
+  have hfin : N * ‖c‖ ≤ 1 / 2 * (N * ‖c‖) := by
+    have h := mul_le_mul_of_nonneg_left hexp (by positivity : 0 ≤ 4 * (ηc * ‖c‖ * N))
+    have : 4 * (ηc * ‖c‖ * N) * Real.exp ((2 * K₁ + 1) * 10) ≤ 1 / 2 * (N * ‖c‖) := by
+      have hNc : 0 ≤ N * ‖c‖ := by positivity
+      calc 4 * (ηc * ‖c‖ * N) * Real.exp ((2 * K₁ + 1) * 10) =
+          (8 * ηc * Real.exp ((2 * K₁ + 1) * 10)) * (1 / 2 * (N * ‖c‖)) := by ring
+        _ ≤ 1 * (1 / 2 * (N * ‖c‖)) := by gcongr
+        _ = _ := one_mul _
+    nlinarith
+  have : N * ‖c‖ ≤ 0 := by linarith
+  have : ‖c‖ ≤ 0 := by
+    by_contra hc; push Not at hc; nlinarith
+  exact norm_eq_zero.1 (le_antisymm this hcn)
+
+end Assembly
+
 end MathlibExt.Analysis.Scattering.NearHypNoConjugate3D
