@@ -172,7 +172,8 @@ omit [AddCommGroup ι] in
 def mulE (g : ι → ℂ) (hg : ∀ k, ‖g k‖ ≤ 1) (x : L1 ι) : L1 ι :=
   L1.mk (fun k => g k * x k)
     (Summable.of_nonneg_of_le (fun _ => norm_nonneg _)
-      (fun k => by rw [norm_mul]; exact mul_le_of_le_one_left (norm_nonneg _) (hg k)) (L1.summable x))
+      (fun k => by rw [norm_mul]; exact mul_le_of_le_one_left (norm_nonneg _) (hg k))
+      (L1.summable x))
 
 omit [AddCommGroup ι] in
 lemma norm_mulE_le (g : ι → ℂ) (hg) (x : L1 ι) : ‖mulE g hg x‖ ≤ ‖x‖ := by
@@ -180,7 +181,8 @@ lemma norm_mulE_le (g : ι → ℂ) (hg) (x : L1 ι) : ‖mulE g hg x‖ ≤ ‖
   exact Summable.tsum_le_tsum
     (fun k => by rw [norm_mul]; exact mul_le_of_le_one_left (norm_nonneg _) (hg k))
     (Summable.of_nonneg_of_le (fun _ => norm_nonneg _)
-      (fun k => by rw [norm_mul]; exact mul_le_of_le_one_left (norm_nonneg _) (hg k)) (L1.summable x))
+      (fun k => by rw [norm_mul]; exact mul_le_of_le_one_left (norm_nonneg _) (hg k))
+      (L1.summable x))
     (L1.summable x)
 
 omit [AddCommGroup ι] in
@@ -248,7 +250,8 @@ lemma norm_invK_le (k : Z3) : ‖invK k‖ ≤ 1 := by
     rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
     exact (div_le_one (by linarith)).2 h1
 
-/-- `i k_j / |k|` (`0` at `k = 0`): the multiplier taking `|k| ŵ_k` to the coefficients of `∂_j w`. -/
+/-- `i k_j / |k|` (`0` at `k = 0`): the multiplier taking `|k| ŵ_k` to the coefficients
+of `∂_j w`. -/
 def dK (j : Fin 3) (k : Z3) : ℂ := if k = 0 then 0 else Complex.I * ((k j / kn k : ℝ) : ℂ)
 
 lemma norm_dK_le (j : Fin 3) (k : Z3) : ‖dK j k‖ ≤ 1 := by
@@ -294,7 +297,8 @@ lemma norm_Rf_le (x : L1 Z3) : ‖Rf x‖ ≤ 8 * ‖x‖ := by
 lemma Rf_sub (x y : L1 Z3) : Rf (x - y) = Rf x - Rf y := by
   simp only [Rf, reix_sub, smul_sub, Finset.sum_sub_distrib]
 
-/-- Coefficient data for the forward map: `χ̂`, the coefficients of the (periodized) `A_ij` and `q`, and
+/-- Coefficient data for the forward map: `χ̂`, the coefficients of the (periodized) `A_ij`
+and `q`, and
 `V 0 = (χv)^`, `V (j+1) = (χ ∂_j v)^`. -/
 structure FwdData where
   chi : L1 Z3
@@ -311,7 +315,8 @@ lemma norm_Dop_le (n : Fin 4) (a : L1 Z3) : ‖Dop n a‖ ≤ ‖a‖ := by
     exact norm_mulE_le _ _ _
 
 lemma Dop_sub (n : Fin 4) (a b : L1 Z3) : Dop n (a - b) = Dop n a - Dop n b := by
-  cases n using Fin.cases <;> simp only [Dop, Fin.cases_zero, Fin.cases_succ] <;> exact mulE_sub _ _ _ _
+  cases n using Fin.cases <;> simp only [Dop, Fin.cases_zero, Fin.cases_succ] <;>
+    exact mulE_sub _ _ _ _
 
 /-- Coefficients of `χu` (`n = 0`) and `χ∂_ju` (`n = j+1`), `u = v + w`. -/
 def Uop (d : FwdData) (n : Fin 4) (a : L1 Z3) : L1 Z3 := d.V n + cv d.chi (Dop n a)
@@ -359,7 +364,8 @@ lemma norm_sum_cv_le (X : Fin 3 → Fin 3 → L1 Z3) (Y : L1 Z3) {B : ℝ}
     refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
     refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => ?_)
     exact (norm_cv_le _ _).trans (mul_le_mul_of_nonneg_left (hX i j) (norm_nonneg _))
-  have h2 : ‖cv d.κ Y‖ ≤ ‖d.κ‖ * B := (norm_cv_le _ _).trans (mul_le_mul_of_nonneg_left hY (norm_nonneg _))
+  have h2 : ‖cv d.κ Y‖ ≤ ‖d.κ‖ * B := 
+    (norm_cv_le _ _).trans (mul_le_mul_of_nonneg_left hY (norm_nonneg _))
   calc _ ≤ ‖∑ i, ∑ j, cv (d.α i j) (X i j)‖ + ‖cv d.κ Y‖ := norm_add_le _ _
     _ ≤ (∑ i, ∑ j, ‖d.α i j‖ * B) + ‖d.κ‖ * B := add_le_add h1 h2
     _ = LamOf d * B := by simp only [LamOf, Finset.sum_mul, add_mul]
@@ -416,11 +422,13 @@ lemma norm_Phi_sub_le (hχ : ‖d.chi‖ ≤ cχ) (hV : ∀ n, ‖d.V n‖ ≤ m
 
 end estimates
 
-/-- **Prop. F (i), coefficient form.** If `‖χ̂‖₁ ≤ c_χ`, `‖V n‖₁ ≤ m` and `64 Λ c_χ m ≤ 1` (`Λ = Σ‖α_ij‖₁ + ‖κ‖₁`),
+/-- **Prop. F (i), coefficient form, in an invariant closed set.** If `‖χ̂‖₁ ≤ c_χ`, `‖V n‖₁ ≤ m` and `64 Λ c_χ m ≤ 1`
+(`Λ = Σ‖α_ij‖₁ + ‖κ‖₁`),
 then `Φ` has a fixed point `a` with `‖a‖₁ ≤ 32 Λ m²`. -/
-theorem exists_fixedPoint_Phi (d : FwdData) {cχ m : ℝ} (hχ : ‖d.chi‖ ≤ cχ)
-    (hV : ∀ n, ‖d.V n‖ ≤ m) (hsmall : 64 * LamOf d * cχ * m ≤ 1) :
-    ∃ a : L1 Z3, ‖a‖ ≤ 32 * LamOf d * m ^ 2 ∧ Phi d a = a := by
+theorem exists_fixedPoint_Phi_mem (d : FwdData) {cχ m : ℝ} (hχ : ‖d.chi‖ ≤ cχ)
+    (hV : ∀ n, ‖d.V n‖ ≤ m) (hsmall : 64 * LamOf d * cχ * m ≤ 1) {S : Set (L1 Z3)}
+    (hS : IsClosed S) (h0S : (0 : L1 Z3) ∈ S) (hPS : ∀ a ∈ S, Phi d a ∈ S) :
+    ∃ a ∈ S, ‖a‖ ≤ 32 * LamOf d * m ^ 2 ∧ Phi d a = a := by
   set Λ := LamOf d with hΛdef
   set r := 32 * Λ * m ^ 2 with hr
   have hΛ : 0 ≤ Λ := LamOf_nonneg d
@@ -431,10 +439,11 @@ theorem exists_fixedPoint_Phi (d : FwdData) {cχ m : ℝ} (hχ : ‖d.chi‖ ≤
     rw [this]; nlinarith
   have hB : m + cχ * r ≤ 3 / 2 * m := by linarith
   have hB0 : 0 ≤ m + cχ * r := by positivity
-  set s : Set (L1 Z3) := Metric.closedBall 0 r
+  set s : Set (L1 Z3) := Metric.closedBall 0 r ∩ S
   have hsf : Set.MapsTo (Phi d) s s := by
-    intro a ha
-    simp only [s, Metric.mem_closedBall, dist_zero_right] at ha ⊢
+    intro a ⟨ha, haS⟩
+    refine ⟨?_, hPS a haS⟩
+    simp only [Metric.mem_closedBall, dist_zero_right] at ha ⊢
     refine (norm_Phi_le d hχ hV a).trans ?_
     have h1 : m + cχ * ‖a‖ ≤ 3 / 2 * m := le_trans (by gcongr) hB
     have h2 : (m + cχ * ‖a‖) ^ 2 ≤ (3 / 2 * m) ^ 2 :=
@@ -447,17 +456,184 @@ theorem exists_fixedPoint_Phi (d : FwdData) {cχ m : ℝ} (hχ : ‖d.chi‖ ≤
   have hcon : ContractingWith (3 / 8 : NNReal) (hsf.restrict (Phi d) s s) := by
     refine ⟨by rw [← NNReal.coe_lt_coe]; norm_num, LipschitzWith.of_dist_le_mul fun x y => ?_⟩
     have hx : ‖(x : L1 Z3)‖ ≤ r := by
-      have := x.2; simp only [s, Metric.mem_closedBall, dist_zero_right] at this; exact this
+      have := x.2.1; simp only [Metric.mem_closedBall, dist_zero_right] at this; exact this
     have hy : ‖(y : L1 Z3)‖ ≤ r := by
-      have := y.2; simp only [s, Metric.mem_closedBall, dist_zero_right] at this; exact this
+      have := y.2.1; simp only [Metric.mem_closedBall, dist_zero_right] at this; exact this
     rw [Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
     simp only [Set.MapsTo.val_restrict_apply, NNReal.coe_div, NNReal.coe_ofNat]
     calc ‖Phi d x - Phi d y‖ ≤ 16 * Λ * cχ * (m + cχ * r) * ‖(x : L1 Z3) - y‖ :=
           norm_Phi_sub_le d hχ hV hx hy
       _ ≤ 3 / 8 * ‖(x : L1 Z3) - y‖ := by gcongr
-  have h0s : (0 : L1 Z3) ∈ s := Metric.mem_closedBall_self (by positivity)
-  obtain ⟨a, has, hfix, -⟩ := hcon.exists_fixedPoint' Metric.isClosed_closedBall.isComplete hsf h0s
+  have h0s : (0 : L1 Z3) ∈ s := ⟨Metric.mem_closedBall_self (by positivity), h0S⟩
+  obtain ⟨a, has, hfix, -⟩ := hcon.exists_fixedPoint' (Metric.isClosed_closedBall.inter hS).isComplete hsf h0s
     (edist_ne_top _ _)
-  exact ⟨a, by simpa [s] using has, hfix⟩
+  refine ⟨a, has.2, ?_, hfix⟩
+  have := has.1; simpa only [Metric.mem_closedBall, dist_zero_right] using this
+
+/-- **Prop. F (i), coefficient form.** Fixed point of `Φ` in the ball of radius `32 Λ m²`. -/
+theorem exists_fixedPoint_Phi (d : FwdData) {cχ m : ℝ} (hχ : ‖d.chi‖ ≤ cχ)
+    (hV : ∀ n, ‖d.V n‖ ≤ m) (hsmall : 64 * LamOf d * cχ * m ≤ 1) :
+    ∃ a : L1 Z3, ‖a‖ ≤ 32 * LamOf d * m ^ 2 ∧ Phi d a = a := by
+  obtain ⟨a, -, ha, hfix⟩ := exists_fixedPoint_Phi_mem d hχ hV hsmall (S := Set.univ)
+    isClosed_univ trivial (fun _ _ => trivial)
+  exact ⟨a, ha, hfix⟩
+
+/-! ### Odd and real coefficient families are preserved by `Φ` -/
+
+open scoped ComplexConjugate
+
+lemma continuous_L1_apply (k : Z3) : Continuous fun x : L1 Z3 => x k := by
+  refine (LipschitzWith.of_dist_le_mul (K := 1) (f := fun x : L1 Z3 => x k)
+    fun x y => ?_).continuous
+  rw [dist_eq_norm, dist_eq_norm, NNReal.coe_one, one_mul, ← Pi.sub_apply, ← lp.coeFn_sub]
+  exact lp.norm_apply_le_norm one_ne_zero _ k
+
+/-- Odd in each variable: `x_{σk} = (Πσ) x_k`. -/
+def IsOddC (x : L1 Z3) : Prop := ∀ s k, x (flipE s k) = sgnProd s * x k
+
+/-- Coefficients of a real function: `x_{−k} = conj x_k`. -/
+def IsRealC (x : L1 Z3) : Prop := ∀ k, x (-k) = conj (x k)
+
+lemma isClosed_odd_real : IsClosed {x : L1 Z3 | IsOddC x ∧ IsRealC x} := by
+  rw [Set.ofPred_and]
+  refine IsClosed.inter ?_ ?_
+  · simp only [IsOddC, Set.ofPred_forall]
+    exact isClosed_iInter fun s => isClosed_iInter fun k =>
+      isClosed_eq (continuous_L1_apply _) (continuous_const.mul (continuous_L1_apply _))
+  · simp only [IsRealC, Set.ofPred_forall]
+    exact isClosed_iInter fun k =>
+      isClosed_eq (continuous_L1_apply _) (Complex.continuous_conj.comp (continuous_L1_apply _))
+
+lemma flipE_apply (s : Fin 3 → Bool) (k : Z3) (i : Fin 3) : flipE s k i = sg (s i) * k i := rfl
+
+lemma flipE_flipE (s t : Fin 3 → Bool) (k : Z3) :
+    flipE s (flipE t k) = flipE (fun i => xor (s i) (t i)) k := by
+  funext i; simp only [flipE_apply, ← mul_assoc]
+  congr 1; cases s i <;> cases t i <;> simp [sg]
+
+lemma flipE_neg (s : Fin 3 → Bool) (k : Z3) : flipE s (-k) = -flipE s k := by
+  funext i; simp [flipE_apply]
+
+lemma sgnProd_xor (s t : Fin 3 → Bool) :
+    sgnProd (fun i => xor (s i) (t i)) = sgnProd s * sgnProd t := by
+  simp only [sgnProd, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun i _ => ?_
+  cases s i <;> cases t i <;> simp [sg]
+
+lemma conj_sgnProd (s : Fin 3 → Bool) : conj (sgnProd s) = sgnProd s := by
+  simp [sgnProd, map_prod]
+
+lemma kn_flipE (s : Fin 3 → Bool) (k : Z3) : kn (flipE s k) = kn k := by
+  simp only [kn, flipE_apply]
+  congr 1; refine Finset.sum_congr rfl fun i _ => ?_
+  cases s i <;> simp [sg]
+
+lemma flipE_eq_zero {s : Fin 3 → Bool} {k : Z3} : flipE s k = 0 ↔ k = 0 := by
+  constructor
+  · intro h; funext i
+    have := congrFun h i
+    rw [flipE_apply] at this
+    rcases mul_eq_zero.1 this with h1 | h1
+    · cases hs : s i <;> simp [sg, hs] at h1
+    · exact h1
+  · rintro rfl; funext i; simp [flipE_apply]
+
+lemma kn_neg (k : Z3) : kn (-k) = kn k := by simp [kn]
+
+lemma invK_flipE (s : Fin 3 → Bool) (k : Z3) : invK (flipE s k) = invK k := by
+  simp only [invK, flipE_eq_zero, kn_flipE]
+
+lemma invK_neg (k : Z3) : invK (-k) = invK k := by simp only [invK, neg_eq_zero, kn_neg]
+
+lemma conj_invK (k : Z3) : conj (invK k) = invK k := by
+  unfold invK; split_ifs <;> simp
+
+lemma dK_neg (j : Fin 3) (k : Z3) : dK j (-k) = conj (dK j k) := by
+  unfold dK; simp only [neg_eq_zero, kn_neg]
+  split_ifs
+  · simp
+  · simp only [Pi.neg_apply, Int.cast_neg, map_mul, Complex.conj_I, Complex.conj_ofReal]
+    push_cast; ring
+
+lemma Rf_apply (x : L1 Z3) (k : Z3) :
+    Rf x k = ∑ s : Fin 3 → Bool, sgnProd s * x (flipE s k) := by
+  rw [Rf, lp.coeFn_sum, Finset.sum_apply]
+  simp [lp.coeFn_smul, reix]
+
+lemma isOddC_Rf (x : L1 Z3) : IsOddC (Rf x) := by
+  intro t k
+  simp only [Rf_apply, flipE_flipE, Finset.mul_sum]
+  let e : (Fin 3 → Bool) ≃ (Fin 3 → Bool) :=
+    { toFun := fun s i => xor (s i) (t i), invFun := fun s i => xor (s i) (t i),
+      left_inv := fun s => by funext i; simp, right_inv := fun s => by funext i; simp }
+  rw [← e.sum_comp]
+  refine Finset.sum_congr rfl fun s _ => ?_
+  simp only [e, Equiv.coe_fn_mk, sgnProd_xor, Bool.xor_assoc, Bool.xor_self, Bool.xor_false]
+  ring
+
+lemma isRealC_Rf {x : L1 Z3} (hx : IsRealC x) : IsRealC (Rf x) := by
+  intro k
+  simp only [Rf_apply, flipE_neg, map_sum, map_mul, conj_sgnProd]
+  exact Finset.sum_congr rfl fun s _ => by rw [hx]
+
+lemma isRealC_mulE (g : Z3 → ℂ) (hg) (hgr : ∀ k, g (-k) = conj (g k)) {x : L1 Z3}
+    (hx : IsRealC x) : IsRealC (mulE g hg x) := by
+  intro k; simp [mulE, hgr, hx k]
+
+lemma isRealC_cv {x y : L1 Z3} (hx : IsRealC x) (hy : IsRealC y) : IsRealC (cv x y) := by
+  intro k
+  simp only [cv, conv, L1.mk_apply, Complex.conj_tsum, map_mul]
+  rw [← (Equiv.neg Z3).tsum_eq]
+  congr 1 with l
+  simp only [Equiv.neg_apply]
+  rw [hx l, show -k - -l = -(k - l) by abel, hy]
+
+lemma isRealC_add {x y : L1 Z3} (hx : IsRealC x) (hy : IsRealC y) : IsRealC (x + y) := by
+  intro k; simp [hx k, hy k]
+
+lemma isRealC_neg {x : L1 Z3} (hx : IsRealC x) : IsRealC (-x) := by
+  intro k; simp [hx k]
+
+lemma isRealC_sum {ι' : Type*} (t : Finset ι') (f : ι' → L1 Z3) (hf : ∀ i, IsRealC (f i)) :
+    IsRealC (∑ i ∈ t, f i) := by
+  intro k
+  rw [lp.coeFn_sum, Finset.sum_apply, Finset.sum_apply, map_sum]
+  exact Finset.sum_congr rfl fun i _ => hf i k
+
+/-- All data are coefficient families of real functions. -/
+def FwdData.IsReal (d : FwdData) : Prop :=
+  IsRealC d.chi ∧ (∀ i j, IsRealC (d.α i j)) ∧ IsRealC d.κ ∧ ∀ n, IsRealC (d.V n)
+
+lemma isRealC_Dop (n : Fin 4) {a : L1 Z3} (ha : IsRealC a) : IsRealC (Dop n a) := by
+  cases n using Fin.cases
+  · exact isRealC_mulE _ norm_invK_le (fun k => by rw [invK_neg, conj_invK]) ha
+  · exact isRealC_mulE _ (norm_dK_le _) (dK_neg _) ha
+
+lemma isRealC_bop {d : FwdData} (hd : d.IsReal) {a : L1 Z3} (ha : IsRealC a) :
+    IsRealC (bop d a) := by
+  obtain ⟨hχ, hα, hκ, hV⟩ := hd
+  have hU : ∀ n, IsRealC (Uop d n a) := fun n =>
+    isRealC_add (hV n) (isRealC_cv hχ (isRealC_Dop n ha))
+  exact isRealC_add (isRealC_sum _ _ fun i => isRealC_sum _ _ fun j =>
+    isRealC_cv (hα i j) (isRealC_cv (hU _) (hU _))) (isRealC_cv hκ (isRealC_cv (hU _) (hU _)))
+
+lemma isOddC_Phi (d : FwdData) (a : L1 Z3) : IsOddC (Phi d a) := by
+  intro s k
+  simp only [Phi, lp.coeFn_neg, Pi.neg_apply, mulE, L1.mk_apply, invK_flipE, isOddC_Rf _ s k]
+  ring
+
+lemma isRealC_Phi {d : FwdData} (hd : d.IsReal) {a : L1 Z3} (ha : IsRealC a) :
+    IsRealC (Phi d a) :=
+  isRealC_neg (isRealC_mulE _ norm_invK_le (fun k => by rw [invK_neg, conj_invK])
+    (isRealC_Rf (isRealC_bop hd ha)))
+
+/-- **Prop. F (i), coefficient form, odd and real.** For real data, `Φ` has a fixed point `a`
+that is odd in each variable and real, with `‖a‖₁ ≤ 32 Λ m²`. -/
+theorem exists_fixedPoint_Phi_oddReal (d : FwdData) (hd : d.IsReal) {cχ m : ℝ}
+    (hχ : ‖d.chi‖ ≤ cχ) (hV : ∀ n, ‖d.V n‖ ≤ m) (hsmall : 64 * LamOf d * cχ * m ≤ 1) :
+    ∃ a : L1 Z3, IsOddC a ∧ IsRealC a ∧ ‖a‖ ≤ 32 * LamOf d * m ^ 2 ∧ Phi d a = a := by
+  obtain ⟨a, ⟨hao, har⟩, ha, hfix⟩ := exists_fixedPoint_Phi_mem d hχ hV hsmall isClosed_odd_real
+    ⟨fun s k => by simp, fun k => by simp⟩ (fun a ha => ⟨isOddC_Phi d a, isRealC_Phi hd ha.2⟩)
+  exact ⟨a, hao, har, ha, hfix⟩
 
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
