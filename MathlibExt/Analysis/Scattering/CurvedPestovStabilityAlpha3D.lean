@@ -17,9 +17,20 @@ AH104's `exists_tensor_stability` assumes `K ≤ 0`, and uses it only through th
 `wNormSq_quad_add_mode_one_le_alpha` (Paternain–Salo–Uhlmann tail estimate, `α > 3/8`), which allows
 positive curvature. The geometry hypotheses (`ConvexFoliation`, `StrictlyConvexOver`) are unchanged.
 
+## Credits and scope
+The form of the estimate (interior `H¹`-in-direction norm of `I f` on the sphere bundle over `Ω`)
+is AH104's. Published stability for the geodesic ray transform on tensors under a convex foliation,
+`n ≥ 3`, is Stefanov–Uhlmann–Vasy (J. Anal. Math. 2018, arXiv:1410.5145); the cap metric here has a
+convex foliation (`CurvedPestovCapGeometry3D.convexFoliation_cap`). Paternain–Salo–Uhlmann
+(arXiv:1404.7009) state injectivity results only; they supply the `α`-controlled route (Def. 4.1,
+Lemma 5.3, Thm 9.1 analogues) used to drop `K ≤ 0`. This file formalizes a known result; it is not
+claimed new. Rank-2 tensors, dimension 3, conformal metrics `e^{2μ}δ`, tensors supported in a
+compact subset of `Ω`.
+
 ## Main results
 * `exists_tensor_stability_alpha`: the AH104 estimate
-  `∫_Ω e^{-μ}|f − dˢW|² ≤ C ∫_Ω ∫_{S²}(|I f|² + |∇_s I f|²)` under `AlphaControlledOn μ Ω α`, `α > 3/8`.
+  `∫_Ω e^{-μ}|f − dˢW|² ≤ C ∫_Ω ∫_{S²}(|I f|² + |∇_s I f|²)` under
+  `AlphaControlledOn μ Ω α`, `α > 3/8`.
 * `exists_tensor_stability_cap`: the cap `μ = −ε|x|²` (`K = 4ε > 0` at `0`) on `ball 0 ρ`, `ρ ≤ 1`,
   `ε ≤ 1/400`, from the cap's convex foliation and strict convexity as hypotheses.
 * `exists_tensor_stability_cap_ball`: the same with those hypotheses discharged by

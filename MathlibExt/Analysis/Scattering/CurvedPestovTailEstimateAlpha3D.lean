@@ -17,8 +17,10 @@ and `G − X w` a quadratic form on every fibre sphere over `Ω`. Then
 
   `‖G − X w + X w₁‖² ≤ 2 ‖G‖² + (2/3 + 12/(32α − 12)) ‖∇ᵥ G‖²`.
 
-This is Paternain–Salo–Uhlmann (Math. Ann. 2015, arXiv:1404.7009) Thm 9.1 for `n = 3`, `m = 2`,
-with a right-hand side. AH104 telescoped PSU Lemma 5.3 over all modes, which needs `K ≤ 0`
+This is an analogue of Paternain–Salo–Uhlmann (Math. Ann. 2015, arXiv:1404.7009) Thm 9.1, which is
+stated for closed Anosov manifolds, for `n = 3`, `m = 2` on a convex domain with boundary
+(`w = 0` over `∂Ω`) and with a source term; steps 2–3 below follow our own route.
+AH104 telescoped PSU Lemma 5.3 over all modes, which needs `K ≤ 0`
 (the `α`-threshold of Lemma 5.3 tends to `1`). Here one Pestov identity is applied to the whole
 tail `u = w − w₁`, as in PSU §9:
 
@@ -789,7 +791,8 @@ theorem alpha_mul_normSq_covX_le {μ : E3 → ℝ} (hμ : ContDiff ℝ 2 μ) {Ω
   rw [wNormSq_eq μ Ω (geoX μ u)]
   linarith
 
-/-- **PSU Thm 9.1 with a source term, `n = 3`, `m = 2`, under `α`-controlled curvature.**
+/-- **Analogue of PSU Thm 9.1 (closed Anosov case) on a convex domain with boundary, with a source
+term, `n = 3`, `m = 2`, under `α`-controlled curvature.**
 `g = e^{2μ}δ`, `Ω` open convex, `AlphaControlledOn μ Ω α` with `α > 3/8` (so `K > 0` is
 allowed), `w` admissible and `G − X w` a quadratic form on every fibre sphere over `Ω`. Then
 `F + X w₁`, `F = G − X w`, is bounded by the source. At `α = 1/2` the constant is `11/3`. -/

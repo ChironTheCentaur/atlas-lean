@@ -11,8 +11,9 @@ public import MathlibExt.Analysis.Scattering.CurvedPestovPositiveCurvature3D
 /-!
 # Mode estimate under `α`-controlled curvature (TENSOR-TOMO-POS-3D, rung 2)
 
-Paternain–Salo–Uhlmann (Math. Ann. 2015, arXiv:1404.7009), Lemma 5.3 for `n = 3`, with boundary
-(`u = 0` on `∂SM`), in the cone coordinates of `CurvedPestovTensorTomography3D`. It replaces
+An analogue of Paternain–Salo–Uhlmann (Math. Ann. 2015, arXiv:1404.7009) Lemma 5.3, which is
+stated for closed manifolds, for `n = 3` on a convex domain with boundary (`u = 0` over `∂Ω`),
+in the cone coordinates of `CurvedPestovTensorTomography3D`. It replaces
 `mode_estimate` (which assumes `K ≤ 0`) by a version for `α`-controlled curvature
 (`AlphaControlledOn`, allowing `K > 0`).
 
