@@ -247,4 +247,112 @@ theorem volume_annulus_section_le_sharp {a δ y : ℝ} (hδ : 0 < δ) (haδ : 8 
 
 end OneDim
 
+section Outer
+
+open Real
+
+/-- **Near outer integral.** For any planar point `(p₁, p₂)`:
+`∫_{Ann3} K / max δ ρ ≤ 2 · 2δ · (K δ^{-θ} 2 (12a/5)^θ/θ) · 12δ`, `ρ = |(p₁, p₂) - (v₁, v₂)|`. -/
+theorem lintegral_Ann3_near_le {a δ θ K : ℝ} (hδ : 0 < δ) (haδ : 8 * δ ≤ a) (hθ0 : 0 < θ)
+    (hθ1 : θ < 1) (hK : 0 ≤ K) (p₁ p₂ : ℝ) :
+    ∫⁻ v, (Ann3 a δ).indicator 1 v *
+        ENNReal.ofReal (K / max δ (√((p₁ - v 1) ^ 2 + (p₂ - v 2) ^ 2))) ≤
+      2 * (ENNReal.ofReal (2 * δ) * (ENNReal.ofReal K * (ENNReal.ofReal δ ^ (-θ) *
+        (2 * ENNReal.ofReal ((3 * (4 * a / 5)) ^ θ / θ)))) * ENNReal.ofReal (12 * δ)) := by
+  have ha : 0 < a := by linarith
+  have hR : 0 < 4 * a / 5 := by positivity
+  have hdiv : ∀ M : ℝ, 0 < M → ENNReal.ofReal (K / M) = ENNReal.ofReal K * (ENNReal.ofReal M)⁻¹ :=
+    fun M hM => by rw [ENNReal.ofReal_div_of_pos hM, div_eq_mul_inv]
+  have hmono : ∀ M M' : ℝ, 0 < M → M ≤ M' →
+      ENNReal.ofReal (K / M') ≤ ENNReal.ofReal K * (ENNReal.ofReal M)⁻¹ := fun M M' hM hMM' => by
+    rw [← hdiv M hM]; exact ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_left hK hM hMM')
+  have h := lintegral_Ann3_le (a := a) (b := δ)
+    (Φ := fun y z => ENNReal.ofReal (K / max δ (√((p₁ - y) ^ 2 + (p₂ - z) ^ 2))))
+    (g₁ := fun y => ENNReal.ofReal K * (ENNReal.ofReal (max δ |y - p₁|))⁻¹)
+    (g₂ := fun z => ENNReal.ofReal K * (ENNReal.ofReal (max δ |z - p₂|))⁻¹) hδ haδ
+    (by fun_prop) (by fun_prop) (by fun_prop)
+    (fun y z => hmono _ _ (lt_max_of_lt_left hδ) (max_le_max le_rfl (by
+      rw [abs_sub_comm, ← Real.sqrt_sq_eq_abs]; exact Real.sqrt_le_sqrt (by nlinarith))))
+    (fun y z => hmono _ _ (lt_max_of_lt_left hδ) (max_le_max le_rfl (by
+      rw [abs_sub_comm, ← Real.sqrt_sq_eq_abs]; exact Real.sqrt_le_sqrt (by nlinarith))))
+  refine h.trans ?_
+  have hI : ∀ c : ℝ, ∫⁻ y in Icc (-(4 * a / 5)) (4 * a / 5),
+      ENNReal.ofReal K * (ENNReal.ofReal (max δ |y - c|))⁻¹ ≤
+      ENNReal.ofReal K * (ENNReal.ofReal δ ^ (-θ) *
+        (2 * ENNReal.ofReal ((3 * (4 * a / 5)) ^ θ / θ))) := fun c => by
+    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    exact mul_le_mul' le_rfl (lintegral_inv_max_le hδ hθ0 hθ1 hR c)
+  exact (add_le_add (mul_le_mul' (mul_le_mul' le_rfl (hI p₁)) le_rfl)
+    (mul_le_mul' (mul_le_mul' le_rfl (hI p₂)) le_rfl)).trans_eq (two_mul _).symm
+
+/-- **Slicing with the sharp section.** If `Φ y z ≤ g y` on the planar annulus, the integral of
+`Φ` over `Ann3 a δ` is `≤ 2δ ∫_{|y| ≤ a+δ} g(y) · 5√a δ / √(max δ (a - δ - |y|)) dy`. -/
+theorem lintegral_Ann3_slice_le {a δ : ℝ} (hδ : 0 < δ) (haδ : 8 * δ ≤ a)
+    {Φ : ℝ → ℝ → ℝ≥0∞} (hΦ : Measurable (Function.uncurry Φ)) {g : ℝ → ℝ≥0∞}
+    (hg : Measurable g)
+    (hΦg : ∀ y z, (a - δ) ^ 2 ≤ z ^ 2 + y ^ 2 → z ^ 2 + y ^ 2 ≤ (a + δ) ^ 2 → Φ y z ≤ g y) :
+    ∫⁻ v, (Ann3 a δ).indicator 1 v * Φ (v 1) (v 2) ≤
+      ENNReal.ofReal (2 * δ) * ∫⁻ y in Icc (-(a + δ)) (a + δ),
+        g y * ENNReal.ofReal (5 * √a * δ / √(max δ (a - δ - |y|))) := by
+  set I := Icc (-(a + δ)) (a + δ)
+  set Sec : ℝ → Set ℝ := fun y =>
+    {z : ℝ | (a - δ) ^ 2 ≤ z ^ 2 + y ^ 2 ∧ z ^ 2 + y ^ 2 ≤ (a + δ) ^ 2}
+  have hSm : ∀ y, MeasurableSet (Sec y) := fun y =>
+    (measurableSet_le measurable_const (by fun_prop : Measurable fun z : ℝ => z ^ 2 + y ^ 2)).inter
+      (measurableSet_le (by fun_prop : Measurable fun z : ℝ => z ^ 2 + y ^ 2) measurable_const)
+  have hm := measurableSet_Ann3 a δ
+  have hA : Measurable ((Ann3 a δ).indicator (1 : (Fin 3 → ℝ) → ℝ≥0∞)) :=
+    measurable_one.indicator hm
+  have hΦv : Measurable fun v : Fin 3 → ℝ => Φ (v 1) (v 2) :=
+    hΦ.comp (f := fun v : Fin 3 → ℝ => (v 1, v 2)) (by fun_prop)
+  have hpt : ∀ x y z, (Ann3 a δ).indicator (1 : (Fin 3 → ℝ) → ℝ≥0∞) (vec3 x y z) * Φ y z ≤
+      ((Icc (-δ) δ).indicator 1 x * I.indicator g y) * (Sec y).indicator 1 z := by
+    intro x y z
+    by_cases h1 : vec3 x y z ∈ Ann3 a δ
+    · obtain ⟨hx, hq1, hq2⟩ := id h1
+      simp only [vec3_zero, vec3_one, vec3_two] at hx hq1 hq2
+      have hz : z ∈ Sec y := ⟨by linarith, by linarith⟩
+      have hy : y ∈ I := by
+        have : y ^ 2 ≤ (a + δ) ^ 2 := by nlinarith
+        exact abs_le.mp (abs_le_of_sq_le_sq' this (by linarith) |> fun h => abs_le.mpr h)
+      rw [indicator_of_mem h1, indicator_of_mem hy, indicator_of_mem (abs_le.mp hx),
+        indicator_of_mem hz]
+      simpa using hΦg y z (by linarith) (by linarith)
+    · rw [indicator_of_notMem h1, zero_mul]; exact zero_le
+  have hIg : Measurable (I.indicator g) := hg.indicator measurableSet_Icc
+  have hIm : Measurable ((Icc (-δ) δ).indicator (1 : ℝ → ℝ≥0∞)) :=
+    measurable_one.indicator measurableSet_Icc
+  have hind : ∀ (S : Set ℝ) (t : ℝ), S.indicator (1 : ℝ → ℝ≥0∞) t ≠ ⊤ := fun S t => by
+    by_cases h : t ∈ S <;> simp [h]
+  have hT : Measurable fun v : Fin 3 → ℝ =>
+      (Ann3 a δ).indicator (1 : (Fin 3 → ℝ) → ℝ≥0∞) v * Φ (v 1) (v 2) := hA.mul hΦv
+  set w : ℝ → ℝ≥0∞ := fun y => ENNReal.ofReal (5 * √a * δ / √(max δ (a - δ - |y|)))
+  have hw : Measurable w := by fun_prop
+  rw [lintegral_fin3 hT]
+  simp only [vec3_one, vec3_two]
+  calc ∫⁻ x, ∫⁻ y, ∫⁻ z, (Ann3 a δ).indicator 1 (vec3 x y z) * Φ y z
+      ≤ ∫⁻ x, ∫⁻ y, ∫⁻ z, ((Icc (-δ) δ).indicator 1 x * I.indicator g y) *
+          (Sec y).indicator 1 z :=
+        lintegral_mono fun x => lintegral_mono fun y => lintegral_mono fun z => hpt x y z
+    _ ≤ ∫⁻ x, ∫⁻ y, ((Icc (-δ) δ).indicator 1 x * I.indicator g y) * w y := by
+        refine lintegral_mono fun x => lintegral_mono fun y => ?_
+        rw [lintegral_const_mul _ (measurable_one.indicator (hSm y)),
+          lintegral_indicator_one (hSm y)]
+        exact mul_le_mul' le_rfl (volume_annulus_section_le_sharp hδ haδ)
+    _ = ENNReal.ofReal (2 * δ) * ∫⁻ y in I, g y * w y := by
+        have hJ : ∀ x, ∫⁻ y, ((Icc (-δ) δ).indicator (1 : ℝ → ℝ≥0∞) x * I.indicator g y) * w y =
+            (Icc (-δ) δ).indicator 1 x * ∫⁻ y in I, g y * w y := by
+          intro x
+          simp_rw [mul_assoc]
+          rw [lintegral_const_mul' _ _ (hind _ _), ← lintegral_indicator measurableSet_Icc]
+          congr 1; refine lintegral_congr fun y => ?_
+          by_cases hy : y ∈ I
+          · rw [indicator_of_mem hy, indicator_of_mem hy]
+          · rw [indicator_of_notMem hy, indicator_of_notMem hy, zero_mul]
+        simp_rw [hJ]
+        rw [lintegral_mul_const _ hIm, lintegral_indicator_one measurableSet_Icc, Real.volume_Icc]
+        congr 2; ring
+
+end Outer
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
