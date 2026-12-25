@@ -98,6 +98,10 @@ open MathlibExt.Analysis.Scattering.SeparatePatchEdgeTests3D
 open MathlibExt.Analysis.Scattering.SeparatePatchFaceBall3D
 open MathlibExt.Analysis.Scattering.SeparatePatchEdgeGapCore3D
 open MathlibExt.Analysis.Scattering.ShrinkingBallChain3D
+open MathlibExt.Analysis.Scattering.AdjacentFaceStability3D
+open MathlibExt.Analysis.Scattering.AdjacentFaceEdgeGap3D
+open MathlibExt.Analysis.Scattering.AdjacentFaceLogStability3D
+open MathlibExt.Analysis.Scattering.SeparatePatchLogLogStability3D
 
 /-! ## Polynomial bounds in `1/t` -/
 
@@ -347,5 +351,307 @@ theorem edgeBound_le {L u KD K₃ θ₃ ε a : ℝ} {N : ℕ} (hu : 0 < u) (hKD 
         rw [Real.sqrt_mul (by positivity), Real.sqrt_eq_rpow (ε ^ (θ₃ * s * E)),
           ← Real.rpow_mul hε.le, mul_assoc]
         ring_nf
+
+/-! ## The `t`-dependent constants are polynomial in `1/t` -/
+
+/-- The bump radius at scale `t`. -/
+def rT (ρ t : ℝ) : ℝ := t * (ρ / 16 * t ^ 3)
+
+/-- The a priori bound `KD` at scale `t` (edge width `β = tρ/64`). -/
+def kdT (L σ A c C ρ t : ℝ) : ℝ :=
+  edgeKD L A (t * ρ / 64) (SeparatePatchFaceContinuation3D.liftValConst L c C * bfB L σ (rT ρ t) +
+    Real.sqrt (L ^ 3) * ((rT ρ t)⁻¹ * (rT ρ t)⁻¹))
+
+/-- The prefactor of the cone-chain bound at scale `t` (depth `a = β/2`). -/
+def qT (L σ A c C ρ u K₃ : ℝ) (N : ℕ) (t : ℝ) : ℝ :=
+  ((t * ρ / 64 / 2 / 5) ^ 3 * radInt)⁻¹ * Real.sqrt ((t * ρ / 64 / 2 / 5) ^ 3 * unitVol *
+    (coneM (kdT L σ A c C ρ t) (u / 16) * edgeB0 L u K₃ N))
+
+theorem polyBd_rT_inv (ρ : ℝ) : PolyBd fun t => (rT ρ t)⁻¹ :=
+  polyBd_congr (polyBd_mul (polyBd_const (16 * ρ⁻¹)) (polyBd_pow polyBd_inv 4))
+    fun t _ _ => by unfold rT; ring
+
+theorem polyBd_cmul_t (k : ℝ) (n : ℕ) : PolyBd fun t => k * t ^ n :=
+  polyBd_mul (polyBd_const k) (polyBd_pow polyBd_id n)
+
+theorem polyBd_cmul_tinv (k : ℝ) (n : ℕ) : PolyBd fun t => k * (t⁻¹) ^ n :=
+  polyBd_mul (polyBd_const k) (polyBd_pow polyBd_inv n)
+
+theorem polyBd_kdT (L σ A c C ρ : ℝ) : PolyBd (kdT L σ A c C ρ) := by
+  have hr := polyBd_rT_inv ρ
+  have hbf : PolyBd fun t => bfB L σ (rT ρ t) := by
+    unfold bfB
+    exact polyBd_sqrt (polyBd_mul (polyBd_const _) (polyBd_add
+      (polyBd_pow (polyBd_mul (polyBd_const _) (polyBd_mul hr hr)) 2)
+      (polyBd_mul (polyBd_const _) (polyBd_pow (polyBd_mul (polyBd_const _)
+        (polyBd_mul hr (polyBd_add hr (polyBd_mul (polyBd_const _) (polyBd_pow hr 2))))) 2))))
+  have hG : PolyBd fun t => SeparatePatchFaceContinuation3D.liftValConst L c C * bfB L σ (rT ρ t) +
+      Real.sqrt (L ^ 3) * ((rT ρ t)⁻¹ * (rT ρ t)⁻¹) :=
+    polyBd_add (polyBd_mul (polyBd_const _) hbf) (polyBd_mul (polyBd_const _) (polyBd_mul hr hr))
+  have h1 : PolyBd fun t => 24 * gradC / (t * ρ / 64 / 4) :=
+    polyBd_congr (polyBd_cmul_tinv (24 * gradC * 256 * ρ⁻¹) 1) fun t _ _ => by ring
+  have h2 : PolyBd fun t => ((t * ρ / 64 / 4) ^ 3 * radInt)⁻¹ :=
+    polyBd_congr (polyBd_cmul_tinv ((ρ / 256) ^ 3 * radInt)⁻¹ 3) fun t _ _ => by ring
+  have h3 : PolyBd fun t => (t * ρ / 64 / 4) ^ 3 * unitVol :=
+    polyBd_congr (polyBd_cmul_t ((ρ / 256) ^ 3 * unitVol) 3) fun t _ _ => by ring
+  unfold kdT edgeKD edgeUB edgeMs
+  exact polyBd_add (polyBd_mul (polyBd_const _) (polyBd_mul (polyBd_pow
+    (polyBd_max (polyBd_const 1) h1) 3) (polyBd_mul h2 (polyBd_sqrt (polyBd_mul h3
+      (polyBd_mul (polyBd_const 4) (polyBd_pow (polyBd_mul (polyBd_const _) hG) 2)))))))
+    (polyBd_const 1)
+
+theorem polyBd_qT (L σ A c C ρ u K₃ : ℝ) (N : ℕ) : PolyBd (qT L σ A c C ρ u K₃ N) := by
+  have h2 : PolyBd fun t => ((t * ρ / 64 / 2 / 5) ^ 3 * radInt)⁻¹ :=
+    polyBd_congr (polyBd_cmul_tinv ((ρ / 640) ^ 3 * radInt)⁻¹ 3) fun t _ _ => by ring
+  have h3 : PolyBd fun t => (t * ρ / 64 / 2 / 5) ^ 3 * unitVol :=
+    polyBd_congr (polyBd_cmul_t ((ρ / 640) ^ 3 * unitVol) 3) fun t _ _ => by ring
+  unfold qT coneM
+  exact polyBd_mul h2 (polyBd_sqrt (polyBd_mul h3 (polyBd_mul (polyBd_mul
+    (polyBd_pow (polyBd_kdT L σ A c C ρ) 2) (polyBd_const _)) (polyBd_const _))))
+
+/-! ## Rung SS4: decaying edge gaps -/
+
+set_option maxHeartbeats 1600000 in
+-- one long choice of levels, scales and constants
+/-- **Rung SS4.** The scale-`t` edge gaps decay like `C_g t^{-P} ε^{κ t^μ}`. -/
+theorem edgeGapDecay : EdgeGapDecay := by
+  intro L R c C hL hRL hc hcC V_D V_N hVD hVN hDface hNface hD hN
+  obtain ⟨qD, hqV, hqb⟩ := hD
+  obtain ⟨pN, hpV, hpb⟩ := hN
+  obtain ⟨δD, hδD, hδV⟩ := Metric.isOpen_iff.1 hVD qD hqV
+  obtain ⟨εN, hεN, hεV⟩ := Metric.isOpen_iff.1 hVN pN hpV
+  obtain ⟨hq1, hq0, hq2⟩ := hDface qD hqV hqb
+  obtain ⟨hp0, hp1, hp2⟩ := hNface pN hpV hpb
+  -- the SS3 data ball on the Neumann face
+  set rN := min εN ((L / 2 - max |pN 1| |pN 2|) / 2) with hrNdef
+  have hmx : max |pN 1| |pN 2| < L / 2 := max_lt hp1 hp2
+  have hrN : 0 < rN := lt_min hεN (by linarith)
+  have hrNle : rN ≤ (L / 2 - max |pN 1| |pN 2|) / 2 := min_le_right _ _
+  have hrN1 : |pN 1| + rN < L / 2 := by have := le_max_left |pN 1| |pN 2|; linarith
+  have hrN2 : |pN 2| + rN < L / 2 := by have := le_max_right |pN 1| |pN 2|; linarith
+  have hBN : ball pN rN ⊆ V_N := (ball_subset_ball (min_le_left _ _)).trans hεV
+  -- the layer level
+  set M0 := max (max R (qD 0)) 0 with hM0def
+  have hqD0 : qD 0 < L / 2 := (abs_lt.1 hq0).2
+  have hM0 : M0 < L / 2 := max_lt (max_lt (by linarith) hqD0) (by linarith)
+  have hM0R : R ≤ M0 := (le_max_left _ _).trans (le_max_left _ _)
+  have hM0q : qD 0 ≤ M0 := (le_max_right _ _).trans (le_max_left _ _)
+  have hM00 : 0 ≤ M0 := le_max_right _ _
+  set gp := L / 2 - M0 with hgpdef
+  have hgp : 0 < gp := by linarith
+  set σ := M0 + gp / 4 with hσdef
+  have hσR : R < σ := by linarith
+  have hσ0 : 0 < σ := by linarith
+  have hσL : σ < L / 2 := by linarith
+  have hm : 0 < √c := Real.sqrt_pos.2 hc
+  set A := slopeConst L C with hAdef
+  -- SS3, before the conductivities
+  obtain ⟨K₃, θ₃, hK₃, hθ₃, H3⟩ := SeparatePatchFaceContinuation3D.exists_faceGap_le
+    (V_D := V_D) (σ := σ) (m := √c) (A := A) (c := c) (C := C) (R₀ := σ) hL hc hm le_rfl
+    hσ0.le hσL hrN hp0 hrN1 hrN2 hBN
+  -- the data scale `u`
+  set u := min (min (min (gp / 8) (δD / 4)) (min ((L / 2 - |qD 0|) / 8)
+    ((L / 2 - |qD 2|) / 8))) L with hudef
+  have hu : 0 < u := lt_min (lt_min (lt_min (by positivity) (by positivity))
+    (lt_min (by linarith) (by linarith))) hL
+  have hu1 : u ≤ gp / 8 := (min_le_left _ _).trans ((min_le_left _ _).trans (min_le_left _ _))
+  have hu2 : u ≤ δD / 4 := (min_le_left _ _).trans ((min_le_left _ _).trans (min_le_right _ _))
+  have hu3 : u ≤ (L / 2 - |qD 0|) / 8 :=
+    (min_le_left _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hu4 : u ≤ (L / 2 - |qD 2|) / 8 :=
+    (min_le_left _ _).trans ((min_le_right _ _).trans (min_le_right _ _))
+  have hu5 : u ≤ L := min_le_right _ _
+  -- the edge scale `ρ` and `t₀`
+  set ρ := min 1 (L / 18) with hρdef
+  have hρ : 0 < ρ := lt_min one_pos (by positivity)
+  have hρ1 : ρ ≤ 1 := min_le_left _ _
+  have hρL : ρ ≤ L / 18 := min_le_right _ _
+  set t₀ := min 1 (u / ρ) with ht₀def
+  have ht₀ : 0 < t₀ := lt_min one_pos (by positivity)
+  -- the constants
+  have hce := chainExponent_mem
+  have hde := depthExponent_pos
+  have hs := s4θ_pos hu
+  set N := edgeSteps L u with hNdef
+  set κ := θ₃ * s4θ u * (chainExponent ^ N * (ρ / (8 * u)) ^ depthExponent) / 2 with hκdef
+  have hκ : 0 < κ := by
+    have : 0 < chainExponent ^ N := pow_pos hce.1 N
+    have : 0 < (ρ / (8 * u)) ^ depthExponent := Real.rpow_pos_of_pos (by positivity) _
+    positivity
+  have hV := unitVol_pos
+  set V := (3 / 5 * (u / 16)) ^ 3 * unitVol with hVdef
+  have hV0 : 0 < V := by positivity
+  set k₂ := (V / max (s4C1 L 0 u) 1) ^ (s4θ u)⁻¹ with hk₂def
+  have hmax1 : 0 < max (s4C1 L 0 u) 1 := lt_max_of_lt_right one_pos
+  have hk₂ : 0 < k₂ := Real.rpow_pos_of_pos (div_pos hV0 hmax1) _
+  set k₁ := min (s4Small L 0 u) k₂ with hk₁def
+  have hk₁ : 0 < k₁ := lt_min (s4Small_pos hu) hk₂
+  set k := min 1 (k₁ / K₃) with hkdef
+  have hk : 0 < k := lt_min one_pos (div_pos hk₁ hK₃)
+  set cL := (k ^ (κ / θ₃))⁻¹ with hcLdef
+  have hcL : 0 < cL := inv_pos.2 (Real.rpow_pos_of_pos hk _)
+  obtain ⟨Cg, P, hCg, hP, hbd⟩ := (polyBd_add (polyBd_mul (polyBd_kdT L σ A c C ρ)
+    (polyBd_const cL)) (polyBd_qT L σ A c C ρ u K₃ N)).exists_le
+  refine ⟨σ, 0, ρ, t₀, Cg, P, κ, depthExponent, hσR, hσ0, hσL, by rw [abs_zero]; linarith, hρ,
+    hρ1, by rw [abs_zero]; linarith, ht₀, min_le_left _ _, hCg, hP, hκ, hde, ?_⟩
+  intro γ₁ γ₂ s₁ s₂ a₁ a₂ l₁ l₂ hγ₁ hγ₂ hb₁ hb₂ h₁ h₂ ε hε hε1 hclose t ht htt₀ p hp hθ hη
+  -- the scale
+  have ht1 : t ≤ 1 := htt₀.trans (min_le_left _ _)
+  have htρu : t * ρ ≤ u := (le_div_iff₀ hρ).1 (htt₀.trans (min_le_right _ _))
+  have htρ : t * ρ ≤ ρ := mul_le_of_le_one_left hρ.le ht1
+  have htρ0 : 0 < t * ρ := mul_pos ht hρ
+  have ht3 : t ^ 3 ≤ 1 := pow_le_one₀ ht.le ht1
+  have hr0 : 0 < t * (ρ / 16 * t ^ 3) := by positivity
+  have hrle : t * (ρ / 16 * t ^ 3) ≤ t * ρ / 16 := by
+    have : t * (ρ / 16 * t ^ 3) = (t * ρ / 16) * t ^ 3 := by ring
+    rw [this]; exact mul_le_of_le_one_right (by positivity) ht3
+  obtain ⟨hp11, hp12, hp21, hp22⟩ := coords_of_mem_closedBall hp
+  have hp11' := abs_le.1 hp11
+  have hp12' := abs_le.1 hp12
+  have hp21' := abs_le.1 hp21
+  have hp22' := abs_le.1 hp22
+  have e11 : (edgeScale L 0 t p).1.1 = L / 2 + t * p.1.1 := by simp [edgeScale]
+  have e12 : (edgeScale L 0 t p).1.2 = t * p.1.2 := by simp [edgeScale]
+  have e21 : (edgeScale L 0 t p).2.1 = L / 2 + t * p.2.1 := by simp [edgeScale]
+  have e22 : (edgeScale L 0 t p).2.2 = t * p.2.2 := by simp [edgeScale]
+  have m11 : t * p.1.1 ≤ -(t * ρ / 8) := by
+    have := mul_le_mul_of_nonneg_left (show p.1.1 ≤ -(ρ / 8) by linarith [hp11'.2]) ht.le
+    linarith
+  have m11' : -(3 * (t * ρ) / 8) ≤ t * p.1.1 := by
+    have := mul_le_mul_of_nonneg_left (show -(3 * ρ / 8) ≤ p.1.1 by linarith [hp11'.1]) ht.le
+    linarith
+  have m21 : t * p.2.1 ≤ -(t * ρ / 8) := by
+    have := mul_le_mul_of_nonneg_left (show p.2.1 ≤ -(ρ / 8) by linarith [hp21'.2]) ht.le
+    linarith
+  have m21' : -(3 * (t * ρ) / 8) ≤ t * p.2.1 := by
+    have := mul_le_mul_of_nonneg_left (show -(3 * ρ / 8) ≤ p.2.1 by linarith [hp21'.1]) ht.le
+    linarith
+  have m12 : |t * p.1.2| ≤ t * ρ / 8 := by
+    rw [abs_mul, abs_of_pos ht]
+    have := mul_le_mul_of_nonneg_left hp12 ht.le
+    linarith
+  have m22 : |t * p.2.2| ≤ t * ρ / 8 := by
+    rw [abs_mul, abs_of_pos ht]
+    have := mul_le_mul_of_nonneg_left hp22 ht.le
+    linarith
+  have hqD0a := abs_le.1 (show |qD 0| ≤ L / 2 - 8 * u by linarith)
+  have hqD2a := abs_le.1 (show |qD 2| ≤ L / 2 - 8 * u by linarith)
+  -- the one-scale bound
+  have core := edge_gap_core (u := u) (β := t * ρ / 64) (r := t * (ρ / 16 * t ^ 3))
+    (w := (L / 2 - σ) / 8) (K := K₃ * ε ^ θ₃) (q0 := qD 0) (q2 := qD 2)
+    (c₁ := (edgeScale L 0 t p).1.1) (c₂ := (edgeScale L 0 t p).1.2)
+    (d₁ := (edgeScale L 0 t p).2.1) (d₂ := (edgeScale L 0 t p).2.2)
+    (Bf := bfB L σ (t * (ρ / 16 * t ^ 3)))
+    (Bf' := Real.sqrt (L ^ 3) * ((t * (ρ / 16 * t ^ 3))⁻¹ * (t * (ρ / 16 * t ^ 3))⁻¹))
+    hL hc hm hcC h₁ h₂ hγ₁ hγ₂ hb₁ hb₂ hσ0 hσL (by positivity) (by linarith) hr0 hu hu5 rfl
+    (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith)
+    (by linarith) (by linarith)
+    (by rw [e11]; exact (abs_lt.2 ⟨by linarith, by linarith⟩ :
+      |L / 2 + t * p.1.1| < L / 2 - t * (ρ / 16 * t ^ 3)) |> fun h => by linarith)
+    (by rw [e12]; linarith)
+    (by rw [e21]; linarith) (by rw [e21]; linarith) (by rw [e22]; linarith)
+    (fun y₀ r' hr' hr'u hy1 hy2 => patch_vanishes hδD hδV hq1 hr' hr'u hy1 hy2 hu2
+      (by linarith) (by linarith))
+    (H3 γ₁ γ₂ s₁ s₂ a₁ a₂ l₁ l₂ h₁ h₂ hγ₁ hγ₂ hb₁ hb₂ ε hε hε1 hclose)
+    (by positivity) (boxNorm_sepOut_bump_le hL hσL hr0 _) (norm_h1ValLp_sepIn_thin_le hL hr0 _)
+  obtain ⟨hX1, hX2⟩ := core
+  -- common facts
+  set KD := kdT L σ A c C ρ t with hKDdef
+  set Q := qT L σ A c C ρ u K₃ N t with hQdef
+  have hKD1 : 1 ≤ KD := by
+    have h1 := SeparatePatchFaceContinuation3D.ssKl_nonneg (A := A) hL
+    have h2 := edgeUB_nonneg (G := A * (SeparatePatchFaceContinuation3D.liftValConst L c C *
+      bfB L σ (rT ρ t) + Real.sqrt (L ^ 3) * ((rT ρ t)⁻¹ * (rT ρ t)⁻¹))) (by positivity : 0 < t * ρ / 64)
+    rw [hKDdef]; unfold kdT edgeKD
+    exact le_add_of_nonneg_left (mul_nonneg (mul_nonneg zero_le_two h1) h2)
+  have hQ0 : 0 ≤ Q := by
+    rw [hQdef]; unfold qT; have := radInt_pos; positivity
+  have hsum : KD * cL + Q ≤ Cg * t ^ (-P) := hbd t ht ht1
+  have hεe : 0 ≤ ε ^ (κ * t ^ depthExponent) := Real.rpow_nonneg hε.le _
+  have htμ : t ^ depthExponent ≤ 1 := Real.rpow_le_one ht.le ht1 hde.le
+  by_cases hsm : K₃ * ε ^ θ₃ ≤ k₁
+  · -- small data: the cone chain
+    have hK0 : 0 < K₃ * ε ^ θ₃ := mul_pos hK₃ (Real.rpow_pos_of_pos hε _)
+    have hKk₂ : K₃ * ε ^ θ₃ ≤ k₂ := hsm.trans (min_le_right _ _)
+    have hcone : s4C L 0 u KD * (K₃ * ε ^ θ₃) ^ s4θ u ≤ coneM KD (u / 16) := by
+      have hpow : (K₃ * ε ^ θ₃) ^ s4θ u ≤ V / max (s4C1 L 0 u) 1 := by
+        calc (K₃ * ε ^ θ₃) ^ s4θ u ≤ k₂ ^ s4θ u := Real.rpow_le_rpow hK0.le hKk₂ hs.le
+          _ = V / max (s4C1 L 0 u) 1 := by
+              rw [hk₂def, Real.rpow_inv_rpow (div_pos hV0 hmax1).le hs.ne']
+      rw [s4C_eq_of_one_le hKD1]
+      have h1 : s4C1 L 0 u * (K₃ * ε ^ θ₃) ^ s4θ u ≤ V := by
+        calc s4C1 L 0 u * (K₃ * ε ^ θ₃) ^ s4θ u ≤ max (s4C1 L 0 u) 1 * (V / max (s4C1 L 0 u) 1) :=
+              mul_le_mul (le_max_left _ _) hpow (Real.rpow_nonneg hK0.le _) hmax1.le
+          _ = V := by field_simp
+      have h2 : coneM KD (u / 16) = KD ^ 2 * V := rfl
+      rw [h2]
+      calc s4C1 L 0 u * KD ^ 2 * (K₃ * ε ^ θ₃) ^ s4θ u =
+            KD ^ 2 * (s4C1 L 0 u * (K₃ * ε ^ θ₃) ^ s4θ u) := by ring
+        _ ≤ KD ^ 2 * V := mul_le_mul_of_nonneg_left h1 (sq_nonneg _)
+    have hXs := hX2 hK0 (hsm.trans (min_le_left _ _)) hcone
+    have hb := edgeBound_le (L := L) (θ₃ := θ₃) (N := N) hu hKD1 hK₃ hε
+      (a := t * ρ / 64 / 2) (by positivity) (by linarith)
+    have hexp : θ₃ * s4θ u * (chainExponent ^ N * (t * ρ / 64 / 2 / (u / 16)) ^ depthExponent) / 2 =
+        κ * t ^ depthExponent := by
+      rw [show t * ρ / 64 / 2 / (u / 16) = t * (ρ / (8 * u)) by field_simp; ring,
+        Real.mul_rpow ht.le (by positivity), hκdef]
+      ring
+    rw [hexp] at hb
+    refine hXs.trans (hb.trans ?_)
+    refine mul_le_mul_of_nonneg_right ?_ hεe
+    have : 0 ≤ KD * cL := by positivity
+    exact (le_add_of_nonneg_left this).trans hsum
+  · -- large data: the a priori bound
+    rw [not_le] at hsm
+    have hkε : k ≤ ε ^ θ₃ :=
+      (min_le_right _ _).trans ((div_le_iff₀ hK₃).2 (by rw [mul_comm]; exact hsm.le))
+    have hlow : k ^ (κ / θ₃) ≤ ε ^ (κ * t ^ depthExponent) := by
+      have e : ε ^ (κ * t ^ depthExponent) = (ε ^ θ₃) ^ (κ / θ₃ * t ^ depthExponent) := by
+        rw [← Real.rpow_mul hε.le]; congr 1; field_simp
+      rw [e]
+      have hx0 : 0 ≤ κ / θ₃ * t ^ depthExponent := by
+        have := Real.rpow_nonneg ht.le depthExponent; positivity
+      calc k ^ (κ / θ₃) ≤ k ^ (κ / θ₃ * t ^ depthExponent) :=
+            Real.rpow_le_rpow_of_exponent_ge hk (min_le_left _ _)
+              (mul_le_of_le_one_right (by positivity) htμ)
+        _ ≤ (ε ^ θ₃) ^ (κ / θ₃ * t ^ depthExponent) := Real.rpow_le_rpow hk.le hkε hx0
+    refine hX1.trans ?_
+    have hKD0 : 0 ≤ KD := by linarith
+    calc KD = KD * cL * k ^ (κ / θ₃) := by
+          rw [hcLdef, mul_assoc, inv_mul_cancel₀ (Real.rpow_pos_of_pos hk _).ne', mul_one]
+      _ ≤ KD * cL * ε ^ (κ * t ^ depthExponent) :=
+          mul_le_mul_of_nonneg_left hlow (by positivity)
+      _ ≤ (KD * cL + Q) * ε ^ (κ * t ^ depthExponent) :=
+          mul_le_mul_of_nonneg_right (le_add_of_nonneg_right hQ0) hεe
+      _ ≤ Cg * t ^ (-P) * ε ^ (κ * t ^ depthExponent) := mul_le_mul_of_nonneg_right hsum hεe
+
+
+/-! ## The headline -/
+
+/-- **Adjacent-face Calderón stability with separate patches: a log-log rate.** `√γᵢ` affine
+(unknown, possibly different coefficients) outside a centred ball of radius `R`, `2R < L`, any
+`C²` core in the a priori class; the Dirichlet patch `V_D` meets `∂Q_L` only inside the open face
+`{x₁ = L/2}`, the Neumann patch `V_N` only inside the open face `{x₀ = L/2}`, each containing a
+boundary point, positions and sizes free. There are `K, ε₀ > 0`, chosen before the
+conductivities, such that data `ε`-close on `V_D × V_N`, `0 < ε < ε₀`, give
+`|γ₁ − γ₂| ≤ K (log log 1/ε)^{-(2/5)·2α/(2α+3)}` on the closed box. No named input. -/
+theorem adjacent_face_calderon_loglog_stability_anywhere {L R c C Λ M β N α S_H : ℝ}
+    (hL : 0 < L) (hRL : 2 * R < L) (hc : 0 < c) (hcC : c ≤ C) (hΛ : 0 ≤ Λ) (hM : 0 ≤ M)
+    (hβ : 0 < β) (hβ1 : β ≤ 1) (hN0 : 0 ≤ N) (hα : 0 < α)
+    {V_D V_N : Set R3} (hVD : IsOpen V_D) (hVN : IsOpen V_N)
+    (hDface : ∀ x ∈ V_D, IsBoxBdryPoint L x → x 1 = L / 2 ∧ |x 0| < L / 2 ∧ |x 2| < L / 2)
+    (hNface : ∀ x ∈ V_N, IsBoxBdryPoint L x → x 0 = L / 2 ∧ |x 1| < L / 2 ∧ |x 2| < L / 2)
+    (hD : ∃ q ∈ V_D, IsBoxBdryPoint L q) (hN : ∃ p ∈ V_N, IsBoxBdryPoint L p) :
+    ∃ K ε₀ : ℝ, 0 < K ∧ 0 < ε₀ ∧ ∀ (γ₁ γ₂ : R3 → ℝ)
+      (h₁ : AffineAprioriClass L R c C Λ M β N α S_H γ₁)
+      (h₂ : AffineAprioriClass L R c C Λ M β N α S_H γ₂) (ε : ℝ), 0 < ε → ε < ε₀ →
+      LocalDtNClose hL hc (continuous_isoMat3 h₁.contDiff.continuous)
+        (isAnisoElliptic_isoMat3 h₁.bnd) (continuous_isoMat3 h₂.contDiff.continuous)
+        (isAnisoElliptic_isoMat3 h₂.bnd) V_D V_N ε →
+      ∀ x ∈ closedBox L,
+        |γ₁ x - γ₂ x| ≤
+          K * Real.log (Real.log (1 / ε)) ^ (-(2 / 5 * (2 * α / (2 * α + 3)))) :=
+  loglog_stability_of_edgeGapDecay edgeGapDecay hL hRL hc hcC hΛ hM hβ hβ1 hN0 hα hVD hVN hDface
+    hNface hD hN
 
 end MathlibExt.Analysis.Scattering.SeparatePatchEdgeGapDecay3D
