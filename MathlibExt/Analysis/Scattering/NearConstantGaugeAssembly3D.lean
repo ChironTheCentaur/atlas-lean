@@ -894,6 +894,96 @@ theorem weak_harmonic_ball (hP0 : ∀ x, x ∉ boxSetND b3 L → P x = 0) (j : F
   · have hxs : x ∉ tsupport φ := fun h => hx (hsub1 (hsub (hφs h)))
     simp [gradVec_eq_zero_of_notMem_tsupport hxs]
 
+theorem norm_sq_eq_integral {L : ℝ} (u : H1Box3 L) :
+    ‖u‖ ^ 2 = ∫ x, ‖(u.1 x : EuclideanSpace ℝ (Fin 4))‖ ^ 2 ∂(μBox3 L) := by
+  change ‖u.1‖ ^ 2 = _
+  rw [← real_inner_self_eq_norm_sq, MeasureTheory.L2.inner_def]
+  exact integral_congr_ae (Eventually.of_forall fun x => real_inner_self_eq_norm_sq _)
+
+theorem integrable_norm_sq {L : ℝ} (u : H1Box3 L) :
+    Integrable (fun x => ‖(u.1 x : EuclideanSpace ℝ (Fin 4))‖ ^ 2) (μBox3 L) :=
+  (L2.integrable_inner (𝕜 := ℝ) u.1 u.1).congr
+    (Eventually.of_forall fun x => real_inner_self_eq_norm_sq _)
+
+/-- The `L²` mass of `w` on a ball off the cube is at most `‖ψ_j‖²`. -/
+theorem integral_ball_sq_le (j : Fin 3) {w : R3 → ℝ}
+    (hw : ∀ᵐ x ∂(volume.restrict (boxSetND b3 (L + 3 / 4))),
+      ((dirCorr hL hPc hE j : H1Box3 (L + 1)).1 x : EuclideanSpace ℝ (Fin 4)) = jet4 w x)
+    {x₀ : R3} {r : ℝ} (hsub : Metric.ball x₀ r ⊆ boxSetND b3 (L + 3 / 4))
+    (hout : ∀ y ∈ Metric.ball x₀ r, y ∉ boxSetND b3 L) :
+    ∫ y in Metric.ball x₀ r, w y ^ 2 ≤ ‖gaugePsi hL hPc hE j‖ ^ 2 := by
+  set ψ := gaugePsi hL hPc hE j
+  have hsub1 : Metric.ball x₀ r ⊆ boxSetND b3 (L + 1) :=
+    hsub.trans (boxSetND_mono (by linarith))
+  have hμ : volume.restrict (Metric.ball x₀ r) = (μBox3 (L + 1)).restrict (Metric.ball x₀ r) := by
+    rw [Measure.restrict_restrict Metric.isOpen_ball.measurableSet, inter_eq_left.2 hsub1]
+  have h1 : ∀ᵐ y ∂(volume.restrict (Metric.ball x₀ r)),
+      ((dirCorr hL hPc hE j : H1Box3 (L + 1)).1 y : EuclideanSpace ℝ (Fin 4)) = jet4 w y :=
+    ae_restrict_of_ae_restrict_of_subset hsub hw
+  have h2 : ∀ᵐ y ∂(volume.restrict (Metric.ball x₀ r)), y ∉ boxSetND b3 L →
+      ((ψ.1 y : EuclideanSpace ℝ (Fin 4))) = (dirCorr hL hPc hE j).1 y := by
+    rw [hμ]; exact ae_restrict_of_ae (ae_gaugePsi_eq hL hPc hE j)
+  have hint : Integrable (fun y => ‖(ψ.1 y : EuclideanSpace ℝ (Fin 4))‖ ^ 2)
+      (volume.restrict (Metric.ball x₀ r)) := by
+    rw [hμ]; exact (integrable_norm_sq ψ).restrict
+  calc ∫ y in Metric.ball x₀ r, w y ^ 2
+      ≤ ∫ y in Metric.ball x₀ r, ‖(ψ.1 y : EuclideanSpace ℝ (Fin 4))‖ ^ 2 := by
+        refine integral_mono_of_nonneg (Eventually.of_forall fun y => sq_nonneg _) hint ?_
+        filter_upwards [h1, h2, ae_restrict_mem Metric.isOpen_ball.measurableSet]
+          with y hy1 hy2 hy3
+        have hwy : w y = (ψ.1 y : EuclideanSpace ℝ (Fin 4)) 0 := by
+          rw [hy2 (hout y hy3), hy1]; rfl
+        rw [hwy]
+        have := PiLp.norm_apply_le (ψ.1 y : EuclideanSpace ℝ (Fin 4)) 0
+        rw [← sq_abs, ← Real.norm_eq_abs]
+        exact pow_le_pow_left₀ (norm_nonneg _) this 2
+    _ = ∫ y, ‖(ψ.1 y : EuclideanSpace ℝ (Fin 4))‖ ^ 2 ∂((μBox3 (L + 1)).restrict
+          (Metric.ball x₀ r)) := by rw [hμ]
+    _ ≤ ∫ y, ‖(ψ.1 y : EuclideanSpace ℝ (Fin 4))‖ ^ 2 ∂(μBox3 (L + 1)) :=
+        setIntegral_le_integral (integrable_norm_sq ψ)
+          (Eventually.of_forall fun y => sq_nonneg _)
+    _ = ‖ψ‖ ^ 2 := (norm_sq_eq_integral ψ).symm
+
+/-- **Step 6 (paper §2c use).** On the annulus `Q̄_{L+1/2} ∖ Q_{L+3/8}` the derivatives of order
+`k ≤ 6` of the regular representative `w` of `v_j` are bounded by `C_k ‖ψ_j‖`, with `C_k`
+depending on nothing (it comes from `HarmonicInterior` at radius `1/16`). -/
+theorem interior_bound (hHI : HarmonicInterior) (hP0 : ∀ x, x ∉ boxSetND b3 L → P x = 0)
+    {k : ℕ} (hk : k ≤ 6) : ∃ C : ℝ, 0 < C ∧ ∀ (j : Fin 3) (w : R3 → ℝ), ContDiff ℝ 6 w →
+      (∀ᵐ x ∂(volume.restrict (boxSetND b3 (L + 3 / 4))),
+        ((dirCorr hL hPc hE j : H1Box3 (L + 1)).1 x : EuclideanSpace ℝ (Fin 4)) = jet4 w x) →
+      ∀ x : R3, (∀ i, |x i| ≤ (L + 1 / 2) / 2) → (∃ i, (L + 3 / 8) / 2 ≤ |x i|) →
+        ‖iteratedFDeriv ℝ k w x‖ ≤ C * ‖gaugePsi hL hPc hE j‖ := by
+  obtain ⟨C, hC0, hC⟩ := hHI k hk
+  have hr : (0 : ℝ) < 1 / 16 := by norm_num
+  refine ⟨C * (1 / 16 : ℝ) ^ (-(k : ℝ) - 3 / 2), by positivity, fun j w hw6 hw x hx1 hx2 => ?_⟩
+  have hcoord : ∀ y ∈ Metric.ball x (1 / 16), ∀ i, |y i - x i| < 1 / 16 := fun y hy i => by
+    rw [Metric.mem_ball, dist_eq_norm] at hy
+    calc |y i - x i| = ‖(y - x) i‖ := by rw [Real.norm_eq_abs]; rfl
+      _ ≤ ‖y - x‖ := PiLp.norm_apply_le _ i
+      _ < 1 / 16 := hy
+  have hsub : Metric.ball x (1 / 16) ⊆ boxSetND b3 (L + 3 / 4) := fun y hy => by
+    rw [mem_boxSetND_iff]
+    intro i
+    have h1 := abs_lt.1 (hcoord y hy i)
+    have h2 := abs_le.1 (hx1 i)
+    constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
+  have hout : ∀ y ∈ Metric.ball x (1 / 16), y ∉ boxSetND b3 L := fun y hy hyQ => by
+    obtain ⟨i, hi⟩ := hx2
+    have h1 := abs_lt.1 (hcoord y hy i)
+    have h2 := mem_boxSetND_iff.1 hyQ i
+    rcases le_abs'.1 hi with h | h <;> linarith [h1.1, h1.2, h2.1, h2.2]
+  have hharm := fun φ hφ hφs => weak_harmonic_ball hL hPc hE hP0 j hw hsub hout (φ := φ) hφ hφs
+  have hmain := hC w x (1 / 16) hr (by norm_num) hw6 hharm
+  have hball := integral_ball_sq_le hL hPc hE j hw hsub hout
+  have hsq : Real.sqrt (∫ y in Metric.ball x (1 / 16), w y ^ 2) ≤ ‖gaugePsi hL hPc hE j‖ := by
+    calc Real.sqrt (∫ y in Metric.ball x (1 / 16), w y ^ 2)
+        ≤ Real.sqrt (‖gaugePsi hL hPc hE j‖ ^ 2) := Real.sqrt_le_sqrt hball
+      _ = ‖gaugePsi hL hPc hE j‖ := Real.sqrt_sq (norm_nonneg _)
+  calc ‖iteratedFDeriv ℝ k w x‖
+      ≤ C * (1 / 16 : ℝ) ^ (-(k : ℝ) - 3 / 2) * Real.sqrt (∫ y in Metric.ball x (1 / 16), w y ^ 2) :=
+        hmain
+    _ ≤ C * (1 / 16 : ℝ) ^ (-(k : ℝ) - 3 / 2) * ‖gaugePsi hL hPc hE j‖ := by gcongr
+
 end Interior
 
 end MathlibExt.Analysis.Scattering.NearConstantGaugeAssembly3D
