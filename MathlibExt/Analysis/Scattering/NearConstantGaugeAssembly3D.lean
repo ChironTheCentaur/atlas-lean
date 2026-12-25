@@ -1,0 +1,563 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import MathlibExt.Analysis.Scattering.NearConstantGaugeError3D
+public import MathlibExt.Analysis.Scattering.NearConstantLocalUniqueness3D
+public import MathlibExt.Analysis.Scattering.BoxC2Dense3D
+public import MathlibExt.Analysis.Scattering.CaroRogersMollifierDensity3D
+
+/-!
+# Restriction and zero extension between nested cubes
+
+Steps 1-2 of the gauge assembly (rung A2 toward log stability for the anisotropic Calderón
+problem near the identity). For `0 < L ≤ L'`:
+
+* `restrA`, `extA`: restriction `L²(Q_{L'}) → L²(Q_L)` and zero extension `L²(Q_L) → L²(Q_{L'})`
+  of the ambient `ℝ⁴`-valued spaces carrying `(u, ∇u)`.
+* `restrH1`: restriction maps `H¹(Q_{L'})` into `H¹(Q_L)` (by density of `C²` functions,
+  `BoxC2Dense3D.boxC2Dense`).
+* `extA_mem_H10`: zero extension maps `H¹₀(Q_L)` into `H¹₀(Q_{L'})`. A `C²` function vanishing on
+  `∂Q_L`, extended by zero, is an `H¹` limit of smooth functions vanishing near `∂Q_{L'}`: the
+  mollifications of `CaroRogersMollifierDensity3D`, whose support is controlled here by a box
+  rather than a ball (`exists_smooth_H1_approx_box`).
+* `restrH1_extH10`: `r (ext e) = e`.
+-/
+
+@[expose] public noncomputable section
+
+set_option autoImplicit false
+
+open MeasureTheory Set Filter Module Topology
+open scoped ENNReal NNReal RealInnerProductSpace Matrix ContDiff
+
+namespace MathlibExt.Analysis.Scattering.NearConstantGaugeAssembly3D
+
+open MathlibExt.Analysis.Scattering.HelmholtzVolumeScattering
+open MathlibExt.Analysis.Scattering.FaddeevCGOInversionND
+open MathlibExt.Analysis.Scattering.BoxGreensAlessandriniDtN
+open MathlibExt.Analysis.Scattering.CalderonLiouvilleEIT
+open MathlibExt.Analysis.Scattering.AnisotropicCalderon3D
+open MathlibExt.Analysis.Scattering.RoughAnisotropicCalderon3D
+open MathlibExt.Analysis.Scattering.RealAnalyticAnisotropicCalderon3D
+open MathlibExt.Analysis.Scattering.BoxSobolevH1DtN3D hiding closedBox3
+open MathlibExt.Analysis.Scattering.NearConstantLocalUniqueness3D
+
+/-! ### Nested cubes -/
+
+theorem boxSetND_mono {L L' : ℝ} (h : L ≤ L') : boxSetND b3 L ⊆ boxSetND b3 L' := by
+  intro x hx
+  rw [mem_boxSetND_iff] at hx ⊢
+  intro j
+  obtain ⟨h1, h2⟩ := hx j
+  constructor <;> linarith
+
+theorem μBox3_mono {L L' : ℝ} (h : L ≤ L') : μBox3 L ≤ μBox3 L' :=
+  Measure.restrict_mono (boxSetND_mono h) le_rfl
+
+theorem restrict_μBox3 {L L' : ℝ} (h : L ≤ L') :
+    (μBox3 L').restrict (boxSetND b3 L) = μBox3 L := by
+  rw [Measure.restrict_restrict (measurableSet_boxSetND b3 L),
+    inter_eq_left.2 (boxSetND_mono h)]
+
+/-! ### Restriction on the ambient spaces -/
+
+section Restrict
+
+variable {L L' : ℝ}
+
+/-- Restriction `L²(Q_{L'}; ℝ⁴) → L²(Q_L; ℝ⁴)` as a linear map. -/
+def restrLM (h : L ≤ L') : H1Ambient L' →ₗ[ℝ] H1Ambient L where
+  toFun U := ((Lp.memLp U).mono_measure (μBox3_mono h)).toLp U
+  map_add' U V := by
+    refine Lp.ext ?_
+    filter_upwards [((Lp.memLp (U + V)).mono_measure (μBox3_mono h)).coeFn_toLp,
+      ae_mono (μBox3_mono h) (Lp.coeFn_add U V),
+      Lp.coeFn_add (((Lp.memLp U).mono_measure (μBox3_mono h)).toLp U)
+        (((Lp.memLp V).mono_measure (μBox3_mono h)).toLp V),
+      ((Lp.memLp U).mono_measure (μBox3_mono h)).coeFn_toLp,
+      ((Lp.memLp V).mono_measure (μBox3_mono h)).coeFn_toLp] with x h1 h2 h3 h4 h5
+    rw [h1, h3, h2, Pi.add_apply, Pi.add_apply, h4, h5]
+  map_smul' c U := by
+    refine Lp.ext ?_
+    filter_upwards [((Lp.memLp (c • U)).mono_measure (μBox3_mono h)).coeFn_toLp,
+      ae_mono (μBox3_mono h) (Lp.coeFn_smul c U),
+      Lp.coeFn_smul c (((Lp.memLp U).mono_measure (μBox3_mono h)).toLp U),
+      ((Lp.memLp U).mono_measure (μBox3_mono h)).coeFn_toLp] with x h1 h2 h3 h4
+    rw [h1, RingHom.id_apply, h3, h2, Pi.smul_apply, Pi.smul_apply, h4]
+
+theorem norm_restrLM_le (h : L ≤ L') (U : H1Ambient L') : ‖restrLM h U‖ ≤ ‖U‖ := by
+  change ‖((Lp.memLp U).mono_measure (μBox3_mono h)).toLp U‖ ≤ ‖U‖
+  rw [Lp.norm_toLp, Lp.norm_def]
+  exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top U) (eLpNorm_mono_measure _ (μBox3_mono h))
+
+/-- Restriction `L²(Q_{L'}; ℝ⁴) → L²(Q_L; ℝ⁴)`. -/
+def restrA (h : L ≤ L') : H1Ambient L' →L[ℝ] H1Ambient L :=
+  (restrLM h).mkContinuous 1 fun U => by rw [one_mul]; exact norm_restrLM_le h U
+
+theorem coeFn_restrA (h : L ≤ L') (U : H1Ambient L') : (restrA h U : R3 → _) =ᵐ[μBox3 L] U :=
+  ((Lp.memLp U).mono_measure (μBox3_mono h)).coeFn_toLp
+
+end Restrict
+
+/-! ### Zero extension on the ambient spaces -/
+
+section Extend
+
+variable {L L' : ℝ}
+
+theorem memLp_indicator (h : L ≤ L') (U : H1Ambient L) :
+    MemLp ((boxSetND b3 L).indicator U) 2 (μBox3 L') := by
+  rw [memLp_indicator_iff_restrict (measurableSet_boxSetND b3 L).nullMeasurableSet, restrict_μBox3 h]
+  exact Lp.memLp U
+
+/-- Zero extension `L²(Q_L; ℝ⁴) → L²(Q_{L'}; ℝ⁴)` as a linear map. -/
+def extLM (h : L ≤ L') : H1Ambient L →ₗ[ℝ] H1Ambient L' where
+  toFun U := (memLp_indicator h U).toLp _
+  map_add' U V := by
+    refine Lp.ext ?_
+    have hae : ∀ᵐ x ∂((μBox3 L').restrict (boxSetND b3 L)), (U + V : H1Ambient L) x = U x + V x := by
+      rw [restrict_μBox3 h]; exact Lp.coeFn_add U V
+    rw [ae_restrict_iff' (measurableSet_boxSetND b3 L)] at hae
+    filter_upwards [(memLp_indicator h (U + V)).coeFn_toLp,
+      Lp.coeFn_add ((memLp_indicator h U).toLp _) ((memLp_indicator h V).toLp _),
+      (memLp_indicator h U).coeFn_toLp, (memLp_indicator h V).coeFn_toLp, hae]
+      with x h1 h2 h3 h4 h5
+    rw [h1, h2, Pi.add_apply, h3, h4]
+    by_cases hx : x ∈ boxSetND b3 L
+    · simp only [indicator_of_mem hx]; exact h5 hx
+    · simp [indicator_of_notMem hx]
+  map_smul' c U := by
+    refine Lp.ext ?_
+    have hae : ∀ᵐ x ∂((μBox3 L').restrict (boxSetND b3 L)), (c • U : H1Ambient L) x = c • U x := by
+      rw [restrict_μBox3 h]; exact Lp.coeFn_smul c U
+    rw [ae_restrict_iff' (measurableSet_boxSetND b3 L)] at hae
+    filter_upwards [(memLp_indicator h (c • U)).coeFn_toLp,
+      Lp.coeFn_smul c ((memLp_indicator h U).toLp _),
+      (memLp_indicator h U).coeFn_toLp, hae] with x h1 h2 h3 h4
+    rw [h1, RingHom.id_apply, h2, Pi.smul_apply, h3]
+    by_cases hx : x ∈ boxSetND b3 L
+    · simp only [indicator_of_mem hx]; exact h4 hx
+    · simp [indicator_of_notMem hx]
+
+theorem norm_extLM (h : L ≤ L') (U : H1Ambient L) : ‖extLM h U‖ = ‖U‖ := by
+  change ‖(memLp_indicator h U).toLp _‖ = ‖U‖
+  rw [Lp.norm_toLp, Lp.norm_def, eLpNorm_indicator_eq_eLpNorm_restrict
+    (measurableSet_boxSetND b3 L).nullMeasurableSet, restrict_μBox3 h]
+
+/-- Zero extension `L²(Q_L; ℝ⁴) → L²(Q_{L'}; ℝ⁴)`. -/
+def extA (h : L ≤ L') : H1Ambient L →L[ℝ] H1Ambient L' :=
+  (extLM h).mkContinuous 1 fun U => by rw [one_mul, norm_extLM]
+
+theorem norm_extA (h : L ≤ L') (U : H1Ambient L) : ‖extA h U‖ = ‖U‖ := norm_extLM h U
+
+theorem coeFn_extA (h : L ≤ L') (U : H1Ambient L) :
+    (extA h U : R3 → _) =ᵐ[μBox3 L'] (boxSetND b3 L).indicator U :=
+  (memLp_indicator h U).coeFn_toLp
+
+theorem restrA_extA (h : L ≤ L') (U : H1Ambient L) : restrA h (extA h U) = U := by
+  refine Lp.ext ?_
+  have h1 : ∀ᵐ x ∂(μBox3 L), (extA h U : R3 → _) x = (boxSetND b3 L).indicator U x := by
+    have h2 := ae_restrict_of_ae (s := boxSetND b3 L) (coeFn_extA h U)
+    rwa [restrict_μBox3 h] at h2
+  filter_upwards [coeFn_restrA h (extA h U), h1,
+    ae_restrict_mem (μ := volume) (measurableSet_boxSetND b3 L)] with x hx1 hx2 hx3
+  rw [hx1, hx2, indicator_of_mem hx3]
+
+end Extend
+
+/-! ### Restriction of `H¹` functions -/
+
+section RestrictH1
+
+variable {L L' : ℝ}
+
+theorem restrA_embH1 (h : L ≤ L') (hL : 0 < L) (hL' : 0 < L') {g : R3 → ℝ}
+    (hg : ContDiff ℝ 1 g) :
+    restrA h (embH1 L' hL' g hg : H1Ambient L') = (embH1 L hL g hg : H1Ambient L) := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_restrA h (embH1 L' hL' g hg : H1Ambient L'),
+    ae_mono (μBox3_mono h) (memLp_two_μBox3_of_continuous L' (continuous_jet4 hg)).coeFn_toLp,
+    (memLp_two_μBox3_of_continuous L (continuous_jet4 hg)).coeFn_toLp] with x h1 h2 h3
+  exact h1.trans (h2.trans h3.symm)
+
+/-- The restriction of an element of `H¹(Q_{L'})` lies in `H¹(Q_L)`. -/
+theorem restrA_mem (h : L ≤ L') (hL : 0 < L) (u : H1Box3 L') :
+    restrA h (u : H1Ambient L') ∈ H1Box3 L := by
+  have hL' : 0 < L' := hL.trans_le h
+  have hS : IsClosed {u : H1Box3 L' | restrA h (u : H1Ambient L') ∈ H1Box3 L} :=
+    (isClosed_H1Box3 L).preimage ((restrA h).continuous.comp continuous_subtype_val)
+  have hsub : {u : H1Box3 L' | ∃ (g : R3 → ℝ) (hg : ContDiff ℝ 2 g),
+      u = embH1 L' hL' g (hg.of_le (by norm_num))} ⊆
+      {u : H1Box3 L' | restrA h (u : H1Ambient L') ∈ H1Box3 L} := by
+    rintro _ ⟨g, hg, rfl⟩
+    change restrA h _ ∈ H1Box3 L
+    rw [restrA_embH1 h hL hL']
+    exact (embH1 L hL g _).2
+  have hcl := closure_minimal hsub hS
+  rw [Dense.closure_eq (BoxC2Dense3D.boxC2Dense L' hL')] at hcl
+  exact hcl (mem_univ u)
+
+/-- Restriction `H¹(Q_{L'}) → H¹(Q_L)`. -/
+def restrH1 (h : L ≤ L') (hL : 0 < L) : H1Box3 L' →L[ℝ] H1Box3 L :=
+  ((restrA h).comp (H1Box3 L').subtypeL).codRestrict (H1Box3 L) (restrA_mem h hL)
+
+theorem restrH1_coe (h : L ≤ L') (hL : 0 < L) (u : H1Box3 L') :
+    (restrH1 h hL u : H1Ambient L) = restrA h (u : H1Ambient L') := rfl
+
+theorem restrH1_embH1 (h : L ≤ L') (hL : 0 < L) {g : R3 → ℝ} (hg : ContDiff ℝ 1 g) :
+    restrH1 h hL (embH1 L' (hL.trans_le h) g hg) = embH1 L hL g hg :=
+  Subtype.ext (restrA_embH1 h hL (hL.trans_le h) hg)
+
+/-- The integrand of `h1AnisoBilin`. -/
+def bilinDensity (A : AnisoMatR 3) (U V : EuclideanSpace ℝ (Fin 4)) (x : R3) : ℝ :=
+  dotProduct (fun i : Fin 3 => U i.succ) ((A x).mulVec (fun j : Fin 3 => V j.succ))
+
+theorem h1AnisoBilin_eq (L : ℝ) (A : AnisoMatR 3) (u v : H1Box3 L) :
+    h1AnisoBilin L A u v = ∫ x, bilinDensity A (u.1 x) (v.1 x) x ∂(μBox3 L) := rfl
+
+/-- If the energy density of `u, v` vanishes off `Q_L`, the energy on `Q_{L'}` is the energy of
+the restrictions on `Q_L`. -/
+theorem h1AnisoBilin_restr (h : L ≤ L') (hL : 0 < L) (A : AnisoMatR 3) (u v : H1Box3 L')
+    (hz : ∀ᵐ x ∂(μBox3 L'), x ∉ boxSetND b3 L → bilinDensity A (u.1 x) (v.1 x) x = 0) :
+    h1AnisoBilin L' A u v = h1AnisoBilin L A (restrH1 h hL u) (restrH1 h hL v) := by
+  rw [h1AnisoBilin_eq, h1AnisoBilin_eq,
+    ← setIntegral_eq_integral_of_ae_compl_eq_zero hz, restrict_μBox3 h]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_restrA h (u : H1Ambient L'), coeFn_restrA h (v : H1Ambient L')]
+    with x h1 h2
+  change _ = bilinDensity A ((restrA h (u : H1Ambient L')) x) ((restrA h (v : H1Ambient L')) x) x
+  rw [h1, h2]
+
+theorem bilinDensity_of_zero_mat (A : AnisoMatR 3) (U V : EuclideanSpace ℝ (Fin 4)) (x : R3)
+    (hA : A x = 0) : bilinDensity A U V x = 0 := by
+  simp [bilinDensity, hA]
+
+theorem bilinDensity_of_grad_zero_right (A : AnisoMatR 3) (U V : EuclideanSpace ℝ (Fin 4))
+    (x : R3) (hV : ∀ j : Fin 3, V j.succ = 0) : bilinDensity A U V x = 0 := by
+  have h0 : (fun j : Fin 3 => V j.succ) = 0 := funext hV
+  simp [bilinDensity, h0]
+
+theorem bilinDensity_of_grad_zero_left (A : AnisoMatR 3) (U V : EuclideanSpace ℝ (Fin 4))
+    (x : R3) (hU : ∀ j : Fin 3, U j.succ = 0) : bilinDensity A U V x = 0 := by
+  simp [bilinDensity, hU]
+
+end RestrictH1
+
+/-! ### A smooth cube cutoff -/
+
+section Cutoff
+
+/-- A smooth cutoff for cubes: `1` where every `|x j| ≤ a`, `0` where some `|x j| ≥ b`. -/
+def cubeCut (a b : ℝ) (ha : 0 < a) (hab : a < b) (x : R3) : ℝ :=
+  ∏ j : Fin 3, (⟨a, b, ha, hab⟩ : ContDiffBump (0 : ℝ)) (x j)
+
+variable {a b : ℝ} (ha : 0 < a) (hab : a < b)
+
+theorem contDiff_cubeCut {n : ℕ∞} : ContDiff ℝ n (cubeCut a b ha hab) := by
+  unfold cubeCut
+  exact contDiff_prod fun j _ =>
+    (ContDiffBump.contDiff _).comp (EuclideanSpace.proj j : R3 →L[ℝ] ℝ).contDiff
+
+theorem cubeCut_eq_one {x : R3} (hx : ∀ j, |x j| ≤ a) : cubeCut a b ha hab x = 1 := by
+  unfold cubeCut
+  refine Finset.prod_eq_one fun j _ => ContDiffBump.one_of_mem_closedBall _ ?_
+  rw [mem_closedBall_zero_iff, Real.norm_eq_abs]; exact hx j
+
+theorem cubeCut_eq_zero {x : R3} (hx : ∃ j, b ≤ |x j|) : cubeCut a b ha hab x = 0 := by
+  obtain ⟨j, hj⟩ := hx
+  unfold cubeCut
+  refine Finset.prod_eq_zero (Finset.mem_univ j) (ContDiffBump.zero_of_le_dist _ ?_)
+  rw [Real.dist_0_eq_abs]; exact hj
+
+theorem cubeCut_nonneg (x : R3) : 0 ≤ cubeCut a b ha hab x :=
+  Finset.prod_nonneg fun _ _ => ContDiffBump.nonneg _
+
+theorem cubeCut_le_one (x : R3) : cubeCut a b ha hab x ≤ 1 :=
+  Finset.prod_le_one₀ (fun _ _ => ContDiffBump.nonneg _) fun _ _ => ContDiffBump.le_one _
+
+theorem hasCompactSupport_cubeCut : HasCompactSupport (cubeCut a b ha hab) := by
+  refine HasCompactSupport.intro
+    (CaroRogersMollifierDensity3D.isCompact_crClosedBox (2 * b)) fun x hx => ?_
+  apply cubeCut_eq_zero
+  simp only [CaroRogersMollifierDensity3D.crClosedBox, mem_ofPred_eq, not_forall, not_le] at hx
+  obtain ⟨j, hj⟩ := hx
+  exact ⟨j, by linarith⟩
+
+theorem gradVec_cubeCut_eq_zero {x : R3} (hx : ∀ j, |x j| < a) (j : Fin 3) :
+    gradVec (cubeCut a b ha hab) x j = 0 := by
+  have hopen : IsOpen {y : R3 | ∀ j, |y j| < a} := by
+    have : {y : R3 | ∀ j, |y j| < a} = ⋂ j : Fin 3, (fun y : R3 => |y j|) ⁻¹' Iio a := by
+      ext y; simp
+    rw [this]
+    exact isOpen_iInter_of_finite fun j =>
+      isOpen_Iio.preimage (continuous_abs.comp (EuclideanSpace.proj j : R3 →L[ℝ] ℝ).continuous)
+  have hev : cubeCut a b ha hab =ᶠ[𝓝 x] fun _ => (1 : ℝ) :=
+    Filter.eventually_of_mem (hopen.mem_nhds hx) fun y hy =>
+      cubeCut_eq_one ha hab fun j => (hy j).le
+  simp [gradVec, hev.fderiv_eq]
+
+theorem exists_gradVec_cubeCut_le :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ x j, |gradVec (cubeCut a b ha hab) x j| ≤ M := by
+  have hc : Continuous (fderiv ℝ (cubeCut a b ha hab)) :=
+    (contDiff_cubeCut (n := 1) ha hab).continuous_fderiv (by norm_num)
+  obtain ⟨C, hC⟩ := hc.bounded_above_of_compact_support ((hasCompactSupport_cubeCut ha hab).fderiv (𝕜 := ℝ))
+  refine ⟨max C 0, le_max_right _ _, fun x j => ?_⟩
+  rw [← Real.norm_eq_abs]
+  calc ‖gradVec (cubeCut a b ha hab) x j‖
+      ≤ ‖fderiv ℝ (cubeCut a b ha hab) x‖ * ‖EuclideanSpace.single j (1 : ℝ)‖ :=
+        (fderiv ℝ (cubeCut a b ha hab) x).le_opNorm _
+    _ ≤ max C 0 := by
+        rw [(EuclideanSpace.orthonormal_single (𝕜 := ℝ) (ι := Fin 3)).1 j, mul_one]
+        exact (hC x).trans (le_max_left _ _)
+
+end Cutoff
+
+/-! ### Zero extension of `H¹₀` functions -/
+
+section ExtH10
+
+open CaroRogersMollifierDensity3D (crBoxSet)
+
+variable {L L' : ℝ}
+
+theorem boxSetND_eq_crBoxSet (L : ℝ) : boxSetND b3 L = crBoxSet L := by
+  ext x
+  rw [mem_boxSetND_iff]
+  change _ ↔ ∀ j, x j ∈ Ioc (-L / 2) (L / 2)
+  exact forall_congr' fun j => mem_Ioc.symm
+
+/-- A function vanishing on the faces of `Q_L` (`VanishesBoxBdryR`) vanishes at every point with
+one coordinate `±L/2` and the others in `(-L/2, L/2]`. -/
+theorem face_zero {e : R3 → ℝ} (hb : VanishesBoxBdryR L e) (x : R3)
+    (hx : ∃ j, (x j = L / 2 ∨ x j = -L / 2) ∧ ∀ k, k ≠ j → x k ∈ Ioc (-L / 2) (L / 2)) :
+    e x = 0 := by
+  obtain ⟨j, hj, hk⟩ := hx
+  set y : Fin 2 → ℝ := fun k => x (j.succAbove k)
+  have hy : y ∈ boxCube 2 L := Set.mem_univ_pi.2 fun k => hk _ (Fin.succAbove_ne j k)
+  have hxe : ∀ t, x j = t → x = boxPoint b3 j t y := fun t ht => by
+    ext i
+    refine Fin.succAboveCases j ?_ (fun k => ?_) i
+    · rw [← BoxC2Dense3D.inner_b3 j (boxPoint b3 j t y), boxPoint_inner_same, ht]
+    · rw [← BoxC2Dense3D.inner_b3 (j.succAbove k) (boxPoint b3 j t y),
+        boxPoint_inner_succAbove]
+  rcases hj with hj | hj
+  · rw [hxe _ hj]; exact (hb j y hy).1
+  · rw [hxe _ hj]; exact (hb j y hy).2
+
+theorem fderiv_re_apply {u : R3 → ℂ} {x : R3} (hu : DifferentiableAt ℝ u x) (w : R3) :
+    fderiv ℝ (fun y => (u y).re) x w = (fderiv ℝ u x w).re := by
+  have h := Complex.reCLM.hasFDerivAt.comp x hu.hasFDerivAt
+  rw [show (fun y => (u y).re) = Complex.reCLM ∘ u from rfl, h.fderiv]
+  rfl
+
+theorem fderiv_ofReal_apply {e : R3 → ℝ} {x : R3} (he : DifferentiableAt ℝ e x) (w : R3) :
+    fderiv ℝ (fun y => (e y : ℂ)) x w = (fderiv ℝ e x w : ℂ) := by
+  have h := Complex.ofRealCLM.hasFDerivAt.comp x he.hasFDerivAt
+  rw [show (fun y => (e y : ℂ)) = Complex.ofRealCLM ∘ e from rfl, h.fderiv]
+  rfl
+
+theorem norm_le_sum_abs (v : EuclideanSpace ℝ (Fin 4)) : ‖v‖ ≤ ∑ k, |v k| := by
+  rw [EuclideanSpace.norm_eq, Real.sqrt_le_left (by positivity)]
+  simp only [Real.norm_eq_abs, sq_abs, Fin.sum_univ_four]
+  nlinarith [abs_nonneg (v 0), abs_nonneg (v 1), abs_nonneg (v 2), abs_nonneg (v 3),
+    sq_abs (v 0), sq_abs (v 1), sq_abs (v 2), sq_abs (v 3)]
+
+/-- **Smooth approximation of a zero extension.** A `C²` function vanishing on `∂Q_L`, extended by
+zero, is within `ε` in `L²(Q_{L'}; ℝ⁴)` (value and gradient) of a `C²` function vanishing on
+`∂Q_{L'}`: a cube cutoff times the real part of the mollification of
+`CaroRogersMollifierDensity3D.exists_schwartz_H1_approx_box`. -/
+theorem exists_smooth_approx (hL : 0 < L) (hLL : L < L') {e : R3 → ℝ} (he : ContDiff ℝ 2 e)
+    (hb : VanishesBoxBdryR L e) {ε : ℝ} (hε : 0 < ε) :
+    ∃ g : R3 → ℝ, ∃ hg : ContDiff ℝ 2 g, VanishesBoxBdryR L' g ∧
+      ‖extA hLL.le (embH1 L hL e (he.of_le (by norm_num)) : H1Ambient L) -
+        (embH1 L' (hL.trans hLL) g (hg.of_le (by norm_num)) : H1Ambient L')‖ ≤ ε := by
+  have he1 : ContDiff ℝ 1 e := he.of_le (by norm_num)
+  set F : R3 → ℂ := fun x => (e x : ℂ) with hFdef
+  have hF : ContDiff ℝ 2 F := Complex.ofRealCLM.contDiff.comp he
+  have hF1 : ContDiff ℝ 1 F := hF.of_le (by norm_num)
+  have hbdry := CaroRogersMollifierDensity3D.hbdry_of_face hL hF.continuous
+    (fun x hx => by simp [F, face_zero hb x hx])
+  set a := L / 2 + (L' - L) / 6 with ha_def
+  set b := L / 2 + (L' - L) / 3 with hb_def
+  have ha : 0 < a := by rw [ha_def]; linarith
+  have hab : a < b := by rw [ha_def, hb_def]; linarith
+  set χ := cubeCut a b ha hab with hχ
+  have hχs : ContDiff ℝ 2 χ := contDiff_cubeCut (n := 2) ha hab
+  obtain ⟨M, hM0, hM⟩ := exists_gradVec_cubeCut_le ha hab
+  set ε' := ε / (4 + 3 * M) with hε'_def
+  have hε' : 0 < ε' := by positivity
+  obtain ⟨u, -, hu0, hu1⟩ := CaroRogersMollifierDensity3D.exists_schwartz_H1_approx_box hL hL
+    (by nlinarith) hF1 hbdry hε'
+  have hus : ContDiff ℝ 2 (fun x => u x) := u.smooth 2
+  have hur : ContDiff ℝ 2 (fun x => (u x).re) := Complex.reCLM.contDiff.comp hus
+  set g : R3 → ℝ := fun x => χ x * (u x).re with hg_def
+  have hg : ContDiff ℝ 2 g := hχs.mul hur
+  have hg1 : ContDiff ℝ 1 g := hg.of_le (by norm_num)
+  refine ⟨g, hg, ?_, ?_⟩
+  · intro j y _
+    have hp : ∀ t, boxPoint b3 j t y j = t := fun t => by
+      rw [← BoxC2Dense3D.inner_b3, boxPoint_inner_same]
+    have h1 : b ≤ |L' / 2| := by rw [abs_of_pos (by linarith)]; rw [hb_def]; linarith
+    have h2 : b ≤ |-L' / 2| := by
+      rw [neg_div, abs_neg, abs_of_pos (by linarith)]; rw [hb_def]; linarith
+    constructor
+    · simp only [g]
+      rw [show χ _ = 0 from cubeCut_eq_zero ha hab ⟨j, by rw [hp]; exact h1⟩, zero_mul]
+    · simp only [g]
+      rw [show χ _ = 0 from cubeCut_eq_zero ha hab ⟨j, by rw [hp]; exact h2⟩, zero_mul]
+  -- the pointwise difference
+  set α : R3 → ℂ := (crBoxSet L).indicator F - fun x => u x with hα
+  set β : Fin 3 → R3 → ℂ := fun j => (crBoxSet L).indicator
+    (fun x => fderiv ℝ F x (EuclideanSpace.single j 1)) -
+      fun x => fderiv ℝ (fun x => u x) x (EuclideanSpace.single j 1) with hβ
+  set D : R3 → EuclideanSpace ℝ (Fin 4) := (boxSetND b3 L).indicator (jet4 e) - jet4 g with hD
+  set B : R3 → ℝ := fun x => (1 + 3 * M) * ‖α x‖ + ∑ j, ‖β j x‖ with hB
+  have hQ : ∀ x, x ∈ boxSetND b3 L ↔ x ∈ crBoxSet L := fun x => by rw [boxSetND_eq_crBoxSet]
+  have hpt : ∀ x, ‖D x‖ ≤ B x := by
+    intro x
+    have hcomp0 : |D x 0| ≤ ‖α x‖ := by
+      by_cases hx : x ∈ boxSetND b3 L
+      · have hχ1 : χ x = 1 := cubeCut_eq_one ha hab fun j => by
+          have := (mem_boxSetND_iff.1 hx) j
+          rw [abs_le]; constructor <;> linarith [this.1, this.2]
+        have : D x 0 = (α x).re := by
+          simp [hD, hα, indicator_of_mem hx, indicator_of_mem ((hQ x).1 hx), jet4, g, hχ1, F]
+        rw [this]; exact Complex.abs_re_le_norm _
+      · have : D x 0 = -(χ x * (u x).re) := by
+          simp [hD, indicator_of_notMem hx, jet4, g]
+        have hα' : α x = -u x := by
+          simp [hα, indicator_of_notMem (fun h => hx ((hQ x).2 h))]
+        rw [this, hα', norm_neg, abs_neg, abs_mul, abs_of_nonneg (cubeCut_nonneg ha hab x)]
+        calc χ x * |(u x).re| ≤ 1 * ‖u x‖ := by
+              gcongr
+              · exact cubeCut_le_one ha hab x
+              · exact Complex.abs_re_le_norm _
+          _ = ‖u x‖ := one_mul _
+    have hgrad : ∀ j : Fin 3, gradVec g x j =
+        χ x * (fderiv ℝ (fun x => u x) x (EuclideanSpace.single j 1)).re +
+          (u x).re * gradVec χ x j := by
+      intro j
+      have hd := fderiv_mul (hχs.differentiable (by norm_num) x)
+        (hur.differentiable (by norm_num) x)
+      simp only [gradVec, g]
+      change fderiv ℝ (χ * fun x => (u x).re) x _ = _
+      rw [hd, ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
+        ContinuousLinearMap.smul_apply, smul_eq_mul, smul_eq_mul,
+        fderiv_re_apply (hus.differentiable (by norm_num) x)]
+    have hcompj : ∀ j : Fin 3, |D x j.succ| ≤ M * ‖α x‖ + ‖β j x‖ := by
+      intro j
+      by_cases hx : x ∈ boxSetND b3 L
+      · have hlt : ∀ i, |x i| < a := fun i => by
+          have := (mem_boxSetND_iff.1 hx) i
+          rw [abs_lt]; constructor <;> linarith [this.1, this.2]
+        have hχ1 : χ x = 1 := cubeCut_eq_one ha hab fun i => (hlt i).le
+        have h0 : gradVec χ x j = 0 := gradVec_cubeCut_eq_zero ha hab hlt j
+        have : D x j.succ = (β j x).re := by
+          simp only [hD, hβ, Pi.sub_apply, indicator_of_mem hx, indicator_of_mem ((hQ x).1 hx)]
+          change gradVec e x j - gradVec g x j = _
+          rw [hgrad j, hχ1, h0, hFdef, fderiv_ofReal_apply (he1.differentiable one_ne_zero x)]
+          simp [gradVec]
+        rw [this]
+        exact (Complex.abs_re_le_norm _).trans (le_add_of_nonneg_left (by positivity))
+      · have hα' : α x = -u x := by
+          simp [hα, indicator_of_notMem (fun h => hx ((hQ x).2 h))]
+        have hβ' : β j x = -fderiv ℝ (fun x => u x) x (EuclideanSpace.single j 1) := by
+          simp [hβ, indicator_of_notMem (fun h => hx ((hQ x).2 h))]
+        have : D x j.succ = -gradVec g x j := by
+          simp only [hD, Pi.sub_apply, indicator_of_notMem hx]
+          change 0 - gradVec g x j = _
+          ring
+        rw [this, abs_neg, hgrad j, hα', hβ', norm_neg, norm_neg]
+        calc |χ x * (fderiv ℝ (fun x => u x) x (EuclideanSpace.single j 1)).re +
+              (u x).re * gradVec χ x j|
+            ≤ |χ x * (fderiv ℝ (fun x => u x) x (EuclideanSpace.single j 1)).re| +
+              |(u x).re * gradVec χ x j| := abs_add_le _ _
+          _ ≤ 1 * ‖fderiv ℝ (fun x => u x) x (EuclideanSpace.single j 1)‖ + ‖u x‖ * M := by
+              rw [abs_mul, abs_mul, abs_of_nonneg (cubeCut_nonneg ha hab x)]
+              gcongr
+              · exact cubeCut_le_one ha hab x
+              · exact Complex.abs_re_le_norm _
+              · exact Complex.abs_re_le_norm _
+              · exact hM x j
+          _ = M * ‖u x‖ + ‖fderiv ℝ (fun x => u x) x (EuclideanSpace.single j 1)‖ := by ring
+    calc ‖D x‖ ≤ ∑ k, |D x k| := norm_le_sum_abs _
+      _ = |D x 0| + ∑ j : Fin 3, |D x j.succ| := Fin.sum_univ_succ _
+      _ ≤ ‖α x‖ + ∑ j : Fin 3, (M * ‖α x‖ + ‖β j x‖) := by
+          exact add_le_add hcomp0 (Finset.sum_le_sum fun j _ => hcompj j)
+      _ = B x := by
+          rw [Finset.sum_add_distrib, ← Finset.mul_sum]
+          simp only [hB, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+          push_cast; ring
+  -- the `H¹` difference is `D` almost everywhere
+  have hUe' : ∀ᵐ x ∂(μBox3 L'), x ∈ boxSetND b3 L →
+      ((embH1 L hL e he1 : H1Ambient L) : R3 → _) x = jet4 e x := by
+    rw [← ae_restrict_iff' (measurableSet_boxSetND b3 L), restrict_μBox3 hLL.le]
+    exact (memLp_two_μBox3_of_continuous L (continuous_jet4 he1)).coeFn_toLp
+  have hae : ((extA hLL.le (embH1 L hL e he1 : H1Ambient L) -
+      (embH1 L' (hL.trans hLL) g hg1 : H1Ambient L') : H1Ambient L') : R3 → _) =ᵐ[μBox3 L'] D := by
+    filter_upwards [Lp.coeFn_sub (extA hLL.le (embH1 L hL e he1 : H1Ambient L))
+        (embH1 L' (hL.trans hLL) g hg1 : H1Ambient L'),
+      coeFn_extA hLL.le (embH1 L hL e he1 : H1Ambient L),
+      (memLp_two_μBox3_of_continuous L' (continuous_jet4 hg1)).coeFn_toLp, hUe']
+      with x h1 h2 h3 h4
+    rw [h1, Pi.sub_apply, h2]
+    change _ - ((memLp_two_μBox3_of_continuous L' (continuous_jet4 hg1)).toLp (jet4 g)) x = _
+    rw [h3]
+    by_cases hx : x ∈ boxSetND b3 L
+    · simp [hD, indicator_of_mem hx, h4 hx]
+    · simp [hD, indicator_of_notMem hx]
+  -- measurability
+  have hS : MeasurableSet (crBoxSet L) := boxSetND_eq_crBoxSet L ▸ measurableSet_boxSetND b3 L
+  have hαM : Measurable α :=
+    (hF.continuous.measurable.indicator hS).sub u.continuous.measurable
+  have hβM : ∀ j, Measurable (β j) := fun j =>
+    (((hF1.continuous_fderiv (by norm_num)).clm_apply continuous_const).measurable.indicator
+      hS).sub ((hus.continuous_fderiv (by norm_num)).clm_apply continuous_const).measurable
+  have hα2 : eLpNorm α 2 volume ≤ ENNReal.ofReal ε' := hu0
+  have hβ2 : ∀ j, eLpNorm (β j) 2 volume ≤ ENNReal.ofReal ε' := fun j => by
+    have h := hu1 (EuclideanSpace.single j 1)
+    rwa [(EuclideanSpace.orthonormal_single (𝕜 := ℝ) (ι := Fin 3)).1 j, mul_one] at h
+  have hc0 : (0 : ℝ) ≤ 1 + 3 * M := by positivity
+  have hB1 : eLpNorm (fun x => (1 + 3 * M) * ‖α x‖) 2 volume ≤
+      ENNReal.ofReal ((1 + 3 * M) * ε') := by
+    rw [show (fun x => (1 + 3 * M) * ‖α x‖) = (1 + 3 * M) • fun x => ‖α x‖ from rfl,
+      eLpNorm_const_smul, eLpNorm_norm _ hαM.aestronglyMeasurable, Real.enorm_eq_ofReal hc0, ENNReal.ofReal_mul hc0]
+    gcongr
+  have hB2 : eLpNorm (fun x => ∑ j, ‖β j x‖) 2 volume ≤ ENNReal.ofReal (3 * ε') := by
+    rw [show (fun x => ∑ j, ‖β j x‖) = ∑ j : Fin 3, fun x => ‖β j x‖ by ext x; simp]
+    refine (eLpNorm_sum_le (by norm_num)).trans ?_
+    calc ∑ j : Fin 3, eLpNorm (fun x => ‖β j x‖) 2 volume
+        ≤ ∑ _j : Fin 3, ENNReal.ofReal ε' :=
+          Finset.sum_le_sum fun j _ => by
+            rw [eLpNorm_norm _ (hβM j).aestronglyMeasurable]; exact hβ2 j
+      _ = ENNReal.ofReal (3 * ε') := by
+          rw [ENNReal.ofReal_mul (by norm_num)]
+          simp [Finset.sum_const, nsmul_eq_mul]
+  have hBn : eLpNorm B 2 volume ≤ ENNReal.ofReal ε := by
+    calc eLpNorm B 2 volume ≤ eLpNorm (fun x => (1 + 3 * M) * ‖α x‖) 2 volume +
+          eLpNorm (fun x => ∑ j, ‖β j x‖) 2 volume :=
+          eLpNorm_add_le (f := fun x => (1 + 3 * M) * ‖α x‖) (g := fun x => ∑ j, ‖β j x‖)
+            (by norm_num)
+      _ ≤ ENNReal.ofReal ((1 + 3 * M) * ε') + ENNReal.ofReal (3 * ε') := add_le_add hB1 hB2
+      _ = ENNReal.ofReal ε := by
+          rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
+          congr 1
+          rw [hε'_def]
+          field_simp
+          ring
+  rw [Lp.norm_def, eLpNorm_congr_ae hae]
+  refine ENNReal.toReal_le_of_le_ofReal hε.le ?_
+  calc eLpNorm D 2 (μBox3 L') ≤ eLpNorm B 2 (μBox3 L') :=
+        eLpNorm_mono (((continuous_jet4 he1).measurable.indicator
+          (measurableSet_boxSetND b3 L)).sub (continuous_jet4 hg1).measurable).aestronglyMeasurable
+          fun x => by rw [Real.norm_eq_abs (B x)]; exact (hpt x).trans (le_abs_self _)
+    _ ≤ eLpNorm B 2 volume := eLpNorm_mono_measure _ Measure.restrict_le_self
+    _ ≤ _ := hBn
+
+end ExtH10
+
+end MathlibExt.Analysis.Scattering.NearConstantGaugeAssembly3D
