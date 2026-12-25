@@ -3,6 +3,10 @@
         'charts.tgz': 'b1463dc96e8e0b10142bf45a0e9b928d1ce5d9f0a93fc3dc8f7c647b4cc3f263',
         'tri.tgz': '4f405591c28c7d0d6751e0c9d15d4b9e73d6934b0fdc68c4226e5e676dce00f2',
     }),
+    'F21_9': ('linear', {
+        'charts.tgz': 'c23f3c0735834f143d3822fcba9eb10b493c8b89750d56e725a2d383adb3f892',
+        'tri.tgz': '538347cd379144b1fbe7a322cda461e8c63d6554095c06d2072f2673faf0097f',
+    }),
     'F22_6': ('ceil', {
         'charts_all.tgz': '1f294631a2490a81b9b75f8666b7a741fc892d92e313b80d838e41aed38e6d9f',
     }),
