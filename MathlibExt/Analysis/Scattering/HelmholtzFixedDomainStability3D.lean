@@ -194,7 +194,8 @@ theorem domH1Norm_ofBox_le (hL : 0 < L) (hΩ : Ω ⊆ boxSet b L) (v : BoxH1 b L
       (∑ j, d j) ^ 2 := fun i => pow_le_pow_left₀ ENNReal.toReal_nonneg (hD i) 2
   unfold domH1Norm boxH1Norm
   rw [show (3 : ℝ) = Real.sqrt 9 by
-    rw [show (9 : ℝ) = 3 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)], ← Real.sqrt_mul (by norm_num)]
+    rw [show (9 : ℝ) = 3 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)],
+    ← Real.sqrt_mul (by norm_num)]
   refine Real.sqrt_le_sqrt ?_
   have hsq : (∑ j, d j) ^ 2 ≤ 3 * ∑ j, d j ^ 2 := by
     simp only [Fin.sum_univ_three]
@@ -206,7 +207,7 @@ theorem domH1Norm_ofBox_le (hL : 0 < L) (hΩ : Ω ⊆ boxSet b L) (v : BoxH1 b L
   have hu2 : (eLpNorm (DomH1.ofBox b₀ hΩ v).u 2 (domMeasure Ω)).toReal ^ 2 ≤ a ^ 2 :=
     pow_le_pow_left₀ hu0 hu 2
   have ha0 : 0 ≤ a ^ 2 := sq_nonneg _
-  show _ ≤ 9 * (a ^ 2 + ∑ j, d j ^ 2)
+  change _ ≤ 9 * (a ^ 2 + ∑ j, d j ^ 2)
   nlinarith
 
 /-- A bounded potential on the box is bounded on `Ω`. -/
@@ -245,5 +246,369 @@ theorem isDomWeakSol_ofBox {k : ℝ} {q : R3 → ℂ} (hq : BoxBounded b L q) (h
   simpa [DomH1.ofBox] using h0
 
 end Restrict
+
+/-! ### Section 3: the pointwise Fourier bound from data on `Ω` -/
+
+section Pointwise
+
+variable {X : Set R3}
+
+/-- **Pointwise Fourier bound from data on one fixed domain.** As R3's
+`norm_fourier_contrast_le_of_dataDist`, but the weak Cauchy data at wavenumber `k` are given on a
+fixed set `Ω` (`X ⊆ Ω ⊆ closedBall 0 R'`, `2R' < L`) in a fixed frame `b₀`:
+`|𝓕(1_X k²(η₁ − η₂))(ξ/2π)| ≤ 9δ S² + 2L³k²M(2ε + ε²)`. -/
+theorem norm_fourier_contrast_le_of_domData (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R)
+    (hXsub : X ⊆ Metric.closedBall (0 : R3) R) (k : ℝ) (η₁ η₂ : LInfR3 X) (ξ : R3)
+    {s L M δ R' : ℝ} (hs : 0 < s) (hRL : 2 * R < L) (hM₁ : ‖η₁‖ ≤ M) (hM₂ : ‖η₂‖ ≤ M)
+    (hsM : L * k ^ 2 * M / (2 * Real.pi) < s) (hδ : 0 ≤ δ)
+    (b₀ : OrthonormalBasis (Fin 3) ℝ R3) {Ω : Set R3} (hXΩ : X ⊆ Ω)
+    (hΩR : Ω ⊆ Metric.closedBall (0 : R3) R') (hR'L : 2 * R' < L)
+    (hdata : HasDomDataDistLe b₀ Ω k (cgoPotential k X η₁) (cgoPotential k X η₂) δ) :
+    ‖𝓕 (contrastExt X (((k : ℂ) ^ 2) • (η₁ - η₂))) ((2 * Real.pi)⁻¹ • ξ)‖ ≤
+      9 * δ * cgoFrameH1Bound L k ξ s M ^ 2 +
+        L ^ 3 * (2 * k ^ 2 * M) * (2 * remEps L k M s + remEps L k M s ^ 2) := by
+  have hL : 0 < L := by linarith
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans hM₁
+  have hkM : ∀ t : ℝ, 0 ≤ t → t ≤ M → L * k ^ 2 * t / (2 * Real.pi) < s := fun t ht htM =>
+    lt_of_le_of_lt (div_le_div_of_nonneg_right
+      (mul_le_mul_of_nonneg_left htM (by positivity)) (by positivity)) hsM
+  have hc₁ := hkM _ (norm_nonneg _) hM₁
+  have hc₂ := hkM _ (norm_nonneg _) hM₂
+  set f : LInfR3 X := ((k : ℂ) ^ 2) • (η₁ - η₂)
+  set S := cgoFrameH1Bound L k ξ s M
+  set ε := remEps L k M s
+  have hε0 : 0 ≤ ε := remEps_nonneg hL.le hM0 hsM
+  have hα : 0 ≤ cgoAlpha k s := Real.sqrt_nonneg _
+  have hS0 : 0 ≤ S := cgoH1Bound_nonneg hL.le (by positivity) hM0 hsM
+  have hΩbox : Ω ⊆ boxSet (cgoFrame ξ) L := hΩR.trans (closedBall_subset_boxSet hR'L _)
+  have hXbox : X ⊆ boxSet (cgoFrame ξ) L := hXsub.trans (closedBall_subset_boxSet hRL _)
+  set v₁ := cgoBoxH1 (cdot_cgoVec2_self ξ k s) (cgoVec2_im ξ k s) (admissible_cgoVec2 ξ k hs)
+    hL hX η₁ hc₁
+  set v₂ := cgoBoxH1 (cdot_cgoVec1Neg_self ξ k s) (cgoVec1Neg_im ξ k s)
+    (admissible_cgoVec1Neg ξ k hs) hL hX η₂ hc₂
+  -- data part: Alessandrini with error on `Ω`, for the restricted Sylvester–Uhlmann pair
+  have hA := alessandrini_dom_of_dataDist
+    (domBounded_of_boxBounded hΩbox (boxBounded_cgoPotential k hX hXsub hRL η₁))
+    (domBounded_of_boxBounded hΩbox (boxBounded_cgoPotential k hX hXsub hRL η₂)) hdata
+    (isDomWeakSol_ofBox (b₀ := b₀) (boxBounded_cgoPotential k hX hXsub hRL η₁) hΩbox
+      (isBoxWeakSol_cgoWaveR (cdot_cgoVec2_self ξ k s) (cgoVec2_im ξ k s)
+        (admissible_cgoVec2 ξ k hs) hL hX hXsub hRL η₁ hc₁ : IsBoxWeakSol _ _ _ _ v₁))
+    (isDomWeakSol_ofBox (b₀ := b₀) (boxBounded_cgoPotential k hX hXsub hRL η₂) hΩbox
+      (isBoxWeakSol_cgoWaveR (cdot_cgoVec1Neg_self ξ k s) (cgoVec1Neg_im ξ k s)
+        (admissible_cgoVec1Neg ξ k hs) hL hX hXsub hRL η₂ hc₂ : IsBoxWeakSol _ _ _ _ v₂))
+  have hF0 : ∀ x, x ∉ X → (cgoPotential k X η₁ x - cgoPotential k X η₂ x) * v₁.u x * v₂.u x = 0 :=
+    fun x hx => by simp [cgoPotential, indicator_of_notMem hx]
+  have hI : ∫ x in Ω, (cgoPotential k X η₁ x - cgoPotential k X η₂ x) *
+      (DomH1.ofBox b₀ hΩbox v₁).u x * (DomH1.ofBox b₀ hΩbox v₂).u x =
+      cgoProductPairing hX hR k η₁ η₂ f ξ s hRL := by
+    rw [DomH1.ofBox_u, DomH1.ofBox_u,
+      setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => hF0 x fun h => hx (hXΩ h),
+      ← setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => hF0 x fun h => hx (hXbox h)]
+    exact integral_box_potential_sub_mul_eq_pairing hX hR hXsub k η₁ η₂ ξ hs hRL
+  rw [hI] at hA
+  have hN₁ := (domH1Norm_ofBox_le (b₀ := b₀) hL hΩbox v₁).trans
+    (mul_le_mul_of_nonneg_left (boxH1Norm_cgoBoxH1_cgoVec2_le ξ k hs hL hX η₁ hc₁ hM₁ hsM)
+      (by norm_num))
+  have hN₂ := (domH1Norm_ofBox_le (b₀ := b₀) hL hΩbox v₂).trans
+    (mul_le_mul_of_nonneg_left (boxH1Norm_cgoBoxH1_cgoVec1Neg_le ξ k hs hL hX η₂ hc₂ hM₂ hsM)
+      (by norm_num))
+  have hP : ‖cgoProductPairing hX hR k η₁ η₂ f ξ s hRL‖ ≤ 9 * δ * S ^ 2 := by
+    refine hA.trans ?_
+    calc δ * domH1Norm (DomH1.ofBox b₀ hΩbox v₁) * domH1Norm (DomH1.ofBox b₀ hΩbox v₂)
+        ≤ δ * (3 * S) * (3 * S) :=
+          mul_le_mul (mul_le_mul_of_nonneg_left hN₁ hδ) hN₂ (by unfold domH1Norm; positivity)
+            (by positivity)
+      _ = 9 * δ * S ^ 2 := by ring
+  -- remainder part: main's product asymptotics
+  have hE := norm_cgoProductPairing_sub_fourier_le hX hR hXsub k η₁ η₂ f ξ hs hRL hc₁ hc₂
+  have hε₁ : L * k ^ 2 * ‖η₁‖ / (2 * Real.pi * s - L * k ^ 2 * ‖η₁‖) ≤ ε :=
+    remEps_mono hL.le (norm_nonneg _) hM₁ hsM
+  have hε₂ : L * k ^ 2 * ‖η₂‖ / (2 * Real.pi * s - L * k ^ 2 * ‖η₂‖) ≤ ε :=
+    remEps_mono hL.le (norm_nonneg _) hM₂ hsM
+  have hε₁0 : 0 ≤ L * k ^ 2 * ‖η₁‖ / (2 * Real.pi * s - L * k ^ 2 * ‖η₁‖) :=
+    remEps_nonneg hL.le (norm_nonneg _) hc₁
+  have hε₂0 : 0 ≤ L * k ^ 2 * ‖η₂‖ / (2 * Real.pi * s - L * k ^ 2 * ‖η₂‖) :=
+    remEps_nonneg hL.le (norm_nonneg _) hc₂
+  have hf : ‖f‖ ≤ 2 * k ^ 2 * M := by
+    simp only [f]
+    rw [norm_smul, norm_pow, Complex.norm_real, Real.norm_eq_abs, sq_abs]
+    have := (norm_sub_le η₁ η₂).trans (add_le_add hM₁ hM₂)
+    nlinarith [sq_nonneg k]
+  have hE' : ‖cgoProductPairing hX hR k η₁ η₂ f ξ s hRL -
+      𝓕 (contrastExt X f) ((2 * Real.pi)⁻¹ • ξ)‖ ≤
+      L ^ 3 * (2 * k ^ 2 * M) * (2 * ε + ε ^ 2) := by
+    refine hE.trans ?_
+    have hsum := add_le_add (add_le_add hε₁ hε₂) (mul_le_mul hε₁ hε₂ hε₂0 hε0)
+    calc _ ≤ L ^ 3 * (2 * k ^ 2 * M) * (ε + ε + ε * ε) :=
+          mul_le_mul (mul_le_mul_of_nonneg_left hf (by positivity)) hsum (by positivity)
+            (by positivity)
+      _ = _ := by ring
+  calc ‖𝓕 (contrastExt X f) ((2 * Real.pi)⁻¹ • ξ)‖
+      ≤ ‖cgoProductPairing hX hR k η₁ η₂ f ξ s hRL‖ +
+          ‖cgoProductPairing hX hR k η₁ η₂ f ξ s hRL -
+            𝓕 (contrastExt X f) ((2 * Real.pi)⁻¹ • ξ)‖ := by
+        have := norm_sub_le (cgoProductPairing hX hR k η₁ η₂ f ξ s hRL)
+          (cgoProductPairing hX hR k η₁ η₂ f ξ s hRL - 𝓕 (contrastExt X f) ((2 * Real.pi)⁻¹ • ξ))
+        rwa [sub_sub_cancel] at this
+    _ ≤ _ := add_le_add hP hE'
+
+end Pointwise
+
+/-! ### Section 4: band bound, `L²` bound and the two schedules from data on `Ω` -/
+
+section Stability
+
+variable {X : Set R3}
+
+/-- **Pointwise Fourier bound on the band.** With `s = T/(8L)` and all frequencies `ζ` in
+`closedBall 0 ρ`, `8πLρ ≤ T`, the data on the fixed domain `Ω` give
+`|𝓕(1_X k²(η₁ − η₂))(ζ)| ≤ 9δ e^{T/2} (P₀ + P₁ T/(8L))² + C_E / T`. -/
+theorem norm_fourier_le_of_domData_band (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R)
+    (hXsub : X ⊆ Metric.closedBall (0 : R3) R) (k : ℝ) (η₁ η₂ : LInfR3 X) {L M δ T ρ : ℝ}
+    (hRL : 2 * R < L) (hM₁ : ‖η₁‖ ≤ M) (hM₂ : ‖η₂‖ ≤ M) (hδ : 0 ≤ δ)
+    (b₀ : OrthonormalBasis (Fin 3) ℝ R3) {Ω : Set R3} {R' : ℝ} (hXΩ : X ⊆ Ω)
+    (hΩR : Ω ⊆ Metric.closedBall (0 : R3) R') (hR'L : 2 * R' < L)
+    (hdata : HasDomDataDistLe b₀ Ω k (cgoPotential k X η₁) (cgoPotential k X η₂) δ)
+    (hT1 : 8 * L ≤ T) (hT2 : 8 * L * (L * k ^ 2 * M / Real.pi) ≤ T)
+    (hT3 : 8 * Real.pi * L * ρ ≤ T) (ζ : R3) (hζ : ‖ζ‖ ≤ ρ) :
+    ‖𝓕 (contrastExt X (((k : ℂ) ^ 2) • (η₁ - η₂))) ζ‖ ≤
+      9 * δ * Real.exp (T / 2) * (helmP0 L k M + helmP1 L * (T / (8 * L))) ^ 2 +
+        helmCE L k M / T := by
+  have hπ := Real.pi_pos
+  have hL : 0 < L := by linarith
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans hM₁
+  have h8L : 0 < 8 * L := by positivity
+  set s := T / (8 * L) with hsdef
+  have hs1 : 1 ≤ s := by rw [hsdef, le_div_iff₀ h8L]; linarith
+  have hs0 : 0 < s := by linarith
+  have hT0 : 0 < T := by linarith
+  have hsK : L * k ^ 2 * M / Real.pi ≤ s := by rw [hsdef, le_div_iff₀ h8L]; linarith
+  have hsM : L * k ^ 2 * M / (2 * Real.pi) < s := by
+    have : L * k ^ 2 * M / (2 * Real.pi) = L * k ^ 2 * M / Real.pi / 2 := by
+      field_simp
+    rw [this]; linarith
+  set ξ : R3 := (2 * Real.pi) • ζ with hξdef
+  have hζeq : (2 * Real.pi)⁻¹ • ξ = ζ := by
+    rw [hξdef, smul_smul, inv_mul_cancel₀ (by positivity), one_smul]
+  have hξ : ‖ξ‖ ≤ 2 * s := by
+    rw [hξdef, norm_smul, Real.norm_eq_abs, abs_of_pos (by positivity)]
+    have : Real.pi * ρ ≤ s := by rw [hsdef, le_div_iff₀ h8L]; linarith
+    nlinarith
+  have h := norm_fourier_contrast_le_of_domData hX hR hXsub k η₁ η₂ ξ hs0 hRL hM₁ hM₂ hsM hδ
+    b₀ hXΩ hΩR hR'L hdata
+  rw [hζeq] at h
+  have hS := cgoFrameH1Bound_le_band ξ hL hM0 hT1 hT2 hξ
+  rw [← hsdef] at hS
+  have hα : 0 ≤ cgoAlpha k s := Real.sqrt_nonneg _
+  have hS0 : 0 ≤ cgoFrameH1Bound L k ξ s M :=
+    cgoH1Bound_nonneg hL.le (by positivity) hM0 hsM
+  have hdataT : 9 * δ * cgoFrameH1Bound L k ξ s M ^ 2 ≤
+      9 * δ * Real.exp (T / 2) * (helmP0 L k M + helmP1 L * s) ^ 2 := by
+    have hsq := pow_le_pow_left₀ hS0 hS 2
+    have he : (Real.exp (T / 4) * (helmP0 L k M + helmP1 L * s)) ^ 2 =
+        Real.exp (T / 2) * (helmP0 L k M + helmP1 L * s) ^ 2 := by
+      rw [mul_pow, ← Real.exp_nat_mul]; push_cast; ring_nf
+    rw [mul_assoc (9 * δ)]
+    exact mul_le_mul_of_nonneg_left (hsq.trans he.le) (by positivity)
+  obtain ⟨hε1, hε2⟩ := remEps_le_of_ge hL.le hM0 hs0 hsK
+  have hε0 : 0 ≤ remEps L k M s := by
+    unfold remEps
+    have : L * k ^ 2 * M ≤ Real.pi * s := by rw [div_le_iff₀ hπ] at hsK; linarith
+    exact div_nonneg (by positivity) (by nlinarith)
+  have hε : remEps L k M s ≤ 1 := hε1.trans hε2
+  have herr : L ^ 3 * (2 * k ^ 2 * M) * (2 * remEps L k M s + remEps L k M s ^ 2) ≤
+      helmCE L k M / T := by
+    have hq : 2 * remEps L k M s + remEps L k M s ^ 2 ≤ 3 * (L * k ^ 2 * M / Real.pi / s) := by
+      nlinarith
+    have hC : 0 ≤ L ^ 3 * (2 * k ^ 2 * M) := by positivity
+    calc _ ≤ L ^ 3 * (2 * k ^ 2 * M) * (3 * (L * k ^ 2 * M / Real.pi / s)) :=
+          mul_le_mul_of_nonneg_left hq hC
+      _ = helmCE L k M / T := by
+          unfold helmCE; rw [hsdef]; field_simp; ring
+  linarith
+
+/-! ### Section 4: the `L²` bound with a free parameter `T` -/
+
+/-- **`L²` stability with a free parameter `T`.** Under the data hypothesis on the fixed domain `Ω`,
+the a priori Sobolev bound, and `T ≥ 8L`, `T ≥ 8L(Lk²M/π)`, `T ≥ 8πL ρ_T`:
+`‖1_X f‖_{L²} ≤ √(4π/3) 9δ e^{T/2} (P₀ + P₁ T/(8L))² ρ_T^{3/2}
+  + (√(4π/3) C_E + S_H) (T⁻¹)^{2α/(2α+3)}`,
+`f = k²(η₁ − η₂)`, `ρ_T = bandRadius α T`. -/
+theorem norm_contrastL2_le_of_domData_free (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R)
+    (hXsub : X ⊆ Metric.closedBall (0 : R3) R) (k : ℝ) (η₁ η₂ : LInfR3 X) {L M δ T α S_H : ℝ}
+    (hRL : 2 * R < L) (hM₁ : ‖η₁‖ ≤ M) (hM₂ : ‖η₂‖ ≤ M) (hδ : 0 ≤ δ)
+    (b₀ : OrthonormalBasis (Fin 3) ℝ R3) {Ω : Set R3} {R' : ℝ} (hXΩ : X ⊆ Ω)
+    (hΩR : Ω ⊆ Metric.closedBall (0 : R3) R') (hR'L : 2 * R' < L)
+    (hdata : HasDomDataDistLe b₀ Ω k (cgoPotential k X η₁) (cgoPotential k X η₂) δ)
+    (hα : 0 < α) (hSH : 0 ≤ S_H)
+    (hsob_int : Integrable (fun ζ : R3 => ‖ζ‖ ^ (2 * α) *
+      ‖𝓕 (contrastExt X (((k : ℂ) ^ 2) • (η₁ - η₂))) ζ‖ ^ 2) volume)
+    (hsob_le : ∫ ζ : R3, ‖ζ‖ ^ (2 * α) *
+      ‖𝓕 (contrastExt X (((k : ℂ) ^ 2) • (η₁ - η₂))) ζ‖ ^ 2 ≤ S_H ^ 2)
+    (hT1 : 8 * L ≤ T) (hT2 : 8 * L * (L * k ^ 2 * M / Real.pi) ≤ T)
+    (hT3 : 8 * Real.pi * L * bandRadius α T ≤ T) :
+    ‖(memLp_two_contrastExt hX hR hXsub (((k : ℂ) ^ 2) • (η₁ - η₂))).toLp
+        (contrastExt X (((k : ℂ) ^ 2) • (η₁ - η₂)))‖ ≤
+      Real.sqrt (4 * Real.pi / 3) *
+          (9 * δ * Real.exp (T / 2) * (helmP0 L k M + helmP1 L * (T / (8 * L))) ^ 2) *
+          bandRadius α T ^ ((3 : ℝ) / 2) +
+        (Real.sqrt (4 * Real.pi / 3) * helmCE L k M + S_H) * (T⁻¹) ^ (2 * α / (2 * α + 3)) := by
+  have hL : 0 < L := by linarith
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans hM₁
+  have hT0 : 0 < T := by linarith
+  set ρ := bandRadius α T with hρdef
+  have hρ : 0 < ρ := bandRadius_pos hT0
+  set D := 9 * δ * Real.exp (T / 2) * (helmP0 L k M + helmP1 L * (T / (8 * L))) ^ 2 with hD
+  have hD0 : 0 ≤ D := by positivity
+  have hCE := helmCE_nonneg (k := k) hL.le hM0
+  have hE : 0 ≤ D + helmCE L k M / T := by positivity
+  have hF : ∀ ζ ∈ Metric.closedBall (0 : R3) ρ,
+      ‖𝓕 (contrastExt X (((k : ℂ) ^ 2) • (η₁ - η₂))) ζ‖ ≤ D + helmCE L k M / T := by
+    intro ζ hζ
+    rw [mem_closedBall_zero_iff] at hζ
+    exact norm_fourier_le_of_domData_band hX hR hXsub k η₁ η₂ hRL hM₁ hM₂ hδ b₀ hXΩ hΩR hR'L
+      hdata hT1 hT2
+      hT3 ζ hζ
+  have hL2 := norm_contrastL2_le_of_fourier_ball' hX hR hXsub _ hα hSH hρ hE hF hsob_int hsob_le
+  have hbal := optimal_cutoff_balance (A := Real.sqrt (4 * Real.pi / 3) * helmCE L k M)
+    (B := S_H) hα (inv_pos.mpr hT0)
+  have hbal' : Real.sqrt (4 * Real.pi / 3) * helmCE L k M * T⁻¹ * ρ ^ ((3 : ℝ) / 2) +
+      S_H / ρ ^ α = (Real.sqrt (4 * Real.pi / 3) * helmCE L k M + S_H) *
+        (T⁻¹) ^ (2 * α / (2 * α + 3)) := hbal
+  calc _ ≤ Real.sqrt (4 * Real.pi / 3) * (D + helmCE L k M / T) * ρ ^ ((3 : ℝ) / 2) +
+        S_H / ρ ^ α := hL2
+    _ = Real.sqrt (4 * Real.pi / 3) * D * ρ ^ ((3 : ℝ) / 2) +
+        (Real.sqrt (4 * Real.pi / 3) * helmCE L k M * T⁻¹ * ρ ^ ((3 : ℝ) / 2) +
+          S_H / ρ ^ α) := by rw [div_eq_mul_inv]; ring
+    _ = _ := by rw [hbal']
+
+/-- **`k`-explicit logarithmic `L²` stability at wavenumber `k`** (schedule `T = log(1/δ)`).
+For `0 < δ < 1` with `ℓ = log(1/δ) ≥ max(8L, 8L(Lk²M/π), (8πL)^{(2α+3)/(2α+1)})`,
+`‖q₁ − q₂‖_{L²} ≤ 9 √(4π/3) √δ (P₀ + P₁ ℓ/(8L))² ρ_ℓ^{3/2} + (√(4π/3) C_E + S_H) (ℓ⁻¹)^{2α/(2α+3)}`,
+`q₁ − q₂ = 1_X k²(η₁ − η₂)`. All constants explicit and polynomial in `k`; the data part is
+`O(√δ · polylog)`, the error part `O((log 1/δ)^{-2α/(2α+3)})`.
+Scope: weak Cauchy data at wavenumber `k` on ONE fixed set `Ω` with `X ⊆ Ω ⊆ closedBall 0 R'`,
+`2R' < L`, in one fixed frame `b₀` (data term has the extra factor `9`); a priori Sobolev bound
+`S_H`; potentials `k² 1_X η`. -/
+theorem helmholtz_log_stability_fixedDomain (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R)
+    (hXsub : X ⊆ Metric.closedBall (0 : R3) R) (k : ℝ) (η₁ η₂ : LInfR3 X) {L M δ α S_H : ℝ}
+    (hRL : 2 * R < L) (hM₁ : ‖η₁‖ ≤ M) (hM₂ : ‖η₂‖ ≤ M) (hδ0 : 0 < δ)
+    (b₀ : OrthonormalBasis (Fin 3) ℝ R3) {Ω : Set R3} {R' : ℝ} (hXΩ : X ⊆ Ω)
+    (hΩR : Ω ⊆ Metric.closedBall (0 : R3) R') (hR'L : 2 * R' < L)
+    (hdata : HasDomDataDistLe b₀ Ω k (cgoPotential k X η₁) (cgoPotential k X η₂) δ)
+    (hα : 0 < α) (hSH : 0 ≤ S_H)
+    (hsob_int : Integrable (fun ζ : R3 => ‖ζ‖ ^ (2 * α) *
+      ‖𝓕 (contrastExt X (((k : ℂ) ^ 2) • (η₁ - η₂))) ζ‖ ^ 2) volume)
+    (hsob_le : ∫ ζ : R3, ‖ζ‖ ^ (2 * α) *
+      ‖𝓕 (contrastExt X (((k : ℂ) ^ 2) • (η₁ - η₂))) ζ‖ ^ 2 ≤ S_H ^ 2)
+    (hℓ1 : 8 * L ≤ Real.log (1 / δ))
+    (hℓ2 : 8 * L * (L * k ^ 2 * M / Real.pi) ≤ Real.log (1 / δ))
+    (hℓ3 : (8 * Real.pi * L) ^ ((2 * α + 3) / (2 * α + 1)) ≤ Real.log (1 / δ)) :
+    ‖(memLp_two_contrastExt hX hR hXsub (((k : ℂ) ^ 2) • (η₁ - η₂))).toLp
+        (contrastExt X (((k : ℂ) ^ 2) • (η₁ - η₂)))‖ ≤
+      Real.sqrt (4 * Real.pi / 3) *
+          (9 * Real.sqrt δ * (helmP0 L k M + helmP1 L * (Real.log (1 / δ) / (8 * L))) ^ 2) *
+          bandRadius α (Real.log (1 / δ)) ^ ((3 : ℝ) / 2) +
+        (Real.sqrt (4 * Real.pi / 3) * helmCE L k M + S_H) *
+          ((Real.log (1 / δ))⁻¹) ^ (2 * α / (2 * α + 3)) := by
+  have hL : 0 < L := by linarith
+  have hℓ0 : 0 < Real.log (1 / δ) := by linarith
+  have h := norm_contrastL2_le_of_domData_free hX hR hXsub k η₁ η₂ hRL hM₁ hM₂ hδ0.le b₀ hXΩ hΩR
+    hR'L hdata hα
+    hSH hsob_int hsob_le hℓ1 hℓ2 (eightPiL_bandRadius_le hL hα hℓ0 hℓ3)
+  rwa [mul_assoc 9 δ, mul_exp_half_log_inv hδ0] at h
+
+/-- **Increasing stability of Krupchyk–Uhlmann type** (schedule `T = log(1/δ) + 8L|k|`).
+Same hypotheses as `helmholtz_log_stability`. Then
+`‖q₁ − q₂‖_{L²} ≤ 9 √(4π/3) e^{4L|k|} √δ (P₀ + P₁ T/(8L))² ρ_T^{3/2} +
+  (√(4π/3) C_E + S_H) (log(1/δ) + 8L|k|)^{-2α/(2α+3)}`:
+the error part decreases as `|k|` grows, at the price of a Hölder constant `e^{4L|k|}` (as in
+Krupchyk–Uhlmann 2019, Thm 1.2; NOT the polynomial-constant form of INUW 2014, Thm 1.1).
+Note `C_E` itself grows like `k⁴`, so the gain in `k` holds for the rate in `T`, at fixed `C_E`.
+Scope as in `helmholtz_log_stability_fixedDomain` (data on one fixed set `Ω`). -/
+theorem helmholtz_increasing_stability_KU_fixedDomain (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R)
+    (hXsub : X ⊆ Metric.closedBall (0 : R3) R) (k : ℝ) (η₁ η₂ : LInfR3 X) {L M δ α S_H : ℝ}
+    (hRL : 2 * R < L) (hM₁ : ‖η₁‖ ≤ M) (hM₂ : ‖η₂‖ ≤ M) (hδ0 : 0 < δ)
+    (b₀ : OrthonormalBasis (Fin 3) ℝ R3) {Ω : Set R3} {R' : ℝ} (hXΩ : X ⊆ Ω)
+    (hΩR : Ω ⊆ Metric.closedBall (0 : R3) R') (hR'L : 2 * R' < L)
+    (hdata : HasDomDataDistLe b₀ Ω k (cgoPotential k X η₁) (cgoPotential k X η₂) δ)
+    (hα : 0 < α) (hSH : 0 ≤ S_H)
+    (hsob_int : Integrable (fun ζ : R3 => ‖ζ‖ ^ (2 * α) *
+      ‖𝓕 (contrastExt X (((k : ℂ) ^ 2) • (η₁ - η₂))) ζ‖ ^ 2) volume)
+    (hsob_le : ∫ ζ : R3, ‖ζ‖ ^ (2 * α) *
+      ‖𝓕 (contrastExt X (((k : ℂ) ^ 2) • (η₁ - η₂))) ζ‖ ^ 2 ≤ S_H ^ 2)
+    (hℓ1 : 8 * L ≤ Real.log (1 / δ))
+    (hℓ2 : 8 * L * (L * k ^ 2 * M / Real.pi) ≤ Real.log (1 / δ))
+    (hℓ3 : (8 * Real.pi * L) ^ ((2 * α + 3) / (2 * α + 1)) ≤ Real.log (1 / δ)) :
+    ‖(memLp_two_contrastExt hX hR hXsub (((k : ℂ) ^ 2) • (η₁ - η₂))).toLp
+        (contrastExt X (((k : ℂ) ^ 2) • (η₁ - η₂)))‖ ≤
+      Real.sqrt (4 * Real.pi / 3) *
+          (9 * (Real.exp (4 * L * |k|) * Real.sqrt δ) *
+            (helmP0 L k M + helmP1 L * ((Real.log (1 / δ) + 8 * L * |k|) / (8 * L))) ^ 2) *
+          bandRadius α (Real.log (1 / δ) + 8 * L * |k|) ^ ((3 : ℝ) / 2) +
+        (Real.sqrt (4 * Real.pi / 3) * helmCE L k M + S_H) *
+          ((Real.log (1 / δ) + 8 * L * |k|)⁻¹) ^ (2 * α / (2 * α + 3)) := by
+  have hL : 0 < L := by linarith
+  have hℓ0 : 0 < Real.log (1 / δ) := by linarith
+  have hk : 0 ≤ 8 * L * |k| := by positivity
+  set T := Real.log (1 / δ) + 8 * L * |k| with hTdef
+  have hT0 : 0 < T := by linarith
+  have h := norm_contrastL2_le_of_domData_free hX hR hXsub k η₁ η₂ hRL hM₁ hM₂ hδ0.le b₀ hXΩ hΩR
+    hR'L hdata hα
+    hSH hsob_int hsob_le (by linarith) (by linarith)
+    (eightPiL_bandRadius_le hL hα hT0 (by linarith))
+  have he : δ * Real.exp (T / 2) = Real.exp (4 * L * |k|) * Real.sqrt δ := by
+    rw [← mul_exp_half_log_inv hδ0, hTdef, show (Real.log (1 / δ) + 8 * L * |k|) / 2 =
+      Real.log (1 / δ) / 2 + 4 * L * |k| by ring, Real.exp_add]
+    ring
+  rwa [mul_assoc 9 δ, he] at h
+
+/-- **The hypotheses of `helmholtz_log_stability_fixedDomain` hold together** (with `η₁ = η₂`,
+for any set `Ω` and frame `b₀`: the data, Sobolev and threshold hypotheses are not
+contradictory; the geometric ones hold with `Ω = R' = closedBall 0 R`, `R' = R`). -/
+theorem helmholtz_log_stability_fixedDomain_hyps_consistent (hX : MeasurableSet X) (k : ℝ)
+    (η : LInfR3 X) {L α : ℝ} (hL : 0 < L) (b₀ : OrthonormalBasis (Fin 3) ℝ R3) (Ω : Set R3) :
+    ∃ M δ S_H : ℝ, ‖η‖ ≤ M ∧ 0 < δ ∧ 0 ≤ S_H ∧
+      HasDomDataDistLe b₀ Ω k (cgoPotential k X η) (cgoPotential k X η) δ ∧
+      Integrable (fun ζ : R3 => ‖ζ‖ ^ (2 * α) *
+        ‖𝓕 (contrastExt X (((k : ℂ) ^ 2) • (η - η))) ζ‖ ^ 2) volume ∧
+      (∫ ζ : R3, ‖ζ‖ ^ (2 * α) *
+        ‖𝓕 (contrastExt X (((k : ℂ) ^ 2) • (η - η))) ζ‖ ^ 2) ≤ S_H ^ 2 ∧
+      8 * L ≤ Real.log (1 / δ) ∧
+      8 * L * (L * k ^ 2 * ‖η‖ / Real.pi) ≤ Real.log (1 / δ) ∧
+      (8 * Real.pi * L) ^ ((2 * α + 3) / (2 * α + 1)) ≤ Real.log (1 / δ) := by
+  set ℓ := 8 * L + 8 * L * (L * k ^ 2 * ‖η‖ / Real.pi) +
+    (8 * Real.pi * L) ^ ((2 * α + 3) / (2 * α + 1)) with hℓ
+  have h1 : 0 ≤ 8 * L * (L * k ^ 2 * ‖η‖ / Real.pi) := by positivity
+  have h2 : 0 ≤ (8 * Real.pi * L) ^ ((2 * α + 3) / (2 * α + 1)) :=
+    Real.rpow_nonneg (by positivity) _
+  have hlog : Real.log (1 / Real.exp (-ℓ)) = ℓ := by
+    rw [one_div, Real.log_inv, Real.log_exp, neg_neg]
+  have hz : (((k : ℂ) ^ 2) • (η - η) : LInfR3 X) = 0 := by rw [sub_self, smul_zero]
+  have hF : ∀ ζ : R3, 𝓕 (contrastExt X 0) ζ = 0 := by
+    intro ζ
+    have h0 : ((0 : LInfR3 X) : R3 → ℂ) =ᵐ[(volume : Measure R3).restrict X] 0 :=
+      Lp.coeFn_zero _ _ _
+    have hae : contrastExt X 0 =ᵐ[volume] fun _ => (0 : ℂ) := by
+      filter_upwards [(ae_restrict_iff' hX).mp h0] with x hx
+      unfold contrastExt
+      by_cases hxX : x ∈ X
+      · rw [indicator_of_mem hxX, hx hxX]; rfl
+      · rw [indicator_of_notMem hxX]
+    rw [Real.fourier_eq]
+    refine (integral_congr_ae ?_).trans (integral_zero R3 ℂ)
+    filter_upwards [hae] with x hx
+    simp [hx]
+  refine ⟨‖η‖, Real.exp (-ℓ), 0, le_rfl, Real.exp_pos _, le_rfl,
+    (hasDomDataDistLe_self k _).mono (Real.exp_pos _).le, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hz]
+    simp only [hF, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero]
+    exact integrable_zero _ _ _
+  · rw [hz]; simp [hF]
+  · rw [hlog]; linarith
+  · rw [hlog]; linarith
+  · rw [hlog]; linarith
+
+end Stability
 
 end MathlibExt.Analysis.Scattering.HelmholtzFixedDomainStability3D

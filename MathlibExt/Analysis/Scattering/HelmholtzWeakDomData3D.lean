@@ -44,7 +44,8 @@ variable (b : OrthonormalBasis (Fin 3) ℝ R3) (Ω : Set R3)
 /-- Lebesgue measure restricted to the domain `Ω`. -/
 abbrev domMeasure : Measure R3 := (volume : Measure R3).restrict (Ω)
 
-/-- A **weak `H¹(Ω)` representative** (derivatives along the frame `b`): a function `u` with weak frame derivatives
+/-- A **weak `H¹(Ω)` representative** (derivatives along the frame `b`): a function `u` with
+weak frame derivatives
 `D j = ∂_{b j} u` (tested on `C¹` functions with compact support in the domain), all in `L²(Q)`. -/
 structure DomH1 where
   /-- the function -/
@@ -217,8 +218,10 @@ theorem domForm_sub_domForm {k : ℝ} {q₁ q₂ : R3 → ℂ} (hq₁ : DomBound
     (hq₂ : DomBounded Ω q₂) (v w : DomH1 b Ω) :
     domForm b Ω k q₂ v w - domForm b Ω k q₁ v w =
       ∫ x in Ω, (q₁ x - q₂ x) * v.u x * w.u x := by
-  have i1 := dom_integrableOn_mul_of_memLp (dom_memLp_potential_mul (k := k) hq₁ v.memLp_u) w.memLp_u
-  have i2 := dom_integrableOn_mul_of_memLp (dom_memLp_potential_mul (k := k) hq₂ v.memLp_u) w.memLp_u
+  have i1 := dom_integrableOn_mul_of_memLp (dom_memLp_potential_mul (k := k) hq₁ v.memLp_u)
+    w.memLp_u
+  have i2 := dom_integrableOn_mul_of_memLp (dom_memLp_potential_mul (k := k) hq₂ v.memLp_u)
+    w.memLp_u
   unfold domForm domFormRaw
   rw [sub_sub_sub_cancel_left, ← integral_sub i1 i2]
   refine integral_congr_ae (Eventually.of_forall fun x => ?_)
@@ -363,7 +366,8 @@ theorem IsDomTest.fderiv_eq_zero {φ : R3 → ℂ} (hφ : IsDomTest Ω φ) {x : 
     (hx : x ∉ Ω) (v : R3) : fderiv ℝ φ x v = 0 :=
   dom_fderiv_eq_zero_of_tsupport_subset hφ.2.2 hx v
 
-/-- For a domain test, set integrals over the domain of `F φ` and `F ∂_{b j} φ` are whole-space ones. -/
+/-- For a domain test, set integrals over the domain of `F φ` and `F ∂_{b j} φ` are whole-space
+ones. -/
 theorem IsDomTest.setIntegral_mul {φ : R3 → ℂ} (hφ : IsDomTest Ω φ) (F : R3 → ℂ) :
     ∫ x in Ω, F x * φ x = ∫ x, F x * φ x :=
   setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by simp [hφ.eq_zero hx]
