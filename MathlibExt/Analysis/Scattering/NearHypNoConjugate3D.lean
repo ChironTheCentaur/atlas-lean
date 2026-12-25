@@ -380,4 +380,60 @@ theorem metricJacobi_conformal_sq_lower {p θ c : Ed d}
 
 end Bridge
 
+/-! ## C3 for the hyperbolic background: `‖J_x(t)‖ ≥ t ‖c‖ / 4` on the slab -/
+
+section HypLower
+
+open MathlibExt.Analysis.Scattering.GeodesicFlowXRayPassage2D
+open MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D hiding sphereLift
+open MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D
+open MathlibExt.Analysis.Scattering.HyperbolicBackground3D
+open MathlibExt.Analysis.Scattering.HyperbolicSimple3D
+open MathlibExt.Analysis.Scattering.NearHypSimple3D
+
+local notation "E3" => Ed 3
+local notation "G₀" => conformalCometric hypMu
+
+variable {R : ℝ} (hR : 0 < R)
+
+/-- **The `G₀` Jacobi field grows linearly.** Along a `G₀`-unit trajectory from `(p, θ)` that stays
+in `ball 0 R` and in the slab `x₀ > -1/2` on `[0, N]`, the Jacobi field with data `(0, c)` has
+`t ‖c‖ ≤ 4 ‖J_x(t)‖` on `[0, N]`. -/
+theorem metricJacobi_hyp_lower {p θ c : E3} (hθ : metricHam G₀ (p, θ) = 1 / 2) {N : ℝ}
+    (hN : 0 < N)
+    (hlt : ∀ s ∈ Icc 0 N, ‖(metricFlow (isCometric_conformal contDiff_hypMu) hR s (p, θ)).1‖ < R)
+    (hslab : ∀ s ∈ Icc 0 N,
+      -1 / 2 < (metricFlow (isCometric_conformal contDiff_hypMu) hR s (p, θ)).1 0) :
+    ∀ t ∈ Icc 0 N, t * ‖c‖ ≤
+      4 * ‖(metricJacobi (isCometric_conformal contDiff_hypMu) hR p θ c t).1‖ := by
+  intro t ht
+  have h := metricJacobi_conformal_sq_lower contDiff_hypMu hR (c := c) hθ hN hlt
+    (fun s hs X Y => curvForm_conf_hyp_nonneg (hslab s hs) X Y) t ht
+  set x := (metricFlow (isCometric_conformal contDiff_hypMu) hR t (p, θ)).1
+  set J := (metricJacobi (isCometric_conformal contDiff_hypMu) hR p θ c t).1
+  have hx : -1 / 2 < x 0 := hslab t ht
+  have hp : -1 / 2 < p 0 := by
+    have := hslab 0 ⟨le_rfl, hN.le⟩
+    rwa [metricFlow_zero] at this
+  rw [exp_neg_two_hypMu hp.le, show 2 * hypMu x = -(-2 * hypMu x) by ring, Real.exp_neg,
+    exp_neg_two_hypMu hx.le] at h
+  have hx1 : 0 < 1 + x 0 := by linarith
+  have hp1 : 1 / 2 < 1 + p 0 := by linarith
+  have h2 : (1 + x 0) ^ 2 * ((1 + p 0) ^ 2 * ‖c‖ ^ 2 * t ^ 2) ≤ ‖J‖ ^ 2 := by
+    have := mul_le_mul_of_nonneg_left h (sq_nonneg (1 + x 0))
+    have hne : (1 + x 0) ^ 2 ≠ 0 := by positivity
+    rw [← mul_assoc ((1 + x 0) ^ 2) ((1 + x 0) ^ 2)⁻¹, mul_inv_cancel₀ hne, one_mul] at this
+    linarith
+  have h3 : (t * ‖c‖ / 4) ^ 2 ≤ ‖J‖ ^ 2 := by
+    have hxp : 1 / 4 ≤ (1 + x 0) * (1 + p 0) := by nlinarith
+    have hq : (t * ‖c‖ / 4) ^ 2 ≤ ((1 + x 0) * (1 + p 0)) ^ 2 * (t * ‖c‖) ^ 2 := by
+      have := pow_le_pow_left₀ (by norm_num) hxp 2
+      have h0 : 0 ≤ (t * ‖c‖) ^ 2 := sq_nonneg _
+      nlinarith
+    nlinarith
+  have := pow_le_pow_iff_left₀ (by have := ht.1; positivity) (norm_nonneg J) two_ne_zero |>.1 h3
+  linarith
+
+end HypLower
+
 end MathlibExt.Analysis.Scattering.NearHypNoConjugate3D
