@@ -16,6 +16,9 @@ PKG=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder; DIR=${PKG
 W=scripts/jaswal_ladder/wire; T=$(mktemp -d); fail=0
 FIN=$(python3 -I -c "print(*eval(open('$W/finished.txt').read()))")
 echo "head $(git rev-parse HEAD)  dirty $(git status --porcelain | wc -l)  date $(date -u +%FT%TZ)  finished: $FIN"
+# The axiom audit maps three files per module, so five ladder files already pass Linux's default of 65530 mappings per
+# process; lean then only says "failed to read file ...olean".
+[ "$(cat /proc/sys/vm/max_map_count)" -ge 262144 ] || { echo "MAP_LIMIT_LOW: sysctl -w vm.max_map_count=1048576"; echo "GATE FAIL"; exit 1; }
 echo "== 1. regenerate"
 python3 -I $W/wire.py check && echo "REGEN_OK" || { echo REGEN_DIFF; fail=1; }
 for f in $FIN; do sha256sum $DIR/Wired/$f.lean; done; sha256sum $DIR/CapstoneWired.lean
