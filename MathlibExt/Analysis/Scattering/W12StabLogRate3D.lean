@@ -759,7 +759,74 @@ theorem pw_dataT (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (hs1 
   simp only [dataT, dataOmega, dataCoefA, dataCoefB]
 
 
+/-- The real bound along the schedule. -/
+def rateF (B R A M s L : ℝ) (T : ℝ) : ℝ :=
+  finalBoundSmoothR B R A A (omegaS M s) (omegaS M s) T (T ^ (s / 24)) (T ^ (1 / 6 : ℝ))
+    (T ^ (1 / 2 : ℝ)) (T ^ (1 / 3 : ℝ)) (T ^ (s / 6 - 1)) (T ^ (s ^ 2 / 192)) (T ^ (s ^ 2 / 192))
+    (T ^ (s ^ 2 / 1152)) (dataT B A M s L T)
+
+/-- **The whole bound decays like `T^{-s³/576}`.** -/
+theorem pw_rateF (R : ℝ) (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (hs1 : s ≤ 1)
+    {L : ℝ} (hL : 0 < L) : Pw (-(s ^ 3 / 576)) (fun T => rateF B R A M s L T) := by
+  have hs2 : s ^ 2 ≤ s := by nlinarith
+  have hs3 : s ^ 3 ≤ s ^ 2 := by nlinarith [sq_nonneg s]
+  have hs2' : 0 ≤ s ^ 2 := sq_nonneg s
+  have hs3' : 0 ≤ s ^ 3 := by positivity
+  have hst := pw_stabRate (B := B) (A := A) hB hA hM hs hs1
+  have hD := pw_dataT (L := L) hB hA hM hs hs1 hL
+  have hk := pw_kerOmega (B := B) (A := A) R hB hA hM hs hs1
+  have hsy := pw_symM (A := A) R hs
+  have hball := ((((pw_rho (s ^ 2 / 192)).pow 3).const_mul (4 * π / 3)).mul
+    ((hsy.mul (hst.add' hD le_rfl (by nlinarith))).add (hsy.mul (hk.add' hk (e := -(s ^ 2 / 24))
+      (by nlinarith) (by nlinarith))))).const_mul ((2 * π) ^ 3)⁻¹
+  have t1 := ((pw_const ((Real.exp B * B) ^ 2 * (volume (closedBall (0 : R3) R)).toReal)).sqrt).mul
+    hball.sqrt
+  have he := pw_epsU (A := A) hA hM hs hs1
+  have t2 := (he.add he).const_mul (Real.exp B * B * kerL1)
+  have hw := (pw_omegaS (M := M) (s := s) (4 / (2 * π)) (s ^ 2 / 192) (by positivity)
+    (g := fun T => 4 / (2 * π * T ^ (s ^ 2 / 192))) (Eventually.of_forall fun T => by ring)).pow_two
+  have t3 := (((pw_const (2 * (Real.exp B * (B + 1)) ^ 2 * (A + A))).sqrt).mul
+    (((hw.add hw).const_mul 2).const_mul 3).sqrt).const_mul 3
+  have hinv : Pw (-(s ^ 2 / 192) + -(s ^ 2 / 192))
+      (fun T => ((2 * π * T ^ (s ^ 2 / 192)) ^ 2)⁻¹) :=
+    (((Pw.inv_rpow (a := s ^ 2 / 192)).mul (Pw.inv_rpow (a := s ^ 2 / 192))).const_mul
+      ((2 * π) ^ 2)⁻¹).congr (Eventually.of_forall fun T => by ring)
+  have t4 := (hinv.mul_const (2 * (Real.exp B * (B + 1)) ^ 2 * (A + A))).sqrt.mul
+    ((pw_rpow (s ^ 2 / 192)).mul_const (A + A)).sqrt
+  have t5 := (he.add he).const_mul (Real.exp B * B)
+  have := (((t1.add' t2 (e := -(s ^ 3 / 576)) (by push_cast; nlinarith) le_rfl).add' t3 le_rfl
+    (by nlinarith)).add' t4 le_rfl (by nlinarith)).add' t5 le_rfl le_rfl
+  exact this.congr (Eventually.of_forall fun T => by simp only [rateF, finalBoundSmoothR])
+
 end Decay
+
+/-! ## Non-negativity of the pieces -/
+
+section Nonneg
+
+variable {B : ℝ} {ω₁ ω₂ : ℝ → ℝ}
+
+theorem stabRate_nonneg' (hB : 0 ≤ B) (hω₁ : ∀ t, 0 ≤ ω₁ t) (hω₂ : ∀ t, 0 ≤ ω₂ t)
+    {A₁ A₂ : ℝ} (hA₁ : 0 ≤ A₁) (hA₂ : 0 ≤ A₂)
+    {T T₀ T' ρ₁ ρ₂ lam : ℝ} (hT : 0 ≤ T) (hT₀ : 0 ≤ T₀) (hT' : 0 ≤ T') (hρ₁ : 0 ≤ ρ₁)
+    (hρ₂ : 0 ≤ ρ₂) (hlam : 0 ≤ lam) :
+    0 ≤ stabRate B A₁ A₂ ω₁ ω₂ T T₀ T' ρ₁ ρ₂ lam := by
+  have := molKap_nonneg; have := molC_nonneg' B
+  have := hω₁ T⁻¹; have := hω₁ T'⁻¹; have := hω₁ (4 / ρ₁); have := hω₁ T₀⁻¹
+  have := hω₂ T⁻¹; have := hω₂ T'⁻¹; have := hω₂ (4 / ρ₁); have := hω₂ T₀⁻¹
+  have : 0 ≤ ∫ y : R3, molKer 1 y ^ 2 := integral_nonneg fun _ => sq_nonneg _
+  have := vMax_nonneg B T₀
+  have := vgMass_nonneg B A₁ ω₁ hA₁ hB hω₁ T; have := vgMass_nonneg B A₂ ω₂ hA₂ hB hω₂ T
+  have := vgMass_nonneg B A₁ ω₁ hA₁ hB hω₁ T₀; have := vgMass_nonneg B A₂ ω₂ hA₂ hB hω₂ T₀
+  unfold stabRate srcOmega gamOmega vbOmega dVOmega kRateExplicit cstR phiMass gL2
+  positivity
+
+theorem symM_nonneg' (R : ℝ) {A₁ A₂ ρ : ℝ} (hA₁ : 0 ≤ A₁) (hA₂ : 0 ≤ A₂) (hρ : 0 ≤ ρ) :
+    0 ≤ symM R A₁ A₂ ρ := by
+  have := volB_nonneg R; unfold symM; positivity
+
+end Nonneg
+
 
 
 end MathlibExt.Analysis.Scattering.W12StabLogRate3D
