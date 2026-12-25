@@ -16,8 +16,15 @@ EC=${ENGINE_CHECK:-/mnt/project-files/board-1215-sidework/JASWAL-FINISH/engine/c
 eo=$(python3 -I "$EC" "$ROOT" 2>&1); set -- $eo
 [ "${1:-}" = ENGINE_B_OK ] && [ -n "${2:-}" ] || { echo "ENGINE CHECK FAILED: $eo"; exit 3; }
 export ENGINE_HASH=$2; echo "engine $ENGINE_HASH"
+# preflight (12-25, after a fresh helper without python-flint failed 4 batches in 63 s): refuse to start without
+# the generator's library or the deposit, and stop after FAILSTOP (3) failed batches in a row, so a broken setup
+# cannot mark the queue failed batch after batch
+python3 -c "import flint" 2>/dev/null || { echo "PREFLIGHT FAILED: python3 cannot import flint (pip install python-flint==0.9.0)"; exit 6; }
+[ -d "$DEP/certificates" ] || { echo "PREFLIGHT FAILED: no deposit at DEP=$DEP"; exit 6; }
 Q=$RUNS/SWEEP_QUEUE.tsv; mkdir -p "$RUNS/claims"; export CORNERS=${CORNERS:-1}
+nf=0
 grep -v '^#' "$Q" | while IFS=$'\t' read -r n rel sl ty br co nc fg; do
+  [ "$nf" -ge "${FAILSTOP:-3}" ] && { echo "[$(date -u +%FT%TZ)] $OWNER: STOPPED after $nf failed batches in a row (check the setup)"; exit 7; }
   [ $((10#$n)) -lt $FIRST ] || [ $((10#$n)) -gt $LAST ] && continue
   # SLICES / NOT_SLICES: extended regexes on the slice name (e.g. one driver for the memory-heavy degree-16 slices)
   [ -n "${SLICES:-}" ] && ! echo "$sl" | grep -Eqx "$SLICES" && continue
@@ -33,10 +40,11 @@ grep -v '^#' "$Q" | while IFS=$'\t' read -r n rel sl ty br co nc fg; do
   echo "[$(date -u +%FT%TZ)] batch $n $sl $PC ($nc cells) start"
   # a piece without cells has nothing to plant in: its slice's plants run on another piece (SWEEP_QUEUE full_gate)
   [ "$nc" = 0 ] && fg=0
-  scripts/jaswal_slices/cells/prep_slice.sh "$DEP" "$rel" "$sl" || { echo "batch $n PREP FAILED"; echo "prep" > "$RUNS/claims/$n.failed"; continue; }
+  scripts/jaswal_slices/cells/prep_slice.sh "$DEP" "$rel" "$sl" || { echo "batch $n PREP FAILED"; echo "prep" > "$RUNS/claims/$n.failed"; nf=$((nf+1)); continue; }
   GATE_FULL=$fg scripts/jaswal_slices/cells/run_piece3.sh "$DEP" "$rel" "$sl" "$ty" "$br" "$co" "$J" "$RUNS"; prc=$?
   if [ $prc = 5 ]; then echo "batch $n PARTIAL (corner cells deferred)"; date -u +%FT%TZ > "$RUNS/claims/$n.partial"
-  elif [ $prc != 0 ]; then echo "batch $n FAILED"; date -u +%FT%TZ > "$RUNS/claims/$n.failed"; fi
+  elif [ $prc != 0 ]; then echo "batch $n FAILED"; date -u +%FT%TZ > "$RUNS/claims/$n.failed"; nf=$((nf+1)); fi
+  [ $prc = 0 ] || [ $prc = 5 ] && nf=0
   echo "[$(date -u +%FT%TZ)] batch $n end"
-done
+done; [ $? = 7 ] && exit 7
 echo "[$(date -u +%FT%TZ)] $OWNER: queue walked"
