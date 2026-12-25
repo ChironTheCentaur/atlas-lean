@@ -127,8 +127,12 @@ Each chart ends in a public theorem `cNN` (`ChartOK`, or `ChartK` for a file wit
 (`hh`, `hn`), stated on `DataM/<F>`, the data module of the pair rows and scalars (#1234). When all 104 charts of a file are
 built, `gen_triples.py` writes the four dispatches and `Tri.triples`: `TripleChartsK` under `Tab.kapQ` (without ceilings: `TripleCharts`) for every
 triple row of the file. `run_file.sh` builds it and checks its axioms. It then saves the whole file as one
-archive (`save_all.sh`, read back before the partial ones go). N22 m6 is done (2026-12-24): 104 charts and `Tri.triples`,
-standard axioms only.
+archive (`save_all.sh`, read back before the partial ones go). All 8 files are done (2026-12-25): 104 charts and `Tri.triples` each,
+standard axioms only, none on the PC.
+
+The charts import `T2a/FastFEx`, `FastFExPieces` and `FExBridge`, taken unchanged from the cut-cell kit (#1113) so that the built files
+fit the assembly (#1250). The driver records a hash of the three with every build (`esha` in `state.jsonl`) and rebuilds a chart made with
+others. `save_oleans.sh` saves the built modules of a finished file next to its sources.
 The older `Data/F22_6` and `Data/F23_5` (triples only) are gone: they defined the same names as `DataM`.
 ## N22 / N23 pair rows: `FormDataM` (part A, 2026-12-23)
 
