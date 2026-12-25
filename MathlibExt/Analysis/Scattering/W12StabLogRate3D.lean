@@ -8,7 +8,12 @@ module
 public import MathlibExt.Analysis.Scattering.W12StabFinalSmooth3D
 
 /-!
-# An explicit logarithmic rate for rough `W^{1,2}` Calderón stability (SB6e)
+# A log rate, explicit exponent, for `W^{1,2}` Calderón stability with an order-`s` modulus (SB6e)
+
+The class is `W^{1,2}` with an `L²` translation modulus of order `s` on `∇ log γ` (roughly
+`log γ ∈ B^{1+s}_{2,∞}`), not bare `W^{1,2}`. The exponent is explicit, the constants `C₀, δ₀` are
+existential. The bound is on `‖∇(log γ₁ − log γ₂)‖₂²` (up to `1/4`), not on `‖γ₁ − γ₂‖`, and the
+data are the weak Dirichlet-to-Neumann maps on a cube containing `supp(γ_j − 1)`.
 
 CAL-STAB-ROUGH-W12-3D, SB6e. For the class of conductivities `c ≤ γ ≤ C`, `γ = 1` off `B_R`,
 `γ ∈ W^{1,2}`, whose `a = ∇ log √γ` has `‖a‖₂² ≤ Ā` and the `L²` translation modulus
@@ -844,7 +849,8 @@ def rateTheta (s : ℝ) : ℝ := s ^ 3 / 576
 
 set_option maxHeartbeats 1600000 in
 -- the final assembly
-/-- **SB6e headline: an explicit logarithmic rate for rough `W^{1,2}` Calderón stability.**
+/-- **SB6e headline: a logarithmic rate (explicit exponent, existential constant) for `W^{1,2}`
+Calderón stability with an order-`s` `L²` modulus on `∇ log γ`.**
 Fix `c, C, R`, a box side `L ≥ 2(R+2)`, `Ā ≥ 0`, `M ≥ 0` and `0 < s ≤ 1`. There are `C₀` and
 `δ₀ > 0`, depending only on these, such that for every two conductivities `γ₁, γ₂` with
 `c ≤ γ_j ≤ C`, `γ_j = 1` off `B_R`, `γ_j ∈ W^{1,2}`, whose `a_j = ∇ log √γ_j` satisfy
