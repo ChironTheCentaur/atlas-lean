@@ -367,4 +367,65 @@ theorem ufun_eq_on_boundary {v : R3 → ℝ} {a : L1 Z3} (ha : IsOddC a) {x : R3
     (hx : x ∈ cubeQc \ cubeQ) : ufun v a x = v x := by
   simp [ufun, wfun_eq_zero_of_boundary ha hx]
 
+/-! ### Sine-series form of `w` -/
+
+/-- `S_l(x) = Π_j sin(l_j x_j)`. -/
+def sinProd (l : Z3) (x : R3) : ℝ := ∏ j, Real.sin (l j * x j)
+
+lemma ex_eq_prod (l : Z3) (x : R3) :
+    ex l x = ∏ j, Complex.exp (Complex.I * ((l j : ℝ) * x j : ℝ)) := by
+  rw [ex, Lk_apply, ← Complex.exp_sum]
+  congr 1
+  push_cast
+  rw [Finset.mul_sum]
+
+/-- `Σ_σ (Πσ) e_l(σx) = (2i)³ S_l(x)`. -/
+lemma sum_sgnProd_ex_flipPt (l : Z3) (x : R3) :
+    ∑ s : Fin 3 → Bool, sgnProd s * ex l (flipPt s x) =
+      (2 * Complex.I) ^ 3 * (sinProd l x : ℂ) := by
+  have hterm : ∀ s : Fin 3 → Bool, sgnProd s * ex l (flipPt s x) =
+      ∏ j, ((sg (s j) : ℂ) * Complex.exp (Complex.I * ((l j : ℝ) * ((sg (s j) : ℝ) * x j) : ℝ))) := by
+    intro s
+    rw [sgnProd, ex_eq_prod, ← Finset.prod_mul_distrib]
+    rfl
+  simp only [hterm]
+  rw [← Fintype.prod_sum (fun j b => ((sg b : ℂ) * Complex.exp (Complex.I *
+    ((l j : ℝ) * ((sg b : ℝ) * x j) : ℝ))))]
+  rw [sinProd, Complex.ofReal_prod, show (2 * Complex.I) ^ 3 = ∏ _j : Fin 3, (2 * Complex.I) by
+    simp [Finset.prod_const], ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun j _ => ?_
+  simp only [Fintype.univ_bool, Finset.mem_singleton, Bool.true_eq_false, not_false_eq_true,
+    Finset.sum_insert, Finset.sum_singleton, sg, ite_true]
+  push_cast
+  rw [Complex.sin]
+  ring_nf
+  rw [Complex.I_sq]
+  ring_nf
+
+theorem serF_odd_eq_sin {c : L1 Z3} (hc : IsOddC c) (x : R3) :
+    serF ⇑c x = -Complex.I * ∑' l, c l * (sinProd l x : ℂ) := by
+  have h8 : (8 : ℂ) * serF ⇑c x = ∑ s : Fin 3 → Bool, sgnProd s * serF ⇑c (flipPt s x) := by
+    simp only [serF_flipPt_of_isOddC hc, ← mul_assoc]
+    have : ∀ s : Fin 3 → Bool, sgnProd s * sgnProd s = 1 := fun s => by
+      simp only [sgnProd, ← Finset.prod_mul_distrib]
+      exact Finset.prod_eq_one fun i _ => by cases s i <;> simp [sg]
+    simp only [this, one_mul, Finset.sum_const, Finset.card_univ, Fintype.card_pi,
+      Fintype.card_bool, Finset.prod_const, Fintype.card_fin, nsmul_eq_mul]
+    norm_num
+  have hsw : ∑ s : Fin 3 → Bool, sgnProd s * serF ⇑c (flipPt s x) =
+      ∑' l, c l * ∑ s : Fin 3 → Bool, sgnProd s * ex l (flipPt s x) := by
+    simp only [serF, smul_eq_mul, Finset.mul_sum, ← tsum_mul_left]
+    rw [Summable.tsum_finsetSum fun s _ => ?_]
+    · exact Finset.sum_congr rfl fun s _ => tsum_congr fun l => by ring
+    · exact Summable.of_norm_bounded (L1.summable c) fun k => by
+        rw [norm_mul, norm_mul, norm_sgnProd, norm_ex, one_mul, mul_one]
+  rw [hsw] at h8
+  simp only [sum_sgnProd_ex_flipPt] at h8
+  have h8' : (8 : ℂ) * serF ⇑c x = (2 * Complex.I) ^ 3 * ∑' l, c l * (sinProd l x : ℂ) := by
+    rw [h8, ← tsum_mul_left]; congr 1 with l; ring
+  have hI : (2 * Complex.I) ^ 3 = 8 * (-Complex.I) := by
+    ring_nf; rw [show Complex.I ^ 3 = Complex.I ^ 2 * Complex.I by ring, Complex.I_sq]; ring
+  rw [hI, mul_assoc] at h8'
+  exact mul_left_cancel₀ (by norm_num) h8'
+
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
