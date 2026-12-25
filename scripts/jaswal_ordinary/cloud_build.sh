@@ -5,6 +5,9 @@
 # (all chart oleans + .done markers) and pushed to jaswal-sp4-data branch claude/project-thread-lxv92q,
 # path ordinary-oleans/<file>.tgz, for the PC's final build_closed.sh.
 PF=/mnt/project-files/board-1215-sidework/BB7-T2e/r3; L=/home/user/w/build; J=/home/user/jaswal-sp4-data
+# Engine B (JASWAL-FINISH/engine/ENGINE_B.json): bundles go to ordinary-oleans-B/, and a file is bundled only
+# when all its .done markers record this digest. The engine-A outputs were moved to /home/user/w/build_engineA.
+EB=62beb2639fcabe597fd0ee5aa8d59650c0cdeeaa44225ef03962f715da21bf4d; O=ordinary-oleans-B
 export PATH=$HOME/.elan/bin:$PATH
 while [ ! -f $L/STOP ]; do
   ONLY=$(paste -sd, $L/SHARE)
@@ -15,13 +18,16 @@ while [ ! -f $L/STOP ]; do
     echo "$(date -u +%H:%MZ) launched driver ($ONLY)" >> $L/sup.log; }
   for f in $(cat $L/SHARE); do
     want=$(awk -v f=$f -F"\t" "\$1==f" $L/cloud_manifest.tsv | wc -l)
-    have=$(ls $L/$f/*.done 2>/dev/null | wc -l)
-    if [ "$have" -ge "$want" ] && ! git -C $J ls-files --error-unmatch ordinary-oleans/$f.tgz >/dev/null 2>&1; then
-      mkdir -p $J/ordinary-oleans; ( cd $L/$f && tar czf $J/ordinary-oleans/$f.tgz *.tgz *.done ) \
-      && [ $(tar tzf $J/ordinary-oleans/$f.tgz | grep -c "\.done$") -eq $have ] \
-      && ( cd $L/$f && sha256sum *.tgz ) > $J/ordinary-oleans/$f.sha256 \
-      && git -C $J add ordinary-oleans/$f.tgz ordinary-oleans/$f.sha256 \
-      && git -C $J commit -q -m "ordinary chart oleans: $f ($want charts, cloud build)
+    have=$(cat $L/$f/*.done 2>/dev/null | grep -c "\"engine\": \"$EB\"")   # markers built on engine B
+    all=$(ls $L/$f/*.done 2>/dev/null | wc -l)
+    if [ "$have" -ge "$want" ] && [ "$have" -eq "$all" ] && ! git -C $J ls-files --error-unmatch $O/$f.tgz >/dev/null 2>&1; then
+      mkdir -p $J/$O; ( cd $L/$f && tar czf $J/$O/$f.tgz *.tgz *.done ) \
+      && [ $(tar tzf $J/$O/$f.tgz | grep -c "\.done$") -eq $have ] \
+      && ( cd $L/$f && sha256sum *.tgz ) > $J/$O/$f.sha256 \
+      && git -C $J add $O/$f.tgz $O/$f.sha256 \
+      && git -C $J commit -q -m "ordinary chart oleans on engine B: $f ($have charts, cloud build)
+
+Every .done in the bundle records engine $EB.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01HBkseBEWVY6gNANdrcfYPh" \

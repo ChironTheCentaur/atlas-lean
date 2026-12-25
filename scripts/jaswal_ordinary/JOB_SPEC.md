@@ -130,3 +130,18 @@ Every chart module, the 23 dispatch/Triples modules and Ordinary/Closed.lean are
 
 It runs build_triples.sh for each of the 23 files in turn, then compiles Closed.lean and prints the axioms of
 `D4Packing.CasePairs.Ordinary.ordinary` (the field `cases.ordinary`, no hypotheses). CLOSED_OK = done.
+
+## Engine B (12-25 02:10Z)
+
+This branch now merges `claude/project-thread-rzygeo` @ 89aa7a1a11, and its 13 engine files are byte-identical to
+engine B (`JASWAL-FINISH/engine/check_engine.py <atlas-lean>` prints `ENGINE_B_OK 62beb263...`). Chart sources
+do not change; every chart olean is rebuilt on B.
+- `ord_driver.py` computes the engine digest of its checkout at start and exits 2 (`ENGINE_NOT_B`) unless it is
+  engine B. Each `.done` is now one JSON line `{"src", "olean", "engine"}`, which `check_engine.py --record`
+  accepts. A marker from engine A (plain `<src> <olean>` text) or another engine counts as not done, so the
+  first pass on B rebuilds everything. Before the first chart of a file it runs `lake build` on the Tab,
+  OrdinarySide and Ordinary modules and writes `OUTDIR/<file>/Tab.engine`.
+- At the end of a pass it prints `ENGINE_B_DONE <k> of <n> pieces`.
+- The cloud's engine-B bundles go to jaswal-sp4-data `claude/project-thread-lxv92q`, `ordinary-oleans-B/<file>.tgz`.
+  A file is bundled only when every `.done` in it records B. The older `ordinary-oleans/` bundles are engine A,
+  so don't use them.

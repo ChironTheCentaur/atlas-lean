@@ -5,7 +5,8 @@ usage: ord_driver.py MANIFEST.tsv OUTDIR [--workers K] [--only 26-25,...] [--gen
 
 MANIFEST rows: file  t  F  J  grid  boxes  cid   (canonical_charts.tsv from make_manifest.py: census +\ngen_dispatch.py's canonical charts and numbering)
 One piece of work = one chart (gen <= ~8 min, build <= ~4 min on a 4-core cloud box). A piece is done
-when OUTDIR/<file>/<T>_<cid>.done exists and names the sha256 of the module it built; a restart
+when OUTDIR/<file>/<T>_<cid>.done exists, names the sha256 of the module it built and the engine-B
+digest (JASWAL-FINISH/engine/ENGINE_B.json) it was built on; a restart
 re-runs only pieces without that marker (at most one chart per worker is lost).
 Each finished piece leaves, in OUTDIR/<file>/: the module (.lean), its olean tarball (.tgz), the
 generator stats (.json) and the build log. OUTDIR must survive a restart (not the container/WSL tmp).
@@ -28,6 +29,27 @@ ENV = dict(os.environ, PATH=os.path.expanduser('~/.elan/bin') + ':' + os.environ
 PK = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ordinary.Triples'
 NS = 'D4Packing.CasePairs.Ordinary'
 lock = threading.RLock()   # piece() logs while holding it (Tab build)
+# Engine digest of the checkout: same file list and formula as JASWAL-FINISH/engine/check_engine.py.
+# Every .done records it, a marker from another engine counts as not done, and the driver refuses to
+# start unless the checkout is engine B (ALLOW_OTHER_ENGINE=1 overrides, for tests only).
+ENGINE_B = '62beb2639fcabe597fd0ee5aa8d59650c0cdeeaa44225ef03962f715da21bf4d'
+_EF = ['T2a/FastFEx.lean', 'T2a/FastFExPieces.lean', 'T2a/FExBridge.lean', 'T2a/FExCut.lean', 'T2a/FastCut.lean',
+       'T2a/FastHom.lean', 'T2a/Layout.lean', 'T2a/PairBox.lean', 'T2a/Certs.lean', 'T2a/Scalars.lean',
+       'T2a/Side.lean', 'T2a/TripleSym.lean', 'RootB/Cells/FExDecEq.lean']
+def _eh(rel):
+    p = '%s/MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/%s' % (ATLAS, rel)
+    return hashlib.sha256(open(p, 'rb').read()).hexdigest() if os.path.exists(p) else 'MISSING'
+ENGINE = hashlib.sha256(''.join(_eh(k) for k in sorted(_EF)).encode()).hexdigest()
+if ENGINE != ENGINE_B and os.environ.get('ALLOW_OTHER_ENGINE') != '1':
+    print('ENGINE_NOT_B', ENGINE, '(checkout %s is not engine B; pull the pinned branch)' % ATLAS); sys.exit(2)
+print('engine', ENGINE, flush=True)
+
+
+def read_done(p):
+    # .done = one JSON line {"src": sha256 of the module, "olean": sha256 of its olean, "engine": digest}.
+    # Older plain-text markers ("<src> <olean>") have no engine and read as not done.
+    try: return json.loads(open(p).read().splitlines()[0])
+    except Exception: return {}
 
 
 def sha(p):
@@ -53,28 +75,28 @@ def piece(row):
     if not os.path.exists(saved) and os.path.exists(mod):
         subprocess.run(['cp', mod, saved])      # charts generated elsewhere (cloud): keep the saved copy too
     if os.path.exists(done):
-        dm = open(done).read().split()
-        olean_ = os.path.join(ATLAS, '.lake/build/lib/lean', rel_dir, '%s_%s.olean' % (TT, cid))
-        if dm and dm[0] == sha(saved):
-            return
-        if len(dm) == 2 and dm[0] == 'None' and os.path.exists(olean_) and dm[1] == sha(olean_):
-            open(done, 'w').write('%s %s\n' % (sha(saved), dm[1]))   # repair an old marker (no saved copy)
+        dm = read_done(done)
+        if dm.get('engine') == ENGINE and dm.get('src') == sha(saved):
             return
     if os.path.exists(os.path.join(a.out, 'PAUSE')):
         return
     tabo = os.path.join(ATLAS, '.lake/build/lib/lean', rel_dir, 'Tab.olean')
     if not os.path.exists(os.path.join(ATLAS, rel_dir, 'Tab.lean')):
         return                          # this file's Tab module is not on the branch yet: rerun after a pull
-    if not os.path.exists(tabo):
+    stamp = os.path.join(od, 'Tab.engine')   # the Tab olean was last built by lake on this engine
+    if not os.path.exists(tabo) or (open(stamp).read().strip() if os.path.exists(stamp) else '') != ENGINE:
         with lock:                      # one lake build at a time (pulls Data/Files/Pairs/Psd of the file)
-            if not os.path.exists(tabo):
+            if not os.path.exists(tabo) or (open(stamp).read().strip() if os.path.exists(stamp) else '') != ENGINE:
                 r = subprocess.run(['lake', 'build', '%s.%s.Tab' % (PK, m),
                                     'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastCut',
-                                    'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FExBridge'],
+                                    'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FExBridge',
+                                    'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ordinary.OrdinarySide',
+                                    'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ordinary.Ordinary'],
                                    cwd=ATLAS, env=ENV,
                                    capture_output=True, text=True)
-                log(a.out, step='tab', f=f, rc=r.returncode)
+                log(a.out, step='tab', f=f, rc=r.returncode, engine=ENGINE)
                 if r.returncode != 0: return
+                open(stamp, 'w').write(ENGINE + '\n')
     if not os.path.exists(mod) and os.path.exists(saved):
         subprocess.run(['cp', saved, mod])
     if not os.path.exists(mod):
@@ -114,14 +136,14 @@ def piece(row):
     r = subprocess.run(['lake', 'env', 'lean', '-o', olean, os.path.relpath(mod, ATLAS)], cwd=ATLAS, env=ENV,
                        capture_output=True, text=True)
     open(os.path.join(od, '%s_%s.build.log' % (TT, cid)), 'w').write(r.stdout + r.stderr)
-    log(a.out, step='build', f=f, cid='%s_%s' % (TT, cid), rc=r.returncode, s=round(time.time() - t0))
+    log(a.out, step='build', f=f, cid='%s_%s' % (TT, cid), rc=r.returncode, s=round(time.time() - t0), engine=ENGINE)
     if r.returncode == 0 and 'error' not in r.stdout:
         base = os.path.join(ATLAS, '.lake/build/lib/lean')
         stem = os.path.join(rel_dir, '%s_%s' % (TT, cid))
         subprocess.run(['tar', 'czf', os.path.join(od, '%s_%s.tgz' % (TT, cid)), '-C', base] +
                        [stem + e for e in ('.olean', '.olean.private', '.olean.server', '.ilean', '.ir')
                         if os.path.exists(os.path.join(base, stem + e))])
-        open(done, 'w').write('%s %s\n' % (sha(saved), sha(olean)))
+        open(done, 'w').write(json.dumps(dict(src=sha(saved), olean=sha(olean), engine=ENGINE)) + '\n')
 
 
 rows = [l.rstrip('\n').split('\t') for l in open(a.manifest) if l.strip()]
@@ -141,5 +163,9 @@ def worker():
 ths = [threading.Thread(target=worker) for _ in range(a.workers)]
 for th in ths: th.start()
 for th in ths: th.join()
-n_done = sum(1 for r in rows for _ in [0])
-print('pass complete; rerun to retry any piece without a .done marker')
+def _ok(r):
+    TT, cid = r[1].upper(), r[6]
+    d = read_done(os.path.join(a.out, r[0], '%s_%s.done' % (TT, cid)))
+    return d.get('engine') == ENGINE and d.get('src') == sha(os.path.join(a.out, r[0], '%s_%s.lean' % (TT, cid)))
+print('ENGINE_B_DONE %d of %d pieces (engine %s)' % (sum(1 for r in rows if _ok(r)), len(rows), ENGINE))
+print('pass complete; rerun to retry any piece without a valid .done marker')
