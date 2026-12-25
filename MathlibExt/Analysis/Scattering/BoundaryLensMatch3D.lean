@@ -9,7 +9,7 @@ public import MathlibExt.Analysis.Scattering.MetricGlobalIsometry3D
 public import MathlibExt.Analysis.Scattering.MetricFirstVariation3D
 
 /-!
-# The exponential domains match from boundary lens data (BR2-global, rung 4b)
+# The exponential domains match from boundary lens data (BR2-global, rungs 4b and 4c)
 
 Rung 3c-2 (`MetricGlobalIsometry3D`) extends a local isometry `Ψ` near `p` to
 `Φ = exp^g_{Ψ p} ∘ λ ∘ (exp^ĝ_p)⁻¹` on the region where the `λ`-matched `g`-geodesics stay in
@@ -25,6 +25,12 @@ agree by `unitTravelTime_eq_of_boundaryDist_eq_tangential`.)
 * `chord_mem_closure_of_lens`: for every `x` of the closed cube, the `g`-geodesic segment from `y`
   along `A ((exp^ĝ_y)⁻¹ x)` stays in the closed cube. Strictly inward directions: lens data.
   The rest (directions tangent to the face): density and closedness.
+* `bijOn_lensMap`, `closure_subset_isoRegion_and_bijOn`: the closed cube lies in the iso region
+  and `Φ = exp^g_y ∘ λ ∘ (exp^ĝ_y)⁻¹` is a bijection of it (rung 4c, onto).
+* `travelTime_eq_of_riemDist_eq`, `exitPoint_eq_of_riemDist_eq`: equal boundary distances match
+  the lens data (travel time and exit point) at `y`.
+* `isoMap_eq_self_of_mem_frontier`: `Φ = id` on `∂Q`, given a strictly convex bottom face at `y`.
+* `exists_isometry_of_riemDist_eq_face`: all of it, from a local isometry at `y`.
 
 Known mathematics (Lassas–Sharafutdinov–Uhlmann 2003); formalization only.
 -/
@@ -175,7 +181,8 @@ theorem chord_mem_closure_of_lens {L : ℝ} (hL : 0 < L) (hRL : Real.sqrt 3 * L 
     intro x hx hxy t ht
     have hN := metricNorm_pos hGh (p := y) (hne0 x (hQUh hx) hxy)
     have hθ := metricHam_metricDir hGh (p := y) (hne0 x (hQUh hx) hxy)
-    have hend : (metricFlow hGh hR (metricNorm Gh y (inv x)) (y, metricDir Gh y (inv x))).1 ∈ Q := by
+    have hend :
+        (metricFlow hGh hR (metricNorm Gh y (inv x)) (y, metricDir Gh y (inv x))).1 ∈ Q := by
       have h : metricExp hGh hR y (inv x) =
           (metricFlow hGh hR (metricNorm Gh y (inv x)) (y, metricDir Gh y (inv x))).1 := rfl
       rw [← h, (hdom x (hQUh hx)).2]; exact hx
@@ -345,7 +352,8 @@ lemma lensMap_lensMap {U : Set E3} {T : ℝ} (hUo : IsOpen U) (hUb : U ⊆ close
       segIn hG hR y K) {x : E3} (hx : x ∈ K) :
     lensMap hGh hG hR y U A' (lensMap hG hGh hR y Uh A x) = x := by
   rw [lensMap, invFunOn_lensMap hG hGh hR hUo hUb hUs hconj hconv hNT hyU hKU hseg hx, hAA]
-  exact (bijOn_metricExp_expDomain hGh hR hUho hUhb hUhs hconjh hconvh hNTh hyUh).surjOn.rightInvOn_invFunOn
+  exact (bijOn_metricExp_expDomain hGh hR hUho hUhb hUhs hconjh hconvh hNTh
+    hyUh).surjOn.rightInvOn_invFunOn
     (hKUh hx)
 
 include hG hGh in
@@ -970,8 +978,8 @@ theorem exists_isometry_of_riemDist_eq_face {g gh : E3 → E3 →L[ℝ] E3} (hg 
     (closure_openCube_subset_openCube_of_lt hLL).trans subset_closure
   have hyUh : y ∈ Uh := hQUh (hcl hyQ)
   have hΨU : Ψ y ∈ U := by rw [hΨy]; exact hQU (hcl hyQ)
-  obtain ⟨-, hWo, hW⟩ := metric_eq_pullQuad_isoMap hG hGh hR hg hgh hgG hGg hghGh hGhgh hUho hUhb hUhs hconjh hconvh hNTh
-    hgha hUo hUb hga hyUh hVo hyV hΨ hpb hΨU
+  obtain ⟨-, hWo, hW⟩ := metric_eq_pullQuad_isoMap hG hGh hR hg hgh hgG hGg hghGh hGhgh hUho hUhb
+    hUhs hconjh hconvh hNTh hgha hUo hUb hga hyUh hVo hyV hΨ hpb hΨU
   exact ⟨_, hbij, hfr, bijOn_of_bijOn_closure_of_fix (isOpen_openCube L) hbij hfr, _, hWo, hsub,
     hW⟩
 
