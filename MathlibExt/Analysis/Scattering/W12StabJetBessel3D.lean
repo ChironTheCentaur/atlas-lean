@@ -149,8 +149,10 @@ def diagW (w : Fin 4 → ℝ) : E4C →L[ℂ] E4C :=
         refine PiLp.ext fun k => ?_
         simp only [PiLp.smul_apply, smul_eq_mul, RingHom.id_apply]; ring }
 
-@[simp] theorem diagW_apply (w : Fin 4 → ℝ) (a : E4C) (k : Fin 4) :
-    diagW w a k = (w k : ℂ) * a k := rfl
+@[simp]
+theorem diagW_apply (w : Fin 4 → ℝ) (a : E4C) (k : Fin 4) :
+    diagW w a k = (w k : ℂ) * a k :=
+  rfl
 
 variable {μ : Measure R3}
 
@@ -182,9 +184,13 @@ theorem besselBound_diagL_comp (w : Fin 4 → ℝ) {A : H →L[ℂ] Lp E4C 2 μ}
 /-- The weight `(4 + 6|τ|, 1, 1, 1)`: the factor `1 + |τ|` hits the value coordinate only. -/
 def valW (τ : ℝ) : Fin 4 → ℝ := Fin.cases (4 + 6 * |τ|) (fun _ => 1)
 
-@[simp] theorem valW_zero (τ : ℝ) : valW τ 0 = 4 + 6 * |τ| := rfl
+@[simp]
+theorem valW_zero (τ : ℝ) : valW τ 0 = 4 + 6 * |τ| :=
+  rfl
 
-@[simp] theorem valW_succ (τ : ℝ) (j : Fin 3) : valW τ j.succ = 1 := rfl
+@[simp]
+theorem valW_succ (τ : ℝ) (j : Fin 3) : valW τ j.succ = 1 :=
+  rfl
 
 theorem sum_norm_le_two_norm (b : E4C) : ∑ k, ‖b k‖ ≤ 2 * ‖b‖ := by
   have hsq : ‖b‖ ^ 2 = ‖b 0‖ ^ 2 + ‖b 1‖ ^ 2 + ‖b 2‖ ^ 2 + ‖b 3‖ ^ 2 := by
@@ -299,7 +305,9 @@ def conjE4 : E4C →L⋆[ℂ] E4C :=
       rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
       simp only [Complex.norm_conj, le_refl]
 
-@[simp] theorem conjE4_apply (a : E4C) (k : Fin 4) : conjE4 a k = conj (a k) := rfl
+@[simp]
+theorem conjE4_apply (a : E4C) (k : Fin 4) : conjE4 a k = conj (a k) :=
+  rfl
 
 theorem norm_conjE4 (a : E4C) : ‖conjE4 a‖ = ‖a‖ := by
   rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
@@ -533,7 +541,8 @@ def betaJ (P : PieceData τ F) (hR : HabRealise6 τ F P.Φ P.DΦ) (M : ℝ)
   ((jetC τ M L : ℝ) : ℂ) • (conjOp (diagL (valW τ) (μBox3 L) ∘L planeJet τ F.neg he3 L) -
     diagL (valW τ) (μBox3 L) ∘L boxJoin (pieces4 (boxPiece P hR hL)) L ∘L opAL hτ F ∘L C)
 
-theorem hρ_box : ∀ x ∈ boxSetND b3 L, ‖x‖ ≤ 3 * L / 2 := fun _ hx => norm_le_of_mem_box hx
+theorem hρ_box : ∀ x ∈ boxSetND b3 L, ‖x‖ ≤ 3 * L / 2 :=
+  fun _ hx => norm_le_of_mem_box hx
 
 /-- On the box, the box join of `ψ` is `(Φ ψ, DΦ_m ψ)`. -/
 theorem boxJoin_boxPiece_ae (P : PieceData τ F) (hR : HabRealise6 τ F P.Φ P.DΦ) (ψ : HabXDotSp τ F) :
