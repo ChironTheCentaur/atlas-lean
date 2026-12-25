@@ -351,4 +351,81 @@ theorem tendsto_poisson2_conv {f : ℝ × ℝ → ℝ} (hf : Continuous f) {M : 
   rw [integral_mul_const, integral_poisson2 one_pos] at hlim
   exact hlim.congr' (eventually_nhdsWithin_of_forall fun s hs => (hres s hs).symm)
 
+/-! ## The trace on the Dirichlet face and its limit -/
+
+/-- Reflection of the face coordinates across the edge line `{w.1 = c}`. -/
+def faceReflect (c : ℝ) (w : ℝ × ℝ) : ℝ × ℝ := (2 * c - w.1, w.2)
+
+theorem continuous_faceReflect (c : ℝ) : Continuous (faceReflect c) := by
+  unfold faceReflect; fun_prop
+
+theorem coordReflect_facePt (c h : ℝ) (w : ℝ × ℝ) :
+    coordReflect 0 c (facePt h w) = facePt h (faceReflect c w) := by
+  ext j
+  fin_cases j <;> simp [coordReflect_apply, facePt, faceReflect]
+
+theorem norm_sub_facePt_sq (h : ℝ) (w : ℝ × ℝ) (x : R3) :
+    ‖x - facePt h w‖ ^ 2 = (x 0 - w.1) ^ 2 + (x 1 - h) ^ 2 + (x 2 - w.2) ^ 2 := by
+  rw [EuclideanSpace.norm_eq, Real.sq_sqrt (by positivity), Fin.sum_univ_three]
+  simp [facePt, sq_abs]
+
+theorem dipole_facePt_of_eq {b s : ℝ} (w : ℝ × ℝ) {x : R3} (hx : x 1 = b) :
+    dipole 1 (facePt (b + s) w) x = poisson2 s ((x 0, x 2) - w) := by
+  have hn := norm_sub_facePt_sq (b + s) w x
+  rw [hx] at hn
+  have e : ‖x - facePt (b + s) w‖ = √((x 0 - w.1) ^ 2 + (x 2 - w.2) ^ 2 + s ^ 2) := by
+    rw [← Real.sqrt_sq (norm_nonneg (x - facePt (b + s) w)), hn]; ring_nf
+  unfold dipole poisson2
+  rw [e, pow_succ, Real.sq_sqrt (by positivity)]
+  simp [hx]
+
+theorem poisson2_sub_faceReflect (s c : ℝ) (p w : ℝ × ℝ) :
+    poisson2 s (p - faceReflect c w) = poisson2 s (faceReflect c p - w) := by
+  unfold poisson2 faceReflect
+  simp only [Prod.fst_sub, Prod.snd_sub]
+  ring_nf
+
+/-- **Trace on the Dirichlet face**: on `{x₁ = b}` the edge Poisson integral is the 2D Poisson
+convolution of `g` minus that of its reflection across the edge. -/
+theorem edgePoisson_trace {c b s : ℝ} (g : ℝ × ℝ → ℝ) {x : R3} (hx : x 1 = b) :
+    edgePoisson c b s g x = ∫ w, g w * (poisson2 s ((x 0, x 2) - w)
+      - poisson2 s (faceReflect c (x 0, x 2) - w)) := by
+  unfold edgePoisson poissonIntegrand edgeDipole
+  congr 1; funext w
+  rw [coordReflect_facePt, dipole_facePt_of_eq _ hx, dipole_facePt_of_eq _ hx,
+    poisson2_sub_faceReflect]
+
+theorem integral_mul_poisson2_sub {s : ℝ} (g : ℝ × ℝ → ℝ) (q : ℝ × ℝ) :
+    ∫ w, g w * poisson2 s (q - w) = ∫ u, poisson2 s u * g (q - u) := by
+  rw [← integral_sub_left_eq_self (fun u => poisson2 s u * g (q - u)) volume q]
+  simp only [sub_sub_cancel]
+  congr 1; funext w; ring
+
+theorem integrable_mul_poisson2_sub {s : ℝ} (hs : 0 < s) {g : ℝ × ℝ → ℝ} (hg : Continuous g)
+    (hgc : HasCompactSupport g) (q : ℝ × ℝ) :
+    Integrable (fun w => g w * poisson2 s (q - w)) := by
+  obtain ⟨C, hC⟩ := hg.bounded_above_of_compact_support hgc
+  exact ((integrable_poisson2 hs).comp_sub_left q).bdd_mul hg.aestronglyMeasurable
+    (Eventually.of_forall hC)
+
+/-- **Boundary values of the edge Poisson integral**: as the poles approach the face
+(`s → 0⁺`), the trace at `x` tends to `2π (g(p) - g(ρ p))`, `p = (x₀, x₂)`, `ρ` the edge
+reflection. In particular it tends to `2π g(p)` when `g` vanishes at `ρ p`. -/
+theorem tendsto_edgePoisson_trace {c b : ℝ} {g : ℝ × ℝ → ℝ} (hg : Continuous g)
+    (hgc : HasCompactSupport g) {x : R3} (hx : x 1 = b) :
+    Tendsto (fun s => edgePoisson c b s g x) (𝓝[>] 0)
+      (𝓝 (2 * Real.pi * (g (x 0, x 2) - g (faceReflect c (x 0, x 2))))) := by
+  obtain ⟨C, hC⟩ := hg.bounded_above_of_compact_support hgc
+  have hC' : ∀ w, |g w| ≤ C := fun w => by simpa [Real.norm_eq_abs] using hC w
+  have h1 := tendsto_poisson2_conv hg hC' (x 0, x 2)
+  have h2 := tendsto_poisson2_conv hg hC' (faceReflect c (x 0, x 2))
+  rw [mul_sub]
+  refine (h1.sub h2).congr' (eventually_nhdsWithin_of_forall fun s hs => ?_)
+  show _ = edgePoisson c b s g x
+  rw [edgePoisson_trace g hx]
+  simp_rw [mul_sub]
+  rw [integral_sub (integrable_mul_poisson2_sub hs hg hgc _)
+      (integrable_mul_poisson2_sub hs hg hgc _), integral_mul_poisson2_sub,
+    integral_mul_poisson2_sub]
+
 end MathlibExt.Analysis.Scattering.EdgePoissonIntegral3D
