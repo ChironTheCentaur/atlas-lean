@@ -601,13 +601,17 @@ if os.environ.get('LCUT_FAILBOX') and FAILREC:
     # --maxboxes and a small --depth these are boxes that do not close by that depth, not boxes cut by the budget.
     fb = []
     for d_, turns in FAILREC:
-        xx, iv = x_tot, [[Fraction(0), Fraction(1)] for _ in range(3)]
+        xx, iv, ys = x_tot, [[Fraction(0), Fraction(1)] for _ in range(3)], list(YS)
         for dd in range(d_):
             ax = pick_axis(xx, dd); sd = (turns >> dd) & 1 if dd < 62 else 0
             mid = (iv[ax][0] + iv[ax][1]) / 2
             iv[ax] = [iv[ax][0], mid] if sd == 0 else [mid, iv[ax][1]]
             xx = EN.halve(xx, ax, sd, False)
-        fb.append(dict(depth=d_, box=[[float(l), float(h)] for l, h in iv]))
+            ys = [EN.halve(yy, ax, sd, True) for yy in ys]
+        # least Bernstein coefficient of the piece net and of each constraint net, over the offset O (a negative value
+        # that does not shrink with depth points at a real violation; one shrinking like the box width at a tight set)
+        mn = lambda v: min(w - EN.O for w in EN.unpack(v)) / EN.O
+        fb.append(dict(depth=d_, box=[[float(l), float(h)] for l, h in iv], minx=mn(xx), miny=[mn(yy) for yy in ys]))
     print('FAILBOXES', json.dumps(fb))
 info = dict(cid=args.cid, shape=shape, pieces=[dict(dg=p['dg'], F=p['F']) for p in PD], S=S, extra=extra,
             shL=shL, shR=shR, We=We, kg=kg, FG=FG, EG=EG, groups=GR, stats=stats)
